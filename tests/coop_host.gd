@@ -86,6 +86,7 @@ func _run() -> void:
 	main.definir_evento("calmaria")
 	main.avancar_nevoa(180.0)
 	main.dificuldade = "sino_rachado"
+	main.desafio.ativar("2026-S49")
 	# Caravana do Sal: começa a escolta (mesmo à noite, só para o teste)
 	main.caravana.dia_iniciado = -1
 	main.caravana.iniciar()
