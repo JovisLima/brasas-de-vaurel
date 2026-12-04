@@ -46,7 +46,8 @@ const OUTER_RADIUS := 28.0
 ## e atravessa o mapa, ponte por ponte, até o Sino-Brasa.
 const NINHO_DIST := 195.0
 const LARGURA_PONTE := 5.0
-## Camada de colisão dos corrimãos: segura jogadores, vigias e Enfumados; os colossos passam por cima.
+## Camadas de colisão: 1 chão e construções; 16 corrimão das pontes; 32 Enfumados; 64 cenário (árvores,
+## rochas, ruínas). Jogadores, vigias e Enfumados batem em tudo; os colossos só no chão e nas construções.
 const CAMADA_CORRIMAO := 16
 const NINHO_RAIO := 26.0
 const NINHOS := [
@@ -382,6 +383,7 @@ func _build_world() -> void:
 ## Colunas quebradas e um sino rachado caído: só cenário.
 func _build_ruins(center: Vector3) -> void:
 	var ruins := StaticBody3D.new()
+	ruins.collision_layer = 64
 	add_child(ruins)
 	ruins.position = center
 	var stone := Color(0.55, 0.53, 0.5)

@@ -22,6 +22,7 @@ var base_color := Color.WHITE
 
 
 func _ready() -> void:
+	collision_layer = 64  # cenário: segura jogadores e Enfumados; os colossos passam por cima
 	add_to_group("hittable")
 	visual = Node3D.new()
 	add_child(visual)
