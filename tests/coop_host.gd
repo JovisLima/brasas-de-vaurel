@@ -76,6 +76,7 @@ func _run() -> void:
 	main.phase_left = 0.01
 	check(await ate(func(): return main.is_night, 5.0), "anoitece")
 	main.definir_evento("calmaria")
+	main.avancar_nevoa(180.0)
 	# Bênção do Sino: os dois votam; com empate, sorteia entre as duas votadas
 	main.votacao.abrir()
 	var ops: Array = main.votacao.opcoes.duplicate()

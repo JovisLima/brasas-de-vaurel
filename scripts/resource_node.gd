@@ -97,8 +97,20 @@ func take_hit(_amount: float, from: Node3D) -> void:
 		regrow_left = REGROW_TIME
 
 
+## A Névoa que Sobe engoliu este recurso: some e não volta mais nesta temporada.
+var engolido := false
+
+
+func engolir() -> void:
+	engolido = true
+	hits_left = 0
+	visual.visible = false
+	shape_node.set_deferred("disabled", true)
+	remove_from_group("hittable")
+
+
 func _process(delta: float) -> void:
-	if hits_left > 0:
+	if hits_left > 0 or engolido:
 		return
 	regrow_left -= delta
 	if regrow_left <= 0.0:

@@ -463,6 +463,25 @@ func _run() -> void:
 		main.receber_bencao("vigor")
 		check(is_equal_approx(p.max_health, vida_max0 * 1.2), "Vigor do Sino dá +20% de vida")
 	main.menu.close()
+	# Névoa que Sobe
+	check(main.raio_nevoa_no_dia(1) == main.NEVOA_INICIO and main.raio_nevoa_no_dia(30) == main.NEVOA_MIN, "raio da névoa fecha a cada noite até o mínimo")
+	var raio0: float = main.raio_nevoa
+	var rec_longe = null
+	for r in get_tree().get_nodes_in_group("recursos"):
+		if Util.flat_dist(r.global_position, Vector3.ZERO) > 180.0 and not r.engolido:
+			rec_longe = r
+			break
+	var engolidas: Array = main.avancar_nevoa(150.0)
+	check(engolidas.size() == 4 and rec_longe != null and rec_longe.engolido and not rec_longe.is_in_group("hittable"), "névoa engole os 4 ninhos e os recursos de lá (%s)" % ", ".join(engolidas))
+	var vida_n: float = p.health
+	p.global_position = Vector3(0, 1, 160)
+	main._sufoco = 0.0
+	main._sufocar(0.1)
+	check(p.health < vida_n, "quem fica na névoa engolida perde vida")
+	p.global_position = Vector3(0, 1, 6)
+	p.health = p.max_health
+	main.raio_nevoa = raio0
+	main._ajustar_nevoa_visual()
 	# fases e ponto fraco dos colossos
 	main._spawn_boss("carapacu", 0)
 	var cc = main.colossus

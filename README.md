@@ -108,6 +108,15 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.23: a Névoa que Sobe
+
+- A cada noite, a névoa avança 7 m em direção à vila. Ela começa além dos ninhos (240 m) e para em 100 m, quando as chapadas de fora ficam pela metade.
+- Tudo o que ela engole some de vez: árvores, pedras e sal-cristal não voltam mais, e os baús param de se encher.
+- Quem fica dentro da névoa engolida perde 6 de vida por segundo. O Andarilho, correndo sobre a névoa, não sufoca.
+- Uma parede e uma tampa de névoa mostram o limite. O minimapa desenha o círculo e apaga as regiões engolidas. O jogo avisa quando uma região é engolida.
+- O resultado: vale explorar longe nos primeiros dias, porque o mapa encolhe e a temporada ganha um relógio natural.
+- No coop, o anfitrião decide o avanço e os convidados recebem o raio.
+
 ## Protótipo 0.22: Bênçãos do Sino
 
 Depois de cada colosso derrubado, o Sino-Brasa oferece 3 bênçãos sorteadas e o grupo vota numa delas. A escolhida vale até o fim da temporada.

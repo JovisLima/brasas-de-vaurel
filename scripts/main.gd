@@ -31,6 +31,12 @@ const VIGIAS := [["Vigia Dora", "skater-feminine"], ["Vigia Bento", "criminal-ma
 const INTERACT_RANGE := 2.6
 
 const PLATEAU_RADIUS := 38.0
+## Névoa que Sobe: começa além dos ninhos e fecha 7 m a cada noite, até 100 m (as chapadas de fora
+## ficam pela metade). Quem fica na névoa perde vida; recursos e baús engolidos somem.
+const NEVOA_INICIO := 240.0
+const NEVOA_PASSO := 7.0
+const NEVOA_MIN := 100.0
+const NEVOA_DANO := 6.0
 const DAY_LENGTH := 150.0
 const NIGHT_LENGTH := 55.0
 const FINAL_NIGHT := 20
@@ -93,6 +99,11 @@ var bencaos: Array = []
 var votacao
 ## Combos entre ofícios feitos nesta partida.
 var combos_feitos := 0
+## Névoa que Sobe: tudo além deste raio (a partir do centro da vila) foi engolido pela névoa.
+var raio_nevoa := NEVOA_INICIO
+var nevoa_parede: MeshInstance3D
+var nevoa_tampa: MeshInstance3D
+var _sufoco := 0.0
 var _ultimo_evento := ""
 var voz
 var ilda_heard := -1
@@ -322,6 +333,98 @@ func _build_environment() -> void:
 	mist.position = Vector3(0, -7, 0)
 	add_child(mist)
 	mist_node = mist
+	_montar_nevoa_que_sobe()
+
+
+func _montar_nevoa_que_sobe() -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.8, 0.82, 0.88, 0.55)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# parede de névoa no limite
+	var cil := CylinderMesh.new()
+	cil.top_radius = 1.0
+	cil.bottom_radius = 1.0
+	cil.height = 24.0
+	cil.cap_top = false
+	cil.cap_bottom = false
+	cil.radial_segments = 96
+	nevoa_parede = MeshInstance3D.new()
+	nevoa_parede.mesh = cil
+	nevoa_parede.material_override = mat
+	add_child(nevoa_parede)
+	nevoa_parede.position.y = 4.0
+	# tampa de névoa espessa por cima de tudo que foi engolido (um anel de raio 1 até 3; a escala ajusta)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 96
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var p0 := Vector3(cos(a0), 0, sin(a0))
+		var p1 := Vector3(cos(a1), 0, sin(a1))
+		st.add_vertex(p0)
+		st.add_vertex(p1 * 3.0)
+		st.add_vertex(p0 * 3.0)
+		st.add_vertex(p0)
+		st.add_vertex(p1)
+		st.add_vertex(p1 * 3.0)
+	var tampa_mat := mat.duplicate() as StandardMaterial3D
+	tampa_mat.albedo_color = Color(0.82, 0.84, 0.9, 0.82)
+	nevoa_tampa = MeshInstance3D.new()
+	nevoa_tampa.mesh = st.commit()
+	nevoa_tampa.material_override = tampa_mat
+	add_child(nevoa_tampa)
+	nevoa_tampa.position.y = 2.5
+	_ajustar_nevoa_visual()
+
+
+func _ajustar_nevoa_visual() -> void:
+	nevoa_parede.scale = Vector3(raio_nevoa, 1.0, raio_nevoa)
+	nevoa_tampa.scale = Vector3(raio_nevoa, 1.0, raio_nevoa)
+
+
+func raio_nevoa_no_dia(d: int) -> float:
+	return maxf(NEVOA_MIN, NEVOA_INICIO - NEVOA_PASSO * float(maxi(d, 1) - 1))
+
+
+## A névoa avança: recursos e baús além do raio somem. Devolve os nomes das regiões engolidas agora.
+func avancar_nevoa(novo_raio: float) -> Array:
+	var antes := raio_nevoa
+	raio_nevoa = novo_raio
+	_ajustar_nevoa_visual()
+	var engolidas: Array = []
+	for pl in plateaus:
+		var dist: float = Util.flat_dist(pl["centro"], Vector3.ZERO)
+		if dist > novo_raio and dist <= antes:
+			engolidas.append(pl["nome"])
+	if not Rede.cliente():
+		for r in get_tree().get_nodes_in_group("recursos"):
+			if not r.engolido and Util.flat_dist(r.global_position, Vector3.ZERO) > novo_raio:
+				r.engolir()
+	return engolidas
+
+
+func na_nevoa(pos: Vector3) -> bool:
+	return Util.flat_dist(pos, Vector3.ZERO) > raio_nevoa
+
+
+## Quem fica dentro da névoa engolida perde vida aos poucos (anfitrião ou solo calcula).
+func _sufocar(delta: float) -> void:
+	_sufoco -= delta
+	if _sufoco > 0.0:
+		return
+	_sufoco = 1.0
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.dead or p.mist_left > 0.0 or not na_nevoa(p.global_position):
+			continue
+		p.take_damage(NEVOA_DANO)
+		var aviso := "A névoa engoliu esta terra e sufoca você! Volte para perto da vila."
+		if p == player:
+			hud.toast(aviso)
+		elif Rede.host():
+			Rede.aviso.rpc_id(p.peer_id, aviso, false, 0.0)
 
 
 func _add_plateau(center: Vector3, radius: float, grass: Color, nome: String) -> void:
@@ -631,6 +734,7 @@ func _process(delta: float) -> void:
 
 	if tem_bencao("sino_vivo"):
 		bell.heal(2.0 * delta)
+	_sufocar(delta)
 	phase_left -= delta
 	if phase_left <= 0.0:
 		if is_night:
@@ -659,6 +763,7 @@ func _start_night() -> void:
 		spawn_queue = int(spawn_queue * 1.5)
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
+	var engolidas := avancar_nevoa(raio_nevoa_no_dia(day + 1))
 	_sortear_evento("noite")
 	match evento:
 		"mare":
@@ -675,6 +780,8 @@ func _start_night() -> void:
 		hud.show_message("Noite %d\n%s" % [day, texto_evento()], 6.0)
 	else:
 		hud.show_message("Noite %d\nOs Enfumados sobem da névoa!" % day, 4.0)
+	if not engolidas.is_empty():
+		hud.toast("A névoa subiu e engoliu: %s." % ", ".join(engolidas))
 
 
 func _start_day() -> void:
@@ -684,7 +791,8 @@ func _start_day() -> void:
 	bell.heal(120.0)
 	Fx.play("sino", 0.0, 0.0)
 	for c in chests:
-		c.refill()
+		if not na_nevoa(c.global_position):
+			c.refill()
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.levantar()
 	_populate_camps()
@@ -1507,6 +1615,7 @@ func _apply_save(data: Dictionary) -> void:
 	espelho.visible = false
 	_set_muralha(int(data.get("muralha", 1)))
 	definir_evento(String(data.get("evento", "")))
+	avancar_nevoa(raio_nevoa_no_dia(day))
 	bencaos = Array(data.get("bencaos", []))
 	_aplicar_bencaos()
 	var of: Dictionary = data.get("oficinas", {})
@@ -2177,7 +2286,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel,
 		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "evento": evento, "bencaos": bencaos,
+		"mundo": assinatura_mundo(), "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa,
 	}
 
 
@@ -2333,6 +2442,11 @@ func _aplicar_inimigos(ini: Array) -> void:
 
 func aplicar_foto_lenta(f: Dictionary) -> void:
 	ultima_foto_lenta = f
+	var rn := float(f.get("nevoa", raio_nevoa))
+	if not is_equal_approx(rn, raio_nevoa):
+		var eng := avancar_nevoa(rn)
+		if not eng.is_empty():
+			hud.toast("A névoa subiu e engoliu: %s." % ", ".join(eng))
 	var bc: Array = f.get("bencaos", [])
 	if bc != bencaos:
 		bencaos = bc.duplicate()
