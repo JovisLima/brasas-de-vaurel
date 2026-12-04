@@ -78,3 +78,31 @@ static func flat_dist(a: Vector3, b: Vector3) -> float:
 
 static func yaw_for(dir: Vector3) -> float:
 	return atan2(-dir.x, -dir.z)
+
+
+## Anel que se expande no chão (onda de choque, pulso do sino).
+static func ring(parent: Node3D, pos: Vector3, color: Color, radius: float) -> void:
+	var ring_mesh := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.85
+	torus.outer_radius = 1.0
+	ring_mesh.mesh = torus
+	ring_mesh.material_override = mat(color, 2.5)
+	parent.add_child(ring_mesh)
+	ring_mesh.global_position = pos + Vector3(0, 0.2, 0)
+	var tw := ring_mesh.create_tween()
+	tw.tween_property(ring_mesh, "scale", Vector3(radius, 1.0, radius), 0.3)
+	tw.tween_callback(ring_mesh.queue_free)
+
+
+## Placa de texto flutuante que sempre olha para a câmera.
+static func sign_label(parent: Node3D, text: String, pos: Vector3) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.font_size = 48
+	l.outline_size = 12
+	l.position = pos
+	l.no_depth_test = true
+	parent.add_child(l)
+	return l

@@ -11,6 +11,12 @@ Jogo de sobrevivência coop (1 a 6 jogadores) sobre chapadas num mar de névoa. 
 - **Dia e noite:** dia de 75 s, noite de 55 s, ondas maiores a cada noite. Perto do sino, de dia, você se cura.
 - **Primeiro colosso:** na noite 3 surge o **Carapaçu**. Derrube-o para vencer o protótipo. Se o sino apagar, você perde.
 
+## Protótipo 0.2: crafting e ofícios
+
+- **Ofícios:** ao começar você escolhe entre **Fundidor** (mais 25% de vida; Q solta uma onda de choque que fere e atordoa) e **Armadilheiro** (torres pela metade do custo; G monta armadilhas de espinhos; Q põe uma armadilha grátis). Dá para trocar no **Altar dos Ofícios**.
+- **Forja:** troque material por armas (Machado de Pedra, Martelo-Brasa) e armaduras (Gibão de Casca, Couraça de Pedra). Armas melhores também coletam mais por golpe.
+- **Sino-Brasa:** gaste pedra e brasa para subir o sino até o nível 3. No nível 3 ele solta um pulso que fere Enfumados por perto.
+
 Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas simples geradas por código.
 
 ## Controles
@@ -19,8 +25,11 @@ Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas si
 | --- | --- |
 | Mover | WASD ou setas |
 | Atacar e coletar | Espaço, J ou clique |
-| Muro | B ou 1 |
-| Torre-brasa | T ou 2 |
+| Habilidade do ofício | Q |
+| Usar forja, altar ou sino | E (perto deles) |
+| Muro | B |
+| Torre-brasa | T |
+| Armadilha (Armadilheiro) | G |
 | Reiniciar | R |
 
 ## Como rodar
@@ -33,5 +42,5 @@ Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas si
 
 - `scenes/main.tscn` cena principal (só aponta para o script).
 - `scripts/main.gd` mundo, ciclo de dia e noite, ondas, construção.
-- `scripts/player.gd`, `enemy.gd`, `bell.gd`, `structure.gd`, `resource_node.gd`, `hud.gd`.
-- `scripts/game.gd` autoload com controles e estoque da vila.
+- `scripts/player.gd`, `enemy.gd`, `bell.gd`, `structure.gd`, `resource_node.gd`, `station.gd`, `menu.gd`, `hud.gd`.
+- `scripts/game.gd` autoload com controles, estoque e as tabelas de ofícios, receitas e níveis do sino. Para balancear o jogo, mexa nos números de lá.

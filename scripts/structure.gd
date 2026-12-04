@@ -6,6 +6,10 @@ const Util = preload("res://scripts/util.gd")
 const TOWER_RANGE := 13.0
 const TOWER_DAMAGE := 18.0
 const TOWER_INTERVAL := 0.9
+const TRAP_DAMAGE := 25.0
+const TRAP_STUN := 1.0
+const TRAP_RADIUS := 1.1
+const TRAP_REARM := 1.2
 
 var kind := "muro"
 var main
@@ -15,9 +19,14 @@ var hit_radius := 1.0
 var body_mesh: MeshInstance3D
 var base_color := Color.WHITE
 var fire_cd := 0.0
+var charges := 4
+var spikes: Node3D
 
 
 func _ready() -> void:
+	if kind == "armadilha":
+		_build_trap()
+		return
 	add_to_group("village")
 	add_to_group("structures")
 	if kind == "muro":
@@ -49,7 +58,49 @@ func _ready() -> void:
 	create_tween().tween_property(self, "scale", Vector3.ONE, 0.2)
 
 
+## Armadilha de espinhos: não bloqueia nem é alvo; fere e atordoa quem pisa. Tem poucos usos.
+func _build_trap() -> void:
+	add_to_group("traps")
+	max_health = 1.0
+	health = 1.0
+	hit_radius = TRAP_RADIUS
+	base_color = Color(0.4, 0.32, 0.22)
+	body_mesh = Util.mesh(self, Util.cyl(1.0, 1.1, 0.12, 16), base_color, Vector3(0, 0.06, 0))
+	spikes = Node3D.new()
+	add_child(spikes)
+	for i in 7:
+		var a := TAU * i / 7.0
+		var r := 0.0 if i == 0 else 0.6
+		Util.mesh(spikes, Util.cyl(0.0, 0.1, 0.5, 6), Color(0.75, 0.75, 0.78), Vector3(cos(a) * r, 0.3, sin(a) * r))
+	spikes.position.y = -0.3
+
+
+func _trap_process(delta: float) -> void:
+	fire_cd -= delta
+	if fire_cd > 0.0:
+		return
+	var hit := false
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
+		if d < TRAP_RADIUS - 0.4:
+			e.take_hit(TRAP_DAMAGE, null)
+			e.stun(TRAP_STUN)
+			hit = true
+	if not hit:
+		return
+	charges -= 1
+	fire_cd = TRAP_REARM
+	var tw := spikes.create_tween()
+	tw.tween_property(spikes, "position:y", 0.0, 0.05)
+	tw.tween_property(spikes, "position:y", -0.3, 0.4)
+	if charges <= 0:
+		tw.tween_callback(queue_free)
+
+
 func _physics_process(delta: float) -> void:
+	if kind == "armadilha":
+		_trap_process(delta)
+		return
 	if kind != "torre":
 		return
 	fire_cd -= delta

@@ -7,6 +7,7 @@ var boss_label: Label
 var help: Label
 var message: Label
 var toast_label: Label
+var prompt_label: Label
 var message_left := 0.0
 var toast_left := 0.0
 
@@ -15,7 +16,7 @@ func _ready() -> void:
 	status = _label(22)
 	status.position = Vector2(16, 12)
 	stock_label = _label(20)
-	stock_label.position = Vector2(16, 72)
+	stock_label.position = Vector2(16, 100)
 	boss_label = _label(24)
 	boss_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 16)
 	boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -23,7 +24,7 @@ func _ready() -> void:
 	boss_label.add_theme_color_override("font_color", Color(1.0, 0.7, 0.45))
 
 	help = _label(16)
-	help.text = "WASD mover  ·  Espaço ou clique: atacar e coletar  ·  B: muro (%s)  ·  T: torre-brasa (%s)  ·  R: reiniciar" % [Game.cost_text("muro"), Game.cost_text("torre")]
+	help.text = "WASD mover  ·  Espaço ou clique: atacar e coletar  ·  Q: habilidade  ·  E: forja, altar e sino\nB: muro (%s)  ·  T: torre-brasa (%s)  ·  G: armadilha (%s, só Armadilheiro)  ·  R: reiniciar" % [Game.cost_text("muro"), Game.cost_text("torre"), Game.cost_text("armadilha")]
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
 	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	help.modulate = Color(1, 1, 1, 0.85)
@@ -40,6 +41,13 @@ func _ready() -> void:
 	toast_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	toast_label.offset_bottom = -60.0
 	toast_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.6))
+
+	prompt_label = _label(22)
+	prompt_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	prompt_label.offset_bottom = -110.0
+	prompt_label.add_theme_color_override("font_color", Color(0.75, 0.95, 1.0))
 
 	Game.stock_changed.connect(_refresh_stock)
 	_refresh_stock()
@@ -72,6 +80,10 @@ func _refresh_stock() -> void:
 
 func set_status(text: String) -> void:
 	status.text = text
+
+
+func set_prompt(text: String) -> void:
+	prompt_label.text = text
 
 
 func set_boss(text: String) -> void:

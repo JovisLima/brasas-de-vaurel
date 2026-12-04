@@ -8,6 +8,10 @@ const ResourceScript = preload("res://scripts/resource_node.gd")
 const BellScript = preload("res://scripts/bell.gd")
 const StructureScript = preload("res://scripts/structure.gd")
 const HudScript = preload("res://scripts/hud.gd")
+const StationScript = preload("res://scripts/station.gd")
+const MenuScript = preload("res://scripts/menu.gd")
+
+const INTERACT_RANGE := 2.6
 
 const PLATEAU_RADIUS := 38.0
 const DAY_LENGTH := 75.0
@@ -29,6 +33,9 @@ var sun: DirectionalLight3D
 var env: Environment
 var mist_mat: StandardMaterial3D
 var hud
+var menu
+var forge
+var altar
 var is_night := false
 var phase_left := DAY_LENGTH
 var day := 1
@@ -47,6 +54,16 @@ func _ready() -> void:
 	add_child(bell)
 	bell.destroyed.connect(_on_bell_destroyed)
 
+	forge = StationScript.new()
+	forge.kind = "forja"
+	add_child(forge)
+	forge.global_position = Vector3(6.5, 0, -3.0)
+	forge.rotation.y = -0.4
+	altar = StationScript.new()
+	altar.kind = "altar"
+	add_child(altar)
+	altar.global_position = Vector3(-6.5, 0, -3.0)
+
 	_scatter_resources()
 
 	player = PlayerScript.new()
@@ -63,7 +80,9 @@ func _ready() -> void:
 
 	hud = HudScript.new()
 	add_child(hud)
-	hud.show_message("Dia 1\nColete madeira e pedra. Quando a névoa subir, proteja o Sino-Brasa.", 6.0)
+	menu = MenuScript.new()
+	add_child(menu)
+	_open_altar(player, true)
 
 
 # ---------------------------------------------------------------- mundo
@@ -237,30 +256,149 @@ func _on_bell_destroyed() -> void:
 	hud.show_message("O Sino-Brasa se apagou...\nAperte R para tentar de novo.", 0.0)
 
 
-## Chamado pelo jogador para erguer um muro ou uma torre na frente dele.
-func try_build(kind: String, pos: Vector3, facing: Vector3) -> void:
+## Custo de uma construção para este jogador (o Armadilheiro paga metade nas torres).
+func build_cost(kind: String, who) -> Dictionary:
+	var cost: Dictionary = Game.COSTS[kind].duplicate()
+	if kind == "torre" and who != null and who.oficio == "armadilheiro":
+		for k in cost:
+			cost[k] = int(ceil(int(cost[k]) / 2.0))
+	return cost
+
+
+## Chamado pelo jogador para erguer um muro, uma torre ou uma armadilha na frente dele.
+func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free: bool = false) -> bool:
 	if state != "playing":
-		return
+		return false
 	pos.y = 0.0
 	if Vector2(pos.x, pos.z).length() > PLATEAU_RADIUS - 1.5:
 		hud.toast("Muito perto da borda.")
-		return
+		return false
 	if Util.flat_dist(pos, bell.global_position) < 3.5:
 		hud.toast("Muito perto do Sino-Brasa.")
-		return
-	for n in get_tree().get_nodes_in_group("structures"):
-		if Util.flat_dist(pos, n.global_position) < 1.3:
-			hud.toast("Já tem uma construção aqui.")
-			return
-	if not Game.pay(kind):
-		hud.toast("Falta material: %s." % Game.cost_text(kind))
-		return
+		return false
+	for group in ["structures", "traps", "stations"]:
+		for n in get_tree().get_nodes_in_group(group):
+			if Util.flat_dist(pos, n.global_position) < 1.3 + (1.0 if group == "stations" else 0.0):
+				hud.toast("Já tem algo aqui.")
+				return false
+	var cost: Dictionary = {} if is_free else build_cost(kind, who)
+	if not Game.pay_cost(cost):
+		hud.toast("Falta material: %s." % Game.cost_str(cost))
+		return false
 	var s = StructureScript.new()
 	s.kind = kind
 	s.main = self
 	add_child(s)
 	s.global_position = pos
 	s.rotation.y = Util.yaw_for(facing)
+	return true
+
+
+# ---------------------------------------------------------------- forja, altar e sino
+
+func _nearest_station(who) -> Node3D:
+	for n in [forge, altar, bell]:
+		if Util.flat_dist(who.global_position, n.global_position) - float(n.hit_radius) < INTERACT_RANGE:
+			return n
+	return null
+
+
+## Tecla E: abre o menu da estação mais próxima.
+func interact(who) -> void:
+	if state != "playing" or menu.is_open or menu.just_closed():
+		return
+	var st := _nearest_station(who)
+	if st == forge:
+		_open_forge(who)
+	elif st == altar:
+		_open_altar(who)
+	elif st == bell:
+		_open_bell()
+
+
+func _opt(label: String, enabled: bool, action: Callable) -> Dictionary:
+	return {"label": label, "enabled": enabled, "action": action}
+
+
+func _open_forge(who) -> void:
+	var options: Array = []
+	for id in Game.WEAPONS:
+		var w: Dictionary = Game.WEAPONS[id]
+		if who.weapon_id == id:
+			options.append(_opt("%s  (equipado)" % w["nome"], false, Callable()))
+		else:
+			var label := "%s  ·  dano %d  ·  %s" % [w["nome"], int(w["dano"]), Game.cost_str(w["custo"])]
+			options.append(_opt(label, Game.can_pay(w["custo"]), _craft.bind(who, "arma", id)))
+	for id in Game.ARMORS:
+		if id == "nenhuma":
+			continue
+		var a: Dictionary = Game.ARMORS[id]
+		if who.armor_id == id:
+			options.append(_opt("%s  (vestindo)" % a["nome"], false, Callable()))
+		else:
+			var extra: String = "  ·  defesa %d%%" % int(float(a["defesa"]) * 100.0) if float(a["defesa"]) > 0.0 else ""
+			var label := "%s  ·  vida %d%s  ·  %s" % [a["nome"], int(a["vida"]), extra, Game.cost_str(a["custo"])]
+			options.append(_opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id)))
+	options.append(_opt("Fechar", true, Callable()))
+	menu.open("Forja", "Troque madeira, pedra e brasa por equipamento. O novo substitui o antigo.", options)
+
+
+func _craft(who, slot: String, id: String) -> void:
+	var table: Dictionary = Game.WEAPONS if slot == "arma" else Game.ARMORS
+	var item: Dictionary = table[id]
+	if not Game.pay_cost(item["custo"]):
+		hud.toast("Falta material.")
+		return
+	if slot == "arma":
+		who.weapon_id = id
+	else:
+		who.armor_id = id
+	who.apply_loadout()
+	hud.toast("Você forjou: %s." % item["nome"])
+	_open_forge(who)
+
+
+func _open_altar(who, first_time: bool = false) -> void:
+	var options: Array = []
+	for id in Game.OFICIOS:
+		var of: Dictionary = Game.OFICIOS[id]
+		var current: bool = who.oficio == id and not first_time
+		var label := "%s  (%s)%s\n    %s" % [of["nome"], of["papel"], "  ·  atual" if current else "", of["desc"]]
+		options.append(_opt(label, not current, _choose_oficio.bind(who, id, first_time)))
+	if not first_time:
+		options.append(_opt("Fechar", true, Callable()))
+	var title := "Escolha seu ofício" if first_time else "Altar dos Ofícios"
+	var text := "Você pode trocar depois, no altar da vila." if first_time else "Trocar de ofício é grátis."
+	menu.open(title, text, options, not first_time)
+
+
+func _choose_oficio(who, id: String, first_time: bool) -> void:
+	who.oficio = id
+	who.skill_cd = 0.0
+	who.apply_loadout(first_time)
+	if first_time:
+		hud.show_message("Dia 1\nColete madeira e pedra. Quando a névoa subir, proteja o Sino-Brasa.", 6.0)
+	else:
+		hud.toast("Agora você é %s." % Game.OFICIOS[id]["nome"])
+
+
+func _open_bell() -> void:
+	var options: Array = []
+	var text := "Nível %d  ·  vida %d/%d." % [bell.level, int(bell.health), int(bell.max_health)]
+	if bell.level < Game.BELL_LEVELS.size():
+		var next: Dictionary = Game.BELL_LEVELS[bell.level]
+		var label := "Subir para o nível %d  ·  %s\n    %s" % [bell.level + 1, Game.cost_str(next["custo"]), next["desc"]]
+		options.append(_opt(label, Game.can_pay(next["custo"]), _upgrade_bell))
+	else:
+		text += " O sino está no nível máximo."
+	options.append(_opt("Fechar", true, Callable()))
+	menu.open("Sino-Brasa", text, options)
+
+
+func _upgrade_bell() -> void:
+	if bell.upgrade():
+		hud.toast("O Sino-Brasa subiu para o nível %d!" % bell.level)
+	_open_bell()
 
 
 # ---------------------------------------------------------------- câmera, luz, HUD
@@ -285,12 +423,26 @@ func _update_lighting(delta: float) -> void:
 
 
 func _update_hud() -> void:
+	var st: Node3D = null
+	if not player.dead:
+		st = _nearest_station(player)
+	if st == forge:
+		hud.set_prompt("E: abrir a forja")
+	elif st == altar:
+		hud.set_prompt("E: trocar de ofício")
+	elif st == bell:
+		hud.set_prompt("E: melhorar o Sino-Brasa")
+	else:
+		hud.set_prompt("")
 	var phase := "Noite" if is_night else "Dia"
 	var left := "até o colosso cair" if (is_night and day == FINAL_NIGHT) else "%ds restantes" % int(ceil(phase_left))
-	hud.set_status("%s %d  ·  %s\nVida %d/%d    Sino-Brasa %d/%d" % [
+	var skill := "Q pronto" if player.skill_ready() else "Q em %ds" % int(ceil(player.skill_cd))
+	hud.set_status("%s %d  ·  %s\nVida %d/%d    Sino-Brasa %d/%d (nível %d)\n%s  ·  %s  ·  %s  ·  %s" % [
 		phase, day, left,
 		int(player.health), int(player.max_health),
-		int(bell.health), int(bell.max_health),
+		int(bell.health), int(bell.max_health), bell.level,
+		Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"],
+		Game.ARMORS[player.armor_id]["nome"], skill,
 	])
 	if is_instance_valid(colossus):
 		hud.set_boss("Carapaçu  %d / %d" % [int(colossus.health), int(colossus.max_health)])

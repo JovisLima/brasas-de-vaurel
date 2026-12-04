@@ -28,6 +28,7 @@ var knockback := Vector3.ZERO
 var stuck_time := 0.0
 var sidestep_left := 0.0
 var sidestep_sign := 1.0
+var stun_left := 0.0
 var visual: Node3D
 var body_mesh: MeshInstance3D
 var base_color := Color(0.2, 0.18, 0.23)
@@ -81,6 +82,17 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -0.5
 	else:
 		velocity.y -= GRAVITY * delta
+
+	if stun_left > 0.0:
+		stun_left -= delta
+		visual.rotation.z = sin(stun_left * 30.0) * 0.12
+		velocity.x = knockback.x
+		velocity.z = knockback.z
+		knockback = knockback.move_toward(Vector3.ZERO, 25.0 * delta)
+		move_and_slide()
+		if stun_left <= 0.0:
+			visual.rotation.z = 0.0
+		return
 
 	retarget_cd -= delta
 	if retarget_cd <= 0.0 or not _alive(target):
@@ -194,17 +206,18 @@ func _strike() -> void:
 
 
 func _shockwave() -> void:
-	var ring := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.85
-	torus.outer_radius = 1.0
-	ring.mesh = torus
-	ring.material_override = Util.mat(Color(1.0, 0.5, 0.2), 2.5)
-	main.add_child(ring)
-	ring.global_position = global_position + Vector3(0, 0.2, 0)
-	var tw := ring.create_tween()
-	tw.tween_property(ring, "scale", Vector3(4.7, 1.0, 4.7), 0.3)
-	tw.tween_callback(ring.queue_free)
+	Util.ring(main, global_position, Color(1.0, 0.5, 0.2), reach + 2.5)
+
+
+## Atordoa o Enfumado (o colosso sofre só metade do tempo).
+func stun(seconds: float) -> void:
+	if health <= 0.0:
+		return
+	var t := seconds * (0.5 if is_colossus else 1.0)
+	stun_left = maxf(stun_left, t)
+	windup_left = 0.0
+	visual.position = Vector3.ZERO
+	visual.scale = Vector3.ONE
 
 
 func take_hit(amount: float, from: Node3D) -> void:

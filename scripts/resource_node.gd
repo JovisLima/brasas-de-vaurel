@@ -45,11 +45,14 @@ func _ready() -> void:
 	visual.rotation.y = randf() * TAU
 
 
-func take_hit(_amount: float, _from: Node3D) -> void:
+func take_hit(_amount: float, from: Node3D) -> void:
 	if hits_left <= 0:
 		return
 	hits_left -= 1
-	Game.add(kind, YIELD_PER_HIT)
+	var amount := YIELD_PER_HIT
+	if from != null and "gather" in from:
+		amount = int(from.gather)
+	Game.add(kind, amount)
 	Util.flash(main_mesh, base_color)
 	var t := visual.create_tween()
 	t.tween_property(visual, "scale", Vector3(1.12, 0.9, 1.12), 0.05)
