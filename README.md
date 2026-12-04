@@ -44,3 +44,7 @@ Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas si
 - `scripts/main.gd` mundo, ciclo de dia e noite, ondas, construção.
 - `scripts/player.gd`, `enemy.gd`, `bell.gd`, `structure.gd`, `resource_node.gd`, `station.gd`, `menu.gd`, `hud.gd`.
 - `scripts/game.gd` autoload com controles, estoque e as tabelas de ofícios, receitas e níveis do sino. Para balancear o jogo, mexa nos números de lá.
+
+## Teste automático
+
+`godot --headless --path . res://tests/smoke_test.tscn` roda o jogo sem tela, passa por ofícios, forja, construção, noites e o colosso, e imprime `SMOKE OK` se tudo funcionou.
