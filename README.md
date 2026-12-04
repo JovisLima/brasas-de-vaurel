@@ -108,6 +108,17 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.20: fases e pontos fracos dos colossos
+
+- **Ponto fraco**: todo colosso tem uma brasa acesa nas costas. Golpes por trás dão +50% de dano e mostram "Ponto fraco!". Vale cercar o colosso: um jogador segura a frente e os outros batem por trás.
+- **Fase 2**: com metade da vida, o colosso se enfurece. Fica 25% mais rápido, bate 20% mais forte e ataca mais vezes. A defesa própria de cada um volta em parte:
+  - Carapaçu: junta uma nova concha (meia concha).
+  - Mãe-Lodo: espalha lama duas vezes mais rápido.
+  - Tecelão: prende-se em 3 novos fios-âncora, que precisam ser cortados de novo.
+  - Arauto: toca o sino desafinado a cada 6 s.
+  - Silêncio: volta e pede mais 2 toques do sino reforjado.
+- No coop, todos recebem o aviso de fúria.
+
 ## Protótipo 0.19: esquiva e golpe carregado
 
 - **Rolamento (Shift)**: uma cambalhota rápida na direção em que você anda. Durante o rolamento você não leva dano. Recarrega em 0,9 s. Com o Gancho do Tecelão, o rolamento vai mais longe e recarrega mais rápido.

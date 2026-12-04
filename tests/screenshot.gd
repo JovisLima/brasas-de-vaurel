@@ -88,6 +88,7 @@ func _run() -> void:
 		var b = main.colossus
 		b.global_position = main.player.global_position + Vector3(9, 0.3, 2)
 		b.set_physics_process(false)
+		b.visual.rotation.y = 0.5  # mostra as costas (ponto fraco) para a câmera
 		await get_tree().create_timer(0.6).timeout
 		await _shot(out_dir, "6_" + kind)
 		if kind == "silencio":

@@ -430,6 +430,29 @@ func _run() -> void:
 	if is_instance_valid(pav):
 		pav.take_hit(9999.0, p)
 
+	# fases e ponto fraco dos colossos
+	main._spawn_boss("carapacu", 0)
+	var cc = main.colossus
+	await wait(0.1)
+	cc.set_physics_process(false)
+	cc.global_position = Vector3(0, 0.3, -30)
+	cc.visual.rotation.y = 0.0
+	cc.shell_hp = 0.0
+	p.global_position = cc.global_position + Vector3(0, 0, -4)
+	var hc: float = cc.health
+	cc.take_hit(100.0, p)
+	var dfrente: float = hc - cc.health
+	p.global_position = cc.global_position + Vector3(0, 0, 4)
+	hc = cc.health
+	cc.take_hit(100.0, p)
+	var dcostas: float = hc - cc.health
+	check(dfrente > 0.0 and is_equal_approx(dcostas, dfrente * cc.MULT_PONTO_FRACO), "ponto fraco nas costas do colosso")
+	cc.take_hit(cc.health - cc.max_health * 0.45, null)
+	check(cc.fase == 2 and cc.shell_hp > 0.0 and cc.boss_status().contains("enfurecido"), "colosso se enfurece na fase 2 e junta nova concha")
+	main.colossus = null
+	cc.queue_free()
+	p.global_position = Vector3(0, 1, 6)
+	await wait(0.1)
 	# temporada: os cinco colossos (sino e jogador reforçados para o teste não perder no meio)
 	main.bell.max_health = 1e7
 	main.bell.health = 1e7

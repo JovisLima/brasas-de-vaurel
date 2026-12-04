@@ -4,6 +4,9 @@
 ## - Tecelão de Cinza: invulnerável enquanto houver fios-âncora; puxa Enfumados de qualquer lado.
 ## - Arauto de Ferrugem: o sino desafinado inverte os controles; afinar no Sino-Brasa (E) o deixa vulnerável.
 ## - O Silêncio: apaga as luzes e o som; só pode ser ferido depois de tocar o sino reforjado 4 vezes (E).
+## Todos têm duas fases: com metade da vida eles se enfurecem (mais rápidos e fortes) e a defesa
+## própria de cada um volta em parte. E todos têm um ponto fraco brilhando nas costas: golpes por trás
+## dão +50% de dano, então vale cercar o colosso em vez de bater só de frente.
 extends "res://scripts/enemy.gd"
 
 const AnchorScript = preload("res://scripts/anchor.gd")
@@ -33,6 +36,11 @@ var warn_cd := 0.0
 var rota: Array = []
 var marco: Node3D
 var quedas := 0
+## 1 = normal; 2 = enfurecido (abaixo de metade da vida).
+var fase := 1
+var ponto_fraco: MeshInstance3D
+const MULT_PONTO_FRACO := 1.5
+const FASE2_VIDA := 0.5
 
 
 func boss_name() -> String:
@@ -53,17 +61,13 @@ func _ready() -> void:
 	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fm.albedo_color.a = 0.18
+	# ponto fraco: uma brasa exposta nas costas (o modelo olha para -Z, então as costas ficam em +Z)
+	ponto_fraco = Util.mesh(visual, Util.sphere(0.16 * s), Color(1.0, 0.5, 0.12), Vector3(0, 1.3 * s, 0.5 * s), 1.4)
 	match kind:
 		"carapacu":
 			# uma torre em ruínas servindo de concha
 			shell_hp = shell_max
-			shell = Node3D.new()
-			visual.add_child(shell)
-			var tower := Util.mesh(shell, Util.cyl(1.0, 1.7, 3.2, 8), Color(0.5, 0.46, 0.4), Vector3(0, 3.4, 0.6))
-			tower.rotation.x = 0.5
-			for i in 4:
-				Util.mesh(shell, Util.box(Vector3(0.5, 0.6, 0.5)), Color(0.45, 0.42, 0.37), Vector3(-0.8 + 0.55 * i, 5.0, -0.1))
-			shell.position = Vector3(0, 1.6, 0.4)  # em cima do caranguejo
+			_montar_concha()
 		"mae_lodo":
 			# poças de lama em volta
 			for i in 6:
@@ -128,7 +132,7 @@ func _physics_process(delta: float) -> void:
 		"mae_lodo":
 			mud_cd -= delta
 			if mud_cd <= 0.0:
-				mud_cd = 6.0
+				mud_cd = 6.0 if fase == 1 else 3.0
 				var mud = MudScript.new()
 				main.add_child(mud)
 				mud.global_position = Vector3(global_position.x, 0.03, global_position.z)
@@ -142,7 +146,7 @@ func _physics_process(delta: float) -> void:
 		"arauto":
 			toll_cd -= delta
 			if toll_cd <= 0.0:
-				toll_cd = 10.0
+				toll_cd = 10.0 if fase == 1 else 6.0
 				_toll()
 
 
@@ -153,9 +157,37 @@ func burn(seconds: float) -> void:
 		dry_left = maxf(dry_left, seconds)
 
 
+func _montar_concha() -> void:
+	if is_instance_valid(shell):
+		shell.queue_free()
+	shell = Node3D.new()
+	visual.add_child(shell)
+	var tower := Util.mesh(shell, Util.cyl(1.0, 1.7, 3.2, 8), Color(0.5, 0.46, 0.4), Vector3(0, 3.4, 0.6))
+	tower.rotation.x = 0.5
+	for i in 4:
+		Util.mesh(shell, Util.box(Vector3(0.5, 0.6, 0.5)), Color(0.45, 0.42, 0.37), Vector3(-0.8 + 0.55 * i, 5.0, -0.1))
+	shell.position = Vector3(0, 1.6, 0.4)  # em cima do caranguejo
+
+
+## O golpe veio pelas costas do colosso?
+func pelas_costas(from: Node3D) -> bool:
+	if from == null or not is_instance_valid(from):
+		return false
+	var para_atacante: Vector3 = from.global_position - global_position
+	para_atacante.y = 0.0
+	if para_atacante.length() < 0.1:
+		return false
+	var yaw := visual.rotation.y
+	var frente := Vector3(-sin(yaw), 0, -cos(yaw))
+	return frente.dot(para_atacante.normalized()) < -0.35
+
+
 func take_hit(amount: float, from: Node3D) -> void:
 	if health <= 0.0:
 		return
+	if from != null and from.is_in_group("players") and pelas_costas(from):
+		amount *= MULT_PONTO_FRACO
+		Fx.float_text(global_position + Vector3(0, 2.0, 0), "Ponto fraco!", Color(1.0, 0.6, 0.2))
 	match kind:
 		"carapacu":
 			if shell_hp > 0.0:
@@ -175,6 +207,8 @@ func take_hit(amount: float, from: Node3D) -> void:
 				_warn("Toque o sino reforjado (E no Sino-Brasa) para romper o Silêncio!")
 				return
 	super.take_hit(amount, from)
+	if fase == 1 and health > 0.0 and health <= max_health * FASE2_VIDA:
+		_enfurecer()
 	if kind == "mae_lodo" and health > 0.0:
 		var threshold := max_health * (0.75 - 0.25 * splits_done)
 		if splits_done < 3 and health <= threshold:
@@ -183,6 +217,43 @@ func take_hit(amount: float, from: Node3D) -> void:
 				_warn("O fogo secou a Mãe-Lodo: ela não conseguiu se dividir.")
 			else:
 				_split()
+
+
+## Fase 2: o colosso se enfurece e a defesa de cada um volta em parte.
+func _enfurecer() -> void:
+	fase = 2
+	speed *= 1.25
+	damage *= 1.2
+	attack_interval *= 0.8
+	Fx.play("estrondo")
+	Fx.shake(0.6)
+	Util.ring(main, global_position, Color(1.0, 0.3, 0.15), 10.0)
+	visual.scale = Vector3.ONE * 1.1
+	var texto := "%s se enfureceu!" % boss_name()
+	match kind:
+		"carapacu":
+			# junta pedras de novo: meia concha para quebrar
+			shell_hp = maxf(shell_hp, shell_max * 0.5)
+			_montar_concha()
+			texto += " Ele juntou uma nova concha de pedra."
+		"mae_lodo":
+			texto += " Ela espalha lama mais rápido."
+		"tecelao":
+			if not Rede.cliente():
+				_spawn_anchors()
+			texto += " Novos fios-âncora prendem o Tecelão. Corte-os de novo!"
+		"arauto":
+			texto += " O sino dele toca mais vezes."
+		"silencio":
+			shield = 2
+			texto += " O Silêncio voltou: toque o sino reforjado mais 2 vezes."
+	# aviso para todos, mesmo quando o golpe veio de um convidado
+	var desvio: Callable = main.hud.desvio
+	main.hud.desvio = Callable()
+	main.hud.toast(texto)
+	main.hud.desvio = desvio
+	if Rede.host():
+		Rede.aviso.rpc(texto, false, 0.0)
 
 
 func _warn(text: String) -> void:
@@ -301,4 +372,6 @@ func boss_status() -> String:
 		"silencio":
 			if shield > 0:
 				extra = "  ·  faltam %d toques do sino" % shield
+	if fase == 2:
+		extra += "  ·  enfurecido"
 	return "%s  %d / %d%s" % [boss_name(), int(health), int(max_health), extra]
