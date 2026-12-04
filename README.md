@@ -65,6 +65,14 @@ Uma temporada tem 20 noites (cerca de 50 minutos). Cada colosso sobe numa noite 
 
 A névoa também sobe um pouco a cada noite.
 
+## Protótipo 0.8: salvamento e Memórias
+
+- **Salvamento automático a cada amanhecer** (`user://temporada.json`): dia, estoque, fragmentos, recompensas, sino, ofício, equipamento e construções. No menu principal aparece "Continuar temporada".
+- **Memórias** (`user://conta.json`): ao fim de cada temporada, ganha ou perdida, você leva Memórias (noites sobrevividas + 5 por colosso + 20 pela vitória).
+- **O que as Memórias liberam** (nunca poder bruto): Curandeira-de-Sal (10), cor Cobre (15), Andarilho (25), Névoa Densa (30), Sineiro (40), cor Cinza de Sino (50), Sino Frágil (60). Fundidor, Batedor e Armadilheiro começam liberados.
+- **Modificadores** dão +50% de Memórias cada: Névoa Densa (+50% Enfumados) e Sino Frágil (sino com metade da vida).
+- **Modo de teste** nas Opções libera tudo, para testar sem jogar várias temporadas.
+
 Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas simples geradas por código.
 
 ## Controles

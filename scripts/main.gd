@@ -83,6 +83,9 @@ func _ready() -> void:
 	bell = BellScript.new()
 	add_child(bell)
 	bell.destroyed.connect(_on_bell_destroyed)
+	if Save.mod_active("sino_fragil"):
+		bell.max_health *= 0.5
+		bell.health = bell.max_health
 
 	forge = StationScript.new()
 	forge.kind = "forja"
@@ -376,6 +379,8 @@ func _start_night() -> void:
 	is_night = true
 	phase_left = NIGHT_LENGTH
 	spawn_queue = 3 + day * 3
+	if Save.mod_active("nevoa_densa"):
+		spawn_queue = int(spawn_queue * 1.5)
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
 	if BOSS_NIGHTS.has(day):
@@ -394,6 +399,7 @@ func _start_day() -> void:
 	for c in chests:
 		c.refill()
 	_populate_camps()
+	Save.save_season(self)
 	var extra := "Reforce a vila."
 	if BOSS_NIGHTS.has(day):
 		extra = "Esta noite vem algo grande."
@@ -485,7 +491,8 @@ func _on_enemy_died(e) -> void:
 	if e.kind == "silencio":
 		_silence(false)
 		state = "won"
-		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Aperte R para jogar de novo.", 0.0)
+		var gained := Save.end_season(true, day, Game.fragments + 1)
+		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo." % gained, 0.0)
 		return
 	Game.fragments += 1
 	var reward: Array = BOSS_REWARDS[e.kind]
@@ -503,7 +510,8 @@ func _on_bell_destroyed() -> void:
 	state = "lost"
 	Fx.play("estrondo")
 	Fx.shake(1.0)
-	hud.show_message("O Sino-Brasa se apagou...\nAperte R para tentar de novo.", 0.0)
+	var gained := Save.end_season(false, day - 1, Game.fragments)
+	hud.show_message("O Sino-Brasa se apagou na noite %d...\nVocê levou %d Memórias. Aperte R para uma nova temporada." % [day, gained], 0.0)
 
 
 ## Custo de uma construção para este jogador (o Armadilheiro paga metade nas torres).
@@ -636,6 +644,9 @@ func _open_altar(who, first_time: bool = false) -> void:
 	for id in Game.OFICIOS:
 		var of: Dictionary = Game.OFICIOS[id]
 		var current: bool = who.oficio == id and not first_time
+		if not Save.is_unlocked(id):
+			options.append(_opt("%s  (%s)  ·  bloqueado: precisa de %d Memórias" % [of["nome"], of["papel"], _unlock_cost(id)], false, Callable()))
+			continue
 		var label := "%s  (%s)%s\n    %s" % [of["nome"], of["papel"], "  ·  atual" if current else "", of["desc"]]
 		options.append(_opt(label, not current, _choose_oficio.bind(who, id, first_time)))
 	if not first_time:
@@ -753,11 +764,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _open_title() -> void:
 	hud.visible = false
-	var options: Array = [
-		_opt("Novo jogo", true, _open_altar.bind(player, true)),
-		_opt("Opções", true, _open_options.bind(_open_title)),
-		_opt("Sair", true, get_tree().quit),
-	]
+	var options: Array = []
+	if Save.has_season():
+		var data = Save.load_season()
+		if data is Dictionary:
+			var of_name: String = Game.OFICIOS.get(data.get("oficio", ""), {"nome": "?"})["nome"]
+			options.append(_opt("Continuar temporada (dia %d, %s)" % [int(data.get("dia", 1)), of_name], true, _apply_save.bind(data)))
+	options.append(_opt("Nova temporada", true, _new_season))
+	options.append(_opt("Memórias (%d)" % int(Save.account["memorias"]), true, _open_memories))
+	options.append(_opt("Opções", true, _open_options.bind(_open_title)))
+	options.append(_opt("Sair", true, get_tree().quit))
 	menu.open("Brasas de Vaurel", "Proteja o Sino-Brasa. Colete, forje e sobreviva a 20 noites. Derrube os colossos, junte os fragmentos do Sino-Mãe e cale o Silêncio.", options, false)
 
 
@@ -784,6 +800,7 @@ func _open_options(back: Callable) -> void:
 		_opt("Volume: %d%%" % int(s["volume"]), true, _change_setting.bind("volume", back)),
 		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
 		_opt("Tremor de câmera: %s" % ("sim" if s["tremor"] else "não"), true, _change_setting.bind("tremor", back)),
+		_opt("Modo de teste (tudo liberado): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Voltar", true, back),
 	]
 	menu.open("Opções", "Enter muda a opção selecionada.", options, false)
@@ -801,6 +818,101 @@ func _change_setting(key: String, back: Callable) -> void:
 	Fx.play("bau")
 	_open_options(back)
 	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "tela_cheia", "tremor"].find(key)
+	var idx := ["volume", "tela_cheia", "tremor", "tudo_liberado"].find(key)
 	var btn: Button = menu.list.get_child(idx)
 	btn.call_deferred("grab_focus")
+
+
+# ---------------------------------------------------------------- salvamento e Memórias
+
+func _unlock_cost(id: String) -> int:
+	for u in Save.UNLOCKS:
+		if u["id"] == id:
+			return int(u["custo"])
+	return 0
+
+
+func _new_season() -> void:
+	Save.delete_season()
+	_apply_cosmetic()
+	_open_altar(player, true)
+
+
+func _apply_cosmetic() -> void:
+	var cor := String(Save.account.get("cor", ""))
+	for u in Save.UNLOCKS:
+		if u["id"] == cor and Save.is_unlocked(cor):
+			player.base_color = u["cor"]
+			var m := player.body_mesh.material_override as StandardMaterial3D
+			m.albedo_color = player.base_color
+
+
+## Continua uma temporada salva ao amanhecer.
+func _apply_save(data: Dictionary) -> void:
+	hud.visible = true
+	_apply_cosmetic()
+	day = int(data.get("dia", 1))
+	is_night = false
+	phase_left = DAY_LENGTH
+	var saved_stock: Dictionary = data.get("estoque", {})
+	for k in saved_stock:
+		Game.stock[k] = int(saved_stock[k])
+	Game.fragments = int(data.get("fragmentos", 0))
+	Game.unlocks = {}
+	for r in data.get("recompensas", []):
+		Game.unlocks[r] = true
+	Game.stock_changed.emit()
+	bell.level = int(data.get("sino_nivel", 1))
+	bell.max_health = float(Game.BELL_LEVELS[bell.level - 1]["vida"])
+	if Save.mod_active("sino_fragil"):
+		bell.max_health *= 0.5
+	if Game.fragments >= 4:
+		bell.reforge()
+	bell.health = minf(float(data.get("sino_vida", bell.max_health)), bell.max_health)
+	bell._refresh_label()
+	player.oficio = data.get("oficio", "fundidor")
+	player.weapon_id = data.get("arma", "machado_madeira")
+	player.armor_id = data.get("armadura", "nenhuma")
+	player.apply_loadout(true)
+	for c in data.get("construcoes", []):
+		var s = StructureScript.new()
+		s.kind = c["tipo"]
+		s.main = self
+		add_child(s)
+		s.global_position = Vector3(float(c["x"]), 0, float(c["z"]))
+		s.rotation.y = float(c["rot"])
+		if c["tipo"] != "armadilha":
+			s.health = minf(float(c["vida"]), s.max_health)
+	hud.show_message("Dia %d de %d\nTemporada retomada." % [day, FINAL_NIGHT], 4.0)
+
+
+func _open_memories() -> void:
+	var acc: Dictionary = Save.account
+	var text := "Memórias: %d  ·  temporadas: %d  ·  vitórias: %d  ·  melhor noite: %d\nMemórias vêm de cada temporada, ganha ou perdida, e nunca dão poder bruto." % [
+		int(acc["memorias"]), int(acc["temporadas"]), int(acc["vitorias"]), int(acc["melhor_noite"])]
+	var options: Array = []
+	for u in Save.UNLOCKS:
+		var id: String = u["id"]
+		if not Save.is_unlocked(id):
+			options.append(_opt("%s  ·  %d Memórias" % [u["nome"], int(u["custo"])], false, Callable()))
+		elif u["tipo"] == "mod":
+			var on: bool = id in acc["mods_ativos"]
+			options.append(_opt("%s  ·  %s" % [u["nome"], "ligado" if on else "desligado"], true, _toggle_mod.bind(id)))
+		elif u["tipo"] == "cor":
+			var using: bool = acc.get("cor", "") == id
+			options.append(_opt("%s  ·  %s" % [u["nome"], "em uso" if using else "usar"], true, _pick_color.bind(id)))
+		else:
+			options.append(_opt("%s  ·  liberado" % u["nome"], false, Callable()))
+	options.append(_opt("Voltar", true, _open_title))
+	menu.open("Memórias", text, options, false)
+
+
+func _toggle_mod(id: String) -> void:
+	Save.toggle_mod(id)
+	_open_memories()
+
+
+func _pick_color(id: String) -> void:
+	Save.account["cor"] = "" if Save.account.get("cor", "") == id else id
+	Save.save_account()
+	_open_memories()

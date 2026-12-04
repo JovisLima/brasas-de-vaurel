@@ -131,7 +131,7 @@ var fragments := 0
 ## Recompensas dos colossos: "carapaca" (armadura), "resina" (torres mais fortes), "gancho" (avanço com Shift).
 var unlocks := {}
 ## Opções do jogador, salvas em disco.
-var settings := {"volume": 80, "tela_cheia": false, "tremor": true}
+var settings := {"volume": 80, "tela_cheia": false, "tremor": true, "tudo_liberado": false}
 ## Quando true, o próximo carregamento da cena pula o menu principal (usado ao reiniciar).
 var skip_title := false
 

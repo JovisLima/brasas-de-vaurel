@@ -11,6 +11,12 @@ var failures: PackedStringArray = []
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Engine.time_scale = 4.0
+	# arquivos de salvamento próprios do teste, para não mexer nos do jogador
+	Save.season_path = "user://teste_temporada.json"
+	Save.account_path = "user://teste_conta.json"
+	Save.delete_season()
+	Save.account["memorias"] = 0
+	Save.account["mods_ativos"] = []
 	get_tree().create_timer(300.0, true, false, true).timeout.connect(func():
 		print("SMOKE FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -158,6 +164,17 @@ func _run() -> void:
 		e.stun(1.0)
 		e.take_hit(5.0, p)
 
+	# salvamento ao amanhecer e retomada
+	Save.save_season(main)
+	check(Save.has_season(), "temporada salva em disco")
+	var data = Save.load_season()
+	check(data is Dictionary and int(data["dia"]) == main.day and data["oficio"] == p.oficio, "salvamento guarda dia e ofício")
+	var n_struct := get_tree().get_nodes_in_group("structures").size()
+	data["dia"] = 3
+	main._apply_save(data)
+	check(main.day == 3 and get_tree().get_nodes_in_group("structures").size() == n_struct * 2, "retomar temporada recria dia e construções")
+	check(not Save.is_unlocked("sineiro"), "Sineiro começa bloqueado")
+
 	# temporada: os cinco colossos (sino e jogador reforçados para o teste não perder no meio)
 	main.bell.max_health = 1e7
 	main.bell.health = 1e7
@@ -221,6 +238,8 @@ func _run() -> void:
 	check(Game.fragments == 4, "4 fragmentos do sino")
 	check(Game.unlocks.has("carapaca") and Game.unlocks.has("resina") and Game.unlocks.has("gancho"), "recompensas dos colossos")
 	check(main.state == "won", "calar o Silêncio vence a temporada (estado: %s)" % main.state)
+	check(int(Save.account["memorias"]) >= 40 and not Save.has_season(), "vitória dá Memórias e apaga o salvamento")
+	check(Save.is_unlocked("sineiro"), "Memórias liberam o Sineiro")
 
 	print("")
 	if failures.is_empty():
