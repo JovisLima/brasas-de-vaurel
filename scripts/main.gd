@@ -6,6 +6,7 @@ const PlayerScript = preload("res://scripts/player.gd")
 const TutorialScript = preload("res://scripts/tutorial.gd")
 const VotacaoScript = preload("res://scripts/votacao.gd")
 const CaravanaScript = preload("res://scripts/caravana.gd")
+const MontariasScript = preload("res://scripts/montarias.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const ResourceScript = preload("res://scripts/resource_node.gd")
 const BellScript = preload("res://scripts/bell.gd")
@@ -102,6 +103,8 @@ var bencaos: Array = []
 var dificuldade := Game.DIFICULDADE_PADRAO
 var votacao
 var caravana
+## Pets e montarias (Brasaliscos e Cogumelos-Lanterna).
+var montarias
 ## Combos entre ofícios feitos nesta partida.
 var combos_feitos := 0
 ## Névoa que Sobe: tudo além deste raio (a partir do centro da vila) foi engolido pela névoa.
@@ -261,6 +264,11 @@ func _ready() -> void:
 	votacao.main = self
 	add_child(votacao)
 	_update_caravan()
+	montarias = MontariasScript.new()
+	montarias.main = self
+	add_child(montarias)
+	if not Rede.cliente():
+		montarias.povoar()
 
 	_build_walls()
 	_scatter_resources()
@@ -1191,11 +1199,24 @@ func _nearest_station(who) -> Node3D:
 		stations.append(v)
 	for d in get_tree().get_nodes_in_group("armas_caidas"):
 		stations.append(d)
+	var meus: Array = []
+	for b in get_tree().get_nodes_in_group("bichos"):
+		if b.selvagem():
+			stations.append(b)
+		elif b.dono == who.peer_id and not b.montado:
+			meus.append(b)
 	for n in stations:
 		var d: float = Util.flat_dist(who.global_position, n.global_position) - float(n.hit_radius)
 		if d < best_d:
 			best_d = d
 			best = n
+	if best == null:
+		# os próprios bichos seguem o dono de perto: só atendem quando não há mais nada ao alcance
+		for n in meus:
+			var d: float = Util.flat_dist(who.global_position, n.global_position) - float(n.hit_radius)
+			if d < best_d:
+				best_d = d
+				best = n
 	return best
 
 
@@ -1214,6 +1235,8 @@ func interact(who) -> void:
 		_open_espelho()
 	elif st != null and st.is_in_group("armas_caidas"):
 		_pegar_arma(who, st)
+	elif st != null and st.is_in_group("bichos"):
+		montarias.interagir(who, st)
 	elif st != null and st.is_in_group("vigias"):
 		_open_vigias()
 	elif st != null and st.is_in_group("muralha"):
@@ -1811,6 +1834,7 @@ const DICAS_PIPA := [
 	"No Altar dos Ofícios você troca de ofício de graça. Cada ofício tem uma habilidade no Q.",
 	"Os vigias da muralha ficam mais fortes se você pagar o treino deles.",
 	"No coop, misture ofícios: um prepara o Enfumado e outro aproveita. Pergunte pelos combos!",
+	"Nas chapadas de fora vivem Brasaliscos e Cogumelos-Lanterna. Com um petisco, dá para domar: o Brasalisco você monta com F!",
 ]
 
 
@@ -2336,6 +2360,11 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 		"construir":
 			if not p.dead:
 				try_build(String(args[0]), args[1], args[2], p)
+		"montar":
+			if not p.dead:
+				montarias.alternar(p)
+		"desmontar":
+			montarias.desmontar(p)
 		"cair":
 			p.global_position = p.spawn_point
 			p.take_damage(25.0)
@@ -2350,6 +2379,14 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 		"aparencia":
 			Rede.aparencias[id] = {"pele": String(args[0]), "cor": String(args[1])}
 			p.vestir(String(args[0]), String(args[1]))
+
+
+## Personagem do jogador `id` (1 = anfitrião ou solo) neste computador, ou null.
+func jogador_por_peer(id: int):
+	if id == Rede.meu_id():
+		return player
+	var p = remotos.get(id)
+	return p if p != null and is_instance_valid(p) else null
 
 
 ## Executa `f` como se fosse o convidado `id`: menus e avisos vão para a tela dele.
@@ -2420,6 +2457,7 @@ func foto_rapida() -> Dictionary:
 		"sino": [bell.health, bell.max_health, bell.level], "frag": Game.fragments, "est": Game.stock,
 		"jog": jog, "ini": ini, "col": col, "coltx": coltx, "ninho": ninho_atual,
 		"tob": [tobias.visible, tobias.global_position, tobias.rotation.y, caravana.vida, caravana.estado],
+		"bichos": montarias.foto(),
 	}
 
 
@@ -2508,6 +2546,7 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 		Game.stock_changed.emit()
 	_aplicar_jogadores(f["jog"])
 	_aplicar_inimigos(f["ini"])
+	montarias.aplicar_rede(f.get("bichos", []))
 	var col = inimigos_rede.get(int(f["col"]))
 	var era_silencio: bool = is_instance_valid(colossus) and colossus.kind == "silencio"
 	colossus = col if col != null and is_instance_valid(col) else null

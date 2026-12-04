@@ -29,6 +29,8 @@ const ROLL_SPEED := 2.6
 const CARGA_MIN := 0.75
 const CARGA_DANO := 2.5
 const CARGA_ALCANCE := 0.8
+## Montado no Brasalisco, o jogador corre mais rápido (ver montarias.gd).
+const VEL_MONTADO := 1.7
 
 var main
 var oficio := "fundidor"
@@ -70,6 +72,8 @@ var esquiva_left := 0.0
 ## Quanto tempo o ataque está sendo segurado (-1 = não está carregando).
 var carga := -1.0
 var carga_fx: CPUParticles3D
+## Em cima da montaria (o anfitrião decide; no convidado chega pela rede).
+var montado := false
 ## Dia em que a Voz do Poço abençoou (vale até o amanhecer seguinte).
 var blessing_day := -1
 ## Coop: personagem de outro jogador (no anfitrião, um convidado; no convidado, os demais).
@@ -174,6 +178,8 @@ func _physics_process(delta: float) -> void:
 		spd *= 1.2
 	if main != null and main.tem_bencao("passo_leve"):
 		spd *= 1.1
+	if montado:
+		spd *= VEL_MONTADO
 	velocity.x = dir.x * spd
 	velocity.z = dir.z * spd
 	if carga > 0.25:
@@ -181,6 +187,12 @@ func _physics_process(delta: float) -> void:
 		velocity.z *= 0.55
 	# esquiva com rolamento (Shift); o gancho do Tecelão deixa o rolamento mais longo e frequente
 	esquiva_left -= delta
+	if livre and Input.is_action_just_pressed("montar"):
+		_pedir_montaria("montar")
+	elif livre and montado and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("skill")
+			or Input.is_action_just_pressed("build_wall") or Input.is_action_just_pressed("build_tower") or Input.is_action_just_pressed("build_trap")):
+		# lutar, rolar ou construir: desce da montaria primeiro
+		_pedir_montaria("desmontar")
 	if livre and Input.is_action_just_pressed("dash") and dash_cd <= 0.0:
 		rolar(dir if dir.length() > 0.01 else facing)
 	if dash_left > 0.0:
@@ -191,7 +203,7 @@ func _physics_process(delta: float) -> void:
 	# balanço ao andar
 	acao_left -= delta
 	if acao_left <= 0.0:
-		Modelos.tocar(modelo, "run" if dir.length() > 0.01 else "idle")
+		Modelos.tocar(modelo, "run" if dir.length() > 0.01 and not montado else "idle")
 	if mist_left > 0.0:
 		# Andarilho: corre sobre a névoa, sem cair
 		mist_left -= delta
@@ -329,6 +341,24 @@ func _construir(kind: String, ahead: Vector3) -> void:
 		Rede.acao.rpc_id(1, "construir", [kind, ahead, facing])
 	else:
 		main.try_build(kind, ahead, facing, self)
+
+
+## F: monta ou desmonta (no convidado, quem decide é o anfitrião).
+func _pedir_montaria(acao: String) -> void:
+	if Rede.cliente():
+		Rede.acao.rpc_id(1, acao, [])
+		if acao == "desmontar":
+			set_montado(false)
+	elif acao == "montar":
+		main.montarias.alternar(self)
+	else:
+		main.montarias.desmontar(self)
+
+
+## Sobe ou desce da montaria: o personagem fica sentado nas costas do Brasalisco.
+func set_montado(sim: bool) -> void:
+	montado = sim
+	visual.position.y = 0.85 if sim else 0.0
 
 
 ## Rolamento: avança rápido na direção dada e fica sem levar dano por um instante.

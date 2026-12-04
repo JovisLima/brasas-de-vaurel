@@ -50,7 +50,7 @@ func _run() -> void:
 	main.begin_season()
 	main.menu.close()
 	main.phase_left = 999.0
-	for k in ["madeira", "pedra", "brasa"]:
+	for k in ["madeira", "pedra", "brasa", "sal"]:
 		Game.add(k, 30)
 	print("HOST pronto")
 	check(await ate(func(): return main.remotos.size() == 1, 60.0), "convidado entra e ganha um personagem")
@@ -72,6 +72,7 @@ func _run() -> void:
 	check(int(Game.stock["brasa"]) > brasa0, "brasa do Enfumado vai para o estoque de todos")
 	check(await ate(func(): return c.weapon_id == "machado_pedra", 25.0), "convidado compra arma com o Ivo")
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").size() > 0, 20.0), "convidado constrói um muro")
+	check(await ate(func(): return c.montado and main.montarias.de(c.peer_id, true) != null, 30.0), "convidado doma e monta um Brasalisco")
 	await _foto("coop_anfitriao")
 	main.phase_left = 0.01
 	check(await ate(func(): return main.is_night, 5.0), "anoitece")

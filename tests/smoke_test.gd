@@ -376,6 +376,46 @@ func _run() -> void:
 		check(is_instance_valid(e) and e.kind == kind, "inimigo do tipo " + kind)
 	await wait(4.0)
 
+	# pets e montarias
+	var bichos: Array = get_tree().get_nodes_in_group("bichos")
+	check(bichos.filter(func(x): return x.especie == "brasalisco").size() == 4 and bichos.filter(func(x): return x.especie == "cogumelo").size() == 4, "Brasaliscos e Cogumelos-Lanterna nas 4 chapadas de fora")
+	var bra = bichos.filter(func(x): return x.especie == "brasalisco")[0]
+	var cog = bichos.filter(func(x): return x.especie == "cogumelo")[0]
+	Game.add("sal", 20)
+	Game.add("brasa", 10)
+	Game.add("madeira", 10)
+	p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
+	await wait(0.1)
+	main.interact(p)
+	check(main.menu.is_open and main.menu.title_label.text == "Brasalisco selvagem", "falar com um Brasalisco selvagem")
+	main.menu.close()
+	main.montarias.domar(p, bra)
+	check(bra.dono == 1 and main.montarias.de(1, true) == bra, "domar o Brasalisco com um petisco")
+	main.montarias.alternar(p)
+	check(p.montado and bra.montado and p.visual.position.y > 0.5, "F monta no Brasalisco")
+	p.global_position += Vector3(0, 0, 3)
+	await wait(0.2)
+	check(Util.flat_dist(bra.global_position, p.global_position) < 0.5, "montaria acompanha o cavaleiro")
+	main.montarias.alternar(p)
+	check(not p.montado and not bra.montado, "F desmonta")
+	p.global_position = cog.global_position + Vector3(1.2, 0.5, 0)
+	await wait(0.1)
+	main.montarias.domar(p, cog)
+	p.health = p.max_health * 0.5
+	var hp_cog: float = p.health
+	await wait(1.0)
+	check(cog.dono == 1 and p.health > hp_cog + 1.0, "Cogumelo-Lanterna segue e cura o dono")
+	p.global_position = Vector3(0, 1, 30)
+	await wait(1.0)
+	check(Util.flat_dist(cog.global_position, p.global_position) < 4.0 and Util.flat_dist(bra.global_position, p.global_position) < 4.0, "bichos domados seguem o dono (até de longe)")
+	main.montarias.alternar(p)
+	p.take_damage(9999.0)
+	await wait(0.2)
+	check(not p.montado and not bra.montado, "cair derruba da montaria")
+	p.dead = false
+	p._respawn()
+	p.global_position = Vector3(0, 1, 6)
+
 	# noite com ondas
 	main.phase_left = 0.01
 	await wait(1.5)

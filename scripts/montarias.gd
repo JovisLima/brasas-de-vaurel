@@ -1,0 +1,196 @@
+## Pets e montarias: Brasaliscos e Cogumelos-Lanterna vivem nas chapadas de fora.
+## Fale com um (E) para domá-lo com um petisco do estoque. Cada jogador tem no máximo uma montaria
+## e um companheiro; F monta e desmonta o Brasalisco. O anfitrião decide; o convidado recebe a lista.
+extends Node
+
+const Util = preload("res://scripts/util.gd")
+const BichoScript = preload("res://scripts/bicho.gd")
+
+## Quantos de cada espécie em cada chapada de fora.
+const POR_CHAPADA := {"brasalisco": 1, "cogumelo": 1}
+## Distância máxima para chamar a montaria com F.
+const ALCANCE_CHAMADO := 30.0
+
+var main
+## Convidado: bichos que chegam pela rede (id do anfitrião → nó).
+var rede := {}
+var _checar := 0.0
+
+
+func lista() -> Array:
+	return get_tree().get_nodes_in_group("bichos")
+
+
+## Anfitrião ou solo: espalha os bichos selvagens pelas quatro chapadas de fora.
+func povoar() -> void:
+	for i in main.AREAS.size():
+		var r: Dictionary = main.regioes[i]
+		var centro: Vector3 = r["centro"]
+		var k := 0
+		for esp in POR_CHAPADA:
+			for n in int(POR_CHAPADA[esp]):
+				var a := deg_to_rad(float(main.AREAS[i]["angulo"])) + PI * 0.5 + k * 1.9
+				var pos := centro + Vector3(cos(a), 0, sin(a)) * (9.0 + 3.0 * k)
+				criar(esp, pos)
+				k += 1
+
+
+func criar(esp: String, pos: Vector3) -> Node3D:
+	var b = BichoScript.new()
+	b.main = main
+	b.especie = esp
+	b.casa = pos
+	main.add_child(b)
+	b.global_position = pos
+	return b
+
+
+## Bicho do jogador `peer` (montaria ou companheiro), ou null.
+func de(peer: int, montaria: bool) -> Node3D:
+	for b in lista():
+		if b.dono == peer and b.e_montaria() == montaria:
+			return b
+	return null
+
+
+## Tecla E perto de um bicho.
+func interagir(who, b) -> void:
+	var peer: int = who.peer_id
+	var info: Dictionary = BichoScript.ESPECIES[b.especie]
+	if b.selvagem():
+		var custo: Dictionary = info["custo"]
+		var txt := "%s\n\nOfereça um petisco (%s) para domá-lo." % [info["desc"], Game.cost_str(custo)]
+		var antigo = de(peer, b.e_montaria())
+		if antigo != null:
+			txt += "\nSeu %s atual volta para a chapada." % antigo.nome()
+		main.menu.open(b.nome() + " selvagem", txt, [
+			main._opt("Domar (%s)" % Game.cost_str(custo), Game.can_pay(custo), domar.bind(who, b), Color(0.6, 1.0, 0.6)),
+			main._opt("Deixar em paz", true, Callable()),
+		])
+	elif b.dono == peer:
+		var ops: Array = []
+		if b.e_montaria():
+			ops.append(main._opt("Desmontar" if b.montado else "Montar (F)", true, alternar.bind(who)))
+		ops.append(main._opt("Soltar na chapada", true, soltar.bind(b)))
+		ops.append(main._opt("Fechar", true, Callable()))
+		main.menu.open(b.nome(), info["desc"], ops)
+
+
+func domar(who, b) -> void:
+	if not is_instance_valid(b) or not b.selvagem():
+		return
+	if not Game.pay_cost(BichoScript.ESPECIES[b.especie]["custo"]):
+		main.hud.toast("Falta material para o petisco.")
+		return
+	var antigo = de(who.peer_id, b.e_montaria())
+	if antigo != null:
+		soltar(antigo)
+	b.dono = who.peer_id
+	Fx.play("bau")
+	Fx.burst(b.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.5), 16, 3.0, 0.1)
+	if b.e_montaria():
+		main.hud.toast("O %s agora é seu! Aperte F para montar e desmontar." % b.nome())
+	else:
+		main.hud.toast("O %s agora segue você e cura quem cuida dele." % b.nome())
+
+
+func soltar(b, avisar: bool = true) -> void:
+	if not is_instance_valid(b):
+		return
+	if b.montado:
+		var p = main.jogador_por_peer(b.dono)
+		b.montado = false
+		if p != null and is_instance_valid(p):
+			p.set_montado(false)
+	b.dono = 0
+	b.casa = b.global_position if main.plateau_at(b.global_position) != null else Vector3(4, 0, 12)
+	if avisar:
+		main.hud.toast("O %s voltou a ser selvagem." % b.nome())
+
+
+## Tecla F: monta ou desmonta.
+func alternar(who) -> void:
+	var b = de(who.peer_id, true)
+	if b == null:
+		main.hud.toast("Você não tem montaria. Dome um Brasalisco numa chapada de fora.")
+		return
+	if b.montado:
+		desmontar(who)
+	else:
+		montar(who)
+
+
+func montar(who) -> void:
+	var b = de(who.peer_id, true)
+	if b == null or b.montado or who.dead:
+		return
+	if Util.flat_dist(b.global_position, who.global_position) > ALCANCE_CHAMADO:
+		main.hud.toast("Seu %s está longe demais para ouvir o chamado." % b.nome())
+		return
+	Fx.smoke(b.global_position + Vector3(0, 0.8, 0), 0.8)
+	b.montado = true
+	b.global_position = who.global_position
+	who.set_montado(true)
+	Fx.burst(who.global_position + Vector3(0, 0.6, 0), Color(1.0, 0.7, 0.35), 10, 2.5, 0.1)
+
+
+func desmontar(who) -> void:
+	var b = de(who.peer_id, true)
+	if b != null and b.montado:
+		b.montado = false
+		b.global_position = who.global_position + Vector3(1.2, 0, 0.6)
+	who.set_montado(false)
+
+
+func _process(delta: float) -> void:
+	if main == null or Rede.cliente():
+		return
+	_checar -= delta
+	if _checar > 0.0:
+		return
+	_checar = 2.0
+	# a névoa que sobe leva os bichos selvagens das chapadas engolidas
+	for b in lista():
+		if b.selvagem() and main.na_nevoa(b.casa):
+			Fx.smoke(b.global_position + Vector3(0, 0.8, 0), 1.0)
+			b.queue_free()
+
+
+# ---- rede
+
+func foto() -> Array:
+	var l: Array = []
+	for b in lista():
+		l.append([b.get_instance_id(), b.especie, b.global_position, b.visual.rotation.y, b.dono, b.montado])
+	return l
+
+
+func aplicar_rede(l: Array) -> void:
+	var vistos := {}
+	var montados := {}
+	for d in l:
+		var id := int(d[0])
+		vistos[id] = true
+		var b = rede.get(id)
+		if b == null or not is_instance_valid(b):
+			b = criar(String(d[1]), d[2])
+			rede[id] = b
+		b.set_meta("alvo", d[2])
+		b.set_meta("giro", float(d[3]))
+		b.dono = int(d[4])
+		b.montado = bool(d[5])
+		if b.montado:
+			montados[b.dono] = true
+	for id in rede.keys():
+		if not vistos.has(id):
+			if is_instance_valid(rede[id]):
+				Fx.smoke(rede[id].global_position + Vector3(0, 0.8, 0), 1.0)
+				rede[id].queue_free()
+			rede.erase(id)
+	var meu: int = Rede.meu_id()
+	if bool(montados.get(meu, false)) != main.player.montado:
+		main.player.set_montado(montados.has(meu))
+	for id in main.remotos:
+		var p = main.remotos[id]
+		if is_instance_valid(p) and p.montado != montados.has(int(id)):
+			p.set_montado(montados.has(int(id)))

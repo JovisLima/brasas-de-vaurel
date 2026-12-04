@@ -252,6 +252,7 @@ const ACTIONS := {
 	"build_tower": [KEY_T],
 	"build_trap": [KEY_G],
 	"dash": [KEY_SHIFT],
+	"montar": [KEY_F],
 	"restart": [KEY_R],
 }
 
@@ -260,6 +261,7 @@ const JOY_BUTTONS := [
 	["attack", JOY_BUTTON_A], ["interact", JOY_BUTTON_X], ["skill", JOY_BUTTON_Y],
 	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
 	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["dash", JOY_BUTTON_RIGHT_STICK],
+	["montar", JOY_BUTTON_LEFT_STICK],
 ]
 const JOY_AXES := [
 	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],

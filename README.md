@@ -108,6 +108,22 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.27: pets e montarias
+
+Nas quatro chapadas de fora vivem criaturas que dá para domar com um petisco do estoque (fale com elas com E).
+
+| Criatura | Papel | Petisco | O que faz |
+| --- | --- | --- | --- |
+| Brasalisco | montaria | 4 sal-cristal, 2 brasa | F monta e desmonta; montado, você corre 70% mais rápido |
+| Cogumelo-Lanterna | companheiro | 4 madeira, 2 sal-cristal | segue você, brilha à noite e cura 2 de vida por segundo por perto |
+
+- Cada jogador tem uma montaria e um companheiro. Domar outro da mesma espécie solta o antigo.
+- Atacar, rolar, usar a habilidade ou construir desce da montaria. Cair também.
+- Os bichos domados seguem o dono e alcançam de uma vez se ficarem a mais de 30 m.
+- O minimapa mostra os selvagens (verde-claro) e os seus (laranja). A névoa que sobe leva os selvagens das chapadas engolidas.
+- No coop, cada um doma o seu; o anfitrião decide e todos veem quem está montado.
+- Modelos: Yellow Dragon e Mushroom, do pacote de monstros do Quaternius (CC0), já no projeto.
+
 ## Protótipo 0.26: modos de dificuldade
 
 Escolha no Sino-Brasa, na preparação: opção "Dificuldade". A escolha fica salva na conta e na temporada.

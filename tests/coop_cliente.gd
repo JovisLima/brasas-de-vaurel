@@ -124,6 +124,25 @@ func _run() -> void:
 	await wait(0.8)
 	p._construir("muro", p.global_position + Vector3(0, 0, 2.5))
 	check(await ate(func(): return not main.estruturas_rede.is_empty(), 10.0), "muro construído aparece no convidado")
+	# pets e montarias: doma um Brasalisco e monta
+	var bra = null
+	for id in main.montarias.rede:
+		var b = main.montarias.rede[id]
+		if is_instance_valid(b) and b.especie == "brasalisco" and b.selvagem():
+			bra = b
+	check(bra != null, "Brasaliscos do anfitrião aparecem no convidado")
+	if bra != null:
+		p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
+		await wait(1.0)
+		p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
+		await wait(0.5)
+		p._interagir()
+		check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Brasalisco"), 10.0), "menu do Brasalisco chega do anfitrião")
+		check(apertar("Domar"), "domar o Brasalisco")
+		check(await ate(func(): return bra.dono == Rede.meu_id(), 10.0), "Brasalisco domado aparece como do convidado")
+		main.menu.close()
+		p._pedir_montaria("montar")
+		check(await ate(func(): return p.montado, 10.0), "convidado monta (F)")
 	await _foto("coop_convidado")
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
 	check(await ate(func(): return main.evento == "calmaria", 10.0), "evento aleatório chega do anfitrião")

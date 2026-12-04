@@ -69,6 +69,22 @@ func _run() -> void:
 	main.player.global_position = Vector3(cos(g), 0, sin(g)) * 15.0 + Vector3(0, 1, 0)
 	await get_tree().create_timer(1.2).timeout
 	await _shot(out_dir, "3c_portao")
+	# pets e montarias: montado no Brasalisco, com o Cogumelo-Lanterna ao lado
+	var bichos: Array = get_tree().get_nodes_in_group("bichos")
+	var bra = bichos.filter(func(x): return x.especie == "brasalisco")[0]
+	var cog = bichos.filter(func(x): return x.especie == "cogumelo")[0]
+	main.player.global_position = bra.global_position + Vector3(2, 1, 0)
+	await get_tree().create_timer(0.5).timeout
+	bra.dono = 1
+	cog.dono = 1
+	cog.global_position = main.player.global_position + Vector3(-2.0, -1.0, 1.0)
+	main.montarias.montar(main.player)
+	main.player.visual.rotation.y = -PI / 2.0
+	await get_tree().create_timer(1.5).timeout
+	await _shot(out_dir, "3d_montaria")
+	main.montarias.desmontar(main.player)
+	main.montarias.soltar(bra, false)
+	main.montarias.soltar(cog, false)
 	main.player.global_position = Vector3(0, 1, 6)
 	main.phase_left = 0.01
 	await get_tree().create_timer(9.0).timeout
