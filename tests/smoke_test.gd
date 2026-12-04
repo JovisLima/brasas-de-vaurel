@@ -11,7 +11,7 @@ var failures: PackedStringArray = []
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Engine.time_scale = 4.0
-	get_tree().create_timer(120.0, true, false, true).timeout.connect(func():
+	get_tree().create_timer(300.0, true, false, true).timeout.connect(func():
 		print("SMOKE FALHOU: tempo esgotado")
 		get_tree().quit(2))
 	main = load("res://scenes/main.tscn").instantiate()
@@ -25,6 +25,14 @@ func check(cond: bool, what: String) -> void:
 	else:
 		print("  FALHA ", what)
 		failures.append(what)
+
+
+func _count_kind(kind: String) -> int:
+	var n := 0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.kind == kind:
+			n += 1
+	return n
 
 
 func wait(seconds: float) -> void:
@@ -150,20 +158,69 @@ func _run() -> void:
 		e.stun(1.0)
 		e.take_hit(5.0, p)
 
-	# avança até a noite final
-	var guard := 0
-	while main.day < main.FINAL_NIGHT or not main.is_night:
-		main.phase_left = 0.01
-		await wait(0.5)
-		guard += 1
-		if guard > 40:
-			break
-	await wait(2.0)
-	check(is_instance_valid(main.colossus), "o colosso aparece na noite final")
-	if is_instance_valid(main.colossus):
-		main.colossus.take_hit(99999.0, p)
-	await wait(0.5)
-	check(main.state == "won", "derrotar o colosso vence a partida")
+	# temporada: os cinco colossos (sino e jogador reforçados para o teste não perder no meio)
+	main.bell.max_health = 1e7
+	main.bell.health = 1e7
+	p.max_health = 1e7
+	p.health = 1e7
+	for night in [4, 8, 12, 16, 20]:
+		var guard := 0
+		while not (main.day == night and main.is_night) and guard < 80:
+			main.phase_left = 0.01
+			await wait(0.3)
+			guard += 1
+		await wait(0.6)
+		if p.dead:
+			p._respawn()
+		p.health = p.max_health
+		var b = main.colossus
+		var kind: String = main.BOSS_NIGHTS[night]
+		check(is_instance_valid(b) and b.kind == kind, "noite %d: %s aparece" % [night, kind])
+		if not is_instance_valid(b):
+			continue
+		match kind:
+			"carapacu":
+				var hp_c: float = b.health
+				b.take_hit(100.0, p)
+				check(hp_c - b.health < 50.0, "concha do Carapaçu absorve dano")
+			"mae_lodo":
+				b.take_hit(b.max_health * 0.3, p)
+				await wait(0.1)
+				check(_count_kind("lodinho") == 3, "Mãe-Lodo se divide")
+				b.burn(5.0)
+				b.take_hit(b.max_health * 0.3, p)
+				await wait(0.1)
+				check(b.splits_done == 2 and _count_kind("lodinho") <= 3, "fogo impede a divisão")
+			"tecelao":
+				var hp_t: float = b.health
+				b.take_hit(100.0, p)
+				check(b.health == hp_t and get_tree().get_nodes_in_group("anchors").size() == 3, "Tecelão protegido pelos fios-âncora")
+				for an in get_tree().get_nodes_in_group("anchors"):
+					an.take_hit(9999.0, p)
+				await wait(0.1)
+			"arauto":
+				p.global_position = b.global_position + Vector3(0, 1, 6)
+				await wait(0.1)
+				b._toll()
+				check(p.confused_left > 0.0, "sino desafinado confunde")
+				p.global_position = Vector3(0, 1, 4.5)
+				await wait(0.2)
+				main.interact(p)
+				check(b.tuned_left > 0.0, "afinar no Sino-Brasa")
+			"silencio":
+				var hp_s: float = b.health
+				b.take_hit(100.0, p)
+				check(b.health == hp_s, "Silêncio imune antes do sino")
+				p.global_position = Vector3(0, 1, 4.5)
+				for i in 4:
+					await wait(0.1)
+					main.interact(p)
+				check(b.shield == 0, "quatro toques rompem o Silêncio")
+		b.take_hit(999999.0, p)
+		await wait(0.3)
+	check(Game.fragments == 4, "4 fragmentos do sino")
+	check(Game.unlocks.has("carapaca") and Game.unlocks.has("resina") and Game.unlocks.has("gancho"), "recompensas dos colossos")
+	check(main.state == "won", "calar o Silêncio vence a temporada (estado: %s)" % main.state)
 
 	print("")
 	if failures.is_empty():

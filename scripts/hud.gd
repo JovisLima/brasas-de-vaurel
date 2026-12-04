@@ -23,6 +23,7 @@ func _ready() -> void:
 	boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boss_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	boss_label.add_theme_color_override("font_color", Color(1.0, 0.7, 0.45))
+	boss_label.offset_top = 170.0
 
 	help = _label(16)
 	help.text = "WASD mover  ·  Espaço ou clique: atacar e coletar  ·  Q: habilidade  ·  E: forja, altar e sino\nB: muro (%s)  ·  T: torre-brasa (%s)  ·  G: armadilha (%s, só Armadilheiro)  ·  Esc: pausa" % [Game.cost_text("muro"), Game.cost_text("torre"), Game.cost_text("armadilha")]

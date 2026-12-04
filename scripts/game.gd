@@ -87,6 +87,7 @@ const ARMORS := {
 	"gibao_casca": {"nome": "Gibão de Casca", "vida": 140.0, "defesa": 0.0, "custo": {"madeira": 10}},
 	"couraca_pedra": {"nome": "Couraça de Pedra", "vida": 190.0, "defesa": 0.2, "custo": {"madeira": 6, "pedra": 14, "brasa": 4}},
 	"manto_sal": {"nome": "Manto de Sal", "vida": 230.0, "defesa": 0.3, "custo": {"pedra": 6, "sal": 12, "brasa": 6}},
+	"carapaca": {"nome": "Armadura de Carapaça", "vida": 280.0, "defesa": 0.4, "custo": {"pedra": 10, "sal": 8, "brasa": 12}, "requer": "carapaca"},
 }
 
 ## Níveis do Sino-Brasa. O índice 0 é o nível 1 (inicial).
@@ -107,6 +108,7 @@ const ACTIONS := {
 	"build_wall": [KEY_B],
 	"build_tower": [KEY_T],
 	"build_trap": [KEY_G],
+	"dash": [KEY_SHIFT],
 	"restart": [KEY_R],
 }
 
@@ -114,7 +116,7 @@ const ACTIONS := {
 const JOY_BUTTONS := [
 	["attack", JOY_BUTTON_A], ["interact", JOY_BUTTON_X], ["skill", JOY_BUTTON_Y],
 	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
-	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START],
+	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["dash", JOY_BUTTON_RIGHT_STICK],
 ]
 const JOY_AXES := [
 	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
@@ -124,6 +126,10 @@ const JOY_AXES := [
 const CONFIG_PATH := "user://opcoes.cfg"
 
 var stock: Dictionary = START_STOCK.duplicate()
+## Fragmentos do Sino-Mãe recuperados dos colossos nesta temporada (4 reforjam o sino).
+var fragments := 0
+## Recompensas dos colossos: "carapaca" (armadura), "resina" (torres mais fortes), "gancho" (avanço com Shift).
+var unlocks := {}
 ## Opções do jogador, salvas em disco.
 var settings := {"volume": 80, "tela_cheia": false, "tremor": true}
 ## Quando true, o próximo carregamento da cena pula o menu principal (usado ao reiniciar).
@@ -187,6 +193,8 @@ func apply_settings() -> void:
 
 func reset() -> void:
 	stock = START_STOCK.duplicate()
+	fragments = 0
+	unlocks = {}
 	stock_changed.emit()
 
 

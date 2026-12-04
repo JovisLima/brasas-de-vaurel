@@ -24,7 +24,7 @@ Jogo de sobrevivência coop (1 a 6 jogadores) sobre chapadas num mar de névoa. 
 - **Baús:** um em cada chapada. Abra com E; eles se enchem de novo a cada amanhecer.
 - **Sal-cristal:** terceiro material. Só quebra com ferramenta de pedra ou melhor. Faz a Lança de Sal-Cristal, o Manto de Sal e o nível 3 do sino.
 - **Novos Enfumados:** rastejante (rápido e fraco), cuspidor (cospe brasa de longe) e bruto (lento e resistente). As ondas misturam os tipos conforme as noites passam.
-- O dia agora dura 100 s e o Carapaçu chega na noite 4.
+- O dia agora dura 100 s.
 
 ## Protótipo 0.4: sensação de jogo
 
@@ -50,6 +50,20 @@ Jogo de sobrevivência coop (1 a 6 jogadores) sobre chapadas num mar de névoa. 
 | Armadilheiro | Torres pela metade, armadilhas (G) | Armadilha grátis |
 | Andarilho | Anda 20% mais rápido | Corre sobre a névoa por 3 s |
 | Sineiro | — | Sino de mão: +40% de dano para você e torres por perto |
+
+## Protótipo 0.7: temporada completa
+
+Uma temporada tem 20 noites (cerca de 50 minutos). Cada colosso sobe numa noite fixa, a noite só acaba quando ele cai, e cada um tem um ponto fraco, como no roteiro:
+
+| Noite | Colosso | Como vencer | Recompensa |
+| --- | --- | --- | --- |
+| 4 | Carapaçu | Quebrar a concha (absorve 75% do dano) para expor a carne | Fragmento + Armadura de Carapaça |
+| 8 | Mãe-Lodo | Usar fogo (torres, pulso do sino, Martelo-Brasa) para ela não se dividir; evitar a lama | Fragmento + resina (torres +50%) |
+| 12 | O Tecelão de Cinza | Cortar os 3 fios-âncora na borda antes de atacar | Fragmento + gancho (avanço com Shift) |
+| 16 | Arauto de Ferrugem | O sino dele inverte os controles; afinar no Sino-Brasa (E) o deixa vulnerável | Último fragmento: o sino é reforjado |
+| 20 | O Silêncio | Apaga as luzes e o som; tocar o sino reforjado 4 vezes (E) para poder feri-lo | Fim da temporada |
+
+A névoa também sobe um pouco a cada noite.
 
 Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas simples geradas por código.
 

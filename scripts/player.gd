@@ -46,6 +46,10 @@ var speed_mult := 1.0
 var buff_left := 0.0
 var mist_left := 0.0
 var mist_trail: CPUParticles3D
+var confused_left := 0.0
+var slow_left := 0.0
+var dash_cd := 0.0
+var dash_left := 0.0
 
 
 func _ready() -> void:
@@ -114,13 +118,27 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	confused_left -= delta
+	slow_left -= delta
+	dash_cd -= delta
+	if confused_left > 0.0:
+		input = -input  # sino desafinado do Arauto
 	var dir := Vector3(input.x, 0, input.y)
 	if dir.length() > 0.01:
 		facing = dir.normalized()
 		visual.rotation.y = Util.yaw_for(facing)
-	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0)
+	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (0.5 if slow_left > 0.0 else 1.0)
 	velocity.x = dir.x * spd
 	velocity.z = dir.z * spd
+	# gancho de escalada (recompensa do Tecelão): avanço curto com Shift
+	if Input.is_action_just_pressed("dash") and Game.unlocks.has("gancho") and dash_cd <= 0.0:
+		dash_cd = 2.5
+		dash_left = 0.18
+		Fx.play("golpe", 0.0, 0.0)
+	if dash_left > 0.0:
+		dash_left -= delta
+		velocity.x = facing.x * SPEED * 4.0
+		velocity.z = facing.z * SPEED * 4.0
 	# balanço ao andar
 	if dir.length() > 0.01:
 		walk_time += delta * 12.0
@@ -194,6 +212,8 @@ func _attack() -> void:
 			continue
 		if t.is_in_group("enemies"):
 			hit_enemy = true
+			if weapon_id == "martelo_pedra":
+				t.burn(3.0)
 		t.take_hit(float(w["dano"]) * damage_mult(), self)
 	if hit_enemy:
 		Fx.play("impacto")

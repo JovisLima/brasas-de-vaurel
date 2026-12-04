@@ -131,7 +131,9 @@ func _shoot(target: Node3D) -> void:
 
 func _bolt_hit(bolt, target) -> void:
 	if is_instance_valid(target):
-		target.take_hit(TOWER_DAMAGE * (1.4 if buff_left > 0.0 else 1.0), self)
+		var dmg := TOWER_DAMAGE * (1.4 if buff_left > 0.0 else 1.0) * (1.5 if Game.unlocks.has("resina") else 1.0)
+		target.burn(2.0)
+		target.take_hit(dmg, self)
 	if is_instance_valid(bolt):
 		bolt.queue_free()
 

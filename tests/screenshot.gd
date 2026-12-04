@@ -54,4 +54,20 @@ func _run() -> void:
 	main.player._use_skill()
 	await get_tree().create_timer(0.08).timeout
 	await _shot(out_dir, "5_combate")
+	for en in get_tree().get_nodes_in_group("enemies"):
+		en.queue_free()
+	main.phase_left = 999.0
+	for kind in ["carapacu", "mae_lodo", "tecelao", "arauto", "silencio"]:
+		main.day = main.BOSS_NIGHTS.find_key(kind)
+		main._spawn_boss(kind)
+		var b = main.colossus
+		b.global_position = main.player.global_position + Vector3(9, 0.3, 2)
+		b.set_physics_process(false)
+		await get_tree().create_timer(0.6).timeout
+		await _shot(out_dir, "6_" + kind)
+		if kind == "silencio":
+			main._silence(false)
+		b.queue_free()
+		for anc in get_tree().get_nodes_in_group("anchors"):
+			anc.queue_free()
 	get_tree().quit()

@@ -16,7 +16,13 @@ const KINDS := {
 	"rastejante": {"vida": 30.0, "vel": Vector2(5.0, 5.8), "dano": 5.0, "alcance": 1.0, "raio": 0.45, "intervalo": 0.8, "preparo": 0.15, "aggro": 10.0, "escala": 0.7, "cor": Color(0.26, 0.2, 0.17), "brasa": 1},
 	"cuspidor": {"vida": 45.0, "vel": Vector2(2.6, 3.0), "dano": 10.0, "alcance": 8.0, "raio": 0.6, "intervalo": 2.4, "preparo": 0.55, "aggro": 12.0, "escala": 1.0, "cor": Color(0.3, 0.18, 0.26), "brasa": 2},
 	"bruto": {"vida": 170.0, "vel": Vector2(2.2, 2.6), "dano": 20.0, "alcance": 1.6, "raio": 0.9, "intervalo": 1.6, "preparo": 0.45, "aggro": 7.0, "escala": 1.5, "cor": Color(0.16, 0.15, 0.15), "brasa": 3},
-	"colosso": {"vida": 1500.0, "vel": Vector2(1.7, 1.7), "dano": 45.0, "alcance": 2.2, "raio": 2.0, "intervalo": 2.6, "preparo": 0.8, "aggro": 5.0, "escala": 3.0, "cor": Color(0.33, 0.27, 0.2), "brasa": 12},
+	"lodinho": {"vida": 70.0, "vel": Vector2(3.0, 3.6), "dano": 7.0, "alcance": 1.1, "raio": 0.55, "intervalo": 1.0, "preparo": 0.2, "aggro": 9.0, "escala": 0.8, "cor": Color(0.3, 0.26, 0.16), "brasa": 1},
+	# colossos (chefes): ver boss.gd
+	"carapacu": {"vida": 1500.0, "vel": Vector2(1.7, 1.7), "dano": 45.0, "alcance": 2.2, "raio": 2.0, "intervalo": 2.6, "preparo": 0.8, "aggro": 5.0, "escala": 3.0, "cor": Color(0.33, 0.27, 0.2), "brasa": 12, "chefe": true},
+	"mae_lodo": {"vida": 1300.0, "vel": Vector2(1.5, 1.5), "dano": 30.0, "alcance": 2.0, "raio": 2.2, "intervalo": 2.2, "preparo": 0.6, "aggro": 5.0, "escala": 3.2, "cor": Color(0.32, 0.27, 0.15), "brasa": 14, "chefe": true},
+	"tecelao": {"vida": 1600.0, "vel": Vector2(1.4, 1.4), "dano": 35.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.4, "cor": Color(0.42, 0.42, 0.46), "brasa": 16, "chefe": true},
+	"arauto": {"vida": 2000.0, "vel": Vector2(1.9, 1.9), "dano": 50.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.0, "cor": Color(0.5, 0.3, 0.18), "brasa": 18, "chefe": true},
+	"silencio": {"vida": 2600.0, "vel": Vector2(1.6, 1.6), "dano": 60.0, "alcance": 2.6, "raio": 2.2, "intervalo": 2.6, "preparo": 0.9, "aggro": 6.0, "escala": 3.6, "cor": Color(0.06, 0.06, 0.08), "brasa": 30, "chefe": true},
 }
 
 var main
@@ -52,12 +58,10 @@ var base_color := Color(0.2, 0.18, 0.23)
 
 
 func _ready() -> void:
-	if is_colossus:
-		kind = "colosso"
-	is_colossus = kind == "colosso"
+	var k: Dictionary = KINDS[kind]
+	is_colossus = bool(k.get("chefe", false))
 	add_to_group("enemies")
 	add_to_group("hittable")
-	var k: Dictionary = KINDS[kind]
 	max_health = k["vida"]
 	var v: Vector2 = k["vel"]
 	speed = randf_range(v.x, v.y)
@@ -84,13 +88,9 @@ func _ready() -> void:
 	var ember := Color(1.0, 0.42, 0.1)
 	Util.mesh(visual, Util.sphere(0.08 * s), ember, Vector3(-0.15 * s, 1.25 * s, -0.38 * s), 5.0)
 	Util.mesh(visual, Util.sphere(0.08 * s), ember, Vector3(0.15 * s, 1.25 * s, -0.38 * s), 5.0)
+	if is_colossus:
+		return  # o visual dos colossos é montado em boss.gd
 	match kind:
-		"colosso":
-			# carapaça de pedra nas costas
-			var shell := Util.mesh(visual, Util.sphere(1.7), Color(0.42, 0.36, 0.28), Vector3(0, 3.0, 0.5))
-			shell.scale = Vector3(1.2, 0.75, 1.3)
-			for i in 5:
-				Util.mesh(visual, Util.cyl(0.0, 0.25, 0.9, 6), Color(0.55, 0.3, 0.15), Vector3(-1.2 + 0.6 * i, 4.2, 0.5), 1.5)
 		"rastejante":
 			visual.rotation.x = -0.35
 			for side in [-1.0, 1.0]:
@@ -282,6 +282,11 @@ func _spit_land(ball: Node3D, land: Vector3, dmg: float) -> void:
 				var d: float = Util.flat_dist(n.global_position, land) - float(n.hit_radius)
 				if d < 1.2 and float(n.health) > 0.0:
 					n.take_damage(dmg, null)
+
+
+## Fogo (torres, pulso do sino, Martelo-Brasa). Só importa para alguns colossos.
+func burn(_seconds: float) -> void:
+	pass
 
 
 ## Atordoa o Enfumado (o colosso sofre só metade do tempo).

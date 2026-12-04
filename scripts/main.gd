@@ -11,13 +11,23 @@ const HudScript = preload("res://scripts/hud.gd")
 const StationScript = preload("res://scripts/station.gd")
 const MenuScript = preload("res://scripts/menu.gd")
 const ChestScript = preload("res://scripts/chest.gd")
+const BossScript = preload("res://scripts/boss.gd")
 
 const INTERACT_RANGE := 2.6
 
 const PLATEAU_RADIUS := 38.0
 const DAY_LENGTH := 100.0
 const NIGHT_LENGTH := 55.0
-const FINAL_NIGHT := 4
+const FINAL_NIGHT := 20
+## Em que noite cada colosso sobe da névoa (o roteiro fala em dias 4 a 6, 8 a 10, 12 a 14, 16 a 18 e a noite final).
+const BOSS_NIGHTS := {4: "carapacu", 8: "mae_lodo", 12: "tecelao", 16: "arauto", 20: "silencio"}
+## Recompensa de cada colosso (além do fragmento do sino).
+const BOSS_REWARDS := {
+	"carapacu": ["carapaca", "Receita nova na forja: Armadura de Carapaça."],
+	"mae_lodo": ["resina", "Resina de fundição: as torres-brasa causam +50% de dano."],
+	"tecelao": ["gancho", "Gancho de escalada: Shift dá um avanço rápido."],
+	"arauto": ["", "O último fragmento! O Sino-Brasa foi reforjado."],
+}
 const OUTER_DIST := 72.0
 const OUTER_RADIUS := 18.0
 
@@ -41,11 +51,13 @@ const NIGHT_MIST := Color(0.22, 0.2, 0.3, 0.9)
 var rng := RandomNumberGenerator.new()
 var player
 var bell
-var colossus
+var colossus  # o colosso vivo desta noite (se houver)
+var saved_lights := []
 var camera: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
 var mist_mat: StandardMaterial3D
+var mist_node: MeshInstance3D
 var hud
 var menu
 var forge
@@ -146,6 +158,7 @@ func _build_environment() -> void:
 	mist.material_override = mist_mat
 	mist.position = Vector3(0, -7, 0)
 	add_child(mist)
+	mist_node = mist
 
 
 func _add_plateau(center: Vector3, radius: float, grass: Color, nome: String) -> void:
@@ -342,8 +355,8 @@ func _process(delta: float) -> void:
 	phase_left -= delta
 	if phase_left <= 0.0:
 		if is_night:
-			if day == FINAL_NIGHT and is_instance_valid(colossus):
-				phase_left = 0.0  # a noite final só acaba quando o colosso cair
+			if is_instance_valid(colossus):
+				phase_left = 0.0  # noite de colosso só acaba quando ele cair
 			else:
 				_start_day()
 		else:
@@ -365,9 +378,9 @@ func _start_night() -> void:
 	spawn_queue = 3 + day * 3
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
-	if day == FINAL_NIGHT:
-		_spawn_enemy(true)
-		hud.show_message("Noite %d\nCarapaçu emergiu da névoa!" % day, 5.0)
+	if BOSS_NIGHTS.has(day):
+		_spawn_boss(BOSS_NIGHTS[day])
+		hud.show_message("Noite %d\n%s emergiu da névoa!" % [day, colossus.boss_name()], 5.0)
 	else:
 		hud.show_message("Noite %d\nOs Enfumados sobem da névoa!" % day, 4.0)
 
@@ -381,8 +394,12 @@ func _start_day() -> void:
 	for c in chests:
 		c.refill()
 	_populate_camps()
-	var extra := "Amanhã à noite vem algo grande." if day == FINAL_NIGHT else "Reforce a vila."
-	hud.show_message("Dia %d\n%s" % [day, extra], 4.0)
+	var extra := "Reforce a vila."
+	if BOSS_NIGHTS.has(day):
+		extra = "Esta noite vem algo grande."
+	elif BOSS_NIGHTS.has(day + 1):
+		extra = "A névoa está inquieta. Amanhã vem algo grande."
+	hud.show_message("Dia %d de %d\n%s" % [day, FINAL_NIGHT, extra], 4.0)
 
 
 func _wave_kind() -> String:
@@ -422,18 +439,62 @@ func _spawn_enemy(as_colossus: bool) -> void:
 		a = rng.randf() * TAU
 	var r := PLATEAU_RADIUS - (4.0 if as_colossus else 1.5)
 	var pos := Vector3(cos(a) * r, 0.3, sin(a) * r)
-	var e = _make_enemy("colosso" if as_colossus else _wave_kind(), pos)
 	if as_colossus:
-		colossus = e
+		_spawn_boss(BOSS_NIGHTS.get(day, "carapacu"))
+	else:
+		_make_enemy(_wave_kind(), pos)
+
+
+func _spawn_boss(kind: String) -> void:
+	var a := rng.randf() * TAU
+	var r := PLATEAU_RADIUS - 4.0
+	var e = BossScript.new()
+	e.main = self
+	e.kind = kind
+	add_child(e)
+	e.global_position = Vector3(cos(a) * r, 0.3, sin(a) * r)
+	e.died.connect(_on_enemy_died)
+	colossus = e
+	if kind == "silencio":
+		_silence(true)
+
+
+## O Silêncio apaga as luzes e abafa o som enquanto vive.
+func _silence(on: bool) -> void:
+	var bus := AudioServer.get_bus_index("Master")
+	if on:
+		saved_lights.clear()
+		for l in find_children("*", "OmniLight3D", true, false):
+			saved_lights.append([l, l.light_energy])
+			l.light_energy *= 0.25
+		AudioServer.set_bus_volume_db(bus, AudioServer.get_bus_volume_db(bus) - 12.0)
+	else:
+		for pair in saved_lights:
+			if is_instance_valid(pair[0]):
+				pair[0].light_energy = pair[1]
+		saved_lights.clear()
+		Game.apply_settings()
 
 
 func _on_enemy_died(e) -> void:
-	if e == colossus and state == "playing" and e.health <= 0.0:
-		Fx.play("sino", 2.0, 0.0)
-		Fx.shake(0.8)
+	if e != colossus or state != "playing" or e.health > 0.0:
+		return
+	Fx.play("sino", 2.0, 0.0)
+	Fx.shake(0.8)
+	hud.set_boss("")
+	if e.kind == "silencio":
+		_silence(false)
 		state = "won"
-		hud.set_boss("")
-		hud.show_message("Carapaçu caiu! A vila sobreviveu.\nFim do protótipo. Aperte R para jogar de novo.", 0.0)
+		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Aperte R para jogar de novo.", 0.0)
+		return
+	Game.fragments += 1
+	var reward: Array = BOSS_REWARDS[e.kind]
+	if reward[0] != "":
+		Game.unlocks[reward[0]] = true
+	if Game.fragments >= 4:
+		bell.reforge()
+	bell._refresh_label()
+	hud.show_message("%s caiu! Fragmento do Sino %d/4.\n%s" % [e.boss_name(), Game.fragments, reward[1]], 6.0)
 
 
 func _on_bell_destroyed() -> void:
@@ -509,7 +570,14 @@ func interact(who) -> void:
 	elif st == altar:
 		_open_altar(who)
 	elif st == bell:
-		_open_bell()
+		var msg := ""
+		if is_instance_valid(colossus) and colossus.kind in ["arauto", "silencio"]:
+			msg = colossus.bell_action()
+		if msg != "":
+			Fx.play("sino", 0.0, 0.0)
+			hud.toast(msg)
+		else:
+			_open_bell()
 	elif st != null and st.is_in_group("chests"):
 		var found: String = st.open_chest()
 		if found != "":
@@ -533,6 +601,8 @@ func _open_forge(who) -> void:
 			options.append(_opt(label, Game.can_pay(w["custo"]), _craft.bind(who, "arma", id)))
 	for id in Game.ARMORS:
 		if id == "nenhuma":
+			continue
+		if Game.ARMORS[id].has("requer") and not Game.unlocks.has(Game.ARMORS[id]["requer"]):
 			continue
 		var a: Dictionary = Game.ARMORS[id]
 		if who.armor_id == id:
@@ -626,6 +696,9 @@ func _update_lighting(delta: float) -> void:
 	env.background_color = env.background_color.lerp(NIGHT_SKY if is_night else DAY_SKY, k)
 	env.fog_light_color = env.background_color
 	mist_mat.albedo_color = mist_mat.albedo_color.lerp(NIGHT_MIST if is_night else DAY_MIST, k)
+	# a névoa é uma maré: baixa de dia, sobe à noite, e cada noite sobe um pouco mais
+	var tide := -7.0 + (minf(day, FINAL_NIGHT) * 0.2 if is_night else 0.0) + (1.5 if is_night else 0.0)
+	mist_node.position.y = lerpf(mist_node.position.y, tide, k)
 
 
 func _update_hud() -> void:
@@ -636,6 +709,10 @@ func _update_hud() -> void:
 		hud.set_prompt("E: abrir a forja")
 	elif st == altar:
 		hud.set_prompt("E: trocar de ofício")
+	elif st == bell and is_instance_valid(colossus) and colossus.kind == "arauto":
+		hud.set_prompt("E: afinar o sino do Arauto")
+	elif st == bell and is_instance_valid(colossus) and colossus.kind == "silencio" and colossus.shield > 0:
+		hud.set_prompt("E: tocar o sino reforjado")
 	elif st == bell:
 		hud.set_prompt("E: melhorar o Sino-Brasa")
 	elif st != null and st.is_in_group("chests"):
@@ -645,17 +722,17 @@ func _update_hud() -> void:
 	var pl = plateau_at(player.global_position)
 	hud.set_area(pl["nome"] if pl != null else "Ponte")
 	var phase := "Noite" if is_night else "Dia"
-	var left := "até o colosso cair" if (is_night and day == FINAL_NIGHT) else "%ds restantes" % int(ceil(phase_left))
+	var left := "até o colosso cair" if (is_night and is_instance_valid(colossus)) else "%ds restantes" % int(ceil(phase_left))
 	var skill := "Q pronto" if player.skill_ready() else "Q em %ds" % int(ceil(player.skill_cd))
-	hud.set_status("%s %d  ·  %s\nVida %d/%d    Sino-Brasa %d/%d (nível %d)\n%s  ·  %s  ·  %s  ·  %s" % [
-		phase, day, left,
+	hud.set_status("%s %d de %d  ·  %s  ·  Fragmentos %d/4\nVida %d/%d    Sino-Brasa %d/%d (nível %d)\n%s  ·  %s  ·  %s  ·  %s" % [
+		phase, day, FINAL_NIGHT, left, Game.fragments,
 		int(player.health), int(player.max_health),
 		int(bell.health), int(bell.max_health), bell.level,
 		Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"],
 		Game.ARMORS[player.armor_id]["nome"], skill,
 	])
 	if is_instance_valid(colossus):
-		hud.set_boss("Carapaçu  %d / %d" % [int(colossus.health), int(colossus.max_health)])
+		hud.set_boss(colossus.boss_status())
 	else:
 		hud.set_boss("")
 
@@ -681,7 +758,7 @@ func _open_title() -> void:
 		_opt("Opções", true, _open_options.bind(_open_title)),
 		_opt("Sair", true, get_tree().quit),
 	]
-	menu.open("Brasas de Vaurel", "Proteja o Sino-Brasa. Colete, forje e sobreviva às noites até derrubar o Carapaçu.", options, false)
+	menu.open("Brasas de Vaurel", "Proteja o Sino-Brasa. Colete, forje e sobreviva a 20 noites. Derrube os colossos, junte os fragmentos do Sino-Mãe e cale o Silêncio.", options, false)
 
 
 func _open_pause() -> void:
