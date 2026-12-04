@@ -45,6 +45,10 @@ func _draw() -> void:
 		var b: Vector2 = _p(main.colossus.global_position)
 		draw_circle(b, 6.0, Color(1.0, 0.25, 0.15))
 		draw_arc(b, 8.5, 0.0, TAU, 20, Color(1.0, 0.5, 0.3), 1.5)
+	for id in main.remotos:
+		var o = main.remotos[id]
+		if is_instance_valid(o):
+			draw_circle(_p(o.global_position), 4.0, Color(0.5, 0.85, 1.0))
 	var p = main.player
 	var pp := _p(p.global_position)
 	var f: Vector3 = p.facing

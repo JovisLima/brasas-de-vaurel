@@ -19,6 +19,7 @@ const MuralhaScript = preload("res://scripts/muralha.gd")
 const VigiaScript = preload("res://scripts/vigia.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
+const AnchorScript = preload("res://scripts/anchor.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde chegam as pontes.
 const MURO_RAIO := 20.0
@@ -123,9 +124,33 @@ var nena
 var oficinas := {"ivo": 1, "nena": 1}
 var vigias_nivel := 1
 
+# ---- coop online (ver rede.gd)
+## Semente do mundo: o convidado monta o mesmo mundo do anfitrião a partir dela.
+var semente := 0
+## No convidado: já montou o mundo e está trocando fotografias com o anfitrião.
+var pronto_na_rede := false
+## Outros jogadores. No anfitrião: os convidados (por id de rede). No convidado: os demais, inclusive o anfitrião (id 1).
+var remotos := {}
+## Só no convidado: cópias do que o anfitrião simula, pelo id que ele mandou.
+var inimigos_rede := {}
+var estruturas_rede := {}
+var armas_rede := {}
+var ancoras_rede := {}
+## Ação de um convidado sendo executada agora pelo anfitrião (para menus e avisos irem para ele).
+var ator_rede = null
+var peer_rede := 0
+## Menus abertos para convidados: as ações de cada opção ficam aqui, no anfitrião.
+var menus_remotos := {}
+## No convidado: texto do colosso que o anfitrião mandou para o HUD.
+var boss_texto := ""
+var _foto_anterior := {}
+var ultima_foto_lenta := {}
+
 
 func _ready() -> void:
-	rng.randomize()
+	Rede.main = self
+	semente = Rede.semente if Rede.cliente() and Rede.semente != 0 else randi()
+	rng.seed = semente
 	Game.reset()
 	Fx.world = self
 	_build_environment()
@@ -190,6 +215,13 @@ func _ready() -> void:
 	_scatter_resources()
 	_decorate()
 	_populate_camps()
+	if Rede.cliente():
+		# no convidado, quem simula os Enfumados é o anfitrião
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.remove_from_group("enemies")
+			e.remove_from_group("hittable")
+			e.queue_free()
+		guards.clear()
 
 	player = PlayerScript.new()
 	player.main = self
@@ -209,7 +241,15 @@ func _ready() -> void:
 	_apply_cosmetic()
 	menu = MenuScript.new()
 	add_child(menu)
-	if Game.skip_title:
+	if Rede.cliente():
+		_entrar_como_convidado()
+	elif Rede.host():
+		# o anfitrião reiniciou: os convidados montam o mundo novo
+		for id in Rede.convidados():
+			Rede.bem_vindo.rpc_id(id, semente)
+	if Rede.cliente():
+		pass
+	elif Game.skip_title:
 		Game.skip_title = false
 		_open_altar(player, true)
 	else:
@@ -552,7 +592,10 @@ func plateau_at(pos: Vector3) -> Variant:
 func _process(delta: float) -> void:
 	_update_camera(delta)
 	_update_lighting(delta)
-	if Input.is_action_just_pressed("restart"):
+	if Rede.cliente():
+		_process_convidado(delta)
+		return
+	if Input.is_action_just_pressed("restart") and not menu.is_open:
 		_restart()
 		return
 	if state != "playing":
@@ -864,7 +907,9 @@ func _nearest_station(who) -> Node3D:
 
 ## Tecla E: abre o menu da estação mais próxima.
 func interact(who) -> void:
-	if state != "playing" or menu.is_open or menu.just_closed():
+	if state != "playing":
+		return
+	if who == player and (menu.is_open or menu.just_closed()):
 		return
 	var st := _nearest_station(who)
 	if st == forge:
@@ -1064,10 +1109,13 @@ func _open_altar(who, first_time: bool = false) -> void:
 
 
 func _choose_oficio(who, id: String, first_time: bool) -> void:
-	hud.visible = true
 	who.oficio = id
 	who.skill_cd = 0.0
 	who.apply_loadout(first_time)
+	if who != player:
+		hud.toast("Agora você é %s." % Game.OFICIOS[id]["nome"])
+		return
+	hud.visible = true
 	if first_time:
 		_enter_preparo()
 	else:
@@ -1171,7 +1219,7 @@ func _update_hud() -> void:
 	if is_instance_valid(colossus):
 		var dist := Util.flat_dist(player.global_position, colossus.global_position)
 		var onde := "  ·  a %d m, %s" % [int(dist), rumo(player.global_position, colossus.global_position)] if dist > 25.0 else ""
-		hud.set_boss(colossus.boss_status() + onde)
+		hud.set_boss((boss_texto if Rede.cliente() else colossus.boss_status()) + onde)
 	else:
 		hud.set_boss("")
 
@@ -1199,6 +1247,8 @@ func _open_title() -> void:
 			var of_name: String = Game.OFICIOS.get(data.get("oficio", ""), {"nome": "?"})["nome"]
 			options.append(_opt("Continuar temporada (dia %d, %s)" % [int(data.get("dia", 1)), of_name], true, _apply_save.bind(data)))
 	options.append(_opt("Nova temporada", true, _new_season))
+	options.append(_opt("Hospedar partida coop (convidados entram pelo seu IP)", true, _hospedar))
+	options.append(_opt("Entrar numa partida coop", true, _pedir_ip))
 	options.append(_opt("Memórias (%d)" % int(Save.account["memorias"]), true, _open_memories))
 	options.append(_opt("Opções", true, _open_options.bind(_open_title)))
 	options.append(_opt("Sair", true, get_tree().quit))
@@ -1209,14 +1259,22 @@ func _open_pause() -> void:
 	var options: Array = [
 		_opt("Continuar", true, Callable()),
 		_opt("Opções", true, _open_options.bind(_open_pause)),
-		_opt("Reiniciar a partida", true, _restart),
-		_opt("Voltar ao menu principal", true, _to_title),
-		_opt("Sair do jogo", true, get_tree().quit),
 	]
-	menu.open("Pausa", "Dia %d. O jogo está parado." % day, options)
+	if not Rede.cliente():
+		options.append(_opt("Reiniciar a partida", true, _restart))
+	options.append(_opt("Sair da partida coop" if not Rede.solo() else "Voltar ao menu principal", true, _to_title))
+	options.append(_opt("Sair do jogo", true, get_tree().quit))
+	var texto := "Dia %d. O jogo está parado." % day
+	if Rede.host():
+		texto = "Dia %d. Partida coop: o mundo continua andando.\n%s" % [day, _texto_ips()]
+	elif Rede.cliente():
+		texto = "Dia %d. Partida coop: o mundo continua andando." % day
+	menu.open("Pausa", texto, options)
 
 
 func _to_title() -> void:
+	if not Rede.solo():
+		Rede.sair()
 	Game.skip_title = false
 	get_tree().paused = false
 	get_tree().reload_current_scene()
@@ -1277,9 +1335,17 @@ func _apply_cosmetic() -> void:
 	var pele := String(Save.account.get("pele", "adventurer"))
 	if not Game.PELES.has(pele):
 		pele = "adventurer"
-	var m := player.body_mesh.material_override as StandardMaterial3D
-	m.albedo_color = tinta
-	m.albedo_texture = Modelos._pele(pele)
+	player.vestir(pele, cor)
+
+
+## Tinta da roupa a partir do id salvo na conta ("" = natural; cores das Memórias valem metade).
+static func tinta_de(cor: String) -> Color:
+	if Game.TINTAS.has(cor):
+		return Game.TINTAS[cor]["cor"]
+	for u in Save.UNLOCKS:
+		if u["id"] == cor:
+			return Color.WHITE.lerp(u["cor"], 0.5)
+	return Color.WHITE
 
 
 ## Continua uma temporada salva ao amanhecer.
@@ -1384,9 +1450,9 @@ func _talk(npc) -> void:
 		"voz":
 			_talk_voz()
 		"ivo":
-			_open_forge(player, "arma")
+			_open_forge(ator(), "arma")
 		"nena":
-			_open_forge(player, "armadura")
+			_open_forge(ator(), "armadura")
 
 
 func _talk_ilda() -> void:
@@ -1416,7 +1482,7 @@ func _talk_voz() -> void:
 
 func _bless() -> void:
 	blessing_day = day
-	player.blessing_day = day
+	ator().blessing_day = day
 	Fx.play("sal")
 	hud.toast("O eco sussurra seu nome. Seus golpes ficam mais fortes até o amanhecer.")
 
@@ -1598,16 +1664,16 @@ func escolher_item(id: String) -> void:
 	for k in est:
 		Game.add(k, int(est[k]))
 	if it.has("arma"):
-		player.weapon_id = it["arma"]
-		player.apply_loadout(true)
+		ator().weapon_id = it["arma"]
+		ator().apply_loadout(true)
 	if it.has("armadura"):
-		player.armor_id = it["armadura"]
-		player.apply_loadout(true)
+		ator().armor_id = it["armadura"]
+		ator().apply_loadout(true)
 	if it.has("muralha"):
 		_set_muralha(int(it["muralha"]))
 	Fx.play("bau")
 	hud.toast("Você leva: %s." % it["nome"])
-	if menu.is_open:
+	if menu.is_open or ator_rede != null:
 		_open_bau()
 
 
@@ -1652,5 +1718,521 @@ func _set_visual(campo: String, id: String, aba: String) -> void:
 	Save.account[campo] = id
 	Save.save_account()
 	_apply_cosmetic()
+	if Rede.cliente():
+		Rede.acao.rpc_id(1, "aparencia", [String(Save.account.get("pele", "adventurer")), String(Save.account.get("cor", ""))])
 	Fx.play("sal")
 	_open_espelho(aba)
+
+
+# ---------------------------------------------------------------- coop online
+
+## Quem está agindo agora: o convidado cuja ação o anfitrião executa, ou o jogador desta tela.
+func ator():
+	return ator_rede if ator_rede != null else player
+
+
+func _hospedar() -> void:
+	var err := Rede.hospedar()
+	if err != OK:
+		menu.open("Não deu para hospedar", "A porta %d já está em uso ou foi bloqueada (erro %d)." % [Rede.PORTA, err], [_opt("Voltar", true, _open_title)], false)
+		return
+	menu.open("Partida coop aberta", "Seus amigos entram pelo menu \"Entrar numa partida coop\", digitando um destes endereços:\n%s\n\nNa mesma rede (Wi-Fi ou cabo) funciona direto. Pela internet, o anfitrião precisa liberar a porta %d (UDP) no roteador ou usar uma rede virtual grátis, como as de jogos em LAN." % [_texto_ips(), Rede.PORTA], [
+		_opt("Começar nova temporada", true, _new_season),
+		_opt("Voltar", true, func():
+			Rede.sair()
+			_open_title()),
+	], false)
+
+
+func _texto_ips() -> String:
+	var ips: PackedStringArray = []
+	for ip in IP.get_local_addresses():
+		if ip.count(".") == 3 and not ip.begins_with("127.") and not ip.begins_with("169.254"):
+			ips.append(ip)
+	return "Seu IP: %s  ·  porta %d" % [", ".join(ips) if not ips.is_empty() else "(não encontrado)", Rede.PORTA]
+
+
+func _pedir_ip() -> void:
+	menu.pedir_texto("Entrar numa partida coop", "Digite o IP do anfitrião (ele aparece no menu de quem hospeda).", String(Game.settings.get("ultimo_ip", "127.0.0.1")), _conectar, _open_title)
+
+
+func _conectar(ip: String) -> void:
+	ip = ip.strip_edges()
+	if ip == "":
+		_pedir_ip()
+		return
+	Game.settings["ultimo_ip"] = ip
+	Game.save_settings()
+	var err := Rede.entrar(ip)
+	if err != OK:
+		menu.open("Não deu para conectar", "Erro %d." % err, [_opt("Voltar", true, _pedir_ip)], false)
+		return
+	if not Rede.falhou.is_connected(_falha_ao_entrar):
+		Rede.falhou.connect(_falha_ao_entrar)
+	menu.open("Conectando...", "Procurando a partida em %s." % ip, [_opt("Cancelar", true, func():
+		Rede.sair()
+		_open_title())], false)
+
+
+func _falha_ao_entrar(motivo: String) -> void:
+	menu.open("Não deu para entrar", motivo + "\nConfira o IP e se o anfitrião está com a partida coop aberta.", [_opt("Tentar de novo", true, _pedir_ip), _opt("Voltar", true, _open_title)], false)
+
+
+func anfitriao_saiu() -> void:
+	Game.skip_title = false
+	get_tree().paused = false
+	get_tree().reload_current_scene.call_deferred()
+
+
+## Convidado: o mundo já foi montado com a semente do anfitrião.
+func _entrar_como_convidado() -> void:
+	hud.visible = true
+	_apply_cosmetic()
+	for v in get_tree().get_nodes_in_group("vigias"):
+		v.set_physics_process(false)
+	bell.set_physics_process(false)
+	pronto_na_rede = true
+	Rede.pronto.rpc_id(1)
+	hud.show_message("Você entrou na partida coop!\nO anfitrião cuida do mundo; você ajuda a defender o Sino-Brasa.", 5.0)
+
+
+func _process_convidado(delta: float) -> void:
+	var k := clampf(delta * 12.0, 0.0, 1.0)
+	for id in inimigos_rede:
+		var e = inimigos_rede[id]
+		if not is_instance_valid(e):
+			continue
+		var alvo: Vector3 = e.get_meta("alvo", e.global_position)
+		var antes: Vector3 = e.global_position
+		e.global_position = antes.lerp(alvo, k) if antes.distance_to(alvo) < 8.0 else alvo
+		var giro: float = e.get_meta("giro", e.visual.rotation.y)
+		e.visual.rotation.y = lerp_angle(e.visual.rotation.y, giro, k)
+		if not e.get_meta("atacando", false):
+			var andando: bool = antes.distance_to(alvo) > 0.05
+			Modelos.tocar_monstro(e.modelo, "andar" if andando else "parado")
+	for v in get_tree().get_nodes_in_group("vigias"):
+		if v.has_meta("alvo"):
+			v.global_position = v.global_position.lerp(v.get_meta("alvo"), k)
+			v.visual.rotation.y = lerp_angle(v.visual.rotation.y, float(v.get_meta("giro")), k)
+	_update_hud()
+
+
+# ---- anfitrião: convidados
+
+func criar_remoto(id: int) -> void:
+	if remotos.has(id):
+		return
+	var p = PlayerScript.new()
+	p.main = self
+	p.remoto = true
+	p.peer_id = id
+	add_child(p)
+	p.spawn_point = Vector3(randf_range(-2.0, 2.0), 1, 7)
+	p.global_position = p.spawn_point
+	p.alvo_pos = p.spawn_point
+	var ap: Dictionary = Rede.aparencias.get(id, {})
+	p.vestir(String(ap.get("pele", "adventurer")), String(ap.get("cor", "")))
+	p.mostrar_nome("Jogador %d" % (remotos.size() + 2))
+	remotos[id] = p
+	hud.toast("Um jogador entrou na partida (%d no total)." % (remotos.size() + 1))
+	_como(id, func(): _open_altar(p, true))
+
+
+func remover_remoto(id: int) -> void:
+	if remotos.has(id):
+		var p = remotos[id]
+		remotos.erase(id)
+		menus_remotos.erase(id)
+		if is_instance_valid(p):
+			p.queue_free()
+		hud.toast("Um jogador saiu da partida.")
+
+
+func mover_remoto(id: int, pos: Vector3, giro: float, frente: Vector3, anim: String) -> void:
+	var p = remotos.get(id)
+	if p == null or not is_instance_valid(p) or p.dead:
+		return
+	p.alvo_pos = pos
+	p.visual.rotation.y = giro
+	p.facing = frente
+	p.anim_rede = anim
+
+
+func acao_remota(id: int, nome: String, args: Array) -> void:
+	var p = remotos.get(id)
+	if p == null or not is_instance_valid(p):
+		return
+	_como(id, _executar_acao.bind(p, id, nome, args))
+
+
+func _executar_acao(p, id: int, nome: String, args: Array) -> void:
+	match nome:
+		"atacar":
+			if not p.dead and p.attack_cd <= 0.05:
+				p.facing = args[0]
+				p._attack()
+		"habilidade":
+			if not p.dead:
+				p._use_skill()
+		"interagir":
+			if not p.dead:
+				interact(p)
+		"construir":
+			if not p.dead:
+				try_build(String(args[0]), args[1], args[2], p)
+		"cair":
+			p.global_position = p.spawn_point
+			p.take_damage(25.0)
+		"opcao":
+			var ops: Array = menus_remotos.get(id, [])
+			menus_remotos.erase(id)
+			var i := int(args[0])
+			if i >= 0 and i < ops.size():
+				var cb: Callable = ops[i]
+				if cb.is_valid():
+					cb.call()
+		"aparencia":
+			Rede.aparencias[id] = {"pele": String(args[0]), "cor": String(args[1])}
+			p.vestir(String(args[0]), String(args[1]))
+
+
+## Executa `f` como se fosse o convidado `id`: menus e avisos vão para a tela dele.
+func _como(id: int, f: Callable) -> void:
+	ator_rede = remotos.get(id)
+	peer_rede = id
+	menu.desvio = _menu_para_rede
+	hud.desvio = _aviso_para_rede
+	f.call()
+	menu.desvio = Callable()
+	hud.desvio = Callable()
+	ator_rede = null
+	peer_rede = 0
+
+
+func _menu_para_rede(titulo: String, texto: String, opcoes: Array, fechavel: bool) -> void:
+	var acoes: Array = []
+	var dados: Array = []
+	for o in opcoes:
+		var cb: Callable = o.get("action", Callable())
+		acoes.append(cb)
+		dados.append([String(o["label"]), bool(o.get("enabled", true)), o.get("cor", Color.WHITE), cb.is_valid()])
+	menus_remotos[peer_rede] = acoes
+	Rede.mostrar_menu.rpc_id(peer_rede, titulo, texto, dados, fechavel)
+
+
+func _aviso_para_rede(texto: String, grande: bool, duracao: float) -> void:
+	Rede.aviso.rpc_id(peer_rede, texto, grande, duracao)
+
+
+# ---- convidado: menus que o anfitrião abre
+
+func mostrar_menu_remoto(titulo: String, texto: String, dados: Array, fechavel: bool) -> void:
+	var opcoes: Array = []
+	for i in dados.size():
+		var d: Array = dados[i]
+		var acao := Callable()
+		if bool(d[3]):
+			acao = func(): Rede.acao.rpc_id(1, "opcao", [i])
+		opcoes.append(_opt(String(d[0]), bool(d[1]), acao, d[2]))
+	hud.visible = true
+	menu.open(titulo, texto, opcoes, fechavel)
+
+
+# ---- fotografias do mundo (anfitrião → convidados)
+
+func _foto_jogador(p) -> Array:
+	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
+	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
+		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd]
+
+
+func foto_rapida() -> Dictionary:
+	var jog := {1: _foto_jogador(player)}
+	for id in remotos:
+		if is_instance_valid(remotos[id]):
+			jog[id] = _foto_jogador(remotos[id])
+	var ini: Array = []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		ini.append([e.get_instance_id(), e.kind, e.global_position, e.visual.rotation.y, e.health, e.max_health, e.windup_left > 0.0])
+	var col := 0
+	var coltx := ""
+	if is_instance_valid(colossus):
+		col = colossus.get_instance_id()
+		coltx = colossus.boss_status()
+	return {
+		"dia": day, "noite": is_night, "fase": phase_left, "estado": state, "preparo": preparo,
+		"sino": [bell.health, bell.max_health, bell.level], "frag": Game.fragments, "est": Game.stock,
+		"jog": jog, "ini": ini, "col": col, "coltx": coltx, "ninho": ninho_atual,
+	}
+
+
+func foto_lenta() -> Dictionary:
+	var mur: Array = []
+	for m in get_tree().get_nodes_in_group("muralha"):
+		mur.append(m.health)
+	var vig: Array = []
+	for v in get_tree().get_nodes_in_group("vigias"):
+		vig.append([v.global_position, v.visual.rotation.y, v.health, v.dead])
+	var est: Array = []
+	for s in get_tree().get_nodes_in_group("structures") + get_tree().get_nodes_in_group("traps"):
+		est.append([s.get_instance_id(), s.kind, s.global_position, s.rotation.y, s.health])
+	var rec: Array = []
+	for r in get_tree().get_nodes_in_group("recursos"):
+		rec.append(r.hits_left)
+	var baus: Array = []
+	for c in chests:
+		baus.append(c.opened)
+	var armas: Array = []
+	for d in get_tree().get_nodes_in_group("armas_caidas"):
+		armas.append([d.get_instance_id(), d.arma, d.global_position])
+	var anc: Array = []
+	for a in get_tree().get_nodes_in_group("anchors"):
+		anc.append([a.get_instance_id(), a.global_position, a.health])
+	return {
+		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel,
+		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
+		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
+		"mundo": assinatura_mundo(),
+	}
+
+
+## Resumo das posições dos recursos e baús: anfitrião e convidado devem ter o mesmo.
+func assinatura_mundo() -> String:
+	var soma := Vector3.ZERO
+	for r in get_tree().get_nodes_in_group("recursos"):
+		soma += r.global_position
+	for c in chests:
+		soma += c.global_position * 3.0
+	return "%.1f;%.1f" % [soma.x, soma.z]
+
+
+# ---- convidado: aplica as fotografias
+
+func aplicar_foto_rapida(f: Dictionary) -> void:
+	var antes := _foto_anterior
+	_foto_anterior = f
+	day = int(f["dia"])
+	phase_left = float(f["fase"])
+	var noite: bool = f["noite"]
+	if not antes.is_empty() and noite != is_night:
+		Fx.play("noite" if noite else "sino", -2.0, 0.0)
+		hud.show_message(("Noite %d\nOs Enfumados sobem da névoa!" if noite else "Dia %d\nReforce a vila.") % day, 4.0)
+	is_night = noite
+	if f["estado"] != state:
+		state = f["estado"]
+		if state == "won":
+			hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel!\nFim da temporada.", 0.0)
+		elif state == "lost":
+			hud.show_message("O Sino-Brasa se apagou...\nFim da temporada.", 0.0)
+	if bool(f["preparo"]) != preparo:
+		preparo = f["preparo"]
+		bau_partida.visible = preparo
+		espelho.visible = preparo
+	var sino: Array = f["sino"]
+	if float(sino[0]) < bell.health:
+		Util.flash(bell.body_mesh, bell.base_color)
+	bell.health = float(sino[0])
+	bell.max_health = float(sino[1])
+	if int(sino[2]) != bell.level or int(f["frag"]) != Game.fragments:
+		bell.level = int(sino[2])
+		Game.fragments = int(f["frag"])
+		bell._refresh_label()
+	var est: Dictionary = f["est"]
+	if est != Game.stock:
+		Game.stock = est.duplicate()
+		Game.stock_changed.emit()
+	_aplicar_jogadores(f["jog"])
+	_aplicar_inimigos(f["ini"])
+	var col = inimigos_rede.get(int(f["col"]))
+	var era_silencio: bool = is_instance_valid(colossus) and colossus.kind == "silencio"
+	colossus = col if col != null and is_instance_valid(col) else null
+	ninho_atual = int(f["ninho"])
+	boss_texto = String(f["coltx"])
+	var e_silencio: bool = is_instance_valid(colossus) and colossus.kind == "silencio"
+	if e_silencio != era_silencio:
+		_silence(e_silencio)
+	if not antes.is_empty() and int(antes["col"]) == 0 and int(f["col"]) != 0 and is_instance_valid(colossus):
+		hud.show_message("%s emergiu da névoa em %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa." % [colossus.boss_name(), NINHOS[ninho_atual]["nome"] if ninho_atual >= 0 else "um ninho"], 6.0)
+
+
+func _aplicar_jogadores(jog: Dictionary) -> void:
+	var meu := Rede.meu_id()
+	for id in jog:
+		var d: Array = jog[id]
+		var p
+		if int(id) == meu:
+			p = player
+		else:
+			p = remotos.get(int(id))
+			if p == null or not is_instance_valid(p):
+				p = PlayerScript.new()
+				p.main = self
+				p.remoto = true
+				p.peer_id = int(id)
+				add_child(p)
+				p.global_position = d[0]
+				p.mostrar_nome("Anfitrião" if int(id) == 1 else "Jogador")
+				remotos[int(id)] = p
+			p.alvo_pos = d[0]
+			p.visual.rotation.y = float(d[1])
+			p.anim_rede = String(d[2])
+			if p.pele != String(d[9]) or p.cor != String(d[10]):
+				p.vestir(String(d[9]), String(d[10]))
+		var mudou: bool = p.weapon_id != String(d[6]) or p.armor_id != String(d[7]) or p.oficio != String(d[8])
+		if mudou:
+			p.weapon_id = String(d[6])
+			p.armor_id = String(d[7])
+			p.oficio = String(d[8])
+			p.apply_loadout()
+		if float(d[3]) < p.health - 0.5 and not bool(d[5]):
+			Util.flash(p.body_mesh, p.base_color)
+			if p == player:
+				Fx.play("dano", -3.0)
+				Fx.shake(0.25)
+		p.health = float(d[3])
+		p.max_health = float(d[4])
+		var morto: bool = d[5]
+		if morto and not p.dead:
+			p.cair_morto()
+		elif not morto and p.dead:
+			p._respawn()
+		p.buff_left = float(d[11])
+		p.confused_left = float(d[12])
+		p.slow_left = float(d[13])
+		p.blessing_day = int(d[14])
+		if p == player:
+			p.skill_cd = float(d[15])
+	for id in remotos.keys():
+		if not jog.has(id) and not jog.has(str(id)):
+			if is_instance_valid(remotos[id]):
+				remotos[id].queue_free()
+			remotos.erase(id)
+
+
+func _aplicar_inimigos(ini: Array) -> void:
+	var vistos := {}
+	for d in ini:
+		var id := int(d[0])
+		vistos[id] = true
+		var e = inimigos_rede.get(id)
+		if e == null or not is_instance_valid(e):
+			var kind := String(d[1])
+			e = (BossScript if bool(EnemyScript.KINDS[kind].get("chefe", false)) else EnemyScript).new()
+			e.main = self
+			e.kind = kind
+			add_child(e)
+			e.global_position = d[2]
+			e.set_physics_process(false)
+			e.remove_from_group("enemies")
+			e.remove_from_group("hittable")
+			e.collision_layer = 0
+			inimigos_rede[id] = e
+		e.set_meta("alvo", d[2])
+		e.set_meta("giro", float(d[3]))
+		if float(d[4]) < e.health - 0.5:
+			Util.flash(e.body_mesh, e.base_color)
+		e.health = float(d[4])
+		e.max_health = float(d[5])
+		var atacando: bool = d[6]
+		if atacando and not e.get_meta("atacando", false):
+			Modelos.tocar_monstro(e.modelo, "atacar")
+		e.set_meta("atacando", atacando)
+	for id in inimigos_rede.keys():
+		if not vistos.has(id):
+			var e = inimigos_rede[id]
+			inimigos_rede.erase(id)
+			if is_instance_valid(e):
+				Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 3.0 if e.is_colossus else 1.0)
+				e.queue_free()
+
+
+func aplicar_foto_lenta(f: Dictionary) -> void:
+	ultima_foto_lenta = f
+	Game.unlocks = {}
+	for u in f["unl"]:
+		Game.unlocks[u] = true
+	var of: Dictionary = f["of"]
+	for dono in ["ivo", "nena"]:
+		if int(of.get(dono, 1)) != int(oficinas[dono]):
+			set_oficina(dono, int(of[dono]))
+	if int(f["vig_n"]) != vigias_nivel:
+		set_vigias(int(f["vig_n"]))
+	if int(f["mur_n"]) != muralha_nivel:
+		_set_muralha(int(f["mur_n"]))
+	var trechos := get_tree().get_nodes_in_group("muralha")
+	var mur: Array = f["mur"]
+	for i in mini(trechos.size(), mur.size()):
+		trechos[i].aplicar_vida(float(mur[i]))
+	var vigias := get_tree().get_nodes_in_group("vigias")
+	var vig: Array = f["vig"]
+	for i in mini(vigias.size(), vig.size()):
+		var v = vigias[i]
+		var d: Array = vig[i]
+		v.set_meta("alvo", d[0])
+		v.set_meta("giro", float(d[1]))
+		v.health = float(d[2])
+		if bool(d[3]) != v.dead:
+			if bool(d[3]):
+				v.take_damage(v.health + 1.0)
+			else:
+				v.levantar()
+	_aplicar_lista(estruturas_rede, f["est"], _criar_estrutura, func(n, d: Array): n.health = float(d[4]))
+	var recs := get_tree().get_nodes_in_group("recursos")
+	var rec: Array = f["rec"]
+	for i in mini(recs.size(), rec.size()):
+		recs[i].aplicar_rede(int(rec[i]))
+	var baus: Array = f["baus"]
+	for i in mini(chests.size(), baus.size()):
+		chests[i].set_aberto(bool(baus[i]))
+	_aplicar_lista(armas_rede, f["armas"], _criar_arma_caida)
+	_aplicar_lista(ancoras_rede, f["anc"], _criar_ancora, func(n, d: Array): n.health = float(d[2]))
+	contract_done = f["contrato"]
+	blessing_day = int(f["bencao"])
+	tobias.visible = bool(f["tobias"])
+	escolhidos = f["esc"]
+
+
+func _criar_estrutura(d: Array) -> Node3D:
+	var s = StructureScript.new()
+	s.kind = String(d[1])
+	s.main = self
+	add_child(s)
+	s.global_position = d[2]
+	s.rotation.y = float(d[3])
+	s.set_physics_process(false)
+	return s
+
+
+func _criar_arma_caida(d: Array) -> Node3D:
+	var a = ArmaCaidaScript.new()
+	a.arma = String(d[1])
+	add_child(a)
+	a.global_position = d[2]
+	return a
+
+
+func _criar_ancora(d: Array) -> Node3D:
+	var a = AnchorScript.new()
+	add_child(a)
+	a.global_position = d[1]
+	a.remove_from_group("hittable")
+	return a
+
+
+## Cria, atualiza e remove cópias locais a partir de uma lista [id, ...] do anfitrião.
+func _aplicar_lista(tabela: Dictionary, lista: Array, criar: Callable, atualizar: Callable = Callable()) -> void:
+	var vistos := {}
+	for d in lista:
+		var id := int(d[0])
+		vistos[id] = true
+		var n = tabela.get(id)
+		if n == null or not is_instance_valid(n):
+			n = criar.call(d)
+			tabela[id] = n
+		if atualizar.is_valid():
+			atualizar.call(n, d)
+	for id in tabela.keys():
+		if not vistos.has(id):
+			if is_instance_valid(tabela[id]):
+				tabela[id].queue_free()
+			tabela.erase(id)

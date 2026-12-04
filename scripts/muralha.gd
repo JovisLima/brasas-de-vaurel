@@ -83,3 +83,14 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		Fx.burst(global_position + Vector3(0, 1.0, 0), Color(0.55, 0.42, 0.3), 16, 5.0, 0.15, 0.6)
 		if main != null:
 			main.hud.toast("Um trecho da muralha caiu!")
+
+
+## Coop (convidado): vida que o anfitrião mandou; mostra ou esconde o trecho caído.
+func aplicar_vida(h: float) -> void:
+	if h < health and h > 0.0:
+		Util.flash(body_mesh, base_color)
+	health = h
+	var de_pe := h > 0.0
+	if visual.visible != de_pe:
+		visual.visible = de_pe
+		shape_node.set_deferred("disabled", not de_pe)

@@ -1,0 +1,100 @@
+## Teste do coop, lado do anfitrião. Roda junto com tests/coop_cliente.tscn (ver tests/coop.sh).
+extends Node
+
+const PORTA := 24690
+
+var main
+var failures: PackedStringArray = []
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	Save.season_path = "user://teste_coop_temporada.json"
+	Save.account_path = "user://teste_coop_conta_host.json"
+	Save.delete_season()
+	Save.account["memorias"] = 0
+	Save.account["mods_ativos"] = []
+	get_tree().create_timer(150.0, true, false, true).timeout.connect(func():
+		print("COOP HOST FALHOU: tempo esgotado")
+		get_tree().quit(2))
+	var err := Rede.hospedar(PORTA)
+	check(err == OK, "anfitrião abre a porta")
+	main = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	_run.call_deferred()
+
+
+func check(cond: bool, what: String) -> void:
+	print(("  ok   " if cond else "  FALHA ") + "[host] " + what)
+	if not cond:
+		failures.append(what)
+
+
+func wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds, true, false, true).timeout
+
+
+## Espera `cond` ficar verdadeira (até `limite` segundos).
+func ate(cond: Callable, limite: float) -> bool:
+	var t := 0.0
+	while not cond.call() and t < limite:
+		await wait(0.1)
+		t += 0.1
+	return cond.call()
+
+
+func _run() -> void:
+	await wait(0.3)
+	main.menu.close()
+	main._choose_oficio(main.player, "fundidor", true)
+	main.begin_season()
+	main.menu.close()
+	main.phase_left = 999.0
+	for k in ["madeira", "pedra", "brasa"]:
+		Game.add(k, 30)
+	print("HOST pronto")
+	check(await ate(func(): return main.remotos.size() == 1, 60.0), "convidado entra e ganha um personagem")
+	if main.remotos.is_empty():
+		_fim()
+		return
+	var c = main.remotos.values()[0]
+	check(await ate(func(): return c.oficio == "batedor", 20.0), "convidado escolhe o ofício pelo menu que o anfitrião abriu")
+	check(await ate(func(): return Util_dist(c.alvo_pos, c.spawn_point) > 1.5, 20.0), "posição do convidado chega ao anfitrião")
+	await wait(0.5)
+	var brasa0 := int(Game.stock["brasa"])
+	var e = main._make_enemy("enfumado", c.global_position + c.facing * 1.6 + Vector3(0, 0.3, 0))
+	e.set_physics_process(false)
+	var eid: int = e.get_instance_id()
+	check(await ate(func(): return not is_instance_id_valid(eid), 25.0), "golpes do convidado derrubam um Enfumado no anfitrião")
+	check(int(Game.stock["brasa"]) > brasa0, "brasa do Enfumado vai para o estoque de todos")
+	check(await ate(func(): return c.weapon_id == "machado_pedra", 25.0), "convidado compra arma com o Ivo")
+	check(await ate(func(): return get_tree().get_nodes_in_group("structures").size() > 0, 20.0), "convidado constrói um muro")
+	await _foto("coop_anfitriao")
+	main.phase_left = 0.01
+	check(await ate(func(): return main.is_night, 5.0), "anoitece")
+	# o convidado sai sozinho no fim do teste dele
+	check(await ate(func(): return main.remotos.is_empty(), 40.0), "convidado sai e o personagem dele some")
+	_fim()
+
+
+func _foto(nome: String) -> void:
+	var pasta := OS.get_environment("FOTO_DIR")
+	if pasta == "":
+		return
+	await wait(1.5)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(pasta.path_join(nome + ".png"))
+
+
+func Util_dist(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func _fim() -> void:
+	print("")
+	if failures.is_empty():
+		print("COOP HOST OK")
+		get_tree().quit(0)
+	else:
+		print("COOP HOST FALHOU: ", ", ".join(failures))
+		get_tree().quit(1)

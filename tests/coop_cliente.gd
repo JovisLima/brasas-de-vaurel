@@ -1,0 +1,133 @@
+## Teste do coop, lado do convidado. Conecta no anfitrião de tests/coop_host.tscn (ver tests/coop.sh).
+## O anfitrião manda a semente e o jogo recarrega esta cena: a segunda vez já é dentro do mundo.
+extends Node
+
+const PORTA := 24690
+
+var main
+var failures: PackedStringArray = []
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	Save.account_path = "user://teste_coop_conta_cliente.json"
+	Save.account["pele"] = "skater-feminine"
+	get_tree().create_timer(140.0, true, false, true).timeout.connect(func():
+		print("COOP CLIENTE FALHOU: tempo esgotado")
+		get_tree().quit(2))
+	if Rede.semente == 0:
+		# primeira vez: conecta e espera o anfitrião mandar a semente (a cena recarrega)
+		await get_tree().create_timer(2.0, true, false, true).timeout
+		var err := Rede.entrar("127.0.0.1", PORTA)
+		print("CLIENTE conectando: ", err)
+		return
+	main = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	_run.call_deferred()
+
+
+func check(cond: bool, what: String) -> void:
+	print(("  ok   " if cond else "  FALHA ") + "[convidado] " + what)
+	if not cond:
+		failures.append(what)
+
+
+func wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds, true, false, true).timeout
+
+
+func ate(cond: Callable, limite: float) -> bool:
+	var t := 0.0
+	while not cond.call() and t < limite:
+		await wait(0.1)
+		t += 0.1
+	return cond.call()
+
+
+func _foto(nome: String) -> void:
+	var pasta := OS.get_environment("FOTO_DIR")
+	if pasta == "":
+		return
+	await wait(1.5)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(pasta.path_join(nome + ".png"))
+
+
+## Id do Enfumado mais perto do convidado (0 se nenhum a menos de 8 m).
+func _perto() -> int:
+	var melhor := 0
+	var d := 8.0
+	for id in main.inimigos_rede:
+		var e = main.inimigos_rede[id]
+		if is_instance_valid(e) and e.global_position.distance_to(main.player.global_position) < d:
+			d = e.global_position.distance_to(main.player.global_position)
+			melhor = id
+	return melhor
+
+
+## Aperta o botão do menu aberto cujo texto contém `trecho`.
+func apertar(trecho: String) -> bool:
+	for b in main.menu.list.get_children():
+		if b is Button and b.text.contains(trecho) and not b.disabled:
+			b.pressed.emit()
+			return true
+	return false
+
+
+func _run() -> void:
+	var p = main.player
+	check(Rede.cliente() and main.semente == Rede.semente, "convidado monta o mundo com a semente do anfitrião")
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("ofício"), 15.0), "menu de ofício chega do anfitrião")
+	check(apertar("Batedor"), "escolher Batedor")
+	check(await ate(func(): return p.oficio == "batedor", 10.0), "ofício volta na fotografia do mundo")
+	main.menu.close()
+	check(await ate(func(): return not main.ultima_foto_lenta.is_empty(), 5.0), "fotografia lenta chega")
+	var f: Dictionary = main.ultima_foto_lenta
+	check(f["rec"].size() == get_tree().get_nodes_in_group("recursos").size() and f["baus"].size() == main.chests.size(), "mesmo mundo: %d recursos e %d baús" % [f["rec"].size(), f["baus"].size()])
+	check(String(f["mundo"]) == main.assinatura_mundo(), "posições de recursos e baús iguais às do anfitrião (%s)" % f["mundo"])
+	check(main.remotos.has(1), "convidado vê o personagem do anfitrião")
+	# anda um pouco para o anfitrião ver
+	p.global_position += Vector3(3, 0, 0)
+	p.facing = Vector3(1, 0, 0)
+	p.visual.rotation.y = -PI / 2.0
+	check(await ate(func(): return _perto() != 0, 20.0), "Enfumado do anfitrião aparece no convidado")
+	var alvo_id: int = _perto()
+	var tentativas := 0
+	while main.inimigos_rede.has(alvo_id) and tentativas < 40:
+		var e = main.inimigos_rede[alvo_id]
+		if is_instance_valid(e):
+			var to: Vector3 = e.global_position - p.global_position
+			to.y = 0.0
+			if to.length() > 0.1:
+				p.facing = to.normalized()
+			if to.length() > 1.6:
+				p.global_position = e.global_position - p.facing * 1.4 + Vector3(0, 0.3, 0)
+				await wait(0.3)
+		p.attack_cd = 0.0
+		p._attack()
+		await wait(0.5)
+		tentativas += 1
+	check(not main.inimigos_rede.has(alvo_id), "atacar derruba o Enfumado (%d golpes)" % tentativas)
+	# compra com o Ivo, na forja
+	p.global_position = main.forge.global_position + Vector3(0, 0.5, 2.0)
+	await wait(0.8)
+	p._interagir()
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Ivo"), 10.0), "menu do Ivo chega do anfitrião")
+	check(apertar("Machado de Pedra"), "comprar Machado de Pedra")
+	check(await ate(func(): return p.weapon_id == "machado_pedra", 10.0), "arma nova aparece na mão do convidado")
+	main.menu.close()
+	# constrói um muro
+	p.global_position = Vector3(10, 0.5, 8)
+	await wait(0.8)
+	p._construir("muro", p.global_position + Vector3(0, 0, 2.5))
+	check(await ate(func(): return not main.estruturas_rede.is_empty(), 10.0), "muro construído aparece no convidado")
+	await _foto("coop_convidado")
+	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
+	print("")
+	Rede.sair()
+	if failures.is_empty():
+		print("COOP CLIENTE OK")
+		get_tree().quit(0)
+	else:
+		print("COOP CLIENTE FALHOU: ", ", ".join(failures))
+		get_tree().quit(1)
