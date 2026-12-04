@@ -26,6 +26,7 @@ func _ready() -> void:
 		fire.position = Vector3(0, 1.6, 0)
 		add_child(fire)
 		Util.sign_label(self, "Forja  (E)", Vector3(0, 2.6, 0))
+		Fx.embers(self, Vector3(-0.2, 1.2, 0), 0.5, 10)
 	else:
 		shape.size = Vector3(1.2, 2.4, 1.2)
 		Util.collider(self, shape, Vector3(0, 1.2, 0))

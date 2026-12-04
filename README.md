@@ -26,6 +26,13 @@ Jogo de sobrevivência coop (1 a 6 jogadores) sobre chapadas num mar de névoa. 
 - **Novos Enfumados:** rastejante (rápido e fraco), cuspidor (cospe brasa de longe) e bruto (lento e resistente). As ondas misturam os tipos conforme as noites passam.
 - O dia agora dura 100 s e o Carapaçu chega na noite 4.
 
+## Protótipo 0.4: sensação de jogo
+
+- **Sons gerados por código** (`scripts/fx.gd`): golpe, impacto, madeira, pedra, sal, morte, dano, estrondo do colosso, forja, baú, sino ao amanhecer e trompa da noite.
+- **Partículas:** lascas ao coletar, faíscas ao acertar, fumaça e brasas quando um Enfumado cai, brasas subindo do sino e da forja.
+- **Tremor de câmera** em golpes, dano, habilidade e na pancada do Carapaçu.
+- **Textos flutuantes** com o material ou a brasa ganha. O personagem balança ao andar.
+
 Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas simples geradas por código.
 
 ## Controles

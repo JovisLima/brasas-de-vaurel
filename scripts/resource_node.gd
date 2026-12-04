@@ -69,6 +69,10 @@ func take_hit(_amount: float, from: Node3D) -> void:
 				from.main.hud.toast("O sal-cristal só quebra com ferramenta de pedra ou melhor.")
 			return
 	hits_left -= 1
+	var chip := Color(0.55, 0.38, 0.2) if kind == "madeira" else base_color
+	Fx.play(kind)
+	Fx.burst(global_position + Vector3(0, 1.0, 0), chip, 8, 4.0, 0.12, 0.6)
+	Fx.float_text(global_position, "+%d %s" % [amount, kind], Color(0.9, 0.95, 0.8))
 	Game.add(kind, amount)
 	Util.flash(main_mesh, base_color)
 	var t := visual.create_tween()

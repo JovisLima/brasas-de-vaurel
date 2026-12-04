@@ -31,6 +31,7 @@ var sash: MeshInstance3D
 var armor_mesh: MeshInstance3D
 var weapon: Node3D
 var base_color := Color(0.22, 0.45, 0.72)
+var walk_time := 0.0
 
 
 func _ready() -> void:
@@ -104,6 +105,12 @@ func _physics_process(delta: float) -> void:
 		visual.rotation.y = Util.yaw_for(facing)
 	velocity.x = dir.x * SPEED
 	velocity.z = dir.z * SPEED
+	# balanço ao andar
+	if dir.length() > 0.01:
+		walk_time += delta * 12.0
+		visual.position.y = absf(sin(walk_time)) * 0.12
+	else:
+		visual.position.y = lerpf(visual.position.y, 0.0, 10.0 * delta)
 	if is_on_floor():
 		velocity.y = -0.5
 	else:
@@ -149,7 +156,9 @@ func _attack() -> void:
 	weapon.rotation.y = 1.3
 	tw.tween_property(weapon, "rotation:y", -1.3, 0.12)
 	tw.tween_property(weapon, "rotation:y", 0.0, 0.15)
+	Fx.play("golpe", -6.0, 0.15)
 
+	var hit_enemy := false
 	for t in get_tree().get_nodes_in_group("hittable"):
 		var to: Vector3 = t.global_position - global_position
 		to.y = 0.0
@@ -158,7 +167,12 @@ func _attack() -> void:
 			continue
 		if to.length() > 0.3 and facing.dot(to.normalized()) < 0.2:
 			continue
+		if t.is_in_group("enemies"):
+			hit_enemy = true
 		t.take_hit(float(w["dano"]), self)
+	if hit_enemy:
+		Fx.play("impacto")
+		Fx.shake(0.15)
 
 
 func skill_ready() -> bool:
@@ -172,6 +186,9 @@ func _use_skill() -> void:
 	if oficio == "fundidor":
 		skill_cd = float(Game.OFICIOS[oficio]["recarga"])
 		Util.ring(main, global_position, Color(1.0, 0.6, 0.25), SHOCK_RADIUS)
+		Fx.play("habilidade")
+		Fx.shake(0.4)
+		Fx.burst(global_position + Vector3(0, 0.3, 0), Color(1.0, 0.6, 0.25), 24, 7.0, 0.12, 0.5)
 		for e in get_tree().get_nodes_in_group("enemies"):
 			var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
 			if d < SHOCK_RADIUS:
@@ -187,6 +204,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		return
 	health -= amount * (1.0 - defense)
 	Util.flash(body_mesh, base_color)
+	Fx.play("dano", -3.0)
+	Fx.shake(0.25)
 	if health <= 0.0:
 		health = 0.0
 		dead = true

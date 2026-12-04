@@ -42,4 +42,12 @@ func _run() -> void:
 	main.phase_left = 0.01
 	await get_tree().create_timer(9.0).timeout
 	await _shot(out_dir, "4_noite")
+	var e = main._make_enemy("bruto", main.player.global_position + Vector3(0, 0.3, -1.8))
+	await get_tree().create_timer(0.2).timeout
+	main.player.facing = Vector3(0, 0, -1)
+	main.player.attack_cd = 0.0
+	main.player._attack()
+	main.player._use_skill()
+	await get_tree().create_timer(0.08).timeout
+	await _shot(out_dir, "5_combate")
 	get_tree().quit()

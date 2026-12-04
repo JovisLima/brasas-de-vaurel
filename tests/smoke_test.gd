@@ -34,6 +34,7 @@ func wait(seconds: float) -> void:
 func _run() -> void:
 	await wait(0.2)
 	var p = main.player
+	check(Fx.sounds.size() >= 14, "sons sintetizados")
 	check(main.menu.is_open, "menu de ofício abre no início")
 	main.menu.close()
 	main._choose_oficio(p, "fundidor", true)

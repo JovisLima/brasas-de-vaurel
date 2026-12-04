@@ -44,6 +44,7 @@ func _ready() -> void:
 	glow.position = Vector3(0, 3.0, 0)
 	add_child(glow)
 	level_label = Util.sign_label(self, "", Vector3(0, 5.6, 0))
+	Fx.embers(self, Vector3(0, 3.4, 0), 0.8, 16)
 	_refresh_label()
 
 
