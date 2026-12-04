@@ -226,6 +226,7 @@ func _physics_process(delta: float) -> void:
 	elif carga >= 0.0:
 		_carga_pronta(false)
 		carga = -1.0
+	if livre:
 		if Input.is_action_just_pressed("skill"):
 			_use_skill()
 		if Input.is_action_just_pressed("interact"):
