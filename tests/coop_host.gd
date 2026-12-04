@@ -73,6 +73,9 @@ func _run() -> void:
 	check(await ate(func(): return c.weapon_id == "machado_pedra", 25.0), "convidado compra arma com o Ivo")
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").size() > 0, 20.0), "convidado constrói um muro")
 	check(await ate(func(): return c.montado and main.montarias.de(c.peer_id, true) != null, 30.0), "convidado doma e monta um Brasalisco")
+	main.masmorra.abrir()
+	check(await ate(func(): return main.masmorra.dentro(c.alvo_pos), 30.0), "convidado desce na Fenda na Névoa")
+	await wait(3.0)  # o convidado confere o Guardião antes do anoitecer fechar a Fenda
 	await _foto("coop_anfitriao")
 	main.phase_left = 0.01
 	check(await ate(func(): return main.is_night, 5.0), "anoitece")

@@ -255,7 +255,7 @@ func _physics_process(delta: float) -> void:
 				main.hud.toast("Só o Armadilheiro monta armadilhas.")
 
 	# caiu da chapada na névoa
-	if global_position.y < -10.0:
+	if global_position.y < -10.0 and not main.masmorra.dentro(global_position):
 		global_position = spawn_point
 		velocity = Vector3.ZERO
 		if Rede.cliente():

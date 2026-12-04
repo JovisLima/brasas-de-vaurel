@@ -7,6 +7,7 @@ const TutorialScript = preload("res://scripts/tutorial.gd")
 const VotacaoScript = preload("res://scripts/votacao.gd")
 const CaravanaScript = preload("res://scripts/caravana.gd")
 const MontariasScript = preload("res://scripts/montarias.gd")
+const MasmorraScript = preload("res://scripts/masmorra.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const ResourceScript = preload("res://scripts/resource_node.gd")
 const BellScript = preload("res://scripts/bell.gd")
@@ -105,6 +106,8 @@ var votacao
 var caravana
 ## Pets e montarias (Brasaliscos e Cogumelos-Lanterna).
 var montarias
+## Masmorras na névoa (a Fenda e a caverna do Guardião).
+var masmorra
 ## Combos entre ofícios feitos nesta partida.
 var combos_feitos := 0
 ## Névoa que Sobe: tudo além deste raio (a partir do centro da vila) foi engolido pela névoa.
@@ -269,6 +272,9 @@ func _ready() -> void:
 	add_child(montarias)
 	if not Rede.cliente():
 		montarias.povoar()
+	masmorra = MasmorraScript.new()
+	masmorra.main = self
+	add_child(masmorra)
 
 	_build_walls()
 	_scatter_resources()
@@ -442,7 +448,7 @@ func _sufocar(delta: float) -> void:
 		return
 	_sufoco = 1.0
 	for p in get_tree().get_nodes_in_group("players"):
-		if p.dead or p.mist_left > 0.0 or not na_nevoa(p.global_position):
+		if p.dead or p.mist_left > 0.0 or not na_nevoa(p.global_position) or masmorra.dentro(p.global_position):
 			continue
 		p.take_damage(NEVOA_DANO)
 		var aviso := "A névoa engoliu esta terra e sufoca você! Volte para perto da vila."
@@ -823,6 +829,7 @@ func _start_day() -> void:
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.levantar()
 	_populate_camps()
+	masmorra.sortear()
 	_sortear_evento("dia")
 	_update_caravan()
 	Save.save_season(self)
@@ -1199,6 +1206,7 @@ func _nearest_station(who) -> Node3D:
 		stations.append(v)
 	for d in get_tree().get_nodes_in_group("armas_caidas"):
 		stations.append(d)
+	stations.append_array(masmorra.estacoes())
 	var meus: Array = []
 	for b in get_tree().get_nodes_in_group("bichos"):
 		if b.selvagem():
@@ -1237,6 +1245,8 @@ func interact(who) -> void:
 		_pegar_arma(who, st)
 	elif st != null and st.is_in_group("bichos"):
 		montarias.interagir(who, st)
+	elif st != null and masmorra.eh_estacao(st):
+		masmorra.interagir(who, st)
 	elif st != null and st.is_in_group("vigias"):
 		_open_vigias()
 	elif st != null and st.is_in_group("muralha"):
@@ -1473,10 +1483,15 @@ func _update_camera(delta: float) -> void:
 func _update_lighting(delta: float) -> void:
 	var k := clampf(delta * 0.7, 0.0, 1.0)
 	var n := 1.0 if is_night else 0.0
+	var na_fenda: bool = player != null and masmorra.dentro(player.global_position)
+	if na_fenda:
+		n = 0.8  # dentro da Fenda é escuro como a noite
+	# a neblina baixa engoliria a caverna, que fica bem abaixo das chapadas
+	env.fog_height_density = 0.0 if na_fenda else 0.15
 	sun.light_energy = lerpf(sun.light_energy, lerpf(1.0, 0.1, n), k)
 	sun.light_color = sun.light_color.lerp(Color(0.55, 0.6, 1.0) if is_night else Color(1.0, 0.93, 0.82), k)
 	env.ambient_light_energy = lerpf(env.ambient_light_energy, lerpf(0.35, 0.12, n), k)
-	env.background_color = env.background_color.lerp(NIGHT_SKY if is_night else DAY_SKY, k)
+	env.background_color = env.background_color.lerp(Color(0.05, 0.04, 0.07) if na_fenda else (NIGHT_SKY if is_night else DAY_SKY), k)
 	env.fog_light_color = env.background_color
 	mist_mat.albedo_color = mist_mat.albedo_color.lerp(NIGHT_MIST if is_night else DAY_MIST, k)
 	# a névoa é uma maré: baixa de dia, sobe à noite, e cada noite sobe um pouco mais
@@ -1517,6 +1532,10 @@ func _update_hud() -> void:
 		hud.set_prompt("E: falar com %s" % st.npc_name())
 	elif st != null and st.is_in_group("chests"):
 		hud.set_prompt("E: abrir o baú" if not st.opened else "Baú vazio")
+	elif st != null and st.is_in_group("bichos"):
+		hud.set_prompt(("E: domar o %s" if st.selvagem() else "E: cuidar do %s") % st.nome())
+	elif st != null and masmorra.eh_estacao(st):
+		hud.set_prompt({"entrada": "E: descer na Fenda na Névoa", "saida": "E: sair da Fenda", "bau": "E: abrir o baú raro"}[String(st.get_meta("tipo"))])
 	else:
 		hud.set_prompt("")
 	var pl = plateau_at(player.global_position)
@@ -1529,6 +1548,8 @@ func _update_hud() -> void:
 		left += "  ·  " + String(Game.EVENTOS[evento]["nome"])
 	if caravana.a_caminho():
 		left += "  ·  Caravana %d%%" % int(100.0 * caravana.vida / caravana.VIDA)
+	if masmorra.aberta():
+		left += "  ·  Fenda fecha em %ds" % int(ceil(masmorra.resta))
 	var skill := "Q pronto" if player.skill_ready() else "Q em %ds" % int(ceil(player.skill_cd))
 	hud.set_status("%s %d de %d  ·  %s  ·  Fragmentos %d/4\nVida %d/%d    Sino-Brasa %d/%d (nível %d)\n%s  ·  %s  ·  %s  ·  %s" % [
 		phase, day, FINAL_NIGHT, left, Game.fragments,
@@ -2487,7 +2508,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel,
 		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
+		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
 
 
@@ -2652,6 +2673,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 
 func aplicar_foto_lenta(f: Dictionary) -> void:
 	ultima_foto_lenta = f
+	masmorra.aplicar_rede(f.get("fenda", []))
 	dificuldade = String(f.get("dif", dificuldade))
 	var rn := float(f.get("nevoa", raio_nevoa))
 	if not is_equal_approx(rn, raio_nevoa):

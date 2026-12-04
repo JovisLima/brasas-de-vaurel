@@ -1,0 +1,338 @@
+## Masmorras na névoa: em alguns dias abre uma Fenda numa chapada de fora, por tempo limitado.
+## Lá dentro, uma caverna curta com servos e o Guardião da Fenda; derrotados todos, aparece um baú raro.
+## Ao fim do tempo (ou ao anoitecer) a Fenda fecha e quem estiver dentro é cuspido para fora.
+## Quem decide é o anfitrião (ou o jogo solo); o convidado recebe o estado na fotografia lenta.
+extends Node
+
+const Util = preload("res://scripts/util.gd")
+const Modelos = preload("res://scripts/modelos.gd")
+const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
+
+## A caverna fica bem abaixo do mar de névoa, entre a vila e as chapadas do norte (ninguém chega andando).
+const CENTRO := Vector3(0, -150, -70)
+const RAIO := 16.0
+## Segundos que a Fenda fica aberta.
+const TEMPO := 110.0
+## Chance de abrir uma Fenda a cada amanhecer (a partir do dia 2).
+const CHANCE := 0.55
+const SERVOS := ["enfumado", "enfumado", "cuspidor", "rastejante"]
+const RECOMPENSA := {"brasa": 10, "sal": 8, "pedra": 8}
+
+var main
+## fechada, aberta (com o Guardião vivo) ou vencida (baú raro à mostra).
+var estado := "fechada"
+var resta := 0.0
+var entrada_pos := Vector3.ZERO
+var regiao := ""
+var bau_aberto := false
+var vezes_vencida := 0
+var entrada: Node3D
+var saida: Node3D
+var bau: Node3D
+var inimigos: Array = []
+var _avisou := false
+
+
+func _ready() -> void:
+	_montar_caverna()
+	entrada = _portal("Fenda na Névoa  (E)", "entrada")
+	entrada.visible = false
+	saida = _portal("Saída da Fenda  (E)", "saida")
+	saida.global_position = CENTRO + Vector3(0, 0, RAIO - 1.8)
+	bau = Ponto.new()
+	bau.set_meta("tipo", "bau")
+	main.add_child(bau)
+	bau.global_position = CENTRO + Vector3(0, 0, -RAIO + 5.0)
+	Modelos.add(bau, "sobrevivencia/chest", 2.2)
+	var brilho := OmniLight3D.new()
+	brilho.light_color = Color(0.75, 0.55, 1.0)
+	brilho.light_energy = 2.0
+	brilho.omni_range = 6.0
+	brilho.position = Vector3(0, 1.5, 0)
+	bau.add_child(brilho)
+	Util.sign_label(bau, "Baú Raro da Fenda  (E)", Vector3(0, 2.0, 0)).modulate = Color(0.85, 0.7, 1.0)
+	bau.visible = false
+
+
+func aberta() -> bool:
+	return estado != "fechada"
+
+
+## Está dentro da caverna? (ali a névoa não sufoca)
+func dentro(pos: Vector3) -> bool:
+	return pos.y < CENTRO.y + 50.0 and Util.flat_dist(pos, CENTRO) < RAIO + 12.0
+
+
+## Estações que o E alcança (entrada, saída e baú).
+func estacoes() -> Array:
+	var l: Array = []
+	if aberta():
+		l.append(entrada)
+		l.append(saida)
+	if bau.visible:
+		l.append(bau)
+	return l
+
+
+func eh_estacao(n) -> bool:
+	return n == entrada or n == saida or n == bau
+
+
+# ---------------------------------------------------------------- montagem
+
+class Ponto extends Node3D:
+	var hit_radius := 1.2
+
+
+func _portal(texto: String, tipo: String) -> Node3D:
+	var n := Ponto.new()
+	n.set_meta("tipo", tipo)
+	main.add_child(n)
+	for lado in [-1.0, 1.0]:
+		Modelos.add(n, "natureza/rock_tallC", 2.4, Vector3(1.7 * lado, 0, 0), lado * 0.6)
+	var veu := Util.mesh(n, Util.cyl(1.2, 1.2, 0.1, 24), Color(0.45, 0.25, 0.75), Vector3(0, 1.4, 0), 2.5)
+	veu.rotation.x = PI / 2.0
+	veu.scale = Vector3(1.0, 1.0, 1.6)
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(0.7, 0.45, 1.0)
+	luz.light_energy = 2.5
+	luz.omni_range = 7.0
+	luz.position = Vector3(0, 1.6, 1.0)
+	n.add_child(luz)
+	Util.sign_label(n, texto, Vector3(0, 3.4, 0)).modulate = Color(0.85, 0.7, 1.0)
+	return n
+
+
+func _montar_caverna() -> void:
+	var chao := StaticBody3D.new()
+	main.add_child(chao)
+	chao.position = CENTRO
+	var forma := CylinderShape3D.new()
+	forma.radius = RAIO + 2.0
+	forma.height = 30.0
+	Util.collider(chao, forma, Vector3(0, -15, 0))
+	Util.mesh(chao, Util.cyl(RAIO + 2.0, (RAIO + 2.0) * 0.6, 30.0, 40), Color(0.2, 0.18, 0.22), Vector3(0, -15.05, 0))
+	Util.mesh(chao, Util.cyl(RAIO + 2.0, RAIO + 2.0, 0.1, 40), Color(0.3, 0.27, 0.33), Vector3(0, -0.05, 0))
+	# paredes de rocha em volta (com colisão para ninguém cair)
+	for i in 28:
+		var a := TAU * i / 28.0
+		var pos := Vector3(cos(a), 0, sin(a)) * (RAIO + 1.2)
+		if i == 7:
+			continue  # o vão da saída, ao sul
+		var nome_r: String = ["natureza/rock_tallC", "natureza/rock_tallE", "natureza/rock_tallG", "natureza/rock_largeE"][i % 4]
+		Modelos.add(chao, nome_r, 3.2 + 0.6 * (i % 3), pos, a)
+	for i in 24:
+		var a := TAU * i / 24.0
+		var parede := BoxShape3D.new()
+		parede.size = Vector3(4.6, 6.0, 1.0)
+		var c := Util.collider(chao, parede, Vector3(cos(a), 0, sin(a)) * (RAIO + 0.6) + Vector3(0, 3, 0))
+		c.rotation.y = -a + PI / 2.0
+	# cristais de sal e brasa iluminam a caverna
+	for i in 6:
+		var a := TAU * i / 6.0 + 0.4
+		var pos := Vector3(cos(a), 0, sin(a)) * (RAIO - 2.0)
+		var cor := Color(1.0, 0.55, 0.2) if i % 2 == 0 else Color(0.6, 0.5, 1.0)
+		Util.mesh(chao, Util.cyl(0.0, 0.45, 1.8, 6), cor, pos + Vector3(0, 0.9, 0), 2.0)
+		var luz := OmniLight3D.new()
+		luz.light_color = cor
+		luz.light_energy = 1.4
+		luz.omni_range = 9.0
+		luz.position = pos + Vector3(0, 2.0, 0)
+		chao.add_child(luz)
+	for i in 10:
+		var a := TAU * i / 10.0 + 0.2
+		Modelos.add(chao, "natureza/mushroom_tanGroup" if i % 2 == 0 else "natureza/rock_smallA", 2.0, Vector3(cos(a), 0, sin(a)) * (RAIO - 4.5 - (i % 3)), a)
+	# rocha de caverna: sem o verde do topo
+	Modelos.tingir(chao, Color(0.85, 0.75, 0.95))
+
+
+# ---------------------------------------------------------------- anfitrião
+
+## Ao amanhecer: talvez abra uma Fenda hoje.
+func sortear() -> void:
+	if aberta():
+		fechar()
+	if main.day >= 2 and main.rng.randf() < CHANCE:
+		abrir()
+
+
+func abrir() -> void:
+	var areas: Array = []
+	for i in main.AREAS.size():
+		var r: Dictionary = main.regioes[i]
+		if not main.na_nevoa(r["centro"]):
+			areas.append(r)
+	if areas.is_empty():
+		return
+	if aberta():
+		fechar()
+	var area: Dictionary = areas[main.rng.randi() % areas.size()]
+	var dir: Vector3 = area["dir"]
+	var lado := Vector3(-dir.z, 0, dir.x)
+	entrada_pos = area["centro"] + dir * 7.0 + lado * 9.0
+	regiao = area["nome"]
+	estado = "aberta"
+	resta = TEMPO
+	bau_aberto = false
+	_avisou = false
+	_aplicar_visual()
+	for c in main.get_tree().get_nodes_in_group("enemies"):
+		if dentro(c.global_position):
+			c.queue_free()
+	inimigos = []
+	for i in SERVOS.size():
+		var a := TAU * i / SERVOS.size()
+		inimigos.append(_guarda(SERVOS[i], CENTRO + Vector3(cos(a), 0, sin(a) * 0.6 - 0.3) * 7.0))
+	var g = _guarda("guardiao", CENTRO + Vector3(0, 0, -RAIO + 6.0))
+	inimigos.append(g)
+	main.aviso_para_todos("Uma Fenda na Névoa se abriu em %s, a %s!\nLá dentro, o Guardião da Fenda guarda um baú raro. Ela fecha em %d s." % [regiao, main.rumo(Vector3.ZERO, entrada_pos), int(TEMPO)], true)
+
+
+func _guarda(kind: String, pos: Vector3):
+	var e = main._make_enemy(kind, pos + Vector3(0, 0.3, 0))
+	e.is_guard = true
+	e.home = pos
+	return e
+
+
+func fechar() -> void:
+	if not aberta():
+		return
+	for p in main.get_tree().get_nodes_in_group("players"):
+		if dentro(p.global_position):
+			sair(p)
+	for e in inimigos:
+		if is_instance_valid(e):
+			e.queue_free()
+	inimigos = []
+	for d in main.get_tree().get_nodes_in_group("armas_caidas"):
+		if dentro(d.global_position):
+			d.queue_free()
+	estado = "fechada"
+	_aplicar_visual()
+	main.aviso_para_todos("A Fenda na Névoa se fechou.", false)
+
+
+func entrar(who) -> void:
+	if not aberta():
+		return
+	_teleportar(who, CENTRO + Vector3(0, 0.5, RAIO - 4.0))
+	Fx.play("noite", -6.0, 0.0)
+
+
+func sair(who) -> void:
+	var fora := entrada_pos + (Vector3.ZERO - entrada_pos).normalized() * 2.5
+	_teleportar(who, fora + Vector3(0, 0.5, 0))
+
+
+func _teleportar(who, pos: Vector3) -> void:
+	who.global_position = pos
+	who.velocity = Vector3.ZERO
+	if who.remoto:
+		who.alvo_pos = pos
+		Rede.teleportar.rpc_id(who.peer_id, pos)
+
+
+func abrir_bau(who) -> void:
+	if estado != "vencida" or bau_aberto:
+		return
+	bau_aberto = true
+	bau.visible = false
+	for k in RECOMPENSA:
+		Game.add(k, int(RECOMPENSA[k]))
+	var txt := "Baú raro: +%s." % Game.cost_str(RECOMPENSA)
+	var arma := _arma_rara()
+	if arma != "":
+		Game.unlocks["arma:" + arma] = true
+		var d = ArmaCaidaScript.new()
+		d.arma = arma
+		main.add_child(d)
+		d.global_position = bau.global_position + Vector3(0, 0, 2.0)
+		txt += "\nE uma arma: %s! Pegue com E (ou depois com o Ivo)." % Game.WEAPONS[arma]["nome"]
+	Fx.play("bau")
+	Fx.burst(bau.global_position + Vector3(0, 1.0, 0), Color(0.8, 0.6, 1.0), 24, 4.0, 0.12, 0.7)
+	main.aviso_para_todos(txt, false)
+
+
+## Uma arma rara ou lendária (das que o Ivo forja) que o grupo ainda não tem.
+func _arma_rara() -> String:
+	var livres: Array = []
+	for id in Game.WEAPONS:
+		var w: Dictionary = Game.WEAPONS[id]
+		if String(w.get("raridade", "comum")) != "comum" and not w.has("chefe") and not Game.unlocks.has("arma:" + id):
+			livres.append(id)
+	if livres.is_empty():
+		return ""
+	return livres[main.rng.randi() % livres.size()]
+
+
+## Menus do E (anfitrião; para o convidado, o main desvia o menu pela rede).
+func interagir(who, n) -> void:
+	match String(n.get_meta("tipo")):
+		"entrada":
+			var txt := "Uma rachadura na névoa desce para uma caverna. O Guardião da Fenda vive lá, com seus servos.\nDerrote todos para abrir o baú raro. A Fenda fecha em %d s (ou ao anoitecer), e quem ficar lá dentro é cuspido para fora." % int(ceil(resta))
+			if estado == "vencida":
+				txt = "O Guardião já caiu. %s\nA Fenda fecha em %d s." % ["O baú raro ainda espera lá embaixo." if not bau_aberto else "O baú já foi aberto.", int(ceil(resta))]
+			main.menu.open("Fenda na Névoa", txt, [
+				main._opt("Descer na Fenda", true, entrar.bind(who), Color(0.85, 0.7, 1.0)),
+				main._opt("Ainda não", true, Callable()),
+			])
+		"saida":
+			main.menu.open("Saída da Fenda", "Voltar para %s?" % regiao, [
+				main._opt("Subir de volta", true, sair.bind(who)),
+				main._opt("Ficar", true, Callable()),
+			])
+		"bau":
+			abrir_bau(who)
+
+
+func _process(delta: float) -> void:
+	if main == null or Rede.cliente() or not aberta():
+		return
+	if main.state != "playing":
+		return
+	resta -= delta
+	if estado == "aberta":
+		var vivos := 0
+		for e in inimigos:
+			if is_instance_valid(e) and e.health > 0.0:
+				vivos += 1
+		if vivos == 0:
+			estado = "vencida"
+			vezes_vencida += 1
+			_aplicar_visual()
+			Fx.play("sino", 0.0, 0.0)
+			main.aviso_para_todos("O Guardião da Fenda caiu! O baú raro está aberto para quem chegar.", true)
+	if resta <= 20.0 and not _avisou:
+		_avisou = true
+		main.aviso_para_todos("A Fenda na Névoa fecha em 20 s!", false)
+	if resta <= 0.0 or main.is_night:
+		fechar()
+
+
+func _aplicar_visual() -> void:
+	entrada.visible = aberta()
+	entrada.global_position = entrada_pos
+	if entrada_pos != Vector3.ZERO:
+		entrada.look_at(Vector3(0, entrada_pos.y, 0), Vector3.UP)
+	saida.visible = aberta()
+	bau.visible = estado == "vencida" and not bau_aberto
+
+
+# ---------------------------------------------------------------- rede
+
+func foto() -> Array:
+	return [estado, entrada_pos, resta, bau_aberto, regiao]
+
+
+func aplicar_rede(d: Array) -> void:
+	if d.size() < 5:
+		return
+	var mudou: bool = String(d[0]) != estado or bool(d[3]) != bau_aberto or Vector3(d[1]) != entrada_pos
+	estado = String(d[0])
+	entrada_pos = d[1]
+	resta = float(d[2])
+	bau_aberto = bool(d[3])
+	regiao = String(d[4])
+	if mudou:
+		_aplicar_visual()

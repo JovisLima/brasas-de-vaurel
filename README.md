@@ -108,6 +108,16 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.28: masmorras na névoa
+
+A partir do dia 2, cada amanhecer tem 55% de chance de abrir uma **Fenda na Névoa** numa chapada de fora (o minimapa mostra um ponto roxo e o HUD conta o tempo).
+
+- A Fenda fica aberta por 110 s, ou até anoitecer. Quem estiver dentro quando ela fecha é cuspido de volta para a chapada.
+- Lá embaixo há uma caverna curta, iluminada por cristais, com quatro servos e o **Guardião da Fenda** (chefe menor, 650 de vida).
+- Derrotados todos, aparece o **Baú Raro da Fenda**: 10 brasa, 8 sal-cristal, 8 pedra e uma arma rara ou lendária que o grupo ainda não tem (ela fica liberada com o Ivo também).
+- Dentro da caverna a névoa que sobe não sufoca.
+- No coop, qualquer um entra pela Fenda (E). O anfitrião leva cada jogador para dentro e para fora.
+
 ## Protótipo 0.27: pets e montarias
 
 Nas quatro chapadas de fora vivem criaturas que dá para domar com um petisco do estoque (fale com elas com E).

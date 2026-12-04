@@ -416,6 +416,46 @@ func _run() -> void:
 	p._respawn()
 	p.global_position = Vector3(0, 1, 6)
 
+	# masmorras na névoa
+	var mas = main.masmorra
+	mas.abrir()
+	check(mas.estado == "aberta" and mas.entrada.visible and main.plateau_at(mas.entrada_pos) != null, "Fenda na Névoa abre numa chapada de fora (%s)" % mas.regiao)
+	check(mas.inimigos.size() == 5 and mas.inimigos.any(func(x): return x.kind == "guardiao"), "Guardião da Fenda e quatro servos")
+	p.global_position = mas.entrada_pos + Vector3(0, 0.5, 0)
+	await wait(0.1)
+	main.interact(p)
+	check(main.menu.is_open and main.menu.title_label.text == "Fenda na Névoa", "menu da Fenda")
+	main.menu.close()
+	mas.entrar(p)
+	await wait(0.3)
+	check(mas.dentro(p.global_position) and p.global_position.y > mas.CENTRO.y - 1.0, "descer na Fenda leva para a caverna")
+	var rn0: float = main.raio_nevoa
+	main.raio_nevoa = 50.0
+	var hp_f: float = p.health
+	await wait(1.5)
+	check(p.health >= hp_f, "névoa não sufoca dentro da Fenda")
+	main.raio_nevoa = rn0
+	for e in mas.inimigos:
+		if is_instance_valid(e):
+			e.take_hit(99999.0, p)
+	await wait(0.3)
+	check(mas.estado == "vencida" and mas.bau.visible, "derrotar o Guardião revela o baú raro")
+	var br0 := int(Game.stock["brasa"])
+	var armas0 := get_tree().get_nodes_in_group("armas_caidas").size()
+	var unl0: Dictionary = Game.unlocks.duplicate()
+	Game.unlocks.erase("arma:racha_nevoa")
+	p.global_position = mas.bau.global_position + Vector3(0, 0.5, 1.5)
+	await wait(0.1)
+	main.interact(p)
+	check(mas.bau_aberto and int(Game.stock["brasa"]) >= br0 + 10, "baú raro dá material")
+	check(get_tree().get_nodes_in_group("armas_caidas").size() == armas0 + 1, "baú raro solta uma arma rara ou lendária")
+	Game.unlocks = unl0
+	mas.resta = 0.01
+	await wait(0.3)
+	check(mas.estado == "fechada" and not mas.dentro(p.global_position) and main.plateau_at(p.global_position) != null, "Fenda fecha no fim do tempo e cospe quem está dentro")
+	check(get_tree().get_nodes_in_group("armas_caidas").size() == armas0, "fechar a Fenda leva o que ficou lá dentro")
+	p.global_position = Vector3(0, 1, 6)
+
 	# noite com ondas
 	main.phase_left = 0.01
 	await wait(1.5)

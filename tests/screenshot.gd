@@ -85,6 +85,27 @@ func _run() -> void:
 	main.montarias.desmontar(main.player)
 	main.montarias.soltar(bra, false)
 	main.montarias.soltar(cog, false)
+	# masmorra na névoa: a entrada da Fenda e a caverna do Guardião
+	main.masmorra.abrir()
+	main.menu.close()
+	main.player.global_position = main.masmorra.entrada_pos + (Vector3.ZERO - main.masmorra.entrada_pos).normalized() * 4.0 + Vector3(0, 1, 0)
+	await get_tree().create_timer(1.5).timeout
+	await _shot(out_dir, "3e_fenda")
+	main.masmorra.entrar(main.player)
+	for e in main.masmorra.inimigos:
+		e.set_physics_process(false)
+	await get_tree().create_timer(2.5).timeout
+	main.player.global_position = main.masmorra.CENTRO + Vector3(0, 0.5, 4.0)
+	await get_tree().create_timer(1.5).timeout
+	await _shot(out_dir, "3f_caverna")
+	for e in main.masmorra.inimigos:
+		e.take_hit(99999.0, main.player)
+	await get_tree().create_timer(0.5).timeout
+	main.player.global_position = main.masmorra.bau.global_position + Vector3(0, 0.5, 3.0)
+	await get_tree().create_timer(1.5).timeout
+	await _shot(out_dir, "3g_bau_raro")
+	main.masmorra.fechar()
+	main.menu.close()
 	main.player.global_position = Vector3(0, 1, 6)
 	main.phase_left = 0.01
 	await get_tree().create_timer(9.0).timeout
