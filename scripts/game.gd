@@ -90,6 +90,45 @@ const ARMORS := {
 	"carapaca": {"nome": "Armadura de Carapaça", "vida": 280.0, "defesa": 0.4, "custo": {"pedra": 10, "sal": 8, "brasa": 12}, "requer": "carapaca"},
 }
 
+## Itens do Baú da Partida (escolhidos na preparação, antes do Dia 1).
+## "memorias": quantas Memórias a conta precisa ter juntado para o item aparecer.
+const ITENS_INICIAIS := {
+	"lenha": {"nome": "Feixe de lenha", "desc": "+12 madeira", "estoque": {"madeira": 12}, "memorias": 0},
+	"pedras": {"nome": "Saco de pedras", "desc": "+10 pedra", "estoque": {"pedra": 10}, "memorias": 0},
+	"brasas": {"nome": "Brasas guardadas", "desc": "+6 brasa", "estoque": {"brasa": 6}, "memorias": 0},
+	"machado": {"nome": "Machado de Pedra", "desc": "começa com ele na mão", "arma": "machado_pedra", "memorias": 0},
+	"gibao": {"nome": "Gibão de Casca", "desc": "começa vestindo", "armadura": "gibao_casca", "memorias": 0},
+	"sal": {"nome": "Cristais de sal", "desc": "+5 sal-cristal", "estoque": {"sal": 5}, "memorias": 15},
+	"muralha": {"nome": "Pedras de cantaria", "desc": "a muralha já começa de pedra (nível 2)", "muralha": 2, "memorias": 35},
+}
+## Quantos itens dá para levar: 2, e 3 depois de 30 Memórias juntadas.
+const ITENS_MEMORIAS_3 := 30
+
+## Personalização (Espelho d'Água, na preparação). Ficam salvas na conta.
+const PELES := {
+	"adventurer": "Viajante",
+	"criminal-masculine": "Contrabandista",
+	"skater-feminine": "Mensageira",
+	"skater-masculine": "Mensageiro",
+	"cyborg-feminine": "Funileira",
+}
+## Tons de roupa grátis; Cobre e Cinza de Sino vêm das Memórias (ver save.gd).
+const TINTAS := {
+	"": {"nome": "Natural", "cor": Color(1, 1, 1)},
+	"musgo": {"nome": "Musgo", "cor": Color(0.55, 0.75, 0.5)},
+	"anil": {"nome": "Anil", "cor": Color(0.55, 0.65, 0.95)},
+	"vinho": {"nome": "Vinho", "cor": Color(0.85, 0.45, 0.5)},
+	"areia": {"nome": "Areia", "cor": Color(0.95, 0.85, 0.6)},
+}
+
+## Muralha da vila: custo para chegar a cada nível (índice 0 = nível 1, já pronto) e do conserto.
+const MURALHA := [
+	{"nome": "Paliçada", "custo": {}},
+	{"nome": "Muralha de pedra", "custo": {"madeira": 10, "pedra": 20}},
+	{"nome": "Muralha de pedra-brasa", "custo": {"pedra": 24, "sal": 6, "brasa": 12}},
+]
+const CONSERTO_MURALHA := {"madeira": 8}
+
 ## Níveis do Sino-Brasa. O índice 0 é o nível 1 (inicial).
 const BELL_LEVELS := [
 	{"vida": 600.0, "custo": {}, "desc": ""},

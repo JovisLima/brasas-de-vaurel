@@ -254,7 +254,9 @@ func _pick_target() -> Node3D:
 			return best
 	# construções no caminho (muros que bloqueiam a passagem)
 	best_d = 2.5
-	for s in get_tree().get_nodes_in_group("structures"):
+	for s in get_tree().get_nodes_in_group("structures") + get_tree().get_nodes_in_group("muralha"):
+		if float(s.health) <= 0.0:
+			continue
 		var d: float = Util.flat_dist(s.global_position, global_position) - float(s.hit_radius)
 		if d < best_d:
 			best_d = d
