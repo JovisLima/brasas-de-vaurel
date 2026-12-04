@@ -33,6 +33,13 @@ Jogo de sobrevivência coop (1 a 6 jogadores) sobre chapadas num mar de névoa. 
 - **Tremor de câmera** em golpes, dano, habilidade e na pancada do Carapaçu.
 - **Textos flutuantes** com o material ou a brasa ganha. O personagem balança ao andar.
 
+## Protótipo 0.5: menus e controle
+
+- **Menu principal** (Novo jogo, Opções, Sair) com a vila ao fundo.
+- **Pausa** com Esc ou Start: continuar, opções, reiniciar, voltar ao menu principal, sair.
+- **Opções** salvas em disco: volume, tela cheia e tremor de câmera.
+- **Controle de videogame:** analógico esquerdo move, A ataca, X usa forja/altar/sino/baú, Y habilidade, RB muro, LB torre, B armadilha, Start pausa.
+
 Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas simples geradas por código.
 
 ## Controles
@@ -46,6 +53,7 @@ Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas si
 | Muro | B |
 | Torre-brasa | T |
 | Armadilha (Armadilheiro) | G |
+| Pausa | Esc |
 | Reiniciar | R |
 
 ## Como rodar

@@ -72,7 +72,24 @@ const ACTIONS := {
 	"restart": [KEY_R],
 }
 
+## Controle de videogame: [ação, botão] e [ação, eixo, direção].
+const JOY_BUTTONS := [
+	["attack", JOY_BUTTON_A], ["interact", JOY_BUTTON_X], ["skill", JOY_BUTTON_Y],
+	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
+	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START],
+]
+const JOY_AXES := [
+	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
+	["move_up", JOY_AXIS_LEFT_Y, -1.0], ["move_down", JOY_AXIS_LEFT_Y, 1.0],
+]
+
+const CONFIG_PATH := "user://opcoes.cfg"
+
 var stock: Dictionary = START_STOCK.duplicate()
+## Opções do jogador, salvas em disco.
+var settings := {"volume": 80, "tela_cheia": false, "tremor": true}
+## Quando true, o próximo carregamento da cena pula o menu principal (usado ao reiniciar).
+var skip_title := false
 
 
 func _ready() -> void:
@@ -86,6 +103,48 @@ func _ready() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	InputMap.action_add_event("attack", click)
+	if not InputMap.has_action("pause"):
+		InputMap.add_action("pause")
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	InputMap.action_add_event("pause", esc)
+	for row in JOY_BUTTONS:
+		var jb := InputEventJoypadButton.new()
+		jb.button_index = row[1]
+		InputMap.action_add_event(row[0], jb)
+	for row in JOY_AXES:
+		var ja := InputEventJoypadMotion.new()
+		ja.axis = row[1]
+		ja.axis_value = row[2]
+		InputMap.action_add_event(row[0], ja)
+	load_settings()
+	apply_settings()
+
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(CONFIG_PATH) != OK:
+		return
+	for k in settings:
+		settings[k] = cfg.get_value("opcoes", k, settings[k])
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	for k in settings:
+		cfg.set_value("opcoes", k, settings[k])
+	cfg.save(CONFIG_PATH)
+
+
+func apply_settings() -> void:
+	var vol := int(settings["volume"])
+	var bus := AudioServer.get_bus_index("Master")
+	AudioServer.set_bus_mute(bus, vol <= 0)
+	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(vol, 1) / 100.0))
+	if DisplayServer.get_name() != "headless":
+		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if bool(settings["tela_cheia"]) else DisplayServer.WINDOW_MODE_WINDOWED
+		if DisplayServer.window_get_mode() != mode:
+			DisplayServer.window_set_mode(mode)
 
 
 func reset() -> void:
