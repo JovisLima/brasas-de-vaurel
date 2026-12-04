@@ -44,6 +44,8 @@ var stuck_time := 0.0
 var sidestep_left := 0.0
 var sidestep_sign := 1.0
 var stun_left := 0.0
+var mark_left := 0.0
+var mark_icon: MeshInstance3D
 var visual: Node3D
 var body_mesh: MeshInstance3D
 var base_color := Color(0.2, 0.18, 0.23)
@@ -121,6 +123,11 @@ func _physics_process(delta: float) -> void:
 		if stun_left <= 0.0:
 			visual.rotation.z = 0.0
 		return
+
+	if mark_left > 0.0:
+		mark_left -= delta
+		if mark_left <= 0.0 and is_instance_valid(mark_icon):
+			mark_icon.visible = false
 
 	retarget_cd -= delta
 	if retarget_cd <= 0.0 or not _alive(target):
@@ -288,9 +295,20 @@ func stun(seconds: float) -> void:
 	visual.scale = Vector3.ONE
 
 
+## Batedor: marca o alvo; ele leva +50% de dano enquanto durar.
+func mark(seconds: float) -> void:
+	mark_left = seconds
+	if not is_instance_valid(mark_icon):
+		var s: float = KINDS[kind]["escala"]
+		mark_icon = Util.mesh(self, Util.sphere(0.18), Color(1.0, 0.9, 0.3), Vector3(0, 2.1 * s, 0), 3.0)
+	mark_icon.visible = true
+
+
 func take_hit(amount: float, from: Node3D) -> void:
 	if health <= 0.0:
 		return
+	if mark_left > 0.0:
+		amount *= 1.5
 	health -= amount
 	Util.flash(body_mesh, base_color)
 	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)

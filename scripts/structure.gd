@@ -20,6 +20,8 @@ var body_mesh: MeshInstance3D
 var base_color := Color.WHITE
 var fire_cd := 0.0
 var charges := 4
+## Sino do Sineiro: torres causam +40% de dano enquanto durar.
+var buff_left := 0.0
 var spikes: Node3D
 
 
@@ -103,6 +105,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if kind != "torre":
 		return
+	buff_left -= delta
 	fire_cd -= delta
 	if fire_cd > 0.0:
 		return
@@ -128,7 +131,7 @@ func _shoot(target: Node3D) -> void:
 
 func _bolt_hit(bolt, target) -> void:
 	if is_instance_valid(target):
-		target.take_hit(TOWER_DAMAGE, self)
+		target.take_hit(TOWER_DAMAGE * (1.4 if buff_left > 0.0 else 1.0), self)
 	if is_instance_valid(bolt):
 		bolt.queue_free()
 

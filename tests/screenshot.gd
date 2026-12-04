@@ -25,6 +25,10 @@ func _run() -> void:
 	await get_tree().create_timer(0.3).timeout
 	await _shot(out_dir, "0_menu_oficio")
 	main.menu.close()
+	main._open_altar(main.player, true)
+	await get_tree().create_timer(0.2).timeout
+	await _shot(out_dir, "0b_altar")
+	main.menu.close()
 	main._choose_oficio(main.player, "fundidor", true)
 	await get_tree().create_timer(1.5).timeout
 	await _shot(out_dir, "1_vila_dia")

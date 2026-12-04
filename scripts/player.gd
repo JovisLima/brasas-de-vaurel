@@ -2,6 +2,7 @@
 extends CharacterBody3D
 
 const Util = preload("res://scripts/util.gd")
+const SaltCircle = preload("res://scripts/salt_circle.gd")
 
 const SPEED := 7.5
 const GRAVITY := 22.0
@@ -9,6 +10,15 @@ const RESPAWN_TIME := 8.0
 const SHOCK_RADIUS := 4.5
 const SHOCK_DAMAGE := 30.0
 const SHOCK_STUN := 2.0
+const SLING_RANGE := 15.0
+const SLING_DAMAGE := 25.0
+const MARK_TIME := 5.0
+const SALT_RADIUS := 4.0
+const SALT_TIME := 6.0
+const MIST_TIME := 3.0
+const BELL_RADIUS := 9.0
+const BELL_BUFF := 1.4
+const BELL_TIME := 8.0
 
 var main
 var oficio := "fundidor"
@@ -32,6 +42,10 @@ var armor_mesh: MeshInstance3D
 var weapon: Node3D
 var base_color := Color(0.22, 0.45, 0.72)
 var walk_time := 0.0
+var speed_mult := 1.0
+var buff_left := 0.0
+var mist_left := 0.0
+var mist_trail: CPUParticles3D
 
 
 func _ready() -> void:
@@ -66,6 +80,7 @@ func apply_loadout(full_heal: bool = false) -> void:
 	var armor: Dictionary = Game.ARMORS[armor_id]
 	var of: Dictionary = Game.OFICIOS[oficio]
 	max_health = float(armor["vida"]) * float(of["vida"])
+	speed_mult = float(of["vel"])
 	defense = float(armor["defesa"])
 	health = max_health * ratio
 	gather = int(Game.WEAPONS[weapon_id]["coleta"])
@@ -103,19 +118,29 @@ func _physics_process(delta: float) -> void:
 	if dir.length() > 0.01:
 		facing = dir.normalized()
 		visual.rotation.y = Util.yaw_for(facing)
-	velocity.x = dir.x * SPEED
-	velocity.z = dir.z * SPEED
+	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0)
+	velocity.x = dir.x * spd
+	velocity.z = dir.z * spd
 	# balanço ao andar
 	if dir.length() > 0.01:
 		walk_time += delta * 12.0
 		visual.position.y = absf(sin(walk_time)) * 0.12
 	else:
 		visual.position.y = lerpf(visual.position.y, 0.0, 10.0 * delta)
-	if is_on_floor():
+	if mist_left > 0.0:
+		# Andarilho: corre sobre a névoa, sem cair
+		mist_left -= delta
+		velocity.y = (0.05 - global_position.y) * 10.0
+		if mist_left <= 0.0 and is_instance_valid(mist_trail):
+			mist_trail.emitting = false
+	elif is_on_floor():
 		velocity.y = -0.5
 	else:
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
+	buff_left -= delta
+	if oficio == "curandeira":
+		health = minf(max_health, health + 1.5 * delta)
 
 	attack_cd -= delta
 	skill_cd -= delta
@@ -169,10 +194,15 @@ func _attack() -> void:
 			continue
 		if t.is_in_group("enemies"):
 			hit_enemy = true
-		t.take_hit(float(w["dano"]), self)
+		t.take_hit(float(w["dano"]) * damage_mult(), self)
 	if hit_enemy:
 		Fx.play("impacto")
 		Fx.shake(0.15)
+
+
+## Multiplicador de dano (o sino do Sineiro aumenta).
+func damage_mult() -> float:
+	return BELL_BUFF if buff_left > 0.0 else 1.0
 
 
 func skill_ready() -> bool:
@@ -197,6 +227,69 @@ func _use_skill() -> void:
 	elif oficio == "armadilheiro":
 		if main.try_build("armadilha", global_position + facing * 1.8, facing, self, true):
 			skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+	elif oficio == "batedor":
+		_sling()
+	elif oficio == "curandeira":
+		skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+		var circle = SaltCircle.new()
+		circle.main = main
+		circle.radius = SALT_RADIUS
+		circle.duration = SALT_TIME
+		main.add_child(circle)
+		circle.global_position = Vector3(global_position.x, 0.02, global_position.z)
+		Fx.play("sal")
+	elif oficio == "andarilho":
+		skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+		mist_left = MIST_TIME
+		if not is_instance_valid(mist_trail):
+			mist_trail = Fx.embers(self, Vector3(0, 0.1, 0), 0.4, 20)
+		mist_trail.emitting = true
+		Fx.play("golpe", 0.0, 0.0)
+	elif oficio == "sineiro":
+		skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+		Fx.play("sino", 0.0, 0.05)
+		Util.ring(main, global_position, Color(1.0, 0.75, 0.3), BELL_RADIUS)
+		for p in get_tree().get_nodes_in_group("players"):
+			if Util.flat_dist(p.global_position, global_position) < BELL_RADIUS:
+				p.buff_left = BELL_TIME
+		for s in get_tree().get_nodes_in_group("structures"):
+			if Util.flat_dist(s.global_position, global_position) < BELL_RADIUS and "buff_left" in s:
+				s.buff_left = BELL_TIME
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if Util.flat_dist(e.global_position, global_position) < 5.0:
+				e.stun(0.8)
+
+
+## Batedor: funda no Enfumado mais perto dentro de um cone à frente.
+func _sling() -> void:
+	var best: Node3D = null
+	var best_d := SLING_RANGE
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var to: Vector3 = e.global_position - global_position
+		to.y = 0.0
+		var d := to.length()
+		if d < best_d and d > 0.01 and facing.dot(to / d) > 0.6:
+			best_d = d
+			best = e
+	if best == null:
+		main.hud.toast("Nenhum Enfumado na sua frente.")
+		return
+	skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+	Fx.play("golpe", 0.0, 0.0)
+	var stone := Util.mesh(main, Util.sphere(0.15), Color(0.6, 0.6, 0.62), Vector3.ZERO)
+	stone.global_position = global_position + Vector3(0, 1.3, 0)
+	var tw := stone.create_tween()
+	tw.tween_property(stone, "global_position", best.global_position + Vector3(0, 1.0, 0), 0.15)
+	tw.tween_callback(_sling_hit.bind(stone, best))
+
+
+func _sling_hit(stone, target) -> void:
+	if is_instance_valid(stone):
+		stone.queue_free()
+	if is_instance_valid(target):
+		target.mark(MARK_TIME)
+		target.take_hit(SLING_DAMAGE * damage_mult(), self)
+		Fx.play("impacto")
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:
@@ -220,5 +313,6 @@ func _respawn() -> void:
 	health = max_health
 	visual.visible = true
 	collision_layer = 1
+	mist_left = 0.0
 	global_position = spawn_point
 	velocity = Vector3.ZERO

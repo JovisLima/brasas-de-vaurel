@@ -74,7 +74,33 @@ func _run() -> void:
 	main._choose_oficio(p, "armadilheiro", false)
 	check(main.build_cost("torre", p)["pedra"] == 3, "Armadilheiro paga metade na torre")
 	check(main.try_build("armadilha", Vector3(0, 0, 12), Vector3.FORWARD, p), "constrói armadilha")
+	# os outros ofícios
+	p.global_position = Vector3(0, 1, 15)
+	p.facing = Vector3(0, 0, 1)
+	await wait(0.2)
+	main._choose_oficio(p, "batedor", false)
+	var alvo = main._make_enemy("bruto", Vector3(0, 0.3, 22))
+	await wait(0.2)
+	var hp0: float = alvo.health
+	p._use_skill()
+	await wait(0.4)
+	check(alvo.mark_left > 0.0 and alvo.health < hp0, "Batedor marca e fere com a funda")
+	main._choose_oficio(p, "curandeira", false)
+	p.health = 20.0
+	p._use_skill()
+	await wait(1.0)
+	check(p.health > 30.0, "círculo de sal cura")
+	main._choose_oficio(p, "andarilho", false)
+	p._use_skill()
+	check(p.mist_left > 0.0 and p.speed_mult > 1.0, "Andarilho corre sobre a névoa")
+	main._choose_oficio(p, "sineiro", false)
+	p._use_skill()
+	check(p.damage_mult() > 1.0, "Sineiro aumenta o dano")
+	if is_instance_valid(alvo):
+		alvo.take_hit(9999.0, p)
 	main._choose_oficio(p, "fundidor", false)
+	p.global_position = Vector3(0, 1, 6)
+	await wait(0.2)
 
 	main.interact(p)
 	main.menu.close()

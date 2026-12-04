@@ -40,6 +40,17 @@ Jogo de sobrevivência coop (1 a 6 jogadores) sobre chapadas num mar de névoa. 
 - **Opções** salvas em disco: volume, tela cheia e tremor de câmera.
 - **Controle de videogame:** analógico esquerdo move, A ataca, X usa forja/altar/sino/baú, Y habilidade, RB muro, LB torre, B armadilha, Start pausa.
 
+## Protótipo 0.6: os seis ofícios do roteiro
+
+| Ofício | Passiva | Habilidade (Q) |
+| --- | --- | --- |
+| Fundidor | +25% de vida | Onda de choque que fere e atordoa |
+| Batedor | Anda 15% mais rápido | Funda no Enfumado à frente; marca o alvo (+50% de dano) |
+| Curandeira-de-Sal | Recupera vida devagar | Círculo de sal que cura e empurra Enfumados |
+| Armadilheiro | Torres pela metade, armadilhas (G) | Armadilha grátis |
+| Andarilho | Anda 20% mais rápido | Corre sobre a névoa por 3 s |
+| Sineiro | — | Sino de mão: +40% de dano para você e torres por perto |
+
 Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas simples geradas por código.
 
 ## Controles
