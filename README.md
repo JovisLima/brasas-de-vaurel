@@ -108,6 +108,24 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.25: renome entre temporadas
+
+- As **Memórias** (ganhas em toda temporada, vencida ou perdida) agora também dão **títulos de renome**:
+
+  | Memórias | Título | Enfeite na vila |
+  | --- | --- | --- |
+  | 0 | Recém-chegado | nenhum ainda |
+  | 20 | Carregador de Brasa | bandeirolas em volta do sino |
+  | 50 | Guardião da Vila | lanternas acesas no terreiro |
+  | 90 | Sineiro de Vaurel | estandartes nos portões |
+  | 140 | Lenda da Névoa | estátua de brasa na vila |
+
+- Novo **Quadro de Renome** no hub, ao lado da Pipa. Ele mostra o título, o próximo título, tudo que as Memórias liberam e os modificadores e cores para ligar.
+- Novos desbloqueios:
+  - itens iniciais: Braseiro cheio (55), Lança de Sal-Cristal (70) e Manto de Sal (100);
+  - cores: Brasa Viva (80) e Névoa Funda (120).
+- O fim da temporada avisa quando você ganha um título novo.
+
 ## Protótipo 0.24: escolta da Caravana do Sal
 
 - Nos dias de caravana (dias pares ou o evento Caravana Fora de Hora), Tobias não aparece mais pronto na vila. Ele surge numa chapada de fora que a névoa ainda não engoliu e caminha pelas pontes até a vila.

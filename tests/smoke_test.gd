@@ -450,7 +450,14 @@ func _run() -> void:
 	check(not Save.is_unlocked("sineiro"), "Sineiro começa bloqueado")
 
 	# história: Mestra Ilda, Caravana do Sal, Voz do Poço e o Pavio
-	check(get_tree().get_nodes_in_group("npcs").size() == 6, "seis personagens na vila (com a Pipa)")
+	check(get_tree().get_nodes_in_group("npcs").size() == 7, "sete personagens na vila (com a Pipa e o Quadro de Renome)")
+	check(Save.nivel_renome(0) == 1 and Save.nivel_renome(50) == 3 and Save.titulo_renome(999) == "Lenda da Névoa", "títulos de renome pelas Memórias")
+	var nos0: int = main.get_child_count()
+	main._enfeitar_vila(5)
+	check(main.get_child_count() > nos0 + 20, "renome alto enfeita a vila")
+	main._talk(main.quadro)
+	check(main.menu.is_open and main.menu.title_label.text == "Memórias e Renome", "Quadro de Renome abre as Memórias")
+	main.menu.close()
 	main._talk_ilda()
 	check(main.menu.is_open and main.ilda_heard == Game.fragments, "Mestra Ilda conversa")
 	main.menu.close()

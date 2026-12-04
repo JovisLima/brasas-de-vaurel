@@ -53,6 +53,14 @@ func _ready() -> void:
 			Modelos.add(visual, "sobrevivencia/bedroll-packed", 3.0, Vector3(0.9, 0, 0.3))
 			Modelos.add(visual, "sobrevivencia/box-large", 3.0, Vector3(-1.0, 0, 0.2))
 			placa = Util.sign_label(self, "Nena Couraça, curtidora  (E)", Vector3(0, 2.4, 0))
+		"quadro":
+			# quadro de madeira com os títulos de renome
+			for side in [-1.0, 1.0]:
+				Util.mesh(visual, Util.box(Vector3(0.12, 2.0, 0.12)), Color(0.45, 0.32, 0.2), Vector3(0.75 * side, 1.0, 0))
+			Util.mesh(visual, Util.box(Vector3(1.7, 1.1, 0.08)), Color(0.55, 0.4, 0.25), Vector3(0, 1.4, 0))
+			for i in 3:
+				Util.mesh(visual, Util.box(Vector3(0.35, 0.45, 0.02)), Color(0.95, 0.9, 0.78), Vector3(-0.5 + 0.5 * i, 1.4, 0.05))
+			Util.sign_label(self, "Quadro de Renome  (E)", Vector3(0, 2.4, 0))
 		"pipa":
 			Modelos.personagem(visual, "character-medium", "skater-feminine", 1.45, Color(0.95, 0.6, 0.3))
 			Util.mesh(visual, Util.cyl(0.04, 0.04, 0.9, 6), Color(0.45, 0.32, 0.2), Vector3(0.38, 0.75, 0))  # vara com lanterna
@@ -86,6 +94,8 @@ func npc_name() -> String:
 			return "Nena Couraça"
 		"pipa":
 			return "Pipa Faísca"
+		"quadro":
+			return "o Quadro de Renome"
 	return "A Voz do Poço"
 
 

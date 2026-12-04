@@ -187,6 +187,9 @@ const ITENS_INICIAIS := {
 	"gibao": {"nome": "Gibão de Casca", "desc": "começa vestindo", "armadura": "gibao_casca", "memorias": 0},
 	"sal": {"nome": "Cristais de sal", "desc": "+5 sal-cristal", "estoque": {"sal": 5}, "memorias": 15},
 	"muralha": {"nome": "Pedras de cantaria", "desc": "a muralha já começa de pedra (nível 2)", "muralha": 2, "memorias": 35},
+	"braseiro": {"nome": "Braseiro cheio", "desc": "+15 brasa", "estoque": {"brasa": 15}, "memorias": 55},
+	"lanca": {"nome": "Lança de Sal-Cristal", "desc": "começa com ela na mão", "arma": "lanca_sal", "memorias": 70},
+	"manto": {"nome": "Manto de Sal", "desc": "começa vestindo", "armadura": "manto_sal", "memorias": 100},
 }
 ## Quantos itens dá para levar: 2, e 3 depois de 30 Memórias juntadas.
 const ITENS_MEMORIAS_3 := 30

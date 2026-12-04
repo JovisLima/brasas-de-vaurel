@@ -14,7 +14,33 @@ const UNLOCKS := [
 	{"id": "sineiro", "tipo": "oficio", "custo": 40, "nome": "Ofício: Sineiro"},
 	{"id": "cor_cinza", "tipo": "cor", "custo": 50, "nome": "Cor: Cinza de Sino", "cor": Color(0.45, 0.45, 0.5)},
 	{"id": "sino_fragil", "tipo": "mod", "custo": 60, "nome": "Modificador: Sino Frágil (sino com metade da vida, +50% Memórias)"},
+	{"id": "cor_brasa", "tipo": "cor", "custo": 80, "nome": "Cor: Brasa Viva", "cor": Color(0.85, 0.3, 0.12)},
+	{"id": "cor_nevoa", "tipo": "cor", "custo": 120, "nome": "Cor: Névoa Funda", "cor": Color(0.35, 0.4, 0.58)},
 ]
+
+## Renome: títulos pelo total de Memórias juntadas (nunca se gastam). Cada título enfeita a vila no hub.
+const RENOME := [
+	{"memorias": 0, "titulo": "Recém-chegado", "enfeite": "nenhum ainda"},
+	{"memorias": 20, "titulo": "Carregador de Brasa", "enfeite": "bandeirolas em volta do sino"},
+	{"memorias": 50, "titulo": "Guardião da Vila", "enfeite": "lanternas acesas no terreiro"},
+	{"memorias": 90, "titulo": "Sineiro de Vaurel", "enfeite": "estandartes nos portões"},
+	{"memorias": 140, "titulo": "Lenda da Névoa", "enfeite": "uma estátua de brasa na vila"},
+]
+
+
+## Nível de renome (1 a RENOME.size()) para um total de Memórias.
+func nivel_renome(memorias: int = -1) -> int:
+	if memorias < 0:
+		memorias = int(account["memorias"])
+	var n := 1
+	for i in RENOME.size():
+		if memorias >= int(RENOME[i]["memorias"]):
+			n = i + 1
+	return n
+
+
+func titulo_renome(memorias: int = -1) -> String:
+	return String(RENOME[nivel_renome(memorias) - 1]["titulo"])
 ## Ofícios liberados desde o começo.
 const STARTING_OFICIOS := ["fundidor", "batedor", "armadilheiro"]
 
