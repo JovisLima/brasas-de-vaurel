@@ -108,6 +108,21 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.24: escolta da Caravana do Sal
+
+- Nos dias de caravana (dias pares ou o evento Caravana Fora de Hora), Tobias não aparece mais pronto na vila. Ele surge numa chapada de fora que a névoa ainda não engoliu e caminha pelas pontes até a vila.
+- Os Enfumados fazem uma emboscada no começo do caminho e outra perto da ponte, e vão atrás do Tobias. Se houver Enfumado perto, ele se encolhe e espera a escolta. A vida dele aparece no HUD, e o minimapa mostra onde ele está.
+- **Se ele chegar**: abre as trocas e o contrato, e vende **2 itens raros** sorteados entre:
+  - Machado Racha-Névoa;
+  - Lança Maré-de-Sal;
+  - Couraça Brasa-Viva;
+  - Manto de Sal;
+  - Sal Antigo (+200 de vida ao sino).
+  
+  Os itens raros não dependem do nível da oficina.
+- **Se ele cair**: foge para a névoa e não há caravana nesse dia.
+- No coop, todos veem o Tobias andando e a vida dele.
+
 ## Protótipo 0.23: a Névoa que Sobe
 
 - A cada noite, a névoa avança 7 m em direção à vila. Ela começa além dos ninhos (240 m) e para em 100 m, quando as chapadas de fora ficam pela metade.

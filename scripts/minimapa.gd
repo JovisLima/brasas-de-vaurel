@@ -50,6 +50,8 @@ func _draw() -> void:
 		var b: Vector2 = _p(main.colossus.global_position)
 		draw_circle(b, 6.0, Color(1.0, 0.25, 0.15))
 		draw_arc(b, 8.5, 0.0, TAU, 20, Color(1.0, 0.5, 0.3), 1.5)
+	if main.tobias.visible:
+		draw_circle(_p(main.tobias.global_position), 4.5, Color(0.95, 0.85, 0.4))
 	for id in main.remotos:
 		var o = main.remotos[id]
 		if is_instance_valid(o):

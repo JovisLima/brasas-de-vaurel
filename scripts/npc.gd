@@ -10,6 +10,14 @@ var hit_radius := 0.8
 var visual: Node3D
 var placa: Label3D
 var extras: Node3D
+## Só o Tobias pode ser ferido (durante a escolta da Caravana).
+var health := 1.0
+var max_health := 1.0
+
+
+func take_damage(amount: float, _from: Node3D = null) -> void:
+	if kind == "tobias" and get_parent().caravana != null:
+		get_parent().caravana.ferir(amount)
 
 
 func _ready() -> void:

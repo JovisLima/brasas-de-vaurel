@@ -248,6 +248,11 @@ func _pick_target() -> Node3D:
 		if d < best_d:
 			best_d = d
 			best = p
+	# Caravana do Sal: os Enfumados vão atrás do Tobias durante a escolta
+	if best == null and not is_guard and main != null and main.caravana != null and main.caravana.a_caminho():
+		var tob = main.tobias
+		if Util.flat_dist(tob.global_position, global_position) < aggro_range + 8.0:
+			return tob
 	if best != null or is_guard:
 		return best
 	# Ordem do Pavio Apagado: vai direto apagar as torres

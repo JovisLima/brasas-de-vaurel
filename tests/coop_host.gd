@@ -77,6 +77,9 @@ func _run() -> void:
 	check(await ate(func(): return main.is_night, 5.0), "anoitece")
 	main.definir_evento("calmaria")
 	main.avancar_nevoa(180.0)
+	# Caravana do Sal: começa a escolta (mesmo à noite, só para o teste)
+	main.caravana.dia_iniciado = -1
+	main.caravana.iniciar()
 	# Bênção do Sino: os dois votam; com empate, sorteia entre as duas votadas
 	main.votacao.abrir()
 	var ops: Array = main.votacao.opcoes.duplicate()

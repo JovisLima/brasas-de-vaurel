@@ -150,6 +150,41 @@ func _run() -> void:
 	main.is_night = false
 	main._update_caravan()
 	check(not main.tobias.visible, "sem evento, Tobias só vem em dia par")
+	# Caravana do Sal com escolta
+	var dia_c: int = main.day
+	main.day = 6
+	main.caravana.dia_iniciado = -1
+	main._update_caravan()
+	var car = main.caravana
+	check(car.a_caminho() and main.tobias.visible and Util.flat_dist(main.tobias.global_position, Vector3.ZERO) > 80.0, "Caravana surge numa chapada de fora (%s)" % car.regiao)
+	var embosc: Array = get_tree().get_nodes_in_group("enemies").filter(func(e): return Util.flat_dist(e.global_position, main.tobias.global_position) < 15.0)
+	check(embosc.size() >= 2 and embosc[0]._pick_target() == main.tobias, "emboscada mira o Tobias")
+	var passos_c := 0
+	while car.a_caminho() and passos_c < 400:
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if not e.is_colossus and Util.flat_dist(e.global_position, main.tobias.global_position) < 20.0:
+				e.take_hit(1e6, null)
+		car._process(0.5)
+		passos_c += 1
+	check(car.estado == "chegou" and car.ofertas.size() == 2 and Util.flat_dist(main.tobias.global_position, car.destino()) < 1.0, "escolta leva o Tobias até a vila (%d passos)" % passos_c)
+	Game.add("brasa", 100)
+	Game.add("sal", 100)
+	var oferta: Dictionary = car.ofertas[0]
+	car.comprar(p, 0)
+	main.menu.close()
+	var comprou: bool = (oferta["tipo"] == "arma" and p.weapon_id == oferta["id"]) or (oferta["tipo"] == "armadura" and p.armor_id == oferta["id"]) or oferta["tipo"] == "sino"
+	check(comprou and car.ofertas.size() == 1, "comprar raro da Caravana (%s)" % car.nome_oferta(oferta))
+	main.day = 8
+	car.parar()
+	car.dia_iniciado = -1
+	main._update_caravan()
+	car.ferir(1000.0)
+	check(car.estado == "fugiu" and not main.tobias.visible, "Tobias foge se cair na escolta")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.is_colossus:
+			e.take_hit(1e6, null)
+	main.day = dia_c
+	main._update_caravan()
 	main._open_forge(p, "armadura")
 	check(main.menu.title_label.text.contains("Nena"), "Nena Couraça vende armaduras")
 	main.menu.close()

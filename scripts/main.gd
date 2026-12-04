@@ -5,6 +5,7 @@ const Util = preload("res://scripts/util.gd")
 const PlayerScript = preload("res://scripts/player.gd")
 const TutorialScript = preload("res://scripts/tutorial.gd")
 const VotacaoScript = preload("res://scripts/votacao.gd")
+const CaravanaScript = preload("res://scripts/caravana.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const ResourceScript = preload("res://scripts/resource_node.gd")
 const BellScript = preload("res://scripts/bell.gd")
@@ -97,6 +98,7 @@ var evento := ""
 ## Bênçãos do Sino escolhidas nesta temporada (ids de Game.BENCAOS).
 var bencaos: Array = []
 var votacao
+var caravana
 ## Combos entre ofícios feitos nesta partida.
 var combos_feitos := 0
 ## Névoa que Sobe: tudo além deste raio (a partir do centro da vila) foi engolido pela névoa.
@@ -232,6 +234,10 @@ func _ready() -> void:
 	tobias = NpcScript.new()
 	tobias.kind = "tobias"
 	add_child(tobias)
+	tobias.max_health = CaravanaScript.VIDA
+	caravana = CaravanaScript.new()
+	caravana.main = self
+	add_child(caravana)
 	pipa = NpcScript.new()
 	pipa.kind = "pipa"
 	add_child(pipa)
@@ -1442,6 +1448,8 @@ func _update_hud() -> void:
 		left = "preparação: Baú da Partida e depois o sino"
 	elif evento != "" and Game.EVENTOS.has(evento):
 		left += "  ·  " + String(Game.EVENTOS[evento]["nome"])
+	if caravana.a_caminho():
+		left += "  ·  Caravana %d%%" % int(100.0 * caravana.vida / caravana.VIDA)
 	var skill := "Q pronto" if player.skill_ready() else "Q em %ds" % int(ceil(player.skill_cd))
 	hud.set_status("%s %d de %d  ·  %s  ·  Fragmentos %d/4\nVida %d/%d    Sino-Brasa %d/%d (nível %d)\n%s  ·  %s  ·  %s  ·  %s" % [
 		phase, day, FINAL_NIGHT, left, Game.fragments,
@@ -1670,14 +1678,31 @@ func _pick_color(id: String) -> void:
 
 ## A Caravana do Sal aparece a cada dois dias, só de dia, perto da ponte do Bosque Alto.
 func _update_caravan() -> void:
-	var here := not is_night and (day % 2 == 0 or evento == "caravana")
-	if here and not tobias.visible:
-		contract_done = false
-	tobias.visible = here
-	var col: CollisionShape3D = tobias.get_child(0)
-	col.disabled = not here
-	var a := deg_to_rad(45.0)
-	tobias.global_position = Vector3(cos(a), 0, sin(a)) * (PLATEAU_RADIUS - 6.0) + Vector3(2.5, 0, -2.5)
+	if Rede.cliente():
+		return  # o convidado recebe a caravana na fotografia
+	var hoje := not is_night and not preparo and state == "playing" and (day % 2 == 0 or evento == "caravana")
+	if not hoje:
+		if caravana.estado != "longe":
+			caravana.parar()
+		else:
+			tobias.visible = false
+			tobias.get_child(0).disabled = true
+		caravana.dia_iniciado = -1
+	elif caravana.estado == "longe":
+		caravana.iniciar()
+
+
+## Mensagem para todos os jogadores (mesmo quando a ação veio de um convidado).
+func aviso_para_todos(texto: String, grande: bool) -> void:
+	var d: Callable = hud.desvio
+	hud.desvio = Callable()
+	if grande:
+		hud.show_message(texto, 6.0)
+	else:
+		hud.toast(texto)
+	hud.desvio = d
+	if Rede.host():
+		Rede.aviso.rpc(texto, grande, 6.0)
 
 
 func _talk(npc) -> void:
@@ -1685,7 +1710,10 @@ func _talk(npc) -> void:
 		"ilda":
 			_talk_ilda()
 		"tobias":
-			_open_caravan()
+			if caravana.a_caminho():
+				menu.open("Tobias Quatro-Pés", "\"Aqui não, freguês! Me leve até a vila primeiro, longe desses Enfumados. Lá a gente negocia.\"", [_opt("Vamos, eu cuido de você.", true, Callable())])
+			else:
+				_open_caravan()
 		"voz":
 			_talk_voz()
 		"ivo":
@@ -1788,6 +1816,9 @@ func _open_caravan(greet: bool = true) -> void:
 		options.append(_opt("Contrato: entregar %s e receber %s" % [Game.cost_str(c[0]), Game.cost_str(c[1])], Game.can_pay(c[0]), _trade.bind(c[0], c[1], true)))
 	else:
 		options.append(_opt("Contrato desta visita já cumprido", false, Callable()))
+	for i in caravana.ofertas.size():
+		var o: Dictionary = caravana.ofertas[i]
+		options.append(_opt("Raro: %s  ·  %s" % [caravana.nome_oferta(o), Game.cost_str(o["custo"])], Game.can_pay(o["custo"]), caravana.comprar.bind(ator(), i), Equipamento.COR_RARIDADE["raro"]))
 	options.append(_opt("Até a próxima, Tobias.", true, Callable()))
 	menu.open("Caravana do Sal", text, options)
 
@@ -2257,6 +2288,7 @@ func foto_rapida() -> Dictionary:
 		"dia": day, "noite": is_night, "fase": phase_left, "estado": state, "preparo": preparo,
 		"sino": [bell.health, bell.max_health, bell.level], "frag": Game.fragments, "est": Game.stock,
 		"jog": jog, "ini": ini, "col": col, "coltx": coltx, "ninho": ninho_atual,
+		"tob": [tobias.visible, tobias.global_position, tobias.rotation.y, caravana.vida, caravana.estado],
 	}
 
 
@@ -2305,6 +2337,14 @@ func assinatura_mundo() -> String:
 func aplicar_foto_rapida(f: Dictionary) -> void:
 	var antes := _foto_anterior
 	_foto_anterior = f
+	var tob: Array = f.get("tob", [])
+	if tob.size() == 5:
+		tobias.visible = bool(tob[0])
+		tobias.get_child(0).disabled = not tobias.visible
+		tobias.global_position = tob[1]
+		tobias.rotation.y = float(tob[2])
+		caravana.vida = float(tob[3])
+		caravana.estado = String(tob[4])
 	day = int(f["dia"])
 	phase_left = float(f["fase"])
 	var noite: bool = f["noite"]
@@ -2496,7 +2536,6 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	_aplicar_lista(ancoras_rede, f["anc"], _criar_ancora, func(n, d: Array): n.health = float(d[2]))
 	contract_done = f["contrato"]
 	blessing_day = int(f["bencao"])
-	tobias.visible = bool(f["tobias"])
 	escolhidos = f["esc"]
 
 
