@@ -79,16 +79,57 @@ const WEAPONS := {
 	"machado_pedra": {"nome": "Machado de Pedra", "dano": 32.0, "alcance": 2.4, "recarga": 0.4, "coleta": 3, "custo": {"madeira": 8, "pedra": 6}, "cor": Color(0.62, 0.63, 0.67), "tamanho": 1.15},
 	"martelo_pedra": {"nome": "Martelo-Brasa", "dano": 48.0, "alcance": 2.9, "recarga": 0.6, "coleta": 3, "custo": {"madeira": 6, "pedra": 10, "brasa": 3}, "cor": Color(1.0, 0.5, 0.18), "tamanho": 1.5},
 	"lanca_sal": {"nome": "Lança de Sal-Cristal", "dano": 42.0, "alcance": 3.6, "recarga": 0.35, "coleta": 4, "custo": {"madeira": 8, "sal": 8, "brasa": 4}, "cor": Color(0.95, 0.8, 0.88), "tamanho": 1.4},
+	# raras: Ivo faz quando a forja dele chega ao nível 2
+	"racha_nevoa": {"nome": "Machado Racha-Névoa", "dano": 46.0, "alcance": 2.6, "recarga": 0.4, "coleta": 4, "custo": {"madeira": 10, "pedra": 12, "sal": 6, "brasa": 8}, "cor": Color(0.55, 0.8, 1.0), "tamanho": 1.3,
+		"raridade": "raro", "oficina": 2, "habilidade": "Racha-Névoa: 25% de chance de atordoar quem leva o golpe."},
+	"lanca_mare": {"nome": "Lança Maré-de-Sal", "dano": 44.0, "alcance": 3.8, "recarga": 0.4, "coleta": 4, "custo": {"madeira": 10, "sal": 12, "brasa": 8}, "cor": Color(0.45, 0.8, 1.0), "tamanho": 1.5,
+		"raridade": "raro", "oficina": 2, "habilidade": "Maré: cada golpe solta uma onda de sal que fere tudo numa linha à frente."},
+	# lendárias: uma Ivo faz no nível 3; as outras caem dos colossos
+	"lamina_sino": {"nome": "Lâmina do Primeiro Sino", "dano": 58.0, "alcance": 2.8, "recarga": 0.38, "coleta": 4, "custo": {"pedra": 16, "sal": 14, "brasa": 24}, "cor": Color(1.0, 0.55, 0.15), "tamanho": 1.4,
+		"raridade": "lendario", "oficina": 3, "habilidade": "Brasa do Sino: 20% de chance de golpe crítico com o dobro do dano."},
+	"tenaz_carapacu": {"nome": "Tenaz do Carapaçu", "dano": 50.0, "alcance": 2.7, "recarga": 0.45, "coleta": 4, "custo": {}, "cor": Color(0.35, 0.75, 0.68), "tamanho": 1.3,
+		"raridade": "lendario", "chefe": "carapacu", "habilidade": "Pinça: marca quem leva o golpe (+50% de dano de todos por 4 s)."},
+	"malho_lodo": {"nome": "Malho de Lodo Seco", "dano": 62.0, "alcance": 2.9, "recarga": 0.65, "coleta": 4, "custo": {}, "cor": Color(0.5, 0.36, 0.2), "tamanho": 1.6,
+		"raridade": "lendario", "chefe": "mae_lodo", "habilidade": "Respingo: o golpe espirra lodo em brasa e fere metade em volta do alvo."},
+	"fuso_cinza": {"nome": "Fuso de Cinza", "dano": 52.0, "alcance": 3.2, "recarga": 0.38, "coleta": 3, "custo": {}, "cor": Color(0.7, 0.45, 1.0), "tamanho": 1.4,
+		"raridade": "lendario", "chefe": "tecelao", "habilidade": "Fio da vida: recupera 15% do dano causado como vida."},
+	"badalo_arauto": {"nome": "Badalo do Arauto", "dano": 56.0, "alcance": 2.8, "recarga": 0.45, "coleta": 3, "custo": {}, "cor": Color(0.95, 0.7, 0.25), "tamanho": 1.4,
+		"raridade": "lendario", "chefe": "arauto", "habilidade": "Badalada: a cada 5 golpes, um toque atordoa e fere tudo em volta."},
 }
+const NOME_RARIDADE := {"comum": "", "raro": "Rara", "lendario": "Lendária"}
 
 ## Armaduras. "vida" é a vida máxima base; "defesa" reduz o dano recebido.
+## "oficina": nível do curtume da Nena que a libera.
 const ARMORS := {
 	"nenhuma": {"nome": "Roupa de viagem", "vida": 100.0, "defesa": 0.0, "custo": {}},
 	"gibao_casca": {"nome": "Gibão de Casca", "vida": 140.0, "defesa": 0.0, "custo": {"madeira": 10}},
 	"couraca_pedra": {"nome": "Couraça de Pedra", "vida": 190.0, "defesa": 0.2, "custo": {"madeira": 6, "pedra": 14, "brasa": 4}},
-	"manto_sal": {"nome": "Manto de Sal", "vida": 230.0, "defesa": 0.3, "custo": {"pedra": 6, "sal": 12, "brasa": 6}},
+	"manto_sal": {"nome": "Manto de Sal", "vida": 230.0, "defesa": 0.3, "custo": {"pedra": 6, "sal": 12, "brasa": 6}, "oficina": 2},
 	"carapaca": {"nome": "Armadura de Carapaça", "vida": 280.0, "defesa": 0.4, "custo": {"pedra": 10, "sal": 8, "brasa": 12}, "requer": "carapaca"},
+	"couraca_brasa": {"nome": "Couraça Brasa-Viva", "vida": 260.0, "defesa": 0.35, "custo": {"pedra": 16, "sal": 6, "brasa": 16}, "oficina": 3,
+		"raridade": "raro", "habilidade": "Queima quem te acerta de perto (8 de dano por golpe)."},
 }
+
+## Oficinas dos NPCs: o ferreiro Ivo (armas) e a curtidora Nena (armaduras). Índice 0 = nível 1.
+const OFICINAS := {
+	"ivo": [
+		{"nome": "Bigorna de campanha", "custo": {}},
+		{"nome": "Forja de pedra", "custo": {"madeira": 12, "pedra": 14, "brasa": 6}, "desc": "Libera as armas raras."},
+		{"nome": "Forja de brasa viva", "custo": {"pedra": 18, "sal": 8, "brasa": 16}, "desc": "Libera a Lâmina do Primeiro Sino."},
+	],
+	"nena": [
+		{"nome": "Varal de couro", "custo": {}},
+		{"nome": "Curtume", "custo": {"madeira": 14, "pedra": 6, "sal": 3}, "desc": "Libera o Manto de Sal."},
+		{"nome": "Tear de sal e brasa", "custo": {"pedra": 12, "sal": 10, "brasa": 12}, "desc": "Libera a Couraça Brasa-Viva."},
+	],
+}
+
+## Treino dos vigias (todos juntos). Índice 0 = nível 1.
+const TREINO_VIGIAS := [
+	{"nome": "Recrutas", "vida": 140.0, "dano": 14.0, "custo": {}},
+	{"nome": "Veteranos", "vida": 220.0, "dano": 22.0, "custo": {"madeira": 10, "pedra": 10, "brasa": 6}, "desc": "Elmo, ombreiras e escudo de ferro."},
+	{"nome": "Guarda do Sino", "vida": 320.0, "dano": 32.0, "custo": {"pedra": 14, "sal": 6, "brasa": 12}, "desc": "Lança de brasa e capa vermelha; curam mais rápido no posto."},
+]
 
 ## Itens do Baú da Partida (escolhidos na preparação, antes do Dia 1).
 ## "memorias": quantas Memórias a conta precisa ter juntado para o item aparecer.

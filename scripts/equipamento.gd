@@ -1,0 +1,286 @@
+## Equipamento visível: prende armas na mão e peças de armadura nos ossos do personagem.
+## Todas as medidas aqui são em metros, já descontada a escala do modelo.
+extends RefCounted
+
+const Util = preload("res://scripts/util.gd")
+const Modelos = preload("res://scripts/modelos.gd")
+
+## Cor do brilho de cada raridade.
+const COR_RARIDADE := {"comum": Color(1, 1, 1), "raro": Color(0.4, 0.72, 1.0), "lendario": Color(1.0, 0.68, 0.18)}
+
+
+## Nó preso a um osso do personagem. Dentro dele, 1 unidade = 1 metro e os eixos são os do osso:
+## no tronco e na cabeça, +X é a esquerda do personagem, +Y é para cima e +Z é a frente.
+static func anexo(modelo: Node3D, osso: String) -> Node3D:
+	var sk := modelo.get_node_or_null("Root/Skeleton3D") as Skeleton3D
+	if sk == null:
+		return null
+	var nome := "Anexo_" + osso
+	var ba := sk.get_node_or_null(nome) as BoneAttachment3D
+	if ba == null:
+		ba = BoneAttachment3D.new()
+		ba.name = nome
+		ba.bone_name = osso
+		sk.add_child(ba)
+		var pecas := Node3D.new()
+		pecas.name = "Pecas"
+		pecas.scale = Vector3.ONE / modelo.scale.x
+		ba.add_child(pecas)
+	return ba.get_node("Pecas")
+
+
+## Empunhadura na mão direita: dentro dela, +Y corre pelo cabo (de onde a mão segura para a ponta)
+## e -X é o lado do fio/da cabeça da arma.
+static func punho(modelo: Node3D) -> Node3D:
+	var mao := anexo(modelo, "RightHand")
+	var p := mao.get_node_or_null("Punho") as Node3D
+	if p == null:
+		p = Node3D.new()
+		p.name = "Punho"
+		# o cabo sai da mão fechada para cima e um pouco à frente; o fio fica virado para a frente
+		var y := Vector3(-0.5, -0.85, 0).normalized()
+		var x := Vector3(0.85, -0.5, 0).normalized()
+		p.transform = Transform3D(Basis(x, y, x.cross(y)), Vector3(0, 0.07, 0))
+		mao.add_child(p)
+	return p
+
+
+static func limpar(n: Node) -> void:
+	if n == null:
+		return
+	for c in n.get_children():
+		n.remove_child(c)
+		c.queue_free()
+
+
+## Malha com brilho próprio.
+static func _brilho(parent: Node3D, m: Mesh, cor: Color, pos: Vector3, forca: float = 2.5) -> MeshInstance3D:
+	return Util.mesh(parent, m, cor, pos, forca)
+
+
+## Faíscas da cor da raridade, girando em volta da arma.
+static func faiscas(parent: Node3D, pos: Vector3, cor: Color, raio: float = 0.25, qtd: int = 10) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = qtd
+	p.lifetime = 1.2
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = raio
+	p.direction = Vector3.UP
+	p.spread = 40.0
+	p.initial_velocity_min = 0.2
+	p.initial_velocity_max = 0.6
+	p.gravity = Vector3(0, 0.4, 0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.2
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.025
+	mesh.height = 0.05
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.emission_enabled = true
+	m.emission = cor
+	m.emission_energy_multiplier = 4.0
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material = m
+	p.mesh = mesh
+	p.position = pos
+	parent.add_child(p)
+	return p
+
+
+static func _luz(parent: Node3D, cor: Color, pos: Vector3, alcance: float = 2.2, energia: float = 0.9) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = cor
+	l.omni_range = alcance
+	l.light_energy = energia
+	l.position = pos
+	parent.add_child(l)
+
+
+static func _cabo(p: Node3D, comprimento: float, cor: Color = Color(0.45, 0.31, 0.19), grossura: float = 0.035, base: float = -0.18) -> void:
+	Util.mesh(p, Util.cyl(grossura, grossura, comprimento, 8), cor, Vector3(0, base + comprimento * 0.5, 0))
+
+
+## Monta a arma `id` dentro de `p` (uma empunhadura de `punho()`).
+static func arma(p: Node3D, id: String) -> void:
+	limpar(p)
+	var raridade: String = Game.WEAPONS[id].get("raridade", "comum") if Game.WEAPONS.has(id) else "comum"
+	var cor_r: Color = COR_RARIDADE[raridade]
+	match id:
+		"machado_madeira":
+			Modelos.add(p, "sobrevivencia/tool-axe", 3.8, Vector3(0, -0.15, 0))
+		"machado_pedra":
+			Modelos.add(p, "sobrevivencia/tool-axe-upgraded", 4.3, Vector3(0, -0.16, 0))
+		"martelo_pedra":
+			var martelo := Modelos.add(p, "sobrevivencia/tool-hammer-upgraded", 5.0, Vector3(0, -0.18, 0))
+			Modelos.tingir(martelo, Color(0.75, 0.7, 0.66))
+			_brilho(p, Util.box(Vector3(0.16, 0.07, 0.16)), Color(1.0, 0.5, 0.15), Vector3(-0.07, 0.55, 0), 3.0)
+		"lanca_sal":
+			_cabo(p, 1.6, Color(0.5, 0.36, 0.22), 0.03, -0.45)
+			_brilho(p, Util.cyl(0.0, 0.07, 0.32, 6), Color(0.95, 0.78, 0.86), Vector3(0, 1.31, 0), 1.2)
+			Util.mesh(p, Util.cyl(0.06, 0.06, 0.06, 6), Color(0.85, 0.85, 0.9), Vector3(0, 1.13, 0))
+		"racha_nevoa":
+			var m := Modelos.add(p, "sobrevivencia/tool-axe-upgraded", 5.0, Vector3(0, -0.18, 0))
+			Modelos.tingir(m, Color(0.7, 0.8, 1.0))
+			# fio de gelo-névoa
+			_brilho(p, Util.box(Vector3(0.05, 0.42, 0.06)), Color(0.55, 0.8, 1.0), Vector3(-0.42, 0.95, 0), 2.5)
+			faiscas(p, Vector3(-0.3, 0.95, 0), cor_r, 0.2, 8)
+		"lanca_mare":
+			_cabo(p, 1.75, Color(0.25, 0.32, 0.4), 0.032, -0.5)
+			_brilho(p, Util.cyl(0.0, 0.085, 0.42, 6), Color(0.45, 0.8, 1.0), Vector3(0, 1.46, 0), 2.5)
+			for i in 2:
+				var anel := MeshInstance3D.new()
+				var t := TorusMesh.new()
+				t.inner_radius = 0.06
+				t.outer_radius = 0.085
+				anel.mesh = t
+				anel.material_override = Util.mat(Color(0.75, 0.88, 1.0), 1.5)
+				anel.position = Vector3(0, 1.1 + 0.08 * i, 0)
+				p.add_child(anel)
+			faiscas(p, Vector3(0, 1.4, 0), cor_r, 0.15, 8)
+		"tenaz_carapacu":
+			_cabo(p, 1.0, Color(0.3, 0.38, 0.36), 0.04)
+			# duas pinças da carapaça, abertas para os lados
+			for s in [-1.0, 1.0]:
+				var garra := _brilho(p, Util.cyl(0.0, 0.08, 0.5, 6), Color(0.35, 0.75, 0.68), Vector3(0, 0.95, 0.09 * s), 1.6)
+				garra.rotation.x = 0.35 * s
+			Util.mesh(p, Util.sphere(0.12), Color(0.3, 0.42, 0.4), Vector3(0, 0.72, 0))
+			faiscas(p, Vector3(0, 0.9, 0), cor_r, 0.22, 10)
+			_luz(p, cor_r, Vector3(0, 0.9, 0))
+		"malho_lodo":
+			_cabo(p, 1.05, Color(0.3, 0.22, 0.14), 0.045)
+			Util.mesh(p, Util.box(Vector3(0.48, 0.3, 0.3)), Color(0.32, 0.24, 0.14), Vector3(-0.08, 0.86, 0))
+			for i in 3:
+				_brilho(p, Util.box(Vector3(0.5, 0.03, 0.31)), Color(1.0, 0.55, 0.15), Vector3(-0.08, 0.78 + 0.08 * i, 0), 3.0)
+			faiscas(p, Vector3(-0.08, 0.9, 0), cor_r, 0.25, 12)
+			_luz(p, cor_r, Vector3(0, 0.9, 0))
+		"fuso_cinza":
+			_cabo(p, 1.5, Color(0.28, 0.27, 0.3), 0.03, -0.4)
+			# espiral de contas de cinza em volta de um fuso violeta
+			for i in 8:
+				var a := i * 0.9
+				Util.mesh(p, Util.sphere(0.035), Color(0.55, 0.53, 0.58), Vector3(cos(a) * 0.07, 0.5 + 0.06 * i, sin(a) * 0.07))
+			_brilho(p, Util.sphere(0.11), Color(0.7, 0.45, 1.0), Vector3(0, 1.15, 0), 3.0)
+			faiscas(p, Vector3(0, 1.15, 0), Color(0.75, 0.55, 1.0), 0.18, 12)
+			_luz(p, Color(0.7, 0.45, 1.0), Vector3(0, 1.15, 0))
+		"badalo_arauto":
+			_cabo(p, 0.95, Color(0.35, 0.25, 0.15), 0.04)
+			var sino := _brilho(p, Util.cyl(0.11, 0.22, 0.32, 12), Color(0.95, 0.7, 0.25), Vector3(0, 0.88, 0), 1.2)
+			sino.rotation.z = PI
+			_brilho(p, Util.sphere(0.07), Color(1.0, 0.85, 0.4), Vector3(0, 0.68, 0), 3.0)
+			faiscas(p, Vector3(0, 0.88, 0), cor_r, 0.25, 12)
+			_luz(p, cor_r, Vector3(0, 0.9, 0))
+		"lamina_sino":
+			_cabo(p, 0.26, Color(0.25, 0.18, 0.12), 0.035, -0.12)
+			Util.mesh(p, Util.box(Vector3(0.34, 0.05, 0.08)), Color(0.8, 0.6, 0.25), Vector3(0, 0.15, 0))
+			Util.mesh(p, Util.box(Vector3(0.11, 0.95, 0.03)), Color(0.75, 0.72, 0.7), Vector3(0, 0.66, 0))
+			_brilho(p, Util.box(Vector3(0.025, 0.9, 0.035)), Color(1.0, 0.5, 0.12), Vector3(-0.055, 0.66, 0), 3.5)
+			_brilho(p, Util.cyl(0.0, 0.055, 0.14, 4), Color(1.0, 0.6, 0.2), Vector3(0, 1.2, 0), 2.0)
+			faiscas(p, Vector3(0, 0.7, 0), cor_r, 0.3, 14)
+			_luz(p, cor_r, Vector3(0, 0.7, 0))
+		"lanca_vigia":
+			_cabo(p, 1.9, Color(0.45, 0.32, 0.2), 0.03, -0.6)
+			Util.mesh(p, Util.cyl(0.0, 0.07, 0.3, 6), Color(0.75, 0.75, 0.8), Vector3(0, 1.45, 0))
+		"lanca_vigia_brasa":
+			_cabo(p, 1.9, Color(0.3, 0.22, 0.15), 0.032, -0.6)
+			_brilho(p, Util.cyl(0.0, 0.08, 0.34, 6), Color(1.0, 0.55, 0.18), Vector3(0, 1.47, 0), 3.0)
+			faiscas(p, Vector3(0, 1.45, 0), Color(1.0, 0.6, 0.2), 0.12, 6)
+		_:
+			_cabo(p, 1.0)
+
+
+## Peças de armadura. `modelo` é o personagem; devolve os nós criados (para limpar depois).
+static func armadura(modelo: Node3D, id: String) -> Array:
+	var feitas: Array = []
+	var peito := _grupo(modelo, "Chest", feitas)
+	var costas := _grupo(modelo, "UpperChest", feitas)
+	var cabeca := _grupo(modelo, "Head", feitas)
+	var omb_e := _grupo(modelo, "LeftArm", feitas)
+	var omb_d := _grupo(modelo, "RightArm", feitas)
+	var quadril := _grupo(modelo, "Hips", feitas)
+	match id:
+		"gibao_casca":
+			Util.mesh(peito, Util.box(Vector3(0.4, 0.34, 0.27)), Color(0.46, 0.31, 0.18), Vector3(0, 0.07, 0.0))
+			Util.mesh(peito, Util.box(Vector3(0.08, 0.34, 0.03)), Color(0.33, 0.22, 0.12), Vector3(0, 0.07, 0.14))
+			Util.mesh(quadril, Util.box(Vector3(0.42, 0.07, 0.29)), Color(0.28, 0.19, 0.1), Vector3(0, 0.1, 0))
+			Util.mesh(costas, Util.cyl(0.2, 0.26, 0.1, 10), Color(0.55, 0.45, 0.33), Vector3(0, 0.12, 0))  # gola de pelego
+		"couraca_pedra":
+			Util.mesh(peito, Util.box(Vector3(0.42, 0.36, 0.29)), Color(0.55, 0.56, 0.6), Vector3(0, 0.08, 0.0))
+			Util.mesh(peito, Util.box(Vector3(0.24, 0.18, 0.03)), Color(0.68, 0.69, 0.72), Vector3(0, 0.12, 0.15))
+			Util.mesh(quadril, Util.box(Vector3(0.43, 0.08, 0.3)), Color(0.3, 0.22, 0.14), Vector3(0, 0.1, 0))
+			for o in [omb_e, omb_d]:
+				var pad := Util.mesh(o, Util.sphere(0.14), Color(0.58, 0.59, 0.63), Vector3(0, 0.04, 0))
+				pad.scale = Vector3(1.0, 0.75, 1.0)
+		"manto_sal":
+			Util.mesh(peito, Util.box(Vector3(0.41, 0.35, 0.28)), Color(0.8, 0.74, 0.78), Vector3(0, 0.07, 0.0))
+			var capa := Util.mesh(costas, Util.box(Vector3(0.46, 0.8, 0.04)), Color(0.86, 0.8, 0.84), Vector3(0, -0.3, -0.17))
+			capa.rotation.x = 0.12
+			# capuz caído atrás da cabeça
+			Util.mesh(cabeca, Util.sphere(0.3), Color(0.86, 0.8, 0.84), Vector3(0, 0.22, -0.2)).scale = Vector3(1.1, 0.95, 0.75)
+			for o in [omb_e, omb_d]:
+				for i in 3:
+					var c := _brilho(o, Util.cyl(0.0, 0.035, 0.16, 5), Color(0.98, 0.75, 0.88), Vector3(-0.04 + 0.04 * i, 0.1, 0.03 * i), 1.2)
+					c.rotation.z = -0.4 + 0.4 * i
+		"carapaca":
+			Util.mesh(peito, Util.box(Vector3(0.42, 0.36, 0.29)), Color(0.32, 0.44, 0.4), Vector3(0, 0.08, 0.0))
+			var casco := Util.mesh(costas, Util.sphere(0.36), Color(0.38, 0.5, 0.45), Vector3(0, -0.02, -0.17))
+			casco.scale = Vector3(0.9, 1.0, 0.5)
+			for i in 3:
+				Util.mesh(costas, Util.box(Vector3(0.42 - 0.08 * i, 0.03, 0.06)), Color(0.25, 0.33, 0.3), Vector3(0, 0.12 - 0.14 * i, -0.33))
+			var elmo := Util.mesh(cabeca, Util.sphere(0.34), Color(0.36, 0.48, 0.44), Vector3(0, 0.34, 0))
+			elmo.scale = Vector3(1.0, 0.72, 1.0)
+			for s in [-1.0, 1.0]:
+				var ponta := Util.mesh(cabeca, Util.cyl(0.0, 0.06, 0.26, 6), Color(0.45, 0.6, 0.55), Vector3(0.18 * s, 0.6, -0.02))
+				ponta.rotation.z = -0.5 * s
+			for o in [omb_e, omb_d]:
+				var pad := Util.mesh(o, Util.sphere(0.16), Color(0.34, 0.46, 0.42), Vector3(0, 0.04, 0))
+				pad.scale = Vector3(1.0, 0.8, 1.0)
+		"couraca_brasa":
+			Util.mesh(peito, Util.box(Vector3(0.43, 0.37, 0.3)), Color(0.2, 0.18, 0.18), Vector3(0, 0.08, 0.0))
+			for i in 3:
+				_brilho(peito, Util.box(Vector3(0.3 - 0.07 * i, 0.03, 0.02)), Color(1.0, 0.5, 0.15), Vector3(0, 0.2 - 0.09 * i, 0.155), 3.0)
+			Util.mesh(quadril, Util.box(Vector3(0.44, 0.08, 0.31)), Color(0.15, 0.13, 0.12), Vector3(0, 0.1, 0))
+			for o in [omb_e, omb_d]:
+				var pad := Util.mesh(o, Util.sphere(0.15), Color(0.22, 0.2, 0.2), Vector3(0, 0.04, 0))
+				pad.scale = Vector3(1.0, 0.8, 1.0)
+				_brilho(o, Util.sphere(0.05), Color(1.0, 0.5, 0.15), Vector3(0, 0.15, 0), 3.0)
+			faiscas(costas, Vector3(0, 0.1, -0.1), Color(1.0, 0.55, 0.2), 0.3, 10)
+	return feitas
+
+
+## Um nó novo dentro do anexo do osso, guardado em `feitas` para ser apagado na troca.
+static func _grupo(modelo: Node3D, osso: String, feitas: Array) -> Node3D:
+	var n := Node3D.new()
+	anexo(modelo, osso).add_child(n)
+	feitas.append(n)
+	return n
+
+
+## Peças dos vigias conforme o treino (1 a 3).
+static func vigia(modelo: Node3D, nivel: int) -> Array:
+	var feitas: Array = []
+	var peito := _grupo(modelo, "Chest", feitas)
+	var cabeca := _grupo(modelo, "Head", feitas)
+	var costas := _grupo(modelo, "UpperChest", feitas)
+	var omb_e := _grupo(modelo, "LeftArm", feitas)
+	var omb_d := _grupo(modelo, "RightArm", feitas)
+	var braco := _grupo(modelo, "LeftForeArm", feitas)
+	# escudo redondo no antebraço esquerdo
+	var escudo := Util.mesh(braco, Util.cyl(0.3, 0.3, 0.06, 14), Color(0.55, 0.3, 0.15) if nivel < 2 else Color(0.5, 0.52, 0.56), Vector3(0.0, 0.12, 0.0))
+	escudo.rotation.z = PI / 2.0
+	if nivel >= 3:
+		_brilho(braco, Util.sphere(0.07), Color(1.0, 0.55, 0.15), Vector3(-0.04, 0.12, 0.0), 3.0)
+	# gibão de couro sempre
+	Util.mesh(peito, Util.box(Vector3(0.4, 0.34, 0.27)), Color(0.4, 0.3, 0.2) if nivel < 3 else Color(0.25, 0.22, 0.22), Vector3(0, 0.07, 0))
+	if nivel >= 2:
+		# elmo de ferro com crista e ombreiras
+		var elmo := Util.mesh(cabeca, Util.sphere(0.33), Color(0.5, 0.52, 0.56), Vector3(0, 0.36, 0))
+		elmo.scale = Vector3(1.0, 0.7, 1.0)
+		Util.mesh(cabeca, Util.box(Vector3(0.05, 0.12, 0.45)), Color(0.75, 0.25, 0.18) if nivel >= 3 else Color(0.55, 0.45, 0.3), Vector3(0, 0.6, 0))
+		for o in [omb_e, omb_d]:
+			Util.mesh(o, Util.sphere(0.13), Color(0.5, 0.52, 0.56), Vector3(0, 0.04, 0)).scale = Vector3(1.0, 0.75, 1.0)
+	if nivel >= 3:
+		var capa := Util.mesh(costas, Util.box(Vector3(0.44, 0.8, 0.04)), Color(0.6, 0.15, 0.12), Vector3(0, -0.3, -0.17))
+		capa.rotation.x = 0.12
+	return feitas

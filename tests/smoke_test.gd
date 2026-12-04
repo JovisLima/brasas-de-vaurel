@@ -134,6 +134,85 @@ func _run() -> void:
 	alvo_v.stun(3.0)
 	await wait(2.0)
 	check(not is_instance_valid(alvo_v) or alvo_v.health < alvo_v.max_health, "vigia defende o portão")
+
+	# equipamento visível, oficinas, armas raras/lendárias e treino dos vigias
+	check(p.weapon.get_parent().get_parent() is BoneAttachment3D and p.weapon.get_child_count() > 0, "arma presa na mão do personagem")
+	var pecas_couraca: int = p.armor_parts.size()
+	var filhos := 0
+	for n in p.armor_parts:
+		filhos += n.get_child_count()
+	check(pecas_couraca > 0 and filhos > 0, "armadura visível no corpo")
+	main._open_forge(p, "arma")
+	var rara_bloqueada := false
+	for b in main.menu.list.get_children():
+		if b.text.contains("Racha-Névoa") and b.disabled and b.text.contains("forja nível 2"):
+			rara_bloqueada = true
+	main.menu.close()
+	check(rara_bloqueada, "arma rara pede a forja nível 2")
+	main._melhorar_oficina(p, "ivo")
+	main.menu.close()
+	check(main.oficinas["ivo"] == 2 and main.ivo.placa.text.contains("nível 2"), "melhorar a forja do Ivo")
+	main._craft(p, "arma", "racha_nevoa")
+	main.menu.close()
+	check(p.weapon_id == "racha_nevoa" and Game.unlocks.has("arma:martelo_pedra"), "comprar arma rara (a antiga fica guardada)")
+	var est_madeira := int(Game.stock["madeira"])
+	main._craft(p, "arma", "martelo_pedra")
+	main.menu.close()
+	check(p.weapon_id == "martelo_pedra" and int(Game.stock["madeira"]) == est_madeira, "pegar arma guardada de volta, de graça")
+	main._melhorar_oficina(p, "nena")
+	main._melhorar_oficina(p, "nena")
+	main.menu.close()
+	main._craft(p, "armadura", "couraca_brasa")
+	main.menu.close()
+	check(p.armor_id == "couraca_brasa" and main.oficinas["nena"] == 3, "curtume nível 3 e Couraça Brasa-Viva")
+	# habilidades
+	p.global_position = Vector3(0, 1, 10)
+	p.facing = Vector3(0, 0, 1)
+	p.visual.rotation.y = Util.yaw_for(p.facing)
+	await wait(0.1)
+	var testes := {"tenaz_carapacu": "marca", "fuso_cinza": "cura", "malho_lodo": "respingo", "lanca_mare": "onda", "badalo_arauto": "badalada"}
+	for arma in testes:
+		Game.unlocks["arma:" + arma] = true
+		main._craft(p, "arma", arma)
+		main.menu.close()
+		var e1 = main._make_enemy("bruto", p.global_position + Vector3(0, -0.7, 1.6))
+		var e2 = main._make_enemy("bruto", p.global_position + Vector3(0.9, -0.7, 2.6 if arma == "malho_lodo" else 5.5))
+		for en in [e1, e2]:
+			en.set_physics_process(false)
+		await wait(0.05)
+		p.health = p.max_health * 0.5
+		var hp_p: float = p.health
+		var hp2: float = e2.health
+		var golpes := 5 if arma == "badalo_arauto" else 1
+		for i in golpes:
+			p._attack()
+			e1.health = e1.max_health
+		var ok := false
+		match arma:
+			"tenaz_carapacu":
+				ok = e1.mark_left > 0.0
+			"fuso_cinza":
+				ok = p.health > hp_p
+			"malho_lodo", "lanca_mare":
+				ok = e2.health < hp2
+			"badalo_arauto":
+				ok = e1.stun_left > 0.0 and p.hit_count >= 5
+		check(ok, "habilidade lendária/rara: %s (%s)" % [testes[arma], arma])
+		e1._remove()
+		e2._remove()
+		await wait(0.05)
+	# arma lendária caída
+	var caida = main._soltar_arma("lamina_sino", Vector3(0, 0, 12))
+	main._pegar_arma(p, caida)
+	check(p.weapon_id == "lamina_sino" and Game.unlocks.has("arma:lamina_sino"), "pegar arma lendária caída")
+	# vigias
+	main._treinar_vigias()
+	main._treinar_vigias()
+	var v0 = get_tree().get_nodes_in_group("vigias")[0]
+	check(main.vigias_nivel == 3 and v0.max_health == 320.0 and v0.dano == 32.0 and v0.pecas.size() > 0, "treinar os vigias até a Guarda do Sino")
+	Save.save_season(main)
+	var salvo = JSON.parse_string(FileAccess.get_file_as_string(Save.season_path))
+	check(salvo != null and int(salvo["vigias"]) == 3 and int(salvo["oficinas"]["nena"]) == 3, "salvamento guarda oficinas e treino")
 	# os outros ofícios
 	p.global_position = Vector3(0, 1, 15)
 	p.facing = Vector3(0, 0, 1)
@@ -323,6 +402,12 @@ func _run() -> void:
 				check(b.shield == 0, "quatro toques rompem o Silêncio")
 		b.take_hit(999999.0, p)
 		await wait(0.3)
+		if kind != "silencio":
+			var drops := get_tree().get_nodes_in_group("armas_caidas")
+			check(drops.size() == 1 and Game.unlocks.has("arma:" + main.arma_do_chefe(kind)), "%s deixa cair arma lendária" % kind)
+			for d in drops:
+				d.remove_from_group("armas_caidas")
+				d.queue_free()
 	check(Game.fragments == 4, "4 fragmentos do sino")
 	check(Game.unlocks.has("carapaca") and Game.unlocks.has("resina") and Game.unlocks.has("gancho"), "recompensas dos colossos")
 	check(main.state == "won", "calar o Silêncio vence a temporada (estado: %s)" % main.state)

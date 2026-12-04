@@ -4,6 +4,7 @@ extends CharacterBody3D
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Equipamento = preload("res://scripts/equipamento.gd")
 
 const VIDA := 140.0
 const DANO := 14.0
@@ -26,6 +27,9 @@ var modelo: Node3D
 var body_mesh: MeshInstance3D
 var base_color := Color.WHITE
 var lanca: Node3D
+var nivel := 1
+var dano := DANO
+var pecas: Array = []
 var alvo: Node3D
 var ataque_cd := 0.0
 var acao_left := 0.0
@@ -44,13 +48,9 @@ func _ready() -> void:
 	add_child(visual)
 	modelo = Modelos.personagem(visual, "character-medium", pele, 1.8, Color(0.85, 0.82, 0.78))
 	body_mesh = Modelos.malha(modelo)
-	# lança e escudo redondo
-	lanca = Node3D.new()
-	lanca.position = Vector3(0.4, 1.0, -0.1)
-	visual.add_child(lanca)
-	Util.mesh(lanca, Util.box(Vector3(0.07, 0.07, 2.0)), Color(0.45, 0.32, 0.2), Vector3(0, 0, -0.6))
-	Util.mesh(lanca, Util.cyl(0.0, 0.1, 0.35, 6), Color(0.75, 0.75, 0.8), Vector3(0, 0, -1.7)).rotation.x = -PI / 2.0
-	Util.mesh(visual, Util.cyl(0.38, 0.38, 0.08, 12), Color(0.55, 0.3, 0.15), Vector3(-0.42, 1.0, -0.1)).rotation.z = PI / 2.0
+	# lança na mão, escudo e peças conforme o treino
+	lanca = Equipamento.punho(modelo)
+	set_nivel(nivel)
 	var placa := Util.sign_label(self, nome, Vector3(0, 2.2, 0))
 	placa.pixel_size = 0.007
 	placa.modulate = Color(0.9, 0.9, 0.8, 0.8)
@@ -90,7 +90,7 @@ func _physics_process(delta: float) -> void:
 			move = back.normalized() * VELOCIDADE * 0.7
 			visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(back.normalized()), 6.0 * delta)
 		elif health < max_health:
-			health = minf(max_health, health + 6.0 * delta)
+			health = minf(max_health, health + (12.0 if nivel >= 3 else 6.0) * delta)
 	velocity.x = move.x
 	velocity.z = move.z
 	move_and_slide()
@@ -120,10 +120,7 @@ func _atacar() -> void:
 	ataque_cd = RECARGA
 	acao_left = 0.45
 	Modelos.tocar(modelo, "attack", 0.05)
-	var tw := lanca.create_tween()
-	tw.tween_property(lanca, "position:z", -0.6, 0.1)
-	tw.tween_property(lanca, "position:z", -0.1, 0.15)
-	alvo.take_hit(DANO, self)
+	alvo.take_hit(dano, self)
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:
@@ -150,3 +147,19 @@ func levantar() -> void:
 		lanca.visible = true
 		global_position = post + Vector3(0, 0.5, 0)
 		Modelos.tocar(modelo, "idle", 0.0)
+
+
+## Treino dos vigias (1 a 3): mais vida e dano, e equipamento novo à vista.
+func set_nivel(n: int) -> void:
+	var antes := max_health
+	nivel = n
+	var info: Dictionary = Game.TREINO_VIGIAS[n - 1]
+	max_health = float(info["vida"])
+	dano = float(info["dano"])
+	if not dead:
+		health = minf(max_health, health + (max_health - antes))
+	Equipamento.arma(lanca, "lanca_vigia_brasa" if n >= 3 else "lanca_vigia")
+	for p in pecas:
+		if is_instance_valid(p):
+			p.queue_free()
+	pecas = Equipamento.vigia(modelo, n)

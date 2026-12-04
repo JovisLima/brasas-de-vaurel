@@ -17,6 +17,8 @@ const Dialogos = preload("res://scripts/dialogos.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const MuralhaScript = preload("res://scripts/muralha.gd")
 const VigiaScript = preload("res://scripts/vigia.gd")
+const Equipamento = preload("res://scripts/equipamento.gd")
+const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde chegam as pontes.
 const MURO_RAIO := 20.0
@@ -33,7 +35,7 @@ const FINAL_NIGHT := 20
 const BOSS_NIGHTS := {4: "carapacu", 8: "mae_lodo", 12: "tecelao", 16: "arauto", 20: "silencio"}
 ## Recompensa de cada colosso (além do fragmento do sino).
 const BOSS_REWARDS := {
-	"carapacu": ["carapaca", "Receita nova na forja: Armadura de Carapaça."],
+	"carapacu": ["carapaca", "Receita nova com a Nena: Armadura de Carapaça."],
 	"mae_lodo": ["resina", "Resina de fundição: as torres-brasa causam +50% de dano."],
 	"tecelao": ["gancho", "Gancho de escalada: Shift dá um avanço rápido."],
 	"arauto": ["", "O último fragmento! O Sino-Brasa foi reforjado."],
@@ -95,6 +97,9 @@ var escolhidos: Array = []
 var muralha_nivel := 1
 var ivo
 var nena
+## Nível das oficinas do Ivo (armas) e da Nena (armaduras), e do treino dos vigias.
+var oficinas := {"ivo": 1, "nena": 1}
+var vigias_nivel := 1
 
 
 func _ready() -> void:
@@ -141,6 +146,8 @@ func _ready() -> void:
 	add_child(nena)
 	nena.global_position = Vector3(-3.5, 0, -8.5)
 	nena.rotation.y = 2.8
+	set_oficina("ivo", 1)
+	set_oficina("nena", 1)
 
 	ilda = NpcScript.new()
 	ilda.kind = "ilda"
@@ -657,7 +664,46 @@ func _on_enemy_died(e) -> void:
 	if Game.fragments >= 4:
 		bell.reforge()
 	bell._refresh_label()
-	hud.show_message("%s caiu! Fragmento do Sino %d/4.\n%s" % [e.boss_name(), Game.fragments, reward[1]], 6.0)
+	var drop := ""
+	var arma_id := arma_do_chefe(e.kind)
+	if arma_id != "":
+		Game.unlocks["arma:" + arma_id] = true
+		_soltar_arma(arma_id, e.global_position)
+		drop = "\nDeixou cair uma arma lendária: %s! Pegue com E (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
+	hud.show_message("%s caiu! Fragmento do Sino %d/4.\n%s%s" % [e.boss_name(), Game.fragments, reward[1], drop], 7.0)
+
+
+## A arma lendária que cada colosso deixa cair ("" se nenhuma).
+func arma_do_chefe(kind: String) -> String:
+	for id in Game.WEAPONS:
+		if Game.WEAPONS[id].get("chefe", "") == kind:
+			return id
+	return ""
+
+
+## A arma do colosso fica girando no chão, num facho de luz, até alguém pegar.
+func _soltar_arma(id: String, onde: Vector3) -> Node3D:
+	# puxa para dentro da chapada se o colosso caiu na beira
+	var pl = plateau_at(onde)
+	if pl == null:
+		onde = onde.normalized() * (MURO_RAIO - 4.0)
+	onde.y = 0.0
+	var d = ArmaCaidaScript.new()
+	d.arma = id
+	add_child(d)
+	d.global_position = onde
+	return d
+
+
+func _pegar_arma(who, d) -> void:
+	var id: String = d.arma
+	Game.unlocks["arma:" + id] = true
+	who.weapon_id = id
+	who.apply_loadout()
+	Fx.play("forja")
+	Fx.burst(d.global_position + Vector3(0, 1.0, 0), Equipamento.COR_RARIDADE["lendario"], 20, 5.0, 0.1, 0.6)
+	hud.toast("Você pegou: %s. %s" % [Game.WEAPONS[id]["nome"], Game.WEAPONS[id]["habilidade"]])
+	d.queue_free()
 
 
 func _on_bell_destroyed() -> void:
@@ -729,6 +775,10 @@ func _nearest_station(who) -> Node3D:
 			stations.append(b)
 	for m in get_tree().get_nodes_in_group("muralha"):
 		stations.append(m)
+	for v in get_tree().get_nodes_in_group("vigias"):
+		stations.append(v)
+	for d in get_tree().get_nodes_in_group("armas_caidas"):
+		stations.append(d)
 	for n in stations:
 		var d: float = Util.flat_dist(who.global_position, n.global_position) - float(n.hit_radius)
 		if d < best_d:
@@ -748,6 +798,10 @@ func interact(who) -> void:
 		_open_bau()
 	elif st == espelho:
 		_open_espelho()
+	elif st != null and st.is_in_group("armas_caidas"):
+		_pegar_arma(who, st)
+	elif st != null and st.is_in_group("vigias"):
+		_open_vigias()
 	elif st != null and st.is_in_group("muralha"):
 		_open_muralha()
 	elif st != null and st.is_in_group("bases_torre"):
@@ -775,53 +829,146 @@ func interact(who) -> void:
 		hud.toast("Baú: %s." % found if found != "" else "O baú está vazio. Ele se enche de novo ao amanhecer.")
 
 
-func _opt(label: String, enabled: bool, action: Callable) -> Dictionary:
-	return {"label": label, "enabled": enabled, "action": action}
+func _opt(label: String, enabled: bool, action: Callable, cor: Color = Color.WHITE) -> Dictionary:
+	return {"label": label, "enabled": enabled, "action": action, "cor": cor}
 
 
 ## Lojas: Ivo Malho (ferreiro, na forja) vende armas; Nena Couraça (curtidora) vende armaduras.
+## Cada um tem uma oficina que sobe de nível e libera itens melhores (raros e lendários).
 func _open_forge(who, modo: String = "arma") -> void:
+	var dono := "ivo" if modo == "arma" else "nena"
+	var nivel: int = oficinas[dono]
 	var options: Array = []
-	for id in (Game.WEAPONS if modo == "arma" else {}):
-		var w: Dictionary = Game.WEAPONS[id]
-		if who.weapon_id == id:
-			options.append(_opt("%s  (equipado)" % w["nome"], false, Callable()))
-		else:
-			var label := "%s  ·  dano %d  ·  %s" % [w["nome"], int(w["dano"]), Game.cost_str(w["custo"])]
-			options.append(_opt(label, Game.can_pay(w["custo"]), _craft.bind(who, "arma", id)))
-	for id in (Game.ARMORS if modo == "armadura" else {}):
-		if id == "nenhuma":
-			continue
-		if Game.ARMORS[id].has("requer") and not Game.unlocks.has(Game.ARMORS[id]["requer"]):
-			continue
-		var a: Dictionary = Game.ARMORS[id]
-		if who.armor_id == id:
-			options.append(_opt("%s  (vestindo)" % a["nome"], false, Callable()))
-		else:
-			var extra: String = "  ·  defesa %d%%" % int(float(a["defesa"]) * 100.0) if float(a["defesa"]) > 0.0 else ""
-			var label := "%s  ·  vida %d%s  ·  %s" % [a["nome"], int(a["vida"]), extra, Game.cost_str(a["custo"])]
-			options.append(_opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id)))
-	options.append(_opt("Fechar", true, Callable()))
 	if modo == "arma":
-		menu.open("Ivo Malho, o ferreiro", "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A velha você pode deixar comigo.\"\nO novo substitui o antigo.", options)
+		for id in Game.WEAPONS:
+			options.append(_opcao_arma(who, id, nivel))
 	else:
-		menu.open("Nena Couraça, a curtidora", "\"Casca, pedra e sal. Eu costuro o que a névoa não atravessa.\"\nA nova substitui a antiga.", options)
+		for id in Game.ARMORS:
+			if id == "nenhuma":
+				continue
+			var a: Dictionary = Game.ARMORS[id]
+			if a.has("requer") and not Game.unlocks.has(a["requer"]):
+				continue
+			var rar: String = a.get("raridade", "comum")
+			var cor: Color = Equipamento.COR_RARIDADE[rar]
+			var extra: String = "  ·  defesa %d%%" % int(float(a["defesa"]) * 100.0) if float(a["defesa"]) > 0.0 else ""
+			var titulo := _com_raridade(a["nome"], rar)
+			if who.armor_id == id:
+				options.append(_opt("%s  (vestindo)" % titulo, false, Callable(), cor))
+			elif int(a.get("oficina", 1)) > nivel:
+				options.append(_opt("%s  ·  precisa do curtume nível %d" % [titulo, int(a["oficina"])], false, Callable(), cor))
+			else:
+				var label := "%s  ·  vida %d%s  ·  %s" % [titulo, int(a["vida"]), extra, Game.cost_str(a["custo"])]
+				if a.has("habilidade"):
+					label += "\n      " + String(a["habilidade"])
+				options.append(_opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id), cor))
+	var niveis: Array = Game.OFICINAS[dono]
+	if nivel < niveis.size():
+		var prox: Dictionary = niveis[nivel]
+		options.append(_opt("Melhorar a oficina: %s (nível %d)  ·  %s\n      %s" % [prox["nome"], nivel + 1, Game.cost_str(prox["custo"]), prox["desc"]], Game.can_pay(prox["custo"]), _melhorar_oficina.bind(who, dono)))
+	options.append(_opt("Fechar", true, Callable()))
+	var oficina := "%s (nível %d de %d)" % [niveis[nivel - 1]["nome"], nivel, niveis.size()]
+	if modo == "arma":
+		menu.open("Ivo Malho, o ferreiro", "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A velha fica guardada comigo.\"\nOficina: %s. Armas que você já teve voltam de graça." % oficina, options)
+	else:
+		menu.open("Nena Couraça, a curtidora", "\"Casca, pedra e sal. Eu costuro o que a névoa não atravessa.\"\nOficina: %s. A nova substitui a antiga." % oficina, options)
+
+
+func _com_raridade(nome: String, rar: String) -> String:
+	if rar == "comum":
+		return nome
+	return "%s %s [%s]" % ["★" if rar == "raro" else "★★", nome, Game.NOME_RARIDADE[rar]]
+
+
+func _opcao_arma(who, id: String, nivel: int) -> Dictionary:
+	var w: Dictionary = Game.WEAPONS[id]
+	var rar: String = w.get("raridade", "comum")
+	var cor: Color = Equipamento.COR_RARIDADE[rar]
+	var titulo := _com_raridade(w["nome"], rar)
+	var hab: String = ("\n      " + String(w["habilidade"])) if w.has("habilidade") else ""
+	if who.weapon_id == id:
+		return _opt("%s  (na mão)%s" % [titulo, hab], false, Callable(), cor)
+	if Game.unlocks.has("arma:" + id):
+		return _opt("%s  ·  dano %d  ·  pegar de volta (grátis)%s" % [titulo, int(w["dano"]), hab], true, _craft.bind(who, "arma", id), cor)
+	if w.has("chefe"):
+		return _opt("%s  ·  só cai de um colosso%s" % [titulo, hab], false, Callable(), cor)
+	if int(w.get("oficina", 1)) > nivel:
+		return _opt("%s  ·  precisa da forja nível %d%s" % [titulo, int(w["oficina"]), hab], false, Callable(), cor)
+	return _opt("%s  ·  dano %d  ·  %s%s" % [titulo, int(w["dano"]), Game.cost_str(w["custo"]), hab], Game.can_pay(w["custo"]), _craft.bind(who, "arma", id), cor)
 
 
 func _craft(who, slot: String, id: String) -> void:
 	var table: Dictionary = Game.WEAPONS if slot == "arma" else Game.ARMORS
 	var item: Dictionary = table[id]
-	if not Game.pay_cost(item["custo"]):
+	var guardada := slot == "arma" and Game.unlocks.has("arma:" + id)
+	if not guardada and not Game.pay_cost(item["custo"]):
 		hud.toast("Falta material.")
 		return
 	if slot == "arma":
+		Game.unlocks["arma:" + who.weapon_id] = true
+		Game.unlocks["arma:" + id] = true
 		who.weapon_id = id
 	else:
 		who.armor_id = id
 	who.apply_loadout()
 	Fx.play("forja")
-	hud.toast("Você comprou: %s." % item["nome"])
+	hud.toast(("Você pegou de volta: %s." if guardada else "Você comprou: %s.") % item["nome"])
 	_open_forge(who, slot)
+
+
+func _melhorar_oficina(who, dono: String) -> void:
+	var prox: Dictionary = Game.OFICINAS[dono][oficinas[dono]]
+	if not Game.pay_cost(prox["custo"]):
+		hud.toast("Falta material.")
+		return
+	set_oficina(dono, oficinas[dono] + 1)
+	Fx.play("construir")
+	Fx.shake(0.2)
+	hud.toast("%s agora tem: %s." % ["Ivo" if dono == "ivo" else "Nena", prox["nome"]])
+	_open_forge(who, "arma" if dono == "ivo" else "armadura")
+
+
+func set_oficina(dono: String, n: int) -> void:
+	oficinas[dono] = clampi(n, 1, Game.OFICINAS[dono].size())
+	var npc = ivo if dono == "ivo" else nena
+	npc.set_oficina(oficinas[dono])
+	if dono == "ivo":
+		forge.set_oficina(oficinas[dono])
+
+
+# ---------------------------------------------------------------- treino dos vigias
+
+func _open_vigias() -> void:
+	var info: Dictionary = Game.TREINO_VIGIAS[vigias_nivel - 1]
+	var caidos := 0
+	for v in get_tree().get_nodes_in_group("vigias"):
+		if v.dead:
+			caidos += 1
+	var text := "Vigias dos portões: %s (nível %d de %d).\nVida %d  ·  dano %d  ·  caídos agora: %d (levantam ao amanhecer)" % [info["nome"], vigias_nivel, Game.TREINO_VIGIAS.size(), int(info["vida"]), int(info["dano"]), caidos]
+	var options: Array = []
+	if vigias_nivel < Game.TREINO_VIGIAS.size():
+		var prox: Dictionary = Game.TREINO_VIGIAS[vigias_nivel]
+		options.append(_opt("Treinar: %s (nível %d)  ·  vida %d, dano %d  ·  %s\n      %s" % [prox["nome"], vigias_nivel + 1, int(prox["vida"]), int(prox["dano"]), Game.cost_str(prox["custo"]), prox["desc"]], Game.can_pay(prox["custo"]), _treinar_vigias))
+	else:
+		options.append(_opt("Os vigias já estão no treino máximo", false, Callable()))
+	options.append(_opt("Fechar", true, Callable()))
+	menu.open("Vigias da vila", text, options)
+
+
+func _treinar_vigias() -> void:
+	var prox: Dictionary = Game.TREINO_VIGIAS[vigias_nivel]
+	if not Game.pay_cost(prox["custo"]):
+		hud.toast("Falta material.")
+		return
+	set_vigias(vigias_nivel + 1)
+	Fx.play("construir")
+	hud.toast("Os vigias agora são %s." % prox["nome"])
+
+
+func set_vigias(n: int) -> void:
+	vigias_nivel = clampi(n, 1, Game.TREINO_VIGIAS.size())
+	for v in get_tree().get_nodes_in_group("vigias"):
+		v.set_nivel(vigias_nivel)
 
 
 func _open_altar(who, first_time: bool = false) -> void:
@@ -922,6 +1069,10 @@ func _update_hud() -> void:
 		hud.set_prompt("E: tocar o sino reforjado")
 	elif st == bell:
 		hud.set_prompt("E: melhorar o Sino-Brasa")
+	elif st != null and st.is_in_group("armas_caidas"):
+		hud.set_prompt("E: pegar %s" % Game.WEAPONS[st.arma]["nome"])
+	elif st != null and st.is_in_group("vigias"):
+		hud.set_prompt("E: treinar os vigias (%s)" % st.nome)
 	elif st != null and st.is_in_group("npcs"):
 		hud.set_prompt("E: falar com %s" % st.npc_name())
 	elif st != null and st.is_in_group("chests"):
@@ -1085,6 +1236,10 @@ func _apply_save(data: Dictionary) -> void:
 	bau_partida.visible = false
 	espelho.visible = false
 	_set_muralha(int(data.get("muralha", 1)))
+	var of: Dictionary = data.get("oficinas", {})
+	set_oficina("ivo", int(of.get("ivo", 1)))
+	set_oficina("nena", int(of.get("nena", 1)))
+	set_vigias(int(data.get("vigias", 1)))
 	for c in data.get("construcoes", []):
 		var s = StructureScript.new()
 		s.kind = c["tipo"]

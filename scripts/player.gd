@@ -4,6 +4,7 @@ extends CharacterBody3D
 const Util = preload("res://scripts/util.gd")
 const SaltCircle = preload("res://scripts/salt_circle.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Equipamento = preload("res://scripts/equipamento.gd")
 
 const SPEED := 7.5
 const GRAVITY := 22.0
@@ -39,8 +40,10 @@ var skill_cd := 0.0
 var visual: Node3D
 var body_mesh: MeshInstance3D
 var sash: MeshInstance3D
-var armor_mesh: MeshInstance3D
 var weapon: Node3D
+var armor_parts: Array = []
+## Golpes que acertaram (o Badalo do Arauto badala a cada 5).
+var hit_count := 0
 var base_color := Color(0.22, 0.45, 0.72)
 var walk_time := 0.0
 var modelo: Node3D
@@ -68,13 +71,10 @@ func _ready() -> void:
 	add_child(visual)
 	modelo = Modelos.personagem(visual, "character-medium", "adventurer", 1.85)
 	body_mesh = Modelos.malha(modelo)
-	# lenço no pescoço com a cor do ofício
-	sash = Util.mesh(visual, Util.box(Vector3(0.42, 0.1, 0.3)), Color(0.95, 0.85, 0.6), Vector3(0, 1.32, 0))
-	# armadura: ombreiras
-	armor_mesh = Util.mesh(visual, Util.cyl(0.26, 0.4, 0.18, 8), Color(0.5, 0.36, 0.22), Vector3(0, 1.24, 0))
-	weapon = Node3D.new()
-	weapon.position = Vector3(0.42, 0.95, -0.1)
-	visual.add_child(weapon)
+	# lenço no pescoço com a cor do ofício (preso ao peito, acompanha a animação)
+	sash = Util.mesh(Equipamento.anexo(modelo, "UpperChest"), Util.cyl(0.2, 0.25, 0.09, 10), Color(0.95, 0.85, 0.6), Vector3(0, 0.15, 0.02))
+	# a arma fica na mão direita
+	weapon = Equipamento.punho(modelo)
 
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.75, 0.4)
@@ -98,23 +98,22 @@ func apply_loadout(full_heal: bool = false) -> void:
 
 	var sash_mat := sash.material_override as StandardMaterial3D
 	sash_mat.albedo_color = of["cor"]
-	armor_mesh.visible = armor_id != "nenhuma"
-	var armor_mat := armor_mesh.material_override as StandardMaterial3D
-	armor_mat.albedo_color = Color(0.5, 0.36, 0.22) if armor_id == "gibao_casca" else Color(0.55, 0.56, 0.6)
 	_build_weapon()
+	_build_armor()
 
 
+## Cada arma tem seu modelo, preso na mão direita.
 func _build_weapon() -> void:
-	for c in weapon.get_children():
-		c.queue_free()
-	var w: Dictionary = Game.WEAPONS[weapon_id]
-	var size := float(w["tamanho"])
-	var head_color: Color = w["cor"]
-	Util.mesh(weapon, Util.box(Vector3(0.1, 0.1, 1.1 * size)), Color(0.5, 0.36, 0.22), Vector3(0, 0, -0.55 * size))
-	if weapon_id == "martelo_pedra":
-		Util.mesh(weapon, Util.box(Vector3(0.5, 0.4, 0.4)), head_color, Vector3(0, 0, -1.05 * size), 1.2)
-	else:
-		Util.mesh(weapon, Util.box(Vector3(0.42 * size, 0.3 * size, 0.1)), head_color, Vector3(0.12, 0, -1.02 * size))
+	Equipamento.arma(weapon, weapon_id)
+
+
+## Cada armadura tem suas peças (peitoral, ombreiras, capa, elmo...), presas aos ossos.
+func _build_armor() -> void:
+	for n in armor_parts:
+		if is_instance_valid(n):
+			n.queue_free()
+	armor_parts = Equipamento.armadura(modelo, armor_id)
+	sash.visible = armor_id in ["nenhuma", "couraca_pedra"]
 
 
 func _physics_process(delta: float) -> void:
@@ -200,15 +199,13 @@ func _attack() -> void:
 	var w: Dictionary = Game.WEAPONS[weapon_id]
 	var reach_max := float(w["alcance"])
 	attack_cd = float(w["recarga"])
-	var tw := weapon.create_tween()
-	weapon.rotation.y = 1.3
-	tw.tween_property(weapon, "rotation:y", -1.3, 0.12)
-	tw.tween_property(weapon, "rotation:y", 0.0, 0.15)
 	Modelos.tocar(modelo, "attack", 0.05)
 	acao_left = 0.4
 	Fx.play("golpe", -6.0, 0.15)
 
 	var hit_enemy := false
+	var dmg := float(w["dano"]) * damage_mult()
+	var acertos: Array = []
 	for t in get_tree().get_nodes_in_group("hittable"):
 		var to: Vector3 = t.global_position - global_position
 		to.y = 0.0
@@ -217,14 +214,85 @@ func _attack() -> void:
 			continue
 		if to.length() > 0.3 and facing.dot(to.normalized()) < 0.2:
 			continue
+		var golpe := dmg
 		if t.is_in_group("enemies"):
 			hit_enemy = true
 			if weapon_id == "martelo_pedra":
 				t.burn(3.0)
-		t.take_hit(float(w["dano"]) * damage_mult(), self)
+			golpe = _habilidade_antes(t, dmg)
+			acertos.append(t)
+		t.take_hit(golpe, self)
 	if hit_enemy:
 		Fx.play("impacto")
 		Fx.shake(0.15)
+		_habilidade_depois(acertos, dmg)
+
+
+## Habilidades das armas raras e lendárias que mexem no golpe em cada alvo. Devolve o dano final.
+func _habilidade_antes(alvo: Node3D, dmg: float) -> float:
+	match weapon_id:
+		"racha_nevoa":
+			if randf() < 0.25:
+				alvo.stun(1.2)
+				Fx.burst(alvo.global_position + Vector3(0, 1.0, 0), Color(0.6, 0.85, 1.0), 10, 3.0, 0.1, 0.4)
+		"tenaz_carapacu":
+			alvo.mark(4.0)
+		"lamina_sino":
+			if randf() < 0.2:
+				Fx.float_text(alvo.global_position, "Crítico!", Color(1.0, 0.7, 0.2))
+				Fx.burst(alvo.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.6, 0.2), 14, 5.0, 0.1, 0.4)
+				return dmg * 2.0
+		"fuso_cinza":
+			health = minf(max_health, health + dmg * 0.15)
+	return dmg
+
+
+## Habilidades que agem depois do golpe (ondas, respingos, badaladas).
+func _habilidade_depois(acertos: Array, dmg: float) -> void:
+	match weapon_id:
+		"lanca_mare":
+			_onda_de_sal(dmg * 0.6, acertos)
+		"malho_lodo":
+			for alvo in acertos:
+				if not is_instance_valid(alvo):
+					continue
+				var centro: Vector3 = alvo.global_position
+				Util.ring(main, centro, Color(0.6, 0.4, 0.2), 2.8)
+				Fx.burst(centro + Vector3(0, 0.4, 0), Color(0.45, 0.3, 0.15), 14, 4.0, 0.12, 0.5)
+				for e in get_tree().get_nodes_in_group("enemies"):
+					if e != alvo and Util.flat_dist(e.global_position, centro) - float(e.hit_radius) < 2.8:
+						e.take_hit(dmg * 0.5, self)
+		"badalo_arauto":
+			hit_count += 1
+			if hit_count % 5 == 0:
+				Fx.play("sino", 0.0, 0.05)
+				Util.ring(main, global_position, Color(1.0, 0.78, 0.3), 4.5)
+				for e in get_tree().get_nodes_in_group("enemies"):
+					if Util.flat_dist(e.global_position, global_position) - float(e.hit_radius) < 4.5:
+						e.take_hit(30.0 * damage_mult(), self)
+						e.stun(1.5)
+
+
+## Lança Maré-de-Sal: uma onda corre 7 m para a frente e fere quem estiver na linha.
+func _onda_de_sal(dmg: float, ja_feridos: Array) -> void:
+	var inicio := global_position + Vector3(0, 0.3, 0)
+	var fim := inicio + facing * 7.0
+	var onda := Util.mesh(main, Util.box(Vector3(1.4, 0.35, 0.3)), Color(0.6, 0.85, 1.0), Vector3.ZERO, 2.0)
+	onda.global_position = inicio
+	onda.rotation.y = Util.yaw_for(facing)
+	var tw := onda.create_tween()
+	tw.tween_property(onda, "global_position", fim, 0.25)
+	tw.tween_callback(onda.queue_free)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e in ja_feridos:
+			continue
+		var to: Vector3 = e.global_position - global_position
+		to.y = 0.0
+		var ao_longo := to.dot(facing)
+		if ao_longo < 0.0 or ao_longo > 7.0 + float(e.hit_radius):
+			continue
+		if (to - facing * ao_longo).length() < 0.8 + float(e.hit_radius):
+			e.take_hit(dmg, self)
 
 
 ## Multiplicador de dano (o sino do Sineiro aumenta).
@@ -322,10 +390,14 @@ func _sling_hit(stone, target) -> void:
 		Fx.play("impacto")
 
 
-func take_damage(amount: float, _from: Node3D = null) -> void:
+func take_damage(amount: float, from: Node3D = null) -> void:
 	if dead:
 		return
 	health -= amount * (1.0 - defense)
+	# Couraça Brasa-Viva: queima quem bate de perto
+	if armor_id == "couraca_brasa" and from != null and is_instance_valid(from) and from.is_in_group("enemies"):
+		if Util.flat_dist(from.global_position, global_position) < 3.5:
+			from.take_hit(8.0, null)
 	Util.flash(body_mesh, base_color)
 	Fx.play("dano", -3.0)
 	Fx.shake(0.25)

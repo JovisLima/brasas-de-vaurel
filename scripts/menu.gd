@@ -64,6 +64,11 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.disabled = not bool(opt.get("enabled", true))
 		b.add_theme_font_size_override("font_size", 18)
+		var cor: Color = opt.get("cor", Color.WHITE)
+		if cor != Color.WHITE:
+			b.add_theme_color_override("font_color", cor)
+			b.add_theme_color_override("font_focus_color", cor.lightened(0.3))
+			b.add_theme_color_override("font_hover_color", cor.lightened(0.3))
 		b.pressed.connect(_on_pick.bind(opt))
 		list.add_child(b)
 		if first == null and not b.disabled:

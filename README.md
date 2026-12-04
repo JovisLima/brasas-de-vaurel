@@ -108,6 +108,25 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.13: equipamento visível, armas raras e lendárias, NPCs aprimoráveis
+
+- **Equipamento visível**: a arma fica presa na mão do personagem e acompanha as animações. Cada armadura tem peças próprias presas ao corpo: gibão com gola de pelego, couraça com ombreiras, manto com capa e capuz, carapaça com casco nas costas e elmo com chifres, e a Couraça Brasa-Viva com veios de brasa.
+- **Armas raras** (Ivo, forja nível 2):
+  - Machado Racha-Névoa: 25% de chance de atordoar.
+  - Lança Maré-de-Sal: cada golpe solta uma onda que fere tudo numa linha.
+- **Armas lendárias**:
+  - Lâmina do Primeiro Sino (Ivo, forja nível 3): 20% de golpe crítico.
+  - Cada colosso deixa cair uma, que gira num facho de luz até alguém pegar (E):
+    - Tenaz do Carapaçu: marca o alvo.
+    - Malho de Lodo Seco: respingo em área.
+    - Fuso de Cinza: rouba vida.
+    - Badalo do Arauto: a cada 5 golpes, uma badalada atordoa em volta.
+- **Arsenal**: armas que você já teve ficam com o Ivo e voltam de graça. A loja mostra a raridade com cor e estrela, e a habilidade embaixo do nome.
+- **Oficinas**: Ivo (forja) e Nena (curtume) sobem até o nível 3 e liberam itens melhores; a forja ganha chaminé, esmeril e braseiro, e o curtume ganha varal e tear. Nena faz a Couraça Brasa-Viva (rara), que queima quem bate de perto.
+- **Treino dos vigias**: fale com qualquer vigia (E). Recrutas → Veteranos (elmo, ombreiras, escudo de ferro) → Guarda do Sino (lança de brasa, capa vermelha). Cada nível dá mais vida e dano.
+- O salvamento guarda o nível das oficinas e o treino dos vigias.
+- `tests/vitrine.tscn` tira fotos de perto de todas as armas, armaduras, vigias e da loja.
+
 ## Protótipo 0.12: preparação, lojas, vigias e muralha
 
 - **Preparação (hub)**: antes do Dia 1 o tempo fica parado na vila.
