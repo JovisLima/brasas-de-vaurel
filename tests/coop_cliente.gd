@@ -104,10 +104,13 @@ func _run() -> void:
 				p.global_position = e.global_position - p.facing * 1.4 + Vector3(0, 0.3, 0)
 				await wait(0.3)
 		p.attack_cd = 0.0
-		p._attack()
+		p._attack(tentativas % 2 == 1)  # alterna golpe normal e carregado
 		await wait(0.5)
 		tentativas += 1
 	check(not main.inimigos_rede.has(alvo_id), "atacar derruba o Enfumado (%d golpes)" % tentativas)
+	p.dash_cd = 0.0
+	p.rolar(Vector3.FORWARD)
+	check(p.dash_left > 0.0, "convidado rola")
 	# compra com o Ivo, na forja
 	p.global_position = main.forge.global_position + Vector3(0, 0.5, 2.0)
 	await wait(0.8)

@@ -347,6 +347,32 @@ func _run() -> void:
 	p._attack()
 	p._use_skill()
 	check(p.skill_cd > 0.0, "habilidade entra em recarga")
+	# esquiva e golpe carregado
+	var vida0: float = p.health
+	p.dash_cd = 0.0
+	p.rolar(Vector3.FORWARD)
+	p.take_damage(10.0)
+	check(p.health == vida0 and p.dash_left > 0.0, "rolamento esquiva do dano")
+	await wait(0.5)
+	var arma0: String = p.weapon_id
+	p.weapon_id = "machado_pedra"
+	var saco = main._make_enemy("bruto", p.global_position + p.facing * 1.6)
+	await wait(0.05)
+	saco.max_health = 1e6
+	saco.health = 1e6
+	saco.stun(5.0)
+	saco.global_position = p.global_position + p.facing * 1.6
+	var h0: float = saco.health
+	p.attack_cd = 0.0
+	p._attack(false)
+	var d1: float = h0 - saco.health
+	h0 = saco.health
+	p.attack_cd = 0.0
+	p._attack(true)
+	var d2: float = h0 - saco.health
+	check(d1 > 0.0 and is_equal_approx(d2, d1 * p.CARGA_DANO), "golpe carregado bate %.1fx mais forte" % (d2 / maxf(d1, 0.01)))
+	saco.queue_free()
+	p.weapon_id = arma0
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.stun(1.0)
 		e.take_hit(5.0, p)

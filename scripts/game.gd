@@ -221,7 +221,7 @@ const CONFIG_PATH := "user://opcoes.cfg"
 var stock: Dictionary = START_STOCK.duplicate()
 ## Fragmentos do Sino-Mãe recuperados dos colossos nesta temporada (4 reforjam o sino).
 var fragments := 0
-## Recompensas dos colossos: "carapaca" (armadura), "resina" (torres mais fortes), "gancho" (avanço com Shift).
+## Recompensas dos colossos: "carapaca" (armadura), "resina" (torres mais fortes), "gancho" (rolamento mais longo e mais frequente).
 var unlocks := {}
 ## Opções do jogador, salvas em disco.
 var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "tudo_liberado": false, "ultimo_ip": "127.0.0.1"}

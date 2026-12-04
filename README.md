@@ -108,6 +108,12 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.19: esquiva e golpe carregado
+
+- **Rolamento (Shift)**: uma cambalhota rápida na direção em que você anda. Durante o rolamento você não leva dano. Recarrega em 0,9 s. Com o Gancho do Tecelão, o rolamento vai mais longe e recarrega mais rápido.
+- **Golpe carregado**: segure o ataque. Quando a arma soltar brasas, solte o botão. O golpe dá 2,5x o dano, alcança mais longe, varre quase tudo em volta, deixa os Enfumados tontos e coleta o dobro. Enquanto carrega, você anda mais devagar.
+- Funciona no coop: o golpe carregado do convidado é calculado pelo anfitrião, e o rolamento também protege o convidado.
+
 ## Protótipo 0.18: eventos aleatórios
 
 A partir do dia 2, cada dia (45% de chance) e cada noite sem colosso (35%) pode trazer um evento. Assim, cada temporada sai diferente. O mesmo evento nunca vem duas vezes seguidas. O nome do evento aparece no HUD.
@@ -221,7 +227,8 @@ Ainda não tem: coop online e música.
 | Ação | Tecla |
 | --- | --- |
 | Mover | WASD ou setas |
-| Atacar e coletar | Espaço, J ou clique |
+| Atacar e coletar | Espaço, J ou clique (segure para o golpe carregado) |
+| Rolar (esquiva) | Shift |
 | Habilidade do ofício | Q |
 | Usar forja, altar ou sino | E (perto deles) |
 | Muro | B |

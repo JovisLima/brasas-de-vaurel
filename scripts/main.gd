@@ -39,7 +39,7 @@ const BOSS_NIGHTS := {4: "carapacu", 8: "mae_lodo", 12: "tecelao", 16: "arauto",
 const BOSS_REWARDS := {
 	"carapacu": ["carapaca", "Receita nova com a Nena: Armadura de Carapaça."],
 	"mae_lodo": ["resina", "Resina de fundição: as torres-brasa causam +50% de dano."],
-	"tecelao": ["gancho", "Gancho de escalada: Shift dá um avanço rápido."],
+	"tecelao": ["gancho", "Gancho de escalada: o rolamento (Shift) vai mais longe e recarrega mais rápido."],
 	"arauto": ["", "O último fragmento! O Sino-Brasa foi reforjado."],
 }
 const OUTER_DIST := 110.0
@@ -1994,7 +1994,10 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 		"atacar":
 			if not p.dead and p.attack_cd <= 0.05:
 				p.facing = args[0]
-				p._attack()
+				p._attack(args.size() > 1 and bool(args[1]))
+		"rolar":
+			# o convidado rolou na tela dele: aqui só fica sem levar dano pelo mesmo tempo (com folga da rede)
+			p.esquiva_left = p.ROLL_TIME + 0.15
 		"habilidade":
 			if not p.dead:
 				p._use_skill()
