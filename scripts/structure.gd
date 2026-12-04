@@ -22,6 +22,10 @@ var fire_cd := 0.0
 var charges := 4
 ## Sino do Sineiro: torres causam +40% de dano enquanto durar.
 var buff_left := 0.0
+## Ordem do Pavio Apagado: torre apagada não atira.
+var extinguished_left := 0.0
+var flame: MeshInstance3D
+var flame_light: OmniLight3D
 var spikes: Node3D
 
 
@@ -44,8 +48,9 @@ func _ready() -> void:
 		max_health = 150.0
 		base_color = Color(0.45, 0.44, 0.42)
 		body_mesh = Util.mesh(self, Util.cyl(0.55, 0.8, 3.0), base_color, Vector3(0, 1.5, 0))
-		Util.mesh(self, Util.sphere(0.42), Color(1.0, 0.5, 0.15), Vector3(0, 3.35, 0), 3.0)
+		flame = Util.mesh(self, Util.sphere(0.42), Color(1.0, 0.5, 0.15), Vector3(0, 3.35, 0), 3.0)
 		var light := OmniLight3D.new()
+		flame_light = light
 		light.light_color = Color(1.0, 0.55, 0.2)
 		light.omni_range = 8.0
 		light.position = Vector3(0, 3.4, 0)
@@ -106,12 +111,21 @@ func _physics_process(delta: float) -> void:
 	if kind != "torre":
 		return
 	buff_left -= delta
+	if extinguished_left > 0.0:
+		extinguished_left -= delta
+		if extinguished_left <= 0.0:
+			flame.visible = true
+			flame_light.visible = true
+		return
 	fire_cd -= delta
 	if fire_cd > 0.0:
 		return
 	var best: Node3D = null
 	var best_d := TOWER_RANGE
 	for e in get_tree().get_nodes_in_group("enemies"):
+		# Os Pavios andam encobertos de cinza: as torres não os enxergam.
+		if e.kind == "pavio":
+			continue
 		var d := Util.flat_dist(global_position, e.global_position)
 		if d < best_d:
 			best_d = d
@@ -136,6 +150,13 @@ func _bolt_hit(bolt, target) -> void:
 		target.take_hit(dmg, self)
 	if is_instance_valid(bolt):
 		bolt.queue_free()
+
+
+func extinguish(seconds: float) -> void:
+	extinguished_left = seconds
+	flame.visible = false
+	flame_light.visible = false
+	Fx.smoke(global_position + Vector3(0, 3.3, 0), 0.6)
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:

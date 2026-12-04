@@ -50,6 +50,8 @@ var confused_left := 0.0
 var slow_left := 0.0
 var dash_cd := 0.0
 var dash_left := 0.0
+## Dia em que a Voz do Poço abençoou (vale até o amanhecer seguinte).
+var blessing_day := -1
 
 
 func _ready() -> void:
@@ -222,7 +224,10 @@ func _attack() -> void:
 
 ## Multiplicador de dano (o sino do Sineiro aumenta).
 func damage_mult() -> float:
-	return BELL_BUFF if buff_left > 0.0 else 1.0
+	var m := BELL_BUFF if buff_left > 0.0 else 1.0
+	if blessing_day == main.day:
+		m *= 1.25
+	return m
 
 
 func skill_ready() -> bool:

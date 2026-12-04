@@ -73,7 +73,14 @@ A névoa também sobe um pouco a cada noite.
 - **Modificadores** dão +50% de Memórias cada: Névoa Densa (+50% Enfumados) e Sino Frágil (sino com metade da vida).
 - **Modo de teste** nas Opções libera tudo, para testar sem jogar várias temporadas.
 
-Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas simples geradas por código.
+## Protótipo 0.9: história
+
+- **Mestra Ilda Ferroa**, a guardiã do sino, fica na vila. Ela apresenta a temporada e, a cada fragmento do sino recuperado, conta um pedaço do que aconteceu com Vaurel.
+- **Caravana do Sal** (Tobias, o mercador de pernas de pau): aparece perto da ponte do Bosque nos dias pares. Faz trocas de material e oferece um contrato por visita.
+- **A Voz do Poço**, nas ruínas do Sino Velho: fala por enigmas sobre o próximo colosso e dá uma bênção por dia (+25% de dano até o amanhecer).
+- **Ordem do Pavio Apagado**: a partir da noite 6 surgem os Pavios, que ignoram a vila e vão direto apagar as torres por 15 segundos. As torres não os enxergam; quem tem que pará-los é você.
+
+Ainda não tem: coop online e arte final. Tudo é feito com formas simples geradas por código.
 
 ## Controles
 

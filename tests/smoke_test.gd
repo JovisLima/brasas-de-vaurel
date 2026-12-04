@@ -3,6 +3,7 @@
 extends Node
 
 const Util = preload("res://scripts/util.gd")
+const Dialogos_ref = preload("res://scripts/dialogos.gd")
 
 var main
 var failures: PackedStringArray = []
@@ -174,6 +175,37 @@ func _run() -> void:
 	main._apply_save(data)
 	check(main.day == 3 and get_tree().get_nodes_in_group("structures").size() == n_struct * 2, "retomar temporada recria dia e construções")
 	check(not Save.is_unlocked("sineiro"), "Sineiro começa bloqueado")
+
+	# história: Mestra Ilda, Caravana do Sal, Voz do Poço e o Pavio
+	check(get_tree().get_nodes_in_group("npcs").size() == 3, "três personagens na vila")
+	main._talk_ilda()
+	check(main.menu.is_open and main.ilda_heard == Game.fragments, "Mestra Ilda conversa")
+	main.menu.close()
+	Game.stock["madeira"] = 50
+	Game.stock["pedra"] = 50
+	Game.stock["sal"] = 50
+	var c: Array = Dialogos_ref.CONTRACT
+	var antes: Dictionary = Game.stock.duplicate()
+	main.contract_done = false
+	main._trade(c[0], c[1], true)
+	check(main.contract_done and Game.stock != antes, "contrato da Caravana do Sal")
+	main.menu.close()
+	var dm0: float = p.damage_mult()
+	main._bless()
+	check(p.damage_mult() > dm0, "bênção da Voz do Poço aumenta o dano")
+	var torre = null
+	for st in get_tree().get_nodes_in_group("structures"):
+		if st.kind == "torre":
+			torre = st
+			break
+	var pav = main._make_enemy("pavio", torre.global_position + Vector3(2, 0.3, 0))
+	var g2 := 0
+	while torre.extinguished_left <= 0.0 and g2 < 40 and is_instance_valid(pav):
+		await wait(0.2)
+		g2 += 1
+	check(torre.extinguished_left > 0.0, "Pavio apaga a torre")
+	if is_instance_valid(pav):
+		pav.take_hit(9999.0, p)
 
 	# temporada: os cinco colossos (sino e jogador reforçados para o teste não perder no meio)
 	main.bell.max_health = 1e7

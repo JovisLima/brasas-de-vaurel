@@ -12,6 +12,8 @@ const StationScript = preload("res://scripts/station.gd")
 const MenuScript = preload("res://scripts/menu.gd")
 const ChestScript = preload("res://scripts/chest.gd")
 const BossScript = preload("res://scripts/boss.gd")
+const NpcScript = preload("res://scripts/npc.gd")
+const Dialogos = preload("res://scripts/dialogos.gd")
 
 const INTERACT_RANGE := 2.6
 
@@ -40,7 +42,7 @@ const AREAS := [
 ]
 
 ## Composição das ondas: [tipo, noite em que começa a aparecer, peso].
-const WAVE_MIX := [["enfumado", 1, 5], ["rastejante", 1, 2], ["cuspidor", 2, 2], ["bruto", 3, 1]]
+const WAVE_MIX := [["enfumado", 1, 5], ["rastejante", 1, 2], ["cuspidor", 2, 2], ["bruto", 3, 1], ["pavio", 6, 1]]
 const CAMERA_OFFSET := Vector3(0, 20, 15)
 
 const DAY_SKY := Color(0.64, 0.7, 0.76)
@@ -53,6 +55,12 @@ var player
 var bell
 var colossus  # o colosso vivo desta noite (se houver)
 var saved_lights := []
+var ilda
+var tobias
+var voz
+var ilda_heard := -1
+var contract_done := false
+var blessing_day := -1
 var camera: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -96,6 +104,21 @@ func _ready() -> void:
 	altar.kind = "altar"
 	add_child(altar)
 	altar.global_position = Vector3(-6.5, 0, -3.0)
+
+	ilda = NpcScript.new()
+	ilda.kind = "ilda"
+	add_child(ilda)
+	ilda.global_position = Vector3(-8.0, 0, 6.0)
+	ilda.rotation.y = PI * 0.8
+	voz = NpcScript.new()
+	voz.kind = "voz"
+	add_child(voz)
+	var ruins_a := deg_to_rad(315.0)
+	voz.global_position = Vector3(cos(ruins_a), 0, sin(ruins_a)) * OUTER_DIST + Vector3(3.0, 0, 3.0)
+	tobias = NpcScript.new()
+	tobias.kind = "tobias"
+	add_child(tobias)
+	_update_caravan()
 
 	_scatter_resources()
 	_populate_camps()
@@ -271,6 +294,9 @@ func _build_ruins(center: Vector3) -> void:
 func _scatter_resources() -> void:
 	var placed: Array[Vector3] = []
 	placed.append(forge.global_position)
+	placed.append(ilda.global_position)
+	placed.append(voz.global_position)
+	placed.append(tobias.global_position)
 	placed.append(altar.global_position)
 	for c in chests:
 		placed.append(c.global_position)
@@ -383,6 +409,7 @@ func _start_night() -> void:
 		spawn_queue = int(spawn_queue * 1.5)
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
+	_update_caravan()
 	if BOSS_NIGHTS.has(day):
 		_spawn_boss(BOSS_NIGHTS[day])
 		hud.show_message("Noite %d\n%s emergiu da névoa!" % [day, colossus.boss_name()], 5.0)
@@ -399,6 +426,7 @@ func _start_day() -> void:
 	for c in chests:
 		c.refill()
 	_populate_camps()
+	_update_caravan()
 	Save.save_season(self)
 	var extra := "Reforce a vila."
 	if BOSS_NIGHTS.has(day):
@@ -560,7 +588,10 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 func _nearest_station(who) -> Node3D:
 	var best: Node3D = null
 	var best_d := INTERACT_RANGE
-	for n in [forge, altar, bell] + chests:
+	var stations: Array = [forge, altar, bell, ilda, voz] + chests
+	if tobias.visible:
+		stations.append(tobias)
+	for n in stations:
 		var d: float = Util.flat_dist(who.global_position, n.global_position) - float(n.hit_radius)
 		if d < best_d:
 			best_d = d
@@ -586,6 +617,8 @@ func interact(who) -> void:
 			hud.toast(msg)
 		else:
 			_open_bell()
+	elif st != null and st.is_in_group("npcs"):
+		_talk(st)
 	elif st != null and st.is_in_group("chests"):
 		var found: String = st.open_chest()
 		if found != "":
@@ -726,6 +759,8 @@ func _update_hud() -> void:
 		hud.set_prompt("E: tocar o sino reforjado")
 	elif st == bell:
 		hud.set_prompt("E: melhorar o Sino-Brasa")
+	elif st != null and st.is_in_group("npcs"):
+		hud.set_prompt("E: falar com %s" % st.npc_name())
 	elif st != null and st.is_in_group("chests"):
 		hud.set_prompt("E: abrir o baú" if not st.opened else "Baú vazio")
 	else:
@@ -916,3 +951,90 @@ func _pick_color(id: String) -> void:
 	Save.account["cor"] = "" if Save.account.get("cor", "") == id else id
 	Save.save_account()
 	_open_memories()
+
+
+# ---------------------------------------------------------------- personagens (Ilda, Tobias, Voz do Poço)
+
+## A Caravana do Sal aparece a cada dois dias, só de dia, perto da ponte do Bosque Alto.
+func _update_caravan() -> void:
+	var here := not is_night and day % 2 == 0
+	if here and not tobias.visible:
+		contract_done = false
+	tobias.visible = here
+	var col: CollisionShape3D = tobias.get_child(0)
+	col.disabled = not here
+	var a := deg_to_rad(45.0)
+	tobias.global_position = Vector3(cos(a), 0, sin(a)) * (PLATEAU_RADIUS - 6.0) + Vector3(2.5, 0, -2.5)
+
+
+func _talk(npc) -> void:
+	match npc.kind:
+		"ilda":
+			_talk_ilda()
+		"tobias":
+			_open_caravan()
+		"voz":
+			_talk_voz()
+
+
+func _talk_ilda() -> void:
+	# ilda_heard guarda quantos fragmentos ela já comentou (-1 = nunca conversou).
+	var text: String
+	if ilda_heard < 0:
+		text = Dialogos.ILDA["inicio"]
+	elif Game.fragments > ilda_heard:
+		text = Dialogos.ILDA[mini(Game.fragments, 4)]
+	else:
+		text = Dialogos.ILDA_EXTRA[rng.randi_range(0, Dialogos.ILDA_EXTRA.size() - 1)]
+	ilda_heard = Game.fragments
+	menu.open("Mestra Ilda Ferroa", text, [_opt("Até mais, Mestra.", true, Callable())])
+
+
+func _talk_voz() -> void:
+	var key := 5 if state == "won" else mini(Game.fragments, 4)
+	var text: String = "\"%s\"" % Dialogos.VOZ[key]
+	var options: Array = []
+	if blessing_day != day:
+		options.append(_opt("Pedir a bênção do Eco (+25% de dano até o amanhecer)", true, _bless))
+	else:
+		text += "\n\nVocê já recebeu a bênção hoje."
+	options.append(_opt("Ir embora", true, Callable()))
+	menu.open("A Voz do Poço", text, options)
+
+
+func _bless() -> void:
+	blessing_day = day
+	player.blessing_day = day
+	Fx.play("sal")
+	hud.toast("O eco sussurra seu nome. Seus golpes ficam mais fortes até o amanhecer.")
+
+
+func _open_caravan(greet: bool = true) -> void:
+	var text := ""
+	if greet:
+		text = Dialogos.TOBIAS[rng.randi_range(0, Dialogos.TOBIAS.size() - 1)]
+	var options: Array = []
+	for t in Dialogos.TRADES:
+		var give: Dictionary = t[0]
+		var get_: Dictionary = t[1]
+		options.append(_opt("Trocar %s por %s" % [Game.cost_str(give), Game.cost_str(get_)], Game.can_pay(give), _trade.bind(give, get_)))
+	var c: Array = Dialogos.CONTRACT
+	if not contract_done:
+		options.append(_opt("Contrato: entregar %s e receber %s" % [Game.cost_str(c[0]), Game.cost_str(c[1])], Game.can_pay(c[0]), _trade.bind(c[0], c[1], true)))
+	else:
+		options.append(_opt("Contrato desta visita já cumprido", false, Callable()))
+	options.append(_opt("Até a próxima, Tobias.", true, Callable()))
+	menu.open("Caravana do Sal", text, options)
+
+
+func _trade(give: Dictionary, get_: Dictionary, is_contract: bool = false) -> void:
+	if not Game.pay_cost(give):
+		hud.toast("Falta material.")
+		return
+	for k in get_:
+		Game.add(k, int(get_[k]))
+	if is_contract:
+		contract_done = true
+	Fx.play("bau")
+	hud.toast("Negócio fechado: %s." % Game.cost_str(get_))
+	_open_caravan(false)

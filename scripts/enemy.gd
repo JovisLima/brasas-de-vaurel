@@ -16,6 +16,7 @@ const KINDS := {
 	"rastejante": {"vida": 30.0, "vel": Vector2(5.0, 5.8), "dano": 5.0, "alcance": 1.0, "raio": 0.45, "intervalo": 0.8, "preparo": 0.15, "aggro": 10.0, "escala": 0.7, "cor": Color(0.26, 0.2, 0.17), "brasa": 1},
 	"cuspidor": {"vida": 45.0, "vel": Vector2(2.6, 3.0), "dano": 10.0, "alcance": 8.0, "raio": 0.6, "intervalo": 2.4, "preparo": 0.55, "aggro": 12.0, "escala": 1.0, "cor": Color(0.3, 0.18, 0.26), "brasa": 2},
 	"bruto": {"vida": 170.0, "vel": Vector2(2.2, 2.6), "dano": 20.0, "alcance": 1.6, "raio": 0.9, "intervalo": 1.6, "preparo": 0.45, "aggro": 7.0, "escala": 1.5, "cor": Color(0.16, 0.15, 0.15), "brasa": 3},
+	"pavio": {"vida": 50.0, "vel": Vector2(3.6, 4.0), "dano": 6.0, "alcance": 1.2, "raio": 0.5, "intervalo": 1.2, "preparo": 0.3, "aggro": 5.0, "escala": 0.95, "cor": Color(0.55, 0.5, 0.45), "brasa": 2},
 	"lodinho": {"vida": 70.0, "vel": Vector2(3.0, 3.6), "dano": 7.0, "alcance": 1.1, "raio": 0.55, "intervalo": 1.0, "preparo": 0.2, "aggro": 9.0, "escala": 0.8, "cor": Color(0.3, 0.26, 0.16), "brasa": 1},
 	# colossos (chefes): ver boss.gd
 	"carapacu": {"vida": 1500.0, "vel": Vector2(1.7, 1.7), "dano": 45.0, "alcance": 2.2, "raio": 2.0, "intervalo": 2.6, "preparo": 0.8, "aggro": 5.0, "escala": 3.0, "cor": Color(0.33, 0.27, 0.2), "brasa": 12, "chefe": true},
@@ -98,6 +99,10 @@ func _ready() -> void:
 		"cuspidor":
 			# bolsa de brasa inchada na garganta
 			Util.mesh(visual, Util.sphere(0.32), Color(0.9, 0.35, 0.15), Vector3(0, 1.0, -0.35), 2.0)
+		"pavio":
+			# humano encapuzado com um apagador de vela na mão
+			Util.mesh(visual, Util.cyl(0.0, 0.5, 0.7, 8), Color(0.25, 0.22, 0.2), Vector3(0, 1.75, 0))
+			Util.mesh(visual, Util.box(Vector3(0.08, 0.08, 1.0)), Color(0.4, 0.4, 0.42), Vector3(0.4, 1.0, -0.4))
 		"bruto":
 			for side in [-1.0, 1.0]:
 				Util.mesh(visual, Util.box(Vector3(0.45, 1.1, 0.45)), base_color, Vector3(0.95 * side, 1.1, 0))
@@ -207,6 +212,17 @@ func _pick_target() -> Node3D:
 			best = p
 	if best != null or is_guard:
 		return best
+	# Ordem do Pavio Apagado: vai direto apagar as torres
+	if kind == "pavio":
+		best_d = INF
+		for s in get_tree().get_nodes_in_group("structures"):
+			if s.kind == "torre" and s.extinguished_left <= 0.0:
+				var d: float = Util.flat_dist(s.global_position, global_position)
+				if d < best_d:
+					best_d = d
+					best = s
+		if best != null:
+			return best
 	# construções no caminho (muros que bloqueiam a passagem)
 	best_d = 2.5
 	for s in get_tree().get_nodes_in_group("structures"):
@@ -255,7 +271,11 @@ func _strike() -> void:
 	if _alive(target):
 		var d: float = Util.flat_dist(target.global_position, global_position) - float(target.hit_radius)
 		if d < reach + 0.6:
-			target.take_damage(damage, self)
+			if kind == "pavio" and "extinguished_left" in target and target.kind == "torre":
+				target.extinguish(15.0)
+				retarget_cd = 0.0
+			else:
+				target.take_damage(damage, self)
 
 
 ## Cospe uma bola de brasa em arco; fere quem estiver perto do ponto de queda.
