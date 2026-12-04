@@ -1,0 +1,23 @@
+; Brasas de Vaurel — configuração do projeto Godot 4.6
+
+config_version=5
+
+[application]
+
+config/name="Brasas de Vaurel"
+config/description="Sobrevivência coop sobre chapadas num mar de névoa."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.6", "Forward Plus")
+
+[autoload]
+
+Game="*res://scripts/game.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=2

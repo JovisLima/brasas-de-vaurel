@@ -1,0 +1,89 @@
+## Interface: dia/noite, vida, estoque, avisos e ajuda de controles.
+extends CanvasLayer
+
+var status: Label
+var stock_label: Label
+var boss_label: Label
+var help: Label
+var message: Label
+var toast_label: Label
+var message_left := 0.0
+var toast_left := 0.0
+
+
+func _ready() -> void:
+	status = _label(22)
+	status.position = Vector2(16, 12)
+	stock_label = _label(20)
+	stock_label.position = Vector2(16, 72)
+	boss_label = _label(24)
+	boss_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 16)
+	boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	boss_label.add_theme_color_override("font_color", Color(1.0, 0.7, 0.45))
+
+	help = _label(16)
+	help.text = "WASD mover  ·  Espaço ou clique: atacar e coletar  ·  B: muro (%s)  ·  T: torre-brasa (%s)  ·  R: reiniciar" % [Game.cost_text("muro"), Game.cost_text("torre")]
+	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
+	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	help.modulate = Color(1, 1, 1, 0.85)
+
+	message = _label(34)
+	message.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	message.offset_bottom = -180.0
+
+	toast_label = _label(20)
+	toast_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	toast_label.offset_bottom = -60.0
+	toast_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.6))
+
+	Game.stock_changed.connect(_refresh_stock)
+	_refresh_stock()
+
+
+func _label(size: int) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	l.add_theme_constant_override("outline_size", 6)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(l)
+	return l
+
+
+func _process(delta: float) -> void:
+	if message_left > 0.0:
+		message_left -= delta
+		if message_left <= 0.0:
+			message.text = ""
+	if toast_left > 0.0:
+		toast_left -= delta
+		if toast_left <= 0.0:
+			toast_label.text = ""
+
+
+func _refresh_stock() -> void:
+	stock_label.text = "Madeira %d    Pedra %d    Brasa %d" % [Game.stock["madeira"], Game.stock["pedra"], Game.stock["brasa"]]
+
+
+func set_status(text: String) -> void:
+	status.text = text
+
+
+func set_boss(text: String) -> void:
+	boss_label.text = text
+
+
+## Mensagem grande no centro. duration <= 0 deixa fixa.
+func show_message(text: String, duration: float = 4.0) -> void:
+	message.text = text
+	message_left = duration
+
+
+func toast(text: String) -> void:
+	toast_label.text = text
+	toast_left = 2.0

@@ -1,0 +1,93 @@
+## Construções da vila: muro (bloqueia) e torre-brasa (atira nos Enfumados).
+extends StaticBody3D
+
+const Util = preload("res://scripts/util.gd")
+
+const TOWER_RANGE := 13.0
+const TOWER_DAMAGE := 18.0
+const TOWER_INTERVAL := 0.9
+
+var kind := "muro"
+var main
+var max_health := 220.0
+var health := 220.0
+var hit_radius := 1.0
+var body_mesh: MeshInstance3D
+var base_color := Color.WHITE
+var fire_cd := 0.0
+
+
+func _ready() -> void:
+	add_to_group("village")
+	add_to_group("structures")
+	if kind == "muro":
+		base_color = Color(0.52, 0.37, 0.22)
+		body_mesh = Util.mesh(self, Util.box(Vector3(2.4, 1.6, 0.5)), base_color, Vector3(0, 0.8, 0))
+		for i in 3:
+			Util.mesh(self, Util.cyl(0.0, 0.14, 0.6, 6), Color(0.6, 0.45, 0.28), Vector3(-0.8 + 0.8 * i, 1.9, 0))
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(2.4, 1.6, 0.5)
+		Util.collider(self, shape, Vector3(0, 0.8, 0))
+		hit_radius = 1.0
+	else:
+		max_health = 150.0
+		base_color = Color(0.45, 0.44, 0.42)
+		body_mesh = Util.mesh(self, Util.cyl(0.55, 0.8, 3.0), base_color, Vector3(0, 1.5, 0))
+		Util.mesh(self, Util.sphere(0.42), Color(1.0, 0.5, 0.15), Vector3(0, 3.35, 0), 3.0)
+		var light := OmniLight3D.new()
+		light.light_color = Color(1.0, 0.55, 0.2)
+		light.omni_range = 8.0
+		light.position = Vector3(0, 3.4, 0)
+		add_child(light)
+		var shape := CylinderShape3D.new()
+		shape.radius = 0.8
+		shape.height = 3.0
+		Util.collider(self, shape, Vector3(0, 1.5, 0))
+		hit_radius = 0.8
+	health = max_health
+	scale = Vector3(0.2, 0.2, 0.2)
+	create_tween().tween_property(self, "scale", Vector3.ONE, 0.2)
+
+
+func _physics_process(delta: float) -> void:
+	if kind != "torre":
+		return
+	fire_cd -= delta
+	if fire_cd > 0.0:
+		return
+	var best: Node3D = null
+	var best_d := TOWER_RANGE
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var d := Util.flat_dist(global_position, e.global_position)
+		if d < best_d:
+			best_d = d
+			best = e
+	if best != null:
+		fire_cd = TOWER_INTERVAL
+		_shoot(best)
+
+
+func _shoot(target: Node3D) -> void:
+	var bolt := Util.mesh(main, Util.sphere(0.2), Color(1.0, 0.55, 0.2), Vector3.ZERO, 4.0)
+	bolt.global_position = global_position + Vector3(0, 3.35, 0)
+	var tw := bolt.create_tween()
+	tw.tween_property(bolt, "global_position", target.global_position + Vector3(0, 1.0, 0), 0.18)
+	tw.tween_callback(_bolt_hit.bind(bolt, target))
+
+
+func _bolt_hit(bolt, target) -> void:
+	if is_instance_valid(target):
+		target.take_hit(TOWER_DAMAGE, self)
+	if is_instance_valid(bolt):
+		bolt.queue_free()
+
+
+func take_damage(amount: float, _from: Node3D = null) -> void:
+	if health <= 0.0:
+		return
+	health -= amount
+	Util.flash(body_mesh, base_color)
+	if health <= 0.0:
+		remove_from_group("village")
+		remove_from_group("structures")
+		queue_free()
