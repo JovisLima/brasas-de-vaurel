@@ -136,6 +136,20 @@ func _run() -> void:
 	await get_tree().create_timer(0.3).timeout
 	await _shot(out_dir, "3i_fogueira")
 	main.menu.close()
+	# emotes e marcas no mapa
+	main.player.global_position = Vector3(0, 1, 14)
+	await get_tree().create_timer(1.2).timeout
+	main.comunicacao._espera = 0.0
+	main.comunicacao.pedir_emote(2)
+	main.comunicacao._espera = 0.0
+	main.comunicacao.pedir_ping(Vector3(6, 1, 9))
+	var en_pg = main._make_enemy("enfumado", Vector3(-7, 0.3, 10))
+	en_pg.set_physics_process(false)
+	main.comunicacao._espera = 0.0
+	main.comunicacao.pedir_ping(Vector3(-7, 1, 10))
+	await get_tree().create_timer(0.4).timeout
+	await _shot(out_dir, "3j_emote_ping")
+	en_pg.queue_free()
 	main.player.global_position = Vector3(0, 1, 6)
 	main.phase_left = 0.01
 	await get_tree().create_timer(9.0).timeout

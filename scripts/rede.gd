@@ -211,6 +211,13 @@ func teleportar(pos: Vector3) -> void:
 		main.player.velocity = Vector3.ZERO
 
 
+## Emote ou marca no mapa de algum jogador, repassado pelo anfitrião.
+@rpc("authority", "reliable")
+func sinal(tipo: String, peer: int, args: Array) -> void:
+	if main != null and is_instance_valid(main):
+		main.comunicacao.aplicar(tipo, peer, args)
+
+
 @rpc("authority", "reliable")
 func som(nome: String, volume: float) -> void:
 	Fx.play(nome, volume)

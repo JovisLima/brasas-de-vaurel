@@ -108,6 +108,16 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.31: emotes e marcas no mapa
+
+Para o grupo se entender no coop sem voz:
+
+- **1 a 4:** balão sobre o personagem: "Aqui!", "Socorro!", "Vamos!", "Valeu!". No controle, use o direcional para a esquerda, para baixo e para a direita.
+- **V ou botão do meio do mouse:** marca o chão onde está o cursor, até 60 m. No controle, use o direcional para cima, e a marca cai à frente do personagem.
+- A marca mostra quem marcou e dura 7 s. Se houver Enfumado a menos de 7 m, ela vira "Perigo!" em vermelho. Senão, fica "Venham aqui!" em amarelo.
+- As marcas também piscam no minimapa.
+- No coop, quem pede manda para o anfitrião, que repassa para todos.
+
 ## Protótipo 0.30: Desafio da Semana
 
 No menu principal: **Desafio da Semana**. No coop, o anfitrião começa pelo menu da partida coop.

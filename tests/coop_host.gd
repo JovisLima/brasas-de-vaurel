@@ -77,6 +77,10 @@ func _run() -> void:
 	main.pesca.cozinhar("caldo")
 	check(main.player.refeicao == "caldo" and c.refeicao == "caldo", "banquete vale para o anfitrião e o convidado")
 	check(await ate(func(): return c.montado and main.montarias.de(c.peer_id, true) != null, 30.0), "convidado doma e monta um Brasalisco")
+	check(await ate(func(): return main.comunicacao.balao_de(c) != null and main.comunicacao.balao_de(c).text == "Vamos!", 20.0), "emote do convidado aparece no anfitrião")
+	check(await ate(func(): return main.comunicacao.pings.any(func(pg): return pg["quem"] == c.peer_id), 10.0), "marca do convidado aparece no anfitrião")
+	main.comunicacao._espera = 0.0
+	main.comunicacao.pedir_ping(main.player.global_position + Vector3(4, 0, 0))
 	main.masmorra.abrir()
 	check(await ate(func(): return main.masmorra.dentro(c.alvo_pos), 30.0), "convidado desce na Fenda na Névoa")
 	await wait(3.0)  # o convidado confere o Guardião antes do anoitecer fechar a Fenda

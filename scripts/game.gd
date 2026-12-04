@@ -253,6 +253,11 @@ const ACTIONS := {
 	"build_trap": [KEY_G],
 	"dash": [KEY_SHIFT],
 	"montar": [KEY_F],
+	"emote_1": [KEY_1],
+	"emote_2": [KEY_2],
+	"emote_3": [KEY_3],
+	"emote_4": [KEY_4],
+	"ping": [KEY_V],
 	"restart": [KEY_R],
 }
 
@@ -262,6 +267,7 @@ const JOY_BUTTONS := [
 	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
 	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["dash", JOY_BUTTON_RIGHT_STICK],
 	["montar", JOY_BUTTON_LEFT_STICK],
+	["ping", JOY_BUTTON_DPAD_UP], ["emote_1", JOY_BUTTON_DPAD_LEFT], ["emote_2", JOY_BUTTON_DPAD_DOWN], ["emote_3", JOY_BUTTON_DPAD_RIGHT],
 ]
 const JOY_AXES := [
 	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
@@ -294,6 +300,9 @@ func _ready() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	InputMap.action_add_event("attack", click)
+	var meio := InputEventMouseButton.new()
+	meio.button_index = MOUSE_BUTTON_MIDDLE
+	InputMap.action_add_event("ping", meio)
 	if not InputMap.has_action("pause"):
 		InputMap.add_action("pause")
 	var esc := InputEventKey.new()

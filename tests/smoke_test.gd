@@ -535,6 +535,31 @@ func _run() -> void:
 	des.ativar("")
 	check(not des.tem("sem_muros") and main.duracao_dia() == main.DAY_LENGTH, "temporada normal sem regras de desafio")
 
+	# emotes e ping no mapa
+	var com = main.comunicacao
+	com._espera = 0.0
+	com.pedir_emote(1)
+	check(com.balao_de(p) != null and com.balao_de(p).text == "Socorro!", "emote mostra um balão sobre o jogador")
+	com.pedir_emote(2)
+	check(com.balao_de(p).text == "Socorro!", "emotes têm uma espera curta")
+	com._espera = 0.0
+	com.pedir_ping(p.global_position + Vector3(5, 0, 0))
+	check(com.pings.size() == 1 and com.pings[0]["tipo"] == "aqui", "marcar um ponto no mapa")
+	var alvo_pg = main._make_enemy("enfumado", Vector3(30, 0.3, 0))
+	alvo_pg.set_physics_process(false)
+	com._espera = 0.0
+	com.pedir_ping(Vector3(31, 0, 0))
+	check(com.pings.size() == 2 and com.pings[1]["tipo"] == "perigo", "marca perto de Enfumado vira Perigo!")
+	alvo_pg.queue_free()
+	var cur: Vector3 = com.ponto_do_cursor()
+	check(Util.flat_dist(cur, p.global_position) <= com.ALCANCE_PING + 0.1, "marca fica ao alcance do jogador")
+	for pg in com.pings:
+		pg["t"] = 0.05
+	await wait(0.2)
+	check(com.pings.is_empty(), "marcas somem depois de alguns segundos")
+	await wait(2.6)
+	check(com.balao_de(p) == null, "balão some sozinho")
+
 	# noite com ondas
 	main.phase_left = 0.01
 	await wait(1.5)

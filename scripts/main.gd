@@ -10,6 +10,7 @@ const MontariasScript = preload("res://scripts/montarias.gd")
 const MasmorraScript = preload("res://scripts/masmorra.gd")
 const PescaScript = preload("res://scripts/pesca.gd")
 const DesafioScript = preload("res://scripts/desafio.gd")
+const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const ResourceScript = preload("res://scripts/resource_node.gd")
 const BellScript = preload("res://scripts/bell.gd")
@@ -114,6 +115,8 @@ var masmorra
 var pesca
 ## Desafio da Semana (regras especiais e placar local).
 var desafio
+## Emotes e marcas no mapa.
+var comunicacao
 ## Combos entre ofícios feitos nesta partida.
 var combos_feitos := 0
 ## Névoa que Sobe: tudo além deste raio (a partir do centro da vila) foi engolido pela névoa.
@@ -292,6 +295,9 @@ func _ready() -> void:
 	pesca = PescaScript.new()
 	pesca.main = self
 	add_child(pesca)
+	comunicacao = ComunicacaoScript.new()
+	comunicacao.main = self
+	add_child(comunicacao)
 
 	_build_walls()
 	_scatter_resources()
@@ -2476,6 +2482,10 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			montarias.desmontar(p)
 		"pescou":
 			pesca.receber(String(args[0]))
+		"emote":
+			comunicacao.difundir("emote", id, [int(args[0])])
+		"ping":
+			comunicacao.difundir("ping", id, [args[0]])
 		"cair":
 			p.global_position = p.spawn_point
 			p.take_damage(25.0)

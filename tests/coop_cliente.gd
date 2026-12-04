@@ -153,6 +153,13 @@ func _run() -> void:
 		main.menu.close()
 		p._pedir_montaria("montar")
 		check(await ate(func(): return p.montado, 10.0), "convidado monta (F)")
+	# emotes e ping
+	main.comunicacao._espera = 0.0
+	main.comunicacao.pedir_emote(2)
+	check(await ate(func(): return main.comunicacao.balao_de(p) != null, 10.0), "emote do convidado volta do anfitrião para ele mesmo")
+	main.comunicacao._espera = 0.0
+	main.comunicacao.pedir_ping(p.global_position + Vector3(3, 0, 0))
+	check(await ate(func(): return main.comunicacao.pings.any(func(pg): return pg["quem"] == 1), 15.0), "marca do anfitrião aparece no convidado")
 	# masmorra: desce na Fenda que o anfitrião abriu
 	check(await ate(func(): return main.masmorra.aberta() and main.masmorra.entrada.visible, 15.0), "Fenda na Névoa aparece no convidado")
 	p.global_position = main.masmorra.entrada_pos + Vector3(0, 0.5, 0)
