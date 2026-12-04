@@ -114,6 +114,42 @@ func _run() -> void:
 	check(not main.tutorial.ativo() and bool(Save.account.get("tutorial", false)) and not main.hud.objetivo.visible, "tutorial termina ao tocar o sino")
 	await wait(0.1)
 	check(Musica.faixa == "dia", "música do dia")
+	# eventos aleatórios
+	var dia0: int = main.day
+	main.day = 5
+	var vistos := {}
+	var anterior := ""
+	var repetiu := false
+	for i in 60:
+		main._sortear_evento("dia")
+		if main.evento != "":
+			vistos[main.evento] = true
+			repetiu = repetiu or main.evento == anterior
+			anterior = main.evento
+	check(vistos.size() == 3 and not repetiu and vistos.keys().all(func(x): return Game.EVENTOS[x]["fase"] == "dia"), "sorteio de eventos do dia")
+	main.day = dia0
+	main.definir_evento("caravana")
+	check(main.tobias.visible and main.day % 2 == 1, "Caravana Fora de Hora traz o Tobias em dia ímpar")
+	main.definir_evento("colheita")
+	var arv = null
+	for r in get_tree().get_nodes_in_group("hittable"):
+		if r.is_in_group("recursos") and r.kind == "madeira" and r.hits_left > 0:
+			arv = r
+			break
+	var m0 := int(Game.stock["madeira"])
+	arv.take_hit(1.0, p)
+	check(int(Game.stock["madeira"]) == m0 + int(p.gather) * 2, "Colheita Farta dobra a coleta")
+	main.is_night = true
+	main.definir_evento("lua_cinza")
+	var forte = main._make_enemy("enfumado", Vector3(0, 0.3, -24))
+	main.definir_evento("")
+	var normal = main._make_enemy("enfumado", Vector3(2, 0.3, -24))
+	check(is_equal_approx(forte.max_health, normal.max_health * 1.3), "Lua de Cinza fortalece os Enfumados")
+	forte.queue_free()
+	normal.queue_free()
+	main.is_night = false
+	main._update_caravan()
+	check(not main.tobias.visible, "sem evento, Tobias só vem em dia par")
 	main._open_forge(p, "armadura")
 	check(main.menu.title_label.text.contains("Nena"), "Nena Couraça vende armaduras")
 	main.menu.close()

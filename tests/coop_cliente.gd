@@ -123,6 +123,7 @@ func _run() -> void:
 	check(await ate(func(): return not main.estruturas_rede.is_empty(), 10.0), "muro construído aparece no convidado")
 	await _foto("coop_convidado")
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
+	check(await ate(func(): return main.evento == "calmaria", 10.0), "evento aleatório chega do anfitrião")
 	print("")
 	Rede.sair()
 	if failures.is_empty():

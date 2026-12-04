@@ -108,6 +108,23 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.18: eventos aleatórios
+
+A partir do dia 2, cada dia (45% de chance) e cada noite sem colosso (35%) pode trazer um evento. Assim, cada temporada sai diferente. O mesmo evento nunca vem duas vezes seguidas. O nome do evento aparece no HUD.
+
+| Evento | Quando | Efeito |
+| --- | --- | --- |
+| Colheita Farta | dia | Árvores e pedras rendem o dobro. |
+| Vento de Cauda | dia | Todos andam 20% mais rápido. |
+| Caravana Fora de Hora | dia | Tobias chega mesmo em dia ímpar, com contrato novo. |
+| Maré de Névoa | noite | Vem metade a mais de Enfumados, mas cada um deixa +1 brasa. |
+| Lua de Cinza | noite | Os Enfumados têm +30% de vida, mas a noite é 25% mais curta. |
+| Calmaria | noite | Vem metade dos Enfumados. |
+
+- Os eventos ficam em `Game.EVENTOS`, para ajustar ou criar novos.
+- O evento do dia fica salvo junto com a temporada.
+- No coop, o anfitrião sorteia o evento e todos recebem o mesmo.
+
 ## Protótipo 0.17: tutorial no hub
 
 - Nova personagem na vila: **Pipa Faísca**, aprendiz da Mestra Ilda.

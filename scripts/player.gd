@@ -154,6 +154,8 @@ func _physics_process(delta: float) -> void:
 		facing = dir.normalized()
 		visual.rotation.y = Util.yaw_for(facing)
 	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (0.5 if slow_left > 0.0 else 1.0)
+	if main != null and main.evento == "vento":
+		spd *= 1.2
 	velocity.x = dir.x * spd
 	velocity.z = dir.z * spd
 	# gancho de escalada (recompensa do Tecelão): avanço curto com Shift

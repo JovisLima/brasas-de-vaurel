@@ -75,6 +75,8 @@ func take_hit(_amount: float, from: Node3D) -> void:
 			if from.main != null:
 				from.main.hud.toast("O sal-cristal só quebra com ferramenta de pedra ou melhor.")
 			return
+	if from != null and "main" in from and from.main != null and from.main.evento == "colheita":
+		amount *= 2
 	hits_left -= 1
 	var chip := Color(0.55, 0.38, 0.2) if kind == "madeira" else base_color
 	Fx.play(kind)

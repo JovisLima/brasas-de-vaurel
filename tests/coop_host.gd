@@ -72,6 +72,7 @@ func _run() -> void:
 	await _foto("coop_anfitriao")
 	main.phase_left = 0.01
 	check(await ate(func(): return main.is_night, 5.0), "anoitece")
+	main.definir_evento("calmaria")
 	# o convidado sai sozinho no fim do teste dele
 	check(await ate(func(): return main.remotos.is_empty(), 40.0), "convidado sai e o personagem dele some")
 	_fim()

@@ -125,6 +125,19 @@ const OFICINAS := {
 }
 
 ## Treino dos vigias (todos juntos). Índice 0 = nível 1.
+## Eventos aleatórios: cada temporada sorteia alguns dias e noites diferentes (a partir do dia 2).
+## "fase": quando pode acontecer. Noites de colosso não têm evento.
+const EVENTOS := {
+	"colheita": {"nome": "Colheita Farta", "fase": "dia", "desc": "Árvores e pedras rendem o dobro hoje."},
+	"vento": {"nome": "Vento de Cauda", "fase": "dia", "desc": "Todos andam 20% mais rápido hoje."},
+	"caravana": {"nome": "Caravana Fora de Hora", "fase": "dia", "desc": "Tobias Quatro-Pés chegou hoje, com contrato novo."},
+	"mare": {"nome": "Maré de Névoa", "fase": "noite", "desc": "Metade a mais de Enfumados, mas cada um deixa +1 brasa."},
+	"lua_cinza": {"nome": "Lua de Cinza", "fase": "noite", "desc": "Enfumados com +30% de vida, mas a noite é 25% mais curta."},
+	"calmaria": {"nome": "Calmaria", "fase": "noite", "desc": "A névoa está mansa: metade dos Enfumados esta noite."},
+}
+const CHANCE_EVENTO_DIA := 0.45
+const CHANCE_EVENTO_NOITE := 0.35
+
 const TREINO_VIGIAS := [
 	{"nome": "Recrutas", "vida": 140.0, "dano": 14.0, "custo": {}},
 	{"nome": "Veteranos", "vida": 220.0, "dano": 22.0, "custo": {"madeira": 10, "pedra": 10, "brasa": 6}, "desc": "Elmo, ombreiras e escudo de ferro."},

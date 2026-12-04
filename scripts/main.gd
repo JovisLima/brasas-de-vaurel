@@ -85,6 +85,9 @@ var ilda
 var tobias
 var pipa
 var tutorial
+## Evento aleatório do dia ou da noite atual ("" = nenhum). Ver Game.EVENTOS.
+var evento := ""
+var _ultimo_evento := ""
 var voz
 var ilda_heard := -1
 var contract_done := false
@@ -645,10 +648,20 @@ func _start_night() -> void:
 		spawn_queue = int(spawn_queue * 1.5)
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
+	_sortear_evento("noite")
+	match evento:
+		"mare":
+			spawn_queue = int(spawn_queue * 1.5)
+		"lua_cinza":
+			phase_left = NIGHT_LENGTH * 0.75
+		"calmaria":
+			spawn_queue = maxi(1, spawn_queue / 2)
 	_update_caravan()
 	if BOSS_NIGHTS.has(day):
 		_spawn_boss(BOSS_NIGHTS[day])
 		hud.show_message("Noite %d\n%s emergiu da névoa em %s, a %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa." % [day, colossus.boss_name(), NINHOS[ninho_atual]["nome"], rumo(Vector3.ZERO, colossus.global_position)], 6.0)
+	elif evento != "":
+		hud.show_message("Noite %d\n%s" % [day, texto_evento()], 6.0)
 	else:
 		hud.show_message("Noite %d\nOs Enfumados sobem da névoa!" % day, 4.0)
 
@@ -664,6 +677,7 @@ func _start_day() -> void:
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.levantar()
 	_populate_camps()
+	_sortear_evento("dia")
 	_update_caravan()
 	Save.save_season(self)
 	var extra := "Reforce a vila."
@@ -671,7 +685,40 @@ func _start_day() -> void:
 		extra = "Esta noite vem algo grande."
 	elif BOSS_NIGHTS.has(day + 1):
 		extra = "A névoa está inquieta. Amanhã vem algo grande."
-	hud.show_message("Dia %d de %d\n%s" % [day, FINAL_NIGHT, extra], 4.0)
+	if evento != "":
+		extra = texto_evento() + "\n" + extra
+	hud.show_message("Dia %d de %d\n%s" % [day, FINAL_NIGHT, extra], 6.0 if evento != "" else 4.0)
+
+
+## Sorteia (ou não) o evento da fase que começa. Nunca repete o anterior; noite de colosso fica sem evento.
+func _sortear_evento(fase: String) -> void:
+	evento = ""
+	if day < 2 or (fase == "noite" and BOSS_NIGHTS.has(day)):
+		return
+	var chance := Game.CHANCE_EVENTO_DIA if fase == "dia" else Game.CHANCE_EVENTO_NOITE
+	if rng.randf() >= chance:
+		return
+	var opcoes: Array = []
+	for id in Game.EVENTOS:
+		if Game.EVENTOS[id]["fase"] == fase and id != _ultimo_evento:
+			opcoes.append(id)
+	if opcoes.is_empty():
+		return
+	definir_evento(opcoes[rng.randi() % opcoes.size()])
+
+
+func definir_evento(id: String) -> void:
+	evento = id
+	if id != "":
+		_ultimo_evento = id
+	_update_caravan()
+
+
+func texto_evento() -> String:
+	if evento == "" or not Game.EVENTOS.has(evento):
+		return ""
+	var ev: Dictionary = Game.EVENTOS[evento]
+	return "Evento: %s. %s" % [ev["nome"], ev["desc"]]
 
 
 func _wave_kind() -> String:
@@ -695,6 +742,11 @@ func _make_enemy(kind: String, pos: Vector3):
 	add_child(e)
 	e.global_position = pos
 	e.died.connect(_on_enemy_died)
+	if is_night and evento == "lua_cinza":
+		e.max_health *= 1.3
+		e.health = e.max_health
+	elif is_night and evento == "mare":
+		e.ember_drop += 1
 	return e
 
 
@@ -1234,6 +1286,8 @@ func _update_hud() -> void:
 	var left := "até o colosso cair" if (is_night and is_instance_valid(colossus)) else "%ds restantes" % int(ceil(phase_left))
 	if preparo:
 		left = "preparação: Baú da Partida e depois o sino"
+	elif evento != "" and Game.EVENTOS.has(evento):
+		left += "  ·  " + String(Game.EVENTOS[evento]["nome"])
 	var skill := "Q pronto" if player.skill_ready() else "Q em %ds" % int(ceil(player.skill_cd))
 	hud.set_status("%s %d de %d  ·  %s  ·  Fragmentos %d/4\nVida %d/%d    Sino-Brasa %d/%d (nível %d)\n%s  ·  %s  ·  %s  ·  %s" % [
 		phase, day, FINAL_NIGHT, left, Game.fragments,
@@ -1406,6 +1460,7 @@ func _apply_save(data: Dictionary) -> void:
 	bau_partida.visible = false
 	espelho.visible = false
 	_set_muralha(int(data.get("muralha", 1)))
+	definir_evento(String(data.get("evento", "")))
 	var of: Dictionary = data.get("oficinas", {})
 	set_oficina("ivo", int(of.get("ivo", 1)))
 	set_oficina("nena", int(of.get("nena", 1)))
@@ -1458,7 +1513,7 @@ func _pick_color(id: String) -> void:
 
 ## A Caravana do Sal aparece a cada dois dias, só de dia, perto da ponte do Bosque Alto.
 func _update_caravan() -> void:
-	var here := not is_night and day % 2 == 0
+	var here := not is_night and (day % 2 == 0 or evento == "caravana")
 	if here and not tobias.visible:
 		contract_done = false
 	tobias.visible = here
@@ -2061,7 +2116,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel,
 		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(),
+		"mundo": assinatura_mundo(), "evento": evento,
 	}
 
 
@@ -2217,6 +2272,11 @@ func _aplicar_inimigos(ini: Array) -> void:
 
 func aplicar_foto_lenta(f: Dictionary) -> void:
 	ultima_foto_lenta = f
+	var ev := String(f.get("evento", ""))
+	if ev != evento:
+		evento = ev
+		if ev != "":
+			hud.toast(texto_evento())
 	Game.unlocks = {}
 	for u in f["unl"]:
 		Game.unlocks[u] = true
