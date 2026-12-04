@@ -53,7 +53,7 @@ func _ready() -> void:
 		luz.light_energy = 0.0
 		luz.position = Vector3(0, 1.0, 0)
 		add_child(luz)
-	_alvo = global_position
+	_alvo = casa
 
 
 func nome() -> String:

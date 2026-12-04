@@ -379,6 +379,7 @@ func _run() -> void:
 	# pets e montarias
 	var bichos: Array = get_tree().get_nodes_in_group("bichos")
 	check(bichos.filter(func(x): return x.especie == "brasalisco").size() == 4 and bichos.filter(func(x): return x.especie == "cogumelo").size() == 4, "Brasaliscos e Cogumelos-Lanterna nas 4 chapadas de fora")
+	check(bichos.all(func(x): return Util.flat_dist(x.global_position, x.casa) < 8.0), "bichos selvagens passeiam perto de casa")
 	var bra = bichos.filter(func(x): return x.especie == "brasalisco")[0]
 	var cog = bichos.filter(func(x): return x.especie == "cogumelo")[0]
 	Game.add("sal", 20)
