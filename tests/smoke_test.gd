@@ -457,6 +457,54 @@ func _run() -> void:
 	check(get_tree().get_nodes_in_group("armas_caidas").size() == armas0, "fechar a Fenda leva o que ficou lá dentro")
 	p.global_position = Vector3(0, 1, 6)
 
+	# pesca e culinária
+	var pes = main.pesca
+	check(pes.pontos.size() == 5 and pes.pontos.all(func(n): return main.plateau_at(n.global_position) != null), "5 pontos de pesca na beira das chapadas")
+	p.global_position = pes.pontos[0].global_position + Vector3(0, 0.5, 0)
+	await wait(0.1)
+	var peixe0 := int(Game.stock["peixe"]) + int(Game.stock["enguia"])
+	p._interagir()
+	check(pes.estado == "esperando" and pes.boia.visible, "lançar a linha no ponto de pesca")
+	p._interagir()
+	check(pes.estado == "" and int(Game.stock["peixe"]) + int(Game.stock["enguia"]) == peixe0, "puxar cedo demais espanta o peixe")
+	p._interagir()
+	pes._t = 0.01
+	await wait(0.1)
+	check(pes.estado == "fisgou" and pes.texto_prompt().contains("FISGOU"), "boia afunda: fisgou")
+	p._interagir()
+	check(pes.estado == "" and int(Game.stock["peixe"]) + int(Game.stock["enguia"]) == peixe0 + 1, "pescar na hora certa põe o peixe no estoque")
+	p._interagir()
+	pes._t = 0.01
+	await wait(0.1)
+	pes._t = 0.01
+	await wait(0.1)
+	check(pes.estado == "", "demorar deixa o peixe escapar")
+	Game.add("peixe", 5)
+	Game.add("enguia", 1)
+	Game.add("sal", 4)
+	Game.add("brasa", 4)
+	p.global_position = pes.fogueira.global_position + Vector3(0, 0.5, 1.4)
+	await wait(0.1)
+	main.interact(p)
+	check(main.menu.is_open and main.menu.title_label.text == "Fogueira da Vila", "menu da Fogueira da Vila")
+	main.menu.close()
+	var dm_esp: float = p.damage_mult()
+	pes.cozinhar("espeto")
+	check(p.refeicao == "espeto" and is_equal_approx(p.damage_mult(), dm_esp * 1.2), "Espeto Salgado: +20% de dano")
+	var vmax0: float = p.max_health
+	pes.cozinhar("torta")
+	check(p.refeicao == "torta" and is_equal_approx(p.max_health, vmax0 * 1.25), "Torta de Enguia-Brasa: +25% de vida máxima (substitui a anterior)")
+	p.refeicao_left = 0.05
+	await wait(0.2)
+	check(p.refeicao == "" and is_equal_approx(p.max_health, vmax0), "refeição acaba com o tempo")
+	pes.cozinhar("caldo")
+	p.health = p.max_health * 0.5
+	var hp_cal: float = p.health
+	await wait(1.0)
+	check(p.health > hp_cal + 2.0, "Caldo de Névoa cura com o tempo")
+	p.comer("", 0.0)
+	p.global_position = Vector3(0, 1, 6)
+
 	# noite com ondas
 	main.phase_left = 0.01
 	await wait(1.5)

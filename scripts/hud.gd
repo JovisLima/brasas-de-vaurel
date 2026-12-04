@@ -101,6 +101,9 @@ func _process(delta: float) -> void:
 
 func _refresh_stock() -> void:
 	stock_label.text = "Madeira %d    Pedra %d    Sal-cristal %d    Brasa %d" % [Game.stock["madeira"], Game.stock["pedra"], Game.stock["sal"], Game.stock["brasa"]]
+	var peixes := int(Game.stock.get("peixe", 0)) + int(Game.stock.get("enguia", 0))
+	if peixes > 0:
+		stock_label.text += "    Peixe %d    Enguia %d" % [int(Game.stock.get("peixe", 0)), int(Game.stock.get("enguia", 0))]
 
 
 func set_status(text: String) -> void:

@@ -3,7 +3,7 @@ extends Node
 
 signal stock_changed
 
-const START_STOCK := {"madeira": 8, "pedra": 0, "sal": 0, "brasa": 0}
+const START_STOCK := {"madeira": 8, "pedra": 0, "sal": 0, "brasa": 0, "peixe": 0, "enguia": 0}
 
 ## Força mínima de coleta para cada material (sal-cristal pede ferramenta de pedra).
 const MIN_GATHER := {"madeira": 1, "pedra": 1, "sal": 3}
@@ -364,7 +364,7 @@ func pay_cost(cost: Dictionary) -> bool:
 	if not can_pay(cost):
 		return false
 	for k in cost:
-		stock[k] = int(stock[k]) - int(cost[k])
+		stock[k] = int(stock.get(k, 0)) - int(cost[k])
 	stock_changed.emit()
 	return true
 

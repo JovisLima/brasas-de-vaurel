@@ -108,6 +108,24 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.29: pesca e culinária
+
+**Pesca:** há um Ponto de Pesca na beira de cada chapada de fora e um ao sul da vila, fora da muralha.
+
+- E lança a linha no mar de névoa. Quando a boia afunda ("FISGOU!"), aperte E de novo em até 1 s.
+- Puxar cedo espanta o peixe, e demorar deixa ele escapar.
+- Vem uma Sardela-da-Névoa (peixe) ou, com 20% de chance, uma Enguia-Brasa (enguia). Os dois vão para o estoque da vila.
+
+**Culinária:** na Fogueira da Vila, o peixe vira banquete para todo o grupo. Uma refeição nova substitui a anterior.
+
+| Receita | Ingredientes | Efeito | Tempo |
+| --- | --- | --- | --- |
+| Caldo de Névoa | 2 peixe, 2 madeira | recupera 3 de vida por segundo | 90 s |
+| Espeto Salgado | 2 peixe, 2 sal-cristal | +20% de dano | 90 s |
+| Torta de Enguia-Brasa | 1 enguia, 1 peixe, 2 brasa | +25% de vida máxima e +15% de velocidade | 120 s |
+
+No coop, cada um pesca no próprio computador e o peixe vai para o estoque comum. O banquete vale para todos.
+
 ## Protótipo 0.28: masmorras na névoa
 
 A partir do dia 2, cada amanhecer tem 55% de chance de abrir uma **Fenda na Névoa** numa chapada de fora (o minimapa mostra um ponto roxo e o HUD conta o tempo).

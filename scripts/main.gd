@@ -8,6 +8,7 @@ const VotacaoScript = preload("res://scripts/votacao.gd")
 const CaravanaScript = preload("res://scripts/caravana.gd")
 const MontariasScript = preload("res://scripts/montarias.gd")
 const MasmorraScript = preload("res://scripts/masmorra.gd")
+const PescaScript = preload("res://scripts/pesca.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const ResourceScript = preload("res://scripts/resource_node.gd")
 const BellScript = preload("res://scripts/bell.gd")
@@ -108,6 +109,8 @@ var caravana
 var montarias
 ## Masmorras na névoa (a Fenda e a caverna do Guardião).
 var masmorra
+## Pesca e culinária (pontos de pesca e Fogueira da Vila).
+var pesca
 ## Combos entre ofícios feitos nesta partida.
 var combos_feitos := 0
 ## Névoa que Sobe: tudo além deste raio (a partir do centro da vila) foi engolido pela névoa.
@@ -275,6 +278,9 @@ func _ready() -> void:
 	masmorra = MasmorraScript.new()
 	masmorra.main = self
 	add_child(masmorra)
+	pesca = PescaScript.new()
+	pesca.main = self
+	add_child(pesca)
 
 	_build_walls()
 	_scatter_resources()
@@ -1207,6 +1213,9 @@ func _nearest_station(who) -> Node3D:
 	for d in get_tree().get_nodes_in_group("armas_caidas"):
 		stations.append(d)
 	stations.append_array(masmorra.estacoes())
+	stations.append(pesca.fogueira)
+	if who == player:
+		stations.append_array(pesca.pontos)
 	var meus: Array = []
 	for b in get_tree().get_nodes_in_group("bichos"):
 		if b.selvagem():
@@ -1247,6 +1256,8 @@ func interact(who) -> void:
 		montarias.interagir(who, st)
 	elif st != null and masmorra.eh_estacao(st):
 		masmorra.interagir(who, st)
+	elif st == pesca.fogueira:
+		pesca.abrir_cozinha(who)
 	elif st != null and st.is_in_group("vigias"):
 		_open_vigias()
 	elif st != null and st.is_in_group("muralha"):
@@ -1504,7 +1515,9 @@ func _update_hud() -> void:
 	var st: Node3D = null
 	if not player.dead:
 		st = _nearest_station(player)
-	if st == forge:
+	if pesca.ativo():
+		hud.set_prompt(pesca.texto_prompt())
+	elif st == forge:
 		hud.set_prompt("E: comprar armas com Ivo Malho")
 	elif st == bau_partida:
 		hud.set_prompt("E: escolher itens para levar")
@@ -1534,6 +1547,10 @@ func _update_hud() -> void:
 		hud.set_prompt("E: abrir o baú" if not st.opened else "Baú vazio")
 	elif st != null and st.is_in_group("bichos"):
 		hud.set_prompt(("E: domar o %s" if st.selvagem() else "E: cuidar do %s") % st.nome())
+	elif st == pesca.fogueira:
+		hud.set_prompt("E: cozinhar um banquete para o grupo")
+	elif st != null and pesca.pontos.has(st):
+		hud.set_prompt("E: pescar na névoa")
 	elif st != null and masmorra.eh_estacao(st):
 		hud.set_prompt({"entrada": "E: descer na Fenda na Névoa", "saida": "E: sair da Fenda", "bau": "E: abrir o baú raro"}[String(st.get_meta("tipo"))])
 	else:
@@ -1550,6 +1567,8 @@ func _update_hud() -> void:
 		left += "  ·  Caravana %d%%" % int(100.0 * caravana.vida / caravana.VIDA)
 	if masmorra.aberta():
 		left += "  ·  Fenda fecha em %ds" % int(ceil(masmorra.resta))
+	if player.refeicao != "":
+		left += "  ·  %s %ds" % [pesca.RECEITAS[player.refeicao]["nome"], int(ceil(player.refeicao_left))]
 	var skill := "Q pronto" if player.skill_ready() else "Q em %ds" % int(ceil(player.skill_cd))
 	hud.set_status("%s %d de %d  ·  %s  ·  Fragmentos %d/4\nVida %d/%d    Sino-Brasa %d/%d (nível %d)\n%s  ·  %s  ·  %s  ·  %s" % [
 		phase, day, FINAL_NIGHT, left, Game.fragments,
@@ -1855,6 +1874,7 @@ const DICAS_PIPA := [
 	"No Altar dos Ofícios você troca de ofício de graça. Cada ofício tem uma habilidade no Q.",
 	"Os vigias da muralha ficam mais fortes se você pagar o treino deles.",
 	"No coop, misture ofícios: um prepara o Enfumado e outro aproveita. Pergunte pelos combos!",
+	"Na beira das chapadas há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!",
 	"Nas chapadas de fora vivem Brasaliscos e Cogumelos-Lanterna. Com um petisco, dá para domar: o Brasalisco você monta com F!",
 ]
 
@@ -2386,6 +2406,8 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 				montarias.alternar(p)
 		"desmontar":
 			montarias.desmontar(p)
+		"pescou":
+			pesca.receber(String(args[0]))
 		"cair":
 			p.global_position = p.spawn_point
 			p.take_damage(25.0)
@@ -2457,7 +2479,7 @@ func mostrar_menu_remoto(titulo: String, texto: String, dados: Array, fechavel: 
 func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
-		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd]
+		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left]
 
 
 func foto_rapida() -> Dictionary:
@@ -2627,6 +2649,11 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 		p.blessing_day = int(d[14])
 		if p == player:
 			p.skill_cd = float(d[15])
+		if d.size() > 17:
+			if String(d[16]) != p.refeicao:
+				p.refeicao = String(d[16])
+				p.apply_loadout()
+			p.refeicao_left = float(d[17])
 	for id in remotos.keys():
 		if not jog.has(id) and not jog.has(str(id)):
 			if is_instance_valid(remotos[id]):

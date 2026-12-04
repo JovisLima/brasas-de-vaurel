@@ -106,6 +106,24 @@ func _run() -> void:
 	await _shot(out_dir, "3g_bau_raro")
 	main.masmorra.fechar()
 	main.menu.close()
+	# pesca na beira da vila e banquete na Fogueira
+	var pes = main.pesca
+	main.player.global_position = pes.pontos[0].global_position + Vector3(0, 1, 0)
+	await get_tree().create_timer(1.5).timeout
+	pes.comecar(pes.pontos[0])
+	pes._t = 0.3
+	await get_tree().create_timer(0.5).timeout
+	await _shot(out_dir, "3h_pesca")
+	pes.parar()
+	Game.add("peixe", 4)
+	Game.add("enguia", 1)
+	Game.add("brasa", 2)
+	main.player.global_position = pes.fogueira.global_position + Vector3(0, 1, 1.6)
+	await get_tree().create_timer(1.5).timeout
+	main.interact(main.player)
+	await get_tree().create_timer(0.3).timeout
+	await _shot(out_dir, "3i_fogueira")
+	main.menu.close()
 	main.player.global_position = Vector3(0, 1, 6)
 	main.phase_left = 0.01
 	await get_tree().create_timer(9.0).timeout

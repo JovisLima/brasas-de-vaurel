@@ -124,6 +124,16 @@ func _run() -> void:
 	await wait(0.8)
 	p._construir("muro", p.global_position + Vector3(0, 0, 2.5))
 	check(await ate(func(): return not main.estruturas_rede.is_empty(), 10.0), "muro construído aparece no convidado")
+	# pesca: o convidado pesca na beira da vila; o anfitrião cozinha um banquete
+	var pes = main.pesca
+	p.global_position = pes.pontos[0].global_position + Vector3(0, 0.5, 0)
+	await wait(0.5)
+	p._interagir()
+	pes._t = 0.01
+	check(await ate(func(): return pes.estado == "fisgou", 5.0), "convidado lança a linha e fisga")
+	p._interagir()
+	check(await ate(func(): return int(Game.stock.get("peixe", 0)) + int(Game.stock.get("enguia", 0)) >= 1, 10.0), "peixe do convidado aparece no estoque")
+	check(await ate(func(): return p.refeicao == "caldo", 15.0), "banquete do anfitrião chega ao convidado")
 	# pets e montarias: doma um Brasalisco e monta
 	var bra = null
 	for id in main.montarias.rede:
