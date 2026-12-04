@@ -80,7 +80,16 @@ A névoa também sobe um pouco a cada noite.
 - **A Voz do Poço**, nas ruínas do Sino Velho: fala por enigmas sobre o próximo colosso e dá uma bênção por dia (+25% de dano até o amanhecer).
 - **Ordem do Pavio Apagado**: a partir da noite 6 surgem os Pavios, que ignoram a vila e vão direto apagar as torres por 15 segundos. As torres não os enxergam; quem tem que pará-los é você.
 
-Ainda não tem: coop online e arte final. Tudo é feito com formas simples geradas por código.
+## Protótipo 0.10: modelos 3D
+
+- **Modelos 3D de verdade** no lugar das formas simples. Eles vêm dos pacotes gratuitos da [Kenney](https://kenney.nl): Survival Kit, Nature Kit, Castle Kit e Animated Characters Protagonists, todos com licença CC0, que permite uso comercial sem dar crédito.
+- **Personagens animados**: o jogador, a Mestra Ilda e o Tobias têm animações de parado, correr, atacar e cair.
+- **Árvores e rochas variadas**: cada uma sorteia entre vários modelos.
+- **Construções**: o muro virou uma paliçada de troncos e a torre-brasa virou uma torre de pedra. A forja ganhou bigorna, bancada e lenha; os baús viraram arcas.
+- **Cenário**: tendas e fogueiras na vila, capim, flores e cogumelos nas chapadas, pedras na borda, colunas nas ruínas e árvores nas chapadas distantes.
+- Os modelos ficam em `assets/modelos/`, com a licença de cada pacote junto. Os inimigos e os colossos continuam feitos por código, porque são criaturas de névoa.
+
+Ainda não tem: coop online, arte final dos inimigos e música.
 
 ## Controles
 

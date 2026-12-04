@@ -14,6 +14,7 @@ const ChestScript = preload("res://scripts/chest.gd")
 const BossScript = preload("res://scripts/boss.gd")
 const NpcScript = preload("res://scripts/npc.gd")
 const Dialogos = preload("res://scripts/dialogos.gd")
+const Modelos = preload("res://scripts/modelos.gd")
 
 const INTERACT_RANGE := 2.6
 
@@ -37,7 +38,7 @@ const OUTER_RADIUS := 18.0
 const AREAS := [
 	{"nome": "Bosque Alto", "angulo": 45.0, "cor": Color(0.3, 0.5, 0.28), "recursos": {"madeira": 22, "pedra": 3}, "guardas": ["rastejante", "rastejante"], "loot": {"madeira": Vector2i(8, 14), "brasa": Vector2i(1, 3)}},
 	{"nome": "Pedreira Rachada", "angulo": 135.0, "cor": Color(0.47, 0.45, 0.4), "recursos": {"pedra": 16, "madeira": 3}, "guardas": ["enfumado", "enfumado", "bruto"], "loot": {"pedra": Vector2i(8, 14), "brasa": Vector2i(2, 4)}},
-	{"nome": "Salinas", "angulo": 225.0, "cor": Color(0.66, 0.62, 0.6), "recursos": {"sal": 10, "pedra": 4}, "guardas": ["enfumado", "enfumado", "cuspidor", "cuspidor"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
+	{"nome": "Salinas", "angulo": 225.0, "cor": Color(0.6, 0.57, 0.56), "recursos": {"sal": 10, "pedra": 4}, "guardas": ["enfumado", "enfumado", "cuspidor", "cuspidor"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
 	{"nome": "Ruína do Sino Velho", "angulo": 315.0, "cor": Color(0.38, 0.44, 0.32), "recursos": {"madeira": 5, "pedra": 5, "sal": 3}, "guardas": ["bruto", "rastejante", "rastejante", "cuspidor"], "loot": {"brasa": Vector2i(6, 12), "sal": Vector2i(1, 4)}},
 ]
 
@@ -121,6 +122,7 @@ func _ready() -> void:
 	_update_caravan()
 
 	_scatter_resources()
+	_decorate()
 	_populate_camps()
 
 	player = PlayerScript.new()
@@ -155,7 +157,11 @@ func _build_environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.72, 0.74, 0.82)
 	env.ambient_light_energy = 0.35
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.95
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.15
+	env.adjustment_contrast = 1.08
 	env.fog_enabled = true
 	env.fog_light_color = DAY_SKY
 	env.fog_density = 0.0025
@@ -229,7 +235,7 @@ func _add_bridge(from: Vector3, to: Vector3) -> void:
 
 
 func _build_world() -> void:
-	_add_plateau(Vector3.ZERO, PLATEAU_RADIUS, Color(0.36, 0.5, 0.3), "Vila do Sino-Brasa")
+	_add_plateau(Vector3.ZERO, PLATEAU_RADIUS, Color(0.3, 0.44, 0.25), "Vila do Sino-Brasa")
 	# terreiro de terra batida ao redor do sino
 	Util.mesh(self, Util.cyl(9.0, 9.0, 0.02, 32), Color(0.55, 0.45, 0.32), Vector3(0, 0.01, 0))
 
@@ -267,6 +273,10 @@ func _build_world() -> void:
 		deco.position = Vector3(cos(a) * dist, top - h / 2.0, sin(a) * dist)
 		Util.mesh(deco, Util.cyl(r, r * 0.65, h, 24), Color(0.5, 0.41, 0.34), Vector3.ZERO)
 		Util.mesh(deco, Util.cyl(r, r, 0.2, 24), Color(0.38, 0.5, 0.32), Vector3(0, h / 2.0, 0))
+		for k in 6:
+			var ta := rng.randf() * TAU
+			var td := rng.randf_range(0.0, r * 0.8)
+			Modelos.add(deco, ["natureza/tree_pineTallA", "natureza/tree_pineRoundB", "natureza/tree_default"][k % 3], rng.randf_range(6.0, 9.0), Vector3(cos(ta) * td, h / 2.0, sin(ta) * td), rng.randf() * TAU)
 
 
 ## Colunas quebradas e um sino rachado caído: só cenário.
@@ -279,7 +289,8 @@ func _build_ruins(center: Vector3) -> void:
 		var a := TAU * i / 6.0
 		var h := rng.randf_range(1.0, 4.0)
 		var pos := Vector3(cos(a) * 6.0, h / 2.0, sin(a) * 6.0)
-		Util.mesh(ruins, Util.box(Vector3(1.0, h, 1.0)), stone, pos)
+		var coluna := Modelos.add(ruins, "natureza/statue_column" if i % 2 == 0 else "natureza/statue_columnDamaged", Vector3(3.4, h / (1.0 if i % 2 == 0 else 0.7), 3.4), Vector3(pos.x, 0, pos.z), a)
+		Modelos.tingir(coluna, stone * 1.4)
 		var col := BoxShape3D.new()
 		col.size = Vector3(1.0, h, 1.0)
 		Util.collider(ruins, col, pos)
@@ -335,6 +346,78 @@ func _scatter_on(center: Vector3, min_r: float, max_r: float, counts: Dictionary
 			node.global_position = pos
 			placed.append(pos)
 			n += 1
+
+
+## Cenário sem colisão: tendas e fogueiras da vila, capim, flores e pedras nas chapadas.
+func _decorate() -> void:
+	var livres: Array[Vector3] = []
+	for n in get_tree().get_nodes_in_group("hittable"):
+		livres.append(n.global_position)
+	for n in [forge, altar, ilda, voz, tobias] + chests:
+		livres.append(n.global_position)
+	# acampamento da vila nos quatro pontos cardeais (as pontes ficam nas diagonais)
+	var tendas := [Vector3(0, 0, -14), Vector3(14, 0, 0), Vector3(-14, 0, 0), Vector3(0, 0, 15)]
+	for t in tendas:
+		var dir: Vector3 = t.normalized()
+		var giro := Util.yaw_for(-dir)
+		Modelos.add(self, "sobrevivencia/tent-canvas", 4.2, t, giro)
+		var fogo: Vector3 = t - dir * 3.5 + dir.cross(Vector3.UP) * 1.5
+		Modelos.add(self, "sobrevivencia/campfire-pit", 5.0, fogo)
+		Fx.embers(self, fogo + Vector3(0, 0.3, 0), 0.3, 4)
+		Modelos.add(self, "sobrevivencia/barrel", 3.0, t + dir.cross(Vector3.UP) * -2.6, rng.randf() * TAU)
+		Modelos.add(self, "sobrevivencia/box-large", 3.0, t + dir.cross(Vector3.UP) * -2.4 - dir * 1.2, rng.randf() * TAU)
+		livres.append(t)
+		livres.append(fogo)
+	# acampamentos dos guardas nas chapadas de fora
+	for i in AREAS.size():
+		var a := deg_to_rad(float(AREAS[i]["angulo"]))
+		var center := Vector3(cos(a), 0, sin(a)) * OUTER_DIST
+		Modelos.add(self, "natureza/tent_detailedClosed", 3.2, center + Vector3(-3.5, 0, -2.5), rng.randf() * TAU)
+		Modelos.add(self, "natureza/campfire_stones", 3.0, center + Vector3(-1.0, 0, -1.0))
+	# capim, flores, cogumelos e pedrinhas
+	var miudos := ["natureza/grass", "natureza/grass_large", "natureza/grass_leafs", "natureza/flower_redA", "natureza/flower_yellowB", "natureza/flower_purpleA", "natureza/mushroom_red", "natureza/mushroom_tanGroup", "natureza/stone_smallB", "natureza/plant_bushSmall"]
+	var secos := ["natureza/stone_smallA", "natureza/stone_smallC", "natureza/stone_smallFlatA", "natureza/rock_smallB", "natureza/grass"]
+	for pl in plateaus:
+		var centro: Vector3 = pl["centro"]
+		var raio: float = pl["raio"]
+		var lista: Array = secos if pl["nome"] == "Salinas" or pl["nome"] == "Pedreira Rachada" else miudos
+		var quantos := int(raio * raio * 0.08)
+		for k in quantos:
+			var a := rng.randf() * TAU
+			var d := sqrt(rng.randf()) * (raio - 1.5)
+			var pos := centro + Vector3(cos(a) * d, 0, sin(a) * d)
+			if centro == Vector3.ZERO and d < 9.5:
+				continue
+			var perto := false
+			for q in livres:
+				if Util.flat_dist(q, pos) < 1.6:
+					perto = true
+					break
+			if perto:
+				continue
+			Modelos.add(self, lista[rng.randi() % lista.size()], rng.randf_range(2.5, 4.0), pos, rng.randf() * TAU)
+		# pedras grandes na borda, para a chapada ter contorno (menos onde chegam as pontes)
+		var pontes: Array[Vector3] = []
+		for ar in AREAS:
+			var ang := deg_to_rad(float(ar["angulo"]))
+			var dir_p := Vector3(cos(ang), 0, sin(ang))
+			if centro == Vector3.ZERO:
+				pontes.append(dir_p * PLATEAU_RADIUS)
+			elif Util.flat_dist(centro, dir_p * OUTER_DIST) < 1.0:
+				pontes.append(centro - dir_p * raio)
+		var passos := int(raio * 0.9)
+		for k in passos:
+			var a := TAU * k / passos + rng.randf_range(-0.05, 0.05)
+			var borda := centro + Vector3(cos(a), 0, sin(a)) * raio
+			var na_ponte := false
+			for ponta in pontes:
+				if Util.flat_dist(borda, ponta) < 5.0:
+					na_ponte = true
+			if na_ponte or rng.randf() < 0.35:
+				continue
+			var pos := centro + Vector3(cos(a), 0, sin(a)) * (raio - 0.6)
+			var nome_r: String = ["natureza/rock_tallC", "natureza/rock_tallE", "natureza/rock_largeE", "natureza/rock_tallG"][rng.randi() % 4]
+			Modelos.add(self, nome_r, rng.randf_range(2.0, 3.2), pos, rng.randf() * TAU)
 
 
 ## Recoloca os guardas que faltam em cada acampamento (chamado no início e a cada amanhecer).
@@ -879,7 +962,7 @@ func _apply_cosmetic() -> void:
 		if u["id"] == cor and Save.is_unlocked(cor):
 			player.base_color = u["cor"]
 			var m := player.body_mesh.material_override as StandardMaterial3D
-			m.albedo_color = player.base_color
+			m.albedo_color = Color.WHITE.lerp(player.base_color, 0.5)
 
 
 ## Continua uma temporada salva ao amanhecer.

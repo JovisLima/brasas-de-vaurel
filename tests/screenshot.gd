@@ -42,6 +42,14 @@ func _run() -> void:
 	main.player.global_position = Vector3(cos(a), 0, sin(a)) * 66.0 + Vector3(0, 1, 0)
 	await get_tree().create_timer(1.5).timeout
 	await _shot(out_dir, "3_salinas")
+	# defesas construídas ao sul do sino
+	for x in [-3.6, -1.2, 1.2, 3.6]:
+		main.try_build("muro", Vector3(x, 0, 11), Vector3.FORWARD, main.player, true)
+	main.try_build("torre", Vector3(-6, 0, 9), Vector3.FORWARD, main.player, true)
+	main.try_build("torre", Vector3(6, 0, 9), Vector3.FORWARD, main.player, true)
+	main.player.global_position = Vector3(0, 1, 7)
+	await get_tree().create_timer(1.5).timeout
+	await _shot(out_dir, "3b_defesas")
 	main.player.global_position = Vector3(0, 1, 6)
 	main.phase_left = 0.01
 	await get_tree().create_timer(9.0).timeout
