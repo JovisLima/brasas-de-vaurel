@@ -127,6 +127,11 @@ func _run() -> void:
 	await _foto("coop_convidado")
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
 	check(await ate(func(): return main.evento == "calmaria", 10.0), "evento aleatório chega do anfitrião")
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Bênção do Sino", 15.0), "votação de bênção chega ao convidado")
+	var botoes: Array = main.menu.list.get_children().filter(func(b): return b is Button)
+	if botoes.size() > 1:
+		botoes[1].pressed.emit()
+	check(await ate(func(): return main.bencaos.size() == 1, 15.0), "bênção escolhida chega ao convidado")
 	print("")
 	Rede.sair()
 	if failures.is_empty():

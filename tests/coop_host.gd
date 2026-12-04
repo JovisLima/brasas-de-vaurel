@@ -76,6 +76,13 @@ func _run() -> void:
 	main.phase_left = 0.01
 	check(await ate(func(): return main.is_night, 5.0), "anoitece")
 	main.definir_evento("calmaria")
+	# Bênção do Sino: os dois votam; com empate, sorteia entre as duas votadas
+	main.votacao.abrir()
+	var ops: Array = main.votacao.opcoes.duplicate()
+	main.votacao.votar(1, 0)
+	check(main.votacao.ativa(), "votação espera o voto do convidado")
+	check(await ate(func(): return main.bencaos.size() == 1, 20.0), "votação termina com os dois votos")
+	check(main.bencaos.size() == 1 and main.bencaos[0] in [ops[0], ops[1]], "bênção vencedora é uma das votadas")
 	# o convidado sai sozinho no fim do teste dele
 	check(await ate(func(): return main.remotos.is_empty(), 40.0), "convidado sai e o personagem dele some")
 	_fim()

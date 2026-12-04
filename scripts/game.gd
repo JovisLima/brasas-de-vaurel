@@ -125,6 +125,18 @@ const OFICINAS := {
 }
 
 ## Treino dos vigias (todos juntos). Índice 0 = nível 1.
+## Bênçãos do Sino: depois de cada colosso o grupo vota numa delas; vale até o fim da temporada.
+const BENCAOS := {
+	"vigor": {"nome": "Vigor do Sino", "desc": "+20% de vida máxima para todos."},
+	"passo_leve": {"nome": "Passo Leve", "desc": "Todos andam 10% mais rápido."},
+	"lamina_benta": {"nome": "Lâmina Benta", "desc": "+15% de dano em todos os golpes."},
+	"coleta_rapida": {"nome": "Mãos de Ferreiro", "desc": "Cada golpe de coleta tira +1 material."},
+	"brasa_farta": {"nome": "Brasa Farta", "desc": "Cada Enfumado deixa +1 brasa."},
+	"torres_ardentes": {"nome": "Torres Ardentes", "desc": "Torres-brasa causam +30% de dano."},
+	"vigias_fortes": {"nome": "Vigias Abençoados", "desc": "Vigias com +50% de vida e de dano."},
+	"sino_vivo": {"nome": "Sino Vivo", "desc": "O Sino-Brasa recupera 2 de vida por segundo."},
+}
+
 ## Combos entre ofícios: um ofício prepara o inimigo, outro aproveita. Quem prepara e quem bate
 ## precisam ser ofícios diferentes, então os combos aparecem quando o grupo mistura ofícios no coop.
 ## "estado": tonto_armadilha (preso na armadilha), tonto (atordoado pelo Fundidor ou Sineiro),

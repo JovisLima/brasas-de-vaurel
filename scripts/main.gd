@@ -4,6 +4,7 @@ extends Node3D
 const Util = preload("res://scripts/util.gd")
 const PlayerScript = preload("res://scripts/player.gd")
 const TutorialScript = preload("res://scripts/tutorial.gd")
+const VotacaoScript = preload("res://scripts/votacao.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const ResourceScript = preload("res://scripts/resource_node.gd")
 const BellScript = preload("res://scripts/bell.gd")
@@ -87,6 +88,9 @@ var pipa
 var tutorial
 ## Evento aleatório do dia ou da noite atual ("" = nenhum). Ver Game.EVENTOS.
 var evento := ""
+## Bênçãos do Sino escolhidas nesta temporada (ids de Game.BENCAOS).
+var bencaos: Array = []
+var votacao
 ## Combos entre ofícios feitos nesta partida.
 var combos_feitos := 0
 var _ultimo_evento := ""
@@ -225,6 +229,9 @@ func _ready() -> void:
 	tutorial = TutorialScript.new()
 	tutorial.main = self
 	add_child(tutorial)
+	votacao = VotacaoScript.new()
+	votacao.main = self
+	add_child(votacao)
 	_update_caravan()
 
 	_build_walls()
@@ -622,6 +629,8 @@ func _process(delta: float) -> void:
 		_update_hud()
 		return
 
+	if tem_bencao("sino_vivo"):
+		bell.heal(2.0 * delta)
 	phase_left -= delta
 	if phase_left <= 0.0:
 		if is_night:
@@ -749,6 +758,8 @@ func _make_enemy(kind: String, pos: Vector3):
 		e.health = e.max_health
 	elif is_night and evento == "mare":
 		e.ember_drop += 1
+	if tem_bencao("brasa_farta"):
+		e.ember_drop += 1
 	return e
 
 
@@ -869,6 +880,39 @@ func _on_enemy_died(e) -> void:
 		_soltar_arma(arma_id, e.global_position)
 		drop = "\nDeixou cair uma arma lendária: %s! Pegue com E (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
 	hud.show_message("%s caiu! Fragmento do Sino %d/4.\n%s%s" % [e.boss_name(), Game.fragments, reward[1], drop], 7.0)
+	votacao.abrir.call_deferred()
+
+
+func tem_bencao(id: String) -> bool:
+	return bencaos.has(id)
+
+
+## Resultado da votação: guarda a bênção, aplica e avisa todos.
+func receber_bencao(id: String) -> void:
+	if bencaos.has(id) or not Game.BENCAOS.has(id):
+		return
+	bencaos.append(id)
+	_aplicar_bencaos()
+	var b: Dictionary = Game.BENCAOS[id]
+	var texto := "Bênção do Sino: %s\n%s" % [b["nome"], b["desc"]]
+	Fx.play("sino", 0.0, 0.0)
+	var d: Callable = hud.desvio
+	hud.desvio = Callable()
+	hud.show_message(texto, 5.0)
+	hud.desvio = d
+	if Rede.host():
+		Rede.aviso.rpc(texto, true, 5.0)
+		# fecha o menu de votação de quem ainda não votou
+		for peer in remotos:
+			if menus_remotos.has(peer):
+				_como(peer, func(): menu.open(votacao.TITULO, texto, [_opt("Ok", true, Callable())], true))
+
+
+## Efeitos que mudam números guardados (vida, vigias); o resto é conferido na hora com tem_bencao().
+func _aplicar_bencaos() -> void:
+	for p in get_tree().get_nodes_in_group("players"):
+		p.apply_loadout()
+	set_vigias(vigias_nivel)
 
 
 ## A arma lendária que cada colosso deixa cair ("" se nenhuma).
@@ -1463,6 +1507,8 @@ func _apply_save(data: Dictionary) -> void:
 	espelho.visible = false
 	_set_muralha(int(data.get("muralha", 1)))
 	definir_evento(String(data.get("evento", "")))
+	bencaos = Array(data.get("bencaos", []))
+	_aplicar_bencaos()
 	var of: Dictionary = data.get("oficinas", {})
 	set_oficina("ivo", int(of.get("ivo", 1)))
 	set_oficina("nena", int(of.get("nena", 1)))
@@ -2131,7 +2177,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel,
 		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "evento": evento,
+		"mundo": assinatura_mundo(), "evento": evento, "bencaos": bencaos,
 	}
 
 
@@ -2287,6 +2333,10 @@ func _aplicar_inimigos(ini: Array) -> void:
 
 func aplicar_foto_lenta(f: Dictionary) -> void:
 	ultima_foto_lenta = f
+	var bc: Array = f.get("bencaos", [])
+	if bc != bencaos:
+		bencaos = bc.duplicate()
+		player.apply_loadout()
 	var ev := String(f.get("evento", ""))
 	if ev != evento:
 		evento = ev

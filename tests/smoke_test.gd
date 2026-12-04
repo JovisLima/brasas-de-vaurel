@@ -451,6 +451,18 @@ func _run() -> void:
 	if is_instance_valid(pav):
 		pav.take_hit(9999.0, p)
 
+	# Bênçãos do Sino (votação depois de cada colosso)
+	main.votacao.abrir()
+	check(main.votacao.ativa() and main.menu.is_open and main.menu.title_label.text == main.votacao.TITULO and main.votacao.opcoes.size() == 3, "votação de bênção abre com 3 opções")
+	var escolha: String = main.votacao.opcoes[0]
+	main.votacao.votar(1, 0)
+	check(not main.votacao.ativa() and main.bencaos == [escolha], "voto único escolhe a bênção (%s)" % escolha)
+	main.menu.close()
+	var vida_max0: float = p.max_health
+	if not main.tem_bencao("vigor"):
+		main.receber_bencao("vigor")
+		check(is_equal_approx(p.max_health, vida_max0 * 1.2), "Vigor do Sino dá +20% de vida")
+	main.menu.close()
 	# fases e ponto fraco dos colossos
 	main._spawn_boss("carapacu", 0)
 	var cc = main.colossus
@@ -552,12 +564,19 @@ func _run() -> void:
 		b.take_hit(999999.0, p)
 		await wait(0.3)
 		if kind != "silencio":
+			check(main.votacao.ativa(), "%s caiu: votação de bênção abre" % kind)
+		if main.votacao.ativa():
+			main.votacao.votar(1, 0)
+			main.menu.close()
+			main.menu.close()
+		if kind != "silencio":
 			var drops := get_tree().get_nodes_in_group("armas_caidas")
 			check(drops.size() == 1 and Game.unlocks.has("arma:" + main.arma_do_chefe(kind)), "%s deixa cair arma lendária" % kind)
 			for d in drops:
 				d.remove_from_group("armas_caidas")
 				d.queue_free()
 	check(Game.fragments == 4, "4 fragmentos do sino")
+	check(main.bencaos.size() >= 5, "uma bênção por colosso (%d)" % main.bencaos.size())
 	check(Game.unlocks.has("carapaca") and Game.unlocks.has("resina") and Game.unlocks.has("gancho"), "recompensas dos colossos")
 	check(main.state == "won", "calar o Silêncio vence a temporada (estado: %s)" % main.state)
 	check(int(Save.account["memorias"]) >= 40 and not Save.has_season(), "vitória dá Memórias e apaga o salvamento")

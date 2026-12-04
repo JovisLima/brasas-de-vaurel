@@ -138,5 +138,6 @@ func save_season(main) -> void:
 		"oficinas": main.oficinas,
 		"vigias": main.vigias_nivel,
 		"evento": main.evento,
+		"bencaos": main.bencaos,
 	}
 	_write_json(season_path, data)

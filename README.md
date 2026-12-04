@@ -108,6 +108,23 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.22: Bênçãos do Sino
+
+Depois de cada colosso derrubado, o Sino-Brasa oferece 3 bênçãos sorteadas e o grupo vota numa delas. A escolhida vale até o fim da temporada.
+
+- **Solo**: você escolhe.
+- **Coop**: cada jogador vota na própria tela e vence a mais votada. Empate é sorteado entre as empatadas. Se alguém não votar em 25 s, a votação fecha com os votos que houver.
+- Bênçãos:
+  - Vigor do Sino: +20% de vida.
+  - Passo Leve: +10% de velocidade.
+  - Lâmina Benta: +15% de dano.
+  - Mãos de Ferreiro: +1 material por golpe de coleta.
+  - Brasa Farta: +1 brasa por Enfumado.
+  - Torres Ardentes: +30% de dano nas torres.
+  - Vigias Abençoados: +50% de vida e dano nos vigias.
+  - Sino Vivo: o sino recupera 2 de vida por segundo.
+- As bênçãos ficam salvas com a temporada. A tabela fica em `Game.BENCAOS`.
+
 ## Protótipo 0.21: combos entre ofícios
 
 Um ofício prepara o inimigo e outro aproveita. Quem prepara e quem bate precisam ser de ofícios diferentes, então os combos aparecem quando o grupo mistura ofícios no coop. Cada combo mostra o nome sobre o inimigo e rende +1 brasa.
