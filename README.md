@@ -17,6 +17,15 @@ Jogo de sobrevivência coop (1 a 6 jogadores) sobre chapadas num mar de névoa. 
 - **Forja:** troque material por armas (Machado de Pedra, Martelo-Brasa) e armaduras (Gibão de Casca, Couraça de Pedra). Armas melhores também coletam mais por golpe.
 - **Sino-Brasa:** gaste pedra e brasa para subir o sino até o nível 3. No nível 3 ele solta um pulso que fere Enfumados por perto.
 
+## Protótipo 0.3: mundo maior
+
+- **Quatro chapadas de fora**, ligadas à vila por pontes com corrimão: Bosque Alto (madeira), Pedreira Rachada (pedra), Salinas (sal-cristal) e Ruína do Sino Velho (brasa).
+- **Acampamentos:** cada chapada tem guardas que só perseguem quem chega perto e voltam para casa. Os que caem renascem ao amanhecer.
+- **Baús:** um em cada chapada. Abra com E; eles se enchem de novo a cada amanhecer.
+- **Sal-cristal:** terceiro material. Só quebra com ferramenta de pedra ou melhor. Faz a Lança de Sal-Cristal, o Manto de Sal e o nível 3 do sino.
+- **Novos Enfumados:** rastejante (rápido e fraco), cuspidor (cospe brasa de longe) e bruto (lento e resistente). As ondas misturam os tipos conforme as noites passam.
+- O dia agora dura 100 s e o Carapaçu chega na noite 4.
+
 Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas simples geradas por código.
 
 ## Controles
@@ -48,3 +57,5 @@ Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas si
 ## Teste automático
 
 `godot --headless --path . res://tests/smoke_test.tscn` roda o jogo sem tela, passa por ofícios, forja, construção, noites e o colosso, e imprime `SMOKE OK` se tudo funcionou.
+
+`godot --path . res://tests/screenshot.tscn -- <pasta>` tira fotos da vila, da forja, das Salinas e da noite.

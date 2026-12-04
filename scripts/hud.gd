@@ -8,6 +8,7 @@ var help: Label
 var message: Label
 var toast_label: Label
 var prompt_label: Label
+var area_label: Label
 var message_left := 0.0
 var toast_left := 0.0
 
@@ -16,7 +17,7 @@ func _ready() -> void:
 	status = _label(22)
 	status.position = Vector2(16, 12)
 	stock_label = _label(20)
-	stock_label.position = Vector2(16, 100)
+	stock_label.position = Vector2(16, 128)
 	boss_label = _label(24)
 	boss_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 16)
 	boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -49,6 +50,12 @@ func _ready() -> void:
 	prompt_label.offset_bottom = -110.0
 	prompt_label.add_theme_color_override("font_color", Color(0.75, 0.95, 1.0))
 
+	area_label = _label(22)
+	area_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+	area_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	area_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	area_label.add_theme_color_override("font_color", Color(0.9, 0.9, 0.75))
+
 	Game.stock_changed.connect(_refresh_stock)
 	_refresh_stock()
 
@@ -75,7 +82,7 @@ func _process(delta: float) -> void:
 
 
 func _refresh_stock() -> void:
-	stock_label.text = "Madeira %d    Pedra %d    Brasa %d" % [Game.stock["madeira"], Game.stock["pedra"], Game.stock["brasa"]]
+	stock_label.text = "Madeira %d    Pedra %d    Sal-cristal %d    Brasa %d" % [Game.stock["madeira"], Game.stock["pedra"], Game.stock["sal"], Game.stock["brasa"]]
 
 
 func set_status(text: String) -> void:
@@ -84,6 +91,10 @@ func set_status(text: String) -> void:
 
 func set_prompt(text: String) -> void:
 	prompt_label.text = text
+
+
+func set_area(text: String) -> void:
+	area_label.text = text
 
 
 func set_boss(text: String) -> void:

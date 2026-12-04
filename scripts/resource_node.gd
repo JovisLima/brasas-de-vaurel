@@ -32,6 +32,19 @@ func _ready() -> void:
 		shape_node = Util.collider(self, shape, Vector3(0, 1.5, 0))
 		max_hits = 4
 		hit_radius = 0.6
+	elif kind == "sal":
+		base_color = Color(0.95, 0.82, 0.9)
+		main_mesh = Util.mesh(visual, Util.cyl(0.0, 0.35, 1.8, 6), base_color, Vector3(0, 0.9, 0), 0.6)
+		for i in 4:
+			var a := TAU * i / 4.0
+			var shard := Util.mesh(visual, Util.cyl(0.0, 0.2, 1.0, 6), base_color.darkened(0.1), Vector3(cos(a) * 0.4, 0.45, sin(a) * 0.4), 0.4)
+			shard.rotation = Vector3(sin(a) * 0.5, 0, -cos(a) * 0.5)
+		var shape := CylinderShape3D.new()
+		shape.radius = 0.5
+		shape.height = 1.8
+		shape_node = Util.collider(self, shape, Vector3(0, 0.9, 0))
+		max_hits = 4
+		hit_radius = 0.7
 	else:
 		base_color = Color(0.5, 0.5, 0.53)
 		main_mesh = Util.mesh(visual, Util.sphere(0.9), base_color, Vector3(0, 0.45, 0))
@@ -48,10 +61,14 @@ func _ready() -> void:
 func take_hit(_amount: float, from: Node3D) -> void:
 	if hits_left <= 0:
 		return
-	hits_left -= 1
 	var amount := YIELD_PER_HIT
 	if from != null and "gather" in from:
 		amount = int(from.gather)
+		if amount < int(Game.MIN_GATHER[kind]):
+			if from.main != null:
+				from.main.hud.toast("O sal-cristal só quebra com ferramenta de pedra ou melhor.")
+			return
+	hits_left -= 1
 	Game.add(kind, amount)
 	Util.flash(main_mesh, base_color)
 	var t := visual.create_tween()

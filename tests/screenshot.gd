@@ -1,0 +1,45 @@
+## Tira fotos do jogo para conferir o visual. Uso (precisa de tela ou xvfb):
+## godot --path . --rendering-driver opengl3 res://tests/screenshot.tscn -- <pasta de saída>
+extends Node
+
+var main
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	main = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	_run.call_deferred()
+
+
+func _shot(out_dir: String, name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(out_dir.path_join(name + ".png"))
+	print("foto: ", name)
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var out_dir: String = args[0] if args.size() > 0 else "user://"
+	await get_tree().create_timer(0.3).timeout
+	await _shot(out_dir, "0_menu_oficio")
+	main.menu.close()
+	main._choose_oficio(main.player, "fundidor", true)
+	await get_tree().create_timer(1.5).timeout
+	await _shot(out_dir, "1_vila_dia")
+	main.player.global_position = main.forge.global_position + Vector3(0, 1, 2.2)
+	await get_tree().create_timer(1.0).timeout
+	main.interact(main.player)
+	await get_tree().create_timer(0.2).timeout
+	await _shot(out_dir, "2_forja")
+	main.menu.close()
+	var a := deg_to_rad(225.0)
+	main.player.global_position = Vector3(cos(a), 0, sin(a)) * 66.0 + Vector3(0, 1, 0)
+	await get_tree().create_timer(1.5).timeout
+	await _shot(out_dir, "3_salinas")
+	main.player.global_position = Vector3(0, 1, 6)
+	main.phase_left = 0.01
+	await get_tree().create_timer(9.0).timeout
+	await _shot(out_dir, "4_noite")
+	get_tree().quit()
