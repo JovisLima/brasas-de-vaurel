@@ -9,6 +9,8 @@ var message: Label
 var toast_label: Label
 var prompt_label: Label
 var area_label: Label
+## Objetivo do tutorial (vazio = escondido).
+var objetivo: Label
 var minimapa: Control
 ## Coop: avisos de uma ação de convidado vão para a tela dele (ver main.acao_remota).
 var desvio: Callable
@@ -53,6 +55,11 @@ func _ready() -> void:
 	prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	prompt_label.offset_bottom = -110.0
 	prompt_label.add_theme_color_override("font_color", Color(0.75, 0.95, 1.0))
+
+	objetivo = _label(21)
+	objetivo.position = Vector2(16, 168)
+	objetivo.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+	objetivo.visible = false
 
 	area_label = _label(22)
 	area_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
@@ -102,6 +109,11 @@ func set_status(text: String) -> void:
 
 func set_prompt(text: String) -> void:
 	prompt_label.text = text
+
+
+func set_objetivo(text: String) -> void:
+	objetivo.text = text
+	objetivo.visible = text != ""
 
 
 func set_area(text: String) -> void:

@@ -108,6 +108,18 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.17: tutorial no hub
+
+- Nova personagem na vila: **Pipa Faísca**, aprendiz da Mestra Ilda.
+- Na primeira preparação da conta, a Pipa oferece um tutorial curto (dá para recusar). São 5 passos, com o objetivo escrito no canto da tela:
+  1. Coletar material.
+  2. Falar com o Ivo.
+  3. Erguer um muro.
+  4. Abrir o Baú da Partida.
+  5. Tocar o Sino-Brasa.
+- Depois, falar com a Pipa dá dicas sobre noite, colossos, ofícios e vigias. Durante a preparação também dá para repetir o tutorial.
+- No coop, o tutorial aparece só para quem joga na própria máquina. Os convidados podem falar com a Pipa para ver as dicas.
+
 ## Protótipo 0.16: música
 
 - Trilha que muda sozinha, com transição suave: **vila** no menu e na preparação, **dia**, **noite** e um **tema para cada colosso** enquanto ele está vivo.

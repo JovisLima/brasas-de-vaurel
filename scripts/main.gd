@@ -3,6 +3,7 @@ extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const PlayerScript = preload("res://scripts/player.gd")
+const TutorialScript = preload("res://scripts/tutorial.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const ResourceScript = preload("res://scripts/resource_node.gd")
 const BellScript = preload("res://scripts/bell.gd")
@@ -82,6 +83,8 @@ var colossus  # o colosso vivo desta noite (se houver)
 var saved_lights := []
 var ilda
 var tobias
+var pipa
+var tutorial
 var voz
 var ilda_heard := -1
 var contract_done := false
@@ -209,6 +212,14 @@ func _ready() -> void:
 	tobias = NpcScript.new()
 	tobias.kind = "tobias"
 	add_child(tobias)
+	pipa = NpcScript.new()
+	pipa.kind = "pipa"
+	add_child(pipa)
+	pipa.global_position = Vector3(2.0, 0, 9.5)
+	pipa.rotation.y = 0.4
+	tutorial = TutorialScript.new()
+	tutorial.main = self
+	add_child(tutorial)
 	_update_caravan()
 
 	_build_walls()
@@ -450,6 +461,7 @@ func _scatter_resources() -> void:
 	placed.append(ilda.global_position)
 	placed.append(voz.global_position)
 	placed.append(tobias.global_position)
+	placed.append(pipa.global_position)
 	placed.append(altar.global_position)
 	for c in chests:
 		placed.append(c.global_position)
@@ -497,7 +509,7 @@ func _decorate() -> void:
 	var livres: Array[Vector3] = []
 	for n in get_tree().get_nodes_in_group("hittable"):
 		livres.append(n.global_position)
-	for n in [forge, altar, ilda, voz, tobias] + chests:
+	for n in [forge, altar, ilda, voz, tobias, pipa] + chests:
 		livres.append(n.global_position)
 	# acampamento da vila nos quatro pontos cardeais (as pontes ficam nas diagonais)
 	var tendas := [Vector3(0, 0, -14), Vector3(14, 0, 0), Vector3(-14, 0, 0), Vector3(0, 0, 15)]
@@ -896,7 +908,7 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 func _nearest_station(who) -> Node3D:
 	var best: Node3D = null
 	var best_d := INTERACT_RANGE
-	var stations: Array = [forge, altar, bell, ilda, voz, ivo, nena] + chests
+	var stations: Array = [forge, altar, bell, ilda, voz, ivo, nena, pipa] + chests
 	if tobias.visible:
 		stations.append(tobias)
 	if preparo:
@@ -1466,8 +1478,46 @@ func _talk(npc) -> void:
 			_talk_voz()
 		"ivo":
 			_open_forge(ator(), "arma")
+			if ator() == player:
+				tutorial.evento("ivo")
 		"nena":
 			_open_forge(ator(), "armadura")
+		"pipa":
+			_talk_pipa()
+
+
+const DICAS_PIPA := [
+	"De dia, junte madeira, pedra e sal-cristal pelas chapadas. Baús espalhados guardam surpresas.",
+	"À noite os Enfumados sobem da névoa. Muros e torres-brasa perto dos portões ajudam muito.",
+	"Quando um colosso surge num ninho, o minimapa mostra onde. Dá para enfrentá-lo no caminho, antes que chegue ao sino.",
+	"Colossos derrubados soltam fragmentos do Sino-Mãe e, às vezes, armas lendárias.",
+	"No Altar dos Ofícios você troca de ofício de graça. Cada ofício tem uma habilidade no Q.",
+	"Os vigias da muralha ficam mais fortes se você pagar o treino deles.",
+]
+
+
+func _talk_pipa() -> void:
+	var text := "\"Oi! Sou a Pipa, aprendiz da Mestra Ilda.\"\n\nDica: %s" % DICAS_PIPA[rng.randi_range(0, DICAS_PIPA.size() - 1)]
+	var options: Array = []
+	if preparo and ator() == player:
+		if tutorial.ativo():
+			options.append(_opt("Parar o tutorial", true, tutorial.parar))
+		else:
+			options.append(_opt("Me mostre o básico (tutorial)", true, tutorial.comecar))
+	options.append(_opt("Valeu, Pipa!", true, Callable()))
+	menu.open("Pipa Faísca", text, options)
+
+
+## Primeira preparação da conta: a Pipa se oferece para mostrar o básico.
+func _oferecer_tutorial() -> void:
+	if Rede.cliente() or bool(Save.account.get("tutorial", false)) or state != "playing" or not preparo:
+		return
+	hud.message.text = ""  # a mensagem de "Preparação" ficaria por cima do menu
+	hud.message_left = 0.0
+	menu.open("Pipa Faísca", "\"Primeira vez em Vaurel? Posso te mostrar o básico antes de tocar o sino. Leva um minutinho.\"", [
+		_opt("Sim, me mostre", true, tutorial.comecar),
+		_opt("Já sei jogar", true, tutorial.concluir),
+	])
 
 
 func _talk_ilda() -> void:
@@ -1647,6 +1697,7 @@ func _enter_preparo() -> void:
 	bau_partida.visible = true
 	espelho.visible = true
 	hud.show_message("Preparação\nEscolha o que levar no Baú da Partida. Depois toque o Sino-Brasa (E) para começar.", 7.0)
+	_oferecer_tutorial.call_deferred()
 
 
 func itens_permitidos() -> int:
@@ -1668,6 +1719,8 @@ func _open_bau() -> void:
 	options.append(_opt("Personalizar o personagem  →", true, _open_espelho))
 	options.append(_opt("Fechar", true, Callable()))
 	menu.open("Baú da Partida", text, options)
+	if ator() == player:
+		tutorial.evento("bau")
 
 
 func escolher_item(id: String) -> void:
@@ -1704,6 +1757,7 @@ func begin_season() -> void:
 	phase_left = DAY_LENGTH
 	Fx.play("sino", 0.0, 0.0)
 	hud.show_message("Dia 1\nColete madeira e pedra. Quando a névoa subir, proteja o Sino-Brasa.", 6.0)
+	tutorial.evento("sino")
 
 
 ## Espelho d'Água: escolhe a aparência e o tom da roupa (fica salvo na conta).

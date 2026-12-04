@@ -45,6 +45,11 @@ func _ready() -> void:
 			Modelos.add(visual, "sobrevivencia/bedroll-packed", 3.0, Vector3(0.9, 0, 0.3))
 			Modelos.add(visual, "sobrevivencia/box-large", 3.0, Vector3(-1.0, 0, 0.2))
 			placa = Util.sign_label(self, "Nena Couraça, curtidora  (E)", Vector3(0, 2.4, 0))
+		"pipa":
+			Modelos.personagem(visual, "character-medium", "skater-feminine", 1.45, Color(0.95, 0.6, 0.3))
+			Util.mesh(visual, Util.cyl(0.04, 0.04, 0.9, 6), Color(0.45, 0.32, 0.2), Vector3(0.38, 0.75, 0))  # vara com lanterna
+			Util.mesh(visual, Util.box(Vector3(0.18, 0.22, 0.18)), Color(1.0, 0.7, 0.3), Vector3(0.38, 1.25, 0), 1.5)
+			Util.sign_label(self, "Pipa Faísca, aprendiz  (E)", Vector3(0, 2.1, 0))
 		"voz":
 			# um poço de pedra com um brilho frio
 			Util.mesh(visual, Util.cyl(1.0, 1.1, 0.9, 16), Color(0.5, 0.5, 0.52), Vector3(0, 0.45, 0))
@@ -71,6 +76,8 @@ func npc_name() -> String:
 			return "Ivo Malho"
 		"nena":
 			return "Nena Couraça"
+		"pipa":
+			return "Pipa Faísca"
 	return "A Voz do Poço"
 
 

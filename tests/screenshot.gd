@@ -31,6 +31,11 @@ func _run() -> void:
 	main.menu.close()
 	main._choose_oficio(main.player, "fundidor", true)
 	main.menu.close()
+	await get_tree().create_timer(0.3).timeout
+	if main.menu.is_open:
+		await _shot(out_dir, "0c_pipa")
+	main.menu.close()
+	main.tutorial.comecar()
 	await get_tree().create_timer(1.0).timeout
 	await _shot(out_dir, "0c_preparo")
 	main._open_espelho()
