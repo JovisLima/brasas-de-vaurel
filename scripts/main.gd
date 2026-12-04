@@ -590,6 +590,7 @@ func plateau_at(pos: Vector3) -> Variant:
 # ---------------------------------------------------------------- ciclo
 
 func _process(delta: float) -> void:
+	Musica.querer(faixa_desejada())
 	_update_camera(delta)
 	_update_lighting(delta)
 	if Rede.cliente():
@@ -747,7 +748,20 @@ func _spawn_boss(kind: String, ninho: int = -1) -> void:
 
 
 ## O Silêncio apaga as luzes e abafa o som enquanto vive.
+## Qual música deve tocar agora: vila no menu e na preparação, o tema do colosso vivo,
+## noite ou dia. Fim de temporada fica em silêncio.
+func faixa_desejada() -> String:
+	if not hud.visible or preparo:
+		return "vila"
+	if state != "playing":
+		return ""
+	if is_instance_valid(colossus):
+		return "colosso_" + String(colossus.kind)
+	return "noite" if is_night else "dia"
+
+
 func _silence(on: bool) -> void:
+	Musica.abafar(on)
 	var bus := AudioServer.get_bus_index("Master")
 	if on:
 		saved_lights.clear()
@@ -1284,6 +1298,7 @@ func _open_options(back: Callable) -> void:
 	var s: Dictionary = Game.settings
 	var options: Array = [
 		_opt("Volume: %d%%" % int(s["volume"]), true, _change_setting.bind("volume", back)),
+		_opt("Música: %d%%" % int(s.get("musica", 80)), true, _change_setting.bind("musica", back)),
 		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
 		_opt("Tremor de câmera: %s" % ("sim" if s["tremor"] else "não"), true, _change_setting.bind("tremor", back)),
 		_opt("Modo de teste (tudo liberado): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
@@ -1295,8 +1310,8 @@ func _open_options(back: Callable) -> void:
 func _change_setting(key: String, back: Callable) -> void:
 	var s: Dictionary = Game.settings
 	match key:
-		"volume":
-			s["volume"] = (int(s["volume"]) + 20) % 120
+		"volume", "musica":
+			s[key] = (int(s.get(key, 80)) + 20) % 120
 		_:
 			s[key] = not bool(s[key])
 	Game.apply_settings()
@@ -1304,7 +1319,7 @@ func _change_setting(key: String, back: Callable) -> void:
 	Fx.play("bau")
 	_open_options(back)
 	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "tela_cheia", "tremor", "tudo_liberado"].find(key)
+	var idx := ["volume", "musica", "tela_cheia", "tremor", "tudo_liberado"].find(key)
 	var btn: Button = menu.list.get_child(idx)
 	btn.call_deferred("grab_focus")
 
