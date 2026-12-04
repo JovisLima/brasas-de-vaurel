@@ -44,6 +44,7 @@ func _ready() -> void:
 	shape.height = 1.7
 	Util.collider(self, shape, Vector3(0, 0.85, 0))
 	collision_layer = 4  # não empurra o jogador
+	collision_mask = 1 | 16 | 32
 	visual = Node3D.new()
 	add_child(visual)
 	modelo = Modelos.personagem(visual, "character-medium", pele, 1.8, Color(0.85, 0.82, 0.78))

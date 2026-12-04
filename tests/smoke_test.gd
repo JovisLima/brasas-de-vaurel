@@ -245,8 +245,8 @@ func _run() -> void:
 	main.menu.close()
 
 	# mundo: chapadas, pontes, baús, acampamentos
-	check(main.plateaus.size() == 5, "5 chapadas (vila + 4 de fora)")
-	check(main.chests.size() == 4, "4 baús")
+	check(main.plateaus.size() == 9, "9 chapadas (vila, 4 de fora e 4 ninhos)")
+	check(main.chests.size() == 8, "8 baús")
 	check(main.guards.size() >= 10, "acampamentos com guardas")
 	var a := deg_to_rad(45.0)
 	var dir := Vector3(cos(a), 0, sin(a))
@@ -346,6 +346,22 @@ func _run() -> void:
 	main.bell.max_health = 1e7
 	main.bell.health = 1e7
 	p.max_health = 1e7
+	# colosso sobe num ninho distante e atravessa as pontes até o Sino-Brasa (testa os 4 ninhos)
+	for ni in 4:
+		main._spawn_boss("carapacu", ni)
+		var cb = main.colossus
+		main.colossus = null
+		check(Util.flat_dist(cb.global_position, Vector3.ZERO) > 150.0 and cb.rota.size() == 7, "colosso sobe no ninho %d" % ni)
+		cb.speed = 10.0
+		cb.aggro_range = 0.0
+		var passos := 0
+		while not cb.rota.is_empty() and passos < 120:
+			await wait(0.25)
+			passos += 1
+		check(cb.rota.is_empty() and Util.flat_dist(cb.global_position, Vector3.ZERO) < 25.0 and cb.quedas == 0, "colosso do ninho %d atravessa as pontes até o portão (%d quedas, a %d m)" % [ni, cb.quedas, int(Util.flat_dist(cb.global_position, Vector3.ZERO))])
+		cb._remove()
+		await wait(0.1)
+	main.ninho_atual = -1
 	p.health = 1e7
 	for night in [4, 8, 12, 16, 20]:
 		var guard := 0

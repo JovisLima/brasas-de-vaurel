@@ -28,7 +28,7 @@ const VIGIAS := [["Vigia Dora", "skater-feminine"], ["Vigia Bento", "criminal-ma
 const INTERACT_RANGE := 2.6
 
 const PLATEAU_RADIUS := 38.0
-const DAY_LENGTH := 100.0
+const DAY_LENGTH := 150.0
 const NIGHT_LENGTH := 55.0
 const FINAL_NIGHT := 20
 ## Em que noite cada colosso sobe da névoa (o roteiro fala em dias 4 a 6, 8 a 10, 12 a 14, 16 a 18 e a noite final).
@@ -40,8 +40,21 @@ const BOSS_REWARDS := {
 	"tecelao": ["gancho", "Gancho de escalada: Shift dá um avanço rápido."],
 	"arauto": ["", "O último fragmento! O Sino-Brasa foi reforjado."],
 }
-const OUTER_DIST := 72.0
-const OUTER_RADIUS := 18.0
+const OUTER_DIST := 110.0
+const OUTER_RADIUS := 28.0
+## Ninhos: chapadas mais distantes, depois das primeiras. É de um deles que cada colosso sobe da névoa
+## e atravessa o mapa, ponte por ponte, até o Sino-Brasa.
+const NINHO_DIST := 195.0
+const LARGURA_PONTE := 5.0
+## Camada de colisão dos corrimãos: segura jogadores, vigias e Enfumados; os colossos passam por cima.
+const CAMADA_CORRIMAO := 16
+const NINHO_RAIO := 26.0
+const NINHOS := [
+	{"nome": "Garganta dos Ecos", "de": 0, "giro": 25.0, "cor": Color(0.4, 0.42, 0.36), "recursos": {"pedra": 14, "madeira": 8, "sal": 2}, "guardas": ["bruto", "cuspidor", "enfumado", "enfumado"], "loot": {"pedra": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
+	{"nome": "Campo de Cinzas", "de": 1, "giro": 25.0, "cor": Color(0.45, 0.42, 0.4), "recursos": {"pedra": 8, "madeira": 6, "sal": 4}, "guardas": ["bruto", "bruto", "rastejante", "rastejante"], "loot": {"brasa": Vector2i(8, 14), "sal": Vector2i(2, 4)}},
+	{"nome": "Mirante do Vento", "de": 2, "giro": 25.0, "cor": Color(0.36, 0.5, 0.34), "recursos": {"madeira": 18, "pedra": 6}, "guardas": ["cuspidor", "cuspidor", "rastejante", "enfumado"], "loot": {"madeira": Vector2i(12, 20), "brasa": Vector2i(4, 8)}},
+	{"nome": "Lagoa Seca", "de": 3, "giro": 25.0, "cor": Color(0.55, 0.52, 0.42), "recursos": {"sal": 10, "pedra": 8}, "guardas": ["bruto", "cuspidor", "cuspidor", "enfumado"], "loot": {"sal": Vector2i(5, 9), "brasa": Vector2i(4, 8)}},
+]
 
 ## Chapadas de fora, ligadas à vila por pontes. Cada uma tem recursos, um baú e um acampamento.
 const AREAS := [
@@ -87,6 +100,14 @@ var spawn_queue := 0
 var spawn_timer := 0.0
 var state := "playing"  # playing, lost, won
 var plateaus: Array = []  # [{"centro": Vector3, "raio": float, "nome": String}]
+## Chapadas de fora (as 4 primeiras e os 4 ninhos), com centro, raio, recursos, guardas e baú.
+var regioes: Array = []
+## Pontas das pontes na borda de cada chapada (para não pôr pedras no caminho).
+var pontas: Array[Vector3] = []
+## Pontes, como pares [início, fim] (para o mapa).
+var pontes: Array = []
+## Ninho de onde sobe o colosso desta noite (índice em NINHOS).
+var ninho_atual := -1
 var chests: Array = []
 var guards: Array = []  # [{"area": int, "tipo": String, "no": Node}]
 ## Preparação: antes do Dia 1 o tempo fica parado; escolha itens no Baú da Partida e toque o sino.
@@ -183,6 +204,7 @@ func _ready() -> void:
 
 	hud = HudScript.new()
 	add_child(hud)
+	hud.minimapa.main = self
 	_apply_cosmetic()
 	menu = MenuScript.new()
 	add_child(menu)
@@ -251,7 +273,18 @@ func _add_plateau(center: Vector3, radius: float, grass: Color, nome: String) ->
 	plateaus.append({"centro": center, "raio": radius, "nome": nome})
 
 
-## Ponte de tábuas com corrimão (o corrimão impede cair pelos lados).
+## Liga duas chapadas com uma ponte de borda a borda.
+func _ligar(a: Vector3, ra: float, b: Vector3, rb: float) -> void:
+	var dir := (b - a).normalized()
+	var p1 := a + dir * (ra - 1.0)
+	var p2 := b - dir * (rb - 1.0)
+	_add_bridge(p1, p2)
+	pontas.append(a + dir * ra)
+	pontas.append(b - dir * rb)
+	pontes.append([p1, p2])
+
+
+## Ponte de tábuas com corrimão (o corrimão impede cair pelos lados; colossos passam por cima dele).
 func _add_bridge(from: Vector3, to: Vector3) -> void:
 	var dir := to - from
 	dir.y = 0.0
@@ -261,22 +294,26 @@ func _add_bridge(from: Vector3, to: Vector3) -> void:
 	bridge.position = (from + to) / 2.0
 	bridge.rotation.y = atan2(-dir.z, dir.x)
 	var deck := BoxShape3D.new()
-	deck.size = Vector3(length, 0.4, 3.2)
+	deck.size = Vector3(length, 0.4, LARGURA_PONTE)
 	Util.collider(bridge, deck, Vector3(0, -0.2, 0))
 	var planks := int(length / 0.6)
 	for i in planks:
 		var x := -length / 2.0 + 0.3 + i * 0.6
 		var shade := 0.9 + 0.1 * float(i % 3)
-		Util.mesh(bridge, Util.box(Vector3(0.55, 0.15, 3.2)), Color(0.5, 0.36, 0.22) * shade, Vector3(x, -0.07, 0))
+		Util.mesh(bridge, Util.box(Vector3(0.55, 0.15, LARGURA_PONTE)), Color(0.5, 0.36, 0.22) * shade, Vector3(x, -0.07, 0))
+	var meia := LARGURA_PONTE / 2.0
+	var corrimao := StaticBody3D.new()
+	corrimao.collision_layer = CAMADA_CORRIMAO
+	bridge.add_child(corrimao)
 	for side in [-1.0, 1.0]:
 		var rail := BoxShape3D.new()
 		rail.size = Vector3(length, 1.2, 0.2)
-		Util.collider(bridge, rail, Vector3(0, 0.6, 1.6 * side))
-		Util.mesh(bridge, Util.box(Vector3(length, 0.1, 0.1)), Color(0.4, 0.28, 0.17), Vector3(0, 1.0, 1.6 * side))
+		Util.collider(corrimao, rail, Vector3(0, 0.6, meia * side))
+		Util.mesh(bridge, Util.box(Vector3(length, 0.1, 0.1)), Color(0.4, 0.28, 0.17), Vector3(0, 1.0, meia * side))
 		var posts := int(length / 3.0) + 1
 		for i in posts:
 			var x := -length / 2.0 + length * i / float(maxi(posts - 1, 1))
-			Util.mesh(bridge, Util.box(Vector3(0.15, 1.1, 0.15)), Color(0.4, 0.28, 0.17), Vector3(x, 0.5, 1.6 * side))
+			Util.mesh(bridge, Util.box(Vector3(0.15, 1.1, 0.15)), Color(0.4, 0.28, 0.17), Vector3(x, 0.5, meia * side))
 
 
 func _build_world() -> void:
@@ -284,32 +321,50 @@ func _build_world() -> void:
 	# terreiro de terra batida ao redor do sino
 	Util.mesh(self, Util.cyl(9.0, 9.0, 0.02, 32), Color(0.55, 0.45, 0.32), Vector3(0, 0.01, 0))
 
-	for i in AREAS.size():
-		var area: Dictionary = AREAS[i]
+	regioes.clear()
+	for area in AREAS:
+		var r: Dictionary = area.duplicate()
 		var a := deg_to_rad(float(area["angulo"]))
-		var dir := Vector3(cos(a), 0, sin(a))
-		var center := dir * OUTER_DIST
-		_add_plateau(center, OUTER_RADIUS, area["cor"], area["nome"])
-		_add_bridge(dir * (PLATEAU_RADIUS - 1.0), dir * (OUTER_DIST - OUTER_RADIUS + 1.0))
-		var sign_node := Node3D.new()
-		add_child(sign_node)
-		sign_node.position = dir * (PLATEAU_RADIUS - 2.5)
-		Util.sign_label(sign_node, area["nome"], Vector3(0, 2.2, 0))
-		Util.mesh(sign_node, Util.box(Vector3(0.15, 1.6, 0.15)), Color(0.4, 0.28, 0.17), Vector3(0, 0.8, 0))
+		r["dir"] = Vector3(cos(a), 0, sin(a))
+		r["centro"] = r["dir"] * OUTER_DIST
+		r["raio"] = OUTER_RADIUS
+		regioes.append(r)
+	for ninho in NINHOS:
+		var r: Dictionary = ninho.duplicate()
+		var a := deg_to_rad(float(AREAS[ninho["de"]]["angulo"]) + float(ninho["giro"]))
+		r["dir"] = Vector3(cos(a), 0, sin(a))
+		r["centro"] = r["dir"] * NINHO_DIST
+		r["raio"] = NINHO_RAIO
+		r["ninho"] = true
+		regioes.append(r)
+	for r in regioes:
+		var center: Vector3 = r["centro"]
+		var dir: Vector3 = r["dir"]
+		_add_plateau(center, r["raio"], r["cor"], r["nome"])
+		if r.has("ninho"):
+			var origem: Dictionary = regioes[r["de"]]
+			_ligar(origem["centro"], OUTER_RADIUS, center, NINHO_RAIO)
+		else:
+			_ligar(Vector3.ZERO, PLATEAU_RADIUS, center, OUTER_RADIUS)
+			var sign_node := Node3D.new()
+			add_child(sign_node)
+			sign_node.position = dir * (PLATEAU_RADIUS - 2.5)
+			Util.sign_label(sign_node, r["nome"], Vector3(0, 2.2, 0))
+			Util.mesh(sign_node, Util.box(Vector3(0.15, 1.6, 0.15)), Color(0.4, 0.28, 0.17), Vector3(0, 0.8, 0))
 		# baú no lado de lá da chapada
 		var chest = ChestScript.new()
-		chest.loot = area["loot"]
+		chest.loot = r["loot"]
 		add_child(chest)
-		chest.global_position = center + dir * (OUTER_RADIUS * 0.55)
+		chest.global_position = center + dir * (float(r["raio"]) * 0.55)
 		chest.rotation.y = Util.yaw_for(-dir)
 		chests.append(chest)
-		if area["nome"] == "Ruína do Sino Velho":
+		if r["nome"] == "Ruína do Sino Velho":
 			_build_ruins(center)
 
 	# chapadas distantes, só cenário
-	for i in 9:
-		var a := TAU * i / 9.0 + rng.randf_range(-0.2, 0.2)
-		var dist := rng.randf_range(130.0, 210.0)
+	for i in 11:
+		var a := TAU * i / 11.0 + rng.randf_range(-0.15, 0.15)
+		var dist := rng.randf_range(270.0, 360.0)
 		var r := rng.randf_range(14.0, 32.0)
 		var h := rng.randf_range(30.0, 50.0)
 		var top := rng.randf_range(-6.0, 6.0)
@@ -356,17 +411,17 @@ func _scatter_resources() -> void:
 	placed.append(altar.global_position)
 	for c in chests:
 		placed.append(c.global_position)
-	for i in AREAS.size():
-		var a := deg_to_rad(float(AREAS[i]["angulo"]))
-		var dir := Vector3(cos(a), 0, sin(a))
-		placed.append(dir * (PLATEAU_RADIUS - 2.0))
-		placed.append(dir * (OUTER_DIST - OUTER_RADIUS + 2.0))
-		placed.append(dir * OUTER_DIST)
+	for q in pontas:
+		placed.append(q)
+	for r in regioes:
+		placed.append(r["centro"])
 	_scatter_on(Vector3.ZERO, 10.0, PLATEAU_RADIUS - 3.0, {"madeira": 24, "pedra": 12}, placed)
-	for i in AREAS.size():
-		var a := deg_to_rad(float(AREAS[i]["angulo"]))
-		var center := Vector3(cos(a), 0, sin(a)) * OUTER_DIST
-		_scatter_on(center, 3.0, OUTER_RADIUS - 2.5, AREAS[i]["recursos"], placed)
+	for r in regioes:
+		# chapadas maiores: um pouco mais de recursos do que a lista pede
+		var mais := {}
+		for k in r["recursos"]:
+			mais[k] = int(ceil(int(r["recursos"][k]) * 1.6))
+		_scatter_on(r["centro"], 4.0, float(r["raio"]) - 2.5, mais, placed)
 
 
 func _scatter_on(center: Vector3, min_r: float, max_r: float, counts: Dictionary, placed: Array[Vector3]) -> void:
@@ -416,9 +471,8 @@ func _decorate() -> void:
 		livres.append(t)
 		livres.append(fogo)
 	# acampamentos dos guardas nas chapadas de fora
-	for i in AREAS.size():
-		var a := deg_to_rad(float(AREAS[i]["angulo"]))
-		var center := Vector3(cos(a), 0, sin(a)) * OUTER_DIST
+	for r in regioes:
+		var center: Vector3 = r["centro"]
 		Modelos.add(self, "natureza/tent_detailedClosed", 3.2, center + Vector3(-3.5, 0, -2.5), rng.randf() * TAU)
 		Modelos.add(self, "natureza/campfire_stones", 3.0, center + Vector3(-1.0, 0, -1.0))
 	# capim, flores, cogumelos e pedrinhas
@@ -444,21 +498,13 @@ func _decorate() -> void:
 				continue
 			Modelos.add(self, lista[rng.randi() % lista.size()], rng.randf_range(2.5, 4.0), pos, rng.randf() * TAU)
 		# pedras grandes na borda, para a chapada ter contorno (menos onde chegam as pontes)
-		var pontes: Array[Vector3] = []
-		for ar in AREAS:
-			var ang := deg_to_rad(float(ar["angulo"]))
-			var dir_p := Vector3(cos(ang), 0, sin(ang))
-			if centro == Vector3.ZERO:
-				pontes.append(dir_p * PLATEAU_RADIUS)
-			elif Util.flat_dist(centro, dir_p * OUTER_DIST) < 1.0:
-				pontes.append(centro - dir_p * raio)
 		var passos := int(raio * 0.9)
 		for k in passos:
 			var a := TAU * k / passos + rng.randf_range(-0.05, 0.05)
 			var borda := centro + Vector3(cos(a), 0, sin(a)) * raio
 			var na_ponte := false
-			for ponta in pontes:
-				if Util.flat_dist(borda, ponta) < 5.0:
+			for ponta in pontas:
+				if Util.flat_dist(borda, ponta) < 6.0:
 					na_ponte = true
 			if na_ponte or rng.randf() < 0.35:
 				continue
@@ -474,10 +520,9 @@ func _populate_camps() -> void:
 		if is_instance_valid(g["no"]):
 			alive.append(g)
 	guards = alive
-	for i in AREAS.size():
-		var area: Dictionary = AREAS[i]
-		var a := deg_to_rad(float(area["angulo"]))
-		var center := Vector3(cos(a), 0, sin(a)) * OUTER_DIST
+	for i in regioes.size():
+		var area: Dictionary = regioes[i]
+		var center: Vector3 = area["centro"]
 		var wanted: Array = area["guardas"]
 		var have := 0
 		for g in guards:
@@ -545,7 +590,7 @@ func _start_night() -> void:
 	_update_caravan()
 	if BOSS_NIGHTS.has(day):
 		_spawn_boss(BOSS_NIGHTS[day])
-		hud.show_message("Noite %d\n%s emergiu da névoa!" % [day, colossus.boss_name()], 5.0)
+		hud.show_message("Noite %d\n%s emergiu da névoa em %s, a %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa." % [day, colossus.boss_name(), NINHOS[ninho_atual]["nome"], rumo(Vector3.ZERO, colossus.global_position)], 6.0)
 	else:
 		hud.show_message("Noite %d\nOs Enfumados sobem da névoa!" % day, 4.0)
 
@@ -596,6 +641,33 @@ func _make_enemy(kind: String, pos: Vector3):
 
 
 ## As ondas sobem da névoa pela borda da chapada da vila, longe das pontes.
+## Caminho de um colosso: do centro do ninho, ponte por ponte, até o portão e o Sino-Brasa.
+func rota_do_ninho(i: int) -> Array:
+	var ninho: Dictionary = regioes[AREAS.size() + i]
+	var area: Dictionary = regioes[ninho["de"]]
+	var cn: Vector3 = ninho["centro"]
+	var ca: Vector3 = area["centro"]
+	var ida := (ca - cn).normalized()
+	var dir_a: Vector3 = area["dir"]
+	return [
+		cn,
+		cn + ida * (NINHO_RAIO - 3.0),
+		ca - ida * (OUTER_RADIUS - 3.0),
+		ca,
+		ca - dir_a * (OUTER_RADIUS - 3.0),
+		dir_a * (PLATEAU_RADIUS - 3.0),
+		dir_a * (MURO_RAIO - 4.0),
+	]
+
+
+## Direção de um ponto a outro, em palavras (norte é -Z).
+static func rumo(de: Vector3, para: Vector3) -> String:
+	var d := para - de
+	var ang := atan2(d.z, d.x)
+	var nomes := ["leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste", "norte", "nordeste"]
+	return nomes[posmod(int(round(ang / (PI / 4.0))), 8)]
+
+
 func _spawn_enemy(as_colossus: bool) -> void:
 	var a := rng.randf() * TAU
 	for i in 10:
@@ -614,16 +686,17 @@ func _spawn_enemy(as_colossus: bool) -> void:
 		_make_enemy(_wave_kind(), pos)
 
 
-func _spawn_boss(kind: String) -> void:
-	var a := rng.randf() * TAU
-	var r := PLATEAU_RADIUS - 4.0
+func _spawn_boss(kind: String, ninho: int = -1) -> void:
+	ninho_atual = ninho if ninho >= 0 else rng.randi() % NINHOS.size()
 	var e = BossScript.new()
 	e.main = self
 	e.kind = kind
+	e.rota = rota_do_ninho(ninho_atual)
 	add_child(e)
-	e.global_position = Vector3(cos(a) * r, 0.3, sin(a) * r)
+	e.global_position = e.rota[0] + Vector3(0, 0.3, 0)
 	e.died.connect(_on_enemy_died)
 	colossus = e
+	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
 	if kind == "silencio":
 		_silence(true)
 
@@ -1094,7 +1167,9 @@ func _update_hud() -> void:
 		Game.ARMORS[player.armor_id]["nome"], skill,
 	])
 	if is_instance_valid(colossus):
-		hud.set_boss(colossus.boss_status())
+		var dist := Util.flat_dist(player.global_position, colossus.global_position)
+		var onde := "  ·  a %d m, %s" % [int(dist), rumo(player.global_position, colossus.global_position)] if dist > 25.0 else ""
+		hud.set_boss(colossus.boss_status() + onde)
 	else:
 		hud.set_boss("")
 

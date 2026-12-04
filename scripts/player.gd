@@ -62,6 +62,7 @@ var blessing_day := -1
 
 func _ready() -> void:
 	add_to_group("players")
+	collision_mask = 1 | 16 | 32  # chão, construções, corrimão das pontes e Enfumados
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.4
 	shape.height = 1.7

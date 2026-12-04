@@ -141,4 +141,23 @@ func _run() -> void:
 	main.player.global_position = Vector3(2, 0.2, 8)
 	await get_tree().create_timer(0.8).timeout
 	await _shot(out_dir, "vitrine_jogo")
+	# o mapa inteiro visto de cima
+	cam.make_current()
+	cam.fov = 60.0
+	cam.far = 1500.0
+	cam.global_position = Vector3(0, 430, 60)
+	cam.look_at(Vector3(0, 0, 0))
+	main.mist_node.visible = false
+	main.env.fog_enabled = false
+	await get_tree().create_timer(0.5).timeout
+	await _shot(out_dir, "mapa_de_cima")
+	main.mist_node.visible = true
+	main.env.fog_enabled = true
+	# um colosso subindo num ninho, visto da vila (facho, aviso e mapinha)
+	cam.clear_current()
+	main._spawn_boss("arauto", 0)
+	main.player.global_position = main.regioes[0]["centro"] + Vector3(0, 0.5, 0)
+	await get_tree().create_timer(1.0).timeout
+	main._update_hud()
+	await _shot(out_dir, "colosso_a_caminho")
 	get_tree().quit()

@@ -8,6 +8,7 @@ extends "res://scripts/enemy.gd"
 
 const AnchorScript = preload("res://scripts/anchor.gd")
 const MudScript = preload("res://scripts/mud.gd")
+const MarcoScript = preload("res://scripts/marco.gd")
 
 const NAMES := {
 	"carapacu": "Carapaçu", "mae_lodo": "Mãe-Lodo", "tecelao": "O Tecelão de Cinza",
@@ -27,6 +28,11 @@ var toll_cd := 9.0
 var tuned_left := 0.0
 var shield := 0
 var warn_cd := 0.0
+## Caminho até o Sino-Brasa (pontos no chão). Enquanto houver pontos, o colosso caminha por eles,
+## a não ser que um jogador chegue perto: aí ele se vira para lutar.
+var rota: Array = []
+var marco: Node3D
+var quedas := 0
 
 
 func boss_name() -> String:
@@ -36,6 +42,17 @@ func boss_name() -> String:
 func _ready() -> void:
 	super._ready()
 	var s: float = KINDS[kind]["escala"]
+	aggro_range = 14.0
+	if not rota.is_empty():
+		marco = MarcoScript.new()
+		main.add_child(marco)
+		marco.global_position = rota[0]
+	# facho de névoa acesa sobre o colosso: dá para ver de longe onde ele está
+	var facho := Util.mesh(self, Util.cyl(0.8, 1.6, 70.0, 10), Color(1.0, 0.35, 0.2), Vector3(0, 35.0, 0), 1.0)
+	var fm := facho.material_override as StandardMaterial3D
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.albedo_color.a = 0.18
 	match kind:
 		"carapacu":
 			# uma torre em ruínas servindo de concha
@@ -64,10 +81,45 @@ func _ready() -> void:
 			veil_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
 
+func _pick_target() -> Node3D:
+	var t := super._pick_target()
+	if t != null and t.is_in_group("players"):
+		return t
+	if not rota.is_empty() and is_instance_valid(marco):
+		return marco
+	return t
+
+
+## Avança no caminho; se cair na névoa, sobe de novo no próximo ponto.
+func _seguir_rota() -> void:
+	if global_position.y < -8.0:
+		var volta: Vector3 = rota[0] if not rota.is_empty() else main.bell.global_position + Vector3(0, 0, 8)
+		global_position = volta + Vector3(0, 0.5, 0)
+		velocity = Vector3.ZERO
+		quedas += 1
+		Fx.smoke(global_position + Vector3(0, 2.0, 0), 3.0)
+	if rota.is_empty():
+		return
+	if Util.flat_dist(global_position, rota[0]) < 4.0:
+		rota.pop_front()
+		if rota.is_empty():
+			if is_instance_valid(marco):
+				marco.queue_free()
+			retarget_cd = 0.0
+		else:
+			marco.global_position = rota[0]
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(marco):
+		marco.queue_free()
+
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if health <= 0.0:
 		return
+	_seguir_rota()
 	warn_cd -= delta
 	dry_left -= delta
 	tuned_left -= delta
@@ -160,10 +212,12 @@ func _spawn_anchors() -> void:
 	var base_angle := randf() * TAU
 	for i in 3:
 		var a := base_angle + TAU * i / 3.0
-		var r: float = main.PLATEAU_RADIUS - 2.0
+		# os fios ficam presos em volta do ninho de onde ele subiu
+		var centro := Vector3(global_position.x, 0, global_position.z)
+		var r := 12.0
 		var anchor = AnchorScript.new()
 		main.add_child(anchor)
-		anchor.global_position = Vector3(cos(a) * r, 0, sin(a) * r)
+		anchor.global_position = centro + Vector3(cos(a) * r, 0, sin(a) * r)
 		anchors.append(anchor)
 		var line := Util.mesh(main, Util.cyl(0.06, 0.06, 1.0, 6), Color(0.85, 0.85, 0.9), Vector3.ZERO, 1.5)
 		threads.append(line)
