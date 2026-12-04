@@ -102,8 +102,13 @@ Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas si
 - `scripts/player.gd`, `enemy.gd`, `bell.gd`, `structure.gd`, `resource_node.gd`, `station.gd`, `menu.gd`, `hud.gd`.
 - `scripts/game.gd` autoload com controles, estoque e as tabelas de ofícios, receitas e níveis do sino. Para balancear o jogo, mexa nos números de lá.
 
+## Gerar o jogo (Windows e Linux)
+
+1. Na Godot, abra **Editor > Gerenciar modelos de exportação** e baixe os modelos da versão 4.6.3 (uma vez só).
+2. Abra **Projeto > Exportar**, escolha **Windows** ou **Linux** e clique em **Exportar projeto**. O arquivo sai em `builds/`.
+
 ## Teste automático
 
-`godot --headless --path . res://tests/smoke_test.tscn` roda o jogo sem tela, passa por ofícios, forja, construção, noites e o colosso, e imprime `SMOKE OK` se tudo funcionou.
+`godot --headless --path . res://tests/smoke_test.tscn` roda o jogo sem tela, passa por ofícios, forja, construção, noites e o colosso, e imprime `SMOKE OK` se tudo funcionou. Ele também roda sozinho no GitHub a cada PR (`.github/workflows/testes.yml`).
 
 `godot --path . res://tests/screenshot.tscn -- <pasta>` tira fotos da vila, da forja, das Salinas e da noite.
