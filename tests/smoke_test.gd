@@ -170,10 +170,15 @@ func _run() -> void:
 	Game.add("brasa", 100)
 	Game.add("sal", 100)
 	var oferta: Dictionary = car.ofertas[0]
+	var antes_compra := [p.weapon_id, p.armor_id, Game.unlocks.duplicate()]
 	car.comprar(p, 0)
 	main.menu.close()
 	var comprou: bool = (oferta["tipo"] == "arma" and p.weapon_id == oferta["id"]) or (oferta["tipo"] == "armadura" and p.armor_id == oferta["id"]) or oferta["tipo"] == "sino"
 	check(comprou and car.ofertas.size() == 1, "comprar raro da Caravana (%s)" % car.nome_oferta(oferta))
+	p.weapon_id = antes_compra[0]
+	p.armor_id = antes_compra[1]
+	Game.unlocks = antes_compra[2]
+	p.apply_loadout(true)
 	main.day = 8
 	car.parar()
 	car.dia_iniciado = -1
