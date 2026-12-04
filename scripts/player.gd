@@ -508,7 +508,7 @@ func _use_skill() -> void:
 			var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
 			if d < SHOCK_RADIUS:
 				e.take_hit(SHOCK_DAMAGE, self)
-				e.stun(SHOCK_STUN)
+				e.stun(SHOCK_STUN, "fundidor")
 	elif oficio == "armadilheiro":
 		if main.try_build("armadilha", global_position + facing * 1.8, facing, self, true):
 			skill_cd = float(Game.OFICIOS[oficio]["recarga"])
@@ -542,7 +542,7 @@ func _use_skill() -> void:
 				s.buff_left = BELL_TIME
 		for e in get_tree().get_nodes_in_group("enemies"):
 			if Util.flat_dist(e.global_position, global_position) < 5.0:
-				e.stun(0.8)
+				e.stun(0.8, "sineiro")
 
 
 ## Batedor: funda no Enfumado mais perto dentro de um cone à frente.

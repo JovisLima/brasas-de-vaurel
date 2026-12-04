@@ -108,6 +108,21 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.21: combos entre ofícios
+
+Um ofício prepara o inimigo e outro aproveita. Quem prepara e quem bate precisam ser de ofícios diferentes, então os combos aparecem quando o grupo mistura ofícios no coop. Cada combo mostra o nome sobre o inimigo e rende +1 brasa.
+
+| Combo | Prepara | Aproveita | Efeito |
+| --- | --- | --- | --- |
+| Esmagar | Armadilheiro (armadilha prende) | Fundidor | dano x2 |
+| Sal na Ferida | Armadilheiro (armadilha prende) | Curandeira | dano x1,5 e +12 de vida |
+| Tiro Certeiro | Fundidor ou Sineiro (atordoa) | Batedor | dano x2 |
+| Badalada | Batedor (marca) | Sineiro | dano x1,5 e eco que fere em volta |
+| Emboscada | Batedor (marca) | Armadilheiro | dano x1,75 |
+| Rasteira de Névoa | Curandeira (círculo de sal) | Andarilho | dano x1,75 e derruba |
+
+A Pipa explica os combos ("Combos entre ofícios"). A tabela fica em `Game.COMBOS`.
+
 ## Protótipo 0.20: fases e pontos fracos dos colossos
 
 - **Ponto fraco**: todo colosso tem uma brasa acesa nas costas. Golpes por trás dão +50% de dano e mostram "Ponto fraco!". Vale cercar o colosso: um jogador segura a frente e os outros batem por trás.

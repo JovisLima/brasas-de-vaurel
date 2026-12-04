@@ -373,6 +373,27 @@ func _run() -> void:
 	check(d1 > 0.0 and is_equal_approx(d2, d1 * p.CARGA_DANO), "golpe carregado bate %.1fx mais forte" % (d2 / maxf(d1, 0.01)))
 	saco.queue_free()
 	p.weapon_id = arma0
+	# combos entre ofícios
+	var of0: String = p.oficio
+	var boneco = main._make_enemy("bruto", p.global_position + p.facing * 1.6)
+	await wait(0.05)
+	boneco.max_health = 1e6
+	boneco.health = 1e6
+	p.oficio = "fundidor"
+	var hb: float = boneco.health
+	boneco.take_hit(10.0, p)
+	var dn: float = hb - boneco.health
+	boneco.stun(3.0, "armadilha")
+	hb = boneco.health
+	var b0 := int(Game.stock["brasa"])
+	boneco.take_hit(10.0, p)
+	check(is_equal_approx(hb - boneco.health, dn * 2.0) and int(Game.stock["brasa"]) == b0 + Game.COMBO_BRASA, "combo Esmagar (Armadilheiro prende, Fundidor bate)")
+	boneco.stun(3.0, "fundidor")
+	check(boneco.combo_para("fundidor") == "" and boneco.combo_para("batedor") == "tiro_certeiro", "combo só com ofício diferente (Tiro Certeiro)")
+	boneco.mark(3.0)
+	check(boneco.combo_para("sineiro") == "badalada" and boneco.combo_para("armadilheiro") == "emboscada", "combos com a marca do Batedor")
+	p.oficio = of0
+	boneco.queue_free()
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.stun(1.0)
 		e.take_hit(5.0, p)

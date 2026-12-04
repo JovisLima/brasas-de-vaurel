@@ -70,6 +70,10 @@ var sidestep_sign := 1.0
 var stun_left := 0.0
 var mark_left := 0.0
 var mark_icon: MeshInstance3D
+## Quem deixou o inimigo tonto ("fundidor", "sineiro", "armadilha"...), para os combos.
+var tonto_de := ""
+## Tempo restante dentro de um círculo de sal da Curandeira.
+var no_sal_left := 0.0
 var visual: Node3D
 var body_mesh: MeshInstance3D
 var base_color := Color(0.2, 0.18, 0.23)
@@ -143,6 +147,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	no_sal_left -= delta
 	if is_on_floor():
 		velocity.y = -0.5
 	else:
@@ -347,9 +352,10 @@ func burn(_seconds: float) -> void:
 
 
 ## Atordoa o Enfumado (o colosso sofre só metade do tempo).
-func stun(seconds: float) -> void:
+func stun(seconds: float, origem: String = "") -> void:
 	if health <= 0.0:
 		return
+	tonto_de = origem
 	var t := seconds * (0.5 if is_colossus else 1.0)
 	stun_left = maxf(stun_left, t)
 	windup_left = 0.0
@@ -366,9 +372,54 @@ func mark(seconds: float) -> void:
 	mark_icon.visible = true
 
 
+## Combo entre ofícios que o golpe de `oficio` dispara agora ("" = nenhum).
+func combo_para(oficio: String) -> String:
+	for id in Game.COMBOS:
+		var c: Dictionary = Game.COMBOS[id]
+		if c["quem"] != oficio:
+			continue
+		var ok := false
+		match String(c["estado"]):
+			"tonto_armadilha":
+				ok = stun_left > 0.0 and tonto_de == "armadilha"
+			"tonto":
+				ok = stun_left > 0.0 and tonto_de in ["fundidor", "sineiro"]
+			"marcado":
+				ok = mark_left > 0.0
+			"sal":
+				ok = no_sal_left > 0.0
+		if ok:
+			return id
+	return ""
+
+
+func _aplicar_combo(id: String, from: Node3D) -> float:
+	var c: Dictionary = Game.COMBOS[id]
+	Fx.float_text(global_position + Vector3(0, 1.6, 0), "Combo: %s!" % c["nome"], Color(1.0, 0.85, 0.3))
+	Fx.play("habilidade", -4.0)
+	Game.add("brasa", Game.COMBO_BRASA)
+	if main != null:
+		main.combos_feitos += 1
+	match id:
+		"sal_na_ferida":
+			from.health = minf(from.max_health, from.health + 12.0)
+		"badalada":
+			Util.ring(main, global_position, Color(1.0, 0.75, 0.3), 4.0)
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if e != self and Util.flat_dist(e.global_position, global_position) < 4.0:
+					e.take_hit(20.0, null)
+		"rasteira":
+			stun(1.2)
+	return float(c["mult"])
+
+
 func take_hit(amount: float, from: Node3D) -> void:
 	if health <= 0.0:
 		return
+	if from != null and is_instance_valid(from) and from.is_in_group("players") and "oficio" in from:
+		var combo := combo_para(from.oficio)
+		if combo != "":
+			amount *= _aplicar_combo(combo, from)
 	if mark_left > 0.0:
 		amount *= 1.5
 	health -= amount

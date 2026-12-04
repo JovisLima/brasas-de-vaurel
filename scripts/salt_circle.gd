@@ -34,6 +34,7 @@ func _physics_process(delta: float) -> void:
 		var to: Vector3 = e.global_position - global_position
 		to.y = 0.0
 		if to.length() < radius + float(e.hit_radius):
+			e.no_sal_left = 0.3
 			e.health -= DAMAGE_PER_SEC * delta
 			if not e.is_colossus and to.length() > 0.01:
 				e.knockback = to.normalized() * PUSH

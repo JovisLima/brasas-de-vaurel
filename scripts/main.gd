@@ -87,6 +87,8 @@ var pipa
 var tutorial
 ## Evento aleatório do dia ou da noite atual ("" = nenhum). Ver Game.EVENTOS.
 var evento := ""
+## Combos entre ofícios feitos nesta partida.
+var combos_feitos := 0
 var _ultimo_evento := ""
 var voz
 var ilda_heard := -1
@@ -1548,6 +1550,7 @@ const DICAS_PIPA := [
 	"Colossos derrubados soltam fragmentos do Sino-Mãe e, às vezes, armas lendárias.",
 	"No Altar dos Ofícios você troca de ofício de graça. Cada ofício tem uma habilidade no Q.",
 	"Os vigias da muralha ficam mais fortes se você pagar o treino deles.",
+	"No coop, misture ofícios: um prepara o Enfumado e outro aproveita. Pergunte pelos combos!",
 ]
 
 
@@ -1559,8 +1562,17 @@ func _talk_pipa() -> void:
 			options.append(_opt("Parar o tutorial", true, tutorial.parar))
 		else:
 			options.append(_opt("Me mostre o básico (tutorial)", true, tutorial.comecar))
+	options.append(_opt("Combos entre ofícios  →", true, _combos_pipa))
 	options.append(_opt("Valeu, Pipa!", true, Callable()))
 	menu.open("Pipa Faísca", text, options)
+
+
+func _combos_pipa() -> void:
+	var linhas: Array = []
+	for id in Game.COMBOS:
+		var c: Dictionary = Game.COMBOS[id]
+		linhas.append("%s: %s" % [c["nome"], c["desc"]])
+	menu.open("Combos entre ofícios", "\"Um ofício prepara, outro aproveita. Cada combo também rende +1 brasa.\"\n\n" + "\n".join(linhas), [_opt("Voltar", true, _talk_pipa)])
 
 
 ## Primeira preparação da conta: a Pipa se oferece para mostrar o básico.

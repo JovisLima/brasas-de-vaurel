@@ -96,7 +96,7 @@ func _trap_process(delta: float) -> void:
 		var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
 		if d < TRAP_RADIUS - 0.4:
 			e.take_hit(TRAP_DAMAGE, null)
-			e.stun(TRAP_STUN)
+			e.stun(TRAP_STUN, "armadilha")
 			hit = true
 	if not hit:
 		return
