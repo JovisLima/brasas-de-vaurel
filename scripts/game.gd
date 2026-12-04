@@ -125,6 +125,20 @@ const OFICINAS := {
 }
 
 ## Treino dos vigias (todos juntos). Índice 0 = nível 1.
+## Modos de dificuldade (escolhidos no sino, na preparação). "memorias": multiplica as Memórias do fim
+## da temporada; "brasa": brasa extra por Enfumado. "libera": Memórias juntadas para destravar.
+const DIFICULDADES := {
+	"brasa_fraca": {"nome": "Brasa Fraca", "vida": 0.7, "dano": 0.7, "quantidade": 0.75, "memorias": 0.75, "brasa": 0, "libera": 0,
+		"desc": "Para aprender: Enfumados mais fracos e em menor número. Menos Memórias."},
+	"chama_firme": {"nome": "Chama Firme", "vida": 1.0, "dano": 1.0, "quantidade": 1.0, "memorias": 1.0, "brasa": 0, "libera": 0,
+		"desc": "O jogo como foi pensado."},
+	"sino_rachado": {"nome": "Sino Rachado", "vida": 1.35, "dano": 1.25, "quantidade": 1.3, "memorias": 1.5, "brasa": 1, "libera": 20,
+		"desc": "Enfumados e colossos mais duros e numerosos. +50% Memórias e +1 brasa por Enfumado."},
+	"noite_sem_fim": {"nome": "Noite sem Fim", "vida": 1.75, "dano": 1.5, "quantidade": 1.6, "memorias": 2.2, "brasa": 2, "libera": 60,
+		"desc": "Para veteranos. Tudo bem mais forte. +120% Memórias e +2 brasa por Enfumado."},
+}
+const DIFICULDADE_PADRAO := "chama_firme"
+
 ## Bênçãos do Sino: depois de cada colosso o grupo vota numa delas; vale até o fim da temporada.
 const BENCAOS := {
 	"vigor": {"nome": "Vigor do Sino", "desc": "+20% de vida máxima para todos."},

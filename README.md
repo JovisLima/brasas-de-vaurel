@@ -108,6 +108,20 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.26: modos de dificuldade
+
+Escolha no Sino-Brasa, na preparação: opção "Dificuldade". A escolha fica salva na conta e na temporada.
+
+| Modo | Enfumados e colossos | Quantidade | Memórias | Brasa extra | Libera com |
+| --- | --- | --- | --- | --- | --- |
+| Brasa Fraca | 70% de vida e dano | 75% | x0,75 | – | sempre |
+| Chama Firme | normal | normal | x1 | – | sempre |
+| Sino Rachado | +35% vida, +25% dano | +30% | x1,5 | +1 por Enfumado | 20 Memórias |
+| Noite sem Fim | +75% vida, +50% dano | +60% | x2,2 | +2 por Enfumado | 60 Memórias |
+
+- Os modificadores das Memórias (Névoa Densa e Sino Frágil) somam com o modo.
+- No coop, vale o modo do anfitrião.
+
 ## Protótipo 0.25: renome entre temporadas
 
 - As **Memórias** (ganhas em toda temporada, vencida ou perdida) agora também dão **títulos de renome**:

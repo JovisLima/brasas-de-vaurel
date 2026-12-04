@@ -77,6 +77,7 @@ func _run() -> void:
 	check(await ate(func(): return main.is_night, 5.0), "anoitece")
 	main.definir_evento("calmaria")
 	main.avancar_nevoa(180.0)
+	main.dificuldade = "sino_rachado"
 	# Caravana do Sal: começa a escolta (mesmo à noite, só para o teste)
 	main.caravana.dia_iniciado = -1
 	main.caravana.iniciar()
