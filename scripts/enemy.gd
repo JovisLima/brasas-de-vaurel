@@ -7,9 +7,26 @@ extends CharacterBody3D
 signal died(enemy)
 
 const Util = preload("res://scripts/util.gd")
+const Modelos = preload("res://scripts/modelos.gd")
 
 const GRAVITY := 22.0
 const LEASH := 16.0
+
+## Modelo de cada tipo: [arquivo, textura, altura em metros (antes da escala do tipo), altura no arquivo, tinta].
+## Monstros do Quaternius (CC0); os tons acinzentados lembram que vêm da névoa.
+const MODELOS := {
+	"enfumado": ["Ghost", "Ghost", 1.5, 1.4, Color(0.7, 0.7, 0.8)],
+	"rastejante": ["Crab", "Crab", 1.2, 1.57, Color(0.75, 0.65, 0.6)],
+	"cuspidor": ["Cyclops", "Cyclops", 1.7, 1.67, Color(0.85, 0.7, 0.85)],
+	"bruto": ["Yeti", "Yeti", 1.7, 1.67, Color(0.6, 0.6, 0.65)],
+	"pavio": ["Skull", "Skull", 1.6, 1.55, Color(0.75, 0.7, 0.65)],
+	"lodinho": ["Slime", "", 1.2, 1.95, Color(0.32, 0.25, 0.13)],
+	"carapacu": ["Crab", "Crab", 1.8, 1.57, Color(0.6, 0.5, 0.4)],
+	"mae_lodo": ["Slime", "", 1.9, 1.95, Color(0.3, 0.23, 0.12)],
+	"tecelao": ["Cthulhu", "Cthulhu", 1.7, 1.56, Color(0.6, 0.6, 0.68)],
+	"arauto": ["Demon", "Demon", 1.8, 1.62, Color(0.95, 0.6, 0.4)],
+	"silencio": ["Dragon", "", 1.9, 3.3, Color(0.1, 0.1, 0.13)],
+}
 
 const KINDS := {
 	"enfumado": {"vida": 60.0, "vel": Vector2(3.0, 3.8), "dano": 8.0, "alcance": 1.2, "raio": 0.6, "intervalo": 1.1, "preparo": 0.25, "aggro": 8.0, "escala": 1.0, "cor": Color(0.2, 0.18, 0.23), "brasa": 1},
@@ -56,6 +73,8 @@ var mark_icon: MeshInstance3D
 var visual: Node3D
 var body_mesh: MeshInstance3D
 var base_color := Color(0.2, 0.18, 0.23)
+var modelo: Node3D
+var acao_left := 0.0
 
 
 func _ready() -> void:
@@ -85,6 +104,13 @@ func _ready() -> void:
 
 	visual = Node3D.new()
 	add_child(visual)
+	if MODELOS.has(kind):
+		var md: Array = MODELOS[kind]
+		modelo = Modelos.monstro(visual, md[0], md[1], float(md[2]) * s, float(md[3]), md[4])
+		body_mesh = Modelos.malha(modelo)
+		if kind == "silencio":
+			modelo.position.y = 1.45 * float(md[2]) * s / float(md[3])  # o dragão tem os pés abaixo da origem
+		return
 	body_mesh = Util.mesh(visual, Util.capsule(0.45 * s, 1.6 * s), base_color, Vector3(0, 0.8 * s, 0))
 	var ember := Color(1.0, 0.42, 0.1)
 	Util.mesh(visual, Util.sphere(0.08 * s), ember, Vector3(-0.15 * s, 1.25 * s, -0.38 * s), 5.0)
@@ -177,6 +203,9 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move.z + knockback.z
 	knockback = knockback.move_toward(Vector3.ZERO, 25.0 * delta)
 	move_and_slide()
+	acao_left -= delta
+	if acao_left <= 0.0:
+		Modelos.tocar_monstro(modelo, "andar" if move.length() > 0.1 else "parado")
 
 	# desvia de árvores e pedras quando fica preso
 	var real := get_real_velocity()
@@ -238,6 +267,8 @@ func _pick_target() -> Node3D:
 
 
 func _telegraph() -> void:
+	Modelos.tocar_monstro(modelo, "atacar")
+	acao_left = windup_time + 0.4
 	var tw := visual.create_tween()
 	if is_colossus:
 		tw.tween_property(visual, "position:y", 0.8, windup_time * 0.8)

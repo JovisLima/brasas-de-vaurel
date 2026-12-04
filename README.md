@@ -87,9 +87,28 @@ A névoa também sobe um pouco a cada noite.
 - **Árvores e rochas variadas**: cada uma sorteia entre vários modelos.
 - **Construções**: o muro virou uma paliçada de troncos e a torre-brasa virou uma torre de pedra. A forja ganhou bigorna, bancada e lenha; os baús viraram arcas.
 - **Cenário**: tendas e fogueiras na vila, capim, flores e cogumelos nas chapadas, pedras na borda, colunas nas ruínas e árvores nas chapadas distantes.
-- Os modelos ficam em `assets/modelos/`, com a licença de cada pacote junto. Os inimigos e os colossos continuam feitos por código, porque são criaturas de névoa.
+- Os modelos ficam em `assets/modelos/`, com a licença de cada pacote junto. 
 
-Ainda não tem: coop online, arte final dos inimigos e música.
+## Protótipo 0.11: monstros e colossos
+
+- **Inimigos com modelos animados**: os monstros vêm do Quaternius (Cute Animated Monsters e Animated Monster Pack), com licença CC0.
+  - Enfumado é um fantasma.
+  - Rastejante é um caranguejo.
+  - Cuspidor é um ciclope.
+  - Bruto é um yeti.
+  - Pavio é uma caveira.
+  - Lodinho é uma gosma.
+  - Todos ganham um tom acinzentado de névoa.
+- **Colossos**:
+  - O Carapaçu é um caranguejo gigante, com a torre em ruínas como concha.
+  - A Mãe-Lodo é uma gosma de lama.
+  - O Tecelão de Cinza é uma criatura de tentáculos.
+  - O Arauto de Ferrugem é um demônio que carrega o sino desafinado.
+  - O Silêncio é um dragão escuro envolto em sombra.
+- **Animações**: os monstros andam, ficam parados e atacam.
+- `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
+
+Ainda não tem: coop online e música.
 
 ## Controles
 
