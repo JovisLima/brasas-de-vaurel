@@ -114,6 +114,8 @@ func aplicar(tipo: String, peer: int, args: Array) -> void:
 				_balao(p, int(args[0]))
 		"ping":
 			_marcar(args[0], String(args[1]), peer)
+		"bestiario":
+			main.bestiario.registrar(String(args[0]))
 
 
 func balao_de(p) -> Label3D:

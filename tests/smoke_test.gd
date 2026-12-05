@@ -22,6 +22,7 @@ func _ready() -> void:
 	Save.account.erase("bau_pessoal")
 	Save.account.erase("resgatados")
 	Save.account.erase("recorde_sem_fim")
+	Save.account.erase("bestiario")
 	get_tree().create_timer(300.0, true, false, true).timeout.connect(func():
 		print("SMOKE FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -685,6 +686,38 @@ func _run() -> void:
 	check(is_equal_approx(rg.mult_torre(), 1.2), "com o Quim, torres +20%")
 	rg.na_vila.erase("quim")
 	p.global_position = Vector3(0, 1, 6)
+
+	# bestiário
+	var bt = main.bestiario
+	check(bt.liberadas() > 0, "inimigos derrotados até aqui já abriram páginas (%d)" % bt.liberadas())
+	Save.account["bestiario"] = {}
+	check(bt.liberadas() == 0, "bestiário zerado para o teste")
+	var alvo_b = main._make_enemy("rastejante", Vector3(0, 0.3, 32))
+	await wait(0.05)
+	alvo_b.take_hit(9999.0, p)
+	await wait(0.1)
+	check(bt.derrotas("rastejante") == 1 and bt.liberadas() == 1 and int(Save.account["bestiario"]["rastejante"]) == 1, "derrotar um Rastejante abre a página (na conta)")
+	alvo_b = main._make_enemy("rastejante", Vector3(0, 0.3, 32))
+	await wait(0.05)
+	alvo_b._remove()
+	check(bt.derrotas("rastejante") == 1, "inimigo que some sem morrer não conta")
+	bt.abrir()
+	check(main.menu.is_open and main.menu.title_label.text == "Bestiário", "bestiário abre")
+	bt.abrir_pagina("rastejante")
+	check(main.menu.title_label.text == "Rastejante" and not main.menu.info.text.contains("Dica: Morre"), "página com lore, dica ainda escondida")
+	for i in 7:
+		bt.registrar("rastejante")
+	bt.abrir_pagina("rastejante")
+	check(main.menu.info.text.contains("Dica: Morre"), "dica liberada depois de 8 derrotas")
+	main.menu.close()
+	await wait(0.1)
+	var ev_l := InputEventAction.new()
+	ev_l.action = "bestiario"
+	ev_l.pressed = true
+	Input.parse_input_event(ev_l)
+	await wait(0.1)
+	check(main.menu.is_open and main.menu.title_label.text == "Bestiário", "tecla L abre o bestiário")
+	main.menu.close()
 
 	# noite com ondas
 	main.phase_left = 0.01

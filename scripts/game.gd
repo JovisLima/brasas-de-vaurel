@@ -324,6 +324,7 @@ const ACTIONS := {
 	"emote_3": [KEY_3],
 	"emote_4": [KEY_4],
 	"ping": [KEY_V],
+	"bestiario": [KEY_L],
 	"restart": [KEY_R],
 }
 

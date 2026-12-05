@@ -108,6 +108,14 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.36: diário de bestiário
+
+- Cada inimigo derrotado conta no **Bestiário**, que fica na conta e vale de uma temporada para outra.
+- A primeira derrota de cada tipo abre a página, com o **lore** daquele inimigo. Depois de algumas derrotas aparece a **dica** de como enfrentá-lo: 6 a 8 para os comuns e 2 para o Guardião da Fenda e os colossos.
+- São 12 páginas: os 6 Enfumados comuns, o Guardião da Fenda e os 5 colossos.
+- Abre com **L**, pela pausa ou pelo menu principal. Um aviso curto diz quando uma página ou dica nova foi liberada.
+- No coop, o anfitrião avisa cada convidado de cada inimigo que cai, e todo o grupo aprende junto, cada um na própria conta.
+
 ## Protótipo 0.35: Modo Sem Fim
 
 - Depois de calar o Silêncio, um menu oferece **Seguir no Modo Sem Fim** ou começar uma nova temporada.
@@ -466,6 +474,10 @@ Ainda não tem: coop online e música.
 | Muro | B |
 | Torre-brasa | T |
 | Armadilha (Armadilheiro) | G |
+| Montar e desmontar | F |
+| Emotes | 1, 2, 3 e 4 |
+| Marcar no mapa | V ou botão do meio |
+| Bestiário | L |
 | Pausa | Esc |
 | Reiniciar | R |
 

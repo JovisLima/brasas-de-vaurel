@@ -16,6 +16,7 @@ func _ready() -> void:
 	Save.account["mods_ativos"] = []
 	Save.account.erase("casa")
 	Save.account.erase("resgatados")
+	Save.account.erase("bestiario")
 	get_tree().create_timer(150.0, true, false, true).timeout.connect(func():
 		print("COOP HOST FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -73,6 +74,7 @@ func _run() -> void:
 	var combos0: int = main.combos_feitos
 	var eid: int = e.get_instance_id()
 	check(await ate(func(): return not is_instance_id_valid(eid), 25.0), "golpes do convidado derrubam um Enfumado no anfitrião")
+	check(main.bestiario.derrotas("enfumado") >= 1, "Enfumado derrotado entra no bestiário do anfitrião")
 	check(main.combos_feitos > combos0, "combo Tiro Certeiro entre anfitrião (Fundidor) e convidado (Batedor)")
 	check(int(Game.stock["brasa"]) > brasa0, "brasa do Enfumado vai para o estoque de todos")
 	check(await ate(func(): return c.weapon_id == "machado_pedra", 25.0), "convidado compra arma com o Ivo")

@@ -13,6 +13,7 @@ const DesafioScript = preload("res://scripts/desafio.gd")
 const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
 const CasasScript = preload("res://scripts/casas.gd")
 const ResgatesScript = preload("res://scripts/resgates.gd")
+const BestiarioScript = preload("res://scripts/bestiario.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const ResourceScript = preload("res://scripts/resource_node.gd")
 const BellScript = preload("res://scripts/bell.gd")
@@ -128,6 +129,7 @@ var comunicacao
 ## Casas dos jogadores (móveis e baú pessoal).
 var casas
 var resgates
+var bestiario
 var sem_fim := false
 var sem_fim_chefes := 0
 ## Combos entre ofícios feitos nesta partida.
@@ -314,6 +316,9 @@ func _ready() -> void:
 	resgates = ResgatesScript.new()
 	resgates.main = self
 	add_child(resgates)
+	bestiario = BestiarioScript.new()
+	bestiario.main = self
+	add_child(bestiario)
 	comunicacao = ComunicacaoScript.new()
 	comunicacao.main = self
 	add_child(comunicacao)
@@ -1060,6 +1065,8 @@ func _silence(on: bool) -> void:
 
 
 func _on_enemy_died(e) -> void:
+	if e.health <= 0.0 and not Rede.cliente():
+		bestiario.inimigo_caiu(String(e.kind))
 	if e != colossus or state != "playing" or e.health > 0.0:
 		return
 	Fx.play("sino", 2.0, 0.0)
@@ -1814,6 +1821,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		casas.cancelar()
 		return
+	if event.is_action_pressed("bestiario") and not menu.is_open and not menu.just_closed() and hud.visible and casas.posicionando == "":
+		get_viewport().set_input_as_handled()
+		bestiario.abrir()
+		return
 	if event.is_action_pressed("pause") and not menu.is_open and not menu.just_closed() and state == "playing":
 		get_viewport().set_input_as_handled()
 		_open_pause()
@@ -1832,6 +1843,7 @@ func _open_title() -> void:
 	options.append(_opt("Hospedar partida coop (convidados entram pelo seu IP)", true, _hospedar))
 	options.append(_opt("Entrar numa partida coop", true, _pedir_ip))
 	options.append(_opt("Memórias (%d)" % int(Save.account["memorias"]), true, _open_memories))
+	options.append(_opt("Bestiário (%d/%d)" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_title)))
 	options.append(_opt("Opções", true, _open_options.bind(_open_title)))
 	options.append(_opt("Sair", true, get_tree().quit))
 	menu.open("Brasas de Vaurel", "Proteja o Sino-Brasa. Colete, forje e sobreviva a 20 noites. Derrube os colossos, junte os fragmentos do Sino-Mãe e cale o Silêncio.", options, false)
@@ -1840,6 +1852,7 @@ func _open_title() -> void:
 func _open_pause() -> void:
 	var options: Array = [
 		_opt("Continuar", true, Callable()),
+		_opt("Bestiário (%d/%d)  ·  L" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_pause)),
 		_opt("Opções", true, _open_options.bind(_open_pause)),
 	]
 	if not Rede.cliente():
