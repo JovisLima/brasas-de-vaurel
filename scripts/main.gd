@@ -47,8 +47,9 @@ const NEVOA_INICIO := 270.0
 const NEVOA_PASSO := 7.0
 const NEVOA_MIN := 100.0
 const NEVOA_DANO := 6.0
-const DAY_LENGTH := 150.0
-const NIGHT_LENGTH := 55.0
+## Dia de 4 min e noite de 1 min 30 s: com as lutas dos colossos, a temporada de 20 noites dura cerca de 2 h.
+const DAY_LENGTH := 240.0
+const NIGHT_LENGTH := 90.0
 const FINAL_NIGHT := 20
 ## Em que noite cada colosso sobe da névoa (o roteiro fala em dias 4 a 6, 8 a 10, 12 a 14, 16 a 18 e a noite final).
 const BOSS_NIGHTS := {4: "carapacu", 8: "tecelao", 12: "mae_lodo", 16: "arauto", 20: "silencio"}

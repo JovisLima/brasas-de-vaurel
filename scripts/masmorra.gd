@@ -12,7 +12,7 @@ const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const CENTRO := Vector3(0, -150, -70)
 const RAIO := 16.0
 ## Segundos que a Fenda fica aberta.
-const TEMPO := 110.0
+const TEMPO := 170.0
 ## Chance de abrir uma Fenda a cada amanhecer (a partir do dia 2).
 const CHANCE := 0.55
 const SERVOS := ["enfumado", "enfumado", "cuspidor", "rastejante"]

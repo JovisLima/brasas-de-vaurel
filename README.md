@@ -53,7 +53,7 @@ Jogo de sobrevivência coop (1 a 6 jogadores) sobre chapadas num mar de névoa. 
 
 ## Protótipo 0.7: temporada completa
 
-Uma temporada tem 20 noites (cerca de 50 minutos). Cada colosso sobe numa noite fixa, a noite só acaba quando ele cai, e cada um tem um ponto fraco, como no roteiro:
+Uma temporada tem 20 noites (cerca de 2 horas). Cada colosso sobe numa noite fixa, a noite só acaba quando ele cai, e cada um tem um ponto fraco, como no roteiro:
 
 | Noite | Colosso | Como vencer | Recompensa |
 | --- | --- | --- | --- |
@@ -107,6 +107,12 @@ A névoa também sobe um pouco a cada noite.
   - O Silêncio é um dragão escuro envolto em sombra.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
+
+## Protótipo 0.43: temporada de cerca de 2 horas
+
+- **Dia de 4 min e noite de 1 min 30 s** (antes 2 min 30 s e 55 s). Um ciclo leva 5 min 30 s, e as 20 noites somam cerca de 1 h 50 min, mais as lutas dos colossos: perto de 2 h, na faixa do gênero.
+- A Fenda na névoa fica aberta por 2 min 50 s (antes 1 min 50 s), acompanhando o dia mais longo.
+- Os ritmos por minuto continuam iguais (Serraria e Pedreira, árvores e rochas que voltam, ondas da noite). O desafio "Dias Curtos" continua cortando 30% do dia (2 min 48 s).
 
 ## Protótipo 0.42: balanceamento e progressão
 
@@ -506,7 +512,7 @@ A partir do dia 2, cada dia (45% de chance) e cada noite sem colosso (35%) pode 
   - Lagoa Seca
 - **Ninhos**: cada um se liga por ponte a uma das chapadas de dentro e tem recursos, acampamento com guardas mais fortes e um baú melhor.
 - **Pontes**: ficaram mais largas (5 m).
-- **Dia**: dura 150 s, para dar tempo de explorar.
+- **Dia**: dura 4 min, para dar tempo de explorar (a noite dura 1 min 30 s).
 - **Colossos**: sobem da névoa num ninho sorteado e caminham ponte por ponte até o portão e o Sino-Brasa. Assim dá para ir ao encontro deles e lutar antes que cheguem.
   - O aviso da noite diz em que ninho o colosso subiu e em que direção.
   - Um facho vermelho mostra de longe onde ele está.
