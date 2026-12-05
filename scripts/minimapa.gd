@@ -76,6 +76,11 @@ func _draw() -> void:
 		var rp: Vector2 = _p(main.resgates.perdido_pos)
 		draw_circle(rp, 4.5, Color(1.0, 0.75, 0.55))
 		draw_arc(rp, 7.0 + 2.0 * absf(sin(Time.get_ticks_msec() / 250.0)), 0.0, TAU, 16, Color(1.0, 0.9, 0.7), 1.5)
+	if main.missoes.ativo() and main.missoes.atual["tipo"] == "visitar":
+		var mp: Vector2 = _p(main.missoes.atual["pos"])
+		draw_circle(mp, 4.0, Color(1.0, 0.8, 0.4))
+		draw_arc(mp, 6.5 + 2.0 * absf(sin(Time.get_ticks_msec() / 300.0)), 0.0, TAU, 16, Color(1.0, 0.9, 0.6), 1.5)
+	draw_circle(_p(main.missoes.QUADRO_POS), 2.0, Color(1.0, 0.85, 0.55))
 	if main.tobias.visible:
 		draw_circle(_p(main.tobias.global_position), 4.5, Color(0.95, 0.85, 0.4))
 	for id in main.remotos:

@@ -9,6 +9,7 @@ const CaravanaScript = preload("res://scripts/caravana.gd")
 const MontariasScript = preload("res://scripts/montarias.gd")
 const MasmorraScript = preload("res://scripts/masmorra.gd")
 const TempoScript = preload("res://scripts/tempo.gd")
+const MissoesScript = preload("res://scripts/missoes.gd")
 const PescaScript = preload("res://scripts/pesca.gd")
 const DesafioScript = preload("res://scripts/desafio.gd")
 const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
@@ -176,6 +177,8 @@ var montarias
 var masmorra
 ## Tempo do dia (nevasca, chuva de cinzas, neblina).
 var tempo
+## Pedidos dos moradores (Quadro de Pedidos).
+var missoes
 ## Pesca e culinária (pontos de pesca e Fogueira da Vila).
 var pesca
 ## Desafio da Semana (regras especiais e placar local).
@@ -369,6 +372,9 @@ func _ready() -> void:
 	tempo = TempoScript.new()
 	tempo.main = self
 	add_child(tempo)
+	missoes = MissoesScript.new()
+	missoes.main = self
+	add_child(missoes)
 	pesca = PescaScript.new()
 	pesca.main = self
 	add_child(pesca)
@@ -1256,6 +1262,7 @@ func _start_day() -> void:
 	resgates.sortear()
 	_sortear_evento("dia")
 	tempo.sortear(day, rng)
+	missoes.sortear(day, rng)
 	_update_caravan()
 	if not desafio.ativo:
 		Save.save_season(self)  # o desafio é numa sentada só: sem salvamento
@@ -1268,6 +1275,8 @@ func _start_day() -> void:
 		extra = texto_evento() + "\n" + extra
 	if tempo.atual != "":
 		extra = tempo.texto() + "\n" + extra
+	if missoes.ativo():
+		extra += "\nPedido no Quadro: %s." % missoes.texto()
 	if day > 1:
 		dar_ponto_talento()
 	if sem_fim:
@@ -1438,6 +1447,7 @@ func _silence(on: bool) -> void:
 func _on_enemy_died(e) -> void:
 	if e.health <= 0.0 and not Rede.cliente():
 		bestiario.inimigo_caiu(String(e.kind))
+		missoes.inimigo_caiu(e)
 	if e != colossus or state != "playing" or e.health > 0.0:
 		return
 	Fx.play("sino", 2.0, 0.0)
@@ -1776,6 +1786,7 @@ func _nearest_station(who) -> Node3D:
 	stations.append_array(masmorra.estacoes())
 	stations.append_array(resgates.estacoes())
 	stations.append(pesca.fogueira)
+	stations.append(missoes.quadro)
 	if who == player:
 		stations.append_array(pesca.pontos)
 	var meus: Array = []
@@ -1820,6 +1831,8 @@ func interact(who) -> void:
 		masmorra.interagir(who, st)
 	elif st == pesca.fogueira:
 		pesca.abrir_cozinha(who)
+	elif st == missoes.quadro:
+		missoes.abrir(who)
 	elif st != null and st.is_in_group("vigias"):
 		_open_vigias()
 	elif st != null and st.is_in_group("muralha"):
@@ -2266,6 +2279,8 @@ func _update_hud() -> void:
 		hud.set_prompt(("E: domar o %s" if st.selvagem() else "E: cuidar do %s") % st.nome())
 	elif st == pesca.fogueira:
 		hud.set_prompt("E: cozinhar um banquete para o grupo")
+	elif st == missoes.quadro:
+		hud.set_prompt("E: ver o pedido do dia" if not missoes.ativo() or missoes.atual["tipo"] != "entregar" else "E: entregar o pedido")
 	elif st != null and pesca.pontos.has(st):
 		hud.set_prompt("E: pescar na névoa")
 	elif st != null and masmorra.eh_estacao(st):
@@ -2292,6 +2307,8 @@ func _update_hud() -> void:
 	if player.refeicao != "":
 		chips.append(["%s %ds" % [pesca.RECEITAS[player.refeicao]["nome"], int(ceil(player.refeicao_left))], Color(0.6, 0.9, 0.55)])
 	var clima_aqui := clima_em(player.global_position)
+	if missoes.ativo():
+		chips.append(["Pedido: " + missoes.texto(), Color(1.0, 0.82, 0.5)])
 	if tempo.atual != "":
 		var cl_t: String = tempo.clima_em(player.global_position)
 		var sofre_t: bool = cl_t != "" and clima_aqui == "" and not protegido(player, cl_t)
@@ -2542,6 +2559,7 @@ func _apply_save(data: Dictionary) -> void:
 	_set_muralha(int(data.get("muralha", 1)))
 	definir_evento(String(data.get("evento", "")))
 	tempo.definir(String(data.get("tempo", "")))
+	missoes.sortear(day, rng)
 	avancar_nevoa(raio_nevoa_no_dia(day))
 	dificuldade = String(data.get("dificuldade", dificuldade))
 	if not Game.DIFICULDADES.has(dificuldade):
@@ -3354,7 +3372,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel,
 		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.atual, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
+		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.atual, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
 
 
@@ -3535,6 +3553,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	ultima_foto_lenta = f
 	masmorra.aplicar_rede(f.get("fenda", []))
 	resgates.aplicar_rede(f.get("resgates", []))
+	missoes.aplicar_rede(f.get("missao", {}))
 	var sf: Array = f.get("sem_fim", [false, 0])
 	sem_fim = bool(sf[0])
 	sem_fim_chefes = int(sf[1])

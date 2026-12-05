@@ -880,6 +880,40 @@ func _run() -> void:
 	main._vestir_traje(p, "traje_geada")
 	main.menu.close()
 	check(p.traje == "traje_geada" and main._foto_jogador(p)[20] == "traje_geada" and main._foto_jogador(p)[21].size() == 2, "troca de traje no Ivo e vai na foto do coop")
+	# pedidos dos moradores (Quadro de Pedidos)
+	var ms = main.missoes
+	var rng_ms := RandomNumberGenerator.new()
+	rng_ms.seed = 3
+	var tipos_ms := {}
+	for i_ms in 40:
+		ms.sortear(6, rng_ms)
+		tipos_ms[ms.atual["tipo"]] = true
+	check(tipos_ms.has("entregar") and tipos_ms.has("cacar") and tipos_ms.has("visitar"), "o quadro sorteia entregas, caças e visitas")
+	ms.sortear(1, rng_ms)
+	check(not ms.ativo(), "no dia 1 não há pedido")
+	ms.atual = {"tipo": "entregar", "quem": "Ivo Malho", "alvo": "madeira", "qtd": 5, "prog": 0, "feita": false, "brasa": 9, "extra": "sal", "extra_qtd": 4}
+	Game.add("madeira", 10)
+	var mad_ms := int(Game.stock["madeira"])
+	var bra_ms := int(Game.stock["brasa"])
+	p.global_position = ms.QUADRO_POS + Vector3(1.2, 0.5, 0)
+	await wait(0.1)
+	check(main._nearest_station(p) == ms.quadro, "o Quadro de Pedidos fica na vila")
+	p._interagir()
+	check(main.menu.is_open and main.menu.title_label.text == "Quadro de Pedidos", "abrir o Quadro de Pedidos")
+	main.menu.close()
+	ms.entregar()
+	check(not ms.ativo() and int(Game.stock["madeira"]) == mad_ms - 5 and int(Game.stock["brasa"]) == bra_ms + 9, "entregar o pedido paga brasa e material")
+	ms.atual = {"tipo": "cacar", "quem": "Nena Couraça", "alvo": "inimigos", "qtd": 2, "prog": 0, "feita": false, "brasa": 7, "extra": "pedra", "extra_qtd": 9}
+	for i_ms2 in 2:
+		var en_ms = main._make_enemy("rastejante", Vector3(0, 0.3, 30 + i_ms2))
+		en_ms.take_hit(1e6, null)
+	await wait(0.1)
+	check(not ms.ativo() and ms.atual["feita"], "caçar os Enfumados do pedido")
+	ms.atual = {"tipo": "visitar", "quem": "Mestra Ilda", "alvo": "Pedreira Rachada", "pos": main.regioes[1]["centro"], "qtd": 1, "prog": 0, "feita": false, "brasa": 7, "extra": "sal", "extra_qtd": 4}
+	p.global_position = main.regioes[1]["centro"] + Vector3(2, 1, 0)
+	await wait(0.2)
+	check(not ms.ativo(), "levar a tocha até a região pedida")
+	ms.atual = {}
 	# tempo do dia: nevasca, chuva de cinzas, neblina
 	var tp = main.tempo
 	p.traje = ""

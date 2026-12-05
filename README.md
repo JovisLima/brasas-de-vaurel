@@ -108,6 +108,15 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.46: pedidos dos moradores
+
+- **Quadro de Pedidos** na vila, à esquerda do Sino-Brasa (marcado no minimapa). A cada amanhecer, do dia 2 em diante, alguém da vila prega um pedido que vale até o próximo amanhecer:
+  - **Entrega**: trazer madeira, pedra, sal ou peixe até o quadro (E para entregar);
+  - **Caça**: derrotar uma quantidade de Enfumados (conta sozinho, o HUD mostra o andamento);
+  - **Tocha**: levar a tocha até uma região do mapa, que pisca no minimapa (fora dos biomas de frio e calor).
+- Quem pede: Ivo, Nena, Mestra Ilda, Pipa e os moradores resgatados que já se mudaram para a vila.
+- A recompensa é brasa e um material, e cresce com os dias. No coop o pedido é do grupo: qualquer um pode cumprir.
+
 ## Protótipo 0.45: tempo que muda
 
 - Do dia 2 em diante, 40% dos dias amanhecem com um **tempo**, que vale até o próximo amanhecer (nunca o mesmo duas vezes seguidas):
