@@ -108,6 +108,14 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.50: mascotes dos colossos
+
+- Quando um colosso cai, **cada jogador** tem uma chance muito baixa (3%; 1,5% no Silêncio) de ganhar a versão mascote dele:
+  - Carapacinho (Carapaçu), Tecelãozinho (Tecelão de Cinza), Lodinha (Mãe-Lodo), Badalinho (Arauto de Ferrugem) e Silencinho (O Silêncio).
+- O mascote fica **na conta** e acompanha o jogador em todas as temporadas seguintes, já desde a preparação. É só enfeite: não luta e não dá bônus.
+- No menu principal, **"Mascotes"** mostra os que você já tem (e "???" nos que faltam) e deixa escolher qual levar, ou nenhum.
+- No coop, o anfitrião sorteia para cada jogador e avisa o sortudo; cada um guarda o mascote na própria conta, e todos veem os mascotes uns dos outros.
+
 ## Protótipo 0.49: lobby da preparação e Sala dos Ofícios
 
 - Antes do Dia 1 a vila vira **lobby**:

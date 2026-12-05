@@ -906,6 +906,34 @@ func _run() -> void:
 	var bra_ru := int(Game.stock["brasa"])
 	ru.abrir_relicario("gelo")
 	check(ru.ruinas["gelo"]["estado"] == "saqueada" and int(Game.stock["brasa"]) >= bra_ru + 18 and not ru.estacoes().has(ru.ruinas["gelo"]["relicario"]), "o relicário paga uma vez por temporada")
+	# mascotes raros dos colossos
+	var mc = main.mascotes
+	var mascotes_antes = Save.account.get("mascotes", []).duplicate()
+	var mascote_antes := String(Save.account.get("mascote", ""))
+	Save.account["mascotes"] = []
+	Save.account["mascote"] = ""
+	var rng_mc := RandomNumberGenerator.new()
+	rng_mc.seed = 11
+	var tiros_mc := 0
+	while not mc.tem("tecelao") and tiros_mc < 2000:
+		mc.colosso_caiu("tecelao", rng_mc)
+		tiros_mc += 1
+	check(mc.tem("tecelao") and tiros_mc > 3 and mc.ativo() == "tecelao", "o mascote do Tecelão é raro, mas cai (%d tentativas)" % tiros_mc)
+	await wait(0.2)
+	var no_mc = mc.nos.get(-1)
+	check(no_mc != null and is_instance_valid(no_mc) and no_mc.global_position.distance_to(p.global_position) < 4.0, "o mascote acompanha o jogador")
+	check(not mc.ganhar("tecelao"), "o mesmo mascote não cai duas vezes")
+	main._open_mascotes()
+	var txt_mc := ""
+	for b_mc in main.menu.list.get_children():
+		txt_mc += String(b_mc.get_meta("rotulo", b_mc.text)) + "\n"
+	main.menu.close()
+	check(txt_mc.contains("Tecelãozinho") and txt_mc.contains("???"), "menu de mascotes mostra os ganhos e os que faltam")
+	mc.escolher("")
+	await wait(0.2)
+	check(mc.nos.is_empty(), "dá para não levar mascote")
+	Save.account["mascotes"] = mascotes_antes
+	Save.account["mascote"] = mascote_antes
 	# lobby da preparação: Sala dos Ofícios e boneco de treino
 	var lb = main.lobby
 	check(lb.manequins.size() == Game.OFICIOS.size(), "um manequim para cada ofício")

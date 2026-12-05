@@ -92,6 +92,8 @@ var peer_id := 1
 ## Nome no lobby e se o convidado marcou "pronto" na preparação.
 var nome_lobby := "Viajante"
 var pronto_lobby := false
+## Mascote de colosso que acompanha este jogador ("" se nenhum).
+var mascote := ""
 var alvo_pos := Vector3.ZERO
 var anim_rede := "idle"
 var pele := "adventurer"

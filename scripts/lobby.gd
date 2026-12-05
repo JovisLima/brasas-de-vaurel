@@ -20,6 +20,7 @@ var main
 var manequins: Array = []
 var boneco = null
 var _enviado := ""
+var _mascote_enviado := "?"
 
 
 class Ponto extends Node3D:
@@ -178,3 +179,8 @@ func _process(_delta: float) -> void:
 	if n != _enviado:
 		_enviado = n
 		Rede.acao.rpc_id(1, "lobby_nome", [n])
+	var m: String = main.mascotes.ativo()
+	if m != _mascote_enviado:
+		_mascote_enviado = m
+		main.player.mascote = m
+		Rede.acao.rpc_id(1, "lobby_mascote", [m])

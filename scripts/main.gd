@@ -12,6 +12,7 @@ const TempoScript = preload("res://scripts/tempo.gd")
 const MissoesScript = preload("res://scripts/missoes.gd")
 const RuinasScript = preload("res://scripts/ruinas.gd")
 const LobbyScript = preload("res://scripts/lobby.gd")
+const MascotesScript = preload("res://scripts/mascotes.gd")
 const PescaScript = preload("res://scripts/pesca.gd")
 const DesafioScript = preload("res://scripts/desafio.gd")
 const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
@@ -185,6 +186,8 @@ var missoes
 var ruinas
 ## Lobby da preparação (Sala dos Ofícios, boneco de treino, quem está pronto).
 var lobby
+## Mascotes dos colossos (raros, guardados na conta).
+var mascotes
 ## Pesca e culinária (pontos de pesca e Fogueira da Vila).
 var pesca
 ## Desafio da Semana (regras especiais e placar local).
@@ -390,6 +393,9 @@ func _ready() -> void:
 	lobby = LobbyScript.new()
 	lobby.main = self
 	add_child(lobby)
+	mascotes = MascotesScript.new()
+	mascotes.main = self
+	add_child(mascotes)
 	lobby.mostrar(false)
 	pesca = PescaScript.new()
 	pesca.main = self
@@ -1473,6 +1479,7 @@ func _on_enemy_died(e) -> void:
 	Fx.play("sino", 2.0, 0.0)
 	Fx.shake(0.8)
 	hud.set_boss("")
+	mascotes.colosso_caiu(String(e.kind), rng)
 	if e.kind == "silencio":
 		_silence(false)
 		state = "won"
@@ -2421,6 +2428,7 @@ func _open_title() -> void:
 	options.append(_opt("Hospedar partida coop (convidados entram pelo seu IP)", true, _hospedar))
 	options.append(_opt("Entrar numa partida coop", true, _pedir_ip))
 	options.append(_opt("Seu nome no coop: %s  →" % lobby.nome_da_conta(), true, _pedir_nome))
+	options.append(_opt("Mascotes (%d/%d)" % [mascotes.donos().size(), mascotes.MASCOTES.size()], true, _open_mascotes.bind(_open_title)))
 	options.append(_opt("Memórias (%d)" % int(Save.account["memorias"]), true, _open_memories))
 	options.append(_opt("Bestiário (%d/%d)" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_title)))
 	options.append(_opt("Opções", true, _open_options.bind(_open_title)))
@@ -3208,6 +3216,28 @@ func _texto_ips() -> String:
 	return "Seu IP: %s  ·  porta %d" % [", ".join(ips) if not ips.is_empty() else "(não encontrado)", Rede.PORTA]
 
 
+## Mascotes dos colossos que a conta já ganhou; escolhe qual acompanha nas próximas temporadas.
+func _open_mascotes(voltar: Callable = _open_title) -> void:
+	var ops: Array = []
+	var atual: String = mascotes.ativo()
+	for id in mascotes.MASCOTES:
+		var m: Dictionary = mascotes.MASCOTES[id]
+		if not mascotes.tem(id):
+			ops.append(_opt("???  ·  cai do %s, muito raramente" % mascotes._nome_colosso(id), false, Callable()))
+		elif id == atual:
+			ops.append(_opt("%s  (acompanhando)\n      %s" % [m["nome"], m["desc"]], false, Callable(), m["brilho"]))
+		else:
+			ops.append(_opt("%s  ·  levar este\n      %s" % [m["nome"], m["desc"]], true, func():
+				mascotes.escolher(id)
+				_open_mascotes(voltar), m["brilho"]))
+	if atual != "":
+		ops.append(_opt("Não levar mascote", true, func():
+			mascotes.escolher("")
+			_open_mascotes(voltar)))
+	ops.append(_opt("Voltar", true, voltar))
+	menu.open("Mascotes", "Quando um colosso cai, cada jogador tem uma chance muito pequena de ganhar a versão mascote dele. Os mascotes ficam na sua conta e acompanham você em todas as temporadas.\nVocê tem %d de %d." % [mascotes.donos().size(), mascotes.MASCOTES.size()], ops, true)
+
+
 func _pedir_nome() -> void:
 	menu.pedir_texto("Seu nome", "Como os outros jogadores vão ver você no lobby e em cima do personagem (até 18 letras).", lobby.nome_da_conta(), func(t: String):
 		lobby.definir_nome(t)
@@ -3360,6 +3390,8 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			casas.trazer(id, args[0])
 		"emote":
 			comunicacao.difundir("emote", id, [int(args[0])])
+		"lobby_mascote":
+			p.mascote = String(args[0]) if mascotes.MASCOTES.has(String(args[0])) else ""
 		"lobby_nome":
 			p.nome_lobby = String(args[0]).strip_edges().substr(0, 18)
 			if p.nome_lobby == "":
@@ -3439,7 +3471,7 @@ func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
-		p.talento_pontos, p.talentos, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby]
+		p.talento_pontos, p.talentos, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote]
 
 
 func foto_rapida() -> Dictionary:
@@ -3628,6 +3660,8 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 					p.mostrar_nome(String(d[22]))
 				p.nome_lobby = String(d[22])
 				p.pronto_lobby = bool(d[23])
+			if d.size() > 24 and p != player:
+				p.mascote = String(d[24])
 	for id in remotos.keys():
 		if not jog.has(id) and not jog.has(str(id)):
 			if is_instance_valid(remotos[id]):
