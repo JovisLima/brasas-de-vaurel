@@ -247,6 +247,8 @@ func _alive(t) -> bool:
 func _pick_target() -> Node3D:
 	var best: Node3D = null
 	var best_d := aggro_range
+	if main != null and main.tempo != null and not main.is_night:
+		best_d *= main.tempo.aggro()  # na neblina eles enxergam pouco
 	for p in get_tree().get_nodes_in_group("players"):
 		if p.dead:
 			continue

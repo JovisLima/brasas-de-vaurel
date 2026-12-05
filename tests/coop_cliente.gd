@@ -188,6 +188,7 @@ func _run() -> void:
 	main.menu.close()
 	# Serraria do anfitrião aparece aqui e rende para o estoque de todos
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").any(func(s_c): return s_c.kind == "serraria"), 15.0), "Serraria do anfitrião aparece no convidado")
+	check(await ate(func(): return main.tempo.atual == "nevasca", 10.0), "a nevasca do anfitrião chega no convidado")
 	# frio e calor: a Geleira tira vida do convidado (o anfitrião calcula); o Ivo forja o traje
 	var geleira_c: Vector3 = main.regioes[main.AREAS.size() + 2]["centro"]
 	p.global_position = geleira_c + Vector3(10, 0.5, 0)

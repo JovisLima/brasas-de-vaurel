@@ -183,6 +183,7 @@ func save_season(main) -> void:
 		"oficinas": main.oficinas,
 		"vigias": main.vigias_nivel,
 		"evento": main.evento,
+		"tempo": main.tempo.atual,
 		"bencaos": main.bencaos,
 		"dificuldade": main.dificuldade,
 		"sem_fim": main.sem_fim,

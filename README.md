@@ -108,6 +108,15 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.45: tempo que muda
+
+- Do dia 2 em diante, 40% dos dias amanhecem com um **tempo**, que vale até o próximo amanhecer (nunca o mesmo duas vezes seguidas):
+  - **Neblina Densa** (desde o dia 2): quase não se vê nada, mas os Enfumados também enxergam pouco de dia, dá para passar perto sem ser notado.
+  - **Nevasca** (desde o dia 3): neve caindo, todos andam 15% mais devagar e, fora da muralha, sem o Traje de Geada, perde 1,5 de vida por segundo.
+  - **Chuva de Cinzas** (desde o dia 6): cinza quente caindo e céu alaranjado; fora da muralha, sem o Traje de Brasa, perde 1,5 de vida por segundo, mas cada Enfumado deixa +1 brasa.
+- Dentro da muralha da vila todo mundo fica abrigado. Dentro da Geleira e do Campo de Cinzas vale o clima do bioma, que é mais forte.
+- O HUD mostra o tempo do dia; os convidados do coop recebem o mesmo tempo do anfitrião, e o tempo vai no salvamento.
+
 ## Protótipo 0.44: noites em levas
 
 - A noite agora vem em **3 levas**: a primeira (45% dos inimigos) chega ao anoitecer, a segunda (35%) a um terço da noite e a última (20%) perto do fim. Cada leva nova toca um aviso para todos.

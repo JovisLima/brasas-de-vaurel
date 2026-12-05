@@ -190,6 +190,8 @@ func _physics_process(delta: float) -> void:
 	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (0.5 if slow_left > 0.0 else 1.0)
 	if main != null and main.evento == "vento":
 		spd *= 1.2
+	if main != null and main.tempo != null:
+		spd *= main.tempo.vel()
 	if main != null and main.tem_bencao("passo_leve"):
 		spd *= 1.1
 	if montado:
