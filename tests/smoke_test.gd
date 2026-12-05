@@ -601,6 +601,43 @@ func _run() -> void:
 	check(cs.bau_total() == 0 and int(Game.stock["madeira"]) == mad_b, "retirar do baú pessoal")
 	p.global_position = Vector3(0, 1, 6)
 
+	# árvore de talentos
+	check(Game.TALENTOS.size() == Game.OFICIOS.size(), "cada ofício tem árvore de talentos")
+	var pts0x: int = p.talento_pontos
+	main.dar_ponto_talento()
+	main.dar_ponto_talento()
+	main.dar_ponto_talento()
+	check(p.talento_pontos == pts0x + 3 and p.talento_livres() >= 3, "pontos de talento chegam")
+	var of_tx: String = p.oficio
+	p.talentos.erase(of_tx)
+	p.apply_loadout()
+	var dm_tx: float = p.damage_mult()
+	var vida_tal: float = p.max_health
+	var rc_tx: float = p.recarga_habilidade()
+	main._open_talentos(p)
+	check(main.menu.is_open and main.menu.title_label.text.begins_with("Talentos de"), "árvore de talentos abre pelo Altar")
+	main._aprender_talento(p, "b")
+	check(p.talentos[of_tx] == ["b", 1], "escolher um caminho e aprender o 1º nível")
+	main._aprender_talento(p, "a")
+	check(p.talentos[of_tx] == ["b", 1], "o outro caminho fica fechado")
+	main._aprender_talento(p, "b")
+	check(p.talentos[of_tx] == ["b", 2] and p.talento_livres() == pts0x + 3 - 3, "2º nível custa 2 pontos")
+	var mods_tx := {}
+	for nv_t in Game.TALENTOS[of_tx]["b"]["niveis"].slice(0, 2):
+		for kt in nv_t["mods"]:
+			mods_tx[kt] = float(mods_tx.get(kt, 0.0)) + float(nv_t["mods"][kt])
+	var ok_tx := true
+	if mods_tx.has("dano"):
+		ok_tx = ok_tx and is_equal_approx(p.damage_mult(), dm_tx * (1.0 + mods_tx["dano"]))
+	if mods_tx.has("vida"):
+		ok_tx = ok_tx and is_equal_approx(p.max_health, vida_tal * (1.0 + mods_tx["vida"]))
+	if mods_tx.has("recarga"):
+		ok_tx = ok_tx and p.recarga_habilidade() < rc_tx
+	check(ok_tx, "talentos mudam os atributos (%s)" % str(mods_tx))
+	main._esquecer_talentos(p)
+	check(not p.talentos.has(of_tx) and p.talento_livres() == pts0x + 3 and is_equal_approx(p.damage_mult(), dm_tx), "esquecer devolve os pontos")
+	main.menu.close()
+
 	# noite com ondas
 	main.phase_left = 0.01
 	await wait(1.5)
@@ -843,9 +880,9 @@ func _run() -> void:
 				await wait(0.1)
 				check(b.splits_done == 2 and _count_kind("lodinho") <= 3, "fogo impede a divisão")
 			"tecelao":
-				var hp_t: float = b.health
+				var hp_tx: float = b.health
 				b.take_hit(100.0, p)
-				check(b.health == hp_t and get_tree().get_nodes_in_group("anchors").size() == 3, "Tecelão protegido pelos fios-âncora")
+				check(b.health == hp_tx and get_tree().get_nodes_in_group("anchors").size() == 3, "Tecelão protegido pelos fios-âncora")
 				for an in get_tree().get_nodes_in_group("anchors"):
 					an.take_hit(9999.0, p)
 				await wait(0.1)

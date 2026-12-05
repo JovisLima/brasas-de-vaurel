@@ -168,6 +168,17 @@ func _run() -> void:
 	check(String(Save.account.get("casa", {}).get("modelo", "")) == "barraca", "casa fica na conta do convidado")
 	main.casas.pedir("movel", ["barril", Vector3(3, 0, 28), 0.0])
 	check(await ate(func(): return main.casas.casa_de(Rede.meu_id())["moveis"].size() == 1, 10.0), "móvel do convidado")
+	# talentos: o ponto chega do anfitrião; aprende no Altar
+	check(await ate(func(): return p.talento_livres() == 1, 10.0), "ponto de talento chega ao convidado")
+	p.global_position = main.altar.global_position + Vector3(0, 0.5, 1.2)
+	await wait(0.5)
+	p._interagir()
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Altar dos Ofícios", 10.0), "Altar abre no convidado")
+	check(apertar("Talentos de"), "abrir os talentos")
+	check(await ate(func(): return main.menu.title_label.text.begins_with("Talentos de"), 10.0), "árvore de talentos chega do anfitrião")
+	check(apertar("aprender"), "aprender o primeiro talento")
+	check(await ate(func(): return p.talentos.get("batedor", ["", 0])[1] == 1, 10.0), "talento do convidado volta do anfitrião")
+	main.menu.close()
 	# masmorra: desce na Fenda que o anfitrião abriu
 	check(await ate(func(): return main.masmorra.aberta() and main.masmorra.entrada.visible, 15.0), "Fenda na Névoa aparece no convidado")
 	p.global_position = main.masmorra.entrada_pos + Vector3(0, 0.5, 0)

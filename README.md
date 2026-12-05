@@ -108,6 +108,25 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.33: árvore de talentos por ofício
+
+- Cada jogador ganha **1 ponto de talento** a cada amanhecer e a cada colosso derrubado. Os pontos livres aparecem no topo da tela.
+- No **Altar dos Ofícios**, a opção "Talentos de ‹ofício›" abre a árvore do ofício atual. Cada ofício tem **2 caminhos de 3 níveis**. Ao aprender o primeiro nível de um caminho, o outro fecha.
+- Os níveis custam 1, 2 e 3 pontos (6 para completar um caminho). Cada ofício guarda a própria árvore, então dá para montar mais de um ao longo da temporada.
+- "Esquecer os talentos" devolve todos os pontos daquele ofício, e aí você pode trocar de caminho.
+- Os talentos valem a temporada inteira e são salvos junto com ela.
+
+| Ofício | Caminho A | Caminho B |
+| --- | --- | --- |
+| Fundidor | Muralha Viva (vida e defesa) | Martelo Rubro (dano e onda de choque mais rápida) |
+| Batedor | Olho de Falcão (dano e funda mais rápida) | Pés Ligeiros (velocidade, coleta e vida) |
+| Curandeira-de-Sal | Sal Bento (círculo mais rápido, vida e defesa) | Sal Ardente (dano e coleta) |
+| Andarilho | Passo de Névoa (velocidade e corrida mais rápida) | Batedor de Trilhas (coleta, vida e dano) |
+| Sineiro | Badalo Longo (sino mais rápido e vida) | Sino de Guerra (dano e defesa) |
+| Armadilheiro | Mãos de Mola (armadilha mais rápida e coleta) | Caçador de Bruma (dano, vida e velocidade) |
+
+- No coop, o anfitrião dá os pontos para todos, o convidado escolhe no Altar pelo menu que chega do anfitrião, e os talentos de cada um aparecem para todos.
+
 ## Protótipo 0.32: casas, móveis e baú pessoal
 
 - **Prancheta de Obras** (na vila, perto da Pipa): escolha a casa e posicione com o corpo. Ela aparece à sua frente, verde quando o lugar serve e vermelha quando não serve; E confirma e Esc cancela.
