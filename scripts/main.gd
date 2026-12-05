@@ -40,10 +40,13 @@ const VigiaScript = preload("res://scripts/vigia.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const AnchorScript = preload("res://scripts/anchor.gd")
+const DefesaScript = preload("res://scripts/defesa.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
 const MURO_RAIO := 20.0
 const PORTAO_MEIO := 3.4
+## Nome de cada portão, na ordem das AREAS.
+const PORTOES_NOMES := ["Portão do Bosque", "Portão da Pedreira", "Portão das Salinas", "Portão da Ruína"]
 const VIGIAS := [["Vigia Dora", "skater-feminine"], ["Vigia Bento", "criminal-masculine"], ["Vigia Lia", "cyborg-feminine"], ["Vigia Caio", "skater-masculine"]]
 
 const INTERACT_RANGE := 2.6
@@ -206,6 +209,8 @@ var comunicacao
 ## Casas dos jogadores (móveis e baú pessoal).
 var casas
 var resgates
+## Mercadores que pegam as armas quando um portão cai.
+var defesa
 var bestiario
 var sem_fim := false
 var sem_fim_chefes := 0
@@ -424,6 +429,9 @@ func _ready() -> void:
 	resgates = ResgatesScript.new()
 	resgates.main = self
 	add_child(resgates)
+	defesa = DefesaScript.new()
+	defesa.main = self
+	add_child(defesa)
 	bestiario = BestiarioScript.new()
 	bestiario.main = self
 	add_child(bestiario)
@@ -2341,7 +2349,10 @@ func _update_hud() -> void:
 	elif st == bell and preparo:
 		hud.set_prompt("E: tocar o sino e começar a temporada")
 	elif st != null and st.is_in_group("muralha"):
-		hud.set_prompt("E: reforçar ou consertar a muralha" + ("  (trecho caído)" if st.caido() else ""))
+		if st.portao:
+			hud.set_prompt("E: %s · reforçar ou consertar" % st.nome + ("  (caído!)" if st.caido() else "  (%d%%)" % int(100.0 * st.health / st.max_health)))
+		else:
+			hud.set_prompt("E: reforçar ou consertar a muralha" + ("  (trecho caído)" if st.caido() else ""))
 	elif st != null and st.is_in_group("bases_torre"):
 		hud.set_prompt("E: construir torre-brasa aqui (%s)" % Game.cost_str(build_cost("torre", player)))
 	elif st == altar:
@@ -2790,6 +2801,21 @@ func _update_caravan() -> void:
 
 
 ## Mensagem para todos os jogadores (mesmo quando a ação veio de um convidado).
+## Um portão caiu (anfitrião): todo mundo fica sabendo e os mercadores pegam as armas.
+func portao_caiu(g) -> void:
+	var quem: Array = []
+	for n in defesa.lutadores():
+		quem.append(n.npc_name().split(" ")[0])
+	var texto := "%s caiu!" % g.nome
+	if not quem.is_empty():
+		if quem.size() == 1:
+			texto += " %s pega as armas." % quem[0]
+		else:
+			texto += " %s e %s pegam as armas." % [", ".join(quem.slice(0, quem.size() - 1)), quem[-1]]
+	aviso_para_todos(texto, false)
+	Fx.shake(0.3)
+
+
 func aviso_para_todos(texto: String, grande: bool) -> void:
 	var d: Callable = hud.desvio
 	hud.desvio = Callable()
@@ -3008,6 +3034,15 @@ func _build_walls() -> void:
 	for g in portoes:
 		var dir := Vector3(cos(g), 0, sin(g))
 		var lado := dir.cross(Vector3.UP)
+		# o portão: segura os Enfumados (só eles batem nele) e abre para quem é da vila
+		var pt = MuralhaScript.new()
+		pt.main = self
+		pt.portao = true
+		pt.dir = dir
+		pt.nome = PORTOES_NOMES[i]
+		add_child(pt)
+		pt.global_position = dir * MURO_RAIO
+		pt.rotation.y = Util.yaw_for(dir)
 		for sinal in [-1.0, 1.0]:
 			var base = StationScript.new()
 			base.kind = "base_torre"
@@ -3088,6 +3123,8 @@ func _open_muralha() -> void:
 			feridos += 1
 	var info: Dictionary = Game.MURALHA[muralha_nivel - 1]
 	var text := "%s (nível %d de %d).\nTrechos caídos: %d  ·  danificados: %d" % [info["nome"], muralha_nivel, Game.MURALHA.size(), caidos, feridos]
+	var portoes_de_pe := get_tree().get_nodes_in_group("portoes").filter(func(g): return not g.caido()).size()
+	text += "\nPortões de pé: %d de %d. Os monstros só batem nos portões e nas torres." % [portoes_de_pe, get_tree().get_nodes_in_group("portoes").size()]
 	var options: Array = []
 	if muralha_nivel < Game.MURALHA.size():
 		var prox: Dictionary = Game.MURALHA[muralha_nivel]
@@ -3613,6 +3650,7 @@ func foto_rapida() -> Dictionary:
 		"jog": jog, "ini": ini, "col": col, "coltx": coltx, "ninho": ninho_atual,
 		"tob": [tobias.visible, tobias.global_position, tobias.rotation.y, caravana.vida, caravana.estado],
 		"bichos": montarias.foto(),
+		"vend": defesa.foto(),
 	}
 
 
@@ -3702,6 +3740,7 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	_aplicar_jogadores(f["jog"])
 	_aplicar_inimigos(f["ini"])
 	montarias.aplicar_rede(f.get("bichos", []))
+	defesa.aplicar_rede(f.get("vend", []))
 	var col = inimigos_rede.get(int(f["col"]))
 	var era_silencio: bool = is_instance_valid(colossus) and colossus.kind == "silencio"
 	colossus = col if col != null and is_instance_valid(col) else null

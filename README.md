@@ -108,6 +108,14 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.57: portões e mercadores na defesa
+
+- **A muralha tem portões de verdade** (Bosque, Pedreira, Salinas e Ruína). Eles abrem sozinhos para quem é da vila e seguram os Enfumados.
+- **Os monstros só batem nos portões e nas torres.** Muros e trechos da muralha não são mais alvo: eles servem para guiar os monstros até os portões. Quem está fora contorna a muralha até o portão mais perto.
+- Os portões têm mais vida que os trechos (480 / 850 / 1300), sobem de nível com a muralha e são consertados no mesmo menu.
+- **Quando um portão cai,** Ivo, Nena e os moradores resgatados pegam as armas: saem da banca, batem nos monstros que entram na vila e voltam ao lugar quando o portão é consertado e a vila fica limpa. O dano do Ivo e da Nena cresce com o nível da oficina.
+- Tudo aparece igual para os convidados no coop.
+
 ## Protótipo 0.56: passivas e habilidades das armas
 
 - **Toda arma tem uma passiva.** As comuns e raras têm passivas leves (golpe mais rápido, chance de atordoar, queimadura, lentidão). As lendárias têm passivas mais fortes.

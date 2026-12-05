@@ -240,6 +240,48 @@ func _run() -> void:
 	alvo_v.stun(3.0)
 	await wait(2.0)
 	check(not is_instance_valid(alvo_v) or alvo_v.health < alvo_v.max_health, "vigia defende o portão")
+	# portões: os monstros só batem neles (e nas torres), nunca no muro; quando um cai, os mercadores lutam
+	var portoes := get_tree().get_nodes_in_group("portoes")
+	check(portoes.size() == 4 and portoes.all(func(g): return g.is_in_group("muralha")), "4 portões na muralha")
+	var fora = main._make_enemy("enfumado", Vector3(23.0, 0.3, 0.0))
+	fora.set_physics_process(false)
+	var alvo_fora = fora._pick_target()
+	check(alvo_fora != null and alvo_fora.is_in_group("portoes"), "Enfumado fora da muralha vai atrás do portão, não do muro")
+	var rota_f: Vector3 = fora._rota(main.bell.global_position)
+	check(Vector2(rota_f.x, rota_f.z).length() > main.MURO_RAIO, "Enfumado contorna até a frente do portão")
+	var muro_j = null
+	if main.try_build("muro", Vector3(22.0, 0, 3.0), Vector3.RIGHT, null, true):
+		for st in get_tree().get_nodes_in_group("structures"):
+			if st.kind == "muro":
+				muro_j = st
+	fora.global_position = Vector3(22.0, 0.3, 4.2)
+	var alvo_m = fora._pick_target()
+	check(muro_j == null or alvo_m != muro_j, "Enfumado não bate no muro dos jogadores")
+	if muro_j != null:
+		muro_j.remove_from_group("structures")
+		muro_j.remove_from_group("village")
+		muro_j.queue_free()
+	fora.take_hit(99999.0, null)
+	var g0 = portoes[0]
+	var casa_ivo: Vector3 = main.ivo.global_position
+	g0.take_damage(99999.0)
+	check(g0.caido(), "portão cai")
+	var invasor = main._make_enemy("enfumado", casa_ivo + Vector3(4.0, 0.3, 0.0))
+	invasor.stun(60.0)
+	var saiu := false
+	for _i in 25:
+		await wait(0.1)
+		saiu = saiu or main.defesa.em_combate()
+	check(main.defesa.ativa, "portão caído: mercadores em guarda")
+	check(not is_instance_valid(invasor) or invasor.health < invasor.max_health, "Ivo pega o malho e bate no Enfumado")
+	check(saiu, "Ivo sai da banca para lutar")
+	if is_instance_valid(invasor):
+		invasor.take_hit(99999.0, null)
+	g0.reerguer()
+	await wait(0.2)
+	main.defesa._guarda_left = 0.0
+	await wait(3.0)
+	check(not g0.caido() and not main.defesa.ativa and Util_dist(main.ivo.global_position, casa_ivo) < 0.3, "portão consertado: Ivo volta para a forja")
 
 	# equipamento visível, oficinas, armas raras/lendárias e treino dos vigias
 	check(p.weapon.get_parent().get_parent() is BoneAttachment3D and p.weapon.get_child_count() > 0, "arma presa na mão do personagem")
@@ -1642,3 +1684,7 @@ func _run() -> void:
 	else:
 		print("SMOKE FALHOU: ", ", ".join(failures))
 		get_tree().quit(1)
+
+
+func Util_dist(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
