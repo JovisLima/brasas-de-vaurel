@@ -43,6 +43,7 @@ const AnchorScript = preload("res://scripts/anchor.gd")
 const DefesaScript = preload("res://scripts/defesa.gd")
 const ChaoScript = preload("res://scripts/chao.gd")
 const AmbienteScript = preload("res://scripts/ambiente.gd")
+const MoradoresScript = preload("res://scripts/moradores.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
 const MURO_RAIO := 20.0
@@ -215,6 +216,8 @@ var resgates
 var defesa
 ## Som de fundo (vila, pássaros, vento, grilos).
 var ambiente
+## Moradores comuns que andam pela vila de dia.
+var moradores
 var bestiario
 var sem_fim := false
 var sem_fim_chefes := 0
@@ -449,6 +452,10 @@ func _ready() -> void:
 	_build_walls()
 	_scatter_resources()
 	_decorate()
+	moradores = MoradoresScript.new()
+	moradores.main = self
+	add_child(moradores)
+	moradores.montar()
 	_populate_camps()
 	if Rede.cliente():
 		# no convidado, quem simula os Enfumados é o anfitrião
@@ -2303,16 +2310,48 @@ func _update_lighting(delta: float) -> void:
 		n = 0.8  # dentro da Fenda é escuro como a noite
 	# a neblina baixa engoliria a caverna, que fica bem abaixo das chapadas
 	env.fog_height_density = 0.0 if na_fenda else 0.15
-	sun.light_energy = lerpf(sun.light_energy, lerpf(1.0, 0.1, n), k)
-	sun.light_color = sun.light_color.lerp(Color(0.55, 0.6, 1.0) if is_night else Color(1.0, 0.93, 0.82), k)
+	# hora do dia: manhã rosada com névoa, meio-dia claro, entardecer dourado
+	var h: Dictionary = luz_da_hora()
+	sun.light_energy = lerpf(sun.light_energy, lerpf(float(h["sol"]), 0.1, n), k)
+	sun.light_color = sun.light_color.lerp(Color(0.55, 0.6, 1.0) if is_night else h["cor_sol"], k)
+	sun.rotation_degrees = sun.rotation_degrees.lerp(h["giro"], k)
 	env.ambient_light_energy = lerpf(env.ambient_light_energy, lerpf(0.35, 0.12, n), k)
-	env.background_color = env.background_color.lerp(Color(0.05, 0.04, 0.07) if na_fenda else tempo.ceu(NIGHT_SKY if is_night else DAY_SKY), k)
-	env.fog_density = lerpf(env.fog_density, 0.0025 * (1.0 if na_fenda else tempo.neblina()), k)
+	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.72, 0.74, 0.82) if is_night or na_fenda else h["ambiente"], k)
+	env.background_color = env.background_color.lerp(Color(0.05, 0.04, 0.07) if na_fenda else tempo.ceu(NIGHT_SKY if is_night else h["ceu"]), k)
+	env.fog_density = lerpf(env.fog_density, 0.0025 * (1.0 if na_fenda else tempo.neblina() * float(h["nevoa"])), k)
 	env.fog_light_color = env.background_color
-	mist_mat.albedo_color = mist_mat.albedo_color.lerp(NIGHT_MIST if is_night else DAY_MIST, k)
+	mist_mat.albedo_color = mist_mat.albedo_color.lerp(NIGHT_MIST if is_night else h["mar"], k)
 	# a névoa é uma maré: baixa de dia, sobe à noite, e cada noite sobe um pouco mais
 	var tide := -7.0 + (minf(day, FINAL_NIGHT) * 0.2 if is_night else 0.0) + (1.5 if is_night else 0.0)
 	mist_node.position.y = lerpf(mist_node.position.y, tide, k)
+
+
+## Luz conforme a hora do dia (fração do dia que já passou). De noite quem manda é a luz da noite.
+## Manhã: sol baixo e rosado, névoa mais densa. Meio-dia: claro. Entardecer: sol dourado, céu laranja.
+const HORA_CEU := [Color(0.86, 0.74, 0.72), Color(0.64, 0.7, 0.76), Color(0.64, 0.7, 0.76), Color(0.93, 0.62, 0.42)]
+const HORA_SOL := [Color(1.0, 0.72, 0.66), Color(1.0, 0.93, 0.82), Color(1.0, 0.93, 0.82), Color(1.0, 0.52, 0.24)]
+const HORA_AMBIENTE := [Color(0.85, 0.72, 0.78), Color(0.72, 0.74, 0.82), Color(0.72, 0.74, 0.82), Color(0.9, 0.66, 0.55)]
+const HORA_MAR := [Color(0.95, 0.88, 0.88, 0.9), Color(0.88, 0.9, 0.93, 0.9), Color(0.88, 0.9, 0.93, 0.9), Color(0.98, 0.8, 0.7, 0.9)]
+func luz_da_hora() -> Dictionary:
+	var t := 0.4
+	if state == "playing" and not preparo and not is_night:
+		t = clampf(1.0 - phase_left / maxf(duracao_dia(), 1.0), 0.0, 1.0)
+	# 4 marcos: 0 manhã, 0.25 e 0.65 meio do dia, 1 entardecer
+	var marcos := [0.0, 0.25, 0.65, 1.0]
+	var i := 0
+	while i < 2 and t > marcos[i + 1]:
+		i += 1
+	var f := clampf((t - marcos[i]) / (marcos[i + 1] - marcos[i]), 0.0, 1.0)
+	var alto := sin(clampf(t, 0.0, 1.0) * PI)  # 0 nas pontas, 1 no meio
+	return {
+		"ceu": HORA_CEU[i].lerp(HORA_CEU[i + 1], f),
+		"cor_sol": HORA_SOL[i].lerp(HORA_SOL[i + 1], f),
+		"mar": HORA_MAR[i].lerp(HORA_MAR[i + 1], f),
+		"ambiente": HORA_AMBIENTE[i].lerp(HORA_AMBIENTE[i + 1], f),
+		"sol": lerpf(0.75, 1.0, alto),
+		"nevoa": lerpf(1.7, 1.0, clampf(t / 0.25, 0.0, 1.0)) + (0.25 if t > 0.85 else 0.0),
+		"giro": Vector3(lerpf(-22.0, -60.0, alto), lerpf(80.0, -40.0, t), 0.0),
+	}
 
 
 ## Anfitrião: `quem` segurou E perto de `alvo` caído. Ele levanta ali mesmo.

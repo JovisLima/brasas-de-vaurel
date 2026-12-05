@@ -245,6 +245,20 @@ func _run() -> void:
 	var amb0: Dictionary = main.ambiente.alvos()
 	check(main.is_night or float(amb0["amb_vila"]) > 0.5 if Util_dist(p.global_position, Vector3.ZERO) < 15.0 else true, "som da vila perto do Sino")
 	check(float(amb0["amb_vento"]) > 0.0, "vento no fundo")
+	# mundo vivo: moradores andam de dia, falam com quem passa e somem à noite; luz muda com a hora
+	check(main.moradores.gente.size() == 6 and main.moradores.pontos.size() >= 3, "6 moradores com pontos pela vila")
+	var mor0: Dictionary = main.moradores.gente[0]
+	var a0: Array = main.moradores.onde(mor0, 10.0)
+	var a1: Array = main.moradores.onde(mor0, 60.0)
+	check(Util_dist(a0[0], a1[0]) > 0.5 or a0[1] or a1[1], "morador segue uma rotina pela vila")
+	check(main.moradores.fala(0.1) != "" and main.moradores.fala(0.9) != "", "moradores têm falas de manhã e no fim do dia")
+	var fase_luz: float = main.phase_left
+	main.phase_left = main.duracao_dia() * 0.98
+	var manha: Dictionary = main.luz_da_hora()
+	main.phase_left = main.duracao_dia() * 0.03
+	var tarde: Dictionary = main.luz_da_hora()
+	main.phase_left = fase_luz
+	check(Color(tarde["cor_sol"]).g < Color(manha["cor_sol"]).g and float(manha["nevoa"]) > 1.3, "manhã com névoa, entardecer dourado")
 	# portões: os monstros só batem neles (e nas torres), nunca no muro; quando um cai, os mercadores lutam
 	var portoes := get_tree().get_nodes_in_group("portoes")
 	check(portoes.size() == 4 and portoes.all(func(g): return g.is_in_group("muralha")), "4 portões na muralha")

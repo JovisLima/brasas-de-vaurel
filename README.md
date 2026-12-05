@@ -108,6 +108,13 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.61: mundo vivo
+
+- **Moradores da vila** (Tia Odete, Bento Cardo, Lia Funda, Zeca Lenha, Rosa Sal e o pequeno Joca): andam entre a fogueira, as bancas e as tendas durante o dia, param um pouco e se recolhem ao entardecer. Somem à noite.
+- **Falas:** quem passa perto ouve uma frase que combina com a hora (manhã, tarde, entardecer) e com o que acontece (noite de colosso chegando, portão caído).
+- A rotina sai da hora do dia e da semente do mundo, então no coop todo mundo vê os moradores no mesmo lugar, sem tráfego de rede.
+- **Luz conforme a hora:** manhã rosada com sol baixo e névoa mais densa, meio-dia claro, entardecer dourado com céu laranja. O sol anda pelo céu e as sombras giram.
+
 ## Protótipo 0.60: sensação de impacto
 
 - **Números de dano** saltam do monstro a cada golpe (amarelos e maiores nos golpes fortes). Dá para desligar em Opções.
