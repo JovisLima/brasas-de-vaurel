@@ -108,6 +108,13 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.54: Loja de Vaurel e cosméticos
+
+- **Lascas de Sino:** toda temporada rende Lascas para a conta de cada jogador, no coop também (5 + 1 por noite + 5 por colosso, +20 na vitória).
+- **Loja de Vaurel** (menu principal): 7 capas e 5 pinturas de arma. As melhores pedem um título de renome (Guardião da Vila, Sineiro de Vaurel, Lenda da Névoa). Só enfeite, sem poder e sem dinheiro real.
+- O que você compra já veste. Dá para trocar no Espelho d'Água, nas abas **Capa** e **Pintura da arma**.
+- No coop, todos veem a capa e a pintura de cada um.
+
 ## Protótipo 0.53: conquistas e títulos
 
 - **13 conquistas na conta**, valendo para todas as temporadas. Exemplos: chegar à noite 10, vencer sem cair, ver 3 colossos caírem, derrubar 150 inimigos, levantar 5 aliados, jogar 10 temporadas, ganhar um mascote, chegar à noite 25 no Modo Sem Fim.

@@ -24,6 +24,7 @@ var boneco = null
 var _enviado := ""
 var _mascote_enviado := "?"
 var _titulo_enviado := "?"
+var _visual_enviado := "?"
 
 
 class Ponto extends Node3D:
@@ -208,3 +209,8 @@ func _process(_delta: float) -> void:
 		_titulo_enviado = t
 		main.player.titulo = t
 		Rede.acao.rpc_id(1, "lobby_titulo", [t])
+	var acc: Dictionary = Save.account
+	var vis := "%s|%s|%s|%s" % [acc.get("pele", "adventurer"), acc.get("cor", ""), acc.get("capa", ""), acc.get("pintura", "")]
+	if vis != _visual_enviado:
+		_visual_enviado = vis
+		Rede.acao.rpc_id(1, "aparencia", Array(vis.split("|")))

@@ -249,6 +249,55 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 	return feitas
 
 
+## Capa cosmética (Game.CAPAS) presa às costas. Devolve os nós feitos (para apagar na troca).
+static func capa(modelo: Node3D, id: String) -> Array:
+	var feitas: Array = []
+	if not Game.CAPAS.has(id):
+		return feitas
+	var c: Dictionary = Game.CAPAS[id]
+	var costas := _grupo(modelo, "UpperChest", feitas)
+	var cor: Color = c["cor"]
+	var brilho := float(c["brilho"])
+	var pano := Util.mesh(costas, Util.box(Vector3(0.5, 0.86, 0.035)), cor, Vector3(0, -0.34, -0.2), brilho * 0.25)
+	pano.rotation.x = 0.16
+	pano.name = "Capa"
+	# barra de baixo mais escura (ou brilhante) e o fecho no peito
+	var barra := Util.mesh(costas, Util.box(Vector3(0.52, 0.07, 0.04)), cor.darkened(0.35) if brilho <= 0.0 else cor.lightened(0.3), Vector3(0, -0.76, -0.27), brilho)
+	barra.rotation.x = 0.16
+	Util.mesh(costas, Util.cyl(0.21, 0.24, 0.07, 10), cor.darkened(0.15), Vector3(0, 0.12, -0.02))
+	if brilho > 0.0:
+		faiscas(costas, Vector3(0, -0.6, -0.28), cor.lightened(0.2), 0.25, 8)
+	return feitas
+
+
+## Pintura cosmética (Game.PINTURAS) em todas as peças da arma em `p`.
+static func pintar(p: Node3D, id: String) -> void:
+	if not Game.PINTURAS.has(id):
+		return
+	var c: Dictionary = Game.PINTURAS[id]
+	var cor: Color = c["cor"]
+	for n in p.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.material_override is StandardMaterial3D:
+			mi.material_override = _pintado(mi.material_override, c)
+		elif mi.mesh != null:
+			for i in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(i)
+				if m is BaseMaterial3D:
+					mi.set_surface_override_material(i, _pintado(m, c))
+
+
+static func _pintado(m: BaseMaterial3D, c: Dictionary) -> BaseMaterial3D:
+	var cor: Color = c["cor"]
+	var nova := m.duplicate() as BaseMaterial3D
+	nova.albedo_color = m.albedo_color.lerp(cor, 0.65)
+	if float(c["brilho"]) > 0.0:
+		nova.emission_enabled = true
+		nova.emission = cor
+		nova.emission_energy_multiplier = maxf(m.emission_energy_multiplier if m.emission_enabled else 0.0, float(c["brilho"]) * 0.5)
+	return nova
+
+
 ## Um nó novo dentro do anexo do osso, guardado em `feitas` para ser apagado na troca.
 static func _grupo(modelo: Node3D, osso: String, feitas: Array) -> Node3D:
 	var n := Node3D.new()

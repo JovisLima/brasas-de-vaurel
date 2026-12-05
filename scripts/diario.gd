@@ -60,6 +60,8 @@ func receber(pacote: Dictionary) -> void:
 	Save.save_account()
 	if main != null and main.conquistas != null:
 		main.conquistas.conferir_temporada(ultimo, Rede.meu_id())
+	if main != null and main.loja != null:
+		main.loja.ganhar_da_temporada(ultimo)
 	if is_inside_tree():
 		get_tree().create_timer(3.0).timeout.connect(_abrir_no_fim, CONNECT_ONE_SHOT)
 

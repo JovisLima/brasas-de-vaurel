@@ -15,6 +15,7 @@ const LobbyScript = preload("res://scripts/lobby.gd")
 const MascotesScript = preload("res://scripts/mascotes.gd")
 const DiarioScript = preload("res://scripts/diario.gd")
 const ConquistasScript = preload("res://scripts/conquistas.gd")
+const LojaScript = preload("res://scripts/loja.gd")
 const PescaScript = preload("res://scripts/pesca.gd")
 const DesafioScript = preload("res://scripts/desafio.gd")
 const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
@@ -194,6 +195,8 @@ var mascotes
 var diario
 ## Conquistas e títulos da conta (ver conquistas.gd).
 var conquistas
+## Loja de cosméticos (ver loja.gd).
+var loja
 ## Pesca e culinária (pontos de pesca e Fogueira da Vila).
 var pesca
 ## Desafio da Semana (regras especiais e placar local).
@@ -408,6 +411,9 @@ func _ready() -> void:
 	conquistas = ConquistasScript.new()
 	conquistas.main = self
 	add_child(conquistas)
+	loja = LojaScript.new()
+	loja.main = self
+	add_child(loja)
 	lobby.mostrar(false)
 	pesca = PescaScript.new()
 	pesca.main = self
@@ -2463,6 +2469,7 @@ func _open_title() -> void:
 	options.append(_opt("Entrar numa partida coop", true, _pedir_ip))
 	options.append(_opt("Seu nome no coop: %s  →" % lobby.nome_da_conta(), true, _pedir_nome))
 	options.append(_opt("Mascotes (%d/%d)" % [mascotes.donos().size(), mascotes.MASCOTES.size()], true, _open_mascotes.bind(_open_title)))
+	options.append(_opt("Loja de Vaurel (%d Lascas)" % loja.lascas(), true, loja.abrir.bind(_open_title)))
 	options.append(_opt("Conquistas e títulos (%d/%d)" % [conquistas.ganhas().size(), conquistas.LISTA.size()], true, conquistas.abrir.bind(_open_title)))
 	options.append(_opt("Memórias (%d)" % int(Save.account["memorias"]), true, _open_memories))
 	if diario.tem_ultimo():
@@ -2578,6 +2585,7 @@ func _apply_cosmetic() -> void:
 	if not Game.PELES.has(pele):
 		pele = "adventurer"
 	player.vestir(pele, cor)
+	player.enfeitar(String(Save.account.get("capa", "")), String(Save.account.get("pintura", "")))
 
 
 ## Tinta da roupa a partir do id salvo na conta ("" = natural; cores das Memórias valem metade).
@@ -3198,7 +3206,17 @@ func _open_espelho(aba: String = "aparencia") -> void:
 	var options: Array = []
 	options.append(_opt("[ Aparência ]" if aba == "aparencia" else "Aparência  →", aba != "aparencia", _open_espelho.bind("aparencia")))
 	options.append(_opt("[ Tom da roupa ]" if aba == "cor" else "Tom da roupa  →", aba != "cor", _open_espelho.bind("cor")))
-	if aba == "aparencia":
+	options.append(_opt("[ Capa ]" if aba == "capa" else "Capa  →", aba != "capa", _open_espelho.bind("capa")))
+	options.append(_opt("[ Pintura da arma ]" if aba == "pintura" else "Pintura da arma  →", aba != "pintura", _open_espelho.bind("pintura")))
+	if aba == "capa" or aba == "pintura":
+		var tabela: Dictionary = Game.CAPAS if aba == "capa" else Game.PINTURAS
+		var atual := String(Save.account.get(aba, ""))
+		options.append(_opt("Nenhuma%s" % ("  (atual)" if atual == "" else ""), atual != "", _set_visual.bind(aba, "", aba)))
+		for id in tabela:
+			if loja.tem(id):
+				options.append(_opt("%s%s" % [tabela[id]["nome"], "  (atual)" if id == atual else ""], id != atual, _set_visual.bind(aba, id, aba), tabela[id]["cor"].lerp(Color.WHITE, 0.4)))
+		options.append(_opt("Mais na Loja de Vaurel (menu principal)  ·  %d Lascas" % loja.lascas(), false, Callable()))
+	elif aba == "aparencia":
 		for id in Game.PELES:
 			options.append(_opt("%s%s" % [Game.PELES[id], "  (atual)" if id == pele else ""], id != pele, _set_visual.bind("pele", id, aba)))
 	else:
@@ -3219,7 +3237,7 @@ func _set_visual(campo: String, id: String, aba: String) -> void:
 	Save.save_account()
 	_apply_cosmetic()
 	if Rede.cliente():
-		Rede.acao.rpc_id(1, "aparencia", [String(Save.account.get("pele", "adventurer")), String(Save.account.get("cor", ""))])
+		Rede.acao.rpc_id(1, "aparencia", [String(Save.account.get("pele", "adventurer")), String(Save.account.get("cor", "")), String(Save.account.get("capa", "")), String(Save.account.get("pintura", ""))])
 	Fx.play("sal")
 	_open_espelho(aba)
 
@@ -3457,6 +3475,8 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 		"aparencia":
 			Rede.aparencias[id] = {"pele": String(args[0]), "cor": String(args[1])}
 			p.vestir(String(args[0]), String(args[1]))
+			if args.size() > 3:
+				p.enfeitar(String(args[2]), String(args[3]))
 
 
 ## Personagem do jogador `id` (1 = anfitrião ou solo) neste computador, ou null.
@@ -3515,7 +3535,7 @@ func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
-		p.talento_pontos, p.talentos, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo]
+		p.talento_pontos, p.talentos, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura]
 
 
 func foto_rapida() -> Dictionary:
@@ -3712,6 +3732,8 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 				p.pronto_lobby = bool(d[23])
 			if d.size() > 24 and p != player:
 				p.mascote = String(d[24])
+			if d.size() > 28 and p != player and (p.capa != String(d[27]) or p.pintura != String(d[28])):
+				p.enfeitar(String(d[27]), String(d[28]))
 			if d.size() > 26 and p != player and p.titulo != String(d[26]):
 				p.titulo = String(d[26])
 				p.mostrar_nome(p.nome_lobby)

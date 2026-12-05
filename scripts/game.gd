@@ -311,6 +311,25 @@ const TINTAS := {
 	"areia": {"nome": "Areia", "cor": Color(0.95, 0.85, 0.6)},
 }
 
+## Cosméticos da Loja de Vaurel: só enfeite, nunca poder. Pagos com Lascas de Sino (ganhas em toda temporada)
+## e alguns pedem um título de renome (nível em Save.RENOME). "brilho" > 0 faz a peça brilhar.
+const CAPAS := {
+	"capa_la": {"nome": "Capa de Lã Crua", "cor": Color(0.78, 0.7, 0.58), "preco": 20, "renome": 1, "brilho": 0.0},
+	"capa_musgo": {"nome": "Capa de Musgo", "cor": Color(0.32, 0.5, 0.3), "preco": 35, "renome": 1, "brilho": 0.0},
+	"capa_sal": {"nome": "Capa das Salinas", "cor": Color(0.92, 0.88, 0.95), "preco": 50, "renome": 2, "brilho": 0.0},
+	"capa_vinho": {"nome": "Capa de Vinho", "cor": Color(0.5, 0.12, 0.16), "preco": 60, "renome": 2, "brilho": 0.0},
+	"capa_nevoa": {"nome": "Capa da Névoa Funda", "cor": Color(0.3, 0.33, 0.55), "preco": 90, "renome": 3, "brilho": 0.6},
+	"capa_brasa": {"nome": "Capa Brasa-Viva", "cor": Color(0.85, 0.3, 0.1), "preco": 140, "renome": 4, "brilho": 1.6},
+	"capa_lenda": {"nome": "Manto da Lenda", "cor": Color(1.0, 0.78, 0.3), "preco": 220, "renome": 5, "brilho": 1.2},
+}
+const PINTURAS := {
+	"pintura_carvao": {"nome": "Pintura de Carvão", "cor": Color(0.16, 0.15, 0.16), "preco": 25, "renome": 1, "brilho": 0.0},
+	"pintura_cobre": {"nome": "Pintura de Cobre", "cor": Color(0.8, 0.45, 0.22), "preco": 40, "renome": 2, "brilho": 0.0},
+	"pintura_gelo": {"nome": "Pintura de Gelo-Azul", "cor": Color(0.55, 0.85, 1.0), "preco": 80, "renome": 3, "brilho": 1.0},
+	"pintura_brasa": {"nome": "Pintura de Brasa", "cor": Color(1.0, 0.45, 0.12), "preco": 120, "renome": 4, "brilho": 1.6},
+	"pintura_ouro": {"nome": "Pintura de Ouro do Sino", "cor": Color(1.0, 0.82, 0.35), "preco": 200, "renome": 5, "brilho": 1.2},
+}
+
 ## Muralha da vila: custo para chegar a cada nível (índice 0 = nível 1, já pronto) e do conserto.
 const MURALHA := [
 	{"nome": "Paliçada", "custo": {}},

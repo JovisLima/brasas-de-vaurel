@@ -106,6 +106,10 @@ var peer_id := 1
 var nome_lobby := "Viajante"
 ## Título da conta (conquistas), mostrado no lobby e em cima do personagem.
 var titulo := ""
+## Cosméticos da conta (Game.CAPAS / Game.PINTURAS): só enfeite.
+var capa := ""
+var pintura := ""
+var capa_parts: Array = []
 var pronto_lobby := false
 ## Mascote de colosso que acompanha este jogador ("" se nenhum).
 var mascote := ""
@@ -171,6 +175,20 @@ func apply_loadout(full_heal: bool = false) -> void:
 ## Cada arma tem seu modelo, preso na mão direita.
 func _build_weapon() -> void:
 	Equipamento.arma(weapon, weapon_id)
+	Equipamento.pintar(weapon, pintura)
+
+
+## Veste a capa e a pintura da arma escolhidas na loja.
+func enfeitar(nova_capa: String, nova_pintura: String) -> void:
+	var refaz_arma := nova_pintura != pintura
+	capa = nova_capa if Game.CAPAS.has(nova_capa) else ""
+	pintura = nova_pintura if Game.PINTURAS.has(nova_pintura) else ""
+	for n in capa_parts:
+		if is_instance_valid(n):
+			n.queue_free()
+	capa_parts = Equipamento.capa(modelo, capa)
+	if refaz_arma and weapon != null:
+		_build_weapon()
 
 
 ## Cada armadura tem suas peças (peitoral, ombreiras, capa, elmo...), presas aos ossos.

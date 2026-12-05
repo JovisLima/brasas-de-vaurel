@@ -952,6 +952,33 @@ func _run() -> void:
 		{"nome": "Ana", "oficio": "fundidor", "est": {"dano": 900, "abates": 30, "coleta": 50, "obras": 2, "salvos": 0, "quedas": 1}},
 		{"nome": "Beto", "oficio": "batedor", "est": {"dano": 400, "abates": 40, "coleta": 300, "obras": 9, "salvos": 3, "quedas": 0}}]}
 	var tx_di: String = main.DiarioScript.texto(pac_di)
+	# loja de cosméticos
+	var lj = main.loja
+	var lj_antes := {"lascas": Save.account.get("lascas", 0), "compras": Save.account.get("compras", []).duplicate(), "capa": Save.account.get("capa", ""), "pintura": Save.account.get("pintura", ""), "memorias": Save.account["memorias"]}
+	Save.account["lascas"] = 0
+	Save.account["compras"] = []
+	Save.account["memorias"] = 0
+	var ganho_lj: int = lj.ganhar_da_temporada({"venceu": false, "noites": 6, "colossos": 1})
+	check(ganho_lj == 16 and lj.lascas() == 16, "a temporada rende Lascas de Sino")
+	check(not lj.comprar("capa_musgo"), "sem Lascas suficientes não compra")
+	Save.account["lascas"] = 300
+	check(not lj.comprar("capa_lenda") and lj.motivo("capa_lenda").contains("título"), "as peças melhores pedem título de renome")
+	check(lj.comprar("capa_la") and p.capa == "capa_la" and not p.capa_parts.is_empty() and lj.lascas() == 280, "comprar a capa já veste")
+	check(lj.comprar("pintura_carvao") and p.pintura == "pintura_carvao", "comprar a pintura pinta a arma")
+	var pintada := false
+	for mi_lj in p.weapon.find_children("*", "MeshInstance3D", true, false):
+		if mi_lj.get_surface_override_material_count() > 0 and mi_lj.get_surface_override_material(0) != null or mi_lj.material_override != null:
+			pintada = true
+	check(pintada, "a arma ganha o material pintado")
+	lj.abrir(main._open_title)
+	check(main.menu.title_label.text == "Loja de Vaurel", "a Loja de Vaurel abre")
+	main.menu.close()
+	main._open_espelho("capa")
+	check(main.menu.title_label.text == "Espelho d'Água", "o Espelho tem a aba de capas")
+	main.menu.close()
+	for k_lj in lj_antes:
+		Save.account[k_lj] = lj_antes[k_lj]
+	main._apply_cosmetic()
 	# conquistas e títulos
 	var cq = main.conquistas
 	var cq_antes = Save.account.get("conquistas", []).duplicate()
