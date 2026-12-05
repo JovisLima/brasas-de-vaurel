@@ -241,6 +241,7 @@ func _run() -> void:
 	check(await ate(func(): return main.bencaos.size() == 1, 15.0), "bênção escolhida chega ao convidado")
 	check(await ate(func(): return main.sem_fim and main.day == 21 and main.state == "playing", 15.0), "Modo Sem Fim chega ao convidado")
 	check(main.texto_dia().contains("Sem Fim"), "convidado vê o Modo Sem Fim no topo")
+	check(await ate(func(): return p.revivido_n == 1 and not p.dead, 20.0), "o anfitrião levanta o convidado e ele volta onde caiu")
 	print("")
 	Rede.sair()
 	if failures.is_empty():

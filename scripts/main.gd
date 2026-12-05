@@ -2268,13 +2268,30 @@ func _update_lighting(delta: float) -> void:
 	mist_node.position.y = lerpf(mist_node.position.y, tide, k)
 
 
+## Anfitrião: `quem` segurou E perto de `alvo` caído. Ele levanta ali mesmo.
+func reviver(quem, alvo) -> void:
+	if quem == null or alvo == null or quem.dead or not alvo.dead or state != "playing":
+		return
+	if Util.flat_dist(quem.global_position, alvo.global_position) > PlayerScript.REVIVER_RAIO + 1.5:
+		return
+	alvo.revivido_n += 1
+	alvo.levantar()
+	quem.aliados_salvos += 1
+	Fx.play("sal")
+	Fx.burst(alvo.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.45), 22, 3.5, 0.1)
+	aviso_para_todos("%s levantou %s!" % [quem.nome_lobby, alvo.nome_lobby], false)
+
+
 func _update_hud() -> void:
 	_refresh_bases()
 	var st: Node3D = null
 	if not player.dead:
 		st = _nearest_station(player)
 	var tp_casa: String = casas.texto_prompt(player) if not player.dead else ""
-	if pesca.ativo():
+	if player.reviver_alvo != null and is_instance_valid(player.reviver_alvo):
+		var pct := int(100.0 * player.reviver_t / PlayerScript.REVIVER_TEMPO)
+		hud.set_prompt(("Levantando %s... %d%%" % [player.reviver_alvo.nome_lobby, pct]) if player.reviver_t > 0.0 else "Segure E: levantar %s" % player.reviver_alvo.nome_lobby)
+	elif pesca.ativo():
 		hud.set_prompt(pesca.texto_prompt())
 	elif tp_casa != "":
 		hud.set_prompt(tp_casa)
@@ -3390,6 +3407,10 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			casas.trazer(id, args[0])
 		"emote":
 			comunicacao.difundir("emote", id, [int(args[0])])
+		"reviver":
+			var alvo = jogador_por_peer(int(args[0])) if int(args[0]) != 1 else player
+			if alvo != null:
+				reviver(p, alvo)
 		"lobby_mascote":
 			p.mascote = String(args[0]) if mascotes.MASCOTES.has(String(args[0])) else ""
 		"lobby_nome":
@@ -3471,7 +3492,7 @@ func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
-		p.talento_pontos, p.talentos, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote]
+		p.talento_pontos, p.talentos, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n]
 
 
 func foto_rapida() -> Dictionary:
@@ -3631,10 +3652,16 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 		p.health = float(d[3])
 		p.max_health = float(d[4])
 		var morto: bool = d[5]
+		var levantado: bool = d.size() > 25 and int(d[25]) != p.revivido_n
+		if d.size() > 25:
+			p.revivido_n = int(d[25])
 		if morto and not p.dead:
 			p.cair_morto()
 		elif not morto and p.dead:
-			p._respawn()
+			if levantado:
+				p.levantar()
+			else:
+				p._respawn()
 		p.buff_left = float(d[11])
 		p.confused_left = float(d[12])
 		p.slow_left = float(d[13])

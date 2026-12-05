@@ -108,6 +108,12 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.51: levantar aliado no coop
+
+- **Caído no coop:** quem cai espera 15 s para voltar no Sino-Brasa (no solo continuam 8 s).
+- **Levantar:** chegue perto de um aliado caído e **segure E** por 2 s. Ele levanta ali mesmo, com metade da vida, sem precisar andar de volta. O aviso mostra a barra ("Levantando Fulano... 60%").
+- Quem decide é o anfitrião; cada aliado levantado conta para o diário da temporada.
+
 ## Protótipo 0.50: mascotes dos colossos
 
 - Quando um colosso cai, **cada jogador** tem uma chance muito baixa (3%; 1,5% no Silêncio) de ganhar a versão mascote dele:
