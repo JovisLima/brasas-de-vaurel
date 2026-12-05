@@ -11,6 +11,7 @@ const MasmorraScript = preload("res://scripts/masmorra.gd")
 const PescaScript = preload("res://scripts/pesca.gd")
 const DesafioScript = preload("res://scripts/desafio.gd")
 const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
+const CasasScript = preload("res://scripts/casas.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const ResourceScript = preload("res://scripts/resource_node.gd")
 const BellScript = preload("res://scripts/bell.gd")
@@ -117,6 +118,8 @@ var pesca
 var desafio
 ## Emotes e marcas no mapa.
 var comunicacao
+## Casas dos jogadores (móveis e baú pessoal).
+var casas
 ## Combos entre ofícios feitos nesta partida.
 var combos_feitos := 0
 ## Névoa que Sobe: tudo além deste raio (a partir do centro da vila) foi engolido pela névoa.
@@ -295,6 +298,9 @@ func _ready() -> void:
 	pesca = PescaScript.new()
 	pesca.main = self
 	add_child(pesca)
+	casas = CasasScript.new()
+	casas.main = self
+	add_child(casas)
 	comunicacao = ComunicacaoScript.new()
 	comunicacao.main = self
 	add_child(comunicacao)
@@ -316,6 +322,9 @@ func _ready() -> void:
 	add_child(player)
 	player.spawn_point = Vector3(0, 1, 6)
 	player.global_position = player.spawn_point
+	if casas.casa_de(1) != null and not Rede.cliente():
+		casas._mudou(1)
+		player.global_position = Vector3(0, 1, 6)
 
 	camera = Camera3D.new()
 	camera.fov = 50.0
@@ -1555,8 +1564,11 @@ func _update_hud() -> void:
 	var st: Node3D = null
 	if not player.dead:
 		st = _nearest_station(player)
+	var tp_casa: String = casas.texto_prompt(player) if not player.dead else ""
 	if pesca.ativo():
 		hud.set_prompt(pesca.texto_prompt())
+	elif tp_casa != "":
+		hud.set_prompt(tp_casa)
 	elif st == forge:
 		hud.set_prompt("E: comprar armas com Ivo Malho")
 	elif st == bau_partida:
@@ -1636,6 +1648,10 @@ func _restart() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and casas.posicionando != "":
+		get_viewport().set_input_as_handled()
+		casas.cancelar()
+		return
 	if event.is_action_pressed("pause") and not menu.is_open and not menu.just_closed() and state == "playing":
 		get_viewport().set_input_as_handled()
 		_open_pause()
@@ -2385,6 +2401,7 @@ func _entrar_como_convidado() -> void:
 	bell.set_physics_process(false)
 	pronto_na_rede = true
 	Rede.pronto.rpc_id(1)
+	casas.enviar_minha()
 	hud.show_message("Você entrou na partida coop!\nO anfitrião cuida do mundo; você ajuda a defender o Sino-Brasa.", 5.0)
 
 
@@ -2435,6 +2452,7 @@ func remover_remoto(id: int) -> void:
 		var p = remotos[id]
 		remotos.erase(id)
 		menus_remotos.erase(id)
+		casas.remover(id)
 		if is_instance_valid(p):
 			p.queue_free()
 		hud.toast("Um jogador saiu da partida.")
@@ -2482,6 +2500,10 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			montarias.desmontar(p)
 		"pescou":
 			pesca.receber(String(args[0]))
+		"casa_casa", "casa_movel", "casa_recolher_movel", "casa_bau":
+			casas.executar(id, nome.trim_prefix("casa_"), args)
+		"casa_trazer":
+			casas.trazer(id, args[0])
 		"emote":
 			comunicacao.difundir("emote", id, [int(args[0])])
 		"ping":
@@ -2608,7 +2630,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel,
 		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
+		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
 
 
@@ -2779,6 +2801,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 func aplicar_foto_lenta(f: Dictionary) -> void:
 	ultima_foto_lenta = f
 	masmorra.aplicar_rede(f.get("fenda", []))
+	casas.aplicar_rede(f.get("casas", {}))
 	var sem_d := String(f.get("desafio", ""))
 	if sem_d != desafio.semana:
 		desafio.ativar(sem_d)

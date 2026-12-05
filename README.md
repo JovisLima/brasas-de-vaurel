@@ -108,6 +108,22 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.32: casas, móveis e baú pessoal
+
+- **Prancheta de Obras** (na vila, perto da Pipa): escolha a casa e posicione com o corpo. Ela aparece à sua frente, verde quando o lugar serve e vermelha quando não serve; E confirma e Esc cancela.
+- As casas ficam no **Terreno das Casas**, entre a muralha e a beira da vila, longe das pontes, dos caminhos e da casa dos outros.
+
+| Casa | Custo |
+| --- | --- |
+| Barraca de Lona | 10 madeira |
+| Cabana de Tábuas | 20 madeira, 8 pedra |
+| Torreta de Pedra | 22 pedra, 6 sal-cristal, 6 brasa |
+
+- **Móveis** (E na sua casa): cama, barril, caixote, bancada com bigorna, vaso de flores, fogareiro e estandarte, até 10. Cada móvel dá +2% de vida máxima ao dono, e a cama vira o ponto de volta quando você cai. Dá para recolher o último (o material volta).
+- Mudar a casa de lugar é grátis e os móveis vão junto. Trocar de modelo custa o novo.
+- **Baú pessoal**, na frente da casa: guarda até 60 de material do estoque da vila, de uma temporada para outra.
+- A casa, os móveis e o baú ficam na conta de cada jogador. No coop, o convidado traz a casa dele ao entrar; o anfitrião confere o lugar, cobra e mostra para todos.
+
 ## Protótipo 0.31: emotes e marcas no mapa
 
 Para o grupo se entender no coop sem voz:

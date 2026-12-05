@@ -18,6 +18,8 @@ func _ready() -> void:
 	Save.delete_season()
 	Save.account["memorias"] = 0
 	Save.account["mods_ativos"] = []
+	Save.account.erase("casa")
+	Save.account.erase("bau_pessoal")
 	get_tree().create_timer(300.0, true, false, true).timeout.connect(func():
 		print("SMOKE FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -559,6 +561,45 @@ func _run() -> void:
 	check(com.pings.is_empty(), "marcas somem depois de alguns segundos")
 	await wait(2.6)
 	check(com.balao_de(p) == null, "balão some sozinho")
+
+	# casas com móveis e baú pessoal
+	var cs = main.casas
+	p.global_position = cs.prancheta.global_position + Vector3(0, 0.5, 1.2)
+	await wait(0.1)
+	p._interagir()
+	check(main.menu.is_open and main.menu.title_label.text == "Prancheta de Obras", "Prancheta de Obras abre")
+	main.menu.close()
+	check(cs.motivo_casa(Vector3(0, 0, 12), 1) != "" and cs.motivo_casa(Vector3(0, 0, 27), 1) == "", "casas só no Terreno das Casas")
+	Game.add("madeira", 40)
+	Game.add("pedra", 20)
+	var mad_c := int(Game.stock["madeira"])
+	cs.executar(1, "casa", ["cabana", Vector3(0, 0, 27), 0.0])
+	check(cs.casa_de(1) != null and int(Game.stock["madeira"]) == mad_c - 20 and Save.account.get("casa", {}).get("modelo", "") == "cabana", "erguer a casa (cabana) e guardar na conta")
+	var vida_c: float = p.max_health
+	cs.executar(1, "movel", ["cama", Vector3(3, 0, 27), 0.0])
+	check(cs.casa_de(1)["moveis"].size() == 1 and p.spawn_point.distance_to(Vector3(3, 1, 27)) < 0.1, "a cama vira o ponto de volta")
+	check(is_equal_approx(p.max_health, vida_c * 1.02), "cada móvel dá +2% de vida máxima")
+	check(cs.motivo_movel(Vector3(0, 0, 12), 1) != "", "móveis só perto da casa")
+	p.global_position = Vector3(-3, 1, 25)
+	p.facing = Vector3(-1, 0, 0)
+	await wait(0.1)
+	cs.comecar("movel:barril")
+	await wait(0.1)
+	check(cs.fantasma != null and cs._fantasma_ok, "fantasma do móvel na frente do jogador")
+	p._interagir()
+	check(cs.posicionando == "" and cs.casa_de(1)["moveis"].size() == 2, "E confirma o móvel")
+	cs.executar(1, "recolher_movel", [])
+	check(cs.casa_de(1)["moveis"].size() == 1, "recolher o último móvel")
+	cs.executar(1, "casa", ["cabana", Vector3(-10, 0, 25), 0.5])
+	check(cs.casa_de(1)["pos"] == Vector3(-10, 0, 25) and cs.casa_de(1)["moveis"][0][1].distance_to(Vector3(-7, 0, 25)) < 0.1, "mudar a casa de lugar leva os móveis junto")
+	var mad_b := int(Game.stock["madeira"])
+	cs.mover_bau("madeira", 5)
+	main.menu.close()
+	check(int(cs.bau().get("madeira", 0)) == 5 and int(Game.stock["madeira"]) == mad_b - 5, "guardar no baú pessoal")
+	cs.mover_bau("madeira", -5)
+	main.menu.close()
+	check(cs.bau_total() == 0 and int(Game.stock["madeira"]) == mad_b, "retirar do baú pessoal")
+	p.global_position = Vector3(0, 1, 6)
 
 	# noite com ondas
 	main.phase_left = 0.01

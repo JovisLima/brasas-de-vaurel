@@ -128,6 +128,8 @@ func apply_loadout(full_heal: bool = false) -> void:
 		max_health *= 1.2
 	if refeicao == "torta":
 		max_health *= 1.25
+	if main != null and main.casas != null:
+		max_health *= 1.0 + main.casas.bonus_vida(peer_id if remoto else Rede.meu_id())
 	speed_mult = float(of["vel"])
 	defense = float(armor["defesa"])
 	health = max_health * ratio
@@ -339,6 +341,8 @@ func mostrar_nome(texto: String) -> void:
 func _interagir() -> void:
 	# a pesca roda aqui mesmo (no convidado também)
 	if main.pesca.quer_interagir(self):
+		return
+	if main.casas.quer_interagir(self):
 		return
 	if Rede.cliente():
 		# o Espelho d'Água é da conta de cada um: abre aqui mesmo

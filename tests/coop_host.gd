@@ -14,6 +14,7 @@ func _ready() -> void:
 	Save.delete_season()
 	Save.account["memorias"] = 0
 	Save.account["mods_ativos"] = []
+	Save.account.erase("casa")
 	get_tree().create_timer(150.0, true, false, true).timeout.connect(func():
 		print("COOP HOST FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -81,6 +82,7 @@ func _run() -> void:
 	check(await ate(func(): return main.comunicacao.pings.any(func(pg): return pg["quem"] == c.peer_id), 10.0), "marca do convidado aparece no anfitrião")
 	main.comunicacao._espera = 0.0
 	main.comunicacao.pedir_ping(main.player.global_position + Vector3(4, 0, 0))
+	check(await ate(func(): return main.casas.casa_de(c.peer_id) != null and main.casas.casa_de(c.peer_id)["moveis"].size() == 1, 20.0), "convidado ergue a casa e põe um móvel")
 	main.masmorra.abrir()
 	check(await ate(func(): return main.masmorra.dentro(c.alvo_pos), 30.0), "convidado desce na Fenda na Névoa")
 	await wait(3.0)  # o convidado confere o Guardião antes do anoitecer fechar a Fenda

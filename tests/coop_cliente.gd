@@ -12,6 +12,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Save.account_path = "user://teste_coop_conta_cliente.json"
 	Save.account["pele"] = "skater-feminine"
+	if Rede.semente == 0:
+		Save.account.erase("casa")
 	get_tree().create_timer(140.0, true, false, true).timeout.connect(func():
 		print("COOP CLIENTE FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -160,6 +162,12 @@ func _run() -> void:
 	main.comunicacao._espera = 0.0
 	main.comunicacao.pedir_ping(p.global_position + Vector3(3, 0, 0))
 	check(await ate(func(): return main.comunicacao.pings.any(func(pg): return pg["quem"] == 1), 15.0), "marca do anfitrião aparece no convidado")
+	# casa do convidado
+	main.casas.pedir("casa", ["barraca", Vector3(0, 0, 28), 0.0])
+	check(await ate(func(): return main.casas.casa_de(Rede.meu_id()) != null, 10.0), "casa do convidado volta do anfitrião")
+	check(String(Save.account.get("casa", {}).get("modelo", "")) == "barraca", "casa fica na conta do convidado")
+	main.casas.pedir("movel", ["barril", Vector3(3, 0, 28), 0.0])
+	check(await ate(func(): return main.casas.casa_de(Rede.meu_id())["moveis"].size() == 1, 10.0), "móvel do convidado")
 	# masmorra: desce na Fenda que o anfitrião abriu
 	check(await ate(func(): return main.masmorra.aberta() and main.masmorra.entrada.visible, 15.0), "Fenda na Névoa aparece no convidado")
 	p.global_position = main.masmorra.entrada_pos + Vector3(0, 0.5, 0)
