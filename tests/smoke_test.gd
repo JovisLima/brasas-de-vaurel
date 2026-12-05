@@ -20,6 +20,7 @@ func _ready() -> void:
 	Save.account["mods_ativos"] = []
 	Save.account.erase("casa")
 	Save.account.erase("bau_pessoal")
+	Save.account.erase("resgatados")
 	get_tree().create_timer(300.0, true, false, true).timeout.connect(func():
 		print("SMOKE FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -638,6 +639,52 @@ func _run() -> void:
 	check(not p.talentos.has(of_tx) and p.talento_livres() == pts0x + 3 and is_equal_approx(p.damage_mult(), dm_tx), "esquecer devolve os pontos")
 	main.menu.close()
 
+	# perdidos na névoa que se mudam para a vila
+	var rg = main.resgates
+	await wait(0.1)  # o baú pessoal reabre adiado depois de mover material
+	main.menu.close()
+	check(rg.na_vila.is_empty() and rg.pendentes().size() == 4, "quatro pessoas perdidas na névoa")
+	var vel_r: float = p.speed_mult
+	rg.aparecer("tito", 0)
+	await wait(0.2)
+	check(rg.perdido == "tito" and rg.nos["tito"].visible and rg.guardas.size() == 3, "Tito aparece numa chapada de fora com guardas")
+	p.global_position = rg.perdido_pos + Vector3(0, 0.5, 1.2)
+	await wait(0.1)
+	check(main._nearest_station(p) == rg.nos["tito"], "o perdido é alcançável com E")
+	p._interagir()
+	check(rg.perdido == "tito", "com inimigos por perto, não dá para resgatar")
+	for g in rg.guardas:
+		if is_instance_valid(g):
+			g.queue_free()
+	await wait(0.4)
+	p._interagir()
+	check(rg.perdido == "" and rg.tem("tito") and Array(Save.account.get("resgatados", [])).has("tito"), "resgatar o Tito (fica na conta)")
+	check(rg.nos["tito"].global_position.distance_to(rg.PESSOAS["tito"]["pos"]) < 0.1, "o Tito se muda para a vila")
+	check(is_equal_approx(p.speed_mult, vel_r * (1.0 + rg.BONUS_VEL) / 1.0) or p.speed_mult > vel_r, "botas do Tito: mais velocidade")
+	rg.aparecer("fia", 1, false)
+	check(rg.perdido == "fia", "Dona Fia aparece")
+	main._start_night()
+	check(rg.perdido == "" and not rg.nos["fia"].visible, "a noite leva quem não foi resgatado")
+	main.is_night = false
+	main.phase_left = main.duracao_dia()
+	rg.aparecer("fia", 1, false)
+	rg.resgatar()
+	Game.add("madeira", 10)
+	var mad_r := int(Game.stock["madeira"])
+	var ped_r := int(Game.stock["pedra"])
+	p.global_position = rg.PESSOAS["fia"]["pos"] + Vector3(0, 0.5, 1.2)
+	await wait(0.1)
+	p._interagir()
+	check(main.menu.is_open and main.menu.title_label.text.begins_with("Dona Fia"), "banca de trocas da Dona Fia abre")
+	rg.trocar(0)
+	check(int(Game.stock["madeira"]) == mad_r - 6 and int(Game.stock["pedra"]) == ped_r + 4, "trocar madeira por pedra")
+	main.menu.close()
+	check(is_equal_approx(rg.mult_torre(), 1.0), "sem o Quim, torres normais")
+	rg.na_vila.append("quim")
+	check(is_equal_approx(rg.mult_torre(), 1.2), "com o Quim, torres +20%")
+	rg.na_vila.erase("quim")
+	p.global_position = Vector3(0, 1, 6)
+
 	# noite com ondas
 	main.phase_left = 0.01
 	await wait(1.5)
@@ -727,7 +774,7 @@ func _run() -> void:
 	check(not Save.is_unlocked("sineiro"), "Sineiro começa bloqueado")
 
 	# história: Mestra Ilda, Caravana do Sal, Voz do Poço e o Pavio
-	check(get_tree().get_nodes_in_group("npcs").size() == 7, "sete personagens na vila (com a Pipa e o Quadro de Renome)")
+	check(get_tree().get_nodes_in_group("npcs").filter(func(n): return not n.is_in_group("resgatados")).size() == 7, "sete personagens na vila (com a Pipa e o Quadro de Renome)")
 	check(Save.nivel_renome(0) == 1 and Save.nivel_renome(50) == 3 and Save.titulo_renome(999) == "Lenda da Névoa", "títulos de renome pelas Memórias")
 	var nos0: int = main.get_child_count()
 	main._enfeitar_vila(5)

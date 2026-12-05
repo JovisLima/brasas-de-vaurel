@@ -15,6 +15,7 @@ func _ready() -> void:
 	Save.account["memorias"] = 0
 	Save.account["mods_ativos"] = []
 	Save.account.erase("casa")
+	Save.account.erase("resgatados")
 	get_tree().create_timer(150.0, true, false, true).timeout.connect(func():
 		print("COOP HOST FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -62,6 +63,7 @@ func _run() -> void:
 	check(await ate(func(): return c.oficio == "batedor", 20.0), "convidado escolhe o ofício pelo menu que o anfitrião abriu")
 	check(await ate(func(): return Util_dist(c.alvo_pos, c.spawn_point) > 1.5, 20.0), "posição do convidado chega ao anfitrião")
 	main.dar_ponto_talento()
+	main.resgates.aparecer("bia", 0, false)
 	check(c.talento_pontos == 1 and main.player.talento_pontos == 1, "ponto de talento para o anfitrião e o convidado")
 	await wait(0.5)
 	var brasa0 := int(Game.stock["brasa"])
@@ -88,6 +90,7 @@ func _run() -> void:
 	main.masmorra.abrir()
 	check(await ate(func(): return main.masmorra.dentro(c.alvo_pos), 30.0), "convidado desce na Fenda na Névoa")
 	check(c.talentos.get("batedor", ["", 0])[1] == 1 and c.talento_livres() == 0, "convidado aprende um talento no Altar")
+	check(main.resgates.tem("bia") and Array(Save.account.get("resgatados", [])).has("bia"), "convidado resgata a Bia, que fica na conta do anfitrião")
 	await wait(3.0)  # o convidado confere o Guardião antes do anoitecer fechar a Fenda
 	await _foto("coop_anfitriao")
 	main.phase_left = 0.01

@@ -179,6 +179,13 @@ func _run() -> void:
 	check(apertar("aprender"), "aprender o primeiro talento")
 	check(await ate(func(): return p.talentos.get("batedor", ["", 0])[1] == 1, 10.0), "talento do convidado volta do anfitrião")
 	main.menu.close()
+	# perdida na névoa: o convidado resgata
+	check(await ate(func(): return main.resgates.perdido == "bia" and main.resgates.nos["bia"].visible, 10.0), "Bia perdida aparece no convidado")
+	p.global_position = main.resgates.perdido_pos + Vector3(0, 0.5, 1.2)
+	await wait(1.0)
+	p._interagir()
+	check(await ate(func(): return main.resgates.tem("bia") and main.resgates.nos["bia"].global_position.distance_to(main.resgates.PESSOAS["bia"]["pos"]) < 0.1, 10.0), "Bia resgatada se muda para a vila no convidado")
+	main.menu.close()
 	# masmorra: desce na Fenda que o anfitrião abriu
 	check(await ate(func(): return main.masmorra.aberta() and main.masmorra.entrada.visible, 15.0), "Fenda na Névoa aparece no convidado")
 	p.global_position = main.masmorra.entrada_pos + Vector3(0, 0.5, 0)

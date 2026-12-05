@@ -108,6 +108,21 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.34: perdidos na névoa que se mudam para a vila
+
+- Em alguns amanheceres (a partir do dia 2), alguém aparece **perdido numa chapada de fora**, cercado de Enfumados. Um aviso diz em qual chapada, e o ponto pisca no minimapa.
+- Derrube os inimigos em volta e aperte **E** para resgatar. Se a noite chegar antes, a névoa leva a pessoa de volta, e ela pode aparecer outro dia.
+- Quem é resgatado **se muda para a vila** para sempre (fica na conta) e ajuda todo mundo:
+
+| Pessoa | Na vila |
+| --- | --- |
+| Dona Fia Balança, trocadora | banca de trocas: madeira, pedra, sal-cristal e brasa, uma coisa pela outra |
+| Quim Roldana, torreiro | torres-brasa dão +20% de dano |
+| Tito Sola, sapateiro | +6% de velocidade para todos |
+| Bia Erva-Doce, herbanária | +10% de vida máxima para todos |
+
+- No coop, o anfitrião sorteia e confere o resgate, e qualquer jogador pode resgatar. Quem se mudou fica na conta do anfitrião e vale para o grupo todo.
+
 ## Protótipo 0.33: árvore de talentos por ofício
 
 - Cada jogador ganha **1 ponto de talento** a cada amanhecer e a cada colosso derrubado. Os pontos livres aparecem no topo da tela.
