@@ -315,7 +315,7 @@ func set_estado(d: Dictionary) -> void:
 func _barra(b: ProgressBar, valor: float, maximo: float, fmt: String) -> void:
 	b.max_value = maxf(maximo, 1.0)
 	b.value = clampf(valor, 0.0, b.max_value)
-	(b.get_node("Texto") as Label).text = fmt % [int(ceil(valor)), int(maximo)]
+	(b.get_node("Texto") as Label).text = fmt % [mini(int(ceil(valor)), int(round(maximo))), int(round(maximo))]
 
 
 func set_prompt(text: String) -> void:
