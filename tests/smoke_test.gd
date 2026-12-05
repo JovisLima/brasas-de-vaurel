@@ -759,6 +759,67 @@ func _run() -> void:
 	check(main.menu.is_open and main.menu.title_label.text == "Bestiário", "tecla L abre o bestiário")
 	main.menu.close()
 
+	# frio e calor: Geleira gela, Campo de Cinzas queima; o traje certo protege
+	var geleira: Vector3 = main.regioes[main.AREAS.size() + 2]["centro"]
+	var cinzas_c: Vector3 = main.regioes[main.AREAS.size() + 1]["centro"]
+	check(main.clima_em(geleira) == "frio" and main.clima_em(cinzas_c) == "calor" and main.clima_em(Vector3(0, 0, 6)) == "", "Geleira é fria, Campo de Cinzas é quente, a vila não")
+	p.traje = ""
+	p.trajes = []
+	p.global_position = geleira + Vector3(10, 1, 0)
+	await wait(0.2)
+	p.health = p.max_health
+	var vida_cl: float = p.health
+	main._clima_t = 0.0
+	main._sofrer_clima(0.1)
+	check(p.health < vida_cl, "sem traje, o frio tira vida (%d → %d)" % [int(vida_cl), int(p.health)])
+	Game.stock["escama"] = 0
+	Game.stock["fio"] = 0
+	main._open_forge(p, "arma")
+	var txt_forja := ""
+	for b_f in main.menu.list.get_children():
+		if b_f is Button:
+			txt_forja += b_f.text + "\n"
+	check(txt_forja.contains("Traje de Geada") and txt_forja.contains("cai do Carapaçu"), "Ivo mostra o Traje de Geada, que pede material do Carapaçu")
+	main.menu.close()
+	var antes_esc := int(Game.stock.get("escama", 0))
+	var aviso_mat: String = main._material_do_chefe("carapacu")
+	check(int(Game.stock["escama"]) == antes_esc + 2 and aviso_mat.contains("escama de geada"), "Carapaçu deixa escamas de geada (%s)" % aviso_mat.strip_edges())
+	Game.add("madeira", 20)
+	Game.add("sal", 10)
+	main._forjar_traje(p, "traje_geada")
+	main.menu.close()
+	check(p.traje == "traje_geada" and p.trajes == ["traje_geada"] and int(Game.stock["escama"]) == antes_esc, "Ivo forja o Traje de Geada e ele já vem vestido")
+	p.health = p.max_health
+	main._clima_t = 0.0
+	main._sofrer_clima(0.1)
+	check(is_equal_approx(p.health, p.max_health), "com o Traje de Geada o frio não machuca")
+	p.global_position = cinzas_c + Vector3(10, 1, 0)
+	await wait(0.2)
+	main._clima_t = 0.0
+	main._sofrer_clima(0.1)
+	check(p.health < p.max_health, "mas o calor do Campo de Cinzas ainda queima")
+	main._material_do_chefe("tecelao")
+	Game.add("pedra", 20)
+	Game.add("sal", 10)
+	main._forjar_traje(p, "traje_brasa")
+	main.menu.close()
+	p.health = p.max_health
+	main._clima_t = 0.0
+	main._sofrer_clima(0.1)
+	check(p.traje == "traje_brasa" and is_equal_approx(p.health, p.max_health), "Traje de Brasa protege do calor")
+	main._vestir_traje(p, "traje_geada")
+	main.menu.close()
+	check(p.traje == "traje_geada" and main._foto_jogador(p)[20] == "traje_geada" and main._foto_jogador(p)[21].size() == 2, "troca de traje no Ivo e vai na foto do coop")
+	main._spawn_boss("carapacu")
+	var cb_frio = main.colossus
+	check(main.ninho_atual == 2, "o Carapaçu sobe da Geleira do Vento")
+	main.colossus = null
+	cb_frio._remove()
+	main.ninho_atual = -1
+	p.health = p.max_health
+	p.global_position = Vector3(0, 1, 6)
+	await wait(0.2)
+
 	# noite com ondas
 	main.phase_left = 0.01
 	await wait(1.5)

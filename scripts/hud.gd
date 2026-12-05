@@ -16,6 +16,8 @@ const RECURSOS := [
 	["brasa", "Brasa", Color(1.0, 0.55, 0.2)],
 	["peixe", "Peixe", Color(0.55, 0.8, 0.95)],
 	["enguia", "Enguia", Color(0.5, 0.95, 0.75)],
+	["escama", "Escama", Color(0.6, 0.85, 1.0)],
+	["fio", "Fio de brasa", Color(1.0, 0.45, 0.2)],
 ]
 
 var raiz: Control
@@ -277,7 +279,7 @@ func _refresh_stock() -> void:
 		var n := int(Game.stock.get(r[0], 0))
 		var it: Array = stock_itens[r[0]]
 		it[1].text = str(n)
-		# peixe e enguia só aparecem quando há
+		# peixe, enguia e os materiais dos colossos só aparecem quando há
 		it[0].visible = n > 0 or r[0] in ["madeira", "pedra", "sal", "brasa"]
 
 

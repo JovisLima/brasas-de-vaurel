@@ -3,7 +3,19 @@ extends Node
 
 signal stock_changed
 
-const START_STOCK := {"madeira": 8, "pedra": 0, "sal": 0, "brasa": 0, "peixe": 0, "enguia": 0}
+const START_STOCK := {"madeira": 8, "pedra": 0, "sal": 0, "brasa": 0, "peixe": 0, "enguia": 0, "escama": 0, "fio": 0}
+## Nome por extenso de cada coisa do estoque (para custos e avisos).
+const NOMES_ESTOQUE := {"escama": "escama de geada", "fio": "fio de brasa"}
+## Trajes de clima: protegem do frio da Geleira do Vento ou do calor do Campo de Cinzas.
+## Sempre forjados pelo Ivo, com o material que cai do colosso do mesmo elemento.
+const TRAJES := {
+	"traje_geada": {"nome": "Traje de Geada", "protege": "frio", "material": "escama", "chefe": "Carapaçu",
+		"custo": {"escama": 2, "madeira": 10, "sal": 6},
+		"desc": "Lã grossa forrada com escamas do Carapaçu. O frio da Geleira não machuca."},
+	"traje_brasa": {"nome": "Traje de Brasa", "protege": "calor", "material": "fio", "chefe": "Tecelão de Cinza",
+		"custo": {"fio": 2, "pedra": 10, "sal": 6},
+		"desc": "Pano tecido com fios de brasa do Tecelão. O calor do Campo de Cinzas não queima."},
+}
 
 ## Força mínima de coleta para cada material (sal-cristal pede ferramenta de pedra).
 const MIN_GATHER := {"madeira": 1, "pedra": 1, "sal": 3}
@@ -453,7 +465,7 @@ func cost_str(cost: Dictionary) -> String:
 		return "grátis"
 	var parts: PackedStringArray = []
 	for k in cost:
-		parts.append("%d %s" % [cost[k], k])
+		parts.append("%d %s" % [cost[k], NOMES_ESTOQUE.get(k, k)])
 	return ", ".join(parts)
 
 

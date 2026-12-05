@@ -26,6 +26,7 @@ const BossScript = preload("res://scripts/boss.gd")
 const NpcScript = preload("res://scripts/npc.gd")
 const Dialogos = preload("res://scripts/dialogos.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tema = preload("res://scripts/tema.gd")
 const MuralhaScript = preload("res://scripts/muralha.gd")
 const VigiaScript = preload("res://scripts/vigia.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
@@ -75,8 +76,8 @@ const CAMADA_CORRIMAO := 16
 const NINHO_RAIO := 26.0
 const NINHOS := [
 	{"nome": "Garganta dos Ecos", "de": 0, "giro": 25.0, "bioma": "canion", "recursos": {"pedra": 14, "madeira": 8, "sal": 2}, "guardas": ["bruto", "cuspidor", "enfumado", "enfumado"], "loot": {"pedra": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
-	{"nome": "Campo de Cinzas", "de": 1, "giro": 25.0, "bioma": "cinzas", "recursos": {"pedra": 8, "madeira": 6, "sal": 4}, "guardas": ["bruto", "bruto", "rastejante", "rastejante"], "loot": {"brasa": Vector2i(8, 14), "sal": Vector2i(2, 4)}},
-	{"nome": "Geleira do Vento", "de": 2, "giro": 25.0, "bioma": "gelo", "recursos": {"pedra": 10, "madeira": 8, "sal": 4}, "guardas": ["cuspidor", "cuspidor", "rastejante", "enfumado"], "loot": {"sal": Vector2i(4, 8), "brasa": Vector2i(4, 8)}},
+	{"nome": "Campo de Cinzas", "de": 1, "giro": 25.0, "bioma": "cinzas", "clima": "calor", "recursos": {"pedra": 8, "madeira": 6, "sal": 4}, "guardas": ["bruto", "bruto", "rastejante", "rastejante"], "loot": {"brasa": Vector2i(8, 14), "sal": Vector2i(2, 4)}},
+	{"nome": "Geleira do Vento", "de": 2, "giro": 25.0, "bioma": "gelo", "clima": "frio", "recursos": {"pedra": 10, "madeira": 8, "sal": 4}, "guardas": ["cuspidor", "cuspidor", "rastejante", "enfumado"], "loot": {"sal": Vector2i(4, 8), "brasa": Vector2i(4, 8)}},
 	{"nome": "Charco do Lodo", "de": 3, "giro": 25.0, "bioma": "charco", "recursos": {"madeira": 12, "sal": 6, "pedra": 4}, "guardas": ["bruto", "cuspidor", "cuspidor", "enfumado"], "loot": {"madeira": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
 ]
 
@@ -87,6 +88,13 @@ const AREAS := [
 	{"nome": "Salinas", "angulo": 225.0, "bioma": "salinas", "recursos": {"sal": 10, "pedra": 4}, "guardas": ["enfumado", "enfumado", "cuspidor", "cuspidor"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
 	{"nome": "Ruína do Sino Velho", "angulo": 315.0, "bioma": "campina", "recursos": {"madeira": 5, "pedra": 5, "sal": 3}, "guardas": ["bruto", "rastejante", "rastejante", "cuspidor"], "loot": {"brasa": Vector2i(6, 12), "sal": Vector2i(1, 4)}},
 ]
+
+## Frio e calor: quem fica na Geleira do Vento ou no Campo de Cinzas sem o traje certo perde vida.
+const CLIMA_DANO := 4.0
+## Material que cada colosso deixa para os trajes (por jogador na partida).
+const MATERIAL_DO_CHEFE := {"carapacu": "escama", "tecelao": "fio"}
+## Os colossos de um elemento sobem sempre do ninho do seu bioma (Geleira e Campo de Cinzas).
+const NINHO_DO_CHEFE := {"carapacu": 2, "tecelao": 1}
 
 ## Terra contínua: um disco grande de chão firme, com a vila no meio e um bioma em volta de cada
 ## área e ninho, que acaba em penhascos sobre a Névoa Funda.
@@ -171,6 +179,7 @@ var raio_nevoa := NEVOA_INICIO
 var nevoa_parede: MeshInstance3D
 var nevoa_tampa: MeshInstance3D
 var _sufoco := 0.0
+var _clima_t := 0.0
 var _ultimo_evento := ""
 var voz
 var ilda_heard := -1
@@ -742,7 +751,7 @@ func _build_world() -> void:
 		r["ninho"] = true
 		regioes.append(r)
 	for r in regioes:
-		plateaus.append({"centro": r["centro"], "raio": r["raio"], "nome": r["nome"], "bioma": r["bioma"]})
+		plateaus.append({"centro": r["centro"], "raio": r["raio"], "nome": r["nome"], "bioma": r["bioma"], "clima": r.get("clima", "")})
 	_montar_chao()
 	# terreiro de terra batida ao redor do sino e a praça da vila
 	Util.mesh(self, Util.cyl(9.0, 9.0, 0.02, 32), Color(0.55, 0.45, 0.32), Vector3(0, 0.03, 0))
@@ -1022,6 +1031,43 @@ func _populate_camps() -> void:
 			guards.append({"area": i, "tipo": wanted[j], "no": e})
 
 
+## Clima deste ponto: "frio", "calor" ou "" (dentro da Fenda não há clima).
+func clima_em(pos: Vector3) -> String:
+	if masmorra != null and masmorra.dentro(pos):
+		return ""
+	var pl = plateau_at(pos)
+	return String(pl.get("clima", "")) if pl != null else ""
+
+
+func protegido(p, clima: String) -> bool:
+	return p.traje != "" and Game.TRAJES.has(p.traje) and Game.TRAJES[p.traje]["protege"] == clima
+
+
+## Anfitrião ou solo: frio e calor tiram vida de quem está sem o traje certo.
+func _sofrer_clima(delta: float) -> void:
+	_clima_t -= delta
+	if _clima_t > 0.0:
+		return
+	_clima_t = 1.0
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.dead or p.mist_left > 0.0:
+			continue
+		var c := clima_em(p.global_position)
+		if c == "" or protegido(p, c):
+			p.set_meta("clima_aviso", "")
+			continue
+		p.take_damage(CLIMA_DANO)
+		if String(p.get_meta("clima_aviso", "")) != c:
+			p.set_meta("clima_aviso", c)
+			var traje := "Traje de Geada" if c == "frio" else "Traje de Brasa"
+			var chefe := "Carapaçu" if c == "frio" else "Tecelão de Cinza"
+			var aviso := "%s! Sem o %s você perde vida aqui. O Ivo forja um com o material do %s." % ["Que frio" if c == "frio" else "Que calor", traje, chefe]
+			if p == player:
+				hud.toast(aviso)
+			elif Rede.host():
+				Rede.aviso.rpc_id(p.peer_id, aviso, false, 0.0)
+
+
 ## Em que região (bioma) fica este ponto: a vila no meio, senão a área ou ninho mais perto.
 ## null fora do mapa (na Névoa Funda) ou dentro de um lago.
 func plateau_at(pos: Vector3) -> Variant:
@@ -1062,6 +1108,7 @@ func _process(delta: float) -> void:
 	if tem_bencao("sino_vivo"):
 		bell.heal(2.0 * delta)
 	_sufocar(delta)
+	_sofrer_clima(delta)
 	phase_left -= delta
 	if phase_left <= 0.0:
 		if is_night:
@@ -1256,6 +1303,8 @@ func _spawn_enemy(as_colossus: bool) -> void:
 
 
 func _spawn_boss(kind: String, ninho: int = -1) -> void:
+	if ninho < 0 and NINHO_DO_CHEFE.has(kind):
+		ninho = NINHO_DO_CHEFE[kind]
 	ninho_atual = ninho if ninho >= 0 else rng.randi() % NINHOS.size()
 	var e = BossScript.new()
 	e.main = self
@@ -1317,11 +1366,12 @@ func _on_enemy_died(e) -> void:
 		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo.%s%s" % [gained, _texto_novo_titulo(nv0), _fim_desafio(true)], 0.0)
 		_oferecer_sem_fim.call_deferred()
 		return
+	var material := _material_do_chefe(String(e.kind))
 	if sem_fim:
 		sem_fim_chefes += 1
 		dar_ponto_talento()
 		Game.add("brasa", 10 + 2 * noites_sem_fim())
-		hud.show_message("%s caiu! Noite %d do Modo Sem Fim.\n+%d brasa. A névoa manda o próximo em %d noites." % [e.boss_name(), day, 10 + 2 * noites_sem_fim(), SEM_FIM_CADA], 7.0)
+		hud.show_message("%s caiu! Noite %d do Modo Sem Fim.\n+%d brasa.%s A névoa manda o próximo em %d noites." % [e.boss_name(), day, 10 + 2 * noites_sem_fim(), material, SEM_FIM_CADA], 7.0)
 		votacao.abrir.call_deferred()
 		return
 	Game.fragments += 1
@@ -1338,8 +1388,19 @@ func _on_enemy_died(e) -> void:
 		Game.unlocks["arma:" + arma_id] = true
 		_soltar_arma(arma_id, e.global_position)
 		drop = "\nDeixou cair uma arma lendária: %s! Pegue com E (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
-	hud.show_message("%s caiu! Fragmento do Sino %d/4.\n%s%s" % [e.boss_name(), Game.fragments, reward[1], drop], 7.0)
+	hud.show_message("%s caiu! Fragmento do Sino %d/4.\n%s%s%s" % [e.boss_name(), Game.fragments, reward[1], drop, ("\n" + material.strip_edges()) if material != "" else ""], 7.0)
 	votacao.abrir.call_deferred()
+
+
+## O colosso de um elemento deixa o material do traje: 2 por jogador na partida. Devolve o aviso.
+func _material_do_chefe(kind: String) -> String:
+	if not MATERIAL_DO_CHEFE.has(kind):
+		return ""
+	var mat: String = MATERIAL_DO_CHEFE[kind]
+	var qtd := 2 * maxi(1, get_tree().get_nodes_in_group("players").size())
+	Game.add(mat, qtd)
+	var traje := "Traje de Geada" if mat == "escama" else "Traje de Brasa"
+	return " Deixou %d %s: leve ao Ivo para forjar o %s." % [qtd, Game.NOMES_ESTOQUE[mat], traje]
 
 
 # ---- Modo Sem Fim
@@ -1675,6 +1736,8 @@ func _open_forge(who, modo: String = "arma") -> void:
 	if modo == "arma":
 		for id in Game.WEAPONS:
 			options.append(_opcao_arma(who, id, nivel))
+		for id in Game.TRAJES:
+			options.append(_opcao_traje(who, id))
 	else:
 		for id in Game.ARMORS:
 			if id == "nenhuma":
@@ -1705,6 +1768,38 @@ func _open_forge(who, modo: String = "arma") -> void:
 		menu.open("Ivo Malho, o ferreiro", "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A velha fica guardada comigo.\"\nOficina: %s. Armas que você já teve voltam de graça." % oficina, options)
 	else:
 		menu.open("Nena Couraça, a curtidora", "\"Casca, pedra e sal. Eu costuro o que a névoa não atravessa.\"\nOficina: %s. A nova substitui a antiga." % oficina, options)
+
+
+## Traje de clima no Ivo: forjar (com o material do colosso), vestir um já feito ou tirar.
+func _opcao_traje(who, id: String) -> Dictionary:
+	var t: Dictionary = Game.TRAJES[id]
+	var cor := Tema.NEVOA if t["protege"] == "frio" else Tema.BRASA
+	if who.traje == id:
+		return _opt("%s  (vestindo)  ·  tirar\n      %s" % [t["nome"], t["desc"]], true, _vestir_traje.bind(who, ""), cor)
+	if who.trajes.has(id):
+		return _opt("%s  ·  vestir (já é seu)\n      %s" % [t["nome"], t["desc"]], true, _vestir_traje.bind(who, id), cor)
+	if int(Game.stock.get(t["material"], 0)) <= 0 and not Game.can_pay(t["custo"]):
+		return _opt("%s  ·  precisa de %s (cai do %s)" % [t["nome"], Game.NOMES_ESTOQUE[t["material"]], t["chefe"]], false, Callable(), cor)
+	return _opt("%s  ·  %s\n      %s" % [t["nome"], Game.cost_str(t["custo"]), t["desc"]], Game.can_pay(t["custo"]), _forjar_traje.bind(who, id), cor)
+
+
+func _forjar_traje(who, id: String) -> void:
+	if who.trajes.has(id) or not Game.pay_cost(Game.TRAJES[id]["custo"]):
+		hud.toast("Falta material.")
+		return
+	who.trajes.append(id)
+	who.traje = id
+	Fx.play("forja")
+	hud.toast("O Ivo forjou: %s. Já está vestido." % Game.TRAJES[id]["nome"])
+	_open_forge(who, "arma")
+
+
+func _vestir_traje(who, id: String) -> void:
+	if id != "" and not who.trajes.has(id):
+		return
+	who.traje = id
+	hud.toast("Você vestiu: %s." % Game.TRAJES[id]["nome"] if id != "" else "Você tirou o traje.")
+	_open_forge(who, "arma")
 
 
 func _com_raridade(nome: String, rar: String) -> String:
@@ -2030,6 +2125,12 @@ func _update_hud() -> void:
 		chips.append(["Desafio da Semana", Color(0.5, 0.85, 1.0)])
 	if player.refeicao != "":
 		chips.append(["%s %ds" % [pesca.RECEITAS[player.refeicao]["nome"], int(ceil(player.refeicao_left))], Color(0.6, 0.9, 0.55)])
+	var clima_aqui := clima_em(player.global_position)
+	if clima_aqui != "":
+		if protegido(player, clima_aqui):
+			chips.append(["Protegido do %s" % clima_aqui, Tema.NEVOA if clima_aqui == "frio" else Tema.BRASA])
+		else:
+			chips.append(["%s: -%d vida/s" % ["Frio" if clima_aqui == "frio" else "Calor", int(CLIMA_DANO)], Color(0.55, 0.8, 1.0) if clima_aqui == "frio" else Color(1.0, 0.45, 0.25)])
 	if player.talento_livres() > 0:
 		chips.append(["%d ponto%s de talento" % [player.talento_livres(), "" if player.talento_livres() == 1 else "s"], Color(1.0, 0.75, 0.35)])
 	hud.set_estado({
@@ -2038,7 +2139,7 @@ func _update_hud() -> void:
 		"sino": bell.health, "sino_max": bell.max_health, "sino_nivel": bell.level,
 		"frag": Game.fragments, "chips": chips,
 		"skill": ceil(player.skill_cd), "skill_pronto": player.skill_ready(),
-		"oficio": "%s  ·  %s" % [Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"]],
+		"oficio": "%s  ·  %s%s" % [Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"], ("  ·  " + String(Game.TRAJES[player.traje]["nome"])) if Game.TRAJES.has(player.traje) else ""],
 	})
 	if is_instance_valid(colossus):
 		var dist := Util.flat_dist(player.global_position, colossus.global_position)
@@ -2252,6 +2353,13 @@ func _apply_save(data: Dictionary) -> void:
 	player.weapon_id = data.get("arma", "machado_madeira")
 	player.armor_id = data.get("armadura", "nenhuma")
 	player.talento_pontos = int(data.get("talento_pontos", 0))
+	player.traje = String(data.get("traje", ""))
+	player.trajes = []
+	for t in data.get("trajes", []):
+		if Game.TRAJES.has(String(t)):
+			player.trajes.append(String(t))
+	if not player.trajes.has(player.traje):
+		player.traje = ""
 	player.talentos = {}
 	var tal: Dictionary = data.get("talentos", {})
 	for o in tal:
@@ -2398,6 +2506,7 @@ const DICAS_PIPA := [
 	"Os vigias da muralha ficam mais fortes se você pagar o treino deles.",
 	"No coop, misture ofícios: um prepara o Enfumado e outro aproveita. Pergunte pelos combos!",
 	"Na beira dos lagos há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!",
+	"A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes.",
 	"Nas regiões de fora vivem Brasaliscos e Cogumelos-Lanterna. Com um petisco, dá para domar: o Brasalisco você monta com F!",
 ]
 
@@ -3023,7 +3132,7 @@ func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
-		p.talento_pontos, p.talentos]
+		p.talento_pontos, p.talentos, p.traje, p.trajes]
 
 
 func foto_rapida() -> Dictionary:
@@ -3204,6 +3313,9 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 				p.talento_pontos = int(d[18])
 				p.talentos = tal.duplicate(true)
 				p.apply_loadout()
+		if d.size() > 21:
+			p.traje = String(d[20])
+			p.trajes = Array(d[21]).duplicate()
 	for id in remotos.keys():
 		if not jog.has(id) and not jog.has(str(id)):
 			if is_instance_valid(remotos[id]):

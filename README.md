@@ -108,6 +108,19 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.39: frio e calor
+
+- **A Geleira do Vento gela e o Campo de Cinzas queima.** Quem fica nesses biomas sem o traje certo perde 4 de vida por segundo. Na primeira vez aparece um aviso, e enquanto você estiver lá uma etiqueta no HUD mostra "Frio" ou "Calor".
+- **Os colossos dos elementos deixam o material do traje**, 2 por jogador na partida:
+  - o **Carapaçu**, agora com a concha coberta de geada, sobe sempre da Geleira e deixa **Escamas de Geada**;
+  - o **Tecelão de Cinza** sobe sempre do Campo de Cinzas e deixa **Fios de Brasa**.
+- **Os trajes são sempre forjados pelo Ivo**, com o material do colosso e recursos comuns:
+  - **Traje de Geada**: 2 escamas de geada, 10 madeira e 6 sal. Protege do frio.
+  - **Traje de Brasa**: 2 fios de brasa, 10 pedra e 6 sal. Protege do calor.
+  
+  O traje forjado já vem vestido. No Ivo dá para trocar entre os que você já tem ou tirar o traje. O traje vestido aparece no canto da habilidade.
+- Cada jogador tem os próprios trajes: tudo vai no salvamento e na sincronização do coop. O bestiário e as dicas da Pipa falam dos trajes.
+
 ## Protótipo 0.38: mapa contínuo com biomas
 
 - **Uma terra só, sem ilhas nem pontes.** O mapa agora é um disco grande e contínuo de uns 530 m de largura, com a vila no meio. Ele acaba em penhascos sobre a Névoa Funda.

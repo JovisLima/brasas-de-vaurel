@@ -76,6 +76,9 @@ var carga_fx: CPUParticles3D
 var refeicao := ""
 var refeicao_left := 0.0
 ## Talentos: pontos ganhos nesta temporada e o caminho e nível escolhidos em cada ofício ({ofício: [caminho, nível]}).
+## Traje de clima vestido ("" = nenhum) e os que já foram forjados (dá para trocar no Ivo).
+var traje := ""
+var trajes: Array = []
 var talento_pontos := 0
 var talentos := {}
 ## Em cima da montaria (o anfitrião decide; no convidado chega pela rede).
