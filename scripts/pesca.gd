@@ -197,7 +197,7 @@ func abrir_cozinha(who) -> void:
 	var ops: Array = []
 	for id in RECEITAS:
 		var r: Dictionary = RECEITAS[id]
-		ops.append(main._opt("%s (%s): %s por %d s" % [r["nome"], Game.cost_str(r["custo"]), r["desc"], int(r["tempo"])], Game.can_pay(r["custo"]), cozinhar.bind(id), Color(1.0, 0.85, 0.6)))
+		ops.append(main._opt("%s (%s): %s por %d s" % [r["nome"], Game.cost_str(r["custo"]), r["desc"], int(r["tempo"])], Game.can_pay(r["custo"]), cozinhar.bind(id), Color(1.0, 0.85, 0.6), "peixe"))
 	ops.append(main._opt("Fechar", true, Callable()))
 	var txt := "Peixe da névoa vira banquete. A refeição vale para todo o grupo, e uma nova substitui a anterior.\nNo estoque: %d Sardela-da-Névoa, %d Enguia-Brasa." % [int(Game.stock.get("peixe", 0)), int(Game.stock.get("enguia", 0))]
 	main.menu.open("Fogueira da Vila", txt, ops)

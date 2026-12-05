@@ -1723,8 +1723,18 @@ func interact(who) -> void:
 		hud.toast("Baú: %s." % found if found != "" else "O baú está vazio. Ele se enche de novo ao amanhecer.")
 
 
-func _opt(label: String, enabled: bool, action: Callable, cor: Color = Color.WHITE) -> Dictionary:
-	return {"label": label, "enabled": enabled, "action": action, "cor": cor}
+func _opt(label: String, enabled: bool, action: Callable, cor: Color = Color.WHITE, icone: String = "") -> Dictionary:
+	return {"label": label, "enabled": enabled, "action": action, "cor": cor, "icone": icone}
+
+
+## Ícone de uma coisa do estoque ("" se não houver).
+static func icone_de(custo: Dictionary) -> String:
+	for k in custo:
+		if k in ["madeira", "pedra", "sal", "brasa", "peixe", "escama", "fio"]:
+			return k
+		if k == "enguia":
+			return "peixe"
+	return ""
 
 
 ## Lojas: Ivo Malho (ferreiro, na forja) vende armas; Nena Couraça (curtidora) vende armaduras.
@@ -1735,9 +1745,13 @@ func _open_forge(who, modo: String = "arma") -> void:
 	var options: Array = []
 	if modo == "arma":
 		for id in Game.WEAPONS:
-			options.append(_opcao_arma(who, id, nivel))
+			var o_a := _opcao_arma(who, id, nivel)
+			o_a["icone"] = "machado" if ["machado", "martelo", "malho", "badalo"].any(func(k): return id.contains(k)) else "espada"
+			options.append(o_a)
 		for id in Game.TRAJES:
-			options.append(_opcao_traje(who, id))
+			var o_t := _opcao_traje(who, id)
+			o_t["icone"] = Game.TRAJES[id]["material"]
+			options.append(o_t)
 	else:
 		for id in Game.ARMORS:
 			if id == "nenhuma":
@@ -1750,14 +1764,14 @@ func _open_forge(who, modo: String = "arma") -> void:
 			var extra: String = "  ·  defesa %d%%" % int(float(a["defesa"]) * 100.0) if float(a["defesa"]) > 0.0 else ""
 			var titulo := _com_raridade(a["nome"], rar)
 			if who.armor_id == id:
-				options.append(_opt("%s  (vestindo)" % titulo, false, Callable(), cor))
+				options.append(_opt("%s  (vestindo)" % titulo, false, Callable(), cor, "armadura"))
 			elif int(a.get("oficina", 1)) > nivel:
 				options.append(_opt("%s  ·  precisa do curtume nível %d" % [titulo, int(a["oficina"])], false, Callable(), cor))
 			else:
 				var label := "%s  ·  vida %d%s  ·  %s" % [titulo, int(a["vida"]), extra, Game.cost_str(a["custo"])]
 				if a.has("habilidade"):
 					label += "\n      " + String(a["habilidade"])
-				options.append(_opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id), cor))
+				options.append(_opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id), cor, "escudo" if String(a["nome"]).to_lower().contains("escudo") else "armadura"))
 	var niveis: Array = Game.OFICINAS[dono]
 	if nivel < niveis.size():
 		var prox: Dictionary = niveis[nivel]
@@ -2012,7 +2026,7 @@ func _open_bell() -> void:
 	if bell.level < Game.BELL_LEVELS.size():
 		var next: Dictionary = Game.BELL_LEVELS[bell.level]
 		var label := "Subir para o nível %d  ·  %s\n    %s" % [bell.level + 1, Game.cost_str(next["custo"]), next["desc"]]
-		options.append(_opt(label, Game.can_pay(next["custo"]), _upgrade_bell))
+		options.append(_opt(label, Game.can_pay(next["custo"]), _upgrade_bell, Color.WHITE, "sino"))
 	else:
 		text += " O sino está no nível máximo."
 	options.append(_opt("Fechar", true, Callable()))
@@ -2626,10 +2640,10 @@ func _open_caravan(greet: bool = true) -> void:
 	for t in Dialogos.TRADES:
 		var give: Dictionary = t[0]
 		var get_: Dictionary = t[1]
-		options.append(_opt("Trocar %s por %s" % [Game.cost_str(give), Game.cost_str(get_)], Game.can_pay(give), _trade.bind(give, get_)))
+		options.append(_opt("Trocar %s por %s" % [Game.cost_str(give), Game.cost_str(get_)], Game.can_pay(give), _trade.bind(give, get_), Color.WHITE, icone_de(get_)))
 	var c: Array = Dialogos.CONTRACT
 	if not contract_done:
-		options.append(_opt("Contrato: entregar %s e receber %s" % [Game.cost_str(c[0]), Game.cost_str(c[1])], Game.can_pay(c[0]), _trade.bind(c[0], c[1], true)))
+		options.append(_opt("Contrato: entregar %s e receber %s" % [Game.cost_str(c[0]), Game.cost_str(c[1])], Game.can_pay(c[0]), _trade.bind(c[0], c[1], true), Color(1.0, 0.88, 0.6), "mapa"))
 	else:
 		options.append(_opt("Contrato desta visita já cumprido", false, Callable()))
 	for i in caravana.ofertas.size():
@@ -3103,7 +3117,7 @@ func _menu_para_rede(titulo: String, texto: String, opcoes: Array, fechavel: boo
 	for o in opcoes:
 		var cb: Callable = o.get("action", Callable())
 		acoes.append(cb)
-		dados.append([String(o["label"]), bool(o.get("enabled", true)), o.get("cor", Color.WHITE), cb.is_valid()])
+		dados.append([String(o["label"]), bool(o.get("enabled", true)), o.get("cor", Color.WHITE), cb.is_valid(), String(o.get("icone", ""))])
 	menus_remotos[peer_rede] = acoes
 	Rede.mostrar_menu.rpc_id(peer_rede, titulo, texto, dados, fechavel)
 
@@ -3121,7 +3135,7 @@ func mostrar_menu_remoto(titulo: String, texto: String, dados: Array, fechavel: 
 		var acao := Callable()
 		if bool(d[3]):
 			acao = func(): Rede.acao.rpc_id(1, "opcao", [i])
-		opcoes.append(_opt(String(d[0]), bool(d[1]), acao, d[2]))
+		opcoes.append(_opt(String(d[0]), bool(d[1]), acao, d[2], String(d[4]) if d.size() > 4 else ""))
 	hud.visible = true
 	menu.open(titulo, texto, opcoes, fechavel)
 

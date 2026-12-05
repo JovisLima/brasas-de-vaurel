@@ -108,6 +108,26 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.40: arte da interface
+
+- **A interface usa a arte pintada que o Jovanildo gerou.** São painéis de pedra escura com bordas de cobre, botões com estado normal, aceso e pressionado, uma barra de rolagem de cobre, um botão de fechar (X) nos menus, ícones de itens, as barras do HUD com coração e sino, e o emblema do dia.
+  - Os originais ficam em `assets/interface/originais/`.
+  - O script `tools/recortar_interface.py` recorta as peças, tira o fundo preto e reduz cada uma ao tamanho de uso. Os painéis e botões viram 9-slice (`StyleBoxTexture`) em `scripts/tema.gd`. Se faltar uma peça, o jogo volta para a caixa desenhada em código.
+- **HUD**:
+  - o cartão de cima tem o emblema do dia, que fica azulado à noite;
+  - a vida aparece na barra do coração e o Sino-Brasa na barra do sino;
+  - o estoque mostra os ícones de madeira, pedra, sal, brasa, peixe, escama de geada e fio de brasa.
+- **Menus**: as opções das lojas ganham ícones:
+  - armas e trajes no Ivo;
+  - armaduras na Nena;
+  - trocas do Tobias e da Dona Fia;
+  - receitas da Fogueira;
+  - melhoria do sino.
+- **Tela de conversa com NPC**. Tem o retrato na moldura redonda, o nome na plaquinha, a fala no quadro do meio e as opções na coluna da direita, que rola. Ao passar o mouse ou focar uma opção, o detalhe dela (preço, efeito) aparece embaixo da fala.
+  - O **Ivo** já tem o retrato.
+  - Nena, Tobias, Ilda, Pipa, a Voz do Poço, os vigias e os resgatados usam a mesma moldura, com a inicial do nome no lugar do retrato, até a arte deles chegar. Os prompts para gerar essa arte estão em `/mnt/project-files/arte-interface/prompts-conversa-npc.md`.
+- Fotos de antes e depois: `tests/fotos_interface.tscn`.
+
 ## Protótipo 0.39: frio e calor
 
 - **A Geleira do Vento gela e o Campo de Cinzas queima.** Quem fica nesses biomas sem o traje certo perde 4 de vida por segundo. Na primeira vez aparece um aviso, e enquanto você estiver lá uma etiqueta no HUD mostra "Frio" ou "Calor".

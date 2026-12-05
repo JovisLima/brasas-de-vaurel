@@ -251,7 +251,7 @@ func _run() -> void:
 	main._open_forge(p, "arma")
 	var rara_bloqueada := false
 	for b in main.menu.list.get_children():
-		if b.text.contains("Racha-Névoa") and b.disabled and b.text.contains("forja nível 2"):
+		if String(b.get_meta("rotulo", b.text)).contains("Racha-Névoa") and b.disabled and String(b.get_meta("rotulo", b.text)).contains("forja nível 2"):
 			rara_bloqueada = true
 	main.menu.close()
 	check(rara_bloqueada, "arma rara pede a forja nível 2")
@@ -778,7 +778,7 @@ func _run() -> void:
 	var txt_forja := ""
 	for b_f in main.menu.list.get_children():
 		if b_f is Button:
-			txt_forja += b_f.text + "\n"
+			txt_forja += String(b_f.get_meta("rotulo", b_f.text)) + "\n"
 	check(txt_forja.contains("Traje de Geada") and txt_forja.contains("cai do Carapaçu"), "Ivo mostra o Traje de Geada, que pede material do Carapaçu")
 	main.menu.close()
 	var antes_esc := int(Game.stock.get("escama", 0))
