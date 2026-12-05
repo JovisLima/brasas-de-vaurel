@@ -242,6 +242,10 @@ func _run() -> void:
 	check(await ate(func(): return main.sem_fim and main.day == 21 and main.state == "playing", 15.0), "Modo Sem Fim chega ao convidado")
 	check(main.texto_dia().contains("Sem Fim"), "convidado vê o Modo Sem Fim no topo")
 	check(await ate(func(): return p.revivido_n == 1 and not p.dead, 20.0), "o anfitrião levanta o convidado e ele volta onde caiu")
+	check(await ate(func(): return not main.diario.ultimo.is_empty() and main.diario.ultimo["jogadores"].size() == 2, 20.0), "o diário da temporada chega ao convidado")
+	if not main.diario.ultimo.is_empty():
+		var meu_di: Array = main.diario.ultimo["jogadores"].filter(func(j): return j["nome"] == "Convidado Teste")
+		check(meu_di.size() == 1 and int(meu_di[0]["est"]["dano"]) > 0, "o convidado vê o próprio dano no diário")
 	print("")
 	Rede.sair()
 	if failures.is_empty():

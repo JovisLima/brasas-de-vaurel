@@ -143,7 +143,10 @@ func _run() -> void:
 	check(await ate(func(): return not c.dead, 6.0), "anfitrião segura E e levanta o convidado")
 	Input.action_release("interact")
 	check(c.health > 1.0 and c.health <= c.max_health * 0.51 and Util_dist(c.global_position, onde_caiu) < 1.0, "convidado levanta onde caiu, com metade da vida")
-	check(main.player.aliados_salvos == 1, "levantar conta como aliado salvo")
+	check(int(main.player.diario["salvos"]) == 1, "levantar conta como aliado salvo")
+	check(float(c.diario["dano"]) > 0.0 and float(c.diario["obras"]) >= 1.0, "o diário do anfitrião anota o dano e as obras do convidado")
+	main.diario.fechar(true, 21, 5)
+	check(main.diario.ultimo["jogadores"].size() == 2, "diário fecha com os dois jogadores")
 	# o convidado sai sozinho no fim do teste dele
 	check(await ate(func(): return main.remotos.is_empty(), 40.0), "convidado sai e o personagem dele some")
 	_fim()

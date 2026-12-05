@@ -13,6 +13,7 @@ const MissoesScript = preload("res://scripts/missoes.gd")
 const RuinasScript = preload("res://scripts/ruinas.gd")
 const LobbyScript = preload("res://scripts/lobby.gd")
 const MascotesScript = preload("res://scripts/mascotes.gd")
+const DiarioScript = preload("res://scripts/diario.gd")
 const PescaScript = preload("res://scripts/pesca.gd")
 const DesafioScript = preload("res://scripts/desafio.gd")
 const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
@@ -188,6 +189,8 @@ var ruinas
 var lobby
 ## Mascotes dos colossos (raros, guardados na conta).
 var mascotes
+## Diário da temporada (ver diario.gd).
+var diario
 ## Pesca e culinária (pontos de pesca e Fogueira da Vila).
 var pesca
 ## Desafio da Semana (regras especiais e placar local).
@@ -396,6 +399,9 @@ func _ready() -> void:
 	mascotes = MascotesScript.new()
 	mascotes.main = self
 	add_child(mascotes)
+	diario = DiarioScript.new()
+	diario.main = self
+	add_child(diario)
 	lobby.mostrar(false)
 	pesca = PescaScript.new()
 	pesca.main = self
@@ -1486,6 +1492,7 @@ func _on_enemy_died(e) -> void:
 		var nv0 := Save.nivel_renome()
 		var gained := Save.end_season(true, day, Game.fragments + 1, float(dif()["memorias"]))
 		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo.%s%s" % [gained, _texto_novo_titulo(nv0), _fim_desafio(true)], 0.0)
+		diario.fechar(true, day, Game.fragments + 1)
 		_oferecer_sem_fim.call_deferred()
 		return
 	var material := _material_do_chefe(String(e.kind))
@@ -1699,11 +1706,13 @@ func _on_bell_destroyed() -> void:
 	Fx.shake(1.0)
 	if sem_fim:
 		var r: Array = Save.fim_sem_fim(day - 1, sem_fim_chefes, float(dif()["memorias"]))
+		diario.fechar(false, day, 4 + sem_fim_chefes)
 		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\nVocê levou mais %d Memórias. %s\nAperte R para uma nova temporada." % [day, r[0], "Novo recorde!" if r[1] else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0))], 0.0)
 		return
 	var nv0 := Save.nivel_renome()
 	var gained := Save.end_season(false, day - 1, Game.fragments, float(dif()["memorias"]))
 	hud.show_message("O Sino-Brasa se apagou na noite %d...\nVocê levou %d Memórias. Aperte R para uma nova temporada.%s%s" % [day, gained, _texto_novo_titulo(nv0), _fim_desafio(false)], 0.0)
+	diario.fechar(false, day, Game.fragments)
 
 
 ## Fim de temporada no Desafio da Semana: guarda no placar local e devolve a linha para o aviso.
@@ -1771,6 +1780,8 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	s.rotation.y = Util.yaw_for(facing)
 	Fx.play("construir")
 	Fx.burst(pos + Vector3(0, 0.3, 0), Color(0.6, 0.5, 0.35), 10, 3.0)
+	if not is_free:
+		diario.anotar(who, "obras", 1)
 	return true
 
 
@@ -2276,7 +2287,7 @@ func reviver(quem, alvo) -> void:
 		return
 	alvo.revivido_n += 1
 	alvo.levantar()
-	quem.aliados_salvos += 1
+	diario.anotar(quem, "salvos", 1)
 	Fx.play("sal")
 	Fx.burst(alvo.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.45), 22, 3.5, 0.1)
 	aviso_para_todos("%s levantou %s!" % [quem.nome_lobby, alvo.nome_lobby], false)
@@ -2447,6 +2458,8 @@ func _open_title() -> void:
 	options.append(_opt("Seu nome no coop: %s  →" % lobby.nome_da_conta(), true, _pedir_nome))
 	options.append(_opt("Mascotes (%d/%d)" % [mascotes.donos().size(), mascotes.MASCOTES.size()], true, _open_mascotes.bind(_open_title)))
 	options.append(_opt("Memórias (%d)" % int(Save.account["memorias"]), true, _open_memories))
+	if diario.tem_ultimo():
+		options.append(_opt("Diário da última temporada", true, diario.abrir.bind(_open_title)))
 	options.append(_opt("Bestiário (%d/%d)" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_title)))
 	options.append(_opt("Opções", true, _open_options.bind(_open_title)))
 	options.append(_opt("Sair", true, get_tree().quit))
