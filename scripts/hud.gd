@@ -382,9 +382,9 @@ func set_prompt(text: String) -> void:
 func atualizar_ajuda() -> void:
 	var t := func(a: String) -> String: return Game.tecla(a)
 	var mover := "Analógico esquerdo" if Game.usando_controle else "%s%s%s%s" % [t.call("move_up"), t.call("move_left"), t.call("move_down"), t.call("move_right")]
-	help.text = "%s: mover  ·  %s: atacar (segure: golpe carregado)  ·  %s: rolar  ·  %s: habilidade  ·  %s: falar e interagir\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)\n%s: serraria (%s, Sino nível 2)  ·  %s: pedreira (%s, Sino nível 3)" % [
+	help.text = "%s: mover  ·  %s: atacar (segure: golpe carregado)  ·  %s: rolar  ·  %s: habilidade  ·  %s: falar e interagir\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)\n%s: serraria (%s, Sino nível 2)  ·  %s: pedreira (%s, Sino nível 3)" % [
 		mover, t.call("attack"), t.call("dash"), t.call("skill"), t.call("interact"),
-		t.call("montar"), t.call("emote_1"), t.call("emote_2"), t.call("emote_3"), t.call("emote_4"), t.call("ping"), t.call("bestiario"), "Start" if Game.usando_controle else "Esc",
+		t.call("montar"), t.call("emote_1"), t.call("emote_2"), t.call("emote_3"), t.call("emote_4"), t.call("ping"), t.call("bestiario"), t.call("modo_foto"), "Start" if Game.usando_controle else "Esc",
 		t.call("build_wall"), Game.cost_text("muro"), t.call("build_tower"), Game.cost_text("torre"), t.call("build_trap"), Game.cost_text("armadilha"),
 		t.call("build_serraria"), Game.cost_text("serraria"), t.call("build_pedreira"), Game.cost_text("pedreira")]
 

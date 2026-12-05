@@ -450,6 +450,7 @@ const ACTIONS := {
 	"restart": [KEY_R],
 	"arma_especial": [KEY_C],
 	"arma_suprema": [KEY_TAB],
+	"modo_foto": [KEY_P],
 }
 
 ## Controle de videogame: [ação, botão] e [ação, eixo, direção].
@@ -474,7 +475,7 @@ const NOMES_ACOES := [
 	["build_wall", "Erguer muro"], ["build_tower", "Erguer torre-brasa"], ["build_trap", "Armadilha"],
 	["build_serraria", "Erguer serraria"], ["build_pedreira", "Erguer pedreira"],
 	["arma_especial", "Especial da arma lendária"], ["arma_suprema", "Suprema da arma lendária"],
-	["ping", "Marcar no mapa"], ["bestiario", "Bestiário"], ["ajuda", "Mostrar controles"],
+	["ping", "Marcar no mapa"], ["bestiario", "Bestiário"], ["modo_foto", "Modo foto"], ["ajuda", "Mostrar controles"],
 	["emote_1", "Emote 1"], ["emote_2", "Emote 2"], ["emote_3", "Emote 3"], ["emote_4", "Emote 4"],
 ]
 ## Nome dos botões do controle (padrão Xbox).

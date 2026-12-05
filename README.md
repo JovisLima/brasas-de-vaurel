@@ -108,6 +108,15 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.68: modo foto
+
+- **P** (ou "Modo foto" na pausa) abre o modo foto. O HUD e as placas somem e a câmera gira livre em volta do personagem: WASD ou o botão direito do mouse para girar, a roda ou R/F para aproximar.
+- **T** troca o filtro (Natural, Viva, Sépia, Preto e branco, Brasa). **Y** liga o desfoque de fundo, que só aparece no renderizador Forward+, o padrão do jogo. **U** esconde o personagem. As teclas 1 a 4 fazem emotes.
+- No jogo solo o mundo congela (C solta). No coop o mundo segue andando.
+- **Enter** tira a foto sem o painel, com um clarão, e salva em `user://fotos/` (o caminho completo aparece no painel).
+- Esc ou P saem e devolvem câmera, filtro e HUD. A tecla P pode ser trocada em Opções > Controles.
+- Fotos: `tests/fotos_modo_foto.tscn`.
+
 ## Protótipo 0.67: ofícios Bardo e Caçador
 
 - **Bardo** (20 Memórias), suporte do grupo. Passiva: quem anda a até 9 m dele bate 10% mais forte. Q, a Canção de Vaurel: por 10 s a canção segue o bardo, com uma roda lilás no chão e notas subindo. Quem está dentro corre 15% mais, leva 15% menos dano e recupera 3 de vida por segundo.

@@ -46,6 +46,7 @@ const AmbienteScript = preload("res://scripts/ambiente.gd")
 const MoradoresScript = preload("res://scripts/moradores.gd")
 const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
 const CenasScript = preload("res://scripts/cenas.gd")
+const ModoFotoScript = preload("res://scripts/modo_foto.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
 const MURO_RAIO := 20.0
@@ -226,6 +227,9 @@ var camera_palco := false
 ## Uma cena (abertura/final) está com a câmera.
 var camera_cena := false
 var cenas
+## Modo foto com a câmera livre.
+var camera_foto := false
+var modo_foto
 var bestiario
 var sem_fim := false
 var sem_fim_chefes := 0
@@ -501,6 +505,9 @@ func _ready() -> void:
 	cenas = CenasScript.new()
 	cenas.main = self
 	add_child(cenas)
+	modo_foto = ModoFotoScript.new()
+	modo_foto.main = self
+	add_child(modo_foto)
 	if Rede.cliente():
 		_entrar_como_convidado()
 	elif Rede.host():
@@ -2320,7 +2327,7 @@ func _upgrade_bell() -> void:
 # ---------------------------------------------------------------- câmera, luz, HUD
 
 func _update_camera(delta: float) -> void:
-	if player == null or camera_cena:
+	if player == null or camera_cena or camera_foto:
 		return
 	if camera_palco:
 		# tela principal: câmera perto, de frente para o personagem, girando devagar
@@ -2537,7 +2544,7 @@ func _atualizar_placas() -> void:
 	var sempre: bool = bool(Game.settings.get("placas_sempre", false)) or not hud.visible
 	var pos: Vector3 = player.global_position
 	for l in get_tree().get_nodes_in_group("placas"):
-		if camera_palco or (camera_cena and cenas.ativo):
+		if camera_palco or (camera_cena and cenas.ativo) or camera_foto:
 			# tela principal e cenas: sem placas no mundo (os nomes da sala ficam no painel)
 			l.visible = false
 			continue
@@ -2610,6 +2617,7 @@ func _open_pause() -> void:
 	if not Rede.cliente() and not desafio.ativo:
 		options.append(_opt("Salvar e voltar ao menu principal" + ("  (fecha a sala)" if Rede.host() else ""), true, _salvar_e_sair))
 	options.append(_opt("Sair da partida coop" if not Rede.solo() else "Voltar ao menu principal sem salvar", true, _to_title))
+	options.append(_opt("Modo foto (%s)" % Game.tecla("modo_foto"), true, func(): modo_foto.abrir.call_deferred()))
 	options.append(_opt("Sair do jogo", true, get_tree().quit))
 	var texto := "Dia %d (%s). O jogo está parado." % [day, dif()["nome"]]
 	if Rede.host():

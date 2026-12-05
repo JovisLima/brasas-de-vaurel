@@ -1818,6 +1818,37 @@ func _run() -> void:
 	var salvo_n = Save.load_season()
 	check(salvo_n is Dictionary and String(salvo_n.get("explorado", "")) == mm.salvar_nevoa(), "salvamento guarda o mapa explorado")
 	mm.carregar_nevoa(nevoa_salva)
+	# modo foto
+	main.menu.close()
+	check(main.modo_foto.pode_abrir(), "modo foto pode abrir no meio da partida")
+	main.modo_foto.abrir()
+	check(main.modo_foto.ativo and main.camera_foto and not main.hud.visible and get_tree().paused == Rede.solo(), "modo foto: HUD some e o mundo congela no solo")
+	var cam_f0: Vector3 = main.camera.global_position
+	main.modo_foto.giro += 1.2
+	main.modo_foto.posicionar()
+	check(main.camera.global_position.distance_to(cam_f0) > 2.0 and absf(main.camera.global_position.distance_to(p.global_position + Vector3(0, 1, 0)) - main.modo_foto.dist) < 0.1, "câmera do modo foto gira em volta do personagem")
+	var sat_f0: float = main.env.adjustment_saturation
+	main.modo_foto.trocar_filtro()
+	main.modo_foto.trocar_filtro()
+	check(main.modo_foto.filtro == 2 and main.env.adjustment_saturation == 0.0 and main.env.adjustment_color_correction != null, "filtro sépia")
+	var ev_f := InputEventKey.new()
+	ev_f.physical_keycode = KEY_U
+	ev_f.pressed = true
+	Input.parse_input_event(ev_f)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(main.modo_foto.esconder and not p.visual.visible, "esconder o personagem para a foto")
+	var ev_sair := InputEventAction.new()
+	ev_sair.action = "modo_foto"
+	ev_sair.pressed = true
+	Input.parse_input_event(ev_sair)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(not main.modo_foto.ativo and not main.camera_foto and main.hud.visible and not get_tree().paused and p.visual.visible and is_equal_approx(main.env.adjustment_saturation, sat_f0) and not main.menu.is_open, "sair do modo foto devolve tudo (e não abre outro menu) %s" % str([main.modo_foto.ativo, main.camera_foto, main.hud.visible, get_tree().paused, p.visual.visible, main.env.adjustment_saturation, main.menu.is_open]))
+	main.modo_foto.abrir()
+	await main.modo_foto.tirar_foto()
+	check(DisplayServer.get_name() == "headless" or FileAccess.file_exists(main.modo_foto.ultima), "modo foto salva a imagem")
+	main.modo_foto.fechar()
 	# cenas de abertura e final
 	check(not main.cenas.deve_tocar(), "cenas pulam sozinhas nas cenas de teste")
 	main.cenas.forcar = true
