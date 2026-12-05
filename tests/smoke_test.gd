@@ -1747,6 +1747,7 @@ func _run() -> void:
 	check(main.is_night and absf(main.phase_left - 42.0) < 0.5 and Util_dist(p.global_position, Vector3(7, 0, 9)) < 0.5, "continuar volta à mesma hora da noite e ao mesmo lugar")
 	check(is_instance_valid(main.colossus) and main.colossus.kind == "carapacu" and absf(main.colossus.health - vida_meio) < 1.0, "colosso volta com a vida que tinha")
 	check(contar_meio.call() == n_meio, "Enfumados vivos voltam (%d)" % n_meio)
+	check(var_to_str(main.missoes.foto()) == String(meio["missao"]), "pedido do dia volta igual (com posições)")
 	var mem_sf := int(Save.account["memorias"])
 	var col_sf = main.colossus
 	col_sf.health = 0.0
