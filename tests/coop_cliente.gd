@@ -15,6 +15,8 @@ func _ready() -> void:
 	if Rede.semente == 0:
 		Save.account.erase("casa")
 		Save.account.erase("bestiario")
+	Save.account["conquistas"] = ["veterano"]
+	Save.account["titulo"] = "veterano"
 	get_tree().create_timer(140.0, true, false, true).timeout.connect(func():
 		print("COOP CLIENTE FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -246,6 +248,7 @@ func _run() -> void:
 	if not main.diario.ultimo.is_empty():
 		var meu_di: Array = main.diario.ultimo["jogadores"].filter(func(j): return j["nome"] == "Convidado Teste")
 		check(meu_di.size() == 1 and int(meu_di[0]["est"]["dano"]) > 0, "o convidado vê o próprio dano no diário")
+	check(main.conquistas.tem("vitoria") and main.conquistas.tem("colossos3") and not main.conquistas.tem("intocavel"), "o convidado ganha as conquistas da vitória (e não a de nunca cair)")
 	print("")
 	Rede.sair()
 	if failures.is_empty():

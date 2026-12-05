@@ -108,6 +108,13 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.53: conquistas e títulos
+
+- **13 conquistas na conta**, valendo para todas as temporadas. Exemplos: chegar à noite 10, vencer sem cair, ver 3 colossos caírem, derrubar 150 inimigos, levantar 5 aliados, jogar 10 temporadas, ganhar um mascote, chegar à noite 25 no Modo Sem Fim.
+- **Cada conquista libera um título** ("Intocável", "Anjo do Sino", "Quebra-Colossos"...). Escolha no menu principal, em **Conquistas e títulos**.
+- O título aparece **no quadro do lobby** e **em cima do personagem** no coop.
+- Quase todas são conferidas pelo diário no fim da temporada: cada jogador confere as próprias, na própria conta.
+
 ## Protótipo 0.52: diário da temporada
 
 - O jogo anota o que cada um fez na temporada: **dano**, **abates**, **coleta**, **obras**, **aliados levantados** e **quedas**.

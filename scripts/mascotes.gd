@@ -56,6 +56,8 @@ func ganhar(id: String) -> bool:
 	Save.account["mascotes"] = lista
 	Save.account["mascote"] = id
 	Save.save_account()
+	if main != null and main.conquistas != null:
+		main.conquistas.conferir_conta()
 	if main != null and main.player != null:
 		main.player.mascote = id
 		main.hud.show_message("Sorte rara! %s deixou um mascote: %s!\n%s Ele vai com você em todas as temporadas." % [_nome_colosso(id), MASCOTES[id]["nome"], MASCOTES[id]["desc"]], 8.0)

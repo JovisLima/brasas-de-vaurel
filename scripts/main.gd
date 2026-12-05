@@ -14,6 +14,7 @@ const RuinasScript = preload("res://scripts/ruinas.gd")
 const LobbyScript = preload("res://scripts/lobby.gd")
 const MascotesScript = preload("res://scripts/mascotes.gd")
 const DiarioScript = preload("res://scripts/diario.gd")
+const ConquistasScript = preload("res://scripts/conquistas.gd")
 const PescaScript = preload("res://scripts/pesca.gd")
 const DesafioScript = preload("res://scripts/desafio.gd")
 const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
@@ -191,6 +192,8 @@ var lobby
 var mascotes
 ## Diário da temporada (ver diario.gd).
 var diario
+## Conquistas e títulos da conta (ver conquistas.gd).
+var conquistas
 ## Pesca e culinária (pontos de pesca e Fogueira da Vila).
 var pesca
 ## Desafio da Semana (regras especiais e placar local).
@@ -402,6 +405,9 @@ func _ready() -> void:
 	diario = DiarioScript.new()
 	diario.main = self
 	add_child(diario)
+	conquistas = ConquistasScript.new()
+	conquistas.main = self
+	add_child(conquistas)
 	lobby.mostrar(false)
 	pesca = PescaScript.new()
 	pesca.main = self
@@ -2457,6 +2463,7 @@ func _open_title() -> void:
 	options.append(_opt("Entrar numa partida coop", true, _pedir_ip))
 	options.append(_opt("Seu nome no coop: %s  →" % lobby.nome_da_conta(), true, _pedir_nome))
 	options.append(_opt("Mascotes (%d/%d)" % [mascotes.donos().size(), mascotes.MASCOTES.size()], true, _open_mascotes.bind(_open_title)))
+	options.append(_opt("Conquistas e títulos (%d/%d)" % [conquistas.ganhas().size(), conquistas.LISTA.size()], true, conquistas.abrir.bind(_open_title)))
 	options.append(_opt("Memórias (%d)" % int(Save.account["memorias"]), true, _open_memories))
 	if diario.tem_ultimo():
 		options.append(_opt("Diário da última temporada", true, diario.abrir.bind(_open_title)))
@@ -3426,6 +3433,9 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 				reviver(p, alvo)
 		"lobby_mascote":
 			p.mascote = String(args[0]) if mascotes.MASCOTES.has(String(args[0])) else ""
+		"lobby_titulo":
+			p.titulo = String(args[0]).substr(0, 32)
+			p.mostrar_nome(p.nome_lobby)
 		"lobby_nome":
 			p.nome_lobby = String(args[0]).strip_edges().substr(0, 18)
 			if p.nome_lobby == "":
@@ -3505,7 +3515,7 @@ func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
-		p.talento_pontos, p.talentos, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n]
+		p.talento_pontos, p.talentos, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo]
 
 
 func foto_rapida() -> Dictionary:
@@ -3702,6 +3712,9 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 				p.pronto_lobby = bool(d[23])
 			if d.size() > 24 and p != player:
 				p.mascote = String(d[24])
+			if d.size() > 26 and p != player and p.titulo != String(d[26]):
+				p.titulo = String(d[26])
+				p.mostrar_nome(p.nome_lobby)
 	for id in remotos.keys():
 		if not jog.has(id) and not jog.has(str(id)):
 			if is_instance_valid(remotos[id]):

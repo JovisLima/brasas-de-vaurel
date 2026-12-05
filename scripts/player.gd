@@ -104,6 +104,8 @@ var remoto := false
 var peer_id := 1
 ## Nome no lobby e se o convidado marcou "pronto" na preparação.
 var nome_lobby := "Viajante"
+## Título da conta (conquistas), mostrado no lobby e em cima do personagem.
+var titulo := ""
 var pronto_lobby := false
 ## Mascote de colosso que acompanha este jogador ("" se nenhum).
 var mascote := ""
@@ -373,7 +375,7 @@ func mostrar_nome(texto: String) -> void:
 		nome_placa.remove_from_group("placas")
 		nome_placa.pixel_size = 0.008
 		nome_placa.modulate = Color(0.75, 0.95, 1.0)
-	nome_placa.text = texto
+	nome_placa.text = texto if titulo == "" else "%s\n«%s»" % [texto, titulo]
 
 
 func _interagir() -> void:

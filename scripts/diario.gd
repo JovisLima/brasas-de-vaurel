@@ -58,6 +58,8 @@ func receber(pacote: Dictionary) -> void:
 	ultimo = pacote.duplicate(true)
 	Save.account["ultimo_diario"] = ultimo
 	Save.save_account()
+	if main != null and main.conquistas != null:
+		main.conquistas.conferir_temporada(ultimo, Rede.meu_id())
 	if is_inside_tree():
 		get_tree().create_timer(3.0).timeout.connect(_abrir_no_fim, CONNECT_ONE_SHOT)
 

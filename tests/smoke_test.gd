@@ -952,6 +952,28 @@ func _run() -> void:
 		{"nome": "Ana", "oficio": "fundidor", "est": {"dano": 900, "abates": 30, "coleta": 50, "obras": 2, "salvos": 0, "quedas": 1}},
 		{"nome": "Beto", "oficio": "batedor", "est": {"dano": 400, "abates": 40, "coleta": 300, "obras": 9, "salvos": 3, "quedas": 0}}]}
 	var tx_di: String = main.DiarioScript.texto(pac_di)
+	# conquistas e títulos
+	var cq = main.conquistas
+	var cq_antes = Save.account.get("conquistas", []).duplicate()
+	var tit_antes := String(Save.account.get("titulo", ""))
+	Save.account["conquistas"] = []
+	Save.account["titulo"] = ""
+	var novas_cq: Array = cq.conferir_temporada({"venceu": true, "noites": 20, "colossos": 5, "jogadores": [{"nome": "Eu", "oficio": "fundidor", "peer": 1, "est": {"dano": 100, "abates": 3, "coleta": 10, "obras": 1, "salvos": 0, "quedas": 0}}]}, 1)
+	check(novas_cq.has("vitoria") and novas_cq.has("intocavel") and novas_cq.has("noite10") and not novas_cq.has("abates"), "vencer sem cair dá as conquistas certas")
+	check(cq.titulo_ativo() != "", "a primeira conquista já vira o título em uso")
+	cq.escolher_titulo("intocavel")
+	await wait(0.1)
+	check(p.titulo == "Intocável", "o título escolhido vai para o personagem")
+	main.preparo = true
+	Rede.modo = "host"
+	check(main.lobby.texto().contains("«Intocável»"), "o título aparece no quadro do lobby")
+	Rede.modo = "solo"
+	main.preparo = false
+	cq.abrir(main._open_title)
+	check(main.menu.title_label.text == "Conquistas e Títulos" and main.menu.info.text.contains("Intocável"), "menu de conquistas mostra o título em uso")
+	main.menu.close()
+	Save.account["conquistas"] = cq_antes
+	Save.account["titulo"] = tit_antes
 	check(tx_di.contains("Mais dano causado: Ana") and tx_di.contains("Mais material coletado: Beto") and tx_di.contains("Mais aliados levantados: Beto"), "o diário do coop mostra os destaques")
 	# lobby da preparação: Sala dos Ofícios e boneco de treino
 	var lb = main.lobby
