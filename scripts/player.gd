@@ -223,7 +223,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var livre: bool = main.menu == null or not main.menu.is_open
+	var livre: bool = (main.menu == null or not main.menu.is_open) and not main.camera_palco
 	if not livre:
 		input = Vector2.ZERO
 	confused_left -= delta
@@ -383,9 +383,12 @@ func _processo_remoto(delta: float) -> void:
 		_tempo_de_status(delta)
 	if dead:
 		return
-	global_position = global_position.lerp(alvo_pos, clampf(delta * 12.0, 0.0, 1.0))
-	if global_position.distance_to(alvo_pos) > 6.0:
-		global_position = alvo_pos
+	var destino: Vector3 = get_meta("palco") if has_meta("palco") and main.camera_palco else alvo_pos
+	global_position = global_position.lerp(destino, clampf(delta * 12.0, 0.0, 1.0))
+	if global_position.distance_to(destino) > 6.0:
+		global_position = destino
+	if has_meta("palco") and main.camera_palco:
+		visual.rotation.y = Util.yaw_for(Vector3(0, 0, 1))
 	_passos()
 	acao_left -= delta
 	if acao_left <= 0.0:

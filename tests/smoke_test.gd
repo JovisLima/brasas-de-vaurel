@@ -55,7 +55,19 @@ func _run() -> void:
 	await wait(0.2)
 	var p = main.player
 	check(Fx.sounds.size() >= 14, "sons sintetizados")
-	check(main.menu.is_open and main.menu.title_label.text == "Brasas de Vaurel", "menu principal abre no início")
+	var tela_p = main.tela_principal
+	check(tela_p.ativo and tela_p.visible and main.camera_palco and not main.hud.visible, "tela principal abre no início, com a câmera no personagem")
+	check(Util_dist(p.global_position, tela_p.PALCO) < 1.0, "personagem posa no centro da tela principal")
+	check(tela_p.modos.get_child_count() >= 7, "tela principal mostra os modos de jogo")
+	var dif_tp: String = main.dificuldade
+	tela_p._ciclar_dificuldade()
+	check(tela_p.botao_dif.text.begins_with("Dificuldade:"), "dificuldade escolhida na tela principal")
+	main.dificuldade = dif_tp
+	tela_p._aba("loja")
+	check(main.menu.is_open and not tela_p.visible, "aba da loja abre por cima da tela principal")
+	main.menu.close()
+	await wait(0.1)
+	check(tela_p.visible, "fechar a loja volta para a tela principal")
 	var vol := int(Game.settings["volume"])
 	main._change_setting("volume", main._open_title)
 	check(int(Game.settings["volume"]) != vol, "opção de volume muda")

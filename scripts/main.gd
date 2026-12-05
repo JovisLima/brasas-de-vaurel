@@ -44,6 +44,7 @@ const DefesaScript = preload("res://scripts/defesa.gd")
 const ChaoScript = preload("res://scripts/chao.gd")
 const AmbienteScript = preload("res://scripts/ambiente.gd")
 const MoradoresScript = preload("res://scripts/moradores.gd")
+const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
 const MURO_RAIO := 20.0
@@ -218,6 +219,9 @@ var defesa
 var ambiente
 ## Moradores comuns que andam pela vila de dia.
 var moradores
+## Tela principal (antes da temporada) e a câmera de palco dela.
+var tela_principal
+var camera_palco := false
 var bestiario
 var sem_fim := false
 var sem_fim_chefes := 0
@@ -486,6 +490,9 @@ func _ready() -> void:
 	_apply_cosmetic()
 	menu = MenuScript.new()
 	add_child(menu)
+	tela_principal = TelaPrincipalScript.new()
+	tela_principal.main = self
+	add_child(tela_principal)
 	if Rede.cliente():
 		_entrar_como_convidado()
 	elif Rede.host():
@@ -2251,6 +2258,9 @@ func _esquecer_talentos(who) -> void:
 
 
 func _choose_oficio(who, id: String, first_time: bool) -> void:
+	if tela_principal != null and tela_principal.ativo:
+		tela_principal.sair()
+		hud.visible = true
 	who.oficio = id
 	who.skill_cd = 0.0
 	who.apply_loadout(first_time)
@@ -2296,6 +2306,14 @@ func _upgrade_bell() -> void:
 
 func _update_camera(delta: float) -> void:
 	if player == null:
+		return
+	if camera_palco:
+		# tela principal: câmera perto, de frente para o personagem, girando devagar
+		var ang := sin(Time.get_ticks_msec() / 1000.0 * 0.15) * 0.35
+		var alvo: Vector3 = player.global_position + Vector3(0, 1.0, 0)
+		var pos := alvo + Vector3(sin(ang) * 5.6, 3.6, cos(ang) * 5.6) + Vector3(-1.6, 0, 0)
+		camera.global_position = camera.global_position.lerp(pos, clampf(delta * 3.0, 0.0, 1.0)) if camera.global_position.distance_to(pos) < 12.0 else pos
+		camera.look_at(alvo + Vector3(-1.2, 0.2, 0))
 		return
 	var goal: Vector3 = player.global_position + CAMERA_OFFSET
 	camera.global_position = camera.global_position.lerp(goal, clampf(delta * 5.0, 0.0, 1.0))
@@ -2504,6 +2522,10 @@ func _atualizar_placas() -> void:
 	var sempre: bool = bool(Game.settings.get("placas_sempre", false)) or not hud.visible
 	var pos: Vector3 = player.global_position
 	for l in get_tree().get_nodes_in_group("placas"):
+		if camera_palco:
+			# tela principal: sem placas no mundo (os nomes da sala ficam no painel)
+			l.visible = false
+			continue
 		var a := 1.0
 		if not sempre:
 			var d := Util.flat_dist(l.global_position, pos)
@@ -2533,6 +2555,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _open_title() -> void:
+	tela_principal.mostrar()
+
+
+## Menu de texto do título antigo (ainda usado quando a tela principal não cabe, ex.: testes).
+func _open_title_menu() -> void:
 	hud.visible = false
 	var options: Array = []
 	if Save.has_season():
@@ -2717,6 +2744,9 @@ static func tinta_de(cor: String) -> Color:
 
 ## Continua uma temporada salva ao amanhecer.
 func _apply_save(data: Dictionary) -> void:
+	if tela_principal != null and tela_principal.ativo:
+		tela_principal.sair()
+		hud.visible = true
 	hud.visible = true
 	_apply_cosmetic()
 	day = int(data.get("dia", 1))
@@ -3329,6 +3359,9 @@ func _marcar_pronto(quem) -> void:
 
 
 func begin_season() -> void:
+	if tela_principal != null and tela_principal.ativo:
+		tela_principal.sair()
+		hud.visible = true
 	preparo = false
 	bau_partida.visible = false
 	espelho.visible = false
@@ -3476,6 +3509,9 @@ func anfitriao_saiu() -> void:
 
 ## Convidado: o mundo já foi montado com a semente do anfitrião.
 func _entrar_como_convidado() -> void:
+	if tela_principal != null and tela_principal.ativo:
+		tela_principal.sair()
+		hud.visible = true
 	hud.visible = true
 	_apply_cosmetic()
 	for v in get_tree().get_nodes_in_group("vigias"):

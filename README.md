@@ -108,6 +108,14 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.62: tela principal
+
+- **A primeira tela agora é um menu principal com o personagem em 3D** no centro da vila, com o mascote, e a câmera girando devagar.
+- **Modos à esquerda:** continuar, nova temporada, dificuldade (troca ali mesmo), Desafio da Semana, hospedar ou entrar numa sala do coop, seu nome.
+- **Conta à direita:** nome e título, renome, Memórias, Lascas de Sino, conquistas, mascote e recorde do Modo Sem Fim.
+- **Abas embaixo:** Mascote, Loja, Aparência, Conquistas, Bestiário, Diário, Memórias e Opções. Ao fechar uma aba, a tela volta.
+- **Sala do coop:** hospedando, a tela mostra a sala (quem entrou e o seu IP) e os convidados aparecem em 3D ao lado do seu personagem. "Começar temporada com a sala" leva todo mundo para o hub de preparação, como antes.
+
 ## Protótipo 0.61: mundo vivo
 
 - **Moradores da vila** (Tia Odete, Bento Cardo, Lia Funda, Zeca Lenha, Rosa Sal e o pequeno Joca): andam entre a fogueira, as bancas e as tendas durante o dia, param um pouco e se recolhem ao entardecer. Somem à noite.
