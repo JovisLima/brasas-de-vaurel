@@ -11,6 +11,7 @@ const MasmorraScript = preload("res://scripts/masmorra.gd")
 const TempoScript = preload("res://scripts/tempo.gd")
 const MissoesScript = preload("res://scripts/missoes.gd")
 const RuinasScript = preload("res://scripts/ruinas.gd")
+const LobbyScript = preload("res://scripts/lobby.gd")
 const PescaScript = preload("res://scripts/pesca.gd")
 const DesafioScript = preload("res://scripts/desafio.gd")
 const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
@@ -182,6 +183,8 @@ var tempo
 var missoes
 ## Ruínas no fundo da Geleira e do Campo de Cinzas.
 var ruinas
+## Lobby da preparação (Sala dos Ofícios, boneco de treino, quem está pronto).
+var lobby
 ## Pesca e culinária (pontos de pesca e Fogueira da Vila).
 var pesca
 ## Desafio da Semana (regras especiais e placar local).
@@ -384,6 +387,10 @@ func _ready() -> void:
 	ruinas = RuinasScript.new()
 	ruinas.main = self
 	add_child(ruinas)
+	lobby = LobbyScript.new()
+	lobby.main = self
+	add_child(lobby)
+	lobby.mostrar(false)
 	pesca = PescaScript.new()
 	pesca.main = self
 	add_child(pesca)
@@ -1798,6 +1805,7 @@ func _nearest_station(who) -> Node3D:
 		stations.append(d)
 	stations.append_array(masmorra.estacoes())
 	stations.append_array(ruinas.estacoes())
+	stations.append_array(lobby.estacoes())
 	stations.append_array(resgates.estacoes())
 	stations.append(pesca.fogueira)
 	stations.append(missoes.quadro)
@@ -1845,6 +1853,8 @@ func interact(who) -> void:
 		masmorra.interagir(who, st)
 	elif st != null and ruinas.eh_estacao(st):
 		ruinas.interagir(who, st)
+	elif st != null and lobby.eh_estacao(st):
+		lobby.abrir(who, st)
 	elif st == pesca.fogueira:
 		pesca.abrir_cozinha(who)
 	elif st == missoes.quadro:
@@ -2301,6 +2311,8 @@ func _update_hud() -> void:
 		hud.set_prompt("E: pescar na névoa")
 	elif st != null and ruinas.eh_estacao(st):
 		hud.set_prompt(ruinas.texto_prompt(st))
+	elif st != null and lobby.eh_estacao(st):
+		hud.set_prompt(lobby.texto_prompt(st))
 	elif st != null and masmorra.eh_estacao(st):
 		hud.set_prompt({"entrada": "E: descer na Fenda na Névoa", "saida": "E: sair da Fenda", "bau": "E: abrir o baú raro"}[String(st.get_meta("tipo"))])
 	else:
@@ -2338,6 +2350,7 @@ func _update_hud() -> void:
 			chips.append(["%s: -%d vida/s" % ["Frio" if clima_aqui == "frio" else "Calor", int(round(dano_clima(player.global_position)))], Color(0.55, 0.8, 1.0) if clima_aqui == "frio" else Color(1.0, 0.45, 0.25)])
 	if player.talento_livres() > 0:
 		chips.append(["%d ponto%s de talento" % [player.talento_livres(), "" if player.talento_livres() == 1 else "s"], Color(1.0, 0.75, 0.35)])
+	hud.set_lobby(lobby.texto())
 	hud.set_estado({
 		"fase": phase, "dia": day, "total": 0 if sem_fim else FINAL_NIGHT, "tempo": tempo_txt,
 		"vida": player.health, "vida_max": player.max_health,
@@ -2407,6 +2420,7 @@ func _open_title() -> void:
 	options.append(_opt("Desafio da Semana (%s)" % DesafioScript.semana_atual(), true, _open_desafio.bind(_open_title)))
 	options.append(_opt("Hospedar partida coop (convidados entram pelo seu IP)", true, _hospedar))
 	options.append(_opt("Entrar numa partida coop", true, _pedir_ip))
+	options.append(_opt("Seu nome no coop: %s  →" % lobby.nome_da_conta(), true, _pedir_nome))
 	options.append(_opt("Memórias (%d)" % int(Save.account["memorias"]), true, _open_memories))
 	options.append(_opt("Bestiário (%d/%d)" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_title)))
 	options.append(_opt("Opções", true, _open_options.bind(_open_title)))
@@ -3026,6 +3040,10 @@ func _enter_preparo() -> void:
 	escolhidos = []
 	bau_partida.visible = true
 	espelho.visible = true
+	lobby.mostrar(true)
+	for id in remotos:
+		if is_instance_valid(remotos[id]):
+			remotos[id].pronto_lobby = false
 	hud.show_message("Preparação\nEscolha o que levar no Baú da Partida. Depois toque o Sino-Brasa (E) para começar.", 7.0)
 	_oferecer_tutorial.call_deferred()
 
@@ -3076,6 +3094,14 @@ func escolher_item(id: String) -> void:
 
 
 func _open_start() -> void:
+	var quem = ator()
+	if quem != player:
+		# convidado: no lobby, o sino serve para avisar que está pronto
+		menu.open("Sino-Brasa", "Quem toca o sino é o anfitrião. Avise quando estiver pronto: escolheu o ofício, pegou o que queria no Baú e testou no boneco.", [
+			_opt("Estou pronto!" if not quem.pronto_lobby else "Ainda não estou pronto", true, _marcar_pronto.bind(quem)),
+			_opt("Fechar", true, Callable()),
+		])
+		return
 	var text := "Levando: %s.\nDepois que o sino tocar, o Dia 1 começa e a névoa sobe ao anoitecer." % (", ".join(escolhidos.map(func(x): return Game.ITENS_INICIAIS[x]["nome"])) if not escolhidos.is_empty() else "nada")
 	var d := dif()
 	if desafio.ativo:
@@ -3091,6 +3117,9 @@ func _open_start() -> void:
 			bloqueados.append("%s (%d Memórias)" % [Game.DIFICULDADES[id]["nome"], int(Game.DIFICULDADES[id]["libera"])])
 	if not bloqueados.is_empty():
 		text += "\nAinda bloqueado: " + ", ".join(bloqueados) + "."
+	if Rede.host():
+		var cp: Vector2i = lobby.contagem()
+		text += "\n\nLobby: %d de %d convidados prontos.%s" % [cp.x, cp.y, "" if cp.x == cp.y else " Dá para tocar mesmo assim."]
 	menu.open("Começar a temporada?", text, [
 		_opt("Tocar o sino e começar", true, begin_season),
 		_opt("Dificuldade: %s  →" % d["nome"], true, ciclar_dificuldade),
@@ -3098,10 +3127,16 @@ func _open_start() -> void:
 	])
 
 
+func _marcar_pronto(quem) -> void:
+	quem.pronto_lobby = not quem.pronto_lobby
+	aviso_para_todos("%s %s." % [quem.nome_lobby, "está pronto" if quem.pronto_lobby else "ainda está se preparando"], false)
+
+
 func begin_season() -> void:
 	preparo = false
 	bau_partida.visible = false
 	espelho.visible = false
+	lobby.mostrar(false)
 	phase_left = duracao_dia()
 	Fx.play("sino", 0.0, 0.0)
 	if desafio.ativo:
@@ -3171,6 +3206,12 @@ func _texto_ips() -> String:
 		if ip.count(".") == 3 and not ip.begins_with("127.") and not ip.begins_with("169.254"):
 			ips.append(ip)
 	return "Seu IP: %s  ·  porta %d" % [", ".join(ips) if not ips.is_empty() else "(não encontrado)", Rede.PORTA]
+
+
+func _pedir_nome() -> void:
+	menu.pedir_texto("Seu nome", "Como os outros jogadores vão ver você no lobby e em cima do personagem (até 18 letras).", lobby.nome_da_conta(), func(t: String):
+		lobby.definir_nome(t)
+		_open_title(), _open_title)
 
 
 func _pedir_ip() -> void:
@@ -3319,6 +3360,11 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			casas.trazer(id, args[0])
 		"emote":
 			comunicacao.difundir("emote", id, [int(args[0])])
+		"lobby_nome":
+			p.nome_lobby = String(args[0]).strip_edges().substr(0, 18)
+			if p.nome_lobby == "":
+				p.nome_lobby = lobby.NOME_PADRAO
+			p.mostrar_nome(p.nome_lobby)
 		"ping":
 			comunicacao.difundir("ping", id, [args[0]])
 		"cair":
@@ -3393,7 +3439,7 @@ func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
-		p.talento_pontos, p.talentos, p.traje, p.trajes]
+		p.talento_pontos, p.talentos, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby]
 
 
 func foto_rapida() -> Dictionary:
@@ -3577,6 +3623,11 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 		if d.size() > 21:
 			p.traje = String(d[20])
 			p.trajes = Array(d[21]).duplicate()
+			if d.size() > 23:
+				if p != player and p.nome_lobby != String(d[22]):
+					p.mostrar_nome(String(d[22]))
+				p.nome_lobby = String(d[22])
+				p.pronto_lobby = bool(d[23])
 	for id in remotos.keys():
 		if not jog.has(id) and not jog.has(str(id)):
 			if is_instance_valid(remotos[id]):

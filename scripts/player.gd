@@ -89,6 +89,9 @@ var blessing_day := -1
 ## Ele não lê o teclado: a posição chega pela rede.
 var remoto := false
 var peer_id := 1
+## Nome no lobby e se o convidado marcou "pronto" na preparação.
+var nome_lobby := "Viajante"
+var pronto_lobby := false
 var alvo_pos := Vector3.ZERO
 var anim_rede := "idle"
 var pele := "adventurer"

@@ -108,6 +108,16 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.49: lobby da preparação e Sala dos Ofícios
+
+- Antes do Dia 1 a vila vira **lobby**:
+  - **Sala dos Ofícios**: um manequim de cada ofício em volta do Altar, na cor do ofício. E no manequim mostra o papel, a habilidade, a vida e a velocidade, e deixa escolher na hora.
+  - **Boneco de treino** ao lado: aguenta os golpes e a habilidade (Q), mostra o dano de cada golpe e nunca cai.
+  - **Quadro do lobby** (coop): à direita da tela, quem está na partida, com nome, ofício e se já está pronto.
+  - Os convidados marcam **"Estou pronto!"** no Sino-Brasa; o anfitrião vê quantos estão prontos antes de tocar (dá para começar mesmo assim).
+- **Seu nome**: no menu principal ("Seu nome no coop"). Ele fica na conta e aparece em cima do personagem para os outros jogadores.
+- A Sala e o boneco somem quando a temporada começa. O Quadro de Pedidos mudou para perto do Ivo, para dar espaço à Sala.
+
 ## Protótipo 0.48: obras que evoluem
 
 - O menu da **Muralha da vila** agora melhora também as torres e as produtoras, todas de uma vez:
@@ -127,7 +137,7 @@ A névoa também sobe um pouco a cada noite.
 
 ## Protótipo 0.46: pedidos dos moradores
 
-- **Quadro de Pedidos** na vila, à esquerda do Sino-Brasa (marcado no minimapa). A cada amanhecer, do dia 2 em diante, alguém da vila prega um pedido que vale até o próximo amanhecer:
+- **Quadro de Pedidos** na vila, perto da forja do Ivo (marcado no minimapa). A cada amanhecer, do dia 2 em diante, alguém da vila prega um pedido que vale até o próximo amanhecer:
   - **Entrega**: trazer madeira, pedra, sal ou peixe até o quadro (E para entregar);
   - **Caça**: derrotar uma quantidade de Enfumados (conta sozinho, o HUD mostra o andamento);
   - **Tocha**: levar a tocha até uma região do mapa, que pisca no minimapa (fora dos biomas de frio e calor).

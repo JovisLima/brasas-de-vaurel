@@ -906,6 +906,36 @@ func _run() -> void:
 	var bra_ru := int(Game.stock["brasa"])
 	ru.abrir_relicario("gelo")
 	check(ru.ruinas["gelo"]["estado"] == "saqueada" and int(Game.stock["brasa"]) >= bra_ru + 18 and not ru.estacoes().has(ru.ruinas["gelo"]["relicario"]), "o relicário paga uma vez por temporada")
+	# lobby da preparação: Sala dos Ofícios e boneco de treino
+	var lb = main.lobby
+	check(lb.manequins.size() == Game.OFICIOS.size(), "um manequim para cada ofício")
+	main.preparo = true
+	lb.mostrar(true)
+	await wait(0.1)
+	check(is_instance_valid(lb.boneco) and lb.manequins[0].visible, "na preparação aparecem a Sala dos Ofícios e o boneco")
+	var of_lb: String = p.oficio
+	var mq_lb = lb.manequins.filter(func(m_lb): return Save.is_unlocked(String(m_lb.get_meta("oficio"))) and String(m_lb.get_meta("oficio")) != of_lb)[0]
+	var id_lb: String = String(mq_lb.get_meta("oficio"))
+	p.global_position = mq_lb.global_position + (lb.ALTAR - mq_lb.global_position).normalized() * 0.9 + Vector3(0, 0.5, 0)
+	await wait(0.1)
+	check(lb.eh_estacao(main._nearest_station(p)), "manequim ao alcance do E")
+	lb.abrir(p, mq_lb)
+	check(main.menu.is_open and main.menu.title_label.text == "Sala dos Ofícios", "abrir o manequim mostra o ofício")
+	lb.escolher(p, id_lb)
+	check(p.oficio == id_lb, "escolher o ofício no manequim")
+	var vida_bn: float = lb.boneco.health
+	lb.boneco.take_hit(40.0, p)
+	check(lb.boneco.health < vida_bn and lb.boneco.health >= 1.0, "o boneco de treino apanha")
+	lb.boneco.take_hit(1e6, p)
+	check(is_instance_valid(lb.boneco) and lb.boneco.health >= 1.0, "o boneco nunca cai")
+	lb.definir_nome("Testador")
+	check(lb.nome_da_conta() == "Testador" and p.nome_lobby == "Testador", "nome no lobby fica na conta")
+	main._choose_oficio(p, of_lb, false)
+	main.menu.close()
+	lb.mostrar(false)
+	main.preparo = false
+	await wait(0.1)
+	check(not is_instance_valid(lb.boneco) and not lb.manequins[0].visible, "a Sala some quando a temporada começa")
 	# pedidos dos moradores (Quadro de Pedidos)
 	var ms = main.missoes
 	var rng_ms := RandomNumberGenerator.new()
