@@ -2861,7 +2861,8 @@ func foto_do_meio() -> Dictionary:
 		"fila": spawn_queue,
 		"inimigos": ini,
 		"colosso": col,
-		"missao": missoes.foto(),
+		# o pedido tem Vector3 dentro, que o JSON viraria texto: vai como var_to_str
+		"missao": var_to_str(missoes.foto()),
 	}
 
 
@@ -2873,6 +2874,8 @@ func _aplicar_meio(data: Dictionary) -> void:
 		player.global_position = Vector3(float(pos[0]), 1.0, float(pos[1]))
 		camera.global_position = player.global_position + CAMERA_OFFSET
 	var m = data.get("missao", {})
+	if m is String:
+		m = str_to_var(m)
 	if m is Dictionary and not m.is_empty():
 		missoes.aplicar_rede(m)
 	if not is_night:
