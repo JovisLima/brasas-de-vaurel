@@ -391,14 +391,34 @@ const ACTIONS := {
 const JOY_BUTTONS := [
 	["attack", JOY_BUTTON_A], ["interact", JOY_BUTTON_X], ["skill", JOY_BUTTON_Y],
 	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
-	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["dash", JOY_BUTTON_RIGHT_STICK],
-	["montar", JOY_BUTTON_LEFT_STICK],
+	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["bestiario", JOY_BUTTON_BACK],
+	["build_serraria", JOY_BUTTON_LEFT_STICK], ["build_pedreira", JOY_BUTTON_RIGHT_STICK],
 	["ping", JOY_BUTTON_DPAD_UP], ["emote_1", JOY_BUTTON_DPAD_LEFT], ["emote_2", JOY_BUTTON_DPAD_DOWN], ["emote_3", JOY_BUTTON_DPAD_RIGHT],
 ]
 const JOY_AXES := [
 	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
 	["move_up", JOY_AXIS_LEFT_Y, -1.0], ["move_down", JOY_AXIS_LEFT_Y, 1.0],
+	["dash", JOY_AXIS_TRIGGER_RIGHT, 1.0], ["montar", JOY_AXIS_TRIGGER_LEFT, 1.0],
 ]
+
+## Ações que dá para trocar de tecla no menu Controles, com o nome que aparece lá.
+const NOMES_ACOES := [
+	["move_up", "Andar para cima"], ["move_down", "Andar para baixo"], ["move_left", "Andar para a esquerda"], ["move_right", "Andar para a direita"],
+	["attack", "Atacar"], ["interact", "Falar e interagir"], ["skill", "Habilidade"], ["dash", "Rolar"], ["montar", "Montar"],
+	["build_wall", "Erguer muro"], ["build_tower", "Erguer torre-brasa"], ["build_trap", "Armadilha"],
+	["build_serraria", "Erguer serraria"], ["build_pedreira", "Erguer pedreira"],
+	["ping", "Marcar no mapa"], ["bestiario", "Bestiário"], ["ajuda", "Mostrar controles"],
+	["emote_1", "Emote 1"], ["emote_2", "Emote 2"], ["emote_3", "Emote 3"], ["emote_4", "Emote 4"],
+]
+## Nome dos botões do controle (padrão Xbox).
+const JOY_NOMES := {
+	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_START: "Start", JOY_BUTTON_BACK: "Select",
+	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
+	JOY_BUTTON_DPAD_UP: "↑", JOY_BUTTON_DPAD_DOWN: "↓", JOY_BUTTON_DPAD_LEFT: "←", JOY_BUTTON_DPAD_RIGHT: "→",
+}
+## Tamanhos do texto e da interface (%).
+const TAMANHOS_TEXTO := [100, 115, 130, 150]
 
 const CONFIG_PATH := "user://opcoes.cfg"
 
@@ -408,7 +428,13 @@ var fragments := 0
 ## Recompensas dos colossos: "carapaca" (armadura), "resina" (torres mais fortes), "gancho" (rolamento mais longo e mais frequente).
 var unlocks := {}
 ## Opções do jogador, salvas em disco.
-var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "tudo_liberado": false, "placas_sempre": false, "ultimo_ip": "127.0.0.1"}
+var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "tudo_liberado": false, "placas_sempre": false, "ultimo_ip": "127.0.0.1",
+	"texto": 100, "teclas": {}}
+## true quando o último toque veio do controle (os avisos mostram os botões dele).
+var usando_controle := false
+## Ação esperando a tecla nova no menu Controles ("" = nenhuma) e o que fazer depois.
+var capturando := ""
+var _depois_captura: Callable = Callable()
 ## Quando true, o próximo carregamento da cena pula o menu principal (usado ao reiniciar).
 var skip_title := false
 ## Semana do Desafio que a próxima temporada vai jogar ("" = temporada normal). Sobrevive ao recarregar a cena.
@@ -444,7 +470,113 @@ func _ready() -> void:
 		ja.axis_value = row[2]
 		InputMap.action_add_event(row[0], ja)
 	load_settings()
+	_aplicar_teclas()
 	apply_settings()
+
+
+## Tecla principal (física) de uma ação, ou 0.
+func tecla_principal(action: String) -> int:
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey:
+			return int(ev.physical_keycode)
+	return 0
+
+
+## Nome da tecla (ou do botão do controle, se é ele que está em uso) de uma ação, para os avisos.
+func tecla(action: String) -> String:
+	if usando_controle:
+		for ev in InputMap.action_get_events(action):
+			if ev is InputEventJoypadButton and JOY_NOMES.has(ev.button_index):
+				return JOY_NOMES[ev.button_index]
+			if ev is InputEventJoypadMotion and ev.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
+				return "LT" if ev.axis == JOY_AXIS_TRIGGER_LEFT else "RT"
+	var k := tecla_principal(action)
+	if k == 0:
+		return "?"
+	return nome_da_tecla(k)
+
+
+static func nome_da_tecla(k: int) -> String:
+	var nomes := {KEY_SPACE: "Espaço", KEY_SHIFT: "Shift", KEY_UP: "↑", KEY_DOWN: "↓", KEY_LEFT: "←", KEY_RIGHT: "→", KEY_ESCAPE: "Esc", KEY_ENTER: "Enter", KEY_TAB: "Tab", KEY_CTRL: "Ctrl", KEY_ALT: "Alt"}
+	if nomes.has(k):
+		return nomes[k]
+	return OS.get_keycode_string(k)
+
+
+## Troca a tecla principal de uma ação. Se outra ação usava essa tecla, ela fica com a tecla antiga (troca).
+func remapear(action: String, nova: int, salvar: bool = true) -> void:
+	var antiga := tecla_principal(action)
+	if antiga == nova:
+		return
+	for outra in ACTIONS:
+		if outra != action and tecla_principal(outra) == nova:
+			_trocar_principal(outra, antiga)
+			settings["teclas"][outra] = antiga
+	_trocar_principal(action, nova)
+	settings["teclas"][action] = nova
+	if salvar:
+		save_settings()
+
+
+func _trocar_principal(action: String, nova: int) -> void:
+	var eventos := InputMap.action_get_events(action)
+	var trocou := false
+	for ev in eventos:
+		if ev is InputEventKey:
+			InputMap.action_erase_event(action, ev)
+			if not trocou:
+				trocou = true
+				if nova != 0:
+					var novo := InputEventKey.new()
+					novo.physical_keycode = nova
+					InputMap.action_add_event(action, novo)
+			else:
+				# as teclas extras (setas) voltam depois da principal, se não forem a nova
+				if int(ev.physical_keycode) != nova:
+					InputMap.action_add_event(action, ev)
+	if not trocou and nova != 0:
+		var ev2 := InputEventKey.new()
+		ev2.physical_keycode = nova
+		InputMap.action_add_event(action, ev2)
+
+
+func _aplicar_teclas() -> void:
+	var t = settings.get("teclas", {})
+	if not t is Dictionary:
+		settings["teclas"] = {}
+		return
+	for action in t:
+		if ACTIONS.has(action):
+			_trocar_principal(action, int(t[action]))
+
+
+## Volta todas as teclas ao padrão.
+func restaurar_teclas() -> void:
+	for action in ACTIONS:
+		_trocar_principal(action, int(ACTIONS[action][0]))
+	settings["teclas"] = {}
+	save_settings()
+
+
+## Espera a próxima tecla para `action` (Esc cancela) e chama `depois`.
+func capturar(action: String, depois: Callable) -> void:
+	capturando = action
+	_depois_captura = depois
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		usando_controle = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		usando_controle = false
+	if capturando != "" and event is InputEventKey and event.pressed and not event.echo:
+		get_viewport().set_input_as_handled()
+		var a := capturando
+		capturando = ""
+		if event.physical_keycode != KEY_ESCAPE:
+			remapear(a, int(event.physical_keycode))
+		if _depois_captura.is_valid():
+			_depois_captura.call_deferred()
 
 
 func load_settings() -> void:
@@ -472,6 +604,12 @@ func apply_settings() -> void:
 		var vm := int(settings.get("musica", 80))
 		AudioServer.set_bus_mute(mus, vm <= 0)
 		AudioServer.set_bus_volume_db(mus, linear_to_db(maxf(vm, 1) / 100.0))
+	var tam := int(settings.get("texto", 100))
+	if not tam in TAMANHOS_TEXTO:
+		tam = 100
+		settings["texto"] = 100
+	if is_inside_tree():
+		get_tree().root.content_scale_factor = tam / 100.0
 	if DisplayServer.get_name() != "headless":
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if bool(settings["tela_cheia"]) else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != mode:

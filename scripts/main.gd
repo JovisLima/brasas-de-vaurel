@@ -2515,9 +2515,43 @@ func _open_options(back: Callable) -> void:
 		_opt("Tremor de câmera: %s" % ("sim" if s["tremor"] else "não"), true, _change_setting.bind("tremor", back)),
 		_opt("Nomes no mundo: %s" % ("sempre" if s.get("placas_sempre", false) else "só por perto"), true, _change_setting.bind("placas_sempre", back)),
 		_opt("Modo de teste (tudo liberado): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
+		_opt("Tamanho do texto e da interface: %d%%" % int(s.get("texto", 100)), true, _change_setting.bind("texto", back)),
+		_opt("Controles e teclas  →", true, _open_controles.bind(back)),
 		_opt("Voltar", true, back),
 	]
-	menu.open("Opções", "Enter muda a opção selecionada.", options, false)
+	menu.open("Opções", "Enter (ou A no controle) muda a opção selecionada.", options, false)
+
+
+## Lista das ações com a tecla de cada uma; escolher uma espera a tecla nova.
+func _open_controles(back: Callable, foco: int = 0) -> void:
+	var ops: Array = []
+	for row in Game.NOMES_ACOES:
+		ops.append(_opt("%s:  %s" % [row[1], Game.nome_da_tecla(Game.tecla_principal(row[0]))], true, _esperar_tecla.bind(row[0], back, ops.size())))
+	ops.append(_opt("Voltar às teclas padrão", true, _restaurar_teclas.bind(back)))
+	ops.append(_opt("Voltar", true, _open_options.bind(back)))
+	var controle := "nenhum controle ligado"
+	var pads := Input.get_connected_joypads()
+	if not pads.is_empty():
+		controle = "controle ligado: %s" % Input.get_joy_name(pads[0])
+	menu.open("Controles e teclas", "Escolha uma ação e aperte a tecla nova (Esc cancela). Se outra ação usava a tecla, as duas trocam.\nControle (%s): A ataca · X interage · Y habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · L3 serraria · R3 pedreira · Start pausa · Select bestiário · setas: marca e emotes." % controle, ops, false)
+	if foco > 0 and foco < menu.list.get_child_count():
+		menu.list.get_child(foco).call_deferred("grab_focus")
+
+
+func _esperar_tecla(action: String, back: Callable, foco: int) -> void:
+	var nome := action
+	for row in Game.NOMES_ACOES:
+		if row[0] == action:
+			nome = row[1]
+	menu.open("Nova tecla", "Aperte a tecla para \"%s\".\nEsc cancela." % nome, [], false)
+	Game.capturar(action, _open_controles.bind(back, foco))
+
+
+func _restaurar_teclas(back: Callable) -> void:
+	Game.restaurar_teclas()
+	hud.atualizar_ajuda()
+	Fx.play("bau")
+	_open_controles(back)
 
 
 func _change_setting(key: String, back: Callable) -> void:
@@ -2525,6 +2559,9 @@ func _change_setting(key: String, back: Callable) -> void:
 	match key:
 		"volume", "musica":
 			s[key] = (int(s.get(key, 80)) + 20) % 120
+		"texto":
+			var tams: Array = Game.TAMANHOS_TEXTO
+			s[key] = tams[(tams.find(int(s.get(key, 100))) + 1) % tams.size()]
 		_:
 			s[key] = not bool(s.get(key, false))
 	Game.apply_settings()
@@ -2532,7 +2569,7 @@ func _change_setting(key: String, back: Callable) -> void:
 	Fx.play("bau")
 	_open_options(back)
 	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "musica", "tela_cheia", "tremor", "placas_sempre", "tudo_liberado"].find(key)
+	var idx := ["volume", "musica", "tela_cheia", "tremor", "placas_sempre", "tudo_liberado", "texto"].find(key)
 	var btn: Button = menu.list.get_child(idx)
 	btn.call_deferred("grab_focus")
 

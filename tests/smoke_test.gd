@@ -952,6 +952,41 @@ func _run() -> void:
 		{"nome": "Ana", "oficio": "fundidor", "est": {"dano": 900, "abates": 30, "coleta": 50, "obras": 2, "salvos": 0, "quedas": 1}},
 		{"nome": "Beto", "oficio": "batedor", "est": {"dano": 400, "abates": 40, "coleta": 300, "obras": 9, "salvos": 3, "quedas": 0}}]}
 	var tx_di: String = main.DiarioScript.texto(pac_di)
+	# acessibilidade: teclas, controle e tamanho do texto
+	Game.restaurar_teclas()
+	Game.remapear("interact", KEY_K, false)
+	var ev_k := InputEventKey.new()
+	ev_k.physical_keycode = KEY_K
+	check(Game.tecla("interact") == "K" and InputMap.action_has_event("interact", ev_k), "trocar a tecla de interagir para K")
+	main.hud.set_prompt("E: falar com Ivo")
+	check(main.hud.prompt_label.text.begins_with("K:"), "os avisos mostram a tecla nova")
+	Game.remapear("skill", KEY_K, false)
+	check(Game.tecla("skill") == "K" and Game.tecla("interact") == "Q", "tecla repetida: as duas ações trocam")
+	var cb_ok := [false]
+	Game.capturar("dash", func(): cb_ok[0] = true)
+	var ev_c := InputEventKey.new()
+	ev_c.physical_keycode = KEY_C
+	ev_c.pressed = true
+	Input.parse_input_event(ev_c)
+	await wait(0.2)
+	check(Game.tecla("dash") == "C" and cb_ok[0], "o menu Controles pega a próxima tecla apertada")
+	Game.restaurar_teclas()
+	check(Game.tecla("interact") == "E" and Game.tecla("skill") == "Q" and Game.tecla("dash") == "Shift" and Game.settings["teclas"].is_empty(), "voltar às teclas padrão")
+	Game.usando_controle = true
+	check(Game.tecla("interact") == "X" and Game.tecla("dash") == "RT" and Game.tecla("bestiario") == "Select", "no controle os avisos mostram os botões")
+	main.hud.set_prompt("E: falar com Ivo")
+	check(main.hud.prompt_label.text.begins_with("X:"), "aviso de interagir com o botão do controle")
+	Game.usando_controle = false
+	main.hud.set_prompt("")
+	Game.settings["texto"] = 130
+	Game.apply_settings()
+	check(is_equal_approx(get_tree().root.content_scale_factor, 1.3), "tamanho do texto e da interface em 130%")
+	Game.settings["texto"] = 100
+	Game.apply_settings()
+	main._open_options(main._open_title)
+	main._open_controles(main._open_title)
+	check(main.menu.title_label.text == "Controles e teclas" and main.menu.list.get_child_count() == Game.NOMES_ACOES.size() + 2, "menu Controles lista as ações")
+	main.menu.close()
 	# loja de cosméticos
 	var lj = main.loja
 	var lj_antes := {"lascas": Save.account.get("lascas", 0), "compras": Save.account.get("compras", []).duplicate(), "capa": Save.account.get("capa", ""), "pintura": Save.account.get("pintura", ""), "memorias": Save.account["memorias"]}

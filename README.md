@@ -108,6 +108,13 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.55: acessibilidade e controle
+
+- **Teclas remapeáveis:** Opções → **Controles e teclas**. Escolha a ação e aperte a tecla nova (Esc cancela). Se outra ação usava a tecla, as duas trocam. Há um botão para voltar ao padrão. Fica salvo.
+- **Controle (gamepad):** A ataca · X interage · Y habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · L3 serraria · R3 pedreira · Start pausa · Select bestiário · setas: marca e emotes. Os menus andam com o direcional e o A.
+- Os avisos e a lista de controles (H) mostram a **tecla de verdade**: a trocada ou o botão do controle, se é ele que está em uso.
+- **Tamanho do texto e da interface:** 100%, 115%, 130% ou 150% (Opções).
+
 ## Protótipo 0.54: Loja de Vaurel e cosméticos
 
 - **Lascas de Sino:** toda temporada rende Lascas para a conta de cada jogador, no coop também (5 + 1 por noite + 5 por colosso, +20 na vitória).

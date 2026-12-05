@@ -129,7 +129,7 @@ func _ready() -> void:
 	raiz.add_child(minimapa)
 
 	help = _label(15, raiz)
-	help.text = "WASD mover  ·  Espaço ou clique: atacar (segure: golpe carregado)  ·  Shift: rolar  ·  Q: habilidade  ·  E: falar e interagir\nF: montar  ·  1-4: emotes  ·  V: marcar no mapa  ·  L: bestiário  ·  Esc: pausa\nB: muro (%s)  ·  T: torre-brasa (%s)  ·  G: armadilha (%s, só Armadilheiro)\nZ: serraria (%s, Sino nível 2)  ·  X: pedreira (%s, Sino nível 3)" % [Game.cost_text("muro"), Game.cost_text("torre"), Game.cost_text("armadilha"), Game.cost_text("serraria"), Game.cost_text("pedreira")]
+	atualizar_ajuda()
 	help.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 16)
 	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	help.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -227,7 +227,7 @@ func _montar_baixo() -> void:
 	oficio_label = _label(13, hv, 3)
 	oficio_label.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
 	help_dica = _label(12, raiz, 3)
-	help_dica.text = "H: controles"
+	help_dica.text = "%s: controles" % Game.tecla("ajuda")
 	help_dica.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
 	help_dica.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
 	help_dica.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -312,7 +312,8 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ajuda"):
 		help.visible = not help.visible
-		help_dica.text = "H: esconder controles" if help.visible else "H: controles"
+		atualizar_ajuda()
+		help_dica.text = ("%s: esconder controles" if help.visible else "%s: controles") % Game.tecla("ajuda")
 
 
 func _refresh_stock() -> void:
@@ -363,7 +364,22 @@ func _barra(b: ProgressBar, valor: float, maximo: float, fmt: String) -> void:
 
 
 func set_prompt(text: String) -> void:
+	# as teclas podem ter sido trocadas (ou o jogador está no controle): mostra a de verdade
+	var e := Game.tecla("interact")
+	if e != "E" and text != "":
+		text = text.replace("E:", e + ":").replace("Segure E", "Segure " + e)
 	prompt_label.text = text
+
+
+## Lista de controles (H), com as teclas atuais ou os botões do controle.
+func atualizar_ajuda() -> void:
+	var t := func(a: String) -> String: return Game.tecla(a)
+	var mover := "Analógico esquerdo" if Game.usando_controle else "%s%s%s%s" % [t.call("move_up"), t.call("move_left"), t.call("move_down"), t.call("move_right")]
+	help.text = "%s: mover  ·  %s: atacar (segure: golpe carregado)  ·  %s: rolar  ·  %s: habilidade  ·  %s: falar e interagir\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)\n%s: serraria (%s, Sino nível 2)  ·  %s: pedreira (%s, Sino nível 3)" % [
+		mover, t.call("attack"), t.call("dash"), t.call("skill"), t.call("interact"),
+		t.call("montar"), t.call("emote_1"), t.call("emote_2"), t.call("emote_3"), t.call("emote_4"), t.call("ping"), t.call("bestiario"), "Start" if Game.usando_controle else "Esc",
+		t.call("build_wall"), Game.cost_text("muro"), t.call("build_tower"), Game.cost_text("torre"), t.call("build_trap"), Game.cost_text("armadilha"),
+		t.call("build_serraria"), Game.cost_text("serraria"), t.call("build_pedreira"), Game.cost_text("pedreira")]
 
 
 func set_objetivo(text: String) -> void:
