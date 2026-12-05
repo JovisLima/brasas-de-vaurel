@@ -952,6 +952,76 @@ func _run() -> void:
 		{"nome": "Ana", "oficio": "fundidor", "est": {"dano": 900, "abates": 30, "coleta": 50, "obras": 2, "salvos": 0, "quedas": 1}},
 		{"nome": "Beto", "oficio": "batedor", "est": {"dano": 400, "abates": 40, "coleta": 300, "obras": 9, "salvos": 3, "quedas": 0}}]}
 	var tx_di: String = main.DiarioScript.texto(pac_di)
+	# armas: passiva em todas; lendárias com Especial e Suprema
+	var arma_antes: String = p.weapon_id
+	for id_w in Game.WEAPONS:
+		check(Game.WEAPONS[id_w].has("habilidade") and String(Game.WEAPONS[id_w]["habilidade"]).begins_with("Passiva"), "%s tem passiva" % id_w)
+		if Game.WEAPONS[id_w].get("raridade", "") == "lendario":
+			check(Game.WEAPONS[id_w].has("especial") and Game.WEAPONS[id_w].has("suprema") and Game.WEAPONS[id_w]["tipo"] in ["dano", "suporte"], "%s tem Especial e Suprema" % id_w)
+	p.global_position = Vector3(30, 1, 30)
+	p.facing = Vector3(0, 0, -1)
+	await wait(0.2)
+	var alvo_w = main._make_enemy("bruto", p.global_position + Vector3(0, 0.3, -1.8))
+	alvo_w.set_physics_process(false)
+	alvo_w.max_health = 1e7
+	alvo_w.health = 1e7
+	p.weapon_id = "lanca_sal"
+	p.apply_loadout()
+	p.attack_cd = 0.0
+	p._attack()
+	check(alvo_w.lento_left > 0.0, "Lança de Sal-Cristal deixa o alvo lento")
+	p.weapon_id = "lamina_sino"
+	p.apply_loadout()
+	p.arma_cd = 0.0
+	var v_w: float = alvo_w.health
+	check(p.HabArma.usar(p, false) and alvo_w.health < v_w and p.arma_cd > 10.0, "Corte do Sino fere na linha e entra em recarga")
+	check(not p.HabArma.usar(p, false), "a Especial espera a recarga")
+	check(not p.HabArma.usar(p, true), "a Suprema precisa dos golpes")
+	for i_w in Game.SUPREMA_GOLPES:
+		p.attack_cd = 0.0
+		p._attack()
+	check(p.furia == Game.SUPREMA_GOLPES, "os golpes enchem a Suprema")
+	v_w = alvo_w.health
+	check(p.HabArma.usar(p, true) and p.furia == 0 and alvo_w.health < v_w, "Sino Rachado explode e esvazia a Suprema")
+	p.weapon_id = "tenaz_carapacu"
+	p.apply_loadout()
+	p.arma_cd = 0.0
+	p.HabArma.usar(p, false)
+	var vida_w: float = p.health
+	p.esquiva_left = 0.0
+	p.take_damage(100.0)
+	check(p.protecao_left > 0.0 and vida_w - p.health < 100.0 * (1.0 - p.defense) * 0.61, "Casco Partilhado tira 40% do dano")
+	p.weapon_id = "fuso_cinza"
+	p.apply_loadout()
+	p.arma_cd = 0.0
+	p.health = p.max_health * 0.3
+	p.HabArma.usar(p, false)
+	check(p.health > p.max_health * 0.5, "Fio Curador cura")
+	p.weapon_id = "maca_fonte"
+	p.apply_loadout()
+	p.golpes_fonte = 0
+	for i_f in 4:
+		p.attack_cd = 0.0
+		p._attack()
+	check(get_tree().get_nodes_in_group("fontes").size() >= 1, "a Maça da Fonte Morna faz brotar uma fonte a cada 4 golpes")
+	p.health = p.max_health * 0.4
+	var vida_f: float = p.health
+	await wait(0.6)
+	check(p.health > vida_f, "a fonte cura quem está nela")
+	p.furia = Game.SUPREMA_GOLPES
+	p.HabArma.usar(p, true)
+	await wait(0.2)
+	check(p.protecao > 0.0 and get_tree().get_nodes_in_group("fontes").any(func(f_w): return f_w.raio > 6.0), "Nascente: fonte grande que protege")
+	main._open_forge(p)
+	var txt_w := ""
+	for b_w in main.menu.list.get_children():
+		txt_w += String(b_w.get_meta("rotulo", b_w.text)) + "\n"
+	main.menu.close()
+	check(txt_w.contains("Maça da Fonte Morna") and txt_w.contains("Nascente"), "o Ivo mostra a lendária nova com as habilidades")
+	alvo_w.queue_free()
+	p.weapon_id = arma_antes
+	p.apply_loadout()
+	p.global_position = Vector3(0, 1, 6)
 	# acessibilidade: teclas, controle e tamanho do texto
 	Game.restaurar_teclas()
 	Game.remapear("interact", KEY_K, false)
@@ -1520,8 +1590,8 @@ func _run() -> void:
 			main.menu.close()
 			main.menu.close()
 		if kind != "silencio":
-			var drops := get_tree().get_nodes_in_group("armas_caidas")
-			check(drops.size() == 1 and Game.unlocks.has("arma:" + main.arma_do_chefe(kind)), "%s deixa cair arma lendária" % kind)
+			var drops := get_tree().get_nodes_in_group("armas_caidas").filter(func(dd): return dd.arma == main.arma_do_chefe(kind))
+			check(drops.size() == 1 and Game.unlocks.has("arma:" + main.arma_do_chefe(kind)), "%s deixa cair arma lendária (%s no chão)" % [kind, str(drops.map(func(dd): return dd.arma))])
 			for d in drops:
 				d.remove_from_group("armas_caidas")
 				d.queue_free()

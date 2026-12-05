@@ -5,6 +5,7 @@ const Util = preload("res://scripts/util.gd")
 const SaltCircle = preload("res://scripts/salt_circle.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
+const HabArma = preload("res://scripts/hab_arma.gd")
 
 const SPEED := 7.5
 const GRAVITY := 22.0
@@ -110,6 +111,15 @@ var titulo := ""
 var capa := ""
 var pintura := ""
 var capa_parts: Array = []
+## Armas lendárias: recarga da Especial (C) e golpes juntados para a Suprema (Tab).
+var arma_cd := 0.0
+var furia := 0
+## Golpes da Maça da Fonte Morna (a cada 4 brota uma fonte) e a fonte dela que ainda está viva.
+var golpes_fonte := 0
+var minha_fonte: Node3D = null
+## Proteção (Casco Partilhado, Nascente): leva `protecao` a menos de dano enquanto durar.
+var protecao := 0.0
+var protecao_left := 0.0
 var pronto_lobby := false
 ## Mascote de colosso que acompanha este jogador ("" se nenhum).
 var mascote := ""
@@ -301,6 +311,10 @@ func _physics_process(delta: float) -> void:
 			_use_skill()
 		if Input.is_action_just_pressed("interact") and reviver_alvo == null:
 			_interagir()
+		if Input.is_action_just_pressed("arma_especial"):
+			usar_arma(false)
+		if Input.is_action_just_pressed("arma_suprema"):
+			usar_arma(true)
 		var ahead := global_position + facing * 2.0
 		if Input.is_action_just_pressed("build_wall"):
 			_construir("muro", ahead)
@@ -329,6 +343,10 @@ func _physics_process(delta: float) -> void:
 ## Cura do ofício e do Sino-Brasa e contadores de efeitos (quem calcula é o anfitrião ou o jogo solo).
 func _tempo_de_status(delta: float) -> void:
 	buff_left -= delta
+	arma_cd -= delta
+	protecao_left -= delta
+	if protecao_left <= 0.0:
+		protecao = 0.0
 	# no frio/calor sem o traje certo ninguém se cura
 	var antes := health
 	if refeicao != "":
@@ -481,7 +499,7 @@ func _carga_pronta(pronta: bool) -> void:
 func _attack(forte: bool = false) -> void:
 	var w: Dictionary = Game.WEAPONS[weapon_id]
 	var reach_max := float(w["alcance"]) + (CARGA_ALCANCE if forte else 0.0)
-	attack_cd = float(w["recarga"]) * (1.5 if forte else 1.0)
+	attack_cd = float(w["recarga"]) * (1.5 if forte else 1.0) * (0.9 if weapon_id == "machado_madeira" else 1.0)
 	Modelos.tocar(modelo, "attack", 0.05)
 	acao_left = 0.4
 	Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
@@ -512,6 +530,10 @@ func _attack(forte: bool = false) -> void:
 			hit_enemy = true
 			if weapon_id == "martelo_pedra":
 				t.burn(3.0)
+			elif weapon_id == "machado_pedra" and randf() < 0.12:
+				t.stun(0.4)
+			elif weapon_id == "lanca_sal":
+				t.lentidao(1.5, 0.7)
 			golpe = _habilidade_antes(t, dmg)
 			acertos.append(t)
 		t.take_hit(golpe, self)
@@ -523,6 +545,8 @@ func _attack(forte: bool = false) -> void:
 		if not remoto:
 			Fx.shake(0.4 if forte else 0.15)
 		_habilidade_depois(acertos, dmg)
+		if Game.WEAPONS[weapon_id].has("suprema"):
+			furia = mini(Game.SUPREMA_GOLPES, furia + (2 if forte else 1))
 
 
 ## Habilidades das armas raras e lendárias que mexem no golpe em cada alvo. Devolve o dano final.
@@ -559,6 +583,11 @@ func _habilidade_depois(acertos: Array, dmg: float) -> void:
 				for e in get_tree().get_nodes_in_group("enemies"):
 					if e != alvo and Util.flat_dist(e.global_position, centro) - float(e.hit_radius) < 2.8:
 						e.take_hit(dmg * 0.5, self)
+		"maca_fonte":
+			golpes_fonte += 1
+			if golpes_fonte >= 4 and not (minha_fonte != null and is_instance_valid(minha_fonte)):
+				golpes_fonte = 0
+				minha_fonte = HabArma.fonte(main, global_position, 4.5, 5.0, 7.0, 0.0, self)
 		"badalo_arauto":
 			hit_count += 1
 			if hit_count % 5 == 0:
@@ -631,6 +660,26 @@ func talento_livres() -> int:
 
 func recarga_habilidade() -> float:
 	return float(Game.OFICIOS[oficio]["recarga"]) * maxf(0.3, 1.0 + talento("recarga"))
+
+
+## Especial (forte = false) ou Suprema (forte = true) da arma lendária na mão.
+func usar_arma(forte: bool) -> void:
+	var w: Dictionary = Game.WEAPONS.get(weapon_id, {})
+	if not w.has("especial"):
+		main.hud.toast("Só as armas lendárias têm Especial (%s) e Suprema (%s)." % [Game.tecla("arma_especial"), Game.tecla("arma_suprema")])
+		return
+	if forte and furia < Game.SUPREMA_GOLPES:
+		main.hud.toast("%s: faltam %d golpes." % [w["suprema"]["nome"], Game.SUPREMA_GOLPES - furia])
+		return
+	if not forte and arma_cd > 0.0:
+		main.hud.toast("%s: pronta em %d s." % [w["especial"]["nome"], int(ceil(arma_cd))])
+		return
+	Modelos.tocar(modelo, "attack", 0.05)
+	acao_left = 0.4
+	if Rede.cliente():
+		Rede.acao.rpc_id(1, "arma_hab", [forte, facing])
+		return
+	HabArma.usar(self, forte)
 
 
 func skill_ready() -> bool:
@@ -735,6 +784,8 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 		return
 	if esquiva_left > 0.0:
 		return
+	if protecao_left > 0.0:
+		amount *= 1.0 - protecao
 	health -= amount * (1.0 - defense)
 	# Couraça Brasa-Viva: queima quem bate de perto
 	if armor_id == "couraca_brasa" and from != null and is_instance_valid(from) and from.is_in_group("enemies"):

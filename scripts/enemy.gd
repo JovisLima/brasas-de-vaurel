@@ -82,6 +82,9 @@ var mark_icon: MeshInstance3D
 var tonto_de := ""
 ## Tempo restante dentro de um círculo de sal da Curandeira.
 var no_sal_left := 0.0
+## Lentidão (Lança de Sal-Cristal, Afundar do Malho): anda na metade/70% da velocidade.
+var lento_left := 0.0
+var lento_fator := 1.0
 var visual: Node3D
 var body_mesh: MeshInstance3D
 var base_color := Color(0.2, 0.18, 0.23)
@@ -172,6 +175,7 @@ func _physics_process(delta: float) -> void:
 			health = max_health
 		return
 	no_sal_left -= delta
+	lento_left -= delta
 	if is_on_floor():
 		velocity.y = -0.5
 	else:
@@ -211,7 +215,7 @@ func _physics_process(delta: float) -> void:
 		var dist := to.length()
 		var target_radius: float = target.hit_radius
 		if dist > reach + target_radius:
-			move = to.normalized() * speed
+			move = to.normalized() * speed * (lento_fator if lento_left > 0.0 else 1.0)
 		elif attack_cd <= 0.0:
 			attack_cd = attack_interval
 			windup_left = windup_time
@@ -378,6 +382,11 @@ func _spit_land(ball: Node3D, land: Vector3, dmg: float) -> void:
 
 
 ## Fogo (torres, pulso do sino, Martelo-Brasa). Só importa para alguns colossos.
+func lentidao(seconds: float, fator: float = 0.7) -> void:
+	lento_left = maxf(lento_left, seconds)
+	lento_fator = minf(fator, lento_fator) if lento_left > 0.0 else fator
+
+
 func burn(_seconds: float) -> void:
 	pass
 

@@ -352,7 +352,14 @@ func set_estado(d: Dictionary) -> void:
 			l.text = String(ch[0])
 			l.add_theme_color_override("font_color", Color(ch[1]).lightened(0.35))
 			chips.add_child(p)
-	skill_label.text = "Q  ·  %s" % ("pronto" if d["skill_pronto"] else "%ds" % int(d["skill"]))
+	skill_label.text = "%s  ·  %s" % [Game.tecla("skill"), "pronto" if d["skill_pronto"] else "%ds" % int(d["skill"])]
+	var extra := 0.0
+	if String(d.get("arma", "")) != "":
+		skill_label.text += "\n" + String(d["arma"])
+		extra = 26.0
+	# a dica dos controles sobe junto quando o cartão ganha a linha da arma lendária
+	help_dica.offset_bottom = -82.0 - extra
+	help_dica.offset_top = -100.0 - extra
 	skill_label.add_theme_color_override("font_color", Tema.BRASA_CLARA if d["skill_pronto"] else Tema.TEXTO_APAGADO)
 	oficio_label.text = String(d["oficio"])
 

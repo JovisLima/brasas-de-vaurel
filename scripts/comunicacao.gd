@@ -118,6 +118,8 @@ func aplicar(tipo: String, peer: int, args: Array) -> void:
 			main.bestiario.registrar(String(args[0]))
 		"mascote":
 			main.mascotes.ganhar(String(args[0]))
+		"fx_arma":
+			main.PlayerScript.HabArma.visual(main, Array(args[0]))
 		"diario":
 			main.diario.receber(Dictionary(args[0]))
 

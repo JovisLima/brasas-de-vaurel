@@ -108,6 +108,20 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.56: passivas e habilidades das armas
+
+- **Toda arma tem uma passiva.** As comuns e raras têm passivas leves (golpe mais rápido, chance de atordoar, queimadura, lentidão). As lendárias têm passivas mais fortes.
+- **Lendárias com duas habilidades:** **Especial** (C, com recarga) e **Suprema** (Tab, gasta a Fúria, que enche a cada golpe). Algumas são de dano, outras de suporte:
+  - Lâmina do Sino (dano): Corte do Sino / Sino Rachado.
+  - Tenaz do Carapaçu (suporte): Casco Partilhado / Muralha de Carapaça.
+  - Malho da Mãe-Lodo (dano): Afundar / Maré de Lodo.
+  - Fuso de Cinza (suporte): Fio Curador / Tear da Vida (levanta aliados caídos).
+  - Badalo do Arauto (suporte): Toque de Coragem / Dobre do Arauto.
+- **Nova lendária: Maça da Fonte Morna** (suporte, forja nível 3). A cada 4 golpes, conjura uma fonte que cura o grupo por 5 s. Especial: Chuva Morna (cura e limpa lentidão e confusão). Suprema: Nascente (fonte grande que cura e protege por 10 s).
+- O HUD mostra a recarga da Especial e a Fúria da Suprema. A forja do Ivo mostra a passiva, as duas habilidades e o tipo de cada arma.
+- Efeitos visuais feitos no próprio Godot (partículas, luz e anéis). Tudo funciona no coop.
+- Controle: direcional direita = Especial, esquerda = Suprema.
+
 ## Protótipo 0.55: acessibilidade e controle
 
 - **Teclas remapeáveis:** Opções → **Controles e teclas**. Escolha a ação e aperte a tecla nova (Esc cancela). Se outra ação usava a tecla, as duas trocam. Há um botão para voltar ao padrão. Fica salvo.

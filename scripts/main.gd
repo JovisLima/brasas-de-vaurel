@@ -2029,6 +2029,10 @@ func _opcao_arma(who, id: String, nivel: int) -> Dictionary:
 	var cor: Color = Equipamento.COR_RARIDADE[rar]
 	var titulo := _com_raridade(w["nome"], rar)
 	var hab: String = ("\n      " + String(w["habilidade"])) if w.has("habilidade") else ""
+	if w.has("especial"):
+		hab += "\n      %s · %s: %s\n      %s · %s: %s" % [Game.tecla("arma_especial"), w["especial"]["nome"], w["especial"]["desc"], Game.tecla("arma_suprema"), w["suprema"]["nome"], w["suprema"]["desc"]]
+	if w.has("tipo"):
+		hab += "  (%s)" % ("dano" if w["tipo"] == "dano" else "suporte")
 	if who.weapon_id == id:
 		return _opt("%s  (na mão)%s" % [titulo, hab], false, Callable(), cor)
 	if w.has("chefe") and Game.unlocks.has("arma:" + id) and nivel < 3:
@@ -2305,6 +2309,16 @@ func reviver(quem, alvo) -> void:
 	aviso_para_todos("%s levantou %s!" % [quem.nome_lobby, alvo.nome_lobby], false)
 
 
+## "C · Corte do Sino pronto  ·  Tab · Suprema 40%" para a lendária na mão ("" nas outras).
+func _texto_arma_hud() -> String:
+	var w: Dictionary = Game.WEAPONS.get(player.weapon_id, {})
+	if not w.has("especial"):
+		return ""
+	var esp := "pronta" if player.arma_cd <= 0.0 else "%ds" % int(ceil(player.arma_cd))
+	var sup := "PRONTA" if player.furia >= Game.SUPREMA_GOLPES else "%d%%" % int(100.0 * player.furia / Game.SUPREMA_GOLPES)
+	return "%s · %s %s   %s · %s %s" % [Game.tecla("arma_especial"), w["especial"]["nome"], esp, Game.tecla("arma_suprema"), w["suprema"]["nome"], sup]
+
+
 func _update_hud() -> void:
 	_refresh_bases()
 	var st: Node3D = null
@@ -2404,6 +2418,7 @@ func _update_hud() -> void:
 		"sino": bell.health, "sino_max": bell.max_health, "sino_nivel": bell.level,
 		"frag": Game.fragments, "chips": chips,
 		"skill": ceil(player.skill_cd), "skill_pronto": player.skill_ready(),
+		"arma": _texto_arma_hud(),
 		"oficio": "%s  ·  %s%s" % [Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"], ("  ·  " + String(Game.TRAJES[player.traje]["nome"])) if Game.TRAJES.has(player.traje) else ""],
 	})
 	if is_instance_valid(colossus):
@@ -3482,6 +3497,10 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			casas.trazer(id, args[0])
 		"emote":
 			comunicacao.difundir("emote", id, [int(args[0])])
+		"arma_hab":
+			if not p.dead:
+				p.facing = args[1]
+				PlayerScript.HabArma.usar(p, bool(args[0]))
 		"reviver":
 			var alvo = jogador_por_peer(int(args[0])) if int(args[0]) != 1 else player
 			if alvo != null:
@@ -3572,7 +3591,7 @@ func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
-		p.talento_pontos, p.talentos, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura]
+		p.talento_pontos, p.talentos, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia]
 
 
 func foto_rapida() -> Dictionary:
@@ -3769,6 +3788,9 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 				p.pronto_lobby = bool(d[23])
 			if d.size() > 24 and p != player:
 				p.mascote = String(d[24])
+			if d.size() > 30:
+				p.arma_cd = float(d[29])
+				p.furia = int(d[30])
 			if d.size() > 28 and p != player and (p.capa != String(d[27]) or p.pintura != String(d[28])):
 				p.enfeitar(String(d[27]), String(d[28]))
 			if d.size() > 26 and p != player and p.titulo != String(d[26]):
