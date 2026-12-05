@@ -108,6 +108,14 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.35: Modo Sem Fim
+
+- Depois de calar o Silêncio, um menu oferece **Seguir no Modo Sem Fim** ou começar uma nova temporada.
+- No Sem Fim as noites continuam depois da 20. A cada noite os inimigos têm **+12% de vida e +6% de dano**, e as ondas crescem.
+- A cada 3 noites (23, 26, 29…) sobe um colosso, em rodízio: Carapaçu, Mãe-do-Lodo, Tecelão e Arauto. Cada um derrubado dá brasa, 1 ponto de talento e uma nova votação de bênção.
+- Quando o Sino-Brasa se apaga, você leva mais Memórias (2 por noite depois da 20 e 5 por colosso) e a conta guarda o **recorde** de noites. O recorde aparece na próxima vitória.
+- O progresso no Sem Fim é salvo junto com a temporada. No coop, o anfitrião decide seguir, e o grupo todo continua junto.
+
 ## Protótipo 0.34: perdidos na névoa que se mudam para a vila
 
 - Em alguns amanheceres (a partir do dia 2), alguém aparece **perdido numa chapada de fora**, cercado de Enfumados. Um aviso diz em qual chapada, e o ponto pisca no minimapa.

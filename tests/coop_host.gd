@@ -109,6 +109,11 @@ func _run() -> void:
 	check(main.votacao.ativa(), "votação espera o voto do convidado")
 	check(await ate(func(): return main.bencaos.size() == 1, 20.0), "votação termina com os dois votos")
 	check(main.bencaos.size() == 1 and main.bencaos[0] in [ops[0], ops[1]], "bênção vencedora é uma das votadas")
+	# Modo Sem Fim: o anfitrião segue depois da vitória (estado forçado só para o teste)
+	main.state = "won"
+	main.day = 20
+	main.continuar_sem_fim()
+	check(main.sem_fim and main.day == 21, "anfitrião segue no Modo Sem Fim")
 	# o convidado sai sozinho no fim do teste dele
 	check(await ate(func(): return main.remotos.is_empty(), 40.0), "convidado sai e o personagem dele some")
 	_fim()

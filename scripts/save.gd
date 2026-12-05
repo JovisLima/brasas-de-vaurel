@@ -124,6 +124,21 @@ func end_season(won: bool, nights: int, bosses: int, mult_dificuldade: float = 1
 	return gained
 
 
+## Fim do Modo Sem Fim (as Memórias da vitória já foram dadas): 2 por noite extra e 5 por colosso.
+## Devolve [memórias ganhas, se bateu o recorde].
+func fim_sem_fim(noite: int, chefes: int, mult_dificuldade: float = 1.0) -> Array:
+	var extras := maxi(0, noite - 20)
+	var gained := int(round((extras * 2 + chefes * 5) * mult_dificuldade))
+	account["memorias"] = int(account.get("memorias", 0)) + gained
+	var recorde := noite > int(account.get("recorde_sem_fim", 0))
+	if recorde:
+		account["recorde_sem_fim"] = noite
+	account["melhor_noite"] = maxi(int(account.get("melhor_noite", 0)), noite)
+	save_account()
+	delete_season()
+	return [gained, recorde]
+
+
 # ---------------------------------------------------------------- temporada
 
 func has_season() -> bool:
@@ -168,5 +183,7 @@ func save_season(main) -> void:
 		"evento": main.evento,
 		"bencaos": main.bencaos,
 		"dificuldade": main.dificuldade,
+		"sem_fim": main.sem_fim,
+		"sem_fim_chefes": main.sem_fim_chefes,
 	}
 	_write_json(season_path, data)

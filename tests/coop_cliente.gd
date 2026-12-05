@@ -208,6 +208,8 @@ func _run() -> void:
 	if botoes.size() > 1:
 		botoes[1].pressed.emit()
 	check(await ate(func(): return main.bencaos.size() == 1, 15.0), "bênção escolhida chega ao convidado")
+	check(await ate(func(): return main.sem_fim and main.day == 21 and main.state == "playing", 15.0), "Modo Sem Fim chega ao convidado")
+	check(main.texto_dia().contains("Sem Fim"), "convidado vê o Modo Sem Fim no topo")
 	print("")
 	Rede.sair()
 	if failures.is_empty():

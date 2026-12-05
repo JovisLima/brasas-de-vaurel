@@ -21,6 +21,7 @@ func _ready() -> void:
 	Save.account.erase("casa")
 	Save.account.erase("bau_pessoal")
 	Save.account.erase("resgatados")
+	Save.account.erase("recorde_sem_fim")
 	get_tree().create_timer(300.0, true, false, true).timeout.connect(func():
 		print("SMOKE FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -971,6 +972,39 @@ func _run() -> void:
 	check(main.state == "won", "calar o Silêncio vence a temporada (estado: %s)" % main.state)
 	check(int(Save.account["memorias"]) >= 40 and not Save.has_season(), "vitória dá Memórias e apaga o salvamento")
 	check(Save.is_unlocked("sineiro"), "Memórias liberam o Sineiro")
+
+	# Modo Sem Fim
+	await wait(0.1)
+	check(main.menu.is_open and main.menu.title_label.text == "Vitória!", "vitória oferece o Modo Sem Fim")
+	main.menu.close()
+	main.continuar_sem_fim()
+	check(main.sem_fim and main.state == "playing" and main.day == 21, "seguir no Modo Sem Fim (dia 21)")
+	check(main.texto_dia().contains("Sem Fim"), "topo da tela mostra o Modo Sem Fim")
+	check(main.chefe_da_noite(21) == "" and main.chefe_da_noite(23) == "carapacu" and main.chefe_da_noite(26) == "mae_lodo" and main.chefe_da_noite(35) == "carapacu", "colossos em rodízio a cada 3 noites")
+	var en_sf = main._make_enemy("enfumado", Vector3(0, 0.3, 30))
+	var en_base: float = en_sf.max_health / main.escala_sem_fim()
+	main.day = 25
+	var en_sf2 = main._make_enemy("enfumado", Vector3(0, 0.3, 31))
+	check(en_sf2.max_health > en_sf.max_health and is_equal_approx(en_sf2.max_health, en_base * (1.0 + main.SEM_FIM_VIDA * 5)), "inimigos ficam mais fortes a cada noite")
+	en_sf.queue_free()
+	en_sf2.queue_free()
+	main.day = 22
+	main.phase_left = 0.01
+	await wait(0.5)
+	check(main.is_night and main.colossus == null, "noite 22 sem colosso")
+	main._start_day()
+	main.menu.close()
+	main._start_night()
+	await wait(0.1)
+	check(main.day == 23 and main.is_night and is_instance_valid(main.colossus) and main.colossus.kind == "carapacu", "noite 23 traz um colosso do rodízio")
+	var mem_sf := int(Save.account["memorias"])
+	var col_sf = main.colossus
+	col_sf.health = 0.0
+	main._on_enemy_died(col_sf)
+	check(main.sem_fim_chefes == 1 and main.state == "playing", "colosso do Sem Fim cai e a noite segue")
+	main.menu.close()
+	main._on_bell_destroyed()
+	check(main.state == "lost" and int(Save.account.get("recorde_sem_fim", 0)) == 22 and int(Save.account["memorias"]) > mem_sf, "fim do Sem Fim guarda o recorde e dá Memórias")
 
 	print("")
 	if failures.is_empty():
