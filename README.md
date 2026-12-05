@@ -108,6 +108,14 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.66: minimapa com névoa de guerra
+
+- O minimapa começa coberto de névoa, com só a vila à mostra. A névoa some num raio de 34 m em volta de cada jogador.
+- No coop o grupo explora junto: cada tela revela por todos os jogadores que vê, e o anfitrião manda o mapa do grupo a cada 8 s.
+- Ruínas, ninho do colosso e bichos selvagens só aparecem no mapa depois que alguém viu aquele lugar. O colosso, as marcas e os jogadores aparecem sempre.
+- O mapa explorado vai junto do salvamento da temporada.
+- Fotos: `tests/fotos_minimapa.tscn`.
+
 ## Protótipo 0.65: cenas de abertura e final
 
 - **Abertura** (quando o sino toca o Dia 1): quatro tomadas com faixas de cinema. A câmera passa pelas chapadas e pela névoa, pelo Sino-Brasa e pela direção de um ninho, e termina no seu personagem.

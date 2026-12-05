@@ -2820,6 +2820,7 @@ func _apply_save(data: Dictionary) -> void:
 	_aplicar_bencaos()
 	sem_fim = bool(data.get("sem_fim", false))
 	sem_fim_chefes = int(data.get("sem_fim_chefes", 0))
+	hud.minimapa.carregar_nevoa(String(data.get("explorado", "")))
 	var of: Dictionary = data.get("oficinas", {})
 	set_oficina("ivo", int(of.get("ivo", 1)))
 	set_oficina("nena", int(of.get("nena", 1)))

@@ -192,6 +192,7 @@ func save_season(main, meio: bool = false) -> void:
 		"dificuldade": main.dificuldade,
 		"sem_fim": main.sem_fim,
 		"sem_fim_chefes": main.sem_fim_chefes,
+		"explorado": main.hud.minimapa.salvar_nevoa(),
 	}
 	if meio:
 		data["versao"] = 2

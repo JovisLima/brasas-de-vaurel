@@ -29,6 +29,7 @@ var foto_inicial: Dictionary = {}
 var aparencias := {}
 var _tempo := 0.0
 var _tempo_lento := 0.0
+var _tempo_nevoa := 3.0
 ## Abertura da porta no roteador: "" (nada), "procurando", "ok", "falhou" ou "cgnat".
 var upnp_estado := ""
 var codigo_internet := ""
@@ -211,6 +212,11 @@ func _process(delta: float) -> void:
 		if _tempo_lento <= 0.0:
 			_tempo_lento = 1.0 / FOTOS_LENTAS_POR_SEG
 			receber_foto_lenta.rpc(main.foto_lenta())
+		_tempo_nevoa -= delta
+		if _tempo_nevoa <= 0.0:
+			# o mapa explorado do grupo (o anfitrião vê todo mundo andando)
+			_tempo_nevoa = 8.0
+			receber_nevoa.rpc(main.hud.minimapa.salvar_nevoa())
 	elif modo == "cliente" and main.pronto_na_rede:
 		_tempo -= delta
 		if _tempo <= 0.0:
@@ -287,6 +293,12 @@ func bem_vindo(semente_mundo: int) -> void:
 	Game.skip_title = true
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+
+@rpc("authority", "reliable")
+func receber_nevoa(texto: String) -> void:
+	if main != null and is_instance_valid(main) and main.pronto_na_rede:
+		main.hud.minimapa.carregar_nevoa(texto, true)
 
 
 @rpc("authority", "unreliable_ordered")

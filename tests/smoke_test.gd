@@ -275,9 +275,12 @@ func _run() -> void:
 	# mundo vivo: moradores andam de dia, falam com quem passa e somem à noite; luz muda com a hora
 	check(main.moradores.gente.size() == 6 and main.moradores.pontos.size() >= 3, "6 moradores com pontos pela vila")
 	var mor0: Dictionary = main.moradores.gente[0]
-	var a0: Array = main.moradores.onde(mor0, 10.0)
-	var a1: Array = main.moradores.onde(mor0, 60.0)
-	check(Util_dist(a0[0], a1[0]) > 0.5 or a0[1] or a1[1], "morador segue uma rotina pela vila")
+	var lugares_mor := []
+	for t_mor in range(0, 200, 5):
+		var a_mor: Array = main.moradores.onde(mor0, float(t_mor))
+		if lugares_mor.all(func(q): return Util_dist(q, a_mor[0]) > 0.5):
+			lugares_mor.append(a_mor[0])
+	check(lugares_mor.size() >= 3, "morador segue uma rotina pela vila (%d lugares)" % lugares_mor.size())
 	check(main.moradores.fala(0.1) != "" and main.moradores.fala(0.9) != "", "moradores têm falas de manhã e no fim do dia")
 	var fase_luz: float = main.phase_left
 	main.phase_left = main.duracao_dia() * 0.98
@@ -1658,6 +1661,13 @@ func _run() -> void:
 				check(p.confused_left > 0.0, "sino desafinado confunde")
 				p.global_position = Vector3(0, 1, 4.5)
 				await wait(0.2)
+				# um menu aberto ou outra coisa perto do sino pode pegar o E antes dele
+				if main.menu.is_open:
+					main.menu.close()
+					await wait(0.3)
+				var outro_a = main._nearest_station(p)
+				if outro_a != null and outro_a != main.bell:
+					outro_a.global_position += Vector3(40, 0, 40)
 				main.interact(p)
 				check(b.tuned_left > 0.0, "afinar no Sino-Brasa")
 			"silencio":
@@ -1748,6 +1758,28 @@ func _run() -> void:
 	check(is_instance_valid(main.colossus) and main.colossus.kind == "carapacu" and absf(main.colossus.health - vida_meio) < 1.0, "colosso volta com a vida que tinha")
 	check(contar_meio.call() == n_meio, "Enfumados vivos voltam (%d)" % n_meio)
 	check(var_to_str(main.missoes.foto()) == String(meio["missao"]), "pedido do dia volta igual (com posições)")
+	# minimapa com névoa de guerra
+	var mm = main.hud.minimapa
+	var nevoa_salva: String = mm.salvar_nevoa()
+	mm.explorado = PackedByteArray()
+	check(mm.visto(Vector3.ZERO) and not mm.visto(Vector3(200, 0, 0)) and mm.fracao_explorada() < 0.1, "névoa de guerra: só a vila começa conhecida")
+	var p_antes: Vector3 = p.global_position
+	p.global_position = Vector3(0, 1, -120)
+	mm._revelar_grupo()
+	p.global_position = p_antes
+	check(mm.visto(Vector3(10, 0, -125)) and not mm.visto(Vector3(0, 0, -170)), "andar revela o mapa em volta")
+	mm.revelar(Vector3(200, 0, 0), 34.0)
+	var nevoa_t: String = mm.salvar_nevoa()
+	mm.explorado = PackedByteArray()
+	mm.revelar(Vector3(-200, 0, 0), 34.0)
+	mm.carregar_nevoa(nevoa_t, true)
+	check(mm.visto(Vector3(200, 0, 0)) and mm.visto(Vector3(-200, 0, 0)) and mm.visto(Vector3(0, 0, -120)), "coop junta o mapa explorado do grupo")
+	mm.carregar_nevoa(nevoa_t)
+	check(not mm.visto(Vector3(-200, 0, 0)) and mm.visto(Vector3(200, 0, 0)), "carregar a temporada traz o mapa explorado")
+	Save.save_season(main)
+	var salvo_n = Save.load_season()
+	check(salvo_n is Dictionary and String(salvo_n.get("explorado", "")) == mm.salvar_nevoa(), "salvamento guarda o mapa explorado")
+	mm.carregar_nevoa(nevoa_salva)
 	# cenas de abertura e final
 	check(not main.cenas.deve_tocar(), "cenas pulam sozinhas nas cenas de teste")
 	main.cenas.forcar = true
