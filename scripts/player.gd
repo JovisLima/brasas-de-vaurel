@@ -288,6 +288,8 @@ func _physics_process(delta: float) -> void:
 ## Cura do ofício e do Sino-Brasa e contadores de efeitos (quem calcula é o anfitrião ou o jogo solo).
 func _tempo_de_status(delta: float) -> void:
 	buff_left -= delta
+	# no frio/calor sem o traje certo ninguém se cura
+	var antes := health
 	if refeicao != "":
 		refeicao_left -= delta
 		if refeicao == "caldo":
@@ -300,6 +302,8 @@ func _tempo_de_status(delta: float) -> void:
 	if not main.is_night and is_instance_valid(main.bell):
 		if Util.flat_dist(global_position, main.bell.global_position) < 8.0:
 			health = minf(max_health, health + 8.0 * delta)
+	if health > antes and main.sem_cura_clima(self):
+		health = antes
 
 
 ## Personagem de outro jogador: segue a posição que chega pela rede.
