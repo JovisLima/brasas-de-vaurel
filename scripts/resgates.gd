@@ -190,7 +190,7 @@ func aparecer(id: String, area_i: int = -1, com_guardas: bool = true) -> void:
 			e.home = pos
 			guardas.append(e)
 	_aplicar_visual()
-	_avisar("Alguém grita por socorro na %s!\n%s está no meio dos Enfumados. Limpe o lugar e aperte E para levar para a vila." % [regiao, PESSOAS[id]["nome"]])
+	_avisar("Gritos de socorro vêm de %s!\n%s está no meio dos Enfumados. Limpe o lugar e aperte E para levar para a vila." % [regiao, PESSOAS[id]["nome"]])
 
 
 ## A noite chegou (ou o dia virou) antes do resgate.
