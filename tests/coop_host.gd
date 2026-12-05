@@ -63,7 +63,6 @@ func _run() -> void:
 	check(await ate(func(): return c.oficio == "batedor", 20.0), "convidado escolhe o ofício pelo menu que o anfitrião abriu")
 	check(await ate(func(): return Util_dist(c.alvo_pos, c.spawn_point) > 1.5, 20.0), "posição do convidado chega ao anfitrião")
 	main.dar_ponto_talento()
-	main.resgates.aparecer("bia", 0, false)
 	check(c.talento_pontos == 1 and main.player.talento_pontos == 1, "ponto de talento para o anfitrião e o convidado")
 	await wait(0.5)
 	var brasa0 := int(Game.stock["brasa"])
@@ -87,6 +86,8 @@ func _run() -> void:
 	main.comunicacao._espera = 0.0
 	main.comunicacao.pedir_ping(main.player.global_position + Vector3(4, 0, 0))
 	check(await ate(func(): return main.casas.casa_de(c.peer_id) != null and main.casas.casa_de(c.peer_id)["moveis"].size() == 1, 20.0), "convidado ergue a casa e põe um móvel")
+	# só agora, longe da hora de domar o Brasalisco (a Bia perto dele roubaria o E)
+	main.resgates.aparecer("bia", 0, false)
 	main.masmorra.abrir()
 	check(await ate(func(): return main.masmorra.dentro(c.alvo_pos), 30.0), "convidado desce na Fenda na Névoa")
 	check(c.talentos.get("batedor", ["", 0])[1] == 1 and c.talento_livres() == 0, "convidado aprende um talento no Altar")
