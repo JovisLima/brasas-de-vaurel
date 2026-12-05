@@ -350,16 +350,34 @@ func _run() -> void:
 	main.interact(p)
 	main.menu.close()
 
-	# mundo: chapadas, pontes, baús, acampamentos
-	check(main.plateaus.size() == 9, "9 chapadas (vila, 4 de fora e 4 ninhos)")
+	# mundo: terra contínua com biomas, trilhas, lagos, baús, acampamentos
+	check(main.plateaus.size() == 9, "9 regiões (vila, 4 de fora e 4 ninhos)")
+	var biomas_vistos := {}
+	for pl_b in main.plateaus:
+		biomas_vistos[pl_b["bioma"]] = true
+	check(biomas_vistos.size() == 9, "cada região com seu bioma (%d)" % biomas_vistos.size())
+	check(main.pontes.size() == 8 and main.lagos.size() >= 5, "8 trilhas e lagos (%d)" % main.lagos.size())
 	check(main.chests.size() == 8, "8 baús")
 	check(main.guards.size() >= 10, "acampamentos com guardas")
 	var a := deg_to_rad(45.0)
 	var dir := Vector3(cos(a), 0, sin(a))
-	p.global_position = dir * 45.0 + Vector3(0, 1, 0)
+	p.global_position = dir * 70.0 + Vector3(0, 1, 0)
 	await wait(0.5)
-	check(p.global_position.y > -1.0, "ponte segura o jogador")
-	check(main.plateau_at(p.global_position) == null, "ponte fica entre as chapadas")
+	check(p.global_position.y > -1.0, "a terra é contínua entre a vila e as regiões")
+	check(main.plateau_at(p.global_position) != null and main.plateau_at(p.global_position)["nome"] == "Bosque Alto", "a trilha do nordeste leva ao Bosque Alto")
+	check(main.plateau_at(Vector3(main.MAPA_RAIO + 5.0, 0, 0)) == null and main.plateau_at(main.lagos[0][0]) == null, "fora do mapa e dentro do lago não é chão")
+	check(not main.try_build("muro", main.lagos[0][0], Vector3.FORWARD, p, true), "não dá para construir na água")
+	for fx_n in 30:
+		main._spawn_enemy(false)
+	var ondas_ok := true
+	for e_o in get_tree().get_nodes_in_group("enemies"):
+		if not e_o.is_guard and not e_o.is_colossus and (main.em_lago(e_o.global_position) or Util.flat_dist(e_o.global_position, Vector3.ZERO) < main.PLATEAU_RADIUS):
+			ondas_ok = false
+	check(ondas_ok, "ondas sobem em volta da vila, fora dos lagos")
+	for e_o in get_tree().get_nodes_in_group("enemies"):
+		if not e_o.is_guard and not e_o.is_colossus:
+			e_o.queue_free()
+	await wait(0.1)
 	var before := int(Game.stock["madeira"])
 	p.global_position = main.chests[0].global_position + Vector3(0, 0.5, 1.4)
 	await wait(0.2)
@@ -464,7 +482,7 @@ func _run() -> void:
 
 	# pesca e culinária
 	var pes = main.pesca
-	check(pes.pontos.size() == 5 and pes.pontos.all(func(n): return main.plateau_at(n.global_position) != null), "5 pontos de pesca na beira das chapadas")
+	check(pes.pontos.size() == 5 and pes.pontos.all(func(n): return main.plateau_at(n.global_position) != null), "5 pontos de pesca na beira dos lagos")
 	p.global_position = pes.pontos[0].global_position + Vector3(0, 0.5, 0)
 	await wait(0.1)
 	var peixe0 := int(Game.stock["peixe"]) + int(Game.stock["enguia"])
@@ -936,7 +954,7 @@ func _run() -> void:
 	main.bell.max_health = 1e7
 	main.bell.health = 1e7
 	p.max_health = 1e7
-	# colosso sobe num ninho distante e atravessa as pontes até o Sino-Brasa (testa os 4 ninhos)
+	# colosso sobe num ninho distante e vem pelas trilhas até o Sino-Brasa (testa os 4 ninhos)
 	for ni in 4:
 		main._spawn_boss("carapacu", ni)
 		var cb = main.colossus
@@ -949,7 +967,7 @@ func _run() -> void:
 		while not cb.rota.is_empty() and passos < 120:
 			await wait(0.25)
 			passos += 1
-		check(cb.rota.is_empty() and Util.flat_dist(cb.global_position, Vector3.ZERO) < 25.0 and cb.quedas == 0, "colosso do ninho %d atravessa as pontes até o portão (%d quedas, a %d m)" % [ni, cb.quedas, int(Util.flat_dist(cb.global_position, Vector3.ZERO))])
+		check(cb.rota.is_empty() and Util.flat_dist(cb.global_position, Vector3.ZERO) < 25.0 and cb.quedas == 0, "colosso do ninho %d vem pelas trilhas até o portão (%d quedas, a %d m)" % [ni, cb.quedas, int(Util.flat_dist(cb.global_position, Vector3.ZERO))])
 		cb._remove()
 		await wait(0.1)
 	main.ninho_atual = -1

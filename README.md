@@ -108,6 +108,29 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.38: mapa contínuo com biomas
+
+- **Uma terra só, sem ilhas nem pontes.** O mapa agora é um disco grande e contínuo de uns 530 m de largura, com a vila no meio. Ele acaba em penhascos sobre a Névoa Funda.
+- **Oito biomas em volta da vila**, um em cada área e ninho, cada um com cor de chão e cenário próprios:
+  - Bosque Alto: pinheiros densos;
+  - Pedreira Rachada: rochas altas;
+  - Salinas: chão branco de sal;
+  - Ruína do Sino Velho: campina com colunas;
+  - Garganta dos Ecos: cânion de pedra avermelhada;
+  - Campo de Cinzas: cinza escura, árvores mortas e brasas no chão;
+  - Geleira do Vento (antigo Mirante do Vento): neve e pinheiros gelados;
+  - Charco do Lodo (antiga Lagoa Seca): árvores escuras, cogumelos e poças com vitórias-régias.
+  
+  Os biomas se misturam suavemente nas fronteiras.
+- **Trilhas de terra** saem dos quatro portões da muralha até cada área, e de cada área até o seu ninho. A Caravana e os colossos vêm por elas.
+- **Lagos**: um ao sul da vila e um em cada área, com um ponto de pesca na margem. Não dá para entrar nem construir na água.
+- **Poço de Névoa** no meio de cada ninho, cercado de rochas: é dali que o colosso sobe.
+- As **ondas** sobem da névoa num anel em volta da vila, a uns 50 m do sino.
+- O **minimapa** mostra as cores dos biomas, as trilhas, os lagos, o ninho do colosso da noite e a parte já engolida pela névoa.
+- A **Névoa que Sobe** começa na beira do mapa, a 270 m, e fecha 7 m por noite como antes.
+- **Desempenho**: árvores e rochas do cenário usam MultiMesh. Só as grandes têm colisão.
+- Fotos do mapa: `tests/fotos_mapa.tscn`.
+
 ## Protótipo 0.37: interface nova
 
 - **Tema de Vaurel** em todos os menus: painel de carvão com borda de brasa, título com filete aceso, botões com borda que acende ao passar o mouse ou com as setas, e itens bloqueados apagados. Listas longas (forja, bestiário, talentos) rolam dentro do painel.

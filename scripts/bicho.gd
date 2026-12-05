@@ -1,4 +1,4 @@
-## Criatura das chapadas que dá para domar: o Brasalisco (montaria) e o Cogumelo-Lanterna (companheiro).
+## Criatura das regiões de fora que dá para domar: o Brasalisco (montaria) e o Cogumelo-Lanterna (companheiro).
 ## Selvagem, passeia perto de casa. Domada, segue o dono; o Brasalisco também pode ser montado.
 ## Quem simula é o anfitrião (ou o jogo solo); o convidado só recebe posição, giro, dono e se está montado.
 extends Node3D
@@ -11,7 +11,7 @@ const ESPECIES := {
 		"nome": "Brasalisco", "montaria": true,
 		"modelo": ["YellowDragon", "YellowDragon", 1.5, 1.65, Color(1.0, 1.0, 1.0)],
 		"custo": {"sal": 4, "brasa": 2},
-		"desc": "Dragãozinho-de-brasa que plana rente ao chão. Montado (F), você corre bem mais rápido pelas pontes.",
+		"desc": "Dragãozinho-de-brasa que plana rente ao chão. Montado (F), você corre bem mais rápido pelas trilhas.",
 	},
 	"cogumelo": {
 		"nome": "Cogumelo-Lanterna", "montaria": false,

@@ -1,4 +1,4 @@
-## Cena principal do protótipo: monta a chapada, controla dia/noite, ondas e o colosso.
+## Cena principal do protótipo: monta o mapa, controla dia/noite, ondas e o colosso.
 extends Node3D
 
 const Util = preload("res://scripts/util.gd")
@@ -32,7 +32,7 @@ const Equipamento = preload("res://scripts/equipamento.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const AnchorScript = preload("res://scripts/anchor.gd")
 
-## Muralha em volta da vila: raio, e meia largura dos portões onde chegam as pontes.
+## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
 const MURO_RAIO := 20.0
 const PORTAO_MEIO := 3.4
 const VIGIAS := [["Vigia Dora", "skater-feminine"], ["Vigia Bento", "criminal-masculine"], ["Vigia Lia", "cyborg-feminine"], ["Vigia Caio", "skater-masculine"]]
@@ -40,9 +40,9 @@ const VIGIAS := [["Vigia Dora", "skater-feminine"], ["Vigia Bento", "criminal-ma
 const INTERACT_RANGE := 2.6
 
 const PLATEAU_RADIUS := 38.0
-## Névoa que Sobe: começa além dos ninhos e fecha 7 m a cada noite, até 100 m (as chapadas de fora
-## ficam pela metade). Quem fica na névoa perde vida; recursos e baús engolidos somem.
-const NEVOA_INICIO := 240.0
+## Névoa que Sobe: começa além da beira do mapa e fecha 7 m a cada noite, até 100 m (as regiões de
+## fora ficam pela metade). Quem fica na névoa perde vida; recursos e baús engolidos somem.
+const NEVOA_INICIO := 270.0
 const NEVOA_PASSO := 7.0
 const NEVOA_MIN := 100.0
 const NEVOA_DANO := 6.0
@@ -66,28 +66,60 @@ const BOSS_REWARDS := {
 }
 const OUTER_DIST := 110.0
 const OUTER_RADIUS := 28.0
-## Ninhos: chapadas mais distantes, depois das primeiras. É de um deles que cada colosso sobe da névoa
-## e atravessa o mapa, ponte por ponte, até o Sino-Brasa.
+## Ninhos: regiões mais distantes, depois das primeiras, cada uma com um Poço de Névoa. É de um deles
+## que cada colosso sobe e atravessa o mapa pelas trilhas até o Sino-Brasa.
 const NINHO_DIST := 195.0
-const LARGURA_PONTE := 5.0
-## Camadas de colisão: 1 chão e construções; 16 corrimão das pontes; 32 Enfumados; 64 cenário (árvores,
-## rochas, ruínas). Jogadores, vigias e Enfumados batem em tudo; os colossos só no chão e nas construções.
+## Camadas de colisão: 1 chão e construções; 16 (antigo corrimão, livre); 32 Enfumados; 64 cenário (árvores,
+## rochas, ruínas, lagos). Jogadores, vigias e Enfumados batem em tudo; os colossos só no chão e nas construções.
 const CAMADA_CORRIMAO := 16
 const NINHO_RAIO := 26.0
 const NINHOS := [
-	{"nome": "Garganta dos Ecos", "de": 0, "giro": 25.0, "cor": Color(0.4, 0.42, 0.36), "recursos": {"pedra": 14, "madeira": 8, "sal": 2}, "guardas": ["bruto", "cuspidor", "enfumado", "enfumado"], "loot": {"pedra": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
-	{"nome": "Campo de Cinzas", "de": 1, "giro": 25.0, "cor": Color(0.45, 0.42, 0.4), "recursos": {"pedra": 8, "madeira": 6, "sal": 4}, "guardas": ["bruto", "bruto", "rastejante", "rastejante"], "loot": {"brasa": Vector2i(8, 14), "sal": Vector2i(2, 4)}},
-	{"nome": "Mirante do Vento", "de": 2, "giro": 25.0, "cor": Color(0.36, 0.5, 0.34), "recursos": {"madeira": 18, "pedra": 6}, "guardas": ["cuspidor", "cuspidor", "rastejante", "enfumado"], "loot": {"madeira": Vector2i(12, 20), "brasa": Vector2i(4, 8)}},
-	{"nome": "Lagoa Seca", "de": 3, "giro": 25.0, "cor": Color(0.55, 0.52, 0.42), "recursos": {"sal": 10, "pedra": 8}, "guardas": ["bruto", "cuspidor", "cuspidor", "enfumado"], "loot": {"sal": Vector2i(5, 9), "brasa": Vector2i(4, 8)}},
+	{"nome": "Garganta dos Ecos", "de": 0, "giro": 25.0, "bioma": "canion", "recursos": {"pedra": 14, "madeira": 8, "sal": 2}, "guardas": ["bruto", "cuspidor", "enfumado", "enfumado"], "loot": {"pedra": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
+	{"nome": "Campo de Cinzas", "de": 1, "giro": 25.0, "bioma": "cinzas", "recursos": {"pedra": 8, "madeira": 6, "sal": 4}, "guardas": ["bruto", "bruto", "rastejante", "rastejante"], "loot": {"brasa": Vector2i(8, 14), "sal": Vector2i(2, 4)}},
+	{"nome": "Geleira do Vento", "de": 2, "giro": 25.0, "bioma": "gelo", "recursos": {"pedra": 10, "madeira": 8, "sal": 4}, "guardas": ["cuspidor", "cuspidor", "rastejante", "enfumado"], "loot": {"sal": Vector2i(4, 8), "brasa": Vector2i(4, 8)}},
+	{"nome": "Charco do Lodo", "de": 3, "giro": 25.0, "bioma": "charco", "recursos": {"madeira": 12, "sal": 6, "pedra": 4}, "guardas": ["bruto", "cuspidor", "cuspidor", "enfumado"], "loot": {"madeira": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
 ]
 
-## Chapadas de fora, ligadas à vila por pontes. Cada uma tem recursos, um baú e um acampamento.
+## Regiões de fora, ligadas à vila por trilhas de terra. Cada uma tem recursos, um baú e um acampamento.
 const AREAS := [
-	{"nome": "Bosque Alto", "angulo": 45.0, "cor": Color(0.3, 0.5, 0.28), "recursos": {"madeira": 22, "pedra": 3}, "guardas": ["rastejante", "rastejante"], "loot": {"madeira": Vector2i(8, 14), "brasa": Vector2i(1, 3)}},
-	{"nome": "Pedreira Rachada", "angulo": 135.0, "cor": Color(0.47, 0.45, 0.4), "recursos": {"pedra": 16, "madeira": 3}, "guardas": ["enfumado", "enfumado", "bruto"], "loot": {"pedra": Vector2i(8, 14), "brasa": Vector2i(2, 4)}},
-	{"nome": "Salinas", "angulo": 225.0, "cor": Color(0.6, 0.57, 0.56), "recursos": {"sal": 10, "pedra": 4}, "guardas": ["enfumado", "enfumado", "cuspidor", "cuspidor"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
-	{"nome": "Ruína do Sino Velho", "angulo": 315.0, "cor": Color(0.38, 0.44, 0.32), "recursos": {"madeira": 5, "pedra": 5, "sal": 3}, "guardas": ["bruto", "rastejante", "rastejante", "cuspidor"], "loot": {"brasa": Vector2i(6, 12), "sal": Vector2i(1, 4)}},
+	{"nome": "Bosque Alto", "angulo": 45.0, "bioma": "bosque", "recursos": {"madeira": 22, "pedra": 3}, "guardas": ["rastejante", "rastejante"], "loot": {"madeira": Vector2i(8, 14), "brasa": Vector2i(1, 3)}},
+	{"nome": "Pedreira Rachada", "angulo": 135.0, "bioma": "pedreira", "recursos": {"pedra": 16, "madeira": 3}, "guardas": ["enfumado", "enfumado", "bruto"], "loot": {"pedra": Vector2i(8, 14), "brasa": Vector2i(2, 4)}},
+	{"nome": "Salinas", "angulo": 225.0, "bioma": "salinas", "recursos": {"sal": 10, "pedra": 4}, "guardas": ["enfumado", "enfumado", "cuspidor", "cuspidor"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
+	{"nome": "Ruína do Sino Velho", "angulo": 315.0, "bioma": "campina", "recursos": {"madeira": 5, "pedra": 5, "sal": 3}, "guardas": ["bruto", "rastejante", "rastejante", "cuspidor"], "loot": {"brasa": Vector2i(6, 12), "sal": Vector2i(1, 4)}},
 ]
+
+## Terra contínua: um disco grande de chão firme, com a vila no meio e um bioma em volta de cada
+## área e ninho, que acaba em penhascos sobre a Névoa Funda.
+const MAPA_RAIO := 265.0
+const LARGURA_TRILHA := 4.5
+## Cada bioma: cor do chão, enfeites grandes (com colisão) e miúdos, e quantos por m².
+const BIOMAS := {
+	"vila": {"chao": Color(0.33, 0.46, 0.26)},
+	"bosque": {"chao": Color(0.2, 0.37, 0.17), "densidade": 0.026,
+		"grandes": ["natureza/tree_pineTallA", "natureza/tree_pineTallB", "natureza/tree_pineRoundC", "natureza/tree_default", "natureza/tree_oak", "natureza/tree_tall"],
+		"miudos": ["natureza/grass_large", "natureza/plant_bush", "natureza/mushroom_red", "natureza/flower_purpleA", "natureza/stump_old", "natureza/log"]},
+	"pedreira": {"chao": Color(0.5, 0.47, 0.42), "densidade": 0.006,
+		"grandes": ["natureza/rock_tallA", "natureza/rock_tallB", "natureza/rock_largeA", "natureza/rock_largeC", "natureza/stone_tallB"],
+		"miudos": ["natureza/rock_smallA", "natureza/rock_smallFlatA", "natureza/stone_smallC", "natureza/grass"]},
+	"salinas": {"chao": Color(0.83, 0.81, 0.76), "densidade": 0.003,
+		"grandes": ["natureza/rock_largeB", "natureza/stone_largeC", "natureza/cactus_tall"],
+		"miudos": ["natureza/stone_smallFlatA", "natureza/stone_smallFlatB", "natureza/rock_smallFlatC", "natureza/cactus_short"]},
+	"campina": {"chao": Color(0.42, 0.52, 0.29), "densidade": 0.004,
+		"grandes": ["natureza/tree_oak", "natureza/tree_fat", "natureza/statue_columnDamaged", "natureza/tree_default_fall"],
+		"miudos": ["natureza/flower_yellowB", "natureza/flower_redA", "natureza/grass_leafs", "natureza/grass_large", "natureza/plant_bushSmall"]},
+	"canion": {"chao": Color(0.62, 0.42, 0.29), "densidade": 0.008,
+		"grandes": ["natureza/rock_tallE", "natureza/rock_tallG", "natureza/rock_tallI", "natureza/stone_tallD", "natureza/cactus_tall"],
+		"miudos": ["natureza/rock_smallB", "natureza/rock_smallG", "natureza/cactus_short", "natureza/grass"]},
+	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.22, 0.19, 0.19, 0.55),
+		"grandes": ["natureza/tree_thin_dark", "natureza/tree_simple_dark", "natureza/rock_tallC", "natureza/stump_oldTall"],
+		"miudos": ["natureza/rock_smallC", "natureza/stone_smallD", "natureza/stump_round", "natureza/log"]},
+	"gelo": {"chao": Color(0.86, 0.9, 0.95), "densidade": 0.012, "tinta": Color(0.88, 0.94, 1.0, 0.6),
+		"grandes": ["natureza/tree_pineTallC", "natureza/tree_pineRoundD", "natureza/tree_pineDefaultA", "natureza/rock_tallH", "natureza/stone_tallF"],
+		"miudos": ["natureza/rock_smallE", "natureza/stone_smallH", "natureza/tree_pineSmallA", "natureza/tree_pineSmallC"]},
+	"charco": {"chao": Color(0.27, 0.33, 0.22), "densidade": 0.016,
+		"grandes": ["natureza/tree_fat_darkh", "natureza/tree_detailed_dark", "natureza/tree_blocks_dark", "natureza/stump_squareDetailedWide"],
+		"miudos": ["natureza/mushroom_tanGroup", "natureza/mushroom_redTall", "natureza/hanging_moss", "natureza/plant_flatTall", "natureza/grass_leafsLarge"]},
+}
 
 ## Composição das ondas: [tipo, noite em que começa a aparecer, peso].
 const WAVE_MIX := [["enfumado", 1, 5], ["rastejante", 1, 2], ["cuspidor", 2, 2], ["bruto", 3, 1], ["pavio", 6, 1]]
@@ -159,13 +191,15 @@ var day := 1
 var spawn_queue := 0
 var spawn_timer := 0.0
 var state := "playing"  # playing, lost, won
-var plateaus: Array = []  # [{"centro": Vector3, "raio": float, "nome": String}]
+var plateaus: Array = []  # regiões (biomas): [{"centro": Vector3, "raio": float, "nome": String, "bioma": String}]
 ## Chapadas de fora (as 4 primeiras e os 4 ninhos), com centro, raio, recursos, guardas e baú.
 var regioes: Array = []
-## Pontas das pontes na borda de cada chapada (para não pôr pedras no caminho).
+## Pontas das trilhas de terra (para não pôr pedras no caminho).
 var pontas: Array[Vector3] = []
-## Pontes, como pares [início, fim] (para o mapa).
+## Trilhas de terra, como pares [início, fim] (para o mapa e para não pôr nada em cima).
 var pontes: Array = []
+## Lagos, como pares [centro, raio].
+var lagos: Array = []
 ## Ninho de onde sobe o colosso desta noite (índice em NINHOS).
 var ninho_atual := -1
 var chests: Array = []
@@ -401,10 +435,10 @@ func _build_environment() -> void:
 	sun.light_color = Color(1.0, 0.93, 0.82)
 	add_child(sun)
 
-	# o mar de névoa (Névoa Funda) abaixo das chapadas
+	# o mar de névoa (Névoa Funda) em volta e abaixo da terra
 	var mist := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(700, 700)
+	plane.size = Vector2(1100, 1100)
 	mist.mesh = plane
 	mist_mat = StandardMaterial3D.new()
 	mist_mat.albedo_color = DAY_MIST
@@ -514,67 +548,183 @@ func _sufocar(delta: float) -> void:
 			Rede.aviso.rpc_id(p.peer_id, aviso, false, 0.0)
 
 
-func _add_plateau(center: Vector3, radius: float, grass: Color, nome: String) -> void:
-	var ground := StaticBody3D.new()
-	add_child(ground)
-	ground.position = center
-	var shape := CylinderShape3D.new()
-	shape.radius = radius
-	shape.height = 30.0
-	Util.collider(ground, shape, Vector3(0, -15, 0))
-	Util.mesh(ground, Util.cyl(radius, radius * 0.7, 30.0, 48), Color(0.52, 0.42, 0.33), Vector3(0, -15.05, 0))
-	Util.mesh(ground, Util.cyl(radius, radius, 0.1, 48), grass, Vector3(0, -0.05, 0))
-	plateaus.append({"centro": center, "raio": radius, "nome": nome})
+## Chão contínuo: um só colisor (cilindro) e uma malha em grade pintada pelo bioma de cada ponto.
+func _montar_chao() -> void:
+	var chao := StaticBody3D.new()
+	chao.name = "Chao"
+	add_child(chao)
+	var forma := CylinderShape3D.new()
+	forma.radius = MAPA_RAIO
+	forma.height = 30.0
+	Util.collider(chao, forma, Vector3(0, -15, 0))
+	# encosta de pedra por baixo da beira, até sumir na névoa
+	Util.mesh(chao, Util.cyl(MAPA_RAIO, MAPA_RAIO * 0.82, 40.0, 160), Color(0.47, 0.39, 0.32), Vector3(0, -20.08, 0))
+	var ruido := FastNoiseLite.new()
+	ruido.seed = semente
+	ruido.frequency = 0.03
+	var passo := 4.0
+	var n := int(ceil(MAPA_RAIO / passo)) + 1
+	var lado := 2 * n + 1
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for iz in range(-n, n + 1):
+		for ix in range(-n, n + 1):
+			var p := Vector3(ix * passo, 0, iz * passo)
+			if p.length() > MAPA_RAIO:
+				p = p.normalized() * MAPA_RAIO
+			st.set_normal(Vector3.UP)
+			st.set_color(cor_do_chao(p, ruido))
+			st.add_vertex(p)
+	for iz in range(0, lado - 1):
+		for ix in range(0, lado - 1):
+			var x0 := (ix - n) * passo
+			var z0 := (iz - n) * passo
+			# quadrado da grade com algum canto dentro do mapa
+			var dentro := false
+			for c in [Vector2(x0, z0), Vector2(x0 + passo, z0), Vector2(x0, z0 + passo), Vector2(x0 + passo, z0 + passo)]:
+				if c.length() <= MAPA_RAIO:
+					dentro = true
+			if not dentro:
+				continue
+			var a := iz * lado + ix
+			var b := a + 1
+			var c2 := a + lado
+			var d := c2 + 1
+			for i in [a, b, c2, b, d, c2]:
+				st.add_index(i)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.95
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	chao.add_child(mi)
 
 
-## Liga duas chapadas com uma ponte de borda a borda.
-func _ligar(a: Vector3, ra: float, b: Vector3, rb: float) -> void:
-	var dir := (b - a).normalized()
-	var p1 := a + dir * (ra - 1.0)
-	var p2 := b - dir * (rb - 1.0)
-	_add_bridge(p1, p2)
-	pontas.append(a + dir * ra)
-	pontas.append(b - dir * rb)
-	pontes.append([p1, p2])
+## Cor de um ponto do chão: mistura suave dos biomas vizinhos, com manchas de ruído.
+func cor_do_chao(p: Vector3, ruido: FastNoiseLite = null) -> Color:
+	var dists: Array = []
+	var dmin := INF
+	for i in range(1, plateaus.size()):
+		var d := Util.flat_dist(p, plateaus[i]["centro"])
+		dists.append(d)
+		dmin = minf(dmin, d)
+	var soma := Color(0, 0, 0, 0)
+	var total := 0.0
+	for i in dists.size():
+		var w := exp(-(float(dists[i]) - dmin) / 9.0)
+		var cor: Color = BIOMAS[plateaus[i + 1]["bioma"]]["chao"]
+		soma += cor * w
+		total += w
+	var c := soma / total
+	var dv := Util.flat_dist(p, Vector3.ZERO)
+	c = c.lerp(BIOMAS["vila"]["chao"], clampf((PLATEAU_RADIUS + 8.0 - dv) / 12.0, 0.0, 1.0))
+	if ruido != null:
+		c = c * (0.88 + 0.24 * (ruido.get_noise_2d(p.x, p.z) * 0.5 + 0.5))
+	# terra mais seca perto da beira
+	c = c.lerp(Color(0.45, 0.38, 0.31), clampf((dv - (MAPA_RAIO - 7.0)) / 7.0, 0.0, 1.0))
+	c.a = 1.0
+	return c
 
 
-## Ponte de tábuas com corrimão (o corrimão impede cair pelos lados; colossos passam por cima dele).
-func _add_bridge(from: Vector3, to: Vector3) -> void:
-	var dir := to - from
+## Trilha de terra batida entre dois pontos (é por elas que vêm o Tobias e os colossos).
+func _trilha(de: Vector3, ate: Vector3) -> void:
+	var dir := ate - de
 	dir.y = 0.0
-	var length := dir.length()
-	var bridge := StaticBody3D.new()
-	add_child(bridge)
-	bridge.position = (from + to) / 2.0
-	bridge.rotation.y = atan2(-dir.z, dir.x)
-	var deck := BoxShape3D.new()
-	deck.size = Vector3(length, 0.4, LARGURA_PONTE)
-	Util.collider(bridge, deck, Vector3(0, -0.2, 0))
-	var planks := int(length / 0.6)
-	for i in planks:
-		var x := -length / 2.0 + 0.3 + i * 0.6
-		var shade := 0.9 + 0.1 * float(i % 3)
-		Util.mesh(bridge, Util.box(Vector3(0.55, 0.15, LARGURA_PONTE)), Color(0.5, 0.36, 0.22) * shade, Vector3(x, -0.07, 0))
-	var meia := LARGURA_PONTE / 2.0
-	var corrimao := StaticBody3D.new()
-	corrimao.collision_layer = CAMADA_CORRIMAO
-	bridge.add_child(corrimao)
-	for side in [-1.0, 1.0]:
-		var rail := BoxShape3D.new()
-		rail.size = Vector3(length, 1.2, 0.2)
-		Util.collider(corrimao, rail, Vector3(0, 0.6, meia * side))
-		Util.mesh(bridge, Util.box(Vector3(length, 0.1, 0.1)), Color(0.4, 0.28, 0.17), Vector3(0, 1.0, meia * side))
-		var posts := int(length / 3.0) + 1
-		for i in posts:
-			var x := -length / 2.0 + length * i / float(maxi(posts - 1, 1))
-			Util.mesh(bridge, Util.box(Vector3(0.15, 1.1, 0.15)), Color(0.4, 0.28, 0.17), Vector3(x, 0.5, meia * side))
+	var comp := dir.length()
+	var t := Util.mesh(self, Util.box(Vector3(comp, 0.04, LARGURA_TRILHA)), Color(0.5, 0.4, 0.29), (de + ate) / 2.0 + Vector3(0, 0.02, 0))
+	t.rotation.y = atan2(-dir.z, dir.x)
+	t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# pedras de calçamento soltas pela trilha
+	var lado := Vector3(-dir.z, 0, dir.x).normalized()
+	var pedras: Array = []
+	var k := 6.0
+	while k < comp - 4.0:
+		var pos := de + dir.normalized() * k + lado * rng.randf_range(-1.6, 1.6)
+		pedras.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.6, 2.4)), pos))
+		k += rng.randf_range(3.0, 6.0)
+	Modelos.multi(self, "natureza/path_stone", pedras)
+	pontas.append(de)
+	pontas.append(ate)
+	pontes.append([de, ate])
+
+
+## Distância de um ponto à trilha mais próxima.
+func dist_trilha(pos: Vector3) -> float:
+	var melhor := INF
+	var p := Vector2(pos.x, pos.z)
+	for t in pontes:
+		var a := Vector2(t[0].x, t[0].z)
+		var b := Vector2(t[1].x, t[1].z)
+		var ab := b - a
+		var k := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+		melhor = minf(melhor, p.distance_to(a + ab * k))
+	return melhor
+
+
+## Lago com margem; não dá para entrar (colisão de cenário), mas dá para pescar da beira.
+func _lago(centro: Vector3, raio: float, com_folhas := false) -> void:
+	var no := StaticBody3D.new()
+	no.collision_layer = 64
+	add_child(no)
+	no.position = centro
+	Util.mesh(no, Util.cyl(raio + 1.0, raio + 1.0, 0.03, 40), Color(0.36, 0.3, 0.22), Vector3(0, 0.015, 0))
+	var agua := MeshInstance3D.new()
+	agua.mesh = Util.cyl(raio, raio, 0.04, 40)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.22, 0.42, 0.52, 0.88)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.08
+	m.metallic = 0.25
+	agua.material_override = m
+	agua.position = Vector3(0, 0.04, 0)
+	no.add_child(agua)
+	var forma := CylinderShape3D.new()
+	forma.radius = raio - 0.4
+	forma.height = 3.0
+	Util.collider(no, forma, Vector3(0, 1.5, 0))
+	var juncos: Array = []
+	for i in int(raio * 2.0):
+		var a := rng.randf() * TAU
+		var pos := centro + Vector3(cos(a), 0, sin(a)) * (raio + rng.randf_range(0.2, 0.9))
+		juncos.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(2.0, 3.2)), pos))
+	Modelos.multi(self, "natureza/grass_leafsLarge", juncos)
+	if com_folhas:
+		var folhas: Array = []
+		for i in int(raio):
+			var a := rng.randf() * TAU
+			var pos := centro + Vector3(cos(a), 0.07, sin(a)) * rng.randf_range(0.5, raio - 1.0)
+			folhas.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 2.5), pos))
+		Modelos.multi(self, "natureza/lily_large", folhas)
+	lagos.append([centro, raio])
+
+
+func em_lago(pos: Vector3, folga: float = 0.0) -> bool:
+	for l in lagos:
+		if Util.flat_dist(pos, l[0]) < float(l[1]) + folga:
+			return true
+	return false
+
+
+## Poço de Névoa no meio do ninho: é dele que o colosso sobe.
+func _poco_de_nevoa(centro: Vector3, ida: Vector3) -> void:
+	Util.mesh(self, Util.cyl(6.0, 6.0, 0.03, 40), Color(0.16, 0.15, 0.19), centro + Vector3(0, 0.02, 0))
+	var veu := Util.mesh(self, Util.cyl(4.6, 4.6, 0.05, 40), Color(0.75, 0.78, 0.9), centro + Vector3(0, 0.12, 0), 0.6)
+	veu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var rochas: Array = []
+	for i in 14:
+		var a := TAU * i / 14.0
+		var d := Vector3(cos(a), 0, sin(a))
+		if d.dot(ida) > 0.8:
+			continue  # abertura para o lado da trilha
+		rochas.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(2.4, 3.6)), centro + d * 7.0))
+	Modelos.multi(self, "natureza/rock_tallF", rochas)
 
 
 func _build_world() -> void:
-	_add_plateau(Vector3.ZERO, PLATEAU_RADIUS, Color(0.3, 0.44, 0.25), "Vila do Sino-Brasa")
-	# terreiro de terra batida ao redor do sino
-	Util.mesh(self, Util.cyl(9.0, 9.0, 0.02, 32), Color(0.55, 0.45, 0.32), Vector3(0, 0.01, 0))
-
+	plateaus.clear()
+	plateaus.append({"centro": Vector3.ZERO, "raio": PLATEAU_RADIUS, "nome": "Vila do Sino-Brasa", "bioma": "vila"})
 	regioes.clear()
 	for area in AREAS:
 		var r: Dictionary = area.duplicate()
@@ -592,20 +742,35 @@ func _build_world() -> void:
 		r["ninho"] = true
 		regioes.append(r)
 	for r in regioes:
+		plateaus.append({"centro": r["centro"], "raio": r["raio"], "nome": r["nome"], "bioma": r["bioma"]})
+	_montar_chao()
+	# terreiro de terra batida ao redor do sino e a praça da vila
+	Util.mesh(self, Util.cyl(9.0, 9.0, 0.02, 32), Color(0.55, 0.45, 0.32), Vector3(0, 0.03, 0))
+
+	lagos.clear()
+	_lago(Vector3(0, 0, 47.0), 6.0)
+	for r in regioes:
 		var center: Vector3 = r["centro"]
 		var dir: Vector3 = r["dir"]
-		_add_plateau(center, r["raio"], r["cor"], r["nome"])
+		var lado := Vector3(-dir.z, 0, dir.x)
 		if r.has("ninho"):
 			var origem: Dictionary = regioes[r["de"]]
-			_ligar(origem["centro"], OUTER_RADIUS, center, NINHO_RAIO)
+			var ida: Vector3 = (origem["centro"] - center).normalized()
+			_trilha(origem["centro"] + ida * 5.0, center + ida * 7.0)
+			_poco_de_nevoa(center, ida)
 		else:
-			_ligar(Vector3.ZERO, PLATEAU_RADIUS, center, OUTER_RADIUS)
+			_trilha(dir * (MURO_RAIO + 0.5), center - dir * 5.0)
+			_lago(center + lado * 27.0 - dir * 6.0, 6.5 if r["bioma"] != "salinas" else 5.0)
 			var sign_node := Node3D.new()
 			add_child(sign_node)
-			sign_node.position = dir * (PLATEAU_RADIUS - 2.5)
+			sign_node.position = dir * (PLATEAU_RADIUS + 2.0) + lado * 3.4
 			Util.sign_label(sign_node, r["nome"], Vector3(0, 2.2, 0))
 			Util.mesh(sign_node, Util.box(Vector3(0.15, 1.6, 0.15)), Color(0.4, 0.28, 0.17), Vector3(0, 0.8, 0))
-		# baú no lado de lá da chapada
+		if r["bioma"] == "charco":
+			for k in 3:
+				var a := rng.randf() * TAU
+				_lago(center + Vector3(cos(a), 0, sin(a)) * rng.randf_range(20.0, 30.0), rng.randf_range(3.5, 5.0), true)
+		# baú no lado de lá da região
 		var chest = ChestScript.new()
 		chest.loot = r["loot"]
 		add_child(chest)
@@ -615,13 +780,13 @@ func _build_world() -> void:
 		if r["nome"] == "Ruína do Sino Velho":
 			_build_ruins(center)
 
-	# chapadas distantes, só cenário
-	for i in 11:
-		var a := TAU * i / 11.0 + rng.randf_range(-0.15, 0.15)
-		var dist := rng.randf_range(270.0, 360.0)
-		var r := rng.randf_range(14.0, 32.0)
+	# chapadas distantes, além da Névoa Funda: só cenário
+	for i in 13:
+		var a := TAU * i / 13.0 + rng.randf_range(-0.12, 0.12)
+		var dist := rng.randf_range(345.0, 440.0)
+		var r := rng.randf_range(18.0, 38.0)
 		var h := rng.randf_range(30.0, 50.0)
-		var top := rng.randf_range(-6.0, 6.0)
+		var top := rng.randf_range(-4.0, 8.0)
 		var deco := Node3D.new()
 		add_child(deco)
 		deco.position = Vector3(cos(a) * dist, top - h / 2.0, sin(a) * dist)
@@ -668,17 +833,15 @@ func _scatter_resources() -> void:
 	placed.append(altar.global_position)
 	for c in chests:
 		placed.append(c.global_position)
-	for q in pontas:
-		placed.append(q)
 	for r in regioes:
 		placed.append(r["centro"])
 	_scatter_on(Vector3.ZERO, 10.0, PLATEAU_RADIUS - 3.0, {"madeira": 24, "pedra": 12}, placed)
 	for r in regioes:
-		# chapadas maiores: um pouco mais de recursos do que a lista pede
+		# regiões grandes: um pouco mais de recursos do que a lista pede, espalhados pelo bioma
 		var mais := {}
 		for k in r["recursos"]:
 			mais[k] = int(ceil(int(r["recursos"][k]) * 1.6))
-		_scatter_on(r["centro"], 4.0, float(r["raio"]) - 2.5, mais, placed)
+		_scatter_on(r["centro"], 9.0 if r.has("ninho") else 4.0, float(r["raio"]) + 6.0, mais, placed)
 
 
 func _scatter_on(center: Vector3, min_r: float, max_r: float, counts: Dictionary, placed: Array[Vector3]) -> void:
@@ -691,6 +854,8 @@ func _scatter_on(center: Vector3, min_r: float, max_r: float, counts: Dictionary
 			var d := rng.randf_range(min_r, max_r)
 			var pos := center + Vector3(cos(a) * d, 0, sin(a) * d)
 			if center == Vector3.ZERO and absf(d - MURO_RAIO) < 2.5:
+				continue
+			if em_lago(pos, 2.0) or (center != Vector3.ZERO and dist_trilha(pos) < 4.0):
 				continue
 			var ok := true
 			for p in placed:
@@ -707,14 +872,36 @@ func _scatter_on(center: Vector3, min_r: float, max_r: float, counts: Dictionary
 			n += 1
 
 
-## Cenário sem colisão: tendas e fogueiras da vila, capim, flores e pedras nas chapadas.
+## Grade de ocupação para espalhar o cenário sem cair em cima de nada (células de 6 m).
+var _ocupado := {}
+
+
+func _marcar(pos: Vector3) -> void:
+	var k := Vector2i(floori(pos.x / 6.0), floori(pos.z / 6.0))
+	if not _ocupado.has(k):
+		_ocupado[k] = []
+	_ocupado[k].append(pos)
+
+
+func _livre(pos: Vector3, folga: float) -> bool:
+	var k := Vector2i(floori(pos.x / 6.0), floori(pos.z / 6.0))
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			for q in _ocupado.get(k + Vector2i(dx, dz), []):
+				if Util.flat_dist(q, pos) < folga:
+					return false
+	return true
+
+
+## Cenário: tendas e fogueiras da vila, e por toda a terra os enfeites de cada bioma (árvores e rochas
+## grandes com colisão; capim, flores e pedrinhas sem). Tudo em MultiMesh para ficar leve.
 func _decorate() -> void:
-	var livres: Array[Vector3] = []
+	_ocupado.clear()
 	for n in get_tree().get_nodes_in_group("hittable"):
-		livres.append(n.global_position)
+		_marcar(n.global_position)
 	for n in [forge, altar, ilda, voz, tobias, pipa, quadro] + chests:
-		livres.append(n.global_position)
-	# acampamento da vila nos quatro pontos cardeais (as pontes ficam nas diagonais)
+		_marcar(n.global_position)
+	# acampamento da vila nos quatro pontos cardeais (as trilhas saem nas diagonais)
 	var tendas := [Vector3(0, 0, -14), Vector3(14, 0, 0), Vector3(-14, 0, 0), Vector3(0, 0, 15)]
 	for t in tendas:
 		var dir: Vector3 = t.normalized()
@@ -725,49 +912,90 @@ func _decorate() -> void:
 		Fx.embers(self, fogo + Vector3(0, 0.3, 0), 0.3, 4)
 		Modelos.add(self, "sobrevivencia/barrel", 3.0, t + dir.cross(Vector3.UP) * -2.6, rng.randf() * TAU)
 		Modelos.add(self, "sobrevivencia/box-large", 3.0, t + dir.cross(Vector3.UP) * -2.4 - dir * 1.2, rng.randf() * TAU)
-		livres.append(t)
-		livres.append(fogo)
-	# acampamentos dos guardas nas chapadas de fora
+		_marcar(t)
+		_marcar(fogo)
+	# acampamentos dos guardas nas regiões de fora
 	for r in regioes:
 		var center: Vector3 = r["centro"]
 		Modelos.add(self, "natureza/tent_detailedClosed", 3.2, center + Vector3(-3.5, 0, -2.5), rng.randf() * TAU)
 		Modelos.add(self, "natureza/campfire_stones", 3.0, center + Vector3(-1.0, 0, -1.0))
-	# capim, flores, cogumelos e pedrinhas
-	var miudos := ["natureza/grass", "natureza/grass_large", "natureza/grass_leafs", "natureza/flower_redA", "natureza/flower_yellowB", "natureza/flower_purpleA", "natureza/mushroom_red", "natureza/mushroom_tanGroup", "natureza/stone_smallB", "natureza/plant_bushSmall"]
-	var secos := ["natureza/stone_smallA", "natureza/stone_smallC", "natureza/stone_smallFlatA", "natureza/rock_smallB", "natureza/grass"]
-	for pl in plateaus:
-		var centro: Vector3 = pl["centro"]
-		var raio: float = pl["raio"]
-		var lista: Array = secos if pl["nome"] == "Salinas" or pl["nome"] == "Pedreira Rachada" else miudos
-		var quantos := int(raio * raio * 0.08)
-		for k in quantos:
-			var a := rng.randf() * TAU
-			var d := sqrt(rng.randf()) * (raio - 1.5)
-			var pos := centro + Vector3(cos(a) * d, 0, sin(a) * d)
-			if centro == Vector3.ZERO and (d < 9.5 or absf(d - MURO_RAIO) < 1.8):
+	# capim e flores dentro da vila
+	var miudos_vila := ["natureza/grass", "natureza/grass_large", "natureza/grass_leafs", "natureza/flower_redA", "natureza/flower_yellowB", "natureza/flower_purpleA", "natureza/plant_bushSmall"]
+	var por_modelo := {}
+	for k in 300:
+		var a := rng.randf() * TAU
+		var d := sqrt(rng.randf()) * (PLATEAU_RADIUS + 10.0)
+		var pos := Vector3(cos(a) * d, 0, sin(a) * d)
+		if d < 9.5 or absf(d - MURO_RAIO) < 1.8 or em_lago(pos, 1.0) or dist_trilha(pos) < 2.4 or not _livre(pos, 1.6):
+			continue
+		_juntar(por_modelo, [miudos_vila[rng.randi() % miudos_vila.size()], Color.WHITE], pos, rng.randf_range(2.5, 4.0))
+	# enfeites de cada bioma, pela terra toda
+	var colisao := StaticBody3D.new()
+	colisao.name = "Cenario"
+	colisao.collision_layer = 64
+	add_child(colisao)
+	var area_total := PI * MAPA_RAIO * MAPA_RAIO
+	for k in int(area_total * 0.045):
+		var a := rng.randf() * TAU
+		var d := sqrt(rng.randf()) * (MAPA_RAIO - 3.0)
+		if d < PLATEAU_RADIUS + 8.0:
+			continue
+		var pos := Vector3(cos(a) * d, 0, sin(a) * d)
+		var pl = plateau_at(pos)
+		if pl == null:
+			continue
+		var b: Dictionary = BIOMAS[pl["bioma"]]
+		var tinta: Color = b.get("tinta", Color.WHITE)
+		var grande := rng.randf() < float(b["densidade"]) * 30.0 and d > PLATEAU_RADIUS + 26.0
+		if grande:
+			if dist_trilha(pos) < LARGURA_TRILHA + 1.5 or em_lago(pos, 2.5) or not _livre(pos, 3.2):
 				continue
-			var perto := false
-			for q in livres:
-				if Util.flat_dist(q, pos) < 1.6:
-					perto = true
-					break
-			if perto:
+			var perto_centro := false
+			for r in regioes:
+				if Util.flat_dist(pos, r["centro"]) < 12.0:
+					perto_centro = true
+			if perto_centro:
 				continue
-			Modelos.add(self, lista[rng.randi() % lista.size()], rng.randf_range(2.5, 4.0), pos, rng.randf() * TAU)
-		# pedras grandes na borda, para a chapada ter contorno (menos onde chegam as pontes)
-		var passos := int(raio * 0.9)
-		for k in passos:
-			var a := TAU * k / passos + rng.randf_range(-0.05, 0.05)
-			var borda := centro + Vector3(cos(a), 0, sin(a)) * raio
-			var na_ponte := false
-			for ponta in pontas:
-				if Util.flat_dist(borda, ponta) < 6.0:
-					na_ponte = true
-			if na_ponte or rng.randf() < 0.35:
+			var lista: Array = b["grandes"]
+			var modelo: String = lista[rng.randi() % lista.size()]
+			var esc := rng.randf_range(2.6, 4.2) if modelo.contains("tree") else rng.randf_range(2.0, 3.4)
+			_juntar(por_modelo, [modelo, tinta], pos, esc)
+			var col := CylinderShape3D.new()
+			col.radius = 0.45 if modelo.contains("tree") or modelo.contains("stump") else 0.3 * esc
+			col.height = 3.0
+			Util.collider(colisao, col, pos + Vector3(0, 1.5, 0))
+			_marcar(pos)
+		else:
+			if dist_trilha(pos) < 2.4 or em_lago(pos, 0.6) or not _livre(pos, 1.4):
 				continue
-			var pos := centro + Vector3(cos(a), 0, sin(a)) * (raio - 0.6)
-			var nome_r: String = ["natureza/rock_tallC", "natureza/rock_tallE", "natureza/rock_largeE", "natureza/rock_tallG"][rng.randi() % 4]
-			Modelos.add(self, nome_r, rng.randf_range(2.0, 3.2), pos, rng.randf() * TAU)
+			var lista2: Array = b["miudos"]
+			_juntar(por_modelo, [lista2[rng.randi() % lista2.size()], tinta], pos, rng.randf_range(2.2, 3.6))
+	# penhascos na beira do mapa (menos nas pontas das trilhas, que não chegam lá)
+	var passos := int(TAU * MAPA_RAIO / 7.0)
+	for k in passos:
+		if rng.randf() < 0.3:
+			continue
+		var a := TAU * k / passos + rng.randf_range(-0.01, 0.01)
+		var pos := Vector3(cos(a), 0, sin(a)) * (MAPA_RAIO - 1.2)
+		var pl2 = plateau_at(pos * 0.99)
+		var tinta2: Color = BIOMAS[pl2["bioma"]].get("tinta", Color.WHITE) if pl2 != null else Color.WHITE
+		_juntar(por_modelo, [["natureza/rock_tallC", "natureza/rock_tallE", "natureza/rock_largeE", "natureza/rock_tallG"][rng.randi() % 4], tinta2], pos, rng.randf_range(2.6, 4.2))
+	for chave in por_modelo:
+		Modelos.multi(self, chave[0], por_modelo[chave], chave[1])
+	# brasas acesas pelo Campo de Cinzas
+	for r in regioes:
+		if r["bioma"] == "cinzas":
+			for k in 10:
+				var a := rng.randf() * TAU
+				var pos: Vector3 = r["centro"] + Vector3(cos(a), 0, sin(a)) * rng.randf_range(10.0, 40.0)
+				Util.mesh(self, Util.cyl(0.7, 0.9, 0.06, 10), Color(1.0, 0.32, 0.06), pos + Vector3(0, 0.03, 0), 0.7)
+				Fx.embers(self, pos + Vector3(0, 0.2, 0), 0.6, 5)
+
+
+func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float) -> void:
+	if not por_modelo.has(chave):
+		por_modelo[chave] = []
+	por_modelo[chave].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * esc), pos))
 
 
 ## Recoloca os guardas que faltam em cada acampamento (chamado no início e a cada amanhecer).
@@ -794,12 +1022,22 @@ func _populate_camps() -> void:
 			guards.append({"area": i, "tipo": wanted[j], "no": e})
 
 
-## Em que chapada fica este ponto (ou null se estiver fora de todas, por exemplo numa ponte).
+## Em que região (bioma) fica este ponto: a vila no meio, senão a área ou ninho mais perto.
+## null fora do mapa (na Névoa Funda) ou dentro de um lago.
 func plateau_at(pos: Vector3) -> Variant:
-	for pl in plateaus:
-		if Util.flat_dist(pos, pl["centro"]) <= float(pl["raio"]):
-			return pl
-	return null
+	var dv := Util.flat_dist(pos, Vector3.ZERO)
+	if dv > MAPA_RAIO or plateaus.is_empty() or em_lago(pos):
+		return null
+	if dv <= PLATEAU_RADIUS:
+		return plateaus[0]
+	var melhor = null
+	var dmin := INF
+	for i in range(1, plateaus.size()):
+		var d := Util.flat_dist(pos, plateaus[i]["centro"])
+		if d < dmin:
+			dmin = d
+			melhor = plateaus[i]
+	return melhor
 
 
 # ---------------------------------------------------------------- ciclo
@@ -973,8 +1211,7 @@ func _make_enemy(kind: String, pos: Vector3):
 	return e
 
 
-## As ondas sobem da névoa pela borda da chapada da vila, longe das pontes.
-## Caminho de um colosso: do centro do ninho, ponte por ponte, até o portão e o Sino-Brasa.
+## Caminho de um colosso: do Poço de Névoa do ninho, pelas trilhas, até o portão e o Sino-Brasa.
 func rota_do_ninho(i: int) -> Array:
 	var ninho: Dictionary = regioes[AREAS.size() + i]
 	var area: Dictionary = regioes[ninho["de"]]
@@ -1001,22 +1238,21 @@ static func rumo(de: Vector3, para: Vector3) -> String:
 	return nomes[posmod(int(round(ang / (PI / 4.0))), 8)]
 
 
+## As ondas sobem de fendas de névoa no chão, num anel em volta da vila (fora dos lagos).
 func _spawn_enemy(as_colossus: bool) -> void:
-	var a := rng.randf() * TAU
-	for i in 10:
-		var near_bridge := false
-		for area in AREAS:
-			if absf(angle_difference(a, deg_to_rad(float(area["angulo"])))) < 0.12:
-				near_bridge = true
-		if not near_bridge:
-			break
-		a = rng.randf() * TAU
-	var r := PLATEAU_RADIUS - (4.0 if as_colossus else 1.5)
-	var pos := Vector3(cos(a) * r, 0.3, sin(a) * r)
 	if as_colossus:
 		_spawn_boss(chefe_da_noite(day) if chefe_da_noite(day) != "" else "carapacu")
-	else:
-		_make_enemy(_wave_kind(), pos)
+		return
+	var pos := Vector3.ZERO
+	for i in 12:
+		var a := rng.randf() * TAU
+		pos = Vector3(cos(a), 0, sin(a)) * rng.randf_range(PLATEAU_RADIUS + 10.0, PLATEAU_RADIUS + 20.0)
+		if not em_lago(pos, 1.5):
+			break
+	pos.y = 0.3
+	_make_enemy(_wave_kind(), pos)
+	if rng.randf() < 0.35:
+		Fx.smoke(pos + Vector3(0, 0.6, 0), 0.8)
 
 
 func _spawn_boss(kind: String, ninho: int = -1) -> void:
@@ -1227,7 +1463,7 @@ func arma_do_chefe(kind: String) -> String:
 
 ## A arma do colosso fica girando no chão, num facho de luz, até alguém pegar.
 func _soltar_arma(id: String, onde: Vector3) -> Node3D:
-	# puxa para dentro da chapada se o colosso caiu na beira
+	# puxa para dentro da terra se o colosso caiu na beira ou num lago
 	var pl = plateau_at(onde)
 	if pl == null:
 		onde = onde.normalized() * (MURO_RAIO - 4.0)
@@ -1300,8 +1536,8 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 		hud.toast("Desafio da Semana: Sem Muros. Use torres e armadilhas.")
 		return false
 	var pl = plateau_at(pos)
-	if pl == null or Util.flat_dist(pos, pl["centro"]) > float(pl["raio"]) - 1.5:
-		hud.toast("Precisa de chão firme, longe da borda.")
+	if pl == null or Util.flat_dist(pos, Vector3.ZERO) > MAPA_RAIO - 2.0 or em_lago(pos, 1.0):
+		hud.toast("Precisa de chão firme, longe da beira e da água.")
 		return false
 	if Util.flat_dist(pos, bell.global_position) < 3.5:
 		hud.toast("Muito perto do Sino-Brasa.")
@@ -1776,7 +2012,7 @@ func _update_hud() -> void:
 	else:
 		hud.set_prompt("")
 	var pl = plateau_at(player.global_position)
-	hud.set_area(pl["nome"] if pl != null else "Ponte")
+	hud.set_area(pl["nome"] if pl != null else "Beira da Névoa")
 	var phase := "Noite" if is_night else "Dia"
 	var tempo := "até o colosso cair" if (is_night and is_instance_valid(colossus)) else "%ds" % int(ceil(phase_left))
 	var chips: Array = []
@@ -2101,7 +2337,7 @@ func _pick_color(id: String) -> void:
 
 # ---------------------------------------------------------------- personagens (Ilda, Tobias, Voz do Poço)
 
-## A Caravana do Sal aparece a cada dois dias, só de dia, perto da ponte do Bosque Alto.
+## A Caravana do Sal aparece a cada dois dias, só de dia, perto da trilha do Bosque Alto.
 func _update_caravan() -> void:
 	if Rede.cliente():
 		return  # o convidado recebe a caravana na fotografia
@@ -2154,15 +2390,15 @@ func _talk(npc) -> void:
 
 
 const DICAS_PIPA := [
-	"De dia, junte madeira, pedra e sal-cristal pelas chapadas. Baús espalhados guardam surpresas.",
+	"De dia, junte madeira, pedra e sal-cristal pelos biomas em volta da vila. Baús espalhados guardam surpresas.",
 	"À noite os Enfumados sobem da névoa. Muros e torres-brasa perto dos portões ajudam muito.",
 	"Quando um colosso surge num ninho, o minimapa mostra onde. Dá para enfrentá-lo no caminho, antes que chegue ao sino.",
 	"Colossos derrubados soltam fragmentos do Sino-Mãe e, às vezes, armas lendárias.",
 	"No Altar dos Ofícios você troca de ofício de graça. Cada ofício tem uma habilidade no Q.",
 	"Os vigias da muralha ficam mais fortes se você pagar o treino deles.",
 	"No coop, misture ofícios: um prepara o Enfumado e outro aproveita. Pergunte pelos combos!",
-	"Na beira das chapadas há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!",
-	"Nas chapadas de fora vivem Brasaliscos e Cogumelos-Lanterna. Com um petisco, dá para domar: o Brasalisco você monta com F!",
+	"Na beira dos lagos há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!",
+	"Nas regiões de fora vivem Brasaliscos e Cogumelos-Lanterna. Com um petisco, dá para domar: o Brasalisco você monta com F!",
 ]
 
 
@@ -2309,7 +2545,7 @@ func _trade(give: Dictionary, get_: Dictionary, is_contract: bool = false) -> vo
 
 # ---------------------------------------------------------------- muralha, vigias e preparação
 
-## Muralha em volta da vila, com um portão onde chega cada ponte, duas bases de torre
+## Muralha em volta da vila, com um portão onde sai cada trilha, duas bases de torre
 ## ao lado de cada portão e um vigia em cada um.
 func _build_walls() -> void:
 	var portoes: Array[float] = []

@@ -1,4 +1,4 @@
-## Pets e montarias: Brasaliscos e Cogumelos-Lanterna vivem nas chapadas de fora.
+## Pets e montarias: Brasaliscos e Cogumelos-Lanterna vivem nas regiões de fora.
 ## Fale com um (E) para domá-lo com um petisco do estoque. Cada jogador tem no máximo uma montaria
 ## e um companheiro; F monta e desmonta o Brasalisco. O anfitrião decide; o convidado recebe a lista.
 extends Node
@@ -6,7 +6,7 @@ extends Node
 const Util = preload("res://scripts/util.gd")
 const BichoScript = preload("res://scripts/bicho.gd")
 
-## Quantos de cada espécie em cada chapada de fora.
+## Quantos de cada espécie em cada região de fora.
 const POR_CHAPADA := {"brasalisco": 1, "cogumelo": 1}
 ## Distância máxima para chamar a montaria com F.
 const ALCANCE_CHAMADO := 30.0
@@ -21,7 +21,7 @@ func lista() -> Array:
 	return get_tree().get_nodes_in_group("bichos")
 
 
-## Anfitrião ou solo: espalha os bichos selvagens pelas quatro chapadas de fora.
+## Anfitrião ou solo: espalha os bichos selvagens pelas quatro regiões de fora.
 func povoar() -> void:
 	for i in main.AREAS.size():
 		var r: Dictionary = main.regioes[i]
@@ -62,7 +62,7 @@ func interagir(who, b) -> void:
 		var txt := "%s\n\nOfereça um petisco (%s) para domá-lo." % [info["desc"], Game.cost_str(custo)]
 		var antigo = de(peer, b.e_montaria())
 		if antigo != null:
-			txt += "\nSeu %s atual volta para a chapada." % antigo.nome()
+			txt += "\nSeu %s atual volta para a natureza." % antigo.nome()
 		main.menu.open(b.nome() + " selvagem", txt, [
 			main._opt("Domar (%s)" % Game.cost_str(custo), Game.can_pay(custo), domar.bind(who, b), Color(0.6, 1.0, 0.6)),
 			main._opt("Deixar em paz", true, Callable()),
@@ -71,7 +71,7 @@ func interagir(who, b) -> void:
 		var ops: Array = []
 		if b.e_montaria():
 			ops.append(main._opt("Desmontar" if b.montado else "Montar (F)", true, alternar.bind(who)))
-		ops.append(main._opt("Soltar na chapada", true, soltar.bind(b)))
+		ops.append(main._opt("Soltar na natureza", true, soltar.bind(b)))
 		ops.append(main._opt("Fechar", true, Callable()))
 		main.menu.open(b.nome(), info["desc"], ops)
 
@@ -112,7 +112,7 @@ func soltar(b, avisar: bool = true) -> void:
 func alternar(who) -> void:
 	var b = de(who.peer_id, true)
 	if b == null:
-		main.hud.toast("Você não tem montaria. Dome um Brasalisco numa chapada de fora.")
+		main.hud.toast("Você não tem montaria. Dome um Brasalisco numa região de fora.")
 		return
 	if b.montado:
 		desmontar(who)
@@ -149,7 +149,7 @@ func _process(delta: float) -> void:
 	if _checar > 0.0:
 		return
 	_checar = 2.0
-	# a névoa que sobe leva os bichos selvagens das chapadas engolidas
+	# a névoa que sobe leva os bichos selvagens das regiões engolidas
 	for b in lista():
 		if b.selvagem() and main.na_nevoa(b.casa):
 			Fx.smoke(b.global_position + Vector3(0, 0.8, 0), 1.0)

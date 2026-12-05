@@ -190,3 +190,43 @@ static func tocar_monstro(n: Node3D, acao: String) -> void:
 				if ap.get_animation(nome).loop_mode == Animation.LOOP_NONE:
 					ap.seek(0.0, true)
 				return
+
+
+## Muitas cópias de um modelo de cenário de uma vez (MultiMesh, leve): uma instância por malha do .glb.
+## `transforms` são as posições no espaço de `parent`; `tinta` puxa as cores para ela (a = quanto: neve, cinza). Sem colisão.
+static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Color = Color.WHITE) -> void:
+	if transforms.is_empty():
+		return
+	var tmp: Node3D = cena(caminho).instantiate()
+	var malhas: Array = []
+	_juntar_malhas(tmp, Transform3D.IDENTITY, malhas)
+	tmp.free()
+	for par in malhas:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		var malha_m: Mesh = par[0]
+		if tinta != Color.WHITE:
+			malha_m = malha_m.duplicate()
+			for s in malha_m.get_surface_count():
+				var base := malha_m.surface_get_material(s) as StandardMaterial3D
+				if base != null:
+					var m := base.duplicate() as StandardMaterial3D
+					m.albedo_color = base.albedo_color.lerp(Color(tinta.r, tinta.g, tinta.b), tinta.a)
+					malha_m.surface_set_material(s, m)
+		mm.mesh = malha_m
+		mm.instance_count = transforms.size()
+		for i in transforms.size():
+			mm.set_instance_transform(i, transforms[i] * par[1])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		parent.add_child(mmi)
+
+
+static func _juntar_malhas(n: Node, t: Transform3D, saida: Array) -> void:
+	var tt := t
+	if n is Node3D:
+		tt = t * (n as Node3D).transform
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+		saida.append([(n as MeshInstance3D).mesh, tt])
+	for c in n.get_children():
+		_juntar_malhas(c, tt, saida)

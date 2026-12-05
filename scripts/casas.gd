@@ -147,11 +147,11 @@ func motivo_casa(pos: Vector3, peer: int) -> String:
 		return "Casas ficam no Terreno das Casas, entre a muralha e a beira da vila."
 	for pt in main.pontas:
 		if Util.flat_dist(pt, pos) < 8.0:
-			return "Longe demais das pontes, por favor: deixe o caminho livre."
+			return "Longe demais das trilhas, por favor: deixe o caminho livre."
 	for a in main.AREAS:
 		var dir := Vector3(cos(deg_to_rad(float(a["angulo"]))), 0, sin(deg_to_rad(float(a["angulo"]))))
 		if Util.flat_dist(dir * Util.flat_dist(pos, Vector3.ZERO), pos) < 5.0:
-			return "Deixe livre o caminho entre o portão e a ponte."
+			return "Deixe livre o caminho entre o portão e a trilha."
 	for p in dados:
 		if p != peer and Util.flat_dist(dados[p]["pos"], pos) < 7.0:
 			return "Muito perto da casa de outro jogador."

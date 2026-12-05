@@ -1,5 +1,5 @@
-## Caravana do Sal com escolta: nos dias de caravana, Tobias Quatro-Pés surge numa chapada de fora
-## e caminha até a vila pelas pontes. Enfumados tentam emboscá-lo no caminho; se ele chegar, abre as
+## Caravana do Sal com escolta: nos dias de caravana, Tobias Quatro-Pés surge numa região de fora
+## e caminha até a vila pelas trilhas. Enfumados tentam emboscá-lo no caminho; se ele chegar, abre as
 ## trocas e vende itens raros. Se cair, foge de volta para a névoa e não há caravana nesse dia.
 ## Quem simula é o anfitrião (ou o jogo solo); o convidado só recebe posição, vida e estado.
 extends Node
@@ -144,7 +144,7 @@ func _process(delta: float) -> void:
 	if para.length() < 0.6:
 		rota.pop_front()
 		if rota.size() == 3 and not _segunda_onda:
-			# segunda emboscada na ponte
+			# segunda emboscada na trilha
 			_segunda_onda = true
 			_emboscada(tobias.global_position + para.normalized() * 12.0, 1 + main.day / 5)
 		return
