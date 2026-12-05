@@ -108,6 +108,15 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.47: ruínas da Geleira e do Campo de Cinzas
+
+- Duas ruínas no fundo dos biomas de clima, ao lado do Poço de Névoa de cada ninho. Só dá para explorar com o traje certo (lá o frio/calor tira até 14 de vida por segundo):
+  - **Santuário de Gelo**, na Geleira do Vento, com 3 Lumes de Gelo-Azul;
+  - **Forja Soterrada**, no Campo de Cinzas, com 3 Foles da Forja.
+- Acender o primeiro lume (E) acorda 4 guardiões mais fortes que o normal e começa a contagem: 30 s para acender os 3. Se o tempo acabar, eles se apagam.
+- Com os 3 acesos e os guardiões no chão, abre o **Relicário**: 18 de brasa, 10 de sal e uma arma rara que o grupo ainda não tem (ou mais 10 de brasa). Cada ruína paga uma vez por temporada.
+- As ruínas aparecem no minimapa como quadradinhos azul e laranja. No coop, o estado vai para todos.
+
 ## Protótipo 0.46: pedidos dos moradores
 
 - **Quadro de Pedidos** na vila, à esquerda do Sino-Brasa (marcado no minimapa). A cada amanhecer, do dia 2 em diante, alguém da vila prega um pedido que vale até o próximo amanhecer:

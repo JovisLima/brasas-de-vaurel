@@ -880,6 +880,32 @@ func _run() -> void:
 	main._vestir_traje(p, "traje_geada")
 	main.menu.close()
 	check(p.traje == "traje_geada" and main._foto_jogador(p)[20] == "traje_geada" and main._foto_jogador(p)[21].size() == 2, "troca de traje no Ivo e vai na foto do coop")
+	# ruínas no fundo da Geleira e do Campo de Cinzas
+	var ru = main.ruinas
+	var c_gelo: Vector3 = ru.ruinas["gelo"]["centro"]
+	check(main.clima_em(c_gelo) == "frio" and main.clima_em(ru.ruinas["cinzas"]["centro"]) == "calor" and main.dano_clima(c_gelo) > main.CLIMA_DANO + 4.0, "as ruínas ficam no fundo da Geleira e do Campo de Cinzas")
+	p.global_position = ru.ruinas["gelo"]["lumes"][0].global_position + Vector3(1.0, 0.5, 0)
+	await wait(0.1)
+	check(ru.eh_estacao(main._nearest_station(p)), "lume da ruína ao alcance do E")
+	ru.acender("gelo", 0)
+	var g_ru: Array = ru.ruinas["gelo"]["guardas"]
+	check(ru.ruinas["gelo"]["estado"] == "acesa" and g_ru.size() == 4, "acender o primeiro lume acorda os guardiões")
+	ru.ruinas["gelo"]["resta"] = 0.01
+	ru._process(0.1)
+	check(ru.ruinas["gelo"]["estado"] == "quieta" and not ru.ruinas["gelo"]["acesos"].has(true), "se o tempo acaba, os lumes se apagam")
+	for i_ru in 3:
+		ru.acender("gelo", i_ru)
+	ru._process(0.1)
+	check(ru.ruinas["gelo"]["estado"] == "acesa", "com guardiões de pé o relicário não abre")
+	for e_ru in ru.ruinas["gelo"]["guardas"]:
+		if is_instance_valid(e_ru):
+			e_ru.take_hit(1e6, null)
+	await wait(0.1)
+	ru._process(0.1)
+	check(ru.ruinas["gelo"]["estado"] == "vencida" and ru.ruinas["gelo"]["relicario"].visible, "3 lumes acesos e guardiões no chão: o relicário abre")
+	var bra_ru := int(Game.stock["brasa"])
+	ru.abrir_relicario("gelo")
+	check(ru.ruinas["gelo"]["estado"] == "saqueada" and int(Game.stock["brasa"]) >= bra_ru + 18 and not ru.estacoes().has(ru.ruinas["gelo"]["relicario"]), "o relicário paga uma vez por temporada")
 	# pedidos dos moradores (Quadro de Pedidos)
 	var ms = main.missoes
 	var rng_ms := RandomNumberGenerator.new()

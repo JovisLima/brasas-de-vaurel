@@ -10,6 +10,7 @@ const MontariasScript = preload("res://scripts/montarias.gd")
 const MasmorraScript = preload("res://scripts/masmorra.gd")
 const TempoScript = preload("res://scripts/tempo.gd")
 const MissoesScript = preload("res://scripts/missoes.gd")
+const RuinasScript = preload("res://scripts/ruinas.gd")
 const PescaScript = preload("res://scripts/pesca.gd")
 const DesafioScript = preload("res://scripts/desafio.gd")
 const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
@@ -179,6 +180,8 @@ var masmorra
 var tempo
 ## Pedidos dos moradores (Quadro de Pedidos).
 var missoes
+## Ruínas no fundo da Geleira e do Campo de Cinzas.
+var ruinas
 ## Pesca e culinária (pontos de pesca e Fogueira da Vila).
 var pesca
 ## Desafio da Semana (regras especiais e placar local).
@@ -375,6 +378,9 @@ func _ready() -> void:
 	missoes = MissoesScript.new()
 	missoes.main = self
 	add_child(missoes)
+	ruinas = RuinasScript.new()
+	ruinas.main = self
+	add_child(ruinas)
 	pesca = PescaScript.new()
 	pesca.main = self
 	add_child(pesca)
@@ -869,6 +875,8 @@ func _scatter_resources() -> void:
 		placed.append(c.global_position)
 	for r in regioes:
 		placed.append(r["centro"])
+	for pr in ruinas.pontos_ocupados():
+		placed.append(pr)
 	_scatter_on(Vector3.ZERO, 10.0, PLATEAU_RADIUS - 3.0, {"madeira": 24, "pedra": 12}, placed)
 	for r in regioes:
 		# regiões grandes: um pouco mais de recursos do que a lista pede, espalhados pelo bioma
@@ -935,6 +943,8 @@ func _decorate() -> void:
 		_marcar(n.global_position)
 	for n in [forge, altar, ilda, voz, tobias, pipa, quadro] + chests:
 		_marcar(n.global_position)
+	for pr in ruinas.pontos_ocupados():
+		_marcar(pr)
 	# acampamento da vila nos quatro pontos cardeais (as trilhas saem nas diagonais)
 	var tendas := [Vector3(0, 0, -14), Vector3(14, 0, 0), Vector3(-14, 0, 0), Vector3(0, 0, 15)]
 	for t in tendas:
@@ -1784,6 +1794,7 @@ func _nearest_station(who) -> Node3D:
 	for d in get_tree().get_nodes_in_group("armas_caidas"):
 		stations.append(d)
 	stations.append_array(masmorra.estacoes())
+	stations.append_array(ruinas.estacoes())
 	stations.append_array(resgates.estacoes())
 	stations.append(pesca.fogueira)
 	stations.append(missoes.quadro)
@@ -1829,6 +1840,8 @@ func interact(who) -> void:
 		montarias.interagir(who, st)
 	elif st != null and masmorra.eh_estacao(st):
 		masmorra.interagir(who, st)
+	elif st != null and ruinas.eh_estacao(st):
+		ruinas.interagir(who, st)
 	elif st == pesca.fogueira:
 		pesca.abrir_cozinha(who)
 	elif st == missoes.quadro:
@@ -2283,6 +2296,8 @@ func _update_hud() -> void:
 		hud.set_prompt("E: ver o pedido do dia" if not missoes.ativo() or missoes.atual["tipo"] != "entregar" else "E: entregar o pedido")
 	elif st != null and pesca.pontos.has(st):
 		hud.set_prompt("E: pescar na névoa")
+	elif st != null and ruinas.eh_estacao(st):
+		hud.set_prompt(ruinas.texto_prompt(st))
 	elif st != null and masmorra.eh_estacao(st):
 		hud.set_prompt({"entrada": "E: descer na Fenda na Névoa", "saida": "E: sair da Fenda", "bau": "E: abrir o baú raro"}[String(st.get_meta("tipo"))])
 	else:
@@ -3372,7 +3387,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel,
 		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.atual, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
+		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "ruinas": ruinas.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.atual, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
 
 
@@ -3554,6 +3569,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	masmorra.aplicar_rede(f.get("fenda", []))
 	resgates.aplicar_rede(f.get("resgates", []))
 	missoes.aplicar_rede(f.get("missao", {}))
+	ruinas.aplicar_rede(f.get("ruinas", []))
 	var sf: Array = f.get("sem_fim", [false, 0])
 	sem_fim = bool(sf[0])
 	sem_fim_chefes = int(sf[1])
