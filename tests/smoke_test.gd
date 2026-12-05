@@ -820,6 +820,42 @@ func _run() -> void:
 	p.global_position = Vector3(0, 1, 6)
 	await wait(0.2)
 
+	# produtoras: Serraria e Pedreira, liberadas pelo nível do Sino-Brasa
+	var nivel_sino0: int = main.bell.level
+	main.bell.level = 1
+	Game.add("madeira", 200)
+	Game.add("pedra", 200)
+	var pos_s := Vector3(24, 0, -6)
+	check(not main.try_build("serraria", pos_s, Vector3.FORWARD, p), "Serraria fechada com o Sino no nível 1")
+	main.bell.level = 2
+	var mad_serr0 := int(Game.stock["madeira"])
+	check(main.try_build("serraria", pos_s, Vector3.FORWARD, p) and int(Game.stock["madeira"]) == mad_serr0 - 60, "Serraria liberada no nível 2 e custa 60 madeira")
+	check(not main.try_build("pedreira", pos_s + Vector3(0, 0, 8), Vector3.FORWARD, p), "Pedreira ainda fechada no nível 2")
+	var serr = get_tree().get_nodes_in_group("structures").filter(func(s_p): return s_p.kind == "serraria")[0]
+	await wait(0.1)
+	serr.prod_t = 0.05
+	var mad_s1 := int(Game.stock["madeira"])
+	await wait(0.3)
+	check(int(Game.stock["madeira"]) == mad_s1 + 3, "Serraria rende 3 madeira sozinha")
+	check(main.try_build("serraria", pos_s + Vector3(5, 0, 0), Vector3.FORWARD, p), "segunda Serraria")
+	check(not main.try_build("serraria", pos_s + Vector3(10, 0, 0), Vector3.FORWARD, p), "no máximo 2 Serrarias")
+	main.bell.level = 3
+	var ped_s0 := int(Game.stock["pedra"])
+	check(main.try_build("pedreira", pos_s + Vector3(0, 0, 8), Vector3.FORWARD, p) and int(Game.stock["pedra"]) == ped_s0 - 60, "Pedreira liberada no nível 3 e custa 60 pedra")
+	var pedr = get_tree().get_nodes_in_group("structures").filter(func(s_p): return s_p.kind == "pedreira")[0]
+	await wait(0.1)
+	pedr.prod_t = 0.05
+	var ped_s1 := int(Game.stock["pedra"])
+	await wait(0.3)
+	check(int(Game.stock["pedra"]) == ped_s1 + 3, "Pedreira rende 3 pedra sozinha")
+	check(main.motivo_produtora("pedreira") == "" and main.motivo_produtora("muro") == "", "regras das produtoras")
+	for s_p in get_tree().get_nodes_in_group("structures"):
+		if Game.PRODUTORAS.has(s_p.kind):
+			s_p.remove_from_group("structures")
+			s_p.queue_free()
+	main.bell.level = nivel_sino0
+	await wait(0.1)
+
 	# noite com ondas
 	main.phase_left = 0.01
 	await wait(1.5)

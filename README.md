@@ -108,6 +108,16 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.41: Serraria e Pedreira
+
+- **Duas plantas que produzem sozinhas.** Ficam trancadas até o Sino-Brasa subir de nível e custam caro no próprio recurso que produzem.
+  - **Serraria** (Z): custa 60 de madeira e 8 de pedra, libera no Sino nível 2 e rende 3 de madeira a cada 25 s.
+  - **Pedreira** (X): custa 60 de pedra e 12 de madeira, libera no Sino nível 3 e rende 3 de pedra a cada 25 s.
+  - Cada vila pode ter até 2 de cada.
+- Produzem durante o dia e a noite da partida, mas não no hub de preparação. Cada entrega aparece como número flutuante (+3 madeira, +3 pedra).
+- O menu do Sino avisa qual planta o próximo nível libera, e o aviso de melhoria diz "Planta liberada".
+- No coop só o anfitrião produz, e o estoque é o da vila, igual para todos.
+
 ## Protótipo 0.40: arte da interface
 
 - **A interface usa a arte pintada que o Jovanildo gerou.** São painéis de pedra escura com bordas de cobre, botões com estado normal, aceso e pressionado, uma barra de rolagem de cobre, um botão de fechar (X) nos menus, ícones de itens, as barras do HUD com coração e sino, e o emblema do dia.

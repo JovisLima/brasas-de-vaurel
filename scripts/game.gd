@@ -25,6 +25,14 @@ const COSTS := {
 	"muro": {"madeira": 4},
 	"torre": {"pedra": 6, "brasa": 2},
 	"armadilha": {"madeira": 3, "pedra": 2},
+	"serraria": {"madeira": 60, "pedra": 8},
+	"pedreira": {"pedra": 60, "madeira": 12},
+}
+## Produtoras: constroem caro, mas rendem sozinhas para o estoque de todos.
+## "sino" = nível do Sino-Brasa que libera a planta; "max" = quantas a vila pode ter.
+const PRODUTORAS := {
+	"serraria": {"nome": "Serraria", "recurso": "madeira", "qtd": 3, "intervalo": 25.0, "sino": 2, "max": 2, "tecla": "Z"},
+	"pedreira": {"nome": "Pedreira", "recurso": "pedra", "qtd": 3, "intervalo": 25.0, "sino": 3, "max": 2, "tecla": "X"},
 }
 
 ## Ofícios (classes). "vida" multiplica a vida máxima; "recarga" é o tempo da habilidade Q.
@@ -329,6 +337,8 @@ const ACTIONS := {
 	"build_wall": [KEY_B],
 	"build_tower": [KEY_T],
 	"build_trap": [KEY_G],
+	"build_serraria": [KEY_Z],
+	"build_pedreira": [KEY_X],
 	"dash": [KEY_SHIFT],
 	"montar": [KEY_F],
 	"emote_1": [KEY_1],

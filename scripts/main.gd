@@ -1596,6 +1596,10 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	if kind == "muro" and desafio.tem("sem_muros"):
 		hud.toast("Desafio da Semana: Sem Muros. Use torres e armadilhas.")
 		return false
+	var motivo := motivo_produtora(kind)
+	if motivo != "":
+		hud.toast(motivo)
+		return false
 	var pl = plateau_at(pos)
 	if pl == null or Util.flat_dist(pos, Vector3.ZERO) > MAPA_RAIO - 2.0 or em_lago(pos, 1.0):
 		hud.toast("Precisa de chão firme, longe da beira e da água.")
@@ -1607,7 +1611,8 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 		for n in get_tree().get_nodes_in_group(group):
 			if n.is_in_group("bases_torre"):
 				continue
-			if Util.flat_dist(pos, n.global_position) < 1.3 + (1.0 if group == "stations" else 0.0):
+			var folga := 1.3 + (1.0 if group == "stations" else 0.0) + (1.6 if Game.PRODUTORAS.has(kind) or Game.PRODUTORAS.has(String(n.get("kind") if n.get("kind") != null else "")) else 0.0)
+			if Util.flat_dist(pos, n.global_position) < folga:
 				hud.toast("Já tem algo aqui.")
 				return false
 	var cost: Dictionary = {} if is_free else build_cost(kind, who)
@@ -1623,6 +1628,22 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	Fx.play("construir")
 	Fx.burst(pos + Vector3(0, 0.3, 0), Color(0.6, 0.5, 0.35), 10, 3.0)
 	return true
+
+
+## Por que não dá para erguer esta produtora ("" = dá, ou não é produtora).
+func motivo_produtora(kind: String) -> String:
+	if not Game.PRODUTORAS.has(kind):
+		return ""
+	var pd: Dictionary = Game.PRODUTORAS[kind]
+	if bell.level < int(pd["sino"]):
+		return "A planta da %s é liberada quando o Sino-Brasa chegar ao nível %d." % [pd["nome"], int(pd["sino"])]
+	var tem := 0
+	for s in get_tree().get_nodes_in_group("structures"):
+		if s.kind == kind:
+			tem += 1
+	if tem >= int(pd["max"]):
+		return "A vila já tem %d %ss, o máximo." % [tem, String(pd["nome"]).to_lower()]
+	return ""
 
 
 # ---------------------------------------------------------------- forja, altar e sino
@@ -2026,6 +2047,9 @@ func _open_bell() -> void:
 	if bell.level < Game.BELL_LEVELS.size():
 		var next: Dictionary = Game.BELL_LEVELS[bell.level]
 		var label := "Subir para o nível %d  ·  %s\n    %s" % [bell.level + 1, Game.cost_str(next["custo"]), next["desc"]]
+		for k in Game.PRODUTORAS:
+			if int(Game.PRODUTORAS[k]["sino"]) == bell.level + 1:
+				label += "\n    Libera a planta da %s: rende %d %s a cada %d s." % [Game.PRODUTORAS[k]["nome"], int(Game.PRODUTORAS[k]["qtd"]), Game.PRODUTORAS[k]["recurso"], int(Game.PRODUTORAS[k]["intervalo"])]
 		options.append(_opt(label, Game.can_pay(next["custo"]), _upgrade_bell, Color.WHITE, "sino"))
 	else:
 		text += " O sino está no nível máximo."
@@ -2037,7 +2061,11 @@ func _upgrade_bell() -> void:
 	if bell.upgrade():
 		Fx.play("sino")
 		Fx.shake(0.3)
-		hud.toast("O Sino-Brasa subiu para o nível %d!" % bell.level)
+		var plantas: Array = []
+		for k in Game.PRODUTORAS:
+			if int(Game.PRODUTORAS[k]["sino"]) == bell.level:
+				plantas.append("%s (%s: %s)" % [Game.PRODUTORAS[k]["nome"], Game.PRODUTORAS[k]["tecla"], Game.cost_str(Game.COSTS[k])])
+		hud.toast("O Sino-Brasa subiu para o nível %d!%s" % [bell.level, ("  Planta liberada: " + ", ".join(plantas) + ".") if not plantas.is_empty() else ""])
 	_open_bell()
 
 
