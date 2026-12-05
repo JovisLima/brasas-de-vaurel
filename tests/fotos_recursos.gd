@@ -15,6 +15,8 @@ func _ready() -> void:
 	Save.account_path = "user://fotos_conta.json"
 	Save.account["memorias"] = 75
 	Save.account["tutorial"] = true
+	for k in ["casa", "bau_pessoal", "resgatados", "bestiario", "recorde_sem_fim"]:
+		Save.account.erase(k)
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	var args := OS.get_cmdline_user_args()
@@ -200,6 +202,98 @@ func _run() -> void:
 	await espera(1.0)
 	await foto("pr21_colosso_fase2_ponto_fraco")
 	b.queue_free()
+	# casas com móveis (PR 33)
+	for k in ["madeira", "pedra", "sal", "brasa"]:
+		Game.add(k, 80)
+	var cs = main.casas
+	var casa_pos := Vector3(-6, 0, 27)
+	cs.executar(1, "casa", ["cabana", casa_pos, 0.3])
+	cs.executar(1, "movel", ["cama", casa_pos + Vector3(3.5, 0, 1.5), 0.0])
+	cs.executar(1, "movel", ["fogareiro", casa_pos + Vector3(-3.5, 0, 2.5), 0.0])
+	cs.executar(1, "movel", ["estandarte", casa_pos + Vector3(4.5, 0, -2.0), 0.0])
+	cs.executar(1, "movel", ["bancada", casa_pos + Vector3(-4.0, 0, -1.5), 0.6])
+	cs.executar(1, "movel", ["barril", casa_pos + Vector3(2.0, 0, 4.0), 0.0])
+	await ir(casa_pos + Vector3(0, 0, 6.5), 1.2)
+	await foto("pr33_casa_com_moveis")
+	cs.mover_bau("madeira", 12)
+	await espera(0.3)
+	await foto("pr33_bau_pessoal")
+	main.menu.close()
+	# árvore de talentos (PR 34)
+	for i in 4:
+		main.dar_ponto_talento()
+	main._aprender_talento(p, "b")
+	main._aprender_talento(p, "b")
+	main.menu.close()
+	await ir(main.altar.global_position + Vector3(0, 0, 2.0), 0.6)
+	main._open_altar(p)
+	await espera(0.3)
+	await foto("pr34_altar_com_talentos")
+	main._open_talentos(p)
+	await espera(0.3)
+	await foto("pr34_arvore_de_talentos")
+	main.menu.close()
+	# perdidos na névoa (PR 35)
+	var rg = main.resgates
+	rg.aparecer("fia", 0)
+	await ir(rg.perdido_pos + Vector3(0, 0, 7.0), 1.5)
+	await foto("pr35_perdida_na_nevoa")
+	for g in rg.guardas:
+		if is_instance_valid(g):
+			g.queue_free()
+	rg.resgatar()
+	for id in ["quim", "tito", "bia"]:
+		rg.aparecer(id, 1, false)
+		rg.resgatar()
+	await ir(Vector3(0, 0, 0.5), 1.0)
+	main.hud.message.text = ""
+	Game.settings["placas_sempre"] = true  # só para a foto: todos os nomes visíveis
+	await espera(0.2)
+	await foto("pr35_moradores_na_vila")
+	Game.settings["placas_sempre"] = false
+	rg._falar("fia")
+	await espera(0.3)
+	await foto("pr35_banca_da_dona_fia")
+	main.menu.close()
+	# bestiário (PR 37)
+	for k in ["enfumado", "rastejante", "cuspidor", "bruto", "pavio", "carapacu", "mae_lodo"]:
+		for i in (9 if k in ["enfumado", "cuspidor"] else 2):
+			main.bestiario.registrar(k)
+	main.bestiario.abrir()
+	await espera(0.3)
+	await foto("pr37_bestiario")
+	main.bestiario.abrir_pagina("cuspidor")
+	await espera(0.3)
+	await foto("pr37_pagina_cuspidor")
+	main.menu.close()
+	# interface nova (PR 38): HUD enxuto de dia, controles com H e um menu
+	main.is_night = false
+	main.phase_left = 100.0
+	await ir(Vector3(0, 0, 6), 1.0)
+	main.hud.message.text = ""
+	await foto("pr38_hud_enxuto")
+	main.hud.help.visible = true
+	await espera(0.2)
+	await foto("pr38_controles_com_h")
+	main.hud.help.visible = false
+	main._open_forge(p, "arma")
+	await espera(0.3)
+	await foto("pr38_menu_novo")
+	main.menu.close()
+	# Modo Sem Fim (PR 36)
+	main.state = "won"
+	main._oferecer_sem_fim()
+	await espera(0.3)
+	await foto("pr36_vitoria_oferece_sem_fim")
+	main.menu.close()
+	main.day = 20
+	main.continuar_sem_fim()
+	main.hud.message.text = ""
+	main.phase_left = 0.01
+	await espera(1.5)
+	main.hud.message.text = ""
+	await espera(0.3)
+	await foto("pr36_noite_sem_fim")
 	# névoa que sobe
 	main.is_night = false
 	var fora: Dictionary = main.plateaus[1]

@@ -687,6 +687,28 @@ func _run() -> void:
 	rg.na_vila.erase("quim")
 	p.global_position = Vector3(0, 1, 6)
 
+	# interface: nomes no mundo só por perto, HUD enxuto
+	p.global_position = main.forge.global_position + Vector3(0, 0.5, 14.0)
+	await wait(0.1)
+	var placa_f: Label3D = main.forge.get_children().filter(func(c): return c is Label3D and c.is_in_group("placas"))[0]
+	check(not placa_f.visible, "placa da Forja some de longe")
+	p.global_position = main.forge.global_position + Vector3(0, 0.5, 2.0)
+	await wait(0.1)
+	check(placa_f.visible and placa_f.transparency < 0.01, "placa da Forja aparece de perto")
+	Game.settings["placas_sempre"] = true
+	p.global_position = main.forge.global_position + Vector3(0, 0.5, 14.0)
+	await wait(0.1)
+	check(placa_f.visible, "opção de nomes sempre visíveis")
+	Game.settings["placas_sempre"] = false
+	check(not main.hud.help.visible and main.hud.vida_barra.max_value == p.max_health, "controles escondidos e barra de vida no HUD")
+	var ev_h := InputEventAction.new()
+	ev_h.action = "ajuda"
+	ev_h.pressed = true
+	Input.parse_input_event(ev_h)
+	await wait(0.1)
+	check(main.hud.help.visible, "H mostra os controles")
+	p.global_position = Vector3(0, 1, 6)
+
 	# bestiário
 	var bt = main.bestiario
 	check(bt.liberadas() > 0, "inimigos derrotados até aqui já abriram páginas (%d)" % bt.liberadas())
