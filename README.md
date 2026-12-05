@@ -108,6 +108,13 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.58: chão pintado dos biomas
+
+- **Cada bioma tem a sua textura de chão:** grama florida na vila e na campina, folhagem no Bosque, pedra rachada na Pedreira, sal rachado nas Salinas, terra laranja no Cânion, brasas no Campo de Cinzas (que brilham um pouco), gelo na Geleira e terra com brotos no Charco.
+- As texturas se misturam suave na divisa entre biomas, e cada uma é lida em duas escalas para não aparecer a repetição.
+- As trilhas viraram terra batida com textura.
+- Shader em `scripts/chao.gdshader`; pesos por vértice em `scripts/chao.gd`. Créditos em `assets/texturas/chao/CREDITOS.md`.
+
 ## Protótipo 0.57: portões e mercadores na defesa
 
 - **A muralha tem portões de verdade** (Bosque, Pedreira, Salinas e Ruína). Eles abrem sozinhos para quem é da vila e seguram os Enfumados.

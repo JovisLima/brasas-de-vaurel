@@ -41,6 +41,7 @@ const Equipamento = preload("res://scripts/equipamento.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const AnchorScript = preload("res://scripts/anchor.gd")
 const DefesaScript = preload("res://scripts/defesa.gd")
+const ChaoScript = preload("res://scripts/chao.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
 const MURO_RAIO := 20.0
@@ -649,13 +650,21 @@ func _montar_chao() -> void:
 	var lado := 2 * n + 1
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	st.set_custom_format(1, SurfaceTool.CUSTOM_RGBA_FLOAT)
 	for iz in range(-n, n + 1):
 		for ix in range(-n, n + 1):
 			var p := Vector3(ix * passo, 0, iz * passo)
 			if p.length() > MAPA_RAIO:
 				p = p.normalized() * MAPA_RAIO
 			st.set_normal(Vector3.UP)
-			st.set_color(cor_do_chao(p, ruido))
+			# pesos das texturas dos biomas + manchas de brilho + terra seca perto da beira
+			var w := ChaoScript.pesos(self, p)
+			st.set_color(Color(w[0], w[1], w[2], w[3]))
+			st.set_custom(0, Color(w[4], w[5], w[6], w[7]))
+			var brilho := 0.9 + 0.2 * (ruido.get_noise_2d(p.x, p.z) * 0.5 + 0.5)
+			var seca := clampf((p.length() - (MAPA_RAIO - 7.0)) / 7.0, 0.0, 1.0)
+			st.set_custom(1, Color(brilho, seca, 0.0, 0.0))
 			st.add_vertex(p)
 	for iz in range(0, lado - 1):
 		for ix in range(0, lado - 1):
@@ -676,11 +685,7 @@ func _montar_chao() -> void:
 				st.add_index(i)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.95
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = mat
+	mi.material_override = ChaoScript.material()
 	chao.add_child(mi)
 
 
@@ -718,6 +723,7 @@ func _trilha(de: Vector3, ate: Vector3) -> void:
 	var t := Util.mesh(self, Util.box(Vector3(comp, 0.04, LARGURA_TRILHA)), Color(0.5, 0.4, 0.29), (de + ate) / 2.0 + Vector3(0, 0.02, 0))
 	t.rotation.y = atan2(-dir.z, dir.x)
 	t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	t.material_override = ChaoScript.material_trilha()
 	# pedras de calçamento soltas pela trilha
 	var lado := Vector3(-dir.z, 0, dir.x).normalized()
 	var pedras: Array = []
