@@ -27,7 +27,9 @@ func _ready() -> void:
 	if Rede.semente == 0:
 		# primeira vez: conecta e espera o anfitrião mandar a semente (a cena recarrega)
 		await get_tree().create_timer(2.0, true, false, true).timeout
-		var err := Rede.entrar("127.0.0.1", PORTA)
+		# entra pelo código da sala, como o jogador faria
+		var codigo: String = Rede.CodigoSala.codificar("127.0.0.1")
+		var err := Rede.entrar(Rede.endereco_de(codigo.to_lower()), PORTA)
 		print("CLIENTE conectando: ", err)
 		return
 	main = load("res://scenes/main.tscn").instantiate()

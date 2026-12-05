@@ -2604,7 +2604,7 @@ func _open_pause() -> void:
 	options.append(_opt("Sair do jogo", true, get_tree().quit))
 	var texto := "Dia %d (%s). O jogo está parado." % [day, dif()["nome"]]
 	if Rede.host():
-		texto = "Dia %d. Partida coop: o mundo continua andando.\n%s" % [day, _texto_ips()]
+		texto = "Dia %d. Partida coop: o mundo continua andando.\n%s" % [day, Rede.texto_codigos()]
 	elif Rede.cliente():
 		texto = "Dia %d. Partida coop: o mundo continua andando." % day
 	menu.open("Pausa", texto, options)
@@ -3527,13 +3527,26 @@ func _hospedar() -> void:
 	if err != OK:
 		menu.open("Não deu para hospedar", "A porta %d já está em uso ou foi bloqueada (erro %d)." % [Rede.PORTA, err], [_opt("Voltar", true, _open_title)], false)
 		return
-	menu.open("Partida coop aberta", "Seus amigos entram pelo menu \"Entrar numa partida coop\", digitando um destes endereços:\n%s\n\nNa mesma rede (Wi-Fi ou cabo) funciona direto. Pela internet, o anfitrião precisa liberar a porta %d (UDP) no roteador ou usar uma rede virtual grátis, como as de jogos em LAN." % [_texto_ips(), Rede.PORTA], [
+	Rede.abrir_porta()
+	if not Rede.codigos_prontos.is_connected(_codigos_prontos):
+		Rede.codigos_prontos.connect(_codigos_prontos)
+	menu.open("Partida coop aberta", _texto_sala_aberta(), [
 		_opt("Começar nova temporada", true, _new_season),
 		_opt("Começar o Desafio da Semana", true, _comecar_desafio),
 		_opt("Voltar", true, func():
 			Rede.sair()
 			_open_title()),
 	], false)
+
+
+func _texto_sala_aberta() -> String:
+	return "Seus amigos entram em \"Entrar numa sala\" digitando o código:\n%s\n\n%s" % [Rede.texto_codigos(), _texto_ips()]
+
+
+## O roteador respondeu: atualiza o código no menu da sala, se ele ainda estiver aberto.
+func _codigos_prontos() -> void:
+	if menu.is_open and menu.title_label.text == "Partida coop aberta":
+		menu.info.text = _texto_sala_aberta()
 
 
 func _texto_ips() -> String:
@@ -3573,15 +3586,19 @@ func _pedir_nome() -> void:
 
 
 func _pedir_ip() -> void:
-	menu.pedir_texto("Entrar numa partida coop", "Digite o IP do anfitrião (ele aparece no menu de quem hospeda).", String(Game.settings.get("ultimo_ip", "127.0.0.1")), _conectar, _open_title)
+	menu.pedir_texto("Entrar numa sala", "Digite o código da sala (aparece na tela de quem hospeda, ex.: K7PA-4XQM). Também aceita o IP.", String(Game.settings.get("ultimo_ip", "")), _conectar, _open_title)
 
 
 func _conectar(ip: String) -> void:
-	ip = ip.strip_edges()
-	if ip == "":
+	var digitado := ip.strip_edges()
+	if digitado == "":
 		_pedir_ip()
 		return
-	Game.settings["ultimo_ip"] = ip
+	ip = Rede.endereco_de(digitado)
+	if ip == "":
+		menu.open("Código não confere", "\"%s\" não é um código de sala válido. Confira as letras com quem hospeda (são 8, como K7PA-4XQM)." % digitado, [_opt("Tentar de novo", true, _pedir_ip), _opt("Voltar", true, _open_title)], false)
+		return
+	Game.settings["ultimo_ip"] = digitado
 	Game.save_settings()
 	var err := Rede.entrar(ip)
 	if err != OK:
@@ -3589,13 +3606,13 @@ func _conectar(ip: String) -> void:
 		return
 	if not Rede.falhou.is_connected(_falha_ao_entrar):
 		Rede.falhou.connect(_falha_ao_entrar)
-	menu.open("Conectando...", "Procurando a partida em %s." % ip, [_opt("Cancelar", true, func():
+	menu.open("Conectando...", "Procurando a sala %s." % digitado, [_opt("Cancelar", true, func():
 		Rede.sair()
 		_open_title())], false)
 
 
 func _falha_ao_entrar(motivo: String) -> void:
-	menu.open("Não deu para entrar", motivo + "\nConfira o IP e se o anfitrião está com a partida coop aberta.", [_opt("Tentar de novo", true, _pedir_ip), _opt("Voltar", true, _open_title)], false)
+	menu.open("Não deu para entrar", motivo + "\nConfira o código e se o anfitrião está com a sala aberta. Pela internet, o código certo é o \"pela internet\"; o \"mesma casa\" só serve na mesma rede.", [_opt("Tentar de novo", true, _pedir_ip), _opt("Voltar", true, _open_title)], false)
 
 
 func anfitriao_saiu() -> void:

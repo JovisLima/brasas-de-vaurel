@@ -108,6 +108,14 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.64: coop por código de sala
+
+- Quem hospeda recebe um código de 8 letras (ex.: `K7PA-4XQM`) em vez de um IP. Quem entra digita o código em "Entrar numa sala" (aceita minúsculas, com ou sem traço; o IP continua valendo).
+- O código guarda o endereço do anfitrião e 8 bits de conferência, então uma letra errada é recusada na hora, sem tentar conectar. Não há servidor no meio: nada de conta, nada de custo.
+- Ao hospedar, o jogo pede ao roteador para abrir a porta 24680 UDP sozinho (UPnP). Se o roteador aceitar, aparece o código "pela internet"; se não, aparece o motivo (UPnP desligado ou CGNAT da operadora) e o que fazer. O código "na mesma casa" funciona sempre na mesma rede.
+- Ao fechar a sala ou sair do jogo, a porta é fechada no roteador.
+- O teste de coop agora entra pelo código.
+
 ## Protótipo 0.63: salvar no meio da temporada
 
 - A temporada agora salva o momento exato: hora do dia ou da noite, onde você está, o pedido do dia e, à noite, as levas que faltam, os Enfumados vivos e o colosso com a vida e o escudo que tinha.
