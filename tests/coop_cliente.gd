@@ -144,12 +144,18 @@ func _run() -> void:
 			bra = b
 	check(bra != null, "Brasaliscos do anfitrião aparecem no convidado")
 	if bra != null:
-		p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
-		await wait(1.0)
-		p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
-		await wait(0.5)
-		p._interagir()
-		check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Brasalisco"), 10.0), "menu do Brasalisco chega do anfitrião")
+		# o Brasalisco selvagem anda: tenta algumas vezes, sempre colado nele
+		var abriu := false
+		for tentativa in 4:
+			p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
+			await wait(1.0)
+			p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
+			await wait(0.5)
+			p._interagir()
+			abriu = await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Brasalisco"), 3.0)
+			if abriu:
+				break
+		check(abriu, "menu do Brasalisco chega do anfitrião")
 		check(apertar("Domar"), "domar o Brasalisco")
 		check(await ate(func(): return bra.dono == Rede.meu_id(), 10.0), "Brasalisco domado aparece como do convidado")
 		main.menu.close()
