@@ -1708,6 +1708,30 @@ func _run() -> void:
 	main._start_night()
 	await wait(0.1)
 	check(main.day == 23 and main.is_night and is_instance_valid(main.colossus) and main.colossus.kind == "carapacu", "noite 23 traz um colosso do rodízio")
+	# salvar no meio da noite e continuar de onde parou
+	main._make_enemy("enfumado", Vector3(5, 0.3, 40))
+	p.global_position = Vector3(7, 1, 9)
+	main.phase_left = 42.0
+	var vida_meio: float = main.colossus.health * 0.6
+	main.colossus.health = vida_meio
+	var contar_meio := func() -> int:
+		return get_tree().get_nodes_in_group("enemies").filter(func(e): return is_instance_valid(e) and not e.is_queued_for_deletion() and e != main.colossus and not e.is_guard and e.kind != "boneco" and not main.masmorra.dentro(e.global_position)).size()
+	var n_meio: int = contar_meio.call()
+	check(main._salvar_meio_se_der(), "salva no meio da noite")
+	var meio = Save.load_season()
+	check(meio is Dictionary and bool(meio.get("meio", false)) and meio["inimigos"].size() == n_meio and not meio["colosso"].is_empty(), "salvamento do meio guarda inimigos e colosso")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.is_guard:
+			e.queue_free()
+	main.colossus = null
+	await wait(0.1)
+	p.global_position = Vector3(0, 1, 0)
+	main.phase_left = 10.0
+	main.is_night = false
+	main._aplicar_meio(meio)
+	check(main.is_night and absf(main.phase_left - 42.0) < 0.5 and Util_dist(p.global_position, Vector3(7, 0, 9)) < 0.5, "continuar volta à mesma hora da noite e ao mesmo lugar")
+	check(is_instance_valid(main.colossus) and main.colossus.kind == "carapacu" and absf(main.colossus.health - vida_meio) < 1.0, "colosso volta com a vida que tinha")
+	check(contar_meio.call() == n_meio, "Enfumados vivos voltam (%d)" % n_meio)
 	var mem_sf := int(Save.account["memorias"])
 	var col_sf = main.colossus
 	col_sf.health = 0.0

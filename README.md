@@ -108,6 +108,14 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.63: salvar no meio da temporada
+
+- A temporada agora salva o momento exato: hora do dia ou da noite, onde você está, o pedido do dia e, à noite, as levas que faltam, os Enfumados vivos e o colosso com a vida e o escudo que tinha.
+- Salva sozinha a cada 90 s, e também ao fechar a janela do jogo.
+- No menu de pausa: "Salvar e voltar ao menu principal". A opção antiga virou "Voltar ao menu principal sem salvar".
+- Na tela principal, Continuar mostra "de onde parou" (ou "noite") quando o salvamento é do meio.
+- Não salva no Desafio da Semana, na preparação nem como convidado do coop (quem guarda a partida é o anfitrião).
+
 ## Protótipo 0.62: tela principal
 
 - **A primeira tela agora é um menu principal com o personagem em 3D** no centro da vila, com o mascote, e a câmera girando devagar.

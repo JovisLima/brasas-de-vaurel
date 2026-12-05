@@ -181,7 +181,10 @@ func _montar_modos() -> void:
 			var data = Save.load_season()
 			if data is Dictionary:
 				var of_name: String = Game.OFICIOS.get(data.get("oficio", ""), {"nome": "?"})["nome"]
-				primeiro = _botao("Continuar (dia %d, %s)" % [int(data.get("dia", 1)), of_name], _sair_e.bind(main._apply_save.bind(data)), true)
+				var quando := ""
+				if bool(data.get("meio", false)):
+					quando = ", noite" if bool(data.get("noite", false)) else ", de onde parou"
+				primeiro = _botao("Continuar (dia %d%s, %s)" % [int(data.get("dia", 1)), quando, of_name], _sair_e.bind(main._apply_save.bind(data)), true)
 		var nova := _botao("Nova temporada", _sair_e.bind(main._new_season), primeiro == null)
 		if primeiro == null:
 			primeiro = nova

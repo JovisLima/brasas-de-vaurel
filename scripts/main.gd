@@ -305,6 +305,7 @@ var ultima_foto_lenta := {}
 
 
 func _ready() -> void:
+	get_tree().set_auto_accept_quit(false)
 	Rede.main = self
 	desafio = DesafioScript.new()
 	desafio.main = self
@@ -1245,6 +1246,11 @@ func _process(delta: float) -> void:
 			spawn_timer = rng.randf_range(0.5, 1.5)
 			spawn_queue -= 1
 			_spawn_enemy(false)
+
+	_auto_salvar -= delta
+	if _auto_salvar <= 0.0:
+		_auto_salvar = 90.0
+		_salvar_meio_se_der()
 
 	_update_hud()
 
@@ -2592,7 +2598,9 @@ func _open_pause() -> void:
 	]
 	if not Rede.cliente():
 		options.append(_opt("Reiniciar a partida", true, _restart))
-	options.append(_opt("Sair da partida coop" if not Rede.solo() else "Voltar ao menu principal", true, _to_title))
+	if not Rede.cliente() and not desafio.ativo:
+		options.append(_opt("Salvar e voltar ao menu principal" + ("  (fecha a sala)" if Rede.host() else ""), true, _salvar_e_sair))
+	options.append(_opt("Sair da partida coop" if not Rede.solo() else "Voltar ao menu principal sem salvar", true, _to_title))
 	options.append(_opt("Sair do jogo", true, get_tree().quit))
 	var texto := "Dia %d (%s). O jogo está parado." % [day, dif()["nome"]]
 	if Rede.host():
@@ -2815,7 +2823,96 @@ func _apply_save(data: Dictionary) -> void:
 		s.rotation.y = float(c["rot"])
 		if c["tipo"] != "armadilha":
 			s.health = minf(float(c["vida"]), s.max_health)
-	hud.show_message("%s\nTemporada retomada." % texto_dia(), 4.0)
+	if bool(data.get("meio", false)):
+		_aplicar_meio(data)
+	hud.show_message("%s\nTemporada retomada%s." % [texto_dia(), " de onde parou" if bool(data.get("meio", false)) else ""], 4.0)
+
+
+# ---------------------------------------------------------------- salvar no meio da temporada
+
+## O momento exato da temporada, para continuar de onde parou (vai junto do salvamento normal).
+func foto_do_meio() -> Dictionary:
+	var ini: Array = []
+	var col := {}
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(e) or e.is_guard or e.kind == "boneco" or masmorra.dentro(e.global_position):
+			continue
+		if e == colossus:
+			col = {"tipo": e.kind, "vida": e.health, "x": e.global_position.x, "z": e.global_position.z, "fase": int(e.fase), "escudo": int(e.shield), "ninho": ninho_atual}
+			continue
+		ini.append([e.kind, e.global_position.x, e.global_position.z, e.health])
+	return {
+		"meio": true,
+		"fase": phase_left,
+		"noite": is_night,
+		"pos": [player.global_position.x, player.global_position.z],
+		"levas": levas.duplicate(true),
+		"leva_atual": leva_atual,
+		"fila": spawn_queue,
+		"inimigos": ini,
+		"colosso": col,
+		"missao": missoes.foto(),
+	}
+
+
+func _aplicar_meio(data: Dictionary) -> void:
+	is_night = bool(data.get("noite", false))
+	phase_left = float(data.get("fase", phase_left))
+	var pos: Array = data.get("pos", [])
+	if pos.size() == 2:
+		player.global_position = Vector3(float(pos[0]), 1.0, float(pos[1]))
+		camera.global_position = player.global_position + CAMERA_OFFSET
+	var m = data.get("missao", {})
+	if m is Dictionary and not m.is_empty():
+		missoes.aplicar_rede(m)
+	if not is_night:
+		return
+	avancar_nevoa(raio_nevoa_no_dia(day + 1))
+	resgates.sumir()
+	levas = Array(data.get("levas", []))
+	leva_atual = int(data.get("leva_atual", 0))
+	spawn_queue = int(data.get("fila", 0))
+	spawn_timer = 1.0
+	for d in data.get("inimigos", []):
+		if not (d is Array) or d.size() < 4:
+			continue
+		var e = _make_enemy(String(d[0]), Vector3(float(d[1]), 0.3, float(d[2])))
+		if e != null:
+			e.health = minf(float(d[3]), e.max_health)
+	var col: Dictionary = data.get("colosso", {})
+	if not col.is_empty():
+		_spawn_boss(String(col["tipo"]), int(col.get("ninho", -1)))
+		var b = colossus
+		var onde := Vector3(float(col["x"]), 0.3, float(col["z"]))
+		b.global_position = onde
+		b.health = minf(float(col["vida"]), b.max_health)
+		b.shield = int(col.get("escudo", b.shield))
+		# pula os pontos do caminho que ele já passou
+		while b.rota.size() > 1 and Util.flat_dist(b.rota[0], bell.global_position) > Util.flat_dist(onde, bell.global_position):
+			b.rota.pop_front()
+	Fx.play("noite", -6.0, 0.0)
+
+
+## Salvamento automático no meio da temporada (de tempos em tempos e ao fechar o jogo).
+var _auto_salvar := 90.0
+func _salvar_meio_se_der() -> bool:
+	if Rede.cliente() or desafio.ativo or preparo or state != "playing" or (tela_principal != null and tela_principal.ativo):
+		return false
+	Save.save_season(self, true)
+	return true
+
+
+func _salvar_e_sair() -> void:
+	if _salvar_meio_se_der():
+		hud.toast("Temporada salva.")
+	_to_title()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		# fechar a janela salva antes de sair (o fechamento automático fica desligado no _ready)
+		_salvar_meio_se_der()
+		get_tree().quit()
 
 
 func _open_memories(voltar: Callable = _open_title) -> void:
