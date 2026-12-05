@@ -1626,6 +1626,15 @@ func _run() -> void:
 				p.global_position = Vector3(0, 1, 4.5)
 				for i in 4:
 					await wait(0.1)
+					# algum aviso (votação, evento) pode ter aberto um menu no meio da luta
+					if main.menu.is_open:
+						main.menu.close()
+						await wait(0.3)
+					# uma arma caída ou um bicho perto do sino pode pegar o E antes dele
+					var outro = main._nearest_station(p)
+					if outro != null and outro != main.bell:
+						print("  (tirando de perto do sino: ", outro.get_groups(), ")")
+						outro.global_position += Vector3(40, 0, 40)
 					main.interact(p)
 				check(b.shield == 0, "quatro toques rompem o Silêncio")
 		b.take_hit(999999.0, p)

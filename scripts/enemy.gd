@@ -549,6 +549,7 @@ func take_hit(amount: float, from: Node3D) -> void:
 	health -= amount
 	Util.flash(body_mesh, base_color)
 	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)
+	reagir(amount, from.global_position if from != null and is_instance_valid(from) else global_position, amount >= 60.0)
 	if from != null and is_instance_valid(from) and not is_colossus:
 		var away := global_position - from.global_position
 		away.y = 0.0
@@ -559,6 +560,26 @@ func take_hit(amount: float, from: Node3D) -> void:
 			retarget_cd = 1.5
 	if health <= 0.0:
 		_die()
+
+
+## Reação ao golpe: tomba para trás, pausa a animação um instante, faíscas e o número do dano.
+## Roda no anfitrião (no take_hit) e no convidado (quando a vida cai na foto).
+var _reacao_tw: Tween
+func reagir(dano: float, de: Vector3, forte: bool = false) -> void:
+	if not is_inside_tree() or visual == null:
+		return
+	var alto := 3.0 if is_colossus else 1.0
+	Fx.numero(global_position + Vector3(0, alto, 0), dano, forte)
+	Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45), forte)
+	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
+	if is_colossus:
+		return
+	if _reacao_tw != null and _reacao_tw.is_valid():
+		_reacao_tw.kill()
+	visual.rotation.x = 0.0
+	_reacao_tw = visual.create_tween()
+	_reacao_tw.tween_property(visual, "rotation:x", -0.35 if forte else -0.2, 0.05)
+	_reacao_tw.tween_property(visual, "rotation:x", 0.0, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Grunhido do monstro (com intervalo, para não virar barulho). Toca para todos pela posição.

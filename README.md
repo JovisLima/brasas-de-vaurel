@@ -108,6 +108,15 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.60: sensação de impacto
+
+- **Números de dano** saltam do monstro a cada golpe (amarelos e maiores nos golpes fortes). Dá para desligar em Opções.
+- **Faíscas** no ponto do acerto, saindo para longe de quem bateu, com um clarão curto.
+- **Pausa no acerto:** a animação de quem bate e de quem apanha congela por um instante (não mexe no tempo do jogo, então vale no coop).
+- **Tranco de câmera** (o zoom fecha e volta) e tremor mais forte no golpe carregado.
+- **Reação dos monstros:** tombam para trás quando apanham, além do empurrão e do brilho que já havia.
+- No coop, o convidado sente o próprio golpe na hora e vê a reação dos monstros quando a vida deles cai.
+
 ## Protótipo 0.59: efeitos sonoros
 
 - **Sons gravados (CC0, OpenGameArt)** no lugar dos sintetizados: passos (terra e pedra, conforme o chão), golpes, acertos, madeira e pedra coletadas, estrondo, portão abrindo e apanhando, martelo do Ivo, cliques do menu.

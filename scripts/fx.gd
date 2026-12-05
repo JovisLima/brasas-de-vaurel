@@ -294,6 +294,94 @@ func float_text(pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.6)) -
 	tw.tween_callback(l.queue_free)
 
 
+# ---------------------------------------------------------------- impacto
+
+## Número de dano que pula do alvo (só na tela de quem vê; não vai pela rede).
+func numero(pos: Vector3, valor: float, forte: bool = false) -> void:
+	if not bool(Game.settings.get("numeros", true)):
+		return
+	var root := _scene()
+	if root == null or not root is Node3D:
+		return
+	var l := Label3D.new()
+	l.text = str(int(round(valor)))
+	l.modulate = Color(1.0, 0.85, 0.35) if forte else Color(1.0, 0.97, 0.9)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.font_size = 52 if forte else 36
+	l.outline_size = 12
+	l.outline_modulate = Color(0.25, 0.08, 0.02)
+	l.pixel_size = 0.01
+	root.add_child(l)
+	var lado := randf_range(-0.6, 0.6)
+	l.global_position = pos + Vector3(lado, 1.6, 0)
+	l.scale = Vector3.ONE * 1.6
+	var tw := l.create_tween()
+	tw.tween_property(l, "scale", Vector3.ONE, 0.12)
+	tw.parallel().tween_property(l, "global_position", l.global_position + Vector3(lado * 0.6, 1.1, 0), 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.3).set_delay(0.4)
+	tw.tween_callback(l.queue_free)
+
+
+## Faíscas do golpe no ponto do acerto, saindo para longe de quem bateu.
+func faiscas(pos: Vector3, de: Vector3, cor: Color = Color(1.0, 0.8, 0.45), forte: bool = false) -> void:
+	var root := _scene()
+	if root == null or not root is Node3D:
+		return
+	var dir := pos - de
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else Vector3.UP
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.emitting = false
+	p.amount = 18 if forte else 10
+	p.lifetime = 0.28
+	p.explosiveness = 1.0
+	p.direction = dir + Vector3(0, 0.4, 0)
+	p.spread = 35.0
+	p.initial_velocity_min = 6.0
+	p.initial_velocity_max = 11.0 if forte else 8.0
+	p.gravity = Vector3(0, -14, 0)
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.04, 0.04, 0.22)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.emission_enabled = true
+	m.emission = cor
+	m.emission_energy_multiplier = 3.0
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material = m
+	p.mesh = mesh
+	p.particle_flag_align_y = true
+	root.add_child(p)
+	p.global_position = pos
+	p.emitting = true
+	# clarão curto
+	var luz := OmniLight3D.new()
+	luz.light_color = cor
+	luz.light_energy = 2.5 if forte else 1.4
+	luz.omni_range = 3.5
+	root.add_child(luz)
+	luz.global_position = pos + Vector3(0, 0.3, 0)
+	var tw := luz.create_tween()
+	tw.tween_property(luz, "light_energy", 0.0, 0.12)
+	tw.tween_callback(luz.queue_free)
+	get_tree().create_timer(0.8).timeout.connect(p.queue_free)
+
+
+## Pausa no acerto: congela a animação de quem bate e de quem apanha por um instante
+## (não mexe no tempo do jogo, então vale no coop).
+func pausa_acerto(nos: Array, segundos: float) -> void:
+	for n in nos:
+		if n == null or not is_instance_valid(n):
+			continue
+		for ap in n.find_children("*", "AnimationPlayer", true, false):
+			ap.speed_scale = 0.0
+			get_tree().create_timer(segundos, true, false, true).timeout.connect(func():
+				if is_instance_valid(ap):
+					ap.speed_scale = 1.0)
+
+
 # ---------------------------------------------------------------- câmera
 
 ## Tremor de câmera: 0.2 leve, 0.5 forte, 1.0 máximo.

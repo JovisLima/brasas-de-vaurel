@@ -453,7 +453,7 @@ var fragments := 0
 ## Recompensas dos colossos: "carapaca" (armadura), "resina" (torres mais fortes), "gancho" (rolamento mais longo e mais frequente).
 var unlocks := {}
 ## Opções do jogador, salvas em disco.
-var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "tudo_liberado": false, "placas_sempre": false, "ultimo_ip": "127.0.0.1",
+var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "numeros": true, "tudo_liberado": false, "placas_sempre": false, "ultimo_ip": "127.0.0.1",
 	"texto": 100, "teclas": {}}
 ## true quando o último toque veio do controle (os avisos mostram os botões dele).
 var usando_controle := false

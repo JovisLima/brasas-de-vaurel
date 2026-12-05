@@ -2551,6 +2551,7 @@ func _open_options(back: Callable) -> void:
 		_opt("Música: %d%%" % int(s.get("musica", 80)), true, _change_setting.bind("musica", back)),
 		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
 		_opt("Tremor de câmera: %s" % ("sim" if s["tremor"] else "não"), true, _change_setting.bind("tremor", back)),
+		_opt("Números de dano: %s" % ("sim" if s.get("numeros", true) else "não"), true, _change_setting.bind("numeros", back)),
 		_opt("Nomes no mundo: %s" % ("sempre" if s.get("placas_sempre", false) else "só por perto"), true, _change_setting.bind("placas_sempre", back)),
 		_opt("Modo de teste (tudo liberado): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Tamanho do texto e da interface: %d%%" % int(s.get("texto", 100)), true, _change_setting.bind("texto", back)),
@@ -2600,6 +2601,8 @@ func _change_setting(key: String, back: Callable) -> void:
 		"texto":
 			var tams: Array = Game.TAMANHOS_TEXTO
 			s[key] = tams[(tams.find(int(s.get(key, 100))) + 1) % tams.size()]
+		"numeros":
+			s[key] = not bool(s.get(key, true))
 		_:
 			s[key] = not bool(s.get(key, false))
 	Game.apply_settings()
@@ -2607,7 +2610,7 @@ func _change_setting(key: String, back: Callable) -> void:
 	Fx.play("bau")
 	_open_options(back)
 	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "musica", "tela_cheia", "tremor", "placas_sempre", "tudo_liberado", "texto"].find(key)
+	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "placas_sempre", "tudo_liberado", "texto"].find(key)
 	var btn: Button = menu.list.get_child(idx)
 	btn.call_deferred("grab_focus")
 
@@ -3876,6 +3879,8 @@ func _aplicar_inimigos(ini: Array) -> void:
 		e.set_meta("giro", float(d[3]))
 		if float(d[4]) < e.health - 0.5:
 			Util.flash(e.body_mesh, e.base_color)
+			# convidado: a reação ao golpe vem da vida que caiu na foto
+			e.reagir(e.health - float(d[4]), player.global_position, e.health - float(d[4]) > 60.0)
 		e.health = float(d[4])
 		e.max_health = float(d[5])
 		var atacando: bool = d[6]
