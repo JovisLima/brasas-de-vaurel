@@ -10,8 +10,10 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 
 const ALTAR := Vector3(-6.5, 0, -3.0)
-const RAIO_SALA := 3.6
-const BONECO_POS := Vector3(-10.5, 0, 3.0)
+## A Sala é uma fileira de manequins à esquerda do Altar, olhando para ele.
+const FILEIRA_X := -10.5
+const FILEIRA_Z := Vector2(-11.0, -4.5)
+const BONECO_POS := Vector3(-13.5, 0, -9.0)
 const PELES := ["adventurer", "skater-masculine", "skater-feminine", "criminal-masculine", "cyborg-feminine", "adventurer"]
 const CORPOS := ["character-large", "character-medium", "character-feminine", "character-small", "character-feminine", "character-medium"]
 const NOME_PADRAO := "Viajante"
@@ -32,22 +34,36 @@ func _ready() -> void:
 	for i in ids.size():
 		var id: String = ids[i]
 		var of: Dictionary = Game.OFICIOS[id]
-		var a := deg_to_rad(110.0 + 140.0 * i / maxf(1.0, ids.size() - 1.0))
 		var n := Ponto.new()
 		n.set_meta("oficio", id)
 		main.add_child(n)
-		n.global_position = ALTAR + Vector3(cos(a), 0, sin(a)) * RAIO_SALA
+		n.global_position = posicao(i, ids.size())
 		Util.mesh(n, Util.cyl(0.55, 0.65, 0.25, 16), Color(0.35, 0.32, 0.3), Vector3(0, 0.12, 0))
 		Util.mesh(n, Util.cyl(0.5, 0.5, 0.04, 16), of["cor"], Vector3(0, 0.26, 0), 0.6)
 		var corpo := Modelos.personagem(n, CORPOS[i % CORPOS.size()], PELES[i % PELES.size()], 1.7, of["cor"].lerp(Color.WHITE, 0.45))
 		corpo.position.y = 0.26
 		# olha para o altar
 		n.rotation.y = Util.yaw_for((ALTAR - n.global_position).normalized())
-		var placa := Util.sign_label(n, "%s\n%s" % [of["nome"], of["papel"]], Vector3(0, 2.4, 0))
+		var placa := Util.sign_label(n, of["nome"], Vector3(0, 2.4, 0))
 		placa.modulate = of["cor"].lerp(Color.WHITE, 0.4)
 		n.set_meta("placa", placa)
 		manequins.append(n)
 	atualizar_bloqueios()
+
+
+func posicao(i: int, total: int) -> Vector3:
+	var t := float(i) / maxf(1.0, total - 1.0)
+	return Vector3(FILEIRA_X, 0, lerpf(FILEIRA_Z.x, FILEIRA_Z.y, t))
+
+
+## Pontos que o cenário e os recursos espalhados devem deixar livres.
+func pontos_ocupados() -> Array[Vector3]:
+	var r: Array[Vector3] = [BONECO_POS]
+	var total := Game.OFICIOS.size()
+	for i in total:
+		r.append(posicao(i, total))
+		r.append(posicao(i, total) + Vector3(1.5, 0, 0))
+	return r
 
 
 func nome_da_conta() -> String:
@@ -81,7 +97,7 @@ func atualizar_bloqueios() -> void:
 		var of: Dictionary = Game.OFICIOS[id]
 		var livre: bool = Save.is_unlocked(id)
 		var placa: Label3D = m.get_meta("placa")
-		placa.text = "%s\n%s" % [of["nome"], of["papel"] if livre else "bloqueado"]
+		placa.text = of["nome"] if livre else "%s (bloqueado)" % of["nome"]
 
 
 func estacoes() -> Array:

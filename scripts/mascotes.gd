@@ -18,7 +18,8 @@ const MASCOTES := {
 	"arauto": {"nome": "Badalinho", "desc": "Toca um sininho desafinado quando você corre.", "brilho": Color(1.0, 0.7, 0.35)},
 	"silencio": {"nome": "Silencinho", "desc": "Um dragãozinho de sombra. Quase ninguém tem.", "brilho": Color(0.6, 0.55, 0.9)},
 }
-const ESCALA := 0.32
+## Altura do mascote em metros.
+const ALTURA := 0.75
 
 var main
 ## peer -> nó do mascote que segue aquele jogador.
@@ -121,9 +122,9 @@ func _criar(id: String) -> Node3D:
 	n.set_meta("id", id)
 	main.add_child(n)
 	var md: Array = main.EnemyScript.MODELOS[id]
-	var modelo := Modelos.monstro(n, md[0], md[1], float(md[2]) * ESCALA * 3.0, float(md[3]), md[4])
+	var modelo := Modelos.monstro(n, md[0], md[1], ALTURA, float(md[3]), md[4])
 	if id == "silencio":
-		modelo.position.y = 1.45 * float(md[2]) * ESCALA * 3.0 / float(md[3])
+		modelo.position.y = 1.45 * ALTURA / float(md[3])
 	n.set_meta("modelo", modelo)
 	var fagulhas = Fx.embers(n, Vector3(0, 0.5, 0), 0.25, 5)
 	if fagulhas != null:
@@ -133,7 +134,7 @@ func _criar(id: String) -> Node3D:
 
 func _seguir(n: Node3D, p, delta: float) -> void:
 	var lado := Vector3(-p.facing.z, 0, p.facing.x)
-	var alvo: Vector3 = p.global_position - p.facing * 1.4 + lado * 0.9
+	var alvo: Vector3 = p.global_position - p.facing * 1.3 + lado * 1.4
 	alvo.y = p.global_position.y + 0.12 * absf(sin(Time.get_ticks_msec() / 180.0))
 	var dist := n.global_position.distance_to(alvo)
 	if dist > 15.0:

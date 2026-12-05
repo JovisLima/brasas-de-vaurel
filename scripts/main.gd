@@ -891,7 +891,7 @@ func _scatter_resources() -> void:
 		placed.append(c.global_position)
 	for r in regioes:
 		placed.append(r["centro"])
-	for pr in ruinas.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados():
 		placed.append(pr)
 	_scatter_on(Vector3.ZERO, 10.0, PLATEAU_RADIUS - 3.0, {"madeira": 24, "pedra": 12}, placed)
 	for r in regioes:
@@ -959,10 +959,10 @@ func _decorate() -> void:
 		_marcar(n.global_position)
 	for n in [forge, altar, ilda, voz, tobias, pipa, quadro] + chests:
 		_marcar(n.global_position)
-	for pr in ruinas.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados():
 		_marcar(pr)
 	# acampamento da vila nos quatro pontos cardeais (as trilhas saem nas diagonais)
-	var tendas := [Vector3(0, 0, -14), Vector3(14, 0, 0), Vector3(-14, 0, 0), Vector3(0, 0, 15)]
+	var tendas := [Vector3(0, 0, -14), Vector3(14, 0, 0), Vector3(-14, 0, 4), Vector3(0, 0, 15)]
 	for t in tendas:
 		var dir: Vector3 = t.normalized()
 		var giro := Util.yaw_for(-dir)
