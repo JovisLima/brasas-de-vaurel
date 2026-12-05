@@ -19,6 +19,7 @@ const MODELOS := {
 	"rastejante": ["Crab", "Crab", 1.2, 1.57, Color(0.75, 0.65, 0.6)],
 	"cuspidor": ["Cyclops", "Cyclops", 1.7, 1.67, Color(0.85, 0.7, 0.85)],
 	"bruto": ["Yeti", "Yeti", 1.7, 1.67, Color(0.6, 0.6, 0.65)],
+	"bruto_elite": ["Yeti", "Yeti", 1.7, 1.67, Color(1.0, 0.5, 0.3)],
 	"pavio": ["Skull", "Skull", 1.6, 1.55, Color(0.75, 0.7, 0.65)],
 	"lodinho": ["Slime", "", 1.2, 1.95, Color(0.32, 0.25, 0.13)],
 	"carapacu": ["Crab", "Crab", 1.8, 1.57, Color(0.6, 0.5, 0.4)],
@@ -34,6 +35,8 @@ const KINDS := {
 	"rastejante": {"vida": 30.0, "vel": Vector2(5.0, 5.8), "dano": 5.0, "alcance": 1.0, "raio": 0.45, "intervalo": 0.8, "preparo": 0.15, "aggro": 10.0, "escala": 0.7, "cor": Color(0.26, 0.2, 0.17), "brasa": 1},
 	"cuspidor": {"vida": 45.0, "vel": Vector2(2.6, 3.0), "dano": 10.0, "alcance": 8.0, "raio": 0.6, "intervalo": 2.4, "preparo": 0.55, "aggro": 12.0, "escala": 1.0, "cor": Color(0.3, 0.18, 0.26), "brasa": 2},
 	"bruto": {"vida": 170.0, "vel": Vector2(2.2, 2.6), "dano": 20.0, "alcance": 1.6, "raio": 0.9, "intervalo": 1.6, "preparo": 0.45, "aggro": 7.0, "escala": 1.5, "cor": Color(0.16, 0.15, 0.15), "brasa": 3},
+	# chefinho da última leva da noite: um Bruto com brasa por dentro
+	"bruto_elite": {"vida": 520.0, "vel": Vector2(2.4, 2.8), "dano": 30.0, "alcance": 1.9, "raio": 1.1, "intervalo": 1.5, "preparo": 0.5, "aggro": 9.0, "escala": 1.9, "cor": Color(0.3, 0.12, 0.08), "brasa": 10},
 	"pavio": {"vida": 50.0, "vel": Vector2(3.6, 4.0), "dano": 6.0, "alcance": 1.2, "raio": 0.5, "intervalo": 1.2, "preparo": 0.3, "aggro": 5.0, "escala": 0.95, "cor": Color(0.55, 0.5, 0.45), "brasa": 2},
 	"lodinho": {"vida": 70.0, "vel": Vector2(3.0, 3.6), "dano": 7.0, "alcance": 1.1, "raio": 0.55, "intervalo": 1.0, "preparo": 0.2, "aggro": 9.0, "escala": 0.8, "cor": Color(0.3, 0.26, 0.16), "brasa": 1},
 	# Guardião da Fenda: chefe menor das masmorras na névoa (ver masmorra.gd)
@@ -121,6 +124,8 @@ func _ready() -> void:
 		body_mesh = Modelos.malha(modelo)
 		if kind == "silencio":
 			modelo.position.y = 1.45 * float(md[2]) * s / float(md[3])  # o dragão tem os pés abaixo da origem
+		elif kind == "bruto_elite":
+			Fx.embers(visual, Vector3(0, 1.4 * s, 0), 0.7 * s, 18)
 		return
 	body_mesh = Util.mesh(visual, Util.capsule(0.45 * s, 1.6 * s), base_color, Vector3(0, 0.8 * s, 0))
 	var ember := Color(1.0, 0.42, 0.1)
@@ -437,7 +442,7 @@ func take_hit(amount: float, from: Node3D) -> void:
 		var away := global_position - from.global_position
 		away.y = 0.0
 		if away.length() > 0.01:
-			knockback = away.normalized() * (4.0 if kind == "bruto" else 8.0)
+			knockback = away.normalized() * (4.0 if kind == "bruto" or kind == "bruto_elite" else 8.0)
 		if "health" in from and not (is_guard and from.is_in_group("village")):
 			target = from
 			retarget_cd = 1.5

@@ -108,6 +108,12 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.44: noites em levas
+
+- A noite agora vem em **3 levas**: a primeira (45% dos inimigos) chega ao anoitecer, a segunda (35%) a um terço da noite e a última (20%) perto do fim. Cada leva nova toca um aviso para todos.
+- A partir da noite 3, nas noites sem colosso, a última leva traz o **Bruto Brasa-Negra**: um Bruto maior, com brasa por dentro, 520 de vida, golpe forte e 10 de brasa ao cair. Ele ganhou página no bestiário.
+- Nas noites de colosso as levas continuam chegando enquanto ele estiver de pé.
+
 ## Protótipo 0.43: temporada de cerca de 2 horas
 
 - **Dia de 4 min e noite de 1 min 30 s** (antes 2 min 30 s e 55 s). Um ciclo leva 5 min 30 s, e as 20 noites somam cerca de 1 h 50 min, mais as lutas dos colossos: perto de 2 h, na faixa do gênero.

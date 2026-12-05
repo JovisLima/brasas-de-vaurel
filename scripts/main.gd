@@ -136,6 +136,10 @@ const BIOMAS := {
 }
 
 ## Composição das ondas: [tipo, noite em que começa a aparecer, peso].
+## A noite vem em levas: [fração da noite já passada quando chega, fração dos inimigos]. A última traz
+## o Bruto Brasa-Negra (a partir da noite ELITE_DESDE, nas noites sem colosso).
+const LEVAS := [[0.0, 0.45], [0.33, 0.35], [0.62, 0.2]]
+const ELITE_DESDE := 3
 const WAVE_MIX := [["enfumado", 1, 5], ["rastejante", 1, 2], ["cuspidor", 2, 2], ["bruto", 3, 1], ["pavio", 6, 1]]
 const CAMERA_OFFSET := Vector3(0, 20, 15)
 
@@ -148,6 +152,9 @@ var rng := RandomNumberGenerator.new()
 var player
 var bell
 var colossus  # o colosso vivo desta noite (se houver)
+## Levas que ainda vão chegar nesta noite: [segundos restantes da noite quando chega, inimigos, traz o elite].
+var levas: Array = []
+var leva_atual := 0
 var saved_lights := []
 var ilda
 var tobias
@@ -1131,6 +1138,8 @@ func _process(delta: float) -> void:
 	_sufocar(delta)
 	_sofrer_clima(delta)
 	phase_left -= delta
+	if is_night and not levas.is_empty():
+		_chegar_levas()
 	if phase_left <= 0.0:
 		if is_night:
 			if is_instance_valid(colossus):
@@ -1170,6 +1179,7 @@ func _start_night() -> void:
 		"calmaria":
 			spawn_queue = maxi(1, spawn_queue / 2)
 	_update_caravan()
+	_montar_levas()
 	if chefe_da_noite(day) != "":
 		_spawn_boss(chefe_da_noite(day))
 		hud.show_message("Noite %d\n%s emergiu da névoa em %s, a %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa." % [day, colossus.boss_name(), NINHOS[ninho_atual]["nome"], rumo(Vector3.ZERO, colossus.global_position)], 6.0)
@@ -1181,8 +1191,51 @@ func _start_night() -> void:
 		hud.toast("A névoa subiu e engoliu: %s." % ", ".join(engolidas))
 
 
+## Divide os inimigos da noite em levas ao longo dela. A primeira chega já.
+func _montar_levas() -> void:
+	var total := spawn_queue
+	var duracao := phase_left
+	spawn_queue = 0
+	levas.clear()
+	leva_atual = 0
+	var resto := total
+	for i in LEVAS.size():
+		var n := resto if i == LEVAS.size() - 1 else int(round(total * float(LEVAS[i][1])))
+		n = clampi(n, 0, resto)
+		resto -= n
+		var elite := i == LEVAS.size() - 1 and day >= ELITE_DESDE and chefe_da_noite(day) == ""
+		levas.append([duracao * (1.0 - float(LEVAS[i][0])), n, elite])
+	_chegar_levas()
+
+
+## Solta as levas cujo horário chegou.
+func _chegar_levas() -> void:
+	while not levas.is_empty() and phase_left <= float(levas[0][0]) + 0.01:
+		var lv: Array = levas.pop_front()
+		leva_atual += 1
+		spawn_queue += int(lv[1])
+		spawn_timer = minf(spawn_timer, 1.0)
+		if leva_atual > 1:
+			Fx.play("noite", -6.0, 0.0)
+			aviso_para_todos("%s leva da noite!%s" % ["Segunda" if leva_atual == 2 else "Última", " O Bruto Brasa-Negra vem junto." if bool(lv[2]) else ""], false)
+		if bool(lv[2]):
+			_spawn_elite()
+
+
+func _spawn_elite():
+	var a := rng.randf() * TAU
+	var pos := Vector3(cos(a), 0, sin(a)) * (PLATEAU_RADIUS + 16.0)
+	if em_lago(pos, 2.0):
+		pos = -pos
+	pos.y = 0.3
+	var e = _make_enemy("bruto_elite", pos)
+	Fx.smoke(pos + Vector3(0, 1.0, 0), 2.0)
+	return e
+
+
 func _start_day() -> void:
 	is_night = false
+	levas.clear()
 	day += 1
 	phase_left = duracao_dia()
 	bell.heal(120.0)

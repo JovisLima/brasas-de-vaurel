@@ -715,6 +715,38 @@ func _run() -> void:
 	check(rg.perdido == "" and not rg.nos["fia"].visible, "a noite leva quem não foi resgatado")
 	main.is_night = false
 	main.phase_left = main.duracao_dia()
+	# noites em levas, com o Bruto Brasa-Negra na última
+	var dia_lv: int = main.day
+	main.day = 5
+	main.spawn_queue = 18
+	main.phase_left = main.NIGHT_LENGTH
+	main._montar_levas()
+	var total_lv: int = main.spawn_queue
+	for lv in main.levas:
+		total_lv += int(lv[1])
+	check(main.levas.size() == 2 and main.leva_atual == 1 and main.spawn_queue > 0 and total_lv == 18, "a noite 5 vem em 3 levas (%d inimigos)" % total_lv)
+	main.phase_left = float(main.levas[0][0]) - 0.1
+	main._chegar_levas()
+	check(main.leva_atual == 2 and main.levas.size() == 1 and main.levas[0][2], "segunda leva chega no meio da noite")
+	main.phase_left = 1.0
+	main._chegar_levas()
+	var elites := 0
+	for e_lv in get_tree().get_nodes_in_group("enemies"):
+		if e_lv.kind == "bruto_elite":
+			elites += 1
+			check(e_lv.max_health > main.EnemyScript.KINDS["bruto"]["vida"] * 2.0 and e_lv.ember_drop >= 10, "Bruto Brasa-Negra é forte e rende brasa")
+			e_lv._remove()
+	check(main.leva_atual == 3 and elites == 1 and main.levas.is_empty(), "última leva traz o Bruto Brasa-Negra")
+	main.day = 4
+	main.spawn_queue = 15
+	main.phase_left = main.NIGHT_LENGTH
+	main._montar_levas()
+	check(not main.levas[-1][2], "noite de colosso não tem Bruto Brasa-Negra")
+	main.spawn_queue = 0
+	main.levas.clear()
+	main.day = dia_lv
+	main.is_night = false
+	main.phase_left = main.duracao_dia()
 	rg.aparecer("fia", 1, false)
 	rg.resgatar()
 	Game.add("madeira", 10)
