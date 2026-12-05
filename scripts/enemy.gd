@@ -203,7 +203,10 @@ func _physics_process(delta: float) -> void:
 	retarget_cd -= delta
 	if retarget_cd <= 0.0 or not _alive(target):
 		retarget_cd = 0.5
+		var antes = target
 		target = _pick_target()
+		if target != antes and target != null and target.is_in_group("players"):
+			rugir()
 
 	attack_cd -= delta
 	var move := Vector3.ZERO
@@ -558,7 +561,31 @@ func take_hit(amount: float, from: Node3D) -> void:
 		_die()
 
 
+## Grunhido do monstro (com intervalo, para não virar barulho). Toca para todos pela posição.
+var _rugido_cd := 0.0
+func rugir() -> void:
+	var agora := Time.get_ticks_msec() / 1000.0
+	if agora < _rugido_cd:
+		return
+	_rugido_cd = agora + randf_range(4.0, 7.0)
+	Fx.play_em(voz(), global_position + Vector3(0, 1, 0), 2.0 if is_colossus else -6.0, 0.12, 0.7 if is_colossus else 1.0)
+
+
+func voz() -> String:
+	if is_colossus:
+		return "sombra" if kind == "silencio" else "colosso"
+	match kind:
+		"bruto", "bruto_elite":
+			return "bruto"
+		"cuspidor":
+			return "lodo"
+		"pavio":
+			return "sombra"
+	return "monstro"
+
+
 func _die() -> void:
+	Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -2.0 if not is_colossus else 4.0, 0.1, 0.8)
 	Game.add("brasa", ember_drop)
 	Fx.play("morte", 0.0 if not is_colossus else 4.0)
 	Fx.smoke(global_position + Vector3(0, 0.8, 0), 3.0 if is_colossus else 1.0)

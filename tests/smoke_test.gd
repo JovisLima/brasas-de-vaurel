@@ -240,6 +240,11 @@ func _run() -> void:
 	alvo_v.stun(3.0)
 	await wait(2.0)
 	check(not is_instance_valid(alvo_v) or alvo_v.health < alvo_v.max_health, "vigia defende o portão")
+	# sons: arquivos gravados carregados e som de fundo conforme o lugar
+	check(Fx.gravados.size() == Fx.ARQUIVOS.size(), "efeitos sonoros gravados carregados (%d de %d)" % [Fx.gravados.size(), Fx.ARQUIVOS.size()])
+	var amb0: Dictionary = main.ambiente.alvos()
+	check(main.is_night or float(amb0["amb_vila"]) > 0.5 if Util_dist(p.global_position, Vector3.ZERO) < 15.0 else true, "som da vila perto do Sino")
+	check(float(amb0["amb_vento"]) > 0.0, "vento no fundo")
 	# portões: os monstros só batem neles (e nas torres), nunca no muro; quando um cai, os mercadores lutam
 	var portoes := get_tree().get_nodes_in_group("portoes")
 	check(portoes.size() == 4 and portoes.all(func(g): return g.is_in_group("muralha")), "4 portões na muralha")

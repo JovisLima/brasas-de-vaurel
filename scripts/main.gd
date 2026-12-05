@@ -42,6 +42,7 @@ const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const AnchorScript = preload("res://scripts/anchor.gd")
 const DefesaScript = preload("res://scripts/defesa.gd")
 const ChaoScript = preload("res://scripts/chao.gd")
+const AmbienteScript = preload("res://scripts/ambiente.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
 const MURO_RAIO := 20.0
@@ -212,6 +213,8 @@ var casas
 var resgates
 ## Mercadores que pegam as armas quando um portão cai.
 var defesa
+## Som de fundo (vila, pássaros, vento, grilos).
+var ambiente
 var bestiario
 var sem_fim := false
 var sem_fim_chefes := 0
@@ -433,6 +436,9 @@ func _ready() -> void:
 	defesa = DefesaScript.new()
 	defesa.main = self
 	add_child(defesa)
+	ambiente = AmbienteScript.new()
+	ambiente.main = self
+	add_child(ambiente)
 	bestiario = BestiarioScript.new()
 	bestiario.main = self
 	add_child(bestiario)

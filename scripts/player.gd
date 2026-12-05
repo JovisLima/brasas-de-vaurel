@@ -282,6 +282,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
+	_passos()
 	if not Rede.cliente():
 		_tempo_de_status(delta)
 	attack_cd -= delta
@@ -385,9 +386,36 @@ func _processo_remoto(delta: float) -> void:
 	global_position = global_position.lerp(alvo_pos, clampf(delta * 12.0, 0.0, 1.0))
 	if global_position.distance_to(alvo_pos) > 6.0:
 		global_position = alvo_pos
+	_passos()
 	acao_left -= delta
 	if acao_left <= 0.0:
 		Modelos.tocar(modelo, anim_rede)
+
+
+## Passos: um a cada ~1,7 m andados no chão. Pedra, sal, gelo e cânion soam duros; o resto, terra.
+## O próprio jogador ouve baixinho; os outros, pela posição no mundo.
+var _passo_ultimo := Vector3.INF
+func _passos() -> void:
+	if montado or mist_left > 0.0 or main == null:
+		return
+	var p := global_position
+	if _passo_ultimo == Vector3.INF:
+		_passo_ultimo = p
+		return
+	var d := Vector2(p.x - _passo_ultimo.x, p.z - _passo_ultimo.z).length()
+	if d > 6.0:
+		_passo_ultimo = p
+		return
+	if d < (1.7 if dash_left <= 0.0 else 0.9):
+		return
+	_passo_ultimo = p
+	var pl = main.plateau_at(p)
+	var duro: bool = pl != null and String(pl.get("bioma", "")) in ["pedreira", "salinas", "canion", "gelo"] and Util.flat_dist(p, Vector3.ZERO) > main.MURO_RAIO
+	var som := "passo_pedra" if duro else "passo_terra"
+	if remoto:
+		Fx.play_em(som, p, -6.0, 0.1)
+	else:
+		Fx.play(som, -13.0, 0.1)
 
 
 func anim_atual() -> String:

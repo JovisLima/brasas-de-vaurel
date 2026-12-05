@@ -108,6 +108,14 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.59: efeitos sonoros
+
+- **Sons gravados (CC0, OpenGameArt)** no lugar dos sintetizados: passos (terra e pedra, conforme o chão), golpes, acertos, madeira e pedra coletadas, estrondo, portão abrindo e apanhando, martelo do Ivo, cliques do menu.
+- **Monstros têm voz:** grunhem quando avistam alguém e quando caem; Brutos, Cuspidores, Pavios e colossos soam diferentes. O Silêncio sussurra.
+- **Sino:** o sino sintetizado ganhou uma camada de gongo grave.
+- **Som de fundo** (`scripts/ambiente.gd`): vila de dia, pássaros no Bosque/Campina/Charco, vento lá fora (mais forte na Geleira, no Cânion, à noite e na nevasca), grilos à noite. As camadas sobem e descem devagar.
+- Sons dos outros jogadores e dos monstros vêm da posição deles no mundo. Créditos em `assets/sons/CREDITOS.md`.
+
 ## Protótipo 0.58: chão pintado dos biomas
 
 - **Cada bioma tem a sua textura de chão:** grama florida na vila e na campina, folhagem no Bosque, pedra rachada na Pedreira, sal rachado nas Salinas, terra laranja no Cânion, brasas no Campo de Cinzas (que brilham um pouco), gelo na Geleira e terra com brotos no Charco.

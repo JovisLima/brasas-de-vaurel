@@ -1,12 +1,24 @@
-## Autoload "Fx": sons sintetizados por código, partículas, tremor de câmera e textos flutuantes.
-## Tudo é provisório e gerado na hora, sem arquivos de áudio ou textura.
+## Autoload "Fx": sons (arquivos CC0 em assets/sons, com sons sintetizados por código onde não há
+## arquivo), partículas, tremor de câmera e textos flutuantes.
 extends Node
 
 const RATE := 22050
 const VOICES := 12
 
+## Sons gravados (CC0, ver assets/sons/CREDITOS.md): nome -> quantas variações há (nome_1.ogg, nome_2.ogg...).
+const ARQUIVOS := {"acerto": 4, "agua": 1, "bruto": 3, "clique": 2, "colosso": 3, "estrondo": 1, "forja": 1, "golpe": 3,
+	"lodo": 3, "madeira": 3, "metal": 1, "moedas": 1, "monstro": 5, "pano": 1, "passo_pedra": 6, "passo_terra": 6,
+	"pedra": 3, "portao_abre": 1, "portao_golpe": 1, "sino_gongo": 1, "sombra": 2}
+## Camadas: tocar um som também toca este outro junto (nome, volume relativo, afinação).
+const CAMADAS := {"impacto": ["acerto", 0.0, 1.0], "sino": ["sino_gongo", -4.0, 0.5], "bau": ["moedas", -8.0, 1.0], "construir": ["madeira", -4.0, 0.8]}
+const VOZES_3D := 10
+
 var sounds := {}
+## nome -> Array de AudioStream (variações gravadas).
+var gravados := {}
 var players: Array[AudioStreamPlayer] = []
+var players_3d: Array[AudioStreamPlayer3D] = []
+var next_3d := 0
 var next_voice := 0
 var trauma := 0.0
 var shake_time := 0.0
@@ -22,6 +34,26 @@ func _ready() -> void:
 		add_child(p)
 		players.append(p)
 	_build_sounds()
+	_carregar_gravados()
+
+
+func _carregar_gravados() -> void:
+	for nome in ARQUIVOS:
+		var l: Array = []
+		var n: int = ARQUIVOS[nome]
+		for i in n:
+			var caminho := "res://assets/sons/%s.ogg" % nome if n == 1 else "res://assets/sons/%s_%d.ogg" % [nome, i + 1]
+			if ResourceLoader.exists(caminho):
+				l.append(load(caminho))
+		if not l.is_empty():
+			gravados[nome] = l
+
+
+func _stream(nome: String) -> AudioStream:
+	if gravados.has(nome):
+		var l: Array = gravados[nome]
+		return l[randi() % l.size()]
+	return sounds.get(nome)
 
 
 # ---------------------------------------------------------------- síntese
@@ -116,14 +148,42 @@ func _build_sounds() -> void:
 # ---------------------------------------------------------------- som
 
 ## Toca um som pelo nome. pitch_var dá uma variação leve para não soar repetitivo.
-func play(sound_name: String, volume_db: float = 0.0, pitch_var: float = 0.08) -> void:
-	if not sounds.has(sound_name):
+func play(sound_name: String, volume_db: float = 0.0, pitch_var: float = 0.08, pitch: float = 1.0) -> void:
+	var st := _stream(sound_name)
+	if st == null:
 		return
 	var p := players[next_voice]
 	next_voice = (next_voice + 1) % VOICES
-	p.stream = sounds[sound_name]
+	p.stream = st
 	p.volume_db = volume_db
-	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
+	p.pitch_scale = pitch * (1.0 + randf_range(-pitch_var, pitch_var))
+	p.play()
+	if CAMADAS.has(sound_name):
+		var c: Array = CAMADAS[sound_name]
+		play(String(c[0]), volume_db + float(c[1]), pitch_var, float(c[2]))
+
+
+## Som no mundo: soa mais baixo longe da câmera e vem do lado certo (passos dos outros, portões, monstros).
+func play_em(sound_name: String, pos: Vector3, volume_db: float = 0.0, pitch_var: float = 0.08, pitch: float = 1.0) -> void:
+	var st := _stream(sound_name)
+	var root := _scene()
+	if st == null or root == null or not root is Node3D:
+		return
+	if players_3d.is_empty() or not is_instance_valid(players_3d[0]) or players_3d[0].get_parent() != root:
+		players_3d.clear()
+		for i in VOZES_3D:
+			var a := AudioStreamPlayer3D.new()
+			a.unit_size = 7.0
+			a.max_distance = 55.0
+			a.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+			root.add_child(a)
+			players_3d.append(a)
+	var p := players_3d[next_3d]
+	next_3d = (next_3d + 1) % VOZES_3D
+	p.global_position = pos
+	p.stream = st
+	p.volume_db = volume_db
+	p.pitch_scale = pitch * (1.0 + randf_range(-pitch_var, pitch_var))
 	p.play()
 
 

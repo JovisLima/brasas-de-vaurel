@@ -126,6 +126,8 @@ func _process(delta: float) -> void:
 				if Util.flat_dist(e.global_position, global_position) < 6.0:
 					quer = 0.0
 					break
+	if quer > 0.0 and _abre <= 0.0 or quer <= 0.0 and _abre >= 1.0:
+		Fx.play_em("portao_abre", global_position + Vector3(0, 1.2, 0), -8.0, 0.1, 0.8 if quer > 0.0 else 0.7)
 	_abre = move_toward(_abre, quer, delta * 1.6)
 	for f in folhas:
 		# o -Z local aponta para fora da vila: as folhas abrem para dentro (+Z)
@@ -157,6 +159,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		return
 	health -= amount * (0.85 if level >= 3 else 1.0)
 	Util.flash(body_mesh, base_color)
+	if portao:
+		Fx.play_em("portao_golpe", global_position + Vector3(0, 1.2, 0), -4.0, 0.15)
 	if health <= 0.0:
 		health = 0.0
 		visual.visible = false
