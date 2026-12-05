@@ -70,6 +70,7 @@ func _run() -> void:
 	Game.add("pedra", 8)
 	check(main.try_build("serraria", Vector3(-24, 0, -8), Vector3.FORWARD), "anfitrião ergue uma Serraria")
 	main.tempo.definir("nevasca")
+	main.set_torres(2)
 	main.ruinas.acender("cinzas", 1)
 	main.missoes.atual = {"tipo": "cacar", "quem": "Ivo Malho", "alvo": "inimigos", "qtd": 50, "prog": 3, "feita": false, "brasa": 9, "extra": "sal", "extra_qtd": 4}
 	main._material_do_chefe("carapacu")

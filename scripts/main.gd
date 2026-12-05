@@ -241,6 +241,9 @@ var bau_partida
 var espelho
 var escolhidos: Array = []
 var muralha_nivel := 1
+## Nível das torres-brasa e das produtoras (Serraria e Pedreira), para todas de uma vez.
+var torres_nivel := 1
+var produtoras_nivel := 1
 var ivo
 var nena
 ## Nível das oficinas do Ivo (armas) e da Nena (armaduras), e do treino dos vigias.
@@ -2572,6 +2575,8 @@ func _apply_save(data: Dictionary) -> void:
 	bau_partida.visible = false
 	espelho.visible = false
 	_set_muralha(int(data.get("muralha", 1)))
+	set_torres(int(data.get("torres", 1)))
+	set_produtoras(int(data.get("produtoras", 1)))
 	definir_evento(String(data.get("evento", "")))
 	tempo.definir(String(data.get("tempo", "")))
 	missoes.sortear(day, rng)
@@ -2903,6 +2908,55 @@ func _set_muralha(n: int) -> void:
 	muralha_nivel = clampi(n, 1, Game.MURALHA.size())
 	for m in get_tree().get_nodes_in_group("muralha"):
 		m.set_level(muralha_nivel, true)
+	_niveis_nas_obras()
+
+
+func set_torres(n: int) -> void:
+	torres_nivel = clampi(n, 1, Game.TORRES.size())
+	_niveis_nas_obras()
+
+
+func set_produtoras(n: int) -> void:
+	produtoras_nivel = clampi(n, 1, Game.PRODUTORAS_NIVEL.size())
+	_niveis_nas_obras()
+
+
+func _niveis_nas_obras() -> void:
+	for s in get_tree().get_nodes_in_group("structures"):
+		s.aplicar_nivel()
+
+
+## Opção de melhorar um grupo de obras (torres ou produtoras) no menu da muralha.
+func _opcao_obra(titulo: String, niveis: Array, atual: int, acao: Callable) -> Dictionary:
+	if atual >= niveis.size():
+		return _opt("%s: %s (nível máximo)" % [titulo, niveis[atual - 1]["nome"]], false, Callable())
+	var prox: Dictionary = niveis[atual]
+	var falta := colossos_para_oficina(prox)
+	if falta > 0:
+		return _opt("%s: %s (nível %d)  ·  depois do %dº colosso\n      %s" % [titulo, prox["nome"], atual + 1, int(prox["colossos"]), prox["desc"]], false, Callable())
+	return _opt("%s: %s (nível %d)  ·  %s\n      %s" % [titulo, prox["nome"], atual + 1, Game.cost_str(prox["custo"]), prox["desc"]], Game.can_pay(prox["custo"]), acao, Color(1.0, 0.85, 0.6), icone_de(prox["custo"]))
+
+
+func _melhorar_torres() -> void:
+	var prox: Dictionary = Game.TORRES[torres_nivel]
+	if colossos_para_oficina(prox) > 0 or not Game.pay_cost(prox["custo"]):
+		hud.toast("Ainda não dá.")
+		return
+	set_torres(torres_nivel + 1)
+	Fx.play("construir")
+	aviso_para_todos("As torres-brasa agora são %s." % prox["nome"], false)
+	_open_muralha()
+
+
+func _melhorar_produtoras() -> void:
+	var prox: Dictionary = Game.PRODUTORAS_NIVEL[produtoras_nivel]
+	if not Game.pay_cost(prox["custo"]):
+		hud.toast("Falta material.")
+		return
+	set_produtoras(produtoras_nivel + 1)
+	Fx.play("construir")
+	aviso_para_todos("Serraria e Pedreira: %s." % prox["nome"], false)
+	_open_muralha()
 
 
 func _open_muralha() -> void:
@@ -2922,7 +2976,10 @@ func _open_muralha() -> void:
 	else:
 		options.append(_opt("A muralha já está no nível máximo", false, Callable()))
 	options.append(_opt("Consertar tudo e reerguer trechos caídos  ·  %s" % Game.cost_str(Game.CONSERTO_MURALHA), (caidos + feridos) > 0 and Game.can_pay(Game.CONSERTO_MURALHA), _repair_muralha))
+	options.append(_opcao_obra("Torres-brasa", Game.TORRES, torres_nivel, _melhorar_torres))
+	options.append(_opcao_obra("Serraria e Pedreira", Game.PRODUTORAS_NIVEL, produtoras_nivel, _melhorar_produtoras))
 	options.append(_opt("Fechar", true, Callable()))
+	text += "\nTorres-brasa: %s (nível %d)  ·  Serraria e Pedreira: %s.\nOs muros que vocês erguem ficam mais fortes junto com a muralha." % [Game.TORRES[torres_nivel - 1]["nome"], torres_nivel, Game.PRODUTORAS_NIVEL[produtoras_nivel - 1]["nome"]]
 	menu.open("Muralha da vila", text, options)
 
 
@@ -3384,7 +3441,7 @@ func foto_lenta() -> Dictionary:
 	for a in get_tree().get_nodes_in_group("anchors"):
 		anc.append([a.get_instance_id(), a.global_position, a.health])
 	return {
-		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel,
+		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel, "tor_n": torres_nivel, "prd_n": produtoras_nivel,
 		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
 		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "ruinas": ruinas.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.atual, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
@@ -3608,6 +3665,10 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 		set_vigias(int(f["vig_n"]))
 	if int(f["mur_n"]) != muralha_nivel:
 		_set_muralha(int(f["mur_n"]))
+	if int(f.get("tor_n", 1)) != torres_nivel:
+		set_torres(int(f.get("tor_n", 1)))
+	if int(f.get("prd_n", 1)) != produtoras_nivel:
+		set_produtoras(int(f.get("prd_n", 1)))
 	var trechos := get_tree().get_nodes_in_group("muralha")
 	var mur: Array = f["mur"]
 	for i in mini(trechos.size(), mur.size()):

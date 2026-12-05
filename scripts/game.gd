@@ -318,6 +318,23 @@ const MURALHA := [
 	{"nome": "Muralha de pedra-brasa", "custo": {"pedra": 24, "sal": 6, "brasa": 12}},
 ]
 const CONSERTO_MURALHA := {"madeira": 8}
+## Vida dos muros que os jogadores erguem, por nível da muralha da vila.
+const VIDA_MURO_NIVEL := [1.0, 1.6, 2.3]
+
+## Torres-brasa da vila (todas juntas). Índice 0 = nível 1. "colossos": quantos precisam ter caído.
+const TORRES := [
+	{"nome": "Torre-brasa", "custo": {}, "dano": 1.0, "vida": 1.0, "alcance": 1.0, "queima": 2.0},
+	{"nome": "Torre de pedra", "custo": {"pedra": 40, "madeira": 20, "brasa": 8}, "colossos": 1, "dano": 1.5, "vida": 1.7, "alcance": 1.15, "queima": 2.0,
+		"desc": "+50% de dano, +70% de vida e alcance maior."},
+	{"nome": "Torre brasa-viva", "custo": {"pedra": 60, "madeira": 30, "sal": 8, "brasa": 20}, "colossos": 2, "dano": 2.1, "vida": 2.4, "alcance": 1.3, "queima": 4.0,
+		"desc": "Dano dobrado, vida bem maior, alcance ainda maior e queima por mais tempo."},
+]
+## Serraria e Pedreira (todas juntas): o nível 2 rende mais e mais rápido. Gasta o que elas produzem.
+const PRODUTORAS_NIVEL := [
+	{"nome": "Bancada simples", "custo": {}, "qtd": 3, "intervalo": 25.0},
+	{"nome": "Bancada de mestre", "custo": {"madeira": 90, "pedra": 90}, "qtd": 5, "intervalo": 20.0,
+		"desc": "Serraria e Pedreira rendem 5 a cada 20 s (antes 3 a cada 25 s)."},
+]
 
 ## Níveis do Sino-Brasa. O índice 0 é o nível 1 (inicial).
 const BELL_LEVELS := [

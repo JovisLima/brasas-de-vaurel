@@ -1032,6 +1032,51 @@ func _run() -> void:
 	await wait(0.3)
 	check(int(Game.stock["pedra"]) == ped_s1 + 3, "Pedreira rende 3 pedra sozinha")
 	check(main.motivo_produtora("pedreira") == "" and main.motivo_produtora("muro") == "", "regras das produtoras")
+	# obras que evoluem: produtoras, torres e muros
+	Game.add("madeira", 200)
+	Game.add("pedra", 200)
+	Game.add("brasa", 60)
+	Game.add("sal", 20)
+	main._melhorar_produtoras()
+	main.menu.close()
+	pedr.prod_t = 0.05
+	var ped_s2 := int(Game.stock["pedra"])
+	await wait(0.3)
+	check(main.produtoras_nivel == 2 and int(Game.stock["pedra"]) == ped_s2 + 5 and pedr.placa.text.contains("+5"), "Bancada de mestre: a Pedreira rende 5")
+	check(main.try_build("torre", pos_s + Vector3(6, 0, 4), Vector3.FORWARD, p), "erguer uma torre para testar os níveis")
+	var tor_n = get_tree().get_nodes_in_group("structures").filter(func(s_p): return s_p.kind == "torre").back()
+	var vida_t1: float = tor_n.max_health
+	var frag_ob := Game.fragments
+	Game.fragments = 0
+	main._melhorar_torres()
+	main.menu.close()
+	check(main.torres_nivel == 1, "torres de pedra só depois do 1º colosso")
+	Game.fragments = 2
+	main._melhorar_torres()
+	main.menu.close()
+	main._melhorar_torres()
+	main.menu.close()
+	Game.fragments = frag_ob
+	check(main.torres_nivel == 3 and tor_n.max_health > vida_t1 * 2.0 and tor_n._nivel_visual == 3, "torres sobem até brasa-viva (mais vida e enfeites)")
+	var en_tor = main._make_enemy("bruto", tor_n.global_position + Vector3(0, 0.3, 15.5))
+	await wait(1.5)
+	check(not is_instance_valid(en_tor) or en_tor.health < en_tor.max_health, "torre brasa-viva alcança mais longe")
+	if is_instance_valid(en_tor):
+		en_tor._remove()
+	tor_n.remove_from_group("structures")
+	tor_n.queue_free()
+	check(main.try_build("muro", pos_s + Vector3(-6, 0, 4), Vector3.FORWARD, p), "erguer um muro para testar os níveis")
+	var muro_n = get_tree().get_nodes_in_group("structures").filter(func(s_p): return s_p.kind == "muro").back()
+	var mur_antes: int = main.muralha_nivel
+	main._set_muralha(1)
+	var vida_m1: float = muro_n.max_health
+	main._set_muralha(3)
+	check(is_equal_approx(muro_n.max_health, vida_m1 * Game.VIDA_MURO_NIVEL[2]), "muros ficam mais fortes junto com a muralha")
+	main._set_muralha(mur_antes)
+	muro_n.remove_from_group("structures")
+	muro_n.queue_free()
+	main.set_torres(1)
+	main.set_produtoras(1)
 	for s_p in get_tree().get_nodes_in_group("structures"):
 		if Game.PRODUTORAS.has(s_p.kind):
 			s_p.remove_from_group("structures")

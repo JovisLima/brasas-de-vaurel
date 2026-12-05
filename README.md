@@ -108,6 +108,14 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.48: obras que evoluem
+
+- O menu da **Muralha da vila** agora melhora também as torres e as produtoras, todas de uma vez:
+  - **Torres-brasa**: Torre de pedra (nível 2, depois do 1º colosso: +50% de dano, +70% de vida, alcance maior) e Torre brasa-viva (nível 3, depois do 2º colosso: dano dobrado, vida 2,4×, alcance 30% maior e queima mais longa). Cada nível muda a torre: anel de pedra e bandeirinha, depois estandarte, fagulhas e chama maior.
+  - **Serraria e Pedreira**: Bancada de mestre (90 madeira e 90 pedra) rende 5 a cada 20 s em vez de 3 a cada 25 s.
+- Os **muros que os jogadores erguem** ficam mais fortes junto com a muralha da vila (×1,6 e ×2,3 de vida), com base de pedra e depois friso de brasa.
+- É aqui que a madeira e a pedra que sobram das produtoras viram defesa. No coop, os níveis vão para todos e ficam no salvamento.
+
 ## Protótipo 0.47: ruínas da Geleira e do Campo de Cinzas
 
 - Duas ruínas no fundo dos biomas de clima, ao lado do Poço de Névoa de cada ninho. Só dá para explorar com o traje certo (lá o frio/calor tira até 14 de vida por segundo):
