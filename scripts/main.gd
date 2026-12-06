@@ -135,7 +135,7 @@ const BIOMAS := {
 		"grandes": ["natureza/tree_pineTallA", "natureza/tree_pineTallB", "natureza/tree_pineRoundC", "natureza/tree_default", "natureza/tree_oak", "natureza/tree_tall"],
 		"miudos": ["natureza/grass_large", "natureza/plant_bush", "natureza/mushroom_red", "natureza/flower_purpleA", "natureza/stump_old", "natureza/log"]},
 	"pedreira": {"chao": Color(0.5, 0.47, 0.42), "densidade": 0.006,
-		"grandes": ["natureza/rock_tallA", "natureza/rock_tallB", "natureza/rock_largeA", "natureza/rock_largeC", "natureza/stone_tallB"],
+		"grandes": ["vaurel/rocha_penhasco"],
 		"miudos": ["natureza/rock_smallA", "natureza/rock_smallFlatA", "natureza/stone_smallC", "natureza/grass"]},
 	"salinas": {"chao": Color(0.83, 0.81, 0.76), "densidade": 0.003,
 		"grandes": ["natureza/rock_largeB", "natureza/stone_largeC", "natureza/cactus_tall"],
@@ -144,13 +144,13 @@ const BIOMAS := {
 		"grandes": ["natureza/tree_oak", "natureza/tree_fat", "natureza/statue_columnDamaged", "natureza/tree_default_fall"],
 		"miudos": ["natureza/flower_yellowB", "natureza/flower_redA", "natureza/grass_leafs", "natureza/grass_large", "natureza/plant_bushSmall"]},
 	"canion": {"chao": Color(0.62, 0.42, 0.29), "densidade": 0.008,
-		"grandes": ["natureza/rock_tallE", "natureza/rock_tallG", "natureza/rock_tallI", "natureza/stone_tallD", "natureza/cactus_tall"],
+		"grandes": ["vaurel/rocha_penhasco", "vaurel/rocha_penhasco", "vaurel/rocha_penhasco", "natureza/cactus_tall"],
 		"miudos": ["natureza/rock_smallB", "natureza/rock_smallG", "natureza/cactus_short", "natureza/grass"]},
 	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.22, 0.19, 0.19, 0.55),
-		"grandes": ["natureza/tree_thin_dark", "natureza/tree_simple_dark", "natureza/rock_tallC", "natureza/stump_oldTall"],
+		"grandes": ["natureza/tree_thin_dark", "natureza/tree_simple_dark", "vaurel/rocha_penhasco", "natureza/stump_oldTall"],
 		"miudos": ["natureza/rock_smallC", "natureza/stone_smallD", "natureza/stump_round", "natureza/log"]},
 	"gelo": {"chao": Color(0.86, 0.9, 0.95), "densidade": 0.012, "tinta": Color(0.88, 0.94, 1.0, 0.6),
-		"grandes": ["natureza/tree_pineTallC", "natureza/tree_pineRoundD", "natureza/tree_pineDefaultA", "natureza/rock_tallH", "natureza/stone_tallF"],
+		"grandes": ["natureza/tree_pineTallC", "natureza/tree_pineRoundD", "natureza/tree_pineDefaultA", "vaurel/rocha_penhasco"],
 		"miudos": ["natureza/rock_smallE", "natureza/stone_smallH", "natureza/tree_pineSmallA", "natureza/tree_pineSmallC"]},
 	"charco": {"chao": Color(0.27, 0.33, 0.22), "densidade": 0.016,
 		"grandes": ["natureza/tree_fat_darkh", "natureza/tree_detailed_dark", "natureza/tree_blocks_dark", "natureza/stump_squareDetailedWide"],
@@ -277,6 +277,8 @@ var regioes: Array = []
 var pontas: Array[Vector3] = []
 ## Trilhas de terra, como pares [início, fim] (para o mapa e para não pôr nada em cima).
 var pontes: Array = []
+## Centro de cada ponte de pedra na saída dos portões.
+var ponte_saidas: Array[Vector3] = []
 ## Lagos, como pares [centro, raio].
 var lagos: Array = []
 ## Ninho de onde sobe o colosso desta noite (índice em NINHOS).
@@ -788,6 +790,51 @@ func _trilha(de: Vector3, ate: Vector3) -> void:
 	pontes.append([de, ate])
 
 
+## Ponte de pedra na saída de cada portão (modelo 3D feito para o jogo, assets/modelos/vaurel/ponte.glb).
+## O tabuleiro fica rente ao chão e o resto do modelo (pilares e nuvens) some por baixo do terreno.
+## Só enfeite: quem anda pisa no chão de sempre, então nada muda para os caminhos dos monstros.
+## Escala em x (ao longo), y (altura) e z (largura): o modelo veio estreito, então alarga para caber a trilha.
+const PONTE_ESCALA := Vector3(18.0, 14.0, 30.0)
+## Onde fica o tabuleiro dentro do modelo: altura do piso (y) e meio entre as guardas (z).
+const PONTE_TABULEIRO := Vector3(0.0, 0.03, -0.05)
+var _cena_ponte: PackedScene
+var _mat_ponte: StandardMaterial3D
+
+
+func _ponte(dir: Vector3) -> void:
+	if _cena_ponte == null:
+		_cena_ponte = load("res://assets/modelos/vaurel/ponte.glb")
+	var m: Node3D = _cena_ponte.instantiate()
+	add_child(m)
+	m.scale = PONTE_ESCALA
+	m.rotation.y = atan2(-dir.z, dir.x)
+	var lado := Vector3(-dir.z, 0, dir.x)
+	var centro := dir * (MURO_RAIO + 1.5 + PONTE_ESCALA.x * 0.5)
+	m.position = centro - lado * PONTE_TABULEIRO.z * PONTE_ESCALA.z + Vector3(0, 0.3 - PONTE_TABULEIRO.y * PONTE_ESCALA.y, 0)
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		_clarear_modelo(mi)
+	ponte_saidas.append(centro)
+
+
+## O modelo veio marcado como metal, o que o deixa quase preto sem reflexos por perto:
+## vira pedra fosca, com um brilho leve da própria textura para casar com o cenário claro.
+func _clarear_modelo(mi: MeshInstance3D) -> void:
+	for i in mi.mesh.get_surface_count():
+		var base = mi.get_active_material(i)
+		if not base is StandardMaterial3D:
+			continue
+		if _mat_ponte == null:
+			_mat_ponte = (base as StandardMaterial3D).duplicate() as StandardMaterial3D
+			_mat_ponte.metallic = 0.0
+			_mat_ponte.metallic_specular = 0.2
+			_mat_ponte.roughness = 1.0
+			_mat_ponte.emission_enabled = true
+			_mat_ponte.emission_texture = _mat_ponte.albedo_texture
+			_mat_ponte.emission = Color.WHITE
+			_mat_ponte.emission_energy_multiplier = 0.12
+		mi.set_surface_override_material(i, _mat_ponte)
+
+
 ## Distância de um ponto à trilha mais próxima.
 func dist_trilha(pos: Vector3) -> float:
 	var melhor := INF
@@ -856,8 +903,8 @@ func _poco_de_nevoa(centro: Vector3, ida: Vector3) -> void:
 		var d := Vector3(cos(a), 0, sin(a))
 		if d.dot(ida) > 0.8:
 			continue  # abertura para o lado da trilha
-		rochas.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(2.4, 3.6)), centro + d * 7.0))
-	Modelos.multi(self, "natureza/rock_tallF", rochas)
+		rochas.append(_giro_rocha(centro + d * 7.0, rng.randf_range(2.0, 2.8)))
+	Modelos.multi(self, ROCHA, rochas)
 
 
 func _build_world() -> void:
@@ -898,6 +945,7 @@ func _build_world() -> void:
 			_poco_de_nevoa(center, ida)
 		else:
 			_trilha(dir * (MURO_RAIO + 0.5), center - dir * 5.0)
+			_ponte(dir)
 			_lago(center + lado * 27.0 - dir * 6.0, 6.5 if r["bioma"] != "salinas" else 5.0)
 			var sign_node := Node3D.new()
 			add_child(sign_node)
@@ -995,7 +1043,7 @@ func _scatter_on(center: Vector3, min_r: float, max_r: float, counts: Dictionary
 			var pos := center + Vector3(cos(a) * d, 0, sin(a) * d)
 			if center == Vector3.ZERO and absf(d - MURO_RAIO) < 2.5:
 				continue
-			if em_lago(pos, 2.0) or (center != Vector3.ZERO and dist_trilha(pos) < 4.0):
+			if em_lago(pos, 2.0) or ((center != Vector3.ZERO or d > MURO_RAIO) and dist_trilha(pos) < 4.0):
 				continue
 			var ok := true
 			for p in placed:
@@ -1101,9 +1149,13 @@ func _decorate() -> void:
 			var lista: Array = b["grandes"]
 			var modelo: String = lista[rng.randi() % lista.size()]
 			var esc := rng.randf_range(2.6, 4.2) if modelo.contains("tree") else rng.randf_range(2.0, 3.4)
-			_juntar(por_modelo, [modelo, tinta], pos, esc)
+			var raio_col := 0.45 if modelo.contains("tree") or modelo.contains("stump") else 0.3 * esc
+			if modelo == ROCHA:
+				raio_col = _rocha(por_modelo, tinta, pos, esc)
+			else:
+				_juntar(por_modelo, [modelo, tinta], pos, esc)
 			var col := CylinderShape3D.new()
-			col.radius = 0.45 if modelo.contains("tree") or modelo.contains("stump") else 0.3 * esc
+			col.radius = raio_col
 			col.height = 3.0
 			Util.collider(colisao, col, pos + Vector3(0, 1.5, 0))
 			_marcar(pos)
@@ -1121,7 +1173,7 @@ func _decorate() -> void:
 		var pos := Vector3(cos(a), 0, sin(a)) * (MAPA_RAIO - 1.2)
 		var pl2 = plateau_at(pos * 0.99)
 		var tinta2: Color = BIOMAS[pl2["bioma"]].get("tinta", Color.WHITE) if pl2 != null else Color.WHITE
-		_juntar(por_modelo, [["natureza/rock_tallC", "natureza/rock_tallE", "natureza/rock_largeE", "natureza/rock_tallG"][rng.randi() % 4], tinta2], pos, rng.randf_range(2.6, 4.2))
+		_rocha(por_modelo, tinta2, pos, rng.randf_range(2.6, 4.2))
 	for chave in por_modelo:
 		Modelos.multi(self, chave[0], por_modelo[chave], chave[1])
 	# brasas acesas pelo Campo de Cinzas
@@ -1132,6 +1184,36 @@ func _decorate() -> void:
 				var pos: Vector3 = r["centro"] + Vector3(cos(a), 0, sin(a)) * rng.randf_range(10.0, 40.0)
 				Util.mesh(self, Util.cyl(0.7, 0.9, 0.06, 10), Color(1.0, 0.32, 0.06), pos + Vector3(0, 0.03, 0), 0.7)
 				Fx.embers(self, pos + Vector3(0, 0.2, 0), 0.6, 5)
+
+
+## Rocha de penhasco (assets/modelos/vaurel/rocha_penhasco.glb): uma agulha de arenito de 0,54 de
+## altura no arquivo. Cada uma sai com tamanho, largura, altura e inclinação diferentes, e fica em
+## pedaços de mapa separados para o detalhe de longe (LOD) valer em cada pedaço.
+const ROCHA := "vaurel/rocha_penhasco"
+const ROCHA_ESCALA := 3.2
+const ROCHA_PE := -0.109
+
+
+func _giro_rocha(pos: Vector3, esc: float) -> Transform3D:
+	var e := esc * ROCHA_ESCALA
+	var largo := rng.randf_range(0.85, 1.45)
+	var alto := rng.randf_range(0.7, 1.2)
+	var base := Basis(Vector3.UP, rng.randf() * TAU)
+	var eixo := Vector3(rng.randf_range(-1.0, 1.0), 0, rng.randf_range(-1.0, 1.0)).normalized()
+	base = Basis(eixo, rng.randf_range(0.0, 0.12)) * base
+	base = base.scaled_local(Vector3(e * largo, e * alto, e * largo))
+	# o pé fica um pouco enterrado para não aparecer a beirada do modelo
+	return Transform3D(base, pos + Vector3(0, -ROCHA_PE * e * alto * 0.6, 0))
+
+
+## Junta uma rocha de penhasco e devolve o raio do pé, para a colisão.
+func _rocha(por_modelo: Dictionary, tinta: Color, pos: Vector3, esc: float) -> float:
+	var t := _giro_rocha(pos, esc)
+	var chave := [ROCHA, tinta, Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
+	if not por_modelo.has(chave):
+		por_modelo[chave] = []
+	por_modelo[chave].append(t)
+	return 0.14 * t.basis.get_scale().x
 
 
 func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float) -> void:
@@ -2811,6 +2893,7 @@ func _apply_save(data: Dictionary) -> void:
 		Game.unlocks[r] = true
 	Game.stock_changed.emit()
 	bell.level = int(data.get("sino_nivel", 1))
+	bell.mostrar_nivel()
 	bell.max_health = float(Game.BELL_LEVELS[bell.level - 1]["vida"])
 	if Save.mod_active("sino_fragil"):
 		bell.max_health *= 0.5
@@ -3980,13 +4063,14 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 			cenas.tocar("abertura")
 	var sino: Array = f["sino"]
 	if float(sino[0]) < bell.health:
-		Util.flash(bell.body_mesh, bell.base_color)
+		bell.piscar()
 	bell.health = float(sino[0])
 	bell.max_health = float(sino[1])
 	if int(sino[2]) != bell.level or int(f["frag"]) != Game.fragments:
 		bell.level = int(sino[2])
 		Game.fragments = int(f["frag"])
 		bell._refresh_label()
+		bell.mostrar_nivel()
 	var est: Dictionary = f["est"]
 	if est != Game.stock:
 		Game.stock = est.duplicate()

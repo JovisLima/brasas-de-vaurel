@@ -38,6 +38,8 @@ var prod_t := 0.0
 var placa: Label3D
 ## Nível em que os enfeites foram montados (para não repetir).
 var _nivel_visual := 0
+## A torre de vigia no arquivo tem 0,19 de largura e 1 de altura: alarga para caber o braseiro.
+const TORRE_ESCALA := Vector3(8.5, 4.6, 8.5)
 
 
 func _ready() -> void:
@@ -65,9 +67,10 @@ func _ready() -> void:
 	else:
 		max_health = 150.0
 		base_color = Color(0.45, 0.44, 0.42)
-		var base := Modelos.add(self, "castelo/tower-hexagon-base", Vector3(1.7, 1.6, 1.7))
-		Modelos.add(self, "castelo/tower-hexagon-top", Vector3(1.7, 1.0, 1.7), Vector3(0, 2.1, 0))
+		# torre de vigia de pedra com braseiro (assets/modelos/vaurel/torre_vigia.glb, 1 de altura no arquivo)
+		var base := Modelos.add(self, "vaurel/torre_vigia", TORRE_ESCALA, Vector3(0, TORRE_ESCALA.y * 0.5, 0))
 		body_mesh = Modelos.malha(base)
+		body_mesh.material_override = body_mesh.get_active_material(0).duplicate()
 		flame = Util.mesh(self, Util.sphere(0.42), Color(1.0, 0.5, 0.15), Vector3(0, 3.35, 0), 3.0)
 		var light := OmniLight3D.new()
 		flame_light = light
@@ -158,11 +161,24 @@ func _enfeitar(n: int) -> void:
 	match kind:
 		"torre":
 			if n == 2:
-				# anel de pedra no meio e bandeirinha no alto
-				Modelos.add(self, "castelo/tower-hexagon-mid", Vector3(1.75, 0.5, 1.75), Vector3(0, 1.6, 0))
-				Modelos.add(self, "castelo/flag-pennant", 1.2, Vector3(0, 3.0, 0))
+				# cintas de ferro rebitadas em volta da pedra e flâmula no alto
+				for h in [0.7, 1.9]:
+					Util.mesh(self, Util.cyl(0.86, 0.86, 0.16, 8), Color(0.3, 0.3, 0.33), Vector3(0, h, 0))
+					for i in 4:
+						var a := TAU * i / 4.0 + PI / 4.0
+						Util.mesh(self, Util.sphere(0.07), Color(0.55, 0.55, 0.58), Vector3(cos(a) * 0.88, h, sin(a) * 0.88))
+				Modelos.add(self, "castelo/flag-pennant", 1.2, Vector3(0, 4.3, 0))
 			else:
-				Modelos.add(self, "castelo/flag-banner-short", 1.3, Vector3(0.6, 2.2, 0), 0.0)
+				# estandarte de Vaurel na frente, braseiro maior e pedra com veios de brasa
+				Modelos.add(self, "castelo/flag-banner-short", 1.3, Vector3(0, 1.9, 0.75), 0.0)
+				var mat := body_mesh.material_override as StandardMaterial3D
+				if mat != null:
+					mat.emission_enabled = true
+					mat.emission = Color(1.0, 0.45, 0.15)
+					mat.emission_texture = mat.albedo_texture
+					mat.emission_energy_multiplier = 0.1
+					mat.set_meta("brilho_base", 0.1)
+					mat.set_meta("cor_brilho", mat.emission)
 				Fx.embers(self, Vector3(0, 3.4, 0), 0.4, 10)
 				if flame != null:
 					flame.scale = Vector3.ONE * 1.4

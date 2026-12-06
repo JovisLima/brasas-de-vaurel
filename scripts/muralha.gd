@@ -14,6 +14,9 @@ const LARGURA := 2.6
 const PORTAO_MEIO := 3.4
 ## Camada que só os Enfumados enxergam: o portão segura os monstros e deixa os moradores passarem.
 const CAMADA_PORTAO := 128
+## A portaria no arquivo tem 0,52 de largura, 0,32 de altura e o chão em y = -0,12.
+const PORTAO_ESCALA := Vector3(16.5, 13.0, 8.0)
+const PORTAO_CHAO := 0.12
 
 var main
 var level := 1
@@ -82,17 +85,42 @@ func set_level(n: int, curar: bool) -> void:
 		reerguer()
 
 
-## Dois pilares e duas folhas que giram para abrir. Madeira no nível 1, cintas de ferro no 2,
-## ferro com veios de brasa no 3.
+## Portaria de pedra e madeira (assets/modelos/vaurel/portao.glb) com duas folhas que giram para abrir.
+## Nível 1: madeira. Nível 2: cintas de ferro, pontas e braseiros no alto. Nível 3: ferro com veios
+## de brasa, estandartes e a pedra da portaria acesa por dentro.
 func _montar_portao() -> void:
 	folhas.clear()
 	var madeira := Color(0.45, 0.3, 0.18) if level < 3 else Color(0.3, 0.28, 0.3)
 	var cinta := Color(0.35, 0.35, 0.38) if level < 3 else Color(1.0, 0.45, 0.12)
+	# o modelo olha para +Z; o -Z local do portão aponta para fora da vila, então gira meia volta
+	var casa := Modelos.add(visual, "vaurel/portao", PORTAO_ESCALA, Vector3(0, PORTAO_CHAO * PORTAO_ESCALA.y, 0), PI)
+	body_mesh = Modelos.malha(casa)
+	var mat := body_mesh.get_active_material(0).duplicate() as StandardMaterial3D
+	if level >= 3:
+		mat.emission_enabled = true
+		mat.emission = Color(1.0, 0.45, 0.15)
+		mat.emission_texture = mat.albedo_texture
+		mat.emission_energy_multiplier = 0.1
+		mat.set_meta("brilho_base", 0.1)
+		mat.set_meta("cor_brilho", mat.emission)
+	body_mesh.material_override = mat
+	if level >= 2:
+		for lado in [-1.0, 1.0]:
+			var b := Node3D.new()
+			visual.add_child(b)
+			b.position = Vector3(lado * (PORTAO_MEIO + 0.5), 4.1, -0.2)
+			Util.mesh(b, Util.cyl(0.35, 0.2, 0.3, 8), Color(0.22, 0.2, 0.2), Vector3.ZERO)
+			Util.mesh(b, Util.sphere(0.22 if level < 3 else 0.3), Color(1.0, 0.55, 0.15), Vector3(0, 0.2, 0), 3.0)
+			Fx.embers(b, Vector3(0, 0.25, 0), 0.2, 6)
+	if level >= 3:
+		for lado in [-1.0, 1.0]:
+			var e := Node3D.new()
+			visual.add_child(e)
+			e.position = Vector3(lado * (PORTAO_MEIO + 0.5), 2.4, -0.85)
+			Util.mesh(e, Util.box(Vector3(0.8, 1.9, 0.05)), Color(0.62, 0.16, 0.1), Vector3.ZERO)
+			Util.mesh(e, Util.box(Vector3(0.8, 0.12, 0.08)), Color(1.0, 0.7, 0.25), Vector3(0, 0.95, 0), 1.5)
+			Util.mesh(e, Util.box(Vector3(0.3, 0.3, 0.06)), Color(1.0, 0.55, 0.15), Vector3(0, 0.1, -0.03), 2.5).rotation.z = PI / 4.0
 	for lado in [-1.0, 1.0]:
-		var pilar := Util.mesh(visual, Util.box(Vector3(0.7, 3.4, 0.9)), Color(0.55, 0.52, 0.5) if level >= 2 else Color(0.42, 0.3, 0.2), Vector3(lado * (PORTAO_MEIO + 0.2), 1.7, 0))
-		if lado < 0:
-			body_mesh = pilar
-		Util.mesh(visual, Util.box(Vector3(0.85, 0.25, 1.05)), Color(0.4, 0.38, 0.36), Vector3(lado * (PORTAO_MEIO + 0.2), 3.5, 0))
 		# folha presa no pilar, gira para dentro da vila
 		var eixo := Node3D.new()
 		eixo.position = Vector3(lado * (PORTAO_MEIO - 0.1), 0, 0)
@@ -106,7 +134,7 @@ func _montar_portao() -> void:
 				Util.mesh(eixo, Util.cyl(0.0, 0.09, 0.35, 6), Color(0.55, 0.55, 0.58), Vector3(-lado * (0.5 + 1.0 * i), 2.75, 0))
 		folhas.append([eixo, lado])
 	if nome != "":
-		var placa := Util.sign_label(visual, nome, Vector3(0, 3.9, 0))
+		var placa := Util.sign_label(visual, nome, Vector3(0, 4.9, 0))
 		placa.pixel_size = 0.008
 		placa.modulate = Color(0.95, 0.85, 0.65, 0.85)
 

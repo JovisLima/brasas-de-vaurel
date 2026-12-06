@@ -67,12 +67,18 @@ static func flash(mi: MeshInstance3D, base: Color) -> void:
 	if m == null:
 		return
 	var t := mi.create_tween()
-	if m.albedo_texture != null and not m.emission_enabled:
-		# modelo com textura: pisca com brilho em vez de trocar a cor
+	if m.albedo_texture != null:
+		# modelo com textura: pisca com brilho em vez de trocar a cor, e volta ao brilho que tinha
+		# (o nível 3 da torre, por exemplo, tem veios de brasa acesos)
+		var antes: float = m.get_meta("brilho_base") if m.has_meta("brilho_base") else (m.emission_energy_multiplier if m.emission_enabled else 0.0)
+		var cor: Color = m.get_meta("cor_brilho") if m.has_meta("cor_brilho") else (m.emission if m.emission_enabled else Color.WHITE)
+		m.set_meta("brilho_base", antes)
+		m.set_meta("cor_brilho", cor)
 		m.emission_enabled = true
 		m.emission = Color(1, 1, 1)
 		m.emission_energy_multiplier = 0.8
-		t.tween_property(m, "emission_energy_multiplier", 0.0, 0.15)
+		t.tween_property(m, "emission_energy_multiplier", antes, 0.15)
+		t.tween_callback(func(): m.emission = cor)
 		return
 	m.albedo_color = Color(1, 1, 1)
 	t.tween_property(m, "albedo_color", base, 0.15)

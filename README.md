@@ -108,6 +108,25 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.72: modelos 3D novos (ponte, Sino-Brasa, portão, torre, casa, rochas)
+
+Modelos gerados de arte própria (imagem para 3D) e limpos por `tools/limpar_modelo.gd`, que corta o fundo
+que vem junto (nuvens, chão, placa de céu) e tira o "metal" do material, que deixava tudo quase preto.
+
+- **Ponte de pedra** em cada saída de portão, com o tabuleiro rente à trilha. Só enfeite: os caminhos não mudam.
+- **Sino-Brasa** novo. Nível 2: braseiros na escadaria. Nível 3: estandartes e coroa de brasas girando.
+  Reforjado: o metal ganha brilho de brasa.
+- **Portão** com portaria de pedra e madeira, e as folhas que abrem continuam. Nível 2: cintas de ferro,
+  pontas e braseiros no alto. Nível 3: ferro com veios de brasa, estandartes e a pedra acesa.
+- **Torre de vigia** de pedra com braseiro no lugar das torres de defesa. Nível 2: cintas de ferro e flâmula.
+  Nível 3: estandarte e veios de brasa.
+- **Casa Dupla de Vaurel** nova na Prancheta de Obras (30 madeira, 20 pedra, 4 sal).
+- **Rochas de penhasco** no lugar das rochas grandes da pedreira, do cânion, das cinzas, da geleira, da beira
+  do mapa e dos poços de névoa, cada uma com tamanho, largura, altura e inclinação próprias.
+- As árvores derrubáveis da vila não nascem mais em cima da trilha, logo na saída do portão.
+
+Fotos de antes e depois: `tests/fotos_modelos.tscn` (`-- <pasta> antes|depois`).
+
 ## Protótipo 0.71: material da página da Steam
 
 - `tests/steam_vitrine.tscn` gera 7 capturas de jogo em 1920x1080 e as cápsulas nos tamanhos da Steam:
