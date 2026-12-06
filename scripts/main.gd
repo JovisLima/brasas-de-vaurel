@@ -2337,8 +2337,8 @@ func _nearest_station(who) -> Node3D:
 		elif b.dono == who.peer_id and not b.montado:
 			meus.append(b)
 	for n in stations:
-		# nada de outro andar (a Fenda e as Arenas ficam bem debaixo do mapa)
-		if absf(who.global_position.y - n.global_position.y) > 50.0:
+		# nada de outro andar (a Fenda e as Arenas ficam bem debaixo do mapa, abaixo de -100)
+		if (who.global_position.y < -100.0) != (n.global_position.y < -100.0):
 			continue
 		var d: float = Util.flat_dist(who.global_position, n.global_position) - float(n.hit_radius)
 		if d < best_d:

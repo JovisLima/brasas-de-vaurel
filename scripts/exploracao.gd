@@ -97,8 +97,18 @@ func montar() -> void:
 		for i in 3:
 			var pos: Vector3
 			if i == 0 and not d["acampamentos"].is_empty():
+				# junto do acampamento grande, do lado longe da trilha e da água
 				var c: Vector3 = d["acampamentos"][0]["pos"]
-				pos = c + Vector3(rng.randf_range(-1.0, 1.0), 0, rng.randf_range(-1.0, 1.0)).normalized() * 4.0
+				pos = Vector3.INF
+				var a0 := rng.randf() * TAU
+				for j in 8:
+					var a := a0 + TAU * j / 8.0
+					var q := c + Vector3(cos(a), 0, sin(a)) * 4.0
+					if main.dist_trilha(q) >= 8.0 and main.relevo.dist_costa(q) < -10.0 and main.relevo.inclinacao(q) < 0.3:
+						pos = q
+						break
+				if pos == Vector3.INF:
+					pos = _sortear(terra, rng, usados, 46.0)
 			else:
 				pos = _sortear(terra, rng, usados, 46.0)
 			if pos == Vector3.INF:
