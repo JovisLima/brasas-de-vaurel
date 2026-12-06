@@ -49,6 +49,8 @@ var warn_cd := 0.0
 var rota: Array = []
 var marco: Node3D
 var quedas := 0
+## Tempo parado sem conseguir avançar na rota.
+var _preso_t := 0.0
 ## 1 = normal; 2 = enfurecido (abaixo de metade da vida).
 var fase := 1
 var ponto_fraco: MeshInstance3D
@@ -161,6 +163,19 @@ func _seguir_rota() -> void:
 		Fx.smoke(global_position + Vector3(0, 2.0, 0), 3.0)
 	if rota.is_empty():
 		return
+	# preso num buraco ou numa margem íngreme: depois de uns segundos parado, sobe e segue a rota
+	var vel := get_real_velocity()
+	if target == marco and Vector2(vel.x, vel.z).length() < 0.4 and stun_left <= 0.0:
+		_preso_t += get_physics_process_delta_time()
+		if _preso_t > 3.0:
+			_preso_t = 0.0
+			var rumo: Vector3 = rota[0] - global_position
+			rumo.y = 0.0
+			var pulo := global_position + rumo.normalized() * minf(5.0, rumo.length())
+			global_position = Vector3(pulo.x, main.altura(pulo) + 0.6, pulo.z)
+			velocity = Vector3.ZERO
+	else:
+		_preso_t = 0.0
 	if Util.flat_dist(global_position, rota[0]) < 4.0:
 		rota.pop_front()
 		if rota.is_empty():

@@ -32,6 +32,13 @@ const MODELOS := {
 	"asa": ["Bat", "Bat", 0.9, 1.75, Color(0.45, 0.42, 0.42)],
 	"eco": ["Yeti", "Yeti", 1.8, 1.67, Color(0.68, 0.6, 0.5)],
 	"sentinela": ["Demon", "Demon", 1.8, 1.62, Color(0.78, 0.72, 0.62)],
+	# animais selvagens (Quaternius, CC0): [arquivo, textura, altura, altura no arquivo, tinta, giro do modelo]
+	"carneiro": ["Sheep", "", 1.0, 4.3, Color.WHITE],
+	"potro": ["Horse", "", 1.5, 6.6, Color.WHITE],
+	"javali": ["Pig", "", 0.95, 4.6, Color(0.45, 0.32, 0.25)],
+	"lhama": ["Llama", "", 1.5, 5.8, Color.WHITE],
+	"lobo": ["Wolf", "", 1.05, 5.1, Color(0.8, 0.82, 0.88), -PI / 2.0],
+	"urso_cinza": ["Yeti", "Yeti", 1.7, 1.67, Color(0.62, 0.58, 0.56)],
 }
 
 const KINDS := {
@@ -56,6 +63,13 @@ const KINDS := {
 	"mae_lodo": {"vida": 1300.0, "vel": Vector2(1.5, 1.5), "dano": 30.0, "alcance": 2.0, "raio": 2.2, "intervalo": 2.2, "preparo": 0.6, "aggro": 5.0, "escala": 3.2, "cor": Color(0.32, 0.27, 0.15), "brasa": 14, "chefe": true},
 	"tecelao": {"vida": 1600.0, "vel": Vector2(1.4, 1.4), "dano": 35.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.4, "cor": Color(0.42, 0.42, 0.46), "brasa": 16, "chefe": true},
 	"eco": {"vida": 1800.0, "vel": Vector2(1.6, 1.6), "dano": 40.0, "alcance": 2.4, "raio": 2.0, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.2, "cor": Color(0.42, 0.36, 0.3), "brasa": 16, "chefe": true},
+	# animais selvagens: "bicho" diz o jeito (foge, revida, lobo = caça em bando à noite); "drop" o que deixam
+	"carneiro": {"vida": 35.0, "vel": Vector2(2.4, 2.8), "dano": 0.0, "alcance": 1.0, "raio": 0.6, "intervalo": 2.0, "preparo": 0.3, "aggro": 0.0, "escala": 1.0, "cor": Color(0.9, 0.9, 0.88), "brasa": 0, "bicho": "foge", "drop": {"la": 2, "carne": 1}},
+	"potro": {"vida": 60.0, "vel": Vector2(3.4, 4.0), "dano": 0.0, "alcance": 1.0, "raio": 0.8, "intervalo": 2.0, "preparo": 0.3, "aggro": 0.0, "escala": 1.0, "cor": Color(0.5, 0.33, 0.22), "brasa": 0, "bicho": "foge", "drop": {"carne": 2}},
+	"javali": {"vida": 90.0, "vel": Vector2(3.6, 4.2), "dano": 11.0, "alcance": 1.2, "raio": 0.7, "intervalo": 1.3, "preparo": 0.3, "aggro": 0.0, "escala": 1.0, "cor": Color(0.4, 0.28, 0.2), "brasa": 0, "bicho": "revida", "drop": {"couro": 2, "carne": 1}},
+	"lhama": {"vida": 55.0, "vel": Vector2(3.0, 3.6), "dano": 0.0, "alcance": 1.0, "raio": 0.7, "intervalo": 2.0, "preparo": 0.3, "aggro": 0.0, "escala": 1.0, "cor": Color(0.5, 0.36, 0.26), "brasa": 0, "bicho": "foge", "drop": {"pele_neve": 2, "carne": 1}},
+	"lobo": {"vida": 70.0, "vel": Vector2(4.6, 5.2), "dano": 10.0, "alcance": 1.2, "raio": 0.6, "intervalo": 1.1, "preparo": 0.2, "aggro": 13.0, "escala": 1.0, "cor": Color(0.75, 0.76, 0.8), "brasa": 0, "bicho": "lobo", "drop": {"couro": 1, "carne": 1}},
+	"urso_cinza": {"vida": 240.0, "vel": Vector2(2.8, 3.2), "dano": 24.0, "alcance": 1.7, "raio": 1.0, "intervalo": 1.6, "preparo": 0.45, "aggro": 0.0, "escala": 1.3, "cor": Color(0.3, 0.28, 0.28), "brasa": 0, "bicho": "revida", "drop": {"carne": 3, "enxofre": 1}},
 	# guardião da Arena da Terra do Sino (ver exploracao.gd)
 	"sentinela": {"vida": 1400.0, "vel": Vector2(1.9, 1.9), "dano": 32.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.2, "preparo": 0.6, "aggro": 6.0, "escala": 2.8, "cor": Color(0.45, 0.4, 0.34), "brasa": 14, "chefe": true},
 	"arauto": {"vida": 2000.0, "vel": Vector2(1.9, 1.9), "dano": 50.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.0, "cor": Color(0.5, 0.3, 0.18), "brasa": 18, "chefe": true},
@@ -80,6 +94,10 @@ var attack_interval := 1.1
 var windup_time := 0.25
 var aggro_range := 8.0
 var ember_drop := 1
+## Animal selvagem: "" (monstro), "foge", "revida" ou "lobo" (caça em bando à noite).
+var bicho := ""
+## Tempo que um animal que revida fica bravo depois de apanhar.
+var bravo_left := 0.0
 
 var attack_cd := 0.0
 var windup_left := 0.0
@@ -134,6 +152,7 @@ func _ready() -> void:
 			_asa_t = randf() * TAU
 	base_color = k["cor"]
 	ember_drop = k["brasa"]
+	bicho = String(k.get("bicho", ""))
 	health = max_health
 	attack_cd = randf_range(0.0, attack_interval)
 
@@ -147,7 +166,7 @@ func _ready() -> void:
 	add_child(visual)
 	if MODELOS.has(kind):
 		var md: Array = MODELOS[kind]
-		modelo = Modelos.monstro(visual, md[0], md[1], float(md[2]) * s, float(md[3]), md[4])
+		modelo = Modelos.monstro(visual, md[0], md[1], float(md[2]) * s, float(md[3]), md[4], float(md[5]) if md.size() > 5 else PI)
 		body_mesh = Modelos.malha(modelo)
 		if kind == "silencio":
 			modelo.position.y = 1.45 * float(md[2]) * s / float(md[3])  # o dragão tem os pés abaixo da origem
@@ -230,6 +249,7 @@ func _physics_process(delta: float) -> void:
 			mark_icon.visible = false
 
 	retarget_cd -= delta
+	bravo_left -= delta
 	if retarget_cd <= 0.0 or not _alive(target):
 		retarget_cd = 0.5
 		var antes = target
@@ -266,6 +286,18 @@ func _physics_process(delta: float) -> void:
 			_telegraph()
 		if dist > 0.05:
 			visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(to.normalized()), 10.0 * delta)
+	elif bicho != "" and _perigo() != Vector3.INF:
+		# foge de quem chega perto (ou, ferido, de quem o caça)
+		var fuga := global_position - _perigo()
+		fuga.y = 0.0
+		if fuga.length() > 0.01:
+			move = fuga.normalized() * speed * 1.4
+			visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(fuga.normalized()), 8.0 * delta)
+	elif bicho != "" and Util.flat_dist(global_position, home) < 1.5 and randf() < delta * 0.15:
+		# pasta: muda de lugar devagar em volta do ponto de origem
+		var a := randf() * TAU
+		home = get_meta("origem", home) + Vector3(cos(a), 0, sin(a)) * randf_range(2.0, 8.0)
+		home.y = main.altura(home) if main != null and main.relevo != null else home.y
 	elif is_guard:
 		# volta para o acampamento
 		var back := home - global_position
@@ -304,11 +336,40 @@ func _physics_process(delta: float) -> void:
 		_remove()
 
 
+## Animais: os que fogem nunca atacam; os que revidam só depois de apanhar; os lobos caçam à noite.
+func _alvo_do_bicho() -> Node3D:
+	var bravo: bool = bravo_left > 0.0 or (bicho == "lobo" and main != null and main.is_night)
+	if bicho == "foge" or not bravo:
+		return null
+	var best: Node3D = null
+	var best_d := 16.0 if bravo_left > 0.0 else aggro_range
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.dead or Util.flat_dist(p.global_position, home) > LEASH + 10.0:
+			continue
+		var d := Util.flat_dist(p.global_position, global_position)
+		if d < best_d:
+			best_d = d
+			best = p
+	return best
+
+
+## De quem um animal que foge está fugindo (Vector3.INF se de ninguém).
+func _perigo() -> Vector3:
+	if bicho != "foge" and not (bicho != "" and health < max_health * 0.3):
+		return Vector3.INF
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.dead and Util.flat_dist(p.global_position, global_position) < 9.0:
+			return p.global_position
+	return Vector3.INF
+
+
 func _alive(t) -> bool:
 	return t != null and is_instance_valid(t) and float(t.health) > 0.0
 
 
 func _pick_target() -> Node3D:
+	if bicho != "":
+		return _alvo_do_bicho()
 	var best: Node3D = null
 	var best_d := aggro_range
 	if main != null and main.tempo != null and not main.is_night:
@@ -659,6 +720,9 @@ func take_hit(amount: float, from: Node3D) -> void:
 		if "health" in from and not (is_guard and from.is_in_group("village")):
 			target = from
 			retarget_cd = 1.5
+			if bicho == "revida" or bicho == "lobo":
+				bravo_left = 8.0
+				retarget_cd = 0.0
 	if health <= 0.0:
 		_die()
 
@@ -708,6 +772,15 @@ func voz() -> String:
 
 func _die() -> void:
 	Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -2.0 if not is_colossus else 4.0, 0.1, 0.8)
+	var drop: Dictionary = KINDS[kind].get("drop", {})
+	if not drop.is_empty():
+		for k in drop:
+			Game.add(k, int(drop[k]))
+		Fx.float_text(global_position + Vector3(0, 0.5, 0), "+%s" % Game.cost_str(drop), Color(1.0, 0.85, 0.6))
+	if ember_drop <= 0:
+		Fx.smoke(global_position + Vector3(0, 0.6, 0), 0.8)
+		_remove()
+		return
 	Game.add("brasa", ember_drop)
 	Fx.play("morte", 0.0 if not is_colossus else 4.0)
 	Fx.smoke(global_position + Vector3(0, 0.8, 0), 3.0 if is_colossus else 1.0)

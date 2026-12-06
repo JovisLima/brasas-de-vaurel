@@ -19,11 +19,11 @@ const BossScript = preload("res://scripts/boss.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 
 const ARTEFATOS := {
-	"sino": {"nome": "Coroa do Sino Velho", "peca": "Lasca da Coroa", "cor": Color(1.0, 0.8, 0.4)},
-	"bosque": {"nome": "Coração de Eco", "peca": "Lasca de Eco", "cor": Color(0.8, 0.6, 1.0)},
-	"cinzas": {"nome": "Tear de Brasa", "peca": "Fuso de Brasa", "cor": Color(1.0, 0.5, 0.2)},
-	"gelo": {"nome": "Concha Estelar", "peca": "Escama Estelar", "cor": Color(0.6, 0.85, 1.0)},
-	"charco": {"nome": "Cálice do Lodo", "peca": "Caco do Cálice", "cor": Color(0.6, 0.85, 0.4)},
+	"sino": {"nome": "Coroa do Sino Velho", "do": "da Coroa do Sino Velho", "peca": "Lasca da Coroa", "cor": Color(1.0, 0.8, 0.4)},
+	"bosque": {"nome": "Coração de Eco", "do": "do Coração de Eco", "peca": "Lasca de Eco", "cor": Color(0.8, 0.6, 1.0)},
+	"cinzas": {"nome": "Tear de Brasa", "do": "do Tear de Brasa", "peca": "Fuso de Brasa", "cor": Color(1.0, 0.5, 0.2)},
+	"gelo": {"nome": "Concha Estelar", "do": "da Concha Estelar", "peca": "Escama Estelar", "cor": Color(0.6, 0.85, 1.0)},
+	"charco": {"nome": "Cálice do Lodo", "do": "do Cálice do Lodo", "peca": "Caco do Cálice", "cor": Color(0.6, 0.85, 0.4)},
 }
 const CUSTO_PILAR := {"brasa": 2}
 ## Guardas de cada tamanho de acampamento.
@@ -31,6 +31,14 @@ const ACAMPAMENTOS := {
 	"pequeno": ["enfumado", "rastejante"],
 	"medio": ["enfumado", "cuspidor", "bruto", "rastejante"],
 	"grande": ["bruto", "cuspidor", "cuspidor", "enfumado", "rastejante", "bruto_elite"],
+}
+## Animais selvagens de cada terra: [tipo, quantos no bando]. Voltam a cada amanhecer, como os acampamentos.
+const FAUNA := {
+	"sino": [["carneiro", 3], ["carneiro", 3], ["potro", 2]],
+	"bosque": [["javali", 2], ["javali", 2], ["lobo", 3]],
+	"cinzas": [["urso_cinza", 1], ["urso_cinza", 1]],
+	"gelo": [["lhama", 3], ["lhama", 3], ["lobo", 3]],
+	"charco": [["javali", 2]],
 }
 ## As Arenas ficam bem abaixo do mar de névoa, uma ao lado da outra (ninguém chega andando).
 const ARENA_Y := -150.0
@@ -98,6 +106,11 @@ func montar() -> void:
 		var pp := _sortear(terra, rng, usados, 30.0)
 		if pp != Vector3.INF:
 			d["portal"] = _portal(id, pp)
+		d["fauna"] = []
+		for f in FAUNA.get(id, []):
+			var fp := _sortear(terra, rng, usados, 18.0)
+			if fp != Vector3.INF:
+				d["fauna"].append({"pos": fp, "tipo": f[0], "n": int(f[1])})
 		d["arena"] = Vector3(-240.0 + 120.0 * k, ARENA_Y, 140.0)
 		_montar_arena(id, d)
 		k += 1
@@ -254,10 +267,10 @@ func texto_prompt(n) -> String:
 			if arena_vencida(id):
 				return "Portal do Guardião (o guardião já caiu)"
 			if portal_aberto(id):
-				return "E: entrar na Arena de %s" % terras[id]["nome"]
+				return "E: entrar na Arena (%s)" % terras[id]["nome"]
 			if pecas_na_mao(id) > 0:
-				return "E: encaixar %d peça(s) do %s" % [pecas_na_mao(id), art["nome"]]
-			return "Portal do Guardião: faltam peças do %s" % art["nome"]
+				return "E: encaixar %d peça(s) %s" % [pecas_na_mao(id), art["do"]]
+			return "Portal do Guardião: faltam peças %s" % art["do"]
 		"saida":
 			return "E: sair da Arena"
 	return ""
@@ -273,7 +286,7 @@ func interagir(who, n) -> void:
 			if pilar_aceso(id, i):
 				main.menu.open("Pilar de Brasa", "O pilar arde. %s" % _texto_pistas(id), [main._opt("Fechar", true, Callable())])
 				return
-			main.menu.open("Pilar de Brasa", "Um pilar antigo de %s, com um braseiro apagado no alto.\nAceso, ele mostra no mapa onde procurar uma peça do %s. Com os três acesos, mostra também o Portal do Guardião.\nCusta %s." % [d["nome"], art["nome"], Game.cost_str(CUSTO_PILAR)], [
+			main.menu.open("Pilar de Brasa", "Um pilar antigo de %s, com um braseiro apagado no alto.\nAceso, ele mostra no mapa onde procurar uma peça %s. Com os três acesos, mostra também o Portal do Guardião.\nCusta %s." % [d["nome"], art["do"], Game.cost_str(CUSTO_PILAR)], [
 				main._opt("Acender o pilar", Game.can_pay(CUSTO_PILAR), acender.bind(id, i), Color(1.0, 0.6, 0.3)),
 				main._opt("Agora não", true, Callable()),
 			])
@@ -281,10 +294,10 @@ func interagir(who, n) -> void:
 			pegar(id, int(n.get_meta("i")))
 		"portal":
 			if arena_vencida(id):
-				main.menu.open("Portal do Guardião", "O %s está completo e o guardião de %s já caiu." % [art["nome"], d["nome"]], [main._opt("Fechar", true, Callable())])
+				main.menu.open("Portal do Guardião", "%s está completo e o guardião (%s) já caiu." % [art["nome"], d["nome"]], [main._opt("Fechar", true, Callable())])
 				return
 			if portal_aberto(id):
-				main.menu.open("Portal do Guardião", "O %s brilha inteiro no mecanismo. Do outro lado, o guardião de %s espera: %s.\nQuem entrar luta com ele na Arena." % [art["nome"], d["nome"], _nome_chefe(id)], [
+				main.menu.open("Portal do Guardião", "%s brilha inteiro no mecanismo. Do outro lado, o guardião (%s) espera: %s.\nQuem entrar luta com ele na Arena." % [art["nome"], d["nome"], _nome_chefe(id)], [
 					main._opt("Entrar na Arena", true, entrar.bind(who, id), Color(1.0, 0.7, 0.4)),
 					main._opt("Ainda não", true, Callable()),
 				])
@@ -294,12 +307,12 @@ func interagir(who, n) -> void:
 				if encaixada(id, i):
 					tem += 1
 			if pecas_na_mao(id) > 0:
-				main.menu.open("Portal do Guardião", "Um arco de pedra com três encaixes vazios. As peças do %s que o grupo achou cabem neles (%d de 3 encaixadas)." % [art["nome"], tem], [
+				main.menu.open("Portal do Guardião", "Um arco de pedra com três encaixes vazios. As peças %s que o grupo achou cabem neles (%d de 3 encaixadas)." % [art["do"], tem], [
 					main._opt("Encaixar as peças", true, encaixar.bind(id), art["cor"]),
 					main._opt("Agora não", true, Callable()),
 				])
 				return
-			main.menu.open("Portal do Guardião", "Um arco de pedra com três encaixes (%d de 3 com peça). Faltam peças do %s, espalhadas por %s.\nOs Pilares de Brasa mostram onde procurar (%d de 3 acesos)." % [tem, art["nome"], d["nome"], pilares_acesos(id)], [main._opt("Entendi", true, Callable())])
+			main.menu.open("Portal do Guardião", "Um arco de pedra com três encaixes (%d de 3 com peça). Faltam peças %s, espalhadas por %s.\nOs Pilares de Brasa mostram onde procurar (%d de 3 acesos)." % [tem, art["do"], d["nome"], pilares_acesos(id)], [main._opt("Entendi", true, Callable())])
 		"saida":
 			sair(who, id)
 
@@ -322,7 +335,7 @@ func acender(id: String, i: int) -> void:
 	Fx.play("forja")
 	var n: Node3D = terras[id]["pilares"][i]
 	Fx.burst(n.global_position + Vector3(0, 3.5, 0), Color(1.0, 0.6, 0.25), 24, 4.0, 0.15, 0.8)
-	var txt := "Um Pilar de Brasa de %s acendeu (%d de 3): o minimapa marca onde procurar uma peça do %s." % [terras[id]["nome"], pilares_acesos(id), ARTEFATOS[id]["nome"]]
+	var txt := "Um Pilar de Brasa de %s acendeu (%d de 3): o minimapa marca onde procurar uma peça %s." % [terras[id]["nome"], pilares_acesos(id), ARTEFATOS[id]["do"]]
 	if pilares_acesos(id) >= 3:
 		txt = "Os três Pilares de Brasa de %s ardem! O minimapa mostra o Portal do Guardião, a %s da vila." % [terras[id]["nome"], main.rumo(Vector3.ZERO, terras[id]["portal"].global_position)]
 	main.aviso_para_todos(txt, pilares_acesos(id) >= 3)
@@ -340,7 +353,7 @@ func pegar(id: String, i: int) -> void:
 	for k in 3:
 		if peca_achada(id, k):
 			achadas += 1
-	main.aviso_para_todos("%s encontrada (%d de 3)! Leve ao Portal do Guardião de %s." % [ARTEFATOS[id]["peca"], achadas, terras[id]["nome"]], achadas >= 3)
+	main.aviso_para_todos("%s encontrada (%d de 3)! Leve ao Portal do Guardião (%s)." % [ARTEFATOS[id]["peca"], achadas, terras[id]["nome"]], achadas >= 3)
 	_atualizar()
 
 
@@ -358,9 +371,9 @@ func encaixar(id: String) -> void:
 	if portal_aberto(id):
 		Fx.play("sino", 0.0, 0.0)
 		Fx.shake(0.4)
-		main.aviso_para_todos("O %s está completo! O Portal do Guardião de %s se abriu: %s espera na Arena." % [ARTEFATOS[id]["nome"], terras[id]["nome"], _nome_chefe(id)], true)
+		main.aviso_para_todos("%s está completo! O Portal do Guardião (%s) se abriu: %s espera na Arena." % [ARTEFATOS[id]["nome"], terras[id]["nome"], _nome_chefe(id)], true)
 	else:
-		main.aviso_para_todos("Peça encaixada no Portal do Guardião de %s." % terras[id]["nome"], false)
+		main.aviso_para_todos("Peça encaixada no Portal do Guardião (%s)." % terras[id]["nome"], false)
 	_atualizar()
 
 
@@ -414,7 +427,7 @@ func _acordar(id: String) -> void:
 	chefes[id] = e
 	_vazia[id] = 0.0
 	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
-	main.aviso_para_todos("%s acordou na Arena de %s!" % [e.boss_name(), d["nome"]], true)
+	main.aviso_para_todos("%s acordou na Arena (%s)!" % [e.boss_name(), d["nome"]], true)
 
 
 func _chefe_caiu(e, id: String) -> void:
@@ -425,7 +438,7 @@ func _chefe_caiu(e, id: String) -> void:
 	Fx.play("sino", 2.0, 0.0)
 	Fx.shake(0.8)
 	main.dar_ponto_talento()
-	var txt := "%s caiu na Arena de %s!" % [e.boss_name(), d["nome"]]
+	var txt := "%s caiu na Arena (%s)!" % [e.boss_name(), d["nome"]]
 	if d["chefe"] == "sentinela":
 		for k in RECOMPENSA_SINO:
 			Game.add(k, int(RECOMPENSA_SINO[k]))
@@ -550,6 +563,24 @@ func desenhar(mm) -> void:
 func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 	for id in terras:
 		var d: Dictionary = terras[id]
+		for fi in d["fauna"].size():
+			var f: Dictionary = d["fauna"][fi]
+			if main.na_nevoa(f["pos"]):
+				continue
+			var chave_f := "fauna:%s:%d" % [id, fi]
+			var vivos := 0
+			for g in main.guards:
+				if g["area"] is String and g["area"] == chave_f and is_instance_valid(g["no"]):
+					vivos += 1
+			for j in range(vivos, int(f["n"])):
+				var a := rng.randf() * TAU
+				var pos: Vector3 = f["pos"] + Vector3(cos(a), 0, sin(a)) * rng.randf_range(1.5, 5.0)
+				pos.y = main.altura(pos) + 0.3
+				var e = main._make_enemy(String(f["tipo"]), pos)
+				e.is_guard = true
+				e.home = pos
+				e.set_meta("origem", f["pos"])
+				main.guards.append({"area": chave_f, "tipo": f["tipo"], "no": e})
 		for ci in d["acampamentos"].size():
 			var c: Dictionary = d["acampamentos"][ci]
 			if main.na_nevoa(c["pos"]):
@@ -739,7 +770,7 @@ func _montar_arena(id: String, d: Dictionary) -> void:
 	geral.omni_range = ARENA_RAIO * 1.6
 	geral.position = Vector3(0, 10.0, 0)
 	chao.add_child(geral)
-	Util.sign_label(chao, "Arena de %s" % d["nome"], Vector3(0, 6.0, -ARENA_RAIO + 2.0)).modulate = cor
+	Util.sign_label(chao, "Arena · %s" % d["nome"], Vector3(0, 6.0, -ARENA_RAIO + 2.0)).modulate = cor
 	# saída
 	var s := Ponto.new()
 	s.hit_radius = 1.8

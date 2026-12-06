@@ -1865,6 +1865,8 @@ func _make_enemy(kind: String, pos: Vector3):
 		e.max_health *= 1.4
 		e.health = e.max_health
 	_aplicar_dificuldade(e)
+	if e.bicho != "":
+		e.ember_drop = 0  # animais deixam carne e couro, não brasa
 	return e
 
 
