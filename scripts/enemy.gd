@@ -287,6 +287,12 @@ func _physics_process(delta: float) -> void:
 		windup_left -= delta
 		if windup_left <= 0.0:
 			_strike()
+		# o colosso não para para bater: segue andando (mais devagar) enquanto prepara o golpe
+		if is_colossus and _alive(target):
+			var rumo: Vector3 = target.global_position - global_position
+			rumo.y = 0.0
+			if rumo.length() > reach + float(target.hit_radius):
+				move = rumo.normalized() * speed * 0.6
 	elif _alive(target):
 		var onde: Vector3 = target.global_position
 		var eh_portao: bool = "portao" in target and target.portao

@@ -52,11 +52,18 @@ const ESQUECE := 15.0
 ## Pedaço do minimapa que a pista de um pilar marca (raio em metros).
 const PISTA_RAIO := 22.0
 const RECOMPENSA_SINO := {"brasa": 20, "sal": 10}
+## Ilhotas (relevo.ilhotas, de bote): o baú do náufrago, o ninho (guardas e um baú) e o santuário
+## (uma Bênção do Sino de graça, uma vez por temporada: "segredo:<ilhota>" em Game.unlocks).
+const LOOT_NAUFRAGO := {"brasa": Vector2i(10, 16), "sal": Vector2i(5, 9), "pedra": Vector2i(6, 10), "madeira": Vector2i(6, 10)}
+const LOOT_NINHO := {"brasa": Vector2i(12, 20), "sal": Vector2i(3, 6)}
+const GUARDAS_NINHO := ["bruto", "cuspidor", "cuspidor", "rastejante", "enfumado", "bruto_elite"]
 
 var main
 ## Por terra: {"nome", "chefe", "pilares": [Ponto], "pecas": [Ponto], "pistas": [Vector3],
 ##   "portal": Ponto, "encaixes": [Node3D], "arena": Vector3, "saida": Ponto, "acampamentos": [{"pos", "tamanho"}]}
 var terras := {}
+## Ilhotas montadas: [{"id", "tipo", "nome", "centro", "no"}].
+var ilhotas: Array = []
 ## Chefe vivo em cada Arena (só no anfitrião).
 var chefes := {}
 var _vazia := {}
@@ -83,27 +90,37 @@ func montar() -> void:
 		var usados: Array = []
 		# acampamentos primeiro (o grande guarda uma das peças)
 		for tam in ["grande", "medio", "pequeno"]:
-			var pos := _sortear(terra, rng, usados, 26.0)
+			var pos := _sortear(terra, rng, usados, 40.0)
 			if pos != Vector3.INF:
 				d["acampamentos"].append({"pos": pos, "tamanho": tam})
 				_montar_acampamento(id, pos, tam, rng)
 		for i in 3:
 			var pos: Vector3
 			if i == 0 and not d["acampamentos"].is_empty():
+				# junto do acampamento grande, do lado longe da trilha e da água
 				var c: Vector3 = d["acampamentos"][0]["pos"]
-				pos = c + Vector3(rng.randf_range(-1.0, 1.0), 0, rng.randf_range(-1.0, 1.0)).normalized() * 4.0
+				pos = Vector3.INF
+				var a0 := rng.randf() * TAU
+				for j in 8:
+					var a := a0 + TAU * j / 8.0
+					var q := c + Vector3(cos(a), 0, sin(a)) * 4.0
+					if main.dist_trilha(q) >= 8.0 and main.relevo.dist_costa(q) < -10.0 and main.relevo.inclinacao(q) < 0.3:
+						pos = q
+						break
+				if pos == Vector3.INF:
+					pos = _sortear(terra, rng, usados, 46.0)
 			else:
-				pos = _sortear(terra, rng, usados, 24.0)
+				pos = _sortear(terra, rng, usados, 46.0)
 			if pos == Vector3.INF:
 				continue
 			d["pecas"].append(_peca(id, i, pos))
 			var a := rng.randf() * TAU
 			d["pistas"].append(pos + Vector3(cos(a), 0, sin(a)) * rng.randf_range(4.0, PISTA_RAIO * 0.6))
 		for i in 3:
-			var pos := _sortear(terra, rng, usados, 24.0)
+			var pos := _sortear(terra, rng, usados, 46.0)
 			if pos != Vector3.INF:
 				d["pilares"].append(_pilar(id, i, pos))
-		var pp := _sortear(terra, rng, usados, 30.0)
+		var pp := _sortear(terra, rng, usados, 46.0)
 		if pp != Vector3.INF:
 			d["portal"] = _portal(id, pp)
 		d["fauna"] = []
@@ -114,16 +131,19 @@ func montar() -> void:
 		d["arena"] = Vector3(-240.0 + 120.0 * k, ARENA_Y, 140.0)
 		_montar_arena(id, d)
 		k += 1
+	_montar_ilhotas()
 	_atualizar()
 
 
 ## Um ponto bom dentro da terra: chão firme, longe da água, das trilhas, das rampas, das regiões
 ## (acampamento e baú do meio) e dos outros pontos já sorteados. Vector3.INF se não achar.
 func _sortear(terra: Dictionary, rng: RandomNumberGenerator, usados: Array, dist_min: float) -> Vector3:
-	var p := _sortear_uma(terra, rng, usados, dist_min)
-	if p == Vector3.INF:
-		p = _sortear_uma(terra, rng, usados, dist_min * 0.6)
-	return p
+	# bem espalhados (achar tudo leva a percorrer a terra); se não couber, aperta aos poucos
+	for f in [1.0, 0.75, 0.5, 0.3]:
+		var p := _sortear_uma(terra, rng, usados, dist_min * f)
+		if p != Vector3.INF:
+			return p
+	return Vector3.INF
 
 
 func _sortear_uma(terra: Dictionary, rng: RandomNumberGenerator, usados: Array, dist_min: float) -> Vector3:
@@ -139,7 +159,7 @@ func _sortear_uma(terra: Dictionary, rng: RandomNumberGenerator, usados: Array, 
 		p.y = 0.0
 		if main.relevo.dist_terra(p, terra) > -14.0:
 			continue
-		if Vector2(p.x, p.z).length() < 62.0 or Vector2(p.x, p.z).length() > main.MAPA_RAIO - 20.0:
+		if Vector2(p.x, p.z).length() < 70.0 or Vector2(p.x, p.z).length() > main.MAPA_RAIO - 20.0:
 			continue
 		if main.altura(p) < RelevoScript.MAR_NIVEL + 2.0 or main.relevo.inclinacao(p) > 0.22:
 			continue
@@ -176,6 +196,8 @@ func pontos_ocupados() -> Array:
 			r.append(d["portal"].global_position)
 		for c in d["acampamentos"]:
 			r.append(c["pos"])
+	for il in ilhotas:
+		r.append(il["centro"])
 	return r
 
 
@@ -201,6 +223,9 @@ func estacoes() -> Array:
 		if d.has("portal"):
 			r.append(d["portal"])
 			r.append(d["saida"])
+	for il in ilhotas:
+		if il["tipo"] == "segredo":
+			r.append(il["no"])
 	return r
 
 
@@ -257,6 +282,9 @@ func pilares_acesos(id: String) -> int:
 
 func texto_prompt(n) -> String:
 	var id := String(n.get_meta("terra"))
+	if n.get_meta("explora") == "segredo":
+		return "Santuário Afogado (já respondeu)" if Game.unlocks.has("segredo:" + id) else "E: tocar o sininho do Santuário Afogado"
+
 	var art: Dictionary = ARTEFATOS[id]
 	match String(n.get_meta("explora")):
 		"pilar":
@@ -278,6 +306,9 @@ func texto_prompt(n) -> String:
 
 func interagir(who, n) -> void:
 	var id := String(n.get_meta("terra"))
+	if n.get_meta("explora") == "segredo":
+		_santuario(id)
+		return
 	var d: Dictionary = terras[id]
 	var art: Dictionary = ARTEFATOS[id]
 	match String(n.get_meta("explora")):
@@ -315,6 +346,28 @@ func interagir(who, n) -> void:
 			main.menu.open("Portal do Guardião", "Um arco de pedra com três encaixes (%d de 3 com peça). Faltam peças %s, espalhadas por %s.\nOs Pilares de Brasa mostram onde procurar (%d de 3 acesos)." % [tem, art["do"], d["nome"], pilares_acesos(id)], [main._opt("Entendi", true, Callable())])
 		"saida":
 			sair(who, id)
+
+
+## Santuário Afogado: um sininho velho entre pedras. Tocado, o Sino-Brasa responde com uma bênção
+## que o grupo ainda não tem (uma vez por ilhota e por temporada).
+func _santuario(id: String) -> void:
+	if Game.unlocks.has("segredo:" + id):
+		main.menu.open("Santuário Afogado", "O sininho está mudo. Ele já respondeu nesta temporada.", [main._opt("Fechar", true, Callable())])
+		return
+	var livres: Array = []
+	for b in Game.BENCAOS:
+		if not main.tem_bencao(b):
+			livres.append(b)
+	Game.unlocks["segredo:" + id] = true
+	Fx.play("sino", 4.0, 0.0)
+	if livres.is_empty():
+		Game.add("brasa", 20)
+		main.aviso_para_todos("O sininho do santuário tocou: o Sino-Brasa já tinha todas as bênçãos e mandou 20 brasas.", true)
+	else:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash("%d:%s:bencao" % [main.semente, id])
+		main.receber_bencao(String(livres[rng.randi() % livres.size()]))
+	_atualizar()
 
 
 func _texto_pistas(id: String) -> String:
@@ -500,7 +553,7 @@ func _atualizar() -> void:
 	var e := ""
 	for k in Game.unlocks:
 		var s := String(k)
-		if s.begins_with("pilar:") or s.begins_with("peca:") or s.begins_with("encaixe:") or s.begins_with("arena:"):
+		if s.begins_with("pilar:") or s.begins_with("peca:") or s.begins_with("encaixe:") or s.begins_with("arena:") or s.begins_with("segredo:"):
 			e += s + ";"
 	if e == _estado:
 		return
@@ -519,6 +572,9 @@ func _atualizar() -> void:
 			var aberto := portal_aberto(id) and not arena_vencida(id)
 			d["portal"].get_node("Veu").visible = aberto
 			d["portal"].get_node("Luz").visible = aberto
+	for il in ilhotas:
+		if il["no"] != null:
+			il["no"].get_node("Luz").visible = not Game.unlocks.has("segredo:" + String(il["id"]))
 
 
 # ---------------------------------------------------------------- minimapa
@@ -527,6 +583,18 @@ func _atualizar() -> void:
 func desenhar(mm) -> void:
 	var esc: float = mm.TAMANHO / 2.0 / mm.ALCANCE
 	var pulso := 0.5 + 0.5 * absf(sin(Time.get_ticks_msec() / 400.0))
+	for il in ilhotas:
+		if not mm.visto(il["centro"]):
+			continue
+		var iq: Vector2 = mm._p(il["centro"])
+		match String(il["tipo"]):
+			"bau":
+				mm.draw_rect(Rect2(iq - Vector2(2.5, 2.0), Vector2(5, 4)), Color(1.0, 0.8, 0.35))
+			"ninho":
+				mm.draw_colored_polygon(PackedVector2Array([iq + Vector2(0, -3.5), iq + Vector2(3.5, 2.8), iq + Vector2(-3.5, 2.8)]), Color(0.85, 0.2, 0.2, 0.95))
+			"segredo":
+				var usado := Game.unlocks.has("segredo:" + String(il["id"]))
+				mm.draw_circle(iq, 3.0, Color(0.7, 0.6, 1.0, 0.5 if usado else 0.95))
 	for id in terras:
 		var d: Dictionary = terras[id]
 		var cor: Color = ARTEFATOS[id]["cor"]
@@ -561,6 +629,22 @@ func desenhar(mm) -> void:
 
 ## Recoloca os guardas que faltam (no começo e a cada amanhecer, junto com os das regiões).
 func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
+	for il in ilhotas:
+		if il["tipo"] != "ninho" or main.na_nevoa(il["centro"]):
+			continue
+		var chave_n := "ilhota:%s" % il["id"]
+		var vivos_n := 0
+		for g in main.guards:
+			if g["area"] is String and g["area"] == chave_n and is_instance_valid(g["no"]):
+				vivos_n += 1
+		for j in range(vivos_n, GUARDAS_NINHO.size()):
+			var a := rng.randf() * TAU
+			var pos: Vector3 = il["centro"] + Vector3(cos(a), 0, sin(a)) * rng.randf_range(3.0, 8.0)
+			pos.y = main.altura(pos) + 0.3
+			var e = main._make_enemy(GUARDAS_NINHO[j], pos)
+			e.is_guard = true
+			e.home = pos
+			main.guards.append({"area": chave_n, "tipo": GUARDAS_NINHO[j], "no": e})
 	for id in terras:
 		var d: Dictionary = terras[id]
 		for fi in d["fauna"].size():
@@ -602,6 +686,70 @@ func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 
 
 # ---------------------------------------------------------------- montagem
+
+func _montar_ilhotas() -> void:
+	ilhotas.clear()
+	for il in main.relevo.ilhotas:
+		var c: Vector3 = il["centro"]
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash("%d:%s" % [main.semente, il["id"]])
+		var d := {"id": il["id"], "tipo": il["tipo"], "nome": il["nome"], "centro": c, "no": null}
+		match String(il["tipo"]):
+			"bau":
+				# destroços de um barco e o baú do náufrago
+				var raiz := Node3D.new()
+				raiz.set_meta("relevo", true)
+				main.add_child(raiz)
+				raiz.global_position = Vector3(c.x, main.altura(c), c.z)
+				raiz.rotation.y = rng.randf() * TAU
+				for k in 3:
+					var tab := Util.mesh(raiz, Util.box(Vector3(0.5, 0.12, rng.randf_range(2.5, 4.0))), Color(0.36, 0.26, 0.18), Vector3(rng.randf_range(-4.0, 4.0), 0.1, rng.randf_range(2.0, 5.0)))
+					tab.rotation = Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
+				var casco := Util.mesh(raiz, Util.box(Vector3(2.4, 0.5, 5.0)), Color(0.32, 0.23, 0.16), Vector3(-3.5, 0.15, -2.0))
+				casco.rotation = Vector3(0.2, 0.7, 0.35)
+				_bau_da_ilhota(c + Vector3(1.5, 0, 0), LOOT_NAUFRAGO)
+			"ninho":
+				var raiz := Node3D.new()
+				raiz.set_meta("relevo", true)
+				main.add_child(raiz)
+				raiz.global_position = Vector3(c.x, main.altura(c), c.z)
+				for k in 8:
+					var a := TAU * k / 8.0 + rng.randf_range(-0.2, 0.2)
+					var sp := Vector3(cos(a), 0, sin(a)) * rng.randf_range(9.0, 11.0)
+					Util.mesh(raiz, Util.cyl(0.07, 0.1, 2.0, 5), Color(0.3, 0.22, 0.15), sp + Vector3(0, 1.0, 0))
+					Util.mesh(raiz, Util.sphere(0.24), Color(0.82, 0.8, 0.75), sp + Vector3(0, 2.1, 0))
+				var fogo := Util.mesh(raiz, Util.cyl(0.0, 0.7, 1.2, 6), Color(0.6, 0.4, 1.0), Vector3(0, 0.6, 0), 3.0)
+				fogo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_bau_da_ilhota(c + Vector3(0, 0, 3.0), LOOT_NINHO)
+			"segredo":
+				var n := _no(String(il["id"]), "segredo", c)
+				n.hit_radius = 2.2
+				for k in 5:
+					var a := TAU * k / 5.0
+					var r := Modelos.add(n, "natureza/rock_tallC", rng.randf_range(1.4, 2.0), Vector3(cos(a), 0, sin(a)) * 3.2, a)
+					Modelos.tingir(r, Color(0.42, 0.48, 0.5))
+				Util.mesh(n, Util.cyl(0.08, 0.08, 2.2, 6), Color(0.3, 0.25, 0.2), Vector3(0, 1.1, 0))
+				Util.mesh(n, Util.cyl(0.25, 0.45, 0.6, 10), Color(0.75, 0.55, 0.3), Vector3(0, 1.9, 0), 0.6)
+				var luz := OmniLight3D.new()
+				luz.name = "Luz"
+				luz.light_color = Color(0.7, 0.6, 1.0)
+				luz.light_energy = 1.6
+				luz.omni_range = 8.0
+				luz.position = Vector3(0, 2.5, 0)
+				n.add_child(luz)
+				Util.sign_label(n, "Santuário Afogado", Vector3(0, 3.4, 0)).modulate = Color(0.8, 0.75, 1.0)
+				d["no"] = n
+		ilhotas.append(d)
+
+
+func _bau_da_ilhota(pos: Vector3, loot: Dictionary) -> void:
+	var chest = main.ChestScript.new()
+	chest.loot = loot
+	main.add_child(chest)
+	chest.set_meta("relevo", true)
+	chest.global_position = Vector3(pos.x, main.altura(pos), pos.z)
+	main.chests.append(chest)
+
 
 func _no(id: String, tipo: String, pos: Vector3) -> Ponto:
 	var n := Ponto.new()

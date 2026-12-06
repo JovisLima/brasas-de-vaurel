@@ -74,7 +74,7 @@ func _run() -> void:
 	main.nevoa_tampa.visible = false
 	var c: Camera3D = main.camera
 	c.projection = Camera3D.PROJECTION_ORTHOGONAL
-	c.size = 780.0
+	c.size = main.MAPA_RAIO * 2.17
 	c.far = 3000.0
 	c.global_position = Vector3(0, 800, 0.01)
 	c.look_at(Vector3.ZERO, Vector3(0, 0, -1))

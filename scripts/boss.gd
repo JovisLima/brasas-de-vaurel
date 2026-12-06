@@ -143,12 +143,27 @@ func _pick_target() -> Node3D:
 				dmin = d
 				melhor = p
 		return melhor
-	var t := super._pick_target()
-	if t != null and t.is_in_group("players"):
-		return t
+	# fora da Arena o colosso só quer o Sino-Brasa: segue a rota até a vila e vai direto ao sino,
+	# sem desviar para perseguir ninguém (quem estiver no caminho leva o golpe: _golpe_no_caminho)
 	if not rota.is_empty() and is_instance_valid(marco):
 		return marco
-	return t
+	if is_instance_valid(main.bell) and main.bell.health > 0.0:
+		return main.bell
+	return super._pick_target()
+
+
+## Bate em quem estiver ao alcance enquanto anda, sem parar nem mudar de rumo.
+func _golpe_no_caminho() -> void:
+	if has_meta("arena") or windup_left > 0.0 or attack_cd > 0.0 or stun_left > 0.0:
+		return
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.dead:
+			continue
+		if Util.flat_dist(p.global_position, global_position) - float(p.hit_radius) < reach + 1.5:
+			attack_cd = attack_interval
+			windup_left = windup_time
+			_telegraph()
+			return
 
 
 ## Avança no caminho; se cair na névoa, sobe de novo no próximo ponto.
@@ -198,6 +213,7 @@ func _physics_process(delta: float) -> void:
 	if health <= 0.0:
 		return
 	_seguir_rota()
+	_golpe_no_caminho()
 	warn_cd -= delta
 	dry_left -= delta
 	tuned_left -= delta

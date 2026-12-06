@@ -6,7 +6,7 @@ extends Control
 
 const TAMANHO := 200.0
 ## Metros do mundo que cabem do centro até a borda do mapa.
-const ALCANCE := 360.0
+const ALCANCE := 450.0
 
 ## Células da névoa de guerra (lado × lado cobrindo o mapa todo).
 const NEVOA_LADO := 128
@@ -69,7 +69,7 @@ func _draw() -> void:
 		draw_arc(_p(Vector3.ZERO), main.raio_nevoa * esc, 0.0, TAU, 64, Color(0.9, 0.92, 1.0, 0.95), 2.0)
 	_desenhar_nevoa()
 	draw_circle(_p(Vector3.ZERO), 3.5, Color(1.0, 0.8, 0.3))
-	# o colosso não tem ponto no mapa: o HUD só mostra de que lado ele vem (seta no aro)
+	# o colosso não aparece no minimapa: só a direção de onde ele vem (indicador da HUD)
 	# bichos: os selvagens em verde-claro, os seus em laranja
 	for b in main.get_tree().get_nodes_in_group("bichos"):
 		if b.montado:
