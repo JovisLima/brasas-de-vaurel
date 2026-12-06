@@ -21,12 +21,9 @@ static var _mar: ShaderMaterial
 static func pesos(main, p: Vector3) -> PackedFloat32Array:
 	var w := PackedFloat32Array()
 	w.resize(8)
-	var dists: Array = []
+	var dists: Array = main.dists_biomas(p)
 	var dmin := INF
-	var pw: Vector3 = main.relevo.torcer(p) if main.relevo != null else p
-	for i in range(1, main.plateaus.size()):
-		var d: float = Util.flat_dist(pw, main.plateaus[i]["centro"])
-		dists.append(d)
+	for d in dists:
 		dmin = minf(dmin, d)
 	var total := 0.0
 	for i in dists.size():
@@ -42,6 +39,13 @@ static func pesos(main, p: Vector3) -> PackedFloat32Array:
 	for i in 8:
 		w[i] *= 1.0 - vila
 	w[0] += vila
+	# fundo do mar: areia de sal, igual em todo o mar (sem divisa de bioma debaixo d'água)
+	if main.relevo != null and main.relevo.pronto:
+		var fundo := smoothstep(0.3, 1.0, main.relevo.mar(p))
+		if fundo > 0.0:
+			for i in 8:
+				w[i] *= 1.0 - fundo
+			w[3] += fundo
 	return w
 
 

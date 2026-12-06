@@ -91,7 +91,9 @@ A névoa também sobe um pouco a cada noite.
 
 ## Protótipo 0.11: monstros e colossos
 
-- **Inimigos com modelos animados**: os monstros vêm do Quaternius (Cute Animated Monsters e Animated Monster Pack), com licença CC0.
+- **Inimigos com modelos animados**: os monstros vêm do Quaternius (Cute Animated Monsters e Animated Monster Pack), com licença CC0. Os animais selvagens (carneiro, potro, javali, lhama, lobo) usam o Farm Animals Pack e o Animal Pack Vol.2 do Quaternius (CC0, do OpenGameArt).
+- **Cinco terras separadas pelo mar** (scripts/relevo.gd, main.TERRAS): Terra do Sino (vila e Campina) e as ilhas do Bosque, das Cinzas, da Geleira e do Charco, no máximo dois biomas cada; só se atravessa de balsa ou pela Pedra-Portal. Cada bioma tem um material próprio para as armaduras (Game.MATERIAIS_BIOMA).
+- **Exploração** (scripts/exploracao.gd): em cada terra, sorteados por partida, 3 Pilares de Brasa (mostram no minimapa onde procurar as peças), 3 peças do artefato, o Portal do Guardião com 3 encaixes que leva à Arena do chefe da terra, 3 acampamentos de monstros e bandos de animais. Tudo volta ao amanhecer.
   - Enfumado é um fantasma.
   - Rastejante é um caranguejo.
   - Cuspidor é um ciclope.

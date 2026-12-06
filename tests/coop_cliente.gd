@@ -96,7 +96,7 @@ func _run() -> void:
 	check(await ate(func(): return not main.ultima_foto_lenta.is_empty(), 5.0), "fotografia lenta chega")
 	var f: Dictionary = main.ultima_foto_lenta
 	check(f["rec"].size() == get_tree().get_nodes_in_group("recursos").size() and f["baus"].size() == main.chests.size(), "mesmo mundo: %d recursos e %d baús" % [f["rec"].size(), f["baus"].size()])
-	check(String(f["mundo"]) == main.assinatura_mundo(), "posições de recursos e baús iguais às do anfitrião (%s)" % f["mundo"])
+	check(String(f["mundo"]) == main.assinatura_mundo(), "posições de recursos, baús, pilares, peças e portais iguais às do anfitrião (%s)" % f["mundo"])
 	check(main.remotos.has(1), "convidado vê o personagem do anfitrião")
 	# anda um pouco para o anfitrião ver
 	p.global_position += Vector3(3, 0, 0)
