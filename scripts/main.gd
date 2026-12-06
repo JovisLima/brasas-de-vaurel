@@ -1259,7 +1259,6 @@ func _build_world() -> void:
 ## Rochedos no penhasco da vila e nas encostas mais íngremes (dão cara de paredão de pedra).
 func _enfeitar_relevo() -> void:
 	var rochas := {}
-	var modelos := ["natureza/rock_tallA", "natureza/rock_tallB", "natureza/rock_tallC", "natureza/rock_largeD", "natureza/rock_tallE"]
 	var voltas := 150
 	for k in voltas:
 		var a := TAU * k / voltas + rng.randf_range(-0.01, 0.01)
@@ -1274,13 +1273,13 @@ func _enfeitar_relevo() -> void:
 			if dist_trilha(pos) < LARGURA_TRILHA + 2.5 or em_lago(pos, 2.0) or relevo.inclinacao(pos) < 0.25:
 				continue
 			pos.y = altura(pos) - rng.randf_range(2.0, 4.0)
-			var m: String = modelos[rng.randi() % modelos.size()]
+			# rochedo de penhasco do Tripo, no mesmo estilo das rochas do mapa
+			var m: String = ROCHA
 			if not rochas.has(m):
 				rochas[m] = []
-			var esc := rng.randf_range(3.0, 6.5)
-			rochas[m].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(esc, esc * rng.randf_range(0.9, 1.7), esc)), pos))
+			rochas[m].append(_giro_rocha(pos, rng.randf_range(2.4, 4.4)))
 	for m in rochas:
-		Modelos.multi(_no_relevo, m, rochas[m], ROCHA_PENHASCO)
+		Modelos.multi(_no_relevo, m, rochas[m], Color.WHITE, int(TRIPO_TRIS[m]))
 
 
 ## Põe na altura do chão tudo que foi montado no plano (y = 0): cenário, recursos, baús, placas,
@@ -1506,8 +1505,8 @@ func _decorate() -> void:
 		var inclin: float = relevo.inclinacao(pos)
 		if inclin > 0.4:
 			if rng.randf() < 0.3 and not em_lago(pos, 2.0) and dist_trilha(pos) > LARGURA_TRILHA + 1.5 and _livre(pos, 3.0):
-				var mr: String = ["natureza/rock_tallA", "natureza/rock_tallC", "natureza/rock_largeD", "natureza/rock_tallE"][rng.randi() % 4]
-				_juntar(por_modelo, [mr, ROCHA_PENHASCO], pos - Vector3(0, 1.0, 0), rng.randf_range(2.8, 4.6))
+				# rochedo de penhasco do Tripo (o do bioma, quando ele tem)
+				_rocha(por_modelo, tinta, pos - Vector3(0, 1.0, 0), rng.randf_range(2.0, 3.4), ROCHA_BIOMA.get(pl["bioma"], ROCHA))
 				_marcar(pos)
 			continue
 		# bosques fechados e clareiras, rochas em grupos: a chance de algo grande segue as manchas
