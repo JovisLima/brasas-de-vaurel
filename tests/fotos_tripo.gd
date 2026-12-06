@@ -200,6 +200,27 @@ func _casa() -> void:
 	cam(cp + Vector3(-5, 4, -7), cp + Vector3(0, 2.2, 0))
 	await espera(0.4)
 	await foto("casa_03_de_tras")
+	# os três juntos: Ivo na porta, um Enfumado chegando
+	var r := Node3D.new()
+	main.add_child(r)
+	r.global_position = cp + Vector3(1.0, 0, 3.6)
+	r.rotation.y = Util_yaw(Vector3(1.0, 0, 3.0))
+	Tripo.personagem(r, "npc_ivo", 1.95)
+	var e = main._make_enemy("enfumado", cp + Vector3(-2.2, 0.3, 5.6))
+	e.set_physics_process(false)
+	e.visual.rotation.y = Util_yaw(Vector3(1.0, 0, -0.6))  # olhando para o Ivo
+	e.modelo.set("_golpe", -0.55)
+	p.global_position = cp + Vector3(-12, 1, 12)
+	await espera(0.6)
+	cam(cp + Vector3(0.5, 4.5, 12.5), cp + Vector3(0.0, 1.6, 3.0))
+	await espera(0.3)
+	await foto("tres_01_juntos")
+	cam(cp + Vector3(0.0, 13.0, 14.0), cp + Vector3(0.0, 0.8, 3.0))
+	await espera(0.3)
+	await foto("tres_02_juntos_de_cima")
+	r.queue_free()
+	e.queue_free()
+	p.global_position = cp + Vector3(2.5, 1, 5)
 	# na câmera do jogo, com o jogador na porta
 	main.camera_foto = false
 	main.hud.visible = true
