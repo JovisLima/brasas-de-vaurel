@@ -54,6 +54,7 @@ const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
 const TravessiaScript = preload("res://scripts/travessia.gd")
 const TesteDevScript = preload("res://scripts/teste_dev.gd")
 const ImpactosScript = preload("res://scripts/impactos.gd")
+const Qualidade = preload("res://scripts/qualidade.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
 const MURO_RAIO := 20.0
@@ -554,6 +555,7 @@ func _ready() -> void:
 	teste_dev = TesteDevScript.new()
 	teste_dev.main = self
 	add_child(teste_dev)
+	Qualidade.aplicar(self)
 	if Rede.cliente():
 		_entrar_como_convidado()
 	elif Rede.host():
@@ -3054,6 +3056,7 @@ func _open_options(back: Callable) -> void:
 		_opt("Nomes no mundo: %s" % ("sempre" if s.get("placas_sempre", false) else "só por perto"), true, _change_setting.bind("placas_sempre", back)),
 		_opt("Visual estilizado (vale ao reiniciar o jogo): %s" % ("sim" if s.get("visual", true) else "não"), true, _change_setting.bind("visual", back)),
 		_opt("Brilho e sombra de contato (na hora): %s" % ("sim" if s.get("pos", true) else "não"), true, _change_setting.bind("pos", back)),
+		_opt("Qualidade gráfica: %s" % Qualidade.nome(), true, _change_setting.bind("qualidade", back)),
 		_opt("Modo de teste (tudo liberado, menu F1): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Tamanho do texto e da interface: %d%%" % int(s.get("texto", 100)), true, _change_setting.bind("texto", back)),
 		_opt("Controles e teclas  →", true, _open_controles.bind(back)),
@@ -3104,16 +3107,20 @@ func _change_setting(key: String, back: Callable) -> void:
 			s[key] = tams[(tams.find(int(s.get(key, 100))) + 1) % tams.size()]
 		"numeros", "cenas":
 			s[key] = not bool(s.get(key, true))
+		"qualidade":
+			Qualidade.proxima()
 		_:
 			s[key] = not bool(s.get(key, false))
 	Game.apply_settings()
 	Game.save_settings()
 	if key == "pos":
 		_aplicar_pos()
+	if key == "pos" or key == "qualidade":
+		Qualidade.aplicar(self)
 	Fx.play("bau")
 	_open_options(back)
 	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "cenas", "placas_sempre", "visual", "pos", "tudo_liberado", "texto"].find(key)
+	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "cenas", "placas_sempre", "visual", "pos", "qualidade", "tudo_liberado", "texto"].find(key)
 	var btn: Button = menu.list.get_child(idx)
 	btn.call_deferred("grab_focus")
 
@@ -4433,6 +4440,7 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 			if p == player:
 				Fx.play("dano", -3.0)
 				Fx.shake(0.25)
+				p.Combate.borda_de_dano(p, (p.health - float(d[3])) / maxf(1.0, p.max_health))
 		p.health = float(d[3])
 		p.max_health = float(d[4])
 		var morto: bool = d[5]
@@ -4528,6 +4536,8 @@ func _aplicar_inimigos(ini: Array) -> void:
 			inimigos_rede.erase(id)
 			if is_instance_valid(e):
 				Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 3.0 if e.is_colossus else 1.0)
+				if e.health <= 0.5:
+					e.Combate.cadaver(e.visual, player.global_position, e.is_colossus)
 				e.queue_free()
 
 

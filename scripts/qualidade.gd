@@ -1,0 +1,52 @@
+## Qualidade gráfica (Opções): Alta, Média ou Baixa, para PCs mais fracos.
+## - Alta: como o jogo foi pensado (resolução cheia, sombras, brilho e sombra de contato).
+## - Média: resolução 3D a 85% (com FSR), sem sombra de contato, sombras mais curtas e miudezas mais perto.
+## - Baixa: resolução 3D a 67% (com FSR), sem brilho nem sombra de contato, sem antisserrilhado,
+##   sombras só bem perto e miudezas (capim, flores) só em volta do jogador.
+## A interface (HUD e menus) fica sempre na resolução cheia.
+
+const NIVEIS := ["alta", "media", "baixa"]
+const NOMES := {"alta": "Alta", "media": "Média", "baixa": "Baixa"}
+
+## escala 3D, distância da sombra do sol, distância das miudezas, sombra de contato, brilho, antisserrilhado
+const DADOS := {
+	"alta": {"escala": 1.0, "sombra": 70.0, "miudos": 75.0, "ssao": true, "brilho": true, "msaa": Viewport.MSAA_2X},
+	"media": {"escala": 0.85, "sombra": 55.0, "miudos": 55.0, "ssao": false, "brilho": true, "msaa": Viewport.MSAA_2X},
+	"baixa": {"escala": 0.67, "sombra": 40.0, "miudos": 38.0, "ssao": false, "brilho": false, "msaa": Viewport.MSAA_DISABLED},
+}
+
+
+static func atual() -> String:
+	var q := String(Game.settings.get("qualidade", "alta"))
+	return q if DADOS.has(q) else "alta"
+
+
+static func nome() -> String:
+	return NOMES[atual()]
+
+
+static func proxima() -> void:
+	Game.settings["qualidade"] = NIVEIS[(NIVEIS.find(atual()) + 1) % NIVEIS.size()]
+
+
+## Aplica na hora. `main` é a cena do jogo (tem env e sun).
+static func aplicar(main: Node) -> void:
+	if main == null or not main.is_inside_tree():
+		return
+	var d: Dictionary = DADOS[atual()]
+	var vp := main.get_viewport()
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if float(d["escala"]) < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = float(d["escala"])
+	vp.msaa_3d = d["msaa"]
+	var sun = main.get("sun")
+	if sun is DirectionalLight3D:
+		sun.directional_shadow_max_distance = float(d["sombra"])
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	var env = main.get("env")
+	if env is Environment and bool(Game.settings.get("pos", true)):
+		if not bool(d["ssao"]):
+			env.ssao_enabled = false
+		if not bool(d["brilho"]):
+			env.glow_enabled = false
+	for n in main.get_tree().get_nodes_in_group("miudos"):
+		(n as GeometryInstance3D).visibility_range_end = float(d["miudos"])

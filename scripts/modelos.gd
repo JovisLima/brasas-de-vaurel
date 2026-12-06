@@ -205,6 +205,21 @@ static func tocar_monstro(n: Node3D, acao: String) -> void:
 
 ## Muitas cópias de um modelo de cenário de uma vez (MultiMesh, leve): uma instância por malha do .glb.
 ## `transforms` são as posições no espaço de `parent`; `tinta` puxa as cores para ela (a = quanto: neve, cinza). Sem colisão.
+## As cópias são divididas em blocos de BLOCO m, para a placa de vídeo só desenhar os blocos que a câmera vê;
+## miudezas (capim, flores, pedrinhas) somem de longe e não fazem sombra.
+const BLOCO := 64.0
+const LONGE_MIUDO := 75.0
+const LONGE_GRANDE := 170.0
+const MIUDOS := ["grass", "flower", "plant_", "mushroom", "lily", "path_stone", "rock_small", "stump", "log", "crop", "cactus_short"]
+
+
+static func eh_miudo(caminho: String) -> bool:
+	for m in MIUDOS:
+		if caminho.contains(m):
+			return true
+	return false
+
+
 static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Color = Color.WHITE) -> void:
 	if transforms.is_empty():
 		return
@@ -212,9 +227,17 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 	var malhas: Array = []
 	_juntar_malhas(tmp, Transform3D.IDENTITY, malhas)
 	tmp.free()
+	var miudo := eh_miudo(caminho)
+	# separa as cópias em blocos pela posição
+	var blocos := {}
+	for t in transforms:
+		var o: Vector3 = (t as Transform3D).origin
+		# meio bloco de deslocamento: a vila (no centro) cai inteira dentro de um bloco só
+		var chave := Vector2i(floori((o.x + BLOCO * 0.5) / BLOCO), floori((o.z + BLOCO * 0.5) / BLOCO))
+		if not blocos.has(chave):
+			blocos[chave] = []
+		blocos[chave].append(t)
 	for par in malhas:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
 		var malha_m: Mesh = par[0]
 		if tinta != Color.WHITE:
 			malha_m = malha_m.duplicate()
@@ -224,13 +247,26 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 					var m := base.duplicate() as StandardMaterial3D
 					m.albedo_color = base.albedo_color.lerp(Color(tinta.r, tinta.g, tinta.b), tinta.a)
 					malha_m.surface_set_material(s, m)
-		mm.mesh = malha_m
-		mm.instance_count = transforms.size()
-		for i in transforms.size():
-			mm.set_instance_transform(i, transforms[i] * par[1])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		parent.add_child(mmi)
+		for chave in blocos:
+			var lista: Array = blocos[chave]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = malha_m
+			mm.instance_count = lista.size()
+			for i in lista.size():
+				mm.set_instance_transform(i, lista[i] * par[1])
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			if miudo:
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mmi.visibility_range_end = LONGE_MIUDO
+				mmi.visibility_range_end_margin = 10.0
+				mmi.add_to_group("miudos")
+			else:
+				mmi.visibility_range_end = LONGE_GRANDE
+				mmi.visibility_range_end_margin = 15.0
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			parent.add_child(mmi)
 
 
 static func _juntar_malhas(n: Node, t: Transform3D, saida: Array) -> void:

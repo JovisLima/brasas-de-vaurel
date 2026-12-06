@@ -6,6 +6,7 @@ const SaltCircle = preload("res://scripts/salt_circle.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
+const Combate = preload("res://scripts/combate.gd")
 
 const SPEED := 7.5
 const GRAVITY := 22.0
@@ -100,6 +101,10 @@ var dash_left := 0.0
 var dash_dir := Vector3.FORWARD
 ## Tempo restante sem levar dano (rolamento).
 var esquiva_left := 0.0
+## Passinho para a frente no golpe (dá peso ao ataque).
+var estocada_left := 0.0
+const ESTOCADA_VEL := 5.5
+var _aviso_esquiva := 0.0
 ## Quanto tempo o ataque está sendo segurado (-1 = não está carregando).
 var carga := -1.0
 var carga_fx: CPUParticles3D
@@ -285,6 +290,10 @@ func _physics_process(delta: float) -> void:
 		var rs := SPEED * ROLL_SPEED * (1.3 if Game.unlocks.has("gancho") else 1.0)
 		velocity.x = dash_dir.x * rs
 		velocity.z = dash_dir.z * rs
+	if estocada_left > 0.0:
+		estocada_left -= delta
+		velocity.x += facing.x * ESTOCADA_VEL
+		velocity.z += facing.z * ESTOCADA_VEL
 	# balanço ao andar
 	acao_left -= delta
 	if acao_left <= 0.0:
@@ -556,6 +565,9 @@ func _attack(forte: bool = false) -> void:
 	Modelos.tocar(modelo, "attack", 0.05)
 	acao_left = 0.4
 	Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
+	Combate.rastro(self, facing, reach_max, Combate.cor_da_arma(w, forte), forte)
+	if not montado:
+		estocada_left = 0.07 if not forte else 0.11
 	if forte:
 		Util.ring(main, global_position, Color(1.0, 0.6, 0.25), reach_max)
 	if Rede.cliente():
@@ -629,7 +641,7 @@ func _sentir_golpe(forte: bool) -> void:
 		Fx.play("impacto", 3.0 if forte else 0.0)
 	if main != null and main.camera != null:
 		var cam: Camera3D = main.camera
-		var ativo = cam.get_meta("fov_tw", null)
+		var ativo = cam.get_meta("fov_tw") if cam.has_meta("fov_tw") else null
 		if ativo != null and ativo is Tween and ativo.is_valid() and ativo.is_running():
 			return
 		var fov0: float = cam.fov
@@ -971,6 +983,11 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 	if dead:
 		return
 	if esquiva_left > 0.0:
+		if not remoto and amount > 0.0:
+			var agora := Time.get_ticks_msec() / 1000.0
+			if agora > _aviso_esquiva:
+				_aviso_esquiva = agora + 0.8
+				Fx.float_text(global_position + Vector3(0, 2.0, 0), "Esquivou!", Color(0.7, 0.95, 1.0))
 		return
 	if main != null and main.get("teste_dev") != null and main.teste_dev.imortal:
 		return
@@ -985,6 +1002,7 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 	if not remoto:
 		Fx.play("dano", -3.0)
 		Fx.shake(0.25)
+		Combate.borda_de_dano(self, amount / maxf(1.0, max_health))
 	if health <= 0.0:
 		health = 0.0
 		respawn_left = tempo_de_volta()

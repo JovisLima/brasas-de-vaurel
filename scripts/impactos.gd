@@ -188,18 +188,28 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float) -> void:
 	dentro.material_override = Util.mat(cor_borda, 2.5)
 	raiz.add_child(dentro)
 	dentro.scale = Vector3(0.05, 0.3, 0.05)
+	if tipo == "golpe":
+		# golpe do colosso: o círculo é grande e pega encosta; as bordas aparecem por cima do chão
+		raiz.global_position += Vector3(0, 0.3, 0)
+		for anel in [fora, dentro]:
+			var ma := anel.material_override as StandardMaterial3D
+			ma.no_depth_test = true
+			ma.render_priority = 1
 	var tw := dentro.create_tween()
 	tw.tween_property(dentro, "scale", Vector3(raio, 0.3, raio), atraso)
-	# o que cai
+	# o que cai (o golpe do colosso só marca o chão)
 	var bola: MeshInstance3D
-	if estrela:
+	if tipo == "golpe":
+		pass
+	elif estrela:
 		bola = Util.mesh(raiz, Util.sphere(0.45), Color(1.0, 0.75, 0.3), Vector3(0, 40.0, 0), 6.0)
 		Fx.embers(bola, Vector3.ZERO, 0.4, 16)
 	else:
 		bola = Util.mesh(raiz, Util.sphere(0.9), Color(0.5, 0.45, 0.4), Vector3(0, 30.0, 0))
 		bola.scale = Vector3(1.0, 0.8, 1.1)
-	var tb := bola.create_tween()
-	tb.tween_property(bola, "position:y", 0.3, atraso).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	if bola != null:
+		var tb := bola.create_tween()
+		tb.tween_property(bola, "position:y", 0.3, atraso).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	get_tree().create_timer(atraso + 0.05, false).timeout.connect(func():
 		if is_instance_valid(raiz):
 			raiz.queue_free())

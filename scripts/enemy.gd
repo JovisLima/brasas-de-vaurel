@@ -8,6 +8,7 @@ signal died(enemy)
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Combate = preload("res://scripts/combate.gd")
 
 const GRAVITY := 22.0
 const LEASH := 16.0
@@ -80,6 +81,8 @@ var ember_drop := 1
 
 var attack_cd := 0.0
 var windup_left := 0.0
+## De onde veio o último golpe (o corpo tomba para o outro lado).
+var ultimo_golpe_de := Vector3.ZERO
 var retarget_cd := 0.0
 var target: Node3D
 var knockback := Vector3.ZERO
@@ -101,6 +104,8 @@ var body_mesh: MeshInstance3D
 var base_color := Color(0.2, 0.18, 0.23)
 var modelo: Node3D
 var acao_left := 0.0
+## Guarda parado no acampamento (pula a física até alguém chegar).
+var _dormindo := false
 ## Vulto: tempo até poder sumir e reaparecer de novo.
 var piscar_cd := 4.0
 ## Asa-Fuligem: altura do voo e balanço.
@@ -121,6 +126,8 @@ func _ready() -> void:
 	hit_radius = k["raio"]
 	attack_interval = k["intervalo"]
 	windup_time = k["preparo"]
+	if is_colossus:
+		windup_time = maxf(windup_time, Combate.PREPARO_COLOSSO)
 	aggro_range = k["aggro"]
 	if not is_colossus:
 		# Enfumados ficam na camada 32: os colossos passam por eles e por cima do cenário
@@ -236,6 +243,16 @@ func _physics_process(delta: float) -> void:
 
 	attack_cd -= delta
 	var move := Vector3.ZERO
+	# guarda parado no acampamento, sem ninguém por perto: não precisa de física (poupa a CPU)
+	if is_guard and not _alive(target) and windup_left <= 0.0 and knockback == Vector3.ZERO and health >= max_health:
+		var em_casa := global_position - home
+		em_casa.y = 0.0
+		if em_casa.length() <= 1.5 and is_on_floor():
+			if not _dormindo:
+				_dormindo = true
+				Modelos.tocar_monstro(modelo, "parado")
+			return
+	_dormindo = false
 
 	if windup_left > 0.0:
 		windup_left -= delta
@@ -477,14 +494,18 @@ func _rota(dest: Vector3) -> Vector3:
 func _telegraph() -> void:
 	Modelos.tocar_monstro(modelo, "atacar")
 	acao_left = windup_time + 0.4
+	Combate.brilho_preparo(body_mesh, windup_time, 0.18 if is_colossus else 0.35)
 	var tw := visual.create_tween()
 	if is_colossus:
 		tw.tween_property(visual, "position:y", 0.8, windup_time * 0.8)
+		# círculo no chão do tamanho do estrondo, fechando até a hora do impacto
+		Combate.aviso_colosso(main, global_position, reach + 2.5, windup_time)
 	else:
 		tw.tween_property(visual, "scale", Vector3(1.15, 0.85, 1.15), windup_time)
 
 
 func _strike() -> void:
+	Combate.apagar_preparo(body_mesh)
 	var tw := visual.create_tween()
 	if is_colossus:
 		tw.tween_property(visual, "position:y", 0.0, 0.08)
@@ -645,9 +666,12 @@ func take_hit(amount: float, from: Node3D) -> void:
 		if health - amount <= 0.0:
 			main.diario.anotar(from, "abates", 1)
 	health -= amount
+	if from != null and is_instance_valid(from):
+		ultimo_golpe_de = from.global_position
 	Util.flash(body_mesh, base_color)
 	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)
 	reagir(amount, from.global_position if from != null and is_instance_valid(from) else global_position, amount >= 60.0)
+	_interromper_preparo(from, amount)
 	if from != null and is_instance_valid(from) and not is_colossus:
 		var away := global_position - from.global_position
 		away.y = 0.0
@@ -703,6 +727,26 @@ func voz() -> String:
 	return "monstro"
 
 
+## Golpe que interrompe a preparação do ataque: os leves param com qualquer acerto de jogador,
+## os pesados só com golpe forte (carregado ou de 60+); colossos nunca.
+func _interromper_preparo(from: Node3D, amount: float) -> void:
+	if windup_left <= 0.0 or is_colossus or health <= 0.0:
+		return
+	if from == null or not is_instance_valid(from) or not from.is_in_group("players"):
+		return
+	var pesado := kind in Combate.PESADOS
+	if pesado and amount < 60.0:
+		return
+	if not pesado and not (kind in Combate.LEVES):
+		return
+	windup_left = 0.0
+	attack_cd = maxf(attack_cd, attack_interval * 0.6)
+	acao_left = 0.0
+	Combate.apagar_preparo(body_mesh)
+	visual.scale = Vector3.ONE
+	Fx.float_text(global_position + Vector3(0, 1.8 * (1.6 if pesado else 1.0), 0), "Interrompido!", Color(0.75, 0.9, 1.0))
+
+
 func _die() -> void:
 	Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -2.0 if not is_colossus else 4.0, 0.1, 0.8)
 	Game.add("brasa", ember_drop)
@@ -718,4 +762,6 @@ func _remove() -> void:
 	remove_from_group("enemies")
 	remove_from_group("hittable")
 	died.emit(self)
+	if health <= 0.0 and kind != "boneco":
+		Combate.cadaver(visual, ultimo_golpe_de, is_colossus)
 	queue_free()
