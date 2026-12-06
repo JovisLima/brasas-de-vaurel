@@ -5,7 +5,7 @@ extends Node
 ## No coop só o anfitrião usa (ele decide o mundo); os convidados recebem tudo pela rede normalmente.
 
 const BossScript = preload("res://scripts/boss.gd")
-const CHEFES := ["carapacu", "tecelao", "mae_lodo", "arauto", "silencio"]
+const CHEFES := ["carapacu", "tecelao", "eco", "mae_lodo", "arauto", "silencio"]
 const VELOCIDADES := [1.0, 2.0, 4.0, 8.0]
 
 var main

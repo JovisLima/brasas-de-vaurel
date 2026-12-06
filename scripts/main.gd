@@ -48,6 +48,7 @@ const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
 const CenasScript = preload("res://scripts/cenas.gd")
 const ModoFotoScript = preload("res://scripts/modo_foto.gd")
 const TesteDevScript = preload("res://scripts/teste_dev.gd")
+const ImpactosScript = preload("res://scripts/impactos.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
 const MURO_RAIO := 20.0
@@ -70,11 +71,13 @@ const DAY_LENGTH := 240.0
 const NIGHT_LENGTH := 90.0
 const FINAL_NIGHT := 20
 ## Em que noite cada colosso sobe da névoa (o roteiro fala em dias 4 a 6, 8 a 10, 12 a 14, 16 a 18 e a noite final).
-const BOSS_NIGHTS := {4: "carapacu", 8: "tecelao", 12: "mae_lodo", 16: "arauto", 20: "silencio"}
+const BOSS_NIGHTS := {4: "carapacu", 8: "tecelao", 10: "eco", 12: "mae_lodo", 16: "arauto", 20: "silencio"}
+## Colossos que não trazem fragmento do Sino-Mãe (só a recompensa deles).
+const SEM_FRAGMENTO := ["eco"]
 ## Modo Sem Fim (depois de calar o Silêncio): um colosso a cada tantas noites, em rodízio,
 ## e inimigos mais fortes a cada noite que passa.
 const SEM_FIM_CADA := 3
-const SEM_FIM_CHEFES := ["carapacu", "tecelao", "mae_lodo", "arauto"]
+const SEM_FIM_CHEFES := ["carapacu", "tecelao", "eco", "mae_lodo", "arauto"]
 const SEM_FIM_VIDA := 0.12
 const SEM_FIM_DANO := 0.06
 ## Recompensa de cada colosso (além do fragmento do sino).
@@ -83,6 +86,7 @@ const BOSS_REWARDS := {
 	"mae_lodo": ["resina", "Resina de fundição: as torres-brasa causam +50% de dano."],
 	"tecelao": ["gancho", "Gancho de escalada: o rolamento (Shift) vai mais longe e recarrega mais rápido."],
 	"arauto": ["", "O último fragmento! O Sino-Brasa foi reforjado."],
+	"eco": ["pedra_eco", "Pedra-Eco: os portões e a muralha levam 30% menos dano."],
 }
 const OUTER_DIST := 110.0
 const OUTER_RADIUS := 28.0
@@ -118,7 +122,7 @@ const FORCA_POR_NOITE := 0.05
 ## Material que cada colosso deixa para os trajes (por jogador na partida).
 const MATERIAL_DO_CHEFE := {"carapacu": "escama", "tecelao": "fio"}
 ## Os colossos de um elemento sobem sempre do ninho do seu bioma (Geleira e Campo de Cinzas).
-const NINHO_DO_CHEFE := {"carapacu": 2, "tecelao": 1}
+const NINHO_DO_CHEFE := {"carapacu": 2, "tecelao": 1, "eco": 0}
 
 ## Terra contínua: um disco grande de chão firme, com a vila no meio e um bioma em volta de cada
 ## área e ninho, que acaba em penhascos sobre a Névoa Funda.
@@ -158,7 +162,7 @@ const BIOMAS := {
 ## o Bruto Brasa-Negra (a partir da noite ELITE_DESDE, nas noites sem colosso).
 const LEVAS := [[0.0, 0.45], [0.33, 0.35], [0.62, 0.2]]
 const ELITE_DESDE := 3
-const WAVE_MIX := [["enfumado", 1, 5], ["rastejante", 1, 2], ["cuspidor", 2, 2], ["bruto", 3, 1], ["pavio", 6, 1]]
+const WAVE_MIX := [["enfumado", 1, 5], ["rastejante", 1, 2], ["cuspidor", 2, 2], ["bruto", 3, 1], ["pavio", 6, 1], ["vulto", 5, 2], ["asa", 7, 2]]
 const CAMERA_OFFSET := Vector3(0, 20, 15)
 
 const DAY_SKY := Color(0.64, 0.7, 0.76)
@@ -233,6 +237,8 @@ var camera_foto := false
 var modo_foto
 ## Menu de teste do desenvolvedor (F1). Ver teste_dev.gd.
 var teste_dev
+## Pedregulhos do Eco-de-Pedra e a Chuva de Brasas (impactos.gd).
+var impactos
 var bestiario
 var sem_fim := false
 var sem_fim_chefes := 0
@@ -511,6 +517,9 @@ func _ready() -> void:
 	modo_foto = ModoFotoScript.new()
 	modo_foto.main = self
 	add_child(modo_foto)
+	impactos = ImpactosScript.new()
+	impactos.main = self
+	add_child(impactos)
 	teste_dev = TesteDevScript.new()
 	teste_dev.main = self
 	add_child(teste_dev)
@@ -1393,12 +1402,16 @@ func _sortear_evento(fase: String) -> void:
 	evento = ""
 	if day < 2 or (fase == "noite" and chefe_da_noite(day) != ""):
 		return
+	# evento raro: sorteado antes, com chance pequena, e nunca duas noites seguidas
+	if fase == "noite" and day >= Game.EVENTO_RARO_DESDE and _ultimo_evento != "chuva_brasa" and rng.randf() < Game.CHANCE_EVENTO_RARO:
+		definir_evento("chuva_brasa")
+		return
 	var chance := Game.CHANCE_EVENTO_DIA if fase == "dia" else Game.CHANCE_EVENTO_NOITE
 	if rng.randf() >= chance:
 		return
 	var opcoes: Array = []
 	for id in Game.EVENTOS:
-		if Game.EVENTOS[id]["fase"] == fase and id != _ultimo_evento:
+		if Game.EVENTOS[id]["fase"] == fase and id != _ultimo_evento and not Game.EVENTOS[id].get("raro", false):
 			opcoes.append(id)
 	if opcoes.is_empty():
 		return
@@ -1577,7 +1590,9 @@ func _on_enemy_died(e) -> void:
 		hud.show_message("%s caiu! Noite %d do Modo Sem Fim.\n+%d brasa.%s A névoa manda o próximo em %d noites." % [e.boss_name(), day, 10 + 2 * noites_sem_fim(), material, SEM_FIM_CADA], 7.0)
 		votacao.abrir.call_deferred()
 		return
-	Game.fragments += 1
+	var com_fragmento := not String(e.kind) in SEM_FRAGMENTO
+	if com_fragmento:
+		Game.fragments += 1
 	dar_ponto_talento()
 	var reward: Array = BOSS_REWARDS[e.kind]
 	if reward[0] != "":
@@ -1594,7 +1609,8 @@ func _on_enemy_died(e) -> void:
 			drop = "\nDeixou cair uma arma lendária: %s! Pegue com E (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
 		else:
 			drop = "\nDeixou uma relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
-	hud.show_message("%s caiu! Fragmento do Sino %d/4.\n%s%s%s" % [e.boss_name(), Game.fragments, reward[1], drop, ("\n" + material.strip_edges()) if material != "" else ""], 7.0)
+	var titulo_queda := ("%s caiu! Fragmento do Sino %d/4." % [e.boss_name(), Game.fragments]) if com_fragmento else ("%s caiu! Ele não guardava fragmento, mas deixou a pedra dele." % e.boss_name())
+	hud.show_message("%s\n%s%s%s" % [titulo_queda, reward[1], drop, ("\n" + material.strip_edges()) if material != "" else ""], 7.0)
 	votacao.abrir.call_deferred()
 
 

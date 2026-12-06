@@ -330,7 +330,11 @@ const EVENTOS := {
 	"mare": {"nome": "Maré de Névoa", "fase": "noite", "desc": "Metade a mais de Enfumados, mas cada um deixa +1 brasa."},
 	"lua_cinza": {"nome": "Lua de Cinza", "fase": "noite", "desc": "Enfumados com +30% de vida, mas a noite é 25% mais curta."},
 	"calmaria": {"nome": "Calmaria", "fase": "noite", "desc": "A névoa está mansa: metade dos Enfumados esta noite."},
+	# raro: sorteado à parte, com chance pequena (CHANCE_EVENTO_RARO), a partir da noite 4
+	"chuva_brasa": {"nome": "Chuva de Brasas", "fase": "noite", "raro": true, "desc": "Evento raro! Estrelas de brasa caem do céu. Saia dos círculos vermelhos e pegue os cristais que elas deixam (+4 brasa cada). Os Enfumados também se queimam."},
 }
+const CHANCE_EVENTO_RARO := 0.07
+const EVENTO_RARO_DESDE := 4
 const CHANCE_EVENTO_DIA := 0.45
 const CHANCE_EVENTO_NOITE := 0.35
 

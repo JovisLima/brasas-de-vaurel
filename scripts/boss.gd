@@ -3,6 +3,9 @@
 ## - Mãe-Lodo: se divide em filhotes ao perder vida, a menos que esteja seca pelo fogo; deixa lama que atrasa.
 ## - Tecelão de Cinza: invulnerável enquanto houver fios-âncora; puxa Enfumados de qualquer lado.
 ## - Arauto de Ferrugem: o sino desafinado inverte os controles; afinar no Sino-Brasa (E) o deixa vulnerável.
+## - Eco-de-Pedra: gigante da Garganta dos Ecos. Arremessa pedregulhos (círculo no chão antes de cair)
+##   e carrega o Rugido-Eco; um golpe pelas costas durante a carga o deixa atordoado e exposto (dano em dobro).
+##   Se ninguém interromper, a onda fere e atrasa todo mundo em volta.
 ## - O Silêncio: apaga as luzes e o som; só pode ser ferido depois de tocar o sino reforjado 4 vezes (E).
 ## Todos têm duas fases: com metade da vida eles se enfurecem (mais rápidos e fortes) e a defesa
 ## própria de cada um volta em parte. E todos têm um ponto fraco brilhando nas costas: golpes por trás
@@ -15,7 +18,7 @@ const MarcoScript = preload("res://scripts/marco.gd")
 
 const NAMES := {
 	"carapacu": "Carapaçu", "mae_lodo": "Mãe-Lodo", "tecelao": "O Tecelão de Cinza",
-	"arauto": "Arauto de Ferrugem", "silencio": "O Silêncio",
+	"arauto": "Arauto de Ferrugem", "silencio": "O Silêncio", "eco": "Eco-de-Pedra",
 }
 
 var shell_hp := 0.0
@@ -27,6 +30,15 @@ var mud_cd := 5.0
 var anchors: Array = []
 var threads: Array = []
 var summon_cd := 6.0
+## Eco-de-Pedra: pedregulhos, Rugido-Eco (carga) e a janela em que fica exposto.
+const ECO_RAIO := 14.0
+const ECO_CARGA := 2.6
+const ECO_DANO := 28.0
+var pedra_cd := 4.0
+var eco_cd := 9.0
+var eco_carga_left := 0.0
+var exposto_left := 0.0
+var _anel_eco: MeshInstance3D
 var toll_cd := 9.0
 var tuned_left := 0.0
 var shield := 0
@@ -79,6 +91,27 @@ func _ready() -> void:
 		"arauto":
 			# o sino desafinado que ele carrega
 			Util.mesh(visual, Util.cyl(0.5, 0.9, 1.0), Color(0.6, 0.4, 0.2), Vector3(1.9, 3.4, -0.6), 0.5)
+		"eco":
+			# pedras do cânion grudadas nos ombros e nas costas, com veios de brasa
+			for i in 5:
+				var a := -1.0 + 0.5 * i
+				var r := Util.mesh(visual, Util.box(Vector3(0.9, 0.7, 0.8)), Color(0.55, 0.46, 0.38), Vector3(a * 1.5, 4.6 + 0.3 * sin(i * 1.7), 0.6 + 0.2 * cos(i * 2.1)))
+				r.rotation = Vector3(0.3 * sin(i), 0.5 * i, 0.2 * cos(i))
+			Util.mesh(visual, Util.box(Vector3(2.6, 0.12, 0.12)), Color(1.0, 0.45, 0.15), Vector3(0, 4.1, 0.9), 2.0)
+			# círculo do Rugido-Eco: chão escurecido até onde a onda chega e uma borda que pulsa
+			_anel_eco = Util.mesh(main, Util.cyl(ECO_RAIO, ECO_RAIO, 0.04, 48), Color(0.1, 0.04, 0.12, 0.45), Vector3.ZERO)
+			var ma := _anel_eco.material_override as StandardMaterial3D
+			ma.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			ma.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			var borda := MeshInstance3D.new()
+			var toro := TorusMesh.new()
+			toro.inner_radius = ECO_RAIO - 0.3
+			toro.outer_radius = ECO_RAIO
+			borda.mesh = toro
+			borda.material_override = Util.mat(Color(0.85, 0.55, 1.0), 2.5)
+			borda.scale = Vector3(1.0, 0.3, 1.0)
+			_anel_eco.add_child(borda)
+			_anel_eco.visible = false
 		"silencio":
 			shield = 4
 			var veil := Util.mesh(visual, Util.sphere(3.4), Color(0.0, 0.0, 0.0, 0.3), Vector3(0, 3.4, 0))
@@ -118,6 +151,8 @@ func _seguir_rota() -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(marco):
 		marco.queue_free()
+	if is_instance_valid(_anel_eco):
+		_anel_eco.queue_free()
 
 
 func _physics_process(delta: float) -> void:
@@ -148,6 +183,8 @@ func _physics_process(delta: float) -> void:
 			if toll_cd <= 0.0:
 				toll_cd = 10.0 if fase == 1 else 6.0
 				_toll()
+		"eco":
+			_eco_process(delta)
 
 
 func burn(seconds: float) -> void:
@@ -208,6 +245,11 @@ func take_hit(amount: float, from: Node3D) -> void:
 				return
 		"arauto":
 			amount *= 2.0 if tuned_left > 0.0 else 0.5
+		"eco":
+			if eco_carga_left > 0.0 and from != null and from.is_in_group("players") and pelas_costas(from):
+				_interromper_eco()
+			if exposto_left > 0.0:
+				amount *= 2.0
 		"silencio":
 			if shield > 0:
 				_warn("Toque o sino reforjado (E no Sino-Brasa) para romper o Silêncio!")
@@ -250,6 +292,8 @@ func _enfurecer() -> void:
 			texto += " Novos fios-âncora prendem o Tecelão. Corte-os de novo!"
 		"arauto":
 			texto += " O sino dele toca mais vezes."
+		"eco":
+			texto += " Os pedregulhos caem mais rápido e o rugido vem mais vezes."
 		"silencio":
 			shield = 2
 			texto += " O Silêncio voltou: toque o sino reforjado mais 2 vezes."
@@ -330,6 +374,100 @@ func _update_threads() -> void:
 		line.scale = Vector3(1, length, 1)
 
 
+## Eco-de-Pedra: pedregulhos em quem está por perto e o Rugido-Eco.
+func _eco_process(delta: float) -> void:
+	exposto_left -= delta
+	if is_instance_valid(_anel_eco):
+		_anel_eco.visible = eco_carga_left > 0.0
+		if _anel_eco.visible:
+			_anel_eco.global_position = Vector3(global_position.x, 0.08, global_position.z)
+			# fica todo do tamanho da onda e pisca mais rápido perto do fim da carga
+			var k := 1.0 - eco_carga_left / ECO_CARGA
+			_anel_eco.get_child(0).visible = fmod(k * k * 12.0, 1.0) < 0.6
+	if Rede.cliente():
+		eco_carga_left -= delta
+		return
+	if eco_carga_left > 0.0:
+		eco_carga_left -= delta
+		velocity.x = 0.0
+		velocity.z = 0.0
+		visual.position.y = sin(eco_carga_left * 40.0) * 0.08
+		if eco_carga_left <= 0.0:
+			visual.position.y = 0.0
+			_rugido_eco()
+		return
+	if stun_left > 0.0:
+		return
+	pedra_cd -= delta
+	if pedra_cd <= 0.0:
+		pedra_cd = 6.0 if fase == 1 else 3.8
+		_arremessar()
+	eco_cd -= delta
+	if eco_cd <= 0.0 and _alguem_perto(ECO_RAIO + 6.0):
+		eco_cd = 14.0 if fase == 1 else 10.0
+		eco_carga_left = ECO_CARGA
+		Fx.play_em("colosso", global_position, 2.0, 0.05, 0.6)
+		if main.impactos != null:
+			main.impactos.efeito("eco_carga", global_position, [])
+		_avisar_todos("O Eco-de-Pedra puxa o ar para o Rugido-Eco! Golpeie as costas dele para interromper, ou saia do círculo.")
+
+
+func _alguem_perto(raio: float) -> bool:
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.dead and Util.flat_dist(p.global_position, global_position) < raio:
+			return true
+	return false
+
+
+## Um pedregulho em cada jogador por perto (até 30 m), com o círculo no chão antes de cair.
+func _arremessar() -> void:
+	if main.impactos == null:
+		return
+	var n := 0
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.dead or Util.flat_dist(p.global_position, global_position) > 30.0:
+			continue
+		var mira: Vector3 = p.global_position + p.velocity * 0.6
+		main.impactos.cair(mira, 2.8, 1.6, "pedra", 30.0 * (1.2 if fase == 2 else 1.0), 60.0, self)
+		n += 1
+	if n > 0:
+		acao_left = 0.6
+		Modelos.tocar_monstro(modelo, "atacar")
+
+
+## A onda do Rugido-Eco: fere e atrasa todo mundo dentro do círculo.
+func _rugido_eco() -> void:
+	Fx.play_em("estrondo", global_position, 4.0)
+	Fx.shake(0.6)
+	Util.ring(main, global_position, Color(0.95, 0.6, 0.3), ECO_RAIO)
+	if main.impactos != null and Rede.host():
+		Rede.efeito.rpc("anel", global_position, [ECO_RAIO])
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.dead and Util.flat_dist(p.global_position, global_position) < ECO_RAIO:
+			p.take_damage(ECO_DANO * (1.25 if fase == 2 else 1.0), self)
+			p.slow_left = maxf(p.slow_left, 2.5)
+
+
+## Golpe pelas costas durante a carga: o rugido volta para dentro dele.
+func _interromper_eco() -> void:
+	eco_carga_left = 0.0
+	visual.position.y = 0.0
+	exposto_left = 5.0
+	stun(8.0)  # colosso fica metade do tempo: 4 s
+	Fx.burst(global_position + Vector3(0, 3.0, 0), Color(1.0, 0.6, 0.25), 24, 6.0, 0.15, 0.7)
+	Fx.play_em("estrondo", global_position, 0.0, 0.05, 1.4)
+	_avisar_todos("O rugido voltou para dentro do Eco-de-Pedra! Ele está tonto e exposto: dano em dobro.")
+
+
+func _avisar_todos(texto: String) -> void:
+	var desvio: Callable = main.hud.desvio
+	main.hud.desvio = Callable()
+	main.hud.toast(texto)
+	main.hud.desvio = desvio
+	if Rede.host():
+		Rede.aviso.rpc(texto, false, 0.0)
+
+
 ## Arauto: o sino desafinado inverte os controles de quem está perto.
 func _toll() -> void:
 	Fx.play("sino", 4.0, 0.3)
@@ -375,6 +513,11 @@ func boss_status() -> String:
 		"arauto":
 			if tuned_left > 0.0:
 				extra = "  ·  afinado"
+		"eco":
+			if eco_carga_left > 0.0:
+				extra = "  ·  carregando o rugido"
+			elif exposto_left > 0.0:
+				extra = "  ·  exposto"
 		"silencio":
 			if shield > 0:
 				extra = "  ·  faltam %d toques do sino" % shield

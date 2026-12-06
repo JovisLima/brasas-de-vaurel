@@ -157,7 +157,8 @@ func caido() -> bool:
 func take_damage(amount: float, _from: Node3D = null) -> void:
 	if health <= 0.0:
 		return
-	health -= amount * (0.85 if level >= 3 else 1.0)
+	# Pedra-Eco (recompensa do Eco-de-Pedra): portões e muralha levam 30% menos dano
+	health -= amount * (0.85 if level >= 3 else 1.0) * (0.7 if Game.unlocks.has("pedra_eco") else 1.0)
 	Util.flash(body_mesh, base_color)
 	if portao:
 		Fx.play_em("portao_golpe", global_position + Vector3(0, 1.2, 0), -4.0, 0.15)

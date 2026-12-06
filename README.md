@@ -108,6 +108,16 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.70: Eco-de-Pedra, Vulto, Asa-Fuligem e Chuva de Brasas
+
+- **Eco-de-Pedra**, colosso novo da Garganta dos Ecos (o cânion, que não tinha chefe), na **noite 10**. Ele arremessa pedregulhos em quem está por perto: um círculo escuro com borda vermelha marca onde cada um vai cair. De tempos em tempos para e puxa o ar para o **Rugido-Eco**: o chão escurece até onde a onda chega. Um golpe nas costas durante a carga interrompe o rugido e o deixa tonto e exposto (dano em dobro). Se ninguém interromper, a onda fere e atrasa todos dentro do círculo. Na fase 2 tudo vem mais rápido.
+- O Eco-de-Pedra não guarda fragmento do Sino-Mãe. A recompensa é a **Pedra-Eco**: portões e muralha levam 30% menos dano. Ele tem página no bestiário, mascote raro (Ecozinho) e tema próprio ("Determined Pursuit", de Emma_MA, CC0). Também entra no rodízio do Modo Sem Fim.
+- **Vulto** (a partir da noite 5): some numa nuvem de névoa e reaparece atrás de quem está caçando.
+- **Asa-Fuligem** (a partir da noite 7): morcego de fuligem frágil que voa por cima da muralha e dos portões, direto em quem estiver perto ou no Sino.
+- **Chuva de Brasas**, evento raro (7% das noites sem colosso, a partir da noite 4, nunca duas seguidas). Estrelas de brasa caem perto dos jogadores, com o círculo no chão antes de cair, e ferem gente e Enfumados. Cada estrela deixa um cristal que vale +4 brasa para quem passar por cima.
+- No coop, o anfitrião decide onde tudo cai e quem pega o cristal. Os convidados veem os círculos, as quedas e os cristais.
+- Fotos: `tests/fotos_variedade.tscn`.
+
 ## Protótipo 0.69: menu de teste do desenvolvedor
 
 - **F1** abre o menu de teste durante a partida (também aparece na pausa). Ele só existe rodando pela Godot (build de depuração) ou com "Modo de teste" ligado em Opções. No coop só o anfitrião usa.

@@ -28,6 +28,9 @@ const MODELOS := {
 	"arauto": ["Demon", "Demon", 1.8, 1.62, Color(0.95, 0.6, 0.4)],
 	"silencio": ["Dragon", "", 1.9, 3.3, Color(0.1, 0.1, 0.13)],
 	"guardiao": ["Bat", "Bat", 1.4, 1.75, Color(0.7, 0.55, 0.9)],
+	"vulto": ["Ghost", "Ghost", 1.6, 1.4, Color(0.35, 0.3, 0.5)],
+	"asa": ["Bat", "Bat", 0.9, 1.75, Color(0.45, 0.42, 0.42)],
+	"eco": ["Yeti", "Yeti", 1.8, 1.67, Color(0.68, 0.6, 0.5)],
 }
 
 const KINDS := {
@@ -40,6 +43,10 @@ const KINDS := {
 	# boneco de treino da Sala dos Ofícios (só na preparação): não anda, não bate e não cai
 	"boneco": {"vida": 1000.0, "vel": Vector2(0.0, 0.0), "dano": 0.0, "alcance": 0.0, "raio": 0.5, "intervalo": 99.0, "preparo": 0.0, "aggro": 0.0, "escala": 1.0, "cor": Color(0.8, 0.68, 0.38), "brasa": 0},
 	"pavio": {"vida": 50.0, "vel": Vector2(3.6, 4.0), "dano": 6.0, "alcance": 1.2, "raio": 0.5, "intervalo": 1.2, "preparo": 0.3, "aggro": 5.0, "escala": 0.95, "cor": Color(0.55, 0.5, 0.45), "brasa": 2},
+	# Vulto: some na névoa e reaparece atrás de quem ele caça (a partir da noite 5)
+	"vulto": {"vida": 55.0, "vel": Vector2(3.0, 3.4), "dano": 12.0, "alcance": 1.2, "raio": 0.6, "intervalo": 1.3, "preparo": 0.3, "aggro": 13.0, "escala": 1.0, "cor": Color(0.2, 0.17, 0.3), "brasa": 2},
+	# Asa-Fuligem: voa por cima da muralha e dos portões, direto para quem estiver perto ou para o Sino (noite 7)
+	"asa": {"vida": 28.0, "vel": Vector2(5.0, 5.6), "dano": 6.0, "alcance": 1.3, "raio": 0.5, "intervalo": 1.0, "preparo": 0.2, "aggro": 16.0, "escala": 0.9, "cor": Color(0.24, 0.22, 0.22), "brasa": 1},
 	"lodinho": {"vida": 70.0, "vel": Vector2(3.0, 3.6), "dano": 7.0, "alcance": 1.1, "raio": 0.55, "intervalo": 1.0, "preparo": 0.2, "aggro": 9.0, "escala": 0.8, "cor": Color(0.3, 0.26, 0.16), "brasa": 1},
 	# Guardião da Fenda: chefe menor das masmorras na névoa (ver masmorra.gd)
 	"guardiao": {"vida": 650.0, "vel": Vector2(3.0, 3.4), "dano": 22.0, "alcance": 2.0, "raio": 1.2, "intervalo": 1.6, "preparo": 0.5, "aggro": 14.0, "escala": 2.2, "cor": Color(0.3, 0.22, 0.4), "brasa": 10},
@@ -47,6 +54,7 @@ const KINDS := {
 	"carapacu": {"vida": 1500.0, "vel": Vector2(1.7, 1.7), "dano": 45.0, "alcance": 2.2, "raio": 2.0, "intervalo": 2.6, "preparo": 0.8, "aggro": 5.0, "escala": 3.0, "cor": Color(0.33, 0.27, 0.2), "brasa": 12, "chefe": true},
 	"mae_lodo": {"vida": 1300.0, "vel": Vector2(1.5, 1.5), "dano": 30.0, "alcance": 2.0, "raio": 2.2, "intervalo": 2.2, "preparo": 0.6, "aggro": 5.0, "escala": 3.2, "cor": Color(0.32, 0.27, 0.15), "brasa": 14, "chefe": true},
 	"tecelao": {"vida": 1600.0, "vel": Vector2(1.4, 1.4), "dano": 35.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.4, "cor": Color(0.42, 0.42, 0.46), "brasa": 16, "chefe": true},
+	"eco": {"vida": 1800.0, "vel": Vector2(1.6, 1.6), "dano": 40.0, "alcance": 2.4, "raio": 2.0, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.2, "cor": Color(0.42, 0.36, 0.3), "brasa": 16, "chefe": true},
 	"arauto": {"vida": 2000.0, "vel": Vector2(1.9, 1.9), "dano": 50.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.0, "cor": Color(0.5, 0.3, 0.18), "brasa": 18, "chefe": true},
 	"silencio": {"vida": 2600.0, "vel": Vector2(1.6, 1.6), "dano": 60.0, "alcance": 2.6, "raio": 2.2, "intervalo": 2.6, "preparo": 0.9, "aggro": 6.0, "escala": 3.6, "cor": Color(0.06, 0.06, 0.08), "brasa": 30, "chefe": true},
 }
@@ -93,6 +101,11 @@ var body_mesh: MeshInstance3D
 var base_color := Color(0.2, 0.18, 0.23)
 var modelo: Node3D
 var acao_left := 0.0
+## Vulto: tempo até poder sumir e reaparecer de novo.
+var piscar_cd := 4.0
+## Asa-Fuligem: altura do voo e balanço.
+const ASA_ALTURA := 2.2
+var _asa_t := 0.0
 
 
 func _ready() -> void:
@@ -113,6 +126,9 @@ func _ready() -> void:
 		# Enfumados ficam na camada 32: os colossos passam por eles e por cima do cenário
 		collision_layer = 32
 		collision_mask = 1 | 16 | 32 | 64 | 128  # 128: portões (só os Enfumados batem neles)
+		if kind == "asa":
+			collision_mask = 0  # voa: passa por cima de muros, portões, árvores e pedras
+			_asa_t = randf() * TAU
 	base_color = k["cor"]
 	ember_drop = k["brasa"]
 	health = max_health
@@ -179,10 +195,15 @@ func _physics_process(delta: float) -> void:
 		return
 	no_sal_left -= delta
 	lento_left -= delta
-	if is_on_floor():
+	if kind == "asa":
+		_asa_t += delta
+		velocity.y = (ASA_ALTURA + sin(_asa_t * 3.0) * 0.3 - global_position.y) * 4.0
+	elif is_on_floor():
 		velocity.y = -0.5
 	else:
 		velocity.y -= GRAVITY * delta
+	if kind == "vulto":
+		_piscar(delta)
 
 	if stun_left > 0.0:
 		stun_left -= delta
@@ -220,7 +241,7 @@ func _physics_process(delta: float) -> void:
 		var eh_portao: bool = "portao" in target and target.portao
 		if eh_portao:
 			onde = target.ponto_de_ataque(global_position)
-		var caminho := onde if is_colossus or is_guard or eh_portao else _rota(onde)
+		var caminho := onde if is_colossus or is_guard or eh_portao or kind == "asa" else _rota(onde)
 		var to := caminho - global_position
 		to.y = 0.0
 		var dist := to.length()
@@ -296,6 +317,8 @@ func _pick_target() -> Node3D:
 		var tob = main.tobias
 		if Util.flat_dist(tob.global_position, global_position) < aggro_range + 8.0:
 			return tob
+	if best != null and kind == "asa":
+		return best
 	if best != null and not is_guard:
 		return _portao_no_caminho(best.global_position, best)
 	if best != null or is_guard:
@@ -323,8 +346,35 @@ func _pick_target() -> Node3D:
 	if best != null:
 		return best
 	if is_instance_valid(main.bell):
+		if kind == "asa":
+			return main.bell
 		return _portao_no_caminho(main.bell.global_position, main.bell)
 	return null
+
+
+## Vulto: quando a presa está a meia distância, some numa nuvem e reaparece atrás dela.
+func _piscar(delta: float) -> void:
+	piscar_cd -= delta
+	if piscar_cd > 0.0 or stun_left > 0.0 or not _alive(target) or not target.is_in_group("players"):
+		return
+	var d := Util.flat_dist(target.global_position, global_position)
+	if d < 3.5 or d > 14.0:
+		return
+	piscar_cd = randf_range(5.5, 7.5)
+	var frente: Vector3 = target.facing if "facing" in target else Vector3.FORWARD
+	frente.y = 0.0
+	if frente.length() < 0.1:
+		frente = Vector3.FORWARD
+	var destino: Vector3 = target.global_position - frente.normalized() * 1.9
+	destino.y = global_position.y
+	if main != null and (main.em_lago(destino, 0.5) or _dentro_da_vila(destino) != _dentro_da_vila(global_position)):
+		return
+	Fx.smoke(global_position + Vector3(0, 1.0, 0), 0.9)
+	global_position = destino
+	velocity = Vector3.ZERO
+	Fx.smoke(destino + Vector3(0, 1.0, 0), 0.9)
+	Fx.play_em("sombra", destino, -4.0)
+	attack_cd = minf(attack_cd, 0.35)
 
 
 ## Muro (trecho da muralha ou muro erguido pelos jogadores): os monstros não batem neles.

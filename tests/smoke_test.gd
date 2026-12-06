@@ -1657,7 +1657,7 @@ func _run() -> void:
 		await wait(0.1)
 	main.ninho_atual = -1
 	p.health = 1e7
-	for night in [4, 8, 12, 16, 20]:
+	for night in [4, 8, 10, 12, 16, 20]:
 		var guard := 0
 		while not (main.day == night and main.is_night) and guard < 80:
 			main.phase_left = 0.01
@@ -1708,6 +1708,19 @@ func _run() -> void:
 					outro_a.global_position += Vector3(40, 0, 40)
 				main.interact(p)
 				check(b.tuned_left > 0.0, "afinar no Sino-Brasa")
+			"eco":
+				var yaw_e: float = b.visual.rotation.y
+				var frente_e := Vector3(-sin(yaw_e), 0, -cos(yaw_e))
+				b.eco_carga_left = b.ECO_CARGA
+				p.global_position = b.global_position - frente_e * 4.0 + Vector3(0, 1, 0)
+				var hp_e: float = b.health
+				b.take_hit(20.0, p)
+				check(b.eco_carga_left <= 0.0 and b.exposto_left > 0.0 and b.stun_left > 0.0, "golpe nas costas interrompe o Rugido-Eco")
+				var hp_e2: float = b.health
+				p.global_position = b.global_position + frente_e * 4.0 + Vector3(0, 1, 0)
+				b.take_hit(20.0, p)
+				check(hp_e2 - b.health >= 39.0, "Eco-de-Pedra exposto leva dano em dobro (%d)" % int(hp_e2 - b.health))
+				p.global_position = Vector3(0, 1, 4.5)
 			"silencio":
 				var hp_s: float = b.health
 				b.take_hit(100.0, p)
@@ -1734,7 +1747,7 @@ func _run() -> void:
 			main.votacao.votar(1, 0)
 			main.menu.close()
 			main.menu.close()
-		if kind != "silencio":
+		if kind != "silencio" and main.arma_do_chefe(kind) != "":
 			var drops := get_tree().get_nodes_in_group("armas_caidas").filter(func(dd): return dd.arma == main.arma_do_chefe(kind))
 			check(drops.size() == 1 and Game.unlocks.has("arma:" + main.arma_do_chefe(kind)), "%s deixa cair arma lendária (%s no chão)" % [kind, str(drops.map(func(dd): return dd.arma))])
 			for d in drops:
@@ -1754,7 +1767,7 @@ func _run() -> void:
 	main.continuar_sem_fim()
 	check(main.sem_fim and main.state == "playing" and main.day == 21, "seguir no Modo Sem Fim (dia 21)")
 	check(main.texto_dia().contains("Sem Fim"), "topo da tela mostra o Modo Sem Fim")
-	check(main.chefe_da_noite(21) == "" and main.chefe_da_noite(23) == "carapacu" and main.chefe_da_noite(26) == "tecelao" and main.chefe_da_noite(35) == "carapacu", "colossos em rodízio a cada 3 noites")
+	check(main.chefe_da_noite(21) == "" and main.chefe_da_noite(23) == "carapacu" and main.chefe_da_noite(26) == "tecelao" and main.chefe_da_noite(29) == "eco" and main.chefe_da_noite(38) == "carapacu", "colossos em rodízio a cada 3 noites")
 	var en_sf = main._make_enemy("enfumado", Vector3(0, 0.3, 30))
 	var en_base: float = en_sf.max_health / main.escala_sem_fim()
 	main.day = 25
@@ -1929,6 +1942,92 @@ func _run() -> void:
 	td._revelar_mapa()
 	main.menu.close()
 	check(main.hud.minimapa.fracao_explorada() > 0.99, "revelar o mapa inteiro")
+
+	# monstros novos, colosso novo e a Chuva de Brasas
+	td.imortal = true
+	td._limpar_noite()
+	main.is_night = true
+	main.phase_left = 80.0
+	var asa = main._make_enemy("asa", Vector3(0, 2.0, -34.0))
+	await wait(0.1)
+	asa.target = main.bell
+	asa.retarget_cd = 99.0
+	asa.max_health = 99999.0
+	asa.health = 99999.0
+	p.global_position = Vector3(30, 1, 30)
+	await wait(4.5)
+	var asa_pos: Vector3 = asa.global_position if is_instance_valid(asa) else Vector3(999, 0, 0)
+	check(Util_dist(asa_pos, Vector3.ZERO) < main.MURO_RAIO - 2.0 and asa_pos.y > 1.2, "Asa-Fuligem voa por cima da muralha até o Sino (a %d m, altura %.1f)" % [int(Util_dist(asa_pos, Vector3.ZERO)), asa_pos.y])
+	if is_instance_valid(asa):
+		asa.take_hit(999.0, null)
+	p.global_position = Vector3(0, 1, 60)
+	p.facing = Vector3(0, 0, 1)
+	var vul = main._make_enemy("vulto", Vector3(0, 0.5, 70))
+	await wait(0.1)
+	vul.target = p
+	vul.retarget_cd = 99.0
+	vul.piscar_cd = 0.0
+	await wait(0.2)
+	var vul_pos: Vector3 = vul.global_position if is_instance_valid(vul) else Vector3(999, 0, 0)
+	check(Util_dist(vul_pos, p.global_position - p.facing * 1.9) < 1.5, "Vulto some e reaparece atrás do jogador")
+	if is_instance_valid(vul):
+		vul.take_hit(999.0, null)
+	check(main.chefe_da_noite(10) == "eco" and main.BOSS_REWARDS.has("eco") and main.bestiario.PAGINAS.any(func(pg): return pg[0] == "eco") and main.mascotes.MASCOTES.has("eco"), "Eco-de-Pedra na noite 10, com recompensa, bestiário e mascote")
+	check(ResourceLoader.exists("res://assets/musica/colosso_eco.ogg"), "tema do Eco-de-Pedra")
+	var frag_e: int = Game.fragments
+	var sf_e: int = main.sem_fim_chefes
+	var sem_fim_e: bool = main.sem_fim
+	main.sem_fim = false
+	main._spawn_boss("eco")
+	await wait(0.1)
+	var b_e = main.colossus
+	b_e.pedra_cd = 0.0
+	p.global_position = b_e.global_position + Vector3(0, 1, 10)
+	await wait(0.2)
+	check(main.impactos._marcas_vivas() > 0, "Eco-de-Pedra arremessa pedregulhos com círculo no chão")
+	b_e.health = 0.0
+	main._on_enemy_died(b_e)
+	check(Game.fragments == frag_e and Game.unlocks.get("pedra_eco", false), "Eco-de-Pedra não dá fragmento, dá a Pedra-Eco")
+	await wait(0.1)
+	if main.votacao.ativa():
+		main.votacao.votar(1, 0)
+	main.menu.close()
+	main.menu.close()
+	main.sem_fim = sem_fim_e
+	main.sem_fim_chefes = sf_e
+	if is_instance_valid(b_e):
+		b_e.queue_free()
+	main.colossus = null
+	main.hud.set_boss("")
+	# Chuva de Brasas
+	var chance_raro := 0
+	for i in 400:
+		main.day = 6
+		main._ultimo_evento = ""
+		main._sortear_evento("noite")
+		if main.evento == "chuva_brasa":
+			chance_raro += 1
+	check(chance_raro > 8 and chance_raro < 60, "Chuva de Brasas é rara (%d em 400 noites)" % chance_raro)
+	main.definir_evento("chuva_brasa")
+	main.is_night = true
+	p.global_position = Vector3(0, 1, 8)
+	var br_c := int(Game.stock["brasa"])
+	var hp_c := 0
+	main.impactos._chuva_t = 0.0
+	await wait(2.4)
+	check(main.impactos.estrelas > 0, "estrelas de brasa caem na Chuva de Brasas")
+	main.definir_evento("")
+	main.impactos.cristais.clear()
+	p.global_position = Vector3(7, 1, 8)
+	main.impactos.cair(Vector3(0, 0, 8), 3.0, 0.3, "estrela", 10.0, 50.0)
+	await wait(0.5)
+	check(not main.impactos.cristais.is_empty(), "a estrela deixa um cristal de brasa %s" % str([main.state, get_tree().paused, main.menu.is_open, main.votacao.ativa(), main.impactos._caindo]))
+	var cid = main.impactos.cristais.keys()[0]
+	p.global_position = main.impactos.cristais[cid]["pos"] + Vector3(0, 1, 0)
+	await wait(0.2)
+	check(int(Game.stock["brasa"]) > br_c and not main.impactos.cristais.has(cid), "passar no cristal dá brasa")
+	main.definir_evento("")
+	td.imortal = false
 
 	print("")
 	if failures.is_empty():
