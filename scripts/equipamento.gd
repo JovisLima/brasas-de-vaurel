@@ -14,7 +14,13 @@ const COR_RARIDADE := {"comum": Color(1, 1, 1), "raro": Color(0.4, 0.72, 1.0), "
 static func anexo(modelo: Node3D, osso: String) -> Node3D:
 	var sk := modelo.get_node_or_null("Root/Skeleton3D") as Skeleton3D
 	if sk == null:
-		return null
+		# personagens do Tripo: esqueleto em outro caminho e ossos com prefixo ("mixamorig_RightHand")
+		var achados := modelo.find_children("*", "Skeleton3D", true, false)
+		if achados.is_empty():
+			return null
+		sk = achados[0]
+		if sk.find_bone(osso) < 0:
+			osso = _prefixo_tripo(sk) + osso
 	var nome := "Anexo_" + osso
 	var ba := sk.get_node_or_null(nome) as BoneAttachment3D
 	if ba == null:
@@ -24,9 +30,23 @@ static func anexo(modelo: Node3D, osso: String) -> Node3D:
 		sk.add_child(ba)
 		var pecas := Node3D.new()
 		pecas.name = "Pecas"
-		pecas.scale = Vector3.ONE / modelo.scale.x
+		# desfaz a escala de tudo entre o modelo e o esqueleto: dentro, 1 unidade = 1 metro
+		var esc := modelo.scale.x
+		var n: Node = sk
+		while n != null and n != modelo:
+			if n is Node3D:
+				esc *= (n as Node3D).scale.x
+			n = n.get_parent()
+		pecas.scale = Vector3.ONE / esc
 		ba.add_child(pecas)
 	return ba.get_node("Pecas")
+
+
+static func _prefixo_tripo(sk: Skeleton3D) -> String:
+	for i in sk.get_bone_count():
+		if sk.get_bone_name(i).ends_with("Hips"):
+			return sk.get_bone_name(i).trim_suffix("Hips")
+	return ""
 
 
 ## Empunhadura na mão direita: dentro dela, +Y corre pelo cabo (de onde a mão segura para a ponta)
@@ -41,6 +61,17 @@ static func punho(modelo: Node3D) -> Node3D:
 		var y := Vector3(-0.5, -0.85, 0).normalized()
 		var x := Vector3(0.85, -0.5, 0).normalized()
 		p.transform = Transform3D(Basis(x, y, x.cross(y)), Vector3(0, 0.07, 0))
+		var ba := mao.get_parent() as BoneAttachment3D
+		var sk := ba.get_parent() as Skeleton3D if ba != null else null
+		if sk != null and String(ba.bone_name) != "RightHand":
+			# Tripo: os eixos do osso da mão são outros. Monta o punho no espaço do modelo (olha para +Z no
+			# arquivo): cabo para cima e um pouco à frente, fio para a frente, e passa para o espaço do osso.
+			var i := sk.find_bone(ba.bone_name)
+			var rest := sk.get_bone_global_rest(i)
+			var cima := Vector3(0, 0.95, 0.3).normalized()
+			var fio := Vector3(0, 0.3, -0.95).normalized()  # -X do punho aponta para a frente
+			var desejo := Basis(fio, cima, fio.cross(cima))
+			p.transform = Transform3D(rest.basis.orthonormalized().inverse() * desejo, Vector3(0, 0.08, 0.02))
 		mao.add_child(p)
 	return p
 

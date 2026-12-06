@@ -5,6 +5,7 @@ extends CharacterBody3D
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 
 const VIDA := 140.0
 const DANO := 14.0
@@ -47,10 +48,7 @@ func _ready() -> void:
 	collision_mask = 1 | 16 | 32 | 64
 	visual = Node3D.new()
 	add_child(visual)
-	modelo = Modelos.personagem(visual, "character-medium", pele, 1.8, Color(0.85, 0.82, 0.78))
-	body_mesh = Modelos.malha(modelo)
-	# lança na mão, escudo e peças conforme o treino
-	lanca = Equipamento.punho(modelo)
+	# modelo do Tripo conforme o treino (recruta nos níveis 1 e 2, Guarda do Sino no 3) e lança na mão
 	set_nivel(nivel)
 	var placa := Util.sign_label(self, nome, Vector3(0, 2.2, 0))
 	placa.pixel_size = 0.007
@@ -160,8 +158,17 @@ func set_nivel(n: int) -> void:
 	dano = float(info["dano"]) * forca
 	if not dead:
 		health = minf(max_health, health + (max_health - antes))
+	var arquivo := "npc_vigia_guarda_sino" if n >= 3 else "npc_vigia_recruta"
+	if modelo == null or String(modelo.get_meta("arquivo", "")) != arquivo:
+		if modelo != null:
+			modelo.queue_free()
+		modelo = Tripo.personagem(visual, arquivo, 1.8)
+		modelo.set_meta("arquivo", arquivo)
+		body_mesh = Modelos.malha(modelo)
+		lanca = Equipamento.punho(modelo)
 	Equipamento.arma(lanca, "lanca_vigia_brasa" if n >= 3 else "lanca_vigia")
+	# a roupa de cada nível já vem no modelo do Tripo: sem peças de armadura por cima
 	for p in pecas:
 		if is_instance_valid(p):
 			p.queue_free()
-	pecas = Equipamento.vigia(modelo, n)
+	pecas = []

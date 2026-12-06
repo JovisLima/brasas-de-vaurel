@@ -1,4 +1,4 @@
-## Fotos dos modelos do Tripo no jogo (Ivo, Enfumado e casa pequena). Precisa de tela ou xvfb:
+## Fotos dos modelos do Tripo no jogo (Ivo, NPCs, vigias, Enfumado e casa pequena). Precisa de tela ou xvfb:
 ## godot --path . --rendering-driver opengl3 res://tests/fotos_tripo.tscn -- <pasta de saída>
 ## Não grava nada na conta do jogador: usa arquivos de salvamento próprios.
 extends Node
@@ -103,6 +103,7 @@ func _run() -> void:
 		await foto("ivo_05_animacoes_%d" % (k + 1))
 	for n in nos:
 		n.get_parent().queue_free()
+	await _npcs(Vector3(-6, 0, 33), Vector3(0, 0, 1), Vector3(1, 0, 0))
 	await _casa()
 	await _enfumado(c + frente * 16.0, frente, lado)
 	get_tree().quit()
@@ -172,6 +173,64 @@ func _enfumado(centro: Vector3, frente: Vector3, lado: Vector3) -> void:
 	await foto("enfumado_05_bando_de_noite")
 	await espera(0.7)
 	await foto("enfumado_06_bando_atacando")
+
+
+## Os NPCs do Tripo lado a lado, olhando para a câmera, e de perto em duplas.
+func _npcs(base: Vector3, frente: Vector3, lado: Vector3) -> void:
+	var NpcScript = load("res://scripts/npc.gd")
+	var VigiaScript = load("res://scripts/vigia.gd")
+	var fila := ["ilda", "ivo", "nena", "pipa", "vigia1", "vigia3", "tobias", "voz"]
+	var nos := []
+	for i in fila.size():
+		var k: String = fila[i]
+		var n: Node3D
+		if k.begins_with("vigia"):
+			n = VigiaScript.new()
+			n.main = main
+			n.nome = "Dora" if k == "vigia1" else "Caio"
+			n.post = base
+			main.add_child(n)
+			n.set_physics_process(false)
+			n.set_nivel(int(k.substr(5)))
+		else:
+			n = NpcScript.new()
+			n.kind = k
+			main.add_child(n)
+		n.global_position = base + lado * ((float(i) - 3.5) * 2.4 + (0.8 if k == "voz" else 0.0))
+		n.visual.rotation.y = Util_yaw(frente)
+		nos.append(n)
+	# para comparar o tamanho: um Enfumado na ponta, o jogador na outra e a casa pequena atrás
+	var e = main._make_enemy("enfumado", base - lado * 10.6 + Vector3(0, 0.3, 0))
+	e.set_physics_process(false)
+	e.visual.rotation.y = Util_yaw(frente)
+	nos.append(e)
+	var casa := Modelos.add(main, "tripo/vil_casa_pequena", 5.5, base - frente * 4.5 - lado * 1.0)
+	nos.append(casa)
+	main.camera_foto = true
+	main.hud.visible = false
+	main.player.global_position = base + lado * 10.6 + Vector3(0, 1, 0)
+	main.player.set_physics_process(false)
+	main.player.visual.rotation.y = Util_yaw(frente)
+	await espera(1.2)
+	cam(base + frente * 15.0 + Vector3(0, 4.0, 0), base + Vector3(0, 1.8, 0))
+	await espera(0.3)
+	await foto("npcs_01_todos")
+	var duplas := [[0, 1], [2, 3], [4, 5], [6, 7]]
+	for d in duplas.size():
+		var a: Vector3 = nos[duplas[d][0]].global_position
+		var b: Vector3 = nos[duplas[d][1]].global_position
+		var meio := (a + b) * 0.5
+		var alto := 3.4 if d == 3 else 1.2
+		cam(meio + frente * (7.5 if d == 3 else 4.6) + Vector3(0, alto + 0.8, 0), meio + Vector3(0, alto, 0))
+		await espera(0.3)
+		await foto("npcs_%02d_%s_e_%s" % [d + 2, fila[duplas[d][0]], fila[duplas[d][1]]])
+	# de cima, como no jogo
+	cam(base + frente * 10.0 + Vector3(0, 12.0, 0), base + Vector3(0, 0.5, 0))
+	await espera(0.3)
+	await foto("npcs_06_de_cima")
+	for n in nos:
+		n.queue_free()
+	main.player.set_physics_process(true)
 
 
 func _casa() -> void:

@@ -434,7 +434,7 @@ func _run() -> void:
 	main._treinar_vigias()
 	main._treinar_vigias()
 	var v0 = get_tree().get_nodes_in_group("vigias")[0]
-	check(main.vigias_nivel == 3 and v0.max_health == 320.0 and v0.dano == 32.0 and v0.pecas.size() > 0, "treinar os vigias até a Guarda do Sino")
+	check(main.vigias_nivel == 3 and v0.max_health == 320.0 and v0.dano == 32.0 and String(v0.modelo.get_meta("arquivo", "")) == "npc_vigia_guarda_sino", "treinar os vigias até a Guarda do Sino (troca para o modelo da Guarda)")
 	Save.save_season(main)
 	var salvo = JSON.parse_string(FileAccess.get_file_as_string(Save.season_path))
 	check(salvo != null and int(salvo["vigias"]) == 3 and int(salvo["oficinas"]["nena"]) == 3, "salvamento guarda oficinas e treino")

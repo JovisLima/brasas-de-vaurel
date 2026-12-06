@@ -31,24 +31,20 @@ func _ready() -> void:
 	add_child(visual)
 	match kind:
 		"ilda":
-			Modelos.personagem(visual, "character-medium", "adventurer", 1.75, Color(0.75, 0.72, 0.85))
-			Util.mesh(visual, Util.box(Vector3(0.12, 0.12, 0.8)), Color(0.4, 0.4, 0.42), Vector3(0.42, 0.9, 0))  # martelo
+			Tripo.personagem(visual, "npc_ilda", 1.65)  # baixinha e larga
 			Util.sign_label(self, "Mestra Ilda  (E)", Vector3(0, 2.4, 0))
 		"tobias":
-			# pernas-de-pau gigantes da Caravana
-			for side in [-1.0, 1.0]:
-				Util.mesh(visual, Util.box(Vector3(0.12, 3.0, 0.12)), Color(0.5, 0.36, 0.2), Vector3(0.25 * side, 1.5, 0))
-			var corpo := Modelos.personagem(visual, "character-medium", "criminal-masculine", 1.9)
-			corpo.position.y = 2.2
-			Util.mesh(visual, Util.cyl(0.0, 0.6, 0.4, 10), Color(0.8, 0.3, 0.2), Vector3(0, 4.25, 0))  # chapéu
-			Util.mesh(visual, Util.box(Vector3(0.9, 0.6, 0.5)), Color(0.9, 0.88, 0.85), Vector3(0, 3.2, 0.4))  # sacos de sal
+			# pernas-de-pau gigantes da Caravana, com o corpo em cima (modelos do Tripo; chapéu e sacos já vêm no corpo)
+			Tripo.personagem(visual, "npc_tobias_pernas", 2.2)
+			var corpo := Tripo.personagem(visual, "npc_tobias", 1.9)
+			corpo.position.y = 2.05  # pés nos estribos do topo das pernas-de-pau
 			Util.sign_label(self, "Tobias Quatro-Pés  (E)", Vector3(0, 5.2, 0))
 			hit_radius = 1.0
 		"ivo":
-			Tripo.personagem(visual, "npc_ivo", 1.95)  # modelo do Tripo (avental e braços já vêm no modelo)
+			Tripo.personagem(visual, "npc_ivo", 2.15)  # modelo do Tripo (avental e braços já vêm no modelo)
 			placa = Util.sign_label(self, "Ivo Malho, ferreiro  (E)", Vector3(0, 2.5, 0))
 		"nena":
-			Modelos.personagem(visual, "character-medium", "skater-feminine", 1.75, Color(0.8, 0.75, 0.65))
+			Tripo.personagem(visual, "npc_nena", 1.75)
 			Modelos.add(visual, "sobrevivencia/bedroll-packed", 3.0, Vector3(0.9, 0, 0.3))
 			Modelos.add(visual, "sobrevivencia/box-large", 3.0, Vector3(-1.0, 0, 0.2))
 			placa = Util.sign_label(self, "Nena Couraça, curtidora  (E)", Vector3(0, 2.4, 0))
@@ -86,17 +82,24 @@ func _ready() -> void:
 			Util.mesh(visual, Util.sphere(0.12), Color(0.5, 0.85, 0.5), Vector3(-0.8, 0.4, 0.2), 1.2)
 			placa = Util.sign_label(self, "Bia  (E)", Vector3(0, 2.3, 0))
 		"pipa":
-			Modelos.personagem(visual, "character-medium", "skater-feminine", 1.45, Color(0.95, 0.6, 0.3))
-			Util.mesh(visual, Util.cyl(0.04, 0.04, 0.9, 6), Color(0.45, 0.32, 0.2), Vector3(0.38, 0.75, 0))  # vara com lanterna
-			Util.mesh(visual, Util.box(Vector3(0.18, 0.22, 0.18)), Color(1.0, 0.7, 0.3), Vector3(0.38, 1.25, 0), 1.5)
+			Tripo.personagem(visual, "npc_pipa", 1.35)  # modelo do Tripo sem esqueleto: fica parada
 			Util.sign_label(self, "Pipa Faísca, aprendiz  (E)", Vector3(0, 2.1, 0))
 		"voz":
-			# um poço de pedra com um brilho frio
-			Util.mesh(visual, Util.cyl(1.0, 1.1, 0.9, 16), Color(0.5, 0.5, 0.52), Vector3(0, 0.45, 0))
-			for i in 6:
-				var a := TAU * i / 6.0
-				Modelos.add(visual, "natureza/stone_smallA" if i % 2 == 0 else "natureza/stone_smallC", 1.6, Vector3(cos(a) * 1.3, 0, sin(a) * 1.3), a)
-			Util.mesh(visual, Util.cyl(0.8, 0.8, 0.05, 16), Color(0.5, 0.7, 1.0), Vector3(0, 0.88, 0), 2.0)
+			# o poço de pedra (2,2 m de largura) e a criança de névoa flutuando sobre a água (modelos do Tripo)
+			Tripo.personagem(visual, "npc_voz_poco", 1.45)
+			var crianca := Tripo.personagem(visual, "npc_voz_crianca", 1.0)
+			crianca.position.y = 1.15
+			var mc := Modelos.malha(crianca)
+			if mc != null and mc.material_override is StandardMaterial3D:
+				var m := mc.material_override as StandardMaterial3D
+				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				m.albedo_color = Color(0.78, 0.74, 1.0, 0.6)  # de névoa: lilás e meio transparente
+				m.emission_enabled = true
+				m.emission = Color(0.6, 0.5, 0.95)
+				m.emission_energy_multiplier = 0.6
+			var flutua := crianca.create_tween().set_loops()
+			flutua.tween_property(crianca, "position:y", 1.3, 1.8).set_trans(Tween.TRANS_SINE)
+			flutua.tween_property(crianca, "position:y", 1.15, 1.8).set_trans(Tween.TRANS_SINE)
 			var light := OmniLight3D.new()
 			light.light_color = Color(0.5, 0.7, 1.0)
 			light.omni_range = 5.0

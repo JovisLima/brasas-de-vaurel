@@ -42,8 +42,14 @@ static func personagem(parent: Node3D, arquivo: String, altura: float) -> Node3D
 			m.roughness = 0.85
 			m.roughness_texture = null
 			mi.material_override = m
-	n.scale = Vector3.ONE * (altura / alto)
+	var esc := altura / alto
+	n.scale = Vector3.ONE * esc
 	n.rotation.y = PI
+	if mi != null:
+		# centraliza no chão: o Tripo nem sempre põe a origem no meio da base (o poço, por exemplo)
+		var caixa := mi.get_aabb()
+		var meio := caixa.get_center()
+		n.position = Vector3(meio.x * esc, -caixa.position.y * esc, meio.z * esc)
 	var skel := _esqueleto(n)
 	if skel != null:
 		var ap := AnimationPlayer.new()
