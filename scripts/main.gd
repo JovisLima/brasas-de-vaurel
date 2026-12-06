@@ -54,6 +54,7 @@ const VilaArteScript = preload("res://scripts/vila_arte.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
 const TravessiaScript = preload("res://scripts/travessia.gd")
+const ExploracaoScript = preload("res://scripts/exploracao.gd")
 const TesteDevScript = preload("res://scripts/teste_dev.gd")
 const ImpactosScript = preload("res://scripts/impactos.gd")
 
@@ -69,8 +70,8 @@ const INTERACT_RANGE := 2.6
 const PLATEAU_RADIUS := 38.0
 ## Névoa que Sobe: começa além da beira do mapa e fecha 7 m a cada noite, até 100 m (as regiões de
 ## fora ficam pela metade). Quem fica na névoa perde vida; recursos e baús engolidos somem.
-const NEVOA_INICIO := 325.0
-const NEVOA_PASSO := 8.5
+const NEVOA_INICIO := 365.0
+const NEVOA_PASSO := 10.0
 const NEVOA_MIN := 100.0
 const NEVOA_DANO := 6.0
 ## Dia de 4 min e noite de 1 min 30 s: com as lutas dos colossos, a temporada de 20 noites dura cerca de 2 h.
@@ -95,11 +96,11 @@ const BOSS_REWARDS := {
 	"arauto": ["", "O último fragmento! O Sino-Brasa foi reforjado."],
 	"eco": ["pedra_eco", "Pedra-Eco: os portões e a muralha levam 30% menos dano."],
 }
-const OUTER_DIST := 130.0
+const OUTER_DIST := 168.0
 const OUTER_RADIUS := 32.0
 ## Ninhos: regiões mais distantes, depois das primeiras, cada uma com um Poço de Névoa. É de um deles
 ## que cada colosso sobe e atravessa o mapa pelas trilhas até o Sino-Brasa.
-const NINHO_DIST := 240.0
+const NINHO_DIST := 270.0
 ## Camadas de colisão: 1 chão e construções; 16 (antigo corrimão, livre); 32 Enfumados; 64 cenário (árvores,
 ## rochas, ruínas, lagos). Jogadores, vigias e Enfumados batem em tudo; os colossos só no chão e nas construções.
 const CAMADA_CORRIMAO := 16
@@ -109,6 +110,16 @@ const NINHOS := [
 	{"nome": "Campo de Cinzas", "de": 1, "giro": 25.0, "bioma": "cinzas", "clima": "calor", "recursos": {"pedra": 8, "madeira": 6, "sal": 4}, "guardas": ["bruto", "bruto", "rastejante", "rastejante"], "loot": {"brasa": Vector2i(8, 14), "sal": Vector2i(2, 4)}},
 	{"nome": "Geleira do Vento", "de": 2, "giro": 25.0, "bioma": "gelo", "clima": "frio", "recursos": {"pedra": 10, "madeira": 8, "sal": 4}, "guardas": ["cuspidor", "cuspidor", "rastejante", "enfumado"], "loot": {"sal": Vector2i(4, 8), "brasa": Vector2i(4, 8)}},
 	{"nome": "Charco do Lodo", "de": 3, "giro": 25.0, "bioma": "charco", "recursos": {"madeira": 12, "sal": 6, "pedra": 4}, "guardas": ["bruto", "cuspidor", "cuspidor", "enfumado"], "loot": {"madeira": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
+]
+
+## Terras separadas pelo mar, no máximo dois biomas cada (índices em `regioes`: 0–3 as áreas de
+## AREAS, 4–7 os ninhos de NINHOS). Cada uma tem um chefe que espera numa Arena (ver exploracao.gd).
+const TERRAS := [
+	{"id": "sino", "nome": "Terra do Sino", "regioes": [3], "chefe": "sentinela"},
+	{"id": "bosque", "nome": "Ilha do Bosque", "regioes": [0, 4], "chefe": "eco"},
+	{"id": "cinzas", "nome": "Ilha das Cinzas", "regioes": [1, 5], "chefe": "tecelao"},
+	{"id": "gelo", "nome": "Ilha da Geleira", "regioes": [2, 6], "chefe": "carapacu"},
+	{"id": "charco", "nome": "Ilha do Charco", "regioes": [7], "chefe": "mae_lodo"},
 ]
 
 ## Regiões de fora, ligadas à vila por trilhas de terra. Cada uma tem recursos, um baú e um acampamento.
@@ -133,7 +144,7 @@ const NINHO_DO_CHEFE := {"carapacu": 2, "tecelao": 1, "eco": 0}
 
 ## Terra contínua: um disco grande de chão firme, com a vila no meio e um bioma em volta de cada
 ## área e ninho, que acaba em penhascos sobre a Névoa Funda.
-const MAPA_RAIO := 320.0
+const MAPA_RAIO := 360.0
 const LARGURA_TRILHA := 4.5
 ## Cada bioma: cor do chão, enfeites grandes (com colisão) e miúdos, e quantos por m².
 const BIOMAS := {
@@ -302,6 +313,8 @@ var relevo
 var vida_mapa
 ## Balsas e Pedras-Portal para as ilhas do outro lado do mar. Ver travessia.gd.
 var travessia
+## Pilares de Brasa, peças do artefato, Portais do Guardião, Arenas e acampamentos de cada terra.
+var exploracao
 ## Ninho de onde sobe o colosso desta noite (índice em NINHOS).
 var ninho_atual := -1
 var chests: Array = []
@@ -462,6 +475,10 @@ func _ready() -> void:
 	travessia.main = self
 	add_child(travessia)
 	travessia.montar()
+	exploracao = ExploracaoScript.new()
+	exploracao.main = self
+	add_child(exploracao)
+	exploracao.montar()
 	lobby = LobbyScript.new()
 	lobby.main = self
 	add_child(lobby)
@@ -952,12 +969,9 @@ func _montar_mar() -> void:
 
 ## Cor de um ponto do chão: mistura suave dos biomas vizinhos, com manchas de ruído.
 func cor_do_chao(p: Vector3, ruido: FastNoiseLite = null) -> Color:
-	var dists: Array = []
+	var dists: Array = dists_biomas(p)
 	var dmin := INF
-	var pw: Vector3 = relevo.torcer(p) if relevo != null else p
-	for i in range(1, plateaus.size()):
-		var d := Util.flat_dist(pw, plateaus[i]["centro"])
-		dists.append(d)
+	for d in dists:
 		dmin = minf(dmin, d)
 	var soma := Color(0, 0, 0, 0)
 	var total := 0.0
@@ -1338,7 +1352,7 @@ func _scatter_resources() -> void:
 		placed.append(c.global_position)
 	for r in regioes:
 		placed.append(r["centro"])
-	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados():
 		placed.append(pr)
 	# dentro da muralha é a vila (casas e praça): árvores e pedras só do lado de fora
 	_scatter_on(Vector3.ZERO, MURO_RAIO + 2.5, PLATEAU_RADIUS - 3.0, {"madeira": 24, "pedra": 12}, placed)
@@ -1407,7 +1421,7 @@ func _decorate() -> void:
 		_marcar(n.global_position)
 	for n in [forge, altar, ilda, voz, tobias, pipa, quadro] + chests:
 		_marcar(n.global_position)
-	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados():
 		_marcar(pr)
 	# casas, bancas e torres da vila (vila_arte.gd)
 	for pv in vila_arte.pontos_ocupados():
@@ -1538,7 +1552,7 @@ func _populate_camps() -> void:
 		var wanted: Array = area["guardas"]
 		var have := 0
 		for g in guards:
-			if g["area"] == i:
+			if g["area"] is int and g["area"] == i:
 				have += 1
 		for j in range(have, wanted.size()):
 			var ang := rng.randf() * TAU
@@ -1547,6 +1561,8 @@ func _populate_camps() -> void:
 			e.is_guard = true
 			e.home = pos
 			guards.append({"area": i, "tipo": wanted[j], "no": e})
+	if exploracao != null:
+		exploracao.povoar_acampamentos(rng)
 
 
 ## Clima deste ponto: "frio", "calor" ou "" (dentro da Fenda não há clima).
@@ -1617,13 +1633,22 @@ func plateau_at(pos: Vector3) -> Variant:
 		return plateaus[0]
 	var melhor = null
 	var dmin := INF
-	var pw: Vector3 = relevo.torcer(pos) if relevo != null else pos
-	for i in range(1, plateaus.size()):
-		var d := Util.flat_dist(pw, plateaus[i]["centro"])
-		if d < dmin:
-			dmin = d
-			melhor = plateaus[i]
+	var dists: Array = dists_biomas(pos)
+	for i in dists.size():
+		if dists[i] < dmin:
+			dmin = dists[i]
+			melhor = plateaus[i + 1]
 	return melhor
+
+
+## Distância de um ponto a cada região (plateaus[1..]), com a divisa torcida e só as da mesma terra.
+func dists_biomas(p: Vector3) -> Array:
+	if relevo != null:
+		return relevo.dists_biomas(p)
+	var r: Array = []
+	for i in range(1, plateaus.size()):
+		r.append(Util.flat_dist(p, plateaus[i]["centro"]))
+	return r
 
 
 # ---------------------------------------------------------------- ciclo
@@ -1861,6 +1886,8 @@ func _make_enemy(kind: String, pos: Vector3):
 		e.max_health *= 1.4
 		e.health = e.max_health
 	_aplicar_dificuldade(e)
+	if e.bicho != "":
+		e.ember_drop = 0  # animais deixam carne e couro, não brasa
 	return e
 
 
@@ -1922,6 +1949,10 @@ func _spawn_boss(kind: String, ninho: int = -1) -> void:
 	e.global_position = e.rota[0] + Vector3(0, altura(e.rota[0]) + 0.3, 0)
 	e.died.connect(_on_enemy_died)
 	_aplicar_dificuldade(e)
+	if exploracao != null and exploracao.chefe_vencido(kind):
+		# já perdeu uma vez na Arena: sobe mais fraco
+		e.max_health *= exploracao.ENFRAQUECIDO
+		e.health = e.max_health
 	colossus = e
 	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
 	if kind == "silencio":
@@ -2327,6 +2358,7 @@ func _nearest_station(who) -> Node3D:
 	stations.append_array(masmorra.estacoes())
 	stations.append_array(ruinas.estacoes())
 	stations.append_array(travessia.estacoes())
+	stations.append_array(exploracao.estacoes())
 	stations.append_array(lobby.estacoes())
 	stations.append_array(resgates.estacoes())
 	stations.append(pesca.fogueira)
@@ -2377,6 +2409,8 @@ func interact(who) -> void:
 		ruinas.interagir(who, st)
 	elif st != null and travessia.eh_estacao(st):
 		travessia.interagir(who, st)
+	elif st != null and exploracao.eh_estacao(st):
+		exploracao.interagir(who, st)
 	elif st != null and lobby.eh_estacao(st):
 		lobby.abrir(who, st)
 	elif st == pesca.fogueira:
@@ -2866,6 +2900,8 @@ func _update_hud() -> void:
 		hud.set_prompt(ruinas.texto_prompt(st))
 	elif st != null and travessia.eh_estacao(st):
 		hud.set_prompt(travessia.texto_prompt(st))
+	elif st != null and exploracao.eh_estacao(st):
+		hud.set_prompt(exploracao.texto_prompt(st))
 	elif st != null and lobby.eh_estacao(st):
 		hud.set_prompt(lobby.texto_prompt(st))
 	elif st != null and masmorra.eh_estacao(st):
@@ -4373,6 +4409,10 @@ func assinatura_mundo() -> String:
 		soma += r.global_position
 	for c in chests:
 		soma += c.global_position * 3.0
+	# pilares, peças, portais e acampamentos sorteados: iguais no anfitrião e no convidado
+	if exploracao != null:
+		for q in exploracao.pontos_ocupados():
+			soma += q * 0.5
 	return "%.1f;%.1f" % [soma.x, soma.z]
 
 
