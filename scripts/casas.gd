@@ -11,7 +11,6 @@ const Modelos = preload("res://scripts/modelos.gd")
 const MODELOS := {
 	"barraca": {"nome": "Barraca de Lona", "custo": {"madeira": 10}, "pecas": [["sobrevivencia/tent-canvas", 6.5, 0.0]], "raio": 1.8},
 	"cabana": {"nome": "Cabana de Tábuas", "custo": {"madeira": 20, "pedra": 8}, "pecas": [["sobrevivencia/structure-floor", 7.0, 0.0], ["sobrevivencia/structure", 7.0, 0.1], ["sobrevivencia/structure-roof", 7.0, 3.6]], "raio": 1.9},
-	"casa_dupla": {"nome": "Casa Dupla de Vaurel", "custo": {"madeira": 30, "pedra": 20, "sal": 4}, "pecas": [["vaurel/casa_dupla", 9.0, 1.0]], "raio": 2.8},
 	"torreta": {"nome": "Torreta de Pedra", "custo": {"pedra": 22, "sal": 6, "brasa": 6}, "pecas": [["castelo/tower-square-base", 3.2, 0.0], ["castelo/tower-square-mid-door", 3.2, 3.2], ["castelo/tower-square-top-roof", 3.2, 6.4]], "raio": 1.7},
 }
 const MOVEIS := {

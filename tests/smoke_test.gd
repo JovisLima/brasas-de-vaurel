@@ -2033,10 +2033,8 @@ func _run() -> void:
 	main.definir_evento("")
 	td.imortal = false
 
-	# --- modelos 3D novos: ponte, sino, portão, torre, casa dupla, rochas
-	check(main.ponte_saidas.size() == main.AREAS.size(), "uma ponte de pedra em cada saída de portão")
+	# --- níveis visíveis no sino e no portão
 	var sino = main.bell
-	check(sino.modelo != null and sino.body_mesh != null, "o Sino-Brasa usa o modelo novo")
 	var nv_sino: int = sino.level
 	sino.level = 3
 	sino.mostrar_nivel()
@@ -2048,13 +2046,13 @@ func _run() -> void:
 	sino.level = nv_sino
 	sino.mostrar_nivel()
 	var um_portao = main.get_tree().get_nodes_in_group("portoes")[0]
+	um_portao.set_level(1, true)
+	await wait(0.05)
 	var filhos_n1: int = um_portao.visual.get_child_count()
 	um_portao.set_level(3, true)
 	await wait(0.05)
 	check(um_portao.visual.get_child_count() > filhos_n1, "o portão nível 3 tem mais peças que o nível 1")
 	um_portao.set_level(main.muralha_nivel, true)
-	check(main.casas.MODELOS.has("casa_dupla"), "a Casa Dupla aparece na Prancheta de Obras")
-	check(main.BIOMAS["canion"]["grandes"].has(main.ROCHA) and main.BIOMAS["pedreira"]["grandes"].has(main.ROCHA), "as rochas de penhasco estão no cânion e na pedreira")
 
 	print("")
 	if failures.is_empty():

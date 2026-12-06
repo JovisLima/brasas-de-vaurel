@@ -1,5 +1,5 @@
-## Fotos dos modelos 3D novos (ponte, portão, torre de vigia, Sino-Brasa, casa dupla) e de cada nível. Precisa de tela ou xvfb:
-## godot --path . --rendering-driver opengl3 res://tests/fotos_modelos.tscn -- <pasta> [antes|depois] -- <pasta de saída>
+## Fotos de cada nível do portão, das torres e do Sino-Brasa (antes e depois). Precisa de tela ou xvfb:
+## godot --path . --rendering-driver opengl3 res://tests/fotos_niveis.tscn -- <pasta> [antes|depois] -- <pasta de saída>
 ## Não grava nada na conta do jogador: usa arquivos de salvamento próprios.
 extends Node
 
@@ -56,18 +56,9 @@ func _run() -> void:
 	main.phase_left = main.duracao_dia() * 0.35
 	main.camera_cena = true
 	main.camera_foto = true
-	# saída do portão com a ponte
 	var r: Dictionary = main.regioes[0]
 	var dir: Vector3 = r["dir"]
 	var lado := Vector3(-dir.z, 0, dir.x)
-	var meio: Vector3 = dir * (main.MURO_RAIO + 8.0)
-	p.global_position = dir * (main.MURO_RAIO + 12.0) + Vector3(0, 1, 0)
-	cam(meio + dir * 14.0 + lado * 9.0 + Vector3(0, 8.0, 0), meio + Vector3(0, 0.5, 0))
-	await espera(1.0)
-	await foto("%s_1_ponte" % prefixo)
-	cam(Vector3(0, 70, 0) + dir * 45.0 + lado * 30.0, Vector3.ZERO)
-	await espera(0.6)
-	await foto("%s_2_vila_do_alto" % prefixo)
 	# o mesmo portão com duas torres por dentro, nos três níveis
 	var dentro: Vector3 = dir * (main.MURO_RAIO - 4.5)
 	p.global_position = dir * (main.MURO_RAIO - 9.0) + Vector3(0, 1, 0)
@@ -96,34 +87,4 @@ func _run() -> void:
 	b.reforge()
 	await espera(0.6)
 	await foto("%s_6_sino_reforjado" % prefixo)
-	# casa dupla no terreno das casas
-	if main.casas.MODELOS.has("casa_dupla"):
-		Game.add("madeira", 100)
-		Game.add("pedra", 100)
-		Game.add("sal", 20)
-		var cp := Vector3(-9, 0, 25)
-		main.casas.executar(1, "casa", ["casa_dupla", cp, 0.4])
-		p.global_position = cp + Vector3(2, 1, 6)
-		cam(cp + Vector3(6, 7, 11), cp + Vector3(0, 1.5, 0))
-		await espera(0.8)
-		await foto("%s_7_casa_dupla" % prefixo)
-	# rochas de penhasco: no cânion, na pedreira e na beira do mapa
-	var n_foto := 8
-	for bioma in ["canion", "pedreira", "gelo"]:
-		for rg in main.regioes:
-			if rg["bioma"] == bioma:
-				var c: Vector3 = rg["centro"]
-				var fora: Vector3 = Vector3(c.x, 0, c.z).normalized()
-				var ld := Vector3(-fora.z, 0, fora.x)
-				p.global_position = c + fora * 30.0 + Vector3(0, 1, 0)
-				cam(c + fora * 22.0 + ld * 10.0 + Vector3(0, 12, 0), c + fora * 45.0)
-				await espera(1.0)
-				await foto("%s_%d_rochas_%s" % [prefixo, n_foto, bioma])
-				n_foto += 1
-				break
-	var borda: Vector3 = main.regioes[1]["dir"]
-	p.global_position = borda * (main.MAPA_RAIO - 25.0) + Vector3(0, 1, 0)
-	cam(borda * (main.MAPA_RAIO - 40.0) + Vector3(0, 14, 0), borda * main.MAPA_RAIO)
-	await espera(1.0)
-	await foto("%s_%d_rochas_beira_do_mapa" % [prefixo, n_foto])
 	get_tree().quit()
