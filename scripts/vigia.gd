@@ -48,7 +48,7 @@ func _ready() -> void:
 	collision_mask = 1 | 16 | 32 | 64
 	visual = Node3D.new()
 	add_child(visual)
-	# modelo do Tripo conforme o treino (recruta nos níveis 1 e 2, Guarda do Sino no 3) e lança na mão
+	# modelo do Tripo conforme o treino (recruta, veterano e Guarda do Sino) e lança na mão
 	set_nivel(nivel)
 	var placa := Util.sign_label(self, nome, Vector3(0, 2.2, 0))
 	placa.pixel_size = 0.007
@@ -158,7 +158,7 @@ func set_nivel(n: int) -> void:
 	dano = float(info["dano"]) * forca
 	if not dead:
 		health = minf(max_health, health + (max_health - antes))
-	var arquivo := "npc_vigia_guarda_sino" if n >= 3 else "npc_vigia_recruta"
+	var arquivo: String = ["npc_vigia_recruta", "npc_vigia_veterano", "npc_vigia_guarda_sino"][clampi(n, 1, 3) - 1]
 	if modelo == null or String(modelo.get_meta("arquivo", "")) != arquivo:
 		if modelo != null:
 			modelo.queue_free()

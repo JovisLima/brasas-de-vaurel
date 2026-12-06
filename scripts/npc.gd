@@ -57,7 +57,7 @@ func _ready() -> void:
 				Util.mesh(visual, Util.box(Vector3(0.35, 0.45, 0.02)), Color(0.95, 0.9, 0.78), Vector3(-0.5 + 0.5 * i, 1.4, 0.05))
 			Util.sign_label(self, "Quadro de Renome  (E)", Vector3(0, 2.4, 0))
 		"fia":
-			Modelos.personagem(visual, "character-medium", "adventurer", 1.65, Color(0.95, 0.8, 0.85))
+			Tripo.personagem(visual, "npc_fia", 1.6)
 			Modelos.add(visual, "sobrevivencia/box-large-open", 3.0, Vector3(1.0, 0, 0.2))  # banca
 			Util.mesh(visual, Util.cyl(0.03, 0.03, 1.2, 6), Color(0.45, 0.32, 0.2), Vector3(-0.8, 0.6, 0.2))  # balança
 			Util.mesh(visual, Util.box(Vector3(0.7, 0.04, 0.04)), Color(0.75, 0.6, 0.3), Vector3(-0.8, 1.2, 0.2))
@@ -65,18 +65,18 @@ func _ready() -> void:
 				Util.mesh(visual, Util.cyl(0.16, 0.12, 0.06, 10), Color(0.8, 0.65, 0.3), Vector3(-0.8 + 0.33 * lado, 0.95, 0.2))
 			placa = Util.sign_label(self, "Dona Fia  (E)", Vector3(0, 2.3, 0))
 		"quim":
-			Modelos.personagem(visual, "character-medium", "skater-masculine", 1.85, Color(0.7, 0.75, 0.85))
+			Tripo.personagem(visual, "npc_quim", 1.85)
 			Util.mesh(visual, Util.cyl(0.25, 0.25, 0.12, 12), Color(0.45, 0.45, 0.5), Vector3(0.6, 1.0, 0), 0.0).rotation.z = PI / 2.0  # roldana
 			Util.mesh(visual, Util.box(Vector3(0.08, 0.08, 0.7)), Color(0.55, 0.4, 0.25), Vector3(-0.42, 0.9, 0))  # chave
 			placa = Util.sign_label(self, "Quim  (E)", Vector3(0, 2.4, 0))
 		"tito":
-			Modelos.personagem(visual, "character-medium", "criminal-masculine", 1.6, Color(0.85, 0.75, 0.6))
+			Tripo.personagem(visual, "npc_tito", 1.6)
 			Util.mesh(visual, Util.box(Vector3(0.8, 0.5, 0.5)), Color(0.4, 0.28, 0.18), Vector3(0.95, 0.25, 0))  # banco
 			for i in 2:
 				Util.mesh(visual, Util.box(Vector3(0.14, 0.12, 0.3)), Color(0.3, 0.2, 0.12), Vector3(0.8 + 0.3 * i, 0.56, 0))  # botas
 			placa = Util.sign_label(self, "Tito  (E)", Vector3(0, 2.2, 0))
 		"bia":
-			Modelos.personagem(visual, "character-medium", "cyborg-feminine", 1.7, Color(0.75, 0.95, 0.75))
+			Tripo.personagem(visual, "npc_bia", 1.7)
 			Modelos.add(visual, "natureza/plant_bush", 2.0, Vector3(0.9, 0, 0.3))
 			Util.mesh(visual, Util.cyl(0.18, 0.14, 0.3, 10), Color(0.55, 0.4, 0.3), Vector3(-0.8, 0.15, 0.2))  # chaleira
 			Util.mesh(visual, Util.sphere(0.12), Color(0.5, 0.85, 0.5), Vector3(-0.8, 0.4, 0.2), 1.2)

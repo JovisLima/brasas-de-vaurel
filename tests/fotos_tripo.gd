@@ -104,6 +104,7 @@ func _run() -> void:
 	for n in nos:
 		n.get_parent().queue_free()
 	await _npcs(Vector3(-6, 0, 33), Vector3(0, 0, 1), Vector3(1, 0, 0))
+	await _npcs2(Vector3(-6, 0, 33), Vector3(0, 0, 1), Vector3(1, 0, 0))
 	await _casa()
 	await _enfumado(c + frente * 16.0, frente, lado)
 	get_tree().quit()
@@ -231,6 +232,59 @@ func _npcs(base: Vector3, frente: Vector3, lado: Vector3) -> void:
 	for n in nos:
 		n.queue_free()
 	main.player.set_physics_process(true)
+
+
+## Segundo lote: vigia veterano, resgatados e moradores, com a casa pequena atrás para comparar.
+func _npcs2(base: Vector3, frente: Vector3, lado: Vector3) -> void:
+	var NpcScript = load("res://scripts/npc.gd")
+	var VigiaScript = load("res://scripts/vigia.gd")
+	var fila := ["vigia2", "fia", "quim", "tito", "bia", "npc_odete", "npc_bento", "npc_lia", "npc_zeca", "npc_rosa", "npc_joca"]
+	var alturas := {"npc_odete": 1.6, "npc_bento": 1.8, "npc_lia": 1.65, "npc_zeca": 1.85, "npc_rosa": 1.7, "npc_joca": 1.25}
+	var nos := []
+	for i in fila.size():
+		var k: String = fila[i]
+		var n: Node3D
+		if k == "vigia2":
+			n = VigiaScript.new()
+			n.main = main
+			n.nome = "Bento"
+			n.post = base
+			main.add_child(n)
+			n.set_physics_process(false)
+			n.set_nivel(2)
+			n.visual.rotation.y = Util_yaw(frente)
+		elif k.begins_with("npc_"):
+			# moradores: o mesmo modelo que moradores.gd usa
+			n = Node3D.new()
+			main.add_child(n)
+			var m := Tripo.personagem(n, k, float(alturas[k]))
+			m.get_parent().rotation.y = Util_yaw(frente)
+		else:
+			n = NpcScript.new()
+			n.kind = k
+			main.add_child(n)
+			n.visual.rotation.y = Util_yaw(frente)
+		n.global_position = base + lado * (float(i) - 5.0) * 1.9
+		nos.append(n)
+	var casa := Modelos.add(main, "tripo/vil_casa_pequena", 5.5, base - frente * 4.5 - lado * 1.0)
+	nos.append(casa)
+	main.camera_foto = true
+	main.hud.visible = false
+	main.player.global_position = base - frente * 14.0 + Vector3(0, 1, 0)
+	await espera(1.2)
+	cam(base + frente * 14.0 + Vector3(0, 3.5, 0), base + Vector3(0, 1.6, 0))
+	await espera(0.3)
+	await foto("npcs2_01_todos")
+	var grupos := [[0, 3], [3, 6], [6, 9], [8, 11]]
+	for g in grupos.size():
+		var a: Vector3 = nos[grupos[g][0]].global_position
+		var b: Vector3 = nos[grupos[g][1] - 1].global_position
+		var meio := (a + b) * 0.5
+		cam(meio + frente * 6.0 + Vector3(0, 2.0, 0), meio + Vector3(0, 1.1, 0))
+		await espera(0.3)
+		await foto("npcs2_%02d_%s_a_%s" % [g + 2, fila[grupos[g][0]].trim_prefix("npc_"), fila[grupos[g][1] - 1].trim_prefix("npc_")])
+	for n in nos:
+		n.queue_free()
 
 
 func _casa() -> void:

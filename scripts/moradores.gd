@@ -6,6 +6,7 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 
 const VELOCIDADE := 1.5
 const PARADA := Vector2(4.0, 9.0)
@@ -14,12 +15,12 @@ const RAIO_FALA := 5.5
 const RECOLHER := 0.9
 
 const GENTE := [
-	["Tia Odete", "adventurer", 1.6, Color(0.95, 0.85, 0.8)],
-	["Bento Cardo", "criminal-masculine", 1.8, Color(0.8, 0.85, 0.7)],
-	["Lia Funda", "skater-feminine", 1.65, Color(0.85, 0.8, 0.95)],
-	["Zeca Lenha", "skater-masculine", 1.85, Color(0.95, 0.8, 0.6)],
-	["Rosa Sal", "cyborg-feminine", 1.7, Color(0.95, 0.92, 0.85)],
-	["Joca", "adventurer", 1.25, Color(0.9, 0.95, 0.8)],
+	["Tia Odete", "adventurer", 1.6, Color(0.95, 0.85, 0.8), "npc_odete"],
+	["Bento Cardo", "criminal-masculine", 1.8, Color(0.8, 0.85, 0.7), "npc_bento"],
+	["Lia Funda", "skater-feminine", 1.65, Color(0.85, 0.8, 0.95), "npc_lia"],
+	["Zeca Lenha", "skater-masculine", 1.85, Color(0.95, 0.8, 0.6), "npc_zeca"],
+	["Rosa Sal", "cyborg-feminine", 1.7, Color(0.95, 0.92, 0.85), "npc_rosa"],
+	["Joca", "adventurer", 1.25, Color(0.9, 0.95, 0.8), "npc_joca"],
 ]
 
 const FALAS := {
@@ -58,7 +59,7 @@ func montar() -> void:
 		var no := Node3D.new()
 		no.name = "Morador_%d" % i
 		main.add_child(no)
-		var modelo := Modelos.personagem(no, "character-medium", String(d[1]), float(d[2]), d[3])
+		var modelo := Tripo.personagem(no, String(d[4]), float(d[2]))  # modelo do Tripo de cada morador
 		var placa := Util.sign_label(no, String(d[0]), Vector3(0, float(d[2]) + 0.35, 0))
 		placa.pixel_size = 0.006
 		placa.modulate = Color(0.95, 0.92, 0.85, 0.75)
