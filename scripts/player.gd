@@ -6,6 +6,7 @@ const SaltCircle = preload("res://scripts/salt_circle.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
+const Progressao = preload("res://scripts/progressao.gd")
 
 const SPEED := 7.5
 const GRAVITY := 22.0
@@ -106,12 +107,18 @@ var carga_fx: CPUParticles3D
 ## Banquete da Fogueira da Vila (ver pesca.gd): receita e segundos restantes.
 var refeicao := ""
 var refeicao_left := 0.0
-## Talentos: pontos ganhos nesta temporada e o caminho e nível escolhidos em cada ofício ({ofício: [caminho, nível]}).
 ## Traje de clima vestido ("" = nenhum) e os que já foram forjados (dá para trocar no Ivo).
 var traje := ""
 var trajes: Array = []
-var talento_pontos := 0
-var talentos := {}
+## Nível do ofício e nós aprendidos na árvore de habilidades (ver progressao.gd). Vêm da conta de quem joga:
+## no convidado, da própria conta; no anfitrião, o convidado manda.
+var nivel := 1
+var arvore: Array = []
+## Segunda habilidade do ofício (R), liberada no 3º nó do galho do Ofício.
+var skill2_cd := 0.0
+## Frasco de Brasa: cargas de cura rápida. Enche de novo perto do Sino-Brasa; cada nível do Sino dá +1 carga.
+var frasco := 3
+var frasco_cd := 0.0
 ## Em cima da montaria (o anfitrião decide; no convidado chega pela rede).
 var montado := false
 ## Dia em que a Voz do Poço abençoou (vale até o amanhecer seguinte).
@@ -187,7 +194,7 @@ func apply_loadout(full_heal: bool = false) -> void:
 		max_health *= 1.25
 	if main != null and main.casas != null:
 		max_health *= 1.0 + main.casas.bonus_vida(peer_id if remoto else Rede.meu_id())
-	speed_mult = float(of["vel"]) * (1.0 + talento("vel") + main.resgates.bonus_vel())
+	speed_mult = float(of["vel"]) * (1.0 + talento("vel") + main.resgates.bonus_vel() + (0.1 if refeicao == "refresco" else 0.0))
 	defense = float(armor["defesa"]) + talento("defesa")
 	max_health *= 1.0 + talento("vida") + main.resgates.bonus_vida()
 	health = max_health * ratio
@@ -305,6 +312,8 @@ func _physics_process(delta: float) -> void:
 		_tempo_de_status(delta)
 	attack_cd -= delta
 	skill_cd -= delta
+	skill2_cd -= delta
+	frasco_cd -= delta
 
 	if livre:
 		if Input.is_action_just_pressed("attack"):
@@ -328,6 +337,12 @@ func _physics_process(delta: float) -> void:
 	if livre:
 		if Input.is_action_just_pressed("skill"):
 			_use_skill()
+		if Input.is_action_just_pressed("skill2"):
+			_use_skill2()
+		if Input.is_action_just_pressed("frasco"):
+			usar_frasco()
+		if Input.is_action_just_pressed("arvore") and main.progressao != null:
+			main.progressao.abrir_arvore()
 		if Input.is_action_just_pressed("interact") and reviver_alvo == null:
 			_interagir()
 		if Input.is_action_just_pressed("arma_especial"):
@@ -372,14 +387,20 @@ func _tempo_de_status(delta: float) -> void:
 	var antes := health
 	if refeicao != "":
 		refeicao_left -= delta
-		if refeicao == "caldo":
-			health = minf(max_health, health + 3.0 * delta)
+		var cura_comida: float = float(main.pesca.RECEITAS.get(refeicao, {}).get("cura", 0.0))
+		if cura_comida > 0.0:
+			health = minf(max_health, health + cura_comida * delta)
 		if refeicao_left <= 0.0:
 			comer("", 0.0)
 	if oficio == "curandeira":
 		health = minf(max_health, health + 1.5 * delta)
 	if cancao_left > 0.0:
 		health = minf(max_health, health + CANCAO_CURA * delta)
+	# perto do Sino-Brasa o Frasco de Brasa volta a encher
+	if is_instance_valid(main.bell) and frasco < frasco_max() and Util.flat_dist(global_position, main.bell.global_position) < 9.5:
+		frasco = frasco_max()
+		if not remoto:
+			main.hud.toast("Frasco de Brasa cheio (%d cargas)." % frasco)
 	# o Sino-Brasa cura durante o dia
 	if not main.is_night and is_instance_valid(main.bell):
 		if Util.flat_dist(global_position, main.bell.global_position) < 9.5:
@@ -393,6 +414,7 @@ func _processo_remoto(delta: float) -> void:
 	if Rede.host():
 		attack_cd -= delta
 		skill_cd -= delta
+		skill2_cd -= delta
 		esquiva_left -= delta
 		confused_left -= delta
 		slow_left -= delta
@@ -495,7 +517,7 @@ func _construir(kind: String, ahead: Vector3) -> void:
 ## Banquete: aplica a refeição (ou "" para acabar com ela).
 func comer(id: String, tempo: float) -> void:
 	refeicao = id
-	refeicao_left = tempo
+	refeicao_left = tempo * (1.0 + talento("refeicao"))
 	apply_loadout()
 
 
@@ -720,6 +742,8 @@ func damage_mult() -> float:
 		m *= 1.15
 	if refeicao == "espeto":
 		m *= 1.2
+	elif refeicao == "refresco":
+		m *= 1.15
 	m *= 1.0 + talento("dano")
 	if perto_de_bardo():
 		m *= TOADA_DANO
@@ -813,28 +837,17 @@ func _armar_laco() -> void:
 	Fx.play("pano", -2.0, 0.1)
 
 
-## Soma de um efeito dos talentos do ofício atual.
+## Soma de um efeito da árvore de habilidades do ofício atual.
 func talento(chave: String) -> float:
-	var t: Array = talentos.get(oficio, ["", 0])
-	if String(t[0]) == "" or not Game.TALENTOS.has(oficio):
-		return 0.0
-	var soma := 0.0
-	var niveis: Array = Game.TALENTOS[oficio][t[0]]["niveis"]
-	for i in mini(int(t[1]), niveis.size()):
-		soma += float(niveis[i]["mods"].get(chave, 0.0))
-	return soma
+	return Progressao.mod(oficio, arvore, chave)
 
 
-func talento_gastos() -> int:
-	var n := 0
-	for o in talentos:
-		var nv := int(talentos[o][1])
-		n += nv * (nv + 1) / 2  # níveis custam 1, 2 e 3 pontos
-	return n
+func tem_q2() -> bool:
+	return Progressao.tem_q2(oficio, arvore)
 
 
-func talento_livres() -> int:
-	return talento_pontos - talento_gastos()
+func recarga_q2() -> float:
+	return float(Progressao.RECARGA_Q2.get(oficio, 20.0)) * maxf(0.3, 1.0 + talento("recarga2"))
 
 
 func recarga_habilidade() -> float:
@@ -965,6 +978,148 @@ func _sling_hit(stone, target) -> void:
 		target.mark(MARK_TIME)
 		target.take_hit(SLING_DAMAGE * damage_mult(), self)
 		Fx.play("impacto")
+
+
+const FRASCO_CURA := 0.4
+const FRASCO_INTERVALO := 1.5
+
+
+func frasco_max() -> int:
+	var nv: int = main.bell.level if main != null and is_instance_valid(main.bell) else 1
+	return 2 + nv
+
+
+## Bebe uma carga do Frasco de Brasa: cura 40% da vida na hora.
+func usar_frasco() -> void:
+	if dead:
+		return
+	if frasco <= 0:
+		main.hud.toast("Frasco de Brasa vazio. Ele enche de novo perto do Sino-Brasa.")
+		return
+	if frasco_cd > 0.0:
+		return
+	if health >= max_health - 0.5:
+		main.hud.toast("Você já está com a vida cheia.")
+		return
+	frasco_cd = FRASCO_INTERVALO
+	if Rede.cliente():
+		frasco -= 1
+		Rede.acao.rpc_id(1, "frasco", [])
+		Fx.play("sal", -4.0, 0.1)
+		return
+	beber_frasco()
+
+
+## Anfitrião ou solo: a cura do frasco.
+func beber_frasco() -> void:
+	if frasco <= 0 or dead:
+		return
+	frasco -= 1
+	var antes := health
+	health = minf(max_health, health + max_health * FRASCO_CURA)
+	if main.sem_cura_clima(self):
+		health = antes
+	Fx.play("sal", -4.0, 0.1)
+	Fx.burst(global_position + Vector3(0, 1.2, 0), Color(1.0, 0.55, 0.2), 14, 2.0, 0.08, 0.5)
+
+
+## R: segunda habilidade do ofício (liberada na árvore de habilidades).
+func _use_skill2() -> void:
+	if not tem_q2():
+		main.hud.toast("Segunda habilidade: aprenda %s na árvore (%s)." % [Progressao.NOME_Q2.get(oficio, "o 3º nó do galho do Ofício"), Game.tecla("arvore")])
+		return
+	if skill2_cd > 0.0:
+		main.hud.toast("%s recarregando: %ds." % [Progressao.NOME_Q2.get(oficio, "R"), int(ceil(skill2_cd))])
+		return
+	if Rede.cliente():
+		# o salto é movimento: acontece aqui; o efeito em volta é do anfitrião
+		if oficio == "andarilho":
+			_saltar()
+		skill2_cd = recarga_q2()
+		Rede.acao.rpc_id(1, "habilidade2", [facing])
+		return
+	efeito_q2()
+
+
+## Anfitrião ou solo: o efeito da segunda habilidade (para um convidado, depois que ele saltou lá).
+func efeito_q2() -> void:
+	if oficio == "armadilheiro":
+		if not main.try_build("torre", global_position + facing * 2.6, facing, self, true):
+			return
+	skill2_cd = recarga_q2()
+	Fx.play("habilidade")
+	match oficio:
+		"fundidor":
+			protecao = maxf(protecao, 0.4)
+			protecao_left = 6.0
+			buff_left = maxf(buff_left, 6.0)
+			Util.ring(main, global_position, Color(1.0, 0.45, 0.2), 2.5)
+			Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.2), 20, 3.0, 0.12, 0.6)
+		"batedor":
+			var alvos: Array = []
+			for e in get_tree().get_nodes_in_group("enemies"):
+				var to: Vector3 = e.global_position - global_position
+				to.y = 0.0
+				var d := to.length()
+				if d < SLING_RANGE * 1.2 and d > 0.01 and facing.dot(to / d) > 0.3:
+					alvos.append([d, e])
+			alvos.sort_custom(func(a, b): return a[0] < b[0])
+			for i in mini(5, alvos.size()):
+				var e = alvos[i][1]
+				e.mark(MARK_TIME)
+				e.take_hit(SLING_DAMAGE * 0.8 * damage_mult(), self)
+				Fx.burst(e.global_position + Vector3(0, 1.0, 0), Color(0.75, 0.75, 0.8), 8, 2.0, 0.08, 0.3)
+		"curandeira":
+			Util.ring(main, global_position, Color(0.95, 0.95, 1.0), 9.0)
+			for p in get_tree().get_nodes_in_group("players"):
+				if not p.dead and Util.flat_dist(p.global_position, global_position) < 9.0:
+					p.health = minf(p.max_health, p.health + p.max_health * 0.35)
+					p.slow_left = 0.0
+					p.confused_left = 0.0
+		"andarilho":
+			if not remoto:
+				_saltar()
+			Util.ring(main, global_position, Color(0.55, 0.75, 1.0), 3.5)
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if Util.flat_dist(e.global_position, global_position) < 3.5 + float(e.hit_radius):
+					e.stun(1.5, "andarilho")
+					e.take_hit(SHOCK_DAMAGE * damage_mult(), self)
+		"sineiro":
+			Fx.play("sino", 0.0, 0.1)
+			Util.ring(main, global_position, Color(1.0, 0.8, 0.4), 10.0)
+			for s in get_tree().get_nodes_in_group("village"):
+				if not "max_health" in s or not "health" in s:
+					continue
+				if float(s.health) <= 0.0 or Util.flat_dist(s.global_position, global_position) > 10.0:
+					continue
+				s.health = minf(float(s.max_health), float(s.health) + float(s.max_health) * 0.3)
+				Fx.burst(s.global_position + Vector3(0, 1.5, 0), Color(1.0, 0.8, 0.4), 8, 2.0, 0.08, 0.4)
+		"armadilheiro":
+			Fx.play("construir")
+		"bardo":
+			Util.ring(main, global_position, Color(0.8, 0.55, 1.0), 9.0)
+			for p in get_tree().get_nodes_in_group("players"):
+				if not p.dead and Util.flat_dist(p.global_position, global_position) < 9.0:
+					p.protecao = maxf(p.protecao, 0.3)
+					p.protecao_left = maxf(p.protecao_left, 6.0)
+					p.slow_left = 0.0
+					p.confused_left = 0.0
+		"cacador":
+			Util.ring(main, global_position, Color(0.6, 0.45, 0.25), 7.0)
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if Util.flat_dist(e.global_position, global_position) < 7.0 + float(e.hit_radius):
+					e.stun(2.0, "cacador")
+					e.mark(4.0)
+
+
+## Andarilho: salta 7 m para a frente (para onde estiver olhando).
+func _saltar() -> void:
+	var destino := global_position + facing * 7.0
+	destino.y = main.altura(destino) + 0.3
+	Fx.burst(global_position + Vector3(0, 0.5, 0), Color(0.6, 0.75, 1.0), 14, 3.0, 0.1, 0.4)
+	global_position = destino
+	velocity = Vector3.ZERO
+	Fx.burst(global_position + Vector3(0, 0.5, 0), Color(0.6, 0.75, 1.0), 14, 3.0, 0.1, 0.4)
 
 
 func take_damage(amount: float, from: Node3D = null) -> void:

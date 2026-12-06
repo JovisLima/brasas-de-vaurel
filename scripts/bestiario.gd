@@ -104,10 +104,25 @@ func registrar(kind: String) -> void:
 		Save.save_account()
 		if main != null and main.hud != null:
 			main.hud.toast("Bestiário: nova página, %s. Aperte L para ler." % p[1])
+			main.progressao.xp_local(main.ProgressaoScript.XP["pagina"])
 	elif n == int(p[4]):
 		Save.save_account()
 		if main != null and main.hud != null:
-			main.hud.toast("Bestiário: dica nova sobre %s (L)." % p[1])
+			main.hud.toast("Bestiário: dica nova sobre %s (L). Agora você bate %d%% mais forte nele." % [p[1], int(round((BONUS_DOMINADO - 1.0) * 100.0))])
+			main.progressao.xp_local(main.ProgressaoScript.XP["pagina"])
+
+
+## Página completa (dica liberada): quem conhece o inimigo bate mais forte nele.
+const BONUS_DOMINADO := 1.1
+
+
+func dominado(kind: String) -> bool:
+	var p := pagina(kind)
+	return not p.is_empty() and derrotas(kind) >= int(p[4])
+
+
+func bonus_dano(kind: String) -> float:
+	return BONUS_DOMINADO if dominado(kind) else 1.0
 
 
 # ---------------------------------------------------------------- telas

@@ -631,6 +631,9 @@ func take_hit(amount: float, from: Node3D) -> void:
 			amount *= _aplicar_combo(combo, from)
 	if mark_left > 0.0:
 		amount *= 1.5
+	# bestiário com a dica liberada: quem conhece o inimigo bate mais forte
+	if main != null and main.bestiario != null and from != null and is_instance_valid(from) and from.is_in_group("players"):
+		amount *= main.bestiario.bonus_dano(kind)
 	# Caçador: presa presa ou tonta leva mais
 	if stun_left > 0.0 and from != null and is_instance_valid(from) and from.is_in_group("players") and String(from.get("oficio")) == "cacador":
 		amount *= 1.3
@@ -705,10 +708,14 @@ func voz() -> String:
 
 func _die() -> void:
 	Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -2.0 if not is_colossus else 4.0, 0.1, 0.8)
-	Game.add("brasa", ember_drop)
+	if not is_colossus and main != null and main.drops != null and not Rede.cliente():
+		# a brasa e o orbe de XP ficam no chão até alguém pegar (ver drops.gd)
+		main.drops.inimigo_caiu(global_position, ember_drop, 4 + 2 * ember_drop)
+	else:
+		Game.add("brasa", ember_drop)
+		Fx.float_text(global_position, "+%d brasa" % ember_drop, Color(1.0, 0.65, 0.3))
 	Fx.play("morte", 0.0 if not is_colossus else 4.0)
 	Fx.smoke(global_position + Vector3(0, 0.8, 0), 3.0 if is_colossus else 1.0)
-	Fx.float_text(global_position, "+%d brasa" % ember_drop, Color(1.0, 0.65, 0.3))
 	_remove()
 
 

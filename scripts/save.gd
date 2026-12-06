@@ -1,53 +1,62 @@
-## Autoload "Save": salvamento da temporada em andamento e a conta (Memórias) entre temporadas.
+## Autoload "Save": salvamento da temporada em andamento e a conta (níveis dos ofícios, renome, cosméticos) entre temporadas.
 extends Node
+
+const Progressao = preload("res://scripts/progressao.gd")
 
 ## Caminhos dos arquivos (o teste automático troca por arquivos próprios).
 var season_path := "user://temporada.json"
 var account_path := "user://conta.json"
 
-## O que as Memórias destravam. Nunca é poder bruto: ofícios, modificadores e cores.
+## O que o renome destrava ("custo" = renome, a soma dos níveis ganhos em todos os ofícios; ver progressao.gd).
+## Ofícios novos, modificadores e cores.
 const UNLOCKS := [
-	{"id": "curandeira", "tipo": "oficio", "custo": 10, "nome": "Ofício: Curandeira-de-Sal"},
-	{"id": "cor_cobre", "tipo": "cor", "custo": 15, "nome": "Cor: Cobre", "cor": Color(0.75, 0.42, 0.2)},
-	{"id": "bardo", "tipo": "oficio", "custo": 20, "nome": "Ofício: Bardo"},
-	{"id": "andarilho", "tipo": "oficio", "custo": 25, "nome": "Ofício: Andarilho"},
-	{"id": "cacador", "tipo": "oficio", "custo": 35, "nome": "Ofício: Caçador"},
-	{"id": "nevoa_densa", "tipo": "mod", "custo": 30, "nome": "Modificador: Névoa Densa (+50% Enfumados, +50% Memórias)"},
-	{"id": "sineiro", "tipo": "oficio", "custo": 40, "nome": "Ofício: Sineiro"},
-	{"id": "cor_cinza", "tipo": "cor", "custo": 50, "nome": "Cor: Cinza de Sino", "cor": Color(0.45, 0.45, 0.5)},
-	{"id": "sino_fragil", "tipo": "mod", "custo": 60, "nome": "Modificador: Sino Frágil (sino com metade da vida, +50% Memórias)"},
-	{"id": "cor_brasa", "tipo": "cor", "custo": 80, "nome": "Cor: Brasa Viva", "cor": Color(0.85, 0.3, 0.12)},
-	{"id": "cor_nevoa", "tipo": "cor", "custo": 120, "nome": "Cor: Névoa Funda", "cor": Color(0.35, 0.4, 0.58)},
+	{"id": "curandeira", "tipo": "oficio", "custo": 2, "nome": "Ofício: Curandeira-de-Sal"},
+	{"id": "cor_cobre", "tipo": "cor", "custo": 3, "nome": "Cor: Cobre", "cor": Color(0.75, 0.42, 0.2)},
+	{"id": "bardo", "tipo": "oficio", "custo": 4, "nome": "Ofício: Bardo"},
+	{"id": "andarilho", "tipo": "oficio", "custo": 6, "nome": "Ofício: Andarilho"},
+	{"id": "cacador", "tipo": "oficio", "custo": 9, "nome": "Ofício: Caçador"},
+	{"id": "nevoa_densa", "tipo": "mod", "custo": 10, "nome": "Modificador: Névoa Densa (+50% Enfumados, +25% de XP)"},
+	{"id": "sineiro", "tipo": "oficio", "custo": 12, "nome": "Ofício: Sineiro"},
+	{"id": "cor_cinza", "tipo": "cor", "custo": 15, "nome": "Cor: Cinza de Sino", "cor": Color(0.45, 0.45, 0.5)},
+	{"id": "sino_fragil", "tipo": "mod", "custo": 18, "nome": "Modificador: Sino Frágil (sino com metade da vida, +25% de XP)"},
+	{"id": "cor_brasa", "tipo": "cor", "custo": 22, "nome": "Cor: Brasa Viva", "cor": Color(0.85, 0.3, 0.12)},
+	{"id": "cor_nevoa", "tipo": "cor", "custo": 30, "nome": "Cor: Névoa Funda", "cor": Color(0.35, 0.4, 0.58)},
 ]
 
-## Renome: títulos pelo total de Memórias juntadas (nunca se gastam). Cada título enfeita a vila no hub.
+## Renome: títulos pela soma dos níveis ganhos em todos os ofícios (nunca se perde). Cada título enfeita a vila no hub.
 const RENOME := [
-	{"memorias": 0, "titulo": "Recém-chegado", "enfeite": "nenhum ainda"},
-	{"memorias": 20, "titulo": "Carregador de Brasa", "enfeite": "bandeirolas em volta do sino"},
-	{"memorias": 50, "titulo": "Guardião da Vila", "enfeite": "lanternas acesas no terreiro"},
-	{"memorias": 90, "titulo": "Sineiro de Vaurel", "enfeite": "estandartes nos portões"},
-	{"memorias": 140, "titulo": "Lenda da Névoa", "enfeite": "uma estátua de brasa na vila"},
+	{"renome": 0, "titulo": "Recém-chegado", "enfeite": "nenhum ainda"},
+	{"renome": 5, "titulo": "Carregador de Brasa", "enfeite": "bandeirolas em volta do sino"},
+	{"renome": 12, "titulo": "Guardião da Vila", "enfeite": "lanternas acesas no terreiro"},
+	{"renome": 22, "titulo": "Sineiro de Vaurel", "enfeite": "estandartes nos portões"},
+	{"renome": 35, "titulo": "Lenda da Névoa", "enfeite": "uma estátua de brasa na vila"},
 ]
 
 
-## Nível de renome (1 a RENOME.size()) para um total de Memórias.
-func nivel_renome(memorias: int = -1) -> int:
-	if memorias < 0:
-		memorias = int(account["memorias"])
+## Renome da conta: soma dos níveis ganhos em todos os ofícios.
+func renome() -> int:
+	return Progressao.renome()
+
+
+## Título de renome (1 a RENOME.size()) para um renome (padrão: o da conta).
+func nivel_renome(r: int = -1) -> int:
+	if r < 0:
+		r = renome()
 	var n := 1
 	for i in RENOME.size():
-		if memorias >= int(RENOME[i]["memorias"]):
+		if r >= int(RENOME[i]["renome"]):
 			n = i + 1
 	return n
 
 
-func titulo_renome(memorias: int = -1) -> String:
-	return String(RENOME[nivel_renome(memorias) - 1]["titulo"])
+func titulo_renome(r: int = -1) -> String:
+	return String(RENOME[nivel_renome(r) - 1]["titulo"])
 ## Ofícios liberados desde o começo.
 const STARTING_OFICIOS := ["fundidor", "batedor", "armadilheiro"]
 
 var account := {
-	"memorias": 0,
+	"progresso": {},
+	"oficio": "fundidor",
 	"temporadas": 0,
 	"vitorias": 0,
 	"melhor_noite": 0,
@@ -61,6 +70,24 @@ func _ready() -> void:
 	if data is Dictionary:
 		for k in data:
 			account[k] = data[k]
+	_migrar_memorias()
+
+
+## Contas antigas: as Memórias juntadas viram XP do ofício escolhido (40 XP cada).
+func _migrar_memorias() -> void:
+	if not account.has("memorias"):
+		return
+	var m := int(account.get("memorias", 0))
+	account.erase("memorias")
+	if m > 0:
+		var o := String(account.get("oficio", "fundidor"))
+		if not account.get("progresso") is Dictionary:
+			account["progresso"] = {}
+		var pr: Dictionary = account["progresso"]
+		if not pr.has(o):
+			pr[o] = {"xp": 0, "arvore": []}
+		pr[o]["xp"] = int(pr[o].get("xp", 0)) + m * 40
+	save_account()
 
 
 func _read_json(path: String):
@@ -91,7 +118,7 @@ func is_unlocked(id: String) -> bool:
 		return true
 	for u in UNLOCKS:
 		if u["id"] == id:
-			return int(account["memorias"]) >= int(u["custo"])
+			return renome() >= int(u["custo"])
 	return true
 
 
@@ -108,37 +135,26 @@ func toggle_mod(id: String) -> void:
 	save_account()
 
 
-## Fim de temporada (vitória ou derrota): calcula e guarda as Memórias ganhas.
-func end_season(won: bool, nights: int, bosses: int, mult_dificuldade: float = 1.0) -> int:
-	var gained := nights + bosses * 5 + (20 if won else 0)
-	var mult := mult_dificuldade
-	for m in ["nevoa_densa", "sino_fragil"]:
-		if mod_active(m):
-			mult += 0.5
-	gained = int(round(gained * mult))
-	account["memorias"] = int(account["memorias"]) + gained
+## Fim de temporada (vitória ou derrota): guarda as marcas da conta. O XP do personagem é dado
+## pela progressão (main.progressao.fim_de_temporada), para cada jogador na própria conta.
+func end_season(won: bool, nights: int) -> void:
 	account["temporadas"] = int(account["temporadas"]) + 1
 	if won:
 		account["vitorias"] = int(account["vitorias"]) + 1
 	account["melhor_noite"] = maxi(int(account["melhor_noite"]), nights)
 	save_account()
 	delete_season()
-	return gained
 
 
-## Fim do Modo Sem Fim (as Memórias da vitória já foram dadas): 2 por noite extra e 5 por colosso.
-## Devolve [memórias ganhas, se bateu o recorde].
-func fim_sem_fim(noite: int, chefes: int, mult_dificuldade: float = 1.0) -> Array:
-	var extras := maxi(0, noite - 20)
-	var gained := int(round((extras * 2 + chefes * 5) * mult_dificuldade))
-	account["memorias"] = int(account.get("memorias", 0)) + gained
+## Fim do Modo Sem Fim: guarda o recorde. Devolve se bateu o recorde.
+func fim_sem_fim(noite: int) -> bool:
 	var recorde := noite > int(account.get("recorde_sem_fim", 0))
 	if recorde:
 		account["recorde_sem_fim"] = noite
 	account["melhor_noite"] = maxi(int(account.get("melhor_noite", 0)), noite)
 	save_account()
 	delete_season()
-	return [gained, recorde]
+	return recorde
 
 
 # ---------------------------------------------------------------- temporada
@@ -177,10 +193,8 @@ func save_season(main, meio: bool = false) -> void:
 		"oficio": p.oficio,
 		"arma": p.weapon_id,
 		"armadura": p.armor_id,
-		"talento_pontos": p.talento_pontos,
 		"traje": p.traje,
 		"trajes": p.trajes,
-		"talentos": p.talentos,
 		"vida": p.health,
 		"construcoes": structures,
 		"muralha": main.muralha_nivel,

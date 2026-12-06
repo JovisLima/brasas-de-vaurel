@@ -12,7 +12,8 @@ func _ready() -> void:
 	Save.season_path = "user://teste_coop_temporada.json"
 	Save.account_path = "user://teste_coop_conta_host.json"
 	Save.delete_season()
-	Save.account["memorias"] = 0
+	Save.account["progresso"] = {}
+	Save.account["oficio"] = "fundidor"
 	Save.account["mods_ativos"] = []
 	Save.account.erase("casa")
 	Save.account.erase("resgatados")
@@ -61,9 +62,16 @@ func _run() -> void:
 		_fim()
 		return
 	var c = main.remotos.values()[0]
-	check(await ate(func(): return c.oficio == "batedor", 20.0), "convidado escolhe o ofício pelo menu que o anfitrião abriu")
+	check(await ate(func(): return c.oficio == "batedor" and c.nivel == 5, 20.0), "o convidado chega com o ofício e o nível da conta dele")
 	check(await ate(func(): return Util_dist(c.alvo_pos, c.spawn_point) > 1.5, 20.0), "posição do convidado chega ao anfitrião")
-	main.dar_ponto_talento()
+	var xp_h: int = main.ProgressaoScript.xp_de("fundidor")
+	main.progressao.dar_xp_todos(100)
+	check(main.ProgressaoScript.xp_de("fundidor") >= xp_h + 100, "XP para o anfitrião (e o do convidado vai pela rede)")
+	# Frasco de Brasa do convidado: o anfitrião cura
+	c.health = c.max_health * 0.3
+	c.frasco = 3
+	main._executar_acao(c, c.peer_id, "frasco", [])
+	check(c.health > c.max_health * 0.65 and c.frasco == 2, "Frasco de Brasa do convidado cura no anfitrião")
 	# produtora do grupo: o convidado vê a Serraria e o estoque que ela rende
 	main.bell.level = 2
 	Game.add("madeira", 60)
@@ -78,7 +86,6 @@ func _run() -> void:
 	main._material_do_chefe("carapacu")
 	Game.add("madeira", 20)
 	Game.add("sal", 10)
-	check(c.talento_pontos == 1 and main.player.talento_pontos == 1, "ponto de talento para o anfitrião e o convidado")
 	await wait(0.5)
 	var brasa0 := int(Game.stock["brasa"])
 	var e = main._make_enemy("enfumado", c.global_position + c.facing * 1.6 + Vector3(0, 0.3, 0))
@@ -106,7 +113,7 @@ func _run() -> void:
 	main.resgates.aparecer("bia", 0, false)
 	main.masmorra.abrir()
 	check(await ate(func(): return main.masmorra.dentro(c.alvo_pos), 30.0), "convidado desce na Fenda na Névoa")
-	check(c.talentos.get("batedor", ["", 0])[1] == 1 and c.talento_livres() == 0, "convidado aprende um talento no Altar")
+	check(c.arvore == ["c1"], "árvore do convidado chega ao anfitrião (Braço Firme)")
 	check(c.traje == "traje_geada" and c.trajes == ["traje_geada"], "convidado forja o Traje de Geada com o Ivo")
 	check(main.resgates.tem("bia") and Array(Save.account.get("resgatados", [])).has("bia"), "convidado resgata a Bia, que fica na conta do anfitrião")
 	await wait(3.0)  # o convidado confere o Guardião antes do anoitecer fechar a Fenda

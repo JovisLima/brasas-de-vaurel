@@ -1,6 +1,7 @@
 ## Travessia para as ilhas (Geleira do Vento e Campo de Cinzas, do outro lado do mar):
 ## - Balsa: um cais de cada lado da água. Na primeira vez é preciso consertar a balsa (madeira e
-##   pedra, vale para o grupo todo e para a temporada); depois é só atravessar.
+##   pedra, vale para o grupo todo e para a temporada); depois é só atravessar, montado: a balsa é pesada e
+##   quem puxa a corda é o bicho domado (ver montarias.gd).
 ## - Pedra-Portal: na ilha há uma pedra apagada. Acesa com brasa, ela passa a ligar a ilha à pedra
 ##   gêmea na vila (ida e volta num instante).
 ## O estado fica em Game.unlocks ("balsa:<bioma>", "portal:<bioma>"), que já vai no salvamento e na rede.
@@ -131,6 +132,9 @@ func interagir(who, n) -> void:
 					main._opt("Consertar a balsa", Game.can_pay(CUSTO_BALSA), consertar.bind(id), Color(1.0, 0.85, 0.55)),
 					main._opt("Agora não", true, Callable()),
 				])
+				return
+			if not who.montado:
+				main.menu.open("Cais da balsa", "A balsa é pesada demais para ir no remo. Venha montado num bicho domado (%s) que ele puxa a corda até o outro lado." % Game.tecla("montar"), [main._opt("Entendi", true, Callable())])
 				return
 			main.menu.open("Cais da balsa", "Atravessar o braço de mar %s?" % ("até %s" % nome if ida else "de volta ao continente"), [
 				main._opt("Atravessar", true, atravessar.bind(who, id, ida), Color(0.7, 0.85, 1.0)),

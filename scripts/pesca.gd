@@ -15,9 +15,11 @@ const JANELA := 1.0
 const CHANCE_ENGUIA := 0.2
 const PEIXES := {"peixe": "Sardela-da-Névoa", "enguia": "Enguia-Brasa"}
 const RECEITAS := {
-	"caldo": {"nome": "Caldo de Névoa", "custo": {"peixe": 2, "madeira": 2}, "tempo": 90.0, "desc": "recupera 3 de vida por segundo"},
-	"espeto": {"nome": "Espeto Salgado", "custo": {"peixe": 2, "sal": 2}, "tempo": 90.0, "desc": "+20% de dano"},
-	"torta": {"nome": "Torta de Enguia-Brasa", "custo": {"enguia": 1, "peixe": 1, "brasa": 2}, "tempo": 120.0, "desc": "+25% de vida máxima e +15% de velocidade"},
+	"caldo": {"nome": "Caldo de Névoa", "custo": {"peixe": 2, "madeira": 2}, "tempo": 90.0, "cura": 3.0, "desc": "recupera 3 de vida por segundo"},
+	"espeto": {"nome": "Espeto Salgado", "custo": {"peixe": 2, "sal": 2}, "tempo": 90.0, "cura": 1.0, "desc": "+20% de dano e recupera 1 de vida por segundo"},
+	"torta": {"nome": "Torta de Enguia-Brasa", "custo": {"enguia": 1, "peixe": 1, "brasa": 2}, "tempo": 120.0, "cura": 1.5, "desc": "+25% de vida máxima, +15% de velocidade e recupera 1,5 de vida por segundo"},
+	"refresco": {"nome": "Peixe no Gelo", "custo": {"peixe": 1, "gelo": 3}, "tempo": 150.0, "cura": 2.0, "desc": "+15% de dano, +10% de velocidade e recupera 2 de vida por segundo (o gelo vem da nevasca e da Geleira)"},
+	"ensopado": {"nome": "Ensopado de Viagem", "custo": {"peixe": 2, "sal": 2, "brasa": 2}, "tempo": 150.0, "cura": 1.5, "clima": 0.6, "desc": "frio e calor tiram 60% menos vida e recupera 1,5 de vida por segundo"},
 }
 const FOGUEIRA_POS := Vector3(7.5, 0, 6.5)
 
@@ -146,6 +148,7 @@ func _pegar() -> void:
 	else:
 		receber(tipo)
 	main.hud.toast("Você pescou uma %s!" % PEIXES[tipo])
+	main.progressao.xp_local(main.ProgressaoScript.XP["peixe"])
 
 
 ## Anfitrião ou solo: o peixe vai para o estoque da vila.
@@ -210,6 +213,7 @@ func cozinhar(id: String) -> void:
 		return
 	for p in main.get_tree().get_nodes_in_group("players"):
 		p.comer(id, float(r["tempo"]))
+	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["banquete"])
 	Fx.play("forja")
 	Fx.burst(fogueira.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.35), 18, 3.0, 0.1)
 	main.aviso_para_todos("Banquete na Fogueira: %s!\nTodo o grupo: %s por %d s." % [r["nome"], r["desc"], int(r["tempo"])], false)

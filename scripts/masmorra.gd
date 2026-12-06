@@ -16,7 +16,8 @@ const TEMPO := 170.0
 ## Chance de abrir uma Fenda a cada amanhecer (a partir do dia 2).
 const CHANCE := 0.55
 const SERVOS := ["enfumado", "enfumado", "cuspidor", "rastejante"]
-const RECOMPENSA := {"brasa": 10, "sal": 8, "pedra": 8}
+## A cinza-viva só vem daqui (e de alguns pedidos dos moradores): o Sino-Brasa pede ela para subir de nível.
+const RECOMPENSA := {"brasa": 10, "sal": 8, "pedra": 8, "cinza": 3}
 
 var main
 ## fechada, aberta (com o Guardião vivo) ou vencida (baú raro à mostra).
@@ -26,6 +27,7 @@ var entrada_pos := Vector3.ZERO
 var regiao := ""
 var bau_aberto := false
 var vezes_vencida := 0
+var vezes_aberta := 0
 var entrada: Node3D
 var saida: Node3D
 var bau: Node3D
@@ -152,11 +154,13 @@ func _montar_caverna() -> void:
 func sortear() -> void:
 	if aberta():
 		fechar()
-	if main.day >= 2 and main.rng.randf() < CHANCE:
+	# a primeira Fenda nunca passa do dia 3 (o Sino precisa da cinza-viva)
+	if main.day >= 2 and (main.rng.randf() < CHANCE or (main.day >= 3 and vezes_aberta == 0)):
 		abrir()
 
 
 func abrir() -> void:
+	vezes_aberta += 1
 	var areas: Array = []
 	for i in main.AREAS.size():
 		var r: Dictionary = main.regioes[i]
@@ -240,6 +244,7 @@ func abrir_bau(who) -> void:
 	bau.visible = false
 	for k in RECOMPENSA:
 		Game.add(k, int(RECOMPENSA[k]))
+	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["fenda"])
 	var txt := "Baú raro: +%s." % Game.cost_str(RECOMPENSA)
 	var arma := _arma_rara()
 	if arma != "":

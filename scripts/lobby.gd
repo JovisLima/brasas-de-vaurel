@@ -119,10 +119,10 @@ func texto_prompt(n) -> String:
 func abrir(who, n) -> void:
 	var id := String(n.get_meta("oficio"))
 	var of: Dictionary = Game.OFICIOS[id]
-	var txt := "%s  ·  %s\n\n%s\n\nVida: %d%%  ·  Velocidade: %d%%  ·  Habilidade (Q) a cada %d s." % [of["nome"], of["papel"], of["desc"], int(round(float(of["vida"]) * 100.0)), int(round(float(of["vel"]) * 100.0)), int(of["recarga"])]
+	var txt := "%s  ·  %s  ·  seu nível: %d\n\n%s\n\nVida: %d%%  ·  Velocidade: %d%%  ·  Habilidade (Q) a cada %d s." % [of["nome"], of["papel"], main.ProgressaoScript.nivel(id), of["desc"], int(round(float(of["vida"]) * 100.0)), int(round(float(of["vel"]) * 100.0)), int(of["recarga"])]
 	var ops: Array = []
 	if not Save.is_unlocked(id):
-		ops.append(main._opt("Bloqueado: precisa de %d Memórias" % main._unlock_cost(id), false, Callable()))
+		ops.append(main._opt("Bloqueado: precisa de renome %d" % main._unlock_cost(id), false, Callable()))
 	elif who.oficio == id:
 		ops.append(main._opt("Você já é %s. Teste no boneco de treino!" % of["nome"], false, Callable()))
 	else:

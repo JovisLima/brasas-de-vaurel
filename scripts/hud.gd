@@ -19,6 +19,9 @@ const RECURSOS := [
 	["enguia", "Enguia", Color(0.5, 0.95, 0.75), "peixe"],
 	["escama", "Escama", Color(0.6, 0.85, 1.0), "escama"],
 	["fio", "Fio de brasa", Color(1.0, 0.45, 0.2), "fio"],
+	["cinza", "Cinza-viva", Color(0.75, 0.6, 0.95), "brasa"],
+	["gelo", "Gelo", Color(0.7, 0.9, 1.0), "sal"],
+	["enxofre", "Enxofre", Color(0.95, 0.85, 0.2), "brasa"],
 ]
 
 var raiz: Control
@@ -353,6 +356,11 @@ func set_estado(d: Dictionary) -> void:
 			l.add_theme_color_override("font_color", Color(ch[1]).lightened(0.35))
 			chips.add_child(p)
 	skill_label.text = "%s  ·  %s" % [Game.tecla("skill"), "pronto" if d["skill_pronto"] else "%ds" % int(d["skill"])]
+	if float(d.get("skill2", -1.0)) >= 0.0:
+		var s2 := float(d["skill2"])
+		skill_label.text += "    %s  ·  %s" % [Game.tecla("skill2"), "pronto" if s2 <= 0.0 else "%ds" % int(s2)]
+	if d.has("frasco"):
+		skill_label.text += "    %s  ·  frasco %d/%d" % [Game.tecla("frasco"), int(d["frasco"].x), int(d["frasco"].y)]
 	var extra := 0.0
 	if String(d.get("arma", "")) != "":
 		skill_label.text += "\n" + String(d["arma"])
@@ -382,8 +390,8 @@ func set_prompt(text: String) -> void:
 func atualizar_ajuda() -> void:
 	var t := func(a: String) -> String: return Game.tecla(a)
 	var mover := "Analógico esquerdo" if Game.usando_controle else "%s%s%s%s" % [t.call("move_up"), t.call("move_left"), t.call("move_down"), t.call("move_right")]
-	help.text = "%s: mover  ·  %s: atacar (segure: golpe carregado)  ·  %s: rolar  ·  %s: habilidade  ·  %s: falar e interagir\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)\n%s: serraria (%s, Sino nível 2)  ·  %s: pedreira (%s, Sino nível 3)" % [
-		mover, t.call("attack"), t.call("dash"), t.call("skill"), t.call("interact"),
+	help.text = "%s: mover  ·  %s: atacar (segure: golpe carregado)  ·  %s: rolar  ·  %s: habilidade  ·  %s: 2ª habilidade  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar e interagir\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)\n%s: serraria (%s, Sino nível 2)  ·  %s: pedreira (%s, Sino nível 3)" % [
+		mover, t.call("attack"), t.call("dash"), t.call("skill"), t.call("skill2"), t.call("frasco"), t.call("arvore"), t.call("interact"),
 		t.call("montar"), t.call("emote_1"), t.call("emote_2"), t.call("emote_3"), t.call("emote_4"), t.call("ping"), t.call("bestiario"), t.call("modo_foto"), "Start" if Game.usando_controle else "Esc",
 		t.call("build_wall"), Game.cost_text("muro"), t.call("build_tower"), Game.cost_text("torre"), t.call("build_trap"), Game.cost_text("armadilha"),
 		t.call("build_serraria"), Game.cost_text("serraria"), t.call("build_pedreira"), Game.cost_text("pedreira")]

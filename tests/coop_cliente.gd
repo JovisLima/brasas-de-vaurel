@@ -21,6 +21,9 @@ func _ready() -> void:
 	Save.account["pintura"] = "pintura_cobre"
 	Save.account["lascas"] = 0
 	Save.account["titulo"] = "veterano"
+	# o personagem do convidado vem da conta dele: Batedor nível 5, escolhido na tela principal
+	Save.account["oficio"] = "batedor"
+	Save.account["progresso"] = {"batedor": {"xp": load("res://scripts/progressao.gd").xp_total(5), "arvore": []}}
 	get_tree().create_timer(140.0, true, false, true).timeout.connect(func():
 		print("COOP CLIENTE FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -88,9 +91,7 @@ func apertar(trecho: String) -> bool:
 func _run() -> void:
 	var p = main.player
 	check(Rede.cliente() and main.semente == Rede.semente, "convidado monta o mundo com a semente do anfitrião")
-	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("ofício"), 15.0), "menu de ofício chega do anfitrião")
-	check(apertar("Batedor"), "escolher Batedor")
-	check(await ate(func(): return p.oficio == "batedor", 10.0), "ofício volta na fotografia do mundo")
+	check(await ate(func(): return p.oficio == "batedor" and p.nivel == 5, 15.0), "o convidado entra com o personagem da conta dele (Batedor nível 5)")
 	main.menu.close()
 	check(await ate(func(): return not main.ultima_foto_lenta.is_empty(), 5.0), "fotografia lenta chega")
 	var f: Dictionary = main.ultima_foto_lenta
@@ -183,16 +184,15 @@ func _run() -> void:
 	check(String(Save.account.get("casa", {}).get("modelo", "")) == "barraca", "casa fica na conta do convidado")
 	main.casas.pedir("movel", ["barril", Vector3(3, 0, 28), 0.0])
 	check(await ate(func(): return main.casas.casa_de(Rede.meu_id())["moveis"].size() == 1, 10.0), "móvel do convidado")
-	# talentos: o ponto chega do anfitrião; aprende no Altar
-	check(await ate(func(): return p.talento_livres() == 1, 10.0), "ponto de talento chega ao convidado")
+	# XP chega do anfitrião e a árvore abre pelo Altar, na tela do convidado
+	var P = main.ProgressaoScript
+	check(await ate(func(): return P.xp_de("batedor") > P.xp_total(5), 15.0), "XP do anfitrião chega à conta do convidado")
 	p.global_position = main.altar.global_position + Vector3(0, 0.5, 1.2)
 	await wait(0.5)
 	p._interagir()
-	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Altar dos Ofícios", 10.0), "Altar abre no convidado")
-	check(apertar("Talentos de"), "abrir os talentos")
-	check(await ate(func(): return main.menu.title_label.text.begins_with("Talentos de"), 10.0), "árvore de talentos chega do anfitrião")
-	check(apertar("aprender"), "aprender o primeiro talento")
-	check(await ate(func(): return p.talentos.get("batedor", ["", 0])[1] == 1, 10.0), "talento do convidado volta do anfitrião")
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Árvore de habilidades", 10.0), "Altar abre a árvore do convidado")
+	check(apertar("aprender Braço Firme"), "aprender o primeiro nó")
+	check(await ate(func(): return p.arvore == ["c1"] and Array(Save.account["progresso"]["batedor"]["arvore"]) == ["c1"], 10.0), "a árvore fica na conta do convidado")
 	main.menu.close()
 	# Serraria do anfitrião aparece aqui e rende para o estoque de todos
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").any(func(s_c): return s_c.kind == "serraria"), 15.0), "Serraria do anfitrião aparece no convidado")

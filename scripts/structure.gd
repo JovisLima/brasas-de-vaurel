@@ -198,6 +198,12 @@ func _produzir(delta: float) -> void:
 		return
 	var pd: Dictionary = Game.PRODUTORAS[kind]
 	prod_t = _intervalo_producao()
+	# cada produtora precisa de um morador resgatado trabalhando nela
+	var com_gente: bool = main.produtora_tem_morador(self)
+	if placa != null:
+		placa.text = "%s  ·  +%d %s" % [pd["nome"], qtd_produzida(), pd["recurso"]] if com_gente else "%s  ·  parada: falta um morador" % pd["nome"]
+	if not com_gente:
+		return
 	Game.add(String(pd["recurso"]), qtd_produzida())
 	Fx.float_text(global_position + Vector3(0, 3.0, 0), "+%d %s" % [qtd_produzida(), pd["recurso"]], Color(0.85, 0.65, 0.4) if kind == "serraria" else Color(0.8, 0.82, 0.88))
 
