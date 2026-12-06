@@ -109,6 +109,8 @@ var _salvar_t := 0.0
 var _sujo := false
 ## Convidado: o que já mandou ao anfitrião ("oficio|nivel|arvore") e se ele já aceitou o ofício.
 var _enviado := ""
+## XP do fim da temporada que cada jogador ganhou (noites, colossos e vitória), para a tela do fim.
+var bonus_fim := 0
 var _oficio_enviado := ""
 var _confirmado := false
 
@@ -270,6 +272,8 @@ func dar_xp(p, qtd: float) -> void:
 	var n := int(round(qtd * mult()))
 	if n <= 0:
 		return
+	# soma da temporada, para a tela do fim (fim_temporada.gd)
+	p.set_meta("xp_temporada", int(p.get_meta("xp_temporada", 0)) + n)
 	if p == main.player:
 		ganhar(n)
 	elif p.remoto:
@@ -309,6 +313,7 @@ func mult() -> float:
 ## XP do fim da temporada: noites, colossos e a vitória.
 func fim_de_temporada(venceu: bool, noites: int, colossos: int) -> void:
 	var total := noites * int(XP["noite_fim"]) + colossos * int(XP["colosso_fim"]) + (int(XP["vitoria"]) if venceu else 0)
+	bonus_fim = int(round(total * mult()))
 	var antes_estado: String = main.state
 	var antes_preparo: bool = main.preparo
 	main.state = "playing"

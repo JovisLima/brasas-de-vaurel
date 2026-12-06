@@ -14,6 +14,7 @@ const RuinasScript = preload("res://scripts/ruinas.gd")
 const LobbyScript = preload("res://scripts/lobby.gd")
 const MascotesScript = preload("res://scripts/mascotes.gd")
 const DiarioScript = preload("res://scripts/diario.gd")
+const PaisagemSonoraScript = preload("res://scripts/paisagem_sonora.gd")
 const ProgressaoScript = preload("res://scripts/progressao.gd")
 const DropsScript = preload("res://scripts/drops.gd")
 const ConquistasScript = preload("res://scripts/conquistas.gd")
@@ -218,6 +219,8 @@ var lobby
 var mascotes
 ## Diário da temporada (ver diario.gd).
 var diario
+## Sino do anoitecer e música que sobe com o colosso (ver paisagem_sonora.gd).
+var paisagem_sonora
 ## Nível do personagem, XP e árvore de habilidades (ver progressao.gd).
 var progressao
 ## Brasa e orbes de XP no chão (ver drops.gd).
@@ -469,6 +472,9 @@ func _ready() -> void:
 	diario = DiarioScript.new()
 	diario.main = self
 	add_child(diario)
+	paisagem_sonora = PaisagemSonoraScript.new()
+	paisagem_sonora.main = self
+	add_child(paisagem_sonora)
 	progressao = ProgressaoScript.new()
 	progressao.main = self
 	add_child(progressao)

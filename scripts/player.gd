@@ -7,6 +7,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
 const Progressao = preload("res://scripts/progressao.gd")
+const PaisagemSonora = preload("res://scripts/paisagem_sonora.gd")
 
 const SPEED := 7.5
 const GRAVITY := 22.0
@@ -439,7 +440,7 @@ func _processo_remoto(delta: float) -> void:
 		Modelos.tocar(modelo, anim_rede)
 
 
-## Passos: um a cada ~1,7 m andados no chão. Pedra, sal, gelo e cânion soam duros; o resto, terra.
+## Passos: um a cada ~1,7 m andados no chão. O som depende do chão (neve, areia, folhas, madeira... ver paisagem_sonora.gd).
 ## O próprio jogador ouve baixinho; os outros, pela posição no mundo.
 var _passo_ultimo := Vector3.INF
 func _passos() -> void:
@@ -456,13 +457,7 @@ func _passos() -> void:
 	if d < (1.7 if dash_left <= 0.0 else 0.9):
 		return
 	_passo_ultimo = p
-	var pl = main.plateau_at(p)
-	var duro: bool = pl != null and String(pl.get("bioma", "")) in ["pedreira", "salinas", "canion", "gelo"] and Util.flat_dist(p, Vector3.ZERO) > main.MURO_RAIO
-	var som := "passo_pedra" if duro else "passo_terra"
-	if remoto:
-		Fx.play_em(som, p, -6.0, 0.1)
-	else:
-		Fx.play(som, -13.0, 0.1)
+	PaisagemSonora.passo(main, p, remoto)
 
 
 func anim_atual() -> String:
@@ -583,8 +578,10 @@ func _attack(forte: bool = false) -> void:
 	if Rede.cliente():
 		# o golpe é calculado pelo anfitrião; aqui só a animação, o som e a sensação do acerto
 		Rede.acao.rpc_id(1, "atacar", [facing, forte])
-		if not _alvos_no_arco(reach_max, forte).is_empty():
+		var alvos_cli := _alvos_no_arco(reach_max, forte)
+		if not alvos_cli.is_empty():
 			_sentir_golpe(forte)
+			PaisagemSonora.acerto(alvos_cli, forte, global_position, false)
 		return
 
 	var hit_enemy := false
@@ -622,6 +619,7 @@ func _attack(forte: bool = false) -> void:
 			Fx.play_em("impacto", global_position, 0.0)
 		else:
 			Fx.play("impacto", 3.0 if forte else 0.0)
+		PaisagemSonora.acerto(acertos, forte, global_position, remoto)
 		if not remoto:
 			_sentir_golpe(forte)
 		_habilidade_depois(acertos, dmg)
