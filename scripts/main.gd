@@ -47,6 +47,7 @@ const MoradoresScript = preload("res://scripts/moradores.gd")
 const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
 const CenasScript = preload("res://scripts/cenas.gd")
 const ModoFotoScript = preload("res://scripts/modo_foto.gd")
+const Visual = preload("res://scripts/visual.gd")
 const TesteDevScript = preload("res://scripts/teste_dev.gd")
 const ImpactosScript = preload("res://scripts/impactos.gd")
 
@@ -557,6 +558,22 @@ func _build_environment() -> void:
 	env.fog_density = 0.0025
 	env.fog_height = -2.0
 	env.fog_height_density = 0.15
+	if Visual.ligado:
+		# brilho nas brasas e no que tem luz própria, sombra de contato nos cantos e cores mais quentes
+		env.glow_enabled = true
+		env.glow_intensity = 0.5
+		env.glow_strength = 0.9
+		env.glow_bloom = 0.0
+		env.glow_hdr_threshold = 1.1
+		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+		env.ssao_enabled = true
+		env.ssao_radius = 1.4
+		env.ssao_intensity = 1.6
+		env.ssao_light_affect = 0.15
+		env.adjustment_saturation = 1.2
+		env.adjustment_contrast = 1.1
+		env.adjustment_color_correction = _correcao_de_cor()
+		env.fog_aerial_perspective = 0.35
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -582,6 +599,20 @@ func _build_environment() -> void:
 	add_child(mist)
 	mist_node = mist
 	_montar_nevoa_que_sobe()
+
+
+## Curva de cor do visual estilizado: sombras puxadas para o lilás e luzes para o âmbar,
+## como na arte de Vaurel.
+func _correcao_de_cor() -> GradientTexture1D:
+	var g := Gradient.new()
+	g.set_color(0, Color(0.05, 0.03, 0.09))
+	g.add_point(0.35, Color(0.33, 0.29, 0.36))
+	g.add_point(0.7, Color(0.74, 0.7, 0.64))
+	g.set_color(g.get_point_count() - 1, Color(1.0, 0.97, 0.9))
+	var t := GradientTexture1D.new()
+	t.gradient = g
+	t.width = 256
+	return t
 
 
 func _montar_nevoa_que_sobe() -> void:
@@ -1064,7 +1095,7 @@ func _decorate() -> void:
 	# capim e flores dentro da vila
 	var miudos_vila := ["natureza/grass", "natureza/grass_large", "natureza/grass_leafs", "natureza/flower_redA", "natureza/flower_yellowB", "natureza/flower_purpleA", "natureza/plant_bushSmall"]
 	var por_modelo := {}
-	for k in 300:
+	for k in (560 if Visual.ligado else 300):
 		var a := rng.randf() * TAU
 		var d := sqrt(rng.randf()) * (PLATEAU_RADIUS + 10.0)
 		var pos := Vector3(cos(a) * d, 0, sin(a) * d)
@@ -1112,6 +1143,24 @@ func _decorate() -> void:
 				continue
 			var lista2: Array = b["miudos"]
 			_juntar(por_modelo, [lista2[rng.randi() % lista2.size()], tinta], pos, rng.randf_range(2.2, 3.6))
+	# mais miudezas no chão (capim alto, flores, pedrinhas) para a terra não parecer lisa
+	if Visual.ligado:
+		for k in int(area_total * 0.03):
+			var a := rng.randf() * TAU
+			var d := sqrt(rng.randf()) * (MAPA_RAIO - 3.0)
+			if d < PLATEAU_RADIUS + 4.0:
+				continue
+			var pos := Vector3(cos(a) * d, 0, sin(a) * d)
+			var pl = plateau_at(pos)
+			if pl == null or dist_trilha(pos) < 2.6 or em_lago(pos, 0.6):
+				continue
+			var b: Dictionary = BIOMAS[pl["bioma"]]
+			if not b.has("miudos"):
+				continue
+			var lista3: Array = b["miudos"].filter(func(m): return not String(m).contains("tree") and not String(m).contains("stump") and not String(m).contains("cactus"))
+			if lista3.is_empty():
+				continue
+			_juntar(por_modelo, [lista3[rng.randi() % lista3.size()], b.get("tinta", Color.WHITE)], pos, rng.randf_range(2.0, 3.4))
 	# penhascos na beira do mapa (menos nas pontas das trilhas, que não chegam lá)
 	var passos := int(TAU * MAPA_RAIO / 7.0)
 	for k in passos:
@@ -2669,6 +2718,7 @@ func _open_options(back: Callable) -> void:
 		_opt("Números de dano: %s" % ("sim" if s.get("numeros", true) else "não"), true, _change_setting.bind("numeros", back)),
 		_opt("Cenas de abertura e final: %s" % ("sim" if s.get("cenas", true) else "não"), true, _change_setting.bind("cenas", back)),
 		_opt("Nomes no mundo: %s" % ("sempre" if s.get("placas_sempre", false) else "só por perto"), true, _change_setting.bind("placas_sempre", back)),
+		_opt("Visual estilizado (vale ao reiniciar o jogo): %s" % ("sim" if s.get("visual", true) else "não"), true, _change_setting.bind("visual", back)),
 		_opt("Modo de teste (tudo liberado, menu F1): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Tamanho do texto e da interface: %d%%" % int(s.get("texto", 100)), true, _change_setting.bind("texto", back)),
 		_opt("Controles e teclas  →", true, _open_controles.bind(back)),
@@ -2726,7 +2776,7 @@ func _change_setting(key: String, back: Callable) -> void:
 	Fx.play("bau")
 	_open_options(back)
 	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "cenas", "placas_sempre", "tudo_liberado", "texto"].find(key)
+	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "cenas", "placas_sempre", "visual", "tudo_liberado", "texto"].find(key)
 	var btn: Button = menu.list.get_child(idx)
 	btn.call_deferred("grab_focus")
 

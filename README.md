@@ -108,6 +108,18 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.73: visual estilizado (menos "low-poly de cor lisa")
+
+`scripts/visual.gd` muda o visual com os mesmos modelos CC0, tudo feito em código:
+- **Luz em faixas** (toon) e borda clara contra a luz em todos os materiais. Os pacotes vinham marcados como metal, o que escurecia tudo; agora o tom é ajustado na mão.
+- **Pincelada** nas cores lisas: uma textura de ruído feita no jogo, projetada pelo mundo, dá variação de tom como pintura à mão.
+- **Contorno** escuro fino nos personagens e monstros.
+- **Luz e pós-processamento:** brilho nas brasas e luzes, oclusão de ambiente (no Forward+), perspectiva aérea na névoa e curva de cor com sombras lilás e luzes âmbar.
+- **Mais miudezas no chão** (capim, flores, pedrinhas) pelos biomas e dentro da vila.
+- **Opções > Visual estilizado:** desliga tudo isso, vale ao reiniciar o jogo.
+
+Fotos de antes e depois: `tests/fotos_visual.tscn` (`-- <pasta> antes|depois`).
+
 ## Protótipo 0.72: níveis visíveis no Sino-Brasa e nos portões
 
 - **Sino-Brasa:** no nível 2 ganha dois braseiros na frente. No nível 3 ganha estandartes de Vaurel nos lados e uma coroa de brasas girando sobre o telhado.

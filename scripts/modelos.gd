@@ -3,6 +3,7 @@
 extends RefCounted
 
 const RAIZ := "res://assets/modelos/"
+const Visual = preload("res://scripts/visual.gd")
 const ANIMACOES := ["idle", "walk", "run", "attack", "death", "punch"]
 ## Altura do personagem-padrão no arquivo (em pé, antes da escala).
 const ALTURA_BASE := 3.76
@@ -14,7 +15,13 @@ static var _peles := {}
 
 static func cena(caminho: String) -> PackedScene:
 	if not _cenas.has(caminho):
-		_cenas[caminho] = load(RAIZ + caminho + ".glb")
+		var c: PackedScene = load(RAIZ + caminho + ".glb")
+		_cenas[caminho] = c
+		# os materiais são do arquivo e valem para todas as cópias: estiliza uma vez só
+		if Visual.ligado and not caminho.begins_with("personagens/"):
+			var tmp := c.instantiate()
+			Visual.estilizar_no(tmp)
+			tmp.free()
 	return _cenas[caminho]
 
 
@@ -92,6 +99,8 @@ static func personagem(parent: Node3D, corpo: String, pele: String, altura: floa
 		m.albedo_color = tinta
 		m.roughness = 0.9
 		mi.material_override = m
+		Visual.estilizar(m, false)
+		Visual.contornar(n)
 	var ap := AnimationPlayer.new()
 	ap.name = "Anim"
 	n.add_child(ap)
@@ -125,6 +134,8 @@ static func monstro(parent: Node3D, arquivo: String, textura: String, altura: fl
 	if textura != "":
 		tex = load(RAIZ + "monstros/Textures/" + textura + "_Texture.png")
 	_vestir(n, tex, tinta)
+	Visual.estilizar_no(n, false)
+	Visual.contornar(n)
 	var ap := _achar_animador(n)
 	if ap != null:
 		for nome in ap.get_animation_list():
