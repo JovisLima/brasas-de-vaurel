@@ -17,7 +17,7 @@ func _ready() -> void:
 	Save.account.erase("casa")
 	Save.account.erase("resgatados")
 	Save.account.erase("bestiario")
-	get_tree().create_timer(150.0, true, false, true).timeout.connect(func():
+	get_tree().create_timer(260.0, true, false, true).timeout.connect(func():
 		print("COOP HOST FALHOU: tempo esgotado")
 		get_tree().quit(2))
 	var err := Rede.hospedar(PORTA)

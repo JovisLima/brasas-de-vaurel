@@ -18,10 +18,17 @@ static var _mar: ShaderMaterial
 
 
 ## Pesos das 8 camadas num ponto: os mesmos vizinhos e a mesma suavidade da cor do chão.
-static func pesos(main, p: Vector3) -> PackedFloat32Array:
+## `celula` (opcional) é o índice na grade do relevo, para usar o que ele já calculou.
+static func pesos(main, p: Vector3, celula: int = -1) -> PackedFloat32Array:
 	var w := PackedFloat32Array()
 	w.resize(8)
-	var dists: Array = main.dists_biomas(p)
+	var dists: Array = []
+	var rv = main.relevo
+	if celula >= 0 and rv != null and rv.cache_passo > 0:
+		for i in rv.cache_passo:
+			dists.append(rv.cache_dists[celula * rv.cache_passo + i])
+	else:
+		dists = main.dists_biomas(p)
 	var dmin := INF
 	for d in dists:
 		dmin = minf(dmin, d)
@@ -41,7 +48,7 @@ static func pesos(main, p: Vector3) -> PackedFloat32Array:
 	w[0] += vila
 	# fundo do mar: areia de sal, igual em todo o mar (sem divisa de bioma debaixo d'água)
 	if main.relevo != null and main.relevo.pronto:
-		var fundo := smoothstep(0.3, 1.0, main.relevo.mar(p))
+		var fundo := smoothstep(0.3, 1.0, main.relevo.cache_mar[celula] if celula >= 0 else main.relevo.mar(p))
 		if fundo > 0.0:
 			for i in 8:
 				w[i] *= 1.0 - fundo

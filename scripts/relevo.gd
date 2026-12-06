@@ -65,6 +65,14 @@ var ilhas: Array = []
 ## Ilhotas: [{"id": "ilhota<k>", "centro", "raio", "formas", "tipo" (bau, ninho, segredo), "nome"}]. Não são terras (não têm bioma próprio):
 ## o chão delas é o da terra mais perto.
 var ilhotas: Array = []
+## Guardados na passada da grade (o chão pintado reaproveita, em vez de calcular tudo de novo):
+## distâncias de cada célula às regiões e quanto ela é mar.
+var cache_dists := PackedFloat32Array()
+var cache_mar := PackedFloat32Array()
+var cache_passo := 0
+var _celula := -1
+## terras + ilhotas (montado uma vez: somar os dois arrays a cada ponto custa caro).
+var _todas: Array = []
 var _semente := 0
 
 
@@ -158,10 +166,20 @@ func montar(trilhas: Array, lagos: Array) -> void:
 	n = int(ceil((main.MAPA_RAIO + 8.0) / PASSO))
 	lado = 2 * n + 1
 	alturas.resize(lado * lado)
+	cache_passo = main.plateaus.size() - 1
+	cache_dists.resize(lado * lado * cache_passo)
+	cache_mar.resize(lado * lado)
 	for iz in lado:
 		for ix in lado:
 			var p := Vector3((ix - n) * PASSO, 0.0, (iz - n) * PASSO)
-			alturas[iz * lado + ix] = _final(p)
+			_celula = iz * lado + ix
+			# os cantos da grade, fora do círculo do mapa, nunca são lidos (altura() para na beira)
+			if Vector2(p.x, p.z).length() > main.MAPA_RAIO + 3.0 * PASSO + 8.0:
+				alturas[_celula] = MAR_FUNDO
+				cache_mar[_celula] = 1.0
+				continue
+			alturas[_celula] = _final(p)
+	_celula = -1
 	pronto = true
 
 
@@ -182,7 +200,7 @@ func _montar_terras() -> void:
 			formas.append([rs[idx[0]]["centro"], rs[idx[1]]["centro"], ILHA_RAIO_AREA, ILHA_RAIO_NINHO])
 		var terra := {"id": t["id"], "nome": t["nome"], "formas": formas, "regioes": idx, "ilha": t["id"] != "sino"}
 		terras.append(terra)
-	# ilhotas: de 4 a 6 dos lugares, sorteados pela semente
+	# ilhotas: de 4 a 6 dos lugares, sorteados pela semente (_todas é refeito no fim)
 	ilhotas.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%d:ilhotas" % _semente)
@@ -209,6 +227,7 @@ func _montar_terras() -> void:
 		var r: float = float(l[2]) + rng.randf_range(-2.0, 2.0)
 		ilhotas.append({"id": "ilhota%d" % k, "centro": c, "raio": r, "formas": [[c, c, r, r]], "tipo": tipos[k], "nome": NOMES_ILHOTA[tipos[k]]})
 
+	_todas = terras + ilhotas
 
 func _montar_ilhas() -> void:
 	var rs: Array = main.regioes
@@ -240,7 +259,7 @@ func _costa_info(p: Vector3) -> Vector2:
 	var d1 := INF
 	var d2 := INF
 	var r1 := 60.0
-	for t in terras + ilhotas:
+	for t in _todas:
 		var dr := _dist_raio(p, t)
 		if dr.x < d1:
 			d2 = d1
@@ -409,6 +428,9 @@ func _do_bioma(b: String, p: Vector3, r: float) -> float:
 func _bruta(p: Vector3) -> float:
 	var r := Vector2(p.x, p.z).length()
 	var dists: Array = dists_biomas(p)
+	if _celula >= 0:
+		for i in dists.size():
+			cache_dists[_celula * cache_passo + i] = dists[i]
 	var dmin := INF
 	for d in dists:
 		dmin = minf(dmin, d)
@@ -493,6 +515,8 @@ func _final(p: Vector3) -> float:
 			var alvo := MAR_NIVEL + 3.5 + 4.0 * (1.0 - smoothstep(0.0, r, d)) + 1.5 * _morros.get_noise_2d(p.x, p.z)
 			h = lerpf(h, alvo, 1.0 - smoothstep(r * 0.6, r + 24.0, d))
 	var km := mar(p)
+	if _celula >= 0:
+		cache_mar[_celula] = km
 	if km > 0.0:
 		# fundo do mar; no caminho dos colossos, um vau mais raso e com subida suave
 		var fundo := MAR_FUNDO

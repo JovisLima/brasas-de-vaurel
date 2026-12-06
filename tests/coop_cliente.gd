@@ -21,7 +21,7 @@ func _ready() -> void:
 	Save.account["pintura"] = "pintura_cobre"
 	Save.account["lascas"] = 0
 	Save.account["titulo"] = "veterano"
-	get_tree().create_timer(140.0, true, false, true).timeout.connect(func():
+	get_tree().create_timer(240.0, true, false, true).timeout.connect(func():
 		print("COOP CLIENTE FALHOU: tempo esgotado")
 		get_tree().quit(2))
 	if Rede.semente == 0:
