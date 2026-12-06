@@ -13,15 +13,20 @@ const VILA_BORDA := 39.0
 const VILA_QUEDA := 6.0
 ## A passarela do portão principal segue no alto até esta distância do centro e depois desce.
 const PASSARELA_ATE := 58.0
-const PASSARELA_DESCE := 105.0
+const PASSARELA_DESCE := 84.0
 ## As outras estradas da vila descem do alto da chapada até esta distância.
 const RAMPA_DE := 34.0
-const RAMPA_ATE := 80.0
-## Ilhas: os ninhos destes biomas ficam do outro lado de um braço de mar (só de balsa ou pela
-## Pedra-Portal). Os colossos atravessam a vau, pelo raso da trilha.
-const ILHAS_BIOMAS := ["gelo", "cinzas"]
-const ILHA_RAIO := 66.0
-const MAR_LARGURA := 26.0
+const RAMPA_ATE := 70.0
+## Terras: o mapa é um mar com cinco terras (main.TERRAS), cada uma com no máximo dois biomas.
+## A Terra do Sino (vila e Campina) é a de partida; as outras são ilhas, só de balsa ou pela
+## Pedra-Portal. Os colossos atravessam a vau, pelo raso das trilhas.
+## Raio da Terra do Sino em volta da vila (as rampas e a passarela acabam antes da água).
+const SINO_RAIO := 96.0
+## Raio das ilhas: do lado da região de dentro e do lado do ninho.
+const ILHA_RAIO_AREA := 42.0
+const ILHA_RAIO_NINHO := 58.0
+## Quanto o ruído mexe na linha da costa (metros).
+const COSTA_RUIDO := 12.0
 const MAR_NIVEL := -16.0
 const MAR_FUNDO := -21.0
 
@@ -45,7 +50,10 @@ var _cristas: FastNoiseLite
 var _borda: FastNoiseLite
 var _tufos: FastNoiseLite
 var _costa: FastNoiseLite
-## Ilhas: [{"bioma", "centro", "nome", "trilha": [de, ate]}].
+## Terras: [{"id", "nome", "formas": [[a, b, raio_a, raio_b]], "regioes": [índices], "ilha": bool}].
+var terras: Array = []
+## Ilhas (as terras fora a do Sino): [{"id", "bioma", "centro", "nome", "trilha": [de, ate]}],
+## onde a trilha é a que cruza o mar vindo do lado da vila (onde ficam os cais da balsa).
 var ilhas: Array = []
 
 
@@ -101,6 +109,9 @@ func montar(trilhas: Array, lagos: Array) -> void:
 			cinzas = r
 	if cinzas != null:
 		vulcao = (cinzas["dir"] as Vector3) * (main.MAPA_RAIO - 34.0)
+	terras.clear()
+	ilhas.clear()
+	_montar_terras()
 	# altura de cada região no meio (o acampamento e o baú ficam num chão plano)
 	_regioes.clear()
 	_trilhas.clear()
@@ -125,14 +136,7 @@ func montar(trilhas: Array, lagos: Array) -> void:
 	for l in lagos:
 		_lagos.append([l[0], float(l[1]), _sem_lagos(l[0])])
 	# ilhas (depois das trilhas: o mar corta a trilha, que vira um vau)
-	ilhas.clear()
-	for r in main.regioes:
-		if r.has("ninho") and ILHAS_BIOMAS.has(String(r["bioma"])):
-			var trilha = null
-			for t in _trilhas:
-				if Util.flat_dist(t["ate"], r["centro"]) < 12.0:
-					trilha = [t["de"], t["ate"]]
-			ilhas.append({"bioma": r["bioma"], "centro": r["centro"], "nome": r["nome"], "trilha": trilha})
+	_montar_ilhas()
 	# grade
 	n = int(ceil((main.MAPA_RAIO + 8.0) / PASSO))
 	lado = 2 * n + 1
@@ -142,6 +146,90 @@ func montar(trilhas: Array, lagos: Array) -> void:
 			var p := Vector3((ix - n) * PASSO, 0.0, (iz - n) * PASSO)
 			alturas[iz * lado + ix] = _final(p)
 	pronto = true
+
+
+func _montar_terras() -> void:
+	var rs: Array = main.regioes
+	for t in main.TERRAS:
+		var formas: Array = []
+		var idx: Array = t["regioes"]
+		if t["id"] == "sino":
+			formas.append([Vector3.ZERO, Vector3.ZERO, SINO_RAIO, SINO_RAIO])
+			for i in idx:
+				formas.append([Vector3.ZERO, rs[i]["centro"], 52.0, 46.0])
+		elif idx.size() == 1:
+			formas.append([rs[idx[0]]["centro"], rs[idx[0]]["centro"], ILHA_RAIO_NINHO, ILHA_RAIO_NINHO])
+		else:
+			formas.append([rs[idx[0]]["centro"], rs[idx[1]]["centro"], ILHA_RAIO_AREA, ILHA_RAIO_NINHO])
+		var terra := {"id": t["id"], "nome": t["nome"], "formas": formas, "regioes": idx, "ilha": t["id"] != "sino"}
+		terras.append(terra)
+
+
+func _montar_ilhas() -> void:
+	var rs: Array = main.regioes
+	for terra in terras:
+		if not terra["ilha"]:
+			continue
+		# a região da ilha mais perto da vila e a trilha que chega nela vinda de outra terra
+		var perto: Dictionary = rs[terra["regioes"][0]]
+		var trilha = null
+		for tr in _trilhas:
+			if Util.flat_dist(tr["ate"], perto["centro"]) < 14.0 and terra_de(tr["de"]) != terra:
+				trilha = [tr["de"], tr["ate"]]
+		ilhas.append({"id": terra["id"], "bioma": terra["id"], "centro": rs[terra["regioes"][-1]]["centro"], "nome": terra["nome"], "trilha": trilha})
+
+
+## Distância até a costa de uma terra (negativa dentro dela), com o ruído do litoral.
+func dist_terra(p: Vector3, terra: Dictionary) -> float:
+	return _dist_formas(p, terra) + COSTA_RUIDO * _costa.get_noise_2d(p.x, p.z)
+
+
+func _dist_formas(p: Vector3, terra: Dictionary) -> float:
+	var q := Vector2(p.x, p.z)
+	var d := INF
+	for f in terra["formas"]:
+		var a := Vector2(f[0].x, f[0].z)
+		var b := Vector2(f[1].x, f[1].z)
+		var ab := b - a
+		var u := 0.0
+		if ab.length_squared() > 0.01:
+			u = clampf((q - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		d = minf(d, q.distance_to(a + ab * u) - lerpf(float(f[2]), float(f[3]), u))
+	return d
+
+
+## A terra mais perto do ponto (a do lado do mar em que ele está).
+func terra_de(p: Vector3) -> Dictionary:
+	var melhor := {}
+	var dmin := INF
+	for t in terras:
+		var d := dist_terra(p, t)
+		if d < dmin:
+			dmin = d
+			melhor = t
+	return melhor
+
+
+## Distância (com a divisa torcida) de um ponto a cada região (plateaus[1..]); as regiões de outra
+## terra ficam bem longe, para cada terra mostrar só os seus biomas.
+func dists_biomas(p: Vector3) -> Array:
+	var pw := torcer(p)
+	var permitidas: Array = terra_de(p).get("regioes", []) if not terras.is_empty() else []
+	var r: Array = []
+	for i in range(1, main.plateaus.size()):
+		var d := Util.flat_dist(pw, main.plateaus[i]["centro"])
+		if not permitidas.is_empty() and not permitidas.has(i - 1):
+			d += 400.0
+		r.append(d)
+	return r
+
+
+## Distância até a costa mais perto (negativa em terra).
+func dist_costa(p: Vector3) -> float:
+	var dmin := INF
+	for t in terras:
+		dmin = minf(dmin, _dist_formas(p, t))
+	return dmin + COSTA_RUIDO * _costa.get_noise_2d(p.x, p.z)
 
 
 ## Nível da água de cada lago (a superfície).
@@ -192,34 +280,23 @@ func no_alto(p: Vector3) -> bool:
 
 ## Quanto um ponto é mar (0 = terra, 1 = mar aberto), com litoral torcido.
 func mar(p: Vector3) -> float:
-	var k := 0.0
-	for il in ilhas:
-		var d := _dist_costa(p, il["centro"])
-		if d < ILHA_RAIO - 10.0 or d > ILHA_RAIO + MAR_LARGURA + 10.0:
-			continue
-		k = maxf(k, smoothstep(ILHA_RAIO - 8.0, ILHA_RAIO + 4.0, d) * (1.0 - smoothstep(ILHA_RAIO + MAR_LARGURA - 4.0, ILHA_RAIO + MAR_LARGURA + 8.0, d)))
-	return k
+	if terras.is_empty():
+		return 0.0
+	return smoothstep(-8.0, 4.0, dist_costa(p))
 
 
 ## Está na água do mar (com folga em metros para fora da linha da costa)?
 func no_mar(p: Vector3, folga: float = 0.0) -> bool:
-	for il in ilhas:
-		var d := _dist_costa(p, il["centro"])
-		if d > ILHA_RAIO - 1.0 - folga and d < ILHA_RAIO + MAR_LARGURA + 1.0 + folga:
-			return true
-	return false
+	return not terras.is_empty() and dist_costa(p) > -1.0 - folga
 
 
-## Ilha de que lado do mar fica o ponto (ou null se é o lado do continente).
+## Ilha de que lado do mar fica o ponto (ou null se é a Terra do Sino).
 func ilha_de(p: Vector3):
+	var t := terra_de(p)
 	for il in ilhas:
-		if _dist_costa(p, il["centro"]) < ILHA_RAIO + MAR_LARGURA * 0.5:
+		if il["id"] == t.get("id", ""):
 			return il
 	return null
-
-
-func _dist_costa(p: Vector3, c: Vector3) -> float:
-	return Util.flat_dist(p, c) + 17.0 * _costa.get_noise_2d(p.x, p.z)
 
 
 ## Altura de um bioma num ponto, antes de juntar com os vizinhos.
@@ -252,13 +329,10 @@ func _do_bioma(b: String, p: Vector3, r: float) -> float:
 
 ## Mistura dos biomas vizinhos (com a divisa torcida) e o vulcão.
 func _bruta(p: Vector3) -> float:
-	var pw := torcer(p)
 	var r := Vector2(p.x, p.z).length()
-	var dists: Array = []
+	var dists: Array = dists_biomas(p)
 	var dmin := INF
-	for i in range(1, main.plateaus.size()):
-		var d := Util.flat_dist(pw, main.plateaus[i]["centro"])
-		dists.append(d)
+	for d in dists:
 		dmin = minf(dmin, d)
 	var h := 0.0
 	var total := 0.0
@@ -337,15 +411,15 @@ func _final(p: Vector3) -> float:
 	if km > 0.0:
 		# fundo do mar; no caminho dos colossos, um vau mais raso e com subida suave
 		var fundo := MAR_FUNDO
-		for il in ilhas:
-			if il["trilha"] == null:
-				continue
-			var a := Vector2(il["trilha"][0].x, il["trilha"][0].z)
-			var b := Vector2(il["trilha"][1].x, il["trilha"][1].z)
+		var q := Vector2(p.x, p.z)
+		for t in _trilhas:
+			var a := Vector2(t["de"].x, t["de"].z)
+			var b := Vector2(t["ate"].x, t["ate"].z)
 			var ab := b - a
-			var q := Vector2(p.x, p.z)
 			var u := clampf((q - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
 			var s := q.distance_to(a + ab * u)
+			if s > main.LARGURA_TRILHA + 7.0:
+				continue
 			fundo = lerpf(fundo, MAR_NIVEL - 1.6, 1.0 - smoothstep(main.LARGURA_TRILHA, main.LARGURA_TRILHA + 7.0, s))
 		h = lerpf(h, minf(h, fundo), km)
 	for l in _lagos:

@@ -520,8 +520,8 @@ func _run() -> void:
 	var dir := Vector3(cos(a), 0, sin(a))
 	p.global_position = dir * 70.0 + Vector3(0, main.altura(dir * 70.0) + 1.0, 0)
 	await wait(0.5)
-	check(p.global_position.y > main.altura(p.global_position) - 1.0, "a terra é contínua entre a vila e as regiões")
-	check(main.plateau_at(p.global_position) != null and main.plateau_at(p.global_position)["nome"] == "Bosque Alto", "a trilha do nordeste leva ao Bosque Alto")
+	check(p.global_position.y > main.altura(p.global_position) - 1.0, "a Terra do Sino é contínua da vila até a beira do mar")
+	check(main.plateau_at(dir * 160.0) != null and main.plateau_at(dir * 160.0)["nome"] == "Bosque Alto", "a trilha do nordeste, depois do mar, chega ao Bosque Alto")
 	check(main.plateau_at(Vector3(main.MAPA_RAIO + 5.0, 0, 0)) == null and main.plateau_at(main.lagos[0][0]) == null, "fora do mapa e dentro do lago não é chão")
 	check(not main.try_build("muro", main.lagos[0][0], Vector3.FORWARD, p, true), "não dá para construir na água")
 	for fx_n in 30:
@@ -1637,10 +1637,10 @@ func _run() -> void:
 	var raio0: float = main.raio_nevoa
 	var rec_longe = null
 	for r in get_tree().get_nodes_in_group("recursos"):
-		if Util.flat_dist(r.global_position, Vector3.ZERO) > 180.0 and not r.engolido:
+		if Util.flat_dist(r.global_position, Vector3.ZERO) > 250.0 and not r.engolido:
 			rec_longe = r
 			break
-	var engolidas: Array = main.avancar_nevoa(150.0)
+	var engolidas: Array = main.avancar_nevoa(215.0)
 	check(engolidas.size() == 4 and rec_longe != null and rec_longe.engolido and not rec_longe.is_in_group("hittable"), "névoa engole os 4 ninhos e os recursos de lá (%s)" % ", ".join(engolidas))
 	var vida_n: float = p.health
 	p.global_position = Vector3(0, 1, 160)
