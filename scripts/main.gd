@@ -51,6 +51,7 @@ const Visual = preload("res://scripts/visual.gd")
 const VilaArteScript = preload("res://scripts/vila_arte.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
+const TravessiaScript = preload("res://scripts/travessia.gd")
 const TesteDevScript = preload("res://scripts/teste_dev.gd")
 const ImpactosScript = preload("res://scripts/impactos.gd")
 
@@ -293,6 +294,8 @@ var lagos: Array = []
 var relevo
 ## Movimento no mapa (vulcão, cachoeira, folhas, vaga-lumes, pássaros). Ver vida_mapa.gd.
 var vida_mapa
+## Balsas e Pedras-Portal para as ilhas do outro lado do mar. Ver travessia.gd.
+var travessia
 ## Ninho de onde sobe o colosso desta noite (índice em NINHOS).
 var ninho_atual := -1
 var chests: Array = []
@@ -447,6 +450,10 @@ func _ready() -> void:
 	ruinas = RuinasScript.new()
 	ruinas.main = self
 	add_child(ruinas)
+	travessia = TravessiaScript.new()
+	travessia.main = self
+	add_child(travessia)
+	travessia.montar()
 	lobby = LobbyScript.new()
 	lobby.main = self
 	add_child(lobby)
@@ -853,6 +860,80 @@ func _montar_chao() -> void:
 	chao.add_child(parede)
 
 
+## Braço de mar em volta das ilhas: a água (malha só onde há mar) e uma barreira invisível na
+## camada de cenário (64), que segura jogadores, vigias e Enfumados. Os colossos (que só batem no
+## chão e nas construções) atravessam a vau.
+func _montar_mar() -> void:
+	if relevo.ilhas.is_empty():
+		return
+	var no := StaticBody3D.new()
+	no.name = "Mar"
+	no.collision_layer = 64
+	no.collision_mask = 0
+	no.set_meta("relevo", true)
+	add_child(no)
+	var passo: float = relevo.PASSO
+	var n: int = relevo.n
+	var lado: int = relevo.lado
+	var nivel: float = RelevoScript.MAR_NIVEL
+	var agua := PackedByteArray()
+	agua.resize(lado * lado)
+	for iz in lado:
+		for ix in lado:
+			var p := Vector3((ix - n) * passo, 0, (iz - n) * passo)
+			var i := iz * lado + ix
+			var molhado: bool = relevo.alturas[i] < nivel + 0.2 and relevo.mar(p) > 0.02
+			agua[i] = 1 if molhado else 0
+	# barreira na linha d'água: uma parede de pé em cada divisa entre ponto seco e molhado da grade
+	var faces := PackedVector3Array()
+	var baixo := nivel - 12.0
+	var alto := nivel + 14.0
+	for iz in range(0, lado - 1):
+		for ix in range(0, lado - 1):
+			var i := iz * lado + ix
+			var x := (ix - n) * passo
+			var z := (iz - n) * passo
+			# divisa com o vizinho da direita: parede em x + passo/2, ao longo de z
+			if agua[i] != agua[i + 1]:
+				var xm := x + passo * 0.5
+				faces.append_array([Vector3(xm, baixo, z - passo * 0.5), Vector3(xm, alto, z - passo * 0.5), Vector3(xm, alto, z + passo * 0.5),
+					Vector3(xm, baixo, z - passo * 0.5), Vector3(xm, alto, z + passo * 0.5), Vector3(xm, baixo, z + passo * 0.5)])
+			# divisa com o vizinho de baixo: parede em z + passo/2, ao longo de x
+			if agua[i] != agua[i + lado]:
+				var zm := z + passo * 0.5
+				faces.append_array([Vector3(x - passo * 0.5, baixo, zm), Vector3(x - passo * 0.5, alto, zm), Vector3(x + passo * 0.5, alto, zm),
+					Vector3(x - passo * 0.5, baixo, zm), Vector3(x + passo * 0.5, alto, zm), Vector3(x + passo * 0.5, baixo, zm)])
+	if not faces.is_empty():
+		var parede := ConcavePolygonShape3D.new()
+		parede.backface_collision = true
+		parede.set_faces(faces)
+		var cs := CollisionShape3D.new()
+		cs.shape = parede
+		no.add_child(cs)
+	# água: só os quadrados da grade com algum canto molhado, um pouco além da costa
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cont := 0
+	for iz in range(0, lado - 1):
+		for ix in range(0, lado - 1):
+			var i := iz * lado + ix
+			if agua[i] + agua[i + 1] + agua[i + lado] + agua[i + lado + 1] == 0:
+				continue
+			var x0 := (ix - n) * passo
+			var z0 := (iz - n) * passo
+			for c in [Vector2(x0, z0), Vector2(x0 + passo, z0), Vector2(x0, z0 + passo), Vector2(x0 + passo, z0), Vector2(x0 + passo, z0 + passo), Vector2(x0, z0 + passo)]:
+				st.set_normal(Vector3.UP)
+				st.add_vertex(Vector3(c.x, nivel, c.y))
+			cont += 1
+	if cont == 0:
+		return
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = ChaoScript.material_mar()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	no.add_child(mi)
+
+
 ## Cor de um ponto do chão: mistura suave dos biomas vizinhos, com manchas de ruído.
 func cor_do_chao(p: Vector3, ruido: FastNoiseLite = null) -> Color:
 	var dists: Array = []
@@ -905,6 +986,11 @@ func _trilha(de: Vector3, ate: Vector3) -> void:
 			st.set_normal(Vector3.UP)
 			st.add_vertex(q)
 	for k in passos:
+		# no vau (debaixo d'água) a trilha some
+		var c0 := de + frente * (comp * k / passos)
+		var c1 := de + frente * (comp * (k + 1) / passos)
+		if altura(c0) < RelevoScript.MAR_NIVEL + 0.3 or altura(c1) < RelevoScript.MAR_NIVEL + 0.3:
+			continue
 		var a := k * 2
 		for i in [a, a + 2, a + 1, a + 1, a + 2, a + 3]:
 			st.add_index(i)
@@ -919,7 +1005,8 @@ func _trilha(de: Vector3, ate: Vector3) -> void:
 	while k < comp - 4.0:
 		var pos := de + frente * k + lado * rng.randf_range(-1.6, 1.6)
 		pos.y = altura(pos)
-		pedras.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.6, 2.4)), pos))
+		if pos.y > RelevoScript.MAR_NIVEL + 0.3:
+			pedras.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.6, 2.4)), pos))
 		k += rng.randf_range(3.0, 6.0)
 	Modelos.multi(_no_relevo, "natureza/path_stone", pedras)
 	pontas.append(de)
@@ -1004,11 +1091,12 @@ func _disco_irregular(raio: float, semente_pos: Vector3) -> ArrayMesh:
 	return st.commit()
 
 
+## Está na água (lago ou mar)?
 func em_lago(pos: Vector3, folga: float = 0.0) -> bool:
 	for l in lagos:
 		if Util.flat_dist(pos, l[0]) < float(l[1]) + folga:
 			return true
-	return false
+	return relevo != null and relevo.no_mar(pos, folga)
 
 
 ## Poço de Névoa no meio do ninho: é dele que o colosso sobe.
@@ -1075,6 +1163,7 @@ func _build_world() -> void:
 	relevo = RelevoScript.new(self, semente)
 	relevo.montar(trilhas, specs_lagos)
 	_montar_chao()
+	_montar_mar()
 	_no_relevo = Node3D.new()
 	_no_relevo.name = "Relevo"
 	_no_relevo.set_meta("relevo", true)
@@ -1233,7 +1322,7 @@ func _scatter_resources() -> void:
 		placed.append(c.global_position)
 	for r in regioes:
 		placed.append(r["centro"])
-	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados():
 		placed.append(pr)
 	# dentro da muralha é a vila (casas e praça): árvores e pedras só do lado de fora
 	_scatter_on(Vector3.ZERO, MURO_RAIO + 2.5, PLATEAU_RADIUS - 3.0, {"madeira": 24, "pedra": 12}, placed)
@@ -1302,7 +1391,7 @@ func _decorate() -> void:
 		_marcar(n.global_position)
 	for n in [forge, altar, ilda, voz, tobias, pipa, quadro] + chests:
 		_marcar(n.global_position)
-	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados():
 		_marcar(pr)
 	# casas, bancas e torres da vila (vila_arte.gd)
 	for pv in vila_arte.pontos_ocupados():
@@ -2198,6 +2287,7 @@ func _nearest_station(who) -> Node3D:
 		stations.append(d)
 	stations.append_array(masmorra.estacoes())
 	stations.append_array(ruinas.estacoes())
+	stations.append_array(travessia.estacoes())
 	stations.append_array(lobby.estacoes())
 	stations.append_array(resgates.estacoes())
 	stations.append(pesca.fogueira)
@@ -2246,6 +2336,8 @@ func interact(who) -> void:
 		masmorra.interagir(who, st)
 	elif st != null and ruinas.eh_estacao(st):
 		ruinas.interagir(who, st)
+	elif st != null and travessia.eh_estacao(st):
+		travessia.interagir(who, st)
 	elif st != null and lobby.eh_estacao(st):
 		lobby.abrir(who, st)
 	elif st == pesca.fogueira:
@@ -2783,6 +2875,8 @@ func _update_hud() -> void:
 		hud.set_prompt("E: pescar na névoa")
 	elif st != null and ruinas.eh_estacao(st):
 		hud.set_prompt(ruinas.texto_prompt(st))
+	elif st != null and travessia.eh_estacao(st):
+		hud.set_prompt(travessia.texto_prompt(st))
 	elif st != null and lobby.eh_estacao(st):
 		hud.set_prompt(lobby.texto_prompt(st))
 	elif st != null and masmorra.eh_estacao(st):

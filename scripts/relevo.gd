@@ -17,6 +17,13 @@ const PASSARELA_DESCE := 105.0
 ## As outras estradas da vila descem do alto da chapada até esta distância.
 const RAMPA_DE := 34.0
 const RAMPA_ATE := 80.0
+## Ilhas: os ninhos destes biomas ficam do outro lado de um braço de mar (só de balsa ou pela
+## Pedra-Portal). Os colossos atravessam a vau, pelo raso da trilha.
+const ILHAS_BIOMAS := ["gelo", "cinzas"]
+const ILHA_RAIO := 66.0
+const MAR_LARGURA := 26.0
+const MAR_NIVEL := -16.0
+const MAR_FUNDO := -21.0
 
 var main
 var n := 0
@@ -37,6 +44,9 @@ var _mesas: FastNoiseLite
 var _cristas: FastNoiseLite
 var _borda: FastNoiseLite
 var _tufos: FastNoiseLite
+var _costa: FastNoiseLite
+## Ilhas: [{"bioma", "centro", "nome", "trilha": [de, ate]}].
+var ilhas: Array = []
 
 
 func _init(m, semente: int) -> void:
@@ -65,6 +75,10 @@ func _init(m, semente: int) -> void:
 	_tufos.seed = semente + 53
 	_tufos.frequency = 0.035
 	_tufos.fractal_octaves = 2
+	_costa = FastNoiseLite.new()
+	_costa.seed = semente + 67
+	_costa.frequency = 0.014
+	_costa.fractal_octaves = 2
 
 
 ## Ponto torcido por ruído: as divisas dos biomas ficam com contorno natural, não em linha reta.
@@ -110,6 +124,15 @@ func montar(trilhas: Array, lagos: Array) -> void:
 			rampas.append({"dir": dir, "topo": dir * (VILA_BORDA - 4.0), "pe": dir * (ate_r + 5.0)})
 	for l in lagos:
 		_lagos.append([l[0], float(l[1]), _sem_lagos(l[0])])
+	# ilhas (depois das trilhas: o mar corta a trilha, que vira um vau)
+	ilhas.clear()
+	for r in main.regioes:
+		if r.has("ninho") and ILHAS_BIOMAS.has(String(r["bioma"])):
+			var trilha = null
+			for t in _trilhas:
+				if Util.flat_dist(t["ate"], r["centro"]) < 12.0:
+					trilha = [t["de"], t["ate"]]
+			ilhas.append({"bioma": r["bioma"], "centro": r["centro"], "nome": r["nome"], "trilha": trilha})
 	# grade
 	n = int(ceil((main.MAPA_RAIO + 8.0) / PASSO))
 	lado = 2 * n + 1
@@ -166,6 +189,38 @@ func no_alto(p: Vector3) -> bool:
 
 
 # ---------------------------------------------------------------- cálculo
+
+## Quanto um ponto é mar (0 = terra, 1 = mar aberto), com litoral torcido.
+func mar(p: Vector3) -> float:
+	var k := 0.0
+	for il in ilhas:
+		var d := _dist_costa(p, il["centro"])
+		if d < ILHA_RAIO - 10.0 or d > ILHA_RAIO + MAR_LARGURA + 10.0:
+			continue
+		k = maxf(k, smoothstep(ILHA_RAIO - 8.0, ILHA_RAIO + 4.0, d) * (1.0 - smoothstep(ILHA_RAIO + MAR_LARGURA - 4.0, ILHA_RAIO + MAR_LARGURA + 8.0, d)))
+	return k
+
+
+## Está na água do mar (com folga em metros para fora da linha da costa)?
+func no_mar(p: Vector3, folga: float = 0.0) -> bool:
+	for il in ilhas:
+		var d := _dist_costa(p, il["centro"])
+		if d > ILHA_RAIO - 1.0 - folga and d < ILHA_RAIO + MAR_LARGURA + 1.0 + folga:
+			return true
+	return false
+
+
+## Ilha de que lado do mar fica o ponto (ou null se é o lado do continente).
+func ilha_de(p: Vector3):
+	for il in ilhas:
+		if _dist_costa(p, il["centro"]) < ILHA_RAIO + MAR_LARGURA * 0.5:
+			return il
+	return null
+
+
+func _dist_costa(p: Vector3, c: Vector3) -> float:
+	return Util.flat_dist(p, c) + 17.0 * _costa.get_noise_2d(p.x, p.z)
+
 
 ## Altura de um bioma num ponto, antes de juntar com os vizinhos.
 func _do_bioma(b: String, p: Vector3, r: float) -> float:
@@ -278,6 +333,21 @@ func _perfil(t: Dictionary, u: float, comp: float) -> float:
 
 func _final(p: Vector3) -> float:
 	var h := _sem_lagos(p)
+	var km := mar(p)
+	if km > 0.0:
+		# fundo do mar; no caminho dos colossos, um vau mais raso e com subida suave
+		var fundo := MAR_FUNDO
+		for il in ilhas:
+			if il["trilha"] == null:
+				continue
+			var a := Vector2(il["trilha"][0].x, il["trilha"][0].z)
+			var b := Vector2(il["trilha"][1].x, il["trilha"][1].z)
+			var ab := b - a
+			var q := Vector2(p.x, p.z)
+			var u := clampf((q - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+			var s := q.distance_to(a + ab * u)
+			fundo = lerpf(fundo, MAR_NIVEL - 1.6, 1.0 - smoothstep(main.LARGURA_TRILHA, main.LARGURA_TRILHA + 7.0, s))
+		h = lerpf(h, minf(h, fundo), km)
 	for l in _lagos:
 		var d := Util.flat_dist(p, l[0])
 		var raio: float = l[1]

@@ -61,6 +61,8 @@ func boss_name() -> String:
 
 func _ready() -> void:
 	super._ready()
+	# sobe as margens do vau quando atravessa o mar
+	floor_max_angle = deg_to_rad(65.0)
 	var s: float = KINDS[kind]["escala"]
 	aggro_range = 14.0
 	if not rota.is_empty():

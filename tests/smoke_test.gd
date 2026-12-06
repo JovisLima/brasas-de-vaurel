@@ -1593,6 +1593,45 @@ func _run() -> void:
 		main.receber_bencao("vigor")
 		check(is_equal_approx(p.max_health, vida_max0 * 1.2), "Vigor do Sino dá +20% de vida")
 	main.menu.close()
+	# ilhas do outro lado do mar: Geleira e Campo de Cinzas; balsa e Pedra-Portal
+	var trv = main.travessia
+	check(trv.ilhas.has("gelo") and trv.ilhas.has("cinzas"), "Geleira e Campo de Cinzas ficam em ilhas")
+	var il_g: Dictionary = trv.ilhas["gelo"]
+	var gel_c: Vector3 = main.regioes[main.AREAS.size() + 2]["centro"]
+	check(main.relevo.ilha_de(gel_c) != null and main.relevo.ilha_de(Vector3(0, 0, 0)) == null, "o ninho da Geleira está na ilha, a vila não")
+	# andar para dentro do mar não dá
+	var cais_c: Node3D = il_g["cais_c"]
+	var rumo_mar: Vector3 = -cais_c.get_meta("terra")
+	p.global_position = cais_c.global_position + cais_c.get_meta("terra") * 3.0 + Vector3(0, 1, 0)
+	await wait(0.2)
+	for k_m in 200:
+		p.velocity.x = rumo_mar.x * 8.0
+		p.velocity.z = rumo_mar.z * 8.0
+		p.move_and_slide()
+		await get_tree().physics_frame
+	check(main.relevo.ilha_de(p.global_position) == null and main.altura(p.global_position) > main.RelevoScript.MAR_NIVEL - 0.6, "ninguém entra andando no mar (chão a %.1f)" % main.altura(p.global_position))
+	Game.unlocks.erase("balsa:gelo")
+	Game.unlocks.erase("portal:gelo")
+	Game.stock["madeira"] = 100
+	Game.stock["pedra"] = 100
+	Game.stock["brasa"] = 100
+	trv.atravessar(p, "gelo", true)
+	await wait(0.1)
+	trv.consertar("gelo")
+	check(trv.balsa_pronta("gelo") and Game.stock["madeira"] == 75 and Game.stock["pedra"] == 90, "consertar a balsa custa madeira e pedra")
+	trv.atravessar(p, "gelo", true)
+	await wait(0.2)
+	check(main.relevo.ilha_de(p.global_position) != null, "a balsa leva até a ilha da Geleira")
+	check(main.travessia.texto_prompt(il_g["portal_vila"]).begins_with("Portal apagado"), "o portal da vila começa apagado")
+	trv.acender("gelo")
+	trv.teleportar_portal(p, "gelo", false)
+	await wait(0.2)
+	check(main.relevo.ilha_de(p.global_position) == null and Util_dist(p.global_position, Vector3.ZERO) < main.PLATEAU_RADIUS, "a Pedra-Portal acesa leva de volta à vila")
+	trv.teleportar_portal(p, "gelo", true)
+	await wait(0.2)
+	check(main.relevo.ilha_de(p.global_position) != null, "o portal da vila leva à ilha")
+	p.global_position = Vector3(0, 1, 6)
+	await wait(0.1)
 	# Névoa que Sobe
 	check(main.raio_nevoa_no_dia(1) == main.NEVOA_INICIO and main.raio_nevoa_no_dia(30) == main.NEVOA_MIN, "raio da névoa fecha a cada noite até o mínimo")
 	var raio0: float = main.raio_nevoa

@@ -14,6 +14,7 @@ static var _material: ShaderMaterial
 static var _trilha: StandardMaterial3D
 static var _agua: ShaderMaterial
 static var _paredao: StandardMaterial3D
+static var _mar: ShaderMaterial
 
 
 ## Pesos das 8 camadas num ponto: os mesmos vizinhos e a mesma suavidade da cor do chão.
@@ -86,6 +87,17 @@ static func material_agua() -> ShaderMaterial:
 	_agua = ShaderMaterial.new()
 	_agua.shader = load("res://scripts/agua.gdshader")
 	return _agua
+
+
+## Água do mar: o mesmo shader dos lagos, mais funda e escura.
+static func material_mar() -> ShaderMaterial:
+	if _mar != null:
+		return _mar
+	_mar = ShaderMaterial.new()
+	_mar.shader = load("res://scripts/agua.gdshader")
+	_mar.set_shader_parameter("fundo", Color(0.08, 0.2, 0.32))
+	_mar.set_shader_parameter("raso", Color(0.2, 0.42, 0.5))
+	return _mar
 
 
 ## Paredão de rocha da beira do mapa (desce até o mar de névoa).
