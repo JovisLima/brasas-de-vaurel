@@ -178,6 +178,9 @@ const _ANIM_MONSTRO := {
 static func tocar_monstro(n: Node3D, acao: String) -> void:
 	if n == null:
 		return
+	if n.has_method("acao"):  # modelos animados por código (Enfumado do Tripo)
+		n.acao(acao)
+		return
 	var ap := _achar_animador(n)
 	if ap == null:
 		return

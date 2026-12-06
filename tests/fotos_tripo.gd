@@ -1,4 +1,4 @@
-## Fotos dos modelos do Tripo no jogo (por enquanto só o Ivo). Precisa de tela ou xvfb:
+## Fotos dos modelos do Tripo no jogo (Ivo e Enfumado). Precisa de tela ou xvfb:
 ## godot --path . --rendering-driver opengl3 res://tests/fotos_tripo.tscn -- <pasta de saída>
 ## Não grava nada na conta do jogador: usa arquivos de salvamento próprios.
 extends Node
@@ -101,4 +101,77 @@ func _run() -> void:
 		cam(base + frente * 7.5 + Vector3(0, 3.2, 0), base + Vector3(0, 1.0, 0))
 		await espera(0.3)
 		await foto("ivo_05_animacoes_%d" % (k + 1))
+	for n in nos:
+		n.get_parent().queue_free()
+	await _enfumado(c + frente * 16.0, frente, lado)
 	get_tree().quit()
+
+
+func _enfumado(centro: Vector3, frente: Vector3, lado: Vector3) -> void:
+	var p = main.player
+	for en in get_tree().get_nodes_in_group("enemies"):
+		en.queue_free()
+	# 1. parado, andando, preparando o golpe, cravando as garras e levando dano; e o antigo ao lado
+	var estados := ["parado", "andar", "preparo", "golpe", "dano"]
+	var es := []
+	for i in estados.size():
+		var e = main._make_enemy("enfumado", centro + lado * (float(i) - 2.0) * 2.2 + Vector3(0, 0.3, 0))
+		e.set_physics_process(false)
+		e.visual.rotation.y = Util_yaw(frente)
+		es.append(e)
+	var velho := Node3D.new()
+	main.add_child(velho)
+	velho.global_position = centro - lado * 6.6
+	velho.rotation.y = Util_yaw(frente)
+	Modelos.monstro(velho, "Ghost", "Ghost", 1.5, 1.4, Color(0.7, 0.7, 0.8))
+	await espera(0.8)
+	for i in estados.size():
+		var v = es[i].modelo
+		match estados[i]:
+			"andar":
+				v.acao("andar")
+			"preparo":
+				v.set("_golpe", -0.55)
+			"golpe":
+				v.set("_golpe", 1.0)
+			"dano":
+				es[i].take_hit(5.0, null)
+	await espera(0.9)
+	es[2].modelo.set("_golpe", -0.55)
+	es[3].modelo.set("_golpe", 1.0)
+	cam(centro + frente * 10.0 - lado * 1.1 + Vector3(0, 3.2, 0), centro - lado * 1.1 + Vector3(0, 0.8, 0))
+	await RenderingServer.frame_post_draw
+	await foto("enfumado_01_estados_e_antigo")
+	# de perfil: parado, preparando e cravando as garras
+	for i in [0, 2, 3]:
+		es[i].visual.rotation.y = Util_yaw(lado)
+	cam(centro + frente * 5.5 + lado * 0.0 + Vector3(0, 1.8, 0), centro + Vector3(0, 0.8, 0))
+	await espera(0.1)
+	await foto("enfumado_02_golpe_de_perfil")
+	for i in [0, 2, 3]:
+		es[i].visual.rotation.y = Util_yaw(frente)
+	cam(centro + frente * 2.6 + Vector3(0, 1.4, 0), centro + Vector3(0, 0.8, 0))
+	await espera(0.1)
+	await foto("enfumado_03_de_perto")
+	cam(centro - frente * 2.8 + lado * 0.8 + Vector3(0, 1.6, 0), centro + Vector3(0, 0.8, 0))
+	await espera(0.1)
+	await foto("enfumado_04_de_costas")
+	velho.queue_free()
+	for e in es:
+		e.queue_free()
+	# 2. à noite, um bando atacando o jogador, na câmera do jogo
+	main.is_night = true
+	main.camera_foto = false
+	main.hud.visible = true
+	p.global_position = centro + Vector3(0, 1, 0)
+	for i in 7:
+		var a := TAU * i / 7.0
+		main._make_enemy("enfumado", centro + Vector3(cos(a), 0, sin(a)) * randf_range(3.0, 6.0) + Vector3(0, 0.3, 0))
+	await espera(2.2)
+	await foto("enfumado_05_bando_de_noite")
+	await espera(0.7)
+	await foto("enfumado_06_bando_atacando")
+
+
+func Util_yaw(dir: Vector3) -> float:
+	return atan2(-dir.x, -dir.z)  # olha para `dir` (a câmera fica desse lado)

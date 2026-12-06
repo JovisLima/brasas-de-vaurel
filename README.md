@@ -863,3 +863,4 @@ Ainda não tem: coop online e música.
 - `scripts/tripo.gd` coloca personagens do Tripo no jogo e reaproveita as animações que já existem (parado, andar, correr, atacar, soco, morrer): copia a rotação de cada osso do esqueleto da Kenney para o esqueleto "mixamorig" do Tripo e endireita braços e pernas, porque o Tripo vem em A-pose. Para um personagem novo do Tripo, basta `Tripo.personagem(no, "nome_do_arquivo", altura)`.
 - Guia de estilo e os 186 prompts: `arte-tripo/` nos arquivos do projeto.
 - Fotos: `tests/fotos_tripo.tscn`.
+- O Enfumado comum usa o modelo do Tripo (`assets/modelos/tripo/ini_enfumado.glb`, sem esqueleto). Ele flutua sobre a cauda de fumaça, balança, ondula e golpeia com as garras por código: o movimento fica em `scripts/enfumado.gdshader` e o estado (parado, andar, atacar, dano) em `scripts/enfumado_visual.gd`, que responde a `Modelos.tocar_monstro()` e por isso funciona igual no coop. Solta fumaça pela base.

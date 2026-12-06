@@ -63,6 +63,11 @@ static func collider(parent: Node3D, shape: Shape3D, pos: Vector3 = Vector3.ZERO
 static func flash(mi: MeshInstance3D, base: Color) -> void:
 	if mi == null or not mi.is_inside_tree():
 		return
+	if mi.material_override is ShaderMaterial:
+		# modelos com shader próprio (Enfumado do Tripo) piscam pelo parâmetro "brilho" da instância
+		var ts := mi.create_tween()
+		ts.tween_method(func(v: float): mi.set_instance_shader_parameter("brilho", v), 0.8, 0.0, 0.15)
+		return
 	var m := mi.material_override as StandardMaterial3D
 	if m == null:
 		return
