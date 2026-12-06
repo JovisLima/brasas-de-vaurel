@@ -516,7 +516,7 @@ func _run() -> void:
 		biomas_vistos[pl_b["bioma"]] = true
 	check(biomas_vistos.size() == 9, "cada região com seu bioma (%d)" % biomas_vistos.size())
 	check(main.pontes.size() == 8 and main.lagos.size() >= 5, "8 trilhas e lagos (%d)" % main.lagos.size())
-	check(main.chests.size() == 8, "8 baús")
+	check(main.chests.size() == 8 + main.relevo.ilhotas.filter(func(i): return i["tipo"] != "segredo").size(), "8 baús (mais os das ilhotas)")
 	check(main.guards.size() >= 10, "acampamentos com guardas")
 	var a := deg_to_rad(45.0)
 	var dir := Vector3(cos(a), 0, sin(a))
@@ -927,7 +927,8 @@ func _run() -> void:
 	await wait(0.05)
 	alvo_b.take_hit(9999.0, p)
 	await wait(0.1)
-	check(bt.derrotas("rastejante") == 1 and bt.liberadas() == 1 and int(Save.account["bestiario"]["rastejante"]) == 1, "derrotar um Rastejante abre a página (na conta)")
+	# (outro monstro pode cair no mesmo instante em algum canto do mapa: confere só a página do Rastejante)
+	check(bt.derrotas("rastejante") == 1 and bt.liberadas() >= 1 and int(Save.account["bestiario"]["rastejante"]) == 1, "derrotar um Rastejante abre a página (na conta) %s" % str(Save.account["bestiario"]))
 	alvo_b = main._make_enemy("rastejante", Vector3(0, 0.3, 32))
 	await wait(0.05)
 	alvo_b._remove()
@@ -1637,7 +1638,35 @@ func _run() -> void:
 	p.global_position = Vector3(0, 1, 6)
 	await wait(0.1)
 	# cinco terras separadas pelo mar, no máximo dois biomas cada
-	check(main.relevo.terras.size() == 5 and trv.ilhas.size() == 4, "5 terras: a do Sino e 4 ilhas, cada uma com balsa")
+	check(main.relevo.terras.size() == 5 and trv.ilhas.size() == 4 + main.relevo.ilhotas.size(), "5 terras: a do Sino e 4 ilhas, cada uma com balsa (e um bote por ilhota)")
+	# ilhotas: de 4 a 6, fora d'água, com um de cada tipo e o cais do bote dos dois lados
+	var tipos_i := {}
+	var ilhotas_ok := true
+	for il in main.relevo.ilhotas:
+		tipos_i[il["tipo"]] = true
+		if main.altura(il["centro"]) < main.RelevoScript.MAR_NIVEL + 2.0 or main.relevo.no_mar(il["centro"]) or not trv.ilhas.has(il["id"]):
+			ilhotas_ok = false
+	check(main.relevo.ilhotas.size() >= 4 and main.relevo.ilhotas.size() <= 6 and tipos_i.size() == 3 and ilhotas_ok, "4 a 6 ilhotas acima da água, com baú, ninho e santuário, cada uma com bote")
+	# o santuário dá uma bênção de graça, uma vez só
+	for il in main.exploracao.ilhotas:
+		if il["tipo"] == "segredo":
+			var antes_b: int = main.bencaos.size()
+			main.exploracao._santuario(il["id"])
+			main.exploracao._santuario(il["id"])
+			main.menu.close()
+			check(main.bencaos.size() == antes_b + 1, "o Santuário Afogado dá uma bênção, uma vez só")
+			break
+	# estreito entre a vila e cada ilha: água aberta (o mar não fecha entre as terras)
+	var estreitos_ok := true
+	for a_e in [45.0, 135.0, 225.0]:
+		var d_e := Vector3(cos(deg_to_rad(a_e)), 0, sin(deg_to_rad(a_e)))
+		var agua_e := 0
+		for k_e in range(110, 180):
+			if main.relevo.no_mar(d_e * float(k_e)):
+				agua_e += 1
+		if agua_e < 20:
+			estreitos_ok = false
+	check(estreitos_ok, "estreitos de mar entre a Terra do Sino e as ilhas")
 	var biomas_ok := true
 	for t in main.relevo.terras:
 		var vistos_b := {}
@@ -1771,6 +1800,24 @@ func _run() -> void:
 	main.bell.max_health = 1e7
 	main.bell.health = 1e7
 	p.max_health = 1e7
+	# o colosso não persegue ninguém: segue a rota e bate em quem estiver ao alcance sem parar
+	main._spawn_boss("carapacu", 0)
+	var cz = main.colossus
+	main.colossus = null
+	cz.speed = 6.0
+	await wait(0.6)
+	var de_z: Vector3 = cz.global_position
+	p.global_position = cz.global_position + Vector3(1.5, 0.5, 0)
+	var vida_z: float = p.health
+	await wait(2.5)
+	check(cz.target == cz.marco and Util.flat_dist(cz.global_position, de_z) > 4.0, "colosso segue a rota mesmo com o jogador do lado (andou %.1f m)" % Util.flat_dist(cz.global_position, de_z))
+	check(p.health < vida_z, "colosso bate em quem fica no caminho")
+	cz._remove()
+	await wait(0.1)
+	p.health = p.max_health
+	# o minimapa não marca o colosso
+	var src_mm := FileAccess.get_file_as_string("res://scripts/minimapa.gd")
+	check(not src_mm.contains("colossus.global_position"), "minimapa não mostra onde está o colosso")
 	# colosso sobe num ninho distante e vem pelas trilhas até o Sino-Brasa (testa os 4 ninhos)
 	for ni in 4:
 		main._spawn_boss("carapacu", ni)

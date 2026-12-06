@@ -115,7 +115,7 @@ func _run() -> void:
 	main.phase_left = 0.01
 	check(await ate(func(): return main.is_night, 5.0), "anoitece")
 	main.definir_evento("calmaria")
-	main.avancar_nevoa(180.0)
+	main.avancar_nevoa(260.0)
 	main.dificuldade = "sino_rachado"
 	main.desafio.ativar("2026-S49")
 	# Caravana do Sal: começa a escolta (mesmo à noite, só para o teste)

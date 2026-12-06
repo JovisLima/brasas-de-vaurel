@@ -1,6 +1,6 @@
 ## Relevo do mapa, no espírito da arte conceitual (arte-mapa/conceito_vila.png): a vila fica numa
-## chapada alta com penhasco em volta; o portão principal sai por uma passarela de pedra sobre o vão;
-## os outros portões descem por rampas; cada bioma tem sua altura (Salinas e Charco lá embaixo,
+## chapada alta com penhasco em volta; os quatro portões saem por pontes de pedra (passarelas) sobre
+## o vão, que só descem longe da vila; cada bioma tem sua altura (Salinas e Charco lá embaixo,
 ## Geleira subindo em montanhas, vulcão atrás do Campo de Cinzas, mesas no Cânion, degraus na Pedreira).
 ## A altura é calculada uma vez numa grade de PASSO metros e lida com interpolação.
 extends RefCounted
@@ -21,12 +21,18 @@ const RAMPA_ATE := 70.0
 ## A Terra do Sino (vila e Campina) é a de partida; as outras são ilhas, só de balsa ou pela
 ## Pedra-Portal. Os colossos atravessam a vau, pelo raso das trilhas.
 ## Raio da Terra do Sino em volta da vila (as rampas e a passarela acabam antes da água).
-const SINO_RAIO := 96.0
+const SINO_RAIO := 120.0
 ## Raio das ilhas: do lado da região de dentro e do lado do ninho.
-const ILHA_RAIO_AREA := 42.0
-const ILHA_RAIO_NINHO := 58.0
-## Quanto o ruído mexe na linha da costa (metros).
-const COSTA_RUIDO := 12.0
+const ILHA_RAIO_AREA := 62.0
+const ILHA_RAIO_NINHO := 80.0
+## Quanto o ruído mexe na linha da costa (metros): enseadas e penínsulas largas, mais um recorte miúdo.
+## Perto de outra terra o litoral fica mais calmo, para o estreito não fechar (30 a 50 m de água).
+const COSTA_RUIDO := 20.0
+const RECORTE_RUIDO := 6.0
+## Ilhotas no mar aberto entre as terras: [ângulo, distância do centro, raio], um sorteio de 4 a 6
+## lugares por partida (com um tremido no ângulo). Cada uma guarda um baú, um ninho ou um segredo.
+const NOMES_ILHOTA := {"bau": "Ilhota do Náufrago", "ninho": "Ilhota do Ninho", "segredo": "Ilhota do Santuário"}
+const ILHOTAS_LUGARES := [[5.0, 300.0, 19.0], [105.0, 300.0, 21.0], [195.0, 300.0, 21.0], [285.0, 330.0, 19.0], [115.0, 410.0, 17.0], [200.0, 415.0, 17.0]]
 const MAR_NIVEL := -16.0
 const MAR_FUNDO := -21.0
 
@@ -50,11 +56,16 @@ var _cristas: FastNoiseLite
 var _borda: FastNoiseLite
 var _tufos: FastNoiseLite
 var _costa: FastNoiseLite
+var _recorte: FastNoiseLite
 ## Terras: [{"id", "nome", "formas": [[a, b, raio_a, raio_b]], "regioes": [índices], "ilha": bool}].
 var terras: Array = []
 ## Ilhas (as terras fora a do Sino): [{"id", "bioma", "centro", "nome", "trilha": [de, ate]}],
 ## onde a trilha é a que cruza o mar vindo do lado da vila (onde ficam os cais da balsa).
 var ilhas: Array = []
+## Ilhotas: [{"id": "ilhota<k>", "centro", "raio", "formas", "tipo" (bau, ninho, segredo), "nome"}]. Não são terras (não têm bioma próprio):
+## o chão delas é o da terra mais perto.
+var ilhotas: Array = []
+var _semente := 0
 
 
 func _init(m, semente: int) -> void:
@@ -85,8 +96,13 @@ func _init(m, semente: int) -> void:
 	_tufos.fractal_octaves = 2
 	_costa = FastNoiseLite.new()
 	_costa.seed = semente + 67
-	_costa.frequency = 0.014
-	_costa.fractal_octaves = 2
+	_costa.frequency = 0.008
+	_costa.fractal_octaves = 3
+	_recorte = FastNoiseLite.new()
+	_recorte.seed = semente + 71
+	_recorte.frequency = 0.035
+	_recorte.fractal_octaves = 2
+	_semente = semente
 
 
 ## Ponto torcido por ruído: as divisas dos biomas ficam com contorno natural, não em linha reta.
@@ -124,7 +140,8 @@ func montar(trilhas: Array, lagos: Array) -> void:
 		var de: Vector3 = trilhas[i][0]
 		var ate: Vector3 = trilhas[i][1]
 		var vila: bool = de.length() < main.PLATEAU_RADIUS
-		var principal: bool = vila and i == 0
+		# as quatro estradas da vila saem por pontes de pedra no alto (passarela) e só descem longe
+		var principal: bool = vila
 		var t := {"de": de, "ate": ate, "h_de": 0.0 if vila else _sem_trilha(de), "h_ate": _sem_trilha(ate),
 			"meia": main.LARGURA_TRILHA * 0.5 + (1.4 if principal else 0.6), "borda": 1.8 if principal else 6.5,
 			"vila": vila, "principal": principal}
@@ -156,15 +173,41 @@ func _montar_terras() -> void:
 		if t["id"] == "sino":
 			formas.append([Vector3.ZERO, Vector3.ZERO, SINO_RAIO, SINO_RAIO])
 			for i in idx:
-				formas.append([Vector3.ZERO, rs[i]["centro"], 52.0, 46.0])
+				formas.append([Vector3.ZERO, rs[i]["centro"], 70.0, 62.0])
 		elif idx.size() == 1:
 			# ilha de um bioma só: um pouco maior e afastada da vila
-			var c1: Vector3 = rs[idx[0]]["centro"] + (rs[idx[0]]["dir"] as Vector3) * 12.0
-			formas.append([c1, c1, ILHA_RAIO_NINHO + 14.0, ILHA_RAIO_NINHO + 14.0])
+			var c1: Vector3 = rs[idx[0]]["centro"] + (rs[idx[0]]["dir"] as Vector3) * 8.0
+			formas.append([c1, c1, ILHA_RAIO_NINHO + 4.0, ILHA_RAIO_NINHO + 4.0])
 		else:
 			formas.append([rs[idx[0]]["centro"], rs[idx[1]]["centro"], ILHA_RAIO_AREA, ILHA_RAIO_NINHO])
 		var terra := {"id": t["id"], "nome": t["nome"], "formas": formas, "regioes": idx, "ilha": t["id"] != "sino"}
 		terras.append(terra)
+	# ilhotas: de 4 a 6 dos lugares, sorteados pela semente
+	ilhotas.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%d:ilhotas" % _semente)
+	var lugares: Array = ILHOTAS_LUGARES.duplicate()
+	for i in range(lugares.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = lugares[i]
+		lugares[i] = lugares[j]
+		lugares[j] = tmp
+	var quantas := rng.randi_range(4, 6)
+	# um de cada tipo garantido; o resto sorteado
+	var tipos: Array = ["bau", "ninho", "segredo"]
+	while tipos.size() < quantas:
+		tipos.append(["bau", "ninho", "segredo"][rng.randi() % 3])
+	for i in range(tipos.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = tipos[i]
+		tipos[i] = tipos[j]
+		tipos[j] = tmp
+	for k in quantas:
+		var l: Array = lugares[k]
+		var a := deg_to_rad(float(l[0]) + rng.randf_range(-6.0, 6.0))
+		var c := Vector3(cos(a), 0, sin(a)) * float(l[1])
+		var r: float = float(l[2]) + rng.randf_range(-2.0, 2.0)
+		ilhotas.append({"id": "ilhota%d" % k, "centro": c, "raio": r, "formas": [[c, c, r, r]], "tipo": tipos[k], "nome": NOMES_ILHOTA[tipos[k]]})
 
 
 func _montar_ilhas() -> void:
@@ -183,12 +226,43 @@ func _montar_ilhas() -> void:
 
 ## Distância até a costa de uma terra (negativa dentro dela), com o ruído do litoral.
 func dist_terra(p: Vector3, terra: Dictionary) -> float:
-	return _dist_formas(p, terra) + COSTA_RUIDO * _costa.get_noise_2d(p.x, p.z)
+	return _dist_formas(p, terra) + _ruido_costa(p)
+
+
+## Ruído do litoral num ponto: enseadas e penínsulas, menor nas ilhotas e quase nada de frente para
+## outra terra (o estreito fica aberto).
+func _ruido_costa(p: Vector3) -> float:
+	return _costa_info(p).y
+
+
+## (distância até a terra mais perto, ruído do litoral ali).
+func _costa_info(p: Vector3) -> Vector2:
+	var d1 := INF
+	var d2 := INF
+	var r1 := 60.0
+	for t in terras + ilhotas:
+		var dr := _dist_raio(p, t)
+		if dr.x < d1:
+			d2 = d1
+			d1 = dr.x
+			r1 = dr.y
+		elif dr.x < d2:
+			d2 = dr.x
+	var amp := smoothstep(16.0, 70.0, d2) * clampf(r1 / 70.0, 0.22, 1.0)
+	if amp <= 0.0:
+		return Vector2(d1, 0.0)
+	return Vector2(d1, amp * (COSTA_RUIDO * _costa.get_noise_2d(p.x, p.z) + RECORTE_RUIDO * _recorte.get_noise_2d(p.x, p.z)))
 
 
 func _dist_formas(p: Vector3, terra: Dictionary) -> float:
+	return _dist_raio(p, terra).x
+
+
+## (distância até a beira das formas, raio da forma mais perto).
+func _dist_raio(p: Vector3, terra: Dictionary) -> Vector2:
 	var q := Vector2(p.x, p.z)
 	var d := INF
+	var raio := 0.0
 	for f in terra["formas"]:
 		var a := Vector2(f[0].x, f[0].z)
 		var b := Vector2(f[1].x, f[1].z)
@@ -196,8 +270,12 @@ func _dist_formas(p: Vector3, terra: Dictionary) -> float:
 		var u := 0.0
 		if ab.length_squared() > 0.01:
 			u = clampf((q - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
-		d = minf(d, q.distance_to(a + ab * u) - lerpf(float(f[2]), float(f[3]), u))
-	return d
+		var r := lerpf(float(f[2]), float(f[3]), u)
+		var di := q.distance_to(a + ab * u) - r
+		if di < d:
+			d = di
+			raio = r
+	return Vector2(d, raio)
 
 
 ## A terra mais perto do ponto (a do lado do mar em que ele está).
@@ -205,7 +283,7 @@ func terra_de(p: Vector3) -> Dictionary:
 	var melhor := {}
 	var dmin := INF
 	for t in terras:
-		var d := dist_terra(p, t)
+		var d := _dist_formas(p, t)
 		if d < dmin:
 			dmin = d
 			melhor = t
@@ -228,10 +306,8 @@ func dists_biomas(p: Vector3) -> Array:
 
 ## Distância até a costa mais perto (negativa em terra).
 func dist_costa(p: Vector3) -> float:
-	var dmin := INF
-	for t in terras:
-		dmin = minf(dmin, _dist_formas(p, t))
-	return dmin + COSTA_RUIDO * _costa.get_noise_2d(p.x, p.z)
+	var c := _costa_info(p)
+	return c.x + c.y
 
 
 ## Nível da água de cada lago (a superfície).
@@ -409,6 +485,13 @@ func _perfil(t: Dictionary, u: float, comp: float) -> float:
 
 func _final(p: Vector3) -> float:
 	var h := _sem_lagos(p)
+	# ilhotas: um morrote baixo, sempre acima da água
+	for il in ilhotas:
+		var d := Util.flat_dist(p, il["centro"])
+		var r: float = il["raio"]
+		if d < r + 30.0:
+			var alvo := MAR_NIVEL + 3.5 + 4.0 * (1.0 - smoothstep(0.0, r, d)) + 1.5 * _morros.get_noise_2d(p.x, p.z)
+			h = lerpf(h, alvo, 1.0 - smoothstep(r * 0.6, r + 24.0, d))
 	var km := mar(p)
 	if km > 0.0:
 		# fundo do mar; no caminho dos colossos, um vau mais raso e com subida suave

@@ -42,6 +42,7 @@ const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const AnchorScript = preload("res://scripts/anchor.gd")
 const DefesaScript = preload("res://scripts/defesa.gd")
 const ChaoScript = preload("res://scripts/chao.gd")
+const LajesScript = preload("res://scripts/lajes.gd")
 const AmbienteScript = preload("res://scripts/ambiente.gd")
 const MoradoresScript = preload("res://scripts/moradores.gd")
 const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
@@ -68,8 +69,8 @@ const INTERACT_RANGE := 2.6
 const PLATEAU_RADIUS := 38.0
 ## Névoa que Sobe: começa além da beira do mapa e fecha 7 m a cada noite, até 100 m (as regiões de
 ## fora ficam pela metade). Quem fica na névoa perde vida; recursos e baús engolidos somem.
-const NEVOA_INICIO := 365.0
-const NEVOA_PASSO := 10.0
+const NEVOA_INICIO := 455.0
+const NEVOA_PASSO := 12.5
 const NEVOA_MIN := 100.0
 const NEVOA_DANO := 6.0
 ## Dia de 4 min e noite de 1 min 30 s: com as lutas dos colossos, a temporada de 20 noites dura cerca de 2 h.
@@ -94,11 +95,11 @@ const BOSS_REWARDS := {
 	"arauto": ["", "O último fragmento! O Sino-Brasa foi reforjado."],
 	"eco": ["pedra_eco", "Pedra-Eco: os portões e a muralha levam 30% menos dano."],
 }
-const OUTER_DIST := 168.0
+const OUTER_DIST := 215.0
 const OUTER_RADIUS := 32.0
 ## Ninhos: regiões mais distantes, depois das primeiras, cada uma com um Poço de Névoa. É de um deles
 ## que cada colosso sobe e atravessa o mapa pelas trilhas até o Sino-Brasa.
-const NINHO_DIST := 270.0
+const NINHO_DIST := 345.0
 ## Camadas de colisão: 1 chão e construções; 16 (antigo corrimão, livre); 32 Enfumados; 64 cenário (árvores,
 ## rochas, ruínas, lagos). Jogadores, vigias e Enfumados batem em tudo; os colossos só no chão e nas construções.
 const CAMADA_CORRIMAO := 16
@@ -142,7 +143,7 @@ const NINHO_DO_CHEFE := {"carapacu": 2, "tecelao": 1, "eco": 0}
 
 ## Terra contínua: um disco grande de chão firme, com a vila no meio e um bioma em volta de cada
 ## área e ninho, que acaba em penhascos sobre a Névoa Funda.
-const MAPA_RAIO := 360.0
+const MAPA_RAIO := 450.0
 const LARGURA_TRILHA := 4.5
 ## Cada bioma: cor do chão, enfeites grandes (com colisão) e miúdos, e quantos por m².
 const BIOMAS := {
@@ -827,7 +828,7 @@ func _montar_chao() -> void:
 			var brilho := 0.9 + 0.2 * (ruido.get_noise_2d(p.x, p.z) * 0.5 + 0.5)
 			var seca := clampf((Vector2(p.x, p.z).length() - (MAPA_RAIO - 7.0)) / 7.0, 0.0, 1.0)
 			var encosta := smoothstep(0.22, 0.5, 1.0 - nrm.y)
-			st.set_custom(1, Color(brilho, seca, encosta, 0.0))
+			st.set_custom(1, Color(brilho, seca, encosta, _peso_trilha(p)))
 			st.add_vertex(p)
 	for iz in range(0, lado - 1):
 		for ix in range(0, lado - 1):
@@ -875,6 +876,28 @@ func _montar_chao() -> void:
 	parede.mesh = pa.commit()
 	parede.material_override = ChaoScript.material_paredao()
 	chao.add_child(parede)
+
+
+## Quanto um ponto do chão é trilha de terra batida (1 no meio, 0 fora). As estradas da vila são
+## calçadas até o fim das pontes (vila_arte), e no vau (debaixo d'água) a trilha some.
+func _peso_trilha(p: Vector3) -> float:
+	if p.y < RelevoScript.MAR_NIVEL + 0.3:
+		return 0.0
+	var q := Vector2(p.x, p.z)
+	var melhor := 0.0
+	for t in relevo._trilhas:
+		var a := Vector2(t["de"].x, t["de"].z)
+		var b := Vector2(t["ate"].x, t["ate"].z)
+		var ab := b - a
+		var u := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+		var s := q.distance_to(a + ab * u)
+		if s > LARGURA_TRILHA:
+			continue
+		var w := 1.0 - smoothstep(LARGURA_TRILHA * 0.5 - 0.6, LARGURA_TRILHA * 0.5 + 1.6, s)
+		if t["vila"]:
+			w *= smoothstep(VilaArteScript.ESTRADA_FIM - 2.0, VilaArteScript.ESTRADA_FIM + 1.0, q.length())
+		melhor = maxf(melhor, w)
+	return melhor
 
 
 ## Braço de mar em volta das ilhas: a água (malha só onde há mar) e uma barreira invisível na
@@ -990,31 +1013,7 @@ func _trilha(de: Vector3, ate: Vector3) -> void:
 	var comp := dir.length()
 	var frente := dir / comp
 	var lado := Vector3(-frente.z, 0, frente.x)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var passos := int(ceil(comp / 2.0))
-	var meia := LARGURA_TRILHA * 0.5
-	for k in passos + 1:
-		var c := de + frente * (comp * k / passos)
-		for s in [-1.0, 1.0]:
-			var q: Vector3 = c + lado * meia * s
-			q.y = altura(q) + 0.08
-			st.set_normal(Vector3.UP)
-			st.add_vertex(q)
-	for k in passos:
-		# no vau (debaixo d'água) a trilha some
-		var c0 := de + frente * (comp * k / passos)
-		var c1 := de + frente * (comp * (k + 1) / passos)
-		if altura(c0) < RelevoScript.MAR_NIVEL + 0.3 or altura(c1) < RelevoScript.MAR_NIVEL + 0.3:
-			continue
-		var a := k * 2
-		for i in [a, a + 2, a + 1, a + 1, a + 2, a + 3]:
-			st.add_index(i)
-	var t := MeshInstance3D.new()
-	t.mesh = st.commit()
-	t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	t.material_override = ChaoScript.material_trilha()
-	_no_relevo.add_child(t)
+	# a terra batida é pintada no próprio chão (chao.gdshader, CUSTOM1.w); aqui só as pedras soltas
 	# pedras de calçamento soltas pela trilha
 	var pedras: Array = []
 	var k := 6.0
@@ -1192,6 +1191,9 @@ func _build_world() -> void:
 	for l in specs_lagos:
 		_lago(l[0], l[1], l[2])
 	_enfeitar_relevo()
+	var lajes := LajesScript.new()
+	lajes.main = self
+	lajes.montar(_no_relevo, semente)
 	for r in regioes:
 		var center: Vector3 = r["centro"]
 		var dir: Vector3 = r["dir"]
@@ -2335,6 +2337,9 @@ func _nearest_station(who) -> Node3D:
 		elif b.dono == who.peer_id and not b.montado:
 			meus.append(b)
 	for n in stations:
+		# nada de outro andar (a Fenda e as Arenas ficam bem debaixo do mapa)
+		if absf(who.global_position.y - n.global_position.y) > 50.0:
+			continue
 		var d: float = Util.flat_dist(who.global_position, n.global_position) - float(n.hit_radius)
 		if d < best_d:
 			best_d = d
@@ -2966,7 +2971,8 @@ func _update_hud() -> void:
 	})
 	if is_instance_valid(colossus):
 		var dist := Util.flat_dist(player.global_position, colossus.global_position)
-		var onde := "  ·  a %d m, %s" % [int(dist), rumo(player.global_position, colossus.global_position)] if dist > 25.0 else ""
+		# só a direção de onde ele vem, sem a distância (a posição exata fica escondida)
+		var onde := "  ·  vem do %s" % rumo(player.global_position, colossus.global_position) if dist > 25.0 else ""
 		hud.set_boss((boss_texto if Rede.cliente() else colossus.boss_status()) + onde)
 	else:
 		hud.set_boss("")
