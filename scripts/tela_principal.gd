@@ -1,6 +1,7 @@
 ## Tela principal: a primeira coisa que aparece. O personagem fica no centro, em 3D, com o mascote,
 ## e a câmera gira devagar em volta dele. À esquerda, os modos de jogo; à direita, a conta;
-## embaixo, as abas (mascote, loja, aparência, conquistas, bestiário, diário, Memórias, opções).
+## embaixo, as abas (mascote, loja, aparência, conquistas, bestiário, diário, renome, opções).
+## O personagem (ofício, com nível e árvore de habilidades) se escolhe aqui, antes da temporada.
 ## Hospedando, os jogadores que entram aparecem em 3D ao lado e na lista da sala.
 ## As abas usam os menus que já existem; ao fechar, a tela volta.
 extends CanvasLayer
@@ -89,7 +90,7 @@ func _ready() -> void:
 	abas.alignment = BoxContainer.ALIGNMENT_CENTER
 	abas.add_theme_constant_override("separation", 6)
 	raiz.add_child(abas)
-	for a in [["Mascote", "mascote"], ["Loja", "loja"], ["Aparência", "aparencia"], ["Conquistas", "conquistas"], ["Bestiário", "bestiario"], ["Diário", "diario"], ["Memórias", "memorias"], ["Opções", "opcoes"]]:
+	for a in [["Mascote", "mascote"], ["Loja", "loja"], ["Aparência", "aparencia"], ["Conquistas", "conquistas"], ["Bestiário", "bestiario"], ["Diário", "diario"], ["Renome", "memorias"], ["Opções", "opcoes"]]:
 		var b := Button.new()
 		b.text = a[0]
 		b.custom_minimum_size = Vector2(122, 46)
@@ -114,6 +115,9 @@ func mostrar() -> void:
 	visible = true
 	main.hud.visible = false
 	main.camera_palco = true
+	if not Rede.cliente():
+		main.player.oficio = main.ProgressaoScript.oficio_escolhido()
+		main.progressao.carregar(main.player)
 	_posar()
 	_montar_modos()
 	atualizar()
@@ -169,6 +173,12 @@ func _montar_modos() -> void:
 	for c in modos.get_children():
 		c.queue_free()
 	var primeiro: Button = null
+	_rotulo("PERSONAGEM")
+	var of_id: String = main.ProgressaoScript.oficio_escolhido()
+	var b_xp: Vector2i = main.ProgressaoScript.barra(main.ProgressaoScript.xp_de(of_id))
+	_botao("%s  ·  nível %d%s  ›" % [Game.OFICIOS[of_id]["nome"], main.ProgressaoScript.nivel(of_id), ("  (%d/%d XP)" % [b_xp.x, b_xp.y]) if b_xp.y > 0 else ""], _menu.bind(main.progressao.abrir_escolha.bind(main._open_title)))
+	var livres: int = main.ProgressaoScript.pontos_do_nivel(main.ProgressaoScript.nivel(of_id)) - main.ProgressaoScript.gastos(main.ProgressaoScript.arvore_de(of_id))
+	_botao("Árvore de habilidades%s" % ("  ·  %d ponto%s livre%s" % [livres, "" if livres == 1 else "s", "" if livres == 1 else "s"] if livres > 0 else ""), _menu.bind(main.progressao.abrir_arvore.bind(main._open_title)))
 	if Rede.host():
 		_rotulo("SALA ABERTA")
 		_codigo_label = Label.new()
@@ -289,7 +299,7 @@ func atualizar() -> void:
 	var linhas: Array = [
 		"%s%s" % [nome, ("  «%s»" % titulo) if titulo != "" else ""],
 		"Renome: %s" % Save.titulo_renome(),
-		"Memórias: %d  ·  Lascas de Sino: %d" % [int(Save.account["memorias"]), main.loja.lascas()],
+		"Renome %d  ·  Lascas de Sino: %d" % [Save.renome(), main.loja.lascas()],
 		"Conquistas: %d de %d" % [main.conquistas.ganhas().size(), main.conquistas.LISTA.size()],
 		"Mascote: %s" % masc_nome,
 		"Modo Sem Fim: recorde %d noites" % int(Save.account.get("recorde_sem_fim", 0)) if int(Save.account.get("recorde_sem_fim", 0)) > 0 else "Modo Sem Fim: abre depois de vencer",

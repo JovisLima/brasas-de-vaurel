@@ -526,3 +526,10 @@ func boss_status() -> String:
 	if fase == 2:
 		extra += "  ·  enfurecido"
 	return "%s  %d / %d%s" % [boss_name(), int(health), int(max_health), extra]
+
+
+## Dados do colosso para a barra do topo do HUD (vão também para os convidados no coop).
+func boss_info() -> Dictionary:
+	var st := boss_status()
+	var cab := "%s  %d / %d" % [boss_name(), int(health), int(max_health)]
+	return {"nome": boss_name(), "kind": kind, "vida": health, "max": max_health, "fase": fase, "extra": st.substr(cab.length())}

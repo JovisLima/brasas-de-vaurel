@@ -27,6 +27,8 @@ func anotar(p, campo: String, valor: float) -> void:
 	if Rede.cliente() or p == null or not is_instance_valid(p) or not p.is_in_group("players") or not "diario" in p:
 		return
 	p.diario[campo] = float(p.diario.get(campo, 0)) + valor
+	if main.progressao != null:
+		main.progressao.anotado(p, campo, valor)
 
 
 func _jogadores() -> Array:

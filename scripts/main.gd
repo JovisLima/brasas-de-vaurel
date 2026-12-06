@@ -14,6 +14,8 @@ const RuinasScript = preload("res://scripts/ruinas.gd")
 const LobbyScript = preload("res://scripts/lobby.gd")
 const MascotesScript = preload("res://scripts/mascotes.gd")
 const DiarioScript = preload("res://scripts/diario.gd")
+const ProgressaoScript = preload("res://scripts/progressao.gd")
+const DropsScript = preload("res://scripts/drops.gd")
 const ConquistasScript = preload("res://scripts/conquistas.gd")
 const LojaScript = preload("res://scripts/loja.gd")
 const PescaScript = preload("res://scripts/pesca.gd")
@@ -217,6 +219,10 @@ var lobby
 var mascotes
 ## Diário da temporada (ver diario.gd).
 var diario
+## Nível do personagem, XP e árvore de habilidades (ver progressao.gd).
+var progressao
+## Brasa e orbes de XP no chão (ver drops.gd).
+var drops
 ## Conquistas e títulos da conta (ver conquistas.gd).
 var conquistas
 ## Loja de cosméticos (ver loja.gd).
@@ -335,6 +341,8 @@ var peer_rede := 0
 var menus_remotos := {}
 ## No convidado: texto do colosso que o anfitrião mandou para o HUD.
 var boss_texto := ""
+## Coop (convidado): dados do colosso vindos do anfitrião (ver boss.boss_info).
+var boss_info := {}
 var _foto_anterior := {}
 var ultima_foto_lenta := {}
 
@@ -464,6 +472,12 @@ func _ready() -> void:
 	diario = DiarioScript.new()
 	diario.main = self
 	add_child(diario)
+	progressao = ProgressaoScript.new()
+	progressao.main = self
+	add_child(progressao)
+	drops = DropsScript.new()
+	drops.main = self
+	add_child(drops)
 	conquistas = ConquistasScript.new()
 	conquistas.main = self
 	add_child(conquistas)
@@ -1564,6 +1578,12 @@ func protegido(p, clima: String) -> bool:
 	return p.traje != "" and Game.TRAJES.has(p.traje) and Game.TRAJES[p.traje]["protege"] == clima
 
 
+## Quanto do dano de frio/calor o jogador evita sem traje: comida (Ensopado de Viagem) e a árvore (Pele Curtida).
+func resistencia_clima(p) -> float:
+	var r: float = float(pesca.RECEITAS.get(p.refeicao, {}).get("clima", 0.0)) + p.talento("clima")
+	return clampf(r, 0.0, 0.85)
+
+
 ## Anfitrião ou solo: frio e calor tiram vida de quem está sem o traje certo.
 func _sofrer_clima(delta: float) -> void:
 	_clima_t -= delta
@@ -1577,12 +1597,12 @@ func _sofrer_clima(delta: float) -> void:
 		if c == "" or protegido(p, c):
 			p.set_meta("clima_aviso", "")
 			continue
-		p.take_damage(dano_clima(p.global_position))
+		p.take_damage(dano_clima(p.global_position) * (1.0 - resistencia_clima(p)))
 		if String(p.get_meta("clima_aviso", "")) != c:
 			p.set_meta("clima_aviso", c)
 			var traje := "Traje de Geada" if c == "frio" else "Traje de Brasa"
 			var chefe := "Carapaçu" if c == "frio" else "Tecelão de Cinza"
-			var aviso := "%s! Sem o %s você perde vida aqui. O Ivo forja um com o material do %s." % ["Que frio" if c == "frio" else "Que calor", traje, chefe]
+			var aviso := "%s! Sem o %s você perde vida aqui. O Ivo forja um com o material do %s; até lá, o Ensopado de Viagem da Fogueira ajuda." % ["Que frio" if c == "frio" else "Que calor", traje, chefe]
 			if p == player:
 				hud.toast(aviso)
 			elif Rede.host():
@@ -1618,7 +1638,7 @@ func _process(delta: float) -> void:
 	if Rede.cliente():
 		_process_convidado(delta)
 		return
-	if Input.is_action_just_pressed("restart") and not menu.is_open:
+	if Input.is_action_just_pressed("restart") and not menu.is_open and state != "playing":
 		_restart()
 		return
 	if state != "playing":
@@ -1745,6 +1765,7 @@ func _start_day() -> void:
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.levantar()
 	_populate_camps()
+	drops.amanhecer()
 	masmorra.sortear()
 	resgates.sortear()
 	_sortear_evento("dia")
@@ -1765,7 +1786,7 @@ func _start_day() -> void:
 	if missoes.ativo():
 		extra += "\nPedido no Quadro: %s." % missoes.texto()
 	if day > 1:
-		dar_ponto_talento()
+		progressao.dar_xp_todos(ProgressaoScript.XP["amanhecer"])
 	if sem_fim:
 		extra = "Modo Sem Fim: os Enfumados estão %d%% mais fortes.\n" % int(round((escala_sem_fim() - 1.0) * 100.0)) + extra
 	hud.show_message("%s\n%s" % [texto_dia(), extra], 6.0 if evento != "" else 4.0)
@@ -1953,8 +1974,9 @@ func _on_enemy_died(e) -> void:
 		_silence(false)
 		state = "won"
 		var nv0 := Save.nivel_renome()
-		var gained := Save.end_season(true, day, Game.fragments + 1, float(dif()["memorias"]))
-		var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo.%s%s" % [gained, _texto_novo_titulo(nv0), _fim_desafio(true)]
+		progressao.fim_de_temporada(true, day, Game.fragments + 1)
+		Save.end_season(true, day)
+		var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! %s Aperte R para jogar de novo.%s%s" % [_texto_xp_fim(), _texto_novo_titulo(nv0), _fim_desafio(true)]
 		diario.fechar(true, day, Game.fragments + 1)
 		cenas.tocar("final", func():
 			hud.show_message(texto_fim, 0.0)
@@ -1963,7 +1985,7 @@ func _on_enemy_died(e) -> void:
 	var material := _material_do_chefe(String(e.kind))
 	if sem_fim:
 		sem_fim_chefes += 1
-		dar_ponto_talento()
+		progressao.dar_xp_todos(ProgressaoScript.XP["colosso"])
 		Game.add("brasa", 10 + 2 * noites_sem_fim())
 		hud.show_message("%s caiu! Noite %d do Modo Sem Fim.\n+%d brasa.%s A névoa manda o próximo em %d noites." % [e.boss_name(), day, 10 + 2 * noites_sem_fim(), material, SEM_FIM_CADA], 7.0)
 		votacao.abrir.call_deferred()
@@ -1971,7 +1993,7 @@ func _on_enemy_died(e) -> void:
 	var com_fragmento := not String(e.kind) in SEM_FRAGMENTO
 	if com_fragmento:
 		Game.fragments += 1
-	dar_ponto_talento()
+	progressao.dar_xp_todos(ProgressaoScript.XP["colosso"])
 	var reward: Array = BOSS_REWARDS[e.kind]
 	if reward[0] != "":
 		Game.unlocks[reward[0]] = true
@@ -2055,7 +2077,7 @@ func dif() -> Dictionary:
 
 
 func dificuldade_liberada(id: String) -> bool:
-	return int(Save.account.get("memorias", 0)) >= int(Game.DIFICULDADES[id]["libera"]) or bool(Game.settings.get("tudo_liberado", false))
+	return Save.renome() >= int(Game.DIFICULDADES[id]["libera"]) or bool(Game.settings.get("tudo_liberado", false))
 
 
 func _aplicar_dificuldade(e) -> void:
@@ -2173,13 +2195,15 @@ func _on_bell_destroyed() -> void:
 	Fx.play("estrondo")
 	Fx.shake(1.0)
 	if sem_fim:
-		var r: Array = Save.fim_sem_fim(day - 1, sem_fim_chefes, float(dif()["memorias"]))
+		progressao.fim_de_temporada(false, maxi(0, day - 21), sem_fim_chefes)
+		var recorde: bool = Save.fim_sem_fim(day - 1)
 		diario.fechar(false, day, 4 + sem_fim_chefes)
-		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\nVocê levou mais %d Memórias. %s\nAperte R para uma nova temporada." % [day, r[0], "Novo recorde!" if r[1] else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0))], 0.0)
+		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s %s\nAperte R para uma nova temporada." % [day, _texto_xp_fim(), "Novo recorde!" if recorde else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0))], 0.0)
 		return
 	var nv0 := Save.nivel_renome()
-	var gained := Save.end_season(false, day - 1, Game.fragments, float(dif()["memorias"]))
-	hud.show_message("O Sino-Brasa se apagou na noite %d...\nVocê levou %d Memórias. Aperte R para uma nova temporada.%s%s" % [day, gained, _texto_novo_titulo(nv0), _fim_desafio(false)], 0.0)
+	progressao.fim_de_temporada(false, day - 1, Game.fragments)
+	Save.end_season(false, day - 1)
+	hud.show_message("O Sino-Brasa se apagou na noite %d...\n%s Aperte R para uma nova temporada.%s%s" % [day, _texto_xp_fim(), _texto_novo_titulo(nv0), _fim_desafio(false)], 0.0)
 	diario.fechar(false, day, Game.fragments)
 
 
@@ -2191,6 +2215,13 @@ func _fim_desafio(venceu: bool) -> String:
 	var colossos: int = Game.fragments + (1 if venceu else 0)
 	var r: Array = desafio.registrar(venceu, noites, colossos, bell.health / maxf(bell.max_health, 1.0), 1 + remotos.size())
 	return "\nDesafio da Semana: %d pontos (%dº no seu placar)." % [r[0], r[1]]
+
+
+## Nível e XP do personagem no fim da temporada (o XP desta tela; cada convidado vê o dele).
+func _texto_xp_fim() -> String:
+	var of: String = player.oficio
+	var b := ProgressaoScript.barra(ProgressaoScript.xp_de(of))
+	return "%s está no nível %d%s." % [Game.OFICIOS[of]["nome"], ProgressaoScript.nivel(of), (" (%d/%d XP)" % [b.x, b.y]) if b.y > 0 else ""]
 
 
 func _texto_novo_titulo(nivel_antes: int) -> String:
@@ -2206,6 +2237,12 @@ func build_cost(kind: String, who) -> Dictionary:
 	if kind == "torre" and who != null and who.oficio == "armadilheiro":
 		for k in cost:
 			cost[k] = int(ceil(int(cost[k]) / 2.0))
+	# Mestre de Obra (árvore, galho Vila): muros, torres e armadilhas mais baratos
+	if who != null and kind in ["muro", "torre", "armadilha"]:
+		var desc: float = who.talento("obra")
+		if desc > 0.0:
+			for k in cost:
+				cost[k] = maxi(1, int(round(int(cost[k]) * (1.0 - desc))))
 	return cost
 
 
@@ -2388,6 +2425,10 @@ static func icone_de(custo: Dictionary) -> String:
 	for k in custo:
 		if k in ["madeira", "pedra", "sal", "brasa", "peixe", "escama", "fio"]:
 			return k
+		if k == "cinza" or k == "enxofre":
+			return "brasa"
+		if k == "gelo":
+			return "sal"
 		if k == "enguia":
 			return "peixe"
 	return ""
@@ -2423,6 +2464,8 @@ func _open_forge(who, modo: String = "arma") -> void:
 				options.append(_opt("%s  (vestindo)" % titulo, false, Callable(), cor, "armadura"))
 			elif int(a.get("oficina", 1)) > nivel:
 				options.append(_opt("%s  ·  precisa do curtume nível %d" % [titulo, int(a["oficina"])], false, Callable(), cor))
+			elif not tem_receita(id):
+				options.append(_opt("%s  ·  precisa da receita (vem com a Caravana do Sal)" % titulo, false, Callable(), cor))
 			else:
 				var label := "%s  ·  vida %d%s  ·  %s" % [titulo, int(a["vida"]), extra, Game.cost_str(a["custo"])]
 				if a.has("habilidade"):
@@ -2476,6 +2519,19 @@ func _vestir_traje(who, id: String) -> void:
 	_open_forge(who, "arma")
 
 
+## Serraria e Pedreira só rendem com um morador resgatado trabalhando: a 1ª produtora erguida pega o
+## 1º morador, a 2ª o 2º, e assim por diante (os resgatados ficam na conta e voltam toda temporada).
+func produtora_tem_morador(s) -> bool:
+	var lista: Array = get_tree().get_nodes_in_group("structures").filter(func(x): return Game.PRODUTORAS.has(String(x.kind)))
+	lista.sort_custom(func(a, b): return a.get_instance_id() < b.get_instance_id())
+	return lista.find(s) < resgates.na_vila.size()
+
+
+## As raras do Ivo e da Nena pedem a receita que a Caravana do Sal traz.
+func tem_receita(id: String) -> bool:
+	return not id in CaravanaScript.RECEITAS or Game.unlocks.has("receita:" + id)
+
+
 func _com_raridade(nome: String, rar: String) -> String:
 	if rar == "comum":
 		return nome
@@ -2502,6 +2558,8 @@ func _opcao_arma(who, id: String, nivel: int) -> Dictionary:
 		return _opt("%s  ·  relíquia de um colosso%s" % [titulo, hab], false, Callable(), cor)
 	if int(w.get("oficina", 1)) > nivel:
 		return _opt("%s  ·  precisa da forja nível %d%s" % [titulo, int(w["oficina"]), hab], false, Callable(), cor)
+	if not tem_receita(id):
+		return _opt("%s  ·  precisa da receita (vem com a Caravana do Sal)%s" % [titulo, hab], false, Callable(), cor)
 	return _opt("%s  ·  dano %d  ·  %s%s" % [titulo, int(w["dano"]), Game.cost_str(w["custo"]), hab], Game.can_pay(w["custo"]), _craft.bind(who, "arma", id), cor)
 
 
@@ -2589,97 +2647,21 @@ func set_vigias(n: int) -> void:
 		v.set_nivel(vigias_nivel)
 
 
+## Altar dos Ofícios: na temporada o ofício fica travado (a escolha é na tela principal ou na Sala dos
+## Ofícios, na preparação). Aqui se vê o nível e se abre a árvore de habilidades.
 func _open_altar(who, first_time: bool = false) -> void:
-	var options: Array = []
-	for id in Game.OFICIOS:
-		var of: Dictionary = Game.OFICIOS[id]
-		var current: bool = who.oficio == id and not first_time
-		if not Save.is_unlocked(id):
-			options.append(_opt("%s  (%s)  ·  bloqueado: precisa de %d Memórias" % [of["nome"], of["papel"], _unlock_cost(id)], false, Callable()))
-			continue
-		var label := "%s  (%s)%s\n    %s" % [of["nome"], of["papel"], "  ·  atual" if current else "", of["desc"]]
-		options.append(_opt(label, not current, _choose_oficio.bind(who, id, first_time)))
-	if not first_time:
-		var livres: int = who.talento_livres()
-		options.append(_opt("Talentos de %s  ·  %d ponto%s livre%s" % [Game.OFICIOS[who.oficio]["nome"], livres, "" if livres == 1 else "s", "" if livres == 1 else "s"],
-			true, _open_talentos.bind(who), Color(1.0, 0.85, 0.45)))
-		options.append(_opt("Fechar", true, Callable()))
-	var title := "Escolha seu ofício" if first_time else "Altar dos Ofícios"
-	var text := "Você pode trocar depois, no altar da vila." if first_time else "Trocar de ofício é grátis."
-	menu.open(title, text, options, not first_time)
-
-
-# ---- árvore de talentos (por ofício, 2 caminhos de 3 níveis)
-
-## +1 ponto para cada jogador (só o anfitrião decide). Avisa cada um na própria tela.
-func dar_ponto_talento() -> void:
-	if Rede.cliente():
+	if first_time:
+		_choose_oficio(who, who.oficio if who != player else ProgressaoScript.oficio_escolhido(), true)
 		return
-	for p in get_tree().get_nodes_in_group("players"):
-		p.talento_pontos += 1
-		if p == player:
-			hud.toast("Novo ponto de talento! Gaste no Altar dos Ofícios.")
-		elif p.remoto:
-			_como(p.peer_id, func(): hud.toast("Novo ponto de talento! Gaste no Altar dos Ofícios."))
+	abrir_arvore_de(who)
 
 
-func custo_talento(nivel: int) -> int:
-	return nivel + 1  # 1º nível custa 1, 2º custa 2, 3º custa 3
-
-
-func _open_talentos(who) -> void:
-	var arvore: Dictionary = Game.TALENTOS[who.oficio]
-	var t: Array = who.talentos.get(who.oficio, ["", 0])
-	var caminho := String(t[0])
-	var nivel := int(t[1])
-	var livres: int = who.talento_livres()
-	var options: Array = []
-	var text := "%d ponto%s livre%s. Você ganha 1 ponto a cada amanhecer e a cada colosso caído.\n" % [livres, "" if livres == 1 else "s", "" if livres == 1 else "s"]
-	if caminho == "":
-		text += "Escolha um dos dois caminhos. Para trocar depois, é preciso esquecer os talentos (os pontos voltam)."
-	for c in ["a", "b"]:
-		var ram: Dictionary = arvore[c]
-		var linhas := ""
-		for i in ram["niveis"].size():
-			var n: Dictionary = ram["niveis"][i]
-			var marca := "✓" if c == caminho and i < nivel else "·"
-			linhas += "\n    %s %s (%d pt): %s" % [marca, n["nome"], custo_talento(i), n["desc"]]
-		if caminho != "" and c != caminho:
-			options.append(_opt("Caminho: %s  ·  fechado%s" % [ram["nome"], linhas], false, Callable()))
-			continue
-		if nivel >= ram["niveis"].size():
-			options.append(_opt("Caminho: %s  ·  completo%s" % [ram["nome"], linhas], false, Callable()))
-			continue
-		var custo := custo_talento(nivel if c == caminho else 0)
-		var prox: Dictionary = ram["niveis"][nivel if c == caminho else 0]
-		options.append(_opt("Caminho: %s  ·  aprender %s (%d pt)%s" % [ram["nome"], prox["nome"], custo, linhas],
-			livres >= custo, _aprender_talento.bind(who, c), Color(1.0, 0.85, 0.45)))
-	if nivel > 0:
-		options.append(_opt("Esquecer os talentos de %s (os pontos voltam)" % Game.OFICIOS[who.oficio]["nome"], true, _esquecer_talentos.bind(who)))
-	options.append(_opt("Voltar", true, _open_altar.bind(who)))
-	menu.open("Talentos de %s" % Game.OFICIOS[who.oficio]["nome"], text, options, true)
-
-
-func _aprender_talento(who, c: String) -> void:
-	var t: Array = who.talentos.get(who.oficio, ["", 0])
-	if String(t[0]) != "" and String(t[0]) != c:
-		return
-	var nivel := int(t[1])
-	var ram: Dictionary = Game.TALENTOS[who.oficio][c]
-	if nivel >= ram["niveis"].size() or who.talento_livres() < custo_talento(nivel):
-		return
-	who.talentos[who.oficio] = [c, nivel + 1]
-	who.apply_loadout()
-	Fx.play("bau")
-	hud.toast("Talento aprendido: %s." % ram["niveis"][nivel]["nome"])
-	_open_talentos(who)
-
-
-func _esquecer_talentos(who) -> void:
-	who.talentos.erase(who.oficio)
-	who.apply_loadout()
-	hud.toast("Talentos esquecidos. Os pontos voltaram.")
-	_open_talentos(who)
+## Abre a árvore de quem pediu: a deste computador direto; a de um convidado, na tela dele.
+func abrir_arvore_de(who) -> void:
+	if who == player:
+		progressao.abrir_arvore()
+	elif who != null and who.remoto and Rede.host():
+		Rede.sinal.rpc_id(who.peer_id, "arvore", who.peer_id, [])
 
 
 func _choose_oficio(who, id: String, first_time: bool) -> void:
@@ -2688,6 +2670,11 @@ func _choose_oficio(who, id: String, first_time: bool) -> void:
 		hud.visible = true
 	who.oficio = id
 	who.skill_cd = 0.0
+	who.skill2_cd = 0.0
+	if who == player:
+		Save.account["oficio"] = id
+		Save.save_account()
+		progressao.carregar(player)
 	who.apply_loadout(first_time)
 	if who != player:
 		hud.toast("Agora você é %s." % Game.OFICIOS[id]["nome"])
@@ -2707,7 +2694,7 @@ func _open_bell() -> void:
 		var label := "Subir para o nível %d  ·  %s\n    %s" % [bell.level + 1, Game.cost_str(next["custo"]), next["desc"]]
 		for k in Game.PRODUTORAS:
 			if int(Game.PRODUTORAS[k]["sino"]) == bell.level + 1:
-				label += "\n    Libera a planta da %s: rende %d %s a cada %d s." % [Game.PRODUTORAS[k]["nome"], int(Game.PRODUTORAS[k]["qtd"]), Game.PRODUTORAS[k]["recurso"], int(Game.PRODUTORAS[k]["intervalo"])]
+				label += "\n    Libera a planta da %s: rende %d %s a cada %d s com um morador resgatado trabalhando nela." % [Game.PRODUTORAS[k]["nome"], int(Game.PRODUTORAS[k]["qtd"]), Game.PRODUTORAS[k]["recurso"], int(Game.PRODUTORAS[k]["intervalo"])]
 		options.append(_opt(label, Game.can_pay(next["custo"]), _upgrade_bell, Color.WHITE, "sino"))
 	else:
 		text += " O sino está no nível máximo."
@@ -2890,7 +2877,7 @@ func _update_hud() -> void:
 	var pl = plateau_at(player.global_position)
 	hud.set_area(pl["nome"] if pl != null else "Beira da Névoa")
 	var phase := "Noite" if is_night else "Dia"
-	var tempo_txt := "até o colosso cair" if (is_night and is_instance_valid(colossus)) else "%ds" % int(ceil(phase_left))
+	var tempo_txt := "colosso vivo" if (is_night and is_instance_valid(colossus)) else "%ds" % int(ceil(phase_left))
 	var chips: Array = []
 	if preparo:
 		tempo_txt = "preparação"
@@ -2899,7 +2886,7 @@ func _update_hud() -> void:
 	elif evento != "" and Game.EVENTOS.has(evento):
 		chips.append([String(Game.EVENTOS[evento]["nome"]), Color(0.75, 0.6, 1.0)])
 	if caravana.a_caminho():
-		chips.append(["Caravana %d%%" % int(100.0 * caravana.vida / caravana.VIDA), Color(0.95, 0.85, 0.4)])
+		chips.append(["Caravana %d%%%s" % [int(100.0 * caravana.vida / caravana.VIDA), "" if caravana.puxada() else "  ·  devagar (sem bicho puxando)"], Color(0.95, 0.85, 0.4)])
 	if masmorra.aberta():
 		chips.append(["Fenda: %ds" % int(ceil(masmorra.resta)), Color(0.75, 0.5, 1.0)])
 	if desafio.ativo:
@@ -2917,25 +2904,68 @@ func _update_hud() -> void:
 		if protegido(player, clima_aqui):
 			chips.append(["Protegido do %s" % clima_aqui, Tema.NEVOA if clima_aqui == "frio" else Tema.BRASA])
 		else:
-			chips.append(["%s: -%d vida/s" % ["Frio" if clima_aqui == "frio" else "Calor", int(round(dano_clima(player.global_position)))], Color(0.55, 0.8, 1.0) if clima_aqui == "frio" else Color(1.0, 0.45, 0.25)])
-	if player.talento_livres() > 0:
-		chips.append(["%d ponto%s de talento" % [player.talento_livres(), "" if player.talento_livres() == 1 else "s"], Color(1.0, 0.75, 0.35)])
+			chips.append(["%s: -%d vida/s" % ["Frio" if clima_aqui == "frio" else "Calor", int(round(dano_clima(player.global_position) * (1.0 - resistencia_clima(player))))], Color(0.55, 0.8, 1.0) if clima_aqui == "frio" else Color(1.0, 0.45, 0.25)])
+	var livres: int = ProgressaoScript.pontos_do_nivel(player.nivel) - ProgressaoScript.gastos(player.arvore)
+	if livres > 0:
+		chips.append(["%d ponto%s na árvore (%s)" % [livres, "" if livres == 1 else "s", Game.tecla("arvore")], Color(1.0, 0.75, 0.35)])
 	hud.set_lobby(lobby.texto())
+	var w: Dictionary = Game.WEAPONS.get(player.weapon_id, {})
+	var lendaria := w.has("especial")
+	var xp_of: int = ProgressaoScript.xp_de(player.oficio)
+	var ciclo := 0.0
+	if is_night:
+		ciclo = 0.5 + 0.5 * (1.0 if is_instance_valid(colossus) else clampf(1.0 - phase_left / NIGHT_LENGTH, 0.0, 1.0))
+	elif not preparo:
+		ciclo = 0.5 * clampf(1.0 - phase_left / duracao_dia(), 0.0, 1.0)
 	hud.set_estado({
-		"fase": phase, "dia": day, "total": 0 if sem_fim else FINAL_NIGHT, "tempo": tempo_txt,
+		"fase": phase, "dia": day, "total": 0 if sem_fim else FINAL_NIGHT, "tempo": tempo_txt, "ciclo": ciclo,
 		"vida": player.health, "vida_max": player.max_health,
 		"sino": bell.health, "sino_max": bell.max_health, "sino_nivel": bell.level,
 		"frag": Game.fragments, "chips": chips,
 		"skill": ceil(player.skill_cd), "skill_pronto": player.skill_ready(),
-		"arma": _texto_arma_hud(),
+		"skill2": ceil(player.skill2_cd) if player.tem_q2() else -1.0,
+		"frasco": Vector2i(player.frasco, player.frasco_max()),
+		"arma": _texto_arma_hud() if lendaria else String(w.get("nome", "")),
+		"arma_icone": "machado" if ("machado" in player.weapon_id or "martelo" in player.weapon_id or "maca" in player.weapon_id) else "espada",
+		"arma_cd": player.arma_cd if lendaria else -1.0,
+		"furia": float(player.furia) / float(Game.SUPREMA_GOLPES) if lendaria else -1.0,
+		"nome": player.nome_lobby if not Rede.solo() else "",
+		"oficio_id": player.oficio, "nivel": player.nivel, "xp": ProgressaoScript.barra(xp_of),
+		"armadura": String(Game.ARMORS.get(player.armor_id, {}).get("nome", "")) if player.armor_id != "nenhuma" else "",
+		"traje": String(Game.TRAJES[player.traje]["nome"]) if Game.TRAJES.has(player.traje) else "",
+		"refeicao": [String(pesca.RECEITAS[player.refeicao]["nome"]), ceil(player.refeicao_left)] if player.refeicao != "" else [],
+		"pontos": livres,
+		"objetivo": _objetivo_da_vez(),
 		"oficio": "%s  ·  %s%s" % [Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"], ("  ·  " + String(Game.TRAJES[player.traje]["nome"])) if Game.TRAJES.has(player.traje) else ""],
 	})
 	if is_instance_valid(colossus):
-		var dist := Util.flat_dist(player.global_position, colossus.global_position)
-		var onde := "  ·  a %d m, %s" % [int(dist), rumo(player.global_position, colossus.global_position)] if dist > 25.0 else ""
-		hud.set_boss((boss_texto if Rede.cliente() else colossus.boss_status()) + onde)
+		var info: Dictionary = (boss_info if Rede.cliente() else colossus.boss_info()).duplicate()
+		if info.is_empty():
+			hud.set_boss(boss_texto)
+		else:
+			# só a direção de onde ele vem: nada de posição exata nem distância
+			var d: Vector3 = colossus.global_position - player.global_position
+			if Vector2(d.x, d.z).length() > 25.0:
+				info["onde"] = "vem do %s" % rumo(player.global_position, colossus.global_position)
+				info["angulo"] = atan2(d.z, d.x)
+			hud.set_colosso(info)
 	else:
 		hud.set_boss("")
+
+
+## Objetivo da vez no HUD, quando nenhum outro (tutorial) foi pedido: [título, texto].
+func _objetivo_da_vez() -> Array:
+	if preparo:
+		return ["Prepare a partida", "Pegue o que precisar no Baú da Partida e toque o Sino-Brasa para começar."]
+	if is_instance_valid(colossus):
+		return ["Detenha o colosso", "%s vai direto ao Sino-Brasa. Vá ao encontro dele antes que chegue à vila." % colossus.boss_name()]
+	if is_night:
+		return ["Defenda a vila", "Segure os portões e as torres até o amanhecer."]
+	for d in range(day, day + 12):
+		if chefe_da_noite(d) != "":
+			var falta := d - day
+			return ["Fortaleça a vila", "Junte recursos e melhore o Sino. Colosso %s." % ("esta noite" if falta == 0 else "amanhã à noite" if falta == 1 else "na noite %d" % d)]
+	return ["Fortaleça a vila", "Junte recursos, melhore o Sino e explore as terras."]
 
 
 # ---------------------------------------------------------------- menu principal, pausa e opções
@@ -3004,7 +3034,7 @@ func _open_title_menu() -> void:
 	options.append(_opt("Mascotes (%d/%d)" % [mascotes.donos().size(), mascotes.MASCOTES.size()], true, _open_mascotes.bind(_open_title)))
 	options.append(_opt("Loja de Vaurel (%d Lascas)" % loja.lascas(), true, loja.abrir.bind(_open_title)))
 	options.append(_opt("Conquistas e títulos (%d/%d)" % [conquistas.ganhas().size(), conquistas.LISTA.size()], true, conquistas.abrir.bind(_open_title)))
-	options.append(_opt("Memórias (%d)" % int(Save.account["memorias"]), true, _open_memories))
+	options.append(_opt("Renome e personagens (renome %d)" % Save.renome(), true, _open_memories))
 	if diario.tem_ultimo():
 		options.append(_opt("Diário da última temporada", true, diario.abrir.bind(_open_title)))
 	options.append(_opt("Bestiário (%d/%d)" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_title)))
@@ -3125,7 +3155,7 @@ func _change_setting(key: String, back: Callable) -> void:
 	btn.call_deferred("grab_focus")
 
 
-# ---------------------------------------------------------------- salvamento e Memórias
+# ---------------------------------------------------------------- salvamento e renome
 
 func _unlock_cost(id: String) -> int:
 	for u in Save.UNLOCKS:
@@ -3142,7 +3172,7 @@ func _new_season() -> void:
 		return
 	Save.delete_season()
 	_apply_cosmetic()
-	_open_altar(player, true)
+	_choose_oficio(player, ProgressaoScript.oficio_escolhido(), true)
 
 
 ## Desafio da Semana: regras da semana, placar local e o botão de começar.
@@ -3176,7 +3206,7 @@ func _apply_cosmetic() -> void:
 	player.enfeitar(String(Save.account.get("capa", "")), String(Save.account.get("pintura", "")))
 
 
-## Tinta da roupa a partir do id salvo na conta ("" = natural; cores das Memórias valem metade).
+## Tinta da roupa a partir do id salvo na conta ("" = natural; cores do renome valem metade).
 static func tinta_de(cor: String) -> Color:
 	if Game.TINTAS.has(cor):
 		return Game.TINTAS[cor]["cor"]
@@ -3216,7 +3246,6 @@ func _apply_save(data: Dictionary) -> void:
 	player.oficio = data.get("oficio", "fundidor")
 	player.weapon_id = data.get("arma", "machado_madeira")
 	player.armor_id = data.get("armadura", "nenhuma")
-	player.talento_pontos = int(data.get("talento_pontos", 0))
 	player.traje = String(data.get("traje", ""))
 	player.trajes = []
 	for t in data.get("trajes", []):
@@ -3224,11 +3253,7 @@ func _apply_save(data: Dictionary) -> void:
 			player.trajes.append(String(t))
 	if not player.trajes.has(player.traje):
 		player.traje = ""
-	player.talentos = {}
-	var tal: Dictionary = data.get("talentos", {})
-	for o in tal:
-		if Game.TALENTOS.has(o) and tal[o] is Array and tal[o].size() == 2:
-			player.talentos[o] = [String(tal[o][0]), int(tal[o][1])]
+	progressao.carregar(player)
 	player.apply_loadout(true)
 	preparo = false
 	bau_partida.visible = false
@@ -3356,21 +3381,26 @@ func _notification(what: int) -> void:
 		get_tree().quit()
 
 
+## Renome: a soma dos níveis de todos os ofícios. Mostra os personagens, o título e o que o renome libera.
 func _open_memories(voltar: Callable = _open_title) -> void:
 	var acc: Dictionary = Save.account
-	var mem := int(acc["memorias"])
+	var ren := Save.renome()
 	var nv := Save.nivel_renome()
-	var text := "Renome: %s  ·  Memórias: %d  ·  temporadas: %d  ·  vitórias: %d  ·  melhor noite: %d" % [
-		Save.titulo_renome(), mem, int(acc["temporadas"]), int(acc["vitorias"]), int(acc["melhor_noite"])]
+	var text := "Renome %d: %s  ·  temporadas: %d  ·  vitórias: %d  ·  melhor noite: %d" % [
+		ren, Save.titulo_renome(), int(acc["temporadas"]), int(acc["vitorias"]), int(acc["melhor_noite"])]
 	if nv < Save.RENOME.size():
 		var prox: Dictionary = Save.RENOME[nv]
-		text += "\nPróximo título: %s com %d Memórias (enfeite na vila: %s)." % [prox["titulo"], int(prox["memorias"]), prox["enfeite"]]
-	text += "\nMemórias vêm de cada temporada, ganha ou perdida, nunca se gastam e nunca dão poder bruto."
+		text += "\nPróximo título: %s com renome %d (enfeite na vila: %s)." % [prox["titulo"], int(prox["renome"]), prox["enfeite"]]
+	var niveis: Array = []
+	for o in Game.OFICIOS:
+		if Save.is_unlocked(o):
+			niveis.append("%s %d" % [Game.OFICIOS[o]["nome"], ProgressaoScript.nivel(o)])
+	text += "\nPersonagens: %s.\nO renome sobe com cada nível que qualquer ofício ganha; nunca se perde." % ", ".join(niveis)
 	var options: Array = []
 	for u in Save.UNLOCKS:
 		var id: String = u["id"]
 		if not Save.is_unlocked(id):
-			options.append(_opt("%s  ·  %d Memórias" % [u["nome"], int(u["custo"])], false, Callable()))
+			options.append(_opt("%s  ·  renome %d" % [u["nome"], int(u["custo"])], false, Callable()))
 		elif u["tipo"] == "mod":
 			var on: bool = id in acc["mods_ativos"]
 			options.append(_opt("%s  ·  %s" % [u["nome"], "ligado" if on else "desligado"], true, _toggle_mod.bind(id)))
@@ -3381,12 +3411,12 @@ func _open_memories(voltar: Callable = _open_title) -> void:
 			options.append(_opt("%s  ·  liberado" % u["nome"], false, Callable()))
 	for id in Game.ITENS_INICIAIS:
 		var it: Dictionary = Game.ITENS_INICIAIS[id]
-		if int(it["memorias"]) > 0:
-			var livre: bool = mem >= int(it["memorias"])
-			options.append(_opt("Item inicial: %s  ·  %s" % [it["nome"], "liberado" if livre else "%d Memórias" % int(it["memorias"])], false, Callable()))
+		if int(it["renome"]) > 0:
+			var livre: bool = ren >= int(it["renome"])
+			options.append(_opt("Item inicial: %s  ·  %s" % [it["nome"], "liberado" if livre else "renome %d" % int(it["renome"])], false, Callable()))
 	options.append(_opt("Voltar", true, voltar))
 	_memorias_voltar = voltar
-	menu.open("Memórias e Renome", text, options, false)
+	menu.open("Renome e personagens", text, options, false)
 
 
 var _memorias_voltar: Callable = Callable()
@@ -3816,16 +3846,16 @@ func _enter_preparo() -> void:
 
 
 func itens_permitidos() -> int:
-	return 3 if int(Save.account.get("memorias", 0)) >= Game.ITENS_MEMORIAS_3 else 2
+	return 3 if Save.renome() >= Game.ITENS_RENOME_3 else 2
 
 
 func _open_bau() -> void:
 	var limite := itens_permitidos()
-	var text := "Leve até %d itens para a temporada (já escolheu %d).\nMais itens e um espaço extra aparecem conforme você junta Memórias." % [limite, escolhidos.size()]
+	var text := "Leve até %d itens para a temporada (já escolheu %d).\nMais itens e um espaço extra aparecem conforme o renome sobe (níveis dos seus personagens)." % [limite, escolhidos.size()]
 	var options: Array = []
 	for id in Game.ITENS_INICIAIS:
 		var it: Dictionary = Game.ITENS_INICIAIS[id]
-		if int(Save.account.get("memorias", 0)) < int(it["memorias"]):
+		if Save.renome() < int(it["renome"]):
 			continue
 		if escolhidos.has(id):
 			options.append(_opt("%s  (escolhido)" % it["nome"], false, Callable()))
@@ -3881,7 +3911,7 @@ func _open_start() -> void:
 	var bloqueados: Array = []
 	for id in Game.DIFICULDADES:
 		if not dificuldade_liberada(id):
-			bloqueados.append("%s (%d Memórias)" % [Game.DIFICULDADES[id]["nome"], int(Game.DIFICULDADES[id]["libera"])])
+			bloqueados.append("%s (renome %d)" % [Game.DIFICULDADES[id]["nome"], int(Game.DIFICULDADES[id]["libera"])])
 	if not bloqueados.is_empty():
 		text += "\nAinda bloqueado: " + ", ".join(bloqueados) + "."
 	if Rede.host():
@@ -3943,7 +3973,7 @@ func _open_espelho(aba: String = "aparencia") -> void:
 			if u["tipo"] == "cor":
 				var livre: bool = Save.is_unlocked(u["id"])
 				var nome: String = String(u["nome"]).trim_prefix("Cor: ")
-				var label := "%s%s" % [nome, "  (atual)" if u["id"] == cor else ("" if livre else "  (precisa de %d Memórias)" % int(u["custo"]))]
+				var label := "%s%s" % [nome, "  (atual)" if u["id"] == cor else ("" if livre else "  (precisa de renome %d)" % int(u["custo"]))]
 				options.append(_opt(label, livre and u["id"] != cor, _set_visual.bind("cor", u["id"], aba)))
 	options.append(_opt("Fechar", true, Callable()))
 	menu.open("Espelho d'Água", "Olhe para a água e escolha como chegar a Vaurel. A escolha fica para as próximas temporadas.", options)
@@ -4120,7 +4150,7 @@ func criar_remoto(id: int) -> void:
 	p.mostrar_nome("Jogador %d" % (remotos.size() + 2))
 	remotos[id] = p
 	hud.toast("Um jogador entrou na partida (%d no total)." % (remotos.size() + 1))
-	_como(id, func(): _open_altar(p, true))
+	# o convidado manda o ofício, o nível e a árvore da conta dele (ver progressao.gd)
 
 
 func remover_remoto(id: int) -> void:
@@ -4163,6 +4193,14 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 		"habilidade":
 			if not p.dead:
 				p._use_skill()
+		"frasco":
+			p.beber_frasco()
+		"habilidade2":
+			if not p.dead and p.tem_q2() and p.skill2_cd <= 0.5:
+				p.facing = args[0]
+				p.efeito_q2()
+		"progresso":
+			progressao.receber_progresso(p, String(args[0]), int(args[1]), Array(args[2]))
 		"interagir":
 			if not p.dead:
 				interact(p)
@@ -4276,7 +4314,7 @@ func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
-		p.talento_pontos, p.talentos, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left]
+		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco]
 
 
 func foto_rapida() -> Dictionary:
@@ -4289,16 +4327,19 @@ func foto_rapida() -> Dictionary:
 		ini.append([e.get_instance_id(), e.kind, e.global_position, e.visual.rotation.y, e.health, e.max_health, e.windup_left > 0.0])
 	var col := 0
 	var coltx := ""
+	var colinfo := {}
 	if is_instance_valid(colossus):
 		col = colossus.get_instance_id()
 		coltx = colossus.boss_status()
+		colinfo = colossus.boss_info()
 	return {
 		"dia": day, "noite": is_night, "fase": phase_left, "estado": state, "preparo": preparo,
 		"sino": [bell.health, bell.max_health, bell.level], "frag": Game.fragments, "est": Game.stock,
-		"jog": jog, "ini": ini, "col": col, "coltx": coltx, "ninho": ninho_atual,
+		"jog": jog, "ini": ini, "col": col, "coltx": coltx, "colinfo": colinfo, "ninho": ninho_atual,
 		"tob": [tobias.visible, tobias.global_position, tobias.rotation.y, caravana.vida, caravana.estado],
 		"bichos": montarias.foto(),
 		"vend": defesa.foto(),
+		"drops": drops.foto(),
 	}
 
 
@@ -4394,11 +4435,13 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	_aplicar_inimigos(f["ini"])
 	montarias.aplicar_rede(f.get("bichos", []))
 	defesa.aplicar_rede(f.get("vend", []))
+	drops.aplicar_rede(f.get("drops", []))
 	var col = inimigos_rede.get(int(f["col"]))
 	var era_silencio: bool = is_instance_valid(colossus) and colossus.kind == "silencio"
 	colossus = col if col != null and is_instance_valid(col) else null
 	ninho_atual = int(f["ninho"])
 	boss_texto = String(f["coltx"])
+	boss_info = f.get("colinfo", {})
 	var e_silencio: bool = is_instance_valid(colossus) and colossus.kind == "silencio"
 	if e_silencio != era_silencio:
 		_silence(e_silencio)
@@ -4455,6 +4498,8 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 			else:
 				p._respawn()
 		p.buff_left = float(d[11])
+		if d.size() > 33:
+			p.frasco = int(d[33])
 		if d.size() > 32:
 			p.cancao_left = float(d[31])
 			p.cantando_left = float(d[32])
@@ -4469,11 +4514,11 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 				p.refeicao = String(d[16])
 				p.apply_loadout()
 			p.refeicao_left = float(d[17])
-		if d.size() > 19:
-			var tal: Dictionary = d[19]
-			if int(d[18]) != p.talento_pontos or JSON.stringify(tal) != JSON.stringify(p.talentos):
-				p.talento_pontos = int(d[18])
-				p.talentos = tal.duplicate(true)
+		if d.size() > 19 and p != player:
+			var arv: Array = Array(d[19])
+			if int(d[18]) != p.nivel or arv != p.arvore:
+				p.nivel = int(d[18])
+				p.arvore = arv.duplicate()
 				p.apply_loadout()
 		if d.size() > 21:
 			p.traje = String(d[20])

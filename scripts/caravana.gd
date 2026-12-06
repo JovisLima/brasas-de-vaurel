@@ -21,6 +21,9 @@ const RAROS := [
 	{"tipo": "sino", "id": "sal_antigo", "nome": "Sal Antigo (+200 de vida ao Sino-Brasa)", "custo": {"sal": 8, "brasa": 6}},
 ]
 
+## Receitas das raras: o Ivo e a Nena só fazem estas depois que alguém compra a receita na Caravana.
+const RECEITAS := ["racha_nevoa", "lanca_mare", "couraca_brasa"]
+
 var main
 ## longe (sem caravana), caminho (escolta), chegou, fugiu.
 var estado := "longe"
@@ -73,7 +76,7 @@ func iniciar() -> void:
 	tobias.global_position = ca + dir * (main.OUTER_RADIUS - 6.0)
 	tobias.global_position.y = main.altura(tobias.global_position)
 	_emboscada(tobias.global_position, 2 + main.day / 4)
-	main.aviso_para_todos("A Caravana do Sal vem de %s, a %s.\nEscolte o Tobias até a vila: os Enfumados querem o sal dele!" % [regiao, main.rumo(Vector3.ZERO, ca)], true)
+	main.aviso_para_todos("A Caravana do Sal vem de %s, a %s.\nEscolte o Tobias até a vila: os Enfumados querem o sal dele!\nA carroça é pesada: vá montado (%s) que o bicho puxa e ela anda o dobro." % [regiao, main.rumo(Vector3.ZERO, ca), Game.tecla("montar")], true)
 
 
 ## Onde Tobias monta a banca na vila.
@@ -124,6 +127,13 @@ func _chegar() -> void:
 	var lista := RAROS.duplicate()
 	lista.shuffle()
 	ofertas = lista.slice(0, 2)
+	# receita de uma rara que o grupo ainda não sabe fazer (só a Caravana traz)
+	for rid in RECEITAS:
+		if not Game.unlocks.has("receita:" + rid):
+			ofertas.append({"tipo": "receita", "id": rid, "custo": {"sal": 4, "brasa": 4}})
+			break
+	if estado == "chegou" and main.state == "playing":
+		main.progressao.dar_xp_todos(main.ProgressaoScript.XP["caravana"])
 	Fx.play("bau")
 	main.aviso_para_todos("A Caravana do Sal chegou à vila!\nTobias trouxe itens raros para vender.", true)
 
@@ -149,10 +159,26 @@ func _process(delta: float) -> void:
 			_segunda_onda = true
 			_emboscada(tobias.global_position + para.normalized() * 12.0, 1 + main.day / 5)
 		return
-	var passo: Vector3 = para.normalized() * minf(VELOCIDADE * delta, para.length())
+	var passo: Vector3 = para.normalized() * minf(VELOCIDADE * fator_carga() * delta, para.length())
 	tobias.global_position += passo
 	tobias.global_position.y = main.altura(tobias.global_position)
 	tobias.rotation.y = Util.yaw_for(para.normalized()) + PI
+
+
+## A carroça do Tobias é pesada: sem um bicho domado puxando (alguém montado perto dele), ela anda
+## na metade da velocidade e pode não chegar antes do anoitecer.
+const PUXAR_RAIO := 10.0
+
+
+func puxada() -> bool:
+	for p in main.get_tree().get_nodes_in_group("players"):
+		if p.montado and not p.dead and Util.flat_dist(p.global_position, main.tobias.global_position) < PUXAR_RAIO:
+			return true
+	return false
+
+
+func fator_carga() -> float:
+	return 1.0 if puxada() else 0.5
 
 
 func comprar(who, i: int) -> void:
@@ -173,6 +199,8 @@ func comprar(who, i: int) -> void:
 			who.apply_loadout()
 		"sino":
 			main.bell.heal(200.0)
+		"receita":
+			Game.unlocks["receita:" + String(o["id"])] = true
 	ofertas.remove_at(i)
 	Fx.play("forja")
 	main.hud.toast("Você comprou: %s." % nome_oferta(o))
@@ -181,6 +209,9 @@ func comprar(who, i: int) -> void:
 
 func nome_oferta(o: Dictionary) -> String:
 	match String(o["tipo"]):
+		"receita":
+			var t: Dictionary = Game.WEAPONS.get(o["id"], Game.ARMORS.get(o["id"], {"nome": o["id"]}))
+			return "Receita: %s (para o %s)" % [t["nome"], "Ivo" if Game.WEAPONS.has(o["id"]) else "Nena"]
 		"arma":
 			return Game.WEAPONS[o["id"]]["nome"]
 		"armadura":

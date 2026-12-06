@@ -219,6 +219,8 @@ func resgatar(_who = null) -> void:
 	_aplicar_visual()
 	_reaplicar()
 	Fx.play("sino", 0.0, 0.0)
+	if main.progressao != null:
+		main.progressao.dar_xp_todos(main.ProgressaoScript.XP["resgate"])
 	var p: Dictionary = PESSOAS[id]
 	_avisar("%s está a salvo e se mudou para a vila!\nAgora %s." % [p["nome"], p["desc"]])
 

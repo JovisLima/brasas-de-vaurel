@@ -122,6 +122,10 @@ func aplicar(tipo: String, peer: int, args: Array) -> void:
 			main.PlayerScript.HabArma.visual(main, Array(args[0]))
 		"diario":
 			main.diario.receber(Dictionary(args[0]))
+		"xp":
+			main.progressao.receber_xp(int(args[0]))
+		"arvore":
+			main.progressao.abrir_arvore()
 
 
 func balao_de(p) -> Label3D:

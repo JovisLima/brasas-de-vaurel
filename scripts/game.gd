@@ -3,9 +3,9 @@ extends Node
 
 signal stock_changed
 
-const START_STOCK := {"madeira": 8, "pedra": 0, "sal": 0, "brasa": 0, "peixe": 0, "enguia": 0, "escama": 0, "fio": 0}
+const START_STOCK := {"madeira": 8, "pedra": 0, "sal": 0, "brasa": 0, "peixe": 0, "enguia": 0, "escama": 0, "fio": 0, "cinza": 0, "gelo": 0, "enxofre": 0}
 ## Nome por extenso de cada coisa do estoque (para custos e avisos).
-const NOMES_ESTOQUE := {"escama": "escama de geada", "fio": "fio de brasa"}
+const NOMES_ESTOQUE := {"escama": "escama de geada", "fio": "fio de brasa", "cinza": "cinza-viva", "gelo": "gelo", "enxofre": "enxofre"}
 ## Trajes de clima: protegem do frio da Geleira do Vento ou do calor do Campo de Cinzas.
 ## Sempre forjados pelo Ivo, com o material que cai do colosso do mesmo elemento.
 const TRAJES := {
@@ -111,92 +111,6 @@ const OFICIOS := {
 	},
 }
 
-## Árvore de talentos: cada ofício tem 2 caminhos de 3 níveis. Escolhe-se um caminho por ofício (no Altar).
-## Pontos: +1 a cada amanhecer e +1 por colosso derrubado. "mods" somam por nível:
-## dano/vida/vel/recarga em fração (recarga negativa = habilidade volta mais rápido), defesa em fração, coleta em unidades.
-const TALENTOS := {
-	"fundidor": {
-		"a": {"nome": "Muralha Viva", "niveis": [
-			{"nome": "Couro de Bigorna", "desc": "+10% de vida", "mods": {"vida": 0.1}},
-			{"nome": "Pé Firme", "desc": "+8% de defesa", "mods": {"defesa": 0.08}},
-			{"nome": "Coração de Forja", "desc": "+15% de vida e +5% de defesa", "mods": {"vida": 0.15, "defesa": 0.05}}]},
-		"b": {"nome": "Martelo Rubro", "niveis": [
-			{"nome": "Braço Quente", "desc": "+8% de dano", "mods": {"dano": 0.08}},
-			{"nome": "Onda Curta", "desc": "onda de choque volta 15% mais rápido", "mods": {"recarga": -0.15}},
-			{"nome": "Golpe de Fornalha", "desc": "+15% de dano", "mods": {"dano": 0.15}}]},
-	},
-	"batedor": {
-		"a": {"nome": "Olho de Falcão", "niveis": [
-			{"nome": "Mira Calma", "desc": "funda volta 15% mais rápido", "mods": {"recarga": -0.15}},
-			{"nome": "Pedra Afiada", "desc": "+8% de dano", "mods": {"dano": 0.08}},
-			{"nome": "Tiro de Mestre", "desc": "+12% de dano e funda 15% mais rápida", "mods": {"dano": 0.12, "recarga": -0.15}}]},
-		"b": {"nome": "Pés Ligeiros", "niveis": [
-			{"nome": "Passo Largo", "desc": "+6% de velocidade", "mods": {"vel": 0.06}},
-			{"nome": "Mão Leve", "desc": "+1 de coleta por golpe", "mods": {"coleta": 1}},
-			{"nome": "Vento nas Costas", "desc": "+8% de velocidade e +10% de vida", "mods": {"vel": 0.08, "vida": 0.1}}]},
-	},
-	"curandeira": {
-		"a": {"nome": "Sal Bento", "niveis": [
-			{"nome": "Sal Fino", "desc": "círculo de sal volta 15% mais rápido", "mods": {"recarga": -0.15}},
-			{"nome": "Mão Morna", "desc": "+10% de vida", "mods": {"vida": 0.1}},
-			{"nome": "Bênção da Maré", "desc": "círculo 20% mais rápido e +5% de defesa", "mods": {"recarga": -0.2, "defesa": 0.05}}]},
-		"b": {"nome": "Sal Ardente", "niveis": [
-			{"nome": "Cristal Cortante", "desc": "+8% de dano", "mods": {"dano": 0.08}},
-			{"nome": "Colheita de Sal", "desc": "+1 de coleta por golpe", "mods": {"coleta": 1}},
-			{"nome": "Salmoura Viva", "desc": "+15% de dano", "mods": {"dano": 0.15}}]},
-	},
-	"andarilho": {
-		"a": {"nome": "Passo de Névoa", "niveis": [
-			{"nome": "Bruma Curta", "desc": "corrida na névoa volta 15% mais rápido", "mods": {"recarga": -0.15}},
-			{"nome": "Pernas de Ponte", "desc": "+6% de velocidade", "mods": {"vel": 0.06}},
-			{"nome": "Filho da Névoa", "desc": "+8% de velocidade e corrida 15% mais rápida", "mods": {"vel": 0.08, "recarga": -0.15}}]},
-		"b": {"nome": "Batedor de Trilhas", "niveis": [
-			{"nome": "Mochila Funda", "desc": "+1 de coleta por golpe", "mods": {"coleta": 1}},
-			{"nome": "Couro de Estrada", "desc": "+12% de vida", "mods": {"vida": 0.12}},
-			{"nome": "Lâmina de Viagem", "desc": "+12% de dano", "mods": {"dano": 0.12}}]},
-	},
-	"sineiro": {
-		"a": {"nome": "Badalo Longo", "niveis": [
-			{"nome": "Corda Leve", "desc": "sino de mão volta 15% mais rápido", "mods": {"recarga": -0.15}},
-			{"nome": "Eco do Sino", "desc": "+10% de vida", "mods": {"vida": 0.1}},
-			{"nome": "Sino-Mestre", "desc": "sino 20% mais rápido", "mods": {"recarga": -0.2}}]},
-		"b": {"nome": "Sino de Guerra", "niveis": [
-			{"nome": "Toque Firme", "desc": "+8% de dano", "mods": {"dano": 0.08}},
-			{"nome": "Bronze no Peito", "desc": "+8% de defesa", "mods": {"defesa": 0.08}},
-			{"nome": "Dobre Final", "desc": "+15% de dano", "mods": {"dano": 0.15}}]},
-	},
-	"armadilheiro": {
-		"a": {"nome": "Mãos de Mola", "niveis": [
-			{"nome": "Molas Prontas", "desc": "armadilha grátis volta 15% mais rápido", "mods": {"recarga": -0.15}},
-			{"nome": "Bolsos de Ferro", "desc": "+1 de coleta por golpe", "mods": {"coleta": 1}},
-			{"nome": "Oficina Ambulante", "desc": "armadilha grátis 20% mais rápida", "mods": {"recarga": -0.2}}]},
-		"b": {"nome": "Espreita de Bruma", "niveis": [
-			{"nome": "Faca de Armadilha", "desc": "+8% de dano", "mods": {"dano": 0.08}},
-			{"nome": "Couro Curtido", "desc": "+12% de vida", "mods": {"vida": 0.12}},
-			{"nome": "Bote Certeiro", "desc": "+12% de dano e +5% de velocidade", "mods": {"dano": 0.12, "vel": 0.05}}]},
-	},
-	"bardo": {
-		"a": {"nome": "Voz Longa", "niveis": [
-			{"nome": "Fôlego Fundo", "desc": "canção volta 15% mais rápido", "mods": {"recarga": -0.15}},
-			{"nome": "Peito de Fole", "desc": "+10% de vida", "mods": {"vida": 0.1}},
-			{"nome": "Refrão Sem Fim", "desc": "canção 20% mais rápida", "mods": {"recarga": -0.2}}]},
-		"b": {"nome": "Toada de Guerra", "niveis": [
-			{"nome": "Compasso Firme", "desc": "+8% de dano", "mods": {"dano": 0.08}},
-			{"nome": "Passo de Dança", "desc": "+6% de velocidade", "mods": {"vel": 0.06}},
-			{"nome": "Grito de Brasa", "desc": "+12% de dano e +5% de defesa", "mods": {"dano": 0.12, "defesa": 0.05}}]},
-	},
-	"cacador": {
-		"a": {"nome": "Laço Ligeiro", "niveis": [
-			{"nome": "Nó Rápido", "desc": "laço volta 15% mais rápido", "mods": {"recarga": -0.15}},
-			{"nome": "Pés de Mato", "desc": "+5% de velocidade", "mods": {"vel": 0.05}},
-			{"nome": "Mão de Corda", "desc": "laço 20% mais rápido", "mods": {"recarga": -0.2}}]},
-		"b": {"nome": "Olho de Presa", "niveis": [
-			{"nome": "Faca Curva", "desc": "+10% de dano", "mods": {"dano": 0.1}},
-			{"nome": "Couro de Caça", "desc": "+10% de vida", "mods": {"vida": 0.1}},
-			{"nome": "Golpe de Misericórdia", "desc": "+15% de dano", "mods": {"dano": 0.15}}]},
-	},
-}
-
 ## Armas feitas na forja. "coleta" é quanto material cada golpe tira de árvores e rochas.
 const WEAPONS := {
 	"machado_madeira": {"nome": "Machado de Madeira", "dano": 20.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {}, "cor": Color(0.6, 0.45, 0.3), "tamanho": 1.0,
@@ -270,17 +184,17 @@ const OFICINAS := {
 }
 
 ## Treino dos vigias (todos juntos). Índice 0 = nível 1.
-## Modos de dificuldade (escolhidos no sino, na preparação). "memorias": multiplica as Memórias do fim
-## da temporada; "brasa": brasa extra por Enfumado. "libera": Memórias juntadas para destravar.
+## Modos de dificuldade (escolhidos no sino, na preparação). "xp": multiplica o XP do personagem;
+## "brasa": brasa extra por Enfumado. "libera": renome (soma dos níveis dos ofícios) para destravar.
 const DIFICULDADES := {
-	"brasa_fraca": {"nome": "Brasa Fraca", "vida": 0.7, "dano": 0.7, "quantidade": 0.75, "memorias": 0.75, "brasa": 0, "libera": 0,
-		"desc": "Para aprender: Enfumados mais fracos e em menor número. Menos Memórias."},
-	"chama_firme": {"nome": "Chama Firme", "vida": 1.0, "dano": 1.0, "quantidade": 1.0, "memorias": 1.0, "brasa": 0, "libera": 0,
+	"brasa_fraca": {"nome": "Brasa Fraca", "vida": 0.7, "dano": 0.7, "quantidade": 0.75, "xp": 0.75, "brasa": 0, "libera": 0,
+		"desc": "Para aprender: Enfumados mais fracos e em menor número. Menos XP."},
+	"chama_firme": {"nome": "Chama Firme", "vida": 1.0, "dano": 1.0, "quantidade": 1.0, "xp": 1.0, "brasa": 0, "libera": 0,
 		"desc": "O jogo como foi pensado."},
-	"sino_rachado": {"nome": "Sino Rachado", "vida": 1.35, "dano": 1.25, "quantidade": 1.3, "memorias": 1.5, "brasa": 1, "libera": 20,
-		"desc": "Enfumados e colossos mais duros e numerosos. +50% Memórias e +1 brasa por Enfumado."},
-	"noite_sem_fim": {"nome": "Noite sem Fim", "vida": 1.75, "dano": 1.5, "quantidade": 1.6, "memorias": 2.2, "brasa": 2, "libera": 60,
-		"desc": "Para veteranos. Tudo bem mais forte. +120% Memórias e +2 brasa por Enfumado."},
+	"sino_rachado": {"nome": "Sino Rachado", "vida": 1.35, "dano": 1.25, "quantidade": 1.3, "xp": 1.5, "brasa": 1, "libera": 6,
+		"desc": "Enfumados e colossos mais duros e numerosos. +50% de XP e +1 brasa por Enfumado."},
+	"noite_sem_fim": {"nome": "Noite sem Fim", "vida": 1.75, "dano": 1.5, "quantidade": 1.6, "xp": 2.2, "brasa": 2, "libera": 18,
+		"desc": "Para veteranos. Tudo bem mais forte. +120% de XP e +2 brasa por Enfumado."},
 }
 const DIFICULDADE_PADRAO := "chama_firme"
 
@@ -345,21 +259,21 @@ const TREINO_VIGIAS := [
 ]
 
 ## Itens do Baú da Partida (escolhidos na preparação, antes do Dia 1).
-## "memorias": quantas Memórias a conta precisa ter juntado para o item aparecer.
+## "renome": renome (soma dos níveis dos ofícios) para o item aparecer.
 const ITENS_INICIAIS := {
-	"lenha": {"nome": "Feixe de lenha", "desc": "+12 madeira", "estoque": {"madeira": 12}, "memorias": 0},
-	"pedras": {"nome": "Saco de pedras", "desc": "+10 pedra", "estoque": {"pedra": 10}, "memorias": 0},
-	"brasas": {"nome": "Brasas guardadas", "desc": "+6 brasa", "estoque": {"brasa": 6}, "memorias": 0},
-	"machado": {"nome": "Machado de Pedra", "desc": "começa com ele na mão", "arma": "machado_pedra", "memorias": 0},
-	"gibao": {"nome": "Gibão de Casca", "desc": "começa vestindo", "armadura": "gibao_casca", "memorias": 0},
-	"sal": {"nome": "Cristais de sal", "desc": "+5 sal-cristal", "estoque": {"sal": 5}, "memorias": 15},
-	"muralha": {"nome": "Pedras de cantaria", "desc": "a muralha já começa de pedra (nível 2)", "muralha": 2, "memorias": 35},
-	"braseiro": {"nome": "Braseiro cheio", "desc": "+15 brasa", "estoque": {"brasa": 15}, "memorias": 55},
-	"lanca": {"nome": "Lança de Sal-Cristal", "desc": "começa com ela na mão", "arma": "lanca_sal", "memorias": 70},
-	"manto": {"nome": "Manto de Sal", "desc": "começa vestindo", "armadura": "manto_sal", "memorias": 100},
+	"lenha": {"nome": "Feixe de lenha", "desc": "+12 madeira", "estoque": {"madeira": 12}, "renome": 0},
+	"pedras": {"nome": "Saco de pedras", "desc": "+10 pedra", "estoque": {"pedra": 10}, "renome": 0},
+	"brasas": {"nome": "Brasas guardadas", "desc": "+6 brasa", "estoque": {"brasa": 6}, "renome": 0},
+	"machado": {"nome": "Machado de Pedra", "desc": "começa com ele na mão", "arma": "machado_pedra", "renome": 0},
+	"gibao": {"nome": "Gibão de Casca", "desc": "começa vestindo", "armadura": "gibao_casca", "renome": 0},
+	"sal": {"nome": "Cristais de sal", "desc": "+5 sal-cristal", "estoque": {"sal": 5}, "renome": 4},
+	"muralha": {"nome": "Pedras de cantaria", "desc": "a muralha já começa de pedra (nível 2)", "muralha": 2, "renome": 9},
+	"braseiro": {"nome": "Braseiro cheio", "desc": "+15 brasa", "estoque": {"brasa": 15}, "renome": 14},
+	"lanca": {"nome": "Lança de Sal-Cristal", "desc": "começa com ela na mão", "arma": "lanca_sal", "renome": 18},
+	"manto": {"nome": "Manto de Sal", "desc": "começa vestindo", "armadura": "manto_sal", "renome": 25},
 }
-## Quantos itens dá para levar: 2, e 3 depois de 30 Memórias juntadas.
-const ITENS_MEMORIAS_3 := 30
+## Quantos itens dá para levar: 2, e 3 a partir de renome 8.
+const ITENS_RENOME_3 := 8
 
 ## Personalização (Espelho d'Água, na preparação). Ficam salvas na conta.
 const PELES := {
@@ -369,7 +283,7 @@ const PELES := {
 	"skater-masculine": "Mensageiro",
 	"cyborg-feminine": "Funileira",
 }
-## Tons de roupa grátis; Cobre e Cinza de Sino vêm das Memórias (ver save.gd).
+## Tons de roupa grátis; Cobre e Cinza de Sino vêm do renome (ver save.gd).
 const TINTAS := {
 	"": {"nome": "Natural", "cor": Color(1, 1, 1)},
 	"musgo": {"nome": "Musgo", "cor": Color(0.55, 0.75, 0.5)},
@@ -412,8 +326,8 @@ const TORRES := [
 	{"nome": "Torre-brasa", "custo": {}, "dano": 1.0, "vida": 1.0, "alcance": 1.0, "queima": 2.0},
 	{"nome": "Torre de pedra", "custo": {"pedra": 40, "madeira": 20, "brasa": 8}, "colossos": 1, "dano": 1.5, "vida": 1.7, "alcance": 1.15, "queima": 2.0,
 		"desc": "+50% de dano, +70% de vida e alcance maior."},
-	{"nome": "Torre brasa-viva", "custo": {"pedra": 60, "madeira": 30, "sal": 8, "brasa": 20}, "colossos": 2, "dano": 2.1, "vida": 2.4, "alcance": 1.3, "queima": 4.0,
-		"desc": "Dano dobrado, vida bem maior, alcance ainda maior e queima por mais tempo."},
+	{"nome": "Torre brasa-viva", "custo": {"pedra": 60, "madeira": 30, "sal": 8, "brasa": 20, "enxofre": 6}, "colossos": 2, "dano": 2.1, "vida": 2.4, "alcance": 1.3, "queima": 4.0,
+		"desc": "Dano dobrado, vida bem maior, alcance ainda maior e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."},
 ]
 ## Serraria e Pedreira (todas juntas): o nível 2 rende mais e mais rápido. Gasta o que elas produzem.
 const PRODUTORAS_NIVEL := [
@@ -425,8 +339,8 @@ const PRODUTORAS_NIVEL := [
 ## Níveis do Sino-Brasa. O índice 0 é o nível 1 (inicial).
 const BELL_LEVELS := [
 	{"vida": 600.0, "custo": {}, "desc": ""},
-	{"vida": 900.0, "custo": {"pedra": 10, "brasa": 8}, "desc": "Vida 900 e o sino se recupera por completo."},
-	{"vida": 1300.0, "custo": {"pedra": 15, "sal": 8, "brasa": 15}, "desc": "Vida 1300 e um pulso de brasa fere Enfumados perto do sino."},
+	{"vida": 900.0, "custo": {"pedra": 10, "brasa": 8, "cinza": 2}, "desc": "Vida 900, o sino se recupera por completo e o Frasco de Brasa ganha +1 carga."},
+	{"vida": 1300.0, "custo": {"pedra": 15, "sal": 8, "brasa": 15, "cinza": 4}, "desc": "Vida 1300, um pulso de brasa fere Enfumados perto do sino e o Frasco de Brasa ganha +1 carga."},
 ]
 
 const ACTIONS := {
@@ -437,6 +351,9 @@ const ACTIONS := {
 	"attack": [KEY_SPACE, KEY_J],
 	"interact": [KEY_E],
 	"skill": [KEY_Q],
+	"skill2": [KEY_R],
+	"arvore": [KEY_K],
+	"frasco": [KEY_CTRL],
 	"build_wall": [KEY_B],
 	"build_tower": [KEY_T],
 	"build_trap": [KEY_G],
@@ -461,9 +378,9 @@ const ACTIONS := {
 const JOY_BUTTONS := [
 	["attack", JOY_BUTTON_A], ["interact", JOY_BUTTON_X], ["skill", JOY_BUTTON_Y],
 	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
-	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["bestiario", JOY_BUTTON_BACK],
+	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["skill2", JOY_BUTTON_BACK],
 	["build_serraria", JOY_BUTTON_LEFT_STICK], ["build_pedreira", JOY_BUTTON_RIGHT_STICK],
-	["ping", JOY_BUTTON_DPAD_UP], ["emote_2", JOY_BUTTON_DPAD_DOWN],
+	["ping", JOY_BUTTON_DPAD_UP], ["frasco", JOY_BUTTON_DPAD_DOWN],
 	["arma_especial", JOY_BUTTON_DPAD_RIGHT], ["arma_suprema", JOY_BUTTON_DPAD_LEFT],
 ]
 const JOY_AXES := [
@@ -475,7 +392,7 @@ const JOY_AXES := [
 ## Ações que dá para trocar de tecla no menu Controles, com o nome que aparece lá.
 const NOMES_ACOES := [
 	["move_up", "Andar para cima"], ["move_down", "Andar para baixo"], ["move_left", "Andar para a esquerda"], ["move_right", "Andar para a direita"],
-	["attack", "Atacar"], ["interact", "Falar e interagir"], ["skill", "Habilidade"], ["dash", "Rolar"], ["montar", "Montar"],
+	["attack", "Atacar"], ["interact", "Falar e interagir"], ["skill", "Habilidade"], ["skill2", "Segunda habilidade"], ["frasco", "Frasco de Brasa (cura)"], ["arvore", "Árvore de habilidades"], ["dash", "Rolar"], ["montar", "Montar"],
 	["build_wall", "Erguer muro"], ["build_tower", "Erguer torre-brasa"], ["build_trap", "Armadilha"],
 	["build_serraria", "Erguer serraria"], ["build_pedreira", "Erguer pedreira"],
 	["arma_especial", "Especial da arma lendária"], ["arma_suprema", "Suprema da arma lendária"],

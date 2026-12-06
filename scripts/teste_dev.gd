@@ -77,8 +77,8 @@ func abrir() -> void:
 	o.append(_opt("Teleportar  →", _menu_teleporte))
 	o.append(_opt("Evento da vez  →", _menu_eventos))
 	o.append(_opt("Revelar o mapa inteiro", _revelar_mapa))
-	o.append(_opt("+3 pontos de talento", _talentos))
-	o.append(_opt("+500 Memórias e +500 Lascas na conta", _conta))
+	o.append(_opt("+1 nível no ofício atual", _talentos))
+	o.append(_opt("+10 níveis de renome e +500 Lascas na conta", _conta))
 	o.append(_opt("Fechar", Callable()))
 	main.menu.open("Menu de teste (F1)", texto, o)
 
@@ -248,16 +248,24 @@ func _pegar_arma(id: String) -> void:
 
 
 func _talentos() -> void:
-	for i in 3:
-		main.dar_ponto_talento()
+	var of: String = main.player.oficio
+	var P = main.ProgressaoScript
+	main.progressao.ganhar(P.xp_total(P.nivel(of) + 1) - P.xp_de(of))
 	abrir.call_deferred()
 
 
 func _conta() -> void:
-	Save.account["memorias"] = int(Save.account.get("memorias", 0)) + 500
+	# 10 níveis espalhados pelos ofícios que ainda não estão no máximo
+	var P = main.ProgressaoScript
+	for i in 10:
+		for of in Game.OFICIOS:
+			if P.nivel(of) < P.NIVEL_MAX:
+				P._dados(of)["xp"] = P.xp_total(P.nivel(of) + 1)
+				break
+	main.progressao.carregar(main.player)
 	Save.account["lascas"] = int(Save.account.get("lascas", 0)) + 500
 	Save.save_account()
-	main.hud.toast("+500 Memórias e +500 Lascas.")
+	main.hud.toast("+10 níveis de renome e +500 Lascas.")
 	abrir.call_deferred()
 
 

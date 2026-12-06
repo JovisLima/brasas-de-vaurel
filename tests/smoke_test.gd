@@ -16,7 +16,8 @@ func _ready() -> void:
 	Save.season_path = "user://teste_temporada.json"
 	Save.account_path = "user://teste_conta.json"
 	Save.delete_season()
-	Save.account["memorias"] = 0
+	Save.account["progresso"] = {}
+	Save.account["oficio"] = "fundidor"
 	Save.account["mods_ativos"] = []
 	Save.account.erase("casa")
 	Save.account.erase("bau_pessoal")
@@ -192,21 +193,22 @@ func _run() -> void:
 	var embosc: Array = get_tree().get_nodes_in_group("enemies").filter(func(e): return Util.flat_dist(e.global_position, main.tobias.global_position) < 15.0)
 	check(embosc.size() >= 2 and embosc[0]._pick_target() == main.tobias, "emboscada mira o Tobias")
 	var passos_c := 0
-	while car.a_caminho() and passos_c < 400:
+	while car.a_caminho() and passos_c < 800:
 		for e in get_tree().get_nodes_in_group("enemies"):
 			if not e.is_colossus and Util.flat_dist(e.global_position, main.tobias.global_position) < 20.0:
 				e.take_hit(1e6, null)
 		car._process(0.5)
 		passos_c += 1
-	check(car.estado == "chegou" and car.ofertas.size() == 2 and Util.flat_dist(main.tobias.global_position, car.destino()) < 1.0, "escolta leva o Tobias até a vila (%d passos)" % passos_c)
+	check(car.estado == "chegou" and car.ofertas.filter(func(o_c): return o_c["tipo"] != "receita").size() == 2 and car.ofertas.any(func(o_c): return o_c["tipo"] == "receita") and Util.flat_dist(main.tobias.global_position, car.destino()) < 1.0, "escolta leva o Tobias até a vila (%d passos)" % passos_c)
 	Game.add("brasa", 100)
 	Game.add("sal", 100)
 	var oferta: Dictionary = car.ofertas[0]
 	var antes_compra := [p.weapon_id, p.armor_id, Game.unlocks.duplicate()]
+	var n_ofertas: int = car.ofertas.size()
 	car.comprar(p, 0)
 	main.menu.close()
 	var comprou: bool = (oferta["tipo"] == "arma" and p.weapon_id == oferta["id"]) or (oferta["tipo"] == "armadura" and p.armor_id == oferta["id"]) or oferta["tipo"] == "sino"
-	check(comprou and car.ofertas.size() == 1, "comprar raro da Caravana (%s)" % car.nome_oferta(oferta))
+	check(comprou and car.ofertas.size() == n_ofertas - 1, "comprar raro da Caravana (%s)" % car.nome_oferta(oferta))
 	p.weapon_id = antes_compra[0]
 	p.armor_id = antes_compra[1]
 	Game.unlocks = antes_compra[2]
@@ -235,11 +237,16 @@ func _run() -> void:
 	main.menu.close()
 	check(p.defense > 0.0, "forja troca a armadura")
 
+	Game.stock["cinza"] = 0
+	main._upgrade_bell()
+	main.menu.close()
+	check(main.bell.level == 1, "sem cinza-viva da Fenda o sino não sobe")
+	Game.add("cinza", 6)
 	main._upgrade_bell()
 	main.menu.close()
 	main._upgrade_bell()
 	main.menu.close()
-	check(main.bell.level == 3, "sino sobe até o nível 3")
+	check(main.bell.level == 3 and int(Game.stock["cinza"]) == 0, "sino sobe até o nível 3 com cinza-viva")
 
 	check(main.try_build("muro", Vector3(10, 0, 10), Vector3.FORWARD, p), "constrói muro")
 	check(main.try_build("torre", Vector3(-10, 0, 10), Vector3.FORWARD, p), "constrói torre")
@@ -364,6 +371,17 @@ func _run() -> void:
 	main._melhorar_oficina(p, "ivo")
 	main.menu.close()
 	check(main.oficinas["ivo"] == 2 and main.ivo.placa.text.contains("nível 2"), "melhorar a forja do Ivo")
+	main._open_forge(p, "arma")
+	var txt_rc := ""
+	for b_rc in main.menu.list.get_children():
+		txt_rc += String(b_rc.get_meta("rotulo", b_rc.text)) + "\n"
+	main.menu.close()
+	check(txt_rc.contains("precisa da receita"), "arma rara pede a receita da Caravana")
+	main.caravana.ofertas = [{"tipo": "receita", "id": "racha_nevoa", "custo": {}}]
+	main.caravana.comprar(p, 0)
+	main.menu.close()
+	check(main.tem_receita("racha_nevoa"), "comprar a receita na Caravana libera a rara no Ivo")
+	Game.unlocks["receita:couraca_brasa"] = true
 	main._craft(p, "arma", "racha_nevoa")
 	main.menu.close()
 	check(p.weapon_id == "racha_nevoa" and Game.unlocks.has("arma:martelo_pedra"), "comprar arma rara (a antiga fica guardada)")
@@ -497,7 +515,7 @@ func _run() -> void:
 	for t in get_tree().get_nodes_in_group("traps"):
 		if t.kind == "laco":
 			t.queue_free()
-	check(Game.COMBOS["contraponto"]["quem"] == "bardo" and Game.TALENTOS.has("bardo") and Game.TALENTOS.has("cacador"), "combos e talentos dos ofícios novos")
+	check(Game.COMBOS["contraponto"]["quem"] == "bardo" and main.ProgressaoScript.OFICIO.has("bardo") and main.ProgressaoScript.OFICIO.has("cacador"), "combos e árvores dos ofícios novos")
 	if is_instance_valid(alvo):
 		alvo.take_hit(9999.0, p)
 	main._choose_oficio(p, "fundidor", false)
@@ -622,13 +640,14 @@ func _run() -> void:
 	await wait(0.3)
 	check(mas.estado == "vencida" and mas.bau.visible, "derrotar o Guardião revela o baú raro")
 	var br0 := int(Game.stock["brasa"])
+	var cz0 := int(Game.stock.get("cinza", 0))
 	var armas0 := get_tree().get_nodes_in_group("armas_caidas").size()
 	var unl0: Dictionary = Game.unlocks.duplicate()
 	Game.unlocks.erase("arma:racha_nevoa")
 	p.global_position = mas.bau.global_position + Vector3(0, 0.5, 1.5)
 	await wait(0.1)
 	main.interact(p)
-	check(mas.bau_aberto and int(Game.stock["brasa"]) >= br0 + 10, "baú raro dá material")
+	check(mas.bau_aberto and int(Game.stock["brasa"]) >= br0 + 10 and int(Game.stock["cinza"]) == cz0 + 3, "baú raro dá material e cinza-viva")
 	check(get_tree().get_nodes_in_group("armas_caidas").size() == armas0 + 1, "baú raro solta uma arma rara ou lendária")
 	Game.unlocks = unl0
 	mas.resta = 0.01
@@ -789,42 +808,87 @@ func _run() -> void:
 		check(cs.casa_de(1) == null and int(Game.stock["madeira"]) == mad_off, "casas desligadas: não dá para erguer casa")
 		p.global_position = Vector3(0, 1, 6)
 		
-	# árvore de talentos
-	check(Game.TALENTOS.size() == Game.OFICIOS.size(), "cada ofício tem árvore de talentos")
-	var pts0x: int = p.talento_pontos
-	main.dar_ponto_talento()
-	main.dar_ponto_talento()
-	main.dar_ponto_talento()
-	check(p.talento_pontos == pts0x + 3 and p.talento_livres() >= 3, "pontos de talento chegam")
+	# nível do personagem e árvore de habilidades (progressao.gd)
+	var P = main.ProgressaoScript
+	var pg = main.progressao
+	check(P.OFICIO.size() == Game.OFICIOS.size(), "cada ofício tem galho próprio na árvore")
 	var of_tx: String = p.oficio
-	p.talentos.erase(of_tx)
-	p.apply_loadout()
+	P._dados(of_tx)["xp"] = 0
+	P._dados(of_tx)["arvore"] = []
+	pg.carregar(p)
+	check(p.nivel == 1 and p.arvore.is_empty(), "personagem novo começa no nível 1")
+	pg.dar_xp(p, P.xp_total(4))
+	check(P.nivel(of_tx) == 4 and p.nivel == 4, "XP sobe o nível do ofício (%d)" % P.nivel(of_tx))
 	var dm_tx: float = p.damage_mult()
 	var vida_tal: float = p.max_health
-	var rc_tx: float = p.recarga_habilidade()
-	main._open_talentos(p)
-	check(main.menu.is_open and main.menu.title_label.text.begins_with("Talentos de"), "árvore de talentos abre pelo Altar")
-	main._aprender_talento(p, "b")
-	check(p.talentos[of_tx] == ["b", 1], "escolher um caminho e aprender o 1º nível")
-	main._aprender_talento(p, "a")
-	check(p.talentos[of_tx] == ["b", 1], "o outro caminho fica fechado")
-	main._aprender_talento(p, "b")
-	check(p.talentos[of_tx] == ["b", 2] and p.talento_livres() == pts0x + 3 - 3, "2º nível custa 2 pontos")
-	var mods_tx := {}
-	for nv_t in Game.TALENTOS[of_tx]["b"]["niveis"].slice(0, 2):
-		for kt in nv_t["mods"]:
-			mods_tx[kt] = float(mods_tx.get(kt, 0.0)) + float(nv_t["mods"][kt])
-	var ok_tx := true
-	if mods_tx.has("dano"):
-		ok_tx = ok_tx and is_equal_approx(p.damage_mult(), dm_tx * (1.0 + mods_tx["dano"]))
-	if mods_tx.has("vida"):
-		ok_tx = ok_tx and is_equal_approx(p.max_health, vida_tal * (1.0 + mods_tx["vida"]))
-	if mods_tx.has("recarga"):
-		ok_tx = ok_tx and p.recarga_habilidade() < rc_tx
-	check(ok_tx, "talentos mudam os atributos (%s)" % str(mods_tx))
-	main._esquecer_talentos(p)
-	check(not p.talentos.has(of_tx) and p.talento_livres() == pts0x + 3 and is_equal_approx(p.damage_mult(), dm_tx), "esquecer devolve os pontos")
+	pg.abrir_arvore()
+	check(main.menu.is_open and main.menu.title_label.text == "Árvore de habilidades", "árvore de habilidades abre")
+	pg._aprender("c2", Callable())
+	check(not p.arvore.has("c2"), "nós se aprendem em ordem")
+	pg._aprender("c1", Callable())
+	pg._aprender("c2", Callable())
+	check(p.arvore == ["c1", "c2"] and is_equal_approx(p.damage_mult(), dm_tx * 1.06), "aprender Braço Firme e Couro Grosso (dano %.3f)" % p.damage_mult())
+	check(is_equal_approx(p.max_health, vida_tal * 1.08), "Couro Grosso dá vida")
+	pg._aprender("c3", Callable())
+	check(not p.arvore.has("c3"), "sem pontos, não aprende (3 pontos no nível 4)")
+	pg.dar_xp(p, P.xp_total(8) - P.xp_de(of_tx))
+	pg._aprender("o1", Callable())
+	pg._aprender("o2", Callable())
+	pg._aprender("o3", Callable())
+	check(p.tem_q2(), "3º nó do galho do Ofício libera a segunda habilidade")
+	var lista_q2 := []
+	for e0 in get_tree().get_nodes_in_group("enemies"):
+		lista_q2.append(e0)
+	p.skill2_cd = 0.0
+	p._use_skill2()
+	check(p.skill2_cd > 0.0, "segunda habilidade (R) funciona e entra em recarga")
+	check(Save.renome() >= 7, "renome soma os níveis ganhos (%d)" % Save.renome())
+	pg._refazer(Callable())
+	check(p.arvore.is_empty() and not p.tem_q2(), "refazer a árvore devolve os pontos")
 	main.menu.close()
+	# Frasco de Brasa
+	p.frasco = p.frasco_max()
+	check(p.frasco == 2 + main.bell.level, "frasco tem 2 + nível do Sino cargas")
+	p.global_position = Vector3(40, 1, 40)
+	p.health = p.max_health * 0.3
+	p.frasco_cd = 0.0
+	p.usar_frasco()
+	check(p.frasco == p.frasco_max() - 1 and p.health > p.max_health * 0.65, "frasco cura 40%")
+	p.global_position = Vector3(0, 1, 6)
+	await wait(0.2)
+	check(p.frasco == p.frasco_max(), "frasco enche perto do Sino")
+	# drops no chão: brasa e orbe de XP até alguém pegar
+	main.drops.limpar()
+	var e_dr = main._make_enemy("enfumado", Vector3(12, 0.3, 12))
+	await wait(0.1)
+	var br_dr := int(Game.stock["brasa"])
+	var drop_brasa: int = e_dr.ember_drop
+	p.global_position = Vector3(-12, 1, -6)
+	e_dr.take_hit(99999.0, null)
+	await wait(0.1)
+	var tipos_dr: Array = main.drops.drops.values().map(func(d): return d["tipo"])
+	check(tipos_dr.has("brasa") and tipos_dr.has("xp") and int(Game.stock["brasa"]) == br_dr, "abate de torre ou NPC deixa brasa e orbe de XP no chão")
+	var xp_dr: int = main.ProgressaoScript.xp_de(p.oficio)
+	var alvo_dr: Vector3 = main.drops.drops.values()[0]["no"].global_position
+	p.global_position = alvo_dr + Vector3(2.0, 0.3, 0)
+	await wait(1.0)
+	check(main.drops.drops.is_empty() and int(Game.stock["brasa"]) == br_dr + drop_brasa, "ímã curto: passar perto pega a brasa (vai para o estoque)")
+	check(main.ProgressaoScript.xp_de(p.oficio) > xp_dr, "orbe de XP dá XP a quem está perto")
+	main.drops.largar("brasa", 5, Vector3(3, 0, -10))
+	main.drops.largar("brasa", 4, Vector3(3.5, 0, -10))
+	check(main.drops.drops.size() == 1 and int(main.drops.drops.values()[0]["qtd"]) == 9, "pilhas perto se juntam")
+	p.global_position = Vector3(0, 1, 6)
+	main.drops.amanhecer()
+	check(main.drops.drops.is_empty() and int(Game.stock["brasa"]) == br_dr + drop_brasa + 9, "ao amanhecer a brasa dentro da muralha vai para o estoque")
+	# o tempo larga recurso: nevasca → gelo perto de quem está fora da muralha
+	main.tempo.definir("nevasca")
+	p.global_position = Vector3(0, 1, -45)
+	main.drops._tempo_t = 0.0
+	await wait(0.2)
+	check(main.drops.drops.values().any(func(d): return d["tipo"] == "gelo"), "na nevasca brota gelo perto de quem está lá fora")
+	main.drops.limpar()
+	main.tempo.definir("")
+	p.global_position = Vector3(0, 1, 6)
 
 	# perdidos na névoa que se mudam para a vila
 	var rg = main.resgates
@@ -1182,7 +1246,7 @@ func _run() -> void:
 	Game.restaurar_teclas()
 	check(Game.tecla("interact") == "E" and Game.tecla("skill") == "Q" and Game.tecla("dash") == "Shift" and Game.settings["teclas"].is_empty(), "voltar às teclas padrão")
 	Game.usando_controle = true
-	check(Game.tecla("interact") == "X" and Game.tecla("dash") == "RT" and Game.tecla("bestiario") == "Select", "no controle os avisos mostram os botões")
+	check(Game.tecla("interact") == "X" and Game.tecla("dash") == "RT" and Game.tecla("skill2") == "Select" and Game.tecla("frasco") == "↓", "no controle os avisos mostram os botões")
 	main.hud.set_prompt("E: falar com Ivo")
 	check(main.hud.prompt_label.text.begins_with("X:"), "aviso de interagir com o botão do controle")
 	Game.usando_controle = false
@@ -1198,10 +1262,10 @@ func _run() -> void:
 	main.menu.close()
 	# loja de cosméticos
 	var lj = main.loja
-	var lj_antes := {"lascas": Save.account.get("lascas", 0), "compras": Save.account.get("compras", []).duplicate(), "capa": Save.account.get("capa", ""), "pintura": Save.account.get("pintura", ""), "memorias": Save.account["memorias"]}
+	var lj_antes := {"lascas": Save.account.get("lascas", 0), "compras": Save.account.get("compras", []).duplicate(), "capa": Save.account.get("capa", ""), "pintura": Save.account.get("pintura", ""), "progresso": Save.account["progresso"].duplicate(true)}
 	Save.account["lascas"] = 0
 	Save.account["compras"] = []
-	Save.account["memorias"] = 0
+	Save.account["progresso"] = {}
 	var ganho_lj: int = lj.ganhar_da_temporada({"venceu": false, "noites": 6, "colossos": 1})
 	check(ganho_lj == 16 and lj.lascas() == 16, "a temporada rende Lascas de Sino")
 	check(not lj.comprar("capa_musgo"), "sem Lascas suficientes não compra")
@@ -1386,10 +1450,17 @@ func _run() -> void:
 	check(not main.try_build("pedreira", pos_s + Vector3(0, 0, 8), Vector3.FORWARD, p), "Pedreira ainda fechada no nível 2")
 	var serr = get_tree().get_nodes_in_group("structures").filter(func(s_p): return s_p.kind == "serraria")[0]
 	await wait(0.1)
+	var na_vila_s: Array = main.resgates.na_vila.duplicate()
+	main.resgates.na_vila = []
+	serr.prod_t = 0.05
+	var mad_s0 := int(Game.stock["madeira"])
+	await wait(0.3)
+	check(int(Game.stock["madeira"]) == mad_s0 and serr.placa.text.contains("falta um morador"), "sem morador resgatado a Serraria fica parada")
+	main.resgates.na_vila = ["fia", "quim", "tito", "bia"]
 	serr.prod_t = 0.05
 	var mad_s1 := int(Game.stock["madeira"])
 	await wait(0.3)
-	check(int(Game.stock["madeira"]) == mad_s1 + 3, "Serraria rende 3 madeira sozinha")
+	check(int(Game.stock["madeira"]) == mad_s1 + 3, "Serraria rende 3 madeira com um morador trabalhando")
 	check(main.try_build("serraria", pos_s + Vector3(5, 0, 0), Vector3.FORWARD, p), "segunda Serraria")
 	check(not main.try_build("serraria", pos_s + Vector3(10, 0, 0), Vector3.FORWARD, p), "no máximo 2 Serrarias")
 	main.bell.level = 3
@@ -1413,6 +1484,7 @@ func _run() -> void:
 	var ped_s2 := int(Game.stock["pedra"])
 	await wait(0.3)
 	check(main.produtoras_nivel == 2 and int(Game.stock["pedra"]) == ped_s2 + 5 and pedr.placa.text.contains("+5"), "Bancada de mestre: a Pedreira rende 5")
+	main.resgates.na_vila = na_vila_s
 	check(main.try_build("torre", pos_s + Vector3(6, 0, 4), Vector3.FORWARD, p), "erguer uma torre para testar os níveis")
 	var tor_n = get_tree().get_nodes_in_group("structures").filter(func(s_p): return s_p.kind == "torre").back()
 	var vida_t1: float = tor_n.max_health
@@ -1520,10 +1592,10 @@ func _run() -> void:
 	check(is_equal_approx(en2.max_health, en1.max_health * 1.35) and en2.ember_drop == en1.ember_drop + 1, "Sino Rachado: Enfumados mais duros e mais brasa")
 	en1.queue_free()
 	en2.queue_free()
-	var mem_d := int(Save.account["memorias"])
+	var mem_d: int = Save.renome()
 	main.dificuldade = "chama_firme"
 	main.ciclar_dificuldade()
-	check(main.menu.is_open and main.menu.title_label.text == "Começar a temporada?" and main.dificuldade == ("sino_rachado" if mem_d >= 20 else "brasa_fraca"), "trocar dificuldade no sino pula os modos bloqueados (%s)" % main.dificuldade)
+	check(main.menu.is_open and main.menu.title_label.text == "Começar a temporada?" and main.dificuldade == ("sino_rachado" if mem_d >= 6 else "brasa_fraca"), "trocar dificuldade no sino pula os modos bloqueados (%s)" % main.dificuldade)
 	main.menu.close()
 	main.dificuldade = "chama_firme"
 	Save.account["dificuldade"] = "chama_firme"
@@ -1544,12 +1616,12 @@ func _run() -> void:
 
 	# história: Mestra Ilda, Caravana do Sal, Voz do Poço e o Pavio
 	check(get_tree().get_nodes_in_group("npcs").filter(func(n): return not n.is_in_group("resgatados")).size() == 7, "sete personagens na vila (com a Pipa e o Quadro de Renome)")
-	check(Save.nivel_renome(0) == 1 and Save.nivel_renome(50) == 3 and Save.titulo_renome(999) == "Lenda da Névoa", "títulos de renome pelas Memórias")
+	check(Save.nivel_renome(0) == 1 and Save.nivel_renome(12) == 3 and Save.titulo_renome(999) == "Lenda da Névoa", "títulos de renome pela soma dos níveis")
 	var nos0: int = main.get_child_count()
 	main._enfeitar_vila(5)
 	check(main.get_child_count() > nos0 + 20, "renome alto enfeita a vila")
 	main._talk(main.quadro)
-	check(main.menu.is_open and main.menu.title_label.text == "Memórias e Renome", "Quadro de Renome abre as Memórias")
+	check(main.menu.is_open and main.menu.title_label.text == "Renome e personagens", "Quadro de Renome abre o renome")
 	main.menu.close()
 	main._talk_ilda()
 	check(main.menu.is_open and main.ilda_heard == Game.fragments, "Mestra Ilda conversa")
@@ -1629,6 +1701,10 @@ func _run() -> void:
 	await wait(0.1)
 	trv.consertar("gelo")
 	check(trv.balsa_pronta("gelo") and Game.stock["madeira"] == 75 and Game.stock["pedra"] == 90, "consertar a balsa custa madeira e pedra")
+	p.set_montado(false)
+	trv.interagir(p, il_g["cais_c"])
+	check(main.menu.is_open and main.menu.info.text.contains("montado"), "a balsa só atravessa com um bicho puxando (montado)")
+	main.menu.close()
 	trv.atravessar(p, "gelo", true)
 	await wait(0.2)
 	check(main.relevo.ilha_de(p.global_position) != null, "a balsa leva até a ilha da Geleira")
@@ -1706,6 +1782,7 @@ func _run() -> void:
 		await wait(0.1)
 	main.ninho_atual = -1
 	p.health = 1e7
+	var xp_antes_fim: int = main.ProgressaoScript.xp_de(p.oficio)
 	for night in [4, 8, 10, 12, 16, 20]:
 		var guard := 0
 		while not (main.day == night and main.is_night) and guard < 80:
@@ -1806,8 +1883,7 @@ func _run() -> void:
 	check(main.bencaos.size() >= 5, "uma bênção por colosso (%d)" % main.bencaos.size())
 	check(Game.unlocks.has("carapaca") and Game.unlocks.has("resina") and Game.unlocks.has("gancho"), "recompensas dos colossos")
 	check(main.state == "won", "calar o Silêncio vence a temporada (estado: %s)" % main.state)
-	check(int(Save.account["memorias"]) >= 40 and not Save.has_season(), "vitória dá Memórias e apaga o salvamento")
-	check(Save.is_unlocked("sineiro"), "Memórias liberam o Sineiro")
+	check(main.ProgressaoScript.xp_de(p.oficio) > xp_antes_fim + 300 and not Save.has_season(), "vitória dá XP ao personagem e apaga o salvamento")
 
 	# Modo Sem Fim
 	await wait(0.1)
@@ -1936,14 +2012,14 @@ func _run() -> void:
 	await wait(1.0)
 	main.cenas.pular()
 	main.cenas.forcar = false
-	var mem_sf := int(Save.account["memorias"])
+	var mem_sf: int = main.ProgressaoScript.xp_de(p.oficio)
 	var col_sf = main.colossus
 	col_sf.health = 0.0
 	main._on_enemy_died(col_sf)
 	check(main.sem_fim_chefes == 1 and main.state == "playing", "colosso do Sem Fim cai e a noite segue")
 	main.menu.close()
 	main._on_bell_destroyed()
-	check(main.state == "lost" and int(Save.account.get("recorde_sem_fim", 0)) == 22 and int(Save.account["memorias"]) > mem_sf, "fim do Sem Fim guarda o recorde e dá Memórias")
+	check(main.state == "lost" and int(Save.account.get("recorde_sem_fim", 0)) == 22 and main.ProgressaoScript.xp_de(p.oficio) > mem_sf, "fim do Sem Fim guarda o recorde e dá XP")
 
 	# menu de teste do desenvolvedor (F1)
 	main.state = "playing"

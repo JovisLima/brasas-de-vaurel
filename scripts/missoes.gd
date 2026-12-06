@@ -117,8 +117,11 @@ func texto() -> String:
 	return ""
 
 
+## Brasa, um material e 1 cinza-viva (o Sino pede cinza-viva para subir de nível).
 func recompensa() -> Dictionary:
-	return {"brasa": int(atual["brasa"]), String(atual["extra"]): int(atual["extra_qtd"])}
+	var r := {"brasa": int(atual["brasa"]), String(atual["extra"]): int(atual["extra_qtd"])}
+	r["cinza"] = int(r.get("cinza", 0)) + 1
+	return r
 
 
 func fala() -> String:
@@ -181,6 +184,7 @@ func _concluir() -> void:
 	var rec := recompensa()
 	for k in rec:
 		Game.add(k, int(rec[k]))
+	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["pedido"])
 	Fx.play("forja")
 	Fx.burst(quadro.global_position + Vector3(0, 1.6, 0), Color(1.0, 0.8, 0.4), 20, 3.0, 0.1)
 	main.aviso_para_todos("Pedido de %s cumprido!\n+%s." % [atual["quem"], Game.cost_str(rec)], false)
