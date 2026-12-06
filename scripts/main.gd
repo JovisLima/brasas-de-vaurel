@@ -921,6 +921,8 @@ func _montar_mar() -> void:
 				continue
 			var x0 := (ix - n) * passo
 			var z0 := (iz - n) * passo
+			if Vector2(x0 + passo * 0.5, z0 + passo * 0.5).length() > MAPA_RAIO - 1.0:
+				continue  # a água não passa da beira do mapa
 			for c in [Vector2(x0, z0), Vector2(x0 + passo, z0), Vector2(x0, z0 + passo), Vector2(x0 + passo, z0), Vector2(x0 + passo, z0 + passo), Vector2(x0, z0 + passo)]:
 				st.set_normal(Vector3.UP)
 				st.add_vertex(Vector3(c.x, nivel, c.y))
