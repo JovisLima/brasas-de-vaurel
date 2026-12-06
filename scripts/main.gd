@@ -340,6 +340,8 @@ var peer_rede := 0
 var menus_remotos := {}
 ## No convidado: texto do colosso que o anfitrião mandou para o HUD.
 var boss_texto := ""
+## Coop (convidado): dados do colosso vindos do anfitrião (ver boss.boss_info).
+var boss_info := {}
 var _foto_anterior := {}
 var ultima_foto_lenta := {}
 
@@ -2873,7 +2875,7 @@ func _update_hud() -> void:
 	var pl = plateau_at(player.global_position)
 	hud.set_area(pl["nome"] if pl != null else "Beira da Névoa")
 	var phase := "Noite" if is_night else "Dia"
-	var tempo_txt := "até o colosso cair" if (is_night and is_instance_valid(colossus)) else "%ds" % int(ceil(phase_left))
+	var tempo_txt := "colosso vivo" if (is_night and is_instance_valid(colossus)) else "%ds" % int(ceil(phase_left))
 	var chips: Array = []
 	if preparo:
 		tempo_txt = "preparação"
@@ -2905,23 +2907,63 @@ func _update_hud() -> void:
 	if livres > 0:
 		chips.append(["%d ponto%s na árvore (%s)" % [livres, "" if livres == 1 else "s", Game.tecla("arvore")], Color(1.0, 0.75, 0.35)])
 	hud.set_lobby(lobby.texto())
+	var w: Dictionary = Game.WEAPONS.get(player.weapon_id, {})
+	var lendaria := w.has("especial")
+	var xp_of: int = ProgressaoScript.xp_de(player.oficio)
+	var ciclo := 0.0
+	if is_night:
+		ciclo = 0.5 + 0.5 * (1.0 if is_instance_valid(colossus) else clampf(1.0 - phase_left / NIGHT_LENGTH, 0.0, 1.0))
+	elif not preparo:
+		ciclo = 0.5 * clampf(1.0 - phase_left / duracao_dia(), 0.0, 1.0)
 	hud.set_estado({
-		"fase": phase, "dia": day, "total": 0 if sem_fim else FINAL_NIGHT, "tempo": tempo_txt,
+		"fase": phase, "dia": day, "total": 0 if sem_fim else FINAL_NIGHT, "tempo": tempo_txt, "ciclo": ciclo,
 		"vida": player.health, "vida_max": player.max_health,
 		"sino": bell.health, "sino_max": bell.max_health, "sino_nivel": bell.level,
 		"frag": Game.fragments, "chips": chips,
 		"skill": ceil(player.skill_cd), "skill_pronto": player.skill_ready(),
 		"skill2": ceil(player.skill2_cd) if player.tem_q2() else -1.0,
 		"frasco": Vector2i(player.frasco, player.frasco_max()),
-		"arma": _texto_arma_hud(),
-		"oficio": "%s nv %d  ·  %s%s" % [Game.OFICIOS[player.oficio]["nome"], player.nivel, Game.WEAPONS[player.weapon_id]["nome"], ("  ·  " + String(Game.TRAJES[player.traje]["nome"])) if Game.TRAJES.has(player.traje) else ""],
+		"arma": _texto_arma_hud() if lendaria else String(w.get("nome", "")),
+		"arma_icone": "machado" if ("machado" in player.weapon_id or "martelo" in player.weapon_id or "maca" in player.weapon_id) else "espada",
+		"arma_cd": player.arma_cd if lendaria else -1.0,
+		"furia": float(player.furia) / float(Game.SUPREMA_GOLPES) if lendaria else -1.0,
+		"nome": player.nome_lobby if not Rede.solo() else "",
+		"oficio_id": player.oficio, "nivel": player.nivel, "xp": ProgressaoScript.barra(xp_of),
+		"armadura": String(Game.ARMORS.get(player.armor_id, {}).get("nome", "")) if player.armor_id != "nenhuma" else "",
+		"traje": String(Game.TRAJES[player.traje]["nome"]) if Game.TRAJES.has(player.traje) else "",
+		"refeicao": [String(pesca.RECEITAS[player.refeicao]["nome"]), ceil(player.refeicao_left)] if player.refeicao != "" else [],
+		"pontos": livres,
+		"objetivo": _objetivo_da_vez(),
+		"oficio": "%s  ·  %s%s" % [Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"], ("  ·  " + String(Game.TRAJES[player.traje]["nome"])) if Game.TRAJES.has(player.traje) else ""],
 	})
 	if is_instance_valid(colossus):
-		var dist := Util.flat_dist(player.global_position, colossus.global_position)
-		var onde := "  ·  a %d m, %s" % [int(dist), rumo(player.global_position, colossus.global_position)] if dist > 25.0 else ""
-		hud.set_boss((boss_texto if Rede.cliente() else colossus.boss_status()) + onde)
+		var info: Dictionary = (boss_info if Rede.cliente() else colossus.boss_info()).duplicate()
+		if info.is_empty():
+			hud.set_boss(boss_texto)
+		else:
+			# só a direção de onde ele vem: nada de posição exata nem distância
+			var d: Vector3 = colossus.global_position - player.global_position
+			if Vector2(d.x, d.z).length() > 25.0:
+				info["onde"] = "vem do %s" % rumo(player.global_position, colossus.global_position)
+				info["angulo"] = atan2(d.z, d.x)
+			hud.set_colosso(info)
 	else:
 		hud.set_boss("")
+
+
+## Objetivo da vez no HUD, quando nenhum outro (tutorial) foi pedido: [título, texto].
+func _objetivo_da_vez() -> Array:
+	if preparo:
+		return ["Prepare a partida", "Pegue o que precisar no Baú da Partida e toque o Sino-Brasa para começar."]
+	if is_instance_valid(colossus):
+		return ["Detenha o colosso", "%s vai direto ao Sino-Brasa. Vá ao encontro dele antes que chegue à vila." % colossus.boss_name()]
+	if is_night:
+		return ["Defenda a vila", "Segure os portões e as torres até o amanhecer."]
+	for d in range(day, day + 12):
+		if chefe_da_noite(d) != "":
+			var falta := d - day
+			return ["Fortaleça a vila", "Junte recursos e melhore o Sino. Colosso %s." % ("esta noite" if falta == 0 else "amanhã à noite" if falta == 1 else "na noite %d" % d)]
+	return ["Fortaleça a vila", "Junte recursos, melhore o Sino e explore as terras."]
 
 
 # ---------------------------------------------------------------- menu principal, pausa e opções
@@ -4278,13 +4320,15 @@ func foto_rapida() -> Dictionary:
 		ini.append([e.get_instance_id(), e.kind, e.global_position, e.visual.rotation.y, e.health, e.max_health, e.windup_left > 0.0])
 	var col := 0
 	var coltx := ""
+	var colinfo := {}
 	if is_instance_valid(colossus):
 		col = colossus.get_instance_id()
 		coltx = colossus.boss_status()
+		colinfo = colossus.boss_info()
 	return {
 		"dia": day, "noite": is_night, "fase": phase_left, "estado": state, "preparo": preparo,
 		"sino": [bell.health, bell.max_health, bell.level], "frag": Game.fragments, "est": Game.stock,
-		"jog": jog, "ini": ini, "col": col, "coltx": coltx, "ninho": ninho_atual,
+		"jog": jog, "ini": ini, "col": col, "coltx": coltx, "colinfo": colinfo, "ninho": ninho_atual,
 		"tob": [tobias.visible, tobias.global_position, tobias.rotation.y, caravana.vida, caravana.estado],
 		"bichos": montarias.foto(),
 		"vend": defesa.foto(),
@@ -4390,6 +4434,7 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	colossus = col if col != null and is_instance_valid(col) else null
 	ninho_atual = int(f["ninho"])
 	boss_texto = String(f["coltx"])
+	boss_info = f.get("colinfo", {})
 	var e_silencio: bool = is_instance_valid(colossus) and colossus.kind == "silencio"
 	if e_silencio != era_silencio:
 		_silence(e_silencio)

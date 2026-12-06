@@ -139,6 +139,13 @@ func _run() -> void:
 	main.day = 20
 	main.continuar_sem_fim()
 	check(main.sem_fim and main.day == 21, "anfitrião segue no Modo Sem Fim")
+	# HUD do colosso no convidado: o anfitrião chama um colosso por uns segundos e tira
+	main._spawn_boss("carapacu", 0)
+	check(await ate(func(): return is_instance_valid(main.colossus) and main.hud.boss_box.visible, 5.0), "barra do colosso no topo do anfitrião")
+	await wait(5.0)
+	if is_instance_valid(main.colossus):
+		main.colossus.queue_free()
+	main.colossus = null
 	# levantar aliado: o convidado cai e o anfitrião segura E perto dele
 	main.menu.close()
 	c.take_damage(99999.0)
