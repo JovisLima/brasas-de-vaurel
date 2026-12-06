@@ -654,6 +654,9 @@ func _run() -> void:
 	p.global_position = mas.bau.global_position + Vector3(0, 0.5, 1.5)
 	await wait(0.1)
 	main.interact(p)
+	if not mas.bau_aberto:
+		var st_dbg = main._nearest_station(p)
+		print("  (baú fechado: estação=", st_dbg, " menu=", main.menu.is_open, " '", main.menu.title_label.text, "' estado=", main.state, "/", mas.estado, " pos=", p.global_position, ")")
 	check(mas.bau_aberto and int(Game.stock["brasa"]) >= br0 + 10 and int(Game.stock["cinza"]) == cz0 + 3, "baú raro dá material e cinza-viva")
 	check(get_tree().get_nodes_in_group("armas_caidas").size() == armas0 + 1, "baú raro solta uma arma rara ou lendária")
 	Game.unlocks = unl0
