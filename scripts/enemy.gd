@@ -273,7 +273,7 @@ func _physics_process(delta: float) -> void:
 	attack_cd -= delta
 	var move := Vector3.ZERO
 	# guarda parado no acampamento, sem ninguém por perto: não precisa de física (poupa a CPU)
-	if is_guard and not _alive(target) and windup_left <= 0.0 and knockback == Vector3.ZERO and health >= max_health:
+	if is_guard and bicho == "" and not _alive(target) and windup_left <= 0.0 and knockback == Vector3.ZERO and health >= max_health:
 		var em_casa := global_position - home
 		em_casa.y = 0.0
 		if em_casa.length() <= 1.5 and is_on_floor():
