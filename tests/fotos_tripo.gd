@@ -62,6 +62,12 @@ func _run() -> void:
 		await _vila2()
 		get_tree().quit()
 		return
+	if OS.get_cmdline_user_args().has("vida"):
+		# textos na tela, tamanhos de árvores e rochas, andar dos moradores: ... -- <pasta> vida
+		await espera(1.0)
+		await _vida()
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("natureza"):
 		# só árvores, rochas, sal e miudezas: godot ... res://tests/fotos_tripo.tscn -- <pasta> natureza
 		await espera(1.0)
@@ -719,3 +725,64 @@ func _oficios() -> void:
 	cam(c + Vector3(1.8, 1.6, 2.6), c + Vector3(0, 1.0, 0))
 	await espera(0.3)
 	await foto("ofc_13_jogador_vira_bardo")
+
+
+func _vida() -> void:
+	var p = main.player
+	main.phase_left = main.duracao_dia() * 0.55
+	await espera(0.5)
+	# 1. vila na câmera do jogo: nomes, falas dos moradores e o (E)
+	for g in main.moradores.gente:
+		g["fala_cd"] = 0.0
+	p.global_position = Vector3(-3.0, 1, 4.0)
+	await espera(1.2)
+	await foto("vida_01_vila_camera_do_jogo")
+	p.global_position = Vector3(-5.0, 1, -1.5)
+	for g in main.moradores.gente:
+		g["fala_cd"] = 0.0
+	await espera(1.0)
+	await foto("vida_02_perto_do_altar")
+	# 2. a vila de cima: árvores dentro da muralha
+	main.hud.visible = false
+	main.camera_foto = true
+	cam(Vector3(0, 46, 30), Vector3(0, 0, 0))
+	await espera(0.8)
+	await foto("vida_03_vila_de_cima")
+	# 3. árvores e rochas fora da vila
+	cam(Vector3(30, 9, 30), Vector3(52, 1, 52))
+	await espera(0.6)
+	await foto("vida_04_fora_da_vila")
+	var r0: Dictionary = main.regioes[1]
+	var c0: Vector3 = r0["centro"]
+	cam(c0 + Vector3(-14, 10, -14), c0)
+	await espera(0.6)
+	await foto("vida_05_bioma")
+	# 4. o jeito de andar de cada morador
+	if main.moradores.has_method("passo_de"):
+		var base := Vector3(-30, 0, 50)
+		var gente: Array = main.moradores.gente
+		main.moradores.set_process(false)
+		for i in gente.size():
+			var g: Dictionary = gente[i]
+			var no: Node3D = g["no"]
+			no.visible = true
+			no.global_position = base + Vector3((float(i) - 2.5) * 2.4, 0, 0)
+			no.rotation.y = PI * 0.5
+			var ps: Dictionary = main.moradores.passo_de(g, g["perfil"] == "crianca")
+			var ap: AnimationPlayer = g["modelo"].get_node("Anim")
+			ap.play(ps["anim"])
+			ap.speed_scale = ps["ritmo"]
+			ap.seek(ap.current_animation_length * 0.3, true)
+			ap.pause()
+			var l := Label3D.new()
+			l.text = "%s\n%s · %.1f m/s" % [g["nome"], g["perfil"], ps["vel"]]
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			l.pixel_size = 0.006
+			l.font_size = 40
+			l.outline_size = 10
+			l.no_depth_test = true
+			no.add_child(l)
+			l.position = Vector3(0, 2.3, 0)
+		cam(base + Vector3(0, 2.6, -9.5), base + Vector3(0, 1.0, 0))
+		await espera(0.4)
+		await foto("vida_06_jeito_de_andar")

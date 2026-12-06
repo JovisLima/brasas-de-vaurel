@@ -119,7 +119,7 @@ static func sign_label(parent: Node3D, text: String, pos: Vector3) -> Label3D:
 	l.text = text
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.font_size = 48
-	l.pixel_size = 0.012
+	l.pixel_size = 0.0095
 	l.outline_size = 12
 	l.position = pos
 	l.no_depth_test = true

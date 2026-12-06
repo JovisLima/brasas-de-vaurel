@@ -13,6 +13,8 @@ const ALCANCE := 1.8
 const RECARGA := 1.0
 const RAIO_POSTO := 10.0
 const VELOCIDADE := 4.2
+## Fração da velocidade na volta ao posto (andando, em passo firme).
+const PASSO_POSTO := 0.45
 const GRAVITY := 22.0
 
 var main
@@ -86,7 +88,8 @@ func _physics_process(delta: float) -> void:
 		var back := post - global_position
 		back.y = 0.0
 		if back.length() > 0.8:
-			move = back.normalized() * VELOCIDADE * 0.7
+			# volta ao posto em passo firme, sem correr
+			move = back.normalized() * VELOCIDADE * PASSO_POSTO
 			visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(back.normalized()), 6.0 * delta)
 		elif health < max_health:
 			health = minf(max_health, health + (12.0 if nivel >= 3 else 6.0) * delta)
@@ -94,7 +97,15 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move.z
 	move_and_slide()
 	if acao_left <= 0.0:
-		Modelos.tocar(modelo, "run" if move.length() > 0.1 else "idle")
+		var anim := "idle"
+		if move.length() > VELOCIDADE * (PASSO_POSTO + 0.1):
+			anim = "run"
+		elif move.length() > 0.1:
+			anim = "walk"
+		Modelos.tocar(modelo, anim)
+		var ap := modelo.get_node_or_null("Anim") as AnimationPlayer
+		if ap != null:
+			ap.speed_scale = 1.15 if anim == "walk" else 1.0
 
 
 func _vivo(t) -> bool:

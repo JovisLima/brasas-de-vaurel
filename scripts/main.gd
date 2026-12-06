@@ -1049,14 +1049,40 @@ func _scatter_on(center: Vector3, min_r: float, max_r: float, counts: Dictionary
 					break
 			if not ok:
 				continue
+			placed.append(pos)
+			n += 1
+			# dentro da muralha só metade das árvores fica (e menores), para não tapar a vila.
+			# O sorteio é pela posição, sem mexer no rng do mundo (as posições continuam as mesmas).
+			var dentro := center == Vector3.ZERO and d < MURO_RAIO
+			if dentro and kind == "madeira" and _sorte_pos(pos, 3) < 0.5:
+				continue
 			var node = ResourceScript.new()
 			node.kind = kind
+			node.porte = porte_de(pos, kind, dentro)
 			var pl_r = plateau_at(pos)
 			node.bioma = String(pl_r["bioma"]) if pl_r != null else "vila"
 			add_child(node)
 			node.global_position = pos
-			placed.append(pos)
-			n += 1
+
+
+## Número de 0 a 1 sorteado só pela posição (igual em todos os jogadores do coop).
+static func _sorte_pos(pos: Vector3, sal: int) -> float:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(Vector3i(roundi(pos.x * 10.0), sal, roundi(pos.z * 10.0)))
+	return r.randf()
+
+
+## Tamanho de uma árvore ou rocha de recurso: a maioria perto do normal, algumas bem pequenas ou
+## bem grandes. Dentro da muralha as árvores são mudas, para não tapar a vila.
+static func porte_de(pos: Vector3, kind: String, dentro: bool) -> float:
+	var u := _sorte_pos(pos, 11)
+	if dentro and kind == "madeira":
+		return lerpf(0.5, 0.75, u)
+	# curva em S: o meio é o mais comum, as pontas aparecem de vez em quando
+	var s := u * u * (3.0 - 2.0 * u)
+	if kind == "madeira":
+		return lerpf(0.6, 1.35, s)
+	return lerpf(0.65, 1.4, s)
 
 
 ## Grade de ocupação para espalhar o cenário sem cair em cima de nada (células de 6 m).
@@ -1157,7 +1183,7 @@ func _decorate() -> void:
 				continue
 			var lista: Array = b["grandes"]
 			var modelo: String = lista[rng.randi() % lista.size()]
-			var esc := rng.randf_range(2.6, 4.2) if modelo.contains("tree") else rng.randf_range(2.0, 3.4)
+			var esc := rng.randf_range(2.6, 4.2) if modelo.contains("tree") else rng.randf_range(1.5, 4.0)
 			if TRIPO_ESC.has(modelo):
 				esc = rng.randf_range(TRIPO_ESC[modelo][0], TRIPO_ESC[modelo][1])
 			var raio_col := 0.45 if modelo.contains("tree") or modelo.contains("stump") else 0.3 * esc
@@ -1219,12 +1245,12 @@ const ROCHA_RAIO := {"tripo/pai_penhasco_gelo": 0.38, "tripo/pai_agulha_canion":
 ## Natureza do Tripo espalhada pelo mapa: escala mínima e máxima (o modelo tem ~1 m no arquivo) e o
 ## raio da colisão em fração da escala (só para os grandes).
 const TRIPO_ESC := {
-	"tripo/rec_arvore_a": [4.6, 6.6, 0.0], "tripo/rec_arvore_b": [4.2, 6.2, 0.0],
-	"tripo/rec_rocha_a": [2.2, 3.6, 0.42], "tripo/rec_rocha_b": [2.4, 3.8, 0.24], "tripo/rec_sal": [1.8, 2.8, 0.3],
+	"tripo/rec_arvore_a": [3.2, 7.8, 0.0], "tripo/rec_arvore_b": [3.0, 7.4, 0.0],
+	"tripo/rec_rocha_a": [1.3, 4.4, 0.42], "tripo/rec_rocha_b": [1.4, 4.6, 0.24], "tripo/rec_sal": [1.4, 3.2, 0.3],
 	"tripo/nat_grama": [0.5, 0.85, 0.0], "tripo/nat_flores": [0.5, 0.8, 0.0], "tripo/nat_arbusto": [0.9, 1.4, 0.0],
 	"tripo/nat_pedrinha": [0.5, 0.9, 0.0],
-	"tripo/nat_pinheiro_neve": [5.0, 7.5, 0.0], "tripo/nat_pinheirinho_neve": [1.0, 1.9, 0.0], "tripo/nat_pedra_neve": [1.8, 3.0, 0.4],
-	"tripo/nat_coluna": [3.0, 4.5, 0.25], "tripo/nat_arvore_outono": [4.5, 6.2, 0.0], "tripo/nat_arvore_queimada": [4.0, 6.0, 0.0],
+	"tripo/nat_pinheiro_neve": [3.8, 8.8, 0.0], "tripo/nat_pinheirinho_neve": [0.9, 2.2, 0.0], "tripo/nat_pedra_neve": [1.3, 3.6, 0.4],
+	"tripo/nat_coluna": [3.0, 4.5, 0.25], "tripo/nat_arvore_outono": [3.4, 7.4, 0.0], "tripo/nat_arvore_queimada": [3.0, 7.0, 0.0],
 	"tripo/nat_cogumelos": [0.5, 0.9, 0.0], "tripo/nat_tronco": [1.0, 1.6, 0.0], "tripo/nat_toco": [1.1, 1.7, 0.4],
 	"tripo/nat_musgo": [2.0, 3.2, 0.2],
 }
@@ -2584,6 +2610,7 @@ func _update_hud() -> void:
 	var st: Node3D = null
 	if not player.dead:
 		st = _nearest_station(player)
+	st_perto = st
 	var tp_casa: String = casas.texto_prompt(player) if not player.dead else ""
 	if player.reviver_alvo != null and is_instance_valid(player.reviver_alvo):
 		var pct := int(100.0 * player.reviver_t / PlayerScript.REVIVER_TEMPO)
@@ -2696,8 +2723,10 @@ func _update_hud() -> void:
 
 ## Placas com nomes no mundo só aparecem perto do jogador (menos poluição na tela).
 ## Nas Opções dá para deixar sempre visíveis.
-const PLACA_PERTO := 4.5
-const PLACA_LONGE := 7.5
+const PLACA_PERTO := 2.8
+## O que o E usa agora (a placa dele ganha o "(E)").
+var st_perto: Node3D = null
+const PLACA_LONGE := 5.0
 
 func _atualizar_placas() -> void:
 	if player == null:
@@ -2709,8 +2738,14 @@ func _atualizar_placas() -> void:
 			# tela principal e cenas: sem placas no mundo (os nomes da sala ficam no painel)
 			l.visible = false
 			continue
+		# o "(E)" só aparece no que o E vai usar agora (o mais perto); nos outros fica só o nome
+		var base: String = l.text.replace("  (E)", "")
+		var deste: bool = st_perto != null and is_instance_valid(st_perto) and (st_perto == l.get_parent() or st_perto.is_ancestor_of(l))
+		var quer: String = base + "  (E)" if deste else base
+		if l.text != quer:
+			l.text = quer
 		var a := 1.0
-		if not sempre:
+		if not sempre and not deste:
 			var d := Util.flat_dist(l.global_position, pos)
 			a = clampf((PLACA_LONGE - d) / (PLACA_LONGE - PLACA_PERTO), 0.0, 1.0)
 		l.transparency = 1.0 - a
