@@ -31,6 +31,7 @@ const MODELOS := {
 	"vulto": ["Ghost", "Ghost", 1.6, 1.4, Color(0.35, 0.3, 0.5)],
 	"asa": ["Bat", "Bat", 0.9, 1.75, Color(0.45, 0.42, 0.42)],
 	"eco": ["Yeti", "Yeti", 1.8, 1.67, Color(0.68, 0.6, 0.5)],
+	"sentinela": ["Demon", "Demon", 1.8, 1.62, Color(0.78, 0.72, 0.62)],
 }
 
 const KINDS := {
@@ -55,6 +56,8 @@ const KINDS := {
 	"mae_lodo": {"vida": 1300.0, "vel": Vector2(1.5, 1.5), "dano": 30.0, "alcance": 2.0, "raio": 2.2, "intervalo": 2.2, "preparo": 0.6, "aggro": 5.0, "escala": 3.2, "cor": Color(0.32, 0.27, 0.15), "brasa": 14, "chefe": true},
 	"tecelao": {"vida": 1600.0, "vel": Vector2(1.4, 1.4), "dano": 35.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.4, "cor": Color(0.42, 0.42, 0.46), "brasa": 16, "chefe": true},
 	"eco": {"vida": 1800.0, "vel": Vector2(1.6, 1.6), "dano": 40.0, "alcance": 2.4, "raio": 2.0, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.2, "cor": Color(0.42, 0.36, 0.3), "brasa": 16, "chefe": true},
+	# guardião da Arena da Terra do Sino (ver exploracao.gd)
+	"sentinela": {"vida": 1400.0, "vel": Vector2(1.9, 1.9), "dano": 32.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.2, "preparo": 0.6, "aggro": 6.0, "escala": 2.8, "cor": Color(0.45, 0.4, 0.34), "brasa": 14, "chefe": true},
 	"arauto": {"vida": 2000.0, "vel": Vector2(1.9, 1.9), "dano": 50.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.0, "cor": Color(0.5, 0.3, 0.18), "brasa": 18, "chefe": true},
 	"silencio": {"vida": 2600.0, "vel": Vector2(1.6, 1.6), "dano": 60.0, "alcance": 2.6, "raio": 2.2, "intervalo": 2.6, "preparo": 0.9, "aggro": 6.0, "escala": 3.6, "cor": Color(0.06, 0.06, 0.08), "brasa": 30, "chefe": true},
 }

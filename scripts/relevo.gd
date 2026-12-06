@@ -158,7 +158,9 @@ func _montar_terras() -> void:
 			for i in idx:
 				formas.append([Vector3.ZERO, rs[i]["centro"], 52.0, 46.0])
 		elif idx.size() == 1:
-			formas.append([rs[idx[0]]["centro"], rs[idx[0]]["centro"], ILHA_RAIO_NINHO, ILHA_RAIO_NINHO])
+			# ilha de um bioma só: um pouco maior e afastada da vila
+			var c1: Vector3 = rs[idx[0]]["centro"] + (rs[idx[0]]["dir"] as Vector3) * 12.0
+			formas.append([c1, c1, ILHA_RAIO_NINHO + 14.0, ILHA_RAIO_NINHO + 14.0])
 		else:
 			formas.append([rs[idx[0]]["centro"], rs[idx[1]]["centro"], ILHA_RAIO_AREA, ILHA_RAIO_NINHO])
 		var terra := {"id": t["id"], "nome": t["nome"], "formas": formas, "regioes": idx, "ilha": t["id"] != "sino"}

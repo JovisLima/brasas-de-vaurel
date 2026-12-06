@@ -37,4 +37,16 @@ func _run() -> void:
 		print("LBL|%s|%d|%d" % [r["nome"], int(q.x), int(q.y)])
 	var v: Vector2 = c.unproject_position(Vector3.ZERO)
 	print("LBL|Vila do Sino-Brasa|%d|%d" % [int(v.x), int(v.y)])
+	for id in main.exploracao.terras:
+		var d: Dictionary = main.exploracao.terras[id]
+		print("EXP|%s|pilares %d|pecas %d|portal %s|acamp %d" % [id, d["pilares"].size(), d["pecas"].size(), d.has("portal"), d["acampamentos"].size()])
+		for n in d["pilares"] + d["pecas"]:
+			var q: Vector2 = c.unproject_position(n.global_position)
+			print("PT|%s|%d|%d" % [n.get_meta("explora"), int(q.x), int(q.y)])
+		if d.has("portal"):
+			var q2: Vector2 = c.unproject_position(d["portal"].global_position)
+			print("PT|portal|%d|%d" % [int(q2.x), int(q2.y)])
+		for cp in d["acampamentos"]:
+			var q3: Vector2 = c.unproject_position(cp["pos"])
+			print("PT|acamp_%s|%d|%d" % [cp["tamanho"], int(q3.x), int(q3.y)])
 	get_tree().quit()

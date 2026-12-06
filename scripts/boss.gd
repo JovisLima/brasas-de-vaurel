@@ -19,6 +19,7 @@ const MarcoScript = preload("res://scripts/marco.gd")
 const NAMES := {
 	"carapacu": "Carapaçu", "mae_lodo": "Mãe-Lodo", "tecelao": "O Tecelão de Cinza",
 	"arauto": "Arauto de Ferrugem", "silencio": "O Silêncio", "eco": "Eco-de-Pedra",
+	"sentinela": "Sentinela do Sino Velho",
 }
 
 var shell_hp := 0.0
@@ -114,6 +115,12 @@ func _ready() -> void:
 			borda.scale = Vector3(1.0, 0.3, 1.0)
 			_anel_eco.add_child(borda)
 			_anel_eco.visible = false
+		"sentinela":
+			# armadura de pedra do Sino Velho com um badalo de bronze
+			Util.mesh(visual, Util.cyl(0.5, 0.9, 1.0), Color(0.75, 0.55, 0.25), Vector3(1.9, 3.2, -0.6), 0.8)
+			for i in 4:
+				var r := Util.mesh(visual, Util.box(Vector3(0.8, 0.5, 0.7)), Color(0.62, 0.58, 0.52), Vector3(-1.2 + 0.8 * i, 4.4, 0.4))
+				r.rotation = Vector3(0.2 * i, 0.4 * i, 0.1)
 		"silencio":
 			shield = 4
 			var veil := Util.mesh(visual, Util.sphere(3.4), Color(0.0, 0.0, 0.0, 0.3), Vector3(0, 3.4, 0))
@@ -122,6 +129,18 @@ func _ready() -> void:
 
 
 func _pick_target() -> Node3D:
+	if has_meta("arena"):
+		# na Arena: só quem está lá dentro com ele
+		var melhor: Node3D = null
+		var dmin := 40.0
+		for p in get_tree().get_nodes_in_group("players"):
+			if p.dead or absf(p.global_position.y - global_position.y) > 20.0:
+				continue
+			var d := Util.flat_dist(p.global_position, global_position)
+			if d < dmin:
+				dmin = d
+				melhor = p
+		return melhor
 	var t := super._pick_target()
 	if t != null and t.is_in_group("players"):
 		return t
@@ -132,6 +151,8 @@ func _pick_target() -> Node3D:
 
 ## Avança no caminho; se cair na névoa, sobe de novo no próximo ponto.
 func _seguir_rota() -> void:
+	if main.masmorra.dentro(global_position):
+		return
 	if global_position.y < main.altura(global_position) - 8.0:
 		var volta: Vector3 = rota[0] if not rota.is_empty() else main.bell.global_position + Vector3(0, 0, 8)
 		global_position = Vector3(volta.x, main.altura(volta) + 0.5, volta.z)
@@ -172,14 +193,18 @@ func _physics_process(delta: float) -> void:
 				mud_cd = 6.0 if fase == 1 else 3.0
 				var mud = MudScript.new()
 				main.add_child(mud)
-				mud.global_position = Vector3(global_position.x, 0.03, global_position.z)
+				mud.global_position = Vector3(global_position.x, global_position.y + 0.03, global_position.z)
 		"tecelao":
 			_update_threads()
 			summon_cd -= delta
 			if summon_cd <= 0.0 and _anchors_alive() > 0:
 				summon_cd = 8.0
 				for i in 2:
-					main._spawn_enemy(false)
+					if has_meta("arena"):
+						var a := randf() * TAU
+						main._make_enemy("enfumado", global_position + Vector3(cos(a), 0.3, sin(a)) * 6.0)
+					else:
+						main._spawn_enemy(false)
 		"arauto":
 			toll_cd -= delta
 			if toll_cd <= 0.0:
@@ -187,6 +212,8 @@ func _physics_process(delta: float) -> void:
 				_toll()
 		"eco":
 			_eco_process(delta)
+		"sentinela":
+			_sentinela_process(delta)
 
 
 func burn(seconds: float) -> void:
@@ -337,11 +364,14 @@ func _spawn_anchors() -> void:
 	for i in 3:
 		var a := base_angle + TAU * i / 3.0
 		# os fios ficam presos em volta do ninho de onde ele subiu
-		var centro := Vector3(global_position.x, 0, global_position.z)
-		var r := 12.0
+		var centro := global_position
+		var r := 12.0 if not has_meta("arena") else 9.0
 		var anchor = AnchorScript.new()
 		main.add_child(anchor)
-		anchor.global_position = centro + Vector3(cos(a) * r, 0, sin(a) * r)
+		var ap := centro + Vector3(cos(a) * r, 0, sin(a) * r)
+		if not has_meta("arena"):
+			ap.y = main.altura(ap)
+		anchor.global_position = ap
 		anchors.append(anchor)
 		var line := Util.mesh(main, Util.cyl(0.06, 0.06, 1.0, 6), Color(0.85, 0.85, 0.9), Vector3.ZERO, 1.5)
 		threads.append(line)
@@ -382,7 +412,7 @@ func _eco_process(delta: float) -> void:
 	if is_instance_valid(_anel_eco):
 		_anel_eco.visible = eco_carga_left > 0.0
 		if _anel_eco.visible:
-			_anel_eco.global_position = Vector3(global_position.x, 0.08, global_position.z)
+			_anel_eco.global_position = global_position + Vector3(0, 0.08, 0)
 			# fica todo do tamanho da onda e pisca mais rápido perto do fim da carga
 			var k := 1.0 - eco_carga_left / ECO_CARGA
 			_anel_eco.get_child(0).visible = fmod(k * k * 12.0, 1.0) < 0.6
@@ -412,6 +442,34 @@ func _eco_process(delta: float) -> void:
 		if main.impactos != null:
 			main.impactos.efeito("eco_carga", global_position, [])
 		_avisar_todos("O Eco-de-Pedra puxa o ar para o Rugido-Eco! Golpeie as costas dele para interromper, ou saia do círculo.")
+
+
+## Sentinela do Sino Velho: arremessa pedras e, de tempos em tempos, bate o badalo no chão; um
+## círculo avisa antes, e quem ficar dentro quando ele bater leva dano e é jogado longe.
+const BADALADA_RAIO := 9.0
+func _sentinela_process(delta: float) -> void:
+	if Rede.cliente() or stun_left > 0.0:
+		return
+	pedra_cd -= delta
+	if pedra_cd <= 0.0:
+		pedra_cd = 7.0 if fase == 1 else 4.5
+		_arremessar()
+	toll_cd -= delta
+	if toll_cd <= 0.0 and _alguem_perto(BADALADA_RAIO + 4.0):
+		toll_cd = 10.0 if fase == 1 else 6.5
+		Util.ring(main, global_position, Color(1.0, 0.8, 0.4), BADALADA_RAIO)
+		Fx.play_em("sino", global_position, 0.0, 0.05, 0.7)
+		_avisar_todos("A Sentinela ergue o badalo: saia do círculo!")
+		var centro := global_position
+		get_tree().create_timer(1.3).timeout.connect(func():
+			if not is_instance_valid(self) or health <= 0.0:
+				return
+			Fx.play_em("estrondo", centro, 4.0)
+			Fx.shake(0.5)
+			Util.ring(main, centro, Color(1.0, 0.6, 0.25), BADALADA_RAIO)
+			for p in get_tree().get_nodes_in_group("players"):
+				if not p.dead and Util.flat_dist(p.global_position, centro) < BADALADA_RAIO:
+					p.take_damage(26.0 * (1.25 if fase == 2 else 1.0), self))
 
 
 func _alguem_perto(raio: float) -> bool:

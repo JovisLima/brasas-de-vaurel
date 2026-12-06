@@ -52,6 +52,7 @@ const VilaArteScript = preload("res://scripts/vila_arte.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
 const TravessiaScript = preload("res://scripts/travessia.gd")
+const ExploracaoScript = preload("res://scripts/exploracao.gd")
 const TesteDevScript = preload("res://scripts/teste_dev.gd")
 const ImpactosScript = preload("res://scripts/impactos.gd")
 
@@ -306,6 +307,8 @@ var relevo
 var vida_mapa
 ## Balsas e Pedras-Portal para as ilhas do outro lado do mar. Ver travessia.gd.
 var travessia
+## Pilares de Brasa, peças do artefato, Portais do Guardião, Arenas e acampamentos de cada terra.
+var exploracao
 ## Ninho de onde sobe o colosso desta noite (índice em NINHOS).
 var ninho_atual := -1
 var chests: Array = []
@@ -464,6 +467,10 @@ func _ready() -> void:
 	travessia.main = self
 	add_child(travessia)
 	travessia.montar()
+	exploracao = ExploracaoScript.new()
+	exploracao.main = self
+	add_child(exploracao)
+	exploracao.montar()
 	lobby = LobbyScript.new()
 	lobby.main = self
 	add_child(lobby)
@@ -1331,7 +1338,7 @@ func _scatter_resources() -> void:
 		placed.append(c.global_position)
 	for r in regioes:
 		placed.append(r["centro"])
-	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados():
 		placed.append(pr)
 	# dentro da muralha é a vila (casas e praça): árvores e pedras só do lado de fora
 	_scatter_on(Vector3.ZERO, MURO_RAIO + 2.5, PLATEAU_RADIUS - 3.0, {"madeira": 24, "pedra": 12}, placed)
@@ -1400,7 +1407,7 @@ func _decorate() -> void:
 		_marcar(n.global_position)
 	for n in [forge, altar, ilda, voz, tobias, pipa, quadro] + chests:
 		_marcar(n.global_position)
-	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados():
 		_marcar(pr)
 	# casas, bancas e torres da vila (vila_arte.gd)
 	for pv in vila_arte.pontos_ocupados():
@@ -1531,7 +1538,7 @@ func _populate_camps() -> void:
 		var wanted: Array = area["guardas"]
 		var have := 0
 		for g in guards:
-			if g["area"] == i:
+			if g["area"] is int and g["area"] == i:
 				have += 1
 		for j in range(have, wanted.size()):
 			var ang := rng.randf() * TAU
@@ -1540,6 +1547,8 @@ func _populate_camps() -> void:
 			e.is_guard = true
 			e.home = pos
 			guards.append({"area": i, "tipo": wanted[j], "no": e})
+	if exploracao != null:
+		exploracao.povoar_acampamentos(rng)
 
 
 ## Clima deste ponto: "frio", "calor" ou "" (dentro da Fenda não há clima).
@@ -1917,6 +1926,10 @@ func _spawn_boss(kind: String, ninho: int = -1) -> void:
 	e.global_position = e.rota[0] + Vector3(0, altura(e.rota[0]) + 0.3, 0)
 	e.died.connect(_on_enemy_died)
 	_aplicar_dificuldade(e)
+	if exploracao != null and exploracao.chefe_vencido(kind):
+		# já perdeu uma vez na Arena: sobe mais fraco
+		e.max_health *= exploracao.ENFRAQUECIDO
+		e.health = e.max_health
 	colossus = e
 	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
 	if kind == "silencio":
@@ -2306,6 +2319,7 @@ func _nearest_station(who) -> Node3D:
 	stations.append_array(masmorra.estacoes())
 	stations.append_array(ruinas.estacoes())
 	stations.append_array(travessia.estacoes())
+	stations.append_array(exploracao.estacoes())
 	stations.append_array(lobby.estacoes())
 	stations.append_array(resgates.estacoes())
 	stations.append(pesca.fogueira)
@@ -2356,6 +2370,8 @@ func interact(who) -> void:
 		ruinas.interagir(who, st)
 	elif st != null and travessia.eh_estacao(st):
 		travessia.interagir(who, st)
+	elif st != null and exploracao.eh_estacao(st):
+		exploracao.interagir(who, st)
 	elif st != null and lobby.eh_estacao(st):
 		lobby.abrir(who, st)
 	elif st == pesca.fogueira:
@@ -2895,6 +2911,8 @@ func _update_hud() -> void:
 		hud.set_prompt(ruinas.texto_prompt(st))
 	elif st != null and travessia.eh_estacao(st):
 		hud.set_prompt(travessia.texto_prompt(st))
+	elif st != null and exploracao.eh_estacao(st):
+		hud.set_prompt(exploracao.texto_prompt(st))
 	elif st != null and lobby.eh_estacao(st):
 		hud.set_prompt(lobby.texto_prompt(st))
 	elif st != null and masmorra.eh_estacao(st):
