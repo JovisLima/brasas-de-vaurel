@@ -7,11 +7,16 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 
 const MODELOS := {
-	"barraca": {"nome": "Barraca de Lona", "custo": {"madeira": 10}, "pecas": [["sobrevivencia/tent-canvas", 6.5, 0.0]], "raio": 1.8},
-	"cabana": {"nome": "Cabana de Tábuas", "custo": {"madeira": 20, "pedra": 8}, "pecas": [["sobrevivencia/structure-floor", 7.0, 0.0], ["sobrevivencia/structure", 7.0, 0.1], ["sobrevivencia/structure-roof", 7.0, 3.6]], "raio": 1.9},
-	"torreta": {"nome": "Torreta de Pedra", "custo": {"pedra": 22, "sal": 6, "brasa": 6}, "pecas": [["castelo/tower-square-base", 3.2, 0.0], ["castelo/tower-square-mid-door", 3.2, 3.2], ["castelo/tower-square-top-roof", 3.2, 6.4]], "raio": 1.7},
+	# modelos do Tripo: cada peça é [arquivo, altura em metros, giro]
+	"barraca": {"nome": "Barraca de Lona", "custo": {"madeira": 10}, "pecas": [["tripo/vil_barraca", 2.5, 0.0]], "raio": 1.9, "altura": 2.5},
+	"cabana": {"nome": "Cabana de Tábuas", "custo": {"madeira": 20, "pedra": 8}, "pecas": [["tripo/vil_cabana", 3.6, 0.0]], "raio": 2.3, "altura": 3.6},
+	"casa_pequena": {"nome": "Casa Pequena", "custo": {"madeira": 24, "pedra": 14}, "pecas": [["tripo/vil_casa_pequena", 4.6, 0.0]], "raio": 2.6, "altura": 4.6},
+	"casa_comprida": {"nome": "Casa Comprida", "custo": {"madeira": 34, "pedra": 24, "sal": 4}, "pecas": [["tripo/vil_casa_comprida", 4.2, 0.0]], "raio": 3.6, "altura": 4.2},
+	"casa_dupla": {"nome": "Casa Dupla de Vaurel", "custo": {"madeira": 30, "pedra": 20, "sal": 4}, "pecas": [["tripo/vil_casa_dupla", 5.8, 0.0]], "raio": 3.0, "altura": 5.8},
+	"torreta": {"nome": "Torreta de Pedra", "custo": {"pedra": 22, "sal": 6, "brasa": 6}, "pecas": [["tripo/vil_torreta", 6.0, 0.0]], "raio": 2.5, "altura": 6.0},
 }
 const MOVEIS := {
 	"cama": {"nome": "Cama", "custo": {"madeira": 6}, "modelo": "natureza/bed", "escala": 4.0, "desc": "você volta a ela quando cai"},
@@ -502,7 +507,7 @@ func _reconstruir(peer: int) -> void:
 	forma.height = 3.0
 	Util.collider(corpo, forma, Vector3(0, 1.5, 0))
 	var dono := "Sua casa" if peer == Rede.meu_id() else ("Casa do anfitrião" if peer == 1 else "Casa de um aliado")
-	Util.sign_label(corpo, dono, Vector3(0, 5.2 if d["modelo"] != "torreta" else 8.6, 0)).modulate = Color(1.0, 0.9, 0.7)
+	Util.sign_label(corpo, dono, Vector3(0, float(MODELOS[d["modelo"]].get("altura", 4.4)) + 0.8, 0)).modulate = Color(1.0, 0.9, 0.7)
 	# baú pessoal na frente
 	var bau_no := Node3D.new()
 	raiz.add_child(bau_no)
@@ -522,7 +527,11 @@ func _reconstruir(peer: int) -> void:
 
 func _montar_casa(pai: Node3D, modelo: String) -> void:
 	for pc in MODELOS[modelo]["pecas"]:
-		Modelos.add(pai, pc[0], float(pc[1]), Vector3(0, float(pc[2]), 0))
+		var arq: String = pc[0]
+		if arq.begins_with("tripo/"):
+			Tripo.objeto(pai, arq.trim_prefix("tripo/"), Vector3(0, float(pc[1]), 0), float(pc[2]))
+		else:
+			Modelos.add(pai, arq, float(pc[1]), Vector3(0, float(pc[2]), 0))
 
 
 func _montar_movel(pai: Node3D, tipo: String) -> void:

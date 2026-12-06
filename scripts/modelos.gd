@@ -189,6 +189,9 @@ const _ANIM_MONSTRO := {
 static func tocar_monstro(n: Node3D, acao: String) -> void:
 	if n == null:
 		return
+	if n.has_method("acao"):  # modelos animados por código (Enfumado do Tripo)
+		n.acao(acao)
+		return
 	var ap := _achar_animador(n)
 	if ap == null:
 		return
@@ -210,7 +213,8 @@ static func tocar_monstro(n: Node3D, acao: String) -> void:
 const BLOCO := 64.0
 const LONGE_MIUDO := 75.0
 const LONGE_GRANDE := 170.0
-const MIUDOS := ["grass", "flower", "plant_", "mushroom", "lily", "path_stone", "rock_small", "stump", "log", "crop", "cactus_short"]
+const MIUDOS := ["grass", "flower", "plant_", "mushroom", "lily", "path_stone", "rock_small", "stump", "log", "crop", "cactus_short",
+	"nat_grama", "nat_flores", "nat_cogumelos", "nat_pedrinha", "nat_pedra_trilha", "nat_musgo", "nat_toco", "nat_tronco", "nat_arbusto"]
 
 
 static func eh_miudo(caminho: String) -> bool:
@@ -220,13 +224,14 @@ static func eh_miudo(caminho: String) -> bool:
 	return false
 
 
-static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Color = Color.WHITE) -> void:
+static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Color = Color.WHITE, max_tris: int = 0) -> void:
 	if transforms.is_empty():
 		return
 	var tmp: Node3D = cena(caminho).instantiate()
 	var malhas: Array = []
 	_juntar_malhas(tmp, Transform3D.IDENTITY, malhas)
 	tmp.free()
+	var tripo := caminho.begins_with("tripo/")
 	var miudo := eh_miudo(caminho)
 	# separa as cópias em blocos pela posição
 	var blocos := {}
@@ -239,13 +244,21 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 		blocos[chave].append(t)
 	for par in malhas:
 		var malha_m: Mesh = par[0]
-		if tinta != Color.WHITE:
+		if max_tris > 0:
+			malha_m = leve(malha_m, max_tris)
+		if tinta != Color.WHITE or tripo:
 			malha_m = malha_m.duplicate()
 			for s in malha_m.get_surface_count():
 				var base := malha_m.surface_get_material(s) as StandardMaterial3D
 				if base != null:
 					var m := base.duplicate() as StandardMaterial3D
 					m.albedo_color = base.albedo_color.lerp(Color(tinta.r, tinta.g, tinta.b), tinta.a)
+					if tripo:
+						# fosco, como os outros modelos do Tripo: a cor pintada já traz luz e sombra
+						m.metallic = 0.0
+						m.metallic_texture = null
+						m.roughness = 0.85
+						m.roughness_texture = null
 					malha_m.surface_set_material(s, m)
 		for chave in blocos:
 			var lista: Array = blocos[chave]
@@ -267,6 +280,47 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 				mmi.visibility_range_end_margin = 15.0
 			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			parent.add_child(mmi)
+
+
+static var _leves := {}
+
+
+## Versão mais leve da malha, com no máximo `max_tris` triângulos por superfície: usa os níveis de
+## detalhe (LOD) que a Godot gera ao importar o .glb. Para enfeites repetidos aos milhares (MultiMesh),
+## onde o LOD automático não vale para cada cópia.
+static func leve(malha: Mesh, max_tris: int) -> Mesh:
+	var chave := [malha.get_rid(), max_tris]
+	if _leves.has(chave):
+		return _leves[chave]
+	var saida := ArrayMesh.new()
+	for s in malha.get_surface_count():
+		var arrays := malha.surface_get_arrays(s)
+		var sup := RenderingServer.mesh_get_surface(malha.get_rid(), s)
+		var melhor: PackedByteArray = PackedByteArray()
+		var largo16: bool = int(sup.get("vertex_count", 0)) <= 65535
+		var por_indice := 2 if largo16 else 4
+		if arrays[Mesh.ARRAY_INDEX] != null and (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 > max_tris:
+			for l in sup.get("lods", []):
+				var dados: PackedByteArray = l["index_data"]
+				if dados.size() / por_indice / 3 <= max_tris and (melhor.is_empty() or dados.size() > melhor.size()):
+					melhor = dados
+			if melhor.is_empty() and not sup.get("lods", []).is_empty():
+				# nenhum nível cabe no limite: fica com o mais leve
+				for l in sup["lods"]:
+					var dados2: PackedByteArray = l["index_data"]
+					if melhor.is_empty() or dados2.size() < melhor.size():
+						melhor = dados2
+		if not melhor.is_empty():
+			var idx := PackedInt32Array()
+			var n := melhor.size() / por_indice
+			idx.resize(n)
+			for i in n:
+				idx[i] = melhor.decode_u16(i * 2) if largo16 else melhor.decode_u32(i * 4)
+			arrays[Mesh.ARRAY_INDEX] = idx
+		saida.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		saida.surface_set_material(s, malha.surface_get_material(s))
+	_leves[chave] = saida
+	return saida
 
 
 static func _juntar_malhas(n: Node, t: Transform3D, saida: Array) -> void:

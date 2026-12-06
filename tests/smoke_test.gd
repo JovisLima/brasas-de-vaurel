@@ -137,7 +137,10 @@ func _run() -> void:
 	main._set_visual("pele", "cyborg-feminine", "aparencia")
 	main.menu.close()
 	var mat := p.body_mesh.material_override as StandardMaterial3D
-	check(mat.albedo_texture.resource_path.contains("cyborg"), "Espelho d'Água troca a aparência")
+	if p.modelo_tripo():
+		check(p.pele == "cyborg-feminine" and mat.albedo_texture != null, "Espelho d'Água guarda a aparência (o Tripo mantém a pintura do ofício)")
+	else:
+		check(mat.albedo_texture.resource_path.contains("cyborg"), "Espelho d'Água troca a aparência")
 	main._set_visual("pele", "adventurer", "aparencia")
 	main._set_visual("cor", "", "cor")
 	main.menu.close()
@@ -252,6 +255,8 @@ func _run() -> void:
 	check(main.try_build("torre", Vector3(-10, 0, 10), Vector3.FORWARD, p), "constrói torre")
 	check(not main.try_build("torre", Vector3(-10, 0, 10), Vector3.FORWARD, p), "não constrói em cima de outra")
 	main._choose_oficio(p, "armadilheiro", false)
+	check(String(p.modelo.get_meta("arquivo")) == "ofc_armadilheiro" and p.weapon.get_child_count() > 0 and p.modelo.get_parent() == p.visual,
+		"trocar de ofício troca o personagem e mantém a arma")
 	check(main.build_cost("torre", p)["pedra"] == 3, "Armadilheiro paga metade na torre")
 	check(main.try_build("armadilha", Vector3(0, 0, 12), Vector3.FORWARD, p), "constrói armadilha")
 
@@ -452,7 +457,7 @@ func _run() -> void:
 	main._treinar_vigias()
 	main._treinar_vigias()
 	var v0 = get_tree().get_nodes_in_group("vigias")[0]
-	check(main.vigias_nivel == 3 and v0.max_health == 320.0 and v0.dano == 32.0 and v0.pecas.size() > 0, "treinar os vigias até a Guarda do Sino")
+	check(main.vigias_nivel == 3 and v0.max_health == 320.0 and v0.dano == 32.0 and String(v0.modelo.get_meta("arquivo", "")) == "npc_vigia_guarda_sino", "treinar os vigias até a Guarda do Sino (troca para o modelo da Guarda)")
 	Save.save_season(main)
 	var salvo = JSON.parse_string(FileAccess.get_file_as_string(Save.season_path))
 	check(salvo != null and int(salvo["vigias"]) == 3 and int(salvo["oficinas"]["nena"]) == 3, "salvamento guarda oficinas e treino")
@@ -2168,11 +2173,11 @@ func _run() -> void:
 	var nv_sino: int = sino.level
 	sino.level = 3
 	sino.mostrar_nivel()
-	check(sino.enfeites.get_child_count() >= 5, "o sino nível 3 mostra braseiros, estandartes e coroa")
+	check(String(sino.modelo.get_meta("arquivo", "")) == "vil_sino_n3", "o sino nível 3 usa o modelo do nível 3")
 	sino.level = 1
 	sino.mostrar_nivel()
 	await wait(0.05)
-	check(sino.enfeites.get_child_count() == 0, "o sino volta a ficar sem enfeites no nível 1")
+	check(String(sino.modelo.get_meta("arquivo", "")) == "vil_sino_n1", "o sino volta ao modelo do nível 1")
 	sino.level = nv_sino
 	sino.mostrar_nivel()
 	var um_portao = main.get_tree().get_nodes_in_group("portoes")[0]
@@ -2191,12 +2196,13 @@ func _run() -> void:
 	check(n_casas >= 5, "a vila tem casas em volta da praça (%d)" % n_casas)
 	check(not casa_em_cima, "nenhuma casa da vila fica em cima de uma estação ou NPC")
 	check(main.bell.hit_radius >= main.bell.PATAMAR_RAIO - 0.2, "o sino no patamar ainda se alcança do chão")
-	# as torres de pedra ficam em "fixo" (de pé mesmo com o portão caído); as folhas em "visual"
-	var filhos_n1: int = um_portao.visual.get_child_count() + um_portao.fixo.get_child_count()
+	var filhos_n1: int = um_portao.visual.get_child_count()
 	um_portao.set_level(3, true)
 	await wait(0.05)
-	check(um_portao.visual.get_child_count() + um_portao.fixo.get_child_count() > filhos_n1, "o portão nível 3 tem mais peças que o nível 1")
+	check(um_portao.visual.get_child_count() > filhos_n1, "o portão nível 3 tem mais peças que o nível 1")
 	um_portao.set_level(main.muralha_nivel, true)
+	check(main.casas.MODELOS.has("casa_dupla"), "a Casa Dupla aparece na Prancheta de Obras")
+	check(main.BIOMAS["canion"]["grandes"].has(main.ROCHA_BIOMA["canion"]) and main.BIOMAS["pedreira"]["grandes"].has(main.ROCHA), "as rochas de penhasco estão no cânion (agulha) e na pedreira")
 
 	print("")
 	if failures.is_empty():

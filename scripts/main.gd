@@ -38,6 +38,7 @@ const Dialogos = preload("res://scripts/dialogos.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tema = preload("res://scripts/tema.gd")
 const MuralhaScript = preload("res://scripts/muralha.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 const VigiaScript = preload("res://scripts/vigia.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
@@ -140,29 +141,29 @@ const LARGURA_TRILHA := 4.5
 const BIOMAS := {
 	"vila": {"chao": Color(0.33, 0.46, 0.26)},
 	"bosque": {"chao": Color(0.2, 0.37, 0.17), "densidade": 0.026,
-		"grandes": ["natureza/tree_pineTallA", "natureza/tree_pineTallB", "natureza/tree_pineRoundC", "natureza/tree_default", "natureza/tree_oak", "natureza/tree_tall"],
-		"miudos": ["natureza/grass_large", "natureza/plant_bush", "natureza/mushroom_red", "natureza/flower_purpleA", "natureza/stump_old", "natureza/log"]},
+		"grandes": ["tripo/rec_arvore_b"],
+		"miudos": ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_flores", "tripo/nat_cogumelos", "tripo/nat_tronco"]},
 	"pedreira": {"chao": Color(0.5, 0.47, 0.42), "densidade": 0.006,
-		"grandes": ["natureza/rock_tallA", "natureza/rock_tallB", "natureza/rock_largeA", "natureza/rock_largeC", "natureza/stone_tallB"],
-		"miudos": ["natureza/rock_smallA", "natureza/rock_smallFlatA", "natureza/stone_smallC", "natureza/grass"]},
+		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_rocha_b"],
+		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_grama"]},
 	"salinas": {"chao": Color(0.83, 0.81, 0.76), "densidade": 0.003,
-		"grandes": ["natureza/rock_largeB", "natureza/stone_largeC", "natureza/cactus_tall"],
-		"miudos": ["natureza/stone_smallFlatA", "natureza/stone_smallFlatB", "natureza/rock_smallFlatC", "natureza/cactus_short"]},
+		"grandes": ["tripo/rec_sal", "tripo/rec_sal", "tripo/rec_rocha_a"],
+		"miudos": ["tripo/nat_pedrinha", "natureza/cactus_short"]},
 	"campina": {"chao": Color(0.42, 0.52, 0.29), "densidade": 0.004,
-		"grandes": ["natureza/tree_oak", "natureza/tree_fat", "natureza/statue_columnDamaged", "natureza/tree_default_fall"],
-		"miudos": ["natureza/flower_yellowB", "natureza/flower_redA", "natureza/grass_leafs", "natureza/grass_large", "natureza/plant_bushSmall"]},
-	"canion": {"chao": Color(0.62, 0.42, 0.29), "densidade": 0.008,
-		"grandes": ["natureza/rock_tallE", "natureza/rock_tallG", "natureza/rock_tallI", "natureza/stone_tallD", "natureza/cactus_tall"],
-		"miudos": ["natureza/rock_smallB", "natureza/rock_smallG", "natureza/cactus_short", "natureza/grass"]},
+		"grandes": ["tripo/nat_arvore_outono", "tripo/rec_arvore_b", "tripo/rec_rocha_a", "tripo/nat_coluna"],
+		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_arbusto"]},
+	"canion": {"chao": Color(0.62, 0.42, 0.29), "densidade": 0.008, "tinta": Color(0.8, 0.52, 0.36, 0.35),
+		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_agulha_canion", "tripo/rec_rocha_b", "natureza/cactus_tall"],
+		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "natureza/cactus_short", "tripo/nat_grama"]},
 	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.22, 0.19, 0.19, 0.55),
-		"grandes": ["natureza/tree_thin_dark", "natureza/tree_simple_dark", "natureza/rock_tallC", "natureza/stump_oldTall"],
-		"miudos": ["natureza/rock_smallC", "natureza/stone_smallD", "natureza/stump_round", "natureza/log"]},
+		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_queimada", "tripo/pai_pico_vulcanico", "tripo/nat_toco"],
+		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_toco", "tripo/nat_tronco"]},
 	"gelo": {"chao": Color(0.86, 0.9, 0.95), "densidade": 0.012, "tinta": Color(0.88, 0.94, 1.0, 0.6),
-		"grandes": ["natureza/tree_pineTallC", "natureza/tree_pineRoundD", "natureza/tree_pineDefaultA", "natureza/rock_tallH", "natureza/stone_tallF"],
-		"miudos": ["natureza/rock_smallE", "natureza/stone_smallH", "natureza/tree_pineSmallA", "natureza/tree_pineSmallC"]},
-	"charco": {"chao": Color(0.27, 0.33, 0.22), "densidade": 0.016,
-		"grandes": ["natureza/tree_fat_darkh", "natureza/tree_detailed_dark", "natureza/tree_blocks_dark", "natureza/stump_squareDetailedWide"],
-		"miudos": ["natureza/mushroom_tanGroup", "natureza/mushroom_redTall", "natureza/hanging_moss", "natureza/plant_flatTall", "natureza/grass_leafsLarge"]},
+		"grandes": ["tripo/nat_pinheiro_neve", "tripo/nat_pinheiro_neve", "tripo/nat_pedra_neve", "tripo/pai_penhasco_gelo"],
+		"miudos": ["tripo/nat_pinheirinho_neve", "tripo/nat_pinheirinho_neve", "tripo/nat_pedrinha"]},
+	"charco": {"chao": Color(0.27, 0.33, 0.22), "densidade": 0.016, "tinta": Color(0.42, 0.5, 0.36, 0.35),
+		"grandes": ["tripo/rec_arvore_b", "tripo/rec_arvore_b", "tripo/nat_toco", "tripo/nat_musgo"],
+		"miudos": ["tripo/nat_cogumelos", "tripo/nat_cogumelos", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_tronco"]},
 }
 
 ## Composição das ondas: [tipo, noite em que começa a aparecer, peso].
@@ -1024,9 +1025,13 @@ func _trilha(de: Vector3, ate: Vector3) -> void:
 		var pos := de + frente * k + lado * rng.randf_range(-1.6, 1.6)
 		pos.y = altura(pos)
 		if pos.y > RelevoScript.MAR_NIVEL + 0.3:
-			pedras.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.6, 2.4)), pos))
+			# laje do Tripo (em pé no arquivo): deitada, girada e meio enterrada no chão
+			var e := rng.randf_range(0.9, 1.3)
+			var deitada := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, -PI / 2.0)
+			pedras.append(Transform3D(deitada.scaled_local(Vector3.ONE * e), pos + Vector3(0, 0.143 * e - 0.08, 0)))
 		k += rng.randf_range(3.0, 6.0)
-	Modelos.multi(_no_relevo, "natureza/path_stone", pedras)
+	# a laje vem cor de telha: puxa para a pedra da trilha
+	Modelos.multi(_no_relevo, "tripo/nat_pedra_trilha", pedras, Color(0.62, 0.56, 0.5, 0.55), 400)
 	pontas.append(de)
 	pontas.append(ate)
 	pontes.append([de, ate])
@@ -1131,8 +1136,8 @@ func _poco_de_nevoa(centro: Vector3, ida: Vector3) -> void:
 			continue  # abertura para o lado da trilha
 		var pos := centro + d * 7.0
 		pos.y = altura(pos)
-		rochas.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(2.4, 3.6)), pos))
-	Modelos.multi(_no_relevo, "natureza/rock_tallF", rochas)
+		rochas.append(_giro_rocha(pos, rng.randf_range(2.0, 2.8)))
+	Modelos.multi(_no_relevo, ROCHA, rochas, Color.WHITE, int(TRIPO_TRIS[ROCHA]))
 
 
 ## Tudo que já nasce na altura certa do relevo fica aqui (o assentamento não mexe).
@@ -1230,10 +1235,26 @@ func _build_world() -> void:
 		deco.position = Vector3(cos(a) * dist, top - h / 2.0, sin(a) * dist)
 		Util.mesh(deco, Util.cyl(r, r * 0.65, h, 24), Color(0.5, 0.41, 0.34), Vector3.ZERO)
 		Util.mesh(deco, Util.cyl(r, r, 0.2, 24), Color(0.38, 0.5, 0.32), Vector3(0, h / 2.0, 0))
+		# do lado da Geleira, um pico nevado; do lado das Cinzas, um vulcão (peças de paisagem do Tripo)
+		var lado_bioma := ""
+		var melhor := PI
+		for reg in regioes:
+			var c: Vector3 = reg["centro"]
+			var dif := absf(angle_difference(a, atan2(c.z, c.x)))
+			if dif < melhor:
+				melhor = dif
+				lado_bioma = String(reg["bioma"])
+		if lado_bioma == "gelo":
+			Tripo.objeto(deco, "pai_pico_nevado", Vector3(0, r * 1.4, 0), rng.randf() * TAU).position.y += h / 2.0
+		elif lado_bioma == "cinzas":
+			Tripo.objeto(deco, "pai_vulcao", Vector3(r * 1.6, 0, 0), rng.randf() * TAU).position.y += h / 2.0
 		for k in 6:
 			var ta := rng.randf() * TAU
 			var td := rng.randf_range(0.0, r * 0.8)
-			Modelos.add(deco, ["natureza/tree_pineTallA", "natureza/tree_pineRoundB", "natureza/tree_default"][k % 3], rng.randf_range(6.0, 9.0), Vector3(cos(ta) * td, h / 2.0, sin(ta) * td), rng.randf() * TAU)
+			var arv := Node3D.new()
+			deco.add_child(arv)
+			arv.position = Vector3(cos(ta) * td, h / 2.0, sin(ta) * td)
+			Tripo.objeto(arv, "rec_arvore_a" if k % 2 == 0 else "rec_arvore_b", Vector3(0, rng.randf_range(8.0, 12.0), 0), rng.randf() * TAU)
 
 ## Rochedos no penhasco da vila e nas encostas mais íngremes (dão cara de paredão de pedra).
 func _enfeitar_relevo() -> void:
@@ -1309,13 +1330,15 @@ func _build_ruins(center: Vector3) -> void:
 	ruins.collision_layer = 64
 	add_child(ruins)
 	ruins.position = center
-	var stone := Color(0.55, 0.53, 0.5)
 	for i in 6:
 		var a := TAU * i / 6.0
 		var h := rng.randf_range(1.0, 4.0)
 		var pos := Vector3(cos(a) * 6.0, h / 2.0, sin(a) * 6.0)
-		var coluna := Modelos.add(ruins, "natureza/statue_column" if i % 2 == 0 else "natureza/statue_columnDamaged", Vector3(3.4, h / (1.0 if i % 2 == 0 else 0.7), 3.4), Vector3(pos.x, 0, pos.z), a)
-		Modelos.tingir(coluna, stone * 1.4)
+		# coluna quebrada do Tripo (nat_coluna.glb), de alturas diferentes
+		var pe := Node3D.new()
+		ruins.add_child(pe)
+		pe.position = Vector3(pos.x, 0, pos.z)
+		Tripo.objeto(pe, "nat_coluna", Vector3(0, h + 0.4, 0), a, 1500)
 		var col := BoxShape3D.new()
 		col.size = Vector3(1.0, h, 1.0)
 		Util.collider(ruins, col, pos)
@@ -1372,12 +1395,40 @@ func _scatter_on(center: Vector3, min_r: float, max_r: float, counts: Dictionary
 					break
 			if not ok:
 				continue
-			var node = ResourceScript.new()
-			node.kind = kind
-			add_child(node)
-			node.global_position = pos
 			placed.append(pos)
 			n += 1
+			# dentro da muralha só metade das árvores fica (e menores), para não tapar a vila.
+			# O sorteio é pela posição, sem mexer no rng do mundo (as posições continuam as mesmas).
+			var dentro := center == Vector3.ZERO and d < MURO_RAIO
+			if dentro and kind == "madeira" and _sorte_pos(pos, 3) < 0.5:
+				continue
+			var node = ResourceScript.new()
+			node.kind = kind
+			node.porte = porte_de(pos, kind, dentro)
+			var pl_r = plateau_at(pos)
+			node.bioma = String(pl_r["bioma"]) if pl_r != null else "vila"
+			add_child(node)
+			node.global_position = pos
+
+
+## Número de 0 a 1 sorteado só pela posição (igual em todos os jogadores do coop).
+static func _sorte_pos(pos: Vector3, sal: int) -> float:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(Vector3i(roundi(pos.x * 10.0), sal, roundi(pos.z * 10.0)))
+	return r.randf()
+
+
+## Tamanho de uma árvore ou rocha de recurso: a maioria perto do normal, algumas bem pequenas ou
+## bem grandes. Dentro da muralha as árvores são mudas, para não tapar a vila.
+static func porte_de(pos: Vector3, kind: String, dentro: bool) -> float:
+	var u := _sorte_pos(pos, 11)
+	if dentro and kind == "madeira":
+		return lerpf(0.5, 0.75, u)
+	# curva em S: o meio é o mais comum, as pontas aparecem de vez em quando
+	var s := u * u * (3.0 - 2.0 * u)
+	if kind == "madeira":
+		return lerpf(0.6, 1.35, s)
+	return lerpf(0.65, 1.4, s)
 
 
 ## Grade de ocupação para espalhar o cenário sem cair em cima de nada (células de 6 m).
@@ -1417,10 +1468,13 @@ func _decorate() -> void:
 	# acampamentos dos guardas nas regiões de fora
 	for r in regioes:
 		var center: Vector3 = r["centro"]
-		Modelos.add(self, "natureza/tent_detailedClosed", 3.2, center + Vector3(-3.5, 0, -2.5), rng.randf() * TAU)
+		var barraca := Node3D.new()
+		add_child(barraca)
+		barraca.position = center + Vector3(-3.5, 0, -2.5)
+		Tripo.objeto(barraca, "vil_barraca", Vector3(0, 2.4, 0), rng.randf() * TAU, 6000)
 		Modelos.add(self, "natureza/campfire_stones", 3.0, center + Vector3(-1.0, 0, -1.0))
 	# capim e flores dentro da vila
-	var miudos_vila := ["natureza/grass", "natureza/grass_large", "natureza/grass_leafs", "natureza/flower_redA", "natureza/flower_yellowB", "natureza/flower_purpleA", "natureza/plant_bushSmall"]
+	var miudos_vila := ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_flores", "tripo/nat_arbusto"]
 	var por_modelo := {}
 	for k in (560 if Visual.ligado else 300):
 		var a := rng.randf() * TAU
@@ -1469,8 +1523,18 @@ func _decorate() -> void:
 				continue
 			var lista: Array = b["grandes"]
 			var modelo: String = lista[rng.randi() % lista.size()]
-			var esc := rng.randf_range(2.6, 4.2) if modelo.contains("tree") else rng.randf_range(2.0, 3.4)
-			_juntar(por_modelo, [modelo, tinta], pos, esc)
+			var esc := rng.randf_range(2.6, 4.2) if modelo.contains("tree") else rng.randf_range(1.5, 4.0)
+			if TRIPO_ESC.has(modelo):
+				esc = rng.randf_range(TRIPO_ESC[modelo][0], TRIPO_ESC[modelo][1])
+			var raio_col := 0.45 if modelo.contains("tree") or modelo.contains("stump") else 0.3 * esc
+			if modelo.contains("arvore") or modelo.contains("pinheiro"):
+				raio_col = 0.5
+			elif TRIPO_ESC.has(modelo):
+				raio_col = float(TRIPO_ESC[modelo][2]) * esc
+			if modelo == ROCHA or modelo.begins_with("tripo/pai_"):
+				raio_col = _rocha(por_modelo, tinta, pos, esc, modelo)
+			else:
+				_juntar(por_modelo, [modelo, tinta], pos, esc)
 			var col := CylinderShape3D.new()
 			col.radius = 0.45 if modelo.contains("tree") or modelo.contains("stump") else 0.3 * esc
 			col.height = 3.0
@@ -1508,9 +1572,11 @@ func _decorate() -> void:
 		var pos := Vector3(cos(a), 0, sin(a)) * (MAPA_RAIO - 1.2)
 		var pl2 = plateau_at(pos * 0.99)
 		var tinta2: Color = BIOMAS[pl2["bioma"]].get("tinta", Color.WHITE) if pl2 != null else Color.WHITE
-		_juntar(por_modelo, [["natureza/rock_tallC", "natureza/rock_tallE", "natureza/rock_largeE", "natureza/rock_tallG"][rng.randi() % 4], tinta2], pos, rng.randf_range(2.6, 4.2))
+		# a beira do mapa usa o penhasco do bioma (gelo, agulha do cânion, pico vulcânico) ou a rocha comum
+		var beira: String = ROCHA_BIOMA.get(pl2["bioma"], ROCHA) if pl2 != null else ROCHA
+		_rocha(por_modelo, tinta2, pos, rng.randf_range(2.6, 4.2), beira)
 	for chave in por_modelo:
-		Modelos.multi(self, chave[0], por_modelo[chave], chave[1])
+		Modelos.multi(self, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
 	# brasas acesas pelo Campo de Cinzas
 	for r in regioes:
 		if r["bioma"] == "cinzas":
@@ -1521,7 +1587,77 @@ func _decorate() -> void:
 				Fx.embers(self, pos + Vector3(0, 0.2, 0), 0.6, 5)
 
 
+## Rocha de penhasco (assets/modelos/tripo/pai_rocha_penhasco.glb): uma agulha de pedra de 1 de
+## altura no arquivo. Cada uma sai com tamanho, largura, altura e inclinação diferentes, e fica em
+## pedaços de mapa separados para o detalhe de longe (LOD) valer em cada pedaço.
+const ROCHA := "tripo/pai_rocha_penhasco"
+## Peças de paisagem do Tripo (pai_*), onde cada uma é usada:
+## - pai_rocha_penhasco (ROCHA): agulhas da Pedreira, beira do mapa nos outros biomas e o anel do Poço de Névoa dos ninhos.
+## - pai_penhasco_gelo, pai_agulha_canion, pai_pico_vulcanico (ROCHA_BIOMA): os "grandes" da Geleira, do Cânion e das
+##   Cinzas e a beira do mapa nesses biomas (mesmas posições e tamanhos da rocha comum, via _rocha()).
+## - pai_pico_nevado e pai_vulcao: em cima das chapadas distantes (cenário além da Névoa) que ficam do lado da
+##   Geleira e das Cinzas. O relevo do mapa pode reaproveitar essas peças com Tripo.objeto().
+const ROCHA_BIOMA := {"gelo": "tripo/pai_penhasco_gelo", "canion": "tripo/pai_agulha_canion", "cinzas": "tripo/pai_pico_vulcanico"}
+## Raio do pé de cada peça, em fração da escala (para a colisão).
+const ROCHA_RAIO := {"tripo/pai_penhasco_gelo": 0.38, "tripo/pai_agulha_canion": 0.18, "tripo/pai_pico_vulcanico": 0.42}
+## Natureza do Tripo espalhada pelo mapa: escala mínima e máxima (o modelo tem ~1 m no arquivo) e o
+## raio da colisão em fração da escala (só para os grandes).
+const TRIPO_ESC := {
+	"tripo/rec_arvore_a": [3.2, 7.8, 0.0], "tripo/rec_arvore_b": [3.0, 7.4, 0.0],
+	"tripo/rec_rocha_a": [1.3, 4.4, 0.42], "tripo/rec_rocha_b": [1.4, 4.6, 0.24], "tripo/rec_sal": [1.4, 3.2, 0.3],
+	"tripo/nat_grama": [0.5, 0.85, 0.0], "tripo/nat_flores": [0.5, 0.8, 0.0], "tripo/nat_arbusto": [0.9, 1.4, 0.0],
+	"tripo/nat_pedrinha": [0.5, 0.9, 0.0],
+	"tripo/nat_pinheiro_neve": [3.8, 8.8, 0.0], "tripo/nat_pinheirinho_neve": [0.9, 2.2, 0.0], "tripo/nat_pedra_neve": [1.3, 3.6, 0.4],
+	"tripo/nat_coluna": [3.0, 4.5, 0.25], "tripo/nat_arvore_outono": [3.4, 7.4, 0.0], "tripo/nat_arvore_queimada": [3.0, 7.0, 0.0],
+	"tripo/nat_cogumelos": [0.5, 0.9, 0.0], "tripo/nat_tronco": [1.0, 1.6, 0.0], "tripo/nat_toco": [1.1, 1.7, 0.4],
+	"tripo/nat_musgo": [2.0, 3.2, 0.2],
+}
+## Triângulos por cópia nos enfeites espalhados (os modelos do Tripo vêm com ~12 mil).
+const TRIPO_TRIS := {
+	"tripo/rec_arvore_a": 900, "tripo/rec_arvore_b": 900, "tripo/rec_rocha_a": 600, "tripo/rec_rocha_b": 600,
+	"tripo/rec_sal": 600, "tripo/nat_grama": 250, "tripo/nat_flores": 300, "tripo/nat_arbusto": 400, "tripo/nat_pedrinha": 250,
+	"tripo/nat_pinheiro_neve": 900, "tripo/nat_pinheirinho_neve": 300, "tripo/nat_pedra_neve": 600, "tripo/nat_coluna": 600,
+	"tripo/nat_arvore_outono": 900, "tripo/nat_arvore_queimada": 700, "tripo/nat_cogumelos": 250, "tripo/nat_tronco": 300,
+	"tripo/nat_toco": 400, ROCHA: 900, "tripo/pai_penhasco_gelo": 900, "tripo/pai_agulha_canion": 900,
+	"tripo/pai_pico_vulcanico": 900, "tripo/nat_musgo": 500,
+}
+const ROCHA_ESCALA := 1.75
+## o pé fica um pouco enterrado (fração da altura)
+const ROCHA_PE := 0.06
+
+
+func _giro_rocha(pos: Vector3, esc: float) -> Transform3D:
+	var e := esc * ROCHA_ESCALA
+	var largo := rng.randf_range(0.85, 1.45)
+	var alto := rng.randf_range(0.7, 1.2)
+	var base := Basis(Vector3.UP, rng.randf() * TAU)
+	var eixo := Vector3(rng.randf_range(-1.0, 1.0), 0, rng.randf_range(-1.0, 1.0)).normalized()
+	base = Basis(eixo, rng.randf_range(0.0, 0.12)) * base
+	base = base.scaled_local(Vector3(e * largo, e * alto, e * largo))
+	# o pé fica um pouco enterrado para não aparecer a beirada do modelo
+	return Transform3D(base, pos + Vector3(0, -ROCHA_PE * e * alto * 0.6, 0))
+
+
+## Junta uma rocha de penhasco e devolve o raio do pé, para a colisão.
+func _rocha(por_modelo: Dictionary, tinta: Color, pos: Vector3, esc: float, modelo: String = ROCHA) -> float:
+	var t := _giro_rocha(pos, esc)
+	if modelo != ROCHA:
+		tinta = Color.WHITE  # as peças de paisagem já vêm na cor do bioma
+	var chave := [modelo, tinta, Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
+	if not por_modelo.has(chave):
+		por_modelo[chave] = []
+	por_modelo[chave].append(t)
+	return float(ROCHA_RAIO.get(modelo, 0.2)) * t.basis.get_scale().x
+
+
 func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float) -> void:
+	if TRIPO_ESC.has(chave[0]):
+		# modelos do Tripo têm ~1 m no arquivo: a escala vem da tabela, e cada pedaço de 60 m do mapa
+		# vira um MultiMesh próprio (fica de fora da câmera e o LOD automático vale por pedaço)
+		var faixa: Array = TRIPO_ESC[chave[0]]
+		if esc < float(faixa[0]) or esc > float(faixa[1]):
+			esc = rng.randf_range(faixa[0], faixa[1])
+		chave = [chave[0], chave[1], Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
 	if not por_modelo.has(chave):
 		por_modelo[chave] = []
 	por_modelo[chave].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * esc), pos))
@@ -2815,6 +2951,7 @@ func _update_hud() -> void:
 	var st: Node3D = null
 	if not player.dead:
 		st = _nearest_station(player)
+	st_perto = st
 	var tp_casa: String = casas.texto_prompt(player) if not player.dead else ""
 	if player.reviver_alvo != null and is_instance_valid(player.reviver_alvo):
 		var pct := int(100.0 * player.reviver_t / PlayerScript.REVIVER_TEMPO)
@@ -2972,8 +3109,10 @@ func _objetivo_da_vez() -> Array:
 
 ## Placas com nomes no mundo só aparecem perto do jogador (menos poluição na tela).
 ## Nas Opções dá para deixar sempre visíveis.
-const PLACA_PERTO := 4.5
-const PLACA_LONGE := 7.5
+const PLACA_PERTO := 2.8
+## O que o E usa agora (a placa dele ganha o "(E)").
+var st_perto: Node3D = null
+const PLACA_LONGE := 5.0
 
 func _atualizar_placas() -> void:
 	if player == null:
@@ -2985,8 +3124,14 @@ func _atualizar_placas() -> void:
 			# tela principal e cenas: sem placas no mundo (os nomes da sala ficam no painel)
 			l.visible = false
 			continue
+		# o "(E)" só aparece no que o E vai usar agora (o mais perto); nos outros fica só o nome
+		var base: String = l.text.replace("  (E)", "")
+		var deste: bool = st_perto != null and is_instance_valid(st_perto) and (st_perto == l.get_parent() or st_perto.is_ancestor_of(l))
+		var quer: String = base + "  (E)" if deste else base
+		if l.text != quer:
+			l.text = quer
 		var a := 1.0
-		if not sempre:
+		if not sempre and not deste:
 			var d := Util.flat_dist(l.global_position, pos)
 			a = clampf((PLACA_LONGE - d) / (PLACA_LONGE - PLACA_PERTO), 0.0, 1.0)
 		l.transparency = 1.0 - a
@@ -3576,7 +3721,12 @@ func _enfeitar_vila(nivel: int) -> void:
 		var estatua := Node3D.new()
 		add_child(estatua)
 		estatua.position = pos + Vector3(0, 0.8, 0)
-		Modelos.personagem(estatua, "character-medium", "adventurer", 2.2, Color(1.0, 0.55, 0.2))
+		# estátua de cobre: o Sineiro do Tripo tingido
+		var est_m := Tripo.personagem(estatua, "ofc_sineiro", 2.2)
+		var est_mat := Modelos.malha(est_m).material_override as StandardMaterial3D
+		est_mat.albedo_color = Color(1.0, 0.62, 0.32)
+		est_mat.metallic = 0.4
+		(est_m.get_node("Anim") as AnimationPlayer).pause()
 		Fx.embers(self, pos + Vector3(0, 2.6, 0), 0.6, 16)
 
 
@@ -3669,12 +3819,27 @@ func _build_walls() -> void:
 	var passo := MuralhaScript.LARGURA / MURO_RAIO
 	var a := 0.0
 	var trecho := 0
+	var seg := 0
 	while a < TAU - passo * 0.5:
 		var meio := a + passo * 0.5
 		var no_portao := false
+		var perto_portao := false
 		for g in portoes:
-			if absf(angle_difference(meio, g)) * MURO_RAIO < PORTAO_MEIO:
+			var dist_portao := absf(angle_difference(meio, g)) * MURO_RAIO
+			if dist_portao < PORTAO_MEIO:
 				no_portao = true
+			if dist_portao < PORTAO_MEIO + 4.0:
+				perto_portao = true
+		seg += 1
+		if not perto_portao and seg % 6 == 0:
+			# pilar de pedra com braseiro (Tripo) a cada seis trechos, longe dos portões
+			var pil := Node3D.new()
+			add_child(pil)
+			var dp := Vector3(cos(meio), 0, sin(meio))
+			pil.global_position = dp * MURO_RAIO
+			pil.rotation.y = Util.yaw_for(dp)
+			Tripo.objeto(pil, "vil_muro_pilar", Vector3(1.9, 3.6, 1.5), PI)
+			Fx.embers(pil, Vector3(0, 3.7, 0), 0.25, 5)
 		if not no_portao:
 			var m = MuralhaScript.new()
 			m.main = self
@@ -3702,7 +3867,7 @@ func _build_walls() -> void:
 			var base = StationScript.new()
 			base.kind = "base_torre"
 			add_child(base)
-			base.global_position = dir * (MURO_RAIO - 2.2) + lado * sinal * (PORTAO_MEIO + 1.4)
+			base.global_position = dir * (MURO_RAIO - 2.8) + lado * sinal * (PORTAO_MEIO + 1.6)
 		var v = VigiaScript.new()
 		v.main = self
 		v.nome = VIGIAS[i][0]

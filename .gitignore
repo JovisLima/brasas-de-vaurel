@@ -4,3 +4,6 @@ export/
 builds/
 coop_host.txt
 coop_cliente.txt
+# texturas que a Godot extrai sozinha dos .glb do Tripo ao importar
+assets/modelos/tripo/*.jpg
+assets/modelos/tripo/*.png

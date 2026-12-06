@@ -8,6 +8,8 @@ const Equipamento = preload("res://scripts/equipamento.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
 const Combate = preload("res://scripts/combate.gd")
 const Progressao = preload("res://scripts/progressao.gd")
+const Tripo = preload("res://scripts/tripo.gd")
+const ALTURA := 1.85
 
 const SPEED := 7.5
 const GRAVITY := 22.0
@@ -53,7 +55,14 @@ const CARGA_ALCANCE := 0.8
 const VEL_MONTADO := 1.7
 
 var main
-var oficio := "fundidor"
+var oficio := "fundidor":
+	set(v):
+		if v == oficio:
+			return
+		oficio = v
+		# cada ofício tem o seu personagem do Tripo
+		if is_node_ready():
+			_montar_modelo()
 var weapon_id := "machado_madeira"
 var armor_id := "nenhuma"
 var max_health := 100.0
@@ -171,12 +180,7 @@ func _ready() -> void:
 
 	visual = Node3D.new()
 	add_child(visual)
-	modelo = Modelos.personagem(visual, "character-medium", "adventurer", 1.85)
-	body_mesh = Modelos.malha(modelo)
-	# lenço no pescoço com a cor do ofício (preso ao peito, acompanha a animação)
-	sash = Util.mesh(Equipamento.anexo(modelo, "UpperChest"), Util.cyl(0.2, 0.25, 0.09, 10), Color(0.95, 0.85, 0.6), Vector3(0, 0.15, 0.02))
-	# a arma fica na mão direita
-	weapon = Equipamento.punho(modelo)
+	_montar_modelo(false)
 
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.75, 0.4)
@@ -185,6 +189,42 @@ func _ready() -> void:
 	lamp.position = Vector3(0, 2.2, 0)
 	add_child(lamp)
 	apply_loadout(true)
+
+
+## Personagem do ofício (modelo do Tripo, "ofc_<ofício>"); sem o arquivo, o da Kenney com a pele escolhida.
+## Na troca de ofício refaz o modelo e põe de volta lenço, arma, armadura, capa e tom.
+func _montar_modelo(refazer: bool = true) -> void:
+	var anim := "idle"
+	if modelo != null:
+		anim = anim_atual()
+		visual.remove_child(modelo)
+		modelo.queue_free()
+	armor_parts = []
+	capa_parts = []
+	var arq := "ofc_" + oficio
+	if ResourceLoader.exists(Tripo.RAIZ + "tripo/" + arq + ".glb"):
+		modelo = Tripo.personagem(visual, arq, ALTURA)
+	else:
+		modelo = Modelos.personagem(visual, "character-medium", "adventurer", ALTURA)
+	modelo.set_meta("arquivo", arq)
+	body_mesh = Modelos.malha(modelo)
+	# lenço no pescoço com a cor do ofício (preso ao peito, acompanha a animação)
+	sash = Util.mesh(Equipamento.anexo(modelo, "UpperChest"), Util.cyl(0.2, 0.25, 0.09, 10), Color(0.95, 0.85, 0.6), Vector3(0, 0.15, 0.02))
+	# a arma fica na mão direita
+	weapon = Equipamento.punho(modelo)
+	if refazer:
+		(sash.material_override as StandardMaterial3D).albedo_color = Game.OFICIOS[oficio]["cor"]
+		_build_weapon()
+		_build_armor()
+		capa_parts = Equipamento.capa(modelo, capa)
+		if main != null:
+			vestir(pele, cor)
+	Modelos.tocar(modelo, anim, 0.0)
+
+
+## O personagem é do Tripo (textura própria, sem troca de pele).
+func modelo_tripo() -> bool:
+	return modelo != null and modelo.get_node_or_null("Root/Skeleton3D") == null
 
 
 ## Recalcula vida, dano e visual a partir do ofício, arma e armadura.
@@ -484,6 +524,10 @@ func vestir(nova_pele: String, nova_cor: String) -> void:
 	pele = nova_pele if Game.PELES.has(nova_pele) else "adventurer"
 	cor = nova_cor
 	var m := body_mesh.material_override as StandardMaterial3D
+	if modelo_tripo():
+		# o Tripo já vem pintado: o tom da roupa só puxa um pouco a cor
+		m.albedo_color = Color.WHITE.lerp(main.tinta_de(cor), 0.35) if cor != "" else Color.WHITE
+		return
 	m.albedo_color = main.tinta_de(cor)
 	m.albedo_texture = Modelos._pele(pele)
 

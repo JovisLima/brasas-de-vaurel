@@ -9,6 +9,7 @@ signal died(enemy)
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Combate = preload("res://scripts/combate.gd")
+const EnfumadoVisual = preload("res://scripts/enfumado_visual.gd")
 
 const GRAVITY := 22.0
 const LEASH := 16.0
@@ -149,6 +150,11 @@ func _ready() -> void:
 
 	visual = Node3D.new()
 	add_child(visual)
+	if kind == "enfumado":
+		# modelo do Tripo, sem esqueleto: flutua e golpeia por código (scripts/enfumado_visual.gd)
+		modelo = EnfumadoVisual.criar(visual, float(MODELOS[kind][2]) * s)
+		body_mesh = modelo.malha
+		return
 	if MODELOS.has(kind):
 		var md: Array = MODELOS[kind]
 		modelo = Modelos.monstro(visual, md[0], md[1], float(md[2]) * s, float(md[3]), md[4])
@@ -672,6 +678,8 @@ func take_hit(amount: float, from: Node3D) -> void:
 	if from != null and is_instance_valid(from):
 		ultimo_golpe_de = from.global_position
 	Util.flash(body_mesh, base_color)
+	if modelo != null and modelo.has_method("acao"):
+		modelo.acao("dano")
 	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)
 	reagir(amount, from.global_position if from != null and is_instance_valid(from) else global_position, amount >= 60.0)
 	_interromper_preparo(from, amount)

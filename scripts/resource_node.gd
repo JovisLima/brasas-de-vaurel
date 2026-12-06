@@ -3,14 +3,22 @@ extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 
-const ARVORES := ["natureza/tree_pineTallA", "natureza/tree_pineTallB", "natureza/tree_pineRoundA", "natureza/tree_default", "natureza/tree_oak", "natureza/tree_detailed"]
-const ROCHAS := ["natureza/rock_largeA", "natureza/rock_largeB", "natureza/rock_largeC", "natureza/rock_largeD", "natureza/rock_tallA", "natureza/rock_tallB"]
+## Modelos do Tripo (assets/modelos/tripo/): pinheiro e árvore copada, rocha redonda e rocha em pilha.
+const ARVORES := ["rec_arvore_a", "rec_arvore_b"]
+const ROCHAS := ["rec_rocha_a", "rec_rocha_b"]
+## Árvore de cada bioma (o resto usa a árvore copada).
+const ARVORE_BIOMA := {"gelo": "nat_pinheiro_neve", "cinzas": "nat_arvore_queimada"}
 
 const YIELD_PER_HIT := 2
 const REGROW_TIME := 40.0
 
 var kind := "madeira"
+## Bioma onde nasceu: muda a árvore (pinheiro com neve na Geleira, árvore queimada nas Cinzas).
+var bioma := ""
+## Tamanho desta árvore/rocha (1 = normal). Vem de main.porte_de(), sorteado pela posição.
+var porte := 1.0
 var max_hits := 4
 var hits_left := 4
 var hit_radius := 0.7
@@ -29,21 +37,18 @@ func _ready() -> void:
 	add_child(visual)
 	if kind == "madeira":
 		base_color = Color(0.4, 0.28, 0.18)
-		var arvore := Modelos.add(visual, ARVORES[randi() % ARVORES.size()], randf_range(3.0, 3.8))
+		var arvore := Tripo.objeto(visual, ARVORE_BIOMA.get(bioma, ARVORES[1]), Vector3(0, 5.4 * porte, 0), 0.0, 3000)
 		main_mesh = Modelos.malha(arvore)
 		var shape := CylinderShape3D.new()
-		shape.radius = 0.35
+		shape.radius = 0.35 * clampf(porte, 0.7, 1.3)
 		shape.height = 3.0
 		shape_node = Util.collider(self, shape, Vector3(0, 1.5, 0))
 		max_hits = 4
-		hit_radius = 0.6
+		hit_radius = 0.6 * clampf(porte, 0.8, 1.3)
 	elif kind == "sal":
 		base_color = Color(0.95, 0.82, 0.9)
-		main_mesh = Util.mesh(visual, Util.cyl(0.0, 0.35, 1.8, 6), base_color, Vector3(0, 0.9, 0), 0.6)
-		for i in 4:
-			var a := TAU * i / 4.0
-			var shard := Util.mesh(visual, Util.cyl(0.0, 0.2, 1.0, 6), base_color.darkened(0.1), Vector3(cos(a) * 0.4, 0.45, sin(a) * 0.4), 0.4)
-			shard.rotation = Vector3(sin(a) * 0.5, 0, -cos(a) * 0.5)
+		# sal-cristal do Tripo (rec_sal.glb)
+		main_mesh = Modelos.malha(Tripo.objeto(visual, "rec_sal", Vector3(0, randf_range(1.8, 2.1), 0), 0.0, 1500))
 		var shape := CylinderShape3D.new()
 		shape.radius = 0.5
 		shape.height = 1.8
@@ -53,14 +58,14 @@ func _ready() -> void:
 	else:
 		base_color = Color(0.5, 0.5, 0.53)
 		var nome: String = ROCHAS[randi() % ROCHAS.size()]
-		var esc := 2.0 if nome.contains("tall") else 2.4
-		var rocha := Modelos.add(visual, nome, Vector3(esc, esc * 1.6 if nome.contains("large") else esc, esc))
+		# rocha redonda com ~2,3 m de largura ou rocha em pilha com ~2,4 m de altura
+		var rocha := Tripo.objeto(visual, nome, Vector3(2.3 * porte, 0, 0) if nome == "rec_rocha_a" else Vector3(0, 2.4 * porte, 0), 0.0, 1500)
 		main_mesh = Modelos.malha(rocha)
 		var shape := SphereShape3D.new()
-		shape.radius = 0.9
-		shape_node = Util.collider(self, shape, Vector3(0, 0.4, 0))
+		shape.radius = 0.9 * porte
+		shape_node = Util.collider(self, shape, Vector3(0, 0.4 * porte, 0))
 		max_hits = 5
-		hit_radius = 1.0
+		hit_radius = 1.0 * porte
 	hits_left = max_hits
 	visual.rotation.y = randf() * TAU
 

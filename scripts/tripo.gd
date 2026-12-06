@@ -1,0 +1,273 @@
+## Personagens gerados no Tripo (assets/modelos/tripo/), com esqueleto no padrão "mixamorig:".
+## O Tripo entrega o rig sem animações, então este arquivo reaproveita as animações que o jogo já tem
+## (personagens/animacoes, esqueleto da Kenney): copia a rotação de cada osso no espaço do mundo e
+## corrige a diferença de pose de descanso (o Tripo vem em A-pose, a Kenney em T-pose) alinhando
+## a direção dos ossos de braços e pernas. O resultado fica guardado por modelo.
+extends RefCounted
+
+const RAIZ := "res://assets/modelos/"
+const Modelos = preload("res://scripts/modelos.gd")
+const ANIMACOES := ["idle", "walk", "run", "attack", "death", "punch"]
+const QUADROS_POR_S := 30.0
+## O Tripo usa "mixamorig:Hips"; a Godot troca o ":" por "_" ao importar. O prefixo é achado pelo osso do quadril.
+
+## Osso da Kenney -> osso do Tripo (sem o prefixo). O resto tem o mesmo nome.
+const NOMES := {"Chest": "Spine1", "UpperChest": "Spine2", "LeftToes": "LeftToeBase", "RightToes": "RightToeBase"}
+const OSSOS := ["Hips", "Spine", "Chest", "UpperChest", "Neck", "Head",
+	"LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand",
+	"LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToes", "RightUpLeg", "RightLeg", "RightFoot", "RightToes"]
+## Ossos cuja direção é alinhada à da Kenney no descanso (osso -> filho que dá a direção).
+const ALINHAR := {"LeftShoulder": "LeftArm", "LeftArm": "LeftForeArm", "LeftForeArm": "LeftHand", "LeftHand": "LeftHandIndex1",
+	"RightShoulder": "RightArm", "RightArm": "RightForeArm", "RightForeArm": "RightHand", "RightHand": "RightHandIndex1",
+	"LeftUpLeg": "LeftLeg", "LeftLeg": "LeftFoot", "LeftFoot": "LeftToes", "RightUpLeg": "RightLeg", "RightLeg": "RightFoot", "RightFoot": "RightToes"}
+
+static var _bibliotecas := {}
+
+
+## Coloca o personagem `arquivo` (sem ".glb") em `parent`, com `altura` em metros, olhando para -Z.
+## Devolve o nó, com um AnimationPlayer "Anim" e as mesmas animações dos outros personagens
+## (idle, walk, run, attack, death, punch), para funcionar com Modelos.tocar().
+static func personagem(parent: Node3D, arquivo: String, altura: float) -> Node3D:
+	var n: Node3D = load(RAIZ + "tripo/" + arquivo + ".glb").instantiate()
+	parent.add_child(n)
+	var mi := _malha(n)
+	var alto := 1.0
+	if mi != null:
+		alto = maxf(mi.get_aabb().size.y, 0.01)
+		# material próprio (para piscar e tingir) e fosco: a cor pintada do Tripo já traz luz e sombra
+		var base := mi.get_active_material(0) as StandardMaterial3D
+		if base != null:
+			var m := base.duplicate() as StandardMaterial3D
+			m.metallic = 0.0
+			m.metallic_texture = null
+			m.roughness = 0.85
+			m.roughness_texture = null
+			mi.material_override = m
+	var esc := altura / alto
+	n.scale = Vector3.ONE * esc
+	n.rotation.y = PI
+	if mi != null:
+		# centraliza no chão: o Tripo nem sempre põe a origem no meio da base (o poço, por exemplo)
+		var caixa := mi.get_aabb()
+		var meio := caixa.get_center()
+		n.position = Vector3(meio.x * esc, -caixa.position.y * esc, meio.z * esc)
+	var skel := _esqueleto(n)
+	if skel != null:
+		var ap := AnimationPlayer.new()
+		ap.name = "Anim"
+		n.add_child(ap)
+		ap.add_animation_library("", _biblioteca(arquivo, n, skel))
+		ap.play("idle")
+	return n
+
+
+## Coloca o objeto `arquivo` (sem ".glb", sem esqueleto) em `parent`, apoiado no chão e centrado.
+## `tam` é o tamanho final em metros (largura, altura, fundo); um eixo com 0 segue a escala da altura.
+## `giro` gira em volta de Y (o Tripo entrega a frente do objeto virada para +Z).
+## Guarda a altura final em meta "altura", para pôr chamas e luzes no topo.
+## `max_tris` > 0 troca a malha por uma versão mais leve (para objetos repetidos, como recursos).
+static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 0.0, max_tris: int = 0) -> Node3D:
+	var n: Node3D = load(RAIZ + "tripo/" + arquivo + ".glb").instantiate()
+	parent.add_child(n)
+	var mi := _malha(n)
+	var caixa := AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE)
+	if mi != null:
+		caixa = mi.get_aabb()
+		if max_tris > 0:
+			mi.mesh = Modelos.leve(mi.mesh, max_tris)
+		var base := mi.get_active_material(0) as StandardMaterial3D
+		if base != null:
+			var m := base.duplicate() as StandardMaterial3D
+			m.metallic = 0.0
+			m.metallic_texture = null
+			m.roughness = 0.85
+			m.roughness_texture = null
+			mi.material_override = m
+	var t := caixa.size
+	var ey := tam.y / maxf(t.y, 0.001) if tam.y > 0.0 else (tam.x / maxf(t.x, 0.001) if tam.x > 0.0 else tam.z / maxf(t.z, 0.001))
+	var esc := Vector3(tam.x / maxf(t.x, 0.001) if tam.x > 0.0 else ey, ey, tam.z / maxf(t.z, 0.001) if tam.z > 0.0 else ey)
+	n.scale = esc
+	n.rotation.y = giro
+	var meio := caixa.get_center() * esc
+	n.position = Vector3(-meio.x, -caixa.position.y * esc.y, -meio.z).rotated(Vector3.UP, giro)
+	n.set_meta("altura", t.y * esc.y)
+	return n
+
+
+static func _malha(n: Node) -> MeshInstance3D:
+	if n is MeshInstance3D:
+		return n
+	for c in n.get_children():
+		var r := _malha(c)
+		if r != null:
+			return r
+	return null
+
+
+static func _esqueleto(n: Node) -> Skeleton3D:
+	if n is Skeleton3D:
+		return n
+	for c in n.get_children():
+		var r := _esqueleto(c)
+		if r != null:
+			return r
+	return null
+
+
+## Transformação do nó `de` até `raiz` (sem precisar estar na árvore).
+static func _ate_raiz(de: Node3D, raiz: Node) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var n: Node = de
+	while n != null and n != raiz:
+		if n is Node3D:
+			t = (n as Node3D).transform * t
+		n = n.get_parent()
+	return t
+
+
+static func _biblioteca(arquivo: String, raiz: Node3D, alvo: Skeleton3D) -> AnimationLibrary:
+	if _bibliotecas.has(arquivo):
+		return _bibliotecas[arquivo]
+	var lib := AnimationLibrary.new()
+	var caminho_alvo := String(raiz.get_path_to(alvo)) if raiz.is_ancestor_of(alvo) else "."
+	var mt := _ate_raiz(alvo, raiz).basis
+	var mt_q := mt.get_rotation_quaternion()
+	for nome in ANIMACOES:
+		var tmp: Node = load(RAIZ + "personagens/animacoes/" + nome + ".glb").instantiate()
+		var ap := tmp.get_node_or_null("AnimationPlayer") as AnimationPlayer
+		var fonte := _esqueleto(tmp)
+		var chave := String(nome).capitalize()
+		if ap != null and fonte != null and ap.has_animation(chave):
+			var a := _converter(ap.get_animation(chave), tmp, fonte, alvo, mt, mt_q, caminho_alvo)
+			if nome in ["idle", "walk", "run"]:
+				a.loop_mode = Animation.LOOP_LINEAR
+			lib.add_animation(nome, a)
+		tmp.free()
+	_bibliotecas[arquivo] = lib
+	return lib
+
+
+static func _prefixo(s: Skeleton3D) -> String:
+	for i in s.get_bone_count():
+		var nome := s.get_bone_name(i)
+		if nome.ends_with("Hips"):
+			return nome.trim_suffix("Hips")
+	return ""
+
+
+static func _globais_descanso(s: Skeleton3D) -> Array:
+	var g := []
+	for i in s.get_bone_count():
+		g.append(s.get_bone_global_rest(i))
+	return g
+
+
+static func _converter(src: Animation, raiz_fonte: Node, fonte: Skeleton3D, alvo: Skeleton3D, mt: Basis, mt_q: Quaternion, caminho_alvo: String) -> Animation:
+	var ms := _ate_raiz(fonte, raiz_fonte).basis
+	var ms_q := ms.get_rotation_quaternion()
+	var gs_rest := _globais_descanso(fonte)
+	var gt_rest := _globais_descanso(alvo)
+	var prefixo := _prefixo(alvo)
+	# trilhas da fonte, por osso
+	var rot_tr := {}
+	var pos_tr := {}
+	for t in src.get_track_count():
+		var osso := String(src.track_get_path(t).get_concatenated_subnames())
+		var i := fonte.find_bone(osso)
+		if i < 0:
+			continue
+		match src.track_get_type(t):
+			Animation.TYPE_ROTATION_3D:
+				rot_tr[i] = t
+			Animation.TYPE_POSITION_3D:
+				pos_tr[i] = t
+	# par fonte -> alvo e o desvio de descanso de cada osso. Braços e pernas são "endireitados" em cadeia
+	# (ombro, braço, antebraço, mão; coxa, perna, pé): cada osso herda a correção do pai e ganha só o
+	# giro que falta para apontar como o da Kenney. Assim a dobra do cotovelo e do joelho fica no eixo certo.
+	var pares := {}  # alvo -> fonte
+	var desvio := {}  # alvo -> Quaternion
+	var acumulado := {}  # alvo -> correção de pose (no mundo)
+	for nome in OSSOS:
+		var i := fonte.find_bone(nome)
+		var j := alvo.find_bone(prefixo + String(NOMES.get(nome, nome)))
+		if i < 0 or j < 0:
+			continue
+		pares[j] = i
+		var pai_j := alvo.get_bone_parent(j)
+		while pai_j >= 0 and not acumulado.has(pai_j):
+			pai_j = alvo.get_bone_parent(pai_j)
+		var alinha: Quaternion = acumulado[pai_j] if pai_j >= 0 else Quaternion.IDENTITY
+		if ALINHAR.has(nome):
+			var fi := fonte.find_bone(ALINHAR[nome])
+			var fj := alvo.find_bone(prefixo + String(NOMES.get(ALINHAR[nome], ALINHAR[nome])))
+			if fi >= 0 and fj >= 0:
+				var ds: Vector3 = ms * (gs_rest[fi].origin - gs_rest[i].origin)
+				var dt: Vector3 = alinha * (mt * (gt_rest[fj].origin - gt_rest[j].origin))
+				if ds.length() > 0.0001 and dt.length() > 0.0001:
+					alinha = Quaternion(dt.normalized(), ds.normalized()) * alinha
+		acumulado[j] = alinha
+		var rs: Quaternion = ms_q * gs_rest[i].basis.get_rotation_quaternion()
+		var rt: Quaternion = mt_q * gt_rest[j].basis.get_rotation_quaternion()
+		desvio[j] = rs.inverse() * alinha * rt
+	# quadril: deslocamento proporcional à altura do quadril de cada um
+	var quadril_s := fonte.find_bone("Hips")
+	var quadril_t := alvo.find_bone(prefixo + "Hips")
+	var razao := 1.0
+	if quadril_s >= 0 and quadril_t >= 0:
+		var hs: float = (ms * gs_rest[quadril_s].origin).y
+		var ht: float = (mt * gt_rest[quadril_t].origin).y
+		if absf(hs) > 0.0001:
+			razao = ht / hs
+	var a := Animation.new()
+	a.length = src.length
+	a.loop_mode = src.loop_mode
+	var trilha := {}
+	for j in alvo.get_bone_count():
+		if not pares.has(j):
+			continue
+		var t := a.add_track(Animation.TYPE_ROTATION_3D)
+		a.track_set_path(t, NodePath(caminho_alvo + ":" + alvo.get_bone_name(j)))
+		trilha[j] = t
+	var trilha_pos := -1
+	if quadril_t >= 0 and quadril_s >= 0:
+		trilha_pos = a.add_track(Animation.TYPE_POSITION_3D)
+		a.track_set_path(trilha_pos, NodePath(caminho_alvo + ":" + alvo.get_bone_name(quadril_t)))
+	var mt_inv := mt.inverse()
+	var quadros := maxi(1, int(ceil(src.length * QUADROS_POR_S)))
+	for q in quadros + 1:
+		var tempo := minf(q / QUADROS_POR_S, src.length)
+		# pose global da fonte neste instante
+		var gs := []
+		gs.resize(fonte.get_bone_count())
+		for i in fonte.get_bone_count():
+			var local := fonte.get_bone_rest(i)
+			var rot := local.basis.get_rotation_quaternion()
+			var pos := local.origin
+			if rot_tr.has(i):
+				rot = src.rotation_track_interpolate(rot_tr[i], tempo)
+			if pos_tr.has(i):
+				pos = src.position_track_interpolate(pos_tr[i], tempo)
+			var lt := Transform3D(Basis(rot).scaled(local.basis.get_scale()), pos)
+			var p := fonte.get_bone_parent(i)
+			gs[i] = lt if p < 0 else gs[p] * lt
+		# pose do alvo: rotação no mundo copiada da fonte, desfeita a cadeia dos pais
+		var gt_rot := []
+		gt_rot.resize(alvo.get_bone_count())
+		for j in alvo.get_bone_count():
+			var p := alvo.get_bone_parent(j)
+			var pai: Quaternion = Quaternion.IDENTITY if p < 0 else gt_rot[p]
+			if pares.has(j):
+				var mundo: Quaternion = ms_q * (gs[pares[j]] as Transform3D).basis.get_rotation_quaternion() * desvio[j]
+				var g: Quaternion = mt_q.inverse() * mundo
+				gt_rot[j] = g
+				a.rotation_track_insert_key(trilha[j], tempo, (pai.inverse() * g).normalized())
+			else:
+				gt_rot[j] = pai * alvo.get_bone_rest(j).basis.get_rotation_quaternion()
+		if trilha_pos >= 0:
+			var delta: Vector3 = ms * ((gs[quadril_s] as Transform3D).origin - (gs_rest[quadril_s] as Transform3D).origin) * razao
+			var pos_t: Vector3 = (gt_rest[quadril_t] as Transform3D).origin + mt_inv * delta
+			var pq := alvo.get_bone_parent(quadril_t)
+			if pq >= 0:
+				pos_t = (gt_rest[pq] as Transform3D).affine_inverse() * pos_t
+			a.position_track_insert_key(trilha_pos, tempo, pos_t)
+	return a

@@ -4,7 +4,7 @@ extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
-const VilaArte = preload("res://scripts/vila_arte.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 
 ## Vida de cada trecho por nível (índice 0 = nível 1).
 const VIDA := [200.0, 420.0, 700.0]
@@ -15,8 +15,16 @@ const LARGURA := 2.6
 const PORTAO_MEIO := 3.4
 ## Camada que só os Enfumados enxergam: o portão segura os monstros e deixa os moradores passarem.
 const CAMADA_PORTAO := 128
-## Tinta da pedra do kit de castelo (cinza-quente, como na arte da vila).
-const TINTA_PEDRA := Color(0.58, 0.68, 0.86)
+## Trecho da muralha por nível (assets/modelos/tripo/vil_muro_n1..n3.glb): largura, altura e fundo em metros.
+## Nível 1 paliçada sobre pedras, nível 2 pedra com passarela, nível 3 pedra com ameias e estandartes.
+const MURO_TAM := [Vector3(LARGURA + 0.2, 2.1, 0.9), Vector3(LARGURA + 0.2, 2.5, 1.0), Vector3(LARGURA + 0.2, 2.7, 1.0)]
+## Portaria do Tripo (vil_portao.glb): duas torres com braseiro e um arco no meio.
+const PORTAO_TAM := Vector3(11.0, 6.0, 2.6)
+## Meia largura e altura do arco da portaria, onde ficam as folhas.
+## (o arco do arquivo tem 0,22 de largura e 0,3 de altura, um pouco fora do centro)
+const ARCO_MEIO := 1.2
+const ARCO_ALTO := 2.8
+const ARCO_X := -0.25
 
 var main
 var level := 1
@@ -34,10 +42,10 @@ var nome := ""
 ## Direção do portão a partir do centro da vila (para fora).
 var dir := Vector3.FORWARD
 var folhas: Array = []
-## Trecho com braseiro em cima (a muralha de pedra ganha um a cada tantos trechos).
+## Portão: torres e arco do Tripo, com as laterais sólidas (ficam de pé quando as folhas caem).
+var portaria: Node3D
+## Mantido por compatibilidade com a vila (vila_arte marcava trechos com braseiro); o muro do Tripo já traz os seus.
 var braseiro := false
-## Partes do portão que ficam de pé mesmo com ele caído (as torres de pedra).
-var fixo: Node3D
 var _abre := 0.0
 
 
@@ -63,96 +71,84 @@ func set_level(n: int, curar: bool) -> void:
 	level = n
 	for c in visual.get_children():
 		c.queue_free()
-	if fixo != null:
-		for c in fixo.get_children():
-			c.queue_free()
 	if portao:
 		_montar_portao()
 		max_health = VIDA_PORTAO[level - 1]
 		if curar:
 			reerguer()
 		return
-	match level:
-		1:
-			# paliçada de troncos sobre um alicerce de pedra
-			var alicerce := Modelos.add(visual, "castelo/tower-square-base", Vector3(LARGURA + 0.05, 0.5, 0.95))
-			Modelos.tingir(alicerce, TINTA_PEDRA * 0.9)
-			for i in 2:
-				var cerca := Modelos.add(visual, "sobrevivencia/fence-fortified", Vector3(2.6, 3.4, 4.0), Vector3(-0.65 + 1.3 * i, 0.4, 0))
-				if i == 0:
-					body_mesh = Modelos.malha(cerca)
-		2:
-			var muro := Modelos.add(visual, "castelo/wall", Vector3(LARGURA, 2.1, 1.1))
-			Modelos.tingir(muro, TINTA_PEDRA)
-			body_mesh = Modelos.malha(muro)
-		_:
-			var muro := Modelos.add(visual, "castelo/wall", Vector3(LARGURA, 2.3, 1.2))
-			Modelos.tingir(muro, TINTA_PEDRA * 0.86)
-			body_mesh = Modelos.malha(muro)
-			# veios de brasa na pedra, dos dois lados
-			for face in [-1.0, 1.0]:
-				Util.mesh(visual, Util.box(Vector3(LARGURA * 0.9, 0.08, 0.05)), Color(1.0, 0.45, 0.12), Vector3(0, 1.25, face * 0.6), 2.5)
-	# braseiro no alto de alguns trechos de pedra (nível 2 em diante)
-	if braseiro and level >= 2:
-		VilaArte.braseiro(visual, Vector3(0, 2.75 if level == 2 else 3.0, 0), 0.8, level >= 3)
+	# a frente do modelo (+Z no arquivo) olha para fora da vila (-Z local do trecho)
+	var muro := Tripo.objeto(visual, "vil_muro_n%d" % level, MURO_TAM[level - 1], PI)
+	muro.set_meta("arquivo", "vil_muro_n%d" % level)
+	body_mesh = Modelos.malha(muro)
 	max_health = VIDA[level - 1]
 	if curar:
 		reerguer()
 
 
-## Duas torres de pedra (com braseiro no alto) e duas folhas que giram para abrir. Madeira no nível 1,
-## cintas de ferro e passarela de madeira entre as torres no 2, ferro com veios de brasa e estandartes no 3.
+## Portaria do Tripo (assets/modelos/tripo/vil_portao.glb) com duas folhas que giram para abrir no arco.
+## Nível 1: madeira. Nível 2: cintas de ferro, pontas e braseiros maiores. Nível 3: ferro com veios
+## de brasa e a pedra da portaria acesa por dentro.
 func _montar_portao() -> void:
 	folhas.clear()
-	if fixo == null:
-		fixo = Node3D.new()
-		add_child(fixo)
 	var madeira := Color(0.45, 0.3, 0.18) if level < 3 else Color(0.3, 0.28, 0.3)
-	var cinta := Color(0.35, 0.35, 0.38) if level < 3 else Color(1.0, 0.45, 0.12)
-	var tx := PORTAO_MEIO + 0.75
-	var alto := 4.4 + 0.5 * (level - 1)
+	var cinta := Color(0.35, 0.35, 0.38) if level < 3 else Color(0.85, 0.35, 0.1)
+	# a portaria (torres e arco) fica de pé mesmo quando o portão cai: só as folhas quebram
+	if portaria == null:
+		portaria = Node3D.new()
+		add_child(portaria)
+		# o modelo olha para +Z; o -Z local do portão aponta para fora da vila, então gira meia volta
+		var casa := Tripo.objeto(portaria, "vil_portao", PORTAO_TAM, PI)
+		casa.set_meta("arquivo", "vil_portao")
+		body_mesh = Modelos.malha(casa)
+		# laterais de pedra da portaria: ninguém atravessa (o vão do arco fica com as folhas)
+		var lados := StaticBody3D.new()
+		portaria.add_child(lados)
+		for lado in [-1.0, 1.0]:
+			var caixa := BoxShape3D.new()
+			# um pouco mais de folga que o arco, para ninguém enroscar na quina
+			var dentro := ARCO_MEIO + 0.3
+			var larg := PORTAO_TAM.x * 0.5 - dentro
+			caixa.size = Vector3(larg, 3.0, PORTAO_TAM.z * 0.8)
+			Util.collider(lados, caixa, Vector3(ARCO_X + lado * (dentro + larg * 0.5), 1.5, 0))
+	var mat := body_mesh.material_override as StandardMaterial3D
+	if mat != null:
+		mat.emission_enabled = level >= 3
+		mat.emission = Color(1.0, 0.45, 0.15)
+		mat.emission_texture = mat.albedo_texture
+		mat.emission_energy_multiplier = 0.1 if level >= 3 else 0.0
+		mat.set_meta("brilho_base", 0.1 if level >= 3 else 0.0)
+		mat.set_meta("cor_brilho", mat.emission)
+	if level >= 2:
+		# chama maior nos braseiros das duas torres da portaria
+		for lado in [-1.0, 1.0]:
+			var b := Node3D.new()
+			visual.add_child(b)
+			b.position = Vector3(lado * PORTAO_TAM.x * 0.4, PORTAO_TAM.y - 0.4, 0.0)
+			# o braseiro já vem no modelo: o nível acrescenta brasas soltas e luz
+			Fx.embers(b, Vector3(0, 0.25, 0), 0.25, 8 if level < 3 else 14)
+			var l := OmniLight3D.new()
+			l.light_color = Color(1.0, 0.55, 0.2)
+			l.omni_range = 5.0 if level < 3 else 7.0
+			b.add_child(l)
 	for lado in [-1.0, 1.0]:
-		var base := Modelos.add(fixo, "castelo/tower-square-base", Vector3(1.7, 1.2, 1.7), Vector3(lado * tx, 0, 0))
-		Modelos.tingir(base, TINTA_PEDRA * 0.92)
-		var meio := Modelos.add(fixo, "castelo/tower-square-mid", Vector3(1.6, (alto - 1.3) / 1.01, 1.6), Vector3(lado * tx, 1.2, 0))
-		Modelos.tingir(meio, TINTA_PEDRA)
-		var coroa := Modelos.add(fixo, "castelo/tower-top", Vector3(1.85, 2.2, 1.85), Vector3(lado * tx, alto - 0.12, 0))
-		Modelos.tingir(coroa, TINTA_PEDRA * 0.92)
-		VilaArte.braseiro(fixo, Vector3(lado * tx, alto, 0), 0.8 + 0.25 * (level - 1), lado < 0)
-		# folha presa na torre, gira para dentro da vila
+		# folha presa no pilar, gira para dentro da vila
 		var eixo := Node3D.new()
-		eixo.position = Vector3(lado * (PORTAO_MEIO - 0.1), 0, 0)
+		eixo.position = Vector3(ARCO_X + lado * (ARCO_MEIO - 0.05), 0, 0)
 		visual.add_child(eixo)
-		var largura := PORTAO_MEIO - 0.15
-		var folha := Util.mesh(eixo, Util.box(Vector3(largura, 2.6, 0.22)), madeira, Vector3(-lado * largura * 0.5, 1.35, 0))
-		if lado < 0:
-			body_mesh = folha
-		for h in [0.5, 1.35, 2.2]:
-			Util.mesh(eixo, Util.box(Vector3(largura, 0.14, 0.26)), cinta, Vector3(-lado * largura * 0.5, h, 0), 2.0 if level >= 3 else 0.0)
+		var largura := ARCO_MEIO - 0.08
+		Util.mesh(eixo, Util.box(Vector3(largura, ARCO_ALTO - 0.4, 0.22)), madeira, Vector3(-lado * largura * 0.5, (ARCO_ALTO - 0.4) * 0.5, 0))
+		for h in [0.5, 1.4, 2.4]:
+			Util.mesh(eixo, Util.box(Vector3(largura, 0.14, 0.26)), cinta, Vector3(-lado * largura * 0.5, h, 0), 0.8 if level >= 3 else 0.0)
 		if level >= 2:
 			for i in 3:
-				Util.mesh(eixo, Util.cyl(0.0, 0.09, 0.35, 6), Color(0.55, 0.55, 0.58), Vector3(-lado * (0.5 + 1.0 * i), 2.75, 0))
+				Util.mesh(eixo, Util.cyl(0.0, 0.09, 0.35, 6), Color(0.55, 0.55, 0.58), Vector3(-lado * (0.25 + 0.4 * i), ARCO_ALTO - 0.25, 0))
 		folhas.append([eixo, lado])
-	# passarela de madeira coberta entre as torres
-	if level >= 2:
-		var y := alto - 0.9
-		Util.mesh(fixo, Util.box(Vector3(PORTAO_MEIO * 2.0, 0.35, 1.3)), Color(0.36, 0.24, 0.14), Vector3(0, y, 0))
-		for i in 7:
-			Util.mesh(fixo, Util.box(Vector3(0.12, 0.7, 0.12)), Color(0.3, 0.2, 0.12), Vector3(-PORTAO_MEIO + 0.4 + i * (PORTAO_MEIO * 2.0 - 0.8) / 6.0, y + 0.5, -0.6))
-		Util.mesh(fixo, Util.box(Vector3(PORTAO_MEIO * 2.0, 0.1, 0.1)), Color(0.3, 0.2, 0.12), Vector3(0, y + 0.85, -0.6))
-	if level >= 3:
-		for lado in [-1.0, 1.0]:
-			for face in [-1.0, 1.0]:
-				var e := Node3D.new()
-				fixo.add_child(e)
-				e.position = Vector3(lado * tx, 2.6, face * 0.84)
-				Util.mesh(e, Util.box(Vector3(0.75, 1.9, 0.04)), Color(0.62, 0.16, 0.1), Vector3.ZERO)
-				Util.mesh(e, Util.box(Vector3(0.8, 0.1, 0.06)), Color(1.0, 0.7, 0.25), Vector3(0, 0.95, 0), 1.5)
-				Util.mesh(e, Util.box(Vector3(0.26, 0.26, 0.05)), Color(1.0, 0.55, 0.15), Vector3(0, 0.1, face * 0.03), 2.5).rotation.z = PI / 4.0
-	if nome != "":
-		var placa := Util.sign_label(fixo, nome, Vector3(0, 6.2, 0))
+	if nome != "" and portaria.get_node_or_null("Placa") == null:
+		var placa := Util.sign_label(portaria, nome, Vector3(0, PORTAO_TAM.y + 0.6, 0))
 		placa.pixel_size = 0.008
 		placa.modulate = Color(0.95, 0.85, 0.65, 0.85)
+		placa.name = "Placa"
 
 
 func _process(delta: float) -> void:
