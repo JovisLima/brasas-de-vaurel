@@ -857,3 +857,9 @@ Ainda não tem: coop online e música.
 `godot --headless --path . res://tests/smoke_test.tscn` roda o jogo sem tela, passa por ofícios, forja, construção, noites e o colosso, e imprime `SMOKE OK` se tudo funcionou. Ele também roda sozinho no GitHub a cada PR (`.github/workflows/testes.yml`).
 
 `godot --path . res://tests/screenshot.tscn -- <pasta>` tira fotos da vila, da forja, das Salinas e da noite.
+
+## Modelos do Tripo: Ivo
+- O Ivo Malho agora usa o primeiro modelo gerado no Tripo (`assets/modelos/tripo/npc_ivo.glb`, 18,8 mil triângulos, textura 1K).
+- `scripts/tripo.gd` coloca personagens do Tripo no jogo e reaproveita as animações que já existem (parado, andar, correr, atacar, soco, morrer): copia a rotação de cada osso do esqueleto da Kenney para o esqueleto "mixamorig" do Tripo e endireita braços e pernas, porque o Tripo vem em A-pose. Para um personagem novo do Tripo, basta `Tripo.personagem(no, "nome_do_arquivo", altura)`.
+- Guia de estilo e os 186 prompts: `arte-tripo/` nos arquivos do projeto.
+- Fotos: `tests/fotos_tripo.tscn`.

@@ -4,6 +4,7 @@ extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 
 var kind := "ilda"
 var hit_radius := 0.8
@@ -44,9 +45,7 @@ func _ready() -> void:
 			Util.sign_label(self, "Tobias Quatro-Pés  (E)", Vector3(0, 5.2, 0))
 			hit_radius = 1.0
 		"ivo":
-			Modelos.personagem(visual, "character-medium", "criminal-masculine", 1.95, Color(0.85, 0.7, 0.6))
-			Util.mesh(visual, Util.box(Vector3(0.55, 0.7, 0.12)), Color(0.3, 0.22, 0.15), Vector3(0, 1.05, -0.22))  # avental de couro
-			Util.mesh(visual, Util.box(Vector3(0.1, 0.1, 0.6)), Color(0.35, 0.35, 0.38), Vector3(0.42, 0.95, -0.1))  # malho
+			Tripo.personagem(visual, "npc_ivo", 1.95)  # modelo do Tripo (avental e braços já vêm no modelo)
 			placa = Util.sign_label(self, "Ivo Malho, ferreiro  (E)", Vector3(0, 2.5, 0))
 		"nena":
 			Modelos.personagem(visual, "character-medium", "skater-feminine", 1.75, Color(0.8, 0.75, 0.65))
