@@ -101,7 +101,8 @@ func _run() -> void:
 	check(await ate(func(): return main.comunicacao.pings.any(func(pg): return pg["quem"] == c.peer_id), 10.0), "marca do convidado aparece no anfitrião")
 	main.comunicacao._espera = 0.0
 	main.comunicacao.pedir_ping(main.player.global_position + Vector3(4, 0, 0))
-	check(await ate(func(): return main.casas.casa_de(c.peer_id) != null and main.casas.casa_de(c.peer_id)["moveis"].size() == 1, 20.0), "convidado ergue a casa e põe um móvel")
+	if main.casas.ATIVO:
+		check(await ate(func(): return main.casas.casa_de(c.peer_id) != null and main.casas.casa_de(c.peer_id)["moveis"].size() == 1, 20.0), "convidado ergue a casa e põe um móvel")
 	# só agora, longe da hora de domar o Brasalisco (a Bia perto dele roubaria o E)
 	main.resgates.aparecer("bia", 0, false)
 	main.masmorra.abrir()

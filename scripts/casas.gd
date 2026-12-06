@@ -30,6 +30,10 @@ const RAIO_MOVEIS := 7.0
 const BAU_CAPACIDADE := 60
 const BAU_PASSO := 5
 const PRANCHETA_POS := Vector3(5.0, 0, 13.0)
+## Casas desligadas por enquanto (pedido do Jovanildo, 2026-12-06): sem Prancheta de Obras, sem casa,
+## móveis nem baú pessoal. O código, os modelos e o que já está na conta ficam guardados;
+## para religar, troque para true.
+const ATIVO := false
 
 var main
 ## Casa de cada jogador (peer → {"modelo", "pos", "giro", "moveis": [[tipo, pos, giro], ...]}).
@@ -48,6 +52,8 @@ class Ponto extends Node3D:
 
 
 func _ready() -> void:
+	if not ATIVO:
+		return
 	prancheta = Ponto.new()
 	main.add_child(prancheta)
 	prancheta.global_position = PRANCHETA_POS
@@ -65,6 +71,8 @@ func _ready() -> void:
 # ---------------------------------------------------------------- conta
 
 func _da_conta():
+	if not ATIVO:
+		return null
 	var c = Save.account.get("casa", null)
 	if not (c is Dictionary) or not MODELOS.has(String(c.get("modelo", ""))):
 		return null
@@ -194,7 +202,7 @@ func perto_da_minha(who) -> String:
 
 
 func quer_interagir(who) -> bool:
-	if who != main.player:
+	if not ATIVO or who != main.player:
 		return false
 	if posicionando != "":
 		confirmar()
@@ -215,6 +223,8 @@ func quer_interagir(who) -> bool:
 
 
 func texto_prompt(who) -> String:
+	if not ATIVO:
+		return ""
 	if posicionando != "":
 		return ("E: confirmar aqui  ·  Esc: cancelar" if _fantasma_ok else "Lugar ruim: ande um pouco  ·  Esc: cancelar")
 	if perto_prancheta(who):
@@ -295,6 +305,8 @@ func mover_bau(k: String, qtd: int) -> void:
 # ---------------------------------------------------------------- posicionamento (local)
 
 func comecar(o_que: String) -> void:
+	if not ATIVO:
+		return
 	cancelar()
 	posicionando = o_que
 	fantasma = Node3D.new()
@@ -384,6 +396,8 @@ func pedir(nome: String, args: Array) -> void:
 
 ## Anfitrião ou solo: valida, cobra e muda a casa do jogador `peer`.
 func executar(peer: int, nome: String, args: Array) -> void:
+	if not ATIVO:
+		return
 	var avisar := func(t: String):
 		main.hud.toast(t)
 	match nome:
@@ -561,6 +575,8 @@ func enviar_minha() -> void:
 
 ## Anfitrião: a casa que o convidado trouxe da conta dele (sem custo; só confere o lugar).
 func trazer(peer: int, d: Dictionary) -> void:
+	if not ATIVO:
+		return
 	if not MODELOS.has(String(d.get("modelo", ""))):
 		return
 	var pos: Vector3 = d["pos"]
