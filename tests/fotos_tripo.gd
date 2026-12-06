@@ -486,6 +486,19 @@ func _natureza() -> void:
 			cam(rc + Vector3(9, 7, 11), rc)
 			await espera(0.4)
 			await foto("nat_42_ruina_colunas")
+	# peças de paisagem: beira do mapa de cada bioma e as chapadas distantes (pico nevado, vulcão)
+	var n := 50
+	for reg in main.regioes:
+		if not reg["bioma"] in ["gelo", "cinzas", "canion"]:
+			continue
+		var c2: Vector3 = reg["centro"]
+		c2.y = 0.0
+		var f2 := c2.normalized()
+		var l2 := f2.cross(Vector3.UP)
+		cam(f2 * (main.MAPA_RAIO - 34.0) + l2 * 10.0 + Vector3(0, 14.0, 0), f2 * (main.MAPA_RAIO + 60.0) + Vector3(0, 6.0, 0))
+		await espera(0.4)
+		await foto("nat_%d_beira_%s" % [n, reg["bioma"]])
+		n += 1
 
 
 func Util_dist(a: Vector3, b: Vector3) -> float:

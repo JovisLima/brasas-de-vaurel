@@ -145,16 +145,16 @@ const BIOMAS := {
 		"grandes": ["tripo/nat_arvore_outono", "tripo/rec_arvore_b", "tripo/rec_rocha_a", "tripo/nat_coluna"],
 		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_arbusto"]},
 	"canion": {"chao": Color(0.62, 0.42, 0.29), "densidade": 0.008, "tinta": Color(0.8, 0.52, 0.36, 0.35),
-		"grandes": [ROCHA, ROCHA, "tripo/rec_rocha_b", "natureza/cactus_tall"],
+		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_agulha_canion", "tripo/rec_rocha_b", "natureza/cactus_tall"],
 		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "natureza/cactus_short", "tripo/nat_grama"]},
 	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.22, 0.19, 0.19, 0.55),
-		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_queimada", "tripo/pai_rocha_penhasco", "tripo/nat_toco"],
+		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_queimada", "tripo/pai_pico_vulcanico", "tripo/nat_toco"],
 		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_toco", "tripo/nat_tronco"]},
 	"gelo": {"chao": Color(0.86, 0.9, 0.95), "densidade": 0.012, "tinta": Color(0.88, 0.94, 1.0, 0.6),
-		"grandes": ["tripo/nat_pinheiro_neve", "tripo/nat_pinheiro_neve", "tripo/nat_pedra_neve", "tripo/pai_rocha_penhasco"],
+		"grandes": ["tripo/nat_pinheiro_neve", "tripo/nat_pinheiro_neve", "tripo/nat_pedra_neve", "tripo/pai_penhasco_gelo"],
 		"miudos": ["tripo/nat_pinheirinho_neve", "tripo/nat_pinheirinho_neve", "tripo/nat_pedrinha"]},
 	"charco": {"chao": Color(0.27, 0.33, 0.22), "densidade": 0.016, "tinta": Color(0.42, 0.5, 0.36, 0.35),
-		"grandes": ["tripo/rec_arvore_b", "tripo/rec_arvore_b", "tripo/nat_toco"],
+		"grandes": ["tripo/rec_arvore_b", "tripo/rec_arvore_b", "tripo/nat_toco", "tripo/nat_musgo"],
 		"miudos": ["tripo/nat_cogumelos", "tripo/nat_cogumelos", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_tronco"]},
 }
 
@@ -909,7 +909,7 @@ func _poco_de_nevoa(centro: Vector3, ida: Vector3) -> void:
 		if d.dot(ida) > 0.8:
 			continue  # abertura para o lado da trilha
 		rochas.append(_giro_rocha(centro + d * 7.0, rng.randf_range(2.0, 2.8)))
-	Modelos.multi(self, ROCHA, rochas)
+	Modelos.multi(self, ROCHA, rochas, Color.WHITE, int(TRIPO_TRIS[ROCHA]))
 
 
 func _build_world() -> void:
@@ -983,6 +983,19 @@ func _build_world() -> void:
 		deco.position = Vector3(cos(a) * dist, top - h / 2.0, sin(a) * dist)
 		Util.mesh(deco, Util.cyl(r, r * 0.65, h, 24), Color(0.5, 0.41, 0.34), Vector3.ZERO)
 		Util.mesh(deco, Util.cyl(r, r, 0.2, 24), Color(0.38, 0.5, 0.32), Vector3(0, h / 2.0, 0))
+		# do lado da Geleira, um pico nevado; do lado das Cinzas, um vulcão (peças de paisagem do Tripo)
+		var lado_bioma := ""
+		var melhor := PI
+		for reg in regioes:
+			var c: Vector3 = reg["centro"]
+			var dif := absf(angle_difference(a, atan2(c.z, c.x)))
+			if dif < melhor:
+				melhor = dif
+				lado_bioma = String(reg["bioma"])
+		if lado_bioma == "gelo":
+			Tripo.objeto(deco, "pai_pico_nevado", Vector3(0, r * 1.4, 0), rng.randf() * TAU).position.y += h / 2.0
+		elif lado_bioma == "cinzas":
+			Tripo.objeto(deco, "pai_vulcao", Vector3(r * 1.6, 0, 0), rng.randf() * TAU).position.y += h / 2.0
 		for k in 6:
 			var ta := rng.randf() * TAU
 			var td := rng.randf_range(0.0, r * 0.8)
@@ -1168,8 +1181,8 @@ func _decorate() -> void:
 				raio_col = 0.5
 			elif TRIPO_ESC.has(modelo):
 				raio_col = float(TRIPO_ESC[modelo][2]) * esc
-			if modelo == ROCHA:
-				raio_col = _rocha(por_modelo, tinta, pos, esc)
+			if modelo == ROCHA or modelo.begins_with("tripo/pai_"):
+				raio_col = _rocha(por_modelo, tinta, pos, esc, modelo)
 			else:
 				_juntar(por_modelo, [modelo, tinta], pos, esc)
 			var col := CylinderShape3D.new()
@@ -1191,7 +1204,9 @@ func _decorate() -> void:
 		var pos := Vector3(cos(a), 0, sin(a)) * (MAPA_RAIO - 1.2)
 		var pl2 = plateau_at(pos * 0.99)
 		var tinta2: Color = BIOMAS[pl2["bioma"]].get("tinta", Color.WHITE) if pl2 != null else Color.WHITE
-		_rocha(por_modelo, tinta2, pos, rng.randf_range(2.6, 4.2))
+		# a beira do mapa usa o penhasco do bioma (gelo, agulha do cânion, pico vulcânico) ou a rocha comum
+		var beira: String = ROCHA_BIOMA.get(pl2["bioma"], ROCHA) if pl2 != null else ROCHA
+		_rocha(por_modelo, tinta2, pos, rng.randf_range(2.6, 4.2), beira)
 	for chave in por_modelo:
 		Modelos.multi(self, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
 	# brasas acesas pelo Campo de Cinzas
@@ -1208,6 +1223,15 @@ func _decorate() -> void:
 ## altura no arquivo. Cada uma sai com tamanho, largura, altura e inclinação diferentes, e fica em
 ## pedaços de mapa separados para o detalhe de longe (LOD) valer em cada pedaço.
 const ROCHA := "tripo/pai_rocha_penhasco"
+## Peças de paisagem do Tripo (pai_*), onde cada uma é usada:
+## - pai_rocha_penhasco (ROCHA): agulhas da Pedreira, beira do mapa nos outros biomas e o anel do Poço de Névoa dos ninhos.
+## - pai_penhasco_gelo, pai_agulha_canion, pai_pico_vulcanico (ROCHA_BIOMA): os "grandes" da Geleira, do Cânion e das
+##   Cinzas e a beira do mapa nesses biomas (mesmas posições e tamanhos da rocha comum, via _rocha()).
+## - pai_pico_nevado e pai_vulcao: em cima das chapadas distantes (cenário além da Névoa) que ficam do lado da
+##   Geleira e das Cinzas. O relevo do mapa pode reaproveitar essas peças com Tripo.objeto().
+const ROCHA_BIOMA := {"gelo": "tripo/pai_penhasco_gelo", "canion": "tripo/pai_agulha_canion", "cinzas": "tripo/pai_pico_vulcanico"}
+## Raio do pé de cada peça, em fração da escala (para a colisão).
+const ROCHA_RAIO := {"tripo/pai_penhasco_gelo": 0.38, "tripo/pai_agulha_canion": 0.18, "tripo/pai_pico_vulcanico": 0.42}
 ## Natureza do Tripo espalhada pelo mapa: escala mínima e máxima (o modelo tem ~1 m no arquivo) e o
 ## raio da colisão em fração da escala (só para os grandes).
 const TRIPO_ESC := {
@@ -1218,6 +1242,7 @@ const TRIPO_ESC := {
 	"tripo/nat_pinheiro_neve": [5.0, 7.5, 0.0], "tripo/nat_pinheirinho_neve": [1.0, 1.9, 0.0], "tripo/nat_pedra_neve": [1.8, 3.0, 0.4],
 	"tripo/nat_coluna": [3.0, 4.5, 0.25], "tripo/nat_arvore_outono": [4.5, 6.2, 0.0], "tripo/nat_arvore_queimada": [4.0, 6.0, 0.0],
 	"tripo/nat_cogumelos": [0.5, 0.9, 0.0], "tripo/nat_tronco": [1.0, 1.6, 0.0], "tripo/nat_toco": [1.1, 1.7, 0.4],
+	"tripo/nat_musgo": [2.0, 3.2, 0.2],
 }
 ## Triângulos por cópia nos enfeites espalhados (os modelos do Tripo vêm com ~12 mil).
 const TRIPO_TRIS := {
@@ -1225,7 +1250,8 @@ const TRIPO_TRIS := {
 	"tripo/rec_sal": 600, "tripo/nat_grama": 250, "tripo/nat_flores": 300, "tripo/nat_arbusto": 400, "tripo/nat_pedrinha": 250,
 	"tripo/nat_pinheiro_neve": 900, "tripo/nat_pinheirinho_neve": 300, "tripo/nat_pedra_neve": 600, "tripo/nat_coluna": 600,
 	"tripo/nat_arvore_outono": 900, "tripo/nat_arvore_queimada": 700, "tripo/nat_cogumelos": 250, "tripo/nat_tronco": 300,
-	"tripo/nat_toco": 400, ROCHA: 900,
+	"tripo/nat_toco": 400, ROCHA: 900, "tripo/pai_penhasco_gelo": 900, "tripo/pai_agulha_canion": 900,
+	"tripo/pai_pico_vulcanico": 900, "tripo/nat_musgo": 500,
 }
 const ROCHA_ESCALA := 1.75
 ## o pé fica um pouco enterrado (fração da altura)
@@ -1245,13 +1271,15 @@ func _giro_rocha(pos: Vector3, esc: float) -> Transform3D:
 
 
 ## Junta uma rocha de penhasco e devolve o raio do pé, para a colisão.
-func _rocha(por_modelo: Dictionary, tinta: Color, pos: Vector3, esc: float) -> float:
+func _rocha(por_modelo: Dictionary, tinta: Color, pos: Vector3, esc: float, modelo: String = ROCHA) -> float:
 	var t := _giro_rocha(pos, esc)
-	var chave := [ROCHA, tinta, Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
+	if modelo != ROCHA:
+		tinta = Color.WHITE  # as peças de paisagem já vêm na cor do bioma
+	var chave := [modelo, tinta, Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
 	if not por_modelo.has(chave):
 		por_modelo[chave] = []
 	por_modelo[chave].append(t)
-	return 0.2 * t.basis.get_scale().x
+	return float(ROCHA_RAIO.get(modelo, 0.2)) * t.basis.get_scale().x
 
 
 func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float) -> void:
