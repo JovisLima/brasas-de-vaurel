@@ -6,6 +6,7 @@
 extends RefCounted
 
 const RAIZ := "res://assets/modelos/"
+const Modelos = preload("res://scripts/modelos.gd")
 const ANIMACOES := ["idle", "walk", "run", "attack", "death", "punch"]
 const QUADROS_POR_S := 30.0
 ## O Tripo usa "mixamorig:Hips"; a Godot troca o ":" por "_" ao importar. O prefixo é achado pelo osso do quadril.
@@ -64,13 +65,16 @@ static func personagem(parent: Node3D, arquivo: String, altura: float) -> Node3D
 ## `tam` é o tamanho final em metros (largura, altura, fundo); um eixo com 0 segue a escala da altura.
 ## `giro` gira em volta de Y (o Tripo entrega a frente do objeto virada para +Z).
 ## Guarda a altura final em meta "altura", para pôr chamas e luzes no topo.
-static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 0.0) -> Node3D:
+## `max_tris` > 0 troca a malha por uma versão mais leve (para objetos repetidos, como recursos).
+static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 0.0, max_tris: int = 0) -> Node3D:
 	var n: Node3D = load(RAIZ + "tripo/" + arquivo + ".glb").instantiate()
 	parent.add_child(n)
 	var mi := _malha(n)
 	var caixa := AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE)
 	if mi != null:
 		caixa = mi.get_aabb()
+		if max_tris > 0:
+			mi.mesh = Modelos.leve(mi.mesh, max_tris)
 		var base := mi.get_active_material(0) as StandardMaterial3D
 		if base != null:
 			var m := base.duplicate() as StandardMaterial3D

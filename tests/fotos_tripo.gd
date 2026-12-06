@@ -50,6 +50,12 @@ func _run() -> void:
 	main.hud.show_message("", 0.01)
 	main.is_night = false
 	main.phase_left = main.duracao_dia() * 0.35
+	if OS.get_cmdline_user_args().has("natureza"):
+		# só árvores, rochas, sal e miudezas: godot ... res://tests/fotos_tripo.tscn -- <pasta> natureza
+		await espera(1.0)
+		await _natureza()
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("vila"):
 		# só as construções da vila: godot ... res://tests/fotos_tripo.tscn -- <pasta> vila
 		await espera(1.0)
@@ -418,6 +424,62 @@ func _vila() -> void:
 	main.camera_foto = true
 	r1.queue_free()
 	r2.queue_free()
+
+
+## Natureza do Tripo: recursos de perto (árvore, rocha, sal) com gente do lado, os biomas na câmera
+## do jogo e de cima, a trilha com as lajes e o capim da vila. Imprime os triângulos na tela.
+func _natureza() -> void:
+	var p = main.player
+	main.hud.visible = false
+	main.camera_foto = true
+	var perto := {}
+	for r in main.get_tree().get_nodes_in_group("recursos"):
+		var d := Util_dist(r.global_position, Vector3.ZERO)
+		if not perto.has(r.kind) or d < Util_dist(perto[r.kind].global_position, Vector3.ZERO):
+			perto[r.kind] = r
+	var i := 0
+	for k in ["madeira", "pedra", "sal"]:
+		if not perto.has(k):
+			continue
+		i += 1
+		var r: Node3D = perto[k]
+		var rp := r.global_position
+		var gente := Node3D.new()
+		main.add_child(gente)
+		gente.global_position = rp + Vector3(1.8, 0, 1.6)
+		Tripo.personagem(gente, "npc_nena", 1.75)
+		p.global_position = rp + Vector3(-2.0, 1, 2.2)
+		cam(rp + Vector3(1.5, 4.0, 9.0), rp + Vector3(0, 1.8, 0))
+		await espera(1.0)
+		await foto("nat_%02d_recurso_%s" % [i, k])
+		gente.queue_free()
+	var i2 := 10
+	for reg in main.regioes:
+		var c: Vector3 = reg["centro"]
+		c.y = 0.0
+		var fora := c.normalized()
+		var lado := fora.cross(Vector3.UP)
+		# na câmera do jogo, um pouco antes do acampamento, e de cima
+		p.global_position = c - fora * 18.0 + lado * 6.0 + Vector3(0, 1, 0)
+		main.camera_foto = false
+		await espera(1.6)
+		var info := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+		print("triangulos ", reg["bioma"], ": ", info)
+		await foto("nat_%02d_%s_camera_do_jogo" % [i2, reg["bioma"]])
+		main.camera_foto = true
+		cam(c - fora * 40.0 + lado * 12.0 + Vector3(0, 16.0, 0), c - fora * 10.0)
+		await espera(0.4)
+		await foto("nat_%02d_%s_paisagem" % [i2 + 1, reg["bioma"]])
+		i2 += 2
+	# capim e flores dentro da vila, e a trilha que sai do portão
+	var g: Vector3 = main.get_tree().get_nodes_in_group("portoes")[0].global_position
+	g.y = 0.0
+	cam(g * 0.55 + Vector3(4, 5.5, 6), g * 0.55)
+	await espera(0.4)
+	await foto("nat_40_capim_da_vila")
+	cam(g * 1.9 + Vector3(0, 6.0, 0) - g.normalized().cross(Vector3.UP) * 6.0, g * 2.4)
+	await espera(0.4)
+	await foto("nat_41_trilha")
 
 
 func Util_dist(a: Vector3, b: Vector3) -> float:

@@ -133,29 +133,29 @@ const LARGURA_TRILHA := 4.5
 const BIOMAS := {
 	"vila": {"chao": Color(0.33, 0.46, 0.26)},
 	"bosque": {"chao": Color(0.2, 0.37, 0.17), "densidade": 0.026,
-		"grandes": ["natureza/tree_pineTallA", "natureza/tree_pineTallB", "natureza/tree_pineRoundC", "natureza/tree_default", "natureza/tree_oak", "natureza/tree_tall"],
-		"miudos": ["natureza/grass_large", "natureza/plant_bush", "natureza/mushroom_red", "natureza/flower_purpleA", "natureza/stump_old", "natureza/log"]},
+		"grandes": ["tripo/rec_arvore_b"],
+		"miudos": ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_flores", "tripo/nat_pedrinha"]},
 	"pedreira": {"chao": Color(0.5, 0.47, 0.42), "densidade": 0.006,
-		"grandes": ["vaurel/rocha_penhasco"],
-		"miudos": ["natureza/rock_smallA", "natureza/rock_smallFlatA", "natureza/stone_smallC", "natureza/grass"]},
+		"grandes": ["vaurel/rocha_penhasco", "tripo/rec_rocha_a", "tripo/rec_rocha_b"],
+		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_grama"]},
 	"salinas": {"chao": Color(0.83, 0.81, 0.76), "densidade": 0.003,
-		"grandes": ["natureza/rock_largeB", "natureza/stone_largeC", "natureza/cactus_tall"],
-		"miudos": ["natureza/stone_smallFlatA", "natureza/stone_smallFlatB", "natureza/rock_smallFlatC", "natureza/cactus_short"]},
+		"grandes": ["tripo/rec_sal", "tripo/rec_sal", "tripo/rec_rocha_a"],
+		"miudos": ["tripo/nat_pedrinha", "natureza/cactus_short"]},
 	"campina": {"chao": Color(0.42, 0.52, 0.29), "densidade": 0.004,
-		"grandes": ["natureza/tree_oak", "natureza/tree_fat", "natureza/statue_columnDamaged", "natureza/tree_default_fall"],
-		"miudos": ["natureza/flower_yellowB", "natureza/flower_redA", "natureza/grass_leafs", "natureza/grass_large", "natureza/plant_bushSmall"]},
+		"grandes": ["tripo/rec_arvore_b", "tripo/rec_arvore_b", "tripo/rec_rocha_a", "natureza/statue_columnDamaged"],
+		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_arbusto"]},
 	"canion": {"chao": Color(0.62, 0.42, 0.29), "densidade": 0.008,
-		"grandes": ["vaurel/rocha_penhasco", "vaurel/rocha_penhasco", "vaurel/rocha_penhasco", "natureza/cactus_tall"],
-		"miudos": ["natureza/rock_smallB", "natureza/rock_smallG", "natureza/cactus_short", "natureza/grass"]},
+		"grandes": ["vaurel/rocha_penhasco", "vaurel/rocha_penhasco", "tripo/rec_rocha_b", "natureza/cactus_tall"],
+		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "natureza/cactus_short", "tripo/nat_grama"]},
 	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.22, 0.19, 0.19, 0.55),
-		"grandes": ["natureza/tree_thin_dark", "natureza/tree_simple_dark", "vaurel/rocha_penhasco", "natureza/stump_oldTall"],
-		"miudos": ["natureza/rock_smallC", "natureza/stone_smallD", "natureza/stump_round", "natureza/log"]},
+		"grandes": ["tripo/rec_arvore_b", "vaurel/rocha_penhasco", "tripo/rec_rocha_a", "natureza/stump_oldTall"],
+		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "natureza/stump_round", "natureza/log"]},
 	"gelo": {"chao": Color(0.86, 0.9, 0.95), "densidade": 0.012, "tinta": Color(0.88, 0.94, 1.0, 0.6),
-		"grandes": ["natureza/tree_pineTallC", "natureza/tree_pineRoundD", "natureza/tree_pineDefaultA", "vaurel/rocha_penhasco"],
-		"miudos": ["natureza/rock_smallE", "natureza/stone_smallH", "natureza/tree_pineSmallA", "natureza/tree_pineSmallC"]},
-	"charco": {"chao": Color(0.27, 0.33, 0.22), "densidade": 0.016,
-		"grandes": ["natureza/tree_fat_darkh", "natureza/tree_detailed_dark", "natureza/tree_blocks_dark", "natureza/stump_squareDetailedWide"],
-		"miudos": ["natureza/mushroom_tanGroup", "natureza/mushroom_redTall", "natureza/hanging_moss", "natureza/plant_flatTall", "natureza/grass_leafsLarge"]},
+		"grandes": ["tripo/rec_arvore_a", "tripo/rec_arvore_a", "tripo/rec_rocha_a", "vaurel/rocha_penhasco"],
+		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_arbusto"]},
+	"charco": {"chao": Color(0.27, 0.33, 0.22), "densidade": 0.016, "tinta": Color(0.42, 0.5, 0.36, 0.35),
+		"grandes": ["tripo/rec_arvore_b", "tripo/rec_arvore_b", "natureza/stump_squareDetailedWide"],
+		"miudos": ["natureza/mushroom_tanGroup", "natureza/mushroom_redTall", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_grama"]},
 }
 
 ## Composição das ondas: [tipo, noite em que começa a aparecer, peso].
@@ -783,9 +783,13 @@ func _trilha(de: Vector3, ate: Vector3) -> void:
 	var k := 6.0
 	while k < comp - 4.0:
 		var pos := de + dir.normalized() * k + lado * rng.randf_range(-1.6, 1.6)
-		pedras.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.6, 2.4)), pos))
+		# laje do Tripo (em pé no arquivo): deitada, girada e meio enterrada no chão
+		var e := rng.randf_range(0.9, 1.3)
+		var deitada := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, -PI / 2.0)
+		pedras.append(Transform3D(deitada.scaled_local(Vector3.ONE * e), pos + Vector3(0, 0.143 * e - 0.08, 0)))
 		k += rng.randf_range(3.0, 6.0)
-	Modelos.multi(self, "natureza/path_stone", pedras)
+	# a laje vem cor de telha: puxa para a pedra da trilha
+	Modelos.multi(self, "tripo/nat_pedra_trilha", pedras, Color(0.62, 0.56, 0.5, 0.55), 400)
 	pontas.append(de)
 	pontas.append(ate)
 	pontes.append([de, ate])
@@ -982,7 +986,10 @@ func _build_world() -> void:
 		for k in 6:
 			var ta := rng.randf() * TAU
 			var td := rng.randf_range(0.0, r * 0.8)
-			Modelos.add(deco, ["natureza/tree_pineTallA", "natureza/tree_pineRoundB", "natureza/tree_default"][k % 3], rng.randf_range(6.0, 9.0), Vector3(cos(ta) * td, h / 2.0, sin(ta) * td), rng.randf() * TAU)
+			var arv := Node3D.new()
+			deco.add_child(arv)
+			arv.position = Vector3(cos(ta) * td, h / 2.0, sin(ta) * td)
+			Tripo.objeto(arv, "rec_arvore_a" if k % 2 == 0 else "rec_arvore_b", Vector3(0, rng.randf_range(8.0, 12.0), 0), rng.randf() * TAU)
 
 
 ## Colunas quebradas e um sino rachado caído: só cenário.
@@ -1055,6 +1062,8 @@ func _scatter_on(center: Vector3, min_r: float, max_r: float, counts: Dictionary
 				continue
 			var node = ResourceScript.new()
 			node.kind = kind
+			var pl_r = plateau_at(pos)
+			node.bioma = String(pl_r["bioma"]) if pl_r != null else "vila"
 			add_child(node)
 			node.global_position = pos
 			placed.append(pos)
@@ -1111,7 +1120,7 @@ func _decorate() -> void:
 		Modelos.add(self, "natureza/tent_detailedClosed", 3.2, center + Vector3(-3.5, 0, -2.5), rng.randf() * TAU)
 		Modelos.add(self, "natureza/campfire_stones", 3.0, center + Vector3(-1.0, 0, -1.0))
 	# capim e flores dentro da vila
-	var miudos_vila := ["natureza/grass", "natureza/grass_large", "natureza/grass_leafs", "natureza/flower_redA", "natureza/flower_yellowB", "natureza/flower_purpleA", "natureza/plant_bushSmall"]
+	var miudos_vila := ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_flores", "tripo/nat_arbusto"]
 	var por_modelo := {}
 	for k in 300:
 		var a := rng.randf() * TAU
@@ -1150,7 +1159,13 @@ func _decorate() -> void:
 			var lista: Array = b["grandes"]
 			var modelo: String = lista[rng.randi() % lista.size()]
 			var esc := rng.randf_range(2.6, 4.2) if modelo.contains("tree") else rng.randf_range(2.0, 3.4)
+			if TRIPO_ESC.has(modelo):
+				esc = rng.randf_range(TRIPO_ESC[modelo][0], TRIPO_ESC[modelo][1])
 			var raio_col := 0.45 if modelo.contains("tree") or modelo.contains("stump") else 0.3 * esc
+			if modelo.contains("arvore"):
+				raio_col = 0.5
+			elif TRIPO_ESC.has(modelo):
+				raio_col = float(TRIPO_ESC[modelo][2]) * esc
 			if modelo == ROCHA:
 				raio_col = _rocha(por_modelo, tinta, pos, esc)
 			else:
@@ -1176,7 +1191,7 @@ func _decorate() -> void:
 		var tinta2: Color = BIOMAS[pl2["bioma"]].get("tinta", Color.WHITE) if pl2 != null else Color.WHITE
 		_rocha(por_modelo, tinta2, pos, rng.randf_range(2.6, 4.2))
 	for chave in por_modelo:
-		Modelos.multi(self, chave[0], por_modelo[chave], chave[1])
+		Modelos.multi(self, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
 	# brasas acesas pelo Campo de Cinzas
 	for r in regioes:
 		if r["bioma"] == "cinzas":
@@ -1191,6 +1206,19 @@ func _decorate() -> void:
 ## altura no arquivo. Cada uma sai com tamanho, largura, altura e inclinação diferentes, e fica em
 ## pedaços de mapa separados para o detalhe de longe (LOD) valer em cada pedaço.
 const ROCHA := "vaurel/rocha_penhasco"
+## Natureza do Tripo espalhada pelo mapa: escala mínima e máxima (o modelo tem ~1 m no arquivo) e o
+## raio da colisão em fração da escala (só para os grandes).
+const TRIPO_ESC := {
+	"tripo/rec_arvore_a": [4.6, 6.6, 0.0], "tripo/rec_arvore_b": [4.2, 6.2, 0.0],
+	"tripo/rec_rocha_a": [2.2, 3.6, 0.42], "tripo/rec_rocha_b": [2.4, 3.8, 0.24], "tripo/rec_sal": [1.8, 2.8, 0.3],
+	"tripo/nat_grama": [0.5, 0.85, 0.0], "tripo/nat_flores": [0.5, 0.8, 0.0], "tripo/nat_arbusto": [0.9, 1.4, 0.0],
+	"tripo/nat_pedrinha": [0.5, 0.9, 0.0],
+}
+## Triângulos por cópia nos enfeites espalhados (os modelos do Tripo vêm com ~12 mil).
+const TRIPO_TRIS := {
+	"tripo/rec_arvore_a": 900, "tripo/rec_arvore_b": 900, "tripo/rec_rocha_a": 600, "tripo/rec_rocha_b": 600,
+	"tripo/rec_sal": 600, "tripo/nat_grama": 250, "tripo/nat_flores": 300, "tripo/nat_arbusto": 400, "tripo/nat_pedrinha": 250,
+}
 const ROCHA_ESCALA := 3.2
 const ROCHA_PE := -0.109
 
@@ -1218,6 +1246,13 @@ func _rocha(por_modelo: Dictionary, tinta: Color, pos: Vector3, esc: float) -> f
 
 
 func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float) -> void:
+	if TRIPO_ESC.has(chave[0]):
+		# modelos do Tripo têm ~1 m no arquivo: a escala vem da tabela, e cada pedaço de 60 m do mapa
+		# vira um MultiMesh próprio (fica de fora da câmera e o LOD automático vale por pedaço)
+		var faixa: Array = TRIPO_ESC[chave[0]]
+		if esc < float(faixa[0]) or esc > float(faixa[1]):
+			esc = rng.randf_range(faixa[0], faixa[1])
+		chave = [chave[0], chave[1], Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
 	if not por_modelo.has(chave):
 		por_modelo[chave] = []
 	por_modelo[chave].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * esc), pos))
