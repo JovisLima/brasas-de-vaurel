@@ -93,6 +93,7 @@ func take_hit(_amount: float, from: Node3D) -> void:
 	Fx.burst(global_position + Vector3(0, 1.0, 0), chip, 8, 4.0, 0.12, 0.6)
 	Fx.float_text(global_position, "+%d %s" % [amount, kind], Color(0.9, 0.95, 0.8))
 	Game.add(kind, amount)
+	_material_do_bioma(from)
 	if from != null and "main" in from and from.main != null and from.main.diario != null:
 		from.main.diario.anotar(from, "coleta", amount)
 	Util.flash(main_mesh, base_color)
@@ -104,6 +105,20 @@ func take_hit(_amount: float, from: Node3D) -> void:
 		shape_node.set_deferred("disabled", true)
 		remove_from_group("hittable")
 		regrow_left = REGROW_TIME
+
+
+## Colhido num bioma com material próprio (âmbar no Bosque, ferro na Pedreira...), às vezes solta um.
+func _material_do_bioma(from) -> void:
+	if from == null or not ("main" in from) or from.main == null:
+		return
+	var pl = from.main.plateau_at(global_position)
+	if pl == null:
+		return
+	var mat := Game.material_do_bioma(String(pl["bioma"]), kind)
+	if mat == "" or randf() > Game.CHANCE_MATERIAL:
+		return
+	Game.add(mat, 1)
+	Fx.float_text(global_position + Vector3(0, 0.6, 0), "+1 %s" % Game.NOMES_ESTOQUE[mat], Color(1.0, 0.85, 0.5))
 
 
 ## A Névoa que Sobe engoliu este recurso: some e não volta mais nesta temporada.
