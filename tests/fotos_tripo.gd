@@ -45,6 +45,12 @@ func _run() -> void:
 	main.menu.close()
 	await espera(0.3)
 	main.menu.close()
+	if OS.get_cmdline_user_args().has("oficios"):
+		# os 8 ofícios do jogador e a capa: godot ... res://tests/fotos_tripo.tscn -- <pasta> oficios
+		await espera(1.0)
+		await _oficios()
+		get_tree().quit()
+		return
 	main.begin_season()
 	main.menu.close()
 	main.hud.show_message("", 0.01)
@@ -618,3 +624,98 @@ func Util_dist(a: Vector3, b: Vector3) -> float:
 
 func Util_yaw(dir: Vector3) -> float:
 	return atan2(-dir.x, -dir.z)  # olha para `dir` (a câmera fica desse lado)
+
+
+const Equipamento = preload("res://scripts/equipamento.gd")
+const ARMAS_OFICIO := {"fundidor": "martelo_pedra", "sineiro": "badalo_arauto", "armadilheiro": "machado_pedra",
+	"andarilho": "lanca_sal", "batedor": "racha_nevoa", "curandeira": "maca_fonte", "bardo": "fuso_cinza", "cacador": "lanca_mare"}
+
+
+func _oficios() -> void:
+	var p = main.player
+	# 1. câmera do jogo no hub, com o Fundidor
+	p.global_position = Vector3(-4.0, 1, 2.0)
+	await espera(1.2)
+	await foto("ofc_01_camera_do_jogo")
+	main.hud.visible = false
+	main.camera_foto = true
+	# 2. manequins da Sala dos Ofícios (lobby)
+	var lb = main.lobby
+	var m0: Node3D = lb.manequins[0]
+	var m1: Node3D = lb.manequins[lb.manequins.size() - 1]
+	var meio: Vector3 = (m0.global_position + m1.global_position) * 0.5
+	cam(meio + Vector3(5.5, 3.0, 0.5), meio + Vector3(0, 1.0, 0))
+	await espera(0.5)
+	await foto("ofc_02_sala_dos_oficios")
+	cam(m0.global_position + Vector3(3.2, 2.0, 1.2), m0.global_position + Vector3(0, 1.1, 1.4))
+	await espera(0.3)
+	await foto("ofc_03_manequins_de_perto")
+	# 3. os 8 lado a lado, com a arma de cada um, de frente e de costas (com as 7 capas)
+	var base := Vector3(-30, 0, 50)
+	var ids: Array = Game.OFICIOS.keys()
+	var capas: Array = Game.CAPAS.keys()
+	var nos := []
+	for i in ids.size():
+		var r := Node3D.new()
+		main.add_child(r)
+		r.global_position = base + Vector3((float(i) - 3.5) * 1.5, 0, 0)
+		var n := Tripo.personagem(r, "ofc_" + ids[i], 1.85)
+		var pu := Equipamento.punho(n)
+		Equipamento.arma(pu, String(ARMAS_OFICIO.get(ids[i], "machado_madeira")))
+		nos.append(n)
+	cam(base + Vector3(0, 2.6, -8.5), base + Vector3(0, 1.0, 0))
+	await espera(0.5)
+	await foto("ofc_04_os_oito_de_frente")
+	cam(base + Vector3(-3.0, 1.8, -3.6), base + Vector3(-3.0, 1.0, 0))
+	await espera(0.2)
+	await foto("ofc_05_de_perto_esquerda")
+	cam(base + Vector3(3.0, 1.8, -3.6), base + Vector3(3.0, 1.0, 0))
+	await espera(0.2)
+	await foto("ofc_06_de_perto_direita")
+	for i in nos.size():
+		if i < capas.size():
+			Equipamento.capa(nos[i], capas[i])
+	cam(base + Vector3(0, 2.6, 8.5), base + Vector3(0, 1.0, 0))
+	await espera(0.5)
+	await foto("ofc_07_capas_de_costas")
+	cam(base + Vector3(-4.5, 2.0, 3.0), base + Vector3(-1.5, 1.1, 0))
+	await espera(0.3)
+	await foto("ofc_08_capas_de_lado")
+	# 4. andando e golpeando (animações reaproveitadas), com capa
+	var anims := ["walk", "run", "attack", "idle", "walk", "attack", "run", "death"]
+	for i in nos.size():
+		var ap: AnimationPlayer = nos[i].get_node("Anim")
+		ap.play(anims[i])
+		ap.seek(ap.current_animation_length * 0.4, true)
+		ap.pause()
+	cam(base + Vector3(5.0, 2.8, -6.5), base + Vector3(0, 1.0, 0))
+	await espera(0.3)
+	await foto("ofc_09_animacoes")
+	for n in nos:
+		n.get_parent().queue_free()
+	# 5. o jogador de verdade: troca de ofício, armadura e capa da loja
+	main.camera_foto = false
+	main.hud.visible = true
+	main._choose_oficio(p, "curandeira", false)
+	p.weapon_id = "maca_fonte"
+	p.armor_id = "carapaca"
+	p.apply_loadout(true)
+	p.enfeitar("capa_brasa", "")
+	p.global_position = Vector3(5.0, 1, 11.0)
+	await espera(1.0)
+	await foto("ofc_10_jogador_curandeira_camera_do_jogo")
+	main.hud.visible = false
+	main.camera_foto = true
+	var c: Vector3 = p.global_position
+	cam(c + Vector3(1.8, 1.6, 2.6), c + Vector3(0, 1.0, 0))
+	await espera(0.3)
+	await foto("ofc_11_jogador_de_perto")
+	cam(c + Vector3(-1.4, 1.8, -2.8), c + Vector3(0, 1.1, 0))
+	await espera(0.3)
+	await foto("ofc_12_jogador_de_costas_armadura_e_capa")
+	main._choose_oficio(p, "bardo", false)
+	p.enfeitar("capa_nevoa", "")
+	await espera(0.5)
+	cam(c + Vector3(1.8, 1.6, 2.6), c + Vector3(0, 1.0, 0))
+	await espera(0.3)
+	await foto("ofc_13_jogador_vira_bardo")

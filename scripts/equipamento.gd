@@ -4,6 +4,13 @@ extends RefCounted
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
+## Capa cosmética do Tripo: tamanho nas costas (largura, comprimento, fundo) e onde o fecho fica no peito.
+const CAPA_TAM := Vector3(0.66, 1.2, 0.0)
+const CAPA_FECHO := Vector3(0, 0.34, -0.1)
+const CAPA_GIRO := 0.0
+## Escala das peças de armadura nos personagens do Tripo.
+const ARMADURA_TRIPO := {"cabeca": 0.6, "tronco": 0.85, "ombro": 0.75}
 
 ## Cor do brilho de cada raridade.
 const COR_RARIDADE := {"comum": Color(1, 1, 1), "raro": Color(0.4, 0.72, 1.0), "lendario": Color(1.0, 0.68, 0.18)}
@@ -13,14 +20,18 @@ const COR_RARIDADE := {"comum": Color(1, 1, 1), "raro": Color(0.4, 0.72, 1.0), "
 ## no tronco e na cabeça, +X é a esquerda do personagem, +Y é para cima e +Z é a frente.
 static func anexo(modelo: Node3D, osso: String) -> Node3D:
 	var sk := modelo.get_node_or_null("Root/Skeleton3D") as Skeleton3D
+	var tripo := false
 	if sk == null:
 		# personagens do Tripo: esqueleto em outro caminho e ossos com prefixo ("mixamorig_RightHand")
 		var achados := modelo.find_children("*", "Skeleton3D", true, false)
 		if achados.is_empty():
 			return null
 		sk = achados[0]
-		if sk.find_bone(osso) < 0:
-			osso = _prefixo_tripo(sk) + osso
+		tripo = true
+	var base := osso
+	if tripo and sk.find_bone(osso) < 0:
+		base = String(TRONCO_TRIPO.get(osso, osso))
+		osso = _prefixo_tripo(sk) + base
 	var nome := "Anexo_" + osso
 	var ba := sk.get_node_or_null(nome) as BoneAttachment3D
 	if ba == null:
@@ -38,8 +49,28 @@ static func anexo(modelo: Node3D, osso: String) -> Node3D:
 				esc *= (n as Node3D).scale.x
 			n = n.get_parent()
 		pecas.scale = Vector3.ONE / esc
+		if tripo and base in ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head"]:
+			# Tripo: os eixos dos ossos do tronco são outros (e o esqueleto pode vir girado). Dentro do anexo
+			# valem os eixos do modelo no descanso, iguais aos da Kenney: +X esquerda, +Y cima, +Z frente.
+			var giro := (_giro_esqueleto(modelo, sk) * sk.get_bone_global_rest(sk.find_bone(osso)).basis).orthonormalized()
+			pecas.transform = Transform3D(giro.inverse().scaled(Vector3.ONE / esc), Vector3.ZERO)
 		ba.add_child(pecas)
 	return ba.get_node("Pecas")
+
+
+## Osso do tronco da Kenney -> osso do Tripo (mixamo).
+const TRONCO_TRIPO := {"Chest": "Spine1", "UpperChest": "Spine2"}
+
+
+## Rotação do esqueleto em relação ao nó do modelo (o Tripo às vezes entrega o esqueleto girado).
+static func _giro_esqueleto(modelo: Node3D, sk: Skeleton3D) -> Basis:
+	var b := Basis.IDENTITY
+	var n: Node = sk
+	while n != null and n != modelo:
+		if n is Node3D:
+			b = (n as Node3D).basis.orthonormalized() * b
+		n = n.get_parent()
+	return b
 
 
 static func _prefixo_tripo(sk: Skeleton3D) -> String:
@@ -67,7 +98,7 @@ static func punho(modelo: Node3D) -> Node3D:
 			# Tripo: os eixos do osso da mão são outros. Monta o punho no espaço do modelo (olha para +Z no
 			# arquivo): cabo para cima e um pouco à frente, fio para a frente, e passa para o espaço do osso.
 			var i := sk.find_bone(ba.bone_name)
-			var rest := sk.get_bone_global_rest(i)
+			var rest := Transform3D(_giro_esqueleto(modelo, sk), Vector3.ZERO) * sk.get_bone_global_rest(i)
 			var cima := Vector3(0, 0.95, 0.3).normalized()
 			var fio := Vector3(0, 0.3, -0.95).normalized()  # -X do punho aponta para a frente
 			var desejo := Basis(fio, cima, fio.cross(cima))
@@ -242,6 +273,13 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 	var omb_e := _grupo(modelo, "LeftArm", feitas)
 	var omb_d := _grupo(modelo, "RightArm", feitas)
 	var quadril := _grupo(modelo, "Hips", feitas)
+	if modelo.get_node_or_null("Root/Skeleton3D") == null:
+		# personagens do Tripo: cabeça bem menor e tronco mais fino que os da Kenney
+		cabeca.scale = Vector3.ONE * ARMADURA_TRIPO["cabeca"]
+		for g in [peito, costas, quadril]:
+			g.scale = Vector3.ONE * ARMADURA_TRIPO["tronco"]
+		for g in [omb_e, omb_d]:
+			g.scale = Vector3.ONE * ARMADURA_TRIPO["ombro"]
 	match id:
 		"gibao_casca":
 			Util.mesh(peito, Util.box(Vector3(0.4, 0.34, 0.27)), Color(0.46, 0.31, 0.18), Vector3(0, 0.07, 0.0))
@@ -301,6 +339,24 @@ static func capa(modelo: Node3D, id: String) -> Array:
 	var costas := _grupo(modelo, "UpperChest", feitas)
 	var cor: Color = c["cor"]
 	var brilho := float(c["brilho"])
+	if ResourceLoader.exists(Tripo.RAIZ + "tripo/cos_capa.glb"):
+		# modelo do Tripo, cinza-claro, tingido com a cor da capa
+		var pe := Node3D.new()
+		pe.position = CAPA_FECHO - Vector3(0, CAPA_TAM.y, 0)
+		pe.rotation.x = 0.1
+		costas.add_child(pe)
+		var o := Tripo.objeto(pe, "cos_capa", CAPA_TAM, CAPA_GIRO)
+		o.name = "Capa"
+		var mi := Modelos.malha(o)
+		var m := mi.material_override as StandardMaterial3D
+		m.albedo_color = cor.lightened(0.1)
+		if brilho > 0.0:
+			m.emission_enabled = true
+			m.emission = cor
+			m.emission_energy_multiplier = brilho * 0.35
+			m.set_meta("brilho_base", brilho * 0.35)
+			faiscas(costas, Vector3(0, CAPA_FECHO.y - CAPA_TAM.y * 0.8, CAPA_FECHO.z - 0.12), cor.lightened(0.2), 0.25, 8)
+		return feitas
 	var pano := Util.mesh(costas, Util.box(Vector3(0.5, 0.86, 0.035)), cor, Vector3(0, -0.34, -0.2), brilho * 0.25)
 	pano.rotation.x = 0.16
 	pano.name = "Capa"

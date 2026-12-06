@@ -136,7 +136,10 @@ func _run() -> void:
 	main._set_visual("pele", "cyborg-feminine", "aparencia")
 	main.menu.close()
 	var mat := p.body_mesh.material_override as StandardMaterial3D
-	check(mat.albedo_texture.resource_path.contains("cyborg"), "Espelho d'Água troca a aparência")
+	if p.modelo_tripo():
+		check(p.pele == "cyborg-feminine" and mat.albedo_texture != null, "Espelho d'Água guarda a aparência (o Tripo mantém a pintura do ofício)")
+	else:
+		check(mat.albedo_texture.resource_path.contains("cyborg"), "Espelho d'Água troca a aparência")
 	main._set_visual("pele", "adventurer", "aparencia")
 	main._set_visual("cor", "", "cor")
 	main.menu.close()
@@ -245,6 +248,8 @@ func _run() -> void:
 	check(main.try_build("torre", Vector3(-10, 0, 10), Vector3.FORWARD, p), "constrói torre")
 	check(not main.try_build("torre", Vector3(-10, 0, 10), Vector3.FORWARD, p), "não constrói em cima de outra")
 	main._choose_oficio(p, "armadilheiro", false)
+	check(String(p.modelo.get_meta("arquivo")) == "ofc_armadilheiro" and p.weapon.get_child_count() > 0 and p.modelo.get_parent() == p.visual,
+		"trocar de ofício troca o personagem e mantém a arma")
 	check(main.build_cost("torre", p)["pedra"] == 3, "Armadilheiro paga metade na torre")
 	check(main.try_build("armadilha", Vector3(0, 0, 12), Vector3.FORWARD, p), "constrói armadilha")
 

@@ -8,6 +8,7 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 
 const ALTAR := Vector3(-6.5, 0, -3.0)
 ## A Sala é uma fileira de manequins à esquerda do Altar, olhando para ele.
@@ -42,7 +43,11 @@ func _ready() -> void:
 		n.global_position = posicao(i, ids.size())
 		Util.mesh(n, Util.cyl(0.55, 0.65, 0.25, 16), Color(0.35, 0.32, 0.3), Vector3(0, 0.12, 0))
 		Util.mesh(n, Util.cyl(0.5, 0.5, 0.04, 16), of["cor"], Vector3(0, 0.26, 0), 0.6)
-		var corpo := Modelos.personagem(n, CORPOS[i % CORPOS.size()], PELES[i % PELES.size()], 1.7, of["cor"].lerp(Color.WHITE, 0.45))
+		var corpo: Node3D
+		if ResourceLoader.exists(Tripo.RAIZ + "tripo/ofc_" + id + ".glb"):
+			corpo = Tripo.personagem(n, "ofc_" + id, 1.7)
+		else:
+			corpo = Modelos.personagem(n, CORPOS[i % CORPOS.size()], PELES[i % PELES.size()], 1.7, of["cor"].lerp(Color.WHITE, 0.45))
 		corpo.position.y = 0.26
 		# olha para o altar
 		n.rotation.y = Util.yaw_for((ALTAR - n.global_position).normalized())

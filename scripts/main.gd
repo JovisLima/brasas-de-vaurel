@@ -3291,7 +3291,12 @@ func _enfeitar_vila(nivel: int) -> void:
 		var estatua := Node3D.new()
 		add_child(estatua)
 		estatua.position = pos + Vector3(0, 0.8, 0)
-		Modelos.personagem(estatua, "character-medium", "adventurer", 2.2, Color(1.0, 0.55, 0.2))
+		# estátua de cobre: o Sineiro do Tripo tingido
+		var est_m := Tripo.personagem(estatua, "ofc_sineiro", 2.2)
+		var est_mat := Modelos.malha(est_m).material_override as StandardMaterial3D
+		est_mat.albedo_color = Color(1.0, 0.62, 0.32)
+		est_mat.metallic = 0.4
+		(est_m.get_node("Anim") as AnimationPlayer).pause()
 		Fx.embers(self, pos + Vector3(0, 2.6, 0), 0.6, 16)
 
 
