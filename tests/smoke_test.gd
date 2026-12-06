@@ -1878,6 +1878,58 @@ func _run() -> void:
 	main._on_bell_destroyed()
 	check(main.state == "lost" and int(Save.account.get("recorde_sem_fim", 0)) == 22 and int(Save.account["memorias"]) > mem_sf, "fim do Sem Fim guarda o recorde e dá Memórias")
 
+	# menu de teste do desenvolvedor (F1)
+	main.state = "playing"
+	var td = main.teste_dev
+	check(td.liberado(), "menu de teste liberado na build de depuração")
+	td.abrir()
+	check(main.menu.is_open and main.menu.title_label.text.contains("Menu de teste"), "F1 abre o menu de teste")
+	main.menu.close()
+	td.alvo = 8
+	td._ir_para_noite()
+	check(main.day == 8 and main.is_night and is_instance_valid(main.colossus) and main.colossus.kind == "tecelao", "pular para a noite 8 traz o Tecelão")
+	var frag_td: int = Game.fragments + main.sem_fim_chefes
+	td._derrotar_colosso()
+	await wait(0.1)
+	check(Game.fragments + main.sem_fim_chefes == frag_td + 1 and not (is_instance_valid(main.colossus) and main.colossus.health > 0.0), "derrotar o colosso pelo menu dá a recompensa")
+	main.menu.close()
+	td._pular_fase()
+	main.menu.close()
+	check(not main.is_night and main.day == 9, "pular a noite leva ao dia seguinte")
+	td._chamar("carapacu")
+	check(main.is_night and is_instance_valid(main.colossus) and main.colossus.kind == "carapacu", "chamar colosso de dia já faz anoitecer")
+	td._limpar_noite()
+	check(not is_instance_valid(main.colossus) or main.colossus.is_queued_for_deletion(), "limpar a noite tira o colosso")
+	var mad_td := int(Game.stock["madeira"])
+	td._materiais()
+	main.menu.close()
+	check(int(Game.stock["madeira"]) == mad_td + 200 and int(Game.stock["escama"]) >= 20, "menu de teste dá material")
+	td._liberar_oficinas()
+	main.menu.close()
+	check(main.oficinas["ivo"] == 3 and main.oficinas["nena"] == 3 and Game.unlocks.get("carapaca", false), "menu de teste libera forja e curtume")
+	td._pegar_arma("lamina_sino" if Game.WEAPONS.has("lamina_sino") else Game.WEAPONS.keys()[-1])
+	check(p.weapon_id != "machado_madeira", "menu de teste põe a arma na mão")
+	td.imortal = true
+	p.take_damage(9999.0)
+	await get_tree().process_frame
+	check(not p.dead or p.health > 0.0, "imortal não deixa cair")
+	td.imortal = false
+	if p.dead:
+		p._respawn()
+	td._mudar_vel()
+	main.menu.close()
+	check(Engine.time_scale == 2.0, "acelerar o tempo")
+	td._vel = 3
+	td._mudar_vel()
+	main.menu.close()
+	check(Engine.time_scale == 1.0, "tempo volta ao normal")
+	td._ir(Vector3(0, 0, -120))
+	check(Util_dist(p.global_position, Vector3(0, 0, -120)) < 0.5, "teleportar")
+	td._ir(Vector3(0, 0, 6))
+	td._revelar_mapa()
+	main.menu.close()
+	check(main.hud.minimapa.fracao_explorada() > 0.99, "revelar o mapa inteiro")
+
 	print("")
 	if failures.is_empty():
 		print("SMOKE OK")

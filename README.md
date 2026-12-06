@@ -108,6 +108,15 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.69: menu de teste do desenvolvedor
+
+- **F1** abre o menu de teste durante a partida (também aparece na pausa). Ele só existe rodando pela Godot (build de depuração) ou com "Modo de teste" ligado em Opções. No coop só o anfitrião usa.
+- Tempo: pular para o anoitecer ou o dia seguinte, escolher uma noite e ir direto para ela (com o colosso dela), acelerar o tempo (×1, ×2, ×4, ×8).
+- Colossos e monstros: chamar qualquer colosso agora, derrotar o colosso vivo (cai com todas as recompensas, como numa luta), limpar os monstros.
+- Material e equipamento: +200 de cada recurso, forja e curtume no máximo com relíquias liberadas, qualquer arma direto na mão, +3 pontos de talento, +500 Memórias e Lascas na conta.
+- Truques: imortal (frio, calor e névoa também), Sino indestrutível, habilidades sem recarga, teleporte (vila, regiões, Fenda, perto do colosso), escolher o evento da vez, revelar o mapa inteiro.
+- Fotos: `tests/fotos_teste.tscn`.
+
 ## Protótipo 0.68: modo foto
 
 - **P** (ou "Modo foto" na pausa) abre o modo foto. O HUD e as placas somem e a câmera gira livre em volta do personagem: WASD ou o botão direito do mouse para girar, a roda ou R/F para aproximar.

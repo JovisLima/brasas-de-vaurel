@@ -971,6 +971,8 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 		return
 	if esquiva_left > 0.0:
 		return
+	if main != null and main.get("teste_dev") != null and main.teste_dev.imortal:
+		return
 	if protecao_left > 0.0:
 		amount *= 1.0 - protecao
 	health -= amount * (1.0 - defense - (CANCAO_DEFESA if cancao_left > 0.0 else 0.0))

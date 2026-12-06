@@ -47,6 +47,7 @@ const MoradoresScript = preload("res://scripts/moradores.gd")
 const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
 const CenasScript = preload("res://scripts/cenas.gd")
 const ModoFotoScript = preload("res://scripts/modo_foto.gd")
+const TesteDevScript = preload("res://scripts/teste_dev.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
 const MURO_RAIO := 20.0
@@ -230,6 +231,8 @@ var cenas
 ## Modo foto com a câmera livre.
 var camera_foto := false
 var modo_foto
+## Menu de teste do desenvolvedor (F1). Ver teste_dev.gd.
+var teste_dev
 var bestiario
 var sem_fim := false
 var sem_fim_chefes := 0
@@ -508,6 +511,9 @@ func _ready() -> void:
 	modo_foto = ModoFotoScript.new()
 	modo_foto.main = self
 	add_child(modo_foto)
+	teste_dev = TesteDevScript.new()
+	teste_dev.main = self
+	add_child(teste_dev)
 	if Rede.cliente():
 		_entrar_como_convidado()
 	elif Rede.host():
@@ -2618,6 +2624,8 @@ func _open_pause() -> void:
 		options.append(_opt("Salvar e voltar ao menu principal" + ("  (fecha a sala)" if Rede.host() else ""), true, _salvar_e_sair))
 	options.append(_opt("Sair da partida coop" if not Rede.solo() else "Voltar ao menu principal sem salvar", true, _to_title))
 	options.append(_opt("Modo foto (%s)" % Game.tecla("modo_foto"), true, func(): modo_foto.abrir.call_deferred()))
+	if TesteDevScript.liberado() and not Rede.cliente():
+		options.append(_opt("Menu de teste (F1)", true, func(): teste_dev.abrir.call_deferred()))
 	options.append(_opt("Sair do jogo", true, get_tree().quit))
 	var texto := "Dia %d (%s). O jogo está parado." % [day, dif()["nome"]]
 	if Rede.host():
@@ -2645,7 +2653,7 @@ func _open_options(back: Callable) -> void:
 		_opt("Números de dano: %s" % ("sim" if s.get("numeros", true) else "não"), true, _change_setting.bind("numeros", back)),
 		_opt("Cenas de abertura e final: %s" % ("sim" if s.get("cenas", true) else "não"), true, _change_setting.bind("cenas", back)),
 		_opt("Nomes no mundo: %s" % ("sempre" if s.get("placas_sempre", false) else "só por perto"), true, _change_setting.bind("placas_sempre", back)),
-		_opt("Modo de teste (tudo liberado): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
+		_opt("Modo de teste (tudo liberado, menu F1): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Tamanho do texto e da interface: %d%%" % int(s.get("texto", 100)), true, _change_setting.bind("texto", back)),
 		_opt("Controles e teclas  →", true, _open_controles.bind(back)),
 		_opt("Voltar", true, back),
