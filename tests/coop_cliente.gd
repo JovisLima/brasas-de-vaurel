@@ -24,7 +24,7 @@ func _ready() -> void:
 	# o personagem do convidado vem da conta dele: Batedor nível 5, escolhido na tela principal
 	Save.account["oficio"] = "batedor"
 	Save.account["progresso"] = {"batedor": {"xp": load("res://scripts/progressao.gd").xp_total(5), "arvore": []}}
-	get_tree().create_timer(140.0, true, false, true).timeout.connect(func():
+	get_tree().create_timer(240.0, true, false, true).timeout.connect(func():
 		print("COOP CLIENTE FALHOU: tempo esgotado")
 		get_tree().quit(2))
 	if Rede.semente == 0:

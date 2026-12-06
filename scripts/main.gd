@@ -836,8 +836,11 @@ func _montar_chao() -> void:
 	for iz in lado:
 		for ix in lado:
 			var p := Vector3((ix - n) * passo, 0, (iz - n) * passo)
+			var cel := iz * lado + ix
 			if Vector2(p.x, p.z).length() > MAPA_RAIO:
 				p = p.normalized() * MAPA_RAIO
+				# fora do círculo: usa a célula da grade mais perto da beira
+				cel = clampi(roundi(p.z / passo) + n, 0, lado - 1) * lado + clampi(roundi(p.x / passo) + n, 0, lado - 1)
 			var i := iz * lado + ix
 			p.y = alt[i]
 			var hx: float = alt[mini(i + 1, iz * lado + lado - 1)] - alt[maxi(i - 1, iz * lado)]
@@ -845,7 +848,7 @@ func _montar_chao() -> void:
 			var nrm := Vector3(-hx, 2.0 * passo, -hz).normalized()
 			st.set_normal(nrm)
 			# pesos das texturas dos biomas + manchas de brilho + terra seca perto da beira + encosta
-			var w := ChaoScript.pesos(self, p)
+			var w := ChaoScript.pesos(self, p, cel)
 			st.set_color(Color(w[0], w[1], w[2], w[3]))
 			st.set_custom(0, Color(w[4], w[5], w[6], w[7]))
 			var brilho := 0.9 + 0.2 * (ruido.get_noise_2d(p.x, p.z) * 0.5 + 0.5)
@@ -945,7 +948,7 @@ func _montar_mar() -> void:
 		for ix in lado:
 			var p := Vector3((ix - n) * passo, 0, (iz - n) * passo)
 			var i := iz * lado + ix
-			var molhado: bool = relevo.alturas[i] < nivel + 0.2 and relevo.mar(p) > 0.02
+			var molhado: bool = relevo.alturas[i] < nivel + 0.2 and relevo.cache_mar[i] > 0.02
 			agua[i] = 1 if molhado else 0
 	# barreira na linha d'água: uma parede de pé em cada divisa entre ponto seco e molhado da grade
 	var faces := PackedVector3Array()
