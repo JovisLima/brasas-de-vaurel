@@ -256,6 +256,14 @@ func _run() -> void:
 	if not main.diario.ultimo.is_empty():
 		var meu_di: Array = main.diario.ultimo["jogadores"].filter(func(j): return j["nome"] == "Convidado Teste")
 		check(meu_di.size() == 1 and int(meu_di[0]["est"]["dano"]) > 0, "o convidado vê o próprio dano no diário")
+		var tela_c = main.diario.tela
+		tela_c.abrir(main.diario.ultimo)
+		tela_c.pular()
+		await wait(0.2)
+		var ganho_c := int(tela_c._meu.get("xp_fim", 0)) - int(tela_c._meu.get("xp_ini", 0))
+		check(tela_c.aberta and tela_c.oficio_l.text == "Batedor" and ganho_c > 0 and tela_c.xp_l.text == "+%d XP" % ganho_c and tela_c.grupo_caixa.visible, "a tela do fim abre no convidado com o XP dele (+%d) e o grupo" % ganho_c)
+		await _foto_cli("fim_temporada_convidado")
+		tela_c.fechar()
 	check(await ate(func(): return get_tree().get_nodes_in_group("fontes").size() > 0 or p.weapon_id == "maca_fonte", 15.0), "a fonte da Nascente (ou a Maça) aparece no convidado")
 	check(int(Save.account.get("lascas", 0)) >= main.loja.lascas_da_temporada(main.diario.ultimo), "o convidado ganha Lascas de Sino no fim da temporada")
 	check(main.conquistas.tem("vitoria") and main.conquistas.tem("colossos3") and not main.conquistas.tem("intocavel"), "o convidado ganha as conquistas da vitória (e não a de nunca cair)")
@@ -267,3 +275,11 @@ func _run() -> void:
 	else:
 		print("COOP CLIENTE FALHOU: ", ", ".join(failures))
 		get_tree().quit(1)
+
+
+func _foto_cli(nome: String) -> void:
+	var pasta := OS.get_environment("FOTO_DIR")
+	if pasta == "":
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(pasta.path_join(nome + ".png"))

@@ -13,3 +13,4 @@ Baixadas do OpenGameArt.org e convertidas para Ogg Vorbis. CC0 não exige crédi
 | `colosso_arauto.ogg` | Arauto de Ferrugem | Epic Boss Battle (loop) | Juhani Junkala | https://opengameart.org/content/boss-battle-music |
 | `colosso_eco.ogg` | Eco-de-Pedra | Determined Pursuit (Epic Orchestra Loop) | Emma_MA | https://opengameart.org/content/determined-pursuit-epic-orchestra-loop |
 | `colosso_silencio.ogg` | O Silêncio (tocada abafada) | Insistent: background loop | yd | https://opengameart.org/content/insistent-background-loop |
+| `tambores.ogg` | Tambores de guerra que entram por baixo do tema quando o colosso se aproxima | Horde War Drums loop | William Hector | https://opengameart.org/content/horde-war-drums-loop |

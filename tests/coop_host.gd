@@ -170,6 +170,7 @@ func _run() -> void:
 	check(await ate(func(): return c.health > vida_fc + 5.0, 5.0), "a Nascente cura o convidado")
 	main.diario.fechar(true, 21, 5)
 	check(main.diario.ultimo["jogadores"].size() == 2, "diário fecha com os dois jogadores")
+	check(main.diario.ultimo["jogadores"].all(func(j): return int(j.get("xp", 0)) > 0), "o fim da temporada leva o XP de cada jogador")
 	check(c.capa == "capa_vinho" and c.pintura == "pintura_cobre" and not c.capa_parts.is_empty(), "a capa e a pintura do convidado aparecem no anfitrião")
 	check(c.titulo == "Veterano de Vaurel" and c.nome_placa != null and c.nome_placa.text.contains("«Veterano de Vaurel»"), "o título do convidado aparece em cima dele no anfitrião")
 	# o convidado sai sozinho no fim do teste dele
