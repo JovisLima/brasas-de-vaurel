@@ -480,6 +480,12 @@ func _natureza() -> void:
 	cam(g * 1.9 + Vector3(0, 6.0, 0) - g.normalized().cross(Vector3.UP) * 6.0, g * 2.4)
 	await espera(0.4)
 	await foto("nat_41_trilha")
+	for reg in main.regioes:
+		if reg["nome"] == "Ruína do Sino Velho":
+			var rc: Vector3 = reg["centro"]
+			cam(rc + Vector3(9, 7, 11), rc)
+			await espera(0.4)
+			await foto("nat_42_ruina_colunas")
 
 
 func Util_dist(a: Vector3, b: Vector3) -> float:

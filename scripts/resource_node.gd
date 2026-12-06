@@ -8,12 +8,14 @@ const Tripo = preload("res://scripts/tripo.gd")
 ## Modelos do Tripo (assets/modelos/tripo/): pinheiro e árvore copada, rocha redonda e rocha em pilha.
 const ARVORES := ["rec_arvore_a", "rec_arvore_b"]
 const ROCHAS := ["rec_rocha_a", "rec_rocha_b"]
+## Árvore de cada bioma (o resto usa a árvore copada).
+const ARVORE_BIOMA := {"gelo": "nat_pinheiro_neve", "cinzas": "nat_arvore_queimada"}
 
 const YIELD_PER_HIT := 2
 const REGROW_TIME := 40.0
 
 var kind := "madeira"
-## Bioma onde nasceu: na Geleira a árvore é o pinheiro com neve; no resto, a árvore copada.
+## Bioma onde nasceu: muda a árvore (pinheiro com neve na Geleira, árvore queimada nas Cinzas).
 var bioma := ""
 var max_hits := 4
 var hits_left := 4
@@ -33,7 +35,7 @@ func _ready() -> void:
 	add_child(visual)
 	if kind == "madeira":
 		base_color = Color(0.4, 0.28, 0.18)
-		var arvore := Tripo.objeto(visual, ARVORES[0] if bioma == "gelo" else ARVORES[1], Vector3(0, randf_range(5.0, 6.0), 0), 0.0, 3000)
+		var arvore := Tripo.objeto(visual, ARVORE_BIOMA.get(bioma, ARVORES[1]), Vector3(0, randf_range(5.0, 6.0), 0), 0.0, 3000)
 		main_mesh = Modelos.malha(arvore)
 		var shape := CylinderShape3D.new()
 		shape.radius = 0.35

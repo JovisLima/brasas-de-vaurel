@@ -134,28 +134,28 @@ const BIOMAS := {
 	"vila": {"chao": Color(0.33, 0.46, 0.26)},
 	"bosque": {"chao": Color(0.2, 0.37, 0.17), "densidade": 0.026,
 		"grandes": ["tripo/rec_arvore_b"],
-		"miudos": ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_flores", "tripo/nat_pedrinha"]},
+		"miudos": ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_flores", "tripo/nat_cogumelos", "tripo/nat_tronco"]},
 	"pedreira": {"chao": Color(0.5, 0.47, 0.42), "densidade": 0.006,
-		"grandes": ["vaurel/rocha_penhasco", "tripo/rec_rocha_a", "tripo/rec_rocha_b"],
+		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_rocha_b"],
 		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_grama"]},
 	"salinas": {"chao": Color(0.83, 0.81, 0.76), "densidade": 0.003,
 		"grandes": ["tripo/rec_sal", "tripo/rec_sal", "tripo/rec_rocha_a"],
 		"miudos": ["tripo/nat_pedrinha", "natureza/cactus_short"]},
 	"campina": {"chao": Color(0.42, 0.52, 0.29), "densidade": 0.004,
-		"grandes": ["tripo/rec_arvore_b", "tripo/rec_arvore_b", "tripo/rec_rocha_a", "natureza/statue_columnDamaged"],
+		"grandes": ["tripo/nat_arvore_outono", "tripo/rec_arvore_b", "tripo/rec_rocha_a", "tripo/nat_coluna"],
 		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_arbusto"]},
-	"canion": {"chao": Color(0.62, 0.42, 0.29), "densidade": 0.008,
-		"grandes": ["vaurel/rocha_penhasco", "vaurel/rocha_penhasco", "tripo/rec_rocha_b", "natureza/cactus_tall"],
+	"canion": {"chao": Color(0.62, 0.42, 0.29), "densidade": 0.008, "tinta": Color(0.8, 0.52, 0.36, 0.35),
+		"grandes": [ROCHA, ROCHA, "tripo/rec_rocha_b", "natureza/cactus_tall"],
 		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "natureza/cactus_short", "tripo/nat_grama"]},
 	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.22, 0.19, 0.19, 0.55),
-		"grandes": ["tripo/rec_arvore_b", "vaurel/rocha_penhasco", "tripo/rec_rocha_a", "natureza/stump_oldTall"],
-		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "natureza/stump_round", "natureza/log"]},
+		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_queimada", "tripo/pai_rocha_penhasco", "tripo/nat_toco"],
+		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_toco", "tripo/nat_tronco"]},
 	"gelo": {"chao": Color(0.86, 0.9, 0.95), "densidade": 0.012, "tinta": Color(0.88, 0.94, 1.0, 0.6),
-		"grandes": ["tripo/rec_arvore_a", "tripo/rec_arvore_a", "tripo/rec_rocha_a", "vaurel/rocha_penhasco"],
-		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_arbusto"]},
+		"grandes": ["tripo/nat_pinheiro_neve", "tripo/nat_pinheiro_neve", "tripo/nat_pedra_neve", "tripo/pai_rocha_penhasco"],
+		"miudos": ["tripo/nat_pinheirinho_neve", "tripo/nat_pinheirinho_neve", "tripo/nat_pedrinha"]},
 	"charco": {"chao": Color(0.27, 0.33, 0.22), "densidade": 0.016, "tinta": Color(0.42, 0.5, 0.36, 0.35),
-		"grandes": ["tripo/rec_arvore_b", "tripo/rec_arvore_b", "natureza/stump_squareDetailedWide"],
-		"miudos": ["natureza/mushroom_tanGroup", "natureza/mushroom_redTall", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_grama"]},
+		"grandes": ["tripo/rec_arvore_b", "tripo/rec_arvore_b", "tripo/nat_toco"],
+		"miudos": ["tripo/nat_cogumelos", "tripo/nat_cogumelos", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_tronco"]},
 }
 
 ## Composição das ondas: [tipo, noite em que começa a aparecer, peso].
@@ -998,13 +998,15 @@ func _build_ruins(center: Vector3) -> void:
 	ruins.collision_layer = 64
 	add_child(ruins)
 	ruins.position = center
-	var stone := Color(0.55, 0.53, 0.5)
 	for i in 6:
 		var a := TAU * i / 6.0
 		var h := rng.randf_range(1.0, 4.0)
 		var pos := Vector3(cos(a) * 6.0, h / 2.0, sin(a) * 6.0)
-		var coluna := Modelos.add(ruins, "natureza/statue_column" if i % 2 == 0 else "natureza/statue_columnDamaged", Vector3(3.4, h / (1.0 if i % 2 == 0 else 0.7), 3.4), Vector3(pos.x, 0, pos.z), a)
-		Modelos.tingir(coluna, stone * 1.4)
+		# coluna quebrada do Tripo (nat_coluna.glb), de alturas diferentes
+		var pe := Node3D.new()
+		ruins.add_child(pe)
+		pe.position = Vector3(pos.x, 0, pos.z)
+		Tripo.objeto(pe, "nat_coluna", Vector3(0, h + 0.4, 0), a, 1500)
 		var col := BoxShape3D.new()
 		col.size = Vector3(1.0, h, 1.0)
 		Util.collider(ruins, col, pos)
@@ -1162,7 +1164,7 @@ func _decorate() -> void:
 			if TRIPO_ESC.has(modelo):
 				esc = rng.randf_range(TRIPO_ESC[modelo][0], TRIPO_ESC[modelo][1])
 			var raio_col := 0.45 if modelo.contains("tree") or modelo.contains("stump") else 0.3 * esc
-			if modelo.contains("arvore"):
+			if modelo.contains("arvore") or modelo.contains("pinheiro"):
 				raio_col = 0.5
 			elif TRIPO_ESC.has(modelo):
 				raio_col = float(TRIPO_ESC[modelo][2]) * esc
@@ -1202,10 +1204,10 @@ func _decorate() -> void:
 				Fx.embers(self, pos + Vector3(0, 0.2, 0), 0.6, 5)
 
 
-## Rocha de penhasco (assets/modelos/vaurel/rocha_penhasco.glb): uma agulha de arenito de 0,54 de
+## Rocha de penhasco (assets/modelos/tripo/pai_rocha_penhasco.glb): uma agulha de pedra de 1 de
 ## altura no arquivo. Cada uma sai com tamanho, largura, altura e inclinação diferentes, e fica em
 ## pedaços de mapa separados para o detalhe de longe (LOD) valer em cada pedaço.
-const ROCHA := "vaurel/rocha_penhasco"
+const ROCHA := "tripo/pai_rocha_penhasco"
 ## Natureza do Tripo espalhada pelo mapa: escala mínima e máxima (o modelo tem ~1 m no arquivo) e o
 ## raio da colisão em fração da escala (só para os grandes).
 const TRIPO_ESC := {
@@ -1213,14 +1215,21 @@ const TRIPO_ESC := {
 	"tripo/rec_rocha_a": [2.2, 3.6, 0.42], "tripo/rec_rocha_b": [2.4, 3.8, 0.24], "tripo/rec_sal": [1.8, 2.8, 0.3],
 	"tripo/nat_grama": [0.5, 0.85, 0.0], "tripo/nat_flores": [0.5, 0.8, 0.0], "tripo/nat_arbusto": [0.9, 1.4, 0.0],
 	"tripo/nat_pedrinha": [0.5, 0.9, 0.0],
+	"tripo/nat_pinheiro_neve": [5.0, 7.5, 0.0], "tripo/nat_pinheirinho_neve": [1.0, 1.9, 0.0], "tripo/nat_pedra_neve": [1.8, 3.0, 0.4],
+	"tripo/nat_coluna": [3.0, 4.5, 0.25], "tripo/nat_arvore_outono": [4.5, 6.2, 0.0], "tripo/nat_arvore_queimada": [4.0, 6.0, 0.0],
+	"tripo/nat_cogumelos": [0.5, 0.9, 0.0], "tripo/nat_tronco": [1.0, 1.6, 0.0], "tripo/nat_toco": [1.1, 1.7, 0.4],
 }
 ## Triângulos por cópia nos enfeites espalhados (os modelos do Tripo vêm com ~12 mil).
 const TRIPO_TRIS := {
 	"tripo/rec_arvore_a": 900, "tripo/rec_arvore_b": 900, "tripo/rec_rocha_a": 600, "tripo/rec_rocha_b": 600,
 	"tripo/rec_sal": 600, "tripo/nat_grama": 250, "tripo/nat_flores": 300, "tripo/nat_arbusto": 400, "tripo/nat_pedrinha": 250,
+	"tripo/nat_pinheiro_neve": 900, "tripo/nat_pinheirinho_neve": 300, "tripo/nat_pedra_neve": 600, "tripo/nat_coluna": 600,
+	"tripo/nat_arvore_outono": 900, "tripo/nat_arvore_queimada": 700, "tripo/nat_cogumelos": 250, "tripo/nat_tronco": 300,
+	"tripo/nat_toco": 400, ROCHA: 900,
 }
-const ROCHA_ESCALA := 3.2
-const ROCHA_PE := -0.109
+const ROCHA_ESCALA := 1.75
+## o pé fica um pouco enterrado (fração da altura)
+const ROCHA_PE := 0.06
 
 
 func _giro_rocha(pos: Vector3, esc: float) -> Transform3D:
@@ -1242,7 +1251,7 @@ func _rocha(por_modelo: Dictionary, tinta: Color, pos: Vector3, esc: float) -> f
 	if not por_modelo.has(chave):
 		por_modelo[chave] = []
 	por_modelo[chave].append(t)
-	return 0.14 * t.basis.get_scale().x
+	return 0.2 * t.basis.get_scale().x
 
 
 func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float) -> void:
