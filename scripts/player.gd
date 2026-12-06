@@ -381,7 +381,7 @@ func _tempo_de_status(delta: float) -> void:
 		health = minf(max_health, health + CANCAO_CURA * delta)
 	# o Sino-Brasa cura durante o dia
 	if not main.is_night and is_instance_valid(main.bell):
-		if Util.flat_dist(global_position, main.bell.global_position) < 8.0:
+		if Util.flat_dist(global_position, main.bell.global_position) < 9.5:
 			health = minf(max_health, health + 8.0 * delta)
 	if health > antes and main.sem_cura_clima(self):
 		health = antes

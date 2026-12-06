@@ -2048,10 +2048,24 @@ func _run() -> void:
 	var um_portao = main.get_tree().get_nodes_in_group("portoes")[0]
 	um_portao.set_level(1, true)
 	await wait(0.05)
-	var filhos_n1: int = um_portao.visual.get_child_count()
+	# vila no estilo da arte: casas em volta da praça, sem cobrir ninguém
+	var va = main.vila_arte
+	var n_casas := 0
+	var casa_em_cima := false
+	for cv in va.casas:
+		if cv["tipo"] != "banca":
+			n_casas += 1
+		for st in [main.forge, main.altar, main.ivo, main.nena, main.ilda, main.pipa, main.quadro, main.missoes.quadro, main.pesca.fogueira, main.casas.prancheta]:
+			if Util.flat_dist(cv["pos"], st.global_position) < 3.0:
+				casa_em_cima = true
+	check(n_casas >= 5, "a vila tem casas em volta da praça (%d)" % n_casas)
+	check(not casa_em_cima, "nenhuma casa da vila fica em cima de uma estação ou NPC")
+	check(main.bell.hit_radius >= main.bell.PATAMAR_RAIO - 0.2, "o sino no patamar ainda se alcança do chão")
+	# as torres de pedra ficam em "fixo" (de pé mesmo com o portão caído); as folhas em "visual"
+	var filhos_n1: int = um_portao.visual.get_child_count() + um_portao.fixo.get_child_count()
 	um_portao.set_level(3, true)
 	await wait(0.05)
-	check(um_portao.visual.get_child_count() > filhos_n1, "o portão nível 3 tem mais peças que o nível 1")
+	check(um_portao.visual.get_child_count() + um_portao.fixo.get_child_count() > filhos_n1, "o portão nível 3 tem mais peças que o nível 1")
 	um_portao.set_level(main.muralha_nivel, true)
 
 	print("")

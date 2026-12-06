@@ -48,6 +48,7 @@ const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
 const CenasScript = preload("res://scripts/cenas.gd")
 const ModoFotoScript = preload("res://scripts/modo_foto.gd")
 const Visual = preload("res://scripts/visual.gd")
+const VilaArteScript = preload("res://scripts/vila_arte.gd")
 const TesteDevScript = preload("res://scripts/teste_dev.gd")
 const ImpactosScript = preload("res://scripts/impactos.gd")
 
@@ -240,6 +241,8 @@ var modo_foto
 var teste_dev
 ## Pedregulhos do Eco-de-Pedra e a Chuva de Brasas (impactos.gd).
 var impactos
+## Cenário da vila no estilo da arte (praça, casas, torres da muralha, estrada do portão principal).
+var vila_arte
 var bestiario
 var sem_fim := false
 var sem_fim_chefes := 0
@@ -473,6 +476,11 @@ func _ready() -> void:
 	add_child(comunicacao)
 
 	_build_walls()
+	vila_arte = VilaArteScript.new()
+	vila_arte.name = "VilaArte"
+	vila_arte.main = self
+	add_child(vila_arte)
+	vila_arte.montar()
 	_scatter_resources()
 	_decorate()
 	moradores = MoradoresScript.new()
@@ -1006,7 +1014,8 @@ func _scatter_resources() -> void:
 		placed.append(r["centro"])
 	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados():
 		placed.append(pr)
-	_scatter_on(Vector3.ZERO, 10.0, PLATEAU_RADIUS - 3.0, {"madeira": 24, "pedra": 12}, placed)
+	# dentro da muralha é a vila (casas e praça): árvores e pedras só do lado de fora
+	_scatter_on(Vector3.ZERO, MURO_RAIO + 2.5, PLATEAU_RADIUS - 3.0, {"madeira": 24, "pedra": 12}, placed)
 	for r in regioes:
 		# regiões grandes: um pouco mais de recursos do que a lista pede, espalhados pelo bioma
 		var mais := {}
@@ -1074,19 +1083,9 @@ func _decorate() -> void:
 		_marcar(n.global_position)
 	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados():
 		_marcar(pr)
-	# acampamento da vila nos quatro pontos cardeais (as trilhas saem nas diagonais)
-	var tendas := [Vector3(0, 0, -14), Vector3(14, 0, 0), Vector3(-14, 0, 4), Vector3(0, 0, 15)]
-	for t in tendas:
-		var dir: Vector3 = t.normalized()
-		var giro := Util.yaw_for(-dir)
-		Modelos.add(self, "sobrevivencia/tent-canvas", 4.2, t, giro)
-		var fogo: Vector3 = t - dir * 3.5 + dir.cross(Vector3.UP) * 1.5
-		Modelos.add(self, "sobrevivencia/campfire-pit", 5.0, fogo)
-		Fx.embers(self, fogo + Vector3(0, 0.3, 0), 0.3, 4)
-		Modelos.add(self, "sobrevivencia/barrel", 3.0, t + dir.cross(Vector3.UP) * -2.6, rng.randf() * TAU)
-		Modelos.add(self, "sobrevivencia/box-large", 3.0, t + dir.cross(Vector3.UP) * -2.4 - dir * 1.2, rng.randf() * TAU)
-		_marcar(t)
-		_marcar(fogo)
+	# casas, bancas e torres da vila (vila_arte.gd)
+	for pv in vila_arte.pontos_ocupados():
+		_marcar(pv)
 	# acampamentos dos guardas nas regiões de fora
 	for r in regioes:
 		var center: Vector3 = r["centro"]
@@ -1099,7 +1098,9 @@ func _decorate() -> void:
 		var a := rng.randf() * TAU
 		var d := sqrt(rng.randf()) * (PLATEAU_RADIUS + 10.0)
 		var pos := Vector3(cos(a) * d, 0, sin(a) * d)
-		if d < 9.5 or absf(d - MURO_RAIO) < 1.8 or em_lago(pos, 1.0) or dist_trilha(pos) < 2.4 or not _livre(pos, 1.6):
+		if d < 10.2 or absf(d - MURO_RAIO) < 1.8 or em_lago(pos, 1.0) or dist_trilha(pos) < 2.4 or not _livre(pos, 1.6):
+			continue
+		if d < MURO_RAIO and vila_arte.na_rua(pos, 2.2):
 			continue
 		_juntar(por_modelo, [miudos_vila[rng.randi() % miudos_vila.size()], Color.WHITE], pos, rng.randf_range(2.5, 4.0))
 	# enfeites de cada bioma, pela terra toda
@@ -1896,7 +1897,7 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	if pl == null or Util.flat_dist(pos, Vector3.ZERO) > MAPA_RAIO - 2.0 or em_lago(pos, 1.0):
 		hud.toast("Precisa de chão firme, longe da beira e da água.")
 		return false
-	if Util.flat_dist(pos, bell.global_position) < 3.5:
+	if Util.flat_dist(pos, bell.global_position) < bell.PATAMAR_RAIO + 2.2:
 		hud.toast("Muito perto do Sino-Brasa.")
 		return false
 	for group in ["structures", "traps", "stations", "muralha"]:
@@ -2439,9 +2440,11 @@ func _update_lighting(delta: float) -> void:
 
 ## Luz conforme a hora do dia (fração do dia que já passou). De noite quem manda é a luz da noite.
 ## Manhã: sol baixo e rosado, névoa mais densa. Meio-dia: claro. Entardecer: sol dourado, céu laranja.
-const HORA_CEU := [Color(0.86, 0.74, 0.72), Color(0.64, 0.7, 0.76), Color(0.64, 0.7, 0.76), Color(0.93, 0.62, 0.42)]
-const HORA_SOL := [Color(1.0, 0.72, 0.66), Color(1.0, 0.93, 0.82), Color(1.0, 0.93, 0.82), Color(1.0, 0.52, 0.24)]
-const HORA_AMBIENTE := [Color(0.85, 0.72, 0.78), Color(0.72, 0.74, 0.82), Color(0.72, 0.74, 0.82), Color(0.9, 0.66, 0.55)]
+## Entardecer como na arte da vila: sol dourado e céu laranja, mas sombras frias (lilás) para a pedra
+## continuar cinza e as brasas se destacarem.
+const HORA_CEU := [Color(0.86, 0.74, 0.72), Color(0.64, 0.7, 0.76), Color(0.64, 0.7, 0.76), Color(0.9, 0.6, 0.44)]
+const HORA_SOL := [Color(1.0, 0.72, 0.66), Color(1.0, 0.93, 0.82), Color(1.0, 0.93, 0.82), Color(1.0, 0.68, 0.42)]
+const HORA_AMBIENTE := [Color(0.85, 0.72, 0.78), Color(0.72, 0.74, 0.82), Color(0.72, 0.74, 0.82), Color(0.6, 0.6, 0.78)]
 const HORA_MAR := [Color(0.95, 0.88, 0.88, 0.9), Color(0.88, 0.9, 0.93, 0.9), Color(0.88, 0.9, 0.93, 0.9), Color(0.98, 0.8, 0.7, 0.9)]
 func luz_da_hora() -> Dictionary:
 	var t := 0.4
@@ -2460,7 +2463,7 @@ func luz_da_hora() -> Dictionary:
 		"mar": HORA_MAR[i].lerp(HORA_MAR[i + 1], f),
 		"ambiente": HORA_AMBIENTE[i].lerp(HORA_AMBIENTE[i + 1], f),
 		"sol": lerpf(0.75, 1.0, alto),
-		"nevoa": lerpf(1.7, 1.0, clampf(t / 0.25, 0.0, 1.0)) + (0.25 if t > 0.85 else 0.0),
+		"nevoa": lerpf(1.7, 1.0, clampf(t / 0.25, 0.0, 1.0)),
 		"giro": Vector3(lerpf(-22.0, -60.0, alto), lerpf(80.0, -40.0, t), 0.0),
 	}
 
@@ -3294,6 +3297,7 @@ func _build_walls() -> void:
 		portoes.append(deg_to_rad(float(ar["angulo"])))
 	var passo := MuralhaScript.LARGURA / MURO_RAIO
 	var a := 0.0
+	var trecho := 0
 	while a < TAU - passo * 0.5:
 		var meio := a + passo * 0.5
 		var no_portao := false
@@ -3303,6 +3307,8 @@ func _build_walls() -> void:
 		if not no_portao:
 			var m = MuralhaScript.new()
 			m.main = self
+			m.braseiro = trecho % 4 == 2
+			trecho += 1
 			add_child(m)
 			var dir := Vector3(cos(meio), 0, sin(meio))
 			m.global_position = dir * MURO_RAIO
