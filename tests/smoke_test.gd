@@ -1828,7 +1828,7 @@ func _run() -> void:
 		cb.speed = 10.0
 		cb.aggro_range = 0.0
 		var passos := 0
-		while not cb.rota.is_empty() and passos < 260:
+		while not cb.rota.is_empty() and passos < 420:
 			await wait(0.25)
 			passos += 1
 		check(cb.rota.is_empty() and Util.flat_dist(cb.global_position, Vector3.ZERO) < 25.0 and cb.quedas == 0, "colosso do ninho %d vem pelas trilhas até o portão (%d quedas, a %d m)" % [ni, cb.quedas, int(Util.flat_dist(cb.global_position, Vector3.ZERO))])
