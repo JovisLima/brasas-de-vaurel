@@ -1909,10 +1909,14 @@ func _run() -> void:
 	check(main.oficinas["ivo"] == 3 and main.oficinas["nena"] == 3 and Game.unlocks.get("carapaca", false), "menu de teste libera forja e curtume")
 	td._pegar_arma("lamina_sino" if Game.WEAPONS.has("lamina_sino") else Game.WEAPONS.keys()[-1])
 	check(p.weapon_id != "machado_madeira", "menu de teste põe a arma na mão")
+	# o jogador pode estar caído de um teste anterior (o colosso derrotado bate antes de cair)
+	if p.dead:
+		p._respawn()
+	p.health = p.max_health
 	td.imortal = true
 	p.take_damage(9999.0)
 	await get_tree().process_frame
-	check(not p.dead or p.health > 0.0, "imortal não deixa cair")
+	check(not p.dead and p.health > 0.0, "imortal não deixa cair")
 	td.imortal = false
 	if p.dead:
 		p._respawn()
