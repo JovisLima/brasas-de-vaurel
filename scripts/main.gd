@@ -36,6 +36,7 @@ const Dialogos = preload("res://scripts/dialogos.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tema = preload("res://scripts/tema.gd")
 const MuralhaScript = preload("res://scripts/muralha.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 const VigiaScript = preload("res://scripts/vigia.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
@@ -3326,12 +3327,27 @@ func _build_walls() -> void:
 		portoes.append(deg_to_rad(float(ar["angulo"])))
 	var passo := MuralhaScript.LARGURA / MURO_RAIO
 	var a := 0.0
+	var seg := 0
 	while a < TAU - passo * 0.5:
 		var meio := a + passo * 0.5
 		var no_portao := false
+		var perto_portao := false
 		for g in portoes:
-			if absf(angle_difference(meio, g)) * MURO_RAIO < PORTAO_MEIO:
+			var dist_portao := absf(angle_difference(meio, g)) * MURO_RAIO
+			if dist_portao < PORTAO_MEIO:
 				no_portao = true
+			if dist_portao < PORTAO_MEIO + 4.0:
+				perto_portao = true
+		seg += 1
+		if not perto_portao and seg % 6 == 0:
+			# pilar de pedra com braseiro (Tripo) a cada seis trechos, longe dos portões
+			var pil := Node3D.new()
+			add_child(pil)
+			var dp := Vector3(cos(meio), 0, sin(meio))
+			pil.global_position = dp * MURO_RAIO
+			pil.rotation.y = Util.yaw_for(dp)
+			Tripo.objeto(pil, "vil_muro_pilar", Vector3(1.9, 3.6, 1.5), PI)
+			Fx.embers(pil, Vector3(0, 3.7, 0), 0.25, 5)
 		if not no_portao:
 			var m = MuralhaScript.new()
 			m.main = self
@@ -3357,7 +3373,7 @@ func _build_walls() -> void:
 			var base = StationScript.new()
 			base.kind = "base_torre"
 			add_child(base)
-			base.global_position = dir * (MURO_RAIO - 2.2) + lado * sinal * (PORTAO_MEIO + 1.4)
+			base.global_position = dir * (MURO_RAIO - 2.8) + lado * sinal * (PORTAO_MEIO + 1.6)
 		var v = VigiaScript.new()
 		v.main = self
 		v.nome = VIGIAS[i][0]

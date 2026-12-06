@@ -4,6 +4,8 @@ extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
+const MuralhaScript = preload("res://scripts/muralha.gd")
 
 const TOWER_RANGE := 13.0
 const TOWER_DAMAGE := 18.0
@@ -38,8 +40,14 @@ var prod_t := 0.0
 var placa: Label3D
 ## Nível em que os enfeites foram montados (para não repetir).
 var _nivel_visual := 0
-## A torre de vigia no arquivo tem 0,19 de largura e 1 de altura: alarga para caber o braseiro.
-const TORRE_ESCALA := Vector3(8.5, 4.6, 8.5)
+## Torre-brasa do Tripo por nível (vil_torre_n1..n3.glb): largura e altura em metros (fundo segue a largura).
+## Nível 1 torre de madeira em quatro pernas, nível 2 pedra e madeira com telhado, nível 3 torre alta de pedra.
+const TORRE_TAM := [Vector3(2.3, 5.0, 2.3), Vector3(2.7, 5.6, 2.7), Vector3(2.4, 6.4, 2.4)]
+## Onde fica o braseiro de cada torre, em fração da altura.
+const TORRE_BRASEIRO := [0.9, 0.9, 0.84]
+var modelo: Node3D
+## Altura de onde a torre atira (o braseiro do modelo atual).
+var topo := 3.35
 
 
 func _ready() -> void:
@@ -55,11 +63,7 @@ func _ready() -> void:
 		_montar_produtora()
 	elif kind == "muro":
 		base_color = Color(0.52, 0.37, 0.22)
-		# paliçada de troncos com pontas
-		for i in 2:
-			var cerca := Modelos.add(self, "sobrevivencia/fence-fortified", Vector3(2.4, 3.2, 4.0), Vector3(-0.6 + 1.2 * i, 0, 0))
-			if i == 0:
-				body_mesh = Modelos.malha(cerca)
+		# trecho de muralha do Tripo no nível da muralha da vila (montado em aplicar_nivel)
 		var shape := BoxShape3D.new()
 		shape.size = Vector3(2.4, 1.6, 0.5)
 		Util.collider(self, shape, Vector3(0, 0.8, 0))
@@ -67,16 +71,13 @@ func _ready() -> void:
 	else:
 		max_health = 150.0
 		base_color = Color(0.45, 0.44, 0.42)
-		# torre de vigia de pedra com braseiro (assets/modelos/vaurel/torre_vigia.glb, 1 de altura no arquivo)
-		var base := Modelos.add(self, "vaurel/torre_vigia", TORRE_ESCALA, Vector3(0, TORRE_ESCALA.y * 0.5, 0))
-		body_mesh = Modelos.malha(base)
-		body_mesh.material_override = body_mesh.get_active_material(0).duplicate()
-		flame = Util.mesh(self, Util.sphere(0.42), Color(1.0, 0.5, 0.15), Vector3(0, 3.35, 0), 3.0)
+		# torre-brasa do Tripo (o modelo do nível é montado em aplicar_nivel) com a chama no braseiro
+		flame = Util.mesh(self, Util.sphere(0.2), Color(1.0, 0.45, 0.1), Vector3(0, topo, 0), 1.6)
 		var light := OmniLight3D.new()
 		flame_light = light
 		light.light_color = Color(1.0, 0.55, 0.2)
 		light.omni_range = 8.0
-		light.position = Vector3(0, 3.4, 0)
+		light.position = Vector3(0, topo, 0)
 		add_child(light)
 		var shape := CylinderShape3D.new()
 		shape.radius = 0.8
@@ -150,9 +151,33 @@ func aplicar_nivel() -> void:
 	if Game.PRODUTORAS.has(kind) and placa != null:
 		var pd: Dictionary = Game.PRODUTORAS[kind]
 		placa.text = "%s  ·  +%d %s" % [pd["nome"], qtd_produzida(), pd["recurso"]]
+	if kind == "torre" or kind == "muro":
+		_montar_modelo(n)
 	while _nivel_visual < n:
 		_nivel_visual += 1
 		_enfeitar(_nivel_visual)
+
+
+## Troca o modelo do Tripo da torre ou do muro quando o nível muda.
+func _montar_modelo(n: int) -> void:
+	if modelo != null and int(modelo.get_meta("nivel", 0)) == n:
+		return
+	if modelo != null:
+		modelo.queue_free()
+	if kind == "torre":
+		var t: Vector3 = TORRE_TAM[n - 1]
+		modelo = Tripo.objeto(self, "vil_torre_n%d" % n, t)
+		modelo.set_meta("arquivo", "vil_torre_n%d" % n)
+		topo = t.y * float(TORRE_BRASEIRO[n - 1])
+		flame.position.y = topo
+		flame_light.position.y = topo + 0.3
+	else:
+		# muro erguido pelo jogador: o mesmo trecho da muralha, um pouco mais curto
+		var tam: Vector3 = MuralhaScript.MURO_TAM[n - 1]
+		modelo = Tripo.objeto(self, "vil_muro_n%d" % n, Vector3(2.4, tam.y, tam.z), PI)
+		modelo.set_meta("arquivo", "vil_muro_n%d" % n)
+	modelo.set_meta("nivel", n)
+	body_mesh = Modelos.malha(modelo)
 
 
 func _enfeitar(n: int) -> void:
@@ -160,36 +185,24 @@ func _enfeitar(n: int) -> void:
 		return
 	match kind:
 		"torre":
-			if n == 2:
-				# cintas de ferro rebitadas em volta da pedra e flâmula no alto
-				for h in [0.7, 1.9]:
-					Util.mesh(self, Util.cyl(0.86, 0.86, 0.16, 8), Color(0.3, 0.3, 0.33), Vector3(0, h, 0))
-					for i in 4:
-						var a := TAU * i / 4.0 + PI / 4.0
-						Util.mesh(self, Util.sphere(0.07), Color(0.55, 0.55, 0.58), Vector3(cos(a) * 0.88, h, sin(a) * 0.88))
-				Modelos.add(self, "castelo/flag-pennant", 1.2, Vector3(0, 4.3, 0))
-			else:
-				# estandarte de Vaurel na frente, braseiro maior e pedra com veios de brasa
-				Modelos.add(self, "castelo/flag-banner-short", 1.3, Vector3(0, 1.9, 0.75), 0.0)
+			if n == 3:
+				# braseiro maior e a pedra com veios de brasa
 				var mat := body_mesh.material_override as StandardMaterial3D
 				if mat != null:
 					mat.emission_enabled = true
 					mat.emission = Color(1.0, 0.45, 0.15)
 					mat.emission_texture = mat.albedo_texture
-					mat.emission_energy_multiplier = 0.1
-					mat.set_meta("brilho_base", 0.1)
+					mat.emission_energy_multiplier = 0.08
+					mat.set_meta("brilho_base", 0.08)
 					mat.set_meta("cor_brilho", mat.emission)
-				Fx.embers(self, Vector3(0, 3.4, 0), 0.4, 10)
+				Fx.embers(self, Vector3(0, topo, 0), 0.4, 10)
 				if flame != null:
-					flame.scale = Vector3.ONE * 1.4
+					flame.scale = Vector3.ONE * 1.3
 				if flame_light != null:
 					flame_light.light_energy = 1.8
 					flame_light.omni_range = 11.0
 		"muro":
-			if n == 2:
-				Util.mesh(self, Util.box(Vector3(2.5, 0.7, 0.8)), Color(0.5, 0.5, 0.52), Vector3(0, 0.35, 0))
-			else:
-				Util.mesh(self, Util.box(Vector3(2.6, 0.12, 0.85)), Color(0.85, 0.35, 0.12), Vector3(0, 0.76, 0), 1.5)
+			pass
 		_:
 			if Game.PRODUTORAS.has(kind):
 				Modelos.add(self, "sobrevivencia/box-large", 2.6, Vector3(-1.6, 0, -1.3), 0.3)
@@ -244,10 +257,9 @@ func _montar_laco() -> void:
 	base_color = Color(0.62, 0.5, 0.32)
 	spikes = Node3D.new()
 	add_child(spikes)
-	body_mesh = Util.mesh(spikes, Util.cyl(0.75, 0.75, 0.04, 20), base_color, Vector3(0, 0.03, 0))
-	Util.mesh(spikes, Util.cyl(0.62, 0.62, 0.05, 20), Color(0.28, 0.22, 0.14), Vector3(0, 0.035, 0))
-	Util.mesh(spikes, Util.cyl(0.05, 0.07, 0.6, 6), Color(0.45, 0.32, 0.2), Vector3(0.85, 0.3, 0))
-	Util.mesh(spikes, Util.cyl(0.03, 0.03, 0.9, 4), base_color, Vector3(0.82, 0.05, 0), 0.0).rotation_degrees = Vector3(0, 0, 80)
+	# laço de corda com estaca e sininho (assets/modelos/tripo/vil_laco.glb)
+	var laco := Tripo.objeto(spikes, "vil_laco", Vector3(1.7, 0, 0))
+	body_mesh = Modelos.malha(laco)
 
 
 func _laco_process() -> void:
@@ -329,7 +341,7 @@ func _physics_process(delta: float) -> void:
 
 func _shoot(target: Node3D) -> void:
 	var bolt := Util.mesh(main, Util.sphere(0.2), Color(1.0, 0.55, 0.2), Vector3.ZERO, 4.0)
-	bolt.global_position = global_position + Vector3(0, 3.35, 0)
+	bolt.global_position = global_position + Vector3(0, topo, 0)
 	var tw := bolt.create_tween()
 	tw.tween_property(bolt, "global_position", target.global_position + Vector3(0, 1.0, 0), 0.18)
 	tw.tween_callback(_bolt_hit.bind(bolt, target))
@@ -349,7 +361,7 @@ func extinguish(seconds: float) -> void:
 	extinguished_left = seconds
 	flame.visible = false
 	flame_light.visible = false
-	Fx.smoke(global_position + Vector3(0, 3.3, 0), 0.6)
+	Fx.smoke(global_position + Vector3(0, topo, 0), 0.6)
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:

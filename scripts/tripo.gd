@@ -60,6 +60,36 @@ static func personagem(parent: Node3D, arquivo: String, altura: float) -> Node3D
 	return n
 
 
+## Coloca o objeto `arquivo` (sem ".glb", sem esqueleto) em `parent`, apoiado no chão e centrado.
+## `tam` é o tamanho final em metros (largura, altura, fundo); um eixo com 0 segue a escala da altura.
+## `giro` gira em volta de Y (o Tripo entrega a frente do objeto virada para +Z).
+## Guarda a altura final em meta "altura", para pôr chamas e luzes no topo.
+static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 0.0) -> Node3D:
+	var n: Node3D = load(RAIZ + "tripo/" + arquivo + ".glb").instantiate()
+	parent.add_child(n)
+	var mi := _malha(n)
+	var caixa := AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE)
+	if mi != null:
+		caixa = mi.get_aabb()
+		var base := mi.get_active_material(0) as StandardMaterial3D
+		if base != null:
+			var m := base.duplicate() as StandardMaterial3D
+			m.metallic = 0.0
+			m.metallic_texture = null
+			m.roughness = 0.85
+			m.roughness_texture = null
+			mi.material_override = m
+	var t := caixa.size
+	var ey := tam.y / maxf(t.y, 0.001) if tam.y > 0.0 else (tam.x / maxf(t.x, 0.001) if tam.x > 0.0 else tam.z / maxf(t.z, 0.001))
+	var esc := Vector3(tam.x / maxf(t.x, 0.001) if tam.x > 0.0 else ey, ey, tam.z / maxf(t.z, 0.001) if tam.z > 0.0 else ey)
+	n.scale = esc
+	n.rotation.y = giro
+	var meio := caixa.get_center() * esc
+	n.position = Vector3(-meio.x, -caixa.position.y * esc.y, -meio.z).rotated(Vector3.UP, giro)
+	n.set_meta("altura", t.y * esc.y)
+	return n
+
+
 static func _malha(n: Node) -> MeshInstance3D:
 	if n is MeshInstance3D:
 		return n

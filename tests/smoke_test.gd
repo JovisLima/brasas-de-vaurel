@@ -2040,14 +2040,16 @@ func _run() -> void:
 	var nv_sino: int = sino.level
 	sino.level = 3
 	sino.mostrar_nivel()
-	check(sino.enfeites.get_child_count() >= 5, "o sino nível 3 mostra braseiros, estandartes e coroa")
+	check(String(sino.modelo.get_meta("arquivo", "")) == "vil_sino_n3", "o sino nível 3 usa o modelo do nível 3")
 	sino.level = 1
 	sino.mostrar_nivel()
 	await wait(0.05)
-	check(sino.enfeites.get_child_count() == 0, "o sino volta a ficar sem enfeites no nível 1")
+	check(String(sino.modelo.get_meta("arquivo", "")) == "vil_sino_n1", "o sino volta ao modelo do nível 1")
 	sino.level = nv_sino
 	sino.mostrar_nivel()
 	var um_portao = main.get_tree().get_nodes_in_group("portoes")[0]
+	um_portao.set_level(1, true)
+	await wait(0.05)
 	var filhos_n1: int = um_portao.visual.get_child_count()
 	um_portao.set_level(3, true)
 	await wait(0.05)

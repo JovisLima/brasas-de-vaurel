@@ -3,6 +3,7 @@ extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 
 var kind := "forja"
 var hit_radius := 1.2
@@ -55,8 +56,9 @@ func _ready() -> void:
 		add_to_group("bases_torre")
 		hit_radius = 1.0
 		collision_layer = 0
-		Util.mesh(self, Util.cyl(1.1, 1.2, 0.18, 8), Color(0.5, 0.48, 0.45), Vector3(0, 0.09, 0))
-		Modelos.add(self, "castelo/flag", 1.6, Vector3(0.8, 0.15, 0.0))
+		# alicerce redondo de pedra do Tripo (assets/modelos/tripo/vil_base_torre.glb)
+		Tripo.objeto(self, "vil_base_torre", Vector3(2.4, 0.55, 2.4))
+		Modelos.add(self, "castelo/flag", 1.6, Vector3(0.9, 0.5, 0.0))
 	else:
 		shape.size = Vector3(1.2, 2.4, 1.2)
 		Util.collider(self, shape, Vector3(0, 1.2, 0))

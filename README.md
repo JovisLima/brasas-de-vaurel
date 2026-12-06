@@ -867,3 +867,10 @@ Ainda não tem: coop online e música.
 - A casa que o jogador ergue (antes "Cabana de Tábuas", agora "Casa Pequena") usa o modelo do Tripo `assets/modelos/tripo/vil_casa_pequena.glb`. O arquivo original tinha 10,8 MB com texturas 4K; ficou com 3 MB (texturas 2K, sem a textura de metal/rugosidade, que deixava o visual menos pintado). A malha tem 53,6 mil triângulos e a Godot gera versões mais leves para longe (LOD) ao importar.
 - Lote de NPCs do Tripo: Ivo (refeito), Nena, Mestra Ilda, Pipa, Tobias (corpo + pernas-de-pau), vigias (recruta nos níveis 1 e 2, Guarda do Sino no 3, com a lança presa na mão do esqueleto do Tripo) e a Voz do Poço (poço + criança de névoa flutuando). Alturas: Ivo 2,15 m, Tobias 1,9 m sobre pernas de 2,2 m, vigias 1,8 m, Nena 1,75 m, Ilda 1,65 m, Pipa 1,35 m, criança 1,0 m. `Tripo.personagem` centraliza o modelo na base. Pipa veio sem esqueleto e fica parada.
 - Segundo lote de NPCs do Tripo: vigia veterano (nível 2 da torre), os resgatados Fia (1,6 m), Quim (1,85 m), Tito (1,6 m) e Bia (1,7 m), e os 6 moradores com rotina, que andam com as animações reaproveitadas: Odete 1,6 m, Bento 1,8 m, Lia 1,65 m, Zeca 1,85 m, Rosa 1,7 m e Joca (criança) 1,25 m.
+- Construções da vila do Tripo (`Tripo.objeto(no, "arquivo", tamanho, giro)` apoia o objeto no chão e o centraliza; um eixo com 0 segue a escala da altura):
+  - Sino-Brasa com um modelo por nível (`vil_sino_n1..n3`, 5,0 / 5,4 / 5,8 m); o reforjado continua acendendo o metal.
+  - Torre-brasa com um modelo por nível (`vil_torre_n1..n3`, 5,0 / 5,6 / 6,4 m); a chama, a luz e o tiro saem do braseiro de cada modelo.
+  - Muralha com um trecho por nível (`vil_muro_n1..n3`, paliçada, pedra com passarela, pedra com ameias), também no muro que o jogador ergue, e um pilar com braseiro (`vil_muro_pilar`) a cada seis trechos.
+  - Portão (`vil_portao`, 11 × 6 m): torres e arco ficam de pé quando o portão cai; só as folhas, que abrem no arco, quebram. As laterais de pedra têm colisão.
+  - Base de torre vazia (`vil_base_torre`) e laço do Caçador (`vil_laco`).
+  - Fotos: `godot --path . --rendering-driver opengl3 res://tests/fotos_tripo.tscn -- <pasta> vila`.

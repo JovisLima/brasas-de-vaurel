@@ -50,6 +50,12 @@ func _run() -> void:
 	main.hud.show_message("", 0.01)
 	main.is_night = false
 	main.phase_left = main.duracao_dia() * 0.35
+	if OS.get_cmdline_user_args().has("vila"):
+		# só as construções da vila: godot ... res://tests/fotos_tripo.tscn -- <pasta> vila
+		await espera(1.0)
+		await _vila()
+		get_tree().quit()
+		return
 	var ivo: Node3D = main.ivo
 	var frente: Vector3 = -ivo.global_basis.z
 	frente.y = 0
@@ -106,6 +112,7 @@ func _run() -> void:
 	await _npcs(Vector3(-6, 0, 33), Vector3(0, 0, 1), Vector3(1, 0, 0))
 	await _npcs2(Vector3(-6, 0, 33), Vector3(0, 0, 1), Vector3(1, 0, 0))
 	await _casa()
+	await _vila()
 	await _enfumado(c + frente * 16.0, frente, lado)
 	get_tree().quit()
 
@@ -341,6 +348,80 @@ func _casa() -> void:
 	await foto("casa_04_camera_do_jogo")
 	main.hud.visible = false
 	main.camera_foto = true
+
+
+## Construções da vila do Tripo nos três níveis: Sino-Brasa, portão, muralha com pilar, torres-brasa
+## nas bases, a base vazia e o laço do Caçador, com gente do lado para comparar o tamanho.
+func _vila() -> void:
+	var p = main.player
+	main.hud.visible = false
+	main.camera_foto = true
+	var sino: Node3D = main.bell
+	var sp: Vector3 = sino.global_position
+	sp.y = 0.0
+	var g: Vector3 = main.get_tree().get_nodes_in_group("portoes")[0].global_position
+	g.y = 0.0
+	var fora: Vector3 = g.normalized()
+	var lado := fora.cross(Vector3.UP).normalized()
+	# gente para comparar: Nena (1,75 m) ao pé do sino e no portão
+	var r1 := Node3D.new()
+	main.add_child(r1)
+	r1.global_position = sp + Vector3(1.6, 0, 3.4)
+	Tripo.personagem(r1, "npc_nena", 1.75)
+	var r2 := Node3D.new()
+	main.add_child(r2)
+	r2.global_position = g - fora * 3.0 + lado * 0.6
+	r2.rotation.y = Util_yaw(-fora)
+	Tripo.personagem(r2, "npc_ivo", 2.15)
+	# base vazia: a primeira foto antes das torres
+	p.global_position = g - fora * 6.0 - lado * 1.5 + Vector3(0, 1, 0)
+	cam(g - fora * 12.0 - lado * 7.0 + Vector3(0, 9.0, 0), g - fora * 1.5 + Vector3(0, 1.5, 0))
+	await espera(1.0)
+	await foto("vila_00_portao_e_bases_vazias")
+	var torres := []
+	for b in main.get_tree().get_nodes_in_group("bases_torre"):
+		if Util_dist(b.global_position, g) < 9.0:
+			main.try_build("torre", b.global_position, fora, null, true)
+	main._refresh_bases()
+	main.try_build("laco", g - fora * 5.0 + lado * 2.5, fora, null, true)
+	for n in [1, 2, 3]:
+		sino.level = n
+		sino.mostrar_nivel()
+		main._set_muralha(n)
+		main.set_torres(n)
+		for s in main.get_tree().get_nodes_in_group("structures"):
+			s.aplicar_nivel()
+		await espera(0.6)
+		cam(sp + Vector3(5.5, 4.0, 11.0), sp + Vector3(0, 2.4, 0))
+		await espera(0.3)
+		await foto("vila_%d1_sino_nivel_%d" % [n, n])
+		cam(g - fora * 12.0 - lado * 7.0 + Vector3(0, 9.0, 0), g - fora * 1.5 + Vector3(0, 1.5, 0))
+		await espera(0.3)
+		await foto("vila_%d2_portao_torres_nivel_%d" % [n, n])
+		cam(g + fora * 12.0 - lado * 9.0 + Vector3(0, 6.0, 0), g - lado * 6.0 + Vector3(0, 1.5, 0))
+		await espera(0.3)
+		await foto("vila_%d3_muralha_de_fora_nivel_%d" % [n, n])
+	# vista de cima: sino, casas e muralha juntos
+	cam(sp + fora * 4.0 + Vector3(0, 34.0, 0) - lado * 22.0, sp + fora * 12.0)
+	await espera(0.3)
+	await foto("vila_40_de_cima")
+	# na câmera do jogo, perto do portão
+	p.global_position = g - fora * 5.5 + lado * 1.0 + Vector3(0, 1, 0)
+	main.camera_foto = false
+	main.hud.visible = true
+	await espera(1.5)
+	await foto("vila_41_camera_do_jogo_portao")
+	p.global_position = sp + Vector3(0, 1, 5.0)
+	await espera(1.5)
+	await foto("vila_42_camera_do_jogo_sino")
+	main.hud.visible = false
+	main.camera_foto = true
+	r1.queue_free()
+	r2.queue_free()
+
+
+func Util_dist(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 func Util_yaw(dir: Vector3) -> float:
