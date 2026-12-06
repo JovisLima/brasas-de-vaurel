@@ -108,6 +108,15 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.71: material da página da Steam
+
+- `tests/steam_vitrine.tscn` gera 7 capturas de jogo em 1920x1080 e as cápsulas nos tamanhos da Steam:
+  - capa 920x430, pequena 462x174, principal 1232x706 e vertical 748x896;
+  - biblioteca: capa 600x900, cabeçalho 920x430, herói 3840x1240 (sem texto) e logo 1280x720 com fundo transparente.
+  - Rode com xvfb em 1920x1080. A opção `--so-capsulas` refaz só as cápsulas.
+- `tests/trailer_steam.tscn` é um trailer de cerca de 55 s gravado pelo Movie Maker da Godot, com imagem e som do jogo. Para 1920x1080, crie um `override.cfg` com `window/size/viewport_width=1920` e `viewport_height=1080` antes de gravar. Os comandos estão no topo do script.
+- O material gerado fica fora do repositório, em `/mnt/project-files/steam/` (ver `LEIA.md` lá).
+
 ## Protótipo 0.70: Eco-de-Pedra, Vulto, Asa-Fuligem e Chuva de Brasas
 
 - **Eco-de-Pedra**, colosso novo da Garganta dos Ecos (o cânion, que não tinha chefe), na **noite 10**. Ele arremessa pedregulhos em quem está por perto: um círculo escuro com borda vermelha marca onde cada um vai cair. De tempos em tempos para e puxa o ar para o **Rugido-Eco**: o chão escurece até onde a onda chega. Um golpe nas costas durante a carga interrompe o rugido e o deixa tonto e exposto (dano em dobro). Se ninguém interromper, a onda fere e atrasa todos dentro do círculo. Na fase 2 tudo vem mais rápido.
