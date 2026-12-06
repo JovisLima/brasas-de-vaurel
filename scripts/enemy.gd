@@ -187,6 +187,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if main != null and main.relevo != null and not main.masmorra.dentro(global_position) and Vector2(global_position.x, global_position.z).length() < main.MAPA_RAIO - 0.5:
+		var h_chao: float = main.altura(global_position)
+		if global_position.y < h_chao - 0.4:
+			global_position.y = h_chao + 0.1
+			velocity.y = 0.0
 	if kind == "boneco":
 		# se recompõe sozinho depois de um tempo sem apanhar
 		retarget_cd -= delta
@@ -197,7 +202,7 @@ func _physics_process(delta: float) -> void:
 	lento_left -= delta
 	if kind == "asa":
 		_asa_t += delta
-		velocity.y = (ASA_ALTURA + sin(_asa_t * 3.0) * 0.3 - global_position.y) * 4.0
+		velocity.y = (_chao() + ASA_ALTURA + sin(_asa_t * 3.0) * 0.3 - global_position.y) * 4.0
 	elif is_on_floor():
 		velocity.y = -0.5
 	else:
@@ -242,6 +247,8 @@ func _physics_process(delta: float) -> void:
 		if eh_portao:
 			onde = target.ponto_de_ataque(global_position)
 		var caminho := onde if is_colossus or is_guard or eh_portao or kind == "asa" else _rota(onde)
+		if not is_colossus and kind != "asa":
+			caminho = _subida(caminho)
 		var to := caminho - global_position
 		to.y = 0.0
 		var dist := to.length()
@@ -290,7 +297,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		stuck_time = 0.0
 
-	if global_position.y < -14.0 and not (main != null and main.masmorra.dentro(global_position)):
+	if global_position.y < _chao() - 14.0 and not (main != null and main.masmorra.dentro(global_position)):
 		_remove()
 
 
@@ -382,6 +389,40 @@ func _so_muro(n) -> bool:
 	if n.is_in_group("muralha"):
 		return not n.portao
 	return n.is_in_group("structures") and n.kind == "muro"
+
+
+## Altura do chão debaixo de mim (0 sem o mapa).
+func _chao() -> float:
+	return main.altura(global_position) if main != null and main.has_method("altura") else 0.0
+
+
+## A vila fica no alto do penhasco: quem está embaixo e quer chegar lá em cima (ou o contrário)
+## vai primeiro até a rampa (ou a passarela) mais perto e sobe por ela.
+func _subida(dest: Vector3) -> Vector3:
+	if main == null or main.relevo == null or (main.masmorra != null and main.masmorra.dentro(global_position)):
+		return dest
+	var eu_alto: bool = main.relevo.no_alto(global_position)
+	if eu_alto == main.relevo.no_alto(dest):
+		return dest
+	var melhor = null
+	var melhor_d := INF
+	for r in main.relevo.rampas:
+		var d := Util.flat_dist(global_position, r["pe"] if not eu_alto else r["topo"])
+		# perto da reta da rampa conta como já estar nela
+		var a := Vector2(r["topo"].x, r["topo"].z)
+		var b := Vector2(r["pe"].x, r["pe"].z)
+		var q := Vector2(global_position.x, global_position.z)
+		var ab := b - a
+		var u := clampf((q - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		if q.distance_to(a + ab * u) < 3.0:
+			return r["topo"] if not eu_alto else r["pe"]
+		d += Util.flat_dist(dest, r["topo"] if not eu_alto else r["pe"]) * 0.5
+		if d < melhor_d:
+			melhor_d = d
+			melhor = r
+	if melhor == null:
+		return dest
+	return melhor["pe"] if not eu_alto else melhor["topo"]
 
 
 func _dentro_da_vila(p: Vector3) -> bool:

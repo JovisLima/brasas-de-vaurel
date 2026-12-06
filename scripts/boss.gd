@@ -130,9 +130,9 @@ func _pick_target() -> Node3D:
 
 ## Avança no caminho; se cair na névoa, sobe de novo no próximo ponto.
 func _seguir_rota() -> void:
-	if global_position.y < -8.0:
+	if global_position.y < main.altura(global_position) - 8.0:
 		var volta: Vector3 = rota[0] if not rota.is_empty() else main.bell.global_position + Vector3(0, 0, 8)
-		global_position = volta + Vector3(0, 0.5, 0)
+		global_position = Vector3(volta.x, main.altura(volta) + 0.5, volta.z)
 		velocity = Vector3.ZERO
 		quedas += 1
 		Fx.smoke(global_position + Vector3(0, 2.0, 0), 3.0)

@@ -518,9 +518,9 @@ func _run() -> void:
 	check(main.guards.size() >= 10, "acampamentos com guardas")
 	var a := deg_to_rad(45.0)
 	var dir := Vector3(cos(a), 0, sin(a))
-	p.global_position = dir * 70.0 + Vector3(0, 1, 0)
+	p.global_position = dir * 70.0 + Vector3(0, main.altura(dir * 70.0) + 1.0, 0)
 	await wait(0.5)
-	check(p.global_position.y > -1.0, "a terra é contínua entre a vila e as regiões")
+	check(p.global_position.y > main.altura(p.global_position) - 1.0, "a terra é contínua entre a vila e as regiões")
 	check(main.plateau_at(p.global_position) != null and main.plateau_at(p.global_position)["nome"] == "Bosque Alto", "a trilha do nordeste leva ao Bosque Alto")
 	check(main.plateau_at(Vector3(main.MAPA_RAIO + 5.0, 0, 0)) == null and main.plateau_at(main.lagos[0][0]) == null, "fora do mapa e dentro do lago não é chão")
 	check(not main.try_build("muro", main.lagos[0][0], Vector3.FORWARD, p, true), "não dá para construir na água")
@@ -1785,6 +1785,8 @@ func _run() -> void:
 	await wait(0.1)
 	check(main.day == 23 and main.is_night and is_instance_valid(main.colossus) and main.colossus.kind == "carapacu", "noite 23 traz um colosso do rodízio")
 	# salvar no meio da noite e continuar de onde parou
+	# a Caravana do Sal parada, para a emboscada dela não somar Enfumados no meio da contagem
+	main.caravana.parar()
 	main._make_enemy("enfumado", Vector3(5, 0.3, 40))
 	p.global_position = Vector3(7, 1, 9)
 	main.phase_left = 42.0
@@ -1796,6 +1798,9 @@ func _run() -> void:
 	check(main._salvar_meio_se_der(), "salva no meio da noite")
 	var meio = Save.load_season()
 	check(meio is Dictionary and bool(meio.get("meio", false)) and meio["inimigos"].size() == n_meio and not meio["colosso"].is_empty(), "salvamento do meio guarda inimigos e colosso")
+	# sem novas levas nem fila enquanto troca (senão um Enfumado novo entra na contagem)
+	main.spawn_queue = 0
+	main.levas = []
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if not e.is_guard:
 			e.queue_free()
@@ -1807,7 +1812,7 @@ func _run() -> void:
 	main._aplicar_meio(meio)
 	check(main.is_night and absf(main.phase_left - 42.0) < 0.5 and Util_dist(p.global_position, Vector3(7, 0, 9)) < 0.5, "continuar volta à mesma hora da noite e ao mesmo lugar")
 	check(is_instance_valid(main.colossus) and main.colossus.kind == "carapacu" and absf(main.colossus.health - vida_meio) < 1.0, "colosso volta com a vida que tinha")
-	check(contar_meio.call() == n_meio, "Enfumados vivos voltam (%d)" % n_meio)
+	check(contar_meio.call() == n_meio, "Enfumados vivos voltam (%d → %d)" % [n_meio, contar_meio.call()])
 	check(var_to_str(main.missoes.foto()) == String(meio["missao"]), "pedido do dia volta igual (com posições)")
 	# minimapa com névoa de guerra
 	var mm = main.hud.minimapa
@@ -1964,9 +1969,9 @@ func _run() -> void:
 	check(Util_dist(asa_pos, Vector3.ZERO) < main.MURO_RAIO - 2.0 and asa_pos.y > 1.2, "Asa-Fuligem voa por cima da muralha até o Sino (a %d m, altura %.1f)" % [int(Util_dist(asa_pos, Vector3.ZERO)), asa_pos.y])
 	if is_instance_valid(asa):
 		asa.take_hit(999.0, null)
-	p.global_position = Vector3(0, 1, 60)
+	p.global_position = Vector3(22, 1, 60)
 	p.facing = Vector3(0, 0, 1)
-	var vul = main._make_enemy("vulto", Vector3(0, 0.5, 70))
+	var vul = main._make_enemy("vulto", Vector3(22, 0.5, 70))
 	await wait(0.1)
 	vul.target = p
 	vul.retarget_cd = 99.0

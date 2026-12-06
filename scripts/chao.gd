@@ -12,6 +12,8 @@ const METROS := 11.0
 
 static var _material: ShaderMaterial
 static var _trilha: StandardMaterial3D
+static var _agua: ShaderMaterial
+static var _paredao: StandardMaterial3D
 
 
 ## Pesos das 8 camadas num ponto: os mesmos vizinhos e a mesma suavidade da cor do chão.
@@ -20,8 +22,9 @@ static func pesos(main, p: Vector3) -> PackedFloat32Array:
 	w.resize(8)
 	var dists: Array = []
 	var dmin := INF
+	var pw: Vector3 = main.relevo.torcer(p) if main.relevo != null else p
 	for i in range(1, main.plateaus.size()):
-		var d: float = Util.flat_dist(p, main.plateaus[i]["centro"])
+		var d: float = Util.flat_dist(pw, main.plateaus[i]["centro"])
 		dists.append(d)
 		dmin = minf(dmin, d)
 	var total := 0.0
@@ -71,8 +74,33 @@ static func material_trilha() -> StandardMaterial3D:
 	_trilha.uv1_world_triplanar = true
 	_trilha.uv1_scale = Vector3.ONE / 7.0
 	_trilha.roughness = 0.95
+	_trilha.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_trilha.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return _trilha
+
+
+## Água dos lagos e riachos: ondinhas que andam, brilho do céu e espuma na beira (agua.gdshader).
+static func material_agua() -> ShaderMaterial:
+	if _agua != null:
+		return _agua
+	_agua = ShaderMaterial.new()
+	_agua.shader = load("res://scripts/agua.gdshader")
+	return _agua
+
+
+## Paredão de rocha da beira do mapa (desce até o mar de névoa).
+static func material_paredao() -> StandardMaterial3D:
+	if _paredao != null:
+		return _paredao
+	_paredao = StandardMaterial3D.new()
+	_paredao.albedo_texture = _textura("res://assets/texturas/chao/pedreira.jpg")
+	_paredao.albedo_color = Color(0.78, 0.68, 0.6)
+	_paredao.uv1_triplanar = true
+	_paredao.uv1_world_triplanar = true
+	_paredao.uv1_scale = Vector3.ONE / 14.0
+	_paredao.roughness = 1.0
+	_paredao.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _paredao
 
 
 ## Textura com mipmaps (o import padrão não gera), para não chiar de longe.

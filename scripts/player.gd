@@ -231,6 +231,7 @@ func _physics_process(delta: float) -> void:
 	if remoto:
 		_processo_remoto(delta)
 		return
+	_acima_do_chao()
 	if dead:
 		# no convidado quem decide a volta é o anfitrião (chega na fotografia)
 		if not Rede.cliente():
@@ -291,7 +292,7 @@ func _physics_process(delta: float) -> void:
 	if mist_left > 0.0:
 		# Andarilho: corre sobre a névoa, sem cair
 		mist_left -= delta
-		velocity.y = (0.05 - global_position.y) * 10.0
+		velocity.y = (main.altura(global_position) + 0.05 - global_position.y) * 10.0
 		if mist_left <= 0.0 and is_instance_valid(mist_trail):
 			mist_trail.emitting = false
 	elif is_on_floor():
@@ -349,7 +350,7 @@ func _physics_process(delta: float) -> void:
 				main.hud.toast("Só o Armadilheiro monta armadilhas.")
 
 	# caiu da beira do mapa na névoa
-	if global_position.y < -10.0 and not main.masmorra.dentro(global_position):
+	if global_position.y < main.altura(global_position) - 10.0 and not main.masmorra.dentro(global_position):
 		global_position = spawn_point
 		velocity = Vector3.ZERO
 		if Rede.cliente():
@@ -1072,3 +1073,16 @@ func _respawn() -> void:
 	global_position = spawn_point
 	alvo_pos = spawn_point
 	velocity = Vector3.ZERO
+
+
+## Depois de um teleporte (renascer, voltar da Fenda, salvamento) o ponto pode ter ficado abaixo do
+## relevo: sobe para cima do chão. Fora da beira do mapa não há chão, então não mexe.
+func _acima_do_chao() -> void:
+	if main == null or main.relevo == null or main.masmorra.dentro(global_position):
+		return
+	if Vector2(global_position.x, global_position.z).length() > main.MAPA_RAIO - 0.5:
+		return
+	var h: float = main.altura(global_position)
+	if global_position.y < h - 0.4:
+		global_position.y = h + 0.1
+		velocity.y = 0.0

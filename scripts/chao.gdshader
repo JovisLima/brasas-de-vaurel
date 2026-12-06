@@ -1,5 +1,6 @@
 // Chão dos biomas: oito texturas pintadas, misturadas pelo peso de cada vértice.
-// COLOR = pesos 0–3, CUSTOM0 = pesos 4–7, CUSTOM1.x = brilho (manchas), CUSTOM1.y = terra seca da beira.
+// COLOR = pesos 0–3, CUSTOM0 = pesos 4–7, CUSTOM1.x = brilho (manchas), CUSTOM1.y = terra seca da beira,
+// CUSTOM1.z = encosta íngreme (vira rocha, lida de lado para não esticar).
 shader_type spatial;
 render_mode cull_disabled;
 
@@ -18,13 +19,13 @@ uniform vec3 terra_seca : source_color = vec3(0.45, 0.38, 0.31);
 varying vec3 mundo;
 varying vec4 w0;
 varying vec4 w1;
-varying vec2 extra;
+varying vec3 extra;
 
 void vertex() {
 	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	w0 = COLOR;
 	w1 = CUSTOM0;
-	extra = CUSTOM1.xy;
+	extra = CUSTOM1.xyz;
 }
 
 // Duas leituras (uma girada e maior) misturadas por ruído: a repetição some.
@@ -58,6 +59,14 @@ void fragment() {
 	float cinza = dot(cor, vec3(0.299, 0.587, 0.114));
 	cor = mix(vec3(cinza), cor, 0.82 - 0.25 * w1.b);
 	cor *= 0.84 * extra.x;
+	// encostas íngremes: rocha da Pedreira, projetada de lado, com veios horizontais mais escuros
+	if (extra.z > 0.01) {
+		vec2 uvl = vec2(mundo.x + mundo.z, mundo.y * 1.3) * escala * 1.6;
+		vec3 rocha = textureGrad(t2, uvl, dFdx(uvl), dFdy(uvl)).rgb;
+		float veio = 0.82 + 0.18 * sin(mundo.y * 2.3 + texture(ruido, mundo.xz * 0.03).r * 6.0);
+		rocha = mix(vec3(dot(rocha, vec3(0.299, 0.587, 0.114))), rocha, 0.6) * vec3(0.92, 0.84, 0.78) * veio * 0.9;
+		cor = mix(cor, rocha, extra.z);
+	}
 	cor = mix(cor, terra_seca, extra.y);
 	ALBEDO = cor;
 	ROUGHNESS = 0.95;
