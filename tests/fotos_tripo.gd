@@ -1,4 +1,4 @@
-## Fotos dos modelos do Tripo no jogo (Ivo e Enfumado). Precisa de tela ou xvfb:
+## Fotos dos modelos do Tripo no jogo (Ivo, Enfumado e casa pequena). Precisa de tela ou xvfb:
 ## godot --path . --rendering-driver opengl3 res://tests/fotos_tripo.tscn -- <pasta de saída>
 ## Não grava nada na conta do jogador: usa arquivos de salvamento próprios.
 extends Node
@@ -103,6 +103,7 @@ func _run() -> void:
 		await foto("ivo_05_animacoes_%d" % (k + 1))
 	for n in nos:
 		n.get_parent().queue_free()
+	await _casa()
 	await _enfumado(c + frente * 16.0, frente, lado)
 	get_tree().quit()
 
@@ -171,6 +172,41 @@ func _enfumado(centro: Vector3, frente: Vector3, lado: Vector3) -> void:
 	await foto("enfumado_05_bando_de_noite")
 	await espera(0.7)
 	await foto("enfumado_06_bando_atacando")
+
+
+func _casa() -> void:
+	var p = main.player
+	Game.add("madeira", 100)
+	Game.add("pedra", 100)
+	var cp := Vector3(-9, 0, 25)
+	main.casas.executar(1, "casa", ["cabana", cp, 0.4])
+	# a cabana antiga ao lado, para comparar
+	var velha := Node3D.new()
+	main.add_child(velha)
+	velha.global_position = cp + Vector3(-6.5, 0, 0)
+	velha.rotation.y = 0.4
+	for pc in [["sobrevivencia/structure-floor", 7.0, 0.0], ["sobrevivencia/structure", 7.0, 0.1], ["sobrevivencia/structure-roof", 7.0, 3.6]]:
+		Modelos.add(velha, pc[0], float(pc[1]), Vector3(0, float(pc[2]), 0))
+	main.hud.visible = false
+	main.camera_foto = true
+	p.global_position = cp + Vector3(2.5, 1, 5)
+	cam(cp + Vector3(-1.5, 6.5, 13), cp + Vector3(-3.0, 1.8, 0))
+	await espera(1.0)
+	await foto("casa_01_nova_e_antiga")
+	velha.queue_free()
+	cam(cp + Vector3(4, 3.5, 8), cp + Vector3(0, 2.2, 0))
+	await espera(0.4)
+	await foto("casa_02_de_perto")
+	cam(cp + Vector3(-5, 4, -7), cp + Vector3(0, 2.2, 0))
+	await espera(0.4)
+	await foto("casa_03_de_tras")
+	# na câmera do jogo, com o jogador na porta
+	main.camera_foto = false
+	main.hud.visible = true
+	await espera(1.5)
+	await foto("casa_04_camera_do_jogo")
+	main.hud.visible = false
+	main.camera_foto = true
 
 
 func Util_yaw(dir: Vector3) -> float:

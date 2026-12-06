@@ -864,3 +864,4 @@ Ainda não tem: coop online e música.
 - Guia de estilo e os 186 prompts: `arte-tripo/` nos arquivos do projeto.
 - Fotos: `tests/fotos_tripo.tscn`.
 - O Enfumado comum usa o modelo do Tripo (`assets/modelos/tripo/ini_enfumado.glb`, sem esqueleto). Ele flutua sobre a cauda de fumaça, balança, ondula e golpeia com as garras por código: o movimento fica em `scripts/enfumado.gdshader` e o estado (parado, andar, atacar, dano) em `scripts/enfumado_visual.gd`, que responde a `Modelos.tocar_monstro()` e por isso funciona igual no coop. Solta fumaça pela base.
+- A casa que o jogador ergue (antes "Cabana de Tábuas", agora "Casa Pequena") usa o modelo do Tripo `assets/modelos/tripo/vil_casa_pequena.glb`. O arquivo original tinha 10,8 MB com texturas 4K; ficou com 3 MB (texturas 2K, sem a textura de metal/rugosidade, que deixava o visual menos pintado). A malha tem 53,6 mil triângulos e a Godot gera versões mais leves para longe (LOD) ao importar.
