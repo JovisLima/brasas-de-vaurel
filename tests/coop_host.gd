@@ -78,6 +78,7 @@ func _run() -> void:
 	main._material_do_chefe("carapacu")
 	Game.add("madeira", 20)
 	Game.add("sal", 10)
+	Game.add("pele_neve", 3)
 	check(c.talento_pontos == 1 and main.player.talento_pontos == 1, "ponto de talento para o anfitrião e o convidado")
 	await wait(0.5)
 	var brasa0 := int(Game.stock["brasa"])

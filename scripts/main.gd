@@ -4368,6 +4368,10 @@ func assinatura_mundo() -> String:
 		soma += r.global_position
 	for c in chests:
 		soma += c.global_position * 3.0
+	# pilares, peças, portais e acampamentos sorteados: iguais no anfitrião e no convidado
+	if exploracao != null:
+		for q in exploracao.pontos_ocupados():
+			soma += q * 0.5
 	return "%.1f;%.1f" % [soma.x, soma.z]
 
 

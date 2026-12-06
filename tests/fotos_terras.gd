@@ -177,7 +177,7 @@ func _run() -> void:
 	# 7. animais
 	var vistos := {}
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e.bicho == "" or vistos.has(e.kind):
+		if not is_instance_valid(e) or e.bicho == "" or vistos.has(e.kind):
 			continue
 		vistos[e.kind] = true
 		var ep: Vector3 = e.global_position
