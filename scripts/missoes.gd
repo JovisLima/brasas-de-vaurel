@@ -8,6 +8,7 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 
 const QUADRO_POS := Vector3(10.5, 0, 3.0)
 ## Quem pede (os moradores resgatados entram na lista quando chegam à vila).
@@ -36,27 +37,9 @@ func _ready() -> void:
 	main.add_child(quadro)
 	quadro.global_position = QUADRO_POS
 	quadro.rotation.y = -1.4
-	Modelos.add(quadro, "sobrevivencia/signpost-single", 2.2)
-	var tabua := MeshInstance3D.new()
-	var bx := BoxMesh.new()
-	bx.size = Vector3(1.3, 0.9, 0.08)
-	tabua.mesh = bx
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.55, 0.4, 0.25)
-	tabua.material_override = m
-	quadro.add_child(tabua)
-	tabua.position = Vector3(0, 1.35, 0.12)
-	for i in 3:
-		var papel := MeshInstance3D.new()
-		var q := BoxMesh.new()
-		q.size = Vector3(0.3, 0.36, 0.02)
-		papel.mesh = q
-		var mp := StandardMaterial3D.new()
-		mp.albedo_color = Color(0.95, 0.9, 0.75)
-		papel.material_override = mp
-		quadro.add_child(papel)
-		papel.position = Vector3(-0.38 + i * 0.38, 1.38 + (0.06 if i == 1 else 0.0), 0.17)
-	Util.sign_label(quadro, "Quadro de Pedidos  (E)", Vector3(0, 2.3, 0))
+	# quadro de pedidos do Tripo (vil_quadro.glb): tábua com papéis pregados e telhadinho
+	Tripo.objeto(quadro, "vil_quadro", Vector3(0, 2.4, 0))
+	Util.sign_label(quadro, "Quadro de Pedidos  (E)", Vector3(0, 2.9, 0))
 
 
 func ativo() -> bool:

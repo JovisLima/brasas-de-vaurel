@@ -50,6 +50,12 @@ func _run() -> void:
 	main.hud.show_message("", 0.01)
 	main.is_night = false
 	main.phase_left = main.duracao_dia() * 0.35
+	if OS.get_cmdline_user_args().has("vila2"):
+		# casas, estações, produtoras e ponte: godot ... res://tests/fotos_tripo.tscn -- <pasta> vila2
+		await espera(1.0)
+		await _vila2()
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("natureza"):
 		# só árvores, rochas, sal e miudezas: godot ... res://tests/fotos_tripo.tscn -- <pasta> natureza
 		await espera(1.0)
@@ -499,6 +505,111 @@ func _natureza() -> void:
 		await espera(0.4)
 		await foto("nat_%d_beira_%s" % [n, reg["bioma"]])
 		n += 1
+
+
+## Segundo lote de construções do Tripo: casas, estações, quadros, curtume, banca, barracas, moinho,
+## serraria, pedreira e ponte, com gente do lado para comparar.
+func _vila2() -> void:
+	var p = main.player
+	main.hud.visible = false
+	main.camera_foto = true
+	main.bau_partida.visible = true
+	main.espelho.visible = true
+	# 1. centro da vila: forja com o Ivo, altar, quadro de renome, baú da partida e espelho
+	p.global_position = Vector3(0, 1, 7.5)
+	cam(Vector3(2, 9, 19), Vector3(0, 1, 0))
+	await espera(1.2)
+	await foto("vila2_01_centro")
+	cam(Vector3(10.5, 4.5, 4.5), Vector3(6.5, 1.2, -2.5))
+	await espera(0.4)
+	await foto("vila2_02_forja_e_ivo")
+	cam(Vector3(-7.5, 3.6, 3.5), Vector3(-6.5, 1.2, -3.0))
+	await espera(0.4)
+	await foto("vila2_03_altar")
+	cam(Vector3(0, 3.2, 10.5), Vector3(0, 0.8, 4.5))
+	await espera(0.4)
+	await foto("vila2_04_bau_e_espelho")
+	var n: Node3D = main.nena
+	cam(n.global_position + Vector3(-6.0, 5.0, 7.0), n.global_position + Vector3(0, 1.2, 0))
+	await espera(0.4)
+	await foto("vila2_05_nena_curtume")
+	var q: Node3D = main.missoes.quadro
+	cam(q.global_position + Vector3(4.0, 2.8, 3.0), q.global_position + Vector3(0, 1.3, 0))
+	await espera(0.4)
+	await foto("vila2_06_quadro_de_pedidos")
+	# 2. as casas lado a lado, com a Nena (1,75 m) e a Fia na banca
+	var base := Vector3(-30, 0, 50)
+	var nos := []
+	var x := 0.0
+	for k in ["barraca", "cabana", "casa_pequena", "casa_comprida", "casa_dupla", "torreta"]:
+		var r := Node3D.new()
+		main.add_child(r)
+		var raio: float = float(main.casas.MODELOS[k]["raio"])
+		x += raio
+		r.global_position = base + Vector3(x, 0, 0)
+		main.casas._montar_casa(r, k)
+		nos.append(r)
+		x += raio + 1.5
+	var gente := Node3D.new()
+	main.add_child(gente)
+	gente.global_position = base + Vector3(x * 0.5, 0, 5.0)
+	Tripo.personagem(gente, "npc_nena", 1.75)
+	nos.append(gente)
+	var NpcScript = load("res://scripts/npc.gd")
+	var fia = NpcScript.new()
+	fia.kind = "fia"
+	main.add_child(fia)
+	fia.global_position = base + Vector3(x + 3.0, 0, 3.0)
+	nos.append(fia)
+	p.global_position = base + Vector3(x * 0.5 - 2.0, 1, 6.0)
+	cam(base + Vector3(x * 0.5, 9.0, 24.0), base + Vector3(x * 0.5, 1.5, 0))
+	await espera(1.0)
+	await foto("vila2_10_casas")
+	cam(base + Vector3(x - 6.0, 4.0, 11.0), base + Vector3(x - 2.0, 1.6, 0))
+	await espera(0.4)
+	await foto("vila2_11_casas_de_perto")
+	cam(base + Vector3(x + 3.0, 3.0, 8.5), fia.global_position + Vector3(0, 1.2, -1.0))
+	await espera(0.4)
+	await foto("vila2_12_fia_banca")
+	# 3. serraria e pedreira
+	var SScript = load("res://scripts/structure.gd")
+	var b2 := base + Vector3(0, 0, -16)
+	for i in 2:
+		var st = SScript.new()
+		st.kind = ["serraria", "pedreira"][i]
+		st.main = main
+		main.add_child(st)
+		st.global_position = b2 + Vector3(i * 8.0, 0, 0)
+		nos.append(st)
+	var g2 := Node3D.new()
+	main.add_child(g2)
+	g2.global_position = b2 + Vector3(4.0, 0, 3.0)
+	Tripo.personagem(g2, "npc_ivo", 2.15)
+	nos.append(g2)
+	cam(b2 + Vector3(4.0, 6.0, 13.0), b2 + Vector3(4.0, 1.5, 0))
+	await espera(1.0)
+	await foto("vila2_13_serraria_e_pedreira")
+	# 4. barracas e moinho do acampamento da vila, e a ponte na saída do portão
+	cam(Vector3(-8, 7, 14), Vector3(-14, 2.5, 4))
+	await espera(0.4)
+	await foto("vila2_20_moinho_e_barraca")
+	var g: Vector3 = main.get_tree().get_nodes_in_group("portoes")[0].global_position
+	g.y = 0.0
+	var fora := g.normalized()
+	var lado := fora.cross(Vector3.UP)
+	cam(g + fora * 4.0 + lado * 12.0 + Vector3(0, 7.0, 0), g + fora * 11.0)
+	await espera(0.4)
+	await foto("vila2_21_ponte")
+	# 5. câmera do jogo no centro
+	main.camera_foto = false
+	main.hud.visible = true
+	p.global_position = Vector3(2.0, 1, 4.0)
+	await espera(1.5)
+	await foto("vila2_30_camera_do_jogo")
+	main.hud.visible = false
+	main.camera_foto = true
+	for no in nos:
+		no.queue_free()
 
 
 func Util_dist(a: Vector3, b: Vector3) -> float:

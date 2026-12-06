@@ -99,25 +99,17 @@ func _montar_produtora() -> void:
 	Util.mesh(self, Util.cyl(2.6, 2.6, 0.03, 20), Color(0.45, 0.35, 0.25), Vector3(0, 0.02, 0))
 	if kind == "serraria":
 		base_color = Color(0.55, 0.4, 0.25)
-		var banca := Modelos.add(self, "sobrevivencia/workbench", 5.0)
-		body_mesh = Modelos.malha(banca)
-		Modelos.add(self, "sobrevivencia/tree-log", 4.6, Vector3(-1.7, 0, 0.9), 0.4)
-		Modelos.add(self, "sobrevivencia/resource-planks", 4.4, Vector3(1.6, 0, 0.8), 1.2)
-		Modelos.add(self, "sobrevivencia/resource-wood", 4.0, Vector3(1.3, 0, -1.2))
-		Modelos.add(self, "sobrevivencia/tool-axe", 3.6, Vector3(0.2, 1.4, 0.0), 0.6)
+		# serraria do Tripo (vil_serraria.glb): bancada com serra, toras e tábuas
+		body_mesh = Modelos.malha(Tripo.objeto(self, "vil_serraria", Vector3(4.4, 0, 0)))
 	else:
 		base_color = Color(0.55, 0.55, 0.58)
-		var mo := Modelos.add(self, "sobrevivencia/workbench-grind", 5.0)
-		body_mesh = Modelos.malha(mo)
-		Modelos.add(self, "sobrevivencia/resource-stone-large", 4.6, Vector3(-1.7, 0, 0.9), 0.4)
-		Modelos.add(self, "sobrevivencia/resource-stone", 4.4, Vector3(1.6, 0, 0.8), 1.2)
-		Modelos.add(self, "sobrevivencia/rock-b", 3.8, Vector3(1.4, 0, -1.3))
-		Modelos.add(self, "sobrevivencia/tool-pickaxe", 3.6, Vector3(0.2, 1.4, 0.0), 0.6)
+		# pedreira do Tripo (vil_pedreira.glb): mó, pedras cortadas e guindaste
+		body_mesh = Modelos.malha(Tripo.objeto(self, "vil_pedreira", Vector3(4.4, 0, 0)))
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(3.0, 2.0, 2.4)
 	Util.collider(self, shape, Vector3(0, 1.0, 0))
 	hit_radius = 1.5
-	placa = Util.sign_label(self, "%s  ·  +%d %s" % [pd["nome"], int(pd["qtd"]), pd["recurso"]], Vector3(0, 3.6, 0))
+	placa = Util.sign_label(self, "%s  ·  +%d %s" % [pd["nome"], int(pd["qtd"]), pd["recurso"]], Vector3(0, 5.0, 0))
 
 
 ## Nível desta construção: muros seguem a muralha da vila, torres o nível das torres e as produtoras o
@@ -205,8 +197,8 @@ func _enfeitar(n: int) -> void:
 			pass
 		_:
 			if Game.PRODUTORAS.has(kind):
-				Modelos.add(self, "sobrevivencia/box-large", 2.6, Vector3(-1.6, 0, -1.3), 0.3)
-				Modelos.add(self, "sobrevivencia/barrel", 2.4, Vector3(2.0, 0, 0.2))
+				Modelos.add(self, "sobrevivencia/box-large", 2.6, Vector3(-2.9, 0, -1.6), 0.3)
+				Modelos.add(self, "sobrevivencia/barrel", 2.4, Vector3(2.9, 0, 0.8))
 
 
 func qtd_produzida() -> int:

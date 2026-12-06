@@ -45,25 +45,18 @@ func _ready() -> void:
 			placa = Util.sign_label(self, "Ivo Malho, ferreiro  (E)", Vector3(0, 2.5, 0))
 		"nena":
 			Tripo.personagem(visual, "npc_nena", 1.75)
-			Modelos.add(visual, "sobrevivencia/bedroll-packed", 3.0, Vector3(0.9, 0, 0.3))
-			Modelos.add(visual, "sobrevivencia/box-large", 3.0, Vector3(-1.0, 0, 0.2))
-			placa = Util.sign_label(self, "Nena Couraça, curtidora  (E)", Vector3(0, 2.4, 0))
+			# curtume do Tripo (vil_curtume.glb) atrás dela: varal de couros, tina e bancada
+			Tripo.objeto(visual, "vil_curtume", Vector3(0, 2.8, 0), PI).position += Vector3(0, 0, -2.2)
+			placa = Util.sign_label(self, "Nena Couraça, curtidora  (E)", Vector3(0, 3.2, 0))
 		"quadro":
-			# quadro de madeira com os títulos de renome
-			for side in [-1.0, 1.0]:
-				Util.mesh(visual, Util.box(Vector3(0.12, 2.0, 0.12)), Color(0.45, 0.32, 0.2), Vector3(0.75 * side, 1.0, 0))
-			Util.mesh(visual, Util.box(Vector3(1.7, 1.1, 0.08)), Color(0.55, 0.4, 0.25), Vector3(0, 1.4, 0))
-			for i in 3:
-				Util.mesh(visual, Util.box(Vector3(0.35, 0.45, 0.02)), Color(0.95, 0.9, 0.78), Vector3(-0.5 + 0.5 * i, 1.4, 0.05))
-			Util.sign_label(self, "Quadro de Renome  (E)", Vector3(0, 2.4, 0))
+			# quadro de madeira do Tripo (vil_quadro.glb) com os títulos de renome
+			Tripo.objeto(visual, "vil_quadro", Vector3(0, 2.4, 0))
+			Util.sign_label(self, "Quadro de Renome  (E)", Vector3(0, 2.9, 0))
 		"fia":
 			Tripo.personagem(visual, "npc_fia", 1.6)
-			Modelos.add(visual, "sobrevivencia/box-large-open", 3.0, Vector3(1.0, 0, 0.2))  # banca
-			Util.mesh(visual, Util.cyl(0.03, 0.03, 1.2, 6), Color(0.45, 0.32, 0.2), Vector3(-0.8, 0.6, 0.2))  # balança
-			Util.mesh(visual, Util.box(Vector3(0.7, 0.04, 0.04)), Color(0.75, 0.6, 0.3), Vector3(-0.8, 1.2, 0.2))
-			for lado in [-1.0, 1.0]:
-				Util.mesh(visual, Util.cyl(0.16, 0.12, 0.06, 10), Color(0.8, 0.65, 0.3), Vector3(-0.8 + 0.33 * lado, 0.95, 0.2))
-			placa = Util.sign_label(self, "Dona Fia  (E)", Vector3(0, 2.3, 0))
+			# banca de troca do Tripo (vil_banca.glb) atrás dela, com toldo, sacos de sal e balança
+			Tripo.objeto(visual, "vil_banca", Vector3(0, 2.6, 0), PI).position += Vector3(0, 0, -1.6)
+			placa = Util.sign_label(self, "Dona Fia  (E)", Vector3(0, 3.0, 0))
 		"quim":
 			Tripo.personagem(visual, "npc_quim", 1.85)
 			Util.mesh(visual, Util.cyl(0.25, 0.25, 0.12, 12), Color(0.45, 0.45, 0.5), Vector3(0.6, 1.0, 0), 0.0).rotation.z = PI / 2.0  # roldana

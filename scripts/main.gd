@@ -795,49 +795,23 @@ func _trilha(de: Vector3, ate: Vector3) -> void:
 	pontes.append([de, ate])
 
 
-## Ponte de pedra na saída de cada portão (modelo 3D feito para o jogo, assets/modelos/vaurel/ponte.glb).
-## O tabuleiro fica rente ao chão e o resto do modelo (pilares e nuvens) some por baixo do terreno.
+## Ponte de pedra na saída de cada portão (assets/modelos/tripo/vil_ponte.glb): um arco de pedra com tochas.
+## O meio do arco fica um pouco acima do chão e o resto do modelo (o vão e os pés) some por baixo do terreno.
 ## Só enfeite: quem anda pisa no chão de sempre, então nada muda para os caminhos dos monstros.
-## Escala em x (ao longo), y (altura) e z (largura): o modelo veio estreito, então alarga para caber a trilha.
-const PONTE_ESCALA := Vector3(18.0, 14.0, 30.0)
-## Onde fica o tabuleiro dentro do modelo: altura do piso (y) e meio entre as guardas (z).
-const PONTE_TABULEIRO := Vector3(0.0, 0.03, -0.05)
-var _cena_ponte: PackedScene
-var _mat_ponte: StandardMaterial3D
+## Tamanho em metros: comprimento (ao longo da trilha), altura do modelo inteiro e largura.
+const PONTE_TAM := Vector3(17.0, 3.4, 6.4)
+## O topo do tabuleiro, no meio do arco, fica a 0,8 da altura do modelo.
+const PONTE_TOPO := 0.8
 
 
 func _ponte(dir: Vector3) -> void:
-	if _cena_ponte == null:
-		_cena_ponte = load("res://assets/modelos/vaurel/ponte.glb")
-	var m: Node3D = _cena_ponte.instantiate()
-	add_child(m)
-	m.scale = PONTE_ESCALA
-	m.rotation.y = atan2(-dir.z, dir.x)
-	var lado := Vector3(-dir.z, 0, dir.x)
-	var centro := dir * (MURO_RAIO + 1.5 + PONTE_ESCALA.x * 0.5)
-	m.position = centro - lado * PONTE_TABULEIRO.z * PONTE_ESCALA.z + Vector3(0, 0.3 - PONTE_TABULEIRO.y * PONTE_ESCALA.y, 0)
-	for mi in m.find_children("*", "MeshInstance3D", true, false):
-		_clarear_modelo(mi)
+	var centro := dir * (MURO_RAIO + 1.5 + PONTE_TAM.x * 0.5)
+	var raiz := Node3D.new()
+	add_child(raiz)
+	raiz.position = centro + Vector3(0, 0.7 - PONTE_TAM.y * PONTE_TOPO, 0)
+	# o comprimento do arco é o x do arquivo: gira para ficar ao longo da trilha
+	Tripo.objeto(raiz, "vil_ponte", PONTE_TAM, atan2(-dir.z, dir.x))
 	ponte_saidas.append(centro)
-
-
-## O modelo veio marcado como metal, o que o deixa quase preto sem reflexos por perto:
-## vira pedra fosca, com um brilho leve da própria textura para casar com o cenário claro.
-func _clarear_modelo(mi: MeshInstance3D) -> void:
-	for i in mi.mesh.get_surface_count():
-		var base = mi.get_active_material(i)
-		if not base is StandardMaterial3D:
-			continue
-		if _mat_ponte == null:
-			_mat_ponte = (base as StandardMaterial3D).duplicate() as StandardMaterial3D
-			_mat_ponte.metallic = 0.0
-			_mat_ponte.metallic_specular = 0.2
-			_mat_ponte.roughness = 1.0
-			_mat_ponte.emission_enabled = true
-			_mat_ponte.emission_texture = _mat_ponte.albedo_texture
-			_mat_ponte.emission = Color.WHITE
-			_mat_ponte.emission_energy_multiplier = 0.12
-		mi.set_surface_override_material(i, _mat_ponte)
 
 
 ## Distância de um ponto à trilha mais próxima.
@@ -1121,7 +1095,14 @@ func _decorate() -> void:
 	for t in tendas:
 		var dir: Vector3 = t.normalized()
 		var giro := Util.yaw_for(-dir)
-		Modelos.add(self, "sobrevivencia/tent-canvas", 4.2, t, giro)
+		# barraca de lona do Tripo; no acampamento do oeste, o moinho da vila no lugar da barraca
+		var tenda := Node3D.new()
+		add_child(tenda)
+		tenda.position = t
+		if t.x < -10.0:
+			Tripo.objeto(tenda, "vil_moinho", Vector3(0, 8.0, 0), giro)
+		else:
+			Tripo.objeto(tenda, "vil_barraca", Vector3(0, 2.6, 0), giro)
 		var fogo: Vector3 = t - dir * 3.5 + dir.cross(Vector3.UP) * 1.5
 		Modelos.add(self, "sobrevivencia/campfire-pit", 5.0, fogo)
 		Fx.embers(self, fogo + Vector3(0, 0.3, 0), 0.3, 4)
@@ -1132,7 +1113,10 @@ func _decorate() -> void:
 	# acampamentos dos guardas nas regiões de fora
 	for r in regioes:
 		var center: Vector3 = r["centro"]
-		Modelos.add(self, "natureza/tent_detailedClosed", 3.2, center + Vector3(-3.5, 0, -2.5), rng.randf() * TAU)
+		var barraca := Node3D.new()
+		add_child(barraca)
+		barraca.position = center + Vector3(-3.5, 0, -2.5)
+		Tripo.objeto(barraca, "vil_barraca", Vector3(0, 2.4, 0), rng.randf() * TAU, 6000)
 		Modelos.add(self, "natureza/campfire_stones", 3.0, center + Vector3(-1.0, 0, -1.0))
 	# capim e flores dentro da vila
 	var miudos_vila := ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_flores", "tripo/nat_arbusto"]
