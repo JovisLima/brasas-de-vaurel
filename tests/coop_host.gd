@@ -86,6 +86,7 @@ func _run() -> void:
 	main._material_do_chefe("carapacu")
 	Game.add("madeira", 20)
 	Game.add("sal", 10)
+	Game.add("pele_neve", 3)
 	await wait(0.5)
 	var brasa0 := int(Game.stock["brasa"])
 	var e = main._make_enemy("enfumado", c.global_position + c.facing * 1.6 + Vector3(0, 0.3, 0))

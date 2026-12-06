@@ -6,7 +6,7 @@ extends Control
 
 const TAMANHO := 200.0
 ## Metros do mundo que cabem do centro até a borda do mapa.
-const ALCANCE := 270.0
+const ALCANCE := 360.0
 
 ## Células da névoa de guerra (lado × lado cobrindo o mapa todo).
 const NEVOA_LADO := 128
@@ -105,6 +105,8 @@ func _draw() -> void:
 		draw_circle(mp, 4.0, Color(1.0, 0.8, 0.4))
 		draw_arc(mp, 6.5 + 2.0 * absf(sin(Time.get_ticks_msec() / 300.0)), 0.0, TAU, 16, Color(1.0, 0.9, 0.6), 1.5)
 	draw_circle(_p(main.missoes.QUADRO_POS), 2.0, Color(1.0, 0.85, 0.55))
+	if main.exploracao != null:
+		main.exploracao.desenhar(self)
 	for id in main.ruinas.ruinas:
 		var ru: Dictionary = main.ruinas.ruinas[id]
 		if ru["estado"] != "saqueada" and visto(ru["centro"]):
@@ -137,6 +139,8 @@ func _pintar_fundo() -> ImageTexture:
 				img.set_pixel(x, y, Color(0, 0, 0, 0))
 				continue
 			var cor: Color = main.cor_do_chao(pos)
+			if main.relevo != null and main.relevo.no_mar(pos):
+				cor = Color(0.2, 0.38, 0.55)
 			cor.a = 0.85
 			img.set_pixel(x, y, cor)
 	return ImageTexture.create_from_image(img)
@@ -175,6 +179,8 @@ func fracao_explorada() -> float:
 			var w := (Vector2(x, y) + Vector2(0.5, 0.5)) / NEVOA_LADO * 2.0 - Vector2.ONE
 			if w.length() * ALCANCE > main.MAPA_RAIO:
 				continue
+			if main.relevo != null and main.relevo.no_mar(Vector3(w.x, 0, w.y) * ALCANCE):
+				continue  # o mar não conta: só a terra que dá para pisar
 			total += 1
 			vistos += explorado[y * NEVOA_LADO + x]
 	return float(vistos) / maxf(float(total), 1.0)

@@ -190,7 +190,7 @@ func _run() -> void:
 	main._update_caravan()
 	var car = main.caravana
 	check(car.a_caminho() and main.tobias.visible and Util.flat_dist(main.tobias.global_position, Vector3.ZERO) > 80.0, "Caravana surge numa chapada de fora (%s)" % car.regiao)
-	var embosc: Array = get_tree().get_nodes_in_group("enemies").filter(func(e): return Util.flat_dist(e.global_position, main.tobias.global_position) < 15.0)
+	var embosc: Array = get_tree().get_nodes_in_group("enemies").filter(func(e): return not e.is_guard and Util.flat_dist(e.global_position, main.tobias.global_position) < 15.0)
 	check(embosc.size() >= 2 and embosc[0]._pick_target() == main.tobias, "emboscada mira o Tobias")
 	var passos_c := 0
 	while car.a_caminho() and passos_c < 800:
@@ -392,6 +392,8 @@ func _run() -> void:
 	main._melhorar_oficina(p, "nena")
 	main._melhorar_oficina(p, "nena")
 	main.menu.close()
+	Game.add("obsidiana", 6)
+	Game.add("enxofre", 4)
 	main._craft(p, "armadura", "couraca_brasa")
 	main.menu.close()
 	check(p.armor_id == "couraca_brasa" and main.oficinas["nena"] == 3, "curtume nível 3 e Couraça Brasa-Viva")
@@ -538,8 +540,8 @@ func _run() -> void:
 	var dir := Vector3(cos(a), 0, sin(a))
 	p.global_position = dir * 70.0 + Vector3(0, main.altura(dir * 70.0) + 1.0, 0)
 	await wait(0.5)
-	check(p.global_position.y > main.altura(p.global_position) - 1.0, "a terra é contínua entre a vila e as regiões")
-	check(main.plateau_at(p.global_position) != null and main.plateau_at(p.global_position)["nome"] == "Bosque Alto", "a trilha do nordeste leva ao Bosque Alto")
+	check(p.global_position.y > main.altura(p.global_position) - 1.0, "a Terra do Sino é contínua da vila até a beira do mar")
+	check(main.plateau_at(dir * 160.0) != null and main.plateau_at(dir * 160.0)["nome"] == "Bosque Alto", "a trilha do nordeste, depois do mar, chega ao Bosque Alto")
 	check(main.plateau_at(Vector3(main.MAPA_RAIO + 5.0, 0, 0)) == null and main.plateau_at(main.lagos[0][0]) == null, "fora do mapa e dentro do lago não é chão")
 	check(not main.try_build("muro", main.lagos[0][0], Vector3.FORWARD, p, true), "não dá para construir na água")
 	for fx_n in 30:
@@ -647,6 +649,9 @@ func _run() -> void:
 	p.global_position = mas.bau.global_position + Vector3(0, 0.5, 1.5)
 	await wait(0.1)
 	main.interact(p)
+	if not mas.bau_aberto:
+		var st_dbg = main._nearest_station(p)
+		print("  (baú fechado: estação=", st_dbg, " menu=", main.menu.is_open, " '", main.menu.title_label.text, "' estado=", main.state, "/", mas.estado, " pos=", p.global_position, ")")
 	check(mas.bau_aberto and int(Game.stock["brasa"]) >= br0 + 10 and int(Game.stock["cinza"]) == cz0 + 3, "baú raro dá material e cinza-viva")
 	check(get_tree().get_nodes_in_group("armas_caidas").size() == armas0 + 1, "baú raro solta uma arma rara ou lendária")
 	Game.unlocks = unl0
@@ -1049,6 +1054,7 @@ func _run() -> void:
 	check(int(Game.stock["escama"]) == antes_esc + 2 and aviso_mat.contains("escama de geada"), "Carapaçu deixa escamas de geada (%s)" % aviso_mat.strip_edges())
 	Game.add("madeira", 20)
 	Game.add("sal", 10)
+	Game.add("pele_neve", 3)
 	main._forjar_traje(p, "traje_geada")
 	main.menu.close()
 	check(p.traje == "traje_geada" and p.trajes == ["traje_geada"] and int(Game.stock["escama"]) == antes_esc, "Ivo forja o Traje de Geada e ele já vem vestido")
@@ -1064,6 +1070,7 @@ func _run() -> void:
 	main._material_do_chefe("tecelao")
 	Game.add("pedra", 20)
 	Game.add("sal", 10)
+	Game.add("obsidiana", 3)
 	main._forjar_traje(p, "traje_brasa")
 	main.menu.close()
 	p.health = p.max_health
@@ -1740,18 +1747,109 @@ func _run() -> void:
 	check(main.relevo.ilha_de(p.global_position) != null, "o portal da vila leva à ilha")
 	p.global_position = Vector3(0, 1, 6)
 	await wait(0.1)
+	# cinco terras separadas pelo mar, no máximo dois biomas cada
+	check(main.relevo.terras.size() == 5 and trv.ilhas.size() == 4, "5 terras: a do Sino e 4 ilhas, cada uma com balsa")
+	var biomas_ok := true
+	for t in main.relevo.terras:
+		var vistos_b := {}
+		for k_b in 300:
+			var pb: Vector3 = (t["formas"][0][0] as Vector3).lerp(t["formas"][-1][1], randf()) + Vector3(randf_range(-40, 40), 0, randf_range(-40, 40))
+			if main.relevo.dist_terra(pb, t) < -6.0 and Util.flat_dist(pb, Vector3.ZERO) > main.PLATEAU_RADIUS:
+				var pl_b = main.plateau_at(pb)
+				if pl_b != null:
+					vistos_b[pl_b["bioma"]] = true
+		if vistos_b.size() > 2:
+			biomas_ok = false
+	check(biomas_ok, "nenhuma terra tem mais de 2 biomas")
+	check(main.relevo.no_mar(Vector3(0, 0, 0).lerp(main.regioes[0]["centro"], 0.65)), "entre a vila e a Ilha do Bosque há mar")
+	# materiais de bioma e armaduras
+	check(Game.material_do_bioma("pedreira", "pedra") == "ferro" and Game.material_do_bioma("charco", "madeira") == "junco", "cada bioma tem material próprio")
+	check(Game.ARMORS["couraca_ferro"]["custo"].has("ferro") and Game.ARMORS["capa_charco"]["custo"].has("junco"), "armaduras novas pedem os materiais dos biomas")
+	# exploração: pilares, peças, portal com 3 encaixes e Arena
+	var ex = main.exploracao
+	var tudo_ok := true
+	for id_t in ex.terras:
+		var d_t: Dictionary = ex.terras[id_t]
+		if d_t["pilares"].size() != 3 or d_t["pecas"].size() != 3 or not d_t.has("portal") or d_t["acampamentos"].size() != 3:
+			tudo_ok = false
+		for n_t in d_t["pilares"] + d_t["pecas"] + [d_t.get("portal")]:
+			if n_t == null or main.relevo.no_mar(n_t.global_position, 6.0) or main.dist_trilha(n_t.global_position) < 6.0:
+				tudo_ok = false
+	check(tudo_ok, "cada terra tem 3 pilares, 3 peças, o portal e 3 acampamentos em chão firme")
+	main._populate_camps()
+	var guardas_camp := 0
+	var n_bichos := 0
+	for g in main.guards:
+		if g["area"] is String and is_instance_valid(g["no"]):
+			if String(g["area"]).begins_with("fauna:"):
+				n_bichos += 1
+			else:
+				guardas_camp += 1
+	check(guardas_camp >= 30 and n_bichos >= 20, "acampamentos e animais povoados (%d guardas, %d bichos)" % [guardas_camp, n_bichos])
+	var dg: Dictionary = ex.terras["gelo"]
+	for k_l in ["pilar", "peca", "encaixe"]:
+		for i_l in 3:
+			Game.unlocks.erase("%s:gelo:%d" % [k_l, i_l])
+	Game.unlocks.erase("arena:gelo")
+	Game.stock["brasa"] = 20
+	ex.acender("gelo", 0)
+	check(ex.pilar_aceso("gelo", 0) and Game.stock["brasa"] == 18, "acender o Pilar de Brasa custa brasa")
+	check(ex.texto_prompt(dg["portal"]).begins_with("Portal do Guardião: faltam"), "o portal começa fechado")
+	ex.pegar("gelo", 0)
+	ex.pegar("gelo", 1)
+	ex.encaixar("gelo")
+	check(ex.encaixada("gelo", 0) and ex.encaixada("gelo", 1) and not ex.portal_aberto("gelo"), "duas peças encaixadas ainda não abrem o portal")
+	ex.pegar("gelo", 2)
+	ex.encaixar("gelo")
+	check(ex.portal_aberto("gelo"), "com as 3 peças o Portal do Guardião abre")
+	ex.entrar(p, "gelo")
+	await wait(0.6)
+	var ch_a = ex.chefes.get("gelo")
+	check(main.masmorra.dentro(p.global_position) and is_instance_valid(ch_a) and ch_a.kind == "carapacu", "a Arena da Geleira tem o Carapaçu")
+	check(main.altura(p.global_position) > p.global_position.y + 50.0, "a Arena fica debaixo do mapa, sem relevo")
+	ch_a.shell_hp = 0.0
+	ch_a.take_hit(ch_a.health + 10.0, p)
+	await wait(0.3)
+	check(ex.arena_vencida("gelo") and ex.chefe_vencido("carapacu"), "vencer na Arena marca o chefe como vencido")
+	ex.sair(p, "gelo")
+	for d_a in get_tree().get_nodes_in_group("armas_caidas"):
+		if main.masmorra.dentro(d_a.global_position):
+			d_a.queue_free()
+	await wait(0.2)
+	check(not main.masmorra.dentro(p.global_position) and Util_dist(p.global_position, dg["portal"].global_position) < 6.0, "a saída da Arena volta ao portal")
+	# animais: o carneiro foge, deixa lã
+	var carneiro = null
+	for e_b in get_tree().get_nodes_in_group("enemies"):
+		if e_b.kind == "carneiro":
+			carneiro = e_b
+			break
+	if carneiro != null:
+		var la0 := int(Game.stock.get("la", 0))
+		p.global_position = carneiro.global_position + Vector3(2.5, 0.5, 0)
+		var d0: float = Util_dist(p.global_position, carneiro.global_position)
+		await wait(1.0)
+		check(is_instance_valid(carneiro) and Util_dist(p.global_position, carneiro.global_position) > d0 + 1.0, "o carneiro foge de quem chega perto")
+		if is_instance_valid(carneiro):
+			p.global_position = carneiro.global_position + Vector3(1.0, 0.5, 0)
+			carneiro.take_hit(999.0, p)
+		await wait(1.0)
+		check(int(Game.stock.get("la", 0)) == la0 + 2, "o carneiro deixa lã no chão e quem passa pega")
+	else:
+		check(false, "há carneiros na Terra do Sino")
+	p.global_position = Vector3(0, 1, 6)
+	await wait(0.1)
 	# Névoa que Sobe
 	check(main.raio_nevoa_no_dia(1) == main.NEVOA_INICIO and main.raio_nevoa_no_dia(30) == main.NEVOA_MIN, "raio da névoa fecha a cada noite até o mínimo")
 	var raio0: float = main.raio_nevoa
 	var rec_longe = null
 	for r in get_tree().get_nodes_in_group("recursos"):
-		if Util.flat_dist(r.global_position, Vector3.ZERO) > 180.0 and not r.engolido:
+		if Util.flat_dist(r.global_position, Vector3.ZERO) > 250.0 and not r.engolido:
 			rec_longe = r
 			break
-	var engolidas: Array = main.avancar_nevoa(150.0)
+	var engolidas: Array = main.avancar_nevoa(215.0)
 	check(engolidas.size() == 4 and rec_longe != null and rec_longe.engolido and not rec_longe.is_in_group("hittable"), "névoa engole os 4 ninhos e os recursos de lá (%s)" % ", ".join(engolidas))
 	var vida_n: float = p.health
-	p.global_position = Vector3(0, 1, 160)
+	p.global_position = Vector3(0, 1, 250)
 	main._sufoco = 0.0
 	main._sufocar(0.1)
 	check(p.health < vida_n, "quem fica na névoa engolida perde vida")
@@ -1809,7 +1907,7 @@ func _run() -> void:
 		cb.speed = 10.0
 		cb.aggro_range = 0.0
 		var passos := 0
-		while not cb.rota.is_empty() and passos < 120:
+		while not cb.rota.is_empty() and passos < 260:
 			await wait(0.25)
 			passos += 1
 		check(cb.rota.is_empty() and Util.flat_dist(cb.global_position, Vector3.ZERO) < 25.0 and cb.quedas == 0, "colosso do ninho %d vem pelas trilhas até o portão (%d quedas, a %d m)" % [ni, cb.quedas, int(Util.flat_dist(cb.global_position, Vector3.ZERO))])

@@ -21,7 +21,18 @@ const RECURSOS := [
 	["fio", "Fio de brasa", Color(1.0, 0.45, 0.2), "fio"],
 	["cinza", "Cinza-viva", Color(0.75, 0.6, 0.95), "brasa"],
 	["gelo", "Gelo", Color(0.7, 0.9, 1.0), "sal"],
-	["enxofre", "Enxofre", Color(0.95, 0.85, 0.2), "brasa"],
+	["carne", "Carne", Color(0.85, 0.4, 0.35), "peixe"],
+	["la", "Lã", Color(0.95, 0.93, 0.85), "fio"],
+	["ambar", "Âmbar", Color(1.0, 0.7, 0.2), "brasa"],
+	["couro", "Couro", Color(0.6, 0.4, 0.25), "madeira"],
+	["cristal_eco", "Cristal de eco", Color(0.8, 0.6, 1.0), "sal"],
+	["ferro", "Ferro", Color(0.55, 0.5, 0.5), "pedra"],
+	["obsidiana", "Obsidiana", Color(0.3, 0.25, 0.35), "pedra"],
+	["enxofre", "Enxofre", Color(0.95, 0.9, 0.3), "sal"],
+	["cristal_sal", "Cristal de sal", Color(0.85, 0.95, 1.0), "sal"],
+	["pele_neve", "Pele da neve", Color(0.9, 0.95, 1.0), "escama"],
+	["junco", "Junco", Color(0.55, 0.65, 0.35), "madeira"],
+	["seiva_lodo", "Seiva de lodo", Color(0.45, 0.4, 0.2), "sal"],
 ]
 
 var raiz: Control

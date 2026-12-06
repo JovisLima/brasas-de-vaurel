@@ -20,7 +20,9 @@ const JUNTAR := 1.6
 const VIDA := 150.0
 const PISCAR := 20.0
 ## Cor de cada coisa no chão.
-const CORES := {"brasa": Color(1.0, 0.38, 0.05), "gelo": Color(0.35, 0.75, 1.0), "enxofre": Color(0.95, 0.8, 0.05), "xp": Color(0.15, 0.85, 1.0)}
+const CORES := {"brasa": Color(1.0, 0.38, 0.05), "gelo": Color(0.35, 0.75, 1.0), "enxofre": Color(0.95, 0.8, 0.05), "xp": Color(0.15, 0.85, 1.0),
+	"carne": Color(0.75, 0.3, 0.25), "la": Color(0.92, 0.9, 0.8), "couro": Color(0.55, 0.35, 0.2),
+	"pele_neve": Color(0.85, 0.9, 0.95)}
 ## O que o tempo do dia larga no chão e a cada quantos segundos.
 const DO_TEMPO := {"nevasca": "gelo", "chuva_cinzas": "enxofre"}
 const TEMPO_INTERVALO := 12.0
