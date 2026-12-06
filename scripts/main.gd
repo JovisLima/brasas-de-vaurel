@@ -558,7 +558,7 @@ func _build_environment() -> void:
 	env.fog_density = 0.0025
 	env.fog_height = -2.0
 	env.fog_height_density = 0.15
-	if Visual.ligado:
+	if Visual.ligado and bool(Game.settings.get("pos", true)):
 		# brilho nas brasas e no que tem luz própria, sombra de contato nos cantos e cores mais quentes
 		env.glow_enabled = true
 		env.glow_intensity = 0.5
@@ -573,7 +573,6 @@ func _build_environment() -> void:
 		env.adjustment_saturation = 1.2
 		env.adjustment_contrast = 1.1
 		env.adjustment_color_correction = _correcao_de_cor()
-		env.fog_aerial_perspective = 0.35
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -599,6 +598,26 @@ func _build_environment() -> void:
 	add_child(mist)
 	mist_node = mist
 	_montar_nevoa_que_sobe()
+
+
+## Liga ou desliga na hora o brilho, a sombra de contato e a curva de cor (Opções).
+## Serve também para descobrir se algum desses efeitos dá problema na placa de vídeo.
+func _aplicar_pos() -> void:
+	if env == null:
+		return
+	var on := Visual.ligado and bool(Game.settings.get("pos", true))
+	env.glow_enabled = on
+	env.ssao_enabled = on
+	env.adjustment_color_correction = _correcao_de_cor() if on else null
+	if on:
+		env.glow_intensity = 0.5
+		env.glow_strength = 0.9
+		env.glow_bloom = 0.0
+		env.glow_hdr_threshold = 1.1
+		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+		env.ssao_radius = 1.4
+		env.ssao_intensity = 1.6
+		env.ssao_light_affect = 0.15
 
 
 ## Curva de cor do visual estilizado: sombras puxadas para o lilás e luzes para o âmbar,
@@ -2719,6 +2738,7 @@ func _open_options(back: Callable) -> void:
 		_opt("Cenas de abertura e final: %s" % ("sim" if s.get("cenas", true) else "não"), true, _change_setting.bind("cenas", back)),
 		_opt("Nomes no mundo: %s" % ("sempre" if s.get("placas_sempre", false) else "só por perto"), true, _change_setting.bind("placas_sempre", back)),
 		_opt("Visual estilizado (vale ao reiniciar o jogo): %s" % ("sim" if s.get("visual", true) else "não"), true, _change_setting.bind("visual", back)),
+		_opt("Brilho e sombra de contato (na hora): %s" % ("sim" if s.get("pos", true) else "não"), true, _change_setting.bind("pos", back)),
 		_opt("Modo de teste (tudo liberado, menu F1): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Tamanho do texto e da interface: %d%%" % int(s.get("texto", 100)), true, _change_setting.bind("texto", back)),
 		_opt("Controles e teclas  →", true, _open_controles.bind(back)),
@@ -2773,10 +2793,12 @@ func _change_setting(key: String, back: Callable) -> void:
 			s[key] = not bool(s.get(key, false))
 	Game.apply_settings()
 	Game.save_settings()
+	if key == "pos":
+		_aplicar_pos()
 	Fx.play("bau")
 	_open_options(back)
 	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "cenas", "placas_sempre", "visual", "tudo_liberado", "texto"].find(key)
+	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "cenas", "placas_sempre", "visual", "pos", "tudo_liberado", "texto"].find(key)
 	var btn: Button = menu.list.get_child(idx)
 	btn.call_deferred("grab_focus")
 

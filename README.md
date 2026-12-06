@@ -114,7 +114,7 @@ A névoa também sobe um pouco a cada noite.
 - **Luz em faixas** (toon) e borda clara contra a luz em todos os materiais. Os pacotes vinham marcados como metal, o que escurecia tudo; agora o tom é ajustado na mão.
 - **Pincelada** nas cores lisas: uma textura de ruído feita no jogo, projetada pelo mundo, dá variação de tom como pintura à mão.
 - **Contorno** escuro fino nos personagens e monstros.
-- **Luz e pós-processamento:** brilho nas brasas e luzes, oclusão de ambiente (no Forward+), perspectiva aérea na névoa e curva de cor com sombras lilás e luzes âmbar.
+- **Luz e pós-processamento:** brilho nas brasas e luzes, oclusão de ambiente (no Forward+) e curva de cor com sombras lilás e luzes âmbar.
 - **Mais miudezas no chão** (capim, flores, pedrinhas) pelos biomas e dentro da vila.
 - **Opções > Visual estilizado:** desliga tudo isso, vale ao reiniciar o jogo.
 
