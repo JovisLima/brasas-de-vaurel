@@ -150,6 +150,9 @@ func _ready() -> void:
 	hit_radius = k["raio"]
 	attack_interval = k["intervalo"]
 	windup_time = k["preparo"]
+	if not is_colossus and float(k["dano"]) > 0.0:
+		# aviso do golpe com tempo de ver e rolar (antes, 0,15–0,3 s nos menores)
+		windup_time = maxf(windup_time, PREPARO_MIN)
 	if is_colossus:
 		windup_time = maxf(windup_time, Combate.PREPARO_COLOSSO)
 	aggro_range = k["aggro"]
@@ -165,6 +168,7 @@ func _ready() -> void:
 	bicho = String(k.get("bicho", ""))
 	health = max_health
 	attack_cd = randf_range(0.0, attack_interval)
+	_realcar.call_deferred()
 
 	var s: float = k["escala"]
 	var shape := CapsuleShape3D.new()
@@ -228,6 +232,17 @@ func _ready() -> void:
 		_:
 			var wisp := Util.mesh(visual, Util.sphere(0.3), Color(0.35, 0.35, 0.4), Vector3(0, 1.7, 0.15))
 			wisp.scale = Vector3(1.0, 0.6, 1.0)
+
+
+var _vida_vista := -1.0
+
+
+## A barrinha aparece quando a vida cai (vale no anfitrião e no convidado, que recebe a vida pela rede).
+func _process(delta: float) -> void:
+	if _vida_vista >= 0.0 and health < _vida_vista - 0.01 and health > 0.0:
+		_mostrar_barra()
+	_vida_vista = health
+	_tempo_barra(delta)
 
 
 func _physics_process(delta: float) -> void:
@@ -774,6 +789,54 @@ func _aplicar_combo(id: String, from: Node3D) -> float:
 	return float(c["mult"])
 
 
+const PREPARO_MIN := 0.42
+const BARRA_SHADER = preload("res://scripts/barra_vida.gdshader")
+## Barrinha de vida (aparece ao levar dano e some depois de um tempo sem apanhar).
+var _barra: MeshInstance3D
+var _barra_t := 0.0
+
+
+## Contorno escuro para o inimigo não sumir no chão (os colossos têm contorno mais grosso).
+func _realcar() -> void:
+	if not is_inside_tree() or kind == "boneco":
+		return
+	var cor := Color(0.06, 0.03, 0.05) if bicho == "" else Color(0.12, 0.1, 0.08)
+	Util.realcar(visual, cor, 0.05 if is_colossus else 0.022)
+
+
+func _mostrar_barra() -> void:
+	if is_colossus or kind == "boneco" or not is_inside_tree() or DisplayServer.get_name() == "headless":
+		return  # colossos têm a barra grande da HUD (e sem tela não há o que desenhar)
+	if _barra == null:
+		_barra = MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(1.0, 0.13)
+		_barra.mesh = q
+		var m := ShaderMaterial.new()
+		m.shader = BARRA_SHADER
+		_barra.material_override = m
+		_barra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_barra)
+		var s: float = KINDS[kind]["escala"]
+		_barra.position = Vector3(0, 2.15 * s + 0.25, 0)
+		_barra.scale = Vector3.ONE * clampf(0.7 + 0.25 * s, 0.8, 1.4)
+	_barra.visible = true
+	_barra.set_instance_shader_parameter("cheio", clampf(health / maxf(max_health, 1.0), 0.0, 1.0))
+	_barra.set_instance_shader_parameter("alfa", 1.0)
+	_barra_t = 3.5
+
+
+func _tempo_barra(delta: float) -> void:
+	if _barra == null or not _barra.visible:
+		return
+	_barra_t -= delta
+	_barra.set_instance_shader_parameter("cheio", clampf(health / maxf(max_health, 1.0), 0.0, 1.0))
+	if _barra_t < 0.5:
+		_barra.set_instance_shader_parameter("alfa", maxf(_barra_t / 0.5, 0.0))
+	if _barra_t <= 0.0 or health <= 0.0:
+		_barra.visible = false
+
+
 func take_hit(amount: float, from: Node3D) -> void:
 	if health <= 0.0:
 		return
@@ -877,6 +940,9 @@ func _interromper_preparo(from: Node3D, amount: float) -> void:
 	if pesado and amount < 60.0:
 		return
 	if not pesado and not (kind in Combate.LEVES):
+		return
+	# golpe fraco não corta o preparo (senão o grupo inteiro nunca consegue bater): precisa de ~1/3 da vida
+	if not pesado and amount < max_health * 0.33:
 		return
 	windup_left = 0.0
 	attack_cd = maxf(attack_cd, attack_interval * 0.6)

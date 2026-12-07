@@ -215,15 +215,29 @@ func burst(pos: Vector3, color: Color, amount: int = 12, speed: float = 4.0, siz
 	p.gravity = Vector3(0, gravity, 0)
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.2
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(size, size, size)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.vertex_color_use_as_albedo = true
-	mesh.material = m
-	p.mesh = mesh
+	if size >= 0.2:
+		# fumaça: bolinhas macias viradas para a câmera (antes eram cubos, que pareciam pixels quebrados)
+		var q := QuadMesh.new()
+		q.size = Vector2(size, size) * 2.2
+		m.albedo_texture = _textura_macia()
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		q.material = m
+		p.mesh = q
+		p.scale_amount_min = 0.8
+		p.scale_amount_max = 1.6
+		p.angle_min = 0.0
+		p.angle_max = 360.0
+	else:
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(size, size, size)
+		mesh.material = m
+		p.mesh = mesh
 	var ramp := Gradient.new()
 	ramp.set_color(0, color)
 	ramp.set_color(1, Color(color.r, color.g, color.b, 0.0))
@@ -232,6 +246,26 @@ func burst(pos: Vector3, color: Color, amount: int = 12, speed: float = 4.0, siz
 	p.global_position = pos
 	p.emitting = true
 	get_tree().create_timer(life + 0.5).timeout.connect(p.queue_free)
+
+
+var _macia: GradientTexture2D
+
+
+func _textura_macia() -> GradientTexture2D:
+	if _macia != null:
+		return _macia
+	_macia = GradientTexture2D.new()
+	_macia.fill = GradientTexture2D.FILL_RADIAL
+	_macia.fill_from = Vector2(0.5, 0.5)
+	_macia.fill_to = Vector2(1.0, 0.5)
+	_macia.width = 64
+	_macia.height = 64
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.5, Color(1, 1, 1, 0.55))
+	_macia.gradient = g
+	return _macia
 
 
 func smoke(pos: Vector3, scale_factor: float = 1.0) -> void:
@@ -273,6 +307,9 @@ func embers(parent: Node3D, offset: Vector3, radius: float = 0.6, amount: int = 
 	return p
 
 
+var _textos_recentes: Array = []
+
+
 ## Texto que sobe e some (material coletado, brasa ganha).
 func float_text(pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.6)) -> void:
 	if Rede.host() and not Rede.convidados().is_empty():
@@ -289,7 +326,15 @@ func float_text(pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.6)) -
 	l.outline_size = 10
 	l.pixel_size = 0.01
 	root.add_child(l)
-	l.global_position = pos + Vector3(randf_range(-0.3, 0.3), 1.8, 0)
+	# textos que nascem juntos no mesmo lugar sobem em fila, um acima do outro (antes se embolavam)
+	var agora := Time.get_ticks_msec() / 1000.0
+	var fila := 0
+	for r in _textos_recentes:
+		if agora - float(r[1]) < 0.7 and Vector2(pos.x - r[0].x, pos.z - r[0].z).length() < 2.0:
+			fila += 1
+	_textos_recentes = _textos_recentes.filter(func(r): return agora - float(r[1]) < 0.7)
+	_textos_recentes.append([pos, agora])
+	l.global_position = pos + Vector3(randf_range(-0.15, 0.15), 1.8 + 0.42 * fila, 0)
 	var tw := l.create_tween()
 	tw.tween_property(l, "global_position", l.global_position + Vector3(0, 1.4, 0), 0.9)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.9).set_delay(0.3)

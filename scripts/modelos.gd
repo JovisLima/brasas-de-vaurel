@@ -226,6 +226,34 @@ static func eh_miudo(caminho: String) -> bool:
 
 ## Devolve, para cada transform enviado (na mesma ordem), as cópias criadas: [[MultiMesh, índice, transform]]
 ## (uma por malha do modelo). A coleta no cenário usa para esconder o enfeite colhido.
+## Modelos do Tripo com textura cor de tijolo que precisam parecer pedra: quanto de cor fica (0–1).
+## (a coluna das ruínas parecia caixote laranja e as lajes da trilha pareciam carne crua)
+const DESBOTAR := {"nat_coluna": 0.3, "nat_pedra_trilha": 0.22}
+static var _desbotadas := {}
+
+
+## A textura com menos cor (guardada: cada textura é desbotada uma vez só).
+static func textura_desbotada(tex: Texture2D, saturacao: float) -> Texture2D:
+	if tex == null:
+		return null
+	var chave := "%s:%.2f" % [tex.resource_path if tex.resource_path != "" else str(tex.get_rid()), saturacao]
+	if not _desbotadas.has(chave):
+		var img := tex.get_image()
+		if img == null:
+			return tex
+		if img.is_compressed():
+			img.decompress()
+		img.adjust_bcs(1.0, 1.0, saturacao)
+		img.generate_mipmaps()
+		_desbotadas[chave] = ImageTexture.create_from_image(img)
+	return _desbotadas[chave]
+
+
+## Quanto de cor deixar na textura deste modelo (1 = como veio).
+static func saturacao_de(caminho: String) -> float:
+	return float(DESBOTAR.get(caminho.get_file().get_basename(), 1.0))
+
+
 static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Color = Color.WHITE, max_tris: int = 0) -> Array:
 	var refs: Array = []
 	for k in transforms.size():
@@ -258,6 +286,8 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 				if base != null:
 					var m := base.duplicate() as StandardMaterial3D
 					m.albedo_color = base.albedo_color.lerp(Color(tinta.r, tinta.g, tinta.b), tinta.a)
+					if saturacao_de(caminho) < 1.0:
+						m.albedo_texture = textura_desbotada(m.albedo_texture, saturacao_de(caminho))
 					if tripo:
 						# fosco, como os outros modelos do Tripo: a cor pintada já traz luz e sombra
 						m.metallic = 0.0

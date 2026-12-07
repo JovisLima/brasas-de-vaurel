@@ -179,7 +179,16 @@ func mostrar_npc(kind: String) -> void:
 		# as placas com o nome não entram no retrato
 		for c in npc.find_children("*", "Label3D", true, false):
 			c.queue_free()
+		# só a pessoa: banca, curtume e outros objetos atrás dela ficariam entre a câmera e o rosto
+		# (na Nena o varal de couro tampava tudo de laranja)
+		if kind != "tobias" and "visual" in npc and npc.visual != null:
+			var kids: Array = npc.visual.get_children()
+			for i in range(1, kids.size()):
+				if kids[i] is Node3D:
+					kids[i].visible = false
 		match kind:
+			"nena":
+				alvo = Vector3(0, 1.45, 0)
 			"tobias":
 				alvo = Vector3(0, 3.7, 0)
 			"pipa":

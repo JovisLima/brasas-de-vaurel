@@ -127,6 +127,18 @@ var esquiva_left := 0.0
 var estocada_left := 0.0
 const ESTOCADA_VEL := 5.5
 var _aviso_esquiva := 0.0
+## Mira: o mouse mexeu há pouco (golpe vai para o cursor); senão a mira ajuda a achar o inimigo da frente.
+var _mouse_t := -99.0
+var _mouse_ult := Vector2.ZERO
+## Golpe já começou (braço subindo) e o dano sai daqui a pouco.
+var _golpe_pendente := false
+## Aceleração do andar (m/s²) e velocidade de giro do corpo (rad/s).
+const ACEL := 55.0
+const FREIO := 70.0
+const GIRO_VEL := 16.0
+## Arco do golpe normal (cosseno do meio-ângulo: 0,38 ≈ 68° para cada lado) e dano nos alvos além do primeiro.
+const ARCO_DOT := 0.38
+const DANO_EXTRA := 0.65
 ## Quanto tempo o ataque está sendo segurado (-1 = não está carregando).
 var carga := -1.0
 var carga_fx: CPUParticles3D
@@ -233,6 +245,16 @@ func _montar_modelo(refazer: bool = true) -> void:
 		if main != null:
 			vestir(pele, cor)
 	Modelos.tocar(modelo, anim, 0.0)
+	_realcar_modelo.call_deferred()
+
+
+## Contorno escuro e silhueta clara quando algo fica entre a câmera e o jogador.
+func _realcar_modelo() -> void:
+	if modelo == null or not is_instance_valid(modelo):
+		return
+	var cor_x: Color = Game.OFICIOS[oficio]["cor"] if Game.OFICIOS.has(oficio) else Color(1, 0.6, 0.25)
+	cor_x.a = 0.42
+	Util.realcar(modelo, Color(0.05, 0.03, 0.03), 0.018, cor_x)
 
 
 ## O personagem é do Tripo (textura própria, sem troca de pele).
@@ -271,6 +293,7 @@ func _build_weapon() -> void:
 	if corpo != null:
 		corpo.set_arma(weapon_id)
 		corpo.cor_rastro = Combate.cor_da_arma(Game.WEAPONS[weapon_id], false)
+	_realcar_modelo.call_deferred()
 
 
 ## Veste a capa e a pintura da arma escolhidas na loja.
@@ -284,6 +307,7 @@ func enfeitar(nova_capa: String, nova_pintura: String) -> void:
 	capa_parts = Equipamento.capa(modelo, capa)
 	if refaz_arma and weapon != null:
 		_build_weapon()
+	_realcar_modelo.call_deferred()
 
 
 ## Cada armadura tem suas peças (peitoral, ombreiras, capa, elmo...), presas aos ossos.
@@ -293,6 +317,7 @@ func _build_armor() -> void:
 			n.queue_free()
 	armor_parts = Equipamento.armadura(modelo, armor_id)
 	sash.visible = armor_id in ["nenhuma", "couraca_pedra"]
+	_realcar_modelo.call_deferred()
 
 
 func _physics_process(delta: float) -> void:
@@ -319,9 +344,9 @@ func _physics_process(delta: float) -> void:
 	if confused_left > 0.0:
 		input = -input  # sino desafinado do Arauto
 	var dir := Vector3(input.x, 0, input.y)
-	if dir.length() > 0.01:
+	if dir.length() > 0.01 and not _golpe_pendente:
 		facing = dir.normalized()
-		visual.rotation.y = Util.yaw_for(facing)
+	_virar_corpo(delta)
 	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (0.5 if slow_left > 0.0 and armor_id != "capa_charco" else 1.0) * (CANCAO_VEL if cancao_left > 0.0 else 1.0)
 	if main != null and main.evento == "vento":
 		spd *= 1.2
@@ -333,8 +358,12 @@ func _physics_process(delta: float) -> void:
 		spd *= VEL_MONTADO
 	if refeicao == "torta":
 		spd *= 1.15
-	velocity.x = dir.x * spd
-	velocity.z = dir.z * spd
+	# acelera e freia em vez de parar na hora (o rolamento e o passinho do golpe continuam secos)
+	var quer := Vector2(dir.x, dir.z) * spd
+	var atual := Vector2(velocity.x, velocity.z)
+	atual = atual.move_toward(quer, (ACEL if quer.length() > 0.01 else FREIO) * delta)
+	velocity.x = atual.x
+	velocity.z = atual.y
 	if carga > 0.25:
 		velocity.x *= 0.55
 		velocity.z *= 0.55
@@ -386,9 +415,8 @@ func _physics_process(delta: float) -> void:
 	frasco_cd -= delta
 
 	if livre:
+		# apertar começa a carregar; soltar logo dá o golpe normal, soltar depois de encher dá o carregado
 		if Input.is_action_just_pressed("attack"):
-			if attack_cd <= 0.0:
-				_attack()
 			carga = 0.0
 		elif Input.is_action_pressed("attack") and carga >= 0.0:
 			var antes := carga
@@ -397,7 +425,9 @@ func _physics_process(delta: float) -> void:
 				_carga_pronta(true)
 		if Input.is_action_just_released("attack") and carga >= 0.0:
 			if carga >= CARGA_MIN:
-				_attack(true)
+				golpear(true)
+			elif attack_cd <= 0.0:
+				golpear(false)
 			_carga_pronta(false)
 			carga = -1.0
 	elif carga >= 0.0:
@@ -666,8 +696,10 @@ func _cambalhota(delta: float) -> void:
 	var u := clampf(1.0 - _rola_t / ROLL_TIME, 0.0, 1.0)
 	# o modelo olha para -Z do visual: girar em X no sentido negativo leva a cabeça para a frente
 	visual.rotation.x = -TAU * (u * u * (3.0 - 2.0 * u))
-	var centro := Vector3(0, 0.55 if corpo != null else 0.9, 0)
-	visual.position = Vector3(0, base_y, 0) + centro - visual.basis * centro
+	var centro := Vector3(0, 0.6 if corpo != null else 0.9, 0)
+	# sobe um pouco no meio da volta: o corpo encolhido gira em cima do chão, sem afundar a cabeça
+	var pulo := sin(PI * u) * 0.42
+	visual.position = Vector3(0, base_y + pulo, 0) + centro - visual.basis * centro
 	if _rola_t <= 0.0:
 		visual.rotation.x = 0.0
 		visual.position = Vector3(0, base_y, 0)
@@ -706,14 +738,104 @@ func _carga_pronta(pronta: bool) -> void:
 		carga_fx.emitting = false
 
 
-func _attack(forte: bool = false) -> void:
+## Golpe do jogador pelo controle: mira, começa o movimento do braço e o dano sai quando a arma chega
+## (no meio do arco), não no clique. _attack() continua dando o golpe inteiro de uma vez (rede e testes).
+func golpear(forte: bool = false) -> void:
+	if dead or _golpe_pendente:
+		return
 	var w: Dictionary = Game.WEAPONS[weapon_id]
 	var reach_max := float(w["alcance"]) + (CARGA_ALCANCE if forte else 0.0)
-	attack_cd = float(w["recarga"]) * (1.5 if forte else 1.0) * (0.9 if weapon_id == "machado_madeira" else 1.0)
-	# o convidado manda o golpe que fez pela rede (anim_atual); no anfitrião não precisa repetir
-	if not remoto or corpo == null:
-		_anim_golpe(forte)
+	_mirar(reach_max)
+	visual.rotation.y = Util.yaw_for(facing)
+	attack_cd = _recarga_golpe(forte)
+	_anim_golpe(forte)
 	Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
+	var espera := tempo_do_acerto(forte)
+	_golpe_pendente = true
+	await get_tree().create_timer(espera, false).timeout
+	_golpe_pendente = false
+	if dead or not is_inside_tree():
+		return
+	_attack(forte, true)
+
+
+## Quanto o braço leva até a arma chegar no alvo (o ponto rápido do arco do corpo.gd).
+func tempo_do_acerto(forte: bool) -> float:
+	if corpo != null and corpo.em_golpe():
+		return corpo.golpe_dur * 0.36
+	return 0.22 if forte else 0.13
+
+
+func _recarga_golpe(forte: bool) -> float:
+	var w: Dictionary = Game.WEAPONS[weapon_id]
+	return float(w["recarga"]) * (1.5 if forte else 1.0) * (0.9 if weapon_id == "machado_madeira" else 1.0)
+
+
+## Para onde vai o golpe: o cursor do mouse (se mexeu há pouco), o analógico direito do controle,
+## ou o inimigo mais perto na frente (ajuda de mira, até 70° para cada lado).
+func _mirar(reach_max: float) -> void:
+	if remoto:
+		return
+	var joy := Input.get_vector("mira_esq", "mira_dir", "mira_cima", "mira_baixo") if InputMap.has_action("mira_esq") else Vector2.ZERO
+	if joy.length() > 0.3:
+		facing = Vector3(joy.x, 0, joy.y).normalized()
+		return
+	if Time.get_ticks_msec() / 1000.0 - _mouse_t < 3.0 and main != null and main.camera != null:
+		var cam: Camera3D = main.camera
+		var mp := get_viewport().get_mouse_position()
+		var o := cam.project_ray_origin(mp)
+		var d := cam.project_ray_normal(mp)
+		if absf(d.y) > 0.01:
+			var t := (global_position.y + 0.8 - o.y) / d.y
+			var ponto := o + d * t
+			var para := (ponto - global_position) * Vector3(1, 0, 1)
+			if para.length() > 0.3:
+				facing = para.normalized()
+		return
+	var melhor = null
+	var melhor_d := INF
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(e) or e.health <= 0.0 or String(e.get("bicho")) == "foge":
+			continue
+		var to: Vector3 = (e.global_position - global_position) * Vector3(1, 0, 1)
+		var dist := to.length() - float(e.hit_radius)
+		if dist > reach_max + 1.5 or to.length() < 0.05:
+			continue
+		if facing.dot(to.normalized()) < 0.34:
+			continue
+		if dist < melhor_d:
+			melhor_d = dist
+			melhor = to
+	if melhor != null:
+		facing = melhor.normalized()
+
+
+func _input(event: InputEvent) -> void:
+	if remoto:
+		return
+	if event is InputEventMouseMotion and event.position.distance_to(_mouse_ult) > 2.0:
+		_mouse_ult = event.position
+		_mouse_t = Time.get_ticks_msec() / 1000.0
+
+
+## Gira o corpo em direção a `facing` sem estalar (no golpe e no rolamento vira na hora).
+func _virar_corpo(delta: float) -> void:
+	var alvo := Util.yaw_for(facing)
+	if _golpe_pendente or dash_left > 0.0:
+		visual.rotation.y = alvo
+		return
+	visual.rotation.y = rotate_toward(visual.rotation.y, alvo, GIRO_VEL * delta)
+
+
+func _attack(forte: bool = false, so_dano: bool = false) -> void:
+	var w: Dictionary = Game.WEAPONS[weapon_id]
+	var reach_max := float(w["alcance"]) + (CARGA_ALCANCE if forte else 0.0)
+	if not so_dano:
+		attack_cd = _recarga_golpe(forte)
+		# o convidado manda o golpe que fez pela rede (anim_atual); no anfitrião não precisa repetir
+		if not remoto or corpo == null:
+			_anim_golpe(forte)
+		Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
 	if corpo == null:
 		Combate.rastro(self, facing, reach_max, Combate.cor_da_arma(w, forte), forte)
 	if not montado:
@@ -743,9 +865,12 @@ func _attack(forte: bool = false) -> void:
 		if reach > reach_max:
 			continue
 		# o golpe carregado varre quase tudo em volta
-		if to.length() > 0.3 and facing.dot(to.normalized()) < (-0.3 if forte else 0.2):
+		if to.length() > 0.3 and facing.dot(to.normalized()) < (-0.3 if forte else ARCO_DOT):
 			continue
 		var golpe := dmg
+		# o golpe normal pega cheio no primeiro inimigo e mais fraco nos outros do arco
+		if not forte and t.is_in_group("enemies") and not acertos.is_empty():
+			golpe *= DANO_EXTRA
 		if t.is_in_group("enemies"):
 			hit_enemy = true
 			if weapon_id == "martelo_pedra":
@@ -757,7 +882,7 @@ func _attack(forte: bool = false) -> void:
 			elif weapon_id == "lanca_sal":
 				t.lentidao(1.5, 0.7)
 				HabArma.visual(main, ["sal", t.global_position, 1.0, Color(0.95, 0.8, 0.88), 0.0], true)
-			golpe = _habilidade_antes(t, dmg)
+			golpe = _habilidade_antes(t, golpe)
 			acertos.append(t)
 		if t.is_in_group("recursos"):
 			colheu = true
@@ -789,7 +914,7 @@ func _alvos_no_arco(reach_max: float, forte: bool) -> Array:
 		to.y = 0.0
 		if to.length() - float(t.hit_radius) > reach_max:
 			continue
-		if to.length() > 0.3 and facing.dot(to.normalized()) < (-0.3 if forte else 0.2):
+		if to.length() > 0.3 and facing.dot(to.normalized()) < (-0.3 if forte else ARCO_DOT):
 			continue
 		l.append(t)
 	return l

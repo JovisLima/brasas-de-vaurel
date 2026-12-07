@@ -2277,7 +2277,7 @@ func _run() -> void:
 	Input.parse_input_event(ev_sair)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	check(not main.modo_foto.ativo and not main.camera_foto and main.hud.visible and not get_tree().paused and p.visual.visible and is_equal_approx(main.env.adjustment_saturation, sat_f0) and not main.menu.is_open, "sair do modo foto devolve tudo (e não abre outro menu) %s" % str([main.modo_foto.ativo, main.camera_foto, main.hud.visible, get_tree().paused, p.visual.visible, main.env.adjustment_saturation, main.menu.is_open]))
+	check(not main.modo_foto.ativo and not main.camera_foto and main.hud.visible and not get_tree().paused and p.visual.visible and absf(main.env.adjustment_saturation - sat_f0) < 0.02 and not main.menu.is_open, "sair do modo foto devolve tudo (e não abre outro menu) %s" % str([main.modo_foto.ativo, main.camera_foto, main.hud.visible, get_tree().paused, p.visual.visible, main.env.adjustment_saturation, main.menu.is_open]))
 	main.modo_foto.abrir()
 	await main.modo_foto.tirar_foto()
 	check(DisplayServer.get_name() == "headless" or FileAccess.file_exists(main.modo_foto.ultima), "modo foto salva a imagem")

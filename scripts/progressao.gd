@@ -461,7 +461,84 @@ func abrir_arvore(voltar: Callable = Callable()) -> void:
 	else:
 		ops.append(main._opt("Refazer a árvore: só fora da temporada (tela principal ou preparação)", false, Callable()))
 	ops.append(main._opt("Voltar" if voltar.is_valid() else "Fechar", true, voltar))
-	main.menu.open("Árvore de habilidades", txt, ops, true)
+	if main.menu.desvio.is_valid() or not main.menu.is_inside_tree():
+		main.menu.open("Árvore de habilidades", txt, ops, true)
+		return
+	# na tela: a árvore desenhada (três galhos lado a lado, nós ligados de cima para baixo) e só os
+	# botões de refazer e fechar embaixo
+	main.menu.open("Árvore de habilidades", txt, ops.slice(ops.size() - 2), true)
+	var desenho := _desenho_arvore(of, arv, nv, voltar)
+	main.menu.list.add_child(desenho[0])
+	main.menu.list.move_child(desenho[0], 0)
+	main.menu.call_deferred("_ajustar_altura")
+	if desenho[1] != null:
+		(desenho[1] as Control).call_deferred("grab_focus")
+
+
+## Árvore desenhada: [o nó com tudo, o primeiro botão que dá para aprender (ou null)].
+func _desenho_arvore(of: String, arv: Array, nv: int, voltar: Callable) -> Array:
+	var raiz := VBoxContainer.new()
+	raiz.add_theme_constant_override("separation", 10)
+	var colunas := HBoxContainer.new()
+	colunas.add_theme_constant_override("separation", 18)
+	raiz.add_child(colunas)
+	var desc := Label.new()
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size = Vector2(0, 48)
+	desc.add_theme_color_override("font_color", Color(0.86, 0.82, 0.76))
+	desc.text = "Passe o mouse (ou o cursor) num nó para ler o que ele faz."
+	var primeiro: Button = null
+	var gs := galhos(of)
+	for g in ["combate", "oficio", "vila"]:
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 0)
+		col.custom_minimum_size = Vector2(250, 0)
+		colunas.add_child(col)
+		var cab := Label.new()
+		cab.text = nome_galho(of, g)
+		cab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cab.add_theme_font_size_override("font_size", 20)
+		cab.add_theme_color_override("font_color", COR_GALHO[g])
+		col.add_child(cab)
+		var ja_proximo := false
+		var lista: Array = gs[g]
+		for i in lista.size():
+			var nn: Dictionary = lista[i]
+			var tem: bool = arv.has(nn["id"])
+			var proximo: bool = not tem and not ja_proximo
+			if proximo:
+				ja_proximo = true
+			# traço que liga um nó ao de baixo
+			if i > 0:
+				var traco := ColorRect.new()
+				traco.custom_minimum_size = Vector2(4, 14)
+				traco.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+				traco.color = COR_GALHO[g] if tem else Color(0.35, 0.32, 0.3)
+				col.add_child(traco)
+			var b := Button.new()
+			b.custom_minimum_size = Vector2(240, 46)
+			b.text = "%s  %s  (%d pt)" % ["✓" if tem else ("›" if proximo else "·"), nn["nome"], custo_no(nn["id"])]
+			b.focus_mode = Control.FOCUS_ALL
+			var pode: bool = proximo and pode_aprender(of, arv, nv, nn["id"])
+			b.disabled = not pode and not tem
+			var cor: Color = COR_GALHO[g] if tem else (Color(1, 1, 1) if pode else Color(0.62, 0.58, 0.54))
+			b.add_theme_color_override("font_color", cor)
+			b.add_theme_color_override("font_disabled_color", Color(0.5, 0.47, 0.44) if not proximo else Color(0.75, 0.7, 0.62))
+			b.add_theme_color_override("font_focus_color", cor.lightened(0.2))
+			b.add_theme_color_override("font_hover_color", cor.lightened(0.2))
+			var texto_desc := "%s · %s: %s%s" % [nome_galho(of, g), nn["nome"], nn["desc"], "  (aprendido)" if tem else ("" if pode else ("  (próximo: falta ponto)" if proximo else "  (aprenda os de cima antes)"))]
+			b.mouse_entered.connect(func(): desc.text = texto_desc)
+			b.focus_entered.connect(func(): desc.text = texto_desc)
+			if pode:
+				b.set_meta("rotulo", "%s  ·  aprender %s" % [nome_galho(of, g), nn["nome"]])
+				b.pressed.connect(func():
+					main.menu.close()
+					_aprender(nn["id"], voltar))
+				if primeiro == null:
+					primeiro = b
+			col.add_child(b)
+	raiz.add_child(desc)
+	return [raiz, primeiro]
 
 
 func fora_da_temporada() -> bool:

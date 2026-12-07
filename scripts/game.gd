@@ -403,7 +403,8 @@ const ACTIONS := {
 	"ping": [KEY_V],
 	"bestiario": [KEY_L],
 	"ajuda": [KEY_H],
-	"restart": [KEY_R],
+	"restart": [KEY_ENTER, KEY_KP_ENTER],
+	"mapa": [KEY_M],
 	"arma_especial": [KEY_C],
 	"arma_suprema": [KEY_TAB],
 	"modo_foto": [KEY_P],
@@ -417,11 +418,15 @@ const JOY_BUTTONS := [
 	["build_serraria", JOY_BUTTON_LEFT_STICK], ["build_pedreira", JOY_BUTTON_RIGHT_STICK],
 	["ping", JOY_BUTTON_DPAD_UP], ["frasco", JOY_BUTTON_DPAD_DOWN],
 	["arma_especial", JOY_BUTTON_DPAD_RIGHT], ["arma_suprema", JOY_BUTTON_DPAD_LEFT],
+	["restart", JOY_BUTTON_START],
 ]
 const JOY_AXES := [
 	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
 	["move_up", JOY_AXIS_LEFT_Y, -1.0], ["move_down", JOY_AXIS_LEFT_Y, 1.0],
 	["dash", JOY_AXIS_TRIGGER_RIGHT, 1.0], ["montar", JOY_AXIS_TRIGGER_LEFT, 1.0],
+	# analógico direito: mira do golpe
+	["mira_esq", JOY_AXIS_RIGHT_X, -1.0], ["mira_dir", JOY_AXIS_RIGHT_X, 1.0],
+	["mira_cima", JOY_AXIS_RIGHT_Y, -1.0], ["mira_baixo", JOY_AXIS_RIGHT_Y, 1.0],
 ]
 
 ## Ações que dá para trocar de tecla no menu Controles, com o nome que aparece lá.
@@ -431,7 +436,7 @@ const NOMES_ACOES := [
 	["build_wall", "Erguer muro"], ["build_tower", "Erguer torre-brasa"], ["build_trap", "Armadilha"],
 	["build_serraria", "Erguer serraria"], ["build_pedreira", "Erguer pedreira"],
 	["arma_especial", "Especial da arma lendária"], ["arma_suprema", "Suprema da arma lendária"],
-	["ping", "Marcar no mapa"], ["bestiario", "Bestiário"], ["modo_foto", "Modo foto"], ["ajuda", "Mostrar controles"],
+	["ping", "Marcar no mapa"], ["mapa", "Minimapa perto/longe"], ["bestiario", "Bestiário"], ["modo_foto", "Modo foto"], ["ajuda", "Mostrar controles"],
 	["emote_1", "Emote 1"], ["emote_2", "Emote 2"], ["emote_3", "Emote 3"], ["emote_4", "Emote 4"],
 ]
 ## Nome dos botões do controle (padrão Xbox).
@@ -488,7 +493,16 @@ func _ready() -> void:
 		var jb := InputEventJoypadButton.new()
 		jb.button_index = row[1]
 		InputMap.action_add_event(row[0], jb)
+	# roda do mouse: aproxima e afasta a câmera
+	for z in [["zoom_mais", MOUSE_BUTTON_WHEEL_UP], ["zoom_menos", MOUSE_BUTTON_WHEEL_DOWN]]:
+		if not InputMap.has_action(z[0]):
+			InputMap.add_action(z[0])
+		var roda := InputEventMouseButton.new()
+		roda.button_index = z[1]
+		InputMap.action_add_event(z[0], roda)
 	for row in JOY_AXES:
+		if not InputMap.has_action(row[0]):
+			InputMap.add_action(row[0], 0.3)
 		var ja := InputEventJoypadMotion.new()
 		ja.axis = row[1]
 		ja.axis_value = row[2]

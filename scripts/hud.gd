@@ -144,11 +144,14 @@ func _ready() -> void:
 	message_box.add_theme_stylebox_override("panel", Tema.caixa(Color(0.05, 0.04, 0.06, 0.62), Color(Tema.BORDA, 0.5), 1, 12, Vector2(28, 14)))
 	message_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
 	message_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	message_box.offset_top = 170.0
+	# no alto, entre o cartão do minimapa e o do dia: não cobre o objetivo nem o meio da tela
+	message_box.offset_top = 22.0
 	message_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	raiz.add_child(message_box)
-	message = _label(28, message_box)
+	message = _label(22, message_box)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message.custom_minimum_size = Vector2(600, 0)
 	message_box.visible = false
 
 	toast_box = _pilula(Color(0.1, 0.08, 0.06, 0.78), Tema.BRASA)
@@ -512,9 +515,9 @@ func _montar_voce() -> void:
 	slot_comida = _slot(dir, "peixe", "")
 	slot_arvore = _slot(dir, "sino", "arvore")
 	# dica dos controles, no canto
-	help_dica = _label(12, raiz, 3)
+	help_dica = _label(16, raiz, 4)
 	help_dica.text = "%s: controles" % Game.tecla("ajuda")
-	help_dica.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
+	help_dica.add_theme_color_override("font_color", Tema.TEXTO.lerp(Tema.TEXTO_APAGADO, 0.4))
 	help_dica.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
 	help_dica.grow_vertical = Control.GROW_DIRECTION_BEGIN
 
@@ -557,6 +560,7 @@ func _process(delta: float) -> void:
 		if message_left <= 0.0:
 			message.text = ""
 	message_box.visible = message.text != ""
+	message_box.offset_top = 128.0 if boss_box != null and boss_box.visible else 22.0
 	if toast_left > 0.0:
 		toast_left -= delta
 		if toast_left <= 0.0:

@@ -36,10 +36,22 @@ func _ready() -> void:
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(raiz)
 	# vinheta nas bordas para o texto ler bem sobre o mundo
-	var sombra := ColorRect.new()
+	# degradê que se apaga para a direita (antes: uma faixa escura reta cobrindo meia cena)
+	var sombra := TextureRect.new()
+	var gs := Gradient.new()
+	gs.set_color(0, Color(0.04, 0.03, 0.05, 0.72))
+	gs.set_color(1, Color(0.04, 0.03, 0.05, 0.0))
+	gs.add_point(0.55, Color(0.04, 0.03, 0.05, 0.5))
+	var gt := GradientTexture2D.new()
+	gt.gradient = gs
+	gt.width = 256
+	gt.height = 4
+	sombra.texture = gt
+	sombra.stretch_mode = TextureRect.STRETCH_SCALE
+	sombra.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sombra.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	sombra.custom_minimum_size = Vector2(420, 0)
-	sombra.color = Color(0.04, 0.03, 0.05, 0.55)
+	sombra.custom_minimum_size = Vector2(520, 0)
+	sombra.offset_right = 520.0
 	sombra.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	raiz.add_child(sombra)
 	# título

@@ -51,7 +51,7 @@ vec2 hash2(vec2 p) {
 
 uniform vec3 grama_clara : source_color = vec3(0.62, 0.74, 0.3);
 uniform vec3 grama_escura : source_color = vec3(0.24, 0.42, 0.2);
-uniform vec3 terra : source_color = vec3(0.5, 0.42, 0.3);
+uniform vec3 terra : source_color = vec3(0.47, 0.42, 0.3);
 uniform vec3 terra_batida : source_color = vec3(0.66, 0.52, 0.34);
 uniform vec3 areia : source_color = vec3(0.91, 0.8, 0.58);
 
@@ -78,6 +78,8 @@ void fragment() {
 	// mais calmo que a arte crua, para combinar com os modelos e não brigar com a interface
 	float cinza = dot(cor, vec3(0.299, 0.587, 0.114));
 	cor = mix(vec3(cinza), cor, 0.82 - 0.25 * w1.b);
+	// Campo de Cinzas: a arte crua puxa para o magenta; aqui vira cinza quente de cinza vulcânica
+	cor = mix(cor, vec3(cinza) * vec3(1.02, 0.95, 0.9), 0.6 * w1.g);
 	cor *= 0.9 * extra.x;
 	// quanto do chão é grama (vila/campina, bosque, charco): é nele que entram as manchas e as flores
 	float praia = clamp(-extra.y, 0.0, 1.0);
@@ -94,9 +96,11 @@ void fragment() {
 	cor = mix(cor, pintada, grama);
 	// manchas de terra no meio da grama, com a beira irregular
 	float mancha = smoothstep(0.71, 0.77, n2 * 0.75 + n3 * 0.35);
-	cor = mix(cor, terra * (0.9 + 0.2 * n3), mancha * grama * 0.7);
+	cor = mix(cor, terra * (0.9 + 0.2 * n3), mancha * grama * 0.42);
 	// trilhas de terra batida, com a beira tremida e um pouco mais escura
-	float tr = smoothstep(0.32, 0.62, extra.w + (n3 - 0.5) * 0.35);
+	// (o peso vem da grade de 2 m: a beira estreita e o ruído fino escondem os degraus da grade)
+	float n4 = texture(ruido, mundo.xz * 0.31 + vec2(0.17, 0.83)).r;
+	float tr = smoothstep(0.43, 0.53, extra.w + (n3 - 0.5) * 0.3 + (n4 - 0.5) * 0.16);
 	vec3 chao_trilha = terra_batida * (0.88 + 0.24 * texture(ruido, mundo.xz * 0.21).r);
 	cor = mix(cor, chao_trilha * mix(0.82, 1.0, smoothstep(0.62, 0.9, extra.w)), tr);
 	// flores: um ponto colorido por célula de ~60 cm, só onde há grama, que some de longe

@@ -44,7 +44,14 @@ func _ready() -> void:
 	add_to_group("village")
 	# base do sino do Tripo (vil_praca.glb: dois degraus de laje com o sol de brasa no meio). Dá para subir:
 	# a colisão é um tronco de cone baixo (rampa suave por cima dos degraus), e o sino fica direto no alto
-	Tripo.objeto(self, "vil_praca", Vector3(BASE_DIAMETRO, 0, BASE_DIAMETRO))
+	var base := Tripo.objeto(self, "vil_praca", Vector3(BASE_DIAMETRO, 0, BASE_DIAMETRO))
+	# as lajes laranja rachadas chamavam mais atenção que o próprio sino: um tom de pedra mais calmo
+	for mi in base.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).material_override as StandardMaterial3D
+		if m != null:
+			m = m.duplicate()
+			m.albedo_color = m.albedo_color * Color(0.8, 0.74, 0.72)
+			(mi as MeshInstance3D).material_override = m
 	var rampa := ConvexPolygonShape3D.new()
 	var pts := PackedVector3Array()
 	for k in 24:

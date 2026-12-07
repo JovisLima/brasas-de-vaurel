@@ -212,7 +212,7 @@ func _process_modification() -> void:
 		if golpe_t >= golpe_dur:
 			golpe = ""
 	rolando -= dt
-	_rolar_p = move_toward(_rolar_p, 1.0 if rolando > 0.0 else 0.0, dt * 10.0)
+	_rolar_p = move_toward(_rolar_p, 1.0 if rolando > 0.0 else 0.0, dt * 22.0)  # encolhe logo no começo da volta
 	_pose(dt)
 
 
@@ -328,15 +328,17 @@ func _pose(dt: float) -> void:
 	var ombro_l := _pos("LeftArm")
 	# mão direita (com a arma), parada/andando
 	var amp := lerpf(0.12, 0.26, corrida)
-	var r_alvo := ombro_r + Vector3(-0.08, -0.5 + 0.08 * corrida, 0.06 + 0.12 * corrida - amp * balanco * 0.6)
-	var arma_dir := Vector3(-0.1, 0.5, 0.86).normalized()  # cabo para a frente e para cima
+	# mão um pouco para fora do quadril, arma em pé na frente do corpo (antes ficava deitada na cintura)
+	var r_alvo := ombro_r + Vector3(-0.15, -0.48 + 0.08 * corrida, 0.1 + 0.12 * corrida - amp * balanco * 0.6)
+	var arma_dir := Vector3(-0.22, 0.78, 0.58).normalized()  # cabo para cima, um pouco à frente e para fora
 	var fio := Vector3(0, 0.85, -0.55)
 	var l_alvo := ombro_l + Vector3(0.15, -0.46 + 0.08 * corrida + 0.06 * maxf(balanco, 0.0), 0.06 + 0.1 * corrida + amp * balanco)
 	if duas_maos():
 		if tipo == "lanca":
 			# lança na mão, ponta à frente e um pouco para cima
-			r_alvo = ombro_r + Vector3(-0.06, -0.42 + 0.06 * corrida, 0.02 - 0.06 * balanco)
-			arma_dir = Vector3(0.05, 0.25, 1.0).normalized()
+			# lança inclinada para cima, ao lado do corpo: o pé do cabo fica fora do tronco
+			r_alvo = ombro_r + Vector3(-0.16, -0.4 + 0.06 * corrida, 0.12 - 0.06 * balanco)
+			arma_dir = Vector3(-0.12, 0.62, 0.78).normalized()
 			fio = Vector3(0, 1, 0)
 		else:
 			# martelo apoiado no ombro direito

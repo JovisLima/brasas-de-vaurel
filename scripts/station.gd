@@ -51,7 +51,19 @@ func _ready() -> void:
 		collision_layer = 0
 		# alicerce redondo de pedra do Tripo (assets/modelos/tripo/vil_base_torre.glb)
 		Tripo.objeto(self, "vil_base_torre", Vector3(2.4, 0.55, 2.4))
-		Modelos.add(self, "castelo/flag", 1.6, Vector3(0.9, 0.5, 0.0))
+		# canteiro de obra no meio (pedras e estacas): cobre a seta pintada no alicerce, que parecia
+		# um ícone de interface no chão
+		for i in 3:
+			var a := TAU * i / 3.0 + 0.4
+			var pd := Node3D.new()
+			add_child(pd)
+			pd.position = Vector3(cos(a) * 0.45, 0.5, sin(a) * 0.45)
+			Tripo.objeto(pd, "nat_pedrinha", Vector3(0.7, 0.0, 0.0), a * 2.0)
+		for k in 4:
+			var b := TAU * k / 4.0 + 0.78
+			var estaca := Util.mesh(self, Util.cyl(0.05, 0.06, 0.9, 6), Color(0.42, 0.3, 0.19), Vector3(cos(b) * 0.95, 0.9, sin(b) * 0.95))
+			estaca.rotation.z = 0.12 * cos(b)
+		Modelos.add(self, "castelo/flag", 1.2, Vector3(0.95, 0.5, 0.0))
 	else:
 		shape.size = Vector3(1.2, 2.4, 1.2)
 		Util.collider(self, shape, Vector3(0, 1.2, 0))

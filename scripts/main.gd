@@ -166,7 +166,7 @@ const BIOMAS := {
 		"miudos": ["tripo/nat_pedrinha", "natureza/cactus_short"]},
 	"campina": {"chao": Color(0.42, 0.52, 0.29), "densidade": 0.004,
 		"grandes": ["tripo/nat_arvore_outono", "tripo/rec_arvore_b", "tripo/rec_rocha_a", "tripo/nat_coluna"],
-		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_arbusto"]},
+		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_grama", "tripo/nat_pedrinha", "tripo/nat_arbusto"]},
 	"canion": {"chao": Color(0.62, 0.42, 0.29), "densidade": 0.008, "tinta": Color(0.8, 0.52, 0.36, 0.35),
 		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_agulha_canion", "tripo/rec_rocha_b", "natureza/cactus_tall"],
 		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "natureza/cactus_short", "tripo/nat_grama"]},
@@ -187,7 +187,11 @@ const BIOMAS := {
 const LEVAS := [[0.0, 0.45], [0.33, 0.35], [0.62, 0.2]]
 const ELITE_DESDE := 3
 const WAVE_MIX := [["enfumado", 1, 5], ["rastejante", 1, 2], ["cuspidor", 2, 2], ["bruto", 3, 1], ["pavio", 6, 1], ["vulto", 5, 2], ["asa", 7, 2]]
-const CAMERA_OFFSET := Vector3(0, 20, 15)
+## Câmera de jogo: mais perto do que antes (era 0, 20, 15) para o personagem ler bem; a roda do mouse aproxima/afasta.
+const CAMERA_OFFSET := Vector3(0, 14.5, 11.0)
+const ZOOM_MIN := 0.65
+const ZOOM_MAX := 1.4
+var zoom_cam := 1.0
 
 ## Cor dos rochedos dos penhascos (pedra cinza-quente, como na arte).
 const ROCHA_PENHASCO := Color(0.4, 0.36, 0.35)
@@ -638,7 +642,7 @@ func _build_environment() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.95
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.15
+	env.adjustment_saturation = 1.05
 	env.adjustment_contrast = 1.08
 	env.fog_enabled = true
 	env.fog_light_color = DAY_SKY
@@ -657,7 +661,7 @@ func _build_environment() -> void:
 		env.ssao_radius = 1.4
 		env.ssao_intensity = 1.6
 		env.ssao_light_affect = 0.15
-		env.adjustment_saturation = 1.2
+		env.adjustment_saturation = 1.08
 		env.adjustment_contrast = 1.1
 		env.adjustment_color_correction = _correcao_de_cor()
 	var we := WorldEnvironment.new()
@@ -1113,8 +1117,8 @@ func _trilha(de: Vector3, ate: Vector3) -> void:
 			var deitada := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, -PI / 2.0)
 			pedras.append(Transform3D(deitada.scaled_local(Vector3.ONE * e), pos + Vector3(0, 0.143 * e - 0.08, 0)))
 		k += rng.randf_range(3.0, 6.0)
-	# a laje vem cor de telha: puxa para a pedra da trilha
-	Modelos.multi(_no_relevo, "tripo/nat_pedra_trilha", pedras, Color(0.62, 0.56, 0.5, 0.55), 400)
+	# a laje vem cor de telha (parecia carne crua na trilha): a textura é desbotada (Modelos.DESBOTAR)
+	Modelos.multi(_no_relevo, "tripo/nat_pedra_trilha", pedras, Color(0.8, 0.76, 0.7, 0.6), 400)
 	pontas.append(de)
 	pontas.append(ate)
 	pontes.append([de, ate])
@@ -1208,9 +1212,19 @@ func em_lago(pos: Vector3, folga: float = 0.0) -> bool:
 ## Poço de Névoa no meio do ninho: é dele que o colosso sobe.
 func _poco_de_nevoa(centro: Vector3, ida: Vector3) -> void:
 	var y := altura(centro)
-	Util.mesh(_no_relevo, Util.cyl(6.0, 6.0, 0.03, 40), Color(0.16, 0.15, 0.19), centro + Vector3(0, y + 0.02, 0))
-	var veu := Util.mesh(_no_relevo, Util.cyl(4.6, 4.6, 0.05, 40), Color(0.75, 0.78, 0.9), centro + Vector3(0, y + 0.12, 0), 0.6)
-	veu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# boca escura com a névoa saindo em degradê (antes: disco preto com um disco branco liso em cima)
+	var boca := Util.mesh(_no_relevo, Util.cyl(6.0, 6.4, 0.06, 40), Color(0.13, 0.12, 0.16), centro + Vector3(0, y + 0.02, 0))
+	boca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in 3:
+		var veu := MeshInstance3D.new()
+		var q := PlaneMesh.new()
+		q.size = Vector2.ONE * (11.0 - i * 2.6)
+		veu.mesh = q
+		veu.material_override = _mat_veu_poco()
+		veu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		veu.position = centro + Vector3(0, y + 0.15 + i * 0.35, 0)
+		veu.rotation.y = i * 0.9
+		_no_relevo.add_child(veu)
 	var rochas: Array = []
 	for i in 14:
 		var a := TAU * i / 14.0
@@ -1221,6 +1235,29 @@ func _poco_de_nevoa(centro: Vector3, ida: Vector3) -> void:
 		pos.y = altura(pos)
 		rochas.append(_giro_rocha(pos, rng.randf_range(2.0, 2.8)))
 	Modelos.multi(_no_relevo, ROCHA, rochas, Color.WHITE, int(TRIPO_TRIS[ROCHA]))
+
+
+var _veu_poco: StandardMaterial3D
+
+
+func _mat_veu_poco() -> StandardMaterial3D:
+	if _veu_poco != null:
+		return _veu_poco
+	var tex := GradientTexture2D.new()
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	var g := Gradient.new()
+	g.set_color(0, Color(0.78, 0.8, 0.9, 0.75))
+	g.set_color(1, Color(0.78, 0.8, 0.9, 0.0))
+	g.add_point(0.55, Color(0.7, 0.72, 0.84, 0.35))
+	tex.gradient = g
+	_veu_poco = StandardMaterial3D.new()
+	_veu_poco.albedo_texture = tex
+	_veu_poco.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_veu_poco.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_veu_poco.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	return _veu_poco
 
 
 ## Tudo que já nasce na altura certa do relevo fica aqui (o assentamento não mexe).
@@ -1701,7 +1738,7 @@ const ROCHA_RAIO := {"tripo/pai_penhasco_gelo": 0.38, "tripo/pai_agulha_canion":
 const TRIPO_ESC := {
 	"tripo/rec_arvore_a": [3.2, 7.8, 0.0], "tripo/rec_arvore_b": [3.0, 7.4, 0.0],
 	"tripo/rec_rocha_a": [1.3, 4.4, 0.42], "tripo/rec_rocha_b": [1.4, 4.6, 0.24], "tripo/rec_sal": [1.4, 3.2, 0.3],
-	"tripo/nat_grama": [0.5, 0.85, 0.0], "tripo/nat_flores": [0.5, 0.8, 0.0], "tripo/nat_arbusto": [0.9, 1.4, 0.0],
+	"tripo/nat_grama": [0.5, 0.85, 0.0], "tripo/nat_flores": [0.5, 0.8, 0.0], "tripo/nat_arbusto": [0.6, 1.7, 0.0],
 	"tripo/nat_pedrinha": [0.5, 0.9, 0.0],
 	"tripo/nat_pinheiro_neve": [3.8, 8.8, 0.0], "tripo/nat_pinheirinho_neve": [0.9, 2.2, 0.0], "tripo/nat_pedra_neve": [1.3, 3.6, 0.4],
 	"tripo/nat_coluna": [3.0, 4.5, 0.25], "tripo/nat_arvore_outono": [3.4, 7.4, 0.0], "tripo/nat_arvore_queimada": [3.0, 7.0, 0.0],
@@ -1760,7 +1797,14 @@ func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, col
 	if not por_modelo.has(chave):
 		por_modelo[chave] = []
 		_ids_cen[chave] = []
-	por_modelo[chave].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * esc), pos))
+	# miudezas com proporções e inclinação um pouco diferentes, para não parecerem carimbadas
+	var forma := Vector3.ONE * esc
+	var giro := Basis(Vector3.UP, rng.randf() * TAU)
+	if not colhivel:
+		var largo := rng.randf_range(0.8, 1.25)
+		forma = Vector3(esc * largo, esc * rng.randf_range(0.75, 1.25), esc * largo * rng.randf_range(0.85, 1.15))
+		giro = Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.0, 0.12)) * giro
+	por_modelo[chave].append(Transform3D(giro.scaled(forma), pos))
 	var raio := float(TRIPO_ESC[chave[0]][2]) * esc if TRIPO_ESC.has(chave[0]) and TRIPO_ESC[chave[0]].size() > 2 else 0.5
 	_ids_cen[chave].append(coleta.registrar(chave[0], pos, maxf(raio, 0.5) + 0.2) if colhivel else -1)
 
@@ -2232,7 +2276,7 @@ func _on_enemy_died(e) -> void:
 		guiada.terminar()
 		progressao.fim_de_temporada(true, day, Game.fragments + 1)
 		Save.end_season(true, day)
-		var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! %s Aperte R para jogar de novo.%s%s" % [_texto_xp_fim(), _texto_novo_titulo(nv0), _fim_desafio(true)]
+		var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! %s Aperte %s para jogar de novo.%s%s" % [_texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), _fim_desafio(true)]
 		diario.fechar(true, day, Game.fragments + 1)
 		cenas.tocar("final", func():
 			hud.show_message(texto_fim, 0.0)
@@ -2457,13 +2501,13 @@ func _on_bell_destroyed() -> void:
 		progressao.fim_de_temporada(false, maxi(0, day - 21), sem_fim_chefes)
 		var recorde: bool = Save.fim_sem_fim(day - 1)
 		diario.fechar(false, day, 4 + sem_fim_chefes)
-		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s %s\nAperte R para uma nova temporada." % [day, _texto_xp_fim(), "Novo recorde!" if recorde else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0))], 0.0)
+		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s %s\nAperte %s para uma nova temporada." % [day, _texto_xp_fim(), "Novo recorde!" if recorde else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0)), Game.tecla("restart")], 0.0)
 		return
 	var nv0 := Save.nivel_renome()
 	guiada.terminar()
 	progressao.fim_de_temporada(false, day - 1, Game.fragments)
 	Save.end_season(false, day - 1)
-	hud.show_message("O Sino-Brasa se apagou na noite %d...\n%s Aperte R para uma nova temporada.%s%s" % [day, _texto_xp_fim(), _texto_novo_titulo(nv0), _fim_desafio(false)], 0.0)
+	hud.show_message("O Sino-Brasa se apagou na noite %d...\n%s Aperte %s para uma nova temporada.%s%s" % [day, _texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), _fim_desafio(false)], 0.0)
 	diario.fechar(false, day, Game.fragments)
 
 
@@ -3117,12 +3161,18 @@ func _update_camera(delta: float) -> void:
 		var ang := sin(Time.get_ticks_msec() / 1000.0 * 0.15) * 0.35
 		var alvo: Vector3 = player.global_position + Vector3(0, 1.0, 0)
 		var pos := alvo + Vector3(sin(ang) * 5.6, 3.6, cos(ang) * 5.6) + Vector3(-1.6, 0, 0)
-		camera.global_position = camera.global_position.lerp(pos, clampf(delta * 3.0, 0.0, 1.0)) if camera.global_position.distance_to(pos) < 12.0 else pos
+		camera.global_position = camera.global_position.lerp(pos, clampf(delta * 3.0, 0.0, 1.0)) if camera.global_position.distance_to(pos) < 6.0 else pos
 		camera.look_at(alvo + Vector3(-1.2, 0.2, 0))
 		return
-	var goal: Vector3 = player.global_position + CAMERA_OFFSET
+	var desejado := clampf(float(Game.settings.get("zoom", 1.0)), ZOOM_MIN, ZOOM_MAX)
+	# colosso perto: a câmera recua para ele caber na tela
+	if colossus != null and is_instance_valid(colossus) and colossus.health > 0.0 and Util.flat_dist(colossus.global_position, player.global_position) < 32.0:
+		desejado = maxf(desejado, 1.3)
+	zoom_cam = lerpf(zoom_cam, desejado, clampf(delta * 8.0, 0.0, 1.0))
+	var off := CAMERA_OFFSET * zoom_cam
+	var goal: Vector3 = player.global_position + off + Vector3(0, 0.8, 0)
 	camera.global_position = camera.global_position.lerp(goal, clampf(delta * 5.0, 0.0, 1.0))
-	camera.look_at(camera.global_position - CAMERA_OFFSET)
+	camera.look_at(camera.global_position - off)
 
 
 func _update_lighting(delta: float) -> void:
@@ -3138,7 +3188,10 @@ func _update_lighting(delta: float) -> void:
 	sun.light_energy = lerpf(sun.light_energy, lerpf(float(h["sol"]), 0.1, n), k)
 	sun.light_color = sun.light_color.lerp(Color(0.55, 0.6, 1.0) if is_night else h["cor_sol"], k)
 	sun.rotation_degrees = sun.rotation_degrees.lerp(h["giro"], k)
-	env.ambient_light_energy = lerpf(env.ambient_light_energy, lerpf(0.35, 0.12, n), k)
+	env.ambient_light_energy = lerpf(env.ambient_light_energy, lerpf(0.35, 0.1, n), k)
+	# noite de verdade: menos cor e menos luz no geral (as brasas e tochas é que se destacam)
+	env.adjustment_saturation = lerpf(env.adjustment_saturation, lerpf(SATURACAO_DIA, SATURACAO_NOITE, n), k)
+	env.tonemap_exposure = lerpf(env.tonemap_exposure, lerpf(0.95, 0.78, n), k)
 	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.72, 0.74, 0.82) if is_night or na_fenda else h["ambiente"], k)
 	env.background_color = env.background_color.lerp(Color(0.05, 0.04, 0.07) if na_fenda else tempo.ceu(NIGHT_SKY if is_night else h["ceu"]), k)
 	env.fog_density = lerpf(env.fog_density, 0.0025 * (1.0 if na_fenda else tempo.neblina() * float(h["nevoa"])), k)
@@ -3147,6 +3200,10 @@ func _update_lighting(delta: float) -> void:
 	# a névoa é uma maré: baixa de dia, sobe à noite, e cada noite sobe um pouco mais
 	var tide := MAR_Y + (minf(day, FINAL_NIGHT) * 0.2 if is_night else 0.0) + (1.5 if is_night else 0.0)
 	mist_node.position.y = lerpf(mist_node.position.y, tide, k)
+
+
+const SATURACAO_DIA := 1.06
+const SATURACAO_NOITE := 0.68
 
 
 ## Luz conforme a hora do dia (fração do dia que já passou). De noite quem manda é a luz da noite.
@@ -3273,7 +3330,7 @@ func _update_hud() -> void:
 	var pl = plateau_at(player.global_position)
 	hud.set_area(pl["nome"] if pl != null else "Beira da Névoa")
 	var phase := "Noite" if is_night else "Dia"
-	var tempo_txt := "colosso vivo" if (is_night and is_instance_valid(colossus)) else "%ds" % int(ceil(phase_left))
+	var tempo_txt := "colosso vivo" if (is_night and is_instance_valid(colossus)) else "%d:%02d" % [int(ceil(phase_left)) / 60, int(ceil(phase_left)) % 60]
 	var chips: Array = []
 	if preparo:
 		tempo_txt = "preparação"
@@ -3301,8 +3358,10 @@ func _update_hud() -> void:
 			chips.append(["Protegido do %s" % clima_aqui, Tema.NEVOA if clima_aqui == "frio" else Tema.BRASA])
 		else:
 			chips.append(["%s: -%d vida/s" % ["Frio" if clima_aqui == "frio" else "Calor", int(round(dano_clima(player.global_position) * (1.0 - resistencia_clima(player))))], Color(0.55, 0.8, 1.0) if clima_aqui == "frio" else Color(1.0, 0.45, 0.25)])
+	if state != "playing":
+		chips.clear()  # fim da temporada: nada de frio, clima ou pedido por trás da mensagem final
 	var livres: int = ProgressaoScript.pontos_do_nivel(player.nivel) - ProgressaoScript.gastos(player.arvore)
-	if livres > 0:
+	if livres > 0 and state == "playing":
 		chips.append(["%d ponto%s na árvore (%s)" % [livres, "" if livres == 1 else "s", Game.tecla("arvore")], Color(1.0, 0.75, 0.35)])
 	hud.set_lobby(lobby.texto())
 	var w: Dictionary = Game.WEAPONS.get(player.weapon_id, {})
@@ -3334,7 +3393,7 @@ func _update_hud() -> void:
 		"objetivo": _objetivo_da_vez(),
 		"oficio": "%s  ·  %s%s" % [Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"], ("  ·  " + String(Game.TRAJES[player.traje]["nome"])) if Game.TRAJES.has(player.traje) else ""],
 	})
-	if is_instance_valid(colossus):
+	if is_instance_valid(colossus) and state == "playing":
 		var info: Dictionary = (boss_info if Rede.cliente() else colossus.boss_info()).duplicate()
 		if info.is_empty():
 			hud.set_boss(boss_texto)
@@ -3351,6 +3410,10 @@ func _update_hud() -> void:
 
 ## Objetivo da vez no HUD, quando nenhum outro (tutorial) foi pedido: [título, texto].
 func _objetivo_da_vez() -> Array:
+	if state == "lost":
+		return ["Fim da temporada", "O Sino-Brasa se apagou. Aperte %s para começar outra." % Game.tecla("restart")]
+	if state == "won":
+		return ["Vitória!", "O Silêncio foi calado. Aperte %s para jogar de novo." % Game.tecla("restart")]
 	if preparo:
 		return ["Prepare a partida", "Pegue o que precisar no Baú da Partida e toque o Sino-Brasa para começar."]
 	if is_instance_valid(colossus):
@@ -3468,6 +3531,11 @@ func _restart() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if state == "playing" and not menu.is_open and not camera_foto and not camera_cena and (event.is_action_pressed("zoom_mais") or event.is_action_pressed("zoom_menos")):
+		var z := float(Game.settings.get("zoom", 1.0)) + (-0.08 if event.is_action_pressed("zoom_mais") else 0.08)
+		Game.settings["zoom"] = clampf(z, ZOOM_MIN, ZOOM_MAX)
+		Game.save_settings()
+		return
 	if event.is_action_pressed("pause") and casas.posicionando != "":
 		get_viewport().set_input_as_handled()
 		casas.cancelar()

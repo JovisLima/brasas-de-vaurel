@@ -300,11 +300,13 @@ func abrir(cv: Array, title: String, text: String, options: Array, closable: boo
 		if opt.has("ficha") or _detalhe(opt) != "":
 			compacta = false
 	ficha.visible = not compacta
+	# o cursor começa no alto da lista (mesmo num item que ainda não dá para comprar, para ler o custo),
+	# e não no "Até mais" lá embaixo
 	var primeiro: Button = null
 	for opt in options:
 		var b := _botao(opt)
 		lista.add_child(b)
-		if primeiro == null and not b.disabled:
+		if primeiro == null:
 			primeiro = b
 	_posicionar()
 	call_deferred("_posicionar")

@@ -631,7 +631,6 @@ func _atualizar() -> void:
 
 ## Pistas e marcos no minimapa (chamado pelo minimapa.gd).
 func desenhar(mm) -> void:
-	var esc: float = mm.TAMANHO / 2.0 / mm.ALCANCE
 	var pulso := 0.5 + 0.5 * absf(sin(Time.get_ticks_msec() / 400.0))
 	for il in ilhotas:
 		if not mm.visto(il["centro"]):
@@ -658,7 +657,7 @@ func desenhar(mm) -> void:
 			if not pilar_aceso(id, i) or peca_achada(id, i):
 				continue
 			var pq: Vector2 = mm._p(d["pistas"][i])
-			mm.draw_arc(pq, PISTA_RAIO * esc, 0.0, TAU, 24, Color(cor.r, cor.g, cor.b, 0.5 + 0.4 * pulso), 1.5)
+			mm.arco(d["pistas"][i], PISTA_RAIO, Color(cor.r, cor.g, cor.b, 0.5 + 0.4 * pulso), 1.5)
 			mm.draw_circle(pq, 1.5, cor)
 		for n in d["pecas"]:
 			if n.visible and mm.visto(n.global_position) and Util.flat_dist(n.global_position, main.player.global_position) < 40.0:

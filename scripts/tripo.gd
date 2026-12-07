@@ -82,6 +82,8 @@ static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 
 			m.metallic_texture = null
 			m.roughness = 0.85
 			m.roughness_texture = null
+			if Modelos.saturacao_de(arquivo) < 1.0:
+				m.albedo_texture = Modelos.textura_desbotada(m.albedo_texture, Modelos.saturacao_de(arquivo))
 			mi.material_override = m
 	var t := caixa.size
 	var ey := tam.y / maxf(t.y, 0.001) if tam.y > 0.0 else (tam.x / maxf(t.x, 0.001) if tam.x > 0.0 else tam.z / maxf(t.z, 0.001))

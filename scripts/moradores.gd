@@ -325,6 +325,10 @@ func _process(delta: float) -> void:
 			dir = r[2]
 			correndo = r[3]
 		no.global_position = no.global_position.lerp(pos, clampf(delta * 8.0, 0.0, 1.0)) if no.global_position.distance_to(pos) < 3.0 else pos
+		# tela principal: ninguém passa na frente do personagem posando para a câmera
+		if main.camera_palco and main.player != null and Util.flat_dist(no.global_position, main.player.global_position) < 4.5:
+			no.visible = false
+			continue
 		if andando and dir.length() > 0.1:
 			no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(dir), 8.0 * delta)
 		var ps := passo_de(g, correndo)

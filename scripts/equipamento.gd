@@ -164,6 +164,19 @@ static func _cabo(p: Node3D, comprimento: float, cor: Color = Color(0.45, 0.31, 
 	Util.mesh(p, Util.cyl(grossura, grossura, comprimento, 8), cor, Vector3(0, base + comprimento * 0.5, 0))
 
 
+## Metal das ferramentas da Kenney: a lâmina cinza-clara estourava em branco com a luz do jogo.
+## Escurece um pouco, dá brilho de metal e tira o aspecto de peça sem textura.
+static func _aco(n: Node, cor: Color) -> void:
+	Modelos.tingir(n, cor)
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		for s in (mi as MeshInstance3D).mesh.get_surface_count():
+			var m := (mi as MeshInstance3D).get_surface_override_material(s) as StandardMaterial3D
+			if m != null:
+				m.metallic = 0.45
+				m.roughness = 0.42
+				m.metallic_specular = 0.6
+
+
 ## Monta a arma `id` dentro de `p` (uma empunhadura de `punho()`).
 static func arma(p: Node3D, id: String) -> void:
 	limpar(p)
@@ -171,20 +184,20 @@ static func arma(p: Node3D, id: String) -> void:
 	var cor_r: Color = COR_RARIDADE[raridade]
 	match id:
 		"machado_madeira":
-			Modelos.add(p, "sobrevivencia/tool-axe", 3.8, Vector3(0, -0.15, 0))
+			_aco(Modelos.add(p, "sobrevivencia/tool-axe", 3.8, Vector3(0, -0.15, 0)), Color(0.78, 0.74, 0.7))
 		"machado_pedra":
-			Modelos.add(p, "sobrevivencia/tool-axe-upgraded", 4.3, Vector3(0, -0.16, 0))
+			_aco(Modelos.add(p, "sobrevivencia/tool-axe-upgraded", 4.3, Vector3(0, -0.16, 0)), Color(0.74, 0.72, 0.7))
 		"martelo_pedra":
 			var martelo := Modelos.add(p, "sobrevivencia/tool-hammer-upgraded", 5.0, Vector3(0, -0.18, 0))
-			Modelos.tingir(martelo, Color(0.75, 0.7, 0.66))
+			_aco(martelo, Color(0.6, 0.56, 0.53))
 			_brilho(p, Util.box(Vector3(0.16, 0.07, 0.16)), Color(1.0, 0.5, 0.15), Vector3(-0.07, 0.55, 0), 3.0)
 		"lanca_sal":
 			_cabo(p, 1.6, Color(0.5, 0.36, 0.22), 0.03, -0.45)
-			_brilho(p, Util.cyl(0.0, 0.07, 0.32, 6), Color(0.95, 0.78, 0.86), Vector3(0, 1.31, 0), 1.2)
+			_brilho(p, Util.cyl(0.0, 0.07, 0.32, 6), Color(0.86, 0.55, 0.72), Vector3(0, 1.31, 0), 0.45)
 			Util.mesh(p, Util.cyl(0.06, 0.06, 0.06, 6), Color(0.85, 0.85, 0.9), Vector3(0, 1.13, 0))
 		"racha_nevoa":
 			var m := Modelos.add(p, "sobrevivencia/tool-axe-upgraded", 5.0, Vector3(0, -0.18, 0))
-			Modelos.tingir(m, Color(0.7, 0.8, 1.0))
+			_aco(m, Color(0.6, 0.68, 0.85))
 			# fio de gelo-névoa
 			_brilho(p, Util.box(Vector3(0.05, 0.42, 0.06)), Color(0.55, 0.8, 1.0), Vector3(-0.42, 0.95, 0), 2.5)
 			faiscas(p, Vector3(-0.3, 0.95, 0), cor_r, 0.2, 8)

@@ -93,6 +93,41 @@ static func flash(mi: MeshInstance3D, base: Color) -> void:
 	t.tween_property(m, "albedo_color", base, 0.15)
 
 
+const CONTORNO = preload("res://scripts/contorno.gdshader")
+
+
+## Destaca um personagem: contorno escuro (casco invertido) e, se `xray` tiver alfa, uma silhueta
+## da cor `xray` que aparece só onde árvore, rocha ou telhado está na frente dele.
+## Usa material_overlay, então não briga com o material_override (pisca de dano, tinta).
+static func realcar(no: Node, contorno: Color, espessura: float, xray: Color = Color(0, 0, 0, 0)) -> void:
+	if no == null:
+		return
+	var sobre: Material = null
+	if xray.a > 0.0:
+		var x := StandardMaterial3D.new()
+		x.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		x.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		x.depth_test = BaseMaterial3D.DEPTH_TEST_INVERTED
+		x.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		x.no_depth_test = false
+		x.albedo_color = xray
+		x.render_priority = 1
+		sobre = x
+	if contorno.a > 0.0:
+		var c := ShaderMaterial.new()
+		c.shader = CONTORNO
+		c.set_shader_parameter("cor", contorno)
+		c.set_shader_parameter("espessura", espessura)
+		if sobre == null:
+			sobre = c
+		else:
+			sobre.next_pass = c
+	for mi in no.find_children("*", "MeshInstance3D", true, false):
+		if mi.is_in_group("sem_realce") or (mi as MeshInstance3D).mesh == null:
+			continue
+		(mi as MeshInstance3D).material_overlay = sobre
+
+
 ## Distância no plano horizontal (ignora altura).
 static func flat_dist(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()

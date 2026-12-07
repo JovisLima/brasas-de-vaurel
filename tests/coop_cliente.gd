@@ -87,7 +87,8 @@ func _perto() -> int:
 
 ## Aperta o botão do menu aberto cujo texto contém `trecho`.
 func apertar(trecho: String) -> bool:
-	for b in main.menu.list.get_children():
+	# a árvore desenhada guarda os botões dentro das colunas: procura em tudo
+	for b in main.menu.list.find_children("*", "Button", true, false):
 		if b is Button and String(b.get_meta("rotulo", b.text)).contains(trecho) and not b.disabled:
 			b.pressed.emit()
 			return true

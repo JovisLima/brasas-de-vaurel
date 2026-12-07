@@ -132,18 +132,20 @@ func _pilha(st: SurfaceTool, baixo: Vector3, alto: Vector3, sobe: Vector3, pe: f
 	var i := 0
 	var desvio := rng.randf_range(-0.4, 0.4)
 	while y < topo - 0.05 and i < 22:
-		var alt := rng.randf_range(0.38, 0.72)
+		# blocos de tamanhos bem diferentes (os de baixo mais grossos): parece rocha em camadas, não tábua
+		var grosso := 1.0 + 0.6 * clampf(1.0 - float(i) / 6.0, 0.0, 1.0)
+		var alt := rng.randf_range(0.36, 0.95) * grosso
 		if y + alt > topo + 0.1:
 			alt = maxf(topo + 0.1 - y, 0.22)
-		var comp := rng.randf_range(3.0, 4.4)
-		var fundo := rng.randf_range(1.7, 2.4)
+		var comp := rng.randf_range(1.7, 4.6)
+		var fundo := rng.randf_range(1.6, 2.6)
 		var f := clampf((y + alt * 0.5 - pe) / maxf(topo - pe, 0.1), 0.0, 1.0)
 		# a frente da laje fica na linha da encosta; o corpo entra no morro
 		var frente: Vector3 = baixo.lerp(alto, f)
-		var centro := frente + sobe * (fundo * 0.5 - 0.35 + rng.randf_range(-0.15, 0.2)) + ao_longo * (desvio + rng.randf_range(-0.35, 0.35))
+		var centro := frente + sobe * (fundo * 0.5 - 0.35 + rng.randf_range(-0.3, 0.3)) + ao_longo * (desvio + rng.randf_range(-0.7, 0.7))
 		centro.y = y + alt * 0.5
-		var giro := rng.randf_range(-0.1, 0.1)
-		var lado := (cores[0] as Color).darkened(rng.randf_range(-0.1, 0.16))
+		var giro := rng.randf_range(-0.22, 0.22)
+		var lado := (cores[0] as Color).darkened(rng.randf_range(0.04, 0.3))
 		var cima: Color = (cores[1] as Color).darkened(rng.randf_range(0.0, 0.12))
 		# a laje do alto mostra a cor do chão; as de baixo, um pouco de musgo
 		var topo_cor := cima if y + alt >= topo - 0.25 else lado.lerp(cima, 0.3)
@@ -159,7 +161,7 @@ func _laje(st: SurfaceTool, c: Vector3, ex: Vector3, ez: Vector3, tam: Vector3, 
 	var hx := tam.x * 0.5
 	var hy := tam.y * 0.5
 	var hz := tam.z * 0.5
-	var ch := minf(0.18, hy * 0.5)
+	var ch := minf(0.26, hy * 0.6)
 	# cantos de baixo e de cima (os de cima recolhidos pelo chanfro, cada um com um tremido)
 	var b: Array = []
 	var t: Array = []
@@ -204,5 +206,23 @@ static func material() -> StandardMaterial3D:
 	_material = StandardMaterial3D.new()
 	_material.vertex_color_use_as_albedo = true
 	_material.roughness = 1.0
+	# granulado de pedra em projeção triplanar: tira o aspecto de placa lisa
+	var ruido := FastNoiseLite.new()
+	ruido.noise_type = FastNoiseLite.TYPE_CELLULAR
+	ruido.frequency = 0.05
+	ruido.fractal_type = FastNoiseLite.FRACTAL_FBM
+	ruido.fractal_octaves = 3
+	var t := NoiseTexture2D.new()
+	t.width = 256
+	t.height = 256
+	t.seamless = true
+	t.noise = ruido
+	var g := Gradient.new()
+	g.set_color(0, Color(0.62, 0.6, 0.58))
+	g.set_color(1, Color(1.08, 1.06, 1.04))
+	t.color_ramp = g
+	_material.albedo_texture = t
+	_material.uv1_triplanar = true
+	_material.uv1_scale = Vector3(0.35, 0.35, 0.35)
 	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _material
