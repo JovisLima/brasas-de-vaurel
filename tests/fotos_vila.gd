@@ -26,6 +26,20 @@ func _run() -> void:
 	cam(Vector3(0, 7, 13), Vector3(0, 0.5, 0), 55.0)
 	await espera(1.0)
 	await foto("vila_02_praca")
+	# ponte de uma passarela e o sítio (moinho e barracas)
+	var dg: Vector3 = main.vila_arte.dir_principal()
+	var lado := Vector3(-dg.z, 0, dg.x)
+	for nv in main.vila_arte._nevoa:
+		(nv["no"] as Node3D).visible = false
+	cam(dg * 44.0 + lado * 18.0 + Vector3(0, 9.0, 0), dg * 47.0 + Vector3(0, -1.0, 0), 55.0)
+	await espera(0.8)
+	await foto("vila_04_ponte")
+	if not main.vila_arte.extras.is_empty():
+		var sp: Vector3 = main.vila_arte.extras[0]
+		var fora := Vector3(sp.x, 0, sp.z).normalized()
+		cam(sp + fora * 14.0 + Vector3(0, 7.0, 0), sp + Vector3(0, 2.5, 0), 55.0)
+		await espera(0.8)
+		await foto("vila_05_sitio")
 	var casas: Array = main.vila_arte.casas
 	var k := 0
 	for c in casas:

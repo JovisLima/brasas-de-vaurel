@@ -43,6 +43,8 @@ const BANCAS := [[200, 11.0], [340, 11.2], [120, 11.0], [20, 11.4]]
 
 var main
 var casas: Array = []  # [{"pos", "giro", "tipo"}]
+## Moinho e barracas do sítio fora da muralha (pontos que o cenário evita).
+var extras: Array = []
 var _nevoa: Array = []  # [{"no", "base", "fase", "alfa"}]
 var _mat_nevoa: StandardMaterial3D
 var _t := 0.0
@@ -65,12 +67,13 @@ func montar() -> void:
 	for ar in main.AREAS:
 		var g := deg_to_rad(float(ar["angulo"]))
 		_estrada(Vector3(cos(g), 0, sin(g)))
+	_sitio()
 	_nevoa_do_portao()
 
 
 ## Pontos que o resto do cenário (e os moradores) deve evitar: o meio e os cantos de cada casa e banca.
 func pontos_ocupados() -> Array:
-	var r: Array = []
+	var r: Array = extras.duplicate()
 	for c in casas:
 		var p: Vector3 = c["pos"]
 		r.append(p)
@@ -313,15 +316,16 @@ static func braseiro(pai: Node3D, pos: Vector3, tamanho: float = 1.0, com_luz: b
 func _estrada(dir: Vector3) -> void:
 	var lado := Vector3(-dir.z, 0, dir.x)
 	var ini: float = main.MURO_RAIO + 0.6
-	_faixa(dir * ini, dir * ESTRADA_FIM, ESTRADA_LARGURA, 0.05)
+	var fim: float = ESTRADA_FIM
+	_faixa(dir * ini, dir * fim, ESTRADA_LARGURA, 0.05)
 	# meio-fio
 	for s in [-1.0, 1.0]:
-		var mf := Util.mesh(self, Util.box(Vector3(ESTRADA_FIM - ini, 0.14, 0.3)), Color(0.42, 0.39, 0.35), dir * (ini + ESTRADA_FIM) / 2.0 + lado * s * (ESTRADA_LARGURA / 2.0 + 0.1) + Vector3(0, 0.07, 0))
+		var mf := Util.mesh(self, Util.box(Vector3(fim - ini, 0.14, 0.3)), Color(0.42, 0.39, 0.35), dir * (ini + fim) / 2.0 + lado * s * (ESTRADA_LARGURA / 2.0 + 0.1) + Vector3(0, 0.07, 0))
 		mf.rotation.y = atan2(-dir.z, dir.x)
 	# mureta em trechos, com pilaretes; tocha a cada dois pilaretes
 	var k := ini + 3.0
 	var n := 0
-	while k < ESTRADA_FIM - 2.0:
+	while k < fim - 2.0:
 		for s in [-1.0, 1.0]:
 			var base: Vector3 = dir * k + lado * s * (ESTRADA_LARGURA / 2.0 + 0.45)
 			var pil := Modelos.add(self, "castelo/wall-pillar", Vector3(0.75, 0.95, 0.75), base, Util.yaw_for(dir))
@@ -332,11 +336,30 @@ func _estrada(dir: Vector3) -> void:
 				poste.position = base
 				Util.mesh(poste, Util.cyl(0.07, 0.09, 1.3, 6), MADEIRA, Vector3(0, 1.25 + 0.65, 0))
 				braseiro(poste, Vector3(0, 2.55, 0), 0.75, n % 4 == 0)
-			if k + 5.5 < ESTRADA_FIM - 2.0:
+			if k + 5.5 < fim - 2.0:
 				var mureta := Modelos.add(self, "castelo/wall-half", Vector3(0.35, 0.62, 5.0), base + dir * 2.85, Util.yaw_for(dir))
 				Modelos.tingir(mureta, TINTA_PEDRA * 0.9)
 		k += 5.7
 		n += 1
+
+
+## Sítio fora da muralha, entre duas estradas: o moinho e duas barracas de lona do Tripo.
+func _sitio() -> void:
+	var a0 := deg_to_rad(float(main.AREAS[PORTAO_PRINCIPAL]["angulo"]) + 45.0)
+	var pecas := [["vil_moinho", 0.0, 29.0, Vector3(0, 8.0, 0), 2.2], ["vil_barraca", -0.2, 27.5, Vector3(0, 2.6, 0), 1.6], ["vil_barraca", 0.2, 27.0, Vector3(0, 2.6, 0), 1.6]]
+	for pc in pecas:
+		var a: float = a0 + float(pc[1])
+		var pos := Vector3(cos(a), 0, sin(a)) * float(pc[2])
+		var n := StaticBody3D.new()
+		n.collision_layer = 64
+		add_child(n)
+		n.position = pos
+		var forma := CylinderShape3D.new()
+		forma.radius = float(pc[4])
+		forma.height = 3.0
+		Util.collider(n, forma, Vector3(0, 1.5, 0))
+		Tripo.objeto(n, String(pc[0]), pc[3], atan2(-pos.x, -pos.z), TRIS_CASA)
+		extras.append(pos)
 
 
 # ---------------------------------------------------------------- névoa

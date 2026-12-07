@@ -33,6 +33,14 @@ func _run() -> void:
 	cam(terra - dir * 10.0 + Vector3(0, 14, 0), pos + dir * 40.0, 60.0)
 	await espera(1.0)
 	await foto("mar_vista_da_costa")
+	var pontes_v: Array = main.find_children("PonteVau", "", true, false)
+	if not pontes_v.is_empty():
+		var pv: Node3D = pontes_v[0]
+		var f := -Vector3(pv.global_position.x, 0, pv.global_position.z).normalized()
+		var l := Vector3(-f.z, 0, f.x)
+		cam(pv.global_position + l * 22.0 - f * 6.0 + Vector3(0, 12.0, 0), pv.global_position + Vector3(0, 2.5, 0), 55.0)
+		await espera(1.0)
+		await foto("mar_ponte_do_vau")
 	main.env.fog_enabled = false
 	main.nevoa_parede.visible = false
 	main.nevoa_tampa.visible = false
