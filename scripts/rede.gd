@@ -69,6 +69,7 @@ func hospedar(porta: int = PORTA) -> Error:
 	var err := peer.create_server(porta, MAX_CONVIDADOS)
 	if err != OK:
 		return err
+	peer.host.compress(ENetConnection.COMPRESS_ZSTD)
 	multiplayer.multiplayer_peer = peer
 	modo = "host"
 	return OK
@@ -79,6 +80,8 @@ func entrar(ip: String, porta: int = PORTA) -> Error:
 	var err := peer.create_client(ip, porta)
 	if err != OK:
 		return err
+	# os dois lados precisam usar a mesma compressão (menus da forja passam de 18 KB sem ela)
+	peer.host.compress(ENetConnection.COMPRESS_ZSTD)
 	multiplayer.multiplayer_peer = peer
 	modo = "cliente"
 	return OK

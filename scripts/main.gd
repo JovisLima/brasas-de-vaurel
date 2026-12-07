@@ -4826,13 +4826,29 @@ func _foto_jogador(p) -> Array:
 		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco]
 
 
+const ALCANCE_FOTO := 90.0
+
+
 func foto_rapida() -> Dictionary:
 	var jog := {1: _foto_jogador(player)}
 	for id in remotos:
 		if is_instance_valid(remotos[id]):
 			jog[id] = _foto_jogador(remotos[id])
+	# só os inimigos perto de algum jogador: os acampamentos do mapa todo passavam de 10 KB por foto,
+	# 15 vezes por segundo, e entupiam a conexão (menus e avisos chegavam segundos depois)
+	var perto_de: Array = [player.global_position]
+	for id in remotos:
+		if is_instance_valid(remotos[id]):
+			perto_de.append(remotos[id].global_position)
 	var ini: Array = []
 	for e in get_tree().get_nodes_in_group("enemies"):
+		var visivel: bool = e.is_colossus or e is BossScript
+		for q in perto_de:
+			if Util.flat_dist(e.global_position, q) < ALCANCE_FOTO:
+				visivel = true
+				break
+		if not visivel:
+			continue
 		ini.append([e.get_instance_id(), e.kind, e.global_position, e.visual.rotation.y, e.health, e.max_health, e.windup_left > 0.0])
 	var col := 0
 	var coltx := ""
@@ -5093,7 +5109,9 @@ func _aplicar_inimigos(ini: Array) -> void:
 			var e = inimigos_rede[id]
 			inimigos_rede.erase(id)
 			if is_instance_valid(e):
-				Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 3.0 if e.is_colossus else 1.0)
+				# saiu do alcance da foto (longe de todos): some sem fumaça
+				if e.health <= 0.5 or Util.flat_dist(e.global_position, player.global_position) < ALCANCE_FOTO - 20.0:
+					Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 3.0 if e.is_colossus else 1.0)
 				if e.health <= 0.5:
 					e.Combate.cadaver(e.visual, player.global_position, e.is_colossus)
 				e.queue_free()
