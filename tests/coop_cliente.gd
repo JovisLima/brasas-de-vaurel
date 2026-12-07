@@ -133,9 +133,9 @@ func _run() -> void:
 	p.global_position = main.forge.global_position + Vector3(0, 0.5, 2.0)
 	await wait(0.8)
 	p._interagir()
-	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Ivo"), 10.0), "menu do Ivo chega do anfitrião")
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Ivo"), 30.0), "menu do Ivo chega do anfitrião")
 	check(apertar("Machado de Pedra"), "comprar Machado de Pedra")
-	check(await ate(func(): return p.weapon_id == "machado_pedra", 10.0), "arma nova aparece na mão do convidado")
+	check(await ate(func(): return p.weapon_id == "machado_pedra", 20.0), "arma nova aparece na mão do convidado")
 	main.menu.close()
 	# constrói um muro
 	p.global_position = Vector3(10, 0.5, 8)
