@@ -11,7 +11,10 @@ const ALTURA_NIVEL := [5.0, 5.4, 5.8]
 
 var max_health := 600.0
 var health := 600.0
-var hit_radius := 3.6
+var hit_radius := 4.4
+## Alcance do E: do pé da base (raio 4,5) até o alto dela. Menor que o raio de golpe, para não
+## roubar a vez da forja e do Ivo, que ficam perto.
+var raio_interacao := 3.2
 var body_mesh: MeshInstance3D
 var base_color := Color(0.9, 0.48, 0.16)
 var glow: OmniLight3D
@@ -25,9 +28,13 @@ var _nivel_visual := 1
 
 const PULSE_INTERVAL := 3.0
 const PULSE_RADIUS := 8.5
-## Patamar de pedra do sino (como na arte da vila): raio e altura. O modelo do Tripo fica em cima.
-const PATAMAR_RAIO := 3.7
-const PATAMAR_ALTURA := 1.1
+## Base do sino (vil_praca do Tripo): diâmetro, altura do degrau de cima e raio do alto plano.
+const BASE_DIAMETRO := 9.0
+const BASE_ALTURA := 0.95
+const BASE_TOPO_RAIO := 3.0
+## (nomes antigos, usados por outros scripts)
+const PATAMAR_RAIO := 4.5
+const PATAMAR_ALTURA := BASE_ALTURA
 ## Onde o modelo do sino se apoia (no alto do patamar).
 var suporte: Node3D
 const PULSE_DAMAGE := 20.0
@@ -35,25 +42,24 @@ const PULSE_DAMAGE := 20.0
 
 func _ready() -> void:
 	add_to_group("village")
-	# patamar de pedra (não dá para subir: a escada é só de enfeite) com o sino do Tripo no alto
-	var shape := CylinderShape3D.new()
-	shape.radius = PATAMAR_RAIO
-	shape.height = 6.0
-	Util.collider(self, shape, Vector3(0, 3.0, 0))
-	var degraus := BoxShape3D.new()
-	degraus.size = Vector3(2.8, 1.2, 1.9)
-	Util.collider(self, degraus, Vector3(0, 0.6, PATAMAR_RAIO + 0.6))
-	var stone := Color(0.56, 0.53, 0.48)
-	Util.mesh(self, Util.cyl(PATAMAR_RAIO - 0.1, PATAMAR_RAIO + 0.2, PATAMAR_ALTURA, 8), stone, Vector3(0, PATAMAR_ALTURA / 2.0, 0))
-	Util.mesh(self, Util.cyl(PATAMAR_RAIO + 0.05, PATAMAR_RAIO + 0.05, 0.16, 8), stone * 1.12, Vector3(0, PATAMAR_ALTURA + 0.02, 0))
-	# escada de frente (+Z) com muretas dos lados
-	for i in 4:
-		var h := PATAMAR_ALTURA * float(i + 1) / 4.0
-		Util.mesh(self, Util.box(Vector3(2.3, h, 0.5)), stone * (1.05 - 0.03 * i), Vector3(0, h / 2.0, PATAMAR_RAIO - 0.25 + 0.5 * (4 - i) - 0.25))
-	for x in [-1.0, 1.0]:
-		Util.mesh(self, Util.box(Vector3(0.35, PATAMAR_ALTURA + 0.3, 2.2)), stone * 0.9, Vector3(x * 1.3, (PATAMAR_ALTURA + 0.3) / 2.0, PATAMAR_RAIO + 0.55))
+	# base do sino do Tripo (vil_praca.glb: dois degraus de laje com o sol de brasa no meio). Dá para subir:
+	# a colisão é um tronco de cone baixo (rampa suave por cima dos degraus), e o sino fica direto no alto
+	Tripo.objeto(self, "vil_praca", Vector3(BASE_DIAMETRO, 0, BASE_DIAMETRO))
+	var rampa := ConvexPolygonShape3D.new()
+	var pts := PackedVector3Array()
+	for k in 24:
+		var a := TAU * k / 24.0
+		pts.append(Vector3(cos(a) * BASE_DIAMETRO * 0.5, 0.0, sin(a) * BASE_DIAMETRO * 0.5))
+		pts.append(Vector3(cos(a) * BASE_TOPO_RAIO, BASE_ALTURA, sin(a) * BASE_TOPO_RAIO))
+	rampa.points = pts
+	Util.collider(self, rampa)
+	# o sino (armação e bronze): só ele segura quem chega perto
+	var corpo := CylinderShape3D.new()
+	corpo.radius = 1.7
+	corpo.height = 5.0
+	Util.collider(self, corpo, Vector3(0, BASE_ALTURA + 2.5, 0))
 	suporte = Node3D.new()
-	suporte.position = Vector3(0, PATAMAR_ALTURA + 0.1, 0)
+	suporte.position = Vector3(0, BASE_ALTURA - 0.04, 0)
 	add_child(suporte)
 
 	_montar_modelo()

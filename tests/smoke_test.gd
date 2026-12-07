@@ -293,6 +293,13 @@ func _run() -> void:
 		if lugares_mor.all(func(q): return Util_dist(q, a_mor[0]) > 0.5):
 			lugares_mor.append(a_mor[0])
 	check(lugares_mor.size() >= 3, "morador segue uma rotina pela vila (%d lugares)" % lugares_mor.size())
+	var dentro_mor := 0
+	for g_mor in main.moradores.gente:
+		for t_mor in range(0, 240, 1):
+			var a_m: Array = main.moradores.onde(g_mor, float(t_mor))
+			if Util_dist(a_m[0], main.bell.global_position) < main.bell.PATAMAR_RAIO - 0.1:
+				dentro_mor += 1
+	check(dentro_mor == 0, "moradores desviam do Sino e da base dele (%d vezes dentro)" % dentro_mor)
 	check(main.moradores.fala(0.1) != "" and main.moradores.fala(0.9) != "", "moradores têm falas de manhã e no fim do dia")
 	var fase_luz: float = main.phase_left
 	main.phase_left = main.duracao_dia() * 0.98
@@ -942,7 +949,7 @@ func _run() -> void:
 	var alvo_dr: Vector3 = main.drops.drops.values()[0]["no"].global_position
 	p.global_position = alvo_dr + Vector3(2.0, 0.3, 0)
 	await wait(1.0)
-	check(main.drops.drops.is_empty() and int(Game.stock["brasa"]) == br_dr + drop_brasa, "ímã curto: passar perto pega a brasa (vai para o estoque)")
+	check(main.drops.drops.is_empty() and int(Game.stock["brasa"]) == br_dr + drop_brasa, "ímã curto: passar perto pega a brasa (vai para o estoque) [sobra %d, brasa %d de %d, alvo %s, p %s]" % [main.drops.drops.size(), int(Game.stock["brasa"]), br_dr + drop_brasa, alvo_dr, p.global_position])
 	check(main.ProgressaoScript.xp_de(p.oficio) > xp_dr, "orbe de XP dá XP a quem está perto")
 	main.drops.largar("brasa", 5, Vector3(3, 0, -10))
 	main.drops.largar("brasa", 4, Vector3(3.5, 0, -10))
@@ -2455,6 +2462,20 @@ func _run() -> void:
 	check(n_casas >= 5, "a vila tem casas em volta da praça (%d)" % n_casas)
 	check(not casa_em_cima, "nenhuma casa da vila fica em cima de uma estação ou NPC")
 	check(main.bell.hit_radius >= main.bell.PATAMAR_RAIO - 0.2, "o sino no patamar ainda se alcança do chão")
+	# a base do sino (Tripo) dá para subir: anda em direção ao sino e chega no alto da base
+	var subiu := false
+	for lado_b in [Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(-1, 0, 0)]:
+		p.global_position = main.bell.global_position + lado_b * 6.5 + Vector3(0, 0.3, 0)
+		p.velocity = Vector3.ZERO
+		await wait(0.2)
+		var acao_b := "move_down" if lado_b.z < 0 else "move_up" if lado_b.z > 0 else ("move_left" if lado_b.x > 0 else "move_right")
+		Input.action_press(acao_b)
+		await wait(2.5)
+		Input.action_release(acao_b)
+		if p.global_position.y > main.bell.global_position.y + main.bell.BASE_ALTURA * 0.7 and Util_dist(p.global_position, main.bell.global_position) < 3.4:
+			subiu = true
+			break
+	check(subiu, "personagem sobe na base do sino e chega perto dele (y %.2f, a %.1f m)" % [p.global_position.y, Util_dist(p.global_position, main.bell.global_position)])
 	var filhos_n1: int = um_portao.visual.get_child_count()
 	um_portao.set_level(3, true)
 	await wait(0.05)

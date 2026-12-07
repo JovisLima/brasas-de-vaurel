@@ -43,8 +43,6 @@ const BANCAS := [[200, 11.0], [340, 11.2], [120, 11.0], [20, 11.4]]
 
 var main
 var casas: Array = []  # [{"pos", "giro", "tipo"}]
-## Moinho e barracas do sítio fora da muralha (pontos que o cenário evita).
-var extras: Array = []
 var _nevoa: Array = []  # [{"no", "base", "fase", "alfa"}]
 var _mat_nevoa: StandardMaterial3D
 var _t := 0.0
@@ -67,13 +65,12 @@ func montar() -> void:
 	for ar in main.AREAS:
 		var g := deg_to_rad(float(ar["angulo"]))
 		_estrada(Vector3(cos(g), 0, sin(g)))
-	_sitio()
 	_nevoa_do_portao()
 
 
 ## Pontos que o resto do cenário (e os moradores) deve evitar: o meio e os cantos de cada casa e banca.
 func pontos_ocupados() -> Array:
-	var r: Array = extras.duplicate()
+	var r: Array = []
 	for c in casas:
 		var p: Vector3 = c["pos"]
 		r.append(p)
@@ -134,16 +131,15 @@ static func material_calcada() -> StandardMaterial3D:
 
 
 func _calcamento() -> void:
-	# praça do Tripo (vil_praca.glb: dois degraus de laje com o sol de brasa no meio), achatada e meio
-	# enterrada: só o degrau de cima aparece, uns 10 cm acima do chão, para ninguém tropeçar
-	var praca := Node3D.new()
-	praca.name = "Praca"
+	# praça: meio-fio de pedra mais escura e o calçamento por cima (a base do sino, do Tripo, fica no meio)
+	var meio_fio := Util.mesh(self, Util.cyl(PRACA_RAIO + 0.45, PRACA_RAIO + 0.55, 0.08, 48), Color(0.42, 0.39, 0.35), Vector3(0, 0.04, 0))
+	meio_fio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var praca := MeshInstance3D.new()
+	praca.mesh = Util.cyl(PRACA_RAIO, PRACA_RAIO, 0.1, 48)
+	praca.material_override = material_calcada()
+	praca.position = Vector3(0, 0.05, 0)
+	praca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(praca)
-	var modelo := Tripo.objeto(praca, "vil_praca", Vector3((PRACA_RAIO + 0.6) * 2.0, 0.32, (PRACA_RAIO + 0.6) * 2.0))
-	praca.position.y = -0.22
-	var mp := Modelos.malha(modelo)
-	if mp != null:
-		mp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# ruas de pedra de cada portão até a praça
 	for ar in main.AREAS:
 		var a := deg_to_rad(float(ar["angulo"]))
@@ -341,25 +337,6 @@ func _estrada(dir: Vector3) -> void:
 				Modelos.tingir(mureta, TINTA_PEDRA * 0.9)
 		k += 5.7
 		n += 1
-
-
-## Sítio fora da muralha, entre duas estradas: o moinho e duas barracas de lona do Tripo.
-func _sitio() -> void:
-	var a0 := deg_to_rad(float(main.AREAS[PORTAO_PRINCIPAL]["angulo"]) + 45.0)
-	var pecas := [["vil_moinho", 0.0, 29.0, Vector3(0, 8.0, 0), 2.2], ["vil_barraca", -0.2, 27.5, Vector3(0, 2.6, 0), 1.6], ["vil_barraca", 0.2, 27.0, Vector3(0, 2.6, 0), 1.6]]
-	for pc in pecas:
-		var a: float = a0 + float(pc[1])
-		var pos := Vector3(cos(a), 0, sin(a)) * float(pc[2])
-		var n := StaticBody3D.new()
-		n.collision_layer = 64
-		add_child(n)
-		n.position = pos
-		var forma := CylinderShape3D.new()
-		forma.radius = float(pc[4])
-		forma.height = 3.0
-		Util.collider(n, forma, Vector3(0, 1.5, 0))
-		Tripo.objeto(n, String(pc[0]), pc[3], atan2(-pos.x, -pos.z), TRIS_CASA)
-		extras.append(pos)
 
 
 # ---------------------------------------------------------------- névoa

@@ -1278,7 +1278,6 @@ func _build_world() -> void:
 	for l in specs_lagos:
 		_lago(l[0], l[1], l[2])
 	_enfeitar_relevo()
-	_pontes_dos_vaus()
 	var lajes := LajesScript.new()
 	lajes.main = self
 	lajes.montar(_no_relevo, semente)
@@ -1340,48 +1339,6 @@ func _build_world() -> void:
 			Tripo.objeto(arv, "rec_arvore_a" if k % 2 == 0 else "rec_arvore_b", Vector3(0, rng.randf_range(8.0, 12.0), 0), rng.randf() * TAU)
 
 ## Rochedos no penhasco da vila e nas encostas mais íngremes (dão cara de paredão de pedra).
-## Ponte do Tripo (vil_ponte) sobre cada vau em que uma trilha atravessa o mar: comprimento (ajustado ao vau),
-## altura e largura do modelo, e a fração da altura onde fica o tabuleiro. Só visual: o vau já é chão raso,
-## e os colossos e os jogadores passam por ele como antes.
-const PONTE_TAM := Vector3(17.0, 3.4, 6.4)
-const PONTE_TOPO := 0.8
-
-
-func _pontes_dos_vaus() -> void:
-	for t in pontes:
-		var a: Vector3 = t[0]
-		var b: Vector3 = t[1]
-		var dentro := false
-		var ini := Vector3.ZERO
-		var passos := int(a.distance_to(b) / 1.0)
-		for k in passos + 1:
-			var p := a.lerp(b, float(k) / maxf(passos, 1))
-			var m: bool = relevo.no_mar(p)
-			if m and not dentro:
-				ini = p
-			elif not m and dentro:
-				_ponte_vau(ini, p)
-			dentro = m
-
-
-func _ponte_vau(de: Vector3, ate: Vector3) -> void:
-	var dir := (ate - de)
-	dir.y = 0.0
-	var comp := dir.length() + 10.0
-	if comp < 12.0:
-		return
-	dir = dir.normalized()
-	var meio := (de + ate) * 0.5
-	var chao := -INF
-	for k in 9:
-		chao = maxf(chao, altura(de.lerp(ate, k / 8.0)))
-	var raiz := Node3D.new()
-	raiz.name = "PonteVau"
-	_no_relevo.add_child(raiz)
-	raiz.position = Vector3(meio.x, maxf(chao, RelevoScript.MAR_NIVEL) + 0.35 - PONTE_TAM.y * PONTE_TOPO, meio.z)
-	Tripo.objeto(raiz, "vil_ponte", Vector3(comp, PONTE_TAM.y, PONTE_TAM.z), atan2(-dir.z, dir.x), 8000)
-
-
 func _enfeitar_relevo() -> void:
 	var rochas := {}
 	var ids := {}
@@ -1521,11 +1478,6 @@ func _scatter_on(center: Vector3, min_r: float, max_r: float, counts: Dictionary
 				if p.distance_to(pos) < 3.0:
 					ok = false
 					break
-			# o sítio da vila (moinho e barracas)
-			if center == Vector3.ZERO and vila_arte != null:
-				for e in vila_arte.extras:
-					if Util.flat_dist(e, pos) < 4.5:
-						ok = false
 			if not ok:
 				continue
 			placed.append(pos)
@@ -2648,7 +2600,9 @@ func _nearest_station(who) -> Node3D:
 		# nada de outro andar (a Fenda e as Arenas ficam bem debaixo do mapa, abaixo de -100)
 		if (who.global_position.y < -100.0) != (n.global_position.y < -100.0):
 			continue
-		var d: float = Util.flat_dist(who.global_position, n.global_position) - float(n.hit_radius)
+		# quem tem um alcance de conversa próprio (o sino, cuja base é larga) usa ele no lugar do raio de golpe
+		var raio: float = float(n.get("raio_interacao")) if n.get("raio_interacao") != null else float(n.hit_radius)
+		var d: float = Util.flat_dist(who.global_position, n.global_position) - raio
 		if d < best_d:
 			best_d = d
 			best = n
