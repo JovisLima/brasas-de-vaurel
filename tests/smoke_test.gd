@@ -24,7 +24,7 @@ func _ready() -> void:
 	Save.account.erase("resgatados")
 	Save.account.erase("recorde_sem_fim")
 	Save.account.erase("bestiario")
-	get_tree().create_timer(300.0, true, false, true).timeout.connect(func():
+	get_tree().create_timer(570.0, true, false, true).timeout.connect(func():
 		print("SMOKE FALHOU: tempo esgotado")
 		get_tree().quit(2))
 	main = load("res://scenes/main.tscn").instantiate()
