@@ -9,6 +9,7 @@ const HabArma = preload("res://scripts/hab_arma.gd")
 const Combate = preload("res://scripts/combate.gd")
 const Progressao = preload("res://scripts/progressao.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const Corpo = preload("res://scripts/corpo.gd")
 const ALTURA := 1.85
 const PaisagemSonora = preload("res://scripts/paisagem_sonora.gd")
 
@@ -94,6 +95,14 @@ var hit_count := 0
 var base_color := Color(0.22, 0.45, 0.72)
 var walk_time := 0.0
 var modelo: Node3D
+## Corpo feito por código (passada, golpes por arma, duas mãos, cambalhota); null no boneco da Kenney.
+var corpo = null
+## Cambalhota: quanto falta (o corpo vira para a frente em volta do quadril).
+var _rola_t := 0.0
+## Último golpe/cambalhota de outro jogador que chegou pela rede (para não repetir).
+var _rede_golpe := ""
+var _rede_rola := ""
+var _rola_n := 0
 var acao_left := 0.0
 var speed_mult := 1.0
 var buff_left := 0.0
@@ -215,6 +224,7 @@ func _montar_modelo(refazer: bool = true) -> void:
 	sash = Util.mesh(Equipamento.anexo(modelo, "UpperChest"), Util.cyl(0.2, 0.25, 0.09, 10), Color(0.95, 0.85, 0.6), Vector3(0, 0.15, 0.02))
 	# a arma fica na mão direita
 	weapon = Equipamento.punho(modelo)
+	corpo = Corpo.montar(modelo, self, weapon)
 	if refazer:
 		(sash.material_override as StandardMaterial3D).albedo_color = Game.OFICIOS[oficio]["cor"]
 		_build_weapon()
@@ -258,6 +268,9 @@ func apply_loadout(full_heal: bool = false) -> void:
 func _build_weapon() -> void:
 	Equipamento.arma(weapon, weapon_id)
 	Equipamento.pintar(weapon, pintura)
+	if corpo != null:
+		corpo.set_arma(weapon_id)
+		corpo.cor_rastro = Combate.cor_da_arma(Game.WEAPONS[weapon_id], false)
 
 
 ## Veste a capa e a pintura da arma escolhidas na loja.
@@ -347,8 +360,12 @@ func _physics_process(delta: float) -> void:
 		velocity.z += facing.z * ESTOCADA_VEL
 	# balanço ao andar
 	acao_left -= delta
-	if acao_left <= 0.0:
+	if acao_left <= 0.0 and corpo == null:
 		Modelos.tocar(modelo, "run" if dir.length() > 0.01 and not montado else "idle")
+	if corpo != null:
+		corpo.montado = montado
+		corpo.carga = clampf((carga - 0.2) / (CARGA_MIN - 0.2), 0.0, 1.0) if carga > 0.0 else 0.0
+	_cambalhota(delta)
 	if mist_left > 0.0:
 		# Andarilho: corre sobre a névoa, sem cair
 		mist_left -= delta
@@ -489,7 +506,9 @@ func _processo_remoto(delta: float) -> void:
 		visual.rotation.y = Util.yaw_for(Vector3(0, 0, 1))
 	_passos()
 	acao_left -= delta
-	if acao_left <= 0.0:
+	_anim_da_rede()
+	_cambalhota(delta)
+	if acao_left <= 0.0 and corpo == null:
 		Modelos.tocar(modelo, anim_rede)
 
 
@@ -513,7 +532,27 @@ func _passos() -> void:
 	PaisagemSonora.passo(main, p, remoto)
 
 
+## Golpes e cambalhotas de outro jogador chegam como texto na animação ("golpe:<nome>:<n>", "rola:<n>").
+func _anim_da_rede() -> void:
+	if corpo == null:
+		return
+	var partes := anim_rede.split(":")
+	if partes[0] == "golpe" and partes.size() >= 3 and anim_rede != _rede_golpe:
+		_rede_golpe = anim_rede
+		corpo.golpear(false, false, partes[1])
+		if partes[1] == "giro":
+			_girar_modelo()
+	elif partes[0] == "rola" and anim_rede != _rede_rola:
+		_rede_rola = anim_rede
+		_comecar_cambalhota()
+
+
 func anim_atual() -> String:
+	if corpo != null:
+		if _rola_t > 0.0:
+			return "rola:%d" % _rola_n
+		if corpo.em_golpe():
+			return "golpe:%s:%d" % [corpo.golpe, corpo.golpe_n]
 	var ap := modelo.get_node_or_null("Anim") as AnimationPlayer
 	return String(ap.current_animation) if ap != null and ap.current_animation != "" else "idle"
 
@@ -603,13 +642,57 @@ func rolar(direcao: Vector3) -> void:
 	visual.rotation.y = Util.yaw_for(facing)
 	Fx.play("golpe", -4.0, 0.0)
 	Fx.smoke(global_position + Vector3(0, 0.2, 0), 0.4)
-	# cambalhota: o boneco gira para a frente
-	var tw := visual.create_tween()
-	visual.rotation.x = 0.0
-	tw.tween_property(visual, "rotation:x", TAU, ROLL_TIME)
-	tw.tween_callback(func(): visual.rotation.x = 0.0)
+	_comecar_cambalhota()
 	if Rede.cliente():
 		Rede.acao.rpc_id(1, "rolar", [])
+
+
+## Cambalhota para a frente (a cabeça vai na direção do rolamento), girando em volta do quadril encolhido.
+func _comecar_cambalhota() -> void:
+	_rola_t = ROLL_TIME
+	_rola_n += 1
+	if corpo != null:
+		corpo.rolando = ROLL_TIME
+
+
+func _cambalhota(delta: float) -> void:
+	var base_y := 0.85 if montado else 0.0
+	if _rola_t <= 0.0:
+		if visual.rotation.x != 0.0:
+			visual.rotation.x = 0.0
+			visual.position = Vector3(0, base_y, 0)
+		return
+	_rola_t -= delta
+	var u := clampf(1.0 - _rola_t / ROLL_TIME, 0.0, 1.0)
+	# o modelo olha para -Z do visual: girar em X no sentido negativo leva a cabeça para a frente
+	visual.rotation.x = -TAU * (u * u * (3.0 - 2.0 * u))
+	var centro := Vector3(0, 0.55 if corpo != null else 0.9, 0)
+	visual.position = Vector3(0, base_y, 0) + centro - visual.basis * centro
+	if _rola_t <= 0.0:
+		visual.rotation.x = 0.0
+		visual.position = Vector3(0, base_y, 0)
+
+
+## Animação do golpe: o corpo novo escolhe o golpe pelo tipo de arma (alternando); o boneco da Kenney toca "attack".
+func _anim_golpe(forte: bool, especial: bool = false) -> void:
+	if corpo == null:
+		Modelos.tocar(modelo, "attack", 0.05)
+		acao_left = 0.4
+		return
+	var nome: String = corpo.golpear(forte, especial)
+	if nome == "giro":
+		_girar_modelo()
+
+
+## Golpe carregado: o corpo dá uma volta inteira com a arma esticada.
+func _girar_modelo() -> void:
+	if modelo == null:
+		return
+	var tw := modelo.create_tween()
+	modelo.rotation.y = PI
+	tw.tween_interval(0.14)
+	tw.tween_property(modelo, "rotation:y", PI + TAU, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func(): modelo.rotation.y = PI)
 
 
 ## Brilho de brasa na arma quando o golpe carregado está pronto.
@@ -627,10 +710,12 @@ func _attack(forte: bool = false) -> void:
 	var w: Dictionary = Game.WEAPONS[weapon_id]
 	var reach_max := float(w["alcance"]) + (CARGA_ALCANCE if forte else 0.0)
 	attack_cd = float(w["recarga"]) * (1.5 if forte else 1.0) * (0.9 if weapon_id == "machado_madeira" else 1.0)
-	Modelos.tocar(modelo, "attack", 0.05)
-	acao_left = 0.4
+	# o convidado manda o golpe que fez pela rede (anim_atual); no anfitrião não precisa repetir
+	if not remoto or corpo == null:
+		_anim_golpe(forte)
 	Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
-	Combate.rastro(self, facing, reach_max, Combate.cor_da_arma(w, forte), forte)
+	if corpo == null:
+		Combate.rastro(self, facing, reach_max, Combate.cor_da_arma(w, forte), forte)
 	if not montado:
 		estocada_left = 0.07 if not forte else 0.11
 	if forte:
@@ -928,8 +1013,7 @@ func usar_arma(forte: bool) -> void:
 	if not forte and arma_cd > 0.0:
 		main.hud.toast("%s: pronta em %d s." % [w["especial"]["nome"], int(ceil(arma_cd))])
 		return
-	Modelos.tocar(modelo, "attack", 0.05)
-	acao_left = 0.4
+	_anim_golpe(false, true)
 	if Rede.cliente():
 		Rede.acao.rpc_id(1, "arma_hab", [forte, facing])
 		return
@@ -1271,6 +1355,8 @@ func levantar() -> void:
 	visual.visible = true
 	weapon.visible = true
 	Modelos.tocar(modelo, "idle", 0.0)
+	if corpo != null:
+		corpo.morto = false
 	collision_layer = 0 if remoto else 1
 	velocity = Vector3.ZERO
 	if not remoto:
@@ -1281,6 +1367,8 @@ func levantar() -> void:
 func cair_morto() -> void:
 	dead = true
 	Modelos.tocar(modelo, "death", 0.05)
+	if corpo != null:
+		corpo.morto = true
 	weapon.visible = false
 	collision_layer = 0
 	if not remoto:
@@ -1296,6 +1384,8 @@ func _respawn() -> void:
 	visual.visible = true
 	weapon.visible = true
 	Modelos.tocar(modelo, "idle", 0.0)
+	if corpo != null:
+		corpo.morto = false
 	collision_layer = 0 if remoto else 1
 	mist_left = 0.0
 	global_position = spawn_point

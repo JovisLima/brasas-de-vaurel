@@ -210,9 +210,7 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float) -> void:
 	if bola != null:
 		var tb := bola.create_tween()
 		tb.tween_property(bola, "position:y", 0.3, atraso).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	get_tree().create_timer(atraso + 0.05, false).timeout.connect(func():
-		if is_instance_valid(raiz):
-			raiz.queue_free())
+	get_tree().create_timer(atraso + 0.05, false).timeout.connect(raiz.queue_free)
 
 
 ## Cristal de brasa que a estrela deixa no chão.

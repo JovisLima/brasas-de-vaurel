@@ -379,9 +379,8 @@ func pausa_acerto(nos: Array, segundos: float) -> void:
 			continue
 		for ap in n.find_children("*", "AnimationPlayer", true, false):
 			ap.speed_scale = 0.0
-			get_tree().create_timer(segundos, true, false, true).timeout.connect(func():
-				if is_instance_valid(ap):
-					ap.speed_scale = 1.0)
+			# ligado ao próprio AnimationPlayer: se o monstro sumir antes, a ligação some junto (sem lambda com nó solto)
+			get_tree().create_timer(segundos, true, false, true).timeout.connect(ap.set.bind("speed_scale", 1.0))
 
 
 # ---------------------------------------------------------------- câmera
