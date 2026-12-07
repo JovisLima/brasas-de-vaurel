@@ -74,11 +74,11 @@ const VIGIAS := [["Vigia Dora", "skater-feminine"], ["Vigia Bento", "criminal-ma
 const INTERACT_RANGE := 2.6
 
 const PLATEAU_RADIUS := 38.0
-## Névoa que Sobe: começa além da beira do mapa e fecha 7 m a cada noite, até 100 m (as regiões de
+## Névoa que Sobe: começa além da beira do mapa e fecha 17 m a cada noite, até 135 m (as regiões de
 ## fora ficam pela metade). Quem fica na névoa perde vida; recursos e baús engolidos somem.
-const NEVOA_INICIO := 455.0
-const NEVOA_PASSO := 12.5
-const NEVOA_MIN := 100.0
+const NEVOA_INICIO := 625.0
+const NEVOA_PASSO := 17.0
+const NEVOA_MIN := 135.0
 const NEVOA_DANO := 6.0
 ## Dia de 4 min e noite de 1 min 30 s: com as lutas dos colossos, a temporada de 20 noites dura cerca de 2 h.
 const DAY_LENGTH := 240.0
@@ -102,11 +102,11 @@ const BOSS_REWARDS := {
 	"arauto": ["", "O último fragmento! O Sino-Brasa foi reforjado."],
 	"eco": ["pedra_eco", "Pedra-Eco: os portões e a muralha levam 30% menos dano."],
 }
-const OUTER_DIST := 215.0
+const OUTER_DIST := 285.0
 const OUTER_RADIUS := 32.0
 ## Ninhos: regiões mais distantes, depois das primeiras, cada uma com um Poço de Névoa. É de um deles
 ## que cada colosso sobe e atravessa o mapa pelas trilhas até o Sino-Brasa.
-const NINHO_DIST := 345.0
+const NINHO_DIST := 470.0
 ## Camadas de colisão: 1 chão e construções; 16 (antigo corrimão, livre); 32 Enfumados; 64 cenário (árvores,
 ## rochas, ruínas, lagos). Jogadores, vigias e Enfumados batem em tudo; os colossos só no chão e nas construções.
 const CAMADA_CORRIMAO := 16
@@ -150,7 +150,7 @@ const NINHO_DO_CHEFE := {"carapacu": 2, "tecelao": 1, "eco": 0}
 
 ## Terra contínua: um disco grande de chão firme, com a vila no meio e um bioma em volta de cada
 ## área e ninho, que acaba em penhascos sobre a Névoa Funda.
-const MAPA_RAIO := 450.0
+const MAPA_RAIO := 620.0
 const LARGURA_TRILHA := 4.5
 ## Cada bioma: cor do chão, enfeites grandes (com colisão) e miúdos, e quantos por m².
 const BIOMAS := {
@@ -674,7 +674,7 @@ func _build_environment() -> void:
 	# o mar de névoa (Névoa Funda) em volta e abaixo da terra
 	var mist := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(1100, 1100)
+	plane.size = Vector2(MAPA_RAIO * 4.0, MAPA_RAIO * 4.0)
 	mist.mesh = plane
 	mist_mat = StandardMaterial3D.new()
 	mist_mat.albedo_color = DAY_MIST
@@ -869,6 +869,10 @@ func _montar_chao() -> void:
 			st.set_custom(0, Color(w[4], w[5], w[6], w[7]))
 			var brilho := 0.9 + 0.2 * (ruido.get_noise_2d(p.x, p.z) * 0.5 + 0.5)
 			var seca := clampf((Vector2(p.x, p.z).length() - (MAPA_RAIO - 7.0)) / 7.0, 0.0, 1.0)
+			# praia: vai no mesmo canal da terra seca, negativo (chao.gdshader pinta a areia)
+			var praia: float = relevo.cache_praia[cel] if cel < relevo.cache_praia.size() else 0.0
+			if praia > seca:
+				seca = -praia
 			var encosta := smoothstep(0.22, 0.5, 1.0 - nrm.y)
 			st.set_custom(1, Color(brilho, seca, encosta, _peso_trilha(p)))
 			st.add_vertex(p)
@@ -1278,7 +1282,6 @@ func _build_world() -> void:
 	for l in specs_lagos:
 		_lago(l[0], l[1], l[2])
 	_enfeitar_relevo()
-	_pontes_dos_vaus()
 	var lajes := LajesScript.new()
 	lajes.main = self
 	lajes.montar(_no_relevo, semente)
@@ -1308,7 +1311,7 @@ func _build_world() -> void:
 	# chapadas distantes, além da Névoa Funda: só cenário
 	for i in 13:
 		var a := TAU * i / 13.0 + rng.randf_range(-0.12, 0.12)
-		var dist := rng.randf_range(410.0, 520.0)
+		var dist := rng.randf_range(MAPA_RAIO + 30.0, MAPA_RAIO + 110.0)
 		var r := rng.randf_range(18.0, 38.0)
 		var h := rng.randf_range(40.0, 60.0)
 		var top := rng.randf_range(-6.0, 10.0)
@@ -1340,48 +1343,6 @@ func _build_world() -> void:
 			Tripo.objeto(arv, "rec_arvore_a" if k % 2 == 0 else "rec_arvore_b", Vector3(0, rng.randf_range(8.0, 12.0), 0), rng.randf() * TAU)
 
 ## Rochedos no penhasco da vila e nas encostas mais íngremes (dão cara de paredão de pedra).
-## Ponte do Tripo (vil_ponte) sobre cada vau em que uma trilha atravessa o mar: comprimento (ajustado ao vau),
-## altura e largura do modelo, e a fração da altura onde fica o tabuleiro. Só visual: o vau já é chão raso,
-## e os colossos e os jogadores passam por ele como antes.
-const PONTE_TAM := Vector3(17.0, 3.4, 6.4)
-const PONTE_TOPO := 0.8
-
-
-func _pontes_dos_vaus() -> void:
-	for t in pontes:
-		var a: Vector3 = t[0]
-		var b: Vector3 = t[1]
-		var dentro := false
-		var ini := Vector3.ZERO
-		var passos := int(a.distance_to(b) / 1.0)
-		for k in passos + 1:
-			var p := a.lerp(b, float(k) / maxf(passos, 1))
-			var m: bool = relevo.no_mar(p)
-			if m and not dentro:
-				ini = p
-			elif not m and dentro:
-				_ponte_vau(ini, p)
-			dentro = m
-
-
-func _ponte_vau(de: Vector3, ate: Vector3) -> void:
-	var dir := (ate - de)
-	dir.y = 0.0
-	var comp := dir.length() + 10.0
-	if comp < 12.0:
-		return
-	dir = dir.normalized()
-	var meio := (de + ate) * 0.5
-	var chao := -INF
-	for k in 9:
-		chao = maxf(chao, altura(de.lerp(ate, k / 8.0)))
-	var raiz := Node3D.new()
-	raiz.name = "PonteVau"
-	_no_relevo.add_child(raiz)
-	raiz.position = Vector3(meio.x, maxf(chao, RelevoScript.MAR_NIVEL) + 0.35 - PONTE_TAM.y * PONTE_TOPO, meio.z)
-	Tripo.objeto(raiz, "vil_ponte", Vector3(comp, PONTE_TAM.y, PONTE_TAM.z), atan2(-dir.z, dir.x), 8000)
-
-
 func _enfeitar_relevo() -> void:
 	var rochas := {}
 	var ids := {}
@@ -1521,11 +1482,6 @@ func _scatter_on(center: Vector3, min_r: float, max_r: float, counts: Dictionary
 				if p.distance_to(pos) < 3.0:
 					ok = false
 					break
-			# o sítio da vila (moinho e barracas)
-			if center == Vector3.ZERO and vila_arte != null:
-				for e in vila_arte.extras:
-					if Util.flat_dist(e, pos) < 4.5:
-						ok = false
 			if not ok:
 				continue
 			placed.append(pos)
@@ -1633,6 +1589,8 @@ func _decorate() -> void:
 		var pl = plateau_at(pos)
 		if pl == null:
 			continue
+		if relevo.areia(pos) > 0.2:
+			continue  # praia limpa (as conchas e troncos dela vêm de _enfeitar_praias)
 		var b: Dictionary = BIOMAS[pl["bioma"]]
 		var tinta: Color = b.get("tinta", Color.WHITE)
 		# encostas íngremes: só rochedos, nada de árvore ou capim
@@ -1690,7 +1648,7 @@ func _decorate() -> void:
 				continue
 			var pos := Vector3(cos(a) * d, 0, sin(a) * d)
 			var pl = plateau_at(pos)
-			if pl == null or dist_trilha(pos) < 2.6 or em_lago(pos, 0.6) or relevo.inclinacao(pos) > 0.35:
+			if pl == null or dist_trilha(pos) < 2.6 or em_lago(pos, 0.6) or relevo.inclinacao(pos) > 0.35 or relevo.areia(pos) > 0.2:
 				continue
 			var b: Dictionary = BIOMAS[pl["bioma"]]
 			if not b.has("miudos"):
@@ -2648,7 +2606,9 @@ func _nearest_station(who) -> Node3D:
 		# nada de outro andar (a Fenda e as Arenas ficam bem debaixo do mapa, abaixo de -100)
 		if (who.global_position.y < -100.0) != (n.global_position.y < -100.0):
 			continue
-		var d: float = Util.flat_dist(who.global_position, n.global_position) - float(n.hit_radius)
+		# quem tem um alcance de conversa próprio (o sino, cuja base é larga) usa ele no lugar do raio de golpe
+		var raio: float = float(n.get("raio_interacao")) if n.get("raio_interacao") != null else float(n.hit_radius)
+		var d: float = Util.flat_dist(who.global_position, n.global_position) - raio
 		if d < best_d:
 			best_d = d
 			best = n
@@ -4747,6 +4707,10 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			progressao.receber_progresso(p, String(args[0]), int(args[1]), Array(args[2]))
 		"interagir":
 			if not p.dead:
+				# a posição vem junto: a foto de movimento é sem garantia e pode chegar depois do pedido
+				if args.size() > 0 and args[0] is Vector3:
+					p.alvo_pos = args[0]
+					p.global_position = args[0]
 				interact(p)
 		"construir":
 			if not p.dead:
@@ -4868,13 +4832,29 @@ func _foto_jogador(p) -> Array:
 		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco]
 
 
+const ALCANCE_FOTO := 90.0
+
+
 func foto_rapida() -> Dictionary:
 	var jog := {1: _foto_jogador(player)}
 	for id in remotos:
 		if is_instance_valid(remotos[id]):
 			jog[id] = _foto_jogador(remotos[id])
+	# só os inimigos perto de algum jogador: os acampamentos do mapa todo passavam de 10 KB por foto,
+	# 15 vezes por segundo, e entupiam a conexão (menus e avisos chegavam segundos depois)
+	var perto_de: Array = [player.global_position]
+	for id in remotos:
+		if is_instance_valid(remotos[id]):
+			perto_de.append(remotos[id].global_position)
 	var ini: Array = []
 	for e in get_tree().get_nodes_in_group("enemies"):
+		var visivel: bool = e.is_colossus or e is BossScript
+		for q in perto_de:
+			if Util.flat_dist(e.global_position, q) < ALCANCE_FOTO:
+				visivel = true
+				break
+		if not visivel:
+			continue
 		ini.append([e.get_instance_id(), e.kind, e.global_position, e.visual.rotation.y, e.health, e.max_health, e.windup_left > 0.0])
 	var col := 0
 	var coltx := ""
@@ -5135,7 +5115,9 @@ func _aplicar_inimigos(ini: Array) -> void:
 			var e = inimigos_rede[id]
 			inimigos_rede.erase(id)
 			if is_instance_valid(e):
-				Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 3.0 if e.is_colossus else 1.0)
+				# saiu do alcance da foto (longe de todos): some sem fumaça
+				if e.health <= 0.5 or Util.flat_dist(e.global_position, player.global_position) < ALCANCE_FOTO - 20.0:
+					Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 3.0 if e.is_colossus else 1.0)
 				if e.health <= 0.5:
 					e.Combate.cadaver(e.visual, player.global_position, e.is_colossus)
 				e.queue_free()

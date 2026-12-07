@@ -18,11 +18,9 @@ func _ready() -> void:
 	Save.account.erase("casa")
 	Save.account.erase("resgatados")
 	Save.account.erase("bestiario")
-	get_tree().create_timer(260.0, true, false, true).timeout.connect(func():
+	get_tree().create_timer(560.0, true, false, true).timeout.connect(func():
 		print("COOP HOST FALHOU: tempo esgotado")
 		get_tree().quit(2))
-	var err := Rede.hospedar(PORTA)
-	check(err == OK, "anfitrião abre a porta")
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	_run.call_deferred()
@@ -48,6 +46,9 @@ func ate(cond: Callable, limite: float) -> bool:
 
 
 func _run() -> void:
+	# a sala abre com o mundo já montado, como no jogo (montar o mapa trava o anfitrião por um tempo)
+	var err := Rede.hospedar(PORTA)
+	check(err == OK, "anfitrião abre a porta")
 	await wait(0.3)
 	main.menu.close()
 	main._choose_oficio(main.player, "fundidor", true)
@@ -57,7 +58,7 @@ func _run() -> void:
 	for k in ["madeira", "pedra", "brasa", "sal"]:
 		Game.add(k, 30)
 	print("HOST pronto")
-	check(await ate(func(): return main.remotos.size() == 1, 60.0), "convidado entra e ganha um personagem")
+	check(await ate(func(): return main.remotos.size() == 1, 300.0), "convidado entra e ganha um personagem")
 	if main.remotos.is_empty():
 		_fim()
 		return
@@ -98,7 +99,7 @@ func _run() -> void:
 	check(main.bestiario.derrotas("enfumado") >= 1, "Enfumado derrotado entra no bestiário do anfitrião")
 	check(main.combos_feitos > combos0, "combo Tiro Certeiro entre anfitrião (Fundidor) e convidado (Batedor)")
 	check(int(Game.stock["brasa"]) > brasa0, "brasa do Enfumado vai para o estoque de todos")
-	check(await ate(func(): return c.weapon_id == "machado_pedra", 25.0), "convidado compra arma com o Ivo")
+	check(await ate(func(): return c.weapon_id == "machado_pedra", 60.0), "convidado compra arma com o Ivo")
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").size() > 0, 20.0), "convidado constrói um muro")
 	check(await ate(func(): return int(Game.stock["peixe"]) + int(Game.stock["enguia"]) >= 1, 30.0), "peixe pescado pelo convidado vai para o estoque")
 	Game.add("peixe", 2)
@@ -123,7 +124,7 @@ func _run() -> void:
 	main.phase_left = 0.01
 	check(await ate(func(): return main.is_night, 5.0), "anoitece")
 	main.definir_evento("calmaria")
-	main.avancar_nevoa(260.0)
+	main.avancar_nevoa(main.OUTER_DIST + 60.0)
 	main.dificuldade = "sino_rachado"
 	main.desafio.ativar("2026-S49")
 	# Caravana do Sal: começa a escolta (mesmo à noite, só para o teste)

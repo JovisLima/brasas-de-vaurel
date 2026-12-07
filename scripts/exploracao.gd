@@ -7,13 +7,15 @@
 ##   e leva à Arena, onde o chefe da terra espera (o colosso daquele bioma acordado mais cedo; na Terra
 ##   do Sino, a Sentinela do Sino Velho). Vencer na Arena dá a relíquia antes da hora e deixa o
 ##   colosso mais fraco quando ele subir à noite.
-## - 3 acampamentos de monstros (pequeno, médio e grande), que voltam a cada amanhecer.
+## - De 4 a 6 acampamentos de monstros (um grande, dois médios, o resto pequenos), cada um de um tipo
+##   (saqueadores, toca, forte, círculo de pedras e os da terra: brasa, lodo, gelo), que voltam a cada amanhecer.
 ## O estado fica em Game.unlocks ("pilar:<terra>:<i>", "peca:<terra>:<i>", "encaixe:<terra>:<i>",
 ## "arena:<terra>"), que já vai no salvamento e na rede. Quem decide é o anfitrião (ou o jogo solo).
 extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const BossScript = preload("res://scripts/boss.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
@@ -26,19 +28,55 @@ const ARTEFATOS := {
 	"charco": {"nome": "Cálice do Lodo", "do": "do Cálice do Lodo", "peca": "Caco do Cálice", "cor": Color(0.6, 0.85, 0.4)},
 }
 const CUSTO_PILAR := {"brasa": 2}
-## Guardas de cada tamanho de acampamento.
+## Tipos de acampamento: nome (no minimapa e no bestiário de lugares) e os guardas de cada tamanho.
+## Cada um tem um visual próprio em _montar_acampamento.
 const ACAMPAMENTOS := {
-	"pequeno": ["enfumado", "rastejante"],
-	"medio": ["enfumado", "cuspidor", "bruto", "rastejante"],
-	"grande": ["bruto", "cuspidor", "cuspidor", "enfumado", "rastejante", "bruto_elite"],
+	"saqueadores": {"nome": "Acampamento de Saqueadores",
+		"pequeno": ["enfumado", "rastejante"],
+		"medio": ["enfumado", "cuspidor", "bruto", "rastejante"],
+		"grande": ["bruto", "cuspidor", "cuspidor", "enfumado", "rastejante", "bruto_elite"]},
+	"toca": {"nome": "Toca dos Rastejantes",
+		"pequeno": ["rastejante", "rastejante", "rastejante"],
+		"medio": ["rastejante", "rastejante", "rastejante", "cuspidor", "rastejante"],
+		"grande": ["rastejante", "rastejante", "rastejante", "rastejante", "cuspidor", "bruto_elite"]},
+	"forte": {"nome": "Forte de Paliçada",
+		"pequeno": ["bruto", "enfumado"],
+		"medio": ["bruto", "bruto", "enfumado", "cuspidor"],
+		"grande": ["bruto", "bruto", "enfumado", "enfumado", "cuspidor", "bruto_elite"]},
+	"circulo": {"nome": "Círculo de Névoa",
+		"pequeno": ["vulto", "cuspidor"],
+		"medio": ["vulto", "vulto", "cuspidor", "enfumado"],
+		"grande": ["vulto", "vulto", "cuspidor", "cuspidor", "enfumado", "bruto_elite"]},
+	"brasa": {"nome": "Fogueira dos Pavios",
+		"pequeno": ["pavio", "pavio"],
+		"medio": ["pavio", "pavio", "pavio", "bruto"],
+		"grande": ["pavio", "pavio", "pavio", "bruto", "cuspidor", "bruto_elite"]},
+	"lodo": {"nome": "Poça do Lodo",
+		"pequeno": ["lodinho", "rastejante"],
+		"medio": ["lodinho", "lodinho", "rastejante", "cuspidor"],
+		"grande": ["lodinho", "lodinho", "lodinho", "rastejante", "cuspidor", "bruto_elite"]},
+	"gelo": {"nome": "Abrigo da Geada",
+		"pequeno": ["cuspidor", "enfumado"],
+		"medio": ["cuspidor", "cuspidor", "bruto", "enfumado"],
+		"grande": ["bruto", "bruto", "cuspidor", "cuspidor", "vulto", "bruto_elite"]},
 }
+## Tipos de acampamento que cada terra sorteia (o primeiro da lista, o da terra, aparece sempre).
+const TIPOS_DA_TERRA := {
+	"sino": ["saqueadores", "forte", "toca", "circulo"],
+	"bosque": ["toca", "saqueadores", "forte", "circulo"],
+	"cinzas": ["brasa", "forte", "saqueadores", "circulo"],
+	"gelo": ["gelo", "circulo", "forte", "saqueadores"],
+	"charco": ["lodo", "toca", "circulo", "saqueadores"],
+}
+## Quantos acampamentos em cada terra.
+const N_ACAMPAMENTOS := {"sino": 4, "bosque": 6, "cinzas": 6, "gelo": 6, "charco": 5}
 ## Animais selvagens de cada terra: [tipo, quantos no bando]. Voltam a cada amanhecer, como os acampamentos.
 const FAUNA := {
-	"sino": [["carneiro", 3], ["carneiro", 3], ["potro", 2]],
-	"bosque": [["javali", 2], ["javali", 2], ["lobo", 3]],
-	"cinzas": [["urso_cinza", 1], ["urso_cinza", 1]],
-	"gelo": [["lhama", 3], ["lhama", 3], ["lobo", 3]],
-	"charco": [["javali", 2]],
+	"sino": [["carneiro", 3], ["carneiro", 3], ["potro", 2], ["carneiro", 2]],
+	"bosque": [["javali", 2], ["javali", 2], ["lobo", 3], ["javali", 2]],
+	"cinzas": [["urso_cinza", 1], ["urso_cinza", 1], ["urso_cinza", 1]],
+	"gelo": [["lhama", 3], ["lhama", 3], ["lobo", 3], ["lhama", 2]],
+	"charco": [["javali", 2], ["javali", 2]],
 }
 ## As Arenas ficam bem abaixo do mar de névoa, uma ao lado da outra (ninguém chega andando).
 const ARENA_Y := -150.0
@@ -60,7 +98,7 @@ const GUARDAS_NINHO := ["bruto", "cuspidor", "cuspidor", "rastejante", "enfumado
 
 var main
 ## Por terra: {"nome", "chefe", "pilares": [Ponto], "pecas": [Ponto], "pistas": [Vector3],
-##   "portal": Ponto, "encaixes": [Node3D], "arena": Vector3, "saida": Ponto, "acampamentos": [{"pos", "tamanho"}]}
+##   "portal": Ponto, "encaixes": [Node3D], "arena": Vector3, "saida": Ponto, "acampamentos": [{"pos", "tamanho", "tipo"}]}
 var terras := {}
 ## Ilhotas montadas: [{"id", "tipo", "nome", "centro", "no"}].
 var ilhotas: Array = []
@@ -88,12 +126,24 @@ func montar() -> void:
 		var d := {"nome": t["nome"], "chefe": t["chefe"], "pilares": [], "pecas": [], "pistas": [], "encaixes": [], "acampamentos": []}
 		terras[id] = d
 		var usados: Array = []
-		# acampamentos primeiro (o grande guarda uma das peças)
-		for tam in ["grande", "medio", "pequeno"]:
+		# acampamentos primeiro (o grande guarda uma das peças): o tipo da terra primeiro, depois os
+		# outros embaralhados, sem repetir enquanto der
+		var tipos: Array = TIPOS_DA_TERRA.get(id, ["saqueadores"]).duplicate()
+		var resto: Array = tipos.slice(1)
+		for i in range(resto.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var tmp = resto[i]
+			resto[i] = resto[j]
+			resto[j] = tmp
+		tipos = [tipos[0]] + resto
+		var n_camp: int = N_ACAMPAMENTOS.get(id, 3)
+		for ci in n_camp:
+			var tam: String = "grande" if ci == 0 else ("medio" if ci <= 2 else "pequeno")
+			var tipo: String = tipos[ci % tipos.size()]
 			var pos := _sortear(terra, rng, usados, 40.0)
 			if pos != Vector3.INF:
-				d["acampamentos"].append({"pos": pos, "tamanho": tam})
-				_montar_acampamento(id, pos, tam, rng)
+				d["acampamentos"].append({"pos": pos, "tamanho": tam, "tipo": tipo})
+				_montar_acampamento(id, pos, tam, rng, tipo)
 		for i in 3:
 			var pos: Vector3
 			if i == 0 and not d["acampamentos"].is_empty():
@@ -161,7 +211,7 @@ func _sortear_uma(terra: Dictionary, rng: RandomNumberGenerator, usados: Array, 
 			continue
 		if Vector2(p.x, p.z).length() < 70.0 or Vector2(p.x, p.z).length() > main.MAPA_RAIO - 20.0:
 			continue
-		if main.altura(p) < RelevoScript.MAR_NIVEL + 2.0 or main.relevo.inclinacao(p) > 0.22:
+		if main.altura(p) < RelevoScript.MAR_NIVEL + 2.0 or main.relevo.inclinacao(p) > 0.22 or main.relevo.areia(p) > 0.3:
 			continue
 		if main.dist_trilha(p) < 8.0 or main.em_lago(p, 5.0):
 			continue
@@ -674,7 +724,7 @@ func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 			for g in main.guards:
 				if g["area"] is String and g["area"] == chave and is_instance_valid(g["no"]):
 					tem += 1
-			var lista: Array = ACAMPAMENTOS[c["tamanho"]]
+			var lista: Array = ACAMPAMENTOS[c.get("tipo", "saqueadores")][c["tamanho"]]
 			for j in range(tem, lista.size()):
 				var a := rng.randf() * TAU
 				var pos: Vector3 = c["pos"] + Vector3(cos(a), 0, sin(a)) * rng.randf_range(2.5, 7.0)
@@ -762,38 +812,147 @@ func _no(id: String, tipo: String, pos: Vector3) -> Ponto:
 	return n
 
 
-func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumberGenerator) -> void:
+func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumberGenerator, tipo: String = "saqueadores") -> void:
 	var raiz := Node3D.new()
 	raiz.set_meta("relevo", true)
+	raiz.set_meta("acampamento", tipo)
 	main.add_child(raiz)
 	raiz.global_position = Vector3(pos.x, main.altura(pos), pos.z)
 	raiz.rotation.y = rng.randf() * TAU
+	var n_tam := {"pequeno": 1, "medio": 2, "grande": 3}[tam] as int
+	match tipo:
+		"toca":
+			# buraco no chão entre pedras grandes, ossos espalhados, sem fogo
+			Util.mesh(raiz, Util.cyl(2.2, 1.4, 0.3, 14), Color(0.12, 0.09, 0.07), Vector3(0, 0.02, 0))
+			for i in 4 + n_tam * 2:
+				var a := TAU * i / float(4 + n_tam * 2) + rng.randf_range(-0.2, 0.2)
+				Tripo.objeto(raiz, "rec_rocha_a" if i % 2 == 0 else "rec_rocha_b", Vector3(0, rng.randf_range(1.2, 2.6), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(4.0, 6.5)
+			_ossos(raiz, rng, 6 + n_tam * 3, 2.5, 8.0)
+			_luz(raiz, Color(0.6, 0.45, 0.3), 1.0, 1.0)
+		"forte":
+			# paliçada em volta, portão aberto, fogueira e bandeira no meio
+			var raio := 8.0 + n_tam * 1.5
+			var postes := int(TAU * raio / 2.6)
+			for i in postes:
+				var a := TAU * i / float(postes)
+				if absf(angle_difference(a, 0.0)) < 0.35:
+					continue  # entrada
+				Modelos.add(raiz, "natureza/fence_simple", 2.5, Vector3(cos(a), 0, sin(a)) * raio, -a + PI / 2.0)
+			_fogueira(raiz, Color(1.0, 0.5, 0.15))
+			Modelos.add(raiz, "castelo/flag-banner-long", 2.2, Vector3(0, 0, -3.0), 0.0)
+			for i in n_tam:
+				var a := TAU * i / float(n_tam) + 1.0
+				var tenda := Modelos.add(raiz, "natureza/tent_smallOpen", 3.0, Vector3(cos(a), 0, sin(a)) * (raio - 3.5), -a + PI / 2.0)
+				Modelos.tingir(tenda, Color(0.45, 0.35, 0.3))
+		"circulo":
+			# pedras em pé (colunas quebradas) em roda, fogo roxo de névoa no meio
+			var n_col := 5 + n_tam
+			for i in n_col:
+				var a := TAU * i / float(n_col)
+				Tripo.objeto(raiz, "nat_coluna", Vector3(0, rng.randf_range(2.2, 4.2), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * 6.5
+			Util.mesh(raiz, Util.cyl(1.6, 1.8, 0.25, 12), Color(0.3, 0.28, 0.33), Vector3(0, 0.12, 0))
+			var chama := Util.mesh(raiz, Util.cyl(0.0, 0.7, 1.4, 6), Color(0.6, 0.4, 1.0), Vector3(0, 0.95, 0), 3.0)
+			chama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_luz(raiz, Color(0.65, 0.5, 1.0), 2.0, 11.0)
+			_estacas(raiz, rng, 2 + n_tam, 9.0, 11.0)
+		"brasa":
+			# árvores queimadas e buracos de brasa acesa
+			for i in 3 + n_tam:
+				var a := rng.randf() * TAU
+				Tripo.objeto(raiz, "nat_arvore_queimada", Vector3(0, rng.randf_range(4.0, 6.5), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(6.0, 10.0)
+			for i in 1 + n_tam:
+				var a := TAU * i / float(1 + n_tam) + 0.4
+				var p := Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else 3.5)
+				Util.mesh(raiz, Util.cyl(1.0, 1.2, 0.2, 10), Color(0.15, 0.08, 0.05), p + Vector3(0, 0.05, 0))
+				var b := Util.mesh(raiz, Util.cyl(0.8, 0.9, 0.12, 10), Color(1.0, 0.42, 0.1), p + Vector3(0, 0.14, 0), 2.5)
+				b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_luz(raiz, Color(1.0, 0.45, 0.15), 2.2, 12.0)
+		"lodo":
+			# poça de lodo verde com troncos podres e cogumelos
+			# poças pequenas de lodo, de tamanhos diferentes, no lugar de uma placa só
+			for i in 2 + n_tam:
+				var a := TAU * i / float(2 + n_tam) + rng.randf_range(-0.4, 0.4)
+				var r := rng.randf_range(1.2, 2.2)
+				var pp := Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else rng.randf_range(2.5, 4.5))
+				var poca := Util.mesh(raiz, Util.cyl(r, r + 0.3, 0.1, 14), Color(0.17, 0.22, 0.08), pp + Vector3(0, 0.03, 0))
+				poca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var brilho := Util.mesh(raiz, Util.cyl(r * 0.6, r * 0.6, 0.02, 12), Color(0.45, 0.7, 0.2), pp + Vector3(0.2, 0.09, 0.1), 0.5)
+				brilho.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for i in 3 + n_tam:
+				var a := rng.randf() * TAU
+				Tripo.objeto(raiz, "nat_tronco", Vector3(0, 0.9, 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(5.5, 8.0)
+			for i in 4 + n_tam * 2:
+				var a := rng.randf() * TAU
+				Tripo.objeto(raiz, "nat_cogumelos", Vector3(0, rng.randf_range(0.5, 1.1), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(4.5, 9.0)
+			_luz(raiz, Color(0.5, 0.9, 0.3), 1.2, 9.0)
+		"gelo":
+			# abrigo de pedras com neve e pinheiros, fogueira azulada
+			for i in 3 + n_tam:
+				var a := TAU * i / float(3 + n_tam) + rng.randf_range(-0.3, 0.3)
+				Tripo.objeto(raiz, "nat_pedra_neve", Vector3(0, rng.randf_range(1.4, 2.6), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(5.0, 7.0)
+			for i in 2 + n_tam:
+				var a := rng.randf() * TAU
+				Tripo.objeto(raiz, "nat_pinheiro_neve", Vector3(0, rng.randf_range(5.0, 7.0), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(9.0, 12.0)
+			_fogueira(raiz, Color(0.45, 0.75, 1.0))
+			_ossos(raiz, rng, 4 + n_tam * 2, 2.0, 6.0)
+		_:
+			# saqueadores: tendas, fogueira e estacas com crânios de névoa marcando o território
+			_fogueira(raiz, Color(1.0, 0.5, 0.15))
+			for i in n_tam:
+				var a := TAU * i / float(n_tam) + 0.6
+				var tp := Vector3(cos(a), 0, sin(a)) * 6.0
+				var tenda := Modelos.add(raiz, "natureza/tent_detailedOpen" if i % 2 == 0 else "natureza/tent_smallOpen", 3.2, tp, -a + PI / 2.0)
+				Modelos.tingir(tenda, Color(0.55, 0.45, 0.5))
+			_estacas(raiz, rng, 2 + n_tam * 2, 8.0, 10.0)
+			if tam == "grande":
+				Modelos.add(raiz, "castelo/flag-banner-long", 2.2, Vector3(0, 0, -3.5), 0.0)
+				for i in 4:
+					var a := TAU * i / 4.0 + 0.3
+					Modelos.add(raiz, "natureza/fence_simple", 2.5, Vector3(cos(a), 0, sin(a)) * 11.0, -a)
+	# tudo que foi posto fora do centro acompanha o relevo
+	for c in raiz.get_children():
+		if c is Node3D and (c as Node3D).position.length() > 1.5:
+			var g: Vector3 = (c as Node3D).global_position
+			(c as Node3D).position.y += main.altura(g) - raiz.global_position.y
+
+
+func _fogueira(raiz: Node3D, cor: Color) -> void:
 	Modelos.add(raiz, "natureza/campfire_stones", 3.0)
-	var fogo := Util.mesh(raiz, Util.cyl(0.0, 0.5, 0.9, 6), Color(1.0, 0.5, 0.15), Vector3(0, 0.5, 0), 3.0)
+	var fogo := Util.mesh(raiz, Util.cyl(0.0, 0.5, 0.9, 6), cor, Vector3(0, 0.5, 0), 3.0)
 	fogo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_luz(raiz, cor.lerp(Color(1.0, 0.6, 0.3), 0.3), 1.6, 9.0)
+
+
+func _luz(raiz: Node3D, cor: Color, forca: float, alcance: float) -> void:
 	var luz := OmniLight3D.new()
-	luz.light_color = Color(1.0, 0.55, 0.25)
-	luz.light_energy = 1.6
-	luz.omni_range = 9.0
+	luz.light_color = cor
+	luz.light_energy = forca
+	luz.omni_range = alcance
 	luz.position = Vector3(0, 1.5, 0)
 	raiz.add_child(luz)
-	var tendas := {"pequeno": 1, "medio": 2, "grande": 3}[tam] as int
-	for i in tendas:
-		var a := TAU * i / float(tendas) + 0.6
-		var tp := Vector3(cos(a), 0, sin(a)) * 6.0
-		var tenda := Modelos.add(raiz, "natureza/tent_detailedOpen" if i % 2 == 0 else "natureza/tent_smallOpen", 3.2, tp, -a + PI / 2.0)
-		Modelos.tingir(tenda, Color(0.55, 0.45, 0.5))
-	# estacas com crânios de névoa marcando o território
-	for i in 2 + tendas * 2:
+
+
+func _estacas(raiz: Node3D, rng: RandomNumberGenerator, n: int, de: float, ate: float) -> void:
+	for i in n:
 		var a := rng.randf() * TAU
-		var sp := Vector3(cos(a), 0, sin(a)) * rng.randf_range(8.0, 10.0)
-		Util.mesh(raiz, Util.cyl(0.06, 0.09, 1.8, 5), Color(0.3, 0.22, 0.15), sp + Vector3(0, 0.9, 0))
-		Util.mesh(raiz, Util.sphere(0.22), Color(0.82, 0.8, 0.75), sp + Vector3(0, 1.9, 0))
-	if tam == "grande":
-		Modelos.add(raiz, "castelo/flag-banner-long", 2.2, Vector3(0, 0, -3.5), 0.0)
-		for i in 4:
-			var a := TAU * i / 4.0 + 0.3
-			Modelos.add(raiz, "natureza/fence_simple", 2.5, Vector3(cos(a), 0, sin(a)) * 11.0, -a)
+		var sp := Vector3(cos(a), 0, sin(a)) * rng.randf_range(de, ate)
+		var no := Node3D.new()
+		raiz.add_child(no)
+		no.position = sp
+		Util.mesh(no, Util.cyl(0.06, 0.09, 1.8, 5), Color(0.3, 0.22, 0.15), Vector3(0, 0.9, 0))
+		Util.mesh(no, Util.sphere(0.22), Color(0.82, 0.8, 0.75), Vector3(0, 1.9, 0))
+
+
+func _ossos(raiz: Node3D, rng: RandomNumberGenerator, n: int, de: float, ate: float) -> void:
+	for i in n:
+		var a := rng.randf() * TAU
+		var no := Node3D.new()
+		raiz.add_child(no)
+		no.position = Vector3(cos(a), 0, sin(a)) * rng.randf_range(de, ate)
+		var osso := Util.mesh(no, Util.cyl(0.05, 0.05, rng.randf_range(0.5, 0.9), 5), Color(0.86, 0.83, 0.76), Vector3(0, 0.06, 0))
+		osso.rotation = Vector3(PI / 2.0, rng.randf() * TAU, 0)
+		if i % 3 == 0:
+			Util.mesh(no, Util.sphere(0.2), Color(0.86, 0.83, 0.76), Vector3(0.3, 0.15, 0))
 
 
 func _pilar(id: String, i: int, pos: Vector3) -> Ponto:

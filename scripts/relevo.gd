@@ -21,18 +21,24 @@ const RAMPA_ATE := 70.0
 ## A Terra do Sino (vila e Campina) é a de partida; as outras são ilhas, só de balsa ou pela
 ## Pedra-Portal. Os colossos atravessam a vau, pelo raso das trilhas.
 ## Raio da Terra do Sino em volta da vila (as rampas e a passarela acabam antes da água).
-const SINO_RAIO := 120.0
+const SINO_RAIO := 150.0
 ## Raio das ilhas: do lado da região de dentro e do lado do ninho.
-const ILHA_RAIO_AREA := 62.0
-const ILHA_RAIO_NINHO := 80.0
+const ILHA_RAIO_AREA := 105.0
+const ILHA_RAIO_NINHO := 125.0
+## Cada ilha ganha um braço de terra para o lado vazio do mar (no ângulo do ninho + ABA_GIRO, a
+## ABA_DIST do centro): menos mar aberto e mais chão para explorar.
+const ABA_GIRO := 25.0
+const ABA_DIST := 400.0
+const ABA_RAIO := 85.0
 ## Quanto o ruído mexe na linha da costa (metros): enseadas e penínsulas largas, mais um recorte miúdo.
 ## Perto de outra terra o litoral fica mais calmo, para o estreito não fechar (30 a 50 m de água).
 const COSTA_RUIDO := 20.0
 const RECORTE_RUIDO := 6.0
-## Ilhotas no mar aberto entre as terras: [ângulo, distância do centro, raio], um sorteio de 4 a 6
-## lugares por partida (com um tremido no ângulo). Cada uma guarda um baú, um ninho ou um segredo.
+## Ilhotas no mar aberto entre as terras: de 4 a 6 por partida, sorteadas onde houver mar livre (longe
+## das terras e umas das outras). Cada uma guarda um baú, um ninho ou um segredo.
 const NOMES_ILHOTA := {"bau": "Ilhota do Náufrago", "ninho": "Ilhota do Ninho", "segredo": "Ilhota do Santuário"}
-const ILHOTAS_LUGARES := [[5.0, 300.0, 19.0], [105.0, 300.0, 21.0], [195.0, 300.0, 21.0], [285.0, 330.0, 19.0], [115.0, 410.0, 17.0], [200.0, 415.0, 17.0]]
+## Praias: trechos da costa (escolhidos por ruído) que descem suaves até a água, com areia.
+const PRAIA_LARGURA := 34.0
 const MAR_NIVEL := -16.0
 const MAR_FUNDO := -21.0
 
@@ -57,6 +63,9 @@ var _borda: FastNoiseLite
 var _tufos: FastNoiseLite
 var _costa: FastNoiseLite
 var _recorte: FastNoiseLite
+var _praia: FastNoiseLite
+## Quanto cada célula da grade é praia (0 a 1), para o chão pintar a areia.
+var cache_praia := PackedFloat32Array()
 ## Terras: [{"id", "nome", "formas": [[a, b, raio_a, raio_b]], "regioes": [índices], "ilha": bool}].
 var terras: Array = []
 ## Ilhas (as terras fora a do Sino): [{"id", "bioma", "centro", "nome", "trilha": [de, ate]}],
@@ -110,6 +119,10 @@ func _init(m, semente: int) -> void:
 	_recorte.seed = semente + 71
 	_recorte.frequency = 0.035
 	_recorte.fractal_octaves = 2
+	_praia = FastNoiseLite.new()
+	_praia.seed = semente + 83
+	_praia.frequency = 0.0055
+	_praia.fractal_octaves = 2
 	_semente = semente
 
 
@@ -169,6 +182,8 @@ func montar(trilhas: Array, lagos: Array) -> void:
 	cache_passo = main.plateaus.size() - 1
 	cache_dists.resize(lado * lado * cache_passo)
 	cache_mar.resize(lado * lado)
+	cache_praia.resize(lado * lado)
+	cache_praia.fill(0.0)
 	for iz in lado:
 		for ix in lado:
 			var p := Vector3((ix - n) * PASSO, 0.0, (iz - n) * PASSO)
@@ -191,25 +206,21 @@ func _montar_terras() -> void:
 		if t["id"] == "sino":
 			formas.append([Vector3.ZERO, Vector3.ZERO, SINO_RAIO, SINO_RAIO])
 			for i in idx:
-				formas.append([Vector3.ZERO, rs[i]["centro"], 70.0, 62.0])
+				formas.append([Vector3.ZERO, rs[i]["centro"], 95.0, 90.0])
 		elif idx.size() == 1:
 			# ilha de um bioma só: um pouco maior e afastada da vila
-			var c1: Vector3 = rs[idx[0]]["centro"] + (rs[idx[0]]["dir"] as Vector3) * 8.0
+			var c1: Vector3 = rs[idx[0]]["centro"] + (rs[idx[0]]["dir"] as Vector3) * 14.0
 			formas.append([c1, c1, ILHA_RAIO_NINHO + 4.0, ILHA_RAIO_NINHO + 4.0])
+			formas.append([c1, _aba(rs[idx[0]]["dir"]), ILHA_RAIO_NINHO, ABA_RAIO])
 		else:
 			formas.append([rs[idx[0]]["centro"], rs[idx[1]]["centro"], ILHA_RAIO_AREA, ILHA_RAIO_NINHO])
+			formas.append([rs[idx[1]]["centro"], _aba(rs[idx[1]]["dir"]), ILHA_RAIO_NINHO, ABA_RAIO])
 		var terra := {"id": t["id"], "nome": t["nome"], "formas": formas, "regioes": idx, "ilha": t["id"] != "sino"}
 		terras.append(terra)
 	# ilhotas: de 4 a 6 dos lugares, sorteados pela semente (_todas é refeito no fim)
 	ilhotas.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%d:ilhotas" % _semente)
-	var lugares: Array = ILHOTAS_LUGARES.duplicate()
-	for i in range(lugares.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp = lugares[i]
-		lugares[i] = lugares[j]
-		lugares[j] = tmp
 	var quantas := rng.randi_range(4, 6)
 	# um de cada tipo garantido; o resto sorteado
 	var tipos: Array = ["bau", "ninho", "segredo"]
@@ -220,14 +231,33 @@ func _montar_terras() -> void:
 		var tmp = tipos[i]
 		tipos[i] = tipos[j]
 		tipos[j] = tmp
-	for k in quantas:
-		var l: Array = lugares[k]
-		var a := deg_to_rad(float(l[0]) + rng.randf_range(-6.0, 6.0))
-		var c := Vector3(cos(a), 0, sin(a)) * float(l[1])
-		var r: float = float(l[2]) + rng.randf_range(-2.0, 2.0)
+	var k := 0
+	for tentativa in 3000:
+		if k >= quantas:
+			break
+		var a := rng.randf() * TAU
+		var c := Vector3(cos(a), 0, sin(a)) * rng.randf_range(main.OUTER_DIST, main.MAPA_RAIO - 45.0)
+		var r := rng.randf_range(17.0, 23.0)
+		var livre := true
+		for t in terras:
+			if _dist_raio(c, t).x < r + 55.0:
+				livre = false
+				break
+		for il in ilhotas:
+			if Util.flat_dist(c, il["centro"]) < 110.0:
+				livre = false
+		if not livre:
+			continue
 		ilhotas.append({"id": "ilhota%d" % k, "centro": c, "raio": r, "formas": [[c, c, r, r]], "tipo": tipos[k], "nome": NOMES_ILHOTA[tipos[k]]})
+		k += 1
 
 	_todas = terras + ilhotas
+
+
+## Ponta do braço de terra de uma ilha (girado a partir da direção do ninho).
+func _aba(dir: Vector3) -> Vector3:
+	return dir.rotated(Vector3.UP, -deg_to_rad(ABA_GIRO)) * ABA_DIST
+
 
 func _montar_ilhas() -> void:
 	var rs: Array = main.regioes
@@ -382,6 +412,28 @@ func mar(p: Vector3) -> float:
 	return smoothstep(-8.0, 4.0, dist_costa(p))
 
 
+## Quanto a costa perto de um ponto é praia (0 a 1). Longe da vila e das ilhotas, e nunca no vau.
+func praia(p: Vector3, dc: float = INF) -> float:
+	if terras.is_empty():
+		return 0.0
+	if dc == INF:
+		dc = dist_costa(p)
+	if dc < -PRAIA_LARGURA or dc > 20.0:
+		return 0.0
+	if Vector2(p.x, p.z).length() < SINO_RAIO * 0.6:
+		return 0.0
+	return smoothstep(0.02, 0.22, _praia.get_noise_2d(p.x, p.z))
+
+
+## Quanto o chão num ponto é areia de praia (lido da grade).
+func areia(p: Vector3) -> float:
+	if not pronto or cache_praia.is_empty():
+		return 0.0
+	var ix := clampi(roundi(p.x / PASSO) + n, 0, lado - 1)
+	var iz := clampi(roundi(p.z / PASSO) + n, 0, lado - 1)
+	return cache_praia[iz * lado + ix]
+
+
 ## Está na água do mar (com folga em metros para fora da linha da costa)?
 func no_mar(p: Vector3, folga: float = 0.0) -> bool:
 	return not terras.is_empty() and dist_costa(p) > -1.0 - folga
@@ -514,12 +566,24 @@ func _final(p: Vector3) -> float:
 		if d < r + 30.0:
 			var alvo := MAR_NIVEL + 3.5 + 4.0 * (1.0 - smoothstep(0.0, r, d)) + 1.5 * _morros.get_noise_2d(p.x, p.z)
 			h = lerpf(h, alvo, 1.0 - smoothstep(r * 0.6, r + 24.0, d))
-	var km := mar(p)
+	var dc := dist_costa(p) if not terras.is_empty() else -INF
+	var km := smoothstep(-8.0, 4.0, dc) if not terras.is_empty() else 0.0
 	if _celula >= 0:
 		cache_mar[_celula] = km
+	# praia: o chão desce em rampa suave até a água (só abaixa, nunca levanta)
+	var pr := praia(p, dc)
+	if pr > 0.0 and dc < 6.0:
+		var hb := MAR_NIVEL + 0.5 + maxf(-dc, 0.0) * 0.17
+		var wb := pr * (1.0 - smoothstep(PRAIA_LARGURA - 10.0, PRAIA_LARGURA, -dc))
+		h = lerpf(h, minf(h, hb), wb)
+		if _celula >= 0:
+			cache_praia[_celula] = pr * (1.0 - smoothstep(PRAIA_LARGURA - 14.0, PRAIA_LARGURA - 4.0, -dc)) * (1.0 - smoothstep(-0.5, 3.0, dc))
 	if km > 0.0:
 		# fundo do mar; no caminho dos colossos, um vau mais raso e com subida suave
 		var fundo := MAR_FUNDO
+		if pr > 0.0:
+			# na praia o fundo também desce devagar (água rasa e clara)
+			fundo = lerpf(fundo, maxf(MAR_FUNDO, MAR_NIVEL - 0.7 - maxf(dc, 0.0) * 0.32), pr)
 		var q := Vector2(p.x, p.z)
 		for t in _trilhas:
 			var a := Vector2(t["de"].x, t["de"].z)
