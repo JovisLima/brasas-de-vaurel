@@ -227,8 +227,20 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- conexão
 
-func _peer_conectou(_id: int) -> void:
-	pass  # o convidado se apresenta com apresentar()
+func _peer_conectou(id: int) -> void:
+	# o convidado se apresenta com apresentar(); enquanto monta o mundo ele fica parado por um bom tempo
+	# num PC lento, então a conexão espera até 2 min antes de dar o outro como caído
+	_tolerante(id)
+
+
+## A ENet derruba quem fica uns segundos sem responder; montar o mapa trava o convidado por mais que isso.
+func _tolerante(id: int) -> void:
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet == null:
+		return
+	var pp := enet.get_peer(id)
+	if pp != null:
+		pp.set_timeout(64, 60000, 120000)
 
 
 func _peer_saiu(id: int) -> void:
@@ -237,6 +249,7 @@ func _peer_saiu(id: int) -> void:
 
 
 func _conectou() -> void:
+	_tolerante(1)
 	apresentar.rpc_id(1, String(Save.account.get("pele", "adventurer")), String(Save.account.get("cor", "")))
 
 
