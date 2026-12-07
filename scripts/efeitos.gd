@@ -75,18 +75,20 @@ static func folha(raiz: Node, pos: Vector3, nome: String, tam: float, dur: float
 	m.uv1_scale = Vector3(0.25, 0.25, 1.0)
 	var mi := _no(raiz, _quad(Vector2(tam, tam)), m)
 	mi.global_position = pos
-	var passo := func(f: float) -> void:
-		var i := int(f) % 16
-		m.uv1_offset = Vector3((i % 4) * 0.25, (i / 4) * 0.25, 0.0)
-	passo.call(0.0)
-	var tw := mi.create_tween()
+	# troca de quadro por chamadas no próprio material (sem lambda: nada fica preso se o nó sumir)
+	var volta := quadro_s * 16.0 if quadro_s > 0.0 else (0.8 if laco else dur)
+	var voltas := maxi(1, int(ceilf(dur / volta))) if laco else 1
+	var tw := mi.create_tween().set_loops(voltas)
+	for i in 16:
+		tw.tween_callback(m.set.bind("uv1_offset", Vector3((i % 4) * 0.25, floori(i / 4.0) * 0.25, 0.0)))
+		tw.tween_interval(volta / 16.0)
+	var fim := mi.create_tween()
 	if laco:
-		var volta := quadro_s * 16.0 if quadro_s > 0.0 else 0.8
-		tw.tween_method(passo, 0.0, 16.0 * ceilf(dur / volta), volta * ceilf(dur / volta))
-		tw.parallel().tween_property(m, "albedo_color:a", 0.0, 0.3).set_delay(maxf(0.0, dur - 0.3))
+		fim.tween_interval(maxf(0.0, dur - 0.3))
+		fim.tween_property(m, "albedo_color:a", 0.0, 0.3)
 	else:
-		tw.tween_method(passo, 0.0, 15.99, dur)
-	tw.tween_callback(mi.queue_free)
+		fim.tween_interval(dur)
+	fim.tween_callback(mi.queue_free)
 	return mi
 
 
@@ -100,13 +102,14 @@ static func chao(raiz: Node, pos: Vector3, nome: String, raio: float, dur: float
 	var mb: Array = malha_chao(raiz, pos, raio)
 	var mi := _no(raiz, mb[0], m)
 	mi.global_position = Vector3(pos.x, float(mb[1]), pos.z)
-	var tam := func(k: float) -> void:
-		var e := 1.0 / maxf(0.05, k)
-		m.uv1_scale = Vector3(e, e, 1.0)
-		m.uv1_offset = Vector3(0.5 - 0.5 * e, 0.5 - 0.5 * e, 0.0)
-	tam.call(de)
+	# "abrir": a textura começa encolhida no meio (UV) e vai até o tamanho todo
+	var e0 := 1.0 / maxf(0.05, de)
+	m.uv1_scale = Vector3(e0, e0, 1.0)
+	m.uv1_offset = Vector3(0.5 - 0.5 * e0, 0.5 - 0.5 * e0, 0.0)
+	var t_abre := maxf(0.05, dur * abre)
 	var tw := mi.create_tween().set_parallel(true)
-	tw.tween_method(tam, de, 1.0, maxf(0.05, dur * abre)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(m, "uv1_scale", Vector3.ONE, t_abre).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(m, "uv1_offset", Vector3.ZERO, t_abre).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(m, "albedo_color:a", 0.0, dur * 0.4).set_delay(dur * 0.6)
 	tw.chain().tween_callback(mi.queue_free)
 	return mi
