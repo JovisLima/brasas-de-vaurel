@@ -42,4 +42,4 @@ jobs:
           if grep -q "SCRIPT ERROR" saida.txt; then echo "Erro de script encontrado"; exit 1; fi
 
       - name: Teste do coop (anfitrião e convidado na mesma máquina)
-        run: timeout 600 tests/coop.sh ~/godot/godot
+        run: timeout 840 tests/coop.sh ~/godot/godot

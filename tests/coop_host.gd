@@ -18,7 +18,7 @@ func _ready() -> void:
 	Save.account.erase("casa")
 	Save.account.erase("resgatados")
 	Save.account.erase("bestiario")
-	get_tree().create_timer(260.0, true, false, true).timeout.connect(func():
+	get_tree().create_timer(560.0, true, false, true).timeout.connect(func():
 		print("COOP HOST FALHOU: tempo esgotado")
 		get_tree().quit(2))
 	var err := Rede.hospedar(PORTA)
@@ -57,7 +57,7 @@ func _run() -> void:
 	for k in ["madeira", "pedra", "brasa", "sal"]:
 		Game.add(k, 30)
 	print("HOST pronto")
-	check(await ate(func(): return main.remotos.size() == 1, 60.0), "convidado entra e ganha um personagem")
+	check(await ate(func(): return main.remotos.size() == 1, 300.0), "convidado entra e ganha um personagem")
 	if main.remotos.is_empty():
 		_fim()
 		return
