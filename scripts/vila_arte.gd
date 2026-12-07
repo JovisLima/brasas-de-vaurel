@@ -9,6 +9,10 @@ extends Node3D
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Visual = preload("res://scripts/visual.gd")
+const Tripo = preload("res://scripts/tripo.gd")
+## Triângulos de cada casa e banca do Tripo (os originais têm ~24 mil).
+const TRIS_CASA := 7000
+const TRIS_BANCA := 4000
 
 const PRACA_RAIO := 9.5
 ## Portão principal: o do Bosque Alto (índice 0 em AREAS, 45°), o que fica de frente para a câmera.
@@ -18,11 +22,7 @@ const ESTRADA_FIM := 56.0
 const ESTRADA_LARGURA := 4.8
 ## Tinta que tira o tom pêssego do kit de castelo e deixa a pedra cinza-quente da arte.
 const TINTA_PEDRA := Color(0.58, 0.68, 0.86)
-const PEDRA := Color(0.58, 0.55, 0.5)
 const MADEIRA := Color(0.34, 0.22, 0.13)
-const REBOCO := [Color(0.9, 0.82, 0.66), Color(0.86, 0.75, 0.58), Color(0.93, 0.87, 0.75)]
-const TELHA := [Color(0.72, 0.31, 0.16), Color(0.64, 0.26, 0.14), Color(0.78, 0.41, 0.2)]
-const JANELA := Color(1.0, 0.72, 0.38)
 
 ## Onde podem ficar as casas: [ângulo em graus, distância do centro, tipo]. Ficam nos quatro setores
 ## entre os portões (que estão nas diagonais); as que caem em cima de algo são puladas.
@@ -32,12 +32,13 @@ const LUGARES := [
 	[172, 16.5, "comprida"],
 	[104, 16.3, "pequena"],
 ]
+## Medidas da casa do Tripo (vil_casa_<tipo>.glb): largura e fundo da planta, altura do telhado.
 const TIPOS := {
-	"pequena": {"largura": 3.6, "fundo": 3.4, "andares": 1},
-	"dupla": {"largura": 4.2, "fundo": 3.8, "andares": 2},
-	"comprida": {"largura": 5.8, "fundo": 3.4, "andares": 1},
+	"pequena": {"largura": 4.4, "fundo": 4.0, "altura": 3.65},
+	"dupla": {"largura": 4.8, "fundo": 4.55, "altura": 4.35},
+	"comprida": {"largura": 6.2, "fundo": 3.6, "altura": 2.85},
 }
-## Bancas de feira com toldo listrado, na beira da praça.
+## Bancas de feira, na beira da praça.
 const BANCAS := [[200, 11.0], [340, 11.2], [120, 11.0], [20, 11.4]]
 
 var main
@@ -130,15 +131,16 @@ static func material_calcada() -> StandardMaterial3D:
 
 
 func _calcamento() -> void:
-	# praça: meio-fio de pedra mais escura e o calçamento por cima
-	var meio_fio := Util.mesh(self, Util.cyl(PRACA_RAIO + 0.45, PRACA_RAIO + 0.55, 0.08, 48), Color(0.42, 0.39, 0.35), Vector3(0, 0.04, 0))
-	meio_fio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var praca := MeshInstance3D.new()
-	praca.mesh = Util.cyl(PRACA_RAIO, PRACA_RAIO, 0.1, 48)
-	praca.material_override = material_calcada()
-	praca.position = Vector3(0, 0.05, 0)
-	praca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# praça do Tripo (vil_praca.glb: dois degraus de laje com o sol de brasa no meio), achatada e meio
+	# enterrada: só o degrau de cima aparece, uns 10 cm acima do chão, para ninguém tropeçar
+	var praca := Node3D.new()
+	praca.name = "Praca"
 	add_child(praca)
+	var modelo := Tripo.objeto(praca, "vil_praca", Vector3((PRACA_RAIO + 0.6) * 2.0, 0.32, (PRACA_RAIO + 0.6) * 2.0))
+	praca.position.y = -0.22
+	var mp := Modelos.malha(modelo)
+	if mp != null:
+		mp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# ruas de pedra de cada portão até a praça
 	for ar in main.AREAS:
 		var a := deg_to_rad(float(ar["angulo"]))
@@ -210,13 +212,13 @@ func _escolher_casas() -> void:
 			casas.append({"pos": pos, "giro": atan2(-pos.x, -pos.z), "tipo": String(l[2])})
 
 
-## Uma casa: térreo de pedra (kit de castelo), andar de reboco com vigas de madeira, telhado de
-## terracota, janelas acesas e chaminé com fumaça. A porta fica no +Z local.
+## Uma casa do Tripo (vil_casa_pequena/dupla/comprida), com a porta no +Z local virada para o sino,
+## colisão do tamanho da planta e um barril ou caixote do lado da porta.
 func _casa(pos: Vector3, giro: float, tipo: String, i: int) -> void:
 	var t: Dictionary = TIPOS[tipo]
 	var w := float(t["largura"])
 	var d := float(t["fundo"])
-	var andares := int(t["andares"])
+	var topo := float(t["altura"])
 	var casa := StaticBody3D.new()
 	casa.name = "CasaVila%d" % i
 	casa.collision_layer = 64
@@ -224,108 +226,19 @@ func _casa(pos: Vector3, giro: float, tipo: String, i: int) -> void:
 	casa.position = pos
 	casa.rotation.y = giro
 	var forma := BoxShape3D.new()
-	var base_h := 1.35
-	var andar_h := 1.75
-	var topo := base_h + andar_h * andares
-	forma.size = Vector3(w, topo, d)
+	forma.size = Vector3(w * 0.88, topo, d * 0.88)
 	Util.collider(casa, forma, Vector3(0, topo / 2.0, 0))
-	# térreo de pedra
-	var base := Modelos.add(casa, "castelo/tower-square-base", Vector3(w, base_h / 1.01, d))
-	Modelos.tingir(base, TINTA_PEDRA * (0.92 + 0.08 * (i % 3)))
-	# andares de reboco com vigas
-	var reboco: Color = REBOCO[i % REBOCO.size()]
-	for k in andares:
-		var y := base_h + andar_h * k
-		Util.mesh(casa, Util.box(Vector3(w - 0.12, andar_h, d - 0.12)), reboco, Vector3(0, y + andar_h / 2.0, 0))
-		Util.mesh(casa, Util.box(Vector3(w + 0.06, 0.16, d + 0.06)), MADEIRA, Vector3(0, y + 0.06, 0))
-		for sx in [-1.0, 1.0]:
-			for sz in [-1.0, 1.0]:
-				Util.mesh(casa, Util.box(Vector3(0.18, andar_h, 0.18)), MADEIRA, Vector3(sx * (w / 2.0 - 0.04), y + andar_h / 2.0, sz * (d / 2.0 - 0.04)))
-		# janelas: duas na frente, uma de cada lado
-		var jy := y + andar_h * 0.55
-		for jx in ([-w * 0.25, w * 0.25] if w > 4.0 else [0.0]):
-			_janela(casa, Vector3(jx, jy, d / 2.0 - 0.02), 0.0)
-		_janela(casa, Vector3(w / 2.0 - 0.02, jy, 0), PI / 2.0)
-		_janela(casa, Vector3(-w / 2.0 + 0.02, jy, 0), -PI / 2.0)
-		# cruz de vigas na frente (enxaimel)
-		if w > 4.0 and k == andares - 1:
-			var diag := Util.mesh(casa, Util.box(Vector3(0.12, andar_h * 1.1, 0.06)), MADEIRA, Vector3(0, y + andar_h / 2.0, d / 2.0 - 0.02))
-			diag.rotation.z = 0.5
-	# telhado de duas águas: cumeeira apontando para a praça (empena de frente, como na arte)
-	var telha: Color = TELHA[(i + 1) % TELHA.size()]
-	var alto := 1.5 + 0.15 * w
-	var prisma := PrismMesh.new()
-	if tipo == "comprida":
-		prisma.size = Vector3(d + 0.7, alto * 0.85, w + 0.6)
-		var r := Util.mesh(casa, prisma, telha, Vector3(0, topo + alto * 0.425, 0))
-		r.rotation.y = PI / 2.0
-	else:
-		prisma.size = Vector3(w + 0.6, alto, d + 0.7)
-		Util.mesh(casa, prisma, telha, Vector3(0, topo + alto / 2.0, 0))
-	# porta de madeira com moldura de pedra
-	Util.mesh(casa, Util.box(Vector3(1.15, 1.25, 0.08)), Color(0.4, 0.38, 0.35), Vector3(w * 0.18 if w > 4.0 else 0.0, 0.63, d / 2.0 + 0.02))
-	Util.mesh(casa, Util.box(Vector3(0.9, 1.1, 0.08)), MADEIRA * 1.2, Vector3(w * 0.18 if w > 4.0 else 0.0, 0.56, d / 2.0 + 0.06))
-	# chaminé com fumaça
-	var cx := -w * 0.28
-	var chamine := Util.mesh(casa, Util.box(Vector3(0.5, alto + 0.7, 0.5)), PEDRA * 0.9, Vector3(cx, topo + (alto + 0.7) / 2.0, -d * 0.18))
-	chamine.name = "Chamine"
-	_fumaca(casa, Vector3(cx, topo + alto + 0.8, -d * 0.18))
+	Tripo.objeto(casa, "vil_casa_" + tipo, Vector3(w, 0, d), 0.0, TRIS_CASA)
 	# barril ou caixote do lado da porta
 	if i % 2 == 0:
-		Modelos.add(casa, "sobrevivencia/barrel", 2.6, Vector3(w / 2.0 + 0.55, 0, d / 2.0 - 0.3), float(i))
+		Modelos.add(casa, "sobrevivencia/barrel", 2.6, Vector3(w / 2.0 + 0.45, 0, d / 2.0 - 0.3), float(i))
 	else:
-		Modelos.add(casa, "sobrevivencia/box-large", 2.4, Vector3(-w / 2.0 - 0.6, 0, d / 2.0 - 0.4), float(i))
+		Modelos.add(casa, "sobrevivencia/box-large", 2.4, Vector3(-w / 2.0 - 0.5, 0, d / 2.0 - 0.4), float(i))
 
 
-func _janela(pai: Node3D, pos: Vector3, giro: float) -> void:
-	var j := Node3D.new()
-	pai.add_child(j)
-	j.position = pos
-	j.rotation.y = giro
-	Util.mesh(j, Util.box(Vector3(0.62, 0.62, 0.06)), MADEIRA, Vector3(0, 0, 0.02))
-	Util.mesh(j, Util.box(Vector3(0.46, 0.46, 0.06)), JANELA, Vector3(0, 0, 0.04), 1.4)
-
-
-## Fumaça mansa saindo da chaminé.
-func _fumaca(pai: Node3D, pos: Vector3) -> void:
-	var p := CPUParticles3D.new()
-	p.amount = 6
-	p.lifetime = 4.0
-	p.direction = Vector3.UP
-	p.spread = 12.0
-	p.initial_velocity_min = 0.5
-	p.initial_velocity_max = 0.8
-	p.gravity = Vector3(0.25, 0.08, 0)
-	p.scale_amount_min = 0.8
-	p.scale_amount_max = 1.2
-	var curva := Curve.new()
-	curva.add_point(Vector2(0, 0.4))
-	curva.add_point(Vector2(1, 1.6))
-	p.scale_amount_curve = curva
-	var esf := SphereMesh.new()
-	esf.radius = 0.35
-	esf.height = 0.7
-	esf.radial_segments = 8
-	esf.rings = 4
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.75, 0.72, 0.7, 0.45)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.vertex_color_use_as_albedo = true
-	esf.material = m
-	p.mesh = esf
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1, 1, 1, 0.55))
-	ramp.set_color(1, Color(1, 1, 1, 0))
-	p.color_ramp = ramp
-	p.position = pos
-	pai.add_child(p)
-
-
-## Bancas de feira (toldo listrado) onde sobrar lugar na beira da praça.
+## Bancas de feira do Tripo (vil_banca) onde sobrar lugar na beira da praça.
 func _bancas() -> void:
 	var proibidos := _proibidos()
-	var i := 0
 	for b in BANCAS:
 		var a := deg_to_rad(float(b[0]))
 		var pos := Vector3(cos(a), 0, sin(a)) * float(b[1])
@@ -344,25 +257,16 @@ func _bancas() -> void:
 		n.position = pos
 		n.rotation.y = atan2(-pos.x, -pos.z)
 		var forma := BoxShape3D.new()
-		forma.size = Vector3(2.4, 1.0, 1.2)
-		Util.collider(n, forma, Vector3(0, 0.5, 0))
-		Util.mesh(n, Util.box(Vector3(2.4, 0.9, 1.1)), MADEIRA * 1.3, Vector3(0, 0.45, 0))
-		for sx in [-1.15, 1.15]:
-			for sz in [-0.5, 0.5]:
-				Util.mesh(n, Util.box(Vector3(0.1, 2.2, 0.1)), MADEIRA, Vector3(sx, 1.1, sz))
-		var cores := [Color(0.75, 0.2, 0.12), Color(0.94, 0.86, 0.7)] if i % 2 == 0 else [Color(0.85, 0.5, 0.15), Color(0.94, 0.86, 0.7)]
-		for k in 5:
-			var faixa := Util.mesh(n, Util.box(Vector3(0.52, 0.06, 1.7)), cores[k % 2], Vector3(-1.04 + 0.52 * k, 2.3, 0.15))
-			faixa.rotation.x = 0.25
-		Modelos.add(n, "sobrevivencia/box-open", 1.6, Vector3(-0.6, 0.9, 0.0), 0.3)
-		Modelos.add(n, "sobrevivencia/bottle-large", 1.4, Vector3(0.5, 0.9, 0.1))
+		forma.size = Vector3(2.2, 1.2, 1.4)
+		Util.collider(n, forma, Vector3(0, 0.6, 0))
+		# toldo, balcão e mercadoria; a frente do modelo é o -Z
+		Tripo.objeto(n, "vil_banca", Vector3(0, 2.6, 0), PI, TRIS_BANCA)
 		casas.append({"pos": pos, "giro": n.rotation.y, "tipo": "banca"})
-		i += 1
 
 
 # ---------------------------------------------------------------- muralha e estrada
 
-## Torres de pedra com braseiro em cima, no meio de cada trecho de muralha entre dois portões.
+## Torretas de pedra (Tripo) com braseiro em cima, no meio de cada trecho de muralha entre dois portões.
 func _torres_da_muralha() -> void:
 	for ar in main.AREAS:
 		var a := deg_to_rad(float(ar["angulo"]) + 45.0)
@@ -376,17 +280,10 @@ func _torres_da_muralha() -> void:
 		forma.radius = 1.4
 		forma.height = 5.0
 		Util.collider(t, forma, Vector3(0, 2.5, 0))
-		var corpo := Modelos.add(t, "castelo/tower-hexagon-base", Vector3(3.0, 3.6, 3.0))
-		Modelos.tingir(corpo, TINTA_PEDRA)
-		var coroa := Modelos.add(t, "castelo/tower-hexagon-top", Vector3(3.3, 3.0, 3.3), Vector3(0, 4.7, 0))
-		Modelos.tingir(coroa, TINTA_PEDRA * 0.92)
-		braseiro(t, Vector3(0, 4.75, 0), 1.2, true)
-		# estandarte virado para fora
-		var e := Node3D.new()
-		t.add_child(e)
-		e.position = Vector3(0, 2.9, -1.38)
-		Util.mesh(e, Util.box(Vector3(0.75, 1.7, 0.04)), Color(0.62, 0.16, 0.1), Vector3.ZERO)
-		Util.mesh(e, Util.box(Vector3(0.28, 0.28, 0.05)), Color(1.0, 0.55, 0.15), Vector3(0, 0.15, -0.02), 2.0).rotation.z = PI / 4.0
+		# torreta do Tripo (o mesmo estilo da muralha e dos portões), com o braseiro aceso no alto
+		var torre := Tripo.objeto(t, "vil_torreta", Vector3(3.2, 0, 0), 0.0, TRIS_CASA)
+		var alto := float(torre.get_meta("altura", 6.0))
+		braseiro(t, Vector3(0, alto - 0.1, 0), 1.0, true)
 
 
 ## Braseiro de ferro com fogo e brasas (usado nas torres, nos portões e nas tochas da estrada).
