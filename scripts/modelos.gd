@@ -224,9 +224,14 @@ static func eh_miudo(caminho: String) -> bool:
 	return false
 
 
-static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Color = Color.WHITE, max_tris: int = 0) -> void:
+## Devolve, para cada transform enviado (na mesma ordem), as cópias criadas: [[MultiMesh, índice, transform]]
+## (uma por malha do modelo). A coleta no cenário usa para esconder o enfeite colhido.
+static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Color = Color.WHITE, max_tris: int = 0) -> Array:
+	var refs: Array = []
+	for k in transforms.size():
+		refs.append([])
 	if transforms.is_empty():
-		return
+		return refs
 	var tmp: Node3D = cena(caminho).instantiate()
 	var malhas: Array = []
 	_juntar_malhas(tmp, Transform3D.IDENTITY, malhas)
@@ -235,13 +240,13 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 	var miudo := eh_miudo(caminho)
 	# separa as cópias em blocos pela posição
 	var blocos := {}
-	for t in transforms:
-		var o: Vector3 = (t as Transform3D).origin
+	for k in transforms.size():
+		var o: Vector3 = (transforms[k] as Transform3D).origin
 		# meio bloco de deslocamento: a vila (no centro) cai inteira dentro de um bloco só
 		var chave := Vector2i(floori((o.x + BLOCO * 0.5) / BLOCO), floori((o.z + BLOCO * 0.5) / BLOCO))
 		if not blocos.has(chave):
 			blocos[chave] = []
-		blocos[chave].append(t)
+		blocos[chave].append(k)
 	for par in malhas:
 		var malha_m: Mesh = par[0]
 		if max_tris > 0:
@@ -267,7 +272,9 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 			mm.mesh = malha_m
 			mm.instance_count = lista.size()
 			for i in lista.size():
-				mm.set_instance_transform(i, lista[i] * par[1])
+				var t: Transform3D = transforms[lista[i]] * par[1]
+				mm.set_instance_transform(i, t)
+				refs[lista[i]].append([mm, i, t])
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
 			if miudo:
@@ -280,6 +287,7 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 				mmi.visibility_range_end_margin = 15.0
 			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			parent.add_child(mmi)
+	return refs
 
 
 static var _leves := {}
