@@ -225,7 +225,10 @@ func _montar_mapa() -> void:
 		item.add_theme_constant_override("separation", 4)
 		item.tooltip_text = r[1]
 		item.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var ic := Tema.icone(r[3])
+		# ícone próprio do material (icones/<id>.png) quando a arte existir; senão, o parecido
+		var ic := Tema.icone(r[0])
+		if ic == null:
+			ic = Tema.icone(r[3])
 		if ic != null:
 			var tr := TextureRect.new()
 			tr.texture = ic

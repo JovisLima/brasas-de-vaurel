@@ -458,7 +458,10 @@ var fragments := 0
 var unlocks := {}
 ## Opções do jogador, salvas em disco.
 var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "numeros": true, "tudo_liberado": false, "placas_sempre": false, "visual": true, "pos": true, "ultimo_ip": "127.0.0.1",
-	"texto": 100, "teclas": {}}
+	"texto": 100, "teclas": {}, "brilho": 100, "brilho_noite": 100}
+## Brilho da tela inteira e brilho só da noite (e da Fenda), em %, nas Opções.
+const BRILHOS_TELA := [80, 90, 100, 110, 120, 130]
+const BRILHOS_NOITE := [50, 75, 100, 125, 150, 200]
 ## true quando o último toque veio do controle (os avisos mostram os botões dele).
 var usando_controle := false
 ## Ação esperando a tecla nova no menu Controles ("" = nenhuma) e o que fazer depois.

@@ -3185,13 +3185,18 @@ func _update_lighting(delta: float) -> void:
 	env.fog_height_density = 0.0 if na_fenda else 0.15
 	# hora do dia: manhã rosada com névoa, meio-dia claro, entardecer dourado
 	var h: Dictionary = luz_da_hora()
-	sun.light_energy = lerpf(sun.light_energy, lerpf(float(h["sol"]), 0.1, n), k)
+	# brilho da noite (Opções): 100% = como a arte pede; mais = noite mais clara, menos = mais escura
+	var bn := clampf(float(Game.settings.get("brilho_noite", 100)) / 100.0, 0.3, 2.5)
+	var mais := maxf(bn - 1.0, 0.0)
+	sun.light_energy = lerpf(sun.light_energy, lerpf(float(h["sol"]), 0.1 * bn + 0.15 * mais, n), k)
 	sun.light_color = sun.light_color.lerp(Color(0.55, 0.6, 1.0) if is_night else h["cor_sol"], k)
 	sun.rotation_degrees = sun.rotation_degrees.lerp(h["giro"], k)
-	env.ambient_light_energy = lerpf(env.ambient_light_energy, lerpf(0.35, 0.1, n), k)
+	env.ambient_light_energy = lerpf(env.ambient_light_energy, lerpf(0.35, 0.1 * bn + 0.2 * mais, n), k)
 	# noite de verdade: menos cor e menos luz no geral (as brasas e tochas é que se destacam)
-	env.adjustment_saturation = lerpf(env.adjustment_saturation, lerpf(SATURACAO_DIA, SATURACAO_NOITE, n), k)
-	env.tonemap_exposure = lerpf(env.tonemap_exposure, lerpf(0.95, 0.78, n), k)
+	env.adjustment_saturation = lerpf(env.adjustment_saturation, lerpf(SATURACAO_DIA, minf(SATURACAO_NOITE + 0.12 * mais, SATURACAO_DIA), n), k)
+	env.tonemap_exposure = lerpf(env.tonemap_exposure, lerpf(0.95, 0.78 * lerpf(0.8, 1.0, minf(bn, 1.0)) + 0.17 * mais, n), k)
+	# brilho da tela (Opções), vale de dia e de noite
+	env.adjustment_brightness = clampf(float(Game.settings.get("brilho", 100)) / 100.0, 0.5, 1.5)
 	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.72, 0.74, 0.82) if is_night or na_fenda else h["ambiente"], k)
 	env.background_color = env.background_color.lerp(Color(0.05, 0.04, 0.07) if na_fenda else tempo.ceu(NIGHT_SKY if is_night else h["ceu"]), k)
 	env.fog_density = lerpf(env.fog_density, 0.0025 * (1.0 if na_fenda else tempo.neblina() * float(h["nevoa"])), k)
@@ -3631,6 +3636,8 @@ func _open_options(back: Callable) -> void:
 		_opt("Visual estilizado (vale ao reiniciar o jogo): %s" % ("sim" if s.get("visual", true) else "não"), true, _change_setting.bind("visual", back)),
 		_opt("Brilho e sombra de contato (na hora): %s" % ("sim" if s.get("pos", true) else "não"), true, _change_setting.bind("pos", back)),
 		_opt("Qualidade gráfica: %s" % Qualidade.nome(), true, _change_setting.bind("qualidade", back)),
+		_opt("Brilho da tela: %d%%" % int(s.get("brilho", 100)), true, _change_setting.bind("brilho", back)),
+		_opt("Brilho da noite: %d%%%s" % [int(s.get("brilho_noite", 100)), "  (noite mais clara)" if int(s.get("brilho_noite", 100)) > 100 else ("  (noite mais escura)" if int(s.get("brilho_noite", 100)) < 100 else "")], true, _change_setting.bind("brilho_noite", back)),
 		_opt("Modo de teste (tudo liberado, menu F1): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Tamanho do texto e da interface: %d%%" % int(s.get("texto", 100)), true, _change_setting.bind("texto", back)),
 		_opt("Controles e teclas  →", true, _open_controles.bind(back)),
@@ -3679,6 +3686,9 @@ func _change_setting(key: String, back: Callable) -> void:
 		"texto":
 			var tams: Array = Game.TAMANHOS_TEXTO
 			s[key] = tams[(tams.find(int(s.get(key, 100))) + 1) % tams.size()]
+		"brilho", "brilho_noite":
+			var nivs: Array = Game.BRILHOS_TELA if key == "brilho" else Game.BRILHOS_NOITE
+			s[key] = nivs[(nivs.find(int(s.get(key, 100))) + 1) % nivs.size()]
 		"numeros", "cenas":
 			s[key] = not bool(s.get(key, true))
 		"qualidade":
@@ -3694,7 +3704,7 @@ func _change_setting(key: String, back: Callable) -> void:
 	Fx.play("bau")
 	_open_options(back)
 	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "cenas", "placas_sempre", "visual", "pos", "qualidade", "tudo_liberado", "texto"].find(key)
+	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "cenas", "placas_sempre", "visual", "pos", "qualidade", "brilho", "brilho_noite", "tudo_liberado", "texto"].find(key)
 	var btn: Button = menu.list.get_child(idx)
 	btn.call_deferred("grab_focus")
 

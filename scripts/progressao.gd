@@ -2,7 +2,8 @@
 ## Quase tudo o que se faz na temporada dá XP (coletar, construir, orbes de XP dos Enfumados, pescar, cozinhar,
 ## pedidos dos moradores, Fenda, escolta da Caravana, resgates, amanhecer, colossos e o fim da temporada).
 ## Cada nível dá 1 ponto para a árvore de habilidades do ofício: 3 galhos (Combate, Ofício e Vila) de
-## 5 nós. O 3º nó do galho do Ofício libera a segunda habilidade (R). Refazer a árvore é grátis fora da temporada.
+## 5 nós, ligados como nas árvores dos MMORPGs (REQ: o 1º abre o 2º e o 3º; o 4º pede o 2º; o 5º pede o 3º e
+## o 4º). A árvore é desenhada em scripts/arvore_tela.gd. O 3º nó do galho do Ofício libera a segunda habilidade (R). Refazer a árvore é grátis fora da temporada.
 ## Renome = soma dos níveis ganhos em todos os ofícios. Ele libera ofícios novos, cores, itens e dificuldades.
 ## Quem decide o XP é o anfitrião (ou o jogo solo); cada convidado guarda o XP na própria conta e manda
 ## para o anfitrião o ofício, o nível e a árvore (o anfitrião calcula a vida e o dano de todos).
@@ -11,6 +12,9 @@ extends Node
 const NIVEL_MAX := 30
 ## Custo em pontos de cada nó de um galho (o 1º custa 1, o último 3). Galho completo = 9; árvore inteira = 27.
 const CUSTO_NO := [1, 1, 2, 2, 3]
+## Pré-requisitos de cada nó do galho, pelo número (1–5). Vale para os três galhos.
+const REQ := {1: [], 2: [1], 3: [1], 4: [2], 5: [3, 4]}
+const ArvoreTela = preload("res://scripts/arvore_tela.gd")
 ## XP por coisa feita. "coleta" é por unidade de material; os outros, por vez.
 const XP := {
 	"abates": 0, "coleta": 1, "obras": 8, "salvos": 30,
@@ -181,25 +185,32 @@ static func gastos(arvore: Array) -> int:
 	return s
 
 
-## Só os nós válidos, na ordem de cada galho, sem passar dos pontos (para o que chega pela rede ou do disco).
+## Só os nós válidos, com os pré-requisitos, sem passar dos pontos (para o que chega pela rede ou do disco).
 static func limpar(oficio: String, arvore: Array, nivel: int) -> Array:
 	var r: Array = []
 	var pontos := pontos_do_nivel(nivel)
 	for g in galhos(oficio).values():
 		for n in g:
-			if not arvore.has(n["id"]):
-				break
+			if not arvore.has(n["id"]) or not reqs_ok(r, n["id"]):
+				continue
 			if gastos(r) + custo_no(n["id"]) > pontos:
-				break
+				continue
 			r.append(n["id"])
 	return r
+
+
+## Os nós que este nó pede já foram aprendidos?
+static func reqs_ok(arvore: Array, id: String) -> bool:
+	for k in REQ.get(int(id.substr(1)), []):
+		if not arvore.has("%s%d" % [id.substr(0, 1), k]):
+			return false
+	return true
 
 
 static func pode_aprender(oficio: String, arvore: Array, nivel: int, id: String) -> bool:
 	if arvore.has(id) or no(oficio, id).is_empty():
 		return false
-	var i := int(id.substr(1))
-	if i > 1 and not arvore.has("%s%d" % [id.substr(0, 1), i - 1]):
+	if not reqs_ok(arvore, id):
 		return false
 	return gastos(arvore) + custo_no(id) <= pontos_do_nivel(nivel)
 
@@ -430,115 +441,40 @@ func receber_progresso(p, oficio: String, nv: int, arvore: Array) -> void:
 # ---------------------------------------------------------------- menus
 
 ## Árvore do jogador deste computador. Refazer é grátis fora da temporada (tela principal e preparação).
-func abrir_arvore(voltar: Callable = Callable()) -> void:
+## Na tela: a árvore desenhada (arvore_tela.gd), com nós que se clicam. Nos testes sem tela (menu.desvio),
+## vira uma lista de botões, um por nó que dá para aprender.
+func abrir_arvore(voltar: Callable = Callable(), foco: String = "") -> void:
 	var p = main.player
 	var of: String = p.oficio
 	var nv := nivel(of)
 	var arv := arvore_de(of)
-	var livres := pontos_do_nivel(nv) - gastos(arv)
-	var b := barra(xp_de(of))
-	var txt := "%s  ·  nível %d%s\n%d ponto%s livre%s. Cada nível dá 1 ponto; os nós de cada galho se aprendem em ordem e custam 1, 1, 2, 2 e 3." % [
-		Game.OFICIOS[of]["nome"], nv, ("  ·  %d/%d XP" % [b.x, b.y]) if b.y > 0 else "  ·  nível máximo",
-		livres, "" if livres == 1 else "s", "" if livres == 1 else "s"]
-	var ops: Array = []
-	var gs := galhos(of)
-	for g in ["combate", "oficio", "vila"]:
-		var linhas := ""
-		var prox := ""
-		for nn in gs[g]:
-			var tem: bool = arv.has(nn["id"])
-			linhas += "\n    %s %s (%d pt): %s" % ["✓" if tem else "·", nn["nome"], custo_no(nn["id"]), nn["desc"]]
-			if not tem and prox == "":
-				prox = nn["id"]
-		if prox == "":
-			ops.append(main._opt("%s  ·  completo%s" % [nome_galho(of, g), linhas], false, Callable(), COR_GALHO[g]))
-		else:
-			var n := no(of, prox)
-			ops.append(main._opt("%s  ·  aprender %s (%d pt)%s" % [nome_galho(of, g), n["nome"], custo_no(prox), linhas],
-				pode_aprender(of, arv, nv, prox), _aprender.bind(prox, voltar), COR_GALHO[g]))
-	if fora_da_temporada():
-		ops.append(main._opt("Refazer a árvore (grátis: os pontos voltam)", not arv.is_empty(), _refazer.bind(voltar)))
-	else:
-		ops.append(main._opt("Refazer a árvore: só fora da temporada (tela principal ou preparação)", false, Callable()))
-	ops.append(main._opt("Voltar" if voltar.is_valid() else "Fechar", true, voltar))
+	var fechar := voltar if voltar.is_valid() else Callable(main.menu, "close")
 	if main.menu.desvio.is_valid() or not main.menu.is_inside_tree():
-		main.menu.open("Árvore de habilidades", txt, ops, true)
+		var ops: Array = []
+		var gs := galhos(of)
+		for g in ["combate", "oficio", "vila"]:
+			for nn in gs[g]:
+				if pode_aprender(of, arv, nv, nn["id"]):
+					ops.append(main._opt("%s  ·  aprender %s (%d pt): %s" % [nome_galho(of, g), nn["nome"], custo_no(nn["id"]), nn["desc"]],
+						true, _aprender.bind(nn["id"], voltar), COR_GALHO[g]))
+		ops.append(main._opt("Refazer a árvore (grátis: os pontos voltam)", fora_da_temporada() and not arv.is_empty(), _refazer.bind(voltar)))
+		ops.append(main._opt("Voltar" if voltar.is_valid() else "Fechar", true, voltar))
+		main.menu.open("Árvore de habilidades", "%s  ·  nível %d" % [Game.OFICIOS[of]["nome"], nv], ops, true)
 		return
-	# na tela: a árvore desenhada (três galhos lado a lado, nós ligados de cima para baixo) e só os
-	# botões de refazer e fechar embaixo
-	main.menu.open("Árvore de habilidades", txt, ops.slice(ops.size() - 2), true)
-	var desenho := _desenho_arvore(of, arv, nv, voltar)
-	main.menu.list.add_child(desenho[0])
-	main.menu.list.move_child(desenho[0], 0)
+	main.menu.open("Árvore de habilidades", "", [], true)
+	var tela: Array = ArvoreTela.criar(get_script(), of, arv, nv, xp_de(of),
+		func(id): _aprender(id, voltar),
+		_refazer.bind(voltar), fora_da_temporada(), voltar, fechar, foco)
+	main.menu.list.add_child(tela[0])
 	main.menu.call_deferred("_ajustar_altura")
-	if desenho[1] != null:
-		(desenho[1] as Control).call_deferred("grab_focus")
-
-
-## Árvore desenhada: [o nó com tudo, o primeiro botão que dá para aprender (ou null)].
-func _desenho_arvore(of: String, arv: Array, nv: int, voltar: Callable) -> Array:
-	var raiz := VBoxContainer.new()
-	raiz.add_theme_constant_override("separation", 10)
-	var colunas := HBoxContainer.new()
-	colunas.add_theme_constant_override("separation", 18)
-	raiz.add_child(colunas)
-	var desc := Label.new()
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(0, 48)
-	desc.add_theme_color_override("font_color", Color(0.86, 0.82, 0.76))
-	desc.text = "Passe o mouse (ou o cursor) num nó para ler o que ele faz."
-	var primeiro: Button = null
-	var gs := galhos(of)
-	for g in ["combate", "oficio", "vila"]:
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 0)
-		col.custom_minimum_size = Vector2(250, 0)
-		colunas.add_child(col)
-		var cab := Label.new()
-		cab.text = nome_galho(of, g)
-		cab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cab.add_theme_font_size_override("font_size", 20)
-		cab.add_theme_color_override("font_color", COR_GALHO[g])
-		col.add_child(cab)
-		var ja_proximo := false
-		var lista: Array = gs[g]
-		for i in lista.size():
-			var nn: Dictionary = lista[i]
-			var tem: bool = arv.has(nn["id"])
-			var proximo: bool = not tem and not ja_proximo
-			if proximo:
-				ja_proximo = true
-			# traço que liga um nó ao de baixo
-			if i > 0:
-				var traco := ColorRect.new()
-				traco.custom_minimum_size = Vector2(4, 14)
-				traco.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-				traco.color = COR_GALHO[g] if tem else Color(0.35, 0.32, 0.3)
-				col.add_child(traco)
-			var b := Button.new()
-			b.custom_minimum_size = Vector2(240, 46)
-			b.text = "%s  %s  (%d pt)" % ["✓" if tem else ("›" if proximo else "·"), nn["nome"], custo_no(nn["id"])]
-			b.focus_mode = Control.FOCUS_ALL
-			var pode: bool = proximo and pode_aprender(of, arv, nv, nn["id"])
-			b.disabled = not pode and not tem
-			var cor: Color = COR_GALHO[g] if tem else (Color(1, 1, 1) if pode else Color(0.62, 0.58, 0.54))
-			b.add_theme_color_override("font_color", cor)
-			b.add_theme_color_override("font_disabled_color", Color(0.5, 0.47, 0.44) if not proximo else Color(0.75, 0.7, 0.62))
-			b.add_theme_color_override("font_focus_color", cor.lightened(0.2))
-			b.add_theme_color_override("font_hover_color", cor.lightened(0.2))
-			var texto_desc := "%s · %s: %s%s" % [nome_galho(of, g), nn["nome"], nn["desc"], "  (aprendido)" if tem else ("" if pode else ("  (próximo: falta ponto)" if proximo else "  (aprenda os de cima antes)"))]
-			b.mouse_entered.connect(func(): desc.text = texto_desc)
-			b.focus_entered.connect(func(): desc.text = texto_desc)
-			if pode:
-				b.set_meta("rotulo", "%s  ·  aprender %s" % [nome_galho(of, g), nn["nome"]])
-				b.pressed.connect(func():
-					main.menu.close()
-					_aprender(nn["id"], voltar))
-				if primeiro == null:
-					primeiro = b
-			col.add_child(b)
-	raiz.add_child(desc)
-	return [raiz, primeiro]
+	# a árvore inteira cabe sem rolar (o menu comum para em 62% da altura da tela)
+	var cabe := func():
+		if is_instance_valid(tela[0]):
+			var alto: float = (tela[0] as Control).get_combined_minimum_size().y
+			main.menu.rolagem.custom_minimum_size.y = minf(alto, main.menu.get_viewport().get_visible_rect().size.y * 0.8)
+	cabe.call_deferred()
+	if tela[1] != null:
+		(tela[1] as Control).call_deferred("grab_focus")
 
 
 func fora_da_temporada() -> bool:
@@ -557,7 +493,7 @@ func _aprender(id: String, voltar: Callable) -> void:
 	Fx.play("bau")
 	var n := no(p.oficio, id)
 	main.hud.toast("Aprendido: %s.%s" % [n["nome"], (" Segunda habilidade na tecla %s!" % Game.tecla("skill2")) if n.get("q2", false) else ""])
-	abrir_arvore(voltar)
+	abrir_arvore(voltar, id)
 
 
 func _refazer(voltar: Callable) -> void:
