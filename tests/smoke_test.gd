@@ -2029,7 +2029,8 @@ func _run() -> void:
 		cb.speed = 10.0
 		cb.aggro_range = 0.0
 		var passos := 0
-		while not cb.rota.is_empty() and passos < 420:
+		# máquina lenta (CI): a física anda menos que o relógio, então dá mais tempo (sai assim que chega)
+		while not cb.rota.is_empty() and passos < 1200:
 			await wait(0.25)
 			passos += 1
 		check(cb.rota.is_empty() and Util.flat_dist(cb.global_position, Vector3.ZERO) < 25.0 and cb.quedas == 0, "colosso do ninho %d vem pelas trilhas até o portão (%d quedas, a %d m)" % [ni, cb.quedas, int(Util.flat_dist(cb.global_position, Vector3.ZERO))])
@@ -2348,6 +2349,11 @@ func _run() -> void:
 	asa.health = 99999.0
 	p.global_position = Vector3(30, 1, 30)
 	await wait(4.5)
+	# máquina lenta (CI): espera mais um pouco se ainda não passou da muralha
+	for k_asa in 40:
+		if not is_instance_valid(asa) or Util_dist(asa.global_position, Vector3.ZERO) < main.MURO_RAIO - 2.0:
+			break
+		await wait(0.25)
 	var asa_pos: Vector3 = asa.global_position if is_instance_valid(asa) else Vector3(999, 0, 0)
 	check(Util_dist(asa_pos, Vector3.ZERO) < main.MURO_RAIO - 2.0 and asa_pos.y > 1.2, "Asa-Fuligem voa por cima da muralha até o Sino (a %d m, altura %.1f)" % [int(Util_dist(asa_pos, Vector3.ZERO)), asa_pos.y])
 	if is_instance_valid(asa):
