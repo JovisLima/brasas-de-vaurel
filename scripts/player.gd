@@ -554,7 +554,7 @@ func _interagir() -> void:
 				main._open_espelho()
 			return
 		if not main.menu.just_closed():
-			Rede.acao.rpc_id(1, "interagir", [])
+			Rede.acao.rpc_id(1, "interagir", [global_position])
 		return
 	main.interact(self)
 

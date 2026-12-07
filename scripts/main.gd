@@ -4701,6 +4701,10 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			progressao.receber_progresso(p, String(args[0]), int(args[1]), Array(args[2]))
 		"interagir":
 			if not p.dead:
+				# a posição vem junto: a foto de movimento é sem garantia e pode chegar depois do pedido
+				if args.size() > 0 and args[0] is Vector3:
+					p.alvo_pos = args[0]
+					p.global_position = args[0]
 				interact(p)
 		"construir":
 			if not p.dead:
