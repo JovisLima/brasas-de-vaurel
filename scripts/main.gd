@@ -56,6 +56,7 @@ const Visual = preload("res://scripts/visual.gd")
 const VilaArteScript = preload("res://scripts/vila_arte.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const ColetaScript = preload("res://scripts/coleta_cenario.gd")
+const GuiadaScript = preload("res://scripts/temporada_guiada.gd")
 const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
 const TravessiaScript = preload("res://scripts/travessia.gd")
 const ExploracaoScript = preload("res://scripts/exploracao.gd")
@@ -242,6 +243,8 @@ var progressao
 var drops
 ## Coleta nos enfeites do mapa (toda árvore, pedra e sal dá o recurso): scripts/coleta_cenario.gd
 var coleta
+## Primeira temporada guiada (etapas no objetivo da vez): scripts/temporada_guiada.gd
+var guiada
 ## Durante o _decorate: ids da coleta alinhados com os transforms de cada MultiMesh.
 var _ids_cen := {}
 ## Conquistas e títulos da conta (ver conquistas.gd).
@@ -512,6 +515,9 @@ func _ready() -> void:
 	drops = DropsScript.new()
 	drops.main = self
 	add_child(drops)
+	guiada = GuiadaScript.new()
+	guiada.main = self
+	add_child(guiada)
 	conquistas = ConquistasScript.new()
 	conquistas.main = self
 	add_child(conquistas)
@@ -2217,6 +2223,7 @@ func _on_enemy_died(e) -> void:
 		_silence(false)
 		state = "won"
 		var nv0 := Save.nivel_renome()
+		guiada.terminar()
 		progressao.fim_de_temporada(true, day, Game.fragments + 1)
 		Save.end_season(true, day)
 		var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! %s Aperte R para jogar de novo.%s%s" % [_texto_xp_fim(), _texto_novo_titulo(nv0), _fim_desafio(true)]
@@ -2233,6 +2240,8 @@ func _on_enemy_died(e) -> void:
 		hud.show_message("%s caiu! Noite %d do Modo Sem Fim.\n+%d brasa.%s A névoa manda o próximo em %d noites." % [e.boss_name(), day, 10 + 2 * noites_sem_fim(), material, SEM_FIM_CADA], 7.0)
 		votacao.abrir.call_deferred()
 		return
+	if guiada != null:
+		guiada.marcar("colosso")
 	var com_fragmento := not String(e.kind) in SEM_FRAGMENTO
 	if com_fragmento:
 		Game.fragments += 1
@@ -2438,12 +2447,14 @@ func _on_bell_destroyed() -> void:
 	Fx.play("estrondo")
 	Fx.shake(1.0)
 	if sem_fim:
+		guiada.terminar()
 		progressao.fim_de_temporada(false, maxi(0, day - 21), sem_fim_chefes)
 		var recorde: bool = Save.fim_sem_fim(day - 1)
 		diario.fechar(false, day, 4 + sem_fim_chefes)
 		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s %s\nAperte R para uma nova temporada." % [day, _texto_xp_fim(), "Novo recorde!" if recorde else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0))], 0.0)
 		return
 	var nv0 := Save.nivel_renome()
+	guiada.terminar()
 	progressao.fim_de_temporada(false, day - 1, Game.fragments)
 	Save.end_season(false, day - 1)
 	hud.show_message("O Sino-Brasa se apagou na noite %d...\n%s Aperte R para uma nova temporada.%s%s" % [day, _texto_xp_fim(), _texto_novo_titulo(nv0), _fim_desafio(false)], 0.0)
@@ -3336,13 +3347,77 @@ func _objetivo_da_vez() -> Array:
 		return ["Prepare a partida", "Pegue o que precisar no Baú da Partida e toque o Sino-Brasa para começar."]
 	if is_instance_valid(colossus):
 		return ["Detenha o colosso", "%s vai direto ao Sino-Brasa. Vá ao encontro dele antes que chegue à vila." % colossus.boss_name()]
+	var guia: Array = guiada.objetivo() if guiada != null else []
 	if is_night:
+		# na guiada, a etapa "sobreviva à primeira noite" continua na tela
+		if not guia.is_empty() and String(guiada.ETAPAS[guiada.etapa][0]) == "noite":
+			return guia
 		return ["Defenda a vila", "Segure os portões e as torres até o amanhecer."]
+	if not guia.is_empty():
+		return guia
+	return _objetivo_normal()
+
+
+## Objetivo fora da temporada guiada: a próxima coisa da corrente (pontos na árvore, Sino, colosso perto,
+## exploração da terra onde se está, o que falta para o próximo Sino).
+func _objetivo_normal() -> Array:
+	var livres: int = ProgressaoScript.pontos_do_nivel(player.nivel) - ProgressaoScript.gastos(player.arvore)
+	if livres > 0:
+		return ["Aprenda uma habilidade", "Você tem %d ponto%s na árvore. Aperte K." % [livres, "s" if livres > 1 else ""]]
+	var prox_sino: Dictionary = Game.BELL_LEVELS[bell.level] if bell.level < Game.BELL_LEVELS.size() else {}
+	if not prox_sino.is_empty() and Game.can_pay(prox_sino["custo"]):
+		return ["Melhore o Sino-Brasa", "Você já tem o que precisa para o nível %d. Fale com o Sino (E)." % (bell.level + 1)]
+	var falta_colosso := -1
 	for d in range(day, day + 12):
 		if chefe_da_noite(d) != "":
-			var falta := d - day
-			return ["Fortaleça a vila", "Junte recursos e melhore o Sino. Colosso %s." % ("esta noite" if falta == 0 else "amanhã à noite" if falta == 1 else "na noite %d" % d)]
+			falta_colosso = d - day
+			break
+	if falta_colosso == 0 or falta_colosso == 1:
+		return ["Prepare-se para o colosso", "Ele sobe %s. Reforce portões e torres e encha o frasco." % ("esta noite" if falta_colosso == 0 else "amanhã à noite")]
+	var exp := _objetivo_exploracao()
+	if not exp.is_empty():
+		return exp
+	if not prox_sino.is_empty():
+		var faltam: PackedStringArray = []
+		for k in prox_sino["custo"]:
+			var f := int(prox_sino["custo"][k]) - int(Game.stock.get(k, 0))
+			if f > 0:
+				faltam.append("%d %s" % [f, Game.NOMES_ESTOQUE.get(k, k)])
+		return ["Fortaleça a vila", "Para o Sino nível %d faltam %s." % [bell.level + 1, ", ".join(faltam)]]
+	if falta_colosso > 0:
+		return ["Fortaleça a vila", "Junte recursos e melhore a vila. Colosso na noite %d." % (day + falta_colosso)]
 	return ["Fortaleça a vila", "Junte recursos, melhore o Sino e explore as terras."]
+
+
+## Próximo passo da exploração: a terra onde o jogador está (se não estiver completa) ou a primeira que falta.
+func _objetivo_exploracao() -> Array:
+	if exploracao == null or exploracao.terras.is_empty():
+		return []
+	var ordem: Array = []
+	var aqui := String(relevo.terra_de(player.global_position).get("id", "")) if relevo != null else ""
+	if exploracao.terras.has(aqui):
+		ordem.append(aqui)
+	for id in exploracao.terras:
+		if not ordem.has(id):
+			ordem.append(id)
+	for id in ordem:
+		var t: Dictionary = exploracao.terras[id]
+		var nome := String(t["nome"])
+		if exploracao.arena_vencida(id):
+			continue
+		var acesos: int = exploracao.pilares_acesos(id)
+		if acesos < 3:
+			return ["Acenda os pilares", "%s: %d de 3 Pilares de Brasa acesos. As pistas ficam no minimapa." % [nome, acesos]]
+		var achadas := 0
+		for i in 3:
+			if exploracao.peca_achada(id, i):
+				achadas += 1
+		if achadas < 3:
+			return ["Ache as peças do artefato", "%s: %d de 3 peças. Uma fica no acampamento grande." % [nome, achadas]]
+		if not exploracao.portal_aberto(id):
+			return ["Abra o Portal do Guardião", "%s: leve as peças ao portal e encaixe (E)." % nome]
+		return ["Vença o guardião", "%s: o portal está aberto. Desça à Arena e vença o chefe." % nome]
+	return []
 
 
 # ---------------------------------------------------------------- menu principal, pausa e opções
@@ -4363,6 +4438,7 @@ func begin_season() -> void:
 		aviso_para_todos("Desafio da Semana %s\n%s" % [desafio.semana, DesafioScript.texto_regras(desafio.regras)], true)
 	else:
 		cenas.tocar("abertura", func(): hud.show_message("Dia 1\nColete madeira e pedra. Quando a névoa subir, proteja o Sino-Brasa.", 6.0))
+	guiada.iniciar()
 	tutorial.evento("sino")
 
 

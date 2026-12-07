@@ -609,6 +609,22 @@ func _run() -> void:
 				await wait(0.1)
 				check(int(it_s["golpes"]) > 0 and not col_cen.foto().has(id_c) and (col_s == null or not col_s.disabled), "enfeite de %s volta a crescer" % tipo_c)
 	p.gather = gather_antes
+	# primeira temporada guiada e objetivo da vez
+	var gui = main.guiada
+	gui.ativa = true
+	gui.etapa = 0
+	check(String(main._objetivo_da_vez()[0]).contains("(1/"), "temporada guiada mostra a etapa no objetivo")
+	var est_m := int(Game.stock["madeira"])
+	var est_p := int(Game.stock["pedra"])
+	Game.stock["madeira"] = 25
+	Game.stock["pedra"] = 15
+	await wait(0.7)
+	check(gui.etapa >= 1, "etapa da coleta cumprida avança a guiada")
+	gui.ativa = false
+	Game.stock["madeira"] = est_m
+	Game.stock["pedra"] = est_p
+	var obj_n: Array = main._objetivo_da_vez()
+	check(obj_n.size() == 2 and String(obj_n[1]) != "", "objetivo da vez fora da guiada: %s" % String(obj_n[0]))
 	p.global_position = Vector3(0, 1, 6)
 	await wait(5.0)
 	var leashed := true
