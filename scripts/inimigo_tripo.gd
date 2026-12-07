@@ -1,0 +1,240 @@
+## Visual dos inimigos do Tripo sem esqueleto: Rastejante (6 patas), Vulto (fumaça), Asa-Fuligem,
+## Bruto, Bruto Brasa-Negra, Pavio Apagado e Guardião da Fenda. O balanço de pernas, braços e asas
+## fica no shader (scripts/inimigo_tripo.gdshader); aqui fica o corpo (balanço, inclinação, bote)
+## e o estado. Responde a Modelos.tocar_monstro() pelo método acao(), então funciona igual no coop.
+## Mesmo padrão do Enfumado (enfumado_visual.gd).
+extends Node3D
+
+const SHADER := preload("res://scripts/inimigo_tripo.gdshader")
+const PASTA := "res://assets/modelos/tripo/"
+
+## Por tipo de inimigo: arquivo, altura em metros (antes da escala do tipo), altura no arquivo
+## e os parâmetros do shader. Medidas em unidades do arquivo (a maior medida do modelo é 1).
+const TIPOS := {
+	"rastejante": {"arquivo": "ini_rastejante", "altura": 1.0, "alt_arq": 0.659,
+		"modo": 1, "pata_y": 0.2, "casco": Vector2(0.38, 0.31), "passo": 1.0, "ritmo": 6.0, "olhos": 0},
+	"vulto": {"arquivo": "ini_vulto", "altura": 1.75, "alt_arq": 1.0, "modo": 3, "voa": 0.08,
+		"braco_x0": 0.12, "braco_x1": 0.16, "braco_y": 0.22, "ombro": Vector2(0.15, 0.78),
+		"balanco_braco": 0.3, "cauda_y": 0.32, "ritmo": 4.0, "olhos": 0, "fumaca": true},
+	"asa": {"arquivo": "ini_asa", "altura": 1.2, "alt_arq": 0.804, "modo": 2,
+		"braco_x0": 0.15, "braco_x1": 0.22, "braco_y": 0.24, "ombro": Vector2(0.14, 0.6), "eixo_braco": 1,
+		"balanco_braco": 0.55, "quadril": 0.25, "ritmo": 5.0, "olhos": 1, "forca_olhos": 4.0},
+	"bruto": {"arquivo": "ini_bruto", "altura": 1.7, "alt_arq": 1.0, "modo": 0,
+		"braco_x0": 0.19, "braco_x1": 0.23, "braco_y": 0.2, "ombro": Vector2(0.28, 0.62),
+		"balanco_braco": 0.3, "quadril": 0.26, "passo": 0.4, "ritmo": 4.2, "olhos": 1, "pesado": true},
+	"bruto_elite": {"arquivo": "ini_bruto_negro", "altura": 1.45, "alt_arq": 1.0, "modo": 0,
+		"braco_x0": 0.24, "braco_x1": 0.28, "braco_y": 0.2, "ombro": Vector2(0.32, 0.66),
+		"balanco_braco": 0.3, "quadril": 0.28, "passo": 0.4, "ritmo": 4.0, "olhos": 1, "forca_olhos": 3.5, "pesado": true},
+	"pavio": {"arquivo": "ini_pavio", "altura": 1.75, "alt_arq": 1.0, "modo": 0,
+		"braco_x0": 0.12, "braco_x1": 0.16, "braco_y": 0.36, "ombro": Vector2(0.12, 0.63),
+		"balanco_braco": 0.35, "quadril": 0.3, "passo": 0.25, "ritmo": 5.5, "olhos": 0, "fumaca": true},
+	"guardiao": {"arquivo": "ini_guardiao", "altura": 1.4, "alt_arq": 1.0, "modo": 0,
+		"braco_x0": 0.19, "braco_x1": 0.24, "braco_y": 0.1, "ombro": Vector2(0.17, 0.56), "eixo_braco": 1,
+		"balanco_braco": 0.12, "quadril": 0.2, "passo": 0.35, "ritmo": 4.0, "olhos": 0, "forca_olhos": 3.0, "pesado": true},
+}
+
+static var _materiais := {}
+static var _fumaca_tex: Texture2D = null
+
+var kind := ""
+var malha: MeshInstance3D
+var altura := 1.5
+var preparo := 0.3
+var _d: Dictionary
+var _corpo: Node3D
+var _t := 0.0
+var _fase := 0.0
+var _andar := 0.0
+var _andar_alvo := 0.0
+var _golpe := 0.0
+## Tranco para trás ao apanhar (fração da altura).
+var _tranco := 0.0
+var _tw: Tween
+
+
+static func tem(k: String) -> bool:
+	return TIPOS.has(k)
+
+
+## Monta o modelo do tipo `k` dentro de `parent`. `escala` é a escala do tipo (KINDS[k]["escala"]).
+static func criar(parent: Node3D, k: String, escala: float, tempo_preparo: float) -> Node3D:
+	var n: Node3D = new()
+	n.kind = k
+	n._d = TIPOS[k]
+	n.altura = float(n._d["altura"]) * escala
+	n.preparo = tempo_preparo
+	n.name = "Tripo_" + k
+	parent.add_child(n)
+	n._montar()
+	return n
+
+
+func _montar() -> void:
+	_fase = randf() * TAU
+	_t = randf() * 10.0
+	_corpo = Node3D.new()
+	add_child(_corpo)
+	var m: Node3D = load(PASTA + String(_d["arquivo"]) + ".glb").instantiate()
+	m.rotation.y = PI  # o arquivo olha para +Z; o jogo usa -Z
+	m.scale = Vector3.ONE * (altura / float(_d["alt_arq"]))
+	_corpo.add_child(m)
+	malha = _achar_malha(m)
+	if malha != null:
+		malha.material_override = _material_para(malha, kind, _d)
+		malha.set_instance_shader_parameter("fase", _fase)
+		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		# o preparo do golpe (Combate.brilho_preparo) acende pelo parâmetro "preparo" do shader
+		malha.set_meta("shader_preparo", true)
+	if _d.get("fumaca", false):
+		_fumaca()
+
+
+static func _achar_malha(n: Node) -> MeshInstance3D:
+	if n is MeshInstance3D:
+		return n
+	for c in n.get_children():
+		var r := _achar_malha(c)
+		if r != null:
+			return r
+	return null
+
+
+## Um material por tipo (o que muda de um para outro do mesmo tipo vai nos parâmetros de instância).
+static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary) -> ShaderMaterial:
+	if _materiais.has(k):
+		return _materiais[k]
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER
+	var base := mi.get_active_material(0) as StandardMaterial3D
+	if base != null:
+		mat.set_shader_parameter("textura", base.albedo_texture)
+		mat.set_shader_parameter("relevo", base.normal_texture)
+	for p in ["modo", "braco_x0", "braco_x1", "braco_y", "ombro", "eixo_braco", "balanco_braco",
+			"quadril", "passo", "pata_y", "casco", "cauda_y", "ritmo", "olhos", "forca_olhos"]:
+		if d.has(p):
+			mat.set_shader_parameter(p, d[p])
+	_materiais[k] = mat
+	return mat
+
+
+## Fumaça que escorre do corpo e fica para trás quando ele anda (Vulto e Pavio).
+func _fumaca() -> void:
+	var p := CPUParticles3D.new()
+	var vulto := kind == "vulto"
+	p.amount = 10 if vulto else 5
+	p.lifetime = 1.6
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = (0.2 if vulto else 0.08) * altura
+	p.direction = Vector3.UP
+	p.spread = 35.0
+	p.initial_velocity_min = 0.15
+	p.initial_velocity_max = 0.45
+	p.gravity = Vector3(0, 0.25, 0)
+	p.scale_amount_min = 0.7
+	p.scale_amount_max = 1.2
+	var curva := Curve.new()
+	curva.add_point(Vector2(0, 0.5))
+	curva.add_point(Vector2(1, 1.6))
+	p.scale_amount_curve = curva
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * (0.5 if vulto else 0.25) * altura
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_texture = _textura_fumaca()
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	q.material = mat
+	p.mesh = q
+	var ramp := Gradient.new()
+	if vulto:
+		ramp.set_color(0, Color(0.45, 0.4, 0.6, 0.0))
+		ramp.add_point(0.25, Color(0.4, 0.35, 0.55, 0.55))
+		ramp.set_color(ramp.get_point_count() - 1, Color(0.3, 0.27, 0.42, 0.0))
+	else:
+		ramp.set_color(0, Color(0.6, 0.6, 0.6, 0.0))
+		ramp.add_point(0.25, Color(0.55, 0.55, 0.55, 0.4))
+		ramp.set_color(ramp.get_point_count() - 1, Color(0.5, 0.5, 0.5, 0.0))
+	p.color_ramp = ramp
+	# Vulto: fumaça na base; Pavio: fiozinho de fumaça subindo do capuz
+	p.position = Vector3(0, (0.12 if vulto else 0.95) * altura, 0)
+	add_child(p)
+
+
+static func _textura_fumaca() -> Texture2D:
+	if _fumaca_tex == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(0.5, 0.0)
+		t.width = 64
+		t.height = 64
+		_fumaca_tex = t
+	return _fumaca_tex
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	_andar = move_toward(_andar, _andar_alvo, delta * 3.0)
+	var ritmo: float = float(_d.get("ritmo", 5.0))
+	var g := maxf(_golpe, 0.0)
+	var recua := maxf(-_golpe, 0.0)
+	match int(_d["modo"]):
+		0:
+			# bípede: sobe e desce a cada passo e ginga de um lado para o outro
+			var pesado: bool = _d.get("pesado", false)
+			var pulo := absf(sin(_t * ritmo)) * (0.025 if pesado else 0.035) * _andar
+			_corpo.position.y = altura * (pulo + sin(_t * 1.6 + _fase) * 0.006)
+			_corpo.rotation.z = sin(_t * ritmo) * (0.05 if pesado else 0.035) * _andar
+			_corpo.rotation.x = -0.08 * _andar - 0.18 * g + 0.1 * recua
+			_corpo.position.z = -0.12 * altura * g
+		1:
+			# seis patas: o casco chacoalha rente ao chão; no bote, empina e avança
+			_corpo.position.y = altura * (absf(sin(_t * ritmo * 1.6)) * 0.03 * _andar + 0.08 * recua)
+			_corpo.rotation.z = sin(_t * ritmo * 1.6) * 0.04 * _andar
+			_corpo.rotation.x = 0.25 * recua - 0.15 * g
+			_corpo.position.z = -0.35 * altura * g
+		2:
+			# alado: sobe a cada batida de asa (a altura do voo vem do enemy.gd)
+			_corpo.position.y = altura * sin(_t * ritmo * 2.4 - 0.6) * 0.05
+			_corpo.rotation.x = -0.25 * _andar - 0.4 * g + 0.2 * recua
+			_corpo.position.z = -0.4 * altura * g
+		3:
+			_corpo.position.z = 0.0
+			# fumaça: flutua um palmo acima do chão, balançando
+			_corpo.position.y = altura * (float(_d.get("voa", 0.07)) + sin(_t * 2.2 + _fase) * 0.035)
+			_corpo.rotation.z = sin(_t * 1.3 + _fase) * 0.05
+			_corpo.rotation.x = -0.12 * _andar + sin(_t * 1.9 + _fase) * 0.03 - 0.1 * g
+	_corpo.position.z += _tranco * altura
+	if malha != null:
+		malha.set_instance_shader_parameter("andar", _andar)
+		malha.set_instance_shader_parameter("golpe", _golpe)
+
+
+## Estados vindos de Modelos.tocar_monstro(): andar, parado, atacar, dano.
+func acao(nome: String) -> void:
+	match nome:
+		"andar":
+			_andar_alvo = 1.0
+		"parado":
+			_andar_alvo = 0.0
+		"atacar":
+			# recolhe (braços para trás, asas fechando, patas da frente no alto) durante o preparo,
+			# crava para a frente na hora do golpe e volta
+			if _tw != null and _tw.is_valid():
+				_tw.kill()
+			_tw = create_tween()
+			_tw.tween_property(self, "_golpe", -0.6, maxf(0.15, preparo - 0.05)).set_trans(Tween.TRANS_SINE)
+			_tw.tween_property(self, "_golpe", 1.0, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			_tw.tween_interval(0.12)
+			_tw.tween_property(self, "_golpe", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
+		"dano":
+			var tw := create_tween()
+			tw.tween_property(self, "_tranco", 0.1, 0.06)
+			tw.tween_property(self, "_tranco", 0.0, 0.18)
