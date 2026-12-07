@@ -3,6 +3,7 @@
 extends Node3D
 
 const Util = preload("res://scripts/util.gd")
+const Efeitos = preload("res://scripts/efeitos.gd")
 
 const COR := Color(0.4, 1.0, 0.8)
 
@@ -18,6 +19,8 @@ var dono_peer := -1
 var _resta := 0.0
 var _disco: MeshInstance3D
 var _luz: OmniLight3D
+var _alfa0 := 0.28
+var _ondas_cd := 0.0
 
 
 func _ready() -> void:
@@ -27,6 +30,11 @@ func _ready() -> void:
 	var m := _disco.material_override as StandardMaterial3D
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if Efeitos.tex("circulo_cura") != null:
+		# círculo pintado no chão (acompanha o relevo), com um jorro de água no meio
+		_disco.material_override = Efeitos.material("circulo_cura", Color(COR, 0.55), true, BaseMaterial3D.BILLBOARD_DISABLED)
+		_alfa0 = 0.55
+		_assentar_disco.call_deferred()
 	# borda mais viva
 	var borda := Util.mesh(self, Util.cyl(raio, raio, 0.08, 40), Color(COR, 0.0), Vector3(0, 0.04, 0), 0.0)
 	borda.visible = false
@@ -66,10 +74,23 @@ func _ready() -> void:
 	Fx.embers(self, Vector3(0, 0.3, 0), raio * 0.6, int(8 + raio * 2))
 
 
+## Depois de posta no lugar: o círculo pintado segue o chão e o jorro de água sobe no meio.
+func _assentar_disco() -> void:
+	var mb: Array = Efeitos.malha_chao(self, global_position, raio)
+	_disco.mesh = mb[0]
+	_disco.global_position = Vector3(global_position.x, float(mb[1]), global_position.z)
+	Efeitos.folha(self, global_position + Vector3(0, raio * 0.35, 0), "jorro_agua_4x4", raio * 0.8, 0.9, COR.lightened(0.4), true)
+
+
 func _physics_process(delta: float) -> void:
 	_resta -= delta
 	var f := clampf(_resta / 0.6, 0.0, 1.0)
-	(_disco.material_override as StandardMaterial3D).albedo_color.a = 0.28 * f
+	(_disco.material_override as StandardMaterial3D).albedo_color.a = _alfa0 * f
+	_ondas_cd -= delta
+	if _ondas_cd <= 0.0 and _resta > 0.8:
+		_ondas_cd = 1.3
+		Efeitos.chao(self, global_position, "ondinhas", raio * 0.8, 1.2, Color(COR.lightened(0.4), 0.45), true, 0.15)
+		Efeitos.particulas(self, global_position + Vector3(0, 0.3, 0), "bolha", COR.lightened(0.3), 5, 1.2, 0.35, 1.2, 1.0, true, raio * 0.6, 20.0)
 	_luz.light_energy = 1.6 * f
 	if _resta <= 0.0:
 		queue_free()

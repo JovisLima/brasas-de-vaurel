@@ -7,6 +7,7 @@ extends CharacterBody3D
 signal died(enemy)
 
 const Util = preload("res://scripts/util.gd")
+const Efeitos = preload("res://scripts/efeitos.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Combate = preload("res://scripts/combate.gd")
 const EnfumadoVisual = preload("res://scripts/enfumado_visual.gd")
@@ -678,7 +679,18 @@ func mark(seconds: float) -> void:
 	mark_left = seconds
 	if not is_instance_valid(mark_icon):
 		var s: float = KINDS[kind]["escala"]
-		mark_icon = Util.mesh(self, Util.sphere(0.18), Color(1.0, 0.9, 0.3), Vector3(0, 2.1 * s, 0), 3.0)
+		if Efeitos.tex("marca_pinca") != null:
+			# marca pintada (pinça) girando devagar sobre a cabeça
+			var q := QuadMesh.new()
+			q.size = Vector2(1.0, 1.0)
+			mark_icon = MeshInstance3D.new()
+			mark_icon.mesh = q
+			mark_icon.material_override = Efeitos.material("marca_pinca", Color(1.0, 0.85, 0.3), true)
+			mark_icon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mark_icon.position = Vector3(0, 2.3 * s + 0.2, 0)
+			add_child(mark_icon)
+		else:
+			mark_icon = Util.mesh(self, Util.sphere(0.18), Color(1.0, 0.9, 0.3), Vector3(0, 2.1 * s, 0), 3.0)
 	mark_icon.visible = true
 
 

@@ -665,10 +665,13 @@ func _attack(forte: bool = false) -> void:
 			hit_enemy = true
 			if weapon_id == "martelo_pedra":
 				t.burn(3.0)
+				HabArma.visual(main, ["chama", t.global_position, 1.0, Color(1.0, 0.5, 0.18), 3.0], true)
 			elif weapon_id == "machado_pedra" and randf() < 0.12:
 				t.stun(0.4)
+				HabArma.visual(main, ["tonto", t.global_position, 1.0, Color(0.8, 0.8, 0.85), 0.6], true)
 			elif weapon_id == "lanca_sal":
 				t.lentidao(1.5, 0.7)
+				HabArma.visual(main, ["sal", t.global_position, 1.0, Color(0.95, 0.8, 0.88), 0.0], true)
 			golpe = _habilidade_antes(t, dmg)
 			acertos.append(t)
 		if t.is_in_group("recursos"):
@@ -731,16 +734,17 @@ func _habilidade_antes(alvo: Node3D, dmg: float) -> float:
 		"racha_nevoa":
 			if randf() < 0.25:
 				alvo.stun(1.2)
-				Fx.burst(alvo.global_position + Vector3(0, 1.0, 0), Color(0.6, 0.85, 1.0), 10, 3.0, 0.1, 0.4)
+				HabArma.visual(main, ["gelo", alvo.global_position, 1.0, Color(0.55, 0.8, 1.0), 1.2], true)
 		"tenaz_carapacu":
 			alvo.mark(4.0)
 		"lamina_sino":
 			if randf() < 0.2:
 				Fx.float_text(alvo.global_position, "Crítico!", Color(1.0, 0.7, 0.2))
-				Fx.burst(alvo.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.6, 0.2), 14, 5.0, 0.1, 0.4)
+				HabArma.visual(main, ["critico", alvo.global_position, 1.0, Color(1.0, 0.6, 0.2), 0.0], true)
 				return dmg * 2.0
 		"fuso_cinza":
 			health = minf(max_health, health + dmg * 0.15)
+			HabArma.visual(main, ["fio", alvo.global_position, 1.0, Color(0.7, 0.45, 1.0), 0.0, global_position], true)
 	return dmg
 
 
@@ -754,8 +758,7 @@ func _habilidade_depois(acertos: Array, dmg: float) -> void:
 				if not is_instance_valid(alvo):
 					continue
 				var centro: Vector3 = alvo.global_position
-				Util.ring(main, centro, Color(0.6, 0.4, 0.2), 2.8)
-				Fx.burst(centro + Vector3(0, 0.4, 0), Color(0.45, 0.3, 0.15), 14, 4.0, 0.12, 0.5)
+				HabArma.visual(main, ["respingo", centro, 2.8, Color(0.6, 0.4, 0.2), 0.0], true)
 				for e in get_tree().get_nodes_in_group("enemies"):
 					if e != alvo and Util.flat_dist(e.global_position, centro) - float(e.hit_radius) < 2.8:
 						e.take_hit(dmg * 0.5, self)
@@ -768,23 +771,18 @@ func _habilidade_depois(acertos: Array, dmg: float) -> void:
 			hit_count += 1
 			if hit_count % 5 == 0:
 				Fx.play("sino", 0.0, 0.05)
-				Util.ring(main, global_position, Color(1.0, 0.78, 0.3), 4.5)
+				HabArma.visual(main, ["badalada", global_position, 4.5, Color(1.0, 0.78, 0.3), 0.0], true)
 				for e in get_tree().get_nodes_in_group("enemies"):
 					if Util.flat_dist(e.global_position, global_position) - float(e.hit_radius) < 4.5:
 						e.take_hit(30.0 * damage_mult(), self)
-						e.stun(1.5)
+						if is_instance_valid(e):
+							e.stun(1.5)
+							HabArma.visual(main, ["tonto", e.global_position, 1.0, Color(1.0, 0.78, 0.3), 1.5], true)
 
 
 ## Lança Maré-de-Sal: uma onda corre 7 m para a frente e fere quem estiver na linha.
 func _onda_de_sal(dmg: float, ja_feridos: Array) -> void:
-	var inicio := global_position + Vector3(0, 0.3, 0)
-	var fim := inicio + facing * 7.0
-	var onda := Util.mesh(main, Util.box(Vector3(1.4, 0.35, 0.3)), Color(0.6, 0.85, 1.0), Vector3.ZERO, 2.0)
-	onda.global_position = inicio
-	onda.rotation.y = Util.yaw_for(facing)
-	var tw := onda.create_tween()
-	tw.tween_property(onda, "global_position", fim, 0.25)
-	tw.tween_callback(onda.queue_free)
+	HabArma.visual(main, ["onda_sal", global_position, 7.0, Color(0.45, 0.8, 1.0), 0.0, facing], true)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e in ja_feridos:
 			continue
