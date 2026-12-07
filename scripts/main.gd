@@ -74,11 +74,11 @@ const VIGIAS := [["Vigia Dora", "skater-feminine"], ["Vigia Bento", "criminal-ma
 const INTERACT_RANGE := 2.6
 
 const PLATEAU_RADIUS := 38.0
-## Névoa que Sobe: começa além da beira do mapa e fecha 7 m a cada noite, até 100 m (as regiões de
+## Névoa que Sobe: começa além da beira do mapa e fecha 17 m a cada noite, até 135 m (as regiões de
 ## fora ficam pela metade). Quem fica na névoa perde vida; recursos e baús engolidos somem.
-const NEVOA_INICIO := 455.0
-const NEVOA_PASSO := 12.5
-const NEVOA_MIN := 100.0
+const NEVOA_INICIO := 625.0
+const NEVOA_PASSO := 17.0
+const NEVOA_MIN := 135.0
 const NEVOA_DANO := 6.0
 ## Dia de 4 min e noite de 1 min 30 s: com as lutas dos colossos, a temporada de 20 noites dura cerca de 2 h.
 const DAY_LENGTH := 240.0
@@ -102,11 +102,11 @@ const BOSS_REWARDS := {
 	"arauto": ["", "O último fragmento! O Sino-Brasa foi reforjado."],
 	"eco": ["pedra_eco", "Pedra-Eco: os portões e a muralha levam 30% menos dano."],
 }
-const OUTER_DIST := 215.0
+const OUTER_DIST := 285.0
 const OUTER_RADIUS := 32.0
 ## Ninhos: regiões mais distantes, depois das primeiras, cada uma com um Poço de Névoa. É de um deles
 ## que cada colosso sobe e atravessa o mapa pelas trilhas até o Sino-Brasa.
-const NINHO_DIST := 345.0
+const NINHO_DIST := 470.0
 ## Camadas de colisão: 1 chão e construções; 16 (antigo corrimão, livre); 32 Enfumados; 64 cenário (árvores,
 ## rochas, ruínas, lagos). Jogadores, vigias e Enfumados batem em tudo; os colossos só no chão e nas construções.
 const CAMADA_CORRIMAO := 16
@@ -150,7 +150,7 @@ const NINHO_DO_CHEFE := {"carapacu": 2, "tecelao": 1, "eco": 0}
 
 ## Terra contínua: um disco grande de chão firme, com a vila no meio e um bioma em volta de cada
 ## área e ninho, que acaba em penhascos sobre a Névoa Funda.
-const MAPA_RAIO := 450.0
+const MAPA_RAIO := 620.0
 const LARGURA_TRILHA := 4.5
 ## Cada bioma: cor do chão, enfeites grandes (com colisão) e miúdos, e quantos por m².
 const BIOMAS := {
@@ -674,7 +674,7 @@ func _build_environment() -> void:
 	# o mar de névoa (Névoa Funda) em volta e abaixo da terra
 	var mist := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(1100, 1100)
+	plane.size = Vector2(MAPA_RAIO * 4.0, MAPA_RAIO * 4.0)
 	mist.mesh = plane
 	mist_mat = StandardMaterial3D.new()
 	mist_mat.albedo_color = DAY_MIST
@@ -869,6 +869,10 @@ func _montar_chao() -> void:
 			st.set_custom(0, Color(w[4], w[5], w[6], w[7]))
 			var brilho := 0.9 + 0.2 * (ruido.get_noise_2d(p.x, p.z) * 0.5 + 0.5)
 			var seca := clampf((Vector2(p.x, p.z).length() - (MAPA_RAIO - 7.0)) / 7.0, 0.0, 1.0)
+			# praia: vai no mesmo canal da terra seca, negativo (chao.gdshader pinta a areia)
+			var praia: float = relevo.cache_praia[cel] if cel < relevo.cache_praia.size() else 0.0
+			if praia > seca:
+				seca = -praia
 			var encosta := smoothstep(0.22, 0.5, 1.0 - nrm.y)
 			st.set_custom(1, Color(brilho, seca, encosta, _peso_trilha(p)))
 			st.add_vertex(p)
@@ -1307,7 +1311,7 @@ func _build_world() -> void:
 	# chapadas distantes, além da Névoa Funda: só cenário
 	for i in 13:
 		var a := TAU * i / 13.0 + rng.randf_range(-0.12, 0.12)
-		var dist := rng.randf_range(410.0, 520.0)
+		var dist := rng.randf_range(MAPA_RAIO + 30.0, MAPA_RAIO + 110.0)
 		var r := rng.randf_range(18.0, 38.0)
 		var h := rng.randf_range(40.0, 60.0)
 		var top := rng.randf_range(-6.0, 10.0)
@@ -1585,6 +1589,8 @@ func _decorate() -> void:
 		var pl = plateau_at(pos)
 		if pl == null:
 			continue
+		if relevo.areia(pos) > 0.2:
+			continue  # praia limpa (as conchas e troncos dela vêm de _enfeitar_praias)
 		var b: Dictionary = BIOMAS[pl["bioma"]]
 		var tinta: Color = b.get("tinta", Color.WHITE)
 		# encostas íngremes: só rochedos, nada de árvore ou capim
@@ -1642,7 +1648,7 @@ func _decorate() -> void:
 				continue
 			var pos := Vector3(cos(a) * d, 0, sin(a) * d)
 			var pl = plateau_at(pos)
-			if pl == null or dist_trilha(pos) < 2.6 or em_lago(pos, 0.6) or relevo.inclinacao(pos) > 0.35:
+			if pl == null or dist_trilha(pos) < 2.6 or em_lago(pos, 0.6) or relevo.inclinacao(pos) > 0.35 or relevo.areia(pos) > 0.2:
 				continue
 			var b: Dictionary = BIOMAS[pl["bioma"]]
 			if not b.has("miudos"):

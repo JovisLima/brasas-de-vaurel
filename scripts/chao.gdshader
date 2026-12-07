@@ -53,6 +53,7 @@ uniform vec3 grama_clara : source_color = vec3(0.62, 0.74, 0.3);
 uniform vec3 grama_escura : source_color = vec3(0.24, 0.42, 0.2);
 uniform vec3 terra : source_color = vec3(0.5, 0.42, 0.3);
 uniform vec3 terra_batida : source_color = vec3(0.66, 0.52, 0.34);
+uniform vec3 areia : source_color = vec3(0.91, 0.8, 0.58);
 
 void fragment() {
 	vec2 uv = mundo.xz * escala;
@@ -79,8 +80,9 @@ void fragment() {
 	cor = mix(vec3(cinza), cor, 0.82 - 0.25 * w1.b);
 	cor *= 0.9 * extra.x;
 	// quanto do chão é grama (vila/campina, bosque, charco): é nele que entram as manchas e as flores
+	float praia = clamp(-extra.y, 0.0, 1.0);
 	float grama = w0.r + w0.g * 0.9 + w1.a * 0.7;
-	grama *= 1.0 - extra.z;
+	grama *= (1.0 - extra.z) * (1.0 - praia);
 	float n1 = texture(ruido, mundo.xz * 0.0045).r;
 	float n2 = texture(ruido, mundo.xz * 0.017 + vec2(0.3, 0.7)).r;
 	float n3 = texture(ruido, mundo.xz * 0.05 + vec2(0.61, 0.13)).r;
@@ -118,7 +120,14 @@ void fragment() {
 		rocha = mix(vec3(dot(rocha, vec3(0.299, 0.587, 0.114))), rocha, 0.6) * vec3(0.92, 0.84, 0.78) * veio * 0.9;
 		cor = mix(cor, rocha, extra.z);
 	}
-	cor = mix(cor, terra_seca, extra.y);
+	cor = mix(cor, terra_seca, max(extra.y, 0.0));
+	// areia da praia, com ondulações de vento e uma faixa molhada mais escura perto da água
+	if (praia > 0.0) {
+		float ond = 0.94 + 0.06 * sin(mundo.x * 1.3 + mundo.z * 0.6 + texture(ruido, mundo.xz * 0.04).r * 5.0);
+		vec3 a = areia * (0.9 + 0.2 * n3) * ond;
+		a = mix(a, a * vec3(0.78, 0.74, 0.7), smoothstep(-15.0, -15.9, mundo.y));
+		cor = mix(cor, a, smoothstep(0.0, 0.6, praia));
+	}
 	ALBEDO = cor;
 	ROUGHNESS = 0.95;
 	// brasas do Campo de Cinzas brilham um pouco

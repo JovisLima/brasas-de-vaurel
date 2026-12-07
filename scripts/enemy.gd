@@ -274,6 +274,7 @@ func _physics_process(delta: float) -> void:
 	bravo_left -= delta
 	if retarget_cd <= 0.0 or not _alive(target):
 		retarget_cd = 0.5
+		_perto_de_alguem = _ha_jogador_perto()
 		var antes = target
 		target = _pick_target()
 		if target != antes and target != null and target.is_in_group("players"):
@@ -353,7 +354,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move.x + knockback.x
 	velocity.z = move.z + knockback.z
 	knockback = knockback.move_toward(Vector3.ZERO, 25.0 * delta)
-	move_and_slide()
+	_mover(delta)
 	acao_left -= delta
 	if acao_left <= 0.0:
 		Modelos.tocar_monstro(modelo, "andar" if move.length() > 0.1 else "parado")
@@ -361,7 +362,7 @@ func _physics_process(delta: float) -> void:
 	# desvia de árvores e pedras quando fica preso
 	var real := get_real_velocity()
 	real.y = 0.0
-	if move.length() > 0.1 and real.length() < speed * 0.25 and sidestep_left <= 0.0:
+	if _perto_de_alguem and move.length() > 0.1 and real.length() < speed * 0.25 and sidestep_left <= 0.0:
 		stuck_time += delta
 		if stuck_time > 0.4:
 			stuck_time = 0.0
@@ -500,6 +501,40 @@ func _chao() -> float:
 
 ## A vila fica no alto do penhasco: quem está embaixo e quer chegar lá em cima (ou o contrário)
 ## vai primeiro até a rampa (ou a passarela) mais perto e sobe por ela.
+## Longe de todos os jogadores, o monstro anda sem física (segue o relevo pela altura da grade):
+## move_and_slide no chão de relevo custa caro, e bichos e guardas longe não precisam dele.
+const LONGE_SEM_FISICA := 70.0
+var _perto_de_alguem := true
+
+
+func _ha_jogador_perto() -> bool:
+	if main == null or is_colossus or kind == "asa":
+		return true
+	if main.masmorra != null and main.masmorra.dentro(global_position):
+		return true
+	# perto da vila sempre com física: muralha, portões e torres precisam segurar
+	if Vector2(global_position.x, global_position.z).length() < main.MURO_RAIO + 30.0:
+		return true
+	for p in get_tree().get_nodes_in_group("players"):
+		if Util.flat_dist(p.global_position, global_position) < LONGE_SEM_FISICA:
+			return true
+	return false
+
+
+func _mover(delta: float) -> void:
+	if _perto_de_alguem or main == null or main.relevo == null:
+		move_and_slide()
+		return
+	var passo := Vector3(velocity.x, 0.0, velocity.z) * delta
+	var novo := global_position + passo
+	# não entra no mar nem nos lagos andando sem física
+	if main.relevo.no_mar(novo, 0.5) or main.em_lago(novo, 0.5):
+		velocity = Vector3.ZERO
+		return
+	novo.y = main.altura(novo) + 0.05
+	global_position = novo
+
+
 func _subida(dest: Vector3) -> Vector3:
 	if main == null or main.relevo == null or (main.masmorra != null and main.masmorra.dentro(global_position)):
 		return dest

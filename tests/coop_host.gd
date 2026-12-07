@@ -21,8 +21,6 @@ func _ready() -> void:
 	get_tree().create_timer(560.0, true, false, true).timeout.connect(func():
 		print("COOP HOST FALHOU: tempo esgotado")
 		get_tree().quit(2))
-	var err := Rede.hospedar(PORTA)
-	check(err == OK, "anfitrião abre a porta")
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	_run.call_deferred()
@@ -48,6 +46,9 @@ func ate(cond: Callable, limite: float) -> bool:
 
 
 func _run() -> void:
+	# a sala abre com o mundo já montado, como no jogo (montar o mapa trava o anfitrião por um tempo)
+	var err := Rede.hospedar(PORTA)
+	check(err == OK, "anfitrião abre a porta")
 	await wait(0.3)
 	main.menu.close()
 	main._choose_oficio(main.player, "fundidor", true)
@@ -123,7 +124,7 @@ func _run() -> void:
 	main.phase_left = 0.01
 	check(await ate(func(): return main.is_night, 5.0), "anoitece")
 	main.definir_evento("calmaria")
-	main.avancar_nevoa(260.0)
+	main.avancar_nevoa(main.OUTER_DIST + 60.0)
 	main.dificuldade = "sino_rachado"
 	main.desafio.ativar("2026-S49")
 	# Caravana do Sal: começa a escolta (mesmo à noite, só para o teste)

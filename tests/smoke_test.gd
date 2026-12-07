@@ -553,7 +553,7 @@ func _run() -> void:
 	p.global_position = dir * 70.0 + Vector3(0, main.altura(dir * 70.0) + 1.0, 0)
 	await wait(0.5)
 	check(p.global_position.y > main.altura(p.global_position) - 1.0, "a Terra do Sino é contínua da vila até a beira do mar")
-	check(main.plateau_at(dir * 160.0) != null and main.plateau_at(dir * 160.0)["nome"] == "Bosque Alto", "a trilha do nordeste, depois do mar, chega ao Bosque Alto")
+	check(main.plateau_at(dir * (main.OUTER_DIST - 40.0)) != null and main.plateau_at(dir * (main.OUTER_DIST - 40.0))["nome"] == "Bosque Alto", "a trilha do nordeste, depois do mar, chega ao Bosque Alto")
 	check(main.plateau_at(Vector3(main.MAPA_RAIO + 5.0, 0, 0)) == null and main.plateau_at(main.lagos[0][0]) == null, "fora do mapa e dentro do lago não é chão")
 	check(not main.try_build("muro", main.lagos[0][0], Vector3.FORWARD, p, true), "não dá para construir na água")
 	for fx_n in 30:
@@ -1872,7 +1872,11 @@ func _run() -> void:
 		if vistos_b.size() > 2:
 			biomas_ok = false
 	check(biomas_ok, "nenhuma terra tem mais de 2 biomas")
-	check(main.relevo.no_mar(Vector3(0, 0, 0).lerp(main.regioes[0]["centro"], 0.65)), "entre a vila e a Ilha do Bosque há mar")
+	var mar_no_meio := false
+	for k_m in range(40, 90):
+		if main.relevo.no_mar(Vector3(0, 0, 0).lerp(main.regioes[0]["centro"], k_m / 100.0) + Vector3(-main.regioes[0]["dir"].z, 0, main.regioes[0]["dir"].x) * 20.0):
+			mar_no_meio = true
+	check(mar_no_meio, "entre a vila e a Ilha do Bosque há mar")
 	# materiais de bioma e armaduras
 	check(Game.material_do_bioma("pedreira", "pedra") == "ferro" and Game.material_do_bioma("charco", "madeira") == "junco", "cada bioma tem material próprio")
 	check(Game.ARMORS["couraca_ferro"]["custo"].has("ferro") and Game.ARMORS["capa_charco"]["custo"].has("junco"), "armaduras novas pedem os materiais dos biomas")
@@ -1881,12 +1885,30 @@ func _run() -> void:
 	var tudo_ok := true
 	for id_t in ex.terras:
 		var d_t: Dictionary = ex.terras[id_t]
-		if d_t["pilares"].size() != 3 or d_t["pecas"].size() != 3 or not d_t.has("portal") or d_t["acampamentos"].size() != 3:
+		if d_t["pilares"].size() != 3 or d_t["pecas"].size() != 3 or not d_t.has("portal") or d_t["acampamentos"].size() != int(main.exploracao.N_ACAMPAMENTOS[id_t]):
 			tudo_ok = false
 		for n_t in d_t["pilares"] + d_t["pecas"] + [d_t.get("portal")]:
 			if n_t == null or main.relevo.no_mar(n_t.global_position, 6.0) or main.dist_trilha(n_t.global_position) < 6.0:
 				tudo_ok = false
-	check(tudo_ok, "cada terra tem 3 pilares, 3 peças, o portal e 3 acampamentos em chão firme")
+	check(tudo_ok, "cada terra tem 3 pilares, 3 peças, o portal e os acampamentos dela em chão firme")
+	var tipos_camp := {}
+	var n_camp := 0
+	for id_t in ex.terras:
+		for c_t in ex.terras[id_t]["acampamentos"]:
+			tipos_camp[c_t["tipo"]] = true
+			n_camp += 1
+	check(n_camp >= 25 and tipos_camp.size() >= 6, "acampamentos variados pelo mapa (%d, de %d tipos)" % [n_camp, tipos_camp.size()])
+	var praia_ok := false
+	for k_p in 720:
+		var a_p := TAU * k_p / 720.0
+		for d_p in range(160, int(main.MAPA_RAIO) - 20, 6):
+			var q_p := Vector3(cos(a_p), 0, sin(a_p)) * d_p
+			if main.relevo.areia(q_p) > 0.5 and absf(main.altura(q_p) - main.RelevoScript.MAR_NIVEL) < 3.0:
+				praia_ok = true
+				break
+		if praia_ok:
+			break
+	check(praia_ok, "há praias de areia descendo até a água")
 	main._populate_camps()
 	var guardas_camp := 0
 	var n_bichos := 0
@@ -1896,7 +1918,7 @@ func _run() -> void:
 				n_bichos += 1
 			else:
 				guardas_camp += 1
-	check(guardas_camp >= 30 and n_bichos >= 20, "acampamentos e animais povoados (%d guardas, %d bichos)" % [guardas_camp, n_bichos])
+	check(guardas_camp >= 50 and n_bichos >= 24, "acampamentos e animais povoados (%d guardas, %d bichos)" % [guardas_camp, n_bichos])
 	var dg: Dictionary = ex.terras["gelo"]
 	for k_l in ["pilar", "peca", "encaixe"]:
 		for i_l in 3:
@@ -1954,13 +1976,13 @@ func _run() -> void:
 	var raio0: float = main.raio_nevoa
 	var rec_longe = null
 	for r in get_tree().get_nodes_in_group("recursos"):
-		if Util.flat_dist(r.global_position, Vector3.ZERO) > 250.0 and not r.engolido:
+		if Util.flat_dist(r.global_position, Vector3.ZERO) > (main.OUTER_DIST + main.NINHO_DIST) * 0.5 + 30.0 and not r.engolido:
 			rec_longe = r
 			break
-	var engolidas: Array = main.avancar_nevoa(215.0)
+	var engolidas: Array = main.avancar_nevoa((main.OUTER_DIST + main.NINHO_DIST) * 0.5)
 	check(engolidas.size() == 4 and rec_longe != null and rec_longe.engolido and not rec_longe.is_in_group("hittable"), "névoa engole os 4 ninhos e os recursos de lá (%s)" % ", ".join(engolidas))
 	var vida_n: float = p.health
-	p.global_position = Vector3(0, 1, 250)
+	p.global_position = Vector3(0, 1, main.raio_nevoa + 20.0)
 	main._sufoco = 0.0
 	main._sufocar(0.1)
 	check(p.health < vida_n, "quem fica na névoa engolida perde vida")
@@ -2070,13 +2092,15 @@ func _run() -> void:
 				b.take_hit(100.0, p)
 				check(hp_c - b.health < 50.0, "concha do Carapaçu absorve dano")
 			"mae_lodo":
+				# (a Poça do Lodo, acampamento do Charco, também tem lodinhos: conta só os novos)
+				var lod0 := _count_kind("lodinho")
 				b.take_hit(b.max_health * 0.3, p)
 				await wait(0.1)
-				check(_count_kind("lodinho") == 3, "Mãe-Lodo se divide")
+				check(_count_kind("lodinho") - lod0 == 3, "Mãe-Lodo se divide")
 				b.burn(5.0)
 				b.take_hit(b.max_health * 0.3, p)
 				await wait(0.1)
-				check(b.splits_done == 2 and _count_kind("lodinho") <= 3, "fogo impede a divisão")
+				check(b.splits_done == 2 and _count_kind("lodinho") - lod0 <= 3, "fogo impede a divisão")
 			"tecelao":
 				var hp_tx: float = b.health
 				b.take_hit(100.0, p)

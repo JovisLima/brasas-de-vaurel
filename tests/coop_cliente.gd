@@ -34,6 +34,12 @@ func _ready() -> void:
 		var codigo: String = Rede.CodigoSala.codificar("127.0.0.1")
 		var err := Rede.entrar(Rede.endereco_de(codigo.to_lower()), PORTA)
 		print("CLIENTE conectando: ", err)
+		# o anfitrião pode estar montando o mapa ainda (fica sem responder): tenta de novo
+		while is_inside_tree() and Rede.semente == 0:
+			await get_tree().create_timer(3.0, true, false, true).timeout
+			if is_inside_tree() and Rede.semente == 0 and Rede.modo != "cliente":
+				print("CLIENTE tentando de novo")
+				Rede.entrar(Rede.endereco_de(codigo.to_lower()), PORTA)
 		return
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
@@ -239,7 +245,7 @@ func _run() -> void:
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
 	check(await ate(func(): return not main.masmorra.dentro(p.global_position) and not main.masmorra.aberta(), 10.0), "anoitecer fecha a Fenda e tira o convidado")
 	check(await ate(func(): return main.evento == "calmaria", 10.0), "evento aleatório chega do anfitrião")
-	check(await ate(func(): return is_equal_approx(main.raio_nevoa, 260.0), 10.0), "névoa que sobe chega ao convidado")
+	check(await ate(func(): return is_equal_approx(main.raio_nevoa, main.OUTER_DIST + 60.0), 10.0), "névoa que sobe chega ao convidado")
 	check(await ate(func(): return main.dificuldade == "sino_rachado", 10.0), "dificuldade chega ao convidado")
 	check(await ate(func(): return main.desafio.ativo and main.desafio.semana == "2026-S49" and main.desafio.regras == main.DesafioScript.regras_de("2026-S49"), 10.0), "Desafio da Semana do anfitrião chega ao convidado")
 	check(await ate(func(): return main.caravana.a_caminho() and main.tobias.visible and Vector2(main.tobias.global_position.x, main.tobias.global_position.z).length() > 60.0, 10.0), "escolta da Caravana aparece no convidado")
