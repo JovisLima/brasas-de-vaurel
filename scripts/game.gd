@@ -154,7 +154,7 @@ const WEAPONS := {
 	"racha_nevoa": {"nome": "Machado Racha-Névoa", "dano": 48.0, "alcance": 2.6, "recarga": 0.4, "coleta": 4, "custo": {"madeira": 10, "pedra": 12, "sal": 6, "brasa": 8}, "cor": Color(0.55, 0.8, 1.0), "tamanho": 1.3,
 		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Racha-Névoa: 25% de chance de atordoar quem leva o golpe."},
 	"lanca_mare": {"nome": "Lança Maré-de-Sal", "dano": 44.0, "alcance": 3.8, "recarga": 0.4, "coleta": 4, "custo": {"madeira": 10, "sal": 12, "brasa": 8}, "cor": Color(0.45, 0.8, 1.0), "tamanho": 1.5,
-		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Maré: cada golpe solta uma onda de sal que fere tudo numa linha à frente."},
+		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Maré: cada golpe que acerta solta uma onda de sal que fere tudo numa linha à frente."},
 	# lendárias: só na forja nível 3 (depois do 3º colosso). Uma o Ivo faz; as outras vêm da relíquia que cada colosso deixa
 	"lamina_sino": {"nome": "Lâmina do Primeiro Sino", "dano": 60.0, "alcance": 2.8, "recarga": 0.38, "coleta": 4, "custo": {"pedra": 16, "sal": 14, "brasa": 24}, "cor": Color(1.0, 0.55, 0.15), "tamanho": 1.4,
 		"raridade": "lendario", "oficina": 3, "habilidade": "Passiva · Brasa do Sino: 20% de chance de golpe crítico com o dobro do dano.", "tipo": "dano",
@@ -173,12 +173,12 @@ const WEAPONS := {
 		"especial": {"nome": "Fio Curador", "desc": "cura 25% da vida de você e dos aliados a até 8 m.", "recarga": 15.0},
 		"suprema": {"nome": "Tear da Vida", "desc": "levanta os aliados caídos a até 9 m e cura 60% de todos em volta."}},
 	"badalo_arauto": {"nome": "Badalo do Arauto", "dano": 58.0, "alcance": 2.8, "recarga": 0.45, "coleta": 3, "custo": {}, "cor": Color(0.95, 0.7, 0.25), "tamanho": 1.4,
-		"raridade": "lendario", "chefe": "arauto", "habilidade": "Passiva · Badalada: a cada 5 golpes, um toque atordoa e fere tudo em volta.", "tipo": "suporte",
+		"raridade": "lendario", "chefe": "arauto", "habilidade": "Passiva · Badalada: a cada 5 golpes que acertam, um toque atordoa e fere tudo em volta.", "tipo": "suporte",
 		"especial": {"nome": "Toque de Coragem", "desc": "você e os aliados a até 9 m batem 40% mais forte por 8 s.", "recarga": 16.0},
 		"suprema": {"nome": "Dobre do Arauto", "desc": "atordoa por 3 s e fere (dano ×2) tudo a até 10 m."}},
 	"maca_fonte": {"nome": "Maça da Fonte Morna", "dano": 50.0, "alcance": 2.7, "recarga": 0.45, "coleta": 3, "custo": {"pedra": 14, "sal": 20, "brasa": 22}, "cor": Color(0.35, 0.95, 0.75), "tamanho": 1.4,
 		"raridade": "lendario", "oficina": 3, "tipo": "suporte",
-		"habilidade": "Passiva · Fonte Morna: a cada 4 golpes, brota uma fonte que cura quem está nela (7 de vida/s por 5 s).",
+		"habilidade": "Passiva · Fonte Morna: a cada 4 golpes que acertam, brota uma fonte que cura quem está nela (7 de vida/s por 5 s).",
 		"especial": {"nome": "Chuva Morna", "desc": "cura 30% da vida de você e dos aliados a até 9 m e tira lentidão e confusão.", "recarga": 14.0},
 		"suprema": {"nome": "Nascente", "desc": "uma fonte grande por 10 s: cura 14 de vida/s e quem está dentro leva 30% menos dano."}},
 }

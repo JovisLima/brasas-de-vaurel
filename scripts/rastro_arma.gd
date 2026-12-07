@@ -43,9 +43,9 @@ func _process(delta: float) -> void:
 		_malha.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		for p in _pontos:
 			var k := 1.0 - (_t - float(p[0])) / VIDA
-			_malha.surface_set_color(Color(cor.r, cor.g, cor.b, cor.a * k * 0.25))
+			_malha.surface_set_color(Color(cor.r, cor.g, cor.b, cor.a * k * 0.18))
 			_malha.surface_add_vertex(p[1])
-			_malha.surface_set_color(Color(cor.r, cor.g, cor.b, cor.a * k))
+			_malha.surface_set_color(Color(cor.r, cor.g, cor.b, cor.a * k * 0.7))
 			_malha.surface_add_vertex(p[2])
 		_malha.surface_end()
 	if not gravando and _pontos.is_empty():
