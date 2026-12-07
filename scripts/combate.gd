@@ -154,6 +154,12 @@ static func aviso_colosso(main: Node3D, pos: Vector3, raio: float, tempo: float)
 
 ## O corpo do monstro esquenta (brilho vermelho) enquanto prepara o golpe: é a hora de rolar.
 static func brilho_preparo(mi: MeshInstance3D, tempo: float, forca: float = 0.35) -> void:
+	if mi != null and is_instance_valid(mi) and mi.has_meta("shader_preparo"):
+		# inimigos do Tripo com shader próprio (inimigo_tripo.gd): acende pelo parâmetro "preparo"
+		var ts := mi.create_tween()
+		ts.tween_method(func(v: float): mi.set_instance_shader_parameter("preparo", v), 0.0, forca, maxf(0.05, tempo))
+		mi.set_meta("tw_preparo", ts)
+		return
 	var m := _material(mi)
 	if m == null:
 		return
@@ -170,6 +176,12 @@ static func brilho_preparo(mi: MeshInstance3D, tempo: float, forca: float = 0.35
 
 ## Volta o corpo à cor normal (golpe saiu ou foi interrompido).
 static func apagar_preparo(mi: MeshInstance3D) -> void:
+	if mi != null and is_instance_valid(mi) and mi.has_meta("shader_preparo"):
+		var tp = mi.get_meta("tw_preparo", null)
+		if tp is Tween and tp.is_valid():
+			tp.kill()
+		mi.set_instance_shader_parameter("preparo", 0.0)
+		return
 	var m := _material(mi)
 	if m == null or not m.has_meta("brilho_base"):
 		return

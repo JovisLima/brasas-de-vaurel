@@ -10,6 +10,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Combate = preload("res://scripts/combate.gd")
 const EnfumadoVisual = preload("res://scripts/enfumado_visual.gd")
+const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 
 const GRAVITY := 22.0
 const LEASH := 16.0
@@ -176,6 +177,13 @@ func _ready() -> void:
 		# modelo do Tripo, sem esqueleto: flutua e golpeia por código (scripts/enfumado_visual.gd)
 		modelo = EnfumadoVisual.criar(visual, float(MODELOS[kind][2]) * s)
 		body_mesh = modelo.malha
+		return
+	if InimigoTripo.tem(kind):
+		# modelos do Tripo sem esqueleto, animados por código (scripts/inimigo_tripo.gd)
+		modelo = InimigoTripo.criar(visual, kind, s, windup_time)
+		body_mesh = modelo.malha
+		if kind == "bruto_elite":
+			Fx.embers(visual, Vector3(0, 1.4 * s, 0), 0.7 * s, 18)
 		return
 	if MODELOS.has(kind):
 		var md: Array = MODELOS[kind]
