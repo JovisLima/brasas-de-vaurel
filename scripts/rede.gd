@@ -94,8 +94,6 @@ func sair() -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	modo = "solo"
 	semente = 0
-	_ultima_foto = -1
-	_seq_foto = 0
 	foto_inicial = {}
 	aparencias = {}
 
@@ -212,7 +210,7 @@ func _process(delta: float) -> void:
 		_tempo -= delta
 		if _tempo <= 0.0:
 			_tempo = 1.0 / FOTOS_POR_SEG
-			_mandar_foto_rapida()
+			receber_foto.rpc(main.foto_rapida())
 		_tempo_lento -= delta
 		if _tempo_lento <= 0.0:
 			_tempo_lento = 1.0 / FOTOS_LENTAS_POR_SEG
@@ -254,7 +252,6 @@ func _peer_saiu(id: int) -> void:
 
 
 func _conectou() -> void:
-	_ultima_foto = -1
 	_tolerante(1)
 	apresentar.rpc_id(1, String(Save.account.get("pele", "adventurer")), String(Save.account.get("cor", "")))
 
@@ -320,45 +317,8 @@ func receber_nevoa(texto: String) -> void:
 		main.hud.minimapa.carregar_nevoa(texto, true)
 
 
-## A foto rápida vai sem garantia, mas só se couber num pacote só (MTU). Maior que isso (perto de um
-## acampamento cheio), a ENet a quebra em pedaços sem garantia, que se perdem aos montes e acabavam
-## travando os pacotes com garantia (menus e avisos) até a conexão cair. Aí ela vai com garantia,
-## menos vezes por segundo; o número de ordem faz o convidado ignorar uma foto mais velha.
-const FOTO_MAX_SEM_GARANTIA := 1200
-const FOTOS_GRANDES_POR_SEG := 5.0
-var _seq_foto := 0
-var _ultima_foto := -1
-var _tempo_grande := 0.0
-
-
-func _mandar_foto_rapida() -> void:
-	var foto: Dictionary = main.foto_rapida()
-	_seq_foto += 1
-	foto["seq"] = _seq_foto
-	if var_to_bytes(foto).size() <= FOTO_MAX_SEM_GARANTIA:
-		receber_foto.rpc(foto)
-		return
-	_tempo_grande -= 1.0 / FOTOS_POR_SEG
-	if _tempo_grande <= 0.0:
-		_tempo_grande = 1.0 / FOTOS_GRANDES_POR_SEG
-		receber_foto_grande.rpc(foto)
-
-
 @rpc("authority", "unreliable_ordered")
 func receber_foto(foto: Dictionary) -> void:
-	_aplicar_foto(foto)
-
-
-@rpc("authority", "reliable")
-func receber_foto_grande(foto: Dictionary) -> void:
-	_aplicar_foto(foto)
-
-
-func _aplicar_foto(foto: Dictionary) -> void:
-	var seq := int(foto.get("seq", 0))
-	if seq > 0 and seq <= _ultima_foto:
-		return
-	_ultima_foto = seq
 	if main != null and is_instance_valid(main) and main.pronto_na_rede:
 		main.aplicar_foto_rapida(foto)
 
