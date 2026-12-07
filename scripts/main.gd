@@ -2755,7 +2755,7 @@ func _open_forge(who, modo: String = "arma") -> void:
 	if modo == "arma":
 		for id in Game.WEAPONS:
 			var o_a := _opcao_arma(who, id, nivel)
-			o_a["icone"] = "machado" if ["machado", "martelo", "malho", "badalo"].any(func(k): return id.contains(k)) else "espada"
+			o_a["icone"] = icone_arma(id)
 			_ficha_arma(o_a, who, id, nivel)
 			options.append(o_a)
 		for id in Game.TRAJES:
@@ -3251,6 +3251,14 @@ func reviver(quem, alvo) -> void:
 
 
 ## "C · Corte do Sino pronto  ·  Tab · Suprema 40%" para a lendária na mão ("" nas outras).
+## Ícone da arma: o próprio (assets/interface/icones/arma_<id>.png) quando a arte existe; senão
+## machado para as de bater e espada para as de cortar/furar.
+func icone_arma(id: String) -> String:
+	if Tema.icone("arma_" + id) != null:
+		return "arma_" + id
+	return "machado" if ["machado", "martelo", "malho", "badalo", "maca"].any(func(k): return id.contains(k)) else "espada"
+
+
 func _texto_arma_hud() -> String:
 	var w: Dictionary = Game.WEAPONS.get(player.weapon_id, {})
 	if not w.has("especial"):
@@ -3381,7 +3389,7 @@ func _update_hud() -> void:
 		"skill2": ceil(player.skill2_cd) if player.tem_q2() else -1.0,
 		"frasco": Vector2i(player.frasco, player.frasco_max()),
 		"arma": _texto_arma_hud() if lendaria else String(w.get("nome", "")),
-		"arma_icone": "machado" if ("machado" in player.weapon_id or "martelo" in player.weapon_id or "maca" in player.weapon_id) else "espada",
+		"arma_icone": icone_arma(player.weapon_id),
 		"arma_cd": player.arma_cd if lendaria else -1.0,
 		"furia": float(player.furia) / float(Game.SUPREMA_GOLPES) if lendaria else -1.0,
 		"nome": player.nome_lobby if not Rede.solo() else "",

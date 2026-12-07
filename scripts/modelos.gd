@@ -228,7 +228,25 @@ static func eh_miudo(caminho: String) -> bool:
 ## (uma por malha do modelo). A coleta no cenário usa para esconder o enfeite colhido.
 ## Modelos do Tripo com textura cor de tijolo que precisam parecer pedra: quanto de cor fica (0–1).
 ## (a coluna das ruínas parecia caixote laranja e as lajes da trilha pareciam carne crua)
-const DESBOTAR := {"nat_coluna": 0.3, "nat_pedra_trilha": 0.22}
+## Paleta: o laranja/vermelho fica para o que importa (Sino, brasas, inimigos, itens); o cenário
+## (troncos, sal, folhas de outono, tocos) fica mais calmo.
+const DESBOTAR := {"nat_coluna": 0.3, "nat_pedra_trilha": 0.22, "rec_sal": 0.18, "rec_arvore_b": 0.62,
+	"rec_arvore_a": 0.75, "nat_arvore_outono": 0.55, "nat_toco": 0.55, "nat_tronco": 0.55, "nat_cogumelos": 0.7,
+	"nat_musgo": 0.7, "nat_pedrinha": 0.6}
+## Árvores altas somem em pontilhado quando ficam perto da câmera (entre ela e o jogador),
+## para a copa não tampar a luta. A câmera do jogo fica a ~18 m do personagem.
+const SOME_PERTO := ["rec_arvore_a", "rec_arvore_b", "nat_arvore_outono", "nat_arvore_queimada", "nat_pinheiro_neve"]
+const SOME_DE := 7.5
+const SOME_ATE := 12.0
+
+
+static func some_perto(m: BaseMaterial3D, caminho: String) -> void:
+	if m != null and caminho.get_file().get_basename() in SOME_PERTO:
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+		m.distance_fade_min_distance = SOME_DE
+		m.distance_fade_max_distance = SOME_ATE
+
+
 static var _desbotadas := {}
 
 
@@ -288,6 +306,7 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 					m.albedo_color = base.albedo_color.lerp(Color(tinta.r, tinta.g, tinta.b), tinta.a)
 					if saturacao_de(caminho) < 1.0:
 						m.albedo_texture = textura_desbotada(m.albedo_texture, saturacao_de(caminho))
+					some_perto(m, caminho)
 					if tripo:
 						# fosco, como os outros modelos do Tripo: a cor pintada já traz luz e sombra
 						m.metallic = 0.0

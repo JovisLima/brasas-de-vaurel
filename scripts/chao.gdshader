@@ -52,7 +52,7 @@ vec2 hash2(vec2 p) {
 uniform vec3 grama_clara : source_color = vec3(0.62, 0.74, 0.3);
 uniform vec3 grama_escura : source_color = vec3(0.24, 0.42, 0.2);
 uniform vec3 terra : source_color = vec3(0.47, 0.42, 0.3);
-uniform vec3 terra_batida : source_color = vec3(0.66, 0.52, 0.34);
+uniform vec3 terra_batida : source_color = vec3(0.6, 0.53, 0.42);
 uniform vec3 areia : source_color = vec3(0.91, 0.8, 0.58);
 
 void fragment() {

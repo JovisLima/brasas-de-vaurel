@@ -99,9 +99,10 @@ const CONTORNO = preload("res://scripts/contorno.gdshader")
 ## Destaca um personagem: contorno escuro (casco invertido) e, se `xray` tiver alfa, uma silhueta
 ## da cor `xray` que aparece só onde árvore, rocha ou telhado está na frente dele.
 ## Usa material_overlay, então não briga com o material_override (pisca de dano, tinta).
-static func realcar(no: Node, contorno: Color, espessura: float, xray: Color = Color(0, 0, 0, 0)) -> void:
+static func realcar(no: Node, contorno: Color, espessura: float, xray: Color = Color(0, 0, 0, 0)) -> ShaderMaterial:
 	if no == null:
-		return
+		return null
+	var c: ShaderMaterial = null
 	var sobre: Material = null
 	if xray.a > 0.0:
 		var x := StandardMaterial3D.new()
@@ -114,7 +115,7 @@ static func realcar(no: Node, contorno: Color, espessura: float, xray: Color = C
 		x.render_priority = 1
 		sobre = x
 	if contorno.a > 0.0:
-		var c := ShaderMaterial.new()
+		c = ShaderMaterial.new()
 		c.shader = CONTORNO
 		c.set_shader_parameter("cor", contorno)
 		c.set_shader_parameter("espessura", espessura)
@@ -126,6 +127,7 @@ static func realcar(no: Node, contorno: Color, espessura: float, xray: Color = C
 		if mi.is_in_group("sem_realce") or (mi as MeshInstance3D).mesh == null:
 			continue
 		(mi as MeshInstance3D).material_overlay = sobre
+	return c
 
 
 ## Distância no plano horizontal (ignora altura).

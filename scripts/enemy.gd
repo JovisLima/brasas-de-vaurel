@@ -797,11 +797,34 @@ var _barra_t := 0.0
 
 
 ## Contorno escuro para o inimigo não sumir no chão (os colossos têm contorno mais grosso).
+var _contorno: ShaderMaterial
+var _contorno_cor := Color.BLACK
+var _clarao_tw: Tween
+
+
+## Clarão do acerto: o contorno acende quente e mais grosso por um instante.
+func _clarao(forte: bool) -> void:
+	if _contorno == null:
+		return
+	if _clarao_tw != null and _clarao_tw.is_valid():
+		_clarao_tw.kill()
+	var base_esp := 0.05 if is_colossus else 0.022
+	_contorno.set_shader_parameter("cor", Color(1.0, 0.93, 0.75))
+	_contorno.set_shader_parameter("espessura", base_esp * (2.6 if forte else 1.9))
+	_clarao_tw = create_tween()
+	_clarao_tw.tween_interval(0.06 if forte else 0.04)
+	_clarao_tw.tween_callback(func():
+		if _contorno != null:
+			_contorno.set_shader_parameter("cor", _contorno_cor)
+			_contorno.set_shader_parameter("espessura", base_esp))
+
+
 func _realcar() -> void:
 	if not is_inside_tree() or kind == "boneco":
 		return
 	var cor := Color(0.06, 0.03, 0.05) if bicho == "" else Color(0.12, 0.1, 0.08)
-	Util.realcar(visual, cor, 0.05 if is_colossus else 0.022)
+	_contorno = Util.realcar(visual, cor, 0.05 if is_colossus else 0.022)
+	_contorno_cor = cor
 
 
 func _mostrar_barra() -> void:
@@ -896,6 +919,7 @@ func reagir(dano: float, de: Vector3, forte: bool = false) -> void:
 	Fx.numero(global_position + Vector3(0, alto, 0), dano, forte)
 	Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45), forte)
 	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
+	_clarao(forte)
 	if is_colossus:
 		return
 	if _reacao_tw != null and _reacao_tw.is_valid():
