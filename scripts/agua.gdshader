@@ -6,6 +6,10 @@ render_mode cull_disabled, depth_draw_always;
 uniform vec3 raso : source_color = vec3(0.32, 0.55, 0.6);
 uniform vec3 fundo : source_color = vec3(0.14, 0.3, 0.42);
 uniform vec3 brilho_ceu : source_color = vec3(0.85, 0.88, 0.9);
+// quanto o céu claro clareia a água no ângulo raso, o metálico e a opacidade (o mar usa valores próprios)
+uniform float reflexo = 0.55;
+uniform float metalico = 0.2;
+uniform float opaco = 0.86;
 
 varying vec3 mundo;
 
@@ -31,10 +35,10 @@ void fragment() {
 	NORMAL = (VIEW_MATRIX * vec4(n, 0.0)).xyz;
 	vec3 cor = mix(fundo, raso, 0.35 + 0.3 * h * 0.25);
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	cor = mix(cor, brilho_ceu, fres * 0.55);
+	cor = mix(cor, brilho_ceu, fres * reflexo);
 	ALBEDO = cor;
 	ROUGHNESS = 0.06;
-	METALLIC = 0.2;
+	METALLIC = metalico;
 	SPECULAR = 0.7;
-	ALPHA = 0.86;
+	ALPHA = opaco;
 }
