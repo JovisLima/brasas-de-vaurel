@@ -104,15 +104,9 @@ static func material_agua() -> ShaderMaterial:
 static func material_mar() -> ShaderMaterial:
 	if _mar != null:
 		return _mar
+	# mar pintado à mão, como a arte do Tripo (faixas de cor, espuma na costa, ondinhas e brilhos)
 	_mar = ShaderMaterial.new()
-	_mar.shader = load("res://scripts/agua.gdshader")
-	# azul bem marcado: com o céu e a neblina claros, a água quase opaca e pouco espelhada lê como mar
-	_mar.set_shader_parameter("fundo", Color(0.04, 0.2, 0.38))
-	_mar.set_shader_parameter("raso", Color(0.1, 0.42, 0.58))
-	_mar.set_shader_parameter("brilho_ceu", Color(0.55, 0.74, 0.86))
-	_mar.set_shader_parameter("reflexo", 0.3)
-	_mar.set_shader_parameter("metalico", 0.0)
-	_mar.set_shader_parameter("opaco", 0.94)
+	_mar.shader = load("res://scripts/mar.gdshader")
 	return _mar
 
 

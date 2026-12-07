@@ -565,6 +565,50 @@ func _run() -> void:
 	await wait(0.2)
 	main.interact(p)
 	check(main.chests[0].opened and int(Game.stock["madeira"]) > before, "baú abre e dá material")
+	# enfeites do mapa: toda árvore dá madeira, toda pedra dá pedra, todo sal dá sal
+	var col_cen = main.coleta
+	var gather_antes: int = p.gather
+	p.gather = 3
+	for tipo_c in ["madeira", "pedra", "sal"]:
+		for fixo_c in [false, true]:
+			var id_c := -1
+			for i_c in col_cen.itens.size():
+				var it_c: Dictionary = col_cen.itens[i_c]
+				if it_c["tipo"] != tipo_c or bool(it_c["fixo"]) != fixo_c or it_c["refs"].is_empty() or int(it_c["golpes"]) <= 0:
+					continue
+				var livre_c := true
+				for h_c in get_tree().get_nodes_in_group("hittable"):
+					if Util_dist(h_c.global_position, it_c["pos"]) < 7.0:
+						livre_c = false
+						break
+				if livre_c:
+					id_c = i_c
+					break
+			if id_c < 0:
+				if not fixo_c:
+					check(false, "achou enfeite de %s para colher" % tipo_c)
+				continue
+			var it_s: Dictionary = col_cen.itens[id_c]
+			var pos_c: Vector3 = it_s["pos"]
+			var lado_c := Vector3(1, 0, 0)
+			p.global_position = pos_c + lado_c * (float(it_s["raio"]) + 0.6) + Vector3(0, main.altura(pos_c) + 0.5, 0)
+			p.facing = -lado_c
+			var antes_c := int(Game.stock[tipo_c])
+			for g_c in col_cen.GOLPES[tipo_c]:
+				p.attack_cd = 0.0
+				p._attack()
+			check(int(Game.stock[tipo_c]) > antes_c, "enfeite de %s%s dá %s" % [tipo_c, " (paredão)" if fixo_c else "", tipo_c])
+			# (sem tela, o MultiMesh não guarda as cópias: confere pela colisão e pela foto da rede)
+			await wait(0.05)
+			var col_s = it_s["col"]
+			if fixo_c:
+				check(not col_cen.foto().has(id_c) and (col_s == null or not col_s.disabled), "paredão de pedra esgotado continua no lugar")
+			else:
+				check(col_cen.foto().has(id_c) and (col_s == null or col_s.disabled), "enfeite de %s esgotado some (e vai para o convidado)" % tipo_c)
+				it_s["volta"] = 0.0
+				await wait(0.1)
+				check(int(it_s["golpes"]) > 0 and not col_cen.foto().has(id_c) and (col_s == null or not col_s.disabled), "enfeite de %s volta a crescer" % tipo_c)
+	p.gather = gather_antes
 	p.global_position = Vector3(0, 1, 6)
 	await wait(5.0)
 	var leashed := true

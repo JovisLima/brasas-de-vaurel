@@ -55,6 +55,7 @@ const ModoFotoScript = preload("res://scripts/modo_foto.gd")
 const Visual = preload("res://scripts/visual.gd")
 const VilaArteScript = preload("res://scripts/vila_arte.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
+const ColetaScript = preload("res://scripts/coleta_cenario.gd")
 const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
 const TravessiaScript = preload("res://scripts/travessia.gd")
 const ExploracaoScript = preload("res://scripts/exploracao.gd")
@@ -239,6 +240,10 @@ var paisagem_sonora
 var progressao
 ## Brasa e orbes de XP no chão (ver drops.gd).
 var drops
+## Coleta nos enfeites do mapa (toda árvore, pedra e sal dá o recurso): scripts/coleta_cenario.gd
+var coleta
+## Durante o _decorate: ids da coleta alinhados com os transforms de cada MultiMesh.
+var _ids_cen := {}
 ## Conquistas e títulos da conta (ver conquistas.gd).
 var conquistas
 ## Loja de cosméticos (ver loja.gd).
@@ -378,6 +383,10 @@ func _ready() -> void:
 	Game.reset()
 	Fx.world = self
 	_build_environment()
+	coleta = ColetaScript.new()
+	coleta.name = "ColetaCenario"
+	coleta.main = self
+	add_child(coleta)
 	_build_world()
 
 	dificuldade = String(Save.account.get("dificuldade", Game.DIFICULDADE_PADRAO))
@@ -541,6 +550,7 @@ func _ready() -> void:
 	_scatter_resources()
 	_decorate()
 	_assentar(self)
+	coleta.fixar_transforms()
 	vida_mapa = VidaMapaScript.new()
 	vida_mapa.main = self
 	add_child(vida_mapa)
@@ -950,6 +960,41 @@ func _montar_mar() -> void:
 			var i := iz * lado + ix
 			var molhado: bool = relevo.alturas[i] < nivel + 0.2 and relevo.cache_mar[i] > 0.02
 			agua[i] = 1 if molhado else 0
+	# distância até a costa, em pontos da grade (chanfro em duas passadas, com diagonal 1,41): faixas de cor do mar
+	var costa := PackedFloat32Array()
+	costa.resize(lado * lado)
+	for i in lado * lado:
+		costa[i] = 0.0 if agua[i] == 0 else 1e6
+	for iz in lado:
+		for ix in lado:
+			var i := iz * lado + ix
+			if costa[i] == 0.0:
+				continue
+			var m := costa[i]
+			if ix > 0:
+				m = minf(m, costa[i - 1] + 1.0)
+			if iz > 0:
+				m = minf(m, costa[i - lado] + 1.0)
+				if ix > 0:
+					m = minf(m, costa[i - lado - 1] + 1.414)
+				if ix < lado - 1:
+					m = minf(m, costa[i - lado + 1] + 1.414)
+			costa[i] = m
+	for iz in range(lado - 1, -1, -1):
+		for ix in range(lado - 1, -1, -1):
+			var i := iz * lado + ix
+			if costa[i] == 0.0:
+				continue
+			var m := costa[i]
+			if ix < lado - 1:
+				m = minf(m, costa[i + 1] + 1.0)
+			if iz < lado - 1:
+				m = minf(m, costa[i + lado] + 1.0)
+				if ix < lado - 1:
+					m = minf(m, costa[i + lado + 1] + 1.414)
+				if ix > 0:
+					m = minf(m, costa[i + lado - 1] + 1.414)
+			costa[i] = m
 	# barreira na linha d'água: uma parede de pé em cada divisa entre ponto seco e molhado da grade
 	var faces := PackedVector3Array()
 	var baixo := nivel - 12.0
@@ -989,7 +1034,13 @@ func _montar_mar() -> void:
 			var z0 := (iz - n) * passo
 			if Vector2(x0 + passo * 0.5, z0 + passo * 0.5).length() > MAPA_RAIO - 1.0:
 				continue  # a água não passa da beira do mapa
-			for c in [Vector2(x0, z0), Vector2(x0 + passo, z0), Vector2(x0, z0 + passo), Vector2(x0 + passo, z0), Vector2(x0 + passo, z0 + passo), Vector2(x0, z0 + passo)]:
+			# profundidade em cada canto (o mar pintado usa para as faixas de cor e a espuma da costa)
+			var cantos := [i, i + 1, i + lado, i + 1, i + lado + 1, i + lado]
+			var vs := [Vector2(x0, z0), Vector2(x0 + passo, z0), Vector2(x0, z0 + passo), Vector2(x0 + passo, z0), Vector2(x0 + passo, z0 + passo), Vector2(x0, z0 + passo)]
+			for k in 6:
+				var c: Vector2 = vs[k]
+				var prof: float = nivel - float(relevo.alturas[cantos[k]])
+				st.set_color(Color(clampf((prof + 1.0) / 10.0, 0.0, 1.0), clampf(float(costa[cantos[k]]) * passo / 60.0, 0.0, 1.0), 0))
 				st.set_normal(Vector3.UP)
 				st.add_vertex(Vector3(c.x, nivel, c.y))
 			cont += 1
@@ -1284,6 +1335,7 @@ func _build_world() -> void:
 ## Rochedos no penhasco da vila e nas encostas mais íngremes (dão cara de paredão de pedra).
 func _enfeitar_relevo() -> void:
 	var rochas := {}
+	var ids := {}
 	var voltas := 150
 	for k in voltas:
 		var a := TAU * k / voltas + rng.randf_range(-0.01, 0.01)
@@ -1298,13 +1350,16 @@ func _enfeitar_relevo() -> void:
 			if dist_trilha(pos) < LARGURA_TRILHA + 2.5 or em_lago(pos, 2.0) or relevo.inclinacao(pos) < 0.25:
 				continue
 			pos.y = altura(pos) - rng.randf_range(2.0, 4.0)
-			# rochedo de penhasco do Tripo, no mesmo estilo das rochas do mapa
+			# rochedo de penhasco do Tripo, no mesmo estilo das rochas do mapa (dá pedra, sem sumir)
 			var m: String = ROCHA
 			if not rochas.has(m):
 				rochas[m] = []
-			rochas[m].append(_giro_rocha(pos, rng.randf_range(2.4, 4.4)))
+				ids[m] = []
+			var t := _giro_rocha(pos, rng.randf_range(2.4, 4.4))
+			rochas[m].append(t)
+			ids[m].append(coleta.registrar(m, pos, float(ROCHA_RAIO.get(m, 0.2)) * t.basis.get_scale().x + 0.3))
 	for m in rochas:
-		Modelos.multi(_no_relevo, m, rochas[m], Color.WHITE, int(TRIPO_TRIS[m]))
+		coleta.ligar_copias(ids[m], Modelos.multi(_no_relevo, m, rochas[m], Color.WHITE, int(TRIPO_TRIS[m])))
 
 
 ## Põe na altura do chão tudo que foi montado no plano (y = 0): cenário, recursos, baús, placas,
@@ -1531,7 +1586,7 @@ func _decorate() -> void:
 		if inclin > 0.4:
 			if rng.randf() < 0.3 and not em_lago(pos, 2.0) and dist_trilha(pos) > LARGURA_TRILHA + 1.5 and _livre(pos, 3.0):
 				# rochedo de penhasco do Tripo (o do bioma, quando ele tem)
-				_rocha(por_modelo, tinta, pos - Vector3(0, 1.0, 0), rng.randf_range(2.0, 3.4), ROCHA_BIOMA.get(pl["bioma"], ROCHA))
+				_rocha(por_modelo, tinta, pos - Vector3(0, 1.0, 0), rng.randf_range(2.0, 3.4), ROCHA_BIOMA.get(pl["bioma"], ROCHA), true)
 				_marcar(pos)
 			continue
 		# bosques fechados e clareiras, rochas em grupos: a chance de algo grande segue as manchas
@@ -1555,14 +1610,17 @@ func _decorate() -> void:
 				raio_col = 0.5
 			elif TRIPO_ESC.has(modelo):
 				raio_col = float(TRIPO_ESC[modelo][2]) * esc
+			var antes: int = coleta.itens.size()
 			if modelo == ROCHA or modelo.begins_with("tripo/pai_"):
-				raio_col = _rocha(por_modelo, tinta, pos, esc, modelo)
+				raio_col = _rocha(por_modelo, tinta, pos, esc, modelo, true)
 			else:
-				_juntar(por_modelo, [modelo, tinta], pos, esc)
+				_juntar(por_modelo, [modelo, tinta], pos, esc, true)
 			var col := CylinderShape3D.new()
 			col.radius = 0.45 if modelo.contains("tree") or modelo.contains("stump") else 0.3 * esc
 			col.height = 3.0
-			Util.collider(colisao, col, pos + Vector3(0, 1.5, 0))
+			var cs := Util.collider(colisao, col, pos + Vector3(0, 1.5, 0))
+			if coleta.itens.size() > antes:
+				coleta.ligar_colisao(antes, cs)
 			_marcar(pos)
 		else:
 			if dist_trilha(pos) < 2.4 or em_lago(pos, 0.6) or not _livre(pos, 1.4):
@@ -1600,7 +1658,9 @@ func _decorate() -> void:
 		var beira: String = ROCHA_BIOMA.get(pl2["bioma"], ROCHA) if pl2 != null else ROCHA
 		_rocha(por_modelo, tinta2, pos, rng.randf_range(2.6, 4.2), beira)
 	for chave in por_modelo:
-		Modelos.multi(self, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
+		var refs := Modelos.multi(self, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
+		coleta.ligar_copias(_ids_cen.get(chave, []), refs)
+	_ids_cen.clear()
 	# brasas acesas pelo Campo de Cinzas
 	for r in regioes:
 		if r["bioma"] == "cinzas":
@@ -1663,18 +1723,21 @@ func _giro_rocha(pos: Vector3, esc: float) -> Transform3D:
 
 
 ## Junta uma rocha de penhasco e devolve o raio do pé, para a colisão.
-func _rocha(por_modelo: Dictionary, tinta: Color, pos: Vector3, esc: float, modelo: String = ROCHA) -> float:
+func _rocha(por_modelo: Dictionary, tinta: Color, pos: Vector3, esc: float, modelo: String = ROCHA, colhivel := false) -> float:
 	var t := _giro_rocha(pos, esc)
 	if modelo != ROCHA:
 		tinta = Color.WHITE  # as peças de paisagem já vêm na cor do bioma
 	var chave := [modelo, tinta, Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
 	if not por_modelo.has(chave):
 		por_modelo[chave] = []
+		_ids_cen[chave] = []
 	por_modelo[chave].append(t)
-	return float(ROCHA_RAIO.get(modelo, 0.2)) * t.basis.get_scale().x
+	var raio := float(ROCHA_RAIO.get(modelo, 0.2)) * t.basis.get_scale().x
+	_ids_cen[chave].append(coleta.registrar(modelo, pos, raio + 0.3) if colhivel else -1)
+	return raio
 
 
-func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float) -> void:
+func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, colhivel := false) -> void:
 	if TRIPO_ESC.has(chave[0]):
 		# modelos do Tripo têm ~1 m no arquivo: a escala vem da tabela, e cada pedaço de 60 m do mapa
 		# vira um MultiMesh próprio (fica de fora da câmera e o LOD automático vale por pedaço)
@@ -1684,7 +1747,10 @@ func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float) -> 
 		chave = [chave[0], chave[1], Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
 	if not por_modelo.has(chave):
 		por_modelo[chave] = []
+		_ids_cen[chave] = []
 	por_modelo[chave].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * esc), pos))
+	var raio := float(TRIPO_ESC[chave[0]][2]) * esc if TRIPO_ESC.has(chave[0]) and TRIPO_ESC[chave[0]].size() > 2 else 0.5
+	_ids_cen[chave].append(coleta.registrar(chave[0], pos, maxf(raio, 0.5) + 0.2) if colhivel else -1)
 
 
 ## Recoloca os guardas que faltam em cada acampamento (chamado no início e a cada amanhecer).
@@ -4728,7 +4794,7 @@ func foto_lenta() -> Dictionary:
 		anc.append([a.get_instance_id(), a.global_position, a.health])
 	return {
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel, "tor_n": torres_nivel, "prd_n": produtoras_nivel,
-		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
+		"mur": mur, "vig": vig, "est": est, "rec": rec, "cen": coleta.foto(), "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
 		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "ruinas": ruinas.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.atual, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
@@ -5021,6 +5087,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	var rec: Array = f["rec"]
 	for i in mini(recs.size(), rec.size()):
 		recs[i].aplicar_rede(int(rec[i]))
+	coleta.aplicar_rede(f.get("cen", []))
 	var baus: Array = f["baus"]
 	for i in mini(chests.size(), baus.size()):
 		chests[i].set_aberto(bool(baus[i]))

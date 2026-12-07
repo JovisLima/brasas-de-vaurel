@@ -648,6 +648,7 @@ func _attack(forte: bool = false) -> void:
 	var dmg := float(w["dano"]) * damage_mult() * (CARGA_DANO if forte else 1.0)
 	var acertos: Array = []
 	var coleta0 := gather
+	var colheu := false
 	if forte:
 		gather *= 2
 	for t in get_tree().get_nodes_in_group("hittable"):
@@ -670,9 +671,14 @@ func _attack(forte: bool = false) -> void:
 				t.lentidao(1.5, 0.7)
 			golpe = _habilidade_antes(t, dmg)
 			acertos.append(t)
+		if t.is_in_group("recursos"):
+			colheu = true
 		t.take_hit(golpe, self)
 		if forte and is_instance_valid(t) and t.is_in_group("enemies"):
 			t.stun(0.6)
+	# árvores, pedras e sal do cenário (enfeites do mapa) também dão o recurso
+	if not colheu and not hit_enemy and main != null and main.coleta != null:
+		main.coleta.golpe(self, reach_max, forte)
 	gather = coleta0
 	if hit_enemy:
 		if remoto:
