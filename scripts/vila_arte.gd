@@ -230,9 +230,9 @@ func _casa(pos: Vector3, giro: float, tipo: String, i: int) -> void:
 	Tripo.objeto(casa, "vil_casa_" + tipo, Vector3(w, 0, d), 0.0, TRIS_CASA)
 	# barril ou caixote do lado da porta
 	if i % 2 == 0:
-		Modelos.add(casa, "sobrevivencia/barrel", 2.6, Vector3(w / 2.0 + 0.45, 0, d / 2.0 - 0.3), float(i))
+		Tripo.peca(casa, ["pr_barril", "pr_saco_sal"][(i >> 1) & 1], 0.85, Vector3(w / 2.0 + 0.45, 0, d / 2.0 - 0.3), float(i))
 	else:
-		Modelos.add(casa, "sobrevivencia/box-large", 2.4, Vector3(-w / 2.0 - 0.5, 0, d / 2.0 - 0.4), float(i))
+		Tripo.peca(casa, ["pr_caixote", "pr_pilha_madeira"][(i >> 1) & 1], 0.6, Vector3(-w / 2.0 - 0.5, 0, d / 2.0 - 0.4), float(i))
 
 
 ## Bancas de feira do Tripo (vil_banca) onde sobrar lugar na beira da praça.

@@ -1,5 +1,6 @@
 ## Visual dos inimigos do Tripo sem esqueleto: Rastejante (6 patas), Vulto (fumaça), Asa-Fuligem,
-## Bruto, Bruto Brasa-Negra, Pavio Apagado e Guardião da Fenda. O balanço de pernas, braços e asas
+## Bruto, Bruto Brasa-Negra, Pavio Apagado, Guardião da Fenda, Cuspidor, Lodinho, Sentinela e os
+## seis colossos (Carapaçu, Tecelão, Eco, Mãe-Lodo, Arauto e Silêncio). O balanço de pernas, braços e asas
 ## fica no shader (scripts/inimigo_tripo.gdshader); aqui fica o corpo (balanço, inclinação, bote)
 ## e o estado. Responde a Modelos.tocar_monstro() pelo método acao(), então funciona igual no coop.
 ## Mesmo padrão do Enfumado (enfumado_visual.gd).
@@ -36,6 +37,41 @@ const TIPOS := {
 	"carapacu": {"arquivo": "col_carapacu", "altura": 1.8, "alt_arq": 0.979, "modo": 4,
 		"pata_y": 0.36, "passo": 1.0, "ritmo": 2.4, "olhos": 1, "forca_olhos": 2.2,
 		"brasa": Vector3(0.0, 0.17, -0.3)},
+	# Cuspidor: sapo de pé, boca acesa; os bracinhos curtos balançam e as perninhas andam
+	"cuspidor": {"arquivo": "ini_cuspidor", "altura": 1.7, "alt_arq": 0.981, "modo": 0,
+		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.19, "ombro": Vector2(0.19, 0.42),
+		"balanco_braco": 0.35, "quadril": 0.2, "passo": 0.45, "ritmo": 5.0, "olhos": 1, "forca_olhos": 2.0},
+	# Lodinho: bolha de lodo que anda aos pulos, amassando no chão (modo 5, no script)
+	"lodinho": {"arquivo": "ini_lodinho", "altura": 1.0, "alt_arq": 0.774, "modo": 5,
+		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 4.0, "olhos": 1, "forca_olhos": 2.0},
+	# Sentinela do Sino Velho (chefe da Arena da Terra do Sino): armadura de pedra, passo pesado
+	"sentinela": {"arquivo": "che_sentinela", "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.22, 0.7),
+		"balanco_braco": 0.25, "quadril": 0.36, "passo": 0.3, "ritmo": 3.2, "olhos": 1, "forca_olhos": 3.0,
+		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.15)},
+	# colossos bípedes: mesmo corpo do Bruto, mais lento, com a brasa (ponto fraco) nas costas
+	"eco": {"arquivo": "col_eco", "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.2, 0.66),
+		"balanco_braco": 0.25, "quadril": 0.3, "passo": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 2.5,
+		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.12)},
+	"arauto": {"arquivo": "col_arauto", "altura": 1.8, "alt_arq": 0.982, "modo": 0,
+		"braco_x0": 0.15, "braco_x1": 0.18, "braco_y": 0.1, "ombro": Vector2(0.17, 0.68),
+		"balanco_braco": 0.2, "quadril": 0.44, "passo": 0.3, "ritmo": 3.2, "olhos": 0, "forca_olhos": 2.5,
+		"pesado": true, "brasa": Vector3(0.0, 0.62, -0.14)},
+	"mae_lodo": {"arquivo": "col_mae_lodo", "altura": 1.9, "alt_arq": 0.981, "modo": 0,
+		"braco_x0": 0.19, "braco_x1": 0.23, "braco_y": 0.08, "ombro": Vector2(0.22, 0.6),
+		"balanco_braco": 0.3, "quadril": 0.18, "passo": 0.3, "ritmo": 2.8, "olhos": 1, "forca_olhos": 2.5,
+		"pesado": true, "brasa": Vector3(0.0, 0.5, -0.12)},
+	# Tecelão: patas de aranha embaixo e quatro braços tecendo os fios em cima (modo 6)
+	"tecelao": {"arquivo": "col_tecelao", "altura": 1.7, "alt_arq": 0.979, "modo": 6,
+		"pata_y": 0.25, "casco": Vector2(0.1, 0.08), "passo": 0.7, "ritmo": 3.0,
+		"braco_x0": 0.14, "braco_x1": 0.18, "braco_y": 0.3, "ombro": Vector2(0.13, 0.62), "eixo_braco": 1,
+		"balanco_braco": 0.12, "olhos": 0, "forca_olhos": 3.0, "brasa": Vector3(0.0, 0.55, -0.03)},
+	# O Silêncio: manto que flutua um palmo acima do chão, desfiando fumaça (modo 3)
+	"silencio": {"arquivo": "col_silencio", "altura": 1.9, "alt_arq": 0.979, "modo": 3, "voa": 0.03,
+		"braco_x0": 0.13, "braco_x1": 0.17, "braco_y": 0.18, "ombro": Vector2(0.14, 0.7),
+		"balanco_braco": 0.2, "cauda_y": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 3.0, "fumaca": true,
+		"brasa": Vector3(0.0, 0.55, -0.08)},
 }
 
 static var _materiais := {}
@@ -106,6 +142,21 @@ func _montar() -> void:
 		_luz.light_energy = 1.6
 		_luz.shadow_enabled = false
 		_corpo.add_child(_luz)
+		if int(_d["modo"]) != 4:
+			# nos outros colossos a brasa não vem pintada: uma pedra acesa cravada nas costas
+			var bola := MeshInstance3D.new()
+			var esf := SphereMesh.new()
+			esf.radius = 0.035 * altura
+			esf.height = 0.05 * altura
+			bola.mesh = esf
+			var mb := StandardMaterial3D.new()
+			mb.albedo_color = Color(0.9, 0.3, 0.08)
+			mb.emission_enabled = true
+			mb.emission = Color(1.0, 0.38, 0.1)
+			mb.emission_energy_multiplier = 1.6
+			bola.material_override = mb
+			bola.position = _luz.position
+			_corpo.add_child(bola)
 
 
 static func _achar_malha(n: Node) -> MeshInstance3D:
@@ -140,7 +191,7 @@ static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary) -> Shad
 ## Fumaça que escorre do corpo e fica para trás quando ele anda (Vulto e Pavio).
 func _fumaca() -> void:
 	var p := CPUParticles3D.new()
-	var vulto := kind == "vulto"
+	var vulto := kind == "vulto" or kind == "silencio"
 	p.amount = 10 if vulto else 5
 	p.lifetime = 1.6
 	p.local_coords = false
@@ -232,6 +283,20 @@ func _process(delta: float) -> void:
 			_corpo.rotation.z = sin(_t * ritmo * 0.8) * 0.025 * _andar
 			_corpo.rotation.x = 0.12 * recua - 0.1 * g
 			_corpo.position.z = -0.12 * altura * g
+		5:
+			# bolha: pula andando, amassa ao cair e estica no ar; parada, só respira
+			var pulo := absf(sin(_t * ritmo))
+			var amassa := (1.0 - pulo) * 0.18 * _andar + sin(_t * 2.0 + _fase) * 0.03 * (1.0 - _andar)
+			_corpo.position.y = altura * pulo * 0.18 * _andar
+			_corpo.scale = Vector3(1.0 + amassa, 1.0 - amassa + 0.25 * g, 1.0 + amassa)
+			_corpo.rotation.x = -0.1 * _andar - 0.3 * g + 0.15 * recua
+			_corpo.position.z = -0.3 * altura * g
+		6:
+			# Tecelão: o corpo desliza sobre as patas, quase sem sacudir
+			_corpo.position.y = altura * (absf(sin(_t * ritmo * 1.6)) * 0.01 * _andar + sin(_t * 1.1 + _fase) * 0.008)
+			_corpo.rotation.z = sin(_t * ritmo * 0.8) * 0.02 * _andar
+			_corpo.rotation.x = 0.1 * recua - 0.12 * g
+			_corpo.position.z = -0.12 * altura * g
 		3:
 			_corpo.position.z = 0.0
 			# fumaça: flutua um palmo acima do chão, balançando
@@ -246,7 +311,7 @@ func _process(delta: float) -> void:
 		malha.set_instance_shader_parameter("golpe", _golpe)
 
 
-## Colosso: fase 2 (mais brilho na brasa) e concha rachada (veios acesos na torre).
+## Colosso: fase 2 (mais brilho na brasa) e concha rachada (veios acesos na torre, só o Carapaçu).
 func estado(furia: float, rachada: float) -> void:
 	_furia = furia
 	if malha != null:

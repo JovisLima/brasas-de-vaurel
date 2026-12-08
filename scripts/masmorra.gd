@@ -46,7 +46,7 @@ func _ready() -> void:
 	bau.set_meta("tipo", "bau")
 	main.add_child(bau)
 	bau.global_position = CENTRO + Vector3(0, 0, -RAIO + 5.0)
-	Modelos.add(bau, "sobrevivencia/chest", 2.2)
+	Tripo.peca(bau, "pr_bau_raro", 0.8)
 	var brilho := OmniLight3D.new()
 	brilho.light_color = Color(0.75, 0.55, 1.0)
 	brilho.light_energy = 2.0

@@ -5,6 +5,7 @@ extends StaticBody3D
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const Equipamento = preload("res://scripts/equipamento.gd")
 
 var kind := "ilda"
 var hit_radius := 0.8
@@ -31,7 +32,8 @@ func _ready() -> void:
 	add_child(visual)
 	match kind:
 		"ilda":
-			Tripo.personagem(visual, "npc_ilda", 1.65)  # baixinha e larga
+			var ilda := Tripo.personagem(visual, "npc_ilda", 1.65)  # baixinha e larga
+			_na_mao(ilda, "arm_martelo_ilda", 0.6, 0.08)  # martelo de afinar sinos
 			Util.sign_label(self, "Mestra Ilda  (E)", Vector3(0, 2.4, 0))
 		"tobias":
 			# pernas-de-pau gigantes da Caravana, com o corpo em cima (modelos do Tripo; chapéu e sacos já vêm no corpo)
@@ -41,7 +43,8 @@ func _ready() -> void:
 			Util.sign_label(self, "Tobias Quatro-Pés  (E)", Vector3(0, 5.2, 0))
 			hit_radius = 1.0
 		"ivo":
-			Tripo.personagem(visual, "npc_ivo", 2.15)  # modelo do Tripo (avental e braços já vêm no modelo)
+			var ivo := Tripo.personagem(visual, "npc_ivo", 2.15)  # modelo do Tripo (avental e braços já vêm no modelo)
+			_na_mao(ivo, "arm_malho_ivo", 0.95, 0.12)
 			placa = Util.sign_label(self, "Ivo Malho, ferreiro  (E)", Vector3(0, 2.5, 0))
 		"nena":
 			Tripo.personagem(visual, "npc_nena", 1.75)
@@ -76,6 +79,8 @@ func _ready() -> void:
 			placa = Util.sign_label(self, "Bia  (E)", Vector3(0, 2.3, 0))
 		"pipa":
 			Tripo.personagem(visual, "npc_pipa", 1.35)  # modelo do Tripo sem esqueleto: fica parada
+			# a vara com lanterna fica fincada do lado dela (sem esqueleto, ela não segura)
+			Tripo.peca(visual, "arm_vara_pipa", 1.7, Vector3(0.55, 0, 0.1), 0.4)
 			Util.sign_label(self, "Pipa Faísca, aprendiz  (E)", Vector3(0, 2.1, 0))
 		"voz":
 			# o poço de pedra (2,2 m de largura) e a criança de névoa flutuando sobre a água (modelos do Tripo)
@@ -146,3 +151,12 @@ func set_oficina(n: int) -> void:
 				Util.mesh(extras, Util.box(Vector3(0.1, 1.5, 0.1)), Color(0.45, 0.32, 0.2), Vector3(-1.9, 0.75, 0.3 * side - 0.8))
 			for i in 5:
 				Util.mesh(extras, Util.box(Vector3(0.03, 1.2, 0.03)), Color(1.0, 0.55, 0.2) if i % 2 == 0 else Color(0.95, 0.8, 0.88), Vector3(-1.9, 0.8, -1.05 + 0.12 * i), 2.0)
+
+
+## Objeto do Tripo na mão direita de um personagem com esqueleto (cabo para baixo no arquivo):
+## `comp` metros de ponta a ponta, segurado a `pega` metros do pé do cabo.
+func _na_mao(modelo: Node3D, arquivo: String, comp: float, pega: float) -> void:
+	if Equipamento.anexo(modelo, "RightHand") == null:
+		return
+	var p := Equipamento.punho(modelo)
+	Tripo.objeto(p, arquivo, Vector3(0, comp, 0)).position.y -= pega

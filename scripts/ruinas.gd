@@ -69,7 +69,7 @@ func _montar(id: String) -> void:
 		l.set_meta("lume", i)
 		main.add_child(l)
 		l.global_position = c + Vector3(cos(a), 0, sin(a)) * RAIO_LUMES
-		Modelos.add(l, "sobrevivencia/campfire-stand", 1.8)
+		Tripo.peca(l, "ru_lume", 1.7, Vector3.ZERO, a)
 		var luz := OmniLight3D.new()
 		luz.name = "Luz"
 		luz.light_color = def["cor"]
@@ -89,7 +89,7 @@ func _montar(id: String) -> void:
 	rel.set_meta("lume", -1)
 	main.add_child(rel)
 	rel.global_position = c
-	Modelos.add(rel, "sobrevivencia/chest", 2.4)
+	Tripo.peca(rel, "pr_bau_raro", 0.85)
 	var brilho := OmniLight3D.new()
 	brilho.light_color = def["cor"]
 	brilho.light_energy = 2.5

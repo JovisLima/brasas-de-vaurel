@@ -97,6 +97,19 @@ static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 
 	return n
 
 
+## Peça de kit do Tripo (objetos soltos, tamanho 1 na maior medida no arquivo) com `alt` metros de
+## altura, em `pos` e girada `giro` dentro de `parent`. As peças vêm com ~10 mil triângulos: `max_tris` escolhe
+## o nível de detalhe (LOD da importação). Devolve o nó que segura a peça.
+static func peca(parent: Node3D, arquivo: String, alt: float, pos: Vector3 = Vector3.ZERO, giro: float = 0.0, max_tris: int = 2500) -> Node3D:
+	var h := Node3D.new()
+	h.name = arquivo
+	h.position = pos
+	h.rotation.y = giro
+	parent.add_child(h)
+	objeto(h, arquivo, Vector3(0, alt, 0), 0.0, max_tris)
+	return h
+
+
 static func _malha(n: Node) -> MeshInstance3D:
 	if n is MeshInstance3D:
 		return n

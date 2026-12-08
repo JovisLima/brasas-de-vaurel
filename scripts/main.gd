@@ -1164,8 +1164,8 @@ func _lago(centro: Vector3, raio: float, com_folhas := false) -> void:
 		var a := rng.randf() * TAU
 		var pos := centro + Vector3(cos(a), 0, sin(a)) * (raio + rng.randf_range(0.4, 1.6))
 		pos.y = altura(pos)
-		juncos.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(2.0, 3.4)), pos))
-	Modelos.multi(_no_relevo, "natureza/grass_leafsLarge", juncos)
+		juncos.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.3)), pos))
+	Modelos.multi(_no_relevo, "tripo/nat_junco", juncos, Color.WHITE, 500)
 	# pedras na margem, em grupinhos
 	var pedras: Array = []
 	for g in 3:

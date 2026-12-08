@@ -1,11 +1,14 @@
 // Inimigos do Tripo sem esqueleto (Rastejante, Vulto, Asa-Fuligem, Bruto, Bruto Brasa-Negra,
-// Pavio, Guardião da Fenda). O movimento é feito aqui, deformando os vértices por região do modelo:
+// Pavio, Guardião da Fenda, Cuspidor, Lodinho, Sentinela e os colossos). O movimento é feito aqui, deformando os vértices por região do modelo:
 //   modo 0 = bípede: pernas balançam a partir do quadril, braços a partir do ombro;
 //   modo 1 = seis patas: duas trincas de patas se alternam (uma no chão, outra no ar);
 //   modo 2 = alado: asas batem (giram em volta do eixo da frente), patinhas balançam;
 //   modo 3 = fumaça: sem pernas, a base ondula e os braços balançam (igual ao Enfumado);
 //   modo 4 = caranguejo-ermitão (Carapaçu): oito patas em onda, duas garras na frente e a torre-concha
-//            que balança por cima. "furia" (fase 2) aviva a brasa; "rachada" acende veios na torre.
+//            que balança por cima. "rachada" acende veios na torre;
+//   modo 5 = bolha que pula (Lodinho): o corpo amassa e estica no script, aqui só os bracinhos;
+//   modo 6 = Tecelão: patas de aranha embaixo (como o modo 1) e braços em cima.
+// "furia" (fase 2 dos colossos) aviva o que brilha.
 // "eixo_braco" 0 = braço vai para a frente e para trás; 1 = abre para o lado (asas).
 // O arquivo olha para +Z, com os pés em y = 0 e tamanho 1 na maior medida.
 shader_type spatial;
@@ -98,8 +101,8 @@ void vertex() {
 		v.x += sin(t * ritmo * 0.8 - 0.7) * 0.012 * torre * (0.3 + andar);
 		v.z += (golpe * 0.025 + sin(t * ritmo * 1.6 - 0.9) * 0.006 * andar) * torre;
 		mascara = vec3(garra, perna, torre);
-	} else if (modo == 1) {
-		// seis patas: frente/meio/trás pelo ângulo em volta do centro; trincas alternadas
+	} else if (modo == 1 || modo == 6) {
+		// seis patas (modo 6: o Tecelão, patas de aranha embaixo e braços em cima): frente/meio/trás pelo ângulo em volta do centro; trincas alternadas
 		float fora = length(v.xz / casco);
 		float pata = smoothstep(pata_y, pata_y * 0.45, v.y) * smoothstep(0.85, 1.05, fora);
 		float ang = atan(v.z, ax);
@@ -115,7 +118,9 @@ void vertex() {
 		float frente = pata * step(0.35, ang);
 		v.y += max(-golpe, 0.0) * 0.12 * frente;
 		v.z += golpe * 0.08 * frente;
-	} else {
+		mascara.y = pata;
+	}
+	if (modo != 1 && modo != 4) {
 		// braços ou asas
 		float braco = smoothstep(braco_x0, braco_x1, ax) * smoothstep(braco_y - 0.04, braco_y + 0.04, v.y);
 		vec3 piv = vec3(lado * ombro.x, ombro.y, 0.0);
@@ -130,6 +135,7 @@ void vertex() {
 			v = mix(v, girar_z(v - piv, a) + piv, braco);
 			n = mix(n, girar_z(n, a), braco);
 		}
+		mascara.x = braco;
 		if (modo == 0 || modo == 2) {
 			// pernas: cada lado gira em volta do quadril, o pé vai mais longe que a coxa
 			float perna = smoothstep(quadril, quadril - 0.08, v.y) * (1.0 - braco) * smoothstep(0.005, 0.03, ax);
@@ -139,11 +145,13 @@ void vertex() {
 			}
 			vec3 q = vec3(0.0, quadril, 0.0);
 			v = mix(v, girar_x(v - q, a) + q, perna);
+			mascara.y = perna;
 			// o pé que vai para a frente sobe um pouco
 			v.y += max(sin(t * ritmo) * lado, 0.0) * 0.04 * andar * perna * float(modo == 0);
 		} else if (modo == 3) {
 			// fumaça de baixo: ondula mais quanto mais perto do chão
 			float cauda = (1.0 - smoothstep(0.0, cauda_y, v.y)) * (1.0 - braco);
+			mascara.y = cauda;
 			v.x += sin(t * 3.1 + v.y * 14.0) * 0.04 * cauda;
 			v.z += cos(t * 2.6 + v.y * 11.0) * 0.04 * cauda - andar * 0.06 * cauda;
 			float tronco = smoothstep(cauda_y, cauda_y + 0.3, v.y) * (1.0 - braco);
@@ -204,18 +212,22 @@ void fragment() {
 	}
 	float forca = forca_olhos;
 	vec3 extra = vec3(0.0);
-	if (modo == 4) {
-		// fase 2: a brasa das costas pulsa mais forte e acende um pouco mais em volta
-		forca *= 1.0 + furia * (1.2 + 0.6 * sin(TIME * 5.0));
+	// colossos na fase 2: o que brilha pulsa mais forte e acende um pouco mais em volta
+	forca *= 1.0 + furia * (1.2 + 0.6 * sin(TIME * 5.0));
+	if (olhos == 1) {
 		acesa = max(acesa, furia * smoothstep(0.12, 0.3, cor.r - cor.b) * smoothstep(0.35, 0.6, luz) * 0.6);
+	} else {
+		acesa = max(acesa, furia * step(cor.r + 0.06, cor.b) * smoothstep(0.4, 0.65, luz) * 0.6);
+	}
+	if (modo == 4) {
 		if (rachada > 0.01) {
 			float t = smoothstep(torre_y, torre_y + 0.1, pos_obj.y);
 			extra = vec3(1.0, 0.42, 0.12) * veios(pos_obj) * t * rachada * (2.6 + 0.8 * sin(TIME * 3.0));
 			ALBEDO *= 1.0 - 0.15 * rachada * t;
 		}
-		if (ver_mascara == 1) {
-			ALBEDO = mascara;
-		}
+	}
+	if (ver_mascara == 1) {
+		ALBEDO = mascara;
 	}
 	EMISSION = cor.rgb * acesa * forca + extra + vec3(brilho) + vec3(1.0, 0.3, 0.08) * preparo;
 }

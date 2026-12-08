@@ -197,8 +197,10 @@ func _enfeitar(n: int) -> void:
 			pass
 		_:
 			if Game.PRODUTORAS.has(kind):
-				Modelos.add(self, "sobrevivencia/box-large", 2.6, Vector3(-2.9, 0, -1.6), 0.3)
-				Modelos.add(self, "sobrevivencia/barrel", 2.4, Vector3(2.9, 0, 0.8))
+				# o que ela produz empilhado do lado, e um caixote
+				var pilha := "pr_pilha_pedra" if kind == "pedreira" else "pr_pilha_madeira"
+				Tripo.peca(self, pilha, 0.8, Vector3(-2.9, 0, -1.6), 0.3)
+				Tripo.peca(self, "pr_caixote", 0.6, Vector3(2.9, 0, 0.8), 0.4)
 
 
 func qtd_produzida() -> int:

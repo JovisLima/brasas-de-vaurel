@@ -7,6 +7,7 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 
 ## Segundos até o peixe morder e janela para puxar.
 const ESPERA := Vector2(1.5, 4.0)
@@ -45,8 +46,7 @@ func _ready() -> void:
 	fogueira.hit_radius = 0.9
 	main.add_child(fogueira)
 	fogueira.global_position = FOGUEIRA_POS
-	Modelos.add(fogueira, "sobrevivencia/campfire-pit", 1.6)
-	Modelos.add(fogueira, "sobrevivencia/campfire-fishing-stand", 1.6, Vector3(0, 0, 0), 0.5)
+	Tripo.peca(fogueira, "pr_fogueira", 0.6, Vector3.ZERO, 0.5)
 	Fx.embers(fogueira, Vector3(0, 0.3, 0), 0.35, 12)
 	var luz := OmniLight3D.new()
 	luz.light_color = Color(1.0, 0.6, 0.3)
@@ -83,8 +83,8 @@ func _ponto_em(dir: Vector3, centro: Vector3, raio: float) -> void:
 	# um trapiche curto de tábuas sobre a água
 	for j in 4:
 		Util.mesh(n, Util.box(Vector3(1.4, 0.12, 0.45)), Color(0.55, 0.4, 0.26), Vector3(0, 0.1, -0.5 - j * 0.5))
-	Modelos.add(n, "sobrevivencia/bucket", 1.2, Vector3(0.9, 0, 0.2))
-	Modelos.add(n, "sobrevivencia/fish", 1.0, Vector3(-0.8, 0.05, 0.3), 0.8)
+	Tripo.peca(n, "pr_balde", 0.4, Vector3(0.9, 0, 0.2))
+	Tripo.peca(n, "bic_sardela", 0.15, Vector3(-0.8, 0.05, 0.3), 0.8)
 	Util.sign_label(n, "Ponto de Pesca  (E)", Vector3(0, 1.8, 0)).modulate = Color(0.7, 0.9, 1.0)
 	pontos.append(n)
 

@@ -3,6 +3,7 @@ extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 
 ## Faixas de loot [mínimo, máximo] por material.
 var loot := {"madeira": Vector2i(4, 10), "pedra": Vector2i(3, 8), "brasa": Vector2i(2, 5)}
@@ -17,8 +18,8 @@ func _ready() -> void:
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(1.2, 0.8, 0.8)
 	Util.collider(self, shape, Vector3(0, 0.4, 0))
-	# o baú do pacote é um modelo só; a "tampa" é o próprio baú dando um pulo ao abrir
-	lid = Modelos.add(self, "sobrevivencia/chest", 4.0)
+	# o baú do Tripo é um modelo só; a "tampa" é o próprio baú dando um pulo ao abrir
+	lid = Tripo.peca(self, "pr_bau", 0.95)
 	glow = OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.8, 0.4)
 	glow.omni_range = 3.0

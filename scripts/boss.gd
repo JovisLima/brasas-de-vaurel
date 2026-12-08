@@ -73,13 +73,14 @@ func _ready() -> void:
 		main.add_child(marco)
 		marco.global_position = rota[0]
 	# facho de névoa acesa sobre o colosso: dá para ver de longe onde ele está
-	var facho := Util.mesh(self, Util.cyl(0.8, 1.6, 70.0, 10), Color(1.0, 0.35, 0.2), Vector3(0, 35.0, 0), 1.0)
+	# (começa acima da cabeça: em volta do corpo, o vermelho tingia o modelo inteiro)
+	var facho := Util.mesh(self, Util.cyl(0.8, 1.6, 70.0, 10), Color(1.0, 0.35, 0.2), Vector3(0, 35.0 + 2.2 * s, 0), 1.0)
 	var fm := facho.material_override as StandardMaterial3D
 	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fm.albedo_color.a = 0.18
 	# ponto fraco: uma brasa exposta nas costas (o modelo olha para -Z, então as costas ficam em +Z).
-	# O Carapaçu do Tripo já tem a brasa pintada embaixo da torre, acesa pelo shader.
+	# Os colossos do Tripo trazem a brasa no próprio modelo (scripts/inimigo_tripo.gd).
 	if not _tripo():
 		ponto_fraco = Util.mesh(visual, Util.sphere(0.16 * s), Color(1.0, 0.5, 0.12), Vector3(0, 1.3 * s, 0.5 * s), 1.4)
 	match kind:
@@ -96,15 +97,17 @@ func _ready() -> void:
 			if not Rede.cliente():
 				_spawn_anchors.call_deferred()
 		"arauto":
-			# o sino desafinado que ele carrega
-			Util.mesh(visual, Util.cyl(0.5, 0.9, 1.0), Color(0.6, 0.4, 0.2), Vector3(1.9, 3.4, -0.6), 0.5)
+			# o sino desafinado que ele carrega (o modelo do Tripo já tem)
+			if not _tripo():
+				Util.mesh(visual, Util.cyl(0.5, 0.9, 1.0), Color(0.6, 0.4, 0.2), Vector3(1.9, 3.4, -0.6), 0.5)
 		"eco":
-			# pedras do cânion grudadas nos ombros e nas costas, com veios de brasa
-			for i in 5:
+			# pedras do cânion grudadas nos ombros e nas costas, com veios de brasa (só sem o modelo do Tripo)
+			for i in (0 if _tripo() else 5):
 				var a := -1.0 + 0.5 * i
 				var r := Util.mesh(visual, Util.box(Vector3(0.9, 0.7, 0.8)), Color(0.55, 0.46, 0.38), Vector3(a * 1.5, 4.6 + 0.3 * sin(i * 1.7), 0.6 + 0.2 * cos(i * 2.1)))
 				r.rotation = Vector3(0.3 * sin(i), 0.5 * i, 0.2 * cos(i))
-			Util.mesh(visual, Util.box(Vector3(2.6, 0.12, 0.12)), Color(1.0, 0.45, 0.15), Vector3(0, 4.1, 0.9), 2.0)
+			if not _tripo():
+				Util.mesh(visual, Util.box(Vector3(2.6, 0.12, 0.12)), Color(1.0, 0.45, 0.15), Vector3(0, 4.1, 0.9), 2.0)
 			# círculo do Rugido-Eco: chão escurecido até onde a onda chega e uma borda que pulsa
 			_anel_eco = Util.mesh(main, Util.cyl(ECO_RAIO, ECO_RAIO, 0.04, 48), Color(0.1, 0.04, 0.12, 0.45), Vector3.ZERO)
 			var ma := _anel_eco.material_override as StandardMaterial3D
@@ -120,13 +123,16 @@ func _ready() -> void:
 			_anel_eco.add_child(borda)
 			_anel_eco.visible = false
 		"sentinela":
-			# armadura de pedra do Sino Velho com um badalo de bronze
-			Util.mesh(visual, Util.cyl(0.5, 0.9, 1.0), Color(0.75, 0.55, 0.25), Vector3(1.9, 3.2, -0.6), 0.8)
-			for i in 4:
+			# armadura de pedra do Sino Velho com um badalo de bronze (só sem o modelo do Tripo)
+			if not _tripo():
+				Util.mesh(visual, Util.cyl(0.5, 0.9, 1.0), Color(0.75, 0.55, 0.25), Vector3(1.9, 3.2, -0.6), 0.8)
+			for i in (0 if _tripo() else 4):
 				var r := Util.mesh(visual, Util.box(Vector3(0.8, 0.5, 0.7)), Color(0.62, 0.58, 0.52), Vector3(-1.2 + 0.8 * i, 4.4, 0.4))
 				r.rotation = Vector3(0.2 * i, 0.4 * i, 0.1)
 		"silencio":
 			shield = 4
+			if _tripo():
+				return  # o manto do Tripo já desfia fumaça; o véu escuro esconderia o modelo
 			var veil := Util.mesh(visual, Util.sphere(3.4), Color(0.0, 0.0, 0.0, 0.3), Vector3(0, 3.4, 0))
 			var veil_mat := veil.material_override as StandardMaterial3D
 			veil_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

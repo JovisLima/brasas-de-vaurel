@@ -767,11 +767,8 @@ func _montar_ilhotas() -> void:
 				main.add_child(raiz)
 				raiz.global_position = Vector3(c.x, main.altura(c), c.z)
 				raiz.rotation.y = rng.randf() * TAU
-				for k in 3:
-					var tab := Util.mesh(raiz, Util.box(Vector3(0.5, 0.12, rng.randf_range(2.5, 4.0))), Color(0.36, 0.26, 0.18), Vector3(rng.randf_range(-4.0, 4.0), 0.1, rng.randf_range(2.0, 5.0)))
-					tab.rotation = Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
-				var casco := Util.mesh(raiz, Util.box(Vector3(2.4, 0.5, 5.0)), Color(0.32, 0.23, 0.16), Vector3(-3.5, 0.15, -2.0))
-				casco.rotation = Vector3(0.2, 0.7, 0.35)
+				# destroços do Tripo: casco partido, tábuas e caixas
+				Tripo.peca(raiz, "ilh_destrocos", 2.6, Vector3(-3.0, 0, -1.5), 0.7)
 				_bau_da_ilhota(c + Vector3(1.5, 0, 0), LOOT_NAUFRAGO)
 			"ninho":
 				var raiz := Node3D.new()
@@ -789,12 +786,8 @@ func _montar_ilhotas() -> void:
 			"segredo":
 				var n := _no(String(il["id"]), "segredo", c)
 				n.hit_radius = 2.2
-				for k in 5:
-					var a := TAU * k / 5.0
-					var r := Modelos.add(n, "natureza/rock_tallC", rng.randf_range(1.4, 2.0), Vector3(cos(a), 0, sin(a)) * 3.2, a)
-					Modelos.tingir(r, Color(0.42, 0.48, 0.5))
-				Util.mesh(n, Util.cyl(0.08, 0.08, 2.2, 6), Color(0.3, 0.25, 0.2), Vector3(0, 1.1, 0))
-				Util.mesh(n, Util.cyl(0.25, 0.45, 0.6, 10), Color(0.75, 0.55, 0.3), Vector3(0, 1.9, 0), 0.6)
+				# santuário do Tripo: pedras em roda e o sininho velho no meio
+				Tripo.peca(n, "ilh_santuario", 2.8, Vector3.ZERO, rng.randf() * TAU)
 				var luz := OmniLight3D.new()
 				luz.name = "Luz"
 				luz.light_color = Color(0.7, 0.6, 1.0)
@@ -852,13 +845,15 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 				var a := TAU * i / float(postes)
 				if absf(angle_difference(a, 0.0)) < 0.35:
 					continue  # entrada
-				Modelos.add(raiz, "natureza/fence_simple", 2.5, Vector3(cos(a), 0, sin(a)) * raio, -a + PI / 2.0)
+				Tripo.peca(raiz, "acp_palicada", 1.5, Vector3(cos(a), 0, sin(a)) * raio, -a + PI / 2.0, 1200)
 			_fogueira(raiz, Color(1.0, 0.5, 0.15))
-			Modelos.add(raiz, "castelo/flag-banner-long", 2.2, Vector3(0, 0, -3.0), 0.0)
+			Tripo.peca(raiz, "acp_estandarte", 3.2, Vector3(0, 0, -3.0), 0.0)
+			# o totem da terra guarda a entrada
+			Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(raio - 1.0, 0, 2.2), -PI / 2.0)
 			for i in n_tam:
 				var a := TAU * i / float(n_tam) + 1.0
-				var tenda := Modelos.add(raiz, "natureza/tent_smallOpen", 3.0, Vector3(cos(a), 0, sin(a)) * (raio - 3.5), -a + PI / 2.0)
-				Modelos.tingir(tenda, Color(0.45, 0.35, 0.3))
+				Tripo.peca(raiz, "acp_tenda_" + id, 2.4, Vector3(cos(a), 0, sin(a)) * (raio - 3.5), -a - PI / 2.0)
+			_saque(raiz, rng, n_tam, raio - 3.0)
 		"circulo":
 			# pedras em pé (colunas quebradas) em roda, fogo roxo de névoa no meio
 			var n_col := 5 + n_tam
@@ -916,14 +911,15 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			for i in n_tam:
 				var a := TAU * i / float(n_tam) + 0.6
 				var tp := Vector3(cos(a), 0, sin(a)) * 6.0
-				var tenda := Modelos.add(raiz, "natureza/tent_detailedOpen" if i % 2 == 0 else "natureza/tent_smallOpen", 3.2, tp, -a + PI / 2.0)
-				Modelos.tingir(tenda, Color(0.55, 0.45, 0.5))
+				Tripo.peca(raiz, "acp_tenda_" + id, 2.4 if i % 2 == 0 else 2.0, tp, -a - PI / 2.0)
+			Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(0, 0, 3.4), PI)
+			_saque(raiz, rng, n_tam, 4.0)
 			_estacas(raiz, rng, 2 + n_tam * 2, 8.0, 10.0)
 			if tam == "grande":
-				Modelos.add(raiz, "castelo/flag-banner-long", 2.2, Vector3(0, 0, -3.5), 0.0)
+				Tripo.peca(raiz, "acp_estandarte", 3.2, Vector3(0, 0, -3.5), 0.0)
 				for i in 4:
 					var a := TAU * i / 4.0 + 0.3
-					Modelos.add(raiz, "natureza/fence_simple", 2.5, Vector3(cos(a), 0, sin(a)) * 11.0, -a)
+					Tripo.peca(raiz, "acp_palicada", 1.5, Vector3(cos(a), 0, sin(a)) * 11.0, -a, 1200)
 	# o grande se abre mais (cabem até 19 guardas) e o pequeno fica mais junto
 	var abre: float = {"pequeno": 0.85, "medio": 1.0, "grande": 1.3}[tam]
 	for c in raiz.get_children():
@@ -938,8 +934,8 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 
 
 func _fogueira(raiz: Node3D, cor: Color) -> void:
-	Modelos.add(raiz, "natureza/campfire_stones", 3.0)
-	var fogo := Util.mesh(raiz, Util.cyl(0.0, 0.5, 0.9, 6), cor, Vector3(0, 0.5, 0), 3.0)
+	Tripo.peca(raiz, "acp_fogueira", 0.75)
+	var fogo := Util.mesh(raiz, Util.cyl(0.0, 0.45, 0.8, 6), cor, Vector3(0, 0.55, 0), 3.0)
 	fogo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_luz(raiz, cor.lerp(Color(1.0, 0.6, 0.3), 0.3), 1.6, 9.0)
 
@@ -951,6 +947,14 @@ func _luz(raiz: Node3D, cor: Color, forca: float, alcance: float) -> void:
 	luz.omni_range = alcance
 	luz.position = Vector3(0, 1.5, 0)
 	raiz.add_child(luz)
+
+
+## O que os monstros juntaram: caixotes saqueados, armas roubadas e o caldeirão (mais coisa quanto maior).
+func _saque(raiz: Node3D, rng: RandomNumberGenerator, n_tam: int, raio: float) -> void:
+	var pecas: Array = [["acp_caixotes", 1.1], ["acp_rack_armas", 1.6], ["acp_caldeirao", 1.1]]
+	for i in mini(n_tam, 3):
+		var a := TAU * i / 3.0 + 2.2 + rng.randf_range(-0.2, 0.2)
+		Tripo.peca(raiz, pecas[i][0], pecas[i][1], Vector3(cos(a), 0, sin(a)) * raio, -a - PI / 2.0)
 
 
 func _estacas(raiz: Node3D, rng: RandomNumberGenerator, n: int, de: float, ate: float) -> void:
@@ -980,9 +984,8 @@ func _pilar(id: String, i: int, pos: Vector3) -> Ponto:
 	var n := _no(id, "pilar", pos)
 	n.set_meta("i", i)
 	n.hit_radius = 2.0
-	var base := Modelos.add(n, "natureza/statue_column", 2.6, Vector3.ZERO, float(i))
-	Modelos.tingir(base, Color(0.62, 0.55, 0.5))
-	Util.mesh(n, Util.cyl(0.55, 0.4, 0.35, 10), Color(0.28, 0.22, 0.2), Vector3(0, 3.0, 0))
+	# pilar do Tripo com o braseiro no alto (o fogo acende por cima dele)
+	Tripo.peca(n, "are_pilar_brasa", 3.4, Vector3.ZERO, float(i))
 	var fogo := Node3D.new()
 	fogo.name = "Fogo"
 	n.add_child(fogo)
@@ -1007,8 +1010,9 @@ func _peca(id: String, i: int, pos: Vector3) -> Ponto:
 	var cor: Color = ARTEFATOS[id]["cor"]
 	var pedra := Modelos.add(n, "natureza/stone_smallFlatA", 2.0)
 	Modelos.tingir(pedra, Color(0.6, 0.56, 0.52))
-	var lasca := Util.mesh(n, Util.cyl(0.0, 0.22, 0.6, 4), cor, Vector3(0, 0.75, 0), 2.5)
-	lasca.rotation = Vector3(0.3, 0.6, 0.2)
+	# a peça do artefato (Tripo) flutua sobre a pedra
+	var lasca := Tripo.peca(n, "art_peca_" + id, 0.45, Vector3(0, 0.75, 0), 0.6)
+	lasca.rotation.x = 0.25
 	var t := lasca.create_tween().set_loops()
 	t.tween_property(lasca, "position:y", 0.95, 1.2).set_trans(Tween.TRANS_SINE)
 	t.tween_property(lasca, "position:y", 0.75, 1.2).set_trans(Tween.TRANS_SINE)
@@ -1045,11 +1049,11 @@ func _portal(id: String, pos: Vector3) -> Ponto:
 		var e := Node3D.new()
 		n.add_child(e)
 		e.position = Vector3(-1.8 + 1.8 * i, 0, 2.6)
-		var bloco := Modelos.add(e, "natureza/statue_block", 1.2)
-		Modelos.tingir(bloco, Color(0.55, 0.5, 0.48))
-		Util.mesh(e, Util.cyl(0.25, 0.25, 0.06, 12), Color(0.15, 0.12, 0.12), Vector3(0, 1.22, 0))
-		var p := Util.mesh(e, Util.cyl(0.0, 0.2, 0.5, 4), cor, Vector3(0, 1.5, 0), 3.0)
+		Tripo.peca(e, "are_encaixe", 0.55, Vector3.ZERO, PI)
+		# a peça encaixada aparece em cima, girando devagar
+		var p := Tripo.peca(e, "art_peca_" + id, 0.4, Vector3(0, 0.75, 0))
 		p.name = "Peca"
+		p.create_tween().set_loops().tween_property(p, "rotation:y", TAU, 6.0).from(0.0)
 		terras[id]["encaixes"].append(e)
 	Util.sign_label(n, "Portal do Guardião · %s" % ARTEFATOS[id]["nome"], Vector3(0, 5.6, 0)).modulate = Color(1.0, 0.85, 0.55)
 	return n
@@ -1076,8 +1080,7 @@ func _montar_arena(id: String, d: Dictionary) -> void:
 		var pos := Vector3(cos(a), 0, sin(a)) * (ARENA_RAIO + 0.8)
 		if i == 4:
 			continue  # a saída, ao sul
-		var col := Modelos.add(chao, "natureza/statue_column" if i % 2 == 0 else "natureza/statue_columnDamaged", 3.0, pos, a)
-		Modelos.tingir(col, Color(0.6, 0.55, 0.52))
+		Tripo.peca(chao, "are_coluna" if i % 2 == 0 else "ru_pilar", 4.2 if i % 2 == 0 else 2.6, pos, -a + PI / 2.0)
 		if i % 4 == 2:
 			var luz := OmniLight3D.new()
 			luz.light_color = cor

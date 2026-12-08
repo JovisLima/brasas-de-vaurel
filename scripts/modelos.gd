@@ -51,7 +51,13 @@ static func malha(n: Node) -> MeshInstance3D:
 
 ## Escurece/tinge todas as malhas de um modelo (ex.: torre apagada, colunas antigas).
 static func tingir(n: Node, cor: Color) -> void:
-	if n is MeshInstance3D:
+	if n is MeshInstance3D and (n as MeshInstance3D).material_override is StandardMaterial3D:
+		# peças do Tripo: o material já é uma cópia só desta peça (Tripo.objeto)
+		var mo := (n as MeshInstance3D).material_override as StandardMaterial3D
+		if not mo.has_meta("cor_base"):
+			mo.set_meta("cor_base", mo.albedo_color)
+		mo.albedo_color = Color(mo.get_meta("cor_base")) * cor
+	elif n is MeshInstance3D:
 		var mi := n as MeshInstance3D
 		for s in mi.mesh.get_surface_count():
 			var base := mi.mesh.surface_get_material(s) as StandardMaterial3D

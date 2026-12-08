@@ -63,7 +63,7 @@ func _ready() -> void:
 			var b := TAU * k / 4.0 + 0.78
 			var estaca := Util.mesh(self, Util.cyl(0.05, 0.06, 0.9, 6), Color(0.42, 0.3, 0.19), Vector3(cos(b) * 0.95, 0.9, sin(b) * 0.95))
 			estaca.rotation.z = 0.12 * cos(b)
-		Modelos.add(self, "castelo/flag", 1.2, Vector3(0.95, 0.5, 0.0))
+		Tripo.peca(self, "pr_estandarte", 1.4, Vector3(0.95, 0.4, 0.0), PI / 2.0)
 	else:
 		shape.size = Vector3(1.2, 2.4, 1.2)
 		Util.collider(self, shape, Vector3(0, 1.2, 0))
@@ -87,10 +87,9 @@ func set_oficina(n: int) -> void:
 	melhorias = Node3D.new()
 	add_child(melhorias)
 	if n >= 2:
-		# esmeril ao lado da forja (a chaminé já vem no modelo)
-		Modelos.add(melhorias, "sobrevivencia/workbench-grind", 3.0, Vector3(2.4, 0, 0.6), -0.6)
+		# bancada de trabalho ao lado da forja (a chaminé já vem no modelo)
+		Tripo.peca(melhorias, "pr_bancada", 0.9, Vector3(2.4, 0, 0.6), -0.6)
 	if n >= 3:
 		# braseiro de brasa viva
-		Util.mesh(melhorias, Util.cyl(0.45, 0.3, 0.5, 10), Color(0.25, 0.22, 0.2), Vector3(-2.6, 0.25, -0.6))
-		Util.mesh(melhorias, Util.sphere(0.32), Color(1.0, 0.5, 0.15), Vector3(-2.6, 0.55, -0.6), 3.5)
+		Tripo.peca(melhorias, "pr_fogareiro", 0.8, Vector3(-2.6, 0, -0.6), 0.3)
 		Fx.embers(melhorias, Vector3(-2.6, 0.8, -0.6), 0.3, 10)
