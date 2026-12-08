@@ -3,7 +3,9 @@
 //   modo 0 = bípede: pernas balançam a partir do quadril, braços a partir do ombro;
 //   modo 1 = seis patas: duas trincas de patas se alternam (uma no chão, outra no ar);
 //   modo 2 = alado: asas batem (giram em volta do eixo da frente), patinhas balançam;
-//   modo 3 = fumaça: sem pernas, a base ondula e os braços balançam (igual ao Enfumado).
+//   modo 3 = fumaça: sem pernas, a base ondula e os braços balançam (igual ao Enfumado);
+//   modo 4 = caranguejo-ermitão (Carapaçu): oito patas em onda, duas garras na frente e a torre-concha
+//            que balança por cima. "furia" (fase 2) aviva a brasa; "rachada" acende veios na torre.
 // "eixo_braco" 0 = braço vai para a frente e para trás; 1 = abre para o lado (asas).
 // O arquivo olha para +Z, com os pés em y = 0 e tamanho 1 na maior medida.
 shader_type spatial;
@@ -31,12 +33,24 @@ uniform float ritmo = 5.0;
 // cor do brilho dos olhos/veios: 0 = lilás, 1 = brasa
 uniform int olhos = 0;
 uniform float forca_olhos = 2.5;
+// caranguejo-ermitão: garras na frente (z acima de garra_z, entre o chão e garra_y), torre acima de torre_y
+uniform float garra_z = 0.14;
+uniform float garra_y = 0.36;
+uniform float garra_x = 0.1;
+uniform float torre_y = 0.42;
+// 1 = pinta as regiões (garra vermelho, pata verde, torre azul) para ajustar os números
+uniform int ver_mascara = 0;
 
 instance uniform float golpe = 0.0;
 instance uniform float andar = 0.0;
 instance uniform float fase = 0.0;
 instance uniform float brilho = 0.0;
 instance uniform float preparo = 0.0;
+instance uniform float furia = 0.0;
+instance uniform float rachada = 0.0;
+
+varying vec3 pos_obj;
+varying vec3 mascara;
 
 vec3 girar_x(vec3 p, float a) {
 	float c = cos(a);
@@ -51,13 +65,40 @@ vec3 girar_z(vec3 p, float a) {
 }
 
 void vertex() {
+	pos_obj = VERTEX;
+	mascara = vec3(0.0);
 	vec3 v = VERTEX;
 	vec3 n = NORMAL;
 	float t = TIME + fase;
 	float lado = v.x < 0.0 ? -1.0 : 1.0;
 	float ax = abs(v.x);
 
-	if (modo == 1) {
+	if (modo == 4) {
+		float r = length(v.xz);
+		// garras: na frente, entre o chão e a boca
+		float garra = smoothstep(garra_z - 0.04, garra_z + 0.03, v.z) * smoothstep(0.04, 0.1, v.y)
+			* smoothstep(garra_y, garra_y - 0.05, v.y) * smoothstep(0.015, 0.05, ax);
+		// patas: tudo o que fica baixo e fora do miolo do corpo
+		float perna = smoothstep(pata_y, pata_y - 0.1, v.y) * smoothstep(0.08, 0.16, r) * (1.0 - garra);
+		float ponta = smoothstep(pata_y, 0.0, v.y);
+		// a fase vem do ângulo em volta do corpo: patas vizinhas pisam alternadas, sem rasgar a malha
+		float ang = atan(v.z, v.x);
+		float ph = t * ritmo * 1.6 + ang * 4.0;
+		v.z += cos(ph) * passo * 0.045 * perna * ponta * andar;
+		v.y += max(sin(ph), 0.0) * passo * 0.03 * perna * ponta * andar;
+		v.y += max(sin(t * 2.0 + ang * 3.0), 0.0) * 0.006 * perna * ponta * (1.0 - andar);
+		// garras: o preparo levanta, o golpe crava para a frente e para baixo; parado, abrem e fecham
+		vec3 piv = vec3(lado * garra_x, garra_y, garra_z - 0.06);
+		float a = golpe * (golpe < 0.0 ? 1.1 : 0.55) + sin(t * 1.3 + lado) * 0.05 + andar * sin(t * ritmo * 1.6) * 0.07 * lado;
+		v = mix(v, girar_x(v - piv, a) + piv, garra);
+		n = mix(n, girar_x(n, a), garra);
+		v.x += sin(t * 2.6 + lado) * 0.012 * garra * lado;
+		// torre: balança com atraso em cima do corpo e pende para a frente no golpe
+		float torre = smoothstep(torre_y, torre_y + 0.35, v.y);
+		v.x += sin(t * ritmo * 0.8 - 0.7) * 0.012 * torre * (0.3 + andar);
+		v.z += (golpe * 0.025 + sin(t * ritmo * 1.6 - 0.9) * 0.006 * andar) * torre;
+		mascara = vec3(garra, perna, torre);
+	} else if (modo == 1) {
 		// seis patas: frente/meio/trás pelo ângulo em volta do centro; trincas alternadas
 		float fora = length(v.xz / casco);
 		float pata = smoothstep(pata_y, pata_y * 0.45, v.y) * smoothstep(0.85, 1.05, fora);
@@ -113,6 +154,40 @@ void vertex() {
 	NORMAL = n;
 }
 
+float _h(vec3 p) {
+	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+}
+
+// veios de rachadura: bordas de células (Voronoi) no espaço do modelo
+float veios(vec3 p) {
+	p *= 8.0;
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	float d1 = 8.0;
+	float d2 = 8.0;
+	for (int x = -1; x <= 1; x++) {
+		for (int y = -1; y <= 1; y++) {
+			for (int z = -1; z <= 1; z++) {
+				vec3 o = vec3(float(x), float(y), float(z));
+				vec3 c = i + o;
+				vec3 hv = vec3(_h(c), _h(c + 17.0), _h(c + 41.0));
+				float d = length(o + hv - f);
+				// só parte das células racha: as rachaduras ficam esparsas, não uma rede inteira
+				if (_h(c + 7.0) < 0.35) {
+					continue;
+				}
+				if (d < d1) {
+					d2 = d1;
+					d1 = d;
+				} else if (d < d2) {
+					d2 = d;
+				}
+			}
+		}
+	}
+	return 1.0 - smoothstep(0.0, 0.05, d2 - d1);
+}
+
 void fragment() {
 	vec4 cor = texture(textura, UV);
 	ALBEDO = cor.rgb;
@@ -127,5 +202,20 @@ void fragment() {
 		// brasa: laranja forte (muito vermelho, pouco azul)
 		acesa = smoothstep(0.25, 0.45, cor.r - cor.b) * smoothstep(0.5, 0.8, luz);
 	}
-	EMISSION = cor.rgb * acesa * forca_olhos + vec3(brilho) + vec3(1.0, 0.3, 0.08) * preparo;
+	float forca = forca_olhos;
+	vec3 extra = vec3(0.0);
+	if (modo == 4) {
+		// fase 2: a brasa das costas pulsa mais forte e acende um pouco mais em volta
+		forca *= 1.0 + furia * (1.2 + 0.6 * sin(TIME * 5.0));
+		acesa = max(acesa, furia * smoothstep(0.12, 0.3, cor.r - cor.b) * smoothstep(0.35, 0.6, luz) * 0.6);
+		if (rachada > 0.01) {
+			float t = smoothstep(torre_y, torre_y + 0.1, pos_obj.y);
+			extra = vec3(1.0, 0.42, 0.12) * veios(pos_obj) * t * rachada * (2.6 + 0.8 * sin(TIME * 3.0));
+			ALBEDO *= 1.0 - 0.15 * rachada * t;
+		}
+		if (ver_mascara == 1) {
+			ALBEDO = mascara;
+		}
+	}
+	EMISSION = cor.rgb * acesa * forca + extra + vec3(brilho) + vec3(1.0, 0.3, 0.08) * preparo;
 }

@@ -31,6 +31,11 @@ const TIPOS := {
 	"guardiao": {"arquivo": "ini_guardiao", "altura": 1.4, "alt_arq": 1.0, "modo": 0,
 		"braco_x0": 0.19, "braco_x1": 0.24, "braco_y": 0.1, "ombro": Vector2(0.17, 0.56), "eixo_braco": 1,
 		"balanco_braco": 0.12, "quadril": 0.2, "passo": 0.35, "ritmo": 4.0, "olhos": 0, "forca_olhos": 3.0, "pesado": true},
+	# colosso: caranguejo-ermitão com uma torre de pedra por concha. O esqueleto que veio do Tripo
+	# misturava patas e garras, então foi tirado do arquivo; patas, garras e torre mexem no shader.
+	"carapacu": {"arquivo": "col_carapacu", "altura": 1.8, "alt_arq": 0.979, "modo": 4,
+		"pata_y": 0.36, "passo": 1.0, "ritmo": 2.4, "olhos": 1, "forca_olhos": 2.2,
+		"brasa": Vector3(0.0, 0.17, -0.3)},
 }
 
 static var _materiais := {}
@@ -50,6 +55,9 @@ var _golpe := 0.0
 ## Tranco para trás ao apanhar (fração da altura).
 var _tranco := 0.0
 var _tw: Tween
+## Colosso: luz da brasa nas costas (ponto fraco) e o quanto ela pulsa na fase 2.
+var _luz: OmniLight3D
+var _furia := 0.0
 
 
 static func tem(k: String) -> bool:
@@ -87,6 +95,17 @@ func _montar() -> void:
 		malha.set_meta("shader_preparo", true)
 	if _d.get("fumaca", false):
 		_fumaca()
+	if _d.has("brasa"):
+		# a brasa fica embaixo da torre, entre as patas: a luz dela acende o chão e as patas
+		# e mostra de longe onde bater pelas costas
+		_luz = OmniLight3D.new()
+		var b: Vector3 = _d["brasa"]
+		_luz.position = Vector3(-b.x, b.y, -b.z) * (altura / float(_d["alt_arq"]))
+		_luz.light_color = Color(1.0, 0.45, 0.15)
+		_luz.omni_range = altura * 0.55
+		_luz.light_energy = 1.6
+		_luz.shadow_enabled = false
+		_corpo.add_child(_luz)
 
 
 static func _achar_malha(n: Node) -> MeshInstance3D:
@@ -110,7 +129,8 @@ static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary) -> Shad
 		mat.set_shader_parameter("textura", base.albedo_texture)
 		mat.set_shader_parameter("relevo", base.normal_texture)
 	for p in ["modo", "braco_x0", "braco_x1", "braco_y", "ombro", "eixo_braco", "balanco_braco",
-			"quadril", "passo", "pata_y", "casco", "cauda_y", "ritmo", "olhos", "forca_olhos"]:
+			"quadril", "passo", "pata_y", "casco", "cauda_y", "ritmo", "olhos", "forca_olhos",
+			"garra_z", "garra_y", "garra_x", "torre_y"]:
 		if d.has(p):
 			mat.set_shader_parameter(p, d[p])
 	_materiais[k] = mat
@@ -205,6 +225,13 @@ func _process(delta: float) -> void:
 			_corpo.position.y = altura * sin(_t * ritmo * 2.4 - 0.6) * 0.05
 			_corpo.rotation.x = -0.25 * _andar - 0.4 * g + 0.2 * recua
 			_corpo.position.z = -0.4 * altura * g
+		4:
+			# colosso: a torre pesa; cada passo é um tranco curto e o corpo balança devagar
+			var passo := absf(sin(_t * ritmo * 1.6))
+			_corpo.position.y = altura * (passo * 0.012 * _andar + sin(_t * 0.9 + _fase) * 0.004 + 0.03 * recua)
+			_corpo.rotation.z = sin(_t * ritmo * 0.8) * 0.025 * _andar
+			_corpo.rotation.x = 0.12 * recua - 0.1 * g
+			_corpo.position.z = -0.12 * altura * g
 		3:
 			_corpo.position.z = 0.0
 			# fumaça: flutua um palmo acima do chão, balançando
@@ -212,9 +239,19 @@ func _process(delta: float) -> void:
 			_corpo.rotation.z = sin(_t * 1.3 + _fase) * 0.05
 			_corpo.rotation.x = -0.12 * _andar + sin(_t * 1.9 + _fase) * 0.03 - 0.1 * g
 	_corpo.position.z += _tranco * altura
+	if _luz != null:
+		_luz.light_energy = 1.6 + _furia * (2.0 + 1.0 * sin(_t * 5.0)) + sin(_t * 2.3) * 0.25
 	if malha != null:
 		malha.set_instance_shader_parameter("andar", _andar)
 		malha.set_instance_shader_parameter("golpe", _golpe)
+
+
+## Colosso: fase 2 (mais brilho na brasa) e concha rachada (veios acesos na torre).
+func estado(furia: float, rachada: float) -> void:
+	_furia = furia
+	if malha != null:
+		malha.set_instance_shader_parameter("furia", furia)
+		malha.set_instance_shader_parameter("rachada", rachada)
 
 
 ## Estados vindos de Modelos.tocar_monstro(): andar, parado, atacar, dano.

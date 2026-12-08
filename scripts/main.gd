@@ -5063,6 +5063,8 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	ninho_atual = int(f["ninho"])
 	boss_texto = String(f["coltx"])
 	boss_info = f.get("colinfo", {})
+	if is_instance_valid(colossus) and not boss_info.is_empty():
+		colossus.aplicar_rede(boss_info)
 	var e_silencio: bool = is_instance_valid(colossus) and colossus.kind == "silencio"
 	if e_silencio != era_silencio:
 		_silence(e_silencio)

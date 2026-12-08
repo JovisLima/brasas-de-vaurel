@@ -78,8 +78,10 @@ func _ready() -> void:
 	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fm.albedo_color.a = 0.18
-	# ponto fraco: uma brasa exposta nas costas (o modelo olha para -Z, então as costas ficam em +Z)
-	ponto_fraco = Util.mesh(visual, Util.sphere(0.16 * s), Color(1.0, 0.5, 0.12), Vector3(0, 1.3 * s, 0.5 * s), 1.4)
+	# ponto fraco: uma brasa exposta nas costas (o modelo olha para -Z, então as costas ficam em +Z).
+	# O Carapaçu do Tripo já tem a brasa pintada embaixo da torre, acesa pelo shader.
+	if not _tripo():
+		ponto_fraco = Util.mesh(visual, Util.sphere(0.16 * s), Color(1.0, 0.5, 0.12), Vector3(0, 1.3 * s, 0.5 * s), 1.4)
 	match kind:
 		"carapacu":
 			# uma torre em ruínas servindo de concha
@@ -254,7 +256,35 @@ func burn(seconds: float) -> void:
 		dry_left = maxf(dry_left, seconds)
 
 
+## Modelo do Tripo animado por shader (o Carapaçu): a concha é a própria torre do modelo.
+func _tripo() -> bool:
+	return modelo != null and modelo.has_method("estado")
+
+
+## Concha rachada e fase 2 no modelo do Tripo (anfitrião e convidados, ver aplicar_rede).
+func _visual_estado() -> void:
+	if _tripo():
+		modelo.estado(1.0 if fase == 2 else 0.0, 1.0 if kind == "carapacu" and shell_hp <= 0.0 else 0.0)
+
+
+## Convidado no coop: fase e concha vêm do anfitrião em boss_info().
+func aplicar_rede(info: Dictionary) -> void:
+	var f := int(info.get("fase", fase))
+	var concha := bool(info.get("concha", shell_hp > 0.0))
+	var rachou := kind == "carapacu" and shell_hp > 0.0 and not concha
+	if f == 2 and fase == 1:
+		visual.scale = Vector3.ONE * 1.1
+	fase = f
+	shell_hp = shell_max if concha else 0.0
+	if rachou:
+		Fx.burst(global_position + Vector3(0, 4.0, 0), Color(0.5, 0.46, 0.4), 30, 6.0, 0.35, 1.0)
+	_visual_estado()
+
+
 func _montar_concha() -> void:
+	if _tripo():
+		_visual_estado()
+		return
 	if is_instance_valid(shell):
 		shell.queue_free()
 	shell = Node3D.new()
@@ -337,6 +367,7 @@ func _enfurecer() -> void:
 	Fx.shake(0.6)
 	Util.ring(main, global_position, Color(1.0, 0.3, 0.15), 10.0)
 	visual.scale = Vector3.ONE * 1.1
+	_visual_estado()
 	var texto := "%s se enfureceu!" % boss_name()
 	match kind:
 		"carapacu":
@@ -379,6 +410,7 @@ func _crack_shell() -> void:
 	Fx.burst(global_position + Vector3(0, 4.0, 0), Color(0.5, 0.46, 0.4), 30, 6.0, 0.35, 1.0)
 	if is_instance_valid(shell):
 		shell.queue_free()
+	_visual_estado()
 	main.hud.toast("A concha do Carapaçu rachou! A carne está exposta.")
 
 
@@ -621,4 +653,4 @@ func boss_status() -> String:
 func boss_info() -> Dictionary:
 	var st := boss_status()
 	var cab := "%s  %d / %d" % [boss_name(), int(health), int(max_health)]
-	return {"nome": boss_name(), "kind": kind, "vida": health, "max": max_health, "fase": fase, "extra": st.substr(cab.length())}
+	return {"nome": boss_name(), "kind": kind, "vida": health, "max": max_health, "fase": fase, "concha": shell_hp > 0.0, "extra": st.substr(cab.length())}
