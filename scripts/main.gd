@@ -46,9 +46,11 @@ const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const AnchorScript = preload("res://scripts/anchor.gd")
 const DefesaScript = preload("res://scripts/defesa.gd")
 const ChaoScript = preload("res://scripts/chao.gd")
+const EstradaScript = preload("res://scripts/estrada.gd")
 const LajesScript = preload("res://scripts/lajes.gd")
 ## Paredões de pedra nos desníveis (lajes.gd), guardados para fotos e testes.
 var paredoes
+var estradas  # estrada.gd: a faixa 3D das trilhas
 const AmbienteScript = preload("res://scripts/ambiente.gd")
 const MoradoresScript = preload("res://scripts/moradores.gd")
 const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
@@ -1106,12 +1108,13 @@ func _trilha(de: Vector3, ate: Vector3) -> void:
 	var comp := dir.length()
 	var frente := dir / comp
 	var lado := Vector3(-frente.z, 0, frente.x)
-	# a terra batida é pintada no próprio chão (chao.gdshader, CUSTOM1.w); aqui só as pedras soltas
-	# pedras de calçamento soltas pela trilha
+	# a terra batida é pintada no próprio chão (chao.gdshader, CUSTOM1.w) e a estrada 3D vem por cima
+	# (estrada.gd); aqui só as pedras soltas, na beira da estrada
 	var pedras: Array = []
 	var k := 6.0
 	while k < comp - 4.0:
-		var pos := de + frente * k + lado * rng.randf_range(-1.6, 1.6)
+		var sorte := rng.randf_range(-1.0, 1.0)  # um sorteio só, como antes (o resto do mapa não muda)
+		var pos := de + frente * k + lado * signf(sorte) * (EstradaScript.LARGURA * 0.5 + 0.9 + absf(sorte) * 0.9)
 		pos.y = altura(pos)
 		if pos.y > RelevoScript.MAR_NIVEL + 0.3:
 			# laje do Tripo (em pé no arquivo): deitada, girada e meio enterrada no chão
@@ -1320,6 +1323,9 @@ func _build_world() -> void:
 	lagos.clear()
 	for l in specs_lagos:
 		_lago(l[0], l[1], l[2])
+	# a estrada em 3D por cima da terra batida pintada (depois dos lagos, que cortam a estrada)
+	estradas = EstradaScript.new()
+	estradas.montar(self, _no_relevo)
 	_enfeitar_relevo()
 	paredoes = LajesScript.new()
 	paredoes.main = self

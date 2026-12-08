@@ -1,0 +1,143 @@
+// Estrada das trilhas (estrada.gd). UV.x = distância do meio (m, + = um lado), UV.y = metros andados.
+// COLOR = cor do bioma, CUSTOM0.x = calçamento (0 terra batida, 1 pedras), CUSTOM0.y = ponta (some no chão),
+// CUSTOM0.z = tábuas (passarela do Charco), CUSTOM0.w = rachaduras (crosta de sal, gelo).
+// Calçamento: pedras em fileiras (células de Voronoi no espaço da estrada), com rejunte de terra,
+// relevo próprio (normal tirada da altura de cada pedra) e falhas na beira. Terra batida: sulcos de
+// roda, pedrisco e manchas. Na beira, o meio-fio (blocos compridos) ou o barranco de terra.
+shader_type spatial;
+render_mode cull_disabled;
+
+uniform sampler2D ruido : filter_linear, repeat_enable;
+uniform float largura = 4.2;
+uniform vec3 rejunte : source_color = vec3(0.27, 0.23, 0.18);
+uniform vec3 terra : source_color = vec3(0.5, 0.42, 0.3);
+
+varying vec3 mundo;
+varying vec4 cor_bioma;
+varying vec4 dados;
+
+void vertex() {
+	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	cor_bioma = COLOR;
+	dados = CUSTOM0;
+}
+
+vec2 hash2(vec2 p) {
+	return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
+}
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453);
+}
+
+// Voronoi em fileiras desencontradas: devolve (F1, F2 - F1, id da célula).
+vec4 pedras(vec2 q) {
+	vec2 c = floor(q);
+	vec2 f = fract(q);
+	float f1 = 8.0;
+	float f2 = 8.0;
+	vec2 id = vec2(0.0);
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 g = vec2(float(i), float(j));
+			vec2 o = 0.5 + 0.32 * (hash2(c + g) - 0.5);
+			vec2 r = g + o - f;
+			float d = dot(r * vec2(1.0, 1.15), r * vec2(1.0, 1.15));
+			if (d < f1) {
+				f2 = f1;
+				f1 = d;
+				id = c + g;
+			} else if (d < f2) {
+				f2 = d;
+			}
+		}
+	}
+	f1 = sqrt(f1);
+	f2 = sqrt(f2);
+	return vec4(f1, f2 - f1, id);
+}
+
+// Altura do calçamento num ponto da estrada (0 = rejunte, ~1 = alto da pedra).
+float alto_pedra(vec2 e) {
+	vec4 v = pedras(e * vec2(1.75, 2.0));
+	float borda = smoothstep(0.03, 0.2, v.y);
+	return borda * (0.75 + 0.25 * hash(v.zw)) * (1.0 - 0.35 * v.x);
+}
+
+void fragment() {
+	vec2 e = UV;
+	float meia = largura * 0.5;
+	float x = abs(e.x);
+	float n1 = texture(ruido, mundo.xz * 0.05).r;
+	float n2 = texture(ruido, mundo.xz * 0.23 + vec2(0.4, 0.1)).r;
+	float calc = dados.x;
+	vec3 base = cor_bioma.rgb;
+
+	// --- terra batida: sulcos de roda, pedrisco e manchas
+	float sulco = 1.0 - smoothstep(0.12, 0.32, abs(x - 0.85 + (n1 - 0.5) * 0.3));
+	sulco *= 1.0 - max(dados.z, dados.w * 0.7);
+	vec3 terra_cor = base * (0.86 + 0.26 * n2) * (1.0 - 0.18 * sulco);
+	vec2 cel = floor(mundo.xz * 3.0);
+	vec2 dentro = fract(mundo.xz * 3.0) - (hash2(cel) * 0.5 + 0.25);
+	float pedrisco = step(hash(cel), 0.22) * (1.0 - smoothstep(0.05, 0.09, length(dentro)));
+	terra_cor = mix(terra_cor, base * 1.25 + 0.05, pedrisco * 0.7 * (1.0 - dados.z));
+
+	// rachaduras da crosta (sal, gelo): placas grandes com fresta escura
+	vec4 pl = pedras(e * vec2(0.8, 0.7) + vec2(3.1, 0.0));
+	float racha = (1.0 - smoothstep(0.0, 0.035, pl.y)) * dados.w;
+	terra_cor = mix(terra_cor, terra_cor * (0.92 + 0.12 * hash(pl.zw)), dados.w);
+	terra_cor = mix(terra_cor, terra_cor * 0.55, racha);
+
+	// --- tábuas (Charco): pranchas atravessadas, de largura e tom variados, com frestas
+	float fileira = floor(e.y / 0.42);
+	float t_id = hash(vec2(fileira, 7.0));
+	float t_f = fract(e.y / 0.42);
+	float fresta = smoothstep(0.0, 0.08, t_f) * (1.0 - smoothstep(0.9, 1.0, t_f));
+	float veio = 0.9 + 0.1 * sin(e.x * (9.0 + 5.0 * t_id) + t_id * 30.0 + n2 * 4.0);
+	vec3 tabua_cor = base * (0.75 + 0.45 * t_id) * veio;
+	tabua_cor = mix(base * 0.3, tabua_cor, fresta);
+	// pregos perto das pontas
+	float prego = (1.0 - smoothstep(0.03, 0.05, length(vec2(abs(x) - (largura * 0.5 - 0.35), (t_f - 0.5) * 0.42))));
+	tabua_cor = mix(tabua_cor, vec3(0.2, 0.2, 0.22), prego);
+	terra_cor = mix(terra_cor, tabua_cor, dados.z);
+
+	// --- calçamento: pedras com rejunte; na beira algumas pedras faltam (fica a terra)
+	vec4 v = pedras(e * vec2(1.75, 2.0));
+	float id = hash(v.zw);
+	float falta = step(id, smoothstep(meia - 1.2, meia - 0.1, x) * 0.55 + (1.0 - calc) * 1.2 - 0.05 + (n1 - 0.5) * 0.4);
+	float pedra = smoothstep(0.05, 0.15, v.y) * (1.0 - falta);
+	vec3 tom = base * (0.78 + 0.4 * id) * (0.92 + 0.16 * n2);
+	tom = mix(tom, tom * vec3(1.05, 1.0, 0.9), step(0.8, fract(id * 7.1)) * 0.6);
+	vec3 calc_cor = mix(mix(rejunte, base * 0.55, 0.35), tom * (1.0 - 0.25 * v.x), pedra);
+	calc_cor = mix(calc_cor, terra_cor * 0.9, falta);
+
+	// --- meio-fio: blocos compridos de pedra (no calçamento) ou barranco de terra
+	float guia = smoothstep(meia - 0.06, meia + 0.04, x) * (1.0 - smoothstep(meia + 0.24, meia + 0.4, x));
+	float bloco = fract(e.y / 0.9 + (e.x > 0.0 ? 0.37 : 0.0));
+	float junta = smoothstep(0.0, 0.05, bloco) * (1.0 - smoothstep(0.95, 1.0, bloco));
+	vec3 guia_cor = mix(rejunte, base * 0.82 * (0.85 + 0.3 * hash(vec2(floor(e.y / 0.9), sign(e.x)))), junta);
+	guia_cor = mix(terra_cor * 0.82, guia_cor, calc);
+	// fora do meio-fio: terra da beira, mais escura, que some no chão
+	float fora = smoothstep(meia + 0.3, meia + 0.45, x);
+
+	vec3 cor = mix(terra_cor, calc_cor, smoothstep(0.35, 0.65, calc));
+	cor = mix(cor, guia_cor, guia);
+	cor = mix(cor, terra * (0.8 + 0.2 * n2), fora);
+	cor *= mix(0.85, 1.0, dados.y);
+
+	// relevo próprio: normal pela altura de cada pedra (só de perto) e pelo sulco
+	float perto = 1.0 - smoothstep(18.0, 45.0, length(VERTEX));
+	vec2 d = vec2(0.03, 0.0);
+	float h0 = alto_pedra(e);
+	float hx = alto_pedra(e + d.xy);
+	float hy = alto_pedra(e + d.yx);
+	vec2 inc = vec2(h0 - hx, h0 - hy) / 0.03 * 0.045 * (1.0 - falta) * calc;
+	inc *= (1.0 - guia) * (1.0 - fora) * perto;
+	inc.y += (1.0 - fresta) * dados.z * (t_f > 0.5 ? 0.25 : -0.25) * perto * (1.0 - guia) * (1.0 - fora);
+	NORMAL_MAP = normalize(vec3(inc.x * 0.5 + 0.5, inc.y * 0.5 + 0.5, 1.0));
+	NORMAL_MAP_DEPTH = 1.0;
+	if (!FRONT_FACING) {
+		NORMAL = -NORMAL;
+	}
+	ALBEDO = cor;
+	ROUGHNESS = mix(0.95, 0.8, pedra * calc);
+}
