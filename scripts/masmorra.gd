@@ -6,6 +6,7 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 
 ## A caverna fica bem abaixo do mar de névoa, entre a vila e as regiões do norte (ninguém chega andando).
@@ -136,7 +137,12 @@ func _montar_caverna() -> void:
 		var a := TAU * i / 6.0 + 0.4
 		var pos := Vector3(cos(a), 0, sin(a)) * (RAIO - 2.0)
 		var cor := Color(1.0, 0.55, 0.2) if i % 2 == 0 else Color(0.6, 0.5, 1.0)
-		Util.mesh(chao, Util.cyl(0.0, 0.45, 1.8, 6), cor, pos + Vector3(0, 0.9, 0), 2.0)
+		# cristal de brasa, geodo e grupinho de cristais do Tripo
+		var suporte := Node3D.new()
+		chao.add_child(suporte)
+		suporte.position = pos
+		var qual: Array = [["rec_cristal_brasa", 1.8], ["nat_geodo", 1.4], ["rec_cristal_brasa", 1.5], ["nat_cristais_pequenos", 1.1]][i % 4]
+		Tripo.objeto(suporte, qual[0], Vector3(0, qual[1], 0), a + PI, 1500)
 		var luz := OmniLight3D.new()
 		luz.light_color = cor
 		luz.light_energy = 1.4
