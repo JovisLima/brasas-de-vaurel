@@ -1173,16 +1173,17 @@ func _lago(centro: Vector3, raio: float, com_folhas := false) -> void:
 		for i in 3:
 			var pos := centro + Vector3(cos(a + i * 0.12), 0, sin(a + i * 0.12)) * (raio + rng.randf_range(0.6, 1.8))
 			pos.y = altura(pos) - 0.1
-			pedras.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.6, 2.8)), pos))
-	Modelos.multi(_no_relevo, "natureza/rock_smallA", pedras)
+			pedras.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.5)), pos))
+	Modelos.multi(_no_relevo, "tripo/nat_pedrinha", pedras, Color.WHITE, 600)
 	if com_folhas:
 		var folhas: Array = []
 		for i in int(raio):
 			var a := rng.randf() * TAU
 			var pos := centro + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.5, raio - 1.0)
 			pos.y = nivel + 0.04
-			folhas.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 2.5), pos))
-		Modelos.multi(_no_relevo, "natureza/lily_large", folhas)
+			folhas.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.1, 1.8)), pos))
+		# vitória-régia do Tripo (folha redonda com flor)
+		Modelos.multi(_no_relevo, "tripo/nat_vitoria_regia", folhas, Color.WHITE, 800)
 	lagos.append([centro, raio])
 
 
@@ -1607,7 +1608,7 @@ func _decorate() -> void:
 		add_child(barraca)
 		barraca.position = center + Vector3(-3.5, 0, -2.5)
 		Tripo.objeto(barraca, "vil_barraca", Vector3(0, 2.4, 0), rng.randf() * TAU, 6000)
-		Modelos.add(self, "natureza/campfire_stones", 3.0, center + Vector3(-1.0, 0, -1.0))
+		Tripo.peca(self, "pr_fogueira", 0.9, center + Vector3(-1.0, 0, -1.0))
 	# capim e flores dentro da vila
 	var miudos_vila := ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_flores", "tripo/nat_arbusto"]
 	var por_modelo := {}

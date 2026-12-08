@@ -72,6 +72,53 @@ const TIPOS := {
 		"braco_x0": 0.13, "braco_x1": 0.17, "braco_y": 0.18, "ombro": Vector2(0.14, 0.7),
 		"balanco_braco": 0.2, "cauda_y": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 3.0, "fumaca": true,
 		"brasa": Vector3(0.0, 0.55, -0.08)},
+	# fauna (lote 11): quatro patas em diagonal (modo 7); o Urso Cinzento anda de pé
+	"carneiro": {"arquivo": "fau_carneiro", "altura": 1.0, "alt_arq": 0.862, "modo": 7,
+		"pata_y": 0.27, "casco": Vector2(0.0, 0.0), "garra_z": 0.28, "passo": 0.8, "ritmo": 5.0, "olhos": 1, "forca_olhos": 0.0},
+	"potro": {"arquivo": "fau_potro", "altura": 1.5, "alt_arq": 0.879, "modo": 7,
+		"pata_y": 0.33, "casco": Vector2(0.0, 0.0), "garra_z": 0.28, "passo": 0.9, "ritmo": 4.6, "olhos": 1, "forca_olhos": 0.0},
+	"javali": {"arquivo": "fau_javali", "altura": 0.95, "alt_arq": 0.719, "modo": 7,
+		"pata_y": 0.2, "casco": Vector2(0.0, 0.0), "garra_z": 0.26, "passo": 0.8, "ritmo": 5.6, "olhos": 1, "forca_olhos": 0.0},
+	"lhama": {"arquivo": "fau_lhama", "altura": 1.5, "alt_arq": 1.0, "modo": 7,
+		"pata_y": 0.3, "casco": Vector2(0.0, 0.0), "garra_z": 0.17, "passo": 0.8, "ritmo": 4.4, "olhos": 1, "forca_olhos": 0.0},
+	"lobo": {"arquivo": "fau_lobo", "altura": 1.05, "alt_arq": 0.736, "modo": 7,
+		"pata_y": 0.25, "casco": Vector2(0.0, 0.0), "garra_z": 0.26, "passo": 1.0, "ritmo": 5.6, "olhos": 1, "forca_olhos": 1.0},
+	"urso_cinza": {"arquivo": "fau_urso_cinza", "altura": 1.7, "alt_arq": 1.0, "modo": 0,
+		"braco_x0": 0.26, "braco_x1": 0.31, "braco_y": 0.35, "ombro": Vector2(0.3, 0.72),
+		"balanco_braco": 0.3, "quadril": 0.13, "passo": 0.2, "ritmo": 3.6, "olhos": 1, "forca_olhos": 0.0, "pesado": true},
+	# Brasalisco (companheiro): lagartixa de quatro patas com o rabo em chama
+	"brasalisco": {"arquivo": "bic_brasalisco", "altura": 1.1, "alt_arq": 0.559, "modo": 7,
+		"pata_y": 0.18, "casco": Vector2(0.0, 0.05), "garra_z": 0.22, "passo": 1.0, "ritmo": 6.0, "olhos": 1, "forca_olhos": 2.0},
+	# Cogumelo andante (companheiro) e os mascotes dos colossos: pulinhos que amassam (modo 5)
+	"cogumelo": {"arquivo": "bic_cogumelo", "altura": 0.9, "alt_arq": 1.0, "modo": 5,
+		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 5.0, "olhos": 0, "forca_olhos": 1.0},
+	"masc_carapacu": {"arquivo": "masc_carapacinho", "altura": 0.75, "alt_arq": 1.0, "modo": 5,
+		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 5.5, "olhos": 1, "forca_olhos": 1.5},
+	"masc_tecelao": {"arquivo": "masc_tecelaozinho", "altura": 0.55, "alt_arq": 0.523, "modo": 5,
+		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 6.0, "olhos": 1, "forca_olhos": 1.5},
+	"masc_mae_lodo": {"arquivo": "masc_lodinha", "altura": 0.7, "alt_arq": 1.0, "modo": 5,
+		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 5.0, "olhos": 1, "forca_olhos": 1.5},
+	"masc_eco": {"arquivo": "masc_ecozinho", "altura": 0.75, "alt_arq": 0.958, "modo": 5,
+		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 5.0, "olhos": 0, "forca_olhos": 1.5},
+	"masc_arauto": {"arquivo": "masc_badalinho", "altura": 0.7, "alt_arq": 0.885, "modo": 5,
+		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 5.5, "olhos": 0, "forca_olhos": 1.5},
+	"masc_silencio": {"arquivo": "masc_silencinho", "altura": 0.75, "alt_arq": 1.0, "modo": 3, "voa": 0.08,
+		"braco_x0": 0.3, "braco_x1": 0.36, "braco_y": 0.35, "ombro": Vector2(0.28, 0.6),
+		"balanco_braco": 0.25, "cauda_y": 0.3, "ritmo": 3.5, "olhos": 0, "forca_olhos": 2.0},
+	# chefes da Fenda por terra (o Guardião segue na Terra do Sino)
+	"besouro_raiz": {"arquivo": "fen_besouro_raiz", "altura": 1.5, "alt_arq": 0.999, "modo": 1,
+		"pata_y": 0.22, "casco": Vector2(0.2, 0.2), "passo": 0.7, "ritmo": 3.6, "olhos": 0, "forca_olhos": 2.5},
+	"escoria": {"arquivo": "fen_escoria", "altura": 1.5, "alt_arq": 0.998, "modo": 0,
+		"braco_x0": 0.24, "braco_x1": 0.3, "braco_y": 0.25, "ombro": Vector2(0.26, 0.7),
+		"balanco_braco": 0.3, "quadril": 0.28, "passo": 0.35, "ritmo": 3.8, "olhos": 1, "forca_olhos": 3.0, "pesado": true},
+	"escorpiao_sal": {"arquivo": "fen_escorpiao_sal", "altura": 1.3, "alt_arq": 1.0, "modo": 1,
+		"pata_y": 0.25, "casco": Vector2(0.2, 0.22), "passo": 0.9, "ritmo": 5.0, "olhos": 0, "forca_olhos": 0.6},
+	"sapo_badalo": {"arquivo": "fen_sapo_badalo", "altura": 1.5, "alt_arq": 0.999, "modo": 5,
+		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 3.0, "olhos": 1, "forca_olhos": 2.0},
+	# Capitão do acampamento (elite)
+	"capitao": {"arquivo": "acp_chefinho", "altura": 1.9, "alt_arq": 0.999, "modo": 0,
+		"braco_x0": 0.2, "braco_x1": 0.26, "braco_y": 0.3, "ombro": Vector2(0.24, 0.7),
+		"balanco_braco": 0.3, "quadril": 0.33, "passo": 0.4, "ritmo": 4.2, "olhos": 1, "forca_olhos": 2.5, "pesado": true},
 }
 
 static var _materiais := {}
@@ -291,6 +338,12 @@ func _process(delta: float) -> void:
 			_corpo.scale = Vector3(1.0 + amassa, 1.0 - amassa + 0.25 * g, 1.0 + amassa)
 			_corpo.rotation.x = -0.1 * _andar - 0.3 * g + 0.15 * recua
 			_corpo.position.z = -0.3 * altura * g
+		7:
+			# quatro patas: o lombo sobe e desce a cada passada; no bote, abaixa e avança
+			_corpo.position.y = altura * (absf(sin(_t * ritmo * 1.6)) * 0.025 * _andar + sin(_t * 1.4 + _fase) * 0.004)
+			_corpo.rotation.z = sin(_t * ritmo * 1.6) * 0.03 * _andar
+			_corpo.rotation.x = 0.06 * _andar * sin(_t * ritmo * 3.2) + 0.12 * recua - 0.08 * g
+			_corpo.position.z = -0.15 * altura * g
 		6:
 			# Tecelão: o corpo desliza sobre as patas, quase sem sacudir
 			_corpo.position.y = altura * (absf(sin(_t * ritmo * 1.6)) * 0.01 * _andar + sin(_t * 1.1 + _fase) * 0.008)

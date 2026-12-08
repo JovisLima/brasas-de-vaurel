@@ -5,13 +5,14 @@ extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 
 const ESPECIES := {
 	"brasalisco": {
 		"nome": "Brasalisco", "montaria": true,
 		"modelo": ["YellowDragon", "YellowDragon", 1.5, 1.65, Color(1.0, 1.0, 1.0)],
 		"custo": {"sal": 4, "brasa": 2},
-		"desc": "Dragãozinho-de-brasa que plana rente ao chão. Montado (F), você corre bem mais rápido pelas trilhas.",
+		"desc": "Lagarto-de-brasa com o rabo em chama. Montado (F), você corre bem mais rápido pelas trilhas.",
 	},
 	"cogumelo": {
 		"nome": "Cogumelo-Lanterna", "montaria": false,
@@ -44,8 +45,12 @@ func _ready() -> void:
 	add_to_group("bichos")
 	visual = Node3D.new()
 	add_child(visual)
-	var md: Array = ESPECIES[especie]["modelo"]
-	modelo = Modelos.monstro(visual, md[0], md[1], float(md[2]), float(md[3]), md[4])
+	if InimigoTripo.tem(especie):
+		# modelo do Tripo animado por código (anda em quatro patas / aos pulinhos)
+		modelo = InimigoTripo.criar(visual, especie, 1.0, 0.3)
+	else:
+		var md: Array = ESPECIES[especie]["modelo"]
+		modelo = Modelos.monstro(visual, md[0], md[1], float(md[2]), float(md[3]), md[4])
 	if especie == "cogumelo":
 		luz = OmniLight3D.new()
 		luz.light_color = Color(0.55, 0.85, 1.0)
@@ -74,8 +79,8 @@ func _process(delta: float) -> void:
 	_tempo += delta
 	if luz != null:
 		luz.light_energy = lerpf(luz.light_energy, 1.4 if main.is_night and not selvagem() else 0.0, clampf(delta * 2.0, 0.0, 1.0))
-	if especie == "cogumelo":
-		# o cogumelo anda aos pulinhos
+	if especie == "cogumelo" and not modelo is InimigoTripo:
+		# o cogumelo anda aos pulinhos (o do Tripo pula sozinho)
 		visual.position.y = absf(sin(_tempo * 7.0)) * 0.18 if _andando else 0.0
 	if Rede.cliente():
 		_processo_convidado(delta)

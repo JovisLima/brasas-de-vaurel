@@ -147,6 +147,9 @@ var refeicao := ""
 var refeicao_left := 0.0
 ## Traje de clima vestido ("" = nenhum) e os que já foram forjados (dá para trocar no Ivo).
 var traje := ""
+## o que está vestido no corpo agora (armor_id ou o traje) e quando conferir de novo
+var _veste := ""
+var _veste_t := 0.0
 var trajes: Array = []
 ## Nível do ofício e nós aprendidos na árvore de habilidades (ver progressao.gd). Vêm da conta de quem joga:
 ## no convidado, da própria conta; no anfitrião, o convidado manda.
@@ -315,12 +318,33 @@ func _build_armor() -> void:
 	for n in armor_parts:
 		if is_instance_valid(n):
 			n.queue_free()
-	armor_parts = Equipamento.armadura(modelo, armor_id)
-	sash.visible = armor_id in ["nenhuma", "couraca_pedra"]
+	_veste = _veste_agora()
+	armor_parts = Equipamento.armadura(modelo, _veste)
+	sash.visible = _veste in ["nenhuma", "couraca_pedra"]
 	_realcar_modelo.call_deferred()
 
 
+## O que aparece no corpo: o traje de Geada/Brasa por cima de tudo enquanto se está no frio/calor
+## que ele protege; fora de lá, a armadura.
+func _veste_agora() -> String:
+	if traje != "" and main != null and Game.TRAJES.has(traje) \
+			and main.clima_em(global_position) == Game.TRAJES[traje]["protege"]:
+		return traje
+	return armor_id
+
+
+## De tempos em tempos confere se é hora de trocar a armadura pelo traje (ou o contrário).
+func _conferir_traje(delta: float) -> void:
+	_veste_t -= delta
+	if _veste_t > 0.0 or modelo == null:
+		return
+	_veste_t = 0.5
+	if _veste_agora() != _veste:
+		_build_armor()
+
+
 func _physics_process(delta: float) -> void:
+	_conferir_traje(delta)
 	if remoto:
 		_processo_remoto(delta)
 		return

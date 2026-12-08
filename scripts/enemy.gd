@@ -32,6 +32,11 @@ const MODELOS := {
 	"arauto": ["Demon", "Demon", 1.8, 1.62, Color(0.95, 0.6, 0.4)],
 	"silencio": ["Dragon", "", 1.9, 3.3, Color(0.1, 0.1, 0.13)],
 	"guardiao": ["Bat", "Bat", 1.4, 1.75, Color(0.7, 0.55, 0.9)],
+	"besouro_raiz": ["Bat", "Bat", 1.4, 1.75, Color(0.55, 0.45, 0.3)],
+	"escoria": ["Yeti", "Yeti", 1.5, 1.67, Color(0.3, 0.25, 0.22)],
+	"escorpiao_sal": ["Bat", "Bat", 1.3, 1.75, Color(0.8, 0.85, 0.95)],
+	"sapo_badalo": ["Bat", "Bat", 1.5, 1.75, Color(0.45, 0.55, 0.35)],
+	"capitao": ["Yeti", "Yeti", 1.9, 1.67, Color(0.5, 0.55, 0.65)],
 	"vulto": ["Ghost", "Ghost", 1.6, 1.4, Color(0.35, 0.3, 0.5)],
 	"asa": ["Bat", "Bat", 0.9, 1.75, Color(0.45, 0.42, 0.42)],
 	"eco": ["Yeti", "Yeti", 1.8, 1.67, Color(0.68, 0.6, 0.5)],
@@ -62,6 +67,13 @@ const KINDS := {
 	"lodinho": {"vida": 70.0, "vel": Vector2(3.0, 3.6), "dano": 7.0, "alcance": 1.1, "raio": 0.55, "intervalo": 1.0, "preparo": 0.2, "aggro": 9.0, "escala": 0.8, "cor": Color(0.3, 0.26, 0.16), "brasa": 1},
 	# Guardião da Fenda: chefe menor das masmorras na névoa (ver masmorra.gd)
 	"guardiao": {"vida": 650.0, "vel": Vector2(3.0, 3.4), "dano": 22.0, "alcance": 2.0, "raio": 1.2, "intervalo": 1.6, "preparo": 0.5, "aggro": 14.0, "escala": 2.2, "cor": Color(0.3, 0.22, 0.4), "brasa": 10},
+	# chefes da Fenda nas outras terras (o Guardião fica na Terra do Sino): mesma força, jeitos diferentes
+	"besouro_raiz": {"vida": 760.0, "vel": Vector2(2.6, 3.0), "dano": 20.0, "alcance": 2.0, "raio": 1.3, "intervalo": 1.7, "preparo": 0.55, "aggro": 14.0, "escala": 2.1, "cor": Color(0.35, 0.28, 0.2), "brasa": 10},
+	"escoria": {"vida": 680.0, "vel": Vector2(2.6, 3.0), "dano": 26.0, "alcance": 2.1, "raio": 1.3, "intervalo": 1.8, "preparo": 0.6, "aggro": 14.0, "escala": 2.0, "cor": Color(0.2, 0.15, 0.12), "brasa": 10},
+	"escorpiao_sal": {"vida": 600.0, "vel": Vector2(3.4, 3.8), "dano": 20.0, "alcance": 2.0, "raio": 1.2, "intervalo": 1.3, "preparo": 0.4, "aggro": 14.0, "escala": 2.0, "cor": Color(0.75, 0.8, 0.9), "brasa": 10},
+	"sapo_badalo": {"vida": 700.0, "vel": Vector2(2.8, 3.2), "dano": 22.0, "alcance": 2.2, "raio": 1.4, "intervalo": 1.7, "preparo": 0.5, "aggro": 14.0, "escala": 1.8, "cor": Color(0.35, 0.42, 0.28), "brasa": 10},
+	# Capitão do acampamento: o elite de todo acampamento (panela na cabeça, tábua no peito)
+	"capitao": {"vida": 520.0, "vel": Vector2(2.4, 2.8), "dano": 30.0, "alcance": 1.9, "raio": 1.1, "intervalo": 1.5, "preparo": 0.5, "aggro": 9.0, "escala": 1.45, "cor": Color(0.4, 0.45, 0.55), "brasa": 10},
 	# colossos (chefes): ver boss.gd
 	"carapacu": {"vida": 1500.0, "vel": Vector2(1.7, 1.7), "dano": 45.0, "alcance": 2.2, "raio": 2.0, "intervalo": 2.6, "preparo": 0.8, "aggro": 5.0, "escala": 3.0, "cor": Color(0.33, 0.27, 0.2), "brasa": 12, "chefe": true},
 	"mae_lodo": {"vida": 1300.0, "vel": Vector2(1.5, 1.5), "dano": 30.0, "alcance": 2.0, "raio": 2.2, "intervalo": 2.2, "preparo": 0.6, "aggro": 5.0, "escala": 3.2, "cor": Color(0.32, 0.27, 0.15), "brasa": 14, "chefe": true},
@@ -900,7 +912,7 @@ func take_hit(amount: float, from: Node3D) -> void:
 		var away := global_position - from.global_position
 		away.y = 0.0
 		if away.length() > 0.01:
-			knockback = away.normalized() * (4.0 if kind == "bruto" or kind == "bruto_elite" else 8.0)
+			knockback = away.normalized() * (4.0 if kind in Combate.PESADOS else 8.0)
 		if "health" in from and not (is_guard and from.is_in_group("village")):
 			target = from
 			retarget_cd = 1.5
@@ -946,8 +958,10 @@ func voz() -> String:
 	if is_colossus:
 		return "sombra" if kind == "silencio" else "colosso"
 	match kind:
-		"bruto", "bruto_elite":
+		"bruto", "bruto_elite", "capitao", "escoria", "besouro_raiz":
 			return "bruto"
+		"sapo_badalo":
+			return "lodo"
 		"cuspidor":
 			return "lodo"
 		"pavio":

@@ -693,7 +693,8 @@ func _run() -> void:
 	var mas = main.masmorra
 	mas.abrir()
 	check(mas.estado == "aberta" and mas.entrada.visible and main.plateau_at(mas.entrada_pos) != null, "Fenda na Névoa abre numa chapada de fora (%s)" % mas.regiao)
-	check(mas.inimigos.size() == 5 and mas.inimigos.any(func(x): return x.kind == "guardiao"), "Guardião da Fenda e quatro servos")
+	var chefe_f: String = mas.chefe_da_terra(mas.entrada_pos)
+	check(mas.inimigos.size() == 5 and mas.inimigos.any(func(x): return x.kind == chefe_f), "chefe da Fenda da terra (%s) e quatro servos" % chefe_f)
 	p.global_position = mas.entrada_pos + Vector3(0, 0.5, 0)
 	await wait(0.1)
 	main.interact(p)

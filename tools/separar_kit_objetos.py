@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Kits de objetos do Tripo (lote 10): 6 peças soltas numa grade 2x3 -> um .glb por peça.
-# Uso: gltfpack -i kit.glb -o red.glb -si 0.06 -noq -kn -km; python3 tools/separar_kit_objetos.py red.glb assets/modelos/tripo nome1,nome2,...,nome6 [GAP]
+# Uso: gltfpack -i kit.glb -o red.glb -si 0.06 -noq -kn -km; python3 tools/separar_kit_objetos.py red.glb assets/modelos/tripo nome1,nome2,...,nome6 [GAP] [colunas]
 # Os nomes vão na ordem da grade (fila de cima da esquerda para a direita, depois a de baixo). GAP 0 se peças se tocam.
 # Cada peça sai com a maior medida = 1, base em y = 0, centrada, só a textura de cor (JPEG 1024).
 import sys, io, json, struct, numpy as np, trimesh, pygltflib
@@ -42,6 +42,8 @@ def raiz(a):
     while pai[a] != a: pai[a] = pai[pai[a]]; a = pai[a]
     return a
 GAP = float(sys.argv[4]) if len(sys.argv) > 4 else 0.015
+# colunas da grade (3 nos kits 2x3; 2 no kit 2x2). Kit de uma fila só: ponha o número de peças.
+COLS = int(sys.argv[5]) if len(sys.argv) > 5 else 3
 grandes = [i for i, c in enumerate(comps) if c[3] >= 30]
 for ii, a in enumerate(grandes):
     for b in grandes[ii + 1:]:
@@ -67,12 +69,12 @@ for r in ordem[n:]:
 print('  tamanhos das peças:', [tam[r] for r in pecas], 'resto', sum(tam[r] for r in ordem[n:]))
 # ordem da imagem: fila de cima (y alto / z para trás) e depois a de baixo; cada fila da esquerda para a direita
 def folga(vals):
-    v = sorted(vals, reverse=True); return v[2] - v[3] if len(v) > 3 else 0.0
+    v = sorted(vals, reverse=True); return v[COLS - 1] - v[COLS] if len(v) > COLS else 0.0
 usa_y = folga([cent[r][1] for r in pecas]) >= folga([-cent[r][2] for r in pecas])
 print('  filas por', 'altura (y)' if usa_y else 'fundo (z)')
 lin = {r: (cent[r][1] if usa_y else -cent[r][2]) for r in pecas}
 por_lin = sorted(pecas, key=lambda r: -lin[r])
-cima = sorted(por_lin[:3], key=lambda r: cent[r][0]); baixo = sorted(por_lin[3:], key=lambda r: cent[r][0])
+cima = sorted(por_lin[:COLS], key=lambda r: cent[r][0]); baixo = sorted(por_lin[COLS:], key=lambda r: cent[r][0])
 for nome, r in zip(nomes, cima + baixo):
     idx = np.concatenate([comps[i][0] for i in membros[r]])
     f = F[idx]

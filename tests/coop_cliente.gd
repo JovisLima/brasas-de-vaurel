@@ -241,7 +241,7 @@ func _run() -> void:
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Fenda na Névoa", 10.0), "menu da Fenda chega do anfitrião")
 	check(apertar("Descer"), "descer na Fenda")
 	check(await ate(func(): return main.masmorra.dentro(p.global_position), 10.0), "anfitrião leva o convidado para a caverna")
-	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.kind == "guardiao"), 10.0), "Guardião da Fenda aparece no convidado")
+	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.kind in ["guardiao", "besouro_raiz", "escoria", "escorpiao_sal", "sapo_badalo"]), 10.0), "chefe da Fenda aparece no convidado")
 	await _foto("coop_convidado")
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
 	check(await ate(func(): return not main.masmorra.dentro(p.global_position) and not main.masmorra.aberta(), 10.0), "anoitecer fecha a Fenda e tira o convidado")

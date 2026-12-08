@@ -50,7 +50,7 @@ const TAMANHOS := {
 	"grande": {"guardas": Vector2i(10, 18), "raio": 11.0},
 }
 const GRANDE_SINO := Vector2i(10, 13)
-const ELITE_ACAMPAMENTO := "bruto_elite"
+const ELITE_ACAMPAMENTO := "capitao"
 ## Tipos de acampamento que cada terra sorteia (o primeiro da lista, o da terra, aparece sempre).
 const TIPOS_DA_TERRA := {
 	"sino": ["saqueadores", "forte", "toca", "circulo"],
@@ -843,9 +843,13 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			var postes := int(TAU * raio / 2.6)
 			for i in postes:
 				var a := TAU * i / float(postes)
-				if absf(angle_difference(a, 0.0)) < 0.35:
-					continue  # entrada
+				if absf(angle_difference(a, 0.0)) < 0.5:
+					continue  # entrada (o portão do forte)
 				Tripo.peca(raiz, "acp_palicada", 1.5, Vector3(cos(a), 0, sin(a)) * raio, -a + PI / 2.0, 1200)
+			# portão de paliçada aberto e torres de vigia dos dois lados, por dentro
+			Tripo.objeto(raiz, "acp_forte_portao", Vector3(raio * 1.05, 0, 0), PI / 2.0, 4000).position += Vector3(raio, 0, 0)
+			for lado in [-1.0, 1.0]:
+				Tripo.peca(raiz, "acp_torre", 5.0 + n_tam * 0.5, Vector3(cos(0.95 * lado), 0, sin(0.95 * lado)) * (raio - 1.6), -PI / 2.0, 3000)
 			_fogueira(raiz, Color(1.0, 0.5, 0.15))
 			Tripo.peca(raiz, "acp_estandarte", 3.2, Vector3(0, 0, -3.0), 0.0)
 			# o totem da terra guarda a entrada
@@ -1008,8 +1012,7 @@ func _peca(id: String, i: int, pos: Vector3) -> Ponto:
 	n.set_meta("i", i)
 	n.hit_radius = 1.4
 	var cor: Color = ARTEFATOS[id]["cor"]
-	var pedra := Modelos.add(n, "natureza/stone_smallFlatA", 2.0)
-	Modelos.tingir(pedra, Color(0.6, 0.56, 0.52))
+	Tripo.objeto(n, "rel_laje_a", Vector3(1.7, 0, 0), 0.0, 1500)
 	# a peça do artefato (Tripo) flutua sobre a pedra
 	var lasca := Tripo.peca(n, "art_peca_" + id, 0.45, Vector3(0, 0.75, 0), 0.6)
 	lasca.rotation.x = 0.25
@@ -1032,12 +1035,13 @@ func _portal(id: String, pos: Vector3) -> Ponto:
 	n.hit_radius = 3.2
 	n.rotation.y = Util.yaw_for(Vector3(-pos.x, 0, -pos.z).normalized())
 	Util.mesh(n, Util.cyl(4.2, 4.6, 0.3, 24), Color(0.4, 0.36, 0.34), Vector3(0, 0.05, 0))
-	var arco := Modelos.add(n, "natureza/statue_ring", 3.4, Vector3(0, 0.2, 0))
-	Modelos.tingir(arco, Color(0.6, 0.55, 0.52))
+	# portal do Tripo: o arco olha para +Z (para os encaixes); o bloco é fundo, então vai um pouco para trás
+	Tripo.objeto(n, "are_portal", Vector3(0, 5.0, 0), 0.0, 8000).position += Vector3(0, 0, -1.7)
 	var cor: Color = ARTEFATOS[id]["cor"]
-	var veu := Util.mesh(n, Util.cyl(1.5, 1.5, 0.08, 24), cor, Vector3(0, 2.4, 0), 2.5)
+	var veu := Util.mesh(n, Util.cyl(1.05, 1.05, 0.08, 24), cor, Vector3(0, 1.75, 1.25), 2.5)
 	veu.name = "Veu"
 	veu.rotation.x = PI / 2.0
+	veu.scale = Vector3(1.0, 1.0, 1.45)
 	var luz := OmniLight3D.new()
 	luz.name = "Luz"
 	luz.light_color = cor
@@ -1072,8 +1076,10 @@ func _montar_arena(id: String, d: Dictionary) -> void:
 	Util.mesh(chao, Util.cyl(ARENA_RAIO + 2.0, ARENA_RAIO + 2.0, 0.1, 48), Color(0.36, 0.32, 0.3), Vector3(0, -0.05, 0))
 	var cor: Color = ARTEFATOS[id]["cor"]
 	# runa no meio, no tom do artefato
-	Util.mesh(chao, Util.cyl(6.0, 6.0, 0.04, 40), cor.darkened(0.55), Vector3(0, 0.02, 0))
-	Util.mesh(chao, Util.cyl(5.2, 5.2, 0.05, 40), Color(0.3, 0.27, 0.26), Vector3(0, 0.03, 0))
+	# chão da Arena do Tripo (laje redonda com a runa no meio), tingido de leve pela cor do artefato
+	var piso := Tripo.objeto(chao, "are_piso", Vector3(ARENA_RAIO * 2.0 + 1.0, 0.12, ARENA_RAIO * 2.0 + 1.0))
+	piso.position.y += 0.01  # um pouco acima dos discos do chão, senão eles aparecem pelas frestas
+	Modelos.tingir(piso, Color.WHITE.lerp(cor, 0.18))
 	# colunas em volta, tochas e uma parede invisível
 	for i in 16:
 		var a := TAU * i / 16.0
@@ -1110,7 +1116,7 @@ func _montar_arena(id: String, d: Dictionary) -> void:
 	main.add_child(s)
 	s.global_position = c + Vector3(0, 0, ARENA_RAIO - 1.5)
 	for lado in [-1.0, 1.0]:
-		Modelos.add(s, "natureza/rock_tallC", 2.4, Vector3(1.7 * lado, 0, 0), lado * 0.6)
+		Tripo.objeto(s, "ru_rocha_caverna", Vector3(0, 2.8, 0), lado * 0.6 + (PI if lado < 0.0 else 0.0), 4000).position += Vector3(1.8 * lado, 0, 0)
 	var veu := Util.mesh(s, Util.cyl(1.1, 1.1, 0.1, 24), cor, Vector3(0, 1.4, 0), 2.0)
 	veu.rotation.x = PI / 2.0
 	veu.scale = Vector3(1.0, 1.0, 1.5)

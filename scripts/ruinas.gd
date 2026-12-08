@@ -59,8 +59,20 @@ func _montar(id: String) -> void:
 		# a raiz é assentada no relevo pelo main depois; cada coluna corrige o desnível até ela
 		pe.position = Vector3(onde.x - c.x, main.altura(onde) - main.altura(c) - 0.2, onde.z - c.z)
 		Tripo.objeto(pe, "nat_coluna", Vector3(1.6, 4.2 * alto, 1.6), a, 1500)
-	var laje := Modelos.add(raiz, "sobrevivencia/rock-flat", 3.5, Vector3(0, -0.1, 0))
-	Modelos.tingir(laje, Color(0.8, 0.78, 0.76))
+	Tripo.objeto(raiz, "rel_laje_a", Vector3(4.2, 0.4, 4.2), 0.0, 3000).position.y -= 0.25
+	if id == "cinzas":
+		# a forja soterrada da vila que existia ali, meio enterrada na cinza, atrás do relicário
+		var fo := Node3D.new()
+		raiz.add_child(fo)
+		var onde_f := c + Vector3(0, 0, -6.0)
+		fo.position = Vector3(0, main.altura(onde_f) - main.altura(c) - 0.3, -6.0)
+		Tripo.objeto(fo, "ru_forja_soterrada", Vector3(0, 3.4, 0), 0.0, 6000)
+		var brasa := OmniLight3D.new()
+		brasa.light_color = Color(1.0, 0.5, 0.2)
+		brasa.light_energy = 1.6
+		brasa.omni_range = 6.0
+		brasa.position = Vector3(0, 1.2, 1.2)
+		fo.add_child(brasa)
 	var lumes: Array = []
 	for i in 3:
 		var a := TAU * i / 3.0 + PI / 2.0

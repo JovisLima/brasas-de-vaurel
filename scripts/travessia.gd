@@ -315,6 +315,10 @@ func _atualizar() -> void:
 
 # ---------------------------------------------------------------- montagem
 
+## Altura do tablado do cais do Tripo, em fração da altura do modelo (o resto são as estacas).
+const CAIS_TABUA := 0.62
+
+
 ## Cais de tábuas que entra na água, com postes e a balsa amarrada (inteira ou furada).
 func _cais(id: String, tipo: String, pos: Vector3, para_agua: Vector3, c: Dictionary) -> Node3D:
 	var n := Ponto.new()
@@ -329,10 +333,9 @@ func _cais(id: String, tipo: String, pos: Vector3, para_agua: Vector3, c: Dictio
 	n.rotation.y = Util.yaw_for(para_agua)
 	var nivel: float = RelevoScript.MAR_NIVEL - pos.y
 	# tábuas: do chão até 7 m água adentro (no local, -Z é para a água)
-	Util.mesh(n, Util.box(Vector3(2.6, 0.16, 8.0)), MADEIRA, Vector3(0, nivel + 0.7, -3.0))
-	for z in [-1.0, -4.0, -7.0]:
-		for x in [-1.2, 1.2]:
-			Util.mesh(n, Util.cyl(0.12, 0.14, 4.0, 6), MADEIRA * 0.8, Vector3(x, nivel + 1.0, z))
+	# cais do Tripo (a ponta com o lampião vai para a água); as estacas afundam no mar
+	var cais := Tripo.objeto(n, "trv_cais", Vector3(0, 0, 8.4), 0.0, 4000)
+	cais.position += Vector3(0, nivel + 0.78 - float(cais.get_meta("altura")) * CAIS_TABUA, -3.0)
 	# balsa
 	var barco := Node3D.new()
 	n.add_child(barco)

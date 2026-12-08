@@ -7,7 +7,8 @@
 //   modo 4 = caranguejo-ermitão (Carapaçu): oito patas em onda, duas garras na frente e a torre-concha
 //            que balança por cima. "rachada" acende veios na torre;
 //   modo 5 = bolha que pula (Lodinho): o corpo amassa e estica no script, aqui só os bracinhos;
-//   modo 6 = Tecelão: patas de aranha embaixo (como o modo 1) e braços em cima.
+//   modo 6 = Tecelão: patas de aranha embaixo (como o modo 1) e braços em cima;
+//   modo 7 = quatro patas (fauna, Brasalisco): pares em diagonal, cabeça que balança e rabo que abana.
 // "furia" (fase 2 dos colossos) aviva o que brilha.
 // "eixo_braco" 0 = braço vai para a frente e para trás; 1 = abre para o lado (asas).
 // O arquivo olha para +Z, com os pés em y = 0 e tamanho 1 na maior medida.
@@ -119,8 +120,27 @@ void vertex() {
 		v.y += max(-golpe, 0.0) * 0.12 * frente;
 		v.z += golpe * 0.08 * frente;
 		mascara.y = pata;
+	} else if (modo == 7) {
+		// quatro patas: os pares em diagonal pisam juntos (frente-esquerda com trás-direita);
+		// casco.y = z do meio do corpo (separa patas da frente e de trás)
+		float pata = smoothstep(pata_y, pata_y * 0.55, v.y);
+		float frente = v.z > casco.y ? 1.0 : 0.0;
+		float grupo = mod(frente + (lado > 0.0 ? 1.0 : 0.0), 2.0);
+		float ph = t * ritmo * 1.6 + grupo * PI;
+		float ponta = pata * smoothstep(pata_y, 0.0, v.y);
+		v.z += cos(ph) * passo * 0.1 * ponta * andar;
+		v.y += max(sin(ph), 0.0) * passo * 0.06 * ponta * andar;
+		// cabeça (à frente de garra_z): balança no trote, cheira o chão parada, investe no golpe
+		float cab = smoothstep(garra_z, garra_z + 0.1, v.z) * (1.0 - pata);
+		v.y += (sin(t * ritmo * 3.2) * 0.012 * andar + (sin(t * 0.7) - 0.6) * 0.02 * (1.0 - andar)) * cab;
+		v.y -= max(golpe, 0.0) * 0.04 * cab - max(-golpe, 0.0) * 0.03 * cab;
+		v.z += golpe * 0.07 * cab;
+		// rabo (atrás de -garra_z): abana
+		float rabo = smoothstep(-garra_z, -garra_z - 0.1, v.z) * (1.0 - pata);
+		v.x += sin(t * ritmo * 1.6 + 1.0) * 0.03 * rabo * smoothstep(-garra_z, -0.5, v.z) * (0.4 + andar);
+		mascara = vec3(cab, pata, rabo);
 	}
-	if (modo != 1 && modo != 4) {
+	if (modo != 1 && modo != 4 && modo != 7) {
 		// braços ou asas
 		float braco = smoothstep(braco_x0, braco_x1, ax) * smoothstep(braco_y - 0.04, braco_y + 0.04, v.y);
 		vec3 piv = vec3(lado * ombro.x, ombro.y, 0.0);
