@@ -301,7 +301,9 @@ func _physics_process(delta: float) -> void:
 	if is_guard and bicho == "" and not _alive(target) and windup_left <= 0.0 and knockback == Vector3.ZERO and health >= max_health:
 		var em_casa := global_position - home
 		em_casa.y = 0.0
-		if em_casa.length() <= 1.5 and is_on_floor():
+		# longe de todos ele anda sem física (_mover) e is_on_floor() nunca fica verdadeiro: sem isso o
+		# guarda longe nunca dormia
+		if em_casa.length() <= 1.5 and (is_on_floor() or not _perto_de_alguem):
 			if not _dormindo:
 				_dormindo = true
 				Modelos.tocar_monstro(modelo, "parado")
