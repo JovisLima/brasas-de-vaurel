@@ -293,6 +293,8 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 			g.scale = Vector3.ONE * ARMADURA_TRIPO["tronco"]
 		for g in [omb_e, omb_d]:
 			g.scale = Vector3.ONE * ARMADURA_TRIPO["ombro"]
+		if _kit_tripo(modelo, id, feitas):
+			return feitas
 	match id:
 		"gibao_casca":
 			Util.mesh(peito, Util.box(Vector3(0.4, 0.34, 0.27)), Color(0.46, 0.31, 0.18), Vector3(0, 0.07, 0.0))
@@ -371,6 +373,96 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 				_brilho(o, Util.sphere(0.05), Color(1.0, 0.5, 0.15), Vector3(0, 0.15, 0), 3.0)
 			faiscas(costas, Vector3(0, 0.1, -0.1), Color(1.0, 0.55, 0.2), 0.3, 10)
 	return feitas
+
+
+## Armaduras do Tripo feitas de um kit: um .glb (assets/modelos/tripo/kit_<id>.glb) com um nó por peça,
+## separado das peças soltas que o Tripo gerou numa imagem só. Peças com "par" vêm só do lado esquerdo
+## e o lado direito é o espelho. Medidas em metros para um corpo de ombros com KIT_OMBROS de largura,
+## nos eixos do modelo em descanso (+X esquerda, +Y cima, +Z frente), a partir do osso:
+## "de"/"ate"/"t": a peça fica entre dois ossos (t = 0 no primeiro, 1 no segundo); "pos" soma a isso;
+## "tam" é a maior medida da peça (segue a largura dos ombros, menos com "fixo"); "giro" em graus; "alinhar" deita o +Y da peça ao longo de de -> ate (invertido).
+const KIT_OMBROS := 0.54
+const KIT_TRIPO := {
+	"couraca_ferro": {
+		"elmo": {"de": "Head", "ate": "Head", "t": 0.0, "pos": Vector3(0, 0.0, 0.01), "tam": 0.45, "fixo": true},
+		"peitoral": {"de": "Spine1", "ate": "Neck", "t": 0.4, "pos": Vector3(0, 0.0, 0.03), "tam": 0.74},
+		"cinto": {"de": "Hips", "ate": "Spine", "t": 0.0, "pos": Vector3(0, 0.02, 0.0), "tam": 0.6},
+		"ombreira": {"de": "LeftArm", "ate": "LeftForeArm", "t": 0.0, "pos": Vector3(0.04, 0.07, 0.0), "tam": 0.38, "par": true},
+		"luva": {"de": "LeftHand", "ate": "LeftHandMiddle1", "t": 0.0, "pos": Vector3(0, 0.0, 0), "tam": 0.42, "alinhar": true, "giro": Vector3(0, -90, 0), "par": true},
+		"bota": {"de": "LeftFoot", "ate": "LeftFoot", "t": 0.0, "pos": Vector3(0, 0.06, 0.05), "tam": 0.38, "giro": Vector3(0, 180, 0), "par": true},
+	},
+}
+
+
+## Veste a armadura `id` com as peças do kit, se o personagem for do Tripo e o kit existir.
+static func _kit_tripo(modelo: Node3D, id: String, feitas: Array) -> bool:
+	var arquivo := Tripo.RAIZ + "tripo/kit_%s.glb" % id
+	if not KIT_TRIPO.has(id) or not ResourceLoader.exists(arquivo):
+		return false
+	var achados := modelo.find_children("*", "Skeleton3D", true, false)
+	if achados.is_empty():
+		return false
+	var sk: Skeleton3D = achados[0]
+	var pre := _prefixo_tripo(sk)
+	var giro_sk := _giro_esqueleto(modelo, sk)
+	var esc := modelo.scale.x
+	var n: Node = sk
+	while n != null and n != modelo:
+		if n is Node3D:
+			esc *= (n as Node3D).scale.x
+		n = n.get_parent()
+	# posição de descanso de um osso, em metros e nos eixos do modelo
+	var em := func(osso: String) -> Vector3:
+		var i := sk.find_bone(pre + osso)
+		return giro_sk * sk.get_bone_global_rest(i).origin * esc if i >= 0 else Vector3.ZERO
+	var ombros: float = (em.call("LeftArm") - em.call("RightArm")).length()
+	var k := ombros / KIT_OMBROS if ombros > 0.05 else 1.0
+	var kit: Node3D = load(arquivo).instantiate()
+	for nome in KIT_TRIPO[id]:
+		var d: Dictionary = KIT_TRIPO[id][nome]
+		var fonte := Modelos.malha(kit.find_child(nome, true, false))
+		if fonte == null:
+			continue
+		var de := String(d["de"])
+		var ate := String(d["ate"])
+		if sk.find_bone(pre + de) < 0:
+			continue
+		# onde a peça fica no corpo todo (lado esquerdo), em metros nos eixos do modelo
+		var p0: Vector3 = em.call(de)
+		var p1: Vector3 = em.call(ate) if sk.find_bone(pre + ate) >= 0 else p0
+		var maior := fonte.mesh.get_aabb().size
+		var kk := 1.0 if d.get("fixo", false) else k  # cabeças são parecidas em todos; o tronco muda muito
+		var s := float(d["tam"]) * kk / maxf(maxf(maior.x, maior.y), maxf(maior.z, 0.001))
+		var base := Basis.IDENTITY
+		if d.get("alinhar", false) and (p1 - p0).length() > 0.001:
+			base = Basis(Quaternion(Vector3.UP, (p0 - p1).normalized()))
+		var gi: Vector3 = d.get("giro", Vector3.ZERO)
+		base = base * Basis.from_euler(gi * PI / 180.0)
+		var no_corpo := Transform3D(base.scaled_local(Vector3.ONE * s), p0 + (p1 - p0) * float(d["t"]) + (d["pos"] as Vector3) * kk)
+		var lados := [de, de.replace("Left", "Right")] if d.get("par", false) else [de]
+		for osso in lados:
+			if sk.find_bone(pre + osso) < 0:
+				continue
+			var espelho: bool = osso != de
+			var g := _grupo(modelo, osso, feitas)
+			if not (osso in ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head"]):
+				# o anexo dos membros vem nos eixos do osso: passa para os eixos do modelo em descanso
+				g.basis = (giro_sk * sk.get_bone_global_rest(sk.find_bone(pre + osso)).basis).orthonormalized().inverse()
+			var t := no_corpo
+			if espelho:
+				t = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO) * t
+			var mi := MeshInstance3D.new()
+			mi.mesh = fonte.mesh
+			var mat := fonte.get_active_material(0)
+			if mat is StandardMaterial3D:
+				var m := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+				m.roughness = 0.85
+				mi.material_override = m
+			mi.transform = Transform3D(Basis.IDENTITY, -em.call(osso)) * t
+			mi.name = nome + ("_d" if espelho else "")
+			g.add_child(mi)
+	kit.free()
+	return true
 
 
 ## Capa cosmética (Game.CAPAS) presa às costas. Devolve os nós feitos (para apagar na troca).
