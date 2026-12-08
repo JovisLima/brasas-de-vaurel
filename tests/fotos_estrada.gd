@@ -99,7 +99,7 @@ func _run() -> void:
 				break
 			k += 0.05
 	if main.get("estradas") != null:
-		print("estradas: %.0f m, %d triângulos" % [main.estradas.metros, main.estradas.triangulos])
+		print("estradas: %.0f m, %d triângulos, %d peças do Tripo" % [main.estradas.metros, main.estradas.triangulos, main.estradas.contagem])
 	# a saída da vila: onde a ponte de pedra acaba e a estrada começa
 	var t0: Dictionary = main.relevo._trilhas[0]
 	var f0: Vector3 = (t0["ate"] - t0["de"])
