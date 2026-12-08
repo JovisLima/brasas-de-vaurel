@@ -26,13 +26,20 @@ jb = io.BytesIO(); img.save(jb, 'JPEG', quality=88); jpg = jb.getvalue()
 t = trimesh.Trimesh(P.copy(), F.copy(), process=False); t.merge_vertices(digits_vertex=4)
 lab = connected_component_labels(t.face_adjacency, node_count=len(F))
 NOMES = {('cima',0):'elmo',('cima',1):'peitoral',('cima',2):'ombreira',('baixo',0):'luva',('baixo',1):'cinto',('baixo',2):'bota'}
-pecas = []
+# agrupa as ilhas pela casa da grade (uma peça pode vir em mais de uma ilha, como frente e costas do peitoral)
+ymeio = (P[:, 1].min() + P[:, 1].max()) / 2
+grupos = {}
 for l in np.unique(lab):
-    f = F[lab == l]; c = P[f].reshape(-1, 3).mean(0)
-    nome = NOMES[('cima' if c[1] > 0.26 else 'baixo', 0 if c[0] < -0.2 else (2 if c[0] > 0.2 else 1))]
+    c = P[F[lab == l]].reshape(-1, 3).mean(0)
+    nome = NOMES[('cima' if c[1] > ymeio else 'baixo', 0 if c[0] < -0.2 else (2 if c[0] > 0.2 else 1))]
+    grupos.setdefault(nome, []).append(l)
+pecas = []
+for nome, ls in grupos.items():
+    f = F[np.isin(lab, ls)]
     vs, inv = np.unique(f.ravel(), return_inverse=True)
     p = P[vs].astype(np.float32); p = p - (p.min(0) + p.max(0)) / 2
     pecas.append((nome, p, N[vs].astype(np.float32), UV[vs].astype(np.float32), inv.reshape(-1, 3).astype(np.uint32)))
+assert len(pecas) == 6, 'esperava 6 peças, achei %d: %s' % (len(pecas), sorted(grupos))
 pecas.sort(key=lambda x: x[0])
 buf = bytearray(); bvs = []; accs = []; meshes = []; nodes = []
 def add(arr, target, tipo, comp, mm=False):

@@ -54,7 +54,7 @@ func _run(arm: String, ofc: String) -> void:
 	await foto("pecas_costas", Vector3(0, 0, 0), Vector3(0, 0.25, -3.8))
 	kit.queue_free()
 	# 2) no corpo: sem armadura e com a armadura, de vários lados
-	for vestido in [false, true]:
+	for vestido in ([true] if OS.get_environment("SO_COM") != "" else [false, true]):
 		var palco := Node3D.new()
 		add_child(palco)
 		var corpo := Tripo.personagem(palco, "ofc_" + ofc, 1.85)
@@ -70,6 +70,8 @@ func _run(arm: String, ofc: String) -> void:
 		await foto(pre + "lado", meio, Vector3(5.2, 0.3, 0))
 		await foto(pre + "costas", meio, Vector3(0, 0.3, 5.2))
 		await foto(pre + "jogo", meio, Vector3(0, 5.5, -3.5))
+		await foto(pre + "maos", Vector3(0, 0.8, 0), Vector3(0, 0.1, -2.2))
+		await foto(pre + "maos_lado", Vector3(0.3, 0.8, 0), Vector3(2.2, 0.1, -0.8))
 		palco.queue_free()
 		await get_tree().process_frame
 	get_tree().quit()
