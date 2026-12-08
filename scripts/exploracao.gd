@@ -9,6 +9,7 @@
 ##   colosso mais fraco quando ele subir à noite.
 ## - De 4 a 6 acampamentos de monstros (um grande, dois médios, o resto pequenos), cada um de um tipo
 ##   (saqueadores, toca, forte, círculo de pedras e os da terra: brasa, lodo, gelo), que voltam a cada amanhecer.
+##   Grande: 10 a 18 guardas e um elite; médio: 8 e um elite; pequeno: 4 e um elite (ver TAMANHOS).
 ## O estado fica em Game.unlocks ("pilar:<terra>:<i>", "peca:<terra>:<i>", "encaixe:<terra>:<i>",
 ## "arena:<terra>"), que já vai no salvamento e na rede. Quem decide é o anfitrião (ou o jogo solo).
 extends Node
@@ -28,38 +29,28 @@ const ARTEFATOS := {
 	"charco": {"nome": "Cálice do Lodo", "do": "do Cálice do Lodo", "peca": "Caco do Cálice", "cor": Color(0.6, 0.85, 0.4)},
 }
 const CUSTO_PILAR := {"brasa": 2}
-## Tipos de acampamento: nome (no minimapa e no bestiário de lugares) e os guardas de cada tamanho.
+## Tipos de acampamento: nome (no minimapa e no bestiário de lugares) e a tropa de cada um. Os guardas
+## comuns saem da "tropa" em ordem (repetindo do começo quando acaba), e todo acampamento tem um elite.
 ## Cada um tem um visual próprio em _montar_acampamento.
 const ACAMPAMENTOS := {
-	"saqueadores": {"nome": "Acampamento de Saqueadores",
-		"pequeno": ["enfumado", "rastejante"],
-		"medio": ["enfumado", "cuspidor", "bruto", "rastejante"],
-		"grande": ["bruto", "cuspidor", "cuspidor", "enfumado", "rastejante", "bruto_elite"]},
-	"toca": {"nome": "Toca dos Rastejantes",
-		"pequeno": ["rastejante", "rastejante", "rastejante"],
-		"medio": ["rastejante", "rastejante", "rastejante", "cuspidor", "rastejante"],
-		"grande": ["rastejante", "rastejante", "rastejante", "rastejante", "cuspidor", "bruto_elite"]},
-	"forte": {"nome": "Forte de Paliçada",
-		"pequeno": ["bruto", "enfumado"],
-		"medio": ["bruto", "bruto", "enfumado", "cuspidor"],
-		"grande": ["bruto", "bruto", "enfumado", "enfumado", "cuspidor", "bruto_elite"]},
-	"circulo": {"nome": "Círculo de Névoa",
-		"pequeno": ["vulto", "cuspidor"],
-		"medio": ["vulto", "vulto", "cuspidor", "enfumado"],
-		"grande": ["vulto", "vulto", "cuspidor", "cuspidor", "enfumado", "bruto_elite"]},
-	"brasa": {"nome": "Fogueira dos Pavios",
-		"pequeno": ["pavio", "pavio"],
-		"medio": ["pavio", "pavio", "pavio", "bruto"],
-		"grande": ["pavio", "pavio", "pavio", "bruto", "cuspidor", "bruto_elite"]},
-	"lodo": {"nome": "Poça do Lodo",
-		"pequeno": ["lodinho", "rastejante"],
-		"medio": ["lodinho", "lodinho", "rastejante", "cuspidor"],
-		"grande": ["lodinho", "lodinho", "lodinho", "rastejante", "cuspidor", "bruto_elite"]},
-	"gelo": {"nome": "Abrigo da Geada",
-		"pequeno": ["cuspidor", "enfumado"],
-		"medio": ["cuspidor", "cuspidor", "bruto", "enfumado"],
-		"grande": ["bruto", "bruto", "cuspidor", "cuspidor", "vulto", "bruto_elite"]},
+	"saqueadores": {"nome": "Acampamento de Saqueadores", "tropa": ["enfumado", "rastejante", "cuspidor", "enfumado", "bruto", "rastejante"]},
+	"toca": {"nome": "Toca dos Rastejantes", "tropa": ["rastejante", "rastejante", "rastejante", "cuspidor"]},
+	"forte": {"nome": "Forte de Paliçada", "tropa": ["bruto", "enfumado", "enfumado", "cuspidor"]},
+	"circulo": {"nome": "Círculo de Névoa", "tropa": ["vulto", "vulto", "cuspidor", "enfumado"]},
+	"brasa": {"nome": "Fogueira dos Pavios", "tropa": ["pavio", "pavio", "pavio", "bruto", "cuspidor"]},
+	"lodo": {"nome": "Poça do Lodo", "tropa": ["lodinho", "lodinho", "rastejante", "lodinho", "cuspidor"]},
+	"gelo": {"nome": "Abrigo da Geada", "tropa": ["cuspidor", "bruto", "enfumado", "cuspidor", "vulto"]},
 }
+## Tamanhos: quantos guardas comuns (sorteado entre os dois números, fixo pela semente do mundo) e até
+## onde eles se espalham. Além deles, todo acampamento tem um elite. Na Terra do Sino, a primeira e mais
+## perto da vila, o grande fica no lado de baixo (GRANDE_SINO).
+const TAMANHOS := {
+	"pequeno": {"guardas": Vector2i(4, 4), "raio": 6.0},
+	"medio": {"guardas": Vector2i(8, 8), "raio": 8.5},
+	"grande": {"guardas": Vector2i(10, 18), "raio": 11.0},
+}
+const GRANDE_SINO := Vector2i(10, 13)
+const ELITE_ACAMPAMENTO := "bruto_elite"
 ## Tipos de acampamento que cada terra sorteia (o primeiro da lista, o da terra, aparece sempre).
 const TIPOS_DA_TERRA := {
 	"sino": ["saqueadores", "forte", "toca", "circulo"],
@@ -142,7 +133,11 @@ func montar() -> void:
 			var tipo: String = tipos[ci % tipos.size()]
 			var pos := _sortear(terra, rng, usados, 40.0)
 			if pos != Vector3.INF:
-				d["acampamentos"].append({"pos": pos, "tamanho": tam, "tipo": tipo})
+				# quantos guardas: rng próprio, para não mudar o resto do sorteio do mundo
+				var rng_n := RandomNumberGenerator.new()
+				rng_n.seed = hash("%d:%s:guardas:%d" % [main.semente, id, ci])
+				var faixa: Vector2i = GRANDE_SINO if tam == "grande" and id == "sino" else TAMANHOS[tam]["guardas"]
+				d["acampamentos"].append({"pos": pos, "tamanho": tam, "tipo": tipo, "n": rng_n.randi_range(faixa.x, faixa.y)})
 				_montar_acampamento(id, pos, tam, rng, tipo)
 		for i in 3:
 			var pos: Vector3
@@ -723,15 +718,36 @@ func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 			for g in main.guards:
 				if g["area"] is String and g["area"] == chave and is_instance_valid(g["no"]):
 					tem += 1
-			var lista: Array = ACAMPAMENTOS[c.get("tipo", "saqueadores")][c["tamanho"]]
+			var lista := guardas_do_acampamento(c)
+			var raio: float = TAMANHOS[c["tamanho"]]["raio"]
 			for j in range(tem, lista.size()):
-				var a := rng.randf() * TAU
-				var pos: Vector3 = c["pos"] + Vector3(cos(a), 0, sin(a)) * rng.randf_range(2.5, 7.0)
+				var a := TAU * j / float(lista.size()) + rng.randf_range(-0.3, 0.3)
+				# o elite fica perto do meio; os outros em volta, do anel de dentro ao de fora
+				var r := rng.randf_range(2.5, 3.5) if lista[j] == ELITE_ACAMPAMENTO else rng.randf_range(3.0, raio)
+				var pos: Vector3 = c["pos"] + Vector3(cos(a), 0, sin(a)) * r
+				# acampamento na beira de um paredão: chega o guarda para dentro até achar chão no nível do meio
+				var y0: float = main.altura(c["pos"])
+				for t in 4:
+					if absf(main.altura(pos) - y0) < 2.0 and main.relevo.inclinacao(pos) < 0.45:
+						break
+					r *= 0.6
+					pos = c["pos"] + Vector3(cos(a), 0, sin(a)) * r
 				pos.y = main.altura(pos) + 0.3
 				var e = main._make_enemy(lista[j], pos)
 				e.is_guard = true
 				e.home = pos
 				main.guards.append({"area": chave, "tipo": lista[j], "no": e})
+
+
+## Guardas de um acampamento: os comuns da tropa do tipo e, por último, o elite.
+func guardas_do_acampamento(c: Dictionary) -> Array:
+	var tropa: Array = ACAMPAMENTOS[c.get("tipo", "saqueadores")]["tropa"]
+	var n: int = int(c.get("n", TAMANHOS[c["tamanho"]]["guardas"].x))
+	var lista: Array = []
+	for j in n:
+		lista.append(tropa[j % tropa.size()])
+	lista.append(ELITE_ACAMPAMENTO)
+	return lista
 
 
 # ---------------------------------------------------------------- montagem
@@ -908,6 +924,12 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 				for i in 4:
 					var a := TAU * i / 4.0 + 0.3
 					Modelos.add(raiz, "natureza/fence_simple", 2.5, Vector3(cos(a), 0, sin(a)) * 11.0, -a)
+	# o grande se abre mais (cabem até 19 guardas) e o pequeno fica mais junto
+	var abre: float = {"pequeno": 0.85, "medio": 1.0, "grande": 1.3}[tam]
+	for c in raiz.get_children():
+		if c is Node3D and (c as Node3D).position.length() > 1.5:
+			var q: Vector3 = (c as Node3D).position
+			(c as Node3D).position = Vector3(q.x * abre, q.y, q.z * abre)
 	# tudo que foi posto fora do centro acompanha o relevo
 	for c in raiz.get_children():
 		if c is Node3D and (c as Node3D).position.length() > 1.5:
