@@ -344,6 +344,12 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 		for g in [omb_e, omb_d]:
 			g.scale = Vector3.ONE * ARMADURA_TRIPO["ombro"]
 		if _kit_tripo(modelo, id, feitas):
+			# as raras ainda soltam faíscas da cor delas
+			match id:
+				"armadura_eco":
+					faiscas(costas, Vector3(0, 0.1, -0.1), Color(0.8, 0.6, 1.0), 0.3, 8)
+				"couraca_brasa":
+					faiscas(costas, Vector3(0, 0.1, -0.1), Color(1.0, 0.55, 0.2), 0.3, 10)
 			return feitas
 	match id:
 		"gibao_casca":
@@ -430,6 +436,7 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 ## e o lado direito é o espelho. Basta pôr o arquivo: vale KIT_PADRAO, ou KIT_TRIPO[id] se existir. Medidas em metros para um corpo de ombros com KIT_OMBROS de largura,
 ## nos eixos do modelo em descanso (+X esquerda, +Y cima, +Z frente), a partir do osso:
 ## "de"/"ate"/"t": a peça fica entre dois ossos (t = 0 no primeiro, 1 no segundo); "pos" soma a isso;
+## "trocar": a peça do kit é a do lado direito (o Tripo desenha a luva direita); "dedos"/"palma": ver KIT_TRIPO;
 ## "tam" é a maior medida da peça (segue a largura dos ombros, menos com "fixo"); "giro" em graus; "alinhar" deita o +Y da peça ao longo de de -> ate (invertido).
 const KIT_OMBROS := 0.54
 ## Medidas de todo kit no formato padrão (6 peças); KIT_TRIPO troca as de uma armadura que precise.
@@ -438,10 +445,23 @@ const KIT_PADRAO := {
 	"peitoral": {"de": "Spine1", "ate": "Neck", "t": 0.4, "pos": Vector3(0, 0.0, 0.03), "tam": 0.74},
 	"cinto": {"de": "Hips", "ate": "Spine", "t": 0.0, "pos": Vector3(0, 0.02, 0.0), "tam": 0.6},
 	"ombreira": {"de": "LeftArm", "ate": "LeftForeArm", "t": 0.0, "pos": Vector3(0.04, 0.07, 0.0), "tam": 0.38, "par": true},
-	"luva": {"de": "LeftHand", "ate": "LeftHandMiddle1", "t": 0.0, "pos": Vector3(0, 0.0, 0), "tam": 0.42, "alinhar": true, "giro": Vector3(0, -90, 0), "par": true},
+	"luva": {"de": "LeftHand", "ate": "LeftHandMiddle1", "t": 1.3, "pos": Vector3(-0.03, 0, 0), "tam": 0.44, "alinhar": true, "par": true, "trocar": true,
+		"dedos": Vector3(0, -0.71, 0.7), "palma": Vector3(0, -0.7, -0.71)},
 	"bota": {"de": "LeftFoot", "ate": "LeftFoot", "t": 0.0, "pos": Vector3(0, 0.06, 0.05), "tam": 0.38, "giro": Vector3(0, 180, 0), "par": true},
 }
-const KIT_TRIPO := {}
+## Trocas por armadura (só o que muda em relação ao KIT_PADRAO). Cada kit traz a luva numa pose:
+## "dedos" e "palma" dizem para onde apontam no arquivo, e a luva é girada para ficar de dedos para baixo
+## e palma virada para a coxa.
+const KIT_TRIPO := {
+	"gibao_casca": {"luva": {"dedos": Vector3(-0.42, 0, 0.91), "palma": Vector3(0, -1, 0)}},
+	"gibao_la": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, 1)}},
+	"couraca_pedra": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}},
+	"capa_charco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, 1)}, "peitoral": {"tam": 0.95}},
+	"manto_sal": {"luva": {"dedos": Vector3(0, 1, -1), "palma": Vector3(0, -1, -1)}, "peitoral": {"tam": 0.9}},
+	"armadura_eco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}},
+	"carapaca": {"luva": {"dedos": Vector3(0, -0.53, 0.85), "palma": Vector3(0, -0.85, -0.53)}},
+	"couraca_brasa": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}},
+}
 
 
 ## Veste a armadura `id` com as peças do kit, se o personagem for do Tripo e o kit existir.
@@ -468,9 +488,9 @@ static func _kit_tripo(modelo: Node3D, id: String, feitas: Array) -> bool:
 	var ombros: float = (em.call("LeftArm") - em.call("RightArm")).length()
 	var k := ombros / KIT_OMBROS if ombros > 0.05 else 1.0
 	var kit: Node3D = load(arquivo).instantiate()
-	var tabela: Dictionary = KIT_TRIPO.get(id, KIT_PADRAO)
-	for nome in tabela:
-		var d: Dictionary = tabela[nome]
+	var trocas: Dictionary = KIT_TRIPO.get(id, {})
+	for nome in KIT_PADRAO:
+		var d: Dictionary = (KIT_PADRAO[nome] as Dictionary).merged(trocas.get(nome, {}), true)
 		var fonte := Modelos.malha(kit.find_child(nome, true, false))
 		if fonte == null:
 			continue
@@ -490,6 +510,18 @@ static func _kit_tripo(modelo: Node3D, id: String, feitas: Array) -> bool:
 		var gi: Vector3 = d.get("giro", Vector3.ZERO)
 		base = base * Basis.from_euler(gi * PI / 180.0)
 		var no_corpo := Transform3D(base.scaled_local(Vector3.ONE * s), p0 + (p1 - p0) * float(d["t"]) + (d["pos"] as Vector3) * kk)
+		if d.has("dedos"):
+			# luva: dedos para baixo e palma para dentro. "trocar" = o kit traz a luva direita
+			var f := (d["dedos"] as Vector3).normalized()
+			var pa := (d["palma"] as Vector3).normalized()
+			pa = (pa - f * f.dot(pa)).normalized()
+			var alvo := Vector3.RIGHT if d.get("trocar", false) else Vector3.LEFT
+			var de_kit := Basis(f, pa, f.cross(pa))
+			var no_alvo := Basis(Vector3.DOWN, alvo, Vector3.DOWN.cross(alvo))
+			var giro_luva := Transform3D(no_alvo * de_kit.inverse(), Vector3.ZERO)
+			if d.get("trocar", false):
+				giro_luva = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO) * giro_luva
+			no_corpo = no_corpo * giro_luva
 		var lados := [de, de.replace("Left", "Right")] if d.get("par", false) else [de]
 		for osso in lados:
 			if sk.find_bone(pre + osso) < 0:
