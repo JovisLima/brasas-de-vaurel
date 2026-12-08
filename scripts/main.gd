@@ -47,6 +47,8 @@ const AnchorScript = preload("res://scripts/anchor.gd")
 const DefesaScript = preload("res://scripts/defesa.gd")
 const ChaoScript = preload("res://scripts/chao.gd")
 const LajesScript = preload("res://scripts/lajes.gd")
+## Paredões de pedra nos desníveis (lajes.gd), guardados para fotos e testes.
+var paredoes
 const AmbienteScript = preload("res://scripts/ambiente.gd")
 const MoradoresScript = preload("res://scripts/moradores.gd")
 const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
@@ -1319,9 +1321,9 @@ func _build_world() -> void:
 	for l in specs_lagos:
 		_lago(l[0], l[1], l[2])
 	_enfeitar_relevo()
-	var lajes := LajesScript.new()
-	lajes.main = self
-	lajes.montar(_no_relevo, semente)
+	paredoes = LajesScript.new()
+	paredoes.main = self
+	paredoes.montar(_no_relevo, semente)
 	for r in regioes:
 		var center: Vector3 = r["centro"]
 		var dir: Vector3 = r["dir"]
