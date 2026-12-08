@@ -7,6 +7,8 @@ extends Node
 ## visual (Rede.efeito).
 
 const Util = preload("res://scripts/util.gd")
+const Tripo = preload("res://scripts/tripo.gd")
+const Modelos = preload("res://scripts/modelos.gd")
 
 const CHUVA_INTERVALO := Vector2(2.2, 3.6)
 const CHUVA_RAIO := 3.2
@@ -220,10 +222,15 @@ func _cristal(pos: Vector3) -> Node3D:
 	if not main.masmorra.dentro(pos):
 		pos.y = main.altura(pos)
 	raiz.global_position = pos
-	for i in 3:
-		var a := TAU * i / 3.0
-		var c := Util.mesh(raiz, Util.cyl(0.0, 0.18, 0.9 - 0.2 * i, 5), Color(1.0, 0.55, 0.2), Vector3(cos(a) * 0.2, 0.35, sin(a) * 0.2), 3.0)
-		c.rotation = Vector3(sin(a) * 0.4, 0.0, -cos(a) * 0.4)
+	# cristal de brasa do Tripo (rec_cristal_brasa.glb), que brilha
+	var cr := Tripo.objeto(raiz, "rec_cristal_brasa", Vector3(0, 1.1, 0), 0.0, 1500)
+	var mi := Modelos.malha(cr)
+	if mi != null and mi.material_override is StandardMaterial3D:
+		var m := mi.material_override as StandardMaterial3D
+		m.emission_enabled = true
+		m.emission_texture = m.albedo_texture
+		m.emission = Color(1.0, 0.55, 0.25)
+		m.emission_energy_multiplier = 0.8
 	var luz := OmniLight3D.new()
 	luz.light_color = Color(1.0, 0.6, 0.25)
 	luz.light_energy = 1.6

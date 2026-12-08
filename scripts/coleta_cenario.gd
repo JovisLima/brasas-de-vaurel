@@ -24,11 +24,15 @@ var _esgotados := {}
 
 ## Tipo de recurso de um modelo de enfeite ("" quando não é colhível).
 static func tipo_do_modelo(modelo: String) -> String:
-	if modelo.contains("rec_sal"):
+	if modelo.contains("rec_sal") or modelo.contains("rec_enxofre"):
 		return "sal"
-	if modelo.contains("arvore") or modelo.contains("pinheiro_neve") or modelo.contains("nat_toco") or modelo.contains("tree"):
-		return "madeira"
-	if modelo.contains("rocha") or modelo.contains("pedra_neve") or modelo.contains("nat_coluna") or modelo.begins_with("tripo/pai_"):
+	for k in ["arvore", "pinheiro", "nat_toco", "tree", "carvalho", "macieira", "zimbro", "acacia", "salgueiro", "mangue"]:
+		if modelo.contains(k):
+			return "madeira"
+	for k in ["rocha", "pedra_neve", "pedra_lava", "nat_coluna", "veio_ferro", "obsidiana", "bloco_gelo", "cristal_eco"]:
+		if modelo.contains(k):
+			return "pedra"
+	if modelo.begins_with("tripo/pai_"):
 		return "pedra"
 	return ""
 

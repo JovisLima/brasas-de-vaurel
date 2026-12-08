@@ -11,6 +11,11 @@
 extends Node
 
 const Util = preload("res://scripts/util.gd")
+const Tripo = preload("res://scripts/tripo.gd")
+const Modelos = preload("res://scripts/modelos.gd")
+## Materiais que caem como punhado de minério (pr_drop_minerio) ou lasca de cristal tingida (pr_drop_cristal).
+const MINERIO := ["pedra", "ferro", "obsidiana"]
+const CRISTAL := ["gelo", "sal", "brasa", "enxofre", "cristal_eco", "cristal_sal", "cinza", "ambar"]
 
 const IMA := 3.2
 const PEGAR := 0.9
@@ -88,7 +93,18 @@ func _criar(tipo: String, pos: Vector3) -> Node3D:
 	var corpo := Node3D.new()
 	n.add_child(corpo)
 	var cor: Color = CORES.get(tipo, Color.WHITE)
-	if tipo == "gelo":
+	if tipo in MINERIO:
+		Tripo.objeto(corpo, "pr_drop_minerio", Vector3(0, 0.38, 0), randf() * TAU, 400)
+	elif tipo in CRISTAL:
+		var lasca := Tripo.objeto(corpo, "pr_drop_cristal", Vector3(0, 0.42, 0), randf() * TAU, 400)
+		var mi := Modelos.malha(lasca)
+		if mi != null and mi.material_override is StandardMaterial3D:
+			var m := mi.material_override as StandardMaterial3D
+			m.albedo_color = cor.lightened(0.25)
+			m.emission_enabled = true
+			m.emission = cor
+			m.emission_energy_multiplier = 0.6 if tipo == "brasa" else 0.25
+	elif tipo == "gelo":
 		for i in 3:
 			var a := TAU * i / 3.0
 			var cristal := Util.mesh(corpo, Util.box(Vector3(0.12, 0.4, 0.12)), cor, Vector3(cos(a) * 0.1, 0.0, sin(a) * 0.1), 0.3)

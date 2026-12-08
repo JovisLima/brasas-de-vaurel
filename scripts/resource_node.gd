@@ -8,8 +8,22 @@ const Tripo = preload("res://scripts/tripo.gd")
 ## Modelos do Tripo (assets/modelos/tripo/): pinheiro e árvore copada, rocha redonda e rocha em pilha.
 const ARVORES := ["rec_arvore_a", "rec_arvore_b"]
 const ROCHAS := ["rec_rocha_a", "rec_rocha_b"]
-## Árvore de cada bioma (o resto usa a árvore copada).
-const ARVORE_BIOMA := {"gelo": "nat_pinheiro_neve", "cinzas": "nat_arvore_queimada"}
+## Árvores de cada terra (lote 6 do Tripo). Sem terra: a árvore copada.
+const ARVORE_BIOMA := {
+	"gelo": ["nat_pinheiro_neve", "nat_arvore_gelo"], "cinzas": ["nat_arvore_queimada", "nat_arvore_brasa"],
+	"bosque": ["nat_carvalho_bosque", "nat_arvore_ambar", "rec_arvore_b"], "campina": ["nat_arvore_campina", "nat_macieira", "nat_arvore_outono"],
+	"canion": ["nat_zimbro_canion", "nat_acacia_canion"], "pedreira": ["nat_pinheiro_pedreira", "rec_arvore_a"],
+	"salinas": ["nat_arvore_sal"], "charco": ["nat_salgueiro_charco", "nat_mangue", "nat_arvore_escura"],
+	"vila": ["nat_arvore_vila", "nat_macieira"]}
+## Pedras de cada terra: [arquivo, altura no jogo]. A do material da terra (ferro, obsidiana, gelo, eco) aparece.
+const ROCHA_BIOMA := {
+	"pedreira": [["rec_veio_ferro", 2.0], ["rec_rocha_b", 2.4]], "canion": [["rec_rocha_canion", 2.2], ["rec_cristal_eco", 2.2]],
+	"cinzas": [["rec_obsidiana", 2.1], ["nat_pedra_lava", 1.6]], "gelo": [["rec_bloco_gelo", 2.0], ["nat_pedra_neve", 1.8]],
+	"bosque": [["rec_rocha_musgo", 1.8], ["rec_rocha_a", 0.0]], "charco": [["rec_rocha_musgo", 1.8]]}
+## Sal de cada terra: o sal-cristal rosado nas Salinas e a crosta de enxofre nas Cinzas.
+const SAL_BIOMA := {"salinas": ["rec_sal_rosa", 2.2], "cinzas": ["rec_enxofre", 1.3]}
+## Árvores mais largas que altas (a copa), que ficam um pouco mais baixas para caber no lugar.
+const ALTURA_ARVORE := {"nat_macieira": 0.8, "nat_arvore_vila": 0.8, "nat_zimbro_canion": 0.75, "nat_arvore_sal": 0.9, "nat_acacia_canion": 0.9}
 
 const YIELD_PER_HIT := 2
 const REGROW_TIME := 40.0
@@ -37,7 +51,8 @@ func _ready() -> void:
 	add_child(visual)
 	if kind == "madeira":
 		base_color = Color(0.4, 0.28, 0.18)
-		var arvore := Tripo.objeto(visual, ARVORE_BIOMA.get(bioma, ARVORES[1]), Vector3(0, 5.4 * porte, 0), 0.0, 3000)
+		var nome_arv: String = _sorteio(ARVORE_BIOMA[bioma]) if ARVORE_BIOMA.has(bioma) else String(ARVORES[1])
+		var arvore := Tripo.objeto(visual, nome_arv, Vector3(0, 5.4 * porte * float(ALTURA_ARVORE.get(nome_arv, 1.0)), 0), 0.0, 3000)
 		main_mesh = Modelos.malha(arvore)
 		var shape := CylinderShape3D.new()
 		shape.radius = 0.35 * clampf(porte, 0.7, 1.3)
@@ -48,7 +63,8 @@ func _ready() -> void:
 	elif kind == "sal":
 		base_color = Color(0.95, 0.82, 0.9)
 		# sal-cristal do Tripo (rec_sal.glb)
-		main_mesh = Modelos.malha(Tripo.objeto(visual, "rec_sal", Vector3(0, randf_range(1.8, 2.1), 0), 0.0, 1500))
+		var sal: Array = SAL_BIOMA.get(bioma, ["rec_sal", 1.95])
+		main_mesh = Modelos.malha(Tripo.objeto(visual, sal[0], Vector3(0, float(sal[1]) * randf_range(0.92, 1.08), 0), 0.0, 1500))
 		var shape := CylinderShape3D.new()
 		shape.radius = 0.5
 		shape.height = 1.8
@@ -57,9 +73,15 @@ func _ready() -> void:
 		hit_radius = 0.7
 	else:
 		base_color = Color(0.5, 0.5, 0.53)
-		var nome: String = ROCHAS[randi() % ROCHAS.size()]
-		# rocha redonda com ~2,3 m de largura ou rocha em pilha com ~2,4 m de altura
-		var rocha := Tripo.objeto(visual, nome, Vector3(2.3 * porte, 0, 0) if nome == "rec_rocha_a" else Vector3(0, 2.4 * porte, 0), 0.0, 1500)
+		var nome: String = ROCHAS[_sorteio([0, 1])]
+		var alto := 0.0
+		if ROCHA_BIOMA.has(bioma):
+			var esc: Array = _sorteio(ROCHA_BIOMA[bioma])
+			nome = esc[0]
+			alto = float(esc[1])
+		# rocha redonda com ~2,3 m de largura, rocha em pilha com ~2,4 m de altura ou a pedra da terra
+		var tam := Vector3(0, alto * porte, 0) if alto > 0.0 else (Vector3(2.3 * porte, 0, 0) if nome == "rec_rocha_a" else Vector3(0, 2.4 * porte, 0))
+		var rocha := Tripo.objeto(visual, nome, tam, 0.0, 1500)
 		main_mesh = Modelos.malha(rocha)
 		var shape := SphereShape3D.new()
 		shape.radius = 0.9 * porte
@@ -68,6 +90,12 @@ func _ready() -> void:
 		hit_radius = 1.0 * porte
 	hits_left = max_hits
 	visual.rotation.y = randf() * TAU
+
+
+## Escolha fixa pela posição: o anfitrião e os convidados veem a mesma árvore/pedra.
+func _sorteio(lista: Array):
+	var k := absi(hash(Vector2i(roundi(global_position.x * 2.0), roundi(global_position.z * 2.0))))
+	return lista[k % lista.size()]
 
 
 func take_hit(_amount: float, from: Node3D) -> void:

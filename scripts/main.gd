@@ -156,28 +156,28 @@ const LARGURA_TRILHA := 4.5
 const BIOMAS := {
 	"vila": {"chao": Color(0.33, 0.46, 0.26)},
 	"bosque": {"chao": Color(0.2, 0.37, 0.17), "densidade": 0.026,
-		"grandes": ["tripo/rec_arvore_b"],
+		"grandes": ["tripo/rec_arvore_b", "tripo/nat_carvalho_bosque", "tripo/nat_arvore_ambar", "tripo/nat_carvalho_bosque", "tripo/rec_rocha_musgo"],
 		"miudos": ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_flores", "tripo/nat_cogumelos", "tripo/nat_tronco"]},
 	"pedreira": {"chao": Color(0.5, 0.47, 0.42), "densidade": 0.006,
-		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_rocha_b"],
-		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_grama"]},
+		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_veio_ferro", "tripo/rec_veio_ferro", "tripo/nat_pinheiro_pedreira"],
+		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_grama", "tripo/pr_drop_minerio"]},
 	"salinas": {"chao": Color(0.83, 0.81, 0.76), "densidade": 0.003,
-		"grandes": ["tripo/rec_sal", "tripo/rec_sal", "tripo/rec_rocha_a"],
-		"miudos": ["tripo/nat_pedrinha", "natureza/cactus_short"]},
+		"grandes": ["tripo/rec_sal_rosa", "tripo/rec_sal", "tripo/pai_rocha_salinas", "tripo/nat_arvore_sal"],
+		"miudos": ["tripo/nat_pedrinha", "tripo/nat_laje_sal", "tripo/nat_laje_sal", "tripo/nat_arbusto_sal"]},
 	"campina": {"chao": Color(0.42, 0.52, 0.29), "densidade": 0.004,
-		"grandes": ["tripo/nat_arvore_outono", "tripo/rec_arvore_b", "tripo/rec_rocha_a", "tripo/nat_coluna"],
+		"grandes": ["tripo/nat_arvore_outono", "tripo/nat_arvore_campina", "tripo/nat_macieira", "tripo/rec_rocha_a", "tripo/nat_coluna"],
 		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_grama", "tripo/nat_pedrinha", "tripo/nat_arbusto"]},
 	"canion": {"chao": Color(0.62, 0.42, 0.29), "densidade": 0.008, "tinta": Color(0.8, 0.52, 0.36, 0.35),
-		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_agulha_canion", "tripo/rec_rocha_b", "natureza/cactus_tall"],
-		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "natureza/cactus_short", "tripo/nat_grama"]},
+		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_zimbro_canion", "tripo/nat_acacia_canion"],
+		"miudos": ["tripo/nat_pedrinha", "tripo/nat_cacto", "tripo/nat_cacto", "tripo/nat_cristais_pequenos", "tripo/nat_grama"]},
 	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.22, 0.19, 0.19, 0.55),
-		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_queimada", "tripo/pai_pico_vulcanico", "tripo/nat_toco"],
-		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_toco", "tripo/nat_tronco"]},
+		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_brasa", "tripo/pai_pico_vulcanico", "tripo/rec_obsidiana", "tripo/nat_toco"],
+		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedra_lava", "tripo/nat_toco", "tripo/rec_enxofre", "tripo/nat_tronco"]},
 	"gelo": {"chao": Color(0.86, 0.9, 0.95), "densidade": 0.012, "tinta": Color(0.88, 0.94, 1.0, 0.6),
-		"grandes": ["tripo/nat_pinheiro_neve", "tripo/nat_pinheiro_neve", "tripo/nat_pedra_neve", "tripo/pai_penhasco_gelo"],
+		"grandes": ["tripo/nat_pinheiro_neve", "tripo/nat_pinheiro_neve", "tripo/nat_arvore_gelo", "tripo/nat_pedra_neve", "tripo/rec_bloco_gelo", "tripo/pai_penhasco_gelo"],
 		"miudos": ["tripo/nat_pinheirinho_neve", "tripo/nat_pinheirinho_neve", "tripo/nat_pedrinha"]},
 	"charco": {"chao": Color(0.27, 0.33, 0.22), "densidade": 0.016, "tinta": Color(0.42, 0.5, 0.36, 0.35),
-		"grandes": ["tripo/rec_arvore_b", "tripo/rec_arvore_b", "tripo/nat_toco", "tripo/nat_musgo"],
+		"grandes": ["tripo/nat_salgueiro_charco", "tripo/nat_mangue", "tripo/nat_arvore_escura", "tripo/rec_rocha_musgo", "tripo/nat_toco", "tripo/nat_musgo"],
 		"miudos": ["tripo/nat_cogumelos", "tripo/nat_cogumelos", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_tronco"]},
 }
 
@@ -1533,6 +1533,7 @@ func _scatter_on(center: Vector3, min_r: float, max_r: float, counts: Dictionary
 			node.porte = porte_de(pos, kind, dentro)
 			var pl_r = plateau_at(pos)
 			node.bioma = String(pl_r["bioma"]) if pl_r != null else "vila"
+			node.position = pos  # antes de entrar na árvore: o _ready escolhe o modelo pela posição
 			add_child(node)
 			node.global_position = pos
 
@@ -1744,6 +1745,18 @@ const TRIPO_ESC := {
 	"tripo/nat_coluna": [3.0, 4.5, 0.25], "tripo/nat_arvore_outono": [3.4, 7.4, 0.0], "tripo/nat_arvore_queimada": [3.0, 7.0, 0.0],
 	"tripo/nat_cogumelos": [0.5, 0.9, 0.0], "tripo/nat_tronco": [1.0, 1.6, 0.0], "tripo/nat_toco": [1.1, 1.7, 0.4],
 	"tripo/nat_musgo": [2.0, 3.2, 0.2],
+	# lote 6 (árvores, pedras e cristais de cada terra)
+	"tripo/nat_carvalho_bosque": [6.0, 9.0, 0.0], "tripo/nat_arvore_ambar": [5.0, 7.5, 0.0], "tripo/nat_arvore_campina": [4.5, 7.0, 0.0],
+	"tripo/nat_macieira": [3.2, 4.8, 0.0], "tripo/nat_zimbro_canion": [3.0, 5.0, 0.0], "tripo/nat_acacia_canion": [5.0, 7.5, 0.0],
+	"tripo/nat_pinheiro_pedreira": [5.0, 8.0, 0.0], "tripo/nat_arvore_sal": [3.5, 5.5, 0.0], "tripo/nat_salgueiro_charco": [4.5, 7.0, 0.0],
+	"tripo/nat_mangue": [4.5, 7.0, 0.0], "tripo/nat_arvore_escura": [4.5, 7.0, 0.0], "tripo/nat_arvore_brasa": [4.5, 7.0, 0.0],
+	"tripo/nat_arvore_gelo": [2.4, 3.6, 0.0], "tripo/nat_arvore_vila": [3.2, 4.5, 0.0],
+	"tripo/nat_cacto": [1.2, 2.6, 0.0], "tripo/nat_arbusto_sal": [0.8, 1.4, 0.0],
+	"tripo/rec_veio_ferro": [1.6, 3.4, 0.42], "tripo/rec_rocha_canion": [1.8, 3.6, 0.35], "tripo/rec_rocha_musgo": [1.4, 3.0, 0.42],
+	"tripo/rec_obsidiana": [1.8, 3.4, 0.38], "tripo/nat_pedra_lava": [0.7, 1.4, 0.0], "tripo/rec_bloco_gelo": [1.6, 3.0, 0.4],
+	"tripo/pai_rocha_salinas": [6.0, 11.0, 0.3], "tripo/pai_mesa_canion": [4.5, 7.0, 0.42], "tripo/nat_laje_sal": [1.0, 2.2, 0.0],
+	"tripo/pr_drop_minerio": [0.5, 0.9, 0.0], "tripo/rec_cristal_eco": [1.8, 3.2, 0.35], "tripo/rec_sal_rosa": [1.6, 3.0, 0.32],
+	"tripo/rec_enxofre": [0.9, 1.7, 0.0], "tripo/nat_cristais_pequenos": [0.6, 1.1, 0.0],
 }
 ## Triângulos por cópia nos enfeites espalhados (os modelos do Tripo vêm com ~12 mil).
 const TRIPO_TRIS := {
@@ -1753,6 +1766,14 @@ const TRIPO_TRIS := {
 	"tripo/nat_arvore_outono": 900, "tripo/nat_arvore_queimada": 700, "tripo/nat_cogumelos": 250, "tripo/nat_tronco": 300,
 	"tripo/nat_toco": 400, ROCHA: 900, "tripo/pai_penhasco_gelo": 900, "tripo/pai_agulha_canion": 900,
 	"tripo/pai_pico_vulcanico": 900, "tripo/nat_musgo": 500,
+	"tripo/nat_carvalho_bosque": 900, "tripo/nat_arvore_ambar": 900, "tripo/nat_arvore_campina": 900, "tripo/nat_macieira": 700,
+	"tripo/nat_zimbro_canion": 700, "tripo/nat_acacia_canion": 800, "tripo/nat_pinheiro_pedreira": 900, "tripo/nat_arvore_sal": 700,
+	"tripo/nat_salgueiro_charco": 900, "tripo/nat_mangue": 900, "tripo/nat_arvore_escura": 900, "tripo/nat_arvore_brasa": 900,
+	"tripo/nat_arvore_gelo": 800, "tripo/nat_arvore_vila": 700, "tripo/nat_cacto": 300, "tripo/nat_arbusto_sal": 300,
+	"tripo/rec_veio_ferro": 600, "tripo/rec_rocha_canion": 600, "tripo/rec_rocha_musgo": 600, "tripo/rec_obsidiana": 600,
+	"tripo/nat_pedra_lava": 300, "tripo/rec_bloco_gelo": 500, "tripo/pai_rocha_salinas": 900, "tripo/pai_mesa_canion": 900,
+	"tripo/nat_laje_sal": 200, "tripo/pr_drop_minerio": 200, "tripo/rec_cristal_eco": 600, "tripo/rec_sal_rosa": 600,
+	"tripo/rec_enxofre": 400, "tripo/nat_cristais_pequenos": 250,
 }
 const ROCHA_ESCALA := 1.75
 ## o pé fica um pouco enterrado (fração da altura)
