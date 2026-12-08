@@ -377,27 +377,27 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 
 ## Armaduras do Tripo feitas de um kit: um .glb (assets/modelos/tripo/kit_<id>.glb) com um nó por peça,
 ## separado das peças soltas que o Tripo gerou numa imagem só. Peças com "par" vêm só do lado esquerdo
-## e o lado direito é o espelho. Medidas em metros para um corpo de ombros com KIT_OMBROS de largura,
+## e o lado direito é o espelho. Basta pôr o arquivo: vale KIT_PADRAO, ou KIT_TRIPO[id] se existir. Medidas em metros para um corpo de ombros com KIT_OMBROS de largura,
 ## nos eixos do modelo em descanso (+X esquerda, +Y cima, +Z frente), a partir do osso:
 ## "de"/"ate"/"t": a peça fica entre dois ossos (t = 0 no primeiro, 1 no segundo); "pos" soma a isso;
 ## "tam" é a maior medida da peça (segue a largura dos ombros, menos com "fixo"); "giro" em graus; "alinhar" deita o +Y da peça ao longo de de -> ate (invertido).
 const KIT_OMBROS := 0.54
-const KIT_TRIPO := {
-	"couraca_ferro": {
-		"elmo": {"de": "Head", "ate": "Head", "t": 0.0, "pos": Vector3(0, 0.0, 0.01), "tam": 0.45, "fixo": true},
-		"peitoral": {"de": "Spine1", "ate": "Neck", "t": 0.4, "pos": Vector3(0, 0.0, 0.03), "tam": 0.74},
-		"cinto": {"de": "Hips", "ate": "Spine", "t": 0.0, "pos": Vector3(0, 0.02, 0.0), "tam": 0.6},
-		"ombreira": {"de": "LeftArm", "ate": "LeftForeArm", "t": 0.0, "pos": Vector3(0.04, 0.07, 0.0), "tam": 0.38, "par": true},
-		"luva": {"de": "LeftHand", "ate": "LeftHandMiddle1", "t": 0.0, "pos": Vector3(0, 0.0, 0), "tam": 0.42, "alinhar": true, "giro": Vector3(0, -90, 0), "par": true},
-		"bota": {"de": "LeftFoot", "ate": "LeftFoot", "t": 0.0, "pos": Vector3(0, 0.06, 0.05), "tam": 0.38, "giro": Vector3(0, 180, 0), "par": true},
-	},
+## Medidas de todo kit no formato padrão (6 peças); KIT_TRIPO troca as de uma armadura que precise.
+const KIT_PADRAO := {
+	"elmo": {"de": "Head", "ate": "Head", "t": 0.0, "pos": Vector3(0, 0.0, 0.01), "tam": 0.45, "fixo": true},
+	"peitoral": {"de": "Spine1", "ate": "Neck", "t": 0.4, "pos": Vector3(0, 0.0, 0.03), "tam": 0.74},
+	"cinto": {"de": "Hips", "ate": "Spine", "t": 0.0, "pos": Vector3(0, 0.02, 0.0), "tam": 0.6},
+	"ombreira": {"de": "LeftArm", "ate": "LeftForeArm", "t": 0.0, "pos": Vector3(0.04, 0.07, 0.0), "tam": 0.38, "par": true},
+	"luva": {"de": "LeftHand", "ate": "LeftHandMiddle1", "t": 0.0, "pos": Vector3(0, 0.0, 0), "tam": 0.42, "alinhar": true, "giro": Vector3(0, -90, 0), "par": true},
+	"bota": {"de": "LeftFoot", "ate": "LeftFoot", "t": 0.0, "pos": Vector3(0, 0.06, 0.05), "tam": 0.38, "giro": Vector3(0, 180, 0), "par": true},
 }
+const KIT_TRIPO := {}
 
 
 ## Veste a armadura `id` com as peças do kit, se o personagem for do Tripo e o kit existir.
 static func _kit_tripo(modelo: Node3D, id: String, feitas: Array) -> bool:
 	var arquivo := Tripo.RAIZ + "tripo/kit_%s.glb" % id
-	if not KIT_TRIPO.has(id) or not ResourceLoader.exists(arquivo):
+	if not ResourceLoader.exists(arquivo):
 		return false
 	var achados := modelo.find_children("*", "Skeleton3D", true, false)
 	if achados.is_empty():
@@ -418,8 +418,9 @@ static func _kit_tripo(modelo: Node3D, id: String, feitas: Array) -> bool:
 	var ombros: float = (em.call("LeftArm") - em.call("RightArm")).length()
 	var k := ombros / KIT_OMBROS if ombros > 0.05 else 1.0
 	var kit: Node3D = load(arquivo).instantiate()
-	for nome in KIT_TRIPO[id]:
-		var d: Dictionary = KIT_TRIPO[id][nome]
+	var tabela: Dictionary = KIT_TRIPO.get(id, KIT_PADRAO)
+	for nome in tabela:
+		var d: Dictionary = tabela[nome]
 		var fonte := Modelos.malha(kit.find_child(nome, true, false))
 		if fonte == null:
 			continue
