@@ -220,7 +220,8 @@ const BLOCO := 64.0
 const LONGE_MIUDO := 75.0
 const LONGE_GRANDE := 170.0
 const MIUDOS := ["grass", "flower", "plant_", "mushroom", "lily", "path_stone", "rock_small", "stump", "log", "crop", "cactus_short",
-	"nat_grama", "nat_flores", "nat_cogumelos", "nat_pedrinha", "nat_pedra_trilha", "nat_musgo", "nat_toco", "nat_tronco", "nat_arbusto"]
+	"nat_grama", "nat_flores", "nat_cogumelos", "nat_pedrinha", "nat_pedra_trilha", "nat_musgo", "nat_toco", "nat_tronco", "nat_arbusto",
+	"est_calcamento", "est_meio_fio", "est_borda"]
 
 
 static func eh_miudo(caminho: String) -> bool:

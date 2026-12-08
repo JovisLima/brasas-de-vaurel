@@ -2,12 +2,15 @@
 ## acompanha o relevo ponto a ponto, um pouco acima do chão, com o meio abaulado e um meio-fio de
 ## pedra (ou um barranco baixo de terra) dos dois lados. O desenho é de estrada.gdshader: calçamento
 ## de pedras nos biomas de pedra e terra batida com sulcos de roda nos outros, na cor de cada bioma.
-## Só cenário: a colisão continua sendo a do relevo. Tudo sai do relevo (o mesmo no coop).
+## Por cima e na beira entram as peças do Tripo (lote 9, assets/modelos/tripo/est_*.glb): meio-fio,
+## pedras soltas de calçamento, bordas de cada bioma, marcos, placas e postes de lanterna.
+## Só cenário: a colisão continua sendo a do relevo. Tudo sai do relevo e da semente (o mesmo no coop).
 extends RefCounted
 
 const Util = preload("res://scripts/util.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const VilaArteScript = preload("res://scripts/vila_arte.gd")
+const Modelos = preload("res://scripts/modelos.gd")
 
 ## Largura da pista (metros), sem o meio-fio.
 const LARGURA := 4.2
@@ -36,6 +39,33 @@ var main
 ## Quantos metros de estrada e triângulos foram montados (para os testes).
 var metros := 0.0
 var triangulos := 0
+## Peças do Tripo: "caminho|bioma" -> [caminho, tinta, [Transform3D...]] (montadas no fim, em MultiMesh).
+var pecas := {}
+var contagem := 0
+
+## Biomas de pedra (meio-fio de blocos e pedras soltas por cima) e o que vai na beira de cada um.
+const DE_PEDRA := ["vila", "campina", "pedreira", "canion", "cinzas"]
+## [peça, a cada quantos metros, dos dois lados?, escala (x ao longo da estrada, y, z)]
+const BORDAS := {
+	"bosque": ["est_borda_toras", 9.0, false, Vector3(8.0, 4.0, 4.0)],
+	"charco": ["est_borda_estacas", 5.0, true, Vector3(7.0, 6.0, 6.0)],
+	"salinas": ["est_borda_sal", 6.0, false, Vector3(5.0, 4.5, 3.5)],
+	"gelo": ["est_borda_gelo", 5.0, true, Vector3(4.2, 4.2, 4.2)],
+}
+## [peça, a cada quantos metros, escala] dos marcos e dos postes de cada bioma.
+const MARCOS := {
+	"vila": ["est_marco_sino", 60.0, 4.9], "campina": ["est_marco_sino", 60.0, 4.9],
+	"pedreira": ["est_marco_monte", 45.0, 4.5], "canion": ["est_marco_monte", 45.0, 4.5], "gelo": ["est_marco_monte", 45.0, 4.5],
+	"cinzas": ["est_marco_brasa", 40.0, 6.6],
+}
+const POSTES := {
+	"vila": ["est_poste_lanterna", 22.0, 7.9], "campina": ["est_poste_lanterna", 22.0, 7.9],
+	"bosque": ["est_poste_lanterna", 22.0, 7.9], "charco": ["est_poste_lanterna", 22.0, 7.9],
+	"pedreira": ["est_lanterna_pedra", 28.0, 4.8], "canion": ["est_lanterna_pedra", 28.0, 4.8], "gelo": ["est_lanterna_pedra", 28.0, 4.8],
+	"cinzas": ["est_braseiro", 26.0, 6.2], "salinas": ["est_braseiro", 26.0, 6.2],
+}
+## Peças de pedra cinza, tingidas na cor do bioma.
+const TINGIR := ["est_calcamento_a", "est_calcamento_b", "est_meio_fio", "est_marco_sino", "est_marco_monte"]
 static var _material: ShaderMaterial
 
 
@@ -80,6 +110,10 @@ func montar(m, pai: Node3D) -> void:
 	for t in main.relevo._trilhas:
 		_estrada(raiz, t, i)
 		i += 1
+	for chave in pecas:
+		var g: Array = pecas[chave]
+		Modelos.multi(raiz, "tripo/" + g[0], g[2], g[1])
+		contagem += (g[2] as Array).size()
 
 
 ## Uma trilha inteira: os pontos do meio, o bioma de cada um (suavizado para a troca de
@@ -99,12 +133,17 @@ func _estrada(raiz: Node3D, t: Dictionary, indice: int) -> void:
 		inicio = maxf(0.0, VilaArteScript.ESTRADA_FIM - 1.5 - Vector2(de.x, de.z).length())
 	var n := int((comp - inicio) / PASSO)
 	var cores: Array = []
+	var biomas: Array = []
 	var tipos: Array = []  # [pedras, tábuas, rachaduras]
 	for k in n + 1:
 		var p := de + frente * (inicio + k * PASSO)
-		var b: Array = BIOMAS.get(bioma(p), BIOMAS["campina"])
+		var bn := bioma(p)
+		if not BIOMAS.has(bn):
+			bn = "campina"
+		var b: Array = BIOMAS[bn]
 		cores.append(b[0])
 		tipos.append(Vector3(b[1], b[2], b[3]))
+		biomas.append(bn)
 	# média móvel de ±10 m: a troca de bioma vira uma passagem, não um corte
 	var cs: Array = []
 	var ps: Array = []
@@ -136,6 +175,117 @@ func _estrada(raiz: Node3D, t: Dictionary, indice: int) -> void:
 			trecho = [trecho[-1]] if seco else []
 		elif not seco:
 			trecho.clear()
+	_enfeitar(t, indice, de, frente, inicio, comp, biomas)
+
+
+## Altura da pista (com o abaulado) a `x` metros do meio.
+func _pista(q: Vector3, x: float) -> float:
+	var u := clampf(x / (LARGURA * 0.5), -1.0, 1.0)
+	return main.altura(q) + ELEVA + 0.05 * (1.0 - u * u)
+
+
+func _seco(q: Vector3) -> bool:
+	return main.altura(q) > RelevoScript.MAR_NIVEL + 0.5 and not main.em_lago(q, 1.0)
+
+
+func _por(peca: String, b: String, xf: Transform3D) -> void:
+	var chave := peca + "|" + (b if TINGIR.has(peca) else "")
+	if not pecas.has(chave):
+		var tinta := Color.WHITE
+		if TINGIR.has(peca):
+			var c: Color = BIOMAS[b][0]
+			tinta = Color(c.r * 1.15, c.g * 1.15, c.b * 1.15, 0.6)
+		pecas[chave] = [peca, tinta, []]
+	pecas[chave][2].append(xf)
+
+
+## Base girada: o x do modelo ao longo de `ao_longo`, escala por eixo.
+func _base(ao_longo: Vector3, escala: Vector3) -> Basis:
+	return Basis(Vector3.UP, atan2(-ao_longo.z, ao_longo.x)).scaled_local(escala)
+
+
+## Peças do Tripo ao longo de uma trilha (sorteio próprio pela semente: o resto do mapa não muda).
+func _enfeitar(t: Dictionary, indice: int, de: Vector3, frente: Vector3, inicio: float, comp: float, biomas: Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(main.semente) * 131 + indice * 7919 + 17
+	var lado := Vector3(-frente.z, 0, frente.x)
+	var meia := LARGURA * 0.5
+	var fim := comp - 5.0
+	var bio := func(d: float) -> String:
+		return biomas[clampi(int(roundf((d - inicio) / PASSO)), 0, biomas.size() - 1)]
+	# meio-fio de blocos nos biomas de pedra (com uma ou outra falha)
+	var d := inicio + 2.0
+	while d < fim:
+		var b: String = bio.call(d)
+		if DE_PEDRA.has(b):
+			for sgn in [-1.0, 1.0]:
+				if rng.randf() < 0.08:
+					continue
+				var q: Vector3 = de + frente * d + lado * sgn * (meia + 0.12)
+				if _seco(q):
+					var base := _base(frente, Vector3(4.3 * rng.randf_range(0.95, 1.05), 3.6, 1.9))
+					base = base.rotated(Vector3.UP, rng.randf_range(-0.04, 0.04))
+					_por("est_meio_fio", b, Transform3D(base, Vector3(q.x, main.altura(q) + 0.01, q.z)))
+		d += 1.25
+	# pedras de calçamento soltas por cima, meio enterradas
+	d = inicio + 3.0
+	while d < fim:
+		var b: String = bio.call(d)
+		if DE_PEDRA.has(b) and rng.randf() < 0.35:
+			var x := rng.randf_range(-meia + 0.6, meia - 0.6)
+			var q: Vector3 = de + frente * d + lado * x
+			if _seco(q):
+				var e := rng.randf_range(2.2, 2.8)
+				var base := Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(e, e * 0.8, e))
+				var peca := "est_calcamento_a" if rng.randf() < 0.6 else "est_calcamento_b"
+				_por(peca, b, Transform3D(base, Vector3(q.x, _pista(q, x) - 0.07, q.z)))
+		d += rng.randf_range(4.0, 8.0)
+	# bordas dos biomas sem calçamento
+	d = inicio + 3.0
+	var vez := 1.0
+	while d < fim:
+		var b: String = bio.call(d)
+		var passo := 6.0
+		if BORDAS.has(b):
+			var bd: Array = BORDAS[b]
+			passo = float(bd[1])
+			var lados: Array = [-1.0, 1.0] if bd[2] else [vez]
+			vez = -vez
+			for sgn in lados:
+				if rng.randf() < 0.15:
+					continue
+				var q: Vector3 = de + frente * (d + rng.randf_range(-0.8, 0.8)) + lado * sgn * (meia + rng.randf_range(0.7, 1.1))
+				if _seco(q) and main.relevo.inclinacao(q) < 0.4:
+					var base := _base(frente, bd[3] * rng.randf_range(0.9, 1.1)).rotated(Vector3.UP, rng.randf_range(-0.15, 0.15))
+					_por(bd[0], b, Transform3D(base, Vector3(q.x, main.altura(q) - 0.06, q.z)))
+		d += passo
+	# marcos e postes, alternando os lados; o primeiro marco da estrada da vila logo na saída
+	for lista in [MARCOS, POSTES]:
+		d = inicio + (3.0 if lista == MARCOS else 9.0)
+		vez = 1.0 if lista == MARCOS else -1.0
+		while d < fim:
+			var b: String = bio.call(d)
+			var passo := 25.0
+			if lista.has(b):
+				var m: Array = lista[b]
+				passo = float(m[1])
+				var q: Vector3 = de + frente * d + lado * vez * (meia + 1.35)
+				if _seco(q) and main.relevo.inclinacao(q) < 0.3:
+					var olha := -lado * vez  # a frente da peça para a estrada
+					var base := Basis(Vector3.UP, atan2(olha.x, olha.z) + rng.randf_range(-0.1, 0.1)).scaled_local(Vector3.ONE * float(m[2]))
+					_por(m[0], b, Transform3D(base, Vector3(q.x, main.altura(q) - 0.05, q.z)))
+				vez = -vez
+			d += passo
+	# placas: de direção na chegada de cada estrada; de aviso na saída das trilhas para os ninhos
+	var placas: Array = [[fim - 4.0, "est_placa_direcao", 7.8]]
+	if not t["vila"]:
+		placas.append([inicio + 9.0, "est_placa_aviso", 6.0])
+	for pl in placas:
+		var q: Vector3 = de + frente * float(pl[0]) + lado * (meia + 1.6)
+		if _seco(q):
+			var olha := -lado
+			var base := Basis(Vector3.UP, atan2(olha.x, olha.z)).scaled_local(Vector3.ONE * float(pl[2]))
+			_por(pl[1], bio.call(float(pl[0])), Transform3D(base, Vector3(q.x, main.altura(q) - 0.05, q.z)))
 
 
 ## Corte da estrada: [distância do meio (metros, + = lado), altura acima do chão].
@@ -168,7 +318,7 @@ func _malha(raiz: Node3D, trecho: Array, lado: Vector3, indice: int) -> void:
 		colunas = perfil.size()
 		for c in perfil:
 			var x: float = c[0] * lerpf(0.55, 1.0, ponta)
-			var q := p + lado * x
+			var q: Vector3 = p + lado * x
 			var y: float = main.altura(q) + (float(c[1]) + folga) * ponta - 0.08 * (1.0 - ponta)
 			st.set_color(ponto[2])
 			st.set_custom(0, Color(pedras, ponta, tipo.y, tipo.z))
