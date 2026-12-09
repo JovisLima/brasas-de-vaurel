@@ -57,6 +57,7 @@ var _lagos: Array = []
 var _regioes: Array = []  # [centro, raio, altura]
 var _morros: FastNoiseLite
 var _torcao: FastNoiseLite
+var _torcao2: FastNoiseLite
 var _mesas: FastNoiseLite
 var _cristas: FastNoiseLite
 var _borda: FastNoiseLite
@@ -95,6 +96,10 @@ func _init(m, semente: int) -> void:
 	_torcao.seed = semente + 11
 	_torcao.frequency = 0.006
 	_torcao.fractal_octaves = 2
+	_torcao2 = FastNoiseLite.new()
+	_torcao2.seed = semente + 13
+	_torcao2.frequency = 0.028
+	_torcao2.fractal_octaves = 2
 	_mesas = FastNoiseLite.new()
 	_mesas.seed = semente + 23
 	_mesas.frequency = 0.022
@@ -127,8 +132,12 @@ func _init(m, semente: int) -> void:
 
 
 ## Ponto torcido por ruído: as divisas dos biomas ficam com contorno natural, não em linha reta.
+## Duas escalas: ondas grandes (a divisa faz curvas longas) e recortes menores (línguas de um bioma
+## entrando no outro), senão a divisa entre duas regiões parecia uma reta no mapa.
 func torcer(p: Vector3) -> Vector3:
-	return p + Vector3(_torcao.get_noise_2d(p.x, p.z), 0.0, _torcao.get_noise_2d(p.z + 517.0, p.x - 211.0)) * 34.0
+	var grande := Vector3(_torcao.get_noise_2d(p.x, p.z), 0.0, _torcao.get_noise_2d(p.z + 517.0, p.x - 211.0)) * 52.0
+	var miudo := Vector3(_torcao2.get_noise_2d(p.x, p.z), 0.0, _torcao2.get_noise_2d(p.z - 311.0, p.x + 97.0)) * 16.0
+	return p + grande + miudo
 
 
 ## Manchas para agrupar o cenário: perto de 1 = bosque fechado / rochedo; perto de 0 = clareira.
