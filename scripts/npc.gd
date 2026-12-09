@@ -44,7 +44,7 @@ func ajustar_vida(nivel_oficina: int = 1) -> void:
 		health = minf(max_health, health + (max_health - antes))
 
 
-func take_damage(amount: float, _from: Node3D = null) -> void:
+func take_damage(amount: float, _from = null) -> void:
 	if kind == "tobias" and get_parent().caravana != null:
 		get_parent().caravana.ferir(amount)
 		return

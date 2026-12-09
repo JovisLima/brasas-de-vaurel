@@ -125,10 +125,15 @@ func _run() -> void:
 	var ivo = main.ivo
 	p.global_position = ivo.global_position + Vector3(4, 0.4, 4)
 	var e = main._make_enemy("enfumado", ivo.global_position + Vector3(2.5, 0, 1.0))
-	await espera(2.5)
+	e.max_health = 5000.0
+	e.health = 5000.0
+	e.stun(60.0)
+	await espera(2.0)
+	p.global_position = e.global_position + Vector3(3.0, 0.4, 3.0)
+	await espera(0.6)
 	await foto("14_ivo_luta")
 	if ivo.has_method("cair"):
-		ivo.take_damage(9999.0, e)
+		ivo.take_damage(9999.0, null)
 		await espera(1.5)
 		await foto("15_ivo_caido")
 	if is_instance_valid(e):
