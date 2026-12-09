@@ -2943,7 +2943,7 @@ func _open_forge(who, modo: String = "arma") -> void:
 
 ## Como `who` está vestido agora, para a prévia 3D. `troca` muda uma peça (arma, armadura, item...).
 func _visual_de(who, troca: Dictionary = {}) -> Dictionary:
-	var v := {"arma": who.weapon_id, "armadura": who.armor_id, "pele": who.pele, "tinta": tinta_de(who.cor), "pintura": who.pintura, "capa": who.capa, "oficio": who.oficio}
+	var v := {"arma": who.weapon_id, "armadura": who.armor_id, "pele": who.pele, "tinta": tinta_de(who.cor), "pintura": who.pintura, "capa": who.capa, "oficio": who.oficio, "personagem": String(who.get("personagem")) if who.get("personagem") != null else ""}
 	v.merge(troca, true)
 	return v
 

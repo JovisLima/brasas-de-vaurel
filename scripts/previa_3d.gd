@@ -7,6 +7,7 @@ const Equipamento = preload("res://scripts/equipamento.gd")
 const Util = preload("res://scripts/util.gd")
 const NpcScript = preload("res://scripts/npc.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const VisualJogador = preload("res://scripts/visual_jogador.gd")
 
 ## Velocidade do giro (rad/s). 0 = parado.
 var giro := 0.45
@@ -87,7 +88,13 @@ func mostrar_personagem(v: Dictionary) -> void:
 	var oficio := String(v.get("oficio", ""))
 	var arq := "ofc_" + oficio
 	var corpo: Node3D
-	if oficio != "" and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + arq + ".glb"):
+	# personagem criado (corpo, pele e cabelo da tela de criação), como no jogo
+	var criado: Dictionary = VisualJogador.de_codigo(String(v.get("personagem", ""))) if String(v.get("personagem", "")) != "" else {}
+	var de_tripo := VisualJogador.disponivel(criado) or (oficio != "" and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + arq + ".glb"))
+	if VisualJogador.disponivel(criado):
+		# sem lenço, como no jogo
+		corpo = VisualJogador.montar(pivo, criado, 1.85)
+	elif oficio != "" and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + arq + ".glb"):
 		corpo = Tripo.personagem(pivo, arq, 1.85)
 		var mt := Modelos.malha(corpo)
 		if mt != null and mt.material_override is StandardMaterial3D:
@@ -131,7 +138,7 @@ func mostrar_personagem(v: Dictionary) -> void:
 		camera.position = Vector3(0, 1.25, 3.7)
 		camera.look_at(Vector3(0, 1.0, 0))
 	# o personagem do Tripo vem de costas para a câmera do palco: meia volta para começar de frente
-	pivo.rotation.y = 0.5 + (PI if oficio != "" and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + arq + ".glb") else 0.0)
+	pivo.rotation.y = 0.5 + (PI if de_tripo else 0.0)
 
 
 ## Põe o centro da malha de `n` no pivô e ajusta a escala para a maior medida virar `alvo` metros.

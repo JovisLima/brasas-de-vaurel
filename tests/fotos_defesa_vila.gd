@@ -38,6 +38,10 @@ func _run() -> void:
 		Game.coletar(p, "pedra", 21)
 		Game.coletar(p, "brasa", 9)
 		Game.coletar(p, "sal", 5)
+	# personagem criado na tela de criação (quando o jogo já tem a criação)
+	if "personagem" in p:
+		p.personagem = "f;cabelo_05;ruivo;pele3"
+		await espera(0.5)
 	# 1) forja do Ivo: a prévia mostra o personagem
 	p.global_position = main.forge.global_position + Vector3(-1.5, 0.4, 1.5)
 	await espera(0.6)
