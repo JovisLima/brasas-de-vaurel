@@ -11,6 +11,7 @@ const MasmorraScript = preload("res://scripts/masmorra.gd")
 const TempoScript = preload("res://scripts/tempo.gd")
 const MissoesScript = preload("res://scripts/missoes.gd")
 const RuinasScript = preload("res://scripts/ruinas.gd")
+const ColetaChaoScript = preload("res://scripts/coleta_chao.gd")
 const LobbyScript = preload("res://scripts/lobby.gd")
 const MascotesScript = preload("res://scripts/mascotes.gd")
 const DiarioScript = preload("res://scripts/diario.gd")
@@ -251,6 +252,8 @@ var progressao
 var drops
 ## Coleta nos enfeites do mapa (toda árvore, pedra e sal dá o recurso): scripts/coleta_cenario.gd
 var coleta
+## Galhos e pedrinhas soltos no chão (começo da partida sem recursos).
+var coleta_chao
 ## Primeira temporada guiada (etapas no objetivo da vez): scripts/temporada_guiada.gd
 var guiada
 ## Durante o _decorate: ids da coleta alinhados com os transforms de cada MultiMesh.
@@ -565,6 +568,11 @@ func _ready() -> void:
 	_decorate()
 	_assentar(self)
 	coleta.fixar_transforms()
+	coleta_chao = ColetaChaoScript.new()
+	coleta_chao.name = "ColetaChao"
+	coleta_chao.main = self
+	add_child(coleta_chao)
+	coleta_chao.montar()
 	vida_mapa = VidaMapaScript.new()
 	vida_mapa.main = self
 	add_child(vida_mapa)
@@ -2717,6 +2725,15 @@ func _nearest_station(who) -> Node3D:
 		if d < best_d:
 			best_d = d
 			best = n
+	if best == null and coleta_chao != null:
+		# galhos e pedrinhas do chão só atendem quando não há NPC, estação ou baú ao alcance
+		for n in coleta_chao.estacoes():
+			if (who.global_position.y < -100.0) != (n.global_position.y < -100.0):
+				continue
+			var d: float = Util.flat_dist(who.global_position, n.global_position) - float(n.hit_radius)
+			if d < best_d:
+				best_d = d
+				best = n
 	if best == null:
 		# os próprios bichos seguem o dono de perto: só atendem quando não há mais nada ao alcance
 		for n in meus:
@@ -2742,6 +2759,8 @@ func interact(who) -> void:
 		_open_espelho()
 	elif st != null and st.is_in_group("armas_caidas"):
 		_pegar_arma(who, st)
+	elif st != null and coleta_chao.eh_estacao(st):
+		coleta_chao.interagir(who, st)
 	elif st != null and st.is_in_group("bichos"):
 		montarias.interagir(who, st)
 	elif st != null and masmorra.eh_estacao(st):
@@ -2815,6 +2834,8 @@ func _open_forge(who, modo: String = "arma") -> void:
 	var options: Array = []
 	if modo == "arma":
 		for id in Game.WEAPONS:
+			if Game.WEAPONS[id].get("oculta", false):
+				continue
 			var o_a := _opcao_arma(who, id, nivel)
 			o_a["icone"] = icone_arma(id)
 			_ficha_arma(o_a, who, id, nivel)
@@ -3389,6 +3410,8 @@ func _update_hud() -> void:
 		hud.set_prompt("E: ver o pedido do dia" if not missoes.ativo() or missoes.atual["tipo"] != "entregar" else "E: entregar o pedido")
 	elif st != null and pesca.pontos.has(st):
 		hud.set_prompt("E: pescar na névoa")
+	elif st != null and coleta_chao.eh_estacao(st):
+		hud.set_prompt(coleta_chao.texto_prompt(st))
 	elif st != null and ruinas.eh_estacao(st):
 		hud.set_prompt(ruinas.texto_prompt(st))
 	elif st != null and travessia.eh_estacao(st):
@@ -3859,7 +3882,7 @@ func _apply_save(data: Dictionary) -> void:
 	bell.health = minf(float(data.get("sino_vida", bell.max_health)), bell.max_health)
 	bell._refresh_label()
 	player.oficio = data.get("oficio", "fundidor")
-	player.weapon_id = data.get("arma", "machado_madeira")
+	player.weapon_id = data.get("arma", "maos")
 	player.armor_id = data.get("armadura", "nenhuma")
 	player.traje = String(data.get("traje", ""))
 	player.trajes = []
@@ -4592,7 +4615,7 @@ func begin_season() -> void:
 	if desafio.ativo:
 		aviso_para_todos("Desafio da Semana %s\n%s" % [desafio.semana, DesafioScript.texto_regras(desafio.regras)], true)
 	else:
-		cenas.tocar("abertura", func(): hud.show_message("Dia 1\nColete madeira e pedra. Quando a névoa subir, proteja o Sino-Brasa.", 6.0))
+		cenas.tocar("abertura", func(): hud.show_message("Dia 1\nVocê chegou sem nada. Pegue galhos e pedrinhas do chão (E) e soque árvores e pedras. Quando a névoa subir, proteja o Sino-Brasa.", 6.0))
 	guiada.iniciar()
 	tutorial.evento("sino")
 
@@ -5045,7 +5068,7 @@ func foto_lenta() -> Dictionary:
 		anc.append([a.get_instance_id(), a.global_position, a.health])
 	return {
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel, "tor_n": torres_nivel, "prd_n": produtoras_nivel,
-		"mur": mur, "vig": vig, "est": est, "rec": rec, "cen": coleta.foto(), "baus": baus, "armas": armas, "anc": anc,
+		"mur": mur, "vig": vig, "est": est, "rec": rec, "cen": coleta.foto(), "chao": coleta_chao.foto(), "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
 		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "ruinas": ruinas.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.atual, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
@@ -5343,6 +5366,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	for i in mini(recs.size(), rec.size()):
 		recs[i].aplicar_rede(int(rec[i]))
 	coleta.aplicar_rede(f.get("cen", []))
+	coleta_chao.aplicar_rede(f.get("chao", []))
 	var baus: Array = f["baus"]
 	for i in mini(chests.size(), baus.size()):
 		chests[i].set_aberto(bool(baus[i]))

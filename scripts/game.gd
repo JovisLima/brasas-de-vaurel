@@ -3,7 +3,7 @@ extends Node
 
 signal stock_changed
 
-const START_STOCK := {"madeira": 8, "pedra": 0, "sal": 0, "brasa": 0, "peixe": 0, "enguia": 0, "escama": 0, "fio": 0, "cinza": 0, "gelo": 0, "enxofre": 0}
+const START_STOCK := {"madeira": 0, "pedra": 0, "sal": 0, "brasa": 0, "peixe": 0, "enguia": 0, "escama": 0, "fio": 0, "cinza": 0, "gelo": 0, "enxofre": 0}
 ## Nome por extenso de cada coisa do estoque (para custos e avisos).
 const NOMES_ESTOQUE := {"escama": "escama de geada", "fio": "fio de brasa", "cinza": "cinza-viva", "gelo": "gelo",
 	"la": "lã de carneiro", "ambar": "âmbar",
@@ -48,6 +48,8 @@ const TRAJES := {
 
 ## Força mínima de coleta para cada material (sal-cristal pede ferramenta de pedra).
 const MIN_GATHER := {"madeira": 1, "pedra": 1, "sal": 3}
+## Golpes de mãos nuas numa árvore ou pedra para sair 1 material.
+const GOLPES_MAOS := 3
 
 ## Construções colocadas no mundo.
 const COSTS := {
@@ -142,7 +144,11 @@ const OFICIOS := {
 
 ## Armas feitas na forja. "coleta" é quanto material cada golpe tira de árvores e rochas.
 const WEAPONS := {
-	"machado_madeira": {"nome": "Machado de Madeira", "dano": 20.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {}, "cor": Color(0.6, 0.45, 0.3), "tamanho": 1.0,
+	## Começo da partida: sem ferramenta. Bate fraco e, em árvore ou pedra, leva GOLPES_MAOS golpes para tirar 1 material.
+	## "oculta": não aparece na forja.
+	"maos": {"nome": "Mãos nuas", "dano": 8.0, "alcance": 1.7, "recarga": 0.42, "coleta": 0, "custo": {}, "cor": Color(0.85, 0.7, 0.55), "tamanho": 1.0, "oculta": true,
+		"habilidade": "Passiva · Sem ferramenta: 3 golpes numa árvore ou pedra para tirar 1 material. Pegue galhos e pedrinhas do chão (E)."},
+	"machado_madeira": {"nome": "Machado de Madeira", "dano": 20.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {"madeira": 5, "pedra": 3}, "cor": Color(0.6, 0.45, 0.3), "tamanho": 1.0,
 		"habilidade": "Passiva · Mão leve: golpes 10% mais rápidos."},
 	"machado_pedra": {"nome": "Machado de Pedra", "dano": 28.0, "alcance": 2.4, "recarga": 0.4, "coleta": 3, "custo": {"madeira": 8, "pedra": 6}, "cor": Color(0.62, 0.63, 0.67), "tamanho": 1.15,
 		"habilidade": "Passiva · Fio firme: 12% de chance de derrubar o alvo por um instante."},

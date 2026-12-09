@@ -17,6 +17,7 @@ const TIPO_ARMA := {
 	"lanca_sal": "lanca", "lanca_mare": "lanca", "lanca_vigia": "lanca", "lanca_vigia_brasa": "lanca", "fuso_cinza": "lanca",
 	"lamina_sino": "lamina",
 	"maca_fonte": "maca", "badalo_arauto": "maca", "tenaz_carapacu": "maca",
+	"maos": "soco",
 }
 const DUAS_MAOS := ["martelo", "lanca"]
 ## Onde a mão esquerda segura, medido ao longo do cabo a partir da mão direita (negativo = mais perto do pé do cabo).
@@ -28,6 +29,8 @@ const COMBOS := {
 	"lanca": ["estocada", "estocada_alta", "varrida"],
 	"lamina": ["diagonal", "subida", "estocada_curta"],
 	"maca": ["cima", "lado"],
+	## mãos nuas: dois socos retos e um de lado
+	"soco": ["estocada_curta", "estocada_curta", "lado"],
 }
 ## Duração (s) de cada golpe, até voltar à guarda.
 const DURACAO := {"lado": 0.42, "volta": 0.42, "cima": 0.46, "cima2": 0.58, "lado2": 0.56, "estocada": 0.36, "estocada_alta": 0.36,
@@ -515,7 +518,7 @@ func _arco(r: Dictionary, piv: Vector3, eixo: Vector3, ini: Vector3, a0: float, 
 
 
 func _rastro_do_golpe(g: Dictionary) -> void:
-	var quer: bool = g["rapido"] and punho != null
+	var quer: bool = g["rapido"] and punho != null and tipo != "soco"
 	if quer and not is_instance_valid(_rastro):
 		_rastro = RastroArma.new()
 		_rastro.fonte = punho

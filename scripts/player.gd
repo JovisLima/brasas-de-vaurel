@@ -65,7 +65,7 @@ var oficio := "fundidor":
 		# cada ofício tem o seu personagem do Tripo
 		if is_node_ready():
 			_montar_modelo()
-var weapon_id := "machado_madeira"
+var weapon_id := "maos"
 var armor_id := "nenhuma"
 var max_health := 100.0
 var health := 100.0
