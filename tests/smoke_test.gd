@@ -1061,8 +1061,13 @@ func _run() -> void:
 	var mad_r := int(Game.stock["madeira"])
 	var ped_r := int(Game.stock["pedra"])
 	p.global_position = rg.PESSOAS["fia"]["pos"] + Vector3(0, 0.5, 1.2)
+	# um galho bem no pé do jogador não pode roubar o E da Dona Fia
+	var galho_fia: Node3D = main.coleta_chao.estacoes()[0]
+	var galho_pos0: Vector3 = galho_fia.global_position
+	galho_fia.global_position = p.global_position * Vector3(1, 0, 1)
 	await wait(0.1)
 	p._interagir()
+	galho_fia.global_position = galho_pos0
 	check(main.menu.is_open and main.menu.title_label.text.begins_with("Dona Fia"), "banca de trocas da Dona Fia abre")
 	rg.trocar(0)
 	check(int(Game.stock["madeira"]) == mad_r - 6 and int(Game.stock["pedra"]) == ped_r + 4, "trocar madeira por pedra")

@@ -2705,8 +2705,6 @@ func _nearest_station(who) -> Node3D:
 	stations.append_array(exploracao.estacoes())
 	stations.append_array(lobby.estacoes())
 	stations.append_array(resgates.estacoes())
-	if coleta_chao != null:
-		stations.append_array(coleta_chao.estacoes())
 	stations.append(pesca.fogueira)
 	stations.append(missoes.quadro)
 	if who == player:
@@ -2727,6 +2725,15 @@ func _nearest_station(who) -> Node3D:
 		if d < best_d:
 			best_d = d
 			best = n
+	if best == null and coleta_chao != null:
+		# galhos e pedrinhas do chão só atendem quando não há NPC, estação ou baú ao alcance
+		for n in coleta_chao.estacoes():
+			if (who.global_position.y < -100.0) != (n.global_position.y < -100.0):
+				continue
+			var d: float = Util.flat_dist(who.global_position, n.global_position) - float(n.hit_radius)
+			if d < best_d:
+				best_d = d
+				best = n
 	if best == null:
 		# os próprios bichos seguem o dono de perto: só atendem quando não há mais nada ao alcance
 		for n in meus:
