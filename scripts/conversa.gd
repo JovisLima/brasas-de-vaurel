@@ -444,7 +444,7 @@ func _custos(custo: Dictionary, com_estoque: bool) -> HBoxContainer:
 	hb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for k in custo:
-		var tem := int(Game.stock.get(k, 0))
+		var tem := Game.total(k)
 		var precisa := int(custo[k])
 		var par := HBoxContainer.new()
 		par.add_theme_constant_override("separation", 3)
@@ -508,7 +508,7 @@ func _mostrar_ficha(opt: Dictionary) -> void:
 	if aviso == "" and not custo.is_empty() and not Game.can_pay(custo) and bool(opt.get("enabled", true)) == false:
 		var faltas: PackedStringArray = []
 		for k in custo:
-			var falta := int(custo[k]) - int(Game.stock.get(k, 0))
+			var falta := int(custo[k]) - Game.total(k)
 			if falta > 0:
 				faltas.append("%d %s" % [falta, Game.NOMES_ESTOQUE.get(k, k)])
 		aviso = "Falta: " + ", ".join(faltas)

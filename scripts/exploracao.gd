@@ -939,8 +939,8 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 
 func _fogueira(raiz: Node3D, cor: Color) -> void:
 	Tripo.peca(raiz, "acp_fogueira", 0.75)
-	var fogo := Util.mesh(raiz, Util.cyl(0.0, 0.45, 0.8, 6), cor, Vector3(0, 0.55, 0), 3.0)
-	fogo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# chama pintada e animada (Fx.fogo); a da Geleira sai azulada
+	Fx.fogo(raiz, Vector3(0, 0.2, 0), 1.3, false, 6.0, cor)
 	_luz(raiz, cor.lerp(Color(1.0, 0.6, 0.3), 0.3), 1.6, 9.0)
 
 
@@ -1094,7 +1094,7 @@ func _montar_arena(id: String, d: Dictionary) -> void:
 			luz.omni_range = 14.0
 			luz.position = pos * 0.9 + Vector3(0, 4.0, 0)
 			chao.add_child(luz)
-			Util.mesh(chao, Util.sphere(0.35), cor, pos * 0.95 + Vector3(0, 3.6, 0), 3.0)
+			Fx.fogo(chao, pos * 0.95 + Vector3(0, 3.3, 0), 1.0, false, 6.0, cor)
 	for i in 28:
 		var a := TAU * i / 28.0
 		var parede := BoxShape3D.new()

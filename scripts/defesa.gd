@@ -1,6 +1,7 @@
-## Os mercadores da vila (Ivo, Nena e quem foi resgatado) pegam as armas quando um portão cai:
-## saem da banca, batem nos Enfumados que entram e voltam para o lugar quando a vila fica limpa.
-## Só o anfitrião decide; o convidado recebe a posição pela foto rápida.
+## Os mercadores da vila (Ivo, Nena e quem foi resgatado) pegam as armas quando veem um Enfumado dentro
+## da vila (ou quando um portão cai): saem da banca, batem nele e voltam para o lugar quando a vila fica limpa.
+## Eles têm vida (npc.gd): os Enfumados revidam, e quem cai levanta sozinho depois de um tempo.
+## Só o anfitrião decide; o convidado recebe a posição, a vida e quem está caído pela foto rápida.
 extends Node
 
 const Util = preload("res://scripts/util.gd")
@@ -56,6 +57,16 @@ func portao_caido() -> bool:
 	return false
 
 
+## Algum Enfumado (não guarda, não boneco) dentro da muralha.
+func inimigo_na_vila() -> bool:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.is_guard or e.kind == "boneco" or float(e.health) <= 0.0:
+			continue
+		if Util.flat_dist(e.global_position, Vector3.ZERO) < main.MURO_RAIO + 1.0:
+			return true
+	return false
+
+
 func _dados(n) -> Dictionary:
 	if not _estado.has(n):
 		_estado[n] = {"casa": n.global_position, "giro": n.rotation.y, "alvo": null, "cd": 0.0, "anim": "", "fora": false}
@@ -78,7 +89,7 @@ func _tocar(n, d: Dictionary, anim: String) -> void:
 func _physics_process(delta: float) -> void:
 	if main == null or Rede.cliente():
 		return
-	var caido: bool = portao_caido() and main.state == "playing" and not main.preparo
+	var caido: bool = (portao_caido() or inimigo_na_vila()) and main.state == "playing" and not main.preparo
 	if caido:
 		_guarda_left = GUARDA_DEPOIS
 	else:
@@ -86,6 +97,11 @@ func _physics_process(delta: float) -> void:
 	ativa = caido or _guarda_left > 0.0
 	for n in lutadores():
 		var d := _dados(n)
+		if n.get("caido") == true:
+			# caído: fica onde caiu até levantar (npc.gd)
+			d["alvo"] = null
+			d["anim"] = "death"
+			continue
 		if not d["fora"]:
 			# na banca: guarda onde ela está (o jogo pode ter mudado o lugar dele)
 			d["casa"] = n.global_position
@@ -171,7 +187,7 @@ func foto() -> Array:
 	var l: Array = []
 	for n in lutadores():
 		var d := _dados(n)
-		l.append([n.global_position, n.rotation.y, d["anim"]])
+		l.append([n.global_position, n.rotation.y, d["anim"], n.health, n.max_health, n.get("caido") == true])
 	return l
 
 
@@ -183,5 +199,16 @@ func aplicar_rede(dados: Array) -> void:
 		var r: Array = dados[i]
 		n.global_position = r[0]
 		n.rotation.y = float(r[1])
+		if r.size() >= 6:
+			n.max_health = float(r[4])
+			n.health = float(r[3])
+			if bool(r[5]) != bool(n.caido):
+				if bool(r[5]):
+					n.cair()
+				else:
+					n.levantar()
+				d["anim"] = ""
+			if bool(r[5]):
+				continue
 		if String(r[2]) != "" and String(r[2]) != d["anim"]:
 			_tocar(n, d, String(r[2]))

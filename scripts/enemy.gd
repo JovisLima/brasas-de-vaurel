@@ -602,7 +602,8 @@ func _portao_no_caminho(onde: Vector3, alvo: Node3D) -> Node3D:
 	if _dentro_da_vila(global_position) == _dentro_da_vila(onde):
 		return alvo
 	var g = _portao_perto()
-	if g != null and not g.caido():
+	# portão aberto: passa direto (os Enfumados entram); fechado: bate nele
+	if g != null and not g.caido() and g.get("aberto") != true:
 		return g
 	return alvo
 

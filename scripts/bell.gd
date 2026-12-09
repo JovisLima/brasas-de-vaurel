@@ -84,9 +84,15 @@ func _ready() -> void:
 	_refresh_label()
 
 
+## Parte da vida máxima que cada golpe de colosso tira do Sino (nos jogadores o dano do colosso é o normal).
+const DANO_COLOSSO := 0.2
+
+
 func take_damage(amount: float, _from: Node3D = null) -> void:
 	if health <= 0.0:
 		return
+	if _from != null and is_instance_valid(_from) and _from.get("is_colossus") == true:
+		amount = max_health * DANO_COLOSSO
 	health = maxf(health - amount, 0.0)
 	piscar()
 	glow.light_energy = 0.6 + 1.6 * health / max_health

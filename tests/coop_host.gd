@@ -79,7 +79,12 @@ func _run() -> void:
 	Game.add("pedra", 8)
 	check(main.try_build("serraria", Vector3(-24, 0, -8), Vector3.FORWARD), "anfitrião ergue uma Serraria")
 	main.tempo.definir("nevasca")
+	Game.add("pedra", 6)
+	Game.add("brasa", 2)
+	check(main.try_build("torre", Vector3(-24, 0, 8), Vector3.FORWARD), "anfitrião ergue uma torre")
 	main.set_torres(2)
+	# mochila do convidado: o que ele colhe fica com ele e chega na tela dele
+	Game.coletar(c, "sal", 5)
 	for id_mc in Rede.convidados():
 		Rede.sinal.rpc_id(id_mc, "mascote", 1, ["arauto"])
 	main.ruinas.acender("cinzas", 1)
@@ -89,7 +94,7 @@ func _run() -> void:
 	Game.add("sal", 10)
 	Game.add("pele_neve", 3)
 	await wait(0.5)
-	var brasa0 := int(Game.stock["brasa"])
+	var brasa0 := _toda("brasa")
 	var e = main._make_enemy("enfumado", c.global_position + c.facing * 1.6 + Vector3(0, 0.3, 0))
 	e.set_physics_process(false)
 	e.stun(60.0, "fundidor")  # o Fundidor (anfitrião) atordoa; o Batedor (convidado) aproveita
@@ -98,10 +103,11 @@ func _run() -> void:
 	check(await ate(func(): return not is_instance_id_valid(eid), 25.0), "golpes do convidado derrubam um Enfumado no anfitrião")
 	check(main.bestiario.derrotas("enfumado") >= 1, "Enfumado derrotado entra no bestiário do anfitrião")
 	check(main.combos_feitos > combos0, "combo Tiro Certeiro entre anfitrião (Fundidor) e convidado (Batedor)")
-	check(int(Game.stock["brasa"]) > brasa0, "brasa do Enfumado vai para o estoque de todos")
+	check(await ate(func(): return _toda("brasa") > brasa0, 10.0), "brasa do Enfumado cai e alguém pega")
 	check(await ate(func(): return c.weapon_id == "machado_pedra", 60.0), "convidado compra arma com o Ivo")
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").size() > 0, 20.0), "convidado constrói um muro")
-	check(await ate(func(): return int(Game.stock["peixe"]) + int(Game.stock["enguia"]) >= 1, 30.0), "peixe pescado pelo convidado vai para o estoque")
+	check(await ate(func(): return _toda("peixe") + _toda("enguia") >= 1, 30.0), "peixe pescado pelo convidado vai para a mochila dele")
+	check(await ate(func(): return main.get_tree().get_nodes_in_group("portoes").any(func(g): return g.aberto), 40.0), "convidado abre um portão com E")
 	Game.add("peixe", 2)
 	main.pesca.cozinhar("caldo")
 	check(main.player.refeicao == "caldo" and c.refeicao == "caldo", "banquete vale para o anfitrião e o convidado")
@@ -191,6 +197,17 @@ func _foto(nome: String) -> void:
 
 func Util_dist(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## Baú da Vila + mochilas de todos + o que está no chão.
+func _toda(k: String) -> int:
+	var n := int(Game.stock.get(k, 0))
+	for id in Game.mochilas:
+		n += int(Game.mochilas[id].get(k, 0))
+	for id in main.drops.drops:
+		if main.drops.drops[id]["tipo"] == k:
+			n += int(main.drops.drops[id]["qtd"])
+	return n
 
 
 func _fim() -> void:

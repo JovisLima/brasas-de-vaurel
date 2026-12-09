@@ -55,6 +55,9 @@ const CARGA_DANO := 2.5
 const CARGA_ALCANCE := 0.8
 ## Montado no Brasalisco, o jogador corre mais rápido (ver montarias.gd).
 const VEL_MONTADO := 1.7
+## Retorno de emergência (tecla Y): fica parado RETORNO_CANAL s e aparece na vila. Recarga longa.
+const RETORNO_CANAL := 3.0
+const RETORNO_RECARGA := 300.0
 
 var main
 var oficio := "fundidor":
@@ -82,6 +85,12 @@ var revivido_n := 0
 ## O que este jogador fez nesta temporada (o anfitrião anota; ver diario.gd).
 var diario := {"dano": 0, "abates": 0, "coleta": 0, "obras": 0, "salvos": 0, "quedas": 0}
 var spawn_point := Vector3(0, 1, 6)
+## Retorno de emergência: segundos que faltam para chegar (0 = parado) e para poder usar de novo.
+var retorno_left := 0.0
+var retorno_cd := 0.0
+var _retorno_vida := 0.0
+var _retorno_pos := Vector3.ZERO
+var _retorno_fx: Node3D
 var facing := Vector3(0, 0, -1)
 var attack_cd := 0.0
 var skill_cd := 0.0
@@ -358,7 +367,11 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var livre: bool = (main.menu == null or not main.menu.is_open) and not main.camera_palco and not main.camera_cena and not main.camera_foto
+	var livre: bool = (main.menu == null or not main.menu.is_open) and not main.camera_palco and not main.camera_cena and not main.camera_foto \
+		and (main.inventario == null or not main.inventario.aberto)
+	retorno_cd -= delta
+	if retorno_left > 0.0:
+		_canalizar_retorno(delta, input)
 	if not livre:
 		input = Vector2.ZERO
 	confused_left -= delta
@@ -469,6 +482,12 @@ func _physics_process(delta: float) -> void:
 			main.progressao.abrir_arvore()
 		if Input.is_action_just_pressed("interact") and reviver_alvo == null:
 			_interagir()
+		if Input.is_action_just_pressed("melhorar"):
+			_melhorar()
+		if Input.is_action_just_pressed("inventario") and not main.inventario.acabou_de_fechar():
+			main.abrir_inventario()
+		if Input.is_action_just_pressed("retorno"):
+			pedir_retorno()
 		if Input.is_action_just_pressed("arma_especial"):
 			usar_arma(false)
 		if Input.is_action_just_pressed("arma_suprema"):
@@ -650,6 +669,77 @@ func _interagir() -> void:
 			Rede.acao.rpc_id(1, "interagir", [global_position])
 		return
 	main.interact(self)
+
+
+## Tecla V: melhora a torre, o portão, o vigia, a oficina ou o sino mais perto (só ele).
+func _melhorar() -> void:
+	if Rede.cliente():
+		Rede.acao.rpc_id(1, "melhorar", [global_position])
+	else:
+		main.melhorar(self)
+
+
+## Tecla Y: volta para a vila em emergência. Fica parado RETORNO_CANAL s (andar ou levar dano cancela)
+## e aparece ao lado do Sino. Recarga de RETORNO_RECARGA s. Não funciona dentro da Fenda nem da vila.
+func pedir_retorno() -> void:
+	if dead or main.state != "playing" or main.preparo:
+		return
+	if retorno_left > 0.0:
+		return
+	if retorno_cd > 0.0:
+		main.hud.toast("Retorno à vila pronto em %d:%02d." % [int(ceil(retorno_cd)) / 60, int(ceil(retorno_cd)) % 60])
+		return
+	if main.masmorra.dentro(global_position) or global_position.y < -100.0:
+		main.hud.toast("Daqui de baixo não dá para voltar. Saia da Fenda primeiro.")
+		return
+	if Util.flat_dist(global_position, Vector3.ZERO) < main.MURO_RAIO:
+		main.hud.toast("Você já está na vila.")
+		return
+	if montado:
+		_pedir_montaria("desmontar")
+	retorno_left = RETORNO_CANAL
+	_retorno_vida = health
+	_retorno_pos = global_position
+	velocity = Vector3.ZERO
+	Fx.play("sino", -6.0, 0.0, 1.4)
+	main.hud.toast("Voltando para a vila... fique parado.")
+	if _retorno_fx == null or not is_instance_valid(_retorno_fx):
+		_retorno_fx = Fx.embers(self, Vector3(0, 0.4, 0), 0.9, 40)
+	Util.ring(main, global_position, Color(1.0, 0.6, 0.25), 1.6)
+
+
+func _canalizar_retorno(delta: float, input: Vector2) -> void:
+	if dead or input.length() > 0.2 or health < _retorno_vida - 0.5 or Util.flat_dist(global_position, _retorno_pos) > 1.0:
+		_cancelar_retorno("O retorno foi interrompido.")
+		return
+	retorno_left -= delta
+	if retorno_left > 0.0:
+		return
+	retorno_left = 0.0
+	retorno_cd = RETORNO_RECARGA
+	_apagar_retorno_fx()
+	Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.3), 24, 5.0, 0.14, 0.6)
+	var destino: Vector3 = spawn_point
+	destino.y = main.altura(destino) + 0.5
+	global_position = destino
+	velocity = Vector3.ZERO
+	main.camera.global_position = global_position + main.CAMERA_OFFSET
+	Fx.play("sino", -2.0, 0.0)
+	Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.3), 30, 5.0, 0.14, 0.7)
+	main.hud.toast("De volta à vila. Próximo retorno em %d min." % int(RETORNO_RECARGA / 60.0))
+
+
+func _cancelar_retorno(aviso: String) -> void:
+	retorno_left = 0.0
+	_apagar_retorno_fx()
+	main.hud.toast(aviso)
+
+
+func _apagar_retorno_fx() -> void:
+	if _retorno_fx != null and is_instance_valid(_retorno_fx):
+		_retorno_fx.emitting = false
+		_retorno_fx.get_tree().create_timer(2.5).timeout.connect(_retorno_fx.queue_free)
+	_retorno_fx = null
 
 
 func _construir(kind: String, ahead: Vector3) -> void:

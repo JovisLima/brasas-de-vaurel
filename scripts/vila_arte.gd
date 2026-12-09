@@ -166,7 +166,7 @@ func _faixa(de: Vector3, ate: Vector3, largura: float, altura: float) -> MeshIns
 ## Lugares fixos que as casas não podem cobrir: [posição, folga].
 func _proibidos() -> Array:
 	var r: Array = []
-	for n in [main.forge, main.altar, main.ivo, main.nena, main.ilda, main.pipa, main.quadro, main.bau_partida, main.espelho]:
+	for n in [main.forge, main.altar, main.ivo, main.nena, main.ilda, main.pipa, main.quadro, main.bau_partida, main.espelho, main.bau_vila]:
 		r.append([n.global_position, 4.6])
 	r.append([main.missoes.QUADRO_POS if main.missoes != null else Vector3(10.5, 0, 3.0), 4.0])
 	r.append([main.pesca.FOGUEIRA_POS if main.pesca != null else Vector3(7.5, 0, 6.5), 4.0])
@@ -291,11 +291,8 @@ static func braseiro(pai: Node3D, pos: Vector3, tamanho: float = 1.0, com_luz: b
 	pai.add_child(b)
 	b.position = pos
 	Util.mesh(b, Util.cyl(0.34 * tamanho, 0.2 * tamanho, 0.3 * tamanho, 8), Color(0.2, 0.18, 0.18), Vector3(0, 0.15 * tamanho, 0))
-	var fogo := Util.mesh(b, Util.cyl(0.0, 0.24 * tamanho, 0.55 * tamanho, 6), Color(1.0, 0.5, 0.12), Vector3(0, 0.5 * tamanho, 0), 3.5)
-	fogo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var tw := fogo.create_tween().set_loops()
-	tw.tween_property(fogo, "scale", Vector3(1.1, 1.25, 1.1), 0.35).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(fogo, "scale", Vector3(0.95, 0.9, 0.95), 0.4).set_trans(Tween.TRANS_SINE)
+	# chama pintada e animada (Fx.fogo) no lugar do cone laranja
+	Fx.fogo(b, Vector3(0, 0.28 * tamanho, 0), 0.75 * tamanho)
 	Fx.embers(b, Vector3(0, 0.5 * tamanho, 0), 0.2 * tamanho, 6)
 	if com_luz:
 		var l := OmniLight3D.new()

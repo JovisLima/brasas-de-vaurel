@@ -118,7 +118,7 @@ func interagir(who, n) -> void:
 	var pos: Vector3 = n.global_position
 	_mostrar(i, false)
 	it["volta"] = VOLTA
-	Game.add(String(t["recurso"]), 1)
+	Game.coletar(who, String(t["recurso"]), 1)
 	Fx.play_em(String(t["recurso"]), pos, -4.0)
 	Fx.burst(pos + Vector3(0, 0.3, 0), t["cor"], 5, 2.5, 0.08, 0.4)
 	Fx.float_text(pos, "+1 %s" % t["recurso"], Color(0.9, 0.95, 0.8))

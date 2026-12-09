@@ -50,7 +50,7 @@ func cumprida(id: String) -> bool:
 		"ferramenta":
 			return main.player.weapon_id != "maos"
 		"coleta":
-			return int(Game.stock.get("madeira", 0)) >= 20 and int(Game.stock.get("pedra", 0)) >= 10 or main.bell.level >= 2
+			return Game.total("madeira") >= 20 and Game.total("pedra") >= 10 or main.bell.level >= 2
 		"sino":
 			return main.bell.level >= 2
 		"torre":

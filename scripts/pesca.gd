@@ -48,6 +48,7 @@ func _ready() -> void:
 	fogueira.global_position = FOGUEIRA_POS
 	Tripo.peca(fogueira, "pr_fogueira", 0.6, Vector3.ZERO, 0.5)
 	Fx.embers(fogueira, Vector3(0, 0.3, 0), 0.35, 12)
+	Fx.fogo(fogueira, Vector3(0, 0.12, 0), 0.9)
 	var luz := OmniLight3D.new()
 	luz.light_color = Color(1.0, 0.6, 0.3)
 	luz.light_energy = 1.6
@@ -154,7 +155,7 @@ func _pegar() -> void:
 ## Anfitrião ou solo: o peixe vai para o estoque da vila.
 func receber(tipo: String) -> void:
 	if PEIXES.has(tipo):
-		Game.add(tipo, 1)
+		Game.coletar(main.ator(), tipo, 1)
 
 
 func _process(delta: float) -> void:
@@ -202,7 +203,7 @@ func abrir_cozinha(who) -> void:
 		var r: Dictionary = RECEITAS[id]
 		ops.append(main._opt("%s (%s): %s por %d s" % [r["nome"], Game.cost_str(r["custo"]), r["desc"], int(r["tempo"])], Game.can_pay(r["custo"]), cozinhar.bind(id), Color(1.0, 0.85, 0.6), "peixe"))
 	ops.append(main._opt("Fechar", true, Callable()))
-	var txt := "Peixe da névoa vira banquete. A refeição vale para todo o grupo, e uma nova substitui a anterior.\nNo estoque: %d Sardela-da-Névoa, %d Enguia-Brasa." % [int(Game.stock.get("peixe", 0)), int(Game.stock.get("enguia", 0))]
+	var txt := "Peixe da névoa vira banquete. A refeição vale para todo o grupo, e uma nova substitui a anterior.\nNo estoque: %d Sardela-da-Névoa, %d Enguia-Brasa." % [Game.total("peixe"), Game.total("enguia")]
 	main.menu.open("Fogueira da Vila", txt, ops)
 
 
