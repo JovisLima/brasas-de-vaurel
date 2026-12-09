@@ -37,6 +37,8 @@ var max_hits := 4
 var hits_left := 4
 var hit_radius := 0.7
 var regrow_left := 0.0
+## Socos de mãos nuas guardados (a cada Game.GOLPES_MAOS sai 1 material).
+var socos := 0
 var visual: Node3D
 var shape_node: CollisionShape3D
 var main_mesh: MeshInstance3D
@@ -102,13 +104,31 @@ func take_hit(_amount: float, from: Node3D) -> void:
 	if hits_left <= 0:
 		return
 	var amount := YIELD_PER_HIT
-	if from != null and "gather" in from:
+	var maos := from != null and String(from.get("weapon_id")) == "maos"
+	if maos:
+		# mãos nuas: Game.GOLPES_MAOS socos para soltar 1 material (o sal-cristal não quebra na mão)
+		if kind == "sal":
+			if from.main != null:
+				from.main.hud.toast("O sal-cristal só quebra com ferramenta de pedra ou melhor.")
+			return
+		socos += 1
+		if socos < Game.GOLPES_MAOS:
+			Fx.play(kind, -8.0)
+			Fx.burst(global_position + Vector3(0, 1.0, 0), Color(0.55, 0.38, 0.2) if kind == "madeira" else base_color, 3, 2.5, 0.08, 0.4)
+			Fx.float_text(global_position, "%d/%d" % [socos, Game.GOLPES_MAOS], Color(0.85, 0.85, 0.8))
+			var tw := visual.create_tween()
+			tw.tween_property(visual, "scale", Vector3(1.05, 0.96, 1.05), 0.05)
+			tw.tween_property(visual, "scale", Vector3.ONE, 0.1)
+			return
+		socos = 0
+		amount = 1
+	elif from != null and "gather" in from:
 		amount = int(from.gather)
 		if amount < int(Game.MIN_GATHER[kind]):
 			if from.main != null:
 				from.main.hud.toast("O sal-cristal só quebra com ferramenta de pedra ou melhor.")
 			return
-	if from != null and "main" in from and from.main != null:
+	if not maos and from != null and "main" in from and from.main != null:
 		if from.main.evento == "colheita":
 			amount *= 2
 		if from.main.tem_bencao("coleta_rapida"):

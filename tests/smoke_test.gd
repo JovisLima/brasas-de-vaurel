@@ -105,6 +105,7 @@ func _run() -> void:
 	var fase0: float = main.phase_left
 	await wait(0.3)
 	check(main.preparo and main.phase_left == fase0, "preparação segura o tempo")
+	check(Game.START_STOCK.values().all(func(x): return int(x) == 0) and p.weapon_id == "maos", "começa sem recursos e de mãos nuas")
 	check(Musica.faixa == "vila", "música da vila na preparação")
 	# tutorial da Pipa no hub
 	if not bool(Save.account.get("tutorial", false)):
@@ -118,6 +119,7 @@ func _run() -> void:
 	main._talk(main.ivo)
 	main.menu.close()
 	check(main.tutorial.passo == 2, "tutorial: falar com Ivo")
+	Game.add("madeira", 10)  # o jogo começa sem nada: material para o muro
 	main.try_build("muro", Vector3(-5, 0, 11), Vector3.FORWARD, p)
 	await wait(0.1)
 	check(main.tutorial.passo == 3, "tutorial: erguer um muro")
@@ -127,6 +129,31 @@ func _run() -> void:
 	main._talk(main.pipa)
 	check(main.menu.title_label.text == "Pipa Faísca", "falar com a Pipa")
 	main.menu.close()
+	# mãos nuas: 3 socos numa árvore = 1 madeira; galhos e pedrinhas do chão
+	var arv_m = null
+	for r in get_tree().get_nodes_in_group("hittable"):
+		if r.is_in_group("recursos") and r.kind == "madeira" and r.hits_left > 0:
+			arv_m = r
+			break
+	var mad_s := int(Game.stock["madeira"])
+	arv_m.take_hit(1.0, p)
+	arv_m.take_hit(1.0, p)
+	check(int(Game.stock["madeira"]) == mad_s, "mãos nuas: 2 socos ainda não dão madeira")
+	arv_m.take_hit(1.0, p)
+	check(int(Game.stock["madeira"]) == mad_s + 1, "mãos nuas: o 3º soco dá 1 madeira")
+	var galho = null
+	var pedrinha = null
+	for it in main.coleta_chao.itens:
+		if it["tipo"] == "galho" and galho == null:
+			galho = it["no"]
+		elif it["tipo"] == "pedrinha" and pedrinha == null:
+			pedrinha = it["no"]
+	check(galho != null and pedrinha != null and main.coleta_chao.itens.size() >= 30, "galhos e pedrinhas no chão")
+	var ped_s := int(Game.stock["pedra"])
+	main.coleta_chao.interagir(p, galho)
+	main.coleta_chao.interagir(p, pedrinha)
+	check(int(Game.stock["madeira"]) == mad_s + 2 and int(Game.stock["pedra"]) == ped_s + 1 and not galho.visible and not main.coleta_chao.estacoes().has(galho), "pegar galho e pedrinha do chão")
+	check(main.coleta_chao.foto().size() == 2, "galhos pegos vão na foto do coop")
 	var mad0 := int(Game.stock["madeira"])
 	main.escolher_item("lenha")
 	main.escolher_item("machado")
