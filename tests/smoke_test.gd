@@ -6,6 +6,7 @@ const Util = preload("res://scripts/util.gd")
 const Dialogos_ref = preload("res://scripts/dialogos.gd")
 const PlayerScript_ref = preload("res://scripts/player.gd")
 
+const VisualJogador = preload("res://scripts/visual_jogador.gd")
 var main
 var failures: PackedStringArray = []
 
@@ -21,6 +22,7 @@ func _ready() -> void:
 	Save.account["oficio"] = "fundidor"
 	Save.account["mods_ativos"] = []
 	Save.account.erase("casa")
+	Save.account.erase("personagem")
 	Save.account.erase("bau_pessoal")
 	Save.account.erase("resgatados")
 	Save.account.erase("recorde_sem_fim")
@@ -73,6 +75,20 @@ func _run() -> void:
 	check(recusados >= variantes - 2, "letra errada no código é recusada (%d de %d)" % [recusados, variantes])
 	check(Rede.endereco_de(CS.codificar("187.12.34.56").to_lower()) == "187.12.34.56" and Rede.endereco_de("10.0.0.5") == "10.0.0.5" and Rede.endereco_de("oi") == "", "entrar aceita código ou IP")
 	check(CS.privado("100.70.1.2") and CS.privado("192.168.1.1") and not CS.privado("187.12.34.56"), "reconhece IP de casa e CGNAT")
+	# conta sem personagem: a criação vem antes da tela principal
+	var cri = tela_p.criacao
+	check(tela_p.ativo and cri.visible and not tela_p.visible and main.camera_criacao and not main.hud.visible, "sem personagem, a criação de personagem abre no início")
+	cri._mudar("sexo", "f")
+	cri._girar_cabelo(1)
+	cri._mudar("cor", "ruivo")
+	cri._mudar("pele", "pele4")
+	check(p.modelo.has_meta("personagem") and String(p.modelo.get_meta("personagem")).begins_with("f;") and p.modelo.find_child("Cabelo", true, false) != null, "prévia 3D muda com sexo e cabelo")
+	cri.nome_edit.text = "Testadora"
+	cri._confirmar()
+	await wait(0.1)
+	var pers: Dictionary = Save.account.get("personagem", {})
+	check(String(pers.get("sexo", "")) == "f" and String(pers.get("cor", "")) == "ruivo" and String(pers.get("pele", "")) == "pele4" and main.lobby.nome_da_conta() == "Testadora", "criar personagem salva na conta")
+	check(not cri.visible and not main.camera_criacao and p.personagem == VisualJogador.codigo_da_conta(), "depois de criar, vai para a tela principal com o personagem")
 	check(tela_p.ativo and tela_p.visible and main.camera_palco and not main.hud.visible, "tela principal abre no início, com a câmera no personagem")
 	check(Util_dist(p.global_position, tela_p.PALCO) < 1.0, "personagem posa no centro da tela principal")
 	check(tela_p.modos.get_child_count() >= 7, "tela principal mostra os modos de jogo")
@@ -283,8 +299,9 @@ func _run() -> void:
 	check(main.try_build("torre", Vector3(-10, 0, 10), Vector3.FORWARD, p), "constrói torre")
 	check(not main.try_build("torre", Vector3(-10, 0, 10), Vector3.FORWARD, p), "não constrói em cima de outra")
 	main._choose_oficio(p, "armadilheiro", false)
-	check(String(p.modelo.get_meta("arquivo")) == "ofc_armadilheiro" and p.weapon.get_child_count() > 0 and p.modelo.get_parent() == p.visual,
-		"trocar de ofício troca o personagem e mantém a arma")
+	# com personagem criado, o corpo é o da criação (o ofício fica no lenço, na arma e na armadura)
+	check(p.oficio == "armadilheiro" and String(p.modelo.get_meta("arquivo")) == "jog_base_feminino" and p.weapon.get_child_count() > 0 and p.modelo.get_parent() == p.visual,
+		"trocar de ofício mantém o personagem criado e a arma")
 	check(main.build_cost("torre", p)["pedra"] == 3, "Armadilheiro paga metade na torre")
 	check(main.try_build("armadilha", Vector3(0, 0, 12), Vector3.FORWARD, p), "constrói armadilha")
 

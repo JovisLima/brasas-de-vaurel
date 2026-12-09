@@ -55,6 +55,7 @@ var estradas  # estrada.gd: a faixa 3D das trilhas
 const AmbienteScript = preload("res://scripts/ambiente.gd")
 const MoradoresScript = preload("res://scripts/moradores.gd")
 const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
+const VisualJogadorScript = preload("res://scripts/visual_jogador.gd")
 const CenasScript = preload("res://scripts/cenas.gd")
 const ModoFotoScript = preload("res://scripts/modo_foto.gd")
 const Visual = preload("res://scripts/visual.gd")
@@ -281,6 +282,8 @@ var moradores
 ## Tela principal (antes da temporada) e a câmera de palco dela.
 var tela_principal
 var camera_palco := false
+## Criação de personagem: câmera mais perto, o personagem à direita do painel.
+var camera_criacao := false
 ## Uma cena (abertura/final) está com a câmera.
 var camera_cena := false
 var cenas
@@ -603,6 +606,7 @@ func _ready() -> void:
 
 	player = PlayerScript.new()
 	player.main = self
+	player.personagem = VisualJogadorScript.codigo_da_conta()
 	add_child(player)
 	player.spawn_point = Vector3(0, 1, 6)
 	player.global_position = player.spawn_point
@@ -3395,6 +3399,12 @@ func _upgrade_bell(reabrir: bool = true) -> void:
 func _update_camera(delta: float) -> void:
 	if player == null or camera_cena or camera_foto:
 		return
+	if camera_palco and camera_criacao:
+		var alvo_c: Vector3 = player.global_position + Vector3(0, 1.0, 0)
+		var pos_c := alvo_c + Vector3(-0.85, 0.3, 3.2)
+		camera.global_position = camera.global_position.lerp(pos_c, clampf(delta * 4.0, 0.0, 1.0)) if camera.global_position.distance_to(pos_c) < 6.0 else pos_c
+		camera.look_at(alvo_c + Vector3(-0.85, -0.05, 0))
+		return
 	if camera_palco:
 		# tela principal: câmera perto, de frente para o personagem, girando devagar
 		var ang := sin(Time.get_ticks_msec() / 1000.0 * 0.15) * 0.35
@@ -4921,7 +4931,7 @@ func _set_visual(campo: String, id: String, aba: String) -> void:
 	Save.save_account()
 	_apply_cosmetic()
 	if Rede.cliente():
-		Rede.acao.rpc_id(1, "aparencia", [String(Save.account.get("pele", "adventurer")), String(Save.account.get("cor", "")), String(Save.account.get("capa", "")), String(Save.account.get("pintura", ""))])
+		Rede.acao.rpc_id(1, "aparencia", [String(Save.account.get("pele", "adventurer")), String(Save.account.get("cor", "")), String(Save.account.get("capa", "")), String(Save.account.get("pintura", "")), VisualJogadorScript.codigo_da_conta()])
 	Fx.play("sal")
 	_open_espelho(aba)
 
@@ -5083,6 +5093,7 @@ func criar_remoto(id: int) -> void:
 	p.global_position = p.spawn_point
 	p.alvo_pos = p.spawn_point
 	var ap: Dictionary = Rede.aparencias.get(id, {})
+	p.personagem = String(ap.get("personagem", ""))
 	p.vestir(String(ap.get("pele", "adventurer")), String(ap.get("cor", "")))
 	p.mostrar_nome("Jogador %d" % (remotos.size() + 2))
 	remotos[id] = p
@@ -5202,7 +5213,9 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 				if cb.is_valid():
 					cb.call()
 		"aparencia":
-			Rede.aparencias[id] = {"pele": String(args[0]), "cor": String(args[1])}
+			Rede.aparencias[id] = {"pele": String(args[0]), "cor": String(args[1]), "personagem": String(args[4]) if args.size() > 4 else ""}
+			if args.size() > 4:
+				p.personagem = String(args[4])
 			p.vestir(String(args[0]), String(args[1]))
 			if args.size() > 3:
 				p.enfeitar(String(args[2]), String(args[3]))
@@ -5271,7 +5284,7 @@ func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
-		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco]
+		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco, p.personagem]
 
 
 const ALCANCE_FOTO := 90.0
@@ -5484,6 +5497,8 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 		p.buff_left = float(d[11])
 		if d.size() > 33:
 			p.frasco = int(d[33])
+		if d.size() > 34 and p != player and p.personagem != String(d[34]):
+			p.personagem = String(d[34])
 		if d.size() > 32:
 			p.cancao_left = float(d[31])
 			p.cantando_left = float(d[32])

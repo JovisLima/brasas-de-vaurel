@@ -12,6 +12,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Save.account_path = "user://teste_coop_conta_cliente.json"
 	Save.account["pele"] = "skater-feminine"
+	Save.account["personagem"] = {"sexo": "f", "cabelo": "cabelo_09", "cor": "loiro", "pele": "pele4"}
 	if Rede.semente == 0:
 		Save.account.erase("casa")
 		Save.account.erase("bestiario")
@@ -105,6 +106,8 @@ func _run() -> void:
 	check(f["rec"].size() == get_tree().get_nodes_in_group("recursos").size() and f["baus"].size() == main.chests.size(), "mesmo mundo: %d recursos e %d baús" % [f["rec"].size(), f["baus"].size()])
 	check(String(f["mundo"]) == main.assinatura_mundo(), "posições de recursos, baús, pilares, peças e portais iguais às do anfitrião (%s)" % f["mundo"])
 	check(main.remotos.has(1), "convidado vê o personagem do anfitrião")
+	check(await ate(func(): return main.remotos.has(1) and String(main.remotos[1].personagem) == "m;cabelo_04;preto;pele3", 15.0), "convidado vê o corpo e o cabelo do anfitrião")
+	check(p.personagem == "f;cabelo_09;loiro;pele4", "o convidado continua com o próprio personagem")
 	# anda um pouco para o anfitrião ver
 	p.global_position += Vector3(3, 0, 0)
 	p.facing = Vector3(1, 0, 0)
