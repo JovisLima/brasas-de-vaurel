@@ -36,6 +36,10 @@ const COMBOS := {
 const DURACAO := {"lado": 0.42, "volta": 0.42, "cima": 0.46, "cima2": 0.58, "lado2": 0.56, "estocada": 0.36, "estocada_alta": 0.36,
 	"varrida": 0.5, "diagonal": 0.42, "subida": 0.42, "estocada_curta": 0.34, "giro": 0.62, "pancada": 0.55}
 const COMBO_PAUSA := 0.9
+## Raio da bola que o corpo vira na cambalhota (metros, para um personagem de 1,85 m).
+const BOLA_RAIO := 0.42
+## Altura do quadril do personagem sentado, medida do chão do visual (1,85 m de altura).
+const QUADRIL_MONTADO := 0.6
 
 var modelo: Node3D
 var dono: Node3D
@@ -178,6 +182,23 @@ func duas_maos() -> bool:
 
 ## Começa um golpe. `forte` = golpe carregado (giro); `especial` = pancada das habilidades.
 ## `nome` força um golpe (o que chegou pela rede). Devolve o nome do golpe.
+## Cambalhota do visual do jogador no progresso u (0..1): [giro em X, deslocamento local].
+## O corpo encolhido vira uma bola de raio ~0,45 m; o giro é em volta do centro dela, que fica a
+## um raio do chão (rola no chão, sem subir como um salto mortal). Sem o corpo novo, o boneco gira mais alto.
+static func giro_cambalhota(u: float, tem_corpo: bool) -> Array:
+	var suave := u * u * (3.0 - 2.0 * u)
+	var ang := -TAU * suave
+	# o corpo dobrado fica para a frente do quadril: o meio da bola vai um pouco à frente (-Z)
+	var centro := Vector3(0, BOLA_RAIO, -0.2) if tem_corpo else Vector3(0, 0.9, 0)
+	# um pulinho só para a bola não raspar no chão no meio da volta
+	var pulo := sin(PI * u) * (0.06 if tem_corpo else 0.42)
+	if tem_corpo and suave > 0.55:
+		# de costas para o chão o corpo dobrado é mais baixo que de cabeça para baixo: desce junto
+		pulo -= sin(PI * clampf((suave - 0.55) / 0.43, 0.0, 1.0)) * 0.3
+	var giro := Basis(Vector3.RIGHT, ang)
+	return [ang, Vector3(0, pulo, 0) + centro - giro * centro]
+
+
 func golpear(forte: bool = false, especial: bool = false, nome: String = "") -> String:
 	if nome == "":
 		if forte:
@@ -262,11 +283,13 @@ func _pose(dt: float) -> void:
 	var golpe_giro: float = g["giro"]
 	var golpe_incl: float = g["incl"]
 	if montado:
-		quadril_y = -0.02
-		inclina = deg_to_rad(6.0)
+		# sentado na sela: o quadril desce e o tronco inclina um pouco para a frente
+		quadril_y = -0.36
+		inclina = deg_to_rad(10.0 + 6.0 * minf(vel / 6.0, 1.0))
 	# cambalhota: encolhe tudo
 	quadril_y = lerpf(quadril_y, -0.42, _rolar_p)
-	inclina = lerpf(inclina, deg_to_rad(55.0), _rolar_p)
+	# bem dobrado: a cabeça vai para perto dos joelhos e o corpo cabe numa bola
+	inclina = lerpf(inclina, deg_to_rad(80.0), _rolar_p)
 
 	var q_quadril := Basis(Vector3.UP, quadril_giro + golpe_giro * 0.35)
 	_por_base("Hips", q_quadril * _b("Hips"), _p("Hips") + Vector3(0, quadril_y, 0))
@@ -318,11 +341,12 @@ func _pose(dt: float) -> void:
 		if _passo_mov < 0.5:
 			alvo += Vector3(0.03 * s, 0, 0.13 * s) * peso_g * (1.0 - _passo_mov * 2.0)
 		if montado:
-			alvo = _p(lado + "UpLeg") + Vector3(0.32 * s, -0.5, 0.18)
+			# pernas abertas em volta do corpo do bicho, pés para baixo nos flancos
+			alvo = _p(lado + "UpLeg") + Vector3(0.34 * s, quadril_y - 0.12, 0.05)
 		alvo = alvo.lerp(_p(lado + "UpLeg") + Vector3(0.12 * s, quadril_y - 0.22, 0.3), _rolar_p)
 		var joelho := Vector3(0.12 * s, 0, 1).normalized()
 		if montado:
-			joelho = Vector3(0.6 * s, 0, 1).normalized()
+			joelho = Vector3(0.5 * s, 0, 1).normalized()
 		_perna(lado, alvo, joelho, Basis(Vector3.RIGHT, pe_incl) * _b(lado + "Foot"))
 
 	# ---- braços
