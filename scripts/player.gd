@@ -10,6 +10,7 @@ const Combate = preload("res://scripts/combate.gd")
 const Progressao = preload("res://scripts/progressao.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Corpo = preload("res://scripts/corpo.gd")
+const VisualJogador = preload("res://scripts/visual_jogador.gd")
 const ALTURA := 1.85
 const PaisagemSonora = preload("res://scripts/paisagem_sonora.gd")
 
@@ -63,6 +64,15 @@ var oficio := "fundidor":
 			return
 		oficio = v
 		# cada ofício tem o seu personagem do Tripo
+		if is_node_ready():
+			_montar_modelo()
+## Personagem criado na tela de criação (código de visual_jogador.gd: "sexo;cabelo;cor;pele"). Vazio = o
+## modelo do ofício. Vai pela rede para os outros verem o mesmo corpo e cabelo.
+var personagem := "":
+	set(v):
+		if v == personagem:
+			return
+		personagem = v
 		if is_node_ready():
 			_montar_modelo()
 var weapon_id := "maos"
@@ -229,7 +239,11 @@ func _montar_modelo(refazer: bool = true) -> void:
 	armor_parts = []
 	capa_parts = []
 	var arq := "ofc_" + oficio
-	if ResourceLoader.exists(Tripo.RAIZ + "tripo/" + arq + ".glb"):
+	var criado := VisualJogador.de_codigo(personagem) if personagem != "" else {}
+	if VisualJogador.disponivel(criado):
+		modelo = VisualJogador.montar(visual, criado, ALTURA)
+		arq = VisualJogador.arquivo(criado)
+	elif ResourceLoader.exists(Tripo.RAIZ + "tripo/" + arq + ".glb"):
 		modelo = Tripo.personagem(visual, arq, ALTURA)
 	else:
 		modelo = Modelos.personagem(visual, "character-medium", "adventurer", ALTURA)
@@ -237,6 +251,8 @@ func _montar_modelo(refazer: bool = true) -> void:
 	body_mesh = Modelos.malha(modelo)
 	# lenço no pescoço com a cor do ofício (preso ao peito, acompanha a animação)
 	sash = Util.mesh(Equipamento.anexo(modelo, "UpperChest"), Util.cyl(0.2, 0.25, 0.09, 10), Color(0.95, 0.85, 0.6), Vector3(0, 0.15, 0.02))
+	# no personagem criado o lenço ficava como uma gola dura sobre os ombros: a classe aparece na arma e no HUD
+	sash.visible = not modelo.has_meta("personagem")
 	# a arma fica na mão direita
 	weapon = Equipamento.punho(modelo)
 	corpo = Corpo.montar(modelo, self, weapon)
@@ -257,7 +273,8 @@ func _realcar_modelo() -> void:
 		return
 	var cor_x: Color = Game.OFICIOS[oficio]["cor"] if Game.OFICIOS.has(oficio) else Color(1, 0.6, 0.25)
 	cor_x.a = 0.42
-	Util.realcar(modelo, Color(0.05, 0.03, 0.03), 0.018, cor_x)
+	# o rosto do personagem criado tem mais detalhe: contorno grosso aparece dentro dos olhos
+	Util.realcar(modelo, Color(0.05, 0.03, 0.03), 0.006 if modelo.has_meta("personagem") else 0.018, cor_x)
 
 
 ## O personagem é do Tripo (textura própria, sem troca de pele).
@@ -320,7 +337,7 @@ func _build_armor() -> void:
 			n.queue_free()
 	_veste = _veste_agora()
 	armor_parts = Equipamento.armadura(modelo, _veste)
-	sash.visible = _veste in ["nenhuma", "couraca_pedra"]
+	sash.visible = _veste in ["nenhuma", "couraca_pedra"] and not modelo.has_meta("personagem")
 	_realcar_modelo.call_deferred()
 
 
@@ -616,6 +633,10 @@ func vestir(nova_pele: String, nova_cor: String) -> void:
 	pele = nova_pele if Game.PELES.has(nova_pele) else "adventurer"
 	cor = nova_cor
 	var m := body_mesh.material_override as StandardMaterial3D
+	if modelo != null and modelo.has_meta("personagem"):
+		# personagem criado: a pele escolhida já está na textura (o tom não tinge, senão muda a pele)
+		m.albedo_color = Color.WHITE
+		return
 	if modelo_tripo():
 		# o Tripo já vem pintado: o tom da roupa só puxa um pouco a cor
 		m.albedo_color = Color.WHITE.lerp(main.tinta_de(cor), 0.35) if cor != "" else Color.WHITE

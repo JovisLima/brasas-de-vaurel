@@ -9,6 +9,7 @@ extends Node
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const VisualJogador = preload("res://scripts/visual_jogador.gd")
 
 const ALTAR := Vector3(-6.5, 0, -3.0)
 ## A Sala é uma fileira de manequins à esquerda do Altar, olhando para ele.
@@ -215,7 +216,7 @@ func _process(_delta: float) -> void:
 		main.player.titulo = t
 		Rede.acao.rpc_id(1, "lobby_titulo", [t])
 	var acc: Dictionary = Save.account
-	var vis := "%s|%s|%s|%s" % [acc.get("pele", "adventurer"), acc.get("cor", ""), acc.get("capa", ""), acc.get("pintura", "")]
+	var vis := "%s|%s|%s|%s|%s" % [acc.get("pele", "adventurer"), acc.get("cor", ""), acc.get("capa", ""), acc.get("pintura", ""), VisualJogador.codigo_da_conta()]
 	if vis != _visual_enviado:
 		_visual_enviado = vis
 		Rede.acao.rpc_id(1, "aparencia", Array(vis.split("|")))

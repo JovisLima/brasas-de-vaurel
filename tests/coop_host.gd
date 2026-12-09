@@ -16,6 +16,7 @@ func _ready() -> void:
 	Save.account["oficio"] = "fundidor"
 	Save.account["mods_ativos"] = []
 	Save.account.erase("casa")
+	Save.account["personagem"] = {"sexo": "m", "cabelo": "cabelo_04", "cor": "preto", "pele": "pele3"}
 	Save.account.erase("resgatados")
 	Save.account.erase("bestiario")
 	get_tree().create_timer(560.0, true, false, true).timeout.connect(func():
@@ -62,6 +63,7 @@ func _run() -> void:
 	if main.remotos.is_empty():
 		_fim()
 		return
+	check(await ate(func(): return String(main.remotos.values()[0].personagem) == "f;cabelo_09;loiro;pele4", 20.0), "convidado aparece com o personagem criado dele (corpo, cabelo, cores)")
 	var c = main.remotos.values()[0]
 	check(await ate(func(): return c.oficio == "batedor" and c.nivel == 5, 20.0), "o convidado chega com o ofício e o nível da conta dele")
 	check(await ate(func(): return Util_dist(c.alvo_pos, c.spawn_point) > 1.5, 20.0), "posição do convidado chega ao anfitrião")
