@@ -948,11 +948,7 @@ func _peso_trilha(p: Vector3) -> float:
 	var q := Vector2(p.x, p.z)
 	var melhor := 0.0
 	for t in relevo._trilhas:
-		var a := Vector2(t["de"].x, t["de"].z)
-		var b := Vector2(t["ate"].x, t["ate"].z)
-		var ab := b - a
-		var u := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
-		var s := q.distance_to(a + ab * u)
+		var s: float = relevo.proj_trilha(t, q).y
 		if s > LARGURA_TRILHA:
 			continue
 		var w := 1.0 - smoothstep(LARGURA_TRILHA * 0.5 - 0.6, LARGURA_TRILHA * 0.5 + 1.6, s)
@@ -1110,7 +1106,7 @@ func altura(p: Vector3) -> float:
 
 ## Trilha de terra batida entre dois pontos (é por elas que vêm o Tobias e os colossos): uma faixa
 ## que acompanha o chão, com pedras de calçamento soltas.
-func _trilha(de: Vector3, ate: Vector3) -> void:
+func _trilha(de: Vector3, ate: Vector3, tr: Dictionary) -> void:
 	var dir := ate - de
 	dir.y = 0.0
 	var comp := dir.length()
@@ -1122,7 +1118,10 @@ func _trilha(de: Vector3, ate: Vector3) -> void:
 	var k := 6.0
 	while k < comp - 4.0:
 		var sorte := rng.randf_range(-1.0, 1.0)  # um sorteio só, como antes (o resto do mapa não muda)
-		var pos := de + frente * k + lado * signf(sorte) * (EstradaScript.LARGURA * 0.5 + 0.9 + absf(sorte) * 0.9)
+		# a trilha serpenteia (relevo._curvar): o mesmo sorteio, levado para o ponto da curva
+		var em: Array = relevo.ponto_trilha(tr, k / comp * float(tr["comp"]))
+		var lado_c: Vector3 = Vector3(-em[1].z, 0, em[1].x)
+		var pos: Vector3 = em[0] + lado_c * signf(sorte) * (EstradaScript.LARGURA * 0.5 + 0.9 + absf(sorte) * 0.9)
 		pos.y = altura(pos)
 		if pos.y > RelevoScript.MAR_NIVEL + 0.3:
 			# laje do Tripo (em pé no arquivo): deitada, girada e meio enterrada no chão
@@ -1139,6 +1138,9 @@ func _trilha(de: Vector3, ate: Vector3) -> void:
 
 ## Distância de um ponto à trilha mais próxima.
 func dist_trilha(pos: Vector3) -> float:
+	if relevo != null and not relevo._trilhas.is_empty() and relevo._trilhas[0].has("pts"):
+		# trilhas em curva (relevo._curvar); INF quando nenhuma passa a menos de ~15 m
+		return relevo.dist_trilhas(Vector2(pos.x, pos.z))
 	var melhor := INF
 	var p := Vector2(pos.x, pos.z)
 	for t in pontes:
@@ -1327,8 +1329,8 @@ func _build_world() -> void:
 	add_child(_no_relevo)
 	# terreiro de terra batida ao redor do sino e a praça da vila
 	Util.mesh(self, Util.cyl(9.0, 9.0, 0.02, 32), Color(0.55, 0.45, 0.32), Vector3(0, 0.03, 0))
-	for t in trilhas:
-		_trilha(t[0], t[1])
+	for i in trilhas.size():
+		_trilha(trilhas[i][0], trilhas[i][1], relevo._trilhas[i])
 	lagos.clear()
 	for l in specs_lagos:
 		_lago(l[0], l[1], l[2])

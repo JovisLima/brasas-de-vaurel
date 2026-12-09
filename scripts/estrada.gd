@@ -24,15 +24,15 @@ const LONGE := 320.0
 ## Por bioma: [cor da pedra/terra, quanto é calçamento (0 = terra batida, 1 = pedras),
 ## tábuas (passarela de madeira do Charco), rachaduras (crosta de sal / gelo)].
 const BIOMAS := {
-	"vila": [Color(0.62, 0.58, 0.52), 1.0, 0.0, 0.0],
-	"campina": [Color(0.63, 0.59, 0.52), 1.0, 0.0, 0.0],
+	"vila": [Color(0.6, 0.58, 0.54), 1.0, 0.0, 0.0],
+	"campina": [Color(0.58, 0.57, 0.53), 1.0, 0.0, 0.0],
 	"pedreira": [Color(0.56, 0.55, 0.53), 1.0, 0.0, 0.0],
-	"canion": [Color(0.74, 0.54, 0.4), 0.85, 0.0, 0.0],
+	"canion": [Color(0.68, 0.55, 0.45), 0.85, 0.0, 0.0],
 	"cinzas": [Color(0.34, 0.32, 0.32), 1.0, 0.0, 0.0],
 	"gelo": [Color(0.74, 0.8, 0.86), 0.75, 0.0, 0.6],
 	"salinas": [Color(0.86, 0.82, 0.74), 0.0, 0.0, 1.0],
 	"bosque": [Color(0.44, 0.37, 0.28), 0.0, 0.0, 0.0],
-	"charco": [Color(0.46, 0.34, 0.22), 0.0, 1.0, 0.0],
+	"charco": [Color(0.43, 0.36, 0.28), 0.0, 1.0, 0.0],
 }
 
 var main
@@ -120,13 +120,10 @@ func montar(m, pai: Node3D) -> void:
 ## calçamento ser gradual) e a malha, cortada onde a trilha entra no mar (vau).
 func _estrada(raiz: Node3D, t: Dictionary, indice: int) -> void:
 	var de: Vector3 = t["de"]
-	var ate: Vector3 = t["ate"]
-	var frente := ate - de
-	frente.y = 0.0
-	var comp := frente.length()
+	# a trilha serpenteia (relevo._curvar): tudo anda pela linha de pontos dela
+	var comp: float = t["comp"]
 	if comp < 4.0:
 		return
-	frente /= comp
 	var inicio := 0.0
 	if t["vila"]:
 		# as estradas da vila já são calçadas até o fim das pontes (vila_arte)
@@ -136,7 +133,7 @@ func _estrada(raiz: Node3D, t: Dictionary, indice: int) -> void:
 	var biomas: Array = []
 	var tipos: Array = []  # [pedras, tábuas, rachaduras]
 	for k in n + 1:
-		var p := de + frente * (inicio + k * PASSO)
+		var p: Vector3 = _em(t, inicio + k * PASSO)[0]
 		var bn := bioma(p)
 		if not BIOMAS.has(bn):
 			bn = "campina"
@@ -157,25 +154,37 @@ func _estrada(raiz: Node3D, t: Dictionary, indice: int) -> void:
 			q += 1
 		cs.append(c / float(q))
 		ps.append(s / float(q))
-	var lado := Vector3(-frente.z, 0, frente.x)
 	var trecho: Array = []
 	for k in n + 1:
 		var andado := inicio + k * PASSO
-		var p := de + frente * andado
+		var f := _em(t, andado)
+		var p: Vector3 = f[0]
 		var seco: bool = main.altura(p) > RelevoScript.MAR_NIVEL + 0.35 and not main.em_lago(p, 0.5)
 		if seco:
 			# as pontas afinam e afundam (a estrada some no chão em vez de acabar num corte)
 			var ponta := minf(minf(k, n - k) * PASSO / 4.0, 1.0)
 			if t["vila"]:
 				ponta = minf(n - k, 4.0) / 4.0
-			trecho.append([p, andado, cs[k], ps[k], ponta])
+			trecho.append([p, andado, cs[k], ps[k], ponta, f[2], largura_em(indice, andado)])
 		if (not seco or k == n or trecho.size() * PASSO >= PEDACO) and trecho.size() >= 2:
-			_malha(raiz, trecho, lado, indice)
+			_malha(raiz, trecho, indice)
 			# o próximo pedaço começa onde este acabou (sem fresta)
 			trecho = [trecho[-1]] if seco else []
 		elif not seco:
 			trecho.clear()
-	_enfeitar(t, indice, de, frente, inicio, comp, biomas)
+	_enfeitar(t, indice, inicio, comp, biomas)
+
+
+## Largura relativa da estrada a `d` metros (alarga e estreita devagar, ±12%: não é uma faixa de régua).
+static func largura_em(indice: int, d: float) -> float:
+	return 1.0 + 0.08 * sin(d * 0.041 + indice * 1.7) + 0.04 * sin(d * 0.13 + indice * 4.1)
+
+
+## [posição (y = 0), frente, lado] da trilha a `d` metros do começo.
+func _em(t: Dictionary, d: float) -> Array:
+	var r: Array = main.relevo.ponto_trilha(t, d)
+	var f: Vector3 = r[1]
+	return [r[0], f, Vector3(-f.z, 0, f.x)]
 
 
 ## Altura da pista (com o abaulado) a `x` metros do meio.
@@ -205,10 +214,9 @@ func _base(ao_longo: Vector3, escala: Vector3) -> Basis:
 
 
 ## Peças do Tripo ao longo de uma trilha (sorteio próprio pela semente: o resto do mapa não muda).
-func _enfeitar(t: Dictionary, indice: int, de: Vector3, frente: Vector3, inicio: float, comp: float, biomas: Array) -> void:
+func _enfeitar(t: Dictionary, indice: int, inicio: float, comp: float, biomas: Array) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(main.semente) * 131 + indice * 7919 + 17
-	var lado := Vector3(-frente.z, 0, frente.x)
 	var meia := LARGURA * 0.5
 	var fim := comp - 5.0
 	var bio := func(d: float) -> String:
@@ -221,9 +229,10 @@ func _enfeitar(t: Dictionary, indice: int, de: Vector3, frente: Vector3, inicio:
 			for sgn in [-1.0, 1.0]:
 				if rng.randf() < 0.08:
 					continue
-				var q: Vector3 = de + frente * d + lado * sgn * (meia + 0.12)
+				var f := _em(t, d)
+				var q: Vector3 = f[0] + f[2] * sgn * (meia * largura_em(indice, d) + 0.12)
 				if _seco(q):
-					var base := _base(frente, Vector3(4.3 * rng.randf_range(0.95, 1.05), 3.6, 1.9))
+					var base := _base(f[1], Vector3(4.3 * rng.randf_range(0.95, 1.05), 3.6, 1.9))
 					base = base.rotated(Vector3.UP, rng.randf_range(-0.04, 0.04))
 					_por("est_meio_fio", b, Transform3D(base, Vector3(q.x, main.altura(q) + 0.01, q.z)))
 		d += 1.25
@@ -232,8 +241,9 @@ func _enfeitar(t: Dictionary, indice: int, de: Vector3, frente: Vector3, inicio:
 	while d < fim:
 		var b: String = bio.call(d)
 		if DE_PEDRA.has(b) and rng.randf() < 0.35:
-			var x := rng.randf_range(-meia + 0.6, meia - 0.6)
-			var q: Vector3 = de + frente * d + lado * x
+			var x := rng.randf_range(-meia + 0.6, meia - 0.6) * largura_em(indice, d)
+			var f := _em(t, d)
+			var q: Vector3 = f[0] + f[2] * x
 			if _seco(q):
 				var e := rng.randf_range(2.2, 2.8)
 				var base := Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(e, e * 0.8, e))
@@ -254,9 +264,10 @@ func _enfeitar(t: Dictionary, indice: int, de: Vector3, frente: Vector3, inicio:
 			for sgn in lados:
 				if rng.randf() < 0.15:
 					continue
-				var q: Vector3 = de + frente * (d + rng.randf_range(-0.8, 0.8)) + lado * sgn * (meia + rng.randf_range(0.7, 1.1))
+				var f := _em(t, d + rng.randf_range(-0.8, 0.8))
+				var q: Vector3 = f[0] + f[2] * sgn * (meia * largura_em(indice, d) + rng.randf_range(0.7, 1.1))
 				if _seco(q) and main.relevo.inclinacao(q) < 0.4:
-					var base := _base(frente, bd[3] * rng.randf_range(0.9, 1.1)).rotated(Vector3.UP, rng.randf_range(-0.15, 0.15))
+					var base := _base(f[1], bd[3] * rng.randf_range(0.9, 1.1)).rotated(Vector3.UP, rng.randf_range(-0.15, 0.15))
 					_por(bd[0], b, Transform3D(base, Vector3(q.x, main.altura(q) - 0.06, q.z)))
 		d += passo
 	# marcos e postes, alternando os lados; o primeiro marco da estrada da vila logo na saída
@@ -269,9 +280,10 @@ func _enfeitar(t: Dictionary, indice: int, de: Vector3, frente: Vector3, inicio:
 			if lista.has(b):
 				var m: Array = lista[b]
 				passo = float(m[1])
-				var q: Vector3 = de + frente * d + lado * vez * (meia + 1.35)
+				var f := _em(t, d)
+				var q: Vector3 = f[0] + f[2] * vez * (meia * largura_em(indice, d) + 1.35)
 				if _seco(q) and main.relevo.inclinacao(q) < 0.3:
-					var olha := -lado * vez  # a frente da peça para a estrada
+					var olha: Vector3 = -f[2] * vez  # a frente da peça para a estrada
 					var base := Basis(Vector3.UP, atan2(olha.x, olha.z) + rng.randf_range(-0.1, 0.1)).scaled_local(Vector3.ONE * float(m[2]))
 					_por(m[0], b, Transform3D(base, Vector3(q.x, main.altura(q) - 0.05, q.z)))
 				vez = -vez
@@ -281,9 +293,10 @@ func _enfeitar(t: Dictionary, indice: int, de: Vector3, frente: Vector3, inicio:
 	if not t["vila"]:
 		placas.append([inicio + 9.0, "est_placa_aviso", 6.0])
 	for pl in placas:
-		var q: Vector3 = de + frente * float(pl[0]) + lado * (meia + 1.6)
+		var f := _em(t, float(pl[0]))
+		var q: Vector3 = f[0] + f[2] * (meia + 1.6)
 		if _seco(q):
-			var olha := -lado
+			var olha: Vector3 = -f[2]
 			var base := Basis(Vector3.UP, atan2(olha.x, olha.z)).scaled_local(Vector3.ONE * float(pl[2]))
 			_por(pl[1], bio.call(float(pl[0])), Transform3D(base, Vector3(q.x, main.altura(q) - 0.05, q.z)))
 
@@ -303,7 +316,7 @@ func _perfil(pedras: float) -> Array:
 	return r
 
 
-func _malha(raiz: Node3D, trecho: Array, lado: Vector3, indice: int) -> void:
+func _malha(raiz: Node3D, trecho: Array, indice: int) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
@@ -311,13 +324,14 @@ func _malha(raiz: Node3D, trecho: Array, lado: Vector3, indice: int) -> void:
 	var folga := 0.004 * float(indice % 4)  # estradas que se cruzam não piscam uma na outra
 	for ponto in trecho:
 		var p: Vector3 = ponto[0]
+		var lado: Vector3 = ponto[5]
 		var tipo: Vector3 = ponto[3]
 		var pedras := tipo.x
 		var ponta: float = ponto[4]
 		var perfil := _perfil(pedras)
 		colunas = perfil.size()
 		for c in perfil:
-			var x: float = c[0] * lerpf(0.55, 1.0, ponta)
+			var x: float = c[0] * lerpf(0.55, 1.0, ponta) * float(ponto[6])
 			var q: Vector3 = p + lado * x
 			var y: float = main.altura(q) + (float(c[1]) + folga) * ponta - 0.08 * (1.0 - ponta)
 			st.set_color(ponto[2])
