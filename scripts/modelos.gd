@@ -107,6 +107,7 @@ static func personagem(parent: Node3D, corpo: String, pele: String, altura: floa
 		mi.material_override = m
 		Visual.estilizar(m, false)
 		Visual.contornar(n)
+	load("res://scripts/iluminacao.gd").marcar_personagem(n)
 	var ap := AnimationPlayer.new()
 	ap.name = "Anim"
 	n.add_child(ap)

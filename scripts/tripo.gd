@@ -7,6 +7,7 @@ extends RefCounted
 
 const RAIZ := "res://assets/modelos/"
 const Modelos = preload("res://scripts/modelos.gd")
+const Iluminacao = preload("res://scripts/iluminacao.gd")
 const ANIMACOES := ["idle", "walk", "run", "attack", "death", "punch"]
 const QUADROS_POR_S := 30.0
 ## O Tripo usa "mixamorig:Hips"; a Godot troca o ":" por "_" ao importar. O prefixo é achado pelo osso do quadril.
@@ -42,7 +43,13 @@ static func personagem(parent: Node3D, arquivo: String, altura: float) -> Node3D
 			m.metallic_texture = null
 			m.roughness = 0.85
 			m.roughness_texture = null
+			# borda clara do lado da luz (sol, lua ou fogo): o personagem "pega" a luz da cena
+			m.rim_enabled = true
+			m.rim = 0.3
+			m.rim_tint = 0.75
 			mi.material_override = m
+	# recebe o realce das luzes de fogo (Iluminacao.fogo)
+	Iluminacao.marcar_personagem(n)
 	var esc := altura / alto
 	n.scale = Vector3.ONE * esc
 	n.rotation.y = PI

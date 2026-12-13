@@ -2,6 +2,7 @@
 extends Node3D
 
 const Util = preload("res://scripts/util.gd")
+const Iluminacao = preload("res://scripts/iluminacao.gd")
 const PlayerScript = preload("res://scripts/player.gd")
 const TutorialScript = preload("res://scripts/tutorial.gd")
 const VotacaoScript = preload("res://scripts/votacao.gd")
@@ -314,6 +315,10 @@ var contract_done := false
 var blessing_day := -1
 var camera: Camera3D
 var sun: DirectionalLight3D
+## A lua (luz direcional do lado oposto ao sol, só de noite). Ver scripts/iluminacao.gd.
+var lua: DirectionalLight3D
+## 0 = dia, 1 = noite (vai aos poucos; decide quem faz sombra, sol ou lua)
+var _noite_luz := 0.0
 var env: Environment
 var mist_mat: StandardMaterial3D
 var mist_node: MeshInstance3D
@@ -698,12 +703,10 @@ func _build_environment() -> void:
 	we.environment = env
 	add_child(we)
 
-	sun = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55, 35, 0)
-	sun.shadow_enabled = true
-	sun.light_energy = 1.0
-	sun.light_color = Color(1.0, 0.93, 0.82)
-	add_child(sun)
+	# sol da esquerda, lua da direita; sombra com penumbra (nítida no pé, macia longe do chão)
+	var ceu: Array = Iluminacao.montar_ceu(self)
+	sun = ceu[0]
+	lua = ceu[1]
 
 	# o mar de névoa (Névoa Funda) em volta e abaixo da terra
 	var mist := MeshInstance3D.new()
@@ -3440,9 +3443,13 @@ func _update_lighting(delta: float) -> void:
 	var bn := clampf(float(Game.settings.get("brilho_noite", 100)) / 100.0, 0.3, 2.5)
 	var mais := maxf(bn - 1.0, 0.0)
 	# noite de lua: dá para enxergar o mapa (luar azulado forte), mas as brasas e tochas ainda se destacam
-	sun.light_energy = lerpf(sun.light_energy, lerpf(float(h["sol"]), LUAR * bn + 0.15 * mais, n), k)
-	sun.light_color = sun.light_color.lerp(Color(0.62, 0.7, 1.0) if is_night else h["cor_sol"], k)
+	# sol e lua são luzes diferentes, em lados opostos: na virada uma apaga enquanto a outra acende
+	_noite_luz = lerpf(_noite_luz, n, k)
+	if absf(_noite_luz - n) < 0.002:
+		_noite_luz = n
+	sun.light_color = sun.light_color.lerp(h["cor_sol"], k)
 	sun.rotation_degrees = sun.rotation_degrees.lerp(h["giro"], k)
+	Iluminacao.cruzar(sun, lua, _noite_luz, float(h["sol"]), LUAR * bn + 0.15 * mais)
 	env.ambient_light_energy = lerpf(env.ambient_light_energy, lerpf(0.35, AMBIENTE_NOITE * bn + 0.2 * mais, n), k)
 	# menos cor de noite, sem apagar tudo
 	env.adjustment_saturation = lerpf(env.adjustment_saturation, lerpf(SATURACAO_DIA, minf(SATURACAO_NOITE + 0.12 * mais, SATURACAO_DIA), n), k)
@@ -3494,7 +3501,7 @@ func luz_da_hora() -> Dictionary:
 		"ambiente": HORA_AMBIENTE[i].lerp(HORA_AMBIENTE[i + 1], f),
 		"sol": lerpf(0.75, 1.0, alto),
 		"nevoa": lerpf(1.7, 1.0, clampf(t / 0.25, 0.0, 1.0)),
-		"giro": Vector3(lerpf(-22.0, -60.0, alto), lerpf(80.0, -40.0, t), 0.0),
+		"giro": Iluminacao.giro_do_sol(t),
 	}
 
 
@@ -4469,6 +4476,7 @@ func _enfeitar_vila(nivel: int) -> void:
 			luz.light_energy = 0.8
 			add_child(luz)
 			luz.position = base + Vector3(0, 2.1, 0)
+			Iluminacao.fogo(luz)
 	if nivel >= 4:
 		for ar in AREAS:
 			var a := deg_to_rad(float(ar["angulo"]))
