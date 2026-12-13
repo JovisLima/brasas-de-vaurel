@@ -4,7 +4,9 @@
 // O chão é "pintado": a textura entra só como pincelada leve sobre a cor média de cada bioma, e por
 // cima vêm manchas grandes de grama clara/escura/amarelada, manchas de terra, flores e as trilhas.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+// rugosidade/especular do bioma vêm de arte_fosca.gd (assets/arte/arte_fosca.tres)
+#include "res://scripts/fosco.gdshaderinc"
 
 uniform sampler2D t0 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D t1 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -132,8 +134,28 @@ void fragment() {
 		a = mix(a, a * vec3(0.78, 0.74, 0.7), smoothstep(-15.0, -15.9, mundo.y));
 		cor = mix(cor, a, smoothstep(0.0, 0.6, praia));
 	}
+	// quebra de repetição de longe: manchas largas de tom (a textura se repete a cada 11 m e, de cima,
+	// as cópias apareciam em grade); fissuras finas onde o chão é rocha, cinza ou crosta de sal/gelo
+	float nl = texture(ruido, mundo.xz * 0.0017 + vec2(0.71, 0.29)).r;
+	cor *= 0.93 + 0.14 * smoothstep(0.25, 0.75, nl);
+	float duro = clamp(extra.z + w0.b + w1.g * 0.7 + w0.a * 0.5 + w1.b * 0.5, 0.0, 1.0) * (1.0 - tr);
+	if (duro > 0.01) {
+		float fr = texture(ruido, mundo.xz * 0.14 + vec2(0.13, 0.57)).r;
+		float linha = 1.0 - smoothstep(0.0, 0.025, abs(fr - 0.5));
+		cor *= 1.0 - linha * duro * fosco_global.w * 1.6;
+	}
 	ALBEDO = cor;
-	ROUGHNESS = 0.95;
+	float rug = fosco_global.x;
+	float esp = fosco_global.y;
+	vec2 uvb;
+	if (fosco_no_mapa(fosco_area_bioma, mundo.xz, uvb) > 0.5) {
+		vec4 a = texture(fosco_acabamento, uvb);
+		rug = a.r;
+		esp = a.g * 0.5;
+	}
+	// o chão é sempre a coisa mais fosca da tela; a praia molhada brilha um pouco
+	ROUGHNESS = max(rug, 0.92);
+	SPECULAR = mix(esp * 0.8, 0.3, praia * smoothstep(-15.0, -15.9, mundo.y));
 	// brasas do Campo de Cinzas brilham um pouco
 	if (w1.g > 0.004) {
 		vec3 c5 = textureGrad(t5, uv, dx, dy).rgb;

@@ -7,6 +7,7 @@ extends RefCounted
 
 const RAIZ := "res://assets/modelos/"
 const Modelos = preload("res://scripts/modelos.gd")
+const ArteFosca = preload("res://scripts/arte_fosca.gd")
 const ANIMACOES := ["idle", "walk", "run", "attack", "death", "punch"]
 const QUADROS_POR_S := 30.0
 ## O Tripo usa "mixamorig:Hips"; a Godot troca o ":" por "_" ao importar. O prefixo é achado pelo osso do quadril.
@@ -38,10 +39,7 @@ static func personagem(parent: Node3D, arquivo: String, altura: float) -> Node3D
 		var base := mi.get_active_material(0) as StandardMaterial3D
 		if base != null:
 			var m := base.duplicate() as StandardMaterial3D
-			m.metallic = 0.0
-			m.metallic_texture = null
-			m.roughness = 0.85
-			m.roughness_texture = null
+			ArteFosca.foscar(m, true)
 			mi.material_override = m
 	var esc := altura / alto
 	n.scale = Vector3.ONE * esc
@@ -78,13 +76,12 @@ static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 
 		var base := mi.get_active_material(0) as StandardMaterial3D
 		if base != null:
 			var m := base.duplicate() as StandardMaterial3D
-			m.metallic = 0.0
-			m.metallic_texture = null
-			m.roughness = 0.85
-			m.roughness_texture = null
+			ArteFosca.foscar(m)
 			if Modelos.saturacao_de(arquivo) < 1.0:
 				m.albedo_texture = Modelos.textura_desbotada(m.albedo_texture, Modelos.saturacao_de(arquivo))
 			Modelos.some_perto(m, arquivo)
+			# passe fosco por cima: escuro no pé, manchas de tom e fissuras (arte_fosca.gd)
+			ArteFosca.camada(m, arquivo)
 			mi.material_override = m
 	var t := caixa.size
 	var ey := tam.y / maxf(t.y, 0.001) if tam.y > 0.0 else (tam.x / maxf(t.x, 0.001) if tam.x > 0.0 else tam.z / maxf(t.z, 0.001))

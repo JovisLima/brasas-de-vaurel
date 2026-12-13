@@ -4,6 +4,7 @@ extends RefCounted
 
 const RAIZ := "res://assets/modelos/"
 const Visual = preload("res://scripts/visual.gd")
+const ArteFosca = preload("res://scripts/arte_fosca.gd")
 const ANIMACOES := ["idle", "walk", "run", "attack", "death", "punch"]
 ## Altura do personagem-padrão no arquivo (em pé, antes da escala).
 const ALTURA_BASE := 3.76
@@ -320,12 +321,11 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 						m.albedo_texture = textura_desbotada(m.albedo_texture, saturacao_de(caminho))
 					some_perto(m, caminho)
 					if tripo:
-						# fosco, como os outros modelos do Tripo: a cor pintada já traz luz e sombra
-						m.metallic = 0.0
-						m.metallic_texture = null
-						m.roughness = 0.85
-						m.roughness_texture = null
-					malha_m.surface_set_material(s, m)
+						# fosco pictórico (arte_fosca.gd): mesma textura e cor, com rugosidade/especular
+						# do bioma, manchas de tom pelo mundo, cobertura por cima e escuro no pé
+						malha_m.surface_set_material(s, ArteFosca.material_enfeite(m, caminho))
+					else:
+						malha_m.surface_set_material(s, m)
 		for chave in blocos:
 			var lista: Array = blocos[chave]
 			var mm := MultiMesh.new()

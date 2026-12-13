@@ -273,7 +273,8 @@ static func _shader_pedra() -> Shader:
 	_shader = Shader.new()
 	_shader.code = """
 shader_type spatial;
-render_mode cull_back;
+render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+#include "res://scripts/fosco.gdshaderinc"
 uniform sampler2D textura : source_color, filter_linear_mipmap;
 uniform float media = 0.33;
 varying vec3 cima;
@@ -289,9 +290,18 @@ void fragment() {
 	vec3 t = texture(textura, UV).rgb;
 	float luz = clamp(dot(t, vec3(0.3, 0.59, 0.11)) / media, 0.35, 1.6);
 	float topo = smoothstep(0.45, 0.8, alto) * quanto;
-	ALBEDO = mix(COLOR.rgb, cima, topo) * luz;
-	ROUGHNESS = 0.95;
-	SPECULAR = 0.2;
+	vec3 alb = mix(COLOR.rgb, cima, topo) * luz;
+	// acabamento fosco (arte_fosca.gd): manchas de tom pelo mundo, fissuras, escuro no pé;
+	// a cobertura por cima já vem do bioma (cima/quanto), então aqui fica fraca
+	vec3 mundo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 nm = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float rug;
+	float esp;
+	fosco_superficie(mundo, nm, 1.0, 0.25, 1.0, alb, rug, esp);
+	alb *= fosco_base(mundo, 1.0);
+	ALBEDO = alb;
+	ROUGHNESS = max(rug, 0.9);
+	SPECULAR = esp;
 }
 """
 	return _shader
