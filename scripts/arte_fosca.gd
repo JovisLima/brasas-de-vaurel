@@ -1,0 +1,312 @@
+## Direção de arte fosca e pictórica do jogo: um lugar só para os números de acabamento.
+##
+## Os valores ficam em assets/arte/arte_fosca.tres (abra no Inspector da Godot para ajustar):
+## - Global: rugosidade/especular padrão, oclusão na base (escurece onde o objeto encosta no chão),
+##   quebra de repetição (manchas pelo mundo), fissuras nas pedras, borda clara (rim).
+## - Biomas: um item por bioma (rugosidade, especular, cor e força da cobertura, variação, claridade).
+## - Composição: folgas das trilhas e dos pontos de interesse, quanto as miudezas se agrupam.
+##
+## Na montagem do mapa, `assar_mapa(main)` grava duas texturas que os shaders leem por world_pos.xz
+## (variáveis globais de shader, ver [shader_globals] em project.godot):
+## - fosco_altura: altura do chão na grade do relevo (2 m), para a oclusão na base;
+## - fosco_bioma: RGB = cor da cobertura do bioma, A = força; fosco_acabamento: R = rugosidade,
+##   G = especular, B = variação. As divisas entre biomas saem misturadas como as do chão.
+## Os shaders: scripts/fosco.gdshaderinc (funções), fosco.gdshader / fosco_duplo.gdshader (enfeites
+## em MultiMesh), fosco_camada.gdshader (passe extra por cima dos objetos soltos do Tripo).
+@tool
+extends Resource
+
+const Bioma = preload("res://scripts/arte_fosca_bioma.gd")
+const CAMINHO := "res://assets/arte/arte_fosca.tres"
+
+@export_group("Acabamento global")
+## Liga a luz difusa Burley (mais suave e "pintada") no lugar da luz em faixas (toon).
+@export var difuso_burley := true
+## Rugosidade padrão (fora do mapa: menus, prévias, criação de personagem).
+@export_range(0.5, 1.0, 0.01) var rugosidade := 0.9
+## Especular padrão.
+@export_range(0.0, 0.5, 0.01) var especular := 0.12
+## Rugosidade dos personagens, monstros e equipamentos (um pouco menos fosco que o cenário).
+@export_range(0.5, 1.0, 0.01) var rugosidade_personagens := 0.86
+## Especular dos personagens, monstros e equipamentos.
+@export_range(0.0, 0.5, 0.01) var especular_personagens := 0.16
+## Borda clara contra a luz (rim) nos modelos antigos da Kenney/Quaternius. 0 = sem.
+@export_range(0.0, 1.0, 0.01) var borda_clara := 0.1
+
+@export_group("Quebra de repetição (world_pos.xz)")
+## Tamanho das manchas de tom pelo mundo: menor = manchas maiores (1/metros).
+@export_range(0.002, 0.2, 0.001) var variacao_escala := 0.035
+## Fissuras e veios escuros nas pedras, ruínas e penhascos.
+@export_range(0.0, 0.5, 0.01) var fissura_forca := 0.14
+## Tamanho das fissuras (1/metros).
+@export_range(0.05, 2.0, 0.01) var fissura_escala := 0.45
+
+@export_group("Oclusão na base")
+## Liga o escurecimento de contato onde pedras, troncos e construções encostam no chão.
+@export var oclusao_ativa := true
+## Até que altura acima do chão o escuro sobe (metros).
+@export_range(0.05, 3.0, 0.01) var oclusao_altura := 0.7
+## Quanto escurece bem no pé (0 = nada, 1 = preto).
+@export_range(0.0, 1.0, 0.01) var oclusao_forca := 0.42
+## Cor do escuro do pé (pictórico: marrom-arroxeado em vez de preto).
+@export var oclusao_cor := Color(0.32, 0.26, 0.28)
+
+@export_group("Composição")
+## Folga extra (m) entre as trilhas e árvores/rochas grandes: deixa as rotas legíveis de cima.
+@export_range(0.0, 10.0, 0.1) var respiro_trilha := 3.0
+## Raio (m) sem árvores/rochas grandes em volta do centro de cada região (acampamento, baú, ninho).
+@export_range(0.0, 40.0, 0.5) var raio_foco := 16.0
+## Quanto capim, flores e pedrinhas se juntam em moitas (0 = espalhados, 1 = só nas manchas).
+@export_range(0.0, 1.0, 0.01) var agrupar_miudos := 0.65
+## Miudezas que nascem no pé de cada árvore ou rocha grande (formam o conjunto).
+@export_range(0, 8) var miudos_no_pe := 3
+## Multiplica a quantidade de miudezas espalhadas.
+@export_range(0.0, 2.0, 0.05) var densidade_miudos := 0.85
+
+@export_group("Biomas")
+## Um item por bioma. Bioma sem item usa os valores globais.
+@export var biomas: Array[Bioma] = []
+
+static var _atual = null
+
+
+## A configuração carregada (uma vez só).
+static func atual():
+	if _atual == null:
+		_atual = load(CAMINHO) if ResourceLoader.exists(CAMINHO) else null
+		if _atual == null:
+			_atual = (load("res://scripts/arte_fosca.gd") as GDScript).new()
+	return _atual
+
+
+func do_bioma(nome: String):
+	for b in biomas:
+		if b != null and b.bioma == nome:
+			return b
+	return null
+
+
+## Ruído de tom/fissura compartilhado pelos shaders foscos (o mesmo para todos: é uma textura só).
+static var _ruido: NoiseTexture2D = null
+
+
+static func ruido() -> NoiseTexture2D:
+	if _ruido == null:
+		var fn := FastNoiseLite.new()
+		fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		fn.frequency = 0.012
+		fn.fractal_octaves = 4
+		_ruido = NoiseTexture2D.new()
+		_ruido.width = 256
+		_ruido.height = 256
+		_ruido.seamless = true
+		_ruido.generate_mipmaps = true
+		_ruido.noise = fn
+	return _ruido
+
+
+## Valores globais para os shaders (chamado ao abrir o jogo e de novo ao assar o mapa).
+static func aplicar_globais() -> void:
+	var c = atual()
+	RenderingServer.global_shader_parameter_set("fosco_global", Vector4(c.rugosidade, c.especular, c.variacao_escala, c.fissura_forca))
+	RenderingServer.global_shader_parameter_set("fosco_oclusao", Vector4(c.oclusao_altura, c.oclusao_forca if c.oclusao_ativa else 0.0, c.fissura_escala, 0.0))
+	RenderingServer.global_shader_parameter_set("fosco_oclusao_cor", Vector4(c.oclusao_cor.r, c.oclusao_cor.g, c.oclusao_cor.b, 1.0))
+	RenderingServer.global_shader_parameter_set("fosco_ruido", ruido())
+
+
+## Sem mapa (menu, criação de personagem): tira as texturas do mapa anterior dos shaders.
+static func limpar_mapa() -> void:
+	RenderingServer.global_shader_parameter_set("fosco_area_altura", Vector4(0, 0, 0, 0))
+	RenderingServer.global_shader_parameter_set("fosco_area_bioma", Vector4(0, 0, 0, 0))
+
+
+## Grava as texturas de altura e de bioma do mapa montado (relevo pronto) nos globais dos shaders.
+## A altura é a grade do relevo inteira (sem laço); o bioma é lido de 3 em 3 células (6 m), o que
+## basta porque as divisas já são misturadas em ~9 m.
+static func assar_mapa(main) -> void:
+	aplicar_globais()
+	var rv = main.relevo
+	if rv == null or not rv.pronto or rv.lado <= 0:
+		limpar_mapa()
+		return
+	var c = atual()
+	var lado: int = rv.lado
+	var passo: float = rv.PASSO
+	var x0: float = -rv.n * passo
+	# altura: R float, um texel por célula da grade (o centro do texel i fica em x0 + i*passo)
+	var img_alt := Image.create_from_data(lado, lado, false, Image.FORMAT_RF, rv.alturas.to_byte_array())
+	var tex_alt := ImageTexture.create_from_image(img_alt)
+	RenderingServer.global_shader_parameter_set("fosco_altura", tex_alt)
+	RenderingServer.global_shader_parameter_set("fosco_area_altura", Vector4(x0 - passo * 0.5, x0 - passo * 0.5, 1.0 / (lado * passo), 1.0))
+	# bioma: mistura dos valores de cada bioma pelos mesmos pesos do chão (chao.gd)
+	var Chao = load("res://scripts/chao.gd")
+	var por_camada := []  # um bioma (ArteFoscaBioma ou null) por região
+	for i in range(1, main.plateaus.size()):
+		por_camada.append(c.do_bioma(String(main.plateaus[i]["bioma"])))
+	var vila = c.do_bioma("vila")
+	var salto := 3
+	var m := int(ceil(float(lado) / salto))
+	var img_b := Image.create(m, m, false, Image.FORMAT_RGBA8)
+	var img_a := Image.create(m, m, false, Image.FORMAT_RGBA8)
+	var dv := Vector4(c.rugosidade, c.especular, 0.18, 0.0)
+	for jz in m:
+		for jx in m:
+			var iz := mini(jz * salto, lado - 1)
+			var ix := mini(jx * salto, lado - 1)
+			var p := Vector3(x0 + ix * passo, 0.0, x0 + iz * passo)
+			var cel := iz * lado + ix
+			var dists: Array = []
+			for k in rv.cache_passo:
+				dists.append(rv.cache_dists[cel * rv.cache_passo + k])
+			var dmin := INF
+			for d in dists:
+				dmin = minf(dmin, d)
+			var cob := Color(0, 0, 0, 0)
+			var clar := 0.0
+			var acab := Vector3.ZERO
+			var total := 0.0
+			for k in dists.size():
+				var w := exp(-(float(dists[k]) - dmin) / 9.0)
+				if w < 0.01:
+					continue
+				var b = por_camada[k] if k < por_camada.size() else null
+				total += w
+				if b != null:
+					cob += Color(b.cobertura_cor.r, b.cobertura_cor.g, b.cobertura_cor.b, b.cobertura_forca) * w
+					clar += b.claridade * w
+					acab += Vector3(b.rugosidade, b.especular, b.variacao_forca) * w
+				else:
+					clar += w
+					acab += Vector3(dv.x, dv.y, dv.z) * w
+			if total > 0.0:
+				cob = cob / total
+				clar /= total
+			else:
+				clar = 1.0
+				acab /= total
+			# a vila por cima, perto do centro (como no chão)
+			var vv := clampf((main.PLATEAU_RADIUS + 8.0 - Vector2(p.x, p.z).length()) / 12.0, 0.0, 1.0)
+			if vv > 0.0 and vila != null:
+				cob = cob.lerp(Color(vila.cobertura_cor.r, vila.cobertura_cor.g, vila.cobertura_cor.b, vila.cobertura_forca), vv)
+				clar = lerpf(clar, vila.claridade, vv)
+				acab = acab.lerp(Vector3(vila.rugosidade, vila.especular, vila.variacao_forca), vv)
+			img_b.set_pixel(jx, jz, cob)
+			# R = rugosidade, G = especular / 0,5, B = variação / 0,6, A = claridade / 2
+			img_a.set_pixel(jx, jz, Color(acab.x, clampf(acab.y / 0.5, 0.0, 1.0), clampf(acab.z / 0.6, 0.0, 1.0), clampf(clar * 0.5, 0.0, 1.0)))
+	RenderingServer.global_shader_parameter_set("fosco_bioma", ImageTexture.create_from_image(img_b))
+	RenderingServer.global_shader_parameter_set("fosco_acabamento", ImageTexture.create_from_image(img_a))
+	var tam := m * salto * passo
+	RenderingServer.global_shader_parameter_set("fosco_area_bioma", Vector4(x0 - salto * passo * 0.5, x0 - salto * passo * 0.5, 1.0 / tam, 1.0))
+
+
+## Deixa um StandardMaterial3D fosco (rugosidade alta, especular baixo, luz Burley), sem tirar a textura.
+static func foscar(m: BaseMaterial3D, personagem := false) -> void:
+	if m == null:
+		return
+	var c = atual()
+	m.metallic = 0.0
+	m.metallic_texture = null
+	m.roughness_texture = null
+	m.roughness = c.rugosidade_personagens if personagem else c.rugosidade
+	m.metallic_specular = c.especular_personagens if personagem else c.especular
+	if c.difuso_burley:
+		m.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+		m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+
+
+# ---------------------------------------------------------------- materiais
+
+const _ROCHA := ["rocha", "pedra", "pai_", "rel_", "penhasco", "obsidiana", "coluna", "laje", "veio", "ru_", "muralha", "muro",
+	"torre", "portao", "base", "ruina", "forja", "pilar", "estatua", "marco", "meio_fio", "calcamento", "borda"]
+const _MEIA_ROCHA := ["sal", "bloco_gelo", "enxofre", "cristal", "minerio", "casa", "vil_", "acp_", "are_"]
+const _MIUDO := ["grama", "flores", "arbusto", "junco", "cogumelo", "pinheirinho", "cacto", "musgo"]
+const _SEM_BASE := ["vitoria_regia", "folha", "nenufar"]
+
+static var _shaders := {}
+static var _camada: Shader = null
+
+
+static func _tem(nome: String, lista: Array) -> bool:
+	for s in lista:
+		if nome.contains(s):
+			return true
+	return false
+
+
+## Quanto de fissura, cobertura, variação e escuro no pé cada tipo de peça leva (pelo nome do arquivo).
+static func perfil(caminho: String) -> Vector4:
+	var nome := caminho.get_file().get_basename()
+	var rocha := 1.0 if _tem(nome, _ROCHA) else (0.4 if _tem(nome, _MEIA_ROCHA) else 0.0)
+	var cobertura := 1.0 if rocha >= 1.0 else 0.6
+	var variacao := 1.0
+	var base := 1.0
+	if _tem(nome, _MIUDO):
+		cobertura = 0.25
+		base = 0.45
+	if nome.contains("arvore") or nome.contains("pinheiro") or nome.contains("carvalho") or nome.contains("salgueiro") \
+			or nome.contains("mangue") or nome.contains("macieira") or nome.contains("acacia") or nome.contains("zimbro"):
+		cobertura = 0.55
+	if nome.contains("cristal"):
+		cobertura = 0.2
+		variacao = 0.4
+	if _tem(nome, _SEM_BASE):
+		base = 0.0
+		cobertura = 0.0
+	return Vector4(rocha, cobertura, variacao, base)
+
+
+static func _shader(duplo: bool) -> Shader:
+	var chave := "duplo" if duplo else "simples"
+	if not _shaders.has(chave):
+		_shaders[chave] = load("res://scripts/fosco_duplo.gdshader" if duplo else "res://scripts/fosco.gdshader")
+	return _shaders[chave]
+
+
+## Material fosco para um enfeite (MultiMesh) a partir do material do arquivo. Materiais com
+## transparência de verdade (vidro, água) ficam como estão, só foscos.
+static func material_enfeite(m: StandardMaterial3D, caminho: String) -> Material:
+	if m == null:
+		return null
+	if m.transparency in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS] \
+			or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or m.emission_enabled:
+		foscar(m)
+		return m
+	var s := ShaderMaterial.new()
+	s.shader = _shader(m.cull_mode == BaseMaterial3D.CULL_DISABLED)
+	s.set_shader_parameter("textura", m.albedo_texture)
+	s.set_shader_parameter("tem_textura", m.albedo_texture != null)
+	s.set_shader_parameter("cor", m.albedo_color)
+	s.set_shader_parameter("cor_vertice", m.vertex_color_use_as_albedo)
+	if m.normal_enabled and m.normal_texture != null:
+		s.set_shader_parameter("normal_map", m.normal_texture)
+		s.set_shader_parameter("tem_normal", true)
+	if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR or m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_HASH:
+		s.set_shader_parameter("corte_alfa", maxf(m.alpha_scissor_threshold, 0.3))
+	if m.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED:
+		s.set_shader_parameter("some_de", m.distance_fade_min_distance)
+		s.set_shader_parameter("some_ate", m.distance_fade_max_distance)
+	var p := perfil(caminho)
+	s.set_shader_parameter("rocha", p.x)
+	s.set_shader_parameter("cobertura", p.y)
+	s.set_shader_parameter("variacao", p.z)
+	s.set_shader_parameter("base", p.w)
+	return s
+
+
+## Põe o passe fosco por cima de um objeto solto (o StandardMaterial3D continua embaixo).
+static func camada(m: BaseMaterial3D, caminho: String) -> void:
+	if m == null or m.next_pass != null or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		return
+	if _camada == null:
+		_camada = load("res://scripts/fosco_camada.gdshader")
+	var s := ShaderMaterial.new()
+	s.shader = _camada
+	var p := perfil(caminho)
+	s.set_shader_parameter("rocha", p.x)
+	s.set_shader_parameter("cobertura", p.y * 0.5)
+	s.set_shader_parameter("variacao", p.z)
+	s.set_shader_parameter("base", p.w)
+	if m.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED:
+		s.set_shader_parameter("some_de", m.distance_fade_min_distance)
+		s.set_shader_parameter("some_ate", m.distance_fade_max_distance)
+	m.next_pass = s
