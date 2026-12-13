@@ -365,10 +365,10 @@ func _nevoa_do_portao() -> void:
 	for i in 60:
 		var ao_longo := rng.randf_range(main.MURO_RAIO + 4.0, ESTRADA_FIM + 22.0)
 		var s := -1.0 if i % 2 == 0 else 1.0
-		# perto do portão a névoa fica nos lados; mais longe cobre a estrada também
-		var fora := rng.randf_range(ESTRADA_LARGURA * 0.5 + 1.5, 16.0)
+		# a névoa fica dos lados da estrada (em cima dela tapava o caminho e o personagem)
+		var fora := rng.randf_range(ESTRADA_LARGURA * 0.5 + 2.5, 16.0)
 		if ao_longo > ESTRADA_FIM - 8.0 and rng.randf() < 0.5:
-			fora = rng.randf_range(-2.0, 6.0)
+			fora = rng.randf_range(ESTRADA_LARGURA * 0.5 + 3.0, 9.0)
 		var pos: Vector3 = dir * ao_longo + lado * s * fora
 		var mi := MeshInstance3D.new()
 		var q := QuadMesh.new()

@@ -99,7 +99,7 @@ func _process(delta: float) -> void:
 			global_position = p.global_position
 			visual.rotation.y = p.visual.rotation.y
 			_andando = p.velocity.length() > 0.5 or p.remoto
-			Modelos.tocar_monstro(modelo, "andar")
+			Modelos.tocar_monstro(modelo, "andar" if _andando else "parado")
 		return
 	_seguir(p, delta)
 	if especie == "cogumelo" and not p.dead and Util.flat_dist(global_position, p.global_position) < 6.0:
