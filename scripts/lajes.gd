@@ -1,56 +1,62 @@
-## Paredões de pedra empilhada nos desníveis: onde o chão sobe de repente (beira da chapada da vila,
-## lados das pontes, degraus da Pedreira, mesas do Cânion, beira das regiões), pedras do Tripo (lote 5:
-## lajes, blocos, quinas, pedras redondas e cascalho), uma sobre a outra, seguem a curva de nível.
-## O alto de cada pedra leva a cor do bioma (musgo, cinza, neve) e os lados ficam em pedra, tingidos
-## por bioma num shader. Só cenário: a colisão continua sendo a do relevo.
+## Paredões de rocha nos desníveis (beira da chapada da vila, desfiladeiros debaixo das pontes, degraus
+## da Pedreira, mesas do Cânion, beira das regiões): os penhascos modulares do usuário
+## (assets/modelos/tripo/cliff_wall_tall, cliff_corner e cliff_low_ridge, pedra cinza com musgo no
+## alto) em camadas escalonadas que seguem a curva de nível: blocos altos que fecham a encosta, quinas
+## nas pontas salientes e degraus baixos no meio e no pé, onde a rocha some na névoa.
+## Nos biomas de gelo, cinza, sal e cânion a rocha ganha o tom do bioma (neve ou cinza no alto).
+## Só cenário: a colisão continua sendo a do relevo (o caminho andável não muda).
 ## Tudo é decidido pela semente do mapa (o mesmo para anfitrião e convidado).
 extends RefCounted
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 
-## As pedras do lote 5 (assets/modelos/tripo/rel_*.glb) e o tom médio da textura de cada uma
-## (o shader divide por ele, para todas ficarem com o mesmo brilho depois de tingidas).
-const PECAS := {"rel_laje_a": 0.32, "rel_laje_b": 0.335, "rel_bloco": 0.36, "rel_canto": 0.265,
-	"rel_pedra_media": 0.43, "rel_cascalho": 0.3}
-## Até onde (metros, do centro do bloco) cada bloco mostra a pedra inteira; dali até LONGE, a versão leve.
-const PERTO := 75.0
-const LONGE := 170.0
-const TRIS_LONGE := 900
+## Os penhascos e o tom médio da textura de cada um (o shader usa para tingir sem mudar o brilho).
+const PECAS := {"cliff_wall_tall": 0.36, "cliff_corner": 0.35, "cliff_low_ridge": 0.38}
+## Lado em que fica a face trabalhada do modelo (+1 = +Z do .glb, -1 = -Z).
+const FRENTE := 1.0
+## Distâncias (metros, do centro do bloco): pedra inteira até PERTO, média até MEIO, leve até LONGE.
+const PERTO := 55.0
+const MEIO := 110.0
+const LONGE := 190.0
+const TRIS_MEIO := 2500
+const TRIS_LONGE := 700
 
-## Espaço entre as pilhas (metros) e quanto o chão precisa subir por metro para virar paredão.
+## Espaço entre as amostras (metros) e quanto o chão precisa subir por metro para virar paredão.
 const PASSO := 2.4
 const INCLINACAO := 0.62
 ## Desnível mínimo (metros) em volta do ponto para valer um paredão.
 const DESNIVEL := 1.5
+## Uma coluna de rocha por célula deste tamanho na beira de cima (as peças são largas e se sobrepõem).
+const CELULA := 3.6
 ## Tamanho dos blocos de malha (para o motor não desenhar o que está fora da tela).
 const BLOCO := 32.0
 
-## Cores por bioma: [pedra do lado, alto da laje].
+## Por bioma: [tom dos lados, tom do alto, quanto tingir (0 = cor da textura: cinza com musgo)].
 const CORES := {
-	"vila": [Color(0.46, 0.46, 0.45), Color(0.36, 0.44, 0.27)],
-	"campina": [Color(0.48, 0.47, 0.45), Color(0.38, 0.46, 0.26)],
-	"bosque": [Color(0.42, 0.43, 0.41), Color(0.27, 0.38, 0.21)],
-	"pedreira": [Color(0.52, 0.48, 0.43), Color(0.55, 0.5, 0.38)],
-	"salinas": [Color(0.7, 0.67, 0.62), Color(0.86, 0.84, 0.78)],
-	"canion": [Color(0.66, 0.46, 0.34), Color(0.72, 0.55, 0.38)],
-	"cinzas": [Color(0.3, 0.28, 0.28), Color(0.42, 0.38, 0.36)],
-	"gelo": [Color(0.6, 0.64, 0.7), Color(0.9, 0.94, 0.98)],
-	"charco": [Color(0.38, 0.4, 0.36), Color(0.3, 0.4, 0.22)],
+	"vila": [Color(0.46, 0.46, 0.45), Color(0.36, 0.44, 0.27), 0.0],
+	"campina": [Color(0.48, 0.47, 0.45), Color(0.38, 0.46, 0.26), 0.0],
+	"bosque": [Color(0.42, 0.43, 0.41), Color(0.27, 0.38, 0.21), 0.1],
+	"charco": [Color(0.38, 0.4, 0.36), Color(0.3, 0.4, 0.22), 0.25],
+	"pedreira": [Color(0.52, 0.48, 0.43), Color(0.55, 0.5, 0.38), 0.45],
+	"salinas": [Color(0.7, 0.67, 0.62), Color(0.86, 0.84, 0.78), 0.7],
+	"canion": [Color(0.66, 0.46, 0.34), Color(0.72, 0.55, 0.38), 0.75],
+	"cinzas": [Color(0.3, 0.28, 0.28), Color(0.42, 0.38, 0.36), 0.75],
+	"gelo": [Color(0.6, 0.64, 0.7), Color(0.9, 0.94, 0.98), 0.75],
 }
 
 var main
 var contagem := 0
-## Algumas pilhas, para fotos e testes: [alto da encosta, direção que sobe, desnível].
+## Algumas colunas, para fotos e testes: [alto da encosta, direção que sobe, desnível].
 var pontos: Array = []
-## Cópias por bloco e por pedra: {Vector2i: {peça: [[Transform3D, cor do lado, cor do alto], ...]}}
+## Cópias por bloco e por peça: {Vector2i: {peça: [[Transform3D, cor do lado, custom], ...]}}
 var _copias := {}
 static var _shader: Shader
-## Por peça: [malha, malha leve, transform que leva a malha para uma caixa de 1 m com a base no chão]
+## Por peça: [malha, malha média, malha leve, transform que leva a malha para uma caixa de 1 m com a base no chão]
 static var _malhas := {}
 
 
-## Monta os paredões debaixo de `pai`. Devolve quantas lajes foram postas.
+## Monta os paredões debaixo de `pai`. Devolve quantas peças foram postas.
 func montar(pai: Node3D, semente: int) -> int:
 	var relevo = main.relevo
 	var rng := RandomNumberGenerator.new()
@@ -78,32 +84,46 @@ func montar(pai: Node3D, semente: int) -> int:
 			var pe: float = relevo.altura(baixo)
 			if topo - pe < DESNIVEL or topo < relevo.MAR_NIVEL + 0.4:
 				continue
-			# uma pilha por pedaço da beira de cima (as amostras da mesma encosta caem no mesmo lugar)
-			var cel := Vector2i(floori(alto.x / PASSO), floori(alto.z / PASSO))
+			# uma coluna de rocha por pedaço da beira de cima
+			var cel := Vector2i(floori(alto.x / CELULA), floori(alto.z / CELULA))
 			if feitos.has(cel):
 				continue
 			feitos[cel] = true
-			if main.em_lago(alto, 1.5) or main.dist_trilha(alto) < main.LARGURA_TRILHA * 0.5 + 0.8:
+			if main.em_lago(alto, 1.5):
 				continue
+			# beira de cima numa estrada: só nas pontes da vila (o desfiladeiro debaixo da passarela);
+			# ali a rocha para abaixo do piso e a mureta de ruína cobre a borda
+			var teto := INF
+			if main.dist_trilha(alto) < main.LARGURA_TRILHA * 0.5 + 0.8:
+				var r := Vector2(alto.x, alto.z).length()
+				if r < main.relevo.VILA_BORDA - 2.0 or r > main.relevo.PASSARELA_DESCE + 4.0:
+					continue
+				teto = topo - 0.3
 			if relevo.vulcao != Vector3.ZERO and Util.flat_dist(p, relevo.vulcao) < 62.0:
 				continue
 			var chave := Vector2i(floori(alto.x / BLOCO), floori(alto.z / BLOCO))
 			if not _copias.has(chave):
 				_copias[chave] = {}
-			_pilha(_copias[chave], baixo, alto, sobe, pe, topo, _cores(alto), s)
+			# ponta saliente: a encosta vira (a direção que sobe muda rápido ao lado)
+			var ao_longo := Vector3(-sobe.z, 0, sobe.x)
+			var g2 := _grad(p + ao_longo * 2.5)
+			var g3 := _grad(p - ao_longo * 2.5)
+			var quina := g2.length() > 0.1 and g3.length() > 0.1 and g2.normalized().dot(g3.normalized()) < 0.8
+			_coluna(_copias[chave], baixo, alto, sobe, pe, minf(topo, teto), _cores(alto), quina, s)
 			pontos.append([alto, sobe, topo - pe])
 		x += PASSO
 	for chave in _copias:
 		for peca in _copias[chave]:
-			_multi(pai, "Pedras_%d_%d_%s" % [chave.x, chave.y, peca], peca, _copias[chave][peca])
+			_multi(pai, "Penhascos_%d_%d_%s" % [chave.x, chave.y, peca], peca, _copias[chave][peca])
 	_copias.clear()
 	return contagem
 
 
-## Dois MultiMesh por bloco e por pedra: a pedra inteira de perto e a versão leve até LONGE.
+## Três MultiMesh por bloco e por peça: inteira de perto, média e leve de longe.
 func _multi(pai: Node3D, nome: String, peca: String, lista: Array) -> void:
 	var m: Array = _malha(peca)
-	for k in 2:
+	var faixas := [[0.0, PERTO], [PERTO, MEIO], [MEIO, LONGE]]
+	for k in 3:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
@@ -111,28 +131,26 @@ func _multi(pai: Node3D, nome: String, peca: String, lista: Array) -> void:
 		mm.mesh = m[k]
 		mm.instance_count = lista.size()
 		for i in lista.size():
-			mm.set_instance_transform(i, (lista[i][0] as Transform3D) * (m[2] as Transform3D))
+			mm.set_instance_transform(i, (lista[i][0] as Transform3D) * (m[3] as Transform3D))
 			mm.set_instance_color(i, lista[i][1])
 			mm.set_instance_custom_data(i, lista[i][2])
 		var mmi := MultiMeshInstance3D.new()
-		mmi.name = nome + ("_perto" if k == 0 else "_longe")
+		mmi.name = nome + ["_perto", "_meio", "_longe"][k]
 		mmi.multimesh = mm
 		mmi.material_override = material_de(peca)
-		if k == 0:
-			mmi.visibility_range_end = PERTO
-			mmi.visibility_range_end_margin = 6.0
-		else:
-			mmi.visibility_range_begin = PERTO
+		if k > 0:
+			mmi.visibility_range_begin = faixas[k][0]
 			mmi.visibility_range_begin_margin = 6.0
-			mmi.visibility_range_end = LONGE
-			mmi.visibility_range_end_margin = 15.0
+		mmi.visibility_range_end = faixas[k][1]
+		mmi.visibility_range_end_margin = 6.0 if k < 2 else 20.0
+		if k == 2:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		pai.add_child(mmi)
 
 
-## A malha da pedra (juntando os nós do .glb), a versão leve e o transform que a põe numa caixa
-## de 1 × 1 × 1 m, centrada em x/z e com a base em y = 0.
+## A malha da peça, as versões média e leve e o transform que a põe numa caixa de 1 × 1 × 1 m,
+## centrada em x/z e com a base em y = 0 (a face trabalhada para -Z: para fora da encosta).
 static func _malha(peca: String) -> Array:
 	if _malhas.has(peca):
 		return _malhas[peca]
@@ -142,11 +160,13 @@ static func _malha(peca: String) -> Array:
 	tmp.free()
 	var malha: Mesh = lista[0][0]
 	var t: Transform3D = lista[0][1]
+	if FRENTE > 0.0:
+		t = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * t
 	var caixa: AABB = t * malha.get_aabb()
 	var esc := Vector3(1.0 / maxf(caixa.size.x, 0.01), 1.0 / maxf(caixa.size.y, 0.01), 1.0 / maxf(caixa.size.z, 0.01))
 	var centro := Vector3(caixa.get_center().x, caixa.position.y, caixa.get_center().z)
 	var norm := Transform3D(Basis.from_scale(esc), -centro * esc) * t
-	_malhas[peca] = [malha, Modelos.leve(malha, TRIS_LONGE), norm]
+	_malhas[peca] = [malha, Modelos.leve(malha, TRIS_MEIO), Modelos.leve(malha, TRIS_LONGE), norm]
 	return _malhas[peca]
 
 
@@ -180,102 +200,101 @@ func _cores(p: Vector3) -> Array:
 	return CORES.get(bioma, CORES["vila"])
 
 
-## Uma pilha de pedras do pé até o alto do desnível, seguindo a encosta (as de cima mais para dentro),
-## cada uma um pouco torta e deslocada, como as camadas de um barranco de pedra: um bloco ou laje
-## grossa no pé (com pedras soltas e cascalho na frente), lajes e quinas no meio e uma laje no alto.
-func _pilha(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, pe: float, topo: float, cores: Array, s: int) -> void:
+## Uma coluna de rocha do pé até o alto do desnível: camadas de penhasco alto, cada uma mais para
+## dentro do morro (escalonado), a de cima com o musgo rente à beira; quina na ponta saliente;
+## degraus baixos entre as camadas e no pé (meio enterrados, somem na névoa).
+func _coluna(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, pe: float, topo: float, cores: Array, quina: bool, s: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = s
 	var ao_longo := Vector3(-sobe.z, 0, sobe.x)
-	var y := pe - 0.5
-	var i := 0
-	var desvio := rng.randf_range(-0.4, 0.4)
 	var lado_base := cores[0] as Color
 	var cima_base := cores[1] as Color
-	# cada pilha num tamanho (as vizinhas não saem iguais) e com peças compridas que encostam nas
-	# do lado: o paredão fica contínuo em vez de colunas soltas
-	var esc := rng.randf_range(0.85, 1.3)
-	while y < topo - 0.05 and i < 16:
-		var grosso := 1.0 + 0.5 * clampf(1.0 - float(i) / 5.0, 0.0, 1.0)
-		var alt := rng.randf_range(0.5, 1.15) * grosso
-		var ultima := y + alt >= topo - 0.15
-		if y + alt > topo + 0.15:
-			alt = maxf(topo + 0.15 - y, 0.3)
-		var peca := "rel_laje_a"
-		var comp := rng.randf_range(3.2, 5.4) * esc
-		var fundo := rng.randf_range(2.4, 3.6) * esc
-		if i == 0:
-			peca = "rel_bloco" if topo - pe > 3.0 and rng.randf() < 0.6 else "rel_laje_b"
-		elif ultima:
-			peca = "rel_laje_a" if rng.randf() < 0.7 else "rel_laje_b"
-		elif alt > 1.05:
-			peca = "rel_bloco"
-		else:
-			var r := rng.randf()
-			peca = "rel_laje_a" if r < 0.4 else ("rel_laje_b" if r < 0.8 else "rel_canto")
-		if peca == "rel_bloco":
-			# bloco alto: mais estreito, quase da largura da altura
-			comp = maxf(alt * rng.randf_range(1.2, 1.8), 2.6) * esc
-			fundo = comp * rng.randf_range(0.9, 1.2)
-		elif peca == "rel_canto":
-			comp = rng.randf_range(1.6, 2.6)
-			fundo = comp * rng.randf_range(0.8, 1.0)
-		var f := clampf((y + alt * 0.5 - pe) / maxf(topo - pe, 0.1), 0.0, 1.0)
+	var tinge := float(cores[2])
+	var desnivel := topo - pe
+	# altura de cada camada: os penhascos são altos (4:3), as camadas se sobrepõem um pouco
+	var alt_camada := clampf(desnivel * rng.randf_range(0.55, 0.75), 2.2, 5.5)
+	var n := maxi(1, ceili((desnivel + 0.6) / (alt_camada * 0.82)))
+	alt_camada = (desnivel + 0.6) / (n * 0.82)
+	var desvio := rng.randf_range(-0.5, 0.5)
+	var y := pe - 0.6
+	for i in n:
+		var ultima := i == n - 1
+		var alt := alt_camada * rng.randf_range(0.95, 1.1)
+		if ultima:
+			# o alto da última encosta na beira de cima (o musgo do modelo fica rente ao chão)
+			alt = maxf(topo + 0.12 - y, 1.0)
+		var peca := "cliff_wall_tall"
+		var comp := alt * rng.randf_range(1.15, 1.6)
+		var fundo := alt * rng.randf_range(0.55, 0.8)
+		if ultima and quina:
+			peca = "cliff_corner"
+			comp = alt * rng.randf_range(1.1, 1.4)
+			fundo = comp * rng.randf_range(0.75, 0.95)
+		elif not ultima and rng.randf() < 0.2:
+			peca = "cliff_corner"
+			fundo = comp * rng.randf_range(0.6, 0.8)
+		var f := clampf((y + alt * 0.5 - pe) / maxf(desnivel, 0.1), 0.0, 1.0)
 		var frente: Vector3 = baixo.lerp(alto, f)
-		# a frente da pedra fica um pouco para fora da linha da encosta; o corpo entra no morro
-		var base := frente + sobe * (fundo * 0.4 - 0.35 + rng.randf_range(-0.2, 0.2)) + ao_longo * (desvio + rng.randf_range(-0.45, 0.45))
+		# a frente da rocha fica um pouco para fora da linha da encosta; o corpo entra no morro
+		var base := frente + sobe * (fundo * 0.42 - 0.3 + rng.randf_range(-0.25, 0.25)) + ao_longo * (desvio + rng.randf_range(-0.6, 0.6))
 		base.y = y
-		var giro := rng.randf_range(-0.14, 0.14) + (PI if rng.randf() < 0.5 else 0.0)
-		var lado := lado_base.darkened(rng.randf_range(0.0, 0.22))
-		var cima := cima_base.darkened(rng.randf_range(0.0, 0.12))
-		# a pedra do alto mostra a cor do chão inteira; as de baixo, um pouco de musgo
-		var quanto := 1.0 if ultima else 0.35
-		_por(copias, peca, base, ao_longo.rotated(Vector3.UP, giro), sobe.rotated(Vector3.UP, giro), Vector3(comp, alt, fundo), lado, cima, quanto)
-		y += alt * rng.randf_range(0.82, 0.95)
-		i += 1
+		var giro := rng.randf_range(-0.28, 0.28)
+		var lado := lado_base.darkened(rng.randf_range(0.0, 0.18))
+		_por(copias, peca, base, sobe.rotated(Vector3.UP, giro), Vector3(comp, alt, fundo), lado, cima_base, tinge, 1.0 if ultima else 0.45)
 		contagem += 1
-	# bloco grande encaixado atrás das lajes (meio enterrado no morro): tapa o chão liso que aparecia
-	# entre uma pilha e outra
-	if topo - pe > 2.2 and rng.randf() < 0.45:
-		var h := (topo - pe) * rng.randf_range(0.45, 0.65)
-		var c := rng.randf_range(4.0, 6.5) * esc
-		var q := baixo.lerp(alto, 0.45) + sobe * (c * 0.55) + ao_longo * rng.randf_range(-1.0, 1.0)
-		q.y = pe + (topo - pe) * 0.25
-		_por(copias, "rel_bloco", q, ao_longo, sobe.rotated(Vector3.UP, rng.randf_range(-0.2, 0.2)), Vector3(c, h, c * 0.9), lado_base.darkened(rng.randf_range(0.25, 0.4)), cima_base.darkened(0.15), 0.6)
-		contagem += 1
-	# pé do paredão: pedra solta e cascalho na frente
-	for k in 2:
-		if rng.randf() < (0.5 if k == 0 else 0.4):
-			var peca := "rel_pedra_media" if k == 0 else "rel_cascalho"
-			var d := rng.randf_range(1.0, 2.0) if k == 0 else rng.randf_range(0.9, 1.5)
-			var p := baixo - sobe * rng.randf_range(0.2, 0.9) + ao_longo * rng.randf_range(-1.2, 1.2)
-			p.y = main.relevo.altura(p) - 0.1
-			var g := rng.randf() * TAU
-			var tam := Vector3(d, d * (0.6 if k == 0 else 0.33), d * rng.randf_range(0.8, 1.0))
-			_por(copias, peca, p, Vector3.RIGHT.rotated(Vector3.UP, g), Vector3.BACK.rotated(Vector3.UP, g), tam, lado_base.darkened(rng.randf_range(0.0, 0.2)), cima_base, 0.5)
+		# degrau entre esta camada e a de cima: um patamar de rocha baixa na frente da próxima
+		if not ultima and rng.randf() < 0.55:
+			var yd := y + alt * 0.82 - 0.25
+			var fd := clampf((yd - pe) / maxf(desnivel, 0.1), 0.0, 1.0)
+			var bd := baixo.lerp(alto, fd) - sobe * rng.randf_range(0.0, 0.6) + ao_longo * rng.randf_range(-1.2, 1.2)
+			bd.y = yd
+			var cd := rng.randf_range(2.6, 4.2)
+			_por(copias, "cliff_low_ridge", bd, sobe.rotated(Vector3.UP, rng.randf_range(-0.35, 0.35)), Vector3(cd, cd * rng.randf_range(0.22, 0.32), cd * rng.randf_range(0.45, 0.6)), lado, cima_base, tinge, 0.8)
 			contagem += 1
+		y += alt * rng.randf_range(0.78, 0.86)
+	# bloco de fundo, enterrado atrás das camadas: fecha as frestas entre uma coluna e a outra
+	if desnivel > 2.0 and rng.randf() < 0.6:
+		var h := desnivel * rng.randf_range(0.55, 0.8)
+		var c := h * rng.randf_range(1.4, 1.9)
+		var q := baixo.lerp(alto, 0.5) + sobe * (c * 0.35) + ao_longo * rng.randf_range(-1.5, 1.5)
+		q.y = pe + desnivel * 0.15
+		_por(copias, "cliff_wall_tall", q, sobe.rotated(Vector3.UP, rng.randf_range(-0.3, 0.3)), Vector3(c, h, h * 0.8), lado_base.darkened(rng.randf_range(0.15, 0.3)), cima_base, tinge, 0.6)
+		contagem += 1
+	# pé do paredão: degraus baixos meio enterrados, a rocha entra no chão (e na névoa) aos poucos
+	for k in (2 if desnivel > 3.0 else 1):
+		if k == 1 and rng.randf() < 0.4:
+			continue
+		var c2 := rng.randf_range(3.0, 5.5)
+		var pp := baixo - sobe * rng.randf_range(0.6, 2.2) * (k + 1) + ao_longo * rng.randf_range(-1.5, 1.5)
+		pp.y = main.relevo.altura(pp) - c2 * 0.08
+		_por(copias, "cliff_low_ridge", pp, sobe.rotated(Vector3.UP, rng.randf_range(-0.5, 0.5)), Vector3(c2, c2 * rng.randf_range(0.2, 0.35), c2 * rng.randf_range(0.4, 0.6)), lado_base.darkened(rng.randf_range(0.0, 0.15)), cima_base, tinge, 0.7)
+		contagem += 1
 
 
-## Guarda uma cópia da pedra com a base em `base`, virada para `ez` e com o tamanho `tam` (metros).
-func _por(copias: Dictionary, peca: String, base: Vector3, _ex: Vector3, ez: Vector3, tam: Vector3, lado: Color, cima: Color, quanto: float) -> void:
+## Guarda uma cópia da peça com a base em `base`, com as costas viradas para `ez` (para dentro do
+## morro) e com o tamanho `tam` (metros). custom = [tom do alto, quanto tingir] + quanto do alto.
+func _por(copias: Dictionary, peca: String, base: Vector3, ez: Vector3, tam: Vector3, lado: Color, cima: Color, tinge: float, quanto: float) -> void:
 	if not copias.has(peca):
 		copias[peca] = []
-	# eixo x refeito a partir de z: a base precisa ser destra, senão a pedra sai espelhada e com as
+	# eixo x refeito a partir de z: a base precisa ser destra, senão a peça sai espelhada e com as
 	# faces do avesso (só se via o lado de dentro)
 	var x := Vector3.UP.cross(ez).normalized()
 	var b := Basis(x * tam.x, Vector3.UP * tam.y, ez.normalized() * tam.z)
-	copias[peca].append([Transform3D(b, base), lado, Color(cima.r, cima.g, cima.b, quanto)])
+	# a cor da instância leva o tom do lado (rgb) e quanto tingir (a)
+	copias[peca].append([Transform3D(b, base), Color(lado.r, lado.g, lado.b, tinge), Color(cima.r, cima.g, cima.b, quanto)])
 
 
-## Material de uma pedra: a textura do Tripo vira só luz e sombra (dividida pelo tom médio), e a cor
-## vem do bioma: lados na cor da instância, alto (faces viradas para cima) na cor guardada no custom.
+## Material de uma peça: a textura e o relevo (normal) dos modelos do usuário, fosco; nos biomas que
+## pedem, a rocha é tingida (lados na cor da instância, alto na cor guardada no custom).
 static func material_de(peca: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _shader_pedra()
 	var malha: Mesh = _malha(peca)[0]
 	var base := malha.surface_get_material(0) as BaseMaterial3D
 	m.set_shader_parameter("textura", base.albedo_texture if base != null else null)
-	m.set_shader_parameter("media", float(PECAS.get(peca, 0.33)))
+	m.set_shader_parameter("relevo", base.normal_texture if base != null else null)
+	m.set_shader_parameter("tem_relevo", base != null and base.normal_texture != null)
+	m.set_shader_parameter("media", float(PECAS.get(peca, 0.36)))
 	return m
 
 
@@ -285,25 +304,35 @@ static func _shader_pedra() -> Shader:
 	_shader = Shader.new()
 	_shader.code = """
 shader_type spatial;
-render_mode cull_back;
-uniform sampler2D textura : source_color, filter_linear_mipmap;
-uniform float media = 0.33;
+render_mode diffuse_burley, cull_back;
+uniform sampler2D textura : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D relevo : hint_normal, filter_linear_mipmap_anisotropic;
+uniform bool tem_relevo = true;
+uniform float media = 0.36;
+uniform float forca_relevo = 1.0;
 varying vec3 cima;
 varying float quanto;
 varying float alto;
+varying float tinge;
 void vertex() {
 	cima = INSTANCE_CUSTOM.rgb;
 	quanto = INSTANCE_CUSTOM.a;
-	// normal no mundo (com a escala desigual da pedra): para saber o que está virado para cima
+	tinge = COLOR.a;
+	// normal no mundo (com a escala desigual da peça): para saber o que está virado para cima
 	alto = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
 }
 void fragment() {
 	vec3 t = texture(textura, UV).rgb;
 	float luz = clamp(dot(t, vec3(0.3, 0.59, 0.11)) / media, 0.35, 1.6);
 	float topo = smoothstep(0.45, 0.8, alto) * quanto;
-	ALBEDO = mix(COLOR.rgb, cima, topo) * luz;
-	ROUGHNESS = 0.95;
-	SPECULAR = 0.2;
+	vec3 tingida = mix(COLOR.rgb, cima, topo) * luz;
+	ALBEDO = mix(t, tingida, tinge);
+	if (tem_relevo) {
+		NORMAL_MAP = texture(relevo, UV).rgb;
+		NORMAL_MAP_DEPTH = forca_relevo;
+	}
+	ROUGHNESS = 0.93;
+	SPECULAR = 0.12;
 }
 """
 	return _shader

@@ -1434,16 +1434,20 @@ func _enfeitar_relevo() -> void:
 			if dist_trilha(pos) < LARGURA_TRILHA + 2.5 or em_lago(pos, 2.0) or relevo.inclinacao(pos) < 0.25:
 				continue
 			pos.y = altura(pos) - rng.randf_range(2.0, 4.0)
-			# rochedo de penhasco do Tripo, no mesmo estilo das rochas do mapa (dá pedra, sem sumir)
-			var m: String = ROCHA
+			# quina de penhasco modular (cliff_corner, do usuário) com a face trabalhada para fora do
+			# desfiladeiro; dá pedra sem sumir, como as rochas do mapa
+			var m: String = "tripo/cliff_corner"
 			if not rochas.has(m):
 				rochas[m] = []
 				ids[m] = []
-			var t := _giro_rocha(pos, rng.randf_range(2.4, 4.4))
+			var e := rng.randf_range(2.4, 4.0)
+			var fora := dir.rotated(Vector3.UP, rng.randf_range(-0.45, 0.45))
+			var b := Basis(Vector3.UP.cross(fora) * e * rng.randf_range(0.9, 1.3), Vector3.UP * e * rng.randf_range(0.9, 1.25), fora * e)
+			var t := Transform3D(b, pos)
 			rochas[m].append(t)
-			ids[m].append(coleta.registrar(m, pos, float(ROCHA_RAIO.get(m, 0.2)) * t.basis.get_scale().x + 0.3))
+			ids[m].append(coleta.registrar(m, pos, 0.4 * e + 0.3))
 	for m in rochas:
-		coleta.ligar_copias(ids[m], Modelos.multi(_no_relevo, m, rochas[m], Color.WHITE, int(TRIPO_TRIS[m])))
+		coleta.ligar_copias(ids[m], Modelos.multi(_no_relevo, m, rochas[m], Color.WHITE, 9000))
 
 
 ## Põe na altura do chão tudo que foi montado no plano (y = 0): cenário, recursos, baús, placas,
