@@ -28,9 +28,9 @@ const BLOCO := 32.0
 
 ## Cores por bioma: [pedra do lado, alto da laje].
 const CORES := {
-	"vila": [Color(0.46, 0.46, 0.45), Color(0.36, 0.5, 0.22)],
-	"campina": [Color(0.48, 0.47, 0.45), Color(0.42, 0.55, 0.22)],
-	"bosque": [Color(0.42, 0.43, 0.41), Color(0.26, 0.42, 0.19)],
+	"vila": [Color(0.46, 0.46, 0.45), Color(0.36, 0.44, 0.27)],
+	"campina": [Color(0.48, 0.47, 0.45), Color(0.38, 0.46, 0.26)],
+	"bosque": [Color(0.42, 0.43, 0.41), Color(0.27, 0.38, 0.21)],
 	"pedreira": [Color(0.52, 0.48, 0.43), Color(0.55, 0.5, 0.38)],
 	"salinas": [Color(0.7, 0.67, 0.62), Color(0.86, 0.84, 0.78)],
 	"canion": [Color(0.66, 0.46, 0.34), Color(0.72, 0.55, 0.38)],
@@ -192,6 +192,9 @@ func _pilha(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, pe
 	var desvio := rng.randf_range(-0.4, 0.4)
 	var lado_base := cores[0] as Color
 	var cima_base := cores[1] as Color
+	# cada pilha num tamanho (as vizinhas não saem iguais) e com peças compridas que encostam nas
+	# do lado: o paredão fica contínuo em vez de colunas soltas
+	var esc := rng.randf_range(0.85, 1.3)
 	while y < topo - 0.05 and i < 16:
 		var grosso := 1.0 + 0.5 * clampf(1.0 - float(i) / 5.0, 0.0, 1.0)
 		var alt := rng.randf_range(0.5, 1.15) * grosso
@@ -199,8 +202,8 @@ func _pilha(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, pe
 		if y + alt > topo + 0.15:
 			alt = maxf(topo + 0.15 - y, 0.3)
 		var peca := "rel_laje_a"
-		var comp := rng.randf_range(2.0, 4.4)
-		var fundo := rng.randf_range(1.8, 2.8)
+		var comp := rng.randf_range(3.2, 5.4) * esc
+		var fundo := rng.randf_range(2.4, 3.6) * esc
 		if i == 0:
 			peca = "rel_bloco" if topo - pe > 3.0 and rng.randf() < 0.6 else "rel_laje_b"
 		elif ultima:
@@ -212,7 +215,7 @@ func _pilha(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, pe
 			peca = "rel_laje_a" if r < 0.4 else ("rel_laje_b" if r < 0.8 else "rel_canto")
 		if peca == "rel_bloco":
 			# bloco alto: mais estreito, quase da largura da altura
-			comp = alt * rng.randf_range(0.8, 1.25)
+			comp = maxf(alt * rng.randf_range(1.2, 1.8), 2.6) * esc
 			fundo = comp * rng.randf_range(0.9, 1.2)
 		elif peca == "rel_canto":
 			comp = rng.randf_range(1.6, 2.6)
@@ -220,9 +223,9 @@ func _pilha(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, pe
 		var f := clampf((y + alt * 0.5 - pe) / maxf(topo - pe, 0.1), 0.0, 1.0)
 		var frente: Vector3 = baixo.lerp(alto, f)
 		# a frente da pedra fica um pouco para fora da linha da encosta; o corpo entra no morro
-		var base := frente + sobe * (fundo * 0.35 - 0.4 + rng.randf_range(-0.25, 0.25)) + ao_longo * (desvio + rng.randf_range(-0.7, 0.7))
+		var base := frente + sobe * (fundo * 0.4 - 0.35 + rng.randf_range(-0.2, 0.2)) + ao_longo * (desvio + rng.randf_range(-0.45, 0.45))
 		base.y = y
-		var giro := rng.randf_range(-0.25, 0.25) + (PI if rng.randf() < 0.5 else 0.0)
+		var giro := rng.randf_range(-0.14, 0.14) + (PI if rng.randf() < 0.5 else 0.0)
 		var lado := lado_base.darkened(rng.randf_range(0.0, 0.22))
 		var cima := cima_base.darkened(rng.randf_range(0.0, 0.12))
 		# a pedra do alto mostra a cor do chão inteira; as de baixo, um pouco de musgo
@@ -230,6 +233,15 @@ func _pilha(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, pe
 		_por(copias, peca, base, ao_longo.rotated(Vector3.UP, giro), sobe.rotated(Vector3.UP, giro), Vector3(comp, alt, fundo), lado, cima, quanto)
 		y += alt * rng.randf_range(0.82, 0.95)
 		i += 1
+		contagem += 1
+	# bloco grande encaixado atrás das lajes (meio enterrado no morro): tapa o chão liso que aparecia
+	# entre uma pilha e outra
+	if topo - pe > 2.2 and rng.randf() < 0.45:
+		var h := (topo - pe) * rng.randf_range(0.45, 0.65)
+		var c := rng.randf_range(4.0, 6.5) * esc
+		var q := baixo.lerp(alto, 0.45) + sobe * (c * 0.55) + ao_longo * rng.randf_range(-1.0, 1.0)
+		q.y = pe + (topo - pe) * 0.25
+		_por(copias, "rel_bloco", q, ao_longo, sobe.rotated(Vector3.UP, rng.randf_range(-0.2, 0.2)), Vector3(c, h, c * 0.9), lado_base.darkened(rng.randf_range(0.25, 0.4)), cima_base.darkened(0.15), 0.6)
 		contagem += 1
 	# pé do paredão: pedra solta e cascalho na frente
 	for k in 2:
