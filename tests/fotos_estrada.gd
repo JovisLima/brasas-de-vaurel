@@ -82,15 +82,12 @@ func _run() -> void:
 	var vistos := {}
 	var pontos: Array = []
 	for t in main.relevo._trilhas:
-		var de: Vector3 = t["de"]
-		var ate: Vector3 = t["ate"]
-		var frente := (ate - de)
-		frente.y = 0.0
-		var comp := frente.length()
-		frente /= comp
+		var comp: float = t.get("comp", 0.0)
 		var k := 0.35
 		while k < 0.8:
-			var p := de + frente * comp * k
+			var em: Array = main.relevo.ponto_trilha(t, comp * k)
+			var frente: Vector3 = em[1]
+			var p: Vector3 = em[0]
 			p.y = main.altura(p)
 			var b := bioma(p)
 			if Vector2(p.x, p.z).length() > 70.0 and not vistos.has(b) and p.y > main.relevo.MAR_NIVEL + 1.0 and main.relevo.inclinacao(p) < 0.12:

@@ -722,7 +722,7 @@ func _run() -> void:
 	main.montarias.domar(p, bra)
 	check(bra.dono == 1 and main.montarias.de(1, true) == bra, "domar o Brasalisco com um petisco")
 	main.montarias.alternar(p)
-	check(p.montado and bra.montado and p.visual.position.y > 0.5, "F monta no Brasalisco")
+	check(p.montado and bra.montado and p.visual.position.y > 0.2 and is_equal_approx(p.visual.position.y, p.altura_montado()), "F monta no Brasalisco")
 	p.global_position += Vector3(0, 0, 3)
 	await wait(0.2)
 	check(Util.flat_dist(bra.global_position, p.global_position) < 0.5, "montaria acompanha o cavaleiro")

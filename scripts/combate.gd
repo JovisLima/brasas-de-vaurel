@@ -157,7 +157,8 @@ static func brilho_preparo(mi: MeshInstance3D, tempo: float, forca: float = 0.35
 	if mi != null and is_instance_valid(mi) and mi.has_meta("shader_preparo"):
 		# inimigos do Tripo com shader próprio (inimigo_tripo.gd): acende pelo parâmetro "preparo"
 		var ts := mi.create_tween()
-		ts.tween_method(func(v: float): mi.set_instance_shader_parameter("preparo", v), 0.0, forca, maxf(0.05, tempo))
+		var sm := mi.material_override as ShaderMaterial
+		ts.tween_method(func(v: float): sm.set_shader_parameter("preparo", v), 0.0, forca, maxf(0.05, tempo))
 		mi.set_meta("tw_preparo", ts)
 		return
 	var m := _material(mi)
@@ -180,7 +181,7 @@ static func apagar_preparo(mi: MeshInstance3D) -> void:
 		var tp = mi.get_meta("tw_preparo", null)
 		if tp is Tween and tp.is_valid():
 			tp.kill()
-		mi.set_instance_shader_parameter("preparo", 0.0)
+		(mi.material_override as ShaderMaterial).set_shader_parameter("preparo", 0.0)
 		return
 	var m := _material(mi)
 	if m == null or not m.has_meta("brilho_base"):
