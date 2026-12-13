@@ -63,7 +63,7 @@ func _run() -> void:
 	if main.remotos.is_empty():
 		_fim()
 		return
-	check(await ate(func(): return String(main.remotos.values()[0].personagem) == "f;cabelo_09;loiro;pele4", 20.0), "convidado aparece com o personagem criado dele (corpo, cabelo, cores)")
+	check(await ate(func(): return not main.remotos.is_empty() and String(main.remotos.values()[0].personagem) == "f;cabelo_09;loiro;pele4", 20.0), "convidado aparece com o personagem criado dele (corpo, cabelo, cores)")
 	var c = main.remotos.values()[0]
 	check(await ate(func(): return c.oficio == "batedor" and c.nivel == 5, 20.0), "o convidado chega com o ofício e o nível da conta dele")
 	check(await ate(func(): return Util_dist(c.alvo_pos, c.spawn_point) > 1.5, 20.0), "posição do convidado chega ao anfitrião")
