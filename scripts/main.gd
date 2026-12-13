@@ -41,6 +41,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Tema = preload("res://scripts/tema.gd")
 const MuralhaScript = preload("res://scripts/muralha.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const ArteFosca = preload("res://scripts/arte_fosca.gd")
 const VigiaScript = preload("res://scripts/vigia.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
@@ -396,6 +397,7 @@ func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
 	Rede.main = self
 	Game.main_ref = self
+	ArteFosca.aplicar_globais()
 	desafio = DesafioScript.new()
 	desafio.main = self
 	add_child(desafio)
@@ -1337,6 +1339,8 @@ func _build_world() -> void:
 				specs_lagos.append([center + Vector3(cos(a), 0, sin(a)) * rng.randf_range(20.0, 30.0), rng.randf_range(3.5, 5.0), true])
 	relevo = RelevoScript.new(self, semente)
 	relevo.montar(trilhas, specs_lagos)
+	# texturas de altura e de bioma para o acabamento fosco (oclusão no pé, cobertura, rugosidade)
+	ArteFosca.assar_mapa(self)
 	_montar_chao()
 	_montar_mar()
 	_no_relevo = Node3D.new()
@@ -1635,14 +1639,20 @@ func _decorate() -> void:
 		barraca.position = center + Vector3(-3.5, 0, -2.5)
 		Tripo.objeto(barraca, "vil_barraca", Vector3(0, 2.4, 0), rng.randf() * TAU, 6000)
 		Tripo.peca(self, "pr_fogueira", 0.9, center + Vector3(-1.0, 0, -1.0))
-	# capim e flores dentro da vila
+	# composição (assets/arte/arte_fosca.tres, grupo Composição): rotas e centros limpos, miudezas em moitas
+	var arte = ArteFosca.atual()
+	# capim e flores dentro da vila: em moitas junto do muro e das casas, praça e ruas livres
 	var miudos_vila := ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_flores", "tripo/nat_arbusto"]
 	var por_modelo := {}
 	for k in (560 if Visual.ligado else 300):
 		var a := rng.randf() * TAU
 		var d := sqrt(rng.randf()) * (PLATEAU_RADIUS + 10.0)
 		var pos := Vector3(cos(a) * d, 0, sin(a) * d)
-		if d < 10.2 or absf(d - MURO_RAIO) < 1.8 or em_lago(pos, 1.0) or dist_trilha(pos) < 2.4 or not _livre(pos, 1.6):
+		if d < 10.2 or absf(d - MURO_RAIO) < 1.8 or em_lago(pos, 1.0) or dist_trilha(pos) < 2.4 + rng.randf() * 1.2 or not _livre(pos, 1.6):
+			continue
+		# perto do pé do muro (por dentro e por fora) as moitas pegam; no meio do pátio, poucas
+		var pe_muro := 1.0 - smoothstep(2.0, 9.0, absf(d - MURO_RAIO))
+		if rng.randf() > lerpf(1.0, maxf(_moita(pos), pe_muro), arte.agrupar_miudos):
 			continue
 		if d < MURO_RAIO and vila_arte.na_rua(pos, 2.2):
 			continue
@@ -1677,11 +1687,12 @@ func _decorate() -> void:
 		# bosques fechados e clareiras, rochas em grupos: a chance de algo grande segue as manchas
 		var grande: bool = rng.randf() < float(b["densidade"]) * 30.0 * (0.15 + 1.9 * relevo.tufo(pos)) and d > PLATEAU_RADIUS + 26.0
 		if grande:
-			if dist_trilha(pos) < LARGURA_TRILHA + 1.5 or em_lago(pos, 2.5) or not _livre(pos, 3.2):
+			# respiro: as trilhas ficam com uma faixa livre dos dois lados (legíveis de cima)
+			if dist_trilha(pos) < LARGURA_TRILHA + 1.5 + arte.respiro_trilha or em_lago(pos, 2.5) or not _livre(pos, 3.2):
 				continue
 			var perto_centro := false
 			for r in regioes:
-				if Util.flat_dist(pos, r["centro"]) < 12.0:
+				if Util.flat_dist(pos, r["centro"]) < arte.raio_foco:
 					perto_centro = true
 			if perto_centro:
 				continue
@@ -1707,8 +1718,12 @@ func _decorate() -> void:
 			if coleta.itens.size() > antes:
 				coleta.ligar_colisao(antes, cs)
 			_marcar(pos)
+			# conjunto: capim, pedrinhas e flores do bioma no pé da árvore ou da rocha
+			_miudos_no_pe(por_modelo, b, tinta, pos, raio_col, arte.miudos_no_pe)
 		else:
-			if dist_trilha(pos) < 2.4 or em_lago(pos, 0.6) or not _livre(pos, 1.4):
+			if dist_trilha(pos) < 2.4 + rng.randf() * 1.4 or em_lago(pos, 0.6) or not _livre(pos, 1.4):
+				continue
+			if rng.randf() > arte.densidade_miudos or rng.randf() > lerpf(1.0, _moita(pos), arte.agrupar_miudos):
 				continue
 			var lista2: Array = b["miudos"]
 			_juntar(por_modelo, [lista2[rng.randi() % lista2.size()], tinta], pos, rng.randf_range(2.2, 3.6))
@@ -1721,7 +1736,9 @@ func _decorate() -> void:
 				continue
 			var pos := Vector3(cos(a) * d, 0, sin(a) * d)
 			var pl = plateau_at(pos)
-			if pl == null or dist_trilha(pos) < 2.6 or em_lago(pos, 0.6) or relevo.inclinacao(pos) > 0.35 or relevo.areia(pos) > 0.2:
+			if pl == null or dist_trilha(pos) < 2.6 + rng.randf() * 1.4 or em_lago(pos, 0.6) or relevo.inclinacao(pos) > 0.35 or relevo.areia(pos) > 0.2:
+				continue
+			if rng.randf() > arte.densidade_miudos or rng.randf() > lerpf(1.0, _moita(pos), arte.agrupar_miudos):
 				continue
 			var b: Dictionary = BIOMAS[pl["bioma"]]
 			if not b.has("miudos"):
@@ -1840,6 +1857,28 @@ func _rocha(por_modelo: Dictionary, tinta: Color, pos: Vector3, esc: float, mode
 	var raio := float(ROCHA_RAIO.get(modelo, 0.2)) * t.basis.get_scale().x
 	_ids_cen[chave].append(coleta.registrar(modelo, pos, raio + 0.3) if colhivel else -1)
 	return raio
+
+
+## Onde as miudezas (capim, flores, pedrinhas) se juntam: 0 = clareira (respiro), 1 = moita.
+## Manchas de ~25 m, com outro desenho que o dos bosques (relevo.tufo), para as moitas não ficarem
+## só debaixo das árvores.
+func _moita(pos: Vector3) -> float:
+	return clampf(relevo.tufo(pos * 1.7 + Vector3(137.0, 0.0, -59.0)) * 1.5 - 0.15, 0.04, 1.0)
+
+
+## Algumas miudezas do bioma em volta do pé de uma árvore ou rocha grande (o "conjunto").
+func _miudos_no_pe(por_modelo: Dictionary, b: Dictionary, tinta: Color, centro: Vector3, raio: float, quantas: int) -> void:
+	if quantas <= 0 or not b.has("miudos"):
+		return
+	var lista: Array = (b["miudos"] as Array).filter(func(m): return not String(m).contains("tree") and not String(m).contains("tronco") and not String(m).contains("drop"))
+	if lista.is_empty():
+		return
+	for i in rng.randi_range(maxi(quantas - 1, 1), quantas + 1):
+		var a := rng.randf() * TAU
+		var p := centro + Vector3(cos(a), 0, sin(a)) * (maxf(raio, 0.4) + rng.randf_range(0.5, 2.2))
+		if dist_trilha(p) < 2.6 or em_lago(p, 0.6) or relevo.inclinacao(p) > 0.4:
+			continue
+		_juntar(por_modelo, [lista[rng.randi() % lista.size()], tinta], p, rng.randf_range(1.8, 3.0))
 
 
 func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, colhivel := false) -> void:
