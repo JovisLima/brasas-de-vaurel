@@ -51,6 +51,9 @@ const TAMANHOS := {
 }
 const GRANDE_SINO := Vector2i(10, 13)
 const ELITE_ACAMPAMENTO := "capitao"
+## Terra cujo acampamento "forte" usa o forte novo do kit acf_* (Ruína do Sino Velho).
+const FORTE_PINTADO_TERRA := "sino"
+const FortePintado = preload("res://scripts/forte_acampamento.gd")
 ## Tipos de acampamento que cada terra sorteia (o primeiro da lista, o da terra, aparece sempre).
 const TIPOS_DA_TERRA := {
 	"sino": ["saqueadores", "forte", "toca", "circulo"],
@@ -161,11 +164,24 @@ func montar() -> void:
 			d["pecas"].append(_peca(id, i, pos))
 			var a := rng.randf() * TAU
 			d["pistas"].append(pos + Vector3(cos(a), 0, sin(a)) * rng.randf_range(4.0, PISTA_RAIO * 0.6))
+		# objetivos no fim dos ramais (relevo._ramais): a trilha estreita leva até eles
+		var fins: Array = []
+		for rf in main.relevo.ramais_fins:
+			if rf["terra"] == id:
+				fins.append(rf["pos"])
 		for i in 3:
-			var pos := _sortear(terra, rng, usados, 46.0)
+			var pos := Vector3.INF
+			if i < fins.size():
+				pos = _perto_do_fim(terra, fins[i], usados)
+			if pos == Vector3.INF:
+				pos = _sortear(terra, rng, usados, 46.0)
 			if pos != Vector3.INF:
 				d["pilares"].append(_pilar(id, i, pos))
-		var pp := _sortear(terra, rng, usados, 46.0)
+		var pp := Vector3.INF
+		if fins.size() > 3:
+			pp = _perto_do_fim(terra, fins[3], usados)
+		if pp == Vector3.INF:
+			pp = _sortear(terra, rng, usados, 46.0)
 		if pp != Vector3.INF:
 			d["portal"] = _portal(id, pp)
 		d["fauna"] = []
@@ -178,6 +194,33 @@ func montar() -> void:
 		k += 1
 	_montar_ilhotas()
 	_atualizar()
+
+
+## Um lugar firme logo depois do fim de um ramal (a trilha chega a uns 7 m dele: o objetivo não fica
+## em cima do caminho). Vector3.INF se não houver.
+func _perto_do_fim(terra: Dictionary, fim: Vector3, usados: Array) -> Vector3:
+	for k in 16:
+		var a := TAU * k / 16.0
+		var p := fim + Vector3(cos(a), 0, sin(a)) * (7.0 + (k % 3) * 1.5)
+		if main.relevo.dist_terra(p, terra) > -10.0 or main.altura(p) < RelevoScript.MAR_NIVEL + 2.0:
+			continue
+		if main.relevo.inclinacao(p) > 0.25 or main.em_lago(p, 4.0) or main.dist_trilha(p) < 6.5:
+			continue
+		var ok := true
+		for o in usados:
+			if Util.flat_dist(p, o) < 30.0:
+				ok = false
+		if ok:
+			usados.append(p)
+			return p
+	return Vector3.INF
+
+
+## Raio da muralha do forte (o mesmo do forte antigo depois de abrir: pequeno 8,1 m, médio 11, grande 16,3).
+static func raio_forte(tam: String) -> float:
+	var n_tam: int = {"pequeno": 1, "medio": 2, "grande": 3}[tam]
+	var abre: float = {"pequeno": 0.85, "medio": 1.0, "grande": 1.3}[tam]
+	return (8.0 + n_tam * 1.5) * abre
 
 
 ## Um ponto bom dentro da terra: chão firme, longe da água, das trilhas, das rampas, das regiões
@@ -241,6 +284,21 @@ func pontos_ocupados() -> Array:
 			r.append(d["portal"].global_position)
 		for c in d["acampamentos"]:
 			r.append(c["pos"])
+			var cinzas_kit: bool = id == "cinzas" and c["tipo"] in ["forte", "saqueadores"]
+			if (c["tipo"] == "forte" and id == FORTE_PINTADO_TERRA) or cinzas_kit:
+				# o forte novo ocupa o círculo todo (e a volta das ruínas de fora): pontos a cada 1,4 m,
+				# para nenhuma árvore, pedra ou recurso nascer dentro da muralha ou na fogueira
+				# (o acampamento das Cinzas também, desde que ficou maior)
+				var rf := raio_forte(String(c["tamanho"])) + 4.0
+				if cinzas_kit:
+					rf = raio_cinzas({"pequeno": 1, "medio": 2, "grande": 3}[String(c["tamanho"])]) + 2.0
+				var passo := 1.4
+				var nf := int(rf / passo)
+				for ix in range(-nf, nf + 1):
+					for iz in range(-nf, nf + 1):
+						var q := Vector3(ix * passo, 0, iz * passo)
+						if q.length() <= rf:
+							r.append(c["pos"] + q)
 	for il in ilhotas:
 		r.append(il["centro"])
 	return r
@@ -778,10 +836,13 @@ func _montar_ilhotas() -> void:
 				for k in 8:
 					var a := TAU * k / 8.0 + rng.randf_range(-0.2, 0.2)
 					var sp := Vector3(cos(a), 0, sin(a)) * rng.randf_range(9.0, 11.0)
-					Util.mesh(raiz, Util.cyl(0.07, 0.1, 2.0, 5), Color(0.3, 0.22, 0.15), sp + Vector3(0, 1.0, 0))
-					Util.mesh(raiz, Util.sphere(0.24), Color(0.82, 0.8, 0.75), sp + Vector3(0, 2.1, 0))
-				var fogo := Util.mesh(raiz, Util.cyl(0.0, 0.7, 1.2, 6), Color(0.6, 0.4, 1.0), Vector3(0, 0.6, 0), 3.0)
-				fogo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					# estacas com crânio e totens pintados (kit do Meshy) em volta do ninho
+					if k % 3 == 2:
+						Tripo.peca(raiz, "acp_totem", 2.4, sp, rng.randf() * TAU)
+					else:
+						Tripo.peca(raiz, "acp_estaca_cranio", 2.2, sp, a + PI / 2.0)
+				# fogo de névoa pintado e animado (antes era um cone roxo liso)
+				Fx.fogo(raiz, Vector3(0, 0.1, 0), 1.3, false, 6.0, Color(0.6, 0.45, 1.0))
 				_bau_da_ilhota(c + Vector3(0, 0, 3.0), LOOT_NINHO)
 			"segredo":
 				var n := _no(String(il["id"]), "segredo", c)
@@ -828,6 +889,15 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 	raiz.global_position = Vector3(pos.x, main.altura(pos), pos.z)
 	raiz.rotation.y = rng.randf() * TAU
 	var n_tam := {"pequeno": 1, "medio": 2, "grande": 3}[tam] as int
+	if tipo == "forte" and id == FORTE_PINTADO_TERRA:
+		# forte da Terra do Sino (Ruína do Sino Velho): portal de pedra e madeira, muralha mista, torres,
+		# forja e fogueira com o kit acf_* (scripts/forte_acampamento.gd); já sai no tamanho final e no chão
+		FortePintado.montar(main, raiz, raio_forte(tam), n_tam, rng, id)
+		return
+	if id == "cinzas" and (tipo == "forte" or tipo == "saqueadores"):
+		# Campo de Cinzas: acampamento com o kit acampss.fbx (cz_*), como na arte de referência
+		_acamp_cinzas(raiz, rng, n_tam, tipo == "forte")
+		tipo = "pronto"
 	match tipo:
 		"toca":
 			# buraco no chão entre pedras grandes, ossos espalhados, sem fogo
@@ -864,9 +934,9 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			for i in n_col:
 				var a := TAU * i / float(n_col)
 				Tripo.objeto(raiz, "nat_coluna", Vector3(0, rng.randf_range(2.2, 4.2), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * 6.5
-			Util.mesh(raiz, Util.cyl(1.6, 1.8, 0.25, 12), Color(0.3, 0.28, 0.33), Vector3(0, 0.12, 0))
-			var chama := Util.mesh(raiz, Util.cyl(0.0, 0.7, 1.4, 6), Color(0.6, 0.4, 1.0), Vector3(0, 0.95, 0), 3.0)
-			chama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# laje redonda de pedras (kit do Meshy) e o fogo de névoa pintado em cima
+			Tripo.objeto(raiz, "kit_disco_pedra", Vector3(3.6, 0, 3.6), rng.randf() * TAU)
+			Fx.fogo(raiz, Vector3(0, 0.3, 0), 1.5, false, 6.0, Color(0.6, 0.45, 1.0))
 			_luz(raiz, Color(0.65, 0.5, 1.0), 2.0, 11.0)
 			_estacas(raiz, rng, 2 + n_tam, 9.0, 11.0)
 		"brasa":
@@ -900,6 +970,30 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 				Tripo.objeto(raiz, "nat_cogumelos", Vector3(0, rng.randf_range(0.5, 1.1), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(4.5, 9.0)
 			_luz(raiz, Color(0.5, 0.9, 0.3), 1.2, 9.0)
 		"gelo":
+			# santuário da Geleira (kit acamp.fbx, ag_*): roda de pilares de gelo, barraca, fogueira com pedras de neve,
+			# caixotes e muros de blocos de neve; pinheiros por fora
+			var n_pil := 6 + n_tam * 2
+			for i in n_pil:
+				var a := TAU * i / float(n_pil)
+				if absf(angle_difference(a, 0.0)) < 0.35:
+					continue  # entrada do santuário
+				var pil := Tripo.objeto(raiz, "rec_bloco_gelo", Vector3(1.3, rng.randf_range(3.2, 4.4), 1.3), rng.randf() * TAU)
+				pil.position += Vector3(cos(a), 0, sin(a)) * 7.5
+			Tripo.objeto(raiz, "ag_fogueira", Vector3(2.4, 0, 0), rng.randf() * TAU)
+			Fx.fogo(raiz, Vector3(0, 0.35, 0), 1.2, false, 6.0, Color(1.0, 0.55, 0.2))
+			_luz(raiz, Color(1.0, 0.6, 0.3), 1.6, 9.0)
+			Tripo.objeto(raiz, "ag_barraca", Vector3(3.6, 0, 0), PI * 0.5).position += Vector3(-3.6, 0, -2.4)
+			Tripo.objeto(raiz, "ag_caixotes", Vector3(2.0, 0, 0), PI * 0.3).position += Vector3(-2.8, 0, 3.0)
+			for i in 1 + n_tam:
+				var a := PI * 0.75 + i * 0.6
+				Tripo.objeto(raiz, "ag_muro_gelo", Vector3(3.2, 0, 0), -a + PI / 2.0).position += Vector3(cos(a), 0, sin(a)) * 10.0
+			# a luz azulada das runas no gelo
+			_luz(raiz, Color(0.5, 0.8, 1.0), 1.0, 12.0)
+			for i in 2 + n_tam:
+				var a := rng.randf() * TAU
+				Tripo.objeto(raiz, "nat_pinheiro_neve", Vector3(0, rng.randf_range(5.0, 7.0), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(11.0, 14.0)
+			_ossos(raiz, rng, 2 + n_tam, 2.0, 5.0)
+		"gelo_antigo":
 			# abrigo de pedras com neve e pinheiros, fogueira azulada
 			for i in 3 + n_tam:
 				var a := TAU * i / float(3 + n_tam) + rng.randf_range(-0.3, 0.3)
@@ -909,6 +1003,8 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 				Tripo.objeto(raiz, "nat_pinheiro_neve", Vector3(0, rng.randf_range(5.0, 7.0), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(9.0, 12.0)
 			_fogueira(raiz, Color(0.45, 0.75, 1.0))
 			_ossos(raiz, rng, 4 + n_tam * 2, 2.0, 6.0)
+		"pronto":
+			pass
 		_:
 			# saqueadores: tendas, fogueira e estacas com crânios de névoa marcando o território
 			_fogueira(raiz, Color(1.0, 0.5, 0.15))
@@ -937,10 +1033,74 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			(c as Node3D).position.y += main.altura(g) - raiz.global_position.y
 
 
+## Acampamento do Campo de Cinzas (kit acampss.fbx): cerca de estacas com espinhos em roda (no forte, com
+## portão e muro de ossos), obeliscos com crânio e runas, pilares com braseiro, tendas de couro, totem de
+## chifres, baú, tapete de pele, fogueira em roda de pedras e pilhas de ossos.
+## Raio do acampamento do Campo de Cinzas (pequeno 15 m, médio 18,5, grande 22): antes 9,5–12,5 m, ficava
+## pequeno perto do mapa. As peças também saem ~35% maiores (CINZAS_ESC).
+static func raio_cinzas(n_tam: int) -> float:
+	return 11.5 + n_tam * 3.5
+
+
+const CINZAS_ESC := 1.35
+
+
+func _acamp_cinzas(raiz: Node3D, rng: RandomNumberGenerator, n_tam: int, forte: bool) -> void:
+	var raio := raio_cinzas(n_tam)
+	var k := CINZAS_ESC
+	# cerca em roda: no forte fecha tudo (menos a entrada); nos outros, só pedaços
+	var seg := 3.6 * k
+	var n := int(TAU * raio / seg)
+	for i in n:
+		var a := TAU * (i + 0.5) / float(n)
+		if absf(angle_difference(a, 0.0)) < 0.4:
+			continue  # entrada
+		if not forte and i % 3 == 2:
+			continue
+		var arq := "cz_cerca_espinhos" if i % 4 != 1 else "cz_muro_escuro"
+		Tripo.objeto(raiz, arq, Vector3(seg + 0.3, 0, 0), -a + PI / 2.0, 3000).position += Vector3(cos(a), 0, sin(a)) * raio
+	if forte:
+		Tripo.objeto(raiz, "cz_portao", Vector3(4.6 * k, 0, 0), PI / 2.0, 4000).position += Vector3(raio, 0, 0)
+		for lado in [-1.0, 1.0]:
+			Tripo.objeto(raiz, "cz_muro_ossos", Vector3(0, 2.6 * k, 0), -0.0, 3000).position += Vector3(cos(0.42 * lado), 0, sin(0.42 * lado)) * (raio + 0.8)
+	# obeliscos e pilares de braseiro marcando a roda
+	var n_marcos := 4 + n_tam * 2
+	for i in n_marcos:
+		var a := TAU * i / float(n_marcos) + 0.7
+		var p := Vector3(cos(a), 0, sin(a)) * (raio - 1.6)
+		if i % 2 == 0:
+			Tripo.objeto(raiz, "cz_obelisco", Vector3(0, rng.randf_range(5.5, 7.5) * k, 0), -a - PI / 2.0, 3000).position += p
+		else:
+			Tripo.objeto(raiz, "cz_pilar_braseiro", Vector3(0, 4.6 * k, 0), -a - PI / 2.0, 3000).position += p
+			Fx.fogo(raiz, p + Vector3(0, 3.0 * k, 0) - p.normalized() * 0.6, 0.8, false, 4.0, Color(1.0, 0.5, 0.15))
+	for i in 1 + n_tam / 2:
+		var a := rng.randf() * TAU
+		Tripo.objeto(raiz, "cz_pedra_correntes", Vector3(0, 2.8 * k, 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * (raio - 4.5)
+	# meio: fogueira grande, tapetes de pele, tendas em roda, totens, baú e ossos
+	Tripo.objeto(raiz, "cz_fogueira", Vector3(1.9 * k, 0, 0), rng.randf() * TAU)
+	Fx.fogo(raiz, Vector3(0, 0.3, 0), 1.5, false, 6.0, Color(1.0, 0.5, 0.15))
+	_luz(raiz, Color(1.0, 0.55, 0.25), 1.8, 12.0)
+	for i in 1 + n_tam / 2:
+		var a := rng.randf() * TAU
+		Tripo.objeto(raiz, "cz_tapete", Vector3(2.8 * k, 0, 0), rng.randf() * TAU).position += Vector3(cos(a), 0.02, sin(a)) * rng.randf_range(3.0, 4.5)
+	var n_tendas := 2 + n_tam
+	for i in n_tendas:
+		var a := TAU * (i + 0.5) / float(n_tendas) + 0.2
+		var d := raio - 5.5 + rng.randf_range(-1.0, 1.0)
+		Tripo.objeto(raiz, "cz_tenda", Vector3(3.4 * k, 0, 0), -a - PI / 2.0, 4000).position += Vector3(cos(a), 0, sin(a)) * d
+	for i in 1 + n_tam / 2:
+		var a := rng.randf() * TAU
+		Tripo.objeto(raiz, "cz_totem", Vector3(0, 3.2 * k, 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(4.0, 6.0)
+	Tripo.objeto(raiz, "cz_bau", Vector3(1.3 * k, 0, 0), 0.5).position += Vector3(-3.6, 0, 1.8)
+	for i in 3 + n_tam * 2:
+		var a := rng.randf() * TAU
+		Tripo.objeto(raiz, "cz_ossos", Vector3(1.4 * k, 0, 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(3.0, raio - 2.0)
+
+
 func _fogueira(raiz: Node3D, cor: Color) -> void:
 	Tripo.peca(raiz, "acp_fogueira", 0.75)
-	var fogo := Util.mesh(raiz, Util.cyl(0.0, 0.45, 0.8, 6), cor, Vector3(0, 0.55, 0), 3.0)
-	fogo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# chama pintada e animada (Fx.fogo); a da Geleira sai azulada
+	Fx.fogo(raiz, Vector3(0, 0.2, 0), 1.3, false, 6.0, cor)
 	_luz(raiz, cor.lerp(Color(1.0, 0.6, 0.3), 0.3), 1.6, 9.0)
 
 
@@ -951,6 +1111,8 @@ func _luz(raiz: Node3D, cor: Color, forca: float, alcance: float) -> void:
 	luz.omni_range = alcance
 	luz.position = Vector3(0, 1.5, 0)
 	raiz.add_child(luz)
+	if alcance >= 8.0:
+		load("res://scripts/iluminacao.gd").fogo(luz, true)
 
 
 ## O que os monstros juntaram: caixotes saqueados, armas roubadas e o caldeirão (mais coisa quanto maior).
@@ -968,8 +1130,11 @@ func _estacas(raiz: Node3D, rng: RandomNumberGenerator, n: int, de: float, ate: 
 		var no := Node3D.new()
 		raiz.add_child(no)
 		no.position = sp
-		Util.mesh(no, Util.cyl(0.06, 0.09, 1.8, 5), Color(0.3, 0.22, 0.15), Vector3(0, 0.9, 0))
-		Util.mesh(no, Util.sphere(0.22), Color(0.82, 0.8, 0.75), Vector3(0, 1.9, 0))
+		# estaca com crânio de chifres (kit do Meshy); uma em cada quatro é um totem pintado
+		if i % 4 == 3:
+			Tripo.peca(no, "acp_totem", 2.1, Vector3.ZERO, rng.randf() * TAU)
+		else:
+			Tripo.peca(no, "acp_estaca_cranio", 1.9, Vector3.ZERO, a + PI / 2.0)
 
 
 func _ossos(raiz: Node3D, rng: RandomNumberGenerator, n: int, de: float, ate: float) -> void:
@@ -978,10 +1143,8 @@ func _ossos(raiz: Node3D, rng: RandomNumberGenerator, n: int, de: float, ate: fl
 		var no := Node3D.new()
 		raiz.add_child(no)
 		no.position = Vector3(cos(a), 0, sin(a)) * rng.randf_range(de, ate)
-		var osso := Util.mesh(no, Util.cyl(0.05, 0.05, rng.randf_range(0.5, 0.9), 5), Color(0.86, 0.83, 0.76), Vector3(0, 0.06, 0))
-		osso.rotation = Vector3(PI / 2.0, rng.randf() * TAU, 0)
-		if i % 3 == 0:
-			Util.mesh(no, Util.sphere(0.2), Color(0.86, 0.83, 0.76), Vector3(0.3, 0.15, 0))
+		# monte de ossos e terra (kit do Meshy)
+		Tripo.peca(no, "acp_ossos", rng.randf_range(0.3, 0.5), Vector3.ZERO, rng.randf() * TAU)
 
 
 func _pilar(id: String, i: int, pos: Vector3) -> Ponto:
@@ -993,9 +1156,8 @@ func _pilar(id: String, i: int, pos: Vector3) -> Ponto:
 	var fogo := Node3D.new()
 	fogo.name = "Fogo"
 	n.add_child(fogo)
-	for k in 3:
-		var chama := Util.mesh(fogo, Util.cyl(0.0, 0.32 - 0.08 * k, 0.9 - 0.2 * k, 6), Color(1.0, 0.55 + 0.15 * k, 0.2), Vector3(0.1 * k - 0.1, 3.55 + 0.1 * k, 0.05 * k), 3.5)
-		chama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# chama pintada e animada no braseiro (antes eram três cones lisos)
+	Fx.fogo(fogo, Vector3(0, 3.45, 0), 1.0)
 	var luz := OmniLight3D.new()
 	luz.name = "Luz"
 	luz.light_color = Color(1.0, 0.55, 0.25)
@@ -1094,7 +1256,7 @@ func _montar_arena(id: String, d: Dictionary) -> void:
 			luz.omni_range = 14.0
 			luz.position = pos * 0.9 + Vector3(0, 4.0, 0)
 			chao.add_child(luz)
-			Util.mesh(chao, Util.sphere(0.35), cor, pos * 0.95 + Vector3(0, 3.6, 0), 3.0)
+			Fx.fogo(chao, pos * 0.95 + Vector3(0, 3.3, 0), 1.0, false, 6.0, cor)
 	for i in 28:
 		var a := TAU * i / 28.0
 		var parede := BoxShape3D.new()

@@ -110,4 +110,24 @@ func _run() -> void:
 			corpo.carga = 0.0
 			corpo.rolando = 0.4
 			await quadros("rola", 1, 5)
+		"rolar":
+			# a cambalhota como o player.gd faz no visual (Corpo.giro_cambalhota), vista de lado
+			_cam_off = Vector3(4.5, 1.0, 0)
+			await quadros("antes", 1, 10)
+			corpo.rolando = 5.0
+			await quadros("bola", 1, 10)
+			var sk: Skeleton3D = visual.find_children("*", "Skeleton3D", true, false)[0]
+			for b in sk.get_bone_count():
+				var gp: Vector3 = visual.global_transform.affine_inverse() * (sk.global_transform * sk.get_bone_global_pose(b)).origin
+				print("OSSO %s %.2f %.2f %.2f" % [sk.get_bone_name(b), gp.x, gp.y, gp.z])
+			corpo.rolando = 0.32
+			var n_q := 10
+			for i in n_q:
+				var u := float(i + 1) / n_q
+				corpo.rolando = 0.32 * (1.0 - u) + 0.001
+				var g: Array = Corpo.giro_cambalhota(u, true)
+				visual.rotation.x = g[0]
+				visual.position = g[1]
+				raiz.position += Vector3(0, 0, -0.25)
+				await quadros("rola_%02d" % i, 1, 1)
 	get_tree().quit()

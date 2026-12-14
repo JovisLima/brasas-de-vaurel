@@ -44,7 +44,7 @@ func _montar(tinta: Color) -> void:
 	malha = _achar_malha(m)
 	if malha != null:
 		malha.material_override = _material_para(malha, tinta)
-		malha.set_instance_shader_parameter("fase", _fase)
+		malha.material_override.set_shader_parameter("mov", Vector3(_andar, _golpe, _fase))
 		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_fumaca()
 
@@ -69,9 +69,10 @@ static func _material_para(mi: MeshInstance3D, tinta: Color) -> ShaderMaterial:
 			_material.set_shader_parameter("textura", base.albedo_texture)
 			_material.set_shader_parameter("relevo", base.normal_texture)
 		_material.set_shader_parameter("altura", ALTURA_ARQUIVO)
-	if tinta == Color.WHITE:
-		return _material
+	# cópia por Enfumado: andar, golpe e brilho de cada um vão em uniforms do material
 	var m := _material.duplicate() as ShaderMaterial
+	if tinta == Color.WHITE:
+		return m
 	m.set_shader_parameter("tinta", tinta)
 	return m
 
@@ -139,8 +140,7 @@ func _process(delta: float) -> void:
 	_corpo.rotation.z = sin(_t * 1.3 + _fase) * 0.05
 	_corpo.rotation.x = -0.12 * _andar + sin(_t * 1.9 + _fase) * 0.03 - 0.1 * maxf(_golpe, 0.0)
 	if malha != null:
-		malha.set_instance_shader_parameter("andar", _andar)
-		malha.set_instance_shader_parameter("golpe", _golpe)
+		malha.material_override.set_shader_parameter("mov", Vector3(_andar, _golpe, _fase))
 
 
 ## Estados vindos de Modelos.tocar_monstro(): andar, parado, atacar, dano.

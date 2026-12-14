@@ -48,6 +48,7 @@ func _ready() -> void:
 	fogueira.global_position = FOGUEIRA_POS
 	Tripo.peca(fogueira, "pr_fogueira", 0.6, Vector3.ZERO, 0.5)
 	Fx.embers(fogueira, Vector3(0, 0.3, 0), 0.35, 12)
+	Fx.fogo(fogueira, Vector3(0, 0.12, 0), 0.9)
 	var luz := OmniLight3D.new()
 	luz.light_color = Color(1.0, 0.6, 0.3)
 	luz.light_energy = 1.6
@@ -80,10 +81,10 @@ func _ponto_em(dir: Vector3, centro: Vector3, raio: float) -> void:
 	n.global_position = centro - dir * (raio + 1.0)
 	n.rotation.y = Util.yaw_for(dir)
 	n.set_meta("dir", dir)
-	# um trapiche curto de tábuas sobre a água
-	for j in 4:
-		Util.mesh(n, Util.box(Vector3(1.4, 0.12, 0.45)), Color(0.55, 0.4, 0.26), Vector3(0, 0.1, -0.5 - j * 0.5))
+	# um trapiche curto de tábuas sobre a água (kit do Meshy: tábuas gastas, postes e corda)
+	Tripo.objeto(n, "kit_pier", Vector3(1.6, 0.0, 2.1)).position += Vector3(0, -0.35, -1.0)
 	Tripo.peca(n, "pr_balde", 0.4, Vector3(0.9, 0, 0.2))
+	Tripo.peca(n, "kit_poste_lanterna", 2.2, Vector3(-1.0, 0, 0.1), PI / 2.0)
 	Tripo.peca(n, "bic_sardela", 0.15, Vector3(-0.8, 0.05, 0.3), 0.8)
 	Util.sign_label(n, "Ponto de Pesca  (E)", Vector3(0, 1.8, 0)).modulate = Color(0.7, 0.9, 1.0)
 	pontos.append(n)
@@ -154,7 +155,7 @@ func _pegar() -> void:
 ## Anfitrião ou solo: o peixe vai para o estoque da vila.
 func receber(tipo: String) -> void:
 	if PEIXES.has(tipo):
-		Game.add(tipo, 1)
+		Game.coletar(main.ator(), tipo, 1)
 
 
 func _process(delta: float) -> void:
@@ -202,7 +203,7 @@ func abrir_cozinha(who) -> void:
 		var r: Dictionary = RECEITAS[id]
 		ops.append(main._opt("%s (%s): %s por %d s" % [r["nome"], Game.cost_str(r["custo"]), r["desc"], int(r["tempo"])], Game.can_pay(r["custo"]), cozinhar.bind(id), Color(1.0, 0.85, 0.6), "peixe"))
 	ops.append(main._opt("Fechar", true, Callable()))
-	var txt := "Peixe da névoa vira banquete. A refeição vale para todo o grupo, e uma nova substitui a anterior.\nNo estoque: %d Sardela-da-Névoa, %d Enguia-Brasa." % [int(Game.stock.get("peixe", 0)), int(Game.stock.get("enguia", 0))]
+	var txt := "Peixe da névoa vira banquete. A refeição vale para todo o grupo, e uma nova substitui a anterior.\nNo estoque: %d Sardela-da-Névoa, %d Enguia-Brasa." % [Game.total("peixe"), Game.total("enguia")]
 	main.menu.open("Fogueira da Vila", txt, ops)
 
 

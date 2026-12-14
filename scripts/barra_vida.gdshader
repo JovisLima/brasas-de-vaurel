@@ -2,8 +2,8 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_test_disabled, shadows_disabled, fog_disabled, blend_mix;
 
-instance uniform float cheio = 1.0;
-instance uniform float alfa = 1.0;
+uniform float cheio = 1.0;
+uniform float alfa = 1.0;
 uniform vec4 cor_cheia : source_color = vec4(0.86, 0.22, 0.16, 1.0);
 uniform vec4 cor_fundo : source_color = vec4(0.08, 0.06, 0.06, 0.85);
 

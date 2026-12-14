@@ -10,6 +10,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Visual = preload("res://scripts/visual.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const Iluminacao = preload("res://scripts/iluminacao.gd")
 ## Triângulos de cada casa e banca do Tripo (os originais têm ~24 mil).
 const TRIS_CASA := 7000
 const TRIS_BANCA := 4000
@@ -20,6 +21,12 @@ const PORTAO_PRINCIPAL := 0
 ## Estrada calçada do portão principal: até onde vai, a partir do centro.
 const ESTRADA_FIM := 56.0
 const ESTRADA_LARGURA := 4.8
+## Arco de ruína (ruined_stone_arch) da ponte principal: largura e altura (m). O vão livre é 30% da
+## largura no pé (os pilares do modelo são grossos): passagem de ~2,3 m, os pés por cima do muro.
+## Antes 10 × 6 m: grande demais perto do personagem (1,8 m); agora ~2,4 vezes a altura dele.
+const ARCO_LARGURA := 7.6
+const ARCO_ALTURA := 4.4
+const ARCO_VAO := 0.3
 ## Tinta que tira o tom pêssego do kit de castelo e deixa a pedra cinza-quente da arte.
 const TINTA_PEDRA := Color(0.58, 0.68, 0.86)
 const MADEIRA := Color(0.34, 0.22, 0.13)
@@ -46,7 +53,9 @@ var casas: Array = []  # [{"pos", "giro", "tipo"}]
 var _nevoa: Array = []  # [{"no", "base", "fase", "alfa"}]
 var _mat_nevoa: StandardMaterial3D
 var _t := 0.0
-static var _mat_calcada: StandardMaterial3D
+static var _mats_calcada := {}
+## Caixa de cada peça de ruína (.glb do usuário), para pôr com a base no chão e no tamanho em metros.
+static var _caixas := {}
 
 
 func dir_principal() -> Vector3:
@@ -62,9 +71,9 @@ func montar() -> void:
 		_casa(c["pos"], c["giro"], c["tipo"], casas.find(c))
 	_bancas()
 	_torres_da_muralha()
-	for ar in main.AREAS:
-		var g := deg_to_rad(float(ar["angulo"]))
-		_estrada(Vector3(cos(g), 0, sin(g)))
+	for i in main.AREAS.size():
+		var g := deg_to_rad(float(main.AREAS[i]["angulo"]))
+		_estrada(Vector3(cos(g), 0, sin(g)), i)
 	_nevoa_do_portao()
 
 
@@ -95,38 +104,20 @@ func na_rua(pos: Vector3, folga: float) -> bool:
 
 # ---------------------------------------------------------------- chão
 
-## Textura de calçamento: pedras (células) com rejunte escuro, feita aqui mesmo.
-static func material_calcada() -> StandardMaterial3D:
-	if _mat_calcada != null:
-		return _mat_calcada
-	var ruido := FastNoiseLite.new()
-	ruido.noise_type = FastNoiseLite.TYPE_CELLULAR
-	ruido.frequency = 0.032
-	ruido.cellular_distance_function = FastNoiseLite.DISTANCE_EUCLIDEAN
-	ruido.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
-	ruido.cellular_jitter = 0.85
-	var t := NoiseTexture2D.new()
-	t.width = 256
-	t.height = 256
-	t.seamless = true
-	t.noise = ruido
-	var g := Gradient.new()
-	g.set_offset(0, 0.0)
-	g.set_color(0, Color(0.2, 0.18, 0.17))
-	g.set_offset(1, 1.0)
-	g.set_color(1, Color(0.72, 0.7, 0.68))
-	g.add_point(0.12, Color(0.3, 0.28, 0.26))
-	g.add_point(0.24, Color(0.56, 0.54, 0.52))
-	t.color_ramp = g
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = t
-	m.albedo_color = Color(0.95, 0.93, 0.92)
-	m.roughness = 0.95
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE * 0.24
-	Visual.estilizar(m)
-	_mat_calcada = m
+## Calçamento de pedra irregular (assets/texturas/chao/calcamento_pedra.jpg) no shader
+## shaders/cobble_paving_painterly.gdshader: fosco, sem repetição, terra ocre nas juntas e musgo nas
+## bordas. `forma`: 0 sem borda, 1 faixa (bordas em ±meia em z local), 2 disco (borda no raio meia).
+## Cada forma/largura tem o seu material (as bordas mudam); os ajustes de cor e escala são os mesmos.
+static func material_calcada(forma: int = 0, meia: float = 0.0) -> ShaderMaterial:
+	var chave := "%d:%.2f" % [forma, meia]
+	if _mats_calcada.has(chave):
+		return _mats_calcada[chave]
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/cobble_paving_painterly.gdshader")
+	m.set_shader_parameter("textura", preload("res://assets/texturas/chao/calcamento_pedra.jpg"))
+	m.set_shader_parameter("forma_borda", forma)
+	m.set_shader_parameter("meia_largura", meia)
+	_mats_calcada[chave] = m
 	return m
 
 
@@ -136,7 +127,7 @@ func _calcamento() -> void:
 	meio_fio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var praca := MeshInstance3D.new()
 	praca.mesh = Util.cyl(PRACA_RAIO, PRACA_RAIO, 0.1, 48)
-	praca.material_override = material_calcada()
+	praca.material_override = material_calcada(2, PRACA_RAIO)
 	praca.position = Vector3(0, 0.05, 0)
 	praca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(praca)
@@ -153,9 +144,49 @@ func _faixa(de: Vector3, ate: Vector3, largura: float, altura: float) -> MeshIns
 	d.y = 0.0
 	var mi := MeshInstance3D.new()
 	mi.mesh = Util.box(Vector3(d.length(), altura * 2.0, largura))
-	mi.material_override = material_calcada()
+	mi.material_override = material_calcada(1, largura / 2.0)
 	mi.position = (de + ate) / 2.0
 	mi.rotation.y = atan2(-d.z, d.x)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
+
+
+## Caminho de terra com lajes soltas entre dois pontos (mesma malha/shader das trilhas: UV.x = distância
+## do meio, UV.y = metros; COLOR = cor do bioma; CUSTOM0 = calçamento, ponta, tábuas, rachaduras).
+func _caminho(de: Vector3, ate: Vector3, largura: float) -> MeshInstance3D:
+	var d := ate - de
+	d.y = 0.0
+	var comp := d.length()
+	var f := d / comp
+	var l := Vector3(-f.z, 0, f.x)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	var meia := largura * 0.5 + 0.4
+	var nx := 8
+	var ny := maxi(2, int(comp / 1.0))
+	var y0 := 0.06  # a vila (e a passarela) ficam na altura 0
+	for j in ny:
+		for i in nx:
+			var quad := []
+			for c in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+				var x := lerpf(-meia, meia, float(i + c[0]) / nx)
+				var t := comp * float(j + c[1]) / ny
+				var p: Vector3 = de + f * t + l * x
+				p.y = y0
+				# as pontas afinam (a do portão fica sob o calçamento da vila)
+				var ponta := minf((comp - t) / 4.0, 1.0)
+				st.set_color(Color(0.42, 0.37, 0.31))
+				st.set_custom(0, Color(0.75, ponta, 0.0, 0.0))
+				st.set_uv(Vector2(x, t))
+				st.set_normal(Vector3.UP)
+				st.add_vertex(p)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m: ShaderMaterial = (load("res://scripts/estrada.gd").material() as ShaderMaterial).duplicate()
+	m.set_shader_parameter("largura", largura)
+	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	return mi
@@ -166,7 +197,7 @@ func _faixa(de: Vector3, ate: Vector3, largura: float, altura: float) -> MeshIns
 ## Lugares fixos que as casas não podem cobrir: [posição, folga].
 func _proibidos() -> Array:
 	var r: Array = []
-	for n in [main.forge, main.altar, main.ivo, main.nena, main.ilda, main.pipa, main.quadro, main.bau_partida, main.espelho]:
+	for n in [main.forge, main.altar, main.ivo, main.nena, main.ilda, main.pipa, main.quadro, main.bau_partida, main.espelho, main.bau_vila]:
 		r.append([n.global_position, 4.6])
 	r.append([main.missoes.QUADRO_POS if main.missoes != null else Vector3(10.5, 0, 3.0), 4.0])
 	r.append([main.pesca.FOGUEIRA_POS if main.pesca != null else Vector3(7.5, 0, 6.5), 4.0])
@@ -291,11 +322,8 @@ static func braseiro(pai: Node3D, pos: Vector3, tamanho: float = 1.0, com_luz: b
 	pai.add_child(b)
 	b.position = pos
 	Util.mesh(b, Util.cyl(0.34 * tamanho, 0.2 * tamanho, 0.3 * tamanho, 8), Color(0.2, 0.18, 0.18), Vector3(0, 0.15 * tamanho, 0))
-	var fogo := Util.mesh(b, Util.cyl(0.0, 0.24 * tamanho, 0.55 * tamanho, 6), Color(1.0, 0.5, 0.12), Vector3(0, 0.5 * tamanho, 0), 3.5)
-	fogo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var tw := fogo.create_tween().set_loops()
-	tw.tween_property(fogo, "scale", Vector3(1.1, 1.25, 1.1), 0.35).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(fogo, "scale", Vector3(0.95, 0.9, 0.95), 0.4).set_trans(Tween.TRANS_SINE)
+	# chama pintada e animada (Fx.fogo) no lugar do cone laranja
+	Fx.fogo(b, Vector3(0, 0.28 * tamanho, 0), 0.75 * tamanho)
 	Fx.embers(b, Vector3(0, 0.5 * tamanho, 0), 0.2 * tamanho, 6)
 	if com_luz:
 		var l := OmniLight3D.new()
@@ -304,39 +332,148 @@ static func braseiro(pai: Node3D, pos: Vector3, tamanho: float = 1.0, com_luz: b
 		l.light_energy = 1.1
 		l.position = Vector3(0, 0.9 * tamanho, 0)
 		b.add_child(l)
+		Iluminacao.fogo(l)
 	return b
 
 
-## Ponte de pedra de um portão: calçada no alto da passarela, com mureta dos dois lados e tochas.
-## Os paredões de laje (lajes.gd) seguram os lados da passarela.
-func _estrada(dir: Vector3) -> void:
+## Ponte de pedra de um portão: calçada no alto da passarela, com os modelos de ruína do usuário:
+## muro de pedra com entalhes e hera dos dois lados (trechos inteiros e quebrados), colunas caídas
+## nas beiras e, na ponte principal, o arco de pedra cruzando a estrada no meio do caminho.
+## Os penhascos modulares (lajes.gd) fecham o desfiladeiro debaixo da passarela.
+## Hierarquia: VilaArte/Ponte_<i>/{Muros, Arco, Colunas, Tochas, Colisao}.
+func _estrada(dir: Vector3, indice: int) -> void:
 	var lado := Vector3(-dir.z, 0, dir.x)
 	var ini: float = main.MURO_RAIO + 0.6
 	var fim: float = ESTRADA_FIM
-	_faixa(dir * ini, dir * fim, ESTRADA_LARGURA, 0.05)
-	# meio-fio
+	var meia := ESTRADA_LARGURA / 2.0
+	# a passarela vira caminho natural (pedido de 14/12): terra com lajes soltas e a beira desfeita,
+	# como as trilhas de fora (estrada.gdshader), em vez da faixa de calçamento inteiro
+	_caminho(dir * ini, dir * fim, ESTRADA_LARGURA)
+	var ponte := Node3D.new()
+	ponte.name = "Ponte_%d" % indice
+	add_child(ponte)
+	var muros := _grupo(ponte, "Muros")
+	var colunas := _grupo(ponte, "Colunas")
+	var tochas := _grupo(ponte, "Tochas")
+	var colisao := StaticBody3D.new()
+	colisao.name = "Colisao"
+	colisao.collision_layer = 64  # cenário: segura jogadores e Enfumados
+	colisao.collision_mask = 0
+	ponte.add_child(colisao)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7741 + indice * 131
+	var principal := indice == PORTAO_PRINCIPAL
+	# o arco da ponte principal: no meio do trecho sobre o desfiladeiro
+	var arco_em: float = (main.relevo.VILA_BORDA + fim) * 0.5 if principal else -100.0
+	var arco_larg := ARCO_LARGURA * 0.35
+	# muro dos dois lados, em trechos de 3 a 4,5 m que se encostam; alguns baixos e quebrados
 	for s in [-1.0, 1.0]:
-		var mf := Util.mesh(self, Util.box(Vector3(fim - ini, 0.14, 0.3)), Color(0.42, 0.39, 0.35), dir * (ini + fim) / 2.0 + lado * s * (ESTRADA_LARGURA / 2.0 + 0.1) + Vector3(0, 0.07, 0))
-		mf.rotation.y = atan2(-dir.z, dir.x)
-	# mureta em trechos, com pilaretes; tocha a cada dois pilaretes
-	var k := ini + 3.0
-	var n := 0
-	while k < fim - 2.0:
-		for s in [-1.0, 1.0]:
-			var base: Vector3 = dir * k + lado * s * (ESTRADA_LARGURA / 2.0 + 0.45)
-			var pil := Modelos.add(self, "castelo/wall-pillar", Vector3(0.75, 0.95, 0.75), base, Util.yaw_for(dir))
-			Modelos.tingir(pil, TINTA_PEDRA * 0.95)
-			if n % 2 == 0:
+		var k := ini + 2.2
+		var n := 0
+		while k < fim - 0.6:
+			var comp := minf(rng.randf_range(3.0, 4.5), fim - k)
+			var meio := k + comp / 2.0
+			k += comp - 0.15
+			n += 1
+			if absf(meio - arco_em) < arco_larg * 0.5 + 0.4:
+				continue  # o arco ocupa este pedaço
+			var quebrado := rng.randf() < 0.35
+			var alt := rng.randf_range(0.55, 0.75) if quebrado else rng.randf_range(0.95, 1.25)
+			var base: Vector3 = dir * meio + lado * s * (meia + 0.32)
+			# a face trabalhada do muro (+Z do modelo) para a estrada
+			_ruina(muros, "ruined_stone_wall", base, dir * -s, Vector3(comp + 0.25, alt, 0.72 * rng.randf_range(0.95, 1.1)))
+			# tocha em cima do muro, alternando os lados
+			if n % 3 == (1 if s > 0 else 2) and not quebrado:
 				var poste := Node3D.new()
-				add_child(poste)
-				poste.position = base
-				Util.mesh(poste, Util.cyl(0.07, 0.09, 1.3, 6), MADEIRA, Vector3(0, 1.25 + 0.65, 0))
-				braseiro(poste, Vector3(0, 2.55, 0), 0.75, n % 4 == 0)
-			if k + 5.5 < fim - 2.0:
-				var mureta := Modelos.add(self, "castelo/wall-half", Vector3(0.35, 0.62, 5.0), base + dir * 2.85, Util.yaw_for(dir))
-				Modelos.tingir(mureta, TINTA_PEDRA * 0.9)
-		k += 5.7
-		n += 1
+				tochas.add_child(poste)
+				poste.position = base + Vector3(0, alt - 0.05, 0)
+				# braseiro de ferro do Tripo (est_braseiro) no lugar do pau e da tigela low poly (pedido de 10/12)
+				Tripo.objeto(poste, "est_braseiro", Vector3(0, 1.35, 0), rng.randf() * TAU)
+				Fx.fogo(poste, Vector3(0, 1.32, 0), 0.6)
+				Fx.embers(poste, Vector3(0, 1.5, 0), 0.15, 5)
+				if n % 2 == 0:
+					var l := OmniLight3D.new()
+					l.light_color = Color(1.0, 0.58, 0.25)
+					l.omni_range = 5.5
+					l.light_energy = 1.1
+					l.position = Vector3(0, 1.8, 0)
+					poste.add_child(l)
+					Iluminacao.fogo(l)
+		# colisão contínua do lado: ninguém cai da ponte nem passa pelos vãos do muro quebrado
+		_caixa_colisao(colisao, dir * (ini + fim) / 2.0 + lado * s * (meia + 0.32), dir, Vector3(fim - ini, 1.6, 0.7))
+	if principal:
+		_arco(ponte, colisao, dir * arco_em, dir, lado)
+	# colunas caídas na beira de fora (mais na esquerda) e perto da quina do desfiladeiro
+	var pontos_col: Array = []
+	if principal:
+		pontos_col.append([arco_em - arco_larg * 0.25 - 2.2, -1.0])
+		pontos_col.append([arco_em + arco_larg * 0.3 + 2.0, 1.0])
+	pontos_col.append([main.relevo.VILA_BORDA + rng.randf_range(-1.0, 2.0), -1.0])
+	if rng.randf() < 0.6:
+		pontos_col.append([fim - rng.randf_range(3.0, 7.0), 1.0 if rng.randf() < 0.4 else -1.0])
+	for pc in pontos_col:
+		var e := rng.randf_range(2.6, 3.3)
+		var p: Vector3 = dir * float(pc[0]) + lado * float(pc[1]) * (meia + 0.7 + e * 0.42)
+		p.y = -0.2
+		var frente := (-lado * float(pc[1])).rotated(Vector3.UP, rng.randf_range(-0.6, 0.6))
+		_ruina(colunas, "broken_columns_cluster", p, Vector3.UP.cross(frente).normalized(), Vector3(e, e * 0.85, e * 0.83))
+		_caixa_colisao(colisao, p, dir, Vector3(e * 0.7, 2.6, e * 0.6))
+
+
+## Arco de pedra cruzando a estrada: os pés ficam em cima dos muros e só eles têm colisão (passagem
+## de 3 m no meio); o alto passa bem acima da cabeça e abaixo da câmera do jogo.
+func _arco(ponte: Node3D, colisao: StaticBody3D, centro: Vector3, dir: Vector3, lado: Vector3) -> void:
+	var g := _grupo(ponte, "Arco")
+	_ruina(g, "ruined_stone_arch", centro + Vector3(0, -0.1, 0), lado, Vector3(ARCO_LARGURA, ARCO_ALTURA, 1.1))
+	var vao := ARCO_LARGURA * ARCO_VAO / 2.0
+	var pe := ARCO_LARGURA / 2.0 - vao
+	for s in [-1.0, 1.0]:
+		_caixa_colisao(colisao, centro + lado * s * (vao + pe / 2.0), dir, Vector3(1.3, ARCO_ALTURA, pe))
+
+
+func _grupo(pai: Node3D, nome: String) -> Node3D:
+	var n := Node3D.new()
+	n.name = nome
+	pai.add_child(n)
+	return n
+
+
+## Uma caixa de colisão virada para `dir` (tam.x ao longo de dir), com a base em `base`.
+func _caixa_colisao(corpo: StaticBody3D, base: Vector3, dir: Vector3, tam: Vector3) -> void:
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(tam.z, tam.y, tam.x)
+	cs.shape = bx
+	cs.position = base + Vector3(0, tam.y / 2.0, 0)
+	cs.rotation.y = Util.yaw_for(dir)
+	corpo.add_child(cs)
+
+
+## Põe uma peça de ruína do usuário (assets/modelos/tripo/<nome>.glb) com a base em `base`, o
+## comprimento (x do modelo) ao longo de `eixo_x` e o tamanho `tam` em metros (x, altura, fundo).
+func _ruina(pai: Node3D, nome: String, base: Vector3, eixo_x: Vector3, tam: Vector3) -> Node3D:
+	var n := Modelos.add(pai, "tripo/" + nome)
+	var cx := _caixa(nome)
+	var x := eixo_x.normalized()
+	var z := x.cross(Vector3.UP).normalized()
+	var b := Basis(x * (tam.x / cx.size.x), Vector3.UP * (tam.y / cx.size.y), z * (tam.z / cx.size.z))
+	var centro := Vector3(cx.get_center().x, cx.position.y, cx.get_center().z)
+	n.transform = Transform3D(b, base - b * centro)
+	return n
+
+
+static func _caixa(nome: String) -> AABB:
+	if _caixas.has(nome):
+		return _caixas[nome]
+	var tmp: Node3D = Modelos.cena("tripo/" + nome).instantiate()
+	var lista: Array = []
+	Modelos._juntar_malhas(tmp, Transform3D.IDENTITY, lista)
+	tmp.free()
+	var cx: AABB = (lista[0][1] as Transform3D) * (lista[0][0] as Mesh).get_aabb()
+	for i in range(1, lista.size()):
+		cx = cx.merge((lista[i][1] as Transform3D) * (lista[i][0] as Mesh).get_aabb())
+	_caixas[nome] = cx
+	return cx
 
 
 # ---------------------------------------------------------------- névoa
@@ -368,10 +505,10 @@ func _nevoa_do_portao() -> void:
 	for i in 60:
 		var ao_longo := rng.randf_range(main.MURO_RAIO + 4.0, ESTRADA_FIM + 22.0)
 		var s := -1.0 if i % 2 == 0 else 1.0
-		# perto do portão a névoa fica nos lados; mais longe cobre a estrada também
-		var fora := rng.randf_range(ESTRADA_LARGURA * 0.5 + 1.5, 16.0)
+		# a névoa fica dos lados da estrada (em cima dela tapava o caminho e o personagem)
+		var fora := rng.randf_range(ESTRADA_LARGURA * 0.5 + 2.5, 16.0)
 		if ao_longo > ESTRADA_FIM - 8.0 and rng.randf() < 0.5:
-			fora = rng.randf_range(-2.0, 6.0)
+			fora = rng.randf_range(ESTRADA_LARGURA * 0.5 + 3.0, 9.0)
 		var pos: Vector3 = dir * ao_longo + lado * s * fora
 		var mi := MeshInstance3D.new()
 		var q := QuadMesh.new()
