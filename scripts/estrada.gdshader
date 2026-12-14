@@ -104,7 +104,9 @@ void fragment() {
 	// --- calçamento: pedras com rejunte; na beira algumas pedras faltam (fica a terra)
 	vec4 v = pedras(e * vec2(1.75, 2.0));
 	float id = hash(v.zw);
-	float falta = step(id, smoothstep(meia - 1.2, meia - 0.1, x) * 0.55 + (1.0 - calc) * 1.2 - 0.05 + (n1 - 0.5) * 0.4);
+	// trechos gastos (manchas largas pelo mundo): o calçamento velho perde muitas pedras e a terra aparece
+	float gasto = smoothstep(0.35, 0.65, texture(ruido, mundo.xz * 0.027 + vec2(0.21, 0.83)).r) * 0.85;
+	float falta = step(id, smoothstep(meia - 1.2, meia - 0.1, x) * 0.55 + (1.0 - calc) * 1.2 - 0.05 + (n1 - 0.5) * 0.4 + gasto);
 	float pedra = smoothstep(0.05, 0.15, v.y) * (1.0 - falta);
 	vec3 tom = base * (0.78 + 0.4 * id) * (0.92 + 0.16 * n2);
 	tom = mix(tom, tom * vec3(1.05, 1.0, 0.9), step(0.8, fract(id * 7.1)) * 0.6);
@@ -146,7 +148,9 @@ void fragment() {
 	// beira irregular: a terra batida se desfaz no chão (a grama entra na pista) e o calçamento perde
 	// pedaços da faixa de fora; as tábuas do Charco ficam retas
 	float rasgo = texture(ruido, mundo.xz * 0.31 + vec2(0.7, 0.2)).r * 0.65 + n2 * 0.35;
-	float lim = mix(meia - 0.55 + rasgo * 1.35, meia + 0.32 + rasgo * 0.45, smoothstep(0.35, 0.65, calc));
+	// e, na terra batida, mordidas largas de mato que entram mais de um lado que do outro
+	float mordida = (texture(ruido, mundo.xz * 0.041 + vec2(e.x > 0.0 ? 0.31 : 0.67, 0.13)).r - 0.5) * 2.4;
+	float lim = mix(meia - 0.55 + rasgo * 1.35 + mordida, meia + 0.32 + rasgo * 0.45, smoothstep(0.35, 0.65, calc));
 	lim = mix(lim, meia + 0.8, dados.z);
 	ALPHA = x < lim ? 1.0 : 0.0;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
