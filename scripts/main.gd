@@ -15,6 +15,13 @@ const BossScript = preload("res://scripts/boss.gd")
 const NpcScript = preload("res://scripts/npc.gd")
 const Dialogos = preload("res://scripts/dialogos.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const MuralhaScript = preload("res://scripts/muralha.gd")
+const VigiaScript = preload("res://scripts/vigia.gd")
+
+## Muralha em volta da vila: raio, e meia largura dos portões onde chegam as pontes.
+const MURO_RAIO := 20.0
+const PORTAO_MEIO := 3.4
+const VIGIAS := [["Vigia Dora", "skater-feminine"], ["Vigia Bento", "criminal-masculine"], ["Vigia Lia", "cyborg-feminine"], ["Vigia Caio", "skater-masculine"]]
 
 const INTERACT_RANGE := 2.6
 
@@ -80,6 +87,14 @@ var state := "playing"  # playing, lost, won
 var plateaus: Array = []  # [{"centro": Vector3, "raio": float, "nome": String}]
 var chests: Array = []
 var guards: Array = []  # [{"area": int, "tipo": String, "no": Node}]
+## Preparação: antes do Dia 1 o tempo fica parado; escolha itens no Baú da Partida e toque o sino.
+var preparo := false
+var bau_partida
+var espelho
+var escolhidos: Array = []
+var muralha_nivel := 1
+var ivo
+var nena
 
 
 func _ready() -> void:
@@ -105,6 +120,27 @@ func _ready() -> void:
 	altar.kind = "altar"
 	add_child(altar)
 	altar.global_position = Vector3(-6.5, 0, -3.0)
+	bau_partida = StationScript.new()
+	bau_partida.kind = "bau_partida"
+	add_child(bau_partida)
+	bau_partida.global_position = Vector3(3.5, 0, 4.5)
+	bau_partida.rotation.y = -0.5
+	bau_partida.visible = false
+	espelho = StationScript.new()
+	espelho.kind = "espelho"
+	add_child(espelho)
+	espelho.global_position = Vector3(-3.5, 0, 4.5)
+	espelho.visible = false
+	ivo = NpcScript.new()
+	ivo.kind = "ivo"
+	add_child(ivo)
+	ivo.global_position = Vector3(9.0, 0, -0.8)
+	ivo.rotation.y = -2.2
+	nena = NpcScript.new()
+	nena.kind = "nena"
+	add_child(nena)
+	nena.global_position = Vector3(-3.5, 0, -8.5)
+	nena.rotation.y = 2.8
 
 	ilda = NpcScript.new()
 	ilda.kind = "ilda"
@@ -121,6 +157,7 @@ func _ready() -> void:
 	add_child(tobias)
 	_update_caravan()
 
+	_build_walls()
 	_scatter_resources()
 	_decorate()
 	_populate_camps()
@@ -139,6 +176,7 @@ func _ready() -> void:
 
 	hud = HudScript.new()
 	add_child(hud)
+	_apply_cosmetic()
 	menu = MenuScript.new()
 	add_child(menu)
 	if Game.skip_title:
@@ -333,6 +371,8 @@ func _scatter_on(center: Vector3, min_r: float, max_r: float, counts: Dictionary
 			var a := rng.randf() * TAU
 			var d := rng.randf_range(min_r, max_r)
 			var pos := center + Vector3(cos(a) * d, 0, sin(a) * d)
+			if center == Vector3.ZERO and absf(d - MURO_RAIO) < 2.5:
+				continue
 			var ok := true
 			for p in placed:
 				if p.distance_to(pos) < 3.0:
@@ -386,7 +426,7 @@ func _decorate() -> void:
 			var a := rng.randf() * TAU
 			var d := sqrt(rng.randf()) * (raio - 1.5)
 			var pos := centro + Vector3(cos(a) * d, 0, sin(a) * d)
-			if centro == Vector3.ZERO and d < 9.5:
+			if centro == Vector3.ZERO and (d < 9.5 or absf(d - MURO_RAIO) < 1.8):
 				continue
 			var perto := false
 			for q in livres:
@@ -463,6 +503,9 @@ func _process(delta: float) -> void:
 		return
 	if state != "playing":
 		return
+	if preparo:
+		_update_hud()
+		return
 
 	phase_left -= delta
 	if phase_left <= 0.0:
@@ -508,6 +551,8 @@ func _start_day() -> void:
 	Fx.play("sino", 0.0, 0.0)
 	for c in chests:
 		c.refill()
+	for v in get_tree().get_nodes_in_group("vigias"):
+		v.levantar()
 	_populate_camps()
 	_update_caravan()
 	Save.save_season(self)
@@ -646,8 +691,10 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	if Util.flat_dist(pos, bell.global_position) < 3.5:
 		hud.toast("Muito perto do Sino-Brasa.")
 		return false
-	for group in ["structures", "traps", "stations"]:
+	for group in ["structures", "traps", "stations", "muralha"]:
 		for n in get_tree().get_nodes_in_group(group):
+			if n.is_in_group("bases_torre"):
+				continue
 			if Util.flat_dist(pos, n.global_position) < 1.3 + (1.0 if group == "stations" else 0.0):
 				hud.toast("Já tem algo aqui.")
 				return false
@@ -671,9 +718,17 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 func _nearest_station(who) -> Node3D:
 	var best: Node3D = null
 	var best_d := INTERACT_RANGE
-	var stations: Array = [forge, altar, bell, ilda, voz] + chests
+	var stations: Array = [forge, altar, bell, ilda, voz, ivo, nena] + chests
 	if tobias.visible:
 		stations.append(tobias)
+	if preparo:
+		stations.append(bau_partida)
+		stations.append(espelho)
+	for b in get_tree().get_nodes_in_group("bases_torre"):
+		if b.visible:
+			stations.append(b)
+	for m in get_tree().get_nodes_in_group("muralha"):
+		stations.append(m)
 	for n in stations:
 		var d: float = Util.flat_dist(who.global_position, n.global_position) - float(n.hit_radius)
 		if d < best_d:
@@ -688,7 +743,17 @@ func interact(who) -> void:
 		return
 	var st := _nearest_station(who)
 	if st == forge:
-		_open_forge(who)
+		_open_forge(who, "arma")
+	elif st == bau_partida:
+		_open_bau()
+	elif st == espelho:
+		_open_espelho()
+	elif st != null and st.is_in_group("muralha"):
+		_open_muralha()
+	elif st != null and st.is_in_group("bases_torre"):
+		_build_on_base(who, st)
+	elif st == bell and preparo:
+		_open_start()
 	elif st == altar:
 		_open_altar(who)
 	elif st == bell:
@@ -714,16 +779,17 @@ func _opt(label: String, enabled: bool, action: Callable) -> Dictionary:
 	return {"label": label, "enabled": enabled, "action": action}
 
 
-func _open_forge(who) -> void:
+## Lojas: Ivo Malho (ferreiro, na forja) vende armas; Nena Couraça (curtidora) vende armaduras.
+func _open_forge(who, modo: String = "arma") -> void:
 	var options: Array = []
-	for id in Game.WEAPONS:
+	for id in (Game.WEAPONS if modo == "arma" else {}):
 		var w: Dictionary = Game.WEAPONS[id]
 		if who.weapon_id == id:
 			options.append(_opt("%s  (equipado)" % w["nome"], false, Callable()))
 		else:
 			var label := "%s  ·  dano %d  ·  %s" % [w["nome"], int(w["dano"]), Game.cost_str(w["custo"])]
 			options.append(_opt(label, Game.can_pay(w["custo"]), _craft.bind(who, "arma", id)))
-	for id in Game.ARMORS:
+	for id in (Game.ARMORS if modo == "armadura" else {}):
 		if id == "nenhuma":
 			continue
 		if Game.ARMORS[id].has("requer") and not Game.unlocks.has(Game.ARMORS[id]["requer"]):
@@ -736,7 +802,10 @@ func _open_forge(who) -> void:
 			var label := "%s  ·  vida %d%s  ·  %s" % [a["nome"], int(a["vida"]), extra, Game.cost_str(a["custo"])]
 			options.append(_opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id)))
 	options.append(_opt("Fechar", true, Callable()))
-	menu.open("Forja", "Troque madeira, pedra e brasa por equipamento. O novo substitui o antigo.", options)
+	if modo == "arma":
+		menu.open("Ivo Malho, o ferreiro", "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A velha você pode deixar comigo.\"\nO novo substitui o antigo.", options)
+	else:
+		menu.open("Nena Couraça, a curtidora", "\"Casca, pedra e sal. Eu costuro o que a névoa não atravessa.\"\nA nova substitui a antiga.", options)
 
 
 func _craft(who, slot: String, id: String) -> void:
@@ -751,8 +820,8 @@ func _craft(who, slot: String, id: String) -> void:
 		who.armor_id = id
 	who.apply_loadout()
 	Fx.play("forja")
-	hud.toast("Você forjou: %s." % item["nome"])
-	_open_forge(who)
+	hud.toast("Você comprou: %s." % item["nome"])
+	_open_forge(who, slot)
 
 
 func _open_altar(who, first_time: bool = false) -> void:
@@ -778,7 +847,7 @@ func _choose_oficio(who, id: String, first_time: bool) -> void:
 	who.skill_cd = 0.0
 	who.apply_loadout(first_time)
 	if first_time:
-		hud.show_message("Dia 1\nColete madeira e pedra. Quando a névoa subir, proteja o Sino-Brasa.", 6.0)
+		_enter_preparo()
 	else:
 		hud.toast("Agora você é %s." % Game.OFICIOS[id]["nome"])
 
@@ -829,11 +898,22 @@ func _update_lighting(delta: float) -> void:
 
 
 func _update_hud() -> void:
+	_refresh_bases()
 	var st: Node3D = null
 	if not player.dead:
 		st = _nearest_station(player)
 	if st == forge:
-		hud.set_prompt("E: abrir a forja")
+		hud.set_prompt("E: comprar armas com Ivo Malho")
+	elif st == bau_partida:
+		hud.set_prompt("E: escolher itens para levar")
+	elif st == espelho:
+		hud.set_prompt("E: personalizar o personagem")
+	elif st == bell and preparo:
+		hud.set_prompt("E: tocar o sino e começar a temporada")
+	elif st != null and st.is_in_group("muralha"):
+		hud.set_prompt("E: reforçar ou consertar a muralha" + ("  (trecho caído)" if st.caido() else ""))
+	elif st != null and st.is_in_group("bases_torre"):
+		hud.set_prompt("E: construir torre-brasa aqui (%s)" % Game.cost_str(build_cost("torre", player)))
 	elif st == altar:
 		hud.set_prompt("E: trocar de ofício")
 	elif st == bell and is_instance_valid(colossus) and colossus.kind == "arauto":
@@ -852,6 +932,8 @@ func _update_hud() -> void:
 	hud.set_area(pl["nome"] if pl != null else "Ponte")
 	var phase := "Noite" if is_night else "Dia"
 	var left := "até o colosso cair" if (is_night and is_instance_valid(colossus)) else "%ds restantes" % int(ceil(phase_left))
+	if preparo:
+		left = "preparação: Baú da Partida e depois o sino"
 	var skill := "Q pronto" if player.skill_ready() else "Q em %ds" % int(ceil(player.skill_cd))
 	hud.set_status("%s %d de %d  ·  %s  ·  Fragmentos %d/4\nVida %d/%d    Sino-Brasa %d/%d (nível %d)\n%s  ·  %s  ·  %s  ·  %s" % [
 		phase, day, FINAL_NIGHT, left, Game.fragments,
@@ -958,11 +1040,18 @@ func _new_season() -> void:
 
 func _apply_cosmetic() -> void:
 	var cor := String(Save.account.get("cor", ""))
+	var tinta := Color.WHITE
+	if Game.TINTAS.has(cor):
+		tinta = Game.TINTAS[cor]["cor"]
 	for u in Save.UNLOCKS:
 		if u["id"] == cor and Save.is_unlocked(cor):
-			player.base_color = u["cor"]
-			var m := player.body_mesh.material_override as StandardMaterial3D
-			m.albedo_color = Color.WHITE.lerp(player.base_color, 0.5)
+			tinta = Color.WHITE.lerp(u["cor"], 0.5)
+	var pele := String(Save.account.get("pele", "adventurer"))
+	if not Game.PELES.has(pele):
+		pele = "adventurer"
+	var m := player.body_mesh.material_override as StandardMaterial3D
+	m.albedo_color = tinta
+	m.albedo_texture = Modelos._pele(pele)
 
 
 ## Continua uma temporada salva ao amanhecer.
@@ -992,6 +1081,10 @@ func _apply_save(data: Dictionary) -> void:
 	player.weapon_id = data.get("arma", "machado_madeira")
 	player.armor_id = data.get("armadura", "nenhuma")
 	player.apply_loadout(true)
+	preparo = false
+	bau_partida.visible = false
+	espelho.visible = false
+	_set_muralha(int(data.get("muralha", 1)))
 	for c in data.get("construcoes", []):
 		var s = StructureScript.new()
 		s.kind = c["tipo"]
@@ -1058,6 +1151,10 @@ func _talk(npc) -> void:
 			_open_caravan()
 		"voz":
 			_talk_voz()
+		"ivo":
+			_open_forge(player, "arma")
+		"nena":
+			_open_forge(player, "armadura")
 
 
 func _talk_ilda() -> void:
@@ -1121,3 +1218,207 @@ func _trade(give: Dictionary, get_: Dictionary, is_contract: bool = false) -> vo
 	Fx.play("bau")
 	hud.toast("Negócio fechado: %s." % Game.cost_str(get_))
 	_open_caravan(false)
+
+
+# ---------------------------------------------------------------- muralha, vigias e preparação
+
+## Muralha em volta da vila, com um portão onde chega cada ponte, duas bases de torre
+## ao lado de cada portão e um vigia em cada um.
+func _build_walls() -> void:
+	var portoes: Array[float] = []
+	for ar in AREAS:
+		portoes.append(deg_to_rad(float(ar["angulo"])))
+	var passo := MuralhaScript.LARGURA / MURO_RAIO
+	var a := 0.0
+	while a < TAU - passo * 0.5:
+		var meio := a + passo * 0.5
+		var no_portao := false
+		for g in portoes:
+			if absf(angle_difference(meio, g)) * MURO_RAIO < PORTAO_MEIO:
+				no_portao = true
+		if not no_portao:
+			var m = MuralhaScript.new()
+			m.main = self
+			add_child(m)
+			var dir := Vector3(cos(meio), 0, sin(meio))
+			m.global_position = dir * MURO_RAIO
+			m.rotation.y = Util.yaw_for(dir)
+		a += passo
+	var i := 0
+	for g in portoes:
+		var dir := Vector3(cos(g), 0, sin(g))
+		var lado := dir.cross(Vector3.UP)
+		for sinal in [-1.0, 1.0]:
+			var base = StationScript.new()
+			base.kind = "base_torre"
+			add_child(base)
+			base.global_position = dir * (MURO_RAIO - 2.2) + lado * sinal * (PORTAO_MEIO + 1.4)
+		var v = VigiaScript.new()
+		v.main = self
+		v.nome = VIGIAS[i][0]
+		v.pele = VIGIAS[i][1]
+		v.post = dir * (MURO_RAIO - 3.0)
+		add_child(v)
+		v.global_position = v.post + Vector3(0, 0.5, 0)
+		i += 1
+
+
+func _set_muralha(n: int) -> void:
+	muralha_nivel = clampi(n, 1, Game.MURALHA.size())
+	for m in get_tree().get_nodes_in_group("muralha"):
+		m.set_level(muralha_nivel, true)
+
+
+func _open_muralha() -> void:
+	var caidos := 0
+	var feridos := 0
+	for m in get_tree().get_nodes_in_group("muralha"):
+		if m.caido():
+			caidos += 1
+		elif m.health < m.max_health:
+			feridos += 1
+	var info: Dictionary = Game.MURALHA[muralha_nivel - 1]
+	var text := "%s (nível %d de %d).\nTrechos caídos: %d  ·  danificados: %d" % [info["nome"], muralha_nivel, Game.MURALHA.size(), caidos, feridos]
+	var options: Array = []
+	if muralha_nivel < Game.MURALHA.size():
+		var prox: Dictionary = Game.MURALHA[muralha_nivel]
+		options.append(_opt("Reforçar: %s (nível %d)  ·  %s" % [prox["nome"], muralha_nivel + 1, Game.cost_str(prox["custo"])], Game.can_pay(prox["custo"]), _upgrade_muralha))
+	else:
+		options.append(_opt("A muralha já está no nível máximo", false, Callable()))
+	options.append(_opt("Consertar tudo e reerguer trechos caídos  ·  %s" % Game.cost_str(Game.CONSERTO_MURALHA), (caidos + feridos) > 0 and Game.can_pay(Game.CONSERTO_MURALHA), _repair_muralha))
+	options.append(_opt("Fechar", true, Callable()))
+	menu.open("Muralha da vila", text, options)
+
+
+func _upgrade_muralha() -> void:
+	var prox: Dictionary = Game.MURALHA[muralha_nivel]
+	if not Game.pay_cost(prox["custo"]):
+		hud.toast("Falta material.")
+		return
+	_set_muralha(muralha_nivel + 1)
+	Fx.play("construir")
+	Fx.shake(0.2)
+	hud.toast("A muralha agora é %s." % prox["nome"])
+
+
+func _repair_muralha() -> void:
+	if not Game.pay_cost(Game.CONSERTO_MURALHA):
+		hud.toast("Falta material.")
+		return
+	for m in get_tree().get_nodes_in_group("muralha"):
+		m.reerguer()
+	Fx.play("construir")
+	hud.toast("Muralha consertada.")
+
+
+func _build_on_base(who, base) -> void:
+	var dir: Vector3 = base.global_position.normalized()
+	if try_build("torre", base.global_position, dir, who):
+		hud.toast("Torre-brasa erguida ao lado do portão.")
+
+
+## As bases somem enquanto há uma torre em cima.
+func _refresh_bases() -> void:
+	for b in get_tree().get_nodes_in_group("bases_torre"):
+		var ocupada := false
+		for s in get_tree().get_nodes_in_group("structures"):
+			if s.kind == "torre" and Util.flat_dist(s.global_position, b.global_position) < 1.0:
+				ocupada = true
+				break
+		b.visible = not ocupada
+
+
+func _enter_preparo() -> void:
+	preparo = true
+	escolhidos = []
+	bau_partida.visible = true
+	espelho.visible = true
+	hud.show_message("Preparação\nEscolha o que levar no Baú da Partida. Depois toque o Sino-Brasa (E) para começar.", 7.0)
+
+
+func itens_permitidos() -> int:
+	return 3 if int(Save.account.get("memorias", 0)) >= Game.ITENS_MEMORIAS_3 else 2
+
+
+func _open_bau() -> void:
+	var limite := itens_permitidos()
+	var text := "Leve até %d itens para a temporada (já escolheu %d).\nMais itens e um espaço extra aparecem conforme você junta Memórias." % [limite, escolhidos.size()]
+	var options: Array = []
+	for id in Game.ITENS_INICIAIS:
+		var it: Dictionary = Game.ITENS_INICIAIS[id]
+		if int(Save.account.get("memorias", 0)) < int(it["memorias"]):
+			continue
+		if escolhidos.has(id):
+			options.append(_opt("%s  (escolhido)" % it["nome"], false, Callable()))
+		else:
+			options.append(_opt("%s  ·  %s" % [it["nome"], it["desc"]], escolhidos.size() < limite, escolher_item.bind(id)))
+	options.append(_opt("Personalizar o personagem  →", true, _open_espelho))
+	options.append(_opt("Fechar", true, Callable()))
+	menu.open("Baú da Partida", text, options)
+
+
+func escolher_item(id: String) -> void:
+	if not preparo or escolhidos.has(id) or escolhidos.size() >= itens_permitidos():
+		return
+	var it: Dictionary = Game.ITENS_INICIAIS[id]
+	escolhidos.append(id)
+	var est: Dictionary = it.get("estoque", {})
+	for k in est:
+		Game.add(k, int(est[k]))
+	if it.has("arma"):
+		player.weapon_id = it["arma"]
+		player.apply_loadout(true)
+	if it.has("armadura"):
+		player.armor_id = it["armadura"]
+		player.apply_loadout(true)
+	if it.has("muralha"):
+		_set_muralha(int(it["muralha"]))
+	Fx.play("bau")
+	hud.toast("Você leva: %s." % it["nome"])
+	if menu.is_open:
+		_open_bau()
+
+
+func _open_start() -> void:
+	var text := "Levando: %s.\nDepois que o sino tocar, o Dia 1 começa e a névoa sobe ao anoitecer." % (", ".join(escolhidos.map(func(x): return Game.ITENS_INICIAIS[x]["nome"])) if not escolhidos.is_empty() else "nada")
+	menu.open("Começar a temporada?", text, [_opt("Tocar o sino e começar", true, begin_season), _opt("Ainda não", true, Callable())])
+
+
+func begin_season() -> void:
+	preparo = false
+	bau_partida.visible = false
+	espelho.visible = false
+	phase_left = DAY_LENGTH
+	Fx.play("sino", 0.0, 0.0)
+	hud.show_message("Dia 1\nColete madeira e pedra. Quando a névoa subir, proteja o Sino-Brasa.", 6.0)
+
+
+## Espelho d'Água: escolhe a aparência e o tom da roupa (fica salvo na conta).
+func _open_espelho(aba: String = "aparencia") -> void:
+	var pele := String(Save.account.get("pele", "adventurer"))
+	var cor := String(Save.account.get("cor", ""))
+	var options: Array = []
+	options.append(_opt("[ Aparência ]" if aba == "aparencia" else "Aparência  →", aba != "aparencia", _open_espelho.bind("aparencia")))
+	options.append(_opt("[ Tom da roupa ]" if aba == "cor" else "Tom da roupa  →", aba != "cor", _open_espelho.bind("cor")))
+	if aba == "aparencia":
+		for id in Game.PELES:
+			options.append(_opt("%s%s" % [Game.PELES[id], "  (atual)" if id == pele else ""], id != pele, _set_visual.bind("pele", id, aba)))
+	else:
+		for id in Game.TINTAS:
+			options.append(_opt("%s%s" % [Game.TINTAS[id]["nome"], "  (atual)" if id == cor else ""], id != cor, _set_visual.bind("cor", id, aba)))
+		for u in Save.UNLOCKS:
+			if u["tipo"] == "cor":
+				var livre: bool = Save.is_unlocked(u["id"])
+				var nome: String = String(u["nome"]).trim_prefix("Cor: ")
+				var label := "%s%s" % [nome, "  (atual)" if u["id"] == cor else ("" if livre else "  (precisa de %d Memórias)" % int(u["custo"]))]
+				options.append(_opt(label, livre and u["id"] != cor, _set_visual.bind("cor", u["id"], aba)))
+	options.append(_opt("Fechar", true, Callable()))
+	menu.open("Espelho d'Água", "Olhe para a água e escolha como chegar a Vaurel. A escolha fica para as próximas temporadas.", options)
+
+
+func _set_visual(campo: String, id: String, aba: String) -> void:
+	Save.account[campo] = id
+	Save.save_account()
+	_apply_cosmetic()
+	Fx.play("sal")
+	_open_espelho(aba)

@@ -33,6 +33,16 @@ func _ready() -> void:
 			Util.mesh(visual, Util.box(Vector3(0.9, 0.6, 0.5)), Color(0.9, 0.88, 0.85), Vector3(0, 3.2, 0.4))  # sacos de sal
 			Util.sign_label(self, "Tobias Quatro-Pés  (E)", Vector3(0, 5.2, 0))
 			hit_radius = 1.0
+		"ivo":
+			Modelos.personagem(visual, "character-medium", "criminal-masculine", 1.95, Color(0.85, 0.7, 0.6))
+			Util.mesh(visual, Util.box(Vector3(0.55, 0.7, 0.12)), Color(0.3, 0.22, 0.15), Vector3(0, 1.05, -0.22))  # avental de couro
+			Util.mesh(visual, Util.box(Vector3(0.1, 0.1, 0.6)), Color(0.35, 0.35, 0.38), Vector3(0.42, 0.95, -0.1))  # malho
+			Util.sign_label(self, "Ivo Malho, ferreiro  (E)", Vector3(0, 2.5, 0))
+		"nena":
+			Modelos.personagem(visual, "character-medium", "skater-feminine", 1.75, Color(0.8, 0.75, 0.65))
+			Modelos.add(visual, "sobrevivencia/bedroll-packed", 3.0, Vector3(0.9, 0, 0.3))
+			Modelos.add(visual, "sobrevivencia/box-large", 3.0, Vector3(-1.0, 0, 0.2))
+			Util.sign_label(self, "Nena Couraça, curtidora  (E)", Vector3(0, 2.4, 0))
 		"voz":
 			# um poço de pedra com um brilho frio
 			Util.mesh(visual, Util.cyl(1.0, 1.1, 0.9, 16), Color(0.5, 0.5, 0.52), Vector3(0, 0.45, 0))
@@ -55,4 +65,8 @@ func npc_name() -> String:
 			return "Mestra Ilda Ferroa"
 		"tobias":
 			return "Tobias Quatro-Pés"
+		"ivo":
+			return "Ivo Malho"
+		"nena":
+			return "Nena Couraça"
 	return "A Voz do Poço"
