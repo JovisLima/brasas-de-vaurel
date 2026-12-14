@@ -101,6 +101,18 @@ static func cadaver(visual: Node3D, de: Vector3, colosso: bool) -> void:
 		pivo.rotation.y = Util.yaw_for(longe.normalized())
 	visual.reparent(pivo, true)
 	var tempo := 1.4 if colosso else 0.45
+	# com esqueleto (tools/blender), a própria animação de morte derruba o bicho; depois ele afunda
+	var anim := 0.0
+	for c in visual.get_children():
+		if c.has_method("morrer"):
+			anim = c.morrer()
+			break
+	if anim > 0.0:
+		var tw2 := pivo.create_tween()
+		tw2.tween_interval(anim + (0.6 if not colosso else 1.5))
+		tw2.tween_property(pivo, "position:y", pivo.position.y - (1.6 if not colosso else 5.0), 0.8 if not colosso else 2.0).set_ease(Tween.EASE_IN)
+		tw2.tween_callback(pivo.queue_free)
+		return
 	var tw := pivo.create_tween()
 	tw.tween_property(pivo, "rotation:x", -1.35, tempo).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_interval(0.35 if not colosso else 1.2)
