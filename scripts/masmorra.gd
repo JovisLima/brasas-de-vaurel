@@ -58,9 +58,11 @@ func aberta() -> bool:
 	return estado != "fechada"
 
 
-## Está dentro da caverna? (ali a névoa não sufoca)
+## Está dentro da caverna ou de uma Arena das terras? (ali a névoa não sufoca e não há relevo)
 func dentro(pos: Vector3) -> bool:
-	return pos.y < CENTRO.y + 50.0 and Util.flat_dist(pos, CENTRO) < RAIO + 12.0
+	if pos.y >= CENTRO.y + 50.0:
+		return false
+	return Util.flat_dist(pos, CENTRO) < RAIO + 12.0 or (main != null and main.exploracao != null and main.exploracao.na_arena(pos))
 
 
 ## Estações que o E alcança (entrada, saída e baú).
@@ -312,9 +314,10 @@ func _process(delta: float) -> void:
 
 func _aplicar_visual() -> void:
 	entrada.visible = aberta()
-	entrada.global_position = entrada_pos
+	var y: float = main.altura(entrada_pos) if entrada_pos != Vector3.ZERO else 0.0
+	entrada.global_position = entrada_pos + Vector3(0, y, 0)
 	if entrada_pos != Vector3.ZERO:
-		entrada.look_at(Vector3(0, entrada_pos.y, 0), Vector3.UP)
+		entrada.look_at(Vector3(0, y, 0), Vector3.UP)
 	saida.visible = aberta()
 	bau.visible = estado == "vencida" and not bau_aberto
 

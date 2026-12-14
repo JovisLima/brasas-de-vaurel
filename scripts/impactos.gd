@@ -1,0 +1,235 @@
+extends Node
+## Coisas que caem do céu, marcadas no chão antes de cair:
+## - pedregulhos que o Eco-de-Pedra arremessa (boss.gd);
+## - a Chuva de Brasas, evento raro de noite: estrelas de brasa caem perto dos jogadores, ferem quem
+##   ficar no círculo (gente e Enfumados) e deixam um cristal que vale brasa para quem passar por cima.
+## O anfitrião decide onde cai, o dano e quem pega o cristal; os convidados recebem só o efeito
+## visual (Rede.efeito).
+
+const Util = preload("res://scripts/util.gd")
+
+const CHUVA_INTERVALO := Vector2(2.2, 3.6)
+const CHUVA_RAIO := 3.2
+const CHUVA_ATRASO := 1.8
+const CHUVA_DANO_JOGADOR := 22.0
+const CHUVA_DANO_INIMIGO := 140.0
+const CRISTAL_BRASA := 4
+const CRISTAL_VIDA := 60.0
+const CRISTAL_PEGA := 1.6
+
+var main
+var _chuva_t := 1.0
+var _prox_id := 1
+## id → {"no": Node3D, "pos": Vector3, "resta": float}
+var cristais := {}
+## Quantas estrelas caíram nesta noite (para os testes e o diário).
+var estrelas := 0
+var _caindo := 0
+
+
+## Quantas coisas estão marcadas no chão esperando cair.
+func _marcas_vivas() -> int:
+	return _caindo
+
+
+func chovendo() -> bool:
+	return main.is_night and main.evento == "chuva_brasa" and main.state == "playing"
+
+
+func _process(delta: float) -> void:
+	if main == null or Rede.cliente() or main.preparo:
+		return
+	if chovendo():
+		_chuva_t -= delta
+		if _chuva_t <= 0.0:
+			_chuva_t = randf_range(CHUVA_INTERVALO.x, CHUVA_INTERVALO.y)
+			_soltar_estrela()
+	else:
+		estrelas = 0
+	_pegar_cristais(delta)
+
+
+## Escolhe um ponto perto de algum jogador (às vezes bem perto, para obrigar a rolar) e solta a estrela.
+func _soltar_estrela() -> void:
+	var vivos: Array = []
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.dead and not main.masmorra.dentro(p.global_position):
+			vivos.append(p)
+	if vivos.is_empty():
+		return
+	var p = vivos[randi() % vivos.size()]
+	var a := randf() * TAU
+	var r := randf_range(0.0, 3.0) if randf() < 0.35 else randf_range(4.0, 14.0)
+	var pos: Vector3 = p.global_position + Vector3(cos(a), 0, sin(a)) * r
+	if main.em_lago(pos, 1.0) or main.na_nevoa(pos):
+		return
+	estrelas += 1
+	cair(pos, CHUVA_RAIO, CHUVA_ATRASO, "estrela", CHUVA_DANO_JOGADOR, CHUVA_DANO_INIMIGO)
+
+
+## Marca o círculo e, depois do atraso, faz a coisa cair. Só o anfitrião (ou solo) chama.
+func cair(pos: Vector3, raio: float, atraso: float, tipo: String, dano_jogador: float, dano_inimigo: float, quem: Node3D = null) -> void:
+	pos.y = 0.0
+	efeito("marca", pos, [tipo, raio, atraso])
+	_caindo += 1
+	await get_tree().create_timer(atraso, false).timeout
+	_caindo -= 1
+	if not is_instance_valid(main) or main.state != "playing":
+		return
+	efeito("impacto", pos, [tipo, raio])
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.dead and Util.flat_dist(p.global_position, pos) < raio + float(p.hit_radius):
+			p.take_damage(dano_jogador, quem)
+	if dano_inimigo > 0.0:
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e != quem and not e.is_colossus and e.health > 0.0 and Util.flat_dist(e.global_position, pos) < raio + float(e.hit_radius):
+				e.take_hit(dano_inimigo, null)
+	if tipo == "estrela":
+		var id := _prox_id
+		_prox_id += 1
+		cristais[id] = {"pos": pos, "resta": CRISTAL_VIDA}
+		efeito("cristal", pos, [id])
+
+
+func _pegar_cristais(delta: float) -> void:
+	for id in cristais.keys():
+		var c: Dictionary = cristais[id]
+		c["resta"] = float(c["resta"]) - delta
+		var quem = null
+		for p in get_tree().get_nodes_in_group("players"):
+			if not p.dead and Util.flat_dist(p.global_position, c["pos"]) < CRISTAL_PEGA:
+				quem = p
+				break
+		if quem == null and float(c["resta"]) > 0.0:
+			continue
+		cristais.erase(id)
+		efeito("cristal_some", c["pos"], [id, quem != null])
+		if quem != null:
+			Game.add("brasa", CRISTAL_BRASA)
+			if main.diario != null:
+				main.diario.anotar(quem, "coleta", CRISTAL_BRASA)
+			var texto := "Cristal de brasa: +%d brasa." % CRISTAL_BRASA
+			if quem == main.player:
+				main.hud.toast(texto)
+			elif quem.remoto and Rede.host():
+				Rede.aviso.rpc_id(quem.peer_id, texto, false, 0.0)
+
+
+# ---------------------------------------------------------------- visual (em todas as máquinas)
+
+## Mostra aqui e manda para os convidados.
+func efeito(tipo: String, pos: Vector3, args: Array) -> void:
+	efeito_local(tipo, pos, args)
+	if Rede.host():
+		Rede.efeito.rpc(tipo, pos, args)
+
+
+var _nos_cristal := {}
+
+
+func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
+	match tipo:
+		"marca":
+			_marca(pos, String(args[0]), float(args[1]), float(args[2]))
+		"impacto":
+			var estrela := String(args[0]) == "estrela"
+			var cor := Color(1.0, 0.55, 0.15) if estrela else Color(0.62, 0.55, 0.48)
+			Fx.burst(pos + Vector3(0, 0.6, 0), cor, 26, 7.0, 0.18, 0.7)
+			Fx.smoke(pos + Vector3(0, 0.5, 0), 1.6)
+			Util.ring(main, pos, cor, float(args[1]) * 1.2)
+			Fx.play_em("estrondo", pos, -4.0)
+			if is_instance_valid(main.player) and Util.flat_dist(main.player.global_position, pos) < 12.0:
+				Fx.shake(0.35)
+		"anel":
+			Util.ring(main, pos, Color(0.95, 0.6, 0.3), float(args[0]))
+			Fx.play_em("estrondo", pos, 2.0)
+		"eco_carga":
+			if Rede.cliente() and is_instance_valid(main.colossus) and main.colossus.kind == "eco":
+				main.colossus.eco_carga_left = main.colossus.ECO_CARGA
+		"cristal":
+			_nos_cristal[int(args[0])] = _cristal(pos)
+		"cristal_some":
+			var no = _nos_cristal.get(int(args[0]))
+			_nos_cristal.erase(int(args[0]))
+			if is_instance_valid(no):
+				if bool(args[1]):
+					Fx.burst(pos + Vector3(0, 0.6, 0), Color(1.0, 0.7, 0.25), 14, 4.0, 0.1, 0.5)
+					Fx.play_em("moedas", pos, -6.0)
+				no.queue_free()
+
+
+## Círculo vermelho no chão que se fecha até a hora da queda, e a pedra/estrela descendo do céu.
+func _marca(pos: Vector3, tipo: String, raio: float, atraso: float) -> void:
+	var raiz := Node3D.new()
+	main.add_child(raiz)
+	if not main.masmorra.dentro(pos):
+		pos.y = main.altura(pos)
+	raiz.global_position = pos + Vector3(0, 0.06, 0)
+	var estrela := tipo == "estrela"
+	# miolo escuro e borda clara que se fecha: lê bem em qualquer chão (cânion laranja, neve, cinzas)
+	var disco := Util.mesh(raiz, Util.cyl(raio, raio, 0.04, 28), Color(0.08, 0.03, 0.03, 0.5), Vector3.ZERO)
+	var m := disco.material_override as StandardMaterial3D
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var cor_borda := Color(1.0, 0.85, 0.3) if estrela else Color(1.0, 0.35, 0.2)
+	var fora := MeshInstance3D.new()
+	var toro := TorusMesh.new()
+	toro.inner_radius = raio - 0.18
+	toro.outer_radius = raio
+	fora.mesh = toro
+	fora.material_override = Util.mat(cor_borda, 2.0)
+	raiz.add_child(fora)
+	fora.scale = Vector3(1.0, 0.3, 1.0)
+	var dentro := MeshInstance3D.new()
+	var toro2 := TorusMesh.new()
+	toro2.inner_radius = 0.82
+	toro2.outer_radius = 1.0
+	dentro.mesh = toro2
+	dentro.material_override = Util.mat(cor_borda, 2.5)
+	raiz.add_child(dentro)
+	dentro.scale = Vector3(0.05, 0.3, 0.05)
+	var tw := dentro.create_tween()
+	tw.tween_property(dentro, "scale", Vector3(raio, 0.3, raio), atraso)
+	# o que cai
+	var bola: MeshInstance3D
+	if estrela:
+		bola = Util.mesh(raiz, Util.sphere(0.45), Color(1.0, 0.75, 0.3), Vector3(0, 40.0, 0), 6.0)
+		Fx.embers(bola, Vector3.ZERO, 0.4, 16)
+	else:
+		bola = Util.mesh(raiz, Util.sphere(0.9), Color(0.5, 0.45, 0.4), Vector3(0, 30.0, 0))
+		bola.scale = Vector3(1.0, 0.8, 1.1)
+	var tb := bola.create_tween()
+	tb.tween_property(bola, "position:y", 0.3, atraso).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	get_tree().create_timer(atraso + 0.05, false).timeout.connect(func():
+		if is_instance_valid(raiz):
+			raiz.queue_free())
+
+
+## Cristal de brasa que a estrela deixa no chão.
+func _cristal(pos: Vector3) -> Node3D:
+	var raiz := Node3D.new()
+	main.add_child(raiz)
+	if not main.masmorra.dentro(pos):
+		pos.y = main.altura(pos)
+	raiz.global_position = pos
+	for i in 3:
+		var a := TAU * i / 3.0
+		var c := Util.mesh(raiz, Util.cyl(0.0, 0.18, 0.9 - 0.2 * i, 5), Color(1.0, 0.55, 0.2), Vector3(cos(a) * 0.2, 0.35, sin(a) * 0.2), 3.0)
+		c.rotation = Vector3(sin(a) * 0.4, 0.0, -cos(a) * 0.4)
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.6, 0.25)
+	luz.light_energy = 1.6
+	luz.omni_range = 4.0
+	luz.position = Vector3(0, 0.8, 0)
+	raiz.add_child(luz)
+	var tw := raiz.create_tween().set_loops()
+	tw.tween_property(raiz, "rotation:y", TAU, 3.0).from(0.0)
+	return raiz
+
+
+## O anfitrião manda os cristais que estão no chão para quem acabou de entrar.
+func foto() -> Array:
+	var r: Array = []
+	for id in cristais:
+		r.append([id, cristais[id]["pos"]])
+	return r

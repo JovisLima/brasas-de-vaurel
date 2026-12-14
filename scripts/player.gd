@@ -95,6 +95,8 @@ var mist_left := 0.0
 var mist_trail: CPUParticles3D
 var confused_left := 0.0
 var slow_left := 0.0
+## Armadura de Eco: espera até poder deixar tonto de novo.
+var eco_cd := 0.0
 var dash_cd := 0.0
 var dash_left := 0.0
 var dash_dir := Vector3.FORWARD
@@ -231,6 +233,7 @@ func _physics_process(delta: float) -> void:
 	if remoto:
 		_processo_remoto(delta)
 		return
+	_acima_do_chao()
 	if dead:
 		# no convidado quem decide a volta é o anfitrião (chega na fotografia)
 		if not Rede.cliente():
@@ -245,6 +248,7 @@ func _physics_process(delta: float) -> void:
 		input = Vector2.ZERO
 	confused_left -= delta
 	slow_left -= delta
+	eco_cd -= delta
 	dash_cd -= delta
 	if confused_left > 0.0:
 		input = -input  # sino desafinado do Arauto
@@ -252,7 +256,7 @@ func _physics_process(delta: float) -> void:
 	if dir.length() > 0.01:
 		facing = dir.normalized()
 		visual.rotation.y = Util.yaw_for(facing)
-	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (0.5 if slow_left > 0.0 else 1.0) * (CANCAO_VEL if cancao_left > 0.0 else 1.0)
+	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (0.5 if slow_left > 0.0 and armor_id != "capa_charco" else 1.0) * (CANCAO_VEL if cancao_left > 0.0 else 1.0)
 	if main != null and main.evento == "vento":
 		spd *= 1.2
 	if main != null and main.tempo != null:
@@ -291,7 +295,7 @@ func _physics_process(delta: float) -> void:
 	if mist_left > 0.0:
 		# Andarilho: corre sobre a névoa, sem cair
 		mist_left -= delta
-		velocity.y = (0.05 - global_position.y) * 10.0
+		velocity.y = (main.altura(global_position) + 0.05 - global_position.y) * 10.0
 		if mist_left <= 0.0 and is_instance_valid(mist_trail):
 			mist_trail.emitting = false
 	elif is_on_floor():
@@ -349,7 +353,7 @@ func _physics_process(delta: float) -> void:
 				main.hud.toast("Só o Armadilheiro monta armadilhas.")
 
 	# caiu da beira do mapa na névoa
-	if global_position.y < -10.0 and not main.masmorra.dentro(global_position):
+	if global_position.y < main.altura(global_position) - 10.0 and not main.masmorra.dentro(global_position):
 		global_position = spawn_point
 		velocity = Vector3.ZERO
 		if Rede.cliente():
@@ -381,7 +385,7 @@ func _tempo_de_status(delta: float) -> void:
 		health = minf(max_health, health + CANCAO_CURA * delta)
 	# o Sino-Brasa cura durante o dia
 	if not main.is_night and is_instance_valid(main.bell):
-		if Util.flat_dist(global_position, main.bell.global_position) < 8.0:
+		if Util.flat_dist(global_position, main.bell.global_position) < 9.5:
 			health = minf(max_health, health + 8.0 * delta)
 	if health > antes and main.sem_cura_clima(self):
 		health = antes
@@ -395,6 +399,7 @@ func _processo_remoto(delta: float) -> void:
 		esquiva_left -= delta
 		confused_left -= delta
 		slow_left -= delta
+		eco_cd -= delta
 		mist_left -= delta
 		if dead:
 			respawn_left -= delta
@@ -971,6 +976,8 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 		return
 	if esquiva_left > 0.0:
 		return
+	if main != null and main.get("teste_dev") != null and main.teste_dev.imortal:
+		return
 	if protecao_left > 0.0:
 		amount *= 1.0 - protecao
 	health -= amount * (1.0 - defense - (CANCAO_DEFESA if cancao_left > 0.0 else 0.0))
@@ -978,6 +985,11 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 	if armor_id == "couraca_brasa" and from != null and is_instance_valid(from) and from.is_in_group("enemies"):
 		if Util.flat_dist(from.global_position, global_position) < 3.5:
 			from.take_hit(8.0, null)
+	# Armadura de Eco: quem bate de perto fica tonto
+	if armor_id == "armadura_eco" and eco_cd <= 0.0 and from != null and is_instance_valid(from) and from.is_in_group("enemies") and not from.is_colossus:
+		if Util.flat_dist(from.global_position, global_position) < 3.5:
+			from.stun(1.0)
+			eco_cd = 4.0
 	Util.flash(body_mesh, base_color)
 	if not remoto:
 		Fx.play("dano", -3.0)
@@ -1070,3 +1082,16 @@ func _respawn() -> void:
 	global_position = spawn_point
 	alvo_pos = spawn_point
 	velocity = Vector3.ZERO
+
+
+## Depois de um teleporte (renascer, voltar da Fenda, salvamento) o ponto pode ter ficado abaixo do
+## relevo: sobe para cima do chão. Fora da beira do mapa não há chão, então não mexe.
+func _acima_do_chao() -> void:
+	if main == null or main.relevo == null or main.masmorra.dentro(global_position):
+		return
+	if Vector2(global_position.x, global_position.z).length() > main.MAPA_RAIO - 0.5:
+		return
+	var h: float = main.altura(global_position)
+	if global_position.y < h - 0.4:
+		global_position.y = h + 0.1
+		velocity.y = 0.0

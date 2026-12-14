@@ -189,7 +189,7 @@ func _run() -> void:
 	main._update_caravan()
 	var car = main.caravana
 	check(car.a_caminho() and main.tobias.visible and Util.flat_dist(main.tobias.global_position, Vector3.ZERO) > 80.0, "Caravana surge numa chapada de fora (%s)" % car.regiao)
-	var embosc: Array = get_tree().get_nodes_in_group("enemies").filter(func(e): return Util.flat_dist(e.global_position, main.tobias.global_position) < 15.0)
+	var embosc: Array = get_tree().get_nodes_in_group("enemies").filter(func(e): return not e.is_guard and Util.flat_dist(e.global_position, main.tobias.global_position) < 15.0)
 	check(embosc.size() >= 2 and embosc[0]._pick_target() == main.tobias, "emboscada mira o Tobias")
 	var passos_c := 0
 	while car.a_caminho() and passos_c < 400:
@@ -374,6 +374,8 @@ func _run() -> void:
 	main._melhorar_oficina(p, "nena")
 	main._melhorar_oficina(p, "nena")
 	main.menu.close()
+	Game.add("obsidiana", 6)
+	Game.add("enxofre", 4)
 	main._craft(p, "armadura", "couraca_brasa")
 	main.menu.close()
 	check(p.armor_id == "couraca_brasa" and main.oficinas["nena"] == 3, "curtume nível 3 e Couraça Brasa-Viva")
@@ -514,14 +516,14 @@ func _run() -> void:
 		biomas_vistos[pl_b["bioma"]] = true
 	check(biomas_vistos.size() == 9, "cada região com seu bioma (%d)" % biomas_vistos.size())
 	check(main.pontes.size() == 8 and main.lagos.size() >= 5, "8 trilhas e lagos (%d)" % main.lagos.size())
-	check(main.chests.size() == 8, "8 baús")
+	check(main.chests.size() == 8 + main.relevo.ilhotas.filter(func(i): return i["tipo"] != "segredo").size(), "8 baús (mais os das ilhotas)")
 	check(main.guards.size() >= 10, "acampamentos com guardas")
 	var a := deg_to_rad(45.0)
 	var dir := Vector3(cos(a), 0, sin(a))
-	p.global_position = dir * 70.0 + Vector3(0, 1, 0)
+	p.global_position = dir * 70.0 + Vector3(0, main.altura(dir * 70.0) + 1.0, 0)
 	await wait(0.5)
-	check(p.global_position.y > -1.0, "a terra é contínua entre a vila e as regiões")
-	check(main.plateau_at(p.global_position) != null and main.plateau_at(p.global_position)["nome"] == "Bosque Alto", "a trilha do nordeste leva ao Bosque Alto")
+	check(p.global_position.y > main.altura(p.global_position) - 1.0, "a Terra do Sino é contínua da vila até a beira do mar")
+	check(main.plateau_at(dir * 160.0) != null and main.plateau_at(dir * 160.0)["nome"] == "Bosque Alto", "a trilha do nordeste, depois do mar, chega ao Bosque Alto")
 	check(main.plateau_at(Vector3(main.MAPA_RAIO + 5.0, 0, 0)) == null and main.plateau_at(main.lagos[0][0]) == null, "fora do mapa e dentro do lago não é chão")
 	check(not main.try_build("muro", main.lagos[0][0], Vector3.FORWARD, p, true), "não dá para construir na água")
 	for fx_n in 30:
@@ -741,44 +743,54 @@ func _run() -> void:
 	check(com.balao_de(p) == null, "balão some sozinho")
 
 	# casas com móveis e baú pessoal
-	var cs = main.casas
-	p.global_position = cs.prancheta.global_position + Vector3(0, 0.5, 1.2)
-	await wait(0.1)
-	p._interagir()
-	check(main.menu.is_open and main.menu.title_label.text == "Prancheta de Obras", "Prancheta de Obras abre")
-	main.menu.close()
-	check(cs.motivo_casa(Vector3(0, 0, 12), 1) != "" and cs.motivo_casa(Vector3(0, 0, 27), 1) == "", "casas só no Terreno das Casas")
-	Game.add("madeira", 40)
-	Game.add("pedra", 20)
-	var mad_c := int(Game.stock["madeira"])
-	cs.executar(1, "casa", ["cabana", Vector3(0, 0, 27), 0.0])
-	check(cs.casa_de(1) != null and int(Game.stock["madeira"]) == mad_c - 20 and Save.account.get("casa", {}).get("modelo", "") == "cabana", "erguer a casa (cabana) e guardar na conta")
-	var vida_c: float = p.max_health
-	cs.executar(1, "movel", ["cama", Vector3(3, 0, 27), 0.0])
-	check(cs.casa_de(1)["moveis"].size() == 1 and p.spawn_point.distance_to(Vector3(3, 1, 27)) < 0.1, "a cama vira o ponto de volta")
-	check(is_equal_approx(p.max_health, vida_c * 1.02), "cada móvel dá +2% de vida máxima")
-	check(cs.motivo_movel(Vector3(0, 0, 12), 1) != "", "móveis só perto da casa")
-	p.global_position = Vector3(-3, 1, 25)
-	p.facing = Vector3(-1, 0, 0)
-	await wait(0.1)
-	cs.comecar("movel:barril")
-	await wait(0.1)
-	check(cs.fantasma != null and cs._fantasma_ok, "fantasma do móvel na frente do jogador")
-	p._interagir()
-	check(cs.posicionando == "" and cs.casa_de(1)["moveis"].size() == 2, "E confirma o móvel")
-	cs.executar(1, "recolher_movel", [])
-	check(cs.casa_de(1)["moveis"].size() == 1, "recolher o último móvel")
-	cs.executar(1, "casa", ["cabana", Vector3(-10, 0, 25), 0.5])
-	check(cs.casa_de(1)["pos"] == Vector3(-10, 0, 25) and cs.casa_de(1)["moveis"][0][1].distance_to(Vector3(-7, 0, 25)) < 0.1, "mudar a casa de lugar leva os móveis junto")
-	var mad_b := int(Game.stock["madeira"])
-	cs.mover_bau("madeira", 5)
-	main.menu.close()
-	check(int(cs.bau().get("madeira", 0)) == 5 and int(Game.stock["madeira"]) == mad_b - 5, "guardar no baú pessoal")
-	cs.mover_bau("madeira", -5)
-	main.menu.close()
-	check(cs.bau_total() == 0 and int(Game.stock["madeira"]) == mad_b, "retirar do baú pessoal")
-	p.global_position = Vector3(0, 1, 6)
-
+	if main.casas.ATIVO:
+		var cs = main.casas
+		p.global_position = cs.prancheta.global_position + Vector3(0, 0.5, 1.2)
+		await wait(0.1)
+		p._interagir()
+		check(main.menu.is_open and main.menu.title_label.text == "Prancheta de Obras", "Prancheta de Obras abre")
+		main.menu.close()
+		check(cs.motivo_casa(Vector3(0, 0, 12), 1) != "" and cs.motivo_casa(Vector3(0, 0, 27), 1) == "", "casas só no Terreno das Casas")
+		Game.add("madeira", 40)
+		Game.add("pedra", 20)
+		var mad_c := int(Game.stock["madeira"])
+		cs.executar(1, "casa", ["cabana", Vector3(0, 0, 27), 0.0])
+		check(cs.casa_de(1) != null and int(Game.stock["madeira"]) == mad_c - 20 and Save.account.get("casa", {}).get("modelo", "") == "cabana", "erguer a casa (cabana) e guardar na conta")
+		var vida_c: float = p.max_health
+		cs.executar(1, "movel", ["cama", Vector3(3, 0, 27), 0.0])
+		check(cs.casa_de(1)["moveis"].size() == 1 and p.spawn_point.distance_to(Vector3(3, 1, 27)) < 0.1, "a cama vira o ponto de volta")
+		check(is_equal_approx(p.max_health, vida_c * 1.02), "cada móvel dá +2% de vida máxima")
+		check(cs.motivo_movel(Vector3(0, 0, 12), 1) != "", "móveis só perto da casa")
+		p.global_position = Vector3(-3, 1, 25)
+		p.facing = Vector3(-1, 0, 0)
+		await wait(0.1)
+		cs.comecar("movel:barril")
+		await wait(0.1)
+		check(cs.fantasma != null and cs._fantasma_ok, "fantasma do móvel na frente do jogador")
+		p._interagir()
+		check(cs.posicionando == "" and cs.casa_de(1)["moveis"].size() == 2, "E confirma o móvel")
+		cs.executar(1, "recolher_movel", [])
+		check(cs.casa_de(1)["moveis"].size() == 1, "recolher o último móvel")
+		cs.executar(1, "casa", ["cabana", Vector3(-10, 0, 25), 0.5])
+		check(cs.casa_de(1)["pos"] == Vector3(-10, 0, 25) and cs.casa_de(1)["moveis"][0][1].distance_to(Vector3(-7, 0, 25)) < 0.1, "mudar a casa de lugar leva os móveis junto")
+		var mad_b := int(Game.stock["madeira"])
+		cs.mover_bau("madeira", 5)
+		main.menu.close()
+		check(int(cs.bau().get("madeira", 0)) == 5 and int(Game.stock["madeira"]) == mad_b - 5, "guardar no baú pessoal")
+		cs.mover_bau("madeira", -5)
+		main.menu.close()
+		check(cs.bau_total() == 0 and int(Game.stock["madeira"]) == mad_b, "retirar do baú pessoal")
+		p.global_position = Vector3(0, 1, 6)
+	else:
+		var cs = main.casas
+		p.global_position = cs.PRANCHETA_POS + Vector3(0, 0.5, 1.2)
+		await wait(0.1)
+		check(cs.prancheta == null and cs.texto_prompt(p) == "", "casas desligadas: sem Prancheta de Obras")
+		var mad_off := int(Game.stock["madeira"])
+		cs.executar(1, "casa", ["cabana", Vector3(0, 0, 27), 0.0])
+		check(cs.casa_de(1) == null and int(Game.stock["madeira"]) == mad_off, "casas desligadas: não dá para erguer casa")
+		p.global_position = Vector3(0, 1, 6)
+		
 	# árvore de talentos
 	check(Game.TALENTOS.size() == Game.OFICIOS.size(), "cada ofício tem árvore de talentos")
 	var pts0x: int = p.talento_pontos
@@ -925,7 +937,8 @@ func _run() -> void:
 	await wait(0.05)
 	alvo_b.take_hit(9999.0, p)
 	await wait(0.1)
-	check(bt.derrotas("rastejante") == 1 and bt.liberadas() == 1 and int(Save.account["bestiario"]["rastejante"]) == 1, "derrotar um Rastejante abre a página (na conta)")
+	# (outro monstro pode cair no mesmo instante em algum canto do mapa: confere só a página do Rastejante)
+	check(bt.derrotas("rastejante") == 1 and bt.liberadas() >= 1 and int(Save.account["bestiario"]["rastejante"]) == 1, "derrotar um Rastejante abre a página (na conta) %s" % str(Save.account["bestiario"]))
 	alvo_b = main._make_enemy("rastejante", Vector3(0, 0.3, 32))
 	await wait(0.05)
 	alvo_b._remove()
@@ -985,6 +998,7 @@ func _run() -> void:
 	check(int(Game.stock["escama"]) == antes_esc + 2 and aviso_mat.contains("escama de geada"), "Carapaçu deixa escamas de geada (%s)" % aviso_mat.strip_edges())
 	Game.add("madeira", 20)
 	Game.add("sal", 10)
+	Game.add("pele_neve", 3)
 	main._forjar_traje(p, "traje_geada")
 	main.menu.close()
 	check(p.traje == "traje_geada" and p.trajes == ["traje_geada"] and int(Game.stock["escama"]) == antes_esc, "Ivo forja o Traje de Geada e ele já vem vestido")
@@ -1000,6 +1014,7 @@ func _run() -> void:
 	main._material_do_chefe("tecelao")
 	Game.add("pedra", 20)
 	Game.add("sal", 10)
+	Game.add("obsidiana", 3)
 	main._forjar_traje(p, "traje_brasa")
 	main.menu.close()
 	p.health = p.max_health
@@ -1593,18 +1608,174 @@ func _run() -> void:
 		main.receber_bencao("vigor")
 		check(is_equal_approx(p.max_health, vida_max0 * 1.2), "Vigor do Sino dá +20% de vida")
 	main.menu.close()
+	# ilhas do outro lado do mar: Geleira e Campo de Cinzas; balsa e Pedra-Portal
+	var trv = main.travessia
+	check(trv.ilhas.has("gelo") and trv.ilhas.has("cinzas"), "Geleira e Campo de Cinzas ficam em ilhas")
+	var il_g: Dictionary = trv.ilhas["gelo"]
+	var gel_c: Vector3 = main.regioes[main.AREAS.size() + 2]["centro"]
+	check(main.relevo.ilha_de(gel_c) != null and main.relevo.ilha_de(Vector3(0, 0, 0)) == null, "o ninho da Geleira está na ilha, a vila não")
+	# andar para dentro do mar não dá
+	var cais_c: Node3D = il_g["cais_c"]
+	var rumo_mar: Vector3 = -cais_c.get_meta("terra")
+	p.global_position = cais_c.global_position + cais_c.get_meta("terra") * 3.0 + Vector3(0, 1, 0)
+	await wait(0.2)
+	for k_m in 200:
+		p.velocity.x = rumo_mar.x * 8.0
+		p.velocity.z = rumo_mar.z * 8.0
+		p.move_and_slide()
+		await get_tree().physics_frame
+	check(main.relevo.ilha_de(p.global_position) == null and main.altura(p.global_position) > main.RelevoScript.MAR_NIVEL - 0.6, "ninguém entra andando no mar (chão a %.1f)" % main.altura(p.global_position))
+	Game.unlocks.erase("balsa:gelo")
+	Game.unlocks.erase("portal:gelo")
+	Game.stock["madeira"] = 100
+	Game.stock["pedra"] = 100
+	Game.stock["brasa"] = 100
+	trv.atravessar(p, "gelo", true)
+	await wait(0.1)
+	trv.consertar("gelo")
+	check(trv.balsa_pronta("gelo") and Game.stock["madeira"] == 75 and Game.stock["pedra"] == 90, "consertar a balsa custa madeira e pedra")
+	trv.atravessar(p, "gelo", true)
+	await wait(0.2)
+	check(main.relevo.ilha_de(p.global_position) != null, "a balsa leva até a ilha da Geleira")
+	check(main.travessia.texto_prompt(il_g["portal_vila"]).begins_with("Portal apagado"), "o portal da vila começa apagado")
+	trv.acender("gelo")
+	trv.teleportar_portal(p, "gelo", false)
+	await wait(0.2)
+	check(main.relevo.ilha_de(p.global_position) == null and Util_dist(p.global_position, Vector3.ZERO) < main.PLATEAU_RADIUS, "a Pedra-Portal acesa leva de volta à vila")
+	trv.teleportar_portal(p, "gelo", true)
+	await wait(0.2)
+	check(main.relevo.ilha_de(p.global_position) != null, "o portal da vila leva à ilha")
+	p.global_position = Vector3(0, 1, 6)
+	await wait(0.1)
+	# cinco terras separadas pelo mar, no máximo dois biomas cada
+	check(main.relevo.terras.size() == 5 and trv.ilhas.size() == 4 + main.relevo.ilhotas.size(), "5 terras: a do Sino e 4 ilhas, cada uma com balsa (e um bote por ilhota)")
+	# ilhotas: de 4 a 6, fora d'água, com um de cada tipo e o cais do bote dos dois lados
+	var tipos_i := {}
+	var ilhotas_ok := true
+	for il in main.relevo.ilhotas:
+		tipos_i[il["tipo"]] = true
+		if main.altura(il["centro"]) < main.RelevoScript.MAR_NIVEL + 2.0 or main.relevo.no_mar(il["centro"]) or not trv.ilhas.has(il["id"]):
+			ilhotas_ok = false
+	check(main.relevo.ilhotas.size() >= 4 and main.relevo.ilhotas.size() <= 6 and tipos_i.size() == 3 and ilhotas_ok, "4 a 6 ilhotas acima da água, com baú, ninho e santuário, cada uma com bote")
+	# o santuário dá uma bênção de graça, uma vez só
+	for il in main.exploracao.ilhotas:
+		if il["tipo"] == "segredo":
+			var antes_b: int = main.bencaos.size()
+			main.exploracao._santuario(il["id"])
+			main.exploracao._santuario(il["id"])
+			main.menu.close()
+			check(main.bencaos.size() == antes_b + 1, "o Santuário Afogado dá uma bênção, uma vez só")
+			break
+	# estreito entre a vila e cada ilha: água aberta (o mar não fecha entre as terras)
+	var estreitos_ok := true
+	for a_e in [45.0, 135.0, 225.0]:
+		var d_e := Vector3(cos(deg_to_rad(a_e)), 0, sin(deg_to_rad(a_e)))
+		var agua_e := 0
+		for k_e in range(110, 180):
+			if main.relevo.no_mar(d_e * float(k_e)):
+				agua_e += 1
+		if agua_e < 20:
+			estreitos_ok = false
+	check(estreitos_ok, "estreitos de mar entre a Terra do Sino e as ilhas")
+	var biomas_ok := true
+	for t in main.relevo.terras:
+		var vistos_b := {}
+		for k_b in 300:
+			var pb: Vector3 = (t["formas"][0][0] as Vector3).lerp(t["formas"][-1][1], randf()) + Vector3(randf_range(-40, 40), 0, randf_range(-40, 40))
+			if main.relevo.dist_terra(pb, t) < -6.0 and Util.flat_dist(pb, Vector3.ZERO) > main.PLATEAU_RADIUS:
+				var pl_b = main.plateau_at(pb)
+				if pl_b != null:
+					vistos_b[pl_b["bioma"]] = true
+		if vistos_b.size() > 2:
+			biomas_ok = false
+	check(biomas_ok, "nenhuma terra tem mais de 2 biomas")
+	check(main.relevo.no_mar(Vector3(0, 0, 0).lerp(main.regioes[0]["centro"], 0.65)), "entre a vila e a Ilha do Bosque há mar")
+	# materiais de bioma e armaduras
+	check(Game.material_do_bioma("pedreira", "pedra") == "ferro" and Game.material_do_bioma("charco", "madeira") == "junco", "cada bioma tem material próprio")
+	check(Game.ARMORS["couraca_ferro"]["custo"].has("ferro") and Game.ARMORS["capa_charco"]["custo"].has("junco"), "armaduras novas pedem os materiais dos biomas")
+	# exploração: pilares, peças, portal com 3 encaixes e Arena
+	var ex = main.exploracao
+	var tudo_ok := true
+	for id_t in ex.terras:
+		var d_t: Dictionary = ex.terras[id_t]
+		if d_t["pilares"].size() != 3 or d_t["pecas"].size() != 3 or not d_t.has("portal") or d_t["acampamentos"].size() != 3:
+			tudo_ok = false
+		for n_t in d_t["pilares"] + d_t["pecas"] + [d_t.get("portal")]:
+			if n_t == null or main.relevo.no_mar(n_t.global_position, 6.0) or main.dist_trilha(n_t.global_position) < 6.0:
+				tudo_ok = false
+	check(tudo_ok, "cada terra tem 3 pilares, 3 peças, o portal e 3 acampamentos em chão firme")
+	main._populate_camps()
+	var guardas_camp := 0
+	var n_bichos := 0
+	for g in main.guards:
+		if g["area"] is String and is_instance_valid(g["no"]):
+			if String(g["area"]).begins_with("fauna:"):
+				n_bichos += 1
+			else:
+				guardas_camp += 1
+	check(guardas_camp >= 30 and n_bichos >= 20, "acampamentos e animais povoados (%d guardas, %d bichos)" % [guardas_camp, n_bichos])
+	var dg: Dictionary = ex.terras["gelo"]
+	for k_l in ["pilar", "peca", "encaixe"]:
+		for i_l in 3:
+			Game.unlocks.erase("%s:gelo:%d" % [k_l, i_l])
+	Game.unlocks.erase("arena:gelo")
+	Game.stock["brasa"] = 20
+	ex.acender("gelo", 0)
+	check(ex.pilar_aceso("gelo", 0) and Game.stock["brasa"] == 18, "acender o Pilar de Brasa custa brasa")
+	check(ex.texto_prompt(dg["portal"]).begins_with("Portal do Guardião: faltam"), "o portal começa fechado")
+	ex.pegar("gelo", 0)
+	ex.pegar("gelo", 1)
+	ex.encaixar("gelo")
+	check(ex.encaixada("gelo", 0) and ex.encaixada("gelo", 1) and not ex.portal_aberto("gelo"), "duas peças encaixadas ainda não abrem o portal")
+	ex.pegar("gelo", 2)
+	ex.encaixar("gelo")
+	check(ex.portal_aberto("gelo"), "com as 3 peças o Portal do Guardião abre")
+	ex.entrar(p, "gelo")
+	await wait(0.6)
+	var ch_a = ex.chefes.get("gelo")
+	check(main.masmorra.dentro(p.global_position) and is_instance_valid(ch_a) and ch_a.kind == "carapacu", "a Arena da Geleira tem o Carapaçu")
+	check(main.altura(p.global_position) > p.global_position.y + 50.0, "a Arena fica debaixo do mapa, sem relevo")
+	ch_a.shell_hp = 0.0
+	ch_a.take_hit(ch_a.health + 10.0, p)
+	await wait(0.3)
+	check(ex.arena_vencida("gelo") and ex.chefe_vencido("carapacu"), "vencer na Arena marca o chefe como vencido")
+	ex.sair(p, "gelo")
+	for d_a in get_tree().get_nodes_in_group("armas_caidas"):
+		if main.masmorra.dentro(d_a.global_position):
+			d_a.queue_free()
+	await wait(0.2)
+	check(not main.masmorra.dentro(p.global_position) and Util_dist(p.global_position, dg["portal"].global_position) < 6.0, "a saída da Arena volta ao portal")
+	# animais: o carneiro foge, deixa lã
+	var carneiro = null
+	for e_b in get_tree().get_nodes_in_group("enemies"):
+		if e_b.kind == "carneiro":
+			carneiro = e_b
+			break
+	if carneiro != null:
+		var la0 := int(Game.stock.get("la", 0))
+		p.global_position = carneiro.global_position + Vector3(2.5, 0.5, 0)
+		var d0: float = Util_dist(p.global_position, carneiro.global_position)
+		await wait(1.0)
+		check(is_instance_valid(carneiro) and Util_dist(p.global_position, carneiro.global_position) > d0 + 1.0, "o carneiro foge de quem chega perto")
+		if is_instance_valid(carneiro):
+			carneiro.take_hit(999.0, p)
+		check(int(Game.stock.get("la", 0)) == la0 + 2, "o carneiro deixa lã")
+	else:
+		check(false, "há carneiros na Terra do Sino")
+	p.global_position = Vector3(0, 1, 6)
+	await wait(0.1)
 	# Névoa que Sobe
 	check(main.raio_nevoa_no_dia(1) == main.NEVOA_INICIO and main.raio_nevoa_no_dia(30) == main.NEVOA_MIN, "raio da névoa fecha a cada noite até o mínimo")
 	var raio0: float = main.raio_nevoa
 	var rec_longe = null
 	for r in get_tree().get_nodes_in_group("recursos"):
-		if Util.flat_dist(r.global_position, Vector3.ZERO) > 180.0 and not r.engolido:
+		if Util.flat_dist(r.global_position, Vector3.ZERO) > 250.0 and not r.engolido:
 			rec_longe = r
 			break
-	var engolidas: Array = main.avancar_nevoa(150.0)
+	var engolidas: Array = main.avancar_nevoa(215.0)
 	check(engolidas.size() == 4 and rec_longe != null and rec_longe.engolido and not rec_longe.is_in_group("hittable"), "névoa engole os 4 ninhos e os recursos de lá (%s)" % ", ".join(engolidas))
 	var vida_n: float = p.health
-	p.global_position = Vector3(0, 1, 160)
+	p.global_position = Vector3(0, 1, 250)
 	main._sufoco = 0.0
 	main._sufocar(0.1)
 	check(p.health < vida_n, "quem fica na névoa engolida perde vida")
@@ -1639,6 +1810,24 @@ func _run() -> void:
 	main.bell.max_health = 1e7
 	main.bell.health = 1e7
 	p.max_health = 1e7
+	# o colosso não persegue ninguém: segue a rota e bate em quem estiver ao alcance sem parar
+	main._spawn_boss("carapacu", 0)
+	var cz = main.colossus
+	main.colossus = null
+	cz.speed = 6.0
+	await wait(0.6)
+	var de_z: Vector3 = cz.global_position
+	p.global_position = cz.global_position + Vector3(1.5, 0.5, 0)
+	var vida_z: float = p.health
+	await wait(2.5)
+	check(cz.target == cz.marco and Util.flat_dist(cz.global_position, de_z) > 4.0, "colosso segue a rota mesmo com o jogador do lado (andou %.1f m)" % Util.flat_dist(cz.global_position, de_z))
+	check(p.health < vida_z, "colosso bate em quem fica no caminho")
+	cz._remove()
+	await wait(0.1)
+	p.health = p.max_health
+	# o minimapa não marca o colosso
+	var src_mm := FileAccess.get_file_as_string("res://scripts/minimapa.gd")
+	check(not src_mm.contains("colossus.global_position"), "minimapa não mostra onde está o colosso")
 	# colosso sobe num ninho distante e vem pelas trilhas até o Sino-Brasa (testa os 4 ninhos)
 	for ni in 4:
 		main._spawn_boss("carapacu", ni)
@@ -1649,7 +1838,7 @@ func _run() -> void:
 		cb.speed = 10.0
 		cb.aggro_range = 0.0
 		var passos := 0
-		while not cb.rota.is_empty() and passos < 120:
+		while not cb.rota.is_empty() and passos < 420:
 			await wait(0.25)
 			passos += 1
 		check(cb.rota.is_empty() and Util.flat_dist(cb.global_position, Vector3.ZERO) < 25.0 and cb.quedas == 0, "colosso do ninho %d vem pelas trilhas até o portão (%d quedas, a %d m)" % [ni, cb.quedas, int(Util.flat_dist(cb.global_position, Vector3.ZERO))])
@@ -1657,7 +1846,7 @@ func _run() -> void:
 		await wait(0.1)
 	main.ninho_atual = -1
 	p.health = 1e7
-	for night in [4, 8, 12, 16, 20]:
+	for night in [4, 8, 10, 12, 16, 20]:
 		var guard := 0
 		while not (main.day == night and main.is_night) and guard < 80:
 			main.phase_left = 0.01
@@ -1708,6 +1897,19 @@ func _run() -> void:
 					outro_a.global_position += Vector3(40, 0, 40)
 				main.interact(p)
 				check(b.tuned_left > 0.0, "afinar no Sino-Brasa")
+			"eco":
+				var yaw_e: float = b.visual.rotation.y
+				var frente_e := Vector3(-sin(yaw_e), 0, -cos(yaw_e))
+				b.eco_carga_left = b.ECO_CARGA
+				p.global_position = b.global_position - frente_e * 4.0 + Vector3(0, 1, 0)
+				var hp_e: float = b.health
+				b.take_hit(20.0, p)
+				check(b.eco_carga_left <= 0.0 and b.exposto_left > 0.0 and b.stun_left > 0.0, "golpe nas costas interrompe o Rugido-Eco")
+				var hp_e2: float = b.health
+				p.global_position = b.global_position + frente_e * 4.0 + Vector3(0, 1, 0)
+				b.take_hit(20.0, p)
+				check(hp_e2 - b.health >= 39.0, "Eco-de-Pedra exposto leva dano em dobro (%d)" % int(hp_e2 - b.health))
+				p.global_position = Vector3(0, 1, 4.5)
 			"silencio":
 				var hp_s: float = b.health
 				b.take_hit(100.0, p)
@@ -1734,7 +1936,7 @@ func _run() -> void:
 			main.votacao.votar(1, 0)
 			main.menu.close()
 			main.menu.close()
-		if kind != "silencio":
+		if kind != "silencio" and main.arma_do_chefe(kind) != "":
 			var drops := get_tree().get_nodes_in_group("armas_caidas").filter(func(dd): return dd.arma == main.arma_do_chefe(kind))
 			check(drops.size() == 1 and Game.unlocks.has("arma:" + main.arma_do_chefe(kind)), "%s deixa cair arma lendária (%s no chão)" % [kind, str(drops.map(func(dd): return dd.arma))])
 			for d in drops:
@@ -1754,7 +1956,7 @@ func _run() -> void:
 	main.continuar_sem_fim()
 	check(main.sem_fim and main.state == "playing" and main.day == 21, "seguir no Modo Sem Fim (dia 21)")
 	check(main.texto_dia().contains("Sem Fim"), "topo da tela mostra o Modo Sem Fim")
-	check(main.chefe_da_noite(21) == "" and main.chefe_da_noite(23) == "carapacu" and main.chefe_da_noite(26) == "tecelao" and main.chefe_da_noite(35) == "carapacu", "colossos em rodízio a cada 3 noites")
+	check(main.chefe_da_noite(21) == "" and main.chefe_da_noite(23) == "carapacu" and main.chefe_da_noite(26) == "tecelao" and main.chefe_da_noite(29) == "eco" and main.chefe_da_noite(38) == "carapacu", "colossos em rodízio a cada 3 noites")
 	var en_sf = main._make_enemy("enfumado", Vector3(0, 0.3, 30))
 	var en_base: float = en_sf.max_health / main.escala_sem_fim()
 	main.day = 25
@@ -1772,6 +1974,8 @@ func _run() -> void:
 	await wait(0.1)
 	check(main.day == 23 and main.is_night and is_instance_valid(main.colossus) and main.colossus.kind == "carapacu", "noite 23 traz um colosso do rodízio")
 	# salvar no meio da noite e continuar de onde parou
+	# a Caravana do Sal parada, para a emboscada dela não somar Enfumados no meio da contagem
+	main.caravana.parar()
 	main._make_enemy("enfumado", Vector3(5, 0.3, 40))
 	p.global_position = Vector3(7, 1, 9)
 	main.phase_left = 42.0
@@ -1783,6 +1987,9 @@ func _run() -> void:
 	check(main._salvar_meio_se_der(), "salva no meio da noite")
 	var meio = Save.load_season()
 	check(meio is Dictionary and bool(meio.get("meio", false)) and meio["inimigos"].size() == n_meio and not meio["colosso"].is_empty(), "salvamento do meio guarda inimigos e colosso")
+	# sem novas levas nem fila enquanto troca (senão um Enfumado novo entra na contagem)
+	main.spawn_queue = 0
+	main.levas = []
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if not e.is_guard:
 			e.queue_free()
@@ -1794,7 +2001,7 @@ func _run() -> void:
 	main._aplicar_meio(meio)
 	check(main.is_night and absf(main.phase_left - 42.0) < 0.5 and Util_dist(p.global_position, Vector3(7, 0, 9)) < 0.5, "continuar volta à mesma hora da noite e ao mesmo lugar")
 	check(is_instance_valid(main.colossus) and main.colossus.kind == "carapacu" and absf(main.colossus.health - vida_meio) < 1.0, "colosso volta com a vida que tinha")
-	check(contar_meio.call() == n_meio, "Enfumados vivos voltam (%d)" % n_meio)
+	check(contar_meio.call() == n_meio, "Enfumados vivos voltam (%d → %d)" % [n_meio, contar_meio.call()])
 	check(var_to_str(main.missoes.foto()) == String(meio["missao"]), "pedido do dia volta igual (com posições)")
 	# minimapa com névoa de guerra
 	var mm = main.hud.minimapa
@@ -1877,6 +2084,183 @@ func _run() -> void:
 	main.menu.close()
 	main._on_bell_destroyed()
 	check(main.state == "lost" and int(Save.account.get("recorde_sem_fim", 0)) == 22 and int(Save.account["memorias"]) > mem_sf, "fim do Sem Fim guarda o recorde e dá Memórias")
+
+	# menu de teste do desenvolvedor (F1)
+	main.state = "playing"
+	var td = main.teste_dev
+	check(td.liberado(), "menu de teste liberado na build de depuração")
+	td.abrir()
+	check(main.menu.is_open and main.menu.title_label.text.contains("Menu de teste"), "F1 abre o menu de teste")
+	main.menu.close()
+	td.alvo = 8
+	td._ir_para_noite()
+	check(main.day == 8 and main.is_night and is_instance_valid(main.colossus) and main.colossus.kind == "tecelao", "pular para a noite 8 traz o Tecelão")
+	var frag_td: int = Game.fragments + main.sem_fim_chefes
+	td._derrotar_colosso()
+	await wait(0.1)
+	check(Game.fragments + main.sem_fim_chefes == frag_td + 1 and not (is_instance_valid(main.colossus) and main.colossus.health > 0.0), "derrotar o colosso pelo menu dá a recompensa")
+	main.menu.close()
+	td._pular_fase()
+	main.menu.close()
+	check(not main.is_night and main.day == 9, "pular a noite leva ao dia seguinte")
+	td._chamar("carapacu")
+	check(main.is_night and is_instance_valid(main.colossus) and main.colossus.kind == "carapacu", "chamar colosso de dia já faz anoitecer")
+	td._limpar_noite()
+	check(not is_instance_valid(main.colossus) or main.colossus.is_queued_for_deletion(), "limpar a noite tira o colosso")
+	var mad_td := int(Game.stock["madeira"])
+	td._materiais()
+	main.menu.close()
+	check(int(Game.stock["madeira"]) == mad_td + 200 and int(Game.stock["escama"]) >= 20, "menu de teste dá material")
+	td._liberar_oficinas()
+	main.menu.close()
+	check(main.oficinas["ivo"] == 3 and main.oficinas["nena"] == 3 and Game.unlocks.get("carapaca", false), "menu de teste libera forja e curtume")
+	td._pegar_arma("lamina_sino" if Game.WEAPONS.has("lamina_sino") else Game.WEAPONS.keys()[-1])
+	check(p.weapon_id != "machado_madeira", "menu de teste põe a arma na mão")
+	# o jogador pode estar caído de um teste anterior (o colosso derrotado bate antes de cair)
+	if p.dead:
+		p._respawn()
+	p.health = p.max_health
+	td.imortal = true
+	p.take_damage(9999.0)
+	await get_tree().process_frame
+	check(not p.dead and p.health > 0.0, "imortal não deixa cair")
+	td.imortal = false
+	if p.dead:
+		p._respawn()
+	td._mudar_vel()
+	main.menu.close()
+	check(Engine.time_scale == 2.0, "acelerar o tempo")
+	td._vel = 3
+	td._mudar_vel()
+	main.menu.close()
+	check(Engine.time_scale == 1.0, "tempo volta ao normal")
+	td._ir(Vector3(0, 0, -120))
+	check(Util_dist(p.global_position, Vector3(0, 0, -120)) < 0.5, "teleportar")
+	td._ir(Vector3(0, 0, 6))
+	td._revelar_mapa()
+	main.menu.close()
+	check(main.hud.minimapa.fracao_explorada() > 0.99, "revelar o mapa inteiro")
+
+	# monstros novos, colosso novo e a Chuva de Brasas
+	td.imortal = true
+	td._limpar_noite()
+	main.is_night = true
+	main.phase_left = 80.0
+	var asa = main._make_enemy("asa", Vector3(0, 2.0, -34.0))
+	await wait(0.1)
+	asa.target = main.bell
+	asa.retarget_cd = 99.0
+	asa.max_health = 99999.0
+	asa.health = 99999.0
+	p.global_position = Vector3(30, 1, 30)
+	await wait(4.5)
+	var asa_pos: Vector3 = asa.global_position if is_instance_valid(asa) else Vector3(999, 0, 0)
+	check(Util_dist(asa_pos, Vector3.ZERO) < main.MURO_RAIO - 2.0 and asa_pos.y > 1.2, "Asa-Fuligem voa por cima da muralha até o Sino (a %d m, altura %.1f)" % [int(Util_dist(asa_pos, Vector3.ZERO)), asa_pos.y])
+	if is_instance_valid(asa):
+		asa.take_hit(999.0, null)
+	p.global_position = Vector3(22, 1, 60)
+	p.facing = Vector3(0, 0, 1)
+	var vul = main._make_enemy("vulto", Vector3(22, 0.5, 70))
+	await wait(0.1)
+	vul.target = p
+	vul.retarget_cd = 99.0
+	vul.piscar_cd = 0.0
+	await wait(0.2)
+	var vul_pos: Vector3 = vul.global_position if is_instance_valid(vul) else Vector3(999, 0, 0)
+	check(Util_dist(vul_pos, p.global_position - p.facing * 1.9) < 1.5, "Vulto some e reaparece atrás do jogador")
+	if is_instance_valid(vul):
+		vul.take_hit(999.0, null)
+	check(main.chefe_da_noite(10) == "eco" and main.BOSS_REWARDS.has("eco") and main.bestiario.PAGINAS.any(func(pg): return pg[0] == "eco") and main.mascotes.MASCOTES.has("eco"), "Eco-de-Pedra na noite 10, com recompensa, bestiário e mascote")
+	check(ResourceLoader.exists("res://assets/musica/colosso_eco.ogg"), "tema do Eco-de-Pedra")
+	var frag_e: int = Game.fragments
+	var sf_e: int = main.sem_fim_chefes
+	var sem_fim_e: bool = main.sem_fim
+	main.sem_fim = false
+	main._spawn_boss("eco")
+	await wait(0.1)
+	var b_e = main.colossus
+	b_e.pedra_cd = 0.0
+	p.global_position = b_e.global_position + Vector3(0, 1, 10)
+	await wait(0.2)
+	check(main.impactos._marcas_vivas() > 0, "Eco-de-Pedra arremessa pedregulhos com círculo no chão")
+	b_e.health = 0.0
+	main._on_enemy_died(b_e)
+	check(Game.fragments == frag_e and Game.unlocks.get("pedra_eco", false), "Eco-de-Pedra não dá fragmento, dá a Pedra-Eco")
+	await wait(0.1)
+	if main.votacao.ativa():
+		main.votacao.votar(1, 0)
+	main.menu.close()
+	main.menu.close()
+	main.sem_fim = sem_fim_e
+	main.sem_fim_chefes = sf_e
+	if is_instance_valid(b_e):
+		b_e.queue_free()
+	main.colossus = null
+	main.hud.set_boss("")
+	# Chuva de Brasas
+	var chance_raro := 0
+	for i in 400:
+		main.day = 6
+		main._ultimo_evento = ""
+		main._sortear_evento("noite")
+		if main.evento == "chuva_brasa":
+			chance_raro += 1
+	check(chance_raro > 8 and chance_raro < 60, "Chuva de Brasas é rara (%d em 400 noites)" % chance_raro)
+	main.definir_evento("chuva_brasa")
+	main.is_night = true
+	p.global_position = Vector3(0, 1, 8)
+	var br_c := int(Game.stock["brasa"])
+	var hp_c := 0
+	main.impactos._chuva_t = 0.0
+	await wait(2.4)
+	check(main.impactos.estrelas > 0, "estrelas de brasa caem na Chuva de Brasas")
+	main.definir_evento("")
+	main.impactos.cristais.clear()
+	p.global_position = Vector3(7, 1, 8)
+	main.impactos.cair(Vector3(0, 0, 8), 3.0, 0.3, "estrela", 10.0, 50.0)
+	await wait(0.5)
+	check(not main.impactos.cristais.is_empty(), "a estrela deixa um cristal de brasa %s" % str([main.state, get_tree().paused, main.menu.is_open, main.votacao.ativa(), main.impactos._caindo]))
+	var cid = main.impactos.cristais.keys()[0]
+	p.global_position = main.impactos.cristais[cid]["pos"] + Vector3(0, 1, 0)
+	await wait(0.2)
+	check(int(Game.stock["brasa"]) > br_c and not main.impactos.cristais.has(cid), "passar no cristal dá brasa")
+	main.definir_evento("")
+	td.imortal = false
+
+	# --- níveis visíveis no sino e no portão
+	var sino = main.bell
+	var nv_sino: int = sino.level
+	sino.level = 3
+	sino.mostrar_nivel()
+	check(sino.enfeites.get_child_count() >= 5, "o sino nível 3 mostra braseiros, estandartes e coroa")
+	sino.level = 1
+	sino.mostrar_nivel()
+	await wait(0.05)
+	check(sino.enfeites.get_child_count() == 0, "o sino volta a ficar sem enfeites no nível 1")
+	sino.level = nv_sino
+	sino.mostrar_nivel()
+	var um_portao = main.get_tree().get_nodes_in_group("portoes")[0]
+	um_portao.set_level(1, true)
+	await wait(0.05)
+	# vila no estilo da arte: casas em volta da praça, sem cobrir ninguém
+	var va = main.vila_arte
+	var n_casas := 0
+	var casa_em_cima := false
+	for cv in va.casas:
+		if cv["tipo"] != "banca":
+			n_casas += 1
+		for st in [main.forge, main.altar, main.ivo, main.nena, main.ilda, main.pipa, main.quadro, main.missoes.quadro, main.pesca.fogueira]:
+			if Util.flat_dist(cv["pos"], st.global_position) < 3.0:
+				casa_em_cima = true
+	check(n_casas >= 5, "a vila tem casas em volta da praça (%d)" % n_casas)
+	check(not casa_em_cima, "nenhuma casa da vila fica em cima de uma estação ou NPC")
+	check(main.bell.hit_radius >= main.bell.PATAMAR_RAIO - 0.2, "o sino no patamar ainda se alcança do chão")
+	# as torres de pedra ficam em "fixo" (de pé mesmo com o portão caído); as folhas em "visual"
+	var filhos_n1: int = um_portao.visual.get_child_count() + um_portao.fixo.get_child_count()
+	um_portao.set_level(3, true)
+	await wait(0.05)
+	check(um_portao.visual.get_child_count() + um_portao.fixo.get_child_count() > filhos_n1, "o portão nível 3 tem mais peças que o nível 1")
+	um_portao.set_level(main.muralha_nivel, true)
 
 	print("")
 	if failures.is_empty():
