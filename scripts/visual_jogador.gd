@@ -2,10 +2,12 @@
 ## roupa simples), tom de pele, cabelo do kit e cor do cabelo. Fica salvo na conta em Save.account["personagem"].
 ## O ofício continua sendo escolhido à parte (ele aparece no lenço, na arma e na armadura).
 ##
-## Código curto (para o coop e para comparar): "sexo;cabelo;cor;pele", ex. "m;cabelo_03;castanho;pele2".
+## Código curto (para o coop e para comparar): "sexo;cabelo;cor;pele[;barba]", ex. "m;cabelo_03;castanho;pele2;barba_01".
 ## Corpos: assets/modelos/tripo/jog_base_<masculino|feminino>.glb, com o esqueleto copiado do batedor
 ## (tools/rig_por_copia.py) e uma textura por tom de pele (tools/pele_jogador.py, peles/jog_base_<x>_pele<N>.jpg).
 ## Cabelos: tripo/cabelo_01..12.glb (kits separados com tools/separar_kit_objetos.py), presos no osso da cabeça.
+## Barbas: tripo/barba_01..06.glb (kit do Meshy, separado por tools/separar_barbas.py), também na cabeça e na
+## cor do cabelo. Elmos escondem o cabelo, mas a barba continua.
 extends RefCounted
 
 const Tripo = preload("res://scripts/tripo.gd")
@@ -61,7 +63,22 @@ const CORES_CABELO := {
 	"nevoa": {"nome": "Azul-névoa", "cor": Color(0.55, 0.8, 1.2)},
 	"brasa": {"nome": "Brasa", "cor": Color(1.3, 0.4, 0.15)},
 }
-const PADRAO := {"sexo": "m", "cabelo": "cabelo_03", "cor": "castanho", "pele": "pele2"}
+## Barbas do kit. "kit": maior medida da peça no kit (unidades do kit; todas na mesma escala); "topo": quanto o
+## alto da peça fica abaixo da altura dos olhos (m, personagem de 1,85 m); "dz": ajuste para a frente (m).
+const BARBAS := {
+	"": {"nome": "Sem barba"},
+	"barba_01": {"nome": "Barba curta", "kit": 0.227, "topo": 0.04, "dz": 0.0},
+	"barba_02": {"nome": "Barba longa", "kit": 0.318, "topo": 0.04, "dz": 0.0},
+	"barba_03": {"nome": "Cavanhaque", "kit": 0.2, "topo": 0.075, "dz": 0.03},
+	"barba_04": {"nome": "Bigode", "kit": 0.259, "topo": 0.072, "dz": 0.0},
+	"barba_05": {"nome": "Barba trançada", "kit": 0.325, "topo": 0.04, "dz": 0.0},
+	"barba_06": {"nome": "Costeletas", "kit": 0.279, "topo": 0.035, "dz": 0.0},
+}
+## Metros por unidade do kit de barbas (personagem de 1,85 m) e quanto a frente do rosto fica à frente do
+## osso da cabeça (m).
+const BARBA_ESC := 0.64
+const BARBA_FRENTE := 0.095
+const PADRAO := {"sexo": "m", "cabelo": "cabelo_03", "cor": "castanho", "pele": "pele2", "barba": ""}
 
 
 static func dados_da_conta() -> Dictionary:
@@ -83,6 +100,8 @@ static func normalizar(d: Dictionary) -> Dictionary:
 		r["cor"] = String(d["cor"])
 	if PELES.has(String(d.get("pele", ""))):
 		r["pele"] = String(d["pele"])
+	if BARBAS.has(String(d.get("barba", "-"))):
+		r["barba"] = String(d["barba"])
 	return r
 
 
@@ -90,14 +109,15 @@ static func codigo(d: Dictionary) -> String:
 	if d.is_empty():
 		return ""
 	var n := normalizar(d)
-	return "%s;%s;%s;%s" % [n["sexo"], n["cabelo"], n["cor"], n["pele"]]
+	var c := "%s;%s;%s;%s" % [n["sexo"], n["cabelo"], n["cor"], n["pele"]]
+	return c + (";" + String(n["barba"]) if n["barba"] != "" else "")
 
 
 static func de_codigo(c: String) -> Dictionary:
 	var p := c.split(";")
 	if p.size() < 4:
 		return {}
-	return normalizar({"sexo": p[0], "cabelo": p[1], "cor": p[2], "pele": p[3]})
+	return normalizar({"sexo": p[0], "cabelo": p[1], "cor": p[2], "pele": p[3], "barba": p[4] if p.size() > 4 else ""})
 
 
 static func codigo_da_conta() -> String:
@@ -129,6 +149,9 @@ static func montar(parent: Node3D, d: Dictionary, altura: float) -> Node3D:
 	var cab := String(d["cabelo"])
 	if cab != "" and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + cab + ".glb"):
 		_por_cabelo(n, parent, cab, CORES_CABELO[d["cor"]]["cor"], alto, sx)
+	var barba := String(d.get("barba", ""))
+	if barba != "" and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + barba + ".glb"):
+		_por_barba(n, parent, barba, CORES_CABELO[d["cor"]]["cor"], alto, sx)
 	return n
 
 
@@ -183,6 +206,53 @@ static func _por_cabelo(n: Node3D, parent: Node3D, cab: String, cor: Color, alto
 	if c.has("olho"):
 		base_y = parent.global_position.y + alto * float(sx.get("olhos", OLHOS)) * parent.global_transform.basis.get_scale().y - float(c["olho"]) * alt_peca
 	var desejado := Transform3D(Basis(Vector3.UP, giro), Vector3(centro.x, base_y + float(c["dy"]) * k, centro.z) + frente * (FRENTE_CABECA + float(c["dz"]) + float(sx.get("frente_" + String(c["k"]), 0.0))) * k)
+	var anexo := BoneAttachment3D.new()
+	anexo.bone_name = "mixamorig_Head"
+	skel.add_child(anexo)
+	anexo.add_child(h)
+	h.transform = glob_osso.affine_inverse() * desejado
+
+
+## Prende a barba no osso da cabeça, na frente do rosto: o alto da peça fica na altura dos olhos menos
+## "topo", encostada na frente do rosto (BARBA_FRENTE). Segue a cabeça nas animações como o cabelo.
+static func _por_barba(n: Node3D, parent: Node3D, barba: String, cor: Color, alto: float, sx: Dictionary) -> void:
+	var skel: Skeleton3D = null
+	for s in n.find_children("*", "Skeleton3D", true, false):
+		skel = s
+		break
+	if skel == null or skel.find_bone("mixamorig_Head") < 0:
+		return
+	var osso := skel.find_bone("mixamorig_Head")
+	var c: Dictionary = BARBAS[barba]
+	var k := alto / 1.85
+	var tam := float(c["kit"]) * BARBA_ESC * k
+	var h := Node3D.new()
+	h.name = "Barba"
+	# a peça vem com a maior medida = 1 e centrada (tools/separar_barbas.py)
+	var obj: Node3D = load(Tripo.RAIZ + "tripo/" + barba + ".glb").instantiate()
+	h.add_child(obj)
+	obj.scale = Vector3.ONE * tam
+	for mi in obj.find_children("*", "MeshInstance3D", true, false):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.8, 0.77, 0.72) * cor
+		m.albedo_color.a = 1.0
+		m.metallic = 0.0
+		m.roughness = 0.85
+		(mi as MeshInstance3D).material_override = m
+	var mi0 := _malha(obj)
+	var caixa := mi0.get_aabb() if mi0 != null else AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
+	var glob_osso := skel.global_transform * skel.get_bone_global_rest(osso)
+	var frente := n.global_transform.basis.z
+	frente.y = 0.0
+	frente = frente.normalized() if frente.length() > 0.01 else Vector3.BACK
+	var esc_y := parent.global_transform.basis.get_scale().y
+	var olhos_y := parent.global_position.y + alto * float(sx.get("olhos", OLHOS)) * esc_y
+	var topo_peca := (caixa.position.y + caixa.size.y) * tam
+	var fundo_peca := caixa.position.z * tam  # o lado de trás da peça encosta no rosto
+	var centro := glob_osso.origin
+	var pos := Vector3(centro.x, olhos_y - (float(c["topo"]) * k) - topo_peca, centro.z) \
+		+ frente * ((BARBA_FRENTE + float(c["dz"])) * k - fundo_peca)
+	var desejado := Transform3D(Basis(Vector3.UP, atan2(frente.x, frente.z)), pos)
 	var anexo := BoneAttachment3D.new()
 	anexo.bone_name = "mixamorig_Head"
 	skel.add_child(anexo)

@@ -51,6 +51,24 @@ func _count_kind(kind: String) -> int:
 	return n
 
 
+## E de verdade: o jogo ignora o E com um menu ou o inventário aberto (ou fechados há 2 quadros), e um aviso
+## (votação, evento, colosso) pode abrir um menu a qualquer hora. Fecha o que estiver aberto, espera e aperta.
+func interagir(p) -> void:
+	for k in 5:
+		if main.state != "playing":
+			print("  (interagir: estado ", main.state, ")")
+		if main.menu.is_open:
+			print("  (interagir: fechando o menu \"", main.menu.title_label.text if main.menu.get("title_label") != null else "?", "\")")
+			main.menu.close()
+		if main.inventario.aberto:
+			main.fechar_telas()
+		if not (main.menu.just_closed() or main.inventario.acabou_de_fechar()) and main.state == "playing":
+			break
+		for f in 3:
+			await get_tree().process_frame
+	main.interact(p)
+
+
 func wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true, false, true).timeout
 
@@ -2220,7 +2238,7 @@ func _run() -> void:
 					if outro != null and outro != main.bell:
 						print("  (tirando de perto do sino: ", outro.get_groups(), ")")
 						outro.global_position += Vector3(40, 0, 40)
-					main.interact(p)
+					await interagir(p)
 				check(b.shield == 0, "quatro toques rompem o Silêncio")
 		b.take_hit(999999.0, p)
 		await wait(0.3)
@@ -2634,7 +2652,7 @@ func _testes_vila_defesa(p) -> void:
 	main.fechar_telas()
 	await wait(0.1)
 	p.global_position = main.bau_vila.global_position + Vector3(0, 0.4, 1.6)
-	main.interact(p)
+	await interagir(p)
 	check(main.inventario.aberto and main.inventario.modo == "bau" and main.inventario.grade_bau.get_child_count() == Game.BAU_ESPACOS, "E no Baú da Vila abre os quadradinhos do baú")
 	main.fechar_telas()
 	await wait(0.1)

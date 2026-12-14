@@ -60,6 +60,13 @@ const CLIPE_ROLA_DUR := 0.5
 ## Velocidade no chão (m/s) de cada clipe de andar na velocidade normal e quando trocar de andar para correr.
 const CLIPE_VEL := {"walk": 1.65, "run": 3.1}
 const CLIPE_CORRE := 2.6
+## Pedaços dos clipes de movimento: [clipe, início, fim, duração no jogo (s)].
+## Salto do Andarilho: do impulso até levantar da aterrissagem (o arco é do player.gd, SALTO_DUR).
+const CLIPE_SALTO := ["Run_and_Jump", 0.45, 2.0, 0.83]
+## Chegou no alto da rocha: o fim do "subir a escada" (o quadril vem de baixo e de trás, Tripo.RELATIVO).
+const CLIPE_TOPO := ["Ladder_Climb_Finish", 1.5, 4.0, 1.0]
+## Soltou da rocha sem estamina (ou parou de subir): a queda do clipe de tentar escalar.
+const CLIPE_QUEDA := ["Climb_Attempt_and_Fall", 0.9, 1.35, 0.5]
 
 var modelo: Node3D
 var dono: Node3D
@@ -108,6 +115,8 @@ var _golpe_clipe := false  # o golpe atual vem do clipe
 var _golpe_acerto := 0.36  # fração do golpe em que a arma chega
 var _rola_clipe := 0.0
 var _rolando_ant := 0.0
+## Movimento com clipe próprio em andamento (salto, chegada no alto, queda da rocha): tempo que falta.
+var _mov_clipe := 0.0
 
 const OSSOS := ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
 	"LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand",
@@ -318,8 +327,9 @@ func _clipes(dt: float) -> void:
 	_rola_clipe -= dt
 	var codigo := montado or carga > 0.0 or golpe == "giro"
 	var clipe_golpe := em_golpe() and _golpe_clipe
+	_mov_clipe -= dt
 	var alvo := 1.0
-	if _rola_clipe > 0.0 or clipe_golpe:
+	if _rola_clipe > 0.0 or clipe_golpe or _mov_clipe > 0.0:
 		alvo = 0.0
 	elif escalando and ap.has_animation("climbing_up_wall"):
 		alvo = 0.0
@@ -334,9 +344,22 @@ func _clipes(dt: float) -> void:
 			ap.play(nome, 0.18, vel_clipe)
 		elif absf(ap.get_playing_speed() - vel_clipe) > 0.05:
 			ap.play(nome, -1, vel_clipe)
-	elif not em_golpe() and _rola_clipe <= 0.0 and ap.current_animation != "idle":
+	elif not em_golpe() and _rola_clipe <= 0.0 and _mov_clipe <= 0.0 and ap.current_animation != "idle":
 		ap.play("idle", 0.2)
 	influence = move_toward(influence, alvo, dt * (10.0 if alvo < influence else 6.0))
+
+
+## Toca um pedaço de clipe de movimento (CLIPE_SALTO, CLIPE_TOPO, CLIPE_QUEDA) por cima do andar.
+## Sem o clipe no arquivo (corpo por código), não faz nada.
+func movimento(c: Array) -> void:
+	if not clipes or ap == null or not ap.has_animation(String(c[0])) or em_golpe():
+		return
+	_mov_clipe = float(c[3])
+	ap.play_section(String(c[0]), float(c[1]), float(c[2]), 0.1, (float(c[2]) - float(c[1])) / float(c[3]))
+
+
+func em_movimento() -> bool:
+	return _mov_clipe > 0.0
 
 
 func _medir(dt: float) -> void:
