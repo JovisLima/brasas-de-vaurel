@@ -14,6 +14,7 @@ func _ready() -> void:
 	Save.account["pele"] = "skater-feminine"
 	if Rede.semente == 0:
 		Save.account.erase("casa")
+		Save.account.erase("bestiario")
 	get_tree().create_timer(140.0, true, false, true).timeout.connect(func():
 		print("COOP CLIENTE FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -185,6 +186,8 @@ func _run() -> void:
 	check(apertar("aprender"), "aprender o primeiro talento")
 	check(await ate(func(): return p.talentos.get("batedor", ["", 0])[1] == 1, 10.0), "talento do convidado volta do anfitrião")
 	main.menu.close()
+	# bestiário: o Enfumado que o grupo derrubou conta também na conta do convidado
+	check(await ate(func(): return main.bestiario.derrotas("enfumado") >= 1, 10.0), "Enfumado derrotado entra no bestiário do convidado")
 	# perdida na névoa: o convidado resgata
 	check(await ate(func(): return main.resgates.perdido == "bia" and main.resgates.nos["bia"].visible, 10.0), "Bia perdida aparece no convidado")
 	p.global_position = main.resgates.perdido_pos + Vector3(0, 0.5, 1.2)

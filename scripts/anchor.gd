@@ -18,7 +18,7 @@ func _ready() -> void:
 	shape.height = 2.0
 	Util.collider(self, shape, Vector3(0, 1.0, 0))
 	body_mesh = Util.mesh(self, Util.cyl(0.2, 0.6, 2.0, 8), base_color, Vector3(0, 1.0, 0), 1.2)
-	Util.sign_label(self, "Fio-âncora", Vector3(0, 2.8, 0))
+	Util.sign_label(self, "Fio-âncora", Vector3(0, 2.8, 0)).remove_from_group("placas")
 
 
 func take_hit(amount: float, _from: Node3D) -> void:

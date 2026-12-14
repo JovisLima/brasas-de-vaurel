@@ -112,5 +112,6 @@ static func sign_label(parent: Node3D, text: String, pos: Vector3) -> Label3D:
 	l.outline_size = 12
 	l.position = pos
 	l.no_depth_test = true
+	l.add_to_group("placas")  # some de longe (main._atualizar_placas)
 	parent.add_child(l)
 	return l

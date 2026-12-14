@@ -324,6 +324,8 @@ const ACTIONS := {
 	"emote_3": [KEY_3],
 	"emote_4": [KEY_4],
 	"ping": [KEY_V],
+	"bestiario": [KEY_L],
+	"ajuda": [KEY_H],
 	"restart": [KEY_R],
 }
 
@@ -348,7 +350,7 @@ var fragments := 0
 ## Recompensas dos colossos: "carapaca" (armadura), "resina" (torres mais fortes), "gancho" (rolamento mais longo e mais frequente).
 var unlocks := {}
 ## Opções do jogador, salvas em disco.
-var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "tudo_liberado": false, "ultimo_ip": "127.0.0.1"}
+var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "tudo_liberado": false, "placas_sempre": false, "ultimo_ip": "127.0.0.1"}
 ## Quando true, o próximo carregamento da cena pula o menu principal (usado ao reiniciar).
 var skip_title := false
 ## Semana do Desafio que a próxima temporada vai jogar ("" = temporada normal). Sobrevive ao recarregar a cena.
