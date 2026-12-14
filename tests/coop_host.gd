@@ -64,8 +64,11 @@ func _run() -> void:
 	var brasa0 := int(Game.stock["brasa"])
 	var e = main._make_enemy("enfumado", c.global_position + c.facing * 1.6 + Vector3(0, 0.3, 0))
 	e.set_physics_process(false)
+	e.stun(60.0, "fundidor")  # o Fundidor (anfitrião) atordoa; o Batedor (convidado) aproveita
+	var combos0: int = main.combos_feitos
 	var eid: int = e.get_instance_id()
 	check(await ate(func(): return not is_instance_id_valid(eid), 25.0), "golpes do convidado derrubam um Enfumado no anfitrião")
+	check(main.combos_feitos > combos0, "combo Tiro Certeiro entre anfitrião (Fundidor) e convidado (Batedor)")
 	check(int(Game.stock["brasa"]) > brasa0, "brasa do Enfumado vai para o estoque de todos")
 	check(await ate(func(): return c.weapon_id == "machado_pedra", 25.0), "convidado compra arma com o Ivo")
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").size() > 0, 20.0), "convidado constrói um muro")
@@ -73,6 +76,18 @@ func _run() -> void:
 	main.phase_left = 0.01
 	check(await ate(func(): return main.is_night, 5.0), "anoitece")
 	main.definir_evento("calmaria")
+	main.avancar_nevoa(180.0)
+	main.dificuldade = "sino_rachado"
+	# Caravana do Sal: começa a escolta (mesmo à noite, só para o teste)
+	main.caravana.dia_iniciado = -1
+	main.caravana.iniciar()
+	# Bênção do Sino: os dois votam; com empate, sorteia entre as duas votadas
+	main.votacao.abrir()
+	var ops: Array = main.votacao.opcoes.duplicate()
+	main.votacao.votar(1, 0)
+	check(main.votacao.ativa(), "votação espera o voto do convidado")
+	check(await ate(func(): return main.bencaos.size() == 1, 20.0), "votação termina com os dois votos")
+	check(main.bencaos.size() == 1 and main.bencaos[0] in [ops[0], ops[1]], "bênção vencedora é uma das votadas")
 	# o convidado sai sozinho no fim do teste dele
 	check(await ate(func(): return main.remotos.is_empty(), 40.0), "convidado sai e o personagem dele some")
 	_fim()

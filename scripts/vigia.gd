@@ -155,8 +155,9 @@ func set_nivel(n: int) -> void:
 	var antes := max_health
 	nivel = n
 	var info: Dictionary = Game.TREINO_VIGIAS[n - 1]
-	max_health = float(info["vida"])
-	dano = float(info["dano"])
+	var forca := 1.5 if main != null and main.tem_bencao("vigias_fortes") else 1.0
+	max_health = float(info["vida"]) * forca
+	dano = float(info["dano"]) * forca
 	if not dead:
 		health = minf(max_health, health + (max_health - antes))
 	Equipamento.arma(lanca, "lanca_vigia_brasa" if n >= 3 else "lanca_vigia")
