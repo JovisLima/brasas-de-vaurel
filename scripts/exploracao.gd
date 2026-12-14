@@ -164,11 +164,24 @@ func montar() -> void:
 			d["pecas"].append(_peca(id, i, pos))
 			var a := rng.randf() * TAU
 			d["pistas"].append(pos + Vector3(cos(a), 0, sin(a)) * rng.randf_range(4.0, PISTA_RAIO * 0.6))
+		# objetivos no fim dos ramais (relevo._ramais): a trilha estreita leva até eles
+		var fins: Array = []
+		for rf in main.relevo.ramais_fins:
+			if rf["terra"] == id:
+				fins.append(rf["pos"])
 		for i in 3:
-			var pos := _sortear(terra, rng, usados, 46.0)
+			var pos := Vector3.INF
+			if i < fins.size():
+				pos = _perto_do_fim(terra, fins[i], usados)
+			if pos == Vector3.INF:
+				pos = _sortear(terra, rng, usados, 46.0)
 			if pos != Vector3.INF:
 				d["pilares"].append(_pilar(id, i, pos))
-		var pp := _sortear(terra, rng, usados, 46.0)
+		var pp := Vector3.INF
+		if fins.size() > 3:
+			pp = _perto_do_fim(terra, fins[3], usados)
+		if pp == Vector3.INF:
+			pp = _sortear(terra, rng, usados, 46.0)
 		if pp != Vector3.INF:
 			d["portal"] = _portal(id, pp)
 		d["fauna"] = []
@@ -181,6 +194,26 @@ func montar() -> void:
 		k += 1
 	_montar_ilhotas()
 	_atualizar()
+
+
+## Um lugar firme logo depois do fim de um ramal (a trilha chega a uns 7 m dele: o objetivo não fica
+## em cima do caminho). Vector3.INF se não houver.
+func _perto_do_fim(terra: Dictionary, fim: Vector3, usados: Array) -> Vector3:
+	for k in 16:
+		var a := TAU * k / 16.0
+		var p := fim + Vector3(cos(a), 0, sin(a)) * (7.0 + (k % 3) * 1.5)
+		if main.relevo.dist_terra(p, terra) > -10.0 or main.altura(p) < RelevoScript.MAR_NIVEL + 2.0:
+			continue
+		if main.relevo.inclinacao(p) > 0.25 or main.em_lago(p, 4.0) or main.dist_trilha(p) < 6.5:
+			continue
+		var ok := true
+		for o in usados:
+			if Util.flat_dist(p, o) < 30.0:
+				ok = false
+		if ok:
+			usados.append(p)
+			return p
+	return Vector3.INF
 
 
 ## Raio da muralha do forte (o mesmo do forte antigo depois de abrir: pequeno 8,1 m, médio 11, grande 16,3).
