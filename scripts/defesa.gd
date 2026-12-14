@@ -1,0 +1,187 @@
+## Os mercadores da vila (Ivo, Nena e quem foi resgatado) pegam as armas quando um portão cai:
+## saem da banca, batem nos Enfumados que entram e voltam para o lugar quando a vila fica limpa.
+## Só o anfitrião decide; o convidado recebe a posição pela foto rápida.
+extends Node
+
+const Util = preload("res://scripts/util.gd")
+const Modelos = preload("res://scripts/modelos.gd")
+
+const VELOCIDADE := 4.4
+const ALCANCE := 1.5
+const RECARGA := 1.1
+## Até onde cada um se afasta da própria banca atrás de um monstro.
+const RAIO_CACA := 22.0
+## Quanto tempo depois do último portão de pé eles continuam em guarda.
+const GUARDA_DEPOIS := 6.0
+
+var main
+## Algum portão está caído (ou caiu há pouco): os mercadores estão de guarda.
+var ativa := false
+var _guarda_left := 0.0
+## npc -> {casa, giro, alvo, cd, anim}
+var _estado := {}
+
+
+## Os mercadores, numa ordem fixa (a mesma no anfitrião e no convidado).
+func lutadores() -> Array:
+	var l: Array = []
+	if main == null:
+		return l
+	for n in [main.ivo, main.nena]:
+		if n != null and is_instance_valid(n):
+			l.append(n)
+	if main.resgates != null:
+		var ids: Array = main.resgates.nos.keys()
+		ids.sort()
+		for id in ids:
+			var n = main.resgates.nos[id]
+			if is_instance_valid(n) and main.resgates.na_vila.has(String(id)):
+				l.append(n)
+	return l
+
+
+func dano_de(n) -> float:
+	match String(n.kind):
+		"ivo":
+			return 18.0 + 9.0 * float(main.oficinas["ivo"])
+		"nena":
+			return 14.0 + 7.0 * float(main.oficinas["nena"])
+	return 12.0
+
+
+func portao_caido() -> bool:
+	for g in get_tree().get_nodes_in_group("portoes"):
+		if g.caido():
+			return true
+	return false
+
+
+func _dados(n) -> Dictionary:
+	if not _estado.has(n):
+		_estado[n] = {"casa": n.global_position, "giro": n.rotation.y, "alvo": null, "cd": 0.0, "anim": "", "fora": false}
+	return _estado[n]
+
+
+func _modelo(n) -> Node3D:
+	if n.visual == null or n.visual.get_child_count() == 0:
+		return null
+	return n.visual.get_child(0)
+
+
+func _tocar(n, d: Dictionary, anim: String) -> void:
+	if d["anim"] == anim and anim != "attack":
+		return
+	d["anim"] = anim
+	Modelos.tocar(_modelo(n), anim, 0.05 if anim == "attack" else 0.15)
+
+
+func _physics_process(delta: float) -> void:
+	if main == null or Rede.cliente():
+		return
+	var caido: bool = portao_caido() and main.state == "playing" and not main.preparo
+	if caido:
+		_guarda_left = GUARDA_DEPOIS
+	else:
+		_guarda_left = maxf(0.0, _guarda_left - delta)
+	ativa = caido or _guarda_left > 0.0
+	for n in lutadores():
+		var d := _dados(n)
+		if not d["fora"]:
+			# na banca: guarda onde ela está (o jogo pode ter mudado o lugar dele)
+			d["casa"] = n.global_position
+			d["giro"] = n.rotation.y
+			if not ativa:
+				continue
+		_mover(n, d, delta)
+
+
+func _vivo(e) -> bool:
+	return e != null and is_instance_valid(e) and e.is_in_group("enemies") and float(e.health) > 0.0
+
+
+func _procurar(casa: Vector3) -> Node3D:
+	var melhor: Node3D = null
+	var melhor_d := RAIO_CACA
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.is_guard or e.kind == "boneco":
+			continue
+		# só dentro da vila (ou colado na muralha)
+		if Util.flat_dist(e.global_position, Vector3.ZERO) > main.MURO_RAIO + 3.0:
+			continue
+		var dd := Util.flat_dist(e.global_position, casa)
+		if dd < melhor_d:
+			melhor_d = dd
+			melhor = e
+	return melhor
+
+
+func _mover(n, d: Dictionary, delta: float) -> void:
+	d["cd"] = float(d["cd"]) - delta
+	if ativa and not _vivo(d["alvo"]):
+		d["alvo"] = _procurar(d["casa"])
+	elif not ativa:
+		d["alvo"] = null
+	var destino: Vector3 = d["casa"]
+	var alvo = d["alvo"]
+	if _vivo(alvo):
+		destino = alvo.global_position
+	else:
+		d["alvo"] = null
+	var to: Vector3 = destino - n.global_position
+	to.y = 0.0
+	var dist: float = to.length()
+	if alvo != null:
+		dist -= float(alvo.hit_radius)
+	var parado: bool = alvo != null and dist <= ALCANCE
+	if not parado and dist > 0.15:
+		var passo := minf(VELOCIDADE * delta, dist)
+		var pos: Vector3 = n.global_position + to.normalized() * passo
+		pos.y = float(d["casa"].y)
+		n.global_position = pos
+		d["fora"] = true
+		n.rotation.y = lerp_angle(n.rotation.y, Util.yaw_for(to.normalized()), 10.0 * delta)
+		_tocar(n, d, "run")
+	elif alvo != null:
+		if to.length() > 0.05:
+			n.rotation.y = lerp_angle(n.rotation.y, Util.yaw_for(to.normalized()), 10.0 * delta)
+		if float(d["cd"]) <= 0.0:
+			d["cd"] = RECARGA
+			_tocar(n, d, "attack")
+			alvo.take_hit(dano_de(n), n)
+			Fx.burst(alvo.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.75, 0.4), 6, 4.0, 0.08, 0.3)
+	else:
+		# chegou de volta na banca
+		if d["fora"]:
+			n.global_position = d["casa"]
+			n.rotation.y = float(d["giro"])
+			d["fora"] = false
+			_tocar(n, d, "idle")
+
+
+## Algum mercador está fora da banca, lutando ou voltando.
+func em_combate() -> bool:
+	for n in _estado:
+		if is_instance_valid(n) and (_estado[n]["alvo"] != null or _estado[n]["fora"]):
+			return true
+	return false
+
+
+## Coop: posição e animação de cada mercador para a foto rápida.
+func foto() -> Array:
+	var l: Array = []
+	for n in lutadores():
+		var d := _dados(n)
+		l.append([n.global_position, n.rotation.y, d["anim"]])
+	return l
+
+
+func aplicar_rede(dados: Array) -> void:
+	var l := lutadores()
+	for i in mini(l.size(), dados.size()):
+		var n = l[i]
+		var d := _dados(n)
+		var r: Array = dados[i]
+		n.global_position = r[0]
+		n.rotation.y = float(r[1])
+		if String(r[2]) != "" and String(r[2]) != d["anim"]:
+			_tocar(n, d, String(r[2]))

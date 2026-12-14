@@ -55,6 +55,9 @@ var main
 var kind := "enfumado"
 var is_colossus := false
 var is_guard := false
+## Raio da muralha da vila e meia largura dos portões (iguais aos do main).
+const MURO_RAIO := 20.0
+const MURO_PORTAO_MEIO := 3.4
 var home := Vector3.ZERO
 var max_health := 60.0
 var health := 60.0
@@ -109,7 +112,7 @@ func _ready() -> void:
 	if not is_colossus:
 		# Enfumados ficam na camada 32: os colossos passam por eles e por cima do cenário
 		collision_layer = 32
-		collision_mask = 1 | 16 | 32 | 64
+		collision_mask = 1 | 16 | 32 | 64 | 128  # 128: portões (só os Enfumados batem neles)
 	base_color = k["cor"]
 	ember_drop = k["brasa"]
 	health = max_health
@@ -200,7 +203,10 @@ func _physics_process(delta: float) -> void:
 	retarget_cd -= delta
 	if retarget_cd <= 0.0 or not _alive(target):
 		retarget_cd = 0.5
+		var antes = target
 		target = _pick_target()
+		if target != antes and target != null and target.is_in_group("players"):
+			rugir()
 
 	attack_cd -= delta
 	var move := Vector3.ZERO
@@ -210,11 +216,18 @@ func _physics_process(delta: float) -> void:
 		if windup_left <= 0.0:
 			_strike()
 	elif _alive(target):
-		var to := target.global_position - global_position
+		var onde: Vector3 = target.global_position
+		var eh_portao: bool = "portao" in target and target.portao
+		if eh_portao:
+			onde = target.ponto_de_ataque(global_position)
+		var caminho := onde if is_colossus or is_guard or eh_portao else _rota(onde)
+		var to := caminho - global_position
 		to.y = 0.0
 		var dist := to.length()
 		var target_radius: float = target.hit_radius
-		if dist > reach + target_radius:
+		if caminho != onde:
+			move = to.normalized() * speed * (lento_fator if lento_left > 0.0 else 1.0)
+		elif dist > reach + target_radius:
 			move = to.normalized() * speed * (lento_fator if lento_left > 0.0 else 1.0)
 		elif attack_cd <= 0.0:
 			attack_cd = attack_interval
@@ -283,6 +296,8 @@ func _pick_target() -> Node3D:
 		var tob = main.tobias
 		if Util.flat_dist(tob.global_position, global_position) < aggro_range + 8.0:
 			return tob
+	if best != null and not is_guard:
+		return _portao_no_caminho(best.global_position, best)
 	if best != null or is_guard:
 		return best
 	# Ordem do Pavio Apagado: vai direto apagar as torres
@@ -296,10 +311,10 @@ func _pick_target() -> Node3D:
 					best = s
 		if best != null:
 			return best
-	# construções no caminho (muros que bloqueiam a passagem)
+	# torres no caminho (os monstros não batem nos muros, só nas torres e nos portões)
 	best_d = 2.5
-	for s in get_tree().get_nodes_in_group("structures") + get_tree().get_nodes_in_group("muralha"):
-		if float(s.health) <= 0.0:
+	for s in get_tree().get_nodes_in_group("structures"):
+		if s.kind != "torre" or float(s.health) <= 0.0:
 			continue
 		var d: float = Util.flat_dist(s.global_position, global_position) - float(s.hit_radius)
 		if d < best_d:
@@ -308,8 +323,64 @@ func _pick_target() -> Node3D:
 	if best != null:
 		return best
 	if is_instance_valid(main.bell):
-		return main.bell
+		return _portao_no_caminho(main.bell.global_position, main.bell)
 	return null
+
+
+## Muro (trecho da muralha ou muro erguido pelos jogadores): os monstros não batem neles.
+func _so_muro(n) -> bool:
+	if n.is_in_group("muralha"):
+		return not n.portao
+	return n.is_in_group("structures") and n.kind == "muro"
+
+
+func _dentro_da_vila(p: Vector3) -> bool:
+	return Vector2(p.x, p.z).length() < MURO_RAIO
+
+
+## Se `alvo` está do outro lado da muralha, o portão mais perto (de pé) vira o alvo.
+func _portao_no_caminho(onde: Vector3, alvo: Node3D) -> Node3D:
+	if main == null or (main.masmorra != null and main.masmorra.dentro(global_position)):
+		return alvo
+	if _dentro_da_vila(global_position) == _dentro_da_vila(onde):
+		return alvo
+	var g = _portao_perto()
+	if g != null and not g.caido():
+		return g
+	return alvo
+
+
+func _portao_perto():
+	var melhor = null
+	var melhor_d := INF
+	for g in get_tree().get_nodes_in_group("portoes"):
+		var d := Util.flat_dist(g.global_position, global_position)
+		if d < melhor_d:
+			melhor_d = d
+			melhor = g
+	return melhor
+
+
+## Para onde andar para chegar em `dest`: se a muralha está no meio, passa pelo portão mais perto
+## (primeiro até a frente dele, do meu lado; depois atravessa).
+func _rota(dest: Vector3) -> Vector3:
+	if main == null or (main.masmorra != null and main.masmorra.dentro(global_position)):
+		return dest
+	var eu_dentro := _dentro_da_vila(global_position)
+	if eu_dentro == _dentro_da_vila(dest):
+		return dest
+	var g = _portao_perto()
+	if g == null:
+		return dest
+	var dir: Vector3 = g.dir
+	var lado := dir.cross(Vector3.UP).normalized()
+	var lateral := absf(global_position.dot(lado))
+	var radial := Vector2(global_position.x, global_position.z).length()
+	var sinal := -1.0 if eu_dentro else 1.0
+	# alinhado com o vão e perto da muralha: atravessa
+	if lateral < MURO_PORTAO_MEIO * 0.7 and absf(radial - MURO_RAIO) < 4.0 and global_position.dot(dir) > 0.0:
+		return dir * (MURO_RAIO - 3.0 * sinal)
+	return dir * (MURO_RAIO + 3.0 * sinal)
 
 
 func _telegraph() -> void:
@@ -334,7 +405,7 @@ func _strike() -> void:
 		for group in ["players", "village"]:
 			for n in get_tree().get_nodes_in_group(group):
 				var d: float = Util.flat_dist(n.global_position, global_position) - float(n.hit_radius)
-				if d < radius and _alive(n):
+				if d < radius and _alive(n) and not _so_muro(n):
 					n.take_damage(damage, self)
 		return
 	tw.tween_property(visual, "scale", Vector3.ONE, 0.08)
@@ -346,7 +417,10 @@ func _strike() -> void:
 	tw.parallel().tween_property(visual, "position", lunge, 0.06)
 	tw.tween_property(visual, "position", Vector3.ZERO, 0.12)
 	if _alive(target):
-		var d: float = Util.flat_dist(target.global_position, global_position) - float(target.hit_radius)
+		var onde: Vector3 = target.global_position
+		if "portao" in target and target.portao:
+			onde = target.ponto_de_ataque(global_position)
+		var d: float = Util.flat_dist(onde, global_position) - float(target.hit_radius)
 		if d < reach + 0.6:
 			if kind == "pavio" and "extinguished_left" in target and target.kind == "torre":
 				target.extinguish(15.0)
@@ -377,7 +451,7 @@ func _spit_land(ball: Node3D, land: Vector3, dmg: float) -> void:
 		for group in ["players", "village"]:
 			for n in ball.get_tree().get_nodes_in_group(group):
 				var d: float = Util.flat_dist(n.global_position, land) - float(n.hit_radius)
-				if d < 1.2 and float(n.health) > 0.0:
+				if d < 1.2 and float(n.health) > 0.0 and not _so_muro(n):
 					n.take_damage(dmg, null)
 
 
@@ -475,6 +549,7 @@ func take_hit(amount: float, from: Node3D) -> void:
 	health -= amount
 	Util.flash(body_mesh, base_color)
 	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)
+	reagir(amount, from.global_position if from != null and is_instance_valid(from) else global_position, amount >= 60.0)
 	if from != null and is_instance_valid(from) and not is_colossus:
 		var away := global_position - from.global_position
 		away.y = 0.0
@@ -487,7 +562,51 @@ func take_hit(amount: float, from: Node3D) -> void:
 		_die()
 
 
+## Reação ao golpe: tomba para trás, pausa a animação um instante, faíscas e o número do dano.
+## Roda no anfitrião (no take_hit) e no convidado (quando a vida cai na foto).
+var _reacao_tw: Tween
+func reagir(dano: float, de: Vector3, forte: bool = false) -> void:
+	if not is_inside_tree() or visual == null:
+		return
+	var alto := 3.0 if is_colossus else 1.0
+	Fx.numero(global_position + Vector3(0, alto, 0), dano, forte)
+	Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45), forte)
+	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
+	if is_colossus:
+		return
+	if _reacao_tw != null and _reacao_tw.is_valid():
+		_reacao_tw.kill()
+	visual.rotation.x = 0.0
+	_reacao_tw = visual.create_tween()
+	_reacao_tw.tween_property(visual, "rotation:x", -0.35 if forte else -0.2, 0.05)
+	_reacao_tw.tween_property(visual, "rotation:x", 0.0, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Grunhido do monstro (com intervalo, para não virar barulho). Toca para todos pela posição.
+var _rugido_cd := 0.0
+func rugir() -> void:
+	var agora := Time.get_ticks_msec() / 1000.0
+	if agora < _rugido_cd:
+		return
+	_rugido_cd = agora + randf_range(4.0, 7.0)
+	Fx.play_em(voz(), global_position + Vector3(0, 1, 0), 2.0 if is_colossus else -6.0, 0.12, 0.7 if is_colossus else 1.0)
+
+
+func voz() -> String:
+	if is_colossus:
+		return "sombra" if kind == "silencio" else "colosso"
+	match kind:
+		"bruto", "bruto_elite":
+			return "bruto"
+		"cuspidor":
+			return "lodo"
+		"pavio":
+			return "sombra"
+	return "monstro"
+
+
 func _die() -> void:
+	Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -2.0 if not is_colossus else 4.0, 0.1, 0.8)
 	Game.add("brasa", ember_drop)
 	Fx.play("morte", 0.0 if not is_colossus else 4.0)
 	Fx.smoke(global_position + Vector3(0, 0.8, 0), 3.0 if is_colossus else 1.0)
