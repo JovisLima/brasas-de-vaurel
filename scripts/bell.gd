@@ -6,6 +6,7 @@ signal destroyed
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const Iluminacao = preload("res://scripts/iluminacao.gd")
 ## Um modelo do Tripo por nível (assets/modelos/tripo/vil_sino_n1..n3.glb), com a altura em metros.
 const ALTURA_NIVEL := [5.0, 5.4, 5.8]
 
@@ -79,6 +80,7 @@ func _ready() -> void:
 	glow.light_energy = 2.2
 	glow.position = Vector3(0, PATAMAR_ALTURA + 2.0, 1.2)
 	add_child(glow)
+	Iluminacao.fogo(glow, true)
 	level_label = Util.sign_label(self, "", Vector3(0, PATAMAR_ALTURA + 6.4, 0))
 	Fx.embers(self, Vector3(0, PATAMAR_ALTURA + 1.2, 0), 1.2, 18)
 	_refresh_label()

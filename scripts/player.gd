@@ -315,6 +315,8 @@ func apply_loadout(full_heal: bool = false) -> void:
 	sash_mat.albedo_color = of["cor"]
 	_build_weapon()
 	_build_armor()
+	# arma, armadura, capa e cabelo também recebem o realce das luzes de fogo
+	load("res://scripts/iluminacao.gd").marcar_personagem(visual)
 
 
 ## Cada arma tem seu modelo, preso na mão direita.

@@ -951,6 +951,8 @@ func _luz(raiz: Node3D, cor: Color, forca: float, alcance: float) -> void:
 	luz.omni_range = alcance
 	luz.position = Vector3(0, 1.5, 0)
 	raiz.add_child(luz)
+	if alcance >= 8.0:
+		load("res://scripts/iluminacao.gd").fogo(luz, true)
 
 
 ## O que os monstros juntaram: caixotes saqueados, armas roubadas e o caldeirão (mais coisa quanto maior).

@@ -10,6 +10,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Visual = preload("res://scripts/visual.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const Iluminacao = preload("res://scripts/iluminacao.gd")
 ## Triângulos de cada casa e banca do Tripo (os originais têm ~24 mil).
 const TRIS_CASA := 7000
 const TRIS_BANCA := 4000
@@ -301,6 +302,7 @@ static func braseiro(pai: Node3D, pos: Vector3, tamanho: float = 1.0, com_luz: b
 		l.light_energy = 1.1
 		l.position = Vector3(0, 0.9 * tamanho, 0)
 		b.add_child(l)
+		Iluminacao.fogo(l)
 	return b
 
 

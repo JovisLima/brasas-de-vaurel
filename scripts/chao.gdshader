@@ -66,14 +66,21 @@ void fragment() {
 	float m = smoothstep(0.35, 0.65, texture(ruido, mundo.xz * 0.012).r);
 	vec3 cor = vec3(0.0);
 	float soma = 0.0;
-	if (w0.r > 0.004) { cor += ler(t0, uv, dx, dy, uv2, dx2, dy2, m) * w0.r; soma += w0.r; }
-	if (w0.g > 0.004) { cor += ler(t1, uv, dx, dy, uv2, dx2, dy2, m) * w0.g; soma += w0.g; }
-	if (w0.b > 0.004) { cor += ler(t2, uv, dx, dy, uv2, dx2, dy2, m) * w0.b; soma += w0.b; }
-	if (w0.a > 0.004) { cor += ler(t3, uv, dx, dy, uv2, dx2, dy2, m) * w0.a; soma += w0.a; }
-	if (w1.r > 0.004) { cor += ler(t4, uv, dx, dy, uv2, dx2, dy2, m) * w1.r; soma += w1.r; }
-	if (w1.g > 0.004) { cor += ler(t5, uv, dx, dy, uv2, dx2, dy2, m) * w1.g; soma += w1.g; }
-	if (w1.b > 0.004) { cor += ler(t6, uv, dx, dy, uv2, dx2, dy2, m) * w1.b; soma += w1.b; }
-	if (w1.a > 0.004) { cor += ler(t7, uv, dx, dy, uv2, dx2, dy2, m) * w1.a; soma += w1.a; }
+	// Divisa entre biomas: em vez de um degradê longo e lavado, cada bioma "avança" sobre o vizinho em
+	// manchas irregulares (ruído em duas escalas, um padrão por bioma) e a passagem fica mais curta.
+	float nb = texture(ruido, mundo.xz * 0.021 + vec2(0.11, 0.47)).r * 0.7 + texture(ruido, mundo.xz * 0.083 + vec2(0.71, 0.29)).r * 0.3;
+	vec4 f0 = 0.5 + 0.5 * sin(6.2832 * (vec4(nb) * vec4(1.0, 1.37, 1.74, 2.11) + vec4(0.0, 0.25, 0.5, 0.75)));
+	vec4 f1 = 0.5 + 0.5 * sin(6.2832 * (vec4(nb) * vec4(2.48, 2.85, 3.22, 3.59) + vec4(0.125, 0.375, 0.625, 0.875)));
+	vec4 a0 = pow(max(w0, vec4(0.0)) * (0.35 + 1.3 * f0), vec4(2.2));
+	vec4 a1 = pow(max(w1, vec4(0.0)) * (0.35 + 1.3 * f1), vec4(2.2));
+	if (a0.r > 0.0005) { cor += ler(t0, uv, dx, dy, uv2, dx2, dy2, m) * a0.r; soma += a0.r; }
+	if (a0.g > 0.0005) { cor += ler(t1, uv, dx, dy, uv2, dx2, dy2, m) * a0.g; soma += a0.g; }
+	if (a0.b > 0.0005) { cor += ler(t2, uv, dx, dy, uv2, dx2, dy2, m) * a0.b; soma += a0.b; }
+	if (a0.a > 0.0005) { cor += ler(t3, uv, dx, dy, uv2, dx2, dy2, m) * a0.a; soma += a0.a; }
+	if (a1.r > 0.0005) { cor += ler(t4, uv, dx, dy, uv2, dx2, dy2, m) * a1.r; soma += a1.r; }
+	if (a1.g > 0.0005) { cor += ler(t5, uv, dx, dy, uv2, dx2, dy2, m) * a1.g; soma += a1.g; }
+	if (a1.b > 0.0005) { cor += ler(t6, uv, dx, dy, uv2, dx2, dy2, m) * a1.b; soma += a1.b; }
+	if (a1.a > 0.0005) { cor += ler(t7, uv, dx, dy, uv2, dx2, dy2, m) * a1.a; soma += a1.a; }
 	cor /= max(soma, 0.0001);
 	// mais calmo que a arte crua, para combinar com os modelos e não brigar com a interface
 	float cinza = dot(cor, vec3(0.299, 0.587, 0.114));
