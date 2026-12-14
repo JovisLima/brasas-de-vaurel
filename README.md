@@ -108,6 +108,23 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.65: cenas de abertura e final
+
+- **Abertura** (quando o sino toca o Dia 1): quatro tomadas com faixas de cinema. A câmera passa pelas chapadas e pela névoa, pelo Sino-Brasa e pela direção de um ninho, e termina no seu personagem.
+- **Final** (quando o Silêncio cai): três tomadas, do sino até a vila em paz. Depois disso aparecem a mensagem de vitória e a oferta do Modo Sem Fim.
+- Espaço, Enter ou Esc pulam a cena; o Esc não abre a pausa junto. Durante a cena, o HUD e as placas do mundo somem e o personagem fica parado.
+- No coop, cada jogador vê a sua: o convidado vê a abertura quando o anfitrião toca o sino e o final quando a temporada é vencida.
+- Nova opção: "Cenas de abertura e final: sim/não".
+- Fotos: `tests/fotos_cenas.tscn`.
+
+## Protótipo 0.64: coop por código de sala
+
+- Quem hospeda recebe um código de 8 letras (ex.: `K7PA-4XQM`) em vez de um IP. Quem entra digita o código em "Entrar numa sala" (aceita minúsculas, com ou sem traço; o IP continua valendo).
+- O código guarda o endereço do anfitrião e 8 bits de conferência, então uma letra errada é recusada na hora, sem tentar conectar. Não há servidor no meio: nada de conta, nada de custo.
+- Ao hospedar, o jogo pede ao roteador para abrir a porta 24680 UDP sozinho (UPnP). Se o roteador aceitar, aparece o código "pela internet"; se não, aparece o motivo (UPnP desligado ou CGNAT da operadora) e o que fazer. O código "na mesma casa" funciona sempre na mesma rede.
+- Ao fechar a sala ou sair do jogo, a porta é fechada no roteador.
+- O teste de coop agora entra pelo código.
+
 ## Protótipo 0.63: salvar no meio da temporada
 
 - A temporada agora salva o momento exato: hora do dia ou da noite, onde você está, o pedido do dia e, à noite, as levas que faltam, os Enfumados vivos e o colosso com a vida e o escudo que tinha.

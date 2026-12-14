@@ -45,6 +45,7 @@ const ChaoScript = preload("res://scripts/chao.gd")
 const AmbienteScript = preload("res://scripts/ambiente.gd")
 const MoradoresScript = preload("res://scripts/moradores.gd")
 const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
+const CenasScript = preload("res://scripts/cenas.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
 const MURO_RAIO := 20.0
@@ -222,6 +223,9 @@ var moradores
 ## Tela principal (antes da temporada) e a câmera de palco dela.
 var tela_principal
 var camera_palco := false
+## Uma cena (abertura/final) está com a câmera.
+var camera_cena := false
+var cenas
 var bestiario
 var sem_fim := false
 var sem_fim_chefes := 0
@@ -494,6 +498,9 @@ func _ready() -> void:
 	tela_principal = TelaPrincipalScript.new()
 	tela_principal.main = self
 	add_child(tela_principal)
+	cenas = CenasScript.new()
+	cenas.main = self
+	add_child(cenas)
 	if Rede.cliente():
 		_entrar_como_convidado()
 	elif Rede.host():
@@ -1543,9 +1550,11 @@ func _on_enemy_died(e) -> void:
 		state = "won"
 		var nv0 := Save.nivel_renome()
 		var gained := Save.end_season(true, day, Game.fragments + 1, float(dif()["memorias"]))
-		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo.%s%s" % [gained, _texto_novo_titulo(nv0), _fim_desafio(true)], 0.0)
+		var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo.%s%s" % [gained, _texto_novo_titulo(nv0), _fim_desafio(true)]
 		diario.fechar(true, day, Game.fragments + 1)
-		_oferecer_sem_fim.call_deferred()
+		cenas.tocar("final", func():
+			hud.show_message(texto_fim, 0.0)
+			_oferecer_sem_fim.call_deferred())
 		return
 	var material := _material_do_chefe(String(e.kind))
 	if sem_fim:
@@ -2311,7 +2320,7 @@ func _upgrade_bell() -> void:
 # ---------------------------------------------------------------- câmera, luz, HUD
 
 func _update_camera(delta: float) -> void:
-	if player == null:
+	if player == null or camera_cena:
 		return
 	if camera_palco:
 		# tela principal: câmera perto, de frente para o personagem, girando devagar
@@ -2528,8 +2537,8 @@ func _atualizar_placas() -> void:
 	var sempre: bool = bool(Game.settings.get("placas_sempre", false)) or not hud.visible
 	var pos: Vector3 = player.global_position
 	for l in get_tree().get_nodes_in_group("placas"):
-		if camera_palco:
-			# tela principal: sem placas no mundo (os nomes da sala ficam no painel)
+		if camera_palco or camera_cena:
+			# tela principal e cenas: sem placas no mundo (os nomes da sala ficam no painel)
 			l.visible = false
 			continue
 		var a := 1.0
@@ -2604,7 +2613,7 @@ func _open_pause() -> void:
 	options.append(_opt("Sair do jogo", true, get_tree().quit))
 	var texto := "Dia %d (%s). O jogo está parado." % [day, dif()["nome"]]
 	if Rede.host():
-		texto = "Dia %d. Partida coop: o mundo continua andando.\n%s" % [day, _texto_ips()]
+		texto = "Dia %d. Partida coop: o mundo continua andando.\n%s" % [day, Rede.texto_codigos()]
 	elif Rede.cliente():
 		texto = "Dia %d. Partida coop: o mundo continua andando." % day
 	menu.open("Pausa", texto, options)
@@ -2626,6 +2635,7 @@ func _open_options(back: Callable) -> void:
 		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
 		_opt("Tremor de câmera: %s" % ("sim" if s["tremor"] else "não"), true, _change_setting.bind("tremor", back)),
 		_opt("Números de dano: %s" % ("sim" if s.get("numeros", true) else "não"), true, _change_setting.bind("numeros", back)),
+		_opt("Cenas de abertura e final: %s" % ("sim" if s.get("cenas", true) else "não"), true, _change_setting.bind("cenas", back)),
 		_opt("Nomes no mundo: %s" % ("sempre" if s.get("placas_sempre", false) else "só por perto"), true, _change_setting.bind("placas_sempre", back)),
 		_opt("Modo de teste (tudo liberado): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Tamanho do texto e da interface: %d%%" % int(s.get("texto", 100)), true, _change_setting.bind("texto", back)),
@@ -2675,7 +2685,7 @@ func _change_setting(key: String, back: Callable) -> void:
 		"texto":
 			var tams: Array = Game.TAMANHOS_TEXTO
 			s[key] = tams[(tams.find(int(s.get(key, 100))) + 1) % tams.size()]
-		"numeros":
+		"numeros", "cenas":
 			s[key] = not bool(s.get(key, true))
 		_:
 			s[key] = not bool(s.get(key, false))
@@ -2684,7 +2694,7 @@ func _change_setting(key: String, back: Callable) -> void:
 	Fx.play("bau")
 	_open_options(back)
 	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "placas_sempre", "tudo_liberado", "texto"].find(key)
+	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "cenas", "placas_sempre", "tudo_liberado", "texto"].find(key)
 	var btn: Button = menu.list.get_child(idx)
 	btn.call_deferred("grab_focus")
 
@@ -3471,7 +3481,7 @@ func begin_season() -> void:
 	if desafio.ativo:
 		aviso_para_todos("Desafio da Semana %s\n%s" % [desafio.semana, DesafioScript.texto_regras(desafio.regras)], true)
 	else:
-		hud.show_message("Dia 1\nColete madeira e pedra. Quando a névoa subir, proteja o Sino-Brasa.", 6.0)
+		cenas.tocar("abertura", func(): hud.show_message("Dia 1\nColete madeira e pedra. Quando a névoa subir, proteja o Sino-Brasa.", 6.0))
 	tutorial.evento("sino")
 
 
@@ -3530,13 +3540,26 @@ func _hospedar() -> void:
 	if err != OK:
 		menu.open("Não deu para hospedar", "A porta %d já está em uso ou foi bloqueada (erro %d)." % [Rede.PORTA, err], [_opt("Voltar", true, _open_title)], false)
 		return
-	menu.open("Partida coop aberta", "Seus amigos entram pelo menu \"Entrar numa partida coop\", digitando um destes endereços:\n%s\n\nNa mesma rede (Wi-Fi ou cabo) funciona direto. Pela internet, o anfitrião precisa liberar a porta %d (UDP) no roteador ou usar uma rede virtual grátis, como as de jogos em LAN." % [_texto_ips(), Rede.PORTA], [
+	Rede.abrir_porta()
+	if not Rede.codigos_prontos.is_connected(_codigos_prontos):
+		Rede.codigos_prontos.connect(_codigos_prontos)
+	menu.open("Partida coop aberta", _texto_sala_aberta(), [
 		_opt("Começar nova temporada", true, _new_season),
 		_opt("Começar o Desafio da Semana", true, _comecar_desafio),
 		_opt("Voltar", true, func():
 			Rede.sair()
 			_open_title()),
 	], false)
+
+
+func _texto_sala_aberta() -> String:
+	return "Seus amigos entram em \"Entrar numa sala\" digitando o código:\n%s\n\n%s" % [Rede.texto_codigos(), _texto_ips()]
+
+
+## O roteador respondeu: atualiza o código no menu da sala, se ele ainda estiver aberto.
+func _codigos_prontos() -> void:
+	if menu.is_open and menu.title_label.text == "Partida coop aberta":
+		menu.info.text = _texto_sala_aberta()
 
 
 func _texto_ips() -> String:
@@ -3576,15 +3599,19 @@ func _pedir_nome() -> void:
 
 
 func _pedir_ip() -> void:
-	menu.pedir_texto("Entrar numa partida coop", "Digite o IP do anfitrião (ele aparece no menu de quem hospeda).", String(Game.settings.get("ultimo_ip", "127.0.0.1")), _conectar, _open_title)
+	menu.pedir_texto("Entrar numa sala", "Digite o código da sala (aparece na tela de quem hospeda, ex.: K7PA-4XQM). Também aceita o IP.", String(Game.settings.get("ultimo_ip", "")), _conectar, _open_title)
 
 
 func _conectar(ip: String) -> void:
-	ip = ip.strip_edges()
-	if ip == "":
+	var digitado := ip.strip_edges()
+	if digitado == "":
 		_pedir_ip()
 		return
-	Game.settings["ultimo_ip"] = ip
+	ip = Rede.endereco_de(digitado)
+	if ip == "":
+		menu.open("Código não confere", "\"%s\" não é um código de sala válido. Confira as letras com quem hospeda (são 8, como K7PA-4XQM)." % digitado, [_opt("Tentar de novo", true, _pedir_ip), _opt("Voltar", true, _open_title)], false)
+		return
+	Game.settings["ultimo_ip"] = digitado
 	Game.save_settings()
 	var err := Rede.entrar(ip)
 	if err != OK:
@@ -3592,13 +3619,13 @@ func _conectar(ip: String) -> void:
 		return
 	if not Rede.falhou.is_connected(_falha_ao_entrar):
 		Rede.falhou.connect(_falha_ao_entrar)
-	menu.open("Conectando...", "Procurando a partida em %s." % ip, [_opt("Cancelar", true, func():
+	menu.open("Conectando...", "Procurando a sala %s." % digitado, [_opt("Cancelar", true, func():
 		Rede.sair()
 		_open_title())], false)
 
 
 func _falha_ao_entrar(motivo: String) -> void:
-	menu.open("Não deu para entrar", motivo + "\nConfira o IP e se o anfitrião está com a partida coop aberta.", [_opt("Tentar de novo", true, _pedir_ip), _opt("Voltar", true, _open_title)], false)
+	menu.open("Não deu para entrar", motivo + "\nConfira o código e se o anfitrião está com a sala aberta. Pela internet, o código certo é o \"pela internet\"; o \"mesma casa\" só serve na mesma rede.", [_opt("Tentar de novo", true, _pedir_ip), _opt("Voltar", true, _open_title)], false)
 
 
 func anfitriao_saiu() -> void:
@@ -3907,13 +3934,17 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	if f["estado"] != state:
 		state = f["estado"]
 		if state == "won":
-			hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel!\nFim da temporada. O anfitrião pode seguir no Modo Sem Fim." + _fim_desafio(true), 0.0)
+			var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel!\nFim da temporada. O anfitrião pode seguir no Modo Sem Fim." + _fim_desafio(true)
+			cenas.tocar("final", func(): hud.show_message(texto_fim, 0.0))
 		elif state == "lost":
 			hud.show_message("O Sino-Brasa se apagou...\nFim da temporada." + _fim_desafio(false), 0.0)
 	if bool(f["preparo"]) != preparo:
 		preparo = f["preparo"]
 		bau_partida.visible = preparo
 		espelho.visible = preparo
+		if not preparo and day == 1 and not is_night and not desafio.ativo:
+			# o anfitrião tocou o sino: o convidado vê a abertura também
+			cenas.tocar("abertura")
 	var sino: Array = f["sino"]
 	if float(sino[0]) < bell.health:
 		Util.flash(bell.body_mesh, bell.base_color)
