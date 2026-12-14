@@ -162,6 +162,8 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 func _marca(pos: Vector3, tipo: String, raio: float, atraso: float) -> void:
 	var raiz := Node3D.new()
 	main.add_child(raiz)
+	if not main.masmorra.dentro(pos):
+		pos.y = main.altura(pos)
 	raiz.global_position = pos + Vector3(0, 0.06, 0)
 	var estrela := tipo == "estrela"
 	# miolo escuro e borda clara que se fecha: lê bem em qualquer chão (cânion laranja, neve, cinzas)
@@ -207,6 +209,8 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float) -> void:
 func _cristal(pos: Vector3) -> Node3D:
 	var raiz := Node3D.new()
 	main.add_child(raiz)
+	if not main.masmorra.dentro(pos):
+		pos.y = main.altura(pos)
 	raiz.global_position = pos
 	for i in 3:
 		var a := TAU * i / 3.0

@@ -14,7 +14,7 @@ const PRACA_RAIO := 9.5
 ## Portão principal: o do Bosque Alto (índice 0 em AREAS, 45°), o que fica de frente para a câmera.
 const PORTAO_PRINCIPAL := 0
 ## Estrada calçada do portão principal: até onde vai, a partir do centro.
-const ESTRADA_FIM := 50.0
+const ESTRADA_FIM := 56.0
 const ESTRADA_LARGURA := 4.8
 ## Tinta que tira o tom pêssego do kit de castelo e deixa a pedra cinza-quente da arte.
 const TINTA_PEDRA := Color(0.58, 0.68, 0.86)
@@ -61,7 +61,9 @@ func montar() -> void:
 		_casa(c["pos"], c["giro"], c["tipo"], casas.find(c))
 	_bancas()
 	_torres_da_muralha()
-	_estrada_principal()
+	for ar in main.AREAS:
+		var g := deg_to_rad(float(ar["angulo"]))
+		_estrada(Vector3(cos(g), 0, sin(g)))
 	_nevoa_do_portao()
 
 
@@ -409,9 +411,9 @@ static func braseiro(pai: Node3D, pos: Vector3, tamanho: float = 1.0, com_luz: b
 	return b
 
 
-## Estrada do portão principal: calçada, com mureta de pedra dos dois lados e tochas.
-func _estrada_principal() -> void:
-	var dir := dir_principal()
+## Ponte de pedra de um portão: calçada no alto da passarela, com mureta dos dois lados e tochas.
+## Os paredões de laje (lajes.gd) seguram os lados da passarela.
+func _estrada(dir: Vector3) -> void:
 	var lado := Vector3(-dir.z, 0, dir.x)
 	var ini: float = main.MURO_RAIO + 0.6
 	_faixa(dir * ini, dir * ESTRADA_FIM, ESTRADA_LARGURA, 0.05)

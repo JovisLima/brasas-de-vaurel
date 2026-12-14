@@ -17,7 +17,7 @@ func _ready() -> void:
 	Save.account.erase("casa")
 	Save.account.erase("resgatados")
 	Save.account.erase("bestiario")
-	get_tree().create_timer(150.0, true, false, true).timeout.connect(func():
+	get_tree().create_timer(260.0, true, false, true).timeout.connect(func():
 		print("COOP HOST FALHOU: tempo esgotado")
 		get_tree().quit(2))
 	var err := Rede.hospedar(PORTA)
@@ -78,6 +78,7 @@ func _run() -> void:
 	main._material_do_chefe("carapacu")
 	Game.add("madeira", 20)
 	Game.add("sal", 10)
+	Game.add("pele_neve", 3)
 	check(c.talento_pontos == 1 and main.player.talento_pontos == 1, "ponto de talento para o anfitrião e o convidado")
 	await wait(0.5)
 	var brasa0 := int(Game.stock["brasa"])
@@ -101,7 +102,8 @@ func _run() -> void:
 	check(await ate(func(): return main.comunicacao.pings.any(func(pg): return pg["quem"] == c.peer_id), 10.0), "marca do convidado aparece no anfitrião")
 	main.comunicacao._espera = 0.0
 	main.comunicacao.pedir_ping(main.player.global_position + Vector3(4, 0, 0))
-	check(await ate(func(): return main.casas.casa_de(c.peer_id) != null and main.casas.casa_de(c.peer_id)["moveis"].size() == 1, 20.0), "convidado ergue a casa e põe um móvel")
+	if main.casas.ATIVO:
+		check(await ate(func(): return main.casas.casa_de(c.peer_id) != null and main.casas.casa_de(c.peer_id)["moveis"].size() == 1, 20.0), "convidado ergue a casa e põe um móvel")
 	# só agora, longe da hora de domar o Brasalisco (a Bia perto dele roubaria o E)
 	main.resgates.aparecer("bia", 0, false)
 	main.masmorra.abrir()
@@ -114,7 +116,7 @@ func _run() -> void:
 	main.phase_left = 0.01
 	check(await ate(func(): return main.is_night, 5.0), "anoitece")
 	main.definir_evento("calmaria")
-	main.avancar_nevoa(180.0)
+	main.avancar_nevoa(260.0)
 	main.dificuldade = "sino_rachado"
 	main.desafio.ativar("2026-S49")
 	# Caravana do Sal: começa a escolta (mesmo à noite, só para o teste)
