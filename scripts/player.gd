@@ -49,6 +49,22 @@ const LACOS_MAX := 3
 ## Esquiva: rolamento curto em que o jogador não leva dano.
 ## Altura da sela do Brasalisco (metros) e onde fica o quadril do personagem sentado nela.
 const SELA_ALTURA := 0.86
+## Estamina (pedido de 10/12): segurar o Rolar (Shift) depois do rolamento corre; encostar numa rocha
+## e andar contra ela escala. Escalar gasta o dobro de correr. Sem estamina, não corre e solta da rocha.
+const ESTAMINA_MAX := 100.0
+const CORRIDA_GASTO := 16.0
+const ESCALADA_GASTO := CORRIDA_GASTO * 2.0
+const ESTAMINA_VOLTA := 24.0
+## Segundos sem gastar antes de a estamina começar a voltar.
+const ESTAMINA_PAUSA := 0.8
+const CORRIDA_VEL := 1.45
+const ESCALADA_SUBIDA := 3.4
+var estamina := ESTAMINA_MAX
+var correndo := false
+var escalando := false
+var _estamina_pausa := 0.0
+## Depois de esgotar, só volta a correr com 25% de estamina.
+var _esgotado := false
 const ROLL_TIME := 0.32
 const ROLL_CD := 0.9
 const ROLL_SPEED := 2.6
@@ -214,6 +230,45 @@ var anim_rede := "idle"
 var pele := "adventurer"
 var cor := ""
 var nome_placa: Label3D
+
+
+## Encostado numa rocha escalável (cenário com meta "escalavel") e andando contra ela: sobe gastando
+## estamina. Devolve true enquanto está escalando.
+func _escalar(dir: Vector3, delta: float) -> bool:
+	escalando = false
+	if montado or dir.length() < 0.01 or estamina <= 0.0 or _esgotado or not is_on_wall():
+		return false
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var o = c.get_collider()
+		if o == null or not o.has_meta("escalavel"):
+			continue
+		var n := c.get_normal()
+		if absf(n.y) > 0.7 or dir.dot(Vector3(n.x, 0, n.z).normalized()) > -0.3:
+			continue
+		escalando = true
+		velocity.y = ESCALADA_SUBIDA
+		# encosta na rocha enquanto sobe (sem isso o personagem quica para trás)
+		velocity.x = dir.x * SPEED * 0.6
+		velocity.z = dir.z * SPEED * 0.6
+		estamina = maxf(0.0, estamina - ESCALADA_GASTO * delta)
+		_estamina_pausa = ESTAMINA_PAUSA
+		return true
+	return false
+
+
+func _tempo_estamina(delta: float) -> void:
+	if correndo and Vector2(velocity.x, velocity.z).length() > 1.0:
+		estamina = maxf(0.0, estamina - CORRIDA_GASTO * delta)
+		_estamina_pausa = ESTAMINA_PAUSA
+	elif not escalando:
+		_estamina_pausa -= delta
+		if _estamina_pausa <= 0.0:
+			estamina = minf(ESTAMINA_MAX, estamina + ESTAMINA_VOLTA * delta)
+	if estamina <= 0.0:
+		_esgotado = true
+	elif _esgotado and estamina >= ESTAMINA_MAX * 0.25:
+		_esgotado = false
 
 
 func _ready() -> void:
@@ -414,6 +469,11 @@ func _physics_process(delta: float) -> void:
 		spd *= 1.1
 	if montado:
 		spd *= VEL_MONTADO
+	# correr: segura o Rolar depois do rolamento (só a pé, andando, com estamina)
+	correndo = livre and not montado and dir.length() > 0.01 and Input.is_action_pressed("dash") and dash_left <= 0.0 \
+		and not _esgotado and estamina > 0.0 and carga < 0.25
+	if correndo:
+		spd *= CORRIDA_VEL
 	if refeicao == "torta":
 		spd *= 1.15
 	# acelera e freia em vez de parar na hora (o rolamento e o passinho do golpe continuam secos)
@@ -459,11 +519,16 @@ func _physics_process(delta: float) -> void:
 		velocity.y = (main.altura(global_position) + 0.05 - global_position.y) * 10.0
 		if mist_left <= 0.0 and is_instance_valid(mist_trail):
 			mist_trail.emitting = false
+	elif _escalar(dir, delta):
+		pass
 	elif is_on_floor():
 		velocity.y = -0.5
 	else:
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
+	_tempo_estamina(delta)
+	if corpo != null:
+		corpo.escalando = escalando
 	_passos()
 	if not Rede.cliente():
 		_tempo_de_status(delta)

@@ -58,6 +58,8 @@ var fase_label: Label
 var emblema: TextureRect
 var tempo_label: Label
 var vida_barra: ProgressBar
+## Estamina (correr e escalar): fininha embaixo da vida, some quando está cheia.
+var estamina_barra: ProgressBar
 var sino_barra: ProgressBar
 var frag_box: HBoxContainer
 var mostrador: Mostrador
@@ -492,6 +494,13 @@ func _montar_voce() -> void:
 	vida_barra.custom_minimum_size = Vector2(250, 24)
 	(vida_barra.get_node("Texto") as Label).add_theme_font_size_override("font_size", 15)
 	vb.add_child(vida_barra)
+	estamina_barra = Tema.barra(Color(0.95, 0.82, 0.35), 8.0)
+	estamina_barra.custom_minimum_size = Vector2(250, 8)
+	(estamina_barra.get_node("Texto") as Label).visible = false
+	estamina_barra.max_value = 100.0
+	estamina_barra.value = 100.0
+	estamina_barra.modulate.a = 0.0
+	vb.add_child(estamina_barra)
 	retrato = Anel.new()
 	retrato.raio = 48.0
 	retrato.size = Vector2(96, 96)
@@ -610,6 +619,10 @@ func set_estado(d: Dictionary) -> void:
 	mostrador.ciclo = float(d.get("ciclo", 0.75 if noite else 0.25))
 	mostrador.queue_redraw()
 	_barra(vida_barra, float(d["vida"]), float(d["vida_max"]), "%d / %d")
+	if d.has("estamina") and estamina_barra != null:
+		estamina_barra.value = float(d["estamina"])
+		var quer := 0.0 if float(d["estamina"]) >= 99.9 else 1.0
+		estamina_barra.modulate.a = move_toward(estamina_barra.modulate.a, quer, 0.08)
 	_barra(sino_barra, float(d["sino"]), float(d["sino_max"]), "%d / %d" + "  ·  nível %d" % int(d["sino_nivel"]))
 	for i in 4:
 		var f: Panel = frag_box.get_child(i)
@@ -711,7 +724,7 @@ func set_prompt(text: String) -> void:
 func atualizar_ajuda() -> void:
 	var t := func(a: String) -> String: return Game.tecla(a)
 	var mover := "Analógico esquerdo" if Game.usando_controle else "%s%s%s%s" % [t.call("move_up"), t.call("move_left"), t.call("move_down"), t.call("move_right")]
-	help.text = "%s: mover  ·  %s: atacar (segure: golpe carregado)  ·  %s: rolar  ·  %s: habilidade  ·  %s: 2ª habilidade  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)\n%s: serraria (%s, Sino nível 2)  ·  %s: pedreira (%s, Sino nível 3)" % [
+	help.text = "%s: mover  ·  %s: atacar (segure: golpe carregado)  ·  %s: rolar (segure: correr; contra uma rocha: escalar)  ·  %s: habilidade  ·  %s: 2ª habilidade  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)\n%s: serraria (%s, Sino nível 2)  ·  %s: pedreira (%s, Sino nível 3)" % [
 		mover, t.call("attack"), t.call("dash"), t.call("skill"), t.call("skill2"), t.call("frasco"), t.call("arvore"), t.call("interact"),
 		t.call("melhorar"), t.call("inventario"), t.call("retorno"),
 		t.call("montar"), t.call("emote_1"), t.call("emote_2"), t.call("emote_3"), t.call("emote_4"), t.call("ping"), t.call("bestiario"), t.call("modo_foto"), "Start" if Game.usando_controle else "Esc",

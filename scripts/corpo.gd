@@ -102,6 +102,8 @@ var _rolar_p := 0.0
 
 ## Corpo com animações próprias (ver CLIPE_GOLPES).
 var clipes := false
+## O jogador está subindo numa rocha (player._escalar): toca a escalada do arquivo.
+var escalando := false
 var _golpe_clipe := false  # o golpe atual vem do clipe
 var _golpe_acerto := 0.36  # fração do golpe em que a arma chega
 var _rola_clipe := 0.0
@@ -319,6 +321,10 @@ func _clipes(dt: float) -> void:
 	var alvo := 1.0
 	if _rola_clipe > 0.0 or clipe_golpe:
 		alvo = 0.0
+	elif escalando and ap.has_animation("climbing_up_wall"):
+		alvo = 0.0
+		if ap.current_animation != "climbing_up_wall":
+			ap.play("climbing_up_wall", 0.15)
 	elif not codigo and vel > 0.4:
 		alvo = 0.0
 		var nome := "run" if vel > CLIPE_CORRE else "walk"

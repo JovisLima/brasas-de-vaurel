@@ -177,8 +177,9 @@ static func _biblioteca(arquivo: String, raiz: Node3D, alvo: Skeleton3D) -> Anim
 ## entra com o nome original. O deslocamento do quadril para os lados e para a frente sai (quem anda é o
 ## jogador, pela física), menos nas de SOLTO. O AnimationPlayer do arquivo é apagado.
 const CLIPES := {"Walking": "walk", "Walking_Woman": "walk", "Running": "run", "dying_backwards": "death"}
-const CLIPES_LOOP := ["Walking", "Walking_Woman", "Running"]
-const SOLTO := ["dying_backwards", "climbing_up_wall", "Ladder_Climb_Finish", "Climb_Attempt_and_Fall", "Climb_Attempt_and_Fall_1", "Climb_Attempt_and_Fall_2"]
+## A escalada fica em laço e sem subir o quadril: quem sobe a rocha é o jogador, pela física (player._escalar).
+const CLIPES_LOOP := ["Walking", "Walking_Woman", "Running", "climbing_up_wall"]
+const SOLTO := ["dying_backwards", "Ladder_Climb_Finish", "Climb_Attempt_and_Fall", "Climb_Attempt_and_Fall_1", "Climb_Attempt_and_Fall_2"]
 
 
 static func _clipes_proprios(raiz: Node3D, lib: AnimationLibrary) -> void:
@@ -197,7 +198,7 @@ static func _clipes_proprios(raiz: Node3D, lib: AnimationLibrary) -> void:
 				var k0: Vector3 = a.track_get_key_value(t, 0)
 				for k in a.track_get_key_count(t):
 					var v: Vector3 = a.track_get_key_value(t, k)
-					a.track_set_key_value(t, k, Vector3(k0.x, v.y, k0.z))
+					a.track_set_key_value(t, k, Vector3(k0.x, k0.y if nome == "climbing_up_wall" else v.y, k0.z))
 		a.loop_mode = Animation.LOOP_LINEAR if nome in CLIPES_LOOP else Animation.LOOP_NONE
 		var chave := String(CLIPES.get(nome, nome))
 		if lib.has_animation(chave):
