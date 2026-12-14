@@ -41,6 +41,26 @@ const BOLA_RAIO := 0.42
 ## Altura do quadril do personagem sentado, medida do chão do visual (1,85 m de altura).
 const QUADRIL_MONTADO := 0.6
 
+## Corpo com animações próprias (personagem do jogador animado no Meshy, ver Tripo._clipes_proprios):
+## andar, correr, golpes, socos e esquiva vêm das animações; o código só faz o personagem parado, montado,
+## o preparo do golpe carregado e o giro dele, e mistura uma coisa na outra (influence do modificador).
+## Cada golpe toca um pedaço de um combo: [início, fim, instante do acerto] em segundos do clipe.
+const CLIPE_GOLPES := {
+	"arma1": {"clipe": "Weapon_Combo_1", "partes": [[0.35, 1.0, 0.8], [1.0, 2.0, 1.5], [2.1, 2.85, 2.48]]},
+	"arma2": {"clipe": "Weapon_Combo_2", "partes": [[0.55, 1.4, 1.12], [1.45, 2.35, 2.0], [2.45, 3.3, 3.03], [3.3, 4.25, 3.75]]},
+	"soco": {"clipe": "Punch_Combo", "partes": [[0.3, 0.95, 0.65], [0.85, 1.6, 1.27]]},
+}
+## Combo de cada tipo de arma (duas mãos no combo 2).
+const CLIPE_TIPO := {"machado": "arma1", "lamina": "arma1", "maca": "arma1", "martelo": "arma2", "lanca": "arma2", "soco": "soco"}
+## Os golpes tocados pelo clipe duram um pouco mais que os do corpo por código (o clipe tem mais movimento).
+const CLIPE_DURACAO := 1.3
+## Esquiva rolante: pedaço do clipe e quanto dura (o deslocamento é do player.gd, ROLL_TIME).
+const CLIPE_ROLA := [0.12, 1.12]
+const CLIPE_ROLA_DUR := 0.5
+## Velocidade no chão (m/s) de cada clipe de andar na velocidade normal e quando trocar de andar para correr.
+const CLIPE_VEL := {"walk": 1.65, "run": 3.1}
+const CLIPE_CORRE := 2.6
+
 var modelo: Node3D
 var dono: Node3D
 var punho: Node3D
@@ -79,6 +99,13 @@ var vel := 0.0
 var _fase := 0.0
 var _passo_mov := 0.0  # 0 parado .. 1 andando (suave)
 var _rolar_p := 0.0
+
+## Corpo com animações próprias (ver CLIPE_GOLPES).
+var clipes := false
+var _golpe_clipe := false  # o golpe atual vem do clipe
+var _golpe_acerto := 0.36  # fração do golpe em que a arma chega
+var _rola_clipe := 0.0
+var _rolando_ant := 0.0
 
 const OSSOS := ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
 	"LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand",
@@ -129,6 +156,9 @@ func _preparar(sk: Skeleton3D) -> bool:
 	for nome in OSSOS:
 		var g := sk.get_bone_global_rest(_o[nome])
 		_rest[nome] = Transform3D(_a * g.basis.orthonormalized(), _a * g.origin * _k)
+	clipes = ap != null and ap.has_animation("Weapon_Combo_1")
+	if clipes:
+		modelo.set_meta("clipes", true)
 	for lado in ["Left", "Right"]:
 		_len[lado + "Coxa"] = _p(lado + "UpLeg").distance_to(_p(lado + "Leg"))
 		_len[lado + "Canela"] = _p(lado + "Leg").distance_to(_p(lado + "Foot"))
@@ -216,7 +246,38 @@ func golpear(forte: bool = false, especial: bool = false, nome: String = "") -> 
 	golpe_dur = float(DURACAO.get(nome, 0.45))
 	golpe_n += 1
 	_desde_golpe = 0.0
+	_golpe_clipe = false
+	_golpe_acerto = 0.36
+	if clipes and nome != "giro":
+		_tocar_golpe(nome)
 	return nome
+
+
+## Toca o pedaço do combo do clipe que corresponde ao golpe `nome` (o mesmo no coop: vem do nome e do número).
+func _tocar_golpe(nome: String) -> void:
+	var grupo := "arma1" if nome == "pancada" else String(CLIPE_TIPO.get(tipo, "arma1"))
+	var c: Dictionary = CLIPE_GOLPES[grupo]
+	if not ap.has_animation(c["clipe"]):
+		return
+	var partes: Array = c["partes"]
+	var i := 0
+	if nome == "pancada":
+		i = partes.size() - 1  # a pancada das habilidades é o último golpe do combo (o mais forte)
+	elif tipo == "soco":
+		i = (golpe_n - 1) % partes.size()
+	else:
+		i = maxi(0, (COMBOS[tipo] as Array).find(nome)) % partes.size()
+	var pt: Array = partes[i]
+	golpe_dur *= CLIPE_DURACAO
+	var trecho := float(pt[1]) - float(pt[0])
+	_golpe_clipe = true
+	_golpe_acerto = (float(pt[2]) - float(pt[0])) / trecho
+	ap.play_section(c["clipe"], float(pt[0]), float(pt[1]), 0.08, trecho / golpe_dur)
+
+
+## Fração do golpe em que a arma chega no alvo (o dano sai nesse instante).
+func fracao_acerto() -> float:
+	return _golpe_acerto
 
 
 func em_golpe() -> bool:
@@ -236,8 +297,40 @@ func _process_modification() -> void:
 		if golpe_t >= golpe_dur:
 			golpe = ""
 	rolando -= dt
+	if clipes:
+		_clipes(dt)
+		if influence <= 0.001:
+			_rastro_do_golpe(_golpe_estado())
+			return
 	_rolar_p = move_toward(_rolar_p, 1.0 if rolando > 0.0 else 0.0, dt * 22.0)  # encolhe logo no começo da volta
 	_pose(dt)
+
+
+## Corpo com animações próprias: escolhe o que toca (andar, correr, golpe, esquiva) e quanto o corpo por
+## código entra por cima (influence: 1 parado, montado, preparando ou girando o golpe carregado).
+func _clipes(dt: float) -> void:
+	if rolando > 0.0 and _rolando_ant <= 0.0 and ap.has_animation("Roll_Dodge_1"):
+		_rola_clipe = CLIPE_ROLA_DUR
+		ap.play_section("Roll_Dodge_1", CLIPE_ROLA[0], CLIPE_ROLA[1], 0.06, (CLIPE_ROLA[1] - CLIPE_ROLA[0]) / CLIPE_ROLA_DUR)
+	_rolando_ant = rolando
+	_rola_clipe -= dt
+	var codigo := montado or carga > 0.0 or golpe == "giro"
+	var clipe_golpe := em_golpe() and _golpe_clipe
+	var alvo := 1.0
+	if _rola_clipe > 0.0 or clipe_golpe:
+		alvo = 0.0
+	elif not codigo and vel > 0.4:
+		alvo = 0.0
+		var nome := "run" if vel > CLIPE_CORRE else "walk"
+		# a cadência acompanha a velocidade só em parte (correndo a 7,5 m/s o pé escorrega um pouco)
+		var vel_clipe := clampf(pow(vel / float(CLIPE_VEL[nome]), 0.6), 0.6, 1.9)
+		if ap.current_animation != nome:
+			ap.play(nome, 0.18, vel_clipe)
+		elif absf(ap.get_playing_speed() - vel_clipe) > 0.05:
+			ap.play(nome, -1, vel_clipe)
+	elif not em_golpe() and _rola_clipe <= 0.0 and ap.current_animation != "idle":
+		ap.play("idle", 0.2)
+	influence = move_toward(influence, alvo, dt * (10.0 if alvo < influence else 6.0))
 
 
 func _medir(dt: float) -> void:
@@ -460,6 +553,8 @@ func _golpe_estado() -> Dictionary:
 	else:
 		prog = 1.0 + 0.08 * smoothstep(0.5, 0.75, u)
 	r["rapido"] = u > 0.24 and u < 0.56
+	if _golpe_clipe:
+		r["rapido"] = u > _golpe_acerto - 0.22 and u < _golpe_acerto + 0.1
 	var ombro := Vector3(-0.2, 1.36, 0.0)
 	var meio := Vector3(-0.02, 1.25, 0.12)
 	match golpe:

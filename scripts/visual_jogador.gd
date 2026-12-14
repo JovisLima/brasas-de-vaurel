@@ -10,9 +10,12 @@ extends RefCounted
 
 const Tripo = preload("res://scripts/tripo.gd")
 
+## "cabeca": escala dos cabelos (largura, altura, fundo) para a cabeça do corpo (os cabelos foram medidos nos
+## corpos antigos do Tripo; os do Meshy têm a cabeça mais funda da testa à nuca); "olhos": altura dos olhos
+## (fração da altura, troca OLHOS); "frente_a"/"frente_b": os cabelos de cada kit vão mais para trás (m).
 const SEXOS := {
-	"m": {"nome": "Masculino", "arquivo": "jog_base_masculino", "altura": 1.0},
-	"f": {"nome": "Feminino", "arquivo": "jog_base_feminino", "altura": 0.95},
+	"m": {"nome": "Masculino", "arquivo": "jog_base_masculino", "altura": 1.0, "cabeca": Vector3(1.04, 1.04, 1.22), "olhos": 0.95, "frente_a": -0.015, "frente_b": -0.025},
+	"f": {"nome": "Feminino", "arquivo": "jog_base_feminino", "altura": 0.95, "cabeca": Vector3(1.04, 1.04, 1.22), "olhos": 0.965, "frente_a": -0.015, "frente_b": -0.025},
 }
 const PELES := {
 	"pele1": {"nome": "Clara", "cor": Color(0.97, 0.81, 0.67)},
@@ -116,6 +119,7 @@ static func montar(parent: Node3D, d: Dictionary, altura: float) -> Node3D:
 	var alto := altura * float(sx["altura"])
 	var n := Tripo.personagem(parent, String(sx["arquivo"]), alto)
 	n.set_meta("personagem", codigo(d))
+	n.set_meta("corpo", String(sx["arquivo"]))
 	var mi := _malha(n)
 	if mi != null:
 		var tex_path := "%stripo/peles/%s_%s.jpg" % [Tripo.RAIZ, sx["arquivo"], d["pele"]]
@@ -124,7 +128,7 @@ static func montar(parent: Node3D, d: Dictionary, altura: float) -> Node3D:
 			m.albedo_texture = load(tex_path)
 	var cab := String(d["cabelo"])
 	if cab != "" and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + cab + ".glb"):
-		_por_cabelo(n, parent, cab, CORES_CABELO[d["cor"]]["cor"], alto)
+		_por_cabelo(n, parent, cab, CORES_CABELO[d["cor"]]["cor"], alto, sx)
 	return n
 
 
@@ -136,7 +140,8 @@ static func _malha(n: Node) -> MeshInstance3D:
 
 ## Prende o cabelo no osso da cabeça: monta na pose de descanso, no lugar certo em volta da cabeça, e passa
 ## para dentro de um BoneAttachment3D mantendo a posição (assim ele segue a cabeça nas animações).
-static func _por_cabelo(n: Node3D, parent: Node3D, cab: String, cor: Color, alto: float) -> void:
+static func _por_cabelo(n: Node3D, parent: Node3D, cab: String, cor: Color, alto: float, sx: Dictionary = {}) -> void:
+	var cabeca: Vector3 = sx.get("cabeca", Vector3.ONE)
 	var skel: Skeleton3D = null
 	for s in n.find_children("*", "Skeleton3D", true, false):
 		skel = s
@@ -154,7 +159,9 @@ static func _por_cabelo(n: Node3D, parent: Node3D, cab: String, cor: Color, alto
 	# a peça vem com a maior medida = 1, base em y = 0 e centrada: a escala é o tamanho em metros
 	var obj: Node3D = load(Tripo.RAIZ + "tripo/" + cab + ".glb").instantiate()
 	h.add_child(obj)
-	obj.scale = Vector3.ONE * tam
+	if absf(float(c["giro"])) == 90.0:
+		cabeca = Vector3(cabeca.z, cabeca.y, cabeca.x)  # peça deitada de lado no kit: o fundo dela é o x
+	obj.scale = cabeca * tam
 	for mi in obj.find_children("*", "MeshInstance3D", true, false):
 		var base := (mi as MeshInstance3D).get_active_material(0) as StandardMaterial3D
 		if base != null:
@@ -163,7 +170,7 @@ static func _por_cabelo(n: Node3D, parent: Node3D, cab: String, cor: Color, alto
 			m.roughness = 0.85
 			m.albedo_color = cor
 			(mi as MeshInstance3D).material_override = m
-	var alt_peca: float = _altura_peca(obj) * tam
+	var alt_peca: float = _altura_peca(obj) * tam * cabeca.y
 	# cabeça: centro (x, z) pelo osso, topo pela altura do personagem; frente = +Z do arquivo do Tripo
 	var glob_osso := skel.global_transform * skel.get_bone_global_rest(osso)
 	var frente := n.global_transform.basis.z
@@ -174,8 +181,8 @@ static func _por_cabelo(n: Node3D, parent: Node3D, cab: String, cor: Color, alto
 	var giro := atan2(frente.x, frente.z) + deg_to_rad(float(c["giro"]))
 	var base_y := topo + 0.012 * k - alt_peca
 	if c.has("olho"):
-		base_y = parent.global_position.y + alto * OLHOS * parent.global_transform.basis.get_scale().y - float(c["olho"]) * alt_peca
-	var desejado := Transform3D(Basis(Vector3.UP, giro), Vector3(centro.x, base_y + float(c["dy"]) * k, centro.z) + frente * (FRENTE_CABECA + float(c["dz"])) * k)
+		base_y = parent.global_position.y + alto * float(sx.get("olhos", OLHOS)) * parent.global_transform.basis.get_scale().y - float(c["olho"]) * alt_peca
+	var desejado := Transform3D(Basis(Vector3.UP, giro), Vector3(centro.x, base_y + float(c["dy"]) * k, centro.z) + frente * (FRENTE_CABECA + float(c["dz"]) + float(sx.get("frente_" + String(c["k"]), 0.0))) * k)
 	var anexo := BoneAttachment3D.new()
 	anexo.bone_name = "mixamorig_Head"
 	skel.add_child(anexo)
