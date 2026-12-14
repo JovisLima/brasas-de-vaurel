@@ -32,6 +32,11 @@ const MODELOS := {
 	"arauto": ["Demon", "Demon", 1.8, 1.62, Color(0.95, 0.6, 0.4)],
 	"silencio": ["Dragon", "", 1.9, 3.3, Color(0.1, 0.1, 0.13)],
 	"guardiao": ["Bat", "Bat", 1.4, 1.75, Color(0.7, 0.55, 0.9)],
+	"besouro_raiz": ["Bat", "Bat", 1.4, 1.75, Color(0.55, 0.45, 0.3)],
+	"escoria": ["Yeti", "Yeti", 1.5, 1.67, Color(0.3, 0.25, 0.22)],
+	"escorpiao_sal": ["Bat", "Bat", 1.3, 1.75, Color(0.8, 0.85, 0.95)],
+	"sapo_badalo": ["Bat", "Bat", 1.5, 1.75, Color(0.45, 0.55, 0.35)],
+	"capitao": ["Yeti", "Yeti", 1.9, 1.67, Color(0.5, 0.55, 0.65)],
 	"vulto": ["Ghost", "Ghost", 1.6, 1.4, Color(0.35, 0.3, 0.5)],
 	"asa": ["Bat", "Bat", 0.9, 1.75, Color(0.45, 0.42, 0.42)],
 	"eco": ["Yeti", "Yeti", 1.8, 1.67, Color(0.68, 0.6, 0.5)],
@@ -62,6 +67,13 @@ const KINDS := {
 	"lodinho": {"vida": 70.0, "vel": Vector2(3.0, 3.6), "dano": 7.0, "alcance": 1.1, "raio": 0.55, "intervalo": 1.0, "preparo": 0.2, "aggro": 9.0, "escala": 0.8, "cor": Color(0.3, 0.26, 0.16), "brasa": 1},
 	# Guardião da Fenda: chefe menor das masmorras na névoa (ver masmorra.gd)
 	"guardiao": {"vida": 650.0, "vel": Vector2(3.0, 3.4), "dano": 22.0, "alcance": 2.0, "raio": 1.2, "intervalo": 1.6, "preparo": 0.5, "aggro": 14.0, "escala": 2.2, "cor": Color(0.3, 0.22, 0.4), "brasa": 10},
+	# chefes da Fenda nas outras terras (o Guardião fica na Terra do Sino): mesma força, jeitos diferentes
+	"besouro_raiz": {"vida": 760.0, "vel": Vector2(2.6, 3.0), "dano": 20.0, "alcance": 2.0, "raio": 1.3, "intervalo": 1.7, "preparo": 0.55, "aggro": 14.0, "escala": 2.1, "cor": Color(0.35, 0.28, 0.2), "brasa": 10},
+	"escoria": {"vida": 680.0, "vel": Vector2(2.6, 3.0), "dano": 26.0, "alcance": 2.1, "raio": 1.3, "intervalo": 1.8, "preparo": 0.6, "aggro": 14.0, "escala": 2.0, "cor": Color(0.2, 0.15, 0.12), "brasa": 10},
+	"escorpiao_sal": {"vida": 600.0, "vel": Vector2(3.4, 3.8), "dano": 20.0, "alcance": 2.0, "raio": 1.2, "intervalo": 1.3, "preparo": 0.4, "aggro": 14.0, "escala": 2.0, "cor": Color(0.75, 0.8, 0.9), "brasa": 10},
+	"sapo_badalo": {"vida": 700.0, "vel": Vector2(2.8, 3.2), "dano": 22.0, "alcance": 2.2, "raio": 1.4, "intervalo": 1.7, "preparo": 0.5, "aggro": 14.0, "escala": 1.8, "cor": Color(0.35, 0.42, 0.28), "brasa": 10},
+	# Capitão do acampamento: o elite de todo acampamento (panela na cabeça, tábua no peito)
+	"capitao": {"vida": 520.0, "vel": Vector2(2.4, 2.8), "dano": 30.0, "alcance": 1.9, "raio": 1.1, "intervalo": 1.5, "preparo": 0.5, "aggro": 9.0, "escala": 1.45, "cor": Color(0.4, 0.45, 0.55), "brasa": 10},
 	# colossos (chefes): ver boss.gd
 	"carapacu": {"vida": 1500.0, "vel": Vector2(1.7, 1.7), "dano": 45.0, "alcance": 2.2, "raio": 2.0, "intervalo": 2.6, "preparo": 0.8, "aggro": 5.0, "escala": 3.0, "cor": Color(0.33, 0.27, 0.2), "brasa": 12, "chefe": true},
 	"mae_lodo": {"vida": 1300.0, "vel": Vector2(1.5, 1.5), "dano": 30.0, "alcance": 2.0, "raio": 2.2, "intervalo": 2.2, "preparo": 0.6, "aggro": 5.0, "escala": 3.2, "cor": Color(0.32, 0.27, 0.15), "brasa": 14, "chefe": true},
@@ -73,7 +85,7 @@ const KINDS := {
 	"javali": {"vida": 90.0, "vel": Vector2(3.6, 4.2), "dano": 11.0, "alcance": 1.2, "raio": 0.7, "intervalo": 1.3, "preparo": 0.3, "aggro": 0.0, "escala": 1.0, "cor": Color(0.4, 0.28, 0.2), "brasa": 0, "bicho": "revida", "drop": {"couro": 2, "carne": 1}},
 	"lhama": {"vida": 55.0, "vel": Vector2(3.0, 3.6), "dano": 0.0, "alcance": 1.0, "raio": 0.7, "intervalo": 2.0, "preparo": 0.3, "aggro": 0.0, "escala": 1.0, "cor": Color(0.5, 0.36, 0.26), "brasa": 0, "bicho": "foge", "drop": {"pele_neve": 2, "carne": 1}},
 	"lobo": {"vida": 70.0, "vel": Vector2(4.6, 5.2), "dano": 10.0, "alcance": 1.2, "raio": 0.6, "intervalo": 1.1, "preparo": 0.2, "aggro": 13.0, "escala": 1.0, "cor": Color(0.75, 0.76, 0.8), "brasa": 0, "bicho": "lobo", "drop": {"couro": 1, "carne": 1}},
-	"urso_cinza": {"vida": 240.0, "vel": Vector2(2.8, 3.2), "dano": 24.0, "alcance": 1.7, "raio": 1.0, "intervalo": 1.6, "preparo": 0.45, "aggro": 0.0, "escala": 1.3, "cor": Color(0.3, 0.28, 0.28), "brasa": 0, "bicho": "revida", "drop": {"carne": 3, "enxofre": 1}},
+	"urso_cinza": {"vida": 240.0, "vel": Vector2(2.4, 2.8), "dano": 24.0, "alcance": 1.7, "raio": 1.0, "intervalo": 1.6, "preparo": 0.45, "aggro": 0.0, "escala": 1.3, "cor": Color(0.3, 0.28, 0.28), "brasa": 0, "bicho": "revida", "drop": {"carne": 3, "enxofre": 1}},
 	# guardião da Arena da Terra do Sino (ver exploracao.gd)
 	"sentinela": {"vida": 1400.0, "vel": Vector2(1.9, 1.9), "dano": 32.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.2, "preparo": 0.6, "aggro": 6.0, "escala": 2.8, "cor": Color(0.45, 0.4, 0.34), "brasa": 14, "chefe": true},
 	"arauto": {"vida": 2000.0, "vel": Vector2(1.9, 1.9), "dano": 50.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.0, "cor": Color(0.5, 0.3, 0.18), "brasa": 18, "chefe": true},
@@ -590,7 +602,8 @@ func _portao_no_caminho(onde: Vector3, alvo: Node3D) -> Node3D:
 	if _dentro_da_vila(global_position) == _dentro_da_vila(onde):
 		return alvo
 	var g = _portao_perto()
-	if g != null and not g.caido():
+	# portão aberto: passa direto (os Enfumados entram); fechado: bate nele
+	if g != null and not g.caido() and g.get("aberto") != true:
 		return g
 	return alvo
 
@@ -798,7 +811,9 @@ var _barra: MeshInstance3D
 var _barra_t := 0.0
 
 
-## Contorno escuro para o inimigo não sumir no chão (os colossos têm contorno mais grosso).
+## Casco do clarão do acerto (os colossos têm casco mais grosso). Parado, espessura CONTORNO_REPOUSO
+## (zero: o estilo pictórico não usa contorno de desenho animado).
+const CONTORNO_REPOUSO := 0.0
 var _contorno: ShaderMaterial
 var _contorno_cor := Color.BLACK
 var _clarao_tw: Tween
@@ -818,14 +833,15 @@ func _clarao(forte: bool) -> void:
 	_clarao_tw.tween_callback(func():
 		if _contorno != null:
 			_contorno.set_shader_parameter("cor", _contorno_cor)
-			_contorno.set_shader_parameter("espessura", base_esp))
+			_contorno.set_shader_parameter("espessura", CONTORNO_REPOUSO))
 
 
 func _realcar() -> void:
 	if not is_inside_tree() or kind == "boneco":
 		return
 	var cor := Color(0.06, 0.03, 0.05) if bicho == "" else Color(0.12, 0.1, 0.08)
-	_contorno = Util.realcar(visual, cor, 0.05 if is_colossus else 0.022)
+	# estilo pictórico: sem linha escura em volta parado; o casco só aparece no clarão do acerto
+	_contorno = Util.realcar(visual, cor, CONTORNO_REPOUSO)
 	_contorno_cor = cor
 
 
@@ -846,8 +862,8 @@ func _mostrar_barra() -> void:
 		_barra.position = Vector3(0, 2.15 * s + 0.25, 0)
 		_barra.scale = Vector3.ONE * clampf(0.7 + 0.25 * s, 0.8, 1.4)
 	_barra.visible = true
-	_barra.set_instance_shader_parameter("cheio", clampf(health / maxf(max_health, 1.0), 0.0, 1.0))
-	_barra.set_instance_shader_parameter("alfa", 1.0)
+	(_barra.material_override as ShaderMaterial).set_shader_parameter("cheio", clampf(health / maxf(max_health, 1.0), 0.0, 1.0))
+	(_barra.material_override as ShaderMaterial).set_shader_parameter("alfa", 1.0)
 	_barra_t = 3.5
 
 
@@ -855,9 +871,9 @@ func _tempo_barra(delta: float) -> void:
 	if _barra == null or not _barra.visible:
 		return
 	_barra_t -= delta
-	_barra.set_instance_shader_parameter("cheio", clampf(health / maxf(max_health, 1.0), 0.0, 1.0))
+	(_barra.material_override as ShaderMaterial).set_shader_parameter("cheio", clampf(health / maxf(max_health, 1.0), 0.0, 1.0))
 	if _barra_t < 0.5:
-		_barra.set_instance_shader_parameter("alfa", maxf(_barra_t / 0.5, 0.0))
+		(_barra.material_override as ShaderMaterial).set_shader_parameter("alfa", maxf(_barra_t / 0.5, 0.0))
 	if _barra_t <= 0.0 or health <= 0.0:
 		_barra.visible = false
 
@@ -900,7 +916,7 @@ func take_hit(amount: float, from: Node3D) -> void:
 		var away := global_position - from.global_position
 		away.y = 0.0
 		if away.length() > 0.01:
-			knockback = away.normalized() * (4.0 if kind == "bruto" or kind == "bruto_elite" else 8.0)
+			knockback = away.normalized() * (4.0 if kind in Combate.PESADOS else 8.0)
 		if "health" in from and not (is_guard and from.is_in_group("village")):
 			target = from
 			retarget_cd = 1.5
@@ -946,8 +962,10 @@ func voz() -> String:
 	if is_colossus:
 		return "sombra" if kind == "silencio" else "colosso"
 	match kind:
-		"bruto", "bruto_elite":
+		"bruto", "bruto_elite", "capitao", "escoria", "besouro_raiz":
 			return "bruto"
+		"sapo_badalo":
+			return "lodo"
 		"cuspidor":
 			return "lodo"
 		"pavio":

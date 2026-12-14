@@ -86,6 +86,8 @@ static func material_trilha() -> StandardMaterial3D:
 	_trilha.uv1_world_triplanar = true
 	_trilha.uv1_scale = Vector3.ONE / 7.0
 	_trilha.roughness = 0.95
+	_trilha.metallic_specular = 0.1
+	_trilha.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
 	_trilha.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_trilha.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return _trilha
@@ -121,6 +123,8 @@ static func material_paredao() -> StandardMaterial3D:
 	_paredao.uv1_world_triplanar = true
 	_paredao.uv1_scale = Vector3.ONE / 14.0
 	_paredao.roughness = 1.0
+	_paredao.metallic_specular = 0.08
+	_paredao.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
 	_paredao.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _paredao
 
