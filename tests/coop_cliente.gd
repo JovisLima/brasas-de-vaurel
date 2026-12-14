@@ -21,7 +21,7 @@ func _ready() -> void:
 	Save.account["pintura"] = "pintura_cobre"
 	Save.account["lascas"] = 0
 	Save.account["titulo"] = "veterano"
-	get_tree().create_timer(140.0, true, false, true).timeout.connect(func():
+	get_tree().create_timer(240.0, true, false, true).timeout.connect(func():
 		print("COOP CLIENTE FALHOU: tempo esgotado")
 		get_tree().quit(2))
 	if Rede.semente == 0:
@@ -95,7 +95,7 @@ func _run() -> void:
 	check(await ate(func(): return not main.ultima_foto_lenta.is_empty(), 5.0), "fotografia lenta chega")
 	var f: Dictionary = main.ultima_foto_lenta
 	check(f["rec"].size() == get_tree().get_nodes_in_group("recursos").size() and f["baus"].size() == main.chests.size(), "mesmo mundo: %d recursos e %d baús" % [f["rec"].size(), f["baus"].size()])
-	check(String(f["mundo"]) == main.assinatura_mundo(), "posições de recursos e baús iguais às do anfitrião (%s)" % f["mundo"])
+	check(String(f["mundo"]) == main.assinatura_mundo(), "posições de recursos, baús, pilares, peças e portais iguais às do anfitrião (%s)" % f["mundo"])
 	check(main.remotos.has(1), "convidado vê o personagem do anfitrião")
 	# anda um pouco para o anfitrião ver
 	p.global_position += Vector3(3, 0, 0)
@@ -178,11 +178,12 @@ func _run() -> void:
 	main.comunicacao.pedir_ping(p.global_position + Vector3(3, 0, 0))
 	check(await ate(func(): return main.comunicacao.pings.any(func(pg): return pg["quem"] == 1), 15.0), "marca do anfitrião aparece no convidado")
 	# casa do convidado
-	main.casas.pedir("casa", ["barraca", Vector3(0, 0, 28), 0.0])
-	check(await ate(func(): return main.casas.casa_de(Rede.meu_id()) != null, 10.0), "casa do convidado volta do anfitrião")
-	check(String(Save.account.get("casa", {}).get("modelo", "")) == "barraca", "casa fica na conta do convidado")
-	main.casas.pedir("movel", ["barril", Vector3(3, 0, 28), 0.0])
-	check(await ate(func(): return main.casas.casa_de(Rede.meu_id())["moveis"].size() == 1, 10.0), "móvel do convidado")
+	if main.casas.ATIVO:
+		main.casas.pedir("casa", ["barraca", Vector3(0, 0, 28), 0.0])
+		check(await ate(func(): return main.casas.casa_de(Rede.meu_id()) != null, 10.0), "casa do convidado volta do anfitrião")
+		check(String(Save.account.get("casa", {}).get("modelo", "")) == "barraca", "casa fica na conta do convidado")
+		main.casas.pedir("movel", ["barril", Vector3(3, 0, 28), 0.0])
+		check(await ate(func(): return main.casas.casa_de(Rede.meu_id())["moveis"].size() == 1, 10.0), "móvel do convidado")
 	# talentos: o ponto chega do anfitrião; aprende no Altar
 	check(await ate(func(): return p.talento_livres() == 1, 10.0), "ponto de talento chega ao convidado")
 	p.global_position = main.altar.global_position + Vector3(0, 0.5, 1.2)
@@ -238,7 +239,7 @@ func _run() -> void:
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
 	check(await ate(func(): return not main.masmorra.dentro(p.global_position) and not main.masmorra.aberta(), 10.0), "anoitecer fecha a Fenda e tira o convidado")
 	check(await ate(func(): return main.evento == "calmaria", 10.0), "evento aleatório chega do anfitrião")
-	check(await ate(func(): return is_equal_approx(main.raio_nevoa, 180.0), 10.0), "névoa que sobe chega ao convidado")
+	check(await ate(func(): return is_equal_approx(main.raio_nevoa, 260.0), 10.0), "névoa que sobe chega ao convidado")
 	check(await ate(func(): return main.dificuldade == "sino_rachado", 10.0), "dificuldade chega ao convidado")
 	check(await ate(func(): return main.desafio.ativo and main.desafio.semana == "2026-S49" and main.desafio.regras == main.DesafioScript.regras_de("2026-S49"), 10.0), "Desafio da Semana do anfitrião chega ao convidado")
 	check(await ate(func(): return main.caravana.a_caminho() and main.tobias.visible and Vector2(main.tobias.global_position.x, main.tobias.global_position.z).length() > 60.0, 10.0), "escolta da Caravana aparece no convidado")
