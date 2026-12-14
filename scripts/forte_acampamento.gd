@@ -137,6 +137,69 @@ static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumbe
 		_lanterna(ln, "LuzLanterna%d" % ti)
 		ti += 1
 
+	# --- fogueira de pedra com tripé, bancos de pedra, brasa e faíscas ---
+	var f := _peca(main, raiz, "acf_fogueira", Vector3.ZERO, rng.randf() * TAU, true, 0.03)
+	_fogo(raiz, f, Vector3(0, 0.25, 0), 1.25, LUZ_FOGUEIRA, "LuzFogueira")
+	_faiscas(f, Vector3(0, 0.6, 0))
+	var c := CylinderShape3D.new()
+	c.radius = 0.95
+	c.height = 0.8
+	var cc := CollisionShape3D.new()
+	cc.name = "Fogueira"
+	cc.shape = c
+	corpo.add_child(cc)
+	cc.position = Vector3(0, f.position.y + 0.4, 0)
+	var bancos := ["acf_banco_pedra", "acf_laje_b", "acf_banco_pedra_b", "acf_laje"]
+	for i in bancos.size():
+		var a := TAU * i / bancos.size() + 0.4
+		var bp := Vector3(cos(a), 0, sin(a)) * 2.5
+		_peca(main, raiz, bancos[i], bp, _giro_para_dentro(a) + PI / 2.0)
+
+	# --- tendas de lona e couro remendado (mais quanto maior o forte) ---
+	var n_tendas := n_tam + 1
+	for i in n_tendas:
+		var a := 2.35 + 1.6 * (i + 0.5) / n_tendas
+		var tp := Vector3(cos(a), 0, sin(a)) * (raio - 4.3)
+		_peca(main, raiz, "acf_tenda", tp, _giro_para_dentro(a), true).scale = Vector3.ONE * (0.85 if i % 2 == 1 else 0.95)
+		# área de descanso na frente da tenda: esteira de couro e saco de dormir enrolado
+		var dp := tp + Vector3(-cos(a), 0, -sin(a)) * 2.7 + Vector3(-sin(a), 0, cos(a)) * (1.3 if i % 2 == 0 else -1.3)
+		_descanso(main, raiz, dp, _giro_para_dentro(a) + rng.randf_range(-0.4, 0.4), rng)
+
+	# --- área da forja: abrigo coberto com fole, bigorna, bancada, rack de armas e banco ---
+	var af := 1.65
+	var pf := Vector3(cos(af), 0, sin(af)) * (raio - 3.6)
+	var gf := _giro_para_dentro(af)
+	_peca(main, raiz, "acf_forja", pf, gf, true)
+	var frente := Vector3(-cos(af), 0, -sin(af))
+	var lado_f := Vector3(-sin(af), 0, cos(af))
+	_peca(main, raiz, "acf_bigorna", pf + frente * 2.3 - lado_f * 0.8, gf)
+	_peca(main, raiz, "acf_bancada", pf + frente * 2.2 + lado_f * 1.5, gf)
+	_peca(main, raiz, "acf_rack_armas", pf + lado_f * 3.2 + frente * 0.6, gf - PI / 2.0)
+	_peca(main, raiz, "acf_banco", pf + frente * 3.6 + lado_f * 0.4, gf + 0.2)
+	# brasa da forja
+	var forja_fogo := Node3D.new()
+	raiz.add_child(forja_fogo)
+	forja_fogo.position = pf + lado_f * -1.3 + frente * 0.2
+	forja_fogo.position.y = _y(main, raiz, forja_fogo.position) + 0.85
+	Fx.fogo(forja_fogo, Vector3.ZERO, 0.45, false)
+
+	# --- abrigo de suprimentos do outro lado: caixas, barris, fardos e cavalete ---
+	var aa := -1.65
+	var pa := Vector3(cos(aa), 0, sin(aa)) * (raio - 3.4)
+	var ga := _giro_para_dentro(aa)
+	_peca(main, raiz, "acf_abrigo", pa, ga, true)
+	var frente_a := Vector3(-cos(aa), 0, -sin(aa))
+	var lado_a := Vector3(-sin(aa), 0, cos(aa))
+	_peca(main, raiz, "acf_suprimentos", pa + frente_a * 2.6 + lado_a * 1.6, ga + 0.4)
+	_peca(main, raiz, "acf_cavalete", pa + frente_a * 2.4 - lado_a * 2.0, ga)
+	if n_tam >= 2:
+		_peca(main, raiz, "acf_suprimentos", Vector3(cos(0.5), 0, sin(0.5)) * (raio - 2.4), _giro_para_dentro(0.5))
+	_peca(main, raiz, "acf_toras", Vector3(cos(-2.3), 0, sin(-2.3)) * (raio - 2.0), _giro_para_dentro(-2.3) + PI / 2.0)
+
+	# --- o totem da terra guarda a entrada, por dentro ---
+	var tot := Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(raio - 3.4, 0, -3.6), g, 2500)
+	tot.position.y = _y(main, raiz, tot.position) - AFUNDA
+
 ## Põe a peça `nome` (em metros, base em y = 0) em `pos` (local da raiz), no chão, com o shader fosco.
 ## As grandes afundam AFUNDA; as miúdas (bancos, lajes, caixas) só um pouco, ou somem no chão.
 static func _peca(main, raiz: Node3D, nome: String, pos: Vector3, giro: float, grande: bool = false, afunda: float = -1.0) -> Node3D:
@@ -161,6 +224,43 @@ static func _peca(main, raiz: Node3D, nome: String, pos: Vector3, giro: float, g
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.add_to_group("miudos")
 	return h
+
+
+## Esteira de couro no chão e saco de dormir enrolado em cima (feitos aqui: o kit não tem).
+static func _descanso(main, raiz: Node3D, pos: Vector3, giro: float, rng: RandomNumberGenerator) -> void:
+	var no := Node3D.new()
+	no.name = "Descanso"
+	raiz.add_child(no)
+	no.position = Vector3(pos.x, _y(main, raiz, pos) + 0.02, pos.z)
+	no.rotation.y = giro
+	var couro := StandardMaterial3D.new()
+	couro.albedo_color = Color(0.45, 0.3, 0.2).lerp(Color(0.55, 0.45, 0.32), rng.randf())
+	couro.roughness = 0.92
+	couro.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	var esteira := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.9, 0.04, 1.9)
+	esteira.mesh = bm
+	esteira.material_override = couro
+	esteira.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	no.add_child(esteira)
+	var la := StandardMaterial3D.new()
+	la.albedo_color = Color(0.62, 0.5, 0.36).lerp(Color(0.4, 0.42, 0.35), rng.randf())
+	la.roughness = 0.95
+	la.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	var saco := MeshInstance3D.new()
+	var cm := CapsuleMesh.new()
+	cm.radius = 0.2
+	cm.height = 0.85
+	saco.mesh = cm
+	saco.material_override = la
+	saco.rotation.z = PI / 2.0
+	saco.position = Vector3(0, 0.2, -0.6)
+	saco.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	no.add_child(saco)
+	for n in [esteira, saco]:
+		(n as GeometryInstance3D).visibility_range_end = LONGE_MIUDO
+		(n as Node).add_to_group("miudos")
 
 
 ## Altura do chão no ponto local `pos` da raiz, em coordenadas da raiz.
@@ -216,3 +316,52 @@ static func _lanterna(no: Node3D, nome: String) -> void:
 	l.shadow_enabled = false
 	l.set_script(preload("res://scripts/luz_fogo.gd"))
 	no.add_child(l)
+
+
+## Faíscas sutis subindo da fogueira.
+static func _faiscas(peca: Node3D, ofs: Vector3) -> void:
+	var p := CPUParticles3D.new()
+	p.name = "Faiscas"
+	p.amount = 22
+	p.lifetime = 1.8
+	p.position = ofs
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.35
+	p.direction = Vector3.UP
+	p.spread = 18.0
+	p.initial_velocity_min = 1.0
+	p.initial_velocity_max = 2.2
+	p.gravity = Vector3(0, 0.4, 0)
+	p.damping_min = 0.4
+	p.damping_max = 0.8
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.0
+	var q := QuadMesh.new()
+	q.size = Vector2(0.06, 0.06)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(1.0, 0.65, 0.25)
+	# ponto redondo e macio (sem textura sai um quadradinho)
+	var gt := GradientTexture2D.new()
+	gt.width = 32
+	gt.height = 32
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	var gr := Gradient.new()
+	gr.set_color(0, Color(1, 1, 1, 1))
+	gr.set_color(1, Color(1, 1, 1, 0))
+	gt.gradient = gr
+	m.albedo_texture = gt
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	q.material = m
+	p.mesh = q
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1.0, 0.8, 0.4, 1.0))
+	ramp.set_color(1, Color(1.0, 0.3, 0.05, 0.0))
+	p.color_ramp = ramp
+	p.visibility_range_end = LONGE_MIUDO
+	peca.add_child(p)
