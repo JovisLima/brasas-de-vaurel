@@ -75,6 +75,9 @@ var carga_fx: CPUParticles3D
 ## Banquete da Fogueira da Vila (ver pesca.gd): receita e segundos restantes.
 var refeicao := ""
 var refeicao_left := 0.0
+## Talentos: pontos ganhos nesta temporada e o caminho e nível escolhidos em cada ofício ({ofício: [caminho, nível]}).
+var talento_pontos := 0
+var talentos := {}
 ## Em cima da montaria (o anfitrião decide; no convidado chega pela rede).
 var montado := false
 ## Dia em que a Voz do Poço abençoou (vale até o amanhecer seguinte).
@@ -128,10 +131,13 @@ func apply_loadout(full_heal: bool = false) -> void:
 		max_health *= 1.2
 	if refeicao == "torta":
 		max_health *= 1.25
-	speed_mult = float(of["vel"])
-	defense = float(armor["defesa"])
+	if main != null and main.casas != null:
+		max_health *= 1.0 + main.casas.bonus_vida(peer_id if remoto else Rede.meu_id())
+	speed_mult = float(of["vel"]) * (1.0 + talento("vel") + main.resgates.bonus_vel())
+	defense = float(armor["defesa"]) + talento("defesa")
+	max_health *= 1.0 + talento("vida") + main.resgates.bonus_vida()
 	health = max_health * ratio
-	gather = int(Game.WEAPONS[weapon_id]["coleta"])
+	gather = int(Game.WEAPONS[weapon_id]["coleta"]) + int(talento("coleta"))
 
 	var sash_mat := sash.material_override as StandardMaterial3D
 	sash_mat.albedo_color = of["cor"]
@@ -340,6 +346,8 @@ func _interagir() -> void:
 	# a pesca roda aqui mesmo (no convidado também)
 	if main.pesca.quer_interagir(self):
 		return
+	if main.casas.quer_interagir(self):
+		return
 	if Rede.cliente():
 		# o Espelho d'Água é da conta de cada um: abre aqui mesmo
 		if main.preparo and is_instance_valid(main.espelho) and Util.flat_dist(global_position, main.espelho.global_position) < 2.6 + 1.2:
@@ -539,7 +547,36 @@ func damage_mult() -> float:
 		m *= 1.15
 	if refeicao == "espeto":
 		m *= 1.2
+	m *= 1.0 + talento("dano")
 	return m
+
+
+## Soma de um efeito dos talentos do ofício atual.
+func talento(chave: String) -> float:
+	var t: Array = talentos.get(oficio, ["", 0])
+	if String(t[0]) == "" or not Game.TALENTOS.has(oficio):
+		return 0.0
+	var soma := 0.0
+	var niveis: Array = Game.TALENTOS[oficio][t[0]]["niveis"]
+	for i in mini(int(t[1]), niveis.size()):
+		soma += float(niveis[i]["mods"].get(chave, 0.0))
+	return soma
+
+
+func talento_gastos() -> int:
+	var n := 0
+	for o in talentos:
+		var nv := int(talentos[o][1])
+		n += nv * (nv + 1) / 2  # níveis custam 1, 2 e 3 pontos
+	return n
+
+
+func talento_livres() -> int:
+	return talento_pontos - talento_gastos()
+
+
+func recarga_habilidade() -> float:
+	return float(Game.OFICIOS[oficio]["recarga"]) * maxf(0.3, 1.0 + talento("recarga"))
 
 
 func skill_ready() -> bool:
@@ -557,11 +594,11 @@ func _use_skill() -> void:
 			if not is_instance_valid(mist_trail):
 				mist_trail = Fx.embers(self, Vector3(0, 0.1, 0), 0.4, 20)
 			mist_trail.emitting = true
-		skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+		skill_cd = recarga_habilidade()
 		Rede.acao.rpc_id(1, "habilidade", [])
 		return
 	if oficio == "fundidor":
-		skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+		skill_cd = recarga_habilidade()
 		Util.ring(main, global_position, Color(1.0, 0.6, 0.25), SHOCK_RADIUS)
 		Fx.play("habilidade")
 		Fx.shake(0.4)
@@ -573,11 +610,11 @@ func _use_skill() -> void:
 				e.stun(SHOCK_STUN, "fundidor")
 	elif oficio == "armadilheiro":
 		if main.try_build("armadilha", global_position + facing * 1.8, facing, self, true):
-			skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+			skill_cd = recarga_habilidade()
 	elif oficio == "batedor":
 		_sling()
 	elif oficio == "curandeira":
-		skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+		skill_cd = recarga_habilidade()
 		var circle = SaltCircle.new()
 		circle.main = main
 		circle.radius = SALT_RADIUS
@@ -586,14 +623,14 @@ func _use_skill() -> void:
 		circle.global_position = Vector3(global_position.x, 0.02, global_position.z)
 		Fx.play("sal")
 	elif oficio == "andarilho":
-		skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+		skill_cd = recarga_habilidade()
 		mist_left = MIST_TIME
 		if not is_instance_valid(mist_trail):
 			mist_trail = Fx.embers(self, Vector3(0, 0.1, 0), 0.4, 20)
 		mist_trail.emitting = true
 		Fx.play("golpe", 0.0, 0.0)
 	elif oficio == "sineiro":
-		skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+		skill_cd = recarga_habilidade()
 		Fx.play("sino", 0.0, 0.05)
 		Util.ring(main, global_position, Color(1.0, 0.75, 0.3), BELL_RADIUS)
 		for p in get_tree().get_nodes_in_group("players"):
@@ -621,7 +658,7 @@ func _sling() -> void:
 	if best == null:
 		main.hud.toast("Nenhum Enfumado na sua frente.")
 		return
-	skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+	skill_cd = recarga_habilidade()
 	Fx.play("golpe", 0.0, 0.0)
 	var stone := Util.mesh(main, Util.sphere(0.15), Color(0.6, 0.6, 0.62), Vector3.ZERO)
 	stone.global_position = global_position + Vector3(0, 1.3, 0)

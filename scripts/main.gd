@@ -11,6 +11,8 @@ const MasmorraScript = preload("res://scripts/masmorra.gd")
 const PescaScript = preload("res://scripts/pesca.gd")
 const DesafioScript = preload("res://scripts/desafio.gd")
 const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
+const CasasScript = preload("res://scripts/casas.gd")
+const ResgatesScript = preload("res://scripts/resgates.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const ResourceScript = preload("res://scripts/resource_node.gd")
 const BellScript = preload("res://scripts/bell.gd")
@@ -117,6 +119,9 @@ var pesca
 var desafio
 ## Emotes e marcas no mapa.
 var comunicacao
+## Casas dos jogadores (móveis e baú pessoal).
+var casas
+var resgates
 ## Combos entre ofícios feitos nesta partida.
 var combos_feitos := 0
 ## Névoa que Sobe: tudo além deste raio (a partir do centro da vila) foi engolido pela névoa.
@@ -295,6 +300,12 @@ func _ready() -> void:
 	pesca = PescaScript.new()
 	pesca.main = self
 	add_child(pesca)
+	casas = CasasScript.new()
+	casas.main = self
+	add_child(casas)
+	resgates = ResgatesScript.new()
+	resgates.main = self
+	add_child(resgates)
 	comunicacao = ComunicacaoScript.new()
 	comunicacao.main = self
 	add_child(comunicacao)
@@ -316,6 +327,9 @@ func _ready() -> void:
 	add_child(player)
 	player.spawn_point = Vector3(0, 1, 6)
 	player.global_position = player.spawn_point
+	if casas.casa_de(1) != null and not Rede.cliente():
+		casas._mudou(1)
+		player.global_position = Vector3(0, 1, 6)
 
 	camera = Camera3D.new()
 	camera.fov = 50.0
@@ -826,6 +840,7 @@ func _start_night() -> void:
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
 	var engolidas := avancar_nevoa(raio_nevoa_no_dia(day + 1))
+	resgates.sumir()
 	_sortear_evento("noite")
 	match evento:
 		"mare":
@@ -859,6 +874,7 @@ func _start_day() -> void:
 		v.levantar()
 	_populate_camps()
 	masmorra.sortear()
+	resgates.sortear()
 	_sortear_evento("dia")
 	_update_caravan()
 	if not desafio.ativo:
@@ -870,6 +886,8 @@ func _start_day() -> void:
 		extra = "A névoa está inquieta. Amanhã vem algo grande."
 	if evento != "":
 		extra = texto_evento() + "\n" + extra
+	if day > 1:
+		dar_ponto_talento()
 	hud.show_message("Dia %d de %d\n%s" % [day, FINAL_NIGHT, extra], 6.0 if evento != "" else 4.0)
 
 
@@ -1045,6 +1063,7 @@ func _on_enemy_died(e) -> void:
 		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo.%s%s" % [gained, _texto_novo_titulo(nv0), _fim_desafio(true)], 0.0)
 		return
 	Game.fragments += 1
+	dar_ponto_talento()
 	var reward: Array = BOSS_REWARDS[e.kind]
 	if reward[0] != "":
 		Game.unlocks[reward[0]] = true
@@ -1253,6 +1272,7 @@ func _nearest_station(who) -> Node3D:
 	for d in get_tree().get_nodes_in_group("armas_caidas"):
 		stations.append(d)
 	stations.append_array(masmorra.estacoes())
+	stations.append_array(resgates.estacoes())
 	stations.append(pesca.fogueira)
 	if who == player:
 		stations.append_array(pesca.pontos)
@@ -1317,6 +1337,8 @@ func interact(who) -> void:
 			hud.toast(msg)
 		else:
 			_open_bell()
+	elif resgates.eh_estacao(st):
+		resgates.interagir(who, st)
 	elif st != null and st.is_in_group("npcs"):
 		_talk(st)
 	elif st != null and st.is_in_group("chests"):
@@ -1480,10 +1502,86 @@ func _open_altar(who, first_time: bool = false) -> void:
 		var label := "%s  (%s)%s\n    %s" % [of["nome"], of["papel"], "  ·  atual" if current else "", of["desc"]]
 		options.append(_opt(label, not current, _choose_oficio.bind(who, id, first_time)))
 	if not first_time:
+		var livres: int = who.talento_livres()
+		options.append(_opt("Talentos de %s  ·  %d ponto%s livre%s" % [Game.OFICIOS[who.oficio]["nome"], livres, "" if livres == 1 else "s", "" if livres == 1 else "s"],
+			true, _open_talentos.bind(who), Color(1.0, 0.85, 0.45)))
 		options.append(_opt("Fechar", true, Callable()))
 	var title := "Escolha seu ofício" if first_time else "Altar dos Ofícios"
 	var text := "Você pode trocar depois, no altar da vila." if first_time else "Trocar de ofício é grátis."
 	menu.open(title, text, options, not first_time)
+
+
+# ---- árvore de talentos (por ofício, 2 caminhos de 3 níveis)
+
+## +1 ponto para cada jogador (só o anfitrião decide). Avisa cada um na própria tela.
+func dar_ponto_talento() -> void:
+	if Rede.cliente():
+		return
+	for p in get_tree().get_nodes_in_group("players"):
+		p.talento_pontos += 1
+		if p == player:
+			hud.toast("Novo ponto de talento! Gaste no Altar dos Ofícios.")
+		elif p.remoto:
+			_como(p.peer_id, func(): hud.toast("Novo ponto de talento! Gaste no Altar dos Ofícios."))
+
+
+func custo_talento(nivel: int) -> int:
+	return nivel + 1  # 1º nível custa 1, 2º custa 2, 3º custa 3
+
+
+func _open_talentos(who) -> void:
+	var arvore: Dictionary = Game.TALENTOS[who.oficio]
+	var t: Array = who.talentos.get(who.oficio, ["", 0])
+	var caminho := String(t[0])
+	var nivel := int(t[1])
+	var livres: int = who.talento_livres()
+	var options: Array = []
+	var text := "%d ponto%s livre%s. Você ganha 1 ponto a cada amanhecer e a cada colosso caído.\n" % [livres, "" if livres == 1 else "s", "" if livres == 1 else "s"]
+	if caminho == "":
+		text += "Escolha um dos dois caminhos. Para trocar depois, é preciso esquecer os talentos (os pontos voltam)."
+	for c in ["a", "b"]:
+		var ram: Dictionary = arvore[c]
+		var linhas := ""
+		for i in ram["niveis"].size():
+			var n: Dictionary = ram["niveis"][i]
+			var marca := "✓" if c == caminho and i < nivel else "·"
+			linhas += "\n    %s %s (%d pt): %s" % [marca, n["nome"], custo_talento(i), n["desc"]]
+		if caminho != "" and c != caminho:
+			options.append(_opt("Caminho: %s  ·  fechado%s" % [ram["nome"], linhas], false, Callable()))
+			continue
+		if nivel >= ram["niveis"].size():
+			options.append(_opt("Caminho: %s  ·  completo%s" % [ram["nome"], linhas], false, Callable()))
+			continue
+		var custo := custo_talento(nivel if c == caminho else 0)
+		var prox: Dictionary = ram["niveis"][nivel if c == caminho else 0]
+		options.append(_opt("Caminho: %s  ·  aprender %s (%d pt)%s" % [ram["nome"], prox["nome"], custo, linhas],
+			livres >= custo, _aprender_talento.bind(who, c), Color(1.0, 0.85, 0.45)))
+	if nivel > 0:
+		options.append(_opt("Esquecer os talentos de %s (os pontos voltam)" % Game.OFICIOS[who.oficio]["nome"], true, _esquecer_talentos.bind(who)))
+	options.append(_opt("Voltar", true, _open_altar.bind(who)))
+	menu.open("Talentos de %s" % Game.OFICIOS[who.oficio]["nome"], text, options, true)
+
+
+func _aprender_talento(who, c: String) -> void:
+	var t: Array = who.talentos.get(who.oficio, ["", 0])
+	if String(t[0]) != "" and String(t[0]) != c:
+		return
+	var nivel := int(t[1])
+	var ram: Dictionary = Game.TALENTOS[who.oficio][c]
+	if nivel >= ram["niveis"].size() or who.talento_livres() < custo_talento(nivel):
+		return
+	who.talentos[who.oficio] = [c, nivel + 1]
+	who.apply_loadout()
+	Fx.play("bau")
+	hud.toast("Talento aprendido: %s." % ram["niveis"][nivel]["nome"])
+	_open_talentos(who)
+
+
+func _esquecer_talentos(who) -> void:
+	who.talentos.erase(who.oficio)
+	who.apply_loadout()
+	hud.toast("Talentos esquecidos. Os pontos voltaram.")
+	_open_talentos(who)
 
 
 func _choose_oficio(who, id: String, first_time: bool) -> void:
@@ -1555,8 +1653,11 @@ func _update_hud() -> void:
 	var st: Node3D = null
 	if not player.dead:
 		st = _nearest_station(player)
+	var tp_casa: String = casas.texto_prompt(player) if not player.dead else ""
 	if pesca.ativo():
 		hud.set_prompt(pesca.texto_prompt())
+	elif tp_casa != "":
+		hud.set_prompt(tp_casa)
 	elif st == forge:
 		hud.set_prompt("E: comprar armas com Ivo Malho")
 	elif st == bau_partida:
@@ -1581,6 +1682,8 @@ func _update_hud() -> void:
 		hud.set_prompt("E: pegar %s" % Game.WEAPONS[st.arma]["nome"])
 	elif st != null and st.is_in_group("vigias"):
 		hud.set_prompt("E: treinar os vigias (%s)" % st.nome)
+	elif resgates.eh_estacao(st):
+		hud.set_prompt(resgates.texto_prompt(st))
 	elif st != null and st.is_in_group("npcs"):
 		hud.set_prompt("E: falar com %s" % st.npc_name())
 	elif st != null and st.is_in_group("chests"):
@@ -1611,6 +1714,8 @@ func _update_hud() -> void:
 		left += "  ·  Desafio da Semana"
 	if player.refeicao != "":
 		left += "  ·  %s %ds" % [pesca.RECEITAS[player.refeicao]["nome"], int(ceil(player.refeicao_left))]
+	if player.talento_livres() > 0:
+		left += "  ·  %d ponto%s de talento" % [player.talento_livres(), "" if player.talento_livres() == 1 else "s"]
 	var skill := "Q pronto" if player.skill_ready() else "Q em %ds" % int(ceil(player.skill_cd))
 	hud.set_status("%s %d de %d  ·  %s  ·  Fragmentos %d/4\nVida %d/%d    Sino-Brasa %d/%d (nível %d)\n%s  ·  %s  ·  %s  ·  %s" % [
 		phase, day, FINAL_NIGHT, left, Game.fragments,
@@ -1636,6 +1741,10 @@ func _restart() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and casas.posicionando != "":
+		get_viewport().set_input_as_handled()
+		casas.cancelar()
+		return
 	if event.is_action_pressed("pause") and not menu.is_open and not menu.just_closed() and state == "playing":
 		get_viewport().set_input_as_handled()
 		_open_pause()
@@ -1800,6 +1909,12 @@ func _apply_save(data: Dictionary) -> void:
 	player.oficio = data.get("oficio", "fundidor")
 	player.weapon_id = data.get("arma", "machado_madeira")
 	player.armor_id = data.get("armadura", "nenhuma")
+	player.talento_pontos = int(data.get("talento_pontos", 0))
+	player.talentos = {}
+	var tal: Dictionary = data.get("talentos", {})
+	for o in tal:
+		if Game.TALENTOS.has(o) and tal[o] is Array and tal[o].size() == 2:
+			player.talentos[o] = [String(tal[o][0]), int(tal[o][1])]
 	player.apply_loadout(true)
 	preparo = false
 	bau_partida.visible = false
@@ -2385,6 +2500,7 @@ func _entrar_como_convidado() -> void:
 	bell.set_physics_process(false)
 	pronto_na_rede = true
 	Rede.pronto.rpc_id(1)
+	casas.enviar_minha()
 	hud.show_message("Você entrou na partida coop!\nO anfitrião cuida do mundo; você ajuda a defender o Sino-Brasa.", 5.0)
 
 
@@ -2435,6 +2551,7 @@ func remover_remoto(id: int) -> void:
 		var p = remotos[id]
 		remotos.erase(id)
 		menus_remotos.erase(id)
+		casas.remover(id)
 		if is_instance_valid(p):
 			p.queue_free()
 		hud.toast("Um jogador saiu da partida.")
@@ -2482,6 +2599,10 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			montarias.desmontar(p)
 		"pescou":
 			pesca.receber(String(args[0]))
+		"casa_casa", "casa_movel", "casa_recolher_movel", "casa_bau":
+			casas.executar(id, nome.trim_prefix("casa_"), args)
+		"casa_trazer":
+			casas.trazer(id, args[0])
 		"emote":
 			comunicacao.difundir("emote", id, [int(args[0])])
 		"ping":
@@ -2557,7 +2678,8 @@ func mostrar_menu_remoto(titulo: String, texto: String, dados: Array, fechavel: 
 func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
-		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left]
+		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
+		p.talento_pontos, p.talentos]
 
 
 func foto_rapida() -> Dictionary:
@@ -2608,7 +2730,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel,
 		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
+		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
 
 
@@ -2732,6 +2854,12 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 				p.refeicao = String(d[16])
 				p.apply_loadout()
 			p.refeicao_left = float(d[17])
+		if d.size() > 19:
+			var tal: Dictionary = d[19]
+			if int(d[18]) != p.talento_pontos or JSON.stringify(tal) != JSON.stringify(p.talentos):
+				p.talento_pontos = int(d[18])
+				p.talentos = tal.duplicate(true)
+				p.apply_loadout()
 	for id in remotos.keys():
 		if not jog.has(id) and not jog.has(str(id)):
 			if is_instance_valid(remotos[id]):
@@ -2779,6 +2907,8 @@ func _aplicar_inimigos(ini: Array) -> void:
 func aplicar_foto_lenta(f: Dictionary) -> void:
 	ultima_foto_lenta = f
 	masmorra.aplicar_rede(f.get("fenda", []))
+	resgates.aplicar_rede(f.get("resgates", []))
+	casas.aplicar_rede(f.get("casas", {}))
 	var sem_d := String(f.get("desafio", ""))
 	if sem_d != desafio.semana:
 		desafio.ativar(sem_d)
