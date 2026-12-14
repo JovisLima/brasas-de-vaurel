@@ -2739,15 +2739,23 @@ func _testes_vila_defesa(p) -> void:
 	check(main.defesa.ativa, "mercadores pegam as armas com um Enfumado dentro da vila")
 	if is_instance_valid(dentro):
 		dentro._remove()
-	# retorno de emergência
-	p.retorno_cd = 0.0
-	p.global_position = Vector3(120, main.altura(Vector3(120, 0, 60)) + 0.5, 60)
-	p.velocity = Vector3.ZERO
-	await get_tree().physics_frame
-	p.pedir_retorno()
-	check(p.retorno_left > 0.0, "Y começa o retorno à vila")
-	for _r in 8:
-		await wait(0.5)
+	# retorno de emergência (o lugar de teste pode cair numa encosta ou rocha que empurra o personagem e
+	# cancela o retorno, como no jogo: tenta um segundo lugar)
+	for lugar in [Vector3(120, 0, 60), Vector3(-90, 0, -110)]:
+		p.retorno_cd = 0.0
+		p.retorno_left = 0.0
+		p.global_position = Vector3(lugar.x, main.altura(lugar) + 0.5, lugar.z)
+		p.velocity = Vector3.ZERO
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		p.pedir_retorno()
+		if lugar.x > 100.0:
+			check(p.retorno_left > 0.0, "Y começa o retorno à vila")
+		for _r in 8:
+			await wait(0.5)
+		if Util_dist(p.global_position, Vector3.ZERO) < main.MURO_RAIO:
+			break
+		print("  (retorno interrompido em ", lugar, ": ", p.global_position, ", tentando outro lugar)")
 	check(Util_dist(p.global_position, Vector3.ZERO) < main.MURO_RAIO and p.retorno_cd > 100.0, "retorno leva para a vila e entra em recarga")
 	p.pedir_retorno()
 	check(p.retorno_left <= 0.0, "retorno em recarga não começa de novo")
