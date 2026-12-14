@@ -8,6 +8,7 @@ const VotacaoScript = preload("res://scripts/votacao.gd")
 const CaravanaScript = preload("res://scripts/caravana.gd")
 const MontariasScript = preload("res://scripts/montarias.gd")
 const MasmorraScript = preload("res://scripts/masmorra.gd")
+const TempoScript = preload("res://scripts/tempo.gd")
 const PescaScript = preload("res://scripts/pesca.gd")
 const DesafioScript = preload("res://scripts/desafio.gd")
 const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
@@ -173,6 +174,8 @@ var caravana
 var montarias
 ## Masmorras na névoa (a Fenda e a caverna do Guardião).
 var masmorra
+## Tempo do dia (nevasca, chuva de cinzas, neblina).
+var tempo
 ## Pesca e culinária (pontos de pesca e Fogueira da Vila).
 var pesca
 ## Desafio da Semana (regras especiais e placar local).
@@ -363,6 +366,9 @@ func _ready() -> void:
 	masmorra = MasmorraScript.new()
 	masmorra.main = self
 	add_child(masmorra)
+	tempo = TempoScript.new()
+	tempo.main = self
+	add_child(tempo)
 	pesca = PescaScript.new()
 	pesca.main = self
 	add_child(pesca)
@@ -1249,6 +1255,7 @@ func _start_day() -> void:
 	masmorra.sortear()
 	resgates.sortear()
 	_sortear_evento("dia")
+	tempo.sortear(day, rng)
 	_update_caravan()
 	if not desafio.ativo:
 		Save.save_season(self)  # o desafio é numa sentada só: sem salvamento
@@ -1259,6 +1266,8 @@ func _start_day() -> void:
 		extra = "A névoa está inquieta. Amanhã vem algo grande."
 	if evento != "":
 		extra = texto_evento() + "\n" + extra
+	if tempo.atual != "":
+		extra = tempo.texto() + "\n" + extra
 	if day > 1:
 		dar_ponto_talento()
 	if sem_fim:
@@ -1325,6 +1334,8 @@ func _make_enemy(kind: String, pos: Vector3):
 		e.ember_drop += 1
 	if tem_bencao("brasa_farta"):
 		e.ember_drop += 1
+	if not e.is_colossus:
+		e.ember_drop += tempo.brasa_extra()
 	if desafio.tem("enfumados_duros") and not e.is_colossus:
 		e.max_health *= 1.4
 		e.health = e.max_health
@@ -2202,7 +2213,8 @@ func _update_lighting(delta: float) -> void:
 	sun.light_energy = lerpf(sun.light_energy, lerpf(1.0, 0.1, n), k)
 	sun.light_color = sun.light_color.lerp(Color(0.55, 0.6, 1.0) if is_night else Color(1.0, 0.93, 0.82), k)
 	env.ambient_light_energy = lerpf(env.ambient_light_energy, lerpf(0.35, 0.12, n), k)
-	env.background_color = env.background_color.lerp(Color(0.05, 0.04, 0.07) if na_fenda else (NIGHT_SKY if is_night else DAY_SKY), k)
+	env.background_color = env.background_color.lerp(Color(0.05, 0.04, 0.07) if na_fenda else tempo.ceu(NIGHT_SKY if is_night else DAY_SKY), k)
+	env.fog_density = lerpf(env.fog_density, 0.0025 * (1.0 if na_fenda else tempo.neblina()), k)
 	env.fog_light_color = env.background_color
 	mist_mat.albedo_color = mist_mat.albedo_color.lerp(NIGHT_MIST if is_night else DAY_MIST, k)
 	# a névoa é uma maré: baixa de dia, sobe à noite, e cada noite sobe um pouco mais
@@ -2263,10 +2275,10 @@ func _update_hud() -> void:
 	var pl = plateau_at(player.global_position)
 	hud.set_area(pl["nome"] if pl != null else "Beira da Névoa")
 	var phase := "Noite" if is_night else "Dia"
-	var tempo := "até o colosso cair" if (is_night and is_instance_valid(colossus)) else "%ds" % int(ceil(phase_left))
+	var tempo_txt := "até o colosso cair" if (is_night and is_instance_valid(colossus)) else "%ds" % int(ceil(phase_left))
 	var chips: Array = []
 	if preparo:
-		tempo = "preparação"
+		tempo_txt = "preparação"
 		chips.append(["Baú da Partida, depois o sino", Color(1.0, 0.8, 0.45)])
 		chips.append([String(dif()["nome"]), Color(0.8, 0.7, 0.6)])
 	elif evento != "" and Game.EVENTOS.has(evento):
@@ -2280,6 +2292,10 @@ func _update_hud() -> void:
 	if player.refeicao != "":
 		chips.append(["%s %ds" % [pesca.RECEITAS[player.refeicao]["nome"], int(ceil(player.refeicao_left))], Color(0.6, 0.9, 0.55)])
 	var clima_aqui := clima_em(player.global_position)
+	if tempo.atual != "":
+		var cl_t: String = tempo.clima_em(player.global_position)
+		var sofre_t: bool = cl_t != "" and clima_aqui == "" and not protegido(player, cl_t)
+		chips.append([tempo.nome() + (": -%.1f vida/s" % tempo.DANO if sofre_t else ""), Color(0.8, 0.88, 1.0) if tempo.atual != "chuva_cinzas" else Color(0.85, 0.6, 0.45)])
 	if clima_aqui != "":
 		if protegido(player, clima_aqui):
 			chips.append(["Protegido do %s" % clima_aqui, Tema.NEVOA if clima_aqui == "frio" else Tema.BRASA])
@@ -2288,7 +2304,7 @@ func _update_hud() -> void:
 	if player.talento_livres() > 0:
 		chips.append(["%d ponto%s de talento" % [player.talento_livres(), "" if player.talento_livres() == 1 else "s"], Color(1.0, 0.75, 0.35)])
 	hud.set_estado({
-		"fase": phase, "dia": day, "total": 0 if sem_fim else FINAL_NIGHT, "tempo": tempo,
+		"fase": phase, "dia": day, "total": 0 if sem_fim else FINAL_NIGHT, "tempo": tempo_txt,
 		"vida": player.health, "vida_max": player.max_health,
 		"sino": bell.health, "sino_max": bell.max_health, "sino_nivel": bell.level,
 		"frag": Game.fragments, "chips": chips,
@@ -2525,6 +2541,7 @@ func _apply_save(data: Dictionary) -> void:
 	espelho.visible = false
 	_set_muralha(int(data.get("muralha", 1)))
 	definir_evento(String(data.get("evento", "")))
+	tempo.definir(String(data.get("tempo", "")))
 	avancar_nevoa(raio_nevoa_no_dia(day))
 	dificuldade = String(data.get("dificuldade", dificuldade))
 	if not Game.DIFICULDADES.has(dificuldade):
@@ -3337,7 +3354,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel,
 		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
+		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.atual, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
 
 
@@ -3535,6 +3552,11 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	if bc != bencaos:
 		bencaos = bc.duplicate()
 		player.apply_loadout()
+	var tp := String(f.get("tempo", ""))
+	if tp != tempo.atual:
+		tempo.definir(tp)
+		if tp != "":
+			hud.toast(tempo.texto())
 	var ev := String(f.get("evento", ""))
 	if ev != evento:
 		evento = ev

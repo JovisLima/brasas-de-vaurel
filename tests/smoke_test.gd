@@ -880,6 +880,50 @@ func _run() -> void:
 	main._vestir_traje(p, "traje_geada")
 	main.menu.close()
 	check(p.traje == "traje_geada" and main._foto_jogador(p)[20] == "traje_geada" and main._foto_jogador(p)[21].size() == 2, "troca de traje no Ivo e vai na foto do coop")
+	# tempo do dia: nevasca, chuva de cinzas, neblina
+	var tp = main.tempo
+	p.traje = ""
+	tp.definir("nevasca")
+	p.global_position = Vector3(0, 1, 60)
+	await wait(0.1)
+	p.health = p.max_health
+	tp._t = 0.0
+	tp._process(0.1)
+	check(p.health < p.max_health and main.clima_em(p.global_position) == "", "nevasca: fora da muralha, sem traje, faz frio")
+	p.global_position = Vector3(0, 1, 6)
+	await wait(0.1)
+	p.health = p.max_health
+	tp._t = 0.0
+	tp._process(0.1)
+	check(is_equal_approx(p.health, p.max_health), "dentro da muralha todo mundo fica abrigado")
+	check(is_equal_approx(tp.vel(), tp.VEL_NEVASCA) and tp.neblina() > 1.0, "nevasca deixa todos mais lentos e o ar mais branco")
+	main._vestir_traje(p, "traje_geada")
+	main.menu.close()
+	p.global_position = Vector3(0, 1, 60)
+	await wait(0.1)
+	p.health = p.max_health
+	tp._t = 0.0
+	tp._process(0.1)
+	check(is_equal_approx(p.health, p.max_health), "o Traje de Geada protege da nevasca")
+	tp.definir("chuva_cinzas")
+	var en_cz = main._make_enemy("enfumado", Vector3(0, 0.3, 45))
+	check(en_cz.ember_drop >= 2 and tp.clima_em(p.global_position) == "calor", "chuva de cinzas: calor fora da muralha e +1 brasa por Enfumado")
+	en_cz.queue_free()
+	tp.definir("neblina")
+	check(is_equal_approx(tp.aggro(), tp.AGGRO_NEBLINA) and tp.clima_em(p.global_position) == "", "neblina: Enfumados enxergam menos")
+	var rng_tp := RandomNumberGenerator.new()
+	rng_tp.seed = 7
+	var vistos_tp := {}
+	for i_tp in 60:
+		tp.sortear(10, rng_tp)
+		vistos_tp[tp.atual] = true
+	check(vistos_tp.has("") and vistos_tp.has("nevasca") and vistos_tp.has("chuva_cinzas") and vistos_tp.has("neblina"), "sorteio do tempo traz dias limpos e os três tempos")
+	var so_neblina := true
+	for i_tp2 in 30:
+		tp.sortear(2, rng_tp)
+		so_neblina = so_neblina and (tp.atual == "" or tp.atual == "neblina")
+	check(so_neblina, "no dia 2 só pode haver neblina")
+	tp.definir("")
 	var dia_fn: int = main.day
 	main.day = 1
 	var en_n1 = main._make_enemy("bruto", Vector3(0, 0.3, 40))
