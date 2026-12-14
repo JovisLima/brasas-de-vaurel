@@ -223,7 +223,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var livre: bool = main.menu == null or not main.menu.is_open
+	var livre: bool = (main.menu == null or not main.menu.is_open) and not main.camera_palco and not main.camera_cena
 	if not livre:
 		input = Vector2.ZERO
 	confused_left -= delta
@@ -383,9 +383,12 @@ func _processo_remoto(delta: float) -> void:
 		_tempo_de_status(delta)
 	if dead:
 		return
-	global_position = global_position.lerp(alvo_pos, clampf(delta * 12.0, 0.0, 1.0))
-	if global_position.distance_to(alvo_pos) > 6.0:
-		global_position = alvo_pos
+	var destino: Vector3 = get_meta("palco") if has_meta("palco") and main.camera_palco else alvo_pos
+	global_position = global_position.lerp(destino, clampf(delta * 12.0, 0.0, 1.0))
+	if global_position.distance_to(destino) > 6.0:
+		global_position = destino
+	if has_meta("palco") and main.camera_palco:
+		visual.rotation.y = Util.yaw_for(Vector3(0, 0, 1))
 	_passos()
 	acao_left -= delta
 	if acao_left <= 0.0:
@@ -534,8 +537,10 @@ func _attack(forte: bool = false) -> void:
 	if forte:
 		Util.ring(main, global_position, Color(1.0, 0.6, 0.25), reach_max)
 	if Rede.cliente():
-		# o golpe é calculado pelo anfitrião; aqui só a animação e o som
+		# o golpe é calculado pelo anfitrião; aqui só a animação, o som e a sensação do acerto
 		Rede.acao.rpc_id(1, "atacar", [facing, forte])
+		if not _alvos_no_arco(reach_max, forte).is_empty():
+			_sentir_golpe(forte)
 		return
 
 	var hit_enemy := false
@@ -569,12 +574,47 @@ func _attack(forte: bool = false) -> void:
 			t.stun(0.6)
 	gather = coleta0
 	if hit_enemy:
-		Fx.play("impacto", 3.0 if forte else 0.0)
+		if remoto:
+			Fx.play_em("impacto", global_position, 0.0)
+		else:
+			Fx.play("impacto", 3.0 if forte else 0.0)
 		if not remoto:
-			Fx.shake(0.4 if forte else 0.15)
+			_sentir_golpe(forte)
 		_habilidade_depois(acertos, dmg)
 		if Game.WEAPONS[weapon_id].has("suprema"):
 			furia = mini(Game.SUPREMA_GOLPES, furia + (2 if forte else 1))
+
+
+## Inimigos no alcance e na frente do golpe (o convidado usa para sentir o acerto na hora).
+func _alvos_no_arco(reach_max: float, forte: bool) -> Array:
+	var l: Array = []
+	for t in get_tree().get_nodes_in_group("enemies"):
+		var to: Vector3 = t.global_position - global_position
+		to.y = 0.0
+		if to.length() - float(t.hit_radius) > reach_max:
+			continue
+		if to.length() > 0.3 and facing.dot(to.normalized()) < (-0.3 if forte else 0.2):
+			continue
+		l.append(t)
+	return l
+
+
+## Sensação do acerto para quem bateu: tremor, pausa curta na própria animação e um tranco na câmera.
+func _sentir_golpe(forte: bool) -> void:
+	Fx.shake(0.4 if forte else 0.15)
+	Fx.pausa_acerto([modelo], 0.11 if forte else 0.06)
+	if Rede.cliente():
+		Fx.play("impacto", 3.0 if forte else 0.0)
+	if main != null and main.camera != null:
+		var cam: Camera3D = main.camera
+		var ativo = cam.get_meta("fov_tw", null)
+		if ativo != null and ativo is Tween and ativo.is_valid() and ativo.is_running():
+			return
+		var fov0: float = cam.fov
+		var tw := cam.create_tween()
+		cam.set_meta("fov_tw", tw)
+		tw.tween_property(cam, "fov", fov0 - (2.5 if forte else 1.2), 0.04)
+		tw.tween_property(cam, "fov", fov0, 0.16)
 
 
 ## Habilidades das armas raras e lendárias que mexem no golpe em cada alvo. Devolve o dano final.

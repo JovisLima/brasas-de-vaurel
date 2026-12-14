@@ -108,6 +108,55 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.65: cenas de abertura e final
+
+- **Abertura** (quando o sino toca o Dia 1): quatro tomadas com faixas de cinema. A câmera passa pelas chapadas e pela névoa, pelo Sino-Brasa e pela direção de um ninho, e termina no seu personagem.
+- **Final** (quando o Silêncio cai): três tomadas, do sino até a vila em paz. Depois disso aparecem a mensagem de vitória e a oferta do Modo Sem Fim.
+- Espaço, Enter ou Esc pulam a cena; o Esc não abre a pausa junto. Durante a cena, o HUD e as placas do mundo somem e o personagem fica parado.
+- No coop, cada jogador vê a sua: o convidado vê a abertura quando o anfitrião toca o sino e o final quando a temporada é vencida.
+- Nova opção: "Cenas de abertura e final: sim/não".
+- Fotos: `tests/fotos_cenas.tscn`.
+
+## Protótipo 0.64: coop por código de sala
+
+- Quem hospeda recebe um código de 8 letras (ex.: `K7PA-4XQM`) em vez de um IP. Quem entra digita o código em "Entrar numa sala" (aceita minúsculas, com ou sem traço; o IP continua valendo).
+- O código guarda o endereço do anfitrião e 8 bits de conferência, então uma letra errada é recusada na hora, sem tentar conectar. Não há servidor no meio: nada de conta, nada de custo.
+- Ao hospedar, o jogo pede ao roteador para abrir a porta 24680 UDP sozinho (UPnP). Se o roteador aceitar, aparece o código "pela internet"; se não, aparece o motivo (UPnP desligado ou CGNAT da operadora) e o que fazer. O código "na mesma casa" funciona sempre na mesma rede.
+- Ao fechar a sala ou sair do jogo, a porta é fechada no roteador.
+- O teste de coop agora entra pelo código.
+
+## Protótipo 0.63: salvar no meio da temporada
+
+- A temporada agora salva o momento exato: hora do dia ou da noite, onde você está, o pedido do dia e, à noite, as levas que faltam, os Enfumados vivos e o colosso com a vida e o escudo que tinha.
+- Salva sozinha a cada 90 s, e também ao fechar a janela do jogo.
+- No menu de pausa: "Salvar e voltar ao menu principal". A opção antiga virou "Voltar ao menu principal sem salvar".
+- Na tela principal, Continuar mostra "de onde parou" (ou "noite") quando o salvamento é do meio.
+- Não salva no Desafio da Semana, na preparação nem como convidado do coop (quem guarda a partida é o anfitrião).
+
+## Protótipo 0.62: tela principal
+
+- **A primeira tela agora é um menu principal com o personagem em 3D** no centro da vila, com o mascote, e a câmera girando devagar.
+- **Modos à esquerda:** continuar, nova temporada, dificuldade (troca ali mesmo), Desafio da Semana, hospedar ou entrar numa sala do coop, seu nome.
+- **Conta à direita:** nome e título, renome, Memórias, Lascas de Sino, conquistas, mascote e recorde do Modo Sem Fim.
+- **Abas embaixo:** Mascote, Loja, Aparência, Conquistas, Bestiário, Diário, Memórias e Opções. Ao fechar uma aba, a tela volta.
+- **Sala do coop:** hospedando, a tela mostra a sala (quem entrou e o seu IP) e os convidados aparecem em 3D ao lado do seu personagem. "Começar temporada com a sala" leva todo mundo para o hub de preparação, como antes.
+
+## Protótipo 0.61: mundo vivo
+
+- **Moradores da vila** (Tia Odete, Bento Cardo, Lia Funda, Zeca Lenha, Rosa Sal e o pequeno Joca): andam entre a fogueira, as bancas e as tendas durante o dia, param um pouco e se recolhem ao entardecer. Somem à noite.
+- **Falas:** quem passa perto ouve uma frase que combina com a hora (manhã, tarde, entardecer) e com o que acontece (noite de colosso chegando, portão caído).
+- A rotina sai da hora do dia e da semente do mundo, então no coop todo mundo vê os moradores no mesmo lugar, sem tráfego de rede.
+- **Luz conforme a hora:** manhã rosada com sol baixo e névoa mais densa, meio-dia claro, entardecer dourado com céu laranja. O sol anda pelo céu e as sombras giram.
+
+## Protótipo 0.60: sensação de impacto
+
+- **Números de dano** saltam do monstro a cada golpe (amarelos e maiores nos golpes fortes). Dá para desligar em Opções.
+- **Faíscas** no ponto do acerto, saindo para longe de quem bateu, com um clarão curto.
+- **Pausa no acerto:** a animação de quem bate e de quem apanha congela por um instante (não mexe no tempo do jogo, então vale no coop).
+- **Tranco de câmera** (o zoom fecha e volta) e tremor mais forte no golpe carregado.
+- **Reação dos monstros:** tombam para trás quando apanham, além do empurrão e do brilho que já havia.
+- No coop, o convidado sente o próprio golpe na hora e vê a reação dos monstros quando a vida deles cai.
+
 ## Protótipo 0.59: efeitos sonoros
 
 - **Sons gravados (CC0, OpenGameArt)** no lugar dos sintetizados: passos (terra e pedra, conforme o chão), golpes, acertos, madeira e pedra coletadas, estrondo, portão abrindo e apanhando, martelo do Ivo, cliques do menu.
