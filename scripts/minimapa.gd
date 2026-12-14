@@ -68,6 +68,10 @@ func _draw() -> void:
 		var fp: Vector2 = _p(main.masmorra.entrada_pos)
 		draw_circle(fp, 4.5, Color(0.7, 0.45, 1.0))
 		draw_arc(fp, 7.0, 0.0, TAU, 16, Color(0.85, 0.7, 1.0), 1.5)
+	if main.resgates.perdido != "":
+		var rp: Vector2 = _p(main.resgates.perdido_pos)
+		draw_circle(rp, 4.5, Color(1.0, 0.75, 0.55))
+		draw_arc(rp, 7.0 + 2.0 * absf(sin(Time.get_ticks_msec() / 250.0)), 0.0, TAU, 16, Color(1.0, 0.9, 0.7), 1.5)
 	if main.tobias.visible:
 		draw_circle(_p(main.tobias.global_position), 4.5, Color(0.95, 0.85, 0.4))
 	for id in main.remotos:

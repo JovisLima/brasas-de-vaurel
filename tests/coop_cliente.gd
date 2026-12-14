@@ -144,12 +144,18 @@ func _run() -> void:
 			bra = b
 	check(bra != null, "Brasaliscos do anfitrião aparecem no convidado")
 	if bra != null:
-		p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
-		await wait(1.0)
-		p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
-		await wait(0.5)
-		p._interagir()
-		check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Brasalisco"), 10.0), "menu do Brasalisco chega do anfitrião")
+		# o Brasalisco selvagem anda: tenta algumas vezes, sempre colado nele
+		var abriu := false
+		for tentativa in 4:
+			p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
+			await wait(1.0)
+			p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
+			await wait(0.5)
+			p._interagir()
+			abriu = await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Brasalisco"), 3.0)
+			if abriu:
+				break
+		check(abriu, "menu do Brasalisco chega do anfitrião")
 		check(apertar("Domar"), "domar o Brasalisco")
 		check(await ate(func(): return bra.dono == Rede.meu_id(), 10.0), "Brasalisco domado aparece como do convidado")
 		main.menu.close()
@@ -168,6 +174,24 @@ func _run() -> void:
 	check(String(Save.account.get("casa", {}).get("modelo", "")) == "barraca", "casa fica na conta do convidado")
 	main.casas.pedir("movel", ["barril", Vector3(3, 0, 28), 0.0])
 	check(await ate(func(): return main.casas.casa_de(Rede.meu_id())["moveis"].size() == 1, 10.0), "móvel do convidado")
+	# talentos: o ponto chega do anfitrião; aprende no Altar
+	check(await ate(func(): return p.talento_livres() == 1, 10.0), "ponto de talento chega ao convidado")
+	p.global_position = main.altar.global_position + Vector3(0, 0.5, 1.2)
+	await wait(0.5)
+	p._interagir()
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Altar dos Ofícios", 10.0), "Altar abre no convidado")
+	check(apertar("Talentos de"), "abrir os talentos")
+	check(await ate(func(): return main.menu.title_label.text.begins_with("Talentos de"), 10.0), "árvore de talentos chega do anfitrião")
+	check(apertar("aprender"), "aprender o primeiro talento")
+	check(await ate(func(): return p.talentos.get("batedor", ["", 0])[1] == 1, 10.0), "talento do convidado volta do anfitrião")
+	main.menu.close()
+	# perdida na névoa: o convidado resgata
+	check(await ate(func(): return main.resgates.perdido == "bia" and main.resgates.nos["bia"].visible, 10.0), "Bia perdida aparece no convidado")
+	p.global_position = main.resgates.perdido_pos + Vector3(0, 0.5, 1.2)
+	await wait(1.0)
+	p._interagir()
+	check(await ate(func(): return main.resgates.tem("bia") and main.resgates.nos["bia"].global_position.distance_to(main.resgates.PESSOAS["bia"]["pos"]) < 0.1, 10.0), "Bia resgatada se muda para a vila no convidado")
+	main.menu.close()
 	# masmorra: desce na Fenda que o anfitrião abriu
 	check(await ate(func(): return main.masmorra.aberta() and main.masmorra.entrada.visible, 15.0), "Fenda na Névoa aparece no convidado")
 	p.global_position = main.masmorra.entrada_pos + Vector3(0, 0.5, 0)
