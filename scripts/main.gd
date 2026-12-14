@@ -290,7 +290,7 @@ func _ready() -> void:
 	quadro = NpcScript.new()
 	quadro.kind = "quadro"
 	add_child(quadro)
-	quadro.global_position = Vector3(-2.5, 0, 10.0)
+	quadro.global_position = Vector3(-4.0, 0, 10.5)
 	_enfeitar_vila(Save.nivel_renome())
 	tutorial = TutorialScript.new()
 	tutorial.main = self
@@ -806,6 +806,7 @@ func plateau_at(pos: Vector3) -> Variant:
 
 func _process(delta: float) -> void:
 	Musica.querer(faixa_desejada())
+	_atualizar_placas()
 	_update_camera(delta)
 	_update_lighting(delta)
 	if Rede.cliente():
@@ -1777,29 +1778,32 @@ func _update_hud() -> void:
 	var pl = plateau_at(player.global_position)
 	hud.set_area(pl["nome"] if pl != null else "Ponte")
 	var phase := "Noite" if is_night else "Dia"
-	var left := "até o colosso cair" if (is_night and is_instance_valid(colossus)) else "%ds restantes" % int(ceil(phase_left))
+	var tempo := "até o colosso cair" if (is_night and is_instance_valid(colossus)) else "%ds" % int(ceil(phase_left))
+	var chips: Array = []
 	if preparo:
-		left = "preparação: Baú da Partida e depois o sino  ·  %s" % dif()["nome"]
+		tempo = "preparação"
+		chips.append(["Baú da Partida, depois o sino", Color(1.0, 0.8, 0.45)])
+		chips.append([String(dif()["nome"]), Color(0.8, 0.7, 0.6)])
 	elif evento != "" and Game.EVENTOS.has(evento):
-		left += "  ·  " + String(Game.EVENTOS[evento]["nome"])
+		chips.append([String(Game.EVENTOS[evento]["nome"]), Color(0.75, 0.6, 1.0)])
 	if caravana.a_caminho():
-		left += "  ·  Caravana %d%%" % int(100.0 * caravana.vida / caravana.VIDA)
+		chips.append(["Caravana %d%%" % int(100.0 * caravana.vida / caravana.VIDA), Color(0.95, 0.85, 0.4)])
 	if masmorra.aberta():
-		left += "  ·  Fenda fecha em %ds" % int(ceil(masmorra.resta))
+		chips.append(["Fenda: %ds" % int(ceil(masmorra.resta)), Color(0.75, 0.5, 1.0)])
 	if desafio.ativo:
-		left += "  ·  Desafio da Semana"
+		chips.append(["Desafio da Semana", Color(0.5, 0.85, 1.0)])
 	if player.refeicao != "":
-		left += "  ·  %s %ds" % [pesca.RECEITAS[player.refeicao]["nome"], int(ceil(player.refeicao_left))]
+		chips.append(["%s %ds" % [pesca.RECEITAS[player.refeicao]["nome"], int(ceil(player.refeicao_left))], Color(0.6, 0.9, 0.55)])
 	if player.talento_livres() > 0:
-		left += "  ·  %d ponto%s de talento" % [player.talento_livres(), "" if player.talento_livres() == 1 else "s"]
-	var skill := "Q pronto" if player.skill_ready() else "Q em %ds" % int(ceil(player.skill_cd))
-	hud.set_status("%s %d %s  ·  %s  ·  Fragmentos %d/4\nVida %d/%d    Sino-Brasa %d/%d (nível %d)\n%s  ·  %s  ·  %s  ·  %s" % [
-		phase, day, ("· Sem Fim" if sem_fim else "de %d" % FINAL_NIGHT), left, Game.fragments,
-		int(player.health), int(player.max_health),
-		int(bell.health), int(bell.max_health), bell.level,
-		Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"],
-		Game.ARMORS[player.armor_id]["nome"], skill,
-	])
+		chips.append(["%d ponto%s de talento" % [player.talento_livres(), "" if player.talento_livres() == 1 else "s"], Color(1.0, 0.75, 0.35)])
+	hud.set_estado({
+		"fase": phase, "dia": day, "total": 0 if sem_fim else FINAL_NIGHT, "tempo": tempo,
+		"vida": player.health, "vida_max": player.max_health,
+		"sino": bell.health, "sino_max": bell.max_health, "sino_nivel": bell.level,
+		"frag": Game.fragments, "chips": chips,
+		"skill": ceil(player.skill_cd), "skill_pronto": player.skill_ready(),
+		"oficio": "%s  ·  %s" % [Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"]],
+	})
 	if is_instance_valid(colossus):
 		var dist := Util.flat_dist(player.global_position, colossus.global_position)
 		var onde := "  ·  a %d m, %s" % [int(dist), rumo(player.global_position, colossus.global_position)] if dist > 25.0 else ""
@@ -1809,6 +1813,25 @@ func _update_hud() -> void:
 
 
 # ---------------------------------------------------------------- menu principal, pausa e opções
+
+## Placas com nomes no mundo só aparecem perto do jogador (menos poluição na tela).
+## Nas Opções dá para deixar sempre visíveis.
+const PLACA_PERTO := 4.5
+const PLACA_LONGE := 7.5
+
+func _atualizar_placas() -> void:
+	if player == null:
+		return
+	var sempre: bool = bool(Game.settings.get("placas_sempre", false)) or not hud.visible
+	var pos: Vector3 = player.global_position
+	for l in get_tree().get_nodes_in_group("placas"):
+		var a := 1.0
+		if not sempre:
+			var d := Util.flat_dist(l.global_position, pos)
+			a = clampf((PLACA_LONGE - d) / (PLACA_LONGE - PLACA_PERTO), 0.0, 1.0)
+		l.transparency = 1.0 - a
+		l.visible = a > 0.01
+
 
 func _restart() -> void:
 	Game.skip_title = true
@@ -1882,6 +1905,7 @@ func _open_options(back: Callable) -> void:
 		_opt("Música: %d%%" % int(s.get("musica", 80)), true, _change_setting.bind("musica", back)),
 		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
 		_opt("Tremor de câmera: %s" % ("sim" if s["tremor"] else "não"), true, _change_setting.bind("tremor", back)),
+		_opt("Nomes no mundo: %s" % ("sempre" if s.get("placas_sempre", false) else "só por perto"), true, _change_setting.bind("placas_sempre", back)),
 		_opt("Modo de teste (tudo liberado): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Voltar", true, back),
 	]
@@ -1894,13 +1918,13 @@ func _change_setting(key: String, back: Callable) -> void:
 		"volume", "musica":
 			s[key] = (int(s.get(key, 80)) + 20) % 120
 		_:
-			s[key] = not bool(s[key])
+			s[key] = not bool(s.get(key, false))
 	Game.apply_settings()
 	Game.save_settings()
 	Fx.play("bau")
 	_open_options(back)
 	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "musica", "tela_cheia", "tremor", "tudo_liberado"].find(key)
+	var idx := ["volume", "musica", "tela_cheia", "tremor", "placas_sempre", "tudo_liberado"].find(key)
 	var btn: Button = menu.list.get_child(idx)
 	btn.call_deferred("grab_focus")
 

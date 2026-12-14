@@ -1,13 +1,44 @@
-## Interface: dia/noite, vida, estoque, avisos e ajuda de controles.
+## Interface durante o jogo, enxuta: só o essencial fica sempre na tela.
+## - canto de cima, à esquerda: dia/noite e tempo, sua vida, o Sino-Brasa e os fragmentos;
+##   logo abaixo, etiquetas pequenas só do que está acontecendo agora (evento, Fenda, banquete...);
+## - canto de cima, à direita: lugar e minimapa;
+## - embaixo, à esquerda: habilidade (Q) e ofício; embaixo, à direita: estoque da vila;
+## - no meio, embaixo: o que o E faz aqui e os avisos curtos.
+## A lista de controles fica escondida (H mostra e esconde).
 extends CanvasLayer
 
-var status: Label
-var stock_label: Label
+const Tema = preload("res://scripts/tema.gd")
+
+const RECURSOS := [
+	["madeira", "Madeira", Color(0.72, 0.5, 0.3)],
+	["pedra", "Pedra", Color(0.65, 0.67, 0.72)],
+	["sal", "Sal", Color(0.95, 0.85, 0.92)],
+	["brasa", "Brasa", Color(1.0, 0.55, 0.2)],
+	["peixe", "Peixe", Color(0.55, 0.8, 0.95)],
+	["enguia", "Enguia", Color(0.5, 0.95, 0.75)],
+]
+
+var raiz: Control
+var fase_label: Label
+var tempo_label: Label
+var vida_barra: ProgressBar
+var sino_barra: ProgressBar
+var frag_box: HBoxContainer
+var chips: HFlowContainer
+var skill_label: Label
+var oficio_label: Label
+var stock_box: HBoxContainer
+var stock_itens := {}
 var boss_label: Label
+var boss_box: PanelContainer
 var help: Label
+var help_dica: Label
 var message: Label
+var message_box: PanelContainer
 var toast_label: Label
+var toast_box: PanelContainer
 var prompt_label: Label
+var prompt_box: PanelContainer
 var area_label: Label
 ## Objetivo do tutorial (vazio = escondido).
 var objetivo: Label
@@ -16,75 +47,208 @@ var minimapa: Control
 var desvio: Callable
 var message_left := 0.0
 var toast_left := 0.0
+var _chips_txt := ""
 
 
 func _ready() -> void:
-	status = _label(22)
-	status.position = Vector2(16, 12)
-	stock_label = _label(20)
-	stock_label.position = Vector2(16, 128)
-	boss_label = _label(24)
-	boss_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 16)
+	raiz = Control.new()
+	raiz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.theme = Tema.criar()
+	add_child(raiz)
+	_montar_canto()
+	_montar_baixo()
+
+	boss_box = PanelContainer.new()
+	boss_box.add_theme_stylebox_override("panel", Tema.caixa(Color(0.12, 0.04, 0.03, 0.8), Color(0.95, 0.35, 0.2, 0.8), 1, 10, Vector2(18, 6)))
+	boss_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
+	boss_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	boss_box.offset_top = 16.0
+	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(boss_box)
+	boss_label = _label(20, boss_box, 4)
 	boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	boss_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	boss_label.add_theme_color_override("font_color", Color(1.0, 0.7, 0.45))
-	boss_label.offset_top = 170.0
+	boss_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.5))
+	boss_box.visible = false
 
-	help = _label(16)
-	help.text = "WASD mover  ·  Espaço ou clique: atacar (segure: golpe carregado)  ·  Shift: rolar  ·  Q: habilidade  ·  E: falar e interagir  ·  F: montar  ·  1-4: emotes  ·  V: marcar no mapa\nB: muro (%s)  ·  T: torre-brasa (%s)  ·  G: armadilha (%s, só Armadilheiro)  ·  Esc: pausa" % [Game.cost_text("muro"), Game.cost_text("torre"), Game.cost_text("armadilha")]
-	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
-	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	help.modulate = Color(1, 1, 1, 0.85)
-
-	message = _label(34)
-	message.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# mensagem grande: numa faixa escura no alto do centro, só quando há texto
+	message_box = PanelContainer.new()
+	message_box.add_theme_stylebox_override("panel", Tema.caixa(Color(0.05, 0.04, 0.06, 0.62), Color(Tema.BORDA, 0.5), 1, 12, Vector2(28, 14)))
+	message_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
+	message_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	message_box.offset_top = 150.0
+	message_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(message_box)
+	message = _label(28, message_box)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	message.offset_bottom = -180.0
+	message_box.visible = false
 
-	toast_label = _label(20)
-	toast_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	toast_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	toast_label.offset_bottom = -60.0
-	toast_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.6))
+	toast_box = _pilula(Color(0.1, 0.08, 0.06, 0.78), Tema.BRASA)
+	toast_box.offset_bottom = -118.0
+	toast_label = _label(18, toast_box)
+	toast_label.add_theme_color_override("font_color", Tema.BRASA_CLARA)
+	toast_box.visible = false
 
-	prompt_label = _label(22)
-	prompt_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	prompt_label.offset_bottom = -110.0
-	prompt_label.add_theme_color_override("font_color", Color(0.75, 0.95, 1.0))
+	prompt_box = _pilula(Color(0.05, 0.08, 0.1, 0.8), Tema.NEVOA)
+	prompt_box.offset_bottom = -64.0
+	prompt_label = _label(19, prompt_box)
+	prompt_label.add_theme_color_override("font_color", Color(0.82, 0.95, 1.0))
+	prompt_box.visible = false
 
-	objetivo = _label(21)
-	objetivo.position = Vector2(16, 168)
-	objetivo.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
-	objetivo.visible = false
-
-	area_label = _label(22)
+	area_label = _label(20, raiz)
 	area_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 	area_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	area_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	area_label.add_theme_color_override("font_color", Color(0.9, 0.9, 0.75))
+	area_label.add_theme_color_override("font_color", Color(0.92, 0.9, 0.78))
+	area_label.offset_top = 14.0
 
 	minimapa = preload("res://scripts/minimapa.gd").new()
 	minimapa.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 16)
-	minimapa.offset_top = 52.0
+	minimapa.offset_top = 48.0
 	minimapa.offset_left = -216.0
 	minimapa.offset_right = -16.0
-	minimapa.offset_bottom = 252.0
-	add_child(minimapa)
+	minimapa.offset_bottom = 248.0
+	raiz.add_child(minimapa)
+
+	help = _label(15, raiz)
+	help.text = "WASD mover  ·  Espaço ou clique: atacar (segure: golpe carregado)  ·  Shift: rolar  ·  Q: habilidade  ·  E: falar e interagir\nF: montar  ·  1-4: emotes  ·  V: marcar no mapa  ·  L: bestiário  ·  Esc: pausa\nB: muro (%s)  ·  T: torre-brasa (%s)  ·  G: armadilha (%s, só Armadilheiro)" % [Game.cost_text("muro"), Game.cost_text("torre"), Game.cost_text("armadilha")]
+	help.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 16)
+	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	help.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	help.offset_bottom = -160.0
+	help.visible = false
+
 	Game.stock_changed.connect(_refresh_stock)
 	_refresh_stock()
 
 
-func _label(size: int) -> Label:
+func _montar_canto() -> void:
+	var coluna := VBoxContainer.new()
+	coluna.position = Vector2(16, 14)
+	coluna.add_theme_constant_override("separation", 8)
+	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(coluna)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", Tema.painel_hud())
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coluna.add_child(card)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	card.add_child(vb)
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 10)
+	vb.add_child(linha)
+	fase_label = _label(20, linha, 4)
+	tempo_label = _label(16, linha, 4)
+	tempo_label.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+	tempo_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tempo_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frag_box = HBoxContainer.new()
+	frag_box.add_theme_constant_override("separation", 4)
+	frag_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frag_box.tooltip_text = "Fragmentos do Sino"
+	linha.add_child(frag_box)
+	for i in 4:
+		var f := Panel.new()
+		f.custom_minimum_size = Vector2(10, 10)
+		frag_box.add_child(f)
+	vb.add_child(_linha_barra("Vida", Tema.VIDA))
+	vida_barra = vb.get_child(vb.get_child_count() - 1).get_child(1)
+	vb.add_child(_linha_barra("Sino", Tema.SINO))
+	sino_barra = vb.get_child(vb.get_child_count() - 1).get_child(1)
+	chips = HFlowContainer.new()
+	chips.add_theme_constant_override("h_separation", 6)
+	chips.add_theme_constant_override("v_separation", 6)
+	chips.custom_minimum_size = Vector2(300, 0)
+	chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coluna.add_child(chips)
+	objetivo = _label(18, coluna)
+	objetivo.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+	objetivo.visible = false
+
+
+func _linha_barra(nome: String, cor: Color) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	var l := _label(14, h, 3)
+	l.text = nome
+	l.custom_minimum_size = Vector2(36, 0)
+	l.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+	var b := Tema.barra(cor)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(b)
+	return h
+
+
+func _montar_baixo() -> void:
+	# habilidade e ofício (embaixo, à esquerda)
+	var hab := PanelContainer.new()
+	hab.add_theme_stylebox_override("panel", Tema.painel_hud())
+	hab.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
+	hab.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(hab)
+	var hv := VBoxContainer.new()
+	hv.add_theme_constant_override("separation", 0)
+	hab.add_child(hv)
+	skill_label = _label(18, hv, 3)
+	oficio_label = _label(13, hv, 3)
+	oficio_label.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+	help_dica = _label(12, raiz, 3)
+	help_dica.text = "H: controles"
+	help_dica.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
+	help_dica.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
+	help_dica.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	help_dica.offset_left = 20.0
+	help_dica.offset_bottom = -82.0
+	help_dica.offset_top = -100.0
+	# estoque (embaixo, à direita)
+	var est := PanelContainer.new()
+	est.add_theme_stylebox_override("panel", Tema.painel_hud())
+	est.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+	est.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	est.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	est.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(est)
+	stock_box = HBoxContainer.new()
+	stock_box.add_theme_constant_override("separation", 14)
+	est.add_child(stock_box)
+	for r in RECURSOS:
+		var item := HBoxContainer.new()
+		item.add_theme_constant_override("separation", 6)
+		item.tooltip_text = r[1]
+		var cor := ColorRect.new()
+		cor.color = r[2]
+		cor.custom_minimum_size = Vector2(10, 10)
+		cor.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		item.add_child(cor)
+		var nome := _label(13, item, 3)
+		nome.text = r[1]
+		nome.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+		var n := _label(18, item, 3)
+		stock_box.add_child(item)
+		stock_itens[r[0]] = [item, n]
+
+
+func _pilula(fundo: Color, borda: Color) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Tema.caixa(fundo, Color(borda, 0.55), 1, 16, Vector2(18, 6)))
+	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(p)
+	return p
+
+
+func _label(size: int, pai: Node, contorno: int = 6) -> Label:
 	var l := Label.new()
 	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", contorno)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l)
+	pai.add_child(l)
 	return l
 
 
@@ -93,21 +257,65 @@ func _process(delta: float) -> void:
 		message_left -= delta
 		if message_left <= 0.0:
 			message.text = ""
+	message_box.visible = message.text != ""
 	if toast_left > 0.0:
 		toast_left -= delta
 		if toast_left <= 0.0:
 			toast_label.text = ""
+	toast_box.visible = toast_label.text != ""
+	prompt_box.visible = prompt_label.text != ""
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("ajuda"):
+		help.visible = not help.visible
+		help_dica.text = "H: esconder controles" if help.visible else "H: controles"
 
 
 func _refresh_stock() -> void:
-	stock_label.text = "Madeira %d    Pedra %d    Sal-cristal %d    Brasa %d" % [Game.stock["madeira"], Game.stock["pedra"], Game.stock["sal"], Game.stock["brasa"]]
-	var peixes := int(Game.stock.get("peixe", 0)) + int(Game.stock.get("enguia", 0))
-	if peixes > 0:
-		stock_label.text += "    Peixe %d    Enguia %d" % [int(Game.stock.get("peixe", 0)), int(Game.stock.get("enguia", 0))]
+	for r in RECURSOS:
+		var n := int(Game.stock.get(r[0], 0))
+		var it: Array = stock_itens[r[0]]
+		it[1].text = str(n)
+		# peixe e enguia só aparecem quando há
+		it[0].visible = n > 0 or r[0] in ["madeira", "pedra", "sal", "brasa"]
 
 
-func set_status(text: String) -> void:
-	status.text = text
+## Estado do canto de cima. d: fase ("Dia"/"Noite"), dia, total (0 = Modo Sem Fim), tempo,
+## vida, vida_max, sino, sino_max, sino_nivel, frag, chips ([[texto, cor]]), skill, skill_pronto, oficio.
+func set_estado(d: Dictionary) -> void:
+	var noite: bool = d["fase"] == "Noite"
+	fase_label.text = ("%s %d de %d" % [d["fase"], d["dia"], d["total"]]) if int(d["total"]) > 0 else "%s %d  ·  Sem Fim" % [d["fase"], d["dia"]]
+	fase_label.add_theme_color_override("font_color", Tema.NOITE if noite else Tema.DIA)
+	tempo_label.text = String(d["tempo"])
+	_barra(vida_barra, float(d["vida"]), float(d["vida_max"]), "%d / %d")
+	_barra(sino_barra, float(d["sino"]), float(d["sino_max"]), "%d / %d" + "  ·  nível %d" % int(d["sino_nivel"]))
+	for i in 4:
+		var f: Panel = frag_box.get_child(i)
+		var cheio := i < int(d["frag"])
+		f.add_theme_stylebox_override("panel", Tema.caixa(Tema.BRASA if cheio else Color(0, 0, 0, 0.4), Tema.BRASA_CLARA if cheio else Color(Tema.BORDA, 0.8), 1, 2, Vector2.ZERO))
+	var chips_txt := str(d["chips"])
+	if chips_txt != _chips_txt:
+		_chips_txt = chips_txt
+		for c in chips.get_children():
+			c.queue_free()
+		for ch in d["chips"]:
+			var p := PanelContainer.new()
+			p.add_theme_stylebox_override("panel", Tema.chip(ch[1]))
+			p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var l := _label(14, p, 3)
+			l.text = String(ch[0])
+			l.add_theme_color_override("font_color", Color(ch[1]).lightened(0.35))
+			chips.add_child(p)
+	skill_label.text = "Q  ·  %s" % ("pronto" if d["skill_pronto"] else "%ds" % int(d["skill"]))
+	skill_label.add_theme_color_override("font_color", Tema.BRASA_CLARA if d["skill_pronto"] else Tema.TEXTO_APAGADO)
+	oficio_label.text = String(d["oficio"])
+
+
+func _barra(b: ProgressBar, valor: float, maximo: float, fmt: String) -> void:
+	b.max_value = maxf(maximo, 1.0)
+	b.value = clampf(valor, 0.0, b.max_value)
+	(b.get_node("Texto") as Label).text = fmt % [mini(int(ceil(valor)), int(round(maximo))), int(round(maximo))]
 
 
 func set_prompt(text: String) -> void:
@@ -125,6 +333,7 @@ func set_area(text: String) -> void:
 
 func set_boss(text: String) -> void:
 	boss_label.text = text
+	boss_box.visible = text != ""
 
 
 ## Mensagem grande no centro. duration <= 0 deixa fixa.
@@ -134,6 +343,7 @@ func show_message(text: String, duration: float = 4.0) -> void:
 		return
 	message.text = text
 	message_left = duration
+	message_box.visible = text != ""
 
 
 func toast(text: String) -> void:
@@ -141,4 +351,5 @@ func toast(text: String) -> void:
 		desvio.call(text, false, 0.0)
 		return
 	toast_label.text = text
-	toast_left = 2.0
+	toast_left = 2.5
+	toast_box.visible = text != ""

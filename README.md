@@ -108,6 +108,17 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.37: interface nova
+
+- **Tema de Vaurel** em todos os menus: painel de carvão com borda de brasa, título com filete aceso, botões com borda que acende ao passar o mouse ou com as setas, e itens bloqueados apagados. Listas longas (forja, bestiário, talentos) rolam dentro do painel.
+- **HUD mais limpo.** Só o essencial fica na tela:
+  - em cima, à esquerda, um cartão com dia ou noite e o tempo, barras de vida e do Sino-Brasa, e os 4 fragmentos;
+  - logo abaixo, etiquetas pequenas só do que está acontecendo agora (evento, Fenda, Caravana, banquete, pontos de talento, Desafio);
+  - embaixo, à esquerda, a habilidade (Q) e o ofício; embaixo, à direita, o estoque com cores (peixe e enguia só quando houver);
+  - o colosso aparece numa faixa no alto, e o que o E faz aqui e os avisos curtos ficam em pílulas no meio, embaixo.
+- A lista de controles fica escondida: **H** mostra e esconde.
+- **Nomes no mundo só por perto.** As placas (Forja, Altar, NPCs, baús…) aparecem quando você chega a uns 7 m e somem de longe. Nas Opções, "Nomes no mundo: sempre" volta ao jeito antigo. Nomes de jogadores, emotes, marcas e fios-âncora continuam sempre visíveis.
+
 ## Protótipo 0.36: diário de bestiário
 
 - Cada inimigo derrotado conta no **Bestiário**, que fica na conta e vale de uma temporada para outra.
@@ -478,6 +489,7 @@ Ainda não tem: coop online e música.
 | Emotes | 1, 2, 3 e 4 |
 | Marcar no mapa | V ou botão do meio |
 | Bestiário | L |
+| Mostrar os controles | H |
 | Pausa | Esc |
 | Reiniciar | R |
 
