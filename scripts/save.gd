@@ -134,5 +134,6 @@ func save_season(main) -> void:
 		"armadura": p.armor_id,
 		"vida": p.health,
 		"construcoes": structures,
+		"muralha": main.muralha_nivel,
 	}
 	_write_json(season_path, data)

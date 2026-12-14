@@ -3,6 +3,7 @@ extends CharacterBody3D
 
 const Util = preload("res://scripts/util.gd")
 const SaltCircle = preload("res://scripts/salt_circle.gd")
+const Modelos = preload("res://scripts/modelos.gd")
 
 const SPEED := 7.5
 const GRAVITY := 22.0
@@ -42,6 +43,8 @@ var armor_mesh: MeshInstance3D
 var weapon: Node3D
 var base_color := Color(0.22, 0.45, 0.72)
 var walk_time := 0.0
+var modelo: Node3D
+var acao_left := 0.0
 var speed_mult := 1.0
 var buff_left := 0.0
 var mist_left := 0.0
@@ -50,6 +53,8 @@ var confused_left := 0.0
 var slow_left := 0.0
 var dash_cd := 0.0
 var dash_left := 0.0
+## Dia em que a Voz do Poço abençoou (vale até o amanhecer seguinte).
+var blessing_day := -1
 
 
 func _ready() -> void:
@@ -61,12 +66,14 @@ func _ready() -> void:
 
 	visual = Node3D.new()
 	add_child(visual)
-	body_mesh = Util.mesh(visual, Util.capsule(0.4, 1.7), base_color, Vector3(0, 0.85, 0))
-	# faixa na frente: mostra para onde o personagem olha e tem a cor do ofício
-	sash = Util.mesh(visual, Util.box(Vector3(0.5, 0.14, 0.2)), Color(0.95, 0.85, 0.6), Vector3(0, 1.4, -0.33))
-	armor_mesh = Util.mesh(visual, Util.cyl(0.47, 0.5, 0.7), Color(0.5, 0.36, 0.22), Vector3(0, 0.95, 0))
+	modelo = Modelos.personagem(visual, "character-medium", "adventurer", 1.85)
+	body_mesh = Modelos.malha(modelo)
+	# lenço no pescoço com a cor do ofício
+	sash = Util.mesh(visual, Util.box(Vector3(0.42, 0.1, 0.3)), Color(0.95, 0.85, 0.6), Vector3(0, 1.32, 0))
+	# armadura: ombreiras
+	armor_mesh = Util.mesh(visual, Util.cyl(0.26, 0.4, 0.18, 8), Color(0.5, 0.36, 0.22), Vector3(0, 1.24, 0))
 	weapon = Node3D.new()
-	weapon.position = Vector3(0.45, 1.0, 0)
+	weapon.position = Vector3(0.42, 0.95, -0.1)
 	visual.add_child(weapon)
 
 	var lamp := OmniLight3D.new()
@@ -140,11 +147,9 @@ func _physics_process(delta: float) -> void:
 		velocity.x = facing.x * SPEED * 4.0
 		velocity.z = facing.z * SPEED * 4.0
 	# balanço ao andar
-	if dir.length() > 0.01:
-		walk_time += delta * 12.0
-		visual.position.y = absf(sin(walk_time)) * 0.12
-	else:
-		visual.position.y = lerpf(visual.position.y, 0.0, 10.0 * delta)
+	acao_left -= delta
+	if acao_left <= 0.0:
+		Modelos.tocar(modelo, "run" if dir.length() > 0.01 else "idle")
 	if mist_left > 0.0:
 		# Andarilho: corre sobre a névoa, sem cair
 		mist_left -= delta
@@ -199,6 +204,8 @@ func _attack() -> void:
 	weapon.rotation.y = 1.3
 	tw.tween_property(weapon, "rotation:y", -1.3, 0.12)
 	tw.tween_property(weapon, "rotation:y", 0.0, 0.15)
+	Modelos.tocar(modelo, "attack", 0.05)
+	acao_left = 0.4
 	Fx.play("golpe", -6.0, 0.15)
 
 	var hit_enemy := false
@@ -222,7 +229,10 @@ func _attack() -> void:
 
 ## Multiplicador de dano (o sino do Sineiro aumenta).
 func damage_mult() -> float:
-	return BELL_BUFF if buff_left > 0.0 else 1.0
+	var m := BELL_BUFF if buff_left > 0.0 else 1.0
+	if blessing_day == main.day:
+		m *= 1.25
+	return m
 
 
 func skill_ready() -> bool:
@@ -323,7 +333,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		health = 0.0
 		dead = true
 		respawn_left = RESPAWN_TIME
-		visual.visible = false
+		Modelos.tocar(modelo, "death", 0.05)
+		weapon.visible = false
 		collision_layer = 0
 		main.hud.toast("Você caiu! Volta em %d segundos." % int(RESPAWN_TIME))
 
@@ -332,6 +343,8 @@ func _respawn() -> void:
 	dead = false
 	health = max_health
 	visual.visible = true
+	weapon.visible = true
+	Modelos.tocar(modelo, "idle", 0.0)
 	collision_layer = 1
 	mist_left = 0.0
 	global_position = spawn_point
