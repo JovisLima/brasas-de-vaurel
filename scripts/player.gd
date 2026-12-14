@@ -798,8 +798,10 @@ func pedir_retorno() -> void:
 	Util.ring(main, global_position, Color(1.0, 0.6, 0.25), 1.6)
 
 
+## Andar (tecla) ou levar dano cancela. Escorregar numa encosta ou ser empurrado para fora de uma rocha
+## não: o personagem pode mexer um pouco sem querer (até 4 m).
 func _canalizar_retorno(delta: float, input: Vector2) -> void:
-	if dead or input.length() > 0.2 or health < _retorno_vida - 0.5 or Util.flat_dist(global_position, _retorno_pos) > 1.0:
+	if dead or input.length() > 0.2 or health < _retorno_vida - 0.5 or Util.flat_dist(global_position, _retorno_pos) > 4.0:
 		_cancelar_retorno("O retorno foi interrompido.")
 		return
 	retorno_left -= delta
