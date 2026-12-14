@@ -180,22 +180,22 @@ static func _aco(n: Node, cor: Color) -> void:
 
 ## Armas do Tripo (lote 7, assets/modelos/tripo/arm_<id>.glb): [comprimento total em metros, onde a mão
 ## direita segura (metros a partir do pé do cabo), giro em Y para o fio/cabeça ficar em -X do punho, que é a
-## frente do golpe]. Os de duas mãos seguram mais para baixo (a esquerda vai acima na lança e abaixo no martelo).
+## frente do golpe]. Tudo 18% menor que no lote 7 (pedido de 10/12: armas grandes demais na mão). Os de duas mãos seguram mais para baixo (a esquerda vai acima na lança e abaixo no martelo).
 const ARMA_TRIPO := {
-	"machado_madeira": [0.95, 0.12, PI],
-	"machado_pedra": [1.05, 0.12, PI],
-	"martelo_pedra": [1.35, 0.30, 0.0],
-	"lanca_sal": [2.0, 0.45, 0.0],
-	"racha_nevoa": [1.05, 0.12, PI],
-	"lanca_mare": [2.2, 0.5, 0.0],
-	"lamina_sino": [1.3, 0.13, 0.0],
-	"tenaz_carapacu": [1.1, 0.14, 0.0],
-	"malho_lodo": [1.35, 0.30, 0.0],
-	"fuso_cinza": [1.9, 0.45, 0.0],
-	"badalo_arauto": [1.0, 0.14, 0.0],
-	"maca_fonte": [1.0, 0.14, 0.0],
-	"lanca_vigia": [2.2, 0.6, 0.0],
-	"lanca_vigia_brasa": [2.2, 0.6, 0.0],
+	"machado_madeira": [0.78, 0.10, PI],
+	"machado_pedra": [0.86, 0.10, PI],
+	"martelo_pedra": [1.11, 0.25, 0.0],
+	"lanca_sal": [1.64, 0.37, 0.0],
+	"racha_nevoa": [0.86, 0.10, PI],
+	"lanca_mare": [1.80, 0.41, 0.0],
+	"lamina_sino": [1.07, 0.11, 0.0],
+	"tenaz_carapacu": [0.90, 0.11, 0.0],
+	"malho_lodo": [1.11, 0.25, 0.0],
+	"fuso_cinza": [1.56, 0.37, 0.0],
+	"badalo_arauto": [0.82, 0.11, 0.0],
+	"maca_fonte": [0.82, 0.11, 0.0],
+	"lanca_vigia": [1.80, 0.49, 0.0],
+	"lanca_vigia_brasa": [1.80, 0.49, 0.0],
 }
 ## Cor do brilho das lendárias e raras do Tripo (faíscas e luz por cima do modelo, que já vem pintado).
 const BRILHO_TRIPO := {

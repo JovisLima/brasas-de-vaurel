@@ -6,6 +6,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
+const BarraMundo = preload("res://scripts/barra_mundo.gd")
 
 var kind := "ilda"
 var hit_radius := 0.8
@@ -118,6 +119,10 @@ func _ready() -> void:
 	add_to_group("npcs")
 	if luta():
 		ajustar_vida(1)
+		BarraMundo.criar(self, 2.15, 1.0, Color(0.35, 0.8, 0.35))
+	# camada 16: jogadores e Enfumados esbarram neles, os colossos passam (antes travavam a caminhada do colosso)
+	collision_layer = 16
+	collision_mask = 0
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.45
 	shape.height = 1.8
@@ -127,7 +132,7 @@ func _ready() -> void:
 	match kind:
 		"ilda":
 			var ilda := Tripo.personagem(visual, "npc_ilda", 1.65)  # baixinha e larga
-			_na_mao(ilda, "arm_martelo_ilda", 0.6, 0.08)  # martelo de afinar sinos
+			_na_mao(ilda, "arm_martelo_ilda", 0.5, 0.07)  # martelo de afinar sinos
 			Util.sign_label(self, "Mestra Ilda  (E)", Vector3(0, 2.4, 0))
 		"tobias":
 			# pernas-de-pau gigantes da Caravana, com o corpo em cima (modelos do Tripo; chapéu e sacos já vêm no corpo)
@@ -138,7 +143,7 @@ func _ready() -> void:
 			hit_radius = 1.0
 		"ivo":
 			var ivo := Tripo.personagem(visual, "npc_ivo", 2.15)  # modelo do Tripo (avental e braços já vêm no modelo)
-			_na_mao(ivo, "arm_malho_ivo", 0.95, 0.12)
+			_na_mao(ivo, "arm_malho_ivo", 0.75, 0.1)
 			placa = Util.sign_label(self, "Ivo Malho, ferreiro  (E)", Vector3(0, 2.5, 0))
 		"nena":
 			Tripo.personagem(visual, "npc_nena", 1.75)

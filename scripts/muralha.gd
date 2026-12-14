@@ -8,6 +8,7 @@ extends StaticBody3D
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const BarraMundo = preload("res://scripts/barra_mundo.gd")
 
 ## Vida de cada trecho por nível (índice 0 = nível 1).
 const VIDA := [200.0, 420.0, 700.0]
@@ -84,6 +85,9 @@ func _ready() -> void:
 	visual = Node3D.new()
 	add_child(visual)
 	set_level(level, true)
+	if portao:
+		# barra de vida do portão: aparece quando ele leva dano e só enche de novo no conserto
+		BarraMundo.criar(self, PORTAO_TAM.y + 0.9, 3.0, Color(0.95, 0.55, 0.2))
 
 
 func set_level(n: int, curar: bool) -> void:

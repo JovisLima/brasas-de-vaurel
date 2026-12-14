@@ -7,6 +7,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
+const BarraMundo = preload("res://scripts/barra_mundo.gd")
 ## Um modelo do Tripo por nível (assets/modelos/tripo/vil_sino_n1..n3.glb), com a altura em metros.
 const ALTURA_NIVEL := [5.0, 5.4, 5.8]
 
@@ -43,6 +44,8 @@ const PULSE_DAMAGE := 20.0
 
 func _ready() -> void:
 	add_to_group("village")
+	# barra de vida 3D em cima do sino (só aparece quando ele está ferido)
+	BarraMundo.criar(self, BASE_ALTURA + ALTURA_NIVEL[0] + 1.6, 3.2, Color(1.0, 0.62, 0.2))
 	# base do sino do Tripo (vil_praca.glb: dois degraus de laje com o sol de brasa no meio). Dá para subir:
 	# a colisão é um tronco de cone baixo (rampa suave por cima dos degraus), e o sino fica direto no alto
 	var base := Tripo.objeto(self, "vil_praca", Vector3(BASE_DIAMETRO, 0, BASE_DIAMETRO))
