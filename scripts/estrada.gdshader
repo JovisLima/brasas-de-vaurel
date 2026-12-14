@@ -140,4 +140,11 @@ void fragment() {
 	}
 	ALBEDO = cor;
 	ROUGHNESS = mix(0.95, 0.8, pedra * calc);
+	// beira irregular: a terra batida se desfaz no chão (a grama entra na pista) e o calçamento perde
+	// pedaços da faixa de fora; as tábuas do Charco ficam retas
+	float rasgo = texture(ruido, mundo.xz * 0.31 + vec2(0.7, 0.2)).r * 0.65 + n2 * 0.35;
+	float lim = mix(meia - 0.55 + rasgo * 1.35, meia + 0.32 + rasgo * 0.45, smoothstep(0.35, 0.65, calc));
+	lim = mix(lim, meia + 0.8, dados.z);
+	ALPHA = x < lim ? 1.0 : 0.0;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }
