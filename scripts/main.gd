@@ -8,6 +8,8 @@ const VotacaoScript = preload("res://scripts/votacao.gd")
 const CaravanaScript = preload("res://scripts/caravana.gd")
 const MontariasScript = preload("res://scripts/montarias.gd")
 const MasmorraScript = preload("res://scripts/masmorra.gd")
+const PescaScript = preload("res://scripts/pesca.gd")
+const DesafioScript = preload("res://scripts/desafio.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const ResourceScript = preload("res://scripts/resource_node.gd")
 const BellScript = preload("res://scripts/bell.gd")
@@ -108,6 +110,10 @@ var caravana
 var montarias
 ## Masmorras na névoa (a Fenda e a caverna do Guardião).
 var masmorra
+## Pesca e culinária (pontos de pesca e Fogueira da Vila).
+var pesca
+## Desafio da Semana (regras especiais e placar local).
+var desafio
 ## Combos entre ofícios feitos nesta partida.
 var combos_feitos := 0
 ## Névoa que Sobe: tudo além deste raio (a partir do centro da vila) foi engolido pela névoa.
@@ -183,7 +189,12 @@ var ultima_foto_lenta := {}
 
 func _ready() -> void:
 	Rede.main = self
-	semente = Rede.semente if Rede.cliente() and Rede.semente != 0 else randi()
+	desafio = DesafioScript.new()
+	desafio.main = self
+	add_child(desafio)
+	if not Rede.cliente():
+		desafio.ativar(Game.desafio_semana)
+	semente = Rede.semente if Rede.cliente() and Rede.semente != 0 else (DesafioScript.semente_de(desafio.semana) if desafio.ativo else randi())
 	rng.seed = semente
 	Game.reset()
 	Fx.world = self
@@ -191,12 +202,15 @@ func _ready() -> void:
 	_build_world()
 
 	dificuldade = String(Save.account.get("dificuldade", Game.DIFICULDADE_PADRAO))
-	if not Game.DIFICULDADES.has(dificuldade) or not dificuldade_liberada(dificuldade):
-		dificuldade = Game.DIFICULDADE_PADRAO
+	if not Game.DIFICULDADES.has(dificuldade) or not dificuldade_liberada(dificuldade) or desafio.ativo:
+		dificuldade = Game.DIFICULDADE_PADRAO  # o desafio é sempre em Chama Firme, para ser igual para todos
 	bell = BellScript.new()
 	add_child(bell)
 	bell.destroyed.connect(_on_bell_destroyed)
-	if Save.mod_active("sino_fragil"):
+	if Save.mod_active("sino_fragil") and not desafio.ativo:
+		bell.max_health *= 0.5
+		bell.health = bell.max_health
+	if desafio.tem("sino_trincado"):
 		bell.max_health *= 0.5
 		bell.health = bell.max_health
 
@@ -275,6 +289,9 @@ func _ready() -> void:
 	masmorra = MasmorraScript.new()
 	masmorra.main = self
 	add_child(masmorra)
+	pesca = PescaScript.new()
+	pesca.main = self
+	add_child(pesca)
 
 	_build_walls()
 	_scatter_resources()
@@ -417,7 +434,13 @@ func _ajustar_nevoa_visual() -> void:
 
 
 func raio_nevoa_no_dia(d: int) -> float:
-	return maxf(NEVOA_MIN, NEVOA_INICIO - NEVOA_PASSO * float(maxi(d, 1) - 1))
+	var passo := NEVOA_PASSO * (2.0 if desafio.tem("nevoa_apressada") else 1.0)
+	return maxf(NEVOA_MIN, NEVOA_INICIO - passo * float(maxi(d, 1) - 1))
+
+
+## Segundos de um dia (o Desafio "Dias Curtos" encurta).
+func duracao_dia() -> float:
+	return DAY_LENGTH * (0.7 if desafio.tem("dias_curtos") else 1.0)
 
 
 ## A névoa avança: recursos e baús além do raio somem. Devolve os nomes das regiões engolidas agora.
@@ -820,7 +843,7 @@ func _start_night() -> void:
 func _start_day() -> void:
 	is_night = false
 	day += 1
-	phase_left = DAY_LENGTH
+	phase_left = duracao_dia()
 	bell.heal(120.0)
 	Fx.play("sino", 0.0, 0.0)
 	for c in chests:
@@ -832,7 +855,8 @@ func _start_day() -> void:
 	masmorra.sortear()
 	_sortear_evento("dia")
 	_update_caravan()
-	Save.save_season(self)
+	if not desafio.ativo:
+		Save.save_season(self)  # o desafio é numa sentada só: sem salvamento
 	var extra := "Reforce a vila."
 	if BOSS_NIGHTS.has(day):
 		extra = "Esta noite vem algo grande."
@@ -902,6 +926,9 @@ func _make_enemy(kind: String, pos: Vector3):
 		e.ember_drop += 1
 	if tem_bencao("brasa_farta"):
 		e.ember_drop += 1
+	if desafio.tem("enfumados_duros") and not e.is_colossus:
+		e.max_health *= 1.4
+		e.health = e.max_health
 	_aplicar_dificuldade(e)
 	return e
 
@@ -1009,7 +1036,7 @@ func _on_enemy_died(e) -> void:
 		state = "won"
 		var nv0 := Save.nivel_renome()
 		var gained := Save.end_season(true, day, Game.fragments + 1, float(dif()["memorias"]))
-		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo.%s" % [gained, _texto_novo_titulo(nv0)], 0.0)
+		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo.%s%s" % [gained, _texto_novo_titulo(nv0), _fim_desafio(true)], 0.0)
 		return
 	Game.fragments += 1
 	var reward: Array = BOSS_REWARDS[e.kind]
@@ -1133,7 +1160,17 @@ func _on_bell_destroyed() -> void:
 	Fx.shake(1.0)
 	var nv0 := Save.nivel_renome()
 	var gained := Save.end_season(false, day - 1, Game.fragments, float(dif()["memorias"]))
-	hud.show_message("O Sino-Brasa se apagou na noite %d...\nVocê levou %d Memórias. Aperte R para uma nova temporada.%s" % [day, gained, _texto_novo_titulo(nv0)], 0.0)
+	hud.show_message("O Sino-Brasa se apagou na noite %d...\nVocê levou %d Memórias. Aperte R para uma nova temporada.%s%s" % [day, gained, _texto_novo_titulo(nv0), _fim_desafio(false)], 0.0)
+
+
+## Fim de temporada no Desafio da Semana: guarda no placar local e devolve a linha para o aviso.
+func _fim_desafio(venceu: bool) -> String:
+	if not desafio.ativo:
+		return ""
+	var noites := day if venceu else day - 1
+	var colossos: int = Game.fragments + (1 if venceu else 0)
+	var r: Array = desafio.registrar(venceu, noites, colossos, bell.health / maxf(bell.max_health, 1.0), 1 + remotos.size())
+	return "\nDesafio da Semana: %d pontos (%dº no seu placar)." % [r[0], r[1]]
 
 
 func _texto_novo_titulo(nivel_antes: int) -> String:
@@ -1157,6 +1194,9 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	if state != "playing":
 		return false
 	pos.y = 0.0
+	if kind == "muro" and desafio.tem("sem_muros"):
+		hud.toast("Desafio da Semana: Sem Muros. Use torres e armadilhas.")
+		return false
 	var pl = plateau_at(pos)
 	if pl == null or Util.flat_dist(pos, pl["centro"]) > float(pl["raio"]) - 1.5:
 		hud.toast("Precisa de chão firme, longe da borda.")
@@ -1207,6 +1247,9 @@ func _nearest_station(who) -> Node3D:
 	for d in get_tree().get_nodes_in_group("armas_caidas"):
 		stations.append(d)
 	stations.append_array(masmorra.estacoes())
+	stations.append(pesca.fogueira)
+	if who == player:
+		stations.append_array(pesca.pontos)
 	var meus: Array = []
 	for b in get_tree().get_nodes_in_group("bichos"):
 		if b.selvagem():
@@ -1247,6 +1290,8 @@ func interact(who) -> void:
 		montarias.interagir(who, st)
 	elif st != null and masmorra.eh_estacao(st):
 		masmorra.interagir(who, st)
+	elif st == pesca.fogueira:
+		pesca.abrir_cozinha(who)
 	elif st != null and st.is_in_group("vigias"):
 		_open_vigias()
 	elif st != null and st.is_in_group("muralha"):
@@ -1504,7 +1549,9 @@ func _update_hud() -> void:
 	var st: Node3D = null
 	if not player.dead:
 		st = _nearest_station(player)
-	if st == forge:
+	if pesca.ativo():
+		hud.set_prompt(pesca.texto_prompt())
+	elif st == forge:
 		hud.set_prompt("E: comprar armas com Ivo Malho")
 	elif st == bau_partida:
 		hud.set_prompt("E: escolher itens para levar")
@@ -1534,6 +1581,10 @@ func _update_hud() -> void:
 		hud.set_prompt("E: abrir o baú" if not st.opened else "Baú vazio")
 	elif st != null and st.is_in_group("bichos"):
 		hud.set_prompt(("E: domar o %s" if st.selvagem() else "E: cuidar do %s") % st.nome())
+	elif st == pesca.fogueira:
+		hud.set_prompt("E: cozinhar um banquete para o grupo")
+	elif st != null and pesca.pontos.has(st):
+		hud.set_prompt("E: pescar na névoa")
 	elif st != null and masmorra.eh_estacao(st):
 		hud.set_prompt({"entrada": "E: descer na Fenda na Névoa", "saida": "E: sair da Fenda", "bau": "E: abrir o baú raro"}[String(st.get_meta("tipo"))])
 	else:
@@ -1550,6 +1601,10 @@ func _update_hud() -> void:
 		left += "  ·  Caravana %d%%" % int(100.0 * caravana.vida / caravana.VIDA)
 	if masmorra.aberta():
 		left += "  ·  Fenda fecha em %ds" % int(ceil(masmorra.resta))
+	if desafio.ativo:
+		left += "  ·  Desafio da Semana"
+	if player.refeicao != "":
+		left += "  ·  %s %ds" % [pesca.RECEITAS[player.refeicao]["nome"], int(ceil(player.refeicao_left))]
 	var skill := "Q pronto" if player.skill_ready() else "Q em %ds" % int(ceil(player.skill_cd))
 	hud.set_status("%s %d de %d  ·  %s  ·  Fragmentos %d/4\nVida %d/%d    Sino-Brasa %d/%d (nível %d)\n%s  ·  %s  ·  %s  ·  %s" % [
 		phase, day, FINAL_NIGHT, left, Game.fragments,
@@ -1589,6 +1644,7 @@ func _open_title() -> void:
 			var of_name: String = Game.OFICIOS.get(data.get("oficio", ""), {"nome": "?"})["nome"]
 			options.append(_opt("Continuar temporada (dia %d, %s)" % [int(data.get("dia", 1)), of_name], true, _apply_save.bind(data)))
 	options.append(_opt("Nova temporada", true, _new_season))
+	options.append(_opt("Desafio da Semana (%s)" % DesafioScript.semana_atual(), true, _open_desafio.bind(_open_title)))
 	options.append(_opt("Hospedar partida coop (convidados entram pelo seu IP)", true, _hospedar))
 	options.append(_opt("Entrar numa partida coop", true, _pedir_ip))
 	options.append(_opt("Memórias (%d)" % int(Save.account["memorias"]), true, _open_memories))
@@ -1662,9 +1718,30 @@ func _unlock_cost(id: String) -> int:
 
 
 func _new_season() -> void:
+	if desafio.ativo:
+		# o mundo do desafio é o da semana: uma temporada normal começa num mundo novo
+		Game.desafio_semana = ""
+		_restart()
+		return
 	Save.delete_season()
 	_apply_cosmetic()
 	_open_altar(player, true)
+
+
+## Desafio da Semana: regras da semana, placar local e o botão de começar.
+func _open_desafio(voltar: Callable) -> void:
+	var sem := DesafioScript.semana_atual()
+	var txt := "Semana %s. Mapa e regras iguais para todo mundo nesta semana, sempre em Chama Firme e sem salvamento.\n\nRegras:\n%s\n\nPontos: 100 por noite, 400 por colosso, 1500 pela vitória e até 500 pelo sino inteiro.\n\nSeu placar:\n%s" % [sem, DesafioScript.texto_regras(DesafioScript.regras_de(sem)), DesafioScript.texto_placar(sem)]
+	menu.open("Desafio da Semana", txt, [
+		_opt("Começar o desafio", true, _comecar_desafio),
+		_opt("Voltar", true, voltar),
+	], false)
+
+
+func _comecar_desafio() -> void:
+	Game.desafio_semana = DesafioScript.semana_atual()
+	Save.delete_season()
+	_restart()
 
 
 func _apply_cosmetic() -> void:
@@ -1855,6 +1932,7 @@ const DICAS_PIPA := [
 	"No Altar dos Ofícios você troca de ofício de graça. Cada ofício tem uma habilidade no Q.",
 	"Os vigias da muralha ficam mais fortes se você pagar o treino deles.",
 	"No coop, misture ofícios: um prepara o Enfumado e outro aproveita. Pergunte pelos combos!",
+	"Na beira das chapadas há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!",
 	"Nas chapadas de fora vivem Brasaliscos e Cogumelos-Lanterna. Com um petisco, dá para domar: o Brasalisco você monta com F!",
 ]
 
@@ -2165,6 +2243,12 @@ func escolher_item(id: String) -> void:
 func _open_start() -> void:
 	var text := "Levando: %s.\nDepois que o sino tocar, o Dia 1 começa e a névoa sobe ao anoitecer." % (", ".join(escolhidos.map(func(x): return Game.ITENS_INICIAIS[x]["nome"])) if not escolhidos.is_empty() else "nada")
 	var d := dif()
+	if desafio.ativo:
+		menu.open("Começar o Desafio da Semana?", text + "\n\nDesafio %s (Chama Firme):\n%s" % [desafio.semana, DesafioScript.texto_regras(desafio.regras)], [
+			_opt("Tocar o sino e começar", true, begin_season),
+			_opt("Ainda não", true, Callable()),
+		])
+		return
 	text += "\n\nDificuldade: %s. %s" % [d["nome"], d["desc"]]
 	var bloqueados: Array = []
 	for id in Game.DIFICULDADES:
@@ -2183,9 +2267,12 @@ func begin_season() -> void:
 	preparo = false
 	bau_partida.visible = false
 	espelho.visible = false
-	phase_left = DAY_LENGTH
+	phase_left = duracao_dia()
 	Fx.play("sino", 0.0, 0.0)
-	hud.show_message("Dia 1\nColete madeira e pedra. Quando a névoa subir, proteja o Sino-Brasa.", 6.0)
+	if desafio.ativo:
+		aviso_para_todos("Desafio da Semana %s\n%s" % [desafio.semana, DesafioScript.texto_regras(desafio.regras)], true)
+	else:
+		hud.show_message("Dia 1\nColete madeira e pedra. Quando a névoa subir, proteja o Sino-Brasa.", 6.0)
 	tutorial.evento("sino")
 
 
@@ -2236,6 +2323,7 @@ func _hospedar() -> void:
 		return
 	menu.open("Partida coop aberta", "Seus amigos entram pelo menu \"Entrar numa partida coop\", digitando um destes endereços:\n%s\n\nNa mesma rede (Wi-Fi ou cabo) funciona direto. Pela internet, o anfitrião precisa liberar a porta %d (UDP) no roteador ou usar uma rede virtual grátis, como as de jogos em LAN." % [_texto_ips(), Rede.PORTA], [
 		_opt("Começar nova temporada", true, _new_season),
+		_opt("Começar o Desafio da Semana", true, _comecar_desafio),
 		_opt("Voltar", true, func():
 			Rede.sair()
 			_open_title()),
@@ -2386,6 +2474,8 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 				montarias.alternar(p)
 		"desmontar":
 			montarias.desmontar(p)
+		"pescou":
+			pesca.receber(String(args[0]))
 		"cair":
 			p.global_position = p.spawn_point
 			p.take_damage(25.0)
@@ -2457,7 +2547,7 @@ func mostrar_menu_remoto(titulo: String, texto: String, dados: Array, fechavel: 
 func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
-		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd]
+		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left]
 
 
 func foto_rapida() -> Dictionary:
@@ -2508,7 +2598,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel,
 		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
+		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
 
 
@@ -2545,9 +2635,9 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	if f["estado"] != state:
 		state = f["estado"]
 		if state == "won":
-			hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel!\nFim da temporada.", 0.0)
+			hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel!\nFim da temporada." + _fim_desafio(true), 0.0)
 		elif state == "lost":
-			hud.show_message("O Sino-Brasa se apagou...\nFim da temporada.", 0.0)
+			hud.show_message("O Sino-Brasa se apagou...\nFim da temporada." + _fim_desafio(false), 0.0)
 	if bool(f["preparo"]) != preparo:
 		preparo = f["preparo"]
 		bau_partida.visible = preparo
@@ -2627,6 +2717,11 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 		p.blessing_day = int(d[14])
 		if p == player:
 			p.skill_cd = float(d[15])
+		if d.size() > 17:
+			if String(d[16]) != p.refeicao:
+				p.refeicao = String(d[16])
+				p.apply_loadout()
+			p.refeicao_left = float(d[17])
 	for id in remotos.keys():
 		if not jog.has(id) and not jog.has(str(id)):
 			if is_instance_valid(remotos[id]):
@@ -2674,6 +2769,9 @@ func _aplicar_inimigos(ini: Array) -> void:
 func aplicar_foto_lenta(f: Dictionary) -> void:
 	ultima_foto_lenta = f
 	masmorra.aplicar_rede(f.get("fenda", []))
+	var sem_d := String(f.get("desafio", ""))
+	if sem_d != desafio.semana:
+		desafio.ativar(sem_d)
 	dificuldade = String(f.get("dif", dificuldade))
 	var rn := float(f.get("nevoa", raio_nevoa))
 	if not is_equal_approx(rn, raio_nevoa):

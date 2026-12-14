@@ -72,6 +72,9 @@ var esquiva_left := 0.0
 ## Quanto tempo o ataque está sendo segurado (-1 = não está carregando).
 var carga := -1.0
 var carga_fx: CPUParticles3D
+## Banquete da Fogueira da Vila (ver pesca.gd): receita e segundos restantes.
+var refeicao := ""
+var refeicao_left := 0.0
 ## Em cima da montaria (o anfitrião decide; no convidado chega pela rede).
 var montado := false
 ## Dia em que a Voz do Poço abençoou (vale até o amanhecer seguinte).
@@ -123,6 +126,8 @@ func apply_loadout(full_heal: bool = false) -> void:
 	max_health = float(armor["vida"]) * float(of["vida"])
 	if main != null and main.tem_bencao("vigor"):
 		max_health *= 1.2
+	if refeicao == "torta":
+		max_health *= 1.25
 	speed_mult = float(of["vel"])
 	defense = float(armor["defesa"])
 	health = max_health * ratio
@@ -180,6 +185,8 @@ func _physics_process(delta: float) -> void:
 		spd *= 1.1
 	if montado:
 		spd *= VEL_MONTADO
+	if refeicao == "torta":
+		spd *= 1.15
 	velocity.x = dir.x * spd
 	velocity.z = dir.z * spd
 	if carga > 0.25:
@@ -267,6 +274,12 @@ func _physics_process(delta: float) -> void:
 ## Cura do ofício e do Sino-Brasa e contadores de efeitos (quem calcula é o anfitrião ou o jogo solo).
 func _tempo_de_status(delta: float) -> void:
 	buff_left -= delta
+	if refeicao != "":
+		refeicao_left -= delta
+		if refeicao == "caldo":
+			health = minf(max_health, health + 3.0 * delta)
+		if refeicao_left <= 0.0:
+			comer("", 0.0)
 	if oficio == "curandeira":
 		health = minf(max_health, health + 1.5 * delta)
 	# o Sino-Brasa cura durante o dia
@@ -324,6 +337,9 @@ func mostrar_nome(texto: String) -> void:
 
 
 func _interagir() -> void:
+	# a pesca roda aqui mesmo (no convidado também)
+	if main.pesca.quer_interagir(self):
+		return
 	if Rede.cliente():
 		# o Espelho d'Água é da conta de cada um: abre aqui mesmo
 		if main.preparo and is_instance_valid(main.espelho) and Util.flat_dist(global_position, main.espelho.global_position) < 2.6 + 1.2:
@@ -341,6 +357,13 @@ func _construir(kind: String, ahead: Vector3) -> void:
 		Rede.acao.rpc_id(1, "construir", [kind, ahead, facing])
 	else:
 		main.try_build(kind, ahead, facing, self)
+
+
+## Banquete: aplica a refeição (ou "" para acabar com ela).
+func comer(id: String, tempo: float) -> void:
+	refeicao = id
+	refeicao_left = tempo
+	apply_loadout()
 
 
 ## F: monta ou desmonta (no convidado, quem decide é o anfitrião).
@@ -514,6 +537,8 @@ func damage_mult() -> float:
 		m *= 1.25
 	if main.tem_bencao("lamina_benta"):
 		m *= 1.15
+	if refeicao == "espeto":
+		m *= 1.2
 	return m
 
 
