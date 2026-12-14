@@ -125,6 +125,53 @@ const OFICINAS := {
 }
 
 ## Treino dos vigias (todos juntos). Índice 0 = nível 1.
+## Modos de dificuldade (escolhidos no sino, na preparação). "memorias": multiplica as Memórias do fim
+## da temporada; "brasa": brasa extra por Enfumado. "libera": Memórias juntadas para destravar.
+const DIFICULDADES := {
+	"brasa_fraca": {"nome": "Brasa Fraca", "vida": 0.7, "dano": 0.7, "quantidade": 0.75, "memorias": 0.75, "brasa": 0, "libera": 0,
+		"desc": "Para aprender: Enfumados mais fracos e em menor número. Menos Memórias."},
+	"chama_firme": {"nome": "Chama Firme", "vida": 1.0, "dano": 1.0, "quantidade": 1.0, "memorias": 1.0, "brasa": 0, "libera": 0,
+		"desc": "O jogo como foi pensado."},
+	"sino_rachado": {"nome": "Sino Rachado", "vida": 1.35, "dano": 1.25, "quantidade": 1.3, "memorias": 1.5, "brasa": 1, "libera": 20,
+		"desc": "Enfumados e colossos mais duros e numerosos. +50% Memórias e +1 brasa por Enfumado."},
+	"noite_sem_fim": {"nome": "Noite sem Fim", "vida": 1.75, "dano": 1.5, "quantidade": 1.6, "memorias": 2.2, "brasa": 2, "libera": 60,
+		"desc": "Para veteranos. Tudo bem mais forte. +120% Memórias e +2 brasa por Enfumado."},
+}
+const DIFICULDADE_PADRAO := "chama_firme"
+
+## Bênçãos do Sino: depois de cada colosso o grupo vota numa delas; vale até o fim da temporada.
+const BENCAOS := {
+	"vigor": {"nome": "Vigor do Sino", "desc": "+20% de vida máxima para todos."},
+	"passo_leve": {"nome": "Passo Leve", "desc": "Todos andam 10% mais rápido."},
+	"lamina_benta": {"nome": "Lâmina Benta", "desc": "+15% de dano em todos os golpes."},
+	"coleta_rapida": {"nome": "Mãos de Ferreiro", "desc": "Cada golpe de coleta tira +1 material."},
+	"brasa_farta": {"nome": "Brasa Farta", "desc": "Cada Enfumado deixa +1 brasa."},
+	"torres_ardentes": {"nome": "Torres Ardentes", "desc": "Torres-brasa causam +30% de dano."},
+	"vigias_fortes": {"nome": "Vigias Abençoados", "desc": "Vigias com +50% de vida e de dano."},
+	"sino_vivo": {"nome": "Sino Vivo", "desc": "O Sino-Brasa recupera 2 de vida por segundo."},
+}
+
+## Combos entre ofícios: um ofício prepara o inimigo, outro aproveita. Quem prepara e quem bate
+## precisam ser ofícios diferentes, então os combos aparecem quando o grupo mistura ofícios no coop.
+## "estado": tonto_armadilha (preso na armadilha), tonto (atordoado pelo Fundidor ou Sineiro),
+## marcado (funda do Batedor), sal (dentro do círculo da Curandeira).
+const COMBOS := {
+	"esmagar": {"nome": "Esmagar", "estado": "tonto_armadilha", "quem": "fundidor", "mult": 2.0,
+		"desc": "Armadilheiro prende, Fundidor esmaga: dano x2."},
+	"sal_na_ferida": {"nome": "Sal na Ferida", "estado": "tonto_armadilha", "quem": "curandeira", "mult": 1.5,
+		"desc": "Armadilheiro prende, Curandeira bate: dano x1,5 e ela recupera 12 de vida."},
+	"tiro_certeiro": {"nome": "Tiro Certeiro", "estado": "tonto", "quem": "batedor", "mult": 2.0,
+		"desc": "Fundidor ou Sineiro atordoa, Batedor acerta: dano x2."},
+	"badalada": {"nome": "Badalada", "estado": "marcado", "quem": "sineiro", "mult": 1.5,
+		"desc": "Batedor marca, Sineiro bate: dano x1,5 e o eco fere quem está em volta."},
+	"emboscada": {"nome": "Emboscada", "estado": "marcado", "quem": "armadilheiro", "mult": 1.75,
+		"desc": "Batedor marca, Armadilheiro bate: dano x1,75."},
+	"rasteira": {"nome": "Rasteira de Névoa", "estado": "sal", "quem": "andarilho", "mult": 1.75,
+		"desc": "Curandeira prende no sal, Andarilho bate: dano x1,75 e derruba (atordoa)."},
+}
+## Brasa extra para o estoque a cada combo.
+const COMBO_BRASA := 1
+
 ## Eventos aleatórios: cada temporada sorteia alguns dias e noites diferentes (a partir do dia 2).
 ## "fase": quando pode acontecer. Noites de colosso não têm evento.
 const EVENTOS := {
@@ -154,6 +201,9 @@ const ITENS_INICIAIS := {
 	"gibao": {"nome": "Gibão de Casca", "desc": "começa vestindo", "armadura": "gibao_casca", "memorias": 0},
 	"sal": {"nome": "Cristais de sal", "desc": "+5 sal-cristal", "estoque": {"sal": 5}, "memorias": 15},
 	"muralha": {"nome": "Pedras de cantaria", "desc": "a muralha já começa de pedra (nível 2)", "muralha": 2, "memorias": 35},
+	"braseiro": {"nome": "Braseiro cheio", "desc": "+15 brasa", "estoque": {"brasa": 15}, "memorias": 55},
+	"lanca": {"nome": "Lança de Sal-Cristal", "desc": "começa com ela na mão", "arma": "lanca_sal", "memorias": 70},
+	"manto": {"nome": "Manto de Sal", "desc": "começa vestindo", "armadura": "manto_sal", "memorias": 100},
 }
 ## Quantos itens dá para levar: 2, e 3 depois de 30 Memórias juntadas.
 const ITENS_MEMORIAS_3 := 30

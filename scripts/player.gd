@@ -117,6 +117,8 @@ func apply_loadout(full_heal: bool = false) -> void:
 	var armor: Dictionary = Game.ARMORS[armor_id]
 	var of: Dictionary = Game.OFICIOS[oficio]
 	max_health = float(armor["vida"]) * float(of["vida"])
+	if main != null and main.tem_bencao("vigor"):
+		max_health *= 1.2
 	speed_mult = float(of["vel"])
 	defense = float(armor["defesa"])
 	health = max_health * ratio
@@ -170,6 +172,8 @@ func _physics_process(delta: float) -> void:
 	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (0.5 if slow_left > 0.0 else 1.0)
 	if main != null and main.evento == "vento":
 		spd *= 1.2
+	if main != null and main.tem_bencao("passo_leve"):
+		spd *= 1.1
 	velocity.x = dir.x * spd
 	velocity.z = dir.z * spd
 	if carga > 0.25:
@@ -478,6 +482,8 @@ func damage_mult() -> float:
 	var m := BELL_BUFF if buff_left > 0.0 else 1.0
 	if blessing_day == main.day:
 		m *= 1.25
+	if main.tem_bencao("lamina_benta"):
+		m *= 1.15
 	return m
 
 
@@ -509,7 +515,7 @@ func _use_skill() -> void:
 			var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
 			if d < SHOCK_RADIUS:
 				e.take_hit(SHOCK_DAMAGE, self)
-				e.stun(SHOCK_STUN)
+				e.stun(SHOCK_STUN, "fundidor")
 	elif oficio == "armadilheiro":
 		if main.try_build("armadilha", global_position + facing * 1.8, facing, self, true):
 			skill_cd = float(Game.OFICIOS[oficio]["recarga"])
@@ -543,7 +549,7 @@ func _use_skill() -> void:
 				s.buff_left = BELL_TIME
 		for e in get_tree().get_nodes_in_group("enemies"):
 			if Util.flat_dist(e.global_position, global_position) < 5.0:
-				e.stun(0.8)
+				e.stun(0.8, "sineiro")
 
 
 ## Batedor: funda no Enfumado mais perto dentro de um cone à frente.
