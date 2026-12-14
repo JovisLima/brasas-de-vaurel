@@ -161,27 +161,48 @@ const TALENTOS := {
 
 ## Armas feitas na forja. "coleta" é quanto material cada golpe tira de árvores e rochas.
 const WEAPONS := {
-	"machado_madeira": {"nome": "Machado de Madeira", "dano": 20.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {}, "cor": Color(0.6, 0.45, 0.3), "tamanho": 1.0},
-	"machado_pedra": {"nome": "Machado de Pedra", "dano": 28.0, "alcance": 2.4, "recarga": 0.4, "coleta": 3, "custo": {"madeira": 8, "pedra": 6}, "cor": Color(0.62, 0.63, 0.67), "tamanho": 1.15},
-	"martelo_pedra": {"nome": "Martelo-Brasa", "dano": 38.0, "alcance": 2.9, "recarga": 0.6, "coleta": 3, "custo": {"madeira": 6, "pedra": 10, "brasa": 3}, "cor": Color(1.0, 0.5, 0.18), "tamanho": 1.5},
-	"lanca_sal": {"nome": "Lança de Sal-Cristal", "dano": 34.0, "alcance": 3.6, "recarga": 0.35, "coleta": 4, "custo": {"madeira": 8, "sal": 8, "brasa": 4}, "cor": Color(0.95, 0.8, 0.88), "tamanho": 1.4},
+	"machado_madeira": {"nome": "Machado de Madeira", "dano": 20.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {}, "cor": Color(0.6, 0.45, 0.3), "tamanho": 1.0,
+		"habilidade": "Passiva · Mão leve: golpes 10% mais rápidos."},
+	"machado_pedra": {"nome": "Machado de Pedra", "dano": 28.0, "alcance": 2.4, "recarga": 0.4, "coleta": 3, "custo": {"madeira": 8, "pedra": 6}, "cor": Color(0.62, 0.63, 0.67), "tamanho": 1.15,
+		"habilidade": "Passiva · Fio firme: 12% de chance de derrubar o alvo por um instante."},
+	"martelo_pedra": {"nome": "Martelo-Brasa", "dano": 38.0, "alcance": 2.9, "recarga": 0.6, "coleta": 3, "custo": {"madeira": 6, "pedra": 10, "brasa": 3}, "cor": Color(1.0, 0.5, 0.18), "tamanho": 1.5,
+		"habilidade": "Passiva · Brasa: o golpe deixa o alvo queimando por 3 s."},
+	"lanca_sal": {"nome": "Lança de Sal-Cristal", "dano": 34.0, "alcance": 3.6, "recarga": 0.35, "coleta": 4, "custo": {"madeira": 8, "sal": 8, "brasa": 4}, "cor": Color(0.95, 0.8, 0.88), "tamanho": 1.4,
+		"habilidade": "Passiva · Sal na ferida: o alvo fica 30% mais lento por 1,5 s."},
 	# raras: Ivo faz quando a forja dele chega ao nível 2 (depois do 1º colosso)
 	"racha_nevoa": {"nome": "Machado Racha-Névoa", "dano": 48.0, "alcance": 2.6, "recarga": 0.4, "coleta": 4, "custo": {"madeira": 10, "pedra": 12, "sal": 6, "brasa": 8}, "cor": Color(0.55, 0.8, 1.0), "tamanho": 1.3,
-		"raridade": "raro", "oficina": 2, "habilidade": "Racha-Névoa: 25% de chance de atordoar quem leva o golpe."},
+		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Racha-Névoa: 25% de chance de atordoar quem leva o golpe."},
 	"lanca_mare": {"nome": "Lança Maré-de-Sal", "dano": 44.0, "alcance": 3.8, "recarga": 0.4, "coleta": 4, "custo": {"madeira": 10, "sal": 12, "brasa": 8}, "cor": Color(0.45, 0.8, 1.0), "tamanho": 1.5,
-		"raridade": "raro", "oficina": 2, "habilidade": "Maré: cada golpe solta uma onda de sal que fere tudo numa linha à frente."},
+		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Maré: cada golpe solta uma onda de sal que fere tudo numa linha à frente."},
 	# lendárias: só na forja nível 3 (depois do 3º colosso). Uma o Ivo faz; as outras vêm da relíquia que cada colosso deixa
 	"lamina_sino": {"nome": "Lâmina do Primeiro Sino", "dano": 60.0, "alcance": 2.8, "recarga": 0.38, "coleta": 4, "custo": {"pedra": 16, "sal": 14, "brasa": 24}, "cor": Color(1.0, 0.55, 0.15), "tamanho": 1.4,
-		"raridade": "lendario", "oficina": 3, "habilidade": "Brasa do Sino: 20% de chance de golpe crítico com o dobro do dano."},
+		"raridade": "lendario", "oficina": 3, "habilidade": "Passiva · Brasa do Sino: 20% de chance de golpe crítico com o dobro do dano.", "tipo": "dano",
+		"especial": {"nome": "Corte do Sino", "desc": "um corte de brasa voa 8 m à frente e fere tudo na linha (dano ×1,6).", "recarga": 12.0},
+		"suprema": {"nome": "Sino Rachado", "desc": "explosão de brasa em 6 m: dano ×4 e queima."}},
 	"tenaz_carapacu": {"nome": "Tenaz do Carapaçu", "dano": 54.0, "alcance": 2.7, "recarga": 0.45, "coleta": 4, "custo": {}, "cor": Color(0.35, 0.75, 0.68), "tamanho": 1.3,
-		"raridade": "lendario", "chefe": "carapacu", "habilidade": "Pinça: marca quem leva o golpe (+50% de dano de todos por 4 s)."},
+		"raridade": "lendario", "chefe": "carapacu", "habilidade": "Passiva · Pinça: marca quem leva o golpe (+50% de dano de todos por 4 s).", "tipo": "suporte",
+		"especial": {"nome": "Casco Partilhado", "desc": "você e os aliados a até 7 m levam 40% menos dano por 6 s.", "recarga": 16.0},
+		"suprema": {"nome": "Muralha de Carapaça", "desc": "você e os aliados a até 8 m ficam intocáveis por 3 s e os Enfumados em volta vêm atrás de você."}},
 	"malho_lodo": {"nome": "Malho de Lodo Seco", "dano": 64.0, "alcance": 2.9, "recarga": 0.65, "coleta": 4, "custo": {}, "cor": Color(0.5, 0.36, 0.2), "tamanho": 1.6,
-		"raridade": "lendario", "chefe": "mae_lodo", "habilidade": "Respingo: o golpe espirra lodo em brasa e fere metade em volta do alvo."},
+		"raridade": "lendario", "chefe": "mae_lodo", "habilidade": "Passiva · Respingo: o golpe espirra lodo em brasa e fere metade em volta do alvo.", "tipo": "dano",
+		"especial": {"nome": "Afundar", "desc": "pancada no chão em 4,5 m: dano ×1,4 e lentidão por 3 s.", "recarga": 12.0},
+		"suprema": {"nome": "Maré de Lodo", "desc": "onda de lodo em 8 m: dano ×3 e atordoa por 2 s."}},
 	"fuso_cinza": {"nome": "Fuso de Cinza", "dano": 56.0, "alcance": 3.2, "recarga": 0.38, "coleta": 3, "custo": {}, "cor": Color(0.7, 0.45, 1.0), "tamanho": 1.4,
-		"raridade": "lendario", "chefe": "tecelao", "habilidade": "Fio da vida: recupera 15% do dano causado como vida."},
+		"raridade": "lendario", "chefe": "tecelao", "habilidade": "Passiva · Fio da vida: recupera 15% do dano causado como vida.", "tipo": "suporte",
+		"especial": {"nome": "Fio Curador", "desc": "cura 25% da vida de você e dos aliados a até 8 m.", "recarga": 15.0},
+		"suprema": {"nome": "Tear da Vida", "desc": "levanta os aliados caídos a até 9 m e cura 60% de todos em volta."}},
 	"badalo_arauto": {"nome": "Badalo do Arauto", "dano": 58.0, "alcance": 2.8, "recarga": 0.45, "coleta": 3, "custo": {}, "cor": Color(0.95, 0.7, 0.25), "tamanho": 1.4,
-		"raridade": "lendario", "chefe": "arauto", "habilidade": "Badalada: a cada 5 golpes, um toque atordoa e fere tudo em volta."},
+		"raridade": "lendario", "chefe": "arauto", "habilidade": "Passiva · Badalada: a cada 5 golpes, um toque atordoa e fere tudo em volta.", "tipo": "suporte",
+		"especial": {"nome": "Toque de Coragem", "desc": "você e os aliados a até 9 m batem 40% mais forte por 8 s.", "recarga": 16.0},
+		"suprema": {"nome": "Dobre do Arauto", "desc": "atordoa por 3 s e fere (dano ×2) tudo a até 10 m."}},
+	"maca_fonte": {"nome": "Maça da Fonte Morna", "dano": 50.0, "alcance": 2.7, "recarga": 0.45, "coleta": 3, "custo": {"pedra": 14, "sal": 20, "brasa": 22}, "cor": Color(0.35, 0.95, 0.75), "tamanho": 1.4,
+		"raridade": "lendario", "oficina": 3, "tipo": "suporte",
+		"habilidade": "Passiva · Fonte Morna: a cada 4 golpes, brota uma fonte que cura quem está nela (7 de vida/s por 5 s).",
+		"especial": {"nome": "Chuva Morna", "desc": "cura 30% da vida de você e dos aliados a até 9 m e tira lentidão e confusão.", "recarga": 14.0},
+		"suprema": {"nome": "Nascente", "desc": "uma fonte grande por 10 s: cura 14 de vida/s e quem está dentro leva 30% menos dano."}},
 }
+## Golpes que enchem a Suprema das lendárias.
+const SUPREMA_GOLPES := 24
 const NOME_RARIDADE := {"comum": "", "raro": "Rara", "lendario": "Lendária"}
 
 ## Armaduras. "vida" é a vida máxima base; "defesa" reduz o dano recebido.
@@ -385,6 +406,8 @@ const ACTIONS := {
 	"bestiario": [KEY_L],
 	"ajuda": [KEY_H],
 	"restart": [KEY_R],
+	"arma_especial": [KEY_C],
+	"arma_suprema": [KEY_TAB],
 }
 
 ## Controle de videogame: [ação, botão] e [ação, eixo, direção].
@@ -393,7 +416,8 @@ const JOY_BUTTONS := [
 	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
 	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["bestiario", JOY_BUTTON_BACK],
 	["build_serraria", JOY_BUTTON_LEFT_STICK], ["build_pedreira", JOY_BUTTON_RIGHT_STICK],
-	["ping", JOY_BUTTON_DPAD_UP], ["emote_1", JOY_BUTTON_DPAD_LEFT], ["emote_2", JOY_BUTTON_DPAD_DOWN], ["emote_3", JOY_BUTTON_DPAD_RIGHT],
+	["ping", JOY_BUTTON_DPAD_UP], ["emote_2", JOY_BUTTON_DPAD_DOWN],
+	["arma_especial", JOY_BUTTON_DPAD_RIGHT], ["arma_suprema", JOY_BUTTON_DPAD_LEFT],
 ]
 const JOY_AXES := [
 	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
@@ -407,6 +431,7 @@ const NOMES_ACOES := [
 	["attack", "Atacar"], ["interact", "Falar e interagir"], ["skill", "Habilidade"], ["dash", "Rolar"], ["montar", "Montar"],
 	["build_wall", "Erguer muro"], ["build_tower", "Erguer torre-brasa"], ["build_trap", "Armadilha"],
 	["build_serraria", "Erguer serraria"], ["build_pedreira", "Erguer pedreira"],
+	["arma_especial", "Especial da arma lendária"], ["arma_suprema", "Suprema da arma lendária"],
 	["ping", "Marcar no mapa"], ["bestiario", "Bestiário"], ["ajuda", "Mostrar controles"],
 	["emote_1", "Emote 1"], ["emote_2", "Emote 2"], ["emote_3", "Emote 3"], ["emote_4", "Emote 4"],
 ]
@@ -428,7 +453,7 @@ var fragments := 0
 ## Recompensas dos colossos: "carapaca" (armadura), "resina" (torres mais fortes), "gancho" (rolamento mais longo e mais frequente).
 var unlocks := {}
 ## Opções do jogador, salvas em disco.
-var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "tudo_liberado": false, "placas_sempre": false, "ultimo_ip": "127.0.0.1",
+var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "numeros": true, "tudo_liberado": false, "placas_sempre": false, "ultimo_ip": "127.0.0.1",
 	"texto": 100, "teclas": {}}
 ## true quando o último toque veio do controle (os avisos mostram os botões dele).
 var usando_controle := false
