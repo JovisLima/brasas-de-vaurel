@@ -177,11 +177,61 @@ static func _aco(n: Node, cor: Color) -> void:
 				m.metallic_specular = 0.6
 
 
+## Armas do Tripo (lote 7, assets/modelos/tripo/arm_<id>.glb): [comprimento total em metros, onde a mão
+## direita segura (metros a partir do pé do cabo), giro em Y para o fio/cabeça ficar em -X do punho, que é a
+## frente do golpe]. Os de duas mãos seguram mais para baixo (a esquerda vai acima na lança e abaixo no martelo).
+const ARMA_TRIPO := {
+	"machado_madeira": [0.95, 0.12, PI],
+	"machado_pedra": [1.05, 0.12, PI],
+	"martelo_pedra": [1.35, 0.30, 0.0],
+	"lanca_sal": [2.0, 0.45, 0.0],
+	"racha_nevoa": [1.05, 0.12, PI],
+	"lanca_mare": [2.2, 0.5, 0.0],
+	"lamina_sino": [1.3, 0.13, 0.0],
+	"tenaz_carapacu": [1.1, 0.14, 0.0],
+	"malho_lodo": [1.35, 0.30, 0.0],
+	"fuso_cinza": [1.9, 0.45, 0.0],
+	"badalo_arauto": [1.0, 0.14, 0.0],
+	"maca_fonte": [1.0, 0.14, 0.0],
+	"lanca_vigia": [2.2, 0.6, 0.0],
+	"lanca_vigia_brasa": [2.2, 0.6, 0.0],
+}
+## Cor do brilho das lendárias e raras do Tripo (faíscas e luz por cima do modelo, que já vem pintado).
+const BRILHO_TRIPO := {
+	"racha_nevoa": Color(0.55, 0.8, 1.0), "lanca_mare": Color(0.45, 0.8, 1.0),
+	"lamina_sino": Color(1.0, 0.55, 0.15), "tenaz_carapacu": Color(1.0, 0.6, 0.25), "malho_lodo": Color(1.0, 0.55, 0.15),
+	"fuso_cinza": Color(0.75, 0.55, 1.0), "badalo_arauto": Color(1.0, 0.85, 0.4), "maca_fonte": Color(0.45, 1.0, 0.8),
+	"lanca_vigia_brasa": Color(1.0, 0.6, 0.2),
+}
+
+
 ## Monta a arma `id` dentro de `p` (uma empunhadura de `punho()`).
 static func arma(p: Node3D, id: String) -> void:
 	limpar(p)
 	var raridade: String = Game.WEAPONS[id].get("raridade", "comum") if Game.WEAPONS.has(id) else "comum"
 	var cor_r: Color = COR_RARIDADE[raridade]
+	if ARMA_TRIPO.has(id) and ResourceLoader.exists(Tripo.RAIZ + "tripo/arm_%s.glb" % id):
+		var t: Array = ARMA_TRIPO[id]
+		var comp: float = t[0]
+		var m := Tripo.objeto(p, "arm_" + id, Vector3(0, comp, 0), float(t[2]))
+		m.position.y -= float(t[1])
+		# na mão, a arma fica quase sempre de lado para a luz e escurecia: um pouco da própria cor acesa
+		# deixa a pintura legível de cima, sem brilhar
+		for mi in m.find_children("*", "MeshInstance3D", true, false):
+			var mat := (mi as MeshInstance3D).material_override as StandardMaterial3D
+			if mat != null and mat.albedo_texture != null:
+				mat.emission_enabled = true
+				mat.emission = Color.WHITE
+				mat.emission_texture = mat.albedo_texture
+				mat.emission_energy_multiplier = 0.12
+		if BRILHO_TRIPO.has(id):
+			var cor: Color = BRILHO_TRIPO[id]
+			# a cabeça da arma fica no último quarto do comprimento
+			var topo := Vector3(0, comp * 0.82 - float(t[1]), 0)
+			faiscas(p, topo, cor, 0.12 + 0.1 * comp * 0.5, 10 if raridade == "lendario" else 6)
+			if raridade == "lendario":
+				_luz(p, cor, topo, 2.2, 0.7)
+		return
 	match id:
 		"machado_madeira":
 			_aco(Modelos.add(p, "sobrevivencia/tool-axe", 3.8, Vector3(0, -0.15, 0)), Color(0.78, 0.74, 0.7))
