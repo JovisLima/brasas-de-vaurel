@@ -46,6 +46,9 @@ uniform float torre_y = 0.42;
 uniform int ver_mascara = 0;
 // modelos de textura muito escura: clareia os tons baixos e acende a borda (não viram silhuetas pretas)
 uniform float clarear = 0.0;
+// modelo com esqueleto e animações do Blender (tools/blender): o movimento vem dos ossos, e o
+// shader só pinta (olhos, brasa, fúria, preparo e rachaduras)
+uniform bool rig = false;
 
 // Valores de cada inimigo: cada inimigo tem a própria cópia do material (uniforms comuns). Antes eram
 // "instance uniform", mas cada instância reserva 16 vagas do buffer global e, no modo Compatibilidade
@@ -189,8 +192,10 @@ void vertex() {
 			v.xz *= 1.0 + sin(t * 2.2 + v.y * 6.0) * 0.02 * tronco;
 		}
 	}
-	VERTEX = v;
-	NORMAL = n;
+	if (!rig) {
+		VERTEX = v;
+		NORMAL = n;
+	}
 }
 
 float _h(vec3 p) {

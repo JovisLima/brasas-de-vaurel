@@ -22,9 +22,10 @@ const PORTAO_PRINCIPAL := 0
 const ESTRADA_FIM := 56.0
 const ESTRADA_LARGURA := 4.8
 ## Arco de ruína (ruined_stone_arch) da ponte principal: largura e altura (m). O vão livre é 30% da
-## largura no pé (os pilares do modelo são grossos): passagem de 3 m, os pés por cima do muro.
-const ARCO_LARGURA := 10.0
-const ARCO_ALTURA := 6.0
+## largura no pé (os pilares do modelo são grossos): passagem de ~2,3 m, os pés por cima do muro.
+## Antes 10 × 6 m: grande demais perto do personagem (1,8 m); agora ~2,4 vezes a altura dele.
+const ARCO_LARGURA := 7.6
+const ARCO_ALTURA := 4.4
 const ARCO_VAO := 0.3
 ## Tinta que tira o tom pêssego do kit de castelo e deixa a pedra cinza-quente da arte.
 const TINTA_PEDRA := Color(0.58, 0.68, 0.86)
@@ -146,6 +147,46 @@ func _faixa(de: Vector3, ate: Vector3, largura: float, altura: float) -> MeshIns
 	mi.material_override = material_calcada(1, largura / 2.0)
 	mi.position = (de + ate) / 2.0
 	mi.rotation.y = atan2(-d.z, d.x)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
+
+
+## Caminho de terra com lajes soltas entre dois pontos (mesma malha/shader das trilhas: UV.x = distância
+## do meio, UV.y = metros; COLOR = cor do bioma; CUSTOM0 = calçamento, ponta, tábuas, rachaduras).
+func _caminho(de: Vector3, ate: Vector3, largura: float) -> MeshInstance3D:
+	var d := ate - de
+	d.y = 0.0
+	var comp := d.length()
+	var f := d / comp
+	var l := Vector3(-f.z, 0, f.x)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	var meia := largura * 0.5 + 0.4
+	var nx := 8
+	var ny := maxi(2, int(comp / 1.0))
+	var y0 := 0.06  # a vila (e a passarela) ficam na altura 0
+	for j in ny:
+		for i in nx:
+			var quad := []
+			for c in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+				var x := lerpf(-meia, meia, float(i + c[0]) / nx)
+				var t := comp * float(j + c[1]) / ny
+				var p: Vector3 = de + f * t + l * x
+				p.y = y0
+				# as pontas afinam (a do portão fica sob o calçamento da vila)
+				var ponta := minf((comp - t) / 4.0, 1.0)
+				st.set_color(Color(0.42, 0.37, 0.31))
+				st.set_custom(0, Color(0.75, ponta, 0.0, 0.0))
+				st.set_uv(Vector2(x, t))
+				st.set_normal(Vector3.UP)
+				st.add_vertex(p)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m: ShaderMaterial = (load("res://scripts/estrada.gd").material() as ShaderMaterial).duplicate()
+	m.set_shader_parameter("largura", largura)
+	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	return mi
@@ -305,7 +346,9 @@ func _estrada(dir: Vector3, indice: int) -> void:
 	var ini: float = main.MURO_RAIO + 0.6
 	var fim: float = ESTRADA_FIM
 	var meia := ESTRADA_LARGURA / 2.0
-	_faixa(dir * ini, dir * fim, ESTRADA_LARGURA, 0.05)
+	# a passarela vira caminho natural (pedido de 14/12): terra com lajes soltas e a beira desfeita,
+	# como as trilhas de fora (estrada.gdshader), em vez da faixa de calçamento inteiro
+	_caminho(dir * ini, dir * fim, ESTRADA_LARGURA)
 	var ponte := Node3D.new()
 	ponte.name = "Ponte_%d" % indice
 	add_child(ponte)
@@ -381,7 +424,7 @@ func _estrada(dir: Vector3, indice: int) -> void:
 ## de 3 m no meio); o alto passa bem acima da cabeça e abaixo da câmera do jogo.
 func _arco(ponte: Node3D, colisao: StaticBody3D, centro: Vector3, dir: Vector3, lado: Vector3) -> void:
 	var g := _grupo(ponte, "Arco")
-	_ruina(g, "ruined_stone_arch", centro + Vector3(0, -0.1, 0), lado, Vector3(ARCO_LARGURA, ARCO_ALTURA, 1.4))
+	_ruina(g, "ruined_stone_arch", centro + Vector3(0, -0.1, 0), lado, Vector3(ARCO_LARGURA, ARCO_ALTURA, 1.1))
 	var vao := ARCO_LARGURA * ARCO_VAO / 2.0
 	var pe := ARCO_LARGURA / 2.0 - vao
 	for s in [-1.0, 1.0]:

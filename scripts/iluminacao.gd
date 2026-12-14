@@ -20,7 +20,8 @@ const PERSONAGEM := 1 << 9
 ## Tamanho aparente do sol e da lua no céu, em graus, por qualidade (0 = sem penumbra, só o desfoque).
 ## O sol real tem 0,5°; aqui é maior para a penumbra aparecer na escala da câmera do jogo.
 const PENUMBRA_SOL := {"alta": 2.2, "media": 1.4, "baixa": 0.0}
-const PENUMBRA_LUA := {"alta": 3.0, "media": 2.0, "baixa": 0.0}
+## A lua com penumbra menor que antes (3,0/2,0): com ela larga, a sombra do personagem à noite se desfazia.
+const PENUMBRA_LUA := {"alta": 1.6, "media": 1.1, "baixa": 0.0}
 
 ## Direção (graus, como rotation_degrees) do sol ao longo do dia: x = altura (negativo), y = giro.
 ## Giro negativo = a luz vem da esquerda da câmera. t = 0 manhã, 1 entardecer.
@@ -76,7 +77,7 @@ static func aplicar(sol: DirectionalLight3D, lua: DirectionalLight3D) -> void:
 		sol.shadow_blur = 1.0 if sol.light_angular_distance > 0.0 else 1.5
 	if lua != null:
 		lua.light_angular_distance = penumbra(PENUMBRA_LUA)
-		lua.shadow_blur = 1.2 if lua.light_angular_distance > 0.0 else 2.0
+		lua.shadow_blur = 0.9 if lua.light_angular_distance > 0.0 else 2.0
 
 
 ## Direção do sol na hora `t` (0 manhã, 1 entardecer).

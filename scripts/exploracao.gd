@@ -164,11 +164,24 @@ func montar() -> void:
 			d["pecas"].append(_peca(id, i, pos))
 			var a := rng.randf() * TAU
 			d["pistas"].append(pos + Vector3(cos(a), 0, sin(a)) * rng.randf_range(4.0, PISTA_RAIO * 0.6))
+		# objetivos no fim dos ramais (relevo._ramais): a trilha estreita leva até eles
+		var fins: Array = []
+		for rf in main.relevo.ramais_fins:
+			if rf["terra"] == id:
+				fins.append(rf["pos"])
 		for i in 3:
-			var pos := _sortear(terra, rng, usados, 46.0)
+			var pos := Vector3.INF
+			if i < fins.size():
+				pos = _perto_do_fim(terra, fins[i], usados)
+			if pos == Vector3.INF:
+				pos = _sortear(terra, rng, usados, 46.0)
 			if pos != Vector3.INF:
 				d["pilares"].append(_pilar(id, i, pos))
-		var pp := _sortear(terra, rng, usados, 46.0)
+		var pp := Vector3.INF
+		if fins.size() > 3:
+			pp = _perto_do_fim(terra, fins[3], usados)
+		if pp == Vector3.INF:
+			pp = _sortear(terra, rng, usados, 46.0)
 		if pp != Vector3.INF:
 			d["portal"] = _portal(id, pp)
 		d["fauna"] = []
@@ -181,6 +194,26 @@ func montar() -> void:
 		k += 1
 	_montar_ilhotas()
 	_atualizar()
+
+
+## Um lugar firme logo depois do fim de um ramal (a trilha chega a uns 7 m dele: o objetivo não fica
+## em cima do caminho). Vector3.INF se não houver.
+func _perto_do_fim(terra: Dictionary, fim: Vector3, usados: Array) -> Vector3:
+	for k in 16:
+		var a := TAU * k / 16.0
+		var p := fim + Vector3(cos(a), 0, sin(a)) * (7.0 + (k % 3) * 1.5)
+		if main.relevo.dist_terra(p, terra) > -10.0 or main.altura(p) < RelevoScript.MAR_NIVEL + 2.0:
+			continue
+		if main.relevo.inclinacao(p) > 0.25 or main.em_lago(p, 4.0) or main.dist_trilha(p) < 6.5:
+			continue
+		var ok := true
+		for o in usados:
+			if Util.flat_dist(p, o) < 30.0:
+				ok = false
+		if ok:
+			usados.append(p)
+			return p
+	return Vector3.INF
 
 
 ## Raio da muralha do forte (o mesmo do forte antigo depois de abrir: pequeno 8,1 m, médio 11, grande 16,3).
@@ -251,10 +284,14 @@ func pontos_ocupados() -> Array:
 			r.append(d["portal"].global_position)
 		for c in d["acampamentos"]:
 			r.append(c["pos"])
-			if c["tipo"] == "forte" and id == FORTE_PINTADO_TERRA:
+			var cinzas_kit: bool = id == "cinzas" and c["tipo"] in ["forte", "saqueadores"]
+			if (c["tipo"] == "forte" and id == FORTE_PINTADO_TERRA) or cinzas_kit:
 				# o forte novo ocupa o círculo todo (e a volta das ruínas de fora): pontos a cada 1,4 m,
 				# para nenhuma árvore, pedra ou recurso nascer dentro da muralha ou na fogueira
+				# (o acampamento das Cinzas também, desde que ficou maior)
 				var rf := raio_forte(String(c["tamanho"])) + 4.0
+				if cinzas_kit:
+					rf = raio_cinzas({"pequeno": 1, "medio": 2, "grande": 3}[String(c["tamanho"])]) + 2.0
 				var passo := 1.4
 				var nf := int(rf / passo)
 				for ix in range(-nf, nf + 1):
@@ -999,46 +1036,65 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 ## Acampamento do Campo de Cinzas (kit acampss.fbx): cerca de estacas com espinhos em roda (no forte, com
 ## portão e muro de ossos), obeliscos com crânio e runas, pilares com braseiro, tendas de couro, totem de
 ## chifres, baú, tapete de pele, fogueira em roda de pedras e pilhas de ossos.
+## Raio do acampamento do Campo de Cinzas (pequeno 15 m, médio 18,5, grande 22): antes 9,5–12,5 m, ficava
+## pequeno perto do mapa. As peças também saem ~35% maiores (CINZAS_ESC).
+static func raio_cinzas(n_tam: int) -> float:
+	return 11.5 + n_tam * 3.5
+
+
+const CINZAS_ESC := 1.35
+
+
 func _acamp_cinzas(raiz: Node3D, rng: RandomNumberGenerator, n_tam: int, forte: bool) -> void:
-	var raio := 8.0 + n_tam * 1.5
+	var raio := raio_cinzas(n_tam)
+	var k := CINZAS_ESC
 	# cerca em roda: no forte fecha tudo (menos a entrada); nos outros, só pedaços
-	var seg := 3.6
+	var seg := 3.6 * k
 	var n := int(TAU * raio / seg)
 	for i in n:
 		var a := TAU * (i + 0.5) / float(n)
-		if absf(angle_difference(a, 0.0)) < 0.45:
+		if absf(angle_difference(a, 0.0)) < 0.4:
 			continue  # entrada
 		if not forte and i % 3 == 2:
 			continue
 		var arq := "cz_cerca_espinhos" if i % 4 != 1 else "cz_muro_escuro"
 		Tripo.objeto(raiz, arq, Vector3(seg + 0.3, 0, 0), -a + PI / 2.0, 3000).position += Vector3(cos(a), 0, sin(a)) * raio
 	if forte:
-		Tripo.objeto(raiz, "cz_portao", Vector3(4.6, 0, 0), PI / 2.0, 4000).position += Vector3(raio, 0, 0)
+		Tripo.objeto(raiz, "cz_portao", Vector3(4.6 * k, 0, 0), PI / 2.0, 4000).position += Vector3(raio, 0, 0)
 		for lado in [-1.0, 1.0]:
-			Tripo.objeto(raiz, "cz_muro_ossos", Vector3(0, 2.6, 0), -0.0, 3000).position += Vector3(cos(0.55 * lado), 0, sin(0.55 * lado)) * (raio + 0.8)
+			Tripo.objeto(raiz, "cz_muro_ossos", Vector3(0, 2.6 * k, 0), -0.0, 3000).position += Vector3(cos(0.42 * lado), 0, sin(0.42 * lado)) * (raio + 0.8)
 	# obeliscos e pilares de braseiro marcando a roda
-	for i in 2 + n_tam:
-		var a := TAU * i / float(2 + n_tam) + 0.7
-		var p := Vector3(cos(a), 0, sin(a)) * (raio - 1.2)
+	var n_marcos := 4 + n_tam * 2
+	for i in n_marcos:
+		var a := TAU * i / float(n_marcos) + 0.7
+		var p := Vector3(cos(a), 0, sin(a)) * (raio - 1.6)
 		if i % 2 == 0:
-			Tripo.objeto(raiz, "cz_obelisco", Vector3(0, rng.randf_range(5.0, 6.5), 0), -a - PI / 2.0, 3000).position += p
+			Tripo.objeto(raiz, "cz_obelisco", Vector3(0, rng.randf_range(5.5, 7.5) * k, 0), -a - PI / 2.0, 3000).position += p
 		else:
-			Tripo.objeto(raiz, "cz_pilar_braseiro", Vector3(0, 4.6, 0), -a - PI / 2.0, 3000).position += p
-			Fx.fogo(raiz, p + Vector3(0, 3.0, 0) - p.normalized() * 0.5, 0.7, false, 4.0, Color(1.0, 0.5, 0.15))
-	Tripo.objeto(raiz, "cz_pedra_correntes", Vector3(0, 2.8, 0), 0.4).position += Vector3(-raio + 2.0, 0, 2.5)
-	# meio: fogueira, tapete de pele, tendas, totem, baú e ossos
-	Tripo.objeto(raiz, "cz_fogueira", Vector3(1.9, 0, 0), rng.randf() * TAU)
-	Fx.fogo(raiz, Vector3(0, 0.3, 0), 1.2, false, 6.0, Color(1.0, 0.5, 0.15))
-	_luz(raiz, Color(1.0, 0.55, 0.25), 1.6, 9.0)
-	Tripo.objeto(raiz, "cz_tapete", Vector3(2.8, 0, 0), rng.randf() * TAU).position += Vector3(2.4, 0.02, 1.8)
-	for i in n_tam:
-		var a := TAU * i / float(n_tam) + 2.2
-		Tripo.objeto(raiz, "cz_tenda", Vector3(3.4, 0, 0), -a - PI / 2.0, 4000).position += Vector3(cos(a), 0, sin(a)) * (raio - 4.0)
-	Tripo.objeto(raiz, "cz_totem", Vector3(0, 3.2, 0), PI).position += Vector3(-1.5, 0, -3.4)
-	Tripo.objeto(raiz, "cz_bau", Vector3(1.3, 0, 0), 0.5).position += Vector3(-3.0, 0, 1.5)
-	for i in 1 + n_tam:
+			Tripo.objeto(raiz, "cz_pilar_braseiro", Vector3(0, 4.6 * k, 0), -a - PI / 2.0, 3000).position += p
+			Fx.fogo(raiz, p + Vector3(0, 3.0 * k, 0) - p.normalized() * 0.6, 0.8, false, 4.0, Color(1.0, 0.5, 0.15))
+	for i in 1 + n_tam / 2:
 		var a := rng.randf() * TAU
-		Tripo.objeto(raiz, "cz_ossos", Vector3(1.4, 0, 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(3.0, raio - 2.0)
+		Tripo.objeto(raiz, "cz_pedra_correntes", Vector3(0, 2.8 * k, 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * (raio - 4.5)
+	# meio: fogueira grande, tapetes de pele, tendas em roda, totens, baú e ossos
+	Tripo.objeto(raiz, "cz_fogueira", Vector3(1.9 * k, 0, 0), rng.randf() * TAU)
+	Fx.fogo(raiz, Vector3(0, 0.3, 0), 1.5, false, 6.0, Color(1.0, 0.5, 0.15))
+	_luz(raiz, Color(1.0, 0.55, 0.25), 1.8, 12.0)
+	for i in 1 + n_tam / 2:
+		var a := rng.randf() * TAU
+		Tripo.objeto(raiz, "cz_tapete", Vector3(2.8 * k, 0, 0), rng.randf() * TAU).position += Vector3(cos(a), 0.02, sin(a)) * rng.randf_range(3.0, 4.5)
+	var n_tendas := 2 + n_tam
+	for i in n_tendas:
+		var a := TAU * (i + 0.5) / float(n_tendas) + 0.2
+		var d := raio - 5.5 + rng.randf_range(-1.0, 1.0)
+		Tripo.objeto(raiz, "cz_tenda", Vector3(3.4 * k, 0, 0), -a - PI / 2.0, 4000).position += Vector3(cos(a), 0, sin(a)) * d
+	for i in 1 + n_tam / 2:
+		var a := rng.randf() * TAU
+		Tripo.objeto(raiz, "cz_totem", Vector3(0, 3.2 * k, 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(4.0, 6.0)
+	Tripo.objeto(raiz, "cz_bau", Vector3(1.3 * k, 0, 0), 0.5).position += Vector3(-3.6, 0, 1.8)
+	for i in 3 + n_tam * 2:
+		var a := rng.randf() * TAU
+		Tripo.objeto(raiz, "cz_ossos", Vector3(1.4 * k, 0, 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(3.0, raio - 2.0)
 
 
 func _fogueira(raiz: Node3D, cor: Color) -> void:

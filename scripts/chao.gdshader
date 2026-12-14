@@ -24,12 +24,14 @@ varying vec3 mundo;
 varying vec4 w0;
 varying vec4 w1;
 varying vec4 extra;
+varying vec3 nmundo;
 
 void vertex() {
 	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	w0 = COLOR;
 	w1 = CUSTOM0;
 	extra = CUSTOM1;
+	nmundo = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
 // Duas leituras (uma girada e maior) misturadas por ruído: a repetição some.
@@ -128,12 +130,24 @@ void fragment() {
 		vec3 flor = qual < 0.3 ? vec3(0.98, 0.95, 0.85) : (qual < 0.55 ? vec3(1.0, 0.82, 0.25) : (qual < 0.8 ? vec3(0.95, 0.45, 0.55) : vec3(0.55, 0.6, 0.98)));
 		cor = mix(cor, flor, pinta * longe * grama * (1.0 - tr) * (1.0 - mancha));
 	}
-	// encostas íngremes: rocha da Pedreira, projetada de lado, com veios horizontais mais escuros
+	// encostas íngremes: rocha da Pedreira em projeção triplanar (de frente em X e em Z, misturadas pela
+	// normal): a leitura antiga em (x+z, y) esticava a textura em listras nas encostas viradas na
+	// diagonal, como as dos lados das pontes da vila. Os veios seguem a altura, mas tremidos por ruído.
 	if (extra.z > 0.01) {
-		vec2 uvl = vec2(mundo.x + mundo.z, mundo.y * 1.3) * escala * 1.6;
-		vec3 rocha = textureGrad(t2, uvl, dFdx(uvl), dFdy(uvl)).rgb;
-		float veio = 0.82 + 0.18 * sin(mundo.y * 2.3 + texture(ruido, mundo.xz * 0.03).r * 6.0);
+		vec3 bn = pow(abs(nmundo), vec3(4.0));
+		bn /= max(bn.x + bn.y + bn.z, 0.0001);
+		float er = escala * 1.6;
+		vec2 ux = vec2(mundo.z, mundo.y * 1.15) * er;
+		vec2 uz = vec2(mundo.x, mundo.y * 1.15) * er + vec2(0.37, 0.11);
+		vec2 uy = mundo.xz * er + vec2(0.19, 0.63);
+		vec3 rocha = textureGrad(t2, ux, dFdx(ux), dFdy(ux)).rgb * bn.x
+			+ textureGrad(t2, uz, dFdx(uz), dFdy(uz)).rgb * bn.z
+			+ textureGrad(t2, uy, dFdx(uy), dFdy(uy)).rgb * bn.y;
+		float rq = texture(ruido, vec2(mundo.x + mundo.z, mundo.y) * 0.045).r;
+		float veio = 0.88 + 0.12 * sin(mundo.y * 1.7 + rq * 9.0 + texture(ruido, mundo.xz * 0.03).r * 6.0);
 		rocha = mix(vec3(dot(rocha, vec3(0.299, 0.587, 0.114))), rocha, 0.6) * vec3(0.92, 0.84, 0.78) * veio * 0.9;
+		// manchas grandes de tom (musgo/pó) para a rocha não ficar lisa de longe
+		rocha *= mix(vec3(1.0), vec3(0.86, 0.9, 0.8), smoothstep(0.45, 0.75, rq));
 		cor = mix(cor, rocha, extra.z);
 	}
 	cor = mix(cor, terra_seca, max(extra.y, 0.0));

@@ -325,7 +325,9 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 					if tripo:
 						# fosco pictórico (arte_fosca.gd): mesma textura e cor, com rugosidade/especular
 						# do bioma, manchas de tom pelo mundo, cobertura por cima e escuro no pé
-						malha_m.surface_set_material(s, ArteFosca.material_enfeite(m, caminho))
+						var mf := ArteFosca.material_enfeite(m, caminho)
+						ArteFosca.vegetacao(mf, caminho, malha_m.get_aabb())
+						malha_m.surface_set_material(s, mf)
 					else:
 						malha_m.surface_set_material(s, m)
 		for chave in blocos:

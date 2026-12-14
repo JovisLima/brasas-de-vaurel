@@ -179,7 +179,11 @@ static func _biblioteca(arquivo: String, raiz: Node3D, alvo: Skeleton3D) -> Anim
 const CLIPES := {"Walking": "walk", "Walking_Woman": "walk", "Running": "run", "dying_backwards": "death"}
 ## A escalada fica em laço e sem subir o quadril: quem sobe a rocha é o jogador, pela física (player._escalar).
 const CLIPES_LOOP := ["Walking", "Walking_Woman", "Running", "climbing_up_wall"]
-const SOLTO := ["dying_backwards", "Ladder_Climb_Finish", "Climb_Attempt_and_Fall", "Climb_Attempt_and_Fall_1", "Climb_Attempt_and_Fall_2"]
+const SOLTO := ["dying_backwards", "Climb_Attempt_and_Fall_1", "Climb_Attempt_and_Fall_2"]
+## Clipes em que o quadril sai do lugar de verdade, mas o corpo já está lá pela física: o quadril termina
+## no lugar do último quadro e faz só uma fração do caminho (chegar no alto da rocha vem de baixo e de trás).
+## Na queda da rocha quem cai é o jogador: o quadril fica parado (fração 0).
+const RELATIVO := {"Ladder_Climb_Finish": 0.45, "Climb_Attempt_and_Fall": 0.0}
 
 
 static func _clipes_proprios(raiz: Node3D, lib: AnimationLibrary) -> void:
@@ -191,7 +195,9 @@ static func _clipes_proprios(raiz: Node3D, lib: AnimationLibrary) -> void:
 		if nome == "Walking" and nomes.has("Walking_Woman"):
 			continue  # a personagem feminina tem um andar próprio
 		var a := ap.get_animation(nome).duplicate(true) as Animation
-		if not (nome in SOLTO):
+		if RELATIVO.has(nome):
+			_quadril_relativo(a, float(RELATIVO[nome]), _quadril_descanso(raiz))
+		elif not (nome in SOLTO):
 			for t in a.get_track_count():
 				if a.track_get_type(t) != Animation.TYPE_POSITION_3D or not String(a.track_get_path(t)).ends_with("Hips"):
 					continue
@@ -204,6 +210,27 @@ static func _clipes_proprios(raiz: Node3D, lib: AnimationLibrary) -> void:
 		if lib.has_animation(chave):
 			lib.remove_animation(chave)
 		lib.add_animation(chave, a)
+
+
+static func _quadril_descanso(raiz: Node3D) -> Vector3:
+	for sk in raiz.find_children("*", "Skeleton3D", true, false):
+		var s := sk as Skeleton3D
+		for i in s.get_bone_count():
+			if s.get_bone_name(i).ends_with("Hips"):
+				return s.get_bone_rest(i).origin
+	return Vector3.ZERO
+
+
+static func _quadril_relativo(a: Animation, fracao: float, descanso: Vector3) -> void:
+	for t in a.get_track_count():
+		if a.track_get_type(t) != Animation.TYPE_POSITION_3D or not String(a.track_get_path(t)).ends_with("Hips"):
+			continue
+		var n := a.track_get_key_count(t)
+		var fim: Vector3 = a.track_get_key_value(t, n - 1)
+		for k in n:
+			var v: Vector3 = a.track_get_key_value(t, k)
+			var d := (v - fim) * fracao
+			a.track_set_key_value(t, k, Vector3(descanso.x, descanso.y + d.y, descanso.z + d.z))
 
 
 ## O arquivo traz animações próprias (o corpo é animado por elas, não pelo corpo.gd).

@@ -165,7 +165,7 @@ const LARGURA_TRILHA := 4.5
 const BIOMAS := {
 	"vila": {"chao": Color(0.33, 0.46, 0.26)},
 	"bosque": {"chao": Color(0.2, 0.37, 0.17), "densidade": 0.026,
-		"grandes": ["tripo/rec_arvore_b", "tripo/nat_carvalho_bosque", "tripo/nat_arvore_ambar", "tripo/nat_carvalho_bosque", "tripo/rec_rocha_musgo", "tripo/nat_arvore7"],
+		"grandes": ["tripo/rec_arvore_b", "tripo/nat_carvalho_bosque", "tripo/nat_arvore_ambar", "tripo/nat_pinheiro_pedreira", "tripo/rec_rocha_musgo", "tripo/nat_arvore7", "tripo/nat_arvore4"],
 		"miudos": ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_flores", "tripo/nat_cogumelos", "tripo/nat_tronco"]},
 	"pedreira": {"chao": Color(0.5, 0.47, 0.42), "densidade": 0.006,
 		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_veio_ferro", "tripo/rec_veio_ferro", "tripo/nat_pinheiro_pedreira", "tripo/nat_arvore4"],
@@ -174,7 +174,7 @@ const BIOMAS := {
 		"grandes": ["tripo/rec_sal_rosa", "tripo/rec_sal", "tripo/pai_rocha_salinas", "tripo/nat_arvore_sal", "tripo/nat_arvore3", "tripo/nat_rocha_areia", "tripo/nat_kr_areia"],
 		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_laje_sal", "tripo/nat_laje_sal", "tripo/nat_arbusto_sal"]},
 	"campina": {"chao": Color(0.42, 0.52, 0.29), "densidade": 0.004,
-		"grandes": ["tripo/nat_arvore_outono", "tripo/nat_arvore_campina", "tripo/nat_macieira", "tripo/rec_rocha_a", "tripo/nat_coluna", "tripo/nat_arvore7"],
+		"grandes": ["tripo/nat_arvore_outono", "tripo/nat_arvore_campina", "tripo/nat_macieira", "tripo/rec_rocha_a", "tripo/nat_coluna", "tripo/nat_arvore7", "tripo/nat_pinheiro_pedreira", "tripo/nat_zimbro_canion"],
 		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_grama", "tripo/nat_pedrinha", "tripo/nat_arbusto"]},
 	"canion": {"chao": Color(0.58, 0.45, 0.35), "densidade": 0.008, "tinta": Color(0.74, 0.58, 0.46, 0.3),
 		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_zimbro_canion", "tripo/nat_acacia_canion", "tripo/nat_rocha_areia", "tripo/nat_arvore5"],
@@ -985,10 +985,19 @@ func _peso_trilha(p: Vector3) -> float:
 	var q := Vector2(p.x, p.z)
 	var melhor := 0.0
 	for t in relevo._trilhas:
-		var s: float = relevo.proj_trilha(t, q).y
-		if s > LARGURA_TRILHA:
+		var pr: Vector3 = relevo.proj_trilha(t, q)
+		var s: float = pr.y
+		if s > LARGURA_TRILHA * 0.8:
 			continue
-		var w := 1.0 - smoothstep(LARGURA_TRILHA * 0.5 - 0.6, LARGURA_TRILHA * 0.5 + 1.6, s)
+		# largura de cada beira (alarga e estreita por conta própria) e trechos onde a trilha some no mato
+		var em: Array = relevo.ponto_trilha(t, pr.z)
+		var f: Vector3 = em[1]
+		var c: Vector3 = em[0]
+		var lados: Vector2 = RelevoScript.largura_lados(t, pr.z)
+		var lado_k: float = lados.y if (f.x * (q.y - c.z) - f.z * (q.x - c.x)) > 0.0 else lados.x
+		var meia: float = LARGURA_TRILHA * (0.27 if t.get("ramal", false) else 0.5) * lado_k
+		var w := 1.0 - smoothstep(meia - 0.6, meia + 1.4, s)
+		w *= lerpf(0.4, 1.0, RelevoScript.trilha_viva(t, pr.z))
 		if t["vila"]:
 			w *= smoothstep(VilaArteScript.ESTRADA_FIM - 2.0, VilaArteScript.ESTRADA_FIM + 1.0, q.length())
 		melhor = maxf(melhor, w)
@@ -1829,9 +1838,13 @@ func _decorate() -> void:
 				continue
 			var pos := Vector3(cos(a) * d, 0, sin(a) * d)
 			var pl = plateau_at(pos)
-			if pl == null or dist_trilha(pos) < 2.6 + rng.randf() * 1.4 or em_lago(pos, 0.6) or relevo.inclinacao(pos) > 0.35 or relevo.areia(pos) > 0.2:
+			var dtr := dist_trilha(pos)
+			if pl == null or dtr < 2.3 + rng.randf() * 0.6 or em_lago(pos, 0.6) or relevo.inclinacao(pos) > 0.35 or relevo.areia(pos) > 0.2:
 				continue
-			if rng.randf() > arte.densidade_miudos or rng.randf() > lerpf(1.0, _moita(pos), arte.agrupar_miudos):
+			# em manchas (14/12): densas nas moitas e na beira das trilhas, ralas no resto (antes ficava
+			# espalhado por igual, como carimbo)
+			var junta := maxf(smoothstep(0.35, 0.65, _moita(pos)), 1.0 - smoothstep(2.6, 6.5, dtr))
+			if rng.randf() > arte.densidade_miudos * 1.3 or rng.randf() > 0.08 + 0.92 * junta:
 				continue
 			var b: Dictionary = BIOMAS[pl["bioma"]]
 			if not b.has("miudos"):
@@ -3638,9 +3651,10 @@ func _pintar_ceu(n: float, na_fenda: bool) -> void:
 const SATURACAO_DIA := 0.97
 const SATURACAO_NOITE := 0.82
 ## Noite (com o brilho da noite em 100%): luar, luz ambiente e exposição. Antes 0,1 / 0,1 / 0,78:
-## escuro demais para ver o mapa.
-const LUAR := 0.42
-const AMBIENTE_NOITE := 0.34
+## escuro demais para ver o mapa. Depois 0,42 / 0,34: a luz ambiente quase igualava o luar e a sombra
+## da lua no personagem sumia; agora mais luar direto e menos ambiente (o total fica parecido).
+const LUAR := 0.62
+const AMBIENTE_NOITE := 0.24
 const EXPOSICAO_NOITE := 0.92
 
 
