@@ -3,6 +3,7 @@
 extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")
+const Modelos = preload("res://scripts/modelos.gd")
 
 var kind := "ilda"
 var hit_radius := 0.8
@@ -19,23 +20,35 @@ func _ready() -> void:
 	add_child(visual)
 	match kind:
 		"ilda":
-			Util.mesh(visual, Util.capsule(0.42, 1.6), Color(0.45, 0.3, 0.25), Vector3(0, 0.8, 0))
-			Util.mesh(visual, Util.box(Vector3(0.7, 0.6, 0.15)), Color(0.3, 0.22, 0.15), Vector3(0, 0.9, -0.38))  # avental de couro
-			Util.mesh(visual, Util.sphere(0.22), Color(0.85, 0.85, 0.85), Vector3(0, 1.65, 0.05))  # cabelo branco
-			Util.mesh(visual, Util.box(Vector3(0.12, 0.12, 0.8)), Color(0.4, 0.4, 0.42), Vector3(0.5, 0.9, 0))  # martelo
+			Modelos.personagem(visual, "character-medium", "adventurer", 1.75, Color(0.75, 0.72, 0.85))
+			Util.mesh(visual, Util.box(Vector3(0.12, 0.12, 0.8)), Color(0.4, 0.4, 0.42), Vector3(0.42, 0.9, 0))  # martelo
 			Util.sign_label(self, "Mestra Ilda  (E)", Vector3(0, 2.4, 0))
 		"tobias":
 			# pernas-de-pau gigantes da Caravana
 			for side in [-1.0, 1.0]:
 				Util.mesh(visual, Util.box(Vector3(0.12, 3.0, 0.12)), Color(0.5, 0.36, 0.2), Vector3(0.25 * side, 1.5, 0))
-			Util.mesh(visual, Util.capsule(0.4, 1.4), Color(0.85, 0.75, 0.5), Vector3(0, 3.6, 0))
-			Util.mesh(visual, Util.cyl(0.0, 0.6, 0.4, 10), Color(0.8, 0.3, 0.2), Vector3(0, 4.45, 0))  # chapéu
-			Util.mesh(visual, Util.box(Vector3(0.9, 0.6, 0.5)), Color(0.9, 0.88, 0.85), Vector3(0, 3.4, 0.45))  # sacos de sal
+			var corpo := Modelos.personagem(visual, "character-medium", "criminal-masculine", 1.9)
+			corpo.position.y = 2.2
+			Util.mesh(visual, Util.cyl(0.0, 0.6, 0.4, 10), Color(0.8, 0.3, 0.2), Vector3(0, 4.25, 0))  # chapéu
+			Util.mesh(visual, Util.box(Vector3(0.9, 0.6, 0.5)), Color(0.9, 0.88, 0.85), Vector3(0, 3.2, 0.4))  # sacos de sal
 			Util.sign_label(self, "Tobias Quatro-Pés  (E)", Vector3(0, 5.2, 0))
 			hit_radius = 1.0
+		"ivo":
+			Modelos.personagem(visual, "character-medium", "criminal-masculine", 1.95, Color(0.85, 0.7, 0.6))
+			Util.mesh(visual, Util.box(Vector3(0.55, 0.7, 0.12)), Color(0.3, 0.22, 0.15), Vector3(0, 1.05, -0.22))  # avental de couro
+			Util.mesh(visual, Util.box(Vector3(0.1, 0.1, 0.6)), Color(0.35, 0.35, 0.38), Vector3(0.42, 0.95, -0.1))  # malho
+			Util.sign_label(self, "Ivo Malho, ferreiro  (E)", Vector3(0, 2.5, 0))
+		"nena":
+			Modelos.personagem(visual, "character-medium", "skater-feminine", 1.75, Color(0.8, 0.75, 0.65))
+			Modelos.add(visual, "sobrevivencia/bedroll-packed", 3.0, Vector3(0.9, 0, 0.3))
+			Modelos.add(visual, "sobrevivencia/box-large", 3.0, Vector3(-1.0, 0, 0.2))
+			Util.sign_label(self, "Nena Couraça, curtidora  (E)", Vector3(0, 2.4, 0))
 		"voz":
 			# um poço de pedra com um brilho frio
 			Util.mesh(visual, Util.cyl(1.0, 1.1, 0.9, 16), Color(0.5, 0.5, 0.52), Vector3(0, 0.45, 0))
+			for i in 6:
+				var a := TAU * i / 6.0
+				Modelos.add(visual, "natureza/stone_smallA" if i % 2 == 0 else "natureza/stone_smallC", 1.6, Vector3(cos(a) * 1.3, 0, sin(a) * 1.3), a)
 			Util.mesh(visual, Util.cyl(0.8, 0.8, 0.05, 16), Color(0.5, 0.7, 1.0), Vector3(0, 0.88, 0), 2.0)
 			var light := OmniLight3D.new()
 			light.light_color = Color(0.5, 0.7, 1.0)
@@ -52,4 +65,8 @@ func npc_name() -> String:
 			return "Mestra Ilda Ferroa"
 		"tobias":
 			return "Tobias Quatro-Pés"
+		"ivo":
+			return "Ivo Malho"
+		"nena":
+			return "Nena Couraça"
 	return "A Voz do Poço"
