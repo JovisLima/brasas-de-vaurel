@@ -5,6 +5,7 @@ extends RefCounted
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 ## Capa cosmética do Tripo: tamanho nas costas (largura, comprimento, fundo) e onde o fecho fica no peito.
 const CAPA_TAM := Vector3(0.66, 1.2, 0.0)
 const CAPA_FECHO := Vector3(0, 0.34, -0.1)
@@ -332,6 +333,8 @@ static func arma(p: Node3D, id: String) -> void:
 ## Peças de armadura. `modelo` é o personagem; devolve os nós criados (para limpar depois).
 static func armadura(modelo: Node3D, id: String) -> Array:
 	var feitas: Array = []
+	for c in modelo.find_children("Cabelo", "Node3D", true, false):
+		(c as Node3D).visible = true  # o elmo do kit na pele esconde de novo
 	var peito := _grupo(modelo, "Chest", feitas)
 	var costas := _grupo(modelo, "UpperChest", feitas)
 	var cabeca := _grupo(modelo, "Head", feitas)
@@ -466,11 +469,29 @@ const KIT_TRIPO := {
 }
 
 
+## Personagem criado (corpo do Meshy): as peças vão na pele, encaixadas pelo tamanho de cada parte do corpo
+## e com os pesos da pele de baixo (ver armadura_pele.gd). "pele": ossos que podem dar peso à peça (lado
+## esquerdo; o direito é o espelho). O encaixe de cada peça está em _encaixe().
+const PELE_DEDOS := ["Thumb1", "Thumb2", "Thumb3", "Index1", "Index2", "Index3", "Middle1", "Middle2", "Middle3",
+	"Ring1", "Ring2", "Ring3", "Pinky1", "Pinky2", "Pinky3"]
+const NA_PELE := {
+	"elmo": ["Head", "HeadTop_End", "Neck"],
+	"peitoral": ["Hips", "Spine", "Spine1", "Spine2", "Neck", "LeftShoulder", "RightShoulder"],
+	"cinto": ["Hips", "Spine"],
+	"ombreira": ["LeftShoulder", "LeftArm", "Spine2"],
+	"luva": ["LeftHand", "LeftForeArm"],
+	"bota": ["LeftFoot", "LeftToeBase", "LeftToe_End", "LeftLeg"],
+}
+
+
 ## Veste a armadura `id` com as peças do kit, se o personagem for do Tripo e o kit existir.
 static func _kit_tripo(modelo: Node3D, id: String, feitas: Array) -> bool:
 	var arquivo := Tripo.RAIZ + "tripo/kit_%s.glb" % id
 	if not ResourceLoader.exists(arquivo):
 		return false
+	if modelo.has_meta("clipes") or (modelo.has_meta("personagem") and Tripo.tem_clipes(modelo)):
+		if _kit_na_pele(modelo, id, arquivo, feitas):
+			return true
 	var achados := modelo.find_children("*", "Skeleton3D", true, false)
 	if achados.is_empty():
 		return false
@@ -548,6 +569,161 @@ static func _kit_tripo(modelo: Node3D, id: String, feitas: Array) -> bool:
 			g.add_child(mi)
 	kit.free()
 	return true
+
+
+## Veste o kit na pele do personagem criado: todas as peças (e os espelhos) numa malha só com os ossos do
+## corpo, uma superfície por peça ("<peça>|<lado>"). A malha vem pronta de assets/modelos/tripo/pele/
+## (tests/assar_armaduras.tscn) ou é feita na hora (lento: ~10 s por armadura) e guardada na memória.
+static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Array) -> bool:
+	var achados := modelo.find_children("*", "Skeleton3D", true, false)
+	if achados.is_empty():
+		return false
+	var sk: Skeleton3D = achados[0]
+	var corpo_mi: MeshInstance3D = null
+	for c in sk.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not String(c.name).begins_with("Pele"):
+			corpo_mi = c
+			break
+	if corpo_mi == null:
+		return false
+	var corpo := String(modelo.get_meta("corpo", "corpo%d" % corpo_mi.mesh.get_rid().get_id()))
+	var kit: Node3D = load(arquivo).instantiate()
+	var malha := ArmaduraPele.malha_do_kit(corpo, id)
+	if malha == null:
+		malha = _fazer_kit_na_pele(modelo, sk, corpo_mi, id, kit)
+		ArmaduraPele.guardar(corpo + "|" + id, malha)
+	var mi := MeshInstance3D.new()
+	mi.name = "Pele_" + id
+	mi.mesh = malha
+	sk.add_child(mi)
+	mi.transform = corpo_mi.transform
+	mi.skin = corpo_mi.skin
+	mi.skeleton = mi.get_path_to(sk)
+	var tem_elmo := false
+	for s in malha.get_surface_count():
+		var peca := malha.surface_get_name(s).get_slice("|", 0)
+		tem_elmo = tem_elmo or peca == "elmo"
+		var fonte := Modelos.malha(kit.find_child(peca, true, false))
+		var base_mat := fonte.get_active_material(0) if fonte != null else null
+		if base_mat is StandardMaterial3D:
+			var m := (base_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+			m.roughness = 0.85
+			mi.set_surface_override_material(s, m)
+	feitas.append(mi)
+	kit.free()
+	# cabelo some debaixo do elmo
+	for c in modelo.find_children("Cabelo", "Node3D", true, false):
+		(c as Node3D).visible = not tem_elmo
+	return true
+
+
+static func _fazer_kit_na_pele(modelo: Node3D, sk: Skeleton3D, corpo_mi: MeshInstance3D, id: String, kit: Node3D) -> ArrayMesh:
+	var pre := _prefixo_tripo(sk)
+	var giro_sk := _giro_esqueleto(modelo, sk)
+	# espaço do corpo: eixos do modelo (+X esquerda, +Z frente), unidade do arquivo
+	var para_corpo := Transform3D(giro_sk, Vector3.ZERO) * corpo_mi.transform
+	var de_corpo := para_corpo.affine_inverse()
+	var d := ArmaduraPele.dados(corpo_mi, para_corpo)
+	var osso := func(nome: String) -> Vector3:
+		var i := sk.find_bone(pre + nome)
+		return giro_sk * sk.get_bone_global_rest(i).origin if i >= 0 else Vector3.ZERO
+	var trocas: Dictionary = KIT_TRIPO.get(id, {})
+	var junta := ArrayMesh.new()
+	for nome in KIT_PADRAO:
+		var dd: Dictionary = (KIT_PADRAO[nome] as Dictionary).merged(trocas.get(nome, {}), true)
+		var fonte := Modelos.malha(kit.find_child(nome, true, false))
+		if fonte == null:
+			continue
+		var local := _encaixe(nome, dd, fonte.mesh, d, osso)
+		var lados := ["Left", "Right"] if dd.get("par", false) else [""]
+		for lado in lados:
+			var pele: Array = NA_PELE[nome].duplicate()
+			if nome == "luva":
+				for dedo in PELE_DEDOS:
+					pele.append("LeftHand" + dedo)
+			var t := local
+			if lado == "Right":
+				t = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO) * local
+				pele = pele.map(func(o): return String(o).replace("Left", "Right"))
+			var m := ArmaduraPele.vestir(fonte.mesh, t, d, pele, de_corpo)
+			if m == null:
+				continue
+			for s in m.get_surface_count():
+				junta.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(s))
+				junta.surface_set_name(junta.get_surface_count() - 1, "%s|%s|%d" % [nome, lado, s])
+	return junta
+
+
+## Onde a peça `nome` fica no corpo (transformação do arquivo do kit para o espaço do corpo, lado esquerdo).
+## A peça é girada como no encaixe por ossos (KIT_PADRAO) e depois medida e encaixada na parte do corpo que
+## cobre: elmo em volta da cabeça, peitoral no peito, cinto na cintura, ombreira no ombro, luva na mão e bota no pé.
+static func _encaixe(nome: String, dd: Dictionary, m: Mesh, d: Dictionary, osso: Callable) -> Transform3D:
+	var base := Basis.IDENTITY
+	var p0: Vector3 = osso.call(String(dd["de"]))
+	var p1: Vector3 = osso.call(String(dd["ate"]))
+	if dd.get("alinhar", false) and (p1 - p0).length() > 0.001:
+		base = Basis(Quaternion(Vector3.UP, (p0 - p1).normalized()))
+	var gi: Vector3 = dd.get("giro", Vector3.ZERO)
+	base = base * Basis.from_euler(gi * PI / 180.0)
+	if dd.has("dedos"):
+		var f := (dd["dedos"] as Vector3).normalized()
+		var pa := (dd["palma"] as Vector3).normalized()
+		pa = (pa - f * f.dot(pa)).normalized()
+		var alvo := Vector3.RIGHT if dd.get("trocar", false) else Vector3.LEFT
+		var giro_luva := Basis(Vector3.DOWN, alvo, Vector3.DOWN.cross(alvo)) * Basis(f, pa, f.cross(pa)).inverse()
+		if dd.get("trocar", false):
+			giro_luva = Basis.from_scale(Vector3(-1, 1, 1)) * giro_luva
+		base = base * giro_luva
+	# caixa da peça já girada
+	var q := AABB()
+	var primeiro := true
+	for s in m.get_surface_count():
+		for v in (m.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var w := base * v
+			if primeiro:
+				q = AABB(w, Vector3.ZERO)
+				primeiro = false
+			else:
+				q = q.expand(w)
+	var qc := q.get_center()
+	var esc := 1.0
+	var centro := Vector3.ZERO
+	match nome:
+		"elmo":
+			var r := ArmaduraPele.caixa(d, ArmaduraPele.regiao(d, ["Head", "HeadTop_End"]))
+			esc = maxf(r.size.x * 1.22 / q.size.x, r.size.z * 1.2 / q.size.z)
+			# topo do elmo acima do topo da cabeça (a cabeça careca não pode aparecer por cima)
+			centro = Vector3(r.get_center().x, r.end.y + 0.045 - esc * (q.end.y - qc.y), r.get_center().z - 0.01)
+		"peitoral":
+			var r := ArmaduraPele.caixa(d, ArmaduraPele.regiao(d, ["Spine1", "Spine2"]))
+			esc = maxf(r.size.x * 1.08 / q.size.x, r.size.z * 1.18 / q.size.z)
+			centro = r.get_center() + Vector3(0, 0.01, 0.0)
+		"cinto":
+			var quadril: Vector3 = osso.call("Hips")
+			var y := lerpf(quadril.y, (osso.call("Spine") as Vector3).y, 0.25)
+			var r := ArmaduraPele.caixa(d, ArmaduraPele.regiao(d, ["Hips", "Spine", "LeftUpLeg", "RightUpLeg"]), func(p): return absf(p.y - y) < 0.04)
+			esc = maxf(r.size.x * 1.06 / q.size.x, r.size.z * 1.1 / q.size.z)
+			centro = Vector3(r.get_center().x, y, r.get_center().z)
+		"ombreira":
+			var braco: Vector3 = osso.call("LeftArm")
+			var r := ArmaduraPele.caixa(d, ArmaduraPele.regiao(d, ["LeftShoulder", "LeftArm"]), func(p): return p.y > braco.y - 0.12 and p.x > braco.x - 0.06)
+			esc = r.size.z * 1.45 / maxf(q.size.x, maxf(q.size.y, q.size.z))
+			centro = Vector3(braco.x + 0.06, maxf(braco.y, r.end.y - 0.03), r.get_center().z)
+		"luva":
+			var dedos := ["LeftHand"]
+			for dedo in PELE_DEDOS:
+				dedos.append("LeftHand" + dedo)
+			var r := ArmaduraPele.caixa(d, ArmaduraPele.regiao(d, dedos))
+			var mao_r := maxf(r.size.x, maxf(r.size.y, r.size.z))
+			esc = mao_r * 1.12 / maxf(q.size.x, maxf(q.size.y, q.size.z))
+			# a luva cobre a mão e sobe um pouco no punho
+			centro = r.get_center().lerp(p0, 0.25)
+		"bota":
+			var pe: Vector3 = osso.call("LeftFoot")
+			var r := ArmaduraPele.caixa(d, ArmaduraPele.regiao(d, ["LeftFoot", "LeftToeBase", "LeftToe_End", "LeftLeg"]), func(p): return p.y < pe.y + 0.1)
+			esc = maxf(r.size.x * 1.14 / q.size.x, r.size.z * 1.08 / q.size.z)
+			centro = Vector3(r.get_center().x, r.position.y - 0.004 - esc * (q.position.y - qc.y), r.get_center().z)
+	return Transform3D(base.scaled_local(Vector3.ONE * esc), centro - base.scaled_local(Vector3.ONE * esc) * (base.inverse() * qc))
 
 
 ## Capa cosmética (Game.CAPAS) presa às costas. Devolve os nós feitos (para apagar na troca).

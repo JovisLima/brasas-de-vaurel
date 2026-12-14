@@ -410,7 +410,8 @@ func _run() -> void:
 	var pecas_couraca: int = p.armor_parts.size()
 	var filhos := 0
 	for n in p.armor_parts:
-		filhos += n.get_child_count()
+		# peças presas nos ossos (nós com malhas dentro) ou vestidas na pele (a própria malha, ver armadura_pele.gd)
+		filhos += n.get_child_count() + (1 if n is MeshInstance3D and (n as MeshInstance3D).mesh != null else 0)
 	check(pecas_couraca > 0 and filhos > 0, "armadura visível no corpo")
 	main._open_forge(p, "arma")
 	var rara_bloqueada := false

@@ -830,6 +830,10 @@ func _comecar_cambalhota() -> void:
 
 func _cambalhota(delta: float) -> void:
 	var base_y := altura_montado() if montado else 0.0
+	if corpo != null and corpo.clipes:
+		# corpo com animações próprias: a esquiva rolante já vem na animação, o visual não gira
+		_rola_t -= delta
+		return
 	if _rola_t <= 0.0:
 		if visual.rotation.x != 0.0:
 			visual.rotation.x = 0.0
@@ -904,7 +908,7 @@ func golpear(forte: bool = false) -> void:
 ## Quanto o braço leva até a arma chegar no alvo (o ponto rápido do arco do corpo.gd).
 func tempo_do_acerto(forte: bool) -> float:
 	if corpo != null and corpo.em_golpe():
-		return corpo.golpe_dur * 0.36
+		return corpo.golpe_dur * corpo.fracao_acerto()
 	return 0.22 if forte else 0.13
 
 
