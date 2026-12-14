@@ -344,8 +344,18 @@ func _estrada(dir: Vector3, indice: int) -> void:
 				var poste := Node3D.new()
 				tochas.add_child(poste)
 				poste.position = base + Vector3(0, alt - 0.05, 0)
-				Util.mesh(poste, Util.cyl(0.07, 0.09, 1.1, 6), MADEIRA, Vector3(0, 0.55, 0))
-				braseiro(poste, Vector3(0, 1.2, 0), 0.7, n % 2 == 0)
+				# braseiro de ferro do Tripo (est_braseiro) no lugar do pau e da tigela low poly (pedido de 10/12)
+				Tripo.objeto(poste, "est_braseiro", Vector3(0, 1.35, 0), rng.randf() * TAU)
+				Fx.fogo(poste, Vector3(0, 1.32, 0), 0.6)
+				Fx.embers(poste, Vector3(0, 1.5, 0), 0.15, 5)
+				if n % 2 == 0:
+					var l := OmniLight3D.new()
+					l.light_color = Color(1.0, 0.58, 0.25)
+					l.omni_range = 5.5
+					l.light_energy = 1.1
+					l.position = Vector3(0, 1.8, 0)
+					poste.add_child(l)
+					Iluminacao.fogo(l)
 		# colisão contínua do lado: ninguém cai da ponte nem passa pelos vãos do muro quebrado
 		_caixa_colisao(colisao, dir * (ini + fim) / 2.0 + lado * s * (meia + 0.32), dir, Vector3(fim - ini, 1.6, 0.7))
 	if principal:

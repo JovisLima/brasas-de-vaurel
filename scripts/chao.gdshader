@@ -87,8 +87,11 @@ void fragment() {
 	// mais calmo que a arte crua, para combinar com os modelos e não brigar com a interface
 	float cinza = dot(cor, vec3(0.299, 0.587, 0.114));
 	cor = mix(vec3(cinza), cor, 0.82 - 0.25 * w1.b);
-	// Campo de Cinzas: a arte crua puxa para o magenta; aqui vira cinza quente de cinza vulcânica
-	cor = mix(cor, vec3(cinza) * vec3(1.02, 0.95, 0.9), 0.6 * w1.g);
+	// Campo de Cinzas: chão de lava viva (textura do usuário, 12/12): a crosta fica cinza quente e as
+	// rachaduras de lava ficam com a cor delas (e acendem lá embaixo, na EMISSION)
+	vec3 c5l = textureGrad(t5, uv, dx, dy).rgb;
+	float racha = smoothstep(0.12, 0.4, c5l.r - c5l.b);
+	cor = mix(cor, mix(vec3(cinza) * vec3(1.02, 0.95, 0.9), cor, racha), 0.6 * w1.g);
 	cor *= 0.9 * extra.x;
 	// quanto do chão é grama (vila/campina, bosque, charco): é nele que entram as manchas e as flores
 	float praia = clamp(-extra.y, 0.0, 1.0);
@@ -165,8 +168,10 @@ void fragment() {
 	SPECULAR = mix(esp * 0.8, 0.3, praia * smoothstep(-15.0, -15.9, mundo.y));
 	// brasas do Campo de Cinzas brilham um pouco
 	if (w1.g > 0.004) {
-		vec3 c5 = textureGrad(t5, uv, dx, dy).rgb;
-		float brasa = smoothstep(0.35, 0.7, c5.r - max(c5.g, c5.b));
-		EMISSION = vec3(1.0, 0.35, 0.08) * brasa * w1.g * 1.2;
+		// lava viva: as rachaduras pulsam devagar, em ondas que andam pelo chão
+		float brasa = smoothstep(0.18, 0.55, c5l.r - c5l.b);
+		float onda = 0.65 + 0.35 * sin(TIME * 1.3 + texture(ruido, mundo.xz * 0.04).r * 9.0 + mundo.x * 0.05);
+		float fluxo = 0.8 + 0.2 * sin(TIME * 3.1 + texture(ruido, mundo.xz * 0.2 + vec2(TIME * 0.02, 0.0)).r * 12.0);
+		EMISSION = vec3(1.0, 0.38, 0.07) * brasa * w1.g * 1.8 * onda * fluxo;
 	}
 }

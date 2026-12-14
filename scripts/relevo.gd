@@ -728,6 +728,22 @@ func _perfil(t: Dictionary, u: float, comp: float) -> float:
 	return lerpf(h0, hn, smoothstep(de_r, ate_r, r))
 
 
+## A trilha atravessa o mar (tem vau)? Guardado na própria trilha.
+func _cruza_mar(t: Dictionary) -> bool:
+	if not t.has("cruza_mar"):
+		var sim := false
+		var comp: float = t["comp"]
+		var d := 4.0
+		while d < comp - 4.0:
+			var q: Vector3 = ponto_trilha(t, d)[0]
+			if dist_costa(q) > 2.0:
+				sim = true
+				break
+			d += 3.0
+		t["cruza_mar"] = sim
+	return t["cruza_mar"]
+
+
 func _final(p: Vector3) -> float:
 	var h := _sem_lagos(p)
 	# ilhotas: um morrote baixo, sempre acima da água
@@ -749,6 +765,19 @@ func _final(p: Vector3) -> float:
 		h = lerpf(h, minf(h, hb), wb)
 		if _celula >= 0:
 			cache_praia[_celula] = pr * (1.0 - smoothstep(PRAIA_LARGURA - 14.0, PRAIA_LARGURA - 4.0, -dc)) * (1.0 - smoothstep(-0.5, 3.0, dc))
+	if dc > -45.0 and dc < 6.0 and not _trilhas.is_empty():
+		# vau: onde a trilha chega na água, o chão desce numa rampa de ~17° (antes era um barranco de 55°
+		# onde o personagem escorregava e não conseguia voltar). Só abaixa: corta a rampa no barranco.
+		var qv := Vector2(p.x, p.z)
+		var hr := MAR_NIVEL + 0.4 + maxf(-dc, 0.0) * 0.3
+		for t in _trilhas:
+			if not _cruza_mar(t):
+				continue
+			var sv := proj_trilha(t, qv).y
+			if sv > main.LARGURA_TRILHA + 8.0:
+				continue
+			var wv := 1.0 - smoothstep(main.LARGURA_TRILHA + 1.0, main.LARGURA_TRILHA + 8.0, sv)
+			h = lerpf(h, minf(h, hr), wv)
 	if km > 0.0:
 		# fundo do mar; no caminho dos colossos, um vau mais raso e com subida suave
 		var fundo := MAR_FUNDO

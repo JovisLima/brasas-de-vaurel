@@ -25,11 +25,13 @@ const LONGE := 320.0
 ## tábuas (passarela de madeira do Charco), rachaduras (crosta de sal / gelo)].
 const BIOMAS := {
 	"vila": [Color(0.6, 0.58, 0.54), 1.0, 0.0, 0.0],
-	"campina": [Color(0.58, 0.57, 0.53), 1.0, 0.0, 0.0],
+	# trilha de terra batida nas terras verdes (pedido de 12/12): sem calçamento e sem meio-fio
+	"campina": [Color(0.55, 0.45, 0.33), 0.0, 0.0, 0.0],
 	"pedreira": [Color(0.56, 0.55, 0.53), 1.0, 0.0, 0.0],
 	"canion": [Color(0.68, 0.55, 0.45), 0.85, 0.0, 0.0],
 	"cinzas": [Color(0.34, 0.32, 0.32), 1.0, 0.0, 0.0],
-	"gelo": [Color(0.74, 0.8, 0.86), 0.75, 0.0, 0.6],
+	# estrada de gelo (pedido de 12/12): placas de gelo rachado azulado, sem pedras
+	"gelo": [Color(0.7, 0.84, 0.95), 0.0, 0.0, 1.0],
 	"salinas": [Color(0.86, 0.82, 0.74), 0.0, 0.0, 1.0],
 	"bosque": [Color(0.44, 0.37, 0.28), 0.0, 0.0, 0.0],
 	"charco": [Color(0.43, 0.36, 0.28), 0.0, 1.0, 0.0],
@@ -44,9 +46,12 @@ var pecas := {}
 var contagem := 0
 
 ## Biomas de pedra (meio-fio de blocos e pedras soltas por cima) e o que vai na beira de cada um.
-const DE_PEDRA := ["vila", "campina", "pedreira", "canion", "cinzas"]
+const DE_PEDRA := ["vila", "pedreira", "canion", "cinzas"]
+## Sem meio-fio em nenhum bioma (12/12): a beira da trilha se desfaz no chão, com pedras soltas.
+const COM_MEIO_FIO := false
 ## [peça, a cada quantos metros, dos dois lados?, escala (x ao longo da estrada, y, z)]
 const BORDAS := {
+	"campina": ["est_borda_pedras", 7.0, true, Vector3(3.2, 2.4, 3.2)],
 	"bosque": ["est_borda_toras", 9.0, false, Vector3(8.0, 4.0, 4.0)],
 	"charco": ["est_borda_estacas", 5.0, true, Vector3(7.0, 6.0, 6.0)],
 	"salinas": ["est_borda_sal", 6.0, false, Vector3(5.0, 4.5, 3.5)],
@@ -225,7 +230,7 @@ func _enfeitar(t: Dictionary, indice: int, inicio: float, comp: float, biomas: A
 	var d := inicio + 2.0
 	while d < fim:
 		var b: String = bio.call(d)
-		if DE_PEDRA.has(b):
+		if DE_PEDRA.has(b) and COM_MEIO_FIO:
 			for sgn in [-1.0, 1.0]:
 				if rng.randf() < 0.08:
 					continue
@@ -305,7 +310,8 @@ func _enfeitar(t: Dictionary, indice: int, inicio: float, comp: float, biomas: A
 ## O meio-fio e o barranco têm altura misturada pelo calçamento (pedra alta, terra baixa).
 func _perfil(pedras: float) -> Array:
 	var m := LARGURA * 0.5
-	var guia := lerpf(0.05, 0.17, pedras)
+	# sem meio-fio: a beira desce até o chão (a terra batida se mistura com a grama)
+	var guia := lerpf(0.05, 0.17, pedras) if COM_MEIO_FIO else -0.03
 	var r: Array = [[-m - 0.7, -0.12], [-m - 0.22, guia], [-m - 0.02, guia], [-m + 0.06, ELEVA - 0.01]]
 	var passos := 8
 	for i in range(1, passos):
