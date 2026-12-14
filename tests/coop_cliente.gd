@@ -16,6 +16,10 @@ func _ready() -> void:
 		Save.account.erase("casa")
 		Save.account.erase("bestiario")
 	Save.account["conquistas"] = ["veterano"]
+	Save.account["compras"] = ["capa_vinho", "pintura_cobre"]
+	Save.account["capa"] = "capa_vinho"
+	Save.account["pintura"] = "pintura_cobre"
+	Save.account["lascas"] = 0
 	Save.account["titulo"] = "veterano"
 	get_tree().create_timer(140.0, true, false, true).timeout.connect(func():
 		print("COOP CLIENTE FALHOU: tempo esgotado")
@@ -23,7 +27,9 @@ func _ready() -> void:
 	if Rede.semente == 0:
 		# primeira vez: conecta e espera o anfitrião mandar a semente (a cena recarrega)
 		await get_tree().create_timer(2.0, true, false, true).timeout
-		var err := Rede.entrar("127.0.0.1", PORTA)
+		# entra pelo código da sala, como o jogador faria
+		var codigo: String = Rede.CodigoSala.codificar("127.0.0.1")
+		var err := Rede.entrar(Rede.endereco_de(codigo.to_lower()), PORTA)
 		print("CLIENTE conectando: ", err)
 		return
 	main = load("res://scenes/main.tscn").instantiate()
@@ -248,6 +254,8 @@ func _run() -> void:
 	if not main.diario.ultimo.is_empty():
 		var meu_di: Array = main.diario.ultimo["jogadores"].filter(func(j): return j["nome"] == "Convidado Teste")
 		check(meu_di.size() == 1 and int(meu_di[0]["est"]["dano"]) > 0, "o convidado vê o próprio dano no diário")
+	check(await ate(func(): return get_tree().get_nodes_in_group("fontes").size() > 0 or p.weapon_id == "maca_fonte", 15.0), "a fonte da Nascente (ou a Maça) aparece no convidado")
+	check(int(Save.account.get("lascas", 0)) >= main.loja.lascas_da_temporada(main.diario.ultimo), "o convidado ganha Lascas de Sino no fim da temporada")
 	check(main.conquistas.tem("vitoria") and main.conquistas.tem("colossos3") and not main.conquistas.tem("intocavel"), "o convidado ganha as conquistas da vitória (e não a de nunca cair)")
 	print("")
 	Rede.sair()

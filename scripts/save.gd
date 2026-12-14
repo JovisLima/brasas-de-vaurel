@@ -154,8 +154,10 @@ func delete_season() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(season_path))
 
 
-## Salva ao amanhecer: dia, estoque, recompensas, sino, jogador e construções.
-func save_season(main) -> void:
+## Salva a temporada: dia, estoque, recompensas, sino, jogador e construções.
+## Ao amanhecer salva o começo do dia. Com `meio`, salva o momento exato: hora, onde o jogador está,
+## a noite em andamento (levas que faltam, Enfumados vivos e o colosso) e o pedido do dia.
+func save_season(main, meio: bool = false) -> void:
 	var structures: Array = []
 	for s in main.get_tree().get_nodes_in_group("structures"):
 		structures.append({"tipo": s.kind, "x": s.global_position.x, "z": s.global_position.z, "rot": s.rotation.y, "vida": s.health})
@@ -191,4 +193,7 @@ func save_season(main) -> void:
 		"sem_fim": main.sem_fim,
 		"sem_fim_chefes": main.sem_fim_chefes,
 	}
+	if meio:
+		data["versao"] = 2
+		data.merge(main.foto_do_meio(), true)
 	_write_json(season_path, data)

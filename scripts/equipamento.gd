@@ -179,6 +179,18 @@ static func arma(p: Node3D, id: String) -> void:
 			_brilho(p, Util.cyl(0.0, 0.055, 0.14, 4), Color(1.0, 0.6, 0.2), Vector3(0, 1.2, 0), 2.0)
 			faiscas(p, Vector3(0, 0.7, 0), cor_r, 0.3, 14)
 			_luz(p, cor_r, Vector3(0, 0.7, 0))
+		"maca_fonte":
+			_cabo(p, 0.7, Color(0.35, 0.27, 0.2), 0.035, -0.2)
+			Util.mesh(p, Util.cyl(0.07, 0.07, 0.1, 8), Color(0.75, 0.7, 0.55), Vector3(0, 0.5, 0))
+			var cabeca := _brilho(p, Util.sphere(0.17), Color(0.35, 0.95, 0.75), Vector3(0, 0.68, 0), 1.6)
+			cabeca.scale = Vector3(1.0, 1.15, 1.0)
+			for i in 6:
+				var a := TAU * i / 6.0
+				var ponta := Util.mesh(p, Util.cyl(0.0, 0.05, 0.14, 5), Color(0.8, 0.78, 0.7), Vector3(cos(a) * 0.16, 0.68, sin(a) * 0.16))
+				ponta.rotation = Vector3(sin(a) * 1.57, 0, -cos(a) * 1.57)
+			_brilho(p, Util.sphere(0.05), Color(0.7, 1.0, 0.9), Vector3(0, 0.9, 0), 3.0)
+			faiscas(p, Vector3(0, 0.7, 0), Color(0.45, 1.0, 0.8), 0.25, 12)
+			_luz(p, Color(0.4, 1.0, 0.8), Vector3(0, 0.7, 0))
 		"lanca_vigia":
 			_cabo(p, 1.9, Color(0.45, 0.32, 0.2), 0.03, -0.6)
 			Util.mesh(p, Util.cyl(0.0, 0.07, 0.3, 6), Color(0.75, 0.75, 0.8), Vector3(0, 1.45, 0))
@@ -247,6 +259,55 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 				_brilho(o, Util.sphere(0.05), Color(1.0, 0.5, 0.15), Vector3(0, 0.15, 0), 3.0)
 			faiscas(costas, Vector3(0, 0.1, -0.1), Color(1.0, 0.55, 0.2), 0.3, 10)
 	return feitas
+
+
+## Capa cosmética (Game.CAPAS) presa às costas. Devolve os nós feitos (para apagar na troca).
+static func capa(modelo: Node3D, id: String) -> Array:
+	var feitas: Array = []
+	if not Game.CAPAS.has(id):
+		return feitas
+	var c: Dictionary = Game.CAPAS[id]
+	var costas := _grupo(modelo, "UpperChest", feitas)
+	var cor: Color = c["cor"]
+	var brilho := float(c["brilho"])
+	var pano := Util.mesh(costas, Util.box(Vector3(0.5, 0.86, 0.035)), cor, Vector3(0, -0.34, -0.2), brilho * 0.25)
+	pano.rotation.x = 0.16
+	pano.name = "Capa"
+	# barra de baixo mais escura (ou brilhante) e o fecho no peito
+	var barra := Util.mesh(costas, Util.box(Vector3(0.52, 0.07, 0.04)), cor.darkened(0.35) if brilho <= 0.0 else cor.lightened(0.3), Vector3(0, -0.76, -0.27), brilho)
+	barra.rotation.x = 0.16
+	Util.mesh(costas, Util.cyl(0.21, 0.24, 0.07, 10), cor.darkened(0.15), Vector3(0, 0.12, -0.02))
+	if brilho > 0.0:
+		faiscas(costas, Vector3(0, -0.6, -0.28), cor.lightened(0.2), 0.25, 8)
+	return feitas
+
+
+## Pintura cosmética (Game.PINTURAS) em todas as peças da arma em `p`.
+static func pintar(p: Node3D, id: String) -> void:
+	if not Game.PINTURAS.has(id):
+		return
+	var c: Dictionary = Game.PINTURAS[id]
+	var cor: Color = c["cor"]
+	for n in p.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.material_override is StandardMaterial3D:
+			mi.material_override = _pintado(mi.material_override, c)
+		elif mi.mesh != null:
+			for i in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(i)
+				if m is BaseMaterial3D:
+					mi.set_surface_override_material(i, _pintado(m, c))
+
+
+static func _pintado(m: BaseMaterial3D, c: Dictionary) -> BaseMaterial3D:
+	var cor: Color = c["cor"]
+	var nova := m.duplicate() as BaseMaterial3D
+	nova.albedo_color = m.albedo_color.lerp(cor, 0.65)
+	if float(c["brilho"]) > 0.0:
+		nova.emission_enabled = true
+		nova.emission = cor
+		nova.emission_energy_multiplier = maxf(m.emission_energy_multiplier if m.emission_enabled else 0.0, float(c["brilho"]) * 0.5)
+	return nova
 
 
 ## Um nó novo dentro do anexo do osso, guardado em `feitas` para ser apagado na troca.

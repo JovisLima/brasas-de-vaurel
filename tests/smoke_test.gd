@@ -55,7 +55,34 @@ func _run() -> void:
 	await wait(0.2)
 	var p = main.player
 	check(Fx.sounds.size() >= 14, "sons sintetizados")
-	check(main.menu.is_open and main.menu.title_label.text == "Brasas de Vaurel", "menu principal abre no início")
+	var tela_p = main.tela_principal
+	var CS = Rede.CodigoSala
+	var cod_casa: String = CS.codificar("192.168.0.12")
+	check(cod_casa.length() == 9 and cod_casa[4] == "-" and CS.decodificar(cod_casa) == "192.168.0.12" and CS.decodificar(cod_casa.to_lower().replace("-", " ")) == "192.168.0.12", "código da sala ida e volta (%s)" % cod_casa)
+	var recusados := 0
+	var variantes := 0
+	for pos_c in [0, 1, 2, 3, 5, 6, 7, 8]:
+		for ch in CS.ALFABETO:
+			if ch == cod_casa[pos_c]:
+				continue
+			variantes += 1
+			if CS.decodificar(cod_casa.substr(0, pos_c) + ch + cod_casa.substr(pos_c + 1)) == "":
+				recusados += 1
+	check(recusados >= variantes - 2, "letra errada no código é recusada (%d de %d)" % [recusados, variantes])
+	check(Rede.endereco_de(CS.codificar("187.12.34.56").to_lower()) == "187.12.34.56" and Rede.endereco_de("10.0.0.5") == "10.0.0.5" and Rede.endereco_de("oi") == "", "entrar aceita código ou IP")
+	check(CS.privado("100.70.1.2") and CS.privado("192.168.1.1") and not CS.privado("187.12.34.56"), "reconhece IP de casa e CGNAT")
+	check(tela_p.ativo and tela_p.visible and main.camera_palco and not main.hud.visible, "tela principal abre no início, com a câmera no personagem")
+	check(Util_dist(p.global_position, tela_p.PALCO) < 1.0, "personagem posa no centro da tela principal")
+	check(tela_p.modos.get_child_count() >= 7, "tela principal mostra os modos de jogo")
+	var dif_tp: String = main.dificuldade
+	tela_p._ciclar_dificuldade()
+	check(tela_p.botao_dif.text.begins_with("Dificuldade:"), "dificuldade escolhida na tela principal")
+	main.dificuldade = dif_tp
+	tela_p._aba("loja")
+	check(main.menu.is_open and not tela_p.visible, "aba da loja abre por cima da tela principal")
+	main.menu.close()
+	await wait(0.1)
+	check(tela_p.visible, "fechar a loja volta para a tela principal")
 	var vol := int(Game.settings["volume"])
 	main._change_setting("volume", main._open_title)
 	check(int(Game.settings["volume"]) != vol, "opção de volume muda")
@@ -240,6 +267,67 @@ func _run() -> void:
 	alvo_v.stun(3.0)
 	await wait(2.0)
 	check(not is_instance_valid(alvo_v) or alvo_v.health < alvo_v.max_health, "vigia defende o portão")
+	# sons: arquivos gravados carregados e som de fundo conforme o lugar
+	check(Fx.gravados.size() == Fx.ARQUIVOS.size(), "efeitos sonoros gravados carregados (%d de %d)" % [Fx.gravados.size(), Fx.ARQUIVOS.size()])
+	var amb0: Dictionary = main.ambiente.alvos()
+	check(main.is_night or float(amb0["amb_vila"]) > 0.5 if Util_dist(p.global_position, Vector3.ZERO) < 15.0 else true, "som da vila perto do Sino")
+	check(float(amb0["amb_vento"]) > 0.0, "vento no fundo")
+	# mundo vivo: moradores andam de dia, falam com quem passa e somem à noite; luz muda com a hora
+	check(main.moradores.gente.size() == 6 and main.moradores.pontos.size() >= 3, "6 moradores com pontos pela vila")
+	var mor0: Dictionary = main.moradores.gente[0]
+	var a0: Array = main.moradores.onde(mor0, 10.0)
+	var a1: Array = main.moradores.onde(mor0, 60.0)
+	check(Util_dist(a0[0], a1[0]) > 0.5 or a0[1] or a1[1], "morador segue uma rotina pela vila")
+	check(main.moradores.fala(0.1) != "" and main.moradores.fala(0.9) != "", "moradores têm falas de manhã e no fim do dia")
+	var fase_luz: float = main.phase_left
+	main.phase_left = main.duracao_dia() * 0.98
+	var manha: Dictionary = main.luz_da_hora()
+	main.phase_left = main.duracao_dia() * 0.03
+	var tarde: Dictionary = main.luz_da_hora()
+	main.phase_left = fase_luz
+	check(Color(tarde["cor_sol"]).g < Color(manha["cor_sol"]).g and float(manha["nevoa"]) > 1.3, "manhã com névoa, entardecer dourado")
+	# portões: os monstros só batem neles (e nas torres), nunca no muro; quando um cai, os mercadores lutam
+	var portoes := get_tree().get_nodes_in_group("portoes")
+	check(portoes.size() == 4 and portoes.all(func(g): return g.is_in_group("muralha")), "4 portões na muralha")
+	var fora = main._make_enemy("enfumado", Vector3(23.0, 0.3, 0.0))
+	fora.set_physics_process(false)
+	var alvo_fora = fora._pick_target()
+	check(alvo_fora != null and alvo_fora.is_in_group("portoes"), "Enfumado fora da muralha vai atrás do portão, não do muro")
+	var rota_f: Vector3 = fora._rota(main.bell.global_position)
+	check(Vector2(rota_f.x, rota_f.z).length() > main.MURO_RAIO, "Enfumado contorna até a frente do portão")
+	var muro_j = null
+	if main.try_build("muro", Vector3(22.0, 0, 3.0), Vector3.RIGHT, null, true):
+		for st in get_tree().get_nodes_in_group("structures"):
+			if st.kind == "muro":
+				muro_j = st
+	fora.global_position = Vector3(22.0, 0.3, 4.2)
+	var alvo_m = fora._pick_target()
+	check(muro_j == null or alvo_m != muro_j, "Enfumado não bate no muro dos jogadores")
+	if muro_j != null:
+		muro_j.remove_from_group("structures")
+		muro_j.remove_from_group("village")
+		muro_j.queue_free()
+	fora.take_hit(99999.0, null)
+	var g0 = portoes[0]
+	var casa_ivo: Vector3 = main.ivo.global_position
+	g0.take_damage(99999.0)
+	check(g0.caido(), "portão cai")
+	var invasor = main._make_enemy("enfumado", casa_ivo + Vector3(4.0, 0.3, 0.0))
+	invasor.stun(60.0)
+	var saiu := false
+	for _i in 25:
+		await wait(0.1)
+		saiu = saiu or main.defesa.em_combate()
+	check(main.defesa.ativa, "portão caído: mercadores em guarda")
+	check(not is_instance_valid(invasor) or invasor.health < invasor.max_health, "Ivo pega o malho e bate no Enfumado")
+	check(saiu, "Ivo sai da banca para lutar")
+	if is_instance_valid(invasor):
+		invasor.take_hit(99999.0, null)
+	g0.reerguer()
+	await wait(0.2)
+	main.defesa._guarda_left = 0.0
+	await wait(3.0)
+	check(not g0.caido() and not main.defesa.ativa and Util_dist(main.ivo.global_position, casa_ivo) < 0.3, "portão consertado: Ivo volta para a forja")
 
 	# equipamento visível, oficinas, armas raras/lendárias e treino dos vigias
 	check(p.weapon.get_parent().get_parent() is BoneAttachment3D and p.weapon.get_child_count() > 0, "arma presa na mão do personagem")
@@ -952,6 +1040,138 @@ func _run() -> void:
 		{"nome": "Ana", "oficio": "fundidor", "est": {"dano": 900, "abates": 30, "coleta": 50, "obras": 2, "salvos": 0, "quedas": 1}},
 		{"nome": "Beto", "oficio": "batedor", "est": {"dano": 400, "abates": 40, "coleta": 300, "obras": 9, "salvos": 3, "quedas": 0}}]}
 	var tx_di: String = main.DiarioScript.texto(pac_di)
+	# armas: passiva em todas; lendárias com Especial e Suprema
+	var arma_antes: String = p.weapon_id
+	for id_w in Game.WEAPONS:
+		check(Game.WEAPONS[id_w].has("habilidade") and String(Game.WEAPONS[id_w]["habilidade"]).begins_with("Passiva"), "%s tem passiva" % id_w)
+		if Game.WEAPONS[id_w].get("raridade", "") == "lendario":
+			check(Game.WEAPONS[id_w].has("especial") and Game.WEAPONS[id_w].has("suprema") and Game.WEAPONS[id_w]["tipo"] in ["dano", "suporte"], "%s tem Especial e Suprema" % id_w)
+	p.global_position = Vector3(30, 1, 30)
+	p.facing = Vector3(0, 0, -1)
+	await wait(0.2)
+	var alvo_w = main._make_enemy("bruto", p.global_position + Vector3(0, 0.3, -1.8))
+	alvo_w.set_physics_process(false)
+	alvo_w.max_health = 1e7
+	alvo_w.health = 1e7
+	p.weapon_id = "lanca_sal"
+	p.apply_loadout()
+	p.attack_cd = 0.0
+	p._attack()
+	check(alvo_w.lento_left > 0.0, "Lança de Sal-Cristal deixa o alvo lento")
+	p.weapon_id = "lamina_sino"
+	p.apply_loadout()
+	p.arma_cd = 0.0
+	var v_w: float = alvo_w.health
+	check(p.HabArma.usar(p, false) and alvo_w.health < v_w and p.arma_cd > 10.0, "Corte do Sino fere na linha e entra em recarga")
+	check(not p.HabArma.usar(p, false), "a Especial espera a recarga")
+	check(not p.HabArma.usar(p, true), "a Suprema precisa dos golpes")
+	for i_w in Game.SUPREMA_GOLPES:
+		p.attack_cd = 0.0
+		p._attack()
+	check(p.furia == Game.SUPREMA_GOLPES, "os golpes enchem a Suprema")
+	v_w = alvo_w.health
+	check(p.HabArma.usar(p, true) and p.furia == 0 and alvo_w.health < v_w, "Sino Rachado explode e esvazia a Suprema")
+	p.weapon_id = "tenaz_carapacu"
+	p.apply_loadout()
+	p.arma_cd = 0.0
+	p.HabArma.usar(p, false)
+	var vida_w: float = p.health
+	p.esquiva_left = 0.0
+	p.take_damage(100.0)
+	check(p.protecao_left > 0.0 and vida_w - p.health < 100.0 * (1.0 - p.defense) * 0.61, "Casco Partilhado tira 40% do dano")
+	p.weapon_id = "fuso_cinza"
+	p.apply_loadout()
+	p.arma_cd = 0.0
+	p.health = p.max_health * 0.3
+	p.HabArma.usar(p, false)
+	check(p.health > p.max_health * 0.5, "Fio Curador cura")
+	p.weapon_id = "maca_fonte"
+	p.apply_loadout()
+	p.golpes_fonte = 0
+	for i_f in 4:
+		p.attack_cd = 0.0
+		p._attack()
+	check(get_tree().get_nodes_in_group("fontes").size() >= 1, "a Maça da Fonte Morna faz brotar uma fonte a cada 4 golpes")
+	p.health = p.max_health * 0.4
+	var vida_f: float = p.health
+	await wait(0.6)
+	check(p.health > vida_f, "a fonte cura quem está nela")
+	p.furia = Game.SUPREMA_GOLPES
+	p.HabArma.usar(p, true)
+	await wait(0.2)
+	check(p.protecao > 0.0 and get_tree().get_nodes_in_group("fontes").any(func(f_w): return f_w.raio > 6.0), "Nascente: fonte grande que protege")
+	main._open_forge(p)
+	var txt_w := ""
+	for b_w in main.menu.list.get_children():
+		txt_w += String(b_w.get_meta("rotulo", b_w.text)) + "\n"
+	main.menu.close()
+	check(txt_w.contains("Maça da Fonte Morna") and txt_w.contains("Nascente"), "o Ivo mostra a lendária nova com as habilidades")
+	alvo_w.queue_free()
+	p.weapon_id = arma_antes
+	p.apply_loadout()
+	p.global_position = Vector3(0, 1, 6)
+	# acessibilidade: teclas, controle e tamanho do texto
+	Game.restaurar_teclas()
+	Game.remapear("interact", KEY_K, false)
+	var ev_k := InputEventKey.new()
+	ev_k.physical_keycode = KEY_K
+	check(Game.tecla("interact") == "K" and InputMap.action_has_event("interact", ev_k), "trocar a tecla de interagir para K")
+	main.hud.set_prompt("E: falar com Ivo")
+	check(main.hud.prompt_label.text.begins_with("K:"), "os avisos mostram a tecla nova")
+	Game.remapear("skill", KEY_K, false)
+	check(Game.tecla("skill") == "K" and Game.tecla("interact") == "Q", "tecla repetida: as duas ações trocam")
+	var cb_ok := [false]
+	Game.capturar("dash", func(): cb_ok[0] = true)
+	var ev_c := InputEventKey.new()
+	ev_c.physical_keycode = KEY_C
+	ev_c.pressed = true
+	Input.parse_input_event(ev_c)
+	await wait(0.2)
+	check(Game.tecla("dash") == "C" and cb_ok[0], "o menu Controles pega a próxima tecla apertada")
+	Game.restaurar_teclas()
+	check(Game.tecla("interact") == "E" and Game.tecla("skill") == "Q" and Game.tecla("dash") == "Shift" and Game.settings["teclas"].is_empty(), "voltar às teclas padrão")
+	Game.usando_controle = true
+	check(Game.tecla("interact") == "X" and Game.tecla("dash") == "RT" and Game.tecla("bestiario") == "Select", "no controle os avisos mostram os botões")
+	main.hud.set_prompt("E: falar com Ivo")
+	check(main.hud.prompt_label.text.begins_with("X:"), "aviso de interagir com o botão do controle")
+	Game.usando_controle = false
+	main.hud.set_prompt("")
+	Game.settings["texto"] = 130
+	Game.apply_settings()
+	check(is_equal_approx(get_tree().root.content_scale_factor, 1.3), "tamanho do texto e da interface em 130%")
+	Game.settings["texto"] = 100
+	Game.apply_settings()
+	main._open_options(main._open_title)
+	main._open_controles(main._open_title)
+	check(main.menu.title_label.text == "Controles e teclas" and main.menu.list.get_child_count() == Game.NOMES_ACOES.size() + 2, "menu Controles lista as ações")
+	main.menu.close()
+	# loja de cosméticos
+	var lj = main.loja
+	var lj_antes := {"lascas": Save.account.get("lascas", 0), "compras": Save.account.get("compras", []).duplicate(), "capa": Save.account.get("capa", ""), "pintura": Save.account.get("pintura", ""), "memorias": Save.account["memorias"]}
+	Save.account["lascas"] = 0
+	Save.account["compras"] = []
+	Save.account["memorias"] = 0
+	var ganho_lj: int = lj.ganhar_da_temporada({"venceu": false, "noites": 6, "colossos": 1})
+	check(ganho_lj == 16 and lj.lascas() == 16, "a temporada rende Lascas de Sino")
+	check(not lj.comprar("capa_musgo"), "sem Lascas suficientes não compra")
+	Save.account["lascas"] = 300
+	check(not lj.comprar("capa_lenda") and lj.motivo("capa_lenda").contains("título"), "as peças melhores pedem título de renome")
+	check(lj.comprar("capa_la") and p.capa == "capa_la" and not p.capa_parts.is_empty() and lj.lascas() == 280, "comprar a capa já veste")
+	check(lj.comprar("pintura_carvao") and p.pintura == "pintura_carvao", "comprar a pintura pinta a arma")
+	var pintada := false
+	for mi_lj in p.weapon.find_children("*", "MeshInstance3D", true, false):
+		if mi_lj.get_surface_override_material_count() > 0 and mi_lj.get_surface_override_material(0) != null or mi_lj.material_override != null:
+			pintada = true
+	check(pintada, "a arma ganha o material pintado")
+	lj.abrir(main._open_title)
+	check(main.menu.title_label.text == "Loja de Vaurel", "a Loja de Vaurel abre")
+	main.menu.close()
+	main._open_espelho("capa")
+	check(main.menu.title_label.text == "Espelho d'Água", "o Espelho tem a aba de capas")
+	main.menu.close()
+	for k_lj in lj_antes:
+		Save.account[k_lj] = lj_antes[k_lj]
+	main._apply_cosmetic()
 	# conquistas e títulos
 	var cq = main.conquistas
 	var cq_antes = Save.account.get("conquistas", []).duplicate()
@@ -1447,6 +1667,15 @@ func _run() -> void:
 				p.global_position = Vector3(0, 1, 4.5)
 				for i in 4:
 					await wait(0.1)
+					# algum aviso (votação, evento) pode ter aberto um menu no meio da luta
+					if main.menu.is_open:
+						main.menu.close()
+						await wait(0.3)
+					# uma arma caída ou um bicho perto do sino pode pegar o E antes dele
+					var outro = main._nearest_station(p)
+					if outro != null and outro != main.bell:
+						print("  (tirando de perto do sino: ", outro.get_groups(), ")")
+						outro.global_position += Vector3(40, 0, 40)
 					main.interact(p)
 				check(b.shield == 0, "quatro toques rompem o Silêncio")
 		b.take_hit(999999.0, p)
@@ -1458,8 +1687,8 @@ func _run() -> void:
 			main.menu.close()
 			main.menu.close()
 		if kind != "silencio":
-			var drops := get_tree().get_nodes_in_group("armas_caidas")
-			check(drops.size() == 1 and Game.unlocks.has("arma:" + main.arma_do_chefe(kind)), "%s deixa cair arma lendária" % kind)
+			var drops := get_tree().get_nodes_in_group("armas_caidas").filter(func(dd): return dd.arma == main.arma_do_chefe(kind))
+			check(drops.size() == 1 and Game.unlocks.has("arma:" + main.arma_do_chefe(kind)), "%s deixa cair arma lendária (%s no chão)" % [kind, str(drops.map(func(dd): return dd.arma))])
 			for d in drops:
 				d.remove_from_group("armas_caidas")
 				d.queue_free()
@@ -1494,6 +1723,51 @@ func _run() -> void:
 	main._start_night()
 	await wait(0.1)
 	check(main.day == 23 and main.is_night and is_instance_valid(main.colossus) and main.colossus.kind == "carapacu", "noite 23 traz um colosso do rodízio")
+	# salvar no meio da noite e continuar de onde parou
+	main._make_enemy("enfumado", Vector3(5, 0.3, 40))
+	p.global_position = Vector3(7, 1, 9)
+	main.phase_left = 42.0
+	var vida_meio: float = main.colossus.health * 0.6
+	main.colossus.health = vida_meio
+	var contar_meio := func() -> int:
+		return get_tree().get_nodes_in_group("enemies").filter(func(e): return is_instance_valid(e) and not e.is_queued_for_deletion() and e != main.colossus and not e.is_guard and e.kind != "boneco" and not main.masmorra.dentro(e.global_position)).size()
+	var n_meio: int = contar_meio.call()
+	check(main._salvar_meio_se_der(), "salva no meio da noite")
+	var meio = Save.load_season()
+	check(meio is Dictionary and bool(meio.get("meio", false)) and meio["inimigos"].size() == n_meio and not meio["colosso"].is_empty(), "salvamento do meio guarda inimigos e colosso")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.is_guard:
+			e.queue_free()
+	main.colossus = null
+	await wait(0.1)
+	p.global_position = Vector3(0, 1, 0)
+	main.phase_left = 10.0
+	main.is_night = false
+	main._aplicar_meio(meio)
+	check(main.is_night and absf(main.phase_left - 42.0) < 0.5 and Util_dist(p.global_position, Vector3(7, 0, 9)) < 0.5, "continuar volta à mesma hora da noite e ao mesmo lugar")
+	check(is_instance_valid(main.colossus) and main.colossus.kind == "carapacu" and absf(main.colossus.health - vida_meio) < 1.0, "colosso volta com a vida que tinha")
+	check(contar_meio.call() == n_meio, "Enfumados vivos voltam (%d)" % n_meio)
+	check(var_to_str(main.missoes.foto()) == String(meio["missao"]), "pedido do dia volta igual (com posições)")
+	# cenas de abertura e final
+	check(not main.cenas.deve_tocar(), "cenas pulam sozinhas nas cenas de teste")
+	main.cenas.forcar = true
+	var fim_cena := [false]
+	var cam_antes: Vector3 = main.camera.global_position
+	main.cenas.tocar("abertura", func(): fim_cena[0] = true)
+	check(main.cenas.ativo and main.camera_cena and not main.hud.visible and main.cenas._tomadas.size() == 4, "abertura começa com a câmera e sem HUD")
+	await wait(0.6)
+	check(main.camera.global_position.distance_to(cam_antes) > 5.0 and not fim_cena[0], "câmera da abertura passeia pela vila")
+	var ev_pular := InputEventAction.new()
+	ev_pular.action = "pause"
+	ev_pular.pressed = true
+	Input.parse_input_event(ev_pular)
+	await wait(0.2)
+	check(not main.cenas.ativo and not main.camera_cena and main.hud.visible and fim_cena[0] and not main.menu.is_open, "Esc pula a cena sem abrir a pausa")
+	main.cenas.tocar("final")
+	check(main.cenas._tomadas.size() == 3 and main.cenas._legenda.text.contains("Silêncio"), "cena final")
+	await wait(1.0)
+	main.cenas.pular()
+	main.cenas.forcar = false
 	var mem_sf := int(Save.account["memorias"])
 	var col_sf = main.colossus
 	col_sf.health = 0.0
@@ -1510,3 +1784,7 @@ func _run() -> void:
 	else:
 		print("SMOKE FALHOU: ", ", ".join(failures))
 		get_tree().quit(1)
+
+
+func Util_dist(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
