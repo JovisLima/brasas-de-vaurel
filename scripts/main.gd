@@ -976,10 +976,19 @@ func _peso_trilha(p: Vector3) -> float:
 	var q := Vector2(p.x, p.z)
 	var melhor := 0.0
 	for t in relevo._trilhas:
-		var s: float = relevo.proj_trilha(t, q).y
-		if s > LARGURA_TRILHA:
+		var pr: Vector3 = relevo.proj_trilha(t, q)
+		var s: float = pr.y
+		if s > LARGURA_TRILHA * 0.8:
 			continue
-		var w := 1.0 - smoothstep(LARGURA_TRILHA * 0.5 - 0.6, LARGURA_TRILHA * 0.5 + 1.6, s)
+		# largura de cada beira (alarga e estreita por conta própria) e trechos onde a trilha some no mato
+		var em: Array = relevo.ponto_trilha(t, pr.z)
+		var f: Vector3 = em[1]
+		var c: Vector3 = em[0]
+		var lados: Vector2 = RelevoScript.largura_lados(t, pr.z)
+		var lado_k: float = lados.y if (f.x * (q.y - c.z) - f.z * (q.x - c.x)) > 0.0 else lados.x
+		var meia: float = LARGURA_TRILHA * (0.27 if t.get("ramal", false) else 0.5) * lado_k
+		var w := 1.0 - smoothstep(meia - 0.6, meia + 1.4, s)
+		w *= lerpf(0.4, 1.0, RelevoScript.trilha_viva(t, pr.z))
 		if t["vila"]:
 			w *= smoothstep(VilaArteScript.ESTRADA_FIM - 2.0, VilaArteScript.ESTRADA_FIM + 1.0, q.length())
 		melhor = maxf(melhor, w)
