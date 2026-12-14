@@ -98,6 +98,8 @@ var tutorial
 var evento := ""
 ## Bênçãos do Sino escolhidas nesta temporada (ids de Game.BENCAOS).
 var bencaos: Array = []
+## Modo de dificuldade da temporada (ver Game.DIFICULDADES).
+var dificuldade := Game.DIFICULDADE_PADRAO
 var votacao
 var caravana
 ## Combos entre ofícios feitos nesta partida.
@@ -182,6 +184,9 @@ func _ready() -> void:
 	_build_environment()
 	_build_world()
 
+	dificuldade = String(Save.account.get("dificuldade", Game.DIFICULDADE_PADRAO))
+	if not Game.DIFICULDADES.has(dificuldade) or not dificuldade_liberada(dificuldade):
+		dificuldade = Game.DIFICULDADE_PADRAO
 	bell = BellScript.new()
 	add_child(bell)
 	bell.destroyed.connect(_on_bell_destroyed)
@@ -774,6 +779,7 @@ func _start_night() -> void:
 	spawn_queue = 3 + day * 3
 	if Save.mod_active("nevoa_densa"):
 		spawn_queue = int(spawn_queue * 1.5)
+	spawn_queue = maxi(1, int(round(spawn_queue * float(dif()["quantidade"]))))
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
 	var engolidas := avancar_nevoa(raio_nevoa_no_dia(day + 1))
@@ -881,6 +887,7 @@ func _make_enemy(kind: String, pos: Vector3):
 		e.ember_drop += 1
 	if tem_bencao("brasa_farta"):
 		e.ember_drop += 1
+	_aplicar_dificuldade(e)
 	return e
 
 
@@ -939,6 +946,7 @@ func _spawn_boss(kind: String, ninho: int = -1) -> void:
 	add_child(e)
 	e.global_position = e.rota[0] + Vector3(0, 0.3, 0)
 	e.died.connect(_on_enemy_died)
+	_aplicar_dificuldade(e)
 	colossus = e
 	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
 	if kind == "silencio":
@@ -985,7 +993,7 @@ func _on_enemy_died(e) -> void:
 		_silence(false)
 		state = "won"
 		var nv0 := Save.nivel_renome()
-		var gained := Save.end_season(true, day, Game.fragments + 1)
+		var gained := Save.end_season(true, day, Game.fragments + 1, float(dif()["memorias"]))
 		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo.%s" % [gained, _texto_novo_titulo(nv0)], 0.0)
 		return
 	Game.fragments += 1
@@ -1003,6 +1011,38 @@ func _on_enemy_died(e) -> void:
 		drop = "\nDeixou cair uma arma lendária: %s! Pegue com E (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
 	hud.show_message("%s caiu! Fragmento do Sino %d/4.\n%s%s" % [e.boss_name(), Game.fragments, reward[1], drop], 7.0)
 	votacao.abrir.call_deferred()
+
+
+func dif() -> Dictionary:
+	return Game.DIFICULDADES.get(dificuldade, Game.DIFICULDADES[Game.DIFICULDADE_PADRAO])
+
+
+func dificuldade_liberada(id: String) -> bool:
+	return int(Save.account.get("memorias", 0)) >= int(Game.DIFICULDADES[id]["libera"]) or bool(Game.settings.get("tudo_liberado", false))
+
+
+func _aplicar_dificuldade(e) -> void:
+	var d := dif()
+	e.max_health *= float(d["vida"])
+	e.health = e.max_health
+	e.damage *= float(d["dano"])
+	if not e.is_colossus:
+		e.ember_drop += int(d["brasa"])
+
+
+## Próximo modo liberado (no sino, durante a preparação). A escolha fica salva na conta.
+func ciclar_dificuldade() -> void:
+	var ids: Array = Game.DIFICULDADES.keys()
+	var i := ids.find(dificuldade)
+	for k in ids.size():
+		i = (i + 1) % ids.size()
+		if dificuldade_liberada(ids[i]):
+			break
+	dificuldade = ids[i]
+	Save.account["dificuldade"] = dificuldade
+	Save.save_account()
+	Fx.play("bau")
+	_open_start()
 
 
 func tem_bencao(id: String) -> bool:
@@ -1077,7 +1117,7 @@ func _on_bell_destroyed() -> void:
 	Fx.play("estrondo")
 	Fx.shake(1.0)
 	var nv0 := Save.nivel_renome()
-	var gained := Save.end_season(false, day - 1, Game.fragments)
+	var gained := Save.end_season(false, day - 1, Game.fragments, float(dif()["memorias"]))
 	hud.show_message("O Sino-Brasa se apagou na noite %d...\nVocê levou %d Memórias. Aperte R para uma nova temporada.%s" % [day, gained, _texto_novo_titulo(nv0)], 0.0)
 
 
@@ -1461,7 +1501,7 @@ func _update_hud() -> void:
 	var phase := "Noite" if is_night else "Dia"
 	var left := "até o colosso cair" if (is_night and is_instance_valid(colossus)) else "%ds restantes" % int(ceil(phase_left))
 	if preparo:
-		left = "preparação: Baú da Partida e depois o sino"
+		left = "preparação: Baú da Partida e depois o sino  ·  %s" % dif()["nome"]
 	elif evento != "" and Game.EVENTOS.has(evento):
 		left += "  ·  " + String(Game.EVENTOS[evento]["nome"])
 	if caravana.a_caminho():
@@ -1522,7 +1562,7 @@ func _open_pause() -> void:
 		options.append(_opt("Reiniciar a partida", true, _restart))
 	options.append(_opt("Sair da partida coop" if not Rede.solo() else "Voltar ao menu principal", true, _to_title))
 	options.append(_opt("Sair do jogo", true, get_tree().quit))
-	var texto := "Dia %d. O jogo está parado." % day
+	var texto := "Dia %d (%s). O jogo está parado." % [day, dif()["nome"]]
 	if Rede.host():
 		texto = "Dia %d. Partida coop: o mundo continua andando.\n%s" % [day, _texto_ips()]
 	elif Rede.cliente():
@@ -1640,6 +1680,9 @@ func _apply_save(data: Dictionary) -> void:
 	_set_muralha(int(data.get("muralha", 1)))
 	definir_evento(String(data.get("evento", "")))
 	avancar_nevoa(raio_nevoa_no_dia(day))
+	dificuldade = String(data.get("dificuldade", dificuldade))
+	if not Game.DIFICULDADES.has(dificuldade):
+		dificuldade = Game.DIFICULDADE_PADRAO
 	bencaos = Array(data.get("bencaos", []))
 	_aplicar_bencaos()
 	var of: Dictionary = data.get("oficinas", {})
@@ -2076,7 +2119,19 @@ func escolher_item(id: String) -> void:
 
 func _open_start() -> void:
 	var text := "Levando: %s.\nDepois que o sino tocar, o Dia 1 começa e a névoa sobe ao anoitecer." % (", ".join(escolhidos.map(func(x): return Game.ITENS_INICIAIS[x]["nome"])) if not escolhidos.is_empty() else "nada")
-	menu.open("Começar a temporada?", text, [_opt("Tocar o sino e começar", true, begin_season), _opt("Ainda não", true, Callable())])
+	var d := dif()
+	text += "\n\nDificuldade: %s. %s" % [d["nome"], d["desc"]]
+	var bloqueados: Array = []
+	for id in Game.DIFICULDADES:
+		if not dificuldade_liberada(id):
+			bloqueados.append("%s (%d Memórias)" % [Game.DIFICULDADES[id]["nome"], int(Game.DIFICULDADES[id]["libera"])])
+	if not bloqueados.is_empty():
+		text += "\nAinda bloqueado: " + ", ".join(bloqueados) + "."
+	menu.open("Começar a temporada?", text, [
+		_opt("Tocar o sino e começar", true, begin_season),
+		_opt("Dificuldade: %s  →" % d["nome"], true, ciclar_dificuldade),
+		_opt("Ainda não", true, Callable()),
+	])
 
 
 func begin_season() -> void:
@@ -2394,7 +2449,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel,
 		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa,
+		"mundo": assinatura_mundo(), "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
 
 
@@ -2558,6 +2613,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 
 func aplicar_foto_lenta(f: Dictionary) -> void:
 	ultima_foto_lenta = f
+	dificuldade = String(f.get("dif", dificuldade))
 	var rn := float(f.get("nevoa", raio_nevoa))
 	if not is_equal_approx(rn, raio_nevoa):
 		var eng := avancar_nevoa(rn)

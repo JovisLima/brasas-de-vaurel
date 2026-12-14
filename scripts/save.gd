@@ -107,9 +107,9 @@ func toggle_mod(id: String) -> void:
 
 
 ## Fim de temporada (vitória ou derrota): calcula e guarda as Memórias ganhas.
-func end_season(won: bool, nights: int, bosses: int) -> int:
+func end_season(won: bool, nights: int, bosses: int, mult_dificuldade: float = 1.0) -> int:
 	var gained := nights + bosses * 5 + (20 if won else 0)
-	var mult := 1.0
+	var mult := mult_dificuldade
 	for m in ["nevoa_densa", "sino_fragil"]:
 		if mod_active(m):
 			mult += 0.5
@@ -165,5 +165,6 @@ func save_season(main) -> void:
 		"vigias": main.vigias_nivel,
 		"evento": main.evento,
 		"bencaos": main.bencaos,
+		"dificuldade": main.dificuldade,
 	}
 	_write_json(season_path, data)
