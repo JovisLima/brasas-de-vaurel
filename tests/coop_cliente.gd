@@ -189,6 +189,10 @@ func _run() -> void:
 	# Serraria do anfitrião aparece aqui e rende para o estoque de todos
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").any(func(s_c): return s_c.kind == "serraria"), 15.0), "Serraria do anfitrião aparece no convidado")
 	check(await ate(func(): return main.tempo.atual == "nevasca", 10.0), "a nevasca do anfitrião chega no convidado")
+	check(await ate(func(): return main.mascotes.tem("arauto") and main.mascotes.nos.has(-1), 10.0), "o convidado ganha o mascote que o anfitrião sorteou")
+	main.lobby.definir_nome("Convidado Teste")
+	check(await ate(func(): return main.player.nome_lobby == "Convidado Teste", 10.0), "o nome do convidado vai ao anfitrião e volta")
+	check(await ate(func(): return main.torres_nivel == 2, 10.0), "o nível das torres chega no convidado")
 	check(await ate(func(): return main.ruinas.ruinas["cinzas"]["acesos"][1] and main.ruinas.ruinas["cinzas"]["lumes"][1].get_node("Chama").visible, 10.0), "o lume aceso pelo anfitrião aparece no convidado")
 	check(await ate(func(): return main.missoes.ativo() and main.missoes.texto().contains("/50") and main.missoes.atual["quem"] == "Ivo Malho", 10.0), "o pedido do Quadro chega no convidado")
 	# frio e calor: a Geleira tira vida do convidado (o anfitrião calcula); o Ivo forja o traje
@@ -237,6 +241,11 @@ func _run() -> void:
 	check(await ate(func(): return main.bencaos.size() == 1, 15.0), "bênção escolhida chega ao convidado")
 	check(await ate(func(): return main.sem_fim and main.day == 21 and main.state == "playing", 15.0), "Modo Sem Fim chega ao convidado")
 	check(main.texto_dia().contains("Sem Fim"), "convidado vê o Modo Sem Fim no topo")
+	check(await ate(func(): return p.revivido_n == 1 and not p.dead, 20.0), "o anfitrião levanta o convidado e ele volta onde caiu")
+	check(await ate(func(): return not main.diario.ultimo.is_empty() and main.diario.ultimo["jogadores"].size() == 2, 20.0), "o diário da temporada chega ao convidado")
+	if not main.diario.ultimo.is_empty():
+		var meu_di: Array = main.diario.ultimo["jogadores"].filter(func(j): return j["nome"] == "Convidado Teste")
+		check(meu_di.size() == 1 and int(meu_di[0]["est"]["dano"]) > 0, "o convidado vê o próprio dano no diário")
 	print("")
 	Rede.sair()
 	if failures.is_empty():

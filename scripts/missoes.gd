@@ -9,7 +9,7 @@ extends Node
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 
-const QUADRO_POS := Vector3(-10.0, 0, 2.0)
+const QUADRO_POS := Vector3(10.5, 0, 3.0)
 ## Quem pede (os moradores resgatados entram na lista quando chegam à vila).
 const QUEM := ["Ivo Malho", "Nena Couraça", "Mestra Ilda", "Pipa Faísca"]
 ## [recurso, quantidade base] dos pedidos de entrega.
@@ -35,7 +35,7 @@ func _ready() -> void:
 	quadro = Ponto.new()
 	main.add_child(quadro)
 	quadro.global_position = QUADRO_POS
-	quadro.rotation.y = 1.4
+	quadro.rotation.y = -1.4
 	Modelos.add(quadro, "sobrevivencia/signpost-single", 2.2)
 	var tabua := MeshInstance3D.new()
 	var bx := BoxMesh.new()

@@ -906,6 +906,83 @@ func _run() -> void:
 	var bra_ru := int(Game.stock["brasa"])
 	ru.abrir_relicario("gelo")
 	check(ru.ruinas["gelo"]["estado"] == "saqueada" and int(Game.stock["brasa"]) >= bra_ru + 18 and not ru.estacoes().has(ru.ruinas["gelo"]["relicario"]), "o relicário paga uma vez por temporada")
+	# mascotes raros dos colossos
+	var mc = main.mascotes
+	var mascotes_antes = Save.account.get("mascotes", []).duplicate()
+	var mascote_antes := String(Save.account.get("mascote", ""))
+	Save.account["mascotes"] = []
+	Save.account["mascote"] = ""
+	var rng_mc := RandomNumberGenerator.new()
+	rng_mc.seed = 11
+	var tiros_mc := 0
+	while not mc.tem("tecelao") and tiros_mc < 2000:
+		mc.colosso_caiu("tecelao", rng_mc)
+		tiros_mc += 1
+	check(mc.tem("tecelao") and tiros_mc > 3 and mc.ativo() == "tecelao", "o mascote do Tecelão é raro, mas cai (%d tentativas)" % tiros_mc)
+	await wait(0.2)
+	var no_mc = mc.nos.get(-1)
+	check(no_mc != null and is_instance_valid(no_mc) and no_mc.global_position.distance_to(p.global_position) < 4.0, "o mascote acompanha o jogador")
+	check(not mc.ganhar("tecelao"), "o mesmo mascote não cai duas vezes")
+	main._open_mascotes()
+	var txt_mc := ""
+	for b_mc in main.menu.list.get_children():
+		txt_mc += String(b_mc.get_meta("rotulo", b_mc.text)) + "\n"
+	main.menu.close()
+	check(txt_mc.contains("Tecelãozinho") and txt_mc.contains("???"), "menu de mascotes mostra os ganhos e os que faltam")
+	mc.escolher("")
+	await wait(0.2)
+	check(mc.nos.is_empty(), "dá para não levar mascote")
+	Save.account["mascotes"] = mascotes_antes
+	Save.account["mascote"] = mascote_antes
+	# diário da temporada
+	var dano_di := float(p.diario["dano"])
+	var e_di = main._make_enemy("enfumado", p.global_position + Vector3(0, 0.3, 3.0))
+	e_di.take_hit(1e6, p)
+	check(float(p.diario["dano"]) > dano_di and int(p.diario["abates"]) >= 1, "o diário anota o dano e o abate de quem bateu")
+	var col_di := float(p.diario["coleta"])
+	var rec_di = get_tree().get_nodes_in_group("recursos").filter(func(r_di): return r_di.hits_left > 0)[0]
+	rec_di.take_hit(1.0, p)
+	check(float(p.diario["coleta"]) > col_di, "o diário anota a coleta")
+	main.diario.fechar(false, 7, 1)
+	check(main.diario.tem_ultimo() and int(Save.account["ultimo_diario"]["noites"]) == 7, "o diário fica na conta")
+	main.diario.abrir()
+	check(main.menu.is_open and main.menu.title_label.text == "Diário da Temporada" and main.menu.info.text.contains("abates"), "o diário abre com as contas de cada um")
+	main.menu.close()
+	var pac_di := {"venceu": true, "noites": 20, "colossos": 5, "jogadores": [
+		{"nome": "Ana", "oficio": "fundidor", "est": {"dano": 900, "abates": 30, "coleta": 50, "obras": 2, "salvos": 0, "quedas": 1}},
+		{"nome": "Beto", "oficio": "batedor", "est": {"dano": 400, "abates": 40, "coleta": 300, "obras": 9, "salvos": 3, "quedas": 0}}]}
+	var tx_di: String = main.DiarioScript.texto(pac_di)
+	check(tx_di.contains("Mais dano causado: Ana") and tx_di.contains("Mais material coletado: Beto") and tx_di.contains("Mais aliados levantados: Beto"), "o diário do coop mostra os destaques")
+	# lobby da preparação: Sala dos Ofícios e boneco de treino
+	var lb = main.lobby
+	check(lb.manequins.size() == Game.OFICIOS.size(), "um manequim para cada ofício")
+	main.preparo = true
+	lb.mostrar(true)
+	await wait(0.1)
+	check(is_instance_valid(lb.boneco) and lb.manequins[0].visible, "na preparação aparecem a Sala dos Ofícios e o boneco")
+	var of_lb: String = p.oficio
+	var mq_lb = lb.manequins.filter(func(m_lb): return Save.is_unlocked(String(m_lb.get_meta("oficio"))) and String(m_lb.get_meta("oficio")) != of_lb)[0]
+	var id_lb: String = String(mq_lb.get_meta("oficio"))
+	p.global_position = mq_lb.global_position + (lb.ALTAR - mq_lb.global_position).normalized() * 0.9 + Vector3(0, 0.5, 0)
+	await wait(0.1)
+	check(lb.eh_estacao(main._nearest_station(p)), "manequim ao alcance do E")
+	lb.abrir(p, mq_lb)
+	check(main.menu.is_open and main.menu.title_label.text == "Sala dos Ofícios", "abrir o manequim mostra o ofício")
+	lb.escolher(p, id_lb)
+	check(p.oficio == id_lb, "escolher o ofício no manequim")
+	var vida_bn: float = lb.boneco.health
+	lb.boneco.take_hit(40.0, p)
+	check(lb.boneco.health < vida_bn and lb.boneco.health >= 1.0, "o boneco de treino apanha")
+	lb.boneco.take_hit(1e6, p)
+	check(is_instance_valid(lb.boneco) and lb.boneco.health >= 1.0, "o boneco nunca cai")
+	lb.definir_nome("Testador")
+	check(lb.nome_da_conta() == "Testador" and p.nome_lobby == "Testador", "nome no lobby fica na conta")
+	main._choose_oficio(p, of_lb, false)
+	main.menu.close()
+	lb.mostrar(false)
+	main.preparo = false
+	await wait(0.1)
+	check(not is_instance_valid(lb.boneco) and not lb.manequins[0].visible, "a Sala some quando a temporada começa")
 	# pedidos dos moradores (Quadro de Pedidos)
 	var ms = main.missoes
 	var rng_ms := RandomNumberGenerator.new()
@@ -1032,6 +1109,51 @@ func _run() -> void:
 	await wait(0.3)
 	check(int(Game.stock["pedra"]) == ped_s1 + 3, "Pedreira rende 3 pedra sozinha")
 	check(main.motivo_produtora("pedreira") == "" and main.motivo_produtora("muro") == "", "regras das produtoras")
+	# obras que evoluem: produtoras, torres e muros
+	Game.add("madeira", 200)
+	Game.add("pedra", 200)
+	Game.add("brasa", 60)
+	Game.add("sal", 20)
+	main._melhorar_produtoras()
+	main.menu.close()
+	pedr.prod_t = 0.05
+	var ped_s2 := int(Game.stock["pedra"])
+	await wait(0.3)
+	check(main.produtoras_nivel == 2 and int(Game.stock["pedra"]) == ped_s2 + 5 and pedr.placa.text.contains("+5"), "Bancada de mestre: a Pedreira rende 5")
+	check(main.try_build("torre", pos_s + Vector3(6, 0, 4), Vector3.FORWARD, p), "erguer uma torre para testar os níveis")
+	var tor_n = get_tree().get_nodes_in_group("structures").filter(func(s_p): return s_p.kind == "torre").back()
+	var vida_t1: float = tor_n.max_health
+	var frag_ob := Game.fragments
+	Game.fragments = 0
+	main._melhorar_torres()
+	main.menu.close()
+	check(main.torres_nivel == 1, "torres de pedra só depois do 1º colosso")
+	Game.fragments = 2
+	main._melhorar_torres()
+	main.menu.close()
+	main._melhorar_torres()
+	main.menu.close()
+	Game.fragments = frag_ob
+	check(main.torres_nivel == 3 and tor_n.max_health > vida_t1 * 2.0 and tor_n._nivel_visual == 3, "torres sobem até brasa-viva (mais vida e enfeites)")
+	var en_tor = main._make_enemy("bruto", tor_n.global_position + Vector3(0, 0.3, 15.5))
+	await wait(1.5)
+	check(not is_instance_valid(en_tor) or en_tor.health < en_tor.max_health, "torre brasa-viva alcança mais longe")
+	if is_instance_valid(en_tor):
+		en_tor._remove()
+	tor_n.remove_from_group("structures")
+	tor_n.queue_free()
+	check(main.try_build("muro", pos_s + Vector3(-6, 0, 4), Vector3.FORWARD, p), "erguer um muro para testar os níveis")
+	var muro_n = get_tree().get_nodes_in_group("structures").filter(func(s_p): return s_p.kind == "muro").back()
+	var mur_antes: int = main.muralha_nivel
+	main._set_muralha(1)
+	var vida_m1: float = muro_n.max_health
+	main._set_muralha(3)
+	check(is_equal_approx(muro_n.max_health, vida_m1 * Game.VIDA_MURO_NIVEL[2]), "muros ficam mais fortes junto com a muralha")
+	main._set_muralha(mur_antes)
+	muro_n.remove_from_group("structures")
+	muro_n.queue_free()
+	main.set_torres(1)
+	main.set_produtoras(1)
 	for s_p in get_tree().get_nodes_in_group("structures"):
 		if Game.PRODUTORAS.has(s_p.kind):
 			s_p.remove_from_group("structures")
