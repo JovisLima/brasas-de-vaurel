@@ -80,6 +80,8 @@ func take_hit(_amount: float, from: Node3D) -> void:
 			amount *= 2
 		if from.main.tem_bencao("coleta_rapida"):
 			amount += 1
+		if from.main.desafio.tem("colheita_magra"):
+			amount = maxi(1, amount / 2)
 	hits_left -= 1
 	var chip := Color(0.55, 0.38, 0.2) if kind == "madeira" else base_color
 	Fx.play(kind)

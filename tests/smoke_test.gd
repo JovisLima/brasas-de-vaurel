@@ -505,6 +505,36 @@ func _run() -> void:
 	p.comer("", 0.0)
 	p.global_position = Vector3(0, 1, 6)
 
+	# desafio da semana
+	var DS = main.DesafioScript
+	check(DS.semana_de(int(Time.get_unix_time_from_datetime_string("2026-12-04T12:00:00"))) == "2026-S49" and DS.semana_de(int(Time.get_unix_time_from_datetime_string("2021-01-03T12:00:00"))) == "2020-S53" and DS.semana_de(int(Time.get_unix_time_from_datetime_string("2024-12-30T12:00:00"))) == "2025-S01", "semana ISO do desafio")
+	check(DS.regras_de("2026-S49") == DS.regras_de("2026-S49") and DS.regras_de("2026-S49").size() == 2 and DS.semente_de("2026-S49") == DS.semente_de("2026-S49") and DS.semente_de("2026-S49") != DS.semente_de("2026-S50"), "mesma semana, mesmas regras e mesmo mapa")
+	main._open_desafio(main._open_title)
+	check(main.menu.is_open and main.menu.title_label.text == "Desafio da Semana" and main.menu.info.text.contains("Regras"), "menu do Desafio da Semana")
+	main.menu.close()
+	var des = main.desafio
+	des.ativar("2026-S49")
+	des.regras = ["sem_muros", "enfumados_duros", "dias_curtos", "nevoa_apressada", "colheita_magra"]
+	check(not main.try_build("muro", Vector3(-5, 0, 13), Vector3.FORWARD, p, true), "Sem Muros bloqueia muros")
+	var ed = main._make_enemy("enfumado", Vector3(0, 0.3, -26))
+	check(is_equal_approx(ed.max_health, 60.0 * 1.4 * float(main.dif()["vida"])), "Enfumados Duros: +40% de vida")
+	ed.queue_free()
+	check(is_equal_approx(main.duracao_dia(), main.DAY_LENGTH * 0.7) and main.raio_nevoa_no_dia(3) == main.NEVOA_INICIO - main.NEVOA_PASSO * 4.0, "Dias Curtos e Névoa Apressada")
+	var arv2 = null
+	for r in get_tree().get_nodes_in_group("hittable"):
+		if r.is_in_group("recursos") and r.kind == "madeira" and r.hits_left > 0:
+			arv2 = r
+			break
+	var mad_m := int(Game.stock["madeira"])
+	arv2.take_hit(1.0, p)
+	check(int(Game.stock["madeira"]) == mad_m + maxi(1, int(p.gather) / 2), "Colheita Magra: metade da coleta")
+	var r1: Array = des.registrar(false, 5, 1, 0.0, 1)
+	var r2: Array = des.registrar(true, 20, 5, 1.0, 3)
+	check(r1[0] == 900 and r2[0] == 20 * 100 + 5 * 400 + 1500 + 500 and r2[1] == 1 and DS.placar("2026-S49")[0]["pontos"] == r2[0], "pontuação e placar local do desafio")
+	check(DS.texto_placar("2026-S49").contains("grupo de 3"), "placar mostra solo e grupos")
+	des.ativar("")
+	check(not des.tem("sem_muros") and main.duracao_dia() == main.DAY_LENGTH, "temporada normal sem regras de desafio")
+
 	# noite com ondas
 	main.phase_left = 0.01
 	await wait(1.5)

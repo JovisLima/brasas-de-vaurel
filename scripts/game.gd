@@ -279,6 +279,8 @@ var unlocks := {}
 var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "tudo_liberado": false, "ultimo_ip": "127.0.0.1"}
 ## Quando true, o próximo carregamento da cena pula o menu principal (usado ao reiniciar).
 var skip_title := false
+## Semana do Desafio que a próxima temporada vai jogar ("" = temporada normal). Sobrevive ao recarregar a cena.
+var desafio_semana := ""
 
 
 func _ready() -> void:
