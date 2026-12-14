@@ -128,6 +128,8 @@ func _run() -> void:
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
 	check(await ate(func(): return main.evento == "calmaria", 10.0), "evento aleatório chega do anfitrião")
 	check(await ate(func(): return is_equal_approx(main.raio_nevoa, 180.0), 10.0), "névoa que sobe chega ao convidado")
+	check(await ate(func(): return main.dificuldade == "sino_rachado", 10.0), "dificuldade chega ao convidado")
+	check(await ate(func(): return main.caravana.a_caminho() and main.tobias.visible and Vector2(main.tobias.global_position.x, main.tobias.global_position.z).length() > 60.0, 10.0), "escolta da Caravana aparece no convidado")
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Bênção do Sino", 15.0), "votação de bênção chega ao convidado")
 	var botoes: Array = main.menu.list.get_children().filter(func(b): return b is Button)
 	if botoes.size() > 1:

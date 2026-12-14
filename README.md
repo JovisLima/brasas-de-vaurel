@@ -108,6 +108,53 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.26: modos de dificuldade
+
+Escolha no Sino-Brasa, na preparação: opção "Dificuldade". A escolha fica salva na conta e na temporada.
+
+| Modo | Enfumados e colossos | Quantidade | Memórias | Brasa extra | Libera com |
+| --- | --- | --- | --- | --- | --- |
+| Brasa Fraca | 70% de vida e dano | 75% | x0,75 | – | sempre |
+| Chama Firme | normal | normal | x1 | – | sempre |
+| Sino Rachado | +35% vida, +25% dano | +30% | x1,5 | +1 por Enfumado | 20 Memórias |
+| Noite sem Fim | +75% vida, +50% dano | +60% | x2,2 | +2 por Enfumado | 60 Memórias |
+
+- Os modificadores das Memórias (Névoa Densa e Sino Frágil) somam com o modo.
+- No coop, vale o modo do anfitrião.
+
+## Protótipo 0.25: renome entre temporadas
+
+- As **Memórias** (ganhas em toda temporada, vencida ou perdida) agora também dão **títulos de renome**:
+
+  | Memórias | Título | Enfeite na vila |
+  | --- | --- | --- |
+  | 0 | Recém-chegado | nenhum ainda |
+  | 20 | Carregador de Brasa | bandeirolas em volta do sino |
+  | 50 | Guardião da Vila | lanternas acesas no terreiro |
+  | 90 | Sineiro de Vaurel | estandartes nos portões |
+  | 140 | Lenda da Névoa | estátua de brasa na vila |
+
+- Novo **Quadro de Renome** no hub, ao lado da Pipa. Ele mostra o título, o próximo título, tudo que as Memórias liberam e os modificadores e cores para ligar.
+- Novos desbloqueios:
+  - itens iniciais: Braseiro cheio (55), Lança de Sal-Cristal (70) e Manto de Sal (100);
+  - cores: Brasa Viva (80) e Névoa Funda (120).
+- O fim da temporada avisa quando você ganha um título novo.
+
+## Protótipo 0.24: escolta da Caravana do Sal
+
+- Nos dias de caravana (dias pares ou o evento Caravana Fora de Hora), Tobias não aparece mais pronto na vila. Ele surge numa chapada de fora que a névoa ainda não engoliu e caminha pelas pontes até a vila.
+- Os Enfumados fazem uma emboscada no começo do caminho e outra perto da ponte, e vão atrás do Tobias. Se houver Enfumado perto, ele se encolhe e espera a escolta. A vida dele aparece no HUD, e o minimapa mostra onde ele está.
+- **Se ele chegar**: abre as trocas e o contrato, e vende **2 itens raros** sorteados entre:
+  - Machado Racha-Névoa;
+  - Lança Maré-de-Sal;
+  - Couraça Brasa-Viva;
+  - Manto de Sal;
+  - Sal Antigo (+200 de vida ao sino).
+  
+  Os itens raros não dependem do nível da oficina.
+- **Se ele cair**: foge para a névoa e não há caravana nesse dia.
+- No coop, todos veem o Tobias andando e a vida dele.
+
 ## Protótipo 0.23: a Névoa que Sobe
 
 - A cada noite, a névoa avança 7 m em direção à vila. Ela começa além dos ninhos (240 m) e para em 100 m, quando as chapadas de fora ficam pela metade.
