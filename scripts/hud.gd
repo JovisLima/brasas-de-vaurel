@@ -1,10 +1,12 @@
-## Interface durante o jogo, enxuta: só o essencial fica sempre na tela.
-## - canto de cima, à esquerda: dia/noite e tempo, sua vida, o Sino-Brasa e os fragmentos;
-##   logo abaixo, etiquetas pequenas só do que está acontecendo agora (evento, Fenda, banquete...);
-## - canto de cima, à direita: lugar e minimapa;
-## - embaixo, à esquerda: habilidade (Q) e ofício; embaixo, à direita: estoque da vila;
-## - no meio, embaixo: o que o E faz aqui e os avisos curtos.
-## A lista de controles fica escondida (H mostra e esconde).
+## Interface durante o jogo, arrumada por cantos (leitura rápida, arte de Vaurel: pedra escura e cobre):
+## - em cima, à esquerda: minimapa redondo com o lugar e o estoque da vila ao lado; embaixo dele,
+##   o objetivo da vez e etiquetas pequenas do que está acontecendo agora (evento, Fenda, banquete...);
+## - em cima, no meio: o colosso (retrato, fase, nome, vida e onde está), só quando há um;
+## - em cima, à direita: dia da temporada, tempo, o Sino-Brasa (vida, nível, fragmentos) e o
+##   mostrador do ciclo dia/noite;
+## - embaixo, no meio: você (retrato do ofício, nome, nível, XP e vida); à esquerda, a arma e as
+##   habilidades (Q, R e o Frasco); à direita, o que está vestindo/comendo e a árvore (K);
+## - acima do retrato: o que o E faz aqui e os avisos curtos. A lista de controles fica escondida (H).
 extends CanvasLayer
 
 const Tema = preload("res://scripts/tema.gd")
@@ -35,6 +37,22 @@ const RECURSOS := [
 	["seiva_lodo", "Seiva de lodo", Color(0.45, 0.4, 0.2), "sal"],
 ]
 
+## Cor de cada colosso no retrato do topo.
+const COR_COLOSSO := {
+	"carapacu": Color(0.35, 0.7, 0.78), "mae_lodo": Color(0.5, 0.55, 0.3), "tecelao": Color(0.95, 0.4, 0.22),
+	"arauto": Color(0.72, 0.42, 0.25), "silencio": Color(0.7, 0.66, 0.9), "eco": Color(0.6, 0.6, 0.58),
+}
+
+## Ícone do retrato de cada ofício.
+const ICONE_OFICIO := {
+	"fundidor": "machado", "batedor": "espada", "curandeira": "pocao", "andarilho": "mapa",
+	"sineiro": "sino", "armadilheiro": "escudo", "bardo": "coracao", "cacador": "carne",
+}
+
+const COBRE := Color(0.78, 0.45, 0.22)
+const COBRE_ESCURO := Color(0.36, 0.19, 0.1)
+const PEDRA := Color(0.1, 0.09, 0.1, 0.86)
+
 var raiz: Control
 var fase_label: Label
 var emblema: TextureRect
@@ -42,13 +60,45 @@ var tempo_label: Label
 var vida_barra: ProgressBar
 var sino_barra: ProgressBar
 var frag_box: HBoxContainer
+var mostrador: Mostrador
 var chips: HFlowContainer
-var skill_label: Label
-var oficio_label: Label
-var stock_box: HBoxContainer
+var stock_box: GridContainer
 var stock_itens := {}
+var area_label: Label
+## Aro do minimapa: a seta na borda aponta de que lado vem o colosso (sem posição exata).
+var aro_mapa: Anel
+var minimapa: Control
+## Objetivo: `objetivo` é o texto pedido (tutorial e afins); sem ele, vale o objetivo da vez.
+var objetivo_box: PanelContainer
+var objetivo_titulo: Label
+var objetivo: Label
+var objetivo_padrao: Label
+var _objetivo_titulo_pedido := ""
+# colosso
+var boss_box: Control
+var boss_retrato: Anel
+var boss_nome: Label
+var boss_fase: Label
+var boss_barra: ProgressBar
+var boss_extra: Label
+## Texto antigo do colosso (ainda usado como reserva e pelos testes).
 var boss_label: Label
-var boss_box: PanelContainer
+# você
+var retrato: Anel
+var nome_label: Label
+var nivel_label: Label
+var xp_barra: ProgressBar
+var slot_arma: Slot
+var slot_q: Slot
+var slot_r: Slot
+var slot_frasco: Slot
+var slot_armadura: Slot
+var slot_traje: Slot
+var slot_comida: Slot
+var slot_arvore: Slot
+## Ofício e arma em texto (dica ao passar o mouse e testes).
+var oficio_label: Label
+var skill_label: Label
 ## Quadro do lobby (coop, na preparação).
 var lobby_box: PanelContainer
 var lobby_label: Label
@@ -60,10 +110,6 @@ var toast_label: Label
 var toast_box: PanelContainer
 var prompt_label: Label
 var prompt_box: PanelContainer
-var area_label: Label
-## Objetivo do tutorial (vazio = escondido).
-var objetivo: Label
-var minimapa: Control
 ## Coop: avisos de uma ação de convidado vão para a tela dele (ver main.acao_remota).
 var desvio: Callable
 var message_left := 0.0
@@ -77,20 +123,10 @@ func _ready() -> void:
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	raiz.theme = Tema.criar()
 	add_child(raiz)
-	_montar_canto()
-	_montar_baixo()
-
-	boss_box = PanelContainer.new()
-	boss_box.add_theme_stylebox_override("panel", Tema.caixa(Color(0.12, 0.04, 0.03, 0.8), Color(0.95, 0.35, 0.2, 0.8), 1, 10, Vector2(18, 6)))
-	boss_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
-	boss_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	boss_box.offset_top = 16.0
-	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	raiz.add_child(boss_box)
-	boss_label = _label(20, boss_box, 4)
-	boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	boss_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.5))
-	boss_box.visible = false
+	_montar_mapa()
+	_montar_dia()
+	_montar_colosso()
+	_montar_voce()
 
 	lobby_box = PanelContainer.new()
 	lobby_box.add_theme_stylebox_override("panel", Tema.painel_hud())
@@ -108,7 +144,7 @@ func _ready() -> void:
 	message_box.add_theme_stylebox_override("panel", Tema.caixa(Color(0.05, 0.04, 0.06, 0.62), Color(Tema.BORDA, 0.5), 1, 12, Vector2(28, 14)))
 	message_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
 	message_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	message_box.offset_top = 150.0
+	message_box.offset_top = 170.0
 	message_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	raiz.add_child(message_box)
 	message = _label(28, message_box)
@@ -116,31 +152,16 @@ func _ready() -> void:
 	message_box.visible = false
 
 	toast_box = _pilula(Color(0.1, 0.08, 0.06, 0.78), Tema.BRASA)
-	toast_box.offset_bottom = -118.0
+	toast_box.offset_bottom = -186.0
 	toast_label = _label(18, toast_box)
 	toast_label.add_theme_color_override("font_color", Tema.BRASA_CLARA)
 	toast_box.visible = false
 
 	prompt_box = _pilula(Color(0.05, 0.08, 0.1, 0.8), Tema.NEVOA)
-	prompt_box.offset_bottom = -64.0
+	prompt_box.offset_bottom = -138.0
 	prompt_label = _label(19, prompt_box)
 	prompt_label.add_theme_color_override("font_color", Color(0.82, 0.95, 1.0))
 	prompt_box.visible = false
-
-	area_label = _label(20, raiz)
-	area_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
-	area_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	area_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	area_label.add_theme_color_override("font_color", Color(0.92, 0.9, 0.78))
-	area_label.offset_top = 14.0
-
-	minimapa = preload("res://scripts/minimapa.gd").new()
-	minimapa.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 16)
-	minimapa.offset_top = 48.0
-	minimapa.offset_left = -216.0
-	minimapa.offset_right = -16.0
-	minimapa.offset_bottom = 248.0
-	raiz.add_child(minimapa)
 
 	help = _label(15, raiz)
 	atualizar_ajuda()
@@ -148,131 +169,75 @@ func _ready() -> void:
 	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	help.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help.offset_bottom = -160.0
+	help.offset_bottom = -236.0
 	help.visible = false
 
 	Game.stock_changed.connect(_refresh_stock)
 	_refresh_stock()
 
 
-func _montar_canto() -> void:
-	var coluna := VBoxContainer.new()
-	coluna.position = Vector2(16, 14)
-	coluna.add_theme_constant_override("separation", 8)
-	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	raiz.add_child(coluna)
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", Tema.painel_hud())
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	coluna.add_child(card)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
-	card.add_child(vb)
-	var linha := HBoxContainer.new()
-	linha.add_theme_constant_override("separation", 10)
-	vb.add_child(linha)
-	emblema = TextureRect.new()
-	emblema.texture = Tema.tex("emblema_dia")
-	emblema.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	emblema.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	emblema.custom_minimum_size = Vector2(30, 30)
-	emblema.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	emblema.visible = emblema.texture != null
-	linha.add_child(emblema)
-	fase_label = _label(20, linha, 4)
-	fase_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tempo_label = _label(16, linha, 4)
-	tempo_label.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
-	tempo_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tempo_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	frag_box = HBoxContainer.new()
-	frag_box.add_theme_constant_override("separation", 4)
-	frag_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	frag_box.tooltip_text = "Fragmentos do Sino"
-	linha.add_child(frag_box)
-	for i in 4:
-		var f := Panel.new()
-		f.custom_minimum_size = Vector2(10, 10)
-		frag_box.add_child(f)
-	vida_barra = _linha_barra("vida", "Vida", Tema.VIDA, vb)
-	sino_barra = _linha_barra("sino", "Sino", Tema.SINO, vb)
-	chips = HFlowContainer.new()
-	chips.add_theme_constant_override("h_separation", 6)
-	chips.add_theme_constant_override("v_separation", 6)
-	chips.custom_minimum_size = Vector2(300, 0)
-	chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	coluna.add_child(chips)
-	objetivo = _label(18, coluna)
-	objetivo.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
-	objetivo.visible = false
+# ---------------------------------------------------------------- montagem
+
+## Faixa escura de pedra com fio de cobre em cima e embaixo (fundo dos blocos do HUD).
+static func faixa(margem: Vector2 = Vector2(14, 8)) -> StyleBoxFlat:
+	var s := Tema.caixa(PEDRA, Color(COBRE, 0.85), 0, 6, margem)
+	s.border_width_top = 2
+	s.border_width_bottom = 2
+	s.border_width_left = 1
+	s.border_width_right = 1
+	s.shadow_color = Color(0, 0, 0, 0.35)
+	s.shadow_size = 5
+	return s
 
 
-## Barra pintada (coração ou sino); sem a arte, a barra simples com o nome ao lado.
-func _linha_barra(tipo: String, nome: String, cor: Color, pai: Node) -> ProgressBar:
-	var par: Array = Tema.barra_arte(tipo, cor)
-	if par[0] != par[1]:
-		pai.add_child(par[0])
-		return par[1]
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 8)
-	var l := _label(14, h, 3)
-	l.text = nome
-	l.custom_minimum_size = Vector2(36, 0)
-	l.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
-	var b: ProgressBar = par[1]
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(b)
-	pai.add_child(h)
-	return b
-
-
-func _montar_baixo() -> void:
-	# habilidade e ofício (embaixo, à esquerda)
-	var hab := PanelContainer.new()
-	hab.add_theme_stylebox_override("panel", Tema.painel_hud())
-	hab.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
-	hab.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	hab.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	raiz.add_child(hab)
-	var hv := VBoxContainer.new()
-	hv.add_theme_constant_override("separation", 0)
-	hab.add_child(hv)
-	skill_label = _label(18, hv, 3)
-	oficio_label = _label(13, hv, 3)
-	oficio_label.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
-	help_dica = _label(12, raiz, 3)
-	help_dica.text = "%s: controles" % Game.tecla("ajuda")
-	help_dica.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
-	help_dica.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
-	help_dica.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	help_dica.offset_left = 20.0
-	help_dica.offset_bottom = -82.0
-	help_dica.offset_top = -100.0
-	# estoque (embaixo, à direita)
+## Canto de cima, à esquerda: minimapa redondo, lugar e estoque, e o objetivo logo abaixo.
+func _montar_mapa() -> void:
+	var bloco := Control.new()
+	bloco.position = Vector2(14, 12)
+	bloco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(bloco)
+	# painel do estoque, atrás do mapa
 	var est := PanelContainer.new()
-	est.add_theme_stylebox_override("panel", Tema.painel_hud())
-	est.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
-	est.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	est.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	est.add_theme_stylebox_override("panel", faixa(Vector2(14, 8)))
+	est.position = Vector2(150, 20)
+	est.custom_minimum_size = Vector2(250, 0)
 	est.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	raiz.add_child(est)
-	stock_box = HBoxContainer.new()
-	stock_box.add_theme_constant_override("separation", 14)
-	est.add_child(stock_box)
+	bloco.add_child(est)
+	var ev := VBoxContainer.new()
+	ev.add_theme_constant_override("separation", 4)
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_left", 46)
+	margem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margem.add_child(ev)
+	est.add_child(margem)
+	area_label = _label(17, ev, 4)
+	area_label.add_theme_color_override("font_color", Tema.BRASA_CLARA)
+	stock_box = GridContainer.new()
+	stock_box.columns = 3
+	stock_box.add_theme_constant_override("h_separation", 14)
+	stock_box.add_theme_constant_override("v_separation", 2)
+	ev.add_child(stock_box)
 	for r in RECURSOS:
 		var item := HBoxContainer.new()
-		item.add_theme_constant_override("separation", 6)
+		item.add_theme_constant_override("separation", 4)
 		item.tooltip_text = r[1]
+		item.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var ic := Tema.icone(r[3])
 		if ic != null:
 			var tr := TextureRect.new()
 			tr.texture = ic
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tr.custom_minimum_size = Vector2(30, 30)
+			tr.custom_minimum_size = Vector2(26, 26)
 			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			if r[0] == "enguia":
 				tr.modulate = Color(0.7, 1.0, 0.8)
+			elif r[0] == "gelo":
+				tr.modulate = Color(0.7, 0.9, 1.2)
+			elif r[0] == "enxofre":
+				tr.modulate = Color(1.2, 1.1, 0.4)
+			elif r[0] == "cinza":
+				tr.modulate = Color(0.8, 0.65, 1.2)
 			item.add_child(tr)
 		else:
 			var cor := ColorRect.new()
@@ -280,12 +245,287 @@ func _montar_baixo() -> void:
 			cor.custom_minimum_size = Vector2(10, 10)
 			cor.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			item.add_child(cor)
-			var nome := _label(13, item, 3)
-			nome.text = r[1]
-			nome.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
-		var n := _label(18, item, 3)
+		var n := _label(17, item, 4)
+		n.custom_minimum_size = Vector2(34, 0)
 		stock_box.add_child(item)
 		stock_itens[r[0]] = [item, n]
+	# minimapa redondo com aro de cobre, por cima do painel
+	var aro := Anel.new()
+	aro.raio = 92.0
+	aro.position = Vector2(0, 0)
+	aro.size = Vector2(184, 184)
+	bloco.add_child(aro)
+	var recorte := Recorte.new()
+	recorte.raio = 86.0
+	recorte.position = Vector2(6, 6)
+	recorte.size = Vector2(172, 172)
+	recorte.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	recorte.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	aro.add_child(recorte)
+	minimapa = preload("res://scripts/minimapa.gd").new()
+	minimapa.scale = Vector2.ONE * (172.0 / minimapa.TAMANHO)
+	recorte.add_child(minimapa)
+	aro_mapa = Anel.new()
+	aro_mapa.raio = 92.0
+	aro_mapa.so_aro = true
+	aro_mapa.size = aro.size
+	aro.add_child(aro_mapa)
+	# objetivo da vez e etiquetas
+	var coluna := VBoxContainer.new()
+	coluna.position = Vector2(0, 196)
+	coluna.add_theme_constant_override("separation", 6)
+	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bloco.add_child(coluna)
+	objetivo_box = PanelContainer.new()
+	objetivo_box.add_theme_stylebox_override("panel", faixa(Vector2(12, 8)))
+	objetivo_box.custom_minimum_size = Vector2(400, 0)
+	objetivo_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coluna.add_child(objetivo_box)
+	var oh := HBoxContainer.new()
+	oh.add_theme_constant_override("separation", 10)
+	objetivo_box.add_child(oh)
+	var marca := Losango.new()
+	marca.custom_minimum_size = Vector2(34, 34)
+	marca.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	oh.add_child(marca)
+	var ov := VBoxContainer.new()
+	ov.add_theme_constant_override("separation", 0)
+	ov.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	oh.add_child(ov)
+	objetivo_titulo = _label(19, ov, 4)
+	objetivo_titulo.add_theme_color_override("font_color", Tema.BRASA_CLARA)
+	objetivo = _label(15, ov, 3)
+	objetivo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	objetivo.custom_minimum_size = Vector2(330, 0)
+	objetivo.visible = false
+	objetivo_padrao = _label(15, ov, 3)
+	objetivo_padrao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	objetivo_padrao.custom_minimum_size = Vector2(330, 0)
+	objetivo_box.visible = false
+	chips = HFlowContainer.new()
+	chips.add_theme_constant_override("h_separation", 6)
+	chips.add_theme_constant_override("v_separation", 6)
+	chips.custom_minimum_size = Vector2(400, 0)
+	chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coluna.add_child(chips)
+
+
+## Canto de cima, à direita: dia, tempo, Sino-Brasa e o mostrador do ciclo.
+func _montar_dia() -> void:
+	var bloco := Control.new()
+	bloco.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	bloco.offset_left = -440.0
+	bloco.offset_right = -14.0
+	bloco.offset_top = 12.0
+	bloco.offset_bottom = 150.0
+	bloco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(bloco)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", faixa(Vector2(14, 8)))
+	card.position = Vector2(0, 16)
+	card.size = Vector2(340, 0)
+	card.custom_minimum_size = Vector2(340, 0)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bloco.add_child(card)
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_right", 50)
+	margem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(margem)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 4)
+	margem.add_child(vb)
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 8)
+	vb.add_child(linha)
+	emblema = TextureRect.new()
+	emblema.texture = Tema.tex("emblema_dia")
+	emblema.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	emblema.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	emblema.custom_minimum_size = Vector2(28, 28)
+	emblema.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	emblema.visible = emblema.texture != null
+	linha.add_child(emblema)
+	fase_label = _label(22, linha, 4)
+	fase_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tempo_label = _label(15, linha, 3)
+	tempo_label.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+	tempo_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tempo_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tempo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# Sino: ícone, barra e fragmentos
+	var sl := HBoxContainer.new()
+	sl.add_theme_constant_override("separation", 8)
+	vb.add_child(sl)
+	var sic := TextureRect.new()
+	sic.texture = Tema.icone("sino")
+	sic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sic.custom_minimum_size = Vector2(26, 26)
+	sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sl.add_child(sic)
+	sino_barra = Tema.barra(Tema.SINO, 18.0)
+	sino_barra.custom_minimum_size = Vector2(150, 18)
+	sino_barra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sino_barra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sl.add_child(sino_barra)
+	frag_box = HBoxContainer.new()
+	frag_box.add_theme_constant_override("separation", 3)
+	frag_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frag_box.tooltip_text = "Fragmentos do Sino"
+	sl.add_child(frag_box)
+	for i in 4:
+		var f := Panel.new()
+		f.custom_minimum_size = Vector2(9, 12)
+		frag_box.add_child(f)
+	mostrador = Mostrador.new()
+	mostrador.position = Vector2(300, 0)
+	mostrador.size = Vector2(124, 124)
+	bloco.add_child(mostrador)
+
+
+## Topo, no meio: retrato, fase, nome e vida do colosso (só aparece quando há um).
+func _montar_colosso() -> void:
+	boss_box = Control.new()
+	boss_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	boss_box.offset_left = -250.0
+	boss_box.offset_right = 250.0
+	boss_box.offset_top = 12.0
+	boss_box.offset_bottom = 110.0
+	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(boss_box)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", faixa(Vector2(12, 6)))
+	card.position = Vector2(48, 12)
+	card.custom_minimum_size = Vector2(440, 0)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_box.add_child(card)
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_left", 46)
+	margem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(margem)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 3)
+	margem.add_child(vb)
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 8)
+	vb.add_child(linha)
+	boss_fase = _label(14, linha, 3)
+	boss_fase.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	boss_fase.add_theme_color_override("font_color", Color(0.12, 0.08, 0.05))
+	boss_fase.add_theme_constant_override("outline_size", 0)
+	var fundo_fase := Tema.caixa(Tema.BRASA, Color.TRANSPARENT, 0, 3, Vector2(6, 0))
+	boss_fase.add_theme_stylebox_override("normal", fundo_fase)
+	boss_nome = _label(21, linha, 4)
+	boss_nome.add_theme_color_override("font_color", Color(1.0, 0.86, 0.7))
+	boss_barra = Tema.barra(Tema.VIDA, 22.0)
+	boss_barra.custom_minimum_size = Vector2(360, 22)
+	(boss_barra.get_node("Texto") as Label).add_theme_font_size_override("font_size", 15)
+	vb.add_child(boss_barra)
+	boss_extra = _label(13, vb, 3)
+	boss_extra.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+	boss_retrato = Anel.new()
+	boss_retrato.raio = 44.0
+	boss_retrato.size = Vector2(88, 88)
+	boss_retrato.position = Vector2(4, 0)
+	boss_box.add_child(boss_retrato)
+	boss_label = Label.new()
+	boss_label.visible = false
+	boss_box.add_child(boss_label)
+	boss_box.visible = false
+
+
+## Embaixo, no meio: arma e habilidades | você | o que veste e come.
+func _montar_voce() -> void:
+	var bloco := Control.new()
+	bloco.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	bloco.offset_left = -560.0
+	bloco.offset_right = 560.0
+	bloco.offset_top = -118.0
+	bloco.offset_bottom = -10.0
+	bloco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(bloco)
+	# cartão do jogador
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", faixa(Vector2(12, 8)))
+	card.position = Vector2(440, 26)
+	card.custom_minimum_size = Vector2(330, 0)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bloco.add_child(card)
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_left", 54)
+	margem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(margem)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 3)
+	margem.add_child(vb)
+	var l1 := HBoxContainer.new()
+	l1.add_theme_constant_override("separation", 8)
+	vb.add_child(l1)
+	nome_label = _label(18, l1, 4)
+	oficio_label = _label(13, l1, 3)
+	oficio_label.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+	oficio_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	oficio_label.clip_text = true
+	oficio_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var l2 := HBoxContainer.new()
+	l2.add_theme_constant_override("separation", 8)
+	vb.add_child(l2)
+	nivel_label = _label(14, l2, 3)
+	nivel_label.add_theme_color_override("font_color", Tema.DIA)
+	nivel_label.custom_minimum_size = Vector2(44, 0)
+	xp_barra = Tema.barra(Tema.DIA, 9.0)
+	xp_barra.custom_minimum_size = Vector2(160, 9)
+	xp_barra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	xp_barra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	(xp_barra.get_node("Texto") as Label).visible = false
+	l2.add_child(xp_barra)
+	vida_barra = Tema.barra(Tema.VIDA, 24.0)
+	vida_barra.custom_minimum_size = Vector2(250, 24)
+	(vida_barra.get_node("Texto") as Label).add_theme_font_size_override("font_size", 15)
+	vb.add_child(vida_barra)
+	retrato = Anel.new()
+	retrato.raio = 48.0
+	retrato.size = Vector2(96, 96)
+	retrato.position = Vector2(396, 6)
+	bloco.add_child(retrato)
+	# arma e habilidades, à esquerda
+	var esq := HBoxContainer.new()
+	esq.add_theme_constant_override("separation", 8)
+	esq.position = Vector2(108, 34)
+	esq.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bloco.add_child(esq)
+	slot_arma = _slot(esq, "machado", "arma_especial")
+	slot_q = _slot(esq, "brasa", "skill")
+	slot_r = _slot(esq, "fio", "skill2")
+	slot_frasco = _slot(esq, "pocao", "frasco")
+	skill_label = Label.new()
+	skill_label.visible = false
+	bloco.add_child(skill_label)
+	# o que veste e come, à direita
+	var dir := HBoxContainer.new()
+	dir.add_theme_constant_override("separation", 8)
+	dir.position = Vector2(786, 34)
+	dir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bloco.add_child(dir)
+	slot_armadura = _slot(dir, "armadura", "")
+	slot_traje = _slot(dir, "escama", "")
+	slot_comida = _slot(dir, "peixe", "")
+	slot_arvore = _slot(dir, "sino", "arvore")
+	# dica dos controles, no canto
+	help_dica = _label(12, raiz, 3)
+	help_dica.text = "%s: controles" % Game.tecla("ajuda")
+	help_dica.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
+	help_dica.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
+	help_dica.grow_vertical = Control.GROW_DIRECTION_BEGIN
+
+
+func _slot(pai: Node, icone: String, acao: String) -> Slot:
+	var s := Slot.new()
+	s.custom_minimum_size = Vector2(64, 64)
+	s.icone = Tema.icone(icone)
+	s.acao = acao
+	pai.add_child(s)
+	return s
 
 
 func _pilula(fundo: Color, borda: Color) -> PanelContainer:
@@ -308,6 +548,8 @@ func _label(size: int, pai: Node, contorno: int = 6) -> Label:
 	pai.add_child(l)
 	return l
 
+
+# ---------------------------------------------------------------- atualização
 
 func _process(delta: float) -> void:
 	if message_left > 0.0:
@@ -339,14 +581,20 @@ func _refresh_stock() -> void:
 		it[0].visible = n > 0 or r[0] in ["madeira", "pedra", "sal", "brasa"]
 
 
-## Estado do canto de cima. d: fase ("Dia"/"Noite"), dia, total (0 = Modo Sem Fim), tempo,
+## Estado do HUD. d: fase ("Dia"/"Noite"), dia, total (0 = Modo Sem Fim), tempo,
 ## vida, vida_max, sino, sino_max, sino_nivel, frag, chips ([[texto, cor]]), skill, skill_pronto, oficio.
+## Opcionais: ciclo (0–1: dia na metade de cima do mostrador, noite na de baixo), skill2, frasco,
+## arma, arma_icone, arma_cd, furia, nome, oficio_id, nivel, xp (Vector2i dentro do nível),
+## armadura, traje, refeicao ([nome, segundos]), pontos (da árvore) e objetivo (o da vez).
 func set_estado(d: Dictionary) -> void:
 	var noite: bool = d["fase"] == "Noite"
 	fase_label.text = ("%s %d de %d" % [d["fase"], d["dia"], d["total"]]) if int(d["total"]) > 0 else "%s %d  ·  Sem Fim" % [d["fase"], d["dia"]]
 	fase_label.add_theme_color_override("font_color", Tema.NOITE if noite else Tema.DIA)
 	emblema.modulate = Color(0.55, 0.65, 1.0) if noite else Color.WHITE
 	tempo_label.text = String(d["tempo"])
+	mostrador.noite = noite
+	mostrador.ciclo = float(d.get("ciclo", 0.75 if noite else 0.25))
+	mostrador.queue_redraw()
 	_barra(vida_barra, float(d["vida"]), float(d["vida_max"]), "%d / %d")
 	_barra(sino_barra, float(d["sino"]), float(d["sino_max"]), "%d / %d" + "  ·  nível %d" % int(d["sino_nivel"]))
 	for i in 4:
@@ -366,27 +614,72 @@ func set_estado(d: Dictionary) -> void:
 			l.text = String(ch[0])
 			l.add_theme_color_override("font_color", Color(ch[1]).lightened(0.35))
 			chips.add_child(p)
-	skill_label.text = "%s  ·  %s" % [Game.tecla("skill"), "pronto" if d["skill_pronto"] else "%ds" % int(d["skill"])]
-	if float(d.get("skill2", -1.0)) >= 0.0:
-		var s2 := float(d["skill2"])
-		skill_label.text += "    %s  ·  %s" % [Game.tecla("skill2"), "pronto" if s2 <= 0.0 else "%ds" % int(s2)]
-	if d.has("frasco"):
-		skill_label.text += "    %s  ·  frasco %d/%d" % [Game.tecla("frasco"), int(d["frasco"].x), int(d["frasco"].y)]
-	var extra := 0.0
-	if String(d.get("arma", "")) != "":
-		skill_label.text += "\n" + String(d["arma"])
-		extra = 26.0
-	# a dica dos controles sobe junto quando o cartão ganha a linha da arma lendária
-	help_dica.offset_bottom = -82.0 - extra
-	help_dica.offset_top = -100.0 - extra
-	skill_label.add_theme_color_override("font_color", Tema.BRASA_CLARA if d["skill_pronto"] else Tema.TEXTO_APAGADO)
+	# você
+	var of_id := String(d.get("oficio_id", ""))
+	nome_label.text = String(d.get("nome", ""))
+	nome_label.visible = nome_label.text != ""
 	oficio_label.text = String(d["oficio"])
+	nivel_label.text = "Nv %d" % int(d.get("nivel", 1))
+	var xp: Vector2i = d.get("xp", Vector2i.ZERO)
+	xp_barra.max_value = maxf(float(xp.y), 1.0)
+	xp_barra.value = float(xp.x) if xp.y > 0 else xp_barra.max_value
+	retrato.icone = Tema.icone(String(ICONE_OFICIO.get(of_id, "espada")))
+	retrato.cor = Tema.BRASA
+	retrato.texto = ""
+	retrato.queue_redraw()
+	# arma e habilidades
+	var arma_cd := float(d.get("arma_cd", -1.0))
+	slot_arma.icone = Tema.icone(String(d.get("arma_icone", "machado")))
+	slot_arma.dica = String(d.get("arma", ""))
+	slot_arma.acao = "arma_especial" if arma_cd >= 0.0 else ""
+	slot_arma.atualizar(maxf(arma_cd, 0.0), "", float(d.get("furia", -1.0)))
+	slot_q.atualizar(0.0 if d["skill_pronto"] else float(d["skill"]))
+	var s2 := float(d.get("skill2", -1.0))
+	slot_r.travado = s2 < 0.0
+	slot_r.atualizar(maxf(s2, 0.0))
+	if d.has("frasco"):
+		var fr: Vector2i = d["frasco"]
+		slot_frasco.travado = fr.x <= 0
+		slot_frasco.atualizar(0.0, "%d/%d" % [fr.x, fr.y])
+	skill_label.text = "%s  ·  %s" % [Game.tecla("skill"), "pronto" if d["skill_pronto"] else "%ds" % int(d["skill"])]
+	# o que veste e come
+	slot_armadura.dica = String(d.get("armadura", ""))
+	slot_armadura.travado = slot_armadura.dica == ""
+	slot_armadura.atualizar(0.0)
+	var traje := String(d.get("traje", ""))
+	slot_traje.dica = traje
+	slot_traje.travado = traje == ""
+	slot_traje.icone = Tema.icone("fio" if "Brasa" in traje else "escama")
+	slot_traje.atualizar(0.0)
+	var ref: Array = d.get("refeicao", [])
+	slot_comida.dica = String(ref[0]) if ref.size() > 0 else ""
+	slot_comida.travado = ref.is_empty()
+	slot_comida.atualizar(0.0, ("%ds" % int(ref[1])) if ref.size() > 1 else "")
+	var pts := int(d.get("pontos", 0))
+	slot_arvore.dica = "Árvore de habilidades"
+	slot_arvore.destaque = pts > 0
+	slot_arvore.atualizar(0.0, "+%d" % pts if pts > 0 else "")
+	# objetivo da vez (quando nenhum texto foi pedido)
+	var padrao: Array = d.get("objetivo", [])
+	objetivo_padrao.text = String(padrao[1]) if padrao.size() > 1 else ""
+	_atualizar_objetivo(String(padrao[0]) if padrao.size() > 0 else "")
 
 
 func _barra(b: ProgressBar, valor: float, maximo: float, fmt: String) -> void:
 	b.max_value = maxf(maximo, 1.0)
 	b.value = clampf(valor, 0.0, b.max_value)
 	(b.get_node("Texto") as Label).text = fmt % [mini(int(ceil(valor)), int(round(maximo))), int(round(maximo))]
+
+
+func _atualizar_objetivo(titulo_padrao: String = "") -> void:
+	var pedido := objetivo.text != ""
+	objetivo.visible = pedido
+	objetivo_padrao.visible = not pedido and objetivo_padrao.text != ""
+	if pedido:
+		objetivo_titulo.text = _objetivo_titulo_pedido if _objetivo_titulo_pedido != "" else "Objetivo"
+	elif titulo_padrao != "":
+		objetivo_titulo.text = titulo_padrao
+	objetivo_box.visible = pedido or objetivo_padrao.visible
 
 
 func set_prompt(text: String) -> void:
@@ -408,9 +701,11 @@ func atualizar_ajuda() -> void:
 		t.call("build_serraria"), Game.cost_text("serraria"), t.call("build_pedreira"), Game.cost_text("pedreira")]
 
 
-func set_objetivo(text: String) -> void:
+## Objetivo pedido (tutorial e afins). Texto vazio volta para o objetivo da vez.
+func set_objetivo(text: String, titulo: String = "") -> void:
 	objetivo.text = text
-	objetivo.visible = text != ""
+	_objetivo_titulo_pedido = titulo
+	_atualizar_objetivo()
 
 
 func set_area(text: String) -> void:
@@ -423,9 +718,48 @@ func set_lobby(text: String) -> void:
 	lobby_box.visible = text != ""
 
 
+## Colosso no topo. info: nome, kind, vida, max, fase, extra (estado), onde (distância e rumo).
+## Vazio esconde.
+func set_colosso(info: Dictionary) -> void:
+	if info.is_empty():
+		set_boss("")
+		return
+	boss_label.text = "%s  %d / %d" % [info["nome"], int(info["vida"]), int(info["max"])]
+	boss_nome.text = String(info["nome"])
+	boss_fase.text = "FASE %d" % int(info.get("fase", 1))
+	boss_fase.add_theme_stylebox_override("normal", Tema.caixa(Color(1.0, 0.3, 0.2) if int(info.get("fase", 1)) >= 2 else Tema.BRASA, Color.TRANSPARENT, 0, 3, Vector2(6, 0)))
+	_barra(boss_barra, float(info["vida"]), float(info["max"]), "%d / %d")
+	var extra := String(info.get("extra", "")).trim_prefix("  ·  ")
+	var onde := String(info.get("onde", ""))
+	aro_mapa.seta = float(info.get("angulo", NAN))
+	aro_mapa.queue_redraw()
+	var partes := PackedStringArray()
+	for t in [extra, onde]:
+		if t != "":
+			partes.append(t)
+	boss_extra.text = "  ·  ".join(partes)
+	boss_extra.visible = boss_extra.text != ""
+	var kind := String(info.get("kind", ""))
+	boss_retrato.cor = COR_COLOSSO.get(kind, Color(0.8, 0.4, 0.3))
+	boss_retrato.texto = boss_nome.text.trim_prefix("O ").substr(0, 1)
+	boss_retrato.icone = null
+	boss_retrato.queue_redraw()
+	boss_box.visible = true
+
+
+## Reserva em texto (sem os dados do colosso): mostra só o nome e o estado.
 func set_boss(text: String) -> void:
 	boss_label.text = text
-	boss_box.visible = text != ""
+	if text == "":
+		boss_box.visible = false
+		if not is_nan(aro_mapa.seta):
+			aro_mapa.seta = NAN
+			aro_mapa.queue_redraw()
+		return
+	if not boss_box.visible:
+		boss_nome.text = text
+		boss_extra.visible = false
+		boss_box.visible = true
 
 
 ## Mensagem grande no centro. duration <= 0 deixa fixa.
@@ -445,3 +779,218 @@ func toast(text: String) -> void:
 	toast_label.text = text
 	toast_left = 2.5
 	toast_box.visible = text != ""
+
+
+# ---------------------------------------------------------------- peças desenhadas
+
+## Moldura redonda de cobre com miolo de pedra (retratos e o aro do minimapa).
+## Com ícone, desenha o ícone no meio; com texto, a letra grande; `cor` tinge o miolo.
+class Anel extends Control:
+	var raio := 40.0
+	var so_aro := false
+	var cor := Color(0, 0, 0, 0)
+	var icone: Texture2D
+	var texto := ""
+	## Ângulo (radianos, na tela) da seta do colosso no aro; NAN esconde.
+	var seta := NAN
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(_delta: float) -> void:
+		if not is_nan(seta):
+			queue_redraw()
+
+	func _draw() -> void:
+		var c := size / 2.0
+		if not so_aro:
+			draw_circle(c + Vector2(0, 3), raio, Color(0, 0, 0, 0.35))
+			draw_circle(c, raio - 2.0, Color(0.09, 0.08, 0.09, 0.95))
+			if cor.a > 0.0:
+				draw_circle(c, raio - 8.0, cor.darkened(0.55))
+				draw_circle(c + Vector2(0, -raio * 0.15), raio * 0.62, Color(cor.darkened(0.2), 0.75))
+			if icone != null:
+				var lado := raio * 1.15
+				draw_texture_rect(icone, Rect2(c - Vector2(lado, lado) / 2.0, Vector2(lado, lado)), false)
+			if texto != "":
+				var fonte := get_theme_default_font()
+				var tam := int(raio * 1.05)
+				var w := fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam)
+				var pos := c + Vector2(-w.x / 2.0, tam * 0.36)
+				draw_string_outline(fonte, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 6, Color(0, 0, 0, 0.8))
+				draw_string(fonte, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(1.0, 0.9, 0.75))
+			# o aro vai por cima do miolo; com filhos (o minimapa), quem desenha o aro é o Anel de cima
+			if get_child_count() == 0:
+				_aro(c)
+			return
+		_aro(c)
+
+	func _aro(c: Vector2) -> void:
+		draw_arc(c, raio - 3.0, 0.0, TAU, 64, COBRE_ESCURO, 6.0, true)
+		draw_arc(c, raio - 1.5, 0.0, TAU, 64, COBRE, 2.0, true)
+		draw_arc(c, raio - 6.0, 0.0, TAU, 64, Color(1.0, 0.7, 0.4, 0.55), 1.2, true)
+		for i in 4:
+			var a := PI / 4.0 + i * PI / 2.0
+			var p := c + Vector2(cos(a), sin(a)) * (raio - 3.0)
+			draw_circle(p, 3.6, COBRE_ESCURO)
+			draw_circle(p, 2.4, Color(1.0, 0.72, 0.42))
+		if not is_nan(seta):
+			# brilho vermelho na borda e uma ponta de seta para fora, pulsando
+			var pulso := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
+			draw_arc(c, raio - 3.0, seta - 0.45, seta + 0.45, 16, Color(1.0, 0.3, 0.15, 0.55 + 0.4 * pulso), 9.0, true)
+			var d := Vector2(cos(seta), sin(seta))
+			var n := Vector2(-d.y, d.x)
+			var ponta := c + d * (raio + 24.0 + 4.0 * pulso)
+			var base := c + d * (raio - 1.0)
+			var tri := PackedVector2Array([ponta, base + n * 15.0, base - n * 15.0])
+			draw_colored_polygon(tri, COBRE_ESCURO)
+			var tri2 := PackedVector2Array([c + d * (raio + 18.0 + 4.0 * pulso), base + d * 3.0 + n * 10.0, base + d * 3.0 - n * 10.0])
+			draw_colored_polygon(tri2, Color(1.0, 0.4 + 0.3 * pulso, 0.2))
+
+
+## Recorte redondo (os filhos só aparecem dentro do círculo).
+class Recorte extends Control:
+	var raio := 80.0
+
+	func _draw() -> void:
+		draw_circle(size / 2.0, raio, Color.WHITE)
+
+
+## Losango de cobre com a brasa acesa (marca do objetivo).
+class Losango extends Control:
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := minf(size.x, size.y) / 2.0
+		var fora := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)])
+		draw_colored_polygon(fora, COBRE_ESCURO)
+		var meio := PackedVector2Array()
+		for p in fora:
+			meio.append(c + (p - c) * 0.78)
+		draw_colored_polygon(meio, COBRE)
+		var dentro := PackedVector2Array()
+		for p in fora:
+			dentro.append(c + (p - c) * 0.45)
+		draw_colored_polygon(dentro, Color(1.0, 0.62, 0.25))
+		draw_circle(c, r * 0.14, Color(1.0, 0.92, 0.7))
+
+
+## Mostrador do ciclo: metade de cima é o dia (dourado), a de baixo a noite (azul);
+## o ponteiro anda conforme a hora. No meio, o emblema do sol ou a lua.
+class Mostrador extends Control:
+	var ciclo := 0.25
+	var noite := false
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tooltip_text = "Ciclo do dia e da noite"
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := minf(size.x, size.y) / 2.0 - 4.0
+		draw_circle(c + Vector2(0, 3), r + 2.0, Color(0, 0, 0, 0.35))
+		draw_circle(c, r, Color(0.09, 0.08, 0.09, 0.95))
+		# dia: de 180° (esquerda) passando pelo topo até 360°; noite: a volta de baixo
+		draw_arc(c, r - 10.0, PI, TAU, 40, Color(1.0, 0.78, 0.35, 0.9), 12.0, true)
+		draw_arc(c, r - 10.0, 0.0, PI, 40, Color(0.35, 0.45, 0.85, 0.9), 12.0, true)
+		# marcas a cada oitavo
+		for i in 8:
+			var a := i * TAU / 8.0
+			draw_line(c + Vector2(cos(a), sin(a)) * (r - 17.0), c + Vector2(cos(a), sin(a)) * (r - 3.0), Color(0.09, 0.08, 0.09, 0.8), 2.0)
+		# miolo
+		draw_circle(c, r - 19.0, Color(0.13, 0.11, 0.12))
+		if noite:
+			draw_circle(c, r * 0.36, Color(0.78, 0.84, 1.0))
+			draw_circle(c + Vector2(r * 0.16, -r * 0.1), r * 0.32, Color(0.13, 0.11, 0.12))
+		else:
+			var emb := Tema.tex("emblema_dia")
+			if emb != null:
+				var lado := (r - 19.0) * 1.7
+				draw_texture_rect(emb, Rect2(c - Vector2(lado, lado) / 2.0, Vector2(lado, lado)), false)
+			else:
+				draw_circle(c, r * 0.3, Tema.DIA)
+		# aro de cobre
+		draw_arc(c, r, 0.0, TAU, 64, COBRE_ESCURO, 5.0, true)
+		draw_arc(c, r + 1.0, 0.0, TAU, 64, COBRE, 2.0, true)
+		# ponteiro: brasa que anda pela volta
+		var ang := PI + clampf(ciclo, 0.0, 1.0) * TAU
+		var p := c + Vector2(cos(ang), sin(ang)) * (r - 10.0)
+		draw_line(c + Vector2(cos(ang), sin(ang)) * (r - 19.0), p, Color(1.0, 0.9, 0.7, 0.9), 2.0, true)
+		draw_circle(p, 8.0, COBRE_ESCURO)
+		draw_circle(p, 6.0, Color(1.0, 0.45, 0.18))
+		draw_circle(p, 2.5, Color(1.0, 0.9, 0.6))
+
+
+## Casa quadrada de pedra e cobre com ícone, tecla, recarga e um número no canto.
+class Slot extends Control:
+	var icone: Texture2D
+	var acao := ""
+	var dica := ""
+	var travado := false
+	var destaque := false
+	var cd := 0.0
+	var cd_max := 1.0
+	var canto := ""
+	## 0–1: barrinha embaixo (fúria da arma lendária); < 0 esconde.
+	var barra := -1.0
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func atualizar(recarga: float, txt: String = "", barrinha: float = -1.0) -> void:
+		# a recarga máxima é a maior vista desde que a habilidade foi usada
+		if recarga > cd + 0.5 or cd_max < recarga:
+			cd_max = maxf(recarga, 1.0)
+		cd = recarga
+		canto = txt
+		barra = barrinha
+		tooltip_text = dica
+		queue_redraw()
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(Rect2(r.position + Vector2(0, 3), r.size), Color(0, 0, 0, 0.35))
+		var fundo := StyleBoxFlat.new()
+		fundo.bg_color = Color(0.1, 0.09, 0.1, 0.9)
+		fundo.border_color = Color(1.0, 0.62, 0.25) if destaque else COBRE
+		fundo.set_border_width_all(2)
+		fundo.set_corner_radius_all(6)
+		fundo.anti_aliasing = true
+		draw_style_box(fundo, r)
+		draw_rect(r.grow(-5.0), Color(COBRE_ESCURO, 0.35), false, 1.0)
+		if icone != null:
+			var cor := Color(0.45, 0.45, 0.45, 0.55) if travado else Color.WHITE
+			draw_texture_rect(icone, r.grow(-9.0), false, cor)
+		if cd > 0.0:
+			var frac := clampf(cd / cd_max, 0.0, 1.0)
+			var alt := (size.y - 4.0) * frac
+			draw_rect(Rect2(Vector2(2, size.y - 2.0 - alt), Vector2(size.x - 4.0, alt)), Color(0.02, 0.02, 0.04, 0.68))
+			_texto("%d" % int(ceil(cd)), size / 2.0 + Vector2(0, 8), 22, Color(1, 1, 1))
+		if barra >= 0.0:
+			draw_rect(Rect2(Vector2(5, size.y - 8.0), Vector2(size.x - 10.0, 4.0)), Color(0, 0, 0, 0.7))
+			draw_rect(Rect2(Vector2(5, size.y - 8.0), Vector2((size.x - 10.0) * clampf(barra, 0.0, 1.0), 4.0)), Color(1.0, 0.85, 0.3) if barra >= 1.0 else Color(1.0, 0.5, 0.2))
+		if canto != "":
+			_texto(canto, Vector2(size.x - 4.0, size.y - 6.0), 14, Tema.BRASA_CLARA if destaque else Color(0.96, 0.91, 0.83), true)
+		if acao != "":
+			var tecla := Game.tecla(acao)
+			if tecla.length() > 5:
+				tecla = tecla.substr(0, 5)
+			var fonte := get_theme_default_font()
+			var w := fonte.get_string_size(tecla, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			var caixa := Rect2(Vector2(size.x / 2.0 - w / 2.0 - 5.0, -9.0), Vector2(w + 10.0, 17.0))
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0.16, 0.12, 0.1)
+			sb.border_color = COBRE
+			sb.set_border_width_all(1)
+			sb.set_corner_radius_all(4)
+			draw_style_box(sb, caixa)
+			draw_string(fonte, Vector2(caixa.position.x + 5.0, 4.0), tecla, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.96, 0.91, 0.83))
+
+	func _texto(t: String, pos: Vector2, tam: int, cor: Color, direita: bool = false) -> void:
+		var fonte := get_theme_default_font()
+		var w := fonte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+		var p := pos - Vector2(w if direita else w / 2.0, 0)
+		draw_string_outline(fonte, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 5, Color(0, 0, 0, 0.9))
+		draw_string(fonte, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
