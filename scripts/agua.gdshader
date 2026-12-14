@@ -1,0 +1,40 @@
+// Água dos lagos: duas camadas de ondinhas andando em direções diferentes, um pouco de brilho
+// do céu no ângulo raso e cor mais escura no fundo do meio.
+shader_type spatial;
+render_mode cull_disabled, depth_draw_always;
+
+uniform vec3 raso : source_color = vec3(0.32, 0.55, 0.6);
+uniform vec3 fundo : source_color = vec3(0.14, 0.3, 0.42);
+uniform vec3 brilho_ceu : source_color = vec3(0.85, 0.88, 0.9);
+
+varying vec3 mundo;
+
+float onda(vec2 p) {
+	return sin(p.x) * cos(p.y * 0.8) + 0.5 * sin(p.x * 1.7 + p.y * 1.3);
+}
+
+void vertex() {
+	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX.y += 0.03 * sin(TIME * 1.3 + mundo.x * 0.6 + mundo.z * 0.4);
+}
+
+void fragment() {
+	vec2 p = mundo.xz;
+	float t = TIME;
+	float e = 0.15;
+	vec2 a = p * 1.1 + vec2(t * 0.6, t * 0.35);
+	vec2 b = p * 1.9 + vec2(-t * 0.4, t * 0.7);
+	float h = onda(a) + 0.6 * onda(b);
+	float hx = onda(a + vec2(e, 0.0)) + 0.6 * onda(b + vec2(e, 0.0));
+	float hz = onda(a + vec2(0.0, e)) + 0.6 * onda(b + vec2(0.0, e));
+	vec3 n = normalize(vec3(-(hx - h) * 0.35, 1.0, -(hz - h) * 0.35));
+	NORMAL = (VIEW_MATRIX * vec4(n, 0.0)).xyz;
+	vec3 cor = mix(fundo, raso, 0.35 + 0.3 * h * 0.25);
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	cor = mix(cor, brilho_ceu, fres * 0.55);
+	ALBEDO = cor;
+	ROUGHNESS = 0.06;
+	METALLIC = 0.2;
+	SPECULAR = 0.7;
+	ALPHA = 0.86;
+}

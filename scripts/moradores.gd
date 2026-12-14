@@ -171,6 +171,11 @@ func _falar(g: Dictionary, h: float, delta: float) -> void:
 		return
 	if Util.flat_dist(main.player.global_position, g["no"].global_position) > RAIO_FALA:
 		return
+	# uma fala por vez: com vários moradores juntos na praça os balões se encavalavam
+	for outro in gente:
+		if outro != g and outro["balao_t"] > 0.0:
+			g["fala_cd"] = randf_range(2.0, 5.0)
+			return
 	g["fala_cd"] = randf_range(14.0, 24.0)
 	balao.text = fala(h)
 	balao.visible = true

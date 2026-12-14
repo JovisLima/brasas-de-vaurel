@@ -2,6 +2,9 @@
 extends RefCounted
 
 
+const Visual = preload("res://scripts/visual.gd")
+
+
 static func mat(color: Color, emission: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
@@ -10,6 +13,7 @@ static func mat(color: Color, emission: float = 0.0) -> StandardMaterial3D:
 		m.emission_enabled = true
 		m.emission = color
 		m.emission_energy_multiplier = emission
+	Visual.estilizar(m)
 	return m
 
 
