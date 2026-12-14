@@ -92,11 +92,14 @@ var saved_lights := []
 var ilda
 var tobias
 var pipa
+var quadro
 var tutorial
 ## Evento aleatório do dia ou da noite atual ("" = nenhum). Ver Game.EVENTOS.
 var evento := ""
 ## Bênçãos do Sino escolhidas nesta temporada (ids de Game.BENCAOS).
 var bencaos: Array = []
+## Modo de dificuldade da temporada (ver Game.DIFICULDADES).
+var dificuldade := Game.DIFICULDADE_PADRAO
 var votacao
 var caravana
 ## Combos entre ofícios feitos nesta partida.
@@ -181,6 +184,9 @@ func _ready() -> void:
 	_build_environment()
 	_build_world()
 
+	dificuldade = String(Save.account.get("dificuldade", Game.DIFICULDADE_PADRAO))
+	if not Game.DIFICULDADES.has(dificuldade) or not dificuldade_liberada(dificuldade):
+		dificuldade = Game.DIFICULDADE_PADRAO
 	bell = BellScript.new()
 	add_child(bell)
 	bell.destroyed.connect(_on_bell_destroyed)
@@ -243,6 +249,11 @@ func _ready() -> void:
 	add_child(pipa)
 	pipa.global_position = Vector3(2.0, 0, 9.5)
 	pipa.rotation.y = 0.4
+	quadro = NpcScript.new()
+	quadro.kind = "quadro"
+	add_child(quadro)
+	quadro.global_position = Vector3(-2.5, 0, 10.0)
+	_enfeitar_vila(Save.nivel_renome())
 	tutorial = TutorialScript.new()
 	tutorial.main = self
 	add_child(tutorial)
@@ -583,6 +594,7 @@ func _scatter_resources() -> void:
 	placed.append(voz.global_position)
 	placed.append(tobias.global_position)
 	placed.append(pipa.global_position)
+	placed.append(quadro.global_position)
 	placed.append(altar.global_position)
 	for c in chests:
 		placed.append(c.global_position)
@@ -630,7 +642,7 @@ func _decorate() -> void:
 	var livres: Array[Vector3] = []
 	for n in get_tree().get_nodes_in_group("hittable"):
 		livres.append(n.global_position)
-	for n in [forge, altar, ilda, voz, tobias, pipa] + chests:
+	for n in [forge, altar, ilda, voz, tobias, pipa, quadro] + chests:
 		livres.append(n.global_position)
 	# acampamento da vila nos quatro pontos cardeais (as pontes ficam nas diagonais)
 	var tendas := [Vector3(0, 0, -14), Vector3(14, 0, 0), Vector3(-14, 0, 0), Vector3(0, 0, 15)]
@@ -767,6 +779,7 @@ func _start_night() -> void:
 	spawn_queue = 3 + day * 3
 	if Save.mod_active("nevoa_densa"):
 		spawn_queue = int(spawn_queue * 1.5)
+	spawn_queue = maxi(1, int(round(spawn_queue * float(dif()["quantidade"]))))
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
 	var engolidas := avancar_nevoa(raio_nevoa_no_dia(day + 1))
@@ -874,6 +887,7 @@ func _make_enemy(kind: String, pos: Vector3):
 		e.ember_drop += 1
 	if tem_bencao("brasa_farta"):
 		e.ember_drop += 1
+	_aplicar_dificuldade(e)
 	return e
 
 
@@ -932,6 +946,7 @@ func _spawn_boss(kind: String, ninho: int = -1) -> void:
 	add_child(e)
 	e.global_position = e.rota[0] + Vector3(0, 0.3, 0)
 	e.died.connect(_on_enemy_died)
+	_aplicar_dificuldade(e)
 	colossus = e
 	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
 	if kind == "silencio":
@@ -977,8 +992,9 @@ func _on_enemy_died(e) -> void:
 	if e.kind == "silencio":
 		_silence(false)
 		state = "won"
-		var gained := Save.end_season(true, day, Game.fragments + 1)
-		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo." % gained, 0.0)
+		var nv0 := Save.nivel_renome()
+		var gained := Save.end_season(true, day, Game.fragments + 1, float(dif()["memorias"]))
+		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo.%s" % [gained, _texto_novo_titulo(nv0)], 0.0)
 		return
 	Game.fragments += 1
 	var reward: Array = BOSS_REWARDS[e.kind]
@@ -995,6 +1011,38 @@ func _on_enemy_died(e) -> void:
 		drop = "\nDeixou cair uma arma lendária: %s! Pegue com E (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
 	hud.show_message("%s caiu! Fragmento do Sino %d/4.\n%s%s" % [e.boss_name(), Game.fragments, reward[1], drop], 7.0)
 	votacao.abrir.call_deferred()
+
+
+func dif() -> Dictionary:
+	return Game.DIFICULDADES.get(dificuldade, Game.DIFICULDADES[Game.DIFICULDADE_PADRAO])
+
+
+func dificuldade_liberada(id: String) -> bool:
+	return int(Save.account.get("memorias", 0)) >= int(Game.DIFICULDADES[id]["libera"]) or bool(Game.settings.get("tudo_liberado", false))
+
+
+func _aplicar_dificuldade(e) -> void:
+	var d := dif()
+	e.max_health *= float(d["vida"])
+	e.health = e.max_health
+	e.damage *= float(d["dano"])
+	if not e.is_colossus:
+		e.ember_drop += int(d["brasa"])
+
+
+## Próximo modo liberado (no sino, durante a preparação). A escolha fica salva na conta.
+func ciclar_dificuldade() -> void:
+	var ids: Array = Game.DIFICULDADES.keys()
+	var i := ids.find(dificuldade)
+	for k in ids.size():
+		i = (i + 1) % ids.size()
+		if dificuldade_liberada(ids[i]):
+			break
+	dificuldade = ids[i]
+	Save.account["dificuldade"] = dificuldade
+	Save.save_account()
+	Fx.play("bau")
+	_open_start()
 
 
 func tem_bencao(id: String) -> bool:
@@ -1068,8 +1116,16 @@ func _on_bell_destroyed() -> void:
 	state = "lost"
 	Fx.play("estrondo")
 	Fx.shake(1.0)
-	var gained := Save.end_season(false, day - 1, Game.fragments)
-	hud.show_message("O Sino-Brasa se apagou na noite %d...\nVocê levou %d Memórias. Aperte R para uma nova temporada." % [day, gained], 0.0)
+	var nv0 := Save.nivel_renome()
+	var gained := Save.end_season(false, day - 1, Game.fragments, float(dif()["memorias"]))
+	hud.show_message("O Sino-Brasa se apagou na noite %d...\nVocê levou %d Memórias. Aperte R para uma nova temporada.%s" % [day, gained, _texto_novo_titulo(nv0)], 0.0)
+
+
+func _texto_novo_titulo(nivel_antes: int) -> String:
+	if Save.nivel_renome() <= nivel_antes:
+		return ""
+	var r: Dictionary = Save.RENOME[Save.nivel_renome() - 1]
+	return "\nNovo título de renome: %s! Na vila: %s." % [r["titulo"], r["enfeite"]]
 
 
 ## Custo de uma construção para este jogador (o Armadilheiro paga metade nas torres).
@@ -1120,7 +1176,7 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 func _nearest_station(who) -> Node3D:
 	var best: Node3D = null
 	var best_d := INTERACT_RANGE
-	var stations: Array = [forge, altar, bell, ilda, voz, ivo, nena, pipa] + chests
+	var stations: Array = [forge, altar, bell, ilda, voz, ivo, nena, pipa, quadro] + chests
 	if tobias.visible:
 		stations.append(tobias)
 	if preparo:
@@ -1445,7 +1501,7 @@ func _update_hud() -> void:
 	var phase := "Noite" if is_night else "Dia"
 	var left := "até o colosso cair" if (is_night and is_instance_valid(colossus)) else "%ds restantes" % int(ceil(phase_left))
 	if preparo:
-		left = "preparação: Baú da Partida e depois o sino"
+		left = "preparação: Baú da Partida e depois o sino  ·  %s" % dif()["nome"]
 	elif evento != "" and Game.EVENTOS.has(evento):
 		left += "  ·  " + String(Game.EVENTOS[evento]["nome"])
 	if caravana.a_caminho():
@@ -1506,7 +1562,7 @@ func _open_pause() -> void:
 		options.append(_opt("Reiniciar a partida", true, _restart))
 	options.append(_opt("Sair da partida coop" if not Rede.solo() else "Voltar ao menu principal", true, _to_title))
 	options.append(_opt("Sair do jogo", true, get_tree().quit))
-	var texto := "Dia %d. O jogo está parado." % day
+	var texto := "Dia %d (%s). O jogo está parado." % [day, dif()["nome"]]
 	if Rede.host():
 		texto = "Dia %d. Partida coop: o mundo continua andando.\n%s" % [day, _texto_ips()]
 	elif Rede.cliente():
@@ -1624,6 +1680,9 @@ func _apply_save(data: Dictionary) -> void:
 	_set_muralha(int(data.get("muralha", 1)))
 	definir_evento(String(data.get("evento", "")))
 	avancar_nevoa(raio_nevoa_no_dia(day))
+	dificuldade = String(data.get("dificuldade", dificuldade))
+	if not Game.DIFICULDADES.has(dificuldade):
+		dificuldade = Game.DIFICULDADE_PADRAO
 	bencaos = Array(data.get("bencaos", []))
 	_aplicar_bencaos()
 	var of: Dictionary = data.get("oficinas", {})
@@ -1642,10 +1701,16 @@ func _apply_save(data: Dictionary) -> void:
 	hud.show_message("Dia %d de %d\nTemporada retomada." % [day, FINAL_NIGHT], 4.0)
 
 
-func _open_memories() -> void:
+func _open_memories(voltar: Callable = _open_title) -> void:
 	var acc: Dictionary = Save.account
-	var text := "Memórias: %d  ·  temporadas: %d  ·  vitórias: %d  ·  melhor noite: %d\nMemórias vêm de cada temporada, ganha ou perdida, e nunca dão poder bruto." % [
-		int(acc["memorias"]), int(acc["temporadas"]), int(acc["vitorias"]), int(acc["melhor_noite"])]
+	var mem := int(acc["memorias"])
+	var nv := Save.nivel_renome()
+	var text := "Renome: %s  ·  Memórias: %d  ·  temporadas: %d  ·  vitórias: %d  ·  melhor noite: %d" % [
+		Save.titulo_renome(), mem, int(acc["temporadas"]), int(acc["vitorias"]), int(acc["melhor_noite"])]
+	if nv < Save.RENOME.size():
+		var prox: Dictionary = Save.RENOME[nv]
+		text += "\nPróximo título: %s com %d Memórias (enfeite na vila: %s)." % [prox["titulo"], int(prox["memorias"]), prox["enfeite"]]
+	text += "\nMemórias vêm de cada temporada, ganha ou perdida, nunca se gastam e nunca dão poder bruto."
 	var options: Array = []
 	for u in Save.UNLOCKS:
 		var id: String = u["id"]
@@ -1659,19 +1724,29 @@ func _open_memories() -> void:
 			options.append(_opt("%s  ·  %s" % [u["nome"], "em uso" if using else "usar"], true, _pick_color.bind(id)))
 		else:
 			options.append(_opt("%s  ·  liberado" % u["nome"], false, Callable()))
-	options.append(_opt("Voltar", true, _open_title))
-	menu.open("Memórias", text, options, false)
+	for id in Game.ITENS_INICIAIS:
+		var it: Dictionary = Game.ITENS_INICIAIS[id]
+		if int(it["memorias"]) > 0:
+			var livre: bool = mem >= int(it["memorias"])
+			options.append(_opt("Item inicial: %s  ·  %s" % [it["nome"], "liberado" if livre else "%d Memórias" % int(it["memorias"])], false, Callable()))
+	options.append(_opt("Voltar", true, voltar))
+	_memorias_voltar = voltar
+	menu.open("Memórias e Renome", text, options, false)
+
+
+var _memorias_voltar: Callable = Callable()
 
 
 func _toggle_mod(id: String) -> void:
 	Save.toggle_mod(id)
-	_open_memories()
+	_open_memories(_memorias_voltar if _memorias_voltar.is_valid() else _open_title)
 
 
 func _pick_color(id: String) -> void:
 	Save.account["cor"] = "" if Save.account.get("cor", "") == id else id
 	Save.save_account()
-	_open_memories()
+	_apply_cosmetic()
+	_open_memories(_memorias_voltar if _memorias_voltar.is_valid() else _open_title)
 
 
 # ---------------------------------------------------------------- personagens (Ilda, Tobias, Voz do Poço)
@@ -1724,6 +1799,8 @@ func _talk(npc) -> void:
 			_open_forge(ator(), "armadura")
 		"pipa":
 			_talk_pipa()
+		"quadro":
+			_open_memories(Callable())
 
 
 const DICAS_PIPA := [
@@ -1756,6 +1833,48 @@ func _combos_pipa() -> void:
 		var c: Dictionary = Game.COMBOS[id]
 		linhas.append("%s: %s" % [c["nome"], c["desc"]])
 	menu.open("Combos entre ofícios", "\"Um ofício prepara, outro aproveita. Cada combo também rende +1 brasa.\"\n\n" + "\n".join(linhas), [_opt("Voltar", true, _talk_pipa)])
+
+
+## Enfeites da vila conforme o renome da conta (ver Save.RENOME).
+func _enfeitar_vila(nivel: int) -> void:
+	if nivel >= 2:
+		for i in 8:
+			var a := TAU * i / 8.0 + 0.2
+			var base := Vector3(cos(a), 0, sin(a)) * 10.0
+			Util.mesh(self, Util.cyl(0.06, 0.06, 2.6, 6), Color(0.45, 0.32, 0.2), base + Vector3(0, 1.3, 0))
+			var cor := Color(0.9, 0.45, 0.15) if i % 2 == 0 else Color(0.95, 0.85, 0.5)
+			var flag := Util.mesh(self, Util.box(Vector3(0.6, 0.4, 0.04)), cor, base + Vector3(0.3, 2.35, 0))
+			flag.rotation.y = -a
+	if nivel >= 3:
+		for i in 6:
+			var a := TAU * i / 6.0
+			var base := Vector3(cos(a), 0, sin(a)) * 12.5
+			Util.mesh(self, Util.cyl(0.08, 0.1, 1.8, 6), Color(0.3, 0.28, 0.26), base + Vector3(0, 0.9, 0))
+			Util.mesh(self, Util.box(Vector3(0.3, 0.35, 0.3)), Color(1.0, 0.7, 0.3), base + Vector3(0, 1.95, 0), 2.0)
+			var luz := OmniLight3D.new()
+			luz.light_color = Color(1.0, 0.7, 0.35)
+			luz.omni_range = 5.0
+			luz.light_energy = 0.8
+			add_child(luz)
+			luz.position = base + Vector3(0, 2.1, 0)
+	if nivel >= 4:
+		for ar in AREAS:
+			var a := deg_to_rad(float(ar["angulo"]))
+			var dir := Vector3(cos(a), 0, sin(a))
+			var lado := Vector3(-dir.z, 0, dir.x)
+			for s in [-1.0, 1.0]:
+				var base: Vector3 = dir * (MURO_RAIO - 2.5) + lado * 3.2 * s
+				Util.mesh(self, Util.cyl(0.08, 0.08, 4.0, 6), Color(0.4, 0.3, 0.2), base + Vector3(0, 2.0, 0))
+				var est := Util.mesh(self, Util.box(Vector3(0.9, 1.6, 0.05)), Color(0.75, 0.25, 0.12), base + Vector3(0, 2.9, 0))
+				est.rotation.y = Util.yaw_for(dir)
+	if nivel >= 5:
+		var pos := Vector3(4.5, 0, -9.0)
+		Util.mesh(self, Util.cyl(1.0, 1.2, 0.8, 10), Color(0.5, 0.48, 0.45), pos + Vector3(0, 0.4, 0))
+		var estatua := Node3D.new()
+		add_child(estatua)
+		estatua.position = pos + Vector3(0, 0.8, 0)
+		Modelos.personagem(estatua, "character-medium", "adventurer", 2.2, Color(1.0, 0.55, 0.2))
+		Fx.embers(self, pos + Vector3(0, 2.6, 0), 0.6, 16)
 
 
 ## Primeira preparação da conta: a Pipa se oferece para mostrar o básico.
@@ -2000,7 +2119,19 @@ func escolher_item(id: String) -> void:
 
 func _open_start() -> void:
 	var text := "Levando: %s.\nDepois que o sino tocar, o Dia 1 começa e a névoa sobe ao anoitecer." % (", ".join(escolhidos.map(func(x): return Game.ITENS_INICIAIS[x]["nome"])) if not escolhidos.is_empty() else "nada")
-	menu.open("Começar a temporada?", text, [_opt("Tocar o sino e começar", true, begin_season), _opt("Ainda não", true, Callable())])
+	var d := dif()
+	text += "\n\nDificuldade: %s. %s" % [d["nome"], d["desc"]]
+	var bloqueados: Array = []
+	for id in Game.DIFICULDADES:
+		if not dificuldade_liberada(id):
+			bloqueados.append("%s (%d Memórias)" % [Game.DIFICULDADES[id]["nome"], int(Game.DIFICULDADES[id]["libera"])])
+	if not bloqueados.is_empty():
+		text += "\nAinda bloqueado: " + ", ".join(bloqueados) + "."
+	menu.open("Começar a temporada?", text, [
+		_opt("Tocar o sino e começar", true, begin_season),
+		_opt("Dificuldade: %s  →" % d["nome"], true, ciclar_dificuldade),
+		_opt("Ainda não", true, Callable()),
+	])
 
 
 func begin_season() -> void:
@@ -2318,7 +2449,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel,
 		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa,
+		"mundo": assinatura_mundo(), "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
 
 
@@ -2482,6 +2613,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 
 func aplicar_foto_lenta(f: Dictionary) -> void:
 	ultima_foto_lenta = f
+	dificuldade = String(f.get("dif", dificuldade))
 	var rn := float(f.get("nevoa", raio_nevoa))
 	if not is_equal_approx(rn, raio_nevoa):
 		var eng := avancar_nevoa(rn)

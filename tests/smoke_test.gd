@@ -434,6 +434,21 @@ func _run() -> void:
 	check(boneco.combo_para("sineiro") == "badalada" and boneco.combo_para("armadilheiro") == "emboscada", "combos com a marca do Batedor")
 	p.oficio = of0
 	boneco.queue_free()
+	# modos de dificuldade
+	main.dificuldade = "chama_firme"
+	var en1 = main._make_enemy("enfumado", Vector3(0, 0.3, -26))
+	main.dificuldade = "sino_rachado"
+	var en2 = main._make_enemy("enfumado", Vector3(2, 0.3, -26))
+	check(is_equal_approx(en2.max_health, en1.max_health * 1.35) and en2.ember_drop == en1.ember_drop + 1, "Sino Rachado: Enfumados mais duros e mais brasa")
+	en1.queue_free()
+	en2.queue_free()
+	var mem_d := int(Save.account["memorias"])
+	main.dificuldade = "chama_firme"
+	main.ciclar_dificuldade()
+	check(main.menu.is_open and main.menu.title_label.text == "Começar a temporada?" and main.dificuldade == ("sino_rachado" if mem_d >= 20 else "brasa_fraca"), "trocar dificuldade no sino pula os modos bloqueados (%s)" % main.dificuldade)
+	main.menu.close()
+	main.dificuldade = "chama_firme"
+	Save.account["dificuldade"] = "chama_firme"
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.stun(1.0)
 		e.take_hit(5.0, p)
@@ -450,7 +465,14 @@ func _run() -> void:
 	check(not Save.is_unlocked("sineiro"), "Sineiro começa bloqueado")
 
 	# história: Mestra Ilda, Caravana do Sal, Voz do Poço e o Pavio
-	check(get_tree().get_nodes_in_group("npcs").size() == 6, "seis personagens na vila (com a Pipa)")
+	check(get_tree().get_nodes_in_group("npcs").size() == 7, "sete personagens na vila (com a Pipa e o Quadro de Renome)")
+	check(Save.nivel_renome(0) == 1 and Save.nivel_renome(50) == 3 and Save.titulo_renome(999) == "Lenda da Névoa", "títulos de renome pelas Memórias")
+	var nos0: int = main.get_child_count()
+	main._enfeitar_vila(5)
+	check(main.get_child_count() > nos0 + 20, "renome alto enfeita a vila")
+	main._talk(main.quadro)
+	check(main.menu.is_open and main.menu.title_label.text == "Memórias e Renome", "Quadro de Renome abre as Memórias")
+	main.menu.close()
 	main._talk_ilda()
 	check(main.menu.is_open and main.ilda_heard == Game.fragments, "Mestra Ilda conversa")
 	main.menu.close()
