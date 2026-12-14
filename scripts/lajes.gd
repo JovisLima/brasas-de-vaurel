@@ -237,7 +237,7 @@ func _coluna(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, p
 	var verde := VERDES.has(String(cores[3]))
 	var desnivel := topo - pe
 	# trechos sem pedra: a terra da encosta aparece entre os rochedos (só nos desníveis baixos)
-	if desnivel < 3.0 and not quina and rng.randf() < 0.06:
+	if desnivel < 3.5 and not quina and rng.randf() < 0.12:
 		_pe_solto(copias, baixo, sobe, ao_longo, lado_base, cima_base, tinge, rng)
 		return
 	# poucas camadas grandes (menos "escadinha"): cada uma com a altura sorteada
@@ -247,7 +247,10 @@ func _coluna(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, p
 	var desvio := rng.randf_range(-0.7, 0.7)
 	# começo afundado e sorteado: as emendas não ficam na mesma altura nas colunas vizinhas
 	var y := pe - rng.randf_range(0.4, 1.5)
-	var tamanho := rng.randf_range(0.75, 1.35)
+	# tamanho e giro mais soltos (14/12): as mesmas rochas em fila, do mesmo tamanho e viradas para o
+	# mesmo lado, ficavam perceptíveis na beira das chapadas
+	var tamanho := rng.randf_range(0.6, 1.6)
+	var ultima_peca := ""
 	for i in n:
 		var ultima := i == n - 1
 		var alt := alt_camada * rng.randf_range(0.85, 1.2)
@@ -255,6 +258,9 @@ func _coluna(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, p
 			# o alto da última encosta na beira de cima (o musgo do modelo fica rente ao chão)
 			alt = maxf(topo + rng.randf_range(0.05, 0.3) - y, 1.0)
 		var peca: String = ALTAS[rng.randi() % ALTAS.size()]
+		if peca == ultima_peca:
+			peca = ALTAS[(ALTAS.find(peca) + 1 + rng.randi() % (ALTAS.size() - 1)) % ALTAS.size()]
+		ultima_peca = peca
 		if verde and rng.randf() < 0.22:
 			peca = RUINAS[rng.randi() % RUINAS.size()]
 		if (ultima and quina) or (not ultima and rng.randf() < 0.18):
@@ -267,10 +273,10 @@ func _coluna(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, p
 		# a frente da rocha fica um pouco para fora da linha da encosta; o corpo entra no morro
 		var base := frente + sobe * (fundo * 0.42 - 0.45 + rng.randf_range(-0.45, 0.45)) + ao_longo * (desvio + rng.randf_range(-0.6, 0.6))
 		base.y = y
-		var giro := rng.randf_range(-0.55, 0.55)
+		var giro := rng.randf_range(-0.85, 0.85)
 		if peca in QUINAS:
 			giro += rng.randf_range(-0.5, 0.5)
-		var lado := lado_base.darkened(rng.randf_range(0.0, 0.2))
+		var lado := _variar(lado_base, rng)
 		# a de cima quase de prumo (senão a ponta da rocha sai para fora da beira)
 		var incl := Vector2(rng.randf_range(-0.1, 0.1), rng.randf_range(-0.12, 0.06)) * (0.35 if ultima else 1.0)
 		_por(copias, peca, base, sobe.rotated(Vector3.UP, giro), Vector3(comp, alt, fundo), lado, cima_base, tinge, 1.0 if ultima else 0.45, incl)
@@ -295,6 +301,13 @@ func _coluna(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, p
 		_por(copias, peca, q, sobe.rotated(Vector3.UP, rng.randf_range(-0.6, 0.6)), Vector3(c, h, h * 0.9), lado_base.darkened(rng.randf_range(0.15, 0.3)), cima_base, tinge, 0.6, Vector2.ZERO)
 		contagem += 1
 	_pe_solto(copias, baixo, sobe, ao_longo, lado_base, cima_base, tinge, rng, desnivel > 3.0)
+
+
+## Tom de uma rocha: mais clara ou mais escura e puxando um pouco para o quente ou o frio.
+static func _variar(c: Color, rng: RandomNumberGenerator) -> Color:
+	var v := c.darkened(rng.randf_range(0.0, 0.28)) if rng.randf() < 0.7 else c.lightened(rng.randf_range(0.0, 0.12))
+	var t := rng.randf_range(-1.0, 1.0) * 0.05
+	return Color(clampf(v.r + t, 0, 1), v.g, clampf(v.b - t, 0, 1), v.a)
 
 
 ## Pé do paredão: degraus baixos e lajes meio enterrados, a rocha entra no chão (e na névoa) aos poucos.

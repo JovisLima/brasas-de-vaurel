@@ -104,10 +104,14 @@ func _verde(q: Vector3, rng: RandomNumberGenerator) -> bool:
 	var pl = main.plateau_at(q)
 	if pl == null or not (String(pl["bioma"]) in BIOMAS_VERDES):
 		return false
-	# clareiras: nem tudo é tapete; as moitas da composição (arte fosca) decidem onde adensa
-	if rng.randf() > 0.35 + 0.65 * main._moita(q):
+	# Em manchas (pedido de 14/12): as moitas da composição (arte fosca) viram manchas densas com
+	# clareiras de verdade entre elas, e a beira das trilhas fica cheia (o mato invade o caminho).
+	var dt: float = main.dist_trilha(q)
+	if dt < 1.5 or main.em_lago(q, 1.0):
 		return false
-	if main.dist_trilha(q) < 3.0 or main.em_lago(q, 1.0):
+	var mancha := smoothstep(0.4, 0.62, main._moita(q))
+	var beira := 1.0 - smoothstep(2.2, 5.5, dt)
+	if rng.randf() > maxf(mancha * 0.95, beira * 0.9) + 0.04:
 		return false
 	var rv = main.relevo
 	if rv != null and (rv.inclinacao(q) > 0.35 or rv.areia(q) > 0.15 or rv.no_mar(q, 2.0)):

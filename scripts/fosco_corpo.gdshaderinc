@@ -20,6 +20,54 @@ uniform float base = 1.0;
 uniform float some_de = 0.0;
 uniform float some_ate = 0.0;
 uniform float corte_alfa = 0.0;
+// Árvores e arbustos (arte_fosca.vegetacao): 0 desliga. Copa entre copa_de e topo (y do modelo), pé em pe_y.
+// Balanço do vento no vértice (tronco firme, copa balança, folhas tremem) e, no pixel, copa em tufos:
+// tom variado por árvore e por tufo, menos saturado, borda recortada com buracos onde a luz passa,
+// tronco puxado do avermelhado para o marrom-acinzentado.
+uniform float arvore = 0.0;
+uniform float pe_y = 0.0;
+uniform float copa_de = 1.0;
+uniform float topo = 2.0;
+uniform float vento = 1.0;
+uniform float recorte = 1.0;
+varying vec3 v_obj;
+varying float v_alt;
+varying vec3 v_inst;
+
+float fosco_h3(vec3 p) {
+	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+}
+float fosco_ruido3(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(fosco_h3(i), fosco_h3(i + vec3(1, 0, 0)), f.x), mix(fosco_h3(i + vec3(0, 1, 0)), fosco_h3(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(fosco_h3(i + vec3(0, 0, 1)), fosco_h3(i + vec3(1, 0, 1)), f.x), mix(fosco_h3(i + vec3(0, 1, 1)), fosco_h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+void vertex() {
+	v_obj = VERTEX;
+	v_inst = MODEL_MATRIX[3].xyz;
+	float alt = max(topo - pe_y, 0.01);
+	v_alt = clamp((VERTEX.y - pe_y) / alt, 0.0, 1.0);
+	if (arvore > 0.0 && vento > 0.0) {
+		// fase por árvore (posição no mundo) e rajadas lentas que passam pelo mapa
+		float fase = dot(v_inst.xz, vec2(0.13, 0.07));
+		float rajada = 0.6 + 0.4 * sin(TIME * 0.35 + v_inst.x * 0.02 + v_inst.z * 0.015);
+		vec3 dir_vento = normalize(vec3(0.8, 0.0, 0.6));
+		float curva = v_alt * v_alt;
+		float balanco = (sin(TIME * 1.1 + fase) * 0.7 + sin(TIME * 1.9 + fase * 1.7) * 0.3) * rajada;
+		vec3 d = dir_vento * (balanco + 0.35 * rajada) * curva * 0.035 * arvore;
+		// folhas tremendo na copa (mais na ponta)
+		float na_copa = smoothstep(copa_de - 0.05 * alt, copa_de + 0.15 * alt, VERTEX.y);
+		vec3 tremor = vec3(sin(TIME * 4.3 + VERTEX.y * 3.1 + fase * 5.0), sin(TIME * 3.7 + VERTEX.x * 2.9 + fase * 3.0) * 0.5,
+			cos(TIME * 4.9 + VERTEX.z * 3.3 + fase * 4.0)) * 0.006 * na_copa * rajada * arvore;
+		vec3 mundo_d = (d + tremor) * vento;
+		// para o espaço do modelo: a altura do modelo vira metros pela escala da cópia
+		float esc = length(MODEL_MATRIX[1].xyz);
+		VERTEX += (inverse(mat3(MODEL_MATRIX)) * (mundo_d * alt * esc));
+	}
+}
 
 void fragment() {
 	vec4 t = tem_textura ? texture(textura, UV) : vec4(1.0);
@@ -35,6 +83,31 @@ void fragment() {
 	vec3 alb = t.rgb * cor.rgb;
 	if (cor_vertice) {
 		alb *= COLOR.rgb;
+	}
+	if (arvore > 0.0) {
+		float alt = max(topo - pe_y, 0.01);
+		float na_copa = smoothstep(copa_de - 0.04 * alt, copa_de + 0.08 * alt, v_obj.y);
+		float hi = fosco_h3(floor(v_inst * 0.5));
+		// tufos: ruído 3D no espaço do modelo, na escala de ~1/5 da altura
+		vec3 q = v_obj / alt * 5.0 + vec3(hi * 7.0);
+		float tufo = fosco_ruido3(q) * 0.65 + fosco_ruido3(q * 2.3 + 3.1) * 0.35;
+		float lum = dot(alb, vec3(0.299, 0.587, 0.114));
+		// copa: menos saturada, tom de cada árvore (oliva, verde frio, amarelado), sombra entre tufos e
+		// pontas de luz no alto dos tufos
+		vec3 copa = mix(vec3(lum), alb, 0.72);
+		vec3 tom = mix(vec3(0.94, 1.0, 0.86), vec3(0.88, 0.97, 1.02), hi);
+		tom = mix(tom, vec3(1.06, 1.02, 0.84), step(0.78, hi));
+		copa *= tom * mix(0.72, 1.12, smoothstep(0.3, 0.75, tufo)) * mix(0.9, 1.05, v_alt);
+		// borda recortada e buracos: onde a face fica de lado para a câmera, os tufos "ralos" somem
+		if (recorte > 0.0 && na_copa > 0.5) {
+			float lado = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));
+			if (tufo < (lado * 0.95 - 0.28) * recorte) {
+				discard;
+			}
+		}
+		// tronco: do avermelhado para o marrom-acinzentado
+		vec3 tronco = mix(vec3(lum), alb, 0.45) * vec3(0.98, 0.94, 0.9);
+		alb = mix(tronco, copa, na_copa);
 	}
 	vec3 mundo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 nm = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
