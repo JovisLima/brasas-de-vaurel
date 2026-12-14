@@ -45,5 +45,5 @@ jobs:
         run: |
           r=0
           timeout 840 tests/coop.sh ~/godot/godot || r=$?
-          if [ $r -ne 0 ]; then echo "--- anfitrião"; tail -80 coop_host.txt; echo "--- convidado"; tail -80 coop_cliente.txt; fi
+          if [ $r -ne 0 ]; then echo "--- anfitrião"; grep -v "material" coop_host.txt | grep -vE "^\s+at: " | tail -80; echo "--- convidado"; grep -v "material" coop_cliente.txt | grep -vE "^\s+at: " | tail -80; fi
           exit $r

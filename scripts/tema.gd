@@ -20,6 +20,28 @@ const DIA := Color(1.0, 0.85, 0.45)
 const NEVOA := Color(0.7, 0.85, 0.95)
 
 static var _tema: Theme
+static var _fontes := {}
+
+
+## Fontes do estilo pictórico (OFL, assets/fontes): Alegreya no texto, Cinzel nos títulos e nomes.
+## `peso` 400 normal, 600 seminegrito, 700 negrito.
+static func fonte(titulo: bool = false, peso: int = 500) -> Font:
+	var chave := "%s:%d" % [titulo, peso]
+	if not _fontes.has(chave):
+		var base: FontFile = load("res://assets/fontes/Cinzel.ttf" if titulo else "res://assets/fontes/Alegreya.ttf")
+		var v := FontVariation.new()
+		v.base_font = base
+		v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): peso}
+		_fontes[chave] = v
+	return _fontes[chave]
+
+
+## Texto 3D no mundo (nomes, placas, números): fonte do jogo, tinta de pergaminho e borda castanha.
+static func vestir_label3d(l: Label3D, titulo: bool = true) -> void:
+	l.font = fonte(titulo, 700 if titulo else 600)
+	l.outline_modulate = Color(0.14, 0.08, 0.04, 0.92)
+	if l.modulate == Color.WHITE:
+		l.modulate = Color(0.97, 0.91, 0.78)
 static var _texturas := {}
 
 
@@ -98,7 +120,8 @@ static func criar() -> Theme:
 	if _tema != null:
 		return _tema
 	var t := Theme.new()
-	t.default_font_size = 18
+	t.default_font = fonte(false, 500)
+	t.default_font_size = 19
 	# painel dos menus
 	var painel := caixa(FUNDO, BORDA, 2, 12, Vector2(4, 4))
 	painel.shadow_color = Color(0, 0, 0, 0.55)

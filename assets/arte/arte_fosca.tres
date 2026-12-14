@@ -1,0 +1,98 @@
+[gd_resource type="Resource" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/arte_fosca.gd" id="1_fosca"]
+[ext_resource type="Script" path="res://scripts/arte_fosca_bioma.gd" id="2_bioma"]
+
+[sub_resource type="Resource" id="bioma_vila"]
+script = ExtResource("2_bioma")
+bioma = "vila"
+rugosidade = 0.9
+especular = 0.12
+cobertura_cor = Color(0.42, 0.46, 0.28, 1)
+cobertura_forca = 0.18
+variacao_forca = 0.15
+claridade = 1.0
+
+[sub_resource type="Resource" id="bioma_campina"]
+script = ExtResource("2_bioma")
+bioma = "campina"
+rugosidade = 0.9
+especular = 0.12
+cobertura_cor = Color(0.45, 0.5, 0.27, 1)
+cobertura_forca = 0.22
+variacao_forca = 0.18
+claridade = 1.0
+
+[sub_resource type="Resource" id="bioma_bosque"]
+script = ExtResource("2_bioma")
+bioma = "bosque"
+rugosidade = 0.93
+especular = 0.1
+cobertura_cor = Color(0.27, 0.38, 0.18, 1)
+cobertura_forca = 0.42
+variacao_forca = 0.22
+claridade = 0.95
+
+[sub_resource type="Resource" id="bioma_charco"]
+script = ExtResource("2_bioma")
+bioma = "charco"
+rugosidade = 0.86
+especular = 0.16
+cobertura_cor = Color(0.25, 0.32, 0.2, 1)
+cobertura_forca = 0.45
+variacao_forca = 0.22
+claridade = 0.9
+
+[sub_resource type="Resource" id="bioma_pedreira"]
+script = ExtResource("2_bioma")
+bioma = "pedreira"
+rugosidade = 0.94
+especular = 0.1
+cobertura_cor = Color(0.55, 0.52, 0.47, 1)
+cobertura_forca = 0.25
+variacao_forca = 0.2
+claridade = 1.0
+
+[sub_resource type="Resource" id="bioma_salinas"]
+script = ExtResource("2_bioma")
+bioma = "salinas"
+rugosidade = 0.92
+especular = 0.14
+cobertura_cor = Color(0.9, 0.88, 0.84, 1)
+cobertura_forca = 0.4
+variacao_forca = 0.16
+claridade = 1.05
+
+[sub_resource type="Resource" id="bioma_canion"]
+script = ExtResource("2_bioma")
+bioma = "canion"
+rugosidade = 0.95
+especular = 0.08
+cobertura_cor = Color(0.72, 0.5, 0.36, 1)
+cobertura_forca = 0.3
+variacao_forca = 0.22
+claridade = 1.0
+
+[sub_resource type="Resource" id="bioma_cinzas"]
+script = ExtResource("2_bioma")
+bioma = "cinzas"
+rugosidade = 0.95
+especular = 0.08
+cobertura_cor = Color(0.3, 0.28, 0.28, 1)
+cobertura_forca = 0.5
+variacao_forca = 0.2
+claridade = 0.9
+
+[sub_resource type="Resource" id="bioma_gelo"]
+script = ExtResource("2_bioma")
+bioma = "gelo"
+rugosidade = 0.85
+especular = 0.16
+cobertura_cor = Color(0.9, 0.94, 0.98, 1)
+cobertura_forca = 0.55
+variacao_forca = 0.14
+claridade = 1.05
+
+[resource]
+script = ExtResource("1_fosca")
+biomas = Array[ExtResource("2_bioma")]([SubResource("bioma_vila"), SubResource("bioma_campina"), SubResource("bioma_bosque"), SubResource("bioma_charco"), SubResource("bioma_pedreira"), SubResource("bioma_salinas"), SubResource("bioma_canion"), SubResource("bioma_cinzas"), SubResource("bioma_gelo")])

@@ -8,8 +8,25 @@ const Tripo = preload("res://scripts/tripo.gd")
 ## Modelos do Tripo (assets/modelos/tripo/): pinheiro e árvore copada, rocha redonda e rocha em pilha.
 const ARVORES := ["rec_arvore_a", "rec_arvore_b"]
 const ROCHAS := ["rec_rocha_a", "rec_rocha_b"]
-## Árvore de cada bioma (o resto usa a árvore copada).
-const ARVORE_BIOMA := {"gelo": "nat_pinheiro_neve", "cinzas": "nat_arvore_queimada"}
+## Árvores de cada terra (lote 6 do Tripo). Sem terra: a árvore copada.
+const ARVORE_BIOMA := {
+	"gelo": ["nat_pinheiro_neve", "nat_arvore_gelo", "nat_arvore6", "nat_arvore2"], "cinzas": ["nat_arvore_queimada", "nat_arvore_brasa", "nat_arvore1"],
+	"bosque": ["nat_carvalho_bosque", "nat_arvore_ambar", "rec_arvore_b", "nat_arvore7"], "campina": ["nat_arvore_campina", "nat_macieira", "nat_arvore_outono", "nat_arvore7"],
+	"canion": ["nat_zimbro_canion", "nat_acacia_canion", "nat_arvore5"], "pedreira": ["nat_pinheiro_pedreira", "rec_arvore_a", "nat_arvore4"],
+	"salinas": ["nat_arvore_sal", "nat_arvore3"], "charco": ["nat_salgueiro_charco", "nat_mangue", "nat_arvore_escura"],
+	"vila": ["nat_arvore_vila", "nat_macieira"]}
+## Pedras de cada terra: [arquivo, altura no jogo]. A do material da terra (ferro, obsidiana, gelo, eco) aparece.
+const ROCHA_BIOMA := {
+	"pedreira": [["rec_veio_ferro", 2.0], ["rec_rocha_b", 2.4]], "canion": [["rec_rocha_canion", 2.2], ["rec_cristal_eco", 2.2]],
+	"cinzas": [["rec_obsidiana", 2.1], ["nat_pedra_lava", 1.6]], "gelo": [["rec_bloco_gelo", 2.0], ["nat_pedra_neve", 1.8]],
+	"bosque": [["rec_rocha_musgo", 1.8], ["rec_rocha_a", 0.0]], "charco": [["rec_rocha_musgo", 1.8]],
+	"salinas": [["nat_rocha_areia", 1.7], ["nat_kr_areia", 0.0]]}
+## Pedras do kit de rochas (kitrochas.fbx): achatadas, medidas pela largura (~2,3 m) e não pela altura.
+const ROCHA_KIT := ["rec_rocha_a", "rec_rocha_b", "rec_rocha_musgo", "rec_rocha_canion", "nat_pedra_neve", "nat_pedra_lava", "nat_kr_areia", "nat_kr_neve", "nat_kr_lava"]
+## Sal de cada terra: o sal-cristal rosado nas Salinas e a crosta de enxofre nas Cinzas.
+const SAL_BIOMA := {"salinas": ["rec_sal_rosa", 2.2], "cinzas": ["rec_enxofre", 1.3]}
+## Árvores mais largas que altas (a copa), que ficam um pouco mais baixas para caber no lugar.
+const ALTURA_ARVORE := {"nat_macieira": 0.8, "nat_arvore_vila": 0.8, "nat_zimbro_canion": 0.75, "nat_arvore_sal": 0.9, "nat_acacia_canion": 0.9}
 
 const YIELD_PER_HIT := 2
 const REGROW_TIME := 40.0
@@ -23,6 +40,8 @@ var max_hits := 4
 var hits_left := 4
 var hit_radius := 0.7
 var regrow_left := 0.0
+## Socos de mãos nuas guardados (a cada Game.GOLPES_MAOS sai 1 material).
+var socos := 0
 var visual: Node3D
 var shape_node: CollisionShape3D
 var main_mesh: MeshInstance3D
@@ -37,7 +56,8 @@ func _ready() -> void:
 	add_child(visual)
 	if kind == "madeira":
 		base_color = Color(0.4, 0.28, 0.18)
-		var arvore := Tripo.objeto(visual, ARVORE_BIOMA.get(bioma, ARVORES[1]), Vector3(0, 5.4 * porte, 0), 0.0, 3000)
+		var nome_arv: String = _sorteio(ARVORE_BIOMA[bioma]) if ARVORE_BIOMA.has(bioma) else String(ARVORES[1])
+		var arvore := Tripo.objeto(visual, nome_arv, Vector3(0, 5.4 * porte * float(ALTURA_ARVORE.get(nome_arv, 1.0)), 0), 0.0, 3000)
 		main_mesh = Modelos.malha(arvore)
 		var shape := CylinderShape3D.new()
 		shape.radius = 0.35 * clampf(porte, 0.7, 1.3)
@@ -48,7 +68,8 @@ func _ready() -> void:
 	elif kind == "sal":
 		base_color = Color(0.95, 0.82, 0.9)
 		# sal-cristal do Tripo (rec_sal.glb)
-		main_mesh = Modelos.malha(Tripo.objeto(visual, "rec_sal", Vector3(0, randf_range(1.8, 2.1), 0), 0.0, 1500))
+		var sal: Array = SAL_BIOMA.get(bioma, ["rec_sal", 1.95])
+		main_mesh = Modelos.malha(Tripo.objeto(visual, sal[0], Vector3(0, float(sal[1]) * randf_range(0.92, 1.08), 0), 0.0, 1500))
 		var shape := CylinderShape3D.new()
 		shape.radius = 0.5
 		shape.height = 1.8
@@ -57,9 +78,15 @@ func _ready() -> void:
 		hit_radius = 0.7
 	else:
 		base_color = Color(0.5, 0.5, 0.53)
-		var nome: String = ROCHAS[randi() % ROCHAS.size()]
-		# rocha redonda com ~2,3 m de largura ou rocha em pilha com ~2,4 m de altura
-		var rocha := Tripo.objeto(visual, nome, Vector3(2.3 * porte, 0, 0) if nome == "rec_rocha_a" else Vector3(0, 2.4 * porte, 0), 0.0, 1500)
+		var nome: String = ROCHAS[_sorteio([0, 1])]
+		var alto := 0.0
+		if ROCHA_BIOMA.has(bioma):
+			var esc: Array = _sorteio(ROCHA_BIOMA[bioma])
+			nome = esc[0]
+			alto = float(esc[1])
+		# pedra do kit com ~2,3 m de largura ou a pedra da terra (minério, gelo, eco) pela altura
+		var tam := Vector3(0, alto * porte, 0) if alto > 0.0 and not nome in ROCHA_KIT else Vector3(2.3 * porte, 0, 0)
+		var rocha := Tripo.objeto(visual, nome, tam, 0.0, 1500)
 		main_mesh = Modelos.malha(rocha)
 		var shape := SphereShape3D.new()
 		shape.radius = 0.9 * porte
@@ -70,17 +97,41 @@ func _ready() -> void:
 	visual.rotation.y = randf() * TAU
 
 
+## Escolha fixa pela posição: o anfitrião e os convidados veem a mesma árvore/pedra.
+func _sorteio(lista: Array):
+	var k := absi(hash(Vector2i(roundi(global_position.x * 2.0), roundi(global_position.z * 2.0))))
+	return lista[k % lista.size()]
+
+
 func take_hit(_amount: float, from: Node3D) -> void:
 	if hits_left <= 0:
 		return
 	var amount := YIELD_PER_HIT
-	if from != null and "gather" in from:
+	var maos := from != null and String(from.get("weapon_id")) == "maos"
+	if maos:
+		# mãos nuas: Game.GOLPES_MAOS socos para soltar 1 material (o sal-cristal não quebra na mão)
+		if kind == "sal":
+			if from.main != null:
+				from.main.hud.toast("O sal-cristal só quebra com ferramenta de pedra ou melhor.")
+			return
+		socos += 1
+		if socos < Game.GOLPES_MAOS:
+			Fx.play(kind, -8.0)
+			Fx.burst(global_position + Vector3(0, 1.0, 0), Color(0.55, 0.38, 0.2) if kind == "madeira" else base_color, 3, 2.5, 0.08, 0.4)
+			Fx.float_text(global_position, "%d/%d" % [socos, Game.GOLPES_MAOS], Color(0.85, 0.85, 0.8))
+			var tw := visual.create_tween()
+			tw.tween_property(visual, "scale", Vector3(1.05, 0.96, 1.05), 0.05)
+			tw.tween_property(visual, "scale", Vector3.ONE, 0.1)
+			return
+		socos = 0
+		amount = 1
+	elif from != null and "gather" in from:
 		amount = int(from.gather)
 		if amount < int(Game.MIN_GATHER[kind]):
 			if from.main != null:
 				from.main.hud.toast("O sal-cristal só quebra com ferramenta de pedra ou melhor.")
 			return
-	if from != null and "main" in from and from.main != null:
+	if not maos and from != null and "main" in from and from.main != null:
 		if from.main.evento == "colheita":
 			amount *= 2
 		if from.main.tem_bencao("coleta_rapida"):
@@ -92,7 +143,7 @@ func take_hit(_amount: float, from: Node3D) -> void:
 	Fx.play(kind)
 	Fx.burst(global_position + Vector3(0, 1.0, 0), chip, 8, 4.0, 0.12, 0.6)
 	Fx.float_text(global_position, "+%d %s" % [amount, kind], Color(0.9, 0.95, 0.8))
-	Game.add(kind, amount)
+	Game.coletar(from, kind, amount)
 	_material_do_bioma(from)
 	if from != null and "main" in from and from.main != null and from.main.diario != null:
 		from.main.diario.anotar(from, "coleta", amount)
@@ -117,7 +168,7 @@ func _material_do_bioma(from) -> void:
 	var mat := Game.material_do_bioma(String(pl["bioma"]), kind)
 	if mat == "" or randf() > Game.CHANCE_MATERIAL:
 		return
-	Game.add(mat, 1)
+	Game.coletar(from, mat, 1)
 	Fx.float_text(global_position + Vector3(0, 0.6, 0), "+1 %s" % Game.NOMES_ESTOQUE[mat], Color(1.0, 0.85, 0.5))
 
 

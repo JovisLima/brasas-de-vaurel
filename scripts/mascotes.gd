@@ -7,6 +7,7 @@ extends Node
 
 const Modelos = preload("res://scripts/modelos.gd")
 const Util = preload("res://scripts/util.gd")
+const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 
 ## Chance de cada jogador ganhar o mascote quando o colosso cai (o Silêncio é ainda mais raro).
 const CHANCE := 0.03
@@ -124,10 +125,15 @@ func _criar(id: String) -> Node3D:
 	var n := Node3D.new()
 	n.set_meta("id", id)
 	main.add_child(n)
-	var md: Array = main.EnemyScript.MODELOS[id]
-	var modelo := Modelos.monstro(n, md[0], md[1], ALTURA, float(md[3]), md[4])
-	if id == "silencio":
-		modelo.position.y = 1.45 * ALTURA / float(md[3])
+	var modelo: Node3D
+	if InimigoTripo.tem("masc_" + id):
+		# miniatura do colosso feita no Tripo, animada por código (pulinhos; o Silencinho flutua)
+		modelo = InimigoTripo.criar(n, "masc_" + id, 1.0, 0.3)
+	else:
+		var md: Array = main.EnemyScript.MODELOS[id]
+		modelo = Modelos.monstro(n, md[0], md[1], ALTURA, float(md[3]), md[4])
+		if id == "silencio":
+			modelo.position.y = 1.45 * ALTURA / float(md[3])
 	n.set_meta("modelo", modelo)
 	var fagulhas = Fx.embers(n, Vector3(0, 0.5, 0), 0.25, 5)
 	if fagulhas != null:
