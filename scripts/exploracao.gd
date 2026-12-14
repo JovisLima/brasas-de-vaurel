@@ -799,10 +799,13 @@ func _montar_ilhotas() -> void:
 				for k in 8:
 					var a := TAU * k / 8.0 + rng.randf_range(-0.2, 0.2)
 					var sp := Vector3(cos(a), 0, sin(a)) * rng.randf_range(9.0, 11.0)
-					Util.mesh(raiz, Util.cyl(0.07, 0.1, 2.0, 5), Color(0.3, 0.22, 0.15), sp + Vector3(0, 1.0, 0))
-					Util.mesh(raiz, Util.sphere(0.24), Color(0.82, 0.8, 0.75), sp + Vector3(0, 2.1, 0))
-				var fogo := Util.mesh(raiz, Util.cyl(0.0, 0.7, 1.2, 6), Color(0.6, 0.4, 1.0), Vector3(0, 0.6, 0), 3.0)
-				fogo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					# estacas com crânio e totens pintados (kit do Meshy) em volta do ninho
+					if k % 3 == 2:
+						Tripo.peca(raiz, "acp_totem", 2.4, sp, rng.randf() * TAU)
+					else:
+						Tripo.peca(raiz, "acp_estaca_cranio", 2.2, sp, a + PI / 2.0)
+				# fogo de névoa pintado e animado (antes era um cone roxo liso)
+				Fx.fogo(raiz, Vector3(0, 0.1, 0), 1.3, false, 6.0, Color(0.6, 0.45, 1.0))
 				_bau_da_ilhota(c + Vector3(0, 0, 3.0), LOOT_NINHO)
 			"segredo":
 				var n := _no(String(il["id"]), "segredo", c)
@@ -894,9 +897,9 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			for i in n_col:
 				var a := TAU * i / float(n_col)
 				Tripo.objeto(raiz, "nat_coluna", Vector3(0, rng.randf_range(2.2, 4.2), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * 6.5
-			Util.mesh(raiz, Util.cyl(1.6, 1.8, 0.25, 12), Color(0.3, 0.28, 0.33), Vector3(0, 0.12, 0))
-			var chama := Util.mesh(raiz, Util.cyl(0.0, 0.7, 1.4, 6), Color(0.6, 0.4, 1.0), Vector3(0, 0.95, 0), 3.0)
-			chama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# laje redonda de pedras (kit do Meshy) e o fogo de névoa pintado em cima
+			Tripo.objeto(raiz, "kit_disco_pedra", Vector3(3.6, 0, 3.6), rng.randf() * TAU)
+			Fx.fogo(raiz, Vector3(0, 0.3, 0), 1.5, false, 6.0, Color(0.6, 0.45, 1.0))
 			_luz(raiz, Color(0.65, 0.5, 1.0), 2.0, 11.0)
 			_estacas(raiz, rng, 2 + n_tam, 9.0, 11.0)
 		"brasa":
@@ -1071,8 +1074,11 @@ func _estacas(raiz: Node3D, rng: RandomNumberGenerator, n: int, de: float, ate: 
 		var no := Node3D.new()
 		raiz.add_child(no)
 		no.position = sp
-		Util.mesh(no, Util.cyl(0.06, 0.09, 1.8, 5), Color(0.3, 0.22, 0.15), Vector3(0, 0.9, 0))
-		Util.mesh(no, Util.sphere(0.22), Color(0.82, 0.8, 0.75), Vector3(0, 1.9, 0))
+		# estaca com crânio de chifres (kit do Meshy); uma em cada quatro é um totem pintado
+		if i % 4 == 3:
+			Tripo.peca(no, "acp_totem", 2.1, Vector3.ZERO, rng.randf() * TAU)
+		else:
+			Tripo.peca(no, "acp_estaca_cranio", 1.9, Vector3.ZERO, a + PI / 2.0)
 
 
 func _ossos(raiz: Node3D, rng: RandomNumberGenerator, n: int, de: float, ate: float) -> void:
@@ -1081,10 +1087,8 @@ func _ossos(raiz: Node3D, rng: RandomNumberGenerator, n: int, de: float, ate: fl
 		var no := Node3D.new()
 		raiz.add_child(no)
 		no.position = Vector3(cos(a), 0, sin(a)) * rng.randf_range(de, ate)
-		var osso := Util.mesh(no, Util.cyl(0.05, 0.05, rng.randf_range(0.5, 0.9), 5), Color(0.86, 0.83, 0.76), Vector3(0, 0.06, 0))
-		osso.rotation = Vector3(PI / 2.0, rng.randf() * TAU, 0)
-		if i % 3 == 0:
-			Util.mesh(no, Util.sphere(0.2), Color(0.86, 0.83, 0.76), Vector3(0.3, 0.15, 0))
+		# monte de ossos e terra (kit do Meshy)
+		Tripo.peca(no, "acp_ossos", rng.randf_range(0.3, 0.5), Vector3.ZERO, rng.randf() * TAU)
 
 
 func _pilar(id: String, i: int, pos: Vector3) -> Ponto:
@@ -1096,9 +1100,8 @@ func _pilar(id: String, i: int, pos: Vector3) -> Ponto:
 	var fogo := Node3D.new()
 	fogo.name = "Fogo"
 	n.add_child(fogo)
-	for k in 3:
-		var chama := Util.mesh(fogo, Util.cyl(0.0, 0.32 - 0.08 * k, 0.9 - 0.2 * k, 6), Color(1.0, 0.55 + 0.15 * k, 0.2), Vector3(0.1 * k - 0.1, 3.55 + 0.1 * k, 0.05 * k), 3.5)
-		chama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# chama pintada e animada no braseiro (antes eram três cones lisos)
+	Fx.fogo(fogo, Vector3(0, 3.45, 0), 1.0)
 	var luz := OmniLight3D.new()
 	luz.name = "Luz"
 	luz.light_color = Color(1.0, 0.55, 0.25)

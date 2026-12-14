@@ -80,10 +80,11 @@ func _ready() -> void:
 	# facho de névoa acesa sobre o colosso: dá para ver de longe onde ele está
 	# (começa acima da cabeça: em volta do corpo, o vermelho tingia o modelo inteiro)
 	var facho := Util.mesh(self, Util.cyl(0.8, 1.6, 70.0, 10), Color(1.0, 0.35, 0.2), Vector3(0, 35.0 + 2.2 * s, 0), 1.0)
-	var fm := facho.material_override as StandardMaterial3D
-	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.albedo_color.a = 0.18
+	# coluna macia que some nas pontas e se mexe como fumaça (scripts/facho.gdshader)
+	var fm := ShaderMaterial.new()
+	fm.shader = load("res://scripts/facho.gdshader")
+	facho.material_override = fm
+	facho.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# ponto fraco: uma brasa exposta nas costas (o modelo olha para -Z, então as costas ficam em +Z).
 	# Os colossos do Tripo trazem a brasa no próprio modelo (scripts/inimigo_tripo.gd).
 	if not _tripo():

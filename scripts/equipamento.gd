@@ -226,7 +226,7 @@ static func arma(p: Node3D, id: String) -> void:
 				mat.emission_enabled = true
 				mat.emission = Color.WHITE
 				mat.emission_texture = mat.albedo_texture
-				mat.emission_energy_multiplier = 0.12
+				mat.emission_energy_multiplier = 0.05
 		if BRILHO_TRIPO.has(id):
 			var cor: Color = BRILHO_TRIPO[id]
 			# a cabeça da arma fica no último quarto do comprimento

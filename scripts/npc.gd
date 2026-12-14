@@ -161,8 +161,7 @@ func _ready() -> void:
 			placa = Util.sign_label(self, "Dona Fia  (E)", Vector3(0, 3.0, 0))
 		"quim":
 			Tripo.personagem(visual, "npc_quim", 1.85)
-			Util.mesh(visual, Util.cyl(0.25, 0.25, 0.12, 12), Color(0.45, 0.45, 0.5), Vector3(0.6, 1.0, 0), 0.0).rotation.z = PI / 2.0  # roldana
-			Util.mesh(visual, Util.box(Vector3(0.08, 0.08, 0.7)), Color(0.55, 0.4, 0.25), Vector3(-0.42, 0.9, 0))  # chave
+			# roldana e cordas já vêm no modelo do Meshy
 			placa = Util.sign_label(self, "Quim  (E)", Vector3(0, 2.4, 0))
 		"tito":
 			Tripo.personagem(visual, "npc_tito", 1.6)
@@ -177,8 +176,8 @@ func _ready() -> void:
 			Util.mesh(visual, Util.sphere(0.12), Color(0.5, 0.85, 0.5), Vector3(-0.8, 0.4, 0.2), 1.2)
 			placa = Util.sign_label(self, "Bia  (E)", Vector3(0, 2.3, 0))
 		"pipa":
-			Tripo.personagem(visual, "npc_pipa", 1.35)  # modelo do Tripo sem esqueleto: fica parada
-			# a vara com lanterna fica fincada do lado dela (sem esqueleto, ela não segura)
+			Tripo.personagem(visual, "npc_pipa", 1.45)  # modelo do Meshy com esqueleto
+			# a vara com lanterna fica fincada do lado dela
 			Tripo.peca(visual, "arm_vara_pipa", 1.7, Vector3(0.55, 0, 0.1), 0.4)
 			Util.sign_label(self, "Pipa Faísca, aprendiz  (E)", Vector3(0, 2.1, 0))
 		"voz":

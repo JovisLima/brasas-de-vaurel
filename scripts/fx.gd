@@ -382,6 +382,7 @@ func float_text(pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.6)) -
 	l.font_size = 40
 	l.outline_size = 10
 	l.pixel_size = 0.01
+	load("res://scripts/tema.gd").vestir_label3d(l, false)
 	root.add_child(l)
 	# textos que nascem juntos no mesmo lugar sobem em fila, um acima do outro (antes se embolavam)
 	var agora := Time.get_ticks_msec() / 1000.0
@@ -414,8 +415,9 @@ func numero(pos: Vector3, valor: float, forte: bool = false) -> void:
 	l.no_depth_test = true
 	l.font_size = 52 if forte else 36
 	l.outline_size = 12
-	l.outline_modulate = Color(0.25, 0.08, 0.02)
 	l.pixel_size = 0.01
+	l.font = load("res://scripts/tema.gd").fonte(true, 700)
+	l.outline_modulate = Color(0.25, 0.08, 0.02)
 	root.add_child(l)
 	var lado := randf_range(-0.6, 0.6)
 	l.global_position = pos + Vector3(lado, 1.6, 0)

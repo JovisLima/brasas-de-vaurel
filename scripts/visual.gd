@@ -115,9 +115,13 @@ void fragment() {
 	return _contorno
 
 
+const CONTORNO_LIGADO := false
+
+
 ## Põe o contorno num personagem ou monstro (um material só para todos, a espessura é em metros).
 static func contornar(n: Node) -> void:
-	if not ligado:
+	# estilo pictórico: sem contorno de desenho animado (a função fica para quem quiser religar)
+	if not ligado or not CONTORNO_LIGADO:
 		return
 	if n is MeshInstance3D:
 		var mi := n as MeshInstance3D

@@ -340,7 +340,8 @@ func _realcar_modelo() -> void:
 	var cor_x: Color = Game.OFICIOS[oficio]["cor"] if Game.OFICIOS.has(oficio) else Color(1, 0.6, 0.25)
 	cor_x.a = 0.42
 	# o rosto do personagem criado tem mais detalhe: contorno grosso aparece dentro dos olhos
-	Util.realcar(modelo, Color(0.05, 0.03, 0.03), 0.006 if modelo.has_meta("personagem") else 0.018, cor_x)
+	# sem contorno escuro (estilo pictórico); só a silhueta quando algo tampa o personagem
+	Util.realcar(modelo, Color(0, 0, 0, 0), 0.0, cor_x)
 
 
 ## O personagem é do Tripo (textura própria, sem troca de pele).
