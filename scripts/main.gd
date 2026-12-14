@@ -101,7 +101,11 @@ func _ready() -> void:
 	add_child(hud)
 	menu = MenuScript.new()
 	add_child(menu)
-	_open_altar(player, true)
+	if Game.skip_title:
+		Game.skip_title = false
+		_open_altar(player, true)
+	else:
+		_open_title()
 
 
 # ---------------------------------------------------------------- mundo
@@ -330,7 +334,7 @@ func _process(delta: float) -> void:
 	_update_camera(delta)
 	_update_lighting(delta)
 	if Input.is_action_just_pressed("restart"):
-		get_tree().reload_current_scene()
+		_restart()
 		return
 	if state != "playing":
 		return
@@ -572,6 +576,7 @@ func _open_altar(who, first_time: bool = false) -> void:
 
 
 func _choose_oficio(who, id: String, first_time: bool) -> void:
+	hud.visible = true
 	who.oficio = id
 	who.skill_cd = 0.0
 	who.apply_loadout(first_time)
@@ -653,3 +658,72 @@ func _update_hud() -> void:
 		hud.set_boss("Carapaçu  %d / %d" % [int(colossus.health), int(colossus.max_health)])
 	else:
 		hud.set_boss("")
+
+
+# ---------------------------------------------------------------- menu principal, pausa e opções
+
+func _restart() -> void:
+	Game.skip_title = true
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and not menu.is_open and not menu.just_closed() and state == "playing":
+		get_viewport().set_input_as_handled()
+		_open_pause()
+
+
+func _open_title() -> void:
+	hud.visible = false
+	var options: Array = [
+		_opt("Novo jogo", true, _open_altar.bind(player, true)),
+		_opt("Opções", true, _open_options.bind(_open_title)),
+		_opt("Sair", true, get_tree().quit),
+	]
+	menu.open("Brasas de Vaurel", "Proteja o Sino-Brasa. Colete, forje e sobreviva às noites até derrubar o Carapaçu.", options, false)
+
+
+func _open_pause() -> void:
+	var options: Array = [
+		_opt("Continuar", true, Callable()),
+		_opt("Opções", true, _open_options.bind(_open_pause)),
+		_opt("Reiniciar a partida", true, _restart),
+		_opt("Voltar ao menu principal", true, _to_title),
+		_opt("Sair do jogo", true, get_tree().quit),
+	]
+	menu.open("Pausa", "Dia %d. O jogo está parado." % day, options)
+
+
+func _to_title() -> void:
+	Game.skip_title = false
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+func _open_options(back: Callable) -> void:
+	var s: Dictionary = Game.settings
+	var options: Array = [
+		_opt("Volume: %d%%" % int(s["volume"]), true, _change_setting.bind("volume", back)),
+		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
+		_opt("Tremor de câmera: %s" % ("sim" if s["tremor"] else "não"), true, _change_setting.bind("tremor", back)),
+		_opt("Voltar", true, back),
+	]
+	menu.open("Opções", "Enter muda a opção selecionada.", options, false)
+
+
+func _change_setting(key: String, back: Callable) -> void:
+	var s: Dictionary = Game.settings
+	match key:
+		"volume":
+			s["volume"] = (int(s["volume"]) + 20) % 120
+		_:
+			s[key] = not bool(s[key])
+	Game.apply_settings()
+	Game.save_settings()
+	Fx.play("bau")
+	_open_options(back)
+	# mantém o foco no botão que acabou de ser usado
+	var idx := ["volume", "tela_cheia", "tremor"].find(key)
+	var btn: Button = menu.list.get_child(idx)
+	btn.call_deferred("grab_focus")

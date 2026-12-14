@@ -236,6 +236,8 @@ func float_text(pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.6)) -
 
 ## Tremor de câmera: 0.2 leve, 0.5 forte, 1.0 máximo.
 func shake(amount: float) -> void:
+	if not bool(Game.settings["tremor"]):
+		return
 	trauma = minf(1.0, trauma + amount)
 
 
