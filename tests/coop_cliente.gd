@@ -104,10 +104,13 @@ func _run() -> void:
 				p.global_position = e.global_position - p.facing * 1.4 + Vector3(0, 0.3, 0)
 				await wait(0.3)
 		p.attack_cd = 0.0
-		p._attack()
+		p._attack(tentativas % 2 == 1)  # alterna golpe normal e carregado
 		await wait(0.5)
 		tentativas += 1
 	check(not main.inimigos_rede.has(alvo_id), "atacar derruba o Enfumado (%d golpes)" % tentativas)
+	p.dash_cd = 0.0
+	p.rolar(Vector3.FORWARD)
+	check(p.dash_left > 0.0, "convidado rola")
 	# compra com o Ivo, na forja
 	p.global_position = main.forge.global_position + Vector3(0, 0.5, 2.0)
 	await wait(0.8)
@@ -124,6 +127,14 @@ func _run() -> void:
 	await _foto("coop_convidado")
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
 	check(await ate(func(): return main.evento == "calmaria", 10.0), "evento aleatório chega do anfitrião")
+	check(await ate(func(): return is_equal_approx(main.raio_nevoa, 180.0), 10.0), "névoa que sobe chega ao convidado")
+	check(await ate(func(): return main.dificuldade == "sino_rachado", 10.0), "dificuldade chega ao convidado")
+	check(await ate(func(): return main.caravana.a_caminho() and main.tobias.visible and Vector2(main.tobias.global_position.x, main.tobias.global_position.z).length() > 60.0, 10.0), "escolta da Caravana aparece no convidado")
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Bênção do Sino", 15.0), "votação de bênção chega ao convidado")
+	var botoes: Array = main.menu.list.get_children().filter(func(b): return b is Button)
+	if botoes.size() > 1:
+		botoes[1].pressed.emit()
+	check(await ate(func(): return main.bencaos.size() == 1, 15.0), "bênção escolhida chega ao convidado")
 	print("")
 	Rede.sair()
 	if failures.is_empty():
