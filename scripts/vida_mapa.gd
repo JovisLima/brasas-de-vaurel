@@ -5,12 +5,18 @@ extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const ChaoScript = preload("res://scripts/chao.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 
 var main
 var _vaga_lumes: Array = []
 var _bandos: Array = []
 var _t := 0.0
 var _nuvens: Array = []
+## Brasas e faíscas levadas pelo vento no Campo de Cinzas (pedido de 12/12): uma nuvem de partículas
+## que acompanha o jogador enquanto ele está lá (as partículas ficam no mundo, não andam com ele).
+var _brasas: CPUParticles3D
+var _brasas_fagulhas: CPUParticles3D
+var _cinzas: Array = []
 
 
 func montar() -> void:
@@ -36,6 +42,10 @@ func montar() -> void:
 				_neve(c, float(r["raio"]) + 30.0)
 			"salinas":
 				_bando(c + Vector3(0, 26, 0), 34.0, 4)
+			"cinzas":
+				_cinzas.append([c, float(r["raio"]) + 26.0])
+	if not _cinzas.is_empty():
+		_montar_brasas()
 	_bando(Vector3(0, 40, 0), 55.0, 7)
 	_nuvens_do_vao()
 	for l in main.lagos:
@@ -44,6 +54,7 @@ func montar() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_seguir_brasas()
 	for nv in _nuvens:
 		var mi: MeshInstance3D = nv["no"]
 		var f: float = nv["fase"]
@@ -69,6 +80,15 @@ func _process(delta: float) -> void:
 func _vulcao(centro: Vector3) -> void:
 	var topo := centro
 	topo.y = main.altura(centro)
+	# o vulcão do usuário (volcano.fbx) veste o cone do relevo: 130 m de largo, ~50 m de alto como o cone
+	var pe := centro - Vector3(centro.x, 0, centro.z).normalized() * 66.0
+	var casca := Node3D.new()
+	casca.name = "VulcaoModelo"
+	add_child(casca)
+	casca.global_position = Vector3(centro.x, main.altura(pe) - 2.0, centro.z)
+	var v := Tripo.objeto(casca, "pai_vulcao", Vector3(130.0, 0, 130.0), 0.0)
+	var alto_modelo := float(v.get_meta("altura"))
+	topo.y = maxf(topo.y, casca.global_position.y + alto_modelo * 0.86)
 	# lago de lava na cratera
 	var lava := MeshInstance3D.new()
 	lava.mesh = Util.cyl(8.0, 8.0, 0.2, 28)
@@ -269,6 +289,65 @@ func _folhas(centro: Vector3, raio: float, cor: Color) -> void:
 	p.color_ramp = ramp
 	add_child(p)
 	p.global_position = centro + Vector3(0, main.altura(centro) + 5.0, 0)
+
+
+func _montar_brasas() -> void:
+	_brasas = _nuvem_brasas(70, 0.09, 4.5, Color(1.0, 0.55, 0.15), 3.2)
+	_brasas_fagulhas = _nuvem_brasas(40, 0.045, 2.2, Color(1.0, 0.85, 0.45), 6.0)
+
+
+## Partículas acesas (sem luz própria: só emissão, para não pesar) subindo e indo com o vento.
+func _nuvem_brasas(qtd: int, tam: float, vida: float, cor: Color, energia: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = qtd
+	p.lifetime = vida
+	p.local_coords = false
+	p.emitting = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(22.0, 1.5, 16.0)
+	p.direction = Vector3(1.0, 0.45, 0.35)
+	p.spread = 25.0
+	p.initial_velocity_min = 1.6
+	p.initial_velocity_max = 3.6
+	p.gravity = Vector3(0.6, 0.35, 0.15)  # o vento quente leva para o lado e para cima
+	p.damping_min = 0.2
+	p.damping_max = 0.6
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.3
+	var q := QuadMesh.new()
+	q.size = Vector2(tam, tam)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(cor.r * energia * 0.4, cor.g * energia * 0.4, cor.b * energia * 0.4)
+	q.material = m
+	p.mesh = q
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1, 0.9, 0.6, 0))
+	ramp.add_point(0.1, Color(1, 0.85, 0.5, 1))
+	ramp.add_point(0.7, Color(1, 0.45, 0.15, 0.9))
+	ramp.set_color(ramp.get_point_count() - 1, Color(0.6, 0.15, 0.05, 0))
+	p.color_ramp = ramp
+	add_child(p)
+	return p
+
+
+func _seguir_brasas() -> void:
+	if _brasas == null or main.player == null or not is_instance_valid(main.player):
+		return
+	var pos: Vector3 = main.player.global_position
+	var dentro := false
+	for c in _cinzas:
+		if Util.flat_dist(pos, c[0]) < float(c[1]):
+			dentro = true
+			break
+	for p in [_brasas, _brasas_fagulhas]:
+		p.emitting = dentro
+		if dentro:
+			p.global_position = pos + Vector3(-6.0, 0.6, -3.0)
 
 
 func _neve(centro: Vector3, raio: float) -> void:
