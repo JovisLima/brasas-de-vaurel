@@ -133,9 +133,15 @@ func _run() -> void:
 	p.dash_cd = 0.0
 	p.rolar(Vector3.FORWARD)
 	check(p.dash_left > 0.0, "convidado rola")
-	# compra com o Ivo, na forja
+	# compra com o Ivo, na forja (espera a cambalhota acabar: em máquina lenta ela seguia depois do teleporte
+	# e levava o convidado para perto do sino, que ganhava da forja)
+	await ate(func(): return p.dash_left <= 0.0, 5.0)
+	p.velocity = Vector3.ZERO
 	p.global_position = main.forge.global_position + Vector3(0, 0.5, 2.0)
 	await wait(0.8)
+	if Vector2(p.global_position.x - main.forge.global_position.x, p.global_position.z - main.forge.global_position.z).length() > 2.6:
+		p.global_position = main.forge.global_position + Vector3(0, 0.5, 2.0)
+		await wait(0.3)
 	p._interagir()
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Ivo"), 30.0), "menu do Ivo chega do anfitrião")
 	check(apertar("Machado de Pedra"), "comprar Machado de Pedra")
