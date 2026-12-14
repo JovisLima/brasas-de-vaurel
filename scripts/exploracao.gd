@@ -1,0 +1,935 @@
+## Exploração das cinco terras (main.TERRAS). Em cada terra, sorteados a cada partida (a mesma semente
+## do mundo, então o convidado vê tudo no mesmo lugar):
+## - 3 Pilares de Brasa: acesos com brasa, cada um marca no minimapa a região de uma peça do artefato;
+##   com os três acesos, o minimapa mostra também o Portal do Guardião.
+## - 3 peças do artefato da terra (uma delas guardada no acampamento grande).
+## - O Portal do Guardião, com um mecanismo de 3 encaixes. Com as 3 peças encaixadas o portal abre
+##   e leva à Arena, onde o chefe da terra espera (o colosso daquele bioma acordado mais cedo; na Terra
+##   do Sino, a Sentinela do Sino Velho). Vencer na Arena dá a relíquia antes da hora e deixa o
+##   colosso mais fraco quando ele subir à noite.
+## - 3 acampamentos de monstros (pequeno, médio e grande), que voltam a cada amanhecer.
+## O estado fica em Game.unlocks ("pilar:<terra>:<i>", "peca:<terra>:<i>", "encaixe:<terra>:<i>",
+## "arena:<terra>"), que já vai no salvamento e na rede. Quem decide é o anfitrião (ou o jogo solo).
+extends Node
+
+const Util = preload("res://scripts/util.gd")
+const Modelos = preload("res://scripts/modelos.gd")
+const RelevoScript = preload("res://scripts/relevo.gd")
+const BossScript = preload("res://scripts/boss.gd")
+const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
+
+const ARTEFATOS := {
+	"sino": {"nome": "Coroa do Sino Velho", "do": "da Coroa do Sino Velho", "peca": "Lasca da Coroa", "cor": Color(1.0, 0.8, 0.4)},
+	"bosque": {"nome": "Coração de Eco", "do": "do Coração de Eco", "peca": "Lasca de Eco", "cor": Color(0.8, 0.6, 1.0)},
+	"cinzas": {"nome": "Tear de Brasa", "do": "do Tear de Brasa", "peca": "Fuso de Brasa", "cor": Color(1.0, 0.5, 0.2)},
+	"gelo": {"nome": "Concha Estelar", "do": "da Concha Estelar", "peca": "Escama Estelar", "cor": Color(0.6, 0.85, 1.0)},
+	"charco": {"nome": "Cálice do Lodo", "do": "do Cálice do Lodo", "peca": "Caco do Cálice", "cor": Color(0.6, 0.85, 0.4)},
+}
+const CUSTO_PILAR := {"brasa": 2}
+## Guardas de cada tamanho de acampamento.
+const ACAMPAMENTOS := {
+	"pequeno": ["enfumado", "rastejante"],
+	"medio": ["enfumado", "cuspidor", "bruto", "rastejante"],
+	"grande": ["bruto", "cuspidor", "cuspidor", "enfumado", "rastejante", "bruto_elite"],
+}
+## Animais selvagens de cada terra: [tipo, quantos no bando]. Voltam a cada amanhecer, como os acampamentos.
+const FAUNA := {
+	"sino": [["carneiro", 3], ["carneiro", 3], ["potro", 2]],
+	"bosque": [["javali", 2], ["javali", 2], ["lobo", 3]],
+	"cinzas": [["urso_cinza", 1], ["urso_cinza", 1]],
+	"gelo": [["lhama", 3], ["lhama", 3], ["lobo", 3]],
+	"charco": [["javali", 2]],
+}
+## As Arenas ficam bem abaixo do mar de névoa, uma ao lado da outra (ninguém chega andando).
+const ARENA_Y := -150.0
+const ARENA_RAIO := 20.0
+## O chefe da Arena tem esta fração da vida do colosso.
+const VIDA_ARENA := 0.75
+## Vencido na Arena, o colosso sobe à noite com esta fração da vida.
+const ENFRAQUECIDO := 0.7
+## Segundos sem ninguém na Arena até o chefe voltar a dormir (e a luta recomeçar do zero).
+const ESQUECE := 15.0
+## Pedaço do minimapa que a pista de um pilar marca (raio em metros).
+const PISTA_RAIO := 22.0
+const RECOMPENSA_SINO := {"brasa": 20, "sal": 10}
+## Ilhotas (relevo.ilhotas, de bote): o baú do náufrago, o ninho (guardas e um baú) e o santuário
+## (uma Bênção do Sino de graça, uma vez por temporada: "segredo:<ilhota>" em Game.unlocks).
+const LOOT_NAUFRAGO := {"brasa": Vector2i(10, 16), "sal": Vector2i(5, 9), "pedra": Vector2i(6, 10), "madeira": Vector2i(6, 10)}
+const LOOT_NINHO := {"brasa": Vector2i(12, 20), "sal": Vector2i(3, 6)}
+const GUARDAS_NINHO := ["bruto", "cuspidor", "cuspidor", "rastejante", "enfumado", "bruto_elite"]
+
+var main
+## Por terra: {"nome", "chefe", "pilares": [Ponto], "pecas": [Ponto], "pistas": [Vector3],
+##   "portal": Ponto, "encaixes": [Node3D], "arena": Vector3, "saida": Ponto, "acampamentos": [{"pos", "tamanho"}]}
+var terras := {}
+## Ilhotas montadas: [{"id", "tipo", "nome", "centro", "no"}].
+var ilhotas: Array = []
+## Chefe vivo em cada Arena (só no anfitrião).
+var chefes := {}
+var _vazia := {}
+var _estado := ""
+var _t := 0.0
+
+
+class Ponto extends Node3D:
+	var hit_radius := 1.6
+
+
+func montar() -> void:
+	var k := 0
+	for t in main.TERRAS:
+		var id := String(t["id"])
+		var terra: Dictionary = {}
+		for rt in main.relevo.terras:
+			if rt["id"] == id:
+				terra = rt
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash("%d:%s" % [main.semente, id])
+		var d := {"nome": t["nome"], "chefe": t["chefe"], "pilares": [], "pecas": [], "pistas": [], "encaixes": [], "acampamentos": []}
+		terras[id] = d
+		var usados: Array = []
+		# acampamentos primeiro (o grande guarda uma das peças)
+		for tam in ["grande", "medio", "pequeno"]:
+			var pos := _sortear(terra, rng, usados, 40.0)
+			if pos != Vector3.INF:
+				d["acampamentos"].append({"pos": pos, "tamanho": tam})
+				_montar_acampamento(id, pos, tam, rng)
+		for i in 3:
+			var pos: Vector3
+			if i == 0 and not d["acampamentos"].is_empty():
+				# junto do acampamento grande, do lado longe da trilha e da água
+				var c: Vector3 = d["acampamentos"][0]["pos"]
+				pos = Vector3.INF
+				var a0 := rng.randf() * TAU
+				for j in 8:
+					var a := a0 + TAU * j / 8.0
+					var q := c + Vector3(cos(a), 0, sin(a)) * 4.0
+					if main.dist_trilha(q) >= 8.0 and main.relevo.dist_costa(q) < -10.0 and main.relevo.inclinacao(q) < 0.3:
+						pos = q
+						break
+				if pos == Vector3.INF:
+					pos = _sortear(terra, rng, usados, 46.0)
+			else:
+				pos = _sortear(terra, rng, usados, 46.0)
+			if pos == Vector3.INF:
+				continue
+			d["pecas"].append(_peca(id, i, pos))
+			var a := rng.randf() * TAU
+			d["pistas"].append(pos + Vector3(cos(a), 0, sin(a)) * rng.randf_range(4.0, PISTA_RAIO * 0.6))
+		for i in 3:
+			var pos := _sortear(terra, rng, usados, 46.0)
+			if pos != Vector3.INF:
+				d["pilares"].append(_pilar(id, i, pos))
+		var pp := _sortear(terra, rng, usados, 46.0)
+		if pp != Vector3.INF:
+			d["portal"] = _portal(id, pp)
+		d["fauna"] = []
+		for f in FAUNA.get(id, []):
+			var fp := _sortear(terra, rng, usados, 18.0)
+			if fp != Vector3.INF:
+				d["fauna"].append({"pos": fp, "tipo": f[0], "n": int(f[1])})
+		d["arena"] = Vector3(-240.0 + 120.0 * k, ARENA_Y, 140.0)
+		_montar_arena(id, d)
+		k += 1
+	_montar_ilhotas()
+	_atualizar()
+
+
+## Um ponto bom dentro da terra: chão firme, longe da água, das trilhas, das rampas, das regiões
+## (acampamento e baú do meio) e dos outros pontos já sorteados. Vector3.INF se não achar.
+func _sortear(terra: Dictionary, rng: RandomNumberGenerator, usados: Array, dist_min: float) -> Vector3:
+	# bem espalhados (achar tudo leva a percorrer a terra); se não couber, aperta aos poucos
+	for f in [1.0, 0.75, 0.5, 0.3]:
+		var p := _sortear_uma(terra, rng, usados, dist_min * f)
+		if p != Vector3.INF:
+			return p
+	return Vector3.INF
+
+
+func _sortear_uma(terra: Dictionary, rng: RandomNumberGenerator, usados: Array, dist_min: float) -> Vector3:
+	var formas: Array = terra["formas"]
+	var ocupados: Array = main.travessia.pontos_ocupados() + main.ruinas.pontos_ocupados()
+	for tentativa in 600:
+		var f: Array = formas[rng.randi() % formas.size()]
+		var u := rng.randf()
+		var base: Vector3 = (f[0] as Vector3).lerp(f[1], u)
+		var raio: float = lerpf(float(f[2]), float(f[3]), u)
+		var a := rng.randf() * TAU
+		var p := base + Vector3(cos(a), 0, sin(a)) * sqrt(rng.randf()) * raio
+		p.y = 0.0
+		if main.relevo.dist_terra(p, terra) > -14.0:
+			continue
+		if Vector2(p.x, p.z).length() < 70.0 or Vector2(p.x, p.z).length() > main.MAPA_RAIO - 20.0:
+			continue
+		if main.altura(p) < RelevoScript.MAR_NIVEL + 2.0 or main.relevo.inclinacao(p) > 0.22:
+			continue
+		if main.dist_trilha(p) < 8.0 or main.em_lago(p, 5.0):
+			continue
+		var ok := true
+		for r in main.regioes:
+			if Util.flat_dist(p, r["centro"]) < float(r["raio"]) * 0.8:
+				ok = false
+		for rp in main.relevo.rampas:
+			if Util.flat_dist(p, rp["pe"]) < 16.0:
+				ok = false
+		for o in ocupados:
+			if Util.flat_dist(p, o) < 14.0:
+				ok = false
+		for o in usados:
+			if Util.flat_dist(p, o) < dist_min:
+				ok = false
+		if not ok:
+			continue
+		usados.append(p)
+		return p
+	return Vector3.INF
+
+
+## Lugares que o cenário e os recursos não podem cobrir.
+func pontos_ocupados() -> Array:
+	var r: Array = []
+	for id in terras:
+		var d: Dictionary = terras[id]
+		for n in d["pilares"] + d["pecas"]:
+			r.append(n.global_position)
+		if d.has("portal"):
+			r.append(d["portal"].global_position)
+		for c in d["acampamentos"]:
+			r.append(c["pos"])
+	for il in ilhotas:
+		r.append(il["centro"])
+	return r
+
+
+## Está numa das Arenas (debaixo do mapa)?
+func na_arena(pos: Vector3) -> bool:
+	if pos.y > ARENA_Y + 50.0:
+		return false
+	for id in terras:
+		if terras[id].has("arena") and Util.flat_dist(pos, terras[id]["arena"]) < ARENA_RAIO + 12.0:
+			return true
+	return false
+
+
+func estacoes() -> Array:
+	var r: Array = []
+	for id in terras:
+		var d: Dictionary = terras[id]
+		for n in d["pilares"]:
+			r.append(n)
+		for n in d["pecas"]:
+			if not peca_achada(id, int(n.get_meta("i"))):
+				r.append(n)
+		if d.has("portal"):
+			r.append(d["portal"])
+			r.append(d["saida"])
+	for il in ilhotas:
+		if il["tipo"] == "segredo":
+			r.append(il["no"])
+	return r
+
+
+func eh_estacao(n) -> bool:
+	return n != null and n.has_meta("explora")
+
+
+func pilar_aceso(id: String, i: int) -> bool:
+	return Game.unlocks.has("pilar:%s:%d" % [id, i])
+
+
+func peca_achada(id: String, i: int) -> bool:
+	return Game.unlocks.has("peca:%s:%d" % [id, i])
+
+
+func encaixada(id: String, i: int) -> bool:
+	return Game.unlocks.has("encaixe:%s:%d" % [id, i])
+
+
+func portal_aberto(id: String) -> bool:
+	for i in 3:
+		if not encaixada(id, i):
+			return false
+	return true
+
+
+func arena_vencida(id: String) -> bool:
+	return Game.unlocks.has("arena:" + id)
+
+
+## O colosso deste tipo já foi vencido numa Arena (sobe mais fraco à noite)?
+func chefe_vencido(kind: String) -> bool:
+	for id in terras:
+		if terras[id]["chefe"] == kind and arena_vencida(id):
+			return true
+	return false
+
+
+func pecas_na_mao(id: String) -> int:
+	var n := 0
+	for i in 3:
+		if peca_achada(id, i) and not encaixada(id, i):
+			n += 1
+	return n
+
+
+func pilares_acesos(id: String) -> int:
+	var n := 0
+	for i in 3:
+		if pilar_aceso(id, i):
+			n += 1
+	return n
+
+
+func texto_prompt(n) -> String:
+	var id := String(n.get_meta("terra"))
+	if n.get_meta("explora") == "segredo":
+		return "Santuário Afogado (já respondeu)" if Game.unlocks.has("segredo:" + id) else "E: tocar o sininho do Santuário Afogado"
+
+	var art: Dictionary = ARTEFATOS[id]
+	match String(n.get_meta("explora")):
+		"pilar":
+			return "Pilar de Brasa aceso" if pilar_aceso(id, int(n.get_meta("i"))) else "E: acender o Pilar de Brasa (%s)" % Game.cost_str(CUSTO_PILAR)
+		"peca":
+			return "E: pegar %s" % art["peca"]
+		"portal":
+			if arena_vencida(id):
+				return "Portal do Guardião (o guardião já caiu)"
+			if portal_aberto(id):
+				return "E: entrar na Arena (%s)" % terras[id]["nome"]
+			if pecas_na_mao(id) > 0:
+				return "E: encaixar %d peça(s) %s" % [pecas_na_mao(id), art["do"]]
+			return "Portal do Guardião: faltam peças %s" % art["do"]
+		"saida":
+			return "E: sair da Arena"
+	return ""
+
+
+func interagir(who, n) -> void:
+	var id := String(n.get_meta("terra"))
+	if n.get_meta("explora") == "segredo":
+		_santuario(id)
+		return
+	var d: Dictionary = terras[id]
+	var art: Dictionary = ARTEFATOS[id]
+	match String(n.get_meta("explora")):
+		"pilar":
+			var i := int(n.get_meta("i"))
+			if pilar_aceso(id, i):
+				main.menu.open("Pilar de Brasa", "O pilar arde. %s" % _texto_pistas(id), [main._opt("Fechar", true, Callable())])
+				return
+			main.menu.open("Pilar de Brasa", "Um pilar antigo de %s, com um braseiro apagado no alto.\nAceso, ele mostra no mapa onde procurar uma peça %s. Com os três acesos, mostra também o Portal do Guardião.\nCusta %s." % [d["nome"], art["do"], Game.cost_str(CUSTO_PILAR)], [
+				main._opt("Acender o pilar", Game.can_pay(CUSTO_PILAR), acender.bind(id, i), Color(1.0, 0.6, 0.3)),
+				main._opt("Agora não", true, Callable()),
+			])
+		"peca":
+			pegar(id, int(n.get_meta("i")))
+		"portal":
+			if arena_vencida(id):
+				main.menu.open("Portal do Guardião", "%s está completo e o guardião (%s) já caiu." % [art["nome"], d["nome"]], [main._opt("Fechar", true, Callable())])
+				return
+			if portal_aberto(id):
+				main.menu.open("Portal do Guardião", "%s brilha inteiro no mecanismo. Do outro lado, o guardião (%s) espera: %s.\nQuem entrar luta com ele na Arena." % [art["nome"], d["nome"], _nome_chefe(id)], [
+					main._opt("Entrar na Arena", true, entrar.bind(who, id), Color(1.0, 0.7, 0.4)),
+					main._opt("Ainda não", true, Callable()),
+				])
+				return
+			var tem := 0
+			for i in 3:
+				if encaixada(id, i):
+					tem += 1
+			if pecas_na_mao(id) > 0:
+				main.menu.open("Portal do Guardião", "Um arco de pedra com três encaixes vazios. As peças %s que o grupo achou cabem neles (%d de 3 encaixadas)." % [art["do"], tem], [
+					main._opt("Encaixar as peças", true, encaixar.bind(id), art["cor"]),
+					main._opt("Agora não", true, Callable()),
+				])
+				return
+			main.menu.open("Portal do Guardião", "Um arco de pedra com três encaixes (%d de 3 com peça). Faltam peças %s, espalhadas por %s.\nOs Pilares de Brasa mostram onde procurar (%d de 3 acesos)." % [tem, art["do"], d["nome"], pilares_acesos(id)], [main._opt("Entendi", true, Callable())])
+		"saida":
+			sair(who, id)
+
+
+## Santuário Afogado: um sininho velho entre pedras. Tocado, o Sino-Brasa responde com uma bênção
+## que o grupo ainda não tem (uma vez por ilhota e por temporada).
+func _santuario(id: String) -> void:
+	if Game.unlocks.has("segredo:" + id):
+		main.menu.open("Santuário Afogado", "O sininho está mudo. Ele já respondeu nesta temporada.", [main._opt("Fechar", true, Callable())])
+		return
+	var livres: Array = []
+	for b in Game.BENCAOS:
+		if not main.tem_bencao(b):
+			livres.append(b)
+	Game.unlocks["segredo:" + id] = true
+	Fx.play("sino", 4.0, 0.0)
+	if livres.is_empty():
+		Game.add("brasa", 20)
+		main.aviso_para_todos("O sininho do santuário tocou: o Sino-Brasa já tinha todas as bênçãos e mandou 20 brasas.", true)
+	else:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash("%d:%s:bencao" % [main.semente, id])
+		main.receber_bencao(String(livres[rng.randi() % livres.size()]))
+	_atualizar()
+
+
+func _texto_pistas(id: String) -> String:
+	var n := pilares_acesos(id)
+	if n >= 3:
+		return "Os três pilares ardem: o minimapa mostra onde estão as peças e o Portal do Guardião."
+	return "O minimapa marca onde procurar %d peça(s). Acenda os três para achar o Portal do Guardião." % n
+
+
+func _nome_chefe(id: String) -> String:
+	return BossScript.NAMES.get(terras[id]["chefe"], "o guardião")
+
+
+func acender(id: String, i: int) -> void:
+	if pilar_aceso(id, i) or not Game.pay_cost(CUSTO_PILAR):
+		return
+	Game.unlocks["pilar:%s:%d" % [id, i]] = true
+	Fx.play("forja")
+	var n: Node3D = terras[id]["pilares"][i]
+	Fx.burst(n.global_position + Vector3(0, 3.5, 0), Color(1.0, 0.6, 0.25), 24, 4.0, 0.15, 0.8)
+	var txt := "Um Pilar de Brasa de %s acendeu (%d de 3): o minimapa marca onde procurar uma peça %s." % [terras[id]["nome"], pilares_acesos(id), ARTEFATOS[id]["do"]]
+	if pilares_acesos(id) >= 3:
+		txt = "Os três Pilares de Brasa de %s ardem! O minimapa mostra o Portal do Guardião, a %s da vila." % [terras[id]["nome"], main.rumo(Vector3.ZERO, terras[id]["portal"].global_position)]
+	main.aviso_para_todos(txt, pilares_acesos(id) >= 3)
+	_atualizar()
+
+
+func pegar(id: String, i: int) -> void:
+	if peca_achada(id, i):
+		return
+	Game.unlocks["peca:%s:%d" % [id, i]] = true
+	var n: Node3D = terras[id]["pecas"][i]
+	Fx.play("bau")
+	Fx.burst(n.global_position + Vector3(0, 1.0, 0), ARTEFATOS[id]["cor"], 20, 3.5, 0.12, 0.7)
+	var achadas := 0
+	for k in 3:
+		if peca_achada(id, k):
+			achadas += 1
+	main.aviso_para_todos("%s encontrada (%d de 3)! Leve ao Portal do Guardião (%s)." % [ARTEFATOS[id]["peca"], achadas, terras[id]["nome"]], achadas >= 3)
+	_atualizar()
+
+
+func encaixar(id: String) -> void:
+	var n := 0
+	for i in 3:
+		if peca_achada(id, i) and not encaixada(id, i):
+			Game.unlocks["encaixe:%s:%d" % [id, i]] = true
+			n += 1
+	if n == 0:
+		return
+	var portal: Node3D = terras[id]["portal"]
+	Fx.play("construir")
+	Fx.burst(portal.global_position + Vector3(0, 1.0, 2.0), ARTEFATOS[id]["cor"], 16, 3.0, 0.12, 0.6)
+	if portal_aberto(id):
+		Fx.play("sino", 0.0, 0.0)
+		Fx.shake(0.4)
+		main.aviso_para_todos("%s está completo! O Portal do Guardião (%s) se abriu: %s espera na Arena." % [ARTEFATOS[id]["nome"], terras[id]["nome"], _nome_chefe(id)], true)
+	else:
+		main.aviso_para_todos("Peça encaixada no Portal do Guardião (%s)." % terras[id]["nome"], false)
+	_atualizar()
+
+
+func entrar(who, id: String) -> void:
+	if not portal_aberto(id) or arena_vencida(id):
+		return
+	var d: Dictionary = terras[id]
+	Fx.smoke(who.global_position + Vector3(0, 1.0, 0), 1.2)
+	_teleportar(who, d["arena"] + Vector3(0, 0.5, ARENA_RAIO - 4.0))
+	Fx.play("noite", -6.0, 0.0)
+	_acordar(id)
+
+
+func sair(who, id: String) -> void:
+	var portal: Node3D = terras[id]["portal"]
+	var frente := portal.global_transform.basis.z
+	_teleportar(who, portal.global_position + frente * 3.0 + Vector3(0, 0.6, 0))
+	Fx.smoke(portal.global_position + Vector3(0, 1.0, 0), 1.2)
+
+
+func _teleportar(who, pos: Vector3) -> void:
+	if not na_arena(pos):
+		pos.y = maxf(pos.y, main.altura(pos) + 0.6)
+	who.global_position = pos
+	who.velocity = Vector3.ZERO
+	if who.remoto:
+		who.alvo_pos = pos
+		Rede.teleportar.rpc_id(who.peer_id, pos)
+
+
+## O chefe acorda na Arena quando alguém entra (no anfitrião).
+func _acordar(id: String) -> void:
+	if Rede.cliente() or arena_vencida(id):
+		return
+	if is_instance_valid(chefes.get(id)):
+		return
+	var d: Dictionary = terras[id]
+	var e = BossScript.new()
+	e.main = main
+	e.kind = d["chefe"]
+	e.set_meta("arena", id)
+	e.is_guard = true
+	e.home = d["arena"] + Vector3(0, 0, -6.0)
+	main.add_child(e)
+	e.global_position = e.home + Vector3(0, 0.4, 0)
+	main._aplicar_dificuldade(e)
+	e.max_health *= VIDA_ARENA
+	e.health = e.max_health
+	e.died.connect(main._on_enemy_died)
+	e.died.connect(_chefe_caiu.bind(id))
+	chefes[id] = e
+	_vazia[id] = 0.0
+	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
+	main.aviso_para_todos("%s acordou na Arena (%s)!" % [e.boss_name(), d["nome"]], true)
+
+
+func _chefe_caiu(e, id: String) -> void:
+	if e.health > 0.0 or arena_vencida(id):
+		return
+	Game.unlocks["arena:" + id] = true
+	var d: Dictionary = terras[id]
+	Fx.play("sino", 2.0, 0.0)
+	Fx.shake(0.8)
+	main.dar_ponto_talento()
+	var txt := "%s caiu na Arena (%s)!" % [e.boss_name(), d["nome"]]
+	if d["chefe"] == "sentinela":
+		for k in RECOMPENSA_SINO:
+			Game.add(k, int(RECOMPENSA_SINO[k]))
+		main.bell.max_health *= 1.25
+		main.bell.health = main.bell.max_health
+		txt += "\nA %s volta ao Sino-Brasa: o sino fica 25%% mais resistente. +%s." % [ARTEFATOS[id]["nome"], Game.cost_str(RECOMPENSA_SINO)]
+	else:
+		Game.add("brasa", 15)
+		var arma_id: String = main.arma_do_chefe(String(d["chefe"]))
+		if arma_id != "":
+			Game.unlocks["arma:" + arma_id] = true
+			if main.oficinas["ivo"] >= 3:
+				var a = ArmaCaidaScript.new()
+				a.arma = arma_id
+				main.add_child(a)
+				a.global_position = d["arena"] + Vector3(0, 0.2, 0)
+				txt += "\nDeixou cair uma arma lendária: %s! Pegue com E (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
+			else:
+				txt += "\nDeixou a relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
+		var mat: String = main._material_do_chefe(String(d["chefe"]))
+		if mat != "":
+			txt += "\n" + mat.strip_edges()
+		txt += "\nQuando %s subir da névoa à noite, virá enfraquecido." % e.boss_name()
+	main.aviso_para_todos(txt, true)
+	_atualizar()
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if int(_t * 2.0) != int((_t - delta) * 2.0):
+		_atualizar()
+	for id in terras:
+		var d: Dictionary = terras[id]
+		if d.has("portal"):
+			var veu: Node3D = d["portal"].get_node("Veu")
+			if veu.visible:
+				veu.rotation.z += delta * 0.8
+	if Rede.cliente() or main == null:
+		return
+	# ninguém na Arena: depois de um tempo o chefe volta a dormir
+	for id in chefes.keys():
+		var e = chefes[id]
+		if not is_instance_valid(e):
+			chefes.erase(id)
+			continue
+		var alguem := false
+		for p in main.get_tree().get_nodes_in_group("players"):
+			if not p.dead and Util.flat_dist(p.global_position, terras[id]["arena"]) < ARENA_RAIO + 6.0 and p.global_position.y < ARENA_Y + 40.0:
+				alguem = true
+		_vazia[id] = 0.0 if alguem else float(_vazia.get(id, 0.0)) + delta
+		if _vazia[id] > ESQUECE:
+			chefes.erase(id)
+			e.queue_free()
+
+
+## Mostra o que mudou (pilar aceso, peça pega, encaixes, portal aberto). Lê só Game.unlocks,
+## então serve igual para o convidado, que recebe os desbloqueios pela rede.
+func _atualizar() -> void:
+	var e := ""
+	for k in Game.unlocks:
+		var s := String(k)
+		if s.begins_with("pilar:") or s.begins_with("peca:") or s.begins_with("encaixe:") or s.begins_with("arena:") or s.begins_with("segredo:"):
+			e += s + ";"
+	if e == _estado:
+		return
+	_estado = e
+	for id in terras:
+		var d: Dictionary = terras[id]
+		for n in d["pilares"]:
+			var aceso := pilar_aceso(id, int(n.get_meta("i")))
+			n.get_node("Fogo").visible = aceso
+			n.get_node("Luz").visible = aceso
+		for n in d["pecas"]:
+			n.visible = not peca_achada(id, int(n.get_meta("i")))
+		for i in d["encaixes"].size():
+			d["encaixes"][i].get_node("Peca").visible = encaixada(id, i)
+		if d.has("portal"):
+			var aberto := portal_aberto(id) and not arena_vencida(id)
+			d["portal"].get_node("Veu").visible = aberto
+			d["portal"].get_node("Luz").visible = aberto
+	for il in ilhotas:
+		if il["no"] != null:
+			il["no"].get_node("Luz").visible = not Game.unlocks.has("segredo:" + String(il["id"]))
+
+
+# ---------------------------------------------------------------- minimapa
+
+## Pistas e marcos no minimapa (chamado pelo minimapa.gd).
+func desenhar(mm) -> void:
+	var esc: float = mm.TAMANHO / 2.0 / mm.ALCANCE
+	var pulso := 0.5 + 0.5 * absf(sin(Time.get_ticks_msec() / 400.0))
+	for il in ilhotas:
+		if not mm.visto(il["centro"]):
+			continue
+		var iq: Vector2 = mm._p(il["centro"])
+		match String(il["tipo"]):
+			"bau":
+				mm.draw_rect(Rect2(iq - Vector2(2.5, 2.0), Vector2(5, 4)), Color(1.0, 0.8, 0.35))
+			"ninho":
+				mm.draw_colored_polygon(PackedVector2Array([iq + Vector2(0, -3.5), iq + Vector2(3.5, 2.8), iq + Vector2(-3.5, 2.8)]), Color(0.85, 0.2, 0.2, 0.95))
+			"segredo":
+				var usado := Game.unlocks.has("segredo:" + String(il["id"]))
+				mm.draw_circle(iq, 3.0, Color(0.7, 0.6, 1.0, 0.5 if usado else 0.95))
+	for id in terras:
+		var d: Dictionary = terras[id]
+		var cor: Color = ARTEFATOS[id]["cor"]
+		for n in d["pilares"]:
+			if pilar_aceso(id, int(n.get_meta("i"))) or mm.visto(n.global_position):
+				var q: Vector2 = mm._p(n.global_position)
+				var aceso := pilar_aceso(id, int(n.get_meta("i")))
+				mm.draw_rect(Rect2(q - Vector2(1.5, 3.5), Vector2(3, 7)), Color(1.0, 0.55, 0.2) if aceso else Color(0.55, 0.5, 0.45))
+		# cada pilar aceso mostra a região de uma peça
+		for i in mini(d["pecas"].size(), d["pistas"].size()):
+			if not pilar_aceso(id, i) or peca_achada(id, i):
+				continue
+			var pq: Vector2 = mm._p(d["pistas"][i])
+			mm.draw_arc(pq, PISTA_RAIO * esc, 0.0, TAU, 24, Color(cor.r, cor.g, cor.b, 0.5 + 0.4 * pulso), 1.5)
+			mm.draw_circle(pq, 1.5, cor)
+		for n in d["pecas"]:
+			if n.visible and mm.visto(n.global_position) and Util.flat_dist(n.global_position, main.player.global_position) < 40.0:
+				mm.draw_circle(mm._p(n.global_position), 2.5, cor)
+		if d.has("portal") and not arena_vencida(id) and (pilares_acesos(id) >= 3 or mm.visto(d["portal"].global_position)):
+			var pp: Vector2 = mm._p(d["portal"].global_position)
+			mm.draw_arc(pp, 4.5, 0.0, TAU, 16, Color(1.0, 0.85, 0.4), 2.0)
+			if portal_aberto(id):
+				mm.draw_circle(pp, 3.0, Color(1.0, 0.6, 0.25, 0.6 + 0.4 * pulso))
+		for c in d["acampamentos"]:
+			if mm.visto(c["pos"]):
+				var cq: Vector2 = mm._p(c["pos"])
+				var r := {"pequeno": 2.5, "medio": 3.2, "grande": 4.0}[c["tamanho"]] as float
+				mm.draw_colored_polygon(PackedVector2Array([cq + Vector2(0, -r), cq + Vector2(r, r * 0.8), cq + Vector2(-r, r * 0.8)]), Color(0.75, 0.2, 0.2, 0.9))
+
+
+# ---------------------------------------------------------------- acampamentos
+
+## Recoloca os guardas que faltam (no começo e a cada amanhecer, junto com os das regiões).
+func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
+	for il in ilhotas:
+		if il["tipo"] != "ninho" or main.na_nevoa(il["centro"]):
+			continue
+		var chave_n := "ilhota:%s" % il["id"]
+		var vivos_n := 0
+		for g in main.guards:
+			if g["area"] is String and g["area"] == chave_n and is_instance_valid(g["no"]):
+				vivos_n += 1
+		for j in range(vivos_n, GUARDAS_NINHO.size()):
+			var a := rng.randf() * TAU
+			var pos: Vector3 = il["centro"] + Vector3(cos(a), 0, sin(a)) * rng.randf_range(3.0, 8.0)
+			pos.y = main.altura(pos) + 0.3
+			var e = main._make_enemy(GUARDAS_NINHO[j], pos)
+			e.is_guard = true
+			e.home = pos
+			main.guards.append({"area": chave_n, "tipo": GUARDAS_NINHO[j], "no": e})
+	for id in terras:
+		var d: Dictionary = terras[id]
+		for fi in d["fauna"].size():
+			var f: Dictionary = d["fauna"][fi]
+			if main.na_nevoa(f["pos"]):
+				continue
+			var chave_f := "fauna:%s:%d" % [id, fi]
+			var vivos := 0
+			for g in main.guards:
+				if g["area"] is String and g["area"] == chave_f and is_instance_valid(g["no"]):
+					vivos += 1
+			for j in range(vivos, int(f["n"])):
+				var a := rng.randf() * TAU
+				var pos: Vector3 = f["pos"] + Vector3(cos(a), 0, sin(a)) * rng.randf_range(1.5, 5.0)
+				pos.y = main.altura(pos) + 0.3
+				var e = main._make_enemy(String(f["tipo"]), pos)
+				e.is_guard = true
+				e.home = pos
+				e.set_meta("origem", f["pos"])
+				main.guards.append({"area": chave_f, "tipo": f["tipo"], "no": e})
+		for ci in d["acampamentos"].size():
+			var c: Dictionary = d["acampamentos"][ci]
+			if main.na_nevoa(c["pos"]):
+				continue
+			var chave := "%s:%d" % [id, ci]
+			var tem := 0
+			for g in main.guards:
+				if g["area"] is String and g["area"] == chave and is_instance_valid(g["no"]):
+					tem += 1
+			var lista: Array = ACAMPAMENTOS[c["tamanho"]]
+			for j in range(tem, lista.size()):
+				var a := rng.randf() * TAU
+				var pos: Vector3 = c["pos"] + Vector3(cos(a), 0, sin(a)) * rng.randf_range(2.5, 7.0)
+				pos.y = main.altura(pos) + 0.3
+				var e = main._make_enemy(lista[j], pos)
+				e.is_guard = true
+				e.home = pos
+				main.guards.append({"area": chave, "tipo": lista[j], "no": e})
+
+
+# ---------------------------------------------------------------- montagem
+
+func _montar_ilhotas() -> void:
+	ilhotas.clear()
+	for il in main.relevo.ilhotas:
+		var c: Vector3 = il["centro"]
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash("%d:%s" % [main.semente, il["id"]])
+		var d := {"id": il["id"], "tipo": il["tipo"], "nome": il["nome"], "centro": c, "no": null}
+		match String(il["tipo"]):
+			"bau":
+				# destroços de um barco e o baú do náufrago
+				var raiz := Node3D.new()
+				raiz.set_meta("relevo", true)
+				main.add_child(raiz)
+				raiz.global_position = Vector3(c.x, main.altura(c), c.z)
+				raiz.rotation.y = rng.randf() * TAU
+				for k in 3:
+					var tab := Util.mesh(raiz, Util.box(Vector3(0.5, 0.12, rng.randf_range(2.5, 4.0))), Color(0.36, 0.26, 0.18), Vector3(rng.randf_range(-4.0, 4.0), 0.1, rng.randf_range(2.0, 5.0)))
+					tab.rotation = Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
+				var casco := Util.mesh(raiz, Util.box(Vector3(2.4, 0.5, 5.0)), Color(0.32, 0.23, 0.16), Vector3(-3.5, 0.15, -2.0))
+				casco.rotation = Vector3(0.2, 0.7, 0.35)
+				_bau_da_ilhota(c + Vector3(1.5, 0, 0), LOOT_NAUFRAGO)
+			"ninho":
+				var raiz := Node3D.new()
+				raiz.set_meta("relevo", true)
+				main.add_child(raiz)
+				raiz.global_position = Vector3(c.x, main.altura(c), c.z)
+				for k in 8:
+					var a := TAU * k / 8.0 + rng.randf_range(-0.2, 0.2)
+					var sp := Vector3(cos(a), 0, sin(a)) * rng.randf_range(9.0, 11.0)
+					Util.mesh(raiz, Util.cyl(0.07, 0.1, 2.0, 5), Color(0.3, 0.22, 0.15), sp + Vector3(0, 1.0, 0))
+					Util.mesh(raiz, Util.sphere(0.24), Color(0.82, 0.8, 0.75), sp + Vector3(0, 2.1, 0))
+				var fogo := Util.mesh(raiz, Util.cyl(0.0, 0.7, 1.2, 6), Color(0.6, 0.4, 1.0), Vector3(0, 0.6, 0), 3.0)
+				fogo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_bau_da_ilhota(c + Vector3(0, 0, 3.0), LOOT_NINHO)
+			"segredo":
+				var n := _no(String(il["id"]), "segredo", c)
+				n.hit_radius = 2.2
+				for k in 5:
+					var a := TAU * k / 5.0
+					var r := Modelos.add(n, "natureza/rock_tallC", rng.randf_range(1.4, 2.0), Vector3(cos(a), 0, sin(a)) * 3.2, a)
+					Modelos.tingir(r, Color(0.42, 0.48, 0.5))
+				Util.mesh(n, Util.cyl(0.08, 0.08, 2.2, 6), Color(0.3, 0.25, 0.2), Vector3(0, 1.1, 0))
+				Util.mesh(n, Util.cyl(0.25, 0.45, 0.6, 10), Color(0.75, 0.55, 0.3), Vector3(0, 1.9, 0), 0.6)
+				var luz := OmniLight3D.new()
+				luz.name = "Luz"
+				luz.light_color = Color(0.7, 0.6, 1.0)
+				luz.light_energy = 1.6
+				luz.omni_range = 8.0
+				luz.position = Vector3(0, 2.5, 0)
+				n.add_child(luz)
+				Util.sign_label(n, "Santuário Afogado", Vector3(0, 3.4, 0)).modulate = Color(0.8, 0.75, 1.0)
+				d["no"] = n
+		ilhotas.append(d)
+
+
+func _bau_da_ilhota(pos: Vector3, loot: Dictionary) -> void:
+	var chest = main.ChestScript.new()
+	chest.loot = loot
+	main.add_child(chest)
+	chest.set_meta("relevo", true)
+	chest.global_position = Vector3(pos.x, main.altura(pos), pos.z)
+	main.chests.append(chest)
+
+
+func _no(id: String, tipo: String, pos: Vector3) -> Ponto:
+	var n := Ponto.new()
+	n.set_meta("explora", tipo)
+	n.set_meta("terra", id)
+	n.set_meta("relevo", true)
+	main.add_child(n)
+	pos.y = main.altura(pos)
+	n.global_position = pos
+	return n
+
+
+func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumberGenerator) -> void:
+	var raiz := Node3D.new()
+	raiz.set_meta("relevo", true)
+	main.add_child(raiz)
+	raiz.global_position = Vector3(pos.x, main.altura(pos), pos.z)
+	raiz.rotation.y = rng.randf() * TAU
+	Modelos.add(raiz, "natureza/campfire_stones", 3.0)
+	var fogo := Util.mesh(raiz, Util.cyl(0.0, 0.5, 0.9, 6), Color(1.0, 0.5, 0.15), Vector3(0, 0.5, 0), 3.0)
+	fogo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.55, 0.25)
+	luz.light_energy = 1.6
+	luz.omni_range = 9.0
+	luz.position = Vector3(0, 1.5, 0)
+	raiz.add_child(luz)
+	var tendas := {"pequeno": 1, "medio": 2, "grande": 3}[tam] as int
+	for i in tendas:
+		var a := TAU * i / float(tendas) + 0.6
+		var tp := Vector3(cos(a), 0, sin(a)) * 6.0
+		var tenda := Modelos.add(raiz, "natureza/tent_detailedOpen" if i % 2 == 0 else "natureza/tent_smallOpen", 3.2, tp, -a + PI / 2.0)
+		Modelos.tingir(tenda, Color(0.55, 0.45, 0.5))
+	# estacas com crânios de névoa marcando o território
+	for i in 2 + tendas * 2:
+		var a := rng.randf() * TAU
+		var sp := Vector3(cos(a), 0, sin(a)) * rng.randf_range(8.0, 10.0)
+		Util.mesh(raiz, Util.cyl(0.06, 0.09, 1.8, 5), Color(0.3, 0.22, 0.15), sp + Vector3(0, 0.9, 0))
+		Util.mesh(raiz, Util.sphere(0.22), Color(0.82, 0.8, 0.75), sp + Vector3(0, 1.9, 0))
+	if tam == "grande":
+		Modelos.add(raiz, "castelo/flag-banner-long", 2.2, Vector3(0, 0, -3.5), 0.0)
+		for i in 4:
+			var a := TAU * i / 4.0 + 0.3
+			Modelos.add(raiz, "natureza/fence_simple", 2.5, Vector3(cos(a), 0, sin(a)) * 11.0, -a)
+
+
+func _pilar(id: String, i: int, pos: Vector3) -> Ponto:
+	var n := _no(id, "pilar", pos)
+	n.set_meta("i", i)
+	n.hit_radius = 2.0
+	var base := Modelos.add(n, "natureza/statue_column", 2.6, Vector3.ZERO, float(i))
+	Modelos.tingir(base, Color(0.62, 0.55, 0.5))
+	Util.mesh(n, Util.cyl(0.55, 0.4, 0.35, 10), Color(0.28, 0.22, 0.2), Vector3(0, 3.0, 0))
+	var fogo := Node3D.new()
+	fogo.name = "Fogo"
+	n.add_child(fogo)
+	for k in 3:
+		var chama := Util.mesh(fogo, Util.cyl(0.0, 0.32 - 0.08 * k, 0.9 - 0.2 * k, 6), Color(1.0, 0.55 + 0.15 * k, 0.2), Vector3(0.1 * k - 0.1, 3.55 + 0.1 * k, 0.05 * k), 3.5)
+		chama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var luz := OmniLight3D.new()
+	luz.name = "Luz"
+	luz.light_color = Color(1.0, 0.55, 0.25)
+	luz.light_energy = 2.4
+	luz.omni_range = 12.0
+	luz.position = Vector3(0, 3.8, 0)
+	n.add_child(luz)
+	Util.sign_label(n, "Pilar de Brasa", Vector3(0, 4.8, 0)).modulate = Color(1.0, 0.75, 0.5)
+	return n
+
+
+func _peca(id: String, i: int, pos: Vector3) -> Ponto:
+	var n := _no(id, "peca", pos)
+	n.set_meta("i", i)
+	n.hit_radius = 1.4
+	var cor: Color = ARTEFATOS[id]["cor"]
+	var pedra := Modelos.add(n, "natureza/stone_smallFlatA", 2.0)
+	Modelos.tingir(pedra, Color(0.6, 0.56, 0.52))
+	var lasca := Util.mesh(n, Util.cyl(0.0, 0.22, 0.6, 4), cor, Vector3(0, 0.75, 0), 2.5)
+	lasca.rotation = Vector3(0.3, 0.6, 0.2)
+	var t := lasca.create_tween().set_loops()
+	t.tween_property(lasca, "position:y", 0.95, 1.2).set_trans(Tween.TRANS_SINE)
+	t.tween_property(lasca, "position:y", 0.75, 1.2).set_trans(Tween.TRANS_SINE)
+	var luz := OmniLight3D.new()
+	luz.light_color = cor
+	luz.light_energy = 1.2
+	luz.omni_range = 4.0
+	luz.position = Vector3(0, 1.0, 0)
+	n.add_child(luz)
+	Util.sign_label(n, ARTEFATOS[id]["peca"], Vector3(0, 1.8, 0)).modulate = cor
+	return n
+
+
+## Portal do Guardião: arco de pedra, véu que acende quando abre e o mecanismo de 3 encaixes na frente.
+func _portal(id: String, pos: Vector3) -> Ponto:
+	var n := _no(id, "portal", pos)
+	n.hit_radius = 3.2
+	n.rotation.y = Util.yaw_for(Vector3(-pos.x, 0, -pos.z).normalized())
+	Util.mesh(n, Util.cyl(4.2, 4.6, 0.3, 24), Color(0.4, 0.36, 0.34), Vector3(0, 0.05, 0))
+	var arco := Modelos.add(n, "natureza/statue_ring", 3.4, Vector3(0, 0.2, 0))
+	Modelos.tingir(arco, Color(0.6, 0.55, 0.52))
+	var cor: Color = ARTEFATOS[id]["cor"]
+	var veu := Util.mesh(n, Util.cyl(1.5, 1.5, 0.08, 24), cor, Vector3(0, 2.4, 0), 2.5)
+	veu.name = "Veu"
+	veu.rotation.x = PI / 2.0
+	var luz := OmniLight3D.new()
+	luz.name = "Luz"
+	luz.light_color = cor
+	luz.light_energy = 2.5
+	luz.omni_range = 9.0
+	luz.position = Vector3(0, 2.4, 1.5)
+	n.add_child(luz)
+	for i in 3:
+		var e := Node3D.new()
+		n.add_child(e)
+		e.position = Vector3(-1.8 + 1.8 * i, 0, 2.6)
+		var bloco := Modelos.add(e, "natureza/statue_block", 1.2)
+		Modelos.tingir(bloco, Color(0.55, 0.5, 0.48))
+		Util.mesh(e, Util.cyl(0.25, 0.25, 0.06, 12), Color(0.15, 0.12, 0.12), Vector3(0, 1.22, 0))
+		var p := Util.mesh(e, Util.cyl(0.0, 0.2, 0.5, 4), cor, Vector3(0, 1.5, 0), 3.0)
+		p.name = "Peca"
+		terras[id]["encaixes"].append(e)
+	Util.sign_label(n, "Portal do Guardião · %s" % ARTEFATOS[id]["nome"], Vector3(0, 5.6, 0)).modulate = Color(1.0, 0.85, 0.55)
+	return n
+
+
+func _montar_arena(id: String, d: Dictionary) -> void:
+	var c: Vector3 = d["arena"]
+	var chao := StaticBody3D.new()
+	main.add_child(chao)
+	chao.position = c
+	var forma := CylinderShape3D.new()
+	forma.radius = ARENA_RAIO + 2.0
+	forma.height = 30.0
+	Util.collider(chao, forma, Vector3(0, -15, 0))
+	Util.mesh(chao, Util.cyl(ARENA_RAIO + 2.0, (ARENA_RAIO + 2.0) * 0.6, 30.0, 48), Color(0.22, 0.19, 0.2), Vector3(0, -15.05, 0))
+	Util.mesh(chao, Util.cyl(ARENA_RAIO + 2.0, ARENA_RAIO + 2.0, 0.1, 48), Color(0.36, 0.32, 0.3), Vector3(0, -0.05, 0))
+	var cor: Color = ARTEFATOS[id]["cor"]
+	# runa no meio, no tom do artefato
+	Util.mesh(chao, Util.cyl(6.0, 6.0, 0.04, 40), cor.darkened(0.55), Vector3(0, 0.02, 0))
+	Util.mesh(chao, Util.cyl(5.2, 5.2, 0.05, 40), Color(0.3, 0.27, 0.26), Vector3(0, 0.03, 0))
+	# colunas em volta, tochas e uma parede invisível
+	for i in 16:
+		var a := TAU * i / 16.0
+		var pos := Vector3(cos(a), 0, sin(a)) * (ARENA_RAIO + 0.8)
+		if i == 4:
+			continue  # a saída, ao sul
+		var col := Modelos.add(chao, "natureza/statue_column" if i % 2 == 0 else "natureza/statue_columnDamaged", 3.0, pos, a)
+		Modelos.tingir(col, Color(0.6, 0.55, 0.52))
+		if i % 4 == 2:
+			var luz := OmniLight3D.new()
+			luz.light_color = cor
+			luz.light_energy = 2.0
+			luz.omni_range = 14.0
+			luz.position = pos * 0.9 + Vector3(0, 4.0, 0)
+			chao.add_child(luz)
+			Util.mesh(chao, Util.sphere(0.35), cor, pos * 0.95 + Vector3(0, 3.6, 0), 3.0)
+	for i in 28:
+		var a := TAU * i / 28.0
+		var parede := BoxShape3D.new()
+		parede.size = Vector3(5.0, 8.0, 1.0)
+		var cl := Util.collider(chao, parede, Vector3(cos(a), 0, sin(a)) * (ARENA_RAIO + 0.6) + Vector3(0, 4, 0))
+		cl.rotation.y = -a + PI / 2.0
+	var geral := OmniLight3D.new()
+	geral.light_color = Color(1.0, 0.85, 0.7)
+	geral.light_energy = 1.2
+	geral.omni_range = ARENA_RAIO * 1.6
+	geral.position = Vector3(0, 10.0, 0)
+	chao.add_child(geral)
+	Util.sign_label(chao, "Arena · %s" % d["nome"], Vector3(0, 6.0, -ARENA_RAIO + 2.0)).modulate = cor
+	# saída
+	var s := Ponto.new()
+	s.hit_radius = 1.8
+	s.set_meta("explora", "saida")
+	s.set_meta("terra", id)
+	main.add_child(s)
+	s.global_position = c + Vector3(0, 0, ARENA_RAIO - 1.5)
+	for lado in [-1.0, 1.0]:
+		Modelos.add(s, "natureza/rock_tallC", 2.4, Vector3(1.7 * lado, 0, 0), lado * 0.6)
+	var veu := Util.mesh(s, Util.cyl(1.1, 1.1, 0.1, 24), cor, Vector3(0, 1.4, 0), 2.0)
+	veu.rotation.x = PI / 2.0
+	veu.scale = Vector3(1.0, 1.0, 1.5)
+	Util.sign_label(s, "Saída da Arena  (E)", Vector3(0, 3.4, 0)).modulate = cor
+	d["saida"] = s

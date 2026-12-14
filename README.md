@@ -91,7 +91,9 @@ A névoa também sobe um pouco a cada noite.
 
 ## Protótipo 0.11: monstros e colossos
 
-- **Inimigos com modelos animados**: os monstros vêm do Quaternius (Cute Animated Monsters e Animated Monster Pack), com licença CC0.
+- **Inimigos com modelos animados**: os monstros vêm do Quaternius (Cute Animated Monsters e Animated Monster Pack), com licença CC0. Os animais selvagens (carneiro, potro, javali, lhama, lobo) usam o Farm Animals Pack e o Animal Pack Vol.2 do Quaternius (CC0, do OpenGameArt).
+- **Cinco terras separadas pelo mar** (scripts/relevo.gd, main.TERRAS): Terra do Sino (vila e Campina) e as ilhas do Bosque, das Cinzas, da Geleira e do Charco, no máximo dois biomas cada; só se atravessa de balsa ou pela Pedra-Portal. Cada bioma tem um material próprio para as armaduras (Game.MATERIAIS_BIOMA).
+- **Exploração** (scripts/exploracao.gd): em cada terra, sorteados por partida, 3 Pilares de Brasa (mostram no minimapa onde procurar as peças), 3 peças do artefato, o Portal do Guardião com 3 encaixes que leva à Arena do chefe da terra, 3 acampamentos de monstros e bandos de animais. Tudo volta ao amanhecer.
   - Enfumado é um fantasma.
   - Rastejante é um caranguejo.
   - Cuspidor é um ciclope.
@@ -107,6 +109,28 @@ A névoa também sobe um pouco a cada noite.
   - O Silêncio é um dragão escuro envolto em sombra.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
+
+## Protótipo 0.73: visual estilizado (menos "low-poly de cor lisa")
+
+`scripts/visual.gd` muda o visual com os mesmos modelos CC0, tudo feito em código:
+- **Luz em faixas** (toon) e borda clara contra a luz em todos os materiais. Os pacotes vinham marcados como metal, o que escurecia tudo; agora o tom é ajustado na mão.
+- **Pincelada** nas cores lisas: uma textura de ruído feita no jogo, projetada pelo mundo, dá variação de tom como pintura à mão.
+- **Contorno** escuro fino nos personagens e monstros.
+- **Luz e pós-processamento:** brilho nas brasas e luzes, oclusão de ambiente (no Forward+) e curva de cor com sombras lilás e luzes âmbar.
+- **Mais miudezas no chão** (capim, flores, pedrinhas) pelos biomas e dentro da vila.
+- **Opções > Visual estilizado:** desliga tudo isso, vale ao reiniciar o jogo.
+
+Fotos de antes e depois: `tests/fotos_visual.tscn` (`-- <pasta> antes|depois`).
+
+## Protótipo 0.72: níveis visíveis no Sino-Brasa e nos portões
+
+- **Sino-Brasa:** no nível 2 ganha dois braseiros na frente. No nível 3 ganha estandartes de Vaurel nos lados e uma coroa de brasas girando sobre o telhado.
+- **Portões:** no nível 2 ganham braseiros no alto dos pilares. No nível 3, o braseiro fica maior e aparecem estandartes dos dois lados. Isso vale além das cintas de ferro e das pontas que já existiam.
+- As árvores derrubáveis da vila não nascem mais em cima da trilha, logo na saída do portão.
+- Um golpe em modelo com textura agora volta ao brilho que ele tinha antes.
+- `tools/limpar_modelo.gd` corta o fundo e tira o "metal" de modelos gerados por IA de imagem para 3D, para usar com modelos que vierem depois.
+
+Fotos de cada nível: `tests/fotos_niveis.tscn` (`-- <pasta> antes|depois`).
 
 ## Protótipo 0.71: material da página da Steam
 
@@ -492,6 +516,8 @@ A temporada agora avança em fases, e cada colosso abre a próxima.
 - No coop, o anfitrião dá os pontos para todos, o convidado escolhe no Altar pelo menu que chega do anfitrião, e os talentos de cada um aparecem para todos.
 
 ## Protótipo 0.32: casas, móveis e baú pessoal
+
+> **Desligado por enquanto.** A Prancheta de Obras não aparece e não dá para erguer casa, pôr móveis nem abrir o baú pessoal. O que já estava na conta fica guardado. Para religar, troque `ATIVO` para `true` em `scripts/casas.gd`.
 
 - **Prancheta de Obras** (na vila, perto da Pipa): escolha a casa e posicione com o corpo. Ela aparece à sua frente, verde quando o lugar serve e vermelha quando não serve; E confirma e Esc cancela.
 - As casas ficam no **Terreno das Casas**, entre a muralha e a beira da vila, longe das pontes, dos caminhos e da casa dos outros.

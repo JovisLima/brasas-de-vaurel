@@ -154,6 +154,8 @@ func _marcar(pos: Vector3, tipo: String, peer: int) -> void:
 	var cor: Color = info["cor"]
 	var n := Node3D.new()
 	main.add_child(n)
+	if not main.masmorra.dentro(pos):
+		pos.y = main.altura(pos)
 	n.global_position = pos
 	var facho := Util.mesh(n, Util.cyl(0.12, 0.25, 4.0, 10), cor, Vector3(0, 2.0, 0), 2.0)
 	var fm := facho.material_override as StandardMaterial3D

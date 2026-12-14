@@ -109,7 +109,7 @@ func _ir(destino: Vector3, vel: float, delta: float) -> bool:
 		return true
 	var passo := para.normalized() * minf(vel * delta, para.length())
 	global_position += passo
-	global_position.y = lerpf(global_position.y, destino.y, clampf(delta * 6.0, 0.0, 1.0))
+	global_position.y = lerpf(global_position.y, main.altura(global_position) if main != null and not main.masmorra.dentro(global_position) else destino.y, clampf(delta * 6.0, 0.0, 1.0))
 	visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(para.normalized()), clampf(delta * 8.0, 0.0, 1.0))
 	_andando = true
 	return false

@@ -1,5 +1,8 @@
 // Chão dos biomas: oito texturas pintadas, misturadas pelo peso de cada vértice.
-// COLOR = pesos 0–3, CUSTOM0 = pesos 4–7, CUSTOM1.x = brilho (manchas), CUSTOM1.y = terra seca da beira.
+// COLOR = pesos 0–3, CUSTOM0 = pesos 4–7, CUSTOM1.x = brilho (manchas), CUSTOM1.y = terra seca da beira,
+// CUSTOM1.z = encosta íngreme (vira rocha, lida de lado para não esticar), CUSTOM1.w = trilha de terra batida.
+// O chão é "pintado": a textura entra só como pincelada leve sobre a cor média de cada bioma, e por
+// cima vêm manchas grandes de grama clara/escura/amarelada, manchas de terra, flores e as trilhas.
 shader_type spatial;
 render_mode cull_disabled;
 
@@ -18,21 +21,38 @@ uniform vec3 terra_seca : source_color = vec3(0.45, 0.38, 0.31);
 varying vec3 mundo;
 varying vec4 w0;
 varying vec4 w1;
-varying vec2 extra;
+varying vec4 extra;
 
 void vertex() {
 	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	w0 = COLOR;
 	w1 = CUSTOM0;
-	extra = CUSTOM1.xy;
+	extra = CUSTOM1;
 }
 
 // Duas leituras (uma girada e maior) misturadas por ruído: a repetição some.
+// Pintado: a cor média da textura (o mip mais baixo) com só um pouco do desenho dela por cima.
+uniform float pincelada = 0.45;
 vec3 ler(sampler2D t, vec2 uv, vec2 dx, vec2 dy, vec2 uv2, vec2 dx2, vec2 dy2, float m) {
 	vec3 a = textureGrad(t, uv, dx, dy).rgb;
 	vec3 b = textureGrad(t, uv2, dx2, dy2).rgb;
-	return mix(a, b, m);
+	vec3 det = mix(a, b, m);
+	vec3 media = textureLod(t, vec2(0.5), 12.0).rgb;
+	float l = dot(det - media, vec3(0.299, 0.587, 0.114));
+	return media * (1.0 + l * pincelada * 2.2) + (det - media) * pincelada * 0.35;
 }
+
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+vec2 hash2(vec2 p) {
+	return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
+}
+
+uniform vec3 grama_clara : source_color = vec3(0.62, 0.74, 0.3);
+uniform vec3 grama_escura : source_color = vec3(0.24, 0.42, 0.2);
+uniform vec3 terra : source_color = vec3(0.5, 0.42, 0.3);
+uniform vec3 terra_batida : source_color = vec3(0.66, 0.52, 0.34);
 
 void fragment() {
 	vec2 uv = mundo.xz * escala;
@@ -57,7 +77,47 @@ void fragment() {
 	// mais calmo que a arte crua, para combinar com os modelos e não brigar com a interface
 	float cinza = dot(cor, vec3(0.299, 0.587, 0.114));
 	cor = mix(vec3(cinza), cor, 0.82 - 0.25 * w1.b);
-	cor *= 0.84 * extra.x;
+	cor *= 0.9 * extra.x;
+	// quanto do chão é grama (vila/campina, bosque, charco): é nele que entram as manchas e as flores
+	float grama = w0.r + w0.g * 0.9 + w1.a * 0.7;
+	grama *= 1.0 - extra.z;
+	float n1 = texture(ruido, mundo.xz * 0.0045).r;
+	float n2 = texture(ruido, mundo.xz * 0.017 + vec2(0.3, 0.7)).r;
+	float n3 = texture(ruido, mundo.xz * 0.05 + vec2(0.61, 0.13)).r;
+	// manchas grandes: clara e amarelada de um lado, verde fundo do outro
+	float claro = smoothstep(0.3, 0.75, n1 * 0.7 + n2 * 0.3);
+	vec3 tom = mix(grama_escura, grama_clara, claro);
+	tom = mix(tom, tom * vec3(1.08, 1.0, 0.75), smoothstep(0.55, 0.8, n2));
+	vec3 pintada = mix(cor, tom * (0.85 + 0.3 * dot(cor, vec3(0.333))), 0.55);
+	cor = mix(cor, pintada, grama);
+	// manchas de terra no meio da grama, com a beira irregular
+	float mancha = smoothstep(0.71, 0.77, n2 * 0.75 + n3 * 0.35);
+	cor = mix(cor, terra * (0.9 + 0.2 * n3), mancha * grama * 0.7);
+	// trilhas de terra batida, com a beira tremida e um pouco mais escura
+	float tr = smoothstep(0.32, 0.62, extra.w + (n3 - 0.5) * 0.35);
+	vec3 chao_trilha = terra_batida * (0.88 + 0.24 * texture(ruido, mundo.xz * 0.21).r);
+	cor = mix(cor, chao_trilha * mix(0.82, 1.0, smoothstep(0.62, 0.9, extra.w)), tr);
+	// flores: um ponto colorido por célula de ~60 cm, só onde há grama, que some de longe
+	vec2 cel = floor(mundo.xz * 1.7);
+	float h = hash(cel);
+	float densidade = smoothstep(0.45, 0.8, n3) * 0.35 + 0.04;
+	vec2 dentro = fract(mundo.xz * 1.7) - (hash2(cel) * 0.6 + 0.2);
+	float tam = 0.11 + 0.06 * fract(h * 7.3);
+	float pinta = 1.0 - smoothstep(tam * 0.7, tam, length(dentro));
+	float longe = smoothstep(1.2, 0.35, length(fwidth(mundo.xz)) * 1.7);
+	if (h < densidade) {
+		float qual = fract(h * 13.7);
+		vec3 flor = qual < 0.3 ? vec3(0.98, 0.95, 0.85) : (qual < 0.55 ? vec3(1.0, 0.82, 0.25) : (qual < 0.8 ? vec3(0.95, 0.45, 0.55) : vec3(0.55, 0.6, 0.98)));
+		cor = mix(cor, flor, pinta * longe * grama * (1.0 - tr) * (1.0 - mancha));
+	}
+	// encostas íngremes: rocha da Pedreira, projetada de lado, com veios horizontais mais escuros
+	if (extra.z > 0.01) {
+		vec2 uvl = vec2(mundo.x + mundo.z, mundo.y * 1.3) * escala * 1.6;
+		vec3 rocha = textureGrad(t2, uvl, dFdx(uvl), dFdy(uvl)).rgb;
+		float veio = 0.82 + 0.18 * sin(mundo.y * 2.3 + texture(ruido, mundo.xz * 0.03).r * 6.0);
+		rocha = mix(vec3(dot(rocha, vec3(0.299, 0.587, 0.114))), rocha, 0.6) * vec3(0.92, 0.84, 0.78) * veio * 0.9;
+		cor = mix(cor, rocha, extra.z);
+	}
 	cor = mix(cor, terra_seca, extra.y);
 	ALBEDO = cor;
 	ROUGHNESS = 0.95;
