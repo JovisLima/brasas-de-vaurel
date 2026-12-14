@@ -1,7 +1,10 @@
 ## Diário da temporada: o anfitrião (ou o jogo solo) anota o que cada jogador fez (dano, abates, coleta,
 ## obras, aliados levantados e quedas). No fim da temporada, ganha ou perdida, o diário aparece para todos
 ## com os destaques ("Mais dano", "Mais coleta"...). O último fica na conta e dá para rever no menu principal.
+## A tela que aparece no fim (XP, barra do nível, conquistas e o que liberou) fica em fim_temporada.gd.
 extends Node
+
+const FimTemporadaScript = preload("res://scripts/fim_temporada.gd")
 
 ## [campo, nome no diário, nome do destaque]
 const CAMPOS := [
@@ -16,6 +19,15 @@ const CAMPOS := [
 var main
 ## Último diário fechado (nesta tela).
 var ultimo: Dictionary = {}
+## Tela do fim da temporada.
+var tela
+
+
+func _ready() -> void:
+	tela = FimTemporadaScript.new()
+	tela.main = main
+	tela.diario = self
+	add_child(tela)
 
 
 static func vazio() -> Dictionary:
@@ -48,8 +60,10 @@ func fechar(venceu: bool, noites: int, colossos: int) -> void:
 		var d: Dictionary = {}
 		for c in CAMPOS:
 			d[c[0]] = int(round(float(p.diario.get(c[0], 0))))
-		jog.append({"nome": String(p.nome_lobby), "oficio": String(p.oficio), "peer": int(p.peer_id) if p != main.player else Rede.meu_id(), "est": d})
-	var pacote := {"venceu": venceu, "noites": noites, "colossos": colossos, "dia": main.day, "jogadores": jog}
+		jog.append({"nome": String(p.nome_lobby), "oficio": String(p.oficio), "peer": int(p.peer_id) if p != main.player else Rede.meu_id(), "est": d,
+			"xp": int(p.get_meta("xp_temporada", 0)), "nivel": int(p.nivel)})
+	var pacote := {"venceu": venceu, "noites": noites, "colossos": colossos, "dia": main.day, "jogadores": jog,
+		"dificuldade": String(main.dificuldade), "sem_fim": bool(main.sem_fim), "bonus_fim": int(main.progressao.bonus_fim) if main.progressao != null else 0}
 	if Rede.host():
 		Rede.sinal.rpc("diario", 1, [pacote])
 	receber(pacote)
@@ -69,8 +83,13 @@ func receber(pacote: Dictionary) -> void:
 
 
 func _abrir_no_fim() -> void:
-	if main.state != "playing" and not main.menu.is_open:
-		abrir()
+	if main.state == "playing":
+		return
+	# espera a cena final, a votação ou outro menu terminar
+	if main.menu.is_open or (main.cenas != null and main.cenas.ativo):
+		get_tree().create_timer(1.0).timeout.connect(_abrir_no_fim, CONNECT_ONE_SHOT)
+		return
+	abrir()
 
 
 func tem_ultimo() -> bool:
@@ -120,4 +139,8 @@ func abrir(voltar: Callable = Callable()) -> void:
 	var pacote: Dictionary = ultimo if not ultimo.is_empty() else Dictionary(Save.account.get("ultimo_diario", {}))
 	if pacote.is_empty():
 		return
-	main.menu.open("Diário da Temporada", texto(pacote), [main._opt("Voltar" if voltar.is_valid() else "Fechar", true, voltar)], not voltar.is_valid())
+	if voltar.is_valid() and not pacote.has("meu"):
+		# diário antigo, de antes da tela nova: mostra o texto
+		main.menu.open("Diário da Temporada", texto(pacote), [main._opt("Voltar", true, voltar)], false)
+		return
+	tela.abrir(pacote, voltar)

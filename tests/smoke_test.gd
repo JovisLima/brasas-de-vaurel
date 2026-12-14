@@ -1146,8 +1146,40 @@ func _run() -> void:
 	main.diario.fechar(false, 7, 1)
 	check(main.diario.tem_ultimo() and int(Save.account["ultimo_diario"]["noites"]) == 7, "o diário fica na conta")
 	main.diario.abrir()
-	check(main.menu.is_open and main.menu.title_label.text == "Diário da Temporada" and main.menu.info.text.contains("abates"), "o diário abre com as contas de cada um")
+	var tela_fim = main.diario.tela
+	check(tela_fim.aberta and tela_fim.titulo.text == "O SINO SE APAGOU" and tela_fim.sub.text.contains("Noite 7") and main.DiarioScript.texto(Save.account["ultimo_diario"]).contains("abates"), "a tela do fim da temporada abre (e o diário completo tem as contas de cada um)")
+	tela_fim.pular()
+	await wait(0.1)
+	check(not tela_fim.animando() and tela_fim.botoes.get_child_count() >= 2, "dá para pular a animação do fim da temporada")
+	tela_fim._diario_completo()
+	check(main.menu.is_open and main.menu.title_label.text == "Diário da Temporada" and main.menu.info.text.contains("abates") and not tela_fim.raiz.visible, "o diário completo abre a partir da tela do fim")
 	main.menu.close()
+	tela_fim.fechar()
+	# tela do fim: XP, níveis, conquistas e liberados calculados pela foto da conta
+	var meu_fim := {"oficio": "fundidor", "xp_ini": 100, "xp_fim": main.ProgressaoScript.xp_total(3) + 50, "renome_ini": 3, "renome_fim": 5,
+		"titulo_ini": 1, "titulo_fim": 2, "lascas": 22, "conquistas": ["coleta"], "mascotes": []}
+	var lib_fim: Array = tela_fim.liberados(meu_fim)
+	var conq_fim: Array = tela_fim.conquistas_da_temporada({"colossos": 2, "jogadores": []}, meu_fim)
+	check(lib_fim.any(func(x): return String(x[1]).contains("Bardo")) and lib_fim.any(func(x): return String(x[1]).contains("ponto")) and lib_fim.any(func(x): return String(x[1]).begins_with("Próximo")), "o fim mostra o que liberou (Bardo, pontos da árvore) e o próximo desbloqueio")
+	check(conq_fim.any(func(x): return String(x[1]).contains("Mão Calejada")) and conq_fim.any(func(x): return String(x[1]).contains("Carregador de Brasa")) and conq_fim.any(func(x): return String(x[1]).contains("22 Lascas")), "o fim mostra conquista nova, título de renome e Lascas")
+	var fontes_fim: Array = tela_fim.fontes_do_xp({"bonus_fim": 200, "venceu": false, "jogadores": []}, {"est": {"coleta": 100, "obras": 2, "salvos": 0}}, 600)
+	var soma_fim := 0
+	for f in fontes_fim:
+		soma_fim += int(f[1])
+	check(soma_fim == 600 and fontes_fim.size() == 4, "as fontes do XP somam o XP ganho (%d de 600, %d linhas)" % [soma_fim, fontes_fim.size()])
+	# som: passos por chão, sino do anoitecer e música do colosso
+	var PS = load("res://scripts/paisagem_sonora.gd")
+	var pisos_ok := true
+	var pisos_txt: Array = []
+	for pl_s in main.plateaus.slice(1):
+		var pos_s: Vector3 = pl_s["centro"]
+		pos_s.y = main.altura(pos_s)
+		var esperado: String = PS.PISO_BIOMA.get(String(pl_s["bioma"]), "passo_terra")
+		var achou: String = PS.piso(main, pos_s)
+		if achou != esperado and achou != "passo_agua":
+			pisos_ok = false
+			pisos_txt.append("%s=%s" % [pl_s["bioma"], achou])
+	check(pisos_ok and PS.piso(main, Vector3(0, 0, 3)) == "passo_terra" and PS.piso(main, Vector3(0, main.altura(Vector3(0, 0, 3)) + 3.0, 3)) == "passo_madeira", "cada chão tem o seu som de passo %s" % ", ".join(pisos_txt))
 	var pac_di := {"venceu": true, "noites": 20, "colossos": 5, "jogadores": [
 		{"nome": "Ana", "oficio": "fundidor", "est": {"dano": 900, "abates": 30, "coleta": 50, "obras": 2, "salvos": 0, "quedas": 1}},
 		{"nome": "Beto", "oficio": "batedor", "est": {"dano": 400, "abates": 40, "coleta": 300, "obras": 9, "salvos": 3, "quedas": 0}}]}
@@ -1852,6 +1884,19 @@ func _run() -> void:
 	main.bell.max_health = 1e7
 	main.bell.health = 1e7
 	p.max_health = 1e7
+	# música do colosso: baixa com ele longe, sobe com ele perto do Sino (e os tambores entram)
+	main._spawn_boss("carapacu", 0)
+	var cm = main.colossus
+	p.global_position = Vector3(0, 1, 6)
+	var ps_m = main.paisagem_sonora
+	var int_longe: float = ps_m.intensidade_alvo()
+	cm.global_position = Vector3(0, main.altura(Vector3(0, 0, 32)), 32)
+	var int_perto: float = ps_m.intensidade_alvo()
+	await wait(2.5)
+	check(int_longe < 0.35 and int_perto > 0.95 and Musica.intensidade > 0.9 and Musica.volume_alvo() > Musica.BASE_DB and Musica._tambores.playing, "a música do colosso sobe quando ele chega perto (%.2f longe, %.2f perto, tambores %s)" % [int_longe, int_perto, Musica._tambores.playing])
+	main.colossus = null
+	cm._remove()
+	await wait(0.1)
 	# colosso sobe num ninho distante e vem pelas trilhas até o Sino-Brasa (testa os 4 ninhos)
 	for ni in 4:
 		main._spawn_boss("carapacu", ni)
@@ -1871,6 +1916,7 @@ func _run() -> void:
 	main.ninho_atual = -1
 	p.health = 1e7
 	var xp_antes_fim: int = main.ProgressaoScript.xp_de(p.oficio)
+	var badaladas_antes: int = main.paisagem_sonora.badaladas_tocadas
 	for night in [4, 8, 10, 12, 16, 20]:
 		var guard := 0
 		while not (main.day == night and main.is_night) and guard < 80:
@@ -1884,6 +1930,8 @@ func _run() -> void:
 		var b = main.colossus
 		var kind: String = main.BOSS_NIGHTS[night]
 		check(is_instance_valid(b) and b.kind == kind, "noite %d: %s aparece" % [night, kind])
+		if night == 4:
+			check(main.paisagem_sonora.badaladas_tocadas > badaladas_antes, "o Sino-Brasa badala quando a noite chega")
 		if not is_instance_valid(b):
 			continue
 		match kind:
