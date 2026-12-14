@@ -51,3 +51,12 @@ func refill() -> void:
 	opened = false
 	glow.visible = true
 	Modelos.tingir(lid, Color.WHITE)
+
+
+## Coop (convidado): o anfitrião diz se o baú está aberto.
+func set_aberto(aberto: bool) -> void:
+	if aberto == opened:
+		return
+	opened = aberto
+	glow.visible = not aberto
+	Modelos.tingir(lid, Color(0.6, 0.6, 0.6) if aberto else Color.WHITE)

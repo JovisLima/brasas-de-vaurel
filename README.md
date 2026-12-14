@@ -108,6 +108,46 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.16: música
+
+- Trilha que muda sozinha, com transição suave: **vila** no menu e na preparação, **dia**, **noite** e um **tema para cada colosso** enquanto ele está vivo.
+- O Silêncio abafa a própria música enquanto está vivo.
+- Nova opção **Música** (volume separado dos efeitos) em Opções.
+- Todas as faixas são CC0 do OpenGameArt. A lista com autores fica em `assets/musica/CREDITOS.md`.
+
+## Protótipo 0.15: coop online (até 6 jogadores)
+
+- **Hospedar**: no menu inicial, escolha **Hospedar partida coop**. O jogo mostra os IPs da sua máquina para passar aos amigos.
+- **Entrar**: escolha **Entrar numa partida coop** e digite o IP do anfitrião. O último IP fica salvo.
+- O anfitrião roda o mundo inteiro: Enfumados, colossos, dia e noite, construções e o estoque, que é compartilhado. Cada convidado anda com o próprio personagem, escolhe o próprio ofício no Altar, compra nas lojas, constrói e luta. As ações dele são feitas pelo anfitrião.
+- Os convidados aparecem com nome e aparência própria, e como pontos no minimapa.
+- Conexão direta pela porta **24680 (UDP)**:
+  - Na mesma rede (LAN), basta usar o IP local do anfitrião.
+  - Pela internet, o anfitrião precisa abrir a porta 24680 UDP no roteador (redirecionamento de porta), ou todos podem usar um programa grátis de LAN virtual e entrar pelo IP dessa rede.
+- Se o anfitrião sair, os convidados voltam ao menu inicial.
+- Teste automático do coop: `tests/coop.sh <caminho-da-godot>` abre um anfitrião e um convidado e confere o mundo, menus, combate, compras, construção e a saída.
+
+## Protótipo 0.14: mapa grande e colossos que atravessam o mapa
+
+- **Mapa maior**: tem cerca de 440 m de ponta a ponta. A vila fica no centro, com quatro chapadas a 110 m (com 28 m de raio). Mais longe, a 195 m, ficam quatro **ninhos**:
+  - Garganta dos Ecos
+  - Campo de Cinzas
+  - Mirante do Vento
+  - Lagoa Seca
+- **Ninhos**: cada um se liga por ponte a uma das chapadas de dentro e tem recursos, acampamento com guardas mais fortes e um baú melhor.
+- **Pontes**: ficaram mais largas (5 m).
+- **Dia**: dura 150 s, para dar tempo de explorar.
+- **Colossos**: sobem da névoa num ninho sorteado e caminham ponte por ponte até o portão e o Sino-Brasa. Assim dá para ir ao encontro deles e lutar antes que cheguem.
+  - O aviso da noite diz em que ninho o colosso subiu e em que direção.
+  - Um facho vermelho mostra de longe onde ele está.
+  - O HUD mostra a distância e o rumo até ele.
+  - Ele para de andar para lutar com quem chegar perto (14 m). Se cair na névoa, sobe de novo no caminho.
+  - Os fios-âncora do Tecelão ficam em volta do ninho dele.
+- **Mapinha no canto**: mostra as chapadas, as pontes, o Sino-Brasa, você e o colosso.
+- **Colisão**:
+  - Os Enfumados ficam numa camada própria, e os colossos passam por eles e por cima do corrimão.
+  - Os jogadores, os vigias e os Enfumados continuam presos pelo corrimão.
+
 ## Protótipo 0.13: equipamento visível, armas raras e lendárias, NPCs aprimoráveis
 
 - **Equipamento visível**: a arma fica presa na mão do personagem e acompanha as animações. Cada armadura tem peças próprias presas ao corpo: gibão com gola de pelego, couraça com ombreiras, manto com capa e capuz, carapaça com casco nas costas e elmo com chifres, e a Couraça Brasa-Viva com veios de brasa.

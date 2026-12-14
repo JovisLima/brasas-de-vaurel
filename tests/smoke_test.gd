@@ -72,6 +72,7 @@ func _run() -> void:
 	var fase0: float = main.phase_left
 	await wait(0.3)
 	check(main.preparo and main.phase_left == fase0, "preparação segura o tempo")
+	check(Musica.faixa == "vila", "música da vila na preparação")
 	var mad0 := int(Game.stock["madeira"])
 	main.escolher_item("lenha")
 	main.escolher_item("machado")
@@ -89,6 +90,8 @@ func _run() -> void:
 	main.begin_season()
 	await wait(0.2)
 	check(not main.preparo and main.phase_left < main.DAY_LENGTH, "tocar o sino começa a temporada")
+	await wait(0.1)
+	check(Musica.faixa == "dia", "música do dia")
 	main._open_forge(p, "armadura")
 	check(main.menu.title_label.text.contains("Nena"), "Nena Couraça vende armaduras")
 	main.menu.close()
@@ -245,8 +248,8 @@ func _run() -> void:
 	main.menu.close()
 
 	# mundo: chapadas, pontes, baús, acampamentos
-	check(main.plateaus.size() == 5, "5 chapadas (vila + 4 de fora)")
-	check(main.chests.size() == 4, "4 baús")
+	check(main.plateaus.size() == 9, "9 chapadas (vila, 4 de fora e 4 ninhos)")
+	check(main.chests.size() == 8, "8 baús")
 	check(main.guards.size() >= 10, "acampamentos com guardas")
 	var a := deg_to_rad(45.0)
 	var dir := Vector3(cos(a), 0, sin(a))
@@ -280,6 +283,7 @@ func _run() -> void:
 	await wait(1.5)
 	var seen := get_tree().get_nodes_in_group("enemies").size()
 	check(main.is_night, "a noite começa")
+	check(Musica.faixa == "noite" or Musica.faixa.begins_with("colosso_"), "música da noite")
 	check(seen > 0, "Enfumados aparecem")
 	p.attack_cd = 0.0
 	p._attack()
@@ -346,6 +350,23 @@ func _run() -> void:
 	main.bell.max_health = 1e7
 	main.bell.health = 1e7
 	p.max_health = 1e7
+	# colosso sobe num ninho distante e atravessa as pontes até o Sino-Brasa (testa os 4 ninhos)
+	for ni in 4:
+		main._spawn_boss("carapacu", ni)
+		var cb = main.colossus
+		check(main.faixa_desejada() == "colosso_carapacu", "tema do colosso")
+		main.colossus = null
+		check(Util.flat_dist(cb.global_position, Vector3.ZERO) > 150.0 and cb.rota.size() == 7, "colosso sobe no ninho %d" % ni)
+		cb.speed = 10.0
+		cb.aggro_range = 0.0
+		var passos := 0
+		while not cb.rota.is_empty() and passos < 120:
+			await wait(0.25)
+			passos += 1
+		check(cb.rota.is_empty() and Util.flat_dist(cb.global_position, Vector3.ZERO) < 25.0 and cb.quedas == 0, "colosso do ninho %d atravessa as pontes até o portão (%d quedas, a %d m)" % [ni, cb.quedas, int(Util.flat_dist(cb.global_position, Vector3.ZERO))])
+		cb._remove()
+		await wait(0.1)
+	main.ninho_atual = -1
 	p.health = 1e7
 	for night in [4, 8, 12, 16, 20]:
 		var guard := 0

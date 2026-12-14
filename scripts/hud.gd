@@ -9,6 +9,9 @@ var message: Label
 var toast_label: Label
 var prompt_label: Label
 var area_label: Label
+var minimapa: Control
+## Coop: avisos de uma ação de convidado vão para a tela dele (ver main.acao_remota).
+var desvio: Callable
 var message_left := 0.0
 var toast_left := 0.0
 
@@ -57,6 +60,13 @@ func _ready() -> void:
 	area_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	area_label.add_theme_color_override("font_color", Color(0.9, 0.9, 0.75))
 
+	minimapa = preload("res://scripts/minimapa.gd").new()
+	minimapa.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 16)
+	minimapa.offset_top = 52.0
+	minimapa.offset_left = -216.0
+	minimapa.offset_right = -16.0
+	minimapa.offset_bottom = 252.0
+	add_child(minimapa)
 	Game.stock_changed.connect(_refresh_stock)
 	_refresh_stock()
 
@@ -104,10 +114,16 @@ func set_boss(text: String) -> void:
 
 ## Mensagem grande no centro. duration <= 0 deixa fixa.
 func show_message(text: String, duration: float = 4.0) -> void:
+	if desvio.is_valid():
+		desvio.call(text, true, duration)
+		return
 	message.text = text
 	message_left = duration
 
 
 func toast(text: String) -> void:
+	if desvio.is_valid():
+		desvio.call(text, false, 0.0)
+		return
 	toast_label.text = text
 	toast_left = 2.0
