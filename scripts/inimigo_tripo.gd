@@ -450,6 +450,8 @@ func _acao_animada(nome: String) -> void:
 			if _acao_rig != "":
 				return  # termina o golpe antes de voltar a andar
 			var alvo := nome if _ap.has_animation(nome) else "andar"
+			if alvo == "parado":
+				_ap.speed_scale = 1.0  # tira o ritmo da montaria
 			if _ap.current_animation != alvo:
 				_ap.play(alvo, MISTURA * 2.0, _vel_laco(alvo))
 		"atacar":
@@ -495,6 +497,13 @@ func _fim_acao(nome: StringName) -> void:
 	if not _ap.has_animation(volta):
 		volta = "andar"
 	_ap.play(volta, MISTURA * 1.5, _vel_laco(volta))
+
+
+## Passada mais rápida ou mais lenta conforme a velocidade (montaria: 1 = trote normal).
+func ritmo(fator: float) -> void:
+	if _ap == null or _acao_rig != "" or _ap.current_animation != "andar":
+		return
+	_ap.speed_scale = clampf(fator, 0.6, 2.2)
 
 
 ## Velocidade da passada por tipo ("vel_anim" em TIPOS), para os pés não patinarem.

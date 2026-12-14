@@ -734,6 +734,322 @@ def anim_mob_bipede(arquivo):
     return fn
 
 
+# ------------------------------------------------------------------ QUADRÚPEDES (fauna, Brasalisco)
+# Trote em pares diagonais (frente-direita com trás-esquerda), lombo que sobe e desce, cabeça que
+# acompanha a passada e rabo que abana. Parado: pasta ou fareja, olha de lado, mexe o rabo.
+#   atacar : cada bicho do seu jeito (cabeçada do carneiro/potro/javali, cuspe da lhama, mordida
+#            do lobo e do Brasalisco)
+#   morrer : as patas cedem e ele tomba de lado
+def pata_q(P, nome, frente=0.0, dobra=0.0, traseira=False):
+    """frente: pata para a frente (+); dobra: dobra o joelho (a de trás dobra ao contrário)."""
+    P.gira(nome + "_a", X, -frente)
+    P.gira(nome + "_b", X, (-dobra if traseira else dobra))
+    P.gira(nome + "_c", X, (dobra * 0.6 if traseira else -dobra * 0.6))
+
+
+def trote(P, t, passo=0.35, ergue=0.5, cab=0.08, rabo=0.3):
+    for fr, lado, fase in (("1", "d", 0.0), ("2", "e", 0.0), ("1", "e", 0.5), ("2", "d", 0.5)):
+        f = t + fase
+        c = math.sin(TAU * f)
+        no_ar = max(0.0, math.sin(TAU * f + 0.7))
+        pata_q(P, f"pata{fr}_{lado}", frente=passo * c, dobra=ergue * no_ar, traseira=fr == "2")
+    P.move("quadril", (0, 0, 0.012 * abs(onda(t, 2))))
+    P.gira("quadril", Y, 0.03 * onda(t))
+    P.gira("peito", X, 0.03 * onda(t, 2))
+    P.gira("pescoco", X, cab * onda(t, 2, 0.1))
+    P.gira("cabeca", X, -cab * 0.5 * onda(t, 2, 0.2))
+    if rabo:
+        for i, seg in enumerate("ab"):
+            P.gira(f"rabo_{seg}", Z, rabo * (0.5 + 0.5 * i) * onda(t, 2, 0.15 * i))
+
+
+def anim_quadrupede(ataque="mordida", passo=0.35, quadros=24):
+    def fn(arm):
+        tem_rabo = "rabo_a" in arm.pose.bones
+
+        def parado(t):
+            P = Pose()
+            baixa = curva(t, [(0, 0), (0.2, 1), (0.55, 1), (0.7, 0), (1, 0)])
+            P.gira("pescoco", X, 0.55 * baixa)
+            P.gira("cabeca", X, 0.2 * baixa + 0.08 * onda(t, 6) * baixa)
+            P.gira("cabeca", Z, 0.3 * pulso(t, 0.85, 0.12))
+            P.move("quadril", (0, 0, 0.004 * onda(t, 2)))
+            P.gira("peito", X, 0.02 * onda(t, 2))
+            if tem_rabo:
+                P.gira("rabo_a", Z, 0.35 * onda(t, 3))
+                P.gira("rabo_b", Z, 0.4 * onda(t, 3, 0.15))
+            return P
+
+        def andar(t):
+            P = Pose()
+            trote(P, t, passo, 0.55, 0.08, 0.3 if tem_rabo else 0)
+            return P
+
+        def atacar(t):
+            P = Pose()
+            prep = curva(t, [(0, 0), (0.45, 1), (GOLPE, 1), (GOLPE + 0.06, 0), (1, 0)])
+            vai = curva(t, [(0, 0), (GOLPE, 0), (GOLPE + 0.06, 1), (0.8, 1), (1, 0)])
+            if ataque == "cabecada":
+                P.gira("pescoco", X, 0.5 * prep + 0.4 * vai)
+                P.gira("cabeca", X, 0.3 * prep - 0.2 * vai)
+                P.move("quadril", (0, 0.04 * prep - 0.08 * vai, -0.01 * prep))
+                for lado in ("d", "e"):
+                    pata_q(P, f"pata1_{lado}", frente=-0.25 * prep + 0.3 * vai)
+                    pata_q(P, f"pata2_{lado}", frente=0.25 * prep - 0.35 * vai, dobra=0.3 * prep, traseira=True)
+            elif ataque == "coice":
+                P.gira("quadril", X, -0.15 * prep)
+                P.gira("pescoco", X, -0.4 * prep + 0.5 * vai)
+                P.gira("cabeca", X, -0.3 * prep + 0.2 * vai)
+                for lado in ("d", "e"):
+                    pata_q(P, f"pata1_{lado}", frente=0.3 * prep, dobra=0.6 * prep)
+            else:
+                P.gira("quadril", X, 0.1 * prep - 0.12 * vai)
+                P.gira("pescoco", X, 0.25 * prep - 0.2 * vai)
+                P.gira("cabeca", X, -0.35 * vai)
+                P.move("quadril", (0, -0.1 * vai, -0.03 * prep + 0.04 * vai))
+                for lado in ("d", "e"):
+                    pata_q(P, f"pata1_{lado}", frente=0.5 * vai, dobra=0.4 * prep)
+                    pata_q(P, f"pata2_{lado}", frente=0.2 * prep - 0.4 * vai, dobra=0.5 * prep, traseira=True)
+            if tem_rabo:
+                P.gira("rabo_a", X, -0.4 * prep)
+            return P
+
+        def dano(t):
+            P = Pose()
+            k = curva(t, [(0, 0), (0.18, 1), (1, 0)])
+            P.move("quadril", (0, 0.04 * k, 0))
+            P.gira("pescoco", X, -0.3 * k)
+            P.gira("cabeca", Z, 0.2 * k)
+            for lado in ("d", "e"):
+                pata_q(P, f"pata1_{lado}", frente=-0.2 * k, dobra=0.2 * k)
+            return P
+
+        def morrer(t):
+            P = Pose()
+            cede = curva(t, [(0, 0), (0.4, 1), (1, 1)])
+            tomba = curva(t, [(0, 0), (0.3, 0), (0.8, 1), (1, 1)])
+            for fr in "12":
+                for lado in ("d", "e"):
+                    pata_q(P, f"pata{fr}_{lado}", frente=0.2 * (1 if fr == "1" else -1) * cede, dobra=0.8 * cede, traseira=fr == "2")
+            P.move("raiz", (0, 0, -0.04 * cede))
+            P.gira("raiz", Y, 1.35 * tomba)
+            P.gira("pescoco", X, 0.3 * tomba)
+            return P
+
+        amostrar(arm, "parado", 90, parado)
+        amostrar(arm, "andar", quadros, andar)
+        amostrar(arm, "atacar", 36, atacar, laco=False)
+        amostrar(arm, "dano", 16, dano, laco=False)
+        amostrar(arm, "morrer", 50, morrer, laco=False)
+    return fn
+
+
+QUADRUPEDES = {
+    "fau_carneiro": ("cabecada", 0.35, 22),
+    "fau_potro": ("cabecada", 0.4, 22),
+    "fau_javali": ("cabecada", 0.38, 18),
+    "fau_lhama": ("coice", 0.35, 24),
+    "fau_lobo": ("mordida", 0.42, 18),
+    "bic_brasalisco": ("mordida", 0.38, 20),
+}
+
+
+# ------------------------------------------------------------------ PATAS EM VOLTA DO CORPO
+# Rastejante: caldeirão de bolhas sobre seis patinhas; corre aos tropeços e a boca abre e fecha.
+# Escorpião de Sal-Gema: oito patas em onda, pinças abrindo e o rabo sempre armado; ataca com o
+# ferrão por cima do corpo.
+def anim_radial(tipo):
+    def fn(arm):
+        P_ = pernas(arm, "pata", n=4)
+        ossos = arm.pose.bones
+
+        def extras(P, t, k_atq=0.0, recolhe=0.0):
+            if "boca" in ossos:
+                P.gira("boca", X, -0.15 * max(0, onda(t, 2)) - 0.5 * k_atq)
+            if "rabo_a" in ossos:
+                for i, s_ in enumerate("abcde"):
+                    P.gira(f"rabo_{s_}", X, 0.05 * onda(t, 1, 0.1 * i) - 0.25 * k_atq * (1 if i < 2 else -0.6) + 0.2 * recolhe)
+            for lado, sg in LADOS:
+                if f"pinca_{lado}_a" in ossos:
+                    P.gira(f"pinca_{lado}_a", X, -0.1 * onda(t, 1, 0.3 * sg) - 0.4 * k_atq)
+                    P.gira(f"pinca_{lado}_c", Z, sg * 0.25 * max(0, onda(t, 2)))
+
+        def parado(t):
+            P = Pose()
+            P.move("raiz", (0, 0, 0.008 * onda(t)))
+            for i, p in enumerate(P_):
+                p.ergue(P, 0.12 * max(0.0, onda(t, 2, i / 6)) ** 6)
+            extras(P, t)
+            return P
+
+        def andar(t):
+            P = Pose()
+            for p in P_:
+                p.passo(P, t, ergue=0.4, avanco=0.3, dobra=0.3)
+            P.move("raiz", (0, 0, 0.015 * abs(onda(t, 2))))
+            P.gira("corpo", Y, 0.05 * onda(t))
+            extras(P, t)
+            return P
+
+        def atacar(t):
+            P = Pose()
+            prep = curva(t, [(0, 0), (0.45, 1), (GOLPE, 1), (GOLPE + 0.06, 0), (1, 0)])
+            vai = curva(t, [(0, 0), (GOLPE, 0), (GOLPE + 0.06, 1), (0.8, 1), (1, 0)])
+            P.gira("corpo", X, -0.2 * prep + 0.25 * vai)
+            P.move("raiz", (0, -0.08 * vai, 0.03 * prep))
+            for p in P_:
+                if p.dir.y < 0:  # patas da frente sobem no preparo
+                    p.ergue(P, 0.5 * prep)
+            extras(P, t, k_atq=prep - 0.5 * vai, recolhe=vai)
+            return P
+
+        def dano(t):
+            P = Pose()
+            k = curva(t, [(0, 0), (0.18, 1), (1, 0)])
+            P.move("raiz", (0, 0.04 * k, 0.03 * k))
+            for p in P_:
+                p.ergue(P, 0.25 * k)
+            return P
+
+        def morrer(t):
+            P = Pose()
+            k = curva(t, [(0, 0), (0.6, 1), (1, 1)])
+            # vira de barriga para cima com as patas encolhidas
+            P.gira("raiz", Y, 2.6 * curva(t, [(0, 0), (0.2, 0), (0.7, 1), (1, 1)]))
+            P.move("raiz", (0, 0, 0.15 * pulso(t, 0.45, 0.3)))
+            for p in P_:
+                p.ergue(P, 0.6 * k, dobra=0.8 * k)
+            return P
+
+        amostrar(arm, "parado", 60, parado)
+        amostrar(arm, "andar", 20 if tipo == "rastejante" else 28, andar)
+        amostrar(arm, "atacar", 36, atacar, laco=False)
+        amostrar(arm, "dano", 14, dano, laco=False)
+        amostrar(arm, "morrer", 50, morrer, laco=False)
+    return fn
+
+
+# ------------------------------------------------------------------ ASA-FULIGEM
+# Morcego de fuligem: sempre no ar, batendo as asas (o jogo sobe e desce o corpo); ataca dando um
+# rasante com as garras à frente.
+def anim_asa(arm):
+    def bate(P, t, n, amp=0.6):
+        for lado, sg in LADOS:
+            a = math.sin(TAU * t * n)
+            P.gira(f"asa_{lado}_a", Y, sg * amp * a)
+            P.gira(f"asa_{lado}_b", Y, sg * amp * 0.5 * math.sin(TAU * t * n - 0.6))
+            P.gira(f"asa_{lado}_c", Y, sg * amp * 0.4 * math.sin(TAU * t * n - 1.1))
+        for i, s_ in enumerate("abc"):
+            if f"rabo_{s_}" in arm.pose.bones:
+                P.gira(f"rabo_{s_}", X, 0.15 * math.sin(TAU * t * n - 0.5 * i))
+        for lado in ("d", "e"):
+            if f"perna_{lado}_a" in arm.pose.bones:
+                P.gira(f"perna_{lado}_a", X, 0.3 + 0.1 * math.sin(TAU * t * n))
+
+    def parado(t):
+        P = Pose()
+        bate(P, t, 3, 0.5)
+        P.move("raiz", (0, 0, 0.02 * onda(t, 3, -0.2)))
+        return P
+
+    def andar(t):
+        P = Pose()
+        bate(P, t, 2, 0.7)
+        P.gira("corpo", X, 0.25)
+        P.move("raiz", (0, 0, 0.025 * onda(t, 2, -0.2)))
+        return P
+
+    def atacar(t):
+        P = Pose()
+        prep = curva(t, [(0, 0), (0.45, 1), (GOLPE, 1), (GOLPE + 0.06, 0), (1, 0)])
+        vai = curva(t, [(0, 0), (GOLPE, 0), (GOLPE + 0.06, 1), (0.8, 1), (1, 0)])
+        bate(P, t, 2, 0.4 * (1 - prep))
+        for lado, sg in LADOS:
+            P.gira(f"asa_{lado}_a", Y, -sg * 0.9 * prep + sg * 0.4 * vai)  # abre bem alto e fecha
+            if f"perna_{lado}_a" in arm.pose.bones:
+                P.gira(f"perna_{lado}_a", X, -1.0 * vai)
+        P.gira("corpo", X, -0.3 * prep + 0.5 * vai)
+        P.move("raiz", (0, -0.12 * vai, 0.06 * prep - 0.06 * vai))
+        return P
+
+    def dano(t):
+        P = Pose()
+        k = curva(t, [(0, 0), (0.18, 1), (1, 0)])
+        bate(P, t, 2, 0.3)
+        P.gira("corpo", X, -0.4 * k)
+        P.move("raiz", (0, 0.05 * k, 0.03 * k))
+        return P
+
+    def morrer(t):
+        P = Pose()
+        k = curva(t, [(0, 0), (0.5, 1), (1, 1)])
+        for lado, sg in LADOS:
+            P.gira(f"asa_{lado}_a", Y, sg * 1.0 * k)
+            P.gira(f"asa_{lado}_b", Y, sg * 0.8 * k)
+        P.gira("raiz", X, -1.3 * k)
+        return P
+
+    amostrar(arm, "parado", 30, parado)
+    amostrar(arm, "andar", 30, andar)
+    amostrar(arm, "atacar", 36, atacar, laco=False)
+    amostrar(arm, "dano", 14, dano, laco=False)
+    amostrar(arm, "morrer", 40, morrer, laco=False)
+
+
+# ------------------------------------------------------------------ VULTO
+# Fumaça em forma de gente: o corpo todo ondula como chama de vela, mais na base; ao atacar,
+# estica-se para trás e chicoteia para a frente.
+def anim_vulto(arm):
+    segs = "abcde"
+
+    def onda_corpo(P, t, amp=1.0, inclina=0.0, n=1):
+        for i, s_ in enumerate(segs):
+            k = (len(segs) - i) / len(segs)
+            P.gira(f"fumaca_{s_}", Y, 0.08 * amp * k * math.sin(TAU * (n * t - 0.12 * i)))
+            P.gira(f"fumaca_{s_}", X, 0.05 * amp * k * math.cos(TAU * (n * t - 0.1 * i)) + inclina / len(segs))
+
+    def parado(t):
+        P = Pose()
+        onda_corpo(P, t, 1.0, 0.0, 1)
+        return P
+
+    def andar(t):
+        P = Pose()
+        onda_corpo(P, t, 1.4, 0.35, 2)
+        return P
+
+    def atacar(t):
+        P = Pose()
+        prep = curva(t, [(0, 0), (0.45, 1), (GOLPE, 1), (GOLPE + 0.06, 0), (1, 0)])
+        vai = curva(t, [(0, 0), (GOLPE, 0), (GOLPE + 0.06, 1), (0.8, 1), (1, 0)])
+        onda_corpo(P, t, 0.6, -0.6 * prep + 1.0 * vai, 2)
+        return P
+
+    def dano(t):
+        P = Pose()
+        k = curva(t, [(0, 0), (0.18, 1), (1, 0)])
+        onda_corpo(P, t, 1.0 + 2 * k, -0.5 * k, 3)
+        return P
+
+    def morrer(t):
+        P = Pose()
+        k = curva(t, [(0, 0), (1, 1)])
+        onda_corpo(P, t, 2.0 * (1 - k), 0.8 * k, 3)
+        P.move("raiz", (0, 0, -0.4 * k))
+        return P
+
+    amostrar(arm, "parado", 60, parado)
+    amostrar(arm, "andar", 40, andar)
+    amostrar(arm, "atacar", 36, atacar, laco=False)
+    amostrar(arm, "dano", 14, dano, laco=False)
+    amostrar(arm, "morrer", 50, morrer, laco=False)
+
+
+def anim_besouro(arm):
+    # anda pesado, o casco de raízes balançando; ataca com as duas garrinhas e uma cabeçada
+    bipede_basico(arm, peso=0.9, ataque=golpe_bote, passo=0.34, braco_bal=0.2, curvado=0.2, quadros_andar=30)
+
+
 # ================================================================== registro
 # arquivo do Tripo -> função do esqueleto (rig_criaturas.py) e das animações (este arquivo)
 CRIATURAS = {
@@ -751,6 +1067,16 @@ CRIATURAS = {
     "col_mae_lodo": {"rig": rig_mae_lodo, "anim": anim_mae_lodo,
                      "fotos": {"andar": [0.25], "atacar": [0.45, 0.62], "dividir": [0.5]}},
 }
+CRIATURAS.update({
+    "ini_rastejante": {"rig": rig_rastejante, "anim": anim_radial("rastejante")},
+    "fen_escorpiao_sal": {"rig": rig_escorpiao, "anim": anim_radial("escorpiao")},
+    "fen_besouro_raiz": {"rig": rig_besouro, "anim": anim_besouro},
+    "ini_asa": {"rig": rig_asa, "anim": anim_asa},
+    "ini_vulto": {"rig": rig_vulto, "anim": anim_vulto},
+})
+for _a, (_at, _ps, _q) in QUADRUPEDES.items():
+    CRIATURAS[_a] = {"rig": rig_quadrupede, "anim": anim_quadrupede(_at, _ps, _q),
+                     "fotos": {"andar": [0, 0.25], "atacar": [0.45, 0.62], "morrer": [1.0]}}
 for _a in MOBS_BIPEDES:
     CRIATURAS[_a] = {"rig": rig_mob_bipede(_a), "anim": anim_mob_bipede(_a),
                      "fotos": {"andar": [0.25], "atacar": [0.45, 0.62]}}
