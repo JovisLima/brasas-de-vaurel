@@ -6,6 +6,7 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 
 ## A caverna fica bem abaixo do mar de névoa, entre a vila e as regiões do norte (ninguém chega andando).
@@ -45,7 +46,7 @@ func _ready() -> void:
 	bau.set_meta("tipo", "bau")
 	main.add_child(bau)
 	bau.global_position = CENTRO + Vector3(0, 0, -RAIO + 5.0)
-	Modelos.add(bau, "sobrevivencia/chest", 2.2)
+	Tripo.peca(bau, "pr_bau_raro", 0.8)
 	var brilho := OmniLight3D.new()
 	brilho.light_color = Color(0.75, 0.55, 1.0)
 	brilho.light_energy = 2.0
@@ -92,11 +93,17 @@ func _portal(texto: String, tipo: String) -> Node3D:
 	var n := Ponto.new()
 	n.set_meta("tipo", tipo)
 	main.add_child(n)
-	for lado in [-1.0, 1.0]:
-		Modelos.add(n, "natureza/rock_tallC", 2.4, Vector3(1.7 * lado, 0, 0), lado * 0.6)
-	var veu := Util.mesh(n, Util.cyl(1.2, 1.2, 0.1, 24), Color(0.45, 0.25, 0.75), Vector3(0, 1.4, 0), 2.5)
-	veu.rotation.x = PI / 2.0
-	veu.scale = Vector3(1.0, 1.0, 1.6)
+	if tipo == "entrada":
+		# lá fora: a boca da Fenda (buraco de pedra com cristais), o véu deitado sobre o buraco
+		Tripo.objeto(n, "ru_entrada_fenda", Vector3(4.6, 0, 0), 0.0, 6000)
+		var boca := Util.mesh(n, Util.cyl(1.3, 1.3, 0.06, 24), Color(0.45, 0.25, 0.75), Vector3(0, 0.55, 0), 2.5)
+		boca.scale = Vector3(1.0, 1.0, 0.9)
+	else:
+		for lado in [-1.0, 1.0]:
+			Tripo.objeto(n, "ru_rocha_caverna", Vector3(0, 2.8, 0), lado * 0.6 + (PI if lado < 0.0 else 0.0), 4000).position += Vector3(1.8 * lado, 0, 0)
+		var veu := Util.mesh(n, Util.cyl(1.2, 1.2, 0.1, 24), Color(0.45, 0.25, 0.75), Vector3(0, 1.4, 0), 2.5)
+		veu.rotation.x = PI / 2.0
+		veu.scale = Vector3(1.0, 1.0, 1.6)
 	var luz := OmniLight3D.new()
 	luz.light_color = Color(0.7, 0.45, 1.0)
 	luz.light_energy = 2.5
@@ -118,13 +125,6 @@ func _montar_caverna() -> void:
 	Util.mesh(chao, Util.cyl(RAIO + 2.0, (RAIO + 2.0) * 0.6, 30.0, 40), Color(0.2, 0.18, 0.22), Vector3(0, -15.05, 0))
 	Util.mesh(chao, Util.cyl(RAIO + 2.0, RAIO + 2.0, 0.1, 40), Color(0.3, 0.27, 0.33), Vector3(0, -0.05, 0))
 	# paredes de rocha em volta (com colisão para ninguém cair)
-	for i in 28:
-		var a := TAU * i / 28.0
-		var pos := Vector3(cos(a), 0, sin(a)) * (RAIO + 1.2)
-		if i == 7:
-			continue  # o vão da saída, ao sul
-		var nome_r: String = ["natureza/rock_tallC", "natureza/rock_tallE", "natureza/rock_tallG", "natureza/rock_largeE"][i % 4]
-		Modelos.add(chao, nome_r, 3.2 + 0.6 * (i % 3), pos, a)
 	for i in 24:
 		var a := TAU * i / 24.0
 		var parede := BoxShape3D.new()
@@ -136,7 +136,12 @@ func _montar_caverna() -> void:
 		var a := TAU * i / 6.0 + 0.4
 		var pos := Vector3(cos(a), 0, sin(a)) * (RAIO - 2.0)
 		var cor := Color(1.0, 0.55, 0.2) if i % 2 == 0 else Color(0.6, 0.5, 1.0)
-		Util.mesh(chao, Util.cyl(0.0, 0.45, 1.8, 6), cor, pos + Vector3(0, 0.9, 0), 2.0)
+		# cristal de brasa, geodo e grupinho de cristais do Tripo
+		var suporte := Node3D.new()
+		chao.add_child(suporte)
+		suporte.position = pos
+		var qual: Array = [["rec_cristal_brasa", 1.8], ["nat_geodo", 1.4], ["rec_cristal_brasa", 1.5], ["nat_cristais_pequenos", 1.1]][i % 4]
+		Tripo.objeto(suporte, qual[0], Vector3(0, qual[1], 0), a + PI, 1500)
 		var luz := OmniLight3D.new()
 		luz.light_color = cor
 		luz.light_energy = 1.4
@@ -145,9 +150,16 @@ func _montar_caverna() -> void:
 		chao.add_child(luz)
 	for i in 10:
 		var a := TAU * i / 10.0 + 0.2
-		Modelos.add(chao, "natureza/mushroom_tanGroup" if i % 2 == 0 else "natureza/rock_smallA", 2.0, Vector3(cos(a), 0, sin(a)) * (RAIO - 4.5 - (i % 3)), a)
+		Tripo.peca(chao, "nat_cogumelos" if i % 2 == 0 else "nat_pedrinha", 0.8 if i % 2 == 0 else 0.6, Vector3(cos(a), 0, sin(a)) * (RAIO - 4.5 - (i % 3)), a, 1500)
 	# rocha de caverna: sem o verde do topo
 	Modelos.tingir(chao, Color(0.85, 0.75, 0.95))
+	# paredes: rochas de caverna do Tripo (depois do tingir, já vêm com o tom certo)
+	for i in 22:
+		var a := TAU * i / 22.0
+		if absf(angle_difference(a, PI / 2.0)) < 0.2:
+			continue  # o vão da saída, ao sul
+		var pedra := Tripo.objeto(chao, "ru_rocha_caverna", Vector3(0, 4.2 + 0.9 * (i % 3), 0), -a + PI / 2.0 + PI * (i % 2), 2500)
+		pedra.position += Vector3(cos(a), 0, sin(a)) * (RAIO + 1.5)
 
 
 # ---------------------------------------------------------------- anfitrião
@@ -189,9 +201,23 @@ func abrir() -> void:
 	for i in SERVOS.size():
 		var a := TAU * i / SERVOS.size()
 		inimigos.append(_guarda(SERVOS[i], CENTRO + Vector3(cos(a), 0, sin(a) * 0.6 - 0.3) * 7.0))
-	var g = _guarda("guardiao", CENTRO + Vector3(0, 0, -RAIO + 6.0))
+	var chefe := chefe_da_terra(entrada_pos)
+	var g = _guarda(chefe, CENTRO + Vector3(0, 0, -RAIO + 6.0))
 	inimigos.append(g)
-	main.aviso_para_todos("Uma Fenda na Névoa se abriu em %s, a %s!\nLá dentro, o Guardião da Fenda guarda um baú raro. Ela fecha em %d s." % [regiao, main.rumo(Vector3.ZERO, entrada_pos), int(TEMPO)], true)
+	main.aviso_para_todos("Uma Fenda na Névoa se abriu em %s, a %s!\nLá dentro, %s guarda um baú raro. Ela fecha em %d s." % [regiao, main.rumo(Vector3.ZERO, entrada_pos), CHEFES[chefe], int(TEMPO)], true)
+
+
+## Chefe da Fenda pela terra onde ela abriu (o Guardião na Terra do Sino e onde não houver terra).
+const CHEFE_TERRA := {"bosque": "besouro_raiz", "cinzas": "escoria", "gelo": "escorpiao_sal", "charco": "sapo_badalo"}
+const CHEFES := {"guardiao": "o Guardião da Fenda", "besouro_raiz": "o Besouro-Raiz", "escoria": "a Escória Viva",
+	"escorpiao_sal": "o Escorpião de Sal-Gema", "sapo_badalo": "o Sapo-Badalo"}
+
+
+func chefe_da_terra(pos: Vector3) -> String:
+	if main.relevo == null:
+		return "guardiao"
+	var t: Dictionary = main.relevo.terra_de(pos)
+	return CHEFE_TERRA.get(String(t.get("id", "")), "guardiao")
 
 
 func _guarda(kind: String, pos: Vector3):

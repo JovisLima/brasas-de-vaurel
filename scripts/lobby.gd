@@ -8,6 +8,8 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
+const VisualJogador = preload("res://scripts/visual_jogador.gd")
 
 const ALTAR := Vector3(-6.5, 0, -3.0)
 ## A Sala é uma fileira de manequins à esquerda do Altar, olhando para ele.
@@ -42,7 +44,11 @@ func _ready() -> void:
 		n.global_position = posicao(i, ids.size())
 		Util.mesh(n, Util.cyl(0.55, 0.65, 0.25, 16), Color(0.35, 0.32, 0.3), Vector3(0, 0.12, 0))
 		Util.mesh(n, Util.cyl(0.5, 0.5, 0.04, 16), of["cor"], Vector3(0, 0.26, 0), 0.6)
-		var corpo := Modelos.personagem(n, CORPOS[i % CORPOS.size()], PELES[i % PELES.size()], 1.7, of["cor"].lerp(Color.WHITE, 0.45))
+		var corpo: Node3D
+		if ResourceLoader.exists(Tripo.RAIZ + "tripo/ofc_" + id + ".glb"):
+			corpo = Tripo.personagem(n, "ofc_" + id, 1.7)
+		else:
+			corpo = Modelos.personagem(n, CORPOS[i % CORPOS.size()], PELES[i % PELES.size()], 1.7, of["cor"].lerp(Color.WHITE, 0.45))
 		corpo.position.y = 0.26
 		# olha para o altar
 		n.rotation.y = Util.yaw_for((ALTAR - n.global_position).normalized())
@@ -80,10 +86,12 @@ func definir_nome(n: String) -> void:
 	main.player.nome_lobby = nome_da_conta()
 
 
-## Mostra a Sala e o boneco só na preparação.
+## Mostra o boneco de treino só na preparação. Os manequins dos ofícios não ficam mais na vila
+## (pedido de 10/12): eles aparecem lado a lado na criação de personagem (vitrine).
 func mostrar(sim: bool) -> void:
-	for m in manequins:
-		m.visible = sim
+	if not _na_vitrine:
+		for m in manequins:
+			m.visible = false
 	if sim and not Rede.cliente():
 		if boneco == null or not is_instance_valid(boneco):
 			boneco = main._make_enemy("boneco", BONECO_POS + Vector3(0, 0.3, 0))
@@ -103,9 +111,68 @@ func atualizar_bloqueios() -> void:
 
 
 func estacoes() -> Array:
-	if not main.preparo:
-		return []
-	return manequins
+	return []
+
+
+var _na_vitrine := false
+## Espaço entre os manequins na vitrine da criação de personagem.
+const VITRINE_PASSO := 1.25
+
+
+## Criação de personagem: os ofícios lado a lado atrás do personagem, olhando para a câmera.
+## O escolhido fica aceso e um pouco maior; os bloqueados ficam escuros.
+func vitrine(sim: bool, palco: Vector3, escolhido: String) -> void:
+	_na_vitrine = sim
+	var total := manequins.size()
+	for i in total:
+		var m: Node3D = manequins[i]
+		m.visible = sim
+		if not sim:
+			m.global_position = posicao(i, total)
+			m.rotation.y = Util.yaw_for((ALTAR - m.global_position).normalized())
+			m.scale = Vector3.ONE
+			continue
+		var x := palco.x + 1.0 + (float(i) - (total - 1) * 0.5) * VITRINE_PASSO
+		m.global_position = Vector3(x, palco.y, palco.z - 3.4 - absf(float(i) - (total - 1) * 0.5) * 0.18)
+		m.rotation.y = 0.0  # de frente para a câmera (+Z)
+	if sim:
+		destacar(escolhido)
+
+
+func destacar(escolhido: String) -> void:
+	for m in manequins:
+		var id := String(m.get_meta("oficio"))
+		var of: Dictionary = Game.OFICIOS[id]
+		var livre: bool = Save.is_unlocked(id)
+		var sel := id == escolhido
+		m.scale = Vector3.ONE * (1.0 if sel else 0.82)
+		var placa: Label3D = m.get_meta("placa")
+		placa.modulate = (of["cor"].lerp(Color.WHITE, 0.5) if sel else of["cor"].lerp(Color.WHITE, 0.2).darkened(0.25 if livre else 0.6))
+		placa.font_size = 40 if sel else 28
+		var luz: OmniLight3D = m.get_node_or_null("LuzVitrine")
+		if luz == null:
+			luz = OmniLight3D.new()
+			luz.name = "LuzVitrine"
+			luz.position = Vector3(0, 1.6, 0.9)
+			luz.omni_range = 3.0
+			m.add_child(luz)
+		luz.light_color = of["cor"].lerp(Color.WHITE, 0.4)
+		luz.light_energy = 1.6 if sel else 0.0
+
+
+## Manequim debaixo do ponto da tela (clique na vitrine), ou "".
+func oficio_na_tela(camera: Camera3D, ponto: Vector2) -> String:
+	var melhor := ""
+	var melhor_d := 70.0
+	for m in manequins:
+		if not m.visible or camera.is_position_behind(m.global_position + Vector3(0, 1.0, 0)):
+			continue
+		var p := camera.unproject_position(m.global_position + Vector3(0, 1.0, 0))
+		var d := Vector2(absf(p.x - ponto.x), absf(p.y - ponto.y) * 0.4).length()
+		if d < melhor_d:
+			melhor_d = d
+			melhor = String(m.get_meta("oficio"))
+	return melhor
 
 
 func eh_estacao(n) -> bool:
@@ -186,8 +253,9 @@ func contagem() -> Vector2i:
 func _process(_delta: float) -> void:
 	if main == null or main.player == null:
 		return
+	# os ofícios só aparecem na vitrine da criação de personagem (pedido de 10/12)
 	for m in manequins:
-		m.visible = main.preparo
+		m.visible = _na_vitrine
 	if not Rede.cliente():
 		main.player.nome_lobby = nome_da_conta()
 		main.player.titulo = main.conquistas.titulo_ativo()
@@ -210,7 +278,7 @@ func _process(_delta: float) -> void:
 		main.player.titulo = t
 		Rede.acao.rpc_id(1, "lobby_titulo", [t])
 	var acc: Dictionary = Save.account
-	var vis := "%s|%s|%s|%s" % [acc.get("pele", "adventurer"), acc.get("cor", ""), acc.get("capa", ""), acc.get("pintura", "")]
+	var vis := "%s|%s|%s|%s|%s" % [acc.get("pele", "adventurer"), acc.get("cor", ""), acc.get("capa", ""), acc.get("pintura", ""), VisualJogador.codigo_da_conta()]
 	if vis != _visual_enviado:
 		_visual_enviado = vis
 		Rede.acao.rpc_id(1, "aparencia", Array(vis.split("|")))

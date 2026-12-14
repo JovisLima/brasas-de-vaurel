@@ -18,10 +18,17 @@ static var _mar: ShaderMaterial
 
 
 ## Pesos das 8 camadas num ponto: os mesmos vizinhos e a mesma suavidade da cor do chão.
-static func pesos(main, p: Vector3) -> PackedFloat32Array:
+## `celula` (opcional) é o índice na grade do relevo, para usar o que ele já calculou.
+static func pesos(main, p: Vector3, celula: int = -1) -> PackedFloat32Array:
 	var w := PackedFloat32Array()
 	w.resize(8)
-	var dists: Array = main.dists_biomas(p)
+	var dists: Array = []
+	var rv = main.relevo
+	if celula >= 0 and rv != null and rv.cache_passo > 0:
+		for i in rv.cache_passo:
+			dists.append(rv.cache_dists[celula * rv.cache_passo + i])
+	else:
+		dists = main.dists_biomas(p)
 	var dmin := INF
 	for d in dists:
 		dmin = minf(dmin, d)
@@ -41,7 +48,7 @@ static func pesos(main, p: Vector3) -> PackedFloat32Array:
 	w[0] += vila
 	# fundo do mar: areia de sal, igual em todo o mar (sem divisa de bioma debaixo d'água)
 	if main.relevo != null and main.relevo.pronto:
-		var fundo := smoothstep(0.3, 1.0, main.relevo.mar(p))
+		var fundo := smoothstep(0.3, 1.0, main.relevo.cache_mar[celula] if celula >= 0 else main.relevo.mar(p))
 		if fundo > 0.0:
 			for i in 8:
 				w[i] *= 1.0 - fundo
@@ -79,6 +86,8 @@ static func material_trilha() -> StandardMaterial3D:
 	_trilha.uv1_world_triplanar = true
 	_trilha.uv1_scale = Vector3.ONE / 7.0
 	_trilha.roughness = 0.95
+	_trilha.metallic_specular = 0.1
+	_trilha.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
 	_trilha.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_trilha.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return _trilha
@@ -97,10 +106,9 @@ static func material_agua() -> ShaderMaterial:
 static func material_mar() -> ShaderMaterial:
 	if _mar != null:
 		return _mar
+	# mar pintado à mão, como a arte do Tripo (faixas de cor, espuma na costa, ondinhas e brilhos)
 	_mar = ShaderMaterial.new()
-	_mar.shader = load("res://scripts/agua.gdshader")
-	_mar.set_shader_parameter("fundo", Color(0.08, 0.2, 0.32))
-	_mar.set_shader_parameter("raso", Color(0.2, 0.42, 0.5))
+	_mar.shader = load("res://scripts/mar.gdshader")
 	return _mar
 
 
@@ -115,6 +123,8 @@ static func material_paredao() -> StandardMaterial3D:
 	_paredao.uv1_world_triplanar = true
 	_paredao.uv1_scale = Vector3.ONE / 14.0
 	_paredao.roughness = 1.0
+	_paredao.metallic_specular = 0.08
+	_paredao.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
 	_paredao.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _paredao
 

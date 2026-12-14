@@ -5,11 +5,13 @@
 extends Control
 
 const TAMANHO := 200.0
-## Metros do mundo que cabem do centro até a borda do mapa.
-const ALCANCE := 360.0
+## Metros do mundo cobertos pela grade da névoa e pelo fundo pintado (do centro até a borda; o mapa tem raio 620).
+const ALCANCE := 640.0
+## Metros do jogador até a borda do minimapa: perto (padrão) e o mapa inteiro (tecla M).
+const VISTAS := [110.0, 640.0]
 
 ## Células da névoa de guerra (lado × lado cobrindo o mapa todo).
-const NEVOA_LADO := 128
+const NEVOA_LADO := 192
 ## Metros revelados em volta de cada jogador.
 const VISAO := 34.0
 ## A vila começa conhecida.
@@ -18,6 +20,7 @@ const COR_NEVOA := Color(0.8, 0.82, 0.88)
 
 var main
 var tempo := 0.0
+var vista := 0
 var _fundo: ImageTexture
 ## 1 = já visto.
 var explorado := PackedByteArray()
@@ -33,6 +36,24 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("mapa") and is_visible_in_tree():
+		vista = (vista + 1) % VISTAS.size()
+		queue_redraw()
+
+
+## Metros por pixel do minimapa na vista atual (pixels por metro).
+func escala() -> float:
+	return TAMANHO / 2.0 / float(VISTAS[vista])
+
+
+## Centro do minimapa no mundo: o jogador na vista de perto, o meio do mapa na vista inteira.
+func _centro() -> Vector2:
+	if vista == VISTAS.size() - 1 or main == null or not is_instance_valid(main.player):
+		return Vector2.ZERO
+	return Vector2(main.player.global_position.x, main.player.global_position.z)
+
+
 func _process(delta: float) -> void:
 	_tempo_nevoa += delta
 	if _tempo_nevoa >= 0.25 and main != null and is_instance_valid(main.player):
@@ -44,32 +65,91 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+## Posição na tela do minimapa. Marcas fora do círculo ficam presas na borda (mostram a direção).
 func _p(w: Vector3) -> Vector2:
 	var c := Vector2(TAMANHO, TAMANHO) / 2.0
-	return c + Vector2(w.x, w.z) * (TAMANHO / 2.0 / ALCANCE)
+	var d := (Vector2(w.x, w.z) - _centro()) * escala()
+	var lim := TAMANHO / 2.0 - 5.0
+	if d.length() > lim:
+		d = d.normalized() * lim
+	return c + d
+
+
+## Posição na tela sem prender na borda (para linhas e arcos, que são recortados).
+func _p_livre(w: Vector3) -> Vector2:
+	return Vector2(TAMANHO, TAMANHO) / 2.0 + (Vector2(w.x, w.z) - _centro()) * escala()
+
+
+func _dentro(q: Vector2) -> bool:
+	return q.distance_to(Vector2(TAMANHO, TAMANHO) / 2.0) <= TAMANHO / 2.0 - 1.0
+
+
+## Círculo de uma textura que cobre o mundo de -ALCANCE a +ALCANCE, recortado no disco do minimapa.
+func _disco_textura(tex: Texture2D) -> void:
+	var c := Vector2(TAMANHO, TAMANHO) / 2.0
+	var r := TAMANHO / 2.0 - 1.0
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	var cen := _centro()
+	for i in 48:
+		var a := TAU * i / 48.0
+		var q := c + Vector2(cos(a), sin(a)) * r
+		pts.append(q)
+		var w := cen + (q - c) / escala()
+		uvs.append((w / ALCANCE + Vector2.ONE) * 0.5)
+		cols.append(Color.WHITE)
+	draw_polygon(pts, cols, uvs, tex)
+
+
+## Arco recortado no disco (névoa que sobe, pistas).
+func arco(centro_w: Vector3, raio_m: float, cor: Color, largura: float) -> void:
+	var cq := _p_livre(centro_w)
+	var rr := raio_m * escala()
+	var ant := Vector2.INF
+	for i in 97:
+		var a := TAU * i / 96.0
+		var q := cq + Vector2(cos(a), sin(a)) * rr
+		if _dentro(q) and ant != Vector2.INF and _dentro(ant):
+			draw_line(ant, q, cor, largura)
+		ant = q
 
 
 func _draw() -> void:
 	if main == null or not is_instance_valid(main.player):
 		return
-	var esc := TAMANHO / 2.0 / ALCANCE
+	var esc := escala()
 	var c := Vector2(TAMANHO, TAMANHO) / 2.0
 	draw_circle(c, TAMANHO / 2.0, Color(0.1, 0.1, 0.14, 0.55))
 	if _fundo == null:
 		_fundo = _pintar_fundo()
-	draw_texture_rect(_fundo, Rect2(Vector2.ZERO, Vector2(TAMANHO, TAMANHO)), false)
-	for pt in main.pontes:
-		draw_line(_p(pt[0]), _p(pt[1]), Color(0.85, 0.7, 0.45, 0.9), 2.0)
+	_disco_textura(_fundo)
+	for t in main.relevo._trilhas:
+		# as trilhas serpenteiam (relevo._curvar): desenha a linha de pontos, de 4 em 4
+		var pts: PackedVector2Array = t["pts"]
+		var ant := _p_livre(Vector3(pts[0].x, 0, pts[0].y))
+		var k := 4
+		while k < pts.size() + 3:
+			var pk := pts[mini(k, pts.size() - 1)]
+			var b := _p_livre(Vector3(pk.x, 0, pk.y))
+			if _dentro(ant) and _dentro(b):
+				draw_line(ant, b, Color(0.85, 0.7, 0.45, 0.9), 2.0)
+			ant = b
+			k += 4
 	for l in main.lagos:
-		draw_circle(_p(l[0]), maxf(float(l[1]) * esc, 1.5), Color(0.3, 0.55, 0.75, 0.95))
+		var lq := _p_livre(l[0])
+		if _dentro(lq):
+			draw_circle(lq, maxf(float(l[1]) * esc, 1.5), Color(0.3, 0.55, 0.75, 0.95))
 	# Névoa que Sobe: o que fica além do círculo foi engolido
 	if main.raio_nevoa < main.MAPA_RAIO:
-		var meio: float = (main.raio_nevoa + main.MAPA_RAIO) / 2.0
-		draw_arc(_p(Vector3.ZERO), meio * esc, 0.0, TAU, 64, Color(0.82, 0.84, 0.9, 0.7), (main.MAPA_RAIO - main.raio_nevoa) * esc)
-		draw_arc(_p(Vector3.ZERO), main.raio_nevoa * esc, 0.0, TAU, 64, Color(0.9, 0.92, 1.0, 0.95), 2.0)
+		arco(Vector3.ZERO, main.raio_nevoa, Color(0.9, 0.92, 1.0, 0.95), 2.0)
 	_desenhar_nevoa()
+	# a vila sempre aparece (Sino e muralha), para achar o caminho de casa
+	var vq := _p_livre(Vector3.ZERO)
+	if _dentro(vq) or vista > 0:
+		draw_arc(vq, 30.0 * esc, 0.0, TAU, 32, Color(0.95, 0.7, 0.35, 0.8), 1.5)
 	draw_circle(_p(Vector3.ZERO), 3.5, Color(1.0, 0.8, 0.3))
-	# o colosso não tem ponto no mapa: o HUD só mostra de que lado ele vem (seta no aro)
+	# o colosso não aparece no minimapa: só a direção de onde ele vem (indicador da HUD)
 	# bichos: os selvagens em verde-claro, os seus em laranja
 	for b in main.get_tree().get_nodes_in_group("bichos"):
 		if b.montado:
@@ -123,7 +203,7 @@ func _draw() -> void:
 
 ## Cores dos biomas, pintadas uma vez numa imagem pequena.
 func _pintar_fundo() -> ImageTexture:
-	var lado := 96
+	var lado := 256
 	var img := Image.create(lado, lado, false, Image.FORMAT_RGBA8)
 	for y in lado:
 		for x in lado:
@@ -219,13 +299,13 @@ func _desenhar_nevoa() -> void:
 				# névoa com manchas, para não parecer um disco liso
 				var mancha := sin(x * 0.37 + y * 0.11) * cos(y * 0.29 - x * 0.07) * 0.5 + 0.5
 				var cor := COR_NEVOA.darkened(mancha * 0.14)
-				cor.a = 0.0 if fora or explorado[y * NEVOA_LADO + x] == 1 else 0.9 + mancha * 0.07
+				cor.a = 0.0 if fora or explorado[y * NEVOA_LADO + x] == 1 else 0.82 + mancha * 0.07
 				_nevoa_img.set_pixel(x, y, cor)
 		if _nevoa_tex == null:
 			_nevoa_tex = ImageTexture.create_from_image(_nevoa_img)
 		else:
 			_nevoa_tex.update(_nevoa_img)
-	draw_texture_rect(_nevoa_tex, Rect2(Vector2.ZERO, Vector2(TAMANHO, TAMANHO)), false)
+	_disco_textura(_nevoa_tex)
 
 
 ## Para o salvamento: o mapa explorado comprimido em texto.

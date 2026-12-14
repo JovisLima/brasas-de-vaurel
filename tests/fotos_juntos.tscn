@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/fotos_juntos.gd" id="1_fj"]
+
+[node name="FotosJuntos" type="Node"]
+script = ExtResource("1_fj")

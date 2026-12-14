@@ -5,6 +5,7 @@ extends CharacterBody3D
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 
 const VIDA := 140.0
 const DANO := 14.0
@@ -12,6 +13,8 @@ const ALCANCE := 1.8
 const RECARGA := 1.0
 const RAIO_POSTO := 10.0
 const VELOCIDADE := 4.2
+## Fração da velocidade na volta ao posto (andando, em passo firme).
+const PASSO_POSTO := 0.45
 const GRAVITY := 22.0
 
 var main
@@ -34,6 +37,10 @@ var alvo: Node3D
 var ataque_cd := 0.0
 var acao_left := 0.0
 var procura_cd := 0.0
+## Caído: segundos até levantar sozinho (e ao amanhecer levanta de qualquer jeito).
+const LEVANTAR := 40.0
+var levantar_left := 0.0
+var placa: Label3D
 
 
 func _ready() -> void:
@@ -47,13 +54,10 @@ func _ready() -> void:
 	collision_mask = 1 | 16 | 32 | 64
 	visual = Node3D.new()
 	add_child(visual)
-	modelo = Modelos.personagem(visual, "character-medium", pele, 1.8, Color(0.85, 0.82, 0.78))
-	body_mesh = Modelos.malha(modelo)
-	# lança na mão, escudo e peças conforme o treino
-	lanca = Equipamento.punho(modelo)
-	set_nivel(nivel)
-	var placa := Util.sign_label(self, nome, Vector3(0, 2.2, 0))
+	# modelo do Tripo conforme o treino (recruta, veterano e Guarda do Sino) e lança na mão
+	placa = Util.sign_label(self, nome, Vector3(0, 2.2, 0))
 	placa.pixel_size = 0.007
+	set_nivel(nivel)
 	placa.modulate = Color(0.9, 0.9, 0.8, 0.8)
 
 
@@ -66,6 +70,10 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		move_and_slide()
+		if not Rede.cliente():
+			levantar_left -= delta
+			if levantar_left <= 0.0:
+				levantar()
 		return
 	ataque_cd -= delta
 	acao_left -= delta
@@ -88,7 +96,8 @@ func _physics_process(delta: float) -> void:
 		var back := post - global_position
 		back.y = 0.0
 		if back.length() > 0.8:
-			move = back.normalized() * VELOCIDADE * 0.7
+			# volta ao posto em passo firme, sem correr
+			move = back.normalized() * VELOCIDADE * PASSO_POSTO
 			visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(back.normalized()), 6.0 * delta)
 		elif health < max_health:
 			health = minf(max_health, health + (12.0 if nivel >= 3 else 6.0) * delta)
@@ -96,7 +105,15 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move.z
 	move_and_slide()
 	if acao_left <= 0.0:
-		Modelos.tocar(modelo, "run" if move.length() > 0.1 else "idle")
+		var anim := "idle"
+		if move.length() > VELOCIDADE * (PASSO_POSTO + 0.1):
+			anim = "run"
+		elif move.length() > 0.1:
+			anim = "walk"
+		Modelos.tocar(modelo, anim)
+		var ap := modelo.get_node_or_null("Anim") as AnimationPlayer
+		if ap != null:
+			ap.speed_scale = 1.15 if anim == "walk" else 1.0
 
 
 func _vivo(t) -> bool:
@@ -132,22 +149,24 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	if health <= 0.0:
 		health = 0.0
 		dead = true
+		levantar_left = LEVANTAR
 		remove_from_group("village")
 		Modelos.tocar(modelo, "death", 0.05)
 		lanca.visible = false
-		if main != null:
-			main.hud.toast("%s caiu. Levanta ao amanhecer." % nome)
+		if main != null and not Rede.cliente():
+			main.aviso_para_todos("%s caiu. Levanta em %d s." % [nome, int(LEVANTAR)], false)
 
 
-## Chamado ao amanhecer.
+## Chamado ao amanhecer e quando acaba o tempo caído: levanta ali mesmo, com a vida cheia.
 func levantar() -> void:
 	health = max_health
 	if dead:
 		dead = false
+		levantar_left = 0.0
 		add_to_group("village")
 		lanca.visible = true
-		global_position = post + Vector3(0, 0.5, 0)
-		Modelos.tocar(modelo, "idle", 0.0)
+		Modelos.tocar(modelo, "idle", 0.2)
+		Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.8, 0.45), 12, 3.0, 0.1, 0.5)
 
 
 ## Treino dos vigias (1 a 3): mais vida e dano, e equipamento novo à vista.
@@ -155,13 +174,24 @@ func set_nivel(n: int) -> void:
 	var antes := max_health
 	nivel = n
 	var info: Dictionary = Game.TREINO_VIGIAS[n - 1]
+	if placa != null:
+		placa.text = "%s  ·  %s" % [nome, info["nome"]]
 	var forca := 1.5 if main != null and main.tem_bencao("vigias_fortes") else 1.0
 	max_health = float(info["vida"]) * forca
 	dano = float(info["dano"]) * forca
 	if not dead:
 		health = minf(max_health, health + (max_health - antes))
+	var arquivo: String = ["npc_vigia_recruta", "npc_vigia_veterano", "npc_vigia_guarda_sino"][clampi(n, 1, 3) - 1]
+	if modelo == null or String(modelo.get_meta("arquivo", "")) != arquivo:
+		if modelo != null:
+			modelo.queue_free()
+		modelo = Tripo.personagem(visual, arquivo, 1.8)
+		modelo.set_meta("arquivo", arquivo)
+		body_mesh = Modelos.malha(modelo)
+		lanca = Equipamento.punho(modelo)
 	Equipamento.arma(lanca, "lanca_vigia_brasa" if n >= 3 else "lanca_vigia")
+	# a roupa de cada nível já vem no modelo do Tripo: sem peças de armadura por cima
 	for p in pecas:
 		if is_instance_valid(p):
 			p.queue_free()
-	pecas = Equipamento.vigia(modelo, n)
+	pecas = []

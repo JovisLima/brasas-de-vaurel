@@ -4,6 +4,7 @@ extends RefCounted
 
 const RAIZ := "res://assets/modelos/"
 const Visual = preload("res://scripts/visual.gd")
+const ArteFosca = preload("res://scripts/arte_fosca.gd")
 const ANIMACOES := ["idle", "walk", "run", "attack", "death", "punch"]
 ## Altura do personagem-padrão no arquivo (em pé, antes da escala).
 const ALTURA_BASE := 3.76
@@ -51,7 +52,13 @@ static func malha(n: Node) -> MeshInstance3D:
 
 ## Escurece/tinge todas as malhas de um modelo (ex.: torre apagada, colunas antigas).
 static func tingir(n: Node, cor: Color) -> void:
-	if n is MeshInstance3D:
+	if n is MeshInstance3D and (n as MeshInstance3D).material_override is StandardMaterial3D:
+		# peças do Tripo: o material já é uma cópia só desta peça (Tripo.objeto)
+		var mo := (n as MeshInstance3D).material_override as StandardMaterial3D
+		if not mo.has_meta("cor_base"):
+			mo.set_meta("cor_base", mo.albedo_color)
+		mo.albedo_color = Color(mo.get_meta("cor_base")) * cor
+	elif n is MeshInstance3D:
 		var mi := n as MeshInstance3D
 		for s in mi.mesh.get_surface_count():
 			var base := mi.mesh.surface_get_material(s) as StandardMaterial3D
@@ -101,6 +108,7 @@ static func personagem(parent: Node3D, corpo: String, pele: String, altura: floa
 		mi.material_override = m
 		Visual.estilizar(m, false)
 		Visual.contornar(n)
+	load("res://scripts/iluminacao.gd").marcar_personagem(n)
 	var ap := AnimationPlayer.new()
 	ap.name = "Anim"
 	n.add_child(ap)
@@ -189,6 +197,9 @@ const _ANIM_MONSTRO := {
 static func tocar_monstro(n: Node3D, acao: String) -> void:
 	if n == null:
 		return
+	if n.has_method("acao"):  # modelos animados por código (Enfumado do Tripo)
+		n.acao(acao)
+		return
 	var ap := _achar_animador(n)
 	if ap == null:
 		return
@@ -205,32 +216,184 @@ static func tocar_monstro(n: Node3D, acao: String) -> void:
 
 ## Muitas cópias de um modelo de cenário de uma vez (MultiMesh, leve): uma instância por malha do .glb.
 ## `transforms` são as posições no espaço de `parent`; `tinta` puxa as cores para ela (a = quanto: neve, cinza). Sem colisão.
-static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Color = Color.WHITE) -> void:
+## As cópias são divididas em blocos de BLOCO m, para a placa de vídeo só desenhar os blocos que a câmera vê;
+## miudezas (capim, flores, pedrinhas) somem de longe e não fazem sombra.
+const BLOCO := 64.0
+const LONGE_MIUDO := 75.0
+const LONGE_GRANDE := 170.0
+const MIUDOS := ["grass", "flower", "plant_", "mushroom", "lily", "path_stone", "rock_small", "stump", "log", "crop", "cactus_short",
+	"nat_grama", "nat_flores", "nat_cogumelos", "nat_pedrinha", "nat_pedra_trilha", "nat_musgo", "nat_toco", "nat_tronco", "nat_arbusto",
+	"est_calcamento", "est_meio_fio", "est_borda"]
+
+
+static func eh_miudo(caminho: String) -> bool:
+	for m in MIUDOS:
+		if caminho.contains(m):
+			return true
+	return false
+
+
+## Devolve, para cada transform enviado (na mesma ordem), as cópias criadas: [[MultiMesh, índice, transform]]
+## (uma por malha do modelo). A coleta no cenário usa para esconder o enfeite colhido.
+## Modelos do Tripo com textura cor de tijolo que precisam parecer pedra: quanto de cor fica (0–1).
+## (a coluna das ruínas parecia caixote laranja e as lajes da trilha pareciam carne crua)
+## Paleta: o laranja/vermelho fica para o que importa (Sino, brasas, inimigos, itens); o cenário
+## (troncos, sal, folhas de outono, tocos) fica mais calmo.
+const DESBOTAR := {"nat_coluna": 0.3, "nat_pedra_trilha": 0.22, "rec_sal": 0.18, "rec_arvore_b": 0.62,
+	"rec_arvore_a": 0.75, "nat_arvore_outono": 0.55, "nat_toco": 0.55, "nat_tronco": 0.55, "nat_cogumelos": 0.7,
+	"nat_musgo": 0.7, "nat_pedrinha": 0.6, "nat_acacia_canion": 0.42, "nat_salgueiro_charco": 0.65, "nat_arvore_campina": 0.7,
+	"nat_carvalho_bosque": 0.65, "nat_arvore_ambar": 0.65, "nat_mangue": 0.8, "nat_arvore_vila": 0.8, "nat_macieira": 0.85,
+	"rec_veio_ferro": 0.55, "pai_mesa_canion": 0.7, "rec_rocha_canion": 0.75, "rec_enxofre": 0.6}
+## Árvores altas somem em pontilhado quando ficam perto da câmera (entre ela e o jogador),
+## para a copa não tampar a luta. A câmera do jogo fica a ~18 m do personagem.
+const SOME_PERTO := ["rec_arvore_a", "rec_arvore_b", "nat_arvore_outono", "nat_arvore_queimada", "nat_pinheiro_neve",
+	"nat_carvalho_bosque", "nat_arvore_ambar", "nat_arvore_campina", "nat_macieira", "nat_zimbro_canion", "nat_acacia_canion",
+	"nat_pinheiro_pedreira", "nat_arvore_sal", "nat_salgueiro_charco", "nat_mangue", "nat_arvore_escura", "nat_arvore_brasa",
+	"nat_arvore_gelo", "nat_arvore_vila", "pai_mesa_canion", "pai_rocha_salinas", "nat_arvore1", "nat_arvore2", "nat_arvore3",
+	"nat_arvore4", "nat_arvore5", "nat_arvore6", "nat_arvore7"]
+const SOME_DE := 7.5
+const SOME_ATE := 12.0
+
+
+static func some_perto(m: BaseMaterial3D, caminho: String) -> void:
+	if m != null and caminho.get_file().get_basename() in SOME_PERTO:
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+		m.distance_fade_min_distance = SOME_DE
+		m.distance_fade_max_distance = SOME_ATE
+
+
+static var _desbotadas := {}
+
+
+## A textura com menos cor (guardada: cada textura é desbotada uma vez só).
+static func textura_desbotada(tex: Texture2D, saturacao: float) -> Texture2D:
+	if tex == null:
+		return null
+	var chave := "%s:%.2f" % [tex.resource_path if tex.resource_path != "" else str(tex.get_rid()), saturacao]
+	if not _desbotadas.has(chave):
+		var img := tex.get_image()
+		if img == null:
+			return tex
+		if img.is_compressed():
+			img.decompress()
+		img.adjust_bcs(1.0, 1.0, saturacao)
+		img.generate_mipmaps()
+		_desbotadas[chave] = ImageTexture.create_from_image(img)
+	return _desbotadas[chave]
+
+
+## Quanto de cor deixar na textura deste modelo (1 = como veio).
+static func saturacao_de(caminho: String) -> float:
+	return float(DESBOTAR.get(caminho.get_file().get_basename(), 1.0))
+
+
+static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Color = Color.WHITE, max_tris: int = 0) -> Array:
+	var refs: Array = []
+	for k in transforms.size():
+		refs.append([])
 	if transforms.is_empty():
-		return
+		return refs
 	var tmp: Node3D = cena(caminho).instantiate()
 	var malhas: Array = []
 	_juntar_malhas(tmp, Transform3D.IDENTITY, malhas)
 	tmp.free()
+	var tripo := caminho.begins_with("tripo/")
+	var miudo := eh_miudo(caminho)
+	# separa as cópias em blocos pela posição
+	var blocos := {}
+	for k in transforms.size():
+		var o: Vector3 = (transforms[k] as Transform3D).origin
+		# meio bloco de deslocamento: a vila (no centro) cai inteira dentro de um bloco só
+		var chave := Vector2i(floori((o.x + BLOCO * 0.5) / BLOCO), floori((o.z + BLOCO * 0.5) / BLOCO))
+		if not blocos.has(chave):
+			blocos[chave] = []
+		blocos[chave].append(k)
 	for par in malhas:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
 		var malha_m: Mesh = par[0]
-		if tinta != Color.WHITE:
+		if max_tris > 0:
+			malha_m = leve(malha_m, max_tris)
+		if tinta != Color.WHITE or tripo:
 			malha_m = malha_m.duplicate()
 			for s in malha_m.get_surface_count():
 				var base := malha_m.surface_get_material(s) as StandardMaterial3D
 				if base != null:
 					var m := base.duplicate() as StandardMaterial3D
 					m.albedo_color = base.albedo_color.lerp(Color(tinta.r, tinta.g, tinta.b), tinta.a)
-					malha_m.surface_set_material(s, m)
-		mm.mesh = malha_m
-		mm.instance_count = transforms.size()
-		for i in transforms.size():
-			mm.set_instance_transform(i, transforms[i] * par[1])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		parent.add_child(mmi)
+					if saturacao_de(caminho) < 1.0:
+						m.albedo_texture = textura_desbotada(m.albedo_texture, saturacao_de(caminho))
+					some_perto(m, caminho)
+					if tripo:
+						# fosco pictórico (arte_fosca.gd): mesma textura e cor, com rugosidade/especular
+						# do bioma, manchas de tom pelo mundo, cobertura por cima e escuro no pé
+						var mf := ArteFosca.material_enfeite(m, caminho)
+						ArteFosca.vegetacao(mf, caminho, malha_m.get_aabb())
+						malha_m.surface_set_material(s, mf)
+					else:
+						malha_m.surface_set_material(s, m)
+		for chave in blocos:
+			var lista: Array = blocos[chave]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = malha_m
+			mm.instance_count = lista.size()
+			for i in lista.size():
+				var t: Transform3D = transforms[lista[i]] * par[1]
+				mm.set_instance_transform(i, t)
+				refs[lista[i]].append([mm, i, t])
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			if miudo:
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mmi.visibility_range_end = LONGE_MIUDO
+				mmi.visibility_range_end_margin = 10.0
+				mmi.add_to_group("miudos")
+			else:
+				mmi.visibility_range_end = LONGE_GRANDE
+				mmi.visibility_range_end_margin = 15.0
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			parent.add_child(mmi)
+	return refs
+
+
+static var _leves := {}
+
+
+## Versão mais leve da malha, com no máximo `max_tris` triângulos por superfície: usa os níveis de
+## detalhe (LOD) que a Godot gera ao importar o .glb. Para enfeites repetidos aos milhares (MultiMesh),
+## onde o LOD automático não vale para cada cópia.
+static func leve(malha: Mesh, max_tris: int) -> Mesh:
+	var chave := [malha.get_rid(), max_tris]
+	if _leves.has(chave):
+		return _leves[chave]
+	var saida := ArrayMesh.new()
+	for s in malha.get_surface_count():
+		var arrays := malha.surface_get_arrays(s)
+		var sup := RenderingServer.mesh_get_surface(malha.get_rid(), s)
+		var melhor: PackedByteArray = PackedByteArray()
+		var largo16: bool = int(sup.get("vertex_count", 0)) <= 65535
+		var por_indice := 2 if largo16 else 4
+		if arrays[Mesh.ARRAY_INDEX] != null and (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 > max_tris:
+			for l in sup.get("lods", []):
+				var dados: PackedByteArray = l["index_data"]
+				if dados.size() / por_indice / 3 <= max_tris and (melhor.is_empty() or dados.size() > melhor.size()):
+					melhor = dados
+			if melhor.is_empty() and not sup.get("lods", []).is_empty():
+				# nenhum nível cabe no limite: fica com o mais leve
+				for l in sup["lods"]:
+					var dados2: PackedByteArray = l["index_data"]
+					if melhor.is_empty() or dados2.size() < melhor.size():
+						melhor = dados2
+		if not melhor.is_empty():
+			var idx := PackedInt32Array()
+			var n := melhor.size() / por_indice
+			idx.resize(n)
+			for i in n:
+				idx[i] = melhor.decode_u16(i * 2) if largo16 else melhor.decode_u32(i * 4)
+			arrays[Mesh.ARRAY_INDEX] = idx
+		saida.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		saida.surface_set_material(s, malha.surface_get_material(s))
+	_leves[chave] = saida
+	return saida
 
 
 static func _juntar_malhas(n: Node, t: Transform3D, saida: Array) -> void:

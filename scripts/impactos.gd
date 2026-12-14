@@ -7,6 +7,8 @@ extends Node
 ## visual (Rede.efeito).
 
 const Util = preload("res://scripts/util.gd")
+const Tripo = preload("res://scripts/tripo.gd")
+const Modelos = preload("res://scripts/modelos.gd")
 
 const CHUVA_INTERVALO := Vector2(2.2, 3.6)
 const CHUVA_RAIO := 3.2
@@ -188,21 +190,29 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float) -> void:
 	dentro.material_override = Util.mat(cor_borda, 2.5)
 	raiz.add_child(dentro)
 	dentro.scale = Vector3(0.05, 0.3, 0.05)
+	if tipo == "golpe":
+		# golpe do colosso: o círculo é grande e pega encosta; as bordas aparecem por cima do chão
+		raiz.global_position += Vector3(0, 0.3, 0)
+		for anel in [fora, dentro]:
+			var ma := anel.material_override as StandardMaterial3D
+			ma.no_depth_test = true
+			ma.render_priority = 1
 	var tw := dentro.create_tween()
 	tw.tween_property(dentro, "scale", Vector3(raio, 0.3, raio), atraso)
-	# o que cai
+	# o que cai (o golpe do colosso só marca o chão)
 	var bola: MeshInstance3D
-	if estrela:
+	if tipo == "golpe":
+		pass
+	elif estrela:
 		bola = Util.mesh(raiz, Util.sphere(0.45), Color(1.0, 0.75, 0.3), Vector3(0, 40.0, 0), 6.0)
 		Fx.embers(bola, Vector3.ZERO, 0.4, 16)
 	else:
 		bola = Util.mesh(raiz, Util.sphere(0.9), Color(0.5, 0.45, 0.4), Vector3(0, 30.0, 0))
 		bola.scale = Vector3(1.0, 0.8, 1.1)
-	var tb := bola.create_tween()
-	tb.tween_property(bola, "position:y", 0.3, atraso).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	get_tree().create_timer(atraso + 0.05, false).timeout.connect(func():
-		if is_instance_valid(raiz):
-			raiz.queue_free())
+	if bola != null:
+		var tb := bola.create_tween()
+		tb.tween_property(bola, "position:y", 0.3, atraso).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	get_tree().create_timer(atraso + 0.05, false).timeout.connect(raiz.queue_free)
 
 
 ## Cristal de brasa que a estrela deixa no chão.
@@ -212,10 +222,15 @@ func _cristal(pos: Vector3) -> Node3D:
 	if not main.masmorra.dentro(pos):
 		pos.y = main.altura(pos)
 	raiz.global_position = pos
-	for i in 3:
-		var a := TAU * i / 3.0
-		var c := Util.mesh(raiz, Util.cyl(0.0, 0.18, 0.9 - 0.2 * i, 5), Color(1.0, 0.55, 0.2), Vector3(cos(a) * 0.2, 0.35, sin(a) * 0.2), 3.0)
-		c.rotation = Vector3(sin(a) * 0.4, 0.0, -cos(a) * 0.4)
+	# cristal de brasa do Tripo (rec_cristal_brasa.glb), que brilha
+	var cr := Tripo.objeto(raiz, "rec_cristal_brasa", Vector3(0, 1.1, 0), 0.0, 1500)
+	var mi := Modelos.malha(cr)
+	if mi != null and mi.material_override is StandardMaterial3D:
+		var m := mi.material_override as StandardMaterial3D
+		m.emission_enabled = true
+		m.emission_texture = m.albedo_texture
+		m.emission = Color(1.0, 0.55, 0.25)
+		m.emission_energy_multiplier = 0.8
 	var luz := OmniLight3D.new()
 	luz.light_color = Color(1.0, 0.6, 0.25)
 	luz.light_energy = 1.6

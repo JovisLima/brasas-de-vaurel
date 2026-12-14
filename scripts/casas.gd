@@ -7,20 +7,25 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 
 const MODELOS := {
-	"barraca": {"nome": "Barraca de Lona", "custo": {"madeira": 10}, "pecas": [["sobrevivencia/tent-canvas", 6.5, 0.0]], "raio": 1.8},
-	"cabana": {"nome": "Cabana de Tábuas", "custo": {"madeira": 20, "pedra": 8}, "pecas": [["sobrevivencia/structure-floor", 7.0, 0.0], ["sobrevivencia/structure", 7.0, 0.1], ["sobrevivencia/structure-roof", 7.0, 3.6]], "raio": 1.9},
-	"torreta": {"nome": "Torreta de Pedra", "custo": {"pedra": 22, "sal": 6, "brasa": 6}, "pecas": [["castelo/tower-square-base", 3.2, 0.0], ["castelo/tower-square-mid-door", 3.2, 3.2], ["castelo/tower-square-top-roof", 3.2, 6.4]], "raio": 1.7},
+	# modelos do Tripo: cada peça é [arquivo, altura em metros, giro]
+	"barraca": {"nome": "Barraca de Lona", "custo": {"madeira": 10}, "pecas": [["tripo/vil_barraca", 2.5, 0.0]], "raio": 1.9, "altura": 2.5},
+	"cabana": {"nome": "Cabana de Tábuas", "custo": {"madeira": 20, "pedra": 8}, "pecas": [["tripo/vil_cabana", 3.6, 0.0]], "raio": 2.3, "altura": 3.6},
+	"casa_pequena": {"nome": "Casa Pequena", "custo": {"madeira": 24, "pedra": 14}, "pecas": [["tripo/vil_casa_pequena", 4.6, 0.0]], "raio": 2.6, "altura": 4.6},
+	"casa_comprida": {"nome": "Casa Comprida", "custo": {"madeira": 34, "pedra": 24, "sal": 4}, "pecas": [["tripo/vil_casa_comprida", 4.2, 0.0]], "raio": 3.6, "altura": 4.2},
+	"casa_dupla": {"nome": "Casa Dupla de Vaurel", "custo": {"madeira": 30, "pedra": 20, "sal": 4}, "pecas": [["tripo/vil_casa_dupla", 5.8, 0.0]], "raio": 3.0, "altura": 5.8},
+	"torreta": {"nome": "Torreta de Pedra", "custo": {"pedra": 22, "sal": 6, "brasa": 6}, "pecas": [["tripo/vil_torreta", 6.0, 0.0]], "raio": 2.5, "altura": 6.0},
 }
 const MOVEIS := {
-	"cama": {"nome": "Cama", "custo": {"madeira": 6}, "modelo": "natureza/bed", "escala": 4.0, "desc": "você volta a ela quando cai"},
-	"barril": {"nome": "Barril", "custo": {"madeira": 3}, "modelo": "sobrevivencia/barrel", "escala": 4.0, "desc": ""},
-	"caixote": {"nome": "Caixote", "custo": {"madeira": 2}, "modelo": "sobrevivencia/box-large", "escala": 3.5, "desc": ""},
-	"bancada": {"nome": "Bancada com bigorna", "custo": {"pedra": 4}, "modelo": "sobrevivencia/workbench-anvil", "escala": 4.0, "desc": ""},
-	"vaso": {"nome": "Vaso de flores", "custo": {"madeira": 1, "pedra": 1}, "modelo": "natureza/pot_large", "escala": 3.0, "desc": ""},
-	"fogareiro": {"nome": "Fogareiro", "custo": {"pedra": 2, "brasa": 1}, "modelo": "sobrevivencia/campfire-stand", "escala": 4.0, "desc": "esquenta as noites"},
-	"estandarte": {"nome": "Estandarte", "custo": {"madeira": 2, "sal": 1}, "modelo": "castelo/flag-banner-short", "escala": 2.0, "desc": ""},
+	"cama": {"nome": "Cama", "custo": {"madeira": 6}, "modelo": "natureza/bed", "escala": 4.0, "tripo": ["pr_cama", 1.0], "desc": "você volta a ela quando cai"},
+	"barril": {"nome": "Barril", "custo": {"madeira": 3}, "modelo": "sobrevivencia/barrel", "escala": 4.0, "tripo": ["pr_barril", 1.1], "desc": ""},
+	"caixote": {"nome": "Caixote", "custo": {"madeira": 2}, "modelo": "sobrevivencia/box-large", "escala": 3.5, "tripo": ["acp_caixotes", 1.1], "desc": ""},
+	"bancada": {"nome": "Bancada com bigorna", "custo": {"pedra": 4}, "modelo": "sobrevivencia/workbench-anvil", "escala": 4.0, "tripo": ["pr_bancada", 1.2], "desc": ""},
+	"vaso": {"nome": "Vaso de flores", "custo": {"madeira": 1, "pedra": 1}, "modelo": "natureza/pot_large", "escala": 3.0, "tripo": ["pr_vaso", 0.9], "desc": ""},
+	"fogareiro": {"nome": "Fogareiro", "custo": {"pedra": 2, "brasa": 1}, "modelo": "sobrevivencia/campfire-stand", "escala": 4.0, "tripo": ["pr_fogareiro", 1.0], "desc": "esquenta as noites"},
+	"estandarte": {"nome": "Estandarte", "custo": {"madeira": 2, "sal": 1}, "modelo": "castelo/flag-banner-short", "escala": 2.0, "tripo": ["pr_estandarte", 2.2], "desc": ""},
 }
 ## Cada móvel dá +2% de vida máxima ao dono (lar aconchegante), até MAX_MOVEIS móveis.
 const MAX_MOVEIS := 10
@@ -30,6 +35,10 @@ const RAIO_MOVEIS := 7.0
 const BAU_CAPACIDADE := 60
 const BAU_PASSO := 5
 const PRANCHETA_POS := Vector3(5.0, 0, 13.0)
+## Casas desligadas por enquanto (pedido do Jovanildo, 2026-12-06): sem Prancheta de Obras, sem casa,
+## móveis nem baú pessoal. O código, os modelos e o que já está na conta ficam guardados;
+## para religar, troque para true.
+const ATIVO := false
 
 var main
 ## Casa de cada jogador (peer → {"modelo", "pos", "giro", "moveis": [[tipo, pos, giro], ...]}).
@@ -48,6 +57,8 @@ class Ponto extends Node3D:
 
 
 func _ready() -> void:
+	if not ATIVO:
+		return
 	prancheta = Ponto.new()
 	main.add_child(prancheta)
 	prancheta.global_position = PRANCHETA_POS
@@ -65,6 +76,8 @@ func _ready() -> void:
 # ---------------------------------------------------------------- conta
 
 func _da_conta():
+	if not ATIVO:
+		return null
 	var c = Save.account.get("casa", null)
 	if not (c is Dictionary) or not MODELOS.has(String(c.get("modelo", ""))):
 		return null
@@ -194,7 +207,7 @@ func perto_da_minha(who) -> String:
 
 
 func quer_interagir(who) -> bool:
-	if who != main.player:
+	if not ATIVO or who != main.player:
 		return false
 	if posicionando != "":
 		confirmar()
@@ -215,6 +228,8 @@ func quer_interagir(who) -> bool:
 
 
 func texto_prompt(who) -> String:
+	if not ATIVO:
+		return ""
 	if posicionando != "":
 		return ("E: confirmar aqui  ·  Esc: cancelar" if _fantasma_ok else "Lugar ruim: ande um pouco  ·  Esc: cancelar")
 	if perto_prancheta(who):
@@ -295,6 +310,8 @@ func mover_bau(k: String, qtd: int) -> void:
 # ---------------------------------------------------------------- posicionamento (local)
 
 func comecar(o_que: String) -> void:
+	if not ATIVO:
+		return
 	cancelar()
 	posicionando = o_que
 	fantasma = Node3D.new()
@@ -384,6 +401,8 @@ func pedir(nome: String, args: Array) -> void:
 
 ## Anfitrião ou solo: valida, cobra e muda a casa do jogador `peer`.
 func executar(peer: int, nome: String, args: Array) -> void:
+	if not ATIVO:
+		return
 	var avisar := func(t: String):
 		main.hud.toast(t)
 	match nome:
@@ -488,7 +507,7 @@ func _reconstruir(peer: int) -> void:
 	forma.height = 3.0
 	Util.collider(corpo, forma, Vector3(0, 1.5, 0))
 	var dono := "Sua casa" if peer == Rede.meu_id() else ("Casa do anfitrião" if peer == 1 else "Casa de um aliado")
-	Util.sign_label(corpo, dono, Vector3(0, 5.2 if d["modelo"] != "torreta" else 8.6, 0)).modulate = Color(1.0, 0.9, 0.7)
+	Util.sign_label(corpo, dono, Vector3(0, float(MODELOS[d["modelo"]].get("altura", 4.4)) + 0.8, 0)).modulate = Color(1.0, 0.9, 0.7)
 	# baú pessoal na frente
 	var bau_no := Node3D.new()
 	raiz.add_child(bau_no)
@@ -508,12 +527,20 @@ func _reconstruir(peer: int) -> void:
 
 func _montar_casa(pai: Node3D, modelo: String) -> void:
 	for pc in MODELOS[modelo]["pecas"]:
-		Modelos.add(pai, pc[0], float(pc[1]), Vector3(0, float(pc[2]), 0))
+		var arq: String = pc[0]
+		if arq.begins_with("tripo/"):
+			Tripo.objeto(pai, arq.trim_prefix("tripo/"), Vector3(0, float(pc[1]), 0), float(pc[2]))
+		else:
+			Modelos.add(pai, arq, float(pc[1]), Vector3(0, float(pc[2]), 0))
 
 
 func _montar_movel(pai: Node3D, tipo: String) -> void:
 	var m: Dictionary = MOVEIS[tipo]
-	Modelos.add(pai, m["modelo"], float(m["escala"]))
+	if m.has("tripo"):
+		# móveis do Tripo (peças dos kits): [arquivo, altura em metros]
+		Tripo.peca(pai, m["tripo"][0], float(m["tripo"][1]))
+	else:
+		Modelos.add(pai, m["modelo"], float(m["escala"]))
 	if tipo == "fogareiro":
 		Fx.embers(pai, Vector3(0, 0.6, 0), 0.25, 8)
 		var luz := OmniLight3D.new()
@@ -561,6 +588,8 @@ func enviar_minha() -> void:
 
 ## Anfitrião: a casa que o convidado trouxe da conta dele (sem custo; só confere o lugar).
 func trazer(peer: int, d: Dictionary) -> void:
+	if not ATIVO:
+		return
 	if not MODELOS.has(String(d.get("modelo", ""))):
 		return
 	var pos: Vector3 = d["pos"]

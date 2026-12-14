@@ -12,9 +12,38 @@ static func mat(color: Color, emission: float = 0.0) -> StandardMaterial3D:
 	if emission > 0.0:
 		m.emission_enabled = true
 		m.emission = color
-		m.emission_energy_multiplier = emission
+		# brasa pintada: manchas de calor em vez de cor lisa, e brilho mais contido (não vira neon)
+		m.emission_energy_multiplier = minf(emission, 2.2)
+		m.emission_texture = _calor()
+		m.albedo_texture = _calor()
+		m.uv1_triplanar = true
+		m.uv1_scale = Vector3.ONE * 1.6
 	Visual.estilizar(m)
 	return m
+
+
+static var _calor_tex: Texture2D
+
+
+## Textura de calor (brasa): manchas claras e escuras, multiplica a cor da brasa.
+static func _calor() -> Texture2D:
+	if _calor_tex == null:
+		var r := FastNoiseLite.new()
+		r.noise_type = FastNoiseLite.TYPE_CELLULAR
+		r.frequency = 0.06
+		r.fractal_type = FastNoiseLite.FRACTAL_FBM
+		r.fractal_octaves = 2
+		var t := NoiseTexture2D.new()
+		t.width = 128
+		t.height = 128
+		t.seamless = true
+		t.noise = r
+		var g := Gradient.new()
+		g.set_color(0, Color(0.45, 0.4, 0.38))
+		g.set_color(1, Color(1.0, 1.0, 1.0))
+		t.color_ramp = g
+		_calor_tex = t
+	return _calor_tex
 
 
 static func mesh(parent: Node3D, m: Mesh, color: Color, pos: Vector3 = Vector3.ZERO, emission: float = 0.0) -> MeshInstance3D:
@@ -67,6 +96,12 @@ static func collider(parent: Node3D, shape: Shape3D, pos: Vector3 = Vector3.ZERO
 static func flash(mi: MeshInstance3D, base: Color) -> void:
 	if mi == null or not mi.is_inside_tree():
 		return
+	if mi.material_override is ShaderMaterial:
+		# modelos com shader próprio (inimigos do Tripo, cada um com a sua cópia) piscam pelo "brilho"
+		var sm := mi.material_override as ShaderMaterial
+		var ts := mi.create_tween()
+		ts.tween_method(func(v: float): sm.set_shader_parameter("brilho", v), 0.8, 0.0, 0.15)
+		return
 	var m := mi.material_override as StandardMaterial3D
 	if m == null:
 		return
@@ -86,6 +121,43 @@ static func flash(mi: MeshInstance3D, base: Color) -> void:
 		return
 	m.albedo_color = Color(1, 1, 1)
 	t.tween_property(m, "albedo_color", base, 0.15)
+
+
+const CONTORNO = preload("res://scripts/contorno.gdshader")
+
+
+## Destaca um personagem: contorno escuro (casco invertido) e, se `xray` tiver alfa, uma silhueta
+## da cor `xray` que aparece só onde árvore, rocha ou telhado está na frente dele.
+## Usa material_overlay, então não briga com o material_override (pisca de dano, tinta).
+static func realcar(no: Node, contorno: Color, espessura: float, xray: Color = Color(0, 0, 0, 0)) -> ShaderMaterial:
+	if no == null:
+		return null
+	var c: ShaderMaterial = null
+	var sobre: Material = null
+	if xray.a > 0.0:
+		var x := StandardMaterial3D.new()
+		x.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		x.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		x.depth_test = BaseMaterial3D.DEPTH_TEST_INVERTED
+		x.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		x.no_depth_test = false
+		x.albedo_color = xray
+		x.render_priority = 1
+		sobre = x
+	if contorno.a > 0.0:
+		c = ShaderMaterial.new()
+		c.shader = CONTORNO
+		c.set_shader_parameter("cor", contorno)
+		c.set_shader_parameter("espessura", espessura)
+		if sobre == null:
+			sobre = c
+		else:
+			sobre.next_pass = c
+	for mi in no.find_children("*", "MeshInstance3D", true, false):
+		if mi.is_in_group("sem_realce") or (mi as MeshInstance3D).mesh == null:
+			continue
+		(mi as MeshInstance3D).material_overlay = sobre
+	return c
 
 
 ## Distância no plano horizontal (ignora altura).
@@ -118,10 +190,13 @@ static func sign_label(parent: Node3D, text: String, pos: Vector3) -> Label3D:
 	l.text = text
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.font_size = 48
-	l.pixel_size = 0.012
+	l.pixel_size = 0.0095
 	l.outline_size = 12
 	l.position = pos
 	l.no_depth_test = true
 	l.add_to_group("placas")  # some de longe (main._atualizar_placas)
+	l.font_size = 44
+	l.outline_size = 10
+	load("res://scripts/tema.gd").vestir_label3d(l, true)
 	parent.add_child(l)
 	return l
