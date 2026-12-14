@@ -24,11 +24,15 @@ var _esgotados := {}
 
 ## Tipo de recurso de um modelo de enfeite ("" quando não é colhível).
 static func tipo_do_modelo(modelo: String) -> String:
-	if modelo.contains("rec_sal"):
+	if modelo.contains("rec_sal") or modelo.contains("rec_enxofre"):
 		return "sal"
-	if modelo.contains("arvore") or modelo.contains("pinheiro_neve") or modelo.contains("nat_toco") or modelo.contains("tree"):
-		return "madeira"
-	if modelo.contains("rocha") or modelo.contains("pedra_neve") or modelo.contains("nat_coluna") or modelo.begins_with("tripo/pai_"):
+	for k in ["arvore", "pinheiro", "nat_toco", "tree", "carvalho", "macieira", "zimbro", "acacia", "salgueiro", "mangue"]:
+		if modelo.contains(k):
+			return "madeira"
+	for k in ["rocha", "pedra_neve", "pedra_lava", "nat_kr_lava", "nat_kr_neve", "nat_kr_areia", "nat_coluna", "veio_ferro", "obsidiana", "bloco_gelo", "cristal_eco"]:
+		if modelo.contains(k):
+			return "pedra"
+	if modelo.begins_with("tripo/pai_"):
 		return "pedra"
 	return ""
 
@@ -96,18 +100,31 @@ func golpe(quem: Node3D, alcance: float, forte: bool) -> bool:
 	var it: Dictionary = itens[id]
 	var tipo: String = it["tipo"]
 	var qtd := POR_GOLPE
-	if "gather" in quem:
+	# mãos nuas: GOLPES_MAOS socos para soltar 1 material (o sal-cristal não quebra na mão)
+	if String(quem.get("weapon_id")) == "maos":
+		if tipo == "sal":
+			if quem == main.player:
+				main.hud.toast("O sal-cristal só quebra com ferramenta de pedra ou melhor.")
+			return true
+		it["socos"] = int(it.get("socos", 0)) + (2 if forte else 1)
+		if int(it["socos"]) < Game.GOLPES_MAOS:
+			_soco(it, tipo, int(it["socos"]))
+			return true
+		it["socos"] = 0
+		qtd = 1
+	elif "gather" in quem:
 		qtd = int(quem.gather)
 		if qtd < int(Game.MIN_GATHER[tipo]):
 			if quem == main.player:
 				main.hud.toast("O sal-cristal só quebra com ferramenta de pedra ou melhor.")
 			return true
-	if main.evento == "colheita":
-		qtd *= 2
-	if main.tem_bencao("coleta_rapida"):
-		qtd += 1
-	if main.desafio.tem("colheita_magra"):
-		qtd = maxi(1, qtd / 2)
+	if qtd > 1 or String(quem.get("weapon_id")) != "maos":
+		if main.evento == "colheita":
+			qtd *= 2
+		if main.tem_bencao("coleta_rapida"):
+			qtd += 1
+		if main.desafio.tem("colheita_magra"):
+			qtd = maxi(1, qtd / 2)
 	it["golpes"] = int(it["golpes"]) - 1
 	var pos: Vector3 = it["pos"]
 	pos.y = main.altura(pos)
@@ -115,8 +132,8 @@ func golpe(quem: Node3D, alcance: float, forte: bool) -> bool:
 	Fx.play(tipo)
 	Fx.burst(pos + Vector3(0, 1.0, 0), lasca, 8, 4.0, 0.12, 0.6)
 	Fx.float_text(pos, "+%d %s" % [qtd, tipo], Color(0.9, 0.95, 0.8))
-	Game.add(tipo, qtd)
-	_material_do_bioma(pos, tipo)
+	Game.coletar(quem, tipo, qtd)
+	_material_do_bioma(pos, tipo, quem)
 	if main.diario != null:
 		main.diario.anotar(quem, "coleta", qtd)
 	_tremer(it)
@@ -128,15 +145,26 @@ func golpe(quem: Node3D, alcance: float, forte: bool) -> bool:
 	return true
 
 
-func _material_do_bioma(pos: Vector3, tipo: String) -> void:
+func _material_do_bioma(pos: Vector3, tipo: String, quem = null) -> void:
 	var pl = main.plateau_at(pos)
 	if pl == null:
 		return
 	var mat := Game.material_do_bioma(String(pl["bioma"]), tipo)
 	if mat == "" or randf() > Game.CHANCE_MATERIAL:
 		return
-	Game.add(mat, 1)
+	Game.coletar(quem, mat, 1)
 	Fx.float_text(pos + Vector3(0, 0.6, 0), "+1 %s" % Game.NOMES_ESTOQUE[mat], Color(1.0, 0.85, 0.5))
+
+
+## Soco que ainda não soltou material: lasquinha, som baixo e a contagem (1/3, 2/3).
+func _soco(it: Dictionary, tipo: String, n: int) -> void:
+	var pos: Vector3 = it["pos"]
+	pos.y = main.altura(pos)
+	var lasca := Color(0.55, 0.38, 0.2) if tipo == "madeira" else Color(0.5, 0.5, 0.53)
+	Fx.play(tipo, -8.0)
+	Fx.burst(pos + Vector3(0, 1.0, 0), lasca, 3, 2.5, 0.08, 0.4)
+	Fx.float_text(pos, "%d/%d" % [n, Game.GOLPES_MAOS], Color(0.85, 0.85, 0.8))
+	_tremer(it)
 
 
 ## Balancinho da cópia no golpe (achata e volta).

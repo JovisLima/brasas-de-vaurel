@@ -110,6 +110,27 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.74: esqueletos e animações feitos no Blender
+
+Os modelos do Tripo vinham sem esqueleto e eram animados por um shader. Agora 31 deles têm rig e
+animações de verdade, feitos no Blender pelos scripts de `tools/blender/`:
+
+- **Colossos**: o Carapaçu anda de lado com as oito patas e golpeia com as pinças; o Eco-de-Pedra
+  arranca e arremessa pedras e ruge antes da carga; a Sentinela e o Arauto badalam o sino com o
+  corpo todo; a Mãe-Lodo bamboleia e se divide; o Tecelão tece com os quatro braços e invoca; o
+  Silêncio flutua com o manto ondulando.
+- **Inimigos**: brutos, pavio, guardião, cuspidor, capitão, escória e urso andam, golpeiam do seu
+  jeito (marreta, soco, gancho, bote) e caem ao morrer. O Rastejante e o Escorpião de Sal-Gema
+  andam com as patas em onda; o Asa-Fuligem bate as asas e dá rasantes; o Vulto ondula como
+  fumaça; o Besouro-Raiz carrega o casco de raízes.
+- **Fauna e montaria**: carneiro, potro, javali, lhama, lobo e o Brasalisco trotam em pares
+  diagonais, pastam ou farejam parados, atacam (cabeçada, cuspe, mordida) e tombam de lado. Montado,
+  o Brasalisco respira quando o cavaleiro para e acelera a passada conforme a velocidade.
+- O jogo toca as animações do arquivo quando ele tem esqueleto (`inimigo_tripo.gd`): o golpe do
+  ataque cai no fim do preparo, e os corpos ficam caídos um instante antes de afundar.
+- Para refazer um modelo: com o Blender aberto, rode `construir.py` (os originais sem rig ficam fora
+  do repositório). `tests/fotos_rig.tscn` fotografa cada animação dentro do jogo.
+
 ## Protótipo 0.73: visual estilizado (menos "low-poly de cor lisa")
 
 `scripts/visual.gd` muda o visual com os mesmos modelos CC0, tudo feito em código:
@@ -895,3 +916,15 @@ Ainda não tem: coop online e música.
 - Textos na tela: nomes no mundo menores e só bem de perto (`PLACA_PERTO`/`PLACA_LONGE` no `main.gd`); o "(E)" aparece só na placa do que o E vai usar agora (`st_perto`). Falas dos moradores num balão pequeno com quebra de linha, uma por vez e só do morador mais perto.
 - Árvores e rochas com tamanhos variados no mapa todo (`TRIPO_ESC` e `main.porte_de`, sorteado pela posição, sem mudar onde nada fica). Dentro da muralha fica só metade das árvores, e menores.
 - Jeito de andar dos moradores (`PERFIS` em `moradores.gd`): idosa devagar e com paradas longas, criança rápida e às vezes correndo, apressada, sossegada, passo firme. Os vigias voltam ao posto andando em passo firme e só correm atrás de monstros. Fotos: `... res://tests/fotos_tripo.tscn -- <pasta> vida`.
+- Colossos do Tripo (lote 9), todos sem esqueleto e animados por código como o Carapaçu (`scripts/inimigo_tripo.gd` + `inimigo_tripo.gdshader`): Eco-de-Pedra, Arauto de Ferrugem, Mãe-Lodo e a Sentinela do Sino Velho andam como bípedes pesados; o Tecelão de Cinza tem patas de aranha embaixo e quatro braços tecendo em cima (modo 6); o Silêncio flutua com o manto ondulando e desfiando fumaça (modo 3). Cada um tem uma brasa acesa nas costas (o ponto fraco) e, na fase 2, o que brilha pulsa mais forte. O Fio-âncora do Tecelão é o cristal `col_ancora.glb`. O facho vermelho em cima dos colossos começa acima da cabeça (antes tingia o modelo).
+- Cuspidor (bípede, boca acesa) e Lodinho (bolha que anda aos pulos, amassando ao cair: modo 5) também saíram do Quaternius para o Tripo.
+- Kits de objetos do Tripo (lote 10): cada kit veio numa imagem com 6 peças em grade 2x3 e foi separado com `tools/separar_kit_objetos.py`. `Tripo.peca(no, "arquivo", altura, pos, giro)` põe uma peça (com até 2.500 triângulos, pelo LOD da importação). Onde estão: baús (`pr_bau`, `pr_bau_raro` na Fenda e nas ruínas), lumes das ruínas (`ru_lume`), fogueira da pesca (`pr_fogueira`), balde e peixe nos pontos de pesca, barris, caixotes, sacos de sal e pilhas de madeira nas casas da vila e nas produtoras, estandarte e bancada/fogareiro da forja, acampamentos (paliçada, estandarte, fogueira, caixotes, rack de armas, caldeirão, tenda e totem de cada terra), Pilar de Brasa (`are_pilar_brasa`), peças dos artefatos (`art_peca_<terra>`) e os encaixes do portal, colunas da Arena (`are_coluna`, `ru_pilar`), balsa inteira/furada e bote (`trv_*`), Pedra-Portal, destroços do náufrago e Santuário Afogado nas ilhotas, juncos dos lagos, malho do Ivo e martelo da Ilda na mão, vara com lanterna ao lado da Pipa. Ainda sem uso: escudo-sino, apagador, sino de mão, funda, harpa e enguia. Fotos: `godot --path . res://tests/fotos_lote10.tscn -- <pasta>`.
+- Lote 11 do Tripo (o que faltava):
+  - Fauna animada por código em quatro patas (modo 7 do `inimigo_tripo`: pares em diagonal, cabeça que balança, rabo que abana): carneiro, potro, javali, lhama, lobo e o Brasalisco (agora um lagarto-de-brasa; montado, o jogador fica nas costas). O Urso Cinzento anda de pé. Carneiro, potro e javali vieram de lado no kit e foram girados no arquivo para olhar para +Z.
+  - Cogumelo-Lanterna e os seis mascotes dos colossos pulam atrás do dono (modo 5); o Silencinho flutua (modo 3). `mascotes.gd` usa `masc_<colosso>` do `inimigo_tripo`.
+  - Chefes da Fenda por terra (`masmorra.chefe_da_terra`): Besouro-Raiz (Bosque), Escória Viva (Cinzas), Escorpião de Sal-Gema (Geleira), Sapo-Badalo (Charco); o Guardião segue na Terra do Sino. Têm página no bestiário e são "pesados" no combate.
+  - Capitão do acampamento (`capitao`, `acp_chefinho`): o elite de todo acampamento (`exploracao.ELITE_ACAMPAMENTO`). O Bruto Brasa-Negra segue como chefinho da última leva da noite.
+  - Trajes de Geada e de Brasa no corpo (`kit_traje_*`, mesmo formato das armaduras): aparecem por cima da armadura enquanto o jogador está no frio/calor que o traje protege (`player._veste_agora`).
+  - Portal do Guardião (`are_portal`) e chão da Arena (`are_piso`), boca da Fenda (`ru_entrada_fenda`), paredes da caverna e saídas (`ru_rocha_caverna`), forja soterrada na ruína das Cinzas, portão e torres de vigia no Forte de Paliçada, cais do Tripo, vitória-régia nos lagos, cama e vaso (e os outros móveis) nas casas.
+  - Miudezas que ainda eram CC0 trocadas por peças do Tripo: pedras dos lagos, fogueira das regiões, laje das ruínas e das peças do artefato, cogumelos e pedras da caverna, arbusto da Bia.
+  - Fotos antes/depois: `godot --path . res://tests/fotos_lote11.tscn -- <pasta>`.

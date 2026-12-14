@@ -37,6 +37,10 @@ var alvo: Node3D
 var ataque_cd := 0.0
 var acao_left := 0.0
 var procura_cd := 0.0
+## Caído: segundos até levantar sozinho (e ao amanhecer levanta de qualquer jeito).
+const LEVANTAR := 40.0
+var levantar_left := 0.0
+var placa: Label3D
 
 
 func _ready() -> void:
@@ -51,9 +55,9 @@ func _ready() -> void:
 	visual = Node3D.new()
 	add_child(visual)
 	# modelo do Tripo conforme o treino (recruta, veterano e Guarda do Sino) e lança na mão
-	set_nivel(nivel)
-	var placa := Util.sign_label(self, nome, Vector3(0, 2.2, 0))
+	placa = Util.sign_label(self, nome, Vector3(0, 2.2, 0))
 	placa.pixel_size = 0.007
+	set_nivel(nivel)
 	placa.modulate = Color(0.9, 0.9, 0.8, 0.8)
 
 
@@ -66,6 +70,10 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		move_and_slide()
+		if not Rede.cliente():
+			levantar_left -= delta
+			if levantar_left <= 0.0:
+				levantar()
 		return
 	ataque_cd -= delta
 	acao_left -= delta
@@ -141,22 +149,24 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	if health <= 0.0:
 		health = 0.0
 		dead = true
+		levantar_left = LEVANTAR
 		remove_from_group("village")
 		Modelos.tocar(modelo, "death", 0.05)
 		lanca.visible = false
-		if main != null:
-			main.hud.toast("%s caiu. Levanta ao amanhecer." % nome)
+		if main != null and not Rede.cliente():
+			main.aviso_para_todos("%s caiu. Levanta em %d s." % [nome, int(LEVANTAR)], false)
 
 
-## Chamado ao amanhecer.
+## Chamado ao amanhecer e quando acaba o tempo caído: levanta ali mesmo, com a vida cheia.
 func levantar() -> void:
 	health = max_health
 	if dead:
 		dead = false
+		levantar_left = 0.0
 		add_to_group("village")
 		lanca.visible = true
-		global_position = post + Vector3(0, 0.5, 0)
-		Modelos.tocar(modelo, "idle", 0.0)
+		Modelos.tocar(modelo, "idle", 0.2)
+		Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.8, 0.45), 12, 3.0, 0.1, 0.5)
 
 
 ## Treino dos vigias (1 a 3): mais vida e dano, e equipamento novo à vista.
@@ -164,6 +174,8 @@ func set_nivel(n: int) -> void:
 	var antes := max_health
 	nivel = n
 	var info: Dictionary = Game.TREINO_VIGIAS[n - 1]
+	if placa != null:
+		placa.text = "%s  ·  %s" % [nome, info["nome"]]
 	var forca := 1.5 if main != null and main.tem_bencao("vigias_fortes") else 1.0
 	max_health = float(info["vida"]) * forca
 	dano = float(info["dano"]) * forca

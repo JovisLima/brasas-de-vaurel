@@ -17,10 +17,18 @@ const TIPO_ARMA := {
 	"lanca_sal": "lanca", "lanca_mare": "lanca", "lanca_vigia": "lanca", "lanca_vigia_brasa": "lanca", "fuso_cinza": "lanca",
 	"lamina_sino": "lamina",
 	"maca_fonte": "maca", "badalo_arauto": "maca", "tenaz_carapacu": "maca",
+	"maos": "soco",
 }
 const DUAS_MAOS := ["martelo", "lanca"]
 ## Onde a mão esquerda segura, medido ao longo do cabo a partir da mão direita (negativo = mais perto do pé do cabo).
 const MAO_ESQ := {"martelo": -0.17, "lanca": 0.42}
+## Lança parada no corpo do Meshy: direção do cabo e onde a mão esquerda segura (m à frente da direita).
+const LANCA_DIR_GENTE := Vector3(0.3, 0.5, 0.81)
+const LANCA_MAO_ESQ_GENTE := 0.24
+## Pulso de gente (ver _pulso_natural): torção máxima do antebraço e dobra máxima do pulso parado e no golpe.
+const TORCAO_MAX := deg_to_rad(100.0)
+const PULSO_PARADO := deg_to_rad(55.0)
+const PULSO_GOLPE := deg_to_rad(70.0)
 ## Sequência de golpes de cada tipo: o combo avança a cada golpe e volta ao começo depois de uma pausa.
 const COMBOS := {
 	"machado": ["lado", "volta", "cima"],
@@ -28,15 +36,52 @@ const COMBOS := {
 	"lanca": ["estocada", "estocada_alta", "varrida"],
 	"lamina": ["diagonal", "subida", "estocada_curta"],
 	"maca": ["cima", "lado"],
+	## mãos nuas: dois socos retos e um de lado
+	"soco": ["estocada_curta", "estocada_curta", "lado"],
 }
 ## Duração (s) de cada golpe, até voltar à guarda.
 const DURACAO := {"lado": 0.42, "volta": 0.42, "cima": 0.46, "cima2": 0.58, "lado2": 0.56, "estocada": 0.36, "estocada_alta": 0.36,
 	"varrida": 0.5, "diagonal": 0.42, "subida": 0.42, "estocada_curta": 0.34, "giro": 0.62, "pancada": 0.55}
 const COMBO_PAUSA := 0.9
+## Raio da bola que o corpo vira na cambalhota (metros, para um personagem de 1,85 m).
+const BOLA_RAIO := 0.42
+## Altura do quadril do personagem sentado, medida do chão do visual (1,85 m de altura).
+const QUADRIL_MONTADO := 0.6
+
+## Corpo com animações próprias (personagem do jogador animado no Meshy, ver Tripo._clipes_proprios):
+## andar, correr, golpes, socos e esquiva vêm das animações; o código só faz o personagem parado, montado,
+## o preparo do golpe carregado e o giro dele, e mistura uma coisa na outra (influence do modificador).
+## Cada golpe toca um pedaço de um combo: [início, fim, instante do acerto] em segundos do clipe.
+const CLIPE_GOLPES := {
+	"arma1": {"clipe": "Weapon_Combo_1", "partes": [[0.35, 1.0, 0.8], [1.0, 2.0, 1.5], [2.1, 2.85, 2.48]]},
+	"arma2": {"clipe": "Weapon_Combo_2", "partes": [[0.55, 1.4, 1.12], [1.45, 2.35, 2.0], [2.45, 3.3, 3.03], [3.3, 4.25, 3.75]]},
+	"soco": {"clipe": "Punch_Combo", "partes": [[0.3, 0.95, 0.65], [0.85, 1.6, 1.27]]},
+}
+## Combo de cada tipo de arma (duas mãos no combo 2).
+const CLIPE_TIPO := {"machado": "arma1", "lamina": "arma1", "maca": "arma1", "martelo": "arma2", "lanca": "arma2", "soco": "soco"}
+## Os golpes tocados pelo clipe duram um pouco mais que os do corpo por código (o clipe tem mais movimento).
+const CLIPE_DURACAO := 1.3
+## Esquiva rolante: pedaço do clipe e quanto dura (o deslocamento é do player.gd, ROLL_TIME).
+const CLIPE_ROLA := [0.12, 1.12]
+const CLIPE_ROLA_DUR := 0.5
+## Velocidade no chão (m/s) de cada clipe de andar na velocidade normal e quando trocar de andar para correr.
+const CLIPE_VEL := {"walk": 1.65, "run": 3.1}
+const CLIPE_CORRE := 2.6
+## Pedaços dos clipes de movimento: [clipe, início, fim, duração no jogo (s)].
+## Salto do Andarilho: do impulso até levantar da aterrissagem (o arco é do player.gd, SALTO_DUR).
+const CLIPE_SALTO := ["Run_and_Jump", 0.45, 2.0, 0.83]
+## Chegou no alto da rocha: o fim do "subir a escada" (o quadril vem de baixo e de trás, Tripo.RELATIVO).
+const CLIPE_TOPO := ["Ladder_Climb_Finish", 1.5, 4.0, 1.0]
+## Soltou da rocha sem estamina (ou parou de subir): a queda do clipe de tentar escalar.
+const CLIPE_QUEDA := ["Climb_Attempt_and_Fall", 0.9, 1.35, 0.5]
 
 var modelo: Node3D
 var dono: Node3D
 var punho: Node3D
+## Mão com dedos (corpo do Meshy): o punho fica na palma e o pulso dobra como o de gente (_pulso_natural).
+var _pulso_gente := false
+## Onde o cabo passa na mão esquerda fechada, nos eixos do osso da mão (m). Sem dedos: 7 cm à frente do pulso.
+var _palma_esq := Vector3(0, 0.07, 0)
 var ap: AnimationPlayer
 var arma_id := ""
 var tipo := "machado"
@@ -72,6 +117,17 @@ var vel := 0.0
 var _fase := 0.0
 var _passo_mov := 0.0  # 0 parado .. 1 andando (suave)
 var _rolar_p := 0.0
+
+## Corpo com animações próprias (ver CLIPE_GOLPES).
+var clipes := false
+## O jogador está subindo numa rocha (player._escalar): toca a escalada do arquivo.
+var escalando := false
+var _golpe_clipe := false  # o golpe atual vem do clipe
+var _golpe_acerto := 0.36  # fração do golpe em que a arma chega
+var _rola_clipe := 0.0
+var _rolando_ant := 0.0
+## Movimento com clipe próprio em andamento (salto, chegada no alto, queda da rocha): tempo que falta.
+var _mov_clipe := 0.0
 
 const OSSOS := ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
 	"LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand",
@@ -122,6 +178,19 @@ func _preparar(sk: Skeleton3D) -> bool:
 	for nome in OSSOS:
 		var g := sk.get_bone_global_rest(_o[nome])
 		_rest[nome] = Transform3D(_a * g.basis.orthonormalized(), _a * g.origin * _k)
+	_pulso_gente = sk.find_bone(prefixo + "RightHandMiddle1") >= 0
+	if sk.find_bone(prefixo + "LeftHandMiddle1") >= 0:
+		# mesmo lugar da pegada da mão direita (Equipamento._punho_na_palma), do lado esquerdo
+		var mf = load("res://scripts/mao_fechada.gd")
+		var mao: Vector3 = mf.em(sk, prefixo, "LeftHand")
+		var meio: Vector3 = mf.em(sk, prefixo, "LeftHandMiddle1")
+		var eq = load("res://scripts/equipamento.gd")
+		var c: Vector3 = mao.lerp(meio, eq.PEGADA_AO_LONGO) + mf.palma(sk, prefixo, "Left") * mao.distance_to(meio) * eq.PEGADA_FUNDO
+		var g := sk.get_bone_global_rest(sk.find_bone(prefixo + "LeftHand")).basis.orthonormalized()
+		_palma_esq = g.inverse() * (c - mao) * _k
+	clipes = ap != null and ap.has_animation("Weapon_Combo_1")
+	if clipes:
+		modelo.set_meta("clipes", true)
 	for lado in ["Left", "Right"]:
 		_len[lado + "Coxa"] = _p(lado + "UpLeg").distance_to(_p(lado + "Leg"))
 		_len[lado + "Canela"] = _p(lado + "Leg").distance_to(_p(lado + "Foot"))
@@ -175,6 +244,23 @@ func duas_maos() -> bool:
 
 ## Começa um golpe. `forte` = golpe carregado (giro); `especial` = pancada das habilidades.
 ## `nome` força um golpe (o que chegou pela rede). Devolve o nome do golpe.
+## Cambalhota do visual do jogador no progresso u (0..1): [giro em X, deslocamento local].
+## O corpo encolhido vira uma bola de raio ~0,45 m; o giro é em volta do centro dela, que fica a
+## um raio do chão (rola no chão, sem subir como um salto mortal). Sem o corpo novo, o boneco gira mais alto.
+static func giro_cambalhota(u: float, tem_corpo: bool) -> Array:
+	var suave := u * u * (3.0 - 2.0 * u)
+	var ang := -TAU * suave
+	# o corpo dobrado fica para a frente do quadril: o meio da bola vai um pouco à frente (-Z)
+	var centro := Vector3(0, BOLA_RAIO, -0.2) if tem_corpo else Vector3(0, 0.9, 0)
+	# um pulinho só para a bola não raspar no chão no meio da volta
+	var pulo := sin(PI * u) * (0.06 if tem_corpo else 0.42)
+	if tem_corpo and suave > 0.55:
+		# de costas para o chão o corpo dobrado é mais baixo que de cabeça para baixo: desce junto
+		pulo -= sin(PI * clampf((suave - 0.55) / 0.43, 0.0, 1.0)) * 0.3
+	var giro := Basis(Vector3.RIGHT, ang)
+	return [ang, Vector3(0, pulo, 0) + centro - giro * centro]
+
+
 func golpear(forte: bool = false, especial: bool = false, nome: String = "") -> String:
 	if nome == "":
 		if forte:
@@ -192,7 +278,38 @@ func golpear(forte: bool = false, especial: bool = false, nome: String = "") -> 
 	golpe_dur = float(DURACAO.get(nome, 0.45))
 	golpe_n += 1
 	_desde_golpe = 0.0
+	_golpe_clipe = false
+	_golpe_acerto = 0.36
+	if clipes and nome != "giro":
+		_tocar_golpe(nome)
 	return nome
+
+
+## Toca o pedaço do combo do clipe que corresponde ao golpe `nome` (o mesmo no coop: vem do nome e do número).
+func _tocar_golpe(nome: String) -> void:
+	var grupo := "arma1" if nome == "pancada" else String(CLIPE_TIPO.get(tipo, "arma1"))
+	var c: Dictionary = CLIPE_GOLPES[grupo]
+	if not ap.has_animation(c["clipe"]):
+		return
+	var partes: Array = c["partes"]
+	var i := 0
+	if nome == "pancada":
+		i = partes.size() - 1  # a pancada das habilidades é o último golpe do combo (o mais forte)
+	elif tipo == "soco":
+		i = (golpe_n - 1) % partes.size()
+	else:
+		i = maxi(0, (COMBOS[tipo] as Array).find(nome)) % partes.size()
+	var pt: Array = partes[i]
+	golpe_dur *= CLIPE_DURACAO
+	var trecho := float(pt[1]) - float(pt[0])
+	_golpe_clipe = true
+	_golpe_acerto = (float(pt[2]) - float(pt[0])) / trecho
+	ap.play_section(c["clipe"], float(pt[0]), float(pt[1]), 0.08, trecho / golpe_dur)
+
+
+## Fração do golpe em que a arma chega no alvo (o dano sai nesse instante).
+func fracao_acerto() -> float:
+	return _golpe_acerto
 
 
 func em_golpe() -> bool:
@@ -212,8 +329,58 @@ func _process_modification() -> void:
 		if golpe_t >= golpe_dur:
 			golpe = ""
 	rolando -= dt
-	_rolar_p = move_toward(_rolar_p, 1.0 if rolando > 0.0 else 0.0, dt * 10.0)
+	if clipes:
+		_clipes(dt)
+		if influence <= 0.001:
+			_rastro_do_golpe(_golpe_estado())
+			return
+	_rolar_p = move_toward(_rolar_p, 1.0 if rolando > 0.0 else 0.0, dt * 22.0)  # encolhe logo no começo da volta
 	_pose(dt)
+
+
+## Corpo com animações próprias: escolhe o que toca (andar, correr, golpe, esquiva) e quanto o corpo por
+## código entra por cima (influence: 1 parado, montado, preparando ou girando o golpe carregado).
+func _clipes(dt: float) -> void:
+	if rolando > 0.0 and _rolando_ant <= 0.0 and ap.has_animation("Roll_Dodge_1"):
+		_rola_clipe = CLIPE_ROLA_DUR
+		ap.play_section("Roll_Dodge_1", CLIPE_ROLA[0], CLIPE_ROLA[1], 0.06, (CLIPE_ROLA[1] - CLIPE_ROLA[0]) / CLIPE_ROLA_DUR)
+	_rolando_ant = rolando
+	_rola_clipe -= dt
+	var codigo := montado or carga > 0.0 or golpe == "giro"
+	var clipe_golpe := em_golpe() and _golpe_clipe
+	_mov_clipe -= dt
+	var alvo := 1.0
+	if _rola_clipe > 0.0 or clipe_golpe or _mov_clipe > 0.0:
+		alvo = 0.0
+	elif escalando and ap.has_animation("climbing_up_wall"):
+		alvo = 0.0
+		if ap.current_animation != "climbing_up_wall":
+			ap.play("climbing_up_wall", 0.15)
+	elif not codigo and vel > 0.4:
+		alvo = 0.0
+		var nome := "run" if vel > CLIPE_CORRE else "walk"
+		# a cadência acompanha a velocidade só em parte (correndo a 7,5 m/s o pé escorrega um pouco)
+		var vel_clipe := clampf(pow(vel / float(CLIPE_VEL[nome]), 0.6), 0.6, 1.9)
+		if ap.current_animation != nome:
+			ap.play(nome, 0.18, vel_clipe)
+		elif absf(ap.get_playing_speed() - vel_clipe) > 0.05:
+			ap.play(nome, -1, vel_clipe)
+	elif not em_golpe() and _rola_clipe <= 0.0 and _mov_clipe <= 0.0 and ap.current_animation != "idle":
+		ap.play("idle", 0.2)
+	influence = move_toward(influence, alvo, dt * (10.0 if alvo < influence else 6.0))
+
+
+## Toca um pedaço de clipe de movimento (CLIPE_SALTO, CLIPE_TOPO, CLIPE_QUEDA) por cima do andar.
+## Sem o clipe no arquivo (corpo por código), não faz nada.
+func movimento(c: Array) -> void:
+	if not clipes or ap == null or not ap.has_animation(String(c[0])) or em_golpe():
+		return
+	_mov_clipe = float(c[3])
+	ap.play_section(String(c[0]), float(c[1]), float(c[2]), 0.1, (float(c[2]) - float(c[1])) / float(c[3]))
+
+
+func em_movimento() -> bool:
+	return _mov_clipe > 0.0
 
 
 func _medir(dt: float) -> void:
@@ -259,11 +426,13 @@ func _pose(dt: float) -> void:
 	var golpe_giro: float = g["giro"]
 	var golpe_incl: float = g["incl"]
 	if montado:
-		quadril_y = -0.02
-		inclina = deg_to_rad(6.0)
+		# sentado na sela: o quadril desce e o tronco inclina um pouco para a frente
+		quadril_y = -0.36
+		inclina = deg_to_rad(10.0 + 6.0 * minf(vel / 6.0, 1.0))
 	# cambalhota: encolhe tudo
 	quadril_y = lerpf(quadril_y, -0.42, _rolar_p)
-	inclina = lerpf(inclina, deg_to_rad(55.0), _rolar_p)
+	# bem dobrado: a cabeça vai para perto dos joelhos e o corpo cabe numa bola
+	inclina = lerpf(inclina, deg_to_rad(80.0), _rolar_p)
 
 	var q_quadril := Basis(Vector3.UP, quadril_giro + golpe_giro * 0.35)
 	_por_base("Hips", q_quadril * _b("Hips"), _p("Hips") + Vector3(0, quadril_y, 0))
@@ -315,11 +484,12 @@ func _pose(dt: float) -> void:
 		if _passo_mov < 0.5:
 			alvo += Vector3(0.03 * s, 0, 0.13 * s) * peso_g * (1.0 - _passo_mov * 2.0)
 		if montado:
-			alvo = _p(lado + "UpLeg") + Vector3(0.32 * s, -0.5, 0.18)
+			# pernas abertas em volta do corpo do bicho, pés para baixo nos flancos
+			alvo = _p(lado + "UpLeg") + Vector3(0.34 * s, quadril_y - 0.12, 0.05)
 		alvo = alvo.lerp(_p(lado + "UpLeg") + Vector3(0.12 * s, quadril_y - 0.22, 0.3), _rolar_p)
 		var joelho := Vector3(0.12 * s, 0, 1).normalized()
 		if montado:
-			joelho = Vector3(0.6 * s, 0, 1).normalized()
+			joelho = Vector3(0.5 * s, 0, 1).normalized()
 		_perna(lado, alvo, joelho, Basis(Vector3.RIGHT, pe_incl) * _b(lado + "Foot"))
 
 	# ---- braços
@@ -328,16 +498,23 @@ func _pose(dt: float) -> void:
 	var ombro_l := _pos("LeftArm")
 	# mão direita (com a arma), parada/andando
 	var amp := lerpf(0.12, 0.26, corrida)
-	var r_alvo := ombro_r + Vector3(-0.08, -0.5 + 0.08 * corrida, 0.06 + 0.12 * corrida - amp * balanco * 0.6)
-	var arma_dir := Vector3(-0.1, 0.5, 0.86).normalized()  # cabo para a frente e para cima
+	# mão um pouco para fora do quadril, arma em pé na frente do corpo (antes ficava deitada na cintura)
+	var r_alvo := ombro_r + Vector3(-0.15, -0.48 + 0.08 * corrida, 0.1 + 0.12 * corrida - amp * balanco * 0.6)
+	var arma_dir := Vector3(-0.22, 0.78, 0.58).normalized()  # cabo para cima, um pouco à frente e para fora
 	var fio := Vector3(0, 0.85, -0.55)
 	var l_alvo := ombro_l + Vector3(0.15, -0.46 + 0.08 * corrida + 0.06 * maxf(balanco, 0.0), 0.06 + 0.1 * corrida + amp * balanco)
 	if duas_maos():
 		if tipo == "lanca":
 			# lança na mão, ponta à frente e um pouco para cima
-			r_alvo = ombro_r + Vector3(-0.06, -0.42 + 0.06 * corrida, 0.02 - 0.06 * balanco)
-			arma_dir = Vector3(0.05, 0.25, 1.0).normalized()
+			# lança inclinada para cima, ao lado do corpo: o pé do cabo fica fora do tronco
+			r_alvo = ombro_r + Vector3(-0.16, -0.4 + 0.06 * corrida, 0.12 - 0.06 * balanco)
+			arma_dir = Vector3(-0.12, 0.62, 0.78).normalized()
 			fio = Vector3(0, 1, 0)
+			if _pulso_gente:
+				# corpo do Meshy (braços mais curtos que os da Kenney): mão direita na frente da barriga e a lança
+				# cruzando para a esquerda, para a mão esquerda alcançar o cabo
+				r_alvo = ombro_r + Vector3(0.05, -0.44 + 0.06 * corrida, 0.17 - 0.06 * balanco)
+				arma_dir = LANCA_DIR_GENTE.normalized()
 		else:
 			# martelo apoiado no ombro direito
 			r_alvo = ombro_r + Vector3(0.06, -0.3, 0.22)
@@ -359,13 +536,14 @@ func _pose(dt: float) -> void:
 	# cambalhota: mãos nos joelhos
 	r_alvo = r_alvo.lerp(Vector3(-0.2, 0.45 + 0.42 + quadril_y, 0.35), _rolar_p)
 	l_alvo = l_alvo.lerp(Vector3(0.2, 0.45 + 0.42 + quadril_y, 0.35), _rolar_p)
-	var mao_r := _base_da_mao(arma_dir, fio)
-	_braco("Right", _pulso(r_alvo, mao_r), Vector3(-0.4, -0.3, -1.0).normalized(), mao_r)
+	var mao_r := _menos_torcido("Right", _base_da_mao(arma_dir, fio), 1.0 - peso_g * 0.7)
+	_braco("Right", _pulso(r_alvo, mao_r), Vector3(-0.4, -0.3, -1.0).normalized(), mao_r, lerpf(PULSO_PARADO, PULSO_GOLPE, peso_g))
 	if duas_maos() and _rolar_p < 0.5:
-		var segura := r_alvo + arma_dir.normalized() * lerpf(float(MAO_ESQ[tipo]), float(g["cabo"]), peso_g)
+		var parada := float(MAO_ESQ[tipo]) if not (_pulso_gente and tipo == "lanca") else LANCA_MAO_ESQ_GENTE
+		var segura := r_alvo + arma_dir.normalized() * lerpf(parada, float(g["cabo"]), peso_g)
 		var cot := Vector3(0.8, -0.6, -0.3).normalized()
 		var mao_l := _mao_esq_base(arma_dir)
-		_braco("Left", segura - mao_l * Vector3(0, 0.07, 0), cot, mao_l)
+		_braco("Left", segura - mao_l * _palma_esq, cot, mao_l)
 	else:
 		_braco("Left", l_alvo, Vector3(0.4, -0.3, -1.0).normalized(), null)
 
@@ -431,6 +609,8 @@ func _golpe_estado() -> Dictionary:
 	else:
 		prog = 1.0 + 0.08 * smoothstep(0.5, 0.75, u)
 	r["rapido"] = u > 0.24 and u < 0.56
+	if _golpe_clipe:
+		r["rapido"] = u > _golpe_acerto - 0.22 and u < _golpe_acerto + 0.1
 	var ombro := Vector3(-0.2, 1.36, 0.0)
 	var meio := Vector3(-0.02, 1.25, 0.12)
 	match golpe:
@@ -513,7 +693,7 @@ func _arco(r: Dictionary, piv: Vector3, eixo: Vector3, ini: Vector3, a0: float, 
 
 
 func _rastro_do_golpe(g: Dictionary) -> void:
-	var quer: bool = g["rapido"] and punho != null
+	var quer: bool = g["rapido"] and punho != null and tipo != "soco"
 	if quer and not is_instance_valid(_rastro):
 		_rastro = RastroArma.new()
 		_rastro.fonte = punho
@@ -594,7 +774,7 @@ func _perna(lado: String, tornozelo: Vector3, joelho_dir: Vector3, pe: Basis) ->
 	_por_base(lado + "ToeBase", pe * _b(lado + "Foot").inverse() * _b(lado + "ToeBase"))
 
 
-func _braco(lado: String, pulso: Vector3, cotovelo_dir: Vector3, mao) -> void:
+func _braco(lado: String, pulso: Vector3, cotovelo_dir: Vector3, mao, limite: float = PI) -> void:
 	var ombro := _pos(lado + "Arm")
 	var c := _ik(ombro, pulso, _len[lado + "Braco"], _len[lado + "Antebraco"], cotovelo_dir)
 	var fim := ombro + (pulso - ombro).normalized() * minf(ombro.distance_to(pulso), _len[lado + "Braco"] + _len[lado + "Antebraco"])
@@ -602,7 +782,58 @@ func _braco(lado: String, pulso: Vector3, cotovelo_dir: Vector3, mao) -> void:
 	_apontar(lado + "Arm", lado + "ForeArm", c - ombro, cotovelo_dir, ref0)
 	_apontar(lado + "ForeArm", lado + "Hand", fim - c, cotovelo_dir, ref0)
 	if mao != null:
-		_por_base(lado + "Hand", mao)
+		_por_base(lado + "Hand", _pulso_natural(lado, mao, limite))
 	else:
 		# punho reto: a mão segue o antebraço como no descanso
 		_por_base(lado + "Hand", _base(lado + "ForeArm") * _b(lado + "ForeArm").inverse() * _b(lado + "Hand"))
+
+
+## A mão pedida pela arma, mas com o pulso de gente: a torção em volta do antebraço passa para o antebraço
+## (até TORCAO_MAX) e a dobra do pulso fica em até `limite` radianos. Sem isso a mão virava de lado no pulso
+## para a arma apontar onde o golpe pede (mão "torta" e a munhequeira amassada).
+func _pulso_natural(lado: String, mao: Basis, limite: float) -> Basis:
+	if limite >= PI or not _pulso_gente:
+		return mao
+	var neutro := _base(lado + "ForeArm") * _b(lado + "ForeArm").inverse() * _b(lado + "Hand")
+	var rel := (neutro.inverse() * mao.orthonormalized()).get_rotation_quaternion()
+	if rel.w < 0.0:
+		rel = -rel
+	# rel = dobra * torção (torção em volta do eixo do osso da mão, +Y)
+	var torcao := Quaternion(0.0, rel.y, 0.0, rel.w)
+	if torcao.length() < 0.0001:
+		torcao = Quaternion.IDENTITY
+	torcao = torcao.normalized()
+	var giro := clampf(2.0 * atan2(torcao.y, torcao.w), -TORCAO_MAX, TORCAO_MAX)
+	var eixo := (neutro * Vector3.UP).normalized()
+	var giro_b := Basis(eixo, giro)
+	_por_base(lado + "ForeArm", giro_b * _base(lado + "ForeArm"))
+	var neutro2 := giro_b * neutro
+	var resto := (neutro2.inverse() * mao.orthonormalized()).get_rotation_quaternion()
+	if resto.w < 0.0:
+		resto = -resto
+	var a := resto.get_angle()
+	if a > limite:
+		resto = Quaternion.IDENTITY.slerp(resto, limite / a)
+	return neutro2 * Basis(resto)
+
+
+## Gira a arma em volta do próprio cabo (sem mudar para onde ela aponta) até a mão ficar o mais perto possível
+## da mão reta no antebraço. Só nas mãos com dedos: com o punho na palma, o lado do fio pedido pelos golpes
+## às vezes obrigava o pulso a virar mais de 90°. `quanto` (0..1) é quanto desse giro vale (menos no golpe).
+func _menos_torcido(lado: String, mao: Basis, quanto: float) -> Basis:
+	if not _pulso_gente or punho == null or quanto <= 0.0:
+		return mao
+	var neutro := _base(lado + "ForeArm") * _b(lado + "ForeArm").inverse() * _b(lado + "Hand")
+	var c := (mao * punho.transform.basis.orthonormalized().y).normalized()
+	var melhor := 0.0
+	var menor := INF
+	for k in 36:
+		var t := TAU * k / 36.0
+		var q := (neutro.inverse() * (Basis(c, t) * mao)).get_rotation_quaternion()
+		var ang := 2.0 * acos(clampf(absf(q.w), 0.0, 1.0))
+		if ang < menor:
+			menor = ang
+			melhor = t
+	if melhor > PI:
+		melhor -= TAU
+	return Basis(c, melhor * quanto) * mao

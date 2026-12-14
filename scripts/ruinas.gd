@@ -7,6 +7,7 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 
 const RUINAS := {
@@ -48,11 +49,30 @@ func _montar(id: String) -> void:
 	main.add_child(raiz)
 	raiz.global_position = c
 	# colunas quebradas em roda e o relicário no meio
+	# (eram pilares de castelo da Kenney, que flutuavam no relevo e pareciam caixotes laranja)
 	for i in 6:
 		var a := TAU * i / 6.0 + 0.3
 		var alto := 1.0 if i % 2 == 0 else 0.6
-		Modelos.add(raiz, "castelo/wall-pillar", Vector3(2.2, 2.2 * alto, 2.2), Vector3(cos(a), 0, sin(a)) * 9.5, a)
-	Modelos.add(raiz, "sobrevivencia/rock-flat", 3.5, Vector3(0, -0.1, 0))
+		var pe := Node3D.new()
+		raiz.add_child(pe)
+		var onde := c + Vector3(cos(a), 0, sin(a)) * 9.5
+		# a raiz é assentada no relevo pelo main depois; cada coluna corrige o desnível até ela
+		pe.position = Vector3(onde.x - c.x, main.altura(onde) - main.altura(c) - 0.2, onde.z - c.z)
+		Tripo.objeto(pe, "nat_coluna", Vector3(1.6, 4.2 * alto, 1.6), a, 1500)
+	Tripo.objeto(raiz, "rel_laje_a", Vector3(4.2, 0.4, 4.2), 0.0, 3000).position.y -= 0.25
+	if id == "cinzas":
+		# a forja soterrada da vila que existia ali, meio enterrada na cinza, atrás do relicário
+		var fo := Node3D.new()
+		raiz.add_child(fo)
+		var onde_f := c + Vector3(0, 0, -6.0)
+		fo.position = Vector3(0, main.altura(onde_f) - main.altura(c) - 0.3, -6.0)
+		Tripo.objeto(fo, "ru_forja_soterrada", Vector3(0, 3.4, 0), 0.0, 6000)
+		var brasa := OmniLight3D.new()
+		brasa.light_color = Color(1.0, 0.5, 0.2)
+		brasa.light_energy = 1.6
+		brasa.omni_range = 6.0
+		brasa.position = Vector3(0, 1.2, 1.2)
+		fo.add_child(brasa)
 	var lumes: Array = []
 	for i in 3:
 		var a := TAU * i / 3.0 + PI / 2.0
@@ -61,7 +81,7 @@ func _montar(id: String) -> void:
 		l.set_meta("lume", i)
 		main.add_child(l)
 		l.global_position = c + Vector3(cos(a), 0, sin(a)) * RAIO_LUMES
-		Modelos.add(l, "sobrevivencia/campfire-stand", 1.8)
+		Tripo.peca(l, "ru_lume", 1.7, Vector3.ZERO, a)
 		var luz := OmniLight3D.new()
 		luz.name = "Luz"
 		luz.light_color = def["cor"]
@@ -81,7 +101,7 @@ func _montar(id: String) -> void:
 	rel.set_meta("lume", -1)
 	main.add_child(rel)
 	rel.global_position = c
-	Modelos.add(rel, "sobrevivencia/chest", 2.4)
+	Tripo.peca(rel, "pr_bau_raro", 0.85)
 	var brilho := OmniLight3D.new()
 	brilho.light_color = def["cor"]
 	brilho.light_energy = 2.5

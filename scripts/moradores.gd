@@ -44,6 +44,10 @@ const FALAS := {
 
 var main
 var pontos: Array[Vector3] = []
+## Obstáculos que ninguém atravessa: [centro, raio] (o sino com a base, casas, bancas, oficinas, baús).
+var obstaculos: Array = []
+## Caminho já calculado entre dois pontos (chave i * 1000 + j): lista de Vector3 desviando dos obstáculos.
+var _caminhos := {}
 var gente: Array = []  # [{no, nome, casa, rota, fala_cd, balao, balao_t}]
 ## Quem está com o balão de fala aberto (um por vez).
 var falando: Node3D = null
@@ -55,6 +59,9 @@ func montar() -> void:
 			g["no"].queue_free()
 	gente.clear()
 	pontos.clear()
+	_caminhos.clear()
+	_livre_grade = PackedByteArray()
+	_montar_obstaculos()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(main.semente) + 7771
 	var tentativas := 0
@@ -63,7 +70,7 @@ func montar() -> void:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(6.0, main.MURO_RAIO - 4.0)
 		var p := Vector3(cos(a) * r, 0, sin(a) * r)
-		if main._livre(p, 2.2) and _longe_dos_pontos(p, 3.5):
+		if main._livre(p, 2.2) and _longe_dos_pontos(p, 3.5) and _fora_dos_obstaculos(p, 0.4):
 			pontos.append(p)
 	if pontos.size() < 3:
 		return
@@ -100,8 +107,9 @@ func montar() -> void:
 		for k in 40:
 			var corre := r3.randf() < float(perfil.get("corre", 0.0))
 			rota.append([r2.randi() % pontos.size(), r2.randf_range(PARADA.x, PARADA.y) * float(perfil["pausa"]), corre])
-		var casa: Vector3 = pontos[r2.randi() % pontos.size()]
-		gente.append({"no": no, "modelo": modelo, "nome": String(d[0]), "casa": casa, "rota": rota, "fala_cd": rng.randf_range(2.0, 6.0), "balao": balao, "balao_t": 0.0, "anim": "", "perfil": String(d[5])})
+		var casa_i := r2.randi() % pontos.size()
+		var casa: Vector3 = pontos[casa_i]
+		gente.append({"no": no, "modelo": modelo, "nome": String(d[0]), "casa": casa, "casa_i": casa_i, "rota": rota, "fala_cd": rng.randf_range(2.0, 6.0), "balao": balao, "balao_t": 0.0, "anim": "", "perfil": String(d[5])})
 		no.global_position = casa
 
 
@@ -123,22 +131,153 @@ func hora() -> float:
 
 
 ## Onde a pessoa está e se está andando, só pelo tempo do dia (igual em todos os jogadores).
+## [posição, andando, direção, correndo, índice do último ponto alcançado]
 func onde(g: Dictionary, t_dia: float) -> Array:
-	var pos: Vector3 = g["casa"]
+	var de_i := int(g.get("casa_i", 0))
 	var t := 0.0
 	for passo in g["rota"]:
-		var alvo: Vector3 = pontos[int(passo[0])]
+		var alvo_i := int(passo[0])
 		var corre: bool = passo.size() > 2 and bool(passo[2])
-		var anda := Util.flat_dist(pos, alvo) / float(passo_de(g, corre)["vel"])
+		var trilha := caminho(de_i, alvo_i)
+		var comp := _comprimento(trilha)
+		var anda := comp / float(passo_de(g, corre)["vel"])
 		if t_dia < t + anda:
-			var f := (t_dia - t) / maxf(anda, 0.01)
-			return [pos.lerp(alvo, f), true, (alvo - pos).normalized(), corre]
+			var pd := _no_caminho(trilha, comp * (t_dia - t) / maxf(anda, 0.01))
+			return [pd[0], true, pd[1], corre, de_i]
 		t += anda
-		pos = alvo
+		de_i = alvo_i
 		if t_dia < t + float(passo[1]):
-			return [pos, false, Vector3.ZERO, false]
+			return [pontos[de_i], false, Vector3.ZERO, false, de_i]
 		t += float(passo[1])
-	return [pos, false, Vector3.ZERO, false]
+	return [pontos[de_i], false, Vector3.ZERO, false, de_i]
+
+
+# ---------------------------------------------------------------- desvio dos obstáculos
+
+func _montar_obstaculos() -> void:
+	obstaculos.clear()
+	if main.bell != null:
+		obstaculos.append([Vector3(main.bell.global_position.x, 0, main.bell.global_position.z), float(main.bell.PATAMAR_RAIO) + 0.8])
+	if main.vila_arte != null:
+		for c in main.vila_arte.casas:
+			var r := 1.7
+			if String(c["tipo"]) != "banca":
+				var t: Dictionary = main.vila_arte.TIPOS[c["tipo"]]
+				r = Vector2(float(t["largura"]), float(t["fundo"])).length() * 0.5 + 0.5
+			obstaculos.append([Vector3(c["pos"].x, 0, c["pos"].z), r])
+	for n in [main.forge, main.altar, main.ilda, main.voz, main.tobias, main.pipa, main.quadro, main.bau_partida, main.espelho, main.bau_vila] + main.chests:
+		if n != null and is_instance_valid(n) and n is Node3D and Util.flat_dist(n.global_position, Vector3.ZERO) < main.MURO_RAIO:
+			obstaculos.append([Vector3(n.global_position.x, 0, n.global_position.z), 1.6])
+
+
+func _fora_dos_obstaculos(p: Vector3, folga: float) -> bool:
+	for o in obstaculos:
+		if Util.flat_dist(p, o[0]) < float(o[1]) + folga:
+			return false
+	return true
+
+
+## Caminho de um ponto a outro, desviando dos obstáculos: A* numa grade de meio metro dentro da muralha,
+## depois esticado (corta os cantos onde a linha reta está livre). Fica guardado por par de pontos.
+const GRADE := 0.5
+var _livre_grade := PackedByteArray()
+var _gn := 0
+var _astar: AStarGrid2D
+
+
+func caminho(i: int, j: int) -> Array:
+	var chave := i * 1000 + j
+	if not _caminhos.has(chave):
+		_caminhos[chave] = _a_estrela(pontos[i], pontos[j])
+	return _caminhos[chave]
+
+
+func _montar_grade() -> void:
+	_gn = int(ceil(main.MURO_RAIO / GRADE)) * 2 + 1
+	_livre_grade.resize(_gn * _gn)
+	_astar = AStarGrid2D.new()
+	_astar.region = Rect2i(0, 0, _gn, _gn)
+	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_astar.update()
+	for iz in _gn:
+		for ix in _gn:
+			var p := _ponto_da_celula(ix, iz)
+			var livre: bool = Vector2(p.x, p.z).length() < main.MURO_RAIO - 1.5 and _fora_dos_obstaculos(p, 0.0)
+			_livre_grade[iz * _gn + ix] = 1 if livre else 0
+			_astar.set_point_solid(Vector2i(ix, iz), not livre)
+
+
+func _celula(p: Vector3) -> Vector2i:
+	var m := (_gn - 1) / 2
+	return Vector2i(clampi(roundi(p.x / GRADE) + m, 0, _gn - 1), clampi(roundi(p.z / GRADE) + m, 0, _gn - 1))
+
+
+func _ponto_da_celula(ix: int, iz: int) -> Vector3:
+	var m := (_gn - 1) / 2
+	return Vector3((ix - m) * GRADE, 0, (iz - m) * GRADE)
+
+
+func _livre_c(c: Vector2i) -> bool:
+	return c.x >= 0 and c.y >= 0 and c.x < _gn and c.y < _gn and _livre_grade[c.y * _gn + c.x] == 1
+
+
+## A* da Godot (AStarGrid2D, rápido) na grade; depois estica o caminho.
+func _a_estrela(a: Vector3, b: Vector3) -> Array:
+	if _livre_grade.is_empty():
+		_montar_grade()
+	var ca := _celula(a)
+	var cb := _celula(b)
+	if _reta_livre(a, b) or not _livre_c(ca) or not _livre_c(cb):
+		return [a, b]
+	var ids := _astar.get_id_path(ca, cb)
+	if ids.is_empty():
+		return [a, b]
+	var bruto: Array = [a]
+	for k in range(1, ids.size() - 1):
+		bruto.append(_ponto_da_celula(ids[k].x, ids[k].y))
+	bruto.append(b)
+	# esticar: de cada ponto, pula para o mais longe que se vê em linha reta
+	var liso: Array = [a]
+	var at := 0
+	while at < bruto.size() - 1:
+		var prox := at + 1
+		for q in range(bruto.size() - 1, at, -1):
+			if _reta_livre(bruto[at], bruto[q]):
+				prox = q
+				break
+		liso.append(bruto[prox])
+		at = prox
+	return liso
+
+
+func _reta_livre(a: Vector3, b: Vector3) -> bool:
+	var l := Util.flat_dist(a, b)
+	var n := maxi(1, int(l / (GRADE * 0.5)))
+	for k in n + 1:
+		var p := a.lerp(b, float(k) / n)
+		if not _fora_dos_obstaculos(p, 0.0):
+			return false
+	return true
+
+
+func _comprimento(trilha: Array) -> float:
+	var s := 0.0
+	for k in range(1, trilha.size()):
+		s += Util.flat_dist(trilha[k - 1], trilha[k])
+	return s
+
+
+## [posição, direção] a uma distância ao longo do caminho.
+func _no_caminho(trilha: Array, d: float) -> Array:
+	for k in range(1, trilha.size()):
+		var a: Vector3 = trilha[k - 1]
+		var b: Vector3 = trilha[k]
+		var l := Util.flat_dist(a, b)
+		if d <= l or k == trilha.size() - 1:
+			var f := clampf(d / maxf(l, 0.01), 0.0, 1.0)
+			return [a.lerp(b, f), (b - a).normalized()]
+		d -= l
+	return [trilha[-1], Vector3.ZERO]
 
 
 ## Animação, ritmo e velocidade de quem anda (ou corre, se for criança) com o jeito dessa pessoa.
@@ -170,9 +309,12 @@ func _process(delta: float) -> void:
 			# entardecer: vai para casa e some lá dentro
 			var de: Array = onde(g, (RECOLHER - 0.06) * dur)
 			var f := clampf((h - (RECOLHER - 0.06)) / 0.06, 0.0, 1.0)
-			pos = Vector3(de[0]).lerp(g["casa"], f)
+			# volta pelo caminho (desviando) do último ponto até a casa
+			var trilha: Array = [Vector3(de[0])] + caminho(int(de[4]), int(g.get("casa_i", 0)))
+			var pd := _no_caminho(trilha, _comprimento(trilha) * f)
+			pos = pd[0]
 			andando = f < 1.0
-			dir = (Vector3(g["casa"]) - Vector3(de[0])).normalized()
+			dir = pd[1]
 			if h >= RECOLHER:
 				no.visible = false
 				continue
@@ -183,6 +325,10 @@ func _process(delta: float) -> void:
 			dir = r[2]
 			correndo = r[3]
 		no.global_position = no.global_position.lerp(pos, clampf(delta * 8.0, 0.0, 1.0)) if no.global_position.distance_to(pos) < 3.0 else pos
+		# tela principal: ninguém passa na frente do personagem posando para a câmera
+		if main.camera_palco and main.player != null and Util.flat_dist(no.global_position, main.player.global_position) < 4.5:
+			no.visible = false
+			continue
 		if andando and dir.length() > 0.1:
 			no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(dir), 8.0 * delta)
 		var ps := passo_de(g, correndo)
