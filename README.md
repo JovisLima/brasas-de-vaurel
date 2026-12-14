@@ -108,6 +108,128 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.26: modos de dificuldade
+
+Escolha no Sino-Brasa, na preparação: opção "Dificuldade". A escolha fica salva na conta e na temporada.
+
+| Modo | Enfumados e colossos | Quantidade | Memórias | Brasa extra | Libera com |
+| --- | --- | --- | --- | --- | --- |
+| Brasa Fraca | 70% de vida e dano | 75% | x0,75 | – | sempre |
+| Chama Firme | normal | normal | x1 | – | sempre |
+| Sino Rachado | +35% vida, +25% dano | +30% | x1,5 | +1 por Enfumado | 20 Memórias |
+| Noite sem Fim | +75% vida, +50% dano | +60% | x2,2 | +2 por Enfumado | 60 Memórias |
+
+- Os modificadores das Memórias (Névoa Densa e Sino Frágil) somam com o modo.
+- No coop, vale o modo do anfitrião.
+
+## Protótipo 0.25: renome entre temporadas
+
+- As **Memórias** (ganhas em toda temporada, vencida ou perdida) agora também dão **títulos de renome**:
+
+  | Memórias | Título | Enfeite na vila |
+  | --- | --- | --- |
+  | 0 | Recém-chegado | nenhum ainda |
+  | 20 | Carregador de Brasa | bandeirolas em volta do sino |
+  | 50 | Guardião da Vila | lanternas acesas no terreiro |
+  | 90 | Sineiro de Vaurel | estandartes nos portões |
+  | 140 | Lenda da Névoa | estátua de brasa na vila |
+
+- Novo **Quadro de Renome** no hub, ao lado da Pipa. Ele mostra o título, o próximo título, tudo que as Memórias liberam e os modificadores e cores para ligar.
+- Novos desbloqueios:
+  - itens iniciais: Braseiro cheio (55), Lança de Sal-Cristal (70) e Manto de Sal (100);
+  - cores: Brasa Viva (80) e Névoa Funda (120).
+- O fim da temporada avisa quando você ganha um título novo.
+
+## Protótipo 0.24: escolta da Caravana do Sal
+
+- Nos dias de caravana (dias pares ou o evento Caravana Fora de Hora), Tobias não aparece mais pronto na vila. Ele surge numa chapada de fora que a névoa ainda não engoliu e caminha pelas pontes até a vila.
+- Os Enfumados fazem uma emboscada no começo do caminho e outra perto da ponte, e vão atrás do Tobias. Se houver Enfumado perto, ele se encolhe e espera a escolta. A vida dele aparece no HUD, e o minimapa mostra onde ele está.
+- **Se ele chegar**: abre as trocas e o contrato, e vende **2 itens raros** sorteados entre:
+  - Machado Racha-Névoa;
+  - Lança Maré-de-Sal;
+  - Couraça Brasa-Viva;
+  - Manto de Sal;
+  - Sal Antigo (+200 de vida ao sino).
+  
+  Os itens raros não dependem do nível da oficina.
+- **Se ele cair**: foge para a névoa e não há caravana nesse dia.
+- No coop, todos veem o Tobias andando e a vida dele.
+
+## Protótipo 0.23: a Névoa que Sobe
+
+- A cada noite, a névoa avança 7 m em direção à vila. Ela começa além dos ninhos (240 m) e para em 100 m, quando as chapadas de fora ficam pela metade.
+- Tudo o que ela engole some de vez: árvores, pedras e sal-cristal não voltam mais, e os baús param de se encher.
+- Quem fica dentro da névoa engolida perde 6 de vida por segundo. O Andarilho, correndo sobre a névoa, não sufoca.
+- Uma parede e uma tampa de névoa mostram o limite. O minimapa desenha o círculo e apaga as regiões engolidas. O jogo avisa quando uma região é engolida.
+- O resultado: vale explorar longe nos primeiros dias, porque o mapa encolhe e a temporada ganha um relógio natural.
+- No coop, o anfitrião decide o avanço e os convidados recebem o raio.
+
+## Protótipo 0.22: Bênçãos do Sino
+
+Depois de cada colosso derrubado, o Sino-Brasa oferece 3 bênçãos sorteadas e o grupo vota numa delas. A escolhida vale até o fim da temporada.
+
+- **Solo**: você escolhe.
+- **Coop**: cada jogador vota na própria tela e vence a mais votada. Empate é sorteado entre as empatadas. Se alguém não votar em 25 s, a votação fecha com os votos que houver.
+- Bênçãos:
+  - Vigor do Sino: +20% de vida.
+  - Passo Leve: +10% de velocidade.
+  - Lâmina Benta: +15% de dano.
+  - Mãos de Ferreiro: +1 material por golpe de coleta.
+  - Brasa Farta: +1 brasa por Enfumado.
+  - Torres Ardentes: +30% de dano nas torres.
+  - Vigias Abençoados: +50% de vida e dano nos vigias.
+  - Sino Vivo: o sino recupera 2 de vida por segundo.
+- As bênçãos ficam salvas com a temporada. A tabela fica em `Game.BENCAOS`.
+
+## Protótipo 0.21: combos entre ofícios
+
+Um ofício prepara o inimigo e outro aproveita. Quem prepara e quem bate precisam ser de ofícios diferentes, então os combos aparecem quando o grupo mistura ofícios no coop. Cada combo mostra o nome sobre o inimigo e rende +1 brasa.
+
+| Combo | Prepara | Aproveita | Efeito |
+| --- | --- | --- | --- |
+| Esmagar | Armadilheiro (armadilha prende) | Fundidor | dano x2 |
+| Sal na Ferida | Armadilheiro (armadilha prende) | Curandeira | dano x1,5 e +12 de vida |
+| Tiro Certeiro | Fundidor ou Sineiro (atordoa) | Batedor | dano x2 |
+| Badalada | Batedor (marca) | Sineiro | dano x1,5 e eco que fere em volta |
+| Emboscada | Batedor (marca) | Armadilheiro | dano x1,75 |
+| Rasteira de Névoa | Curandeira (círculo de sal) | Andarilho | dano x1,75 e derruba |
+
+A Pipa explica os combos ("Combos entre ofícios"). A tabela fica em `Game.COMBOS`.
+
+## Protótipo 0.20: fases e pontos fracos dos colossos
+
+- **Ponto fraco**: todo colosso tem uma brasa acesa nas costas. Golpes por trás dão +50% de dano e mostram "Ponto fraco!". Vale cercar o colosso: um jogador segura a frente e os outros batem por trás.
+- **Fase 2**: com metade da vida, o colosso se enfurece. Fica 25% mais rápido, bate 20% mais forte e ataca mais vezes. A defesa própria de cada um volta em parte:
+  - Carapaçu: junta uma nova concha (meia concha).
+  - Mãe-Lodo: espalha lama duas vezes mais rápido.
+  - Tecelão: prende-se em 3 novos fios-âncora, que precisam ser cortados de novo.
+  - Arauto: toca o sino desafinado a cada 6 s.
+  - Silêncio: volta e pede mais 2 toques do sino reforjado.
+- No coop, todos recebem o aviso de fúria.
+
+## Protótipo 0.19: esquiva e golpe carregado
+
+- **Rolamento (Shift)**: uma cambalhota rápida na direção em que você anda. Durante o rolamento você não leva dano. Recarrega em 0,9 s. Com o Gancho do Tecelão, o rolamento vai mais longe e recarrega mais rápido.
+- **Golpe carregado**: segure o ataque. Quando a arma soltar brasas, solte o botão. O golpe dá 2,5x o dano, alcança mais longe, varre quase tudo em volta, deixa os Enfumados tontos e coleta o dobro. Enquanto carrega, você anda mais devagar.
+- Funciona no coop: o golpe carregado do convidado é calculado pelo anfitrião, e o rolamento também protege o convidado.
+
+## Protótipo 0.18: eventos aleatórios
+
+A partir do dia 2, cada dia (45% de chance) e cada noite sem colosso (35%) pode trazer um evento. Assim, cada temporada sai diferente. O mesmo evento nunca vem duas vezes seguidas. O nome do evento aparece no HUD.
+
+| Evento | Quando | Efeito |
+| --- | --- | --- |
+| Colheita Farta | dia | Árvores e pedras rendem o dobro. |
+| Vento de Cauda | dia | Todos andam 20% mais rápido. |
+| Caravana Fora de Hora | dia | Tobias chega mesmo em dia ímpar, com contrato novo. |
+| Maré de Névoa | noite | Vem metade a mais de Enfumados, mas cada um deixa +1 brasa. |
+| Lua de Cinza | noite | Os Enfumados têm +30% de vida, mas a noite é 25% mais curta. |
+| Calmaria | noite | Vem metade dos Enfumados. |
+
+- Os eventos ficam em `Game.EVENTOS`, para ajustar ou criar novos.
+- O evento do dia fica salvo junto com a temporada.
+- No coop, o anfitrião sorteia o evento e todos recebem o mesmo.
+
 ## Protótipo 0.17: tutorial no hub
 
 - Nova personagem na vila: **Pipa Faísca**, aprendiz da Mestra Ilda.
@@ -204,7 +326,8 @@ Ainda não tem: coop online e música.
 | Ação | Tecla |
 | --- | --- |
 | Mover | WASD ou setas |
-| Atacar e coletar | Espaço, J ou clique |
+| Atacar e coletar | Espaço, J ou clique (segure para o golpe carregado) |
+| Rolar (esquiva) | Shift |
 | Habilidade do ofício | Q |
 | Usar forja, altar ou sino | E (perto deles) |
 | Muro | B |
