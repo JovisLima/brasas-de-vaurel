@@ -30,6 +30,32 @@ func _ready() -> void:
 		add_child(fire)
 		Util.sign_label(self, "Forja  (E)", Vector3(0, 2.6, 0))
 		Fx.embers(self, Vector3(-0.2, 1.2, 0), 0.5, 10)
+	elif kind == "bau_partida":
+		# Baú da Partida: só existe na preparação, antes do Dia 1
+		shape.size = Vector3(1.4, 1.0, 1.0)
+		Util.collider(self, shape, Vector3(0, 0.5, 0))
+		Modelos.add(self, "sobrevivencia/chest", 5.0)
+		var luz := OmniLight3D.new()
+		luz.light_color = Color(1.0, 0.8, 0.4)
+		luz.omni_range = 4.0
+		luz.position = Vector3(0, 1.4, 0)
+		add_child(luz)
+		Util.sign_label(self, "Baú da Partida  (E)", Vector3(0, 2.0, 0))
+		Fx.embers(self, Vector3(0, 0.8, 0), 0.4, 6)
+	elif kind == "espelho":
+		# Espelho d'Água: uma bacia de pedra com água parada, para personalizar o personagem
+		shape.size = Vector3(1.6, 0.8, 1.6)
+		Util.collider(self, shape, Vector3(0, 0.4, 0))
+		Util.mesh(self, Util.cyl(0.9, 1.0, 0.7, 12), Color(0.5, 0.5, 0.52), Vector3(0, 0.35, 0))
+		Util.mesh(self, Util.cyl(0.75, 0.75, 0.04, 12), Color(0.45, 0.65, 0.85), Vector3(0, 0.71, 0), 0.6)
+		Util.sign_label(self, "Espelho d'Água  (E)", Vector3(0, 1.8, 0))
+	elif kind == "base_torre":
+		# base de pedra ao lado de um portão: E constrói a torre-brasa aqui
+		add_to_group("bases_torre")
+		hit_radius = 1.0
+		collision_layer = 0
+		Util.mesh(self, Util.cyl(1.1, 1.2, 0.18, 8), Color(0.5, 0.48, 0.45), Vector3(0, 0.09, 0))
+		Modelos.add(self, "castelo/flag", 1.6, Vector3(0.8, 0.15, 0.0))
 	else:
 		shape.size = Vector3(1.2, 2.4, 1.2)
 		Util.collider(self, shape, Vector3(0, 1.2, 0))

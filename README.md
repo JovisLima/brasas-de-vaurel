@@ -108,6 +108,24 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.12: preparação, lojas, vigias e muralha
+
+- **Preparação (hub)**: antes do Dia 1 o tempo fica parado na vila.
+  - **Baú da Partida**: escolha até 2 itens para levar, como lenha, pedras, brasas, Machado de Pedra ou Gibão de Casca. Com 30 Memórias o baú abre um terceiro espaço, e algumas opções só aparecem com Memórias.
+  - **Espelho d'Água**: personaliza o personagem em duas abas. Em Aparência há 5 visuais; em Tom da roupa há 5 tons grátis, mais Cobre e Cinza de Sino vindos das Memórias. A escolha fica salva para as próximas temporadas.
+  - Para começar a temporada, toque o Sino-Brasa (E).
+- **Lojas com NPCs**:
+  - **Ivo Malho**, o ferreiro da forja, vende armas.
+  - **Nena Couraça**, a curtidora, vende armaduras.
+  - O pagamento é em madeira, pedra, sal e brasa.
+- **Muralha da vila**: um anel de paliçada já pronto, com um portão onde chega cada ponte.
+  - Perto da muralha, E abre o menu dela.
+  - Ela pode ser reforçada para Muralha de pedra (nível 2) e Muralha de pedra-brasa (nível 3).
+  - Também pode ser consertada, o que reergue os trechos que caíram.
+  - Os Enfumados derrubam trechos para passar.
+- **Bases de torre**: duas ao lado de cada portão. E constrói a torre-brasa ali.
+- **Vigias**: Dora, Bento, Lia e Caio guardam os portões e atacam os Enfumados que chegam perto. Se caírem, levantam no amanhecer.
+
 Ainda não tem: coop online e música.
 
 ## Controles

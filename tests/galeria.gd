@@ -24,6 +24,7 @@ func _run() -> void:
 	await get_tree().create_timer(0.3).timeout
 	main.menu.close()
 	main._choose_oficio(main.player, "fundidor", true)
+	main.begin_season()
 	main.menu.close()
 	main.phase_left = 999.0
 	for en in get_tree().get_nodes_in_group("enemies"):
