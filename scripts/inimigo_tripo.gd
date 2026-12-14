@@ -1,5 +1,6 @@
 ## Visual dos inimigos do Tripo sem esqueleto: Rastejante (6 patas), Vulto (fumaça), Asa-Fuligem,
-## Bruto, Bruto Brasa-Negra, Pavio Apagado e Guardião da Fenda. O balanço de pernas, braços e asas
+## Bruto, Bruto Brasa-Negra, Pavio Apagado, Guardião da Fenda, Cuspidor, Lodinho, Sentinela e os
+## seis colossos (Carapaçu, Tecelão, Eco, Mãe-Lodo, Arauto e Silêncio). O balanço de pernas, braços e asas
 ## fica no shader (scripts/inimigo_tripo.gdshader); aqui fica o corpo (balanço, inclinação, bote)
 ## e o estado. Responde a Modelos.tocar_monstro() pelo método acao(), então funciona igual no coop.
 ## Mesmo padrão do Enfumado (enfumado_visual.gd).
@@ -19,18 +20,105 @@ const TIPOS := {
 	"asa": {"arquivo": "ini_asa", "altura": 1.2, "alt_arq": 0.804, "modo": 2,
 		"braco_x0": 0.15, "braco_x1": 0.22, "braco_y": 0.24, "ombro": Vector2(0.14, 0.6), "eixo_braco": 1,
 		"balanco_braco": 0.55, "quadril": 0.25, "ritmo": 5.0, "olhos": 1, "forca_olhos": 4.0},
-	"bruto": {"arquivo": "ini_bruto", "altura": 1.7, "alt_arq": 1.0, "modo": 0,
+	"bruto": {"clarear": 0.8, "arquivo": "ini_bruto", "altura": 1.7, "alt_arq": 1.0, "modo": 0,
 		"braco_x0": 0.19, "braco_x1": 0.23, "braco_y": 0.2, "ombro": Vector2(0.28, 0.62),
 		"balanco_braco": 0.3, "quadril": 0.26, "passo": 0.4, "ritmo": 4.2, "olhos": 1, "pesado": true},
-	"bruto_elite": {"arquivo": "ini_bruto_negro", "altura": 1.45, "alt_arq": 1.0, "modo": 0,
+	"bruto_elite": {"clarear": 0.8, "arquivo": "ini_bruto_negro", "altura": 1.45, "alt_arq": 1.0, "modo": 0,
 		"braco_x0": 0.24, "braco_x1": 0.28, "braco_y": 0.2, "ombro": Vector2(0.32, 0.66),
 		"balanco_braco": 0.3, "quadril": 0.28, "passo": 0.4, "ritmo": 4.0, "olhos": 1, "forca_olhos": 3.5, "pesado": true},
 	"pavio": {"arquivo": "ini_pavio", "altura": 1.75, "alt_arq": 1.0, "modo": 0,
 		"braco_x0": 0.12, "braco_x1": 0.16, "braco_y": 0.36, "ombro": Vector2(0.12, 0.63),
 		"balanco_braco": 0.35, "quadril": 0.3, "passo": 0.25, "ritmo": 5.5, "olhos": 0, "fumaca": true},
-	"guardiao": {"arquivo": "ini_guardiao", "altura": 1.4, "alt_arq": 1.0, "modo": 0,
+	"guardiao": {"clarear": 0.8, "arquivo": "ini_guardiao", "altura": 1.4, "alt_arq": 1.0, "modo": 0,
 		"braco_x0": 0.19, "braco_x1": 0.24, "braco_y": 0.1, "ombro": Vector2(0.17, 0.56), "eixo_braco": 1,
 		"balanco_braco": 0.12, "quadril": 0.2, "passo": 0.35, "ritmo": 4.0, "olhos": 0, "forca_olhos": 3.0, "pesado": true},
+	# colosso: caranguejo-ermitão com uma torre de pedra por concha. O esqueleto que veio do Tripo
+	# misturava patas e garras, então foi tirado do arquivo; patas, garras e torre mexem no shader.
+	"carapacu": {"arquivo": "col_carapacu", "altura": 1.8, "alt_arq": 0.979, "modo": 4,
+		"pata_y": 0.36, "passo": 1.0, "ritmo": 2.4, "olhos": 1, "forca_olhos": 2.2,
+		"brasa": Vector3(0.0, 0.17, -0.3)},
+	# Cuspidor: sapo de pé, boca acesa; os bracinhos curtos balançam e as perninhas andam
+	"cuspidor": {"arquivo": "ini_cuspidor", "altura": 1.7, "alt_arq": 0.981, "modo": 0,
+		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.19, "ombro": Vector2(0.19, 0.42),
+		"balanco_braco": 0.35, "quadril": 0.2, "passo": 0.45, "ritmo": 5.0, "olhos": 1, "forca_olhos": 2.0},
+	# Lodinho: bolha de lodo que anda aos pulos, amassando no chão (modo 5, no script)
+	"lodinho": {"arquivo": "ini_lodinho", "altura": 1.0, "alt_arq": 0.774, "modo": 5,
+		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 4.0, "olhos": 1, "forca_olhos": 2.0},
+	# Sentinela do Sino Velho (chefe da Arena da Terra do Sino): armadura de pedra, passo pesado
+	"sentinela": {"clarear": 0.8, "arquivo": "che_sentinela", "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.22, 0.7),
+		"balanco_braco": 0.25, "quadril": 0.36, "passo": 0.3, "ritmo": 3.2, "olhos": 1, "forca_olhos": 3.0,
+		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.15)},
+	# colossos bípedes: mesmo corpo do Bruto, mais lento, com a brasa (ponto fraco) nas costas
+	"eco": {"clarear": 0.8, "arquivo": "col_eco", "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.2, 0.66),
+		"balanco_braco": 0.25, "quadril": 0.3, "passo": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 2.5,
+		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.12)},
+	"arauto": {"arquivo": "col_arauto", "altura": 1.8, "alt_arq": 0.982, "modo": 0,
+		"braco_x0": 0.15, "braco_x1": 0.18, "braco_y": 0.1, "ombro": Vector2(0.17, 0.68),
+		"balanco_braco": 0.2, "quadril": 0.44, "passo": 0.3, "ritmo": 3.2, "olhos": 0, "forca_olhos": 2.5,
+		"pesado": true, "brasa": Vector3(0.0, 0.62, -0.14)},
+	"mae_lodo": {"clarear": 0.8, "arquivo": "col_mae_lodo", "altura": 1.9, "alt_arq": 0.981, "modo": 0,
+		"braco_x0": 0.19, "braco_x1": 0.23, "braco_y": 0.08, "ombro": Vector2(0.22, 0.6),
+		"balanco_braco": 0.3, "quadril": 0.18, "passo": 0.3, "ritmo": 2.8, "olhos": 1, "forca_olhos": 2.5,
+		"pesado": true, "brasa": Vector3(0.0, 0.5, -0.12)},
+	# Tecelão: patas de aranha embaixo e quatro braços tecendo os fios em cima (modo 6)
+	"tecelao": {"arquivo": "col_tecelao", "altura": 1.7, "alt_arq": 0.979, "modo": 6,
+		"pata_y": 0.25, "casco": Vector2(0.1, 0.08), "passo": 0.7, "ritmo": 3.0,
+		"braco_x0": 0.14, "braco_x1": 0.18, "braco_y": 0.3, "ombro": Vector2(0.13, 0.62), "eixo_braco": 1,
+		"balanco_braco": 0.12, "olhos": 0, "forca_olhos": 3.0, "brasa": Vector3(0.0, 0.55, -0.03)},
+	# O Silêncio: manto que flutua um palmo acima do chão, desfiando fumaça (modo 3)
+	"silencio": {"arquivo": "col_silencio", "altura": 1.9, "alt_arq": 0.979, "modo": 3, "voa": 0.03,
+		"braco_x0": 0.13, "braco_x1": 0.17, "braco_y": 0.18, "ombro": Vector2(0.14, 0.7),
+		"balanco_braco": 0.2, "cauda_y": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 3.0, "fumaca": true,
+		"brasa": Vector3(0.0, 0.55, -0.08)},
+	# fauna (lote 11): quatro patas em diagonal (modo 7); o Urso Cinzento anda de pé
+	"carneiro": {"arquivo": "fau_carneiro", "altura": 1.0, "alt_arq": 0.862, "modo": 7,
+		"pata_y": 0.27, "casco": Vector2(0.0, 0.0), "garra_z": 0.28, "passo": 0.8, "ritmo": 5.0, "olhos": 1, "forca_olhos": 0.0},
+	"potro": {"arquivo": "fau_potro", "altura": 1.5, "alt_arq": 0.879, "modo": 7,
+		"pata_y": 0.33, "casco": Vector2(0.0, 0.0), "garra_z": 0.28, "passo": 0.9, "ritmo": 4.6, "olhos": 1, "forca_olhos": 0.0},
+	"javali": {"arquivo": "fau_javali", "altura": 0.95, "alt_arq": 0.719, "modo": 7,
+		"pata_y": 0.2, "casco": Vector2(0.0, 0.0), "garra_z": 0.26, "passo": 0.8, "ritmo": 5.6, "olhos": 1, "forca_olhos": 0.0},
+	"lhama": {"arquivo": "fau_lhama", "altura": 1.5, "alt_arq": 1.0, "modo": 7,
+		"pata_y": 0.3, "casco": Vector2(0.0, 0.0), "garra_z": 0.17, "passo": 0.8, "ritmo": 4.4, "olhos": 1, "forca_olhos": 0.0},
+	"lobo": {"clarear": 0.8, "arquivo": "fau_lobo", "altura": 1.05, "alt_arq": 0.736, "modo": 7,
+		"pata_y": 0.25, "casco": Vector2(0.0, 0.0), "garra_z": 0.26, "passo": 1.0, "ritmo": 5.6, "olhos": 1, "forca_olhos": 1.0},
+	"urso_cinza": {"clarear": 0.8, "arquivo": "fau_urso_cinza", "altura": 1.7, "alt_arq": 1.0, "modo": 0,
+		"braco_x0": 0.26, "braco_x1": 0.31, "braco_y": 0.35, "ombro": Vector2(0.3, 0.72),
+		"balanco_braco": 0.3, "quadril": 0.13, "passo": 0.45, "ritmo": 3.6, "olhos": 1, "forca_olhos": 0.0, "pesado": true},
+	# Brasalisco (companheiro): lagartixa de quatro patas com o rabo em chama
+	"brasalisco": {"arquivo": "bic_brasalisco", "altura": 1.5, "alt_arq": 0.559, "modo": 7,
+		"pata_y": 0.18, "casco": Vector2(0.0, 0.05), "garra_z": 0.22, "passo": 1.0, "ritmo": 6.0, "olhos": 1, "forca_olhos": 0.5},
+	# Cogumelo andante (companheiro) e os mascotes dos colossos: pulinhos que amassam (modo 5)
+	"cogumelo": {"arquivo": "bic_cogumelo", "altura": 0.9, "alt_arq": 1.0, "modo": 5,
+		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 5.0, "olhos": 0, "forca_olhos": 1.0},
+	"masc_carapacu": {"arquivo": "masc_carapacinho", "altura": 0.75, "alt_arq": 1.0, "modo": 5,
+		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 5.5, "olhos": 1, "forca_olhos": 1.5},
+	"masc_tecelao": {"arquivo": "masc_tecelaozinho", "altura": 0.55, "alt_arq": 0.523, "modo": 5,
+		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 6.0, "olhos": 1, "forca_olhos": 1.5},
+	"masc_mae_lodo": {"arquivo": "masc_lodinha", "altura": 0.7, "alt_arq": 1.0, "modo": 5,
+		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 5.0, "olhos": 1, "forca_olhos": 1.5},
+	"masc_eco": {"arquivo": "masc_ecozinho", "altura": 0.75, "alt_arq": 0.958, "modo": 5,
+		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 5.0, "olhos": 0, "forca_olhos": 1.5},
+	"masc_arauto": {"arquivo": "masc_badalinho", "altura": 0.7, "alt_arq": 0.885, "modo": 5,
+		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 5.5, "olhos": 0, "forca_olhos": 1.5},
+	"masc_silencio": {"arquivo": "masc_silencinho", "altura": 0.75, "alt_arq": 1.0, "modo": 3, "voa": 0.08,
+		"braco_x0": 0.3, "braco_x1": 0.36, "braco_y": 0.35, "ombro": Vector2(0.28, 0.6),
+		"balanco_braco": 0.25, "cauda_y": 0.3, "ritmo": 3.5, "olhos": 0, "forca_olhos": 2.0},
+	# chefes da Fenda por terra (o Guardião segue na Terra do Sino)
+	"besouro_raiz": {"arquivo": "fen_besouro_raiz", "altura": 1.5, "alt_arq": 0.999, "modo": 1,
+		"pata_y": 0.22, "casco": Vector2(0.2, 0.2), "passo": 0.7, "ritmo": 3.6, "olhos": 0, "forca_olhos": 2.5},
+	"escoria": {"clarear": 0.8, "arquivo": "fen_escoria", "altura": 1.5, "alt_arq": 0.998, "modo": 0,
+		"braco_x0": 0.24, "braco_x1": 0.3, "braco_y": 0.25, "ombro": Vector2(0.26, 0.7),
+		"balanco_braco": 0.3, "quadril": 0.28, "passo": 0.35, "ritmo": 3.8, "olhos": 1, "forca_olhos": 3.0, "pesado": true},
+	"escorpiao_sal": {"arquivo": "fen_escorpiao_sal", "altura": 1.3, "alt_arq": 1.0, "modo": 1,
+		"pata_y": 0.25, "casco": Vector2(0.2, 0.22), "passo": 0.9, "ritmo": 5.0, "olhos": 0, "forca_olhos": 0.6},
+	"sapo_badalo": {"arquivo": "fen_sapo_badalo", "altura": 1.5, "alt_arq": 0.999, "modo": 5,
+		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 3.0, "olhos": 1, "forca_olhos": 2.0},
+	# Capitão do acampamento (elite)
+	"capitao": {"clarear": 0.8, "arquivo": "acp_chefinho", "altura": 1.9, "alt_arq": 0.999, "modo": 0,
+		"braco_x0": 0.2, "braco_x1": 0.26, "braco_y": 0.3, "ombro": Vector2(0.24, 0.7),
+		"balanco_braco": 0.3, "quadril": 0.33, "passo": 0.4, "ritmo": 4.2, "olhos": 1, "forca_olhos": 2.5, "pesado": true},
 }
 
 static var _materiais := {}
@@ -50,6 +138,22 @@ var _golpe := 0.0
 ## Tranco para trás ao apanhar (fração da altura).
 var _tranco := 0.0
 var _tw: Tween
+## Colosso: luz da brasa nas costas (ponto fraco) e o quanto ela pulsa na fase 2.
+var _luz: OmniLight3D
+var _furia := 0.0
+## Passos: fase somada pela velocidade medida (o pé acompanha o chão em vez de deslizar).
+var _ciclo := 0.0
+var _passo_k := 1.0
+var _vel := 0.0
+var _pos_ant := Vector3.INF
+## Modelo com esqueleto e animações feitas no Blender (tools/blender): quando o .glb traz um
+## AnimationPlayer com "andar", o movimento vem das animações e o shader só pinta (rig = true).
+var _ap: AnimationPlayer
+## Ação longa tocando (atacar, dano, especiais): quando acaba, volta a andar ou ficar parado.
+var _acao_rig := ""
+## Fração do "atacar" em que o golpe acerta (GOLPE em tools/blender/anim_criaturas.py).
+const GOLPE_RIG := 0.55
+const MISTURA := 0.18
 
 
 static func tem(k: String) -> bool:
@@ -71,6 +175,7 @@ static func criar(parent: Node3D, k: String, escala: float, tempo_preparo: float
 
 func _montar() -> void:
 	_fase = randf() * TAU
+	_ciclo = randf() * TAU
 	_t = randf() * 10.0
 	_corpo = Node3D.new()
 	add_child(_corpo)
@@ -79,14 +184,61 @@ func _montar() -> void:
 	m.scale = Vector3.ONE * (altura / float(_d["alt_arq"]))
 	_corpo.add_child(m)
 	malha = _achar_malha(m)
+	_ap = _achar_ap(m)
+	if _ap != null and not _ap.has_animation("andar"):
+		_ap = null
+	if _ap != null:
+		for nome in ["parado", "andar"]:
+			if _ap.has_animation(nome):
+				_ap.get_animation(nome).loop_mode = Animation.LOOP_LINEAR
+		_ap.animation_finished.connect(_fim_acao)
+		_ap.play("parado" if _ap.has_animation("parado") else "andar")
+		_ap.seek(randf() * _ap.current_animation_length, true)
 	if malha != null:
-		malha.material_override = _material_para(malha, kind, _d)
-		malha.set_instance_shader_parameter("fase", _fase)
+		# cópia por inimigo: os valores de cada um (passos, golpe, brilho) vão em uniforms do material
+		malha.material_override = _material_para(malha, kind, _d, _ap != null).duplicate()
+		malha.material_override.set_shader_parameter("est", Vector3(_fase, 0.0, 0.0))
 		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		# o preparo do golpe (Combate.brilho_preparo) acende pelo parâmetro "preparo" do shader
 		malha.set_meta("shader_preparo", true)
 	if _d.get("fumaca", false):
 		_fumaca()
+	if _d.has("brasa"):
+		# a brasa fica embaixo da torre, entre as patas: a luz dela acende o chão e as patas
+		# e mostra de longe onde bater pelas costas
+		_luz = OmniLight3D.new()
+		var b: Vector3 = _d["brasa"]
+		_luz.position = Vector3(-b.x, b.y, -b.z) * (altura / float(_d["alt_arq"]))
+		_luz.light_color = Color(1.0, 0.45, 0.15)
+		_luz.omni_range = altura * 0.55
+		_luz.light_energy = 1.6
+		_luz.shadow_enabled = false
+		_corpo.add_child(_luz)
+		if int(_d["modo"]) != 4:
+			# nos outros colossos a brasa não vem pintada: uma pedra acesa cravada nas costas
+			var bola := MeshInstance3D.new()
+			var esf := SphereMesh.new()
+			esf.radius = 0.035 * altura
+			esf.height = 0.05 * altura
+			bola.mesh = esf
+			var mb := StandardMaterial3D.new()
+			mb.albedo_color = Color(0.9, 0.3, 0.08)
+			mb.emission_enabled = true
+			mb.emission = Color(1.0, 0.38, 0.1)
+			mb.emission_energy_multiplier = 1.6
+			bola.material_override = mb
+			bola.position = _luz.position
+			_corpo.add_child(bola)
+
+
+static func _achar_ap(n: Node) -> AnimationPlayer:
+	if n is AnimationPlayer:
+		return n
+	for c in n.get_children():
+		var r := _achar_ap(c)
+		if r != null:
+			return r
+	return null
 
 
 static func _achar_malha(n: Node) -> MeshInstance3D:
@@ -100,17 +252,19 @@ static func _achar_malha(n: Node) -> MeshInstance3D:
 
 
 ## Um material por tipo (o que muda de um para outro do mesmo tipo vai nos parâmetros de instância).
-static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary) -> ShaderMaterial:
+static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary, rig: bool = false) -> ShaderMaterial:
 	if _materiais.has(k):
 		return _materiais[k]
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
+	mat.set_shader_parameter("rig", rig)
 	var base := mi.get_active_material(0) as StandardMaterial3D
 	if base != null:
 		mat.set_shader_parameter("textura", base.albedo_texture)
 		mat.set_shader_parameter("relevo", base.normal_texture)
 	for p in ["modo", "braco_x0", "braco_x1", "braco_y", "ombro", "eixo_braco", "balanco_braco",
-			"quadril", "passo", "pata_y", "casco", "cauda_y", "ritmo", "olhos", "forca_olhos"]:
+			"quadril", "passo", "pata_y", "casco", "cauda_y", "ritmo", "olhos", "forca_olhos",
+			"garra_z", "garra_y", "garra_x", "torre_y", "clarear"]:
 		if d.has(p):
 			mat.set_shader_parameter(p, d[p])
 	_materiais[k] = mat
@@ -120,7 +274,7 @@ static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary) -> Shad
 ## Fumaça que escorre do corpo e fica para trás quando ele anda (Vulto e Pavio).
 func _fumaca() -> void:
 	var p := CPUParticles3D.new()
-	var vulto := kind == "vulto"
+	var vulto := kind == "vulto" or kind == "silencio"
 	p.amount = 10 if vulto else 5
 	p.lifetime = 1.6
 	p.local_coords = false
@@ -179,25 +333,77 @@ static func _textura_fumaca() -> Texture2D:
 	return _fumaca_tex
 
 
+## Quanto o pé avança num meio ciclo (em unidades do arquivo) e quantas vezes a fase do shader gira
+## por volta de `_ciclo` (as patas usam ciclo * 1.6). 0 = não tem pernas (flutua, voa ou pula).
+func _passada() -> Vector2:
+	var passo := float(_d.get("passo", 1.0))
+	match int(_d["modo"]):
+		0:
+			return Vector2(2.0 * float(_d.get("quadril", 0.25)) * sin(passo), 1.0)
+		1, 6:
+			return Vector2(2.0 * passo * 0.09, 1.6)
+		7:
+			return Vector2(2.0 * passo * 0.1, 1.6)
+		4:
+			return Vector2(2.0 * passo * 0.045, 1.6)
+	return Vector2.ZERO
+
+
+## Mede a velocidade de verdade e soma a fase dos passos: o ritmo sobe com a velocidade (até 1,8×
+## o natural) e, se ainda faltar, a passada estica (até 2,6×). Assim o pé no chão anda junto com ele.
+func _passos(delta: float, ritmo: float) -> void:
+	var p := global_position
+	if _pos_ant != Vector3.INF and delta > 0.0:
+		var d := Vector2(p.x - _pos_ant.x, p.z - _pos_ant.z).length()
+		if d < 5.0:
+			_vel = lerpf(_vel, d / delta, minf(1.0, delta * 8.0))
+	_pos_ant = p
+	var pa := _passada()
+	var escala := altura / float(_d["alt_arq"])
+	if pa.x <= 0.0 or _vel < 0.15:
+		_ciclo += delta * ritmo
+		_passo_k = move_toward(_passo_k, 1.0, delta * 2.0)
+		return
+	var alcance := pa.x * escala
+	# fase (no shader) necessária para o pé avançar o mesmo que o corpo: meia volta = um passo
+	var fase_s := _vel * PI / alcance
+	var ritmo_ef := clampf(fase_s / pa.y, ritmo * 0.6, ritmo * 1.8)
+	_ciclo += delta * ritmo_ef
+	_passo_k = lerpf(_passo_k, clampf(fase_s / (ritmo_ef * pa.y), 1.0, 2.6), minf(1.0, delta * 4.0))
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	_andar = move_toward(_andar, _andar_alvo, delta * 3.0)
 	var ritmo: float = float(_d.get("ritmo", 5.0))
+	_passos(delta, ritmo)
 	var g := maxf(_golpe, 0.0)
 	var recua := maxf(-_golpe, 0.0)
+	if _ap != null:
+		# com esqueleto o corpo todo vem da animação; aqui só o tranco ao apanhar e a brasa
+		_corpo.position = Vector3(0, 0, _tranco * altura)
+		if int(_d["modo"]) == 3:
+			_corpo.position.y = altura * float(_d.get("voa", 0.07))  # flutua; o balanço vem da animação
+		if _luz != null:
+			_luz.light_energy = 1.6 + _furia * (2.0 + 1.0 * sin(_t * 5.0)) + sin(_t * 2.3) * 0.25
+		if malha != null:
+			malha.material_override.set_shader_parameter("mov", Vector4(0.0, _golpe, 0.0, 1.0))
+		return
 	match int(_d["modo"]):
 		0:
 			# bípede: sobe e desce a cada passo e ginga de um lado para o outro
 			var pesado: bool = _d.get("pesado", false)
-			var pulo := absf(sin(_t * ritmo)) * (0.025 if pesado else 0.035) * _andar
+			var pulo := absf(sin(_ciclo)) * (0.025 if pesado else 0.035) * _andar
 			_corpo.position.y = altura * (pulo + sin(_t * 1.6 + _fase) * 0.006)
-			_corpo.rotation.z = sin(_t * ritmo) * (0.05 if pesado else 0.035) * _andar
-			_corpo.rotation.x = -0.08 * _andar - 0.18 * g + 0.1 * recua
-			_corpo.position.z = -0.12 * altura * g
+			_corpo.rotation.z = sin(_ciclo) * (0.05 if pesado else 0.035) * _andar
+			_corpo.rotation.x = -0.08 * _andar - 0.22 * g + 0.14 * recua
+			# o preparo torce o tronco para trás e o golpe destorce para a frente (lê de qualquer ângulo)
+			_corpo.rotation.y = 0.35 * recua - 0.2 * g
+			_corpo.position.z = -0.16 * altura * g
 		1:
 			# seis patas: o casco chacoalha rente ao chão; no bote, empina e avança
-			_corpo.position.y = altura * (absf(sin(_t * ritmo * 1.6)) * 0.03 * _andar + 0.08 * recua)
-			_corpo.rotation.z = sin(_t * ritmo * 1.6) * 0.04 * _andar
+			_corpo.position.y = altura * (absf(sin(_ciclo * 1.6)) * 0.03 * _andar + 0.08 * recua)
+			_corpo.rotation.z = sin(_ciclo * 1.6) * 0.04 * _andar
 			_corpo.rotation.x = 0.25 * recua - 0.15 * g
 			_corpo.position.z = -0.35 * altura * g
 		2:
@@ -205,6 +411,33 @@ func _process(delta: float) -> void:
 			_corpo.position.y = altura * sin(_t * ritmo * 2.4 - 0.6) * 0.05
 			_corpo.rotation.x = -0.25 * _andar - 0.4 * g + 0.2 * recua
 			_corpo.position.z = -0.4 * altura * g
+		4:
+			# colosso: a torre pesa; cada passo é um tranco curto e o corpo balança devagar
+			var passo := absf(sin(_ciclo * 1.6))
+			_corpo.position.y = altura * (passo * 0.012 * _andar + sin(_t * 0.9 + _fase) * 0.004 + 0.03 * recua)
+			_corpo.rotation.z = sin(_ciclo * 0.8) * 0.025 * _andar
+			_corpo.rotation.x = 0.12 * recua - 0.1 * g
+			_corpo.position.z = -0.12 * altura * g
+		5:
+			# bolha: pula andando, amassa ao cair e estica no ar; parada, só respira
+			var pulo := absf(sin(_ciclo))
+			var amassa := (1.0 - pulo) * 0.18 * _andar + sin(_t * 2.0 + _fase) * 0.03 * (1.0 - _andar)
+			_corpo.position.y = altura * pulo * 0.18 * _andar
+			_corpo.scale = Vector3(1.0 + amassa, 1.0 - amassa + 0.25 * g, 1.0 + amassa)
+			_corpo.rotation.x = -0.1 * _andar - 0.3 * g + 0.15 * recua
+			_corpo.position.z = -0.3 * altura * g
+		7:
+			# quatro patas: o lombo sobe e desce a cada passada; no bote, abaixa e avança
+			_corpo.position.y = altura * (absf(sin(_ciclo * 1.6)) * 0.025 * _andar + sin(_t * 1.4 + _fase) * 0.004)
+			_corpo.rotation.z = sin(_ciclo * 1.6) * 0.03 * _andar
+			_corpo.rotation.x = 0.06 * _andar * sin(_ciclo * 3.2) + 0.12 * recua - 0.08 * g
+			_corpo.position.z = -0.15 * altura * g
+		6:
+			# Tecelão: o corpo desliza sobre as patas, quase sem sacudir
+			_corpo.position.y = altura * (absf(sin(_ciclo * 1.6)) * 0.01 * _andar + sin(_t * 1.1 + _fase) * 0.008)
+			_corpo.rotation.z = sin(_ciclo * 0.8) * 0.02 * _andar
+			_corpo.rotation.x = 0.1 * recua - 0.12 * g
+			_corpo.position.z = -0.12 * altura * g
 		3:
 			_corpo.position.z = 0.0
 			# fumaça: flutua um palmo acima do chão, balançando
@@ -212,13 +445,24 @@ func _process(delta: float) -> void:
 			_corpo.rotation.z = sin(_t * 1.3 + _fase) * 0.05
 			_corpo.rotation.x = -0.12 * _andar + sin(_t * 1.9 + _fase) * 0.03 - 0.1 * g
 	_corpo.position.z += _tranco * altura
+	if _luz != null:
+		_luz.light_energy = 1.6 + _furia * (2.0 + 1.0 * sin(_t * 5.0)) + sin(_t * 2.3) * 0.25
 	if malha != null:
-		malha.set_instance_shader_parameter("andar", _andar)
-		malha.set_instance_shader_parameter("golpe", _golpe)
+		malha.material_override.set_shader_parameter("mov", Vector4(_andar, _golpe, _ciclo, _passo_k))
+
+
+## Colosso: fase 2 (mais brilho na brasa) e concha rachada (veios acesos na torre, só o Carapaçu).
+func estado(furia: float, rachada: float) -> void:
+	_furia = furia
+	if malha != null:
+		malha.material_override.set_shader_parameter("est", Vector3(_fase, furia, rachada))
 
 
 ## Estados vindos de Modelos.tocar_monstro(): andar, parado, atacar, dano.
 func acao(nome: String) -> void:
+	if _ap != null:
+		_acao_animada(nome)
+		return
 	match nome:
 		"andar":
 			_andar_alvo = 1.0
@@ -230,7 +474,7 @@ func acao(nome: String) -> void:
 			if _tw != null and _tw.is_valid():
 				_tw.kill()
 			_tw = create_tween()
-			_tw.tween_property(self, "_golpe", -0.6, maxf(0.15, preparo - 0.05)).set_trans(Tween.TRANS_SINE)
+			_tw.tween_property(self, "_golpe", -0.85, maxf(0.15, preparo - 0.05)).set_trans(Tween.TRANS_SINE)
 			_tw.tween_property(self, "_golpe", 1.0, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			_tw.tween_interval(0.12)
 			_tw.tween_property(self, "_golpe", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
@@ -238,3 +482,87 @@ func acao(nome: String) -> void:
 			var tw := create_tween()
 			tw.tween_property(self, "_tranco", 0.1, 0.06)
 			tw.tween_property(self, "_tranco", 0.0, 0.18)
+
+
+## Tem esqueleto e animações do Blender?
+func animado() -> bool:
+	return _ap != null
+
+
+## Com esqueleto: andar e parado são laços; atacar, dano e as especiais tocam uma vez e voltam.
+func _acao_animada(nome: String) -> void:
+	match nome:
+		"andar", "parado":
+			_andar_alvo = 1.0 if nome == "andar" else 0.0
+			if _acao_rig != "":
+				return  # termina o golpe antes de voltar a andar
+			var alvo := nome if _ap.has_animation(nome) else "andar"
+			if alvo == "parado":
+				_ap.speed_scale = 1.0  # tira o ritmo da montaria
+			if _ap.current_animation != alvo:
+				_ap.play(alvo, MISTURA * 2.0, _vel_laco(alvo))
+		"atacar":
+			# o golpe da animação cai no fim do preparo do jogo (windup), seja ele curto ou longo
+			var a := _ap.get_animation("atacar") if _ap.has_animation("atacar") else null
+			if a == null:
+				return
+			var vel := clampf(a.length * GOLPE_RIG / maxf(0.15, preparo), 0.6, 2.5)
+			_tocar_uma("atacar", vel)
+		"dano":
+			var tw := create_tween()
+			tw.tween_property(self, "_tranco", 0.06, 0.06)
+			tw.tween_property(self, "_tranco", 0.0, 0.18)
+			# não corta o golpe nem uma especial no meio
+			if _acao_rig == "" and _ap.has_animation("dano"):
+				_tocar_uma("dano", 1.0)
+		_:
+			especial(nome)
+
+
+## Especiais dos colossos (rugido, arremessar, badalar, invocar...). Devolve false se não tiver.
+func especial(nome: String, duracao: float = 0.0) -> bool:
+	if _ap == null or not _ap.has_animation(nome):
+		return false
+	var vel := 1.0
+	if duracao > 0.0:
+		vel = clampf(_ap.get_animation(nome).length / duracao, 0.4, 3.0)
+	_tocar_uma(nome, vel)
+	return true
+
+
+func _tocar_uma(nome: String, vel: float) -> void:
+	_acao_rig = nome
+	_ap.play(nome, MISTURA, vel)
+	_ap.seek(0.0, true)
+
+
+func _fim_acao(nome: StringName) -> void:
+	if String(nome) != _acao_rig or _acao_rig == "morrer":
+		return
+	_acao_rig = ""
+	var volta := "andar" if _andar_alvo > 0.5 else "parado"
+	if not _ap.has_animation(volta):
+		volta = "andar"
+	_ap.play(volta, MISTURA * 1.5, _vel_laco(volta))
+
+
+## Passada mais rápida ou mais lenta conforme a velocidade (montaria: 1 = trote normal).
+func ritmo(fator: float) -> void:
+	if _ap == null or _acao_rig != "" or _ap.current_animation != "andar":
+		return
+	_ap.speed_scale = clampf(fator, 0.6, 2.2)
+
+
+## Velocidade da passada por tipo ("vel_anim" em TIPOS), para os pés não patinarem.
+func _vel_laco(nome: String) -> float:
+	return float(_d.get("vel_anim", 1.0)) if nome == "andar" else 1.0
+
+
+## Morte animada (Combate.cadaver): devolve quanto tempo dura, ou 0 se não tiver a animação.
+func morrer() -> float:
+	if _ap == null or not _ap.has_animation("morrer"):
+		return 0.0
+	_acao_rig = "morrer"
+	_ap.play("morrer", MISTURA)
+	_ap.seek(0.0, true)
+	return _ap.get_animation("morrer").length

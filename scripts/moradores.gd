@@ -165,7 +165,7 @@ func _montar_obstaculos() -> void:
 				var t: Dictionary = main.vila_arte.TIPOS[c["tipo"]]
 				r = Vector2(float(t["largura"]), float(t["fundo"])).length() * 0.5 + 0.5
 			obstaculos.append([Vector3(c["pos"].x, 0, c["pos"].z), r])
-	for n in [main.forge, main.altar, main.ilda, main.voz, main.tobias, main.pipa, main.quadro, main.bau_partida, main.espelho] + main.chests:
+	for n in [main.forge, main.altar, main.ilda, main.voz, main.tobias, main.pipa, main.quadro, main.bau_partida, main.espelho, main.bau_vila] + main.chests:
 		if n != null and is_instance_valid(n) and n is Node3D and Util.flat_dist(n.global_position, Vector3.ZERO) < main.MURO_RAIO:
 			obstaculos.append([Vector3(n.global_position.x, 0, n.global_position.z), 1.6])
 

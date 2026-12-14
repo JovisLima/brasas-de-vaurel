@@ -3,7 +3,7 @@ extends Node
 
 signal stock_changed
 
-const START_STOCK := {"madeira": 8, "pedra": 0, "sal": 0, "brasa": 0, "peixe": 0, "enguia": 0, "escama": 0, "fio": 0, "cinza": 0, "gelo": 0, "enxofre": 0}
+const START_STOCK := {"madeira": 0, "pedra": 0, "sal": 0, "brasa": 0, "peixe": 0, "enguia": 0, "escama": 0, "fio": 0, "cinza": 0, "gelo": 0, "enxofre": 0}
 ## Nome por extenso de cada coisa do estoque (para custos e avisos).
 const NOMES_ESTOQUE := {"escama": "escama de geada", "fio": "fio de brasa", "cinza": "cinza-viva", "gelo": "gelo",
 	"la": "lã de carneiro", "ambar": "âmbar",
@@ -48,6 +48,8 @@ const TRAJES := {
 
 ## Força mínima de coleta para cada material (sal-cristal pede ferramenta de pedra).
 const MIN_GATHER := {"madeira": 1, "pedra": 1, "sal": 3}
+## Golpes de mãos nuas numa árvore ou pedra para sair 1 material.
+const GOLPES_MAOS := 3
 
 ## Construções colocadas no mundo.
 const COSTS := {
@@ -142,7 +144,11 @@ const OFICIOS := {
 
 ## Armas feitas na forja. "coleta" é quanto material cada golpe tira de árvores e rochas.
 const WEAPONS := {
-	"machado_madeira": {"nome": "Machado de Madeira", "dano": 20.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {}, "cor": Color(0.6, 0.45, 0.3), "tamanho": 1.0,
+	## Começo da partida: sem ferramenta. Bate fraco e, em árvore ou pedra, leva GOLPES_MAOS golpes para tirar 1 material.
+	## "oculta": não aparece na forja.
+	"maos": {"nome": "Mãos nuas", "dano": 8.0, "alcance": 1.7, "recarga": 0.42, "coleta": 0, "custo": {}, "cor": Color(0.85, 0.7, 0.55), "tamanho": 1.0, "oculta": true,
+		"habilidade": "Passiva · Sem ferramenta: 3 golpes numa árvore ou pedra para tirar 1 material. Pegue galhos e pedrinhas do chão (E)."},
+	"machado_madeira": {"nome": "Machado de Madeira", "dano": 20.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {"madeira": 5, "pedra": 3}, "cor": Color(0.6, 0.45, 0.3), "tamanho": 1.0,
 		"habilidade": "Passiva · Mão leve: golpes 10% mais rápidos."},
 	"machado_pedra": {"nome": "Machado de Pedra", "dano": 28.0, "alcance": 2.4, "recarga": 0.4, "coleta": 3, "custo": {"madeira": 8, "pedra": 6}, "cor": Color(0.62, 0.63, 0.67), "tamanho": 1.15,
 		"habilidade": "Passiva · Fio firme: 12% de chance de derrubar o alvo por um instante."},
@@ -288,9 +294,9 @@ const CHANCE_EVENTO_DIA := 0.45
 const CHANCE_EVENTO_NOITE := 0.35
 
 const TREINO_VIGIAS := [
-	{"nome": "Recrutas", "vida": 140.0, "dano": 14.0, "custo": {}},
-	{"nome": "Veteranos", "vida": 220.0, "dano": 22.0, "custo": {"madeira": 10, "pedra": 10, "brasa": 6}, "desc": "Elmo, ombreiras e escudo de ferro."},
-	{"nome": "Guarda do Sino", "vida": 320.0, "dano": 32.0, "custo": {"pedra": 14, "sal": 6, "brasa": 12}, "desc": "Lança de brasa e capa vermelha; curam mais rápido no posto."},
+	{"nome": "Recruta", "vida": 140.0, "dano": 14.0, "custo": {}},
+	{"nome": "Veterano", "vida": 220.0, "dano": 22.0, "custo": {"madeira": 4, "pedra": 4, "brasa": 3}, "desc": "Elmo, ombreiras e escudo de ferro."},
+	{"nome": "Guarda do Sino", "vida": 320.0, "dano": 32.0, "custo": {"pedra": 6, "sal": 3, "brasa": 5}, "desc": "Lança de brasa e capa vermelha; cura mais rápido no posto."},
 ]
 
 ## Itens do Baú da Partida (escolhidos na preparação, antes do Dia 1).
@@ -353,15 +359,21 @@ const MURALHA := [
 	{"nome": "Muralha de pedra-brasa", "custo": {"pedra": 24, "sal": 6, "brasa": 12}},
 ]
 const CONSERTO_MURALHA := {"madeira": 8}
+## Portões: cada um sobe sozinho (V perto dele). A vida de cada nível está em muralha.gd (VIDA_PORTAO).
+const PORTOES := [
+	{"nome": "Portão de madeira", "custo": {}},
+	{"nome": "Portão de ferro", "custo": {"madeira": 10, "pedra": 16, "brasa": 4}, "desc": "Cintas de ferro e pontas: vida 850 (antes 480)."},
+	{"nome": "Portão de brasa", "custo": {"pedra": 20, "sal": 5, "brasa": 10}, "colossos": 1, "desc": "Ferro com veios de brasa: vida 1300 e 15% menos dano."},
+]
 ## Vida dos muros que os jogadores erguem, por nível da muralha da vila.
 const VIDA_MURO_NIVEL := [1.0, 1.6, 2.3]
 
-## Torres-brasa da vila (todas juntas). Índice 0 = nível 1. "colossos": quantos precisam ter caído.
+## Torres-brasa: cada torre sobe sozinha (V perto dela). Índice 0 = nível 1. "colossos": quantos precisam ter caído.
 const TORRES := [
 	{"nome": "Torre-brasa", "custo": {}, "dano": 1.0, "vida": 1.0, "alcance": 1.0, "queima": 2.0},
-	{"nome": "Torre de pedra", "custo": {"pedra": 40, "madeira": 20, "brasa": 8}, "colossos": 1, "dano": 1.5, "vida": 1.7, "alcance": 1.15, "queima": 2.0,
+	{"nome": "Torre de pedra", "custo": {"pedra": 16, "madeira": 8, "brasa": 4}, "colossos": 1, "dano": 1.5, "vida": 1.7, "alcance": 1.15, "queima": 2.0,
 		"desc": "+50% de dano, +70% de vida e alcance maior."},
-	{"nome": "Torre brasa-viva", "custo": {"pedra": 60, "madeira": 30, "sal": 8, "brasa": 20, "enxofre": 6}, "colossos": 2, "dano": 2.1, "vida": 2.4, "alcance": 1.3, "queima": 4.0,
+	{"nome": "Torre brasa-viva", "custo": {"pedra": 24, "madeira": 12, "sal": 4, "brasa": 8, "enxofre": 3}, "colossos": 2, "dano": 2.1, "vida": 2.4, "alcance": 1.3, "queima": 4.0,
 		"desc": "Dano dobrado, vida bem maior, alcance ainda maior e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."},
 ]
 ## Serraria e Pedreira (todas juntas): o nível 2 rende mais e mais rápido. Gasta o que elas produzem.
@@ -400,7 +412,10 @@ const ACTIONS := {
 	"emote_2": [KEY_2],
 	"emote_3": [KEY_3],
 	"emote_4": [KEY_4],
-	"ping": [KEY_V],
+	"ping": [KEY_N],
+	"melhorar": [KEY_V],
+	"inventario": [KEY_I],
+	"retorno": [KEY_Y],
 	"bestiario": [KEY_L],
 	"ajuda": [KEY_H],
 	"restart": [KEY_ENTER, KEY_KP_ENTER],
@@ -436,6 +451,7 @@ const NOMES_ACOES := [
 	["build_wall", "Erguer muro"], ["build_tower", "Erguer torre-brasa"], ["build_trap", "Armadilha"],
 	["build_serraria", "Erguer serraria"], ["build_pedreira", "Erguer pedreira"],
 	["arma_especial", "Especial da arma lendária"], ["arma_suprema", "Suprema da arma lendária"],
+	["melhorar", "Melhorar (torre, portão, vigia, NPC)"], ["inventario", "Inventário"], ["retorno", "Voltar para a vila (emergência)"],
 	["ping", "Marcar no mapa"], ["mapa", "Minimapa perto/longe"], ["bestiario", "Bestiário"], ["modo_foto", "Modo foto"], ["ajuda", "Mostrar controles"],
 	["emote_1", "Emote 1"], ["emote_2", "Emote 2"], ["emote_3", "Emote 3"], ["emote_4", "Emote 4"],
 ]
@@ -458,7 +474,10 @@ var fragments := 0
 var unlocks := {}
 ## Opções do jogador, salvas em disco.
 var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "numeros": true, "tudo_liberado": false, "placas_sempre": false, "visual": true, "pos": true, "ultimo_ip": "127.0.0.1",
-	"texto": 100, "teclas": {}}
+	"texto": 100, "teclas": {}, "brilho": 100, "brilho_noite": 100}
+## Brilho da tela inteira e brilho só da noite (e da Fenda), em %, nas Opções.
+const BRILHOS_TELA := [80, 90, 100, 110, 120, 130]
+const BRILHOS_NOITE := [50, 75, 100, 125, 150, 200]
 ## true quando o último toque veio do controle (os avisos mostram os botões dele).
 var usando_controle := false
 ## Ação esperando a tecla nova no menu Controles ("" = nenhuma) e o que fazer depois.
@@ -658,30 +677,183 @@ func apply_settings() -> void:
 
 func reset() -> void:
 	stock = START_STOCK.duplicate()
+	mochilas = {}
 	fragments = 0
 	unlocks = {}
 	stock_changed.emit()
 
 
+## Põe no Baú da Vila (o estoque de todos). Recompensas, produtoras, trocas e o que não tem dono vêm para cá.
 func add(kind: String, amount: int) -> void:
 	stock[kind] = int(stock.get(kind, 0)) + amount
 	stock_changed.emit()
 
 
-func can_pay(cost: Dictionary) -> bool:
+# ---------------------------------------------------------------- mochila de cada jogador e Baú da Vila
+## Cada jogador carrega uma mochila com MOCHILA_ESPACOS quadradinhos, um por material, até MOCHILA_PILHA
+## de cada. O que ele colhe vai para a mochila; o Baú da Vila (o `stock`) é um só para a partida inteira
+## (no coop, de todos). Para construir, forjar ou melhorar, gasta primeiro da mochila e o que faltar sai do baú.
+## Quem manda é o anfitrião (ou o jogo solo); o convidado recebe as mochilas pela foto rápida.
+
+## Mochila de cada jogador: id do jogador na rede (1 no solo e no anfitrião) -> {material: quantidade}.
+var mochilas := {}
+const MOCHILA_ESPACOS := 16
+const MOCHILA_PILHA := 60
+## Quadradinhos do Baú da Vila (um por material, sem limite de quantidade).
+const BAU_ESPACOS := 40
+## A cena do jogo (main.gd), para saber quem está agindo e largar no chão o que não cabe.
+var main_ref = null
+
+
+## Id da mochila de `quem` (um jogador). null = o jogador desta tela.
+func chave(quem) -> int:
+	if quem != null and is_instance_valid(quem) and "remoto" in quem and bool(quem.remoto):
+		return int(quem.peer_id)
+	return Rede.meu_id()
+
+
+## Quem está agindo agora (o convidado cuja ação o anfitrião executa, ou o jogador desta tela).
+func _quem_agora():
+	if main_ref != null and is_instance_valid(main_ref) and main_ref.has_method("ator"):
+		return main_ref.ator()
+	return null
+
+
+func mochila(quem = null) -> Dictionary:
+	var id := chave(quem)
+	if not mochilas.has(id):
+		mochilas[id] = {}
+	return mochilas[id]
+
+
+## Quantos quadradinhos da mochila estão ocupados.
+func espacos_usados(quem = null) -> int:
+	var n := 0
+	var m := mochila(quem)
+	for k in m:
+		if int(m[k]) > 0:
+			n += 1
+	return n
+
+
+## Quanto ainda cabe de `kind` na mochila de `quem`.
+func cabe(quem, kind: String) -> int:
+	var m := mochila(quem)
+	var tem := int(m.get(kind, 0))
+	if tem <= 0 and espacos_usados(quem) >= MOCHILA_ESPACOS:
+		return 0
+	return maxi(0, MOCHILA_PILHA - tem)
+
+
+## `quem` colheu `amount` de `kind`: vai para a mochila. O que não couber cai no chão aos pés dele
+## (ou vai para o baú, se não houver chão). Devolve quanto entrou na mochila.
+func coletar(quem, kind: String, amount: int) -> int:
+	if amount <= 0:
+		return 0
+	if quem == null or not is_instance_valid(quem) or not quem.is_in_group("players"):
+		add(kind, amount)
+		return 0
+	var entra := mini(amount, cabe(quem, kind))
+	if entra > 0:
+		var m := mochila(quem)
+		m[kind] = int(m.get(kind, 0)) + entra
+	var sobra := amount - entra
+	if sobra > 0:
+		var drops = main_ref.get("drops") if main_ref != null and is_instance_valid(main_ref) else null
+		if drops != null and drops.has_method("largar"):
+			var a := randf() * TAU
+			drops.largar(kind, sobra, quem.global_position + Vector3(cos(a), 0, sin(a)) * 1.3)
+		else:
+			add(kind, sobra)
+		if main_ref != null and is_instance_valid(main_ref) and main_ref.has_method("aviso_mochila_cheia"):
+			main_ref.aviso_mochila_cheia(quem, kind)
+	stock_changed.emit()
+	return entra
+
+
+## Mochila + baú.
+func total(kind: String, quem = null) -> int:
+	if quem == null:
+		quem = _quem_agora()
+	return int(mochila(quem).get(kind, 0)) + int(stock.get(kind, 0))
+
+
+func can_pay(cost: Dictionary, quem = null) -> bool:
+	if quem == null:
+		quem = _quem_agora()
 	for k in cost:
-		if int(stock.get(k, 0)) < int(cost[k]):
+		if total(k, quem) < int(cost[k]):
 			return false
 	return true
 
 
-func pay_cost(cost: Dictionary) -> bool:
-	if not can_pay(cost):
+## Gasta primeiro da mochila de quem está agindo; o que faltar sai do Baú da Vila.
+func pay_cost(cost: Dictionary, quem = null) -> bool:
+	if quem == null:
+		quem = _quem_agora()
+	if not can_pay(cost, quem):
 		return false
+	var m := mochila(quem)
 	for k in cost:
-		stock[k] = int(stock.get(k, 0)) - int(cost[k])
+		var falta := int(cost[k])
+		var da_mochila := mini(falta, int(m.get(k, 0)))
+		if da_mochila > 0:
+			m[k] = int(m[k]) - da_mochila
+			if int(m[k]) <= 0:
+				m.erase(k)
+			falta -= da_mochila
+		if falta > 0:
+			stock[k] = int(stock.get(k, 0)) - falta
 	stock_changed.emit()
 	return true
+
+
+## Mochila → baú (`amount` < 0 = tudo daquele material).
+func guardar(quem, kind: String, amount: int = -1) -> int:
+	var m := mochila(quem)
+	var n := int(m.get(kind, 0)) if amount < 0 else mini(amount, int(m.get(kind, 0)))
+	if n <= 0:
+		return 0
+	if int(stock.get(kind, 0)) <= 0 and espacos_bau() >= BAU_ESPACOS:
+		return 0
+	m[kind] = int(m[kind]) - n
+	if int(m[kind]) <= 0:
+		m.erase(kind)
+	stock[kind] = int(stock.get(kind, 0)) + n
+	stock_changed.emit()
+	return n
+
+
+## Guarda a mochila inteira no baú. Devolve quantos itens foram guardados.
+func guardar_tudo(quem) -> int:
+	var n := 0
+	for k in mochila(quem).keys():
+		n += guardar(quem, k)
+	return n
+
+
+## Baú → mochila (`amount` < 0 = o quanto couber).
+func retirar(quem, kind: String, amount: int = -1) -> int:
+	var tem := int(stock.get(kind, 0))
+	var n := mini(tem, cabe(quem, kind))
+	if amount >= 0:
+		n = mini(n, amount)
+	if n <= 0:
+		return 0
+	stock[kind] = tem - n
+	var m := mochila(quem)
+	m[kind] = int(m.get(kind, 0)) + n
+	stock_changed.emit()
+	return n
+
+
+## Quadradinhos do baú ocupados.
+func espacos_bau() -> int:
+	var n := 0
+	for k in stock:
+		if int(stock[k]) > 0:
+			n += 1
+	return n
 
 
 func cost_str(cost: Dictionary) -> String:
