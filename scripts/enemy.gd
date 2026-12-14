@@ -203,7 +203,10 @@ func _physics_process(delta: float) -> void:
 	retarget_cd -= delta
 	if retarget_cd <= 0.0 or not _alive(target):
 		retarget_cd = 0.5
+		var antes = target
 		target = _pick_target()
+		if target != antes and target != null and target.is_in_group("players"):
+			rugir()
 
 	attack_cd -= delta
 	var move := Vector3.ZERO
@@ -546,6 +549,7 @@ func take_hit(amount: float, from: Node3D) -> void:
 	health -= amount
 	Util.flash(body_mesh, base_color)
 	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)
+	reagir(amount, from.global_position if from != null and is_instance_valid(from) else global_position, amount >= 60.0)
 	if from != null and is_instance_valid(from) and not is_colossus:
 		var away := global_position - from.global_position
 		away.y = 0.0
@@ -558,7 +562,51 @@ func take_hit(amount: float, from: Node3D) -> void:
 		_die()
 
 
+## Reação ao golpe: tomba para trás, pausa a animação um instante, faíscas e o número do dano.
+## Roda no anfitrião (no take_hit) e no convidado (quando a vida cai na foto).
+var _reacao_tw: Tween
+func reagir(dano: float, de: Vector3, forte: bool = false) -> void:
+	if not is_inside_tree() or visual == null:
+		return
+	var alto := 3.0 if is_colossus else 1.0
+	Fx.numero(global_position + Vector3(0, alto, 0), dano, forte)
+	Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45), forte)
+	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
+	if is_colossus:
+		return
+	if _reacao_tw != null and _reacao_tw.is_valid():
+		_reacao_tw.kill()
+	visual.rotation.x = 0.0
+	_reacao_tw = visual.create_tween()
+	_reacao_tw.tween_property(visual, "rotation:x", -0.35 if forte else -0.2, 0.05)
+	_reacao_tw.tween_property(visual, "rotation:x", 0.0, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Grunhido do monstro (com intervalo, para não virar barulho). Toca para todos pela posição.
+var _rugido_cd := 0.0
+func rugir() -> void:
+	var agora := Time.get_ticks_msec() / 1000.0
+	if agora < _rugido_cd:
+		return
+	_rugido_cd = agora + randf_range(4.0, 7.0)
+	Fx.play_em(voz(), global_position + Vector3(0, 1, 0), 2.0 if is_colossus else -6.0, 0.12, 0.7 if is_colossus else 1.0)
+
+
+func voz() -> String:
+	if is_colossus:
+		return "sombra" if kind == "silencio" else "colosso"
+	match kind:
+		"bruto", "bruto_elite":
+			return "bruto"
+		"cuspidor":
+			return "lodo"
+		"pavio":
+			return "sombra"
+	return "monstro"
+
+
 func _die() -> void:
+	Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -2.0 if not is_colossus else 4.0, 0.1, 0.8)
 	Game.add("brasa", ember_drop)
 	Fx.play("morte", 0.0 if not is_colossus else 4.0)
 	Fx.smoke(global_position + Vector3(0, 0.8, 0), 3.0 if is_colossus else 1.0)
