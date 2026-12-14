@@ -155,6 +155,9 @@ func _process(delta: float) -> void:
 			alvo = null
 			var melhor := IMA
 			for p in jog:
+				# mochila cheia daquele material: o drop fica no chão esperando espaço
+				if d["tipo"] != "xp" and Game.cabe(p, String(d["tipo"])) <= 0:
+					continue
 				var dist := n.global_position.distance_to(p.global_position)
 				if dist < melhor:
 					melhor = dist
@@ -176,7 +179,10 @@ func _pegar(d: Dictionary, quem) -> void:
 	var qtd := int(d["qtd"])
 	if d["tipo"] != "xp":
 		var tipo: String = d["tipo"]
-		Game.add(tipo, qtd)
+		var entrou := Game.coletar(quem, tipo, qtd)
+		qtd = entrou
+		if qtd <= 0:
+			return
 		main.diario.anotar(quem, "coleta", qtd)
 		Fx.float_text(quem.global_position + Vector3(0, 2.2, 0), "+%d %s" % [qtd, Game.NOMES_ESTOQUE.get(tipo, tipo)], Color(CORES.get(tipo, Color.WHITE)).lightened(0.2))
 		Fx.play("sal", -12.0, 0.2)

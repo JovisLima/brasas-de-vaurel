@@ -124,11 +124,18 @@ func _draw() -> void:
 	if _fundo == null:
 		_fundo = _pintar_fundo()
 	_disco_textura(_fundo)
-	for pt in main.pontes:
-		var a := _p_livre(pt[0])
-		var b := _p_livre(pt[1])
-		if _dentro(a) and _dentro(b):
-			draw_line(a, b, Color(0.85, 0.7, 0.45, 0.9), 2.0)
+	for t in main.relevo._trilhas:
+		# as trilhas serpenteiam (relevo._curvar): desenha a linha de pontos, de 4 em 4
+		var pts: PackedVector2Array = t["pts"]
+		var ant := _p_livre(Vector3(pts[0].x, 0, pts[0].y))
+		var k := 4
+		while k < pts.size() + 3:
+			var pk := pts[mini(k, pts.size() - 1)]
+			var b := _p_livre(Vector3(pk.x, 0, pk.y))
+			if _dentro(ant) and _dentro(b):
+				draw_line(ant, b, Color(0.85, 0.7, 0.45, 0.9), 2.0)
+			ant = b
+			k += 4
 	for l in main.lagos:
 		var lq := _p_livre(l[0])
 		if _dentro(lq):

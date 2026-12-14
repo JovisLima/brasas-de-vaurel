@@ -17,6 +17,12 @@ func _ready() -> void:
 	Save.account_path = "user://fotos_conta.json"
 	Save.account["tutorial"] = true
 	Save.account["guiada_feita"] = true
+	# PERSONAGEM=m ou f: usa o personagem criado (corpo novo) no lugar do modelo do ofício
+	var sexo := OS.get_environment("PERSONAGEM")
+	if sexo != "":
+		Save.account["personagem"] = {"sexo": sexo, "cabelo": "cabelo_03" if sexo == "m" else "cabelo_08", "cor": "castanho", "pele": "pele2"}
+	else:
+		Save.account.erase("personagem")
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	var args := OS.get_cmdline_user_args()

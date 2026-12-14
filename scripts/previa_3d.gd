@@ -6,6 +6,8 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const Util = preload("res://scripts/util.gd")
 const NpcScript = preload("res://scripts/npc.gd")
+const Tripo = preload("res://scripts/tripo.gd")
+const VisualJogador = preload("res://scripts/visual_jogador.gd")
 
 ## Velocidade do giro (rad/s). 0 = parado.
 var giro := 0.45
@@ -53,10 +55,36 @@ func _init() -> void:
 	vp.add_child(palco)
 
 
+## Arrastar com o mouse (ou os botões ⟲ ⟳ da ficha) gira o modelo; o giro sozinho para por um tempo.
+var _parado := 0.0
+var _arrastando := false
+
+
+func girar(rad: float) -> void:
+	if pivo != null:
+		pivo.rotation.y += rad
+	_parado = 4.0
+
+
+func permitir_arrastar() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_DRAG
+
+
+func _gui_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+		_arrastando = ev.pressed
+		accept_event()
+	elif ev is InputEventMouseMotion and _arrastando:
+		girar(ev.relative.x * 0.012)
+		accept_event()
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
-	if pivo != null:
+	_parado -= delta
+	if pivo != null and _parado <= 0.0:
 		pivo.rotation.y += giro * delta
 	if pivo_item != null:
 		pivo_item.rotation.y -= giro * 1.3 * delta
@@ -81,10 +109,31 @@ func mostrar_personagem(v: Dictionary) -> void:
 	_chave = chave
 	pivo = Node3D.new()
 	palco.add_child(pivo)
-	var corpo := Modelos.personagem(pivo, "character-medium", "adventurer", 1.85, v.get("tinta", Color.WHITE))
-	var mi := Modelos.malha(corpo)
-	if mi != null and mi.material_override is StandardMaterial3D:
-		(mi.material_override as StandardMaterial3D).albedo_texture = Modelos._pele(String(v.get("pele", "adventurer")))
+	# o mesmo modelo do jogo: o personagem do Tripo do ofício (ofc_<ofício>), como ele está agora;
+	# sem o arquivo, o boneco da Kenney com a pele escolhida
+	var oficio := String(v.get("oficio", ""))
+	var arq := "ofc_" + oficio
+	var corpo: Node3D
+	# personagem criado (corpo, pele e cabelo da tela de criação), como no jogo
+	var criado: Dictionary = VisualJogador.de_codigo(String(v.get("personagem", ""))) if String(v.get("personagem", "")) != "" else {}
+	var de_tripo := VisualJogador.disponivel(criado) or (oficio != "" and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + arq + ".glb"))
+	if VisualJogador.disponivel(criado):
+		# sem lenço, como no jogo
+		corpo = VisualJogador.montar(pivo, criado, 1.85)
+	elif oficio != "" and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + arq + ".glb"):
+		corpo = Tripo.personagem(pivo, arq, 1.85)
+		var mt := Modelos.malha(corpo)
+		if mt != null and mt.material_override is StandardMaterial3D:
+			var tinta: Color = v.get("tinta", Color.WHITE)
+			(mt.material_override as StandardMaterial3D).albedo_color = Color.WHITE.lerp(tinta, 0.35) if tinta != Color.WHITE else Color.WHITE
+		# lenço no pescoço com a cor do ofício, como no jogo
+		if Game.OFICIOS.has(oficio) and String(v.get("armadura", "nenhuma")) in ["nenhuma", "couraca_pedra"]:
+			Util.mesh(Equipamento.anexo(corpo, "UpperChest"), Util.cyl(0.2, 0.25, 0.09, 10), Game.OFICIOS[oficio]["cor"], Vector3(0, 0.15, 0.02))
+	else:
+		corpo = Modelos.personagem(pivo, "character-medium", "adventurer", 1.85, v.get("tinta", Color.WHITE))
+		var mi := Modelos.malha(corpo)
+		if mi != null and mi.material_override is StandardMaterial3D:
+			(mi.material_override as StandardMaterial3D).albedo_texture = Modelos._pele(String(v.get("pele", "adventurer")))
 	var arma_id := String(v.get("arma", ""))
 	if Game.WEAPONS.has(arma_id):
 		var mao := Equipamento.punho(corpo)
@@ -114,7 +163,8 @@ func mostrar_personagem(v: Dictionary) -> void:
 	else:
 		camera.position = Vector3(0, 1.25, 3.7)
 		camera.look_at(Vector3(0, 1.0, 0))
-	pivo.rotation.y = 0.5
+	# o personagem do Tripo vem de costas para a câmera do palco: meia volta para começar de frente
+	pivo.rotation.y = 0.5 + (PI if de_tripo else 0.0)
 
 
 ## Põe o centro da malha de `n` no pivô e ajusta a escala para a maior medida virar `alvo` metros.

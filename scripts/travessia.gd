@@ -9,6 +9,7 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 
 const CUSTO_BALSA := {"madeira": 25, "pedra": 10}
@@ -314,6 +315,10 @@ func _atualizar() -> void:
 
 # ---------------------------------------------------------------- montagem
 
+## Altura do tablado do cais do Tripo, em fração da altura do modelo (o resto são as estacas).
+const CAIS_TABUA := 0.62
+
+
 ## Cais de tábuas que entra na água, com postes e a balsa amarrada (inteira ou furada).
 func _cais(id: String, tipo: String, pos: Vector3, para_agua: Vector3, c: Dictionary) -> Node3D:
 	var n := Ponto.new()
@@ -328,10 +333,9 @@ func _cais(id: String, tipo: String, pos: Vector3, para_agua: Vector3, c: Dictio
 	n.rotation.y = Util.yaw_for(para_agua)
 	var nivel: float = RelevoScript.MAR_NIVEL - pos.y
 	# tábuas: do chão até 7 m água adentro (no local, -Z é para a água)
-	Util.mesh(n, Util.box(Vector3(2.6, 0.16, 8.0)), MADEIRA, Vector3(0, nivel + 0.7, -3.0))
-	for z in [-1.0, -4.0, -7.0]:
-		for x in [-1.2, 1.2]:
-			Util.mesh(n, Util.cyl(0.12, 0.14, 4.0, 6), MADEIRA * 0.8, Vector3(x, nivel + 1.0, z))
+	# cais do Tripo (a ponta com o lampião vai para a água); as estacas afundam no mar
+	var cais := Tripo.objeto(n, "trv_cais", Vector3(0, 0, 8.4), 0.0, 4000)
+	cais.position += Vector3(0, nivel + 0.78 - float(cais.get_meta("altura")) * CAIS_TABUA, -3.0)
 	# balsa
 	var barco := Node3D.new()
 	n.add_child(barco)
@@ -340,18 +344,17 @@ func _cais(id: String, tipo: String, pos: Vector3, para_agua: Vector3, c: Dictio
 	var inteira := Node3D.new()
 	inteira.name = "Inteira"
 	barco.add_child(inteira)
-	Util.mesh(inteira, Util.box(Vector3(2.2, 0.35, 4.2)), MADEIRA * 1.1, Vector3(0, 0.1, 0))
-	for s in [-1.0, 1.0]:
-		Util.mesh(inteira, Util.box(Vector3(0.14, 0.4, 4.2)), MADEIRA * 0.85, Vector3(1.05 * s, 0.45, 0))
-	Util.mesh(inteira, Util.cyl(0.05, 0.05, 2.4, 6), MADEIRA * 0.7, Vector3(0, 1.4, 1.2))
-	var lanterna := Util.mesh(inteira, Util.sphere(0.16), Color(1.0, 0.7, 0.3), Vector3(0, 2.6, 1.2), 3.0)
-	lanterna.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# modelos do Tripo: bote nas ilhotas, balsa nas terras (inteira ou furada, até ser consertada)
+	var bote: bool = c.get("bote", false)
+	Tripo.objeto(inteira, "trv_bote" if bote else "trv_balsa", Vector3(0, 0, 4.2) if bote else Vector3(0, 0, 4.6)).position.y -= 0.25
 	var quebrada := Node3D.new()
 	quebrada.name = "Quebrada"
 	barco.add_child(quebrada)
-	var casco := Util.mesh(quebrada, Util.box(Vector3(2.2, 0.35, 4.2)), MADEIRA * 0.6, Vector3(0, -0.15, 0))
-	casco.rotation = Vector3(0.12, 0.3, 0.2)
-	Util.mesh(quebrada, Util.box(Vector3(0.14, 0.4, 2.4)), MADEIRA * 0.5, Vector3(0.9, 0.1, -0.6)).rotation.z = 0.5
+	var casco := Tripo.objeto(quebrada, "trv_bote" if bote else "trv_balsa_furada", Vector3(0, 0, 4.2) if bote else Vector3(0, 0, 4.6))
+	casco.position.y -= 0.35
+	quebrada.rotation = Vector3(0.12, 0.3, 0.2)
+	if bote:
+		Modelos.tingir(casco, Color(0.55, 0.5, 0.48))
 	c["barcos"].append(barco)
 	var placa := Util.sign_label(n, "Cais do bote" if c.get("bote", false) else "Cais da balsa", Vector3(0, 2.4, 1.0))
 	placa.modulate = Color(0.75, 0.88, 1.0)
@@ -369,9 +372,8 @@ func _portal(id: String, tipo: String, pos: Vector3, texto: String) -> Node3D:
 	pos.y = main.altura(pos)
 	n.global_position = pos
 	n.rotation.y = Util.yaw_for(Vector3(-pos.x, 0, -pos.z).normalized())
-	for s in [-1.0, 1.0]:
-		var r := Modelos.add(n, "natureza/rock_tallC", 2.4, Vector3(1.6 * s, 0, 0), s * 0.5)
-		Modelos.tingir(r, Color(0.36, 0.32, 0.32))
+	# Pedra-Portal do Tripo: arco de pedra com runas; o véu de brasa acende no meio
+	Tripo.objeto(n, "trv_pedra_portal", Vector3(0, 3.6, 0))
 	# runa no chão
 	Util.mesh(n, Util.cyl(1.9, 1.9, 0.05, 24), Color(0.25, 0.18, 0.15), Vector3(0, 0.03, 0))
 	var veu := Util.mesh(n, Util.cyl(1.1, 1.1, 0.1, 24), Color(1.0, 0.5, 0.2), Vector3(0, 1.4, 0), 2.5)

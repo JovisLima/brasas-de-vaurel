@@ -1,10 +1,14 @@
-## Um trecho da muralha que cerca a vila. A muralha inteira sobe de nível junto
-## (paliçada → pedra → pedra-brasa) e pode ser consertada; trechos derrubados voltam no conserto.
+## Um trecho da muralha que cerca a vila. Os trechos sobem de nível juntos (paliçada → pedra → pedra-brasa)
+## e podem ser consertados; trechos derrubados voltam no conserto.
+## Os portões são à parte: cada um sobe de nível sozinho (tecla V perto dele) e fica fechado até alguém
+## abrir (E abre, E de novo fecha). Fechado, ninguém atravessa: nem jogador, nem monstro (que bate nele).
+## Aberto, passa quem quiser, Enfumados também. O colosso tira 15% da vida máxima do portão a cada golpe.
 extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const BarraMundo = preload("res://scripts/barra_mundo.gd")
 
 ## Vida de cada trecho por nível (índice 0 = nível 1).
 const VIDA := [200.0, 420.0, 700.0]
@@ -47,6 +51,13 @@ var portaria: Node3D
 ## Mantido por compatibilidade com a vila (vila_arte marcava trechos com braseiro); o muro do Tripo já traz os seus.
 var braseiro := false
 var _abre := 0.0
+## Portão aberto (E alterna). Fechado segura todo mundo.
+var aberto := false
+## Tranca do vão: corpo na camada das construções, que segura os jogadores quando o portão está fechado.
+var tranca: StaticBody3D
+var tranca_forma: CollisionShape3D
+## Parte da vida máxima que cada golpe de colosso tira do portão.
+const DANO_COLOSSO := 0.15
 
 
 func _ready() -> void:
@@ -62,9 +73,21 @@ func _ready() -> void:
 		collision_layer = CAMADA_PORTAO
 		collision_mask = 0
 	shape_node = Util.collider(self, shape, Vector3(0, shape.size.y * 0.5, 0))
+	if portao:
+		# a tranca segura os jogadores (camada das construções, que o jogador e os moradores enxergam)
+		tranca = StaticBody3D.new()
+		tranca.collision_layer = 16
+		tranca.collision_mask = 0
+		add_child(tranca)
+		var ts := BoxShape3D.new()
+		ts.size = Vector3(ARCO_MEIO * 2.0 + 0.4, 3.0, 0.6)
+		tranca_forma = Util.collider(tranca, ts, Vector3(ARCO_X, 1.5, 0))
 	visual = Node3D.new()
 	add_child(visual)
 	set_level(level, true)
+	if portao:
+		# barra de vida do portão: aparece quando ele leva dano e só enche de novo no conserto
+		BarraMundo.criar(self, PORTAO_TAM.y + 0.9, 3.0, Color(0.95, 0.55, 0.2))
 
 
 func set_level(n: int, curar: bool) -> void:
@@ -73,9 +96,12 @@ func set_level(n: int, curar: bool) -> void:
 		c.queue_free()
 	if portao:
 		_montar_portao()
+		var frac := health / max_health if max_health > 0.0 and not curar else 1.0
 		max_health = VIDA_PORTAO[level - 1]
 		if curar:
 			reerguer()
+		elif health > 0.0:
+			health = max_health * frac
 		return
 	# a frente do modelo (+Z no arquivo) olha para fora da vila (-Z local do trecho)
 	var muro := Tripo.objeto(visual, "vil_muro_n%d" % level, MURO_TAM[level - 1], PI)
@@ -100,6 +126,9 @@ func _montar_portao() -> void:
 		# o modelo olha para +Z; o -Z local do portão aponta para fora da vila, então gira meia volta
 		var casa := Tripo.objeto(portaria, "vil_portao", PORTAO_TAM, PI)
 		casa.set_meta("arquivo", "vil_portao")
+		# fogo aceso nos braseiros das duas torres da portaria
+		for lado in [-1.0, 1.0]:
+			Fx.fogo(portaria, Vector3(lado * PORTAO_TAM.x * 0.4, PORTAO_TAM.y - 0.62, 0.0), 0.85)
 		body_mesh = Modelos.malha(casa)
 		# laterais de pedra da portaria: ninguém atravessa (o vão do arco fica com as folhas)
 		var lados := StaticBody3D.new()
@@ -154,24 +183,39 @@ func _montar_portao() -> void:
 func _process(delta: float) -> void:
 	if not portao or folhas.is_empty():
 		return
-	# abre quando alguém da vila está perto e nenhum monstro está colado nele
-	var quer := 0.0
-	if health > 0.0:
-		for p in get_tree().get_nodes_in_group("players"):
-			if Util.flat_dist(p.global_position, global_position) < 4.5:
-				quer = 1.0
-				break
-		if quer > 0.0:
-			for e in get_tree().get_nodes_in_group("enemies"):
-				if Util.flat_dist(e.global_position, global_position) < 6.0:
-					quer = 0.0
-					break
+	# só abre quando alguém abre (E); o som toca no começo do movimento
+	var quer := 1.0 if aberto and health > 0.0 else 0.0
 	if quer > 0.0 and _abre <= 0.0 or quer <= 0.0 and _abre >= 1.0:
 		Fx.play_em("portao_abre", global_position + Vector3(0, 1.2, 0), -8.0, 0.1, 0.8 if quer > 0.0 else 0.7)
 	_abre = move_toward(_abre, quer, delta * 1.6)
 	for f in folhas:
 		# o -Z local aponta para fora da vila: as folhas abrem para dentro (+Z)
 		f[0].rotation.y = float(f[1]) * _abre * 1.5
+
+
+## E perto do portão: abre ou fecha. Devolve o aviso para quem apertou.
+func alternar(_quem = null) -> String:
+	if caido():
+		return "%s está no chão. Conserte a muralha para reerguer." % nome
+	definir_aberto(not aberto)
+	return "%s aberto. E de novo fecha." % nome if aberto else "%s fechado." % nome
+
+
+## Abre ou fecha (também usado pelo convidado com o que o anfitrião mandou).
+func definir_aberto(sim: bool) -> void:
+	aberto = sim
+	_atualizar_trancas()
+
+
+## Fechado e de pé: tranca jogadores (camada 16) e monstros (CAMADA_PORTAO). Aberto ou caído: passa todo mundo.
+func _atualizar_trancas() -> void:
+	if not portao:
+		return
+	var segura := health > 0.0 and not aberto
+	if shape_node != null:
+		shape_node.set_deferred("disabled", not segura)
+	if tranca_forma != null:
+		tranca_forma.set_deferred("disabled", not segura)
 
 
 ## Ponto do portão onde um monstro em `de` bate: o mais perto dele, ao longo do vão.
@@ -188,6 +232,7 @@ func reerguer() -> void:
 	shape_node.set_deferred("disabled", false)
 	if not is_in_group("village"):
 		add_to_group("village")
+	_atualizar_trancas()
 
 
 func caido() -> bool:
@@ -197,8 +242,12 @@ func caido() -> bool:
 func take_damage(amount: float, _from: Node3D = null) -> void:
 	if health <= 0.0:
 		return
-	# Pedra-Eco (recompensa do Eco-de-Pedra): portões e muralha levam 30% menos dano
-	health -= amount * (0.85 if level >= 3 else 1.0) * (0.7 if Game.unlocks.has("pedra_eco") else 1.0)
+	if portao and _from != null and is_instance_valid(_from) and _from.get("is_colossus") == true:
+		# cada golpe do colosso tira 15% da vida máxima do portão, qualquer que seja o nível
+		health -= max_health * DANO_COLOSSO
+	else:
+		# Pedra-Eco (recompensa do Eco-de-Pedra): portões e muralha levam 30% menos dano
+		health -= amount * (0.85 if level >= 3 else 1.0) * (0.7 if Game.unlocks.has("pedra_eco") else 1.0)
 	Util.flash(body_mesh, base_color)
 	if portao:
 		Fx.play_em("portao_golpe", global_position + Vector3(0, 1.2, 0), -4.0, 0.15)
@@ -206,6 +255,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		health = 0.0
 		visual.visible = false
 		shape_node.set_deferred("disabled", true)
+		if tranca_forma != null:
+			tranca_forma.set_deferred("disabled", true)
 		remove_from_group("village")
 		Fx.play("estrondo", -6.0)
 		Fx.burst(global_position + Vector3(0, 1.0, 0), Color(0.55, 0.42, 0.3), 16 if not portao else 30, 5.0, 0.15, 0.6)
@@ -227,3 +278,4 @@ func aplicar_vida(h: float) -> void:
 	if visual.visible != de_pe:
 		visual.visible = de_pe
 		shape_node.set_deferred("disabled", not de_pe)
+		_atualizar_trancas()
