@@ -42,6 +42,7 @@ func do_alto(alvo: Vector3, altura: float, recuo: float) -> void:
 	main.camera.global_position = alvo + Vector3(0, altura, recuo)
 	main.camera.look_at(alvo)
 	main.camera.far = 2000.0
+	main.camera.near = 2.0
 	await espera(0.6)
 
 
@@ -64,8 +65,10 @@ func _run() -> void:
 	main.sun.shadow_enabled = false
 	main.nevoa_parede.visible = false
 	main.nevoa_tampa.visible = false
-	await do_alto(Vector3.ZERO, 430.0, 260.0)
+	main.env.fog_enabled = false
+	await do_alto(Vector3.ZERO, 560.0, 40.0)
 	await foto("mapa_01_visao_geral")
+	main.env.fog_enabled = true
 	await do_alto(Vector3(0, 0, 10), 70.0, 55.0)
 	await foto("mapa_02_vila_e_trilhas")
 	main.set_process(true)

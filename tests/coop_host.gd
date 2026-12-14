@@ -64,6 +64,11 @@ func _run() -> void:
 	check(await ate(func(): return c.oficio == "batedor", 20.0), "convidado escolhe o ofício pelo menu que o anfitrião abriu")
 	check(await ate(func(): return Util_dist(c.alvo_pos, c.spawn_point) > 1.5, 20.0), "posição do convidado chega ao anfitrião")
 	main.dar_ponto_talento()
+	# produtora do grupo: o convidado vê a Serraria e o estoque que ela rende
+	main.bell.level = 2
+	Game.add("madeira", 60)
+	Game.add("pedra", 8)
+	check(main.try_build("serraria", Vector3(-24, 0, -8), Vector3.FORWARD), "anfitrião ergue uma Serraria")
 	main._material_do_chefe("carapacu")
 	Game.add("madeira", 20)
 	Game.add("sal", 10)

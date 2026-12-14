@@ -115,7 +115,7 @@ func _ready() -> void:
 	raiz.add_child(minimapa)
 
 	help = _label(15, raiz)
-	help.text = "WASD mover  ·  Espaço ou clique: atacar (segure: golpe carregado)  ·  Shift: rolar  ·  Q: habilidade  ·  E: falar e interagir\nF: montar  ·  1-4: emotes  ·  V: marcar no mapa  ·  L: bestiário  ·  Esc: pausa\nB: muro (%s)  ·  T: torre-brasa (%s)  ·  G: armadilha (%s, só Armadilheiro)" % [Game.cost_text("muro"), Game.cost_text("torre"), Game.cost_text("armadilha")]
+	help.text = "WASD mover  ·  Espaço ou clique: atacar (segure: golpe carregado)  ·  Shift: rolar  ·  Q: habilidade  ·  E: falar e interagir\nF: montar  ·  1-4: emotes  ·  V: marcar no mapa  ·  L: bestiário  ·  Esc: pausa\nB: muro (%s)  ·  T: torre-brasa (%s)  ·  G: armadilha (%s, só Armadilheiro)\nZ: serraria (%s, Sino nível 2)  ·  X: pedreira (%s, Sino nível 3)" % [Game.cost_text("muro"), Game.cost_text("torre"), Game.cost_text("armadilha"), Game.cost_text("serraria"), Game.cost_text("pedreira")]
 	help.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 16)
 	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	help.grow_horizontal = Control.GROW_DIRECTION_BOTH

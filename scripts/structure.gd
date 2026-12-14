@@ -1,4 +1,5 @@
-## Construções da vila: muro (bloqueia) e torre-brasa (atira nos Enfumados).
+## Construções da vila: muro (bloqueia), torre-brasa (atira nos Enfumados) e as produtoras
+## (Serraria e Pedreira), que rendem madeira ou pedra sozinhas para o estoque de todos.
 extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")
@@ -28,6 +29,8 @@ var extinguished_left := 0.0
 var flame: MeshInstance3D
 var flame_light: OmniLight3D
 var spikes: Node3D
+## Produtoras: segundos até a próxima leva.
+var prod_t := 0.0
 
 
 func _ready() -> void:
@@ -36,7 +39,9 @@ func _ready() -> void:
 		return
 	add_to_group("village")
 	add_to_group("structures")
-	if kind == "muro":
+	if Game.PRODUTORAS.has(kind):
+		_montar_produtora()
+	elif kind == "muro":
 		base_color = Color(0.52, 0.37, 0.22)
 		# paliçada de troncos com pontas
 		for i in 2:
@@ -68,6 +73,48 @@ func _ready() -> void:
 	health = max_health
 	scale = Vector3(0.2, 0.2, 0.2)
 	create_tween().tween_property(self, "scale", Vector3.ONE, 0.2)
+
+
+## Serraria (bancada, toras e tábuas) ou Pedreira (mó, pedras e picareta), com uma placa.
+func _montar_produtora() -> void:
+	var pd: Dictionary = Game.PRODUTORAS[kind]
+	max_health = 260.0
+	prod_t = float(pd["intervalo"])
+	# chão de terra batida embaixo
+	Util.mesh(self, Util.cyl(2.6, 2.6, 0.03, 20), Color(0.45, 0.35, 0.25), Vector3(0, 0.02, 0))
+	if kind == "serraria":
+		base_color = Color(0.55, 0.4, 0.25)
+		var banca := Modelos.add(self, "sobrevivencia/workbench", 5.0)
+		body_mesh = Modelos.malha(banca)
+		Modelos.add(self, "sobrevivencia/tree-log", 4.6, Vector3(-1.7, 0, 0.9), 0.4)
+		Modelos.add(self, "sobrevivencia/resource-planks", 4.4, Vector3(1.6, 0, 0.8), 1.2)
+		Modelos.add(self, "sobrevivencia/resource-wood", 4.0, Vector3(1.3, 0, -1.2))
+		Modelos.add(self, "sobrevivencia/tool-axe", 3.6, Vector3(0.2, 1.4, 0.0), 0.6)
+	else:
+		base_color = Color(0.55, 0.55, 0.58)
+		var mo := Modelos.add(self, "sobrevivencia/workbench-grind", 5.0)
+		body_mesh = Modelos.malha(mo)
+		Modelos.add(self, "sobrevivencia/resource-stone-large", 4.6, Vector3(-1.7, 0, 0.9), 0.4)
+		Modelos.add(self, "sobrevivencia/resource-stone", 4.4, Vector3(1.6, 0, 0.8), 1.2)
+		Modelos.add(self, "sobrevivencia/rock-b", 3.8, Vector3(1.4, 0, -1.3))
+		Modelos.add(self, "sobrevivencia/tool-pickaxe", 3.6, Vector3(0.2, 1.4, 0.0), 0.6)
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(3.0, 2.0, 2.4)
+	Util.collider(self, shape, Vector3(0, 1.0, 0))
+	hit_radius = 1.5
+	Util.sign_label(self, "%s  ·  +%d %s" % [pd["nome"], int(pd["qtd"]), pd["recurso"]], Vector3(0, 3.6, 0))
+
+
+func _produzir(delta: float) -> void:
+	if main == null or main.state != "playing" or main.preparo:
+		return
+	prod_t -= delta
+	if prod_t > 0.0:
+		return
+	var pd: Dictionary = Game.PRODUTORAS[kind]
+	prod_t = float(pd["intervalo"])
+	Game.add(String(pd["recurso"]), int(pd["qtd"]))
+	Fx.float_text(global_position + Vector3(0, 3.0, 0), "+%d %s" % [int(pd["qtd"]), pd["recurso"]], Color(0.85, 0.65, 0.4) if kind == "serraria" else Color(0.8, 0.82, 0.88))
 
 
 ## Armadilha de espinhos: não bloqueia nem é alvo; fere e atordoa quem pisa. Tem poucos usos.
@@ -112,6 +159,9 @@ func _trap_process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if kind == "armadilha":
 		_trap_process(delta)
+		return
+	if Game.PRODUTORAS.has(kind):
+		_produzir(delta)
 		return
 	if kind != "torre":
 		return

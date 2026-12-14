@@ -58,8 +58,8 @@ Uma temporada tem 20 noites (cerca de 50 minutos). Cada colosso sobe numa noite 
 | Noite | Colosso | Como vencer | Recompensa |
 | --- | --- | --- | --- |
 | 4 | Carapaçu | Quebrar a concha (absorve 75% do dano) para expor a carne | Fragmento + Armadura de Carapaça |
-| 8 | Mãe-Lodo | Usar fogo (torres, pulso do sino, Martelo-Brasa) para ela não se dividir; evitar a lama | Fragmento + resina (torres +50%) |
-| 12 | O Tecelão de Cinza | Cortar os 3 fios-âncora na borda antes de atacar | Fragmento + gancho (avanço com Shift) |
+| 8 | O Tecelão de Cinza | Cortar os 3 fios-âncora na borda antes de atacar | Fragmento + gancho (avanço com Shift) |
+| 12 | Mãe-Lodo | Usar fogo (torres, pulso do sino, Martelo-Brasa) para ela não se dividir; evitar a lama | Fragmento + resina (torres +50%) |
 | 16 | Arauto de Ferrugem | O sino dele inverte os controles; afinar no Sino-Brasa (E) o deixa vulnerável | Último fragmento: o sino é reforjado |
 | 20 | O Silêncio | Apaga as luzes e o som; tocar o sino reforjado 4 vezes (E) para poder feri-lo | Fim da temporada |
 
@@ -107,6 +107,34 @@ A névoa também sobe um pouco a cada noite.
   - O Silêncio é um dragão escuro envolto em sombra.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
+
+## Protótipo 0.42: balanceamento e progressão
+
+A temporada agora avança em fases, e cada colosso abre a próxima.
+
+| Quando | O que abre |
+| --- | --- |
+| Dias 1 a 4 | Só armas comuns (dano 20 a 38). Geleira e Campo de Cinzas ferem demais para explorar. |
+| Depois do 1º colosso (Carapaçu, noite 4) | Forja do Ivo nível 2 (armas raras, dano 44 a 48) e curtume da Nena nível 2. As escamas do Carapaçu viram o Traje de Geada e abrem a Geleira. |
+| Depois do 2º colosso (Tecelão, noite 8) | Os fios do Tecelão viram o Traje de Brasa e abrem o Campo de Cinzas. Tear da Nena nível 3. |
+| Depois do 3º colosso (Mãe-Lodo, noite 12) | Forja do Ivo nível 3: as lendárias (dano 54 a 64). |
+
+- **Armas comuns mais fracas.** Machado de Pedra 28, Lança de Sal 34 e Martelo-Brasa 38, abaixo das raras.
+- **Relíquias.** Os colossos deixam a relíquia da lendária. Antes da forja nível 3 ela fica guardada com o Ivo, e na forja nível 3 ele a forja de graça.
+- **Ordem dos colossos.** O Tecelão passou para a noite 8 e a Mãe-Lodo para a noite 12, para o calor abrir no meio da temporada.
+- **Frio e calor.** Sem o traje, tiram 6 de vida por segundo na borda do bioma e até 14 no meio, e ninguém se cura lá dentro.
+- **Noites mais duras.** Os Enfumados ganham +5% de vida e de dano por noite (+95% na noite 20). Isso soma com a dificuldade escolhida.
+- No Modo Sem Fim tudo já fica liberado.
+
+## Protótipo 0.41: Serraria e Pedreira
+
+- **Duas plantas que produzem sozinhas.** Ficam trancadas até o Sino-Brasa subir de nível e custam caro no próprio recurso que produzem.
+  - **Serraria** (Z): custa 60 de madeira e 8 de pedra, libera no Sino nível 2 e rende 3 de madeira a cada 25 s.
+  - **Pedreira** (X): custa 60 de pedra e 12 de madeira, libera no Sino nível 3 e rende 3 de pedra a cada 25 s.
+  - Cada vila pode ter até 2 de cada.
+- Produzem durante o dia e a noite da partida, mas não no hub de preparação. Cada entrega aparece como número flutuante (+3 madeira, +3 pedra).
+- O menu do Sino avisa qual planta o próximo nível libera, e o aviso de melhoria diz "Planta liberada".
+- No coop só o anfitrião produz, e o estoque é o da vila, igual para todos.
 
 ## Protótipo 0.40: arte da interface
 
@@ -187,7 +215,7 @@ A névoa também sobe um pouco a cada noite.
 
 - Depois de calar o Silêncio, um menu oferece **Seguir no Modo Sem Fim** ou começar uma nova temporada.
 - No Sem Fim as noites continuam depois da 20. A cada noite os inimigos têm **+12% de vida e +6% de dano**, e as ondas crescem.
-- A cada 3 noites (23, 26, 29…) sobe um colosso, em rodízio: Carapaçu, Mãe-do-Lodo, Tecelão e Arauto. Cada um derrubado dá brasa, 1 ponto de talento e uma nova votação de bênção.
+- A cada 3 noites (23, 26, 29…) sobe um colosso, em rodízio: Carapaçu, Tecelão, Mãe-Lodo e Arauto. Cada um derrubado dá brasa, 1 ponto de talento e uma nova votação de bênção.
 - Quando o Sino-Brasa se apaga, você leva mais Memórias (2 por noite depois da 20 e 5 por colosso) e a conta guarda o **recorde** de noites. O recorde aparece na próxima vitória.
 - O progresso no Sem Fim é salvo junto com a temporada. No coop, o anfitrião decide seguir, e o grupo todo continua junto.
 
