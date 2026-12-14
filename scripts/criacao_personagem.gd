@@ -15,6 +15,7 @@ var titulo: Label
 var nome_edit: LineEdit
 var sexo_botoes := {}
 var cabelo_label: Label
+var barba_label: Label
 var cor_botoes := {}
 var pele_botoes := {}
 var classe_label: Label
@@ -79,6 +80,8 @@ func _ready() -> void:
 	# cabelo
 	_rotulo("CABELO")
 	cabelo_label = _seletor(_girar_cabelo)
+	_rotulo("BARBA")
+	barba_label = _seletor(_girar_barba)
 	_rotulo("COR DO CABELO")
 	_amostras(VJ.CORES_CABELO, "cor", cor_botoes)
 	_rotulo("COR DA PELE")
@@ -240,6 +243,12 @@ func _girar_cabelo(passo: int) -> void:
 	_mudar("cabelo", ids[(i + passo + ids.size()) % ids.size()])
 
 
+func _girar_barba(passo: int) -> void:
+	var ids: Array = VJ.BARBAS.keys()
+	var i := ids.find(String(escolha.get("barba", "")))
+	_mudar("barba", ids[(i + passo + ids.size()) % ids.size()])
+
+
 ## Clique num dos ofícios lado a lado atrás do personagem escolhe a classe.
 func _unhandled_input(ev: InputEvent) -> void:
 	if not visible or not (ev is InputEventMouseButton) or not ev.pressed or ev.button_index != MOUSE_BUTTON_LEFT:
@@ -285,6 +294,7 @@ func _aplicar() -> void:
 	for c in pele_botoes:
 		pele_botoes[c].set_pressed_no_signal(c == escolha["pele"])
 	cabelo_label.text = String(VJ.CABELOS[escolha["cabelo"]]["nome"])
+	barba_label.text = String(VJ.BARBAS[escolha["barba"]]["nome"])
 	var of: Dictionary = Game.OFICIOS[oficio]
 	classe_label.text = String(of["nome"])
 	classe_label.add_theme_color_override("font_color", Color(of["cor"]).lerp(Color.WHITE, 0.35))
