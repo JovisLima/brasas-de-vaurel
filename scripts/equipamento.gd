@@ -6,6 +6,17 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
+const MaoFechada = preload("res://scripts/mao_fechada.gd")
+## Pegada nas mãos com dedos (ver _punho_na_palma): onde o cabo passa, entre o pulso (0) e o nó do dedo médio (1);
+## quanto entra para o lado da palma (fração do comprimento da palma); quanto o cabo se inclina para o pulso.
+const PEGADA_AO_LONGO := 0.92
+const PEGADA_FUNDO := 0.22
+const PEGADA_INCLINA := 0.3
+## Botas na pele: altura do pé da bota (fração da altura da peça) e folga sobre o sapato do corpo (largura, -, comprimento).
+const BOTA_SOLA := 0.35
+const BOTA_FOLGA := Vector3(1.22, 0, 1.34)
+## A bota vai um pouco para trás (m): o calcanhar do sapato do corpo é mais saliente que o bico.
+const BOTA_ATRAS := 0.008
 ## Capa cosmética do Tripo: tamanho nas costas (largura, comprimento, fundo) e onde o fecho fica no peito.
 const CAPA_TAM := Vector3(0.66, 1.2, 0.0)
 const CAPA_FECHO := Vector3(0, 0.34, -0.1)
@@ -96,16 +107,59 @@ static func punho(modelo: Node3D) -> Node3D:
 		var ba := mao.get_parent() as BoneAttachment3D
 		var sk := ba.get_parent() as Skeleton3D if ba != null else null
 		if sk != null and String(ba.bone_name) != "RightHand":
-			# Tripo: os eixos do osso da mão são outros. Monta o punho no espaço do modelo (olha para +Z no
-			# arquivo): cabo para cima e um pouco à frente, fio para a frente, e passa para o espaço do osso.
-			var i := sk.find_bone(ba.bone_name)
-			var rest := Transform3D(_giro_esqueleto(modelo, sk), Vector3.ZERO) * sk.get_bone_global_rest(i)
-			var cima := Vector3(0, 0.95, 0.3).normalized()
-			var fio := Vector3(0, 0.3, -0.95).normalized()  # -X do punho aponta para a frente
-			var desejo := Basis(fio, cima, fio.cross(cima))
-			p.transform = Transform3D(rest.basis.orthonormalized().inverse() * desejo, Vector3(0, 0.08, 0.02))
+			var feito := _punho_na_palma(modelo, sk, String(ba.bone_name))
+			if feito != Transform3D():
+				p.transform = feito
+			else:
+				# Tripo sem dedos: os eixos do osso da mão são outros. Monta o punho no espaço do modelo (olha para
+				# +Z no arquivo): cabo para cima e um pouco à frente, fio para a frente, e passa para o espaço do osso.
+				var i := sk.find_bone(ba.bone_name)
+				var rest := Transform3D(_giro_esqueleto(modelo, sk), Vector3.ZERO) * sk.get_bone_global_rest(i)
+				var cima := Vector3(0, 0.95, 0.3).normalized()
+				var fio := Vector3(0, 0.3, -0.95).normalized()  # -X do punho aponta para a frente
+				var desejo := Basis(fio, cima, fio.cross(cima))
+				p.transform = Transform3D(rest.basis.orthonormalized().inverse() * desejo, Vector3(0, 0.08, 0.02))
+			MaoFechada.prender(sk)
 		mao.add_child(p)
 	return p
+
+
+## Punho dentro da mão fechada, pelos ossos dos dedos (corpos com mão de dedos, como os do Meshy): o cabo passa
+## pela palma, logo abaixo dos nós dos dedos, de través (do mindinho para o indicador, a lâmina sai do lado do
+## polegar), um pouco inclinado para o pulso como numa pegada de verdade; o fio fica para o lado dos nós.
+## Devolve Transform3D() se o esqueleto não tem os ossos dos dedos.
+static func _punho_na_palma(modelo: Node3D, sk: Skeleton3D, osso_mao: String) -> Transform3D:
+	var pre := osso_mao.trim_suffix("RightHand")
+	var ids := {}
+	for o in ["RightHand", "RightHandMiddle1", "RightHandIndex1", "RightHandPinky1", "Hips"]:
+		var i := sk.find_bone(pre + o)
+		if i < 0:
+			return Transform3D()
+		ids[o] = i
+	var em := func(o: String) -> Vector3: return sk.get_bone_global_rest(ids[o]).origin
+	var mao: Vector3 = em.call("RightHand")
+	var meio: Vector3 = em.call("RightHandMiddle1")
+	var dedos: Vector3 = (meio - mao).normalized()
+	var palma := MaoFechada.palma(sk, pre, "Right")
+	# cabo: do mindinho para o indicador, de través na mão, puxado um pouco para o pulso
+	var cabo: Vector3 = (em.call("RightHandIndex1") as Vector3) - (em.call("RightHandPinky1") as Vector3)
+	cabo = (cabo - dedos * cabo.dot(dedos)).normalized()
+	cabo = (cabo - dedos * PEGADA_INCLINA).normalized()
+	var fio := (dedos - cabo * dedos.dot(cabo)).normalized()
+	# o corpo por código (corpo.gd) põe o fio da arma no -X do punho: aqui o -X fica para o lado do pulso,
+	# e assim a mão parada segura a arma em pé sem torcer o pulso
+	var x := fio
+	var desejo := Basis(x, cabo, x.cross(cabo))
+	var palmo := (meio - mao).length()
+	var centro := mao.lerp(meio, PEGADA_AO_LONGO) + palma * palmo * PEGADA_FUNDO
+	var esc := modelo.scale.x
+	var n: Node = sk
+	while n != null and n != modelo:
+		if n is Node3D:
+			esc *= (n as Node3D).scale.x
+		n = n.get_parent()
+	var r := sk.get_bone_global_rest(ids["RightHand"]).basis.orthonormalized().inverse()
+	return Transform3D(r * desejo, r * (centro - mao) * esc)
 
 
 static func limpar(n: Node) -> void:
@@ -209,6 +263,7 @@ const BRILHO_TRIPO := {
 ## Monta a arma `id` dentro de `p` (uma empunhadura de `punho()`).
 static func arma(p: Node3D, id: String) -> void:
 	limpar(p)
+	MaoFechada.segurar(p, id != "maos" and id != "")
 	if id == "maos":
 		return
 	var raridade: String = Game.WEAPONS[id].get("raridade", "comum") if Game.WEAPONS.has(id) else "comum"
@@ -226,7 +281,7 @@ static func arma(p: Node3D, id: String) -> void:
 				mat.emission_enabled = true
 				mat.emission = Color.WHITE
 				mat.emission_texture = mat.albedo_texture
-				mat.emission_energy_multiplier = 0.12
+				mat.emission_energy_multiplier = 0.05
 		if BRILHO_TRIPO.has(id):
 			var cor: Color = BRILHO_TRIPO[id]
 			# a cabeça da arma fica no último quarto do comprimento
@@ -452,7 +507,8 @@ const KIT_PADRAO := {
 	"ombreira": {"de": "LeftArm", "ate": "LeftForeArm", "t": 0.0, "pos": Vector3(0.04, 0.07, 0.0), "tam": 0.38, "par": true},
 	"luva": {"de": "LeftHand", "ate": "LeftHandMiddle1", "t": 1.3, "pos": Vector3(-0.03, 0, 0), "tam": 0.44, "alinhar": true, "par": true, "trocar": true,
 		"dedos": Vector3(0, -0.71, 0.7), "palma": Vector3(0, -0.7, -0.71)},
-	"bota": {"de": "LeftFoot", "ate": "LeftFoot", "t": 0.0, "pos": Vector3(0, 0.06, 0.05), "tam": 0.38, "giro": Vector3(0, 180, 0), "par": true},
+	"bota": {"de": "LeftFoot", "ate": "LeftFoot", "t": 0.0, "pos": Vector3(0, 0.06, 0.05), "tam": 0.38, "giro": Vector3(0, 180, 0), "par": true,
+		"giro_pele": Vector3.ZERO},
 }
 ## Trocas por armadura (só o que muda em relação ao KIT_PADRAO). Cada kit traz a luva numa pose:
 ## "dedos" e "palma" dizem para onde apontam no arquivo, e a luva é girada para ficar de dedos para baixo
@@ -663,7 +719,9 @@ static func _encaixe(nome: String, dd: Dictionary, m: Mesh, d: Dictionary, osso:
 	var p1: Vector3 = osso.call(String(dd["ate"]))
 	if dd.get("alinhar", false) and (p1 - p0).length() > 0.001:
 		base = Basis(Quaternion(Vector3.UP, (p0 - p1).normalized()))
-	var gi: Vector3 = dd.get("giro", Vector3.ZERO)
+	# "giro_pele": giro próprio do encaixe na pele (as botas do kit já vêm de bico para a frente do corpo do
+	# Meshy; o giro de 180° do encaixe por ossos deixava o bico para trás)
+	var gi: Vector3 = dd.get("giro_pele", dd.get("giro", Vector3.ZERO))
 	base = base * Basis.from_euler(gi * PI / 180.0)
 	if dd.has("dedos"):
 		var f := (dd["dedos"] as Vector3).normalized()
@@ -721,8 +779,25 @@ static func _encaixe(nome: String, dd: Dictionary, m: Mesh, d: Dictionary, osso:
 		"bota":
 			var pe: Vector3 = osso.call("LeftFoot")
 			var r := ArmaduraPele.caixa(d, ArmaduraPele.regiao(d, ["LeftFoot", "LeftToeBase", "LeftToe_End", "LeftLeg"]), func(p): return p.y < pe.y + 0.1)
-			esc = maxf(r.size.x * 1.14 / q.size.x, r.size.z * 1.08 / q.size.z)
-			centro = Vector3(r.get_center().x, r.position.y - 0.004 - esc * (q.position.y - qc.y), r.get_center().z)
+			# mede só a parte de baixo da bota (o pé, sem o cano): o cano fica atrás e deixava o sapato do corpo
+			# aparecer no bico e no calcanhar
+			var sola := AABB()
+			var tem := false
+			for sf in m.get_surface_count():
+				for v in (m.surface_get_arrays(sf)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+					var w := base * v
+					if w.y > q.position.y + q.size.y * BOTA_SOLA:
+						continue
+					if not tem:
+						sola = AABB(w, Vector3.ZERO)
+						tem = true
+					else:
+						sola = sola.expand(w)
+			if not tem:
+				sola = q
+			esc = maxf(r.size.x * BOTA_FOLGA.x / sola.size.x, r.size.z * BOTA_FOLGA.z / sola.size.z)
+			var desvio := (qc - sola.get_center()) * esc
+			centro = Vector3(r.get_center().x + desvio.x, r.position.y - 0.004 - esc * (q.position.y - qc.y), r.get_center().z + desvio.z - BOTA_ATRAS)
 	return Transform3D(base.scaled_local(Vector3.ONE * esc), centro - base.scaled_local(Vector3.ONE * esc) * (base.inverse() * qc))
 
 

@@ -66,6 +66,16 @@ var _estamina_pausa := 0.0
 ## Depois de esgotar, só volta a correr com 25% de estamina.
 var _esgotado := false
 const ROLL_TIME := 0.32
+## Salto do Andarilho: 7 m para a frente num arco (antes era um teletransporte).
+const SALTO_DUR := 0.6
+const SALTO_ALTURA := 1.4
+var _salto_t := 0.0
+var _salto_de := Vector3.ZERO
+var _salto_para := Vector3.ZERO
+## Movimentos com clipe próprio, contados para o coop ("salto:<n>", "topo:<n>", "queda:<n>").
+var _mov_nome := ""
+var _mov_n := 0
+var _rede_mov := ""
 const ROLL_CD := 0.9
 const ROLL_SPEED := 2.6
 ## Golpe carregado: segure o ataque; ao soltar depois de CARGA_MIN segundos sai um golpe largo e forte.
@@ -340,7 +350,8 @@ func _realcar_modelo() -> void:
 	var cor_x: Color = Game.OFICIOS[oficio]["cor"] if Game.OFICIOS.has(oficio) else Color(1, 0.6, 0.25)
 	cor_x.a = 0.42
 	# o rosto do personagem criado tem mais detalhe: contorno grosso aparece dentro dos olhos
-	Util.realcar(modelo, Color(0.05, 0.03, 0.03), 0.006 if modelo.has_meta("personagem") else 0.018, cor_x)
+	# sem contorno escuro (estilo pictórico); só a silhueta quando algo tampa o personagem
+	Util.realcar(modelo, Color(0, 0, 0, 0), 0.0, cor_x)
 
 
 ## O personagem é do Tripo (textura própria, sem troca de pele).
@@ -513,20 +524,29 @@ func _physics_process(delta: float) -> void:
 		corpo.montado = montado
 		corpo.carga = clampf((carga - 0.2) / (CARGA_MIN - 0.2), 0.0, 1.0) if carga > 0.0 else 0.0
 	_cambalhota(delta)
+	var subia := escalando
 	if mist_left > 0.0:
 		# Andarilho: corre sobre a névoa, sem cair
 		mist_left -= delta
 		velocity.y = (main.altura(global_position) + 0.05 - global_position.y) * 10.0
 		if mist_left <= 0.0 and is_instance_valid(mist_trail):
 			mist_trail.emitting = false
+	elif _salto_t > 0.0:
+		pass
 	elif _escalar(dir, delta):
 		pass
 	elif is_on_floor():
 		velocity.y = -0.5
 	else:
 		velocity.y -= GRAVITY * delta
-	move_and_slide()
+	if _salto_t > 0.0:
+		_no_salto(delta)
+	else:
+		move_and_slide()
 	_tempo_estamina(delta)
+	if subia and not escalando:
+		# parou de subir: ainda encostado na rocha = soltou (cai); senão chegou no alto
+		_mov("queda" if is_on_wall() or _esgotado else "topo")
 	if corpo != null:
 		corpo.escalando = escalando
 	_passos()
@@ -704,6 +724,10 @@ func _anim_da_rede() -> void:
 	elif partes[0] == "rola" and anim_rede != _rede_rola:
 		_rede_rola = anim_rede
 		_comecar_cambalhota()
+	elif partes[0] in ["salto", "topo", "queda"] and anim_rede != _rede_mov:
+		_rede_mov = anim_rede
+		_tocar_mov(partes[0])
+	corpo.escalando = anim_rede == "climbing_up_wall"
 
 
 func anim_atual() -> String:
@@ -712,6 +736,8 @@ func anim_atual() -> String:
 			return "rola:%d" % _rola_n
 		if corpo.em_golpe():
 			return "golpe:%s:%d" % [corpo.golpe, corpo.golpe_n]
+		if corpo.em_movimento() and _mov_nome != "":
+			return "%s:%d" % [_mov_nome, _mov_n]
 	var ap := modelo.get_node_or_null("Anim") as AnimationPlayer
 	return String(ap.current_animation) if ap != null and ap.current_animation != "" else "idle"
 
@@ -1598,14 +1624,48 @@ func efeito_q2() -> void:
 					e.mark(4.0)
 
 
-## Andarilho: salta 7 m para a frente (para onde estiver olhando).
+## Andarilho: salta 7 m para a frente (para onde estiver olhando), num arco de SALTO_DUR segundos com a
+## animação de correr e pular.
 func _saltar() -> void:
 	var destino := global_position + facing * 7.0
 	destino.y = main.altura(destino) + 0.3
 	Fx.burst(global_position + Vector3(0, 0.5, 0), Color(0.6, 0.75, 1.0), 14, 3.0, 0.1, 0.4)
-	global_position = destino
+	_salto_de = global_position
+	_salto_para = destino
+	_salto_t = SALTO_DUR
 	velocity = Vector3.ZERO
-	Fx.burst(global_position + Vector3(0, 0.5, 0), Color(0.6, 0.75, 1.0), 14, 3.0, 0.1, 0.4)
+	_mov("salto")
+
+
+func _no_salto(delta: float) -> void:
+	_salto_t = maxf(0.0, _salto_t - delta)
+	var f := 1.0 - _salto_t / SALTO_DUR
+	var p := _salto_de.lerp(_salto_para, f)
+	p.y += sin(f * PI) * SALTO_ALTURA
+	global_position = p
+	velocity = Vector3.ZERO
+	if _salto_t <= 0.0:
+		Fx.burst(global_position + Vector3(0, 0.5, 0), Color(0.6, 0.75, 1.0), 14, 3.0, 0.1, 0.4)
+		Fx.smoke(global_position + Vector3(0, 0.2, 0), 0.5)
+
+
+## Movimento com clipe próprio: toca no corpo e vai para os outros jogadores pela animação.
+func _mov(nome: String) -> void:
+	_mov_nome = nome
+	_mov_n += 1
+	_tocar_mov(nome)
+
+
+func _tocar_mov(nome: String) -> void:
+	if corpo == null:
+		return
+	match nome:
+		"salto":
+			corpo.movimento(corpo.CLIPE_SALTO)
+		"topo":
+			corpo.movimento(corpo.CLIPE_TOPO)
+		"queda":
+			corpo.movimento(corpo.CLIPE_QUEDA)
 
 
 func take_damage(amount: float, from: Node3D = null) -> void:

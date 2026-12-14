@@ -26,17 +26,18 @@ const LONGE := 320.0
 ## Por bioma: [cor da pedra/terra, quanto é calçamento (0 = terra batida, 1 = pedras),
 ## tábuas (passarela de madeira do Charco), rachaduras (crosta de sal / gelo)].
 const BIOMAS := {
-	"vila": [Color(0.6, 0.58, 0.54), 1.0, 0.0, 0.0],
-	# trilha de terra batida nas terras verdes (pedido de 12/12): sem calçamento e sem meio-fio
-	"campina": [Color(0.55, 0.45, 0.33), 0.0, 0.0, 0.0],
-	"pedreira": [Color(0.56, 0.55, 0.53), 1.0, 0.0, 0.0],
-	"canion": [Color(0.68, 0.55, 0.45), 0.85, 0.0, 0.0],
-	"cinzas": [Color(0.34, 0.32, 0.32), 1.0, 0.0, 0.0],
+	# Caminho natural (pedido de 14/12, com a foto de referência): terra escura com lajes soltas no meio,
+	# o mato entrando pela beira; a cor e o tanto de laje mudam de bioma para bioma.
+	"vila": [Color(0.42, 0.37, 0.31), 0.6, 0.0, 0.0],
+	"campina": [Color(0.4, 0.31, 0.22), 0.35, 0.0, 0.0],
+	"pedreira": [Color(0.45, 0.42, 0.38), 0.55, 0.0, 0.0],
+	"canion": [Color(0.55, 0.4, 0.3), 0.4, 0.0, 0.0],
+	"cinzas": [Color(0.27, 0.25, 0.25), 0.5, 0.0, 0.0],
 	# estrada de gelo (pedido de 12/12): placas de gelo rachado azulado, sem pedras
-	"gelo": [Color(0.7, 0.84, 0.95), 0.0, 0.0, 1.0],
-	"salinas": [Color(0.86, 0.82, 0.74), 0.0, 0.0, 1.0],
-	"bosque": [Color(0.44, 0.37, 0.28), 0.0, 0.0, 0.0],
-	"charco": [Color(0.43, 0.36, 0.28), 0.0, 1.0, 0.0],
+	"gelo": [Color(0.62, 0.74, 0.84), 0.0, 0.0, 1.0],
+	"salinas": [Color(0.74, 0.69, 0.6), 0.15, 0.0, 1.0],
+	"bosque": [Color(0.31, 0.25, 0.18), 0.3, 0.0, 0.0],
+	"charco": [Color(0.33, 0.27, 0.2), 0.0, 1.0, 0.0],
 }
 
 var main

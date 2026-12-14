@@ -165,7 +165,7 @@ const LARGURA_TRILHA := 4.5
 const BIOMAS := {
 	"vila": {"chao": Color(0.33, 0.46, 0.26)},
 	"bosque": {"chao": Color(0.2, 0.37, 0.17), "densidade": 0.026,
-		"grandes": ["tripo/rec_arvore_b", "tripo/nat_carvalho_bosque", "tripo/nat_arvore_ambar", "tripo/nat_carvalho_bosque", "tripo/rec_rocha_musgo", "tripo/nat_arvore7"],
+		"grandes": ["tripo/rec_arvore_b", "tripo/nat_carvalho_bosque", "tripo/nat_arvore_ambar", "tripo/nat_pinheiro_pedreira", "tripo/rec_rocha_musgo", "tripo/nat_arvore7", "tripo/nat_arvore4"],
 		"miudos": ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_flores", "tripo/nat_cogumelos", "tripo/nat_tronco"]},
 	"pedreira": {"chao": Color(0.5, 0.47, 0.42), "densidade": 0.006,
 		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_veio_ferro", "tripo/rec_veio_ferro", "tripo/nat_pinheiro_pedreira", "tripo/nat_arvore4"],
@@ -174,9 +174,9 @@ const BIOMAS := {
 		"grandes": ["tripo/rec_sal_rosa", "tripo/rec_sal", "tripo/pai_rocha_salinas", "tripo/nat_arvore_sal", "tripo/nat_arvore3", "tripo/nat_rocha_areia", "tripo/nat_kr_areia"],
 		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_laje_sal", "tripo/nat_laje_sal", "tripo/nat_arbusto_sal"]},
 	"campina": {"chao": Color(0.42, 0.52, 0.29), "densidade": 0.004,
-		"grandes": ["tripo/nat_arvore_outono", "tripo/nat_arvore_campina", "tripo/nat_macieira", "tripo/rec_rocha_a", "tripo/nat_coluna", "tripo/nat_arvore7"],
+		"grandes": ["tripo/nat_arvore_outono", "tripo/nat_arvore_campina", "tripo/nat_macieira", "tripo/rec_rocha_a", "tripo/nat_coluna", "tripo/nat_arvore7", "tripo/nat_pinheiro_pedreira", "tripo/nat_zimbro_canion"],
 		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_grama", "tripo/nat_pedrinha", "tripo/nat_arbusto"]},
-	"canion": {"chao": Color(0.62, 0.42, 0.29), "densidade": 0.008, "tinta": Color(0.8, 0.52, 0.36, 0.35),
+	"canion": {"chao": Color(0.58, 0.45, 0.35), "densidade": 0.008, "tinta": Color(0.74, 0.58, 0.46, 0.3),
 		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_zimbro_canion", "tripo/nat_acacia_canion", "tripo/nat_rocha_areia", "tripo/nat_arvore5"],
 		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_cacto", "tripo/nat_cacto", "tripo/nat_cristais_pequenos", "tripo/nat_grama"]},
 	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.22, 0.19, 0.19, 0.55),
@@ -678,6 +678,15 @@ func _build_environment() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = DAY_SKY
+	# céu pintado (scripts/ceu.gdshader): degradê, nuvens em pincelada e estrelas; cores pela hora do dia
+	ceu_mat = ShaderMaterial.new()
+	ceu_mat.shader = load("res://scripts/ceu.gdshader")
+	var ceu_sky := Sky.new()
+	ceu_sky.sky_material = ceu_mat
+	ceu_sky.radiance_size = Sky.RADIANCE_SIZE_32
+	env.sky = ceu_sky
+	env.background_mode = Environment.BG_SKY
+	env.fog_sky_affect = 0.35
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.72, 0.74, 0.82)
 	env.ambient_light_energy = 0.35
@@ -703,7 +712,7 @@ func _build_environment() -> void:
 		env.ssao_radius = 1.4
 		env.ssao_intensity = 1.6
 		env.ssao_light_affect = 0.15
-		env.adjustment_saturation = 1.08
+		env.adjustment_saturation = 0.97
 		env.adjustment_contrast = 1.1
 		env.adjustment_color_correction = _correcao_de_cor()
 	var we := WorldEnvironment.new()
@@ -1356,14 +1365,16 @@ func _mat_veu_poco() -> StandardMaterial3D:
 	tex.fill_from = Vector2(0.5, 0.5)
 	tex.fill_to = Vector2(1.0, 0.5)
 	var g := Gradient.new()
-	g.set_color(0, Color(0.78, 0.8, 0.9, 0.75))
-	g.set_color(1, Color(0.78, 0.8, 0.9, 0.0))
-	g.add_point(0.55, Color(0.7, 0.72, 0.84, 0.35))
+	# névoa cinza-lilás e rala (antes branca e opaca: de cima virava um disco branco liso brilhando)
+	g.set_color(0, Color(0.56, 0.56, 0.64, 0.42))
+	g.set_color(1, Color(0.5, 0.5, 0.58, 0.0))
+	g.add_point(0.5, Color(0.52, 0.52, 0.6, 0.2))
 	tex.gradient = g
 	_veu_poco = StandardMaterial3D.new()
 	_veu_poco.albedo_texture = tex
+	# com luz: de noite escurece junto com o resto, em vez de brilhar
+	_veu_poco.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
 	_veu_poco.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_veu_poco.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_veu_poco.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	return _veu_poco
 
@@ -1449,7 +1460,7 @@ func _build_world() -> void:
 			add_child(sign_node)
 			sign_node.position = dir * (PLATEAU_RADIUS - 4.0) + lado * 3.4
 			Util.sign_label(sign_node, r["nome"], Vector3(0, 2.2, 0))
-			Util.mesh(sign_node, Util.box(Vector3(0.15, 1.6, 0.15)), Color(0.4, 0.28, 0.17), Vector3(0, 0.8, 0))
+			Tripo.peca(sign_node, "kit_estaca_placa", 1.8, Vector3.ZERO, Util.yaw_for(dir))  # estaca com placa (kit do Meshy)
 		# baú no lado de lá da região
 		var chest = ChestScript.new()
 		chest.loot = r["loot"]
@@ -1827,9 +1838,13 @@ func _decorate() -> void:
 				continue
 			var pos := Vector3(cos(a) * d, 0, sin(a) * d)
 			var pl = plateau_at(pos)
-			if pl == null or dist_trilha(pos) < 2.6 + rng.randf() * 1.4 or em_lago(pos, 0.6) or relevo.inclinacao(pos) > 0.35 or relevo.areia(pos) > 0.2:
+			var dtr := dist_trilha(pos)
+			if pl == null or dtr < 2.3 + rng.randf() * 0.6 or em_lago(pos, 0.6) or relevo.inclinacao(pos) > 0.35 or relevo.areia(pos) > 0.2:
 				continue
-			if rng.randf() > arte.densidade_miudos or rng.randf() > lerpf(1.0, _moita(pos), arte.agrupar_miudos):
+			# em manchas (14/12): densas nas moitas e na beira das trilhas, ralas no resto (antes ficava
+			# espalhado por igual, como carimbo)
+			var junta := maxf(smoothstep(0.35, 0.65, _moita(pos)), 1.0 - smoothstep(2.6, 6.5, dtr))
+			if rng.randf() > arte.densidade_miudos * 1.3 or rng.randf() > 0.08 + 0.92 * junta:
 				continue
 			var b: Dictionary = BIOMAS[pl["bioma"]]
 			if not b.has("miudos"):
@@ -3604,18 +3619,42 @@ func _update_lighting(delta: float) -> void:
 	env.background_color = env.background_color.lerp(Color(0.05, 0.04, 0.07) if na_fenda else tempo.ceu(NIGHT_SKY if is_night else h["ceu"]), k)
 	env.fog_density = lerpf(env.fog_density, 0.0025 * (1.0 if na_fenda else tempo.neblina() * float(h["nevoa"])), k)
 	env.fog_light_color = env.background_color
+	_pintar_ceu(n, na_fenda)
 	mist_mat.albedo_color = mist_mat.albedo_color.lerp(NIGHT_MIST if is_night else h["mar"], k)
 	# a névoa é uma maré: baixa de dia, sobe à noite, e cada noite sobe um pouco mais
 	var tide := MAR_Y + (minf(day, FINAL_NIGHT) * 0.2 if is_night else 0.0) + (1.5 if is_night else 0.0)
 	mist_node.position.y = lerpf(mist_node.position.y, tide, k)
 
 
-const SATURACAO_DIA := 1.06
+## Céu pintado: horizonte = cor da névoa (sem linha dura), alto mais fundo; nuvens somem na Fenda.
+var ceu_mat: ShaderMaterial
+var _nuvem_t := 0.0
+
+
+func _pintar_ceu(n: float, na_fenda: bool) -> void:
+	if ceu_mat == null:
+		return
+	var hor: Color = env.background_color
+	var topo := hor.darkened(0.28).lerp(Color(0.32, 0.46, 0.66), 0.35 * (1.0 - n))
+	if na_fenda:
+		topo = hor
+	ceu_mat.set_shader_parameter("cor_horizonte", hor)
+	ceu_mat.set_shader_parameter("cor_topo", topo)
+	ceu_mat.set_shader_parameter("noite", _noite_luz)
+	ceu_mat.set_shader_parameter("nuvens", 0.0 if na_fenda else 0.55)
+	ceu_mat.set_shader_parameter("cor_nuvem", hor.lightened(0.35).lerp(Color(1.0, 0.93, 0.84), 0.4))
+	ceu_mat.set_shader_parameter("sombra_nuvem", hor.darkened(0.12).lerp(Color(0.6, 0.58, 0.7), 0.4))
+	_nuvem_t += get_process_delta_time() * 0.004
+	ceu_mat.set_shader_parameter("tempo_nuvem", _nuvem_t)
+
+
+const SATURACAO_DIA := 0.97
 const SATURACAO_NOITE := 0.82
 ## Noite (com o brilho da noite em 100%): luar, luz ambiente e exposição. Antes 0,1 / 0,1 / 0,78:
-## escuro demais para ver o mapa.
-const LUAR := 0.42
-const AMBIENTE_NOITE := 0.34
+## escuro demais para ver o mapa. Depois 0,42 / 0,34: a luz ambiente quase igualava o luar e a sombra
+## da lua no personagem sumia; agora mais luar direto e menos ambiente (o total fica parecido).
+const LUAR := 0.62
+const AMBIENTE_NOITE := 0.24
 const EXPOSICAO_NOITE := 0.92
 
 
@@ -4603,16 +4642,14 @@ func _enfeitar_vila(nivel: int) -> void:
 		for i in 8:
 			var a := TAU * i / 8.0 + 0.2
 			var base := Vector3(cos(a), 0, sin(a)) * 10.0
-			Util.mesh(self, Util.cyl(0.06, 0.06, 2.6, 6), Color(0.45, 0.32, 0.2), base + Vector3(0, 1.3, 0))
-			var cor := Color(0.9, 0.45, 0.15) if i % 2 == 0 else Color(0.95, 0.85, 0.5)
-			var flag := Util.mesh(self, Util.box(Vector3(0.6, 0.4, 0.04)), cor, base + Vector3(0.3, 2.35, 0))
-			flag.rotation.y = -a
+			# estandartes do Tripo (antes eram um pau e uma placa lisa)
+			Tripo.peca(self, "pr_estandarte", 2.6, base, -a)
 	if nivel >= 3:
 		for i in 6:
 			var a := TAU * i / 6.0
 			var base := Vector3(cos(a), 0, sin(a)) * 12.5
-			Util.mesh(self, Util.cyl(0.08, 0.1, 1.8, 6), Color(0.3, 0.28, 0.26), base + Vector3(0, 0.9, 0))
-			Util.mesh(self, Util.box(Vector3(0.3, 0.35, 0.3)), Color(1.0, 0.7, 0.3), base + Vector3(0, 1.95, 0), 2.0)
+			# poste de madeira com lanterna pendurada (kit do Meshy), virado para o Sino
+			Tripo.peca(self, "kit_poste_lanterna", 2.5, base, -a - PI / 2.0)
 			var luz := OmniLight3D.new()
 			luz.light_color = Color(1.0, 0.7, 0.35)
 			luz.omni_range = 5.0
@@ -4627,9 +4664,7 @@ func _enfeitar_vila(nivel: int) -> void:
 			var lado := Vector3(-dir.z, 0, dir.x)
 			for s in [-1.0, 1.0]:
 				var base: Vector3 = dir * (MURO_RAIO - 2.5) + lado * 3.2 * s
-				Util.mesh(self, Util.cyl(0.08, 0.08, 4.0, 6), Color(0.4, 0.3, 0.2), base + Vector3(0, 2.0, 0))
-				var est := Util.mesh(self, Util.box(Vector3(0.9, 1.6, 0.05)), Color(0.75, 0.25, 0.12), base + Vector3(0, 2.9, 0))
-				est.rotation.y = Util.yaw_for(dir)
+				Tripo.peca(self, "pr_estandarte", 4.0, base, Util.yaw_for(dir))
 	if nivel >= 5:
 		var pos := Vector3(4.5, 0, -9.0)
 		Util.mesh(self, Util.cyl(1.0, 1.2, 0.8, 10), Color(0.5, 0.48, 0.45), pos + Vector3(0, 0.4, 0))

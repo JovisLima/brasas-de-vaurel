@@ -13,7 +13,11 @@ func _ready() -> void:
 	var kits := []
 	for f in DirAccess.get_files_at("res://assets/modelos/tripo/"):
 		if f.begins_with("kit_") and f.ends_with(".glb"):
-			kits.append(f.trim_prefix("kit_").trim_suffix(".glb"))
+			var id := f.trim_prefix("kit_").trim_suffix(".glb")
+			# só as armaduras (há kits de objetos com o mesmo prefixo); KITS=a,b assa só essas
+			var so := OS.get_environment("KITS").split(",", false)
+			if (Game.ARMORS.has(id) or Game.TRAJES.has(id)) and (so.is_empty() or id in so):
+				kits.append(id)
 	for sexo in VJ.SEXOS:
 		var corpo := String(VJ.SEXOS[sexo]["arquivo"])
 		for id in kits:

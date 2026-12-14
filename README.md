@@ -110,6 +110,27 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.74: esqueletos e animações feitos no Blender
+
+Os modelos do Tripo vinham sem esqueleto e eram animados por um shader. Agora 31 deles têm rig e
+animações de verdade, feitos no Blender pelos scripts de `tools/blender/`:
+
+- **Colossos**: o Carapaçu anda de lado com as oito patas e golpeia com as pinças; o Eco-de-Pedra
+  arranca e arremessa pedras e ruge antes da carga; a Sentinela e o Arauto badalam o sino com o
+  corpo todo; a Mãe-Lodo bamboleia e se divide; o Tecelão tece com os quatro braços e invoca; o
+  Silêncio flutua com o manto ondulando.
+- **Inimigos**: brutos, pavio, guardião, cuspidor, capitão, escória e urso andam, golpeiam do seu
+  jeito (marreta, soco, gancho, bote) e caem ao morrer. O Rastejante e o Escorpião de Sal-Gema
+  andam com as patas em onda; o Asa-Fuligem bate as asas e dá rasantes; o Vulto ondula como
+  fumaça; o Besouro-Raiz carrega o casco de raízes.
+- **Fauna e montaria**: carneiro, potro, javali, lhama, lobo e o Brasalisco trotam em pares
+  diagonais, pastam ou farejam parados, atacam (cabeçada, cuspe, mordida) e tombam de lado. Montado,
+  o Brasalisco respira quando o cavaleiro para e acelera a passada conforme a velocidade.
+- O jogo toca as animações do arquivo quando ele tem esqueleto (`inimigo_tripo.gd`): o golpe do
+  ataque cai no fim do preparo, e os corpos ficam caídos um instante antes de afundar.
+- Para refazer um modelo: com o Blender aberto, rode `construir.py` (os originais sem rig ficam fora
+  do repositório). `tests/fotos_rig.tscn` fotografa cada animação dentro do jogo.
+
 ## Protótipo 0.73: visual estilizado (menos "low-poly de cor lisa")
 
 `scripts/visual.gd` muda o visual com os mesmos modelos CC0, tudo feito em código:

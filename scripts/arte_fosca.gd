@@ -293,6 +293,46 @@ static func material_enfeite(m: StandardMaterial3D, caminho: String) -> Material
 	return s
 
 
+## Árvores e arbustos: [onde começa a copa (fração da altura), força do balanço, recorte da borda].
+## Os que não estão aqui e têm nome de árvore usam ARVORE_PADRAO.
+const VEGETACAO := {
+	"pinheiro": [0.12, 0.7, 0.7], "nat_pinheirinho_neve": [0.1, 0.5, 0.5], "zimbro": [0.3, 0.6, 0.9],
+	"acacia": [0.45, 0.8, 1.0], "salgueiro": [0.3, 1.2, 1.0], "mangue": [0.4, 0.8, 0.9],
+	"queimada": [0.2, 0.3, 0.0], "arvore_gelo": [0.3, 0.3, 0.3], "arvore1": [0.4, 0.8, 0.9],
+	"arbusto": [0.05, 0.45, 0.8], "nat_junco": [0.0, 1.4, 0.0], "nat_cacto": [1.0, 0.0, 0.0],
+}
+const ARVORE_PADRAO := [0.38, 1.0, 1.0]
+
+
+static func eh_vegetacao(nome: String) -> bool:
+	for k in ["arvore", "pinheiro", "carvalho", "salgueiro", "mangue", "macieira", "acacia", "zimbro", "arbusto", "junco"]:
+		if nome.contains(k):
+			return true
+	return false
+
+
+## Liga o vento, os tufos e o recorte da copa (fosco_corpo.gdshaderinc) num material de árvore/arbusto.
+static func vegetacao(m: Material, caminho: String, caixa: AABB) -> void:
+	if not (m is ShaderMaterial):
+		return
+	var nome := caminho.get_file().get_basename()
+	if not eh_vegetacao(nome):
+		return
+	var p: Array = ARVORE_PADRAO
+	for k in VEGETACAO:
+		if nome.contains(k):
+			p = VEGETACAO[k]
+			break
+	var s := m as ShaderMaterial
+	var alt := maxf(caixa.size.y, 0.01)
+	s.set_shader_parameter("arvore", 1.0)
+	s.set_shader_parameter("pe_y", caixa.position.y)
+	s.set_shader_parameter("topo", caixa.end.y)
+	s.set_shader_parameter("copa_de", caixa.position.y + alt * float(p[0]))
+	s.set_shader_parameter("vento", float(p[1]))
+	s.set_shader_parameter("recorte", float(p[2]))
+
+
 ## Põe o passe fosco por cima de um objeto solto (o StandardMaterial3D continua embaixo).
 static func camada(m: BaseMaterial3D, caminho: String) -> void:
 	if m == null or m.next_pass != null or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
