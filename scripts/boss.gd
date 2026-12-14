@@ -70,7 +70,8 @@ func _ready() -> void:
 				var a := TAU * i / 6.0
 				Util.mesh(visual, Util.cyl(0.8, 0.9, 0.1, 10), base_color.lightened(0.1), Vector3(cos(a) * 2.6, 0.05, sin(a) * 2.6))
 		"tecelao":
-			_spawn_anchors.call_deferred()
+			if not Rede.cliente():
+				_spawn_anchors.call_deferred()
 		"arauto":
 			# o sino desafinado que ele carrega
 			Util.mesh(visual, Util.cyl(0.5, 0.9, 1.0), Color(0.6, 0.4, 0.2), Vector3(1.9, 3.4, -0.6), 0.5)

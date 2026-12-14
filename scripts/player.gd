@@ -58,10 +58,21 @@ var dash_cd := 0.0
 var dash_left := 0.0
 ## Dia em que a Voz do Poço abençoou (vale até o amanhecer seguinte).
 var blessing_day := -1
+## Coop: personagem de outro jogador (no anfitrião, um convidado; no convidado, os demais).
+## Ele não lê o teclado: a posição chega pela rede.
+var remoto := false
+var peer_id := 1
+var alvo_pos := Vector3.ZERO
+var anim_rede := "idle"
+var pele := "adventurer"
+var cor := ""
+var nome_placa: Label3D
 
 
 func _ready() -> void:
 	add_to_group("players")
+	if remoto:
+		collision_layer = 0
 	collision_mask = 1 | 16 | 32 | 64  # chão, construções, corrimão, Enfumados e cenário
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.4
@@ -118,13 +129,21 @@ func _build_armor() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if remoto:
+		_processo_remoto(delta)
+		return
 	if dead:
-		respawn_left -= delta
-		if respawn_left <= 0.0:
-			_respawn()
+		# no convidado quem decide a volta é o anfitrião (chega na fotografia)
+		if not Rede.cliente():
+			respawn_left -= delta
+			if respawn_left <= 0.0:
+				_respawn()
 		return
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var livre: bool = main.menu == null or not main.menu.is_open
+	if not livre:
+		input = Vector2.ZERO
 	confused_left -= delta
 	slow_left -= delta
 	dash_cd -= delta
@@ -138,7 +157,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = dir.x * spd
 	velocity.z = dir.z * spd
 	# gancho de escalada (recompensa do Tecelão): avanço curto com Shift
-	if Input.is_action_just_pressed("dash") and Game.unlocks.has("gancho") and dash_cd <= 0.0:
+	if livre and Input.is_action_just_pressed("dash") and Game.unlocks.has("gancho") and dash_cd <= 0.0:
 		dash_cd = 2.5
 		dash_left = 0.18
 		Fx.play("golpe", 0.0, 0.0)
@@ -161,45 +180,128 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
-	buff_left -= delta
-	if oficio == "curandeira":
-		health = minf(max_health, health + 1.5 * delta)
-
+	if not Rede.cliente():
+		_tempo_de_status(delta)
 	attack_cd -= delta
 	skill_cd -= delta
-	if Input.is_action_pressed("attack") and attack_cd <= 0.0:
-		_attack()
-	if Input.is_action_just_pressed("skill"):
-		_use_skill()
-	if Input.is_action_just_pressed("interact"):
-		main.interact(self)
-	var ahead := global_position + facing * 2.0
-	if Input.is_action_just_pressed("build_wall"):
-		main.try_build("muro", ahead, facing, self)
-	if Input.is_action_just_pressed("build_tower"):
-		main.try_build("torre", ahead, facing, self)
-	if Input.is_action_just_pressed("build_trap"):
-		if oficio == "armadilheiro":
-			main.try_build("armadilha", ahead, facing, self)
-		else:
-			main.hud.toast("Só o Armadilheiro monta armadilhas.")
+
+	if livre:
+		if Input.is_action_pressed("attack") and attack_cd <= 0.0:
+			_attack()
+		if Input.is_action_just_pressed("skill"):
+			_use_skill()
+		if Input.is_action_just_pressed("interact"):
+			_interagir()
+		var ahead := global_position + facing * 2.0
+		if Input.is_action_just_pressed("build_wall"):
+			_construir("muro", ahead)
+		if Input.is_action_just_pressed("build_tower"):
+			_construir("torre", ahead)
+		if Input.is_action_just_pressed("build_trap"):
+			if oficio == "armadilheiro":
+				_construir("armadilha", ahead)
+			else:
+				main.hud.toast("Só o Armadilheiro monta armadilhas.")
 
 	# caiu da chapada na névoa
 	if global_position.y < -10.0:
 		global_position = spawn_point
 		velocity = Vector3.ZERO
-		take_damage(25.0)
+		if Rede.cliente():
+			Rede.acao.rpc_id(1, "cair", [])
+		else:
+			take_damage(25.0)
 
+
+## Cura do ofício e do Sino-Brasa e contadores de efeitos (quem calcula é o anfitrião ou o jogo solo).
+func _tempo_de_status(delta: float) -> void:
+	buff_left -= delta
+	if oficio == "curandeira":
+		health = minf(max_health, health + 1.5 * delta)
 	# o Sino-Brasa cura durante o dia
 	if not main.is_night and is_instance_valid(main.bell):
 		if Util.flat_dist(global_position, main.bell.global_position) < 8.0:
 			health = minf(max_health, health + 8.0 * delta)
 
 
+## Personagem de outro jogador: segue a posição que chega pela rede.
+func _processo_remoto(delta: float) -> void:
+	if Rede.host():
+		attack_cd -= delta
+		skill_cd -= delta
+		confused_left -= delta
+		slow_left -= delta
+		mist_left -= delta
+		if dead:
+			respawn_left -= delta
+			if respawn_left <= 0.0:
+				_respawn()
+			return
+		_tempo_de_status(delta)
+	if dead:
+		return
+	global_position = global_position.lerp(alvo_pos, clampf(delta * 12.0, 0.0, 1.0))
+	if global_position.distance_to(alvo_pos) > 6.0:
+		global_position = alvo_pos
+	acao_left -= delta
+	if acao_left <= 0.0:
+		Modelos.tocar(modelo, anim_rede)
+
+
+func anim_atual() -> String:
+	var ap := modelo.get_node_or_null("Anim") as AnimationPlayer
+	return String(ap.current_animation) if ap != null and ap.current_animation != "" else "idle"
+
+
+## Aparência (pele e tom da roupa).
+func vestir(nova_pele: String, nova_cor: String) -> void:
+	pele = nova_pele if Game.PELES.has(nova_pele) else "adventurer"
+	cor = nova_cor
+	var m := body_mesh.material_override as StandardMaterial3D
+	m.albedo_color = main.tinta_de(cor)
+	m.albedo_texture = Modelos._pele(pele)
+
+
+## Nome sobre a cabeça dos outros jogadores no coop.
+func mostrar_nome(texto: String) -> void:
+	if nome_placa == null:
+		nome_placa = Util.sign_label(self, texto, Vector3(0, 2.3, 0))
+		nome_placa.pixel_size = 0.008
+		nome_placa.modulate = Color(0.75, 0.95, 1.0)
+	nome_placa.text = texto
+
+
+func _interagir() -> void:
+	if Rede.cliente():
+		# o Espelho d'Água é da conta de cada um: abre aqui mesmo
+		if main.preparo and is_instance_valid(main.espelho) and Util.flat_dist(global_position, main.espelho.global_position) < 2.6 + 1.2:
+			if not main.menu.just_closed():
+				main._open_espelho()
+			return
+		if not main.menu.just_closed():
+			Rede.acao.rpc_id(1, "interagir", [])
+		return
+	main.interact(self)
+
+
+func _construir(kind: String, ahead: Vector3) -> void:
+	if Rede.cliente():
+		Rede.acao.rpc_id(1, "construir", [kind, ahead, facing])
+	else:
+		main.try_build(kind, ahead, facing, self)
+
+
 func _attack() -> void:
 	var w: Dictionary = Game.WEAPONS[weapon_id]
 	var reach_max := float(w["alcance"])
 	attack_cd = float(w["recarga"])
+	if Rede.cliente():
+		# o golpe é calculado pelo anfitrião; aqui só a animação e o som
+		Modelos.tocar(modelo, "attack", 0.05)
+		acao_left = 0.4
+		Fx.play("golpe", -6.0, 0.15)
+		Rede.acao.rpc_id(1, "atacar", [facing])
+		return
 	Modelos.tocar(modelo, "attack", 0.05)
 	acao_left = 0.4
 	Fx.play("golpe", -6.0, 0.15)
@@ -225,7 +327,8 @@ func _attack() -> void:
 		t.take_hit(golpe, self)
 	if hit_enemy:
 		Fx.play("impacto")
-		Fx.shake(0.15)
+		if not remoto:
+			Fx.shake(0.15)
 		_habilidade_depois(acertos, dmg)
 
 
@@ -311,6 +414,16 @@ func skill_ready() -> bool:
 func _use_skill() -> void:
 	if skill_cd > 0.0:
 		main.hud.toast("Habilidade recarregando: %ds." % int(ceil(skill_cd)))
+		return
+	if Rede.cliente():
+		# o efeito é do anfitrião; correr sobre a névoa é movimento, então acontece aqui também
+		if oficio == "andarilho":
+			mist_left = MIST_TIME
+			if not is_instance_valid(mist_trail):
+				mist_trail = Fx.embers(self, Vector3(0, 0.1, 0), 0.4, 20)
+			mist_trail.emitting = true
+		skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+		Rede.acao.rpc_id(1, "habilidade", [])
 		return
 	if oficio == "fundidor":
 		skill_cd = float(Game.OFICIOS[oficio]["recarga"])
@@ -400,15 +513,22 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 		if Util.flat_dist(from.global_position, global_position) < 3.5:
 			from.take_hit(8.0, null)
 	Util.flash(body_mesh, base_color)
-	Fx.play("dano", -3.0)
-	Fx.shake(0.25)
+	if not remoto:
+		Fx.play("dano", -3.0)
+		Fx.shake(0.25)
 	if health <= 0.0:
 		health = 0.0
-		dead = true
 		respawn_left = RESPAWN_TIME
-		Modelos.tocar(modelo, "death", 0.05)
-		weapon.visible = false
-		collision_layer = 0
+		cair_morto()
+
+
+## Cai (no anfitrião pela vida; no convidado quando a fotografia diz que caiu).
+func cair_morto() -> void:
+	dead = true
+	Modelos.tocar(modelo, "death", 0.05)
+	weapon.visible = false
+	collision_layer = 0
+	if not remoto:
 		main.hud.toast("Você caiu! Volta em %d segundos." % int(RESPAWN_TIME))
 
 
@@ -418,7 +538,8 @@ func _respawn() -> void:
 	visual.visible = true
 	weapon.visible = true
 	Modelos.tocar(modelo, "idle", 0.0)
-	collision_layer = 1
+	collision_layer = 0 if remoto else 1
 	mist_left = 0.0
 	global_position = spawn_point
+	alvo_pos = spawn_point
 	velocity = Vector3.ZERO

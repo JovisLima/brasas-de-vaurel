@@ -10,6 +10,8 @@ var toast_label: Label
 var prompt_label: Label
 var area_label: Label
 var minimapa: Control
+## Coop: avisos de uma ação de convidado vão para a tela dele (ver main.acao_remota).
+var desvio: Callable
 var message_left := 0.0
 var toast_left := 0.0
 
@@ -112,10 +114,16 @@ func set_boss(text: String) -> void:
 
 ## Mensagem grande no centro. duration <= 0 deixa fixa.
 func show_message(text: String, duration: float = 4.0) -> void:
+	if desvio.is_valid():
+		desvio.call(text, true, duration)
+		return
 	message.text = text
 	message_left = duration
 
 
 func toast(text: String) -> void:
+	if desvio.is_valid():
+		desvio.call(text, false, 0.0)
+		return
 	toast_label.text = text
 	toast_left = 2.0

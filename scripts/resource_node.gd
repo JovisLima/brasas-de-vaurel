@@ -23,6 +23,7 @@ var base_color := Color.WHITE
 
 func _ready() -> void:
 	collision_layer = 64  # cenário: segura jogadores e Enfumados; os colossos passam por cima
+	add_to_group("recursos")
 	add_to_group("hittable")
 	visual = Node3D.new()
 	add_child(visual)
@@ -100,3 +101,16 @@ func _process(delta: float) -> void:
 		visual.visible = true
 		shape_node.set_deferred("disabled", false)
 		add_to_group("hittable")
+
+
+## Coop (convidado): o anfitrião diz quantos golpes ainda restam.
+func aplicar_rede(restantes: int) -> void:
+	if restantes == hits_left:
+		return
+	if restantes < hits_left and restantes >= 0:
+		Fx.burst(global_position + Vector3(0, 1.0, 0), Color(0.55, 0.38, 0.2) if kind == "madeira" else base_color, 8, 4.0, 0.12, 0.6)
+	hits_left = restantes
+	var de_pe := hits_left > 0
+	visual.visible = de_pe
+	shape_node.set_deferred("disabled", not de_pe)
+	regrow_left = 9999.0
