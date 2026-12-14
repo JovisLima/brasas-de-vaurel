@@ -238,6 +238,7 @@ func _physics_process(delta: float) -> void:
 			summon_cd -= delta
 			if summon_cd <= 0.0 and _anchors_alive() > 0:
 				summon_cd = 8.0
+				_especial("invocar")
 				for i in 2:
 					if has_meta("arena"):
 						var a := randf() * TAU
@@ -421,6 +422,7 @@ func _crack_shell() -> void:
 
 
 func _split() -> void:
+	_especial("dividir")
 	Fx.play("morte", 2.0)
 	main.hud.toast("A Mãe-Lodo se dividiu! Use fogo (torres, Martelo-Brasa, sino) para secá-la.")
 	for i in 3:
@@ -507,6 +509,7 @@ func _eco_process(delta: float) -> void:
 	if eco_cd <= 0.0 and _alguem_perto(ECO_RAIO + 6.0):
 		eco_cd = 14.0 if fase == 1 else 10.0
 		eco_carga_left = ECO_CARGA
+		_especial("rugido", ECO_CARGA / 0.83)  # o rugido da animação sai aos 83%
 		Fx.play_em("colosso", global_position, 2.0, 0.05, 0.6)
 		if main.impactos != null:
 			main.impactos.efeito("eco_carga", global_position, [])
@@ -528,6 +531,7 @@ func _sentinela_process(delta: float) -> void:
 		toll_cd = 10.0 if fase == 1 else 6.5
 		Util.ring(main, global_position, Color(1.0, 0.8, 0.4), BADALADA_RAIO)
 		Fx.play_em("sino", global_position, 0.0, 0.05, 0.7)
+		_especial("badalar", 1.3 / 0.72)  # os punhos batem no chão aos 72% da animação
 		_avisar_todos("A Sentinela ergue o badalo: saia do círculo!")
 		var centro := global_position
 		get_tree().create_timer(1.3).timeout.connect(func():
@@ -561,7 +565,14 @@ func _arremessar() -> void:
 		n += 1
 	if n > 0:
 		acao_left = 0.6
-		Modelos.tocar_monstro(modelo, "atacar")
+		# com esqueleto (tools/blender), o Eco arranca e arremessa um pedregulho de verdade
+		if not _especial("arremessar", 1.2):
+			Modelos.tocar_monstro(modelo, "atacar")
+
+
+## Toca uma animação especial do colosso (modelo com esqueleto). false se ele não tiver.
+func _especial(nome: String, duracao: float = 0.0) -> bool:
+	return modelo != null and modelo.has_method("especial") and modelo.especial(nome, duracao)
 
 
 ## A onda do Rugido-Eco: fere e atrasa todo mundo dentro do círculo.
@@ -599,6 +610,7 @@ func _avisar_todos(texto: String) -> void:
 
 ## Arauto: o sino desafinado inverte os controles de quem está perto.
 func _toll() -> void:
+	_especial("badalar")
 	Fx.play("sino", 4.0, 0.3)
 	Util.ring(main, global_position, Color(0.7, 0.4, 0.2), 20.0)
 	for p in get_tree().get_nodes_in_group("players"):

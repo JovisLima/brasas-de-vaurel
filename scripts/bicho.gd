@@ -99,7 +99,11 @@ func _process(delta: float) -> void:
 			global_position = p.global_position
 			visual.rotation.y = p.visual.rotation.y
 			_andando = p.velocity.length() > 0.5 or p.remoto
+			# parado com o cavaleiro em cima, respira; andando, trota (com esqueleto, a passada
+			# acompanha a velocidade do cavaleiro)
 			Modelos.tocar_monstro(modelo, "andar" if _andando else "parado")
+			if modelo != null and modelo.has_method("ritmo"):
+				modelo.ritmo(Vector2(p.velocity.x, p.velocity.z).length() / 4.0)
 		return
 	_seguir(p, delta)
 	if especie == "cogumelo" and not p.dead and Util.flat_dist(global_position, p.global_position) < 6.0:
