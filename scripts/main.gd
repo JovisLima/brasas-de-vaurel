@@ -12,6 +12,8 @@ const TempoScript = preload("res://scripts/tempo.gd")
 const MissoesScript = preload("res://scripts/missoes.gd")
 const RuinasScript = preload("res://scripts/ruinas.gd")
 const LobbyScript = preload("res://scripts/lobby.gd")
+const MascotesScript = preload("res://scripts/mascotes.gd")
+const DiarioScript = preload("res://scripts/diario.gd")
 const PescaScript = preload("res://scripts/pesca.gd")
 const DesafioScript = preload("res://scripts/desafio.gd")
 const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
@@ -185,6 +187,10 @@ var missoes
 var ruinas
 ## Lobby da preparação (Sala dos Ofícios, boneco de treino, quem está pronto).
 var lobby
+## Mascotes dos colossos (raros, guardados na conta).
+var mascotes
+## Diário da temporada (ver diario.gd).
+var diario
 ## Pesca e culinária (pontos de pesca e Fogueira da Vila).
 var pesca
 ## Desafio da Semana (regras especiais e placar local).
@@ -390,6 +396,12 @@ func _ready() -> void:
 	lobby = LobbyScript.new()
 	lobby.main = self
 	add_child(lobby)
+	mascotes = MascotesScript.new()
+	mascotes.main = self
+	add_child(mascotes)
+	diario = DiarioScript.new()
+	diario.main = self
+	add_child(diario)
 	lobby.mostrar(false)
 	pesca = PescaScript.new()
 	pesca.main = self
@@ -885,7 +897,7 @@ func _scatter_resources() -> void:
 		placed.append(c.global_position)
 	for r in regioes:
 		placed.append(r["centro"])
-	for pr in ruinas.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados():
 		placed.append(pr)
 	_scatter_on(Vector3.ZERO, 10.0, PLATEAU_RADIUS - 3.0, {"madeira": 24, "pedra": 12}, placed)
 	for r in regioes:
@@ -953,10 +965,10 @@ func _decorate() -> void:
 		_marcar(n.global_position)
 	for n in [forge, altar, ilda, voz, tobias, pipa, quadro] + chests:
 		_marcar(n.global_position)
-	for pr in ruinas.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados():
 		_marcar(pr)
 	# acampamento da vila nos quatro pontos cardeais (as trilhas saem nas diagonais)
-	var tendas := [Vector3(0, 0, -14), Vector3(14, 0, 0), Vector3(-14, 0, 0), Vector3(0, 0, 15)]
+	var tendas := [Vector3(0, 0, -14), Vector3(14, 0, 0), Vector3(-14, 0, 4), Vector3(0, 0, 15)]
 	for t in tendas:
 		var dir: Vector3 = t.normalized()
 		var giro := Util.yaw_for(-dir)
@@ -1473,12 +1485,14 @@ func _on_enemy_died(e) -> void:
 	Fx.play("sino", 2.0, 0.0)
 	Fx.shake(0.8)
 	hud.set_boss("")
+	mascotes.colosso_caiu(String(e.kind), rng)
 	if e.kind == "silencio":
 		_silence(false)
 		state = "won"
 		var nv0 := Save.nivel_renome()
 		var gained := Save.end_season(true, day, Game.fragments + 1, float(dif()["memorias"]))
 		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo.%s%s" % [gained, _texto_novo_titulo(nv0), _fim_desafio(true)], 0.0)
+		diario.fechar(true, day, Game.fragments + 1)
 		_oferecer_sem_fim.call_deferred()
 		return
 	var material := _material_do_chefe(String(e.kind))
@@ -1692,11 +1706,13 @@ func _on_bell_destroyed() -> void:
 	Fx.shake(1.0)
 	if sem_fim:
 		var r: Array = Save.fim_sem_fim(day - 1, sem_fim_chefes, float(dif()["memorias"]))
+		diario.fechar(false, day, 4 + sem_fim_chefes)
 		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\nVocê levou mais %d Memórias. %s\nAperte R para uma nova temporada." % [day, r[0], "Novo recorde!" if r[1] else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0))], 0.0)
 		return
 	var nv0 := Save.nivel_renome()
 	var gained := Save.end_season(false, day - 1, Game.fragments, float(dif()["memorias"]))
 	hud.show_message("O Sino-Brasa se apagou na noite %d...\nVocê levou %d Memórias. Aperte R para uma nova temporada.%s%s" % [day, gained, _texto_novo_titulo(nv0), _fim_desafio(false)], 0.0)
+	diario.fechar(false, day, Game.fragments)
 
 
 ## Fim de temporada no Desafio da Semana: guarda no placar local e devolve a linha para o aviso.
@@ -1764,6 +1780,8 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	s.rotation.y = Util.yaw_for(facing)
 	Fx.play("construir")
 	Fx.burst(pos + Vector3(0, 0.3, 0), Color(0.6, 0.5, 0.35), 10, 3.0)
+	if not is_free:
+		diario.anotar(who, "obras", 1)
 	return true
 
 
@@ -2261,13 +2279,30 @@ func _update_lighting(delta: float) -> void:
 	mist_node.position.y = lerpf(mist_node.position.y, tide, k)
 
 
+## Anfitrião: `quem` segurou E perto de `alvo` caído. Ele levanta ali mesmo.
+func reviver(quem, alvo) -> void:
+	if quem == null or alvo == null or quem.dead or not alvo.dead or state != "playing":
+		return
+	if Util.flat_dist(quem.global_position, alvo.global_position) > PlayerScript.REVIVER_RAIO + 1.5:
+		return
+	alvo.revivido_n += 1
+	alvo.levantar()
+	diario.anotar(quem, "salvos", 1)
+	Fx.play("sal")
+	Fx.burst(alvo.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.45), 22, 3.5, 0.1)
+	aviso_para_todos("%s levantou %s!" % [quem.nome_lobby, alvo.nome_lobby], false)
+
+
 func _update_hud() -> void:
 	_refresh_bases()
 	var st: Node3D = null
 	if not player.dead:
 		st = _nearest_station(player)
 	var tp_casa: String = casas.texto_prompt(player) if not player.dead else ""
-	if pesca.ativo():
+	if player.reviver_alvo != null and is_instance_valid(player.reviver_alvo):
+		var pct := int(100.0 * player.reviver_t / PlayerScript.REVIVER_TEMPO)
+		hud.set_prompt(("Levantando %s... %d%%" % [player.reviver_alvo.nome_lobby, pct]) if player.reviver_t > 0.0 else "Segure E: levantar %s" % player.reviver_alvo.nome_lobby)
+	elif pesca.ativo():
 		hud.set_prompt(pesca.texto_prompt())
 	elif tp_casa != "":
 		hud.set_prompt(tp_casa)
@@ -2421,7 +2456,10 @@ func _open_title() -> void:
 	options.append(_opt("Hospedar partida coop (convidados entram pelo seu IP)", true, _hospedar))
 	options.append(_opt("Entrar numa partida coop", true, _pedir_ip))
 	options.append(_opt("Seu nome no coop: %s  →" % lobby.nome_da_conta(), true, _pedir_nome))
+	options.append(_opt("Mascotes (%d/%d)" % [mascotes.donos().size(), mascotes.MASCOTES.size()], true, _open_mascotes.bind(_open_title)))
 	options.append(_opt("Memórias (%d)" % int(Save.account["memorias"]), true, _open_memories))
+	if diario.tem_ultimo():
+		options.append(_opt("Diário da última temporada", true, diario.abrir.bind(_open_title)))
 	options.append(_opt("Bestiário (%d/%d)" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_title)))
 	options.append(_opt("Opções", true, _open_options.bind(_open_title)))
 	options.append(_opt("Sair", true, get_tree().quit))
@@ -3208,6 +3246,28 @@ func _texto_ips() -> String:
 	return "Seu IP: %s  ·  porta %d" % [", ".join(ips) if not ips.is_empty() else "(não encontrado)", Rede.PORTA]
 
 
+## Mascotes dos colossos que a conta já ganhou; escolhe qual acompanha nas próximas temporadas.
+func _open_mascotes(voltar: Callable = _open_title) -> void:
+	var ops: Array = []
+	var atual: String = mascotes.ativo()
+	for id in mascotes.MASCOTES:
+		var m: Dictionary = mascotes.MASCOTES[id]
+		if not mascotes.tem(id):
+			ops.append(_opt("???  ·  cai do %s, muito raramente" % mascotes._nome_colosso(id), false, Callable()))
+		elif id == atual:
+			ops.append(_opt("%s  (acompanhando)\n      %s" % [m["nome"], m["desc"]], false, Callable(), m["brilho"]))
+		else:
+			ops.append(_opt("%s  ·  levar este\n      %s" % [m["nome"], m["desc"]], true, func():
+				mascotes.escolher(id)
+				_open_mascotes(voltar), m["brilho"]))
+	if atual != "":
+		ops.append(_opt("Não levar mascote", true, func():
+			mascotes.escolher("")
+			_open_mascotes(voltar)))
+	ops.append(_opt("Voltar", true, voltar))
+	menu.open("Mascotes", "Quando um colosso cai, cada jogador tem uma chance muito pequena de ganhar a versão mascote dele. Os mascotes ficam na sua conta e acompanham você em todas as temporadas.\nVocê tem %d de %d." % [mascotes.donos().size(), mascotes.MASCOTES.size()], ops, true)
+
+
 func _pedir_nome() -> void:
 	menu.pedir_texto("Seu nome", "Como os outros jogadores vão ver você no lobby e em cima do personagem (até 18 letras).", lobby.nome_da_conta(), func(t: String):
 		lobby.definir_nome(t)
@@ -3360,6 +3420,12 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			casas.trazer(id, args[0])
 		"emote":
 			comunicacao.difundir("emote", id, [int(args[0])])
+		"reviver":
+			var alvo = jogador_por_peer(int(args[0])) if int(args[0]) != 1 else player
+			if alvo != null:
+				reviver(p, alvo)
+		"lobby_mascote":
+			p.mascote = String(args[0]) if mascotes.MASCOTES.has(String(args[0])) else ""
 		"lobby_nome":
 			p.nome_lobby = String(args[0]).strip_edges().substr(0, 18)
 			if p.nome_lobby == "":
@@ -3439,7 +3505,7 @@ func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
-		p.talento_pontos, p.talentos, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby]
+		p.talento_pontos, p.talentos, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n]
 
 
 func foto_rapida() -> Dictionary:
@@ -3599,10 +3665,16 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 		p.health = float(d[3])
 		p.max_health = float(d[4])
 		var morto: bool = d[5]
+		var levantado: bool = d.size() > 25 and int(d[25]) != p.revivido_n
+		if d.size() > 25:
+			p.revivido_n = int(d[25])
 		if morto and not p.dead:
 			p.cair_morto()
 		elif not morto and p.dead:
-			p._respawn()
+			if levantado:
+				p.levantar()
+			else:
+				p._respawn()
 		p.buff_left = float(d[11])
 		p.confused_left = float(d[12])
 		p.slow_left = float(d[13])
@@ -3628,6 +3700,8 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 					p.mostrar_nome(String(d[22]))
 				p.nome_lobby = String(d[22])
 				p.pronto_lobby = bool(d[23])
+			if d.size() > 24 and p != player:
+				p.mascote = String(d[24])
 	for id in remotos.keys():
 		if not jog.has(id) and not jog.has(str(id)):
 			if is_instance_valid(remotos[id]):

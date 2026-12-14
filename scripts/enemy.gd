@@ -459,6 +459,10 @@ func take_hit(amount: float, from: Node3D) -> void:
 		Util.flash(body_mesh, base_color)
 		Fx.float_text(global_position + Vector3(0, 2.4, 0), "%d" % int(round(amount)), Color(1.0, 0.85, 0.5))
 		return
+	if main != null and main.diario != null and from != null and is_instance_valid(from):
+		main.diario.anotar(from, "dano", minf(amount, health))
+		if health - amount <= 0.0:
+			main.diario.anotar(from, "abates", 1)
 	health -= amount
 	Util.flash(body_mesh, base_color)
 	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)
