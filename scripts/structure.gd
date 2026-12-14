@@ -2,6 +2,7 @@
 extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")
+const Modelos = preload("res://scripts/modelos.gd")
 
 const TOWER_RANGE := 13.0
 const TOWER_DAMAGE := 18.0
@@ -22,6 +23,10 @@ var fire_cd := 0.0
 var charges := 4
 ## Sino do Sineiro: torres causam +40% de dano enquanto durar.
 var buff_left := 0.0
+## Ordem do Pavio Apagado: torre apagada não atira.
+var extinguished_left := 0.0
+var flame: MeshInstance3D
+var flame_light: OmniLight3D
 var spikes: Node3D
 
 
@@ -33,9 +38,11 @@ func _ready() -> void:
 	add_to_group("structures")
 	if kind == "muro":
 		base_color = Color(0.52, 0.37, 0.22)
-		body_mesh = Util.mesh(self, Util.box(Vector3(2.4, 1.6, 0.5)), base_color, Vector3(0, 0.8, 0))
-		for i in 3:
-			Util.mesh(self, Util.cyl(0.0, 0.14, 0.6, 6), Color(0.6, 0.45, 0.28), Vector3(-0.8 + 0.8 * i, 1.9, 0))
+		# paliçada de troncos com pontas
+		for i in 2:
+			var cerca := Modelos.add(self, "sobrevivencia/fence-fortified", Vector3(2.4, 3.2, 4.0), Vector3(-0.6 + 1.2 * i, 0, 0))
+			if i == 0:
+				body_mesh = Modelos.malha(cerca)
 		var shape := BoxShape3D.new()
 		shape.size = Vector3(2.4, 1.6, 0.5)
 		Util.collider(self, shape, Vector3(0, 0.8, 0))
@@ -43,9 +50,12 @@ func _ready() -> void:
 	else:
 		max_health = 150.0
 		base_color = Color(0.45, 0.44, 0.42)
-		body_mesh = Util.mesh(self, Util.cyl(0.55, 0.8, 3.0), base_color, Vector3(0, 1.5, 0))
-		Util.mesh(self, Util.sphere(0.42), Color(1.0, 0.5, 0.15), Vector3(0, 3.35, 0), 3.0)
+		var base := Modelos.add(self, "castelo/tower-hexagon-base", Vector3(1.7, 1.6, 1.7))
+		Modelos.add(self, "castelo/tower-hexagon-top", Vector3(1.7, 1.0, 1.7), Vector3(0, 2.1, 0))
+		body_mesh = Modelos.malha(base)
+		flame = Util.mesh(self, Util.sphere(0.42), Color(1.0, 0.5, 0.15), Vector3(0, 3.35, 0), 3.0)
 		var light := OmniLight3D.new()
+		flame_light = light
 		light.light_color = Color(1.0, 0.55, 0.2)
 		light.omni_range = 8.0
 		light.position = Vector3(0, 3.4, 0)
@@ -106,12 +116,21 @@ func _physics_process(delta: float) -> void:
 	if kind != "torre":
 		return
 	buff_left -= delta
+	if extinguished_left > 0.0:
+		extinguished_left -= delta
+		if extinguished_left <= 0.0:
+			flame.visible = true
+			flame_light.visible = true
+		return
 	fire_cd -= delta
 	if fire_cd > 0.0:
 		return
 	var best: Node3D = null
 	var best_d := TOWER_RANGE
 	for e in get_tree().get_nodes_in_group("enemies"):
+		# Os Pavios andam encobertos de cinza: as torres não os enxergam.
+		if e.kind == "pavio":
+			continue
 		var d := Util.flat_dist(global_position, e.global_position)
 		if d < best_d:
 			best_d = d
@@ -131,9 +150,18 @@ func _shoot(target: Node3D) -> void:
 
 func _bolt_hit(bolt, target) -> void:
 	if is_instance_valid(target):
-		target.take_hit(TOWER_DAMAGE * (1.4 if buff_left > 0.0 else 1.0), self)
+		var dmg := TOWER_DAMAGE * (1.4 if buff_left > 0.0 else 1.0) * (1.5 if Game.unlocks.has("resina") else 1.0)
+		target.burn(2.0)
+		target.take_hit(dmg, self)
 	if is_instance_valid(bolt):
 		bolt.queue_free()
+
+
+func extinguish(seconds: float) -> void:
+	extinguished_left = seconds
+	flame.visible = false
+	flame_light.visible = false
+	Fx.smoke(global_position + Vector3(0, 3.3, 0), 0.6)
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:

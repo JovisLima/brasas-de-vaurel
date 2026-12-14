@@ -2,6 +2,7 @@
 extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")
+const Modelos = preload("res://scripts/modelos.gd")
 
 ## Faixas de loot [mínimo, máximo] por material.
 var loot := {"madeira": Vector2i(4, 10), "pedra": Vector2i(3, 8), "brasa": Vector2i(2, 5)}
@@ -16,13 +17,8 @@ func _ready() -> void:
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(1.2, 0.8, 0.8)
 	Util.collider(self, shape, Vector3(0, 0.4, 0))
-	var wood := Color(0.45, 0.3, 0.17)
-	Util.mesh(self, Util.box(Vector3(1.2, 0.6, 0.8)), wood, Vector3(0, 0.3, 0))
-	Util.mesh(self, Util.box(Vector3(1.25, 0.08, 0.85)), Color(0.6, 0.55, 0.4), Vector3(0, 0.45, 0))
-	lid = Node3D.new()
-	lid.position = Vector3(0, 0.6, 0.4)
-	add_child(lid)
-	Util.mesh(lid, Util.box(Vector3(1.2, 0.2, 0.8)), wood.darkened(0.15), Vector3(0, 0.1, -0.4))
+	# o baú do pacote é um modelo só; a "tampa" é o próprio baú dando um pulo ao abrir
+	lid = Modelos.add(self, "sobrevivencia/chest", 4.0)
 	glow = OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.8, 0.4)
 	glow.omni_range = 3.0
@@ -37,7 +33,10 @@ func open_chest() -> String:
 		return ""
 	opened = true
 	glow.visible = false
-	create_tween().tween_property(lid, "rotation:x", -1.9, 0.3)
+	var t := create_tween()
+	t.tween_property(lid, "position:y", 0.4, 0.12)
+	t.tween_property(lid, "position:y", 0.0, 0.15)
+	Modelos.tingir(lid, Color(0.6, 0.6, 0.6))
 	var parts: PackedStringArray = []
 	for k in loot:
 		var r: Vector2i = loot[k]
@@ -51,4 +50,4 @@ func open_chest() -> String:
 func refill() -> void:
 	opened = false
 	glow.visible = true
-	lid.rotation.x = 0.0
+	Modelos.tingir(lid, Color.WHITE)

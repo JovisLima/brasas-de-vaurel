@@ -66,8 +66,15 @@ static func flash(mi: MeshInstance3D, base: Color) -> void:
 	var m := mi.material_override as StandardMaterial3D
 	if m == null:
 		return
-	m.albedo_color = Color(1, 1, 1)
 	var t := mi.create_tween()
+	if m.albedo_texture != null and not m.emission_enabled:
+		# modelo com textura: pisca com brilho em vez de trocar a cor
+		m.emission_enabled = true
+		m.emission = Color(1, 1, 1)
+		m.emission_energy_multiplier = 0.8
+		t.tween_property(m, "emission_energy_multiplier", 0.0, 0.15)
+		return
+	m.albedo_color = Color(1, 1, 1)
 	t.tween_property(m, "albedo_color", base, 0.15)
 
 

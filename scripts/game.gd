@@ -87,7 +87,47 @@ const ARMORS := {
 	"gibao_casca": {"nome": "Gibão de Casca", "vida": 140.0, "defesa": 0.0, "custo": {"madeira": 10}},
 	"couraca_pedra": {"nome": "Couraça de Pedra", "vida": 190.0, "defesa": 0.2, "custo": {"madeira": 6, "pedra": 14, "brasa": 4}},
 	"manto_sal": {"nome": "Manto de Sal", "vida": 230.0, "defesa": 0.3, "custo": {"pedra": 6, "sal": 12, "brasa": 6}},
+	"carapaca": {"nome": "Armadura de Carapaça", "vida": 280.0, "defesa": 0.4, "custo": {"pedra": 10, "sal": 8, "brasa": 12}, "requer": "carapaca"},
 }
+
+## Itens do Baú da Partida (escolhidos na preparação, antes do Dia 1).
+## "memorias": quantas Memórias a conta precisa ter juntado para o item aparecer.
+const ITENS_INICIAIS := {
+	"lenha": {"nome": "Feixe de lenha", "desc": "+12 madeira", "estoque": {"madeira": 12}, "memorias": 0},
+	"pedras": {"nome": "Saco de pedras", "desc": "+10 pedra", "estoque": {"pedra": 10}, "memorias": 0},
+	"brasas": {"nome": "Brasas guardadas", "desc": "+6 brasa", "estoque": {"brasa": 6}, "memorias": 0},
+	"machado": {"nome": "Machado de Pedra", "desc": "começa com ele na mão", "arma": "machado_pedra", "memorias": 0},
+	"gibao": {"nome": "Gibão de Casca", "desc": "começa vestindo", "armadura": "gibao_casca", "memorias": 0},
+	"sal": {"nome": "Cristais de sal", "desc": "+5 sal-cristal", "estoque": {"sal": 5}, "memorias": 15},
+	"muralha": {"nome": "Pedras de cantaria", "desc": "a muralha já começa de pedra (nível 2)", "muralha": 2, "memorias": 35},
+}
+## Quantos itens dá para levar: 2, e 3 depois de 30 Memórias juntadas.
+const ITENS_MEMORIAS_3 := 30
+
+## Personalização (Espelho d'Água, na preparação). Ficam salvas na conta.
+const PELES := {
+	"adventurer": "Viajante",
+	"criminal-masculine": "Contrabandista",
+	"skater-feminine": "Mensageira",
+	"skater-masculine": "Mensageiro",
+	"cyborg-feminine": "Funileira",
+}
+## Tons de roupa grátis; Cobre e Cinza de Sino vêm das Memórias (ver save.gd).
+const TINTAS := {
+	"": {"nome": "Natural", "cor": Color(1, 1, 1)},
+	"musgo": {"nome": "Musgo", "cor": Color(0.55, 0.75, 0.5)},
+	"anil": {"nome": "Anil", "cor": Color(0.55, 0.65, 0.95)},
+	"vinho": {"nome": "Vinho", "cor": Color(0.85, 0.45, 0.5)},
+	"areia": {"nome": "Areia", "cor": Color(0.95, 0.85, 0.6)},
+}
+
+## Muralha da vila: custo para chegar a cada nível (índice 0 = nível 1, já pronto) e do conserto.
+const MURALHA := [
+	{"nome": "Paliçada", "custo": {}},
+	{"nome": "Muralha de pedra", "custo": {"madeira": 10, "pedra": 20}},
+	{"nome": "Muralha de pedra-brasa", "custo": {"pedra": 24, "sal": 6, "brasa": 12}},
+]
+const CONSERTO_MURALHA := {"madeira": 8}
 
 ## Níveis do Sino-Brasa. O índice 0 é o nível 1 (inicial).
 const BELL_LEVELS := [
@@ -107,6 +147,7 @@ const ACTIONS := {
 	"build_wall": [KEY_B],
 	"build_tower": [KEY_T],
 	"build_trap": [KEY_G],
+	"dash": [KEY_SHIFT],
 	"restart": [KEY_R],
 }
 
@@ -114,7 +155,7 @@ const ACTIONS := {
 const JOY_BUTTONS := [
 	["attack", JOY_BUTTON_A], ["interact", JOY_BUTTON_X], ["skill", JOY_BUTTON_Y],
 	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
-	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START],
+	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["dash", JOY_BUTTON_RIGHT_STICK],
 ]
 const JOY_AXES := [
 	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
@@ -124,8 +165,12 @@ const JOY_AXES := [
 const CONFIG_PATH := "user://opcoes.cfg"
 
 var stock: Dictionary = START_STOCK.duplicate()
+## Fragmentos do Sino-Mãe recuperados dos colossos nesta temporada (4 reforjam o sino).
+var fragments := 0
+## Recompensas dos colossos: "carapaca" (armadura), "resina" (torres mais fortes), "gancho" (avanço com Shift).
+var unlocks := {}
 ## Opções do jogador, salvas em disco.
-var settings := {"volume": 80, "tela_cheia": false, "tremor": true}
+var settings := {"volume": 80, "tela_cheia": false, "tremor": true, "tudo_liberado": false}
 ## Quando true, o próximo carregamento da cena pula o menu principal (usado ao reiniciar).
 var skip_title := false
 
@@ -187,6 +232,8 @@ func apply_settings() -> void:
 
 func reset() -> void:
 	stock = START_STOCK.duplicate()
+	fragments = 0
+	unlocks = {}
 	stock_changed.emit()
 
 

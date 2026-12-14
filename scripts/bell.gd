@@ -64,7 +64,17 @@ func heal(amount: float) -> void:
 
 
 func _refresh_label() -> void:
-	level_label.text = "Sino-Brasa  nível %d  (E)" % level
+	var forged := "  ·  reforjado" if Game.fragments >= 4 else ""
+	level_label.text = "Sino-Brasa  nível %d%s  (E)" % [level, forged]
+
+
+## Com os 4 fragmentos o sino é reforjado: mais vida e uma luz mais forte.
+func reforge() -> void:
+	max_health += 400.0
+	health = max_health
+	glow.light_energy = 3.2
+	glow.omni_range = 18.0
+	_refresh_label()
 
 
 ## Sobe o sino de nível, se houver material. Retorna true se deu certo.
@@ -100,4 +110,5 @@ func _physics_process(delta: float) -> void:
 	pulse_cd = PULSE_INTERVAL
 	Util.ring(get_parent(), global_position, Color(1.0, 0.55, 0.2), PULSE_RADIUS)
 	for e in targets:
+		e.burn(2.0)
 		e.take_hit(PULSE_DAMAGE, null)
