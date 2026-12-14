@@ -69,6 +69,7 @@ func _run() -> void:
 	Game.add("madeira", 60)
 	Game.add("pedra", 8)
 	check(main.try_build("serraria", Vector3(-24, 0, -8), Vector3.FORWARD), "anfitrião ergue uma Serraria")
+	main.tempo.definir("nevasca")
 	main._material_do_chefe("carapacu")
 	Game.add("madeira", 20)
 	Game.add("sal", 10)

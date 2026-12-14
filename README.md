@@ -108,6 +108,21 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.45: tempo que muda
+
+- Do dia 2 em diante, 40% dos dias amanhecem com um **tempo**, que vale até o próximo amanhecer (nunca o mesmo duas vezes seguidas):
+  - **Neblina Densa** (desde o dia 2): quase não se vê nada, mas os Enfumados também enxergam pouco de dia, dá para passar perto sem ser notado.
+  - **Nevasca** (desde o dia 3): neve caindo, todos andam 15% mais devagar e, fora da muralha, sem o Traje de Geada, perde 1,5 de vida por segundo.
+  - **Chuva de Cinzas** (desde o dia 6): cinza quente caindo e céu alaranjado; fora da muralha, sem o Traje de Brasa, perde 1,5 de vida por segundo, mas cada Enfumado deixa +1 brasa.
+- Dentro da muralha da vila todo mundo fica abrigado. Dentro da Geleira e do Campo de Cinzas vale o clima do bioma, que é mais forte.
+- O HUD mostra o tempo do dia; os convidados do coop recebem o mesmo tempo do anfitrião, e o tempo vai no salvamento.
+
+## Protótipo 0.44: noites em levas
+
+- A noite agora vem em **3 levas**: a primeira (45% dos inimigos) chega ao anoitecer, a segunda (35%) a um terço da noite e a última (20%) perto do fim. Cada leva nova toca um aviso para todos.
+- A partir da noite 3, nas noites sem colosso, a última leva traz o **Bruto Brasa-Negra**: um Bruto maior, com brasa por dentro, 520 de vida, golpe forte e 10 de brasa ao cair. Ele ganhou página no bestiário.
+- Nas noites de colosso as levas continuam chegando enquanto ele estiver de pé.
+
 ## Protótipo 0.43: temporada de cerca de 2 horas
 
 - **Dia de 4 min e noite de 1 min 30 s** (antes 2 min 30 s e 55 s). Um ciclo leva 5 min 30 s, e as 20 noites somam cerca de 1 h 50 min, mais as lutas dos colossos: perto de 2 h, na faixa do gênero.
