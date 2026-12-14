@@ -5,6 +5,9 @@
 extends "res://tests/fotos_terras.gd"
 
 
+const _AF = preload("res://scripts/arte_fosca.gd")
+
+
 func _ready() -> void:
 	seed(424242)
 	super._ready()
@@ -155,8 +158,8 @@ func _vitrine_arvores() -> void:
 		for m in no.find_children("*", "MeshInstance3D", true, false):
 			var mi := m as MeshInstance3D
 			for s in mi.mesh.get_surface_count():
-				var mf := ArteFosca.material_enfeite(mi.mesh.surface_get_material(s), "tripo/" + n)
-				ArteFosca.vegetacao(mf, "tripo/" + n, mi.mesh.get_aabb())
+				var mf := _AF.material_enfeite(mi.mesh.surface_get_material(s), "tripo/" + n)
+				_AF.vegetacao(mf, "tripo/" + n, mi.mesh.get_aabb())
 				mi.set_surface_override_material(s, mf)
 		i += 1
 	p.global_position = base + Vector3(0, 0.3, 7)
