@@ -1,5 +1,7 @@
-## Enfumado: sobe da névoa à noite e ataca jogadores, construções e o Sino-Brasa.
-## Com is_colossus = true vira Carapaçu, o primeiro colosso: lento, enorme e com pancada em área.
+## Enfumados: sobem da névoa à noite e atacam jogadores, construções e o Sino-Brasa.
+## Tipos: enfumado (comum), rastejante (rápido), cuspidor (ataca de longe), bruto (resistente)
+## e colosso (Carapaçu, o primeiro chefe). Guardas (is_guard) ficam num acampamento e só
+## perseguem quem chega perto.
 extends CharacterBody3D
 
 signal died(enemy)
@@ -7,9 +9,21 @@ signal died(enemy)
 const Util = preload("res://scripts/util.gd")
 
 const GRAVITY := 22.0
+const LEASH := 16.0
+
+const KINDS := {
+	"enfumado": {"vida": 60.0, "vel": Vector2(3.0, 3.8), "dano": 8.0, "alcance": 1.2, "raio": 0.6, "intervalo": 1.1, "preparo": 0.25, "aggro": 8.0, "escala": 1.0, "cor": Color(0.2, 0.18, 0.23), "brasa": 1},
+	"rastejante": {"vida": 30.0, "vel": Vector2(5.0, 5.8), "dano": 5.0, "alcance": 1.0, "raio": 0.45, "intervalo": 0.8, "preparo": 0.15, "aggro": 10.0, "escala": 0.7, "cor": Color(0.26, 0.2, 0.17), "brasa": 1},
+	"cuspidor": {"vida": 45.0, "vel": Vector2(2.6, 3.0), "dano": 10.0, "alcance": 8.0, "raio": 0.6, "intervalo": 2.4, "preparo": 0.55, "aggro": 12.0, "escala": 1.0, "cor": Color(0.3, 0.18, 0.26), "brasa": 2},
+	"bruto": {"vida": 170.0, "vel": Vector2(2.2, 2.6), "dano": 20.0, "alcance": 1.6, "raio": 0.9, "intervalo": 1.6, "preparo": 0.45, "aggro": 7.0, "escala": 1.5, "cor": Color(0.16, 0.15, 0.15), "brasa": 3},
+	"colosso": {"vida": 1500.0, "vel": Vector2(1.7, 1.7), "dano": 45.0, "alcance": 2.2, "raio": 2.0, "intervalo": 2.6, "preparo": 0.8, "aggro": 5.0, "escala": 3.0, "cor": Color(0.33, 0.27, 0.2), "brasa": 12},
+}
 
 var main
+var kind := "enfumado"
 var is_colossus := false
+var is_guard := false
+var home := Vector3.ZERO
 var max_health := 60.0
 var health := 60.0
 var speed := 3.4
@@ -19,6 +33,7 @@ var hit_radius := 0.6
 var attack_interval := 1.1
 var windup_time := 0.25
 var aggro_range := 8.0
+var ember_drop := 1
 
 var attack_cd := 0.0
 var windup_left := 0.0
@@ -35,24 +50,27 @@ var base_color := Color(0.2, 0.18, 0.23)
 
 
 func _ready() -> void:
+	if is_colossus:
+		kind = "colosso"
+	is_colossus = kind == "colosso"
 	add_to_group("enemies")
 	add_to_group("hittable")
-	var s := 1.0
-	if is_colossus:
-		s = 3.0
-		max_health = 1500.0
-		speed = 1.7
-		damage = 45.0
-		reach = 2.2
-		hit_radius = 2.0
-		attack_interval = 2.6
-		windup_time = 0.8
-		aggro_range = 5.0
-		base_color = Color(0.33, 0.27, 0.2)
-	else:
-		speed = randf_range(3.0, 3.8)
+	var k: Dictionary = KINDS[kind]
+	max_health = k["vida"]
+	var v: Vector2 = k["vel"]
+	speed = randf_range(v.x, v.y)
+	damage = k["dano"]
+	reach = k["alcance"]
+	hit_radius = k["raio"]
+	attack_interval = k["intervalo"]
+	windup_time = k["preparo"]
+	aggro_range = k["aggro"]
+	base_color = k["cor"]
+	ember_drop = k["brasa"]
 	health = max_health
+	attack_cd = randf_range(0.0, attack_interval)
 
+	var s: float = k["escala"]
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.45 * s
 	shape.height = 1.6 * s
@@ -64,17 +82,27 @@ func _ready() -> void:
 	var ember := Color(1.0, 0.42, 0.1)
 	Util.mesh(visual, Util.sphere(0.08 * s), ember, Vector3(-0.15 * s, 1.25 * s, -0.38 * s), 5.0)
 	Util.mesh(visual, Util.sphere(0.08 * s), ember, Vector3(0.15 * s, 1.25 * s, -0.38 * s), 5.0)
-	if is_colossus:
-		# carapaça de pedra nas costas
-		var shell := Util.mesh(visual, Util.sphere(1.7), Color(0.42, 0.36, 0.28), Vector3(0, 3.0, 0.5))
-		shell.scale = Vector3(1.2, 0.75, 1.3)
-		for i in 5:
-			var x := -1.2 + 0.6 * i
-			Util.mesh(visual, Util.cyl(0.0, 0.25, 0.9, 6), Color(0.55, 0.3, 0.15), Vector3(x, 4.2, 0.5), 1.5)
-	else:
-		# fiapos de fumaça
-		var wisp := Util.mesh(visual, Util.sphere(0.3), Color(0.35, 0.35, 0.4), Vector3(0, 1.7, 0.15))
-		wisp.scale = Vector3(1.0, 0.6, 1.0)
+	match kind:
+		"colosso":
+			# carapaça de pedra nas costas
+			var shell := Util.mesh(visual, Util.sphere(1.7), Color(0.42, 0.36, 0.28), Vector3(0, 3.0, 0.5))
+			shell.scale = Vector3(1.2, 0.75, 1.3)
+			for i in 5:
+				Util.mesh(visual, Util.cyl(0.0, 0.25, 0.9, 6), Color(0.55, 0.3, 0.15), Vector3(-1.2 + 0.6 * i, 4.2, 0.5), 1.5)
+		"rastejante":
+			visual.rotation.x = -0.35
+			for side in [-1.0, 1.0]:
+				Util.mesh(visual, Util.box(Vector3(0.6, 0.08, 0.08)), base_color, Vector3(0.35 * side, 0.3, 0))
+		"cuspidor":
+			# bolsa de brasa inchada na garganta
+			Util.mesh(visual, Util.sphere(0.32), Color(0.9, 0.35, 0.15), Vector3(0, 1.0, -0.35), 2.0)
+		"bruto":
+			for side in [-1.0, 1.0]:
+				Util.mesh(visual, Util.box(Vector3(0.45, 1.1, 0.45)), base_color, Vector3(0.95 * side, 1.1, 0))
+			Util.mesh(visual, Util.box(Vector3(1.4, 0.3, 0.9)), Color(0.35, 0.3, 0.28), Vector3(0, 2.1, 0))
+		_:
+			var wisp := Util.mesh(visual, Util.sphere(0.3), Color(0.35, 0.35, 0.4), Vector3(0, 1.7, 0.15))
+			wisp.scale = Vector3(1.0, 0.6, 1.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -119,6 +147,15 @@ func _physics_process(delta: float) -> void:
 			_telegraph()
 		if dist > 0.05:
 			visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(to.normalized()), 10.0 * delta)
+	elif is_guard:
+		# volta para o acampamento
+		var back := home - global_position
+		back.y = 0.0
+		if back.length() > 1.5:
+			move = back.normalized() * speed * 0.7
+			visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(back.normalized()), 6.0 * delta)
+		elif health < max_health:
+			health = minf(max_health, health + 10.0 * delta)
 
 	if sidestep_left > 0.0:
 		sidestep_left -= delta
@@ -142,7 +179,7 @@ func _physics_process(delta: float) -> void:
 		stuck_time = 0.0
 
 	if global_position.y < -14.0:
-		queue_free()
+		_remove()
 
 
 func _alive(t) -> bool:
@@ -155,11 +192,13 @@ func _pick_target() -> Node3D:
 	for p in get_tree().get_nodes_in_group("players"):
 		if p.dead:
 			continue
+		if is_guard and Util.flat_dist(p.global_position, home) > LEASH:
+			continue
 		var d := Util.flat_dist(p.global_position, global_position)
 		if d < best_d:
 			best_d = d
 			best = p
-	if best != null:
+	if best != null or is_guard:
 		return best
 	# construções no caminho (muros que bloqueiam a passagem)
 	best_d = 2.5
@@ -187,26 +226,51 @@ func _strike() -> void:
 	var tw := visual.create_tween()
 	if is_colossus:
 		tw.tween_property(visual, "position:y", 0.0, 0.08)
-		_shockwave()
+		Util.ring(main, global_position, Color(1.0, 0.5, 0.2), reach + 2.5)
 		var radius := reach + 2.5
 		for group in ["players", "village"]:
 			for n in get_tree().get_nodes_in_group(group):
 				var d: float = Util.flat_dist(n.global_position, global_position) - float(n.hit_radius)
 				if d < radius and _alive(n):
 					n.take_damage(damage, self)
-	else:
-		tw.tween_property(visual, "scale", Vector3.ONE, 0.08)
-		var lunge := visual.position + Vector3(0, 0, -0.4).rotated(Vector3.UP, visual.rotation.y)
-		tw.parallel().tween_property(visual, "position", lunge, 0.06)
-		tw.tween_property(visual, "position", Vector3.ZERO, 0.12)
+		return
+	tw.tween_property(visual, "scale", Vector3.ONE, 0.08)
+	if kind == "cuspidor":
 		if _alive(target):
-			var d: float = Util.flat_dist(target.global_position, global_position) - float(target.hit_radius)
-			if d < reach + 0.6:
-				target.take_damage(damage, self)
+			_spit(target.global_position)
+		return
+	var lunge := visual.position + Vector3(0, 0, -0.4).rotated(Vector3.UP, visual.rotation.y)
+	tw.parallel().tween_property(visual, "position", lunge, 0.06)
+	tw.tween_property(visual, "position", Vector3.ZERO, 0.12)
+	if _alive(target):
+		var d: float = Util.flat_dist(target.global_position, global_position) - float(target.hit_radius)
+		if d < reach + 0.6:
+			target.take_damage(damage, self)
 
 
-func _shockwave() -> void:
-	Util.ring(main, global_position, Color(1.0, 0.5, 0.2), reach + 2.5)
+## Cospe uma bola de brasa em arco; fere quem estiver perto do ponto de queda.
+func _spit(at: Vector3) -> void:
+	var ball := Util.mesh(main, Util.sphere(0.25), Color(1.0, 0.45, 0.15), Vector3.ZERO, 4.0)
+	var from := global_position + Vector3(0, 1.1, 0)
+	ball.global_position = from
+	var land := at + Vector3(0, 0.3, 0)
+	var peak := (from + land) / 2.0 + Vector3(0, 3.0, 0)
+	var tw := ball.create_tween()
+	tw.tween_property(ball, "global_position", peak, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(ball, "global_position", land, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(_spit_land.bind(ball, land, damage))
+
+
+func _spit_land(ball: Node3D, land: Vector3, dmg: float) -> void:
+	if is_instance_valid(ball):
+		var root: Node3D = ball.get_parent()
+		Util.ring(root, land, Color(1.0, 0.45, 0.15), 1.2)
+		ball.queue_free()
+		for group in ["players", "village"]:
+			for n in ball.get_tree().get_nodes_in_group(group):
+				var d: float = Util.flat_dist(n.global_position, land) - float(n.hit_radius)
+				if d < 1.2 and float(n.health) > 0.0:
+					n.take_damage(dmg, null)
 
 
 ## Atordoa o Enfumado (o colosso sofre só metade do tempo).
@@ -229,8 +293,8 @@ func take_hit(amount: float, from: Node3D) -> void:
 		var away := global_position - from.global_position
 		away.y = 0.0
 		if away.length() > 0.01:
-			knockback = away.normalized() * 8.0
-		if "health" in from:
+			knockback = away.normalized() * (4.0 if kind == "bruto" else 8.0)
+		if "health" in from and not (is_guard and from.is_in_group("village")):
 			target = from
 			retarget_cd = 1.5
 	if health <= 0.0:
@@ -238,8 +302,14 @@ func take_hit(amount: float, from: Node3D) -> void:
 
 
 func _die() -> void:
+	Game.add("brasa", ember_drop)
+	_remove()
+
+
+func _remove() -> void:
+	if not is_in_group("enemies"):
+		return
 	remove_from_group("enemies")
 	remove_from_group("hittable")
-	Game.add("brasa", 12 if is_colossus else 1)
 	died.emit(self)
 	queue_free()

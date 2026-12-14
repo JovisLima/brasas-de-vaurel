@@ -2,6 +2,8 @@
 ## Uso: godot --headless --path . res://tests/smoke_test.tscn
 extends Node
 
+const Util = preload("res://scripts/util.gd")
+
 var main
 var failures: PackedStringArray = []
 
@@ -9,6 +11,9 @@ var failures: PackedStringArray = []
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Engine.time_scale = 4.0
+	get_tree().create_timer(120.0, true, false, true).timeout.connect(func():
+		print("SMOKE FALHOU: tempo esgotado")
+		get_tree().quit(2))
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	_run.call_deferred()
@@ -59,6 +64,37 @@ func _run() -> void:
 
 	main.interact(p)
 	main.menu.close()
+
+	# mundo: chapadas, pontes, baús, acampamentos
+	check(main.plateaus.size() == 5, "5 chapadas (vila + 4 de fora)")
+	check(main.chests.size() == 4, "4 baús")
+	check(main.guards.size() >= 10, "acampamentos com guardas")
+	var a := deg_to_rad(45.0)
+	var dir := Vector3(cos(a), 0, sin(a))
+	p.global_position = dir * 45.0 + Vector3(0, 1, 0)
+	await wait(0.5)
+	check(p.global_position.y > -1.0, "ponte segura o jogador")
+	check(main.plateau_at(p.global_position) == null, "ponte fica entre as chapadas")
+	var before := int(Game.stock["madeira"])
+	p.global_position = main.chests[0].global_position + Vector3(0, 0.5, 1.4)
+	await wait(0.2)
+	main.interact(p)
+	check(main.chests[0].opened and int(Game.stock["madeira"]) > before, "baú abre e dá material")
+	p.global_position = Vector3(0, 1, 6)
+	await wait(5.0)
+	var leashed := true
+	for g in main.guards:
+		if is_instance_valid(g["no"]) and Util.flat_dist(g["no"].global_position, g["no"].home) > 20.0:
+			leashed = false
+	check(leashed, "guardas ficam perto do acampamento")
+	main._craft(p, "arma", "lanca_sal")
+	main.menu.close()
+	check(p.gather == 4, "lança de sal-cristal")
+	for kind in ["enfumado", "rastejante", "cuspidor", "bruto"]:
+		var e = main._make_enemy(kind, Vector3(0, 0.3, -20))
+		await wait(0.1)
+		check(is_instance_valid(e) and e.kind == kind, "inimigo do tipo " + kind)
+	await wait(4.0)
 
 	# noite com ondas
 	main.phase_left = 0.01

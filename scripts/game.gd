@@ -3,7 +3,10 @@ extends Node
 
 signal stock_changed
 
-const START_STOCK := {"madeira": 8, "pedra": 0, "brasa": 0}
+const START_STOCK := {"madeira": 8, "pedra": 0, "sal": 0, "brasa": 0}
+
+## Força mínima de coleta para cada material (sal-cristal pede ferramenta de pedra).
+const MIN_GATHER := {"madeira": 1, "pedra": 1, "sal": 3}
 
 ## Construções colocadas no mundo.
 const COSTS := {
@@ -37,6 +40,7 @@ const WEAPONS := {
 	"machado_madeira": {"nome": "Machado de Madeira", "dano": 20.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {}, "cor": Color(0.6, 0.45, 0.3), "tamanho": 1.0},
 	"machado_pedra": {"nome": "Machado de Pedra", "dano": 32.0, "alcance": 2.4, "recarga": 0.4, "coleta": 3, "custo": {"madeira": 8, "pedra": 6}, "cor": Color(0.62, 0.63, 0.67), "tamanho": 1.15},
 	"martelo_pedra": {"nome": "Martelo-Brasa", "dano": 48.0, "alcance": 2.9, "recarga": 0.6, "coleta": 3, "custo": {"madeira": 6, "pedra": 10, "brasa": 3}, "cor": Color(1.0, 0.5, 0.18), "tamanho": 1.5},
+	"lanca_sal": {"nome": "Lança de Sal-Cristal", "dano": 42.0, "alcance": 3.6, "recarga": 0.35, "coleta": 4, "custo": {"madeira": 8, "sal": 8, "brasa": 4}, "cor": Color(0.95, 0.8, 0.88), "tamanho": 1.4},
 }
 
 ## Armaduras. "vida" é a vida máxima base; "defesa" reduz o dano recebido.
@@ -44,13 +48,14 @@ const ARMORS := {
 	"nenhuma": {"nome": "Roupa de viagem", "vida": 100.0, "defesa": 0.0, "custo": {}},
 	"gibao_casca": {"nome": "Gibão de Casca", "vida": 140.0, "defesa": 0.0, "custo": {"madeira": 10}},
 	"couraca_pedra": {"nome": "Couraça de Pedra", "vida": 190.0, "defesa": 0.2, "custo": {"madeira": 6, "pedra": 14, "brasa": 4}},
+	"manto_sal": {"nome": "Manto de Sal", "vida": 230.0, "defesa": 0.3, "custo": {"pedra": 6, "sal": 12, "brasa": 6}},
 }
 
 ## Níveis do Sino-Brasa. O índice 0 é o nível 1 (inicial).
 const BELL_LEVELS := [
 	{"vida": 600.0, "custo": {}, "desc": ""},
 	{"vida": 900.0, "custo": {"pedra": 10, "brasa": 8}, "desc": "Vida 900 e o sino se recupera por completo."},
-	{"vida": 1300.0, "custo": {"pedra": 20, "brasa": 20}, "desc": "Vida 1300 e um pulso de brasa fere Enfumados perto do sino."},
+	{"vida": 1300.0, "custo": {"pedra": 15, "sal": 8, "brasa": 15}, "desc": "Vida 1300 e um pulso de brasa fere Enfumados perto do sino."},
 ]
 
 const ACTIONS := {
