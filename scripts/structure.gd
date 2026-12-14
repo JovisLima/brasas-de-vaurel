@@ -12,6 +12,10 @@ const TRAP_DAMAGE := 25.0
 const TRAP_STUN := 1.0
 const TRAP_RADIUS := 1.1
 const TRAP_REARM := 1.2
+## Laço do Caçador: prende e marca quem pisa, depois se solta.
+const LACO_RAIO := 1.0
+const LACO_PRESO := 3.0
+const LACO_MARCA := 6.0
 
 var kind := "muro"
 var main
@@ -39,6 +43,9 @@ var _nivel_visual := 0
 func _ready() -> void:
 	if kind == "armadilha":
 		_build_trap()
+		return
+	if kind == "laco":
+		_montar_laco()
 		return
 	add_to_group("village")
 	add_to_group("structures")
@@ -212,6 +219,39 @@ func _build_trap() -> void:
 	spikes.position.y = -0.3
 
 
+## Laço de corda no chão, com uma estaca: discreto, de um uso só.
+func _montar_laco() -> void:
+	add_to_group("traps")
+	max_health = 1.0
+	health = 1.0
+	hit_radius = LACO_RAIO
+	base_color = Color(0.62, 0.5, 0.32)
+	spikes = Node3D.new()
+	add_child(spikes)
+	body_mesh = Util.mesh(spikes, Util.cyl(0.75, 0.75, 0.04, 20), base_color, Vector3(0, 0.03, 0))
+	Util.mesh(spikes, Util.cyl(0.62, 0.62, 0.05, 20), Color(0.28, 0.22, 0.14), Vector3(0, 0.035, 0))
+	Util.mesh(spikes, Util.cyl(0.05, 0.07, 0.6, 6), Color(0.45, 0.32, 0.2), Vector3(0.85, 0.3, 0))
+	Util.mesh(spikes, Util.cyl(0.03, 0.03, 0.9, 4), base_color, Vector3(0.82, 0.05, 0), 0.0).rotation_degrees = Vector3(0, 0, 80)
+
+
+func _laco_process() -> void:
+	if health <= 0.0:
+		return
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
+		if d < LACO_RAIO - 0.3:
+			e.stun(LACO_PRESO, "laco")
+			e.mark(LACO_MARCA)
+			Fx.float_text(e.global_position + Vector3(0, 2.0, 0), "Preso!", Color(0.95, 0.8, 0.5))
+			health = 0.0
+			Fx.play("pano", 0.0, 0.1)
+			remove_from_group("traps")
+			var tw := spikes.create_tween()
+			tw.tween_property(spikes, "scale", Vector3(0.3, 1.0, 0.3), 0.15)
+			tw.tween_callback(queue_free)
+			return
+
+
 func _trap_process(delta: float) -> void:
 	fire_cd -= delta
 	if fire_cd > 0.0:
@@ -237,6 +277,9 @@ func _trap_process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if kind == "armadilha":
 		_trap_process(delta)
+		return
+	if kind == "laco":
+		_laco_process()
 		return
 	if Game.PRODUTORAS.has(kind):
 		_produzir(delta)

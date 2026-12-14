@@ -2537,7 +2537,7 @@ func _atualizar_placas() -> void:
 	var sempre: bool = bool(Game.settings.get("placas_sempre", false)) or not hud.visible
 	var pos: Vector3 = player.global_position
 	for l in get_tree().get_nodes_in_group("placas"):
-		if camera_palco or camera_cena:
+		if camera_palco or (camera_cena and cenas.ativo):
 			# tela principal e cenas: sem placas no mundo (os nomes da sala ficam no painel)
 			l.visible = false
 			continue
@@ -2832,7 +2832,7 @@ func _apply_save(data: Dictionary) -> void:
 		add_child(s)
 		s.global_position = Vector3(float(c["x"]), 0, float(c["z"]))
 		s.rotation.y = float(c["rot"])
-		if c["tipo"] != "armadilha":
+		if not c["tipo"] in ["armadilha", "laco"]:
 			s.health = minf(float(c["vida"]), s.max_health)
 	if bool(data.get("meio", false)):
 		_aplicar_meio(data)
@@ -3846,7 +3846,7 @@ func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
-		p.talento_pontos, p.talentos, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia]
+		p.talento_pontos, p.talentos, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left]
 
 
 func foto_rapida() -> Dictionary:
@@ -4023,6 +4023,10 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 			else:
 				p._respawn()
 		p.buff_left = float(d[11])
+		if d.size() > 32:
+			p.cancao_left = float(d[31])
+			p.cantando_left = float(d[32])
+			p.mostrar_notas(p.cantando_left > 0.0)
 		p.confused_left = float(d[12])
 		p.slow_left = float(d[13])
 		p.blessing_day = int(d[14])

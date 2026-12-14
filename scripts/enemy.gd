@@ -495,7 +495,7 @@ func combo_para(oficio: String) -> String:
 		var ok := false
 		match String(c["estado"]):
 			"tonto_armadilha":
-				ok = stun_left > 0.0 and tonto_de == "armadilha"
+				ok = stun_left > 0.0 and tonto_de in ["armadilha", "laco"]
 			"tonto":
 				ok = stun_left > 0.0 and tonto_de in ["fundidor", "sineiro"]
 			"marcado":
@@ -524,6 +524,10 @@ func _aplicar_combo(id: String, from: Node3D) -> float:
 					e.take_hit(20.0, null)
 		"rasteira":
 			stun(1.2)
+		"contraponto":
+			for p in get_tree().get_nodes_in_group("players"):
+				if not p.dead and Util.flat_dist(p.global_position, from.global_position) < 6.0:
+					p.health = minf(p.max_health, p.health + 6.0)
 	return float(c["mult"])
 
 
@@ -536,6 +540,9 @@ func take_hit(amount: float, from: Node3D) -> void:
 			amount *= _aplicar_combo(combo, from)
 	if mark_left > 0.0:
 		amount *= 1.5
+	# Caçador: presa presa ou tonta leva mais
+	if stun_left > 0.0 and from != null and is_instance_valid(from) and from.is_in_group("players") and String(from.get("oficio")) == "cacador":
+		amount *= 1.3
 	if kind == "boneco":
 		health = maxf(1.0, health - amount)
 		retarget_cd = 3.0

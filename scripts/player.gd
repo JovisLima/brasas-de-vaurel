@@ -28,6 +28,17 @@ const MIST_TIME := 3.0
 const BELL_RADIUS := 9.0
 const BELL_BUFF := 1.4
 const BELL_TIME := 8.0
+## Bardo: a Canção de Vaurel segue o bardo e embala quem está em volta.
+const CANCAO_RAIO := 9.0
+const CANCAO_TEMPO := 10.0
+const CANCAO_VEL := 1.15
+const CANCAO_DEFESA := 0.15
+const CANCAO_CURA := 3.0
+## Bardo: quem anda perto bate mais forte (passiva).
+const TOADA_RAIO := 9.0
+const TOADA_DANO := 1.1
+## Caçador: laços armados ao mesmo tempo.
+const LACOS_MAX := 3
 ## Esquiva: rolamento curto em que o jogador não leva dano.
 const ROLL_TIME := 0.32
 const ROLL_CD := 0.9
@@ -74,6 +85,12 @@ var modelo: Node3D
 var acao_left := 0.0
 var speed_mult := 1.0
 var buff_left := 0.0
+## Embalado pela canção de um bardo (corre mais, apanha menos, se cura).
+var cancao_left := 0.0
+## Bardo cantando: quanto falta da canção.
+var cantando_left := 0.0
+var _cancao_tick := 0.0
+var _notas: CPUParticles3D
 var mist_left := 0.0
 var mist_trail: CPUParticles3D
 var confused_left := 0.0
@@ -235,7 +252,7 @@ func _physics_process(delta: float) -> void:
 	if dir.length() > 0.01:
 		facing = dir.normalized()
 		visual.rotation.y = Util.yaw_for(facing)
-	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (0.5 if slow_left > 0.0 else 1.0)
+	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (0.5 if slow_left > 0.0 else 1.0) * (CANCAO_VEL if cancao_left > 0.0 else 1.0)
 	if main != null and main.evento == "vento":
 		spd *= 1.2
 	if main != null and main.tempo != null:
@@ -344,6 +361,8 @@ func _physics_process(delta: float) -> void:
 ## Cura do ofício e do Sino-Brasa e contadores de efeitos (quem calcula é o anfitrião ou o jogo solo).
 func _tempo_de_status(delta: float) -> void:
 	buff_left -= delta
+	cancao_left -= delta
+	_cantar(delta)
 	arma_cd -= delta
 	protecao_left -= delta
 	if protecao_left <= 0.0:
@@ -358,6 +377,8 @@ func _tempo_de_status(delta: float) -> void:
 			comer("", 0.0)
 	if oficio == "curandeira":
 		health = minf(max_health, health + 1.5 * delta)
+	if cancao_left > 0.0:
+		health = minf(max_health, health + CANCAO_CURA * delta)
 	# o Sino-Brasa cura durante o dia
 	if not main.is_night and is_instance_valid(main.bell):
 		if Util.flat_dist(global_position, main.bell.global_position) < 8.0:
@@ -699,7 +720,96 @@ func damage_mult() -> float:
 	if refeicao == "espeto":
 		m *= 1.2
 	m *= 1.0 + talento("dano")
+	if perto_de_bardo():
+		m *= TOADA_DANO
 	return m
+
+
+## Bardo: algum bardo (outro jogador ou você mesmo) está perto?
+func perto_de_bardo() -> bool:
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.oficio == "bardo" and not p.dead and Util.flat_dist(p.global_position, global_position) < TOADA_RAIO:
+			return true
+	return false
+
+
+## Bardo cantando: a cada pouco, embala quem está em volta (quem calcula é o anfitrião).
+func _cantar(delta: float) -> void:
+	if cantando_left <= 0.0:
+		mostrar_notas(false)
+		return
+	cantando_left -= delta
+	_cancao_tick -= delta
+	if _cancao_tick > 0.0:
+		return
+	_cancao_tick = 0.4
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.dead and Util.flat_dist(p.global_position, global_position) < CANCAO_RAIO:
+			p.cancao_left = maxf(p.cancao_left, 0.7)
+
+
+## Notas lilases subindo em volta do bardo enquanto ele canta.
+func mostrar_notas(ligar: bool) -> void:
+	if not ligar:
+		if is_instance_valid(_notas):
+			_notas.emitting = false
+			_notas.get_node("Roda").visible = false
+		return
+	if not is_instance_valid(_notas):
+		_notas = Fx.embers(self, Vector3(0, 1.4, 0), 1.4, 30)
+		var bolinha := SphereMesh.new()
+		bolinha.radius = 0.09
+		bolinha.height = 0.18
+		var mn := StandardMaterial3D.new()
+		mn.albedo_color = Color(0.85, 0.65, 1.0)
+		mn.emission_enabled = true
+		mn.emission = Color(0.75, 0.5, 1.0)
+		mn.emission_energy_multiplier = 3.0
+		mn.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mn.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mn.vertex_color_use_as_albedo = true
+		bolinha.material = mn
+		_notas.mesh = bolinha
+		# o alcance da canção no chão
+		var roda := MeshInstance3D.new()
+		var disco := CylinderMesh.new()
+		disco.top_radius = CANCAO_RAIO
+		disco.bottom_radius = CANCAO_RAIO
+		disco.height = 0.02
+		disco.radial_segments = 48
+		roda.mesh = disco
+		var mr := StandardMaterial3D.new()
+		mr.albedo_color = Color(0.75, 0.5, 1.0, 0.24)
+		mr.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mr.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		roda.material_override = mr
+		roda.position = Vector3(0, -1.35, 0)
+		roda.name = "Roda"
+		_notas.add_child(roda)
+	_notas.emitting = true
+	_notas.get_node("Roda").visible = true
+
+
+## Caçador: arma um laço na frente; com mais de LACOS_MAX, o mais velho se solta.
+func _armar_laco() -> void:
+	if not main.try_build("laco", global_position + facing * 1.8, facing, self, true):
+		return
+	skill_cd = recarga_habilidade()
+	var meus: Array = []
+	for t in get_tree().get_nodes_in_group("traps"):
+		if t.kind != "laco":
+			continue
+		if not t.has_meta("dono"):
+			t.set_meta("dono", peer_id)
+			t.set_meta("quando", Time.get_ticks_msec())
+		if int(t.get_meta("dono")) == peer_id:
+			meus.append(t)
+	meus.sort_custom(func(a, b): return int(a.get_meta("quando")) < int(b.get_meta("quando")))
+	while meus.size() > LACOS_MAX:
+		var velho = meus.pop_front()
+		velho.remove_from_group("traps")
+		velho.queue_free()
+	Fx.play("pano", -2.0, 0.1)
 
 
 ## Soma de um efeito dos talentos do ofício atual.
@@ -782,6 +892,15 @@ func _use_skill() -> void:
 	elif oficio == "armadilheiro":
 		if main.try_build("armadilha", global_position + facing * 1.8, facing, self, true):
 			skill_cd = recarga_habilidade()
+	elif oficio == "cacador":
+		_armar_laco()
+	elif oficio == "bardo":
+		skill_cd = recarga_habilidade()
+		cantando_left = CANCAO_TEMPO
+		_cancao_tick = 0.0
+		Fx.play("sino", -6.0, 0.25)
+		Util.ring(main, global_position, Color(0.8, 0.55, 1.0), CANCAO_RAIO)
+		mostrar_notas(true)
 	elif oficio == "batedor":
 		_sling()
 	elif oficio == "curandeira":
@@ -854,7 +973,7 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 		return
 	if protecao_left > 0.0:
 		amount *= 1.0 - protecao
-	health -= amount * (1.0 - defense)
+	health -= amount * (1.0 - defense - (CANCAO_DEFESA if cancao_left > 0.0 else 0.0))
 	# Couraça Brasa-Viva: queima quem bate de perto
 	if armor_id == "couraca_brasa" and from != null and is_instance_valid(from) and from.is_in_group("enemies"):
 		if Util.flat_dist(from.global_position, global_position) < 3.5:

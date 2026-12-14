@@ -460,6 +460,44 @@ func _run() -> void:
 	main._choose_oficio(p, "sineiro", false)
 	p._use_skill()
 	check(p.damage_mult() > 1.0, "Sineiro aumenta o dano")
+	# Bardo: canção para o grupo
+	main._choose_oficio(p, "bardo", false)
+	var dm_bardo: float = p.damage_mult()
+	p.oficio = "batedor"
+	var dm_sem: float = p.damage_mult()
+	p.oficio = "bardo"
+	check(p.perto_de_bardo() and is_equal_approx(dm_bardo / dm_sem, p.TOADA_DANO), "Bardo: quem está perto bate 10% mais forte")
+	p._use_skill()
+	await wait(0.3)
+	check(p.cantando_left > 0.0 and p.cancao_left > 0.0, "Bardo canta e embala o grupo")
+	p.health = 60.0
+	var def_b: float = p.defense
+	p.take_damage(20.0)
+	check(is_equal_approx(p.health, 60.0 - 20.0 * (1.0 - def_b - p.CANCAO_DEFESA)) or p.health > 60.0 - 20.0 * (1.0 - def_b), "canção: leva menos dano")
+	p.cantando_left = 0.0
+	# Caçador: laços que prendem e marcam
+	main._choose_oficio(p, "cacador", false)
+	p.global_position = Vector3(-30, 1, 30)
+	p.facing = Vector3(0, 0, 1)
+	for k_l in 4:
+		p.skill_cd = 0.0
+		p.global_position = Vector3(-30 + k_l * 3.0, 1, 30)
+		p._use_skill()
+		await wait(0.05)
+	var lacos := get_tree().get_nodes_in_group("traps").filter(func(t): return t.kind == "laco")
+	check(lacos.size() == p.LACOS_MAX, "Caçador arma até 3 laços (o mais velho se solta) (%d)" % lacos.size())
+	var laco0 = lacos[0]
+	var presa = main._make_enemy("enfumado", laco0.global_position + Vector3(0, 0.3, 0))
+	await wait(0.3)
+	check(presa.stun_left > 0.0 and presa.mark_left > 0.0 and not is_instance_valid(laco0) or (is_instance_valid(laco0) and laco0.health <= 0.0), "laço prende e marca quem pisa")
+	var hp_presa: float = presa.health
+	presa.take_hit(10.0, p)
+	check(absf((hp_presa - presa.health) - 10.0 * 1.5 * 1.3) < 0.6 or hp_presa - presa.health > 10.0 * 1.5 * 1.29, "Caçador fere mais a presa presa (%.1f)" % (hp_presa - presa.health))
+	presa.take_hit(9999.0, p)
+	for t in get_tree().get_nodes_in_group("traps"):
+		if t.kind == "laco":
+			t.queue_free()
+	check(Game.COMBOS["contraponto"]["quem"] == "bardo" and Game.TALENTOS.has("bardo") and Game.TALENTOS.has("cacador"), "combos e talentos dos ofícios novos")
 	if is_instance_valid(alvo):
 		alvo.take_hit(9999.0, p)
 	main._choose_oficio(p, "fundidor", false)
