@@ -161,27 +161,48 @@ const TALENTOS := {
 
 ## Armas feitas na forja. "coleta" é quanto material cada golpe tira de árvores e rochas.
 const WEAPONS := {
-	"machado_madeira": {"nome": "Machado de Madeira", "dano": 20.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {}, "cor": Color(0.6, 0.45, 0.3), "tamanho": 1.0},
-	"machado_pedra": {"nome": "Machado de Pedra", "dano": 28.0, "alcance": 2.4, "recarga": 0.4, "coleta": 3, "custo": {"madeira": 8, "pedra": 6}, "cor": Color(0.62, 0.63, 0.67), "tamanho": 1.15},
-	"martelo_pedra": {"nome": "Martelo-Brasa", "dano": 38.0, "alcance": 2.9, "recarga": 0.6, "coleta": 3, "custo": {"madeira": 6, "pedra": 10, "brasa": 3}, "cor": Color(1.0, 0.5, 0.18), "tamanho": 1.5},
-	"lanca_sal": {"nome": "Lança de Sal-Cristal", "dano": 34.0, "alcance": 3.6, "recarga": 0.35, "coleta": 4, "custo": {"madeira": 8, "sal": 8, "brasa": 4}, "cor": Color(0.95, 0.8, 0.88), "tamanho": 1.4},
+	"machado_madeira": {"nome": "Machado de Madeira", "dano": 20.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {}, "cor": Color(0.6, 0.45, 0.3), "tamanho": 1.0,
+		"habilidade": "Passiva · Mão leve: golpes 10% mais rápidos."},
+	"machado_pedra": {"nome": "Machado de Pedra", "dano": 28.0, "alcance": 2.4, "recarga": 0.4, "coleta": 3, "custo": {"madeira": 8, "pedra": 6}, "cor": Color(0.62, 0.63, 0.67), "tamanho": 1.15,
+		"habilidade": "Passiva · Fio firme: 12% de chance de derrubar o alvo por um instante."},
+	"martelo_pedra": {"nome": "Martelo-Brasa", "dano": 38.0, "alcance": 2.9, "recarga": 0.6, "coleta": 3, "custo": {"madeira": 6, "pedra": 10, "brasa": 3}, "cor": Color(1.0, 0.5, 0.18), "tamanho": 1.5,
+		"habilidade": "Passiva · Brasa: o golpe deixa o alvo queimando por 3 s."},
+	"lanca_sal": {"nome": "Lança de Sal-Cristal", "dano": 34.0, "alcance": 3.6, "recarga": 0.35, "coleta": 4, "custo": {"madeira": 8, "sal": 8, "brasa": 4}, "cor": Color(0.95, 0.8, 0.88), "tamanho": 1.4,
+		"habilidade": "Passiva · Sal na ferida: o alvo fica 30% mais lento por 1,5 s."},
 	# raras: Ivo faz quando a forja dele chega ao nível 2 (depois do 1º colosso)
 	"racha_nevoa": {"nome": "Machado Racha-Névoa", "dano": 48.0, "alcance": 2.6, "recarga": 0.4, "coleta": 4, "custo": {"madeira": 10, "pedra": 12, "sal": 6, "brasa": 8}, "cor": Color(0.55, 0.8, 1.0), "tamanho": 1.3,
-		"raridade": "raro", "oficina": 2, "habilidade": "Racha-Névoa: 25% de chance de atordoar quem leva o golpe."},
+		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Racha-Névoa: 25% de chance de atordoar quem leva o golpe."},
 	"lanca_mare": {"nome": "Lança Maré-de-Sal", "dano": 44.0, "alcance": 3.8, "recarga": 0.4, "coleta": 4, "custo": {"madeira": 10, "sal": 12, "brasa": 8}, "cor": Color(0.45, 0.8, 1.0), "tamanho": 1.5,
-		"raridade": "raro", "oficina": 2, "habilidade": "Maré: cada golpe solta uma onda de sal que fere tudo numa linha à frente."},
+		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Maré: cada golpe solta uma onda de sal que fere tudo numa linha à frente."},
 	# lendárias: só na forja nível 3 (depois do 3º colosso). Uma o Ivo faz; as outras vêm da relíquia que cada colosso deixa
 	"lamina_sino": {"nome": "Lâmina do Primeiro Sino", "dano": 60.0, "alcance": 2.8, "recarga": 0.38, "coleta": 4, "custo": {"pedra": 16, "sal": 14, "brasa": 24}, "cor": Color(1.0, 0.55, 0.15), "tamanho": 1.4,
-		"raridade": "lendario", "oficina": 3, "habilidade": "Brasa do Sino: 20% de chance de golpe crítico com o dobro do dano."},
+		"raridade": "lendario", "oficina": 3, "habilidade": "Passiva · Brasa do Sino: 20% de chance de golpe crítico com o dobro do dano.", "tipo": "dano",
+		"especial": {"nome": "Corte do Sino", "desc": "um corte de brasa voa 8 m à frente e fere tudo na linha (dano ×1,6).", "recarga": 12.0},
+		"suprema": {"nome": "Sino Rachado", "desc": "explosão de brasa em 6 m: dano ×4 e queima."}},
 	"tenaz_carapacu": {"nome": "Tenaz do Carapaçu", "dano": 54.0, "alcance": 2.7, "recarga": 0.45, "coleta": 4, "custo": {}, "cor": Color(0.35, 0.75, 0.68), "tamanho": 1.3,
-		"raridade": "lendario", "chefe": "carapacu", "habilidade": "Pinça: marca quem leva o golpe (+50% de dano de todos por 4 s)."},
+		"raridade": "lendario", "chefe": "carapacu", "habilidade": "Passiva · Pinça: marca quem leva o golpe (+50% de dano de todos por 4 s).", "tipo": "suporte",
+		"especial": {"nome": "Casco Partilhado", "desc": "você e os aliados a até 7 m levam 40% menos dano por 6 s.", "recarga": 16.0},
+		"suprema": {"nome": "Muralha de Carapaça", "desc": "você e os aliados a até 8 m ficam intocáveis por 3 s e os Enfumados em volta vêm atrás de você."}},
 	"malho_lodo": {"nome": "Malho de Lodo Seco", "dano": 64.0, "alcance": 2.9, "recarga": 0.65, "coleta": 4, "custo": {}, "cor": Color(0.5, 0.36, 0.2), "tamanho": 1.6,
-		"raridade": "lendario", "chefe": "mae_lodo", "habilidade": "Respingo: o golpe espirra lodo em brasa e fere metade em volta do alvo."},
+		"raridade": "lendario", "chefe": "mae_lodo", "habilidade": "Passiva · Respingo: o golpe espirra lodo em brasa e fere metade em volta do alvo.", "tipo": "dano",
+		"especial": {"nome": "Afundar", "desc": "pancada no chão em 4,5 m: dano ×1,4 e lentidão por 3 s.", "recarga": 12.0},
+		"suprema": {"nome": "Maré de Lodo", "desc": "onda de lodo em 8 m: dano ×3 e atordoa por 2 s."}},
 	"fuso_cinza": {"nome": "Fuso de Cinza", "dano": 56.0, "alcance": 3.2, "recarga": 0.38, "coleta": 3, "custo": {}, "cor": Color(0.7, 0.45, 1.0), "tamanho": 1.4,
-		"raridade": "lendario", "chefe": "tecelao", "habilidade": "Fio da vida: recupera 15% do dano causado como vida."},
+		"raridade": "lendario", "chefe": "tecelao", "habilidade": "Passiva · Fio da vida: recupera 15% do dano causado como vida.", "tipo": "suporte",
+		"especial": {"nome": "Fio Curador", "desc": "cura 25% da vida de você e dos aliados a até 8 m.", "recarga": 15.0},
+		"suprema": {"nome": "Tear da Vida", "desc": "levanta os aliados caídos a até 9 m e cura 60% de todos em volta."}},
 	"badalo_arauto": {"nome": "Badalo do Arauto", "dano": 58.0, "alcance": 2.8, "recarga": 0.45, "coleta": 3, "custo": {}, "cor": Color(0.95, 0.7, 0.25), "tamanho": 1.4,
-		"raridade": "lendario", "chefe": "arauto", "habilidade": "Badalada: a cada 5 golpes, um toque atordoa e fere tudo em volta."},
+		"raridade": "lendario", "chefe": "arauto", "habilidade": "Passiva · Badalada: a cada 5 golpes, um toque atordoa e fere tudo em volta.", "tipo": "suporte",
+		"especial": {"nome": "Toque de Coragem", "desc": "você e os aliados a até 9 m batem 40% mais forte por 8 s.", "recarga": 16.0},
+		"suprema": {"nome": "Dobre do Arauto", "desc": "atordoa por 3 s e fere (dano ×2) tudo a até 10 m."}},
+	"maca_fonte": {"nome": "Maça da Fonte Morna", "dano": 50.0, "alcance": 2.7, "recarga": 0.45, "coleta": 3, "custo": {"pedra": 14, "sal": 20, "brasa": 22}, "cor": Color(0.35, 0.95, 0.75), "tamanho": 1.4,
+		"raridade": "lendario", "oficina": 3, "tipo": "suporte",
+		"habilidade": "Passiva · Fonte Morna: a cada 4 golpes, brota uma fonte que cura quem está nela (7 de vida/s por 5 s).",
+		"especial": {"nome": "Chuva Morna", "desc": "cura 30% da vida de você e dos aliados a até 9 m e tira lentidão e confusão.", "recarga": 14.0},
+		"suprema": {"nome": "Nascente", "desc": "uma fonte grande por 10 s: cura 14 de vida/s e quem está dentro leva 30% menos dano."}},
 }
+## Golpes que enchem a Suprema das lendárias.
+const SUPREMA_GOLPES := 24
 const NOME_RARIDADE := {"comum": "", "raro": "Rara", "lendario": "Lendária"}
 
 ## Armaduras. "vida" é a vida máxima base; "defesa" reduz o dano recebido.
@@ -385,20 +406,44 @@ const ACTIONS := {
 	"bestiario": [KEY_L],
 	"ajuda": [KEY_H],
 	"restart": [KEY_R],
+	"arma_especial": [KEY_C],
+	"arma_suprema": [KEY_TAB],
 }
 
 ## Controle de videogame: [ação, botão] e [ação, eixo, direção].
 const JOY_BUTTONS := [
 	["attack", JOY_BUTTON_A], ["interact", JOY_BUTTON_X], ["skill", JOY_BUTTON_Y],
 	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
-	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["dash", JOY_BUTTON_RIGHT_STICK],
-	["montar", JOY_BUTTON_LEFT_STICK],
-	["ping", JOY_BUTTON_DPAD_UP], ["emote_1", JOY_BUTTON_DPAD_LEFT], ["emote_2", JOY_BUTTON_DPAD_DOWN], ["emote_3", JOY_BUTTON_DPAD_RIGHT],
+	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["bestiario", JOY_BUTTON_BACK],
+	["build_serraria", JOY_BUTTON_LEFT_STICK], ["build_pedreira", JOY_BUTTON_RIGHT_STICK],
+	["ping", JOY_BUTTON_DPAD_UP], ["emote_2", JOY_BUTTON_DPAD_DOWN],
+	["arma_especial", JOY_BUTTON_DPAD_RIGHT], ["arma_suprema", JOY_BUTTON_DPAD_LEFT],
 ]
 const JOY_AXES := [
 	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
 	["move_up", JOY_AXIS_LEFT_Y, -1.0], ["move_down", JOY_AXIS_LEFT_Y, 1.0],
+	["dash", JOY_AXIS_TRIGGER_RIGHT, 1.0], ["montar", JOY_AXIS_TRIGGER_LEFT, 1.0],
 ]
+
+## Ações que dá para trocar de tecla no menu Controles, com o nome que aparece lá.
+const NOMES_ACOES := [
+	["move_up", "Andar para cima"], ["move_down", "Andar para baixo"], ["move_left", "Andar para a esquerda"], ["move_right", "Andar para a direita"],
+	["attack", "Atacar"], ["interact", "Falar e interagir"], ["skill", "Habilidade"], ["dash", "Rolar"], ["montar", "Montar"],
+	["build_wall", "Erguer muro"], ["build_tower", "Erguer torre-brasa"], ["build_trap", "Armadilha"],
+	["build_serraria", "Erguer serraria"], ["build_pedreira", "Erguer pedreira"],
+	["arma_especial", "Especial da arma lendária"], ["arma_suprema", "Suprema da arma lendária"],
+	["ping", "Marcar no mapa"], ["bestiario", "Bestiário"], ["ajuda", "Mostrar controles"],
+	["emote_1", "Emote 1"], ["emote_2", "Emote 2"], ["emote_3", "Emote 3"], ["emote_4", "Emote 4"],
+]
+## Nome dos botões do controle (padrão Xbox).
+const JOY_NOMES := {
+	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_START: "Start", JOY_BUTTON_BACK: "Select",
+	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
+	JOY_BUTTON_DPAD_UP: "↑", JOY_BUTTON_DPAD_DOWN: "↓", JOY_BUTTON_DPAD_LEFT: "←", JOY_BUTTON_DPAD_RIGHT: "→",
+}
+## Tamanhos do texto e da interface (%).
+const TAMANHOS_TEXTO := [100, 115, 130, 150]
 
 const CONFIG_PATH := "user://opcoes.cfg"
 
@@ -408,7 +453,13 @@ var fragments := 0
 ## Recompensas dos colossos: "carapaca" (armadura), "resina" (torres mais fortes), "gancho" (rolamento mais longo e mais frequente).
 var unlocks := {}
 ## Opções do jogador, salvas em disco.
-var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "tudo_liberado": false, "placas_sempre": false, "ultimo_ip": "127.0.0.1"}
+var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "numeros": true, "tudo_liberado": false, "placas_sempre": false, "ultimo_ip": "127.0.0.1",
+	"texto": 100, "teclas": {}}
+## true quando o último toque veio do controle (os avisos mostram os botões dele).
+var usando_controle := false
+## Ação esperando a tecla nova no menu Controles ("" = nenhuma) e o que fazer depois.
+var capturando := ""
+var _depois_captura: Callable = Callable()
 ## Quando true, o próximo carregamento da cena pula o menu principal (usado ao reiniciar).
 var skip_title := false
 ## Semana do Desafio que a próxima temporada vai jogar ("" = temporada normal). Sobrevive ao recarregar a cena.
@@ -444,7 +495,113 @@ func _ready() -> void:
 		ja.axis_value = row[2]
 		InputMap.action_add_event(row[0], ja)
 	load_settings()
+	_aplicar_teclas()
 	apply_settings()
+
+
+## Tecla principal (física) de uma ação, ou 0.
+func tecla_principal(action: String) -> int:
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey:
+			return int(ev.physical_keycode)
+	return 0
+
+
+## Nome da tecla (ou do botão do controle, se é ele que está em uso) de uma ação, para os avisos.
+func tecla(action: String) -> String:
+	if usando_controle:
+		for ev in InputMap.action_get_events(action):
+			if ev is InputEventJoypadButton and JOY_NOMES.has(ev.button_index):
+				return JOY_NOMES[ev.button_index]
+			if ev is InputEventJoypadMotion and ev.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
+				return "LT" if ev.axis == JOY_AXIS_TRIGGER_LEFT else "RT"
+	var k := tecla_principal(action)
+	if k == 0:
+		return "?"
+	return nome_da_tecla(k)
+
+
+static func nome_da_tecla(k: int) -> String:
+	var nomes := {KEY_SPACE: "Espaço", KEY_SHIFT: "Shift", KEY_UP: "↑", KEY_DOWN: "↓", KEY_LEFT: "←", KEY_RIGHT: "→", KEY_ESCAPE: "Esc", KEY_ENTER: "Enter", KEY_TAB: "Tab", KEY_CTRL: "Ctrl", KEY_ALT: "Alt"}
+	if nomes.has(k):
+		return nomes[k]
+	return OS.get_keycode_string(k)
+
+
+## Troca a tecla principal de uma ação. Se outra ação usava essa tecla, ela fica com a tecla antiga (troca).
+func remapear(action: String, nova: int, salvar: bool = true) -> void:
+	var antiga := tecla_principal(action)
+	if antiga == nova:
+		return
+	for outra in ACTIONS:
+		if outra != action and tecla_principal(outra) == nova:
+			_trocar_principal(outra, antiga)
+			settings["teclas"][outra] = antiga
+	_trocar_principal(action, nova)
+	settings["teclas"][action] = nova
+	if salvar:
+		save_settings()
+
+
+func _trocar_principal(action: String, nova: int) -> void:
+	var eventos := InputMap.action_get_events(action)
+	var trocou := false
+	for ev in eventos:
+		if ev is InputEventKey:
+			InputMap.action_erase_event(action, ev)
+			if not trocou:
+				trocou = true
+				if nova != 0:
+					var novo := InputEventKey.new()
+					novo.physical_keycode = nova
+					InputMap.action_add_event(action, novo)
+			else:
+				# as teclas extras (setas) voltam depois da principal, se não forem a nova
+				if int(ev.physical_keycode) != nova:
+					InputMap.action_add_event(action, ev)
+	if not trocou and nova != 0:
+		var ev2 := InputEventKey.new()
+		ev2.physical_keycode = nova
+		InputMap.action_add_event(action, ev2)
+
+
+func _aplicar_teclas() -> void:
+	var t = settings.get("teclas", {})
+	if not t is Dictionary:
+		settings["teclas"] = {}
+		return
+	for action in t:
+		if ACTIONS.has(action):
+			_trocar_principal(action, int(t[action]))
+
+
+## Volta todas as teclas ao padrão.
+func restaurar_teclas() -> void:
+	for action in ACTIONS:
+		_trocar_principal(action, int(ACTIONS[action][0]))
+	settings["teclas"] = {}
+	save_settings()
+
+
+## Espera a próxima tecla para `action` (Esc cancela) e chama `depois`.
+func capturar(action: String, depois: Callable) -> void:
+	capturando = action
+	_depois_captura = depois
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		usando_controle = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		usando_controle = false
+	if capturando != "" and event is InputEventKey and event.pressed and not event.echo:
+		get_viewport().set_input_as_handled()
+		var a := capturando
+		capturando = ""
+		if event.physical_keycode != KEY_ESCAPE:
+			remapear(a, int(event.physical_keycode))
+		if _depois_captura.is_valid():
+			_depois_captura.call_deferred()
 
 
 func load_settings() -> void:
@@ -472,6 +629,12 @@ func apply_settings() -> void:
 		var vm := int(settings.get("musica", 80))
 		AudioServer.set_bus_mute(mus, vm <= 0)
 		AudioServer.set_bus_volume_db(mus, linear_to_db(maxf(vm, 1) / 100.0))
+	var tam := int(settings.get("texto", 100))
+	if not tam in TAMANHOS_TEXTO:
+		tam = 100
+		settings["texto"] = 100
+	if is_inside_tree():
+		get_tree().root.content_scale_factor = tam / 100.0
 	if DisplayServer.get_name() != "headless":
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if bool(settings["tela_cheia"]) else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != mode:

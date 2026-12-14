@@ -179,6 +179,18 @@ static func arma(p: Node3D, id: String) -> void:
 			_brilho(p, Util.cyl(0.0, 0.055, 0.14, 4), Color(1.0, 0.6, 0.2), Vector3(0, 1.2, 0), 2.0)
 			faiscas(p, Vector3(0, 0.7, 0), cor_r, 0.3, 14)
 			_luz(p, cor_r, Vector3(0, 0.7, 0))
+		"maca_fonte":
+			_cabo(p, 0.7, Color(0.35, 0.27, 0.2), 0.035, -0.2)
+			Util.mesh(p, Util.cyl(0.07, 0.07, 0.1, 8), Color(0.75, 0.7, 0.55), Vector3(0, 0.5, 0))
+			var cabeca := _brilho(p, Util.sphere(0.17), Color(0.35, 0.95, 0.75), Vector3(0, 0.68, 0), 1.6)
+			cabeca.scale = Vector3(1.0, 1.15, 1.0)
+			for i in 6:
+				var a := TAU * i / 6.0
+				var ponta := Util.mesh(p, Util.cyl(0.0, 0.05, 0.14, 5), Color(0.8, 0.78, 0.7), Vector3(cos(a) * 0.16, 0.68, sin(a) * 0.16))
+				ponta.rotation = Vector3(sin(a) * 1.57, 0, -cos(a) * 1.57)
+			_brilho(p, Util.sphere(0.05), Color(0.7, 1.0, 0.9), Vector3(0, 0.9, 0), 3.0)
+			faiscas(p, Vector3(0, 0.7, 0), Color(0.45, 1.0, 0.8), 0.25, 12)
+			_luz(p, Color(0.4, 1.0, 0.8), Vector3(0, 0.7, 0))
 		"lanca_vigia":
 			_cabo(p, 1.9, Color(0.45, 0.32, 0.2), 0.03, -0.6)
 			Util.mesh(p, Util.cyl(0.0, 0.07, 0.3, 6), Color(0.75, 0.75, 0.8), Vector3(0, 1.45, 0))

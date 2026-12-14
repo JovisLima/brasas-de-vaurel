@@ -313,6 +313,7 @@ func close() -> void:
 
 
 func _on_pick(opt: Dictionary) -> void:
+	Fx.play("clique", -10.0, 0.05)
 	var action: Callable = opt["action"]
 	close()
 	if action.is_valid():
