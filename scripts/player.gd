@@ -47,6 +47,8 @@ const TOADA_DANO := 1.1
 ## Caçador: laços armados ao mesmo tempo.
 const LACOS_MAX := 3
 ## Esquiva: rolamento curto em que o jogador não leva dano.
+## Altura da sela do Brasalisco (metros) e onde fica o quadril do personagem sentado nela.
+const SELA_ALTURA := 0.86
 const ROLL_TIME := 0.32
 const ROLL_CD := 0.9
 const ROLL_SPEED := 2.6
@@ -792,7 +794,13 @@ func _pedir_montaria(acao: String) -> void:
 ## Sobe ou desce da montaria: o personagem fica sentado nas costas do Brasalisco.
 func set_montado(sim: bool) -> void:
 	montado = sim
-	visual.position.y = 0.85 if sim else 0.0
+	visual.position.y = altura_montado() if sim else 0.0
+
+
+## Quanto o visual sobe montado: o corpo novo senta (o quadril desce, ver corpo.gd) com o quadril
+## em cima da sela do Brasalisco; o boneco antigo fica em pé nas costas dele.
+func altura_montado() -> float:
+	return SELA_ALTURA - Corpo.QUADRIL_MONTADO if corpo != null else 0.85
 
 
 ## Rolamento: avança rápido na direção dada e fica sem levar dano por um instante.
@@ -821,7 +829,11 @@ func _comecar_cambalhota() -> void:
 
 
 func _cambalhota(delta: float) -> void:
-	var base_y := 0.85 if montado else 0.0
+	var base_y := altura_montado() if montado else 0.0
+	if corpo != null and corpo.clipes:
+		# corpo com animações próprias: a esquiva rolante já vem na animação, o visual não gira
+		_rola_t -= delta
+		return
 	if _rola_t <= 0.0:
 		if visual.rotation.x != 0.0:
 			visual.rotation.x = 0.0
@@ -830,11 +842,10 @@ func _cambalhota(delta: float) -> void:
 	_rola_t -= delta
 	var u := clampf(1.0 - _rola_t / ROLL_TIME, 0.0, 1.0)
 	# o modelo olha para -Z do visual: girar em X no sentido negativo leva a cabeça para a frente
-	visual.rotation.x = -TAU * (u * u * (3.0 - 2.0 * u))
-	var centro := Vector3(0, 0.6 if corpo != null else 0.9, 0)
-	# sobe um pouco no meio da volta: o corpo encolhido gira em cima do chão, sem afundar a cabeça
-	var pulo := sin(PI * u) * 0.42
-	visual.position = Vector3(0, base_y + pulo, 0) + centro - visual.basis * centro
+	# gira em volta do corpo encolhido como uma bola, rente ao chão (Corpo.giro_cambalhota)
+	var giro: Array = Corpo.giro_cambalhota(u, corpo != null)
+	visual.rotation.x = giro[0]
+	visual.position = Vector3(0, base_y, 0) + Basis(Vector3.UP, visual.rotation.y) * (giro[1] as Vector3)
 	if _rola_t <= 0.0:
 		visual.rotation.x = 0.0
 		visual.position = Vector3(0, base_y, 0)
@@ -897,7 +908,7 @@ func golpear(forte: bool = false) -> void:
 ## Quanto o braço leva até a arma chegar no alvo (o ponto rápido do arco do corpo.gd).
 func tempo_do_acerto(forte: bool) -> float:
 	if corpo != null and corpo.em_golpe():
-		return corpo.golpe_dur * 0.36
+		return corpo.golpe_dur * corpo.fracao_acerto()
 	return 0.22 if forte else 0.13
 
 

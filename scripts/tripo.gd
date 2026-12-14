@@ -57,6 +57,10 @@ static func personagem(parent: Node3D, arquivo: String, altura: float) -> Node3D
 		ap.name = "Anim"
 		n.add_child(ap)
 		ap.add_animation_library("", _biblioteca(arquivo, n, skel))
+		var proprio := n.get_node_or_null("AnimationPlayer")
+		if proprio != null:
+			n.remove_child(proprio)
+			proprio.free()
 		ap.play("idle")
 	return n
 
@@ -159,8 +163,48 @@ static func _biblioteca(arquivo: String, raiz: Node3D, alvo: Skeleton3D) -> Anim
 				a.loop_mode = Animation.LOOP_LINEAR
 			lib.add_animation(nome, a)
 		tmp.free()
+	_clipes_proprios(raiz, lib)
 	_bibliotecas[arquivo] = lib
 	return lib
+
+
+## Animações que vieram dentro do próprio arquivo (personagem do jogador animado no Meshy, esqueleto mixamo).
+## Entram na biblioteca com o nome de CLIPES (as de andar, correr e morrer trocam as da Kenney); o resto
+## entra com o nome original. O deslocamento do quadril para os lados e para a frente sai (quem anda é o
+## jogador, pela física), menos nas de SOLTO. O AnimationPlayer do arquivo é apagado.
+const CLIPES := {"Walking": "walk", "Walking_Woman": "walk", "Running": "run", "dying_backwards": "death"}
+const CLIPES_LOOP := ["Walking", "Walking_Woman", "Running"]
+const SOLTO := ["dying_backwards", "climbing_up_wall", "Ladder_Climb_Finish", "Climb_Attempt_and_Fall", "Climb_Attempt_and_Fall_1", "Climb_Attempt_and_Fall_2"]
+
+
+static func _clipes_proprios(raiz: Node3D, lib: AnimationLibrary) -> void:
+	var ap := raiz.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if ap == null:
+		return
+	var nomes := ap.get_animation_list()
+	for nome in nomes:
+		if nome == "Walking" and nomes.has("Walking_Woman"):
+			continue  # a personagem feminina tem um andar próprio
+		var a := ap.get_animation(nome).duplicate(true) as Animation
+		if not (nome in SOLTO):
+			for t in a.get_track_count():
+				if a.track_get_type(t) != Animation.TYPE_POSITION_3D or not String(a.track_get_path(t)).ends_with("Hips"):
+					continue
+				var k0: Vector3 = a.track_get_key_value(t, 0)
+				for k in a.track_get_key_count(t):
+					var v: Vector3 = a.track_get_key_value(t, k)
+					a.track_set_key_value(t, k, Vector3(k0.x, v.y, k0.z))
+		a.loop_mode = Animation.LOOP_LINEAR if nome in CLIPES_LOOP else Animation.LOOP_NONE
+		var chave := String(CLIPES.get(nome, nome))
+		if lib.has_animation(chave):
+			lib.remove_animation(chave)
+		lib.add_animation(chave, a)
+
+
+## O arquivo traz animações próprias (o corpo é animado por elas, não pelo corpo.gd).
+static func tem_clipes(n: Node) -> bool:
+	var ap := n.get_node_or_null("Anim") as AnimationPlayer
+	return ap != null and ap.has_animation("Weapon_Combo_1")
 
 
 static func _prefixo(s: Skeleton3D) -> String:
