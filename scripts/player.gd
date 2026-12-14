@@ -9,6 +9,12 @@ const Equipamento = preload("res://scripts/equipamento.gd")
 const SPEED := 7.5
 const GRAVITY := 22.0
 const RESPAWN_TIME := 8.0
+## No coop quem cai espera mais para voltar no Sino, mas um aliado pode levantá-lo antes:
+## segurando E perto do caído por REVIVER_TEMPO segundos, ele levanta ali mesmo com metade da vida.
+const RESPAWN_COOP := 15.0
+const REVIVER_TEMPO := 2.0
+const REVIVER_RAIO := 2.4
+const REVIVER_VIDA := 0.5
 const SHOCK_RADIUS := 4.5
 const SHOCK_DAMAGE := 30.0
 const SHOCK_STUN := 2.0
@@ -43,6 +49,13 @@ var gather := 2
 var hit_radius := 0.5
 var dead := false
 var respawn_left := 0.0
+## Levantar aliado: quem está sendo levantado e há quanto tempo o E está seguro.
+var reviver_alvo = null
+var reviver_t := 0.0
+## Quantas vezes este jogador foi levantado (vai na fotografia: o convidado levanta onde caiu, sem voltar ao Sino).
+var revivido_n := 0
+## O que este jogador fez nesta temporada (o anfitrião anota; ver diario.gd).
+var diario := {"dano": 0, "abates": 0, "coleta": 0, "obras": 0, "salvos": 0, "quedas": 0}
 var spawn_point := Vector3(0, 1, 6)
 var facing := Vector3(0, 0, -1)
 var attack_cd := 0.0
@@ -89,6 +102,11 @@ var blessing_day := -1
 ## Ele não lê o teclado: a posição chega pela rede.
 var remoto := false
 var peer_id := 1
+## Nome no lobby e se o convidado marcou "pronto" na preparação.
+var nome_lobby := "Viajante"
+var pronto_lobby := false
+## Mascote de colosso que acompanha este jogador ("" se nenhum).
+var mascote := ""
 var alvo_pos := Vector3.ZERO
 var anim_rede := "idle"
 var pele := "adventurer"
@@ -257,10 +275,11 @@ func _physics_process(delta: float) -> void:
 	elif carga >= 0.0:
 		_carga_pronta(false)
 		carga = -1.0
+	_levantar_aliado(delta, livre)
 	if livre:
 		if Input.is_action_just_pressed("skill"):
 			_use_skill()
-		if Input.is_action_just_pressed("interact"):
+		if Input.is_action_just_pressed("interact") and reviver_alvo == null:
 			_interagir()
 		var ahead := global_position + facing * 2.0
 		if Input.is_action_just_pressed("build_wall"):
@@ -707,8 +726,66 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 		Fx.shake(0.25)
 	if health <= 0.0:
 		health = 0.0
-		respawn_left = RESPAWN_TIME
+		respawn_left = tempo_de_volta()
+		if main != null and main.diario != null:
+			main.diario.anotar(self, "quedas", 1)
 		cair_morto()
+
+
+## Segundos até voltar no Sino depois de cair.
+func tempo_de_volta() -> float:
+	return RESPAWN_TIME if Rede.solo() else RESPAWN_COOP
+
+
+## Aliado caído mais perto, ao alcance para ser levantado (ou null).
+func aliado_caido_perto():
+	if dead or Rede.solo() or main == null:
+		return null
+	var melhor = null
+	var md := REVIVER_RAIO
+	for q in get_tree().get_nodes_in_group("players"):
+		if q == self or not q.dead:
+			continue
+		var d := Util.flat_dist(q.global_position, global_position)
+		if d < md:
+			md = d
+			melhor = q
+	return melhor
+
+
+## Segurar E perto de um aliado caído enche a barra; cheia, ele levanta (quem decide é o anfitrião).
+func _levantar_aliado(delta: float, livre: bool) -> void:
+	var alvo = aliado_caido_perto() if livre else null
+	if alvo != reviver_alvo:
+		reviver_alvo = alvo
+		reviver_t = 0.0
+	if alvo == null:
+		return
+	if not Input.is_action_pressed("interact"):
+		reviver_t = 0.0
+		return
+	reviver_t += delta
+	if reviver_t < REVIVER_TEMPO:
+		return
+	reviver_t = 0.0
+	if Rede.cliente():
+		Rede.acao.rpc_id(1, "reviver", [int(alvo.peer_id)])
+	else:
+		main.reviver(self, alvo)
+
+
+## Levanta ali mesmo onde caiu, com metade da vida (o aliado segurou E).
+func levantar() -> void:
+	dead = false
+	respawn_left = 0.0
+	health = max_health * REVIVER_VIDA
+	visual.visible = true
+	weapon.visible = true
+	Modelos.tocar(modelo, "idle", 0.0)
+	collision_layer = 0 if remoto else 1
+	velocity = Vector3.ZERO
+	if not remoto:
+		main.hud.toast("Um aliado te levantou!")
 
 
 ## Cai (no anfitrião pela vida; no convidado quando a fotografia diz que caiu).
@@ -718,7 +795,10 @@ func cair_morto() -> void:
 	weapon.visible = false
 	collision_layer = 0
 	if not remoto:
-		main.hud.toast("Você caiu! Volta em %d segundos." % int(RESPAWN_TIME))
+		if Rede.solo():
+			main.hud.toast("Você caiu! Volta em %d segundos." % int(tempo_de_volta()))
+		else:
+			main.hud.toast("Você caiu! Volta no Sino em %d s, ou um aliado te levanta (segurando E perto)." % int(tempo_de_volta()))
 
 
 func _respawn() -> void:
