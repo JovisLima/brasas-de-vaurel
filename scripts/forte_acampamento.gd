@@ -1,0 +1,218 @@
+## Acampamento-forte da Terra do Sino (Ruína do Sino Velho), montado com o kit acf_* (o modelo
+## "acamps" enviado pelo usuário, separado em peças por tools/separar_forte.py).
+##
+## Por fora: portal de pedra e madeira com passarela, braseiros e estandartes; muralha de pedra
+## antiga intercalada com paliçada; torres de vigia com lanterna; uma brecha nos fundos com um
+## arco caído. Por dentro: fogueira com tripé, bancos de pedra, faíscas e luz quente; tendas;
+## forja (bigorna, bancada, rack de armas); abrigo com caixas e barris; toras e monólitos.
+## Chão de terra batida e caminho pisoteado do portão até a fogueira (decalques).
+## Todas as peças usam o shader fosco res://shaders/camp_fort_painterly.gdshader.
+##
+## Onde regular (com a partida rodando, aba Remoto da árvore de cena, nó do acampamento "ForteSino"):
+##  - Luzes: os nós "LuzFogueira", "LuzBraseiro*" e "LuzLanterna*" (OmniLight3D): Energy e Range.
+##    Os valores de partida estão em LUZ_FOGUEIRA, LUZ_BRASEIRO e LUZ_LANTERNA abaixo.
+##  - Colisão: o StaticBody3D "ColisaoForte" tem um CollisionShape3D por trecho de muralha
+##    ("Muralha_N"), um por torre do portal ("Portal_E"/"Portal_D"), por torre de vigia e pela
+##    fogueira. Os tamanhos de partida estão em COL_* abaixo; a camada é a 64 (cenário: segura
+##    jogadores e monstros, os colossos passam por cima).
+extends RefCounted
+
+const Tripo = preload("res://scripts/tripo.gd")
+const SHADER := "res://shaders/camp_fort_painterly.gdshader"
+const ATLAS_COR := "res://assets/texturas/acampamento_forte/acf_cor.jpg"
+const ATLAS_NORMAL := "res://assets/texturas/acampamento_forte/acf_normal.jpg"
+
+## [cor, energia, alcance]
+const LUZ_FOGUEIRA := [Color(1.0, 0.56, 0.24), 2.4, 11.0]
+const LUZ_BRASEIRO := [Color(1.0, 0.5, 0.2), 1.5, 7.0]
+const LUZ_LANTERNA := [Color(1.0, 0.7, 0.38), 0.8, 5.0]
+## Caixas de colisão (largura ao longo do muro, altura, espessura).
+const COL_MURALHA := Vector3(6.2, 2.4, 0.9)
+const COL_PORTAL_TORRE := Vector3(2.4, 4.2, 2.6)
+const COL_TORRE := Vector3(2.4, 5.0, 2.4)
+## Largura do vão do portão (m): o portal do kit tem 10 m, com a passagem no meio.
+const PORTAL_LARGURA := 10.0
+## Passagem entre as duas torres de pedra do portal (m) e onde fica o meio dela (ao longo do muro).
+const PORTAL_VAO := 1.7
+const PORTAL_MEIO := 0.2
+## Altura da passarela do portal (m), onde ficam os dois fogos de cima.
+const ALTURA_PASSARELA := 3.35
+## As peças afundam um pouco no chão (o relevo não é plano).
+const AFUNDA := 0.25
+## Até onde as peças aparecem (m): grandes e miúdas.
+const LONGE_GRANDE := 240.0
+const LONGE_MIUDO := 90.0
+
+static var _mat: ShaderMaterial = null
+static var _tex_terra: Texture2D = null
+static var _tex_trilha: Texture2D = null
+
+
+## Material único de todas as peças do forte.
+static func material() -> ShaderMaterial:
+	if _mat == null:
+		_mat = ShaderMaterial.new()
+		_mat.shader = load(SHADER)
+		_mat.set_shader_parameter("atlas_cor", load(ATLAS_COR))
+		_mat.set_shader_parameter("atlas_normal", load(ATLAS_NORMAL))
+	return _mat
+
+
+## Ângulo (rotation.y) que vira a frente de dentro (+Z) da peça para o centro, e o eixo X ao longo do muro.
+static func _giro_para_dentro(a: float) -> float:
+	return atan2(-cos(a), -sin(a))
+
+
+## Monta o forte em `raiz` (já na árvore e no chão). `raio` é o raio final da muralha.
+static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumberGenerator, id: String) -> void:
+	raiz.name = "ForteSino"
+	var corpo := StaticBody3D.new()
+	corpo.name = "ColisaoForte"
+	corpo.collision_layer = 64
+	corpo.collision_mask = 0
+	raiz.add_child(corpo)
+
+	# --- portal fortificado (na direção +X, como o portão antigo) ---
+	var a_portal := 0.0
+	var g := _giro_para_dentro(a_portal)
+	# o muro passa pelas torres do portal, um pouco para fora do meio da peça (a escada fica para dentro)
+	var p_portal := Vector3(raio - 0.9, 0, 0)
+	_peca(main, raiz, "acf_portal", p_portal, g, true)
+	for lado in [-1.0, 1.0]:
+		# torres de pedra do portal (a passagem fica no meio, PORTAL_VAO) e as alas de paliçada
+		var p_torre := Vector3(raio, 0, PORTAL_MEIO + lado * (PORTAL_VAO * 0.5 + COL_PORTAL_TORRE.x * 0.5))
+		_caixa(corpo, "Portal_%s" % ("E" if lado < 0.0 else "D"), p_torre, COL_PORTAL_TORRE, g)
+		_caixa(corpo, "PortalAla_%s" % ("E" if lado < 0.0 else "D"), Vector3(raio, 0, lado * 4.2), Vector3(1.6, 2.4, 0.7), g)
+		# braseiros no pé do portal, por dentro, e fogo nos dois braseiros da passarela
+		var p_bras := Vector3(raio - 2.6, 0, lado * 2.3)
+		var b := _peca(main, raiz, "acf_braseiro", p_bras, g)
+		_fogo(raiz, b, Vector3(0, 0.62, 0), 0.75, LUZ_BRASEIRO, "LuzBraseiro%s" % ("E" if lado < 0.0 else "D"))
+		# fogo em cima das duas torres de pedra (na passarela)
+		var topo := Vector3(raio - 0.9, 0, PORTAL_MEIO + lado * (PORTAL_VAO * 0.5 + COL_PORTAL_TORRE.x * 0.5))
+		var t := Node3D.new()
+		raiz.add_child(t)
+		t.position = topo
+		t.position.y = _y(main, raiz, topo) - AFUNDA + ALTURA_PASSARELA
+		Fx.fogo(t, Vector3.ZERO, 0.8, false)
+		# estandartes do lado de fora, nas torres do portal
+		var est := Tripo.peca(raiz, "acp_estandarte", 3.4, Vector3(raio + 1.6, 0, lado * 4.6), g + PI, 1500)
+		est.position.y = _y(main, raiz, est.position) - AFUNDA
+
+	# --- muralha: pedra antiga e paliçada, em trechos de ~6,4 m em volta, com uma brecha nos fundos ---
+	var meio_portal := asin(clampf((PORTAL_LARGURA * 0.5 - 0.3) / raio, 0.0, 1.0))
+	var brecha := PI  # fundos: arco caído no lugar de um trecho
+	var meio_brecha := asin(clampf(2.6 / raio, 0.0, 1.0))
+	var arcos := [[meio_portal, brecha - meio_brecha], [brecha + meio_brecha, TAU - meio_portal]]
+	var k := 0
+	for arco in arcos:
+		var de: float = arco[0]
+		var ate: float = arco[1]
+		var comp := (ate - de) * raio
+		var n := maxi(1, int(ceil(comp / 6.0)))
+		var passo := (ate - de) / n
+		for i in n:
+			var a := de + passo * (i + 0.5)
+			var pos := Vector3(cos(a), 0, sin(a)) * raio
+			var giro := _giro_para_dentro(a) + (PI if (k % 2) == 1 else 0.0)
+			var m := _peca(main, raiz, "acf_muralha", pos, giro, true)
+			# trechos um pouco diferentes: comprimento ajustado ao arco, altura variando
+			var corda := 2.0 * raio * sin(passo * 0.5) + 1.1
+			m.scale = Vector3(corda / 6.43, rng.randf_range(1.12, 1.28), 1.15)
+			_caixa(corpo, "Muralha_%d" % k, pos, Vector3(corda, COL_MURALHA.y, COL_MURALHA.z), _giro_para_dentro(a))
+			k += 1
+	# --- torres de vigia por dentro, dos dois lados do portal (e nos fundos no grande) ---
+	var torres := [0.95, -0.95]
+	if n_tam >= 3:
+		torres += [PI - 0.75, PI + 0.75]
+	var ti := 0
+	for a in torres:
+		var pos := Vector3(cos(a), 0, sin(a)) * (raio - 2.4)
+		var t := _peca(main, raiz, "acf_torre", pos, _giro_para_dentro(a) + PI, true)
+		_caixa(corpo, "Torre_%d" % ti, pos, COL_TORRE, _giro_para_dentro(a))
+		# lanterna pendurada no beiral, do lado de dentro
+		var lp := pos + Vector3(-cos(a), 0, -sin(a)) * 1.9
+		var ln := Node3D.new()
+		raiz.add_child(ln)
+		ln.position = Vector3(lp.x, t.position.y + 3.7, lp.z)
+		_lanterna(ln, "LuzLanterna%d" % ti)
+		ti += 1
+
+## Põe a peça `nome` (em metros, base em y = 0) em `pos` (local da raiz), no chão, com o shader fosco.
+## As grandes afundam AFUNDA; as miúdas (bancos, lajes, caixas) só um pouco, ou somem no chão.
+static func _peca(main, raiz: Node3D, nome: String, pos: Vector3, giro: float, grande: bool = false, afunda: float = -1.0) -> Node3D:
+	var h := Node3D.new()
+	h.name = nome
+	raiz.add_child(h)
+	if afunda < 0.0:
+		afunda = AFUNDA if grande else 0.05
+	h.position = Vector3(pos.x, _y(main, raiz, pos) - afunda, pos.z)
+	h.rotation.y = giro
+	var n: Node3D = load(Tripo.RAIZ + "tripo/" + nome + ".glb").instantiate()
+	h.add_child(n)
+	var mi := Tripo._malha(n)
+	if mi != null:
+		mi.material_override = material()
+		# camada 2: o decalque de terra batida (só camada 1, o chão) não pinta as peças
+		mi.layers = 2
+		mi.visibility_range_end = LONGE_GRANDE if grande else LONGE_MIUDO
+		mi.visibility_range_end_margin = 10.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		if not grande:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.add_to_group("miudos")
+	return h
+
+
+## Altura do chão no ponto local `pos` da raiz, em coordenadas da raiz.
+static func _y(main, raiz: Node3D, pos: Vector3) -> float:
+	var g := raiz.to_global(Vector3(pos.x, 0, pos.z))
+	return main.altura(g) - raiz.global_position.y
+
+
+static func _caixa(corpo: StaticBody3D, nome: String, pos: Vector3, tam: Vector3, giro: float) -> void:
+	var b := BoxShape3D.new()
+	b.size = tam
+	var c := CollisionShape3D.new()
+	c.name = nome
+	c.shape = b
+	corpo.add_child(c)
+	c.position = Vector3(pos.x, tam.y * 0.5 - AFUNDA, pos.z)
+	c.rotation.y = giro
+
+
+## Chama pintada + luz quente que tremula (nome dado para achar no Inspector).
+static func _fogo(raiz: Node3D, peca: Node3D, ofs: Vector3, tam: float, luz: Array, nome: String) -> void:
+	var f = Fx.fogo(peca, ofs, tam, false)
+	var l := OmniLight3D.new()
+	l.name = nome
+	l.light_color = luz[0]
+	l.light_energy = luz[1]
+	l.omni_range = luz[2]
+	l.shadow_enabled = false
+	l.position = ofs + Vector3(0, tam * 0.6, 0)
+	l.set_script(preload("res://scripts/luz_fogo.gd"))
+	peca.add_child(l)
+
+
+static func _lanterna(no: Node3D, nome: String) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.75, 0.4)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.62, 0.25)
+	m.emission_energy_multiplier = 3.0
+	var mi := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 0.14
+	s.height = 0.3
+	mi.mesh = s
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	no.add_child(mi)
+	var l := OmniLight3D.new()
+	l.name = nome
+	l.light_color = LUZ_LANTERNA[0]
+	l.light_energy = LUZ_LANTERNA[1]
+	l.omni_range = LUZ_LANTERNA[2]
+	l.shadow_enabled = false
+	l.set_script(preload("res://scripts/luz_fogo.gd"))
+	no.add_child(l)
