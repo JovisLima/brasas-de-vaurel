@@ -1729,7 +1729,13 @@ func _decorate() -> void:
 			var lista3: Array = b["miudos"].filter(func(m): return not String(m).contains("tree") and not String(m).contains("stump") and not String(m).contains("cactus"))
 			if lista3.is_empty():
 				continue
-			_juntar(por_modelo, [lista3[rng.randi() % lista3.size()], b.get("tinta", Color.WHITE)], pos, rng.randf_range(2.0, 3.4))
+			var m3: String = lista3[rng.randi() % lista3.size()]
+			var esc3 := rng.randf_range(2.0, 3.4)
+			# nada em cima do que está marcado (o forte do Sino, pilares...); o sorteio já foi feito,
+			# então o resto do mundo continua igual
+			if not _livre(pos, 1.0):
+				continue
+			_juntar(por_modelo, [m3, b.get("tinta", Color.WHITE)], pos, esc3)
 	# penhascos na beira do mapa (menos nas pontas das trilhas, que não chegam lá)
 	var passos := int(TAU * MAPA_RAIO / 7.0)
 	for k in passos:
