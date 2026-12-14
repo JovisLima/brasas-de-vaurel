@@ -51,6 +51,9 @@ const TAMANHOS := {
 }
 const GRANDE_SINO := Vector2i(10, 13)
 const ELITE_ACAMPAMENTO := "capitao"
+## Terra cujo acampamento "forte" usa o forte novo do kit acf_* (Ruína do Sino Velho).
+const FORTE_PINTADO_TERRA := "sino"
+const FortePintado = preload("res://scripts/forte_acampamento.gd")
 ## Tipos de acampamento que cada terra sorteia (o primeiro da lista, o da terra, aparece sempre).
 const TIPOS_DA_TERRA := {
 	"sino": ["saqueadores", "forte", "toca", "circulo"],
@@ -180,6 +183,13 @@ func montar() -> void:
 	_atualizar()
 
 
+## Raio da muralha do forte (o mesmo do forte antigo depois de abrir: pequeno 8,1 m, médio 11, grande 16,3).
+static func raio_forte(tam: String) -> float:
+	var n_tam: int = {"pequeno": 1, "medio": 2, "grande": 3}[tam]
+	var abre: float = {"pequeno": 0.85, "medio": 1.0, "grande": 1.3}[tam]
+	return (8.0 + n_tam * 1.5) * abre
+
+
 ## Um ponto bom dentro da terra: chão firme, longe da água, das trilhas, das rampas, das regiões
 ## (acampamento e baú do meio) e dos outros pontos já sorteados. Vector3.INF se não achar.
 func _sortear(terra: Dictionary, rng: RandomNumberGenerator, usados: Array, dist_min: float) -> Vector3:
@@ -241,6 +251,17 @@ func pontos_ocupados() -> Array:
 			r.append(d["portal"].global_position)
 		for c in d["acampamentos"]:
 			r.append(c["pos"])
+			if c["tipo"] == "forte" and id == FORTE_PINTADO_TERRA:
+				# o forte novo ocupa o círculo todo (e a volta das ruínas de fora): pontos a cada 1,4 m,
+				# para nenhuma árvore, pedra ou recurso nascer dentro da muralha ou na fogueira
+				var rf := raio_forte(String(c["tamanho"])) + 4.0
+				var passo := 1.4
+				var nf := int(rf / passo)
+				for ix in range(-nf, nf + 1):
+					for iz in range(-nf, nf + 1):
+						var q := Vector3(ix * passo, 0, iz * passo)
+						if q.length() <= rf:
+							r.append(c["pos"] + q)
 	for il in ilhotas:
 		r.append(il["centro"])
 	return r
@@ -828,6 +849,11 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 	raiz.global_position = Vector3(pos.x, main.altura(pos), pos.z)
 	raiz.rotation.y = rng.randf() * TAU
 	var n_tam := {"pequeno": 1, "medio": 2, "grande": 3}[tam] as int
+	if tipo == "forte" and id == FORTE_PINTADO_TERRA:
+		# forte da Terra do Sino (Ruína do Sino Velho): portal de pedra e madeira, muralha mista, torres,
+		# forja e fogueira com o kit acf_* (scripts/forte_acampamento.gd); já sai no tamanho final e no chão
+		FortePintado.montar(main, raiz, raio_forte(tam), n_tam, rng, id)
+		return
 	match tipo:
 		"toca":
 			# buraco no chão entre pedras grandes, ossos espalhados, sem fogo
