@@ -251,6 +251,17 @@ func pontos_ocupados() -> Array:
 			r.append(d["portal"].global_position)
 		for c in d["acampamentos"]:
 			r.append(c["pos"])
+			if c["tipo"] == "forte" and id == FORTE_PINTADO_TERRA:
+				# o forte novo ocupa o círculo todo (e a volta das ruínas de fora): pontos a cada 1,4 m,
+				# para nenhuma árvore, pedra ou recurso nascer dentro da muralha ou na fogueira
+				var rf := raio_forte(String(c["tamanho"])) + 4.0
+				var passo := 1.4
+				var nf := int(rf / passo)
+				for ix in range(-nf, nf + 1):
+					for iz in range(-nf, nf + 1):
+						var q := Vector3(ix * passo, 0, iz * passo)
+						if q.length() <= rf:
+							r.append(c["pos"] + q)
 	for il in ilhotas:
 		r.append(il["centro"])
 	return r

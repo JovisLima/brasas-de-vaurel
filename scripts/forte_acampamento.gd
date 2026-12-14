@@ -72,6 +72,8 @@ static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumbe
 	corpo.collision_mask = 0
 	raiz.add_child(corpo)
 
+	_chao(raiz, raio)
+
 	# --- portal fortificado (na direção +X, como o portão antigo) ---
 	var a_portal := 0.0
 	var g := _giro_para_dentro(a_portal)
@@ -120,6 +122,13 @@ static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumbe
 			m.scale = Vector3(corda / 6.43, rng.randf_range(1.12, 1.28), 1.15)
 			_caixa(corpo, "Muralha_%d" % k, pos, Vector3(corda, COL_MURALHA.y, COL_MURALHA.z), _giro_para_dentro(a))
 			k += 1
+	# brecha dos fundos: arco de pedra caído atravessado e lajes soltas
+	var pb := Vector3(cos(brecha), 0, sin(brecha)) * (raio + 0.4)
+	_peca(main, raiz, "acf_arco", pb, _giro_para_dentro(brecha), true)
+	_caixa(corpo, "Arco_E", pb + Vector3(0, 0, -2.3), Vector3(1.0, 3.0, 1.4), 0.0)
+	_caixa(corpo, "Arco_D", pb + Vector3(0, 0, 2.3), Vector3(1.0, 3.0, 1.4), 0.0)
+	_peca(main, raiz, "acf_laje", pb + Vector3(-2.6, 0, 1.6), rng.randf() * TAU)
+
 	# --- torres de vigia por dentro, dos dois lados do portal (e nos fundos no grande) ---
 	var torres := [0.95, -0.95]
 	if n_tam >= 3:
@@ -199,6 +208,23 @@ static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumbe
 	# --- o totem da terra guarda a entrada, por dentro ---
 	var tot := Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(raio - 3.4, 0, -3.6), g, 2500)
 	tot.position.y = _y(main, raiz, tot.position) - AFUNDA
+
+	# --- ruínas: monólitos erodidos e arcos caídos por dentro e por fora da muralha ---
+	var mono := [[2.15, raio - 1.6, false], [PI * 1.35, raio + 4.0, true], [PI * 0.8, raio + 5.5, true]]
+	for mm in mono:
+		var a: float = mm[0]
+		var p := Vector3(cos(a), 0, sin(a)) * float(mm[1])
+		_peca(main, raiz, "acf_monolito", p, rng.randf() * TAU, false).scale = Vector3.ONE * rng.randf_range(0.8, 1.1)
+	for a in [PI * 0.62, PI * 1.55]:
+		var p := Vector3(cos(a), 0, sin(a)) * (raio + 6.0)
+		_peca(main, raiz, "acf_arco", p, _giro_para_dentro(a) + rng.randf_range(-0.4, 0.4), true)
+	for i in 4:
+		var a := rng.randf() * TAU
+		if absf(angle_difference(a, 0.0)) < 0.5:
+			a += 1.0
+		var p := Vector3(cos(a), 0, sin(a)) * (raio + rng.randf_range(2.5, 5.0))
+		_peca(main, raiz, "acf_laje" if i % 2 == 0 else "acf_laje_b", p, rng.randf() * TAU)
+
 
 ## Põe a peça `nome` (em metros, base em y = 0) em `pos` (local da raiz), no chão, com o shader fosco.
 ## As grandes afundam AFUNDA; as miúdas (bancos, lajes, caixas) só um pouco, ou somem no chão.
@@ -365,3 +391,62 @@ static func _faiscas(peca: Node3D, ofs: Vector3) -> void:
 	p.color_ramp = ramp
 	p.visibility_range_end = LONGE_MIUDO
 	peca.add_child(p)
+
+
+## Terra batida no meio do círculo e o caminho pisoteado do portão à fogueira (decalques no relevo).
+static func _chao(raiz: Node3D, raio: float) -> void:
+	if _tex_terra == null:
+		_tex_terra = _textura_terra(false)
+		_tex_trilha = _textura_terra(true)
+	var d := Decal.new()
+	d.name = "TerraBatida"
+	d.texture_albedo = _tex_terra
+	d.size = Vector3(raio * 2.0, 8.0, raio * 2.0)
+	d.upper_fade = 0.3
+	d.lower_fade = 0.3
+	d.normal_fade = 0.6
+	d.albedo_mix = 0.9
+	d.cull_mask = 1
+	raiz.add_child(d)
+	var t := Decal.new()
+	t.name = "CaminhoPisoteado"
+	t.texture_albedo = _tex_trilha
+	t.size = Vector3(raio + 6.0, 8.0, 3.6)
+	t.position = Vector3(raio * 0.5 + 2.0, 0, 0)
+	t.upper_fade = 0.3
+	t.lower_fade = 0.3
+	t.normal_fade = 0.6
+	t.albedo_mix = 0.95
+	t.cull_mask = 1
+	raiz.add_child(t)
+
+
+## Mancha de terra com bordas irregulares (ruído); `trilha` = faixa comprida em vez de círculo.
+static func _textura_terra(trilha: bool) -> Texture2D:
+	var lado := 256
+	var ruido := FastNoiseLite.new()
+	ruido.seed = 7 if trilha else 3
+	ruido.frequency = 0.02
+	ruido.fractal_octaves = 4
+	var miudo := FastNoiseLite.new()
+	miudo.seed = 11
+	miudo.frequency = 0.12
+	var img := Image.create(lado, lado, false, Image.FORMAT_RGBA8)
+	var escura := Color(0.34, 0.26, 0.17)
+	var clara := Color(0.55, 0.44, 0.3)
+	for y in lado:
+		for x in lado:
+			var u := (x + 0.5) / lado * 2.0 - 1.0
+			var v := (y + 0.5) / lado * 2.0 - 1.0
+			var dist := absf(v) * 1.0 if trilha else sqrt(u * u + v * v)
+			if trilha:
+				dist = maxf(dist, smoothstep(0.75, 1.0, absf(u)))
+			var n := ruido.get_noise_2d(x, y) * 0.5 + 0.5
+			var borda := 0.62 + (n - 0.5) * 0.5
+			var a := 1.0 - smoothstep(borda - 0.18, borda + 0.1, dist)
+			# manchas de grama no meio da terra (não fica um disco liso)
+			a *= smoothstep(0.18, 0.4, n + 0.15)
+			var cor := escura.lerp(clara, clampf(miudo.get_noise_2d(x, y) * 0.5 + 0.5, 0.0, 1.0))
+			img.set_pixel(x, y, Color(cor.r, cor.g, cor.b, clampf(a, 0.0, 1.0) * 0.85))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
