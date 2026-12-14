@@ -1,10 +1,13 @@
 ## Visual estilizado de Vaurel: deixa os modelos CC0 com cara menos "low-poly de cor lisa".
-## - luz em faixas (toon) com uma borda clara contra a luz (rim);
+## - acabamento fosco pictórico (luz Burley, rugosidade alta, especular baixo; números em
+##   assets/arte/arte_fosca.tres, ver arte_fosca.gd) com uma borda clara fraca contra a luz (rim);
 ## - nas cores lisas, uma textura de pincelada feita aqui mesmo (ruído), projetada pelo mundo,
 ##   para a superfície ter variação de tom como se fosse pintada à mão;
 ## - contorno escuro fino nos personagens e monstros.
 ## Tudo é feito em código, sem arquivo de arte novo. A opção "Visual estilizado" desliga.
 extends RefCounted
+
+const ArteFosca = preload("res://scripts/arte_fosca.gd")
 
 static var ligado := true
 static var _pincel: Texture2D
@@ -43,23 +46,24 @@ static func estilizar(m: Material, com_pincel: bool = true) -> void:
 	var sm := m as StandardMaterial3D
 	if sm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or sm.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
 		return
-	sm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	sm.specular_mode = BaseMaterial3D.SPECULAR_TOON
-	# os pacotes CC0 vêm marcados como metal, o que escurecia as cores claras deles; com luz em faixas
-	# o metal fica preto, então tira o metal e escurece a cor na mão, com um pouco mais de saturação
+	# os pacotes CC0 vêm marcados como metal, o que escurecia as cores claras deles; sem metal
+	# a cor fica clara demais, então escurece a cor na mão, com um pouco mais de saturação
 	if sm.metallic > 0.5:
 		var c := sm.albedo_color
 		sm.albedo_color = Color.from_hsv(c.h, minf(c.s * 1.2, 1.0), c.v * 0.62, c.a)
 	else:
-		# com luz em faixas a parte iluminada fica clara por inteiro: baixa um pouco o tom
-		# (mais nas peles de personagem, que vêm bem claras)
+		# baixa um pouco o tom (mais nas peles de personagem, que vêm bem claras)
 		var k := 0.8 if sm.albedo_texture != null else 0.88
 		sm.albedo_color = Color(sm.albedo_color.r * k, sm.albedo_color.g * k, sm.albedo_color.b * k, sm.albedo_color.a)
-	sm.metallic = 0.0
-	sm.roughness = maxf(sm.roughness, 0.8)
-	sm.metallic_specular = 0.15
-	sm.rim_enabled = true
-	sm.rim = 0.22
+	# fosco: rugosidade alta, especular baixo, luz Burley (ArteFosca.foscar)
+	var personagem := not com_pincel
+	ArteFosca.foscar(sm, personagem)
+	var cfg = ArteFosca.atual()
+	if not cfg.difuso_burley:
+		sm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		sm.specular_mode = BaseMaterial3D.SPECULAR_TOON
+	sm.rim_enabled = cfg.borda_clara > 0.0
+	sm.rim = cfg.borda_clara
 	sm.rim_tint = 0.7
 	if com_pincel and sm.albedo_texture == null:
 		sm.albedo_texture = pincel()
@@ -111,9 +115,13 @@ void fragment() {
 	return _contorno
 
 
+const CONTORNO_LIGADO := false
+
+
 ## Põe o contorno num personagem ou monstro (um material só para todos, a espessura é em metros).
 static func contornar(n: Node) -> void:
-	if not ligado:
+	# estilo pictórico: sem contorno de desenho animado (a função fica para quem quiser religar)
+	if not ligado or not CONTORNO_LIGADO:
 		return
 	if n is MeshInstance3D:
 		var mi := n as MeshInstance3D

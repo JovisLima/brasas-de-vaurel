@@ -8,6 +8,8 @@ extends CanvasLayer
 
 const Tema = preload("res://scripts/tema.gd")
 const Util = preload("res://scripts/util.gd")
+const CriacaoScript = preload("res://scripts/criacao_personagem.gd")
+const VJ = preload("res://scripts/visual_jogador.gd")
 
 ## Onde o personagem posa (em frente ao Sino-Brasa, de frente para a câmera).
 const PALCO := Vector3(0, 0, 8.5)
@@ -25,6 +27,8 @@ var sala_painel: PanelContainer
 var dica: Label
 var botao_dif: Button
 var _giro := 0.0
+## Tela de criação de personagem (aparece no lugar desta quando a conta ainda não tem personagem).
+var criacao
 
 
 func _ready() -> void:
@@ -118,15 +122,24 @@ func _ready() -> void:
 	dica.text = "Setas ou mouse para escolher  ·  Enter confirma"
 	raiz.add_child(dica)
 	visible = false
+	criacao = CriacaoScript.new()
+	criacao.main = main
+	criacao.tela = self
+	add_child(criacao)
 
 
 # ---------------------------------------------------------------- abrir e fechar
 
 func mostrar() -> void:
 	ativo = true
-	visible = true
 	main.hud.visible = false
 	main.camera_palco = true
+	# sem personagem ainda: primeiro a criação (o convidado conectado já passou por aqui)
+	if not VJ.tem_personagem() and not Rede.cliente():
+		visible = false
+		criacao.abrir(false)
+		return
+	visible = true
 	if not Rede.cliente():
 		main.player.oficio = main.ProgressaoScript.oficio_escolhido()
 		main.progressao.carregar(main.player)
@@ -143,6 +156,7 @@ func esconder() -> void:
 func sair() -> void:
 	ativo = false
 	visible = false
+	criacao.fechar()
 	main.camera_palco = false
 	for r in main.remotos.values():
 		if is_instance_valid(r):
@@ -190,6 +204,7 @@ func _montar_modos() -> void:
 	var b_xp: Vector2i = main.ProgressaoScript.barra(main.ProgressaoScript.xp_de(of_id))
 	_botao("%s  ·  nível %d%s  ›" % [Game.OFICIOS[of_id]["nome"], main.ProgressaoScript.nivel(of_id), ("  (%d/%d XP)" % [b_xp.x, b_xp.y]) if b_xp.y > 0 else ""], _menu.bind(main.progressao.abrir_escolha.bind(main._open_title)))
 	var livres: int = main.ProgressaoScript.pontos_do_nivel(main.ProgressaoScript.nivel(of_id)) - main.ProgressaoScript.gastos(main.ProgressaoScript.arvore_de(of_id))
+	_botao("Editar personagem (corpo, cabelo, classe)", abrir_criacao)
 	_botao("Árvore de habilidades%s" % ("  ·  %d ponto%s livre%s" % [livres, "" if livres == 1 else "s", "" if livres == 1 else "s"] if livres > 0 else ""), _menu.bind(main.progressao.abrir_arvore.bind(main._open_title)))
 	if Rede.host():
 		_rotulo("SALA ABERTA")
@@ -269,6 +284,11 @@ func _sair_e(acao: Callable) -> void:
 	acao.call()
 
 
+func abrir_criacao() -> void:
+	visible = false
+	criacao.abrir(true)
+
+
 ## Abre um menu que já existe por cima; quando ele fecha, a tela volta (ver _process).
 func _menu(acao: Callable) -> void:
 	esconder()
@@ -328,6 +348,8 @@ func atualizar() -> void:
 
 func _process(delta: float) -> void:
 	if not ativo:
+		return
+	if criacao.visible:
 		return
 	# um menu por cima (loja, conquistas...) fechou: a tela volta
 	if not visible and not main.menu.is_open:

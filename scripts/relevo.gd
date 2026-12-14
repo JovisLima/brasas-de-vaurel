@@ -52,11 +52,15 @@ var vulcao := Vector3.ZERO
 var rampas: Array = []
 ## Trilhas com o perfil de altura: [{"de", "ate", "h_de", "h_ate", "meia", "borda", "vila", "principal"}].
 var _trilhas: Array = []
+## Fim de cada ramal (trilha estreita que sai de uma região e vai até o fundo da terra):
+## [{"terra": id, "pos": Vector3}]. A exploração põe um objetivo (pilar ou portal) ali.
+var ramais_fins: Array = []
 ## Lagos: [centro, raio, nível da água].
 var _lagos: Array = []
 var _regioes: Array = []  # [centro, raio, altura]
 var _morros: FastNoiseLite
 var _torcao: FastNoiseLite
+var _torcao2: FastNoiseLite
 var _mesas: FastNoiseLite
 var _cristas: FastNoiseLite
 var _borda: FastNoiseLite
@@ -95,6 +99,10 @@ func _init(m, semente: int) -> void:
 	_torcao.seed = semente + 11
 	_torcao.frequency = 0.006
 	_torcao.fractal_octaves = 2
+	_torcao2 = FastNoiseLite.new()
+	_torcao2.seed = semente + 13
+	_torcao2.frequency = 0.028
+	_torcao2.fractal_octaves = 2
 	_mesas = FastNoiseLite.new()
 	_mesas.seed = semente + 23
 	_mesas.frequency = 0.022
@@ -127,8 +135,12 @@ func _init(m, semente: int) -> void:
 
 
 ## Ponto torcido por ruído: as divisas dos biomas ficam com contorno natural, não em linha reta.
+## Duas escalas: ondas grandes (a divisa faz curvas longas) e recortes menores (línguas de um bioma
+## entrando no outro), senão a divisa entre duas regiões parecia uma reta no mapa.
 func torcer(p: Vector3) -> Vector3:
-	return p + Vector3(_torcao.get_noise_2d(p.x, p.z), 0.0, _torcao.get_noise_2d(p.z + 517.0, p.x - 211.0)) * 34.0
+	var grande := Vector3(_torcao.get_noise_2d(p.x, p.z), 0.0, _torcao.get_noise_2d(p.z + 517.0, p.x - 211.0)) * 52.0
+	var miudo := Vector3(_torcao2.get_noise_2d(p.x, p.z), 0.0, _torcao2.get_noise_2d(p.z - 311.0, p.x + 97.0)) * 16.0
+	return p + grande + miudo
 
 
 ## Manchas para agrupar o cenário: perto de 1 = bosque fechado / rochedo; perto de 0 = clareira.
@@ -165,12 +177,17 @@ func montar(trilhas: Array, lagos: Array) -> void:
 		var principal: bool = vila
 		var t := {"de": de, "ate": ate, "h_de": 0.0 if vila else _sem_trilha(de), "h_ate": _sem_trilha(ate),
 			"meia": main.LARGURA_TRILHA * 0.5 + (1.4 if principal else 0.6), "borda": 1.8 if principal else 6.5,
-			"vila": vila, "principal": principal}
+			"vila": vila, "principal": principal, "ramal": false, "indice": i}
+		_curvar(t, i, lagos)
 		_trilhas.append(t)
 		if vila:
 			var dir := (ate - de).normalized()
 			var ate_r := PASSARELA_DESCE if principal else RAMPA_ATE
 			rampas.append({"dir": dir, "topo": dir * (VILA_BORDA - 4.0), "pe": dir * (ate_r + 5.0)})
+	# atalhos e ramais (trilhas estreitas de terra): caminhos alternativos para os objetivos
+	_ramais(lagos)
+	for t in _trilhas:
+		_perfil_natural(t)
 	for l in lagos:
 		_lagos.append([l[0], float(l[1]), _sem_lagos(l[0])])
 	# ilhas (depois das trilhas: o mar corta a trilha, que vira um vau)
@@ -529,32 +546,307 @@ func _sem_lagos(p: Vector3) -> float:
 	var h := _sem_trilha(p)
 	var q := Vector2(p.x, p.z)
 	for t in _trilhas:
-		var a := Vector2(t["de"].x, t["de"].z)
-		var b := Vector2(t["ate"].x, t["ate"].z)
-		var ab := b - a
-		var u := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
-		var s := q.distance_to(a + ab * u)
+		var pr := proj_trilha(t, q)
+		var s := pr.y
 		var meia: float = t["meia"]
 		var borda: float = t["borda"]
 		if s > meia + borda:
 			continue
-		var ht := _perfil(t, u, ab.length())
+		var ht := _perfil(t, pr.x, float(t["comp"]))
 		var k := 1.0 - smoothstep(meia, meia + borda, s)
 		h = lerpf(h, ht, k)
 	return h
 
 
+## ---- Traçado das trilhas em curva ----
+## Cada trilha vira uma linha de pontos a cada TRILHA_PASSO metros que serpenteia entre as pontas:
+## desvia de lado por ondas sorteadas pela semente (mais fortes no meio, zero nas pontas), fica reta
+## na passarela da vila e perto do mar (onde ficam o vau e os cais) e se afasta dos lagos.
+## "pts" (xz), "acum" (metros andados até cada ponto), "comp" e uma grade de 16 m com os segmentos
+## de cada célula, para achar o ponto mais perto rápido.
+const TRILHA_PASSO := 3.0
+const TRILHA_CELULA := 16.0
+
+
+func _curvar(t: Dictionary, i: int, lagos: Array) -> void:
+	var de := Vector2(t["de"].x, t["de"].z)
+	var ate := Vector2(t["ate"].x, t["ate"].z)
+	var ab := ate - de
+	var comp := ab.length()
+	var n := maxi(2, int(ceil(comp / TRILHA_PASSO)))
+	var frente := ab / maxf(comp, 0.001)
+	var lado := Vector2(-frente.y, frente.x)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _semente * 97 + i * 7919 + 5
+	# serpenteia mais (a estrada reta parecia régua) e com uma terceira onda curta, de volta pequena
+	var amp := clampf(comp * 0.1, 5.0, 30.0) * (1.0 if rng.randf() < 0.5 else -1.0)
+	if t.get("ramal", false):
+		# atalho: curva larga para o lado dado (o caminho de volta não repete o principal)
+		amp = clampf(comp * float(t.get("curva", 0.12)), 6.0, 48.0) * float(t.get("sinal", 1.0))
+	t["sinal"] = signf(amp)
+	var f1 := rng.randf_range(0.55, 1.05)
+	var f2 := rng.randf_range(1.6, 2.4)
+	var f3 := rng.randf_range(3.6, 5.8)
+	var p1 := rng.randf() * TAU
+	var p2 := rng.randf() * TAU
+	var p3 := rng.randf() * TAU
+	if t.get("ramal", false):
+		f1 = 0.5
+	var desvio := PackedFloat32Array()
+	desvio.resize(n + 1)
+	for k in n + 1:
+		var u := float(k) / n
+		var base := de + ab * u
+		var env := pow(sin(PI * u), 0.8)
+		if t["vila"]:
+			# a passarela e a rampa da vila seguem retas até descer
+			var ate_r := PASSARELA_DESCE if t["principal"] else RAMPA_ATE
+			env *= smoothstep(ate_r + 2.0, ate_r + 30.0, base.length())
+		if not terras.is_empty():
+			# reta perto do mar: o vau e os cais da balsa ficam onde a trilha cruza a água
+			env *= 1.0 - smoothstep(-48.0, -16.0, dist_costa(Vector3(base.x, 0, base.y)))
+		var onda := 0.62 * sin(TAU * f1 * u + p1) + 0.26 * sin(TAU * f2 * u + p2) + 0.12 * sin(TAU * f3 * u + p3)
+		if t.get("ramal", false):
+			# o atalho abre para um lado só (meia volta) e serpenteia pouco
+			onda = 1.0 + 0.18 * sin(TAU * f2 * u + p2) + 0.1 * sin(TAU * f3 * u + p3)
+		desvio[k] = env * amp * onda
+	var pts := PackedVector2Array()
+	pts.resize(n + 1)
+	for k in n + 1:
+		pts[k] = de + ab * (float(k) / n) + lado * desvio[k]
+	# longe dos lagos: empurra para fora e alisa (algumas voltas)
+	for volta in 4:
+		for k in range(1, n):
+			for l in lagos:
+				var c := Vector2(l[0].x, l[0].z)
+				var r: float = float(l[1]) + main.LARGURA_TRILHA + 4.0
+				var d := pts[k].distance_to(c)
+				if d < r:
+					pts[k] = c + (pts[k] - c).normalized() * r if d > 0.01 else pts[k] + lado * r
+		var liso := pts.duplicate()
+		for k in range(1, n):
+			liso[k] = pts[k] * 0.5 + (pts[k - 1] + pts[k + 1]) * 0.25
+		pts = liso
+	var acum := PackedFloat32Array()
+	acum.resize(n + 1)
+	for k in range(1, n + 1):
+		acum[k] = acum[k - 1] + pts[k].distance_to(pts[k - 1])
+	t["pts"] = pts
+	t["acum"] = acum
+	t["comp"] = acum[n]
+	# grade: célula -> segmentos que passam a até (meia + borda + 8) m dela
+	var folga: float = float(t["meia"]) + float(t["borda"]) + 8.0
+	var grade := {}
+	for k in n:
+		var a := pts[k]
+		var b := pts[k + 1]
+		var x0 := int(floor((minf(a.x, b.x) - folga) / TRILHA_CELULA))
+		var x1 := int(floor((maxf(a.x, b.x) + folga) / TRILHA_CELULA))
+		var z0 := int(floor((minf(a.y, b.y) - folga) / TRILHA_CELULA))
+		var z1 := int(floor((maxf(a.y, b.y) + folga) / TRILHA_CELULA))
+		for cx in range(x0, x1 + 1):
+			for cz in range(z0, z1 + 1):
+				var ch := Vector2i(cx, cz)
+				if not grade.has(ch):
+					grade[ch] = PackedInt32Array()
+				grade[ch].append(k)
+	t["grade"] = grade
+
+
+## Atalhos e ramais: trilhas estreitas de terra batida, sem calçamento nem postes.
+## - Volta: entre a área e o ninho da mesma ilha, curvando para o lado contrário da trilha principal
+##   (dois caminhos para o ninho, e o do meio fica entre eles).
+## - Ramal: de cada região até um ponto no fundo da terra, longe das outras trilhas; a exploração
+##   põe um objetivo no fim (exploracao.gd: pilar ou portal).
+## Os colossos não usam trilhas (main.rota_do_ninho), então nada muda no caminho deles.
+func _ramais(lagos: Array) -> void:
+	ramais_fins.clear()
+	var rs: Array = main.regioes
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%d:ramais" % _semente)
+	var base := _trilhas.size()
+	var novas: Array = []
+	for terra in terras:
+		var idx: Array = terra["regioes"]
+		if idx.size() == 2:
+			var a: Vector3 = rs[idx[0]]["centro"]
+			var b: Vector3 = rs[idx[1]]["centro"]
+			var principal = null
+			for t in _trilhas:
+				if Util.flat_dist(t["ate"], b) < 12.0:
+					principal = t
+			var sinal := -float(principal["sinal"]) if principal != null else 1.0
+			var ida := (b - a).normalized()
+			var lado := Vector3(-ida.z, 0, ida.x) * sinal
+			novas.append({"de": a + ida * 4.0 + lado * 6.0, "ate": b - ida * 8.0 + lado * 6.0, "sinal": sinal, "curva": 0.2})
+		for ri in idx:
+			var c: Vector3 = rs[ri]["centro"]
+			var raio: float = rs[ri]["raio"]
+			var a0 := rng.randf() * TAU
+			for k in 24:
+				var ang := a0 + TAU * k / 24.0
+				var dir := Vector3(cos(ang), 0, sin(ang))
+				var fim := c + dir * rng.randf_range(80.0, 130.0)
+				var meio := c.lerp(fim, 0.5)
+				if dist_terra(fim, terra) > -28.0 or dist_terra(meio, terra) > -18.0:
+					continue
+				if Vector2(fim.x, fim.z).length() < 120.0 or Vector2(fim.x, fim.z).length() > main.MAPA_RAIO - 30.0:
+					continue
+				if vulcao != Vector3.ZERO and (Util.flat_dist(fim, vulcao) < 75.0 or Util.flat_dist(meio, vulcao) < 60.0):
+					continue
+				var livre := true
+				for r2 in rs:
+					if r2 != rs[ri] and Util.flat_dist(fim, r2["centro"]) < float(r2["raio"]) + 30.0:
+						livre = false
+				for t in _trilhas:
+					for q in [fim, meio]:
+						if proj_trilha(t, Vector2(q.x, q.z)).y < 40.0:
+							livre = false
+				for nv in novas:
+					if Util.flat_dist(fim, nv["ate"]) < 60.0 or Util.flat_dist(meio, (nv["de"] as Vector3).lerp(nv["ate"], 0.5)) < 40.0:
+						livre = false
+				if not livre:
+					continue
+				novas.append({"de": c + dir * (raio * 0.45), "ate": fim, "sinal": 1.0 if rng.randf() < 0.5 else -1.0, "curva": 0.09, "fim": terra["id"]})
+				break
+	for i in novas.size():
+		var nv: Dictionary = novas[i]
+		var de: Vector3 = nv["de"]
+		var ate: Vector3 = nv["ate"]
+		var t := {"de": de, "ate": ate, "h_de": _sem_trilha(de), "h_ate": _sem_trilha(ate),
+			"meia": main.LARGURA_TRILHA * 0.28 + 0.3, "borda": 3.5, "vila": false, "principal": false,
+			"ramal": true, "sinal": nv["sinal"], "curva": nv["curva"], "indice": base + i}
+		_curvar(t, base + i, lagos)
+		_trilhas.append(t)
+		if nv.has("fim"):
+			ramais_fins.append({"terra": nv["fim"], "pos": ate})
+
+
+## Largura da trilha de cada lado (fração da normal: x = esquerda, y = direita) a `andado` metros:
+## alarga e estreita devagar e cada beira por conta própria (de 0,5 a 1,5), para não parecer régua.
+static func largura_lados(t: Dictionary, andado: float) -> Vector2:
+	var k := float(t.get("indice", 0))
+	var e := 1.0 + 0.3 * sin(andado * 0.037 + k * 1.7) + 0.12 * sin(andado * 0.11 + k * 4.1) + 0.06 * sin(andado * 0.29 + k)
+	var d := 1.0 + 0.3 * sin(andado * 0.043 + k * 2.9 + 1.0) + 0.12 * sin(andado * 0.097 + k * 0.7) + 0.06 * sin(andado * 0.31 + k * 2.0)
+	return Vector2(e, d)
+
+
+## Quanto a trilha está "viva" a `andado` metros (1 = batida; perto de 0,35 = quase sumindo no mato).
+## Nos atalhos o caminho some e volta mais vezes; nas estradas só de leve.
+static func trilha_viva(t: Dictionary, andado: float) -> float:
+	var k := float(t.get("indice", 0))
+	var g := 0.6 * sin(andado * 0.023 + k * 5.0) + 0.4 * sin(andado * 0.071 + k * 1.3)
+	var corte := 0.45 if t.get("ramal", false) else 0.75
+	return lerpf(1.0, 0.35 if t.get("ramal", false) else 0.6, smoothstep(corte, corte + 0.25, g))
+
+
+## Ponto da trilha mais perto de `q`: Vector3(u = fração andada, s = distância, metros andados).
+## s = INF se a trilha não passa perto (fora da grade).
+func proj_trilha(t: Dictionary, q: Vector2) -> Vector3:
+	var ch := Vector2i(int(floor(q.x / TRILHA_CELULA)), int(floor(q.y / TRILHA_CELULA)))
+	var grade: Dictionary = t["grade"]
+	if not grade.has(ch):
+		return Vector3(0.0, INF, 0.0)
+	var pts: PackedVector2Array = t["pts"]
+	var acum: PackedFloat32Array = t["acum"]
+	var melhor := Vector3(0.0, INF, 0.0)
+	for k in grade[ch]:
+		var a := pts[k]
+		var ab := pts[k + 1] - a
+		var w := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		var s := q.distance_to(a + ab * w)
+		if s < melhor.y:
+			var andado := acum[k] + (acum[k + 1] - acum[k]) * w
+			melhor = Vector3(andado / maxf(float(t["comp"]), 0.001), s, andado)
+	return melhor
+
+
+## Distância até a trilha mais perto (INF se nenhuma passa a menos de ~20 m).
+func dist_trilhas(q: Vector2) -> float:
+	var m := INF
+	for t in _trilhas:
+		m = minf(m, proj_trilha(t, q).y)
+	return m
+
+
+## Posição (xz, y = 0) e direção da trilha a `d` metros do começo.
+func ponto_trilha(t: Dictionary, d: float) -> Array:
+	var pts: PackedVector2Array = t["pts"]
+	var acum: PackedFloat32Array = t["acum"]
+	d = clampf(d, 0.0, float(t["comp"]))
+	var k := clampi(int(d / TRILHA_PASSO), 0, pts.size() - 2)
+	while k > 0 and acum[k] > d:
+		k -= 1
+	while k < pts.size() - 2 and acum[k + 1] < d:
+		k += 1
+	var w := (d - acum[k]) / maxf(acum[k + 1] - acum[k], 0.0001)
+	var p := pts[k].lerp(pts[k + 1], w)
+	# direção suavizada pelos vizinhos (curva sem quinas na malha)
+	var ka := maxi(k - 1, 0)
+	var kb := mini(k + 2, pts.size() - 1)
+	var f := (pts[kb] - pts[ka]).normalized()
+	return [Vector3(p.x, 0.0, p.y), Vector3(f.x, 0.0, f.y)]
+
+
+## Altura da trilha em cada ponto: o chão natural alisado ao longo do caminho (a trilha acompanha
+## o relevo em vez de cortar reto entre as pontas, que fazia aterros e valas dos lados).
+func _perfil_natural(t: Dictionary) -> void:
+	var pts: PackedVector2Array = t["pts"]
+	var n := pts.size()
+	var h := PackedFloat32Array()
+	h.resize(n)
+	for k in n:
+		h[k] = _sem_trilha(Vector3(pts[k].x, 0, pts[k].y))
+	for volta in 3:
+		var liso := h.duplicate()
+		for k in n:
+			var soma := 0.0
+			var q := 0
+			for j in range(maxi(0, k - 4), mini(n, k + 5)):
+				soma += h[j]
+				q += 1
+			liso[k] = soma / q
+		h = liso
+	# as pontas encostam no chão das regiões
+	h[0] = float(t["h_de"])
+	h[n - 1] = float(t["h_ate"])
+	t["alt"] = h
+
+
 ## Altura da trilha a uma fração `u` do caminho.
 func _perfil(t: Dictionary, u: float, comp: float) -> float:
 	var h0: float = t["h_de"]
-	var h1: float = t["h_ate"]
+	var hn := h0
+	if t.has("alt"):
+		var alt: PackedFloat32Array = t["alt"]
+		var x := u * (alt.size() - 1)
+		var k := clampi(int(x), 0, alt.size() - 2)
+		hn = lerpf(alt[k], alt[k + 1], x - k)
+	else:
+		hn = lerpf(h0, float(t["h_ate"]), smoothstep(0.0, 1.0, u))
 	if not t["vila"]:
-		return lerpf(h0, h1, smoothstep(0.0, 1.0, u))
+		return hn
 	# da vila: segue no alto e depois desce (o raio do ponto é o do início mais o andado)
 	var r: float = Vector2(t["de"].x, t["de"].z).length() + u * comp
 	var de_r := PASSARELA_ATE if t["principal"] else RAMPA_DE
 	var ate_r := PASSARELA_DESCE if t["principal"] else RAMPA_ATE
-	return lerpf(h0, h1, smoothstep(de_r, ate_r, r))
+	return lerpf(h0, hn, smoothstep(de_r, ate_r, r))
+
+
+## A trilha atravessa o mar (tem vau)? Guardado na própria trilha.
+func _cruza_mar(t: Dictionary) -> bool:
+	if not t.has("cruza_mar"):
+		var sim := false
+		var comp: float = t["comp"]
+		var d := 4.0
+		while d < comp - 4.0:
+			var q: Vector3 = ponto_trilha(t, d)[0]
+			if dist_costa(q) > 2.0:
+				sim = true
+				break
+			d += 3.0
+		t["cruza_mar"] = sim
+	return t["cruza_mar"]
 
 
 func _final(p: Vector3) -> float:
@@ -578,6 +870,19 @@ func _final(p: Vector3) -> float:
 		h = lerpf(h, minf(h, hb), wb)
 		if _celula >= 0:
 			cache_praia[_celula] = pr * (1.0 - smoothstep(PRAIA_LARGURA - 14.0, PRAIA_LARGURA - 4.0, -dc)) * (1.0 - smoothstep(-0.5, 3.0, dc))
+	if dc > -45.0 and dc < 6.0 and not _trilhas.is_empty():
+		# vau: onde a trilha chega na água, o chão desce numa rampa de ~17° (antes era um barranco de 55°
+		# onde o personagem escorregava e não conseguia voltar). Só abaixa: corta a rampa no barranco.
+		var qv := Vector2(p.x, p.z)
+		var hr := MAR_NIVEL + 0.4 + maxf(-dc, 0.0) * 0.3
+		for t in _trilhas:
+			if not _cruza_mar(t):
+				continue
+			var sv := proj_trilha(t, qv).y
+			if sv > main.LARGURA_TRILHA + 8.0:
+				continue
+			var wv := 1.0 - smoothstep(main.LARGURA_TRILHA + 1.0, main.LARGURA_TRILHA + 8.0, sv)
+			h = lerpf(h, minf(h, hr), wv)
 	if km > 0.0:
 		# fundo do mar; no caminho dos colossos, um vau mais raso e com subida suave
 		var fundo := MAR_FUNDO
@@ -586,11 +891,7 @@ func _final(p: Vector3) -> float:
 			fundo = lerpf(fundo, maxf(MAR_FUNDO, MAR_NIVEL - 0.7 - maxf(dc, 0.0) * 0.32), pr)
 		var q := Vector2(p.x, p.z)
 		for t in _trilhas:
-			var a := Vector2(t["de"].x, t["de"].z)
-			var b := Vector2(t["ate"].x, t["ate"].z)
-			var ab := b - a
-			var u := clampf((q - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
-			var s := q.distance_to(a + ab * u)
+			var s := proj_trilha(t, q).y
 			if s > main.LARGURA_TRILHA + 7.0:
 				continue
 			fundo = lerpf(fundo, MAR_NIVEL - 1.6, 1.0 - smoothstep(main.LARGURA_TRILHA, main.LARGURA_TRILHA + 7.0, s))

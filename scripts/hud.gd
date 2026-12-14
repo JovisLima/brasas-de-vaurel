@@ -58,6 +58,8 @@ var fase_label: Label
 var emblema: TextureRect
 var tempo_label: Label
 var vida_barra: ProgressBar
+## Estamina (correr e escalar): fininha embaixo da vida, some quando está cheia.
+var estamina_barra: ProgressBar
 var sino_barra: ProgressBar
 var frag_box: HBoxContainer
 var mostrador: Mostrador
@@ -65,6 +67,7 @@ var chips: HFlowContainer
 var stock_box: GridContainer
 var stock_itens := {}
 var area_label: Label
+var mochila_label: Label
 ## Aro do minimapa: a seta na borda aponta de que lado vem o colosso (sem posição exata).
 var aro_mapa: Anel
 var minimapa: Control
@@ -255,6 +258,8 @@ func _montar_mapa() -> void:
 		n.custom_minimum_size = Vector2(34, 0)
 		stock_box.add_child(item)
 		stock_itens[r[0]] = [item, n]
+	mochila_label = _label(13, ev, 2)
+	mochila_label.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
 	# minimapa redondo com aro de cobre, por cima do painel
 	var aro := Anel.new()
 	aro.raio = 92.0
@@ -489,6 +494,13 @@ func _montar_voce() -> void:
 	vida_barra.custom_minimum_size = Vector2(250, 24)
 	(vida_barra.get_node("Texto") as Label).add_theme_font_size_override("font_size", 15)
 	vb.add_child(vida_barra)
+	estamina_barra = Tema.barra(Color(0.95, 0.82, 0.35), 8.0)
+	estamina_barra.custom_minimum_size = Vector2(250, 8)
+	(estamina_barra.get_node("Texto") as Label).visible = false
+	estamina_barra.max_value = 100.0
+	estamina_barra.value = 100.0
+	estamina_barra.modulate.a = 0.0
+	vb.add_child(estamina_barra)
 	retrato = Anel.new()
 	retrato.raio = 48.0
 	retrato.size = Vector2(96, 96)
@@ -579,9 +591,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		help_dica.text = ("%s: esconder controles" if help.visible else "%s: controles") % Game.tecla("ajuda")
 
 
+## Canto de cima: o que está na mochila deste jogador (o baú da vila se vê no próprio baú e no inventário).
 func _refresh_stock() -> void:
+	var moch: Dictionary = Game.mochila(null)
+	if mochila_label != null:
+		mochila_label.text = "Mochila %d/%d  ·  %s: inventário" % [Game.espacos_usados(null), Game.MOCHILA_ESPACOS, Game.tecla("inventario")]
 	for r in RECURSOS:
-		var n := int(Game.stock.get(r[0], 0))
+		var n := int(moch.get(r[0], 0))
 		var it: Array = stock_itens[r[0]]
 		it[1].text = str(n)
 		# peixe, enguia e os materiais dos colossos só aparecem quando há
@@ -603,6 +619,10 @@ func set_estado(d: Dictionary) -> void:
 	mostrador.ciclo = float(d.get("ciclo", 0.75 if noite else 0.25))
 	mostrador.queue_redraw()
 	_barra(vida_barra, float(d["vida"]), float(d["vida_max"]), "%d / %d")
+	if d.has("estamina") and estamina_barra != null:
+		estamina_barra.value = float(d["estamina"])
+		var quer := 0.0 if float(d["estamina"]) >= 99.9 else 1.0
+		estamina_barra.modulate.a = move_toward(estamina_barra.modulate.a, quer, 0.08)
 	_barra(sino_barra, float(d["sino"]), float(d["sino_max"]), "%d / %d" + "  ·  nível %d" % int(d["sino_nivel"]))
 	for i in 4:
 		var f: Panel = frag_box.get_child(i)
@@ -694,6 +714,9 @@ func set_prompt(text: String) -> void:
 	var e := Game.tecla("interact")
 	if e != "E" and text != "":
 		text = text.replace("E:", e + ":").replace("Segure E", "Segure " + e)
+	var v := Game.tecla("melhorar")
+	if v != "V" and text != "":
+		text = text.replace("V:", v + ":")
 	prompt_label.text = text
 
 
@@ -701,8 +724,9 @@ func set_prompt(text: String) -> void:
 func atualizar_ajuda() -> void:
 	var t := func(a: String) -> String: return Game.tecla(a)
 	var mover := "Analógico esquerdo" if Game.usando_controle else "%s%s%s%s" % [t.call("move_up"), t.call("move_left"), t.call("move_down"), t.call("move_right")]
-	help.text = "%s: mover  ·  %s: atacar (segure: golpe carregado)  ·  %s: rolar  ·  %s: habilidade  ·  %s: 2ª habilidade  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar e interagir\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)\n%s: serraria (%s, Sino nível 2)  ·  %s: pedreira (%s, Sino nível 3)" % [
+	help.text = "%s: mover  ·  %s: atacar (segure: golpe carregado)  ·  %s: rolar (segure: correr; contra uma rocha: escalar)  ·  %s: habilidade  ·  %s: 2ª habilidade  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)\n%s: serraria (%s, Sino nível 2)  ·  %s: pedreira (%s, Sino nível 3)" % [
 		mover, t.call("attack"), t.call("dash"), t.call("skill"), t.call("skill2"), t.call("frasco"), t.call("arvore"), t.call("interact"),
+		t.call("melhorar"), t.call("inventario"), t.call("retorno"),
 		t.call("montar"), t.call("emote_1"), t.call("emote_2"), t.call("emote_3"), t.call("emote_4"), t.call("ping"), t.call("bestiario"), t.call("modo_foto"), "Start" if Game.usando_controle else "Esc",
 		t.call("build_wall"), Game.cost_text("muro"), t.call("build_tower"), Game.cost_text("torre"), t.call("build_trap"), Game.cost_text("armadilha"),
 		t.call("build_serraria"), Game.cost_text("serraria"), t.call("build_pedreira"), Game.cost_text("pedreira")]

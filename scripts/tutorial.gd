@@ -53,7 +53,7 @@ func texto_atual() -> String:
 
 
 func _iniciar_passo() -> void:
-	_base_material = int(Game.stock.get("madeira", 0)) + int(Game.stock.get("pedra", 0))
+	_base_material = Game.total("madeira") + Game.total("pedra")
 	_base_muros = _contar_muros()
 	main.hud.set_objetivo(texto_atual())
 
@@ -91,7 +91,7 @@ func _process(_delta: float) -> void:
 		return
 	match PASSOS[passo]["id"]:
 		"coletar":
-			if int(Game.stock.get("madeira", 0)) + int(Game.stock.get("pedra", 0)) > _base_material:
+			if Game.total("madeira") + Game.total("pedra") > _base_material:
 				_avancar()
 		"muro":
 			if _contar_muros() > _base_muros:

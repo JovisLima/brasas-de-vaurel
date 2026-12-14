@@ -9,6 +9,8 @@ const XP_ETAPA := 60.0
 
 ## [id, título, texto do objetivo, texto do cartão "Novo:" ao cumprir]
 const ETAPAS := [
+	["ferramenta", "Faça um machado", "Você chegou sem nada. Pegue galhos e pedrinhas do chão (E) ou soque árvores e pedras (3 golpes = 1 material). Com 5 madeira e 3 pedra, o Ivo forja o Machado de Madeira.",
+		"Ferramentas: com o machado, cada golpe tira material na hora. Ferramentas melhores tiram mais."],
 	["coleta", "Junte madeira e pedra", "Golpeie árvores e pedras (qualquer uma do mapa) até ter 20 madeira e 10 pedra.",
 		"Melhorar o Sino-Brasa: fale com o Sino (E) para subir de nível e ganhar vida e plantas novas."],
 	["sino", "Melhore o Sino-Brasa", "Fale com o Sino (E) e suba para o nível 2.",
@@ -45,8 +47,10 @@ func marcar(id: String) -> void:
 
 func cumprida(id: String) -> bool:
 	match id:
+		"ferramenta":
+			return main.player.weapon_id != "maos"
 		"coleta":
-			return int(Game.stock.get("madeira", 0)) >= 20 and int(Game.stock.get("pedra", 0)) >= 10 or main.bell.level >= 2
+			return Game.total("madeira") >= 20 and Game.total("pedra") >= 10 or main.bell.level >= 2
 		"sino":
 			return main.bell.level >= 2
 		"torre":
