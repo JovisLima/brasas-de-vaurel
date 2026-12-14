@@ -162,10 +162,16 @@ func _montar_concha() -> void:
 		shell.queue_free()
 	shell = Node3D.new()
 	visual.add_child(shell)
-	var tower := Util.mesh(shell, Util.cyl(1.0, 1.7, 3.2, 8), Color(0.5, 0.46, 0.4), Vector3(0, 3.4, 0.6))
+	# a concha é uma torre em ruínas coberta de geada: o Carapaçu é o colosso do frio
+	var tower := Util.mesh(shell, Util.cyl(1.0, 1.7, 3.2, 8), Color(0.62, 0.68, 0.75), Vector3(0, 3.4, 0.6))
 	tower.rotation.x = 0.5
 	for i in 4:
-		Util.mesh(shell, Util.box(Vector3(0.5, 0.6, 0.5)), Color(0.45, 0.42, 0.37), Vector3(-0.8 + 0.55 * i, 5.0, -0.1))
+		Util.mesh(shell, Util.box(Vector3(0.5, 0.6, 0.5)), Color(0.55, 0.6, 0.68), Vector3(-0.8 + 0.55 * i, 5.0, -0.1))
+	# cristais de gelo espetados na concha
+	for i in 7:
+		var a := TAU * i / 7.0
+		var c := Util.mesh(shell, Util.cyl(0.0, 0.22, 1.1, 5), Color(0.7, 0.9, 1.0), Vector3(cos(a) * 1.3, 3.0 + 0.5 * sin(a * 2.0), 0.6 + sin(a) * 1.1), 0.5)
+		c.rotation = Vector3(sin(a) * 0.6, 0.0, -cos(a) * 0.6)
 	shell.position = Vector3(0, 1.6, 0.4)  # em cima do caranguejo
 
 

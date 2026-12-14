@@ -251,10 +251,25 @@ func _run() -> void:
 	main._open_forge(p, "arma")
 	var rara_bloqueada := false
 	for b in main.menu.list.get_children():
-		if b.text.contains("Racha-Névoa") and b.disabled and b.text.contains("forja nível 2"):
+		if String(b.get_meta("rotulo", b.text)).contains("Racha-Névoa") and b.disabled and String(b.get_meta("rotulo", b.text)).contains("forja nível 2"):
 			rara_bloqueada = true
 	main.menu.close()
 	check(rara_bloqueada, "arma rara pede a forja nível 2")
+	var frag_of := Game.fragments
+	Game.fragments = 0
+	Game.add("madeira", 40)
+	Game.add("pedra", 40)
+	Game.add("brasa", 40)
+	main._melhorar_oficina(p, "ivo")
+	main.menu.close()
+	check(main.oficinas["ivo"] == 1, "a forja nível 2 só sobe depois do 1º colosso")
+	main._open_forge(p, "arma")
+	var txt_of := ""
+	for b_of in main.menu.list.get_children():
+		txt_of += String(b_of.get_meta("rotulo", b_of.text)) + "\n"
+	main.menu.close()
+	check(txt_of.contains("depois do 1º colosso"), "Ivo avisa que a forja espera o 1º colosso")
+	Game.fragments = 3
 	main._melhorar_oficina(p, "ivo")
 	main.menu.close()
 	check(main.oficinas["ivo"] == 2 and main.ivo.placa.text.contains("nível 2"), "melhorar a forja do Ivo")
@@ -271,6 +286,8 @@ func _run() -> void:
 	main._craft(p, "armadura", "couraca_brasa")
 	main.menu.close()
 	check(p.armor_id == "couraca_brasa" and main.oficinas["nena"] == 3, "curtume nível 3 e Couraça Brasa-Viva")
+	Game.fragments = frag_of
+	check(Game.WEAPONS["martelo_pedra"]["dano"] < Game.WEAPONS["lanca_mare"]["dano"] and Game.WEAPONS["racha_nevoa"]["dano"] < Game.WEAPONS["tenaz_carapacu"]["dano"], "comuns < raras < lendárias")
 	# habilidades
 	p.global_position = Vector3(0, 1, 10)
 	p.facing = Vector3(0, 0, 1)
@@ -308,9 +325,20 @@ func _run() -> void:
 		e2._remove()
 		await wait(0.05)
 	# arma lendária caída
+	var arma_rel: String = p.weapon_id
+	var caida0 = main._soltar_arma("tenaz_carapacu", Vector3(0, 0, 12))
+	main._pegar_arma(p, caida0)
+	check(p.weapon_id == arma_rel and Game.unlocks.has("arma:tenaz_carapacu"), "antes da forja nível 3 a lendária vira relíquia guardada")
+	main._open_forge(p, "arma")
+	var txt_rel := ""
+	for b_rel in main.menu.list.get_children():
+		txt_rel += String(b_rel.get_meta("rotulo", b_rel.text)) + "\n"
+	main.menu.close()
+	check(txt_rel.contains("relíquia guardada"), "Ivo guarda a relíquia até a forja nível 3")
+	main.set_oficina("ivo", 3)
 	var caida = main._soltar_arma("lamina_sino", Vector3(0, 0, 12))
 	main._pegar_arma(p, caida)
-	check(p.weapon_id == "lamina_sino" and Game.unlocks.has("arma:lamina_sino"), "pegar arma lendária caída")
+	check(p.weapon_id == "lamina_sino" and Game.unlocks.has("arma:lamina_sino"), "pegar arma lendária caída (forja nível 3)")
 	# vigias
 	main._treinar_vigias()
 	main._treinar_vigias()
@@ -759,6 +787,122 @@ func _run() -> void:
 	check(main.menu.is_open and main.menu.title_label.text == "Bestiário", "tecla L abre o bestiário")
 	main.menu.close()
 
+	# frio e calor: Geleira gela, Campo de Cinzas queima; o traje certo protege
+	var geleira: Vector3 = main.regioes[main.AREAS.size() + 2]["centro"]
+	var cinzas_c: Vector3 = main.regioes[main.AREAS.size() + 1]["centro"]
+	check(main.clima_em(geleira) == "frio" and main.clima_em(cinzas_c) == "calor" and main.clima_em(Vector3(0, 0, 6)) == "", "Geleira é fria, Campo de Cinzas é quente, a vila não")
+	p.traje = ""
+	p.trajes = []
+	p.global_position = geleira + Vector3(10, 1, 0)
+	await wait(0.2)
+	p.health = p.max_health
+	var vida_cl: float = p.health
+	main._clima_t = 0.0
+	main._sofrer_clima(0.1)
+	check(p.health < vida_cl, "sem traje, o frio tira vida (%d → %d)" % [int(vida_cl), int(p.health)])
+	var pl_gel = main.plateau_at(geleira)
+	var borda_gel: Vector3 = pl_gel["centro"] + (Vector3.ZERO - pl_gel["centro"]).normalized() * (float(pl_gel["raio"]) - 2.0)
+	check(main.dano_clima(pl_gel["centro"]) > main.dano_clima(borda_gel) and main.dano_clima(borda_gel) >= main.CLIMA_DANO, "frio mais forte no meio da Geleira (%.1f) que na borda (%.1f)" % [main.dano_clima(pl_gel["centro"]), main.dano_clima(borda_gel)])
+	p.health = p.max_health * 0.5
+	var vida_nc: float = p.health
+	p.refeicao = "caldo"
+	p.refeicao_left = 10.0
+	p._tempo_de_status(1.0)
+	check(is_equal_approx(p.health, vida_nc), "sem traje ninguém se cura no frio")
+	p.comer("", 0.0)
+	Game.stock["escama"] = 0
+	Game.stock["fio"] = 0
+	main._open_forge(p, "arma")
+	var txt_forja := ""
+	for b_f in main.menu.list.get_children():
+		if b_f is Button:
+			txt_forja += String(b_f.get_meta("rotulo", b_f.text)) + "\n"
+	check(txt_forja.contains("Traje de Geada") and txt_forja.contains("cai do Carapaçu"), "Ivo mostra o Traje de Geada, que pede material do Carapaçu")
+	main.menu.close()
+	var antes_esc := int(Game.stock.get("escama", 0))
+	var aviso_mat: String = main._material_do_chefe("carapacu")
+	check(int(Game.stock["escama"]) == antes_esc + 2 and aviso_mat.contains("escama de geada"), "Carapaçu deixa escamas de geada (%s)" % aviso_mat.strip_edges())
+	Game.add("madeira", 20)
+	Game.add("sal", 10)
+	main._forjar_traje(p, "traje_geada")
+	main.menu.close()
+	check(p.traje == "traje_geada" and p.trajes == ["traje_geada"] and int(Game.stock["escama"]) == antes_esc, "Ivo forja o Traje de Geada e ele já vem vestido")
+	p.health = p.max_health
+	main._clima_t = 0.0
+	main._sofrer_clima(0.1)
+	check(is_equal_approx(p.health, p.max_health), "com o Traje de Geada o frio não machuca")
+	p.global_position = cinzas_c + Vector3(10, 1, 0)
+	await wait(0.2)
+	main._clima_t = 0.0
+	main._sofrer_clima(0.1)
+	check(p.health < p.max_health, "mas o calor do Campo de Cinzas ainda queima")
+	main._material_do_chefe("tecelao")
+	Game.add("pedra", 20)
+	Game.add("sal", 10)
+	main._forjar_traje(p, "traje_brasa")
+	main.menu.close()
+	p.health = p.max_health
+	main._clima_t = 0.0
+	main._sofrer_clima(0.1)
+	check(p.traje == "traje_brasa" and is_equal_approx(p.health, p.max_health), "Traje de Brasa protege do calor")
+	main._vestir_traje(p, "traje_geada")
+	main.menu.close()
+	check(p.traje == "traje_geada" and main._foto_jogador(p)[20] == "traje_geada" and main._foto_jogador(p)[21].size() == 2, "troca de traje no Ivo e vai na foto do coop")
+	var dia_fn: int = main.day
+	main.day = 1
+	var en_n1 = main._make_enemy("bruto", Vector3(0, 0.3, 40))
+	main.day = 11
+	var en_n11 = main._make_enemy("bruto", Vector3(0, 0.3, 41))
+	check(is_equal_approx(en_n11.max_health / en_n1.max_health, 1.5) and is_equal_approx(en_n11.damage / en_n1.damage, 1.5), "Enfumados da noite 11 têm +50% de vida e dano")
+	en_n1.queue_free()
+	en_n11.queue_free()
+	main.day = dia_fn
+	main._spawn_boss("carapacu")
+	var cb_frio = main.colossus
+	check(main.ninho_atual == 2, "o Carapaçu sobe da Geleira do Vento")
+	main.colossus = null
+	cb_frio._remove()
+	main.ninho_atual = -1
+	p.health = p.max_health
+	p.global_position = Vector3(0, 1, 6)
+	await wait(0.2)
+
+	# produtoras: Serraria e Pedreira, liberadas pelo nível do Sino-Brasa
+	var nivel_sino0: int = main.bell.level
+	main.bell.level = 1
+	Game.add("madeira", 200)
+	Game.add("pedra", 200)
+	var pos_s := Vector3(24, 0, -6)
+	check(not main.try_build("serraria", pos_s, Vector3.FORWARD, p), "Serraria fechada com o Sino no nível 1")
+	main.bell.level = 2
+	var mad_serr0 := int(Game.stock["madeira"])
+	check(main.try_build("serraria", pos_s, Vector3.FORWARD, p) and int(Game.stock["madeira"]) == mad_serr0 - 60, "Serraria liberada no nível 2 e custa 60 madeira")
+	check(not main.try_build("pedreira", pos_s + Vector3(0, 0, 8), Vector3.FORWARD, p), "Pedreira ainda fechada no nível 2")
+	var serr = get_tree().get_nodes_in_group("structures").filter(func(s_p): return s_p.kind == "serraria")[0]
+	await wait(0.1)
+	serr.prod_t = 0.05
+	var mad_s1 := int(Game.stock["madeira"])
+	await wait(0.3)
+	check(int(Game.stock["madeira"]) == mad_s1 + 3, "Serraria rende 3 madeira sozinha")
+	check(main.try_build("serraria", pos_s + Vector3(5, 0, 0), Vector3.FORWARD, p), "segunda Serraria")
+	check(not main.try_build("serraria", pos_s + Vector3(10, 0, 0), Vector3.FORWARD, p), "no máximo 2 Serrarias")
+	main.bell.level = 3
+	var ped_s0 := int(Game.stock["pedra"])
+	check(main.try_build("pedreira", pos_s + Vector3(0, 0, 8), Vector3.FORWARD, p) and int(Game.stock["pedra"]) == ped_s0 - 60, "Pedreira liberada no nível 3 e custa 60 pedra")
+	var pedr = get_tree().get_nodes_in_group("structures").filter(func(s_p): return s_p.kind == "pedreira")[0]
+	await wait(0.1)
+	pedr.prod_t = 0.05
+	var ped_s1 := int(Game.stock["pedra"])
+	await wait(0.3)
+	check(int(Game.stock["pedra"]) == ped_s1 + 3, "Pedreira rende 3 pedra sozinha")
+	check(main.motivo_produtora("pedreira") == "" and main.motivo_produtora("muro") == "", "regras das produtoras")
+	for s_p in get_tree().get_nodes_in_group("structures"):
+		if Game.PRODUTORAS.has(s_p.kind):
+			s_p.remove_from_group("structures")
+			s_p.queue_free()
+	main.bell.level = nivel_sino0
+	await wait(0.1)
+
 	# noite com ondas
 	main.phase_left = 0.01
 	await wait(1.5)
@@ -1053,7 +1197,7 @@ func _run() -> void:
 	main.continuar_sem_fim()
 	check(main.sem_fim and main.state == "playing" and main.day == 21, "seguir no Modo Sem Fim (dia 21)")
 	check(main.texto_dia().contains("Sem Fim"), "topo da tela mostra o Modo Sem Fim")
-	check(main.chefe_da_noite(21) == "" and main.chefe_da_noite(23) == "carapacu" and main.chefe_da_noite(26) == "mae_lodo" and main.chefe_da_noite(35) == "carapacu", "colossos em rodízio a cada 3 noites")
+	check(main.chefe_da_noite(21) == "" and main.chefe_da_noite(23) == "carapacu" and main.chefe_da_noite(26) == "tecelao" and main.chefe_da_noite(35) == "carapacu", "colossos em rodízio a cada 3 noites")
 	var en_sf = main._make_enemy("enfumado", Vector3(0, 0.3, 30))
 	var en_base: float = en_sf.max_health / main.escala_sem_fim()
 	main.day = 25

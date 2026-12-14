@@ -76,6 +76,9 @@ var carga_fx: CPUParticles3D
 var refeicao := ""
 var refeicao_left := 0.0
 ## Talentos: pontos ganhos nesta temporada e o caminho e nível escolhidos em cada ofício ({ofício: [caminho, nível]}).
+## Traje de clima vestido ("" = nenhum) e os que já foram forjados (dá para trocar no Ivo).
+var traje := ""
+var trajes: Array = []
 var talento_pontos := 0
 var talentos := {}
 ## Em cima da montaria (o anfitrião decide; no convidado chega pela rede).
@@ -203,7 +206,8 @@ func _physics_process(delta: float) -> void:
 	if livre and Input.is_action_just_pressed("montar"):
 		_pedir_montaria("montar")
 	elif livre and montado and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("skill")
-			or Input.is_action_just_pressed("build_wall") or Input.is_action_just_pressed("build_tower") or Input.is_action_just_pressed("build_trap")):
+			or Input.is_action_just_pressed("build_wall") or Input.is_action_just_pressed("build_tower") or Input.is_action_just_pressed("build_trap")
+			or Input.is_action_just_pressed("build_serraria") or Input.is_action_just_pressed("build_pedreira")):
 		# lutar, rolar ou construir: desce da montaria primeiro
 		_pedir_montaria("desmontar")
 	if livre and Input.is_action_just_pressed("dash") and dash_cd <= 0.0:
@@ -261,6 +265,10 @@ func _physics_process(delta: float) -> void:
 			_construir("muro", ahead)
 		if Input.is_action_just_pressed("build_tower"):
 			_construir("torre", ahead)
+		if Input.is_action_just_pressed("build_serraria"):
+			_construir("serraria", global_position + facing * 3.2)
+		if Input.is_action_just_pressed("build_pedreira"):
+			_construir("pedreira", global_position + facing * 3.2)
 		if Input.is_action_just_pressed("build_trap"):
 			if oficio == "armadilheiro":
 				_construir("armadilha", ahead)
@@ -280,6 +288,8 @@ func _physics_process(delta: float) -> void:
 ## Cura do ofício e do Sino-Brasa e contadores de efeitos (quem calcula é o anfitrião ou o jogo solo).
 func _tempo_de_status(delta: float) -> void:
 	buff_left -= delta
+	# no frio/calor sem o traje certo ninguém se cura
+	var antes := health
 	if refeicao != "":
 		refeicao_left -= delta
 		if refeicao == "caldo":
@@ -292,6 +302,8 @@ func _tempo_de_status(delta: float) -> void:
 	if not main.is_night and is_instance_valid(main.bell):
 		if Util.flat_dist(global_position, main.bell.global_position) < 8.0:
 			health = minf(max_health, health + 8.0 * delta)
+	if health > antes and main.sem_cura_clima(self):
+		health = antes
 
 
 ## Personagem de outro jogador: segue a posição que chega pela rede.

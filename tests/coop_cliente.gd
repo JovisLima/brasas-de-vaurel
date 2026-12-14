@@ -71,7 +71,7 @@ func _perto() -> int:
 ## Aperta o botão do menu aberto cujo texto contém `trecho`.
 func apertar(trecho: String) -> bool:
 	for b in main.menu.list.get_children():
-		if b is Button and b.text.contains(trecho) and not b.disabled:
+		if b is Button and String(b.get_meta("rotulo", b.text)).contains(trecho) and not b.disabled:
 			b.pressed.emit()
 			return true
 	return false
@@ -185,6 +185,21 @@ func _run() -> void:
 	check(await ate(func(): return main.menu.title_label.text.begins_with("Talentos de"), 10.0), "árvore de talentos chega do anfitrião")
 	check(apertar("aprender"), "aprender o primeiro talento")
 	check(await ate(func(): return p.talentos.get("batedor", ["", 0])[1] == 1, 10.0), "talento do convidado volta do anfitrião")
+	main.menu.close()
+	# Serraria do anfitrião aparece aqui e rende para o estoque de todos
+	check(await ate(func(): return get_tree().get_nodes_in_group("structures").any(func(s_c): return s_c.kind == "serraria"), 15.0), "Serraria do anfitrião aparece no convidado")
+	# frio e calor: a Geleira tira vida do convidado (o anfitrião calcula); o Ivo forja o traje
+	var geleira_c: Vector3 = main.regioes[main.AREAS.size() + 2]["centro"]
+	p.global_position = geleira_c + Vector3(10, 0.5, 0)
+	var vida_g: float = p.health
+	check(await ate(func(): return p.health < vida_g, 10.0), "o frio da Geleira tira vida do convidado")
+	check(await ate(func(): return int(Game.stock.get("escama", 0)) >= 2, 10.0), "escamas de geada chegam ao estoque do convidado")
+	p.global_position = main.forge.global_position + Vector3(0, 0.5, 2.0)
+	await wait(1.0)
+	p._interagir()
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Ivo"), 10.0), "Ivo abre de novo no convidado")
+	check(apertar("Traje de Geada"), "forjar o Traje de Geada")
+	check(await ate(func(): return p.traje == "traje_geada", 10.0), "Traje de Geada do convidado volta do anfitrião")
 	main.menu.close()
 	# bestiário: o Enfumado que o grupo derrubou conta também na conta do convidado
 	check(await ate(func(): return main.bestiario.derrotas("enfumado") >= 1, 10.0), "Enfumado derrotado entra no bestiário do convidado")
