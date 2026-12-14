@@ -209,9 +209,27 @@ func _montar_ficha(baixo: HBoxContainer) -> void:
 	var alto := HBoxContainer.new()
 	alto.add_theme_constant_override("separation", 14)
 	vb.add_child(alto)
+	# prévia 3D do item vestido: arrasta para girar, ou usa os botões embaixo
+	var col_previa := VBoxContainer.new()
+	col_previa.add_theme_constant_override("separation", 4)
+	alto.add_child(col_previa)
 	f_previa = Previa3D.new()
 	f_previa.custom_minimum_size = Vector2(250, 270)
-	alto.add_child(f_previa)
+	f_previa.permitir_arrastar()
+	col_previa.add_child(f_previa)
+	var giros := HBoxContainer.new()
+	giros.add_theme_constant_override("separation", 6)
+	giros.alignment = BoxContainer.ALIGNMENT_CENTER
+	col_previa.add_child(giros)
+	for g in [["⟲", -0.6], ["⟳", 0.6]]:
+		var bg := Button.new()
+		bg.text = g[0]
+		bg.tooltip_text = "Girar o personagem (ou arraste a imagem)"
+		bg.custom_minimum_size = Vector2(56, 30)
+		bg.focus_mode = Control.FOCUS_NONE
+		bg.pressed.connect(func(): f_previa.girar(float(g[1])))
+		giros.add_child(bg)
+	f_previa.visibility_changed.connect(func(): giros.visible = f_previa.visible)
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_constant_override("separation", 6)

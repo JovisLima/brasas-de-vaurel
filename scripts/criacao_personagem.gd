@@ -30,6 +30,10 @@ var editando := false
 func _ready() -> void:
 	layer = 6
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# fechou de qualquer jeito (até sem fechar()): os ofícios saem da vitrine e somem do hub
+	visibility_changed.connect(func():
+		if not visible and main != null and main.lobby != null:
+			main.lobby.vitrine(false, tela.PALCO, oficio))
 	raiz = Control.new()
 	raiz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	raiz.theme = Tema.criar()
@@ -185,12 +189,14 @@ func abrir(editar := false) -> void:
 	p.global_position = tela.PALCO + Vector3(0, 0.3, 0)
 	p.velocity = Vector3.ZERO
 	p.facing = Vector3(0, 0, 1)
+	main.lobby.vitrine(true, tela.PALCO, oficio)
 	_aplicar()
 	confirmar.call_deferred("grab_focus")
 
 
 func fechar() -> void:
 	visible = false
+	main.lobby.vitrine(false, tela.PALCO, oficio)
 	main.camera_criacao = false
 
 
@@ -234,6 +240,22 @@ func _girar_cabelo(passo: int) -> void:
 	_mudar("cabelo", ids[(i + passo + ids.size()) % ids.size()])
 
 
+## Clique num dos ofícios lado a lado atrás do personagem escolhe a classe.
+func _unhandled_input(ev: InputEvent) -> void:
+	if not visible or not (ev is InputEventMouseButton) or not ev.pressed or ev.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var id: String = main.lobby.oficio_na_tela(main.camera, ev.position)
+	if id == "":
+		return
+	get_viewport().set_input_as_handled()
+	if not Save.is_unlocked(id):
+		main.hud.toast("%s ainda está bloqueado: abre com o renome." % Game.OFICIOS[id]["nome"])
+		return
+	oficio = id
+	Fx.play("clique", -12.0, 0.08)
+	_aplicar()
+
+
 ## Só as classes liberadas pelo renome.
 func _classes() -> Array:
 	return Game.OFICIOS.keys().filter(func(id): return Save.is_unlocked(id))
@@ -268,6 +290,7 @@ func _aplicar() -> void:
 	classe_label.add_theme_color_override("font_color", Color(of["cor"]).lerp(Color.WHITE, 0.35))
 	var bloqueadas: int = Game.OFICIOS.size() - _classes().size()
 	classe_desc.text = "%s  ·  nível %d\n%s%s" % [of["papel"], main.ProgressaoScript.nivel(oficio), of["desc"], ("\n(%d classe%s abre%s com o renome)" % [bloqueadas, "" if bloqueadas == 1 else "s", "" if bloqueadas == 1 else "m"]) if bloqueadas > 0 else ""]
+	main.lobby.destacar(oficio)
 	var p = main.player
 	p.personagem = VJ.codigo(escolha)
 	p.oficio = oficio
