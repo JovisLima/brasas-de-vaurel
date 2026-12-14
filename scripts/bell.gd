@@ -6,6 +6,8 @@ signal destroyed
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const Iluminacao = preload("res://scripts/iluminacao.gd")
+const BarraMundo = preload("res://scripts/barra_mundo.gd")
 ## Um modelo do Tripo por nível (assets/modelos/tripo/vil_sino_n1..n3.glb), com a altura em metros.
 const ALTURA_NIVEL := [5.0, 5.4, 5.8]
 
@@ -42,9 +44,18 @@ const PULSE_DAMAGE := 20.0
 
 func _ready() -> void:
 	add_to_group("village")
+	# barra de vida 3D em cima do sino (só aparece quando ele está ferido)
+	BarraMundo.criar(self, BASE_ALTURA + ALTURA_NIVEL[0] + 1.6, 3.2, Color(1.0, 0.62, 0.2))
 	# base do sino do Tripo (vil_praca.glb: dois degraus de laje com o sol de brasa no meio). Dá para subir:
 	# a colisão é um tronco de cone baixo (rampa suave por cima dos degraus), e o sino fica direto no alto
-	Tripo.objeto(self, "vil_praca", Vector3(BASE_DIAMETRO, 0, BASE_DIAMETRO))
+	var base := Tripo.objeto(self, "vil_praca", Vector3(BASE_DIAMETRO, 0, BASE_DIAMETRO))
+	# as lajes laranja rachadas chamavam mais atenção que o próprio sino: um tom de pedra mais calmo
+	for mi in base.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).material_override as StandardMaterial3D
+		if m != null:
+			m = m.duplicate()
+			m.albedo_color = m.albedo_color * Color(0.8, 0.74, 0.72)
+			(mi as MeshInstance3D).material_override = m
 	var rampa := ConvexPolygonShape3D.new()
 	var pts := PackedVector3Array()
 	for k in 24:
@@ -72,14 +83,21 @@ func _ready() -> void:
 	glow.light_energy = 2.2
 	glow.position = Vector3(0, PATAMAR_ALTURA + 2.0, 1.2)
 	add_child(glow)
+	Iluminacao.fogo(glow, true)
 	level_label = Util.sign_label(self, "", Vector3(0, PATAMAR_ALTURA + 6.4, 0))
 	Fx.embers(self, Vector3(0, PATAMAR_ALTURA + 1.2, 0), 1.2, 18)
 	_refresh_label()
 
 
+## Parte da vida máxima que cada golpe de colosso tira do Sino (nos jogadores o dano do colosso é o normal).
+const DANO_COLOSSO := 0.2
+
+
 func take_damage(amount: float, _from: Node3D = null) -> void:
 	if health <= 0.0:
 		return
+	if _from != null and is_instance_valid(_from) and _from.get("is_colossus") == true:
+		amount = max_health * DANO_COLOSSO
 	health = maxf(health - amount, 0.0)
 	piscar()
 	glow.light_energy = 0.6 + 1.6 * health / max_health

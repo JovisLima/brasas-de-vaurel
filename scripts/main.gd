@@ -2,6 +2,7 @@
 extends Node3D
 
 const Util = preload("res://scripts/util.gd")
+const Iluminacao = preload("res://scripts/iluminacao.gd")
 const PlayerScript = preload("res://scripts/player.gd")
 const TutorialScript = preload("res://scripts/tutorial.gd")
 const VotacaoScript = preload("res://scripts/votacao.gd")
@@ -11,6 +12,7 @@ const MasmorraScript = preload("res://scripts/masmorra.gd")
 const TempoScript = preload("res://scripts/tempo.gd")
 const MissoesScript = preload("res://scripts/missoes.gd")
 const RuinasScript = preload("res://scripts/ruinas.gd")
+const ColetaChaoScript = preload("res://scripts/coleta_chao.gd")
 const LobbyScript = preload("res://scripts/lobby.gd")
 const MascotesScript = preload("res://scripts/mascotes.gd")
 const DiarioScript = preload("res://scripts/diario.gd")
@@ -40,16 +42,22 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Tema = preload("res://scripts/tema.gd")
 const MuralhaScript = preload("res://scripts/muralha.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const ArteFosca = preload("res://scripts/arte_fosca.gd")
 const VigiaScript = preload("res://scripts/vigia.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const AnchorScript = preload("res://scripts/anchor.gd")
 const DefesaScript = preload("res://scripts/defesa.gd")
 const ChaoScript = preload("res://scripts/chao.gd")
+const EstradaScript = preload("res://scripts/estrada.gd")
 const LajesScript = preload("res://scripts/lajes.gd")
+## Paredões de pedra nos desníveis (lajes.gd), guardados para fotos e testes.
+var paredoes
+var estradas  # estrada.gd: a faixa 3D das trilhas
 const AmbienteScript = preload("res://scripts/ambiente.gd")
 const MoradoresScript = preload("res://scripts/moradores.gd")
 const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
+const VisualJogadorScript = preload("res://scripts/visual_jogador.gd")
 const CenasScript = preload("res://scripts/cenas.gd")
 const ModoFotoScript = preload("res://scripts/modo_foto.gd")
 const Visual = preload("res://scripts/visual.gd")
@@ -63,6 +71,7 @@ const ExploracaoScript = preload("res://scripts/exploracao.gd")
 const TesteDevScript = preload("res://scripts/teste_dev.gd")
 const ImpactosScript = preload("res://scripts/impactos.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
+const InventarioScript = preload("res://scripts/inventario.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
 const MURO_RAIO := 20.0
@@ -156,28 +165,28 @@ const LARGURA_TRILHA := 4.5
 const BIOMAS := {
 	"vila": {"chao": Color(0.33, 0.46, 0.26)},
 	"bosque": {"chao": Color(0.2, 0.37, 0.17), "densidade": 0.026,
-		"grandes": ["tripo/rec_arvore_b"],
+		"grandes": ["tripo/rec_arvore_b", "tripo/nat_carvalho_bosque", "tripo/nat_arvore_ambar", "tripo/nat_pinheiro_pedreira", "tripo/rec_rocha_musgo", "tripo/nat_arvore7", "tripo/nat_arvore4"],
 		"miudos": ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_flores", "tripo/nat_cogumelos", "tripo/nat_tronco"]},
 	"pedreira": {"chao": Color(0.5, 0.47, 0.42), "densidade": 0.006,
-		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_rocha_b"],
-		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_grama"]},
+		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_veio_ferro", "tripo/rec_veio_ferro", "tripo/nat_pinheiro_pedreira", "tripo/nat_arvore4"],
+		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_grama", "tripo/pr_drop_minerio"]},
 	"salinas": {"chao": Color(0.83, 0.81, 0.76), "densidade": 0.003,
-		"grandes": ["tripo/rec_sal", "tripo/rec_sal", "tripo/rec_rocha_a"],
-		"miudos": ["tripo/nat_pedrinha", "natureza/cactus_short"]},
+		"grandes": ["tripo/rec_sal_rosa", "tripo/rec_sal", "tripo/pai_rocha_salinas", "tripo/nat_arvore_sal", "tripo/nat_arvore3", "tripo/nat_rocha_areia", "tripo/nat_kr_areia"],
+		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_laje_sal", "tripo/nat_laje_sal", "tripo/nat_arbusto_sal"]},
 	"campina": {"chao": Color(0.42, 0.52, 0.29), "densidade": 0.004,
-		"grandes": ["tripo/nat_arvore_outono", "tripo/rec_arvore_b", "tripo/rec_rocha_a", "tripo/nat_coluna"],
-		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_arbusto"]},
-	"canion": {"chao": Color(0.62, 0.42, 0.29), "densidade": 0.008, "tinta": Color(0.8, 0.52, 0.36, 0.35),
-		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_agulha_canion", "tripo/rec_rocha_b", "natureza/cactus_tall"],
-		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "natureza/cactus_short", "tripo/nat_grama"]},
+		"grandes": ["tripo/nat_arvore_outono", "tripo/nat_arvore_campina", "tripo/nat_macieira", "tripo/rec_rocha_a", "tripo/nat_coluna", "tripo/nat_arvore7", "tripo/nat_pinheiro_pedreira", "tripo/nat_zimbro_canion"],
+		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_grama", "tripo/nat_pedrinha", "tripo/nat_arbusto"]},
+	"canion": {"chao": Color(0.58, 0.45, 0.35), "densidade": 0.008, "tinta": Color(0.74, 0.58, 0.46, 0.3),
+		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_zimbro_canion", "tripo/nat_acacia_canion", "tripo/nat_rocha_areia", "tripo/nat_arvore5"],
+		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_cacto", "tripo/nat_cacto", "tripo/nat_cristais_pequenos", "tripo/nat_grama"]},
 	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.22, 0.19, 0.19, 0.55),
-		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_queimada", "tripo/pai_pico_vulcanico", "tripo/nat_toco"],
-		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_toco", "tripo/nat_tronco"]},
+		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_brasa", "tripo/pai_pico_vulcanico", "tripo/rec_obsidiana", "tripo/nat_toco", "tripo/nat_rocha_vulcanica", "tripo/nat_kr_lava", "tripo/nat_arvore1"],
+		"miudos": ["tripo/nat_kr_lava_dupla", "tripo/nat_pedra_lava", "tripo/nat_toco", "tripo/rec_enxofre", "tripo/nat_tronco"]},
 	"gelo": {"chao": Color(0.86, 0.9, 0.95), "densidade": 0.012, "tinta": Color(0.88, 0.94, 1.0, 0.6),
-		"grandes": ["tripo/nat_pinheiro_neve", "tripo/nat_pinheiro_neve", "tripo/nat_pedra_neve", "tripo/pai_penhasco_gelo"],
+		"grandes": ["tripo/nat_pinheiro_neve", "tripo/nat_pinheiro_neve", "tripo/nat_arvore_gelo", "tripo/nat_pedra_neve", "tripo/rec_bloco_gelo", "tripo/pai_penhasco_gelo", "tripo/nat_rocha_neve", "tripo/nat_kr_neve", "tripo/nat_arvore6", "tripo/nat_arvore2"],
 		"miudos": ["tripo/nat_pinheirinho_neve", "tripo/nat_pinheirinho_neve", "tripo/nat_pedrinha"]},
 	"charco": {"chao": Color(0.27, 0.33, 0.22), "densidade": 0.016, "tinta": Color(0.42, 0.5, 0.36, 0.35),
-		"grandes": ["tripo/rec_arvore_b", "tripo/rec_arvore_b", "tripo/nat_toco", "tripo/nat_musgo"],
+		"grandes": ["tripo/nat_salgueiro_charco", "tripo/nat_mangue", "tripo/nat_arvore_escura", "tripo/rec_rocha_musgo", "tripo/nat_toco", "tripo/nat_musgo"],
 		"miudos": ["tripo/nat_cogumelos", "tripo/nat_cogumelos", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_tronco"]},
 }
 
@@ -187,14 +196,18 @@ const BIOMAS := {
 const LEVAS := [[0.0, 0.45], [0.33, 0.35], [0.62, 0.2]]
 const ELITE_DESDE := 3
 const WAVE_MIX := [["enfumado", 1, 5], ["rastejante", 1, 2], ["cuspidor", 2, 2], ["bruto", 3, 1], ["pavio", 6, 1], ["vulto", 5, 2], ["asa", 7, 2]]
-const CAMERA_OFFSET := Vector3(0, 20, 15)
+## Câmera de jogo: mais perto do que antes (era 0, 20, 15) para o personagem ler bem; a roda do mouse aproxima/afasta.
+const CAMERA_OFFSET := Vector3(0, 14.5, 11.0)
+const ZOOM_MIN := 0.65
+const ZOOM_MAX := 1.4
+var zoom_cam := 1.0
 
 ## Cor dos rochedos dos penhascos (pedra cinza-quente, como na arte).
 const ROCHA_PENHASCO := Color(0.4, 0.36, 0.35)
 ## Altura do mar de névoa (abaixo do chão mais baixo do mapa).
 const MAR_Y := -26.0
 const DAY_SKY := Color(0.64, 0.7, 0.76)
-const NIGHT_SKY := Color(0.07, 0.07, 0.13)
+const NIGHT_SKY := Color(0.13, 0.14, 0.24)
 const DAY_MIST := Color(0.88, 0.9, 0.93, 0.9)
 const NIGHT_MIST := Color(0.22, 0.2, 0.3, 0.9)
 
@@ -243,6 +256,8 @@ var progressao
 var drops
 ## Coleta nos enfeites do mapa (toda árvore, pedra e sal dá o recurso): scripts/coleta_cenario.gd
 var coleta
+## Galhos e pedrinhas soltos no chão (começo da partida sem recursos).
+var coleta_chao
 ## Primeira temporada guiada (etapas no objetivo da vez): scripts/temporada_guiada.gd
 var guiada
 ## Durante o _decorate: ids da coleta alinhados com os transforms de cada MultiMesh.
@@ -269,6 +284,8 @@ var moradores
 ## Tela principal (antes da temporada) e a câmera de palco dela.
 var tela_principal
 var camera_palco := false
+## Criação de personagem: câmera mais perto, o personagem à direita do painel.
+var camera_criacao := false
 ## Uma cena (abertura/final) está com a câmera.
 var camera_cena := false
 var cenas
@@ -299,6 +316,10 @@ var contract_done := false
 var blessing_day := -1
 var camera: Camera3D
 var sun: DirectionalLight3D
+## A lua (luz direcional do lado oposto ao sol, só de noite). Ver scripts/iluminacao.gd.
+var lua: DirectionalLight3D
+## 0 = dia, 1 = noite (vai aos poucos; decide quem faz sombra, sol ou lua)
+var _noite_luz := 0.0
 var env: Environment
 var mist_mat: StandardMaterial3D
 var mist_node: MeshInstance3D
@@ -311,6 +332,8 @@ var phase_left := DAY_LENGTH
 var day := 1
 var spawn_queue := 0
 var spawn_timer := 0.0
+## Quantos Enfumados por noite em relação à conta base (pedido de 10/12: o triplo).
+const MULT_INIMIGOS := 3.0
 var state := "playing"  # playing, lost, won
 var plateaus: Array = []  # regiões (biomas): [{"centro": Vector3, "raio": float, "nome": String, "bioma": String}]
 ## Chapadas de fora (as 4 primeiras e os 4 ninhos), com centro, raio, recursos, guardas e baú.
@@ -336,6 +359,10 @@ var guards: Array = []  # [{"area": int, "tipo": String, "no": Node}]
 ## Preparação: antes do Dia 1 o tempo fica parado; escolha itens no Baú da Partida e toque o sino.
 var preparo := false
 var bau_partida
+## Baú da Vila: o estoque da partida inteira (um só, compartilhado no coop), ao lado da forja.
+var bau_vila
+## Inventário (I) e a tela do Baú da Vila.
+var inventario
 var espelho
 var escolhidos: Array = []
 var muralha_nivel := 1
@@ -376,6 +403,8 @@ var ultima_foto_lenta := {}
 func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
 	Rede.main = self
+	Game.main_ref = self
+	ArteFosca.aplicar_globais()
 	desafio = DesafioScript.new()
 	desafio.main = self
 	add_child(desafio)
@@ -410,6 +439,11 @@ func _ready() -> void:
 	add_child(forge)
 	forge.global_position = Vector3(6.5, 0, -3.0)
 	forge.rotation.y = -0.4
+	bau_vila = StationScript.new()
+	bau_vila.kind = "bau_vila"
+	add_child(bau_vila)
+	bau_vila.global_position = Vector3(3.6, 0, -6.8)
+	bau_vila.rotation.y = 0.35
 	altar = StationScript.new()
 	altar.kind = "altar"
 	add_child(altar)
@@ -419,12 +453,11 @@ func _ready() -> void:
 	add_child(bau_partida)
 	bau_partida.global_position = Vector3(3.5, 0, 4.5)
 	bau_partida.rotation.y = -0.5
-	bau_partida.visible = false
 	espelho = StationScript.new()
 	espelho.kind = "espelho"
 	add_child(espelho)
 	espelho.global_position = Vector3(-3.5, 0, 4.5)
-	espelho.visible = false
+	_mostrar_hub(false)
 	ivo = NpcScript.new()
 	ivo.kind = "ivo"
 	add_child(ivo)
@@ -557,10 +590,19 @@ func _ready() -> void:
 	_decorate()
 	_assentar(self)
 	coleta.fixar_transforms()
+	coleta_chao = ColetaChaoScript.new()
+	coleta_chao.name = "ColetaChao"
+	coleta_chao.main = self
+	add_child(coleta_chao)
+	coleta_chao.montar()
 	vida_mapa = VidaMapaScript.new()
 	vida_mapa.main = self
 	add_child(vida_mapa)
 	vida_mapa.montar()
+	if Visual.ligado and DisplayServer.get_name() != "headless":
+		var grama = load("res://scripts/grama.gd").new()
+		grama.main = self
+		add_child(grama)
 	moradores = MoradoresScript.new()
 	moradores.main = self
 	add_child(moradores)
@@ -576,6 +618,7 @@ func _ready() -> void:
 
 	player = PlayerScript.new()
 	player.main = self
+	player.personagem = VisualJogadorScript.codigo_da_conta()
 	add_child(player)
 	player.spawn_point = Vector3(0, 1, 6)
 	player.global_position = player.spawn_point
@@ -595,6 +638,9 @@ func _ready() -> void:
 	_apply_cosmetic()
 	menu = MenuScript.new()
 	add_child(menu)
+	inventario = InventarioScript.new()
+	inventario.main = self
+	add_child(inventario)
 	tela_principal = TelaPrincipalScript.new()
 	tela_principal.main = self
 	add_child(tela_principal)
@@ -632,13 +678,22 @@ func _build_environment() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = DAY_SKY
+	# céu pintado (scripts/ceu.gdshader): degradê, nuvens em pincelada e estrelas; cores pela hora do dia
+	ceu_mat = ShaderMaterial.new()
+	ceu_mat.shader = load("res://scripts/ceu.gdshader")
+	var ceu_sky := Sky.new()
+	ceu_sky.sky_material = ceu_mat
+	ceu_sky.radiance_size = Sky.RADIANCE_SIZE_32
+	env.sky = ceu_sky
+	env.background_mode = Environment.BG_SKY
+	env.fog_sky_affect = 0.35
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.72, 0.74, 0.82)
 	env.ambient_light_energy = 0.35
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.95
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.15
+	env.adjustment_saturation = 1.05
 	env.adjustment_contrast = 1.08
 	env.fog_enabled = true
 	env.fog_light_color = DAY_SKY
@@ -657,19 +712,17 @@ func _build_environment() -> void:
 		env.ssao_radius = 1.4
 		env.ssao_intensity = 1.6
 		env.ssao_light_affect = 0.15
-		env.adjustment_saturation = 1.2
+		env.adjustment_saturation = 0.97
 		env.adjustment_contrast = 1.1
 		env.adjustment_color_correction = _correcao_de_cor()
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 
-	sun = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55, 35, 0)
-	sun.shadow_enabled = true
-	sun.light_energy = 1.0
-	sun.light_color = Color(1.0, 0.93, 0.82)
-	add_child(sun)
+	# sol da esquerda, lua da direita; sombra com penumbra (nítida no pé, macia longe do chão)
+	var ceu: Array = Iluminacao.montar_ceu(self)
+	sun = ceu[0]
+	lua = ceu[1]
 
 	# o mar de névoa (Névoa Funda) em volta e abaixo da terra
 	var mist := MeshInstance3D.new()
@@ -932,14 +985,19 @@ func _peso_trilha(p: Vector3) -> float:
 	var q := Vector2(p.x, p.z)
 	var melhor := 0.0
 	for t in relevo._trilhas:
-		var a := Vector2(t["de"].x, t["de"].z)
-		var b := Vector2(t["ate"].x, t["ate"].z)
-		var ab := b - a
-		var u := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
-		var s := q.distance_to(a + ab * u)
-		if s > LARGURA_TRILHA:
+		var pr: Vector3 = relevo.proj_trilha(t, q)
+		var s: float = pr.y
+		if s > LARGURA_TRILHA * 0.8:
 			continue
-		var w := 1.0 - smoothstep(LARGURA_TRILHA * 0.5 - 0.6, LARGURA_TRILHA * 0.5 + 1.6, s)
+		# largura de cada beira (alarga e estreita por conta própria) e trechos onde a trilha some no mato
+		var em: Array = relevo.ponto_trilha(t, pr.z)
+		var f: Vector3 = em[1]
+		var c: Vector3 = em[0]
+		var lados: Vector2 = RelevoScript.largura_lados(t, pr.z)
+		var lado_k: float = lados.y if (f.x * (q.y - c.z) - f.z * (q.x - c.x)) > 0.0 else lados.x
+		var meia: float = LARGURA_TRILHA * (0.27 if t.get("ramal", false) else 0.5) * lado_k
+		var w := 1.0 - smoothstep(meia - 0.6, meia + 1.4, s)
+		w *= lerpf(0.4, 1.0, RelevoScript.trilha_viva(t, pr.z))
 		if t["vila"]:
 			w *= smoothstep(VilaArteScript.ESTRADA_FIM - 2.0, VilaArteScript.ESTRADA_FIM + 1.0, q.length())
 		melhor = maxf(melhor, w)
@@ -1094,18 +1152,22 @@ func altura(p: Vector3) -> float:
 
 ## Trilha de terra batida entre dois pontos (é por elas que vêm o Tobias e os colossos): uma faixa
 ## que acompanha o chão, com pedras de calçamento soltas.
-func _trilha(de: Vector3, ate: Vector3) -> void:
+func _trilha(de: Vector3, ate: Vector3, tr: Dictionary) -> void:
 	var dir := ate - de
 	dir.y = 0.0
 	var comp := dir.length()
 	var frente := dir / comp
 	var lado := Vector3(-frente.z, 0, frente.x)
-	# a terra batida é pintada no próprio chão (chao.gdshader, CUSTOM1.w); aqui só as pedras soltas
-	# pedras de calçamento soltas pela trilha
+	# a terra batida é pintada no próprio chão (chao.gdshader, CUSTOM1.w) e a estrada 3D vem por cima
+	# (estrada.gd); aqui só as pedras soltas, na beira da estrada
 	var pedras: Array = []
 	var k := 6.0
 	while k < comp - 4.0:
-		var pos := de + frente * k + lado * rng.randf_range(-1.6, 1.6)
+		var sorte := rng.randf_range(-1.0, 1.0)  # um sorteio só, como antes (o resto do mapa não muda)
+		# a trilha serpenteia (relevo._curvar): o mesmo sorteio, levado para o ponto da curva
+		var em: Array = relevo.ponto_trilha(tr, k / comp * float(tr["comp"]))
+		var lado_c: Vector3 = Vector3(-em[1].z, 0, em[1].x)
+		var pos: Vector3 = em[0] + lado_c * signf(sorte) * (EstradaScript.LARGURA * 0.5 + 0.9 + absf(sorte) * 0.9)
 		pos.y = altura(pos)
 		if pos.y > RelevoScript.MAR_NIVEL + 0.3:
 			# laje do Tripo (em pé no arquivo): deitada, girada e meio enterrada no chão
@@ -1113,8 +1175,8 @@ func _trilha(de: Vector3, ate: Vector3) -> void:
 			var deitada := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, -PI / 2.0)
 			pedras.append(Transform3D(deitada.scaled_local(Vector3.ONE * e), pos + Vector3(0, 0.143 * e - 0.08, 0)))
 		k += rng.randf_range(3.0, 6.0)
-	# a laje vem cor de telha: puxa para a pedra da trilha
-	Modelos.multi(_no_relevo, "tripo/nat_pedra_trilha", pedras, Color(0.62, 0.56, 0.5, 0.55), 400)
+	# a laje vem cor de telha (parecia carne crua na trilha): a textura é desbotada (Modelos.DESBOTAR)
+	Modelos.multi(_no_relevo, "tripo/nat_pedra_trilha", pedras, Color(0.8, 0.76, 0.7, 0.6), 400)
 	pontas.append(de)
 	pontas.append(ate)
 	pontes.append([de, ate])
@@ -1122,6 +1184,9 @@ func _trilha(de: Vector3, ate: Vector3) -> void:
 
 ## Distância de um ponto à trilha mais próxima.
 func dist_trilha(pos: Vector3) -> float:
+	if relevo != null and not relevo._trilhas.is_empty() and relevo._trilhas[0].has("pts"):
+		# trilhas em curva (relevo._curvar); INF quando nenhuma passa a menos de ~15 m
+		return relevo.dist_trilhas(Vector2(pos.x, pos.z))
 	var melhor := INF
 	var p := Vector2(pos.x, pos.z)
 	for t in pontes:
@@ -1135,7 +1200,7 @@ func dist_trilha(pos: Vector3) -> float:
 
 ## Lago com margem; não dá para entrar (colisão de cenário), mas dá para pescar da beira.
 ## O relevo já cavou a bacia; a água fica no nível dela e se mexe (agua.gdshader).
-func _lago(centro: Vector3, raio: float, com_folhas := false) -> void:
+func _lago(centro: Vector3, raio: float, com_folhas := false, kit_lagoa := false) -> void:
 	var nivel: float = relevo.nivel_lago(lagos.size())
 	var no := StaticBody3D.new()
 	no.collision_layer = 64
@@ -1150,13 +1215,17 @@ func _lago(centro: Vector3, raio: float, com_folhas := false) -> void:
 	forma.radius = raio - 0.4
 	forma.height = 4.0
 	Util.collider(no, forma, Vector3(0, 1.2, 0))
+	if kit_lagoa:
+		_lagoa_sino(centro, raio, nivel)
+		lagos.append([centro, raio])
+		return
 	var juncos: Array = []
 	for i in int(raio * 2.6):
 		var a := rng.randf() * TAU
 		var pos := centro + Vector3(cos(a), 0, sin(a)) * (raio + rng.randf_range(0.4, 1.6))
 		pos.y = altura(pos)
-		juncos.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(2.0, 3.4)), pos))
-	Modelos.multi(_no_relevo, "natureza/grass_leafsLarge", juncos)
+		juncos.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.3)), pos))
+	Modelos.multi(_no_relevo, "tripo/nat_junco", juncos, Color.WHITE, 500)
 	# pedras na margem, em grupinhos
 	var pedras: Array = []
 	for g in 3:
@@ -1164,17 +1233,69 @@ func _lago(centro: Vector3, raio: float, com_folhas := false) -> void:
 		for i in 3:
 			var pos := centro + Vector3(cos(a + i * 0.12), 0, sin(a + i * 0.12)) * (raio + rng.randf_range(0.6, 1.8))
 			pos.y = altura(pos) - 0.1
-			pedras.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.6, 2.8)), pos))
-	Modelos.multi(_no_relevo, "natureza/rock_smallA", pedras)
+			pedras.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.5)), pos))
+	Modelos.multi(_no_relevo, "tripo/nat_pedrinha", pedras, Color.WHITE, 600)
 	if com_folhas:
 		var folhas: Array = []
 		for i in int(raio):
 			var a := rng.randf() * TAU
 			var pos := centro + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.5, raio - 1.0)
 			pos.y = nivel + 0.04
-			folhas.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 2.5), pos))
-		Modelos.multi(_no_relevo, "natureza/lily_large", folhas)
+			folhas.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.1, 1.8)), pos))
+		# vitória-régia do Tripo (folha redonda com flor)
+		Modelos.multi(_no_relevo, "tripo/nat_vitoria_regia", folhas, Color.WHITE, 800)
 	lagos.append([centro, raio])
+
+
+## Lago da Ruína do Sino Velho com as peças do kit lagoa.fbx (lg_*): píer de tábuas entrando na água,
+## margem de pedras com plantas, moitas de juncos, vitórias-régias, colunas em ruína e arbustos floridos.
+func _lagoa_sino(centro: Vector3, raio: float, nivel: float) -> void:
+	var raiz := Node3D.new()
+	raiz.name = "LagoaSino"
+	_no_relevo.add_child(raiz)
+	var na_margem := func(a: float, d: float, arquivo: String, tam: Vector3, giro: float, afunda := 0.1) -> Node3D:
+		var pos := centro + Vector3(cos(a), 0, sin(a)) * d
+		var no := Node3D.new()
+		raiz.add_child(no)
+		no.position = Vector3(pos.x, altura(pos) - afunda, pos.z)
+		Tripo.objeto(no, arquivo, tam, giro, 0)
+		return no
+	# píer: começa na margem e entra na água
+	var a_pier := rng.randf() * TAU
+	var pier := Node3D.new()
+	raiz.add_child(pier)
+	var pp := centro + Vector3(cos(a_pier), 0, sin(a_pier)) * (raio - 1.2)
+	pier.position = Vector3(pp.x, nivel + 0.05, pp.z)
+	Tripo.objeto(pier, "lg_pier", Vector3(4.6, 0, 0), -a_pier, 0)
+	# margem: pedras com plantas, pedras soltas e lajes, numa volta
+	var n := int(raio * 2.2)
+	for i in n:
+		var a := TAU * i / float(n) + rng.randf_range(-0.12, 0.12)
+		if absf(angle_difference(a, a_pier)) < 0.35:
+			continue
+		var peca: String = ["lg_pedras_plantas", "lg_rochas", "lg_laje", "lg_rochas"][i % 4]
+		na_margem.call(a, raio + rng.randf_range(0.2, 1.0), peca, Vector3(rng.randf_range(1.4, 2.2), 0, 0), rng.randf() * TAU, 0.15)
+	# juncos em moitas na beira (alguns dentro d'água)
+	for i in 7:
+		var a := rng.randf() * TAU
+		if absf(angle_difference(a, a_pier)) < 0.4:
+			continue
+		na_margem.call(a, raio + rng.randf_range(-0.6, 0.8), "lg_juncos", Vector3(0, rng.randf_range(1.4, 2.0), 0), rng.randf() * TAU, 0.2)
+	# vitórias-régias boiando
+	for i in 4:
+		var a := rng.randf() * TAU
+		var pos := centro + Vector3(cos(a), 0, sin(a)) * rng.randf_range(1.5, raio - 1.5)
+		var no := Node3D.new()
+		raiz.add_child(no)
+		no.position = Vector3(pos.x, nivel + 0.02, pos.z)
+		Tripo.objeto(no, "lg_vitorias", Vector3(rng.randf_range(2.2, 3.2), 0, 0), rng.randf() * TAU, 0)
+	# colunas em ruína, uma rocha grande e arbustos floridos em volta
+	for i in 3:
+		var a := a_pier + PI * 0.6 + i * 0.7 + rng.randf_range(-0.2, 0.2)
+		na_margem.call(a, raio + rng.randf_range(4.0, 7.0), "lg_coluna", Vector3(0, rng.randf_range(2.6, 3.6), 0), rng.randf() * TAU, 0.2)
+	na_margem.call(a_pier + PI + 0.5, raio + 6.0, "lg_rocha", Vector3(2.6, 0, 0), rng.randf() * TAU, 0.25)
+	for i in 3:
+		na_margem.call(a_pier - 1.2 - i * 0.6, raio + rng.randf_range(3.0, 5.0), "lg_arbusto", Vector3(0, rng.randf_range(1.2, 1.7), 0), rng.randf() * TAU, 0.05)
 
 
 ## Disco de água com a beira ondulada (some por baixo da margem).
@@ -1208,9 +1329,19 @@ func em_lago(pos: Vector3, folga: float = 0.0) -> bool:
 ## Poço de Névoa no meio do ninho: é dele que o colosso sobe.
 func _poco_de_nevoa(centro: Vector3, ida: Vector3) -> void:
 	var y := altura(centro)
-	Util.mesh(_no_relevo, Util.cyl(6.0, 6.0, 0.03, 40), Color(0.16, 0.15, 0.19), centro + Vector3(0, y + 0.02, 0))
-	var veu := Util.mesh(_no_relevo, Util.cyl(4.6, 4.6, 0.05, 40), Color(0.75, 0.78, 0.9), centro + Vector3(0, y + 0.12, 0), 0.6)
-	veu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# boca escura com a névoa saindo em degradê (antes: disco preto com um disco branco liso em cima)
+	var boca := Util.mesh(_no_relevo, Util.cyl(6.0, 6.4, 0.06, 40), Color(0.13, 0.12, 0.16), centro + Vector3(0, y + 0.02, 0))
+	boca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in 3:
+		var veu := MeshInstance3D.new()
+		var q := PlaneMesh.new()
+		q.size = Vector2.ONE * (11.0 - i * 2.6)
+		veu.mesh = q
+		veu.material_override = _mat_veu_poco()
+		veu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		veu.position = centro + Vector3(0, y + 0.15 + i * 0.35, 0)
+		veu.rotation.y = i * 0.9
+		_no_relevo.add_child(veu)
 	var rochas: Array = []
 	for i in 14:
 		var a := TAU * i / 14.0
@@ -1221,6 +1352,31 @@ func _poco_de_nevoa(centro: Vector3, ida: Vector3) -> void:
 		pos.y = altura(pos)
 		rochas.append(_giro_rocha(pos, rng.randf_range(2.0, 2.8)))
 	Modelos.multi(_no_relevo, ROCHA, rochas, Color.WHITE, int(TRIPO_TRIS[ROCHA]))
+
+
+var _veu_poco: StandardMaterial3D
+
+
+func _mat_veu_poco() -> StandardMaterial3D:
+	if _veu_poco != null:
+		return _veu_poco
+	var tex := GradientTexture2D.new()
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	var g := Gradient.new()
+	# névoa cinza-lilás e rala (antes branca e opaca: de cima virava um disco branco liso brilhando)
+	g.set_color(0, Color(0.56, 0.56, 0.64, 0.42))
+	g.set_color(1, Color(0.5, 0.5, 0.58, 0.0))
+	g.add_point(0.5, Color(0.52, 0.52, 0.6, 0.2))
+	tex.gradient = g
+	_veu_poco = StandardMaterial3D.new()
+	_veu_poco.albedo_texture = tex
+	# com luz: de noite escurece junto com o resto, em vez de brilhar
+	_veu_poco.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+	_veu_poco.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_veu_poco.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	return _veu_poco
 
 
 ## Tudo que já nasce na altura certa do relevo fica aqui (o assentamento não mexe).
@@ -1261,13 +1417,17 @@ func _build_world() -> void:
 			trilhas.append([origem["centro"] + ida * 5.0, center + ida * 7.0])
 		else:
 			trilhas.append([dir * (MURO_RAIO + 0.5), center - dir * 5.0])
-			specs_lagos.append([center + lado * 30.0 - dir * 6.0, 6.5 if r["bioma"] != "salinas" else 5.0, false])
+			# o lago da Ruína do Sino Velho (região 3, Terra do Sino) sai com o kit lagoa.fbx: píer, juncos, vitórias-régias
+			var do_sino := regioes.find(r) == 3
+			specs_lagos.append([center + lado * 30.0 - dir * 6.0, (6.5 if r["bioma"] != "salinas" else 5.0) + (1.5 if do_sino else 0.0), do_sino, do_sino])
 		if r["bioma"] == "charco":
 			for k in 3:
 				var a := rng.randf() * TAU
 				specs_lagos.append([center + Vector3(cos(a), 0, sin(a)) * rng.randf_range(20.0, 30.0), rng.randf_range(3.5, 5.0), true])
 	relevo = RelevoScript.new(self, semente)
 	relevo.montar(trilhas, specs_lagos)
+	# texturas de altura e de bioma para o acabamento fosco (oclusão no pé, cobertura, rugosidade)
+	ArteFosca.assar_mapa(self)
 	_montar_chao()
 	_montar_mar()
 	_no_relevo = Node3D.new()
@@ -1276,15 +1436,18 @@ func _build_world() -> void:
 	add_child(_no_relevo)
 	# terreiro de terra batida ao redor do sino e a praça da vila
 	Util.mesh(self, Util.cyl(9.0, 9.0, 0.02, 32), Color(0.55, 0.45, 0.32), Vector3(0, 0.03, 0))
-	for t in trilhas:
-		_trilha(t[0], t[1])
+	for i in trilhas.size():
+		_trilha(trilhas[i][0], trilhas[i][1], relevo._trilhas[i])
 	lagos.clear()
 	for l in specs_lagos:
-		_lago(l[0], l[1], l[2])
+		_lago(l[0], l[1], l[2], l.size() > 3 and l[3])
+	# a estrada em 3D por cima da terra batida pintada (depois dos lagos, que cortam a estrada)
+	estradas = EstradaScript.new()
+	estradas.montar(self, _no_relevo)
 	_enfeitar_relevo()
-	var lajes := LajesScript.new()
-	lajes.main = self
-	lajes.montar(_no_relevo, semente)
+	paredoes = LajesScript.new()
+	paredoes.main = self
+	paredoes.montar(_no_relevo, semente)
 	for r in regioes:
 		var center: Vector3 = r["centro"]
 		var dir: Vector3 = r["dir"]
@@ -1297,7 +1460,7 @@ func _build_world() -> void:
 			add_child(sign_node)
 			sign_node.position = dir * (PLATEAU_RADIUS - 4.0) + lado * 3.4
 			Util.sign_label(sign_node, r["nome"], Vector3(0, 2.2, 0))
-			Util.mesh(sign_node, Util.box(Vector3(0.15, 1.6, 0.15)), Color(0.4, 0.28, 0.17), Vector3(0, 0.8, 0))
+			Tripo.peca(sign_node, "kit_estaca_placa", 1.8, Vector3.ZERO, Util.yaw_for(dir))  # estaca com placa (kit do Meshy)
 		# baú no lado de lá da região
 		var chest = ChestScript.new()
 		chest.loot = r["loot"]
@@ -1360,16 +1523,20 @@ func _enfeitar_relevo() -> void:
 			if dist_trilha(pos) < LARGURA_TRILHA + 2.5 or em_lago(pos, 2.0) or relevo.inclinacao(pos) < 0.25:
 				continue
 			pos.y = altura(pos) - rng.randf_range(2.0, 4.0)
-			# rochedo de penhasco do Tripo, no mesmo estilo das rochas do mapa (dá pedra, sem sumir)
-			var m: String = ROCHA
+			# quina de penhasco modular (cliff_corner, do usuário) com a face trabalhada para fora do
+			# desfiladeiro; dá pedra sem sumir, como as rochas do mapa
+			var m: String = "tripo/cliff_corner"
 			if not rochas.has(m):
 				rochas[m] = []
 				ids[m] = []
-			var t := _giro_rocha(pos, rng.randf_range(2.4, 4.4))
+			var e := rng.randf_range(2.4, 4.0)
+			var fora := dir.rotated(Vector3.UP, rng.randf_range(-0.45, 0.45))
+			var b := Basis(Vector3.UP.cross(fora) * e * rng.randf_range(0.9, 1.3), Vector3.UP * e * rng.randf_range(0.9, 1.25), fora * e)
+			var t := Transform3D(b, pos)
 			rochas[m].append(t)
-			ids[m].append(coleta.registrar(m, pos, float(ROCHA_RAIO.get(m, 0.2)) * t.basis.get_scale().x + 0.3))
+			ids[m].append(coleta.registrar(m, pos, 0.4 * e + 0.3))
 	for m in rochas:
-		coleta.ligar_copias(ids[m], Modelos.multi(_no_relevo, m, rochas[m], Color.WHITE, int(TRIPO_TRIS[m])))
+		coleta.ligar_copias(ids[m], Modelos.multi(_no_relevo, m, rochas[m], Color.WHITE, 9000))
 
 
 ## Põe na altura do chão tudo que foi montado no plano (y = 0): cenário, recursos, baús, placas,
@@ -1496,6 +1663,7 @@ func _scatter_on(center: Vector3, min_r: float, max_r: float, counts: Dictionary
 			node.porte = porte_de(pos, kind, dentro)
 			var pl_r = plateau_at(pos)
 			node.bioma = String(pl_r["bioma"]) if pl_r != null else "vila"
+			node.position = pos  # antes de entrar na árvore: o _ready escolhe o modelo pela posição
 			add_child(node)
 			node.global_position = pos
 
@@ -1561,15 +1729,21 @@ func _decorate() -> void:
 		add_child(barraca)
 		barraca.position = center + Vector3(-3.5, 0, -2.5)
 		Tripo.objeto(barraca, "vil_barraca", Vector3(0, 2.4, 0), rng.randf() * TAU, 6000)
-		Modelos.add(self, "natureza/campfire_stones", 3.0, center + Vector3(-1.0, 0, -1.0))
-	# capim e flores dentro da vila
+		Tripo.peca(self, "pr_fogueira", 0.9, center + Vector3(-1.0, 0, -1.0))
+	# composição (assets/arte/arte_fosca.tres, grupo Composição): rotas e centros limpos, miudezas em moitas
+	var arte = ArteFosca.atual()
+	# capim e flores dentro da vila: em moitas junto do muro e das casas, praça e ruas livres
 	var miudos_vila := ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_flores", "tripo/nat_arbusto"]
 	var por_modelo := {}
 	for k in (560 if Visual.ligado else 300):
 		var a := rng.randf() * TAU
 		var d := sqrt(rng.randf()) * (PLATEAU_RADIUS + 10.0)
 		var pos := Vector3(cos(a) * d, 0, sin(a) * d)
-		if d < 10.2 or absf(d - MURO_RAIO) < 1.8 or em_lago(pos, 1.0) or dist_trilha(pos) < 2.4 or not _livre(pos, 1.6):
+		if d < 10.2 or absf(d - MURO_RAIO) < 1.8 or em_lago(pos, 1.0) or dist_trilha(pos) < 2.4 + rng.randf() * 1.2 or not _livre(pos, 1.6):
+			continue
+		# perto do pé do muro (por dentro e por fora) as moitas pegam; no meio do pátio, poucas
+		var pe_muro := 1.0 - smoothstep(2.0, 9.0, absf(d - MURO_RAIO))
+		if rng.randf() > lerpf(1.0, maxf(_moita(pos), pe_muro), arte.agrupar_miudos):
 			continue
 		if d < MURO_RAIO and vila_arte.na_rua(pos, 2.2):
 			continue
@@ -1579,6 +1753,12 @@ func _decorate() -> void:
 	colisao.name = "Cenario"
 	colisao.collision_layer = 64
 	add_child(colisao)
+	# rochas: colisão do tamanho da pedra (antes o personagem entrava nelas) e dá para escalar (player._escalar)
+	var rochas := StaticBody3D.new()
+	rochas.name = "Rochas"
+	rochas.collision_layer = 64
+	rochas.set_meta("escalavel", true)
+	add_child(rochas)
 	var area_total := PI * MAPA_RAIO * MAPA_RAIO
 	for k in int(area_total * 0.045):
 		var a := rng.randf() * TAU
@@ -1598,17 +1778,22 @@ func _decorate() -> void:
 		if inclin > 0.4:
 			if rng.randf() < 0.3 and not em_lago(pos, 2.0) and dist_trilha(pos) > LARGURA_TRILHA + 1.5 and _livre(pos, 3.0):
 				# rochedo de penhasco do Tripo (o do bioma, quando ele tem)
-				_rocha(por_modelo, tinta, pos - Vector3(0, 1.0, 0), rng.randf_range(2.0, 3.4), ROCHA_BIOMA.get(pl["bioma"], ROCHA), true)
+				var rr := _rocha(por_modelo, tinta, pos - Vector3(0, 1.0, 0), rng.randf_range(2.0, 3.4), ROCHA_BIOMA.get(pl["bioma"], ROCHA), true)
+				var cr := CylinderShape3D.new()
+				cr.radius = maxf(rr * 0.85, 0.6)
+				cr.height = maxf(3.0, rr * 2.2)
+				Util.collider(rochas, cr, pos + Vector3(0, cr.height * 0.5 - 1.0, 0))
 				_marcar(pos)
 			continue
 		# bosques fechados e clareiras, rochas em grupos: a chance de algo grande segue as manchas
 		var grande: bool = rng.randf() < float(b["densidade"]) * 30.0 * (0.15 + 1.9 * relevo.tufo(pos)) and d > PLATEAU_RADIUS + 26.0
 		if grande:
-			if dist_trilha(pos) < LARGURA_TRILHA + 1.5 or em_lago(pos, 2.5) or not _livre(pos, 3.2):
+			# respiro: as trilhas ficam com uma faixa livre dos dois lados (legíveis de cima)
+			if dist_trilha(pos) < LARGURA_TRILHA + 1.5 + arte.respiro_trilha or em_lago(pos, 2.5) or not _livre(pos, 3.2):
 				continue
 			var perto_centro := false
 			for r in regioes:
-				if Util.flat_dist(pos, r["centro"]) < 12.0:
+				if Util.flat_dist(pos, r["centro"]) < arte.raio_foco:
 					perto_centro = true
 			if perto_centro:
 				continue
@@ -1623,19 +1808,24 @@ func _decorate() -> void:
 			elif TRIPO_ESC.has(modelo):
 				raio_col = float(TRIPO_ESC[modelo][2]) * esc
 			var antes: int = coleta.itens.size()
+			var e_rocha := modelo == ROCHA or modelo.begins_with("tripo/pai_") or modelo.contains("rocha") or modelo.contains("pedra") or modelo.contains("_kr_")
 			if modelo == ROCHA or modelo.begins_with("tripo/pai_"):
 				raio_col = _rocha(por_modelo, tinta, pos, esc, modelo, true)
 			else:
 				_juntar(por_modelo, [modelo, tinta], pos, esc, true)
 			var col := CylinderShape3D.new()
-			col.radius = 0.45 if modelo.contains("tree") or modelo.contains("stump") else 0.3 * esc
-			col.height = 3.0
-			var cs := Util.collider(colisao, col, pos + Vector3(0, 1.5, 0))
+			col.radius = 0.45 if modelo.contains("tree") or modelo.contains("stump") else (maxf(raio_col * 0.9, 0.3 * esc) if e_rocha else 0.3 * esc)
+			col.height = maxf(3.0, raio_col * 2.0) if e_rocha else 3.0
+			var cs := Util.collider(rochas if e_rocha else colisao, col, pos + Vector3(0, col.height * 0.5, 0))
 			if coleta.itens.size() > antes:
 				coleta.ligar_colisao(antes, cs)
 			_marcar(pos)
+			# conjunto: capim, pedrinhas e flores do bioma no pé da árvore ou da rocha
+			_miudos_no_pe(por_modelo, b, tinta, pos, raio_col, arte.miudos_no_pe)
 		else:
-			if dist_trilha(pos) < 2.4 or em_lago(pos, 0.6) or not _livre(pos, 1.4):
+			if dist_trilha(pos) < 2.4 + rng.randf() * 1.4 or em_lago(pos, 0.6) or not _livre(pos, 1.4):
+				continue
+			if rng.randf() > arte.densidade_miudos or rng.randf() > lerpf(1.0, _moita(pos), arte.agrupar_miudos):
 				continue
 			var lista2: Array = b["miudos"]
 			_juntar(por_modelo, [lista2[rng.randi() % lista2.size()], tinta], pos, rng.randf_range(2.2, 3.6))
@@ -1648,7 +1838,13 @@ func _decorate() -> void:
 				continue
 			var pos := Vector3(cos(a) * d, 0, sin(a) * d)
 			var pl = plateau_at(pos)
-			if pl == null or dist_trilha(pos) < 2.6 or em_lago(pos, 0.6) or relevo.inclinacao(pos) > 0.35 or relevo.areia(pos) > 0.2:
+			var dtr := dist_trilha(pos)
+			if pl == null or dtr < 2.3 + rng.randf() * 0.6 or em_lago(pos, 0.6) or relevo.inclinacao(pos) > 0.35 or relevo.areia(pos) > 0.2:
+				continue
+			# em manchas (14/12): densas nas moitas e na beira das trilhas, ralas no resto (antes ficava
+			# espalhado por igual, como carimbo)
+			var junta := maxf(smoothstep(0.35, 0.65, _moita(pos)), 1.0 - smoothstep(2.6, 6.5, dtr))
+			if rng.randf() > arte.densidade_miudos * 1.3 or rng.randf() > 0.08 + 0.92 * junta:
 				continue
 			var b: Dictionary = BIOMAS[pl["bioma"]]
 			if not b.has("miudos"):
@@ -1656,7 +1852,13 @@ func _decorate() -> void:
 			var lista3: Array = b["miudos"].filter(func(m): return not String(m).contains("tree") and not String(m).contains("stump") and not String(m).contains("cactus"))
 			if lista3.is_empty():
 				continue
-			_juntar(por_modelo, [lista3[rng.randi() % lista3.size()], b.get("tinta", Color.WHITE)], pos, rng.randf_range(2.0, 3.4))
+			var m3: String = lista3[rng.randi() % lista3.size()]
+			var esc3 := rng.randf_range(2.0, 3.4)
+			# nada em cima do que está marcado (o forte do Sino, pilares...); o sorteio já foi feito,
+			# então o resto do mundo continua igual
+			if not _livre(pos, 1.0):
+				continue
+			_juntar(por_modelo, [m3, b.get("tinta", Color.WHITE)], pos, esc3)
 	# penhascos na beira do mapa (menos nas pontas das trilhas, que não chegam lá)
 	var passos := int(TAU * MAPA_RAIO / 7.0)
 	for k in passos:
@@ -1700,13 +1902,33 @@ const ROCHA_RAIO := {"tripo/pai_penhasco_gelo": 0.38, "tripo/pai_agulha_canion":
 ## raio da colisão em fração da escala (só para os grandes).
 const TRIPO_ESC := {
 	"tripo/rec_arvore_a": [3.2, 7.8, 0.0], "tripo/rec_arvore_b": [3.0, 7.4, 0.0],
-	"tripo/rec_rocha_a": [1.3, 4.4, 0.42], "tripo/rec_rocha_b": [1.4, 4.6, 0.24], "tripo/rec_sal": [1.4, 3.2, 0.3],
-	"tripo/nat_grama": [0.5, 0.85, 0.0], "tripo/nat_flores": [0.5, 0.8, 0.0], "tripo/nat_arbusto": [0.9, 1.4, 0.0],
+	"tripo/rec_rocha_a": [1.3, 4.4, 0.42], "tripo/rec_rocha_b": [1.4, 4.6, 0.4], "tripo/rec_sal": [1.4, 3.2, 0.3],
+	"tripo/nat_grama": [0.5, 0.85, 0.0], "tripo/nat_flores": [0.5, 0.8, 0.0], "tripo/nat_arbusto": [0.6, 1.7, 0.0],
 	"tripo/nat_pedrinha": [0.5, 0.9, 0.0],
 	"tripo/nat_pinheiro_neve": [3.8, 8.8, 0.0], "tripo/nat_pinheirinho_neve": [0.9, 2.2, 0.0], "tripo/nat_pedra_neve": [1.3, 3.6, 0.4],
 	"tripo/nat_coluna": [3.0, 4.5, 0.25], "tripo/nat_arvore_outono": [3.4, 7.4, 0.0], "tripo/nat_arvore_queimada": [3.0, 7.0, 0.0],
 	"tripo/nat_cogumelos": [0.5, 0.9, 0.0], "tripo/nat_tronco": [1.0, 1.6, 0.0], "tripo/nat_toco": [1.1, 1.7, 0.4],
 	"tripo/nat_musgo": [2.0, 3.2, 0.2],
+	# lote 6 (árvores, pedras e cristais de cada terra)
+	"tripo/nat_carvalho_bosque": [6.0, 9.0, 0.0], "tripo/nat_arvore_ambar": [5.0, 7.5, 0.0], "tripo/nat_arvore_campina": [4.5, 7.0, 0.0],
+	"tripo/nat_macieira": [3.2, 4.8, 0.0], "tripo/nat_zimbro_canion": [3.0, 5.0, 0.0], "tripo/nat_acacia_canion": [5.0, 7.5, 0.0],
+	"tripo/nat_pinheiro_pedreira": [5.0, 8.0, 0.0], "tripo/nat_arvore_sal": [3.5, 5.5, 0.0], "tripo/nat_salgueiro_charco": [4.5, 7.0, 0.0],
+	"tripo/nat_mangue": [4.5, 7.0, 0.0], "tripo/nat_arvore_escura": [4.5, 7.0, 0.0], "tripo/nat_arvore_brasa": [4.5, 7.0, 0.0],
+	"tripo/nat_arvore_gelo": [2.4, 3.6, 0.0], "tripo/nat_arvore_vila": [3.2, 4.5, 0.0],
+	"tripo/nat_cacto": [1.2, 2.6, 0.0], "tripo/nat_arbusto_sal": [0.8, 1.4, 0.0],
+	"tripo/rec_veio_ferro": [1.6, 3.4, 0.42], "tripo/rec_rocha_canion": [1.8, 3.6, 0.35], "tripo/rec_rocha_musgo": [1.4, 3.0, 0.42],
+	"tripo/rec_obsidiana": [1.8, 3.4, 0.38], "tripo/nat_pedra_lava": [0.7, 1.4, 0.0], "tripo/rec_bloco_gelo": [1.6, 3.0, 0.4],
+	"tripo/pai_rocha_salinas": [6.0, 11.0, 0.3], "tripo/pai_mesa_canion": [4.5, 7.0, 0.42], "tripo/nat_laje_sal": [1.0, 2.2, 0.0],
+	"tripo/pr_drop_minerio": [0.5, 0.9, 0.0], "tripo/rec_cristal_eco": [1.8, 3.2, 0.35], "tripo/rec_sal_rosa": [1.6, 3.0, 0.32],
+	"tripo/rec_enxofre": [0.9, 1.7, 0.0], "tripo/nat_cristais_pequenos": [0.6, 1.1, 0.0],
+	# kit de rochas (kitrochas.fbx: areia, neve, pedra, vulcânica) e as rochas grandes de neve/areia/vulcânica
+	"tripo/nat_rocha_neve": [2.6, 5.2, 0.42], "tripo/nat_rocha_areia": [2.6, 5.2, 0.42], "tripo/nat_rocha_vulcanica": [2.6, 5.2, 0.42],
+	"tripo/nat_kr_areia": [1.4, 3.6, 0.38], "tripo/nat_kr_neve": [1.4, 3.6, 0.38], "tripo/nat_kr_lava": [1.6, 4.0, 0.4],
+	"tripo/nat_kr_areia_dupla": [0.6, 1.2, 0.0], "tripo/nat_kr_lava_dupla": [0.6, 1.2, 0.0],
+	# árvores arvore1–7.fbx do usuário, uma por bioma (1 vulcânica, 2/6 neve, 3 praia, 4 pinheiro, 5 cânion, 7 verde)
+	"tripo/nat_arvore1": [6.0, 9.0, 0.0], "tripo/nat_arvore2": [5.0, 8.0, 0.0], "tripo/nat_arvore3": [5.0, 7.5, 0.0],
+	"tripo/nat_arvore4": [5.0, 8.0, 0.0], "tripo/nat_arvore5": [6.0, 8.5, 0.0], "tripo/nat_arvore6": [4.5, 7.0, 0.0],
+	"tripo/nat_arvore7": [5.5, 8.0, 0.0],
 }
 ## Triângulos por cópia nos enfeites espalhados (os modelos do Tripo vêm com ~12 mil).
 const TRIPO_TRIS := {
@@ -1716,6 +1938,18 @@ const TRIPO_TRIS := {
 	"tripo/nat_arvore_outono": 900, "tripo/nat_arvore_queimada": 700, "tripo/nat_cogumelos": 250, "tripo/nat_tronco": 300,
 	"tripo/nat_toco": 400, ROCHA: 900, "tripo/pai_penhasco_gelo": 900, "tripo/pai_agulha_canion": 900,
 	"tripo/pai_pico_vulcanico": 900, "tripo/nat_musgo": 500,
+	"tripo/nat_carvalho_bosque": 900, "tripo/nat_arvore_ambar": 900, "tripo/nat_arvore_campina": 900, "tripo/nat_macieira": 700,
+	"tripo/nat_zimbro_canion": 700, "tripo/nat_acacia_canion": 800, "tripo/nat_pinheiro_pedreira": 900, "tripo/nat_arvore_sal": 700,
+	"tripo/nat_salgueiro_charco": 900, "tripo/nat_mangue": 900, "tripo/nat_arvore_escura": 900, "tripo/nat_arvore_brasa": 900,
+	"tripo/nat_arvore_gelo": 800, "tripo/nat_arvore_vila": 700, "tripo/nat_cacto": 300, "tripo/nat_arbusto_sal": 300,
+	"tripo/rec_veio_ferro": 600, "tripo/rec_rocha_canion": 600, "tripo/rec_rocha_musgo": 600, "tripo/rec_obsidiana": 600,
+	"tripo/nat_pedra_lava": 300, "tripo/rec_bloco_gelo": 500, "tripo/pai_rocha_salinas": 900, "tripo/pai_mesa_canion": 900,
+	"tripo/nat_laje_sal": 200, "tripo/pr_drop_minerio": 200, "tripo/rec_cristal_eco": 600, "tripo/rec_sal_rosa": 600,
+	"tripo/rec_enxofre": 400, "tripo/nat_cristais_pequenos": 250,
+	"tripo/nat_rocha_neve": 900, "tripo/nat_rocha_areia": 900, "tripo/nat_rocha_vulcanica": 900,
+	"tripo/nat_arvore1": 1200, "tripo/nat_arvore2": 1200, "tripo/nat_arvore3": 1200, "tripo/nat_arvore4": 1200,
+	"tripo/nat_arvore5": 1200, "tripo/nat_arvore6": 1200, "tripo/nat_arvore7": 1200,
+	"tripo/nat_kr_areia": 600, "tripo/nat_kr_neve": 600, "tripo/nat_kr_lava": 600, "tripo/nat_kr_areia_dupla": 250, "tripo/nat_kr_lava_dupla": 250,
 }
 const ROCHA_ESCALA := 1.75
 ## o pé fica um pouco enterrado (fração da altura)
@@ -1749,6 +1983,28 @@ func _rocha(por_modelo: Dictionary, tinta: Color, pos: Vector3, esc: float, mode
 	return raio
 
 
+## Onde as miudezas (capim, flores, pedrinhas) se juntam: 0 = clareira (respiro), 1 = moita.
+## Manchas de ~25 m, com outro desenho que o dos bosques (relevo.tufo), para as moitas não ficarem
+## só debaixo das árvores.
+func _moita(pos: Vector3) -> float:
+	return clampf(relevo.tufo(pos * 1.7 + Vector3(137.0, 0.0, -59.0)) * 1.5 - 0.15, 0.04, 1.0)
+
+
+## Algumas miudezas do bioma em volta do pé de uma árvore ou rocha grande (o "conjunto").
+func _miudos_no_pe(por_modelo: Dictionary, b: Dictionary, tinta: Color, centro: Vector3, raio: float, quantas: int) -> void:
+	if quantas <= 0 or not b.has("miudos"):
+		return
+	var lista: Array = (b["miudos"] as Array).filter(func(m): return not String(m).contains("tree") and not String(m).contains("tronco") and not String(m).contains("drop"))
+	if lista.is_empty():
+		return
+	for i in rng.randi_range(maxi(quantas - 1, 1), quantas + 1):
+		var a := rng.randf() * TAU
+		var p := centro + Vector3(cos(a), 0, sin(a)) * (maxf(raio, 0.4) + rng.randf_range(0.5, 2.2))
+		if dist_trilha(p) < 2.6 or em_lago(p, 0.6) or relevo.inclinacao(p) > 0.4:
+			continue
+		_juntar(por_modelo, [lista[rng.randi() % lista.size()], tinta], p, rng.randf_range(1.8, 3.0))
+
+
 func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, colhivel := false) -> void:
 	if TRIPO_ESC.has(chave[0]):
 		# modelos do Tripo têm ~1 m no arquivo: a escala vem da tabela, e cada pedaço de 60 m do mapa
@@ -1760,9 +2016,46 @@ func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, col
 	if not por_modelo.has(chave):
 		por_modelo[chave] = []
 		_ids_cen[chave] = []
-	por_modelo[chave].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * esc), pos))
+	# miudezas com proporções e inclinação um pouco diferentes, para não parecerem carimbadas
+	var forma := Vector3.ONE * esc
+	var giro := Basis(Vector3.UP, rng.randf() * TAU)
+	if not colhivel:
+		var largo := rng.randf_range(0.8, 1.25)
+		forma = Vector3(esc * largo, esc * rng.randf_range(0.75, 1.25), esc * largo * rng.randf_range(0.85, 1.15))
+		giro = Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.0, 0.12)) * giro
+	por_modelo[chave].append(Transform3D(giro.scaled(forma), pos))
 	var raio := float(TRIPO_ESC[chave[0]][2]) * esc if TRIPO_ESC.has(chave[0]) and TRIPO_ESC[chave[0]].size() > 2 else 0.5
 	_ids_cen[chave].append(coleta.registrar(chave[0], pos, maxf(raio, 0.5) + 0.2) if colhivel else -1)
+
+
+## Guardas parados no acampamento e longe de todos os jogadores ficam desligados por completo (sem
+## processo, física e animação). Os acampamentos grandes chegam a quase 300 guardas no mapa, e mesmo
+## dormindo eles pesavam na física do anfitrião. Religam quando alguém chega a GUARDA_ACORDA metros.
+const GUARDA_ACORDA := 95.0
+var _guardas_t := 0.0
+
+
+func _adormecer_guardas(delta: float) -> void:
+	_guardas_t -= delta
+	if _guardas_t > 0.0:
+		return
+	_guardas_t = 0.5
+	var jogadores: Array = []
+	for p in get_tree().get_nodes_in_group("players"):
+		jogadores.append((p as Node3D).global_position)
+	for g in guards:
+		var e = g["no"]
+		if not is_instance_valid(e):
+			continue
+		var longe := true
+		for q in jogadores:
+			if Util.flat_dist(q, e.global_position) < GUARDA_ACORDA:
+				longe = false
+				break
+		if longe and e._dormindo:
+			e.process_mode = Node.PROCESS_MODE_DISABLED
+		elif not longe and e.process_mode == Node.PROCESS_MODE_DISABLED:
+			e.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 ## Recoloca os guardas que faltam em cada acampamento (chamado no início e a cada amanhecer).
@@ -1892,6 +2185,7 @@ func _process(delta: float) -> void:
 		return
 	if state != "playing":
 		return
+	_adormecer_guardas(delta)
 	if preparo:
 		_update_hud()
 		return
@@ -1915,7 +2209,8 @@ func _process(delta: float) -> void:
 	if spawn_queue > 0:
 		spawn_timer -= delta
 		if spawn_timer <= 0.0:
-			spawn_timer = rng.randf_range(0.5, 1.5)
+			# 3x mais Enfumados (pedido de 10/12): saem 3 vezes mais rápido para a leva chegar junta
+			spawn_timer = rng.randf_range(0.17, 0.5)
 			spawn_queue -= 1
 			_spawn_enemy(false)
 
@@ -1933,9 +2228,17 @@ func _start_night() -> void:
 	spawn_queue = 3 + day * 3
 	if Save.mod_active("nevoa_densa"):
 		spawn_queue = int(spawn_queue * 1.5)
-	spawn_queue = maxi(1, int(round(spawn_queue * float(dif()["quantidade"]))))
+	spawn_queue = maxi(1, int(round(spawn_queue * float(dif()["quantidade"]) * MULT_INIMIGOS)))
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
+	# os vigias fecham os portões ao anoitecer (E abre de novo)
+	var fechados := 0
+	for g in get_tree().get_nodes_in_group("portoes"):
+		if g.aberto and not g.caido():
+			g.definir_aberto(false)
+			fechados += 1
+	if fechados > 0:
+		aviso_para_todos("Os vigias fecharam os portões para a noite. E abre de novo.", false)
 	var engolidas := avancar_nevoa(raio_nevoa_no_dia(day + 1))
 	resgates.sumir()
 	_sortear_evento("noite")
@@ -2232,7 +2535,7 @@ func _on_enemy_died(e) -> void:
 		guiada.terminar()
 		progressao.fim_de_temporada(true, day, Game.fragments + 1)
 		Save.end_season(true, day)
-		var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! %s Aperte R para jogar de novo.%s%s" % [_texto_xp_fim(), _texto_novo_titulo(nv0), _fim_desafio(true)]
+		var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! %s Aperte %s para jogar de novo.%s%s" % [_texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), _fim_desafio(true)]
 		diario.fechar(true, day, Game.fragments + 1)
 		cenas.tocar("final", func():
 			hud.show_message(texto_fim, 0.0)
@@ -2400,7 +2703,8 @@ func receber_bencao(id: String) -> void:
 func _aplicar_bencaos() -> void:
 	for p in get_tree().get_nodes_in_group("players"):
 		p.apply_loadout()
-	set_vigias(vigias_nivel)
+	for v in get_tree().get_nodes_in_group("vigias"):
+		v.set_nivel(int(v.nivel))
 
 
 ## A arma lendária que cada colosso deixa cair ("" se nenhuma).
@@ -2457,13 +2761,13 @@ func _on_bell_destroyed() -> void:
 		progressao.fim_de_temporada(false, maxi(0, day - 21), sem_fim_chefes)
 		var recorde: bool = Save.fim_sem_fim(day - 1)
 		diario.fechar(false, day, 4 + sem_fim_chefes)
-		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s %s\nAperte R para uma nova temporada." % [day, _texto_xp_fim(), "Novo recorde!" if recorde else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0))], 0.0)
+		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s %s\nAperte %s para uma nova temporada." % [day, _texto_xp_fim(), "Novo recorde!" if recorde else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0)), Game.tecla("restart")], 0.0)
 		return
 	var nv0 := Save.nivel_renome()
 	guiada.terminar()
 	progressao.fim_de_temporada(false, day - 1, Game.fragments)
 	Save.end_season(false, day - 1)
-	hud.show_message("O Sino-Brasa se apagou na noite %d...\n%s Aperte R para uma nova temporada.%s%s" % [day, _texto_xp_fim(), _texto_novo_titulo(nv0), _fim_desafio(false)], 0.0)
+	hud.show_message("O Sino-Brasa se apagou na noite %d...\n%s Aperte %s para uma nova temporada.%s%s" % [day, _texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), _fim_desafio(false)], 0.0)
 	diario.fechar(false, day, Game.fragments)
 
 
@@ -2571,7 +2875,7 @@ func motivo_produtora(kind: String) -> String:
 func _nearest_station(who) -> Node3D:
 	var best: Node3D = null
 	var best_d := INTERACT_RANGE
-	var stations: Array = [forge, altar, bell, ilda, voz, ivo, nena, pipa, quadro] + chests
+	var stations: Array = [forge, altar, bell, ilda, voz, ivo, nena, pipa, quadro, bau_vila] + chests
 	if tobias.visible:
 		stations.append(tobias)
 	if preparo:
@@ -2612,6 +2916,15 @@ func _nearest_station(who) -> Node3D:
 		if d < best_d:
 			best_d = d
 			best = n
+	if best == null and coleta_chao != null:
+		# galhos e pedrinhas do chão só atendem quando não há NPC, estação ou baú ao alcance
+		for n in coleta_chao.estacoes():
+			if (who.global_position.y < -100.0) != (n.global_position.y < -100.0):
+				continue
+			var d: float = Util.flat_dist(who.global_position, n.global_position) - float(n.hit_radius)
+			if d < best_d:
+				best_d = d
+				best = n
 	if best == null:
 		# os próprios bichos seguem o dono de perto: só atendem quando não há mais nada ao alcance
 		for n in meus:
@@ -2626,9 +2939,21 @@ func _nearest_station(who) -> Node3D:
 func interact(who) -> void:
 	if state != "playing":
 		return
-	if who == player and (menu.is_open or menu.just_closed()):
+	if who == player and (menu.is_open or menu.just_closed() or inventario.aberto or inventario.acabou_de_fechar()):
 		return
 	var st := _nearest_station(who)
+	if st == forge and ivo != null and ivo.caido:
+		st = ivo
+	if st != null and st.get("caido") is bool and st.caido:
+		hud.toast("%s está caído. Levanta em %d s." % [st.npc_name().split(",")[0], int(ceil(float(st.levantar_left)))])
+		return
+	if st == bau_vila:
+		abrir_bau_vila(who)
+		return
+	if st != null and st.is_in_group("portoes"):
+		var aviso: String = st.alternar(who)
+		hud.toast(aviso)
+		return
 	if st == forge:
 		_open_forge(who, "arma")
 	elif st == bau_partida:
@@ -2637,6 +2962,8 @@ func interact(who) -> void:
 		_open_espelho()
 	elif st != null and st.is_in_group("armas_caidas"):
 		_pegar_arma(who, st)
+	elif st != null and coleta_chao.eh_estacao(st):
+		coleta_chao.interagir(who, st)
 	elif st != null and st.is_in_group("bichos"):
 		montarias.interagir(who, st)
 	elif st != null and masmorra.eh_estacao(st):
@@ -2654,7 +2981,7 @@ func interact(who) -> void:
 	elif st == missoes.quadro:
 		missoes.abrir(who)
 	elif st != null and st.is_in_group("vigias"):
-		_open_vigias()
+		_open_vigias(st)
 	elif st != null and st.is_in_group("muralha"):
 		_open_muralha()
 	elif st != null and st.is_in_group("bases_torre"):
@@ -2677,7 +3004,7 @@ func interact(who) -> void:
 	elif st != null and st.is_in_group("npcs"):
 		_talk(st)
 	elif st != null and st.is_in_group("chests"):
-		var found: String = st.open_chest()
+		var found: String = st.open_chest(who)
 		if found != "":
 			Fx.play("bau")
 			Fx.burst(st.global_position + Vector3(0, 0.8, 0), Color(1.0, 0.85, 0.4), 14, 3.5, 0.1)
@@ -2710,8 +3037,10 @@ func _open_forge(who, modo: String = "arma") -> void:
 	var options: Array = []
 	if modo == "arma":
 		for id in Game.WEAPONS:
+			if Game.WEAPONS[id].get("oculta", false):
+				continue
 			var o_a := _opcao_arma(who, id, nivel)
-			o_a["icone"] = "machado" if ["machado", "martelo", "malho", "badalo"].any(func(k): return id.contains(k)) else "espada"
+			o_a["icone"] = icone_arma(id)
 			_ficha_arma(o_a, who, id, nivel)
 			options.append(o_a)
 		for id in Game.TRAJES:
@@ -2778,7 +3107,7 @@ func _open_forge(who, modo: String = "arma") -> void:
 
 ## Como `who` está vestido agora, para a prévia 3D. `troca` muda uma peça (arma, armadura, item...).
 func _visual_de(who, troca: Dictionary = {}) -> Dictionary:
-	var v := {"arma": who.weapon_id, "armadura": who.armor_id, "pele": who.pele, "tinta": tinta_de(who.cor), "pintura": who.pintura, "capa": who.capa}
+	var v := {"arma": who.weapon_id, "armadura": who.armor_id, "pele": who.pele, "tinta": tinta_de(who.cor), "pintura": who.pintura, "capa": who.capa, "oficio": who.oficio, "personagem": String(who.get("personagem")) if who.get("personagem") != null else ""}
 	v.merge(troca, true)
 	return v
 
@@ -2868,7 +3197,7 @@ func _ficha_traje(o: Dictionary, who, id: String) -> void:
 		f["nota"] = "Escolha para vestir."
 	else:
 		o["custo"] = t["custo"]
-		if int(Game.stock.get(t["material"], 0)) <= 0:
+		if Game.total(t["material"]) <= 0:
 			f["aviso"] = "Precisa de %s, que cai do %s." % [Game.NOMES_ESTOQUE[t["material"]], t["chefe"]]
 	o["ficha"] = f
 
@@ -2881,7 +3210,7 @@ func _opcao_traje(who, id: String) -> Dictionary:
 		return _opt("%s  (vestindo)  ·  tirar\n      %s" % [t["nome"], t["desc"]], true, _vestir_traje.bind(who, ""), cor)
 	if who.trajes.has(id):
 		return _opt("%s  ·  vestir (já é seu)\n      %s" % [t["nome"], t["desc"]], true, _vestir_traje.bind(who, id), cor)
-	if int(Game.stock.get(t["material"], 0)) <= 0 and not Game.can_pay(t["custo"]):
+	if Game.total(t["material"]) <= 0 and not Game.can_pay(t["custo"]):
 		return _opt("%s  ·  precisa de %s (cai do %s)" % [t["nome"], Game.NOMES_ESTOQUE[t["material"]], t["chefe"]], false, Callable(), cor)
 	return _opt("%s  ·  %s\n      %s" % [t["nome"], Game.cost_str(t["custo"]), t["desc"]], Game.can_pay(t["custo"]), _forjar_traje.bind(who, id), cor)
 
@@ -2975,7 +3304,7 @@ func colossos_para_oficina(prox: Dictionary) -> int:
 	return maxi(0, int(prox.get("colossos", 0)) - Game.fragments)
 
 
-func _melhorar_oficina(who, dono: String) -> void:
+func _melhorar_oficina(who, dono: String, reabrir: bool = true) -> void:
 	var prox: Dictionary = Game.OFICINAS[dono][oficinas[dono]]
 	if colossos_para_oficina(prox) > 0:
 		hud.toast("A oficina só sobe depois do %dº colosso." % int(prox["colossos"]))
@@ -2987,7 +3316,8 @@ func _melhorar_oficina(who, dono: String) -> void:
 	Fx.play("construir")
 	Fx.shake(0.2)
 	hud.toast("%s agora tem: %s." % ["Ivo" if dono == "ivo" else "Nena", prox["nome"]])
-	_open_forge(who, "arma" if dono == "ivo" else "armadura")
+	if reabrir:
+		_open_forge(who, "arma" if dono == "ivo" else "armadura")
 
 
 func set_oficina(dono: String, n: int) -> void:
@@ -3000,44 +3330,162 @@ func set_oficina(dono: String, n: int) -> void:
 
 # ---------------------------------------------------------------- treino dos vigias
 
-func _open_vigias() -> void:
-	var info: Dictionary = Game.TREINO_VIGIAS[vigias_nivel - 1]
-	var caidos := 0
-	for v in get_tree().get_nodes_in_group("vigias"):
-		if v.dead:
-			caidos += 1
-	var text := "Vigias dos portões: %s (nível %d de %d).\nVida %d  ·  dano %d  ·  caídos agora: %d (levantam ao amanhecer)" % [info["nome"], vigias_nivel, Game.TREINO_VIGIAS.size(), int(info["vida"]), int(info["dano"]), caidos]
+## E num vigia: o que ele é agora e o treino dele (só dele). V perto dele também treina.
+func _open_vigias(v = null) -> void:
+	if v == null or not is_instance_valid(v):
+		var vs := get_tree().get_nodes_in_group("vigias")
+		if vs.is_empty():
+			return
+		v = vs[0]
+	var n: int = int(v.nivel)
+	var info: Dictionary = Game.TREINO_VIGIAS[n - 1]
+	var text := "\"Às ordens. Cuido deste portão.\"\n%s: %s (nível %d de %d)  ·  vida %d/%d  ·  dano %d. Cada vigia treina sozinho; caído, levanta em %d s." % [v.nome, info["nome"], n, Game.TREINO_VIGIAS.size(), int(v.health), int(v.max_health), int(v.dano), int(VigiaScript.LEVANTAR)]
 	var options: Array = []
-	if vigias_nivel < Game.TREINO_VIGIAS.size():
-		var prox: Dictionary = Game.TREINO_VIGIAS[vigias_nivel]
-		var o_v := _opt("Treinar: %s (nível %d)  ·  vida %d, dano %d  ·  %s\n      %s" % [prox["nome"], vigias_nivel + 1, int(prox["vida"]), int(prox["dano"]), Game.cost_str(prox["custo"]), prox["desc"]], Game.can_pay(prox["custo"]), _treinar_vigias, Color.WHITE, "escudo")
+	if n < Game.TREINO_VIGIAS.size():
+		var prox: Dictionary = Game.TREINO_VIGIAS[n]
+		var o_v := _opt("Treinar: %s (nível %d)  ·  vida %d, dano %d  ·  %s\n      %s" % [prox["nome"], n + 1, int(prox["vida"]), int(prox["dano"]), Game.cost_str(prox["custo"]), prox["desc"]], Game.can_pay(prox["custo"]), _treinar_vigia.bind(v), Color.WHITE, "escudo")
 		o_v["nome"] = "Treinar: %s" % prox["nome"]
-		o_v["estado"] = "nível %d" % (vigias_nivel + 1)
+		o_v["estado"] = "nível %d" % (n + 1)
 		o_v["custo"] = prox["custo"]
-		o_v["ficha"] = {"titulo": "%s (nível %d de %d)" % [prox["nome"], vigias_nivel + 1, Game.TREINO_VIGIAS.size()], "tipo": "Treino de todos os vigias dos portões",
+		o_v["ficha"] = {"titulo": "%s (nível %d de %d)" % [prox["nome"], n + 1, Game.TREINO_VIGIAS.size()], "tipo": "Treino só de %s (ou V perto dele)" % v.nome,
 			"stats": [["Vida", float(prox["vida"]), float(info["vida"]), false, ""], ["Dano", float(prox["dano"]), float(info["dano"]), false, ""]],
 			"texto": [["Equipamento", prox["desc"]]]}
 		options.append(o_v)
 	else:
-		options.append(_opt("Os vigias já estão no treino máximo", false, Callable()))
+		options.append(_opt("%s já está no treino máximo" % v.nome, false, Callable()))
 	options.append(_opt("Fechar", true, Callable()))
-	menu.open("Vigias da vila", text, options)
+	menu.open("Vigias da vila, %s" % v.nome, text, options)
 
 
-func _treinar_vigias() -> void:
-	var prox: Dictionary = Game.TREINO_VIGIAS[vigias_nivel]
-	if not Game.pay_cost(prox["custo"]):
-		hud.toast("Falta material.")
+func _treinar_vigia(v) -> void:
+	if v == null or not is_instance_valid(v) or int(v.nivel) >= Game.TREINO_VIGIAS.size():
 		return
-	set_vigias(vigias_nivel + 1)
+	var prox: Dictionary = Game.TREINO_VIGIAS[int(v.nivel)]
+	if not Game.pay_cost(prox["custo"]):
+		hud.toast("Falta material: %s." % Game.cost_str(prox["custo"]))
+		return
+	v.set_nivel(int(v.nivel) + 1)
 	Fx.play("construir")
-	hud.toast("Os vigias agora são %s." % prox["nome"])
+	Fx.burst(v.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.8, 0.45), 16, 3.5, 0.12)
+	hud.toast("%s agora é %s." % [v.nome, prox["nome"]])
 
 
+## Põe todos os vigias no nível `n` (testes e salvamentos antigos).
 func set_vigias(n: int) -> void:
 	vigias_nivel = clampi(n, 1, Game.TREINO_VIGIAS.size())
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.set_nivel(vigias_nivel)
+
+
+# ---------------------------------------------------------------- melhorar com V (cada um sozinho)
+
+const MELHORAR_RAIO := 3.0
+
+
+## O que dá para melhorar mais perto de `who`: uma torre, um portão, um vigia, o Ivo, a Nena ou o Sino.
+func alvo_de_melhoria(who) -> Node3D:
+	if who == null or state != "playing":
+		return null
+	var cands: Array = []
+	for s in get_tree().get_nodes_in_group("structures"):
+		if s.kind == "torre":
+			cands.append(s)
+	cands.append_array(get_tree().get_nodes_in_group("portoes"))
+	cands.append_array(get_tree().get_nodes_in_group("vigias"))
+	cands.append_array([ivo, nena, forge, bell])
+	var melhor: Node3D = null
+	var md := MELHORAR_RAIO
+	for n in cands:
+		if n == null or not is_instance_valid(n) or not n.visible:
+			continue
+		var raio: float = float(n.get("raio_interacao")) if n.get("raio_interacao") != null else float(n.hit_radius)
+		var d: float = Util.flat_dist(who.global_position, n.global_position) - raio
+		if d < md:
+			md = d
+			melhor = n
+	return melhor
+
+
+## Nome, nível atual, total de níveis e o próximo nível ({} se já está no máximo) de um alvo do V.
+func info_melhoria(n) -> Dictionary:
+	if n == null or not is_instance_valid(n):
+		return {}
+	if n.is_in_group("structures") and n.kind == "torre":
+		var t: int = n.nivel()
+		return {"nome": "esta torre", "nivel": t, "max": Game.TORRES.size(), "prox": Game.TORRES[t] if t < Game.TORRES.size() else {}}
+	if n.is_in_group("portoes"):
+		return {"nome": String(n.nome), "nivel": int(n.level), "max": Game.PORTOES.size(), "prox": Game.PORTOES[n.level] if n.level < Game.PORTOES.size() else {}}
+	if n.is_in_group("vigias"):
+		var v: int = int(n.nivel)
+		return {"nome": String(n.nome), "nivel": v, "max": Game.TREINO_VIGIAS.size(), "prox": Game.TREINO_VIGIAS[v] if v < Game.TREINO_VIGIAS.size() else {}}
+	if n == ivo or n == nena or n == forge:
+		var dono := "nena" if n == nena else "ivo"
+		var o: int = int(oficinas[dono])
+		var lista: Array = Game.OFICINAS[dono]
+		return {"nome": "a oficina do Ivo" if dono == "ivo" else "o curtume da Nena", "nivel": o, "max": lista.size(), "prox": lista[o] if o < lista.size() else {}}
+	if n == bell:
+		var b: int = int(bell.level)
+		var prox_b: Dictionary = Game.BELL_LEVELS[b].duplicate() if b < Game.BELL_LEVELS.size() else {}
+		if not prox_b.is_empty():
+			prox_b["nome"] = "Sino-Brasa nível %d" % (b + 1)
+		return {"nome": "o Sino-Brasa", "nivel": b, "max": Game.BELL_LEVELS.size(), "prox": prox_b}
+	return {}
+
+
+## Aviso do V para a linha de baixo do HUD ("" quando não há nada perto).
+func texto_melhoria(who) -> String:
+	var n := alvo_de_melhoria(who)
+	var inf := info_melhoria(n)
+	if inf.is_empty():
+		return ""
+	var prox: Dictionary = inf["prox"]
+	if prox.is_empty():
+		return "%s: nível máximo (%d)" % [String(inf["nome"]).capitalize() if String(inf["nome"]).begins_with("esta") else inf["nome"], int(inf["max"])]
+	var falta := colossos_para_oficina(prox)
+	var rot := "V: melhorar %s → %s (nível %d)" % [inf["nome"], prox.get("nome", "nível %d" % (int(inf["nivel"]) + 1)), int(inf["nivel"]) + 1]
+	if falta > 0:
+		return rot + "  ·  depois do %dº colosso" % int(prox["colossos"])
+	return rot + "  ·  " + Game.cost_str(prox["custo"])
+
+
+## Tecla V: melhora só o que está mais perto (cada torre, portão e vigia sobe sozinho).
+func melhorar(who) -> void:
+	if who == null or state != "playing":
+		return
+	var n := alvo_de_melhoria(who)
+	var inf := info_melhoria(n)
+	if inf.is_empty():
+		hud.toast("Chegue perto de uma torre, portão, vigia, do Ivo, da Nena ou do Sino e aperte V para melhorar.")
+		return
+	var prox: Dictionary = inf["prox"]
+	if prox.is_empty():
+		hud.toast("Já está no nível máximo.")
+		return
+	if colossos_para_oficina(prox) > 0:
+		hud.toast("Só depois do %dº colosso." % int(prox["colossos"]))
+		return
+	if n == bell:
+		_upgrade_bell(false)
+		return
+	if n == ivo or n == nena or n == forge:
+		_melhorar_oficina(who, "nena" if n == nena else "ivo", false)
+		return
+	if n.is_in_group("vigias"):
+		_treinar_vigia(n)
+		return
+	if not Game.pay_cost(prox["custo"]):
+		hud.toast("Falta material: %s." % Game.cost_str(prox["custo"]))
+		return
+	if n.is_in_group("portoes"):
+		# o portão não se recupera sozinho, nem ao subir de nível: só no conserto (pedido de 10/12)
+		n.set_level(int(n.level) + 1, false)
+		hud.toast("%s agora é %s." % [n.nome, prox["nome"]])
+	else:
+		n.set_nivel_torre(int(n.nivel()) + 1)
+		hud.toast("Esta torre agora é %s." % prox["nome"])
+	Fx.play("construir")
+	Fx.shake(0.15)
+	Fx.burst(n.global_position + Vector3(0, 2.0, 0), Color(1.0, 0.75, 0.4), 22, 4.5, 0.14, 0.6)
 
 
 ## Altar dos Ofícios: na temporada o ofício fica travado (a escolha é na tela principal ou na Sala dos
@@ -3095,7 +3543,7 @@ func _open_bell() -> void:
 	menu.open("Sino-Brasa", text, options)
 
 
-func _upgrade_bell() -> void:
+func _upgrade_bell(reabrir: bool = true) -> void:
 	if bell.upgrade():
 		Fx.play("sino")
 		Fx.shake(0.3)
@@ -3104,7 +3552,10 @@ func _upgrade_bell() -> void:
 			if int(Game.PRODUTORAS[k]["sino"]) == bell.level:
 				plantas.append("%s (%s: %s)" % [Game.PRODUTORAS[k]["nome"], Game.PRODUTORAS[k]["tecla"], Game.cost_str(Game.COSTS[k])])
 		hud.toast("O Sino-Brasa subiu para o nível %d!%s" % [bell.level, ("  Planta liberada: " + ", ".join(plantas) + ".") if not plantas.is_empty() else ""])
-	_open_bell()
+	elif not reabrir:
+		hud.toast("Falta material: %s." % Game.cost_str(Game.BELL_LEVELS[bell.level]["custo"]) if bell.level < Game.BELL_LEVELS.size() else "O sino está no nível máximo.")
+	if reabrir:
+		_open_bell()
 
 
 # ---------------------------------------------------------------- câmera, luz, HUD
@@ -3112,17 +3563,29 @@ func _upgrade_bell() -> void:
 func _update_camera(delta: float) -> void:
 	if player == null or camera_cena or camera_foto:
 		return
+	if camera_palco and camera_criacao:
+		var alvo_c: Vector3 = player.global_position + Vector3(0, 1.0, 0)
+		var pos_c := alvo_c + Vector3(-0.85, 0.3, 3.2)
+		camera.global_position = camera.global_position.lerp(pos_c, clampf(delta * 4.0, 0.0, 1.0)) if camera.global_position.distance_to(pos_c) < 6.0 else pos_c
+		camera.look_at(alvo_c + Vector3(-0.85, -0.05, 0))
+		return
 	if camera_palco:
 		# tela principal: câmera perto, de frente para o personagem, girando devagar
 		var ang := sin(Time.get_ticks_msec() / 1000.0 * 0.15) * 0.35
 		var alvo: Vector3 = player.global_position + Vector3(0, 1.0, 0)
 		var pos := alvo + Vector3(sin(ang) * 5.6, 3.6, cos(ang) * 5.6) + Vector3(-1.6, 0, 0)
-		camera.global_position = camera.global_position.lerp(pos, clampf(delta * 3.0, 0.0, 1.0)) if camera.global_position.distance_to(pos) < 12.0 else pos
+		camera.global_position = camera.global_position.lerp(pos, clampf(delta * 3.0, 0.0, 1.0)) if camera.global_position.distance_to(pos) < 6.0 else pos
 		camera.look_at(alvo + Vector3(-1.2, 0.2, 0))
 		return
-	var goal: Vector3 = player.global_position + CAMERA_OFFSET
+	var desejado := clampf(float(Game.settings.get("zoom", 1.0)), ZOOM_MIN, ZOOM_MAX)
+	# colosso perto: a câmera recua para ele caber na tela
+	if colossus != null and is_instance_valid(colossus) and colossus.health > 0.0 and Util.flat_dist(colossus.global_position, player.global_position) < 32.0:
+		desejado = maxf(desejado, 1.3)
+	zoom_cam = lerpf(zoom_cam, desejado, clampf(delta * 8.0, 0.0, 1.0))
+	var off := CAMERA_OFFSET * zoom_cam
+	var goal: Vector3 = player.global_position + off + Vector3(0, 0.8, 0)
 	camera.global_position = camera.global_position.lerp(goal, clampf(delta * 5.0, 0.0, 1.0))
-	camera.look_at(camera.global_position - CAMERA_OFFSET)
+	camera.look_at(camera.global_position - off)
 
 
 func _update_lighting(delta: float) -> void:
@@ -3135,18 +3598,64 @@ func _update_lighting(delta: float) -> void:
 	env.fog_height_density = 0.0 if na_fenda else 0.15
 	# hora do dia: manhã rosada com névoa, meio-dia claro, entardecer dourado
 	var h: Dictionary = luz_da_hora()
-	sun.light_energy = lerpf(sun.light_energy, lerpf(float(h["sol"]), 0.1, n), k)
-	sun.light_color = sun.light_color.lerp(Color(0.55, 0.6, 1.0) if is_night else h["cor_sol"], k)
+	# brilho da noite (Opções): 100% = como a arte pede; mais = noite mais clara, menos = mais escura
+	var bn := clampf(float(Game.settings.get("brilho_noite", 100)) / 100.0, 0.3, 2.5)
+	var mais := maxf(bn - 1.0, 0.0)
+	# noite de lua: dá para enxergar o mapa (luar azulado forte), mas as brasas e tochas ainda se destacam
+	# sol e lua são luzes diferentes, em lados opostos: na virada uma apaga enquanto a outra acende
+	_noite_luz = lerpf(_noite_luz, n, k)
+	if absf(_noite_luz - n) < 0.002:
+		_noite_luz = n
+	sun.light_color = sun.light_color.lerp(h["cor_sol"], k)
 	sun.rotation_degrees = sun.rotation_degrees.lerp(h["giro"], k)
-	env.ambient_light_energy = lerpf(env.ambient_light_energy, lerpf(0.35, 0.12, n), k)
-	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.72, 0.74, 0.82) if is_night or na_fenda else h["ambiente"], k)
+	Iluminacao.cruzar(sun, lua, _noite_luz, float(h["sol"]), LUAR * bn + 0.15 * mais)
+	env.ambient_light_energy = lerpf(env.ambient_light_energy, lerpf(0.35, AMBIENTE_NOITE * bn + 0.2 * mais, n), k)
+	# menos cor de noite, sem apagar tudo
+	env.adjustment_saturation = lerpf(env.adjustment_saturation, lerpf(SATURACAO_DIA, minf(SATURACAO_NOITE + 0.12 * mais, SATURACAO_DIA), n), k)
+	env.tonemap_exposure = lerpf(env.tonemap_exposure, lerpf(0.95, EXPOSICAO_NOITE * lerpf(0.8, 1.0, minf(bn, 1.0)) + 0.17 * mais, n), k)
+	# brilho da tela (Opções), vale de dia e de noite
+	env.adjustment_brightness = clampf(float(Game.settings.get("brilho", 100)) / 100.0, 0.5, 1.5)
+	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.66, 0.72, 0.95) if is_night or na_fenda else h["ambiente"], k)
 	env.background_color = env.background_color.lerp(Color(0.05, 0.04, 0.07) if na_fenda else tempo.ceu(NIGHT_SKY if is_night else h["ceu"]), k)
 	env.fog_density = lerpf(env.fog_density, 0.0025 * (1.0 if na_fenda else tempo.neblina() * float(h["nevoa"])), k)
 	env.fog_light_color = env.background_color
+	_pintar_ceu(n, na_fenda)
 	mist_mat.albedo_color = mist_mat.albedo_color.lerp(NIGHT_MIST if is_night else h["mar"], k)
 	# a névoa é uma maré: baixa de dia, sobe à noite, e cada noite sobe um pouco mais
 	var tide := MAR_Y + (minf(day, FINAL_NIGHT) * 0.2 if is_night else 0.0) + (1.5 if is_night else 0.0)
 	mist_node.position.y = lerpf(mist_node.position.y, tide, k)
+
+
+## Céu pintado: horizonte = cor da névoa (sem linha dura), alto mais fundo; nuvens somem na Fenda.
+var ceu_mat: ShaderMaterial
+var _nuvem_t := 0.0
+
+
+func _pintar_ceu(n: float, na_fenda: bool) -> void:
+	if ceu_mat == null:
+		return
+	var hor: Color = env.background_color
+	var topo := hor.darkened(0.28).lerp(Color(0.32, 0.46, 0.66), 0.35 * (1.0 - n))
+	if na_fenda:
+		topo = hor
+	ceu_mat.set_shader_parameter("cor_horizonte", hor)
+	ceu_mat.set_shader_parameter("cor_topo", topo)
+	ceu_mat.set_shader_parameter("noite", _noite_luz)
+	ceu_mat.set_shader_parameter("nuvens", 0.0 if na_fenda else 0.55)
+	ceu_mat.set_shader_parameter("cor_nuvem", hor.lightened(0.35).lerp(Color(1.0, 0.93, 0.84), 0.4))
+	ceu_mat.set_shader_parameter("sombra_nuvem", hor.darkened(0.12).lerp(Color(0.6, 0.58, 0.7), 0.4))
+	_nuvem_t += get_process_delta_time() * 0.004
+	ceu_mat.set_shader_parameter("tempo_nuvem", _nuvem_t)
+
+
+const SATURACAO_DIA := 0.97
+const SATURACAO_NOITE := 0.82
+## Noite (com o brilho da noite em 100%): luar, luz ambiente e exposição. Antes 0,1 / 0,1 / 0,78:
+## escuro demais para ver o mapa. Depois 0,42 / 0,34: a luz ambiente quase igualava o luar e a sombra
+## da lua no personagem sumia; agora mais luar direto e menos ambiente (o total fica parecido).
+const LUAR := 0.62
+const AMBIENTE_NOITE := 0.24
+const EXPOSICAO_NOITE := 0.92
 
 
 ## Luz conforme a hora do dia (fração do dia que já passou). De noite quem manda é a luz da noite.
@@ -3175,7 +3684,7 @@ func luz_da_hora() -> Dictionary:
 		"ambiente": HORA_AMBIENTE[i].lerp(HORA_AMBIENTE[i + 1], f),
 		"sol": lerpf(0.75, 1.0, alto),
 		"nevoa": lerpf(1.7, 1.0, clampf(t / 0.25, 0.0, 1.0)),
-		"giro": Vector3(lerpf(-22.0, -60.0, alto), lerpf(80.0, -40.0, t), 0.0),
+		"giro": Iluminacao.giro_do_sol(t),
 	}
 
 
@@ -3194,6 +3703,14 @@ func reviver(quem, alvo) -> void:
 
 
 ## "C · Corte do Sino pronto  ·  Tab · Suprema 40%" para a lendária na mão ("" nas outras).
+## Ícone da arma: o próprio (assets/interface/icones/arma_<id>.png) quando a arte existe; senão
+## machado para as de bater e espada para as de cortar/furar.
+func icone_arma(id: String) -> String:
+	if Tema.icone("arma_" + id) != null:
+		return "arma_" + id
+	return "machado" if ["machado", "martelo", "malho", "badalo", "maca"].any(func(k): return id.contains(k)) else "espada"
+
+
 func _texto_arma_hud() -> String:
 	var w: Dictionary = Game.WEAPONS.get(player.weapon_id, {})
 	if not w.has("especial"):
@@ -3208,6 +3725,8 @@ func _update_hud() -> void:
 	var st: Node3D = null
 	if not player.dead:
 		st = _nearest_station(player)
+		if st == forge and ivo != null and ivo.caido:
+			st = ivo
 	st_perto = st
 	var tp_casa: String = casas.texto_prompt(player) if not player.dead else ""
 	if player.reviver_alvo != null and is_instance_valid(player.reviver_alvo):
@@ -3217,6 +3736,10 @@ func _update_hud() -> void:
 		hud.set_prompt(pesca.texto_prompt())
 	elif tp_casa != "":
 		hud.set_prompt(tp_casa)
+	elif st != null and st.get("caido") is bool and st.caido:
+		hud.set_prompt("%s está caído  ·  levanta em %d s" % [st.npc_name().split(",")[0], int(ceil(float(st.levantar_left)))])
+	elif st == bau_vila:
+		hud.set_prompt("E: abrir o Baú da Vila (guardar e pegar)")
 	elif st == forge:
 		hud.set_prompt("E: comprar armas com Ivo Malho")
 	elif st == bau_partida:
@@ -3227,7 +3750,10 @@ func _update_hud() -> void:
 		hud.set_prompt("E: tocar o sino e começar a temporada")
 	elif st != null and st.is_in_group("muralha"):
 		if st.portao:
-			hud.set_prompt("E: %s · reforçar ou consertar" % st.nome + ("  (caído!)" if st.caido() else "  (%d%%)" % int(100.0 * st.health / st.max_health)))
+			if st.caido():
+				hud.set_prompt("%s caído  ·  conserte a muralha para reerguer" % st.nome)
+			else:
+				hud.set_prompt(("E: fechar %s" if st.aberto else "E: abrir %s") % st.nome + "  (%d%%)" % int(100.0 * st.health / st.max_health))
 		else:
 			hud.set_prompt("E: reforçar ou consertar a muralha" + ("  (trecho caído)" if st.caido() else ""))
 	elif st != null and st.is_in_group("bases_torre"):
@@ -3243,7 +3769,7 @@ func _update_hud() -> void:
 	elif st != null and st.is_in_group("armas_caidas"):
 		hud.set_prompt("E: pegar %s" % Game.WEAPONS[st.arma]["nome"])
 	elif st != null and st.is_in_group("vigias"):
-		hud.set_prompt("E: treinar os vigias (%s)" % st.nome)
+		hud.set_prompt("E: falar com %s" % st.nome if not st.dead else "%s caído  ·  levanta em %d s" % [st.nome, int(ceil(st.levantar_left))])
 	elif resgates.eh_estacao(st):
 		hud.set_prompt(resgates.texto_prompt(st))
 	elif st != null and st.is_in_group("npcs"):
@@ -3258,6 +3784,8 @@ func _update_hud() -> void:
 		hud.set_prompt("E: ver o pedido do dia" if not missoes.ativo() or missoes.atual["tipo"] != "entregar" else "E: entregar o pedido")
 	elif st != null and pesca.pontos.has(st):
 		hud.set_prompt("E: pescar na névoa")
+	elif st != null and coleta_chao.eh_estacao(st):
+		hud.set_prompt(coleta_chao.texto_prompt(st))
 	elif st != null and ruinas.eh_estacao(st):
 		hud.set_prompt(ruinas.texto_prompt(st))
 	elif st != null and travessia.eh_estacao(st):
@@ -3270,10 +3798,18 @@ func _update_hud() -> void:
 		hud.set_prompt({"entrada": "E: descer na Fenda na Névoa", "saida": "E: sair da Fenda", "bau": "E: abrir o baú raro"}[String(st.get_meta("tipo"))])
 	else:
 		hud.set_prompt("")
+	# retorno de emergência em andamento, ou o aviso do V perto do que dá para melhorar
+	if float(player.retorno_left) > 0.0:
+		hud.set_prompt("Voltando para a vila... %d%%  (andar ou levar dano cancela)" % int(100.0 * (1.0 - player.retorno_left / PlayerScript.RETORNO_CANAL)))
+	elif not player.dead:
+		var melhora := texto_melhoria(player)
+		if melhora != "":
+			var atual: String = hud.prompt_label.text
+			hud.set_prompt(atual + ("\n" if atual != "" else "") + melhora)
 	var pl = plateau_at(player.global_position)
 	hud.set_area(pl["nome"] if pl != null else "Beira da Névoa")
 	var phase := "Noite" if is_night else "Dia"
-	var tempo_txt := "colosso vivo" if (is_night and is_instance_valid(colossus)) else "%ds" % int(ceil(phase_left))
+	var tempo_txt := "colosso vivo" if (is_night and is_instance_valid(colossus)) else "%d:%02d" % [int(ceil(phase_left)) / 60, int(ceil(phase_left)) % 60]
 	var chips: Array = []
 	if preparo:
 		tempo_txt = "preparação"
@@ -3301,8 +3837,10 @@ func _update_hud() -> void:
 			chips.append(["Protegido do %s" % clima_aqui, Tema.NEVOA if clima_aqui == "frio" else Tema.BRASA])
 		else:
 			chips.append(["%s: -%d vida/s" % ["Frio" if clima_aqui == "frio" else "Calor", int(round(dano_clima(player.global_position) * (1.0 - resistencia_clima(player))))], Color(0.55, 0.8, 1.0) if clima_aqui == "frio" else Color(1.0, 0.45, 0.25)])
+	if state != "playing":
+		chips.clear()  # fim da temporada: nada de frio, clima ou pedido por trás da mensagem final
 	var livres: int = ProgressaoScript.pontos_do_nivel(player.nivel) - ProgressaoScript.gastos(player.arvore)
-	if livres > 0:
+	if livres > 0 and state == "playing":
 		chips.append(["%d ponto%s na árvore (%s)" % [livres, "" if livres == 1 else "s", Game.tecla("arvore")], Color(1.0, 0.75, 0.35)])
 	hud.set_lobby(lobby.texto())
 	var w: Dictionary = Game.WEAPONS.get(player.weapon_id, {})
@@ -3315,14 +3853,14 @@ func _update_hud() -> void:
 		ciclo = 0.5 * clampf(1.0 - phase_left / duracao_dia(), 0.0, 1.0)
 	hud.set_estado({
 		"fase": phase, "dia": day, "total": 0 if sem_fim else FINAL_NIGHT, "tempo": tempo_txt, "ciclo": ciclo,
-		"vida": player.health, "vida_max": player.max_health,
+		"vida": player.health, "vida_max": player.max_health, "estamina": player.estamina,
 		"sino": bell.health, "sino_max": bell.max_health, "sino_nivel": bell.level,
 		"frag": Game.fragments, "chips": chips,
 		"skill": ceil(player.skill_cd), "skill_pronto": player.skill_ready(),
 		"skill2": ceil(player.skill2_cd) if player.tem_q2() else -1.0,
 		"frasco": Vector2i(player.frasco, player.frasco_max()),
 		"arma": _texto_arma_hud() if lendaria else String(w.get("nome", "")),
-		"arma_icone": "machado" if ("machado" in player.weapon_id or "martelo" in player.weapon_id or "maca" in player.weapon_id) else "espada",
+		"arma_icone": icone_arma(player.weapon_id),
 		"arma_cd": player.arma_cd if lendaria else -1.0,
 		"furia": float(player.furia) / float(Game.SUPREMA_GOLPES) if lendaria else -1.0,
 		"nome": player.nome_lobby if not Rede.solo() else "",
@@ -3334,7 +3872,7 @@ func _update_hud() -> void:
 		"objetivo": _objetivo_da_vez(),
 		"oficio": "%s  ·  %s%s" % [Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"], ("  ·  " + String(Game.TRAJES[player.traje]["nome"])) if Game.TRAJES.has(player.traje) else ""],
 	})
-	if is_instance_valid(colossus):
+	if is_instance_valid(colossus) and state == "playing":
 		var info: Dictionary = (boss_info if Rede.cliente() else colossus.boss_info()).duplicate()
 		if info.is_empty():
 			hud.set_boss(boss_texto)
@@ -3351,6 +3889,10 @@ func _update_hud() -> void:
 
 ## Objetivo da vez no HUD, quando nenhum outro (tutorial) foi pedido: [título, texto].
 func _objetivo_da_vez() -> Array:
+	if state == "lost":
+		return ["Fim da temporada", "O Sino-Brasa se apagou. Aperte %s para começar outra." % Game.tecla("restart")]
+	if state == "won":
+		return ["Vitória!", "O Silêncio foi calado. Aperte %s para jogar de novo." % Game.tecla("restart")]
 	if preparo:
 		return ["Prepare a partida", "Pegue o que precisar no Baú da Partida e toque o Sino-Brasa para começar."]
 	if is_instance_valid(colossus):
@@ -3388,7 +3930,7 @@ func _objetivo_normal() -> Array:
 	if not prox_sino.is_empty():
 		var faltam: PackedStringArray = []
 		for k in prox_sino["custo"]:
-			var f := int(prox_sino["custo"][k]) - int(Game.stock.get(k, 0))
+			var f := int(prox_sino["custo"][k]) - Game.total(k)
 			if f > 0:
 				faltam.append("%d %s" % [f, Game.NOMES_ESTOQUE.get(k, k)])
 		return ["Fortaleça a vila", "Para o Sino nível %d faltam %s." % [bell.level + 1, ", ".join(faltam)]]
@@ -3468,6 +4010,11 @@ func _restart() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if state == "playing" and not menu.is_open and not camera_foto and not camera_cena and (event.is_action_pressed("zoom_mais") or event.is_action_pressed("zoom_menos")):
+		var z := float(Game.settings.get("zoom", 1.0)) + (-0.08 if event.is_action_pressed("zoom_mais") else 0.08)
+		Game.settings["zoom"] = clampf(z, ZOOM_MIN, ZOOM_MAX)
+		Game.save_settings()
+		return
 	if event.is_action_pressed("pause") and casas.posicionando != "":
 		get_viewport().set_input_as_handled()
 		casas.cancelar()
@@ -3555,6 +4102,8 @@ func _open_options(back: Callable) -> void:
 		_opt("Visual estilizado (vale ao reiniciar o jogo): %s" % ("sim" if s.get("visual", true) else "não"), true, _change_setting.bind("visual", back)),
 		_opt("Brilho e sombra de contato (na hora): %s" % ("sim" if s.get("pos", true) else "não"), true, _change_setting.bind("pos", back)),
 		_opt("Qualidade gráfica: %s" % Qualidade.nome(), true, _change_setting.bind("qualidade", back)),
+		_opt("Brilho da tela: %d%%" % int(s.get("brilho", 100)), true, _change_setting.bind("brilho", back)),
+		_opt("Brilho da noite: %d%%%s" % [int(s.get("brilho_noite", 100)), "  (noite mais clara)" if int(s.get("brilho_noite", 100)) > 100 else ("  (noite mais escura)" if int(s.get("brilho_noite", 100)) < 100 else "")], true, _change_setting.bind("brilho_noite", back)),
 		_opt("Modo de teste (tudo liberado, menu F1): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Tamanho do texto e da interface: %d%%" % int(s.get("texto", 100)), true, _change_setting.bind("texto", back)),
 		_opt("Controles e teclas  →", true, _open_controles.bind(back)),
@@ -3603,6 +4152,9 @@ func _change_setting(key: String, back: Callable) -> void:
 		"texto":
 			var tams: Array = Game.TAMANHOS_TEXTO
 			s[key] = tams[(tams.find(int(s.get(key, 100))) + 1) % tams.size()]
+		"brilho", "brilho_noite":
+			var nivs: Array = Game.BRILHOS_TELA if key == "brilho" else Game.BRILHOS_NOITE
+			s[key] = nivs[(nivs.find(int(s.get(key, 100))) + 1) % nivs.size()]
 		"numeros", "cenas":
 			s[key] = not bool(s.get(key, true))
 		"qualidade":
@@ -3618,7 +4170,7 @@ func _change_setting(key: String, back: Callable) -> void:
 	Fx.play("bau")
 	_open_options(back)
 	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "cenas", "placas_sempre", "visual", "pos", "qualidade", "tudo_liberado", "texto"].find(key)
+	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "cenas", "placas_sempre", "visual", "pos", "qualidade", "brilho", "brilho_noite", "tudo_liberado", "texto"].find(key)
 	var btn: Button = menu.list.get_child(idx)
 	btn.call_deferred("grab_focus")
 
@@ -3712,7 +4264,7 @@ func _apply_save(data: Dictionary) -> void:
 	bell.health = minf(float(data.get("sino_vida", bell.max_health)), bell.max_health)
 	bell._refresh_label()
 	player.oficio = data.get("oficio", "fundidor")
-	player.weapon_id = data.get("arma", "machado_madeira")
+	player.weapon_id = data.get("arma", "maos")
 	player.armor_id = data.get("armadura", "nenhuma")
 	player.traje = String(data.get("traje", ""))
 	player.trajes = []
@@ -3724,8 +4276,7 @@ func _apply_save(data: Dictionary) -> void:
 	progressao.carregar(player)
 	player.apply_loadout(true)
 	preparo = false
-	bau_partida.visible = false
-	espelho.visible = false
+	_mostrar_hub(false)
 	_set_muralha(int(data.get("muralha", 1)))
 	set_torres(int(data.get("torres", 1)))
 	set_produtoras(int(data.get("produtoras", 1)))
@@ -3745,10 +4296,28 @@ func _apply_save(data: Dictionary) -> void:
 	set_oficina("ivo", int(of.get("ivo", 1)))
 	set_oficina("nena", int(of.get("nena", 1)))
 	set_vigias(int(data.get("vigias", 1)))
+	# salvamentos novos: o nível de cada portão e de cada vigia (os antigos seguiam a muralha e o treino geral)
+	var pn: Array = data.get("portoes_niveis", [])
+	var gs := get_tree().get_nodes_in_group("portoes")
+	for i in gs.size():
+		var nv: int = int(pn[i]) if i < pn.size() else int(data.get("muralha", 1))
+		if nv != int(gs[i].level):
+			gs[i].set_level(clampi(nv, 1, Game.PORTOES.size()), true)
+	var vn: Array = data.get("vigias_niveis", [])
+	var vs := get_tree().get_nodes_in_group("vigias")
+	for i in mini(vs.size(), vn.size()):
+		vs[i].set_nivel(clampi(int(vn[i]), 1, Game.TREINO_VIGIAS.size()))
+	var moch: Dictionary = data.get("mochila", {})
+	var minha := Game.mochila(player)
+	minha.clear()
+	for k in moch:
+		if int(moch[k]) > 0:
+			minha[k] = int(moch[k])
 	for c in data.get("construcoes", []):
 		var s = StructureScript.new()
 		s.kind = c["tipo"]
 		s.main = self
+		s.nivel_torre = clampi(int(c.get("nivel", data.get("torres", 1))), 1, Game.TORRES.size())
 		add_child(s)
 		s.global_position = Vector3(float(c["x"]), 0, float(c["z"]))
 		s.rotation.y = float(c["rot"])
@@ -3948,6 +4517,67 @@ func aviso_para_todos(texto: String, grande: bool) -> void:
 		Rede.aviso.rpc(texto, grande, 6.0)
 
 
+# ---------------------------------------------------------------- mochila, inventário e Baú da Vila
+
+## Inventário (I) deste jogador.
+func abrir_inventario() -> void:
+	if state != "playing" or menu.is_open or (tela_principal != null and tela_principal.ativo):
+		return
+	inventario.abrir("inventario")
+
+
+## E no Baú da Vila. Para um convidado, o anfitrião manda abrir a tela na casa dele.
+func abrir_bau_vila(who) -> void:
+	if who != null and who != player and who.get("remoto") == true:
+		if Rede.host():
+			Rede.abrir_tela.rpc_id(int(who.peer_id), "bau")
+		return
+	inventario.abrir("bau")
+	if tutorial != null:
+		tutorial.evento("bau_vila")
+
+
+func fechar_telas() -> void:
+	inventario.fechar()
+	menu.close()
+
+
+## Anfitrião ou solo: guardar ou pegar no Baú da Vila, por `who` (o convidado manda pela rede).
+func operar_bau(who, op: String, k: String, qtd: int) -> void:
+	var n := 0
+	match op:
+		"guardar":
+			n = Game.guardar(who, k, qtd)
+			if n <= 0 and who == player:
+				hud.toast("O baú está cheio de tipos diferentes (%d quadradinhos)." % Game.BAU_ESPACOS)
+		"retirar":
+			n = Game.retirar(who, k, qtd)
+			if n <= 0 and who == player:
+				hud.toast("A mochila não tem espaço para %s." % Game.NOMES_ESTOQUE.get(k, k))
+		"guardar_tudo":
+			n = Game.guardar_tudo(who)
+			if who == player:
+				hud.toast("Guardou %d no baú." % n if n > 0 else "A mochila já está vazia.")
+	if n > 0:
+		Fx.play_em("bau", bau_vila.global_position + Vector3(0, 0.8, 0), -10.0, 0.1)
+
+
+var _aviso_cheia_t := 0.0
+
+
+## A mochila de `quem` encheu: o resto ficou no chão. Aviso só de vez em quando.
+func aviso_mochila_cheia(quem, kind: String) -> void:
+	var agora := Time.get_ticks_msec() / 1000.0
+	if agora - _aviso_cheia_t < 6.0:
+		return
+	_aviso_cheia_t = agora
+	var texto := "Mochila cheia de %s: o resto ficou no chão. Guarde no Baú da Vila." % Game.NOMES_ESTOQUE.get(kind, kind)
+	if quem == player:
+		hud.toast(texto)
+	elif quem.get("remoto") == true and Rede.host():
+		Rede.aviso.rpc_id(int(quem.peer_id), texto, false, 3.0)
+
+
 func _talk(npc) -> void:
 	match npc.kind:
 		"ilda":
@@ -4012,22 +4642,21 @@ func _enfeitar_vila(nivel: int) -> void:
 		for i in 8:
 			var a := TAU * i / 8.0 + 0.2
 			var base := Vector3(cos(a), 0, sin(a)) * 10.0
-			Util.mesh(self, Util.cyl(0.06, 0.06, 2.6, 6), Color(0.45, 0.32, 0.2), base + Vector3(0, 1.3, 0))
-			var cor := Color(0.9, 0.45, 0.15) if i % 2 == 0 else Color(0.95, 0.85, 0.5)
-			var flag := Util.mesh(self, Util.box(Vector3(0.6, 0.4, 0.04)), cor, base + Vector3(0.3, 2.35, 0))
-			flag.rotation.y = -a
+			# estandartes do Tripo (antes eram um pau e uma placa lisa)
+			Tripo.peca(self, "pr_estandarte", 2.6, base, -a)
 	if nivel >= 3:
 		for i in 6:
 			var a := TAU * i / 6.0
 			var base := Vector3(cos(a), 0, sin(a)) * 12.5
-			Util.mesh(self, Util.cyl(0.08, 0.1, 1.8, 6), Color(0.3, 0.28, 0.26), base + Vector3(0, 0.9, 0))
-			Util.mesh(self, Util.box(Vector3(0.3, 0.35, 0.3)), Color(1.0, 0.7, 0.3), base + Vector3(0, 1.95, 0), 2.0)
+			# poste de madeira com lanterna pendurada (kit do Meshy), virado para o Sino
+			Tripo.peca(self, "kit_poste_lanterna", 2.5, base, -a - PI / 2.0)
 			var luz := OmniLight3D.new()
 			luz.light_color = Color(1.0, 0.7, 0.35)
 			luz.omni_range = 5.0
 			luz.light_energy = 0.8
 			add_child(luz)
 			luz.position = base + Vector3(0, 2.1, 0)
+			Iluminacao.fogo(luz)
 	if nivel >= 4:
 		for ar in AREAS:
 			var a := deg_to_rad(float(ar["angulo"]))
@@ -4035,9 +4664,7 @@ func _enfeitar_vila(nivel: int) -> void:
 			var lado := Vector3(-dir.z, 0, dir.x)
 			for s in [-1.0, 1.0]:
 				var base: Vector3 = dir * (MURO_RAIO - 2.5) + lado * 3.2 * s
-				Util.mesh(self, Util.cyl(0.08, 0.08, 4.0, 6), Color(0.4, 0.3, 0.2), base + Vector3(0, 2.0, 0))
-				var est := Util.mesh(self, Util.box(Vector3(0.9, 1.6, 0.05)), Color(0.75, 0.25, 0.12), base + Vector3(0, 2.9, 0))
-				est.rotation.y = Util.yaw_for(dir)
+				Tripo.peca(self, "pr_estandarte", 4.0, base, Util.yaw_for(dir))
 	if nivel >= 5:
 		var pos := Vector3(4.5, 0, -9.0)
 		Util.mesh(self, Util.cyl(1.0, 1.2, 0.8, 10), Color(0.5, 0.48, 0.45), pos + Vector3(0, 0.4, 0))
@@ -4178,6 +4805,7 @@ func _build_walls() -> void:
 			pil.rotation.y = Util.yaw_for(dp)
 			Tripo.objeto(pil, "vil_muro_pilar", Vector3(1.9, 3.6, 1.5), PI)
 			Fx.embers(pil, Vector3(0, 3.7, 0), 0.25, 5)
+			Fx.fogo(pil, Vector3(0, 3.55, 0), 0.6)
 		if not no_portao:
 			var m = MuralhaScript.new()
 			m.main = self
@@ -4210,22 +4838,36 @@ func _build_walls() -> void:
 		v.main = self
 		v.nome = VIGIAS[i][0]
 		v.pele = VIGIAS[i][1]
-		v.post = dir * (MURO_RAIO - 3.0)
+		# ao lado do portão, para não ficar na frente de quem vai abrir ou melhorar o portão
+		v.post = dir * (MURO_RAIO - 4.0) + lado * (PORTAO_MEIO - 0.4)
 		add_child(v)
 		v.global_position = v.post + Vector3(0, 0.5, 0)
 		i += 1
 
 
+## Trechos da muralha (os portões sobem cada um sozinho, com V).
 func _set_muralha(n: int) -> void:
 	muralha_nivel = clampi(n, 1, Game.MURALHA.size())
 	for m in get_tree().get_nodes_in_group("muralha"):
-		m.set_level(muralha_nivel, true)
+		if not m.portao:
+			m.set_level(muralha_nivel, true)
 	_niveis_nas_obras()
 
 
+## Põe todas as torres no nível `n` (testes e salvamentos antigos). No jogo, cada torre sobe com V.
 func set_torres(n: int) -> void:
 	torres_nivel = clampi(n, 1, Game.TORRES.size())
+	for s in get_tree().get_nodes_in_group("structures"):
+		if s.kind == "torre":
+			s.nivel_torre = torres_nivel
 	_niveis_nas_obras()
+
+
+## Põe todos os portões no nível `n` (testes e salvamentos antigos).
+func set_portoes(n: int) -> void:
+	for g in get_tree().get_nodes_in_group("portoes"):
+		if int(g.level) != n:
+			g.set_level(clampi(n, 1, Game.PORTOES.size()), false)
 
 
 func set_produtoras(n: int) -> void:
@@ -4247,17 +4889,6 @@ func _opcao_obra(titulo: String, niveis: Array, atual: int, acao: Callable) -> D
 	if falta > 0:
 		return _opt("%s: %s (nível %d)  ·  depois do %dº colosso\n      %s" % [titulo, prox["nome"], atual + 1, int(prox["colossos"]), prox["desc"]], false, Callable())
 	return _opt("%s: %s (nível %d)  ·  %s\n      %s" % [titulo, prox["nome"], atual + 1, Game.cost_str(prox["custo"]), prox["desc"]], Game.can_pay(prox["custo"]), acao, Color(1.0, 0.85, 0.6), icone_de(prox["custo"]))
-
-
-func _melhorar_torres() -> void:
-	var prox: Dictionary = Game.TORRES[torres_nivel]
-	if colossos_para_oficina(prox) > 0 or not Game.pay_cost(prox["custo"]):
-		hud.toast("Ainda não dá.")
-		return
-	set_torres(torres_nivel + 1)
-	Fx.play("construir")
-	aviso_para_todos("As torres-brasa agora são %s." % prox["nome"], false)
-	_open_muralha()
 
 
 func _melhorar_produtoras() -> void:
@@ -4283,6 +4914,7 @@ func _open_muralha() -> void:
 	var text := "%s (nível %d de %d).\nTrechos caídos: %d  ·  danificados: %d" % [info["nome"], muralha_nivel, Game.MURALHA.size(), caidos, feridos]
 	var portoes_de_pe := get_tree().get_nodes_in_group("portoes").filter(func(g): return not g.caido()).size()
 	text += "\nPortões de pé: %d de %d. Os monstros só batem nos portões e nas torres." % [portoes_de_pe, get_tree().get_nodes_in_group("portoes").size()]
+	text += "\nCada portão, torre e vigia sobe sozinho: chegue perto e aperte V."
 	var options: Array = []
 	if muralha_nivel < Game.MURALHA.size():
 		var prox: Dictionary = Game.MURALHA[muralha_nivel]
@@ -4290,10 +4922,9 @@ func _open_muralha() -> void:
 	else:
 		options.append(_opt("A muralha já está no nível máximo", false, Callable()))
 	options.append(_opt("Consertar tudo e reerguer trechos caídos  ·  %s" % Game.cost_str(Game.CONSERTO_MURALHA), (caidos + feridos) > 0 and Game.can_pay(Game.CONSERTO_MURALHA), _repair_muralha))
-	options.append(_opcao_obra("Torres-brasa", Game.TORRES, torres_nivel, _melhorar_torres))
 	options.append(_opcao_obra("Serraria e Pedreira", Game.PRODUTORAS_NIVEL, produtoras_nivel, _melhorar_produtoras))
 	options.append(_opt("Fechar", true, Callable()))
-	text += "\nTorres-brasa: %s (nível %d)  ·  Serraria e Pedreira: %s.\nOs muros que vocês erguem ficam mais fortes junto com a muralha." % [Game.TORRES[torres_nivel - 1]["nome"], torres_nivel, Game.PRODUTORAS_NIVEL[produtoras_nivel - 1]["nome"]]
+	text += "\nSerraria e Pedreira: %s.\nOs muros que vocês erguem ficam mais fortes junto com a muralha." % Game.PRODUTORAS_NIVEL[produtoras_nivel - 1]["nome"]
 	menu.open("Muralha da vila", text, options)
 
 
@@ -4338,8 +4969,7 @@ func _refresh_bases() -> void:
 func _enter_preparo() -> void:
 	preparo = true
 	escolhidos = []
-	bau_partida.visible = true
-	espelho.visible = true
+	_mostrar_hub(true)
 	lobby.mostrar(true)
 	for id in remotos:
 		if is_instance_valid(remotos[id]):
@@ -4437,20 +5067,31 @@ func begin_season() -> void:
 		tela_principal.sair()
 		hud.visible = true
 	preparo = false
-	bau_partida.visible = false
-	espelho.visible = false
+	_mostrar_hub(false)
 	lobby.mostrar(false)
 	phase_left = duracao_dia()
 	Fx.play("sino", 0.0, 0.0)
 	if desafio.ativo:
 		aviso_para_todos("Desafio da Semana %s\n%s" % [desafio.semana, DesafioScript.texto_regras(desafio.regras)], true)
 	else:
-		cenas.tocar("abertura", func(): hud.show_message("Dia 1\nColete madeira e pedra. Quando a névoa subir, proteja o Sino-Brasa.", 6.0))
+		cenas.tocar("abertura", func(): hud.show_message("Dia 1\nVocê chegou sem nada. Pegue galhos e pedrinhas do chão (E) e soque árvores e pedras. Quando a névoa subir, proteja o Sino-Brasa.", 6.0))
 	guiada.iniciar()
 	tutorial.evento("sino")
 
 
 ## Espelho d'Água: escolhe a aparência e o tom da roupa (fica salvo na conta).
+## Baú da Partida e Espelho d'Água só existem no preparo: escondidos, também não seguram ninguém
+## (antes ficava uma parede invisível no lugar deles durante a temporada).
+func _mostrar_hub(v: bool) -> void:
+	for st in [bau_partida, espelho]:
+		if st == null:
+			continue
+		st.visible = v
+		if not st.has_meta("camada"):
+			st.set_meta("camada", st.collision_layer)
+		st.collision_layer = int(st.get_meta("camada")) if v else 0
+
+
 func _open_espelho(aba: String = "aparencia") -> void:
 	var pele := String(Save.account.get("pele", "adventurer"))
 	var cor := String(Save.account.get("cor", ""))
@@ -4488,7 +5129,7 @@ func _set_visual(campo: String, id: String, aba: String) -> void:
 	Save.save_account()
 	_apply_cosmetic()
 	if Rede.cliente():
-		Rede.acao.rpc_id(1, "aparencia", [String(Save.account.get("pele", "adventurer")), String(Save.account.get("cor", "")), String(Save.account.get("capa", "")), String(Save.account.get("pintura", ""))])
+		Rede.acao.rpc_id(1, "aparencia", [String(Save.account.get("pele", "adventurer")), String(Save.account.get("cor", "")), String(Save.account.get("capa", "")), String(Save.account.get("pintura", "")), VisualJogadorScript.codigo_da_conta()])
 	Fx.play("sal")
 	_open_espelho(aba)
 
@@ -4650,6 +5291,7 @@ func criar_remoto(id: int) -> void:
 	p.global_position = p.spawn_point
 	p.alvo_pos = p.spawn_point
 	var ap: Dictionary = Rede.aparencias.get(id, {})
+	p.personagem = String(ap.get("personagem", ""))
 	p.vestir(String(ap.get("pele", "adventurer")), String(ap.get("cor", "")))
 	p.mostrar_nome("Jogador %d" % (remotos.size() + 2))
 	remotos[id] = p
@@ -4715,6 +5357,15 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 		"construir":
 			if not p.dead:
 				try_build(String(args[0]), args[1], args[2], p)
+		"melhorar":
+			if not p.dead:
+				if args.size() > 0 and args[0] is Vector3:
+					p.global_position = args[0]
+				melhorar(p)
+		"bau":
+			# baú da vila: só perto dele (ou guardar tudo/pegar quando a tela foi aberta perto dele)
+			if not p.dead and Util.flat_dist(p.global_position, bau_vila.global_position) < 6.0:
+				operar_bau(p, String(args[0]), String(args[1]), int(args[2]))
 		"montar":
 			if not p.dead:
 				montarias.alternar(p)
@@ -4760,7 +5411,9 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 				if cb.is_valid():
 					cb.call()
 		"aparencia":
-			Rede.aparencias[id] = {"pele": String(args[0]), "cor": String(args[1])}
+			Rede.aparencias[id] = {"pele": String(args[0]), "cor": String(args[1]), "personagem": String(args[4]) if args.size() > 4 else ""}
+			if args.size() > 4:
+				p.personagem = String(args[4])
 			p.vestir(String(args[0]), String(args[1]))
 			if args.size() > 3:
 				p.enfeitar(String(args[2]), String(args[3]))
@@ -4829,7 +5482,7 @@ func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
-		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco]
+		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco, p.personagem]
 
 
 const ALCANCE_FOTO := 90.0
@@ -4865,7 +5518,7 @@ func foto_rapida() -> Dictionary:
 		colinfo = colossus.boss_info()
 	return {
 		"dia": day, "noite": is_night, "fase": phase_left, "estado": state, "preparo": preparo,
-		"sino": [bell.health, bell.max_health, bell.level], "frag": Game.fragments, "est": Game.stock,
+		"sino": [bell.health, bell.max_health, bell.level], "frag": Game.fragments, "est": Game.stock, "moch": Game.mochilas,
 		"jog": jog, "ini": ini, "col": col, "coltx": coltx, "colinfo": colinfo, "ninho": ninho_atual,
 		"tob": [tobias.visible, tobias.global_position, tobias.rotation.y, caravana.vida, caravana.estado],
 		"bichos": montarias.foto(),
@@ -4880,10 +5533,13 @@ func foto_lenta() -> Dictionary:
 		mur.append(m.health)
 	var vig: Array = []
 	for v in get_tree().get_nodes_in_group("vigias"):
-		vig.append([v.global_position, v.visual.rotation.y, v.health, v.dead])
+		vig.append([v.global_position, v.visual.rotation.y, v.health, v.dead, v.nivel])
+	var port: Array = []
+	for g in get_tree().get_nodes_in_group("portoes"):
+		port.append([g.level, g.aberto])
 	var est: Array = []
 	for s in get_tree().get_nodes_in_group("structures") + get_tree().get_nodes_in_group("traps"):
-		est.append([s.get_instance_id(), s.kind, s.global_position, s.rotation.y, s.health])
+		est.append([s.get_instance_id(), s.kind, s.global_position, s.rotation.y, s.health, int(s.get("nivel_torre")) if s.get("nivel_torre") != null else 1])
 	var rec: Array = []
 	for r in get_tree().get_nodes_in_group("recursos"):
 		rec.append(r.hits_left)
@@ -4898,7 +5554,7 @@ func foto_lenta() -> Dictionary:
 		anc.append([a.get_instance_id(), a.global_position, a.health])
 	return {
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel, "tor_n": torres_nivel, "prd_n": produtoras_nivel,
-		"mur": mur, "vig": vig, "est": est, "rec": rec, "cen": coleta.foto(), "baus": baus, "armas": armas, "anc": anc,
+		"mur": mur, "vig": vig, "port": port, "est": est, "rec": rec, "cen": coleta.foto(), "chao": coleta_chao.foto(), "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
 		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "ruinas": ruinas.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.atual, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
@@ -4947,8 +5603,7 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 			hud.show_message("O Sino-Brasa se apagou...\nFim da temporada." + _fim_desafio(false), 0.0)
 	if bool(f["preparo"]) != preparo:
 		preparo = f["preparo"]
-		bau_partida.visible = preparo
-		espelho.visible = preparo
+		_mostrar_hub(preparo)
 		if not preparo and day == 1 and not is_night and not desafio.ativo:
 			# o anfitrião tocou o sino: o convidado vê a abertura também
 			cenas.tocar("abertura")
@@ -4963,8 +5618,10 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 		bell._refresh_label()
 		bell.mostrar_nivel()
 	var est: Dictionary = f["est"]
-	if est != Game.stock:
+	var moch: Dictionary = f.get("moch", {})
+	if est != Game.stock or moch != Game.mochilas:
 		Game.stock = est.duplicate()
+		Game.mochilas = moch.duplicate(true)
 		Game.stock_changed.emit()
 	_aplicar_jogadores(f["jog"])
 	_aplicar_inimigos(f["ini"])
@@ -4977,6 +5634,8 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	ninho_atual = int(f["ninho"])
 	boss_texto = String(f["coltx"])
 	boss_info = f.get("colinfo", {})
+	if is_instance_valid(colossus) and not boss_info.is_empty():
+		colossus.aplicar_rede(boss_info)
 	var e_silencio: bool = is_instance_valid(colossus) and colossus.kind == "silencio"
 	if e_silencio != era_silencio:
 		_silence(e_silencio)
@@ -5035,6 +5694,8 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 		p.buff_left = float(d[11])
 		if d.size() > 33:
 			p.frasco = int(d[33])
+		if d.size() > 34 and p != player and p.personagem != String(d[34]):
+			p.personagem = String(d[34])
 		if d.size() > 32:
 			p.cancao_left = float(d[31])
 			p.cantando_left = float(d[32])
@@ -5163,12 +5824,11 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	for dono in ["ivo", "nena"]:
 		if int(of.get(dono, 1)) != int(oficinas[dono]):
 			set_oficina(dono, int(of[dono]))
-	if int(f["vig_n"]) != vigias_nivel:
-		set_vigias(int(f["vig_n"]))
+	# vigias, portões e torres: cada um com o seu nível (vêm em "vig", "port" e "est")
+	vigias_nivel = int(f.get("vig_n", vigias_nivel))
 	if int(f["mur_n"]) != muralha_nivel:
 		_set_muralha(int(f["mur_n"]))
-	if int(f.get("tor_n", 1)) != torres_nivel:
-		set_torres(int(f.get("tor_n", 1)))
+	torres_nivel = int(f.get("tor_n", torres_nivel))
 	if int(f.get("prd_n", 1)) != produtoras_nivel:
 		set_produtoras(int(f.get("prd_n", 1)))
 	var trechos := get_tree().get_nodes_in_group("muralha")
@@ -5182,18 +5842,33 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 		var d: Array = vig[i]
 		v.set_meta("alvo", d[0])
 		v.set_meta("giro", float(d[1]))
+		if d.size() > 4 and int(d[4]) != int(v.nivel):
+			v.set_nivel(int(d[4]))
 		v.health = float(d[2])
 		if bool(d[3]) != v.dead:
 			if bool(d[3]):
 				v.take_damage(v.health + 1.0)
 			else:
 				v.levantar()
-	_aplicar_lista(estruturas_rede, f["est"], _criar_estrutura, func(n, d: Array): n.health = float(d[4]))
+	var portoes := get_tree().get_nodes_in_group("portoes")
+	var port: Array = f.get("port", [])
+	for i in mini(portoes.size(), port.size()):
+		var g = portoes[i]
+		var pd: Array = port[i]
+		if int(pd[0]) != int(g.level):
+			g.set_level(int(pd[0]), false)
+		if bool(pd[1]) != bool(g.aberto):
+			g.definir_aberto(bool(pd[1]))
+	_aplicar_lista(estruturas_rede, f["est"], _criar_estrutura, func(n, d: Array):
+		if d.size() > 5 and n.kind == "torre" and int(d[5]) != int(n.nivel_torre):
+			n.set_nivel_torre(int(d[5]))
+		n.health = float(d[4]))
 	var recs := get_tree().get_nodes_in_group("recursos")
 	var rec: Array = f["rec"]
 	for i in mini(recs.size(), rec.size()):
 		recs[i].aplicar_rede(int(rec[i]))
 	coleta.aplicar_rede(f.get("cen", []))
+	coleta_chao.aplicar_rede(f.get("chao", []))
 	var baus: Array = f["baus"]
 	for i in mini(chests.size(), baus.size()):
 		chests[i].set_aberto(bool(baus[i]))

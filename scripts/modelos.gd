@@ -4,6 +4,7 @@ extends RefCounted
 
 const RAIZ := "res://assets/modelos/"
 const Visual = preload("res://scripts/visual.gd")
+const ArteFosca = preload("res://scripts/arte_fosca.gd")
 const ANIMACOES := ["idle", "walk", "run", "attack", "death", "punch"]
 ## Altura do personagem-padrão no arquivo (em pé, antes da escala).
 const ALTURA_BASE := 3.76
@@ -51,7 +52,13 @@ static func malha(n: Node) -> MeshInstance3D:
 
 ## Escurece/tinge todas as malhas de um modelo (ex.: torre apagada, colunas antigas).
 static func tingir(n: Node, cor: Color) -> void:
-	if n is MeshInstance3D:
+	if n is MeshInstance3D and (n as MeshInstance3D).material_override is StandardMaterial3D:
+		# peças do Tripo: o material já é uma cópia só desta peça (Tripo.objeto)
+		var mo := (n as MeshInstance3D).material_override as StandardMaterial3D
+		if not mo.has_meta("cor_base"):
+			mo.set_meta("cor_base", mo.albedo_color)
+		mo.albedo_color = Color(mo.get_meta("cor_base")) * cor
+	elif n is MeshInstance3D:
 		var mi := n as MeshInstance3D
 		for s in mi.mesh.get_surface_count():
 			var base := mi.mesh.surface_get_material(s) as StandardMaterial3D
@@ -101,6 +108,7 @@ static func personagem(parent: Node3D, corpo: String, pele: String, altura: floa
 		mi.material_override = m
 		Visual.estilizar(m, false)
 		Visual.contornar(n)
+	load("res://scripts/iluminacao.gd").marcar_personagem(n)
 	var ap := AnimationPlayer.new()
 	ap.name = "Anim"
 	n.add_child(ap)
@@ -214,7 +222,8 @@ const BLOCO := 64.0
 const LONGE_MIUDO := 75.0
 const LONGE_GRANDE := 170.0
 const MIUDOS := ["grass", "flower", "plant_", "mushroom", "lily", "path_stone", "rock_small", "stump", "log", "crop", "cactus_short",
-	"nat_grama", "nat_flores", "nat_cogumelos", "nat_pedrinha", "nat_pedra_trilha", "nat_musgo", "nat_toco", "nat_tronco", "nat_arbusto"]
+	"nat_grama", "nat_flores", "nat_cogumelos", "nat_pedrinha", "nat_pedra_trilha", "nat_musgo", "nat_toco", "nat_tronco", "nat_arbusto",
+	"est_calcamento", "est_meio_fio", "est_borda"]
 
 
 static func eh_miudo(caminho: String) -> bool:
@@ -226,6 +235,58 @@ static func eh_miudo(caminho: String) -> bool:
 
 ## Devolve, para cada transform enviado (na mesma ordem), as cópias criadas: [[MultiMesh, índice, transform]]
 ## (uma por malha do modelo). A coleta no cenário usa para esconder o enfeite colhido.
+## Modelos do Tripo com textura cor de tijolo que precisam parecer pedra: quanto de cor fica (0–1).
+## (a coluna das ruínas parecia caixote laranja e as lajes da trilha pareciam carne crua)
+## Paleta: o laranja/vermelho fica para o que importa (Sino, brasas, inimigos, itens); o cenário
+## (troncos, sal, folhas de outono, tocos) fica mais calmo.
+const DESBOTAR := {"nat_coluna": 0.3, "nat_pedra_trilha": 0.22, "rec_sal": 0.18, "rec_arvore_b": 0.62,
+	"rec_arvore_a": 0.75, "nat_arvore_outono": 0.55, "nat_toco": 0.55, "nat_tronco": 0.55, "nat_cogumelos": 0.7,
+	"nat_musgo": 0.7, "nat_pedrinha": 0.6, "nat_acacia_canion": 0.42, "nat_salgueiro_charco": 0.65, "nat_arvore_campina": 0.7,
+	"nat_carvalho_bosque": 0.65, "nat_arvore_ambar": 0.65, "nat_mangue": 0.8, "nat_arvore_vila": 0.8, "nat_macieira": 0.85,
+	"rec_veio_ferro": 0.55, "pai_mesa_canion": 0.7, "rec_rocha_canion": 0.75, "rec_enxofre": 0.6}
+## Árvores altas somem em pontilhado quando ficam perto da câmera (entre ela e o jogador),
+## para a copa não tampar a luta. A câmera do jogo fica a ~18 m do personagem.
+const SOME_PERTO := ["rec_arvore_a", "rec_arvore_b", "nat_arvore_outono", "nat_arvore_queimada", "nat_pinheiro_neve",
+	"nat_carvalho_bosque", "nat_arvore_ambar", "nat_arvore_campina", "nat_macieira", "nat_zimbro_canion", "nat_acacia_canion",
+	"nat_pinheiro_pedreira", "nat_arvore_sal", "nat_salgueiro_charco", "nat_mangue", "nat_arvore_escura", "nat_arvore_brasa",
+	"nat_arvore_gelo", "nat_arvore_vila", "pai_mesa_canion", "pai_rocha_salinas", "nat_arvore1", "nat_arvore2", "nat_arvore3",
+	"nat_arvore4", "nat_arvore5", "nat_arvore6", "nat_arvore7"]
+const SOME_DE := 7.5
+const SOME_ATE := 12.0
+
+
+static func some_perto(m: BaseMaterial3D, caminho: String) -> void:
+	if m != null and caminho.get_file().get_basename() in SOME_PERTO:
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+		m.distance_fade_min_distance = SOME_DE
+		m.distance_fade_max_distance = SOME_ATE
+
+
+static var _desbotadas := {}
+
+
+## A textura com menos cor (guardada: cada textura é desbotada uma vez só).
+static func textura_desbotada(tex: Texture2D, saturacao: float) -> Texture2D:
+	if tex == null:
+		return null
+	var chave := "%s:%.2f" % [tex.resource_path if tex.resource_path != "" else str(tex.get_rid()), saturacao]
+	if not _desbotadas.has(chave):
+		var img := tex.get_image()
+		if img == null:
+			return tex
+		if img.is_compressed():
+			img.decompress()
+		img.adjust_bcs(1.0, 1.0, saturacao)
+		img.generate_mipmaps()
+		_desbotadas[chave] = ImageTexture.create_from_image(img)
+	return _desbotadas[chave]
+
+
+## Quanto de cor deixar na textura deste modelo (1 = como veio).
+static func saturacao_de(caminho: String) -> float:
+	return float(DESBOTAR.get(caminho.get_file().get_basename(), 1.0))
+
+
 static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Color = Color.WHITE, max_tris: int = 0) -> Array:
 	var refs: Array = []
 	for k in transforms.size():
@@ -258,13 +319,17 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 				if base != null:
 					var m := base.duplicate() as StandardMaterial3D
 					m.albedo_color = base.albedo_color.lerp(Color(tinta.r, tinta.g, tinta.b), tinta.a)
+					if saturacao_de(caminho) < 1.0:
+						m.albedo_texture = textura_desbotada(m.albedo_texture, saturacao_de(caminho))
+					some_perto(m, caminho)
 					if tripo:
-						# fosco, como os outros modelos do Tripo: a cor pintada já traz luz e sombra
-						m.metallic = 0.0
-						m.metallic_texture = null
-						m.roughness = 0.85
-						m.roughness_texture = null
-					malha_m.surface_set_material(s, m)
+						# fosco pictórico (arte_fosca.gd): mesma textura e cor, com rugosidade/especular
+						# do bioma, manchas de tom pelo mundo, cobertura por cima e escuro no pé
+						var mf := ArteFosca.material_enfeite(m, caminho)
+						ArteFosca.vegetacao(mf, caminho, malha_m.get_aabb())
+						malha_m.surface_set_material(s, mf)
+					else:
+						malha_m.surface_set_material(s, m)
 		for chave in blocos:
 			var lista: Array = blocos[chave]
 			var mm := MultiMesh.new()

@@ -178,7 +178,7 @@ func delete_season() -> void:
 func save_season(main, meio: bool = false) -> void:
 	var structures: Array = []
 	for s in main.get_tree().get_nodes_in_group("structures"):
-		structures.append({"tipo": s.kind, "x": s.global_position.x, "z": s.global_position.z, "rot": s.rotation.y, "vida": s.health})
+		structures.append({"tipo": s.kind, "x": s.global_position.x, "z": s.global_position.z, "rot": s.rotation.y, "vida": s.health, "nivel": int(s.nivel_torre)})
 	for t in main.get_tree().get_nodes_in_group("traps"):
 		structures.append({"tipo": t.kind, "x": t.global_position.x, "z": t.global_position.z, "rot": t.rotation.y, "vida": 1.0})
 	var p = main.player
@@ -202,6 +202,10 @@ func save_season(main, meio: bool = false) -> void:
 		"produtoras": main.produtoras_nivel,
 		"oficinas": main.oficinas,
 		"vigias": main.vigias_nivel,
+		# cada portão e cada vigia tem o seu nível (na ordem em que a vila monta)
+		"portoes_niveis": main.get_tree().get_nodes_in_group("portoes").map(func(g): return int(g.level)),
+		"vigias_niveis": main.get_tree().get_nodes_in_group("vigias").map(func(v): return int(v.nivel)),
+		"mochila": Game.mochila(p),
 		"evento": main.evento,
 		"tempo": main.tempo.atual,
 		"bencaos": main.bencaos,

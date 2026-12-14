@@ -12,6 +12,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Save.account_path = "user://teste_coop_conta_cliente.json"
 	Save.account["pele"] = "skater-feminine"
+	Save.account["personagem"] = {"sexo": "f", "cabelo": "cabelo_09", "cor": "loiro", "pele": "pele4"}
 	if Rede.semente == 0:
 		Save.account.erase("casa")
 		Save.account.erase("bestiario")
@@ -87,7 +88,8 @@ func _perto() -> int:
 
 ## Aperta o botão do menu aberto cujo texto contém `trecho`.
 func apertar(trecho: String) -> bool:
-	for b in main.menu.list.get_children():
+	# a árvore desenhada guarda os botões dentro das colunas: procura em tudo
+	for b in main.menu.list.find_children("*", "Button", true, false):
 		if b is Button and String(b.get_meta("rotulo", b.text)).contains(trecho) and not b.disabled:
 			b.pressed.emit()
 			return true
@@ -104,6 +106,8 @@ func _run() -> void:
 	check(f["rec"].size() == get_tree().get_nodes_in_group("recursos").size() and f["baus"].size() == main.chests.size(), "mesmo mundo: %d recursos e %d baús" % [f["rec"].size(), f["baus"].size()])
 	check(String(f["mundo"]) == main.assinatura_mundo(), "posições de recursos, baús, pilares, peças e portais iguais às do anfitrião (%s)" % f["mundo"])
 	check(main.remotos.has(1), "convidado vê o personagem do anfitrião")
+	check(await ate(func(): return main.remotos.has(1) and String(main.remotos[1].personagem) == "m;cabelo_04;preto;pele3", 15.0), "convidado vê o corpo e o cabelo do anfitrião")
+	check(p.personagem == "f;cabelo_09;loiro;pele4", "o convidado continua com o próprio personagem")
 	# anda um pouco para o anfitrião ver
 	p.global_position += Vector3(3, 0, 0)
 	p.facing = Vector3(1, 0, 0)
@@ -129,9 +133,15 @@ func _run() -> void:
 	p.dash_cd = 0.0
 	p.rolar(Vector3.FORWARD)
 	check(p.dash_left > 0.0, "convidado rola")
-	# compra com o Ivo, na forja
+	# compra com o Ivo, na forja (espera a cambalhota acabar: em máquina lenta ela seguia depois do teleporte
+	# e levava o convidado para perto do sino, que ganhava da forja)
+	await ate(func(): return p.dash_left <= 0.0, 5.0)
+	p.velocity = Vector3.ZERO
 	p.global_position = main.forge.global_position + Vector3(0, 0.5, 2.0)
 	await wait(0.8)
+	if Vector2(p.global_position.x - main.forge.global_position.x, p.global_position.z - main.forge.global_position.z).length() > 2.6:
+		p.global_position = main.forge.global_position + Vector3(0, 0.5, 2.0)
+		await wait(0.3)
 	p._interagir()
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Ivo"), 30.0), "menu do Ivo chega do anfitrião")
 	check(apertar("Machado de Pedra"), "comprar Machado de Pedra")
@@ -150,7 +160,13 @@ func _run() -> void:
 	pes._t = 0.01
 	check(await ate(func(): return pes.estado == "fisgou", 5.0), "convidado lança a linha e fisga")
 	p._interagir()
-	check(await ate(func(): return int(Game.stock.get("peixe", 0)) + int(Game.stock.get("enguia", 0)) >= 1, 10.0), "peixe do convidado aparece no estoque")
+	check(await ate(func(): return Game.total("peixe") + Game.total("enguia") >= 1, 10.0), "peixe do convidado aparece na mochila dele")
+	# portão: E abre (o anfitrião decide e a foto traz de volta)
+	var g_c = main.get_tree().get_nodes_in_group("portoes")[0]
+	p.global_position = g_c.global_position - g_c.dir * 2.5 + Vector3(0, 0.5, 0)
+	await wait(0.6)
+	p._interagir()
+	check(await ate(func(): return g_c.aberto, 10.0), "convidado abre o portão com E")
 	check(await ate(func(): return p.refeicao == "caldo", 15.0), "banquete do anfitrião chega ao convidado")
 	# pets e montarias: doma um Brasalisco e monta
 	var bra = null
@@ -207,7 +223,9 @@ func _run() -> void:
 	check(await ate(func(): return main.mascotes.tem("arauto") and main.mascotes.nos.has(-1), 10.0), "o convidado ganha o mascote que o anfitrião sorteou")
 	main.lobby.definir_nome("Convidado Teste")
 	check(await ate(func(): return main.player.nome_lobby == "Convidado Teste", 10.0), "o nome do convidado vai ao anfitrião e volta")
-	check(await ate(func(): return main.torres_nivel == 2, 10.0), "o nível das torres chega no convidado")
+	check(await ate(func(): return get_tree().get_nodes_in_group("structures").any(func(s_t): return s_t.kind == "torre" and s_t.nivel_torre == 2), 10.0), "o nível da torre chega no convidado")
+	# o anfitrião pôs 5 de sal na mochila do convidado (parte pode já ter sido gasta em compras dele)
+	check(await ate(func(): return int(Game.mochila(null).get("sal", 0)) >= 1, 10.0), "a mochila do convidado chega na tela dele")
 	check(await ate(func(): return main.ruinas.ruinas["cinzas"]["acesos"][1] and main.ruinas.ruinas["cinzas"]["lumes"][1].get_node("Chama").visible, 10.0), "o lume aceso pelo anfitrião aparece no convidado")
 	check(await ate(func(): return main.missoes.ativo() and main.missoes.texto().contains("/50") and main.missoes.atual["quem"] == "Ivo Malho", 10.0), "o pedido do Quadro chega no convidado")
 	# frio e calor: a Geleira tira vida do convidado (o anfitrião calcula); o Ivo forja o traje
@@ -215,7 +233,7 @@ func _run() -> void:
 	p.global_position = geleira_c + Vector3(10, 0.5, 0)
 	var vida_g: float = p.health
 	check(await ate(func(): return p.health < vida_g, 10.0), "o frio da Geleira tira vida do convidado")
-	check(await ate(func(): return int(Game.stock.get("escama", 0)) >= 2, 10.0), "escamas de geada chegam ao estoque do convidado")
+	check(await ate(func(): return Game.total("escama") >= 2, 10.0), "escamas de geada chegam ao estoque do convidado")
 	p.global_position = main.forge.global_position + Vector3(0, 0.5, 2.0)
 	await wait(1.0)
 	p._interagir()
@@ -240,7 +258,7 @@ func _run() -> void:
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Fenda na Névoa", 10.0), "menu da Fenda chega do anfitrião")
 	check(apertar("Descer"), "descer na Fenda")
 	check(await ate(func(): return main.masmorra.dentro(p.global_position), 10.0), "anfitrião leva o convidado para a caverna")
-	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.kind == "guardiao"), 10.0), "Guardião da Fenda aparece no convidado")
+	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.kind in ["guardiao", "besouro_raiz", "escoria", "escorpiao_sal", "sapo_badalo"]), 10.0), "chefe da Fenda aparece no convidado")
 	await _foto("coop_convidado")
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
 	check(await ate(func(): return not main.masmorra.dentro(p.global_position) and not main.masmorra.aberta(), 10.0), "anoitecer fecha a Fenda e tira o convidado")

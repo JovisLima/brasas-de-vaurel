@@ -19,13 +19,13 @@ const MODELOS := {
 	"torreta": {"nome": "Torreta de Pedra", "custo": {"pedra": 22, "sal": 6, "brasa": 6}, "pecas": [["tripo/vil_torreta", 6.0, 0.0]], "raio": 2.5, "altura": 6.0},
 }
 const MOVEIS := {
-	"cama": {"nome": "Cama", "custo": {"madeira": 6}, "modelo": "natureza/bed", "escala": 4.0, "desc": "você volta a ela quando cai"},
-	"barril": {"nome": "Barril", "custo": {"madeira": 3}, "modelo": "sobrevivencia/barrel", "escala": 4.0, "desc": ""},
-	"caixote": {"nome": "Caixote", "custo": {"madeira": 2}, "modelo": "sobrevivencia/box-large", "escala": 3.5, "desc": ""},
-	"bancada": {"nome": "Bancada com bigorna", "custo": {"pedra": 4}, "modelo": "sobrevivencia/workbench-anvil", "escala": 4.0, "desc": ""},
-	"vaso": {"nome": "Vaso de flores", "custo": {"madeira": 1, "pedra": 1}, "modelo": "natureza/pot_large", "escala": 3.0, "desc": ""},
-	"fogareiro": {"nome": "Fogareiro", "custo": {"pedra": 2, "brasa": 1}, "modelo": "sobrevivencia/campfire-stand", "escala": 4.0, "desc": "esquenta as noites"},
-	"estandarte": {"nome": "Estandarte", "custo": {"madeira": 2, "sal": 1}, "modelo": "castelo/flag-banner-short", "escala": 2.0, "desc": ""},
+	"cama": {"nome": "Cama", "custo": {"madeira": 6}, "modelo": "natureza/bed", "escala": 4.0, "tripo": ["pr_cama", 1.0], "desc": "você volta a ela quando cai"},
+	"barril": {"nome": "Barril", "custo": {"madeira": 3}, "modelo": "sobrevivencia/barrel", "escala": 4.0, "tripo": ["pr_barril", 1.1], "desc": ""},
+	"caixote": {"nome": "Caixote", "custo": {"madeira": 2}, "modelo": "sobrevivencia/box-large", "escala": 3.5, "tripo": ["acp_caixotes", 1.1], "desc": ""},
+	"bancada": {"nome": "Bancada com bigorna", "custo": {"pedra": 4}, "modelo": "sobrevivencia/workbench-anvil", "escala": 4.0, "tripo": ["pr_bancada", 1.2], "desc": ""},
+	"vaso": {"nome": "Vaso de flores", "custo": {"madeira": 1, "pedra": 1}, "modelo": "natureza/pot_large", "escala": 3.0, "tripo": ["pr_vaso", 0.9], "desc": ""},
+	"fogareiro": {"nome": "Fogareiro", "custo": {"pedra": 2, "brasa": 1}, "modelo": "sobrevivencia/campfire-stand", "escala": 4.0, "tripo": ["pr_fogareiro", 1.0], "desc": "esquenta as noites"},
+	"estandarte": {"nome": "Estandarte", "custo": {"madeira": 2, "sal": 1}, "modelo": "castelo/flag-banner-short", "escala": 2.0, "tripo": ["pr_estandarte", 2.2], "desc": ""},
 }
 ## Cada móvel dá +2% de vida máxima ao dono (lar aconchegante), até MAX_MOVEIS móveis.
 const MAX_MOVEIS := 10
@@ -536,7 +536,11 @@ func _montar_casa(pai: Node3D, modelo: String) -> void:
 
 func _montar_movel(pai: Node3D, tipo: String) -> void:
 	var m: Dictionary = MOVEIS[tipo]
-	Modelos.add(pai, m["modelo"], float(m["escala"]))
+	if m.has("tripo"):
+		# móveis do Tripo (peças dos kits): [arquivo, altura em metros]
+		Tripo.peca(pai, m["tripo"][0], float(m["tripo"][1]))
+	else:
+		Modelos.add(pai, m["modelo"], float(m["escala"]))
 	if tipo == "fogareiro":
 		Fx.embers(pai, Vector3(0, 0.6, 0), 0.25, 8)
 		var luz := OmniLight3D.new()

@@ -26,6 +26,8 @@ func _ready() -> void:
 		add_child(fire)
 		Util.sign_label(self, "Forja  (E)", Vector3(0, 3.9, 0))
 		Fx.embers(self, Vector3(-0.2, 1.2, 0), 0.5, 10)
+		# fogo da fornalha
+		Fx.fogo(self, Vector3(-0.2, 0.95, 0.55), 0.75)
 	elif kind == "bau_partida":
 		# Baú da Partida: só existe na preparação, antes do Dia 1
 		shape.size = Vector3(1.7, 1.3, 1.2)
@@ -38,6 +40,19 @@ func _ready() -> void:
 		add_child(luz)
 		Util.sign_label(self, "Baú da Partida  (E)", Vector3(0, 2.2, 0))
 		Fx.embers(self, Vector3(0, 0.8, 0), 0.4, 6)
+	elif kind == "bau_vila":
+		# Baú da Vila: o estoque da partida inteira, em quadradinhos (inventario.gd). No coop é de todos.
+		shape.size = Vector3(1.7, 1.3, 1.2)
+		Util.collider(self, shape, Vector3(0, 0.65, 0))
+		Tripo.objeto(self, "vil_bau_partida", Vector3(1.7, 0, 0))
+		var luz_b := OmniLight3D.new()
+		luz_b.light_color = Color(1.0, 0.8, 0.45)
+		luz_b.omni_range = 3.5
+		luz_b.light_energy = 0.7
+		luz_b.position = Vector3(0, 1.4, 0)
+		add_child(luz_b)
+		Util.sign_label(self, "Baú da Vila  (E)", Vector3(0, 2.2, 0))
+		hit_radius = 1.0
 	elif kind == "espelho":
 		# Espelho d'Água: uma bacia de pedra com água parada, para personalizar o personagem
 		shape.size = Vector3(1.9, 1.0, 1.9)
@@ -51,7 +66,20 @@ func _ready() -> void:
 		collision_layer = 0
 		# alicerce redondo de pedra do Tripo (assets/modelos/tripo/vil_base_torre.glb)
 		Tripo.objeto(self, "vil_base_torre", Vector3(2.4, 0.55, 2.4))
-		Modelos.add(self, "castelo/flag", 1.6, Vector3(0.9, 0.5, 0.0))
+		# canteiro de obra no meio (pedras e estacas): cobre a seta pintada no alicerce, que parecia
+		# um ícone de interface no chão
+		for i in 3:
+			var a := TAU * i / 3.0 + 0.4
+			var pd := Node3D.new()
+			add_child(pd)
+			pd.position = Vector3(cos(a) * 0.45, 0.5, sin(a) * 0.45)
+			Tripo.objeto(pd, "nat_pedrinha", Vector3(0.7, 0.0, 0.0), a * 2.0)
+		for k in 4:
+			var b := TAU * k / 4.0 + 0.78
+			# estaca de madeira com plaquinha (kit do Meshy), levemente torta
+			var estaca := Tripo.peca(self, "kit_estaca_placa", 1.0, Vector3(cos(b) * 0.95, 0.45, sin(b) * 0.95), -b)
+			estaca.rotation.z = 0.12 * cos(b)
+		Tripo.peca(self, "pr_estandarte", 1.4, Vector3(0.95, 0.4, 0.0), PI / 2.0)
 	else:
 		shape.size = Vector3(1.2, 2.4, 1.2)
 		Util.collider(self, shape, Vector3(0, 1.2, 0))
@@ -75,10 +103,10 @@ func set_oficina(n: int) -> void:
 	melhorias = Node3D.new()
 	add_child(melhorias)
 	if n >= 2:
-		# esmeril ao lado da forja (a chaminé já vem no modelo)
-		Modelos.add(melhorias, "sobrevivencia/workbench-grind", 3.0, Vector3(2.4, 0, 0.6), -0.6)
+		# bancada de trabalho ao lado da forja (a chaminé já vem no modelo)
+		Tripo.peca(melhorias, "pr_bancada", 0.9, Vector3(2.4, 0, 0.6), -0.6)
 	if n >= 3:
 		# braseiro de brasa viva
-		Util.mesh(melhorias, Util.cyl(0.45, 0.3, 0.5, 10), Color(0.25, 0.22, 0.2), Vector3(-2.6, 0.25, -0.6))
-		Util.mesh(melhorias, Util.sphere(0.32), Color(1.0, 0.5, 0.15), Vector3(-2.6, 0.55, -0.6), 3.5)
+		Tripo.peca(melhorias, "pr_fogareiro", 0.8, Vector3(-2.6, 0, -0.6), 0.3)
 		Fx.embers(melhorias, Vector3(-2.6, 0.8, -0.6), 0.3, 10)
+		Fx.fogo(melhorias, Vector3(-2.6, 0.7, -0.6), 0.6, true, 5.0)
