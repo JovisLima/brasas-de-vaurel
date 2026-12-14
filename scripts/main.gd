@@ -2443,10 +2443,12 @@ func _open_forge(who, modo: String = "arma") -> void:
 		for id in Game.WEAPONS:
 			var o_a := _opcao_arma(who, id, nivel)
 			o_a["icone"] = "machado" if ["machado", "martelo", "malho", "badalo"].any(func(k): return id.contains(k)) else "espada"
+			_ficha_arma(o_a, who, id, nivel)
 			options.append(o_a)
 		for id in Game.TRAJES:
 			var o_t := _opcao_traje(who, id)
 			o_t["icone"] = Game.TRAJES[id]["material"]
+			_ficha_traje(o_t, who, id)
 			options.append(o_t)
 	else:
 		for id in Game.ARMORS:
@@ -2459,29 +2461,145 @@ func _open_forge(who, modo: String = "arma") -> void:
 			var cor: Color = Equipamento.COR_RARIDADE[rar]
 			var extra: String = "  ·  defesa %d%%" % int(float(a["defesa"]) * 100.0) if float(a["defesa"]) > 0.0 else ""
 			var titulo := _com_raridade(a["nome"], rar)
+			var o_ar: Dictionary
 			if who.armor_id == id:
-				options.append(_opt("%s  (vestindo)" % titulo, false, Callable(), cor, "armadura"))
+				o_ar = _opt("%s  (vestindo)" % titulo, false, Callable(), cor, "armadura")
 			elif int(a.get("oficina", 1)) > nivel:
-				options.append(_opt("%s  ·  precisa do curtume nível %d" % [titulo, int(a["oficina"])], false, Callable(), cor))
+				o_ar = _opt("%s  ·  precisa do curtume nível %d" % [titulo, int(a["oficina"])], false, Callable(), cor, "armadura")
 			else:
 				var label := "%s  ·  vida %d%s  ·  %s" % [titulo, int(a["vida"]), extra, Game.cost_str(a["custo"])]
 				if a.has("habilidade"):
 					label += "\n      " + String(a["habilidade"])
-				options.append(_opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id), cor, "escudo" if String(a["nome"]).to_lower().contains("escudo") else "armadura"))
+				o_ar = _opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id), cor, "escudo" if String(a["nome"]).to_lower().contains("escudo") else "armadura")
+			_ficha_armadura(o_ar, who, id, nivel)
+			options.append(o_ar)
 	var niveis: Array = Game.OFICINAS[dono]
 	if nivel < niveis.size():
 		var prox: Dictionary = niveis[nivel]
 		var falta := colossos_para_oficina(prox)
+		var o_of: Dictionary
 		if falta > 0:
-			options.append(_opt("Melhorar a oficina: %s (nível %d)  ·  depois do %dº colosso\n      %s" % [prox["nome"], nivel + 1, int(prox["colossos"]), prox["desc"]], false, Callable()))
+			o_of = _opt("Melhorar a oficina: %s (nível %d)  ·  depois do %dº colosso\n      %s" % [prox["nome"], nivel + 1, int(prox["colossos"]), prox["desc"]], false, Callable())
 		else:
-			options.append(_opt("Melhorar a oficina: %s (nível %d)  ·  %s\n      %s" % [prox["nome"], nivel + 1, Game.cost_str(prox["custo"]), prox["desc"]], Game.can_pay(prox["custo"]), _melhorar_oficina.bind(who, dono)))
-	options.append(_opt("Fechar", true, Callable()))
+			o_of = _opt("Melhorar a oficina: %s (nível %d)  ·  %s\n      %s" % [prox["nome"], nivel + 1, Game.cost_str(prox["custo"]), prox["desc"]], Game.can_pay(prox["custo"]), _melhorar_oficina.bind(who, dono))
+		o_of["nome"] = "Melhorar: %s" % prox["nome"]
+		o_of["icone"] = "sino"
+		o_of["cor"] = Tema.BRASA_CLARA
+		o_of["estado"] = "nível %d" % (nivel + 1) if falta <= 0 else "após o %dº colosso" % int(prox["colossos"])
+		if falta <= 0:
+			o_of["custo"] = prox["custo"]
+		o_of["ficha"] = {"titulo": "%s (nível %d de %d)" % [prox["nome"], nivel + 1, niveis.size()], "tipo": "Melhoria da oficina de %s" % ("Ivo" if dono == "ivo" else "Nena"),
+			"stats": [["Nível da oficina", nivel + 1, nivel, false, ""]],
+			"texto": [["Libera", String(prox["desc"]).trim_prefix("Libera ").trim_suffix(".")]],
+			"aviso": "Só depois do %dº colosso (falta%s %d)." % [int(prox["colossos"]), "m" if falta > 1 else "", falta] if falta > 0 else ""}
+		options.append(o_of)
+	var o_fechar := _opt("Fechar", true, Callable())
+	o_fechar["nome"] = "Até mais, %s." % ("Ivo" if dono == "ivo" else "Nena")
+	options.append(o_fechar)
 	var oficina := "%s (nível %d de %d)" % [niveis[nivel - 1]["nome"], nivel, niveis.size()]
 	if modo == "arma":
 		menu.open("Ivo Malho, o ferreiro", "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A velha fica guardada comigo.\"\nOficina: %s. Armas que você já teve voltam de graça." % oficina, options)
 	else:
 		menu.open("Nena Couraça, a curtidora", "\"Casca, pedra e sal. Eu costuro o que a névoa não atravessa.\"\nOficina: %s. A nova substitui a antiga." % oficina, options)
+
+
+# ---- fichas das opções nas lojas (tela de conversa: atributos comparados, custo e prévia 3D)
+
+## Como `who` está vestido agora, para a prévia 3D. `troca` muda uma peça (arma, armadura, item...).
+func _visual_de(who, troca: Dictionary = {}) -> Dictionary:
+	var v := {"arma": who.weapon_id, "armadura": who.armor_id, "pele": who.pele, "tinta": tinta_de(who.cor), "pintura": who.pintura, "capa": who.capa}
+	v.merge(troca, true)
+	return v
+
+
+func _ficha_arma(o: Dictionary, who, id: String, nivel: int) -> void:
+	var w: Dictionary = Game.WEAPONS[id]
+	var atual: Dictionary = Game.WEAPONS[who.weapon_id]
+	var rar: String = w.get("raridade", "comum")
+	var na_mao: bool = who.weapon_id == id
+	var cmp = null if na_mao else atual
+	var stats: Array = [
+		["Dano", float(w["dano"]), float(cmp["dano"]) if cmp != null else null, false, ""],
+		["Alcance", float(w["alcance"]), float(cmp["alcance"]) if cmp != null else null, false, " m"],
+		["Intervalo", float(w["recarga"]), float(cmp["recarga"]) if cmp != null else null, true, " s"],
+		["Coleta", float(w["coleta"]), float(cmp["coleta"]) if cmp != null else null, false, ""],
+	]
+	var texto: Array = []
+	if w.has("habilidade"):
+		var h := String(w["habilidade"]).split(" · ", true, 1)
+		texto.append([h[0], h[1] if h.size() > 1 else h[0]])
+	if w.has("especial"):
+		texto.append(["%s · %s" % [Game.tecla("arma_especial"), w["especial"]["nome"]], w["especial"]["desc"]])
+		texto.append(["%s · %s" % [Game.tecla("arma_suprema"), w["suprema"]["nome"]], w["suprema"]["desc"]])
+	var tipo := "Arma %s" % ("comum" if rar == "comum" else Game.NOME_RARIDADE[rar].to_lower())
+	if w.has("tipo"):
+		tipo += "  ·  %s" % ("dano" if w["tipo"] == "dano" else "suporte")
+	var f := {"titulo": w["nome"], "tipo": tipo, "stats": stats, "texto": texto, "visual": _visual_de(who, {"arma": id, "item": "arma"})}
+	o["nome"] = _com_raridade(w["nome"], rar).replace(" [%s]" % Game.NOME_RARIDADE.get(rar, ""), "")
+	if na_mao:
+		o["estado"] = "na mão"
+		f["nota"] = "É a arma que você está usando."
+	elif w.has("chefe") and Game.unlocks.has("arma:" + id) and nivel < 3:
+		o["estado"] = "forja nível 3"
+		f["aviso"] = "Relíquia guardada: o Ivo forja quando a forja chegar ao nível 3."
+	elif Game.unlocks.has("arma:" + id):
+		o["estado"] = "grátis"
+		f["nota"] = "Você já teve esta arma: pegar de volta não custa nada."
+	elif w.has("chefe"):
+		o["estado"] = "relíquia"
+		f["aviso"] = "Relíquia de um colosso: derrube-o para o Ivo poder forjar."
+	elif int(w.get("oficina", 1)) > nivel:
+		o["estado"] = "forja nível %d" % int(w["oficina"])
+		f["aviso"] = "Precisa da forja nível %d." % int(w["oficina"])
+	else:
+		o["custo"] = w["custo"]
+		f["nota"] = "A arma de agora fica guardada com o Ivo e volta de graça."
+	o["ficha"] = f
+
+
+func _ficha_armadura(o: Dictionary, who, id: String, nivel: int) -> void:
+	var a: Dictionary = Game.ARMORS[id]
+	var atual: Dictionary = Game.ARMORS[who.armor_id]
+	var rar: String = a.get("raridade", "comum")
+	var vestindo: bool = who.armor_id == id
+	var stats: Array = [
+		["Vida", float(a["vida"]), null if vestindo else float(atual["vida"]), false, ""],
+		["Defesa", roundf(float(a["defesa"]) * 100.0), null if vestindo else roundf(float(atual["defesa"]) * 100.0), false, "%"],
+	]
+	var texto: Array = []
+	if a.has("habilidade"):
+		texto.append(["Passiva", a["habilidade"]])
+	var f := {"titulo": a["nome"], "tipo": "Armadura %s" % ("comum" if rar == "comum" else Game.NOME_RARIDADE[rar].to_lower()), "stats": stats, "texto": texto,
+		"visual": _visual_de(who, {"armadura": id, "item": "armadura"})}
+	o["nome"] = _com_raridade(a["nome"], rar).replace(" [%s]" % Game.NOME_RARIDADE.get(rar, ""), "")
+	if vestindo:
+		o["estado"] = "vestindo"
+		f["nota"] = "É a armadura que você está usando."
+	elif int(a.get("oficina", 1)) > nivel:
+		o["estado"] = "curtume nível %d" % int(a["oficina"])
+		f["aviso"] = "Precisa do curtume nível %d." % int(a["oficina"])
+	else:
+		o["custo"] = a["custo"]
+		f["nota"] = "A nova substitui a antiga."
+	o["ficha"] = f
+
+
+func _ficha_traje(o: Dictionary, who, id: String) -> void:
+	var t: Dictionary = Game.TRAJES[id]
+	var f := {"titulo": t["nome"], "tipo": "Traje de clima  ·  protege do %s" % t["protege"], "texto": [["Proteção", t["desc"]]],
+		"visual": _visual_de(who, {"item": "traje"})}
+	o["nome"] = t["nome"]
+	if who.traje == id:
+		o["estado"] = "vestindo"
+		f["nota"] = "Escolha para tirar o traje."
+	elif who.trajes.has(id):
+		o["estado"] = "já é seu"
+		f["nota"] = "Escolha para vestir."
+	else:
+		o["custo"] = t["custo"]
+		if int(Game.stock.get(t["material"], 0)) <= 0:
+			f["aviso"] = "Precisa de %s, que cai do %s." % [Game.NOMES_ESTOQUE[t["material"]], t["chefe"]]
+	o["ficha"] = f
 
 
 ## Traje de clima no Ivo: forjar (com o material do colosso), vestir um já feito ou tirar.
@@ -2606,7 +2724,14 @@ func _open_vigias() -> void:
 	var options: Array = []
 	if vigias_nivel < Game.TREINO_VIGIAS.size():
 		var prox: Dictionary = Game.TREINO_VIGIAS[vigias_nivel]
-		options.append(_opt("Treinar: %s (nível %d)  ·  vida %d, dano %d  ·  %s\n      %s" % [prox["nome"], vigias_nivel + 1, int(prox["vida"]), int(prox["dano"]), Game.cost_str(prox["custo"]), prox["desc"]], Game.can_pay(prox["custo"]), _treinar_vigias))
+		var o_v := _opt("Treinar: %s (nível %d)  ·  vida %d, dano %d  ·  %s\n      %s" % [prox["nome"], vigias_nivel + 1, int(prox["vida"]), int(prox["dano"]), Game.cost_str(prox["custo"]), prox["desc"]], Game.can_pay(prox["custo"]), _treinar_vigias, Color.WHITE, "escudo")
+		o_v["nome"] = "Treinar: %s" % prox["nome"]
+		o_v["estado"] = "nível %d" % (vigias_nivel + 1)
+		o_v["custo"] = prox["custo"]
+		o_v["ficha"] = {"titulo": "%s (nível %d de %d)" % [prox["nome"], vigias_nivel + 1, Game.TREINO_VIGIAS.size()], "tipo": "Treino de todos os vigias dos portões",
+			"stats": [["Vida", float(prox["vida"]), float(info["vida"]), false, ""], ["Dano", float(prox["dano"]), float(info["dano"]), false, ""]],
+			"texto": [["Equipamento", prox["desc"]]]}
+		options.append(o_v)
 	else:
 		options.append(_opt("Os vigias já estão no treino máximo", false, Callable()))
 	options.append(_opt("Fechar", true, Callable()))
@@ -2994,7 +3119,7 @@ func _atualizar_placas() -> void:
 	var sempre: bool = bool(Game.settings.get("placas_sempre", false)) or not hud.visible
 	var pos: Vector3 = player.global_position
 	for l in get_tree().get_nodes_in_group("placas"):
-		if camera_palco or (camera_cena and cenas.ativo) or camera_foto:
+		if camera_palco or (camera_cena and cenas.ativo) or camera_foto or (menu.is_open and menu.em_conversa):
 			# tela principal e cenas: sem placas no mundo (os nomes da sala ficam no painel)
 			l.visible = false
 			continue
@@ -3610,6 +3735,8 @@ func _talk_ilda() -> void:
 	else:
 		text = Dialogos.ILDA_EXTRA[rng.randi_range(0, Dialogos.ILDA_EXTRA.size() - 1)]
 	ilda_heard = Game.fragments
+	if not text.begins_with("\""):
+		text = "\"%s\"" % text
 	menu.open("Mestra Ilda Ferroa", text, [_opt("Até mais, Mestra.", true, Callable())])
 
 
@@ -3640,15 +3767,28 @@ func _open_caravan(greet: bool = true) -> void:
 	for t in Dialogos.TRADES:
 		var give: Dictionary = t[0]
 		var get_: Dictionary = t[1]
-		options.append(_opt("Trocar %s por %s" % [Game.cost_str(give), Game.cost_str(get_)], Game.can_pay(give), _trade.bind(give, get_), Color.WHITE, icone_de(get_)))
+		var o_tr := _opt("Trocar %s por %s" % [Game.cost_str(give), Game.cost_str(get_)], Game.can_pay(give), _trade.bind(give, get_), Color.WHITE, icone_de(get_))
+		o_tr["nome"] = "Receber %s" % Game.cost_str(get_)
+		o_tr["custo"] = give
+		o_tr["ficha"] = {"titulo": "Troca com o Tobias", "tipo": "Você entrega o custo e recebe %s." % Game.cost_str(get_)}
+		options.append(o_tr)
 	var c: Array = Dialogos.CONTRACT
 	if not contract_done:
-		options.append(_opt("Contrato: entregar %s e receber %s" % [Game.cost_str(c[0]), Game.cost_str(c[1])], Game.can_pay(c[0]), _trade.bind(c[0], c[1], true), Color(1.0, 0.88, 0.6), "mapa"))
+		var o_ct := _opt("Contrato: entregar %s e receber %s" % [Game.cost_str(c[0]), Game.cost_str(c[1])], Game.can_pay(c[0]), _trade.bind(c[0], c[1], true), Color(1.0, 0.88, 0.6), "mapa")
+		o_ct["nome"] = "Contrato: receber %s" % Game.cost_str(c[1])
+		o_ct["estado"] = "1 por visita"
+		o_ct["custo"] = c[0]
+		o_ct["ficha"] = {"titulo": "Contrato da Caravana", "tipo": "Só um por visita do Tobias.", "texto": [["Recebe", Game.cost_str(c[1])]]}
+		options.append(o_ct)
 	else:
 		options.append(_opt("Contrato desta visita já cumprido", false, Callable()))
 	for i in caravana.ofertas.size():
 		var o: Dictionary = caravana.ofertas[i]
-		options.append(_opt("Raro: %s  ·  %s" % [caravana.nome_oferta(o), Game.cost_str(o["custo"])], Game.can_pay(o["custo"]), caravana.comprar.bind(ator(), i), Equipamento.COR_RARIDADE["raro"]))
+		var o_r := _opt("Raro: %s  ·  %s" % [caravana.nome_oferta(o), Game.cost_str(o["custo"])], Game.can_pay(o["custo"]), caravana.comprar.bind(ator(), i), Equipamento.COR_RARIDADE["raro"])
+		o_r["nome"] = "★ %s" % caravana.nome_oferta(o)
+		o_r["estado"] = "raro"
+		o_r["custo"] = o["custo"]
+		options.append(o_r)
 	options.append(_opt("Até a próxima, Tobias.", true, Callable()))
 	menu.open("Caravana do Sal", text, options)
 
@@ -4285,7 +4425,11 @@ func _menu_para_rede(titulo: String, texto: String, opcoes: Array, fechavel: boo
 	for o in opcoes:
 		var cb: Callable = o.get("action", Callable())
 		acoes.append(cb)
-		dados.append([String(o["label"]), bool(o.get("enabled", true)), o.get("cor", Color.WHITE), cb.is_valid(), String(o.get("icone", ""))])
+		var extra := {}
+		for k in ["nome", "custo", "estado", "ficha"]:
+			if o.has(k):
+				extra[k] = o[k]
+		dados.append([String(o["label"]), bool(o.get("enabled", true)), o.get("cor", Color.WHITE), cb.is_valid(), String(o.get("icone", "")), extra])
 	menus_remotos[peer_rede] = acoes
 	Rede.mostrar_menu.rpc_id(peer_rede, titulo, texto, dados, fechavel)
 
@@ -4303,7 +4447,10 @@ func mostrar_menu_remoto(titulo: String, texto: String, dados: Array, fechavel: 
 		var acao := Callable()
 		if bool(d[3]):
 			acao = func(): Rede.acao.rpc_id(1, "opcao", [i])
-		opcoes.append(_opt(String(d[0]), bool(d[1]), acao, d[2], String(d[4]) if d.size() > 4 else ""))
+		var o_rede := _opt(String(d[0]), bool(d[1]), acao, d[2], String(d[4]) if d.size() > 4 else "")
+		if d.size() > 5:
+			o_rede.merge(d[5], true)
+		opcoes.append(o_rede)
 	hud.visible = true
 	menu.open(titulo, texto, opcoes, fechavel)
 

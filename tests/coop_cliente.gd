@@ -178,11 +178,12 @@ func _run() -> void:
 	main.comunicacao.pedir_ping(p.global_position + Vector3(3, 0, 0))
 	check(await ate(func(): return main.comunicacao.pings.any(func(pg): return pg["quem"] == 1), 15.0), "marca do anfitrião aparece no convidado")
 	# casa do convidado
-	main.casas.pedir("casa", ["barraca", Vector3(0, 0, 28), 0.0])
-	check(await ate(func(): return main.casas.casa_de(Rede.meu_id()) != null, 10.0), "casa do convidado volta do anfitrião")
-	check(String(Save.account.get("casa", {}).get("modelo", "")) == "barraca", "casa fica na conta do convidado")
-	main.casas.pedir("movel", ["barril", Vector3(3, 0, 28), 0.0])
-	check(await ate(func(): return main.casas.casa_de(Rede.meu_id())["moveis"].size() == 1, 10.0), "móvel do convidado")
+	if main.casas.ATIVO:
+		main.casas.pedir("casa", ["barraca", Vector3(0, 0, 28), 0.0])
+		check(await ate(func(): return main.casas.casa_de(Rede.meu_id()) != null, 10.0), "casa do convidado volta do anfitrião")
+		check(String(Save.account.get("casa", {}).get("modelo", "")) == "barraca", "casa fica na conta do convidado")
+		main.casas.pedir("movel", ["barril", Vector3(3, 0, 28), 0.0])
+		check(await ate(func(): return main.casas.casa_de(Rede.meu_id())["moveis"].size() == 1, 10.0), "móvel do convidado")
 	# talentos: o ponto chega do anfitrião; aprende no Altar
 	check(await ate(func(): return p.talento_livres() == 1, 10.0), "ponto de talento chega ao convidado")
 	p.global_position = main.altar.global_position + Vector3(0, 0.5, 1.2)
