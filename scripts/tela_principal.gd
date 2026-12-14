@@ -12,6 +12,7 @@ const Util = preload("res://scripts/util.gd")
 const PALCO := Vector3(0, 0, 8.5)
 const LADOS := [Vector3(-1.9, 0, 0.6), Vector3(1.9, 0, 0.6), Vector3(-3.6, 0, 1.5), Vector3(3.6, 0, 1.5), Vector3(0, 0, -1.6)]
 
+var _codigo_label: Label
 var main
 ## A tela está valendo (antes de começar uma temporada). Some enquanto um menu está aberto.
 var ativo := false
@@ -170,6 +171,12 @@ func _montar_modos() -> void:
 	var primeiro: Button = null
 	if Rede.host():
 		_rotulo("SALA ABERTA")
+		_codigo_label = Label.new()
+		_codigo_label.text = Rede.texto_codigos()
+		_codigo_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_codigo_label.custom_minimum_size = Vector2(300, 0)
+		_codigo_label.add_theme_font_size_override("font_size", 15)
+		modos.add_child(_codigo_label)
 		primeiro = _botao("Começar temporada com a sala", _sair_e.bind(main._new_season), true)
 		_botao("Começar o Desafio da Semana", _sair_e.bind(main._comecar_desafio))
 		_botao("Fechar a sala", func():
@@ -181,7 +188,10 @@ func _montar_modos() -> void:
 			var data = Save.load_season()
 			if data is Dictionary:
 				var of_name: String = Game.OFICIOS.get(data.get("oficio", ""), {"nome": "?"})["nome"]
-				primeiro = _botao("Continuar (dia %d, %s)" % [int(data.get("dia", 1)), of_name], _sair_e.bind(main._apply_save.bind(data)), true)
+				var quando := ""
+				if bool(data.get("meio", false)):
+					quando = ", noite" if bool(data.get("noite", false)) else ", de onde parou"
+				primeiro = _botao("Continuar (dia %d%s, %s)" % [int(data.get("dia", 1)), quando, of_name], _sair_e.bind(main._apply_save.bind(data)), true)
 		var nova := _botao("Nova temporada", _sair_e.bind(main._new_season), primeiro == null)
 		if primeiro == null:
 			primeiro = nova
@@ -219,7 +229,16 @@ func _hospedar() -> void:
 	if err != OK:
 		_menu(func(): main.menu.open("Não deu para hospedar", "A porta %d já está em uso ou foi bloqueada (erro %d)." % [Rede.PORTA, err], [main._opt("Voltar", true, main._open_title)], false))
 		return
+	Rede.abrir_porta()
+	if not Rede.codigos_prontos.is_connected(_codigos_prontos):
+		Rede.codigos_prontos.connect(_codigos_prontos)
 	mostrar()
+
+
+## O roteador respondeu: mostra o código da internet na sala aberta.
+func _codigos_prontos() -> void:
+	if is_instance_valid(_codigo_label):
+		_codigo_label.text = Rede.texto_codigos()
 
 
 func _sair_e(acao: Callable) -> void:

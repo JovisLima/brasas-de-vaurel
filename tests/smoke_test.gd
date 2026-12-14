@@ -56,6 +56,21 @@ func _run() -> void:
 	var p = main.player
 	check(Fx.sounds.size() >= 14, "sons sintetizados")
 	var tela_p = main.tela_principal
+	var CS = Rede.CodigoSala
+	var cod_casa: String = CS.codificar("192.168.0.12")
+	check(cod_casa.length() == 9 and cod_casa[4] == "-" and CS.decodificar(cod_casa) == "192.168.0.12" and CS.decodificar(cod_casa.to_lower().replace("-", " ")) == "192.168.0.12", "código da sala ida e volta (%s)" % cod_casa)
+	var recusados := 0
+	var variantes := 0
+	for pos_c in [0, 1, 2, 3, 5, 6, 7, 8]:
+		for ch in CS.ALFABETO:
+			if ch == cod_casa[pos_c]:
+				continue
+			variantes += 1
+			if CS.decodificar(cod_casa.substr(0, pos_c) + ch + cod_casa.substr(pos_c + 1)) == "":
+				recusados += 1
+	check(recusados >= variantes - 2, "letra errada no código é recusada (%d de %d)" % [recusados, variantes])
+	check(Rede.endereco_de(CS.codificar("187.12.34.56").to_lower()) == "187.12.34.56" and Rede.endereco_de("10.0.0.5") == "10.0.0.5" and Rede.endereco_de("oi") == "", "entrar aceita código ou IP")
+	check(CS.privado("100.70.1.2") and CS.privado("192.168.1.1") and not CS.privado("187.12.34.56"), "reconhece IP de casa e CGNAT")
 	check(tela_p.ativo and tela_p.visible and main.camera_palco and not main.hud.visible, "tela principal abre no início, com a câmera no personagem")
 	check(Util_dist(p.global_position, tela_p.PALCO) < 1.0, "personagem posa no centro da tela principal")
 	check(tela_p.modos.get_child_count() >= 7, "tela principal mostra os modos de jogo")
@@ -1708,6 +1723,51 @@ func _run() -> void:
 	main._start_night()
 	await wait(0.1)
 	check(main.day == 23 and main.is_night and is_instance_valid(main.colossus) and main.colossus.kind == "carapacu", "noite 23 traz um colosso do rodízio")
+	# salvar no meio da noite e continuar de onde parou
+	main._make_enemy("enfumado", Vector3(5, 0.3, 40))
+	p.global_position = Vector3(7, 1, 9)
+	main.phase_left = 42.0
+	var vida_meio: float = main.colossus.health * 0.6
+	main.colossus.health = vida_meio
+	var contar_meio := func() -> int:
+		return get_tree().get_nodes_in_group("enemies").filter(func(e): return is_instance_valid(e) and not e.is_queued_for_deletion() and e != main.colossus and not e.is_guard and e.kind != "boneco" and not main.masmorra.dentro(e.global_position)).size()
+	var n_meio: int = contar_meio.call()
+	check(main._salvar_meio_se_der(), "salva no meio da noite")
+	var meio = Save.load_season()
+	check(meio is Dictionary and bool(meio.get("meio", false)) and meio["inimigos"].size() == n_meio and not meio["colosso"].is_empty(), "salvamento do meio guarda inimigos e colosso")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.is_guard:
+			e.queue_free()
+	main.colossus = null
+	await wait(0.1)
+	p.global_position = Vector3(0, 1, 0)
+	main.phase_left = 10.0
+	main.is_night = false
+	main._aplicar_meio(meio)
+	check(main.is_night and absf(main.phase_left - 42.0) < 0.5 and Util_dist(p.global_position, Vector3(7, 0, 9)) < 0.5, "continuar volta à mesma hora da noite e ao mesmo lugar")
+	check(is_instance_valid(main.colossus) and main.colossus.kind == "carapacu" and absf(main.colossus.health - vida_meio) < 1.0, "colosso volta com a vida que tinha")
+	check(contar_meio.call() == n_meio, "Enfumados vivos voltam (%d)" % n_meio)
+	check(var_to_str(main.missoes.foto()) == String(meio["missao"]), "pedido do dia volta igual (com posições)")
+	# cenas de abertura e final
+	check(not main.cenas.deve_tocar(), "cenas pulam sozinhas nas cenas de teste")
+	main.cenas.forcar = true
+	var fim_cena := [false]
+	var cam_antes: Vector3 = main.camera.global_position
+	main.cenas.tocar("abertura", func(): fim_cena[0] = true)
+	check(main.cenas.ativo and main.camera_cena and not main.hud.visible and main.cenas._tomadas.size() == 4, "abertura começa com a câmera e sem HUD")
+	await wait(0.6)
+	check(main.camera.global_position.distance_to(cam_antes) > 5.0 and not fim_cena[0], "câmera da abertura passeia pela vila")
+	var ev_pular := InputEventAction.new()
+	ev_pular.action = "pause"
+	ev_pular.pressed = true
+	Input.parse_input_event(ev_pular)
+	await wait(0.2)
+	check(not main.cenas.ativo and not main.camera_cena and main.hud.visible and fim_cena[0] and not main.menu.is_open, "Esc pula a cena sem abrir a pausa")
+	main.cenas.tocar("final")
+	check(main.cenas._tomadas.size() == 3 and main.cenas._legenda.text.contains("Silêncio"), "cena final")
+	await wait(1.0)
+	main.cenas.pular()
+	main.cenas.forcar = false
 	var mem_sf := int(Save.account["memorias"])
 	var col_sf = main.colossus
 	col_sf.health = 0.0

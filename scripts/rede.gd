@@ -1,4 +1,6 @@
-## Coop online (até 6 jogadores) por conexão direta (ENet): um jogador hospeda e os outros entram pelo IP.
+## Coop online (até 6 jogadores) por conexão direta (ENet): um jogador hospeda e os outros entram pelo
+## código da sala (o IP do anfitrião em 8 letras, ver codigo_sala.gd) ou pelo IP. Ao hospedar, o jogo
+## tenta abrir a porta no roteador sozinho (UPnP), para o código funcionar pela internet sem configurar nada.
 ## O anfitrião roda o mundo inteiro (Enfumados, colossos, dia e noite, estoque, construções);
 ## cada convidado anda com o próprio personagem e pede ao anfitrião as ações (golpes, compras, construções).
 ## Todas as chamadas de rede passam por este nó (/root/Rede), que repassa ao main.
@@ -10,7 +12,11 @@ const MAX_CONVIDADOS := 5
 const FOTOS_POR_SEG := 15.0
 const FOTOS_LENTAS_POR_SEG := 2.0
 
+const CodigoSala = preload("res://scripts/codigo_sala.gd")
+
 signal entrou_no_mundo
+## O roteador respondeu (ou não) ao pedido de abrir a porta; os códigos estão prontos.
+signal codigos_prontos
 signal falhou(motivo: String)
 
 var modo := "solo"  # solo, host, cliente
@@ -23,6 +29,13 @@ var foto_inicial: Dictionary = {}
 var aparencias := {}
 var _tempo := 0.0
 var _tempo_lento := 0.0
+## Abertura da porta no roteador: "" (nada), "procurando", "ok", "falhou" ou "cgnat".
+var upnp_estado := ""
+var codigo_internet := ""
+var codigo_rede := ""
+var ip_internet := ""
+var _upnp: UPNP
+var _thread: Thread
 
 
 func _ready() -> void:
@@ -71,6 +84,7 @@ func entrar(ip: String, porta: int = PORTA) -> Error:
 
 
 func sair() -> void:
+	fechar_porta()
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -78,6 +92,107 @@ func sair() -> void:
 	semente = 0
 	foto_inicial = {}
 	aparencias = {}
+
+
+# ---------------------------------------------------------------- código da sala e porta no roteador
+
+## O IP desta máquina na rede de casa (prefere 192.168, depois 10 e 172).
+func ip_local() -> String:
+	var melhor := ""
+	var nota := 99
+	for ip in IP.get_local_addresses():
+		if ip.count(".") != 3 or ip.begins_with("127.") or ip.begins_with("169.254"):
+			continue
+		var n := 0 if ip.begins_with("192.168.") else (1 if ip.begins_with("10.") else (2 if ip.begins_with("172.") else 3))
+		if n < nota:
+			nota = n
+			melhor = ip
+	return melhor
+
+
+## Começa a abrir a porta no roteador (em segundo plano, leva 1 a 3 s) e monta os códigos.
+func abrir_porta() -> void:
+	codigo_rede = CodigoSala.codificar(ip_local())
+	if upnp_estado == "procurando" or upnp_estado == "ok":
+		return
+	upnp_estado = "procurando"
+	codigo_internet = ""
+	_thread = Thread.new()
+	_thread.start(_trabalho_upnp.bind(PORTA))
+
+
+func _trabalho_upnp(porta: int) -> void:
+	var u := UPNP.new()
+	var externo := ""
+	var aberto := false
+	if u.discover(2000, 2, "InternetGatewayDevice") == UPNP.UPNP_RESULT_SUCCESS and u.get_gateway() != null and u.get_gateway().is_valid_gateway():
+		aberto = u.add_port_mapping(porta, porta, "Brasas de Vaurel", "UDP", 0) == UPNP.UPNP_RESULT_SUCCESS
+		externo = u.query_external_address()
+	_fim_upnp.call_deferred(u if aberto else null, externo)
+
+
+func _fim_upnp(u: UPNP, externo: String) -> void:
+	if _thread != null:
+		_thread.wait_to_finish()
+		_thread = null
+	if upnp_estado != "procurando":
+		# a sala já fechou enquanto o roteador respondia
+		if u != null:
+			u.delete_port_mapping(PORTA, "UDP")
+		return
+	_upnp = u
+	ip_internet = externo
+	if u != null and externo != "" and not CodigoSala.privado(externo):
+		upnp_estado = "ok"
+		codigo_internet = CodigoSala.codificar(externo)
+	elif externo != "" and CodigoSala.privado(externo):
+		upnp_estado = "cgnat"
+	else:
+		upnp_estado = "falhou"
+	codigos_prontos.emit()
+
+
+func fechar_porta() -> void:
+	if _upnp != null:
+		_upnp.delete_port_mapping(PORTA, "UDP")
+		_upnp = null
+	upnp_estado = ""
+	codigo_internet = ""
+
+
+func _exit_tree() -> void:
+	if _thread != null:
+		_thread.wait_to_finish()
+		_thread = null
+	fechar_porta()
+
+
+## O que o anfitrião mostra para os amigos entrarem.
+func texto_codigos() -> String:
+	var linhas: PackedStringArray = []
+	match upnp_estado:
+		"ok":
+			linhas.append("Código da sala: %s  (pela internet)" % codigo_internet)
+		"procurando":
+			linhas.append("Abrindo a porta no roteador para o código da internet...")
+		"cgnat":
+			linhas.append("Pela internet: sua operadora divide o IP com outras casas (CGNAT), então o código da internet não funciona. Use uma rede virtual grátis de jogos em LAN e passe o IP dela.")
+		"falhou":
+			linhas.append("Pela internet: o roteador não abriu a porta sozinho (UPnP desligado). Libere a porta %d UDP no roteador ou use uma rede virtual grátis de jogos em LAN." % PORTA)
+	if codigo_rede != "":
+		linhas.append("Na mesma casa (Wi-Fi ou cabo): %s" % codigo_rede)
+	return "\n".join(linhas)
+
+
+## Um código ou um IP digitado → o IP para conectar ("" se não der para entender).
+func endereco_de(texto: String) -> String:
+	var t := texto.strip_edges()
+	var ip := CodigoSala.decodificar(t)
+	if ip != "":
+		return ip
+	if t.is_valid_ip_address() or (t.count(".") >= 1 and not t.contains(" ")):
+		return t
+	return ""
 
 
 func convidados() -> PackedInt32Array:
