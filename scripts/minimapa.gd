@@ -39,12 +39,19 @@ func _draw() -> void:
 		var cor := Color(0.45, 0.6, 0.4, 0.85)
 		if main.ninho_atual >= 0 and pl["nome"] == main.NINHOS[main.ninho_atual]["nome"] and is_instance_valid(main.colossus):
 			cor = Color(0.75, 0.35, 0.3, 0.9)
+		elif main.na_nevoa(pl["centro"]):
+			cor = Color(0.55, 0.56, 0.6, 0.6)
 		draw_circle(_p(pl["centro"]), float(pl["raio"]) * esc, cor)
+	# Névoa que Sobe: o que fica além do círculo foi engolido
+	if main.raio_nevoa < main.NEVOA_INICIO:
+		draw_arc(_p(Vector3.ZERO), main.raio_nevoa * esc, 0.0, TAU, 64, Color(0.85, 0.88, 0.95, 0.9), 2.0)
 	draw_circle(_p(Vector3.ZERO), 3.5, Color(1.0, 0.8, 0.3))
 	if is_instance_valid(main.colossus):
 		var b: Vector2 = _p(main.colossus.global_position)
 		draw_circle(b, 6.0, Color(1.0, 0.25, 0.15))
 		draw_arc(b, 8.5, 0.0, TAU, 20, Color(1.0, 0.5, 0.3), 1.5)
+	if main.tobias.visible:
+		draw_circle(_p(main.tobias.global_position), 4.5, Color(0.95, 0.85, 0.4))
 	for id in main.remotos:
 		var o = main.remotos[id]
 		if is_instance_valid(o):

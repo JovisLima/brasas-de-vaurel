@@ -2,6 +2,8 @@
 ## godot --path . --rendering-driver opengl3 res://tests/screenshot.tscn -- <pasta de saída>
 extends Node
 
+const Util = preload("res://scripts/util.gd")
+
 var main
 
 
@@ -96,4 +98,11 @@ func _run() -> void:
 		b.queue_free()
 		for anc in get_tree().get_nodes_in_group("anchors"):
 			anc.queue_free()
+	# Névoa que Sobe: uma chapada de fora pela metade engolida
+	main.is_night = false
+	var fora: Dictionary = main.plateaus[1]
+	main.avancar_nevoa(Util.flat_dist(fora["centro"], Vector3.ZERO) + 6.0)
+	main.player.global_position = fora["centro"] + Vector3(0, 1, 0)
+	await get_tree().create_timer(4.0).timeout
+	await _shot(out_dir, "7_nevoa")
 	get_tree().quit()
