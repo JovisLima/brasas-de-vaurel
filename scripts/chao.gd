@@ -12,17 +12,25 @@ const METROS := 11.0
 
 static var _material: ShaderMaterial
 static var _trilha: StandardMaterial3D
+static var _agua: ShaderMaterial
+static var _paredao: StandardMaterial3D
+static var _mar: ShaderMaterial
 
 
 ## Pesos das 8 camadas num ponto: os mesmos vizinhos e a mesma suavidade da cor do chão.
-static func pesos(main, p: Vector3) -> PackedFloat32Array:
+## `celula` (opcional) é o índice na grade do relevo, para usar o que ele já calculou.
+static func pesos(main, p: Vector3, celula: int = -1) -> PackedFloat32Array:
 	var w := PackedFloat32Array()
 	w.resize(8)
 	var dists: Array = []
+	var rv = main.relevo
+	if celula >= 0 and rv != null and rv.cache_passo > 0:
+		for i in rv.cache_passo:
+			dists.append(rv.cache_dists[celula * rv.cache_passo + i])
+	else:
+		dists = main.dists_biomas(p)
 	var dmin := INF
-	for i in range(1, main.plateaus.size()):
-		var d: float = Util.flat_dist(p, main.plateaus[i]["centro"])
-		dists.append(d)
+	for d in dists:
 		dmin = minf(dmin, d)
 	var total := 0.0
 	for i in dists.size():
@@ -38,6 +46,13 @@ static func pesos(main, p: Vector3) -> PackedFloat32Array:
 	for i in 8:
 		w[i] *= 1.0 - vila
 	w[0] += vila
+	# fundo do mar: areia de sal, igual em todo o mar (sem divisa de bioma debaixo d'água)
+	if main.relevo != null and main.relevo.pronto:
+		var fundo := smoothstep(0.3, 1.0, main.relevo.cache_mar[celula] if celula >= 0 else main.relevo.mar(p))
+		if fundo > 0.0:
+			for i in 8:
+				w[i] *= 1.0 - fundo
+			w[3] += fundo
 	return w
 
 
@@ -71,8 +86,44 @@ static func material_trilha() -> StandardMaterial3D:
 	_trilha.uv1_world_triplanar = true
 	_trilha.uv1_scale = Vector3.ONE / 7.0
 	_trilha.roughness = 0.95
+	_trilha.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_trilha.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return _trilha
+
+
+## Água dos lagos e riachos: ondinhas que andam, brilho do céu e espuma na beira (agua.gdshader).
+static func material_agua() -> ShaderMaterial:
+	if _agua != null:
+		return _agua
+	_agua = ShaderMaterial.new()
+	_agua.shader = load("res://scripts/agua.gdshader")
+	return _agua
+
+
+## Água do mar: o mesmo shader dos lagos, mais funda e escura.
+static func material_mar() -> ShaderMaterial:
+	if _mar != null:
+		return _mar
+	_mar = ShaderMaterial.new()
+	_mar.shader = load("res://scripts/agua.gdshader")
+	_mar.set_shader_parameter("fundo", Color(0.08, 0.2, 0.32))
+	_mar.set_shader_parameter("raso", Color(0.2, 0.42, 0.5))
+	return _mar
+
+
+## Paredão de rocha da beira do mapa (desce até o mar de névoa).
+static func material_paredao() -> StandardMaterial3D:
+	if _paredao != null:
+		return _paredao
+	_paredao = StandardMaterial3D.new()
+	_paredao.albedo_texture = _textura("res://assets/texturas/chao/pedreira.jpg")
+	_paredao.albedo_color = Color(0.78, 0.68, 0.6)
+	_paredao.uv1_triplanar = true
+	_paredao.uv1_world_triplanar = true
+	_paredao.uv1_scale = Vector3.ONE / 14.0
+	_paredao.roughness = 1.0
+	_paredao.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _paredao
 
 
 ## Textura com mipmaps (o import padrão não gera), para não chiar de longe.

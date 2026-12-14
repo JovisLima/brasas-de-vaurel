@@ -350,6 +350,13 @@ func som(nome: String, volume: float) -> void:
 	Fx.play(nome, volume)
 
 
+## Coisa caindo do céu (pedregulho do Eco-de-Pedra, Chuva de Brasas) e cristais: só o visual.
+@rpc("authority", "reliable")
+func efeito(tipo: String, pos: Vector3, args: Array) -> void:
+	if main != null and is_instance_valid(main) and main.impactos != null:
+		main.impactos.efeito_local(tipo, pos, args)
+
+
 ## Efeito visual de golpe/cura que só o anfitrião calcula (texto flutuante).
 @rpc("authority", "unreliable")
 func texto_flutuante(pos: Vector3, texto: String, cor: Color) -> void:

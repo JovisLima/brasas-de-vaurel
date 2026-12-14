@@ -262,7 +262,7 @@ func _aplicar_visual() -> void:
 		n.process_mode = Node.PROCESS_MODE_INHERIT if n.visible else Node.PROCESS_MODE_DISABLED
 		n.collision_layer = 1 if n.visible else 0
 		if perdido_aqui:
-			n.global_position = perdido_pos
+			n.global_position = perdido_pos + Vector3(0, main.altura(perdido_pos), 0)
 			n.rotation.y = 0.0
 			n.placa.text = "Socorro!  %s  (E)" % PESSOAS[id]["nome"]
 			n.placa.modulate = Color(1.0, 0.75, 0.55)
