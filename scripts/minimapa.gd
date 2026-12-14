@@ -58,6 +58,10 @@ func _draw() -> void:
 			draw_circle(_p(b.global_position), 2.5, Color(0.65, 0.95, 0.6, 0.9))
 		elif b.dono == Rede.meu_id():
 			draw_circle(_p(b.global_position), 3.0, Color(1.0, 0.6, 0.25))
+	if main.masmorra.aberta():
+		var fp: Vector2 = _p(main.masmorra.entrada_pos)
+		draw_circle(fp, 4.5, Color(0.7, 0.45, 1.0))
+		draw_arc(fp, 7.0, 0.0, TAU, 16, Color(0.85, 0.7, 1.0), 1.5)
 	if main.tobias.visible:
 		draw_circle(_p(main.tobias.global_position), 4.5, Color(0.95, 0.85, 0.4))
 	for id in main.remotos:

@@ -124,6 +124,16 @@ func _run() -> void:
 	await wait(0.8)
 	p._construir("muro", p.global_position + Vector3(0, 0, 2.5))
 	check(await ate(func(): return not main.estruturas_rede.is_empty(), 10.0), "muro construído aparece no convidado")
+	# pesca: o convidado pesca na beira da vila; o anfitrião cozinha um banquete
+	var pes = main.pesca
+	p.global_position = pes.pontos[0].global_position + Vector3(0, 0.5, 0)
+	await wait(0.5)
+	p._interagir()
+	pes._t = 0.01
+	check(await ate(func(): return pes.estado == "fisgou", 5.0), "convidado lança a linha e fisga")
+	p._interagir()
+	check(await ate(func(): return int(Game.stock.get("peixe", 0)) + int(Game.stock.get("enguia", 0)) >= 1, 10.0), "peixe do convidado aparece no estoque")
+	check(await ate(func(): return p.refeicao == "caldo", 15.0), "banquete do anfitrião chega ao convidado")
 	# pets e montarias: doma um Brasalisco e monta
 	var bra = null
 	for id in main.montarias.rede:
@@ -143,11 +153,22 @@ func _run() -> void:
 		main.menu.close()
 		p._pedir_montaria("montar")
 		check(await ate(func(): return p.montado, 10.0), "convidado monta (F)")
+	# masmorra: desce na Fenda que o anfitrião abriu
+	check(await ate(func(): return main.masmorra.aberta() and main.masmorra.entrada.visible, 15.0), "Fenda na Névoa aparece no convidado")
+	p.global_position = main.masmorra.entrada_pos + Vector3(0, 0.5, 0)
+	await wait(1.0)
+	p._interagir()
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Fenda na Névoa", 10.0), "menu da Fenda chega do anfitrião")
+	check(apertar("Descer"), "descer na Fenda")
+	check(await ate(func(): return main.masmorra.dentro(p.global_position), 10.0), "anfitrião leva o convidado para a caverna")
+	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.kind == "guardiao"), 10.0), "Guardião da Fenda aparece no convidado")
 	await _foto("coop_convidado")
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
+	check(await ate(func(): return not main.masmorra.dentro(p.global_position) and not main.masmorra.aberta(), 10.0), "anoitecer fecha a Fenda e tira o convidado")
 	check(await ate(func(): return main.evento == "calmaria", 10.0), "evento aleatório chega do anfitrião")
 	check(await ate(func(): return is_equal_approx(main.raio_nevoa, 180.0), 10.0), "névoa que sobe chega ao convidado")
 	check(await ate(func(): return main.dificuldade == "sino_rachado", 10.0), "dificuldade chega ao convidado")
+	check(await ate(func(): return main.desafio.ativo and main.desafio.semana == "2026-S49" and main.desafio.regras == main.DesafioScript.regras_de("2026-S49"), 10.0), "Desafio da Semana do anfitrião chega ao convidado")
 	check(await ate(func(): return main.caravana.a_caminho() and main.tobias.visible and Vector2(main.tobias.global_position.x, main.tobias.global_position.z).length() > 60.0, 10.0), "escolta da Caravana aparece no convidado")
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Bênção do Sino", 15.0), "votação de bênção chega ao convidado")
 	var botoes: Array = main.menu.list.get_children().filter(func(b): return b is Button)
