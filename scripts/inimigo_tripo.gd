@@ -141,6 +141,14 @@ var _tw: Tween
 ## Colosso: luz da brasa nas costas (ponto fraco) e o quanto ela pulsa na fase 2.
 var _luz: OmniLight3D
 var _furia := 0.0
+## Modelo com esqueleto e animações feitas no Blender (tools/blender): quando o .glb traz um
+## AnimationPlayer com "andar", o movimento vem das animações e o shader só pinta (rig = true).
+var _ap: AnimationPlayer
+## Ação longa tocando (atacar, dano, especiais): quando acaba, volta a andar ou ficar parado.
+var _acao_rig := ""
+## Fração do "atacar" em que o golpe acerta (GOLPE em tools/blender/anim_criaturas.py).
+const GOLPE_RIG := 0.55
+const MISTURA := 0.18
 
 
 static func tem(k: String) -> bool:
@@ -170,8 +178,18 @@ func _montar() -> void:
 	m.scale = Vector3.ONE * (altura / float(_d["alt_arq"]))
 	_corpo.add_child(m)
 	malha = _achar_malha(m)
+	_ap = _achar_ap(m)
+	if _ap != null and not _ap.has_animation("andar"):
+		_ap = null
+	if _ap != null:
+		for nome in ["parado", "andar"]:
+			if _ap.has_animation(nome):
+				_ap.get_animation(nome).loop_mode = Animation.LOOP_LINEAR
+		_ap.animation_finished.connect(_fim_acao)
+		_ap.play("parado" if _ap.has_animation("parado") else "andar")
+		_ap.seek(randf() * _ap.current_animation_length, true)
 	if malha != null:
-		malha.material_override = _material_para(malha, kind, _d)
+		malha.material_override = _material_para(malha, kind, _d, _ap != null)
 		malha.set_instance_shader_parameter("fase", _fase)
 		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		# o preparo do golpe (Combate.brilho_preparo) acende pelo parâmetro "preparo" do shader
@@ -206,6 +224,16 @@ func _montar() -> void:
 			_corpo.add_child(bola)
 
 
+static func _achar_ap(n: Node) -> AnimationPlayer:
+	if n is AnimationPlayer:
+		return n
+	for c in n.get_children():
+		var r := _achar_ap(c)
+		if r != null:
+			return r
+	return null
+
+
 static func _achar_malha(n: Node) -> MeshInstance3D:
 	if n is MeshInstance3D:
 		return n
@@ -217,11 +245,12 @@ static func _achar_malha(n: Node) -> MeshInstance3D:
 
 
 ## Um material por tipo (o que muda de um para outro do mesmo tipo vai nos parâmetros de instância).
-static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary) -> ShaderMaterial:
+static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary, rig: bool = false) -> ShaderMaterial:
 	if _materiais.has(k):
 		return _materiais[k]
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
+	mat.set_shader_parameter("rig", rig)
 	var base := mi.get_active_material(0) as StandardMaterial3D
 	if base != null:
 		mat.set_shader_parameter("textura", base.albedo_texture)
@@ -303,6 +332,16 @@ func _process(delta: float) -> void:
 	var ritmo: float = float(_d.get("ritmo", 5.0))
 	var g := maxf(_golpe, 0.0)
 	var recua := maxf(-_golpe, 0.0)
+	if _ap != null:
+		# com esqueleto o corpo todo vem da animação; aqui só o tranco ao apanhar e a brasa
+		_corpo.position = Vector3(0, 0, _tranco * altura)
+		if int(_d["modo"]) == 3:
+			_corpo.position.y = altura * float(_d.get("voa", 0.07))  # flutua; o balanço vem da animação
+		if _luz != null:
+			_luz.light_energy = 1.6 + _furia * (2.0 + 1.0 * sin(_t * 5.0)) + sin(_t * 2.3) * 0.25
+		if malha != null:
+			malha.set_instance_shader_parameter("golpe", _golpe)
+		return
 	match int(_d["modo"]):
 		0:
 			# bípede: sobe e desce a cada passo e ginga de um lado para o outro
@@ -374,6 +413,9 @@ func estado(furia: float, rachada: float) -> void:
 
 ## Estados vindos de Modelos.tocar_monstro(): andar, parado, atacar, dano.
 func acao(nome: String) -> void:
+	if _ap != null:
+		_acao_animada(nome)
+		return
 	match nome:
 		"andar":
 			_andar_alvo = 1.0
@@ -393,3 +435,78 @@ func acao(nome: String) -> void:
 			var tw := create_tween()
 			tw.tween_property(self, "_tranco", 0.1, 0.06)
 			tw.tween_property(self, "_tranco", 0.0, 0.18)
+
+
+## Tem esqueleto e animações do Blender?
+func animado() -> bool:
+	return _ap != null
+
+
+## Com esqueleto: andar e parado são laços; atacar, dano e as especiais tocam uma vez e voltam.
+func _acao_animada(nome: String) -> void:
+	match nome:
+		"andar", "parado":
+			_andar_alvo = 1.0 if nome == "andar" else 0.0
+			if _acao_rig != "":
+				return  # termina o golpe antes de voltar a andar
+			var alvo := nome if _ap.has_animation(nome) else "andar"
+			if _ap.current_animation != alvo:
+				_ap.play(alvo, MISTURA * 2.0, _vel_laco(alvo))
+		"atacar":
+			# o golpe da animação cai no fim do preparo do jogo (windup), seja ele curto ou longo
+			var a := _ap.get_animation("atacar") if _ap.has_animation("atacar") else null
+			if a == null:
+				return
+			var vel := clampf(a.length * GOLPE_RIG / maxf(0.15, preparo), 0.6, 2.5)
+			_tocar_uma("atacar", vel)
+		"dano":
+			var tw := create_tween()
+			tw.tween_property(self, "_tranco", 0.06, 0.06)
+			tw.tween_property(self, "_tranco", 0.0, 0.18)
+			# não corta o golpe nem uma especial no meio
+			if _acao_rig == "" and _ap.has_animation("dano"):
+				_tocar_uma("dano", 1.0)
+		_:
+			especial(nome)
+
+
+## Especiais dos colossos (rugido, arremessar, badalar, invocar...). Devolve false se não tiver.
+func especial(nome: String, duracao: float = 0.0) -> bool:
+	if _ap == null or not _ap.has_animation(nome):
+		return false
+	var vel := 1.0
+	if duracao > 0.0:
+		vel = clampf(_ap.get_animation(nome).length / duracao, 0.4, 3.0)
+	_tocar_uma(nome, vel)
+	return true
+
+
+func _tocar_uma(nome: String, vel: float) -> void:
+	_acao_rig = nome
+	_ap.play(nome, MISTURA, vel)
+	_ap.seek(0.0, true)
+
+
+func _fim_acao(nome: StringName) -> void:
+	if String(nome) != _acao_rig or _acao_rig == "morrer":
+		return
+	_acao_rig = ""
+	var volta := "andar" if _andar_alvo > 0.5 else "parado"
+	if not _ap.has_animation(volta):
+		volta = "andar"
+	_ap.play(volta, MISTURA * 1.5, _vel_laco(volta))
+
+
+## Velocidade da passada por tipo ("vel_anim" em TIPOS), para os pés não patinarem.
+func _vel_laco(nome: String) -> float:
+	return float(_d.get("vel_anim", 1.0)) if nome == "andar" else 1.0
+
+
+## Morte animada (Combate.cadaver): devolve quanto tempo dura, ou 0 se não tiver a animação.
+func morrer() -> float:
+	if _ap == null or not _ap.has_animation("morrer"):
+		return 0.0
+	_acao_rig = "morrer"
+	_ap.play("morrer", MISTURA)
+	_ap.seek(0.0, true)
+	return _ap.get_animation("morrer").length

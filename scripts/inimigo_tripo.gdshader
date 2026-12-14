@@ -44,6 +44,9 @@ uniform float garra_x = 0.1;
 uniform float torre_y = 0.42;
 // 1 = pinta as regiões (garra vermelho, pata verde, torre azul) para ajustar os números
 uniform int ver_mascara = 0;
+// modelo com esqueleto e animações do Blender (tools/blender): o movimento vem dos ossos, e o
+// shader só pinta (olhos, brasa, fúria, preparo e rachaduras)
+uniform bool rig = false;
 
 instance uniform float golpe = 0.0;
 instance uniform float andar = 0.0;
@@ -178,8 +181,10 @@ void vertex() {
 			v.xz *= 1.0 + sin(t * 2.2 + v.y * 6.0) * 0.02 * tronco;
 		}
 	}
-	VERTEX = v;
-	NORMAL = n;
+	if (!rig) {
+		VERTEX = v;
+		NORMAL = n;
+	}
 }
 
 float _h(vec3 p) {
