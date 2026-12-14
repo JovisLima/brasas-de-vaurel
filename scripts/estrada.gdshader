@@ -5,7 +5,8 @@
 // relevo próprio (normal tirada da altura de cada pedra) e falhas na beira. Terra batida: sulcos de
 // roda, pedrisco e manchas. Na beira, o meio-fio (blocos compridos) ou o barranco de terra.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+#include "res://scripts/fosco.gdshaderinc"
 
 uniform sampler2D ruido : filter_linear, repeat_enable;
 uniform float largura = 4.2;
@@ -139,7 +140,9 @@ void fragment() {
 		NORMAL = -NORMAL;
 	}
 	ALBEDO = cor;
-	ROUGHNESS = mix(0.95, 0.8, pedra * calc);
+	// fosco (arte_fosca.gd): pedra gasta um pouco menos áspera que a terra, nunca brilhante
+	ROUGHNESS = mix(0.95, 0.86, pedra * calc);
+	SPECULAR = fosco_global.y;
 	// beira irregular: a terra batida se desfaz no chão (a grama entra na pista) e o calçamento perde
 	// pedaços da faixa de fora; as tábuas do Charco ficam retas
 	float rasgo = texture(ruido, mundo.xz * 0.31 + vec2(0.7, 0.2)).r * 0.65 + n2 * 0.35;
