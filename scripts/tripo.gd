@@ -7,6 +7,8 @@ extends RefCounted
 
 const RAIZ := "res://assets/modelos/"
 const Modelos = preload("res://scripts/modelos.gd")
+const Iluminacao = preload("res://scripts/iluminacao.gd")
+const ArteFosca = preload("res://scripts/arte_fosca.gd")
 const ANIMACOES := ["idle", "walk", "run", "attack", "death", "punch"]
 const QUADROS_POR_S := 30.0
 ## O Tripo usa "mixamorig:Hips"; a Godot troca o ":" por "_" ao importar. O prefixo é achado pelo osso do quadril.
@@ -38,11 +40,14 @@ static func personagem(parent: Node3D, arquivo: String, altura: float) -> Node3D
 		var base := mi.get_active_material(0) as StandardMaterial3D
 		if base != null:
 			var m := base.duplicate() as StandardMaterial3D
-			m.metallic = 0.0
-			m.metallic_texture = null
-			m.roughness = 0.85
-			m.roughness_texture = null
+			ArteFosca.foscar(m, true)
+			# borda clara do lado da luz (sol, lua ou fogo): o personagem "pega" a luz da cena
+			m.rim_enabled = true
+			m.rim = 0.3
+			m.rim_tint = 0.75
 			mi.material_override = m
+	# recebe o realce das luzes de fogo (Iluminacao.fogo)
+	Iluminacao.marcar_personagem(n)
 	var esc := altura / alto
 	n.scale = Vector3.ONE * esc
 	n.rotation.y = PI
@@ -57,6 +62,10 @@ static func personagem(parent: Node3D, arquivo: String, altura: float) -> Node3D
 		ap.name = "Anim"
 		n.add_child(ap)
 		ap.add_animation_library("", _biblioteca(arquivo, n, skel))
+		var proprio := n.get_node_or_null("AnimationPlayer")
+		if proprio != null:
+			n.remove_child(proprio)
+			proprio.free()
 		ap.play("idle")
 	return n
 
@@ -78,13 +87,12 @@ static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 
 		var base := mi.get_active_material(0) as StandardMaterial3D
 		if base != null:
 			var m := base.duplicate() as StandardMaterial3D
-			m.metallic = 0.0
-			m.metallic_texture = null
-			m.roughness = 0.85
-			m.roughness_texture = null
+			ArteFosca.foscar(m)
 			if Modelos.saturacao_de(arquivo) < 1.0:
 				m.albedo_texture = Modelos.textura_desbotada(m.albedo_texture, Modelos.saturacao_de(arquivo))
 			Modelos.some_perto(m, arquivo)
+			# passe fosco por cima: escuro no pé, manchas de tom e fissuras (arte_fosca.gd)
+			ArteFosca.camada(m, arquivo)
 			mi.material_override = m
 	var t := caixa.size
 	var ey := tam.y / maxf(t.y, 0.001) if tam.y > 0.0 else (tam.x / maxf(t.x, 0.001) if tam.x > 0.0 else tam.z / maxf(t.z, 0.001))
@@ -159,8 +167,76 @@ static func _biblioteca(arquivo: String, raiz: Node3D, alvo: Skeleton3D) -> Anim
 				a.loop_mode = Animation.LOOP_LINEAR
 			lib.add_animation(nome, a)
 		tmp.free()
+	_clipes_proprios(raiz, lib)
 	_bibliotecas[arquivo] = lib
 	return lib
+
+
+## Animações que vieram dentro do próprio arquivo (personagem do jogador animado no Meshy, esqueleto mixamo).
+## Entram na biblioteca com o nome de CLIPES (as de andar, correr e morrer trocam as da Kenney); o resto
+## entra com o nome original. O deslocamento do quadril para os lados e para a frente sai (quem anda é o
+## jogador, pela física), menos nas de SOLTO. O AnimationPlayer do arquivo é apagado.
+const CLIPES := {"Walking": "walk", "Walking_Woman": "walk", "Running": "run", "dying_backwards": "death"}
+## A escalada fica em laço e sem subir o quadril: quem sobe a rocha é o jogador, pela física (player._escalar).
+const CLIPES_LOOP := ["Walking", "Walking_Woman", "Running", "climbing_up_wall"]
+const SOLTO := ["dying_backwards", "Climb_Attempt_and_Fall_1", "Climb_Attempt_and_Fall_2"]
+## Clipes em que o quadril sai do lugar de verdade, mas o corpo já está lá pela física: o quadril termina
+## no lugar do último quadro e faz só uma fração do caminho (chegar no alto da rocha vem de baixo e de trás).
+## Na queda da rocha quem cai é o jogador: o quadril fica parado (fração 0).
+const RELATIVO := {"Ladder_Climb_Finish": 0.45, "Climb_Attempt_and_Fall": 0.0}
+
+
+static func _clipes_proprios(raiz: Node3D, lib: AnimationLibrary) -> void:
+	var ap := raiz.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if ap == null:
+		return
+	var nomes := ap.get_animation_list()
+	for nome in nomes:
+		if nome == "Walking" and nomes.has("Walking_Woman"):
+			continue  # a personagem feminina tem um andar próprio
+		var a := ap.get_animation(nome).duplicate(true) as Animation
+		if RELATIVO.has(nome):
+			_quadril_relativo(a, float(RELATIVO[nome]), _quadril_descanso(raiz))
+		elif not (nome in SOLTO):
+			for t in a.get_track_count():
+				if a.track_get_type(t) != Animation.TYPE_POSITION_3D or not String(a.track_get_path(t)).ends_with("Hips"):
+					continue
+				var k0: Vector3 = a.track_get_key_value(t, 0)
+				for k in a.track_get_key_count(t):
+					var v: Vector3 = a.track_get_key_value(t, k)
+					a.track_set_key_value(t, k, Vector3(k0.x, k0.y if nome == "climbing_up_wall" else v.y, k0.z))
+		a.loop_mode = Animation.LOOP_LINEAR if nome in CLIPES_LOOP else Animation.LOOP_NONE
+		var chave := String(CLIPES.get(nome, nome))
+		if lib.has_animation(chave):
+			lib.remove_animation(chave)
+		lib.add_animation(chave, a)
+
+
+static func _quadril_descanso(raiz: Node3D) -> Vector3:
+	for sk in raiz.find_children("*", "Skeleton3D", true, false):
+		var s := sk as Skeleton3D
+		for i in s.get_bone_count():
+			if s.get_bone_name(i).ends_with("Hips"):
+				return s.get_bone_rest(i).origin
+	return Vector3.ZERO
+
+
+static func _quadril_relativo(a: Animation, fracao: float, descanso: Vector3) -> void:
+	for t in a.get_track_count():
+		if a.track_get_type(t) != Animation.TYPE_POSITION_3D or not String(a.track_get_path(t)).ends_with("Hips"):
+			continue
+		var n := a.track_get_key_count(t)
+		var fim: Vector3 = a.track_get_key_value(t, n - 1)
+		for k in n:
+			var v: Vector3 = a.track_get_key_value(t, k)
+			var d := (v - fim) * fracao
+			a.track_set_key_value(t, k, Vector3(descanso.x, descanso.y + d.y, descanso.z + d.z))
+
+
+## O arquivo traz animações próprias (o corpo é animado por elas, não pelo corpo.gd).
+static func tem_clipes(n: Node) -> bool:
+	var ap := n.get_node_or_null("Anim") as AnimationPlayer
+	return ap != null and ap.has_animation("Weapon_Combo_1")
 
 
 static func _prefixo(s: Skeleton3D) -> String:

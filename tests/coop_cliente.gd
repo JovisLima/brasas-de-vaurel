@@ -160,7 +160,13 @@ func _run() -> void:
 	pes._t = 0.01
 	check(await ate(func(): return pes.estado == "fisgou", 5.0), "convidado lança a linha e fisga")
 	p._interagir()
-	check(await ate(func(): return int(Game.stock.get("peixe", 0)) + int(Game.stock.get("enguia", 0)) >= 1, 10.0), "peixe do convidado aparece no estoque")
+	check(await ate(func(): return Game.total("peixe") + Game.total("enguia") >= 1, 10.0), "peixe do convidado aparece na mochila dele")
+	# portão: E abre (o anfitrião decide e a foto traz de volta)
+	var g_c = main.get_tree().get_nodes_in_group("portoes")[0]
+	p.global_position = g_c.global_position - g_c.dir * 2.5 + Vector3(0, 0.5, 0)
+	await wait(0.6)
+	p._interagir()
+	check(await ate(func(): return g_c.aberto, 10.0), "convidado abre o portão com E")
 	check(await ate(func(): return p.refeicao == "caldo", 15.0), "banquete do anfitrião chega ao convidado")
 	# pets e montarias: doma um Brasalisco e monta
 	var bra = null
@@ -217,7 +223,9 @@ func _run() -> void:
 	check(await ate(func(): return main.mascotes.tem("arauto") and main.mascotes.nos.has(-1), 10.0), "o convidado ganha o mascote que o anfitrião sorteou")
 	main.lobby.definir_nome("Convidado Teste")
 	check(await ate(func(): return main.player.nome_lobby == "Convidado Teste", 10.0), "o nome do convidado vai ao anfitrião e volta")
-	check(await ate(func(): return main.torres_nivel == 2, 10.0), "o nível das torres chega no convidado")
+	check(await ate(func(): return get_tree().get_nodes_in_group("structures").any(func(s_t): return s_t.kind == "torre" and s_t.nivel_torre == 2), 10.0), "o nível da torre chega no convidado")
+	# o anfitrião pôs 5 de sal na mochila do convidado (parte pode já ter sido gasta em compras dele)
+	check(await ate(func(): return int(Game.mochila(null).get("sal", 0)) >= 1, 10.0), "a mochila do convidado chega na tela dele")
 	check(await ate(func(): return main.ruinas.ruinas["cinzas"]["acesos"][1] and main.ruinas.ruinas["cinzas"]["lumes"][1].get_node("Chama").visible, 10.0), "o lume aceso pelo anfitrião aparece no convidado")
 	check(await ate(func(): return main.missoes.ativo() and main.missoes.texto().contains("/50") and main.missoes.atual["quem"] == "Ivo Malho", 10.0), "o pedido do Quadro chega no convidado")
 	# frio e calor: a Geleira tira vida do convidado (o anfitrião calcula); o Ivo forja o traje
@@ -225,7 +233,7 @@ func _run() -> void:
 	p.global_position = geleira_c + Vector3(10, 0.5, 0)
 	var vida_g: float = p.health
 	check(await ate(func(): return p.health < vida_g, 10.0), "o frio da Geleira tira vida do convidado")
-	check(await ate(func(): return int(Game.stock.get("escama", 0)) >= 2, 10.0), "escamas de geada chegam ao estoque do convidado")
+	check(await ate(func(): return Game.total("escama") >= 2, 10.0), "escamas de geada chegam ao estoque do convidado")
 	p.global_position = main.forge.global_position + Vector3(0, 0.5, 2.0)
 	await wait(1.0)
 	p._interagir()

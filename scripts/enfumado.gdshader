@@ -11,10 +11,12 @@ uniform float altura = 0.918;
 uniform float ombro_x = 0.2;
 uniform float ombro_y = 0.74;
 
-instance uniform float golpe = 0.0;
-instance uniform float andar = 0.0;
-instance uniform float fase = 0.0;
-instance uniform float brilho = 0.0;
+// andar, golpe e fase (cada Enfumado tem a própria cópia do material)
+uniform vec3 mov = vec3(0.0);
+#define andar mov.x
+#define golpe mov.y
+#define fase mov.z
+uniform float brilho = 0.0;
 
 vec3 girar_x(vec3 p, float a) {
 	float c = cos(a);

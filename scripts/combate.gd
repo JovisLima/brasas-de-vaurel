@@ -101,6 +101,18 @@ static func cadaver(visual: Node3D, de: Vector3, colosso: bool) -> void:
 		pivo.rotation.y = Util.yaw_for(longe.normalized())
 	visual.reparent(pivo, true)
 	var tempo := 1.4 if colosso else 0.45
+	# com esqueleto (tools/blender), a própria animação de morte derruba o bicho; depois ele afunda
+	var anim := 0.0
+	for c in visual.get_children():
+		if c.has_method("morrer"):
+			anim = c.morrer()
+			break
+	if anim > 0.0:
+		var tw2 := pivo.create_tween()
+		tw2.tween_interval(anim + (0.6 if not colosso else 1.5))
+		tw2.tween_property(pivo, "position:y", pivo.position.y - (1.6 if not colosso else 5.0), 0.8 if not colosso else 2.0).set_ease(Tween.EASE_IN)
+		tw2.tween_callback(pivo.queue_free)
+		return
 	var tw := pivo.create_tween()
 	tw.tween_property(pivo, "rotation:x", -1.35, tempo).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_interval(0.35 if not colosso else 1.2)
@@ -157,7 +169,8 @@ static func brilho_preparo(mi: MeshInstance3D, tempo: float, forca: float = 0.35
 	if mi != null and is_instance_valid(mi) and mi.has_meta("shader_preparo"):
 		# inimigos do Tripo com shader próprio (inimigo_tripo.gd): acende pelo parâmetro "preparo"
 		var ts := mi.create_tween()
-		ts.tween_method(func(v: float): mi.set_instance_shader_parameter("preparo", v), 0.0, forca, maxf(0.05, tempo))
+		var sm := mi.material_override as ShaderMaterial
+		ts.tween_method(func(v: float): sm.set_shader_parameter("preparo", v), 0.0, forca, maxf(0.05, tempo))
 		mi.set_meta("tw_preparo", ts)
 		return
 	var m := _material(mi)
@@ -180,7 +193,7 @@ static func apagar_preparo(mi: MeshInstance3D) -> void:
 		var tp = mi.get_meta("tw_preparo", null)
 		if tp is Tween and tp.is_valid():
 			tp.kill()
-		mi.set_instance_shader_parameter("preparo", 0.0)
+		(mi.material_override as ShaderMaterial).set_shader_parameter("preparo", 0.0)
 		return
 	var m := _material(mi)
 	if m == null or not m.has_meta("brilho_base"):

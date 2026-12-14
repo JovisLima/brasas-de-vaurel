@@ -32,7 +32,7 @@ var charges := 4
 var buff_left := 0.0
 ## Ordem do Pavio Apagado: torre apagada não atira.
 var extinguished_left := 0.0
-var flame: MeshInstance3D
+var flame: Node3D
 var flame_light: OmniLight3D
 var spikes: Node3D
 ## Produtoras: segundos até a próxima leva.
@@ -40,6 +40,8 @@ var prod_t := 0.0
 var placa: Label3D
 ## Nível em que os enfeites foram montados (para não repetir).
 var _nivel_visual := 0
+## Nível desta torre (cada torre sobe sozinha, com V perto dela).
+var nivel_torre := 1
 ## Torre-brasa do Tripo por nível (vil_torre_n1..n3.glb): largura e altura em metros (fundo segue a largura).
 ## Nível 1 torre de madeira em quatro pernas, nível 2 pedra e madeira com telhado, nível 3 torre alta de pedra.
 const TORRE_TAM := [Vector3(2.3, 5.0, 2.3), Vector3(2.7, 5.6, 2.7), Vector3(2.4, 6.4, 2.4)]
@@ -72,7 +74,8 @@ func _ready() -> void:
 		max_health = 150.0
 		base_color = Color(0.45, 0.44, 0.42)
 		# torre-brasa do Tripo (o modelo do nível é montado em aplicar_nivel) com a chama no braseiro
-		flame = Util.mesh(self, Util.sphere(0.2), Color(1.0, 0.45, 0.1), Vector3(0, topo, 0), 1.6)
+		# chama pintada e animada no braseiro (Fx.fogo)
+		flame = Fx.fogo(self, Vector3(0, topo - 0.2, 0), 1.0)
 		var light := OmniLight3D.new()
 		flame_light = light
 		light.light_color = Color(1.0, 0.55, 0.2)
@@ -112,18 +115,26 @@ func _montar_produtora() -> void:
 	placa = Util.sign_label(self, "%s  ·  +%d %s" % [pd["nome"], int(pd["qtd"]), pd["recurso"]], Vector3(0, 5.0, 0))
 
 
-## Nível desta construção: muros seguem a muralha da vila, torres o nível das torres e as produtoras o
+## Nível desta construção: muros seguem a muralha da vila, cada torre tem o seu e as produtoras o
 ## nível delas. Ajusta a vida máxima (mantendo a proporção) e monta os enfeites do nível.
 func nivel() -> int:
+	if kind == "torre":
+		return clampi(nivel_torre, 1, Game.TORRES.size())
 	if main == null:
 		return 1
-	if kind == "torre":
-		return int(main.torres_nivel)
 	if Game.PRODUTORAS.has(kind):
 		return int(main.produtoras_nivel)
 	if kind == "muro":
 		return int(main.muralha_nivel)
 	return 1
+
+
+## Torre: sobe esta torre (só ela) para o nível `n`.
+func set_nivel_torre(n: int) -> void:
+	if kind != "torre":
+		return
+	nivel_torre = clampi(n, 1, Game.TORRES.size())
+	aplicar_nivel()
 
 
 func aplicar_nivel() -> void:
@@ -161,7 +172,7 @@ func _montar_modelo(n: int) -> void:
 		modelo = Tripo.objeto(self, "vil_torre_n%d" % n, t)
 		modelo.set_meta("arquivo", "vil_torre_n%d" % n)
 		topo = t.y * float(TORRE_BRASEIRO[n - 1])
-		flame.position.y = topo
+		flame.position.y = topo - 0.2
 		flame_light.position.y = topo + 0.3
 	else:
 		# muro erguido pelo jogador: o mesmo trecho da muralha, um pouco mais curto

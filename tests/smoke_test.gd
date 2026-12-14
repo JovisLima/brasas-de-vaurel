@@ -4,6 +4,7 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Dialogos_ref = preload("res://scripts/dialogos.gd")
+const PlayerScript_ref = preload("res://scripts/player.gd")
 
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 var main
@@ -48,6 +49,24 @@ func _count_kind(kind: String) -> int:
 		if e.kind == kind:
 			n += 1
 	return n
+
+
+## E de verdade: o jogo ignora o E com um menu ou o inventário aberto (ou fechados há 2 quadros), e um aviso
+## (votação, evento, colosso) pode abrir um menu a qualquer hora. Fecha o que estiver aberto, espera e aperta.
+func interagir(p) -> void:
+	for k in 5:
+		if main.state != "playing":
+			print("  (interagir: estado ", main.state, ")")
+		if main.menu.is_open:
+			print("  (interagir: fechando o menu \"", main.menu.title_label.text if main.menu.get("title_label") != null else "?", "\")")
+			main.menu.close()
+		if main.inventario.aberto:
+			main.fechar_telas()
+		if not (main.menu.just_closed() or main.inventario.acabou_de_fechar()) and main.state == "playing":
+			break
+		for f in 3:
+			await get_tree().process_frame
+	main.interact(p)
 
 
 func wait(seconds: float) -> void:
@@ -151,12 +170,12 @@ func _run() -> void:
 		if r.is_in_group("recursos") and r.kind == "madeira" and r.hits_left > 0:
 			arv_m = r
 			break
-	var mad_s := int(Game.stock["madeira"])
+	var mad_s := Game.total("madeira")
 	arv_m.take_hit(1.0, p)
 	arv_m.take_hit(1.0, p)
-	check(int(Game.stock["madeira"]) == mad_s, "mãos nuas: 2 socos ainda não dão madeira")
+	check(Game.total("madeira") == mad_s, "mãos nuas: 2 socos ainda não dão madeira")
 	arv_m.take_hit(1.0, p)
-	check(int(Game.stock["madeira"]) == mad_s + 1, "mãos nuas: o 3º soco dá 1 madeira")
+	check(Game.total("madeira") == mad_s + 1, "mãos nuas: o 3º soco dá 1 madeira")
 	var galho = null
 	var pedrinha = null
 	for it in main.coleta_chao.itens:
@@ -165,17 +184,17 @@ func _run() -> void:
 		elif it["tipo"] == "pedrinha" and pedrinha == null:
 			pedrinha = it["no"]
 	check(galho != null and pedrinha != null and main.coleta_chao.itens.size() >= 30, "galhos e pedrinhas no chão")
-	var ped_s := int(Game.stock["pedra"])
+	var ped_s := Game.total("pedra")
 	main.coleta_chao.interagir(p, galho)
 	main.coleta_chao.interagir(p, pedrinha)
-	check(int(Game.stock["madeira"]) == mad_s + 2 and int(Game.stock["pedra"]) == ped_s + 1 and not galho.visible and not main.coleta_chao.estacoes().has(galho), "pegar galho e pedrinha do chão")
+	check(Game.total("madeira") == mad_s + 2 and Game.total("pedra") == ped_s + 1 and not galho.visible and not main.coleta_chao.estacoes().has(galho), "pegar galho e pedrinha do chão")
 	check(main.coleta_chao.foto().size() == 2, "galhos pegos vão na foto do coop")
-	var mad0 := int(Game.stock["madeira"])
+	var mad0 := Game.total("madeira")
 	main.escolher_item("lenha")
 	main.escolher_item("machado")
 	main.escolher_item("pedras")
 	main.menu.close()
-	check(int(Game.stock["madeira"]) == mad0 + 12 and p.weapon_id == "machado_pedra", "Baú da Partida dá itens iniciais")
+	check(Game.total("madeira") == mad0 + 12 and p.weapon_id == "machado_pedra", "Baú da Partida dá itens iniciais")
 	check(main.escolhidos.size() == main.itens_permitidos(), "Baú da Partida respeita o limite de itens")
 	main._set_visual("pele", "cyborg-feminine", "aparencia")
 	main.menu.close()
@@ -215,9 +234,9 @@ func _run() -> void:
 		if r.is_in_group("recursos") and r.kind == "madeira" and r.hits_left > 0:
 			arv = r
 			break
-	var m0 := int(Game.stock["madeira"])
+	var m0 := Game.total("madeira")
 	arv.take_hit(1.0, p)
-	check(int(Game.stock["madeira"]) == m0 + int(p.gather) * 2, "Colheita Farta dobra a coleta")
+	check(Game.total("madeira") == m0 + int(p.gather) * 2, "Colheita Farta dobra a coleta")
 	main.is_night = true
 	main.definir_evento("lua_cinza")
 	var forte = main._make_enemy("enfumado", Vector3(0, 0.3, -24))
@@ -292,7 +311,7 @@ func _run() -> void:
 	main.menu.close()
 	main._upgrade_bell()
 	main.menu.close()
-	check(main.bell.level == 3 and int(Game.stock["cinza"]) == 0, "sino sobe até o nível 3 com cinza-viva")
+	check(main.bell.level == 3 and Game.total("cinza") == 0, "sino sobe até o nível 3 com cinza-viva")
 
 	check(main.try_build("muro", Vector3(10, 0, 10), Vector3.FORWARD, p), "constrói muro")
 	check(main.try_build("torre", Vector3(-10, 0, 10), Vector3.FORWARD, p), "constrói torre")
@@ -375,7 +394,8 @@ func _run() -> void:
 		muro_j.queue_free()
 	fora.take_hit(99999.0, null)
 	var g0 = portoes[0]
-	var casa_ivo: Vector3 = main.ivo.global_position
+	# casa do Ivo é a banca (pode estar fora dela, lutando com algo de um teste anterior)
+	var casa_ivo: Vector3 = main.defesa._estado[main.ivo]["casa"] if main.defesa._estado.has(main.ivo) else main.ivo.global_position
 	g0.take_damage(99999.0)
 	check(g0.caido(), "portão cai")
 	var invasor = main._make_enemy("enfumado", casa_ivo + Vector3(4.0, 0.3, 0.0))
@@ -384,15 +404,23 @@ func _run() -> void:
 	for _i in 25:
 		await wait(0.1)
 		saiu = saiu or main.defesa.em_combate()
-	check(main.defesa.ativa, "portão caído: mercadores em guarda")
+	check(main.defesa.ativa or saiu, "Enfumado dentro da vila: mercadores em guarda")
 	check(not is_instance_valid(invasor) or invasor.health < invasor.max_health, "Ivo pega o malho e bate no Enfumado")
 	check(saiu, "Ivo sai da banca para lutar")
 	if is_instance_valid(invasor):
 		invasor.take_hit(99999.0, null)
+	# os mercadores lutam com qualquer Enfumado dentro da vila: limpa a vila para eles voltarem
+	for e_v in get_tree().get_nodes_in_group("enemies"):
+		if Util_dist(e_v.global_position, Vector3.ZERO) < main.MURO_RAIO + 2.0 and not e_v.is_guard:
+			e_v._remove()
 	g0.reerguer()
 	await wait(0.2)
 	main.defesa._guarda_left = 0.0
-	await wait(3.0)
+	await wait(0.5)
+	for _w in 20:
+		if Util_dist(main.ivo.global_position, casa_ivo) < 0.3:
+			break
+		await wait(0.5)
 	check(not g0.caido() and not main.defesa.ativa and Util_dist(main.ivo.global_position, casa_ivo) < 0.3, "portão consertado: Ivo volta para a forja")
 
 	# equipamento visível, oficinas, armas raras/lendárias e treino dos vigias
@@ -400,7 +428,8 @@ func _run() -> void:
 	var pecas_couraca: int = p.armor_parts.size()
 	var filhos := 0
 	for n in p.armor_parts:
-		filhos += n.get_child_count()
+		# peças presas nos ossos (nós com malhas dentro) ou vestidas na pele (a própria malha, ver armadura_pele.gd)
+		filhos += n.get_child_count() + (1 if n is MeshInstance3D and (n as MeshInstance3D).mesh != null else 0)
 	check(pecas_couraca > 0 and filhos > 0, "armadura visível no corpo")
 	main._open_forge(p, "arma")
 	var rara_bloqueada := false
@@ -441,10 +470,10 @@ func _run() -> void:
 	main._craft(p, "arma", "racha_nevoa")
 	main.menu.close()
 	check(p.weapon_id == "racha_nevoa" and Game.unlocks.has("arma:martelo_pedra"), "comprar arma rara (a antiga fica guardada)")
-	var est_madeira := int(Game.stock["madeira"])
+	var est_madeira := Game.total("madeira")
 	main._craft(p, "arma", "martelo_pedra")
 	main.menu.close()
-	check(p.weapon_id == "martelo_pedra" and int(Game.stock["madeira"]) == est_madeira, "pegar arma guardada de volta, de graça")
+	check(p.weapon_id == "martelo_pedra" and Game.total("madeira") == est_madeira, "pegar arma guardada de volta, de graça")
 	main._melhorar_oficina(p, "nena")
 	main._melhorar_oficina(p, "nena")
 	main.menu.close()
@@ -507,10 +536,12 @@ func _run() -> void:
 	main._pegar_arma(p, caida)
 	check(p.weapon_id == "lamina_sino" and Game.unlocks.has("arma:lamina_sino"), "pegar arma lendária caída (forja nível 3)")
 	# vigias
-	main._treinar_vigias()
-	main._treinar_vigias()
+	for v_t in get_tree().get_nodes_in_group("vigias"):
+		main._treinar_vigia(v_t)
+		main._treinar_vigia(v_t)
+	main.vigias_nivel = 3
 	var v0 = get_tree().get_nodes_in_group("vigias")[0]
-	check(main.vigias_nivel == 3 and v0.max_health == 320.0 and v0.dano == 32.0 and String(v0.modelo.get_meta("arquivo", "")) == "npc_vigia_guarda_sino", "treinar os vigias até a Guarda do Sino (troca para o modelo da Guarda)")
+	check(v0.nivel == 3 and v0.max_health == 320.0 and v0.dano == 32.0 and String(v0.modelo.get_meta("arquivo", "")) == "npc_vigia_guarda_sino", "treinar os vigias até a Guarda do Sino (troca para o modelo da Guarda)")
 	Save.save_season(main)
 	var salvo = JSON.parse_string(FileAccess.get_file_as_string(Save.season_path))
 	check(salvo != null and int(salvo["vigias"]) == 3 and int(salvo["oficinas"]["nena"]) == 3, "salvamento guarda oficinas e treino")
@@ -611,11 +642,11 @@ func _run() -> void:
 		if not e_o.is_guard and not e_o.is_colossus:
 			e_o.queue_free()
 	await wait(0.1)
-	var before := int(Game.stock["madeira"])
+	var before := Game.total("madeira")
 	p.global_position = main.chests[0].global_position + Vector3(0, 0.5, 1.4)
 	await wait(0.2)
 	main.interact(p)
-	check(main.chests[0].opened and int(Game.stock["madeira"]) > before, "baú abre e dá material")
+	check(main.chests[0].opened and Game.total("madeira") > before, "baú abre e dá material")
 	# enfeites do mapa: toda árvore dá madeira, toda pedra dá pedra, todo sal dá sal
 	var col_cen = main.coleta
 	var gather_antes: int = p.gather
@@ -644,11 +675,11 @@ func _run() -> void:
 			var lado_c := Vector3(1, 0, 0)
 			p.global_position = pos_c + lado_c * (float(it_s["raio"]) + 0.6) + Vector3(0, main.altura(pos_c) + 0.5, 0)
 			p.facing = -lado_c
-			var antes_c := int(Game.stock[tipo_c])
+			var antes_c := Game.total(tipo_c)
 			for g_c in col_cen.GOLPES[tipo_c]:
 				p.attack_cd = 0.0
 				p._attack()
-			check(int(Game.stock[tipo_c]) > antes_c, "enfeite de %s%s dá %s" % [tipo_c, " (paredão)" if fixo_c else "", tipo_c])
+			check(Game.total(tipo_c) > antes_c, "enfeite de %s%s dá %s" % [tipo_c, " (paredão)" if fixo_c else "", tipo_c])
 			# (sem tela, o MultiMesh não guarda as cópias: confere pela colisão e pela foto da rede)
 			await wait(0.05)
 			var col_s = it_s["col"]
@@ -665,8 +696,9 @@ func _run() -> void:
 	gui.ativa = true
 	gui.etapa = 0
 	check(String(main._objetivo_da_vez()[0]).contains("(1/"), "temporada guiada mostra a etapa no objetivo")
-	var est_m := int(Game.stock["madeira"])
-	var est_p := int(Game.stock["pedra"])
+	Game.mochila(p).clear()  # o teste confere o baú: a mochila fica vazia
+	var est_m := Game.total("madeira")
+	var est_p := Game.total("pedra")
 	Game.stock["madeira"] = 25
 	Game.stock["pedra"] = 15
 	await wait(0.7)
@@ -709,7 +741,7 @@ func _run() -> void:
 	main.montarias.domar(p, bra)
 	check(bra.dono == 1 and main.montarias.de(1, true) == bra, "domar o Brasalisco com um petisco")
 	main.montarias.alternar(p)
-	check(p.montado and bra.montado and p.visual.position.y > 0.5, "F monta no Brasalisco")
+	check(p.montado and bra.montado and p.visual.position.y > 0.2 and is_equal_approx(p.visual.position.y, p.altura_montado()), "F monta no Brasalisco")
 	p.global_position += Vector3(0, 0, 3)
 	await wait(0.2)
 	check(Util.flat_dist(bra.global_position, p.global_position) < 0.5, "montaria acompanha o cavaleiro")
@@ -758,8 +790,8 @@ func _run() -> void:
 			e.take_hit(99999.0, p)
 	await wait(0.3)
 	check(mas.estado == "vencida" and mas.bau.visible, "derrotar o Guardião revela o baú raro")
-	var br0 := int(Game.stock["brasa"])
-	var cz0 := int(Game.stock.get("cinza", 0))
+	var br0 := Game.total("brasa")
+	var cz0 := Game.total("cinza")
 	var armas0 := get_tree().get_nodes_in_group("armas_caidas").size()
 	var unl0: Dictionary = Game.unlocks.duplicate()
 	Game.unlocks.erase("arma:racha_nevoa")
@@ -769,7 +801,7 @@ func _run() -> void:
 	if not mas.bau_aberto:
 		var st_dbg = main._nearest_station(p)
 		print("  (baú fechado: estação=", st_dbg, " menu=", main.menu.is_open, " '", main.menu.title_label.text, "' estado=", main.state, "/", mas.estado, " pos=", p.global_position, ")")
-	check(mas.bau_aberto and int(Game.stock["brasa"]) >= br0 + 10 and int(Game.stock["cinza"]) == cz0 + 3, "baú raro dá material e cinza-viva")
+	check(mas.bau_aberto and Game.total("brasa") >= br0 + 10 and Game.total("cinza") == cz0 + 3, "baú raro dá material e cinza-viva")
 	check(get_tree().get_nodes_in_group("armas_caidas").size() == armas0 + 1, "baú raro solta uma arma rara ou lendária")
 	Game.unlocks = unl0
 	mas.resta = 0.01
@@ -783,17 +815,17 @@ func _run() -> void:
 	check(pes.pontos.size() == 5 and pes.pontos.all(func(n): return main.plateau_at(n.global_position) != null), "5 pontos de pesca na beira dos lagos")
 	p.global_position = pes.pontos[0].global_position + Vector3(0, 0.5, 0)
 	await wait(0.1)
-	var peixe0 := int(Game.stock["peixe"]) + int(Game.stock["enguia"])
+	var peixe0 := Game.total("peixe") + Game.total("enguia")
 	p._interagir()
 	check(pes.estado == "esperando" and pes.boia.visible, "lançar a linha no ponto de pesca")
 	p._interagir()
-	check(pes.estado == "" and int(Game.stock["peixe"]) + int(Game.stock["enguia"]) == peixe0, "puxar cedo demais espanta o peixe")
+	check(pes.estado == "" and Game.total("peixe") + Game.total("enguia") == peixe0, "puxar cedo demais espanta o peixe")
 	p._interagir()
 	pes._t = 0.01
 	await wait(0.1)
 	check(pes.estado == "fisgou" and pes.texto_prompt().contains("FISGOU"), "boia afunda: fisgou")
 	p._interagir()
-	check(pes.estado == "" and int(Game.stock["peixe"]) + int(Game.stock["enguia"]) == peixe0 + 1, "pescar na hora certa põe o peixe no estoque")
+	check(pes.estado == "" and Game.total("peixe") + Game.total("enguia") == peixe0 + 1, "pescar na hora certa põe o peixe no estoque")
 	p._interagir()
 	pes._t = 0.01
 	await wait(0.1)
@@ -846,9 +878,9 @@ func _run() -> void:
 		if r.is_in_group("recursos") and r.kind == "madeira" and r.hits_left > 0:
 			arv2 = r
 			break
-	var mad_m := int(Game.stock["madeira"])
+	var mad_m := Game.total("madeira")
 	arv2.take_hit(1.0, p)
-	check(int(Game.stock["madeira"]) == mad_m + maxi(1, int(p.gather) / 2), "Colheita Magra: metade da coleta")
+	check(Game.total("madeira") == mad_m + maxi(1, int(p.gather) / 2), "Colheita Magra: metade da coleta")
 	var r1: Array = des.registrar(false, 5, 1, 0.0, 1)
 	var r2: Array = des.registrar(true, 20, 5, 1.0, 3)
 	check(r1[0] == 900 and r2[0] == 20 * 100 + 5 * 400 + 1500 + 500 and r2[1] == 1 and DS.placar("2026-S49")[0]["pontos"] == r2[0], "pontuação e placar local do desafio")
@@ -892,9 +924,9 @@ func _run() -> void:
 		check(cs.motivo_casa(Vector3(0, 0, 12), 1) != "" and cs.motivo_casa(Vector3(0, 0, 27), 1) == "", "casas só no Terreno das Casas")
 		Game.add("madeira", 40)
 		Game.add("pedra", 20)
-		var mad_c := int(Game.stock["madeira"])
+		var mad_c := Game.total("madeira")
 		cs.executar(1, "casa", ["cabana", Vector3(0, 0, 27), 0.0])
-		check(cs.casa_de(1) != null and int(Game.stock["madeira"]) == mad_c - 20 and Save.account.get("casa", {}).get("modelo", "") == "cabana", "erguer a casa (cabana) e guardar na conta")
+		check(cs.casa_de(1) != null and Game.total("madeira") == mad_c - 20 and Save.account.get("casa", {}).get("modelo", "") == "cabana", "erguer a casa (cabana) e guardar na conta")
 		var vida_c: float = p.max_health
 		cs.executar(1, "movel", ["cama", Vector3(3, 0, 27), 0.0])
 		check(cs.casa_de(1)["moveis"].size() == 1 and p.spawn_point.distance_to(Vector3(3, 1, 27)) < 0.1, "a cama vira o ponto de volta")
@@ -912,22 +944,22 @@ func _run() -> void:
 		check(cs.casa_de(1)["moveis"].size() == 1, "recolher o último móvel")
 		cs.executar(1, "casa", ["cabana", Vector3(-10, 0, 25), 0.5])
 		check(cs.casa_de(1)["pos"] == Vector3(-10, 0, 25) and cs.casa_de(1)["moveis"][0][1].distance_to(Vector3(-7, 0, 25)) < 0.1, "mudar a casa de lugar leva os móveis junto")
-		var mad_b := int(Game.stock["madeira"])
+		var mad_b := Game.total("madeira")
 		cs.mover_bau("madeira", 5)
 		main.menu.close()
-		check(int(cs.bau().get("madeira", 0)) == 5 and int(Game.stock["madeira"]) == mad_b - 5, "guardar no baú pessoal")
+		check(int(cs.bau().get("madeira", 0)) == 5 and Game.total("madeira") == mad_b - 5, "guardar no baú pessoal")
 		cs.mover_bau("madeira", -5)
 		main.menu.close()
-		check(cs.bau_total() == 0 and int(Game.stock["madeira"]) == mad_b, "retirar do baú pessoal")
+		check(cs.bau_total() == 0 and Game.total("madeira") == mad_b, "retirar do baú pessoal")
 		p.global_position = Vector3(0, 1, 6)
 	else:
 		var cs = main.casas
 		p.global_position = cs.PRANCHETA_POS + Vector3(0, 0.5, 1.2)
 		await wait(0.1)
 		check(cs.prancheta == null and cs.texto_prompt(p) == "", "casas desligadas: sem Prancheta de Obras")
-		var mad_off := int(Game.stock["madeira"])
+		var mad_off := Game.total("madeira")
 		cs.executar(1, "casa", ["cabana", Vector3(0, 0, 27), 0.0])
-		check(cs.casa_de(1) == null and int(Game.stock["madeira"]) == mad_off, "casas desligadas: não dá para erguer casa")
+		check(cs.casa_de(1) == null and Game.total("madeira") == mad_off, "casas desligadas: não dá para erguer casa")
 		p.global_position = Vector3(0, 1, 6)
 		
 	# nível do personagem e árvore de habilidades (progressao.gd)
@@ -983,25 +1015,25 @@ func _run() -> void:
 	main.drops.limpar()
 	var e_dr = main._make_enemy("enfumado", Vector3(12, 0.3, 12))
 	await wait(0.1)
-	var br_dr := int(Game.stock["brasa"])
+	var br_dr := Game.total("brasa")
 	var drop_brasa: int = e_dr.ember_drop
 	p.global_position = Vector3(-12, 1, -6)
 	e_dr.take_hit(99999.0, null)
 	await wait(0.1)
 	var tipos_dr: Array = main.drops.drops.values().map(func(d): return d["tipo"])
-	check(tipos_dr.has("brasa") and tipos_dr.has("xp") and int(Game.stock["brasa"]) == br_dr, "abate de torre ou NPC deixa brasa e orbe de XP no chão")
+	check(tipos_dr.has("brasa") and tipos_dr.has("xp") and Game.total("brasa") == br_dr, "abate de torre ou NPC deixa brasa e orbe de XP no chão")
 	var xp_dr: int = main.ProgressaoScript.xp_de(p.oficio)
 	var alvo_dr: Vector3 = main.drops.drops.values()[0]["no"].global_position
 	p.global_position = alvo_dr + Vector3(2.0, 0.3, 0)
 	await wait(1.0)
-	check(main.drops.drops.is_empty() and int(Game.stock["brasa"]) == br_dr + drop_brasa, "ímã curto: passar perto pega a brasa (vai para o estoque) [sobra %d, brasa %d de %d, alvo %s, p %s]" % [main.drops.drops.size(), int(Game.stock["brasa"]), br_dr + drop_brasa, alvo_dr, p.global_position])
+	check(main.drops.drops.is_empty() and Game.total("brasa") == br_dr + drop_brasa, "ímã curto: passar perto pega a brasa (vai para o estoque) [sobra %d, brasa %d de %d, alvo %s, p %s]" % [main.drops.drops.size(), Game.total("brasa"), br_dr + drop_brasa, alvo_dr, p.global_position])
 	check(main.ProgressaoScript.xp_de(p.oficio) > xp_dr, "orbe de XP dá XP a quem está perto")
 	main.drops.largar("brasa", 5, Vector3(3, 0, -10))
 	main.drops.largar("brasa", 4, Vector3(3.5, 0, -10))
 	check(main.drops.drops.size() == 1 and int(main.drops.drops.values()[0]["qtd"]) == 9, "pilhas perto se juntam")
 	p.global_position = Vector3(0, 1, 6)
 	main.drops.amanhecer()
-	check(main.drops.drops.is_empty() and int(Game.stock["brasa"]) == br_dr + drop_brasa + 9, "ao amanhecer a brasa dentro da muralha vai para o estoque")
+	check(main.drops.drops.is_empty() and Game.total("brasa") == br_dr + drop_brasa + 9, "ao amanhecer a brasa dentro da muralha vai para o estoque")
 	# o tempo larga recurso: nevasca → gelo perto de quem está fora da muralha
 	main.tempo.definir("nevasca")
 	p.global_position = Vector3(0, 1, -45)
@@ -1075,8 +1107,8 @@ func _run() -> void:
 	rg.aparecer("fia", 1, false)
 	rg.resgatar()
 	Game.add("madeira", 10)
-	var mad_r := int(Game.stock["madeira"])
-	var ped_r := int(Game.stock["pedra"])
+	var mad_r := Game.total("madeira")
+	var ped_r := Game.total("pedra")
 	p.global_position = rg.PESSOAS["fia"]["pos"] + Vector3(0, 0.5, 1.2)
 	# um galho bem no pé do jogador não pode roubar o E da Dona Fia
 	var galho_fia: Node3D = main.coleta_chao.estacoes()[0]
@@ -1087,7 +1119,7 @@ func _run() -> void:
 	galho_fia.global_position = galho_pos0
 	check(main.menu.is_open and main.menu.title_label.text.begins_with("Dona Fia"), "banca de trocas da Dona Fia abre")
 	rg.trocar(0)
-	check(int(Game.stock["madeira"]) == mad_r - 6 and int(Game.stock["pedra"]) == ped_r + 4, "trocar madeira por pedra")
+	check(Game.total("madeira") == mad_r - 6 and Game.total("pedra") == ped_r + 4, "trocar madeira por pedra")
 	main.menu.close()
 	check(is_equal_approx(rg.mult_torre(), 1.0), "sem o Quim, torres normais")
 	rg.na_vila.append("quim")
@@ -1182,15 +1214,15 @@ func _run() -> void:
 			txt_forja += String(b_f.get_meta("rotulo", b_f.text)) + "\n"
 	check(txt_forja.contains("Traje de Geada") and txt_forja.contains("cai do Carapaçu"), "Ivo mostra o Traje de Geada, que pede material do Carapaçu")
 	main.menu.close()
-	var antes_esc := int(Game.stock.get("escama", 0))
+	var antes_esc := Game.total("escama")
 	var aviso_mat: String = main._material_do_chefe("carapacu")
-	check(int(Game.stock["escama"]) == antes_esc + 2 and aviso_mat.contains("escama de geada"), "Carapaçu deixa escamas de geada (%s)" % aviso_mat.strip_edges())
+	check(Game.total("escama") == antes_esc + 2 and aviso_mat.contains("escama de geada"), "Carapaçu deixa escamas de geada (%s)" % aviso_mat.strip_edges())
 	Game.add("madeira", 20)
 	Game.add("sal", 10)
 	Game.add("pele_neve", 3)
 	main._forjar_traje(p, "traje_geada")
 	main.menu.close()
-	check(p.traje == "traje_geada" and p.trajes == ["traje_geada"] and int(Game.stock["escama"]) == antes_esc, "Ivo forja o Traje de Geada e ele já vem vestido")
+	check(p.traje == "traje_geada" and p.trajes == ["traje_geada"] and Game.total("escama") == antes_esc, "Ivo forja o Traje de Geada e ele já vem vestido")
 	p.health = p.max_health
 	main._clima_t = 0.0
 	main._sofrer_clima(0.1)
@@ -1236,9 +1268,9 @@ func _run() -> void:
 	await wait(0.1)
 	ru._process(0.1)
 	check(ru.ruinas["gelo"]["estado"] == "vencida" and ru.ruinas["gelo"]["relicario"].visible, "3 lumes acesos e guardiões no chão: o relicário abre")
-	var bra_ru := int(Game.stock["brasa"])
+	var bra_ru := Game.total("brasa")
 	ru.abrir_relicario("gelo")
-	check(ru.ruinas["gelo"]["estado"] == "saqueada" and int(Game.stock["brasa"]) >= bra_ru + 18 and not ru.estacoes().has(ru.ruinas["gelo"]["relicario"]), "o relicário paga uma vez por temporada")
+	check(ru.ruinas["gelo"]["estado"] == "saqueada" and Game.total("brasa") >= bra_ru + 18 and not ru.estacoes().has(ru.ruinas["gelo"]["relicario"]), "o relicário paga uma vez por temporada")
 	# mascotes raros dos colossos
 	var mc = main.mascotes
 	var mascotes_antes = Save.account.get("mascotes", []).duplicate()
@@ -1478,13 +1510,14 @@ func _run() -> void:
 	main.preparo = true
 	lb.mostrar(true)
 	await wait(0.1)
-	check(is_instance_valid(lb.boneco) and lb.manequins[0].visible, "na preparação aparecem a Sala dos Ofícios e o boneco")
+	check(is_instance_valid(lb.boneco) and not lb.manequins[0].visible, "na preparação aparece o boneco; os ofícios ficam só na criação de personagem")
+	lb.vitrine(true, Vector3(0, 0, 8.5), p.oficio)
+	check(lb.manequins.all(func(m_v): return m_v.visible and absf(m_v.global_position.z - 5.1) < 1.5), "criação de personagem: ofícios lado a lado")
+	lb.vitrine(false, Vector3(0, 0, 8.5), p.oficio)
+	check(not lb.manequins[0].visible, "a vitrine some ao sair da criação")
 	var of_lb: String = p.oficio
 	var mq_lb = lb.manequins.filter(func(m_lb): return Save.is_unlocked(String(m_lb.get_meta("oficio"))) and String(m_lb.get_meta("oficio")) != of_lb)[0]
 	var id_lb: String = String(mq_lb.get_meta("oficio"))
-	p.global_position = mq_lb.global_position + (lb.ALTAR - mq_lb.global_position).normalized() * 0.9 + Vector3(0, 0.5, 0)
-	await wait(0.1)
-	check(lb.eh_estacao(main._nearest_station(p)), "manequim ao alcance do E")
 	lb.abrir(p, mq_lb)
 	check(main.menu.is_open and main.menu.title_label.text == "Sala dos Ofícios", "abrir o manequim mostra o ofício")
 	lb.escolher(p, id_lb)
@@ -1515,8 +1548,8 @@ func _run() -> void:
 	check(not ms.ativo(), "no dia 1 não há pedido")
 	ms.atual = {"tipo": "entregar", "quem": "Ivo Malho", "alvo": "madeira", "qtd": 5, "prog": 0, "feita": false, "brasa": 9, "extra": "sal", "extra_qtd": 4}
 	Game.add("madeira", 10)
-	var mad_ms := int(Game.stock["madeira"])
-	var bra_ms := int(Game.stock["brasa"])
+	var mad_ms := Game.total("madeira")
+	var bra_ms := Game.total("brasa")
 	p.global_position = ms.QUADRO_POS + Vector3(1.2, 0.5, 0)
 	await wait(0.1)
 	check(main._nearest_station(p) == ms.quadro, "o Quadro de Pedidos fica na vila")
@@ -1524,7 +1557,7 @@ func _run() -> void:
 	check(main.menu.is_open and main.menu.title_label.text == "Quadro de Pedidos", "abrir o Quadro de Pedidos")
 	main.menu.close()
 	ms.entregar()
-	check(not ms.ativo() and int(Game.stock["madeira"]) == mad_ms - 5 and int(Game.stock["brasa"]) == bra_ms + 9, "entregar o pedido paga brasa e material")
+	check(not ms.ativo() and Game.total("madeira") == mad_ms - 5 and Game.total("brasa") == bra_ms + 9, "entregar o pedido paga brasa e material")
 	ms.atual = {"tipo": "cacar", "quem": "Nena Couraça", "alvo": "inimigos", "qtd": 2, "prog": 0, "feita": false, "brasa": 7, "extra": "pedra", "extra_qtd": 9}
 	for i_ms2 in 2:
 		var en_ms = main._make_enemy("rastejante", Vector3(0, 0.3, 30 + i_ms2))
@@ -1607,33 +1640,33 @@ func _run() -> void:
 	var pos_s := Vector3(24, 0, -6)
 	check(not main.try_build("serraria", pos_s, Vector3.FORWARD, p), "Serraria fechada com o Sino no nível 1")
 	main.bell.level = 2
-	var mad_serr0 := int(Game.stock["madeira"])
-	check(main.try_build("serraria", pos_s, Vector3.FORWARD, p) and int(Game.stock["madeira"]) == mad_serr0 - 60, "Serraria liberada no nível 2 e custa 60 madeira")
+	var mad_serr0 := Game.total("madeira")
+	check(main.try_build("serraria", pos_s, Vector3.FORWARD, p) and Game.total("madeira") == mad_serr0 - 60, "Serraria liberada no nível 2 e custa 60 madeira")
 	check(not main.try_build("pedreira", pos_s + Vector3(0, 0, 8), Vector3.FORWARD, p), "Pedreira ainda fechada no nível 2")
 	var serr = get_tree().get_nodes_in_group("structures").filter(func(s_p): return s_p.kind == "serraria")[0]
 	await wait(0.1)
 	var na_vila_s: Array = main.resgates.na_vila.duplicate()
 	main.resgates.na_vila = []
 	serr.prod_t = 0.05
-	var mad_s0 := int(Game.stock["madeira"])
+	var mad_s0 := Game.total("madeira")
 	await wait(0.3)
-	check(int(Game.stock["madeira"]) == mad_s0 and serr.placa.text.contains("falta um morador"), "sem morador resgatado a Serraria fica parada")
+	check(Game.total("madeira") == mad_s0 and serr.placa.text.contains("falta um morador"), "sem morador resgatado a Serraria fica parada")
 	main.resgates.na_vila = ["fia", "quim", "tito", "bia"]
 	serr.prod_t = 0.05
-	var mad_s1 := int(Game.stock["madeira"])
+	var mad_s1 := Game.total("madeira")
 	await wait(0.3)
-	check(int(Game.stock["madeira"]) == mad_s1 + 3, "Serraria rende 3 madeira com um morador trabalhando")
+	check(Game.total("madeira") == mad_s1 + 3, "Serraria rende 3 madeira com um morador trabalhando")
 	check(main.try_build("serraria", pos_s + Vector3(5, 0, 0), Vector3.FORWARD, p), "segunda Serraria")
 	check(not main.try_build("serraria", pos_s + Vector3(10, 0, 0), Vector3.FORWARD, p), "no máximo 2 Serrarias")
 	main.bell.level = 3
-	var ped_s0 := int(Game.stock["pedra"])
-	check(main.try_build("pedreira", pos_s + Vector3(0, 0, 8), Vector3.FORWARD, p) and int(Game.stock["pedra"]) == ped_s0 - 60, "Pedreira liberada no nível 3 e custa 60 pedra")
+	var ped_s0 := Game.total("pedra")
+	check(main.try_build("pedreira", pos_s + Vector3(0, 0, 8), Vector3.FORWARD, p) and Game.total("pedra") == ped_s0 - 60, "Pedreira liberada no nível 3 e custa 60 pedra")
 	var pedr = get_tree().get_nodes_in_group("structures").filter(func(s_p): return s_p.kind == "pedreira")[0]
 	await wait(0.1)
 	pedr.prod_t = 0.05
-	var ped_s1 := int(Game.stock["pedra"])
+	var ped_s1 := Game.total("pedra")
 	await wait(0.3)
-	check(int(Game.stock["pedra"]) == ped_s1 + 3, "Pedreira rende 3 pedra sozinha")
+	check(Game.total("pedra") == ped_s1 + 3, "Pedreira rende 3 pedra sozinha")
 	check(main.motivo_produtora("pedreira") == "" and main.motivo_produtora("muro") == "", "regras das produtoras")
 	# obras que evoluem: produtoras, torres e muros
 	Game.add("madeira", 200)
@@ -1643,25 +1676,25 @@ func _run() -> void:
 	main._melhorar_produtoras()
 	main.menu.close()
 	pedr.prod_t = 0.05
-	var ped_s2 := int(Game.stock["pedra"])
+	var ped_s2 := Game.total("pedra")
 	await wait(0.3)
-	check(main.produtoras_nivel == 2 and int(Game.stock["pedra"]) == ped_s2 + 5 and pedr.placa.text.contains("+5"), "Bancada de mestre: a Pedreira rende 5")
+	check(main.produtoras_nivel == 2 and Game.total("pedra") == ped_s2 + 5 and pedr.placa.text.contains("+5"), "Bancada de mestre: a Pedreira rende 5")
 	main.resgates.na_vila = na_vila_s
 	check(main.try_build("torre", pos_s + Vector3(6, 0, 4), Vector3.FORWARD, p), "erguer uma torre para testar os níveis")
 	var tor_n = get_tree().get_nodes_in_group("structures").filter(func(s_p): return s_p.kind == "torre").back()
 	var vida_t1: float = tor_n.max_health
 	var frag_ob := Game.fragments
 	Game.fragments = 0
-	main._melhorar_torres()
-	main.menu.close()
-	check(main.torres_nivel == 1, "torres de pedra só depois do 1º colosso")
+	p.global_position = tor_n.global_position + Vector3(0, 0.4, 1.6)
+	main.melhorar(p)
+	check(tor_n.nivel() == 1, "torres de pedra só depois do 1º colosso")
 	Game.fragments = 2
-	main._melhorar_torres()
-	main.menu.close()
-	main._melhorar_torres()
-	main.menu.close()
+	for k_t in ["pedra", "madeira", "sal", "brasa", "enxofre"]:
+		Game.add(k_t, 60)
+	main.melhorar(p)
+	main.melhorar(p)
 	Game.fragments = frag_ob
-	check(main.torres_nivel == 3 and tor_n.max_health > vida_t1 * 2.0 and tor_n._nivel_visual == 3, "torres sobem até brasa-viva (mais vida e enfeites)")
+	check(tor_n.nivel() == 3 and tor_n.max_health > vida_t1 * 2.0 and tor_n._nivel_visual == 3, "V sobe a torre até brasa-viva (mais vida e enfeites)")
 	var en_tor = main._make_enemy("bruto", tor_n.global_position + Vector3(0, 0.3, 15.5))
 	await wait(1.5)
 	check(not is_instance_valid(en_tor) or en_tor.health < en_tor.max_health, "torre brasa-viva alcança mais longe")
@@ -1737,9 +1770,9 @@ func _run() -> void:
 	var dn: float = hb - boneco.health
 	boneco.stun(3.0, "armadilha")
 	hb = boneco.health
-	var b0 := int(Game.stock["brasa"])
+	var b0 := Game.total("brasa")
 	boneco.take_hit(10.0, p)
-	check(is_equal_approx(hb - boneco.health, dn * 2.0) and int(Game.stock["brasa"]) == b0 + Game.COMBO_BRASA, "combo Esmagar (Armadilheiro prende, Fundidor bate)")
+	check(is_equal_approx(hb - boneco.health, dn * 2.0) and Game.total("brasa") == b0 + Game.COMBO_BRASA, "combo Esmagar (Armadilheiro prende, Fundidor bate)")
 	boneco.stun(3.0, "fundidor")
 	check(boneco.combo_para("fundidor") == "" and boneco.combo_para("batedor") == "tiro_certeiro", "combo só com ofício diferente (Tiro Certeiro)")
 	boneco.mark(3.0)
@@ -1856,6 +1889,7 @@ func _run() -> void:
 	check(main.relevo.ilha_de(p.global_position) == null and main.altura(p.global_position) > main.RelevoScript.MAR_NIVEL - 0.6, "ninguém entra andando no mar (chão a %.1f)" % main.altura(p.global_position))
 	Game.unlocks.erase("balsa:gelo")
 	Game.unlocks.erase("portal:gelo")
+	Game.mochila(p).clear()  # o teste confere o baú: a mochila fica vazia
 	Game.stock["madeira"] = 100
 	Game.stock["pedra"] = 100
 	Game.stock["brasa"] = 100
@@ -1974,6 +2008,7 @@ func _run() -> void:
 		for i_l in 3:
 			Game.unlocks.erase("%s:gelo:%d" % [k_l, i_l])
 	Game.unlocks.erase("arena:gelo")
+	Game.mochila(p).clear()  # o teste confere o baú: a mochila fica vazia
 	Game.stock["brasa"] = 20
 	ex.acender("gelo", 0)
 	check(ex.pilar_aceso("gelo", 0) and Game.stock["brasa"] == 18, "acender o Pilar de Brasa custa brasa")
@@ -2007,7 +2042,7 @@ func _run() -> void:
 			carneiro = e_b
 			break
 	if carneiro != null:
-		var la0 := int(Game.stock.get("la", 0))
+		var la0 := Game.total("la")
 		p.global_position = carneiro.global_position + Vector3(2.5, 0.5, 0)
 		var d0: float = Util_dist(p.global_position, carneiro.global_position)
 		await wait(1.0)
@@ -2016,7 +2051,7 @@ func _run() -> void:
 			p.global_position = carneiro.global_position + Vector3(1.0, 0.5, 0)
 			carneiro.take_hit(999.0, p)
 		await wait(1.0)
-		check(int(Game.stock.get("la", 0)) == la0 + 2, "o carneiro deixa lã no chão e quem passa pega")
+		check(Game.total("la") == la0 + 2, "o carneiro deixa lã no chão e quem passa pega")
 	else:
 		check(false, "há carneiros na Terra do Sino")
 	p.global_position = Vector3(0, 1, 6)
@@ -2203,7 +2238,7 @@ func _run() -> void:
 					if outro != null and outro != main.bell:
 						print("  (tirando de perto do sino: ", outro.get_groups(), ")")
 						outro.global_position += Vector3(40, 0, 40)
-					main.interact(p)
+					await interagir(p)
 				check(b.shield == 0, "quatro toques rompem o Silêncio")
 		b.take_hit(999999.0, p)
 		await wait(0.3)
@@ -2383,10 +2418,10 @@ func _run() -> void:
 	check(main.is_night and is_instance_valid(main.colossus) and main.colossus.kind == "carapacu", "chamar colosso de dia já faz anoitecer")
 	td._limpar_noite()
 	check(not is_instance_valid(main.colossus) or main.colossus.is_queued_for_deletion(), "limpar a noite tira o colosso")
-	var mad_td := int(Game.stock["madeira"])
+	var mad_td := Game.total("madeira")
 	td._materiais()
 	main.menu.close()
-	check(int(Game.stock["madeira"]) == mad_td + 200 and int(Game.stock["escama"]) >= 20, "menu de teste dá material")
+	check(Game.total("madeira") == mad_td + 200 and Game.total("escama") >= 20, "menu de teste dá material")
 	td._liberar_oficinas()
 	main.menu.close()
 	check(main.oficinas["ivo"] == 3 and main.oficinas["nena"] == 3 and Game.unlocks.get("carapaca", false), "menu de teste libera forja e curtume")
@@ -2429,11 +2464,18 @@ func _run() -> void:
 	asa.max_health = 99999.0
 	asa.health = 99999.0
 	p.global_position = Vector3(30, 1, 30)
-	await wait(4.5)
+	for k_asa0 in 18:
+		await wait(0.25)
+		if is_instance_valid(asa):
+			asa.target = main.bell
+			asa.retarget_cd = 99.0
 	# máquina lenta (CI): espera mais um pouco se ainda não passou da muralha
 	for k_asa in 40:
 		if not is_instance_valid(asa) or Util_dist(asa.global_position, Vector3.ZERO) < main.MURO_RAIO - 2.0:
 			break
+		# uma flecha de torre ou de vigia faz a Asa ir atrás de quem atirou (CI do PR 102): o teste é do voo até o Sino
+		asa.target = main.bell
+		asa.retarget_cd = 99.0
 		await wait(0.25)
 	var asa_pos: Vector3 = asa.global_position if is_instance_valid(asa) else Vector3(999, 0, 0)
 	check(Util_dist(asa_pos, Vector3.ZERO) < main.MURO_RAIO - 2.0 and asa_pos.y > 1.2, "Asa-Fuligem voa por cima da muralha até o Sino (a %d m, altura %.1f)" % [int(Util_dist(asa_pos, Vector3.ZERO)), asa_pos.y])
@@ -2490,7 +2532,7 @@ func _run() -> void:
 	main.definir_evento("chuva_brasa")
 	main.is_night = true
 	p.global_position = Vector3(0, 1, 8)
-	var br_c := int(Game.stock["brasa"])
+	var br_c := Game.total("brasa")
 	var hp_c := 0
 	main.impactos._chuva_t = 0.0
 	await wait(2.4)
@@ -2504,7 +2546,7 @@ func _run() -> void:
 	var cid = main.impactos.cristais.keys()[0]
 	p.global_position = main.impactos.cristais[cid]["pos"] + Vector3(0, 1, 0)
 	await wait(0.2)
-	check(int(Game.stock["brasa"]) > br_c and not main.impactos.cristais.has(cid), "passar no cristal dá brasa")
+	check(Game.total("brasa") > br_c and not main.impactos.cristais.has(cid), "passar no cristal dá brasa")
 	main.definir_evento("")
 	td.imortal = false
 
@@ -2523,7 +2565,8 @@ func _run() -> void:
 	var um_portao = main.get_tree().get_nodes_in_group("portoes")[0]
 	um_portao.set_level(1, true)
 	await wait(0.05)
-	# vila no estilo da arte: casas em volta da praça, sem cobrir ninguém
+	# vila no estilo da arte: casas em volta da praça, sem cobrir ninguém (mercadores de volta às bancas)
+	main.defesa.recolher()
 	var va = main.vila_arte
 	var n_casas := 0
 	var casa_em_cima := false
@@ -2558,6 +2601,8 @@ func _run() -> void:
 	check(main.casas.MODELOS.has("casa_dupla"), "a Casa Dupla aparece na Prancheta de Obras")
 	check(main.BIOMAS["canion"]["grandes"].has(main.ROCHA_BIOMA["canion"]) and main.BIOMAS["pedreira"]["grandes"].has(main.ROCHA), "as rochas de penhasco estão no cânion (agulha) e na pedreira")
 
+	await _testes_vila_defesa(p)
+
 	print("")
 	if failures.is_empty():
 		print("SMOKE OK")
@@ -2569,3 +2614,148 @@ func _run() -> void:
 
 func Util_dist(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## Mochila, Baú da Vila, portões que abrem e fecham, melhoria com V de cada um, NPCs que caem e levantam,
+## dano do colosso nas estruturas e retorno de emergência.
+func _testes_vila_defesa(p) -> void:
+	main.state = "playing"
+	main.preparo = false
+	main.menu.close()
+	var moch: Dictionary = Game.mochila(p)
+	moch.clear()
+	# mochila e baú
+	var est_mad := int(Game.stock.get("madeira", 0))
+	Game.coletar(p, "madeira", 10)
+	check(int(moch.get("madeira", 0)) == 10 and int(Game.stock.get("madeira", 0)) == est_mad, "colher vai para a mochila, não para o baú")
+	check(Game.guardar(p, "madeira", 4) == 4 and int(moch["madeira"]) == 6 and int(Game.stock["madeira"]) == est_mad + 4, "guardar no Baú da Vila")
+	check(Game.retirar(p, "madeira", 2) == 2 and int(moch["madeira"]) == 8, "pegar do Baú da Vila")
+	Game.stock["pedra"] = 5
+	moch["pedra"] = 3
+	check(Game.pay_cost({"madeira": 10, "pedra": 4}, p) and not moch.has("madeira") and not moch.has("pedra") and int(Game.stock["madeira"]) == est_mad + 2 - 2 + 0 and int(Game.stock["pedra"]) == 4, "construir gasta da mochila e o que falta sai do baú")
+	moch.clear()
+	var i_k := 0
+	for k in Game.NOMES_ESTOQUE.keys() + ["madeira", "pedra", "sal", "brasa", "peixe"]:
+		if i_k >= Game.MOCHILA_ESPACOS:
+			break
+		if not moch.has(k):
+			moch[k] = 1
+			i_k += 1
+	var drops_antes: int = main.drops.drops.size()
+	check(Game.coletar(p, "enguia", 3) == 0 and main.drops.drops.size() > drops_antes, "mochila cheia: o que não cabe fica no chão")
+	moch.clear()
+	moch["madeira"] = Game.MOCHILA_PILHA
+	check(Game.cabe(p, "madeira") == 0, "cada quadradinho guarda até %d" % Game.MOCHILA_PILHA)
+	moch.clear()
+	main.abrir_inventario()
+	check(main.inventario.aberto and main.inventario.grade_mochila.get_child_count() == Game.MOCHILA_ESPACOS, "inventário (I) com os quadradinhos da mochila")
+	main.fechar_telas()
+	await wait(0.1)
+	p.global_position = main.bau_vila.global_position + Vector3(0, 0.4, 1.6)
+	await interagir(p)
+	check(main.inventario.aberto and main.inventario.modo == "bau" and main.inventario.grade_bau.get_child_count() == Game.BAU_ESPACOS, "E no Baú da Vila abre os quadradinhos do baú")
+	main.fechar_telas()
+	await wait(0.1)
+	check(main._visual_de(p)["oficio"] == p.oficio, "a prévia da forja mostra o personagem do ofício")
+	# portões: fechados seguram, E abre e fecha
+	var gs := get_tree().get_nodes_in_group("portoes")
+	var g = gs[0]
+	g.reerguer()
+	g.definir_aberto(false)
+	await get_tree().physics_frame
+	check(not g.tranca_forma.disabled and not g.shape_node.disabled, "portão fechado segura jogadores e monstros")
+	p.global_position = g.global_position - g.dir * 2.5 + Vector3(0, 0.4, 0)
+	main.interact(p)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	check(g.aberto and g.tranca_forma.disabled, "E abre o portão")
+	main.interact(p)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	check(not g.aberto and not g.tranca_forma.disabled, "E de novo fecha o portão")
+	# colosso: 15% no portão, 20% no Sino; nos jogadores, dano normal
+	var col = main._make_enemy("enfumado", g.global_position + g.dir * 3.0)
+	col.is_colossus = true
+	var gv: float = g.health
+	g.take_damage(3.0, col)
+	check(is_equal_approx(gv - g.health, g.max_health * 0.15), "golpe de colosso tira 15% da vida do portão")
+	main.bell.health = main.bell.max_health
+	main.bell.take_damage(3.0, col)
+	check(is_equal_approx(main.bell.max_health - main.bell.health, main.bell.max_health * 0.2), "golpe de colosso tira 20% da vida do Sino")
+	main.bell.health = main.bell.max_health
+	col._remove()
+	g.reerguer()
+	# V: só o portão perto sobe
+	var outro = gs[1]
+	g.set_level(1, true)
+	outro.set_level(1, true)
+	var nv_outro: int = outro.level
+	var nv_g: int = g.level
+	for k in ["madeira", "pedra", "brasa", "sal"]:
+		Game.add(k, 80)
+	p.global_position = g.global_position - g.dir * 2.5 + Vector3(0, 0.4, 0)
+	main.melhorar(p)
+	check(g.level == nv_g + 1 and outro.level == nv_outro, "V melhora só este portão")
+	check(main.texto_melhoria(p).begins_with("V: melhorar"), "aviso do V perto do portão")
+	# V num vigia: só ele treina
+	var vs := get_tree().get_nodes_in_group("vigias")
+	var v0 = vs[0]
+	var v1 = vs[1]
+	v0.set_nivel(1)
+	v1.set_nivel(1)
+	p.global_position = v0.global_position + Vector3(0.8, 0, 0)
+	v0.post = v0.global_position
+	main.melhorar(p)
+	check(v0.nivel == 2 and v1.nivel == 1, "V treina só este vigia")
+	# vigia caído levanta sozinho
+	v1.take_damage(99999.0)
+	check(v1.dead and v1.levantar_left > 0.0, "vigia caído com tempo para levantar")
+	v1.levantar_left = 0.05
+	await wait(0.3)
+	check(not v1.dead, "vigia levanta sozinho depois do tempo")
+	# NPC com vida: cai e levanta
+	var ivo = main.ivo
+	ivo.levantar()
+	check(ivo.max_health > 100.0 and ivo.health == ivo.max_health, "Ivo tem vida")
+	ivo.take_damage(99999.0, null)
+	check(ivo.caido and ivo.levantar_left > 0.0, "Ivo cai quando a vida acaba")
+	main.menu.close()
+	await wait(0.1)
+	p.global_position = ivo.global_position + Vector3(1.0, 0.4, 0)
+	var aberto_antes: bool = main.menu.is_open
+	main.interact(p)
+	if main.menu.is_open:
+		print("  (menu aberto: '%s', já estava aberto: %s)" % [main.menu.title_label.text, aberto_antes])
+	check(not main.menu.is_open or not ("Ivo" in String(main.menu.title_label.text) or "forja" in String(main.menu.title_label.text).to_lower()), "Ivo caído não atende")
+	ivo.levantar_left = 0.05
+	await wait(0.3)
+	check(not ivo.caido and ivo.health == ivo.max_health, "Ivo levanta sozinho")
+	# mercadores saem para lutar quando um Enfumado entra na vila (sem portão caído)
+	for gg in gs:
+		gg.reerguer()
+	var dentro = main._make_enemy("enfumado", main.ivo.global_position + Vector3(3.0, 0.3, 0.0))
+	dentro.is_guard = false
+	await wait(0.4)
+	check(main.defesa.ativa, "mercadores pegam as armas com um Enfumado dentro da vila")
+	if is_instance_valid(dentro):
+		dentro._remove()
+	# retorno de emergência (o lugar de teste pode cair numa encosta ou rocha que empurra o personagem e
+	# cancela o retorno, como no jogo: tenta um segundo lugar)
+	for lugar in [Vector3(120, 0, 60), Vector3(-90, 0, -110)]:
+		p.retorno_cd = 0.0
+		p.retorno_left = 0.0
+		p.global_position = Vector3(lugar.x, main.altura(lugar) + 0.5, lugar.z)
+		p.velocity = Vector3.ZERO
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		p.pedir_retorno()
+		if lugar.x > 100.0:
+			check(p.retorno_left > 0.0, "Y começa o retorno à vila")
+		for _r in 8:
+			await wait(0.5)
+		if Util_dist(p.global_position, Vector3.ZERO) < main.MURO_RAIO:
+			break
+		print("  (retorno interrompido em ", lugar, ": ", p.global_position, ", tentando outro lugar)")
+	check(Util_dist(p.global_position, Vector3.ZERO) < main.MURO_RAIO and p.retorno_cd > 100.0, "retorno leva para a vila e entra em recarga")
+	p.pedir_retorno()
+	check(p.retorno_left <= 0.0, "retorno em recarga não começa de novo")

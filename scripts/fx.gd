@@ -307,6 +307,63 @@ func embers(parent: Node3D, offset: Vector3, radius: float = 0.6, amount: int = 
 	return p
 
 
+var _mat_fogo: ShaderMaterial = null
+var _malha_fogo: QuadMesh = null
+## Materiais de fogo de outras cores (chave = cor em texto).
+var _mats_fogo_cor := {}
+
+
+## Chama acesa e animada (a folha pintada fx_chama_4x4) em `parent`: braseiros, tochas, fogueiras, forja.
+## `tam` = altura da chama em metros. `luz` acende uma luz que tremula junto (alcance `alcance`).
+## Todas as chamas dividem o mesmo material e a mesma malha (o quadro anda no shader).
+func fogo(parent: Node3D, offset: Vector3, tam: float = 0.8, luz: bool = false, alcance: float = 6.0, cor: Color = Color(1.0, 0.5, 0.15)) -> Node3D:
+	if parent == null or not is_instance_valid(parent):
+		return null
+	if _mat_fogo == null:
+		var t: Texture2D = load("res://assets/efeitos/fx_chama_4x4.png") if ResourceLoader.exists("res://assets/efeitos/fx_chama_4x4.png") else null
+		_mat_fogo = ShaderMaterial.new()
+		_mat_fogo.shader = load("res://scripts/fogo.gdshader")
+		_mat_fogo.set_shader_parameter("folha", t)
+		_malha_fogo = QuadMesh.new()
+		_malha_fogo.size = Vector2(1.0, 1.0)
+		_malha_fogo.center_offset = Vector3(0, 0.5, 0)
+	var mat := _mat_fogo
+	if cor.b > cor.r:
+		var chave := cor.to_html(false)
+		if not _mats_fogo_cor.has(chave):
+			var m2 := _mat_fogo.duplicate() as ShaderMaterial
+			m2.set_shader_parameter("tinta", Vector3(cor.r, cor.g, cor.b))
+			m2.set_shader_parameter("troca", 1.0)
+			_mats_fogo_cor[chave] = m2
+		mat = _mats_fogo_cor[chave]
+	var raiz := Node3D.new()
+	raiz.name = "Fogo"
+	raiz.position = offset
+	parent.add_child(raiz)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _malha_fogo
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# a folha tem uma sombrinha embaixo da chama: afunda um tiquinho no braseiro
+	mi.position = Vector3(0, -tam * 0.12, 0)
+	mi.scale = Vector3(tam * 0.85, tam, 1.0)
+	mi.extra_cull_margin = tam
+	raiz.add_child(mi)
+	if luz:
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.58, 0.25)
+		l.light_energy = 1.4
+		l.omni_range = alcance
+		l.position = Vector3(0, tam * 0.5, 0)
+		l.set_script(_TremeLuz)
+		raiz.add_child(l)
+	return raiz
+
+
+## Luz de fogo que tremula (energia sobe e desce devagar, cada uma num ritmo).
+const _TremeLuz = preload("res://scripts/luz_fogo.gd")
+
+
 var _textos_recentes: Array = []
 
 
@@ -325,6 +382,7 @@ func float_text(pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.6)) -
 	l.font_size = 40
 	l.outline_size = 10
 	l.pixel_size = 0.01
+	load("res://scripts/tema.gd").vestir_label3d(l, false)
 	root.add_child(l)
 	# textos que nascem juntos no mesmo lugar sobem em fila, um acima do outro (antes se embolavam)
 	var agora := Time.get_ticks_msec() / 1000.0
@@ -357,8 +415,9 @@ func numero(pos: Vector3, valor: float, forte: bool = false) -> void:
 	l.no_depth_test = true
 	l.font_size = 52 if forte else 36
 	l.outline_size = 12
-	l.outline_modulate = Color(0.25, 0.08, 0.02)
 	l.pixel_size = 0.01
+	l.font = load("res://scripts/tema.gd").fonte(true, 700)
+	l.outline_modulate = Color(0.25, 0.08, 0.02)
 	root.add_child(l)
 	var lado := randf_range(-0.6, 0.6)
 	l.global_position = pos + Vector3(lado, 1.6, 0)

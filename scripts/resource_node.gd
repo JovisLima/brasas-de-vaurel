@@ -10,16 +10,19 @@ const ARVORES := ["rec_arvore_a", "rec_arvore_b"]
 const ROCHAS := ["rec_rocha_a", "rec_rocha_b"]
 ## Árvores de cada terra (lote 6 do Tripo). Sem terra: a árvore copada.
 const ARVORE_BIOMA := {
-	"gelo": ["nat_pinheiro_neve", "nat_arvore_gelo"], "cinzas": ["nat_arvore_queimada", "nat_arvore_brasa"],
-	"bosque": ["nat_carvalho_bosque", "nat_arvore_ambar", "rec_arvore_b"], "campina": ["nat_arvore_campina", "nat_macieira", "nat_arvore_outono"],
-	"canion": ["nat_zimbro_canion", "nat_acacia_canion"], "pedreira": ["nat_pinheiro_pedreira", "rec_arvore_a"],
-	"salinas": ["nat_arvore_sal"], "charco": ["nat_salgueiro_charco", "nat_mangue", "nat_arvore_escura"],
+	"gelo": ["nat_pinheiro_neve", "nat_arvore_gelo", "nat_arvore6", "nat_arvore2"], "cinzas": ["nat_arvore_queimada", "nat_arvore_brasa", "nat_arvore1"],
+	"bosque": ["nat_carvalho_bosque", "nat_arvore_ambar", "rec_arvore_b", "nat_arvore7"], "campina": ["nat_arvore_campina", "nat_macieira", "nat_arvore_outono", "nat_arvore7"],
+	"canion": ["nat_zimbro_canion", "nat_acacia_canion", "nat_arvore5"], "pedreira": ["nat_pinheiro_pedreira", "rec_arvore_a", "nat_arvore4"],
+	"salinas": ["nat_arvore_sal", "nat_arvore3"], "charco": ["nat_salgueiro_charco", "nat_mangue", "nat_arvore_escura"],
 	"vila": ["nat_arvore_vila", "nat_macieira"]}
 ## Pedras de cada terra: [arquivo, altura no jogo]. A do material da terra (ferro, obsidiana, gelo, eco) aparece.
 const ROCHA_BIOMA := {
 	"pedreira": [["rec_veio_ferro", 2.0], ["rec_rocha_b", 2.4]], "canion": [["rec_rocha_canion", 2.2], ["rec_cristal_eco", 2.2]],
 	"cinzas": [["rec_obsidiana", 2.1], ["nat_pedra_lava", 1.6]], "gelo": [["rec_bloco_gelo", 2.0], ["nat_pedra_neve", 1.8]],
-	"bosque": [["rec_rocha_musgo", 1.8], ["rec_rocha_a", 0.0]], "charco": [["rec_rocha_musgo", 1.8]]}
+	"bosque": [["rec_rocha_musgo", 1.8], ["rec_rocha_a", 0.0]], "charco": [["rec_rocha_musgo", 1.8]],
+	"salinas": [["nat_rocha_areia", 1.7], ["nat_kr_areia", 0.0]]}
+## Pedras do kit de rochas (kitrochas.fbx): achatadas, medidas pela largura (~2,3 m) e não pela altura.
+const ROCHA_KIT := ["rec_rocha_a", "rec_rocha_b", "rec_rocha_musgo", "rec_rocha_canion", "nat_pedra_neve", "nat_pedra_lava", "nat_kr_areia", "nat_kr_neve", "nat_kr_lava"]
 ## Sal de cada terra: o sal-cristal rosado nas Salinas e a crosta de enxofre nas Cinzas.
 const SAL_BIOMA := {"salinas": ["rec_sal_rosa", 2.2], "cinzas": ["rec_enxofre", 1.3]}
 ## Árvores mais largas que altas (a copa), que ficam um pouco mais baixas para caber no lugar.
@@ -81,8 +84,8 @@ func _ready() -> void:
 			var esc: Array = _sorteio(ROCHA_BIOMA[bioma])
 			nome = esc[0]
 			alto = float(esc[1])
-		# rocha redonda com ~2,3 m de largura, rocha em pilha com ~2,4 m de altura ou a pedra da terra
-		var tam := Vector3(0, alto * porte, 0) if alto > 0.0 else (Vector3(2.3 * porte, 0, 0) if nome == "rec_rocha_a" else Vector3(0, 2.4 * porte, 0))
+		# pedra do kit com ~2,3 m de largura ou a pedra da terra (minério, gelo, eco) pela altura
+		var tam := Vector3(0, alto * porte, 0) if alto > 0.0 and not nome in ROCHA_KIT else Vector3(2.3 * porte, 0, 0)
 		var rocha := Tripo.objeto(visual, nome, tam, 0.0, 1500)
 		main_mesh = Modelos.malha(rocha)
 		var shape := SphereShape3D.new()
@@ -140,7 +143,7 @@ func take_hit(_amount: float, from: Node3D) -> void:
 	Fx.play(kind)
 	Fx.burst(global_position + Vector3(0, 1.0, 0), chip, 8, 4.0, 0.12, 0.6)
 	Fx.float_text(global_position, "+%d %s" % [amount, kind], Color(0.9, 0.95, 0.8))
-	Game.add(kind, amount)
+	Game.coletar(from, kind, amount)
 	_material_do_bioma(from)
 	if from != null and "main" in from and from.main != null and from.main.diario != null:
 		from.main.diario.anotar(from, "coleta", amount)
@@ -165,7 +168,7 @@ func _material_do_bioma(from) -> void:
 	var mat := Game.material_do_bioma(String(pl["bioma"]), kind)
 	if mat == "" or randf() > Game.CHANCE_MATERIAL:
 		return
-	Game.add(mat, 1)
+	Game.coletar(from, mat, 1)
 	Fx.float_text(global_position + Vector3(0, 0.6, 0), "+1 %s" % Game.NOMES_ESTOQUE[mat], Color(1.0, 0.85, 0.5))
 
 

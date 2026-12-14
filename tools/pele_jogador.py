@@ -10,9 +10,15 @@ src, pasta, pref = sys.argv[1], sys.argv[2], sys.argv[3]
 g = pygltflib.GLTF2().load(src); blob = g.binary_blob()
 def acc(i):
     a = g.accessors[i]; n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a.type]
-    dt = {5126: np.float32, 5125: np.uint32, 5123: np.uint16}[a.componentType]
+    dt = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}[a.componentType]
     bv = g.bufferViews[a.bufferView]; off = (bv.byteOffset or 0) + (a.byteOffset or 0)
-    r = np.frombuffer(blob, dt, a.count * n, off); return r.reshape(-1, n) if n > 1 else r
+    tam = np.dtype(dt).itemsize * n
+    if bv.byteStride and bv.byteStride != tam:  # dados intercalados (glb exportado pela Godot)
+        bruto = np.frombuffer(blob, np.uint8, bv.byteStride * (a.count - 1) + tam, off)
+        r = np.lib.stride_tricks.as_strided(bruto, (a.count, tam), (bv.byteStride, 1)).copy().view(dt)
+    else:
+        r = np.frombuffer(blob, dt, a.count * n, off)
+    return r.reshape(-1, n) if n > 1 else r.reshape(-1)
 pr = g.meshes[0].primitives[0]
 UV = acc(pr.attributes.TEXCOORD_0); J = acc(pr.attributes.JOINTS_0).astype(int); W = acc(pr.attributes.WEIGHTS_0)
 F = acc(pr.indices).reshape(-1, 3)

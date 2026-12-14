@@ -6,24 +6,123 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
+const BarraMundo = preload("res://scripts/barra_mundo.gd")
 
 var kind := "ilda"
 var hit_radius := 0.8
 var visual: Node3D
 var placa: Label3D
 var extras: Node3D
-## Só o Tobias pode ser ferido (durante a escolta da Caravana).
+## Vida: os mercadores da vila (Ivo, Nena e quem foi resgatado) lutam contra os Enfumados que entram
+## na vila (defesa.gd), podem cair e levantam sozinhos depois de LEVANTAR s. O Tobias só é ferido na escolta.
 var health := 1.0
 var max_health := 1.0
+const LUTADORES := ["ivo", "nena", "fia", "quim", "tito", "bia"]
+const VIDA_BASE := {"ivo": 260.0, "nena": 220.0}
+const VIDA_PADRAO := 180.0
+## Segundos caído até se levantar.
+const LEVANTAR := 45.0
+var caido := false
+var levantar_left := 0.0
+var _rotulo := ""
 
 
-func take_damage(amount: float, _from: Node3D = null) -> void:
+func luta() -> bool:
+	return kind in LUTADORES
+
+
+## Vida máxima conforme a oficina (Ivo e Nena ficam mais fortes a cada nível da oficina deles).
+func ajustar_vida(nivel_oficina: int = 1) -> void:
+	if not luta():
+		return
+	var antes := max_health
+	max_health = float(VIDA_BASE.get(kind, VIDA_PADRAO)) * (1.0 + 0.35 * float(nivel_oficina - 1))
+	if caido:
+		health = 0.0
+	elif antes <= 1.0:
+		health = max_health
+	else:
+		health = minf(max_health, health + (max_health - antes))
+
+
+func take_damage(amount: float, _from = null) -> void:
 	if kind == "tobias" and get_parent().caravana != null:
 		get_parent().caravana.ferir(amount)
+		return
+	if not luta() or caido or Rede.cliente():
+		return
+	health -= amount
+	var m := Modelos.malha(_modelo())
+	if m != null:
+		Util.flash(m, Color.WHITE)
+	if health <= 0.0:
+		cair()
+		var main = get_parent()
+		if main != null and main.has_method("aviso_para_todos"):
+			main.aviso_para_todos("%s caiu! Levanta em %d s." % [npc_name().split(",")[0], int(LEVANTAR)], false)
+
+
+func _modelo() -> Node3D:
+	if visual == null or visual.get_child_count() == 0:
+		return null
+	return visual.get_child(0)
+
+
+## Cai no chão: não luta, não atende e levanta sozinho depois de LEVANTAR s.
+func cair() -> void:
+	if caido:
+		return
+	caido = true
+	health = 0.0
+	levantar_left = LEVANTAR
+	var m := _modelo()
+	var ap := m.get_node_or_null("Anim") as AnimationPlayer if m != null else null
+	if ap != null and ap.has_animation("death"):
+		Modelos.tocar(m, "death", 0.05)
+	elif m != null:
+		m.create_tween().tween_property(m, "rotation:x", -PI / 2.0, 0.35)
+	if placa != null:
+		_rotulo = placa.text
+		placa.text = "%s  ·  caído" % npc_name().split(",")[0]
+	Fx.burst(global_position + Vector3(0, 0.6, 0), Color(0.6, 0.55, 0.5), 10, 3.0, 0.12, 0.5)
+
+
+func levantar() -> void:
+	if not caido:
+		health = max_health
+		return
+	caido = false
+	health = max_health
+	levantar_left = 0.0
+	var m := _modelo()
+	if m != null:
+		m.rotation.x = 0.0
+		Modelos.tocar(m, "idle", 0.2)
+	if placa != null and _rotulo != "":
+		placa.text = _rotulo
+	Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.8, 0.45), 12, 3.0, 0.1, 0.5)
+
+
+func _process(delta: float) -> void:
+	if not luta() or Rede.cliente():
+		return
+	if caido:
+		levantar_left -= delta
+		if levantar_left <= 0.0:
+			levantar()
+	elif health < max_health:
+		# fora de briga, recupera devagar
+		health = minf(max_health, health + 4.0 * delta)
 
 
 func _ready() -> void:
 	add_to_group("npcs")
+	if luta():
+		ajustar_vida(1)
+		BarraMundo.criar(self, 2.15, 1.0, Color(0.35, 0.8, 0.35))
+	# camada 16: jogadores e Enfumados esbarram neles, os colossos passam (antes travavam a caminhada do colosso)
+	collision_layer = 16
+	collision_mask = 0
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.45
 	shape.height = 1.8
@@ -33,7 +132,7 @@ func _ready() -> void:
 	match kind:
 		"ilda":
 			var ilda := Tripo.personagem(visual, "npc_ilda", 1.65)  # baixinha e larga
-			_na_mao(ilda, "arm_martelo_ilda", 0.6, 0.08)  # martelo de afinar sinos
+			_na_mao(ilda, "arm_martelo_ilda", 0.5, 0.07)  # martelo de afinar sinos
 			Util.sign_label(self, "Mestra Ilda  (E)", Vector3(0, 2.4, 0))
 		"tobias":
 			# pernas-de-pau gigantes da Caravana, com o corpo em cima (modelos do Tripo; chapéu e sacos já vêm no corpo)
@@ -44,7 +143,7 @@ func _ready() -> void:
 			hit_radius = 1.0
 		"ivo":
 			var ivo := Tripo.personagem(visual, "npc_ivo", 2.15)  # modelo do Tripo (avental e braços já vêm no modelo)
-			_na_mao(ivo, "arm_malho_ivo", 0.95, 0.12)
+			_na_mao(ivo, "arm_malho_ivo", 0.75, 0.1)
 			placa = Util.sign_label(self, "Ivo Malho, ferreiro  (E)", Vector3(0, 2.5, 0))
 		"nena":
 			Tripo.personagem(visual, "npc_nena", 1.75)
@@ -62,8 +161,7 @@ func _ready() -> void:
 			placa = Util.sign_label(self, "Dona Fia  (E)", Vector3(0, 3.0, 0))
 		"quim":
 			Tripo.personagem(visual, "npc_quim", 1.85)
-			Util.mesh(visual, Util.cyl(0.25, 0.25, 0.12, 12), Color(0.45, 0.45, 0.5), Vector3(0.6, 1.0, 0), 0.0).rotation.z = PI / 2.0  # roldana
-			Util.mesh(visual, Util.box(Vector3(0.08, 0.08, 0.7)), Color(0.55, 0.4, 0.25), Vector3(-0.42, 0.9, 0))  # chave
+			# roldana e cordas já vêm no modelo do Meshy
 			placa = Util.sign_label(self, "Quim  (E)", Vector3(0, 2.4, 0))
 		"tito":
 			Tripo.personagem(visual, "npc_tito", 1.6)
@@ -78,8 +176,8 @@ func _ready() -> void:
 			Util.mesh(visual, Util.sphere(0.12), Color(0.5, 0.85, 0.5), Vector3(-0.8, 0.4, 0.2), 1.2)
 			placa = Util.sign_label(self, "Bia  (E)", Vector3(0, 2.3, 0))
 		"pipa":
-			Tripo.personagem(visual, "npc_pipa", 1.35)  # modelo do Tripo sem esqueleto: fica parada
-			# a vara com lanterna fica fincada do lado dela (sem esqueleto, ela não segura)
+			Tripo.personagem(visual, "npc_pipa", 1.45)  # modelo do Meshy com esqueleto
+			# a vara com lanterna fica fincada do lado dela
 			Tripo.peca(visual, "arm_vara_pipa", 1.7, Vector3(0.55, 0, 0.1), 0.4)
 			Util.sign_label(self, "Pipa Faísca, aprendiz  (E)", Vector3(0, 2.1, 0))
 		"voz":
@@ -134,6 +232,7 @@ func set_oficina(n: int) -> void:
 		extras.queue_free()
 	extras = Node3D.new()
 	visual.add_child(extras)
+	ajustar_vida(n)
 	if kind == "ivo":
 		placa.text = "Ivo Malho, ferreiro  ·  forja nível %d  (E)" % n
 		if n >= 3:

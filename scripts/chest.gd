@@ -29,7 +29,7 @@ func _ready() -> void:
 
 
 ## Abre e devolve o texto do que foi encontrado (vazio se já estava aberto).
-func open_chest() -> String:
+func open_chest(quem = null) -> String:
 	if opened:
 		return ""
 	opened = true
@@ -43,7 +43,7 @@ func open_chest() -> String:
 		var r: Vector2i = loot[k]
 		var n := randi_range(r.x, r.y)
 		if n > 0:
-			Game.add(k, n)
+			Game.coletar(quem, k, n)
 			parts.append("%d %s" % [n, k])
 	return ", ".join(parts)
 

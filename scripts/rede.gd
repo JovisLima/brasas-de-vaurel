@@ -361,6 +361,13 @@ func sinal(tipo: String, peer: int, args: Array) -> void:
 		main.comunicacao.aplicar(tipo, peer, args)
 
 
+## O anfitrião manda abrir uma tela deste lado (o Baú da Vila, quando o convidado apertou E perto dele).
+@rpc("authority", "reliable")
+func abrir_tela(qual: String) -> void:
+	if main != null and is_instance_valid(main) and main.inventario != null:
+		main.inventario.abrir(qual)
+
+
 @rpc("authority", "reliable")
 func som(nome: String, volume: float) -> void:
 	Fx.play(nome, volume)

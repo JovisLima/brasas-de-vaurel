@@ -29,7 +29,7 @@ static func tipo_do_modelo(modelo: String) -> String:
 	for k in ["arvore", "pinheiro", "nat_toco", "tree", "carvalho", "macieira", "zimbro", "acacia", "salgueiro", "mangue"]:
 		if modelo.contains(k):
 			return "madeira"
-	for k in ["rocha", "pedra_neve", "pedra_lava", "nat_coluna", "veio_ferro", "obsidiana", "bloco_gelo", "cristal_eco"]:
+	for k in ["rocha", "pedra_neve", "pedra_lava", "nat_kr_lava", "nat_kr_neve", "nat_kr_areia", "nat_coluna", "veio_ferro", "obsidiana", "bloco_gelo", "cristal_eco"]:
 		if modelo.contains(k):
 			return "pedra"
 	if modelo.begins_with("tripo/pai_"):
@@ -132,8 +132,8 @@ func golpe(quem: Node3D, alcance: float, forte: bool) -> bool:
 	Fx.play(tipo)
 	Fx.burst(pos + Vector3(0, 1.0, 0), lasca, 8, 4.0, 0.12, 0.6)
 	Fx.float_text(pos, "+%d %s" % [qtd, tipo], Color(0.9, 0.95, 0.8))
-	Game.add(tipo, qtd)
-	_material_do_bioma(pos, tipo)
+	Game.coletar(quem, tipo, qtd)
+	_material_do_bioma(pos, tipo, quem)
 	if main.diario != null:
 		main.diario.anotar(quem, "coleta", qtd)
 	_tremer(it)
@@ -145,14 +145,14 @@ func golpe(quem: Node3D, alcance: float, forte: bool) -> bool:
 	return true
 
 
-func _material_do_bioma(pos: Vector3, tipo: String) -> void:
+func _material_do_bioma(pos: Vector3, tipo: String, quem = null) -> void:
 	var pl = main.plateau_at(pos)
 	if pl == null:
 		return
 	var mat := Game.material_do_bioma(String(pl["bioma"]), tipo)
 	if mat == "" or randf() > Game.CHANCE_MATERIAL:
 		return
-	Game.add(mat, 1)
+	Game.coletar(quem, mat, 1)
 	Fx.float_text(pos + Vector3(0, 0.6, 0), "+1 %s" % Game.NOMES_ESTOQUE[mat], Color(1.0, 0.85, 0.5))
 
 
