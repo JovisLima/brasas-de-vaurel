@@ -1830,6 +1830,36 @@ func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, col
 	_ids_cen[chave].append(coleta.registrar(chave[0], pos, maxf(raio, 0.5) + 0.2) if colhivel else -1)
 
 
+## Guardas parados no acampamento e longe de todos os jogadores ficam desligados por completo (sem
+## processo, física e animação). Os acampamentos grandes chegam a quase 300 guardas no mapa, e mesmo
+## dormindo eles pesavam na física do anfitrião. Religam quando alguém chega a GUARDA_ACORDA metros.
+const GUARDA_ACORDA := 95.0
+var _guardas_t := 0.0
+
+
+func _adormecer_guardas(delta: float) -> void:
+	_guardas_t -= delta
+	if _guardas_t > 0.0:
+		return
+	_guardas_t = 0.5
+	var jogadores: Array = []
+	for p in get_tree().get_nodes_in_group("players"):
+		jogadores.append((p as Node3D).global_position)
+	for g in guards:
+		var e = g["no"]
+		if not is_instance_valid(e):
+			continue
+		var longe := true
+		for q in jogadores:
+			if Util.flat_dist(q, e.global_position) < GUARDA_ACORDA:
+				longe = false
+				break
+		if longe and e._dormindo:
+			e.process_mode = Node.PROCESS_MODE_DISABLED
+		elif not longe and e.process_mode == Node.PROCESS_MODE_DISABLED:
+			e.process_mode = Node.PROCESS_MODE_INHERIT
+
+
 ## Recoloca os guardas que faltam em cada acampamento (chamado no início e a cada amanhecer).
 func _populate_camps() -> void:
 	var alive: Array = []
@@ -1957,6 +1987,7 @@ func _process(delta: float) -> void:
 		return
 	if state != "playing":
 		return
+	_adormecer_guardas(delta)
 	if preparo:
 		_update_hud()
 		return
