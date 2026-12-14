@@ -9,19 +9,21 @@ extends CanvasLayer
 
 const Tema = preload("res://scripts/tema.gd")
 
+## [id, nome, cor, ícone]
 const RECURSOS := [
-	["madeira", "Madeira", Color(0.72, 0.5, 0.3)],
-	["pedra", "Pedra", Color(0.65, 0.67, 0.72)],
-	["sal", "Sal", Color(0.95, 0.85, 0.92)],
-	["brasa", "Brasa", Color(1.0, 0.55, 0.2)],
-	["peixe", "Peixe", Color(0.55, 0.8, 0.95)],
-	["enguia", "Enguia", Color(0.5, 0.95, 0.75)],
-	["escama", "Escama", Color(0.6, 0.85, 1.0)],
-	["fio", "Fio de brasa", Color(1.0, 0.45, 0.2)],
+	["madeira", "Madeira", Color(0.72, 0.5, 0.3), "madeira"],
+	["pedra", "Pedra", Color(0.65, 0.67, 0.72), "pedra"],
+	["sal", "Sal", Color(0.95, 0.85, 0.92), "sal"],
+	["brasa", "Brasa", Color(1.0, 0.55, 0.2), "brasa"],
+	["peixe", "Peixe", Color(0.55, 0.8, 0.95), "peixe"],
+	["enguia", "Enguia", Color(0.5, 0.95, 0.75), "peixe"],
+	["escama", "Escama", Color(0.6, 0.85, 1.0), "escama"],
+	["fio", "Fio de brasa", Color(1.0, 0.45, 0.2), "fio"],
 ]
 
 var raiz: Control
 var fase_label: Label
+var emblema: TextureRect
 var tempo_label: Label
 var vida_barra: ProgressBar
 var sino_barra: ProgressBar
@@ -113,7 +115,7 @@ func _ready() -> void:
 	raiz.add_child(minimapa)
 
 	help = _label(15, raiz)
-	help.text = "WASD mover  ·  Espaço ou clique: atacar (segure: golpe carregado)  ·  Shift: rolar  ·  Q: habilidade  ·  E: falar e interagir\nF: montar  ·  1-4: emotes  ·  V: marcar no mapa  ·  L: bestiário  ·  Esc: pausa\nB: muro (%s)  ·  T: torre-brasa (%s)  ·  G: armadilha (%s, só Armadilheiro)" % [Game.cost_text("muro"), Game.cost_text("torre"), Game.cost_text("armadilha")]
+	help.text = "WASD mover  ·  Espaço ou clique: atacar (segure: golpe carregado)  ·  Shift: rolar  ·  Q: habilidade  ·  E: falar e interagir\nF: montar  ·  1-4: emotes  ·  V: marcar no mapa  ·  L: bestiário  ·  Esc: pausa\nB: muro (%s)  ·  T: torre-brasa (%s)  ·  G: armadilha (%s, só Armadilheiro)\nZ: serraria (%s, Sino nível 2)  ·  X: pedreira (%s, Sino nível 3)" % [Game.cost_text("muro"), Game.cost_text("torre"), Game.cost_text("armadilha"), Game.cost_text("serraria"), Game.cost_text("pedreira")]
 	help.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 16)
 	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	help.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -141,7 +143,16 @@ func _montar_canto() -> void:
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 10)
 	vb.add_child(linha)
+	emblema = TextureRect.new()
+	emblema.texture = Tema.tex("emblema_dia")
+	emblema.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	emblema.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	emblema.custom_minimum_size = Vector2(30, 30)
+	emblema.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	emblema.visible = emblema.texture != null
+	linha.add_child(emblema)
 	fase_label = _label(20, linha, 4)
+	fase_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tempo_label = _label(16, linha, 4)
 	tempo_label.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
 	tempo_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -155,10 +166,8 @@ func _montar_canto() -> void:
 		var f := Panel.new()
 		f.custom_minimum_size = Vector2(10, 10)
 		frag_box.add_child(f)
-	vb.add_child(_linha_barra("Vida", Tema.VIDA))
-	vida_barra = vb.get_child(vb.get_child_count() - 1).get_child(1)
-	vb.add_child(_linha_barra("Sino", Tema.SINO))
-	sino_barra = vb.get_child(vb.get_child_count() - 1).get_child(1)
+	vida_barra = _linha_barra("vida", "Vida", Tema.VIDA, vb)
+	sino_barra = _linha_barra("sino", "Sino", Tema.SINO, vb)
 	chips = HFlowContainer.new()
 	chips.add_theme_constant_override("h_separation", 6)
 	chips.add_theme_constant_override("v_separation", 6)
@@ -170,17 +179,23 @@ func _montar_canto() -> void:
 	objetivo.visible = false
 
 
-func _linha_barra(nome: String, cor: Color) -> HBoxContainer:
+## Barra pintada (coração ou sino); sem a arte, a barra simples com o nome ao lado.
+func _linha_barra(tipo: String, nome: String, cor: Color, pai: Node) -> ProgressBar:
+	var par: Array = Tema.barra_arte(tipo, cor)
+	if par[0] != par[1]:
+		pai.add_child(par[0])
+		return par[1]
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
 	var l := _label(14, h, 3)
 	l.text = nome
 	l.custom_minimum_size = Vector2(36, 0)
 	l.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
-	var b := Tema.barra(cor)
+	var b: ProgressBar = par[1]
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(b)
-	return h
+	pai.add_child(h)
+	return b
 
 
 func _montar_baixo() -> void:
@@ -220,14 +235,26 @@ func _montar_baixo() -> void:
 		var item := HBoxContainer.new()
 		item.add_theme_constant_override("separation", 6)
 		item.tooltip_text = r[1]
-		var cor := ColorRect.new()
-		cor.color = r[2]
-		cor.custom_minimum_size = Vector2(10, 10)
-		cor.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		item.add_child(cor)
-		var nome := _label(13, item, 3)
-		nome.text = r[1]
-		nome.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+		var ic := Tema.icone(r[3])
+		if ic != null:
+			var tr := TextureRect.new()
+			tr.texture = ic
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.custom_minimum_size = Vector2(30, 30)
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			if r[0] == "enguia":
+				tr.modulate = Color(0.7, 1.0, 0.8)
+			item.add_child(tr)
+		else:
+			var cor := ColorRect.new()
+			cor.color = r[2]
+			cor.custom_minimum_size = Vector2(10, 10)
+			cor.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			item.add_child(cor)
+			var nome := _label(13, item, 3)
+			nome.text = r[1]
+			nome.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
 		var n := _label(18, item, 3)
 		stock_box.add_child(item)
 		stock_itens[r[0]] = [item, n]
@@ -289,6 +316,7 @@ func set_estado(d: Dictionary) -> void:
 	var noite: bool = d["fase"] == "Noite"
 	fase_label.text = ("%s %d de %d" % [d["fase"], d["dia"], d["total"]]) if int(d["total"]) > 0 else "%s %d  ·  Sem Fim" % [d["fase"], d["dia"]]
 	fase_label.add_theme_color_override("font_color", Tema.NOITE if noite else Tema.DIA)
+	emblema.modulate = Color(0.55, 0.65, 1.0) if noite else Color.WHITE
 	tempo_label.text = String(d["tempo"])
 	_barra(vida_barra, float(d["vida"]), float(d["vida_max"]), "%d / %d")
 	_barra(sino_barra, float(d["sino"]), float(d["sino_max"]), "%d / %d" + "  ·  nível %d" % int(d["sino_nivel"]))

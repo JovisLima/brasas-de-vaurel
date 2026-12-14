@@ -51,11 +51,11 @@ const DAY_LENGTH := 150.0
 const NIGHT_LENGTH := 55.0
 const FINAL_NIGHT := 20
 ## Em que noite cada colosso sobe da névoa (o roteiro fala em dias 4 a 6, 8 a 10, 12 a 14, 16 a 18 e a noite final).
-const BOSS_NIGHTS := {4: "carapacu", 8: "mae_lodo", 12: "tecelao", 16: "arauto", 20: "silencio"}
+const BOSS_NIGHTS := {4: "carapacu", 8: "tecelao", 12: "mae_lodo", 16: "arauto", 20: "silencio"}
 ## Modo Sem Fim (depois de calar o Silêncio): um colosso a cada tantas noites, em rodízio,
 ## e inimigos mais fortes a cada noite que passa.
 const SEM_FIM_CADA := 3
-const SEM_FIM_CHEFES := ["carapacu", "mae_lodo", "tecelao", "arauto"]
+const SEM_FIM_CHEFES := ["carapacu", "tecelao", "mae_lodo", "arauto"]
 const SEM_FIM_VIDA := 0.12
 const SEM_FIM_DANO := 0.06
 ## Recompensa de cada colosso (além do fragmento do sino).
@@ -90,7 +90,12 @@ const AREAS := [
 ]
 
 ## Frio e calor: quem fica na Geleira do Vento ou no Campo de Cinzas sem o traje certo perde vida.
-const CLIMA_DANO := 4.0
+## Vida por segundo que o frio/calor tira sem traje: CLIMA_DANO na borda do bioma, CLIMA_DANO_FUNDO no meio.
+## Sem o traje também não há cura lá dentro: dá para cruzar a borda, não para explorar.
+const CLIMA_DANO := 6.0
+const CLIMA_DANO_FUNDO := 14.0
+## Cada noite deixa os Enfumados (não os colossos) um pouco mais fortes: +5% de vida e de dano.
+const FORCA_POR_NOITE := 0.05
 ## Material que cada colosso deixa para os trajes (por jogador na partida).
 const MATERIAL_DO_CHEFE := {"carapacu": "escama", "tecelao": "fio"}
 ## Os colossos de um elemento sobem sempre do ninho do seu bioma (Geleira e Campo de Cinzas).
@@ -1039,6 +1044,21 @@ func clima_em(pos: Vector3) -> String:
 	return String(pl.get("clima", "")) if pl != null else ""
 
 
+## Dano de clima por segundo neste ponto (0 fora dos biomas de frio/calor), maior quanto mais fundo no bioma.
+func dano_clima(pos: Vector3) -> float:
+	if clima_em(pos) == "":
+		return 0.0
+	var pl = plateau_at(pos)
+	var fundo := clampf(1.0 - Util.flat_dist(pos, pl["centro"]) / float(pl["raio"]), 0.0, 1.0)
+	return lerpf(CLIMA_DANO, CLIMA_DANO_FUNDO, fundo)
+
+
+## Sem o traje certo, o frio/calor impede a cura.
+func sem_cura_clima(p) -> bool:
+	var c := clima_em(p.global_position)
+	return c != "" and not protegido(p, c)
+
+
 func protegido(p, clima: String) -> bool:
 	return p.traje != "" and Game.TRAJES.has(p.traje) and Game.TRAJES[p.traje]["protege"] == clima
 
@@ -1056,7 +1076,7 @@ func _sofrer_clima(delta: float) -> void:
 		if c == "" or protegido(p, c):
 			p.set_meta("clima_aviso", "")
 			continue
-		p.take_damage(CLIMA_DANO)
+		p.take_damage(dano_clima(p.global_position))
 		if String(p.get_meta("clima_aviso", "")) != c:
 			p.set_meta("clima_aviso", c)
 			var traje := "Traje de Geada" if c == "frio" else "Traje de Brasa"
@@ -1387,7 +1407,10 @@ func _on_enemy_died(e) -> void:
 	if arma_id != "":
 		Game.unlocks["arma:" + arma_id] = true
 		_soltar_arma(arma_id, e.global_position)
-		drop = "\nDeixou cair uma arma lendária: %s! Pegue com E (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
+		if oficinas["ivo"] >= 3:
+			drop = "\nDeixou cair uma arma lendária: %s! Pegue com E (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
+		else:
+			drop = "\nDeixou uma relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
 	hud.show_message("%s caiu! Fragmento do Sino %d/4.\n%s%s%s" % [e.boss_name(), Game.fragments, reward[1], drop, ("\n" + material.strip_edges()) if material != "" else ""], 7.0)
 	votacao.abrir.call_deferred()
 
@@ -1465,6 +1488,15 @@ func _aplicar_dificuldade(e) -> void:
 	e.damage *= float(d["dano"]) * (1.0 + SEM_FIM_DANO * noites_sem_fim())
 	if not e.is_colossus:
 		e.ember_drop += int(d["brasa"])
+		var noite := forca_da_noite()
+		e.max_health *= noite
+		e.health = e.max_health
+		e.damage *= noite
+
+
+## Quanto os Enfumados desta noite são mais fortes que os da primeira (o Sem Fim tem a sua própria escala).
+func forca_da_noite() -> float:
+	return 1.0 + FORCA_POR_NOITE * float(clampi(day, 1, FINAL_NIGHT) - 1)
 
 
 ## Próximo modo liberado (no sino, durante a preparação). A escolha fica salva na conta.
@@ -1539,6 +1571,16 @@ func _soltar_arma(id: String, onde: Vector3) -> Node3D:
 func _pegar_arma(who, d) -> void:
 	var id: String = d.arma
 	Game.unlocks["arma:" + id] = true
+	if oficinas["ivo"] < 3:
+		# relíquia: o Ivo só consegue forjar a lendária na forja de brasa viva
+		Fx.play("forja")
+		var aviso := "Relíquia guardada: %s. O Ivo forja quando a forja dele chegar ao nível 3 (depois do 3º colosso)." % Game.WEAPONS[id]["nome"]
+		if who == player:
+			hud.toast(aviso)
+		elif Rede.host():
+			Rede.aviso.rpc_id(who.peer_id, aviso, false, 0.0)
+		d.queue_free()
+		return
 	who.weapon_id = id
 	who.apply_loadout()
 	Fx.play("forja")
@@ -1596,6 +1638,10 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	if kind == "muro" and desafio.tem("sem_muros"):
 		hud.toast("Desafio da Semana: Sem Muros. Use torres e armadilhas.")
 		return false
+	var motivo := motivo_produtora(kind)
+	if motivo != "":
+		hud.toast(motivo)
+		return false
 	var pl = plateau_at(pos)
 	if pl == null or Util.flat_dist(pos, Vector3.ZERO) > MAPA_RAIO - 2.0 or em_lago(pos, 1.0):
 		hud.toast("Precisa de chão firme, longe da beira e da água.")
@@ -1607,7 +1653,8 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 		for n in get_tree().get_nodes_in_group(group):
 			if n.is_in_group("bases_torre"):
 				continue
-			if Util.flat_dist(pos, n.global_position) < 1.3 + (1.0 if group == "stations" else 0.0):
+			var folga := 1.3 + (1.0 if group == "stations" else 0.0) + (1.6 if Game.PRODUTORAS.has(kind) or Game.PRODUTORAS.has(String(n.get("kind") if n.get("kind") != null else "")) else 0.0)
+			if Util.flat_dist(pos, n.global_position) < folga:
 				hud.toast("Já tem algo aqui.")
 				return false
 	var cost: Dictionary = {} if is_free else build_cost(kind, who)
@@ -1623,6 +1670,22 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	Fx.play("construir")
 	Fx.burst(pos + Vector3(0, 0.3, 0), Color(0.6, 0.5, 0.35), 10, 3.0)
 	return true
+
+
+## Por que não dá para erguer esta produtora ("" = dá, ou não é produtora).
+func motivo_produtora(kind: String) -> String:
+	if not Game.PRODUTORAS.has(kind):
+		return ""
+	var pd: Dictionary = Game.PRODUTORAS[kind]
+	if bell.level < int(pd["sino"]):
+		return "A planta da %s é liberada quando o Sino-Brasa chegar ao nível %d." % [pd["nome"], int(pd["sino"])]
+	var tem := 0
+	for s in get_tree().get_nodes_in_group("structures"):
+		if s.kind == kind:
+			tem += 1
+	if tem >= int(pd["max"]):
+		return "A vila já tem %d %ss, o máximo." % [tem, String(pd["nome"]).to_lower()]
+	return ""
 
 
 # ---------------------------------------------------------------- forja, altar e sino
@@ -1723,8 +1786,18 @@ func interact(who) -> void:
 		hud.toast("Baú: %s." % found if found != "" else "O baú está vazio. Ele se enche de novo ao amanhecer.")
 
 
-func _opt(label: String, enabled: bool, action: Callable, cor: Color = Color.WHITE) -> Dictionary:
-	return {"label": label, "enabled": enabled, "action": action, "cor": cor}
+func _opt(label: String, enabled: bool, action: Callable, cor: Color = Color.WHITE, icone: String = "") -> Dictionary:
+	return {"label": label, "enabled": enabled, "action": action, "cor": cor, "icone": icone}
+
+
+## Ícone de uma coisa do estoque ("" se não houver).
+static func icone_de(custo: Dictionary) -> String:
+	for k in custo:
+		if k in ["madeira", "pedra", "sal", "brasa", "peixe", "escama", "fio"]:
+			return k
+		if k == "enguia":
+			return "peixe"
+	return ""
 
 
 ## Lojas: Ivo Malho (ferreiro, na forja) vende armas; Nena Couraça (curtidora) vende armaduras.
@@ -1735,9 +1808,13 @@ func _open_forge(who, modo: String = "arma") -> void:
 	var options: Array = []
 	if modo == "arma":
 		for id in Game.WEAPONS:
-			options.append(_opcao_arma(who, id, nivel))
+			var o_a := _opcao_arma(who, id, nivel)
+			o_a["icone"] = "machado" if ["machado", "martelo", "malho", "badalo"].any(func(k): return id.contains(k)) else "espada"
+			options.append(o_a)
 		for id in Game.TRAJES:
-			options.append(_opcao_traje(who, id))
+			var o_t := _opcao_traje(who, id)
+			o_t["icone"] = Game.TRAJES[id]["material"]
+			options.append(o_t)
 	else:
 		for id in Game.ARMORS:
 			if id == "nenhuma":
@@ -1750,18 +1827,22 @@ func _open_forge(who, modo: String = "arma") -> void:
 			var extra: String = "  ·  defesa %d%%" % int(float(a["defesa"]) * 100.0) if float(a["defesa"]) > 0.0 else ""
 			var titulo := _com_raridade(a["nome"], rar)
 			if who.armor_id == id:
-				options.append(_opt("%s  (vestindo)" % titulo, false, Callable(), cor))
+				options.append(_opt("%s  (vestindo)" % titulo, false, Callable(), cor, "armadura"))
 			elif int(a.get("oficina", 1)) > nivel:
 				options.append(_opt("%s  ·  precisa do curtume nível %d" % [titulo, int(a["oficina"])], false, Callable(), cor))
 			else:
 				var label := "%s  ·  vida %d%s  ·  %s" % [titulo, int(a["vida"]), extra, Game.cost_str(a["custo"])]
 				if a.has("habilidade"):
 					label += "\n      " + String(a["habilidade"])
-				options.append(_opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id), cor))
+				options.append(_opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id), cor, "escudo" if String(a["nome"]).to_lower().contains("escudo") else "armadura"))
 	var niveis: Array = Game.OFICINAS[dono]
 	if nivel < niveis.size():
 		var prox: Dictionary = niveis[nivel]
-		options.append(_opt("Melhorar a oficina: %s (nível %d)  ·  %s\n      %s" % [prox["nome"], nivel + 1, Game.cost_str(prox["custo"]), prox["desc"]], Game.can_pay(prox["custo"]), _melhorar_oficina.bind(who, dono)))
+		var falta := colossos_para_oficina(prox)
+		if falta > 0:
+			options.append(_opt("Melhorar a oficina: %s (nível %d)  ·  depois do %dº colosso\n      %s" % [prox["nome"], nivel + 1, int(prox["colossos"]), prox["desc"]], false, Callable()))
+		else:
+			options.append(_opt("Melhorar a oficina: %s (nível %d)  ·  %s\n      %s" % [prox["nome"], nivel + 1, Game.cost_str(prox["custo"]), prox["desc"]], Game.can_pay(prox["custo"]), _melhorar_oficina.bind(who, dono)))
 	options.append(_opt("Fechar", true, Callable()))
 	var oficina := "%s (nível %d de %d)" % [niveis[nivel - 1]["nome"], nivel, niveis.size()]
 	if modo == "arma":
@@ -1816,10 +1897,12 @@ func _opcao_arma(who, id: String, nivel: int) -> Dictionary:
 	var hab: String = ("\n      " + String(w["habilidade"])) if w.has("habilidade") else ""
 	if who.weapon_id == id:
 		return _opt("%s  (na mão)%s" % [titulo, hab], false, Callable(), cor)
+	if w.has("chefe") and Game.unlocks.has("arma:" + id) and nivel < 3:
+		return _opt("%s  ·  relíquia guardada: forjo na forja nível 3%s" % [titulo, hab], false, Callable(), cor)
 	if Game.unlocks.has("arma:" + id):
 		return _opt("%s  ·  dano %d  ·  pegar de volta (grátis)%s" % [titulo, int(w["dano"]), hab], true, _craft.bind(who, "arma", id), cor)
 	if w.has("chefe"):
-		return _opt("%s  ·  só cai de um colosso%s" % [titulo, hab], false, Callable(), cor)
+		return _opt("%s  ·  relíquia de um colosso%s" % [titulo, hab], false, Callable(), cor)
 	if int(w.get("oficina", 1)) > nivel:
 		return _opt("%s  ·  precisa da forja nível %d%s" % [titulo, int(w["oficina"]), hab], false, Callable(), cor)
 	return _opt("%s  ·  dano %d  ·  %s%s" % [titulo, int(w["dano"]), Game.cost_str(w["custo"]), hab], Game.can_pay(w["custo"]), _craft.bind(who, "arma", id), cor)
@@ -1844,8 +1927,18 @@ func _craft(who, slot: String, id: String) -> void:
 	_open_forge(who, slot)
 
 
+## Quantos colossos ainda faltam cair para este nível de oficina (0 = liberado).
+func colossos_para_oficina(prox: Dictionary) -> int:
+	if sem_fim:
+		return 0
+	return maxi(0, int(prox.get("colossos", 0)) - Game.fragments)
+
+
 func _melhorar_oficina(who, dono: String) -> void:
 	var prox: Dictionary = Game.OFICINAS[dono][oficinas[dono]]
+	if colossos_para_oficina(prox) > 0:
+		hud.toast("A oficina só sobe depois do %dº colosso." % int(prox["colossos"]))
+		return
 	if not Game.pay_cost(prox["custo"]):
 		hud.toast("Falta material.")
 		return
@@ -2012,7 +2105,10 @@ func _open_bell() -> void:
 	if bell.level < Game.BELL_LEVELS.size():
 		var next: Dictionary = Game.BELL_LEVELS[bell.level]
 		var label := "Subir para o nível %d  ·  %s\n    %s" % [bell.level + 1, Game.cost_str(next["custo"]), next["desc"]]
-		options.append(_opt(label, Game.can_pay(next["custo"]), _upgrade_bell))
+		for k in Game.PRODUTORAS:
+			if int(Game.PRODUTORAS[k]["sino"]) == bell.level + 1:
+				label += "\n    Libera a planta da %s: rende %d %s a cada %d s." % [Game.PRODUTORAS[k]["nome"], int(Game.PRODUTORAS[k]["qtd"]), Game.PRODUTORAS[k]["recurso"], int(Game.PRODUTORAS[k]["intervalo"])]
+		options.append(_opt(label, Game.can_pay(next["custo"]), _upgrade_bell, Color.WHITE, "sino"))
 	else:
 		text += " O sino está no nível máximo."
 	options.append(_opt("Fechar", true, Callable()))
@@ -2023,7 +2119,11 @@ func _upgrade_bell() -> void:
 	if bell.upgrade():
 		Fx.play("sino")
 		Fx.shake(0.3)
-		hud.toast("O Sino-Brasa subiu para o nível %d!" % bell.level)
+		var plantas: Array = []
+		for k in Game.PRODUTORAS:
+			if int(Game.PRODUTORAS[k]["sino"]) == bell.level:
+				plantas.append("%s (%s: %s)" % [Game.PRODUTORAS[k]["nome"], Game.PRODUTORAS[k]["tecla"], Game.cost_str(Game.COSTS[k])])
+		hud.toast("O Sino-Brasa subiu para o nível %d!%s" % [bell.level, ("  Planta liberada: " + ", ".join(plantas) + ".") if not plantas.is_empty() else ""])
 	_open_bell()
 
 
@@ -2130,7 +2230,7 @@ func _update_hud() -> void:
 		if protegido(player, clima_aqui):
 			chips.append(["Protegido do %s" % clima_aqui, Tema.NEVOA if clima_aqui == "frio" else Tema.BRASA])
 		else:
-			chips.append(["%s: -%d vida/s" % ["Frio" if clima_aqui == "frio" else "Calor", int(CLIMA_DANO)], Color(0.55, 0.8, 1.0) if clima_aqui == "frio" else Color(1.0, 0.45, 0.25)])
+			chips.append(["%s: -%d vida/s" % ["Frio" if clima_aqui == "frio" else "Calor", int(round(dano_clima(player.global_position)))], Color(0.55, 0.8, 1.0) if clima_aqui == "frio" else Color(1.0, 0.45, 0.25)])
 	if player.talento_livres() > 0:
 		chips.append(["%d ponto%s de talento" % [player.talento_livres(), "" if player.talento_livres() == 1 else "s"], Color(1.0, 0.75, 0.35)])
 	hud.set_estado({
@@ -2626,10 +2726,10 @@ func _open_caravan(greet: bool = true) -> void:
 	for t in Dialogos.TRADES:
 		var give: Dictionary = t[0]
 		var get_: Dictionary = t[1]
-		options.append(_opt("Trocar %s por %s" % [Game.cost_str(give), Game.cost_str(get_)], Game.can_pay(give), _trade.bind(give, get_)))
+		options.append(_opt("Trocar %s por %s" % [Game.cost_str(give), Game.cost_str(get_)], Game.can_pay(give), _trade.bind(give, get_), Color.WHITE, icone_de(get_)))
 	var c: Array = Dialogos.CONTRACT
 	if not contract_done:
-		options.append(_opt("Contrato: entregar %s e receber %s" % [Game.cost_str(c[0]), Game.cost_str(c[1])], Game.can_pay(c[0]), _trade.bind(c[0], c[1], true)))
+		options.append(_opt("Contrato: entregar %s e receber %s" % [Game.cost_str(c[0]), Game.cost_str(c[1])], Game.can_pay(c[0]), _trade.bind(c[0], c[1], true), Color(1.0, 0.88, 0.6), "mapa"))
 	else:
 		options.append(_opt("Contrato desta visita já cumprido", false, Callable()))
 	for i in caravana.ofertas.size():
@@ -3103,7 +3203,7 @@ func _menu_para_rede(titulo: String, texto: String, opcoes: Array, fechavel: boo
 	for o in opcoes:
 		var cb: Callable = o.get("action", Callable())
 		acoes.append(cb)
-		dados.append([String(o["label"]), bool(o.get("enabled", true)), o.get("cor", Color.WHITE), cb.is_valid()])
+		dados.append([String(o["label"]), bool(o.get("enabled", true)), o.get("cor", Color.WHITE), cb.is_valid(), String(o.get("icone", ""))])
 	menus_remotos[peer_rede] = acoes
 	Rede.mostrar_menu.rpc_id(peer_rede, titulo, texto, dados, fechavel)
 
@@ -3121,7 +3221,7 @@ func mostrar_menu_remoto(titulo: String, texto: String, dados: Array, fechavel: 
 		var acao := Callable()
 		if bool(d[3]):
 			acao = func(): Rede.acao.rpc_id(1, "opcao", [i])
-		opcoes.append(_opt(String(d[0]), bool(d[1]), acao, d[2]))
+		opcoes.append(_opt(String(d[0]), bool(d[1]), acao, d[2], String(d[4]) if d.size() > 4 else ""))
 	hud.visible = true
 	menu.open(titulo, texto, opcoes, fechavel)
 
