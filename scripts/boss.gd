@@ -46,26 +46,20 @@ func _ready() -> void:
 			tower.rotation.x = 0.5
 			for i in 4:
 				Util.mesh(shell, Util.box(Vector3(0.5, 0.6, 0.5)), Color(0.45, 0.42, 0.37), Vector3(-0.8 + 0.55 * i, 5.0, -0.1))
-			for side in [-1.0, 1.0]:
-				Util.mesh(visual, Util.box(Vector3(0.6, 0.6, 2.4)), Color(0.6, 0.32, 0.18), Vector3(1.7 * side, 1.6, -1.2))
+			shell.position = Vector3(0, 1.6, 0.4)  # em cima do caranguejo
 		"mae_lodo":
-			body_mesh.scale = Vector3(1.4, 0.75, 1.4)
+			# poças de lama em volta
 			for i in 6:
 				var a := TAU * i / 6.0
-				Util.mesh(visual, Util.sphere(0.7), base_color.lightened(0.1), Vector3(cos(a) * 1.4, 0.6, sin(a) * 1.4))
+				Util.mesh(visual, Util.cyl(0.8, 0.9, 0.1, 10), base_color.lightened(0.1), Vector3(cos(a) * 2.6, 0.05, sin(a) * 2.6))
 		"tecelao":
-			for i in 6:
-				var a := TAU * i / 6.0
-				var arm := Util.mesh(visual, Util.cyl(0.08, 0.18, 3.0, 6), Color(0.55, 0.55, 0.6), Vector3(cos(a) * 1.3, 3.2, sin(a) * 1.3))
-				arm.rotation = Vector3(sin(a) * 0.9, 0, -cos(a) * 0.9)
 			_spawn_anchors.call_deferred()
 		"arauto":
-			Util.mesh(visual, Util.box(Vector3(2.2, 1.6, 1.4)), Color(0.48, 0.3, 0.18), Vector3(0, 3.2, 0))
-			Util.mesh(visual, Util.cyl(0.5, 0.9, 1.0), Color(0.6, 0.4, 0.2), Vector3(1.6, 3.0, -0.6), 0.5)
+			# o sino desafinado que ele carrega
+			Util.mesh(visual, Util.cyl(0.5, 0.9, 1.0), Color(0.6, 0.4, 0.2), Vector3(1.9, 3.4, -0.6), 0.5)
 		"silencio":
 			shield = 4
-			body_mesh.scale = Vector3(1.0, 1.3, 1.0)
-			var veil := Util.mesh(visual, Util.sphere(2.2), Color(0.0, 0.0, 0.0, 0.55), Vector3(0, 2.4 * s / 3.6, 0))
+			var veil := Util.mesh(visual, Util.sphere(3.4), Color(0.0, 0.0, 0.0, 0.3), Vector3(0, 3.4, 0))
 			var veil_mat := veil.material_override as StandardMaterial3D
 			veil_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 

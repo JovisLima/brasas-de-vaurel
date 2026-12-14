@@ -65,7 +65,68 @@ Uma temporada tem 20 noites (cerca de 50 minutos). Cada colosso sobe numa noite 
 
 A névoa também sobe um pouco a cada noite.
 
-Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas simples geradas por código.
+## Protótipo 0.8: salvamento e Memórias
+
+- **Salvamento automático a cada amanhecer** (`user://temporada.json`): dia, estoque, fragmentos, recompensas, sino, ofício, equipamento e construções. No menu principal aparece "Continuar temporada".
+- **Memórias** (`user://conta.json`): ao fim de cada temporada, ganha ou perdida, você leva Memórias (noites sobrevividas + 5 por colosso + 20 pela vitória).
+- **O que as Memórias liberam** (nunca poder bruto): Curandeira-de-Sal (10), cor Cobre (15), Andarilho (25), Névoa Densa (30), Sineiro (40), cor Cinza de Sino (50), Sino Frágil (60). Fundidor, Batedor e Armadilheiro começam liberados.
+- **Modificadores** dão +50% de Memórias cada: Névoa Densa (+50% Enfumados) e Sino Frágil (sino com metade da vida).
+- **Modo de teste** nas Opções libera tudo, para testar sem jogar várias temporadas.
+
+## Protótipo 0.9: história
+
+- **Mestra Ilda Ferroa**, a guardiã do sino, fica na vila. Ela apresenta a temporada e, a cada fragmento do sino recuperado, conta um pedaço do que aconteceu com Vaurel.
+- **Caravana do Sal** (Tobias, o mercador de pernas de pau): aparece perto da ponte do Bosque nos dias pares. Faz trocas de material e oferece um contrato por visita.
+- **A Voz do Poço**, nas ruínas do Sino Velho: fala por enigmas sobre o próximo colosso e dá uma bênção por dia (+25% de dano até o amanhecer).
+- **Ordem do Pavio Apagado**: a partir da noite 6 surgem os Pavios, que ignoram a vila e vão direto apagar as torres por 15 segundos. As torres não os enxergam; quem tem que pará-los é você.
+
+## Protótipo 0.10: modelos 3D
+
+- **Modelos 3D de verdade** no lugar das formas simples. Eles vêm dos pacotes gratuitos da [Kenney](https://kenney.nl): Survival Kit, Nature Kit, Castle Kit e Animated Characters Protagonists, todos com licença CC0, que permite uso comercial sem dar crédito.
+- **Personagens animados**: o jogador, a Mestra Ilda e o Tobias têm animações de parado, correr, atacar e cair.
+- **Árvores e rochas variadas**: cada uma sorteia entre vários modelos.
+- **Construções**: o muro virou uma paliçada de troncos e a torre-brasa virou uma torre de pedra. A forja ganhou bigorna, bancada e lenha; os baús viraram arcas.
+- **Cenário**: tendas e fogueiras na vila, capim, flores e cogumelos nas chapadas, pedras na borda, colunas nas ruínas e árvores nas chapadas distantes.
+- Os modelos ficam em `assets/modelos/`, com a licença de cada pacote junto. 
+
+## Protótipo 0.11: monstros e colossos
+
+- **Inimigos com modelos animados**: os monstros vêm do Quaternius (Cute Animated Monsters e Animated Monster Pack), com licença CC0.
+  - Enfumado é um fantasma.
+  - Rastejante é um caranguejo.
+  - Cuspidor é um ciclope.
+  - Bruto é um yeti.
+  - Pavio é uma caveira.
+  - Lodinho é uma gosma.
+  - Todos ganham um tom acinzentado de névoa.
+- **Colossos**:
+  - O Carapaçu é um caranguejo gigante, com a torre em ruínas como concha.
+  - A Mãe-Lodo é uma gosma de lama.
+  - O Tecelão de Cinza é uma criatura de tentáculos.
+  - O Arauto de Ferrugem é um demônio que carrega o sino desafinado.
+  - O Silêncio é um dragão escuro envolto em sombra.
+- **Animações**: os monstros andam, ficam parados e atacam.
+- `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
+
+## Protótipo 0.12: preparação, lojas, vigias e muralha
+
+- **Preparação (hub)**: antes do Dia 1 o tempo fica parado na vila.
+  - **Baú da Partida**: escolha até 2 itens para levar, como lenha, pedras, brasas, Machado de Pedra ou Gibão de Casca. Com 30 Memórias o baú abre um terceiro espaço, e algumas opções só aparecem com Memórias.
+  - **Espelho d'Água**: personaliza o personagem em duas abas. Em Aparência há 5 visuais; em Tom da roupa há 5 tons grátis, mais Cobre e Cinza de Sino vindos das Memórias. A escolha fica salva para as próximas temporadas.
+  - Para começar a temporada, toque o Sino-Brasa (E).
+- **Lojas com NPCs**:
+  - **Ivo Malho**, o ferreiro da forja, vende armas.
+  - **Nena Couraça**, a curtidora, vende armaduras.
+  - O pagamento é em madeira, pedra, sal e brasa.
+- **Muralha da vila**: um anel de paliçada já pronto, com um portão onde chega cada ponte.
+  - Perto da muralha, E abre o menu dela.
+  - Ela pode ser reforçada para Muralha de pedra (nível 2) e Muralha de pedra-brasa (nível 3).
+  - Também pode ser consertada, o que reergue os trechos que caíram.
+  - Os Enfumados derrubam trechos para passar.
+- **Bases de torre**: duas ao lado de cada portão. E constrói a torre-brasa ali.
+- **Vigias**: Dora, Bento, Lia e Caio guardam os portões e atacam os Enfumados que chegam perto. Se caírem, levantam no amanhecer.
+
+Ainda não tem: coop online e música.
 
 ## Controles
 
@@ -94,8 +155,13 @@ Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas si
 - `scripts/player.gd`, `enemy.gd`, `bell.gd`, `structure.gd`, `resource_node.gd`, `station.gd`, `menu.gd`, `hud.gd`.
 - `scripts/game.gd` autoload com controles, estoque e as tabelas de ofícios, receitas e níveis do sino. Para balancear o jogo, mexa nos números de lá.
 
+## Gerar o jogo (Windows e Linux)
+
+1. Na Godot, abra **Editor > Gerenciar modelos de exportação** e baixe os modelos da versão 4.6.3 (uma vez só).
+2. Abra **Projeto > Exportar**, escolha **Windows** ou **Linux** e clique em **Exportar projeto**. O arquivo sai em `builds/`.
+
 ## Teste automático
 
-`godot --headless --path . res://tests/smoke_test.tscn` roda o jogo sem tela, passa por ofícios, forja, construção, noites e o colosso, e imprime `SMOKE OK` se tudo funcionou.
+`godot --headless --path . res://tests/smoke_test.tscn` roda o jogo sem tela, passa por ofícios, forja, construção, noites e o colosso, e imprime `SMOKE OK` se tudo funcionou. Ele também roda sozinho no GitHub a cada PR (`.github/workflows/testes.yml`).
 
 `godot --path . res://tests/screenshot.tscn -- <pasta>` tira fotos da vila, da forja, das Salinas e da noite.

@@ -12,6 +12,16 @@ const StationScript = preload("res://scripts/station.gd")
 const MenuScript = preload("res://scripts/menu.gd")
 const ChestScript = preload("res://scripts/chest.gd")
 const BossScript = preload("res://scripts/boss.gd")
+const NpcScript = preload("res://scripts/npc.gd")
+const Dialogos = preload("res://scripts/dialogos.gd")
+const Modelos = preload("res://scripts/modelos.gd")
+const MuralhaScript = preload("res://scripts/muralha.gd")
+const VigiaScript = preload("res://scripts/vigia.gd")
+
+## Muralha em volta da vila: raio, e meia largura dos portões onde chegam as pontes.
+const MURO_RAIO := 20.0
+const PORTAO_MEIO := 3.4
+const VIGIAS := [["Vigia Dora", "skater-feminine"], ["Vigia Bento", "criminal-masculine"], ["Vigia Lia", "cyborg-feminine"], ["Vigia Caio", "skater-masculine"]]
 
 const INTERACT_RANGE := 2.6
 
@@ -35,12 +45,12 @@ const OUTER_RADIUS := 18.0
 const AREAS := [
 	{"nome": "Bosque Alto", "angulo": 45.0, "cor": Color(0.3, 0.5, 0.28), "recursos": {"madeira": 22, "pedra": 3}, "guardas": ["rastejante", "rastejante"], "loot": {"madeira": Vector2i(8, 14), "brasa": Vector2i(1, 3)}},
 	{"nome": "Pedreira Rachada", "angulo": 135.0, "cor": Color(0.47, 0.45, 0.4), "recursos": {"pedra": 16, "madeira": 3}, "guardas": ["enfumado", "enfumado", "bruto"], "loot": {"pedra": Vector2i(8, 14), "brasa": Vector2i(2, 4)}},
-	{"nome": "Salinas", "angulo": 225.0, "cor": Color(0.66, 0.62, 0.6), "recursos": {"sal": 10, "pedra": 4}, "guardas": ["enfumado", "enfumado", "cuspidor", "cuspidor"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
+	{"nome": "Salinas", "angulo": 225.0, "cor": Color(0.6, 0.57, 0.56), "recursos": {"sal": 10, "pedra": 4}, "guardas": ["enfumado", "enfumado", "cuspidor", "cuspidor"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
 	{"nome": "Ruína do Sino Velho", "angulo": 315.0, "cor": Color(0.38, 0.44, 0.32), "recursos": {"madeira": 5, "pedra": 5, "sal": 3}, "guardas": ["bruto", "rastejante", "rastejante", "cuspidor"], "loot": {"brasa": Vector2i(6, 12), "sal": Vector2i(1, 4)}},
 ]
 
 ## Composição das ondas: [tipo, noite em que começa a aparecer, peso].
-const WAVE_MIX := [["enfumado", 1, 5], ["rastejante", 1, 2], ["cuspidor", 2, 2], ["bruto", 3, 1]]
+const WAVE_MIX := [["enfumado", 1, 5], ["rastejante", 1, 2], ["cuspidor", 2, 2], ["bruto", 3, 1], ["pavio", 6, 1]]
 const CAMERA_OFFSET := Vector3(0, 20, 15)
 
 const DAY_SKY := Color(0.64, 0.7, 0.76)
@@ -53,6 +63,12 @@ var player
 var bell
 var colossus  # o colosso vivo desta noite (se houver)
 var saved_lights := []
+var ilda
+var tobias
+var voz
+var ilda_heard := -1
+var contract_done := false
+var blessing_day := -1
 var camera: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -71,6 +87,14 @@ var state := "playing"  # playing, lost, won
 var plateaus: Array = []  # [{"centro": Vector3, "raio": float, "nome": String}]
 var chests: Array = []
 var guards: Array = []  # [{"area": int, "tipo": String, "no": Node}]
+## Preparação: antes do Dia 1 o tempo fica parado; escolha itens no Baú da Partida e toque o sino.
+var preparo := false
+var bau_partida
+var espelho
+var escolhidos: Array = []
+var muralha_nivel := 1
+var ivo
+var nena
 
 
 func _ready() -> void:
@@ -83,6 +107,9 @@ func _ready() -> void:
 	bell = BellScript.new()
 	add_child(bell)
 	bell.destroyed.connect(_on_bell_destroyed)
+	if Save.mod_active("sino_fragil"):
+		bell.max_health *= 0.5
+		bell.health = bell.max_health
 
 	forge = StationScript.new()
 	forge.kind = "forja"
@@ -93,8 +120,46 @@ func _ready() -> void:
 	altar.kind = "altar"
 	add_child(altar)
 	altar.global_position = Vector3(-6.5, 0, -3.0)
+	bau_partida = StationScript.new()
+	bau_partida.kind = "bau_partida"
+	add_child(bau_partida)
+	bau_partida.global_position = Vector3(3.5, 0, 4.5)
+	bau_partida.rotation.y = -0.5
+	bau_partida.visible = false
+	espelho = StationScript.new()
+	espelho.kind = "espelho"
+	add_child(espelho)
+	espelho.global_position = Vector3(-3.5, 0, 4.5)
+	espelho.visible = false
+	ivo = NpcScript.new()
+	ivo.kind = "ivo"
+	add_child(ivo)
+	ivo.global_position = Vector3(9.0, 0, -0.8)
+	ivo.rotation.y = -2.2
+	nena = NpcScript.new()
+	nena.kind = "nena"
+	add_child(nena)
+	nena.global_position = Vector3(-3.5, 0, -8.5)
+	nena.rotation.y = 2.8
 
+	ilda = NpcScript.new()
+	ilda.kind = "ilda"
+	add_child(ilda)
+	ilda.global_position = Vector3(-8.0, 0, 6.0)
+	ilda.rotation.y = PI * 0.8
+	voz = NpcScript.new()
+	voz.kind = "voz"
+	add_child(voz)
+	var ruins_a := deg_to_rad(315.0)
+	voz.global_position = Vector3(cos(ruins_a), 0, sin(ruins_a)) * OUTER_DIST + Vector3(3.0, 0, 3.0)
+	tobias = NpcScript.new()
+	tobias.kind = "tobias"
+	add_child(tobias)
+	_update_caravan()
+
+	_build_walls()
 	_scatter_resources()
+	_decorate()
 	_populate_camps()
 
 	player = PlayerScript.new()
@@ -111,6 +176,7 @@ func _ready() -> void:
 
 	hud = HudScript.new()
 	add_child(hud)
+	_apply_cosmetic()
 	menu = MenuScript.new()
 	add_child(menu)
 	if Game.skip_title:
@@ -129,7 +195,11 @@ func _build_environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.72, 0.74, 0.82)
 	env.ambient_light_energy = 0.35
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.95
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.15
+	env.adjustment_contrast = 1.08
 	env.fog_enabled = true
 	env.fog_light_color = DAY_SKY
 	env.fog_density = 0.0025
@@ -203,7 +273,7 @@ func _add_bridge(from: Vector3, to: Vector3) -> void:
 
 
 func _build_world() -> void:
-	_add_plateau(Vector3.ZERO, PLATEAU_RADIUS, Color(0.36, 0.5, 0.3), "Vila do Sino-Brasa")
+	_add_plateau(Vector3.ZERO, PLATEAU_RADIUS, Color(0.3, 0.44, 0.25), "Vila do Sino-Brasa")
 	# terreiro de terra batida ao redor do sino
 	Util.mesh(self, Util.cyl(9.0, 9.0, 0.02, 32), Color(0.55, 0.45, 0.32), Vector3(0, 0.01, 0))
 
@@ -241,6 +311,10 @@ func _build_world() -> void:
 		deco.position = Vector3(cos(a) * dist, top - h / 2.0, sin(a) * dist)
 		Util.mesh(deco, Util.cyl(r, r * 0.65, h, 24), Color(0.5, 0.41, 0.34), Vector3.ZERO)
 		Util.mesh(deco, Util.cyl(r, r, 0.2, 24), Color(0.38, 0.5, 0.32), Vector3(0, h / 2.0, 0))
+		for k in 6:
+			var ta := rng.randf() * TAU
+			var td := rng.randf_range(0.0, r * 0.8)
+			Modelos.add(deco, ["natureza/tree_pineTallA", "natureza/tree_pineRoundB", "natureza/tree_default"][k % 3], rng.randf_range(6.0, 9.0), Vector3(cos(ta) * td, h / 2.0, sin(ta) * td), rng.randf() * TAU)
 
 
 ## Colunas quebradas e um sino rachado caído: só cenário.
@@ -253,7 +327,8 @@ func _build_ruins(center: Vector3) -> void:
 		var a := TAU * i / 6.0
 		var h := rng.randf_range(1.0, 4.0)
 		var pos := Vector3(cos(a) * 6.0, h / 2.0, sin(a) * 6.0)
-		Util.mesh(ruins, Util.box(Vector3(1.0, h, 1.0)), stone, pos)
+		var coluna := Modelos.add(ruins, "natureza/statue_column" if i % 2 == 0 else "natureza/statue_columnDamaged", Vector3(3.4, h / (1.0 if i % 2 == 0 else 0.7), 3.4), Vector3(pos.x, 0, pos.z), a)
+		Modelos.tingir(coluna, stone * 1.4)
 		var col := BoxShape3D.new()
 		col.size = Vector3(1.0, h, 1.0)
 		Util.collider(ruins, col, pos)
@@ -268,6 +343,9 @@ func _build_ruins(center: Vector3) -> void:
 func _scatter_resources() -> void:
 	var placed: Array[Vector3] = []
 	placed.append(forge.global_position)
+	placed.append(ilda.global_position)
+	placed.append(voz.global_position)
+	placed.append(tobias.global_position)
 	placed.append(altar.global_position)
 	for c in chests:
 		placed.append(c.global_position)
@@ -293,6 +371,8 @@ func _scatter_on(center: Vector3, min_r: float, max_r: float, counts: Dictionary
 			var a := rng.randf() * TAU
 			var d := rng.randf_range(min_r, max_r)
 			var pos := center + Vector3(cos(a) * d, 0, sin(a) * d)
+			if center == Vector3.ZERO and absf(d - MURO_RAIO) < 2.5:
+				continue
 			var ok := true
 			for p in placed:
 				if p.distance_to(pos) < 3.0:
@@ -306,6 +386,78 @@ func _scatter_on(center: Vector3, min_r: float, max_r: float, counts: Dictionary
 			node.global_position = pos
 			placed.append(pos)
 			n += 1
+
+
+## Cenário sem colisão: tendas e fogueiras da vila, capim, flores e pedras nas chapadas.
+func _decorate() -> void:
+	var livres: Array[Vector3] = []
+	for n in get_tree().get_nodes_in_group("hittable"):
+		livres.append(n.global_position)
+	for n in [forge, altar, ilda, voz, tobias] + chests:
+		livres.append(n.global_position)
+	# acampamento da vila nos quatro pontos cardeais (as pontes ficam nas diagonais)
+	var tendas := [Vector3(0, 0, -14), Vector3(14, 0, 0), Vector3(-14, 0, 0), Vector3(0, 0, 15)]
+	for t in tendas:
+		var dir: Vector3 = t.normalized()
+		var giro := Util.yaw_for(-dir)
+		Modelos.add(self, "sobrevivencia/tent-canvas", 4.2, t, giro)
+		var fogo: Vector3 = t - dir * 3.5 + dir.cross(Vector3.UP) * 1.5
+		Modelos.add(self, "sobrevivencia/campfire-pit", 5.0, fogo)
+		Fx.embers(self, fogo + Vector3(0, 0.3, 0), 0.3, 4)
+		Modelos.add(self, "sobrevivencia/barrel", 3.0, t + dir.cross(Vector3.UP) * -2.6, rng.randf() * TAU)
+		Modelos.add(self, "sobrevivencia/box-large", 3.0, t + dir.cross(Vector3.UP) * -2.4 - dir * 1.2, rng.randf() * TAU)
+		livres.append(t)
+		livres.append(fogo)
+	# acampamentos dos guardas nas chapadas de fora
+	for i in AREAS.size():
+		var a := deg_to_rad(float(AREAS[i]["angulo"]))
+		var center := Vector3(cos(a), 0, sin(a)) * OUTER_DIST
+		Modelos.add(self, "natureza/tent_detailedClosed", 3.2, center + Vector3(-3.5, 0, -2.5), rng.randf() * TAU)
+		Modelos.add(self, "natureza/campfire_stones", 3.0, center + Vector3(-1.0, 0, -1.0))
+	# capim, flores, cogumelos e pedrinhas
+	var miudos := ["natureza/grass", "natureza/grass_large", "natureza/grass_leafs", "natureza/flower_redA", "natureza/flower_yellowB", "natureza/flower_purpleA", "natureza/mushroom_red", "natureza/mushroom_tanGroup", "natureza/stone_smallB", "natureza/plant_bushSmall"]
+	var secos := ["natureza/stone_smallA", "natureza/stone_smallC", "natureza/stone_smallFlatA", "natureza/rock_smallB", "natureza/grass"]
+	for pl in plateaus:
+		var centro: Vector3 = pl["centro"]
+		var raio: float = pl["raio"]
+		var lista: Array = secos if pl["nome"] == "Salinas" or pl["nome"] == "Pedreira Rachada" else miudos
+		var quantos := int(raio * raio * 0.08)
+		for k in quantos:
+			var a := rng.randf() * TAU
+			var d := sqrt(rng.randf()) * (raio - 1.5)
+			var pos := centro + Vector3(cos(a) * d, 0, sin(a) * d)
+			if centro == Vector3.ZERO and (d < 9.5 or absf(d - MURO_RAIO) < 1.8):
+				continue
+			var perto := false
+			for q in livres:
+				if Util.flat_dist(q, pos) < 1.6:
+					perto = true
+					break
+			if perto:
+				continue
+			Modelos.add(self, lista[rng.randi() % lista.size()], rng.randf_range(2.5, 4.0), pos, rng.randf() * TAU)
+		# pedras grandes na borda, para a chapada ter contorno (menos onde chegam as pontes)
+		var pontes: Array[Vector3] = []
+		for ar in AREAS:
+			var ang := deg_to_rad(float(ar["angulo"]))
+			var dir_p := Vector3(cos(ang), 0, sin(ang))
+			if centro == Vector3.ZERO:
+				pontes.append(dir_p * PLATEAU_RADIUS)
+			elif Util.flat_dist(centro, dir_p * OUTER_DIST) < 1.0:
+				pontes.append(centro - dir_p * raio)
+		var passos := int(raio * 0.9)
+		for k in passos:
+			var a := TAU * k / passos + rng.randf_range(-0.05, 0.05)
+			var borda := centro + Vector3(cos(a), 0, sin(a)) * raio
+			var na_ponte := false
+			for ponta in pontes:
+				if Util.flat_dist(borda, ponta) < 5.0:
+					na_ponte = true
+			if na_ponte or rng.randf() < 0.35:
+				continue
+			var pos := centro + Vector3(cos(a), 0, sin(a)) * (raio - 0.6)
+			var nome_r: String = ["natureza/rock_tallC", "natureza/rock_tallE", "natureza/rock_largeE", "natureza/rock_tallG"][rng.randi() % 4]
+			Modelos.add(self, nome_r, rng.randf_range(2.0, 3.2), pos, rng.randf() * TAU)
 
 
 ## Recoloca os guardas que faltam em cada acampamento (chamado no início e a cada amanhecer).
@@ -351,6 +503,9 @@ func _process(delta: float) -> void:
 		return
 	if state != "playing":
 		return
+	if preparo:
+		_update_hud()
+		return
 
 	phase_left -= delta
 	if phase_left <= 0.0:
@@ -376,8 +531,11 @@ func _start_night() -> void:
 	is_night = true
 	phase_left = NIGHT_LENGTH
 	spawn_queue = 3 + day * 3
+	if Save.mod_active("nevoa_densa"):
+		spawn_queue = int(spawn_queue * 1.5)
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
+	_update_caravan()
 	if BOSS_NIGHTS.has(day):
 		_spawn_boss(BOSS_NIGHTS[day])
 		hud.show_message("Noite %d\n%s emergiu da névoa!" % [day, colossus.boss_name()], 5.0)
@@ -393,7 +551,11 @@ func _start_day() -> void:
 	Fx.play("sino", 0.0, 0.0)
 	for c in chests:
 		c.refill()
+	for v in get_tree().get_nodes_in_group("vigias"):
+		v.levantar()
 	_populate_camps()
+	_update_caravan()
+	Save.save_season(self)
 	var extra := "Reforce a vila."
 	if BOSS_NIGHTS.has(day):
 		extra = "Esta noite vem algo grande."
@@ -485,7 +647,8 @@ func _on_enemy_died(e) -> void:
 	if e.kind == "silencio":
 		_silence(false)
 		state = "won"
-		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Aperte R para jogar de novo.", 0.0)
+		var gained := Save.end_season(true, day, Game.fragments + 1)
+		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo." % gained, 0.0)
 		return
 	Game.fragments += 1
 	var reward: Array = BOSS_REWARDS[e.kind]
@@ -503,7 +666,8 @@ func _on_bell_destroyed() -> void:
 	state = "lost"
 	Fx.play("estrondo")
 	Fx.shake(1.0)
-	hud.show_message("O Sino-Brasa se apagou...\nAperte R para tentar de novo.", 0.0)
+	var gained := Save.end_season(false, day - 1, Game.fragments)
+	hud.show_message("O Sino-Brasa se apagou na noite %d...\nVocê levou %d Memórias. Aperte R para uma nova temporada." % [day, gained], 0.0)
 
 
 ## Custo de uma construção para este jogador (o Armadilheiro paga metade nas torres).
@@ -527,8 +691,10 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	if Util.flat_dist(pos, bell.global_position) < 3.5:
 		hud.toast("Muito perto do Sino-Brasa.")
 		return false
-	for group in ["structures", "traps", "stations"]:
+	for group in ["structures", "traps", "stations", "muralha"]:
 		for n in get_tree().get_nodes_in_group(group):
+			if n.is_in_group("bases_torre"):
+				continue
 			if Util.flat_dist(pos, n.global_position) < 1.3 + (1.0 if group == "stations" else 0.0):
 				hud.toast("Já tem algo aqui.")
 				return false
@@ -552,7 +718,18 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 func _nearest_station(who) -> Node3D:
 	var best: Node3D = null
 	var best_d := INTERACT_RANGE
-	for n in [forge, altar, bell] + chests:
+	var stations: Array = [forge, altar, bell, ilda, voz, ivo, nena] + chests
+	if tobias.visible:
+		stations.append(tobias)
+	if preparo:
+		stations.append(bau_partida)
+		stations.append(espelho)
+	for b in get_tree().get_nodes_in_group("bases_torre"):
+		if b.visible:
+			stations.append(b)
+	for m in get_tree().get_nodes_in_group("muralha"):
+		stations.append(m)
+	for n in stations:
 		var d: float = Util.flat_dist(who.global_position, n.global_position) - float(n.hit_radius)
 		if d < best_d:
 			best_d = d
@@ -566,7 +743,17 @@ func interact(who) -> void:
 		return
 	var st := _nearest_station(who)
 	if st == forge:
-		_open_forge(who)
+		_open_forge(who, "arma")
+	elif st == bau_partida:
+		_open_bau()
+	elif st == espelho:
+		_open_espelho()
+	elif st != null and st.is_in_group("muralha"):
+		_open_muralha()
+	elif st != null and st.is_in_group("bases_torre"):
+		_build_on_base(who, st)
+	elif st == bell and preparo:
+		_open_start()
 	elif st == altar:
 		_open_altar(who)
 	elif st == bell:
@@ -578,6 +765,8 @@ func interact(who) -> void:
 			hud.toast(msg)
 		else:
 			_open_bell()
+	elif st != null and st.is_in_group("npcs"):
+		_talk(st)
 	elif st != null and st.is_in_group("chests"):
 		var found: String = st.open_chest()
 		if found != "":
@@ -590,16 +779,17 @@ func _opt(label: String, enabled: bool, action: Callable) -> Dictionary:
 	return {"label": label, "enabled": enabled, "action": action}
 
 
-func _open_forge(who) -> void:
+## Lojas: Ivo Malho (ferreiro, na forja) vende armas; Nena Couraça (curtidora) vende armaduras.
+func _open_forge(who, modo: String = "arma") -> void:
 	var options: Array = []
-	for id in Game.WEAPONS:
+	for id in (Game.WEAPONS if modo == "arma" else {}):
 		var w: Dictionary = Game.WEAPONS[id]
 		if who.weapon_id == id:
 			options.append(_opt("%s  (equipado)" % w["nome"], false, Callable()))
 		else:
 			var label := "%s  ·  dano %d  ·  %s" % [w["nome"], int(w["dano"]), Game.cost_str(w["custo"])]
 			options.append(_opt(label, Game.can_pay(w["custo"]), _craft.bind(who, "arma", id)))
-	for id in Game.ARMORS:
+	for id in (Game.ARMORS if modo == "armadura" else {}):
 		if id == "nenhuma":
 			continue
 		if Game.ARMORS[id].has("requer") and not Game.unlocks.has(Game.ARMORS[id]["requer"]):
@@ -612,7 +802,10 @@ func _open_forge(who) -> void:
 			var label := "%s  ·  vida %d%s  ·  %s" % [a["nome"], int(a["vida"]), extra, Game.cost_str(a["custo"])]
 			options.append(_opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id)))
 	options.append(_opt("Fechar", true, Callable()))
-	menu.open("Forja", "Troque madeira, pedra e brasa por equipamento. O novo substitui o antigo.", options)
+	if modo == "arma":
+		menu.open("Ivo Malho, o ferreiro", "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A velha você pode deixar comigo.\"\nO novo substitui o antigo.", options)
+	else:
+		menu.open("Nena Couraça, a curtidora", "\"Casca, pedra e sal. Eu costuro o que a névoa não atravessa.\"\nA nova substitui a antiga.", options)
 
 
 func _craft(who, slot: String, id: String) -> void:
@@ -627,8 +820,8 @@ func _craft(who, slot: String, id: String) -> void:
 		who.armor_id = id
 	who.apply_loadout()
 	Fx.play("forja")
-	hud.toast("Você forjou: %s." % item["nome"])
-	_open_forge(who)
+	hud.toast("Você comprou: %s." % item["nome"])
+	_open_forge(who, slot)
 
 
 func _open_altar(who, first_time: bool = false) -> void:
@@ -636,6 +829,9 @@ func _open_altar(who, first_time: bool = false) -> void:
 	for id in Game.OFICIOS:
 		var of: Dictionary = Game.OFICIOS[id]
 		var current: bool = who.oficio == id and not first_time
+		if not Save.is_unlocked(id):
+			options.append(_opt("%s  (%s)  ·  bloqueado: precisa de %d Memórias" % [of["nome"], of["papel"], _unlock_cost(id)], false, Callable()))
+			continue
 		var label := "%s  (%s)%s\n    %s" % [of["nome"], of["papel"], "  ·  atual" if current else "", of["desc"]]
 		options.append(_opt(label, not current, _choose_oficio.bind(who, id, first_time)))
 	if not first_time:
@@ -651,7 +847,7 @@ func _choose_oficio(who, id: String, first_time: bool) -> void:
 	who.skill_cd = 0.0
 	who.apply_loadout(first_time)
 	if first_time:
-		hud.show_message("Dia 1\nColete madeira e pedra. Quando a névoa subir, proteja o Sino-Brasa.", 6.0)
+		_enter_preparo()
 	else:
 		hud.toast("Agora você é %s." % Game.OFICIOS[id]["nome"])
 
@@ -702,11 +898,22 @@ func _update_lighting(delta: float) -> void:
 
 
 func _update_hud() -> void:
+	_refresh_bases()
 	var st: Node3D = null
 	if not player.dead:
 		st = _nearest_station(player)
 	if st == forge:
-		hud.set_prompt("E: abrir a forja")
+		hud.set_prompt("E: comprar armas com Ivo Malho")
+	elif st == bau_partida:
+		hud.set_prompt("E: escolher itens para levar")
+	elif st == espelho:
+		hud.set_prompt("E: personalizar o personagem")
+	elif st == bell and preparo:
+		hud.set_prompt("E: tocar o sino e começar a temporada")
+	elif st != null and st.is_in_group("muralha"):
+		hud.set_prompt("E: reforçar ou consertar a muralha" + ("  (trecho caído)" if st.caido() else ""))
+	elif st != null and st.is_in_group("bases_torre"):
+		hud.set_prompt("E: construir torre-brasa aqui (%s)" % Game.cost_str(build_cost("torre", player)))
 	elif st == altar:
 		hud.set_prompt("E: trocar de ofício")
 	elif st == bell and is_instance_valid(colossus) and colossus.kind == "arauto":
@@ -715,6 +922,8 @@ func _update_hud() -> void:
 		hud.set_prompt("E: tocar o sino reforjado")
 	elif st == bell:
 		hud.set_prompt("E: melhorar o Sino-Brasa")
+	elif st != null and st.is_in_group("npcs"):
+		hud.set_prompt("E: falar com %s" % st.npc_name())
 	elif st != null and st.is_in_group("chests"):
 		hud.set_prompt("E: abrir o baú" if not st.opened else "Baú vazio")
 	else:
@@ -723,6 +932,8 @@ func _update_hud() -> void:
 	hud.set_area(pl["nome"] if pl != null else "Ponte")
 	var phase := "Noite" if is_night else "Dia"
 	var left := "até o colosso cair" if (is_night and is_instance_valid(colossus)) else "%ds restantes" % int(ceil(phase_left))
+	if preparo:
+		left = "preparação: Baú da Partida e depois o sino"
 	var skill := "Q pronto" if player.skill_ready() else "Q em %ds" % int(ceil(player.skill_cd))
 	hud.set_status("%s %d de %d  ·  %s  ·  Fragmentos %d/4\nVida %d/%d    Sino-Brasa %d/%d (nível %d)\n%s  ·  %s  ·  %s  ·  %s" % [
 		phase, day, FINAL_NIGHT, left, Game.fragments,
@@ -753,11 +964,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _open_title() -> void:
 	hud.visible = false
-	var options: Array = [
-		_opt("Novo jogo", true, _open_altar.bind(player, true)),
-		_opt("Opções", true, _open_options.bind(_open_title)),
-		_opt("Sair", true, get_tree().quit),
-	]
+	var options: Array = []
+	if Save.has_season():
+		var data = Save.load_season()
+		if data is Dictionary:
+			var of_name: String = Game.OFICIOS.get(data.get("oficio", ""), {"nome": "?"})["nome"]
+			options.append(_opt("Continuar temporada (dia %d, %s)" % [int(data.get("dia", 1)), of_name], true, _apply_save.bind(data)))
+	options.append(_opt("Nova temporada", true, _new_season))
+	options.append(_opt("Memórias (%d)" % int(Save.account["memorias"]), true, _open_memories))
+	options.append(_opt("Opções", true, _open_options.bind(_open_title)))
+	options.append(_opt("Sair", true, get_tree().quit))
 	menu.open("Brasas de Vaurel", "Proteja o Sino-Brasa. Colete, forje e sobreviva a 20 noites. Derrube os colossos, junte os fragmentos do Sino-Mãe e cale o Silêncio.", options, false)
 
 
@@ -784,6 +1000,7 @@ func _open_options(back: Callable) -> void:
 		_opt("Volume: %d%%" % int(s["volume"]), true, _change_setting.bind("volume", back)),
 		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
 		_opt("Tremor de câmera: %s" % ("sim" if s["tremor"] else "não"), true, _change_setting.bind("tremor", back)),
+		_opt("Modo de teste (tudo liberado): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Voltar", true, back),
 	]
 	menu.open("Opções", "Enter muda a opção selecionada.", options, false)
@@ -801,6 +1018,407 @@ func _change_setting(key: String, back: Callable) -> void:
 	Fx.play("bau")
 	_open_options(back)
 	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "tela_cheia", "tremor"].find(key)
+	var idx := ["volume", "tela_cheia", "tremor", "tudo_liberado"].find(key)
 	var btn: Button = menu.list.get_child(idx)
 	btn.call_deferred("grab_focus")
+
+
+# ---------------------------------------------------------------- salvamento e Memórias
+
+func _unlock_cost(id: String) -> int:
+	for u in Save.UNLOCKS:
+		if u["id"] == id:
+			return int(u["custo"])
+	return 0
+
+
+func _new_season() -> void:
+	Save.delete_season()
+	_apply_cosmetic()
+	_open_altar(player, true)
+
+
+func _apply_cosmetic() -> void:
+	var cor := String(Save.account.get("cor", ""))
+	var tinta := Color.WHITE
+	if Game.TINTAS.has(cor):
+		tinta = Game.TINTAS[cor]["cor"]
+	for u in Save.UNLOCKS:
+		if u["id"] == cor and Save.is_unlocked(cor):
+			tinta = Color.WHITE.lerp(u["cor"], 0.5)
+	var pele := String(Save.account.get("pele", "adventurer"))
+	if not Game.PELES.has(pele):
+		pele = "adventurer"
+	var m := player.body_mesh.material_override as StandardMaterial3D
+	m.albedo_color = tinta
+	m.albedo_texture = Modelos._pele(pele)
+
+
+## Continua uma temporada salva ao amanhecer.
+func _apply_save(data: Dictionary) -> void:
+	hud.visible = true
+	_apply_cosmetic()
+	day = int(data.get("dia", 1))
+	is_night = false
+	phase_left = DAY_LENGTH
+	var saved_stock: Dictionary = data.get("estoque", {})
+	for k in saved_stock:
+		Game.stock[k] = int(saved_stock[k])
+	Game.fragments = int(data.get("fragmentos", 0))
+	Game.unlocks = {}
+	for r in data.get("recompensas", []):
+		Game.unlocks[r] = true
+	Game.stock_changed.emit()
+	bell.level = int(data.get("sino_nivel", 1))
+	bell.max_health = float(Game.BELL_LEVELS[bell.level - 1]["vida"])
+	if Save.mod_active("sino_fragil"):
+		bell.max_health *= 0.5
+	if Game.fragments >= 4:
+		bell.reforge()
+	bell.health = minf(float(data.get("sino_vida", bell.max_health)), bell.max_health)
+	bell._refresh_label()
+	player.oficio = data.get("oficio", "fundidor")
+	player.weapon_id = data.get("arma", "machado_madeira")
+	player.armor_id = data.get("armadura", "nenhuma")
+	player.apply_loadout(true)
+	preparo = false
+	bau_partida.visible = false
+	espelho.visible = false
+	_set_muralha(int(data.get("muralha", 1)))
+	for c in data.get("construcoes", []):
+		var s = StructureScript.new()
+		s.kind = c["tipo"]
+		s.main = self
+		add_child(s)
+		s.global_position = Vector3(float(c["x"]), 0, float(c["z"]))
+		s.rotation.y = float(c["rot"])
+		if c["tipo"] != "armadilha":
+			s.health = minf(float(c["vida"]), s.max_health)
+	hud.show_message("Dia %d de %d\nTemporada retomada." % [day, FINAL_NIGHT], 4.0)
+
+
+func _open_memories() -> void:
+	var acc: Dictionary = Save.account
+	var text := "Memórias: %d  ·  temporadas: %d  ·  vitórias: %d  ·  melhor noite: %d\nMemórias vêm de cada temporada, ganha ou perdida, e nunca dão poder bruto." % [
+		int(acc["memorias"]), int(acc["temporadas"]), int(acc["vitorias"]), int(acc["melhor_noite"])]
+	var options: Array = []
+	for u in Save.UNLOCKS:
+		var id: String = u["id"]
+		if not Save.is_unlocked(id):
+			options.append(_opt("%s  ·  %d Memórias" % [u["nome"], int(u["custo"])], false, Callable()))
+		elif u["tipo"] == "mod":
+			var on: bool = id in acc["mods_ativos"]
+			options.append(_opt("%s  ·  %s" % [u["nome"], "ligado" if on else "desligado"], true, _toggle_mod.bind(id)))
+		elif u["tipo"] == "cor":
+			var using: bool = acc.get("cor", "") == id
+			options.append(_opt("%s  ·  %s" % [u["nome"], "em uso" if using else "usar"], true, _pick_color.bind(id)))
+		else:
+			options.append(_opt("%s  ·  liberado" % u["nome"], false, Callable()))
+	options.append(_opt("Voltar", true, _open_title))
+	menu.open("Memórias", text, options, false)
+
+
+func _toggle_mod(id: String) -> void:
+	Save.toggle_mod(id)
+	_open_memories()
+
+
+func _pick_color(id: String) -> void:
+	Save.account["cor"] = "" if Save.account.get("cor", "") == id else id
+	Save.save_account()
+	_open_memories()
+
+
+# ---------------------------------------------------------------- personagens (Ilda, Tobias, Voz do Poço)
+
+## A Caravana do Sal aparece a cada dois dias, só de dia, perto da ponte do Bosque Alto.
+func _update_caravan() -> void:
+	var here := not is_night and day % 2 == 0
+	if here and not tobias.visible:
+		contract_done = false
+	tobias.visible = here
+	var col: CollisionShape3D = tobias.get_child(0)
+	col.disabled = not here
+	var a := deg_to_rad(45.0)
+	tobias.global_position = Vector3(cos(a), 0, sin(a)) * (PLATEAU_RADIUS - 6.0) + Vector3(2.5, 0, -2.5)
+
+
+func _talk(npc) -> void:
+	match npc.kind:
+		"ilda":
+			_talk_ilda()
+		"tobias":
+			_open_caravan()
+		"voz":
+			_talk_voz()
+		"ivo":
+			_open_forge(player, "arma")
+		"nena":
+			_open_forge(player, "armadura")
+
+
+func _talk_ilda() -> void:
+	# ilda_heard guarda quantos fragmentos ela já comentou (-1 = nunca conversou).
+	var text: String
+	if ilda_heard < 0:
+		text = Dialogos.ILDA["inicio"]
+	elif Game.fragments > ilda_heard:
+		text = Dialogos.ILDA[mini(Game.fragments, 4)]
+	else:
+		text = Dialogos.ILDA_EXTRA[rng.randi_range(0, Dialogos.ILDA_EXTRA.size() - 1)]
+	ilda_heard = Game.fragments
+	menu.open("Mestra Ilda Ferroa", text, [_opt("Até mais, Mestra.", true, Callable())])
+
+
+func _talk_voz() -> void:
+	var key := 5 if state == "won" else mini(Game.fragments, 4)
+	var text: String = "\"%s\"" % Dialogos.VOZ[key]
+	var options: Array = []
+	if blessing_day != day:
+		options.append(_opt("Pedir a bênção do Eco (+25% de dano até o amanhecer)", true, _bless))
+	else:
+		text += "\n\nVocê já recebeu a bênção hoje."
+	options.append(_opt("Ir embora", true, Callable()))
+	menu.open("A Voz do Poço", text, options)
+
+
+func _bless() -> void:
+	blessing_day = day
+	player.blessing_day = day
+	Fx.play("sal")
+	hud.toast("O eco sussurra seu nome. Seus golpes ficam mais fortes até o amanhecer.")
+
+
+func _open_caravan(greet: bool = true) -> void:
+	var text := ""
+	if greet:
+		text = Dialogos.TOBIAS[rng.randi_range(0, Dialogos.TOBIAS.size() - 1)]
+	var options: Array = []
+	for t in Dialogos.TRADES:
+		var give: Dictionary = t[0]
+		var get_: Dictionary = t[1]
+		options.append(_opt("Trocar %s por %s" % [Game.cost_str(give), Game.cost_str(get_)], Game.can_pay(give), _trade.bind(give, get_)))
+	var c: Array = Dialogos.CONTRACT
+	if not contract_done:
+		options.append(_opt("Contrato: entregar %s e receber %s" % [Game.cost_str(c[0]), Game.cost_str(c[1])], Game.can_pay(c[0]), _trade.bind(c[0], c[1], true)))
+	else:
+		options.append(_opt("Contrato desta visita já cumprido", false, Callable()))
+	options.append(_opt("Até a próxima, Tobias.", true, Callable()))
+	menu.open("Caravana do Sal", text, options)
+
+
+func _trade(give: Dictionary, get_: Dictionary, is_contract: bool = false) -> void:
+	if not Game.pay_cost(give):
+		hud.toast("Falta material.")
+		return
+	for k in get_:
+		Game.add(k, int(get_[k]))
+	if is_contract:
+		contract_done = true
+	Fx.play("bau")
+	hud.toast("Negócio fechado: %s." % Game.cost_str(get_))
+	_open_caravan(false)
+
+
+# ---------------------------------------------------------------- muralha, vigias e preparação
+
+## Muralha em volta da vila, com um portão onde chega cada ponte, duas bases de torre
+## ao lado de cada portão e um vigia em cada um.
+func _build_walls() -> void:
+	var portoes: Array[float] = []
+	for ar in AREAS:
+		portoes.append(deg_to_rad(float(ar["angulo"])))
+	var passo := MuralhaScript.LARGURA / MURO_RAIO
+	var a := 0.0
+	while a < TAU - passo * 0.5:
+		var meio := a + passo * 0.5
+		var no_portao := false
+		for g in portoes:
+			if absf(angle_difference(meio, g)) * MURO_RAIO < PORTAO_MEIO:
+				no_portao = true
+		if not no_portao:
+			var m = MuralhaScript.new()
+			m.main = self
+			add_child(m)
+			var dir := Vector3(cos(meio), 0, sin(meio))
+			m.global_position = dir * MURO_RAIO
+			m.rotation.y = Util.yaw_for(dir)
+		a += passo
+	var i := 0
+	for g in portoes:
+		var dir := Vector3(cos(g), 0, sin(g))
+		var lado := dir.cross(Vector3.UP)
+		for sinal in [-1.0, 1.0]:
+			var base = StationScript.new()
+			base.kind = "base_torre"
+			add_child(base)
+			base.global_position = dir * (MURO_RAIO - 2.2) + lado * sinal * (PORTAO_MEIO + 1.4)
+		var v = VigiaScript.new()
+		v.main = self
+		v.nome = VIGIAS[i][0]
+		v.pele = VIGIAS[i][1]
+		v.post = dir * (MURO_RAIO - 3.0)
+		add_child(v)
+		v.global_position = v.post + Vector3(0, 0.5, 0)
+		i += 1
+
+
+func _set_muralha(n: int) -> void:
+	muralha_nivel = clampi(n, 1, Game.MURALHA.size())
+	for m in get_tree().get_nodes_in_group("muralha"):
+		m.set_level(muralha_nivel, true)
+
+
+func _open_muralha() -> void:
+	var caidos := 0
+	var feridos := 0
+	for m in get_tree().get_nodes_in_group("muralha"):
+		if m.caido():
+			caidos += 1
+		elif m.health < m.max_health:
+			feridos += 1
+	var info: Dictionary = Game.MURALHA[muralha_nivel - 1]
+	var text := "%s (nível %d de %d).\nTrechos caídos: %d  ·  danificados: %d" % [info["nome"], muralha_nivel, Game.MURALHA.size(), caidos, feridos]
+	var options: Array = []
+	if muralha_nivel < Game.MURALHA.size():
+		var prox: Dictionary = Game.MURALHA[muralha_nivel]
+		options.append(_opt("Reforçar: %s (nível %d)  ·  %s" % [prox["nome"], muralha_nivel + 1, Game.cost_str(prox["custo"])], Game.can_pay(prox["custo"]), _upgrade_muralha))
+	else:
+		options.append(_opt("A muralha já está no nível máximo", false, Callable()))
+	options.append(_opt("Consertar tudo e reerguer trechos caídos  ·  %s" % Game.cost_str(Game.CONSERTO_MURALHA), (caidos + feridos) > 0 and Game.can_pay(Game.CONSERTO_MURALHA), _repair_muralha))
+	options.append(_opt("Fechar", true, Callable()))
+	menu.open("Muralha da vila", text, options)
+
+
+func _upgrade_muralha() -> void:
+	var prox: Dictionary = Game.MURALHA[muralha_nivel]
+	if not Game.pay_cost(prox["custo"]):
+		hud.toast("Falta material.")
+		return
+	_set_muralha(muralha_nivel + 1)
+	Fx.play("construir")
+	Fx.shake(0.2)
+	hud.toast("A muralha agora é %s." % prox["nome"])
+
+
+func _repair_muralha() -> void:
+	if not Game.pay_cost(Game.CONSERTO_MURALHA):
+		hud.toast("Falta material.")
+		return
+	for m in get_tree().get_nodes_in_group("muralha"):
+		m.reerguer()
+	Fx.play("construir")
+	hud.toast("Muralha consertada.")
+
+
+func _build_on_base(who, base) -> void:
+	var dir: Vector3 = base.global_position.normalized()
+	if try_build("torre", base.global_position, dir, who):
+		hud.toast("Torre-brasa erguida ao lado do portão.")
+
+
+## As bases somem enquanto há uma torre em cima.
+func _refresh_bases() -> void:
+	for b in get_tree().get_nodes_in_group("bases_torre"):
+		var ocupada := false
+		for s in get_tree().get_nodes_in_group("structures"):
+			if s.kind == "torre" and Util.flat_dist(s.global_position, b.global_position) < 1.0:
+				ocupada = true
+				break
+		b.visible = not ocupada
+
+
+func _enter_preparo() -> void:
+	preparo = true
+	escolhidos = []
+	bau_partida.visible = true
+	espelho.visible = true
+	hud.show_message("Preparação\nEscolha o que levar no Baú da Partida. Depois toque o Sino-Brasa (E) para começar.", 7.0)
+
+
+func itens_permitidos() -> int:
+	return 3 if int(Save.account.get("memorias", 0)) >= Game.ITENS_MEMORIAS_3 else 2
+
+
+func _open_bau() -> void:
+	var limite := itens_permitidos()
+	var text := "Leve até %d itens para a temporada (já escolheu %d).\nMais itens e um espaço extra aparecem conforme você junta Memórias." % [limite, escolhidos.size()]
+	var options: Array = []
+	for id in Game.ITENS_INICIAIS:
+		var it: Dictionary = Game.ITENS_INICIAIS[id]
+		if int(Save.account.get("memorias", 0)) < int(it["memorias"]):
+			continue
+		if escolhidos.has(id):
+			options.append(_opt("%s  (escolhido)" % it["nome"], false, Callable()))
+		else:
+			options.append(_opt("%s  ·  %s" % [it["nome"], it["desc"]], escolhidos.size() < limite, escolher_item.bind(id)))
+	options.append(_opt("Personalizar o personagem  →", true, _open_espelho))
+	options.append(_opt("Fechar", true, Callable()))
+	menu.open("Baú da Partida", text, options)
+
+
+func escolher_item(id: String) -> void:
+	if not preparo or escolhidos.has(id) or escolhidos.size() >= itens_permitidos():
+		return
+	var it: Dictionary = Game.ITENS_INICIAIS[id]
+	escolhidos.append(id)
+	var est: Dictionary = it.get("estoque", {})
+	for k in est:
+		Game.add(k, int(est[k]))
+	if it.has("arma"):
+		player.weapon_id = it["arma"]
+		player.apply_loadout(true)
+	if it.has("armadura"):
+		player.armor_id = it["armadura"]
+		player.apply_loadout(true)
+	if it.has("muralha"):
+		_set_muralha(int(it["muralha"]))
+	Fx.play("bau")
+	hud.toast("Você leva: %s." % it["nome"])
+	if menu.is_open:
+		_open_bau()
+
+
+func _open_start() -> void:
+	var text := "Levando: %s.\nDepois que o sino tocar, o Dia 1 começa e a névoa sobe ao anoitecer." % (", ".join(escolhidos.map(func(x): return Game.ITENS_INICIAIS[x]["nome"])) if not escolhidos.is_empty() else "nada")
+	menu.open("Começar a temporada?", text, [_opt("Tocar o sino e começar", true, begin_season), _opt("Ainda não", true, Callable())])
+
+
+func begin_season() -> void:
+	preparo = false
+	bau_partida.visible = false
+	espelho.visible = false
+	phase_left = DAY_LENGTH
+	Fx.play("sino", 0.0, 0.0)
+	hud.show_message("Dia 1\nColete madeira e pedra. Quando a névoa subir, proteja o Sino-Brasa.", 6.0)
+
+
+## Espelho d'Água: escolhe a aparência e o tom da roupa (fica salvo na conta).
+func _open_espelho(aba: String = "aparencia") -> void:
+	var pele := String(Save.account.get("pele", "adventurer"))
+	var cor := String(Save.account.get("cor", ""))
+	var options: Array = []
+	options.append(_opt("[ Aparência ]" if aba == "aparencia" else "Aparência  →", aba != "aparencia", _open_espelho.bind("aparencia")))
+	options.append(_opt("[ Tom da roupa ]" if aba == "cor" else "Tom da roupa  →", aba != "cor", _open_espelho.bind("cor")))
+	if aba == "aparencia":
+		for id in Game.PELES:
+			options.append(_opt("%s%s" % [Game.PELES[id], "  (atual)" if id == pele else ""], id != pele, _set_visual.bind("pele", id, aba)))
+	else:
+		for id in Game.TINTAS:
+			options.append(_opt("%s%s" % [Game.TINTAS[id]["nome"], "  (atual)" if id == cor else ""], id != cor, _set_visual.bind("cor", id, aba)))
+		for u in Save.UNLOCKS:
+			if u["tipo"] == "cor":
+				var livre: bool = Save.is_unlocked(u["id"])
+				var nome: String = String(u["nome"]).trim_prefix("Cor: ")
+				var label := "%s%s" % [nome, "  (atual)" if u["id"] == cor else ("" if livre else "  (precisa de %d Memórias)" % int(u["custo"]))]
+				options.append(_opt(label, livre and u["id"] != cor, _set_visual.bind("cor", u["id"], aba)))
+	options.append(_opt("Fechar", true, Callable()))
+	menu.open("Espelho d'Água", "Olhe para a água e escolha como chegar a Vaurel. A escolha fica para as próximas temporadas.", options)
+
+
+func _set_visual(campo: String, id: String, aba: String) -> void:
+	Save.account[campo] = id
+	Save.save_account()
+	_apply_cosmetic()
+	Fx.play("sal")
+	_open_espelho(aba)

@@ -2,6 +2,10 @@
 extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")
+const Modelos = preload("res://scripts/modelos.gd")
+
+const ARVORES := ["natureza/tree_pineTallA", "natureza/tree_pineTallB", "natureza/tree_pineRoundA", "natureza/tree_default", "natureza/tree_oak", "natureza/tree_detailed"]
+const ROCHAS := ["natureza/rock_largeA", "natureza/rock_largeB", "natureza/rock_largeC", "natureza/rock_largeD", "natureza/rock_tallA", "natureza/rock_tallB"]
 
 const YIELD_PER_HIT := 2
 const REGROW_TIME := 40.0
@@ -22,10 +26,9 @@ func _ready() -> void:
 	visual = Node3D.new()
 	add_child(visual)
 	if kind == "madeira":
-		var trunk_h := randf_range(1.2, 2.0)
-		Util.mesh(visual, Util.cyl(0.2, 0.3, trunk_h), Color(0.4, 0.28, 0.18), Vector3(0, trunk_h / 2.0, 0))
-		base_color = Color(0.18, randf_range(0.4, 0.55), 0.26)
-		main_mesh = Util.mesh(visual, Util.cyl(0.0, 1.2, 2.6, 8), base_color, Vector3(0, trunk_h + 1.1, 0))
+		base_color = Color(0.4, 0.28, 0.18)
+		var arvore := Modelos.add(visual, ARVORES[randi() % ARVORES.size()], randf_range(3.0, 3.8))
+		main_mesh = Modelos.malha(arvore)
 		var shape := CylinderShape3D.new()
 		shape.radius = 0.35
 		shape.height = 3.0
@@ -47,8 +50,10 @@ func _ready() -> void:
 		hit_radius = 0.7
 	else:
 		base_color = Color(0.5, 0.5, 0.53)
-		main_mesh = Util.mesh(visual, Util.sphere(0.9), base_color, Vector3(0, 0.45, 0))
-		main_mesh.scale = Vector3(1.2, 0.8, 1.0)
+		var nome: String = ROCHAS[randi() % ROCHAS.size()]
+		var esc := 2.0 if nome.contains("tall") else 2.4
+		var rocha := Modelos.add(visual, nome, Vector3(esc, esc * 1.6 if nome.contains("large") else esc, esc))
+		main_mesh = Modelos.malha(rocha)
 		var shape := SphereShape3D.new()
 		shape.radius = 0.9
 		shape_node = Util.collider(self, shape, Vector3(0, 0.4, 0))
