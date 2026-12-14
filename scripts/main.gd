@@ -12,6 +12,7 @@ const PescaScript = preload("res://scripts/pesca.gd")
 const DesafioScript = preload("res://scripts/desafio.gd")
 const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
 const CasasScript = preload("res://scripts/casas.gd")
+const ResgatesScript = preload("res://scripts/resgates.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const ResourceScript = preload("res://scripts/resource_node.gd")
 const BellScript = preload("res://scripts/bell.gd")
@@ -120,6 +121,7 @@ var desafio
 var comunicacao
 ## Casas dos jogadores (móveis e baú pessoal).
 var casas
+var resgates
 ## Combos entre ofícios feitos nesta partida.
 var combos_feitos := 0
 ## Névoa que Sobe: tudo além deste raio (a partir do centro da vila) foi engolido pela névoa.
@@ -301,6 +303,9 @@ func _ready() -> void:
 	casas = CasasScript.new()
 	casas.main = self
 	add_child(casas)
+	resgates = ResgatesScript.new()
+	resgates.main = self
+	add_child(resgates)
 	comunicacao = ComunicacaoScript.new()
 	comunicacao.main = self
 	add_child(comunicacao)
@@ -835,6 +840,7 @@ func _start_night() -> void:
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
 	var engolidas := avancar_nevoa(raio_nevoa_no_dia(day + 1))
+	resgates.sumir()
 	_sortear_evento("noite")
 	match evento:
 		"mare":
@@ -868,6 +874,7 @@ func _start_day() -> void:
 		v.levantar()
 	_populate_camps()
 	masmorra.sortear()
+	resgates.sortear()
 	_sortear_evento("dia")
 	_update_caravan()
 	if not desafio.ativo:
@@ -1265,6 +1272,7 @@ func _nearest_station(who) -> Node3D:
 	for d in get_tree().get_nodes_in_group("armas_caidas"):
 		stations.append(d)
 	stations.append_array(masmorra.estacoes())
+	stations.append_array(resgates.estacoes())
 	stations.append(pesca.fogueira)
 	if who == player:
 		stations.append_array(pesca.pontos)
@@ -1329,6 +1337,8 @@ func interact(who) -> void:
 			hud.toast(msg)
 		else:
 			_open_bell()
+	elif resgates.eh_estacao(st):
+		resgates.interagir(who, st)
 	elif st != null and st.is_in_group("npcs"):
 		_talk(st)
 	elif st != null and st.is_in_group("chests"):
@@ -1672,6 +1682,8 @@ func _update_hud() -> void:
 		hud.set_prompt("E: pegar %s" % Game.WEAPONS[st.arma]["nome"])
 	elif st != null and st.is_in_group("vigias"):
 		hud.set_prompt("E: treinar os vigias (%s)" % st.nome)
+	elif resgates.eh_estacao(st):
+		hud.set_prompt(resgates.texto_prompt(st))
 	elif st != null and st.is_in_group("npcs"):
 		hud.set_prompt("E: falar com %s" % st.npc_name())
 	elif st != null and st.is_in_group("chests"):
@@ -2718,7 +2730,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel,
 		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
+		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
 
 
@@ -2895,6 +2907,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 func aplicar_foto_lenta(f: Dictionary) -> void:
 	ultima_foto_lenta = f
 	masmorra.aplicar_rede(f.get("fenda", []))
+	resgates.aplicar_rede(f.get("resgates", []))
 	casas.aplicar_rede(f.get("casas", {}))
 	var sem_d := String(f.get("desafio", ""))
 	if sem_d != desafio.semana:

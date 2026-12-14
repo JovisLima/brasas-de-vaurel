@@ -133,9 +133,9 @@ func apply_loadout(full_heal: bool = false) -> void:
 		max_health *= 1.25
 	if main != null and main.casas != null:
 		max_health *= 1.0 + main.casas.bonus_vida(peer_id if remoto else Rede.meu_id())
-	speed_mult = float(of["vel"]) * (1.0 + talento("vel"))
+	speed_mult = float(of["vel"]) * (1.0 + talento("vel") + main.resgates.bonus_vel())
 	defense = float(armor["defesa"]) + talento("defesa")
-	max_health *= 1.0 + talento("vida")
+	max_health *= 1.0 + talento("vida") + main.resgates.bonus_vida()
 	health = max_health * ratio
 	gather = int(Game.WEAPONS[weapon_id]["coleta"]) + int(talento("coleta"))
 
