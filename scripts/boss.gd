@@ -15,6 +15,8 @@ extends "res://scripts/enemy.gd"
 const AnchorScript = preload("res://scripts/anchor.gd")
 const MudScript = preload("res://scripts/mud.gd")
 const MarcoScript = preload("res://scripts/marco.gd")
+const PonteMagica = preload("res://scripts/ponte_magica.gd")
+const RelevoScriptBoss = preload("res://scripts/relevo.gd")
 
 const NAMES := {
 	"carapacu": "Carapaçu", "mae_lodo": "Mãe-Lodo", "tecelao": "O Tecelão de Cinza",
@@ -47,6 +49,9 @@ var warn_cd := 0.0
 ## Caminho até o Sino-Brasa (pontos no chão). Enquanto houver pontos, o colosso caminha por eles,
 ## a não ser que um jogador chegue perto: aí ele se vira para lutar.
 var rota: Array = []
+## Ponte de magia sobre o mar (ponte_magica.gd) que ele está atravessando agora, e quando olhar de novo.
+var _ponte: Node3D = null
+var _ponte_cd := 0.0
 var marco: Node3D
 var quedas := 0
 ## Tempo parado sem conseguir avançar na rota.
@@ -75,10 +80,11 @@ func _ready() -> void:
 	# facho de névoa acesa sobre o colosso: dá para ver de longe onde ele está
 	# (começa acima da cabeça: em volta do corpo, o vermelho tingia o modelo inteiro)
 	var facho := Util.mesh(self, Util.cyl(0.8, 1.6, 70.0, 10), Color(1.0, 0.35, 0.2), Vector3(0, 35.0 + 2.2 * s, 0), 1.0)
-	var fm := facho.material_override as StandardMaterial3D
-	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.albedo_color.a = 0.18
+	# coluna macia que some nas pontas e se mexe como fumaça (scripts/facho.gdshader)
+	var fm := ShaderMaterial.new()
+	fm.shader = load("res://scripts/facho.gdshader")
+	facho.material_override = fm
+	facho.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# ponto fraco: uma brasa exposta nas costas (o modelo olha para -Z, então as costas ficam em +Z).
 	# Os colossos do Tripo trazem a brasa no próprio modelo (scripts/inimigo_tripo.gd).
 	if not _tripo():
@@ -210,14 +216,76 @@ func _seguir_rota() -> void:
 
 
 func _exit_tree() -> void:
+	if _ponte != null and is_instance_valid(_ponte):
+		_ponte.desfazer()
 	if is_instance_valid(marco):
 		marco.queue_free()
 	if is_instance_valid(_anel_eco):
 		_anel_eco.queue_free()
 
 
+## Chegou na beira do mar: conjura uma ponte de magia até a outra terra; do outro lado, ela some.
+## Roda no anfitrião e nos convidados (só depende da posição do colosso).
+func _ponte_no_mar(delta: float) -> void:
+	_ponte_cd -= delta
+	if _ponte_cd > 0.0 or main == null or main.relevo == null or main.relevo.ilhas.is_empty():
+		return
+	_ponte_cd = 0.25
+	var relevo = main.relevo
+	if _ponte != null and is_instance_valid(_ponte):
+		# passou do fim (ou se afastou muito): desfaz
+		var ate: Vector3 = _ponte.ate
+		var de: Vector3 = _ponte.de
+		var eixo := Vector2(ate.x - de.x, ate.z - de.z)
+		var k := Vector2(global_position.x - de.x, global_position.z - de.z).dot(eixo.normalized())
+		if k > eixo.length() - 1.0 or Util.flat_dist(global_position, (de + ate) * 0.5) > eixo.length() * 0.5 + 25.0:
+			_ponte.desfazer()
+			_ponte = null
+		return
+	if relevo.no_mar(global_position):
+		return
+	# para onde ele vai: o próximo ponto da rota, ou o Sino
+	var alvo_r: Vector3 = rota[0] if not rota.is_empty() else main.bell.global_position
+	var dir := alvo_r - global_position
+	dir.y = 0.0
+	if dir.length() < 1.0:
+		return
+	dir = dir.normalized()
+	var s: float = KINDS[kind]["escala"]
+	var olhar := 2.5 + 1.2 * s
+	if not relevo.no_mar(global_position + dir * olhar):
+		return
+	# acha onde a terra volta (três metros seguidos fora do mar)
+	var inicio := global_position + dir * maxf(0.5, olhar - 2.5)
+	var t := olhar
+	var seco := 0
+	while t < 320.0:
+		if relevo.no_mar(global_position + dir * t):
+			seco = 0
+		else:
+			seco += 1
+			if seco >= 3:
+				break
+		t += 1.0
+	if t >= 320.0:
+		return
+	var fim := global_position + dir * (t + 2.0)
+	inicio.y = main.altura(inicio)
+	fim.y = main.altura(fim)
+	var base := RelevoScriptBoss.MAR_NIVEL + 0.9
+	inicio.y = maxf(inicio.y, base) - PonteMagica.ESPESSURA * 0.5
+	fim.y = maxf(fim.y, base) - PonteMagica.ESPESSURA * 0.5
+	var p = PonteMagica.new()
+	p.de = inicio
+	p.ate = fim
+	p.cor = Color(KINDS[kind].get("cor", Color(1.0, 0.5, 0.2))).lerp(Color(1.0, 0.55, 0.2), 0.5)
+	main.add_child(p)
+	_ponte = p
+
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
+	_ponte_no_mar(delta)
 	if health <= 0.0:
 		return
 	_seguir_rota()

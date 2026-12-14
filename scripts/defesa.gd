@@ -14,6 +14,8 @@ const RECARGA := 1.1
 const RAIO_CACA := 22.0
 ## Quanto tempo depois do último portão de pé eles continuam em guarda.
 const GUARDA_DEPOIS := 6.0
+## Metros para dentro da muralha que o Enfumado precisa ter passado para eles lutarem.
+const DENTRO := 1.5
 
 var main
 ## Algum portão está caído (ou caiu há pouco): os mercadores estão de guarda.
@@ -42,12 +44,13 @@ func lutadores() -> Array:
 
 
 func dano_de(n) -> float:
+	# dano baixo (pedido de 10/12): eles seguram os Enfumados, quem limpa a vila são os jogadores
 	match String(n.kind):
 		"ivo":
-			return 18.0 + 9.0 * float(main.oficinas["ivo"])
+			return 5.0 + 2.0 * float(main.oficinas["ivo"])
 		"nena":
-			return 14.0 + 7.0 * float(main.oficinas["nena"])
-	return 12.0
+			return 4.0 + 1.5 * float(main.oficinas["nena"])
+	return 3.5
 
 
 func portao_caido() -> bool:
@@ -62,9 +65,14 @@ func inimigo_na_vila() -> bool:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.is_guard or e.kind == "boneco" or float(e.health) <= 0.0:
 			continue
-		if Util.flat_dist(e.global_position, Vector3.ZERO) < main.MURO_RAIO + 1.0:
+		if _dentro(e):
 			return true
 	return false
+
+
+## Já passou pelo portão: está do lado de dentro da muralha.
+func _dentro(e) -> bool:
+	return Util.flat_dist(e.global_position, Vector3.ZERO) < main.MURO_RAIO - DENTRO
 
 
 func _dados(n) -> Dictionary:
@@ -89,7 +97,8 @@ func _tocar(n, d: Dictionary, anim: String) -> void:
 func _physics_process(delta: float) -> void:
 	if main == null or Rede.cliente():
 		return
-	var caido: bool = (portao_caido() or inimigo_na_vila()) and main.state == "playing" and not main.preparo
+	# só lutam quando o Enfumado já passou do portão para dentro (pedido de 10/12); portão caído sozinho não basta
+	var caido: bool = inimigo_na_vila() and main.state == "playing" and not main.preparo
 	if caido:
 		_guarda_left = GUARDA_DEPOIS
 	else:
@@ -111,6 +120,20 @@ func _physics_process(delta: float) -> void:
 		_mover(n, d, delta)
 
 
+## Todos voltam para a banca na hora (fim da temporada, testes).
+func recolher() -> void:
+	for n in lutadores():
+		var d := _dados(n)
+		d["alvo"] = null
+		if d["fora"]:
+			n.global_position = d["casa"]
+			n.rotation.y = float(d["giro"])
+			d["fora"] = false
+			_segurar_banca(n, d)
+			d.erase("banca")
+			_tocar(n, d, "idle")
+
+
 func _vivo(e) -> bool:
 	return e != null and is_instance_valid(e) and e.is_in_group("enemies") and float(e.health) > 0.0
 
@@ -121,8 +144,8 @@ func _procurar(casa: Vector3) -> Node3D:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.is_guard or e.kind == "boneco":
 			continue
-		# só dentro da vila (ou colado na muralha)
-		if Util.flat_dist(e.global_position, Vector3.ZERO) > main.MURO_RAIO + 3.0:
+		# só quem já entrou na vila: nunca saem pelo portão atrás de monstro
+		if not _dentro(e):
 			continue
 		var dd := Util.flat_dist(e.global_position, casa)
 		if dd < melhor_d:
@@ -139,10 +162,11 @@ func _mover(n, d: Dictionary, delta: float) -> void:
 		d["alvo"] = null
 	var destino: Vector3 = d["casa"]
 	var alvo = d["alvo"]
-	if _vivo(alvo):
+	if _vivo(alvo) and _dentro(alvo):
 		destino = alvo.global_position
 	else:
 		d["alvo"] = null
+		alvo = null
 	var to: Vector3 = destino - n.global_position
 	to.y = 0.0
 	var dist: float = to.length()
@@ -153,12 +177,20 @@ func _mover(n, d: Dictionary, delta: float) -> void:
 		var passo := minf(VELOCIDADE * delta, dist)
 		var pos: Vector3 = n.global_position + to.normalized() * passo
 		pos.y = float(d["casa"].y)
+		# nunca passam da muralha
+		var r := Vector2(pos.x, pos.z).length()
+		var lim: float = main.MURO_RAIO - 2.5
+		if r > lim:
+			pos.x *= lim / r
+			pos.z *= lim / r
+		_prender_banca(n, d)
 		n.global_position = pos
 		d["fora"] = true
 		n.rotation.y = lerp_angle(n.rotation.y, Util.yaw_for(to.normalized()), 10.0 * delta)
 		_tocar(n, d, "run")
 	elif alvo != null:
 		if to.length() > 0.05:
+			_prender_banca(n, d)
 			n.rotation.y = lerp_angle(n.rotation.y, Util.yaw_for(to.normalized()), 10.0 * delta)
 		if float(d["cd"]) <= 0.0:
 			d["cd"] = RECARGA
@@ -171,7 +203,30 @@ func _mover(n, d: Dictionary, delta: float) -> void:
 			n.global_position = d["casa"]
 			n.rotation.y = float(d["giro"])
 			d["fora"] = false
+			_segurar_banca(n, d)
+			d.erase("banca")
 			_tocar(n, d, "idle")
+			return
+	_segurar_banca(n, d)
+
+
+## A banca, o curtume e as peças da oficina ficam no lugar quando o mercador sai para lutar
+## (antes iam junto com ele, pendurados no corpo). Tudo em `visual` menos o boneco (filho 0).
+func _prender_banca(n, d: Dictionary) -> void:
+	if d.has("banca") or n.visual == null:
+		return
+	var l: Array = []
+	for i in range(1, n.visual.get_child_count()):
+		var c = n.visual.get_child(i)
+		if c is Node3D:
+			l.append([c, c.global_transform])
+	d["banca"] = l
+
+
+func _segurar_banca(n, d: Dictionary) -> void:
+	for par in d.get("banca", []):
+		if is_instance_valid(par[0]):
+			par[0].global_transform = par[1]
 
 
 ## Algum mercador está fora da banca, lutando ou voltando.
@@ -197,8 +252,10 @@ func aplicar_rede(dados: Array) -> void:
 		var n = l[i]
 		var d := _dados(n)
 		var r: Array = dados[i]
+		_prender_banca(n, d)
 		n.global_position = r[0]
 		n.rotation.y = float(r[1])
+		_segurar_banca(n, d)
 		if r.size() >= 6:
 			n.max_health = float(r[4])
 			n.health = float(r[3])

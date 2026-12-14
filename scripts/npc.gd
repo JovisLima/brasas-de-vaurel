@@ -6,6 +6,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
+const BarraMundo = preload("res://scripts/barra_mundo.gd")
 
 var kind := "ilda"
 var hit_radius := 0.8
@@ -118,6 +119,10 @@ func _ready() -> void:
 	add_to_group("npcs")
 	if luta():
 		ajustar_vida(1)
+		BarraMundo.criar(self, 2.15, 1.0, Color(0.35, 0.8, 0.35))
+	# camada 16: jogadores e Enfumados esbarram neles, os colossos passam (antes travavam a caminhada do colosso)
+	collision_layer = 16
+	collision_mask = 0
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.45
 	shape.height = 1.8
@@ -127,7 +132,7 @@ func _ready() -> void:
 	match kind:
 		"ilda":
 			var ilda := Tripo.personagem(visual, "npc_ilda", 1.65)  # baixinha e larga
-			_na_mao(ilda, "arm_martelo_ilda", 0.6, 0.08)  # martelo de afinar sinos
+			_na_mao(ilda, "arm_martelo_ilda", 0.5, 0.07)  # martelo de afinar sinos
 			Util.sign_label(self, "Mestra Ilda  (E)", Vector3(0, 2.4, 0))
 		"tobias":
 			# pernas-de-pau gigantes da Caravana, com o corpo em cima (modelos do Tripo; chapéu e sacos já vêm no corpo)
@@ -138,7 +143,7 @@ func _ready() -> void:
 			hit_radius = 1.0
 		"ivo":
 			var ivo := Tripo.personagem(visual, "npc_ivo", 2.15)  # modelo do Tripo (avental e braços já vêm no modelo)
-			_na_mao(ivo, "arm_malho_ivo", 0.95, 0.12)
+			_na_mao(ivo, "arm_malho_ivo", 0.75, 0.1)
 			placa = Util.sign_label(self, "Ivo Malho, ferreiro  (E)", Vector3(0, 2.5, 0))
 		"nena":
 			Tripo.personagem(visual, "npc_nena", 1.75)
@@ -156,8 +161,7 @@ func _ready() -> void:
 			placa = Util.sign_label(self, "Dona Fia  (E)", Vector3(0, 3.0, 0))
 		"quim":
 			Tripo.personagem(visual, "npc_quim", 1.85)
-			Util.mesh(visual, Util.cyl(0.25, 0.25, 0.12, 12), Color(0.45, 0.45, 0.5), Vector3(0.6, 1.0, 0), 0.0).rotation.z = PI / 2.0  # roldana
-			Util.mesh(visual, Util.box(Vector3(0.08, 0.08, 0.7)), Color(0.55, 0.4, 0.25), Vector3(-0.42, 0.9, 0))  # chave
+			# roldana e cordas já vêm no modelo do Meshy
 			placa = Util.sign_label(self, "Quim  (E)", Vector3(0, 2.4, 0))
 		"tito":
 			Tripo.personagem(visual, "npc_tito", 1.6)
@@ -172,8 +176,8 @@ func _ready() -> void:
 			Util.mesh(visual, Util.sphere(0.12), Color(0.5, 0.85, 0.5), Vector3(-0.8, 0.4, 0.2), 1.2)
 			placa = Util.sign_label(self, "Bia  (E)", Vector3(0, 2.3, 0))
 		"pipa":
-			Tripo.personagem(visual, "npc_pipa", 1.35)  # modelo do Tripo sem esqueleto: fica parada
-			# a vara com lanterna fica fincada do lado dela (sem esqueleto, ela não segura)
+			Tripo.personagem(visual, "npc_pipa", 1.45)  # modelo do Meshy com esqueleto
+			# a vara com lanterna fica fincada do lado dela
 			Tripo.peca(visual, "arm_vara_pipa", 1.7, Vector3(0.55, 0, 0.1), 0.4)
 			Util.sign_label(self, "Pipa Faísca, aprendiz  (E)", Vector3(0, 2.1, 0))
 		"voz":

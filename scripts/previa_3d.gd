@@ -55,10 +55,36 @@ func _init() -> void:
 	vp.add_child(palco)
 
 
+## Arrastar com o mouse (ou os botões ⟲ ⟳ da ficha) gira o modelo; o giro sozinho para por um tempo.
+var _parado := 0.0
+var _arrastando := false
+
+
+func girar(rad: float) -> void:
+	if pivo != null:
+		pivo.rotation.y += rad
+	_parado = 4.0
+
+
+func permitir_arrastar() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_DRAG
+
+
+func _gui_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+		_arrastando = ev.pressed
+		accept_event()
+	elif ev is InputEventMouseMotion and _arrastando:
+		girar(ev.relative.x * 0.012)
+		accept_event()
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
-	if pivo != null:
+	_parado -= delta
+	if pivo != null and _parado <= 0.0:
 		pivo.rotation.y += giro * delta
 	if pivo_item != null:
 		pivo_item.rotation.y -= giro * 1.3 * delta

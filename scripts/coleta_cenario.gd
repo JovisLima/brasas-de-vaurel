@@ -29,7 +29,7 @@ static func tipo_do_modelo(modelo: String) -> String:
 	for k in ["arvore", "pinheiro", "nat_toco", "tree", "carvalho", "macieira", "zimbro", "acacia", "salgueiro", "mangue"]:
 		if modelo.contains(k):
 			return "madeira"
-	for k in ["rocha", "pedra_neve", "pedra_lava", "nat_coluna", "veio_ferro", "obsidiana", "bloco_gelo", "cristal_eco"]:
+	for k in ["rocha", "pedra_neve", "pedra_lava", "nat_kr_lava", "nat_kr_neve", "nat_kr_areia", "nat_coluna", "veio_ferro", "obsidiana", "bloco_gelo", "cristal_eco"]:
 		if modelo.contains(k):
 			return "pedra"
 	if modelo.begins_with("tripo/pai_"):

@@ -81,10 +81,10 @@ func _ponto_em(dir: Vector3, centro: Vector3, raio: float) -> void:
 	n.global_position = centro - dir * (raio + 1.0)
 	n.rotation.y = Util.yaw_for(dir)
 	n.set_meta("dir", dir)
-	# um trapiche curto de tábuas sobre a água
-	for j in 4:
-		Util.mesh(n, Util.box(Vector3(1.4, 0.12, 0.45)), Color(0.55, 0.4, 0.26), Vector3(0, 0.1, -0.5 - j * 0.5))
+	# um trapiche curto de tábuas sobre a água (kit do Meshy: tábuas gastas, postes e corda)
+	Tripo.objeto(n, "kit_pier", Vector3(1.6, 0.0, 2.1)).position += Vector3(0, -0.35, -1.0)
 	Tripo.peca(n, "pr_balde", 0.4, Vector3(0.9, 0, 0.2))
+	Tripo.peca(n, "kit_poste_lanterna", 2.2, Vector3(-1.0, 0, 0.1), PI / 2.0)
 	Tripo.peca(n, "bic_sardela", 0.15, Vector3(-0.8, 0.05, 0.3), 0.8)
 	Util.sign_label(n, "Ponto de Pesca  (E)", Vector3(0, 1.8, 0)).modulate = Color(0.7, 0.9, 1.0)
 	pontos.append(n)

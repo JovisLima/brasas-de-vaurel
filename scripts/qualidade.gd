@@ -44,12 +44,13 @@ static func aplicar(main: Node) -> void:
 	vp.msaa_3d = d["msaa"]
 	vp.screen_space_aa = d["aa"]
 	vp.mesh_lod_threshold = float(d["lod"])
-	var sun = main.get("sun")
-	if sun is DirectionalLight3D:
-		sun.directional_shadow_max_distance = float(d["sombra"])
-		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if int(d["faixas"]) == 4 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-		# borda da sombra macia (sem degraus)
-		sun.shadow_blur = 1.5
+	for nome_luz in ["sun", "lua"]:
+		var l = main.get(nome_luz)
+		if l is DirectionalLight3D:
+			l.directional_shadow_max_distance = float(d["sombra"])
+			l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if int(d["faixas"]) == 4 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	# penumbra do sol e da lua (nítida no pé, macia longe do chão) e o desfoque da borda
+	load("res://scripts/iluminacao.gd").aplicar(main.get("sun"), main.get("lua"))
 	var env = main.get("env")
 	if env is Environment and bool(Game.settings.get("pos", true)):
 		if not bool(d["ssao"]):

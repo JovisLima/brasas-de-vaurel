@@ -76,7 +76,8 @@ func _ready() -> void:
 			Tripo.objeto(pd, "nat_pedrinha", Vector3(0.7, 0.0, 0.0), a * 2.0)
 		for k in 4:
 			var b := TAU * k / 4.0 + 0.78
-			var estaca := Util.mesh(self, Util.cyl(0.05, 0.06, 0.9, 6), Color(0.42, 0.3, 0.19), Vector3(cos(b) * 0.95, 0.9, sin(b) * 0.95))
+			# estaca de madeira com plaquinha (kit do Meshy), levemente torta
+			var estaca := Tripo.peca(self, "kit_estaca_placa", 1.0, Vector3(cos(b) * 0.95, 0.45, sin(b) * 0.95), -b)
 			estaca.rotation.z = 0.12 * cos(b)
 		Tripo.peca(self, "pr_estandarte", 1.4, Vector3(0.95, 0.4, 0.0), PI / 2.0)
 	else:

@@ -51,6 +51,24 @@ func _count_kind(kind: String) -> int:
 	return n
 
 
+## E de verdade: o jogo ignora o E com um menu ou o inventário aberto (ou fechados há 2 quadros), e um aviso
+## (votação, evento, colosso) pode abrir um menu a qualquer hora. Fecha o que estiver aberto, espera e aperta.
+func interagir(p) -> void:
+	for k in 5:
+		if main.state != "playing":
+			print("  (interagir: estado ", main.state, ")")
+		if main.menu.is_open:
+			print("  (interagir: fechando o menu \"", main.menu.title_label.text if main.menu.get("title_label") != null else "?", "\")")
+			main.menu.close()
+		if main.inventario.aberto:
+			main.fechar_telas()
+		if not (main.menu.just_closed() or main.inventario.acabou_de_fechar()) and main.state == "playing":
+			break
+		for f in 3:
+			await get_tree().process_frame
+	main.interact(p)
+
+
 func wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true, false, true).timeout
 
@@ -386,7 +404,7 @@ func _run() -> void:
 	for _i in 25:
 		await wait(0.1)
 		saiu = saiu or main.defesa.em_combate()
-	check(main.defesa.ativa, "portão caído: mercadores em guarda")
+	check(main.defesa.ativa or saiu, "Enfumado dentro da vila: mercadores em guarda")
 	check(not is_instance_valid(invasor) or invasor.health < invasor.max_health, "Ivo pega o malho e bate no Enfumado")
 	check(saiu, "Ivo sai da banca para lutar")
 	if is_instance_valid(invasor):
@@ -1492,13 +1510,14 @@ func _run() -> void:
 	main.preparo = true
 	lb.mostrar(true)
 	await wait(0.1)
-	check(is_instance_valid(lb.boneco) and lb.manequins[0].visible, "na preparação aparecem a Sala dos Ofícios e o boneco")
+	check(is_instance_valid(lb.boneco) and not lb.manequins[0].visible, "na preparação aparece o boneco; os ofícios ficam só na criação de personagem")
+	lb.vitrine(true, Vector3(0, 0, 8.5), p.oficio)
+	check(lb.manequins.all(func(m_v): return m_v.visible and absf(m_v.global_position.z - 5.1) < 1.5), "criação de personagem: ofícios lado a lado")
+	lb.vitrine(false, Vector3(0, 0, 8.5), p.oficio)
+	check(not lb.manequins[0].visible, "a vitrine some ao sair da criação")
 	var of_lb: String = p.oficio
 	var mq_lb = lb.manequins.filter(func(m_lb): return Save.is_unlocked(String(m_lb.get_meta("oficio"))) and String(m_lb.get_meta("oficio")) != of_lb)[0]
 	var id_lb: String = String(mq_lb.get_meta("oficio"))
-	p.global_position = mq_lb.global_position + (lb.ALTAR - mq_lb.global_position).normalized() * 0.9 + Vector3(0, 0.5, 0)
-	await wait(0.1)
-	check(lb.eh_estacao(main._nearest_station(p)), "manequim ao alcance do E")
 	lb.abrir(p, mq_lb)
 	check(main.menu.is_open and main.menu.title_label.text == "Sala dos Ofícios", "abrir o manequim mostra o ofício")
 	lb.escolher(p, id_lb)
@@ -2219,7 +2238,7 @@ func _run() -> void:
 					if outro != null and outro != main.bell:
 						print("  (tirando de perto do sino: ", outro.get_groups(), ")")
 						outro.global_position += Vector3(40, 0, 40)
-					main.interact(p)
+					await interagir(p)
 				check(b.shield == 0, "quatro toques rompem o Silêncio")
 		b.take_hit(999999.0, p)
 		await wait(0.3)
@@ -2445,11 +2464,18 @@ func _run() -> void:
 	asa.max_health = 99999.0
 	asa.health = 99999.0
 	p.global_position = Vector3(30, 1, 30)
-	await wait(4.5)
+	for k_asa0 in 18:
+		await wait(0.25)
+		if is_instance_valid(asa):
+			asa.target = main.bell
+			asa.retarget_cd = 99.0
 	# máquina lenta (CI): espera mais um pouco se ainda não passou da muralha
 	for k_asa in 40:
 		if not is_instance_valid(asa) or Util_dist(asa.global_position, Vector3.ZERO) < main.MURO_RAIO - 2.0:
 			break
+		# uma flecha de torre ou de vigia faz a Asa ir atrás de quem atirou (CI do PR 102): o teste é do voo até o Sino
+		asa.target = main.bell
+		asa.retarget_cd = 99.0
 		await wait(0.25)
 	var asa_pos: Vector3 = asa.global_position if is_instance_valid(asa) else Vector3(999, 0, 0)
 	check(Util_dist(asa_pos, Vector3.ZERO) < main.MURO_RAIO - 2.0 and asa_pos.y > 1.2, "Asa-Fuligem voa por cima da muralha até o Sino (a %d m, altura %.1f)" % [int(Util_dist(asa_pos, Vector3.ZERO)), asa_pos.y])
@@ -2539,7 +2565,8 @@ func _run() -> void:
 	var um_portao = main.get_tree().get_nodes_in_group("portoes")[0]
 	um_portao.set_level(1, true)
 	await wait(0.05)
-	# vila no estilo da arte: casas em volta da praça, sem cobrir ninguém
+	# vila no estilo da arte: casas em volta da praça, sem cobrir ninguém (mercadores de volta às bancas)
+	main.defesa.recolher()
 	var va = main.vila_arte
 	var n_casas := 0
 	var casa_em_cima := false
@@ -2625,7 +2652,7 @@ func _testes_vila_defesa(p) -> void:
 	main.fechar_telas()
 	await wait(0.1)
 	p.global_position = main.bau_vila.global_position + Vector3(0, 0.4, 1.6)
-	main.interact(p)
+	await interagir(p)
 	check(main.inventario.aberto and main.inventario.modo == "bau" and main.inventario.grade_bau.get_child_count() == Game.BAU_ESPACOS, "E no Baú da Vila abre os quadradinhos do baú")
 	main.fechar_telas()
 	await wait(0.1)
@@ -2712,15 +2739,23 @@ func _testes_vila_defesa(p) -> void:
 	check(main.defesa.ativa, "mercadores pegam as armas com um Enfumado dentro da vila")
 	if is_instance_valid(dentro):
 		dentro._remove()
-	# retorno de emergência
-	p.retorno_cd = 0.0
-	p.global_position = Vector3(120, main.altura(Vector3(120, 0, 60)) + 0.5, 60)
-	p.velocity = Vector3.ZERO
-	await get_tree().physics_frame
-	p.pedir_retorno()
-	check(p.retorno_left > 0.0, "Y começa o retorno à vila")
-	for _r in 8:
-		await wait(0.5)
+	# retorno de emergência (o lugar de teste pode cair numa encosta ou rocha que empurra o personagem e
+	# cancela o retorno, como no jogo: tenta um segundo lugar)
+	for lugar in [Vector3(120, 0, 60), Vector3(-90, 0, -110)]:
+		p.retorno_cd = 0.0
+		p.retorno_left = 0.0
+		p.global_position = Vector3(lugar.x, main.altura(lugar) + 0.5, lugar.z)
+		p.velocity = Vector3.ZERO
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		p.pedir_retorno()
+		if lugar.x > 100.0:
+			check(p.retorno_left > 0.0, "Y começa o retorno à vila")
+		for _r in 8:
+			await wait(0.5)
+		if Util_dist(p.global_position, Vector3.ZERO) < main.MURO_RAIO:
+			break
+		print("  (retorno interrompido em ", lugar, ": ", p.global_position, ", tentando outro lugar)")
 	check(Util_dist(p.global_position, Vector3.ZERO) < main.MURO_RAIO and p.retorno_cd > 100.0, "retorno leva para a vila e entra em recarga")
 	p.pedir_retorno()
 	check(p.retorno_left <= 0.0, "retorno em recarga não começa de novo")

@@ -811,7 +811,9 @@ var _barra: MeshInstance3D
 var _barra_t := 0.0
 
 
-## Contorno escuro para o inimigo não sumir no chão (os colossos têm contorno mais grosso).
+## Casco do clarão do acerto (os colossos têm casco mais grosso). Parado, espessura CONTORNO_REPOUSO
+## (zero: o estilo pictórico não usa contorno de desenho animado).
+const CONTORNO_REPOUSO := 0.0
 var _contorno: ShaderMaterial
 var _contorno_cor := Color.BLACK
 var _clarao_tw: Tween
@@ -831,14 +833,15 @@ func _clarao(forte: bool) -> void:
 	_clarao_tw.tween_callback(func():
 		if _contorno != null:
 			_contorno.set_shader_parameter("cor", _contorno_cor)
-			_contorno.set_shader_parameter("espessura", base_esp))
+			_contorno.set_shader_parameter("espessura", CONTORNO_REPOUSO))
 
 
 func _realcar() -> void:
 	if not is_inside_tree() or kind == "boneco":
 		return
 	var cor := Color(0.06, 0.03, 0.05) if bicho == "" else Color(0.12, 0.1, 0.08)
-	_contorno = Util.realcar(visual, cor, 0.05 if is_colossus else 0.022)
+	# estilo pictórico: sem linha escura em volta parado; o casco só aparece no clarão do acerto
+	_contorno = Util.realcar(visual, cor, CONTORNO_REPOUSO)
 	_contorno_cor = cor
 
 

@@ -14,6 +14,8 @@ const Modelos = preload("res://scripts/modelos.gd")
 
 ## Largura da pista (metros), sem o meio-fio.
 const LARGURA := 4.2
+## Os atalhos e ramais (relevo._ramais) têm esta fração da largura.
+const ESCALA_RAMAL := 0.5
 ## Passo ao longo da estrada (metros) e quanto a pista fica acima do chão.
 const PASSO := 1.0
 const ELEVA := 0.07
@@ -24,15 +26,18 @@ const LONGE := 320.0
 ## Por bioma: [cor da pedra/terra, quanto é calçamento (0 = terra batida, 1 = pedras),
 ## tábuas (passarela de madeira do Charco), rachaduras (crosta de sal / gelo)].
 const BIOMAS := {
-	"vila": [Color(0.6, 0.58, 0.54), 1.0, 0.0, 0.0],
-	"campina": [Color(0.58, 0.57, 0.53), 1.0, 0.0, 0.0],
-	"pedreira": [Color(0.56, 0.55, 0.53), 1.0, 0.0, 0.0],
-	"canion": [Color(0.68, 0.55, 0.45), 0.85, 0.0, 0.0],
-	"cinzas": [Color(0.34, 0.32, 0.32), 1.0, 0.0, 0.0],
-	"gelo": [Color(0.74, 0.8, 0.86), 0.75, 0.0, 0.6],
-	"salinas": [Color(0.86, 0.82, 0.74), 0.0, 0.0, 1.0],
-	"bosque": [Color(0.44, 0.37, 0.28), 0.0, 0.0, 0.0],
-	"charco": [Color(0.43, 0.36, 0.28), 0.0, 1.0, 0.0],
+	# Caminho natural (pedido de 14/12, com a foto de referência): terra escura com lajes soltas no meio,
+	# o mato entrando pela beira; a cor e o tanto de laje mudam de bioma para bioma.
+	"vila": [Color(0.42, 0.37, 0.31), 0.6, 0.0, 0.0],
+	"campina": [Color(0.4, 0.31, 0.22), 0.35, 0.0, 0.0],
+	"pedreira": [Color(0.45, 0.42, 0.38), 0.55, 0.0, 0.0],
+	"canion": [Color(0.55, 0.4, 0.3), 0.4, 0.0, 0.0],
+	"cinzas": [Color(0.27, 0.25, 0.25), 0.5, 0.0, 0.0],
+	# estrada de gelo (pedido de 12/12): placas de gelo rachado azulado, sem pedras
+	"gelo": [Color(0.62, 0.74, 0.84), 0.0, 0.0, 1.0],
+	"salinas": [Color(0.74, 0.69, 0.6), 0.15, 0.0, 1.0],
+	"bosque": [Color(0.31, 0.25, 0.18), 0.3, 0.0, 0.0],
+	"charco": [Color(0.33, 0.27, 0.2), 0.0, 1.0, 0.0],
 }
 
 var main
@@ -44,9 +49,12 @@ var pecas := {}
 var contagem := 0
 
 ## Biomas de pedra (meio-fio de blocos e pedras soltas por cima) e o que vai na beira de cada um.
-const DE_PEDRA := ["vila", "campina", "pedreira", "canion", "cinzas"]
+const DE_PEDRA := ["vila", "pedreira", "canion", "cinzas"]
+## Sem meio-fio em nenhum bioma (12/12): a beira da trilha se desfaz no chão, com pedras soltas.
+const COM_MEIO_FIO := false
 ## [peça, a cada quantos metros, dos dois lados?, escala (x ao longo da estrada, y, z)]
 const BORDAS := {
+	"campina": ["est_borda_pedras", 7.0, true, Vector3(3.2, 2.4, 3.2)],
 	"bosque": ["est_borda_toras", 9.0, false, Vector3(8.0, 4.0, 4.0)],
 	"charco": ["est_borda_estacas", 5.0, true, Vector3(7.0, 6.0, 6.0)],
 	"salinas": ["est_borda_sal", 6.0, false, Vector3(5.0, 4.5, 3.5)],
@@ -139,7 +147,11 @@ func _estrada(raiz: Node3D, t: Dictionary, indice: int) -> void:
 			bn = "campina"
 		var b: Array = BIOMAS[bn]
 		cores.append(b[0])
-		tipos.append(Vector3(b[1], b[2], b[3]))
+		if t.get("ramal", false):
+			# atalho: trilha estreita de terra batida (sem calçamento nem tábuas), sal e gelo rachados
+			tipos.append(Vector3(0.0, 0.0, b[3]))
+		else:
+			tipos.append(Vector3(b[1], b[2], b[3]))
 		biomas.append(bn)
 	# média móvel de ±10 m: a troca de bioma vira uma passagem, não um corte
 	var cs: Array = []
@@ -165,7 +177,9 @@ func _estrada(raiz: Node3D, t: Dictionary, indice: int) -> void:
 			var ponta := minf(minf(k, n - k) * PASSO / 4.0, 1.0)
 			if t["vila"]:
 				ponta = minf(n - k, 4.0) / 4.0
-			trecho.append([p, andado, cs[k], ps[k], ponta, f[2], largura_em(indice, andado)])
+			# trechos gastos: a trilha estreita e afunda no mato (some e volta), mais nos atalhos
+			ponta = minf(ponta, RelevoScript.trilha_viva(t, andado))
+			trecho.append([p, andado, cs[k], ps[k], ponta, f[2], lados_em(t, andado, inicio)])
 		if (not seco or k == n or trecho.size() * PASSO >= PEDACO) and trecho.size() >= 2:
 			_malha(raiz, trecho, indice)
 			# o próximo pedaço começa onde este acabou (sem fresta)
@@ -175,9 +189,14 @@ func _estrada(raiz: Node3D, t: Dictionary, indice: int) -> void:
 	_enfeitar(t, indice, inicio, comp, biomas)
 
 
-## Largura relativa da estrada a `d` metros (alarga e estreita devagar, ±12%: não é uma faixa de régua).
-static func largura_em(indice: int, d: float) -> float:
-	return 1.0 + 0.08 * sin(d * 0.041 + indice * 1.7) + 0.04 * sin(d * 0.13 + indice * 4.1)
+## Largura de cada beira (x = esquerda, y = direita) a `d` metros, já com a escala da trilha: cada beira
+## alarga e estreita por conta própria (relevo.largura_lados); os atalhos têm metade da largura.
+## Logo depois das pontes da vila (o desfiladeiro, calçado) a beira começa reta e vai soltando.
+static func lados_em(t: Dictionary, d: float, inicio: float = 0.0) -> Vector2:
+	var l: Vector2 = RelevoScript.largura_lados(t, d)
+	if t["vila"]:
+		l = Vector2.ONE.lerp(l, smoothstep(inicio, inicio + 14.0, d))
+	return l * (ESCALA_RAMAL if t.get("ramal", false) else 1.0)
 
 
 ## [posição (y = 0), frente, lado] da trilha a `d` metros do começo.
@@ -221,16 +240,20 @@ func _enfeitar(t: Dictionary, indice: int, inicio: float, comp: float, biomas: A
 	var fim := comp - 5.0
 	var bio := func(d: float) -> String:
 		return biomas[clampi(int(roundf((d - inicio) / PASSO)), 0, biomas.size() - 1)]
+	# tufos de grama na beira (e um ou outro no meio dos atalhos): o mato invade a trilha
+	_grama(t, rng, inicio, comp - 2.0, bio)
+	if t.get("ramal", false):
+		return
 	# meio-fio de blocos nos biomas de pedra (com uma ou outra falha)
 	var d := inicio + 2.0
 	while d < fim:
 		var b: String = bio.call(d)
-		if DE_PEDRA.has(b):
+		if DE_PEDRA.has(b) and COM_MEIO_FIO:
 			for sgn in [-1.0, 1.0]:
 				if rng.randf() < 0.08:
 					continue
 				var f := _em(t, d)
-				var q: Vector3 = f[0] + f[2] * sgn * (meia * largura_em(indice, d) + 0.12)
+				var q: Vector3 = f[0] + f[2] * sgn * (_beira(t, d, sgn) + 0.12)
 				if _seco(q):
 					var base := _base(f[1], Vector3(4.3 * rng.randf_range(0.95, 1.05), 3.6, 1.9))
 					base = base.rotated(Vector3.UP, rng.randf_range(-0.04, 0.04))
@@ -241,7 +264,8 @@ func _enfeitar(t: Dictionary, indice: int, inicio: float, comp: float, biomas: A
 	while d < fim:
 		var b: String = bio.call(d)
 		if DE_PEDRA.has(b) and rng.randf() < 0.35:
-			var x := rng.randf_range(-meia + 0.6, meia - 0.6) * largura_em(indice, d)
+			var lm := lados_em(t, d)
+			var x := rng.randf_range(-meia + 0.6, meia - 0.6) * minf(lm.x, lm.y)
 			var f := _em(t, d)
 			var q: Vector3 = f[0] + f[2] * x
 			if _seco(q):
@@ -265,7 +289,7 @@ func _enfeitar(t: Dictionary, indice: int, inicio: float, comp: float, biomas: A
 				if rng.randf() < 0.15:
 					continue
 				var f := _em(t, d + rng.randf_range(-0.8, 0.8))
-				var q: Vector3 = f[0] + f[2] * sgn * (meia * largura_em(indice, d) + rng.randf_range(0.7, 1.1))
+				var q: Vector3 = f[0] + f[2] * sgn * (_beira(t, d, sgn) + rng.randf_range(0.7, 1.1))
 				if _seco(q) and main.relevo.inclinacao(q) < 0.4:
 					var base := _base(f[1], bd[3] * rng.randf_range(0.9, 1.1)).rotated(Vector3.UP, rng.randf_range(-0.15, 0.15))
 					_por(bd[0], b, Transform3D(base, Vector3(q.x, main.altura(q) - 0.06, q.z)))
@@ -281,7 +305,7 @@ func _enfeitar(t: Dictionary, indice: int, inicio: float, comp: float, biomas: A
 				var m: Array = lista[b]
 				passo = float(m[1])
 				var f := _em(t, d)
-				var q: Vector3 = f[0] + f[2] * vez * (meia * largura_em(indice, d) + 1.35)
+				var q: Vector3 = f[0] + f[2] * vez * (_beira(t, d, vez) + 1.35)
 				if _seco(q) and main.relevo.inclinacao(q) < 0.3:
 					var olha: Vector3 = -f[2] * vez  # a frente da peça para a estrada
 					var base := Basis(Vector3.UP, atan2(olha.x, olha.z) + rng.randf_range(-0.1, 0.1)).scaled_local(Vector3.ONE * float(m[2]))
@@ -301,11 +325,41 @@ func _enfeitar(t: Dictionary, indice: int, inicio: float, comp: float, biomas: A
 			_por(pl[1], bio.call(float(pl[0])), Transform3D(base, Vector3(q.x, main.altura(q) - 0.05, q.z)))
 
 
+## Distância do meio até a beira do lado `sgn` (-1 esquerda, +1 direita) a `d` metros.
+func _beira(t: Dictionary, d: float, sgn: float) -> float:
+	var l := lados_em(t, d)
+	return LARGURA * 0.5 * (l.x if sgn < 0.0 else l.y)
+
+
+## Grama nas beiras das trilhas das terras verdes, em moitas, mais perto quando a trilha está gasta.
+func _grama(t: Dictionary, rng: RandomNumberGenerator, de: float, ate: float, bio: Callable) -> void:
+	var d := de + rng.randf_range(1.0, 4.0)
+	while d < ate:
+		var b: String = bio.call(d)
+		if b in ["campina", "bosque", "charco", "vila"]:
+			var f := _em(t, d)
+			var lados := lados_em(t, d)
+			var sgn := -1.0 if rng.randf() < 0.5 else 1.0
+			var beira := LARGURA * 0.5 * (lados.x if sgn < 0.0 else lados.y)
+			var viva := RelevoScript.trilha_viva(t, d)
+			var dentro := rng.randf_range(-0.5, 0.6) - (1.0 - viva) * 1.2
+			if t.get("ramal", false) and rng.randf() < 0.25:
+				dentro = -beira  # no meio do atalho
+			for j in rng.randi_range(1, 3):
+				var q: Vector3 = f[0] + f[2] * sgn * (beira + dentro + rng.randf_range(-0.4, 0.4)) + f[1] * rng.randf_range(-0.7, 0.7)
+				if _seco(q):
+					var e := rng.randf_range(0.5, 0.85)
+					var base := Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3.ONE * e)
+					_por("nat_grama", b, Transform3D(base, Vector3(q.x, main.altura(q) - 0.02, q.z)))
+		d += rng.randf_range(2.5, 6.0)
+
+
 ## Corte da estrada: [distância do meio (metros, + = lado), altura acima do chão].
 ## O meio-fio e o barranco têm altura misturada pelo calçamento (pedra alta, terra baixa).
 func _perfil(pedras: float) -> Array:
 	var m := LARGURA * 0.5
-	var guia := lerpf(0.05, 0.17, pedras)
+	# sem meio-fio: a beira desce até o chão (a terra batida se mistura com a grama)
+	var guia := lerpf(0.05, 0.17, pedras) if COM_MEIO_FIO else -0.03
 	var r: Array = [[-m - 0.7, -0.12], [-m - 0.22, guia], [-m - 0.02, guia], [-m + 0.06, ELEVA - 0.01]]
 	var passos := 8
 	for i in range(1, passos):
@@ -331,7 +385,8 @@ func _malha(raiz: Node3D, trecho: Array, indice: int) -> void:
 		var perfil := _perfil(pedras)
 		colunas = perfil.size()
 		for c in perfil:
-			var x: float = c[0] * lerpf(0.55, 1.0, ponta) * float(ponto[6])
+			var lados: Vector2 = ponto[6]
+			var x: float = c[0] * lerpf(0.55, 1.0, ponta) * (lados.x if c[0] < 0.0 else lados.y)
 			var q: Vector3 = p + lado * x
 			var y: float = main.altura(q) + (float(c[1]) + folga) * ponta - 0.08 * (1.0 - ponta)
 			st.set_color(ponto[2])

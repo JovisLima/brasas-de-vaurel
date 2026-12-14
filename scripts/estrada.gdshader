@@ -5,7 +5,8 @@
 // relevo próprio (normal tirada da altura de cada pedra) e falhas na beira. Terra batida: sulcos de
 // roda, pedrisco e manchas. Na beira, o meio-fio (blocos compridos) ou o barranco de terra.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+#include "res://scripts/fosco.gdshaderinc"
 
 uniform sampler2D ruido : filter_linear, repeat_enable;
 uniform float largura = 4.2;
@@ -73,7 +74,9 @@ void fragment() {
 	vec3 base = cor_bioma.rgb;
 
 	// --- terra batida: sulcos de roda, pedrisco e manchas
-	float sulco = 1.0 - smoothstep(0.12, 0.32, abs(x - 0.85 + (n1 - 0.5) * 0.3));
+	// sulcos fracos e interrompidos (os contínuos desenhavam listras de fita ao longo da trilha)
+	float sulco = 1.0 - smoothstep(0.12, 0.32, abs(x - 0.85 + (n1 - 0.5) * 0.5));
+	sulco *= smoothstep(0.45, 0.7, n2) * 0.45;
 	sulco *= 1.0 - max(dados.z, dados.w * 0.7);
 	vec3 terra_cor = base * (0.86 + 0.26 * n2) * (1.0 - 0.18 * sulco);
 	vec2 cel = floor(mundo.xz * 3.0);
@@ -101,13 +104,17 @@ void fragment() {
 	terra_cor = mix(terra_cor, tabua_cor, dados.z);
 
 	// --- calçamento: pedras com rejunte; na beira algumas pedras faltam (fica a terra)
-	vec4 v = pedras(e * vec2(1.75, 2.0));
+	// lajes grandes e soltas (~70 cm), mais no meio do caminho
+	vec4 v = pedras(e * vec2(1.25, 1.4));
 	float id = hash(v.zw);
-	float falta = step(id, smoothstep(meia - 1.2, meia - 0.1, x) * 0.55 + (1.0 - calc) * 1.2 - 0.05 + (n1 - 0.5) * 0.4);
+	// trechos gastos (manchas largas pelo mundo): o calçamento velho perde muitas pedras e a terra aparece
+	float gasto = smoothstep(0.35, 0.65, texture(ruido, mundo.xz * 0.027 + vec2(0.21, 0.83)).r) * 0.85;
+	float falta = step(id, smoothstep(meia * 0.25, meia - 0.4, x) * 0.7 + (1.0 - calc) * 0.9 - 0.12 + (n1 - 0.5) * 0.5 + gasto * 0.6);
 	float pedra = smoothstep(0.05, 0.15, v.y) * (1.0 - falta);
-	vec3 tom = base * (0.78 + 0.4 * id) * (0.92 + 0.16 * n2);
+	// laje de pedra cinza-quente puxando para a cor do bioma (a base agora é a cor da terra)
+	vec3 tom = mix(vec3(0.5, 0.48, 0.45), base * 1.35, 0.35) * (0.78 + 0.4 * id) * (0.92 + 0.16 * n2);
 	tom = mix(tom, tom * vec3(1.05, 1.0, 0.9), step(0.8, fract(id * 7.1)) * 0.6);
-	vec3 calc_cor = mix(mix(rejunte, base * 0.55, 0.35), tom * (1.0 - 0.25 * v.x), pedra);
+	vec3 calc_cor = mix(terra_cor * 0.8, tom * (1.0 - 0.25 * v.x), pedra);
 	calc_cor = mix(calc_cor, terra_cor * 0.9, falta);
 
 	// --- meio-fio: blocos compridos de pedra (no calçamento) ou barranco de terra
@@ -119,7 +126,8 @@ void fragment() {
 	// fora do meio-fio: terra da beira, mais escura, que some no chão
 	float fora = smoothstep(meia + 0.3, meia + 0.45, x);
 
-	vec3 cor = mix(terra_cor, calc_cor, smoothstep(0.35, 0.65, calc));
+	// com qualquer calçamento as lajes ficam inteiras (as que faltam já mostram a terra embaixo)
+	vec3 cor = mix(terra_cor, calc_cor, step(0.04, calc));
 	cor = mix(cor, guia_cor, guia);
 	cor = mix(cor, terra * (0.8 + 0.2 * n2), fora);
 	cor *= mix(0.85, 1.0, dados.y);
@@ -139,12 +147,22 @@ void fragment() {
 		NORMAL = -NORMAL;
 	}
 	ALBEDO = cor;
-	ROUGHNESS = mix(0.95, 0.8, pedra * calc);
+	// fosco (arte_fosca.gd): pedra gasta um pouco menos áspera que a terra, nunca brilhante
+	ROUGHNESS = mix(0.95, 0.86, pedra * calc);
+	SPECULAR = fosco_global.y;
 	// beira irregular: a terra batida se desfaz no chão (a grama entra na pista) e o calçamento perde
 	// pedaços da faixa de fora; as tábuas do Charco ficam retas
 	float rasgo = texture(ruido, mundo.xz * 0.31 + vec2(0.7, 0.2)).r * 0.65 + n2 * 0.35;
-	float lim = mix(meia - 0.55 + rasgo * 1.35, meia + 0.32 + rasgo * 0.45, smoothstep(0.35, 0.65, calc));
+	// e, na terra batida, mordidas largas de mato que entram mais de um lado que do outro
+	float mordida = (texture(ruido, mundo.xz * 0.041 + vec2(e.x > 0.0 ? 0.31 : 0.67, 0.13)).r - 0.5) * 2.4;
+	float lim = mix(meia - 0.55 + rasgo * 1.35 + mordida, meia + 0.32 + rasgo * 0.45, smoothstep(0.35, 0.65, calc));
 	lim = mix(lim, meia + 0.8, dados.z);
-	ALPHA = x < lim ? 1.0 : 0.0;
+	// beira que se desfaz em vez de uma linha: numa faixa de ~1 m, pontinhos de chão (mato) entram na
+	// trilha, mais densos para fora; a terra escurece um pouco antes de sumir
+	float faixa = mix(1.1, 0.15, dados.z);
+	float suave = clamp((x - (lim - faixa)) / faixa, 0.0, 1.0);
+	float grao = fract(sin(dot(floor(mundo.xz * 7.0), vec2(12.9898, 78.233))) * 43758.5453);
+	ALBEDO *= mix(1.0, 0.82, suave);
+	ALPHA = (x < lim && grao > suave * suave) ? 1.0 : 0.0;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }
