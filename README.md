@@ -91,7 +91,9 @@ A névoa também sobe um pouco a cada noite.
 
 ## Protótipo 0.11: monstros e colossos
 
-- **Inimigos com modelos animados**: os monstros vêm do Quaternius (Cute Animated Monsters e Animated Monster Pack), com licença CC0.
+- **Inimigos com modelos animados**: os monstros vêm do Quaternius (Cute Animated Monsters e Animated Monster Pack), com licença CC0. Os animais selvagens (carneiro, potro, javali, lhama, lobo) usam o Farm Animals Pack e o Animal Pack Vol.2 do Quaternius (CC0, do OpenGameArt).
+- **Cinco terras separadas pelo mar** (scripts/relevo.gd, main.TERRAS): Terra do Sino (vila e Campina) e as ilhas do Bosque, das Cinzas, da Geleira e do Charco, no máximo dois biomas cada; só se atravessa de balsa ou pela Pedra-Portal. Cada bioma tem um material próprio para as armaduras (Game.MATERIAIS_BIOMA).
+- **Exploração** (scripts/exploracao.gd): em cada terra, sorteados por partida, 3 Pilares de Brasa (mostram no minimapa onde procurar as peças), 3 peças do artefato, o Portal do Guardião com 3 encaixes que leva à Arena do chefe da terra, 3 acampamentos de monstros e bandos de animais. Tudo volta ao amanhecer.
   - Enfumado é um fantasma.
   - Rastejante é um caranguejo.
   - Cuspidor é um ciclope.
@@ -514,6 +516,8 @@ A temporada agora avança em fases, e cada colosso abre a próxima.
 - No coop, o anfitrião dá os pontos para todos, o convidado escolhe no Altar pelo menu que chega do anfitrião, e os talentos de cada um aparecem para todos.
 
 ## Protótipo 0.32: casas, móveis e baú pessoal
+
+> **Desligado por enquanto.** A Prancheta de Obras não aparece e não dá para erguer casa, pôr móveis nem abrir o baú pessoal. O que já estava na conta fica guardado. Para religar, troque `ATIVO` para `true` em `scripts/casas.gd`.
 
 - **Prancheta de Obras** (na vila, perto da Pipa): escolha a casa e posicione com o corpo. Ela aparece à sua frente, verde quando o lugar serve e vermelha quando não serve; E confirma e Esc cancela.
 - As casas ficam no **Terreno das Casas**, entre a muralha e a beira da vila, longe das pontes, dos caminhos e da casa dos outros.

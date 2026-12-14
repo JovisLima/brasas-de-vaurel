@@ -1,28 +1,25 @@
 ## Menu simples (forja, altar, sino, escolha de ofício). Pausa o jogo enquanto está aberto.
-## Conversas com NPCs (título com o nome deles) abrem na tela de conversa: retrato, nome, fala
-## e as opções na coluna da direita; o detalhe de cada opção aparece embaixo da fala.
+## Conversas com NPCs (título com o nome deles) abrem na tela de conversa (scripts/conversa.gd):
+## retrato, fala, regra da oficina, opções com custo e a ficha do item com prévia 3D.
 extends CanvasLayer
 
-## Quem tem tela de conversa: início do título do menu → [arte (ou "" = moldura vazia), nome na placa].
+## Quem tem tela de conversa: início do título do menu → [NPC (kind do npc.gd), nome na placa].
+## O retrato é a arte assets/interface/retrato_<kind>.png; sem ela, o busto 3D do próprio NPC.
 const CONVERSAS := {
-	"Ivo Malho": ["conversa_ivo", "Ivo Malho"],
-	"Nena Couraça": ["", "Nena Couraça"],
-	"Tobias Quatro-Pés": ["", "Tobias Quatro-Pés"],
-	"Caravana do Sal": ["", "Tobias Quatro-Pés"],
-	"Mestra Ilda Ferroa": ["", "Mestra Ilda"],
-	"Pipa Faísca": ["", "Pipa Faísca"],
-	"A Voz do Poço": ["", "A Voz do Poço"],
-	"Vigias da vila": ["", "Vigias da vila"],
-	"Dona Fia Balança": ["", "Dona Fia"],
-	"Quim Roldana": ["", "Quim Roldana"],
-	"Tito Sola": ["", "Tito Sola"],
-	"Bia Erva-Doce": ["", "Bia Erva-Doce"],
+	"Ivo Malho": ["ivo", "Ivo Malho"],
+	"Nena Couraça": ["nena", "Nena Couraça"],
+	"Tobias Quatro-Pés": ["tobias", "Tobias Quatro-Pés"],
+	"Caravana do Sal": ["tobias", "Tobias Quatro-Pés"],
+	"Mestra Ilda Ferroa": ["ilda", "Mestra Ilda"],
+	"Pipa Faísca": ["pipa", "Pipa Faísca"],
+	"A Voz do Poço": ["voz", "A Voz do Poço"],
+	"Vigias da vila": ["vigias", "Vigias da vila"],
+	"Dona Fia Balança": ["fia", "Dona Fia"],
+	"Quim Roldana": ["quim", "Quim Roldana"],
+	"Tito Sola": ["tito", "Tito Sola"],
+	"Bia Erva-Doce": ["bia", "Bia Erva-Doce"],
 }
-## Lugares na arte da conversa (frações da largura e da altura da imagem).
-const C_NOME := Rect2(0.065, 0.855, 0.215, 0.115)
-const C_RETRATO := Rect2(0.025, 0.04, 0.31, 0.78)
-const C_FALA := Rect2(0.352, 0.21, 0.383, 0.6)
-const C_OPCOES := Rect2(0.768, 0.18, 0.214, 0.655)
+const Conversa = preload("res://scripts/conversa.gd")
 
 var title_label: Label
 var info: Label
@@ -44,15 +41,8 @@ var fechar: TextureButton
 var lista_menu: VBoxContainer
 var dim: ColorRect
 var centro: CenterContainer
-# tela de conversa
-var conversa: Control
-var c_fundo: TextureRect
-var c_letra: Label
-var c_nome: Label
-var c_fala: Label
-var c_detalhe: Label
-var c_rolagem: ScrollContainer
-var c_lista: VBoxContainer
+# tela de conversa (scripts/conversa.gd)
+var conversa
 var em_conversa := false
 
 
@@ -134,80 +124,9 @@ func _ready() -> void:
 	hint.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	vb.add_child(hint)
-	_montar_conversa(raiz)
-	visible = false
-
-
-func _montar_conversa(raiz: Control) -> void:
-	conversa = Control.new()
-	conversa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	conversa = Conversa.new(self)
 	raiz.add_child(conversa)
-	c_fundo = TextureRect.new()
-	c_fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	c_fundo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	c_fundo.stretch_mode = TextureRect.STRETCH_SCALE
-	conversa.add_child(c_fundo)
-	# inicial grande no lugar do retrato, até a arte do NPC chegar
-	c_letra = _no_lugar(Label.new(), C_RETRATO)
-	c_letra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	c_letra.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	c_letra.add_theme_font_size_override("font_size", 150)
-	c_letra.add_theme_color_override("font_color", Color(0.78, 0.47, 0.24, 0.85))
-	c_letra.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.04, 0.9))
-	c_letra.add_theme_constant_override("outline_size", 10)
-	c_nome = _no_lugar(Label.new(), C_NOME)
-	c_nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	c_nome.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	c_nome.add_theme_font_size_override("font_size", 20)
-	c_nome.add_theme_color_override("font_color", Tema.BRASA_CLARA)
-	c_nome.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	c_nome.add_theme_constant_override("outline_size", 5)
-	var fala_box: VBoxContainer = _no_lugar(VBoxContainer.new(), C_FALA)
-	fala_box.add_theme_constant_override("separation", 12)
-	c_fala = Label.new()
-	c_fala.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	c_fala.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	c_fala.add_theme_font_size_override("font_size", 19)
-	c_fala.add_theme_color_override("font_color", Tema.TEXTO)
-	c_fala.add_theme_constant_override("line_spacing", 4)
-	fala_box.add_child(c_fala)
-	c_detalhe = Label.new()
-	c_detalhe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	c_detalhe.add_theme_font_size_override("font_size", 15)
-	c_detalhe.add_theme_color_override("font_color", Tema.BRASA_CLARA)
-	fala_box.add_child(c_detalhe)
-	# fundo liso por trás da coluna de opções (a arte tem 4 botões fixos; a lista pode ter mais e rola)
-	var coluna_fundo: Panel = _no_lugar(Panel.new(), C_OPCOES.grow(0.004))
-	coluna_fundo.add_theme_stylebox_override("panel", Tema.caixa(Color(0.16, 0.135, 0.125), Color(0.32, 0.2, 0.12), 1, 6, Vector2.ZERO))
-	coluna_fundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c_rolagem = _no_lugar(ScrollContainer.new(), C_OPCOES)
-	c_rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	c_rolagem.follow_focus = true
-	c_lista = VBoxContainer.new()
-	c_lista.add_theme_constant_override("separation", 8)
-	c_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	c_rolagem.add_child(c_lista)
-	conversa.visible = false
-
-
-func _no_lugar(c: Control, r: Rect2) -> Control:
-	c.anchor_left = r.position.x
-	c.anchor_top = r.position.y
-	c.anchor_right = r.end.x
-	c.anchor_bottom = r.end.y
-	conversa.add_child(c)
-	return c
-
-
-## Tela de conversa: larga, embaixo e no meio, na proporção da arte.
-func _posicionar_conversa() -> void:
-	var tela := get_viewport().get_visible_rect().size
-	var t := c_fundo.texture
-	var proporcao: float = t.get_size().y / t.get_size().x if t != null else 0.38
-	var largura := minf(tela.x - 32.0, 1480.0)
-	var altura := largura * proporcao
-	conversa.position = Vector2((tela.x - largura) / 2.0, tela.y - altura - 18.0)
-	conversa.size = Vector2(largura, altura)
+	visible = false
 
 
 func _conversa_de(title: String) -> Array:
@@ -230,8 +149,8 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 		desvio.call(title, text, options, closable)
 		return
 	campo_texto = null
-	for c in list.get_children():
-		list.remove_child(c)
+	for c in lista_menu.get_children():
+		lista_menu.remove_child(c)
 		c.queue_free()
 	title_label.text = title
 	info.text = text
@@ -239,25 +158,22 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 	can_close = closable
 	fechar.visible = closable and fechar.texture_normal != null
 	var cv := _conversa_de(title)
-	em_conversa = not cv.is_empty() and Tema.tex("conversa_vazia") != null
-	for c in c_lista.get_children():
-		c_lista.remove_child(c)
-		c.queue_free()
+	em_conversa = not cv.is_empty()
 	painel.visible = not em_conversa
-	conversa.visible = em_conversa
-	dim.color = Color(0.02, 0.015, 0.03, 0.35 if em_conversa else 0.62)
-	list = c_lista if em_conversa else lista_menu
+	dim.visible = not em_conversa
+	conversa.visible = false
+	list = conversa.lista if em_conversa else lista_menu
+	hint.text = "Setas ou mouse para escolher  ·  Enter confirma" + ("  ·  Esc ou E fecha" if closable else "")
 	if em_conversa:
-		var arte := String(cv[0])
-		c_fundo.texture = Tema.tex(arte if arte != "" else "conversa_vazia")
-		c_letra.text = String(cv[1]).replace("A ", "").substr(0, 1) if arte == "" else ""
-		c_nome.text = String(cv[1])
-		c_fala.text = text if text != "" else title
-		c_detalhe.text = ""
-		_posicionar_conversa()
 		# as placas do mundo (nomes por cima das cabeças) atravessariam a tela de conversa
 		get_tree().call_group("placas", "set", "visible", false)
-	hint.text = "Setas ou mouse para escolher  ·  Enter confirma" + ("  ·  Esc ou E fecha" if closable else "")
+		var primeiro: Button = conversa.abrir(cv, title, text, options, closable)
+		visible = true
+		is_open = true
+		get_tree().paused = Rede.solo()
+		if primeiro != null:
+			primeiro.call_deferred("grab_focus")
+		return
 	var first: Button = null
 	for opt in options:
 		var b := Button.new()
@@ -270,18 +186,6 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 		var ic := Tema.icone(String(opt.get("icone", "")))
 		if ic != null:
 			b.icon = ic
-		if em_conversa:
-			# na conversa, o botão mostra só o nome; o resto vai para baixo da fala ao passar ou focar
-			b.text = rotulo.split("\n")[0].split("  ·  ")[0].strip_edges()
-			b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			b.clip_text = true
-			b.custom_minimum_size = Vector2(0, 46)
-			b.add_theme_font_size_override("font_size", 16)
-			for estado in [["normal", "normal"], ["hover", "hover"], ["pressed", "pressionado"], ["disabled", "desativado"], ["focus", "hover"]]:
-				b.add_theme_stylebox_override(estado[0], Tema.botao(estado[1], true))
-			var detalhe := rotulo.replace("\n      ", "\n")
-			b.mouse_entered.connect(func(): c_detalhe.text = detalhe)
-			b.focus_entered.connect(func(): c_detalhe.text = detalhe)
 		b.focus_mode = Control.FOCUS_ALL
 		var cor: Color = opt.get("cor", Color.WHITE)
 		if cor != Color.WHITE:
@@ -292,11 +196,9 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 		list.add_child(b)
 		if first == null and not b.disabled:
 			first = b
-	if not em_conversa:
-		_ajustar_altura()
-		call_deferred("_ajustar_altura")
+	_ajustar_altura()
+	call_deferred("_ajustar_altura")
 	rolagem.scroll_vertical = 0
-	c_rolagem.scroll_vertical = 0
 	visible = true
 	is_open = true
 	# no coop o mundo não para enquanto alguém olha um menu
@@ -307,6 +209,8 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 
 func close() -> void:
 	visible = false
+	conversa.visible = false
+	em_conversa = false
 	is_open = false
 	closed_frame = Engine.get_process_frames()
 	get_tree().paused = false
