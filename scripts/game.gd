@@ -211,7 +211,7 @@ var fragments := 0
 ## Recompensas dos colossos: "carapaca" (armadura), "resina" (torres mais fortes), "gancho" (avanço com Shift).
 var unlocks := {}
 ## Opções do jogador, salvas em disco.
-var settings := {"volume": 80, "tela_cheia": false, "tremor": true, "tudo_liberado": false, "ultimo_ip": "127.0.0.1"}
+var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "tudo_liberado": false, "ultimo_ip": "127.0.0.1"}
 ## Quando true, o próximo carregamento da cena pula o menu principal (usado ao reiniciar).
 var skip_title := false
 
@@ -265,6 +265,11 @@ func apply_settings() -> void:
 	var bus := AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_mute(bus, vol <= 0)
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(vol, 1) / 100.0))
+	var mus := AudioServer.get_bus_index("Musica")
+	if mus >= 0:
+		var vm := int(settings.get("musica", 80))
+		AudioServer.set_bus_mute(mus, vm <= 0)
+		AudioServer.set_bus_volume_db(mus, linear_to_db(maxf(vm, 1) / 100.0))
 	if DisplayServer.get_name() != "headless":
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if bool(settings["tela_cheia"]) else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != mode:

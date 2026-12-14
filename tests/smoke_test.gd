@@ -72,6 +72,7 @@ func _run() -> void:
 	var fase0: float = main.phase_left
 	await wait(0.3)
 	check(main.preparo and main.phase_left == fase0, "preparação segura o tempo")
+	check(Musica.faixa == "vila", "música da vila na preparação")
 	var mad0 := int(Game.stock["madeira"])
 	main.escolher_item("lenha")
 	main.escolher_item("machado")
@@ -89,6 +90,8 @@ func _run() -> void:
 	main.begin_season()
 	await wait(0.2)
 	check(not main.preparo and main.phase_left < main.DAY_LENGTH, "tocar o sino começa a temporada")
+	await wait(0.1)
+	check(Musica.faixa == "dia", "música do dia")
 	main._open_forge(p, "armadura")
 	check(main.menu.title_label.text.contains("Nena"), "Nena Couraça vende armaduras")
 	main.menu.close()
@@ -280,6 +283,7 @@ func _run() -> void:
 	await wait(1.5)
 	var seen := get_tree().get_nodes_in_group("enemies").size()
 	check(main.is_night, "a noite começa")
+	check(Musica.faixa == "noite" or Musica.faixa.begins_with("colosso_"), "música da noite")
 	check(seen > 0, "Enfumados aparecem")
 	p.attack_cd = 0.0
 	p._attack()
@@ -350,6 +354,7 @@ func _run() -> void:
 	for ni in 4:
 		main._spawn_boss("carapacu", ni)
 		var cb = main.colossus
+		check(main.faixa_desejada() == "colosso_carapacu", "tema do colosso")
 		main.colossus = null
 		check(Util.flat_dist(cb.global_position, Vector3.ZERO) > 150.0 and cb.rota.size() == 7, "colosso sobe no ninho %d" % ni)
 		cb.speed = 10.0

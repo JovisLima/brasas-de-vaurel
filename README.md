@@ -108,6 +108,13 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.16: música
+
+- Trilha que muda sozinha, com transição suave: **vila** no menu e na preparação, **dia**, **noite** e um **tema para cada colosso** enquanto ele está vivo.
+- O Silêncio abafa a própria música enquanto está vivo.
+- Nova opção **Música** (volume separado dos efeitos) em Opções.
+- Todas as faixas são CC0 do OpenGameArt. A lista com autores fica em `assets/musica/CREDITOS.md`.
+
 ## Protótipo 0.15: coop online (até 6 jogadores)
 
 - **Hospedar**: no menu inicial, escolha **Hospedar partida coop**. O jogo mostra os IPs da sua máquina para passar aos amigos.
