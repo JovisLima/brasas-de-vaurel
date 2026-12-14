@@ -37,6 +37,8 @@ const KINDS := {
 	"bruto": {"vida": 170.0, "vel": Vector2(2.2, 2.6), "dano": 20.0, "alcance": 1.6, "raio": 0.9, "intervalo": 1.6, "preparo": 0.45, "aggro": 7.0, "escala": 1.5, "cor": Color(0.16, 0.15, 0.15), "brasa": 3},
 	# chefinho da última leva da noite: um Bruto com brasa por dentro
 	"bruto_elite": {"vida": 520.0, "vel": Vector2(2.4, 2.8), "dano": 30.0, "alcance": 1.9, "raio": 1.1, "intervalo": 1.5, "preparo": 0.5, "aggro": 9.0, "escala": 1.9, "cor": Color(0.3, 0.12, 0.08), "brasa": 10},
+	# boneco de treino da Sala dos Ofícios (só na preparação): não anda, não bate e não cai
+	"boneco": {"vida": 1000.0, "vel": Vector2(0.0, 0.0), "dano": 0.0, "alcance": 0.0, "raio": 0.5, "intervalo": 99.0, "preparo": 0.0, "aggro": 0.0, "escala": 1.0, "cor": Color(0.8, 0.68, 0.38), "brasa": 0},
 	"pavio": {"vida": 50.0, "vel": Vector2(3.6, 4.0), "dano": 6.0, "alcance": 1.2, "raio": 0.5, "intervalo": 1.2, "preparo": 0.3, "aggro": 5.0, "escala": 0.95, "cor": Color(0.55, 0.5, 0.45), "brasa": 2},
 	"lodinho": {"vida": 70.0, "vel": Vector2(3.0, 3.6), "dano": 7.0, "alcance": 1.1, "raio": 0.55, "intervalo": 1.0, "preparo": 0.2, "aggro": 9.0, "escala": 0.8, "cor": Color(0.3, 0.26, 0.16), "brasa": 1},
 	# Guardião da Fenda: chefe menor das masmorras na névoa (ver masmorra.gd)
@@ -127,6 +129,14 @@ func _ready() -> void:
 		elif kind == "bruto_elite":
 			Fx.embers(visual, Vector3(0, 1.4 * s, 0), 0.7 * s, 18)
 		return
+	if kind == "boneco":
+		# boneco de palha num poste
+		Util.mesh(visual, Util.cyl(0.08, 0.08, 2.0, 8), Color(0.45, 0.32, 0.2), Vector3(0, 1.0, 0))
+		body_mesh = Util.mesh(visual, Util.capsule(0.38, 1.0), base_color, Vector3(0, 1.3, 0))
+		Util.mesh(visual, Util.sphere(0.26), base_color.lightened(0.1), Vector3(0, 2.05, 0))
+		Util.mesh(visual, Util.box(Vector3(1.4, 0.12, 0.12)), Color(0.45, 0.32, 0.2), Vector3(0, 1.55, 0))
+		Util.mesh(visual, Util.cyl(0.32, 0.32, 0.05, 16), Color(0.85, 0.25, 0.15), Vector3(0, 1.35, -0.4), 0.5).rotation.x = PI / 2.0
+		return
 	body_mesh = Util.mesh(visual, Util.capsule(0.45 * s, 1.6 * s), base_color, Vector3(0, 0.8 * s, 0))
 	var ember := Color(1.0, 0.42, 0.1)
 	Util.mesh(visual, Util.sphere(0.08 * s), ember, Vector3(-0.15 * s, 1.25 * s, -0.38 * s), 5.0)
@@ -155,6 +165,12 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if kind == "boneco":
+		# se recompõe sozinho depois de um tempo sem apanhar
+		retarget_cd -= delta
+		if retarget_cd <= 0.0:
+			health = max_health
+		return
 	no_sal_left -= delta
 	if is_on_floor():
 		velocity.y = -0.5
@@ -437,6 +453,16 @@ func take_hit(amount: float, from: Node3D) -> void:
 			amount *= _aplicar_combo(combo, from)
 	if mark_left > 0.0:
 		amount *= 1.5
+	if kind == "boneco":
+		health = maxf(1.0, health - amount)
+		retarget_cd = 3.0
+		Util.flash(body_mesh, base_color)
+		Fx.float_text(global_position + Vector3(0, 2.4, 0), "%d" % int(round(amount)), Color(1.0, 0.85, 0.5))
+		return
+	if main != null and main.diario != null and from != null and is_instance_valid(from):
+		main.diario.anotar(from, "dano", minf(amount, health))
+		if health - amount <= 0.0:
+			main.diario.anotar(from, "abates", 1)
 	health -= amount
 	Util.flash(body_mesh, base_color)
 	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)

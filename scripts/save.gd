@@ -180,6 +180,8 @@ func save_season(main) -> void:
 		"vida": p.health,
 		"construcoes": structures,
 		"muralha": main.muralha_nivel,
+		"torres": main.torres_nivel,
+		"produtoras": main.produtoras_nivel,
 		"oficinas": main.oficinas,
 		"vigias": main.vigias_nivel,
 		"evento": main.evento,

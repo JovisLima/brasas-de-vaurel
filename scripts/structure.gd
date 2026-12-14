@@ -31,6 +31,9 @@ var flame_light: OmniLight3D
 var spikes: Node3D
 ## Produtoras: segundos até a próxima leva.
 var prod_t := 0.0
+var placa: Label3D
+## Nível em que os enfeites foram montados (para não repetir).
+var _nivel_visual := 0
 
 
 func _ready() -> void:
@@ -71,6 +74,7 @@ func _ready() -> void:
 		Util.collider(self, shape, Vector3(0, 1.5, 0))
 		hit_radius = 0.8
 	health = max_health
+	aplicar_nivel()
 	scale = Vector3(0.2, 0.2, 0.2)
 	create_tween().tween_property(self, "scale", Vector3.ONE, 0.2)
 
@@ -102,7 +106,81 @@ func _montar_produtora() -> void:
 	shape.size = Vector3(3.0, 2.0, 2.4)
 	Util.collider(self, shape, Vector3(0, 1.0, 0))
 	hit_radius = 1.5
-	Util.sign_label(self, "%s  ·  +%d %s" % [pd["nome"], int(pd["qtd"]), pd["recurso"]], Vector3(0, 3.6, 0))
+	placa = Util.sign_label(self, "%s  ·  +%d %s" % [pd["nome"], int(pd["qtd"]), pd["recurso"]], Vector3(0, 3.6, 0))
+
+
+## Nível desta construção: muros seguem a muralha da vila, torres o nível das torres e as produtoras o
+## nível delas. Ajusta a vida máxima (mantendo a proporção) e monta os enfeites do nível.
+func nivel() -> int:
+	if main == null:
+		return 1
+	if kind == "torre":
+		return int(main.torres_nivel)
+	if Game.PRODUTORAS.has(kind):
+		return int(main.produtoras_nivel)
+	if kind == "muro":
+		return int(main.muralha_nivel)
+	return 1
+
+
+func aplicar_nivel() -> void:
+	if kind == "armadilha":
+		return
+	var n := nivel()
+	var base_vida := 220.0
+	if kind == "torre":
+		base_vida = 150.0 * float(Game.TORRES[n - 1]["vida"])
+	elif Game.PRODUTORAS.has(kind):
+		base_vida = 260.0
+	else:
+		base_vida = 220.0 * float(Game.VIDA_MURO_NIVEL[n - 1])
+	var frac := health / max_health if max_health > 0.0 else 1.0
+	max_health = base_vida
+	health = max_health * frac
+	if Game.PRODUTORAS.has(kind) and placa != null:
+		var pd: Dictionary = Game.PRODUTORAS[kind]
+		placa.text = "%s  ·  +%d %s" % [pd["nome"], qtd_produzida(), pd["recurso"]]
+	while _nivel_visual < n:
+		_nivel_visual += 1
+		_enfeitar(_nivel_visual)
+
+
+func _enfeitar(n: int) -> void:
+	if n <= 1:
+		return
+	match kind:
+		"torre":
+			if n == 2:
+				# anel de pedra no meio e bandeirinha no alto
+				Modelos.add(self, "castelo/tower-hexagon-mid", Vector3(1.75, 0.5, 1.75), Vector3(0, 1.6, 0))
+				Modelos.add(self, "castelo/flag-pennant", 1.2, Vector3(0, 3.0, 0))
+			else:
+				Modelos.add(self, "castelo/flag-banner-short", 1.3, Vector3(0.6, 2.2, 0), 0.0)
+				Fx.embers(self, Vector3(0, 3.4, 0), 0.4, 10)
+				if flame != null:
+					flame.scale = Vector3.ONE * 1.4
+				if flame_light != null:
+					flame_light.light_energy = 1.8
+					flame_light.omni_range = 11.0
+		"muro":
+			if n == 2:
+				Util.mesh(self, Util.box(Vector3(2.5, 0.7, 0.8)), Color(0.5, 0.5, 0.52), Vector3(0, 0.35, 0))
+			else:
+				Util.mesh(self, Util.box(Vector3(2.6, 0.12, 0.85)), Color(0.85, 0.35, 0.12), Vector3(0, 0.76, 0), 1.5)
+		_:
+			if Game.PRODUTORAS.has(kind):
+				Modelos.add(self, "sobrevivencia/box-large", 2.6, Vector3(-1.6, 0, -1.3), 0.3)
+				Modelos.add(self, "sobrevivencia/barrel", 2.4, Vector3(2.0, 0, 0.2))
+
+
+func qtd_produzida() -> int:
+	var pn: Dictionary = Game.PRODUTORAS_NIVEL[clampi(nivel(), 1, Game.PRODUTORAS_NIVEL.size()) - 1]
+	return int(pn["qtd"])
+
+
+func _intervalo_producao() -> float:
+	var pn: Dictionary = Game.PRODUTORAS_NIVEL[clampi(nivel(), 1, Game.PRODUTORAS_NIVEL.size()) - 1]
+	return float(pn["intervalo"])
 
 
 func _produzir(delta: float) -> void:
@@ -112,9 +190,9 @@ func _produzir(delta: float) -> void:
 	if prod_t > 0.0:
 		return
 	var pd: Dictionary = Game.PRODUTORAS[kind]
-	prod_t = float(pd["intervalo"])
-	Game.add(String(pd["recurso"]), int(pd["qtd"]))
-	Fx.float_text(global_position + Vector3(0, 3.0, 0), "+%d %s" % [int(pd["qtd"]), pd["recurso"]], Color(0.85, 0.65, 0.4) if kind == "serraria" else Color(0.8, 0.82, 0.88))
+	prod_t = _intervalo_producao()
+	Game.add(String(pd["recurso"]), qtd_produzida())
+	Fx.float_text(global_position + Vector3(0, 3.0, 0), "+%d %s" % [qtd_produzida(), pd["recurso"]], Color(0.85, 0.65, 0.4) if kind == "serraria" else Color(0.8, 0.82, 0.88))
 
 
 ## Armadilha de espinhos: não bloqueia nem é alvo; fere e atordoa quem pisa. Tem poucos usos.
@@ -176,7 +254,7 @@ func _physics_process(delta: float) -> void:
 	if fire_cd > 0.0:
 		return
 	var best: Node3D = null
-	var best_d := TOWER_RANGE
+	var best_d := TOWER_RANGE * float(Game.TORRES[nivel() - 1]["alcance"])
 	for e in get_tree().get_nodes_in_group("enemies"):
 		# Os Pavios andam encobertos de cinza: as torres não os enxergam.
 		if e.kind == "pavio":
@@ -200,8 +278,9 @@ func _shoot(target: Node3D) -> void:
 
 func _bolt_hit(bolt, target) -> void:
 	if is_instance_valid(target):
-		var dmg: float = TOWER_DAMAGE * (1.4 if buff_left > 0.0 else 1.0) * (1.5 if Game.unlocks.has("resina") else 1.0) * (1.3 if main != null and main.tem_bencao("torres_ardentes") else 1.0) * (main.resgates.mult_torre() if main != null else 1.0)
-		target.burn(2.0)
+		var tn: Dictionary = Game.TORRES[nivel() - 1]
+		var dmg: float = TOWER_DAMAGE * float(tn["dano"]) * (1.4 if buff_left > 0.0 else 1.0) * (1.5 if Game.unlocks.has("resina") else 1.0) * (1.3 if main != null and main.tem_bencao("torres_ardentes") else 1.0) * (main.resgates.mult_torre() if main != null else 1.0)
+		target.burn(float(tn["queima"]))
 		target.take_hit(dmg, self)
 	if is_instance_valid(bolt):
 		bolt.queue_free()
