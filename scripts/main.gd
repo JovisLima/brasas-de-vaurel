@@ -45,6 +45,7 @@ const ChaoScript = preload("res://scripts/chao.gd")
 const AmbienteScript = preload("res://scripts/ambiente.gd")
 const MoradoresScript = preload("res://scripts/moradores.gd")
 const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
+const CenasScript = preload("res://scripts/cenas.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
 const MURO_RAIO := 20.0
@@ -222,6 +223,9 @@ var moradores
 ## Tela principal (antes da temporada) e a câmera de palco dela.
 var tela_principal
 var camera_palco := false
+## Uma cena (abertura/final) está com a câmera.
+var camera_cena := false
+var cenas
 var bestiario
 var sem_fim := false
 var sem_fim_chefes := 0
@@ -494,6 +498,9 @@ func _ready() -> void:
 	tela_principal = TelaPrincipalScript.new()
 	tela_principal.main = self
 	add_child(tela_principal)
+	cenas = CenasScript.new()
+	cenas.main = self
+	add_child(cenas)
 	if Rede.cliente():
 		_entrar_como_convidado()
 	elif Rede.host():
@@ -1543,9 +1550,11 @@ func _on_enemy_died(e) -> void:
 		state = "won"
 		var nv0 := Save.nivel_renome()
 		var gained := Save.end_season(true, day, Game.fragments + 1, float(dif()["memorias"]))
-		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo.%s%s" % [gained, _texto_novo_titulo(nv0), _fim_desafio(true)], 0.0)
+		var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo.%s%s" % [gained, _texto_novo_titulo(nv0), _fim_desafio(true)]
 		diario.fechar(true, day, Game.fragments + 1)
-		_oferecer_sem_fim.call_deferred()
+		cenas.tocar("final", func():
+			hud.show_message(texto_fim, 0.0)
+			_oferecer_sem_fim.call_deferred())
 		return
 	var material := _material_do_chefe(String(e.kind))
 	if sem_fim:
@@ -2311,7 +2320,7 @@ func _upgrade_bell() -> void:
 # ---------------------------------------------------------------- câmera, luz, HUD
 
 func _update_camera(delta: float) -> void:
-	if player == null:
+	if player == null or camera_cena:
 		return
 	if camera_palco:
 		# tela principal: câmera perto, de frente para o personagem, girando devagar
@@ -2528,8 +2537,8 @@ func _atualizar_placas() -> void:
 	var sempre: bool = bool(Game.settings.get("placas_sempre", false)) or not hud.visible
 	var pos: Vector3 = player.global_position
 	for l in get_tree().get_nodes_in_group("placas"):
-		if camera_palco:
-			# tela principal: sem placas no mundo (os nomes da sala ficam no painel)
+		if camera_palco or camera_cena:
+			# tela principal e cenas: sem placas no mundo (os nomes da sala ficam no painel)
 			l.visible = false
 			continue
 		var a := 1.0
@@ -2626,6 +2635,7 @@ func _open_options(back: Callable) -> void:
 		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
 		_opt("Tremor de câmera: %s" % ("sim" if s["tremor"] else "não"), true, _change_setting.bind("tremor", back)),
 		_opt("Números de dano: %s" % ("sim" if s.get("numeros", true) else "não"), true, _change_setting.bind("numeros", back)),
+		_opt("Cenas de abertura e final: %s" % ("sim" if s.get("cenas", true) else "não"), true, _change_setting.bind("cenas", back)),
 		_opt("Nomes no mundo: %s" % ("sempre" if s.get("placas_sempre", false) else "só por perto"), true, _change_setting.bind("placas_sempre", back)),
 		_opt("Modo de teste (tudo liberado): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Tamanho do texto e da interface: %d%%" % int(s.get("texto", 100)), true, _change_setting.bind("texto", back)),
@@ -2675,7 +2685,7 @@ func _change_setting(key: String, back: Callable) -> void:
 		"texto":
 			var tams: Array = Game.TAMANHOS_TEXTO
 			s[key] = tams[(tams.find(int(s.get(key, 100))) + 1) % tams.size()]
-		"numeros":
+		"numeros", "cenas":
 			s[key] = not bool(s.get(key, true))
 		_:
 			s[key] = not bool(s.get(key, false))
@@ -2684,7 +2694,7 @@ func _change_setting(key: String, back: Callable) -> void:
 	Fx.play("bau")
 	_open_options(back)
 	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "placas_sempre", "tudo_liberado", "texto"].find(key)
+	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "cenas", "placas_sempre", "tudo_liberado", "texto"].find(key)
 	var btn: Button = menu.list.get_child(idx)
 	btn.call_deferred("grab_focus")
 
@@ -3471,7 +3481,7 @@ func begin_season() -> void:
 	if desafio.ativo:
 		aviso_para_todos("Desafio da Semana %s\n%s" % [desafio.semana, DesafioScript.texto_regras(desafio.regras)], true)
 	else:
-		hud.show_message("Dia 1\nColete madeira e pedra. Quando a névoa subir, proteja o Sino-Brasa.", 6.0)
+		cenas.tocar("abertura", func(): hud.show_message("Dia 1\nColete madeira e pedra. Quando a névoa subir, proteja o Sino-Brasa.", 6.0))
 	tutorial.evento("sino")
 
 
@@ -3924,13 +3934,17 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	if f["estado"] != state:
 		state = f["estado"]
 		if state == "won":
-			hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel!\nFim da temporada. O anfitrião pode seguir no Modo Sem Fim." + _fim_desafio(true), 0.0)
+			var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel!\nFim da temporada. O anfitrião pode seguir no Modo Sem Fim." + _fim_desafio(true)
+			cenas.tocar("final", func(): hud.show_message(texto_fim, 0.0))
 		elif state == "lost":
 			hud.show_message("O Sino-Brasa se apagou...\nFim da temporada." + _fim_desafio(false), 0.0)
 	if bool(f["preparo"]) != preparo:
 		preparo = f["preparo"]
 		bau_partida.visible = preparo
 		espelho.visible = preparo
+		if not preparo and day == 1 and not is_night and not desafio.ativo:
+			# o anfitrião tocou o sino: o convidado vê a abertura também
+			cenas.tocar("abertura")
 	var sino: Array = f["sino"]
 	if float(sino[0]) < bell.health:
 		Util.flash(bell.body_mesh, bell.base_color)

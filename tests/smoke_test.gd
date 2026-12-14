@@ -1748,6 +1748,26 @@ func _run() -> void:
 	check(is_instance_valid(main.colossus) and main.colossus.kind == "carapacu" and absf(main.colossus.health - vida_meio) < 1.0, "colosso volta com a vida que tinha")
 	check(contar_meio.call() == n_meio, "Enfumados vivos voltam (%d)" % n_meio)
 	check(var_to_str(main.missoes.foto()) == String(meio["missao"]), "pedido do dia volta igual (com posições)")
+	# cenas de abertura e final
+	check(not main.cenas.deve_tocar(), "cenas pulam sozinhas nas cenas de teste")
+	main.cenas.forcar = true
+	var fim_cena := [false]
+	var cam_antes: Vector3 = main.camera.global_position
+	main.cenas.tocar("abertura", func(): fim_cena[0] = true)
+	check(main.cenas.ativo and main.camera_cena and not main.hud.visible and main.cenas._tomadas.size() == 4, "abertura começa com a câmera e sem HUD")
+	await wait(0.6)
+	check(main.camera.global_position.distance_to(cam_antes) > 5.0 and not fim_cena[0], "câmera da abertura passeia pela vila")
+	var ev_pular := InputEventAction.new()
+	ev_pular.action = "pause"
+	ev_pular.pressed = true
+	Input.parse_input_event(ev_pular)
+	await wait(0.2)
+	check(not main.cenas.ativo and not main.camera_cena and main.hud.visible and fim_cena[0] and not main.menu.is_open, "Esc pula a cena sem abrir a pausa")
+	main.cenas.tocar("final")
+	check(main.cenas._tomadas.size() == 3 and main.cenas._legenda.text.contains("Silêncio"), "cena final")
+	await wait(1.0)
+	main.cenas.pular()
+	main.cenas.forcar = false
 	var mem_sf := int(Save.account["memorias"])
 	var col_sf = main.colossus
 	col_sf.health = 0.0
