@@ -54,8 +54,8 @@ var reviver_alvo = null
 var reviver_t := 0.0
 ## Quantas vezes este jogador foi levantado (vai na fotografia: o convidado levanta onde caiu, sem voltar ao Sino).
 var revivido_n := 0
-## Aliados que este jogador levantou nesta temporada.
-var aliados_salvos := 0
+## O que este jogador fez nesta temporada (o anfitrião anota; ver diario.gd).
+var diario := {"dano": 0, "abates": 0, "coleta": 0, "obras": 0, "salvos": 0, "quedas": 0}
 var spawn_point := Vector3(0, 1, 6)
 var facing := Vector3(0, 0, -1)
 var attack_cd := 0.0
@@ -727,6 +727,8 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 	if health <= 0.0:
 		health = 0.0
 		respawn_left = tempo_de_volta()
+		if main != null and main.diario != null:
+			main.diario.anotar(self, "quedas", 1)
 		cair_morto()
 
 

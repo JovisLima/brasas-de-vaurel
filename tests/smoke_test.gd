@@ -934,6 +934,25 @@ func _run() -> void:
 	check(mc.nos.is_empty(), "dá para não levar mascote")
 	Save.account["mascotes"] = mascotes_antes
 	Save.account["mascote"] = mascote_antes
+	# diário da temporada
+	var dano_di := float(p.diario["dano"])
+	var e_di = main._make_enemy("enfumado", p.global_position + Vector3(0, 0.3, 3.0))
+	e_di.take_hit(1e6, p)
+	check(float(p.diario["dano"]) > dano_di and int(p.diario["abates"]) >= 1, "o diário anota o dano e o abate de quem bateu")
+	var col_di := float(p.diario["coleta"])
+	var rec_di = get_tree().get_nodes_in_group("recursos").filter(func(r_di): return r_di.hits_left > 0)[0]
+	rec_di.take_hit(1.0, p)
+	check(float(p.diario["coleta"]) > col_di, "o diário anota a coleta")
+	main.diario.fechar(false, 7, 1)
+	check(main.diario.tem_ultimo() and int(Save.account["ultimo_diario"]["noites"]) == 7, "o diário fica na conta")
+	main.diario.abrir()
+	check(main.menu.is_open and main.menu.title_label.text == "Diário da Temporada" and main.menu.info.text.contains("abates"), "o diário abre com as contas de cada um")
+	main.menu.close()
+	var pac_di := {"venceu": true, "noites": 20, "colossos": 5, "jogadores": [
+		{"nome": "Ana", "oficio": "fundidor", "est": {"dano": 900, "abates": 30, "coleta": 50, "obras": 2, "salvos": 0, "quedas": 1}},
+		{"nome": "Beto", "oficio": "batedor", "est": {"dano": 400, "abates": 40, "coleta": 300, "obras": 9, "salvos": 3, "quedas": 0}}]}
+	var tx_di: String = main.DiarioScript.texto(pac_di)
+	check(tx_di.contains("Mais dano causado: Ana") and tx_di.contains("Mais material coletado: Beto") and tx_di.contains("Mais aliados levantados: Beto"), "o diário do coop mostra os destaques")
 	# lobby da preparação: Sala dos Ofícios e boneco de treino
 	var lb = main.lobby
 	check(lb.manequins.size() == Game.OFICIOS.size(), "um manequim para cada ofício")
