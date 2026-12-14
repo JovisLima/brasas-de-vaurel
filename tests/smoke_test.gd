@@ -150,6 +150,46 @@ func _run() -> void:
 	main.is_night = false
 	main._update_caravan()
 	check(not main.tobias.visible, "sem evento, Tobias só vem em dia par")
+	# Caravana do Sal com escolta
+	var dia_c: int = main.day
+	main.day = 6
+	main.caravana.dia_iniciado = -1
+	main._update_caravan()
+	var car = main.caravana
+	check(car.a_caminho() and main.tobias.visible and Util.flat_dist(main.tobias.global_position, Vector3.ZERO) > 80.0, "Caravana surge numa chapada de fora (%s)" % car.regiao)
+	var embosc: Array = get_tree().get_nodes_in_group("enemies").filter(func(e): return Util.flat_dist(e.global_position, main.tobias.global_position) < 15.0)
+	check(embosc.size() >= 2 and embosc[0]._pick_target() == main.tobias, "emboscada mira o Tobias")
+	var passos_c := 0
+	while car.a_caminho() and passos_c < 400:
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if not e.is_colossus and Util.flat_dist(e.global_position, main.tobias.global_position) < 20.0:
+				e.take_hit(1e6, null)
+		car._process(0.5)
+		passos_c += 1
+	check(car.estado == "chegou" and car.ofertas.size() == 2 and Util.flat_dist(main.tobias.global_position, car.destino()) < 1.0, "escolta leva o Tobias até a vila (%d passos)" % passos_c)
+	Game.add("brasa", 100)
+	Game.add("sal", 100)
+	var oferta: Dictionary = car.ofertas[0]
+	var antes_compra := [p.weapon_id, p.armor_id, Game.unlocks.duplicate()]
+	car.comprar(p, 0)
+	main.menu.close()
+	var comprou: bool = (oferta["tipo"] == "arma" and p.weapon_id == oferta["id"]) or (oferta["tipo"] == "armadura" and p.armor_id == oferta["id"]) or oferta["tipo"] == "sino"
+	check(comprou and car.ofertas.size() == 1, "comprar raro da Caravana (%s)" % car.nome_oferta(oferta))
+	p.weapon_id = antes_compra[0]
+	p.armor_id = antes_compra[1]
+	Game.unlocks = antes_compra[2]
+	p.apply_loadout(true)
+	main.day = 8
+	car.parar()
+	car.dia_iniciado = -1
+	main._update_caravan()
+	car.ferir(1000.0)
+	check(car.estado == "fugiu" and not main.tobias.visible, "Tobias foge se cair na escolta")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.is_colossus:
+			e.take_hit(1e6, null)
+	main.day = dia_c
+	main._update_caravan()
 	main._open_forge(p, "armadura")
 	check(main.menu.title_label.text.contains("Nena"), "Nena Couraça vende armaduras")
 	main.menu.close()
@@ -394,6 +434,21 @@ func _run() -> void:
 	check(boneco.combo_para("sineiro") == "badalada" and boneco.combo_para("armadilheiro") == "emboscada", "combos com a marca do Batedor")
 	p.oficio = of0
 	boneco.queue_free()
+	# modos de dificuldade
+	main.dificuldade = "chama_firme"
+	var en1 = main._make_enemy("enfumado", Vector3(0, 0.3, -26))
+	main.dificuldade = "sino_rachado"
+	var en2 = main._make_enemy("enfumado", Vector3(2, 0.3, -26))
+	check(is_equal_approx(en2.max_health, en1.max_health * 1.35) and en2.ember_drop == en1.ember_drop + 1, "Sino Rachado: Enfumados mais duros e mais brasa")
+	en1.queue_free()
+	en2.queue_free()
+	var mem_d := int(Save.account["memorias"])
+	main.dificuldade = "chama_firme"
+	main.ciclar_dificuldade()
+	check(main.menu.is_open and main.menu.title_label.text == "Começar a temporada?" and main.dificuldade == ("sino_rachado" if mem_d >= 20 else "brasa_fraca"), "trocar dificuldade no sino pula os modos bloqueados (%s)" % main.dificuldade)
+	main.menu.close()
+	main.dificuldade = "chama_firme"
+	Save.account["dificuldade"] = "chama_firme"
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.stun(1.0)
 		e.take_hit(5.0, p)
@@ -410,7 +465,14 @@ func _run() -> void:
 	check(not Save.is_unlocked("sineiro"), "Sineiro começa bloqueado")
 
 	# história: Mestra Ilda, Caravana do Sal, Voz do Poço e o Pavio
-	check(get_tree().get_nodes_in_group("npcs").size() == 6, "seis personagens na vila (com a Pipa)")
+	check(get_tree().get_nodes_in_group("npcs").size() == 7, "sete personagens na vila (com a Pipa e o Quadro de Renome)")
+	check(Save.nivel_renome(0) == 1 and Save.nivel_renome(50) == 3 and Save.titulo_renome(999) == "Lenda da Névoa", "títulos de renome pelas Memórias")
+	var nos0: int = main.get_child_count()
+	main._enfeitar_vila(5)
+	check(main.get_child_count() > nos0 + 20, "renome alto enfeita a vila")
+	main._talk(main.quadro)
+	check(main.menu.is_open and main.menu.title_label.text == "Memórias e Renome", "Quadro de Renome abre as Memórias")
+	main.menu.close()
 	main._talk_ilda()
 	check(main.menu.is_open and main.ilda_heard == Game.fragments, "Mestra Ilda conversa")
 	main.menu.close()
@@ -451,6 +513,37 @@ func _run() -> void:
 	if is_instance_valid(pav):
 		pav.take_hit(9999.0, p)
 
+	# Bênçãos do Sino (votação depois de cada colosso)
+	main.votacao.abrir()
+	check(main.votacao.ativa() and main.menu.is_open and main.menu.title_label.text == main.votacao.TITULO and main.votacao.opcoes.size() == 3, "votação de bênção abre com 3 opções")
+	var escolha: String = main.votacao.opcoes[0]
+	main.votacao.votar(1, 0)
+	check(not main.votacao.ativa() and main.bencaos == [escolha], "voto único escolhe a bênção (%s)" % escolha)
+	main.menu.close()
+	var vida_max0: float = p.max_health
+	if not main.tem_bencao("vigor"):
+		main.receber_bencao("vigor")
+		check(is_equal_approx(p.max_health, vida_max0 * 1.2), "Vigor do Sino dá +20% de vida")
+	main.menu.close()
+	# Névoa que Sobe
+	check(main.raio_nevoa_no_dia(1) == main.NEVOA_INICIO and main.raio_nevoa_no_dia(30) == main.NEVOA_MIN, "raio da névoa fecha a cada noite até o mínimo")
+	var raio0: float = main.raio_nevoa
+	var rec_longe = null
+	for r in get_tree().get_nodes_in_group("recursos"):
+		if Util.flat_dist(r.global_position, Vector3.ZERO) > 180.0 and not r.engolido:
+			rec_longe = r
+			break
+	var engolidas: Array = main.avancar_nevoa(150.0)
+	check(engolidas.size() == 4 and rec_longe != null and rec_longe.engolido and not rec_longe.is_in_group("hittable"), "névoa engole os 4 ninhos e os recursos de lá (%s)" % ", ".join(engolidas))
+	var vida_n: float = p.health
+	p.global_position = Vector3(0, 1, 160)
+	main._sufoco = 0.0
+	main._sufocar(0.1)
+	check(p.health < vida_n, "quem fica na névoa engolida perde vida")
+	p.global_position = Vector3(0, 1, 6)
+	p.health = p.max_health
+	main.raio_nevoa = raio0
+	main._ajustar_nevoa_visual()
 	# fases e ponto fraco dos colossos
 	main._spawn_boss("carapacu", 0)
 	var cc = main.colossus
@@ -552,12 +645,19 @@ func _run() -> void:
 		b.take_hit(999999.0, p)
 		await wait(0.3)
 		if kind != "silencio":
+			check(main.votacao.ativa(), "%s caiu: votação de bênção abre" % kind)
+		if main.votacao.ativa():
+			main.votacao.votar(1, 0)
+			main.menu.close()
+			main.menu.close()
+		if kind != "silencio":
 			var drops := get_tree().get_nodes_in_group("armas_caidas")
 			check(drops.size() == 1 and Game.unlocks.has("arma:" + main.arma_do_chefe(kind)), "%s deixa cair arma lendária" % kind)
 			for d in drops:
 				d.remove_from_group("armas_caidas")
 				d.queue_free()
 	check(Game.fragments == 4, "4 fragmentos do sino")
+	check(main.bencaos.size() >= 5, "uma bênção por colosso (%d)" % main.bencaos.size())
 	check(Game.unlocks.has("carapaca") and Game.unlocks.has("resina") and Game.unlocks.has("gancho"), "recompensas dos colossos")
 	check(main.state == "won", "calar o Silêncio vence a temporada (estado: %s)" % main.state)
 	check(int(Save.account["memorias"]) >= 40 and not Save.has_season(), "vitória dá Memórias e apaga o salvamento")
