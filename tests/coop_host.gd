@@ -70,6 +70,11 @@ func _run() -> void:
 	Game.add("pedra", 8)
 	check(main.try_build("serraria", Vector3(-24, 0, -8), Vector3.FORWARD), "anfitrião ergue uma Serraria")
 	main.tempo.definir("nevasca")
+	main.set_torres(2)
+	for id_mc in Rede.convidados():
+		Rede.sinal.rpc_id(id_mc, "mascote", 1, ["arauto"])
+	main.ruinas.acender("cinzas", 1)
+	main.missoes.atual = {"tipo": "cacar", "quem": "Ivo Malho", "alvo": "inimigos", "qtd": 50, "prog": 3, "feita": false, "brasa": 9, "extra": "sal", "extra_qtd": 4}
 	main._material_do_chefe("carapacu")
 	Game.add("madeira", 20)
 	Game.add("sal", 10)
@@ -127,6 +132,21 @@ func _run() -> void:
 	main.day = 20
 	main.continuar_sem_fim()
 	check(main.sem_fim and main.day == 21, "anfitrião segue no Modo Sem Fim")
+	# levantar aliado: o convidado cai e o anfitrião segura E perto dele
+	main.menu.close()
+	c.take_damage(99999.0)
+	check(c.dead and c.respawn_left > 10.0, "convidado cai e espera mais tempo no coop")
+	var onde_caiu: Vector3 = c.global_position
+	main.player.global_position = onde_caiu + Vector3(1.0, 0.5, 0)
+	await wait(0.3)
+	Input.action_press("interact")
+	check(await ate(func(): return not c.dead, 6.0), "anfitrião segura E e levanta o convidado")
+	Input.action_release("interact")
+	check(c.health > 1.0 and c.health <= c.max_health * 0.51 and Util_dist(c.global_position, onde_caiu) < 1.0, "convidado levanta onde caiu, com metade da vida")
+	check(int(main.player.diario["salvos"]) == 1, "levantar conta como aliado salvo")
+	check(float(c.diario["dano"]) > 0.0 and float(c.diario["obras"]) >= 1.0, "o diário do anfitrião anota o dano e as obras do convidado")
+	main.diario.fechar(true, 21, 5)
+	check(main.diario.ultimo["jogadores"].size() == 2, "diário fecha com os dois jogadores")
 	# o convidado sai sozinho no fim do teste dele
 	check(await ate(func(): return main.remotos.is_empty(), 40.0), "convidado sai e o personagem dele some")
 	_fim()

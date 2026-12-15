@@ -88,6 +88,8 @@ func take_hit(_amount: float, from: Node3D) -> void:
 	Fx.burst(global_position + Vector3(0, 1.0, 0), chip, 8, 4.0, 0.12, 0.6)
 	Fx.float_text(global_position, "+%d %s" % [amount, kind], Color(0.9, 0.95, 0.8))
 	Game.add(kind, amount)
+	if from != null and "main" in from and from.main != null and from.main.diario != null:
+		from.main.diario.anotar(from, "coleta", amount)
 	Util.flash(main_mesh, base_color)
 	var t := visual.create_tween()
 	t.tween_property(visual, "scale", Vector3(1.12, 0.9, 1.12), 0.05)
