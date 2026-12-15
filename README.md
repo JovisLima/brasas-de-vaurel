@@ -108,6 +108,23 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.67: ofícios Bardo e Caçador
+
+- **Bardo** (20 Memórias), suporte do grupo. Passiva: quem anda a até 9 m dele bate 10% mais forte. Q, a Canção de Vaurel: por 10 s a canção segue o bardo, com uma roda lilás no chão e notas subindo. Quem está dentro corre 15% mais, leva 15% menos dano e recupera 3 de vida por segundo.
+- **Caçador** (35 Memórias), armadilhas de caça. Passiva: +30% de dano em Enfumados presos ou tontos. Q arma um laço na frente dele (até 3; o mais velho se solta). O primeiro que pisa fica preso 3 s e marcado 6 s (+50% de dano). Os laços se juntam ao Armadilheiro e a quem atordoa.
+- Combos novos: **Contraponto** (Fundidor ou Sineiro atordoa e o Bardo bate: x1,5 e cura 6 de quem está perto) e **Abate Certo** (a Curandeira prende no sal e o Caçador bate: x1,5). Esmagar e Sal na Ferida também valem com o laço.
+- Os dois têm árvore de talentos (2 caminhos de 3 níveis) e manequim na Sala dos Ofícios.
+- No coop, a canção e os laços valem para o grupo: o anfitrião calcula, e o convidado vê as notas, a roda e os laços. Os laços ficam no salvamento.
+- Fotos: `tests/fotos_oficios.tscn`.
+
+## Protótipo 0.66: minimapa com névoa de guerra
+
+- O minimapa começa coberto de névoa, com só a vila à mostra. A névoa some num raio de 34 m em volta de cada jogador.
+- No coop o grupo explora junto: cada tela revela por todos os jogadores que vê, e o anfitrião manda o mapa do grupo a cada 8 s.
+- Ruínas, ninho do colosso e bichos selvagens só aparecem no mapa depois que alguém viu aquele lugar. O colosso, as marcas e os jogadores aparecem sempre.
+- O mapa explorado vai junto do salvamento da temporada.
+- Fotos: `tests/fotos_minimapa.tscn`.
+
 ## Protótipo 0.65: cenas de abertura e final
 
 - **Abertura** (quando o sino toca o Dia 1): quatro tomadas com faixas de cinema. A câmera passa pelas chapadas e pela névoa, pelo Sino-Brasa e pela direção de um ninho, e termina no seu personagem.

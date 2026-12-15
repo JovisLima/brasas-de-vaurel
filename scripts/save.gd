@@ -9,7 +9,9 @@ var account_path := "user://conta.json"
 const UNLOCKS := [
 	{"id": "curandeira", "tipo": "oficio", "custo": 10, "nome": "Ofício: Curandeira-de-Sal"},
 	{"id": "cor_cobre", "tipo": "cor", "custo": 15, "nome": "Cor: Cobre", "cor": Color(0.75, 0.42, 0.2)},
+	{"id": "bardo", "tipo": "oficio", "custo": 20, "nome": "Ofício: Bardo"},
 	{"id": "andarilho", "tipo": "oficio", "custo": 25, "nome": "Ofício: Andarilho"},
+	{"id": "cacador", "tipo": "oficio", "custo": 35, "nome": "Ofício: Caçador"},
 	{"id": "nevoa_densa", "tipo": "mod", "custo": 30, "nome": "Modificador: Névoa Densa (+50% Enfumados, +50% Memórias)"},
 	{"id": "sineiro", "tipo": "oficio", "custo": 40, "nome": "Ofício: Sineiro"},
 	{"id": "cor_cinza", "tipo": "cor", "custo": 50, "nome": "Cor: Cinza de Sino", "cor": Color(0.45, 0.45, 0.5)},
@@ -162,7 +164,7 @@ func save_season(main, meio: bool = false) -> void:
 	for s in main.get_tree().get_nodes_in_group("structures"):
 		structures.append({"tipo": s.kind, "x": s.global_position.x, "z": s.global_position.z, "rot": s.rotation.y, "vida": s.health})
 	for t in main.get_tree().get_nodes_in_group("traps"):
-		structures.append({"tipo": "armadilha", "x": t.global_position.x, "z": t.global_position.z, "rot": t.rotation.y, "vida": 1.0})
+		structures.append({"tipo": t.kind, "x": t.global_position.x, "z": t.global_position.z, "rot": t.rotation.y, "vida": 1.0})
 	var p = main.player
 	var data := {
 		"versao": 1,
@@ -192,6 +194,7 @@ func save_season(main, meio: bool = false) -> void:
 		"dificuldade": main.dificuldade,
 		"sem_fim": main.sem_fim,
 		"sem_fim_chefes": main.sem_fim_chefes,
+		"explorado": main.hud.minimapa.salvar_nevoa(),
 	}
 	if meio:
 		data["versao"] = 2

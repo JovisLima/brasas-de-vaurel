@@ -91,6 +91,24 @@ const OFICIOS := {
 		"recarga": 12.0,
 		"cor": Color(0.3, 0.55, 0.3),
 	},
+	"bardo": {
+		"nome": "Bardo",
+		"papel": "Suporte do grupo",
+		"desc": "Quem anda perto de você bate 10% mais forte. Q: Canção de Vaurel por 10 s: o grupo em volta corre 15% mais, leva 15% menos dano e recupera vida.",
+		"vida": 1.0,
+		"vel": 1.0,
+		"recarga": 18.0,
+		"cor": Color(0.7, 0.45, 0.85),
+	},
+	"cacador": {
+		"nome": "Caçador",
+		"papel": "Armadilhas de caça",
+		"desc": "+30% de dano em Enfumados presos ou tontos. Q: arma um laço na sua frente (até 3): quem pisa fica preso e marcado.",
+		"vida": 0.95,
+		"vel": 1.05,
+		"recarga": 7.0,
+		"cor": Color(0.55, 0.4, 0.25),
+	},
 }
 
 ## Árvore de talentos: cada ofício tem 2 caminhos de 3 níveis. Escolhe-se um caminho por ofício (no Altar).
@@ -152,10 +170,30 @@ const TALENTOS := {
 			{"nome": "Molas Prontas", "desc": "armadilha grátis volta 15% mais rápido", "mods": {"recarga": -0.15}},
 			{"nome": "Bolsos de Ferro", "desc": "+1 de coleta por golpe", "mods": {"coleta": 1}},
 			{"nome": "Oficina Ambulante", "desc": "armadilha grátis 20% mais rápida", "mods": {"recarga": -0.2}}]},
-		"b": {"nome": "Caçador de Bruma", "niveis": [
+		"b": {"nome": "Espreita de Bruma", "niveis": [
 			{"nome": "Faca de Armadilha", "desc": "+8% de dano", "mods": {"dano": 0.08}},
 			{"nome": "Couro Curtido", "desc": "+12% de vida", "mods": {"vida": 0.12}},
 			{"nome": "Bote Certeiro", "desc": "+12% de dano e +5% de velocidade", "mods": {"dano": 0.12, "vel": 0.05}}]},
+	},
+	"bardo": {
+		"a": {"nome": "Voz Longa", "niveis": [
+			{"nome": "Fôlego Fundo", "desc": "canção volta 15% mais rápido", "mods": {"recarga": -0.15}},
+			{"nome": "Peito de Fole", "desc": "+10% de vida", "mods": {"vida": 0.1}},
+			{"nome": "Refrão Sem Fim", "desc": "canção 20% mais rápida", "mods": {"recarga": -0.2}}]},
+		"b": {"nome": "Toada de Guerra", "niveis": [
+			{"nome": "Compasso Firme", "desc": "+8% de dano", "mods": {"dano": 0.08}},
+			{"nome": "Passo de Dança", "desc": "+6% de velocidade", "mods": {"vel": 0.06}},
+			{"nome": "Grito de Brasa", "desc": "+12% de dano e +5% de defesa", "mods": {"dano": 0.12, "defesa": 0.05}}]},
+	},
+	"cacador": {
+		"a": {"nome": "Laço Ligeiro", "niveis": [
+			{"nome": "Nó Rápido", "desc": "laço volta 15% mais rápido", "mods": {"recarga": -0.15}},
+			{"nome": "Pés de Mato", "desc": "+5% de velocidade", "mods": {"vel": 0.05}},
+			{"nome": "Mão de Corda", "desc": "laço 20% mais rápido", "mods": {"recarga": -0.2}}]},
+		"b": {"nome": "Olho de Presa", "niveis": [
+			{"nome": "Faca Curva", "desc": "+10% de dano", "mods": {"dano": 0.1}},
+			{"nome": "Couro de Caça", "desc": "+10% de vida", "mods": {"vida": 0.1}},
+			{"nome": "Golpe de Misericórdia", "desc": "+15% de dano", "mods": {"dano": 0.15}}]},
 	},
 }
 
@@ -264,9 +302,9 @@ const BENCAOS := {
 ## marcado (funda do Batedor), sal (dentro do círculo da Curandeira).
 const COMBOS := {
 	"esmagar": {"nome": "Esmagar", "estado": "tonto_armadilha", "quem": "fundidor", "mult": 2.0,
-		"desc": "Armadilheiro prende, Fundidor esmaga: dano x2."},
+		"desc": "Armadilheiro ou Caçador prende, Fundidor esmaga: dano x2."},
 	"sal_na_ferida": {"nome": "Sal na Ferida", "estado": "tonto_armadilha", "quem": "curandeira", "mult": 1.5,
-		"desc": "Armadilheiro prende, Curandeira bate: dano x1,5 e ela recupera 12 de vida."},
+		"desc": "Armadilheiro ou Caçador prende, Curandeira bate: dano x1,5 e ela recupera 12 de vida."},
 	"tiro_certeiro": {"nome": "Tiro Certeiro", "estado": "tonto", "quem": "batedor", "mult": 2.0,
 		"desc": "Fundidor ou Sineiro atordoa, Batedor acerta: dano x2."},
 	"badalada": {"nome": "Badalada", "estado": "marcado", "quem": "sineiro", "mult": 1.5,
@@ -275,6 +313,10 @@ const COMBOS := {
 		"desc": "Batedor marca, Armadilheiro bate: dano x1,75."},
 	"rasteira": {"nome": "Rasteira de Névoa", "estado": "sal", "quem": "andarilho", "mult": 1.75,
 		"desc": "Curandeira prende no sal, Andarilho bate: dano x1,75 e derruba (atordoa)."},
+	"contraponto": {"nome": "Contraponto", "estado": "tonto", "quem": "bardo", "mult": 1.5,
+		"desc": "Fundidor ou Sineiro atordoa, Bardo bate: dano x1,5 e cura 6 de vida de quem está perto."},
+	"abate_certo": {"nome": "Abate Certo", "estado": "sal", "quem": "cacador", "mult": 1.5,
+		"desc": "Curandeira prende no sal, Caçador bate: dano x1,5 (e ainda soma o bônus de presa)."},
 }
 ## Brasa extra para o estoque a cada combo.
 const COMBO_BRASA := 1
