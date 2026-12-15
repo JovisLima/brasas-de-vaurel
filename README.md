@@ -108,6 +108,71 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.30: Desafio da Semana
+
+No menu principal: **Desafio da Semana**. No coop, o anfitrião começa pelo menu da partida coop.
+
+- A semana (ISO, por exemplo 2026-S49) decide a semente do mapa e duas regras especiais. Todo mundo que joga naquela semana pega o mesmo mapa e as mesmas regras.
+- O desafio é sempre em Chama Firme, sem modificadores das Memórias e sem salvamento (é numa sentada só).
+- Regras possíveis:
+
+| Regra | Efeito |
+| --- | --- |
+| Dias Curtos | o dia dura 30% menos |
+| Sem Muros | não dá para erguer muros (torres e armadilhas valem) |
+| Névoa Apressada | a névoa sobe o dobro a cada noite |
+| Enfumados Duros | Enfumados com +40% de vida |
+| Sino Trincado | o Sino-Brasa tem metade da vida |
+| Colheita Magra | cada golpe de coleta rende metade (mínimo 1) |
+
+- Pontos: 100 por noite, 400 por colosso e 1500 pela vitória. Vencendo, até mais 500 pela vida que sobrou no sino.
+- **Placar local:** as 10 melhores tentativas de cada semana ficam na conta deste computador, com data e se foi solo ou em grupo. Não há servidor; no coop, cada jogador guarda o resultado do grupo no próprio placar.
+- "Nova temporada" depois de um desafio volta para uma temporada normal, num mapa novo.
+
+## Protótipo 0.29: pesca e culinária
+
+**Pesca:** há um Ponto de Pesca na beira de cada chapada de fora e um ao sul da vila, fora da muralha.
+
+- E lança a linha no mar de névoa. Quando a boia afunda ("FISGOU!"), aperte E de novo em até 1 s.
+- Puxar cedo espanta o peixe, e demorar deixa ele escapar.
+- Vem uma Sardela-da-Névoa (peixe) ou, com 20% de chance, uma Enguia-Brasa (enguia). Os dois vão para o estoque da vila.
+
+**Culinária:** na Fogueira da Vila, o peixe vira banquete para todo o grupo. Uma refeição nova substitui a anterior.
+
+| Receita | Ingredientes | Efeito | Tempo |
+| --- | --- | --- | --- |
+| Caldo de Névoa | 2 peixe, 2 madeira | recupera 3 de vida por segundo | 90 s |
+| Espeto Salgado | 2 peixe, 2 sal-cristal | +20% de dano | 90 s |
+| Torta de Enguia-Brasa | 1 enguia, 1 peixe, 2 brasa | +25% de vida máxima e +15% de velocidade | 120 s |
+
+No coop, cada um pesca no próprio computador e o peixe vai para o estoque comum. O banquete vale para todos.
+
+## Protótipo 0.28: masmorras na névoa
+
+A partir do dia 2, cada amanhecer tem 55% de chance de abrir uma **Fenda na Névoa** numa chapada de fora (o minimapa mostra um ponto roxo e o HUD conta o tempo).
+
+- A Fenda fica aberta por 110 s, ou até anoitecer. Quem estiver dentro quando ela fecha é cuspido de volta para a chapada.
+- Lá embaixo há uma caverna curta, iluminada por cristais, com quatro servos e o **Guardião da Fenda** (chefe menor, 650 de vida).
+- Derrotados todos, aparece o **Baú Raro da Fenda**: 10 brasa, 8 sal-cristal, 8 pedra e uma arma rara ou lendária que o grupo ainda não tem (ela fica liberada com o Ivo também).
+- Dentro da caverna a névoa que sobe não sufoca.
+- No coop, qualquer um entra pela Fenda (E). O anfitrião leva cada jogador para dentro e para fora.
+
+## Protótipo 0.27: pets e montarias
+
+Nas quatro chapadas de fora vivem criaturas que dá para domar com um petisco do estoque (fale com elas com E).
+
+| Criatura | Papel | Petisco | O que faz |
+| --- | --- | --- | --- |
+| Brasalisco | montaria | 4 sal-cristal, 2 brasa | F monta e desmonta; montado, você corre 70% mais rápido |
+| Cogumelo-Lanterna | companheiro | 4 madeira, 2 sal-cristal | segue você, brilha à noite e cura 2 de vida por segundo por perto |
+
+- Cada jogador tem uma montaria e um companheiro. Domar outro da mesma espécie solta o antigo.
+- Atacar, rolar, usar a habilidade ou construir desce da montaria. Cair também.
+- Os bichos domados seguem o dono e alcançam de uma vez se ficarem a mais de 30 m.
+- O minimapa mostra os selvagens (verde-claro) e os seus (laranja). A névoa que sobe leva os selvagens das chapadas engolidas.
+- No coop, cada um doma o seu; o anfitrião decide e todos veem quem está montado.
+- Modelos: Yellow Dragon e Mushroom, do pacote de monstros do Quaternius (CC0), já no projeto.
+
 ## Protótipo 0.26: modos de dificuldade
 
 Escolha no Sino-Brasa, na preparação: opção "Dificuldade". A escolha fica salva na conta e na temporada.

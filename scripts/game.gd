@@ -3,7 +3,7 @@ extends Node
 
 signal stock_changed
 
-const START_STOCK := {"madeira": 8, "pedra": 0, "sal": 0, "brasa": 0}
+const START_STOCK := {"madeira": 8, "pedra": 0, "sal": 0, "brasa": 0, "peixe": 0, "enguia": 0}
 
 ## Força mínima de coleta para cada material (sal-cristal pede ferramenta de pedra).
 const MIN_GATHER := {"madeira": 1, "pedra": 1, "sal": 3}
@@ -252,6 +252,7 @@ const ACTIONS := {
 	"build_tower": [KEY_T],
 	"build_trap": [KEY_G],
 	"dash": [KEY_SHIFT],
+	"montar": [KEY_F],
 	"restart": [KEY_R],
 }
 
@@ -260,6 +261,7 @@ const JOY_BUTTONS := [
 	["attack", JOY_BUTTON_A], ["interact", JOY_BUTTON_X], ["skill", JOY_BUTTON_Y],
 	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
 	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["dash", JOY_BUTTON_RIGHT_STICK],
+	["montar", JOY_BUTTON_LEFT_STICK],
 ]
 const JOY_AXES := [
 	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
@@ -277,6 +279,8 @@ var unlocks := {}
 var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "tudo_liberado": false, "ultimo_ip": "127.0.0.1"}
 ## Quando true, o próximo carregamento da cena pula o menu principal (usado ao reiniciar).
 var skip_title := false
+## Semana do Desafio que a próxima temporada vai jogar ("" = temporada normal). Sobrevive ao recarregar a cena.
+var desafio_semana := ""
 
 
 func _ready() -> void:
@@ -362,7 +366,7 @@ func pay_cost(cost: Dictionary) -> bool:
 	if not can_pay(cost):
 		return false
 	for k in cost:
-		stock[k] = int(stock[k]) - int(cost[k])
+		stock[k] = int(stock.get(k, 0)) - int(cost[k])
 	stock_changed.emit()
 	return true
 

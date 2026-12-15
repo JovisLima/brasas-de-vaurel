@@ -203,6 +203,14 @@ func aviso(texto: String, grande: bool, duracao: float) -> void:
 		main.hud.toast(texto)
 
 
+## O anfitrião move o personagem deste convidado (entrar e sair da Fenda na Névoa).
+@rpc("authority", "reliable")
+func teleportar(pos: Vector3) -> void:
+	if main != null and is_instance_valid(main):
+		main.player.global_position = pos
+		main.player.velocity = Vector3.ZERO
+
+
 @rpc("authority", "reliable")
 func som(nome: String, volume: float) -> void:
 	Fx.play(nome, volume)

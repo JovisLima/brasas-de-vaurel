@@ -376,6 +376,165 @@ func _run() -> void:
 		check(is_instance_valid(e) and e.kind == kind, "inimigo do tipo " + kind)
 	await wait(4.0)
 
+	# pets e montarias
+	var bichos: Array = get_tree().get_nodes_in_group("bichos")
+	check(bichos.filter(func(x): return x.especie == "brasalisco").size() == 4 and bichos.filter(func(x): return x.especie == "cogumelo").size() == 4, "Brasaliscos e Cogumelos-Lanterna nas 4 chapadas de fora")
+	check(bichos.all(func(x): return Util.flat_dist(x.global_position, x.casa) < 8.0), "bichos selvagens passeiam perto de casa")
+	var bra = bichos.filter(func(x): return x.especie == "brasalisco")[0]
+	var cog = bichos.filter(func(x): return x.especie == "cogumelo")[0]
+	Game.add("sal", 20)
+	Game.add("brasa", 10)
+	Game.add("madeira", 10)
+	p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
+	await wait(0.1)
+	main.interact(p)
+	check(main.menu.is_open and main.menu.title_label.text == "Brasalisco selvagem", "falar com um Brasalisco selvagem")
+	main.menu.close()
+	main.montarias.domar(p, bra)
+	check(bra.dono == 1 and main.montarias.de(1, true) == bra, "domar o Brasalisco com um petisco")
+	main.montarias.alternar(p)
+	check(p.montado and bra.montado and p.visual.position.y > 0.5, "F monta no Brasalisco")
+	p.global_position += Vector3(0, 0, 3)
+	await wait(0.2)
+	check(Util.flat_dist(bra.global_position, p.global_position) < 0.5, "montaria acompanha o cavaleiro")
+	main.montarias.alternar(p)
+	check(not p.montado and not bra.montado, "F desmonta")
+	p.global_position = cog.global_position + Vector3(1.2, 0.5, 0)
+	await wait(0.1)
+	main.montarias.domar(p, cog)
+	p.health = p.max_health * 0.5
+	var hp_cog: float = p.health
+	await wait(1.0)
+	check(cog.dono == 1 and p.health > hp_cog + 1.0, "Cogumelo-Lanterna segue e cura o dono")
+	p.global_position = Vector3(0, 1, 30)
+	await wait(1.0)
+	check(Util.flat_dist(cog.global_position, p.global_position) < 4.0 and Util.flat_dist(bra.global_position, p.global_position) < 4.0, "bichos domados seguem o dono (até de longe)")
+	main.montarias.alternar(p)
+	p.take_damage(9999.0)
+	await wait(0.2)
+	check(not p.montado and not bra.montado, "cair derruba da montaria")
+	p.dead = false
+	p._respawn()
+	p.global_position = Vector3(0, 1, 6)
+
+	# masmorras na névoa
+	var mas = main.masmorra
+	mas.abrir()
+	check(mas.estado == "aberta" and mas.entrada.visible and main.plateau_at(mas.entrada_pos) != null, "Fenda na Névoa abre numa chapada de fora (%s)" % mas.regiao)
+	check(mas.inimigos.size() == 5 and mas.inimigos.any(func(x): return x.kind == "guardiao"), "Guardião da Fenda e quatro servos")
+	p.global_position = mas.entrada_pos + Vector3(0, 0.5, 0)
+	await wait(0.1)
+	main.interact(p)
+	check(main.menu.is_open and main.menu.title_label.text == "Fenda na Névoa", "menu da Fenda")
+	main.menu.close()
+	mas.entrar(p)
+	await wait(0.3)
+	check(mas.dentro(p.global_position) and p.global_position.y > mas.CENTRO.y - 1.0, "descer na Fenda leva para a caverna")
+	var rn0: float = main.raio_nevoa
+	main.raio_nevoa = 50.0
+	var hp_f: float = p.health
+	await wait(1.5)
+	check(p.health >= hp_f, "névoa não sufoca dentro da Fenda")
+	main.raio_nevoa = rn0
+	for e in mas.inimigos:
+		if is_instance_valid(e):
+			e.take_hit(99999.0, p)
+	await wait(0.3)
+	check(mas.estado == "vencida" and mas.bau.visible, "derrotar o Guardião revela o baú raro")
+	var br0 := int(Game.stock["brasa"])
+	var armas0 := get_tree().get_nodes_in_group("armas_caidas").size()
+	var unl0: Dictionary = Game.unlocks.duplicate()
+	Game.unlocks.erase("arma:racha_nevoa")
+	p.global_position = mas.bau.global_position + Vector3(0, 0.5, 1.5)
+	await wait(0.1)
+	main.interact(p)
+	check(mas.bau_aberto and int(Game.stock["brasa"]) >= br0 + 10, "baú raro dá material")
+	check(get_tree().get_nodes_in_group("armas_caidas").size() == armas0 + 1, "baú raro solta uma arma rara ou lendária")
+	Game.unlocks = unl0
+	mas.resta = 0.01
+	await wait(0.3)
+	check(mas.estado == "fechada" and not mas.dentro(p.global_position) and main.plateau_at(p.global_position) != null, "Fenda fecha no fim do tempo e cospe quem está dentro")
+	check(get_tree().get_nodes_in_group("armas_caidas").size() == armas0, "fechar a Fenda leva o que ficou lá dentro")
+	p.global_position = Vector3(0, 1, 6)
+
+	# pesca e culinária
+	var pes = main.pesca
+	check(pes.pontos.size() == 5 and pes.pontos.all(func(n): return main.plateau_at(n.global_position) != null), "5 pontos de pesca na beira das chapadas")
+	p.global_position = pes.pontos[0].global_position + Vector3(0, 0.5, 0)
+	await wait(0.1)
+	var peixe0 := int(Game.stock["peixe"]) + int(Game.stock["enguia"])
+	p._interagir()
+	check(pes.estado == "esperando" and pes.boia.visible, "lançar a linha no ponto de pesca")
+	p._interagir()
+	check(pes.estado == "" and int(Game.stock["peixe"]) + int(Game.stock["enguia"]) == peixe0, "puxar cedo demais espanta o peixe")
+	p._interagir()
+	pes._t = 0.01
+	await wait(0.1)
+	check(pes.estado == "fisgou" and pes.texto_prompt().contains("FISGOU"), "boia afunda: fisgou")
+	p._interagir()
+	check(pes.estado == "" and int(Game.stock["peixe"]) + int(Game.stock["enguia"]) == peixe0 + 1, "pescar na hora certa põe o peixe no estoque")
+	p._interagir()
+	pes._t = 0.01
+	await wait(0.1)
+	pes._t = 0.01
+	await wait(0.1)
+	check(pes.estado == "", "demorar deixa o peixe escapar")
+	Game.add("peixe", 5)
+	Game.add("enguia", 1)
+	Game.add("sal", 4)
+	Game.add("brasa", 4)
+	p.global_position = pes.fogueira.global_position + Vector3(0, 0.5, 1.4)
+	await wait(0.1)
+	main.interact(p)
+	check(main.menu.is_open and main.menu.title_label.text == "Fogueira da Vila", "menu da Fogueira da Vila")
+	main.menu.close()
+	var dm_esp: float = p.damage_mult()
+	pes.cozinhar("espeto")
+	check(p.refeicao == "espeto" and is_equal_approx(p.damage_mult(), dm_esp * 1.2), "Espeto Salgado: +20% de dano")
+	var vmax0: float = p.max_health
+	pes.cozinhar("torta")
+	check(p.refeicao == "torta" and is_equal_approx(p.max_health, vmax0 * 1.25), "Torta de Enguia-Brasa: +25% de vida máxima (substitui a anterior)")
+	p.refeicao_left = 0.05
+	await wait(0.2)
+	check(p.refeicao == "" and is_equal_approx(p.max_health, vmax0), "refeição acaba com o tempo")
+	pes.cozinhar("caldo")
+	p.health = p.max_health * 0.5
+	var hp_cal: float = p.health
+	await wait(1.0)
+	check(p.health > hp_cal + 2.0, "Caldo de Névoa cura com o tempo")
+	p.comer("", 0.0)
+	p.global_position = Vector3(0, 1, 6)
+
+	# desafio da semana
+	var DS = main.DesafioScript
+	check(DS.semana_de(int(Time.get_unix_time_from_datetime_string("2026-12-04T12:00:00"))) == "2026-S49" and DS.semana_de(int(Time.get_unix_time_from_datetime_string("2021-01-03T12:00:00"))) == "2020-S53" and DS.semana_de(int(Time.get_unix_time_from_datetime_string("2024-12-30T12:00:00"))) == "2025-S01", "semana ISO do desafio")
+	check(DS.regras_de("2026-S49") == DS.regras_de("2026-S49") and DS.regras_de("2026-S49").size() == 2 and DS.semente_de("2026-S49") == DS.semente_de("2026-S49") and DS.semente_de("2026-S49") != DS.semente_de("2026-S50"), "mesma semana, mesmas regras e mesmo mapa")
+	main._open_desafio(main._open_title)
+	check(main.menu.is_open and main.menu.title_label.text == "Desafio da Semana" and main.menu.info.text.contains("Regras"), "menu do Desafio da Semana")
+	main.menu.close()
+	var des = main.desafio
+	des.ativar("2026-S49")
+	des.regras = ["sem_muros", "enfumados_duros", "dias_curtos", "nevoa_apressada", "colheita_magra"]
+	check(not main.try_build("muro", Vector3(-5, 0, 13), Vector3.FORWARD, p, true), "Sem Muros bloqueia muros")
+	var ed = main._make_enemy("enfumado", Vector3(0, 0.3, -26))
+	check(is_equal_approx(ed.max_health, 60.0 * 1.4 * float(main.dif()["vida"])), "Enfumados Duros: +40% de vida")
+	ed.queue_free()
+	check(is_equal_approx(main.duracao_dia(), main.DAY_LENGTH * 0.7) and main.raio_nevoa_no_dia(3) == main.NEVOA_INICIO - main.NEVOA_PASSO * 4.0, "Dias Curtos e Névoa Apressada")
+	var arv2 = null
+	for r in get_tree().get_nodes_in_group("hittable"):
+		if r.is_in_group("recursos") and r.kind == "madeira" and r.hits_left > 0:
+			arv2 = r
+			break
+	var mad_m := int(Game.stock["madeira"])
+	arv2.take_hit(1.0, p)
+	check(int(Game.stock["madeira"]) == mad_m + maxi(1, int(p.gather) / 2), "Colheita Magra: metade da coleta")
+	var r1: Array = des.registrar(false, 5, 1, 0.0, 1)
+	var r2: Array = des.registrar(true, 20, 5, 1.0, 3)
+	check(r1[0] == 900 and r2[0] == 20 * 100 + 5 * 400 + 1500 + 500 and r2[1] == 1 and DS.placar("2026-S49")[0]["pontos"] == r2[0], "pontuação e placar local do desafio")
+	check(DS.texto_placar("2026-S49").contains("grupo de 3"), "placar mostra solo e grupos")
+	des.ativar("")
+	check(not des.tem("sem_muros") and main.duracao_dia() == main.DAY_LENGTH, "temporada normal sem regras de desafio")
+
 	# noite com ondas
 	main.phase_left = 0.01
 	await wait(1.5)

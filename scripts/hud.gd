@@ -31,7 +31,7 @@ func _ready() -> void:
 	boss_label.offset_top = 170.0
 
 	help = _label(16)
-	help.text = "WASD mover  ·  Espaço ou clique: atacar (segure: golpe carregado)  ·  Shift: rolar  ·  Q: habilidade  ·  E: falar e interagir\nB: muro (%s)  ·  T: torre-brasa (%s)  ·  G: armadilha (%s, só Armadilheiro)  ·  Esc: pausa" % [Game.cost_text("muro"), Game.cost_text("torre"), Game.cost_text("armadilha")]
+	help.text = "WASD mover  ·  Espaço ou clique: atacar (segure: golpe carregado)  ·  Shift: rolar  ·  Q: habilidade  ·  E: falar e interagir  ·  F: montar\nB: muro (%s)  ·  T: torre-brasa (%s)  ·  G: armadilha (%s, só Armadilheiro)  ·  Esc: pausa" % [Game.cost_text("muro"), Game.cost_text("torre"), Game.cost_text("armadilha")]
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
 	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	help.modulate = Color(1, 1, 1, 0.85)
@@ -101,6 +101,9 @@ func _process(delta: float) -> void:
 
 func _refresh_stock() -> void:
 	stock_label.text = "Madeira %d    Pedra %d    Sal-cristal %d    Brasa %d" % [Game.stock["madeira"], Game.stock["pedra"], Game.stock["sal"], Game.stock["brasa"]]
+	var peixes := int(Game.stock.get("peixe", 0)) + int(Game.stock.get("enguia", 0))
+	if peixes > 0:
+		stock_label.text += "    Peixe %d    Enguia %d" % [int(Game.stock.get("peixe", 0)), int(Game.stock.get("enguia", 0))]
 
 
 func set_status(text: String) -> void:

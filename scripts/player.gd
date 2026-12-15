@@ -29,6 +29,8 @@ const ROLL_SPEED := 2.6
 const CARGA_MIN := 0.75
 const CARGA_DANO := 2.5
 const CARGA_ALCANCE := 0.8
+## Montado no Brasalisco, o jogador corre mais rápido (ver montarias.gd).
+const VEL_MONTADO := 1.7
 
 var main
 var oficio := "fundidor"
@@ -70,6 +72,11 @@ var esquiva_left := 0.0
 ## Quanto tempo o ataque está sendo segurado (-1 = não está carregando).
 var carga := -1.0
 var carga_fx: CPUParticles3D
+## Banquete da Fogueira da Vila (ver pesca.gd): receita e segundos restantes.
+var refeicao := ""
+var refeicao_left := 0.0
+## Em cima da montaria (o anfitrião decide; no convidado chega pela rede).
+var montado := false
 ## Dia em que a Voz do Poço abençoou (vale até o amanhecer seguinte).
 var blessing_day := -1
 ## Coop: personagem de outro jogador (no anfitrião, um convidado; no convidado, os demais).
@@ -119,6 +126,8 @@ func apply_loadout(full_heal: bool = false) -> void:
 	max_health = float(armor["vida"]) * float(of["vida"])
 	if main != null and main.tem_bencao("vigor"):
 		max_health *= 1.2
+	if refeicao == "torta":
+		max_health *= 1.25
 	speed_mult = float(of["vel"])
 	defense = float(armor["defesa"])
 	health = max_health * ratio
@@ -174,6 +183,10 @@ func _physics_process(delta: float) -> void:
 		spd *= 1.2
 	if main != null and main.tem_bencao("passo_leve"):
 		spd *= 1.1
+	if montado:
+		spd *= VEL_MONTADO
+	if refeicao == "torta":
+		spd *= 1.15
 	velocity.x = dir.x * spd
 	velocity.z = dir.z * spd
 	if carga > 0.25:
@@ -181,6 +194,12 @@ func _physics_process(delta: float) -> void:
 		velocity.z *= 0.55
 	# esquiva com rolamento (Shift); o gancho do Tecelão deixa o rolamento mais longo e frequente
 	esquiva_left -= delta
+	if livre and Input.is_action_just_pressed("montar"):
+		_pedir_montaria("montar")
+	elif livre and montado and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("skill")
+			or Input.is_action_just_pressed("build_wall") or Input.is_action_just_pressed("build_tower") or Input.is_action_just_pressed("build_trap")):
+		# lutar, rolar ou construir: desce da montaria primeiro
+		_pedir_montaria("desmontar")
 	if livre and Input.is_action_just_pressed("dash") and dash_cd <= 0.0:
 		rolar(dir if dir.length() > 0.01 else facing)
 	if dash_left > 0.0:
@@ -191,7 +210,7 @@ func _physics_process(delta: float) -> void:
 	# balanço ao andar
 	acao_left -= delta
 	if acao_left <= 0.0:
-		Modelos.tocar(modelo, "run" if dir.length() > 0.01 else "idle")
+		Modelos.tocar(modelo, "run" if dir.length() > 0.01 and not montado else "idle")
 	if mist_left > 0.0:
 		# Andarilho: corre sobre a névoa, sem cair
 		mist_left -= delta
@@ -243,7 +262,7 @@ func _physics_process(delta: float) -> void:
 				main.hud.toast("Só o Armadilheiro monta armadilhas.")
 
 	# caiu da chapada na névoa
-	if global_position.y < -10.0:
+	if global_position.y < -10.0 and not main.masmorra.dentro(global_position):
 		global_position = spawn_point
 		velocity = Vector3.ZERO
 		if Rede.cliente():
@@ -255,6 +274,12 @@ func _physics_process(delta: float) -> void:
 ## Cura do ofício e do Sino-Brasa e contadores de efeitos (quem calcula é o anfitrião ou o jogo solo).
 func _tempo_de_status(delta: float) -> void:
 	buff_left -= delta
+	if refeicao != "":
+		refeicao_left -= delta
+		if refeicao == "caldo":
+			health = minf(max_health, health + 3.0 * delta)
+		if refeicao_left <= 0.0:
+			comer("", 0.0)
 	if oficio == "curandeira":
 		health = minf(max_health, health + 1.5 * delta)
 	# o Sino-Brasa cura durante o dia
@@ -312,6 +337,9 @@ func mostrar_nome(texto: String) -> void:
 
 
 func _interagir() -> void:
+	# a pesca roda aqui mesmo (no convidado também)
+	if main.pesca.quer_interagir(self):
+		return
 	if Rede.cliente():
 		# o Espelho d'Água é da conta de cada um: abre aqui mesmo
 		if main.preparo and is_instance_valid(main.espelho) and Util.flat_dist(global_position, main.espelho.global_position) < 2.6 + 1.2:
@@ -329,6 +357,31 @@ func _construir(kind: String, ahead: Vector3) -> void:
 		Rede.acao.rpc_id(1, "construir", [kind, ahead, facing])
 	else:
 		main.try_build(kind, ahead, facing, self)
+
+
+## Banquete: aplica a refeição (ou "" para acabar com ela).
+func comer(id: String, tempo: float) -> void:
+	refeicao = id
+	refeicao_left = tempo
+	apply_loadout()
+
+
+## F: monta ou desmonta (no convidado, quem decide é o anfitrião).
+func _pedir_montaria(acao: String) -> void:
+	if Rede.cliente():
+		Rede.acao.rpc_id(1, acao, [])
+		if acao == "desmontar":
+			set_montado(false)
+	elif acao == "montar":
+		main.montarias.alternar(self)
+	else:
+		main.montarias.desmontar(self)
+
+
+## Sobe ou desce da montaria: o personagem fica sentado nas costas do Brasalisco.
+func set_montado(sim: bool) -> void:
+	montado = sim
+	visual.position.y = 0.85 if sim else 0.0
 
 
 ## Rolamento: avança rápido na direção dada e fica sem levar dano por um instante.
@@ -484,6 +537,8 @@ func damage_mult() -> float:
 		m *= 1.25
 	if main.tem_bencao("lamina_benta"):
 		m *= 1.15
+	if refeicao == "espeto":
+		m *= 1.2
 	return m
 
 
