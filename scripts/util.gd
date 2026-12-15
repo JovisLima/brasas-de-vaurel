@@ -55,6 +55,44 @@ static func mesh(parent: Node3D, m: Mesh, color: Color, pos: Vector3 = Vector3.Z
 	return mi
 
 
+## Buraco/mancha escura no chão que se desfaz na borda (sem o disco liso de borda dura): um quadrado
+## deitado com um degradê redondo, fosco. `raio` = até onde a mancha some.
+static var _mats_buraco := {}
+
+
+static func buraco(parent: Node3D, raio: float, cor: Color, pos: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var chave := cor.to_html()
+	if not _mats_buraco.has(chave):
+		var g := Gradient.new()
+		g.set_color(0, Color(cor, 1.0))
+		g.set_color(1, Color(cor.lightened(0.15), 0.0))
+		g.add_point(0.45, Color(cor, 0.95))
+		g.add_point(0.75, Color(cor.lightened(0.08), 0.5))
+		var tex := GradientTexture2D.new()
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(1.0, 0.5)
+		tex.gradient = g
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = tex
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+		m.roughness = 1.0
+		m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		_mats_buraco[chave] = m
+	var q := PlaneMesh.new()
+	q.size = Vector2.ONE * raio * 2.0
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = _mats_buraco[chave]
+	mi.position = pos
+	mi.rotation.y = randf() * TAU
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
 static func box(size: Vector3) -> BoxMesh:
 	var b := BoxMesh.new()
 	b.size = size

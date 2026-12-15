@@ -112,7 +112,9 @@ void fragment() {
 	float falta = step(id, smoothstep(meia * 0.25, meia - 0.4, x) * 0.7 + (1.0 - calc) * 0.9 - 0.12 + (n1 - 0.5) * 0.5 + gasto * 0.6);
 	float pedra = smoothstep(0.05, 0.15, v.y) * (1.0 - falta);
 	// laje de pedra cinza-quente puxando para a cor do bioma (a base agora é a cor da terra)
-	vec3 tom = mix(vec3(0.5, 0.48, 0.45), base * 1.35, 0.35) * (0.78 + 0.4 * id) * (0.92 + 0.16 * n2);
+	// (mais escura e meio coberta de terra: clara demais, lia como piso de cerâmica na areia e no sal)
+	vec3 tom = mix(vec3(0.44, 0.42, 0.39), base * 1.1, 0.3) * (0.76 + 0.3 * id) * (0.92 + 0.16 * n2);
+	tom = mix(tom, terra_cor, 0.18 + 0.3 * n1);
 	tom = mix(tom, tom * vec3(1.05, 1.0, 0.9), step(0.8, fract(id * 7.1)) * 0.6);
 	vec3 calc_cor = mix(terra_cor * 0.8, tom * (1.0 - 0.25 * v.x), pedra);
 	calc_cor = mix(calc_cor, terra_cor * 0.9, falta);
@@ -161,7 +163,9 @@ void fragment() {
 	// trilha, mais densos para fora; a terra escurece um pouco antes de sumir
 	float faixa = mix(1.1, 0.15, dados.z);
 	float suave = clamp((x - (lim - faixa)) / faixa, 0.0, 1.0);
-	float grao = fract(sin(dot(floor(mundo.xz * 7.0), vec2(12.9898, 78.233))) * 43758.5453);
+	// grão em manchinhas de ruído (antes eram quadradinhos de 14 cm, que pareciam pixels na beira)
+	float grao = texture(ruido, mundo.xz * 1.9 + vec2(0.13, 0.71)).r * 0.55 + texture(ruido, mundo.xz * 4.7 + vec2(0.41, 0.09)).r * 0.45;
+	grao = clamp((grao - 0.28) / 0.44, 0.0, 1.0);
 	ALBEDO *= mix(1.0, 0.82, suave);
 	ALPHA = (x < lim && grao > suave * suave) ? 1.0 : 0.0;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
