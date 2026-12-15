@@ -2,6 +2,8 @@
 extends CharacterBody3D
 
 const Util = preload("res://scripts/util.gd")
+const SaltCircle = preload("res://scripts/salt_circle.gd")
+const Modelos = preload("res://scripts/modelos.gd")
 
 const SPEED := 7.5
 const GRAVITY := 22.0
@@ -9,6 +11,15 @@ const RESPAWN_TIME := 8.0
 const SHOCK_RADIUS := 4.5
 const SHOCK_DAMAGE := 30.0
 const SHOCK_STUN := 2.0
+const SLING_RANGE := 15.0
+const SLING_DAMAGE := 25.0
+const MARK_TIME := 5.0
+const SALT_RADIUS := 4.0
+const SALT_TIME := 6.0
+const MIST_TIME := 3.0
+const BELL_RADIUS := 9.0
+const BELL_BUFF := 1.4
+const BELL_TIME := 8.0
 
 var main
 var oficio := "fundidor"
@@ -32,6 +43,18 @@ var armor_mesh: MeshInstance3D
 var weapon: Node3D
 var base_color := Color(0.22, 0.45, 0.72)
 var walk_time := 0.0
+var modelo: Node3D
+var acao_left := 0.0
+var speed_mult := 1.0
+var buff_left := 0.0
+var mist_left := 0.0
+var mist_trail: CPUParticles3D
+var confused_left := 0.0
+var slow_left := 0.0
+var dash_cd := 0.0
+var dash_left := 0.0
+## Dia em que a Voz do Poço abençoou (vale até o amanhecer seguinte).
+var blessing_day := -1
 
 
 func _ready() -> void:
@@ -43,12 +66,14 @@ func _ready() -> void:
 
 	visual = Node3D.new()
 	add_child(visual)
-	body_mesh = Util.mesh(visual, Util.capsule(0.4, 1.7), base_color, Vector3(0, 0.85, 0))
-	# faixa na frente: mostra para onde o personagem olha e tem a cor do ofício
-	sash = Util.mesh(visual, Util.box(Vector3(0.5, 0.14, 0.2)), Color(0.95, 0.85, 0.6), Vector3(0, 1.4, -0.33))
-	armor_mesh = Util.mesh(visual, Util.cyl(0.47, 0.5, 0.7), Color(0.5, 0.36, 0.22), Vector3(0, 0.95, 0))
+	modelo = Modelos.personagem(visual, "character-medium", "adventurer", 1.85)
+	body_mesh = Modelos.malha(modelo)
+	# lenço no pescoço com a cor do ofício
+	sash = Util.mesh(visual, Util.box(Vector3(0.42, 0.1, 0.3)), Color(0.95, 0.85, 0.6), Vector3(0, 1.32, 0))
+	# armadura: ombreiras
+	armor_mesh = Util.mesh(visual, Util.cyl(0.26, 0.4, 0.18, 8), Color(0.5, 0.36, 0.22), Vector3(0, 1.24, 0))
 	weapon = Node3D.new()
-	weapon.position = Vector3(0.45, 1.0, 0)
+	weapon.position = Vector3(0.42, 0.95, -0.1)
 	visual.add_child(weapon)
 
 	var lamp := OmniLight3D.new()
@@ -66,6 +91,7 @@ func apply_loadout(full_heal: bool = false) -> void:
 	var armor: Dictionary = Game.ARMORS[armor_id]
 	var of: Dictionary = Game.OFICIOS[oficio]
 	max_health = float(armor["vida"]) * float(of["vida"])
+	speed_mult = float(of["vel"])
 	defense = float(armor["defesa"])
 	health = max_health * ratio
 	gather = int(Game.WEAPONS[weapon_id]["coleta"])
@@ -99,23 +125,45 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	confused_left -= delta
+	slow_left -= delta
+	dash_cd -= delta
+	if confused_left > 0.0:
+		input = -input  # sino desafinado do Arauto
 	var dir := Vector3(input.x, 0, input.y)
 	if dir.length() > 0.01:
 		facing = dir.normalized()
 		visual.rotation.y = Util.yaw_for(facing)
-	velocity.x = dir.x * SPEED
-	velocity.z = dir.z * SPEED
+	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (0.5 if slow_left > 0.0 else 1.0)
+	velocity.x = dir.x * spd
+	velocity.z = dir.z * spd
+	# gancho de escalada (recompensa do Tecelão): avanço curto com Shift
+	if Input.is_action_just_pressed("dash") and Game.unlocks.has("gancho") and dash_cd <= 0.0:
+		dash_cd = 2.5
+		dash_left = 0.18
+		Fx.play("golpe", 0.0, 0.0)
+	if dash_left > 0.0:
+		dash_left -= delta
+		velocity.x = facing.x * SPEED * 4.0
+		velocity.z = facing.z * SPEED * 4.0
 	# balanço ao andar
-	if dir.length() > 0.01:
-		walk_time += delta * 12.0
-		visual.position.y = absf(sin(walk_time)) * 0.12
-	else:
-		visual.position.y = lerpf(visual.position.y, 0.0, 10.0 * delta)
-	if is_on_floor():
+	acao_left -= delta
+	if acao_left <= 0.0:
+		Modelos.tocar(modelo, "run" if dir.length() > 0.01 else "idle")
+	if mist_left > 0.0:
+		# Andarilho: corre sobre a névoa, sem cair
+		mist_left -= delta
+		velocity.y = (0.05 - global_position.y) * 10.0
+		if mist_left <= 0.0 and is_instance_valid(mist_trail):
+			mist_trail.emitting = false
+	elif is_on_floor():
 		velocity.y = -0.5
 	else:
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
+	buff_left -= delta
+	if oficio == "curandeira":
+		health = minf(max_health, health + 1.5 * delta)
 
 	attack_cd -= delta
 	skill_cd -= delta
@@ -156,6 +204,8 @@ func _attack() -> void:
 	weapon.rotation.y = 1.3
 	tw.tween_property(weapon, "rotation:y", -1.3, 0.12)
 	tw.tween_property(weapon, "rotation:y", 0.0, 0.15)
+	Modelos.tocar(modelo, "attack", 0.05)
+	acao_left = 0.4
 	Fx.play("golpe", -6.0, 0.15)
 
 	var hit_enemy := false
@@ -169,10 +219,20 @@ func _attack() -> void:
 			continue
 		if t.is_in_group("enemies"):
 			hit_enemy = true
-		t.take_hit(float(w["dano"]), self)
+			if weapon_id == "martelo_pedra":
+				t.burn(3.0)
+		t.take_hit(float(w["dano"]) * damage_mult(), self)
 	if hit_enemy:
 		Fx.play("impacto")
 		Fx.shake(0.15)
+
+
+## Multiplicador de dano (o sino do Sineiro aumenta).
+func damage_mult() -> float:
+	var m := BELL_BUFF if buff_left > 0.0 else 1.0
+	if blessing_day == main.day:
+		m *= 1.25
+	return m
 
 
 func skill_ready() -> bool:
@@ -197,6 +257,69 @@ func _use_skill() -> void:
 	elif oficio == "armadilheiro":
 		if main.try_build("armadilha", global_position + facing * 1.8, facing, self, true):
 			skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+	elif oficio == "batedor":
+		_sling()
+	elif oficio == "curandeira":
+		skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+		var circle = SaltCircle.new()
+		circle.main = main
+		circle.radius = SALT_RADIUS
+		circle.duration = SALT_TIME
+		main.add_child(circle)
+		circle.global_position = Vector3(global_position.x, 0.02, global_position.z)
+		Fx.play("sal")
+	elif oficio == "andarilho":
+		skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+		mist_left = MIST_TIME
+		if not is_instance_valid(mist_trail):
+			mist_trail = Fx.embers(self, Vector3(0, 0.1, 0), 0.4, 20)
+		mist_trail.emitting = true
+		Fx.play("golpe", 0.0, 0.0)
+	elif oficio == "sineiro":
+		skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+		Fx.play("sino", 0.0, 0.05)
+		Util.ring(main, global_position, Color(1.0, 0.75, 0.3), BELL_RADIUS)
+		for p in get_tree().get_nodes_in_group("players"):
+			if Util.flat_dist(p.global_position, global_position) < BELL_RADIUS:
+				p.buff_left = BELL_TIME
+		for s in get_tree().get_nodes_in_group("structures"):
+			if Util.flat_dist(s.global_position, global_position) < BELL_RADIUS and "buff_left" in s:
+				s.buff_left = BELL_TIME
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if Util.flat_dist(e.global_position, global_position) < 5.0:
+				e.stun(0.8)
+
+
+## Batedor: funda no Enfumado mais perto dentro de um cone à frente.
+func _sling() -> void:
+	var best: Node3D = null
+	var best_d := SLING_RANGE
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var to: Vector3 = e.global_position - global_position
+		to.y = 0.0
+		var d := to.length()
+		if d < best_d and d > 0.01 and facing.dot(to / d) > 0.6:
+			best_d = d
+			best = e
+	if best == null:
+		main.hud.toast("Nenhum Enfumado na sua frente.")
+		return
+	skill_cd = float(Game.OFICIOS[oficio]["recarga"])
+	Fx.play("golpe", 0.0, 0.0)
+	var stone := Util.mesh(main, Util.sphere(0.15), Color(0.6, 0.6, 0.62), Vector3.ZERO)
+	stone.global_position = global_position + Vector3(0, 1.3, 0)
+	var tw := stone.create_tween()
+	tw.tween_property(stone, "global_position", best.global_position + Vector3(0, 1.0, 0), 0.15)
+	tw.tween_callback(_sling_hit.bind(stone, best))
+
+
+func _sling_hit(stone, target) -> void:
+	if is_instance_valid(stone):
+		stone.queue_free()
+	if is_instance_valid(target):
+		target.mark(MARK_TIME)
+		target.take_hit(SLING_DAMAGE * damage_mult(), self)
+		Fx.play("impacto")
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:
@@ -210,7 +333,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		health = 0.0
 		dead = true
 		respawn_left = RESPAWN_TIME
-		visual.visible = false
+		Modelos.tocar(modelo, "death", 0.05)
+		weapon.visible = false
 		collision_layer = 0
 		main.hud.toast("Você caiu! Volta em %d segundos." % int(RESPAWN_TIME))
 
@@ -219,6 +343,9 @@ func _respawn() -> void:
 	dead = false
 	health = max_health
 	visual.visible = true
+	weapon.visible = true
+	Modelos.tocar(modelo, "idle", 0.0)
 	collision_layer = 1
+	mist_left = 0.0
 	global_position = spawn_point
 	velocity = Vector3.ZERO

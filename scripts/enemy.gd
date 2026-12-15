@@ -7,16 +7,40 @@ extends CharacterBody3D
 signal died(enemy)
 
 const Util = preload("res://scripts/util.gd")
+const Modelos = preload("res://scripts/modelos.gd")
 
 const GRAVITY := 22.0
 const LEASH := 16.0
+
+## Modelo de cada tipo: [arquivo, textura, altura em metros (antes da escala do tipo), altura no arquivo, tinta].
+## Monstros do Quaternius (CC0); os tons acinzentados lembram que vêm da névoa.
+const MODELOS := {
+	"enfumado": ["Ghost", "Ghost", 1.5, 1.4, Color(0.7, 0.7, 0.8)],
+	"rastejante": ["Crab", "Crab", 1.2, 1.57, Color(0.75, 0.65, 0.6)],
+	"cuspidor": ["Cyclops", "Cyclops", 1.7, 1.67, Color(0.85, 0.7, 0.85)],
+	"bruto": ["Yeti", "Yeti", 1.7, 1.67, Color(0.6, 0.6, 0.65)],
+	"pavio": ["Skull", "Skull", 1.6, 1.55, Color(0.75, 0.7, 0.65)],
+	"lodinho": ["Slime", "", 1.2, 1.95, Color(0.32, 0.25, 0.13)],
+	"carapacu": ["Crab", "Crab", 1.8, 1.57, Color(0.6, 0.5, 0.4)],
+	"mae_lodo": ["Slime", "", 1.9, 1.95, Color(0.3, 0.23, 0.12)],
+	"tecelao": ["Cthulhu", "Cthulhu", 1.7, 1.56, Color(0.6, 0.6, 0.68)],
+	"arauto": ["Demon", "Demon", 1.8, 1.62, Color(0.95, 0.6, 0.4)],
+	"silencio": ["Dragon", "", 1.9, 3.3, Color(0.1, 0.1, 0.13)],
+}
 
 const KINDS := {
 	"enfumado": {"vida": 60.0, "vel": Vector2(3.0, 3.8), "dano": 8.0, "alcance": 1.2, "raio": 0.6, "intervalo": 1.1, "preparo": 0.25, "aggro": 8.0, "escala": 1.0, "cor": Color(0.2, 0.18, 0.23), "brasa": 1},
 	"rastejante": {"vida": 30.0, "vel": Vector2(5.0, 5.8), "dano": 5.0, "alcance": 1.0, "raio": 0.45, "intervalo": 0.8, "preparo": 0.15, "aggro": 10.0, "escala": 0.7, "cor": Color(0.26, 0.2, 0.17), "brasa": 1},
 	"cuspidor": {"vida": 45.0, "vel": Vector2(2.6, 3.0), "dano": 10.0, "alcance": 8.0, "raio": 0.6, "intervalo": 2.4, "preparo": 0.55, "aggro": 12.0, "escala": 1.0, "cor": Color(0.3, 0.18, 0.26), "brasa": 2},
 	"bruto": {"vida": 170.0, "vel": Vector2(2.2, 2.6), "dano": 20.0, "alcance": 1.6, "raio": 0.9, "intervalo": 1.6, "preparo": 0.45, "aggro": 7.0, "escala": 1.5, "cor": Color(0.16, 0.15, 0.15), "brasa": 3},
-	"colosso": {"vida": 1500.0, "vel": Vector2(1.7, 1.7), "dano": 45.0, "alcance": 2.2, "raio": 2.0, "intervalo": 2.6, "preparo": 0.8, "aggro": 5.0, "escala": 3.0, "cor": Color(0.33, 0.27, 0.2), "brasa": 12},
+	"pavio": {"vida": 50.0, "vel": Vector2(3.6, 4.0), "dano": 6.0, "alcance": 1.2, "raio": 0.5, "intervalo": 1.2, "preparo": 0.3, "aggro": 5.0, "escala": 0.95, "cor": Color(0.55, 0.5, 0.45), "brasa": 2},
+	"lodinho": {"vida": 70.0, "vel": Vector2(3.0, 3.6), "dano": 7.0, "alcance": 1.1, "raio": 0.55, "intervalo": 1.0, "preparo": 0.2, "aggro": 9.0, "escala": 0.8, "cor": Color(0.3, 0.26, 0.16), "brasa": 1},
+	# colossos (chefes): ver boss.gd
+	"carapacu": {"vida": 1500.0, "vel": Vector2(1.7, 1.7), "dano": 45.0, "alcance": 2.2, "raio": 2.0, "intervalo": 2.6, "preparo": 0.8, "aggro": 5.0, "escala": 3.0, "cor": Color(0.33, 0.27, 0.2), "brasa": 12, "chefe": true},
+	"mae_lodo": {"vida": 1300.0, "vel": Vector2(1.5, 1.5), "dano": 30.0, "alcance": 2.0, "raio": 2.2, "intervalo": 2.2, "preparo": 0.6, "aggro": 5.0, "escala": 3.2, "cor": Color(0.32, 0.27, 0.15), "brasa": 14, "chefe": true},
+	"tecelao": {"vida": 1600.0, "vel": Vector2(1.4, 1.4), "dano": 35.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.4, "cor": Color(0.42, 0.42, 0.46), "brasa": 16, "chefe": true},
+	"arauto": {"vida": 2000.0, "vel": Vector2(1.9, 1.9), "dano": 50.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.0, "cor": Color(0.5, 0.3, 0.18), "brasa": 18, "chefe": true},
+	"silencio": {"vida": 2600.0, "vel": Vector2(1.6, 1.6), "dano": 60.0, "alcance": 2.6, "raio": 2.2, "intervalo": 2.6, "preparo": 0.9, "aggro": 6.0, "escala": 3.6, "cor": Color(0.06, 0.06, 0.08), "brasa": 30, "chefe": true},
 }
 
 var main
@@ -44,18 +68,20 @@ var stuck_time := 0.0
 var sidestep_left := 0.0
 var sidestep_sign := 1.0
 var stun_left := 0.0
+var mark_left := 0.0
+var mark_icon: MeshInstance3D
 var visual: Node3D
 var body_mesh: MeshInstance3D
 var base_color := Color(0.2, 0.18, 0.23)
+var modelo: Node3D
+var acao_left := 0.0
 
 
 func _ready() -> void:
-	if is_colossus:
-		kind = "colosso"
-	is_colossus = kind == "colosso"
+	var k: Dictionary = KINDS[kind]
+	is_colossus = bool(k.get("chefe", false))
 	add_to_group("enemies")
 	add_to_group("hittable")
-	var k: Dictionary = KINDS[kind]
 	max_health = k["vida"]
 	var v: Vector2 = k["vel"]
 	speed = randf_range(v.x, v.y)
@@ -78,17 +104,20 @@ func _ready() -> void:
 
 	visual = Node3D.new()
 	add_child(visual)
+	if MODELOS.has(kind):
+		var md: Array = MODELOS[kind]
+		modelo = Modelos.monstro(visual, md[0], md[1], float(md[2]) * s, float(md[3]), md[4])
+		body_mesh = Modelos.malha(modelo)
+		if kind == "silencio":
+			modelo.position.y = 1.45 * float(md[2]) * s / float(md[3])  # o dragão tem os pés abaixo da origem
+		return
 	body_mesh = Util.mesh(visual, Util.capsule(0.45 * s, 1.6 * s), base_color, Vector3(0, 0.8 * s, 0))
 	var ember := Color(1.0, 0.42, 0.1)
 	Util.mesh(visual, Util.sphere(0.08 * s), ember, Vector3(-0.15 * s, 1.25 * s, -0.38 * s), 5.0)
 	Util.mesh(visual, Util.sphere(0.08 * s), ember, Vector3(0.15 * s, 1.25 * s, -0.38 * s), 5.0)
+	if is_colossus:
+		return  # o visual dos colossos é montado em boss.gd
 	match kind:
-		"colosso":
-			# carapaça de pedra nas costas
-			var shell := Util.mesh(visual, Util.sphere(1.7), Color(0.42, 0.36, 0.28), Vector3(0, 3.0, 0.5))
-			shell.scale = Vector3(1.2, 0.75, 1.3)
-			for i in 5:
-				Util.mesh(visual, Util.cyl(0.0, 0.25, 0.9, 6), Color(0.55, 0.3, 0.15), Vector3(-1.2 + 0.6 * i, 4.2, 0.5), 1.5)
 		"rastejante":
 			visual.rotation.x = -0.35
 			for side in [-1.0, 1.0]:
@@ -96,6 +125,10 @@ func _ready() -> void:
 		"cuspidor":
 			# bolsa de brasa inchada na garganta
 			Util.mesh(visual, Util.sphere(0.32), Color(0.9, 0.35, 0.15), Vector3(0, 1.0, -0.35), 2.0)
+		"pavio":
+			# humano encapuzado com um apagador de vela na mão
+			Util.mesh(visual, Util.cyl(0.0, 0.5, 0.7, 8), Color(0.25, 0.22, 0.2), Vector3(0, 1.75, 0))
+			Util.mesh(visual, Util.box(Vector3(0.08, 0.08, 1.0)), Color(0.4, 0.4, 0.42), Vector3(0.4, 1.0, -0.4))
 		"bruto":
 			for side in [-1.0, 1.0]:
 				Util.mesh(visual, Util.box(Vector3(0.45, 1.1, 0.45)), base_color, Vector3(0.95 * side, 1.1, 0))
@@ -121,6 +154,11 @@ func _physics_process(delta: float) -> void:
 		if stun_left <= 0.0:
 			visual.rotation.z = 0.0
 		return
+
+	if mark_left > 0.0:
+		mark_left -= delta
+		if mark_left <= 0.0 and is_instance_valid(mark_icon):
+			mark_icon.visible = false
 
 	retarget_cd -= delta
 	if retarget_cd <= 0.0 or not _alive(target):
@@ -165,6 +203,9 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move.z + knockback.z
 	knockback = knockback.move_toward(Vector3.ZERO, 25.0 * delta)
 	move_and_slide()
+	acao_left -= delta
+	if acao_left <= 0.0:
+		Modelos.tocar_monstro(modelo, "andar" if move.length() > 0.1 else "parado")
 
 	# desvia de árvores e pedras quando fica preso
 	var real := get_real_velocity()
@@ -200,9 +241,22 @@ func _pick_target() -> Node3D:
 			best = p
 	if best != null or is_guard:
 		return best
+	# Ordem do Pavio Apagado: vai direto apagar as torres
+	if kind == "pavio":
+		best_d = INF
+		for s in get_tree().get_nodes_in_group("structures"):
+			if s.kind == "torre" and s.extinguished_left <= 0.0:
+				var d: float = Util.flat_dist(s.global_position, global_position)
+				if d < best_d:
+					best_d = d
+					best = s
+		if best != null:
+			return best
 	# construções no caminho (muros que bloqueiam a passagem)
 	best_d = 2.5
-	for s in get_tree().get_nodes_in_group("structures"):
+	for s in get_tree().get_nodes_in_group("structures") + get_tree().get_nodes_in_group("muralha"):
+		if float(s.health) <= 0.0:
+			continue
 		var d: float = Util.flat_dist(s.global_position, global_position) - float(s.hit_radius)
 		if d < best_d:
 			best_d = d
@@ -215,6 +269,8 @@ func _pick_target() -> Node3D:
 
 
 func _telegraph() -> void:
+	Modelos.tocar_monstro(modelo, "atacar")
+	acao_left = windup_time + 0.4
 	var tw := visual.create_tween()
 	if is_colossus:
 		tw.tween_property(visual, "position:y", 0.8, windup_time * 0.8)
@@ -248,7 +304,11 @@ func _strike() -> void:
 	if _alive(target):
 		var d: float = Util.flat_dist(target.global_position, global_position) - float(target.hit_radius)
 		if d < reach + 0.6:
-			target.take_damage(damage, self)
+			if kind == "pavio" and "extinguished_left" in target and target.kind == "torre":
+				target.extinguish(15.0)
+				retarget_cd = 0.0
+			else:
+				target.take_damage(damage, self)
 
 
 ## Cospe uma bola de brasa em arco; fere quem estiver perto do ponto de queda.
@@ -277,6 +337,11 @@ func _spit_land(ball: Node3D, land: Vector3, dmg: float) -> void:
 					n.take_damage(dmg, null)
 
 
+## Fogo (torres, pulso do sino, Martelo-Brasa). Só importa para alguns colossos.
+func burn(_seconds: float) -> void:
+	pass
+
+
 ## Atordoa o Enfumado (o colosso sofre só metade do tempo).
 func stun(seconds: float) -> void:
 	if health <= 0.0:
@@ -288,9 +353,20 @@ func stun(seconds: float) -> void:
 	visual.scale = Vector3.ONE
 
 
+## Batedor: marca o alvo; ele leva +50% de dano enquanto durar.
+func mark(seconds: float) -> void:
+	mark_left = seconds
+	if not is_instance_valid(mark_icon):
+		var s: float = KINDS[kind]["escala"]
+		mark_icon = Util.mesh(self, Util.sphere(0.18), Color(1.0, 0.9, 0.3), Vector3(0, 2.1 * s, 0), 3.0)
+	mark_icon.visible = true
+
+
 func take_hit(amount: float, from: Node3D) -> void:
 	if health <= 0.0:
 		return
+	if mark_left > 0.0:
+		amount *= 1.5
 	health -= amount
 	Util.flash(body_mesh, base_color)
 	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)
