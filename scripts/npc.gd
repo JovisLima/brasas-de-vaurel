@@ -8,6 +8,8 @@ const Modelos = preload("res://scripts/modelos.gd")
 var kind := "ilda"
 var hit_radius := 0.8
 var visual: Node3D
+var placa: Label3D
+var extras: Node3D
 
 
 func _ready() -> void:
@@ -37,12 +39,12 @@ func _ready() -> void:
 			Modelos.personagem(visual, "character-medium", "criminal-masculine", 1.95, Color(0.85, 0.7, 0.6))
 			Util.mesh(visual, Util.box(Vector3(0.55, 0.7, 0.12)), Color(0.3, 0.22, 0.15), Vector3(0, 1.05, -0.22))  # avental de couro
 			Util.mesh(visual, Util.box(Vector3(0.1, 0.1, 0.6)), Color(0.35, 0.35, 0.38), Vector3(0.42, 0.95, -0.1))  # malho
-			Util.sign_label(self, "Ivo Malho, ferreiro  (E)", Vector3(0, 2.5, 0))
+			placa = Util.sign_label(self, "Ivo Malho, ferreiro  (E)", Vector3(0, 2.5, 0))
 		"nena":
 			Modelos.personagem(visual, "character-medium", "skater-feminine", 1.75, Color(0.8, 0.75, 0.65))
 			Modelos.add(visual, "sobrevivencia/bedroll-packed", 3.0, Vector3(0.9, 0, 0.3))
 			Modelos.add(visual, "sobrevivencia/box-large", 3.0, Vector3(-1.0, 0, 0.2))
-			Util.sign_label(self, "Nena Couraça, curtidora  (E)", Vector3(0, 2.4, 0))
+			placa = Util.sign_label(self, "Nena Couraça, curtidora  (E)", Vector3(0, 2.4, 0))
 		"voz":
 			# um poço de pedra com um brilho frio
 			Util.mesh(visual, Util.cyl(1.0, 1.1, 0.9, 16), Color(0.5, 0.5, 0.52), Vector3(0, 0.45, 0))
@@ -70,3 +72,30 @@ func npc_name() -> String:
 		"nena":
 			return "Nena Couraça"
 	return "A Voz do Poço"
+
+
+## Ivo e Nena: a oficina sobe de nível e ganha peças novas em volta deles.
+func set_oficina(n: int) -> void:
+	if kind != "ivo" and kind != "nena":
+		return
+	if extras != null:
+		extras.queue_free()
+	extras = Node3D.new()
+	visual.add_child(extras)
+	if kind == "ivo":
+		placa.text = "Ivo Malho, ferreiro  ·  forja nível %d  (E)" % n
+		if n >= 3:
+			Util.mesh(extras, Util.box(Vector3(0.2, 0.2, 0.25)), Color(1.0, 0.5, 0.15), Vector3(0.42, 0.95, -0.45), 3.0)  # malho em brasa
+	else:
+		placa.text = "Nena Couraça, curtidora  ·  curtume nível %d  (E)" % n
+		if n >= 2:
+			# varal com couros secando
+			Modelos.add(extras, "sobrevivencia/fence", 3.0, Vector3(1.8, 0, -0.6), 1.3)
+			for i in 2:
+				Util.mesh(extras, Util.box(Vector3(0.6, 0.7, 0.04)), Color(0.55, 0.38, 0.22), Vector3(1.75, 0.9, -0.95 + 0.7 * i)).rotation.y = 1.3
+		if n >= 3:
+			# tear com fios de sal e brasa
+			for side in [-1.0, 1.0]:
+				Util.mesh(extras, Util.box(Vector3(0.1, 1.5, 0.1)), Color(0.45, 0.32, 0.2), Vector3(-1.9, 0.75, 0.3 * side - 0.8))
+			for i in 5:
+				Util.mesh(extras, Util.box(Vector3(0.03, 1.2, 0.03)), Color(1.0, 0.55, 0.2) if i % 2 == 0 else Color(0.95, 0.8, 0.88), Vector3(-1.9, 0.8, -1.05 + 0.12 * i), 2.0)

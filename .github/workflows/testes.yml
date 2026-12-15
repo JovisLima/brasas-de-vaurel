@@ -40,3 +40,6 @@ jobs:
           timeout 600 ~/godot/godot --headless --path . res://tests/smoke_test.tscn 2>&1 | tee saida.txt
           grep -q "SMOKE OK" saida.txt
           if grep -q "SCRIPT ERROR" saida.txt; then echo "Erro de script encontrado"; exit 1; fi
+
+      - name: Teste do coop (anfitrião e convidado na mesma máquina)
+        run: timeout 300 tests/coop.sh ~/godot/godot

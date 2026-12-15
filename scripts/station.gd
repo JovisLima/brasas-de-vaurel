@@ -6,6 +6,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 
 var kind := "forja"
 var hit_radius := 1.2
+var melhorias: Node3D
 
 
 func _ready() -> void:
@@ -67,3 +68,25 @@ func _ready() -> void:
 			Util.mesh(self, Util.box(Vector3(0.5, 0.9, 0.05)), c, Vector3(-0.2 + 0.4 * i, 1.6, -0.33))
 			i += 1
 		Util.sign_label(self, "Altar dos Ofícios  (E)", Vector3(0, 3.0, 0))
+
+
+## A forja ganha peças novas quando a oficina do Ivo sobe de nível.
+func set_oficina(n: int) -> void:
+	if kind != "forja":
+		return
+	if melhorias != null:
+		melhorias.queue_free()
+	melhorias = Node3D.new()
+	add_child(melhorias)
+	if n >= 2:
+		# chaminé de pedra e esmeril
+		Util.mesh(melhorias, Util.box(Vector3(0.7, 2.6, 0.7)), Color(0.36, 0.34, 0.33), Vector3(-0.6, 1.3, -0.9))
+		Util.mesh(melhorias, Util.box(Vector3(0.8, 0.15, 0.8)), Color(0.3, 0.28, 0.27), Vector3(-0.6, 2.65, -0.9))
+		Modelos.add(melhorias, "sobrevivencia/workbench-grind", 3.0, Vector3(2.6, 0, -0.6), -0.6)
+	if n >= 3:
+		# braseiro de brasa viva e lâminas penduradas
+		Util.mesh(melhorias, Util.cyl(0.45, 0.3, 0.5, 10), Color(0.25, 0.22, 0.2), Vector3(-2.6, 0.25, -0.6))
+		Util.mesh(melhorias, Util.sphere(0.32), Color(1.0, 0.5, 0.15), Vector3(-2.6, 0.55, -0.6), 3.5)
+		Fx.embers(melhorias, Vector3(-2.6, 0.8, -0.6), 0.3, 10)
+		for i in 3:
+			Util.mesh(melhorias, Util.box(Vector3(0.08, 0.7, 0.02)), Color(0.75, 0.72, 0.7), Vector3(-1.0 + 0.3 * i, 1.6, -1.25))

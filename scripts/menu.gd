@@ -8,6 +8,9 @@ var hint: Label
 var is_open := false
 var can_close := true
 var closed_frame := -10
+## Coop: quando o anfitrião abre um menu para um convidado, o menu vai para a rede em vez da tela.
+var desvio: Callable
+var campo_texto: LineEdit
 
 
 func _ready() -> void:
@@ -49,6 +52,10 @@ func _ready() -> void:
 
 ## options: Array de Dictionary com "label" (String), "enabled" (bool) e "action" (Callable).
 func open(title: String, text: String, options: Array, closable: bool = true) -> void:
+	if desvio.is_valid():
+		desvio.call(title, text, options, closable)
+		return
+	campo_texto = null
 	for c in list.get_children():
 		list.remove_child(c)
 		c.queue_free()
@@ -64,13 +71,19 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.disabled = not bool(opt.get("enabled", true))
 		b.add_theme_font_size_override("font_size", 18)
+		var cor: Color = opt.get("cor", Color.WHITE)
+		if cor != Color.WHITE:
+			b.add_theme_color_override("font_color", cor)
+			b.add_theme_color_override("font_focus_color", cor.lightened(0.3))
+			b.add_theme_color_override("font_hover_color", cor.lightened(0.3))
 		b.pressed.connect(_on_pick.bind(opt))
 		list.add_child(b)
 		if first == null and not b.disabled:
 			first = b
 	visible = true
 	is_open = true
-	get_tree().paused = true
+	# no coop o mundo não para enquanto alguém olha um menu
+	get_tree().paused = Rede.solo()
 	if first != null:
 		first.call_deferred("grab_focus")
 
@@ -100,3 +113,28 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Evita que a mesma tecla que fechou o menu o abra de novo no mesmo instante.
 func just_closed() -> bool:
 	return Engine.get_process_frames() - closed_frame <= 2
+
+
+## Pede um texto (por exemplo, o IP do anfitrião). `ao_confirmar` recebe o texto digitado.
+func pedir_texto(title: String, text: String, padrao: String, ao_confirmar: Callable, voltar: Callable) -> void:
+	open(title, text, [
+		{"label": "Confirmar", "enabled": true, "action": func(): ao_confirmar.call(campo_texto_valor)},
+		{"label": "Voltar", "enabled": true, "action": voltar},
+	], false)
+	campo_texto = LineEdit.new()
+	campo_texto.text = padrao
+	campo_texto.add_theme_font_size_override("font_size", 22)
+	campo_texto.custom_minimum_size = Vector2(0, 44)
+	list.add_child(campo_texto)
+	list.move_child(campo_texto, 0)
+	campo_texto.text_changed.connect(func(t): campo_texto_valor = t)
+	campo_texto.text_submitted.connect(func(t):
+		campo_texto_valor = t
+		close()
+		ao_confirmar.call(t))
+	campo_texto_valor = padrao
+	campo_texto.call_deferred("grab_focus")
+	campo_texto.call_deferred("select_all")
+
+
+var campo_texto_valor := ""

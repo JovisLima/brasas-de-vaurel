@@ -2,3 +2,5 @@
 *.import
 export/
 builds/
+coop_host.txt
+coop_cliente.txt
