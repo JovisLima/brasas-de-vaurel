@@ -114,6 +114,8 @@ func aplicar(tipo: String, peer: int, args: Array) -> void:
 				_balao(p, int(args[0]))
 		"ping":
 			_marcar(args[0], String(args[1]), peer)
+		"bestiario":
+			main.bestiario.registrar(String(args[0]))
 
 
 func balao_de(p) -> Label3D:
@@ -127,6 +129,7 @@ func _balao(p, i: int) -> void:
 		antigo.queue_free()
 	var e: Dictionary = EMOTES[i]
 	var b := Util.sign_label(p, String(e["texto"]), Vector3(0, 2.8, 0))
+	b.remove_from_group("placas")
 	b.name = "Balao"
 	b.modulate = e["cor"]
 	b.font_size = 64
@@ -156,6 +159,7 @@ func _marcar(pos: Vector3, tipo: String, peer: int) -> void:
 	tw.tween_property(anel, "scale", Vector3(1.6, 1, 1.6), 0.6).from(Vector3(0.6, 1, 0.6))
 	var quem := "Você" if peer == Rede.meu_id() else ("Anfitrião" if peer == 1 else "Aliado")
 	var l := Util.sign_label(n, "%s: %s" % [quem, info["texto"]], Vector3(0, 4.6, 0))
+	l.remove_from_group("placas")
 	l.modulate = cor
 	l.no_depth_test = true
 	pings.append({"pos": pos, "tipo": tipo, "t": TEMPO_PING, "no": n, "quem": peer})

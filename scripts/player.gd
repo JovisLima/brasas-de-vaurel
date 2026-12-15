@@ -337,6 +337,7 @@ func vestir(nova_pele: String, nova_cor: String) -> void:
 func mostrar_nome(texto: String) -> void:
 	if nome_placa == null:
 		nome_placa = Util.sign_label(self, texto, Vector3(0, 2.3, 0))
+		nome_placa.remove_from_group("placas")
 		nome_placa.pixel_size = 0.008
 		nome_placa.modulate = Color(0.75, 0.95, 1.0)
 	nome_placa.text = texto

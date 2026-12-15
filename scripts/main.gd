@@ -13,6 +13,7 @@ const DesafioScript = preload("res://scripts/desafio.gd")
 const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
 const CasasScript = preload("res://scripts/casas.gd")
 const ResgatesScript = preload("res://scripts/resgates.gd")
+const BestiarioScript = preload("res://scripts/bestiario.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const ResourceScript = preload("res://scripts/resource_node.gd")
 const BellScript = preload("res://scripts/bell.gd")
@@ -50,6 +51,12 @@ const NIGHT_LENGTH := 55.0
 const FINAL_NIGHT := 20
 ## Em que noite cada colosso sobe da névoa (o roteiro fala em dias 4 a 6, 8 a 10, 12 a 14, 16 a 18 e a noite final).
 const BOSS_NIGHTS := {4: "carapacu", 8: "mae_lodo", 12: "tecelao", 16: "arauto", 20: "silencio"}
+## Modo Sem Fim (depois de calar o Silêncio): um colosso a cada tantas noites, em rodízio,
+## e inimigos mais fortes a cada noite que passa.
+const SEM_FIM_CADA := 3
+const SEM_FIM_CHEFES := ["carapacu", "mae_lodo", "tecelao", "arauto"]
+const SEM_FIM_VIDA := 0.12
+const SEM_FIM_DANO := 0.06
 ## Recompensa de cada colosso (além do fragmento do sino).
 const BOSS_REWARDS := {
 	"carapacu": ["carapaca", "Receita nova com a Nena: Armadura de Carapaça."],
@@ -122,6 +129,9 @@ var comunicacao
 ## Casas dos jogadores (móveis e baú pessoal).
 var casas
 var resgates
+var bestiario
+var sem_fim := false
+var sem_fim_chefes := 0
 ## Combos entre ofícios feitos nesta partida.
 var combos_feitos := 0
 ## Névoa que Sobe: tudo além deste raio (a partir do centro da vila) foi engolido pela névoa.
@@ -280,7 +290,7 @@ func _ready() -> void:
 	quadro = NpcScript.new()
 	quadro.kind = "quadro"
 	add_child(quadro)
-	quadro.global_position = Vector3(-2.5, 0, 10.0)
+	quadro.global_position = Vector3(-4.0, 0, 10.5)
 	_enfeitar_vila(Save.nivel_renome())
 	tutorial = TutorialScript.new()
 	tutorial.main = self
@@ -306,6 +316,9 @@ func _ready() -> void:
 	resgates = ResgatesScript.new()
 	resgates.main = self
 	add_child(resgates)
+	bestiario = BestiarioScript.new()
+	bestiario.main = self
+	add_child(bestiario)
 	comunicacao = ComunicacaoScript.new()
 	comunicacao.main = self
 	add_child(comunicacao)
@@ -793,6 +806,7 @@ func plateau_at(pos: Vector3) -> Variant:
 
 func _process(delta: float) -> void:
 	Musica.querer(faixa_desejada())
+	_atualizar_placas()
 	_update_camera(delta)
 	_update_lighting(delta)
 	if Rede.cliente():
@@ -850,8 +864,8 @@ func _start_night() -> void:
 		"calmaria":
 			spawn_queue = maxi(1, spawn_queue / 2)
 	_update_caravan()
-	if BOSS_NIGHTS.has(day):
-		_spawn_boss(BOSS_NIGHTS[day])
+	if chefe_da_noite(day) != "":
+		_spawn_boss(chefe_da_noite(day))
 		hud.show_message("Noite %d\n%s emergiu da névoa em %s, a %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa." % [day, colossus.boss_name(), NINHOS[ninho_atual]["nome"], rumo(Vector3.ZERO, colossus.global_position)], 6.0)
 	elif evento != "":
 		hud.show_message("Noite %d\n%s" % [day, texto_evento()], 6.0)
@@ -880,21 +894,23 @@ func _start_day() -> void:
 	if not desafio.ativo:
 		Save.save_season(self)  # o desafio é numa sentada só: sem salvamento
 	var extra := "Reforce a vila."
-	if BOSS_NIGHTS.has(day):
+	if chefe_da_noite(day) != "":
 		extra = "Esta noite vem algo grande."
-	elif BOSS_NIGHTS.has(day + 1):
+	elif chefe_da_noite(day + 1) != "":
 		extra = "A névoa está inquieta. Amanhã vem algo grande."
 	if evento != "":
 		extra = texto_evento() + "\n" + extra
 	if day > 1:
 		dar_ponto_talento()
-	hud.show_message("Dia %d de %d\n%s" % [day, FINAL_NIGHT, extra], 6.0 if evento != "" else 4.0)
+	if sem_fim:
+		extra = "Modo Sem Fim: os Enfumados estão %d%% mais fortes.\n" % int(round((escala_sem_fim() - 1.0) * 100.0)) + extra
+	hud.show_message("%s\n%s" % [texto_dia(), extra], 6.0 if evento != "" else 4.0)
 
 
 ## Sorteia (ou não) o evento da fase que começa. Nunca repete o anterior; noite de colosso fica sem evento.
 func _sortear_evento(fase: String) -> void:
 	evento = ""
-	if day < 2 or (fase == "noite" and BOSS_NIGHTS.has(day)):
+	if day < 2 or (fase == "noite" and chefe_da_noite(day) != ""):
 		return
 	var chance := Game.CHANCE_EVENTO_DIA if fase == "dia" else Game.CHANCE_EVENTO_NOITE
 	if rng.randf() >= chance:
@@ -998,7 +1014,7 @@ func _spawn_enemy(as_colossus: bool) -> void:
 	var r := PLATEAU_RADIUS - (4.0 if as_colossus else 1.5)
 	var pos := Vector3(cos(a) * r, 0.3, sin(a) * r)
 	if as_colossus:
-		_spawn_boss(BOSS_NIGHTS.get(day, "carapacu"))
+		_spawn_boss(chefe_da_noite(day) if chefe_da_noite(day) != "" else "carapacu")
 	else:
 		_make_enemy(_wave_kind(), pos)
 
@@ -1050,6 +1066,8 @@ func _silence(on: bool) -> void:
 
 
 func _on_enemy_died(e) -> void:
+	if e.health <= 0.0 and not Rede.cliente():
+		bestiario.inimigo_caiu(String(e.kind))
 	if e != colossus or state != "playing" or e.health > 0.0:
 		return
 	Fx.play("sino", 2.0, 0.0)
@@ -1061,6 +1079,14 @@ func _on_enemy_died(e) -> void:
 		var nv0 := Save.nivel_renome()
 		var gained := Save.end_season(true, day, Game.fragments + 1, float(dif()["memorias"]))
 		hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! Você levou %d Memórias. Aperte R para jogar de novo.%s%s" % [gained, _texto_novo_titulo(nv0), _fim_desafio(true)], 0.0)
+		_oferecer_sem_fim.call_deferred()
+		return
+	if sem_fim:
+		sem_fim_chefes += 1
+		dar_ponto_talento()
+		Game.add("brasa", 10 + 2 * noites_sem_fim())
+		hud.show_message("%s caiu! Noite %d do Modo Sem Fim.\n+%d brasa. A névoa manda o próximo em %d noites." % [e.boss_name(), day, 10 + 2 * noites_sem_fim(), SEM_FIM_CADA], 7.0)
+		votacao.abrir.call_deferred()
 		return
 	Game.fragments += 1
 	dar_ponto_talento()
@@ -1080,6 +1106,53 @@ func _on_enemy_died(e) -> void:
 	votacao.abrir.call_deferred()
 
 
+# ---- Modo Sem Fim
+
+## Colosso desta noite ("" se nenhum). No Sem Fim, um a cada SEM_FIM_CADA noites, em rodízio.
+func chefe_da_noite(d: int) -> String:
+	if d <= FINAL_NIGHT:
+		return String(BOSS_NIGHTS.get(d, ""))
+	if not sem_fim or (d - FINAL_NIGHT) % SEM_FIM_CADA != 0:
+		return ""
+	return SEM_FIM_CHEFES[((d - FINAL_NIGHT) / SEM_FIM_CADA - 1) % SEM_FIM_CHEFES.size()]
+
+
+func noites_sem_fim() -> int:
+	return maxi(0, day - FINAL_NIGHT) if sem_fim else 0
+
+
+func escala_sem_fim() -> float:
+	return 1.0 + SEM_FIM_VIDA * noites_sem_fim()
+
+
+func texto_dia() -> String:
+	return "Dia %d  ·  Modo Sem Fim" % day if sem_fim else "Dia %d de %d" % [day, FINAL_NIGHT]
+
+
+func _oferecer_sem_fim() -> void:
+	if Rede.cliente() or state != "won":
+		return
+	var rec := int(Save.account.get("recorde_sem_fim", 0))
+	var texto := "A temporada acabou, mas a névoa não. No Modo Sem Fim as noites continuam, cada uma mais difícil, com um colosso a cada %d noites." % SEM_FIM_CADA
+	if rec > 0:
+		texto += "\nSeu recorde: noite %d." % rec
+	menu.open("Vitória!", texto, [
+		_opt("Seguir no Modo Sem Fim", true, continuar_sem_fim, Color(1.0, 0.7, 0.35)),
+		_opt("Nova temporada", true, _restart),
+	], true)
+
+
+func continuar_sem_fim() -> void:
+	if state != "won":
+		return
+	sem_fim = true
+	sem_fim_chefes = 0
+	state = "playing"
+	colossus = null
+	hud.set_boss("")
+	_start_day()
+
+
 func dif() -> Dictionary:
 	return Game.DIFICULDADES.get(dificuldade, Game.DIFICULDADES[Game.DIFICULDADE_PADRAO])
 
@@ -1090,9 +1163,9 @@ func dificuldade_liberada(id: String) -> bool:
 
 func _aplicar_dificuldade(e) -> void:
 	var d := dif()
-	e.max_health *= float(d["vida"])
+	e.max_health *= float(d["vida"]) * escala_sem_fim()
 	e.health = e.max_health
-	e.damage *= float(d["dano"])
+	e.damage *= float(d["dano"]) * (1.0 + SEM_FIM_DANO * noites_sem_fim())
 	if not e.is_colossus:
 		e.ember_drop += int(d["brasa"])
 
@@ -1183,6 +1256,10 @@ func _on_bell_destroyed() -> void:
 	state = "lost"
 	Fx.play("estrondo")
 	Fx.shake(1.0)
+	if sem_fim:
+		var r: Array = Save.fim_sem_fim(day - 1, sem_fim_chefes, float(dif()["memorias"]))
+		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\nVocê levou mais %d Memórias. %s\nAperte R para uma nova temporada." % [day, r[0], "Novo recorde!" if r[1] else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0))], 0.0)
+		return
 	var nv0 := Save.nivel_renome()
 	var gained := Save.end_season(false, day - 1, Game.fragments, float(dif()["memorias"]))
 	hud.show_message("O Sino-Brasa se apagou na noite %d...\nVocê levou %d Memórias. Aperte R para uma nova temporada.%s%s" % [day, gained, _texto_novo_titulo(nv0), _fim_desafio(false)], 0.0)
@@ -1701,29 +1778,32 @@ func _update_hud() -> void:
 	var pl = plateau_at(player.global_position)
 	hud.set_area(pl["nome"] if pl != null else "Ponte")
 	var phase := "Noite" if is_night else "Dia"
-	var left := "até o colosso cair" if (is_night and is_instance_valid(colossus)) else "%ds restantes" % int(ceil(phase_left))
+	var tempo := "até o colosso cair" if (is_night and is_instance_valid(colossus)) else "%ds" % int(ceil(phase_left))
+	var chips: Array = []
 	if preparo:
-		left = "preparação: Baú da Partida e depois o sino  ·  %s" % dif()["nome"]
+		tempo = "preparação"
+		chips.append(["Baú da Partida, depois o sino", Color(1.0, 0.8, 0.45)])
+		chips.append([String(dif()["nome"]), Color(0.8, 0.7, 0.6)])
 	elif evento != "" and Game.EVENTOS.has(evento):
-		left += "  ·  " + String(Game.EVENTOS[evento]["nome"])
+		chips.append([String(Game.EVENTOS[evento]["nome"]), Color(0.75, 0.6, 1.0)])
 	if caravana.a_caminho():
-		left += "  ·  Caravana %d%%" % int(100.0 * caravana.vida / caravana.VIDA)
+		chips.append(["Caravana %d%%" % int(100.0 * caravana.vida / caravana.VIDA), Color(0.95, 0.85, 0.4)])
 	if masmorra.aberta():
-		left += "  ·  Fenda fecha em %ds" % int(ceil(masmorra.resta))
+		chips.append(["Fenda: %ds" % int(ceil(masmorra.resta)), Color(0.75, 0.5, 1.0)])
 	if desafio.ativo:
-		left += "  ·  Desafio da Semana"
+		chips.append(["Desafio da Semana", Color(0.5, 0.85, 1.0)])
 	if player.refeicao != "":
-		left += "  ·  %s %ds" % [pesca.RECEITAS[player.refeicao]["nome"], int(ceil(player.refeicao_left))]
+		chips.append(["%s %ds" % [pesca.RECEITAS[player.refeicao]["nome"], int(ceil(player.refeicao_left))], Color(0.6, 0.9, 0.55)])
 	if player.talento_livres() > 0:
-		left += "  ·  %d ponto%s de talento" % [player.talento_livres(), "" if player.talento_livres() == 1 else "s"]
-	var skill := "Q pronto" if player.skill_ready() else "Q em %ds" % int(ceil(player.skill_cd))
-	hud.set_status("%s %d de %d  ·  %s  ·  Fragmentos %d/4\nVida %d/%d    Sino-Brasa %d/%d (nível %d)\n%s  ·  %s  ·  %s  ·  %s" % [
-		phase, day, FINAL_NIGHT, left, Game.fragments,
-		int(player.health), int(player.max_health),
-		int(bell.health), int(bell.max_health), bell.level,
-		Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"],
-		Game.ARMORS[player.armor_id]["nome"], skill,
-	])
+		chips.append(["%d ponto%s de talento" % [player.talento_livres(), "" if player.talento_livres() == 1 else "s"], Color(1.0, 0.75, 0.35)])
+	hud.set_estado({
+		"fase": phase, "dia": day, "total": 0 if sem_fim else FINAL_NIGHT, "tempo": tempo,
+		"vida": player.health, "vida_max": player.max_health,
+		"sino": bell.health, "sino_max": bell.max_health, "sino_nivel": bell.level,
+		"frag": Game.fragments, "chips": chips,
+		"skill": ceil(player.skill_cd), "skill_pronto": player.skill_ready(),
+		"oficio": "%s  ·  %s" % [Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"]],
+	})
 	if is_instance_valid(colossus):
 		var dist := Util.flat_dist(player.global_position, colossus.global_position)
 		var onde := "  ·  a %d m, %s" % [int(dist), rumo(player.global_position, colossus.global_position)] if dist > 25.0 else ""
@@ -1733,6 +1813,25 @@ func _update_hud() -> void:
 
 
 # ---------------------------------------------------------------- menu principal, pausa e opções
+
+## Placas com nomes no mundo só aparecem perto do jogador (menos poluição na tela).
+## Nas Opções dá para deixar sempre visíveis.
+const PLACA_PERTO := 4.5
+const PLACA_LONGE := 7.5
+
+func _atualizar_placas() -> void:
+	if player == null:
+		return
+	var sempre: bool = bool(Game.settings.get("placas_sempre", false)) or not hud.visible
+	var pos: Vector3 = player.global_position
+	for l in get_tree().get_nodes_in_group("placas"):
+		var a := 1.0
+		if not sempre:
+			var d := Util.flat_dist(l.global_position, pos)
+			a = clampf((PLACA_LONGE - d) / (PLACA_LONGE - PLACA_PERTO), 0.0, 1.0)
+		l.transparency = 1.0 - a
+		l.visible = a > 0.01
+
 
 func _restart() -> void:
 	Game.skip_title = true
@@ -1744,6 +1843,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and casas.posicionando != "":
 		get_viewport().set_input_as_handled()
 		casas.cancelar()
+		return
+	if event.is_action_pressed("bestiario") and not menu.is_open and not menu.just_closed() and hud.visible and casas.posicionando == "":
+		get_viewport().set_input_as_handled()
+		bestiario.abrir()
 		return
 	if event.is_action_pressed("pause") and not menu.is_open and not menu.just_closed() and state == "playing":
 		get_viewport().set_input_as_handled()
@@ -1763,6 +1866,7 @@ func _open_title() -> void:
 	options.append(_opt("Hospedar partida coop (convidados entram pelo seu IP)", true, _hospedar))
 	options.append(_opt("Entrar numa partida coop", true, _pedir_ip))
 	options.append(_opt("Memórias (%d)" % int(Save.account["memorias"]), true, _open_memories))
+	options.append(_opt("Bestiário (%d/%d)" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_title)))
 	options.append(_opt("Opções", true, _open_options.bind(_open_title)))
 	options.append(_opt("Sair", true, get_tree().quit))
 	menu.open("Brasas de Vaurel", "Proteja o Sino-Brasa. Colete, forje e sobreviva a 20 noites. Derrube os colossos, junte os fragmentos do Sino-Mãe e cale o Silêncio.", options, false)
@@ -1771,6 +1875,7 @@ func _open_title() -> void:
 func _open_pause() -> void:
 	var options: Array = [
 		_opt("Continuar", true, Callable()),
+		_opt("Bestiário (%d/%d)  ·  L" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_pause)),
 		_opt("Opções", true, _open_options.bind(_open_pause)),
 	]
 	if not Rede.cliente():
@@ -1800,6 +1905,7 @@ func _open_options(back: Callable) -> void:
 		_opt("Música: %d%%" % int(s.get("musica", 80)), true, _change_setting.bind("musica", back)),
 		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
 		_opt("Tremor de câmera: %s" % ("sim" if s["tremor"] else "não"), true, _change_setting.bind("tremor", back)),
+		_opt("Nomes no mundo: %s" % ("sempre" if s.get("placas_sempre", false) else "só por perto"), true, _change_setting.bind("placas_sempre", back)),
 		_opt("Modo de teste (tudo liberado): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Voltar", true, back),
 	]
@@ -1812,13 +1918,13 @@ func _change_setting(key: String, back: Callable) -> void:
 		"volume", "musica":
 			s[key] = (int(s.get(key, 80)) + 20) % 120
 		_:
-			s[key] = not bool(s[key])
+			s[key] = not bool(s.get(key, false))
 	Game.apply_settings()
 	Game.save_settings()
 	Fx.play("bau")
 	_open_options(back)
 	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "musica", "tela_cheia", "tremor", "tudo_liberado"].find(key)
+	var idx := ["volume", "musica", "tela_cheia", "tremor", "placas_sempre", "tudo_liberado"].find(key)
 	var btn: Button = menu.list.get_child(idx)
 	btn.call_deferred("grab_focus")
 
@@ -1927,6 +2033,8 @@ func _apply_save(data: Dictionary) -> void:
 		dificuldade = Game.DIFICULDADE_PADRAO
 	bencaos = Array(data.get("bencaos", []))
 	_aplicar_bencaos()
+	sem_fim = bool(data.get("sem_fim", false))
+	sem_fim_chefes = int(data.get("sem_fim_chefes", 0))
 	var of: Dictionary = data.get("oficinas", {})
 	set_oficina("ivo", int(of.get("ivo", 1)))
 	set_oficina("nena", int(of.get("nena", 1)))
@@ -1940,7 +2048,7 @@ func _apply_save(data: Dictionary) -> void:
 		s.rotation.y = float(c["rot"])
 		if c["tipo"] != "armadilha":
 			s.health = minf(float(c["vida"]), s.max_health)
-	hud.show_message("Dia %d de %d\nTemporada retomada." % [day, FINAL_NIGHT], 4.0)
+	hud.show_message("%s\nTemporada retomada." % texto_dia(), 4.0)
 
 
 func _open_memories(voltar: Callable = _open_title) -> void:
@@ -2730,7 +2838,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel,
 		"mur": mur, "vig": vig, "est": est, "rec": rec, "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
+		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
 
 
@@ -2767,7 +2875,7 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	if f["estado"] != state:
 		state = f["estado"]
 		if state == "won":
-			hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel!\nFim da temporada." + _fim_desafio(true), 0.0)
+			hud.show_message("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel!\nFim da temporada. O anfitrião pode seguir no Modo Sem Fim." + _fim_desafio(true), 0.0)
 		elif state == "lost":
 			hud.show_message("O Sino-Brasa se apagou...\nFim da temporada." + _fim_desafio(false), 0.0)
 	if bool(f["preparo"]) != preparo:
@@ -2908,6 +3016,9 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	ultima_foto_lenta = f
 	masmorra.aplicar_rede(f.get("fenda", []))
 	resgates.aplicar_rede(f.get("resgates", []))
+	var sf: Array = f.get("sem_fim", [false, 0])
+	sem_fim = bool(sf[0])
+	sem_fim_chefes = int(sf[1])
 	casas.aplicar_rede(f.get("casas", {}))
 	var sem_d := String(f.get("desafio", ""))
 	if sem_d != desafio.semana:

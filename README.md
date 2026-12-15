@@ -108,6 +108,33 @@ A névoa também sobe um pouco a cada noite.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
 
+## Protótipo 0.37: interface nova
+
+- **Tema de Vaurel** em todos os menus: painel de carvão com borda de brasa, título com filete aceso, botões com borda que acende ao passar o mouse ou com as setas, e itens bloqueados apagados. Listas longas (forja, bestiário, talentos) rolam dentro do painel.
+- **HUD mais limpo.** Só o essencial fica na tela:
+  - em cima, à esquerda, um cartão com dia ou noite e o tempo, barras de vida e do Sino-Brasa, e os 4 fragmentos;
+  - logo abaixo, etiquetas pequenas só do que está acontecendo agora (evento, Fenda, Caravana, banquete, pontos de talento, Desafio);
+  - embaixo, à esquerda, a habilidade (Q) e o ofício; embaixo, à direita, o estoque com cores (peixe e enguia só quando houver);
+  - o colosso aparece numa faixa no alto, e o que o E faz aqui e os avisos curtos ficam em pílulas no meio, embaixo.
+- A lista de controles fica escondida: **H** mostra e esconde.
+- **Nomes no mundo só por perto.** As placas (Forja, Altar, NPCs, baús…) aparecem quando você chega a uns 7 m e somem de longe. Nas Opções, "Nomes no mundo: sempre" volta ao jeito antigo. Nomes de jogadores, emotes, marcas e fios-âncora continuam sempre visíveis.
+
+## Protótipo 0.36: diário de bestiário
+
+- Cada inimigo derrotado conta no **Bestiário**, que fica na conta e vale de uma temporada para outra.
+- A primeira derrota de cada tipo abre a página, com o **lore** daquele inimigo. Depois de algumas derrotas aparece a **dica** de como enfrentá-lo: 6 a 8 para os comuns e 2 para o Guardião da Fenda e os colossos.
+- São 12 páginas: os 6 Enfumados comuns, o Guardião da Fenda e os 5 colossos.
+- Abre com **L**, pela pausa ou pelo menu principal. Um aviso curto diz quando uma página ou dica nova foi liberada.
+- No coop, o anfitrião avisa cada convidado de cada inimigo que cai, e todo o grupo aprende junto, cada um na própria conta.
+
+## Protótipo 0.35: Modo Sem Fim
+
+- Depois de calar o Silêncio, um menu oferece **Seguir no Modo Sem Fim** ou começar uma nova temporada.
+- No Sem Fim as noites continuam depois da 20. A cada noite os inimigos têm **+12% de vida e +6% de dano**, e as ondas crescem.
+- A cada 3 noites (23, 26, 29…) sobe um colosso, em rodízio: Carapaçu, Mãe-do-Lodo, Tecelão e Arauto. Cada um derrubado dá brasa, 1 ponto de talento e uma nova votação de bênção.
+- Quando o Sino-Brasa se apaga, você leva mais Memórias (2 por noite depois da 20 e 5 por colosso) e a conta guarda o **recorde** de noites. O recorde aparece na próxima vitória.
+- O progresso no Sem Fim é salvo junto com a temporada. No coop, o anfitrião decide seguir, e o grupo todo continua junto.
+
 ## Protótipo 0.34: perdidos na névoa que se mudam para a vila
 
 - Em alguns amanheceres (a partir do dia 2), alguém aparece **perdido numa chapada de fora**, cercado de Enfumados. Um aviso diz em qual chapada, e o ponto pisca no minimapa.
@@ -458,6 +485,11 @@ Ainda não tem: coop online e música.
 | Muro | B |
 | Torre-brasa | T |
 | Armadilha (Armadilheiro) | G |
+| Montar e desmontar | F |
+| Emotes | 1, 2, 3 e 4 |
+| Marcar no mapa | V ou botão do meio |
+| Bestiário | L |
+| Mostrar os controles | H |
 | Pausa | Esc |
 | Reiniciar | R |
 

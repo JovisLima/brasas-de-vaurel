@@ -1,0 +1,124 @@
+## Diário de bestiário: cada inimigo derrotado conta na conta do jogador. Na primeira vez abre a
+## página com o lore; depois de algumas vitórias, a dica de como enfrentar. Abre com L ou pela pausa.
+## No coop, o anfitrião avisa cada convidado de cada inimigo que caiu (todos aprendem juntos).
+extends Node
+
+## Ordem das páginas: [id, nome, lore, dica, derrotas para liberar a dica].
+const PAGINAS := [
+	["enfumado", "Enfumado",
+		"Fumaça da Névoa Funda que aprendeu a ter forma. Ninguém sabe se já foi gente; os velhos de Vaurel juram que eles cantarolam baixinho as cantigas do porto antes de atacar.",
+		"Sozinho é fraco, mas vem em bando. Lute perto de um muro ou de uma torre-brasa e use o rolamento (Shift) quando ele se encolher para o golpe.", 8],
+	["rastejante", "Rastejante",
+		"Pequeno, baixo e rápido como caranguejo de pedra. Corre pelas pontes antes da onda e morde os calcanhares de quem ficou para trás.",
+		"Morre com dois golpes, mas chega primeiro. Armadilhas (G) na entrada das pontes cuidam deles antes de você.", 8],
+	["cuspidor", "Cuspidor",
+		"Tem uma bolsa de brasa inchada na garganta e cospe de longe. Os pescadores contam que dá para ouvir o borbulhar dele no meio da névoa.",
+		"Ele para antes de cuspir. Feche a distância nesse instante; de perto ele quase não se defende. A funda do Batedor também alcança.", 8],
+	["bruto", "Bruto",
+		"Feito de várias fumaças grudadas. Pesado, lento e teimoso, vai direto ao que estiver na frente, seja muro, seja gente.",
+		"O golpe dele é lento e empurra pouco. Ataque pelas costas enquanto outro jogador segura a atenção, ou use o golpe carregado.", 6],
+	["pavio", "Pavio Apagado",
+		"Encapuzado, com um apagador de vela na mão. Os Pavios vêm da Ordem que quer a névoa no escuro e não ligam para gente: querem apagar as torres.",
+		"As torres não enxergam o Pavio. Fique de guarda perto delas; uma torre apagada volta sozinha depois de um tempo.", 6],
+	["lodinho", "Lodinho",
+		"Pedaço de lama viva que se solta da Mãe-Lodo. Cada um quer voltar para ela.",
+		"Derrube os filhotes rápido, antes que cerquem você. Fogo seca a Mãe-Lodo e evita que ela solte mais deles.", 8],
+	["guardiao", "Guardião da Fenda",
+		"Mora nas cavernas que se abrem na névoa por pouco tempo. Guarda baús que ninguém sabe quem deixou lá.",
+		"A Fenda fecha com o tempo e ao anoitecer. Desça em grupo, derrube os servos primeiro e guarde a habilidade (Q) para o Guardião.", 2],
+	["carapacu", "Carapaçu",
+		"Primeiro colosso da temporada, uma tartaruga de rocha que carrega a névoa nas costas. Dizem que a concha dele já foi o telhado de uma vila.",
+		"A concha absorve o dano até rachar. Golpes pesados racham mais rápido, e o ponto fraco brilha nas costas (+50% de dano).", 2],
+	["mae_lodo", "Mãe-Lodo",
+		"Um lago de lama que resolveu andar. Por onde passa, o chão fica mole e as botas grudam.",
+		"Ao perder vida ela se divide em Lodinhos, a menos que esteja seca pelo fogo. Leve a luta para perto das torres-brasa: o disparo delas queima e seca a lama.", 2],
+	["tecelao", "O Tecelão de Cinza",
+		"Tece fios de cinza entre as pedras e puxa Enfumados de qualquer lado da névoa.",
+		"Enquanto houver fios-âncora ele não sente dor. Quebre as âncoras primeiro, de preferência com o grupo dividido.", 2],
+	["arauto", "Arauto de Ferrugem",
+		"Carrega um sino desafinado. O som dele embaralha a cabeça de quem chega perto.",
+		"Perto dele os controles se invertem. Toque o Sino-Brasa (E) para afinar o som e deixá-lo vulnerável.", 2],
+	["silencio", "O Silêncio",
+		"O fim de toda canção. Apaga as luzes e abafa o som enquanto vive.",
+		"Só pode ser ferido depois de tocar o sino reforjado 4 vezes (E). Junte os 4 fragmentos antes da noite 20.", 2],
+]
+
+var main
+
+
+func contagem() -> Dictionary:
+	var c = Save.account.get("bestiario")
+	if not c is Dictionary:
+		c = {}
+		Save.account["bestiario"] = c
+	return c
+
+
+func derrotas(id: String) -> int:
+	return int(contagem().get(id, 0))
+
+
+func pagina(id: String) -> Array:
+	for p in PAGINAS:
+		if p[0] == id:
+			return p
+	return []
+
+
+func liberadas() -> int:
+	var n := 0
+	for p in PAGINAS:
+		if derrotas(p[0]) > 0:
+			n += 1
+	return n
+
+
+## Anfitrião (ou solo): conta para si e avisa os convidados.
+func inimigo_caiu(kind: String) -> void:
+	registrar(kind)
+	if Rede.host():
+		Rede.sinal.rpc("bestiario", 1, [kind])
+
+
+## Conta mais uma derrota. Avisa quando abre a página ou a dica.
+func registrar(kind: String) -> void:
+	var p := pagina(kind)
+	if p.is_empty():
+		return
+	var c := contagem()
+	var n := int(c.get(kind, 0)) + 1
+	c[kind] = n
+	if n == 1:
+		Save.save_account()
+		if main != null and main.hud != null:
+			main.hud.toast("Bestiário: nova página, %s. Aperte L para ler." % p[1])
+	elif n == int(p[4]):
+		Save.save_account()
+		if main != null and main.hud != null:
+			main.hud.toast("Bestiário: dica nova sobre %s (L)." % p[1])
+
+
+# ---------------------------------------------------------------- telas
+
+func abrir(voltar: Callable = Callable()) -> void:
+	var ops: Array = []
+	for p in PAGINAS:
+		var n := derrotas(p[0])
+		if n <= 0:
+			ops.append(main._opt("???  ·  ainda não derrotado", false, Callable()))
+			continue
+		var dica := "dica liberada" if n >= int(p[4]) else "dica em %d derrotas" % (int(p[4]) - n)
+		ops.append(main._opt("%s  ·  %d derrotado%s  ·  %s" % [p[1], n, "" if n == 1 else "s", dica], true, abrir_pagina.bind(p[0], voltar), Color(1.0, 0.88, 0.7)))
+	ops.append(main._opt("Voltar" if voltar.is_valid() else "Fechar", true, voltar))
+	main.menu.open("Bestiário", "%d de %d páginas. Cada inimigo derrotado conta aqui, de uma temporada para outra." % [liberadas(), PAGINAS.size()], ops, true)
+
+
+func abrir_pagina(id: String, voltar: Callable = Callable()) -> void:
+	var p := pagina(id)
+	var n := derrotas(id)
+	var texto := "%s\n\nDerrotados: %d" % [p[2], n]
+	if n >= int(p[4]):
+		texto += "\n\nDica: %s" % p[3]
+	else:
+		texto += "\n\nDica: derrote mais %d para descobrir." % (int(p[4]) - n)
+	main.menu.open(p[1], texto, [main._opt("Voltar ao bestiário", true, abrir.bind(voltar))], true)

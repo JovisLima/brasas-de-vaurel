@@ -21,6 +21,8 @@ func _ready() -> void:
 	Save.account.erase("casa")
 	Save.account.erase("bau_pessoal")
 	Save.account.erase("resgatados")
+	Save.account.erase("recorde_sem_fim")
+	Save.account.erase("bestiario")
 	get_tree().create_timer(300.0, true, false, true).timeout.connect(func():
 		print("SMOKE FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -685,6 +687,60 @@ func _run() -> void:
 	rg.na_vila.erase("quim")
 	p.global_position = Vector3(0, 1, 6)
 
+	# interface: nomes no mundo só por perto, HUD enxuto
+	p.global_position = main.forge.global_position + Vector3(0, 0.5, 14.0)
+	await wait(0.1)
+	var placa_f: Label3D = main.forge.get_children().filter(func(c): return c is Label3D and c.is_in_group("placas"))[0]
+	check(not placa_f.visible, "placa da Forja some de longe")
+	p.global_position = main.forge.global_position + Vector3(0, 0.5, 2.0)
+	await wait(0.1)
+	check(placa_f.visible and placa_f.transparency < 0.01, "placa da Forja aparece de perto")
+	Game.settings["placas_sempre"] = true
+	p.global_position = main.forge.global_position + Vector3(0, 0.5, 14.0)
+	await wait(0.1)
+	check(placa_f.visible, "opção de nomes sempre visíveis")
+	Game.settings["placas_sempre"] = false
+	check(not main.hud.help.visible and main.hud.vida_barra.max_value == p.max_health, "controles escondidos e barra de vida no HUD")
+	var ev_h := InputEventAction.new()
+	ev_h.action = "ajuda"
+	ev_h.pressed = true
+	Input.parse_input_event(ev_h)
+	await wait(0.1)
+	check(main.hud.help.visible, "H mostra os controles")
+	p.global_position = Vector3(0, 1, 6)
+
+	# bestiário
+	var bt = main.bestiario
+	check(bt.liberadas() > 0, "inimigos derrotados até aqui já abriram páginas (%d)" % bt.liberadas())
+	Save.account["bestiario"] = {}
+	check(bt.liberadas() == 0, "bestiário zerado para o teste")
+	var alvo_b = main._make_enemy("rastejante", Vector3(0, 0.3, 32))
+	await wait(0.05)
+	alvo_b.take_hit(9999.0, p)
+	await wait(0.1)
+	check(bt.derrotas("rastejante") == 1 and bt.liberadas() == 1 and int(Save.account["bestiario"]["rastejante"]) == 1, "derrotar um Rastejante abre a página (na conta)")
+	alvo_b = main._make_enemy("rastejante", Vector3(0, 0.3, 32))
+	await wait(0.05)
+	alvo_b._remove()
+	check(bt.derrotas("rastejante") == 1, "inimigo que some sem morrer não conta")
+	bt.abrir()
+	check(main.menu.is_open and main.menu.title_label.text == "Bestiário", "bestiário abre")
+	bt.abrir_pagina("rastejante")
+	check(main.menu.title_label.text == "Rastejante" and not main.menu.info.text.contains("Dica: Morre"), "página com lore, dica ainda escondida")
+	for i in 7:
+		bt.registrar("rastejante")
+	bt.abrir_pagina("rastejante")
+	check(main.menu.info.text.contains("Dica: Morre"), "dica liberada depois de 8 derrotas")
+	main.menu.close()
+	await wait(0.1)
+	var ev_l := InputEventAction.new()
+	ev_l.action = "bestiario"
+	ev_l.pressed = true
+	Input.parse_input_event(ev_l)
+	await wait(0.1)
+	check(main.menu.is_open and main.menu.title_label.text == "Bestiário", "tecla L abre o bestiário")
+	main.menu.close()
+
 	# noite com ondas
 	main.phase_left = 0.01
 	await wait(1.5)
@@ -971,6 +1027,39 @@ func _run() -> void:
 	check(main.state == "won", "calar o Silêncio vence a temporada (estado: %s)" % main.state)
 	check(int(Save.account["memorias"]) >= 40 and not Save.has_season(), "vitória dá Memórias e apaga o salvamento")
 	check(Save.is_unlocked("sineiro"), "Memórias liberam o Sineiro")
+
+	# Modo Sem Fim
+	await wait(0.1)
+	check(main.menu.is_open and main.menu.title_label.text == "Vitória!", "vitória oferece o Modo Sem Fim")
+	main.menu.close()
+	main.continuar_sem_fim()
+	check(main.sem_fim and main.state == "playing" and main.day == 21, "seguir no Modo Sem Fim (dia 21)")
+	check(main.texto_dia().contains("Sem Fim"), "topo da tela mostra o Modo Sem Fim")
+	check(main.chefe_da_noite(21) == "" and main.chefe_da_noite(23) == "carapacu" and main.chefe_da_noite(26) == "mae_lodo" and main.chefe_da_noite(35) == "carapacu", "colossos em rodízio a cada 3 noites")
+	var en_sf = main._make_enemy("enfumado", Vector3(0, 0.3, 30))
+	var en_base: float = en_sf.max_health / main.escala_sem_fim()
+	main.day = 25
+	var en_sf2 = main._make_enemy("enfumado", Vector3(0, 0.3, 31))
+	check(en_sf2.max_health > en_sf.max_health and is_equal_approx(en_sf2.max_health, en_base * (1.0 + main.SEM_FIM_VIDA * 5)), "inimigos ficam mais fortes a cada noite")
+	en_sf.queue_free()
+	en_sf2.queue_free()
+	main.day = 22
+	main.phase_left = 0.01
+	await wait(0.5)
+	check(main.is_night and main.colossus == null, "noite 22 sem colosso")
+	main._start_day()
+	main.menu.close()
+	main._start_night()
+	await wait(0.1)
+	check(main.day == 23 and main.is_night and is_instance_valid(main.colossus) and main.colossus.kind == "carapacu", "noite 23 traz um colosso do rodízio")
+	var mem_sf := int(Save.account["memorias"])
+	var col_sf = main.colossus
+	col_sf.health = 0.0
+	main._on_enemy_died(col_sf)
+	check(main.sem_fim_chefes == 1 and main.state == "playing", "colosso do Sem Fim cai e a noite segue")
+	main.menu.close()
+	main._on_bell_destroyed()
+	check(main.state == "lost" and int(Save.account.get("recorde_sem_fim", 0)) == 22 and int(Save.account["memorias"]) > mem_sf, "fim do Sem Fim guarda o recorde e dá Memórias")
 
 	print("")
 	if failures.is_empty():

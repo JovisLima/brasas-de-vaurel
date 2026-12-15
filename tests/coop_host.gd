@@ -16,6 +16,7 @@ func _ready() -> void:
 	Save.account["mods_ativos"] = []
 	Save.account.erase("casa")
 	Save.account.erase("resgatados")
+	Save.account.erase("bestiario")
 	get_tree().create_timer(150.0, true, false, true).timeout.connect(func():
 		print("COOP HOST FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -72,6 +73,7 @@ func _run() -> void:
 	var combos0: int = main.combos_feitos
 	var eid: int = e.get_instance_id()
 	check(await ate(func(): return not is_instance_id_valid(eid), 25.0), "golpes do convidado derrubam um Enfumado no anfitrião")
+	check(main.bestiario.derrotas("enfumado") >= 1, "Enfumado derrotado entra no bestiário do anfitrião")
 	check(main.combos_feitos > combos0, "combo Tiro Certeiro entre anfitrião (Fundidor) e convidado (Batedor)")
 	check(int(Game.stock["brasa"]) > brasa0, "brasa do Enfumado vai para o estoque de todos")
 	check(await ate(func(): return c.weapon_id == "machado_pedra", 25.0), "convidado compra arma com o Ivo")
@@ -110,6 +112,11 @@ func _run() -> void:
 	check(main.votacao.ativa(), "votação espera o voto do convidado")
 	check(await ate(func(): return main.bencaos.size() == 1, 20.0), "votação termina com os dois votos")
 	check(main.bencaos.size() == 1 and main.bencaos[0] in [ops[0], ops[1]], "bênção vencedora é uma das votadas")
+	# Modo Sem Fim: o anfitrião segue depois da vitória (estado forçado só para o teste)
+	main.state = "won"
+	main.day = 20
+	main.continuar_sem_fim()
+	check(main.sem_fim and main.day == 21, "anfitrião segue no Modo Sem Fim")
 	# o convidado sai sozinho no fim do teste dele
 	check(await ate(func(): return main.remotos.is_empty(), 40.0), "convidado sai e o personagem dele some")
 	_fim()
