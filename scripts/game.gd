@@ -73,6 +73,72 @@ const OFICIOS := {
 	},
 }
 
+## Árvore de talentos: cada ofício tem 2 caminhos de 3 níveis. Escolhe-se um caminho por ofício (no Altar).
+## Pontos: +1 a cada amanhecer e +1 por colosso derrubado. "mods" somam por nível:
+## dano/vida/vel/recarga em fração (recarga negativa = habilidade volta mais rápido), defesa em fração, coleta em unidades.
+const TALENTOS := {
+	"fundidor": {
+		"a": {"nome": "Muralha Viva", "niveis": [
+			{"nome": "Couro de Bigorna", "desc": "+10% de vida", "mods": {"vida": 0.1}},
+			{"nome": "Pé Firme", "desc": "+8% de defesa", "mods": {"defesa": 0.08}},
+			{"nome": "Coração de Forja", "desc": "+15% de vida e +5% de defesa", "mods": {"vida": 0.15, "defesa": 0.05}}]},
+		"b": {"nome": "Martelo Rubro", "niveis": [
+			{"nome": "Braço Quente", "desc": "+8% de dano", "mods": {"dano": 0.08}},
+			{"nome": "Onda Curta", "desc": "onda de choque volta 15% mais rápido", "mods": {"recarga": -0.15}},
+			{"nome": "Golpe de Fornalha", "desc": "+15% de dano", "mods": {"dano": 0.15}}]},
+	},
+	"batedor": {
+		"a": {"nome": "Olho de Falcão", "niveis": [
+			{"nome": "Mira Calma", "desc": "funda volta 15% mais rápido", "mods": {"recarga": -0.15}},
+			{"nome": "Pedra Afiada", "desc": "+8% de dano", "mods": {"dano": 0.08}},
+			{"nome": "Tiro de Mestre", "desc": "+12% de dano e funda 15% mais rápida", "mods": {"dano": 0.12, "recarga": -0.15}}]},
+		"b": {"nome": "Pés Ligeiros", "niveis": [
+			{"nome": "Passo Largo", "desc": "+6% de velocidade", "mods": {"vel": 0.06}},
+			{"nome": "Mão Leve", "desc": "+1 de coleta por golpe", "mods": {"coleta": 1}},
+			{"nome": "Vento nas Costas", "desc": "+8% de velocidade e +10% de vida", "mods": {"vel": 0.08, "vida": 0.1}}]},
+	},
+	"curandeira": {
+		"a": {"nome": "Sal Bento", "niveis": [
+			{"nome": "Sal Fino", "desc": "círculo de sal volta 15% mais rápido", "mods": {"recarga": -0.15}},
+			{"nome": "Mão Morna", "desc": "+10% de vida", "mods": {"vida": 0.1}},
+			{"nome": "Bênção da Maré", "desc": "círculo 20% mais rápido e +5% de defesa", "mods": {"recarga": -0.2, "defesa": 0.05}}]},
+		"b": {"nome": "Sal Ardente", "niveis": [
+			{"nome": "Cristal Cortante", "desc": "+8% de dano", "mods": {"dano": 0.08}},
+			{"nome": "Colheita de Sal", "desc": "+1 de coleta por golpe", "mods": {"coleta": 1}},
+			{"nome": "Salmoura Viva", "desc": "+15% de dano", "mods": {"dano": 0.15}}]},
+	},
+	"andarilho": {
+		"a": {"nome": "Passo de Névoa", "niveis": [
+			{"nome": "Bruma Curta", "desc": "corrida na névoa volta 15% mais rápido", "mods": {"recarga": -0.15}},
+			{"nome": "Pernas de Ponte", "desc": "+6% de velocidade", "mods": {"vel": 0.06}},
+			{"nome": "Filho da Névoa", "desc": "+8% de velocidade e corrida 15% mais rápida", "mods": {"vel": 0.08, "recarga": -0.15}}]},
+		"b": {"nome": "Batedor de Trilhas", "niveis": [
+			{"nome": "Mochila Funda", "desc": "+1 de coleta por golpe", "mods": {"coleta": 1}},
+			{"nome": "Couro de Estrada", "desc": "+12% de vida", "mods": {"vida": 0.12}},
+			{"nome": "Lâmina de Viagem", "desc": "+12% de dano", "mods": {"dano": 0.12}}]},
+	},
+	"sineiro": {
+		"a": {"nome": "Badalo Longo", "niveis": [
+			{"nome": "Corda Leve", "desc": "sino de mão volta 15% mais rápido", "mods": {"recarga": -0.15}},
+			{"nome": "Eco do Sino", "desc": "+10% de vida", "mods": {"vida": 0.1}},
+			{"nome": "Sino-Mestre", "desc": "sino 20% mais rápido", "mods": {"recarga": -0.2}}]},
+		"b": {"nome": "Sino de Guerra", "niveis": [
+			{"nome": "Toque Firme", "desc": "+8% de dano", "mods": {"dano": 0.08}},
+			{"nome": "Bronze no Peito", "desc": "+8% de defesa", "mods": {"defesa": 0.08}},
+			{"nome": "Dobre Final", "desc": "+15% de dano", "mods": {"dano": 0.15}}]},
+	},
+	"armadilheiro": {
+		"a": {"nome": "Mãos de Mola", "niveis": [
+			{"nome": "Molas Prontas", "desc": "armadilha grátis volta 15% mais rápido", "mods": {"recarga": -0.15}},
+			{"nome": "Bolsos de Ferro", "desc": "+1 de coleta por golpe", "mods": {"coleta": 1}},
+			{"nome": "Oficina Ambulante", "desc": "armadilha grátis 20% mais rápida", "mods": {"recarga": -0.2}}]},
+		"b": {"nome": "Caçador de Bruma", "niveis": [
+			{"nome": "Faca de Armadilha", "desc": "+8% de dano", "mods": {"dano": 0.08}},
+			{"nome": "Couro Curtido", "desc": "+12% de vida", "mods": {"vida": 0.12}},
+			{"nome": "Bote Certeiro", "desc": "+12% de dano e +5% de velocidade", "mods": {"dano": 0.12, "vel": 0.05}}]},
+	},
+}
+
 ## Armas feitas na forja. "coleta" é quanto material cada golpe tira de árvores e rochas.
 const WEAPONS := {
 	"machado_madeira": {"nome": "Machado de Madeira", "dano": 20.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {}, "cor": Color(0.6, 0.45, 0.3), "tamanho": 1.0},
@@ -253,6 +319,11 @@ const ACTIONS := {
 	"build_trap": [KEY_G],
 	"dash": [KEY_SHIFT],
 	"montar": [KEY_F],
+	"emote_1": [KEY_1],
+	"emote_2": [KEY_2],
+	"emote_3": [KEY_3],
+	"emote_4": [KEY_4],
+	"ping": [KEY_V],
 	"restart": [KEY_R],
 }
 
@@ -262,6 +333,7 @@ const JOY_BUTTONS := [
 	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
 	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["dash", JOY_BUTTON_RIGHT_STICK],
 	["montar", JOY_BUTTON_LEFT_STICK],
+	["ping", JOY_BUTTON_DPAD_UP], ["emote_1", JOY_BUTTON_DPAD_LEFT], ["emote_2", JOY_BUTTON_DPAD_DOWN], ["emote_3", JOY_BUTTON_DPAD_RIGHT],
 ]
 const JOY_AXES := [
 	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
@@ -294,6 +366,9 @@ func _ready() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	InputMap.action_add_event("attack", click)
+	var meio := InputEventMouseButton.new()
+	meio.button_index = MOUSE_BUTTON_MIDDLE
+	InputMap.action_add_event("ping", meio)
 	if not InputMap.has_action("pause"):
 		InputMap.add_action("pause")
 	var esc := InputEventKey.new()

@@ -18,6 +18,9 @@ func _ready() -> void:
 	Save.delete_season()
 	Save.account["memorias"] = 0
 	Save.account["mods_ativos"] = []
+	Save.account.erase("casa")
+	Save.account.erase("bau_pessoal")
+	Save.account.erase("resgatados")
 	get_tree().create_timer(300.0, true, false, true).timeout.connect(func():
 		print("SMOKE FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -535,6 +538,153 @@ func _run() -> void:
 	des.ativar("")
 	check(not des.tem("sem_muros") and main.duracao_dia() == main.DAY_LENGTH, "temporada normal sem regras de desafio")
 
+	# emotes e ping no mapa
+	var com = main.comunicacao
+	com._espera = 0.0
+	com.pedir_emote(1)
+	check(com.balao_de(p) != null and com.balao_de(p).text == "Socorro!", "emote mostra um balão sobre o jogador")
+	com.pedir_emote(2)
+	check(com.balao_de(p).text == "Socorro!", "emotes têm uma espera curta")
+	com._espera = 0.0
+	com.pedir_ping(p.global_position + Vector3(5, 0, 0))
+	check(com.pings.size() == 1 and com.pings[0]["tipo"] == "aqui", "marcar um ponto no mapa")
+	var alvo_pg = main._make_enemy("enfumado", Vector3(30, 0.3, 0))
+	alvo_pg.set_physics_process(false)
+	com._espera = 0.0
+	com.pedir_ping(Vector3(31, 0, 0))
+	check(com.pings.size() == 2 and com.pings[1]["tipo"] == "perigo", "marca perto de Enfumado vira Perigo!")
+	alvo_pg.queue_free()
+	var cur: Vector3 = com.ponto_do_cursor()
+	check(Util.flat_dist(cur, p.global_position) <= com.ALCANCE_PING + 0.1, "marca fica ao alcance do jogador")
+	for pg in com.pings:
+		pg["t"] = 0.05
+	await wait(0.2)
+	check(com.pings.is_empty(), "marcas somem depois de alguns segundos")
+	await wait(2.6)
+	check(com.balao_de(p) == null, "balão some sozinho")
+
+	# casas com móveis e baú pessoal
+	var cs = main.casas
+	p.global_position = cs.prancheta.global_position + Vector3(0, 0.5, 1.2)
+	await wait(0.1)
+	p._interagir()
+	check(main.menu.is_open and main.menu.title_label.text == "Prancheta de Obras", "Prancheta de Obras abre")
+	main.menu.close()
+	check(cs.motivo_casa(Vector3(0, 0, 12), 1) != "" and cs.motivo_casa(Vector3(0, 0, 27), 1) == "", "casas só no Terreno das Casas")
+	Game.add("madeira", 40)
+	Game.add("pedra", 20)
+	var mad_c := int(Game.stock["madeira"])
+	cs.executar(1, "casa", ["cabana", Vector3(0, 0, 27), 0.0])
+	check(cs.casa_de(1) != null and int(Game.stock["madeira"]) == mad_c - 20 and Save.account.get("casa", {}).get("modelo", "") == "cabana", "erguer a casa (cabana) e guardar na conta")
+	var vida_c: float = p.max_health
+	cs.executar(1, "movel", ["cama", Vector3(3, 0, 27), 0.0])
+	check(cs.casa_de(1)["moveis"].size() == 1 and p.spawn_point.distance_to(Vector3(3, 1, 27)) < 0.1, "a cama vira o ponto de volta")
+	check(is_equal_approx(p.max_health, vida_c * 1.02), "cada móvel dá +2% de vida máxima")
+	check(cs.motivo_movel(Vector3(0, 0, 12), 1) != "", "móveis só perto da casa")
+	p.global_position = Vector3(-3, 1, 25)
+	p.facing = Vector3(-1, 0, 0)
+	await wait(0.1)
+	cs.comecar("movel:barril")
+	await wait(0.1)
+	check(cs.fantasma != null and cs._fantasma_ok, "fantasma do móvel na frente do jogador")
+	p._interagir()
+	check(cs.posicionando == "" and cs.casa_de(1)["moveis"].size() == 2, "E confirma o móvel")
+	cs.executar(1, "recolher_movel", [])
+	check(cs.casa_de(1)["moveis"].size() == 1, "recolher o último móvel")
+	cs.executar(1, "casa", ["cabana", Vector3(-10, 0, 25), 0.5])
+	check(cs.casa_de(1)["pos"] == Vector3(-10, 0, 25) and cs.casa_de(1)["moveis"][0][1].distance_to(Vector3(-7, 0, 25)) < 0.1, "mudar a casa de lugar leva os móveis junto")
+	var mad_b := int(Game.stock["madeira"])
+	cs.mover_bau("madeira", 5)
+	main.menu.close()
+	check(int(cs.bau().get("madeira", 0)) == 5 and int(Game.stock["madeira"]) == mad_b - 5, "guardar no baú pessoal")
+	cs.mover_bau("madeira", -5)
+	main.menu.close()
+	check(cs.bau_total() == 0 and int(Game.stock["madeira"]) == mad_b, "retirar do baú pessoal")
+	p.global_position = Vector3(0, 1, 6)
+
+	# árvore de talentos
+	check(Game.TALENTOS.size() == Game.OFICIOS.size(), "cada ofício tem árvore de talentos")
+	var pts0x: int = p.talento_pontos
+	main.dar_ponto_talento()
+	main.dar_ponto_talento()
+	main.dar_ponto_talento()
+	check(p.talento_pontos == pts0x + 3 and p.talento_livres() >= 3, "pontos de talento chegam")
+	var of_tx: String = p.oficio
+	p.talentos.erase(of_tx)
+	p.apply_loadout()
+	var dm_tx: float = p.damage_mult()
+	var vida_tal: float = p.max_health
+	var rc_tx: float = p.recarga_habilidade()
+	main._open_talentos(p)
+	check(main.menu.is_open and main.menu.title_label.text.begins_with("Talentos de"), "árvore de talentos abre pelo Altar")
+	main._aprender_talento(p, "b")
+	check(p.talentos[of_tx] == ["b", 1], "escolher um caminho e aprender o 1º nível")
+	main._aprender_talento(p, "a")
+	check(p.talentos[of_tx] == ["b", 1], "o outro caminho fica fechado")
+	main._aprender_talento(p, "b")
+	check(p.talentos[of_tx] == ["b", 2] and p.talento_livres() == pts0x + 3 - 3, "2º nível custa 2 pontos")
+	var mods_tx := {}
+	for nv_t in Game.TALENTOS[of_tx]["b"]["niveis"].slice(0, 2):
+		for kt in nv_t["mods"]:
+			mods_tx[kt] = float(mods_tx.get(kt, 0.0)) + float(nv_t["mods"][kt])
+	var ok_tx := true
+	if mods_tx.has("dano"):
+		ok_tx = ok_tx and is_equal_approx(p.damage_mult(), dm_tx * (1.0 + mods_tx["dano"]))
+	if mods_tx.has("vida"):
+		ok_tx = ok_tx and is_equal_approx(p.max_health, vida_tal * (1.0 + mods_tx["vida"]))
+	if mods_tx.has("recarga"):
+		ok_tx = ok_tx and p.recarga_habilidade() < rc_tx
+	check(ok_tx, "talentos mudam os atributos (%s)" % str(mods_tx))
+	main._esquecer_talentos(p)
+	check(not p.talentos.has(of_tx) and p.talento_livres() == pts0x + 3 and is_equal_approx(p.damage_mult(), dm_tx), "esquecer devolve os pontos")
+	main.menu.close()
+
+	# perdidos na névoa que se mudam para a vila
+	var rg = main.resgates
+	await wait(0.1)  # o baú pessoal reabre adiado depois de mover material
+	main.menu.close()
+	check(rg.na_vila.is_empty() and rg.pendentes().size() == 4, "quatro pessoas perdidas na névoa")
+	var vel_r: float = p.speed_mult
+	rg.aparecer("tito", 0)
+	await wait(0.2)
+	check(rg.perdido == "tito" and rg.nos["tito"].visible and rg.guardas.size() == 3, "Tito aparece numa chapada de fora com guardas")
+	p.global_position = rg.perdido_pos + Vector3(0, 0.5, 1.2)
+	await wait(0.1)
+	check(main._nearest_station(p) == rg.nos["tito"], "o perdido é alcançável com E")
+	p._interagir()
+	check(rg.perdido == "tito", "com inimigos por perto, não dá para resgatar")
+	for g in rg.guardas:
+		if is_instance_valid(g):
+			g.queue_free()
+	await wait(0.4)
+	p._interagir()
+	check(rg.perdido == "" and rg.tem("tito") and Array(Save.account.get("resgatados", [])).has("tito"), "resgatar o Tito (fica na conta)")
+	check(rg.nos["tito"].global_position.distance_to(rg.PESSOAS["tito"]["pos"]) < 0.1, "o Tito se muda para a vila")
+	check(is_equal_approx(p.speed_mult, vel_r * (1.0 + rg.BONUS_VEL) / 1.0) or p.speed_mult > vel_r, "botas do Tito: mais velocidade")
+	rg.aparecer("fia", 1, false)
+	check(rg.perdido == "fia", "Dona Fia aparece")
+	main._start_night()
+	check(rg.perdido == "" and not rg.nos["fia"].visible, "a noite leva quem não foi resgatado")
+	main.is_night = false
+	main.phase_left = main.duracao_dia()
+	rg.aparecer("fia", 1, false)
+	rg.resgatar()
+	Game.add("madeira", 10)
+	var mad_r := int(Game.stock["madeira"])
+	var ped_r := int(Game.stock["pedra"])
+	p.global_position = rg.PESSOAS["fia"]["pos"] + Vector3(0, 0.5, 1.2)
+	await wait(0.1)
+	p._interagir()
+	check(main.menu.is_open and main.menu.title_label.text.begins_with("Dona Fia"), "banca de trocas da Dona Fia abre")
+	rg.trocar(0)
+	check(int(Game.stock["madeira"]) == mad_r - 6 and int(Game.stock["pedra"]) == ped_r + 4, "trocar madeira por pedra")
+	main.menu.close()
+	check(is_equal_approx(rg.mult_torre(), 1.0), "sem o Quim, torres normais")
+	rg.na_vila.append("quim")
+	check(is_equal_approx(rg.mult_torre(), 1.2), "com o Quim, torres +20%")
+	rg.na_vila.erase("quim")
+	p.global_position = Vector3(0, 1, 6)
+
 	# noite com ondas
 	main.phase_left = 0.01
 	await wait(1.5)
@@ -624,7 +774,7 @@ func _run() -> void:
 	check(not Save.is_unlocked("sineiro"), "Sineiro começa bloqueado")
 
 	# história: Mestra Ilda, Caravana do Sal, Voz do Poço e o Pavio
-	check(get_tree().get_nodes_in_group("npcs").size() == 7, "sete personagens na vila (com a Pipa e o Quadro de Renome)")
+	check(get_tree().get_nodes_in_group("npcs").filter(func(n): return not n.is_in_group("resgatados")).size() == 7, "sete personagens na vila (com a Pipa e o Quadro de Renome)")
 	check(Save.nivel_renome(0) == 1 and Save.nivel_renome(50) == 3 and Save.titulo_renome(999) == "Lenda da Névoa", "títulos de renome pelas Memórias")
 	var nos0: int = main.get_child_count()
 	main._enfeitar_vila(5)
@@ -777,9 +927,9 @@ func _run() -> void:
 				await wait(0.1)
 				check(b.splits_done == 2 and _count_kind("lodinho") <= 3, "fogo impede a divisão")
 			"tecelao":
-				var hp_t: float = b.health
+				var hp_tx: float = b.health
 				b.take_hit(100.0, p)
-				check(b.health == hp_t and get_tree().get_nodes_in_group("anchors").size() == 3, "Tecelão protegido pelos fios-âncora")
+				check(b.health == hp_tx and get_tree().get_nodes_in_group("anchors").size() == 3, "Tecelão protegido pelos fios-âncora")
 				for an in get_tree().get_nodes_in_group("anchors"):
 					an.take_hit(9999.0, p)
 				await wait(0.1)

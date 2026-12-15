@@ -58,10 +58,20 @@ func _draw() -> void:
 			draw_circle(_p(b.global_position), 2.5, Color(0.65, 0.95, 0.6, 0.9))
 		elif b.dono == Rede.meu_id():
 			draw_circle(_p(b.global_position), 3.0, Color(1.0, 0.6, 0.25))
+	# marcas dos jogadores (piscam)
+	for pg in main.comunicacao.pings:
+		var cor: Color = main.comunicacao.PINGS[pg["tipo"]]["cor"]
+		var pp2: Vector2 = _p(pg["pos"])
+		draw_circle(pp2, 4.0, cor)
+		draw_arc(pp2, 6.0 + 3.0 * absf(sin(float(pg["t"]) * 4.0)), 0.0, TAU, 16, cor, 1.5)
 	if main.masmorra.aberta():
 		var fp: Vector2 = _p(main.masmorra.entrada_pos)
 		draw_circle(fp, 4.5, Color(0.7, 0.45, 1.0))
 		draw_arc(fp, 7.0, 0.0, TAU, 16, Color(0.85, 0.7, 1.0), 1.5)
+	if main.resgates.perdido != "":
+		var rp: Vector2 = _p(main.resgates.perdido_pos)
+		draw_circle(rp, 4.5, Color(1.0, 0.75, 0.55))
+		draw_arc(rp, 7.0 + 2.0 * absf(sin(Time.get_ticks_msec() / 250.0)), 0.0, TAU, 16, Color(1.0, 0.9, 0.7), 1.5)
 	if main.tobias.visible:
 		draw_circle(_p(main.tobias.global_position), 4.5, Color(0.95, 0.85, 0.4))
 	for id in main.remotos:

@@ -158,6 +158,8 @@ func save_season(main) -> void:
 		"oficio": p.oficio,
 		"arma": p.weapon_id,
 		"armadura": p.armor_id,
+		"talento_pontos": p.talento_pontos,
+		"talentos": p.talentos,
 		"vida": p.health,
 		"construcoes": structures,
 		"muralha": main.muralha_nivel,
