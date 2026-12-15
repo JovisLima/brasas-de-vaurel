@@ -21,6 +21,14 @@ const MIST_TIME := 3.0
 const BELL_RADIUS := 9.0
 const BELL_BUFF := 1.4
 const BELL_TIME := 8.0
+## Esquiva: rolamento curto em que o jogador não leva dano.
+const ROLL_TIME := 0.32
+const ROLL_CD := 0.9
+const ROLL_SPEED := 2.6
+## Golpe carregado: segure o ataque; ao soltar depois de CARGA_MIN segundos sai um golpe largo e forte.
+const CARGA_MIN := 0.75
+const CARGA_DANO := 2.5
+const CARGA_ALCANCE := 0.8
 
 var main
 var oficio := "fundidor"
@@ -56,6 +64,12 @@ var confused_left := 0.0
 var slow_left := 0.0
 var dash_cd := 0.0
 var dash_left := 0.0
+var dash_dir := Vector3.FORWARD
+## Tempo restante sem levar dano (rolamento).
+var esquiva_left := 0.0
+## Quanto tempo o ataque está sendo segurado (-1 = não está carregando).
+var carga := -1.0
+var carga_fx: CPUParticles3D
 ## Dia em que a Voz do Poço abençoou (vale até o amanhecer seguinte).
 var blessing_day := -1
 ## Coop: personagem de outro jogador (no anfitrião, um convidado; no convidado, os demais).
@@ -103,6 +117,8 @@ func apply_loadout(full_heal: bool = false) -> void:
 	var armor: Dictionary = Game.ARMORS[armor_id]
 	var of: Dictionary = Game.OFICIOS[oficio]
 	max_health = float(armor["vida"]) * float(of["vida"])
+	if main != null and main.tem_bencao("vigor"):
+		max_health *= 1.2
 	speed_mult = float(of["vel"])
 	defense = float(armor["defesa"])
 	health = max_health * ratio
@@ -154,17 +170,24 @@ func _physics_process(delta: float) -> void:
 		facing = dir.normalized()
 		visual.rotation.y = Util.yaw_for(facing)
 	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (0.5 if slow_left > 0.0 else 1.0)
+	if main != null and main.evento == "vento":
+		spd *= 1.2
+	if main != null and main.tem_bencao("passo_leve"):
+		spd *= 1.1
 	velocity.x = dir.x * spd
 	velocity.z = dir.z * spd
-	# gancho de escalada (recompensa do Tecelão): avanço curto com Shift
-	if livre and Input.is_action_just_pressed("dash") and Game.unlocks.has("gancho") and dash_cd <= 0.0:
-		dash_cd = 2.5
-		dash_left = 0.18
-		Fx.play("golpe", 0.0, 0.0)
+	if carga > 0.25:
+		velocity.x *= 0.55
+		velocity.z *= 0.55
+	# esquiva com rolamento (Shift); o gancho do Tecelão deixa o rolamento mais longo e frequente
+	esquiva_left -= delta
+	if livre and Input.is_action_just_pressed("dash") and dash_cd <= 0.0:
+		rolar(dir if dir.length() > 0.01 else facing)
 	if dash_left > 0.0:
 		dash_left -= delta
-		velocity.x = facing.x * SPEED * 4.0
-		velocity.z = facing.z * SPEED * 4.0
+		var rs := SPEED * ROLL_SPEED * (1.3 if Game.unlocks.has("gancho") else 1.0)
+		velocity.x = dash_dir.x * rs
+		velocity.z = dash_dir.z * rs
 	# balanço ao andar
 	acao_left -= delta
 	if acao_left <= 0.0:
@@ -186,8 +209,24 @@ func _physics_process(delta: float) -> void:
 	skill_cd -= delta
 
 	if livre:
-		if Input.is_action_pressed("attack") and attack_cd <= 0.0:
-			_attack()
+		if Input.is_action_just_pressed("attack"):
+			if attack_cd <= 0.0:
+				_attack()
+			carga = 0.0
+		elif Input.is_action_pressed("attack") and carga >= 0.0:
+			var antes := carga
+			carga += delta
+			if antes < CARGA_MIN and carga >= CARGA_MIN:
+				_carga_pronta(true)
+		if Input.is_action_just_released("attack") and carga >= 0.0:
+			if carga >= CARGA_MIN:
+				_attack(true)
+			_carga_pronta(false)
+			carga = -1.0
+	elif carga >= 0.0:
+		_carga_pronta(false)
+		carga = -1.0
+	if livre:
 		if Input.is_action_just_pressed("skill"):
 			_use_skill()
 		if Input.is_action_just_pressed("interact"):
@@ -229,6 +268,7 @@ func _processo_remoto(delta: float) -> void:
 	if Rede.host():
 		attack_cd -= delta
 		skill_cd -= delta
+		esquiva_left -= delta
 		confused_left -= delta
 		slow_left -= delta
 		mist_left -= delta
@@ -291,31 +331,66 @@ func _construir(kind: String, ahead: Vector3) -> void:
 		main.try_build(kind, ahead, facing, self)
 
 
-func _attack() -> void:
-	var w: Dictionary = Game.WEAPONS[weapon_id]
-	var reach_max := float(w["alcance"])
-	attack_cd = float(w["recarga"])
-	if Rede.cliente():
-		# o golpe é calculado pelo anfitrião; aqui só a animação e o som
-		Modelos.tocar(modelo, "attack", 0.05)
-		acao_left = 0.4
-		Fx.play("golpe", -6.0, 0.15)
-		Rede.acao.rpc_id(1, "atacar", [facing])
+## Rolamento: avança rápido na direção dada e fica sem levar dano por um instante.
+func rolar(direcao: Vector3) -> void:
+	if dead or dash_cd > 0.0:
 		return
+	dash_cd = ROLL_CD * (0.6 if Game.unlocks.has("gancho") else 1.0)
+	dash_left = ROLL_TIME
+	esquiva_left = ROLL_TIME + 0.05
+	dash_dir = direcao.normalized()
+	facing = dash_dir
+	visual.rotation.y = Util.yaw_for(facing)
+	Fx.play("golpe", -4.0, 0.0)
+	Fx.smoke(global_position + Vector3(0, 0.2, 0), 0.4)
+	# cambalhota: o boneco gira para a frente
+	var tw := visual.create_tween()
+	visual.rotation.x = 0.0
+	tw.tween_property(visual, "rotation:x", TAU, ROLL_TIME)
+	tw.tween_callback(func(): visual.rotation.x = 0.0)
+	if Rede.cliente():
+		Rede.acao.rpc_id(1, "rolar", [])
+
+
+## Brilho de brasa na arma quando o golpe carregado está pronto.
+func _carga_pronta(pronta: bool) -> void:
+	if pronta:
+		if not is_instance_valid(carga_fx):
+			carga_fx = Fx.embers(self, Vector3(0, 1.1, 0), 0.5, 18)
+		carga_fx.emitting = true
+		Fx.play("bau", -4.0, 0.0)
+	elif is_instance_valid(carga_fx):
+		carga_fx.emitting = false
+
+
+func _attack(forte: bool = false) -> void:
+	var w: Dictionary = Game.WEAPONS[weapon_id]
+	var reach_max := float(w["alcance"]) + (CARGA_ALCANCE if forte else 0.0)
+	attack_cd = float(w["recarga"]) * (1.5 if forte else 1.0)
 	Modelos.tocar(modelo, "attack", 0.05)
 	acao_left = 0.4
-	Fx.play("golpe", -6.0, 0.15)
+	Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
+	if forte:
+		Util.ring(main, global_position, Color(1.0, 0.6, 0.25), reach_max)
+	if Rede.cliente():
+		# o golpe é calculado pelo anfitrião; aqui só a animação e o som
+		Rede.acao.rpc_id(1, "atacar", [facing, forte])
+		return
 
 	var hit_enemy := false
-	var dmg := float(w["dano"]) * damage_mult()
+	var dmg := float(w["dano"]) * damage_mult() * (CARGA_DANO if forte else 1.0)
 	var acertos: Array = []
+	var coleta0 := gather
+	if forte:
+		gather *= 2
 	for t in get_tree().get_nodes_in_group("hittable"):
 		var to: Vector3 = t.global_position - global_position
 		to.y = 0.0
 		var reach: float = to.length() - float(t.hit_radius)
 		if reach > reach_max:
 			continue
-		if to.length() > 0.3 and facing.dot(to.normalized()) < 0.2:
+		# o golpe carregado varre quase tudo em volta
+		if to.length() > 0.3 and facing.dot(to.normalized()) < (-0.3 if forte else 0.2):
 			continue
 		var golpe := dmg
 		if t.is_in_group("enemies"):
@@ -325,10 +400,13 @@ func _attack() -> void:
 			golpe = _habilidade_antes(t, dmg)
 			acertos.append(t)
 		t.take_hit(golpe, self)
+		if forte and is_instance_valid(t) and t.is_in_group("enemies"):
+			t.stun(0.6)
+	gather = coleta0
 	if hit_enemy:
-		Fx.play("impacto")
+		Fx.play("impacto", 3.0 if forte else 0.0)
 		if not remoto:
-			Fx.shake(0.15)
+			Fx.shake(0.4 if forte else 0.15)
 		_habilidade_depois(acertos, dmg)
 
 
@@ -404,6 +482,8 @@ func damage_mult() -> float:
 	var m := BELL_BUFF if buff_left > 0.0 else 1.0
 	if blessing_day == main.day:
 		m *= 1.25
+	if main.tem_bencao("lamina_benta"):
+		m *= 1.15
 	return m
 
 
@@ -435,7 +515,7 @@ func _use_skill() -> void:
 			var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
 			if d < SHOCK_RADIUS:
 				e.take_hit(SHOCK_DAMAGE, self)
-				e.stun(SHOCK_STUN)
+				e.stun(SHOCK_STUN, "fundidor")
 	elif oficio == "armadilheiro":
 		if main.try_build("armadilha", global_position + facing * 1.8, facing, self, true):
 			skill_cd = float(Game.OFICIOS[oficio]["recarga"])
@@ -469,7 +549,7 @@ func _use_skill() -> void:
 				s.buff_left = BELL_TIME
 		for e in get_tree().get_nodes_in_group("enemies"):
 			if Util.flat_dist(e.global_position, global_position) < 5.0:
-				e.stun(0.8)
+				e.stun(0.8, "sineiro")
 
 
 ## Batedor: funda no Enfumado mais perto dentro de um cone à frente.
@@ -506,6 +586,8 @@ func _sling_hit(stone, target) -> void:
 
 func take_damage(amount: float, from: Node3D = null) -> void:
 	if dead:
+		return
+	if esquiva_left > 0.0:
 		return
 	health -= amount * (1.0 - defense)
 	# Couraça Brasa-Viva: queima quem bate de perto

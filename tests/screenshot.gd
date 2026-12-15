@@ -2,6 +2,8 @@
 ## godot --path . --rendering-driver opengl3 res://tests/screenshot.tscn -- <pasta de saída>
 extends Node
 
+const Util = preload("res://scripts/util.gd")
+
 var main
 
 
@@ -31,6 +33,11 @@ func _run() -> void:
 	main.menu.close()
 	main._choose_oficio(main.player, "fundidor", true)
 	main.menu.close()
+	await get_tree().create_timer(0.3).timeout
+	if main.menu.is_open:
+		await _shot(out_dir, "0c_pipa")
+	main.menu.close()
+	main.tutorial.comecar()
 	await get_tree().create_timer(1.0).timeout
 	await _shot(out_dir, "0c_preparo")
 	main._open_espelho()
@@ -83,6 +90,7 @@ func _run() -> void:
 		var b = main.colossus
 		b.global_position = main.player.global_position + Vector3(9, 0.3, 2)
 		b.set_physics_process(false)
+		b.visual.rotation.y = 0.5  # mostra as costas (ponto fraco) para a câmera
 		await get_tree().create_timer(0.6).timeout
 		await _shot(out_dir, "6_" + kind)
 		if kind == "silencio":
@@ -90,4 +98,11 @@ func _run() -> void:
 		b.queue_free()
 		for anc in get_tree().get_nodes_in_group("anchors"):
 			anc.queue_free()
+	# Névoa que Sobe: uma chapada de fora pela metade engolida
+	main.is_night = false
+	var fora: Dictionary = main.plateaus[1]
+	main.avancar_nevoa(Util.flat_dist(fora["centro"], Vector3.ZERO) + 6.0)
+	main.player.global_position = fora["centro"] + Vector3(0, 1, 0)
+	await get_tree().create_timer(4.0).timeout
+	await _shot(out_dir, "7_nevoa")
 	get_tree().quit()

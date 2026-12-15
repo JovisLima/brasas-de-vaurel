@@ -75,6 +75,11 @@ func take_hit(_amount: float, from: Node3D) -> void:
 			if from.main != null:
 				from.main.hud.toast("O sal-cristal só quebra com ferramenta de pedra ou melhor.")
 			return
+	if from != null and "main" in from and from.main != null:
+		if from.main.evento == "colheita":
+			amount *= 2
+		if from.main.tem_bencao("coleta_rapida"):
+			amount += 1
 	hits_left -= 1
 	var chip := Color(0.55, 0.38, 0.2) if kind == "madeira" else base_color
 	Fx.play(kind)
@@ -92,8 +97,20 @@ func take_hit(_amount: float, from: Node3D) -> void:
 		regrow_left = REGROW_TIME
 
 
+## A Névoa que Sobe engoliu este recurso: some e não volta mais nesta temporada.
+var engolido := false
+
+
+func engolir() -> void:
+	engolido = true
+	hits_left = 0
+	visual.visible = false
+	shape_node.set_deferred("disabled", true)
+	remove_from_group("hittable")
+
+
 func _process(delta: float) -> void:
-	if hits_left > 0:
+	if hits_left > 0 or engolido:
 		return
 	regrow_left -= delta
 	if regrow_left <= 0.0:

@@ -10,6 +10,14 @@ var hit_radius := 0.8
 var visual: Node3D
 var placa: Label3D
 var extras: Node3D
+## Só o Tobias pode ser ferido (durante a escolta da Caravana).
+var health := 1.0
+var max_health := 1.0
+
+
+func take_damage(amount: float, _from: Node3D = null) -> void:
+	if kind == "tobias" and get_parent().caravana != null:
+		get_parent().caravana.ferir(amount)
 
 
 func _ready() -> void:
@@ -45,6 +53,19 @@ func _ready() -> void:
 			Modelos.add(visual, "sobrevivencia/bedroll-packed", 3.0, Vector3(0.9, 0, 0.3))
 			Modelos.add(visual, "sobrevivencia/box-large", 3.0, Vector3(-1.0, 0, 0.2))
 			placa = Util.sign_label(self, "Nena Couraça, curtidora  (E)", Vector3(0, 2.4, 0))
+		"quadro":
+			# quadro de madeira com os títulos de renome
+			for side in [-1.0, 1.0]:
+				Util.mesh(visual, Util.box(Vector3(0.12, 2.0, 0.12)), Color(0.45, 0.32, 0.2), Vector3(0.75 * side, 1.0, 0))
+			Util.mesh(visual, Util.box(Vector3(1.7, 1.1, 0.08)), Color(0.55, 0.4, 0.25), Vector3(0, 1.4, 0))
+			for i in 3:
+				Util.mesh(visual, Util.box(Vector3(0.35, 0.45, 0.02)), Color(0.95, 0.9, 0.78), Vector3(-0.5 + 0.5 * i, 1.4, 0.05))
+			Util.sign_label(self, "Quadro de Renome  (E)", Vector3(0, 2.4, 0))
+		"pipa":
+			Modelos.personagem(visual, "character-medium", "skater-feminine", 1.45, Color(0.95, 0.6, 0.3))
+			Util.mesh(visual, Util.cyl(0.04, 0.04, 0.9, 6), Color(0.45, 0.32, 0.2), Vector3(0.38, 0.75, 0))  # vara com lanterna
+			Util.mesh(visual, Util.box(Vector3(0.18, 0.22, 0.18)), Color(1.0, 0.7, 0.3), Vector3(0.38, 1.25, 0), 1.5)
+			Util.sign_label(self, "Pipa Faísca, aprendiz  (E)", Vector3(0, 2.1, 0))
 		"voz":
 			# um poço de pedra com um brilho frio
 			Util.mesh(visual, Util.cyl(1.0, 1.1, 0.9, 16), Color(0.5, 0.5, 0.52), Vector3(0, 0.45, 0))
@@ -71,6 +92,10 @@ func npc_name() -> String:
 			return "Ivo Malho"
 		"nena":
 			return "Nena Couraça"
+		"pipa":
+			return "Pipa Faísca"
+		"quadro":
+			return "o Quadro de Renome"
 	return "A Voz do Poço"
 
 
