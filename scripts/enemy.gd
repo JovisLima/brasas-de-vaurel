@@ -99,7 +99,7 @@ func _ready() -> void:
 	windup_time = k["preparo"]
 	aggro_range = k["aggro"]
 	if not is_colossus:
-		# Enfumados ficam na camada 32: os colossos passam por eles e por cima do corrimão das pontes
+		# Enfumados ficam na camada 32: os colossos passam por eles e por cima do cenário
 		collision_layer = 32
 		collision_mask = 1 | 16 | 32 | 64
 	base_color = k["cor"]

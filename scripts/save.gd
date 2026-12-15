@@ -174,6 +174,8 @@ func save_season(main) -> void:
 		"arma": p.weapon_id,
 		"armadura": p.armor_id,
 		"talento_pontos": p.talento_pontos,
+		"traje": p.traje,
+		"trajes": p.trajes,
 		"talentos": p.talentos,
 		"vida": p.health,
 		"construcoes": structures,

@@ -1,4 +1,4 @@
-## Perdidos na névoa: em alguns amanheceres, alguém aparece cercado de Enfumados numa chapada de fora.
+## Perdidos na névoa: em alguns amanheceres, alguém aparece cercado de Enfumados numa região de fora.
 ## Sem inimigo por perto, E resgata; a pessoa se muda para a vila (fica na conta do anfitrião) e
 ## abre uma loja ou dá um bônus para todos. Se a noite chegar antes, a névoa leva a pessoa de volta.
 ## Quem decide é o anfitrião (ou o jogo solo); o convidado recebe tudo na fotografia lenta.
@@ -16,7 +16,7 @@ const PESSOAS := {
 		"fala": "\"Eu montava as roldanas das torres do Porto Seco. Deixa comigo: as suas vão cuspir brasa mais quente.\""},
 	"tito": {"nome": "Tito Sola", "papel": "sapateiro", "pos": Vector3(-12.0, 0, 8.5), "giro": 2.0,
 		"desc": "faz botas de couro de Enfumado: +6% de velocidade para todos",
-		"fala": "\"Sola grossa, costura dupla. Com bota minha ninguém escorrega na ponte.\""},
+		"fala": "\"Sola grossa, costura dupla. Com bota minha ninguém escorrega na geleira.\""},
 	"bia": {"nome": "Bia Erva-Doce", "papel": "herbanária", "pos": Vector3(12.5, 0, 9.5), "giro": -1.0,
 		"desc": "prepara chás de raiz-de-névoa: +10% de vida máxima para todos",
 		"fala": "\"Raiz-de-névoa cresce onde ninguém pisa. Um chá por dia e o corpo aguenta mais.\""},
@@ -133,7 +133,7 @@ func _falar(id: String) -> void:
 	if id == "fia":
 		for i in TROCAS.size():
 			var t: Array = TROCAS[i]
-			ops.append(main._opt("Dar %s  ·  receber %s" % [Game.cost_str(t[0]), Game.cost_str(t[1])], Game.can_pay(t[0]), trocar.bind(i)))
+			ops.append(main._opt("Dar %s  ·  receber %s" % [Game.cost_str(t[0]), Game.cost_str(t[1])], Game.can_pay(t[0]), trocar.bind(i), Color.WHITE, main.icone_de(t[1])))
 	ops.append(main._opt("Até mais", true, Callable()))
 	main.menu.open("%s, %s" % [p["nome"], p["papel"]], texto, ops, true)
 
@@ -160,7 +160,7 @@ func sortear() -> void:
 		aparecer(p[main.rng.randi() % p.size()])
 
 
-## Põe alguém perdido numa chapada de fora (que a névoa ainda não engoliu), cercado de guardas.
+## Põe alguém perdido numa região de fora (que a névoa ainda não engoliu), cercado de guardas.
 func aparecer(id: String, area_i: int = -1, com_guardas: bool = true) -> void:
 	if not PESSOAS.has(id) or na_vila.has(id):
 		return

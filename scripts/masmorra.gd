@@ -1,4 +1,4 @@
-## Masmorras na névoa: em alguns dias abre uma Fenda numa chapada de fora, por tempo limitado.
+## Masmorras na névoa: em alguns dias abre uma Fenda numa região de fora, por tempo limitado.
 ## Lá dentro, uma caverna curta com servos e o Guardião da Fenda; derrotados todos, aparece um baú raro.
 ## Ao fim do tempo (ou ao anoitecer) a Fenda fecha e quem estiver dentro é cuspido para fora.
 ## Quem decide é o anfitrião (ou o jogo solo); o convidado recebe o estado na fotografia lenta.
@@ -8,7 +8,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 
-## A caverna fica bem abaixo do mar de névoa, entre a vila e as chapadas do norte (ninguém chega andando).
+## A caverna fica bem abaixo do mar de névoa, entre a vila e as regiões do norte (ninguém chega andando).
 const CENTRO := Vector3(0, -150, -70)
 const RAIO := 16.0
 ## Segundos que a Fenda fica aberta.

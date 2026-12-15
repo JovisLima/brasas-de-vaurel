@@ -1,4 +1,4 @@
-## Pesca e culinária: na beira das chapadas há pontos de pesca sobre o mar de névoa.
+## Pesca e culinária: na beira dos lagos há pontos de pesca.
 ## Pescar (E): espere a boia afundar e aperte E de novo na hora certa. Os peixes vão para o estoque.
 ## Na Fogueira da Vila, peixe vira banquete: todo o grupo ganha um bônus por um tempo.
 ## A pesca roda no computador de quem pesca (o convidado avisa o anfitrião do que pegou);
@@ -59,36 +59,28 @@ func _ready() -> void:
 	linha.visible = false
 
 
-## Um ponto de pesca na beira da vila (ao sul, fora da muralha) e um em cada chapada de fora.
+## Um ponto de pesca no lago da vila (ao sul, fora da muralha) e um no lago de cada região de fora.
 func _montar_pontos() -> void:
-	_ponto_em(Vector3(0, 0, 1), Vector3.ZERO, float(main.PLATEAU_RADIUS))
-	for i in main.AREAS.size():
-		var r: Dictionary = main.regioes[i]
-		var centro: Vector3 = r["centro"]
-		var melhor := Vector3.ZERO
-		var folga := -1.0
-		for k in 12:
-			var a := TAU * k / 12.0
-			var d := Vector3(cos(a), 0, sin(a))
-			var borda: Vector3 = centro + d * float(main.OUTER_RADIUS)
-			var perto := INF
-			for pt in main.pontas:
-				perto = minf(perto, Util.flat_dist(pt, borda))
-			if perto > folga:
-				folga = perto
-				melhor = d
-		_ponto_em(melhor, centro, float(main.OUTER_RADIUS))
+	for i in mini(main.lagos.size(), main.AREAS.size() + 1):
+		var lago: Array = main.lagos[i]
+		var c: Vector3 = lago[0]
+		# o trapiche fica no lado do lago que dá para o centro da região (ou da vila)
+		var alvo: Vector3 = Vector3.ZERO if i == 0 else main.regioes[i - 1]["centro"]
+		var para_fora := (alvo - c)
+		para_fora.y = 0.0
+		_ponto_em(-para_fora.normalized(), c, float(lago[1]))
 
 
+## Trapiche na margem, de frente para a água (dir aponta da margem para o meio do lago).
 func _ponto_em(dir: Vector3, centro: Vector3, raio: float) -> void:
 	var n := Ponto.new()
 	main.add_child(n)
-	n.global_position = centro + dir * (raio - 1.6)
+	n.global_position = centro - dir * (raio + 1.0)
 	n.rotation.y = Util.yaw_for(dir)
 	n.set_meta("dir", dir)
-	# um trapiche curto de tábuas sobre a beira
+	# um trapiche curto de tábuas sobre a água
 	for j in 4:
-		Util.mesh(n, Util.box(Vector3(1.4, 0.12, 0.45)), Color(0.55, 0.4, 0.26), Vector3(0, 0.06, -0.5 - j * 0.5))
+		Util.mesh(n, Util.box(Vector3(1.4, 0.12, 0.45)), Color(0.55, 0.4, 0.26), Vector3(0, 0.1, -0.5 - j * 0.5))
 	Modelos.add(n, "sobrevivencia/bucket", 1.2, Vector3(0.9, 0, 0.2))
 	Modelos.add(n, "sobrevivencia/fish", 1.0, Vector3(-0.8, 0.05, 0.3), 0.8)
 	Util.sign_label(n, "Ponto de Pesca  (E)", Vector3(0, 1.8, 0)).modulate = Color(0.7, 0.9, 1.0)
@@ -131,7 +123,7 @@ func comecar(n: Node3D) -> void:
 	var dir: Vector3 = n.get_meta("dir")
 	main.player.facing = dir
 	main.player.visual.rotation.y = Util.yaw_for(dir)
-	boia.global_position = n.global_position + dir * 4.0 + Vector3(0, -0.4, 0)
+	boia.global_position = n.global_position + dir * 4.0 + Vector3(0, 0.08, 0)
 	boia.visible = true
 	linha.visible = true
 	Fx.play("golpe", -6.0)
@@ -177,15 +169,15 @@ func _process(delta: float) -> void:
 	linha.global_transform = Transform3D(Basis(lado, vara, lado.cross(eixo)), meio)
 	_t -= delta
 	if estado == "esperando":
-		boia.position.y = -0.4 + sin(Time.get_ticks_msec() / 300.0) * 0.04
+		boia.position.y = 0.08 + sin(Time.get_ticks_msec() / 300.0) * 0.04
 		if _t <= 0.0:
 			estado = "fisgou"
 			_t = JANELA
-			boia.position.y = -0.7
+			boia.position.y = -0.04
 			Fx.burst(boia.global_position, Color(0.85, 0.95, 1.0), 10, 2.5, 0.07)
 			Fx.play("bau", -4.0)
 	elif estado == "fisgou":
-		boia.position.y = -0.7 + sin(Time.get_ticks_msec() / 40.0) * 0.08
+		boia.position.y = -0.04 + sin(Time.get_ticks_msec() / 40.0) * 0.08
 		if _t <= 0.0:
 			main.hud.toast("O peixe escapou...")
 			parar()
@@ -205,7 +197,7 @@ func abrir_cozinha(who) -> void:
 	var ops: Array = []
 	for id in RECEITAS:
 		var r: Dictionary = RECEITAS[id]
-		ops.append(main._opt("%s (%s): %s por %d s" % [r["nome"], Game.cost_str(r["custo"]), r["desc"], int(r["tempo"])], Game.can_pay(r["custo"]), cozinhar.bind(id), Color(1.0, 0.85, 0.6)))
+		ops.append(main._opt("%s (%s): %s por %d s" % [r["nome"], Game.cost_str(r["custo"]), r["desc"], int(r["tempo"])], Game.can_pay(r["custo"]), cozinhar.bind(id), Color(1.0, 0.85, 0.6), "peixe"))
 	ops.append(main._opt("Fechar", true, Callable()))
 	var txt := "Peixe da névoa vira banquete. A refeição vale para todo o grupo, e uma nova substitui a anterior.\nNo estoque: %d Sardela-da-Névoa, %d Enguia-Brasa." % [int(Game.stock.get("peixe", 0)), int(Game.stock.get("enguia", 0))]
 	main.menu.open("Fogueira da Vila", txt, ops)

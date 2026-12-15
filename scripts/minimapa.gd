@@ -1,12 +1,13 @@
-## Mapa pequeno no canto: chapadas, pontes, o Sino-Brasa, você e o colosso da noite.
+## Mapa pequeno no canto: biomas, trilhas, lagos, o Sino-Brasa, você e o colosso da noite.
 extends Control
 
 const TAMANHO := 200.0
 ## Metros do mundo que cabem do centro até a borda do mapa.
-const ALCANCE := 235.0
+const ALCANCE := 270.0
 
 var main
 var tempo := 0.0
+var _fundo: ImageTexture
 
 
 func _ready() -> void:
@@ -33,18 +34,21 @@ func _draw() -> void:
 	var esc := TAMANHO / 2.0 / ALCANCE
 	var c := Vector2(TAMANHO, TAMANHO) / 2.0
 	draw_circle(c, TAMANHO / 2.0, Color(0.1, 0.1, 0.14, 0.55))
+	if _fundo == null:
+		_fundo = _pintar_fundo()
+	draw_texture_rect(_fundo, Rect2(Vector2.ZERO, Vector2(TAMANHO, TAMANHO)), false)
 	for pt in main.pontes:
-		draw_line(_p(pt[0]), _p(pt[1]), Color(0.75, 0.6, 0.4, 0.9), 2.0)
-	for pl in main.plateaus:
-		var cor := Color(0.45, 0.6, 0.4, 0.85)
-		if main.ninho_atual >= 0 and pl["nome"] == main.NINHOS[main.ninho_atual]["nome"] and is_instance_valid(main.colossus):
-			cor = Color(0.75, 0.35, 0.3, 0.9)
-		elif main.na_nevoa(pl["centro"]):
-			cor = Color(0.55, 0.56, 0.6, 0.6)
-		draw_circle(_p(pl["centro"]), float(pl["raio"]) * esc, cor)
+		draw_line(_p(pt[0]), _p(pt[1]), Color(0.85, 0.7, 0.45, 0.9), 2.0)
+	for l in main.lagos:
+		draw_circle(_p(l[0]), maxf(float(l[1]) * esc, 1.5), Color(0.3, 0.55, 0.75, 0.95))
+	if main.ninho_atual >= 0 and is_instance_valid(main.colossus):
+		var ninho: Dictionary = main.regioes[main.AREAS.size() + main.ninho_atual]
+		draw_arc(_p(ninho["centro"]), 9.0, 0.0, TAU, 24, Color(1.0, 0.35, 0.3, 0.9), 2.0)
 	# Névoa que Sobe: o que fica além do círculo foi engolido
-	if main.raio_nevoa < main.NEVOA_INICIO:
-		draw_arc(_p(Vector3.ZERO), main.raio_nevoa * esc, 0.0, TAU, 64, Color(0.85, 0.88, 0.95, 0.9), 2.0)
+	if main.raio_nevoa < main.MAPA_RAIO:
+		var meio: float = (main.raio_nevoa + main.MAPA_RAIO) / 2.0
+		draw_arc(_p(Vector3.ZERO), meio * esc, 0.0, TAU, 64, Color(0.82, 0.84, 0.9, 0.7), (main.MAPA_RAIO - main.raio_nevoa) * esc)
+		draw_arc(_p(Vector3.ZERO), main.raio_nevoa * esc, 0.0, TAU, 64, Color(0.9, 0.92, 1.0, 0.95), 2.0)
 	draw_circle(_p(Vector3.ZERO), 3.5, Color(1.0, 0.8, 0.3))
 	if is_instance_valid(main.colossus):
 		var b: Vector2 = _p(main.colossus.global_position)
@@ -84,3 +88,20 @@ func _draw() -> void:
 	var fwd := Vector2(f.x, f.z).normalized()
 	var lado := Vector2(-fwd.y, fwd.x)
 	draw_colored_polygon(PackedVector2Array([pp + fwd * 7.0, pp - fwd * 4.0 + lado * 4.0, pp - fwd * 4.0 - lado * 4.0]), Color(1, 1, 1))
+
+
+## Cores dos biomas, pintadas uma vez numa imagem pequena.
+func _pintar_fundo() -> ImageTexture:
+	var lado := 96
+	var img := Image.create(lado, lado, false, Image.FORMAT_RGBA8)
+	for y in lado:
+		for x in lado:
+			var w := (Vector2(x, y) + Vector2(0.5, 0.5)) / lado * 2.0 - Vector2.ONE
+			var pos := Vector3(w.x, 0, w.y) * ALCANCE
+			if pos.length() > main.MAPA_RAIO:
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
+				continue
+			var cor: Color = main.cor_do_chao(pos)
+			cor.a = 0.85
+			img.set_pixel(x, y, cor)
+	return ImageTexture.create_from_image(img)

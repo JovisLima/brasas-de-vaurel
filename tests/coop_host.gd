@@ -64,6 +64,14 @@ func _run() -> void:
 	check(await ate(func(): return c.oficio == "batedor", 20.0), "convidado escolhe o ofício pelo menu que o anfitrião abriu")
 	check(await ate(func(): return Util_dist(c.alvo_pos, c.spawn_point) > 1.5, 20.0), "posição do convidado chega ao anfitrião")
 	main.dar_ponto_talento()
+	# produtora do grupo: o convidado vê a Serraria e o estoque que ela rende
+	main.bell.level = 2
+	Game.add("madeira", 60)
+	Game.add("pedra", 8)
+	check(main.try_build("serraria", Vector3(-24, 0, -8), Vector3.FORWARD), "anfitrião ergue uma Serraria")
+	main._material_do_chefe("carapacu")
+	Game.add("madeira", 20)
+	Game.add("sal", 10)
 	check(c.talento_pontos == 1 and main.player.talento_pontos == 1, "ponto de talento para o anfitrião e o convidado")
 	await wait(0.5)
 	var brasa0 := int(Game.stock["brasa"])
@@ -93,6 +101,7 @@ func _run() -> void:
 	main.masmorra.abrir()
 	check(await ate(func(): return main.masmorra.dentro(c.alvo_pos), 30.0), "convidado desce na Fenda na Névoa")
 	check(c.talentos.get("batedor", ["", 0])[1] == 1 and c.talento_livres() == 0, "convidado aprende um talento no Altar")
+	check(c.traje == "traje_geada" and c.trajes == ["traje_geada"], "convidado forja o Traje de Geada com o Ivo")
 	check(main.resgates.tem("bia") and Array(Save.account.get("resgatados", [])).has("bia"), "convidado resgata a Bia, que fica na conta do anfitrião")
 	await wait(3.0)  # o convidado confere o Guardião antes do anoitecer fechar a Fenda
 	await _foto("coop_anfitriao")
