@@ -11,6 +11,13 @@ var hit_radius := 2.2
 var body_mesh: MeshInstance3D
 var base_color := Color(0.9, 0.48, 0.16)
 var glow: OmniLight3D
+var level := 1
+var pulse_cd := 0.0
+var level_label: Label3D
+
+const PULSE_INTERVAL := 3.0
+const PULSE_RADIUS := 7.0
+const PULSE_DAMAGE := 20.0
 
 
 func _ready() -> void:
@@ -36,6 +43,9 @@ func _ready() -> void:
 	glow.light_energy = 2.2
 	glow.position = Vector3(0, 3.0, 0)
 	add_child(glow)
+	level_label = Util.sign_label(self, "", Vector3(0, 5.6, 0))
+	Fx.embers(self, Vector3(0, 3.4, 0), 0.8, 16)
+	_refresh_label()
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:
@@ -51,3 +61,54 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 func heal(amount: float) -> void:
 	health = minf(max_health, health + amount)
 	glow.light_energy = 0.6 + 1.6 * health / max_health
+
+
+func _refresh_label() -> void:
+	var forged := "  ·  reforjado" if Game.fragments >= 4 else ""
+	level_label.text = "Sino-Brasa  nível %d%s  (E)" % [level, forged]
+
+
+## Com os 4 fragmentos o sino é reforjado: mais vida e uma luz mais forte.
+func reforge() -> void:
+	max_health += 400.0
+	health = max_health
+	glow.light_energy = 3.2
+	glow.omni_range = 18.0
+	_refresh_label()
+
+
+## Sobe o sino de nível, se houver material. Retorna true se deu certo.
+func upgrade() -> bool:
+	if level >= Game.BELL_LEVELS.size():
+		return false
+	var next: Dictionary = Game.BELL_LEVELS[level]
+	if not Game.pay_cost(next["custo"]):
+		return false
+	level += 1
+	max_health = float(next["vida"])
+	health = max_health
+	glow.light_energy = 2.2
+	_refresh_label()
+	var tw := create_tween()
+	tw.tween_property(body_mesh, "scale", Vector3(1.25, 1.25, 1.25), 0.15)
+	tw.tween_property(body_mesh, "scale", Vector3.ONE, 0.25)
+	return true
+
+
+func _physics_process(delta: float) -> void:
+	if level < 3 or health <= 0.0:
+		return
+	pulse_cd -= delta
+	if pulse_cd > 0.0:
+		return
+	var targets: Array = []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if Util.flat_dist(e.global_position, global_position) < PULSE_RADIUS:
+			targets.append(e)
+	if targets.is_empty():
+		return
+	pulse_cd = PULSE_INTERVAL
+	Util.ring(get_parent(), global_position, Color(1.0, 0.55, 0.2), PULSE_RADIUS)
+	for e in targets:
+		e.burn(2.0)
+		e.take_hit(PULSE_DAMAGE, null)

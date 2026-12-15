@@ -11,7 +11,181 @@ Jogo de sobrevivência coop (1 a 6 jogadores) sobre chapadas num mar de névoa. 
 - **Dia e noite:** dia de 75 s, noite de 55 s, ondas maiores a cada noite. Perto do sino, de dia, você se cura.
 - **Primeiro colosso:** na noite 3 surge o **Carapaçu**. Derrube-o para vencer o protótipo. Se o sino apagar, você perde.
 
-Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas simples geradas por código.
+## Protótipo 0.2: crafting e ofícios
+
+- **Ofícios:** ao começar você escolhe entre **Fundidor** (mais 25% de vida; Q solta uma onda de choque que fere e atordoa) e **Armadilheiro** (torres pela metade do custo; G monta armadilhas de espinhos; Q põe uma armadilha grátis). Dá para trocar no **Altar dos Ofícios**.
+- **Forja:** troque material por armas (Machado de Pedra, Martelo-Brasa) e armaduras (Gibão de Casca, Couraça de Pedra). Armas melhores também coletam mais por golpe.
+- **Sino-Brasa:** gaste pedra e brasa para subir o sino até o nível 3. No nível 3 ele solta um pulso que fere Enfumados por perto.
+
+## Protótipo 0.3: mundo maior
+
+- **Quatro chapadas de fora**, ligadas à vila por pontes com corrimão: Bosque Alto (madeira), Pedreira Rachada (pedra), Salinas (sal-cristal) e Ruína do Sino Velho (brasa).
+- **Acampamentos:** cada chapada tem guardas que só perseguem quem chega perto e voltam para casa. Os que caem renascem ao amanhecer.
+- **Baús:** um em cada chapada. Abra com E; eles se enchem de novo a cada amanhecer.
+- **Sal-cristal:** terceiro material. Só quebra com ferramenta de pedra ou melhor. Faz a Lança de Sal-Cristal, o Manto de Sal e o nível 3 do sino.
+- **Novos Enfumados:** rastejante (rápido e fraco), cuspidor (cospe brasa de longe) e bruto (lento e resistente). As ondas misturam os tipos conforme as noites passam.
+- O dia agora dura 100 s.
+
+## Protótipo 0.4: sensação de jogo
+
+- **Sons gerados por código** (`scripts/fx.gd`): golpe, impacto, madeira, pedra, sal, morte, dano, estrondo do colosso, forja, baú, sino ao amanhecer e trompa da noite.
+- **Partículas:** lascas ao coletar, faíscas ao acertar, fumaça e brasas quando um Enfumado cai, brasas subindo do sino e da forja.
+- **Tremor de câmera** em golpes, dano, habilidade e na pancada do Carapaçu.
+- **Textos flutuantes** com o material ou a brasa ganha. O personagem balança ao andar.
+
+## Protótipo 0.5: menus e controle
+
+- **Menu principal** (Novo jogo, Opções, Sair) com a vila ao fundo.
+- **Pausa** com Esc ou Start: continuar, opções, reiniciar, voltar ao menu principal, sair.
+- **Opções** salvas em disco: volume, tela cheia e tremor de câmera.
+- **Controle de videogame:** analógico esquerdo move, A ataca, X usa forja/altar/sino/baú, Y habilidade, RB muro, LB torre, B armadilha, Start pausa.
+
+## Protótipo 0.6: os seis ofícios do roteiro
+
+| Ofício | Passiva | Habilidade (Q) |
+| --- | --- | --- |
+| Fundidor | +25% de vida | Onda de choque que fere e atordoa |
+| Batedor | Anda 15% mais rápido | Funda no Enfumado à frente; marca o alvo (+50% de dano) |
+| Curandeira-de-Sal | Recupera vida devagar | Círculo de sal que cura e empurra Enfumados |
+| Armadilheiro | Torres pela metade, armadilhas (G) | Armadilha grátis |
+| Andarilho | Anda 20% mais rápido | Corre sobre a névoa por 3 s |
+| Sineiro | — | Sino de mão: +40% de dano para você e torres por perto |
+
+## Protótipo 0.7: temporada completa
+
+Uma temporada tem 20 noites (cerca de 50 minutos). Cada colosso sobe numa noite fixa, a noite só acaba quando ele cai, e cada um tem um ponto fraco, como no roteiro:
+
+| Noite | Colosso | Como vencer | Recompensa |
+| --- | --- | --- | --- |
+| 4 | Carapaçu | Quebrar a concha (absorve 75% do dano) para expor a carne | Fragmento + Armadura de Carapaça |
+| 8 | Mãe-Lodo | Usar fogo (torres, pulso do sino, Martelo-Brasa) para ela não se dividir; evitar a lama | Fragmento + resina (torres +50%) |
+| 12 | O Tecelão de Cinza | Cortar os 3 fios-âncora na borda antes de atacar | Fragmento + gancho (avanço com Shift) |
+| 16 | Arauto de Ferrugem | O sino dele inverte os controles; afinar no Sino-Brasa (E) o deixa vulnerável | Último fragmento: o sino é reforjado |
+| 20 | O Silêncio | Apaga as luzes e o som; tocar o sino reforjado 4 vezes (E) para poder feri-lo | Fim da temporada |
+
+A névoa também sobe um pouco a cada noite.
+
+## Protótipo 0.8: salvamento e Memórias
+
+- **Salvamento automático a cada amanhecer** (`user://temporada.json`): dia, estoque, fragmentos, recompensas, sino, ofício, equipamento e construções. No menu principal aparece "Continuar temporada".
+- **Memórias** (`user://conta.json`): ao fim de cada temporada, ganha ou perdida, você leva Memórias (noites sobrevividas + 5 por colosso + 20 pela vitória).
+- **O que as Memórias liberam** (nunca poder bruto): Curandeira-de-Sal (10), cor Cobre (15), Andarilho (25), Névoa Densa (30), Sineiro (40), cor Cinza de Sino (50), Sino Frágil (60). Fundidor, Batedor e Armadilheiro começam liberados.
+- **Modificadores** dão +50% de Memórias cada: Névoa Densa (+50% Enfumados) e Sino Frágil (sino com metade da vida).
+- **Modo de teste** nas Opções libera tudo, para testar sem jogar várias temporadas.
+
+## Protótipo 0.9: história
+
+- **Mestra Ilda Ferroa**, a guardiã do sino, fica na vila. Ela apresenta a temporada e, a cada fragmento do sino recuperado, conta um pedaço do que aconteceu com Vaurel.
+- **Caravana do Sal** (Tobias, o mercador de pernas de pau): aparece perto da ponte do Bosque nos dias pares. Faz trocas de material e oferece um contrato por visita.
+- **A Voz do Poço**, nas ruínas do Sino Velho: fala por enigmas sobre o próximo colosso e dá uma bênção por dia (+25% de dano até o amanhecer).
+- **Ordem do Pavio Apagado**: a partir da noite 6 surgem os Pavios, que ignoram a vila e vão direto apagar as torres por 15 segundos. As torres não os enxergam; quem tem que pará-los é você.
+
+## Protótipo 0.10: modelos 3D
+
+- **Modelos 3D de verdade** no lugar das formas simples. Eles vêm dos pacotes gratuitos da [Kenney](https://kenney.nl): Survival Kit, Nature Kit, Castle Kit e Animated Characters Protagonists, todos com licença CC0, que permite uso comercial sem dar crédito.
+- **Personagens animados**: o jogador, a Mestra Ilda e o Tobias têm animações de parado, correr, atacar e cair.
+- **Árvores e rochas variadas**: cada uma sorteia entre vários modelos.
+- **Construções**: o muro virou uma paliçada de troncos e a torre-brasa virou uma torre de pedra. A forja ganhou bigorna, bancada e lenha; os baús viraram arcas.
+- **Cenário**: tendas e fogueiras na vila, capim, flores e cogumelos nas chapadas, pedras na borda, colunas nas ruínas e árvores nas chapadas distantes.
+- Os modelos ficam em `assets/modelos/`, com a licença de cada pacote junto. 
+
+## Protótipo 0.11: monstros e colossos
+
+- **Inimigos com modelos animados**: os monstros vêm do Quaternius (Cute Animated Monsters e Animated Monster Pack), com licença CC0.
+  - Enfumado é um fantasma.
+  - Rastejante é um caranguejo.
+  - Cuspidor é um ciclope.
+  - Bruto é um yeti.
+  - Pavio é uma caveira.
+  - Lodinho é uma gosma.
+  - Todos ganham um tom acinzentado de névoa.
+- **Colossos**:
+  - O Carapaçu é um caranguejo gigante, com a torre em ruínas como concha.
+  - A Mãe-Lodo é uma gosma de lama.
+  - O Tecelão de Cinza é uma criatura de tentáculos.
+  - O Arauto de Ferrugem é um demônio que carrega o sino desafinado.
+  - O Silêncio é um dragão escuro envolto em sombra.
+- **Animações**: os monstros andam, ficam parados e atacam.
+- `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
+
+## Protótipo 0.16: música
+
+- Trilha que muda sozinha, com transição suave: **vila** no menu e na preparação, **dia**, **noite** e um **tema para cada colosso** enquanto ele está vivo.
+- O Silêncio abafa a própria música enquanto está vivo.
+- Nova opção **Música** (volume separado dos efeitos) em Opções.
+- Todas as faixas são CC0 do OpenGameArt. A lista com autores fica em `assets/musica/CREDITOS.md`.
+
+## Protótipo 0.15: coop online (até 6 jogadores)
+
+- **Hospedar**: no menu inicial, escolha **Hospedar partida coop**. O jogo mostra os IPs da sua máquina para passar aos amigos.
+- **Entrar**: escolha **Entrar numa partida coop** e digite o IP do anfitrião. O último IP fica salvo.
+- O anfitrião roda o mundo inteiro: Enfumados, colossos, dia e noite, construções e o estoque, que é compartilhado. Cada convidado anda com o próprio personagem, escolhe o próprio ofício no Altar, compra nas lojas, constrói e luta. As ações dele são feitas pelo anfitrião.
+- Os convidados aparecem com nome e aparência própria, e como pontos no minimapa.
+- Conexão direta pela porta **24680 (UDP)**:
+  - Na mesma rede (LAN), basta usar o IP local do anfitrião.
+  - Pela internet, o anfitrião precisa abrir a porta 24680 UDP no roteador (redirecionamento de porta), ou todos podem usar um programa grátis de LAN virtual e entrar pelo IP dessa rede.
+- Se o anfitrião sair, os convidados voltam ao menu inicial.
+- Teste automático do coop: `tests/coop.sh <caminho-da-godot>` abre um anfitrião e um convidado e confere o mundo, menus, combate, compras, construção e a saída.
+
+## Protótipo 0.14: mapa grande e colossos que atravessam o mapa
+
+- **Mapa maior**: tem cerca de 440 m de ponta a ponta. A vila fica no centro, com quatro chapadas a 110 m (com 28 m de raio). Mais longe, a 195 m, ficam quatro **ninhos**:
+  - Garganta dos Ecos
+  - Campo de Cinzas
+  - Mirante do Vento
+  - Lagoa Seca
+- **Ninhos**: cada um se liga por ponte a uma das chapadas de dentro e tem recursos, acampamento com guardas mais fortes e um baú melhor.
+- **Pontes**: ficaram mais largas (5 m).
+- **Dia**: dura 150 s, para dar tempo de explorar.
+- **Colossos**: sobem da névoa num ninho sorteado e caminham ponte por ponte até o portão e o Sino-Brasa. Assim dá para ir ao encontro deles e lutar antes que cheguem.
+  - O aviso da noite diz em que ninho o colosso subiu e em que direção.
+  - Um facho vermelho mostra de longe onde ele está.
+  - O HUD mostra a distância e o rumo até ele.
+  - Ele para de andar para lutar com quem chegar perto (14 m). Se cair na névoa, sobe de novo no caminho.
+  - Os fios-âncora do Tecelão ficam em volta do ninho dele.
+- **Mapinha no canto**: mostra as chapadas, as pontes, o Sino-Brasa, você e o colosso.
+- **Colisão**:
+  - Os Enfumados ficam numa camada própria, e os colossos passam por eles e por cima do corrimão.
+  - Os jogadores, os vigias e os Enfumados continuam presos pelo corrimão.
+
+## Protótipo 0.13: equipamento visível, armas raras e lendárias, NPCs aprimoráveis
+
+- **Equipamento visível**: a arma fica presa na mão do personagem e acompanha as animações. Cada armadura tem peças próprias presas ao corpo: gibão com gola de pelego, couraça com ombreiras, manto com capa e capuz, carapaça com casco nas costas e elmo com chifres, e a Couraça Brasa-Viva com veios de brasa.
+- **Armas raras** (Ivo, forja nível 2):
+  - Machado Racha-Névoa: 25% de chance de atordoar.
+  - Lança Maré-de-Sal: cada golpe solta uma onda que fere tudo numa linha.
+- **Armas lendárias**:
+  - Lâmina do Primeiro Sino (Ivo, forja nível 3): 20% de golpe crítico.
+  - Cada colosso deixa cair uma, que gira num facho de luz até alguém pegar (E):
+    - Tenaz do Carapaçu: marca o alvo.
+    - Malho de Lodo Seco: respingo em área.
+    - Fuso de Cinza: rouba vida.
+    - Badalo do Arauto: a cada 5 golpes, uma badalada atordoa em volta.
+- **Arsenal**: armas que você já teve ficam com o Ivo e voltam de graça. A loja mostra a raridade com cor e estrela, e a habilidade embaixo do nome.
+- **Oficinas**: Ivo (forja) e Nena (curtume) sobem até o nível 3 e liberam itens melhores; a forja ganha chaminé, esmeril e braseiro, e o curtume ganha varal e tear. Nena faz a Couraça Brasa-Viva (rara), que queima quem bate de perto.
+- **Treino dos vigias**: fale com qualquer vigia (E). Recrutas → Veteranos (elmo, ombreiras, escudo de ferro) → Guarda do Sino (lança de brasa, capa vermelha). Cada nível dá mais vida e dano.
+- O salvamento guarda o nível das oficinas e o treino dos vigias.
+- `tests/vitrine.tscn` tira fotos de perto de todas as armas, armaduras, vigias e da loja.
+
+## Protótipo 0.12: preparação, lojas, vigias e muralha
+
+- **Preparação (hub)**: antes do Dia 1 o tempo fica parado na vila.
+  - **Baú da Partida**: escolha até 2 itens para levar, como lenha, pedras, brasas, Machado de Pedra ou Gibão de Casca. Com 30 Memórias o baú abre um terceiro espaço, e algumas opções só aparecem com Memórias.
+  - **Espelho d'Água**: personaliza o personagem em duas abas. Em Aparência há 5 visuais; em Tom da roupa há 5 tons grátis, mais Cobre e Cinza de Sino vindos das Memórias. A escolha fica salva para as próximas temporadas.
+  - Para começar a temporada, toque o Sino-Brasa (E).
+- **Lojas com NPCs**:
+  - **Ivo Malho**, o ferreiro da forja, vende armas.
+  - **Nena Couraça**, a curtidora, vende armaduras.
+  - O pagamento é em madeira, pedra, sal e brasa.
+- **Muralha da vila**: um anel de paliçada já pronto, com um portão onde chega cada ponte.
+  - Perto da muralha, E abre o menu dela.
+  - Ela pode ser reforçada para Muralha de pedra (nível 2) e Muralha de pedra-brasa (nível 3).
+  - Também pode ser consertada, o que reergue os trechos que caíram.
+  - Os Enfumados derrubam trechos para passar.
+- **Bases de torre**: duas ao lado de cada portão. E constrói a torre-brasa ali.
+- **Vigias**: Dora, Bento, Lia e Caio guardam os portões e atacam os Enfumados que chegam perto. Se caírem, levantam no amanhecer.
+
+Ainda não tem: coop online e música.
 
 ## Controles
 
@@ -19,8 +193,12 @@ Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas si
 | --- | --- |
 | Mover | WASD ou setas |
 | Atacar e coletar | Espaço, J ou clique |
-| Muro | B ou 1 |
-| Torre-brasa | T ou 2 |
+| Habilidade do ofício | Q |
+| Usar forja, altar ou sino | E (perto deles) |
+| Muro | B |
+| Torre-brasa | T |
+| Armadilha (Armadilheiro) | G |
+| Pausa | Esc |
 | Reiniciar | R |
 
 ## Como rodar
@@ -33,5 +211,16 @@ Ainda não tem: coop online, salvamento, arte final. Tudo é feito com formas si
 
 - `scenes/main.tscn` cena principal (só aponta para o script).
 - `scripts/main.gd` mundo, ciclo de dia e noite, ondas, construção.
-- `scripts/player.gd`, `enemy.gd`, `bell.gd`, `structure.gd`, `resource_node.gd`, `hud.gd`.
-- `scripts/game.gd` autoload com controles e estoque da vila.
+- `scripts/player.gd`, `enemy.gd`, `bell.gd`, `structure.gd`, `resource_node.gd`, `station.gd`, `menu.gd`, `hud.gd`.
+- `scripts/game.gd` autoload com controles, estoque e as tabelas de ofícios, receitas e níveis do sino. Para balancear o jogo, mexa nos números de lá.
+
+## Gerar o jogo (Windows e Linux)
+
+1. Na Godot, abra **Editor > Gerenciar modelos de exportação** e baixe os modelos da versão 4.6.3 (uma vez só).
+2. Abra **Projeto > Exportar**, escolha **Windows** ou **Linux** e clique em **Exportar projeto**. O arquivo sai em `builds/`.
+
+## Teste automático
+
+`godot --headless --path . res://tests/smoke_test.tscn` roda o jogo sem tela, passa por ofícios, forja, construção, noites e o colosso, e imprime `SMOKE OK` se tudo funcionou. Ele também roda sozinho no GitHub a cada PR (`.github/workflows/testes.yml`).
+
+`godot --path . res://tests/screenshot.tscn -- <pasta>` tira fotos da vila, da forja, das Salinas e da noite.

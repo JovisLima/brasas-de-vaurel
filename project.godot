@@ -12,6 +12,10 @@ config/features=PackedStringArray("4.6", "Forward Plus")
 [autoload]
 
 Game="*res://scripts/game.gd"
+Fx="*res://scripts/fx.gd"
+Save="*res://scripts/save.gd"
+Rede="*res://scripts/rede.gd"
+Musica="*res://scripts/musica.gd"
 
 [display]
 

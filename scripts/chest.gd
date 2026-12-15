@@ -1,0 +1,62 @@
+## Baú perdido nas chapadas. Abre com E e dá materiais; volta a se encher a cada amanhecer.
+extends StaticBody3D
+
+const Util = preload("res://scripts/util.gd")
+const Modelos = preload("res://scripts/modelos.gd")
+
+## Faixas de loot [mínimo, máximo] por material.
+var loot := {"madeira": Vector2i(4, 10), "pedra": Vector2i(3, 8), "brasa": Vector2i(2, 5)}
+var hit_radius := 0.8
+var opened := false
+var lid: Node3D
+var glow: OmniLight3D
+
+
+func _ready() -> void:
+	add_to_group("chests")
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.2, 0.8, 0.8)
+	Util.collider(self, shape, Vector3(0, 0.4, 0))
+	# o baú do pacote é um modelo só; a "tampa" é o próprio baú dando um pulo ao abrir
+	lid = Modelos.add(self, "sobrevivencia/chest", 4.0)
+	glow = OmniLight3D.new()
+	glow.light_color = Color(1.0, 0.8, 0.4)
+	glow.omni_range = 3.0
+	glow.light_energy = 0.8
+	glow.position = Vector3(0, 1.0, 0)
+	add_child(glow)
+
+
+## Abre e devolve o texto do que foi encontrado (vazio se já estava aberto).
+func open_chest() -> String:
+	if opened:
+		return ""
+	opened = true
+	glow.visible = false
+	var t := create_tween()
+	t.tween_property(lid, "position:y", 0.4, 0.12)
+	t.tween_property(lid, "position:y", 0.0, 0.15)
+	Modelos.tingir(lid, Color(0.6, 0.6, 0.6))
+	var parts: PackedStringArray = []
+	for k in loot:
+		var r: Vector2i = loot[k]
+		var n := randi_range(r.x, r.y)
+		if n > 0:
+			Game.add(k, n)
+			parts.append("%d %s" % [n, k])
+	return ", ".join(parts)
+
+
+func refill() -> void:
+	opened = false
+	glow.visible = true
+	Modelos.tingir(lid, Color.WHITE)
+
+
+## Coop (convidado): o anfitrião diz se o baú está aberto.
+func set_aberto(aberto: bool) -> void:
+	if aberto == opened:
+		return
+	opened = aberto
+	glow.visible = not aberto
+	Modelos.tingir(lid, Color(0.6, 0.6, 0.6) if aberto else Color.WHITE)

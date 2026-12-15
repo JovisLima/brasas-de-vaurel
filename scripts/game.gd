@@ -1,14 +1,181 @@
-## Autoload "Game": controles e estoque da vila.
+## Autoload "Game": controles, estoque da vila e tabelas de dados (ofícios, receitas, melhorias).
 extends Node
 
 signal stock_changed
 
-const START_STOCK := {"madeira": 8, "pedra": 0, "brasa": 0}
+const START_STOCK := {"madeira": 8, "pedra": 0, "sal": 0, "brasa": 0}
 
+## Força mínima de coleta para cada material (sal-cristal pede ferramenta de pedra).
+const MIN_GATHER := {"madeira": 1, "pedra": 1, "sal": 3}
+
+## Construções colocadas no mundo.
 const COSTS := {
 	"muro": {"madeira": 4},
 	"torre": {"pedra": 6, "brasa": 2},
+	"armadilha": {"madeira": 3, "pedra": 2},
 }
+
+## Ofícios (classes). "vida" multiplica a vida máxima; "recarga" é o tempo da habilidade Q.
+const OFICIOS := {
+	"fundidor": {
+		"nome": "Fundidor",
+		"papel": "Linha de frente",
+		"desc": "Mais 25% de vida. Q: onda de choque que fere e atordoa Enfumados por perto.",
+		"vida": 1.25,
+		"vel": 1.0,
+		"recarga": 8.0,
+		"cor": Color(0.75, 0.35, 0.2),
+	},
+	"batedor": {
+		"nome": "Batedor",
+		"papel": "Ataque à distância",
+		"desc": "Anda 15% mais rápido. Q: funda que acerta o Enfumado mais perto na sua frente e o marca (leva +50% de dano).",
+		"vida": 0.9,
+		"vel": 1.15,
+		"recarga": 4.0,
+		"cor": Color(0.85, 0.75, 0.3),
+	},
+	"curandeira": {
+		"nome": "Curandeira-de-Sal",
+		"papel": "Suporte",
+		"desc": "Recupera vida devagar. Q: círculo de sal que cura quem está dentro e fere e empurra Enfumados.",
+		"vida": 1.0,
+		"vel": 1.0,
+		"recarga": 14.0,
+		"cor": Color(0.9, 0.88, 0.95),
+	},
+	"andarilho": {
+		"nome": "Andarilho",
+		"papel": "Exploração",
+		"desc": "Anda 20% mais rápido. Q: corre sobre a névoa por 3 segundos, sem cair, mais rápido.",
+		"vida": 0.9,
+		"vel": 1.2,
+		"recarga": 10.0,
+		"cor": Color(0.4, 0.6, 0.85),
+	},
+	"sineiro": {
+		"nome": "Sineiro",
+		"papel": "Suporte ofensivo",
+		"desc": "Q: toca o sino de mão. Você e as torres por perto causam +40% de dano por 8 s, e Enfumados perto ficam tontos.",
+		"vida": 1.0,
+		"vel": 1.0,
+		"recarga": 16.0,
+		"cor": Color(0.95, 0.6, 0.2),
+	},
+	"armadilheiro": {
+		"nome": "Armadilheiro",
+		"papel": "Defesa da vila",
+		"desc": "Torres pela metade do custo e armadilhas de espinhos (G). Q: armadilha grátis na sua frente.",
+		"vida": 1.0,
+		"vel": 1.0,
+		"recarga": 12.0,
+		"cor": Color(0.3, 0.55, 0.3),
+	},
+}
+
+## Armas feitas na forja. "coleta" é quanto material cada golpe tira de árvores e rochas.
+const WEAPONS := {
+	"machado_madeira": {"nome": "Machado de Madeira", "dano": 20.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {}, "cor": Color(0.6, 0.45, 0.3), "tamanho": 1.0},
+	"machado_pedra": {"nome": "Machado de Pedra", "dano": 32.0, "alcance": 2.4, "recarga": 0.4, "coleta": 3, "custo": {"madeira": 8, "pedra": 6}, "cor": Color(0.62, 0.63, 0.67), "tamanho": 1.15},
+	"martelo_pedra": {"nome": "Martelo-Brasa", "dano": 48.0, "alcance": 2.9, "recarga": 0.6, "coleta": 3, "custo": {"madeira": 6, "pedra": 10, "brasa": 3}, "cor": Color(1.0, 0.5, 0.18), "tamanho": 1.5},
+	"lanca_sal": {"nome": "Lança de Sal-Cristal", "dano": 42.0, "alcance": 3.6, "recarga": 0.35, "coleta": 4, "custo": {"madeira": 8, "sal": 8, "brasa": 4}, "cor": Color(0.95, 0.8, 0.88), "tamanho": 1.4},
+	# raras: Ivo faz quando a forja dele chega ao nível 2
+	"racha_nevoa": {"nome": "Machado Racha-Névoa", "dano": 46.0, "alcance": 2.6, "recarga": 0.4, "coleta": 4, "custo": {"madeira": 10, "pedra": 12, "sal": 6, "brasa": 8}, "cor": Color(0.55, 0.8, 1.0), "tamanho": 1.3,
+		"raridade": "raro", "oficina": 2, "habilidade": "Racha-Névoa: 25% de chance de atordoar quem leva o golpe."},
+	"lanca_mare": {"nome": "Lança Maré-de-Sal", "dano": 44.0, "alcance": 3.8, "recarga": 0.4, "coleta": 4, "custo": {"madeira": 10, "sal": 12, "brasa": 8}, "cor": Color(0.45, 0.8, 1.0), "tamanho": 1.5,
+		"raridade": "raro", "oficina": 2, "habilidade": "Maré: cada golpe solta uma onda de sal que fere tudo numa linha à frente."},
+	# lendárias: uma Ivo faz no nível 3; as outras caem dos colossos
+	"lamina_sino": {"nome": "Lâmina do Primeiro Sino", "dano": 58.0, "alcance": 2.8, "recarga": 0.38, "coleta": 4, "custo": {"pedra": 16, "sal": 14, "brasa": 24}, "cor": Color(1.0, 0.55, 0.15), "tamanho": 1.4,
+		"raridade": "lendario", "oficina": 3, "habilidade": "Brasa do Sino: 20% de chance de golpe crítico com o dobro do dano."},
+	"tenaz_carapacu": {"nome": "Tenaz do Carapaçu", "dano": 50.0, "alcance": 2.7, "recarga": 0.45, "coleta": 4, "custo": {}, "cor": Color(0.35, 0.75, 0.68), "tamanho": 1.3,
+		"raridade": "lendario", "chefe": "carapacu", "habilidade": "Pinça: marca quem leva o golpe (+50% de dano de todos por 4 s)."},
+	"malho_lodo": {"nome": "Malho de Lodo Seco", "dano": 62.0, "alcance": 2.9, "recarga": 0.65, "coleta": 4, "custo": {}, "cor": Color(0.5, 0.36, 0.2), "tamanho": 1.6,
+		"raridade": "lendario", "chefe": "mae_lodo", "habilidade": "Respingo: o golpe espirra lodo em brasa e fere metade em volta do alvo."},
+	"fuso_cinza": {"nome": "Fuso de Cinza", "dano": 52.0, "alcance": 3.2, "recarga": 0.38, "coleta": 3, "custo": {}, "cor": Color(0.7, 0.45, 1.0), "tamanho": 1.4,
+		"raridade": "lendario", "chefe": "tecelao", "habilidade": "Fio da vida: recupera 15% do dano causado como vida."},
+	"badalo_arauto": {"nome": "Badalo do Arauto", "dano": 56.0, "alcance": 2.8, "recarga": 0.45, "coleta": 3, "custo": {}, "cor": Color(0.95, 0.7, 0.25), "tamanho": 1.4,
+		"raridade": "lendario", "chefe": "arauto", "habilidade": "Badalada: a cada 5 golpes, um toque atordoa e fere tudo em volta."},
+}
+const NOME_RARIDADE := {"comum": "", "raro": "Rara", "lendario": "Lendária"}
+
+## Armaduras. "vida" é a vida máxima base; "defesa" reduz o dano recebido.
+## "oficina": nível do curtume da Nena que a libera.
+const ARMORS := {
+	"nenhuma": {"nome": "Roupa de viagem", "vida": 100.0, "defesa": 0.0, "custo": {}},
+	"gibao_casca": {"nome": "Gibão de Casca", "vida": 140.0, "defesa": 0.0, "custo": {"madeira": 10}},
+	"couraca_pedra": {"nome": "Couraça de Pedra", "vida": 190.0, "defesa": 0.2, "custo": {"madeira": 6, "pedra": 14, "brasa": 4}},
+	"manto_sal": {"nome": "Manto de Sal", "vida": 230.0, "defesa": 0.3, "custo": {"pedra": 6, "sal": 12, "brasa": 6}, "oficina": 2},
+	"carapaca": {"nome": "Armadura de Carapaça", "vida": 280.0, "defesa": 0.4, "custo": {"pedra": 10, "sal": 8, "brasa": 12}, "requer": "carapaca"},
+	"couraca_brasa": {"nome": "Couraça Brasa-Viva", "vida": 260.0, "defesa": 0.35, "custo": {"pedra": 16, "sal": 6, "brasa": 16}, "oficina": 3,
+		"raridade": "raro", "habilidade": "Queima quem te acerta de perto (8 de dano por golpe)."},
+}
+
+## Oficinas dos NPCs: o ferreiro Ivo (armas) e a curtidora Nena (armaduras). Índice 0 = nível 1.
+const OFICINAS := {
+	"ivo": [
+		{"nome": "Bigorna de campanha", "custo": {}},
+		{"nome": "Forja de pedra", "custo": {"madeira": 12, "pedra": 14, "brasa": 6}, "desc": "Libera as armas raras."},
+		{"nome": "Forja de brasa viva", "custo": {"pedra": 18, "sal": 8, "brasa": 16}, "desc": "Libera a Lâmina do Primeiro Sino."},
+	],
+	"nena": [
+		{"nome": "Varal de couro", "custo": {}},
+		{"nome": "Curtume", "custo": {"madeira": 14, "pedra": 6, "sal": 3}, "desc": "Libera o Manto de Sal."},
+		{"nome": "Tear de sal e brasa", "custo": {"pedra": 12, "sal": 10, "brasa": 12}, "desc": "Libera a Couraça Brasa-Viva."},
+	],
+}
+
+## Treino dos vigias (todos juntos). Índice 0 = nível 1.
+const TREINO_VIGIAS := [
+	{"nome": "Recrutas", "vida": 140.0, "dano": 14.0, "custo": {}},
+	{"nome": "Veteranos", "vida": 220.0, "dano": 22.0, "custo": {"madeira": 10, "pedra": 10, "brasa": 6}, "desc": "Elmo, ombreiras e escudo de ferro."},
+	{"nome": "Guarda do Sino", "vida": 320.0, "dano": 32.0, "custo": {"pedra": 14, "sal": 6, "brasa": 12}, "desc": "Lança de brasa e capa vermelha; curam mais rápido no posto."},
+]
+
+## Itens do Baú da Partida (escolhidos na preparação, antes do Dia 1).
+## "memorias": quantas Memórias a conta precisa ter juntado para o item aparecer.
+const ITENS_INICIAIS := {
+	"lenha": {"nome": "Feixe de lenha", "desc": "+12 madeira", "estoque": {"madeira": 12}, "memorias": 0},
+	"pedras": {"nome": "Saco de pedras", "desc": "+10 pedra", "estoque": {"pedra": 10}, "memorias": 0},
+	"brasas": {"nome": "Brasas guardadas", "desc": "+6 brasa", "estoque": {"brasa": 6}, "memorias": 0},
+	"machado": {"nome": "Machado de Pedra", "desc": "começa com ele na mão", "arma": "machado_pedra", "memorias": 0},
+	"gibao": {"nome": "Gibão de Casca", "desc": "começa vestindo", "armadura": "gibao_casca", "memorias": 0},
+	"sal": {"nome": "Cristais de sal", "desc": "+5 sal-cristal", "estoque": {"sal": 5}, "memorias": 15},
+	"muralha": {"nome": "Pedras de cantaria", "desc": "a muralha já começa de pedra (nível 2)", "muralha": 2, "memorias": 35},
+}
+## Quantos itens dá para levar: 2, e 3 depois de 30 Memórias juntadas.
+const ITENS_MEMORIAS_3 := 30
+
+## Personalização (Espelho d'Água, na preparação). Ficam salvas na conta.
+const PELES := {
+	"adventurer": "Viajante",
+	"criminal-masculine": "Contrabandista",
+	"skater-feminine": "Mensageira",
+	"skater-masculine": "Mensageiro",
+	"cyborg-feminine": "Funileira",
+}
+## Tons de roupa grátis; Cobre e Cinza de Sino vêm das Memórias (ver save.gd).
+const TINTAS := {
+	"": {"nome": "Natural", "cor": Color(1, 1, 1)},
+	"musgo": {"nome": "Musgo", "cor": Color(0.55, 0.75, 0.5)},
+	"anil": {"nome": "Anil", "cor": Color(0.55, 0.65, 0.95)},
+	"vinho": {"nome": "Vinho", "cor": Color(0.85, 0.45, 0.5)},
+	"areia": {"nome": "Areia", "cor": Color(0.95, 0.85, 0.6)},
+}
+
+## Muralha da vila: custo para chegar a cada nível (índice 0 = nível 1, já pronto) e do conserto.
+const MURALHA := [
+	{"nome": "Paliçada", "custo": {}},
+	{"nome": "Muralha de pedra", "custo": {"madeira": 10, "pedra": 20}},
+	{"nome": "Muralha de pedra-brasa", "custo": {"pedra": 24, "sal": 6, "brasa": 12}},
+]
+const CONSERTO_MURALHA := {"madeira": 8}
+
+## Níveis do Sino-Brasa. O índice 0 é o nível 1 (inicial).
+const BELL_LEVELS := [
+	{"vida": 600.0, "custo": {}, "desc": ""},
+	{"vida": 900.0, "custo": {"pedra": 10, "brasa": 8}, "desc": "Vida 900 e o sino se recupera por completo."},
+	{"vida": 1300.0, "custo": {"pedra": 15, "sal": 8, "brasa": 15}, "desc": "Vida 1300 e um pulso de brasa fere Enfumados perto do sino."},
+]
 
 const ACTIONS := {
 	"move_up": [KEY_W, KEY_UP],
@@ -16,12 +183,37 @@ const ACTIONS := {
 	"move_left": [KEY_A, KEY_LEFT],
 	"move_right": [KEY_D, KEY_RIGHT],
 	"attack": [KEY_SPACE, KEY_J],
-	"build_wall": [KEY_B, KEY_1],
-	"build_tower": [KEY_T, KEY_2],
+	"interact": [KEY_E],
+	"skill": [KEY_Q],
+	"build_wall": [KEY_B],
+	"build_tower": [KEY_T],
+	"build_trap": [KEY_G],
+	"dash": [KEY_SHIFT],
 	"restart": [KEY_R],
 }
 
+## Controle de videogame: [ação, botão] e [ação, eixo, direção].
+const JOY_BUTTONS := [
+	["attack", JOY_BUTTON_A], ["interact", JOY_BUTTON_X], ["skill", JOY_BUTTON_Y],
+	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
+	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["dash", JOY_BUTTON_RIGHT_STICK],
+]
+const JOY_AXES := [
+	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
+	["move_up", JOY_AXIS_LEFT_Y, -1.0], ["move_down", JOY_AXIS_LEFT_Y, 1.0],
+]
+
+const CONFIG_PATH := "user://opcoes.cfg"
+
 var stock: Dictionary = START_STOCK.duplicate()
+## Fragmentos do Sino-Mãe recuperados dos colossos nesta temporada (4 reforjam o sino).
+var fragments := 0
+## Recompensas dos colossos: "carapaca" (armadura), "resina" (torres mais fortes), "gancho" (avanço com Shift).
+var unlocks := {}
+## Opções do jogador, salvas em disco.
+var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "tudo_liberado": false, "ultimo_ip": "127.0.0.1"}
+## Quando true, o próximo carregamento da cena pula o menu principal (usado ao reiniciar).
+var skip_title := false
 
 
 func _ready() -> void:
@@ -35,10 +227,59 @@ func _ready() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	InputMap.action_add_event("attack", click)
+	if not InputMap.has_action("pause"):
+		InputMap.add_action("pause")
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	InputMap.action_add_event("pause", esc)
+	for row in JOY_BUTTONS:
+		var jb := InputEventJoypadButton.new()
+		jb.button_index = row[1]
+		InputMap.action_add_event(row[0], jb)
+	for row in JOY_AXES:
+		var ja := InputEventJoypadMotion.new()
+		ja.axis = row[1]
+		ja.axis_value = row[2]
+		InputMap.action_add_event(row[0], ja)
+	load_settings()
+	apply_settings()
+
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(CONFIG_PATH) != OK:
+		return
+	for k in settings:
+		settings[k] = cfg.get_value("opcoes", k, settings[k])
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	for k in settings:
+		cfg.set_value("opcoes", k, settings[k])
+	cfg.save(CONFIG_PATH)
+
+
+func apply_settings() -> void:
+	var vol := int(settings["volume"])
+	var bus := AudioServer.get_bus_index("Master")
+	AudioServer.set_bus_mute(bus, vol <= 0)
+	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(vol, 1) / 100.0))
+	var mus := AudioServer.get_bus_index("Musica")
+	if mus >= 0:
+		var vm := int(settings.get("musica", 80))
+		AudioServer.set_bus_mute(mus, vm <= 0)
+		AudioServer.set_bus_volume_db(mus, linear_to_db(maxf(vm, 1) / 100.0))
+	if DisplayServer.get_name() != "headless":
+		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if bool(settings["tela_cheia"]) else DisplayServer.WINDOW_MODE_WINDOWED
+		if DisplayServer.window_get_mode() != mode:
+			DisplayServer.window_set_mode(mode)
 
 
 func reset() -> void:
 	stock = START_STOCK.duplicate()
+	fragments = 0
+	unlocks = {}
 	stock_changed.emit()
 
 
@@ -47,27 +288,30 @@ func add(kind: String, amount: int) -> void:
 	stock_changed.emit()
 
 
-func can_afford(item: String) -> bool:
-	var cost: Dictionary = COSTS[item]
+func can_pay(cost: Dictionary) -> bool:
 	for k in cost:
 		if int(stock.get(k, 0)) < int(cost[k]):
 			return false
 	return true
 
 
-func pay(item: String) -> bool:
-	if not can_afford(item):
+func pay_cost(cost: Dictionary) -> bool:
+	if not can_pay(cost):
 		return false
-	var cost: Dictionary = COSTS[item]
 	for k in cost:
 		stock[k] = int(stock[k]) - int(cost[k])
 	stock_changed.emit()
 	return true
 
 
-func cost_text(item: String) -> String:
+func cost_str(cost: Dictionary) -> String:
+	if cost.is_empty():
+		return "grátis"
 	var parts: PackedStringArray = []
-	var cost: Dictionary = COSTS[item]
 	for k in cost:
 		parts.append("%d %s" % [cost[k], k])
 	return ", ".join(parts)
+
+
+func cost_text(item: String) -> String:
+	return cost_str(COSTS[item])

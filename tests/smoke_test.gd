@@ -1,0 +1,444 @@
+## Teste de fumaça: roda o jogo sem tela, exercita os sistemas principais e sai.
+## Uso: godot --headless --path . res://tests/smoke_test.tscn
+extends Node
+
+const Util = preload("res://scripts/util.gd")
+const Dialogos_ref = preload("res://scripts/dialogos.gd")
+
+var main
+var failures: PackedStringArray = []
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	Engine.time_scale = 4.0
+	# arquivos de salvamento próprios do teste, para não mexer nos do jogador
+	Save.season_path = "user://teste_temporada.json"
+	Save.account_path = "user://teste_conta.json"
+	Save.delete_season()
+	Save.account["memorias"] = 0
+	Save.account["mods_ativos"] = []
+	get_tree().create_timer(300.0, true, false, true).timeout.connect(func():
+		print("SMOKE FALHOU: tempo esgotado")
+		get_tree().quit(2))
+	main = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	_run.call_deferred()
+
+
+func check(cond: bool, what: String) -> void:
+	if cond:
+		print("  ok   ", what)
+	else:
+		print("  FALHA ", what)
+		failures.append(what)
+
+
+func _count_kind(kind: String) -> int:
+	var n := 0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.kind == kind:
+			n += 1
+	return n
+
+
+func wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds, true, false, true).timeout
+
+
+func _run() -> void:
+	await wait(0.2)
+	var p = main.player
+	check(Fx.sounds.size() >= 14, "sons sintetizados")
+	check(main.menu.is_open and main.menu.title_label.text == "Brasas de Vaurel", "menu principal abre no início")
+	var vol := int(Game.settings["volume"])
+	main._change_setting("volume", main._open_title)
+	check(int(Game.settings["volume"]) != vol, "opção de volume muda")
+	main._change_setting("volume", main._open_title)
+	main._change_setting("volume", main._open_title)
+	main._change_setting("volume", main._open_title)
+	main._change_setting("volume", main._open_title)
+	main._change_setting("volume", main._open_title)
+	check(int(Game.settings["volume"]) == vol, "volume dá a volta")
+	main.menu.close()
+	main._open_pause()
+	check(main.menu.is_open and get_tree().paused, "pausa abre e para o jogo")
+	main.menu.close()
+	check(not get_tree().paused, "fechar a pausa volta ao jogo")
+	main._choose_oficio(p, "fundidor", true)
+	check(p.oficio == "fundidor" and p.max_health == 125.0, "Fundidor aplica +25% de vida")
+
+	# preparação (hub): tempo parado, Baú da Partida e Espelho d'Água
+	var fase0: float = main.phase_left
+	await wait(0.3)
+	check(main.preparo and main.phase_left == fase0, "preparação segura o tempo")
+	check(Musica.faixa == "vila", "música da vila na preparação")
+	var mad0 := int(Game.stock["madeira"])
+	main.escolher_item("lenha")
+	main.escolher_item("machado")
+	main.escolher_item("pedras")
+	main.menu.close()
+	check(int(Game.stock["madeira"]) == mad0 + 12 and p.weapon_id == "machado_pedra", "Baú da Partida dá itens iniciais")
+	check(main.escolhidos.size() == main.itens_permitidos(), "Baú da Partida respeita o limite de itens")
+	main._set_visual("pele", "cyborg-feminine", "aparencia")
+	main.menu.close()
+	var mat := p.body_mesh.material_override as StandardMaterial3D
+	check(mat.albedo_texture.resource_path.contains("cyborg"), "Espelho d'Água troca a aparência")
+	main._set_visual("pele", "adventurer", "aparencia")
+	main._set_visual("cor", "", "cor")
+	main.menu.close()
+	main.begin_season()
+	await wait(0.2)
+	check(not main.preparo and main.phase_left < main.DAY_LENGTH, "tocar o sino começa a temporada")
+	await wait(0.1)
+	check(Musica.faixa == "dia", "música do dia")
+	main._open_forge(p, "armadura")
+	check(main.menu.title_label.text.contains("Nena"), "Nena Couraça vende armaduras")
+	main.menu.close()
+
+	for k in Game.stock.keys():
+		Game.add(k, 200)
+	main._craft(p, "arma", "martelo_pedra")
+	main.menu.close()
+	check(p.weapon_id == "martelo_pedra" and p.gather == 3, "forja troca a arma")
+	main._craft(p, "armadura", "couraca_pedra")
+	main.menu.close()
+	check(p.defense > 0.0, "forja troca a armadura")
+
+	main._upgrade_bell()
+	main.menu.close()
+	main._upgrade_bell()
+	main.menu.close()
+	check(main.bell.level == 3, "sino sobe até o nível 3")
+
+	check(main.try_build("muro", Vector3(10, 0, 10), Vector3.FORWARD, p), "constrói muro")
+	check(main.try_build("torre", Vector3(-10, 0, 10), Vector3.FORWARD, p), "constrói torre")
+	check(not main.try_build("torre", Vector3(-10, 0, 10), Vector3.FORWARD, p), "não constrói em cima de outra")
+	main._choose_oficio(p, "armadilheiro", false)
+	check(main.build_cost("torre", p)["pedra"] == 3, "Armadilheiro paga metade na torre")
+	check(main.try_build("armadilha", Vector3(0, 0, 12), Vector3.FORWARD, p), "constrói armadilha")
+
+	# muralha, portões com bases de torre e vigias
+	var trechos := get_tree().get_nodes_in_group("muralha")
+	check(trechos.size() > 30, "muralha cerca a vila (%d trechos)" % trechos.size())
+	check(get_tree().get_nodes_in_group("bases_torre").size() == 8 and get_tree().get_nodes_in_group("vigias").size() == 4, "8 bases de torre e 4 vigias nos portões")
+	main._upgrade_muralha()
+	check(main.muralha_nivel == 2 and trechos[0].max_health > 300.0, "reforçar a muralha (nível 2)")
+	trechos[0].take_damage(99999.0)
+	check(trechos[0].caido(), "trecho da muralha cai")
+	main._repair_muralha()
+	check(not trechos[0].caido() and trechos[0].health == trechos[0].max_health, "conserto reergue a muralha")
+	var base0 = get_tree().get_nodes_in_group("bases_torre")[0]
+	main._build_on_base(p, base0)
+	main._refresh_bases()
+	check(not base0.visible, "torre construída na base do portão")
+	var vig = get_tree().get_nodes_in_group("vigias")[0]
+	var alvo_v = main._make_enemy("enfumado", vig.post + Vector3(2.0, 0.3, 0))
+	alvo_v.stun(3.0)
+	await wait(2.0)
+	check(not is_instance_valid(alvo_v) or alvo_v.health < alvo_v.max_health, "vigia defende o portão")
+
+	# equipamento visível, oficinas, armas raras/lendárias e treino dos vigias
+	check(p.weapon.get_parent().get_parent() is BoneAttachment3D and p.weapon.get_child_count() > 0, "arma presa na mão do personagem")
+	var pecas_couraca: int = p.armor_parts.size()
+	var filhos := 0
+	for n in p.armor_parts:
+		filhos += n.get_child_count()
+	check(pecas_couraca > 0 and filhos > 0, "armadura visível no corpo")
+	main._open_forge(p, "arma")
+	var rara_bloqueada := false
+	for b in main.menu.list.get_children():
+		if b.text.contains("Racha-Névoa") and b.disabled and b.text.contains("forja nível 2"):
+			rara_bloqueada = true
+	main.menu.close()
+	check(rara_bloqueada, "arma rara pede a forja nível 2")
+	main._melhorar_oficina(p, "ivo")
+	main.menu.close()
+	check(main.oficinas["ivo"] == 2 and main.ivo.placa.text.contains("nível 2"), "melhorar a forja do Ivo")
+	main._craft(p, "arma", "racha_nevoa")
+	main.menu.close()
+	check(p.weapon_id == "racha_nevoa" and Game.unlocks.has("arma:martelo_pedra"), "comprar arma rara (a antiga fica guardada)")
+	var est_madeira := int(Game.stock["madeira"])
+	main._craft(p, "arma", "martelo_pedra")
+	main.menu.close()
+	check(p.weapon_id == "martelo_pedra" and int(Game.stock["madeira"]) == est_madeira, "pegar arma guardada de volta, de graça")
+	main._melhorar_oficina(p, "nena")
+	main._melhorar_oficina(p, "nena")
+	main.menu.close()
+	main._craft(p, "armadura", "couraca_brasa")
+	main.menu.close()
+	check(p.armor_id == "couraca_brasa" and main.oficinas["nena"] == 3, "curtume nível 3 e Couraça Brasa-Viva")
+	# habilidades
+	p.global_position = Vector3(0, 1, 10)
+	p.facing = Vector3(0, 0, 1)
+	p.visual.rotation.y = Util.yaw_for(p.facing)
+	await wait(0.1)
+	var testes := {"tenaz_carapacu": "marca", "fuso_cinza": "cura", "malho_lodo": "respingo", "lanca_mare": "onda", "badalo_arauto": "badalada"}
+	for arma in testes:
+		Game.unlocks["arma:" + arma] = true
+		main._craft(p, "arma", arma)
+		main.menu.close()
+		var e1 = main._make_enemy("bruto", p.global_position + Vector3(0, -0.7, 1.6))
+		var e2 = main._make_enemy("bruto", p.global_position + Vector3(0.9, -0.7, 2.6 if arma == "malho_lodo" else 5.5))
+		for en in [e1, e2]:
+			en.set_physics_process(false)
+		await wait(0.05)
+		p.health = p.max_health * 0.5
+		var hp_p: float = p.health
+		var hp2: float = e2.health
+		var golpes := 5 if arma == "badalo_arauto" else 1
+		for i in golpes:
+			p._attack()
+			e1.health = e1.max_health
+		var ok := false
+		match arma:
+			"tenaz_carapacu":
+				ok = e1.mark_left > 0.0
+			"fuso_cinza":
+				ok = p.health > hp_p
+			"malho_lodo", "lanca_mare":
+				ok = e2.health < hp2
+			"badalo_arauto":
+				ok = e1.stun_left > 0.0 and p.hit_count >= 5
+		check(ok, "habilidade lendária/rara: %s (%s)" % [testes[arma], arma])
+		e1._remove()
+		e2._remove()
+		await wait(0.05)
+	# arma lendária caída
+	var caida = main._soltar_arma("lamina_sino", Vector3(0, 0, 12))
+	main._pegar_arma(p, caida)
+	check(p.weapon_id == "lamina_sino" and Game.unlocks.has("arma:lamina_sino"), "pegar arma lendária caída")
+	# vigias
+	main._treinar_vigias()
+	main._treinar_vigias()
+	var v0 = get_tree().get_nodes_in_group("vigias")[0]
+	check(main.vigias_nivel == 3 and v0.max_health == 320.0 and v0.dano == 32.0 and v0.pecas.size() > 0, "treinar os vigias até a Guarda do Sino")
+	Save.save_season(main)
+	var salvo = JSON.parse_string(FileAccess.get_file_as_string(Save.season_path))
+	check(salvo != null and int(salvo["vigias"]) == 3 and int(salvo["oficinas"]["nena"]) == 3, "salvamento guarda oficinas e treino")
+	# os outros ofícios
+	p.global_position = Vector3(0, 1, 15)
+	p.facing = Vector3(0, 0, 1)
+	await wait(0.2)
+	main._choose_oficio(p, "batedor", false)
+	var alvo = main._make_enemy("bruto", Vector3(0, 0.3, 22))
+	await wait(0.2)
+	var hp0: float = alvo.health
+	p._use_skill()
+	await wait(0.4)
+	check(alvo.mark_left > 0.0 and alvo.health < hp0, "Batedor marca e fere com a funda")
+	main._choose_oficio(p, "curandeira", false)
+	p.health = 20.0
+	p._use_skill()
+	await wait(1.0)
+	check(p.health > 30.0, "círculo de sal cura")
+	main._choose_oficio(p, "andarilho", false)
+	p._use_skill()
+	check(p.mist_left > 0.0 and p.speed_mult > 1.0, "Andarilho corre sobre a névoa")
+	main._choose_oficio(p, "sineiro", false)
+	p._use_skill()
+	check(p.damage_mult() > 1.0, "Sineiro aumenta o dano")
+	if is_instance_valid(alvo):
+		alvo.take_hit(9999.0, p)
+	main._choose_oficio(p, "fundidor", false)
+	p.global_position = Vector3(0, 1, 6)
+	await wait(0.2)
+
+	main.interact(p)
+	main.menu.close()
+
+	# mundo: chapadas, pontes, baús, acampamentos
+	check(main.plateaus.size() == 9, "9 chapadas (vila, 4 de fora e 4 ninhos)")
+	check(main.chests.size() == 8, "8 baús")
+	check(main.guards.size() >= 10, "acampamentos com guardas")
+	var a := deg_to_rad(45.0)
+	var dir := Vector3(cos(a), 0, sin(a))
+	p.global_position = dir * 45.0 + Vector3(0, 1, 0)
+	await wait(0.5)
+	check(p.global_position.y > -1.0, "ponte segura o jogador")
+	check(main.plateau_at(p.global_position) == null, "ponte fica entre as chapadas")
+	var before := int(Game.stock["madeira"])
+	p.global_position = main.chests[0].global_position + Vector3(0, 0.5, 1.4)
+	await wait(0.2)
+	main.interact(p)
+	check(main.chests[0].opened and int(Game.stock["madeira"]) > before, "baú abre e dá material")
+	p.global_position = Vector3(0, 1, 6)
+	await wait(5.0)
+	var leashed := true
+	for g in main.guards:
+		if is_instance_valid(g["no"]) and Util.flat_dist(g["no"].global_position, g["no"].home) > 20.0:
+			leashed = false
+	check(leashed, "guardas ficam perto do acampamento")
+	main._craft(p, "arma", "lanca_sal")
+	main.menu.close()
+	check(p.gather == 4, "lança de sal-cristal")
+	for kind in ["enfumado", "rastejante", "cuspidor", "bruto"]:
+		var e = main._make_enemy(kind, Vector3(0, 0.3, -20))
+		await wait(0.1)
+		check(is_instance_valid(e) and e.kind == kind, "inimigo do tipo " + kind)
+	await wait(4.0)
+
+	# noite com ondas
+	main.phase_left = 0.01
+	await wait(1.5)
+	var seen := get_tree().get_nodes_in_group("enemies").size()
+	check(main.is_night, "a noite começa")
+	check(Musica.faixa == "noite" or Musica.faixa.begins_with("colosso_"), "música da noite")
+	check(seen > 0, "Enfumados aparecem")
+	p.attack_cd = 0.0
+	p._attack()
+	p._use_skill()
+	check(p.skill_cd > 0.0, "habilidade entra em recarga")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.stun(1.0)
+		e.take_hit(5.0, p)
+
+	# salvamento ao amanhecer e retomada
+	Save.save_season(main)
+	check(Save.has_season(), "temporada salva em disco")
+	var data = Save.load_season()
+	check(data is Dictionary and int(data["dia"]) == main.day and data["oficio"] == p.oficio, "salvamento guarda dia e ofício")
+	var n_struct := get_tree().get_nodes_in_group("structures").size()
+	data["dia"] = 3
+	main._apply_save(data)
+	check(main.day == 3 and get_tree().get_nodes_in_group("structures").size() == n_struct * 2, "retomar temporada recria dia e construções")
+	check(not Save.is_unlocked("sineiro"), "Sineiro começa bloqueado")
+
+	# história: Mestra Ilda, Caravana do Sal, Voz do Poço e o Pavio
+	check(get_tree().get_nodes_in_group("npcs").size() == 5, "cinco personagens na vila")
+	main._talk_ilda()
+	check(main.menu.is_open and main.ilda_heard == Game.fragments, "Mestra Ilda conversa")
+	main.menu.close()
+	Game.stock["madeira"] = 50
+	Game.stock["pedra"] = 50
+	Game.stock["sal"] = 50
+	var c: Array = Dialogos_ref.CONTRACT
+	var antes: Dictionary = Game.stock.duplicate()
+	main.contract_done = false
+	main._trade(c[0], c[1], true)
+	check(main.contract_done and Game.stock != antes, "contrato da Caravana do Sal")
+	main.menu.close()
+	var dm0: float = p.damage_mult()
+	main._bless()
+	check(p.damage_mult() > dm0, "bênção da Voz do Poço aumenta o dano")
+	var torre = null
+	var longe := 0.0
+	for st in get_tree().get_nodes_in_group("structures"):
+		if st.kind != "torre":
+			continue
+		# longe dos vigias, que também enfrentam Pavios
+		var perto := INF
+		for v in get_tree().get_nodes_in_group("vigias"):
+			perto = minf(perto, st.global_position.distance_to(v.post))
+		if perto > longe:
+			longe = perto
+			torre = st
+	for v in get_tree().get_nodes_in_group("vigias"):
+		v.set_physics_process(false)  # sem vigias, para ver o Pavio chegar na torre
+	var pav = main._make_enemy("pavio", torre.global_position * 0.85 + Vector3(0, 0.3, 0))
+	var g2 := 0
+	while torre.extinguished_left <= 0.0 and g2 < 40 and is_instance_valid(pav):
+		await wait(0.2)
+		g2 += 1
+	check(torre.extinguished_left > 0.0, "Pavio apaga a torre")
+	for v in get_tree().get_nodes_in_group("vigias"):
+		v.set_physics_process(true)
+	if is_instance_valid(pav):
+		pav.take_hit(9999.0, p)
+
+	# temporada: os cinco colossos (sino e jogador reforçados para o teste não perder no meio)
+	main.bell.max_health = 1e7
+	main.bell.health = 1e7
+	p.max_health = 1e7
+	# colosso sobe num ninho distante e atravessa as pontes até o Sino-Brasa (testa os 4 ninhos)
+	for ni in 4:
+		main._spawn_boss("carapacu", ni)
+		var cb = main.colossus
+		check(main.faixa_desejada() == "colosso_carapacu", "tema do colosso")
+		main.colossus = null
+		check(Util.flat_dist(cb.global_position, Vector3.ZERO) > 150.0 and cb.rota.size() == 7, "colosso sobe no ninho %d" % ni)
+		cb.speed = 10.0
+		cb.aggro_range = 0.0
+		var passos := 0
+		while not cb.rota.is_empty() and passos < 120:
+			await wait(0.25)
+			passos += 1
+		check(cb.rota.is_empty() and Util.flat_dist(cb.global_position, Vector3.ZERO) < 25.0 and cb.quedas == 0, "colosso do ninho %d atravessa as pontes até o portão (%d quedas, a %d m)" % [ni, cb.quedas, int(Util.flat_dist(cb.global_position, Vector3.ZERO))])
+		cb._remove()
+		await wait(0.1)
+	main.ninho_atual = -1
+	p.health = 1e7
+	for night in [4, 8, 12, 16, 20]:
+		var guard := 0
+		while not (main.day == night and main.is_night) and guard < 80:
+			main.phase_left = 0.01
+			await wait(0.3)
+			guard += 1
+		await wait(0.6)
+		if p.dead:
+			p._respawn()
+		p.health = p.max_health
+		var b = main.colossus
+		var kind: String = main.BOSS_NIGHTS[night]
+		check(is_instance_valid(b) and b.kind == kind, "noite %d: %s aparece" % [night, kind])
+		if not is_instance_valid(b):
+			continue
+		match kind:
+			"carapacu":
+				var hp_c: float = b.health
+				b.take_hit(100.0, p)
+				check(hp_c - b.health < 50.0, "concha do Carapaçu absorve dano")
+			"mae_lodo":
+				b.take_hit(b.max_health * 0.3, p)
+				await wait(0.1)
+				check(_count_kind("lodinho") == 3, "Mãe-Lodo se divide")
+				b.burn(5.0)
+				b.take_hit(b.max_health * 0.3, p)
+				await wait(0.1)
+				check(b.splits_done == 2 and _count_kind("lodinho") <= 3, "fogo impede a divisão")
+			"tecelao":
+				var hp_t: float = b.health
+				b.take_hit(100.0, p)
+				check(b.health == hp_t and get_tree().get_nodes_in_group("anchors").size() == 3, "Tecelão protegido pelos fios-âncora")
+				for an in get_tree().get_nodes_in_group("anchors"):
+					an.take_hit(9999.0, p)
+				await wait(0.1)
+			"arauto":
+				p.global_position = b.global_position + Vector3(0, 1, 6)
+				await wait(0.1)
+				b._toll()
+				check(p.confused_left > 0.0, "sino desafinado confunde")
+				p.global_position = Vector3(0, 1, 4.5)
+				await wait(0.2)
+				main.interact(p)
+				check(b.tuned_left > 0.0, "afinar no Sino-Brasa")
+			"silencio":
+				var hp_s: float = b.health
+				b.take_hit(100.0, p)
+				check(b.health == hp_s, "Silêncio imune antes do sino")
+				p.global_position = Vector3(0, 1, 4.5)
+				for i in 4:
+					await wait(0.1)
+					main.interact(p)
+				check(b.shield == 0, "quatro toques rompem o Silêncio")
+		b.take_hit(999999.0, p)
+		await wait(0.3)
+		if kind != "silencio":
+			var drops := get_tree().get_nodes_in_group("armas_caidas")
+			check(drops.size() == 1 and Game.unlocks.has("arma:" + main.arma_do_chefe(kind)), "%s deixa cair arma lendária" % kind)
+			for d in drops:
+				d.remove_from_group("armas_caidas")
+				d.queue_free()
+	check(Game.fragments == 4, "4 fragmentos do sino")
+	check(Game.unlocks.has("carapaca") and Game.unlocks.has("resina") and Game.unlocks.has("gancho"), "recompensas dos colossos")
+	check(main.state == "won", "calar o Silêncio vence a temporada (estado: %s)" % main.state)
+	check(int(Save.account["memorias"]) >= 40 and not Save.has_season(), "vitória dá Memórias e apaga o salvamento")
+	check(Save.is_unlocked("sineiro"), "Memórias liberam o Sineiro")
+
+	print("")
+	if failures.is_empty():
+		print("SMOKE OK")
+		get_tree().quit(0)
+	else:
+		print("SMOKE FALHOU: ", ", ".join(failures))
+		get_tree().quit(1)

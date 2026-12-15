@@ -1,0 +1,45 @@
+# Roda o teste automático (tests/smoke_test.tscn) na Godot sem tela a cada push e PR.
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GODOT_VERSION: 4.6.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache da Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}
+
+      - name: Baixar a Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -sSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+          chmod +x ~/godot/godot
+
+      - name: Importar o projeto
+        run: ~/godot/godot --headless --path . --import || true
+
+      - name: Teste de fumaça
+        run: |
+          set -o pipefail
+          timeout 600 ~/godot/godot --headless --path . res://tests/smoke_test.tscn 2>&1 | tee saida.txt
+          grep -q "SMOKE OK" saida.txt
+          if grep -q "SCRIPT ERROR" saida.txt; then echo "Erro de script encontrado"; exit 1; fi
+
+      - name: Teste do coop (anfitrião e convidado na mesma máquina)
+        run: timeout 300 tests/coop.sh ~/godot/godot
