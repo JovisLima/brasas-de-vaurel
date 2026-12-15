@@ -34,8 +34,22 @@ func wait(seconds: float) -> void:
 func _run() -> void:
 	await wait(0.2)
 	var p = main.player
-	check(main.menu.is_open, "menu de ofício abre no início")
+	check(Fx.sounds.size() >= 14, "sons sintetizados")
+	check(main.menu.is_open and main.menu.title_label.text == "Brasas de Vaurel", "menu principal abre no início")
+	var vol := int(Game.settings["volume"])
+	main._change_setting("volume", main._open_title)
+	check(int(Game.settings["volume"]) != vol, "opção de volume muda")
+	main._change_setting("volume", main._open_title)
+	main._change_setting("volume", main._open_title)
+	main._change_setting("volume", main._open_title)
+	main._change_setting("volume", main._open_title)
+	main._change_setting("volume", main._open_title)
+	check(int(Game.settings["volume"]) == vol, "volume dá a volta")
 	main.menu.close()
+	main._open_pause()
+	check(main.menu.is_open and get_tree().paused, "pausa abre e para o jogo")
+	main.menu.close()
+	check(not get_tree().paused, "fechar a pausa volta ao jogo")
 	main._choose_oficio(p, "fundidor", true)
 	check(p.oficio == "fundidor" and p.max_health == 125.0, "Fundidor aplica +25% de vida")
 

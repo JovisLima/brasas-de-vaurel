@@ -64,6 +64,7 @@ var guards: Array = []  # [{"area": int, "tipo": String, "no": Node}]
 func _ready() -> void:
 	rng.randomize()
 	Game.reset()
+	Fx.world = self
 	_build_environment()
 	_build_world()
 
@@ -100,7 +101,11 @@ func _ready() -> void:
 	add_child(hud)
 	menu = MenuScript.new()
 	add_child(menu)
-	_open_altar(player, true)
+	if Game.skip_title:
+		Game.skip_title = false
+		_open_altar(player, true)
+	else:
+		_open_title()
 
 
 # ---------------------------------------------------------------- mundo
@@ -329,7 +334,7 @@ func _process(delta: float) -> void:
 	_update_camera(delta)
 	_update_lighting(delta)
 	if Input.is_action_just_pressed("restart"):
-		get_tree().reload_current_scene()
+		_restart()
 		return
 	if state != "playing":
 		return
@@ -359,6 +364,7 @@ func _start_night() -> void:
 	phase_left = NIGHT_LENGTH
 	spawn_queue = 3 + day * 3
 	spawn_timer = 2.0
+	Fx.play("noite", -2.0, 0.0)
 	if day == FINAL_NIGHT:
 		_spawn_enemy(true)
 		hud.show_message("Noite %d\nCarapaçu emergiu da névoa!" % day, 5.0)
@@ -371,6 +377,7 @@ func _start_day() -> void:
 	day += 1
 	phase_left = DAY_LENGTH
 	bell.heal(120.0)
+	Fx.play("sino", 0.0, 0.0)
 	for c in chests:
 		c.refill()
 	_populate_camps()
@@ -422,6 +429,8 @@ func _spawn_enemy(as_colossus: bool) -> void:
 
 func _on_enemy_died(e) -> void:
 	if e == colossus and state == "playing" and e.health <= 0.0:
+		Fx.play("sino", 2.0, 0.0)
+		Fx.shake(0.8)
 		state = "won"
 		hud.set_boss("")
 		hud.show_message("Carapaçu caiu! A vila sobreviveu.\nFim do protótipo. Aperte R para jogar de novo.", 0.0)
@@ -431,6 +440,8 @@ func _on_bell_destroyed() -> void:
 	if state != "playing":
 		return
 	state = "lost"
+	Fx.play("estrondo")
+	Fx.shake(1.0)
 	hud.show_message("O Sino-Brasa se apagou...\nAperte R para tentar de novo.", 0.0)
 
 
@@ -470,6 +481,8 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	add_child(s)
 	s.global_position = pos
 	s.rotation.y = Util.yaw_for(facing)
+	Fx.play("construir")
+	Fx.burst(pos + Vector3(0, 0.3, 0), Color(0.6, 0.5, 0.35), 10, 3.0)
 	return true
 
 
@@ -499,6 +512,9 @@ func interact(who) -> void:
 		_open_bell()
 	elif st != null and st.is_in_group("chests"):
 		var found: String = st.open_chest()
+		if found != "":
+			Fx.play("bau")
+			Fx.burst(st.global_position + Vector3(0, 0.8, 0), Color(1.0, 0.85, 0.4), 14, 3.5, 0.1)
 		hud.toast("Baú: %s." % found if found != "" else "O baú está vazio. Ele se enche de novo ao amanhecer.")
 
 
@@ -540,6 +556,7 @@ func _craft(who, slot: String, id: String) -> void:
 	else:
 		who.armor_id = id
 	who.apply_loadout()
+	Fx.play("forja")
 	hud.toast("Você forjou: %s." % item["nome"])
 	_open_forge(who)
 
@@ -559,6 +576,7 @@ func _open_altar(who, first_time: bool = false) -> void:
 
 
 func _choose_oficio(who, id: String, first_time: bool) -> void:
+	hud.visible = true
 	who.oficio = id
 	who.skill_cd = 0.0
 	who.apply_loadout(first_time)
@@ -583,6 +601,8 @@ func _open_bell() -> void:
 
 func _upgrade_bell() -> void:
 	if bell.upgrade():
+		Fx.play("sino")
+		Fx.shake(0.3)
 		hud.toast("O Sino-Brasa subiu para o nível %d!" % bell.level)
 	_open_bell()
 
@@ -638,3 +658,72 @@ func _update_hud() -> void:
 		hud.set_boss("Carapaçu  %d / %d" % [int(colossus.health), int(colossus.max_health)])
 	else:
 		hud.set_boss("")
+
+
+# ---------------------------------------------------------------- menu principal, pausa e opções
+
+func _restart() -> void:
+	Game.skip_title = true
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and not menu.is_open and not menu.just_closed() and state == "playing":
+		get_viewport().set_input_as_handled()
+		_open_pause()
+
+
+func _open_title() -> void:
+	hud.visible = false
+	var options: Array = [
+		_opt("Novo jogo", true, _open_altar.bind(player, true)),
+		_opt("Opções", true, _open_options.bind(_open_title)),
+		_opt("Sair", true, get_tree().quit),
+	]
+	menu.open("Brasas de Vaurel", "Proteja o Sino-Brasa. Colete, forje e sobreviva às noites até derrubar o Carapaçu.", options, false)
+
+
+func _open_pause() -> void:
+	var options: Array = [
+		_opt("Continuar", true, Callable()),
+		_opt("Opções", true, _open_options.bind(_open_pause)),
+		_opt("Reiniciar a partida", true, _restart),
+		_opt("Voltar ao menu principal", true, _to_title),
+		_opt("Sair do jogo", true, get_tree().quit),
+	]
+	menu.open("Pausa", "Dia %d. O jogo está parado." % day, options)
+
+
+func _to_title() -> void:
+	Game.skip_title = false
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+func _open_options(back: Callable) -> void:
+	var s: Dictionary = Game.settings
+	var options: Array = [
+		_opt("Volume: %d%%" % int(s["volume"]), true, _change_setting.bind("volume", back)),
+		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
+		_opt("Tremor de câmera: %s" % ("sim" if s["tremor"] else "não"), true, _change_setting.bind("tremor", back)),
+		_opt("Voltar", true, back),
+	]
+	menu.open("Opções", "Enter muda a opção selecionada.", options, false)
+
+
+func _change_setting(key: String, back: Callable) -> void:
+	var s: Dictionary = Game.settings
+	match key:
+		"volume":
+			s["volume"] = (int(s["volume"]) + 20) % 120
+		_:
+			s[key] = not bool(s[key])
+	Game.apply_settings()
+	Game.save_settings()
+	Fx.play("bau")
+	_open_options(back)
+	# mantém o foco no botão que acabou de ser usado
+	var idx := ["volume", "tela_cheia", "tremor"].find(key)
+	var btn: Button = menu.list.get_child(idx)
+	btn.call_deferred("grab_focus")

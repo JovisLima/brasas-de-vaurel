@@ -227,6 +227,9 @@ func _strike() -> void:
 	if is_colossus:
 		tw.tween_property(visual, "position:y", 0.0, 0.08)
 		Util.ring(main, global_position, Color(1.0, 0.5, 0.2), reach + 2.5)
+		Fx.play("estrondo")
+		Fx.shake(0.6)
+		Fx.burst(global_position + Vector3(0, 0.3, 0), Color(0.5, 0.42, 0.32), 30, 8.0, 0.25, 0.8)
 		var radius := reach + 2.5
 		for group in ["players", "village"]:
 			for n in get_tree().get_nodes_in_group(group):
@@ -250,6 +253,7 @@ func _strike() -> void:
 
 ## Cospe uma bola de brasa em arco; fere quem estiver perto do ponto de queda.
 func _spit(at: Vector3) -> void:
+	Fx.play("cuspe", -4.0)
 	var ball := Util.mesh(main, Util.sphere(0.25), Color(1.0, 0.45, 0.15), Vector3.ZERO, 4.0)
 	var from := global_position + Vector3(0, 1.1, 0)
 	ball.global_position = from
@@ -289,6 +293,7 @@ func take_hit(amount: float, from: Node3D) -> void:
 		return
 	health -= amount
 	Util.flash(body_mesh, base_color)
+	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)
 	if from != null and is_instance_valid(from) and not is_colossus:
 		var away := global_position - from.global_position
 		away.y = 0.0
@@ -303,6 +308,9 @@ func take_hit(amount: float, from: Node3D) -> void:
 
 func _die() -> void:
 	Game.add("brasa", ember_drop)
+	Fx.play("morte", 0.0 if not is_colossus else 4.0)
+	Fx.smoke(global_position + Vector3(0, 0.8, 0), 3.0 if is_colossus else 1.0)
+	Fx.float_text(global_position, "+%d brasa" % ember_drop, Color(1.0, 0.65, 0.3))
 	_remove()
 
 

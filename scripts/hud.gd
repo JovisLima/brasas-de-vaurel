@@ -25,7 +25,7 @@ func _ready() -> void:
 	boss_label.add_theme_color_override("font_color", Color(1.0, 0.7, 0.45))
 
 	help = _label(16)
-	help.text = "WASD mover  ·  Espaço ou clique: atacar e coletar  ·  Q: habilidade  ·  E: forja, altar e sino\nB: muro (%s)  ·  T: torre-brasa (%s)  ·  G: armadilha (%s, só Armadilheiro)  ·  R: reiniciar" % [Game.cost_text("muro"), Game.cost_text("torre"), Game.cost_text("armadilha")]
+	help.text = "WASD mover  ·  Espaço ou clique: atacar e coletar  ·  Q: habilidade  ·  E: forja, altar e sino\nB: muro (%s)  ·  T: torre-brasa (%s)  ·  G: armadilha (%s, só Armadilheiro)  ·  Esc: pausa" % [Game.cost_text("muro"), Game.cost_text("torre"), Game.cost_text("armadilha")]
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
 	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	help.modulate = Color(1, 1, 1, 0.85)
