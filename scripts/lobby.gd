@@ -23,6 +23,8 @@ var manequins: Array = []
 var boneco = null
 var _enviado := ""
 var _mascote_enviado := "?"
+var _titulo_enviado := "?"
+var _visual_enviado := "?"
 
 
 class Ponto extends Node3D:
@@ -156,7 +158,8 @@ func texto() -> String:
 			if p.pronto_lobby:
 				prontos += 1
 			estado = "pronto" if p.pronto_lobby else "se preparando"
-		linhas.append("%s %s  ·  %s  ·  %s" % ["●" if anfitriao or p.pronto_lobby else "○", p.nome_lobby, of_nome, estado])
+		var nome: String = p.nome_lobby if p.titulo == "" else "%s «%s»" % [p.nome_lobby, p.titulo]
+		linhas.append("%s %s  ·  %s  ·  %s" % ["●" if anfitriao or p.pronto_lobby else "○", nome, of_nome, estado])
 	return "Lobby  ·  %d/%d prontos\n%s" % [prontos, convidados, "\n".join(linhas)]
 
 
@@ -187,6 +190,7 @@ func _process(_delta: float) -> void:
 		m.visible = main.preparo
 	if not Rede.cliente():
 		main.player.nome_lobby = nome_da_conta()
+		main.player.titulo = main.conquistas.titulo_ativo()
 		return
 	# convidado: manda o nome para o anfitrião quando muda
 	if not main.pronto_na_rede:
@@ -200,3 +204,13 @@ func _process(_delta: float) -> void:
 		_mascote_enviado = m
 		main.player.mascote = m
 		Rede.acao.rpc_id(1, "lobby_mascote", [m])
+	var t: String = main.conquistas.titulo_ativo()
+	if t != _titulo_enviado:
+		_titulo_enviado = t
+		main.player.titulo = t
+		Rede.acao.rpc_id(1, "lobby_titulo", [t])
+	var acc: Dictionary = Save.account
+	var vis := "%s|%s|%s|%s" % [acc.get("pele", "adventurer"), acc.get("cor", ""), acc.get("capa", ""), acc.get("pintura", "")]
+	if vis != _visual_enviado:
+		_visual_enviado = vis
+		Rede.acao.rpc_id(1, "aparencia", Array(vis.split("|")))

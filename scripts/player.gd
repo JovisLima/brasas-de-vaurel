@@ -5,6 +5,7 @@ const Util = preload("res://scripts/util.gd")
 const SaltCircle = preload("res://scripts/salt_circle.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
+const HabArma = preload("res://scripts/hab_arma.gd")
 
 const SPEED := 7.5
 const GRAVITY := 22.0
@@ -104,6 +105,21 @@ var remoto := false
 var peer_id := 1
 ## Nome no lobby e se o convidado marcou "pronto" na preparação.
 var nome_lobby := "Viajante"
+## Título da conta (conquistas), mostrado no lobby e em cima do personagem.
+var titulo := ""
+## Cosméticos da conta (Game.CAPAS / Game.PINTURAS): só enfeite.
+var capa := ""
+var pintura := ""
+var capa_parts: Array = []
+## Armas lendárias: recarga da Especial (C) e golpes juntados para a Suprema (Tab).
+var arma_cd := 0.0
+var furia := 0
+## Golpes da Maça da Fonte Morna (a cada 4 brota uma fonte) e a fonte dela que ainda está viva.
+var golpes_fonte := 0
+var minha_fonte: Node3D = null
+## Proteção (Casco Partilhado, Nascente): leva `protecao` a menos de dano enquanto durar.
+var protecao := 0.0
+var protecao_left := 0.0
 var pronto_lobby := false
 ## Mascote de colosso que acompanha este jogador ("" se nenhum).
 var mascote := ""
@@ -169,6 +185,20 @@ func apply_loadout(full_heal: bool = false) -> void:
 ## Cada arma tem seu modelo, preso na mão direita.
 func _build_weapon() -> void:
 	Equipamento.arma(weapon, weapon_id)
+	Equipamento.pintar(weapon, pintura)
+
+
+## Veste a capa e a pintura da arma escolhidas na loja.
+func enfeitar(nova_capa: String, nova_pintura: String) -> void:
+	var refaz_arma := nova_pintura != pintura
+	capa = nova_capa if Game.CAPAS.has(nova_capa) else ""
+	pintura = nova_pintura if Game.PINTURAS.has(nova_pintura) else ""
+	for n in capa_parts:
+		if is_instance_valid(n):
+			n.queue_free()
+	capa_parts = Equipamento.capa(modelo, capa)
+	if refaz_arma and weapon != null:
+		_build_weapon()
 
 
 ## Cada armadura tem suas peças (peitoral, ombreiras, capa, elmo...), presas aos ossos.
@@ -193,7 +223,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var livre: bool = main.menu == null or not main.menu.is_open
+	var livre: bool = (main.menu == null or not main.menu.is_open) and not main.camera_palco and not main.camera_cena
 	if not livre:
 		input = Vector2.ZERO
 	confused_left -= delta
@@ -252,6 +282,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
+	_passos()
 	if not Rede.cliente():
 		_tempo_de_status(delta)
 	attack_cd -= delta
@@ -281,6 +312,10 @@ func _physics_process(delta: float) -> void:
 			_use_skill()
 		if Input.is_action_just_pressed("interact") and reviver_alvo == null:
 			_interagir()
+		if Input.is_action_just_pressed("arma_especial"):
+			usar_arma(false)
+		if Input.is_action_just_pressed("arma_suprema"):
+			usar_arma(true)
 		var ahead := global_position + facing * 2.0
 		if Input.is_action_just_pressed("build_wall"):
 			_construir("muro", ahead)
@@ -309,6 +344,10 @@ func _physics_process(delta: float) -> void:
 ## Cura do ofício e do Sino-Brasa e contadores de efeitos (quem calcula é o anfitrião ou o jogo solo).
 func _tempo_de_status(delta: float) -> void:
 	buff_left -= delta
+	arma_cd -= delta
+	protecao_left -= delta
+	if protecao_left <= 0.0:
+		protecao = 0.0
 	# no frio/calor sem o traje certo ninguém se cura
 	var antes := health
 	if refeicao != "":
@@ -344,12 +383,42 @@ func _processo_remoto(delta: float) -> void:
 		_tempo_de_status(delta)
 	if dead:
 		return
-	global_position = global_position.lerp(alvo_pos, clampf(delta * 12.0, 0.0, 1.0))
-	if global_position.distance_to(alvo_pos) > 6.0:
-		global_position = alvo_pos
+	var destino: Vector3 = get_meta("palco") if has_meta("palco") and main.camera_palco else alvo_pos
+	global_position = global_position.lerp(destino, clampf(delta * 12.0, 0.0, 1.0))
+	if global_position.distance_to(destino) > 6.0:
+		global_position = destino
+	if has_meta("palco") and main.camera_palco:
+		visual.rotation.y = Util.yaw_for(Vector3(0, 0, 1))
+	_passos()
 	acao_left -= delta
 	if acao_left <= 0.0:
 		Modelos.tocar(modelo, anim_rede)
+
+
+## Passos: um a cada ~1,7 m andados no chão. Pedra, sal, gelo e cânion soam duros; o resto, terra.
+## O próprio jogador ouve baixinho; os outros, pela posição no mundo.
+var _passo_ultimo := Vector3.INF
+func _passos() -> void:
+	if montado or mist_left > 0.0 or main == null:
+		return
+	var p := global_position
+	if _passo_ultimo == Vector3.INF:
+		_passo_ultimo = p
+		return
+	var d := Vector2(p.x - _passo_ultimo.x, p.z - _passo_ultimo.z).length()
+	if d > 6.0:
+		_passo_ultimo = p
+		return
+	if d < (1.7 if dash_left <= 0.0 else 0.9):
+		return
+	_passo_ultimo = p
+	var pl = main.plateau_at(p)
+	var duro: bool = pl != null and String(pl.get("bioma", "")) in ["pedreira", "salinas", "canion", "gelo"] and Util.flat_dist(p, Vector3.ZERO) > main.MURO_RAIO
+	var som := "passo_pedra" if duro else "passo_terra"
+	if remoto:
+		Fx.play_em(som, p, -6.0, 0.1)
+	else:
+		Fx.play(som, -13.0, 0.1)
 
 
 func anim_atual() -> String:
@@ -373,7 +442,7 @@ func mostrar_nome(texto: String) -> void:
 		nome_placa.remove_from_group("placas")
 		nome_placa.pixel_size = 0.008
 		nome_placa.modulate = Color(0.75, 0.95, 1.0)
-	nome_placa.text = texto
+	nome_placa.text = texto if titulo == "" else "%s\n«%s»" % [texto, titulo]
 
 
 func _interagir() -> void:
@@ -461,15 +530,17 @@ func _carga_pronta(pronta: bool) -> void:
 func _attack(forte: bool = false) -> void:
 	var w: Dictionary = Game.WEAPONS[weapon_id]
 	var reach_max := float(w["alcance"]) + (CARGA_ALCANCE if forte else 0.0)
-	attack_cd = float(w["recarga"]) * (1.5 if forte else 1.0)
+	attack_cd = float(w["recarga"]) * (1.5 if forte else 1.0) * (0.9 if weapon_id == "machado_madeira" else 1.0)
 	Modelos.tocar(modelo, "attack", 0.05)
 	acao_left = 0.4
 	Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
 	if forte:
 		Util.ring(main, global_position, Color(1.0, 0.6, 0.25), reach_max)
 	if Rede.cliente():
-		# o golpe é calculado pelo anfitrião; aqui só a animação e o som
+		# o golpe é calculado pelo anfitrião; aqui só a animação, o som e a sensação do acerto
 		Rede.acao.rpc_id(1, "atacar", [facing, forte])
+		if not _alvos_no_arco(reach_max, forte).is_empty():
+			_sentir_golpe(forte)
 		return
 
 	var hit_enemy := false
@@ -492,6 +563,10 @@ func _attack(forte: bool = false) -> void:
 			hit_enemy = true
 			if weapon_id == "martelo_pedra":
 				t.burn(3.0)
+			elif weapon_id == "machado_pedra" and randf() < 0.12:
+				t.stun(0.4)
+			elif weapon_id == "lanca_sal":
+				t.lentidao(1.5, 0.7)
 			golpe = _habilidade_antes(t, dmg)
 			acertos.append(t)
 		t.take_hit(golpe, self)
@@ -499,10 +574,47 @@ func _attack(forte: bool = false) -> void:
 			t.stun(0.6)
 	gather = coleta0
 	if hit_enemy:
-		Fx.play("impacto", 3.0 if forte else 0.0)
+		if remoto:
+			Fx.play_em("impacto", global_position, 0.0)
+		else:
+			Fx.play("impacto", 3.0 if forte else 0.0)
 		if not remoto:
-			Fx.shake(0.4 if forte else 0.15)
+			_sentir_golpe(forte)
 		_habilidade_depois(acertos, dmg)
+		if Game.WEAPONS[weapon_id].has("suprema"):
+			furia = mini(Game.SUPREMA_GOLPES, furia + (2 if forte else 1))
+
+
+## Inimigos no alcance e na frente do golpe (o convidado usa para sentir o acerto na hora).
+func _alvos_no_arco(reach_max: float, forte: bool) -> Array:
+	var l: Array = []
+	for t in get_tree().get_nodes_in_group("enemies"):
+		var to: Vector3 = t.global_position - global_position
+		to.y = 0.0
+		if to.length() - float(t.hit_radius) > reach_max:
+			continue
+		if to.length() > 0.3 and facing.dot(to.normalized()) < (-0.3 if forte else 0.2):
+			continue
+		l.append(t)
+	return l
+
+
+## Sensação do acerto para quem bateu: tremor, pausa curta na própria animação e um tranco na câmera.
+func _sentir_golpe(forte: bool) -> void:
+	Fx.shake(0.4 if forte else 0.15)
+	Fx.pausa_acerto([modelo], 0.11 if forte else 0.06)
+	if Rede.cliente():
+		Fx.play("impacto", 3.0 if forte else 0.0)
+	if main != null and main.camera != null:
+		var cam: Camera3D = main.camera
+		var ativo = cam.get_meta("fov_tw", null)
+		if ativo != null and ativo is Tween and ativo.is_valid() and ativo.is_running():
+			return
+		var fov0: float = cam.fov
+		var tw := cam.create_tween()
+		cam.set_meta("fov_tw", tw)
+		tw.tween_property(cam, "fov", fov0 - (2.5 if forte else 1.2), 0.04)
+		tw.tween_property(cam, "fov", fov0, 0.16)
 
 
 ## Habilidades das armas raras e lendárias que mexem no golpe em cada alvo. Devolve o dano final.
@@ -539,6 +651,11 @@ func _habilidade_depois(acertos: Array, dmg: float) -> void:
 				for e in get_tree().get_nodes_in_group("enemies"):
 					if e != alvo and Util.flat_dist(e.global_position, centro) - float(e.hit_radius) < 2.8:
 						e.take_hit(dmg * 0.5, self)
+		"maca_fonte":
+			golpes_fonte += 1
+			if golpes_fonte >= 4 and not (minha_fonte != null and is_instance_valid(minha_fonte)):
+				golpes_fonte = 0
+				minha_fonte = HabArma.fonte(main, global_position, 4.5, 5.0, 7.0, 0.0, self)
 		"badalo_arauto":
 			hit_count += 1
 			if hit_count % 5 == 0:
@@ -611,6 +728,26 @@ func talento_livres() -> int:
 
 func recarga_habilidade() -> float:
 	return float(Game.OFICIOS[oficio]["recarga"]) * maxf(0.3, 1.0 + talento("recarga"))
+
+
+## Especial (forte = false) ou Suprema (forte = true) da arma lendária na mão.
+func usar_arma(forte: bool) -> void:
+	var w: Dictionary = Game.WEAPONS.get(weapon_id, {})
+	if not w.has("especial"):
+		main.hud.toast("Só as armas lendárias têm Especial (%s) e Suprema (%s)." % [Game.tecla("arma_especial"), Game.tecla("arma_suprema")])
+		return
+	if forte and furia < Game.SUPREMA_GOLPES:
+		main.hud.toast("%s: faltam %d golpes." % [w["suprema"]["nome"], Game.SUPREMA_GOLPES - furia])
+		return
+	if not forte and arma_cd > 0.0:
+		main.hud.toast("%s: pronta em %d s." % [w["especial"]["nome"], int(ceil(arma_cd))])
+		return
+	Modelos.tocar(modelo, "attack", 0.05)
+	acao_left = 0.4
+	if Rede.cliente():
+		Rede.acao.rpc_id(1, "arma_hab", [forte, facing])
+		return
+	HabArma.usar(self, forte)
 
 
 func skill_ready() -> bool:
@@ -715,6 +852,8 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 		return
 	if esquiva_left > 0.0:
 		return
+	if protecao_left > 0.0:
+		amount *= 1.0 - protecao
 	health -= amount * (1.0 - defense)
 	# Couraça Brasa-Viva: queima quem bate de perto
 	if armor_id == "couraca_brasa" and from != null and is_instance_valid(from) and from.is_in_group("enemies"):

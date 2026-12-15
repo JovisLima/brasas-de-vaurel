@@ -145,8 +145,18 @@ func _run() -> void:
 	check(c.health > 1.0 and c.health <= c.max_health * 0.51 and Util_dist(c.global_position, onde_caiu) < 1.0, "convidado levanta onde caiu, com metade da vida")
 	check(int(main.player.diario["salvos"]) == 1, "levantar conta como aliado salvo")
 	check(float(c.diario["dano"]) > 0.0 and float(c.diario["obras"]) >= 1.0, "o diário do anfitrião anota o dano e as obras do convidado")
+	# Suprema da Maça da Fonte Morna no convidado: a fonte cura ele aqui e aparece lá
+	c.weapon_id = "maca_fonte"
+	c.apply_loadout()
+	c.furia = Game.SUPREMA_GOLPES
+	c.health = c.max_health * 0.3
+	var vida_fc: float = c.health
+	check(main.PlayerScript.HabArma.usar(c, true), "convidado solta a Nascente")
+	check(await ate(func(): return c.health > vida_fc + 5.0, 5.0), "a Nascente cura o convidado")
 	main.diario.fechar(true, 21, 5)
 	check(main.diario.ultimo["jogadores"].size() == 2, "diário fecha com os dois jogadores")
+	check(c.capa == "capa_vinho" and c.pintura == "pintura_cobre" and not c.capa_parts.is_empty(), "a capa e a pintura do convidado aparecem no anfitrião")
+	check(c.titulo == "Veterano de Vaurel" and c.nome_placa != null and c.nome_placa.text.contains("«Veterano de Vaurel»"), "o título do convidado aparece em cima dele no anfitrião")
 	# o convidado sai sozinho no fim do teste dele
 	check(await ate(func(): return main.remotos.is_empty(), 40.0), "convidado sai e o personagem dele some")
 	_fim()
