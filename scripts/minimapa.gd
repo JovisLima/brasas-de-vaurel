@@ -6,7 +6,7 @@ extends Control
 
 const TAMANHO := 200.0
 ## Metros do mundo que cabem do centro até a borda do mapa.
-const ALCANCE := 270.0
+const ALCANCE := 450.0
 
 ## Células da névoa de guerra (lado × lado cobrindo o mapa todo).
 const NEVOA_LADO := 128
@@ -62,9 +62,6 @@ func _draw() -> void:
 		draw_line(_p(pt[0]), _p(pt[1]), Color(0.85, 0.7, 0.45, 0.9), 2.0)
 	for l in main.lagos:
 		draw_circle(_p(l[0]), maxf(float(l[1]) * esc, 1.5), Color(0.3, 0.55, 0.75, 0.95))
-	if main.ninho_atual >= 0 and is_instance_valid(main.colossus) and visto(main.regioes[main.AREAS.size() + main.ninho_atual]["centro"]):
-		var ninho: Dictionary = main.regioes[main.AREAS.size() + main.ninho_atual]
-		draw_arc(_p(ninho["centro"]), 9.0, 0.0, TAU, 24, Color(1.0, 0.35, 0.3, 0.9), 2.0)
 	# Névoa que Sobe: o que fica além do círculo foi engolido
 	if main.raio_nevoa < main.MAPA_RAIO:
 		var meio: float = (main.raio_nevoa + main.MAPA_RAIO) / 2.0
@@ -72,10 +69,7 @@ func _draw() -> void:
 		draw_arc(_p(Vector3.ZERO), main.raio_nevoa * esc, 0.0, TAU, 64, Color(0.9, 0.92, 1.0, 0.95), 2.0)
 	_desenhar_nevoa()
 	draw_circle(_p(Vector3.ZERO), 3.5, Color(1.0, 0.8, 0.3))
-	if is_instance_valid(main.colossus):
-		var b: Vector2 = _p(main.colossus.global_position)
-		draw_circle(b, 6.0, Color(1.0, 0.25, 0.15))
-		draw_arc(b, 8.5, 0.0, TAU, 20, Color(1.0, 0.5, 0.3), 1.5)
+	# o colosso não aparece no minimapa: só a direção de onde ele vem (indicador da HUD)
 	# bichos: os selvagens em verde-claro, os seus em laranja
 	for b in main.get_tree().get_nodes_in_group("bichos"):
 		if b.montado:
@@ -105,6 +99,8 @@ func _draw() -> void:
 		draw_circle(mp, 4.0, Color(1.0, 0.8, 0.4))
 		draw_arc(mp, 6.5 + 2.0 * absf(sin(Time.get_ticks_msec() / 300.0)), 0.0, TAU, 16, Color(1.0, 0.9, 0.6), 1.5)
 	draw_circle(_p(main.missoes.QUADRO_POS), 2.0, Color(1.0, 0.85, 0.55))
+	if main.exploracao != null:
+		main.exploracao.desenhar(self)
 	for id in main.ruinas.ruinas:
 		var ru: Dictionary = main.ruinas.ruinas[id]
 		if ru["estado"] != "saqueada" and visto(ru["centro"]):
@@ -137,6 +133,8 @@ func _pintar_fundo() -> ImageTexture:
 				img.set_pixel(x, y, Color(0, 0, 0, 0))
 				continue
 			var cor: Color = main.cor_do_chao(pos)
+			if main.relevo != null and main.relevo.no_mar(pos):
+				cor = Color(0.2, 0.38, 0.55)
 			cor.a = 0.85
 			img.set_pixel(x, y, cor)
 	return ImageTexture.create_from_image(img)
@@ -175,6 +173,8 @@ func fracao_explorada() -> float:
 			var w := (Vector2(x, y) + Vector2(0.5, 0.5)) / NEVOA_LADO * 2.0 - Vector2.ONE
 			if w.length() * ALCANCE > main.MAPA_RAIO:
 				continue
+			if main.relevo != null and main.relevo.no_mar(Vector3(w.x, 0, w.y) * ALCANCE):
+				continue  # o mar não conta: só a terra que dá para pisar
 			total += 1
 			vistos += explorado[y * NEVOA_LADO + x]
 	return float(vistos) / maxf(float(total), 1.0)

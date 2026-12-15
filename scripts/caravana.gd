@@ -71,6 +71,7 @@ func iniciar() -> void:
 	tobias.visible = true
 	tobias.get_child(0).disabled = false
 	tobias.global_position = ca + dir * (main.OUTER_RADIUS - 6.0)
+	tobias.global_position.y = main.altura(tobias.global_position)
 	_emboscada(tobias.global_position, 2 + main.day / 4)
 	main.aviso_para_todos("A Caravana do Sal vem de %s, a %s.\nEscolte o Tobias até a vila: os Enfumados querem o sal dele!" % [regiao, main.rumo(Vector3.ZERO, ca)], true)
 
@@ -150,6 +151,7 @@ func _process(delta: float) -> void:
 		return
 	var passo: Vector3 = para.normalized() * minf(VELOCIDADE * delta, para.length())
 	tobias.global_position += passo
+	tobias.global_position.y = main.altura(tobias.global_position)
 	tobias.rotation.y = Util.yaw_for(para.normalized()) + PI
 
 

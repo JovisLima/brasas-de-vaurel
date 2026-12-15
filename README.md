@@ -91,7 +91,9 @@ A névoa também sobe um pouco a cada noite.
 
 ## Protótipo 0.11: monstros e colossos
 
-- **Inimigos com modelos animados**: os monstros vêm do Quaternius (Cute Animated Monsters e Animated Monster Pack), com licença CC0.
+- **Inimigos com modelos animados**: os monstros vêm do Quaternius (Cute Animated Monsters e Animated Monster Pack), com licença CC0. Os animais selvagens (carneiro, potro, javali, lhama, lobo) usam o Farm Animals Pack e o Animal Pack Vol.2 do Quaternius (CC0, do OpenGameArt).
+- **Cinco terras separadas pelo mar** (scripts/relevo.gd, main.TERRAS): Terra do Sino (vila e Campina) e as ilhas do Bosque, das Cinzas, da Geleira e do Charco, no máximo dois biomas cada; só se atravessa de balsa ou pela Pedra-Portal. Cada bioma tem um material próprio para as armaduras (Game.MATERIAIS_BIOMA).
+- **Exploração** (scripts/exploracao.gd): em cada terra, sorteados por partida, 3 Pilares de Brasa (mostram no minimapa onde procurar as peças), 3 peças do artefato, o Portal do Guardião com 3 encaixes que leva à Arena do chefe da terra, 3 acampamentos de monstros e bandos de animais. Tudo volta ao amanhecer.
   - Enfumado é um fantasma.
   - Rastejante é um caranguejo.
   - Cuspidor é um ciclope.
@@ -107,6 +109,65 @@ A névoa também sobe um pouco a cada noite.
   - O Silêncio é um dragão escuro envolto em sombra.
 - **Animações**: os monstros andam, ficam parados e atacam.
 - `tests/galeria.tscn` tira fotos de todos os inimigos e colossos de dia, para conferir os modelos.
+
+## Protótipo 0.73: visual estilizado (menos "low-poly de cor lisa")
+
+`scripts/visual.gd` muda o visual com os mesmos modelos CC0, tudo feito em código:
+- **Luz em faixas** (toon) e borda clara contra a luz em todos os materiais. Os pacotes vinham marcados como metal, o que escurecia tudo; agora o tom é ajustado na mão.
+- **Pincelada** nas cores lisas: uma textura de ruído feita no jogo, projetada pelo mundo, dá variação de tom como pintura à mão.
+- **Contorno** escuro fino nos personagens e monstros.
+- **Luz e pós-processamento:** brilho nas brasas e luzes, oclusão de ambiente (no Forward+) e curva de cor com sombras lilás e luzes âmbar.
+- **Mais miudezas no chão** (capim, flores, pedrinhas) pelos biomas e dentro da vila.
+- **Opções > Visual estilizado:** desliga tudo isso, vale ao reiniciar o jogo.
+
+Fotos de antes e depois: `tests/fotos_visual.tscn` (`-- <pasta> antes|depois`).
+
+## Protótipo 0.72: níveis visíveis no Sino-Brasa e nos portões
+
+- **Sino-Brasa:** no nível 2 ganha dois braseiros na frente. No nível 3 ganha estandartes de Vaurel nos lados e uma coroa de brasas girando sobre o telhado.
+- **Portões:** no nível 2 ganham braseiros no alto dos pilares. No nível 3, o braseiro fica maior e aparecem estandartes dos dois lados. Isso vale além das cintas de ferro e das pontas que já existiam.
+- As árvores derrubáveis da vila não nascem mais em cima da trilha, logo na saída do portão.
+- Um golpe em modelo com textura agora volta ao brilho que ele tinha antes.
+- `tools/limpar_modelo.gd` corta o fundo e tira o "metal" de modelos gerados por IA de imagem para 3D, para usar com modelos que vierem depois.
+
+Fotos de cada nível: `tests/fotos_niveis.tscn` (`-- <pasta> antes|depois`).
+
+## Protótipo 0.71: material da página da Steam
+
+- `tests/steam_vitrine.tscn` gera 7 capturas de jogo em 1920x1080 e as cápsulas nos tamanhos da Steam:
+  - capa 920x430, pequena 462x174, principal 1232x706 e vertical 748x896;
+  - biblioteca: capa 600x900, cabeçalho 920x430, herói 3840x1240 (sem texto) e logo 1280x720 com fundo transparente.
+  - Rode com xvfb em 1920x1080. A opção `--so-capsulas` refaz só as cápsulas.
+- `tests/trailer_steam.tscn` é um trailer de cerca de 55 s gravado pelo Movie Maker da Godot, com imagem e som do jogo. Para 1920x1080, crie um `override.cfg` com `window/size/viewport_width=1920` e `viewport_height=1080` antes de gravar. Os comandos estão no topo do script.
+- O material gerado fica fora do repositório, em `/mnt/project-files/steam/` (ver `LEIA.md` lá).
+
+## Protótipo 0.70: Eco-de-Pedra, Vulto, Asa-Fuligem e Chuva de Brasas
+
+- **Eco-de-Pedra**, colosso novo da Garganta dos Ecos (o cânion, que não tinha chefe), na **noite 10**. Ele arremessa pedregulhos em quem está por perto: um círculo escuro com borda vermelha marca onde cada um vai cair. De tempos em tempos para e puxa o ar para o **Rugido-Eco**: o chão escurece até onde a onda chega. Um golpe nas costas durante a carga interrompe o rugido e o deixa tonto e exposto (dano em dobro). Se ninguém interromper, a onda fere e atrasa todos dentro do círculo. Na fase 2 tudo vem mais rápido.
+- O Eco-de-Pedra não guarda fragmento do Sino-Mãe. A recompensa é a **Pedra-Eco**: portões e muralha levam 30% menos dano. Ele tem página no bestiário, mascote raro (Ecozinho) e tema próprio ("Determined Pursuit", de Emma_MA, CC0). Também entra no rodízio do Modo Sem Fim.
+- **Vulto** (a partir da noite 5): some numa nuvem de névoa e reaparece atrás de quem está caçando.
+- **Asa-Fuligem** (a partir da noite 7): morcego de fuligem frágil que voa por cima da muralha e dos portões, direto em quem estiver perto ou no Sino.
+- **Chuva de Brasas**, evento raro (7% das noites sem colosso, a partir da noite 4, nunca duas seguidas). Estrelas de brasa caem perto dos jogadores, com o círculo no chão antes de cair, e ferem gente e Enfumados. Cada estrela deixa um cristal que vale +4 brasa para quem passar por cima.
+- No coop, o anfitrião decide onde tudo cai e quem pega o cristal. Os convidados veem os círculos, as quedas e os cristais.
+- Fotos: `tests/fotos_variedade.tscn`.
+
+## Protótipo 0.69: menu de teste do desenvolvedor
+
+- **F1** abre o menu de teste durante a partida (também aparece na pausa). Ele só existe rodando pela Godot (build de depuração) ou com "Modo de teste" ligado em Opções. No coop só o anfitrião usa.
+- Tempo: pular para o anoitecer ou o dia seguinte, escolher uma noite e ir direto para ela (com o colosso dela), acelerar o tempo (×1, ×2, ×4, ×8).
+- Colossos e monstros: chamar qualquer colosso agora, derrotar o colosso vivo (cai com todas as recompensas, como numa luta), limpar os monstros.
+- Material e equipamento: +200 de cada recurso, forja e curtume no máximo com relíquias liberadas, qualquer arma direto na mão, +3 pontos de talento, +500 Memórias e Lascas na conta.
+- Truques: imortal (frio, calor e névoa também), Sino indestrutível, habilidades sem recarga, teleporte (vila, regiões, Fenda, perto do colosso), escolher o evento da vez, revelar o mapa inteiro.
+- Fotos: `tests/fotos_teste.tscn`.
+
+## Protótipo 0.68: modo foto
+
+- **P** (ou "Modo foto" na pausa) abre o modo foto. O HUD e as placas somem e a câmera gira livre em volta do personagem: WASD ou o botão direito do mouse para girar, a roda ou R/F para aproximar.
+- **T** troca o filtro (Natural, Viva, Sépia, Preto e branco, Brasa). **Y** liga o desfoque de fundo, que só aparece no renderizador Forward+, o padrão do jogo. **U** esconde o personagem. As teclas 1 a 4 fazem emotes.
+- No jogo solo o mundo congela (C solta). No coop o mundo segue andando.
+- **Enter** tira a foto sem o painel, com um clarão, e salva em `user://fotos/` (o caminho completo aparece no painel).
+- Esc ou P saem e devolvem câmera, filtro e HUD. A tecla P pode ser trocada em Opções > Controles.
+- Fotos: `tests/fotos_modo_foto.tscn`.
 
 ## Protótipo 0.67: ofícios Bardo e Caçador
 
@@ -455,6 +516,8 @@ A temporada agora avança em fases, e cada colosso abre a próxima.
 - No coop, o anfitrião dá os pontos para todos, o convidado escolhe no Altar pelo menu que chega do anfitrião, e os talentos de cada um aparecem para todos.
 
 ## Protótipo 0.32: casas, móveis e baú pessoal
+
+> **Desligado por enquanto.** A Prancheta de Obras não aparece e não dá para erguer casa, pôr móveis nem abrir o baú pessoal. O que já estava na conta fica guardado. Para religar, troque `ATIVO` para `true` em `scripts/casas.gd`.
 
 - **Prancheta de Obras** (na vila, perto da Pipa): escolha a casa e posicione com o corpo. Ela aparece à sua frente, verde quando o lugar serve e vermelha quando não serve; E confirma e Esc cancela.
 - As casas ficam no **Terreno das Casas**, entre a muralha e a beira da vila, longe das pontes, dos caminhos e da casa dos outros.

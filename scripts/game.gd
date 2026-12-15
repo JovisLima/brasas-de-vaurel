@@ -5,15 +5,43 @@ signal stock_changed
 
 const START_STOCK := {"madeira": 8, "pedra": 0, "sal": 0, "brasa": 0, "peixe": 0, "enguia": 0, "escama": 0, "fio": 0}
 ## Nome por extenso de cada coisa do estoque (para custos e avisos).
-const NOMES_ESTOQUE := {"escama": "escama de geada", "fio": "fio de brasa"}
+const NOMES_ESTOQUE := {"escama": "escama de geada", "fio": "fio de brasa", "la": "lã de carneiro", "ambar": "âmbar",
+	"couro": "couro de cervo", "cristal_eco": "cristal de eco", "ferro": "minério de ferro", "obsidiana": "obsidiana",
+	"enxofre": "enxofre", "cristal_sal": "cristal de sal", "pele_neve": "pele de cabra-da-neve", "junco": "junco",
+	"seiva_lodo": "seiva de lodo", "carne": "carne de caça"}
+## Materiais que só existem num bioma (para as armaduras e trajes). "fonte" é o recurso que, colhido
+## naquele bioma, às vezes solta o material junto ("bicho" = só caçando os animais de lá).
+const MATERIAIS_BIOMA := {
+	"la": {"bioma": "campina", "fonte": "bicho"},
+	"ambar": {"bioma": "bosque", "fonte": "madeira"},
+	"couro": {"bioma": "bosque", "fonte": "bicho"},
+	"cristal_eco": {"bioma": "canion", "fonte": "pedra"},
+	"ferro": {"bioma": "pedreira", "fonte": "pedra"},
+	"obsidiana": {"bioma": "cinzas", "fonte": "pedra"},
+	"enxofre": {"bioma": "cinzas", "fonte": "sal"},
+	"cristal_sal": {"bioma": "salinas", "fonte": "sal"},
+	"pele_neve": {"bioma": "gelo", "fonte": "bicho"},
+	"junco": {"bioma": "charco", "fonte": "madeira"},
+	"seiva_lodo": {"bioma": "charco", "fonte": "sal"},
+}
+## Chance de cada golpe num recurso do bioma soltar também o material de lá.
+const CHANCE_MATERIAL := 0.3
+
+
+## Material exclusivo que sai de um recurso (madeira/pedra/sal) colhido neste bioma ("" se nenhum).
+static func material_do_bioma(bioma: String, fonte: String) -> String:
+	for k in MATERIAIS_BIOMA:
+		if MATERIAIS_BIOMA[k]["bioma"] == bioma and MATERIAIS_BIOMA[k]["fonte"] == fonte:
+			return k
+	return ""
 ## Trajes de clima: protegem do frio da Geleira do Vento ou do calor do Campo de Cinzas.
 ## Sempre forjados pelo Ivo, com o material que cai do colosso do mesmo elemento.
 const TRAJES := {
 	"traje_geada": {"nome": "Traje de Geada", "protege": "frio", "material": "escama", "chefe": "Carapaçu",
-		"custo": {"escama": 2, "madeira": 10, "sal": 6},
+		"custo": {"escama": 2, "pele_neve": 3, "madeira": 10, "sal": 6},
 		"desc": "Lã grossa forrada com escamas do Carapaçu. O frio da Geleira não machuca."},
 	"traje_brasa": {"nome": "Traje de Brasa", "protege": "calor", "material": "fio", "chefe": "Tecelão de Cinza",
-		"custo": {"fio": 2, "pedra": 10, "sal": 6},
+		"custo": {"fio": 2, "obsidiana": 3, "pedra": 10, "sal": 6},
 		"desc": "Pano tecido com fios de brasa do Tecelão. O calor do Campo de Cinzas não queima."},
 }
 
@@ -248,10 +276,16 @@ const NOME_RARIDADE := {"comum": "", "raro": "Rara", "lendario": "Lendária"}
 const ARMORS := {
 	"nenhuma": {"nome": "Roupa de viagem", "vida": 100.0, "defesa": 0.0, "custo": {}},
 	"gibao_casca": {"nome": "Gibão de Casca", "vida": 140.0, "defesa": 0.0, "custo": {"madeira": 10}},
+	"gibao_la": {"nome": "Gibão de Lã", "vida": 165.0, "defesa": 0.05, "custo": {"madeira": 8, "la": 4}},
 	"couraca_pedra": {"nome": "Couraça de Pedra", "vida": 190.0, "defesa": 0.2, "custo": {"madeira": 6, "pedra": 14, "brasa": 4}},
-	"manto_sal": {"nome": "Manto de Sal", "vida": 230.0, "defesa": 0.3, "custo": {"pedra": 6, "sal": 12, "brasa": 6}, "oficina": 2},
+	"capa_charco": {"nome": "Capa do Charco", "vida": 210.0, "defesa": 0.22, "custo": {"junco": 8, "seiva_lodo": 4, "madeira": 6}, "oficina": 2,
+		"habilidade": "Lama e veneno não te atrasam."},
+	"manto_sal": {"nome": "Manto de Sal", "vida": 230.0, "defesa": 0.3, "custo": {"pedra": 6, "sal": 12, "cristal_sal": 4, "brasa": 6}, "oficina": 2},
+	"couraca_ferro": {"nome": "Couraça de Ferro", "vida": 250.0, "defesa": 0.33, "custo": {"ferro": 8, "couro": 4, "pedra": 6}, "oficina": 2},
+	"armadura_eco": {"nome": "Armadura de Eco", "vida": 290.0, "defesa": 0.38, "custo": {"cristal_eco": 8, "ferro": 6, "ambar": 4, "brasa": 10}, "oficina": 3,
+		"raridade": "raro", "habilidade": "Quem te acerta de perto fica tonto por 1 s (1 vez a cada 4 s)."},
 	"carapaca": {"nome": "Armadura de Carapaça", "vida": 280.0, "defesa": 0.4, "custo": {"pedra": 10, "sal": 8, "brasa": 12}, "requer": "carapaca"},
-	"couraca_brasa": {"nome": "Couraça Brasa-Viva", "vida": 260.0, "defesa": 0.35, "custo": {"pedra": 16, "sal": 6, "brasa": 16}, "oficina": 3,
+	"couraca_brasa": {"nome": "Couraça Brasa-Viva", "vida": 260.0, "defesa": 0.35, "custo": {"pedra": 10, "obsidiana": 6, "enxofre": 4, "brasa": 16}, "oficina": 3,
 		"raridade": "raro", "habilidade": "Queima quem te acerta de perto (8 de dano por golpe)."},
 }
 
@@ -330,7 +364,11 @@ const EVENTOS := {
 	"mare": {"nome": "Maré de Névoa", "fase": "noite", "desc": "Metade a mais de Enfumados, mas cada um deixa +1 brasa."},
 	"lua_cinza": {"nome": "Lua de Cinza", "fase": "noite", "desc": "Enfumados com +30% de vida, mas a noite é 25% mais curta."},
 	"calmaria": {"nome": "Calmaria", "fase": "noite", "desc": "A névoa está mansa: metade dos Enfumados esta noite."},
+	# raro: sorteado à parte, com chance pequena (CHANCE_EVENTO_RARO), a partir da noite 4
+	"chuva_brasa": {"nome": "Chuva de Brasas", "fase": "noite", "raro": true, "desc": "Evento raro! Estrelas de brasa caem do céu. Saia dos círculos vermelhos e pegue os cristais que elas deixam (+4 brasa cada). Os Enfumados também se queimam."},
 }
+const CHANCE_EVENTO_RARO := 0.07
+const EVENTO_RARO_DESDE := 4
 const CHANCE_EVENTO_DIA := 0.45
 const CHANCE_EVENTO_NOITE := 0.35
 
@@ -450,6 +488,7 @@ const ACTIONS := {
 	"restart": [KEY_R],
 	"arma_especial": [KEY_C],
 	"arma_suprema": [KEY_TAB],
+	"modo_foto": [KEY_P],
 }
 
 ## Controle de videogame: [ação, botão] e [ação, eixo, direção].
@@ -474,7 +513,7 @@ const NOMES_ACOES := [
 	["build_wall", "Erguer muro"], ["build_tower", "Erguer torre-brasa"], ["build_trap", "Armadilha"],
 	["build_serraria", "Erguer serraria"], ["build_pedreira", "Erguer pedreira"],
 	["arma_especial", "Especial da arma lendária"], ["arma_suprema", "Suprema da arma lendária"],
-	["ping", "Marcar no mapa"], ["bestiario", "Bestiário"], ["ajuda", "Mostrar controles"],
+	["ping", "Marcar no mapa"], ["bestiario", "Bestiário"], ["modo_foto", "Modo foto"], ["ajuda", "Mostrar controles"],
 	["emote_1", "Emote 1"], ["emote_2", "Emote 2"], ["emote_3", "Emote 3"], ["emote_4", "Emote 4"],
 ]
 ## Nome dos botões do controle (padrão Xbox).
@@ -495,7 +534,7 @@ var fragments := 0
 ## Recompensas dos colossos: "carapaca" (armadura), "resina" (torres mais fortes), "gancho" (rolamento mais longo e mais frequente).
 var unlocks := {}
 ## Opções do jogador, salvas em disco.
-var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "numeros": true, "tudo_liberado": false, "placas_sempre": false, "ultimo_ip": "127.0.0.1",
+var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "numeros": true, "tudo_liberado": false, "placas_sempre": false, "visual": true, "pos": true, "ultimo_ip": "127.0.0.1",
 	"texto": 100, "teclas": {}}
 ## true quando o último toque veio do controle (os avisos mostram os botões dele).
 var usando_controle := false
@@ -652,6 +691,8 @@ func load_settings() -> void:
 		return
 	for k in settings:
 		settings[k] = cfg.get_value("opcoes", k, settings[k])
+	# o visual estilizado vale para a partida inteira: só muda ao reiniciar o jogo
+	preload("res://scripts/visual.gd").ligado = bool(settings.get("visual", true))
 
 
 func save_settings() -> void:

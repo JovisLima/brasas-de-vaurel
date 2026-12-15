@@ -3,6 +3,7 @@
 extends RefCounted
 
 const RAIZ := "res://assets/modelos/"
+const Visual = preload("res://scripts/visual.gd")
 const ANIMACOES := ["idle", "walk", "run", "attack", "death", "punch"]
 ## Altura do personagem-padrão no arquivo (em pé, antes da escala).
 const ALTURA_BASE := 3.76
@@ -14,7 +15,13 @@ static var _peles := {}
 
 static func cena(caminho: String) -> PackedScene:
 	if not _cenas.has(caminho):
-		_cenas[caminho] = load(RAIZ + caminho + ".glb")
+		var c: PackedScene = load(RAIZ + caminho + ".glb")
+		_cenas[caminho] = c
+		# os materiais são do arquivo e valem para todas as cópias: estiliza uma vez só
+		if Visual.ligado and not caminho.begins_with("personagens/"):
+			var tmp := c.instantiate()
+			Visual.estilizar_no(tmp)
+			tmp.free()
 	return _cenas[caminho]
 
 
@@ -92,6 +99,8 @@ static func personagem(parent: Node3D, corpo: String, pele: String, altura: floa
 		m.albedo_color = tinta
 		m.roughness = 0.9
 		mi.material_override = m
+		Visual.estilizar(m, false)
+		Visual.contornar(n)
 	var ap := AnimationPlayer.new()
 	ap.name = "Anim"
 	n.add_child(ap)
@@ -116,20 +125,22 @@ static func tocar(personagem_no: Node3D, anim: String, mistura: float = 0.15) ->
 ## Monstros animados do Quaternius (assets/modelos/monstros, CC0).
 ## `textura` é o nome em monstros/Textures sem "_Texture.png" ("" = sem textura, só cor).
 ## O modelo olha para -Z. Devolve o nó; a malha principal recebe material próprio (para piscar).
-static func monstro(parent: Node3D, arquivo: String, textura: String, altura: float, altura_arquivo: float, tinta: Color = Color.WHITE) -> Node3D:
+static func monstro(parent: Node3D, arquivo: String, textura: String, altura: float, altura_arquivo: float, tinta: Color = Color.WHITE, giro: float = PI) -> Node3D:
 	var n: Node3D = load(RAIZ + "monstros/" + arquivo + ".fbx").instantiate()
 	n.scale = Vector3.ONE * (altura / altura_arquivo)
-	n.rotation.y = PI
+	n.rotation.y = giro
 	parent.add_child(n)
 	var tex: Texture2D = null
 	if textura != "":
 		tex = load(RAIZ + "monstros/Textures/" + textura + "_Texture.png")
 	_vestir(n, tex, tinta)
+	Visual.estilizar_no(n, false)
+	Visual.contornar(n)
 	var ap := _achar_animador(n)
 	if ap != null:
 		for nome in ap.get_animation_list():
 			var a := ap.get_animation(nome)
-			if nome.contains("Walk") or nome.contains("Idle") or nome.contains("Flying"):
+			if nome.contains("Walk") or nome.contains("Idle") or nome.contains("Flying") or nome.contains("Jump"):
 				a.loop_mode = Animation.LOOP_LINEAR
 		tocar_monstro(n, "andar")
 	return n
@@ -167,8 +178,8 @@ static func _achar_animador(n: Node) -> AnimationPlayer:
 
 
 const _ANIM_MONSTRO := {
-	"andar": ["|Walk", "Slime_Walk", "|Flying", "Dragon_Flying", "|Idle"],
-	"parado": ["|Idle", "Slime_Idle", "|Flying", "Dragon_Flying", "|Walk"],
+	"andar": ["|Walk", "Slime_Walk", "|Flying", "Dragon_Flying", "|Walking", "|Jump", "|Idle"],
+	"parado": ["|Idle", "Slime_Idle", "|Flying", "Dragon_Flying", "|Walk", "|Walking"],
 	"atacar": ["|Bite_Front", "Slime_Attack", "Dragon_Attack", "|HitRecieve"],
 	"dano": ["|HitRecieve", "Dragon_Hit"],
 }

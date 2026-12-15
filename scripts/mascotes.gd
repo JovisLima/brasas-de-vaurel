@@ -15,6 +15,7 @@ const MASCOTES := {
 	"carapacu": {"nome": "Carapacinho", "desc": "Uma tartaruguinha de rocha com gelo nas costas.", "brilho": Color(0.6, 0.85, 1.0)},
 	"tecelao": {"nome": "Tecelãozinho", "desc": "Puxa fiapos de cinza por onde passa.", "brilho": Color(0.75, 0.7, 1.0)},
 	"mae_lodo": {"nome": "Lodinha", "desc": "Uma gotinha de lama que pula atrás de você.", "brilho": Color(0.75, 0.6, 0.35)},
+	"eco": {"nome": "Ecozinho", "desc": "Um gigantinho de pedra do cânion, com veios de brasa nas costas.", "brilho": Color(0.9, 0.7, 0.5)},
 	"arauto": {"nome": "Badalinho", "desc": "Toca um sininho desafinado quando você corre.", "brilho": Color(1.0, 0.7, 0.35)},
 	"silencio": {"nome": "Silencinho", "desc": "Um dragãozinho de sombra. Quase ninguém tem.", "brilho": Color(0.6, 0.55, 0.9)},
 }
