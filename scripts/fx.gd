@@ -1,12 +1,26 @@
-## Autoload "Fx": sons sintetizados por código, partículas, tremor de câmera e textos flutuantes.
-## Tudo é provisório e gerado na hora, sem arquivos de áudio ou textura.
+## Autoload "Fx": sons (arquivos CC0 em assets/sons, com sons sintetizados por código onde não há
+## arquivo), partículas, tremor de câmera e textos flutuantes.
 extends Node
 
 const RATE := 22050
 const VOICES := 12
 
+## Sons gravados (CC0, ver assets/sons/CREDITOS.md): nome -> quantas variações há (nome_1.ogg, nome_2.ogg...).
+const ARQUIVOS := {"acerto": 4, "agua": 1, "bruto": 3, "clique": 2, "colosso": 3, "estrondo": 1, "forja": 1, "golpe": 3,
+	"lodo": 3, "madeira": 3, "metal": 1, "moedas": 1, "monstro": 5, "pano": 1, "passo_pedra": 6, "passo_terra": 6,
+	"pedra": 3, "portao_abre": 1, "portao_golpe": 1, "sino_gongo": 1, "sombra": 2,
+	"passo_neve": 6, "passo_areia": 5, "passo_folhas": 2, "passo_madeira": 3, "passo_cascalho": 1, "passo_lama": 1,
+	"passo_agua": 2, "impacto_carne": 5, "impacto_pesado": 4}
+## Camadas: tocar um som também toca este outro junto (nome, volume relativo, afinação).
+const CAMADAS := {"impacto": ["acerto", 0.0, 1.0], "sino": ["sino_gongo", -4.0, 0.5], "bau": ["moedas", -8.0, 1.0], "construir": ["madeira", -4.0, 0.8]}
+const VOZES_3D := 10
+
 var sounds := {}
+## nome -> Array de AudioStream (variações gravadas).
+var gravados := {}
 var players: Array[AudioStreamPlayer] = []
+var players_3d: Array[AudioStreamPlayer3D] = []
+var next_3d := 0
 var next_voice := 0
 var trauma := 0.0
 var shake_time := 0.0
@@ -22,6 +36,26 @@ func _ready() -> void:
 		add_child(p)
 		players.append(p)
 	_build_sounds()
+	_carregar_gravados()
+
+
+func _carregar_gravados() -> void:
+	for nome in ARQUIVOS:
+		var l: Array = []
+		var n: int = ARQUIVOS[nome]
+		for i in n:
+			var caminho := "res://assets/sons/%s.ogg" % nome if n == 1 else "res://assets/sons/%s_%d.ogg" % [nome, i + 1]
+			if ResourceLoader.exists(caminho):
+				l.append(load(caminho))
+		if not l.is_empty():
+			gravados[nome] = l
+
+
+func _stream(nome: String) -> AudioStream:
+	if gravados.has(nome):
+		var l: Array = gravados[nome]
+		return l[randi() % l.size()]
+	return sounds.get(nome)
 
 
 # ---------------------------------------------------------------- síntese
@@ -116,14 +150,42 @@ func _build_sounds() -> void:
 # ---------------------------------------------------------------- som
 
 ## Toca um som pelo nome. pitch_var dá uma variação leve para não soar repetitivo.
-func play(sound_name: String, volume_db: float = 0.0, pitch_var: float = 0.08) -> void:
-	if not sounds.has(sound_name):
+func play(sound_name: String, volume_db: float = 0.0, pitch_var: float = 0.08, pitch: float = 1.0) -> void:
+	var st := _stream(sound_name)
+	if st == null:
 		return
 	var p := players[next_voice]
 	next_voice = (next_voice + 1) % VOICES
-	p.stream = sounds[sound_name]
+	p.stream = st
 	p.volume_db = volume_db
-	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
+	p.pitch_scale = pitch * (1.0 + randf_range(-pitch_var, pitch_var))
+	p.play()
+	if CAMADAS.has(sound_name):
+		var c: Array = CAMADAS[sound_name]
+		play(String(c[0]), volume_db + float(c[1]), pitch_var, float(c[2]))
+
+
+## Som no mundo: soa mais baixo longe da câmera e vem do lado certo (passos dos outros, portões, monstros).
+func play_em(sound_name: String, pos: Vector3, volume_db: float = 0.0, pitch_var: float = 0.08, pitch: float = 1.0) -> void:
+	var st := _stream(sound_name)
+	var root := _scene()
+	if st == null or root == null or not root is Node3D:
+		return
+	if players_3d.is_empty() or not is_instance_valid(players_3d[0]) or players_3d[0].get_parent() != root:
+		players_3d.clear()
+		for i in VOZES_3D:
+			var a := AudioStreamPlayer3D.new()
+			a.unit_size = 7.0
+			a.max_distance = 55.0
+			a.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+			root.add_child(a)
+			players_3d.append(a)
+	var p := players_3d[next_3d]
+	next_3d = (next_3d + 1) % VOZES_3D
+	p.global_position = pos
+	p.stream = st
+	p.volume_db = volume_db
+	p.pitch_scale = pitch * (1.0 + randf_range(-pitch_var, pitch_var))
 	p.play()
 
 
@@ -153,15 +215,29 @@ func burst(pos: Vector3, color: Color, amount: int = 12, speed: float = 4.0, siz
 	p.gravity = Vector3(0, gravity, 0)
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.2
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(size, size, size)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.vertex_color_use_as_albedo = true
-	mesh.material = m
-	p.mesh = mesh
+	if size >= 0.2:
+		# fumaça: bolinhas macias viradas para a câmera (antes eram cubos, que pareciam pixels quebrados)
+		var q := QuadMesh.new()
+		q.size = Vector2(size, size) * 2.2
+		m.albedo_texture = _textura_macia()
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		q.material = m
+		p.mesh = q
+		p.scale_amount_min = 0.8
+		p.scale_amount_max = 1.6
+		p.angle_min = 0.0
+		p.angle_max = 360.0
+	else:
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(size, size, size)
+		mesh.material = m
+		p.mesh = mesh
 	var ramp := Gradient.new()
 	ramp.set_color(0, color)
 	ramp.set_color(1, Color(color.r, color.g, color.b, 0.0))
@@ -170,6 +246,26 @@ func burst(pos: Vector3, color: Color, amount: int = 12, speed: float = 4.0, siz
 	p.global_position = pos
 	p.emitting = true
 	get_tree().create_timer(life + 0.5).timeout.connect(p.queue_free)
+
+
+var _macia: GradientTexture2D
+
+
+func _textura_macia() -> GradientTexture2D:
+	if _macia != null:
+		return _macia
+	_macia = GradientTexture2D.new()
+	_macia.fill = GradientTexture2D.FILL_RADIAL
+	_macia.fill_from = Vector2(0.5, 0.5)
+	_macia.fill_to = Vector2(1.0, 0.5)
+	_macia.width = 64
+	_macia.height = 64
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.5, Color(1, 1, 1, 0.55))
+	_macia.gradient = g
+	return _macia
 
 
 func smoke(pos: Vector3, scale_factor: float = 1.0) -> void:
@@ -211,6 +307,66 @@ func embers(parent: Node3D, offset: Vector3, radius: float = 0.6, amount: int = 
 	return p
 
 
+var _mat_fogo: ShaderMaterial = null
+var _malha_fogo: QuadMesh = null
+## Materiais de fogo de outras cores (chave = cor em texto).
+var _mats_fogo_cor := {}
+
+
+## Chama acesa e animada (a folha pintada fx_chama_4x4) em `parent`: braseiros, tochas, fogueiras, forja.
+## `tam` = altura da chama em metros. `luz` acende uma luz que tremula junto (alcance `alcance`).
+## Todas as chamas dividem o mesmo material e a mesma malha (o quadro anda no shader).
+func fogo(parent: Node3D, offset: Vector3, tam: float = 0.8, luz: bool = false, alcance: float = 6.0, cor: Color = Color(1.0, 0.5, 0.15)) -> Node3D:
+	if parent == null or not is_instance_valid(parent):
+		return null
+	if _mat_fogo == null:
+		var t: Texture2D = load("res://assets/efeitos/fx_chama_4x4.png") if ResourceLoader.exists("res://assets/efeitos/fx_chama_4x4.png") else null
+		_mat_fogo = ShaderMaterial.new()
+		_mat_fogo.shader = load("res://scripts/fogo.gdshader")
+		_mat_fogo.set_shader_parameter("folha", t)
+		_malha_fogo = QuadMesh.new()
+		_malha_fogo.size = Vector2(1.0, 1.0)
+		_malha_fogo.center_offset = Vector3(0, 0.5, 0)
+	var mat := _mat_fogo
+	if cor.b > cor.r:
+		var chave := cor.to_html(false)
+		if not _mats_fogo_cor.has(chave):
+			var m2 := _mat_fogo.duplicate() as ShaderMaterial
+			m2.set_shader_parameter("tinta", Vector3(cor.r, cor.g, cor.b))
+			m2.set_shader_parameter("troca", 1.0)
+			_mats_fogo_cor[chave] = m2
+		mat = _mats_fogo_cor[chave]
+	var raiz := Node3D.new()
+	raiz.name = "Fogo"
+	raiz.position = offset
+	parent.add_child(raiz)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _malha_fogo
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# a folha tem uma sombrinha embaixo da chama: afunda um tiquinho no braseiro
+	mi.position = Vector3(0, -tam * 0.12, 0)
+	mi.scale = Vector3(tam * 0.85, tam, 1.0)
+	mi.extra_cull_margin = tam
+	raiz.add_child(mi)
+	if luz:
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.58, 0.25)
+		l.light_energy = 1.4
+		l.omni_range = alcance
+		l.position = Vector3(0, tam * 0.5, 0)
+		l.set_script(_TremeLuz)
+		raiz.add_child(l)
+	return raiz
+
+
+## Luz de fogo que tremula (energia sobe e desce devagar, cada uma num ritmo).
+const _TremeLuz = preload("res://scripts/luz_fogo.gd")
+
+
+var _textos_recentes: Array = []
+
+
 ## Texto que sobe e some (material coletado, brasa ganha).
 func float_text(pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.6)) -> void:
 	if Rede.host() and not Rede.convidados().is_empty():
@@ -226,12 +382,109 @@ func float_text(pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.6)) -
 	l.font_size = 40
 	l.outline_size = 10
 	l.pixel_size = 0.01
+	load("res://scripts/tema.gd").vestir_label3d(l, false)
 	root.add_child(l)
-	l.global_position = pos + Vector3(randf_range(-0.3, 0.3), 1.8, 0)
+	# textos que nascem juntos no mesmo lugar sobem em fila, um acima do outro (antes se embolavam)
+	var agora := Time.get_ticks_msec() / 1000.0
+	var fila := 0
+	for r in _textos_recentes:
+		if agora - float(r[1]) < 0.7 and Vector2(pos.x - r[0].x, pos.z - r[0].z).length() < 2.0:
+			fila += 1
+	_textos_recentes = _textos_recentes.filter(func(r): return agora - float(r[1]) < 0.7)
+	_textos_recentes.append([pos, agora])
+	l.global_position = pos + Vector3(randf_range(-0.15, 0.15), 1.8 + 0.42 * fila, 0)
 	var tw := l.create_tween()
 	tw.tween_property(l, "global_position", l.global_position + Vector3(0, 1.4, 0), 0.9)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.9).set_delay(0.3)
 	tw.tween_callback(l.queue_free)
+
+
+# ---------------------------------------------------------------- impacto
+
+## Número de dano que pula do alvo (só na tela de quem vê; não vai pela rede).
+func numero(pos: Vector3, valor: float, forte: bool = false) -> void:
+	if not bool(Game.settings.get("numeros", true)):
+		return
+	var root := _scene()
+	if root == null or not root is Node3D:
+		return
+	var l := Label3D.new()
+	l.text = str(int(round(valor)))
+	l.modulate = Color(1.0, 0.85, 0.35) if forte else Color(1.0, 0.97, 0.9)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.font_size = 52 if forte else 36
+	l.outline_size = 12
+	l.pixel_size = 0.01
+	l.font = load("res://scripts/tema.gd").fonte(true, 700)
+	l.outline_modulate = Color(0.25, 0.08, 0.02)
+	root.add_child(l)
+	var lado := randf_range(-0.6, 0.6)
+	l.global_position = pos + Vector3(lado, 1.6, 0)
+	l.scale = Vector3.ONE * 1.6
+	var tw := l.create_tween()
+	tw.tween_property(l, "scale", Vector3.ONE, 0.12)
+	tw.parallel().tween_property(l, "global_position", l.global_position + Vector3(lado * 0.6, 1.1, 0), 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.3).set_delay(0.4)
+	tw.tween_callback(l.queue_free)
+
+
+## Faíscas do golpe no ponto do acerto, saindo para longe de quem bateu.
+func faiscas(pos: Vector3, de: Vector3, cor: Color = Color(1.0, 0.8, 0.45), forte: bool = false) -> void:
+	var root := _scene()
+	if root == null or not root is Node3D:
+		return
+	var dir := pos - de
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else Vector3.UP
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.emitting = false
+	p.amount = 18 if forte else 10
+	p.lifetime = 0.28
+	p.explosiveness = 1.0
+	p.direction = dir + Vector3(0, 0.4, 0)
+	p.spread = 35.0
+	p.initial_velocity_min = 6.0
+	p.initial_velocity_max = 11.0 if forte else 8.0
+	p.gravity = Vector3(0, -14, 0)
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.04, 0.04, 0.22)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.emission_enabled = true
+	m.emission = cor
+	m.emission_energy_multiplier = 3.0
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material = m
+	p.mesh = mesh
+	p.particle_flag_align_y = true
+	root.add_child(p)
+	p.global_position = pos
+	p.emitting = true
+	# clarão curto
+	var luz := OmniLight3D.new()
+	luz.light_color = cor
+	luz.light_energy = 2.5 if forte else 1.4
+	luz.omni_range = 3.5
+	root.add_child(luz)
+	luz.global_position = pos + Vector3(0, 0.3, 0)
+	var tw := luz.create_tween()
+	tw.tween_property(luz, "light_energy", 0.0, 0.12)
+	tw.tween_callback(luz.queue_free)
+	get_tree().create_timer(0.8).timeout.connect(p.queue_free)
+
+
+## Pausa no acerto: congela a animação de quem bate e de quem apanha por um instante
+## (não mexe no tempo do jogo, então vale no coop).
+func pausa_acerto(nos: Array, segundos: float) -> void:
+	for n in nos:
+		if n == null or not is_instance_valid(n):
+			continue
+		for ap in n.find_children("*", "AnimationPlayer", true, false):
+			ap.speed_scale = 0.0
+			# ligado ao próprio AnimationPlayer: se o monstro sumir antes, a ligação some junto (sem lambda com nó solto)
+			get_tree().create_timer(segundos, true, false, true).timeout.connect(ap.set.bind("speed_scale", 1.0))
 
 
 # ---------------------------------------------------------------- câmera

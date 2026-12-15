@@ -2,6 +2,8 @@
 ## godot --path . --rendering-driver opengl3 res://tests/screenshot.tscn -- <pasta de saída>
 extends Node
 
+const Util = preload("res://scripts/util.gd")
+
 var main
 
 
@@ -24,6 +26,18 @@ func _run() -> void:
 	var out_dir: String = args[0] if args.size() > 0 else "user://"
 	await get_tree().create_timer(0.3).timeout
 	await _shot(out_dir, "0_menu_oficio")
+	# Desafio da Semana com um placar de exemplo (só na memória, não é salvo)
+	var sem: String = main.DesafioScript.semana_atual()
+	var conta_antes: Dictionary = Save.account.duplicate(true)
+	Save.account["desafios"] = {sem: [
+		{"pontos": 6400, "noites": 20, "colossos": 5, "venceu": true, "jogadores": 3, "quando": "04/12", "regras": []},
+		{"pontos": 1700, "noites": 12, "colossos": 1, "venceu": false, "jogadores": 1, "quando": "03/12", "regras": []},
+	]}
+	main._open_desafio(main._open_title)
+	await get_tree().create_timer(0.2).timeout
+	await _shot(out_dir, "0a_desafio")
+	Save.account = conta_antes
+	main.menu.close()
 	main.menu.close()
 	main._open_altar(main.player, true)
 	await get_tree().create_timer(0.2).timeout
@@ -31,6 +45,11 @@ func _run() -> void:
 	main.menu.close()
 	main._choose_oficio(main.player, "fundidor", true)
 	main.menu.close()
+	await get_tree().create_timer(0.3).timeout
+	if main.menu.is_open:
+		await _shot(out_dir, "0c_pipa")
+	main.menu.close()
+	main.tutorial.comecar()
 	await get_tree().create_timer(1.0).timeout
 	await _shot(out_dir, "0c_preparo")
 	main._open_espelho()
@@ -62,6 +81,75 @@ func _run() -> void:
 	main.player.global_position = Vector3(cos(g), 0, sin(g)) * 15.0 + Vector3(0, 1, 0)
 	await get_tree().create_timer(1.2).timeout
 	await _shot(out_dir, "3c_portao")
+	# pets e montarias: montado no Brasalisco, com o Cogumelo-Lanterna ao lado
+	var bichos: Array = get_tree().get_nodes_in_group("bichos")
+	var bra = bichos.filter(func(x): return x.especie == "brasalisco")[0]
+	var cog = bichos.filter(func(x): return x.especie == "cogumelo")[0]
+	main.player.global_position = bra.global_position + Vector3(2, 1, 0)
+	await get_tree().create_timer(0.5).timeout
+	bra.dono = 1
+	cog.dono = 1
+	cog.global_position = main.player.global_position + Vector3(-2.0, -1.0, 1.0)
+	main.montarias.montar(main.player)
+	main.player.visual.rotation.y = -PI / 2.0
+	await get_tree().create_timer(1.5).timeout
+	await _shot(out_dir, "3d_montaria")
+	main.montarias.desmontar(main.player)
+	main.montarias.soltar(bra, false)
+	main.montarias.soltar(cog, false)
+	# masmorra na névoa: a entrada da Fenda e a caverna do Guardião
+	main.masmorra.abrir()
+	main.menu.close()
+	main.player.global_position = main.masmorra.entrada_pos + (Vector3.ZERO - main.masmorra.entrada_pos).normalized() * 4.0 + Vector3(0, 1, 0)
+	await get_tree().create_timer(1.5).timeout
+	await _shot(out_dir, "3e_fenda")
+	main.masmorra.entrar(main.player)
+	for e in main.masmorra.inimigos:
+		e.set_physics_process(false)
+	await get_tree().create_timer(2.5).timeout
+	main.player.global_position = main.masmorra.CENTRO + Vector3(0, 0.5, 4.0)
+	await get_tree().create_timer(1.5).timeout
+	await _shot(out_dir, "3f_caverna")
+	for e in main.masmorra.inimigos:
+		e.take_hit(99999.0, main.player)
+	await get_tree().create_timer(0.5).timeout
+	main.player.global_position = main.masmorra.bau.global_position + Vector3(0, 0.5, 3.0)
+	await get_tree().create_timer(1.5).timeout
+	await _shot(out_dir, "3g_bau_raro")
+	main.masmorra.fechar()
+	main.menu.close()
+	# pesca na beira da vila e banquete na Fogueira
+	var pes = main.pesca
+	main.player.global_position = pes.pontos[0].global_position + Vector3(0, 1, 0)
+	await get_tree().create_timer(1.5).timeout
+	pes.comecar(pes.pontos[0])
+	pes._t = 0.3
+	await get_tree().create_timer(0.5).timeout
+	await _shot(out_dir, "3h_pesca")
+	pes.parar()
+	Game.add("peixe", 4)
+	Game.add("enguia", 1)
+	Game.add("brasa", 2)
+	main.player.global_position = pes.fogueira.global_position + Vector3(0, 1, 1.6)
+	await get_tree().create_timer(1.5).timeout
+	main.interact(main.player)
+	await get_tree().create_timer(0.3).timeout
+	await _shot(out_dir, "3i_fogueira")
+	main.menu.close()
+	# emotes e marcas no mapa
+	main.player.global_position = Vector3(0, 1, 14)
+	await get_tree().create_timer(1.2).timeout
+	main.comunicacao._espera = 0.0
+	main.comunicacao.pedir_emote(2)
+	main.comunicacao._espera = 0.0
+	main.comunicacao.pedir_ping(Vector3(6, 1, 9))
+	var en_pg = main._make_enemy("enfumado", Vector3(-7, 0.3, 10))
+	en_pg.set_physics_process(false)
+	main.comunicacao._espera = 0.0
+	main.comunicacao.pedir_ping(Vector3(-7, 1, 10))
+	await get_tree().create_timer(0.4).timeout
+	await _shot(out_dir, "3j_emote_ping")
+	en_pg.queue_free()
 	main.player.global_position = Vector3(0, 1, 6)
 	main.phase_left = 0.01
 	await get_tree().create_timer(9.0).timeout
@@ -83,6 +171,7 @@ func _run() -> void:
 		var b = main.colossus
 		b.global_position = main.player.global_position + Vector3(9, 0.3, 2)
 		b.set_physics_process(false)
+		b.visual.rotation.y = 0.5  # mostra as costas (ponto fraco) para a câmera
 		await get_tree().create_timer(0.6).timeout
 		await _shot(out_dir, "6_" + kind)
 		if kind == "silencio":
@@ -90,4 +179,11 @@ func _run() -> void:
 		b.queue_free()
 		for anc in get_tree().get_nodes_in_group("anchors"):
 			anc.queue_free()
+	# Névoa que Sobe: uma chapada de fora pela metade engolida
+	main.is_night = false
+	var fora: Dictionary = main.plateaus[1]
+	main.avancar_nevoa(Util.flat_dist(fora["centro"], Vector3.ZERO) + 6.0)
+	main.player.global_position = fora["centro"] + Vector3(0, 1, 0)
+	await get_tree().create_timer(4.0).timeout
+	await _shot(out_dir, "7_nevoa")
 	get_tree().quit()

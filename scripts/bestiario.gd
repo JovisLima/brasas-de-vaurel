@@ -1,0 +1,166 @@
+## Diário de bestiário: cada inimigo derrotado conta na conta do jogador. Na primeira vez abre a
+## página com o lore; depois de algumas vitórias, a dica de como enfrentar. Abre com L ou pela pausa.
+## No coop, o anfitrião avisa cada convidado de cada inimigo que caiu (todos aprendem juntos).
+extends Node
+
+## Ordem das páginas: [id, nome, lore, dica, derrotas para liberar a dica].
+const PAGINAS := [
+	["enfumado", "Enfumado",
+		"Fumaça da Névoa Funda que aprendeu a ter forma. Ninguém sabe se já foi gente; os velhos de Vaurel juram que eles cantarolam baixinho as cantigas do porto antes de atacar.",
+		"Sozinho é fraco, mas vem em bando. Lute perto de um muro ou de uma torre-brasa e use o rolamento (Shift) quando ele se encolher para o golpe.", 8],
+	["rastejante", "Rastejante",
+		"Pequeno, baixo e rápido como caranguejo de pedra. Corre pelas trilhas antes da onda e morde os calcanhares de quem ficou para trás.",
+		"Morre com dois golpes, mas chega primeiro. Armadilhas (G) nos portões da muralha cuidam deles antes de você.", 8],
+	["cuspidor", "Cuspidor",
+		"Tem uma bolsa de brasa inchada na garganta e cospe de longe. Os pescadores contam que dá para ouvir o borbulhar dele no meio da névoa.",
+		"Ele para antes de cuspir. Feche a distância nesse instante; de perto ele quase não se defende. A funda do Batedor também alcança.", 8],
+	["bruto", "Bruto",
+		"Feito de várias fumaças grudadas. Pesado, lento e teimoso, vai direto ao que estiver na frente, seja muro, seja gente.",
+		"O golpe dele é lento e empurra pouco. Ataque pelas costas enquanto outro jogador segura a atenção, ou use o golpe carregado.", 6],
+	["bruto_elite", "Bruto Brasa-Negra",
+		"Um Bruto que engoliu brasa do Sino. Vem no fim da noite, depois das outras levas, e os Enfumados andam atrás dele como cães atrás do dono.",
+		"Aguenta muito e bate forte, mas é lento. Lute em grupo e use as torres-brasa. Derrubá-lo rende muita brasa.", 3],
+	["pavio", "Pavio Apagado",
+		"Encapuzado, com um apagador de vela na mão. Os Pavios vêm da Ordem que quer a névoa no escuro e não ligam para gente: querem apagar as torres.",
+		"As torres não enxergam o Pavio. Fique de guarda perto delas; uma torre apagada volta sozinha depois de um tempo.", 6],
+	["vulto", "Vulto",
+		"Um Enfumado que aprendeu a se desfazer. Some num sopro de névoa e volta a ter forma onde ninguém está olhando: atrás de você.",
+		"Quando ele some, role (Shift) para o lado e vire-se. Ele chega sem defesa, e de perto cai rápido. Lute de costas para um muro.", 6],
+	["asa", "Asa-Fuligem",
+		"Morcego de fuligem que sobe das chaminés da névoa. Não liga para muros nem portões: passa por cima e vai direto no Sino.",
+		"É frágil: um golpe derruba. Deixe alguém de guarda no Sino e ponha torres-brasa perto dele, porque a muralha não segura as Asas.", 8],
+	["lodinho", "Lodinho",
+		"Pedaço de lama viva que se solta da Mãe-Lodo. Cada um quer voltar para ela.",
+		"Derrube os filhotes rápido, antes que cerquem você. Fogo seca a Mãe-Lodo e evita que ela solte mais deles.", 8],
+	["guardiao", "Guardião da Fenda",
+		"Mora nas cavernas que se abrem na névoa por pouco tempo. Guarda baús que ninguém sabe quem deixou lá.",
+		"A Fenda fecha com o tempo e ao anoitecer. Desça em grupo, derrube os servos primeiro e guarde a habilidade (Q) para o Guardião.", 2],
+	["besouro_raiz", "Besouro-Raiz",
+		"Chefe da Fenda na Ilha do Bosque. Carrega nas costas um bolo de raízes velhas e pedra com musgo, e no meio dele bate um coração de cristal lilás.",
+		"As raízes aguentam muito pela frente. Dê a volta e bata no cristal das costas; ele é lento para girar.", 2],
+	["escoria", "Escória Viva",
+		"Chefe da Fenda na Ilha das Cinzas: lava fria e sucata derretida que aprendeu a andar. O braço é um cadinho rachado.",
+		"Bate muito forte e devagar. Espere o golpe passar e ataque a rachadura acesa nas costas.", 2],
+	["escorpiao_sal", "Escorpião de Sal-Gema",
+		"Chefe da Fenda na Ilha da Geleira, de cristal de sal e casca gelada. O rabo carrega um bulbo lilás que brilha no escuro da caverna.",
+		"É o mais rápido dos chefes da Fenda. Fique perto de um aliado e revezem a atenção dele.", 2],
+	["sapo_badalo", "Sapo-Badalo",
+		"Chefe da Fenda na Ilha do Charco. Engoliu um sino de bronze afundado e agora o papo dele toca quando ele salta.",
+		"Os pulos empurram longe. Ataque logo depois que ele cair, antes do próximo salto.", 2],
+	["capitao", "Capitão do Acampamento",
+		"Todo acampamento da névoa tem um. Usa uma panela amassada como elmo e uma porta de casa amarrada no peito, restos de vilas que caíram.",
+		"Derrube os guardas primeiro e lute com ele em grupo. Derrubá-lo rende muita brasa.", 3],
+	["carapacu", "Carapaçu",
+		"Primeiro colosso da temporada, uma tartaruga de rocha que desce da Geleira com gelo nas costas. Dizem que a concha dele já foi o telhado de uma vila.",
+		"A concha absorve o dano até rachar. Golpes pesados racham mais rápido, e o ponto fraco brilha nas costas (+50% de dano). Deixa Escamas de Geada para o traje do Ivo.", 2],
+	["eco", "Eco-de-Pedra",
+		"Gigante de rocha da Garganta dos Ecos. Os paredões do cânion repetem tudo, e ele aprendeu a gritar de volta: cada rugido dele ainda ecoa nas pedras dias depois.",
+		"Saia dos círculos no chão: é onde os pedregulhos dele caem. Quando ele parar para puxar o ar, acerte as costas dele: o rugido volta para dentro e ele fica tonto, levando dano em dobro.", 2],
+	["mae_lodo", "Mãe-Lodo",
+		"Um lago de lama que resolveu andar. Por onde passa, o chão fica mole e as botas grudam.",
+		"Ao perder vida ela se divide em Lodinhos, a menos que esteja seca pelo fogo. Leve a luta para perto das torres-brasa: o disparo delas queima e seca a lama.", 2],
+	["tecelao", "O Tecelão de Cinza",
+		"Tece fios de cinza entre as pedras e puxa Enfumados de qualquer lado da névoa.",
+		"Enquanto houver fios-âncora ele não sente dor. Quebre as âncoras primeiro, de preferência com o grupo dividido. Deixa Fios de Brasa para o traje do Ivo.", 2],
+	["arauto", "Arauto de Ferrugem",
+		"Carrega um sino desafinado. O som dele embaralha a cabeça de quem chega perto.",
+		"Perto dele os controles se invertem. Toque o Sino-Brasa (E) para afinar o som e deixá-lo vulnerável.", 2],
+	["silencio", "O Silêncio",
+		"O fim de toda canção. Apaga as luzes e abafa o som enquanto vive.",
+		"Só pode ser ferido depois de tocar o sino reforjado 4 vezes (E). Junte os 4 fragmentos antes da noite 20.", 2],
+]
+
+var main
+
+
+func contagem() -> Dictionary:
+	var c = Save.account.get("bestiario")
+	if not c is Dictionary:
+		c = {}
+		Save.account["bestiario"] = c
+	return c
+
+
+func derrotas(id: String) -> int:
+	return int(contagem().get(id, 0))
+
+
+func pagina(id: String) -> Array:
+	for p in PAGINAS:
+		if p[0] == id:
+			return p
+	return []
+
+
+func liberadas() -> int:
+	var n := 0
+	for p in PAGINAS:
+		if derrotas(p[0]) > 0:
+			n += 1
+	return n
+
+
+## Anfitrião (ou solo): conta para si e avisa os convidados.
+func inimigo_caiu(kind: String) -> void:
+	registrar(kind)
+	if Rede.host():
+		Rede.sinal.rpc("bestiario", 1, [kind])
+
+
+## Conta mais uma derrota. Avisa quando abre a página ou a dica.
+func registrar(kind: String) -> void:
+	var p := pagina(kind)
+	if p.is_empty():
+		return
+	var c := contagem()
+	var n := int(c.get(kind, 0)) + 1
+	c[kind] = n
+	if n == 1:
+		Save.save_account()
+		if main != null and main.hud != null:
+			main.hud.toast("Bestiário: nova página, %s. Aperte L para ler." % p[1])
+			main.progressao.xp_local(main.ProgressaoScript.XP["pagina"])
+	elif n == int(p[4]):
+		Save.save_account()
+		if main != null and main.hud != null:
+			main.hud.toast("Bestiário: dica nova sobre %s (L). Agora você bate %d%% mais forte nele." % [p[1], int(round((BONUS_DOMINADO - 1.0) * 100.0))])
+			main.progressao.xp_local(main.ProgressaoScript.XP["pagina"])
+
+
+## Página completa (dica liberada): quem conhece o inimigo bate mais forte nele.
+const BONUS_DOMINADO := 1.1
+
+
+func dominado(kind: String) -> bool:
+	var p := pagina(kind)
+	return not p.is_empty() and derrotas(kind) >= int(p[4])
+
+
+func bonus_dano(kind: String) -> float:
+	return BONUS_DOMINADO if dominado(kind) else 1.0
+
+
+# ---------------------------------------------------------------- telas
+
+func abrir(voltar: Callable = Callable()) -> void:
+	var ops: Array = []
+	for p in PAGINAS:
+		var n := derrotas(p[0])
+		if n <= 0:
+			ops.append(main._opt("???  ·  ainda não derrotado", false, Callable()))
+			continue
+		var dica := "dica liberada" if n >= int(p[4]) else "dica em %d derrotas" % (int(p[4]) - n)
+		ops.append(main._opt("%s  ·  %d derrotado%s  ·  %s" % [p[1], n, "" if n == 1 else "s", dica], true, abrir_pagina.bind(p[0], voltar), Color(1.0, 0.88, 0.7)))
+	ops.append(main._opt("Voltar" if voltar.is_valid() else "Fechar", true, voltar))
+	main.menu.open("Bestiário", "%d de %d páginas. Cada inimigo derrotado conta aqui, de uma temporada para outra." % [liberadas(), PAGINAS.size()], ops, true)
+
+
+func abrir_pagina(id: String, voltar: Callable = Callable()) -> void:
+	var p := pagina(id)
+	var n := derrotas(id)
+	var texto := "%s\n\nDerrotados: %d" % [p[2], n]
+	if n >= int(p[4]):
+		texto += "\n\nDica: %s" % p[3]
+	else:
+		texto += "\n\nDica: derrote mais %d para descobrir." % (int(p[4]) - n)
+	main.menu.open(p[1], texto, [main._opt("Voltar ao bestiário", true, abrir.bind(voltar))], true)

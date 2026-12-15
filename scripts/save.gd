@@ -1,25 +1,62 @@
-## Autoload "Save": salvamento da temporada em andamento e a conta (Memórias) entre temporadas.
+## Autoload "Save": salvamento da temporada em andamento e a conta (níveis dos ofícios, renome, cosméticos) entre temporadas.
 extends Node
+
+const Progressao = preload("res://scripts/progressao.gd")
 
 ## Caminhos dos arquivos (o teste automático troca por arquivos próprios).
 var season_path := "user://temporada.json"
 var account_path := "user://conta.json"
 
-## O que as Memórias destravam. Nunca é poder bruto: ofícios, modificadores e cores.
+## O que o renome destrava ("custo" = renome, a soma dos níveis ganhos em todos os ofícios; ver progressao.gd).
+## Ofícios novos, modificadores e cores.
 const UNLOCKS := [
-	{"id": "curandeira", "tipo": "oficio", "custo": 10, "nome": "Ofício: Curandeira-de-Sal"},
-	{"id": "cor_cobre", "tipo": "cor", "custo": 15, "nome": "Cor: Cobre", "cor": Color(0.75, 0.42, 0.2)},
-	{"id": "andarilho", "tipo": "oficio", "custo": 25, "nome": "Ofício: Andarilho"},
-	{"id": "nevoa_densa", "tipo": "mod", "custo": 30, "nome": "Modificador: Névoa Densa (+50% Enfumados, +50% Memórias)"},
-	{"id": "sineiro", "tipo": "oficio", "custo": 40, "nome": "Ofício: Sineiro"},
-	{"id": "cor_cinza", "tipo": "cor", "custo": 50, "nome": "Cor: Cinza de Sino", "cor": Color(0.45, 0.45, 0.5)},
-	{"id": "sino_fragil", "tipo": "mod", "custo": 60, "nome": "Modificador: Sino Frágil (sino com metade da vida, +50% Memórias)"},
+	{"id": "curandeira", "tipo": "oficio", "custo": 2, "nome": "Ofício: Curandeira-de-Sal"},
+	{"id": "cor_cobre", "tipo": "cor", "custo": 3, "nome": "Cor: Cobre", "cor": Color(0.75, 0.42, 0.2)},
+	{"id": "bardo", "tipo": "oficio", "custo": 4, "nome": "Ofício: Bardo"},
+	{"id": "andarilho", "tipo": "oficio", "custo": 6, "nome": "Ofício: Andarilho"},
+	{"id": "cacador", "tipo": "oficio", "custo": 9, "nome": "Ofício: Caçador"},
+	{"id": "nevoa_densa", "tipo": "mod", "custo": 10, "nome": "Modificador: Névoa Densa (+50% Enfumados, +25% de XP)"},
+	{"id": "sineiro", "tipo": "oficio", "custo": 12, "nome": "Ofício: Sineiro"},
+	{"id": "cor_cinza", "tipo": "cor", "custo": 15, "nome": "Cor: Cinza de Sino", "cor": Color(0.45, 0.45, 0.5)},
+	{"id": "sino_fragil", "tipo": "mod", "custo": 18, "nome": "Modificador: Sino Frágil (sino com metade da vida, +25% de XP)"},
+	{"id": "cor_brasa", "tipo": "cor", "custo": 22, "nome": "Cor: Brasa Viva", "cor": Color(0.85, 0.3, 0.12)},
+	{"id": "cor_nevoa", "tipo": "cor", "custo": 30, "nome": "Cor: Névoa Funda", "cor": Color(0.35, 0.4, 0.58)},
 ]
+
+## Renome: títulos pela soma dos níveis ganhos em todos os ofícios (nunca se perde). Cada título enfeita a vila no hub.
+const RENOME := [
+	{"renome": 0, "titulo": "Recém-chegado", "enfeite": "nenhum ainda"},
+	{"renome": 5, "titulo": "Carregador de Brasa", "enfeite": "bandeirolas em volta do sino"},
+	{"renome": 12, "titulo": "Guardião da Vila", "enfeite": "lanternas acesas no terreiro"},
+	{"renome": 22, "titulo": "Sineiro de Vaurel", "enfeite": "estandartes nos portões"},
+	{"renome": 35, "titulo": "Lenda da Névoa", "enfeite": "uma estátua de brasa na vila"},
+]
+
+
+## Renome da conta: soma dos níveis ganhos em todos os ofícios.
+func renome() -> int:
+	return Progressao.renome()
+
+
+## Título de renome (1 a RENOME.size()) para um renome (padrão: o da conta).
+func nivel_renome(r: int = -1) -> int:
+	if r < 0:
+		r = renome()
+	var n := 1
+	for i in RENOME.size():
+		if r >= int(RENOME[i]["renome"]):
+			n = i + 1
+	return n
+
+
+func titulo_renome(r: int = -1) -> String:
+	return String(RENOME[nivel_renome(r) - 1]["titulo"])
 ## Ofícios liberados desde o começo.
 const STARTING_OFICIOS := ["fundidor", "batedor", "armadilheiro"]
 
 var account := {
-	"memorias": 0,
+	"progresso": {},
+	"oficio": "fundidor",
 	"temporadas": 0,
 	"vitorias": 0,
 	"melhor_noite": 0,
@@ -33,6 +70,24 @@ func _ready() -> void:
 	if data is Dictionary:
 		for k in data:
 			account[k] = data[k]
+	_migrar_memorias()
+
+
+## Contas antigas: as Memórias juntadas viram XP do ofício escolhido (40 XP cada).
+func _migrar_memorias() -> void:
+	if not account.has("memorias"):
+		return
+	var m := int(account.get("memorias", 0))
+	account.erase("memorias")
+	if m > 0:
+		var o := String(account.get("oficio", "fundidor"))
+		if not account.get("progresso") is Dictionary:
+			account["progresso"] = {}
+		var pr: Dictionary = account["progresso"]
+		if not pr.has(o):
+			pr[o] = {"xp": 0, "arvore": []}
+		pr[o]["xp"] = int(pr[o].get("xp", 0)) + m * 40
+	save_account()
 
 
 func _read_json(path: String):
@@ -63,7 +118,7 @@ func is_unlocked(id: String) -> bool:
 		return true
 	for u in UNLOCKS:
 		if u["id"] == id:
-			return int(account["memorias"]) >= int(u["custo"])
+			return renome() >= int(u["custo"])
 	return true
 
 
@@ -80,22 +135,26 @@ func toggle_mod(id: String) -> void:
 	save_account()
 
 
-## Fim de temporada (vitória ou derrota): calcula e guarda as Memórias ganhas.
-func end_season(won: bool, nights: int, bosses: int) -> int:
-	var gained := nights + bosses * 5 + (20 if won else 0)
-	var mult := 1.0
-	for m in ["nevoa_densa", "sino_fragil"]:
-		if mod_active(m):
-			mult += 0.5
-	gained = int(round(gained * mult))
-	account["memorias"] = int(account["memorias"]) + gained
+## Fim de temporada (vitória ou derrota): guarda as marcas da conta. O XP do personagem é dado
+## pela progressão (main.progressao.fim_de_temporada), para cada jogador na própria conta.
+func end_season(won: bool, nights: int) -> void:
 	account["temporadas"] = int(account["temporadas"]) + 1
 	if won:
 		account["vitorias"] = int(account["vitorias"]) + 1
 	account["melhor_noite"] = maxi(int(account["melhor_noite"]), nights)
 	save_account()
 	delete_season()
-	return gained
+
+
+## Fim do Modo Sem Fim: guarda o recorde. Devolve se bateu o recorde.
+func fim_sem_fim(noite: int) -> bool:
+	var recorde := noite > int(account.get("recorde_sem_fim", 0))
+	if recorde:
+		account["recorde_sem_fim"] = noite
+	account["melhor_noite"] = maxi(int(account.get("melhor_noite", 0)), noite)
+	save_account()
+	delete_season()
+	return recorde
 
 
 # ---------------------------------------------------------------- temporada
@@ -113,13 +172,15 @@ func delete_season() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(season_path))
 
 
-## Salva ao amanhecer: dia, estoque, recompensas, sino, jogador e construções.
-func save_season(main) -> void:
+## Salva a temporada: dia, estoque, recompensas, sino, jogador e construções.
+## Ao amanhecer salva o começo do dia. Com `meio`, salva o momento exato: hora, onde o jogador está,
+## a noite em andamento (levas que faltam, Enfumados vivos e o colosso) e o pedido do dia.
+func save_season(main, meio: bool = false) -> void:
 	var structures: Array = []
 	for s in main.get_tree().get_nodes_in_group("structures"):
-		structures.append({"tipo": s.kind, "x": s.global_position.x, "z": s.global_position.z, "rot": s.rotation.y, "vida": s.health})
+		structures.append({"tipo": s.kind, "x": s.global_position.x, "z": s.global_position.z, "rot": s.rotation.y, "vida": s.health, "nivel": int(s.nivel_torre)})
 	for t in main.get_tree().get_nodes_in_group("traps"):
-		structures.append({"tipo": "armadilha", "x": t.global_position.x, "z": t.global_position.z, "rot": t.rotation.y, "vida": 1.0})
+		structures.append({"tipo": t.kind, "x": t.global_position.x, "z": t.global_position.z, "rot": t.rotation.y, "vida": 1.0})
 	var p = main.player
 	var data := {
 		"versao": 1,
@@ -132,10 +193,28 @@ func save_season(main) -> void:
 		"oficio": p.oficio,
 		"arma": p.weapon_id,
 		"armadura": p.armor_id,
+		"traje": p.traje,
+		"trajes": p.trajes,
 		"vida": p.health,
 		"construcoes": structures,
 		"muralha": main.muralha_nivel,
+		"torres": main.torres_nivel,
+		"produtoras": main.produtoras_nivel,
 		"oficinas": main.oficinas,
 		"vigias": main.vigias_nivel,
+		# cada portão e cada vigia tem o seu nível (na ordem em que a vila monta)
+		"portoes_niveis": main.get_tree().get_nodes_in_group("portoes").map(func(g): return int(g.level)),
+		"vigias_niveis": main.get_tree().get_nodes_in_group("vigias").map(func(v): return int(v.nivel)),
+		"mochila": Game.mochila(p),
+		"evento": main.evento,
+		"tempo": main.tempo.atual,
+		"bencaos": main.bencaos,
+		"dificuldade": main.dificuldade,
+		"sem_fim": main.sem_fim,
+		"sem_fim_chefes": main.sem_fim_chefes,
+		"explorado": main.hud.minimapa.salvar_nevoa(),
 	}
+	if meio:
+		data["versao"] = 2
+		data.merge(main.foto_do_meio(), true)
 	_write_json(season_path, data)

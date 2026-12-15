@@ -1,0 +1,146 @@
+## Diário da temporada: o anfitrião (ou o jogo solo) anota o que cada jogador fez (dano, abates, coleta,
+## obras, aliados levantados e quedas). No fim da temporada, ganha ou perdida, o diário aparece para todos
+## com os destaques ("Mais dano", "Mais coleta"...). O último fica na conta e dá para rever no menu principal.
+## A tela que aparece no fim (XP, barra do nível, conquistas e o que liberou) fica em fim_temporada.gd.
+extends Node
+
+const FimTemporadaScript = preload("res://scripts/fim_temporada.gd")
+
+## [campo, nome no diário, nome do destaque]
+const CAMPOS := [
+	["dano", "dano", "Mais dano causado"],
+	["abates", "abates", "Mais Enfumados derrubados"],
+	["coleta", "coleta", "Mais material coletado"],
+	["obras", "obras", "Mais construções"],
+	["salvos", "levantou", "Mais aliados levantados"],
+	["quedas", "caiu", ""],
+]
+
+var main
+## Último diário fechado (nesta tela).
+var ultimo: Dictionary = {}
+## Tela do fim da temporada.
+var tela
+
+
+func _ready() -> void:
+	tela = FimTemporadaScript.new()
+	tela.main = main
+	tela.diario = self
+	add_child(tela)
+
+
+static func vazio() -> Dictionary:
+	return {"dano": 0, "abates": 0, "coleta": 0, "obras": 0, "salvos": 0, "quedas": 0}
+
+
+## Anfitrião: soma `valor` no campo do jogador `p` (ignora quem não é jogador).
+func anotar(p, campo: String, valor: float) -> void:
+	if Rede.cliente() or p == null or not is_instance_valid(p) or not p.is_in_group("players") or not "diario" in p:
+		return
+	p.diario[campo] = float(p.diario.get(campo, 0)) + valor
+	if main.progressao != null:
+		main.progressao.anotado(p, campo, valor)
+
+
+func _jogadores() -> Array:
+	var r: Array = [main.player]
+	for id in main.remotos:
+		if is_instance_valid(main.remotos[id]):
+			r.append(main.remotos[id])
+	return r
+
+
+## Anfitrião: fecha o diário no fim da temporada, mostra e manda para os convidados.
+func fechar(venceu: bool, noites: int, colossos: int) -> void:
+	if Rede.cliente():
+		return
+	var jog: Array = []
+	for p in _jogadores():
+		var d: Dictionary = {}
+		for c in CAMPOS:
+			d[c[0]] = int(round(float(p.diario.get(c[0], 0))))
+		jog.append({"nome": String(p.nome_lobby), "oficio": String(p.oficio), "peer": int(p.peer_id) if p != main.player else Rede.meu_id(), "est": d,
+			"xp": int(p.get_meta("xp_temporada", 0)), "nivel": int(p.nivel)})
+	var pacote := {"venceu": venceu, "noites": noites, "colossos": colossos, "dia": main.day, "jogadores": jog,
+		"dificuldade": String(main.dificuldade), "sem_fim": bool(main.sem_fim), "bonus_fim": int(main.progressao.bonus_fim) if main.progressao != null else 0}
+	if Rede.host():
+		Rede.sinal.rpc("diario", 1, [pacote])
+	receber(pacote)
+
+
+## Guarda na conta e abre o diário (no anfitrião e em cada convidado).
+func receber(pacote: Dictionary) -> void:
+	ultimo = pacote.duplicate(true)
+	Save.account["ultimo_diario"] = ultimo
+	Save.save_account()
+	if main != null and main.conquistas != null:
+		main.conquistas.conferir_temporada(ultimo, Rede.meu_id())
+	if main != null and main.loja != null:
+		main.loja.ganhar_da_temporada(ultimo)
+	if is_inside_tree():
+		get_tree().create_timer(3.0).timeout.connect(_abrir_no_fim, CONNECT_ONE_SHOT)
+
+
+func _abrir_no_fim() -> void:
+	if main.state == "playing":
+		return
+	# espera a cena final, a votação ou outro menu terminar
+	if main.menu.is_open or (main.cenas != null and main.cenas.ativo):
+		get_tree().create_timer(1.0).timeout.connect(_abrir_no_fim, CONNECT_ONE_SHOT)
+		return
+	abrir()
+
+
+func tem_ultimo() -> bool:
+	return Save.account.get("ultimo_diario", {}) is Dictionary and not Dictionary(Save.account.get("ultimo_diario", {})).is_empty()
+
+
+## Destaques: [[título, nome, valor]] para cada campo em que alguém fez mais (só no coop).
+static func destaques(pacote: Dictionary) -> Array:
+	var r: Array = []
+	var jog: Array = pacote.get("jogadores", [])
+	if jog.size() < 2:
+		return r
+	for c in CAMPOS:
+		if String(c[2]) == "":
+			continue
+		var melhor = null
+		var mv := 0
+		for j in jog:
+			var v := int(Dictionary(j["est"]).get(c[0], 0))
+			if v > mv:
+				mv = v
+				melhor = j
+		if melhor != null:
+			r.append([String(c[2]), String(melhor["nome"]), mv])
+	return r
+
+
+static func texto(pacote: Dictionary) -> String:
+	var cab := "%s na noite %d  ·  colossos derrubados: %d" % ["Vitória" if bool(pacote.get("venceu", false)) else "O Sino se apagou", int(pacote.get("noites", 0)), int(pacote.get("colossos", 0))]
+	var linhas: Array = [cab, ""]
+	for j in pacote.get("jogadores", []):
+		var e: Dictionary = j["est"]
+		var of_nome: String = Game.OFICIOS.get(String(j["oficio"]), {"nome": "?"})["nome"]
+		var partes: Array = []
+		for c in CAMPOS:
+			partes.append("%s %d" % [c[1], int(e.get(c[0], 0))])
+		linhas.append("%s (%s): %s" % [j["nome"], of_nome, "  ·  ".join(partes)])
+	var dest := destaques(pacote)
+	if not dest.is_empty():
+		linhas.append("")
+		for d in dest:
+			linhas.append("★ %s: %s (%d)" % [d[0], d[1], int(d[2])])
+	return "\n".join(linhas)
+
+
+func abrir(voltar: Callable = Callable()) -> void:
+	var pacote: Dictionary = ultimo if not ultimo.is_empty() else Dictionary(Save.account.get("ultimo_diario", {}))
+	if pacote.is_empty():
+		return
+	if voltar.is_valid() and not pacote.has("meu"):
+		# diário antigo, de antes da tela nova: mostra o texto
+		main.menu.open("Diário da Temporada", texto(pacote), [main._opt("Voltar", true, voltar)], false)
+		return
+	tela.abrir(pacote, voltar)

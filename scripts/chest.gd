@@ -1,8 +1,9 @@
-## Baú perdido nas chapadas. Abre com E e dá materiais; volta a se encher a cada amanhecer.
+## Baú perdido pelo mapa. Abre com E e dá materiais; volta a se encher a cada amanhecer.
 extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Tripo = preload("res://scripts/tripo.gd")
 
 ## Faixas de loot [mínimo, máximo] por material.
 var loot := {"madeira": Vector2i(4, 10), "pedra": Vector2i(3, 8), "brasa": Vector2i(2, 5)}
@@ -17,8 +18,8 @@ func _ready() -> void:
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(1.2, 0.8, 0.8)
 	Util.collider(self, shape, Vector3(0, 0.4, 0))
-	# o baú do pacote é um modelo só; a "tampa" é o próprio baú dando um pulo ao abrir
-	lid = Modelos.add(self, "sobrevivencia/chest", 4.0)
+	# o baú do Tripo é um modelo só; a "tampa" é o próprio baú dando um pulo ao abrir
+	lid = Tripo.peca(self, "pr_bau", 0.95)
 	glow = OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.8, 0.4)
 	glow.omni_range = 3.0
@@ -28,7 +29,7 @@ func _ready() -> void:
 
 
 ## Abre e devolve o texto do que foi encontrado (vazio se já estava aberto).
-func open_chest() -> String:
+func open_chest(quem = null) -> String:
 	if opened:
 		return ""
 	opened = true
@@ -42,7 +43,7 @@ func open_chest() -> String:
 		var r: Vector2i = loot[k]
 		var n := randi_range(r.x, r.y)
 		if n > 0:
-			Game.add(k, n)
+			Game.coletar(quem, k, n)
 			parts.append("%d %s" % [n, k])
 	return ", ".join(parts)
 

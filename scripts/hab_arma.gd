@@ -1,0 +1,306 @@
+## Habilidades das armas lendárias: cada uma tem uma Especial (tecla C, com recarga) e uma Suprema
+## (tecla Tab), que enche com os golpes (Game.SUPREMA_GOLPES). Umas são de dano, outras de suporte.
+## Quem calcula é o anfitrião (ou o jogo solo); o visual vai para os convidados pelo sinal "fx_arma".
+extends RefCounted
+
+const Util = preload("res://scripts/util.gd")
+const FonteScript = preload("res://scripts/fonte_cura.gd")
+const Efeitos = preload("res://scripts/efeitos.gd")
+
+
+## Tenta usar a Especial (forte = false) ou a Suprema (forte = true). Devolve true se saiu.
+static func usar(p, forte: bool) -> bool:
+	var w: Dictionary = Game.WEAPONS.get(p.weapon_id, {})
+	if not w.has("especial") or p.dead:
+		return false
+	if forte:
+		if p.furia < Game.SUPREMA_GOLPES:
+			return false
+		p.furia = 0
+	else:
+		if p.arma_cd > 0.0:
+			return false
+		p.arma_cd = float(w["especial"]["recarga"])
+	var main = p.main
+	var dmg: float = float(w["dano"]) * p.damage_mult()
+	var pos: Vector3 = p.global_position
+	var cor: Color = w["cor"]
+	var nome: String = w["suprema" if forte else "especial"]["nome"]
+	Fx.float_text(pos + Vector3(0, 2.6, 0), nome + "!", cor.lightened(0.3))
+	Fx.play("sino" if forte else "habilidade", 0.0 if forte else -2.0, 0.05)
+	if not p.remoto:
+		Fx.shake(0.5 if forte else 0.25)
+	match p.weapon_id:
+		"lamina_sino":
+			if forte:
+				_area_dano(p, pos, 6.0, dmg * 4.0, 0.0, 0.0, 3.0)
+				visual(main, ["explosao", pos, 6.0, cor, 0.0], true)
+			else:
+				var fim: Vector3 = pos + p.facing * 8.0
+				for e in p.get_tree().get_nodes_in_group("enemies"):
+					if _dist_linha(e.global_position, pos, fim) < 1.4 + float(e.hit_radius):
+						e.take_hit(dmg * 1.6, p)
+						e.burn(2.0)
+						visual(main, ["chama", e.global_position, 1.0, cor, 2.0], true)
+				visual(main, ["corte", pos, 8.0, cor, 0.0, p.facing], true)
+		"tenaz_carapacu":
+			if forte:
+				for q in aliados(p, 8.0):
+					q.esquiva_left = 3.0
+				for e in p.get_tree().get_nodes_in_group("enemies"):
+					if not e.is_colossus and Util.flat_dist(e.global_position, pos) < 10.0:
+						e.target = p
+						e.retarget_cd = 3.0
+				visual(main, ["muralha", pos, 8.0, cor, 3.0], true)
+			else:
+				for q in aliados(p, 7.0):
+					q.protecao = 0.4
+					q.protecao_left = 6.0
+				visual(main, ["escudo", pos, 7.0, cor, 1.2], true)
+		"malho_lodo":
+			if forte:
+				_area_dano(p, pos, 8.0, dmg * 3.0, 2.0, 0.0, 0.0)
+				visual(main, ["mare_lodo", pos, 8.0, Color(0.55, 0.38, 0.2), 2.0], true)
+			else:
+				_area_dano(p, pos, 4.5, dmg * 1.4, 0.0, 3.0, 0.0)
+				visual(main, ["afundar", pos, 4.5, Color(0.55, 0.38, 0.2), 0.0], true)
+		"fuso_cinza":
+			if forte:
+				for q in p.get_tree().get_nodes_in_group("players"):
+					if q.dead and Util.flat_dist(q.global_position, pos) < 9.0:
+						q.revivido_n += 1
+						q.levantar()
+						if main.diario != null:
+							main.diario.anotar(p, "salvos", 1)
+				for q in aliados(p, 9.0):
+					q.health = minf(q.max_health, q.health + q.max_health * 0.6)
+				visual(main, ["tear", pos, 9.0, cor, 0.0], true)
+			else:
+				for q in aliados(p, 8.0):
+					q.health = minf(q.max_health, q.health + q.max_health * 0.25)
+				visual(main, ["fio_curador", pos, 8.0, cor, 0.0], true)
+		"badalo_arauto":
+			if forte:
+				for e in p.get_tree().get_nodes_in_group("enemies"):
+					if Util.flat_dist(e.global_position, pos) - float(e.hit_radius) < 10.0:
+						e.take_hit(dmg * 2.0, p)
+						if is_instance_valid(e):
+							e.stun(3.0)
+				visual(main, ["dobre", pos, 10.0, cor, 3.0], true)
+			else:
+				for q in aliados(p, 9.0):
+					q.buff_left = 8.0
+				visual(main, ["coragem", pos, 9.0, Color(1.0, 0.75, 0.3), 0.0], true)
+		"maca_fonte":
+			if forte:
+				fonte(main, pos, 7.0, 10.0, 14.0, 0.3, p)
+			else:
+				for q in aliados(p, 9.0):
+					q.health = minf(q.max_health, q.health + q.max_health * 0.3)
+					q.slow_left = 0.0
+					q.confused_left = 0.0
+				visual(main, ["chuva", pos, 9.0, cor, 1.2], true)
+	return true
+
+
+## Você e os aliados vivos a até `raio`.
+static func aliados(p, raio: float) -> Array:
+	var r: Array = []
+	for q in p.get_tree().get_nodes_in_group("players"):
+		if not q.dead and Util.flat_dist(q.global_position, p.global_position) < raio:
+			r.append(q)
+	return r
+
+
+static func _area_dano(p, centro: Vector3, raio: float, dano: float, atordoa: float, lento: float, queima: float) -> void:
+	for e in p.get_tree().get_nodes_in_group("enemies"):
+		if Util.flat_dist(e.global_position, centro) - float(e.hit_radius) > raio:
+			continue
+		e.take_hit(dano, p)
+		if not is_instance_valid(e) or e.health <= 0.0:
+			continue
+		if atordoa > 0.0:
+			e.stun(atordoa)
+		if lento > 0.0:
+			e.lentidao(lento, 0.5)
+		if queima > 0.0:
+			e.burn(queima)
+
+
+static func _dist_linha(x: Vector3, a: Vector3, b: Vector3) -> float:
+	var ab := Vector2(b.x - a.x, b.z - a.z)
+	var ax := Vector2(x.x - a.x, x.z - a.z)
+	var t := clampf(ax.dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+	return (ax - ab * t).length()
+
+
+## Fonte de cura no chão (passiva e Suprema da Maça). Vai para os convidados como visual.
+static func fonte(main, pos: Vector3, raio: float, dur: float, cura: float, protecao: float, dono = null) -> Node3D:
+	var f = FonteScript.new()
+	f.main = main
+	f.raio = raio
+	f.duracao = dur
+	f.cura = cura
+	f.protecao = protecao
+	main.add_child(f)
+	f.global_position = Vector3(pos.x, pos.y + 0.02, pos.z)
+	if Rede.host():
+		Rede.sinal.rpc("fx_arma", 1, [["fonte", pos, raio, Color(0.4, 1.0, 0.8), dur]])
+	return f
+
+
+## Efeitos visuais: [tipo, pos, raio, cor, duração, (direção ou ponto)]. `difundir`: o anfitrião manda para os convidados.
+## As texturas pintadas ficam em assets/efeitos (scripts/efeitos.gd); a cor de cada arma tinge as brancas.
+static func visual(main, a: Array, difundir: bool = false) -> void:
+	if difundir and Rede.host():
+		Rede.sinal.rpc("fx_arma", 1, [a])
+	var tipo := String(a[0])
+	var pos: Vector3 = a[1]
+	var raio := float(a[2])
+	var cor: Color = a[3]
+	var dur := float(a[4]) if a.size() > 4 else 0.0
+	var claro := cor.lightened(0.35)
+	match tipo:
+		# --- genéricos ---
+		"anel":
+			Efeitos.chao(main, pos, "anel_choque", raio, 0.55, claro, true, 0.15)
+			Efeitos.particulas(main, pos + Vector3(0, 0.6, 0), "faisca", claro, int(10 + raio * 3), 2.5 + raio * 0.8, 0.35, 0.6, -6.0, true)
+		"impacto":
+			Efeitos.folha(main, pos + Vector3(0, 1.0, 0), "impacto_4x4", raio * 2.2, 0.32, claro, true)
+			Efeitos.particulas(main, pos + Vector3(0, 1.0, 0), "faisca", claro, 8, 5.0, 0.3, 0.35, -10.0, true)
+		"critico":
+			Efeitos.folha(main, pos + Vector3(0, 1.1, 0), "impacto_4x4", 2.6, 0.3, Color(1.0, 0.8, 0.35), true)
+			Efeitos.imagem(main, pos + Vector3(0, 1.3, 0), "estrela", 2.4, 0.4, Color(1.0, 0.75, 0.3), true, 0.3)
+			Efeitos.particulas(main, pos + Vector3(0, 1.0, 0), "faisca", Color(1.0, 0.65, 0.2), 14, 6.0, 0.35, 0.45, -10.0, true)
+		"chama":
+			var alvo = _perto(main, pos)
+			if alvo != null:
+				Efeitos.presa(alvo, "chama_4x4", 1.0, 1.8, maxf(1.0, dur), Color.WHITE, false, 0.0, true, "fx_chama")
+			Efeitos.particulas(main, pos + Vector3(0, 1.0, 0), "brasa", Color(1.0, 0.6, 0.2), 6, 2.0, 0.25, 0.8, 1.5, true, 0.4)
+		"tonto":
+			var alvo2 = _perto(main, pos)
+			if alvo2 != null:
+				Efeitos.presa(alvo2, "tontura", _cabeca(alvo2), 1.3, maxf(0.6, dur), claro, true, 1.2, false, "fx_tonto")
+		"gelo":
+			Efeitos.imagem(main, pos + Vector3(0, 1.1, 0), "floco_gelo", 1.6, 0.45, claro, true, 0.2)
+			Efeitos.particulas(main, pos + Vector3(0, 1.0, 0), "floco_gelo", claro, 8, 4.0, 0.3, 0.5, -6.0)
+			Efeitos.particulas(main, pos + Vector3(0, 0.6, 0), "fumaca", Color(0.8, 0.9, 1.0, 0.6), 4, 1.2, 1.0, 0.8, 0.5)
+			visual(main, ["tonto", pos, 1.0, cor, dur])
+		"sal":
+			Efeitos.particulas(main, pos + Vector3(0, 1.0, 0), "cristal_sal", claro, 7, 3.5, 0.35, 0.6, -9.0)
+			Efeitos.chao(main, pos, "anel_choque", 1.2, 0.35, claro, true, 0.3)
+		"marca":
+			var alvo3 = _perto(main, pos)
+			if alvo3 != null:
+				Efeitos.presa(alvo3, "marca_pinca", _cabeca(alvo3) + 0.5, 1.1, maxf(1.0, dur), claro, true, 0.0, false, "fx_marca")
+		"respingo":
+			Efeitos.folha(main, pos + Vector3(0, 0.9, 0), "respingo_lodo_4x4", raio * 1.3, 0.5)
+			Efeitos.chao(main, pos, "lodo", raio, 0.9, Color(1, 1, 1, 0.9), false, 0.3)
+			Efeitos.particulas(main, pos + Vector3(0, 0.5, 0), "lodo", Color.WHITE, 8, 4.0, 0.35, 0.55, -12.0)
+		"fio":
+			var ate: Vector3 = a[5]
+			Efeitos.fio(main, pos, ate, claro, 0.5)
+			Efeitos.imagem(main, ate + Vector3(0, 1.3, 0), "brilho", 1.2, 0.4, claro, true)
+		"onda_sal":
+			var dir: Vector3 = a[5]
+			Efeitos.faixa(main, pos - dir * 0.5, dir, raio, "onda_sal", 1.6, 2.4, 0.4, Color(1, 1, 1, 0.95), false, 0.6)
+			Efeitos.particulas(main, pos + dir * raio * 0.5 + Vector3(0, 0.6, 0), "gota", claro, 10, 3.0, 0.25, 0.5, -10.0, false, 1.2)
+		"badalada":
+			Efeitos.chao(main, pos, "onda_sino", raio, 0.6, Color(claro, 0.6), true, 0.2)
+			Efeitos.chao(main, pos, "anel_choque", raio, 0.45, claro, true, 0.1)
+		# --- Especiais e Supremas ---
+		"corte":
+			var d: Vector3 = a[5]
+			Efeitos.faixa(main, pos, d, raio, "corte_arco", 2.8, 2.0, 0.35, claro, true)
+			Efeitos.faixa(main, pos - d * 1.2, d, raio, "rastro", 1.2, 3.4, 0.38, cor, true)
+			for i in 3:
+				Efeitos.particulas(main, pos + d * raio * (0.3 + i * 0.3) + Vector3(0, 1.0, 0), "faisca", claro, 8, 4.0, 0.3, 0.45, -8.0, true)
+				Efeitos.particulas(main, pos + d * raio * (0.3 + i * 0.3) + Vector3(0, 1.0, 0), "brasa", cor, 5, 2.0, 0.25, 0.8, 1.0, true)
+		"explosao":
+			Efeitos.folha(main, pos + Vector3(0, 1.8, 0), "explosao_brasa_4x4", raio * 1.1, 0.9)
+			Efeitos.chao(main, pos, "rachadura", raio * 0.9, 2.2, Color.WHITE, false, 0.3, 0.0, 0.12)
+			Efeitos.chao(main, pos, "anel_choque", raio, 0.5, claro, true, 0.1)
+			Efeitos.particulas(main, pos + Vector3(0, 1.0, 0), "brasa", cor, 30, 7.0, 0.3, 1.0, -5.0, true, 1.0)
+			Efeitos.particulas(main, pos + Vector3(0, 1.0, 0), "fumaca", Color(0.4, 0.37, 0.35, 0.7), 8, 2.0, 1.8, 1.4, 0.8, false, 2.0)
+			for e in main.get_tree().get_nodes_in_group("enemies"):
+				if Util.flat_dist(e.global_position, pos) < raio:
+					Efeitos.presa(e, "chama_4x4", 1.0, 1.8, 3.0, Color.WHITE, false, 0.0, true, "fx_chama")
+		"escudo", "muralha":
+			Efeitos.chao(main, pos, "anel_choque", raio, 0.5, claro, true, 0.15)
+			for q in main.get_tree().get_nodes_in_group("players"):
+				if not q.dead and Util.flat_dist(q.global_position, pos) < raio:
+					Efeitos.bolha_casco(q, cor, maxf(1.5, dur), 1.35 if tipo == "muralha" else 1.15)
+					if tipo == "muralha":
+						Efeitos.feixe(main, q.global_position, claro, 4.0, 1.0)
+			if tipo == "muralha":
+				Efeitos.chao(main, pos, "circulo_cura", raio * 0.6, maxf(1.0, dur), Color(cor, 0.45), true, 0.4, 0.15)
+		"afundar":
+			Efeitos.chao(main, pos, "rachadura", raio, 1.6, Color(0.85, 0.7, 0.55), false, 0.3, 0.0, 0.12)
+			Efeitos.folha(main, pos + Vector3(0, 1.0, 0), "respingo_lodo_4x4", raio * 0.9, 0.55)
+			Efeitos.particulas(main, pos + Vector3(0, 0.5, 0), "lodo", Color.WHITE, 14, 5.0, 0.4, 0.6, -12.0, false, raio * 0.4)
+			Efeitos.particulas(main, pos + Vector3(0, 0.6, 0), "fumaca", Color(0.5, 0.42, 0.33, 0.6), 8, 1.5, 1.4, 1.1, 0.5, false, raio * 0.5)
+		"mare_lodo":
+			Efeitos.chao(main, pos, "anel_choque", raio, 0.6, Color(0.75, 0.55, 0.32), false, 0.1)
+			Efeitos.chao(main, pos, "lodo", raio * 0.8, 1.4, Color(1, 1, 1, 0.9), false, 0.2)
+			for i in 8:
+				var ang := TAU * i / 8.0
+				var ponto: Vector3 = pos + Vector3(cos(ang), 0, sin(ang)) * raio * 0.75
+				Efeitos.folha(main, ponto + Vector3(0, 0.9, 0), "respingo_lodo_4x4", 2.4, 0.55)
+			for e in main.get_tree().get_nodes_in_group("enemies"):
+				if Util.flat_dist(e.global_position, pos) < raio:
+					visual(main, ["tonto", e.global_position, 1.0, Color(0.9, 0.75, 0.5), dur])
+		"cura", "chuva", "fio_curador", "tear":
+			Efeitos.chao(main, pos, "circulo_cura", raio, 1.2, Color(claro, 0.45), true, 0.3, 0.1)
+			Efeitos.chao(main, pos, "ondinhas", raio * 0.7, 1.0, Color(claro, 0.4), true, 0.2)
+			for q in main.get_tree().get_nodes_in_group("players"):
+				if q.dead and tipo != "tear":
+					continue
+				if Util.flat_dist(q.global_position, pos) >= raio:
+					continue
+				var qp: Vector3 = q.global_position
+				Efeitos.particulas(main, qp + Vector3(0, 1.0, 0), "estrela", claro, 8, 2.0, 0.3, 0.8, 1.5, true, 0.5)
+				if tipo == "chuva":
+					Efeitos.particulas(main, qp + Vector3(0, 4.0, 0), "gota", claro, 14, 1.0, 0.25, 0.7, -14.0, false, 1.2, 20.0)
+				elif tipo in ["fio_curador", "tear"]:
+					Efeitos.fio(main, pos, qp, claro, 0.7)
+				if tipo == "tear":
+					Efeitos.feixe(main, qp, claro, 5.0, 1.4)
+		"coragem":
+			Efeitos.chao(main, pos, "onda_sino", raio, 0.8, Color(claro, 0.55), true, 0.2)
+			for q in main.get_tree().get_nodes_in_group("players"):
+				if not q.dead and Util.flat_dist(q.global_position, pos) < raio:
+					Efeitos.feixe(main, q.global_position, claro, 3.2, 0.9)
+					Efeitos.particulas(main, q.global_position + Vector3(0, 0.8, 0), "brasa", claro, 10, 2.0, 0.25, 1.0, 2.0, true, 0.5)
+		"dobre":
+			Efeitos.chao(main, pos, "onda_sino", raio * 0.6, 0.55, Color(claro, 0.55), true, 0.15)
+			Efeitos.chao(main, pos, "onda_sino", raio, 0.8, Color(claro, 0.55), true, 0.1)
+			Efeitos.chao(main, pos, "anel_choque", raio, 0.5, claro, true, 0.1)
+			for e in main.get_tree().get_nodes_in_group("enemies"):
+				if Util.flat_dist(e.global_position, pos) - float(e.hit_radius) < raio:
+					Efeitos.folha(main, e.global_position + Vector3(0, 1.0, 0), "impacto_4x4", 2.0, 0.3, claro, true)
+					visual(main, ["tonto", e.global_position, 1.0, cor, dur])
+		"fonte":
+			var f = FonteScript.new()
+			f.main = main
+			f.raio = raio
+			f.duracao = dur
+			f.so_visual = true
+			main.add_child(f)
+			f.global_position = Vector3(pos.x, pos.y + 0.02, pos.z)
+
+
+## O inimigo mais perto de `pos` (para prender chama, tontura e marca nele, também no convidado).
+static func _perto(main, pos: Vector3):
+	var melhor = null
+	var md := 1.6
+	for e in main.get_tree().get_nodes_in_group("enemies"):
+		var d := Util.flat_dist(e.global_position, pos)
+		if d < md:
+			md = d
+			melhor = e
+	return melhor
+
+
+## Altura do topo da cabeça do inimigo (pela grossura dele: o Enfumado tem raio 0,6).
+static func _cabeca(e) -> float:
+	return clampf(float(e.get("hit_radius")) / 0.6, 0.6, 5.0) * 2.0 + 0.3

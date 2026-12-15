@@ -12,14 +12,35 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Save.account_path = "user://teste_coop_conta_cliente.json"
 	Save.account["pele"] = "skater-feminine"
-	get_tree().create_timer(140.0, true, false, true).timeout.connect(func():
+	Save.account["personagem"] = {"sexo": "f", "cabelo": "cabelo_09", "cor": "loiro", "pele": "pele4"}
+	if Rede.semente == 0:
+		Save.account.erase("casa")
+		Save.account.erase("bestiario")
+	Save.account["conquistas"] = ["veterano"]
+	Save.account["compras"] = ["capa_vinho", "pintura_cobre"]
+	Save.account["capa"] = "capa_vinho"
+	Save.account["pintura"] = "pintura_cobre"
+	Save.account["lascas"] = 0
+	Save.account["titulo"] = "veterano"
+	# o personagem do convidado vem da conta dele: Batedor nível 5, escolhido na tela principal
+	Save.account["oficio"] = "batedor"
+	Save.account["progresso"] = {"batedor": {"xp": load("res://scripts/progressao.gd").xp_total(5), "arvore": []}}
+	get_tree().create_timer(560.0, true, false, true).timeout.connect(func():
 		print("COOP CLIENTE FALHOU: tempo esgotado")
 		get_tree().quit(2))
 	if Rede.semente == 0:
 		# primeira vez: conecta e espera o anfitrião mandar a semente (a cena recarrega)
 		await get_tree().create_timer(2.0, true, false, true).timeout
-		var err := Rede.entrar("127.0.0.1", PORTA)
+		# entra pelo código da sala, como o jogador faria
+		var codigo: String = Rede.CodigoSala.codificar("127.0.0.1")
+		var err := Rede.entrar(Rede.endereco_de(codigo.to_lower()), PORTA)
 		print("CLIENTE conectando: ", err)
+		# o anfitrião pode estar montando o mapa ainda (fica sem responder): tenta de novo
+		while is_inside_tree() and Rede.semente == 0:
+			await get_tree().create_timer(3.0, true, false, true).timeout
+			if is_inside_tree() and Rede.semente == 0 and Rede.modo != "cliente":
+				print("CLIENTE tentando de novo")
+				Rede.entrar(Rede.endereco_de(codigo.to_lower()), PORTA)
 		return
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
@@ -67,8 +88,9 @@ func _perto() -> int:
 
 ## Aperta o botão do menu aberto cujo texto contém `trecho`.
 func apertar(trecho: String) -> bool:
-	for b in main.menu.list.get_children():
-		if b is Button and b.text.contains(trecho) and not b.disabled:
+	# a árvore desenhada guarda os botões dentro das colunas: procura em tudo
+	for b in main.menu.list.find_children("*", "Button", true, false):
+		if b is Button and String(b.get_meta("rotulo", b.text)).contains(trecho) and not b.disabled:
 			b.pressed.emit()
 			return true
 	return false
@@ -77,15 +99,15 @@ func apertar(trecho: String) -> bool:
 func _run() -> void:
 	var p = main.player
 	check(Rede.cliente() and main.semente == Rede.semente, "convidado monta o mundo com a semente do anfitrião")
-	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("ofício"), 15.0), "menu de ofício chega do anfitrião")
-	check(apertar("Batedor"), "escolher Batedor")
-	check(await ate(func(): return p.oficio == "batedor", 10.0), "ofício volta na fotografia do mundo")
+	check(await ate(func(): return p.oficio == "batedor" and p.nivel == 5, 15.0), "o convidado entra com o personagem da conta dele (Batedor nível 5)")
 	main.menu.close()
 	check(await ate(func(): return not main.ultima_foto_lenta.is_empty(), 5.0), "fotografia lenta chega")
 	var f: Dictionary = main.ultima_foto_lenta
 	check(f["rec"].size() == get_tree().get_nodes_in_group("recursos").size() and f["baus"].size() == main.chests.size(), "mesmo mundo: %d recursos e %d baús" % [f["rec"].size(), f["baus"].size()])
-	check(String(f["mundo"]) == main.assinatura_mundo(), "posições de recursos e baús iguais às do anfitrião (%s)" % f["mundo"])
+	check(String(f["mundo"]) == main.assinatura_mundo(), "posições de recursos, baús, pilares, peças e portais iguais às do anfitrião (%s)" % f["mundo"])
 	check(main.remotos.has(1), "convidado vê o personagem do anfitrião")
+	check(await ate(func(): return main.remotos.has(1) and String(main.remotos[1].personagem) == "m;cabelo_04;preto;pele3", 15.0), "convidado vê o corpo e o cabelo do anfitrião")
+	check(p.personagem == "f;cabelo_09;loiro;pele4", "o convidado continua com o próprio personagem")
 	# anda um pouco para o anfitrião ver
 	p.global_position += Vector3(3, 0, 0)
 	p.facing = Vector3(1, 0, 0)
@@ -104,25 +126,171 @@ func _run() -> void:
 				p.global_position = e.global_position - p.facing * 1.4 + Vector3(0, 0.3, 0)
 				await wait(0.3)
 		p.attack_cd = 0.0
-		p._attack()
+		p._attack(tentativas % 2 == 1)  # alterna golpe normal e carregado
 		await wait(0.5)
 		tentativas += 1
 	check(not main.inimigos_rede.has(alvo_id), "atacar derruba o Enfumado (%d golpes)" % tentativas)
-	# compra com o Ivo, na forja
+	p.dash_cd = 0.0
+	p.rolar(Vector3.FORWARD)
+	check(p.dash_left > 0.0, "convidado rola")
+	# compra com o Ivo, na forja (espera a cambalhota acabar: em máquina lenta ela seguia depois do teleporte
+	# e levava o convidado para perto do sino, que ganhava da forja)
+	await ate(func(): return p.dash_left <= 0.0, 5.0)
+	p.velocity = Vector3.ZERO
 	p.global_position = main.forge.global_position + Vector3(0, 0.5, 2.0)
 	await wait(0.8)
+	if Vector2(p.global_position.x - main.forge.global_position.x, p.global_position.z - main.forge.global_position.z).length() > 2.6:
+		p.global_position = main.forge.global_position + Vector3(0, 0.5, 2.0)
+		await wait(0.3)
 	p._interagir()
-	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Ivo"), 10.0), "menu do Ivo chega do anfitrião")
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Ivo"), 30.0), "menu do Ivo chega do anfitrião")
 	check(apertar("Machado de Pedra"), "comprar Machado de Pedra")
-	check(await ate(func(): return p.weapon_id == "machado_pedra", 10.0), "arma nova aparece na mão do convidado")
+	check(await ate(func(): return p.weapon_id == "machado_pedra", 20.0), "arma nova aparece na mão do convidado")
 	main.menu.close()
 	# constrói um muro
 	p.global_position = Vector3(10, 0.5, 8)
 	await wait(0.8)
 	p._construir("muro", p.global_position + Vector3(0, 0, 2.5))
 	check(await ate(func(): return not main.estruturas_rede.is_empty(), 10.0), "muro construído aparece no convidado")
+	# pesca: o convidado pesca na beira da vila; o anfitrião cozinha um banquete
+	var pes = main.pesca
+	p.global_position = pes.pontos[0].global_position + Vector3(0, 0.5, 0)
+	await wait(0.5)
+	p._interagir()
+	pes._t = 0.01
+	check(await ate(func(): return pes.estado == "fisgou", 5.0), "convidado lança a linha e fisga")
+	p._interagir()
+	check(await ate(func(): return Game.total("peixe") + Game.total("enguia") >= 1, 10.0), "peixe do convidado aparece na mochila dele")
+	# portão: E abre (o anfitrião decide e a foto traz de volta)
+	var g_c = main.get_tree().get_nodes_in_group("portoes")[0]
+	p.global_position = g_c.global_position - g_c.dir * 2.5 + Vector3(0, 0.5, 0)
+	await wait(0.6)
+	p._interagir()
+	check(await ate(func(): return g_c.aberto, 10.0), "convidado abre o portão com E")
+	check(await ate(func(): return p.refeicao == "caldo", 15.0), "banquete do anfitrião chega ao convidado")
+	# pets e montarias: doma um Brasalisco e monta
+	var bra = null
+	for id in main.montarias.rede:
+		var b = main.montarias.rede[id]
+		if is_instance_valid(b) and b.especie == "brasalisco" and b.selvagem():
+			bra = b
+	check(bra != null, "Brasaliscos do anfitrião aparecem no convidado")
+	if bra != null:
+		# o Brasalisco selvagem anda: tenta algumas vezes, sempre colado nele
+		var abriu := false
+		for tentativa in 4:
+			p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
+			await wait(1.0)
+			p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
+			await wait(0.5)
+			p._interagir()
+			abriu = await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Brasalisco"), 3.0)
+			if abriu:
+				break
+		check(abriu, "menu do Brasalisco chega do anfitrião")
+		check(apertar("Domar"), "domar o Brasalisco")
+		check(await ate(func(): return bra.dono == Rede.meu_id(), 10.0), "Brasalisco domado aparece como do convidado")
+		main.menu.close()
+		p._pedir_montaria("montar")
+		check(await ate(func(): return p.montado, 10.0), "convidado monta (F)")
+	# emotes e ping
+	main.comunicacao._espera = 0.0
+	main.comunicacao.pedir_emote(2)
+	check(await ate(func(): return main.comunicacao.balao_de(p) != null, 10.0), "emote do convidado volta do anfitrião para ele mesmo")
+	main.comunicacao._espera = 0.0
+	main.comunicacao.pedir_ping(p.global_position + Vector3(3, 0, 0))
+	check(await ate(func(): return main.comunicacao.pings.any(func(pg): return pg["quem"] == 1), 15.0), "marca do anfitrião aparece no convidado")
+	# casa do convidado
+	if main.casas.ATIVO:
+		main.casas.pedir("casa", ["barraca", Vector3(0, 0, 28), 0.0])
+		check(await ate(func(): return main.casas.casa_de(Rede.meu_id()) != null, 10.0), "casa do convidado volta do anfitrião")
+		check(String(Save.account.get("casa", {}).get("modelo", "")) == "barraca", "casa fica na conta do convidado")
+		main.casas.pedir("movel", ["barril", Vector3(3, 0, 28), 0.0])
+		check(await ate(func(): return main.casas.casa_de(Rede.meu_id())["moveis"].size() == 1, 10.0), "móvel do convidado")
+	# XP chega do anfitrião e a árvore abre pelo Altar, na tela do convidado
+	var P = main.ProgressaoScript
+	check(await ate(func(): return P.xp_de("batedor") > P.xp_total(5), 15.0), "XP do anfitrião chega à conta do convidado")
+	p.global_position = main.altar.global_position + Vector3(0, 0.5, 1.2)
+	await wait(0.5)
+	p._interagir()
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Árvore de habilidades", 10.0), "Altar abre a árvore do convidado")
+	check(apertar("aprender Braço Firme"), "aprender o primeiro nó")
+	check(await ate(func(): return p.arvore == ["c1"] and Array(Save.account["progresso"]["batedor"]["arvore"]) == ["c1"], 10.0), "a árvore fica na conta do convidado")
+	main.menu.close()
+	# Serraria do anfitrião aparece aqui e rende para o estoque de todos
+	check(await ate(func(): return get_tree().get_nodes_in_group("structures").any(func(s_c): return s_c.kind == "serraria"), 15.0), "Serraria do anfitrião aparece no convidado")
+	check(await ate(func(): return main.tempo.atual == "nevasca", 10.0), "a nevasca do anfitrião chega no convidado")
+	check(await ate(func(): return main.mascotes.tem("arauto") and main.mascotes.nos.has(-1), 10.0), "o convidado ganha o mascote que o anfitrião sorteou")
+	main.lobby.definir_nome("Convidado Teste")
+	check(await ate(func(): return main.player.nome_lobby == "Convidado Teste", 10.0), "o nome do convidado vai ao anfitrião e volta")
+	check(await ate(func(): return get_tree().get_nodes_in_group("structures").any(func(s_t): return s_t.kind == "torre" and s_t.nivel_torre == 2), 10.0), "o nível da torre chega no convidado")
+	# o anfitrião pôs 5 de sal na mochila do convidado (parte pode já ter sido gasta em compras dele)
+	check(await ate(func(): return int(Game.mochila(null).get("sal", 0)) >= 1, 10.0), "a mochila do convidado chega na tela dele")
+	check(await ate(func(): return main.ruinas.ruinas["cinzas"]["acesos"][1] and main.ruinas.ruinas["cinzas"]["lumes"][1].get_node("Chama").visible, 10.0), "o lume aceso pelo anfitrião aparece no convidado")
+	check(await ate(func(): return main.missoes.ativo() and main.missoes.texto().contains("/50") and main.missoes.atual["quem"] == "Ivo Malho", 10.0), "o pedido do Quadro chega no convidado")
+	# frio e calor: a Geleira tira vida do convidado (o anfitrião calcula); o Ivo forja o traje
+	var geleira_c: Vector3 = main.regioes[main.AREAS.size() + 2]["centro"]
+	p.global_position = geleira_c + Vector3(10, 0.5, 0)
+	var vida_g: float = p.health
+	check(await ate(func(): return p.health < vida_g, 10.0), "o frio da Geleira tira vida do convidado")
+	check(await ate(func(): return Game.total("escama") >= 2, 10.0), "escamas de geada chegam ao estoque do convidado")
+	p.global_position = main.forge.global_position + Vector3(0, 0.5, 2.0)
+	await wait(1.0)
+	p._interagir()
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Ivo"), 10.0), "Ivo abre de novo no convidado")
+	check(apertar("Traje de Geada"), "forjar o Traje de Geada")
+	check(await ate(func(): return p.traje == "traje_geada", 10.0), "Traje de Geada do convidado volta do anfitrião")
+	main.menu.close()
+	# bestiário: o Enfumado que o grupo derrubou conta também na conta do convidado
+	check(await ate(func(): return main.bestiario.derrotas("enfumado") >= 1, 10.0), "Enfumado derrotado entra no bestiário do convidado")
+	# perdida na névoa: o convidado resgata
+	check(await ate(func(): return main.resgates.perdido == "bia" and main.resgates.nos["bia"].visible, 10.0), "Bia perdida aparece no convidado")
+	p.global_position = main.resgates.perdido_pos + Vector3(0, 0.5, 1.2)
+	await wait(1.0)
+	p._interagir()
+	check(await ate(func(): return main.resgates.tem("bia") and main.resgates.nos["bia"].global_position.distance_to(main.resgates.PESSOAS["bia"]["pos"]) < 0.1, 10.0), "Bia resgatada se muda para a vila no convidado")
+	main.menu.close()
+	# masmorra: desce na Fenda que o anfitrião abriu
+	check(await ate(func(): return main.masmorra.aberta() and main.masmorra.entrada.visible, 15.0), "Fenda na Névoa aparece no convidado")
+	p.global_position = main.masmorra.entrada_pos + Vector3(0, 0.5, 0)
+	await wait(1.0)
+	p._interagir()
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Fenda na Névoa", 10.0), "menu da Fenda chega do anfitrião")
+	check(apertar("Descer"), "descer na Fenda")
+	check(await ate(func(): return main.masmorra.dentro(p.global_position), 10.0), "anfitrião leva o convidado para a caverna")
+	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.kind in ["guardiao", "besouro_raiz", "escoria", "escorpiao_sal", "sapo_badalo"]), 10.0), "chefe da Fenda aparece no convidado")
 	await _foto("coop_convidado")
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
+	check(await ate(func(): return not main.masmorra.dentro(p.global_position) and not main.masmorra.aberta(), 10.0), "anoitecer fecha a Fenda e tira o convidado")
+	check(await ate(func(): return main.evento == "calmaria", 10.0), "evento aleatório chega do anfitrião")
+	check(await ate(func(): return is_equal_approx(main.raio_nevoa, main.OUTER_DIST + 60.0), 10.0), "névoa que sobe chega ao convidado")
+	check(await ate(func(): return main.dificuldade == "sino_rachado", 10.0), "dificuldade chega ao convidado")
+	check(await ate(func(): return main.desafio.ativo and main.desafio.semana == "2026-S49" and main.desafio.regras == main.DesafioScript.regras_de("2026-S49"), 10.0), "Desafio da Semana do anfitrião chega ao convidado")
+	check(await ate(func(): return main.caravana.a_caminho() and main.tobias.visible and Vector2(main.tobias.global_position.x, main.tobias.global_position.z).length() > 60.0, 10.0), "escolta da Caravana aparece no convidado")
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Bênção do Sino", 15.0), "votação de bênção chega ao convidado")
+	var botoes: Array = main.menu.list.get_children().filter(func(b): return b is Button)
+	if botoes.size() > 1:
+		botoes[1].pressed.emit()
+	check(await ate(func(): return main.bencaos.size() == 1, 15.0), "bênção escolhida chega ao convidado")
+	check(await ate(func(): return main.sem_fim and main.day == 21 and main.state == "playing", 15.0), "Modo Sem Fim chega ao convidado")
+	check(main.texto_dia().contains("Sem Fim"), "convidado vê o Modo Sem Fim no topo")
+	check(await ate(func(): return main.hud.boss_box.visible and main.hud.boss_nome.text == "Carapaçu" and main.hud.boss_barra.max_value > 1.0, 10.0), "barra do colosso (nome e vida) aparece no convidado")
+	check(await ate(func(): return p.revivido_n == 1 and not p.dead, 20.0), "o anfitrião levanta o convidado e ele volta onde caiu")
+	check(await ate(func(): return not main.diario.ultimo.is_empty() and main.diario.ultimo["jogadores"].size() == 2, 20.0), "o diário da temporada chega ao convidado")
+	if not main.diario.ultimo.is_empty():
+		var meu_di: Array = main.diario.ultimo["jogadores"].filter(func(j): return j["nome"] == "Convidado Teste")
+		check(meu_di.size() == 1 and int(meu_di[0]["est"]["dano"]) > 0, "o convidado vê o próprio dano no diário")
+		var tela_c = main.diario.tela
+		tela_c.abrir(main.diario.ultimo)
+		tela_c.pular()
+		await wait(0.2)
+		var ganho_c := int(tela_c._meu.get("xp_fim", 0)) - int(tela_c._meu.get("xp_ini", 0))
+		check(tela_c.aberta and tela_c.oficio_l.text == "Batedor" and ganho_c > 0 and tela_c.xp_l.text == "+%d XP" % ganho_c and tela_c.grupo_caixa.visible, "a tela do fim abre no convidado com o XP dele (+%d) e o grupo" % ganho_c)
+		await _foto_cli("fim_temporada_convidado")
+		tela_c.fechar()
+	check(await ate(func(): return get_tree().get_nodes_in_group("fontes").size() > 0 or p.weapon_id == "maca_fonte", 15.0), "a fonte da Nascente (ou a Maça) aparece no convidado")
+	check(int(Save.account.get("lascas", 0)) >= main.loja.lascas_da_temporada(main.diario.ultimo), "o convidado ganha Lascas de Sino no fim da temporada")
+	check(main.conquistas.tem("vitoria") and main.conquistas.tem("colossos3") and not main.conquistas.tem("intocavel"), "o convidado ganha as conquistas da vitória (e não a de nunca cair)")
 	print("")
 	Rede.sair()
 	if failures.is_empty():
@@ -131,3 +299,11 @@ func _run() -> void:
 	else:
 		print("COOP CLIENTE FALHOU: ", ", ".join(failures))
 		get_tree().quit(1)
+
+
+func _foto_cli(nome: String) -> void:
+	var pasta := OS.get_environment("FOTO_DIR")
+	if pasta == "":
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(pasta.path_join(nome + ".png"))

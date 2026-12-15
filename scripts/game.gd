@@ -3,16 +3,67 @@ extends Node
 
 signal stock_changed
 
-const START_STOCK := {"madeira": 8, "pedra": 0, "sal": 0, "brasa": 0}
+const START_STOCK := {"madeira": 0, "pedra": 0, "sal": 0, "brasa": 0, "peixe": 0, "enguia": 0, "escama": 0, "fio": 0, "cinza": 0, "gelo": 0, "enxofre": 0}
+## Nome por extenso de cada coisa do estoque (para custos e avisos).
+const NOMES_ESTOQUE := {"escama": "escama de geada", "fio": "fio de brasa", "cinza": "cinza-viva", "gelo": "gelo",
+	"la": "lã de carneiro", "ambar": "âmbar",
+	"couro": "couro de cervo", "cristal_eco": "cristal de eco", "ferro": "minério de ferro", "obsidiana": "obsidiana",
+	"enxofre": "enxofre", "cristal_sal": "cristal de sal", "pele_neve": "pele de cabra-da-neve", "junco": "junco",
+	"seiva_lodo": "seiva de lodo", "carne": "carne de caça"}
+## Materiais que só existem num bioma (para as armaduras e trajes). "fonte" é o recurso que, colhido
+## naquele bioma, às vezes solta o material junto ("bicho" = só caçando os animais de lá).
+const MATERIAIS_BIOMA := {
+	"la": {"bioma": "campina", "fonte": "bicho"},
+	"ambar": {"bioma": "bosque", "fonte": "madeira"},
+	"couro": {"bioma": "bosque", "fonte": "bicho"},
+	"cristal_eco": {"bioma": "canion", "fonte": "pedra"},
+	"ferro": {"bioma": "pedreira", "fonte": "pedra"},
+	"obsidiana": {"bioma": "cinzas", "fonte": "pedra"},
+	"enxofre": {"bioma": "cinzas", "fonte": "sal"},
+	"cristal_sal": {"bioma": "salinas", "fonte": "sal"},
+	"pele_neve": {"bioma": "gelo", "fonte": "bicho"},
+	"junco": {"bioma": "charco", "fonte": "madeira"},
+	"seiva_lodo": {"bioma": "charco", "fonte": "sal"},
+}
+## Chance de cada golpe num recurso do bioma soltar também o material de lá.
+const CHANCE_MATERIAL := 0.3
+
+
+## Material exclusivo que sai de um recurso (madeira/pedra/sal) colhido neste bioma ("" se nenhum).
+static func material_do_bioma(bioma: String, fonte: String) -> String:
+	for k in MATERIAIS_BIOMA:
+		if MATERIAIS_BIOMA[k]["bioma"] == bioma and MATERIAIS_BIOMA[k]["fonte"] == fonte:
+			return k
+	return ""
+## Trajes de clima: protegem do frio da Geleira do Vento ou do calor do Campo de Cinzas.
+## Sempre forjados pelo Ivo, com o material que cai do colosso do mesmo elemento.
+const TRAJES := {
+	"traje_geada": {"nome": "Traje de Geada", "protege": "frio", "material": "escama", "chefe": "Carapaçu",
+		"custo": {"escama": 2, "pele_neve": 3, "madeira": 10, "sal": 6},
+		"desc": "Lã grossa forrada com escamas do Carapaçu. O frio da Geleira não machuca."},
+	"traje_brasa": {"nome": "Traje de Brasa", "protege": "calor", "material": "fio", "chefe": "Tecelão de Cinza",
+		"custo": {"fio": 2, "obsidiana": 3, "pedra": 10, "sal": 6},
+		"desc": "Pano tecido com fios de brasa do Tecelão. O calor do Campo de Cinzas não queima."},
+}
 
 ## Força mínima de coleta para cada material (sal-cristal pede ferramenta de pedra).
 const MIN_GATHER := {"madeira": 1, "pedra": 1, "sal": 3}
+## Golpes de mãos nuas numa árvore ou pedra para sair 1 material.
+const GOLPES_MAOS := 3
 
 ## Construções colocadas no mundo.
 const COSTS := {
 	"muro": {"madeira": 4},
 	"torre": {"pedra": 6, "brasa": 2},
 	"armadilha": {"madeira": 3, "pedra": 2},
+	"serraria": {"madeira": 60, "pedra": 8},
+	"pedreira": {"pedra": 60, "madeira": 12},
+}
+## Produtoras: constroem caro, mas rendem sozinhas para o estoque de todos.
+## "sino" = nível do Sino-Brasa que libera a planta; "max" = quantas a vila pode ter.
+const PRODUTORAS := {
+	"serraria": {"nome": "Serraria", "recurso": "madeira", "qtd": 3, "intervalo": 25.0, "sino": 2, "max": 2, "tecla": "Z"},
+	"pedreira": {"nome": "Pedreira", "recurso": "pedra", "qtd": 3, "intervalo": 25.0, "sino": 3, "max": 2, "tecla": "X"},
 }
 
 ## Ofícios (classes). "vida" multiplica a vida máxima; "recarga" é o tempo da habilidade Q.
@@ -71,31 +122,74 @@ const OFICIOS := {
 		"recarga": 12.0,
 		"cor": Color(0.3, 0.55, 0.3),
 	},
+	"bardo": {
+		"nome": "Bardo",
+		"papel": "Suporte do grupo",
+		"desc": "Quem anda perto de você bate 10% mais forte. Q: Canção de Vaurel por 10 s: o grupo em volta corre 15% mais, leva 15% menos dano e recupera vida.",
+		"vida": 1.0,
+		"vel": 1.0,
+		"recarga": 18.0,
+		"cor": Color(0.7, 0.45, 0.85),
+	},
+	"cacador": {
+		"nome": "Caçador",
+		"papel": "Armadilhas de caça",
+		"desc": "+30% de dano em Enfumados presos ou tontos. Q: arma um laço na sua frente (até 3): quem pisa fica preso e marcado.",
+		"vida": 0.95,
+		"vel": 1.05,
+		"recarga": 7.0,
+		"cor": Color(0.55, 0.4, 0.25),
+	},
 }
 
 ## Armas feitas na forja. "coleta" é quanto material cada golpe tira de árvores e rochas.
 const WEAPONS := {
-	"machado_madeira": {"nome": "Machado de Madeira", "dano": 20.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {}, "cor": Color(0.6, 0.45, 0.3), "tamanho": 1.0},
-	"machado_pedra": {"nome": "Machado de Pedra", "dano": 32.0, "alcance": 2.4, "recarga": 0.4, "coleta": 3, "custo": {"madeira": 8, "pedra": 6}, "cor": Color(0.62, 0.63, 0.67), "tamanho": 1.15},
-	"martelo_pedra": {"nome": "Martelo-Brasa", "dano": 48.0, "alcance": 2.9, "recarga": 0.6, "coleta": 3, "custo": {"madeira": 6, "pedra": 10, "brasa": 3}, "cor": Color(1.0, 0.5, 0.18), "tamanho": 1.5},
-	"lanca_sal": {"nome": "Lança de Sal-Cristal", "dano": 42.0, "alcance": 3.6, "recarga": 0.35, "coleta": 4, "custo": {"madeira": 8, "sal": 8, "brasa": 4}, "cor": Color(0.95, 0.8, 0.88), "tamanho": 1.4},
-	# raras: Ivo faz quando a forja dele chega ao nível 2
-	"racha_nevoa": {"nome": "Machado Racha-Névoa", "dano": 46.0, "alcance": 2.6, "recarga": 0.4, "coleta": 4, "custo": {"madeira": 10, "pedra": 12, "sal": 6, "brasa": 8}, "cor": Color(0.55, 0.8, 1.0), "tamanho": 1.3,
-		"raridade": "raro", "oficina": 2, "habilidade": "Racha-Névoa: 25% de chance de atordoar quem leva o golpe."},
+	## Começo da partida: sem ferramenta. Bate fraco e, em árvore ou pedra, leva GOLPES_MAOS golpes para tirar 1 material.
+	## "oculta": não aparece na forja.
+	"maos": {"nome": "Mãos nuas", "dano": 8.0, "alcance": 1.7, "recarga": 0.42, "coleta": 0, "custo": {}, "cor": Color(0.85, 0.7, 0.55), "tamanho": 1.0, "oculta": true,
+		"habilidade": "Passiva · Sem ferramenta: 3 golpes numa árvore ou pedra para tirar 1 material. Pegue galhos e pedrinhas do chão (E)."},
+	"machado_madeira": {"nome": "Machado de Madeira", "dano": 20.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {"madeira": 5, "pedra": 3}, "cor": Color(0.6, 0.45, 0.3), "tamanho": 1.0,
+		"habilidade": "Passiva · Mão leve: golpes 10% mais rápidos."},
+	"machado_pedra": {"nome": "Machado de Pedra", "dano": 28.0, "alcance": 2.4, "recarga": 0.4, "coleta": 3, "custo": {"madeira": 8, "pedra": 6}, "cor": Color(0.62, 0.63, 0.67), "tamanho": 1.15,
+		"habilidade": "Passiva · Fio firme: 12% de chance de derrubar o alvo por um instante."},
+	"martelo_pedra": {"nome": "Martelo-Brasa", "dano": 38.0, "alcance": 2.9, "recarga": 0.6, "coleta": 3, "custo": {"madeira": 6, "pedra": 10, "brasa": 3}, "cor": Color(1.0, 0.5, 0.18), "tamanho": 1.5,
+		"habilidade": "Passiva · Brasa: o golpe deixa o alvo queimando por 3 s."},
+	"lanca_sal": {"nome": "Lança de Sal-Cristal", "dano": 34.0, "alcance": 3.6, "recarga": 0.35, "coleta": 4, "custo": {"madeira": 8, "sal": 8, "brasa": 4}, "cor": Color(0.95, 0.8, 0.88), "tamanho": 1.4,
+		"habilidade": "Passiva · Sal na ferida: o alvo fica 30% mais lento por 1,5 s."},
+	# raras: Ivo faz quando a forja dele chega ao nível 2 (depois do 1º colosso)
+	"racha_nevoa": {"nome": "Machado Racha-Névoa", "dano": 48.0, "alcance": 2.6, "recarga": 0.4, "coleta": 4, "custo": {"madeira": 10, "pedra": 12, "sal": 6, "brasa": 8}, "cor": Color(0.55, 0.8, 1.0), "tamanho": 1.3,
+		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Racha-Névoa: 25% de chance de atordoar quem leva o golpe."},
 	"lanca_mare": {"nome": "Lança Maré-de-Sal", "dano": 44.0, "alcance": 3.8, "recarga": 0.4, "coleta": 4, "custo": {"madeira": 10, "sal": 12, "brasa": 8}, "cor": Color(0.45, 0.8, 1.0), "tamanho": 1.5,
-		"raridade": "raro", "oficina": 2, "habilidade": "Maré: cada golpe solta uma onda de sal que fere tudo numa linha à frente."},
-	# lendárias: uma Ivo faz no nível 3; as outras caem dos colossos
-	"lamina_sino": {"nome": "Lâmina do Primeiro Sino", "dano": 58.0, "alcance": 2.8, "recarga": 0.38, "coleta": 4, "custo": {"pedra": 16, "sal": 14, "brasa": 24}, "cor": Color(1.0, 0.55, 0.15), "tamanho": 1.4,
-		"raridade": "lendario", "oficina": 3, "habilidade": "Brasa do Sino: 20% de chance de golpe crítico com o dobro do dano."},
-	"tenaz_carapacu": {"nome": "Tenaz do Carapaçu", "dano": 50.0, "alcance": 2.7, "recarga": 0.45, "coleta": 4, "custo": {}, "cor": Color(0.35, 0.75, 0.68), "tamanho": 1.3,
-		"raridade": "lendario", "chefe": "carapacu", "habilidade": "Pinça: marca quem leva o golpe (+50% de dano de todos por 4 s)."},
-	"malho_lodo": {"nome": "Malho de Lodo Seco", "dano": 62.0, "alcance": 2.9, "recarga": 0.65, "coleta": 4, "custo": {}, "cor": Color(0.5, 0.36, 0.2), "tamanho": 1.6,
-		"raridade": "lendario", "chefe": "mae_lodo", "habilidade": "Respingo: o golpe espirra lodo em brasa e fere metade em volta do alvo."},
-	"fuso_cinza": {"nome": "Fuso de Cinza", "dano": 52.0, "alcance": 3.2, "recarga": 0.38, "coleta": 3, "custo": {}, "cor": Color(0.7, 0.45, 1.0), "tamanho": 1.4,
-		"raridade": "lendario", "chefe": "tecelao", "habilidade": "Fio da vida: recupera 15% do dano causado como vida."},
-	"badalo_arauto": {"nome": "Badalo do Arauto", "dano": 56.0, "alcance": 2.8, "recarga": 0.45, "coleta": 3, "custo": {}, "cor": Color(0.95, 0.7, 0.25), "tamanho": 1.4,
-		"raridade": "lendario", "chefe": "arauto", "habilidade": "Badalada: a cada 5 golpes, um toque atordoa e fere tudo em volta."},
+		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Maré: cada golpe que acerta solta uma onda de sal que fere tudo numa linha à frente."},
+	# lendárias: só na forja nível 3 (depois do 3º colosso). Uma o Ivo faz; as outras vêm da relíquia que cada colosso deixa
+	"lamina_sino": {"nome": "Lâmina do Primeiro Sino", "dano": 60.0, "alcance": 2.8, "recarga": 0.38, "coleta": 4, "custo": {"pedra": 16, "sal": 14, "brasa": 24}, "cor": Color(1.0, 0.55, 0.15), "tamanho": 1.4,
+		"raridade": "lendario", "oficina": 3, "habilidade": "Passiva · Brasa do Sino: 20% de chance de golpe crítico com o dobro do dano.", "tipo": "dano",
+		"especial": {"nome": "Corte do Sino", "desc": "um corte de brasa voa 8 m à frente e fere tudo na linha (dano ×1,6).", "recarga": 12.0},
+		"suprema": {"nome": "Sino Rachado", "desc": "explosão de brasa em 6 m: dano ×4 e queima."}},
+	"tenaz_carapacu": {"nome": "Tenaz do Carapaçu", "dano": 54.0, "alcance": 2.7, "recarga": 0.45, "coleta": 4, "custo": {}, "cor": Color(0.35, 0.75, 0.68), "tamanho": 1.3,
+		"raridade": "lendario", "chefe": "carapacu", "habilidade": "Passiva · Pinça: marca quem leva o golpe (+50% de dano de todos por 4 s).", "tipo": "suporte",
+		"especial": {"nome": "Casco Partilhado", "desc": "você e os aliados a até 7 m levam 40% menos dano por 6 s.", "recarga": 16.0},
+		"suprema": {"nome": "Muralha de Carapaça", "desc": "você e os aliados a até 8 m ficam intocáveis por 3 s e os Enfumados em volta vêm atrás de você."}},
+	"malho_lodo": {"nome": "Malho de Lodo Seco", "dano": 64.0, "alcance": 2.9, "recarga": 0.65, "coleta": 4, "custo": {}, "cor": Color(0.5, 0.36, 0.2), "tamanho": 1.6,
+		"raridade": "lendario", "chefe": "mae_lodo", "habilidade": "Passiva · Respingo: o golpe espirra lodo em brasa e fere metade em volta do alvo.", "tipo": "dano",
+		"especial": {"nome": "Afundar", "desc": "pancada no chão em 4,5 m: dano ×1,4 e lentidão por 3 s.", "recarga": 12.0},
+		"suprema": {"nome": "Maré de Lodo", "desc": "onda de lodo em 8 m: dano ×3 e atordoa por 2 s."}},
+	"fuso_cinza": {"nome": "Fuso de Cinza", "dano": 56.0, "alcance": 3.2, "recarga": 0.38, "coleta": 3, "custo": {}, "cor": Color(0.7, 0.45, 1.0), "tamanho": 1.4,
+		"raridade": "lendario", "chefe": "tecelao", "habilidade": "Passiva · Fio da vida: recupera 15% do dano causado como vida.", "tipo": "suporte",
+		"especial": {"nome": "Fio Curador", "desc": "cura 25% da vida de você e dos aliados a até 8 m.", "recarga": 15.0},
+		"suprema": {"nome": "Tear da Vida", "desc": "levanta os aliados caídos a até 9 m e cura 60% de todos em volta."}},
+	"badalo_arauto": {"nome": "Badalo do Arauto", "dano": 58.0, "alcance": 2.8, "recarga": 0.45, "coleta": 3, "custo": {}, "cor": Color(0.95, 0.7, 0.25), "tamanho": 1.4,
+		"raridade": "lendario", "chefe": "arauto", "habilidade": "Passiva · Badalada: a cada 5 golpes que acertam, um toque atordoa e fere tudo em volta.", "tipo": "suporte",
+		"especial": {"nome": "Toque de Coragem", "desc": "você e os aliados a até 9 m batem 40% mais forte por 8 s.", "recarga": 16.0},
+		"suprema": {"nome": "Dobre do Arauto", "desc": "atordoa por 3 s e fere (dano ×2) tudo a até 10 m."}},
+	"maca_fonte": {"nome": "Maça da Fonte Morna", "dano": 50.0, "alcance": 2.7, "recarga": 0.45, "coleta": 3, "custo": {"pedra": 14, "sal": 20, "brasa": 22}, "cor": Color(0.35, 0.95, 0.75), "tamanho": 1.4,
+		"raridade": "lendario", "oficina": 3, "tipo": "suporte",
+		"habilidade": "Passiva · Fonte Morna: a cada 4 golpes que acertam, brota uma fonte que cura quem está nela (7 de vida/s por 5 s).",
+		"especial": {"nome": "Chuva Morna", "desc": "cura 30% da vida de você e dos aliados a até 9 m e tira lentidão e confusão.", "recarga": 14.0},
+		"suprema": {"nome": "Nascente", "desc": "uma fonte grande por 10 s: cura 14 de vida/s e quem está dentro leva 30% menos dano."}},
 }
+## Golpes que enchem a Suprema das lendárias.
+const SUPREMA_GOLPES := 24
 const NOME_RARIDADE := {"comum": "", "raro": "Rara", "lendario": "Lendária"}
 
 ## Armaduras. "vida" é a vida máxima base; "defesa" reduz o dano recebido.
@@ -103,10 +197,16 @@ const NOME_RARIDADE := {"comum": "", "raro": "Rara", "lendario": "Lendária"}
 const ARMORS := {
 	"nenhuma": {"nome": "Roupa de viagem", "vida": 100.0, "defesa": 0.0, "custo": {}},
 	"gibao_casca": {"nome": "Gibão de Casca", "vida": 140.0, "defesa": 0.0, "custo": {"madeira": 10}},
+	"gibao_la": {"nome": "Gibão de Lã", "vida": 165.0, "defesa": 0.05, "custo": {"madeira": 8, "la": 4}},
 	"couraca_pedra": {"nome": "Couraça de Pedra", "vida": 190.0, "defesa": 0.2, "custo": {"madeira": 6, "pedra": 14, "brasa": 4}},
-	"manto_sal": {"nome": "Manto de Sal", "vida": 230.0, "defesa": 0.3, "custo": {"pedra": 6, "sal": 12, "brasa": 6}, "oficina": 2},
+	"capa_charco": {"nome": "Capa do Charco", "vida": 210.0, "defesa": 0.22, "custo": {"junco": 8, "seiva_lodo": 4, "madeira": 6}, "oficina": 2,
+		"habilidade": "Lama e veneno não te atrasam."},
+	"manto_sal": {"nome": "Manto de Sal", "vida": 230.0, "defesa": 0.3, "custo": {"pedra": 6, "sal": 12, "cristal_sal": 4, "brasa": 6}, "oficina": 2},
+	"couraca_ferro": {"nome": "Couraça de Ferro", "vida": 250.0, "defesa": 0.33, "custo": {"ferro": 8, "couro": 4, "pedra": 6}, "oficina": 2},
+	"armadura_eco": {"nome": "Armadura de Eco", "vida": 290.0, "defesa": 0.38, "custo": {"cristal_eco": 8, "ferro": 6, "ambar": 4, "brasa": 10}, "oficina": 3,
+		"raridade": "raro", "habilidade": "Quem te acerta de perto fica tonto por 1 s (1 vez a cada 4 s)."},
 	"carapaca": {"nome": "Armadura de Carapaça", "vida": 280.0, "defesa": 0.4, "custo": {"pedra": 10, "sal": 8, "brasa": 12}, "requer": "carapaca"},
-	"couraca_brasa": {"nome": "Couraça Brasa-Viva", "vida": 260.0, "defesa": 0.35, "custo": {"pedra": 16, "sal": 6, "brasa": 16}, "oficina": 3,
+	"couraca_brasa": {"nome": "Couraça Brasa-Viva", "vida": 260.0, "defesa": 0.35, "custo": {"pedra": 10, "obsidiana": 6, "enxofre": 4, "brasa": 16}, "oficina": 3,
 		"raridade": "raro", "habilidade": "Queima quem te acerta de perto (8 de dano por golpe)."},
 }
 
@@ -114,36 +214,107 @@ const ARMORS := {
 const OFICINAS := {
 	"ivo": [
 		{"nome": "Bigorna de campanha", "custo": {}},
-		{"nome": "Forja de pedra", "custo": {"madeira": 12, "pedra": 14, "brasa": 6}, "desc": "Libera as armas raras."},
-		{"nome": "Forja de brasa viva", "custo": {"pedra": 18, "sal": 8, "brasa": 16}, "desc": "Libera a Lâmina do Primeiro Sino."},
+		{"nome": "Forja de pedra", "custo": {"madeira": 14, "pedra": 16, "brasa": 8}, "colossos": 1, "desc": "Libera as armas raras."},
+		{"nome": "Forja de brasa viva", "custo": {"pedra": 24, "sal": 12, "brasa": 24}, "colossos": 3, "desc": "Libera as lendárias: a Lâmina do Primeiro Sino e as relíquias dos colossos."},
 	],
 	"nena": [
 		{"nome": "Varal de couro", "custo": {}},
-		{"nome": "Curtume", "custo": {"madeira": 14, "pedra": 6, "sal": 3}, "desc": "Libera o Manto de Sal."},
-		{"nome": "Tear de sal e brasa", "custo": {"pedra": 12, "sal": 10, "brasa": 12}, "desc": "Libera a Couraça Brasa-Viva."},
+		{"nome": "Curtume", "custo": {"madeira": 14, "pedra": 6, "sal": 3}, "colossos": 1, "desc": "Libera o Manto de Sal."},
+		{"nome": "Tear de sal e brasa", "custo": {"pedra": 12, "sal": 10, "brasa": 12}, "colossos": 2, "desc": "Libera a Couraça Brasa-Viva."},
 	],
 }
 
 ## Treino dos vigias (todos juntos). Índice 0 = nível 1.
+## Modos de dificuldade (escolhidos no sino, na preparação). "xp": multiplica o XP do personagem;
+## "brasa": brasa extra por Enfumado. "libera": renome (soma dos níveis dos ofícios) para destravar.
+const DIFICULDADES := {
+	"brasa_fraca": {"nome": "Brasa Fraca", "vida": 0.7, "dano": 0.7, "quantidade": 0.75, "xp": 0.75, "brasa": 0, "libera": 0,
+		"desc": "Para aprender: Enfumados mais fracos e em menor número. Menos XP."},
+	"chama_firme": {"nome": "Chama Firme", "vida": 1.0, "dano": 1.0, "quantidade": 1.0, "xp": 1.0, "brasa": 0, "libera": 0,
+		"desc": "O jogo como foi pensado."},
+	"sino_rachado": {"nome": "Sino Rachado", "vida": 1.35, "dano": 1.25, "quantidade": 1.3, "xp": 1.5, "brasa": 1, "libera": 6,
+		"desc": "Enfumados e colossos mais duros e numerosos. +50% de XP e +1 brasa por Enfumado."},
+	"noite_sem_fim": {"nome": "Noite sem Fim", "vida": 1.75, "dano": 1.5, "quantidade": 1.6, "xp": 2.2, "brasa": 2, "libera": 18,
+		"desc": "Para veteranos. Tudo bem mais forte. +120% de XP e +2 brasa por Enfumado."},
+}
+const DIFICULDADE_PADRAO := "chama_firme"
+
+## Bênçãos do Sino: depois de cada colosso o grupo vota numa delas; vale até o fim da temporada.
+const BENCAOS := {
+	"vigor": {"nome": "Vigor do Sino", "desc": "+20% de vida máxima para todos."},
+	"passo_leve": {"nome": "Passo Leve", "desc": "Todos andam 10% mais rápido."},
+	"lamina_benta": {"nome": "Lâmina Benta", "desc": "+15% de dano em todos os golpes."},
+	"coleta_rapida": {"nome": "Mãos de Ferreiro", "desc": "Cada golpe de coleta tira +1 material."},
+	"brasa_farta": {"nome": "Brasa Farta", "desc": "Cada Enfumado deixa +1 brasa."},
+	"torres_ardentes": {"nome": "Torres Ardentes", "desc": "Torres-brasa causam +30% de dano."},
+	"vigias_fortes": {"nome": "Vigias Abençoados", "desc": "Vigias com +50% de vida e de dano."},
+	"sino_vivo": {"nome": "Sino Vivo", "desc": "O Sino-Brasa recupera 2 de vida por segundo."},
+}
+
+## Combos entre ofícios: um ofício prepara o inimigo, outro aproveita. Quem prepara e quem bate
+## precisam ser ofícios diferentes, então os combos aparecem quando o grupo mistura ofícios no coop.
+## "estado": tonto_armadilha (preso na armadilha), tonto (atordoado pelo Fundidor ou Sineiro),
+## marcado (funda do Batedor), sal (dentro do círculo da Curandeira).
+const COMBOS := {
+	"esmagar": {"nome": "Esmagar", "estado": "tonto_armadilha", "quem": "fundidor", "mult": 2.0,
+		"desc": "Armadilheiro ou Caçador prende, Fundidor esmaga: dano x2."},
+	"sal_na_ferida": {"nome": "Sal na Ferida", "estado": "tonto_armadilha", "quem": "curandeira", "mult": 1.5,
+		"desc": "Armadilheiro ou Caçador prende, Curandeira bate: dano x1,5 e ela recupera 12 de vida."},
+	"tiro_certeiro": {"nome": "Tiro Certeiro", "estado": "tonto", "quem": "batedor", "mult": 2.0,
+		"desc": "Fundidor ou Sineiro atordoa, Batedor acerta: dano x2."},
+	"badalada": {"nome": "Badalada", "estado": "marcado", "quem": "sineiro", "mult": 1.5,
+		"desc": "Batedor marca, Sineiro bate: dano x1,5 e o eco fere quem está em volta."},
+	"emboscada": {"nome": "Emboscada", "estado": "marcado", "quem": "armadilheiro", "mult": 1.75,
+		"desc": "Batedor marca, Armadilheiro bate: dano x1,75."},
+	"rasteira": {"nome": "Rasteira de Névoa", "estado": "sal", "quem": "andarilho", "mult": 1.75,
+		"desc": "Curandeira prende no sal, Andarilho bate: dano x1,75 e derruba (atordoa)."},
+	"contraponto": {"nome": "Contraponto", "estado": "tonto", "quem": "bardo", "mult": 1.5,
+		"desc": "Fundidor ou Sineiro atordoa, Bardo bate: dano x1,5 e cura 6 de vida de quem está perto."},
+	"abate_certo": {"nome": "Abate Certo", "estado": "sal", "quem": "cacador", "mult": 1.5,
+		"desc": "Curandeira prende no sal, Caçador bate: dano x1,5 (e ainda soma o bônus de presa)."},
+}
+## Brasa extra para o estoque a cada combo.
+const COMBO_BRASA := 1
+
+## Eventos aleatórios: cada temporada sorteia alguns dias e noites diferentes (a partir do dia 2).
+## "fase": quando pode acontecer. Noites de colosso não têm evento.
+const EVENTOS := {
+	"colheita": {"nome": "Colheita Farta", "fase": "dia", "desc": "Árvores e pedras rendem o dobro hoje."},
+	"vento": {"nome": "Vento de Cauda", "fase": "dia", "desc": "Todos andam 20% mais rápido hoje."},
+	"caravana": {"nome": "Caravana Fora de Hora", "fase": "dia", "desc": "Tobias Quatro-Pés chegou hoje, com contrato novo."},
+	"mare": {"nome": "Maré de Névoa", "fase": "noite", "desc": "Metade a mais de Enfumados, mas cada um deixa +1 brasa."},
+	"lua_cinza": {"nome": "Lua de Cinza", "fase": "noite", "desc": "Enfumados com +30% de vida, mas a noite é 25% mais curta."},
+	"calmaria": {"nome": "Calmaria", "fase": "noite", "desc": "A névoa está mansa: metade dos Enfumados esta noite."},
+	# raro: sorteado à parte, com chance pequena (CHANCE_EVENTO_RARO), a partir da noite 4
+	"chuva_brasa": {"nome": "Chuva de Brasas", "fase": "noite", "raro": true, "desc": "Evento raro! Estrelas de brasa caem do céu. Saia dos círculos vermelhos e pegue os cristais que elas deixam (+4 brasa cada). Os Enfumados também se queimam."},
+}
+const CHANCE_EVENTO_RARO := 0.07
+const EVENTO_RARO_DESDE := 4
+const CHANCE_EVENTO_DIA := 0.45
+const CHANCE_EVENTO_NOITE := 0.35
+
 const TREINO_VIGIAS := [
-	{"nome": "Recrutas", "vida": 140.0, "dano": 14.0, "custo": {}},
-	{"nome": "Veteranos", "vida": 220.0, "dano": 22.0, "custo": {"madeira": 10, "pedra": 10, "brasa": 6}, "desc": "Elmo, ombreiras e escudo de ferro."},
-	{"nome": "Guarda do Sino", "vida": 320.0, "dano": 32.0, "custo": {"pedra": 14, "sal": 6, "brasa": 12}, "desc": "Lança de brasa e capa vermelha; curam mais rápido no posto."},
+	{"nome": "Recruta", "vida": 140.0, "dano": 14.0, "custo": {}},
+	{"nome": "Veterano", "vida": 220.0, "dano": 22.0, "custo": {"madeira": 4, "pedra": 4, "brasa": 3}, "desc": "Elmo, ombreiras e escudo de ferro."},
+	{"nome": "Guarda do Sino", "vida": 320.0, "dano": 32.0, "custo": {"pedra": 6, "sal": 3, "brasa": 5}, "desc": "Lança de brasa e capa vermelha; cura mais rápido no posto."},
 ]
 
 ## Itens do Baú da Partida (escolhidos na preparação, antes do Dia 1).
-## "memorias": quantas Memórias a conta precisa ter juntado para o item aparecer.
+## "renome": renome (soma dos níveis dos ofícios) para o item aparecer.
 const ITENS_INICIAIS := {
-	"lenha": {"nome": "Feixe de lenha", "desc": "+12 madeira", "estoque": {"madeira": 12}, "memorias": 0},
-	"pedras": {"nome": "Saco de pedras", "desc": "+10 pedra", "estoque": {"pedra": 10}, "memorias": 0},
-	"brasas": {"nome": "Brasas guardadas", "desc": "+6 brasa", "estoque": {"brasa": 6}, "memorias": 0},
-	"machado": {"nome": "Machado de Pedra", "desc": "começa com ele na mão", "arma": "machado_pedra", "memorias": 0},
-	"gibao": {"nome": "Gibão de Casca", "desc": "começa vestindo", "armadura": "gibao_casca", "memorias": 0},
-	"sal": {"nome": "Cristais de sal", "desc": "+5 sal-cristal", "estoque": {"sal": 5}, "memorias": 15},
-	"muralha": {"nome": "Pedras de cantaria", "desc": "a muralha já começa de pedra (nível 2)", "muralha": 2, "memorias": 35},
+	"lenha": {"nome": "Feixe de lenha", "desc": "+12 madeira", "estoque": {"madeira": 12}, "renome": 0},
+	"pedras": {"nome": "Saco de pedras", "desc": "+10 pedra", "estoque": {"pedra": 10}, "renome": 0},
+	"brasas": {"nome": "Brasas guardadas", "desc": "+6 brasa", "estoque": {"brasa": 6}, "renome": 0},
+	"machado": {"nome": "Machado de Pedra", "desc": "começa com ele na mão", "arma": "machado_pedra", "renome": 0},
+	"gibao": {"nome": "Gibão de Casca", "desc": "começa vestindo", "armadura": "gibao_casca", "renome": 0},
+	"sal": {"nome": "Cristais de sal", "desc": "+5 sal-cristal", "estoque": {"sal": 5}, "renome": 4},
+	"muralha": {"nome": "Pedras de cantaria", "desc": "a muralha já começa de pedra (nível 2)", "muralha": 2, "renome": 9},
+	"braseiro": {"nome": "Braseiro cheio", "desc": "+15 brasa", "estoque": {"brasa": 15}, "renome": 14},
+	"lanca": {"nome": "Lança de Sal-Cristal", "desc": "começa com ela na mão", "arma": "lanca_sal", "renome": 18},
+	"manto": {"nome": "Manto de Sal", "desc": "começa vestindo", "armadura": "manto_sal", "renome": 25},
 }
-## Quantos itens dá para levar: 2, e 3 depois de 30 Memórias juntadas.
-const ITENS_MEMORIAS_3 := 30
+## Quantos itens dá para levar: 2, e 3 a partir de renome 8.
+const ITENS_RENOME_3 := 8
 
 ## Personalização (Espelho d'Água, na preparação). Ficam salvas na conta.
 const PELES := {
@@ -153,13 +324,32 @@ const PELES := {
 	"skater-masculine": "Mensageiro",
 	"cyborg-feminine": "Funileira",
 }
-## Tons de roupa grátis; Cobre e Cinza de Sino vêm das Memórias (ver save.gd).
+## Tons de roupa grátis; Cobre e Cinza de Sino vêm do renome (ver save.gd).
 const TINTAS := {
 	"": {"nome": "Natural", "cor": Color(1, 1, 1)},
 	"musgo": {"nome": "Musgo", "cor": Color(0.55, 0.75, 0.5)},
 	"anil": {"nome": "Anil", "cor": Color(0.55, 0.65, 0.95)},
 	"vinho": {"nome": "Vinho", "cor": Color(0.85, 0.45, 0.5)},
 	"areia": {"nome": "Areia", "cor": Color(0.95, 0.85, 0.6)},
+}
+
+## Cosméticos da Loja de Vaurel: só enfeite, nunca poder. Pagos com Lascas de Sino (ganhas em toda temporada)
+## e alguns pedem um título de renome (nível em Save.RENOME). "brilho" > 0 faz a peça brilhar.
+const CAPAS := {
+	"capa_la": {"nome": "Capa de Lã Crua", "cor": Color(0.78, 0.7, 0.58), "preco": 20, "renome": 1, "brilho": 0.0},
+	"capa_musgo": {"nome": "Capa de Musgo", "cor": Color(0.32, 0.5, 0.3), "preco": 35, "renome": 1, "brilho": 0.0},
+	"capa_sal": {"nome": "Capa das Salinas", "cor": Color(0.92, 0.88, 0.95), "preco": 50, "renome": 2, "brilho": 0.0},
+	"capa_vinho": {"nome": "Capa de Vinho", "cor": Color(0.5, 0.12, 0.16), "preco": 60, "renome": 2, "brilho": 0.0},
+	"capa_nevoa": {"nome": "Capa da Névoa Funda", "cor": Color(0.3, 0.33, 0.55), "preco": 90, "renome": 3, "brilho": 0.6},
+	"capa_brasa": {"nome": "Capa Brasa-Viva", "cor": Color(0.85, 0.3, 0.1), "preco": 140, "renome": 4, "brilho": 1.6},
+	"capa_lenda": {"nome": "Manto da Lenda", "cor": Color(1.0, 0.78, 0.3), "preco": 220, "renome": 5, "brilho": 1.2},
+}
+const PINTURAS := {
+	"pintura_carvao": {"nome": "Pintura de Carvão", "cor": Color(0.16, 0.15, 0.16), "preco": 25, "renome": 1, "brilho": 0.0},
+	"pintura_cobre": {"nome": "Pintura de Cobre", "cor": Color(0.8, 0.45, 0.22), "preco": 40, "renome": 2, "brilho": 0.0},
+	"pintura_gelo": {"nome": "Pintura de Gelo-Azul", "cor": Color(0.55, 0.85, 1.0), "preco": 80, "renome": 3, "brilho": 1.0},
+	"pintura_brasa": {"nome": "Pintura de Brasa", "cor": Color(1.0, 0.45, 0.12), "preco": 120, "renome": 4, "brilho": 1.6},
+	"pintura_ouro": {"nome": "Pintura de Ouro do Sino", "cor": Color(1.0, 0.82, 0.35), "preco": 200, "renome": 5, "brilho": 1.2},
 }
 
 ## Muralha da vila: custo para chegar a cada nível (índice 0 = nível 1, já pronto) e do conserto.
@@ -169,12 +359,35 @@ const MURALHA := [
 	{"nome": "Muralha de pedra-brasa", "custo": {"pedra": 24, "sal": 6, "brasa": 12}},
 ]
 const CONSERTO_MURALHA := {"madeira": 8}
+## Portões: cada um sobe sozinho (V perto dele). A vida de cada nível está em muralha.gd (VIDA_PORTAO).
+const PORTOES := [
+	{"nome": "Portão de madeira", "custo": {}},
+	{"nome": "Portão de ferro", "custo": {"madeira": 10, "pedra": 16, "brasa": 4}, "desc": "Cintas de ferro e pontas: vida 850 (antes 480)."},
+	{"nome": "Portão de brasa", "custo": {"pedra": 20, "sal": 5, "brasa": 10}, "colossos": 1, "desc": "Ferro com veios de brasa: vida 1300 e 15% menos dano."},
+]
+## Vida dos muros que os jogadores erguem, por nível da muralha da vila.
+const VIDA_MURO_NIVEL := [1.0, 1.6, 2.3]
+
+## Torres-brasa: cada torre sobe sozinha (V perto dela). Índice 0 = nível 1. "colossos": quantos precisam ter caído.
+const TORRES := [
+	{"nome": "Torre-brasa", "custo": {}, "dano": 1.0, "vida": 1.0, "alcance": 1.0, "queima": 2.0},
+	{"nome": "Torre de pedra", "custo": {"pedra": 16, "madeira": 8, "brasa": 4}, "colossos": 1, "dano": 1.5, "vida": 1.7, "alcance": 1.15, "queima": 2.0,
+		"desc": "+50% de dano, +70% de vida e alcance maior."},
+	{"nome": "Torre brasa-viva", "custo": {"pedra": 24, "madeira": 12, "sal": 4, "brasa": 8, "enxofre": 3}, "colossos": 2, "dano": 2.1, "vida": 2.4, "alcance": 1.3, "queima": 4.0,
+		"desc": "Dano dobrado, vida bem maior, alcance ainda maior e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."},
+]
+## Serraria e Pedreira (todas juntas): o nível 2 rende mais e mais rápido. Gasta o que elas produzem.
+const PRODUTORAS_NIVEL := [
+	{"nome": "Bancada simples", "custo": {}, "qtd": 3, "intervalo": 25.0},
+	{"nome": "Bancada de mestre", "custo": {"madeira": 90, "pedra": 90}, "qtd": 5, "intervalo": 20.0,
+		"desc": "Serraria e Pedreira rendem 5 a cada 20 s (antes 3 a cada 25 s)."},
+]
 
 ## Níveis do Sino-Brasa. O índice 0 é o nível 1 (inicial).
 const BELL_LEVELS := [
 	{"vida": 600.0, "custo": {}, "desc": ""},
-	{"vida": 900.0, "custo": {"pedra": 10, "brasa": 8}, "desc": "Vida 900 e o sino se recupera por completo."},
-	{"vida": 1300.0, "custo": {"pedra": 15, "sal": 8, "brasa": 15}, "desc": "Vida 1300 e um pulso de brasa fere Enfumados perto do sino."},
+	{"vida": 900.0, "custo": {"pedra": 10, "brasa": 8, "cinza": 2}, "desc": "Vida 900, o sino se recupera por completo e o Frasco de Brasa ganha +1 carga."},
+	{"vida": 1300.0, "custo": {"pedra": 15, "sal": 8, "brasa": 15, "cinza": 4}, "desc": "Vida 1300, um pulso de brasa fere Enfumados perto do sino e o Frasco de Brasa ganha +1 carga."},
 ]
 
 const ACTIONS := {
@@ -185,35 +398,95 @@ const ACTIONS := {
 	"attack": [KEY_SPACE, KEY_J],
 	"interact": [KEY_E],
 	"skill": [KEY_Q],
+	"skill2": [KEY_R],
+	"arvore": [KEY_K],
+	"frasco": [KEY_CTRL],
 	"build_wall": [KEY_B],
 	"build_tower": [KEY_T],
 	"build_trap": [KEY_G],
+	"build_serraria": [KEY_Z],
+	"build_pedreira": [KEY_X],
 	"dash": [KEY_SHIFT],
-	"restart": [KEY_R],
+	"montar": [KEY_F],
+	"emote_1": [KEY_1],
+	"emote_2": [KEY_2],
+	"emote_3": [KEY_3],
+	"emote_4": [KEY_4],
+	"ping": [KEY_N],
+	"melhorar": [KEY_V],
+	"inventario": [KEY_I],
+	"retorno": [KEY_Y],
+	"bestiario": [KEY_L],
+	"ajuda": [KEY_H],
+	"restart": [KEY_ENTER, KEY_KP_ENTER],
+	"mapa": [KEY_M],
+	"arma_especial": [KEY_C],
+	"arma_suprema": [KEY_TAB],
+	"modo_foto": [KEY_P],
 }
 
 ## Controle de videogame: [ação, botão] e [ação, eixo, direção].
 const JOY_BUTTONS := [
 	["attack", JOY_BUTTON_A], ["interact", JOY_BUTTON_X], ["skill", JOY_BUTTON_Y],
 	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
-	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["dash", JOY_BUTTON_RIGHT_STICK],
+	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["skill2", JOY_BUTTON_BACK],
+	["build_serraria", JOY_BUTTON_LEFT_STICK], ["build_pedreira", JOY_BUTTON_RIGHT_STICK],
+	["ping", JOY_BUTTON_DPAD_UP], ["frasco", JOY_BUTTON_DPAD_DOWN],
+	["arma_especial", JOY_BUTTON_DPAD_RIGHT], ["arma_suprema", JOY_BUTTON_DPAD_LEFT],
+	["restart", JOY_BUTTON_START],
 ]
 const JOY_AXES := [
 	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
 	["move_up", JOY_AXIS_LEFT_Y, -1.0], ["move_down", JOY_AXIS_LEFT_Y, 1.0],
+	["dash", JOY_AXIS_TRIGGER_RIGHT, 1.0], ["montar", JOY_AXIS_TRIGGER_LEFT, 1.0],
+	# analógico direito: mira do golpe
+	["mira_esq", JOY_AXIS_RIGHT_X, -1.0], ["mira_dir", JOY_AXIS_RIGHT_X, 1.0],
+	["mira_cima", JOY_AXIS_RIGHT_Y, -1.0], ["mira_baixo", JOY_AXIS_RIGHT_Y, 1.0],
 ]
+
+## Ações que dá para trocar de tecla no menu Controles, com o nome que aparece lá.
+const NOMES_ACOES := [
+	["move_up", "Andar para cima"], ["move_down", "Andar para baixo"], ["move_left", "Andar para a esquerda"], ["move_right", "Andar para a direita"],
+	["attack", "Atacar"], ["interact", "Falar e interagir"], ["skill", "Habilidade"], ["skill2", "Segunda habilidade"], ["frasco", "Frasco de Brasa (cura)"], ["arvore", "Árvore de habilidades"], ["dash", "Rolar"], ["montar", "Montar"],
+	["build_wall", "Erguer muro"], ["build_tower", "Erguer torre-brasa"], ["build_trap", "Armadilha"],
+	["build_serraria", "Erguer serraria"], ["build_pedreira", "Erguer pedreira"],
+	["arma_especial", "Especial da arma lendária"], ["arma_suprema", "Suprema da arma lendária"],
+	["melhorar", "Melhorar (torre, portão, vigia, NPC)"], ["inventario", "Inventário"], ["retorno", "Voltar para a vila (emergência)"],
+	["ping", "Marcar no mapa"], ["mapa", "Minimapa perto/longe"], ["bestiario", "Bestiário"], ["modo_foto", "Modo foto"], ["ajuda", "Mostrar controles"],
+	["emote_1", "Emote 1"], ["emote_2", "Emote 2"], ["emote_3", "Emote 3"], ["emote_4", "Emote 4"],
+]
+## Nome dos botões do controle (padrão Xbox).
+const JOY_NOMES := {
+	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_START: "Start", JOY_BUTTON_BACK: "Select",
+	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
+	JOY_BUTTON_DPAD_UP: "↑", JOY_BUTTON_DPAD_DOWN: "↓", JOY_BUTTON_DPAD_LEFT: "←", JOY_BUTTON_DPAD_RIGHT: "→",
+}
+## Tamanhos do texto e da interface (%).
+const TAMANHOS_TEXTO := [100, 115, 130, 150]
 
 const CONFIG_PATH := "user://opcoes.cfg"
 
 var stock: Dictionary = START_STOCK.duplicate()
 ## Fragmentos do Sino-Mãe recuperados dos colossos nesta temporada (4 reforjam o sino).
 var fragments := 0
-## Recompensas dos colossos: "carapaca" (armadura), "resina" (torres mais fortes), "gancho" (avanço com Shift).
+## Recompensas dos colossos: "carapaca" (armadura), "resina" (torres mais fortes), "gancho" (rolamento mais longo e mais frequente).
 var unlocks := {}
 ## Opções do jogador, salvas em disco.
-var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "tudo_liberado": false, "ultimo_ip": "127.0.0.1"}
+var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "numeros": true, "tudo_liberado": false, "placas_sempre": false, "visual": true, "pos": true, "ultimo_ip": "127.0.0.1",
+	"texto": 100, "teclas": {}, "brilho": 100, "brilho_noite": 100}
+## Brilho da tela inteira e brilho só da noite (e da Fenda), em %, nas Opções.
+const BRILHOS_TELA := [80, 90, 100, 110, 120, 130]
+const BRILHOS_NOITE := [50, 75, 100, 125, 150, 200]
+## true quando o último toque veio do controle (os avisos mostram os botões dele).
+var usando_controle := false
+## Ação esperando a tecla nova no menu Controles ("" = nenhuma) e o que fazer depois.
+var capturando := ""
+var _depois_captura: Callable = Callable()
 ## Quando true, o próximo carregamento da cena pula o menu principal (usado ao reiniciar).
 var skip_title := false
+## Semana do Desafio que a próxima temporada vai jogar ("" = temporada normal). Sobrevive ao recarregar a cena.
+var desafio_semana := ""
 
 
 func _ready() -> void:
@@ -227,6 +500,9 @@ func _ready() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	InputMap.action_add_event("attack", click)
+	var meio := InputEventMouseButton.new()
+	meio.button_index = MOUSE_BUTTON_MIDDLE
+	InputMap.action_add_event("ping", meio)
 	if not InputMap.has_action("pause"):
 		InputMap.add_action("pause")
 	var esc := InputEventKey.new()
@@ -236,13 +512,128 @@ func _ready() -> void:
 		var jb := InputEventJoypadButton.new()
 		jb.button_index = row[1]
 		InputMap.action_add_event(row[0], jb)
+	# roda do mouse: aproxima e afasta a câmera
+	for z in [["zoom_mais", MOUSE_BUTTON_WHEEL_UP], ["zoom_menos", MOUSE_BUTTON_WHEEL_DOWN]]:
+		if not InputMap.has_action(z[0]):
+			InputMap.add_action(z[0])
+		var roda := InputEventMouseButton.new()
+		roda.button_index = z[1]
+		InputMap.action_add_event(z[0], roda)
 	for row in JOY_AXES:
+		if not InputMap.has_action(row[0]):
+			InputMap.add_action(row[0], 0.3)
 		var ja := InputEventJoypadMotion.new()
 		ja.axis = row[1]
 		ja.axis_value = row[2]
 		InputMap.action_add_event(row[0], ja)
 	load_settings()
+	_aplicar_teclas()
 	apply_settings()
+
+
+## Tecla principal (física) de uma ação, ou 0.
+func tecla_principal(action: String) -> int:
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey:
+			return int(ev.physical_keycode)
+	return 0
+
+
+## Nome da tecla (ou do botão do controle, se é ele que está em uso) de uma ação, para os avisos.
+func tecla(action: String) -> String:
+	if usando_controle:
+		for ev in InputMap.action_get_events(action):
+			if ev is InputEventJoypadButton and JOY_NOMES.has(ev.button_index):
+				return JOY_NOMES[ev.button_index]
+			if ev is InputEventJoypadMotion and ev.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
+				return "LT" if ev.axis == JOY_AXIS_TRIGGER_LEFT else "RT"
+	var k := tecla_principal(action)
+	if k == 0:
+		return "?"
+	return nome_da_tecla(k)
+
+
+static func nome_da_tecla(k: int) -> String:
+	var nomes := {KEY_SPACE: "Espaço", KEY_SHIFT: "Shift", KEY_UP: "↑", KEY_DOWN: "↓", KEY_LEFT: "←", KEY_RIGHT: "→", KEY_ESCAPE: "Esc", KEY_ENTER: "Enter", KEY_TAB: "Tab", KEY_CTRL: "Ctrl", KEY_ALT: "Alt"}
+	if nomes.has(k):
+		return nomes[k]
+	return OS.get_keycode_string(k)
+
+
+## Troca a tecla principal de uma ação. Se outra ação usava essa tecla, ela fica com a tecla antiga (troca).
+func remapear(action: String, nova: int, salvar: bool = true) -> void:
+	var antiga := tecla_principal(action)
+	if antiga == nova:
+		return
+	for outra in ACTIONS:
+		if outra != action and tecla_principal(outra) == nova:
+			_trocar_principal(outra, antiga)
+			settings["teclas"][outra] = antiga
+	_trocar_principal(action, nova)
+	settings["teclas"][action] = nova
+	if salvar:
+		save_settings()
+
+
+func _trocar_principal(action: String, nova: int) -> void:
+	var eventos := InputMap.action_get_events(action)
+	var trocou := false
+	for ev in eventos:
+		if ev is InputEventKey:
+			InputMap.action_erase_event(action, ev)
+			if not trocou:
+				trocou = true
+				if nova != 0:
+					var novo := InputEventKey.new()
+					novo.physical_keycode = nova
+					InputMap.action_add_event(action, novo)
+			else:
+				# as teclas extras (setas) voltam depois da principal, se não forem a nova
+				if int(ev.physical_keycode) != nova:
+					InputMap.action_add_event(action, ev)
+	if not trocou and nova != 0:
+		var ev2 := InputEventKey.new()
+		ev2.physical_keycode = nova
+		InputMap.action_add_event(action, ev2)
+
+
+func _aplicar_teclas() -> void:
+	var t = settings.get("teclas", {})
+	if not t is Dictionary:
+		settings["teclas"] = {}
+		return
+	for action in t:
+		if ACTIONS.has(action):
+			_trocar_principal(action, int(t[action]))
+
+
+## Volta todas as teclas ao padrão.
+func restaurar_teclas() -> void:
+	for action in ACTIONS:
+		_trocar_principal(action, int(ACTIONS[action][0]))
+	settings["teclas"] = {}
+	save_settings()
+
+
+## Espera a próxima tecla para `action` (Esc cancela) e chama `depois`.
+func capturar(action: String, depois: Callable) -> void:
+	capturando = action
+	_depois_captura = depois
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		usando_controle = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		usando_controle = false
+	if capturando != "" and event is InputEventKey and event.pressed and not event.echo:
+		get_viewport().set_input_as_handled()
+		var a := capturando
+		capturando = ""
+		if event.physical_keycode != KEY_ESCAPE:
+			remapear(a, int(event.physical_keycode))
+		if _depois_captura.is_valid():
+			_depois_captura.call_deferred()
 
 
 func load_settings() -> void:
@@ -251,6 +642,8 @@ func load_settings() -> void:
 		return
 	for k in settings:
 		settings[k] = cfg.get_value("opcoes", k, settings[k])
+	# o visual estilizado vale para a partida inteira: só muda ao reiniciar o jogo
+	preload("res://scripts/visual.gd").ligado = bool(settings.get("visual", true))
 
 
 func save_settings() -> void:
@@ -270,6 +663,12 @@ func apply_settings() -> void:
 		var vm := int(settings.get("musica", 80))
 		AudioServer.set_bus_mute(mus, vm <= 0)
 		AudioServer.set_bus_volume_db(mus, linear_to_db(maxf(vm, 1) / 100.0))
+	var tam := int(settings.get("texto", 100))
+	if not tam in TAMANHOS_TEXTO:
+		tam = 100
+		settings["texto"] = 100
+	if is_inside_tree():
+		get_tree().root.content_scale_factor = tam / 100.0
 	if DisplayServer.get_name() != "headless":
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if bool(settings["tela_cheia"]) else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != mode:
@@ -278,30 +677,183 @@ func apply_settings() -> void:
 
 func reset() -> void:
 	stock = START_STOCK.duplicate()
+	mochilas = {}
 	fragments = 0
 	unlocks = {}
 	stock_changed.emit()
 
 
+## Põe no Baú da Vila (o estoque de todos). Recompensas, produtoras, trocas e o que não tem dono vêm para cá.
 func add(kind: String, amount: int) -> void:
 	stock[kind] = int(stock.get(kind, 0)) + amount
 	stock_changed.emit()
 
 
-func can_pay(cost: Dictionary) -> bool:
+# ---------------------------------------------------------------- mochila de cada jogador e Baú da Vila
+## Cada jogador carrega uma mochila com MOCHILA_ESPACOS quadradinhos, um por material, até MOCHILA_PILHA
+## de cada. O que ele colhe vai para a mochila; o Baú da Vila (o `stock`) é um só para a partida inteira
+## (no coop, de todos). Para construir, forjar ou melhorar, gasta primeiro da mochila e o que faltar sai do baú.
+## Quem manda é o anfitrião (ou o jogo solo); o convidado recebe as mochilas pela foto rápida.
+
+## Mochila de cada jogador: id do jogador na rede (1 no solo e no anfitrião) -> {material: quantidade}.
+var mochilas := {}
+const MOCHILA_ESPACOS := 16
+const MOCHILA_PILHA := 60
+## Quadradinhos do Baú da Vila (um por material, sem limite de quantidade).
+const BAU_ESPACOS := 40
+## A cena do jogo (main.gd), para saber quem está agindo e largar no chão o que não cabe.
+var main_ref = null
+
+
+## Id da mochila de `quem` (um jogador). null = o jogador desta tela.
+func chave(quem) -> int:
+	if quem != null and is_instance_valid(quem) and "remoto" in quem and bool(quem.remoto):
+		return int(quem.peer_id)
+	return Rede.meu_id()
+
+
+## Quem está agindo agora (o convidado cuja ação o anfitrião executa, ou o jogador desta tela).
+func _quem_agora():
+	if main_ref != null and is_instance_valid(main_ref) and main_ref.has_method("ator"):
+		return main_ref.ator()
+	return null
+
+
+func mochila(quem = null) -> Dictionary:
+	var id := chave(quem)
+	if not mochilas.has(id):
+		mochilas[id] = {}
+	return mochilas[id]
+
+
+## Quantos quadradinhos da mochila estão ocupados.
+func espacos_usados(quem = null) -> int:
+	var n := 0
+	var m := mochila(quem)
+	for k in m:
+		if int(m[k]) > 0:
+			n += 1
+	return n
+
+
+## Quanto ainda cabe de `kind` na mochila de `quem`.
+func cabe(quem, kind: String) -> int:
+	var m := mochila(quem)
+	var tem := int(m.get(kind, 0))
+	if tem <= 0 and espacos_usados(quem) >= MOCHILA_ESPACOS:
+		return 0
+	return maxi(0, MOCHILA_PILHA - tem)
+
+
+## `quem` colheu `amount` de `kind`: vai para a mochila. O que não couber cai no chão aos pés dele
+## (ou vai para o baú, se não houver chão). Devolve quanto entrou na mochila.
+func coletar(quem, kind: String, amount: int) -> int:
+	if amount <= 0:
+		return 0
+	if quem == null or not is_instance_valid(quem) or not quem.is_in_group("players"):
+		add(kind, amount)
+		return 0
+	var entra := mini(amount, cabe(quem, kind))
+	if entra > 0:
+		var m := mochila(quem)
+		m[kind] = int(m.get(kind, 0)) + entra
+	var sobra := amount - entra
+	if sobra > 0:
+		var drops = main_ref.get("drops") if main_ref != null and is_instance_valid(main_ref) else null
+		if drops != null and drops.has_method("largar"):
+			var a := randf() * TAU
+			drops.largar(kind, sobra, quem.global_position + Vector3(cos(a), 0, sin(a)) * 1.3)
+		else:
+			add(kind, sobra)
+		if main_ref != null and is_instance_valid(main_ref) and main_ref.has_method("aviso_mochila_cheia"):
+			main_ref.aviso_mochila_cheia(quem, kind)
+	stock_changed.emit()
+	return entra
+
+
+## Mochila + baú.
+func total(kind: String, quem = null) -> int:
+	if quem == null:
+		quem = _quem_agora()
+	return int(mochila(quem).get(kind, 0)) + int(stock.get(kind, 0))
+
+
+func can_pay(cost: Dictionary, quem = null) -> bool:
+	if quem == null:
+		quem = _quem_agora()
 	for k in cost:
-		if int(stock.get(k, 0)) < int(cost[k]):
+		if total(k, quem) < int(cost[k]):
 			return false
 	return true
 
 
-func pay_cost(cost: Dictionary) -> bool:
-	if not can_pay(cost):
+## Gasta primeiro da mochila de quem está agindo; o que faltar sai do Baú da Vila.
+func pay_cost(cost: Dictionary, quem = null) -> bool:
+	if quem == null:
+		quem = _quem_agora()
+	if not can_pay(cost, quem):
 		return false
+	var m := mochila(quem)
 	for k in cost:
-		stock[k] = int(stock[k]) - int(cost[k])
+		var falta := int(cost[k])
+		var da_mochila := mini(falta, int(m.get(k, 0)))
+		if da_mochila > 0:
+			m[k] = int(m[k]) - da_mochila
+			if int(m[k]) <= 0:
+				m.erase(k)
+			falta -= da_mochila
+		if falta > 0:
+			stock[k] = int(stock.get(k, 0)) - falta
 	stock_changed.emit()
 	return true
+
+
+## Mochila → baú (`amount` < 0 = tudo daquele material).
+func guardar(quem, kind: String, amount: int = -1) -> int:
+	var m := mochila(quem)
+	var n := int(m.get(kind, 0)) if amount < 0 else mini(amount, int(m.get(kind, 0)))
+	if n <= 0:
+		return 0
+	if int(stock.get(kind, 0)) <= 0 and espacos_bau() >= BAU_ESPACOS:
+		return 0
+	m[kind] = int(m[kind]) - n
+	if int(m[kind]) <= 0:
+		m.erase(kind)
+	stock[kind] = int(stock.get(kind, 0)) + n
+	stock_changed.emit()
+	return n
+
+
+## Guarda a mochila inteira no baú. Devolve quantos itens foram guardados.
+func guardar_tudo(quem) -> int:
+	var n := 0
+	for k in mochila(quem).keys():
+		n += guardar(quem, k)
+	return n
+
+
+## Baú → mochila (`amount` < 0 = o quanto couber).
+func retirar(quem, kind: String, amount: int = -1) -> int:
+	var tem := int(stock.get(kind, 0))
+	var n := mini(tem, cabe(quem, kind))
+	if amount >= 0:
+		n = mini(n, amount)
+	if n <= 0:
+		return 0
+	stock[kind] = tem - n
+	var m := mochila(quem)
+	m[kind] = int(m.get(kind, 0)) + n
+	stock_changed.emit()
+	return n
+
+
+## Quadradinhos do baú ocupados.
+func espacos_bau() -> int:
+	var n := 0
+	for k in stock:
+		if int(stock[k]) > 0:
+			n += 1
+	return n
 
 
 func cost_str(cost: Dictionary) -> String:
@@ -309,7 +861,7 @@ func cost_str(cost: Dictionary) -> String:
 		return "grátis"
 	var parts: PackedStringArray = []
 	for k in cost:
-		parts.append("%d %s" % [cost[k], k])
+		parts.append("%d %s" % [cost[k], NOMES_ESTOQUE.get(k, k)])
 	return ", ".join(parts)
 
 
