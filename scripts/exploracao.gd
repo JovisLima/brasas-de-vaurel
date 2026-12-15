@@ -901,7 +901,7 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 	match tipo:
 		"toca":
 			# buraco no chão entre pedras grandes, ossos espalhados, sem fogo
-			Util.mesh(raiz, Util.cyl(2.2, 1.4, 0.3, 14), Color(0.12, 0.09, 0.07), Vector3(0, 0.02, 0))
+			Util.buraco(raiz, 3.0, Color(0.1, 0.08, 0.06), Vector3(0, 0.04, 0))
 			for i in 4 + n_tam * 2:
 				var a := TAU * i / float(4 + n_tam * 2) + rng.randf_range(-0.2, 0.2)
 				Tripo.objeto(raiz, "rec_rocha_a" if i % 2 == 0 else "rec_rocha_b", Vector3(0, rng.randf_range(1.2, 2.6), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(4.0, 6.5)

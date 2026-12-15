@@ -117,6 +117,8 @@ static func material_calcada(forma: int = 0, meia: float = 0.0) -> ShaderMateria
 	m.set_shader_parameter("textura", preload("res://assets/texturas/chao/calcamento_pedra.jpg"))
 	m.set_shader_parameter("forma_borda", forma)
 	m.set_shader_parameter("meia_largura", meia)
+	# a textura puxa para o rosa com a luz quente do fim de tarde: pedra mais cinza e terrosa
+	m.set_shader_parameter("tingir_pedra", 0.5)
 	_mats_calcada[chave] = m
 	return m
 

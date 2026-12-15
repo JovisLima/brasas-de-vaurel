@@ -165,7 +165,7 @@ const LARGURA_TRILHA := 4.5
 const BIOMAS := {
 	"vila": {"chao": Color(0.33, 0.46, 0.26)},
 	"bosque": {"chao": Color(0.2, 0.37, 0.17), "densidade": 0.026,
-		"grandes": ["tripo/rec_arvore_b", "tripo/nat_carvalho_bosque", "tripo/nat_arvore_ambar", "tripo/nat_pinheiro_pedreira", "tripo/rec_rocha_musgo", "tripo/nat_arvore7", "tripo/nat_arvore4"],
+		"grandes": ["tripo/nat_arvore7b", "tripo/nat_arvore7c", "tripo/nat_arvore7b", "tripo/nat_pinheiro_pedreira", "tripo/rec_rocha_musgo", "tripo/nat_arvore7", "tripo/nat_arvore4"],
 		"miudos": ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_flores", "tripo/nat_cogumelos", "tripo/nat_tronco"]},
 	"pedreira": {"chao": Color(0.5, 0.47, 0.42), "densidade": 0.006,
 		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_veio_ferro", "tripo/rec_veio_ferro", "tripo/nat_pinheiro_pedreira", "tripo/nat_arvore4"],
@@ -174,7 +174,7 @@ const BIOMAS := {
 		"grandes": ["tripo/rec_sal_rosa", "tripo/rec_sal", "tripo/pai_rocha_salinas", "tripo/nat_arvore_sal", "tripo/nat_arvore3", "tripo/nat_rocha_areia", "tripo/nat_kr_areia"],
 		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_laje_sal", "tripo/nat_laje_sal", "tripo/nat_arbusto_sal"]},
 	"campina": {"chao": Color(0.42, 0.52, 0.29), "densidade": 0.004,
-		"grandes": ["tripo/nat_arvore_outono", "tripo/nat_arvore_campina", "tripo/nat_macieira", "tripo/rec_rocha_a", "tripo/nat_coluna", "tripo/nat_arvore7", "tripo/nat_pinheiro_pedreira", "tripo/nat_zimbro_canion"],
+		"grandes": ["tripo/nat_arvore7c", "tripo/nat_arvore7b", "tripo/nat_arvore7c", "tripo/rec_rocha_a", "tripo/nat_coluna", "tripo/nat_arvore7", "tripo/nat_pinheiro_pedreira", "tripo/nat_zimbro_canion"],
 		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_grama", "tripo/nat_pedrinha", "tripo/nat_arbusto"]},
 	"canion": {"chao": Color(0.58, 0.45, 0.35), "densidade": 0.008, "tinta": Color(0.74, 0.58, 0.46, 0.3),
 		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_zimbro_canion", "tripo/nat_acacia_canion", "tripo/nat_rocha_areia", "tripo/nat_arvore5"],
@@ -183,7 +183,7 @@ const BIOMAS := {
 		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_brasa", "tripo/pai_pico_vulcanico", "tripo/rec_obsidiana", "tripo/nat_toco", "tripo/nat_rocha_vulcanica", "tripo/nat_kr_lava", "tripo/nat_arvore1"],
 		"miudos": ["tripo/nat_kr_lava_dupla", "tripo/nat_pedra_lava", "tripo/nat_toco", "tripo/rec_enxofre", "tripo/nat_tronco"]},
 	"gelo": {"chao": Color(0.86, 0.9, 0.95), "densidade": 0.012, "tinta": Color(0.88, 0.94, 1.0, 0.6),
-		"grandes": ["tripo/nat_pinheiro_neve", "tripo/nat_pinheiro_neve", "tripo/nat_arvore_gelo", "tripo/nat_pedra_neve", "tripo/rec_bloco_gelo", "tripo/pai_penhasco_gelo", "tripo/nat_rocha_neve", "tripo/nat_kr_neve", "tripo/nat_arvore6", "tripo/nat_arvore2"],
+		"grandes": ["tripo/nat_arvore2", "tripo/nat_pinheiro_neve", "tripo/nat_arvore6", "tripo/nat_pedra_neve", "tripo/rec_bloco_gelo", "tripo/pai_penhasco_gelo", "tripo/nat_rocha_neve", "tripo/nat_kr_neve", "tripo/nat_arvore6", "tripo/nat_arvore2"],
 		"miudos": ["tripo/nat_pinheirinho_neve", "tripo/nat_pinheirinho_neve", "tripo/nat_pedrinha"]},
 	"charco": {"chao": Color(0.27, 0.33, 0.22), "densidade": 0.016, "tinta": Color(0.42, 0.5, 0.36, 0.35),
 		"grandes": ["tripo/nat_salgueiro_charco", "tripo/nat_mangue", "tripo/nat_arvore_escura", "tripo/rec_rocha_musgo", "tripo/nat_toco", "tripo/nat_musgo"],
@@ -1330,8 +1330,9 @@ func em_lago(pos: Vector3, folga: float = 0.0) -> bool:
 func _poco_de_nevoa(centro: Vector3, ida: Vector3) -> void:
 	var y := altura(centro)
 	# boca escura com a névoa saindo em degradê (antes: disco preto com um disco branco liso em cima)
-	var boca := Util.mesh(_no_relevo, Util.cyl(6.0, 6.4, 0.06, 40), Color(0.13, 0.12, 0.16), centro + Vector3(0, y + 0.02, 0))
-	boca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# (15/12: a boca era um disco liso de borda dura, que de cima lia como um prato roxo brilhante;
+	# agora é uma mancha escura fosca que se desfaz no chão)
+	Util.buraco(_no_relevo, 7.6, Color(0.1, 0.09, 0.12), centro + Vector3(0, y + 0.03, 0))
 	for i in 3:
 		var veu := MeshInstance3D.new()
 		var q := PlaneMesh.new()
@@ -1503,7 +1504,7 @@ func _build_world() -> void:
 			var arv := Node3D.new()
 			deco.add_child(arv)
 			arv.position = Vector3(cos(ta) * td, h / 2.0, sin(ta) * td)
-			Tripo.objeto(arv, "rec_arvore_a" if k % 2 == 0 else "rec_arvore_b", Vector3(0, rng.randf_range(8.0, 12.0), 0), rng.randf() * TAU)
+			Tripo.objeto(arv, "nat_arvore7b" if k % 2 == 0 else "nat_arvore7", Vector3(0, rng.randf_range(8.0, 12.0), 0), rng.randf() * TAU)
 
 ## Rochedos no penhasco da vila e nas encostas mais íngremes (dão cara de paredão de pedra).
 func _enfeitar_relevo() -> void:
@@ -1928,7 +1929,7 @@ const TRIPO_ESC := {
 	# árvores arvore1–7.fbx do usuário, uma por bioma (1 vulcânica, 2/6 neve, 3 praia, 4 pinheiro, 5 cânion, 7 verde)
 	"tripo/nat_arvore1": [6.0, 9.0, 0.0], "tripo/nat_arvore2": [5.0, 8.0, 0.0], "tripo/nat_arvore3": [5.0, 7.5, 0.0],
 	"tripo/nat_arvore4": [5.0, 8.0, 0.0], "tripo/nat_arvore5": [6.0, 8.5, 0.0], "tripo/nat_arvore6": [4.5, 7.0, 0.0],
-	"tripo/nat_arvore7": [5.5, 8.0, 0.0],
+	"tripo/nat_arvore7": [5.5, 8.0, 0.0], "tripo/nat_arvore7b": [5.5, 8.0, 0.0], "tripo/nat_arvore7c": [5.5, 8.0, 0.0],
 }
 ## Triângulos por cópia nos enfeites espalhados (os modelos do Tripo vêm com ~12 mil).
 const TRIPO_TRIS := {
@@ -1948,7 +1949,7 @@ const TRIPO_TRIS := {
 	"tripo/rec_enxofre": 400, "tripo/nat_cristais_pequenos": 250,
 	"tripo/nat_rocha_neve": 900, "tripo/nat_rocha_areia": 900, "tripo/nat_rocha_vulcanica": 900,
 	"tripo/nat_arvore1": 1200, "tripo/nat_arvore2": 1200, "tripo/nat_arvore3": 1200, "tripo/nat_arvore4": 1200,
-	"tripo/nat_arvore5": 1200, "tripo/nat_arvore6": 1200, "tripo/nat_arvore7": 1200,
+	"tripo/nat_arvore5": 1200, "tripo/nat_arvore6": 1200, "tripo/nat_arvore7": 1200, "tripo/nat_arvore7b": 1200, "tripo/nat_arvore7c": 1200,
 	"tripo/nat_kr_areia": 600, "tripo/nat_kr_neve": 600, "tripo/nat_kr_lava": 600, "tripo/nat_kr_areia_dupla": 250, "tripo/nat_kr_lava_dupla": 250,
 }
 const ROCHA_ESCALA := 1.75

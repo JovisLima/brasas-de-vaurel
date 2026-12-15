@@ -3,7 +3,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_disabled;
 
-uniform vec3 pe : source_color = vec3(0.21, 0.27, 0.13);
+uniform vec3 pe : source_color = vec3(0.29, 0.35, 0.18);
 uniform vec3 meio : source_color = vec3(0.36, 0.40, 0.23);
 uniform vec3 ponta : source_color = vec3(0.62, 0.64, 0.36);
 uniform vec3 jogador = vec3(0.0);

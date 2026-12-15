@@ -111,7 +111,8 @@ func _verde(q: Vector3, rng: RandomNumberGenerator) -> bool:
 		return false
 	var mancha := smoothstep(0.4, 0.62, main._moita(q))
 	var beira := 1.0 - smoothstep(2.2, 5.5, dt)
-	if rng.randf() > maxf(mancha * 0.95, beira * 0.9) + 0.04:
+	# (sem o fundo de 4% espalhado por tudo: virava um pontilhado igual no campo inteiro)
+	if rng.randf() > maxf(mancha * 0.95, beira * 0.9):
 		return false
 	var rv = main.relevo
 	if rv != null and (rv.inclinacao(q) > 0.35 or rv.areia(q) > 0.15 or rv.no_mar(q, 2.0)):

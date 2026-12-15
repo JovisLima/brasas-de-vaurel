@@ -1,15 +1,15 @@
-// Mar pintado à mão, no estilo dos modelos do Tripo: faixas de cor pela profundidade (turquesa na beira,
+// Mar pintado à mão, em tons de pedra e musgo (paleta fosca de 14/12, antes era turquesa de desenho): faixas de cor pela profundidade (turquesa na beira,
 // azul fundo longe), espuma branca batendo na costa, ondinhas desenhadas e brilhos pequenos.
 // COLOR.r traz a profundidade do fundo naquele ponto: (nível do mar - chão + 1) / 10; COLOR.g, a distância
 // até a costa (/ 60 m), que dá as faixas de cor.
 shader_type spatial;
 render_mode cull_disabled, depth_draw_always, specular_disabled;
 
-uniform vec3 beira : source_color = vec3(0.36, 0.86, 0.80);
-uniform vec3 raso : source_color = vec3(0.16, 0.66, 0.74);
-uniform vec3 meio : source_color = vec3(0.10, 0.45, 0.66);
-uniform vec3 fundo : source_color = vec3(0.07, 0.27, 0.52);
-uniform vec3 espuma : source_color = vec3(0.97, 0.98, 0.95);
+uniform vec3 beira : source_color = vec3(0.47, 0.64, 0.58);
+uniform vec3 raso : source_color = vec3(0.31, 0.5, 0.52);
+uniform vec3 meio : source_color = vec3(0.22, 0.37, 0.46);
+uniform vec3 fundo : source_color = vec3(0.15, 0.25, 0.36);
+uniform vec3 espuma : source_color = vec3(0.86, 0.85, 0.78);
 
 varying vec3 mundo;
 varying float prof;
@@ -47,13 +47,16 @@ void fragment() {
 	// turquesa colado na costa e em todo raso (os vaus dos colossos)
 	cor = mix(beira, cor, min(smoothstep(5.0, 7.0, a), smoothstep(1.6, 2.4, d)));
 	// manchas grandes e suaves, para o azul não ficar chapado
-	cor *= 0.96 + 0.06 * ruido(p * 0.04 + vec2(t * 0.01, 0.0));
+	cor *= 0.93 + 0.1 * ruido(p * 0.04 + vec2(t * 0.01, 0.0));
+	// pinceladas largas e mornas por cima (o mar pintado não é uma cor de plástico)
+	float pincel = ruido(p * vec2(0.09, 0.22) + vec2(ruido(p * 0.05) * 3.0, 0.0));
+	cor = mix(cor, cor * vec3(1.06, 1.02, 0.94), smoothstep(0.45, 0.8, pincel) * 0.6);
 	// ondinhas desenhadas: traços curtos que andam devagar, mais visíveis longe da costa
 	vec2 q = p * vec2(0.22, 0.5) + vec2(t * 0.25, t * 0.08);
 	float linha = sin(q.y * 3.0 + 1.2 * sin(q.x * 0.7));
 	float corte = smoothstep(0.76, 0.84, ruido(p * vec2(0.3, 0.35) + vec2(-t * 0.04, t * 0.03)));
 	float onda = smoothstep(0.93, 0.98, linha) * corte * smoothstep(0.8, 2.0, d);
-	cor = mix(cor, vec3(0.78, 0.93, 0.98), onda * 0.4);
+	cor = mix(cor, vec3(0.7, 0.78, 0.78), onda * 0.16);
 	// espuma da costa: uma faixa colada na areia e outra que vai e volta
 	float vai = 0.9 + 0.5 * sin(t * 1.4 + ruido(p * 0.2) * 6.0);
 	float esp1 = 1.0 - smoothstep(0.35, 0.7, d);

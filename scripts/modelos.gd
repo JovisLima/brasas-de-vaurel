@@ -250,7 +250,7 @@ const SOME_PERTO := ["rec_arvore_a", "rec_arvore_b", "nat_arvore_outono", "nat_a
 	"nat_carvalho_bosque", "nat_arvore_ambar", "nat_arvore_campina", "nat_macieira", "nat_zimbro_canion", "nat_acacia_canion",
 	"nat_pinheiro_pedreira", "nat_arvore_sal", "nat_salgueiro_charco", "nat_mangue", "nat_arvore_escura", "nat_arvore_brasa",
 	"nat_arvore_gelo", "nat_arvore_vila", "pai_mesa_canion", "pai_rocha_salinas", "nat_arvore1", "nat_arvore2", "nat_arvore3",
-	"nat_arvore4", "nat_arvore5", "nat_arvore6", "nat_arvore7"]
+	"nat_arvore4", "nat_arvore5", "nat_arvore6", "nat_arvore7", "nat_arvore7b", "nat_arvore7c"]
 const SOME_DE := 7.5
 const SOME_ATE := 12.0
 
