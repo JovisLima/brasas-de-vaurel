@@ -1,0 +1,45 @@
+# PROJECT_MAP — Brasas de Vaurel
+_Base: main @ dff8108 (2026-12-20). Atualize só o trecho que mudar e registre no CHANGELOG.md._
+
+## Motor
+- **Godot 4.6** (detectado em `project.godot`: `config/features` = "4.6", "Forward Plus"). CI usa Godot 4.6.3 headless.
+- GDScript. Sem C#, sem Unity. Não migrar.
+- Cena principal: `res://scenes/main.tscn`. Autoloads: `Game` (dados/tabelas), `Fx` (som, partículas simples, tremor), `Save`, `Rede` (coop ENet), `Musica`.
+
+## Pastas
+| Pasta | O que tem |
+|---|---|
+| `scripts/` | Todo o código (~37 mil linhas, um arquivo por sistema) e a maioria dos `.gdshader`. `main.gd` (~5,9 mil linhas) monta o mundo — **não ler inteiro**, usar `grep`. |
+| `shaders/` | 2 shaders pictóricos (forte do acampamento, calçamento). |
+| `assets/efeitos/` | Texturas de VFX `fx_*.png` (ver ASSET_INDEX.md). |
+| `assets/modelos/` | ~380 MB de `.glb` (Kenney, Quaternius, Tripo, Meshy). Não inventariar de novo; ver ASSET_INDEX.md. |
+| `assets/sons/`, `assets/musica/` | Áudio CC0 (+ sons sintetizados em `scripts/fx.gd`). |
+| `tests/` | Cenas de teste e de foto (`fotos_*.tscn`), `smoke_test.tscn` (CI), `desempenho.tscn`, `coop.sh`. |
+| `tools/` | Scripts Python de importação/limpeza; `tools/blender/` (rig/anim de criaturas, roda dentro do Blender). |
+| `docs/` | `arte_fosca.md` (estilo pictórico fosco). |
+
+## Sistemas importantes (onde olhar)
+- Combate e habilidades → COMBAT_SYSTEM.md.
+- VFX → VFX_ARCHITECTURE.md.
+- Estilo visual: "pictórico semi-realista fosco" (`scripts/fosco*.gdshader*`, `scripts/arte_fosca*.gd`, shader globals `fosco_*` em `project.godot`, `docs/arte_fosca.md`).
+- Coop: anfitrião autoritativo. Dano/lógica só no anfitrião; convidados recebem visuais por `Rede.sinal.rpc(...)` (tratado em `scripts/comunicacao.gd`).
+- Qualidade gráfica Alta/Média/Baixa: `scripts/qualidade.gd`. Luz/sol/lua: `scripts/iluminacao.gd`.
+- Relevo: efeito no chão deve seguir a altura do terreno (`Efeitos.chao` / `Efeitos.malha_chao`).
+
+## Testes
+- CI: `.github/workflows/testes.yml` roda `tests/smoke_test.tscn` (+ teste coop) em todo PR.
+- Fotos/visual: `tests/fotos_efeitos.tscn` (efeitos das armas), `tests/fotos_combate.tscn`, `tests/fotos_impacto.tscn`. Precisam de tela ou xvfb.
+- Desempenho: `tests/desempenho.tscn -- [saida.txt] [fotos/] [alta|media|baixa]` (ms/quadro, draw calls, triângulos).
+- Godot não vem instalado no container; baixar o binário portátil é "instalar ferramenta" → pedir OK.
+
+## Git
+- Trabalho novo parte da `main` em branch própria e abre PR para a `main`. Merge e force push só com OK do usuário.
+
+## Integrações (estado real)
+| Integração | Estado |
+|---|---|
+| GitHub | Disponível (`gh api` REST na nuvem; `git` local). |
+| Blender | No PC do usuário (`C:\Users\Lima\Documents\blender-vaurel`), alcançado por Remote Control. `tools/blender/*.py` diz que roda "pelo console Python ou pelo addon MCP" — **Blender MCP não está configurado neste repositório**. |
+| MCP do motor (Godot) | Nenhum. Testes via Godot headless/xvfb. |
+| Gerador de imagens | Nenhum conectado. Provedor **configurável**: hoje o usuário gera fora (já usou Dreamina) e envia; agentes entregam prompts. Preencha aqui se um provedor for conectado: `provedor: —`, `como chamar: —`. |
+| Meshy (3D por IA) | MCP do Meshy pode existir na sessão do Claude, mas consome créditos → só com pedido do usuário. |

@@ -1,0 +1,30 @@
+# COMBAT_SYSTEM
+_Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura por trecho._
+
+## Fluxo do golpe do jogador (`scripts/player.gd`)
+1. `golpear(forte)` (~l.984): mira, `_anim_golpe`, som, espera `tempo_do_acerto(forte)`.
+2. `_attack(forte, so_dano)` (~l.1071): rastro (`Combate.rastro` se sem corpo), anel no carregado, acerto no arco. No convidado manda `Rede.acao.rpc_id(1, "atacar", ...)` e só faz o visual.
+3. Dano em inimigo: `enemy.gd: take_hit(amount, from)` → `reagir(...)`, `_die()` → `Combate.cadaver`. Colosso: `boss.gd`. Inimigos do Tripo: `inimigo_tripo.gd` (`morrer()`).
+4. Dano em jogador: `player.gd: take_damage(amount, from)`. Estruturas/NPC/sino também têm `take_damage`.
+
+## Armas e habilidades
+- Tabela: `Game.WEAPONS` (`scripts/game.gd` ~l.146): `dano`, `alcance`, `recarga`, `cor`, `habilidade` (texto da passiva), `especial`/`suprema` (6 lendárias).
+- Execução: `scripts/hab_arma.gd: usar(p, forte)` → efeitos de jogo (`_area_dano`, `aliados`, `fonte`) e `visual(main, [...], difundir)`.
+- Especial = tecla C (recarga); Suprema = Tab (enche com `Game.SUPREMA_GOLPES`).
+- Status em inimigo: `lentidao`, `burn`, `stun`, `mark` (enemy.gd). Combos entre ofícios: `combo_para`, `_aplicar_combo`.
+
+## Animação
+- `scripts/corpo.gd`: corpo do jogador por código/IK + clipes do Meshy. `golpear(forte, especial, nome)` devolve o nome do golpe; `fracao_acerto()` = fração do golpe em que o dano sai (**ponto de sincronia do VFX de impacto**); `em_golpe()`. Golpes: combos por tipo de arma, "giro" (carregado), "pancada" (habilidades).
+- Clipes do jogador: `.glb` do Meshy (13–14 animações) via `Tripo._clipes_proprios`; Kenney em `assets/modelos/personagens/animacoes/` (attack, death, idle, punch, run, walk).
+- **Não há** clipe de "conjurar magia"/acúmulo nas mãos. Uma magia com preparo nas mãos precisa de pose por código em `corpo.gd` (IK do braço) ou clipe novo (3d-artist/Blender).
+- Monstros: `Modelos.tocar_monstro()` → `acao(nome)` no visual (ex.: `enfumado_visual.gd`).
+
+## Pontos de integração com VFX
+| Momento | Onde ligar |
+|---|---|
+| Preparação / telegraph | `Combate.brilho_preparo`, `Combate.aviso_colosso`, `enemy._telegraph` |
+| Execução do golpe | `corpo.golpear` / `player._anim_golpe`; rastro `rastro_arma.gd` |
+| Impacto | instante `corpo.fracao_acerto()`; `Fx.faiscas`, `Fx.pausa_acerto`, `HabArma.visual` |
+| Habilidade | `hab_arma.usar` → `visual` (novo `tipo`) |
+| Morte do inimigo | `enemy._die` → `Combate.cadaver` (lugar da desintegração) |
+| Coop | sinal `fx_arma` (`comunicacao.gd`) |
