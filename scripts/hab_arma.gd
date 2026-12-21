@@ -6,6 +6,15 @@ extends RefCounted
 const Util = preload("res://scripts/util.gd")
 const FonteScript = preload("res://scripts/fonte_cura.gd")
 const Efeitos = preload("res://scripts/efeitos.gd")
+const MagiaProfana = preload("res://scripts/magia_profana.gd")
+
+## Cetro de Brasa Negra (magia profana). [0] = Especial "Orbe Profano", [1] = Suprema "Eclipse Profano".
+## acumulo/alcance/vel em s, m, m/s; raio e dano do golpe; escala e raio do visual (conceito); desintegra = s.
+const CETRO := "cetro_brasa_negra"
+const PROFANO := [
+	{"acumulo": 0.6, "alcance": 16.0, "vel": 18.0, "raio": 3.0, "dano": 2.2, "escala": 1.0, "raio_fx": 3.0, "desintegra": 1.4, "tremor": 0.25},
+	{"acumulo": 1.0, "alcance": 16.0, "vel": 18.0, "raio": 4.5, "dano": 4.5, "escala": 2.0, "raio_fx": 4.5, "desintegra": 1.8, "tremor": 0.5},
+]
 
 ## Som de cada efeito (tipo do visual -> [som em Fx, volume dB, afinação]). Toca em toda máquina que desenha o
 ## efeito (anfitrião e convidados), no lugar dele. Arquivos CC0 em assets/sons/mg_*.ogg (créditos em CREDITOS.md).
@@ -49,7 +58,7 @@ static func usar(p, forte: bool) -> bool:
 	var cor: Color = w["cor"]
 	var nome: String = w["suprema" if forte else "especial"]["nome"]
 	Fx.float_text(pos + Vector3(0, 2.6, 0), nome + "!", cor.lightened(0.3))
-	if not p.remoto:
+	if not p.remoto and p.weapon_id != CETRO:
 		Fx.shake(0.5 if forte else 0.25)
 	match p.weapon_id:
 		"lamina_sino":
@@ -121,7 +130,85 @@ static func usar(p, forte: bool) -> bool:
 					q.slow_left = 0.0
 					q.confused_left = 0.0
 				visual(main, ["chuva", pos, 9.0, cor, 1.2], true)
+		CETRO:
+			_orbe_profano(p, forte, dmg, cor)
 	return true
+
+
+## Orbe Profano / Eclipse Profano. Só no anfitrião (ou solo): acúmulo na ponta do cetro, o orbe voa reto na
+## direção `facing` (a lógica anda aqui; o visual voa igual em cada máquina com os mesmos de/ate/vel) e explode no
+## primeiro inimigo ou no fim do alcance. Quem morre na explosão se desintegra (enemy.morte_profana).
+static func _orbe_profano(p, forte: bool, dmg: float, cor: Color) -> void:
+	var c: Dictionary = PROFANO[1 if forte else 0]
+	var main = p.main
+	var tree: SceneTree = p.get_tree()
+	var dir: Vector3 = p.facing
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else Vector3(0, 0, 1)
+	visual(main, ["profano_acumulo", p.global_position, float(c["escala"]), cor, float(c["acumulo"])], true)
+	await tree.create_timer(float(c["acumulo"]), false).timeout
+	if not is_instance_valid(p) or p.dead or not p.is_inside_tree() or not is_instance_valid(main):
+		return
+	var de := ponta_cetro(p)
+	var ate: Vector3 = de + dir * float(c["alcance"])
+	var vel := float(c["vel"])
+	visual(main, ["profano_orbe", de, float(c["escala"]), cor, 0.0, ate, vel], true)
+	# voo lógico (mesmo tempo do visual): para no primeiro inimigo que o orbe tocar
+	var dur: float = float(c["alcance"]) / vel
+	var raio_orbe: float = 0.25 * float(c["escala"]) + 0.2
+	var t := 0.0
+	var aqui := de
+	var alvo = null
+	while t < dur and alvo == null:
+		await tree.process_frame
+		if not is_instance_valid(main):
+			return
+		if tree.paused:
+			continue
+		t = minf(dur, t + main.get_process_delta_time())
+		aqui = de.lerp(ate, t / dur)
+		for e in tree.get_nodes_in_group("enemies"):
+			if Util.flat_dist(e.global_position, aqui) < float(e.hit_radius) + raio_orbe:
+				alvo = e
+				break
+	var centro: Vector3 = alvo.global_position if alvo != null else Vector3(aqui.x, main.altura(aqui) if main.has_method("altura") else aqui.y - 1.2, aqui.z)
+	visual(main, ["profano_explosao", centro, float(c["raio_fx"]), cor, 0.0, aqui, float(c["escala"]), float(c["tremor"])], true)
+	_area_profana(main, p if is_instance_valid(p) else null, centro, float(c["raio"]), dmg * float(c["dano"]), float(c["desintegra"]), cor)
+
+
+## Dano da explosão profana: marca o inimigo antes do golpe para, se morrer nele, se desintegrar (anfitrião/solo)
+## e avisa os convidados ("profano_morte") para eles trocarem o tombo pela desintegração também.
+static func _area_profana(main, p, centro: Vector3, raio: float, dano: float, desintegra: float, cor: Color) -> void:
+	for e in main.get_tree().get_nodes_in_group("enemies"):
+		if Util.flat_dist(e.global_position, centro) - float(e.hit_radius) > raio:
+			continue
+		var onde: Vector3 = e.global_position
+		var colosso: bool = bool(e.get("is_colossus"))
+		var marca: bool = "morte_profana" in e and not colosso
+		var avisado := false
+		if marca:
+			e.morte_profana = desintegra
+			# provável morte: avisa antes do golpe, para o aviso não chegar ao convidado depois da foto que remove o inimigo
+			if float(e.health) <= dano:
+				visual(main, ["profano_morte", onde, 1.0, cor, desintegra], true)
+				avisado = true
+		e.take_hit(dano, p)
+		if not is_instance_valid(e) or e.health <= 0.0:
+			if marca and not avisado:
+				visual(main, ["profano_morte", onde, 1.0, cor, desintegra], true)
+		elif marca:
+			e.morte_profana = 0.0
+
+
+## Ponta do cetro na mão de `p` (de onde o orbe sai); sem corpo, à frente do peito. Altura presa entre 0,9 e 1,9 m.
+static func ponta_cetro(p) -> Vector3:
+	var base: Vector3 = p.global_position
+	var r: Vector3 = base + Vector3(0, 1.4, 0) + p.facing * 0.6
+	var w = p.get("weapon")
+	if w is Node3D and is_instance_valid(w) and (w as Node3D).is_inside_tree():
+		r = (w as Node3D).to_global(Vector3(0, 0.95, 0))
+	r.y = clampf(r.y, base.y + 0.9, base.y + 1.9)
+	return r
 
 
 ## Você e os aliados vivos a até `raio`.
@@ -302,6 +389,56 @@ static func visual(main, a: Array, difundir: bool = false) -> void:
 				if Util.flat_dist(e.global_position, pos) - float(e.hit_radius) < raio:
 					Efeitos.folha(main, e.global_position + Vector3(0, 1.0, 0), "impacto_4x4", 2.0, 0.3, claro, true)
 					visual(main, ["tonto", e.global_position, 1.0, cor, dur])
+		# --- Cetro de Brasa Negra (magia profana, scripts/magia_profana.gd) ---
+		"chama_profana":
+			var alvo4 = _perto(main, pos)
+			if alvo4 != null:
+				Efeitos.presa(alvo4, "chama_4x4", 1.0, 1.6, maxf(1.0, dur), Color(0.85, 0.62, 1.0, 1.0), true, 0.0, true, "fx_chama_profana")
+			Efeitos.particulas(main, pos + Vector3(0, 1.0, 0), "faisca", MagiaProfana.ENERGIA, 5, 2.0, 0.2, 0.6, 1.5, true, 0.4)
+		"profano_acumulo":
+			# preso em quem conjura (o jogador mais perto de `pos`), na ponta do cetro; raio = escala
+			var q = _jogador_perto(main, pos)
+			if q != null:
+				MagiaProfana.acumulo(main, q, q.to_local(ponta_cetro(q)), dur, raio)
+		"profano_orbe":
+			var o := MagiaProfana.orbe(main, pos, a[5], float(a[6]), raio)
+			if o != null:
+				o.add_to_group("orbe_profano")
+		"profano_explosao":
+			# [tipo, centro no chão, raio do visual, cor, 0, onde o orbe estava, escala, tremor]
+			var onde: Vector3 = a[5] if a.size() > 5 else pos
+			var esc := float(a[6]) if a.size() > 6 else 1.0
+			var perto = null
+			var dm := 4.0 + 2.0 * esc
+			for o2 in main.get_tree().get_nodes_in_group("orbe_profano"):
+				var d2: float = (o2 as Node3D).global_position.distance_to(onde)
+				if d2 < dm and not o2.has_meta("apagando"):
+					dm = d2
+					perto = o2
+			if perto != null:
+				MagiaProfana.apagar_orbe(perto)
+			MagiaProfana.explosao(main, pos, raio, esc)
+			var nos: Array = []
+			for e in main.get_tree().get_nodes_in_group("enemies"):
+				if Util.flat_dist(e.global_position, pos) < raio + 1.0:
+					nos.append(e.get("modelo"))
+			Fx.pausa_acerto(nos, 0.06 * esc + 0.02)
+			var eu = main.get("player")
+			if eu != null and is_instance_valid(eu) and Util.flat_dist(eu.global_position, pos) < 18.0:
+				Fx.shake(float(a[7]) if a.size() > 7 else 0.25)
+		"profano_morte":
+			# convidado: o inimigo da foto que morreu na magia troca o tombo pela desintegração (main._aplicar_inimigos)
+			var rede = main.get("inimigos_rede")
+			if rede is Dictionary and not Rede.host():
+				var melhor = null
+				var md := 2.5
+				for id in rede:
+					var e2 = rede[id]
+					if is_instance_valid(e2) and Util.flat_dist(e2.global_position, pos) < md:
+						md = Util.flat_dist(e2.global_position, pos)
+						melhor = e2
+				if melhor != null:
+					melhor.set_meta("morte_profana", dur)
 		"fonte":
 			var f = FonteScript.new()
 			f.main = main
@@ -343,6 +480,18 @@ static func _perto(main, pos: Vector3):
 		if d < md:
 			md = d
 			melhor = e
+	return melhor
+
+
+## O jogador mais perto de `pos` (quem conjurou), a até 2 m.
+static func _jogador_perto(main, pos: Vector3):
+	var melhor = null
+	var md := 2.0
+	for q in main.get_tree().get_nodes_in_group("players"):
+		var d := Util.flat_dist(q.global_position, pos)
+		if d < md:
+			md = d
+			melhor = q
 	return melhor
 
 
