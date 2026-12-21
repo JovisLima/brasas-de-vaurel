@@ -13,6 +13,13 @@ uniform float metalico = 0.0;
 uniform float opaco = 0.86;
 
 varying vec3 mundo;
+// 1 no meio do lago, 0 na beira (lagos: _disco_irregular); riachos sem cor ficam com 1
+varying float dentro;
+uniform vec3 lama : source_color = vec3(0.4, 0.42, 0.34);
+// fundo da cena atrás da água: a beira some onde a água fica rasa (o encontro com o chão em grade de
+// 2 m fazia a margem em linhas retas)
+uniform sampler2D prof : hint_depth_texture, filter_nearest;
+uniform bool beira_rasa = true;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float ruido(vec2 p) {
@@ -26,6 +33,7 @@ float onda(vec2 p) {
 
 void vertex() {
 	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	dentro = COLOR.r;
 	VERTEX.y += 0.03 * sin(TIME * 1.3 + mundo.x * 0.6 + mundo.z * 0.4);
 }
 
@@ -50,9 +58,20 @@ void fragment() {
 	// risquinhos claros de luz na superfície
 	float risco = smoothstep(0.86, 0.95, ruido(vec2(p.x * 0.9 + t * 0.2, p.y * 3.2)));
 	cor = mix(cor, brilho_ceu, risco * 0.35);
+	// beira: a água fica rasa e barrenta e some no chão, com a linha tremida (sem facetas)
+	float nb = ruido(p * 0.8) * 0.6 + ruido(p * 2.6 + 7.1) * 0.4;
+	float beira = smoothstep(0.0, 1.0, dentro + (nb - 0.5) * 0.45);
+	vec4 fv = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(prof, SCREEN_UV).r, 1.0);
+	fv.xyz /= fv.w;
+	// espessura da água na linha do olhar (metros entre a superfície e o fundo atrás dela)
+	float espessura = clamp((VERTEX.z - fv.z) / 0.6 + (nb - 0.5) * 0.4, 0.0, 1.0);
+	if (beira_rasa) {
+		beira = min(beira, espessura);
+	}
+	cor = mix(mix(lama, cor, 0.35), cor, smoothstep(0.35, 0.95, beira));
 	ALBEDO = cor;
 	ROUGHNESS = 0.8;
 	METALLIC = metalico * 0.3;
 	SPECULAR = 0.15;
-	ALPHA = opaco;
+	ALPHA = opaco * smoothstep(0.05, 0.55, beira);
 }

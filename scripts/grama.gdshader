@@ -3,9 +3,11 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_disabled;
 
-uniform vec3 pe : source_color = vec3(0.29, 0.35, 0.18);
-uniform vec3 meio : source_color = vec3(0.36, 0.40, 0.23);
-uniform vec3 ponta : source_color = vec3(0.62, 0.64, 0.36);
+// (auditoria 3, 20/12) pé mais perto da cor do chão pintado: o pé escuro fazia cada tufo virar um
+// ponto escuro visto de cima
+uniform vec3 pe : source_color = vec3(0.33, 0.41, 0.2);
+uniform vec3 meio : source_color = vec3(0.4, 0.47, 0.24);
+uniform vec3 ponta : source_color = vec3(0.6, 0.63, 0.35);
 uniform vec3 jogador = vec3(0.0);
 uniform float vento = 0.12;
 
@@ -38,6 +40,6 @@ void fragment() {
 	ROUGHNESS = 0.95;
 	// um pouco de luz atravessando a lâmina
 	BACKLIGHT = c * 0.35;
-	AO = mix(0.55, 1.0, alto);
+	AO = mix(0.7, 1.0, alto);
 	AO_LIGHT_AFFECT = 0.6;
 }

@@ -171,7 +171,7 @@ func _ready() -> void:
 			placa = Util.sign_label(self, "Tito  (E)", Vector3(0, 2.2, 0))
 		"bia":
 			Tripo.personagem(visual, "npc_bia", 1.7)
-			Tripo.peca(visual, "nat_arbusto", 0.9, Vector3(0.9, 0, 0.3))
+			Tripo.peca(visual, "lg_arbusto", 0.9, Vector3(0.9, 0, 0.3))
 			Util.mesh(visual, Util.cyl(0.18, 0.14, 0.3, 10), Color(0.55, 0.4, 0.3), Vector3(-0.8, 0.15, 0.2))  # chaleira
 			Util.mesh(visual, Util.sphere(0.12), Color(0.5, 0.85, 0.5), Vector3(-0.8, 0.4, 0.2), 1.2)
 			placa = Util.sign_label(self, "Bia  (E)", Vector3(0, 2.3, 0))

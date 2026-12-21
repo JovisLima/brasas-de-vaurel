@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 	if int(_t * 2.0) != int((_t - delta) * 2.0) and main.mist_mat != null:
 		var cor: Color = main.mist_mat.albedo_color
 		for nv in _nuvens:
-			((nv["no"] as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(cor.r, cor.g, cor.b, float(nv["alfa"]))
+			((nv["no"] as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("cor", Color(cor.r, cor.g, cor.b, float(nv["alfa"])))
 	var noite: bool = main.is_night
 	for v in _vaga_lumes:
 		v.emitting = noite
@@ -186,7 +186,10 @@ func _cachoeira() -> void:
 		rs.add_index(i)
 	var riacho := MeshInstance3D.new()
 	riacho.mesh = rs.commit()
-	riacho.material_override = ChaoScript.material_agua()
+	# o riacho corre rente ao chão: sem o sumiço da água rasa dos lagos
+	var mat_riacho := ChaoScript.material_agua().duplicate() as ShaderMaterial
+	mat_riacho.set_shader_parameter("beira_rasa", false)
+	riacho.material_override = mat_riacho
 	add_child(riacho)
 	var esp := CPUParticles3D.new()
 	esp.amount = 24
@@ -216,17 +219,6 @@ func _cachoeira() -> void:
 
 ## Nuvens baixas no vão em volta da chapada da vila (como na arte: a vila parece flutuar na névoa).
 func _nuvens_do_vao() -> void:
-	var tex := GradientTexture2D.new()
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	tex.width = 128
-	tex.height = 128
-	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 1))
-	g.add_point(0.45, Color(1, 1, 1, 0.55))
-	g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
-	tex.gradient = g
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9133
 	for i in 70:
@@ -238,21 +230,18 @@ func _nuvens_do_vao() -> void:
 		pos.y = main.altura(pos) + rng.randf_range(0.8, 3.5)
 		var mi := MeshInstance3D.new()
 		var q := QuadMesh.new()
-		var tam := rng.randf_range(10.0, 18.0)
-		q.size = Vector2(tam, tam)
+		var tam := rng.randf_range(14.0, 24.0)
+		q.size = Vector2(tam, tam * rng.randf_range(0.6, 0.9))
 		mi.mesh = q
-		var m := StandardMaterial3D.new()
-		m.albedo_texture = tex
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://scripts/nevoa_fiapo.gdshader")
+		m.set_shader_parameter("semente", rng.randf() * 50.0)
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		mi.position = pos
 		mi.rotation = Vector3(-PI / 2.0, rng.randf() * TAU, 0)
-		_nuvens.append({"no": mi, "base": pos, "fase": rng.randf() * TAU, "alfa": rng.randf_range(0.55, 0.9)})
+		_nuvens.append({"no": mi, "base": pos, "fase": rng.randf() * TAU, "alfa": rng.randf_range(0.45, 0.75)})
 
 
 # ---------------------------------------------------------------- vento, neve, vaga-lumes, pássaros

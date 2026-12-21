@@ -5,6 +5,7 @@
 #   "vila"   telhado laranja -> barro escuro gasto; branco -> cal encardida; saturação geral 0,85
 #   "fogo"   como "vila", mas mantém o laranja do que brilha (bem claro e saturado)
 #   "sino"   só um pouco (o Sino é o ponto de cor da vila)
+#   "sem_neve" tira a neve das copas: o branco frio vira agulha de pinheiro verde-musgo (árvore 4 -> 4b)
 # Uso: python3 -I tools/acalmar_cor_glb.py <perfil> <entrada.glb> <saida.glb>
 import sys, io
 import numpy as np
@@ -52,7 +53,20 @@ def folhas(rgb):
 	return hsv2rgb(np.stack([hh % 1.0, np.clip(ss, 0, 1), vv], -1))
 
 
+def sem_neve(rgb):
+	# neve = claro e pouco saturado; vira verde-musgo escuro, com o brilho original guardando a variação
+	hsv = rgb2hsv(rgb)
+	ss, vv = hsv[..., 1], hsv[..., 2]
+	neve = np.clip((vv - 0.26) / 0.2, 0, 1) * np.clip(1 - (ss - 0.12) / 0.25, 0, 1)
+	agulha = np.array([0.21, 0.27, 0.13]) * (0.75 + 0.5 * vv[..., None])
+	rgb = rgb * (1 - neve[..., None]) + agulha * neve[..., None]
+	# o verde da árvore 4 é frio (azulado sob a luz do jogo): puxa para o verde-musgo das árvores 7
+	return rgb * np.array([1.06, 1.01, 0.8])
+
+
 def acalmar(rgb):
+	if perfil == "sem_neve":
+		return sem_neve(rgb)
 	if perfil.startswith("folha_"):
 		return folhas(rgb)
 	hsv = rgb2hsv(rgb)
