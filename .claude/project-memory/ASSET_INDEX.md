@@ -11,6 +11,7 @@ Geradas pelo usuário numa IA de imagem, limpas (alfa pelo brilho). Tamanho em p
 
 ## Modelos — `assets/modelos/`
 - `personagens/` (Kenney + `animacoes/` + `peles/`), `monstros/` (Quaternius), `castelo/`, `natureza/`, `sobrevivencia/` (Kenney), `tripo/` (~376 arquivos: `ini_*` inimigos, `col_*` colossos, `vil_*` vila, `pele/` armaduras assadas, armas, etc.).
+- `tripo/arm_cetro_brasa_negra.glb`: Cetro de Brasa Negra gerado por código (`tools/gerar_cetro.gd`, ~1,4 mil tris, 1 malha + paleta 128²); ícones `interface/icones/arma_cetro_brasa_negra.png` e `arte-interface/icones-armas/grande_arma_cetro_brasa_negra.png` saem do mesmo script.
 - Personagem do jogador: `.glb` do Meshy com clipes (ver COMBAT_SYSTEM.md).
 - Nenhuma malha de VFX (anéis, cones, esferas estilizadas) ainda — Godot gera `QuadMesh`/`SphereMesh`/`ArrayMesh` por código (`Combate._arco`).
 
@@ -19,3 +20,4 @@ Ver lista em VFX_ARCHITECTURE.md. Materiais são criados por código (`Efeitos.m
 
 ## Áudio de combate
 `assets/sons/` + `Fx.ARQUIVOS`/`Fx.CAMADAS` em `scripts/fx.gd` ("golpe", "acerto", "habilidade", "sino", "estrondo"...).
+Sons das magias das armas: `assets/sons/mg_*.ogg` (CC0, créditos em `assets/sons/CREDITOS.md`). Ligados por tipo de efeito em `HabArma.SONS` (`scripts/hab_arma.gd`); `HabArma.visual` chama `som(a)`, então toca no anfitrião e nos convidados. Efeito novo = nova linha em `SONS` + arquivo em `Fx.ARQUIVOS`.

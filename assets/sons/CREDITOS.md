@@ -20,3 +20,44 @@ Arquivos convertidos para OGG mono e com volume igualado. Os sons de fundo foram
 Os passos foram cortados um a um e igualados no volume; a areia foi recortada de uma gravação contínua.
 
 O sino grande do Sino-Brasa e alguns sons de magia continuam sintetizados no código (scripts/fx.gd).
+
+## Sons das magias e das armas (mg_*)
+
+Montados aqui a partir de sons CC0 (camadas misturadas, afinação mudada, cortados e com volume igualado). Tocam no lugar do efeito, em todos os jogadores do coop (scripts/hab_arma.gd, `SONS`).
+
+| Arquivo | Efeito no jogo | Camadas (origem) |
+|---|---|---|
+| mg_corte_brasa | Lâmina do Sino: Corte do Sino | spell_fire_04 [A] + Wind Spell Impact 2 [B] |
+| mg_explosao_brasa | Lâmina do Sino: Sino Rachado | low_frequency_explosion_000 [B] + Fire Spell Impact 1 [B] + bell_ding4 grave [C] |
+| mg_casco | Tenaz do Carapaçu: Casco Partilhado | Earth Spell Impact 4 [B] + item_gem_04 [A] |
+| mg_muralha | Tenaz do Carapaçu: Muralha de Carapaça | Earth Spell Impact 5 [B] + low_frequency_explosion_001 [B] + metal_02 [A] |
+| mg_afundar | Malho do Lodo: Afundar | impact_punch_heavy_000 [B] + slime_000 [B] + Earth Spell Impact 2 [B] |
+| mg_mare_lodo | Malho do Lodo: Maré de Lodo | Water Spell Impact 3 [B] + slime_001 [B] + low_frequency_explosion_001 [B] |
+| mg_fio_curador | Fuso de Cinza: Fio Curador | Healing Spell Impact 3 [B] |
+| mg_tear | Fuso de Cinza: Tear da Vida | Healing Spell Impact 11 [B] + bell_ding1 [C] |
+| mg_coragem | Badalo do Arauto: Toque de Coragem | bell_ding2 [C] + Wind Spell Impact 3 [B] |
+| mg_dobre | Badalo do Arauto: Dobre do Arauto | bell_ding4 bem grave [C] + low_frequency_explosion_000 [B] |
+| mg_chuva | Maça da Fonte: Chuva Morna | Water Spell Impact 1 [B] + Cure3 [D] |
+| mg_fonte | Maça da Fonte: Nascente e a fonte da passiva | Healing Spell Impact 6 [B] + Water Spell Impact 2 [B] |
+| mg_profano_acumulo | Cetro de Brasa Negra: carga na ponta | Fire Spell Impact 3 e Healing Spell Impact 4 invertidos e graves [B] + Ghost breath [E] |
+| mg_profano_orbe | Cetro: o orbe voando | Wind Spell Impact 1 grave [B] + spell_02 [A] |
+| mg_profano_explosao | Cetro: explosão profana | explosion_crunch_003 [B] + Fire Spell Impact 2 grave [B] + Ghost breath [E] |
+| mg_profano_morte | Cetro: inimigo se desfazendo em cinza | Sand spell [F] + Ghost breath [E] |
+| mg_chama_profana | Cetro: chama roxa presa no alvo | spell_fire_07 grave [A] |
+| mg_chama | passiva de queimar (Martelo-Brasa) | spell_fire_06 [A] |
+| mg_gelo | passiva do Racha-Névoa | Ice Spell Impact 4 [B] + gelo partindo [G] |
+| mg_sal_1..3 | passiva da Lança de Sal-Cristal | item_gem_01..03 [A] |
+| mg_critico | crítico da Lâmina do Sino | BlastImpact_02 [B] + blade_02 [A] |
+| mg_fio | fio da passiva do Fuso de Cinza | Healing Spell Impact 9 [B] |
+| mg_respingo_1..3 | respingo do Malho do Lodo | creature_slime_01/02/04 [A] |
+| mg_badalada | badalada a cada 5 golpes do Badalo | bell_ding3 [C] |
+| mg_onda_sal | onda da Lança Maré-de-Sal | Water Spell Impact 4 [B] |
+
+Origens (todas CC0 no OpenGameArt):
+- [A] "80 CC0 RPG SFX" (rubberduck) — https://opengameart.org/content/80-cc0-rpg-sfx
+- [B] "150 Combat Sound Effects" (untamedpixels; reúne sons CC0 de lentikula, Kenney, CoMiGo e Kronbits, ver o LICENSES.txt do pacote) — https://opengameart.org/content/150-combat-sound-effects
+- [C] "Bell dings/chimes" (PWL) — https://opengameart.org/content/bell-dingschimes
+- [D] "Cure Magic" (Someoneman) — https://opengameart.org/content/cure-magic
+- [E] "Ghost breath" (qubodup) — https://opengameart.org/content/ghost-breath
+- [F] "Sand spell" (qubodup) — https://opengameart.org/content/sand-spell
+- [G] "Ice breaking/shattering" (IgnasD) — https://opengameart.org/content/ice-breakingshattering

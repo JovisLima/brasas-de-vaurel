@@ -1111,6 +1111,26 @@ func _run() -> void:
 			check(e_lv.max_health > main.EnemyScript.KINDS["bruto"]["vida"] * 2.0 and e_lv.ember_drop >= 10, "Bruto Brasa-Negra é forte e rende brasa")
 			e_lv._remove()
 	check(main.leva_atual == 3 and elites == 1 and main.levas.is_empty(), "última leva traz o Bruto Brasa-Negra")
+	# comuns de cada bioma: todo tipo trocado existe, tem modelo e uma página no bestiário
+	var ES = main.EnemyScript
+	var IT = load("res://scripts/inimigo_tripo.gd")
+	var paginas: Array = []
+	for pg_b in main.bestiario.PAGINAS:
+		paginas.append(pg_b[0])
+	var locais_ok := true
+	for terra_b in ES.LOCAIS_DA_TERRA:
+		for k_b in ES.lista_do_bioma(["enfumado", "rastejante", "cuspidor", "bruto", "rastejante"], terra_b):
+			if not ES.KINDS.has(k_b) or not (k_b == "enfumado" or IT.tem(k_b)) or not k_b in paginas:
+				locais_ok = false
+				print("  tipo do bioma sem dados: ", k_b)
+	check(locais_ok, "comuns de cada bioma têm tipo, modelo e página no bestiário")
+	check(ES.do_bioma("cuspidor", "gelo") == "cuspidor_geada" and ES.do_bioma("cuspidor", "") == "cuspidor", "terra troca os comuns pelos do bioma")
+	var cg = main._make_enemy("sapinho", main.player.global_position + Vector3(4, 0.3, 0))
+	main.player.slow_left = 0.0
+	cg._spit_land(Util.mesh(main, Util.sphere(0.2), Color.GREEN, main.player.global_position), main.player.global_position, 1.0, Color.GREEN, 1.5)
+	check(main.player.slow_left > 1.0, "cuspe de lodo do Sapinho deixa lento")
+	main.player.slow_left = 0.0
+	cg._remove()
 	main.day = 4
 	main.spawn_queue = 15
 	main.phase_left = main.NIGHT_LENGTH
@@ -1384,6 +1404,12 @@ func _run() -> void:
 	p.attack_cd = 0.0
 	p._attack()
 	check(alvo_w.lento_left > 0.0, "Lança de Sal-Cristal deixa o alvo lento")
+	var sons_ok := true
+	for t in p.HabArma.SONS:
+		if not Fx.gravados.has(String(p.HabArma.SONS[t][0])):
+			sons_ok = false
+			print("  som da magia sem arquivo: ", t)
+	check(sons_ok, "cada magia/passiva das armas tem seu som (assets/sons/mg_*.ogg)")
 	p.weapon_id = "lamina_sino"
 	p.apply_loadout()
 	p.arma_cd = 0.0
@@ -2814,7 +2840,15 @@ func _testes_vila_defesa(p) -> void:
 		dentro._remove()
 	# retorno de emergência (o lugar de teste pode cair numa encosta ou rocha que empurra o personagem e
 	# cancela o retorno, como no jogo: tenta um segundo lugar)
+	# (guardas de acampamento por perto, a névoa que sobe ou o clima podem tirar vida e cancelar, como no
+	# jogo: o teste é do retorno, não do dano, então tira os monstros num raio de 35 m e liga o imortal)
+	var imortal_antes: bool = main.teste_dev.imortal
+	main.teste_dev.imortal = true
 	for lugar in [Vector3(120, 0, 60), Vector3(-90, 0, -110)]:
+		for e_r in get_tree().get_nodes_in_group("enemies"):
+			if Util_dist(e_r.global_position, lugar) < 35.0:
+				e_r._remove()
+		p.health = p.max_health
 		p.retorno_cd = 0.0
 		p.retorno_left = 0.0
 		p.global_position = Vector3(lugar.x, main.altura(lugar) + 0.5, lugar.z)
@@ -2828,7 +2862,8 @@ func _testes_vila_defesa(p) -> void:
 			await wait(0.5)
 		if Util_dist(p.global_position, Vector3.ZERO) < main.MURO_RAIO:
 			break
-		print("  (retorno interrompido em ", lugar, ": ", p.global_position, ", tentando outro lugar)")
+		print("  (retorno interrompido em ", lugar, ": ", p.global_position, ", vida ", p.health, "/", p.max_health, ", tentando outro lugar)")
+	main.teste_dev.imortal = imortal_antes
 	check(Util_dist(p.global_position, Vector3.ZERO) < main.MURO_RAIO and p.retorno_cd > 100.0, "retorno leva para a vila e entra em recarga")
 	p.pedir_retorno()
 	check(p.retorno_left <= 0.0, "retorno em recarga não começa de novo")
