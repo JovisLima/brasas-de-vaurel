@@ -7,6 +7,7 @@ const Util = preload("res://scripts/util.gd")
 const FonteScript = preload("res://scripts/fonte_cura.gd")
 const Efeitos = preload("res://scripts/efeitos.gd")
 const MagiaProfana = preload("res://scripts/magia_profana.gd")
+const VfxLendarias = preload("res://scripts/vfx_lendarias.gd")
 
 ## Cetro de Brasa Negra (magia profana). [0] = Especial "Orbe Profano", [1] = Suprema "Eclipse Profano".
 ## acumulo/alcance/vel em s, m, m/s; raio e dano do golpe; escala e raio do visual (conceito); desintegra = s.
@@ -296,75 +297,44 @@ static func visual(main, a: Array, difundir: bool = false) -> void:
 			Efeitos.chao(main, pos, "onda_sino", raio, 0.6, Color(claro, 0.6), true, 0.2)
 			Efeitos.chao(main, pos, "anel_choque", raio, 0.45, claro, true, 0.1)
 		# --- Especiais e Supremas ---
+		# Especiais/Supremas das 6 lendárias: camadas em scripts/vfx_lendarias.gd (mesmos arrays de sempre)
 		"corte":
-			var d: Vector3 = a[5]
-			Efeitos.faixa(main, pos, d, raio, "corte_arco", 2.8, 2.0, 0.35, claro, true)
-			Efeitos.faixa(main, pos - d * 1.2, d, raio, "rastro", 1.2, 3.4, 0.38, cor, true)
-			for i in 3:
-				Efeitos.particulas(main, pos + d * raio * (0.3 + i * 0.3) + Vector3(0, 1.0, 0), "faisca", claro, 8, 4.0, 0.3, 0.45, -8.0, true)
-				Efeitos.particulas(main, pos + d * raio * (0.3 + i * 0.3) + Vector3(0, 1.0, 0), "brasa", cor, 5, 2.0, 0.25, 0.8, 1.0, true)
+			VfxLendarias.corte(main, pos, a[5], raio, cor)
 		"explosao":
-			Efeitos.folha(main, pos + Vector3(0, 1.8, 0), "explosao_brasa_4x4", raio * 1.1, 0.9)
-			Efeitos.chao(main, pos, "rachadura", raio * 0.9, 2.2, Color.WHITE, false, 0.3, 0.0, 0.12)
-			Efeitos.chao(main, pos, "anel_choque", raio, 0.5, claro, true, 0.1)
-			Efeitos.particulas(main, pos + Vector3(0, 1.0, 0), "brasa", cor, 30, 7.0, 0.3, 1.0, -5.0, true, 1.0)
-			Efeitos.particulas(main, pos + Vector3(0, 1.0, 0), "fumaca", Color(0.4, 0.37, 0.35, 0.7), 8, 2.0, 1.8, 1.4, 0.8, false, 2.0)
+			VfxLendarias.sino_rachado(main, pos, raio, cor)
 			for e in main.get_tree().get_nodes_in_group("enemies"):
 				if Util.flat_dist(e.global_position, pos) < raio:
 					Efeitos.presa(e, "chama_4x4", 1.0, 1.8, 3.0, Color.WHITE, false, 0.0, true, "fx_chama")
-		"escudo", "muralha":
-			Efeitos.chao(main, pos, "anel_choque", raio, 0.5, claro, true, 0.15)
-			for q in main.get_tree().get_nodes_in_group("players"):
-				if not q.dead and Util.flat_dist(q.global_position, pos) < raio:
-					Efeitos.bolha_casco(q, cor, maxf(1.5, dur), 1.35 if tipo == "muralha" else 1.15)
-					if tipo == "muralha":
-						Efeitos.feixe(main, q.global_position, claro, 4.0, 1.0)
-			if tipo == "muralha":
-				Efeitos.chao(main, pos, "circulo_cura", raio * 0.6, maxf(1.0, dur), Color(cor, 0.45), true, 0.4, 0.15)
+		"escudo":
+			VfxLendarias.escudo(main, pos, raio, cor, dur)
+		"muralha":
+			VfxLendarias.muralha(main, pos, raio, cor, dur)
 		"afundar":
-			Efeitos.chao(main, pos, "rachadura", raio, 1.6, Color(0.85, 0.7, 0.55), false, 0.3, 0.0, 0.12)
-			Efeitos.folha(main, pos + Vector3(0, 1.0, 0), "respingo_lodo_4x4", raio * 0.9, 0.55)
-			Efeitos.particulas(main, pos + Vector3(0, 0.5, 0), "lodo", Color.WHITE, 14, 5.0, 0.4, 0.6, -12.0, false, raio * 0.4)
-			Efeitos.particulas(main, pos + Vector3(0, 0.6, 0), "fumaca", Color(0.5, 0.42, 0.33, 0.6), 8, 1.5, 1.4, 1.1, 0.5, false, raio * 0.5)
+			VfxLendarias.afundar(main, pos, raio, cor)
 		"mare_lodo":
-			Efeitos.chao(main, pos, "anel_choque", raio, 0.6, Color(0.75, 0.55, 0.32), false, 0.1)
-			Efeitos.chao(main, pos, "lodo", raio * 0.8, 1.4, Color(1, 1, 1, 0.9), false, 0.2)
-			for i in 8:
-				var ang := TAU * i / 8.0
-				var ponto: Vector3 = pos + Vector3(cos(ang), 0, sin(ang)) * raio * 0.75
-				Efeitos.folha(main, ponto + Vector3(0, 0.9, 0), "respingo_lodo_4x4", 2.4, 0.55)
+			VfxLendarias.mare_lodo(main, pos, raio, cor)
 			for e in main.get_tree().get_nodes_in_group("enemies"):
 				if Util.flat_dist(e.global_position, pos) < raio:
 					visual(main, ["tonto", e.global_position, 1.0, Color(0.9, 0.75, 0.5), dur])
-		"cura", "chuva", "fio_curador", "tear":
+		"fio_curador":
+			VfxLendarias.fio_curador(main, pos, raio, cor)
+		"tear":
+			VfxLendarias.tear(main, pos, raio, cor)
+		"chuva":
+			VfxLendarias.chuva(main, pos, raio, cor, dur)
+		"cura":
 			Efeitos.chao(main, pos, "circulo_cura", raio, 1.2, Color(claro, 0.45), true, 0.3, 0.1)
 			Efeitos.chao(main, pos, "ondinhas", raio * 0.7, 1.0, Color(claro, 0.4), true, 0.2)
 			for q in main.get_tree().get_nodes_in_group("players"):
-				if q.dead and tipo != "tear":
-					continue
-				if Util.flat_dist(q.global_position, pos) >= raio:
-					continue
-				var qp: Vector3 = q.global_position
-				Efeitos.particulas(main, qp + Vector3(0, 1.0, 0), "estrela", claro, 8, 2.0, 0.3, 0.8, 1.5, true, 0.5)
-				if tipo == "chuva":
-					Efeitos.particulas(main, qp + Vector3(0, 4.0, 0), "gota", claro, 14, 1.0, 0.25, 0.7, -14.0, false, 1.2, 20.0)
-				elif tipo in ["fio_curador", "tear"]:
-					Efeitos.fio(main, pos, qp, claro, 0.7)
-				if tipo == "tear":
-					Efeitos.feixe(main, qp, claro, 5.0, 1.4)
-		"coragem":
-			Efeitos.chao(main, pos, "onda_sino", raio, 0.8, Color(claro, 0.55), true, 0.2)
-			for q in main.get_tree().get_nodes_in_group("players"):
 				if not q.dead and Util.flat_dist(q.global_position, pos) < raio:
-					Efeitos.feixe(main, q.global_position, claro, 3.2, 0.9)
-					Efeitos.particulas(main, q.global_position + Vector3(0, 0.8, 0), "brasa", claro, 10, 2.0, 0.25, 1.0, 2.0, true, 0.5)
+					Efeitos.particulas(main, q.global_position + Vector3(0, 1.0, 0), "estrela", claro, 8, 2.0, 0.3, 0.8, 1.5, true, 0.5)
+		"coragem":
+			VfxLendarias.coragem(main, pos, raio, cor)
 		"dobre":
-			Efeitos.chao(main, pos, "onda_sino", raio * 0.6, 0.55, Color(claro, 0.55), true, 0.15)
-			Efeitos.chao(main, pos, "onda_sino", raio, 0.8, Color(claro, 0.55), true, 0.1)
-			Efeitos.chao(main, pos, "anel_choque", raio, 0.5, claro, true, 0.1)
+			VfxLendarias.dobre(main, pos, raio, cor)
 			for e in main.get_tree().get_nodes_in_group("enemies"):
 				if Util.flat_dist(e.global_position, pos) - float(e.hit_radius) < raio:
-					Efeitos.folha(main, e.global_position + Vector3(0, 1.0, 0), "impacto_4x4", 2.0, 0.3, claro, true)
+					Efeitos.folha(main, e.global_position + Vector3(0, 1.0, 0), "impacto_4x4", 2.0, 0.3, Color(claro, 0.6), true)
 					visual(main, ["tonto", e.global_position, 1.0, cor, dur])
 		# --- Cetro de Brasa Negra (magia profana, scripts/magia_profana.gd) ---
 		"chama_profana":
