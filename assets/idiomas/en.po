@@ -5576,3 +5576,66 @@ msgstr "The Silence pulls the sound from the world: get out of the circle before
 
 msgid "%s\nTrês sinos negros calam o Sino-Brasa. Enquanto houver um de pé, o Silêncio quase não sente dor e se refaz.\nQuebre os Sinos Mudos!"
 msgstr "%s\nThree black bells silence the Emberbell. While one stands, the Silence barely feels pain and remakes itself.\nBreak the Mute Bells!"
+
+msgid "Gráficos"
+msgstr "Graphics"
+
+msgid "sem limite"
+msgstr "no limit"
+
+msgid "Gráficos (qualidade %s, FPS, brilho)  →"
+msgstr "Graphics (quality %s, FPS, brightness)  →"
+
+msgid "Gráficos (qualidade %s)"
+msgstr "Graphics (quality %s)"
+
+msgid "Relatório de erros  →"
+msgstr "Error report  →"
+
+msgid "Relatório de erros"
+msgstr "Error report"
+
+msgid "Qualidade gráfica: %s  (%s)"
+msgstr "Graphics quality: %s  (%s)"
+
+msgid "como a arte pede"
+msgstr "as the art intends"
+
+msgid "equilíbrio"
+msgstr "balanced"
+
+msgid "para PCs mais fracos"
+msgstr "for weaker PCs"
+
+msgid "Sincronia vertical (VSync): %s"
+msgstr "Vertical sync (VSync): %s"
+
+msgid "Limite de FPS: %s"
+msgstr "FPS limit: %s"
+
+msgid "Mostrar FPS no canto: %s"
+msgstr "Show FPS in the corner: %s"
+
+msgid "Brilho e sombra de contato: %s"
+msgstr "Glow and contact shadows: %s"
+
+msgid "Alta: como a arte pede. Média: resolução 3D a 85%, sombras e luzes mais curtas, 3/4 das partículas. Baixa: resolução 3D a 67%, sem brilho, sombra de contato nem sombra das fogueiras, metade das partículas.\nSe o jogo engasgar, tente Baixa com limite de 30 ou 60 FPS."
+msgstr "High: as the art intends. Medium: 3D resolution at 85%, shorter shadows and lights, 3/4 of the particles. Low: 3D resolution at 67%, no glow, contact shadows or campfire shadows, half the particles.\nIf the game stutters, try Low with a 30 or 60 FPS limit."
+
+msgid "Quando algo quebra, o jogo salva um relatório com o erro, a máquina e o estado da partida. Se o jogo fechar sozinho, o log da sessão é guardado na próxima abertura.\nF8 salva um relato na hora, com print da tela, para contar um problema.\n\nErros nesta sessão: %d  ·  Arquivos na pasta: %d\nPasta: %s"
+msgstr "When something breaks, the game saves a report with the error, the machine and the match state. If the game closes by itself, the session log is kept the next time it opens.\nF8 saves a report right away, with a screenshot, to describe a problem.\n\nErrors this session: %d  ·  Files in the folder: %d\nFolder: %s"
+
+msgid "Abrir a pasta dos relatórios"
+msgstr "Open the reports folder"
+
+msgid "Salvar um relato agora (F8)"
+msgstr "Save a report now (F8)"
+
+msgid "Um erro foi registrado no relatório (F8 salva um relato com print)."
+msgstr "An error was logged in the report (F8 saves a report with a screenshot)."
+
+msgid "A última sessão fechou sem querer. O log dela foi salvo em Opções > Relatório de erros."
+msgstr "The last session closed unexpectedly. Its log was saved in Options > Error report."
+
+msgid "Relatório salvo em %s"
+msgstr "Report saved to %s"
