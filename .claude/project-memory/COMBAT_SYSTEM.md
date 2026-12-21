@@ -12,6 +12,7 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - Execução: `scripts/hab_arma.gd: usar(p, forte)` → efeitos de jogo (`_area_dano`, `aliados`, `fonte`) e `visual(main, [...], difundir)`.
 - Especial = tecla C (recarga); Suprema = Tab (enche com `Game.SUPREMA_GOLPES`).
 - Status em inimigo: `lentidao`, `burn`, `stun`, `mark` (enemy.gd). Combos entre ofícios: `combo_para`, `_aplicar_combo`.
+- Comuns por bioma: `enemy.LOCAIS_DA_TERRA` + `do_bioma()` trocam os comuns nos acampamentos e na Fenda de cada terra; regiões e ruínas têm lista própria (`main.AREAS/NINHOS`, `ruinas.RUINAS`). `KINDS[k]["lento"]` = lentidão no jogador ao acertar; `"cuspe"` = cor da bola (atira de longe). Visual: `inimigo_tripo.VARIANTES` (modelo de outro tipo + `tinta`/`cor_brilho` no shader).
 
 ## Animação
 - `scripts/corpo.gd`: corpo do jogador por código/IK + clipes do Meshy. `golpear(forte, especial, nome)` devolve o nome do golpe; `fracao_acerto()` = fração do golpe em que o dano sai (**ponto de sincronia do VFX de impacto**); `em_golpe()`. Golpes: combos por tipo de arma, "giro" (carregado), "pancada" (habilidades), "conjurar"/"conjurar_forte" (cetro; pose por código, `Corpo.CONJURAR`).
