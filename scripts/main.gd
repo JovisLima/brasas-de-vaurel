@@ -4184,13 +4184,15 @@ func _to_title() -> void:
 
 
 ## Ordem dos botões em cada tela de opções (para devolver o foco ao botão que acabou de ser usado).
-const OPCOES_GERAIS := ["volume", "musica", "graficos", "tremor", "numeros", "cenas", "placas_sempre", "texto", "tudo_liberado"]
+const OPCOES_GERAIS := ["idioma", "volume", "musica", "graficos", "tremor", "numeros", "cenas", "placas_sempre", "texto", "tudo_liberado"]
 const OPCOES_GRAFICOS := ["qualidade", "tela_cheia", "vsync", "fps_max", "mostrar_fps", "visual", "pos", "brilho", "brilho_noite"]
 
 
 func _open_options(back: Callable) -> void:
 	var s: Dictionary = Game.settings
+	var idioma := String(s.get("idioma", "pt"))
 	var options: Array = [
+		_opt("Idioma / Language: %s" % Game.IdiomaScript.NOMES.get(idioma, idioma), true, _change_setting.bind("idioma", back)),
 		_opt("Volume: %d%%" % int(s["volume"]), true, _change_setting.bind("volume", back)),
 		_opt("Música: %d%%" % int(s.get("musica", 80)), true, _change_setting.bind("musica", back)),
 		_opt("Gráficos (qualidade %s, FPS, brilho)  →" % Qualidade.nome(), true, _open_graficos.bind(back)),
@@ -4300,6 +4302,9 @@ func _change_setting(key: String, back: Callable) -> void:
 			s[key] = not bool(s.get(key, true))
 		"qualidade":
 			Qualidade.proxima()
+		"idioma":
+			var cods: Array = Game.IdiomaScript.CODIGOS
+			s[key] = cods[(cods.find(String(s.get(key, "pt"))) + 1) % cods.size()]
 		_:
 			s[key] = not bool(s.get(key, false))
 	Game.apply_settings()
