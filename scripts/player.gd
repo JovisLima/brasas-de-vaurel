@@ -1383,7 +1383,7 @@ func usar_arma(forte: bool) -> void:
 		main.hud.toast("%s: pronta em %d s." % [w["especial"]["nome"], int(ceil(arma_cd))])
 		return
 	if weapon_id == HabArma.CETRO:
-		_anim_conjurar(float(HabArma.PROFANO[1 if forte else 0]["acumulo"]))
+		_anim_conjurar(forte, float(HabArma.PROFANO[1 if forte else 0]["acumulo"]))
 	else:
 		_anim_golpe(false, true)
 	if Rede.cliente():
@@ -1392,13 +1392,20 @@ func usar_arma(forte: bool) -> void:
 	HabArma.usar(self, forte)
 
 
-## Cetro de Brasa Negra: a pancada começa atrasada para o acerto dela cair no fim do acúmulo (quando o orbe sai).
-## Roda em quem controla o jogador; a animação chega aos outros pela rede (anim_atual).
-func _anim_conjurar(acumulo: float) -> void:
-	var antes: float = corpo.tempo_acerto_pancada() if corpo != null else 0.13
-	await get_tree().create_timer(maxf(0.0, acumulo - antes), false).timeout
-	if not dead and is_inside_tree() and weapon_id == HabArma.CETRO:
+## Cetro de Brasa Negra: gesto de conjurar do corpo ("conjurar"/"conjurar_forte", Corpo.CONJURAR) com o pico da
+## estocada no fim do acúmulo, quando o orbe sai (HabArma._orbe_profano). Sem corpo, o "attack" da Kenney no fim.
+## Roda em quem controla o jogador; a animação chega aos outros pela rede (anim_atual: "golpe:conjurar:<n>").
+func _anim_conjurar(forte: bool, acumulo: float) -> void:
+	var nome := "conjurar_forte" if forte else "conjurar"
+	var antes: float = corpo.tempo_pico(nome) if corpo != null else 0.13
+	if acumulo > antes:
+		await get_tree().create_timer(acumulo - antes, false).timeout
+	if dead or not is_inside_tree() or weapon_id != HabArma.CETRO:
+		return
+	if corpo == null:
 		_anim_golpe(false, true)
+	else:
+		corpo.golpear(false, true, nome)
 
 
 func skill_ready() -> bool:
