@@ -165,17 +165,17 @@ const LARGURA_TRILHA := 4.5
 const BIOMAS := {
 	"vila": {"chao": Color(0.33, 0.46, 0.26)},
 	"bosque": {"chao": Color(0.2, 0.37, 0.17), "densidade": 0.026,
-		"grandes": ["tripo/nat_arvore7b", "tripo/nat_arvore7c", "tripo/nat_arvore7b", "tripo/nat_pinheiro_pedreira", "tripo/rec_rocha_musgo", "tripo/nat_arvore7", "tripo/nat_arvore4"],
-		"miudos": ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_flores", "tripo/nat_cogumelos", "tripo/nat_tronco"]},
+		"grandes": ["tripo/nat_arvore7b", "tripo/nat_arvore7c", "tripo/nat_arvore7b", "tripo/nat_arvore4b", "tripo/rec_rocha_musgo", "tripo/nat_arvore7", "tripo/nat_arvore4b"],
+		"miudos": ["tripo/nat_grama", "tripo/nat_grama", "tripo/lg_arbusto", "tripo/nat_flores", "tripo/nat_cogumelos", "tripo/nat_tronco"]},
 	"pedreira": {"chao": Color(0.5, 0.47, 0.42), "densidade": 0.006,
-		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_veio_ferro", "tripo/rec_veio_ferro", "tripo/nat_pinheiro_pedreira", "tripo/nat_arvore4"],
+		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_veio_ferro", "tripo/rec_veio_ferro", "tripo/nat_arvore4b", "tripo/nat_arvore4b"],
 		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_grama", "tripo/pr_drop_minerio"]},
 	"salinas": {"chao": Color(0.83, 0.81, 0.76), "densidade": 0.003,
 		"grandes": ["tripo/rec_sal_rosa", "tripo/rec_sal", "tripo/pai_rocha_salinas", "tripo/nat_arvore_sal", "tripo/nat_arvore3", "tripo/nat_rocha_areia", "tripo/nat_kr_areia"],
 		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_laje_sal", "tripo/nat_laje_sal", "tripo/nat_arbusto_sal"]},
 	"campina": {"chao": Color(0.42, 0.52, 0.29), "densidade": 0.004,
-		"grandes": ["tripo/nat_arvore7c", "tripo/nat_arvore7b", "tripo/nat_arvore7c", "tripo/rec_rocha_a", "tripo/nat_coluna", "tripo/nat_arvore7", "tripo/nat_pinheiro_pedreira", "tripo/nat_zimbro_canion"],
-		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_grama", "tripo/nat_pedrinha", "tripo/nat_arbusto"]},
+		"grandes": ["tripo/nat_arvore7c", "tripo/nat_arvore7b", "tripo/nat_arvore7c", "tripo/rec_rocha_a", "tripo/nat_coluna", "tripo/nat_arvore7", "tripo/nat_arvore4b", "tripo/nat_zimbro_canion"],
+		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_grama", "tripo/nat_pedrinha", "tripo/lg_arbusto"]},
 	"canion": {"chao": Color(0.58, 0.45, 0.35), "densidade": 0.008, "tinta": Color(0.74, 0.58, 0.46, 0.3),
 		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_zimbro_canion", "tripo/nat_acacia_canion", "tripo/nat_rocha_areia", "tripo/nat_arvore5"],
 		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_cacto", "tripo/nat_cacto", "tripo/nat_cristais_pequenos", "tripo/nat_grama"]},
@@ -183,11 +183,11 @@ const BIOMAS := {
 		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_brasa", "tripo/pai_pico_vulcanico", "tripo/rec_obsidiana", "tripo/nat_toco", "tripo/nat_rocha_vulcanica", "tripo/nat_kr_lava", "tripo/nat_arvore1"],
 		"miudos": ["tripo/nat_kr_lava_dupla", "tripo/nat_pedra_lava", "tripo/nat_toco", "tripo/rec_enxofre", "tripo/nat_tronco"]},
 	"gelo": {"chao": Color(0.86, 0.9, 0.95), "densidade": 0.012, "tinta": Color(0.88, 0.94, 1.0, 0.6),
-		"grandes": ["tripo/nat_arvore2", "tripo/nat_pinheiro_neve", "tripo/nat_arvore6", "tripo/nat_pedra_neve", "tripo/rec_bloco_gelo", "tripo/pai_penhasco_gelo", "tripo/nat_rocha_neve", "tripo/nat_kr_neve", "tripo/nat_arvore6", "tripo/nat_arvore2"],
-		"miudos": ["tripo/nat_pinheirinho_neve", "tripo/nat_pinheirinho_neve", "tripo/nat_pedrinha"]},
+		"grandes": ["tripo/nat_arvore2", "tripo/nat_arvore4", "tripo/nat_arvore6", "tripo/nat_pedra_neve", "tripo/rec_bloco_gelo", "tripo/pai_penhasco_gelo", "tripo/nat_rocha_neve", "tripo/nat_kr_neve", "tripo/nat_arvore6", "tripo/nat_arvore2"],
+		"miudos": ["tripo/nat_pinheirinho4", "tripo/nat_pinheirinho4", "tripo/nat_pedrinha"]},
 	"charco": {"chao": Color(0.27, 0.33, 0.22), "densidade": 0.016, "tinta": Color(0.42, 0.5, 0.36, 0.35),
 		"grandes": ["tripo/nat_salgueiro_charco", "tripo/nat_mangue", "tripo/nat_arvore_escura", "tripo/rec_rocha_musgo", "tripo/nat_toco", "tripo/nat_musgo"],
-		"miudos": ["tripo/nat_cogumelos", "tripo/nat_cogumelos", "tripo/nat_grama", "tripo/nat_arbusto", "tripo/nat_tronco"]},
+		"miudos": ["tripo/nat_cogumelos", "tripo/nat_cogumelos", "tripo/nat_grama", "tripo/lg_arbusto", "tripo/nat_tronco"]},
 }
 
 ## Composição das ondas: [tipo, noite em que começa a aparecer, peso].
@@ -733,7 +733,8 @@ func _build_environment() -> void:
 	mist_mat.albedo_color = DAY_MIST
 	mist_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mist_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mist.material_override = mist_mat
+	# o plano usa a névoa pintada (scripts/nevoa.gdshader); mist_mat guarda a cor da hora (outros leem)
+	mist.material_override = _material_nevoa(0, DAY_MIST)
 	mist.position = Vector3(0, MAR_Y, 0)
 	add_child(mist)
 	mist_node = mist
@@ -774,12 +775,35 @@ func _correcao_de_cor() -> GradientTexture1D:
 	return t
 
 
+## Material da névoa pintada: 0 mar de névoa, 1 parede, 2 tampa. A cor acompanha a hora em
+## _atualizar_nevoa_pintada (antes era uma cor fixa clara, que de noite virava faixa cinza no horizonte).
+var _nevoas_pintadas: Array = []
+
+
+func _material_nevoa(forma: int, cor: Color) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/nevoa.gdshader")
+	m.set_shader_parameter("forma", forma)
+	m.set_shader_parameter("cor", cor)
+	m.set_shader_parameter("longe_inicio", MAPA_RAIO * 1.05)
+	m.set_shader_parameter("longe_fim", MAPA_RAIO * 1.85)
+	m.set_meta("alfa", cor.a)
+	m.set_meta("claro", 0.0 if forma == 0 else 0.06)
+	_nevoas_pintadas.append(m)
+	return m
+
+
+func _atualizar_nevoa_pintada() -> void:
+	var base: Color = mist_mat.albedo_color
+	for m in _nevoas_pintadas:
+		var c := base.lightened(float(m.get_meta("claro")))
+		c.a = float(m.get_meta("alfa"))
+		m.set_shader_parameter("cor", c)
+		m.set_shader_parameter("cor_longe", env.background_color)
+
+
 func _montar_nevoa_que_sobe() -> void:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.8, 0.82, 0.88, 0.55)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mat := _material_nevoa(1, Color(0.8, 0.82, 0.88, 0.6))
 	# parede de névoa no limite
 	var cil := CylinderMesh.new()
 	cil.top_radius = 1.0
@@ -808,8 +832,7 @@ func _montar_nevoa_que_sobe() -> void:
 		st.add_vertex(p0)
 		st.add_vertex(p1)
 		st.add_vertex(p1 * 3.0)
-	var tampa_mat := mat.duplicate() as StandardMaterial3D
-	tampa_mat.albedo_color = Color(0.82, 0.84, 0.9, 0.82)
+	var tampa_mat := _material_nevoa(2, Color(0.82, 0.84, 0.9, 0.82))
 	nevoa_tampa = MeshInstance3D.new()
 	nevoa_tampa.mesh = st.commit()
 	nevoa_tampa.material_override = tampa_mat
@@ -1300,21 +1323,37 @@ func _lagoa_sino(centro: Vector3, raio: float, nivel: float) -> void:
 
 ## Disco de água com a beira ondulada (some por baixo da margem).
 func _disco_irregular(raio: float, semente_pos: Vector3) -> ArrayMesh:
+	# (auditoria 3, 20/12) mais lados e uma faixa de beira: o anel de fora tem COLOR.r = 0 e o shader da
+	# água (agua.gdshader) some e vira lama rasa ali, em vez da beira reta de 40 facetas
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var lados := 40
+	var lados := 96
 	var fase := semente_pos.x * 0.13 + semente_pos.z * 0.07
 	st.set_normal(Vector3.UP)
+	st.set_color(Color.WHITE)
 	st.add_vertex(Vector3.ZERO)
+	var fora := raio + 0.9
 	for k in lados + 1:
 		var a := TAU * k / lados
-		var r := raio * (1.0 + 0.08 * sin(a * 3.0 + fase) + 0.05 * sin(a * 5.0 - fase * 2.0))
+		var f := 1.0 + 0.08 * sin(a * 3.0 + fase) + 0.05 * sin(a * 5.0 - fase * 2.0) + 0.025 * sin(a * 11.0 + fase * 3.0)
 		st.set_normal(Vector3.UP)
-		st.add_vertex(Vector3(cos(a) * r, 0, sin(a) * r))
+		st.set_color(Color.WHITE)
+		st.add_vertex(Vector3(cos(a), 0, sin(a)) * (raio - 1.0) * f)
+		st.set_normal(Vector3.UP)
+		st.set_color(Color.BLACK)
+		st.add_vertex(Vector3(cos(a), 0, sin(a)) * fora * f)
 	for k in lados:
+		var i0 := 1 + k * 2
+		var i1 := i0 + 2
 		st.add_index(0)
-		st.add_index(k + 2)
-		st.add_index(k + 1)
+		st.add_index(i1)
+		st.add_index(i0)
+		st.add_index(i0)
+		st.add_index(i1)
+		st.add_index(i1 + 1)
+		st.add_index(i0)
+		st.add_index(i1 + 1)
+		st.add_index(i0 + 1)
 	return st.commit()
 
 
@@ -1734,7 +1773,7 @@ func _decorate() -> void:
 	# composição (assets/arte/arte_fosca.tres, grupo Composição): rotas e centros limpos, miudezas em moitas
 	var arte = ArteFosca.atual()
 	# capim e flores dentro da vila: em moitas junto do muro e das casas, praça e ruas livres
-	var miudos_vila := ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_flores", "tripo/nat_arbusto"]
+	var miudos_vila := ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_flores", "tripo/lg_arbusto"]
 	var por_modelo := {}
 	for k in (560 if Visual.ligado else 300):
 		var a := rng.randf() * TAU
@@ -1845,7 +1884,8 @@ func _decorate() -> void:
 			# em manchas (14/12): densas nas moitas e na beira das trilhas, ralas no resto (antes ficava
 			# espalhado por igual, como carimbo)
 			var junta := maxf(smoothstep(0.35, 0.65, _moita(pos)), 1.0 - smoothstep(2.6, 6.5, dtr))
-			if rng.randf() > arte.densidade_miudos * 1.3 or rng.randf() > 0.08 + 0.92 * junta:
+			# (auditoria 3) sem o fundo de 8%: os capins soltos no meio do campo viravam pontilhado
+			if rng.randf() > arte.densidade_miudos * 1.3 or rng.randf() > junta:
 				continue
 			var b: Dictionary = BIOMAS[pl["bioma"]]
 			if not b.has("miudos"):
@@ -1904,9 +1944,9 @@ const ROCHA_RAIO := {"tripo/pai_penhasco_gelo": 0.38, "tripo/pai_agulha_canion":
 const TRIPO_ESC := {
 	"tripo/rec_arvore_a": [3.2, 7.8, 0.0], "tripo/rec_arvore_b": [3.0, 7.4, 0.0],
 	"tripo/rec_rocha_a": [1.3, 4.4, 0.42], "tripo/rec_rocha_b": [1.4, 4.6, 0.4], "tripo/rec_sal": [1.4, 3.2, 0.3],
-	"tripo/nat_grama": [0.5, 0.85, 0.0], "tripo/nat_flores": [0.5, 0.8, 0.0], "tripo/nat_arbusto": [0.6, 1.7, 0.0],
+	"tripo/nat_grama": [0.5, 0.85, 0.0], "tripo/nat_flores": [0.5, 0.8, 0.0], "tripo/nat_arbusto": [0.6, 1.7, 0.0], "tripo/lg_arbusto": [1.0, 2.4, 0.0],
 	"tripo/nat_pedrinha": [0.5, 0.9, 0.0],
-	"tripo/nat_pinheiro_neve": [3.8, 8.8, 0.0], "tripo/nat_pinheirinho_neve": [0.9, 2.2, 0.0], "tripo/nat_pedra_neve": [1.3, 3.6, 0.4],
+	"tripo/nat_pinheiro_neve": [3.8, 8.8, 0.0], "tripo/nat_pinheirinho_neve": [0.9, 2.2, 0.0], "tripo/nat_pinheirinho4": [1.4, 2.8, 0.0], "tripo/nat_pedra_neve": [1.3, 3.6, 0.4],
 	"tripo/nat_coluna": [3.0, 4.5, 0.25], "tripo/nat_arvore_outono": [3.4, 7.4, 0.0], "tripo/nat_arvore_queimada": [3.0, 7.0, 0.0],
 	"tripo/nat_cogumelos": [0.5, 0.9, 0.0], "tripo/nat_tronco": [1.0, 1.6, 0.0], "tripo/nat_toco": [1.1, 1.7, 0.4],
 	"tripo/nat_musgo": [2.0, 3.2, 0.2],
@@ -1928,14 +1968,14 @@ const TRIPO_ESC := {
 	"tripo/nat_kr_areia_dupla": [0.6, 1.2, 0.0], "tripo/nat_kr_lava_dupla": [0.6, 1.2, 0.0],
 	# árvores arvore1–7.fbx do usuário, uma por bioma (1 vulcânica, 2/6 neve, 3 praia, 4 pinheiro, 5 cânion, 7 verde)
 	"tripo/nat_arvore1": [6.0, 9.0, 0.0], "tripo/nat_arvore2": [5.0, 8.0, 0.0], "tripo/nat_arvore3": [5.0, 7.5, 0.0],
-	"tripo/nat_arvore4": [5.0, 8.0, 0.0], "tripo/nat_arvore5": [6.0, 8.5, 0.0], "tripo/nat_arvore6": [4.5, 7.0, 0.0],
+	"tripo/nat_arvore4": [5.0, 8.0, 0.0], "tripo/nat_arvore4b": [5.0, 8.0, 0.0], "tripo/nat_arvore5": [6.0, 8.5, 0.0], "tripo/nat_arvore6": [4.5, 7.0, 0.0],
 	"tripo/nat_arvore7": [5.5, 8.0, 0.0], "tripo/nat_arvore7b": [5.5, 8.0, 0.0], "tripo/nat_arvore7c": [5.5, 8.0, 0.0],
 }
 ## Triângulos por cópia nos enfeites espalhados (os modelos do Tripo vêm com ~12 mil).
 const TRIPO_TRIS := {
 	"tripo/rec_arvore_a": 900, "tripo/rec_arvore_b": 900, "tripo/rec_rocha_a": 600, "tripo/rec_rocha_b": 600,
-	"tripo/rec_sal": 600, "tripo/nat_grama": 250, "tripo/nat_flores": 300, "tripo/nat_arbusto": 400, "tripo/nat_pedrinha": 250,
-	"tripo/nat_pinheiro_neve": 900, "tripo/nat_pinheirinho_neve": 300, "tripo/nat_pedra_neve": 600, "tripo/nat_coluna": 600,
+	"tripo/rec_sal": 600, "tripo/nat_grama": 250, "tripo/nat_flores": 300, "tripo/nat_arbusto": 400, "tripo/lg_arbusto": 400, "tripo/nat_pedrinha": 250,
+	"tripo/nat_pinheiro_neve": 900, "tripo/nat_pinheirinho_neve": 300, "tripo/nat_pinheirinho4": 300, "tripo/nat_pedra_neve": 600, "tripo/nat_coluna": 600,
 	"tripo/nat_arvore_outono": 900, "tripo/nat_arvore_queimada": 700, "tripo/nat_cogumelos": 250, "tripo/nat_tronco": 300,
 	"tripo/nat_toco": 400, ROCHA: 900, "tripo/pai_penhasco_gelo": 900, "tripo/pai_agulha_canion": 900,
 	"tripo/pai_pico_vulcanico": 900, "tripo/nat_musgo": 500,
@@ -1948,7 +1988,7 @@ const TRIPO_TRIS := {
 	"tripo/nat_laje_sal": 200, "tripo/pr_drop_minerio": 200, "tripo/rec_cristal_eco": 600, "tripo/rec_sal_rosa": 600,
 	"tripo/rec_enxofre": 400, "tripo/nat_cristais_pequenos": 250,
 	"tripo/nat_rocha_neve": 900, "tripo/nat_rocha_areia": 900, "tripo/nat_rocha_vulcanica": 900,
-	"tripo/nat_arvore1": 1200, "tripo/nat_arvore2": 1200, "tripo/nat_arvore3": 1200, "tripo/nat_arvore4": 1200,
+	"tripo/nat_arvore1": 1200, "tripo/nat_arvore2": 1200, "tripo/nat_arvore3": 1200, "tripo/nat_arvore4": 1200, "tripo/nat_arvore4b": 1200,
 	"tripo/nat_arvore5": 1200, "tripo/nat_arvore6": 1200, "tripo/nat_arvore7": 1200, "tripo/nat_arvore7b": 1200, "tripo/nat_arvore7c": 1200,
 	"tripo/nat_kr_areia": 600, "tripo/nat_kr_neve": 600, "tripo/nat_kr_lava": 600, "tripo/nat_kr_areia_dupla": 250, "tripo/nat_kr_lava_dupla": 250,
 }
@@ -3622,6 +3662,7 @@ func _update_lighting(delta: float) -> void:
 	env.fog_light_color = env.background_color
 	_pintar_ceu(n, na_fenda)
 	mist_mat.albedo_color = mist_mat.albedo_color.lerp(NIGHT_MIST if is_night else h["mar"], k)
+	_atualizar_nevoa_pintada()
 	# a névoa é uma maré: baixa de dia, sobe à noite, e cada noite sobe um pouco mais
 	var tide := MAR_Y + (minf(day, FINAL_NIGHT) * 0.2 if is_night else 0.0) + (1.5 if is_night else 0.0)
 	mist_node.position.y = lerpf(mist_node.position.y, tide, k)

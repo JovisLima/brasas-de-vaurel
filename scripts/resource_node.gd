@@ -10,9 +10,9 @@ const ARVORES := ["rec_arvore_a", "rec_arvore_b"]
 const ROCHAS := ["rec_rocha_a", "rec_rocha_b"]
 ## Árvores de cada terra (lote 6 do Tripo). Sem terra: a árvore copada.
 const ARVORE_BIOMA := {
-	"gelo": ["nat_arvore6", "nat_arvore2", "nat_arvore_gelo", "nat_pinheiro_neve"], "cinzas": ["nat_arvore_queimada", "nat_arvore_brasa", "nat_arvore1"],
-	"bosque": ["nat_arvore7b", "nat_arvore7", "nat_arvore7b", "nat_pinheiro_pedreira"], "campina": ["nat_arvore7", "nat_arvore7c", "nat_arvore7b"],
-	"canion": ["nat_zimbro_canion", "nat_acacia_canion", "nat_arvore5"], "pedreira": ["nat_pinheiro_pedreira", "rec_arvore_a", "nat_arvore4"],
+	"gelo": ["nat_arvore6", "nat_arvore2", "nat_arvore_gelo", "nat_arvore4"], "cinzas": ["nat_arvore_queimada", "nat_arvore_brasa", "nat_arvore1"],
+	"bosque": ["nat_arvore7b", "nat_arvore7", "nat_arvore7b", "nat_arvore4b"], "campina": ["nat_arvore7", "nat_arvore7c", "nat_arvore7b"],
+	"canion": ["nat_zimbro_canion", "nat_acacia_canion", "nat_arvore5"], "pedreira": ["nat_arvore4b", "rec_arvore_a", "nat_arvore4b"],
 	"salinas": ["nat_arvore_sal", "nat_arvore3"], "charco": ["nat_salgueiro_charco", "nat_mangue", "nat_arvore_escura"],
 	"vila": ["nat_arvore7", "nat_arvore7b"]}
 ## Pedras de cada terra: [arquivo, altura no jogo]. A do material da terra (ferro, obsidiana, gelo, eco) aparece.

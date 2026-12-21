@@ -7,7 +7,7 @@ extends MultiMeshInstance3D
 const BIOMAS_VERDES := ["campina", "bosque", "vila"]
 ## Lado do quadrado coberto (metros) e espaço entre os tufos.
 const LADO := 64.0
-const PASSO := 0.85
+const PASSO := 0.7
 ## Quanto o jogador anda antes de refazer.
 const REFAZER := 10.0
 
@@ -112,7 +112,10 @@ func _verde(q: Vector3, rng: RandomNumberGenerator) -> bool:
 	var mancha := smoothstep(0.4, 0.62, main._moita(q))
 	var beira := 1.0 - smoothstep(2.2, 5.5, dt)
 	# (sem o fundo de 4% espalhado por tudo: virava um pontilhado igual no campo inteiro)
-	if rng.randf() > maxf(mancha * 0.95, beira * 0.9):
+	# (auditoria 3, 20/12) corte pelo valor da mancha, não por sorteio: o sorteio deixava tufos soltos
+	# pelo meio do campo, que de cima viravam pontinhos escuros; agora a grama vem em tapetes cheios
+	# com a beira tremida e o resto do campo fica liso (o chão pintado faz a grama de longe)
+	if maxf(mancha, beira * 0.95) < 0.45 + rng.randf() * 0.2:
 		return false
 	var rv = main.relevo
 	if rv != null and (rv.inclinacao(q) > 0.35 or rv.areia(q) > 0.15 or rv.no_mar(q, 2.0)):
