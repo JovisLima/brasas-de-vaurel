@@ -2257,11 +2257,15 @@ func _process(delta: float) -> void:
 
 	if spawn_queue > 0:
 		spawn_timer -= delta
-		if spawn_timer <= 0.0:
-			# 3x mais Enfumados (pedido de 10/12): saem 3 vezes mais rápido para a leva chegar junta
-			spawn_timer = rng.randf_range(0.17, 0.5)
+		# 3x mais Enfumados (pedido de 10/12): saem 3 vezes mais rápido para a leva chegar junta.
+		# Laço: num quadro lento (FPS baixo) saem todos os que já deviam ter saído, não só um.
+		var saidos := 0
+		while spawn_timer <= 0.0 and spawn_queue > 0 and saidos < 8:
+			spawn_timer += rng.randf_range(0.17, 0.5)
 			spawn_queue -= 1
+			saidos += 1
 			_spawn_enemy(false)
+		spawn_timer = maxf(spawn_timer, -0.5)
 
 	_auto_salvar -= delta
 	if _auto_salvar <= 0.0:

@@ -1,6 +1,7 @@
 # CHANGELOG da memória técnica / VFX
 Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevante. Mais novo em cima.
 
+- 2026-12-21 · Correções de balanceamento do ensaio (custos e inimigos por jogador, meia brasa dos comuns, força depois da noite 10, sobras somem ao sol, Caravana, Fenda, âncoras do Tecelão, vários Enfumados por quadro lento) e comparação antes/depois · `main.gd`, `enemy.gd`, `bell.gd`, `boss.gd`, `caravana.gd`, `masmorra.gd`, `docs/ensaio_balanceamento*.md`
 - 2026-12-21 · Ensaio de balanceamento com bots (temporada inteira sem tela, relatório JSON) e resumo em Markdown; achados em `docs/ensaio_balanceamento.md`. Nenhum arquivo do jogo alterado · `tests/ensaio_bots.*`, `tools/relatorio_ensaio.py`, `docs/ensaio_balanceamento.md`
 - 2026-12-21 · Tradução para o inglês: sistema de idiomas (Opções), `en.po` com ~1.800 frases, teste `tests/idioma.tscn` · `scripts/idioma.gd`, `assets/idiomas/en.po`, `scripts/game.gd`, `scripts/main.gd`
 - 2026-12-21 · O Silêncio vira chefe final em 3 atos (Véu / Sinos Mudos / Última Badalada), Onda Muda e lágrimas de sombra em `impactos.cair` (tipos `onda`/`sombra`), Sinos Mudos = `anchor.gd` com `tipo = "mudo"` (sincronizados pela foto lenta), +35% de vida por jogador a mais · `scripts/boss.gd`, `anchor.gd`, `impactos.gd`, `main.gd`, `hud.gd`

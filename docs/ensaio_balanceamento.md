@@ -152,6 +152,46 @@ Sugestão: os Enfumados que sobram se desfazem com o sol (dano por segundo de di
 
 Depois de cada mudança, rodar de novo o ensaio (mesmas sementes) e comparar as tabelas.
 
+## Depois das correções (mesmas sementes)
+
+Correções aplicadas no PR seguinte (pedido do usuário em 21/12): custos da vila +50% por jogador a mais;
+Enfumados +30% e colossos +35% por jogador a mais; meia brasa por Enfumado comum (o orbe de XP não muda);
+força da noite +8% por noite depois da 10 (era +5%); Enfumados que sobram somem ao amanhecer; conserto da
+muralha custa por nível; Caravana com 450 de vida e mais rápida a pé; Fenda só dá lendária depois do 3º colosso
+e o Ivo guarda armas acima do nível da forja; âncoras do Tecelão no centro da região por onde ele passa
+(~285 m, eram ~470 m). Também: num quadro lento saem todos os Enfumados atrasados, não só um (antes, com
+FPS baixo, a noite trazia menos inimigos do que devia). Tabelas em
+[ensaio_balanceamento_depois.md](ensaio_balanceamento_depois.md); dados em `docs/ensaio_bots/depois/`.
+
+| Partida | Antes | Depois | Estoque no fim, antes → depois (madeira / brasa) |
+|---|---|---|---|
+| Solo, Chama Firme | vitória, Sino sempre 100% | vitória, Sino sempre 100% | 685 / 2.949 → 939 / 1.719 |
+| Solo, Sino Rachado | vitória, Sino sempre 100% | vitória, Sino 79% na noite 14 e **41% na noite 20** | 565 / 5.721 → 839 / 3.275 |
+| Solo, Noite sem Fim | **derrota na noite 20**; Sino 50% na noite 8 | **vitória**; Sino 100% na noite 8, 98% na 20 | 476 / 8.024 → 617 / 4.401 |
+| Coop 3, Chama Firme | fácil (gravada até o dia 19) | vitória fácil; Silêncio com 4.420 de vida cai em 393 s | 6.159 / 2.689 (dia 19) → 5.491 / 1.972 |
+| Coop 3, Noite sem Fim | fácil (gravada até o dia 19) | **derrota na noite 20** (Sino 1%; Silêncio com 7.735 de vida não caiu) | 3.576 / 10.708 (dia 19) → 2.056 / 7.269 |
+| Coop 6, Chama Firme | fácil (gravada até o dia 19) | vitória fácil; ~250 Enfumados por noite (antes ~110–170) | 14.750 / 4.521 (dia 19) → 11.581 / 5.292 |
+
+O que resolveu:
+- **Pico da noite 8 na Noite sem Fim** sumiu: o Tecelão cai antes de chegar à vila (o Sino não perde vida).
+- **Sino Rachado** agora aperta: o Sino cai a 79% e 41% nas noites fortes. Chama Firme segue tranquila, o que
+  combina com ser a dificuldade normal.
+- **Sobras ao amanhecer**: de até 50–59 Enfumados para 0 (somem ao sol).
+- **Coop escala**: colossos com +35% por jogador e Enfumados chegando em número certo com 6 jogadores.
+- **Brasa**: 40–45% menos no fim da temporada solo.
+- **Fenda**: a primeira lendária só aparece depois do 3º colosso.
+- **Caravana**: chegou pela primeira vez (dia 2 em 5 das 6 partidas) e vendeu a receita da Racha-Névoa.
+
+O que ainda não resolveu:
+- **Economia continua sobrando no fim**: a vila fica no máximo por volta do dia 13 e madeira/pedra acumulam
+  (em coop 6 ainda passam de 11 mil). Menos brasa não basta; falta onde gastar no fim (sugestões: torre nível 3
+  e muralha nível 4 pedindo material de colosso, Bênçãos compráveis com brasa, ou recursos voltando mais devagar).
+- **Caravana só chega no dia 2**: nas idas seguintes ela foge (o medo dela dispara com os monstros que andam
+  de dia a partir do dia 4). Próximo ajuste: medo só com inimigo muito perto ou escolta com mais folga.
+- **Novo pico: coop 3 na Noite sem Fim perde na noite 20**. O Silêncio com +35% por jogador (7.735 de vida)
+  não caiu; nesse ensaio só 2 dos 3 bots atacam (o 3º defende a vila), então pessoas devem ir melhor, mas
+  vale baixar `COLOSSO_COOP`/`SILENCIO_COOP` para ~0,25 só na Noite sem Fim, ou rodar mais sementes antes.
+
 ## Como rodar de novo
 
 ```
