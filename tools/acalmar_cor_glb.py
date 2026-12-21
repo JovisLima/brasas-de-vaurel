@@ -5,6 +5,8 @@
 #   "vila"   telhado laranja -> barro escuro gasto; branco -> cal encardida; saturação geral 0,85
 #   "fogo"   como "vila", mas mantém o laranja do que brilha (bem claro e saturado)
 #   "sino"   só um pouco (o Sino é o ponto de cor da vila)
+#   "veio_ferro" rocha de ferro: branco chapado -> pedra cinza, listra vermelha -> ferrugem escura e fosca
+#   "miudo"  capim e flores do Tripo: menos saturado e mais escuro, verde puxado para oliva
 #   "sem_neve" tira a neve das copas: o branco frio vira agulha de pinheiro verde-musgo (árvore 4 -> 4b)
 # Uso: python3 -I tools/acalmar_cor_glb.py <perfil> <entrada.glb> <saida.glb>
 import sys, io
@@ -64,7 +66,35 @@ def sem_neve(rgb):
 	return rgb * np.array([1.06, 1.01, 0.8])
 
 
+def veio_ferro(rgb):
+	hsv = rgb2hsv(rgb)
+	hh, ss, vv = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+	dist = np.minimum(np.abs(hh - 0.04), 1 - np.abs(hh - 0.04))
+	ferrugem = np.clip(1 - dist / 0.09, 0, 1) * np.clip((ss - 0.2) / 0.2, 0, 1)
+	# pedra: cinza morno mais escuro (o branco chapado era o que mais parecia desenho)
+	lum = rgb.mean(-1, keepdims=True)
+	pedra = lum * np.array([0.98, 0.95, 0.9]) * 0.62 + 0.06
+	veio = np.stack([vv * 0.48, vv * 0.3, vv * 0.22], -1) + 0.03
+	f = ferrugem[..., None]
+	return pedra * (1 - f) + veio * f
+
+
+def miudo(rgb):
+	hsv = rgb2hsv(rgb)
+	hh, ss, vv = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+	verde = np.clip(1 - np.abs(hh - 0.22) / 0.12, 0, 1)
+	hh = hh * (1 - verde) + (0.2 + (hh - 0.22) * 0.5) * verde
+	roxo = np.clip(1 - np.abs(hh - 0.8) / 0.1, 0, 1)
+	ss = ss * (0.58 - 0.2 * roxo)
+	vv = vv * 0.82
+	return hsv2rgb(np.stack([hh % 1.0, np.clip(ss, 0, 1), vv], -1))
+
+
 def acalmar(rgb):
+	if perfil == "veio_ferro":
+		return veio_ferro(rgb)
+	if perfil == "miudo":
+		return miudo(rgb)
 	if perfil == "sem_neve":
 		return sem_neve(rgb)
 	if perfil.startswith("folha_"):
