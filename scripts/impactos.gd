@@ -181,15 +181,12 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float, kind: String
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var cor_borda := Color(1.0, 0.85, 0.3) if estrela else Color(1.0, 0.35, 0.2)
-<<<<<<< HEAD
 	if kind != "":
 		# golpe de colosso: borda na cor do elemento dele + chão aceso e energia puxada para o centro
 		cor_borda = VfxColossos.cor_aviso(kind)
 		VfxColossos.aviso(main, pos, raio, atraso, kind)
-=======
-	if tipo in ["onda", "sombra"]:
+	elif tipo in ["onda", "sombra"]:
 		cor_borda = Color(0.7, 0.55, 1.0)
->>>>>>> claude/lendarias-vfx-1797847600
 	var fora := MeshInstance3D.new()
 	var toro := TorusMesh.new()
 	toro.inner_radius = raio - 0.18

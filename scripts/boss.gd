@@ -375,18 +375,13 @@ func aplicar_rede(info: Dictionary) -> void:
 	var f := int(info.get("fase", fase))
 	var concha := bool(info.get("concha", shell_hp > 0.0))
 	var rachou := kind == "carapacu" and shell_hp > 0.0 and not concha
-<<<<<<< HEAD
-	if f == 2 and fase == 1:
-		visual.scale = Vector3.ONE * 1.1
-		# troca de fase no convidado: o mesmo rugido visual do anfitrião (_enfurecer)
-		VfxColossos.fase(self)
-=======
 	var enf_antes := enfurecido()
 	var f_antes := fase
->>>>>>> claude/lendarias-vfx-1797847600
 	fase = f
 	if enfurecido() and not enf_antes:
 		visual.scale = Vector3.ONE * 1.1
+		# troca de fase no convidado: o mesmo rugido visual do anfitrião (_enfurecer)
+		VfxColossos.fase(self)
 	if kind == "silencio" and f > f_antes:
 		_efeito_ato()
 	shell_hp = shell_max if concha else 0.0
