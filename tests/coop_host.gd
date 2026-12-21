@@ -157,6 +157,20 @@ func _run() -> void:
 	if is_instance_valid(main.colossus):
 		main.colossus.queue_free()
 	main.colossus = null
+	# chefe final no coop: o Silêncio ganha vida pelo convidado, e o ato 2 (Sinos Mudos) chega ao convidado
+	await wait(0.5)
+	main._spawn_boss("silencio", 0)
+	var sil = main.colossus
+	var esperado: float = float(sil.KINDS["silencio"]["vida"]) * float(main.dif()["vida"]) * main.escala_sem_fim() * (1.0 + sil.SILENCIO_COOP)
+	check(is_instance_valid(sil) and absf(sil.max_health - esperado) < 1.0, "Silêncio com +35%% de vida pelo convidado (%d de %d)" % [int(sil.max_health), int(esperado)])
+	sil.shield = 0
+	sil.take_hit(sil.health - sil.max_health * 0.6, null)
+	check(sil.fase == 2 and get_tree().get_nodes_in_group("anchors").filter(func(an): return an.tipo == "mudo").size() == 3, "ato 2 do Silêncio: três Sinos Mudos no anfitrião")
+	await wait(6.0)
+	if is_instance_valid(main.colossus):
+		main.colossus.queue_free()
+	main.colossus = null
+	main._silence(false)
 	# levantar aliado: o convidado cai e o anfitrião segura E perto dele
 	main.menu.close()
 	c.take_damage(99999.0)
