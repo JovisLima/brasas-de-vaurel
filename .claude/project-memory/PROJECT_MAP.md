@@ -25,6 +25,7 @@ _Base: main @ dff8108 (2026-12-20). Atualize só o trecho que mudar e registre n
 - Coop: anfitrião autoritativo. Dano/lógica só no anfitrião; convidados recebem visuais por `Rede.sinal.rpc(...)` (tratado em `scripts/comunicacao.gd`).
 - Qualidade gráfica Alta/Média/Baixa: `scripts/qualidade.gd`. Luz/sol/lua: `scripts/iluminacao.gd`.
 - Relevo: efeito no chão deve seguir a altura do terreno (`Efeitos.chao` / `Efeitos.malha_chao`).
+- Idioma (Opções → "Idioma / Language"): português é o padrão; inglês via `scripts/idioma.gd` (Translation da Godot) + `assets/idiomas/en.po` (msgid = português). Texto novo: escrever em português e acrescentar a linha no `.po`; frases montadas com `%s`/`%d` casam sozinhas com o modelo. Teste: `tests/idioma.tscn` lista o que ficou em português.
 
 ## Testes
 - CI: `.github/workflows/testes.yml` roda `tests/smoke_test.tscn` (+ teste coop) em todo PR.
