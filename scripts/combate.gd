@@ -160,10 +160,11 @@ static func borda_de_dano(quem: Node, fracao: float) -> void:
 
 
 ## Círculo no chão do golpe do colosso, que se fecha até a hora do impacto.
-static func aviso_colosso(main: Node3D, pos: Vector3, raio: float, tempo: float) -> void:
+## `kind` (opcional): borda na cor do colosso e a camada extra de VfxColossos.aviso (em todas as máquinas).
+static func aviso_colosso(main: Node3D, pos: Vector3, raio: float, tempo: float, kind: String = "") -> void:
 	if main == null or main.get("impactos") == null:
 		return
-	main.impactos.efeito("marca", pos, ["golpe", raio, tempo])
+	main.impactos.efeito("marca", pos, ["golpe", raio, tempo, kind] if kind != "" else ["golpe", raio, tempo])
 
 
 ## O corpo do monstro esquenta (brilho vermelho) enquanto prepara o golpe: é a hora de rolar.

@@ -1,11 +1,13 @@
 ## Fotos dos efeitos das armas: passiva de cada arma e Especial/Suprema das lendárias. Precisa de tela ou xvfb:
-## godot --path . --rendering-driver opengl3 res://tests/fotos_efeitos.tscn -- <pasta de saída> [prefixo]
+## godot --path . --rendering-driver opengl3 res://tests/fotos_efeitos.tscn -- <pasta de saída> [prefixo] [filtro]
+## `filtro` (opcional): ações ou arma_ação separadas por vírgula (ex.: "especial,suprema" ou "malho_lodo_especial").
 ## Não grava nada na conta do jogador: usa arquivos de salvamento próprios.
 extends Node
 
 var main
 var pasta := "user://"
 var prefixo := ""
+var filtro: PackedStringArray = []
 
 ## [arma, ação, golpes ou espera antes da foto]
 const CENAS := [
@@ -49,6 +51,8 @@ func _ready() -> void:
 		pasta = args[0]
 	if args.size() > 1:
 		prefixo = args[1]
+	if args.size() > 2:
+		filtro = args[2].split(",", false)
 	_run.call_deferred()
 
 
@@ -95,6 +99,9 @@ func _run() -> void:
 	for c in CENAS:
 		var arma: String = c[0]
 		var acao: String = c[1]
+		if not filtro.is_empty() and not acao in filtro and not (arma + "_" + acao) in filtro:
+			n += 1
+			continue
 		p.weapon_id = arma
 		p.apply_loadout()
 		p.global_position = Vector3(centro.x, p.global_position.y, centro.z)
