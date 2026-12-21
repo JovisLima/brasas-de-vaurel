@@ -1,6 +1,7 @@
 # CHANGELOG da memória técnica / VFX
 Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevante. Mais novo em cima.
 
+- 2026-12-21 · Efeitos dos colossos em camadas (preparo na cor do colosso, golpes, fase 2 + aura, morte por desintegração colorida), difundidos por `Rede.efeito` "colosso"; `desintegrar` aceita paleta, mede malha com ossos e tira o contorno; `vfx_dissolver` mede a altura no fragmento · `scripts/vfx_colossos.gd`, `boss.gd`, `enemy.gd`, `main.gd`, `impactos.gd`, `combate.gd`, `magia_profana.gd`, `vfx_dissolver.gdshader`, `tests/fotos_colossos_vfx.*`
 - 2026-12-21 · Efeitos das 6 lendárias refeitos em camadas no nível da magia profana; componente `vfx_camadas.gd` extraído de `magia_profana.gd` · `scripts/vfx_camadas.gd`, `scripts/vfx_lendarias.gd`, `hab_arma.gd`, `fonte_cura.gd`, `magia_profana.gd`, `tests/fotos_efeitos.gd`
 - 2026-12-21 · Cetro de Brasa Negra (lendária 7) integrado: Orbe/Eclipse Profano no anfitrião, morte por magia desintegra (também no convidado), `fog_disabled` no `vfx_energia` · `game.gd`, `hab_arma.gd`, `player.gd`, `enemy.gd`, `main.gd`, `corpo.gd`, `equipamento.gd`, `tests/smoke_test.gd`, `tests/fotos_magia_profana.*`
 - 2026-12-21 · Magia profana (só visual) + shaders-componente `vfx_dissolver` e `vfx_energia` · `scripts/magia_profana.gd`, `scripts/vfx_dissolver.gdshader`, `scripts/vfx_energia.gdshader`

@@ -171,7 +171,8 @@ static func explosao(raiz: Node, pos: Vector3, raio: float = 2.0, escala: float 
 ## textura/cor, come o corpo de baixo para cima em `dur` s (Especial 1,4; Suprema 1,8), solta cinzas roxas que
 ## sobem e no fim faz queue_free do `visual`. Use NO LUGAR de Combate.cadaver. O `visual` é solto da lógica aqui
 ## (reparent para a cena), então o nó do inimigo já pode sumir.
-static func desintegrar(visual: Node3D, dur: float = 1.4) -> void:
+## `pal` (opcional) troca as cores: chaves de VfxCamadas.paleta + "queimado" (faixa queimada); vazio = roxo profano.
+static func desintegrar(visual: Node3D, dur: float = 1.4, pal: Dictionary = {}) -> void:
 	if visual == null or not is_instance_valid(visual) or not visual.is_inside_tree():
 		return
 	var raiz: Node = visual.get_tree().current_scene
@@ -190,7 +191,9 @@ static func desintegrar(visual: Node3D, dur: float = 1.4) -> void:
 	for mi in malhas:
 		if mi.mesh == null:
 			continue
-		var b: AABB = mi.global_transform * mi.mesh.get_aabb()
+		var b: AABB = _caixa_ossos(mi)
+		if b.size == Vector3.ZERO:
+			b = mi.global_transform * mi.mesh.get_aabb()
 		caixa = b if not tem else caixa.merge(b)
 		tem = true
 	var hmin := caixa.position.y - 0.02
@@ -200,10 +203,12 @@ static func desintegrar(visual: Node3D, dur: float = 1.4) -> void:
 			continue
 		if mi.material_override != null:
 			# mantém material_override (scripts do corpo ainda podem escrever parâmetros nele sem erro)
-			mi.material_override = _dissolver_de(mi.material_override)
+			mi.material_override = _dissolver_de(mi.material_override, pal)
 		else:
 			for s in mi.mesh.get_surface_count():
-				mi.set_surface_override_material(s, _dissolver_de(mi.get_active_material(s)))
+				mi.set_surface_override_material(s, _dissolver_de(mi.get_active_material(s), pal))
+		# o contorno (Util.realcar, material_overlay) desenharia o corpo inteiro por cima dos buracos
+		mi.material_overlay = null
 		mi.set_instance_shader_parameter("progresso", 0.0)
 		mi.set_instance_shader_parameter("altura_min", hmin)
 		mi.set_instance_shader_parameter("altura_max", hmax)
@@ -222,12 +227,14 @@ static func desintegrar(visual: Node3D, dur: float = 1.4) -> void:
 		if c.has_method("morrer"):
 			c.morrer()
 			break
-	_cinzas(raiz, caixa, dur)
+	_cinzas(raiz, caixa, dur, pal)
 
 
 # ---------------------------------------------------------------- partes
 
-static func _cinzas(raiz: Node, caixa: AABB, dur: float) -> void:
+static func _cinzas(raiz: Node, caixa: AABB, dur: float, pal: Dictionary = {}) -> void:
+	var negro: Color = pal.get("fumaca", NEGRO)
+	var borda: Color = pal.get("borda", BORDA)
 	var k := clampf(maxf(caixa.size.x, caixa.size.z), 0.5, 4.0)
 	var centro := caixa.get_center()
 	var base := Vector3(centro.x, caixa.position.y, centro.z)
@@ -236,10 +243,10 @@ static func _cinzas(raiz: Node, caixa: AABB, dur: float) -> void:
 	# fumaça negra + faíscas roxas/âmbar nascendo na altura do corte e subindo 2–3 m (≤ 40 vivas)
 	emissores.append(_emissor(raiz, "fumaca", false, 0.35 * k, _n(16), 1.3))
 	emissores.append(_emissor(raiz, "faisca", true, 0.1 * k, _n(22), 1.1))
-	emissores[0].color_initial_ramp = _sorteio([Color(NEGRO, 0.7), Color(BORDA, 0.55)], [0.75, 0.25])
+	emissores[0].color_initial_ramp = _sorteio([Color(negro, 0.7), Color(borda, 0.55)], [0.75, 0.25])
 	emissores[0].color_ramp = _rampa(1.0, true)
 	emissores[0].scale_amount_curve = _curva(0.6, 1.5)
-	emissores[1].color_initial_ramp = _sorteio([ENERGIA, AMBAR], [0.88, 0.12])
+	emissores[1].color_initial_ramp = _sorteio([pal.get("energia", ENERGIA), pal.get("acento", AMBAR)], [0.88, 0.12])
 	emissores[1].color_ramp = _rampa(0.55)
 	for e in emissores:
 		e.one_shot = false
@@ -259,7 +266,7 @@ static func _cinzas(raiz: Node, caixa: AABB, dur: float) -> void:
 		tw.tween_interval(1.5)
 		tw.tween_callback(e.queue_free)
 	# sombra de cinzas no chão, some ~1 s depois do corpo
-	Efeitos.chao(raiz, base, "brilho", k * 0.6, dur + 1.0, Color(NEGRO, 0.6), false, 0.5, 0.0, 0.5)
+	Efeitos.chao(raiz, base, "brilho", k * 0.6, dur + 1.0, Color(negro, 0.6), false, 0.5, 0.0, 0.5)
 
 
 # ---------------------------------------------------------------- ajudantes
@@ -363,6 +370,21 @@ static func _base_para(dir: Vector3) -> Basis:
 	return Basis.looking_at(dir, cima)
 
 
+## Malha com esqueleto: a caixa da malha (pose de repouso) não bate com o corpo de verdade (os ossos escalam e
+## movem os vértices). Mede pelos ossos, com folga para a carne em volta. AABB vazia se não tiver esqueleto.
+static func _caixa_ossos(mi: MeshInstance3D) -> AABB:
+	if mi.skin == null:
+		return AABB()
+	var sk := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+	if sk == null or sk.get_bone_count() < 2:
+		return AABB()
+	var cx := AABB(sk.global_transform * sk.get_bone_global_pose(0).origin, Vector3.ZERO)
+	for i in sk.get_bone_count():
+		cx = cx.expand(sk.global_transform * sk.get_bone_global_pose(i).origin)
+	var folga := maxf(0.15, cx.size.y * 0.12)
+	return cx.grow(folga)
+
+
 static func _coletar(n: Node, malhas: Array[MeshInstance3D], extras: Array[Node]) -> void:
 	if n is MeshInstance3D:
 		malhas.append(n)
@@ -374,7 +396,7 @@ static func _coletar(n: Node, malhas: Array[MeshInstance3D], extras: Array[Node]
 
 ## Material de dissolução que imita `src` (StandardMaterial3D ou ShaderMaterial com "textura"/"albedo...").
 ## Em cache por textura+cor: inimigos iguais dividem o mesmo material (progresso/alturas são por instância).
-static func _dissolver_de(src: Material) -> ShaderMaterial:
+static func _dissolver_de(src: Material, pal: Dictionary = {}) -> ShaderMaterial:
 	var tex: Texture2D = null
 	var cor := Color.WHITE
 	var vc := false
@@ -402,7 +424,10 @@ static func _dissolver_de(src: Material) -> ShaderMaterial:
 			if v is Color:
 				cor = v
 				break
-	var k := "dis|%d|%s|%s|%s|%s|%.2f" % [tex.get_instance_id() if tex != null else 0, cor.to_html(), vc, uvs, uvo, corte]
+	var c_borda: Color = pal.get("energia", ENERGIA)
+	var c_miolo: Color = pal.get("nucleo", NUCLEO)
+	var c_queimado: Color = pal.get("queimado", NEGRO)
+	var k := "dis|%d|%s|%s|%s|%s|%.2f|%s" % [tex.get_instance_id() if tex != null else 0, cor.to_html(), vc, uvs, uvo, corte, c_borda.to_html()]
 	if not _cache.has(k):
 		var m := ShaderMaterial.new()
 		m.shader = SH_DISSOLVER
@@ -415,8 +440,8 @@ static func _dissolver_de(src: Material) -> ShaderMaterial:
 		m.set_shader_parameter("uv_desloc", uvo)
 		m.set_shader_parameter("corte_alfa", corte)
 		m.set_shader_parameter("ruido", ruido())
-		m.set_shader_parameter("cor_borda", ENERGIA)
-		m.set_shader_parameter("cor_miolo_borda", NUCLEO)
-		m.set_shader_parameter("cor_queimado", NEGRO)
+		m.set_shader_parameter("cor_borda", c_borda)
+		m.set_shader_parameter("cor_miolo_borda", c_miolo)
+		m.set_shader_parameter("cor_queimado", c_queimado)
 		_cache[k] = m
 	return _cache[k]

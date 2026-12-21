@@ -27,7 +27,12 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 | Impacto | instante `corpo.fracao_acerto()`; `Fx.faiscas`, `Fx.pausa_acerto`, `HabArma.visual` |
 | Habilidade | `hab_arma.usar` → `visual` (novo `tipo`) |
 | Morte do inimigo | `enemy._die` → `Combate.cadaver` (lugar da desintegração) |
-| Coop | sinal `fx_arma` (`comunicacao.gd`) |
+| Coop | sinal `fx_arma` (`comunicacao.gd`); colossos: `Rede.efeito` tipo "colosso" (`enemy._vfx_colosso`) |
+
+## Colossos — integração de VFX (`scripts/vfx_colossos.gd`)
+- Preparo: `enemy._telegraph` → `Combate.aviso_colosso(main, pos, raio, tempo, kind)` (Sentinela também na badalada). Impacto: `enemy._strike` → `_vfx_colosso("golpe", raio)`; `boss._rugido_eco` "rugido", `_toll` "badalo", badalada da Sentinela "badalada"; `_crack_shell` → `VfxColossos.concha`. Dano/tempos não mudaram.
+- Fase 2: `boss._enfurecer` e, no convidado, `boss.aplicar_rede` (fase 1→2) → `VfxColossos.fase(self)`.
+- Morte: `enemy._remove` (colosso) e `main._aplicar_inimigos` (convidado) → `VfxColossos.morte(visual, kind, main)` no lugar de `Combate.cadaver`. Drops/vitória iguais.
 
 ## Cetro de Brasa Negra (magia profana) — integração
 - Dados: `HabArma.PROFANO[0|1]` (acúmulo, alcance, vel, raio/dano, escala/raio do visual, desintegração). Lógica em `HabArma._orbe_profano` (anfitrião/solo): acúmulo → orbe anda por `process_frame` → 1º inimigo ou fim → `_area_profana`.
