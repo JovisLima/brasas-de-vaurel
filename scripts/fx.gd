@@ -10,7 +10,12 @@ const ARQUIVOS := {"acerto": 4, "agua": 1, "bruto": 3, "clique": 2, "colosso": 3
 	"lodo": 3, "madeira": 3, "metal": 1, "moedas": 1, "monstro": 5, "pano": 1, "passo_pedra": 6, "passo_terra": 6,
 	"pedra": 3, "portao_abre": 1, "portao_golpe": 1, "sino_gongo": 1, "sombra": 2,
 	"passo_neve": 6, "passo_areia": 5, "passo_folhas": 2, "passo_madeira": 3, "passo_cascalho": 1, "passo_lama": 1,
-	"passo_agua": 2, "impacto_carne": 5, "impacto_pesado": 4}
+	"passo_agua": 2, "impacto_carne": 5, "impacto_pesado": 4,
+	# magias das armas (mg_*): Especiais, Supremas e passivas; tocadas por HabArma.visual (ver HabArma.SONS)
+	"mg_corte_brasa": 1, "mg_explosao_brasa": 1, "mg_casco": 1, "mg_muralha": 1, "mg_afundar": 1, "mg_mare_lodo": 1,
+	"mg_fio_curador": 1, "mg_tear": 1, "mg_coragem": 1, "mg_dobre": 1, "mg_chuva": 1, "mg_fonte": 1,
+	"mg_profano_acumulo": 1, "mg_profano_orbe": 1, "mg_profano_explosao": 1, "mg_profano_morte": 1, "mg_chama_profana": 1,
+	"mg_chama": 1, "mg_gelo": 1, "mg_sal": 3, "mg_critico": 1, "mg_fio": 1, "mg_respingo": 3, "mg_badalada": 1, "mg_onda_sal": 1}
 ## Camadas: tocar um som também toca este outro junto (nome, volume relativo, afinação).
 const CAMADAS := {"impacto": ["acerto", 0.0, 1.0], "sino": ["sino_gongo", -4.0, 0.5], "bau": ["moedas", -8.0, 1.0], "construir": ["madeira", -4.0, 0.8]}
 const VOZES_3D := 10
@@ -370,7 +375,7 @@ var _textos_recentes: Array = []
 ## Texto que sobe e some (material coletado, brasa ganha).
 func float_text(pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.6)) -> void:
 	if Rede.host() and not Rede.convidados().is_empty():
-		Rede.texto_flutuante.rpc(pos, text, color)
+		Rede.a_todos(&"texto_flutuante", [pos, text, color])
 	var root := _scene()
 	if root == null or not root is Node3D:
 		return

@@ -103,7 +103,7 @@ func difundir(tipo: String, peer: int, args: Array) -> void:
 		args = [pos, "perigo" if perigo else "aqui"]
 	aplicar(tipo, peer, args)
 	if Rede.host():
-		Rede.sinal.rpc(tipo, peer, args)
+		Rede.a_todos(&"sinal", [tipo, peer, args])
 
 
 func aplicar(tipo: String, peer: int, args: Array) -> void:
