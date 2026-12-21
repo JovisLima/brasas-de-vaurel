@@ -250,14 +250,17 @@ const ARMA_TRIPO := {
 	"maca_fonte": [0.82, 0.11, 0.0],
 	"lanca_vigia": [1.80, 0.49, 0.0],
 	"lanca_vigia_brasa": [1.80, 0.49, 0.0],
+	"cetro_brasa_negra": [1.56, 0.37, 0.0],  # malha própria (tools/gerar_cetro.gd); couro em 0,27–0,475 m do arquivo
 }
 ## Cor do brilho das lendárias e raras do Tripo (faíscas e luz por cima do modelo, que já vem pintado).
 const BRILHO_TRIPO := {
 	"racha_nevoa": Color(0.55, 0.8, 1.0), "lanca_mare": Color(0.45, 0.8, 1.0),
 	"lamina_sino": Color(1.0, 0.55, 0.15), "tenaz_carapacu": Color(1.0, 0.6, 0.25), "malho_lodo": Color(1.0, 0.55, 0.15),
 	"fuso_cinza": Color(0.75, 0.55, 1.0), "badalo_arauto": Color(1.0, 0.85, 0.4), "maca_fonte": Color(0.45, 1.0, 0.8),
-	"lanca_vigia_brasa": Color(1.0, 0.6, 0.2),
+	"lanca_vigia_brasa": Color(1.0, 0.6, 0.2), "cetro_brasa_negra": Color(0.6, 0.3, 0.88),
 }
+## Armas sem modelo próprio ainda: usam o modelo do Tripo de outra, tingido. [id do modelo, tinta do albedo].
+const MODELO_EMPRESTADO := {}
 
 
 ## Monta a arma `id` dentro de `p` (uma empunhadura de `punho()`).
@@ -268,10 +271,12 @@ static func arma(p: Node3D, id: String) -> void:
 		return
 	var raridade: String = Game.WEAPONS[id].get("raridade", "comum") if Game.WEAPONS.has(id) else "comum"
 	var cor_r: Color = COR_RARIDADE[raridade]
-	if ARMA_TRIPO.has(id) and ResourceLoader.exists(Tripo.RAIZ + "tripo/arm_%s.glb" % id):
-		var t: Array = ARMA_TRIPO[id]
+	var emp: Array = MODELO_EMPRESTADO.get(id, [id, Color.WHITE])
+	var mod := String(emp[0])
+	if ARMA_TRIPO.has(mod) and ResourceLoader.exists(Tripo.RAIZ + "tripo/arm_%s.glb" % mod):
+		var t: Array = ARMA_TRIPO[mod]
 		var comp: float = t[0]
-		var m := Tripo.objeto(p, "arm_" + id, Vector3(0, comp, 0), float(t[2]))
+		var m := Tripo.objeto(p, "arm_" + mod, Vector3(0, comp, 0), float(t[2]))
 		m.position.y -= float(t[1])
 		# na mão, a arma fica quase sempre de lado para a luz e escurecia: um pouco da própria cor acesa
 		# deixa a pintura legível de cima, sem brilhar
@@ -282,6 +287,9 @@ static func arma(p: Node3D, id: String) -> void:
 				mat.emission = Color.WHITE
 				mat.emission_texture = mat.albedo_texture
 				mat.emission_energy_multiplier = 0.05
+				if mod != id:
+					mat.albedo_color = emp[1]
+					mat.emission = emp[1]
 		if BRILHO_TRIPO.has(id):
 			var cor: Color = BRILHO_TRIPO[id]
 			# a cabeça da arma fica no último quarto do comprimento

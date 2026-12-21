@@ -1120,6 +1120,9 @@ func _attack(forte: bool = false, so_dano: bool = false) -> void:
 			elif weapon_id == "machado_pedra" and randf() < 0.12:
 				t.stun(0.4)
 				HabArma.visual(main, ["tonto", t.global_position, 1.0, Color(0.8, 0.8, 0.85), 0.6], true)
+			elif weapon_id == "cetro_brasa_negra":
+				t.burn(2.0)
+				HabArma.visual(main, ["chama_profana", t.global_position, 1.0, Game.WEAPONS[weapon_id]["cor"], 2.0], true)
 			elif weapon_id == "lanca_sal":
 				t.lentidao(1.5, 0.7)
 				HabArma.visual(main, ["sal", t.global_position, 1.0, Color(0.95, 0.8, 0.88), 0.0], true)
@@ -1221,7 +1224,6 @@ func _habilidade_depois(acertos: Array, dmg: float) -> void:
 		"badalo_arauto":
 			hit_count += 1
 			if hit_count % 5 == 0:
-				Fx.play("sino", 0.0, 0.05)
 				HabArma.visual(main, ["badalada", global_position, 4.5, Color(1.0, 0.78, 0.3), 0.0], true)
 				for e in get_tree().get_nodes_in_group("enemies"):
 					if Util.flat_dist(e.global_position, global_position) - float(e.hit_radius) < 4.5:
@@ -1379,11 +1381,30 @@ func usar_arma(forte: bool) -> void:
 	if not forte and arma_cd > 0.0:
 		main.hud.toast("%s: pronta em %d s." % [w["especial"]["nome"], int(ceil(arma_cd))])
 		return
-	_anim_golpe(false, true)
+	if weapon_id == HabArma.CETRO:
+		_anim_conjurar(forte, float(HabArma.PROFANO[1 if forte else 0]["acumulo"]))
+	else:
+		_anim_golpe(false, true)
 	if Rede.cliente():
 		Rede.acao.rpc_id(1, "arma_hab", [forte, facing])
 		return
 	HabArma.usar(self, forte)
+
+
+## Cetro de Brasa Negra: gesto de conjurar do corpo ("conjurar"/"conjurar_forte", Corpo.CONJURAR) com o pico da
+## estocada no fim do acúmulo, quando o orbe sai (HabArma._orbe_profano). Sem corpo, o "attack" da Kenney no fim.
+## Roda em quem controla o jogador; a animação chega aos outros pela rede (anim_atual: "golpe:conjurar:<n>").
+func _anim_conjurar(forte: bool, acumulo: float) -> void:
+	var nome := "conjurar_forte" if forte else "conjurar"
+	var antes: float = corpo.tempo_pico(nome) if corpo != null else 0.13
+	if acumulo > antes:
+		await get_tree().create_timer(acumulo - antes, false).timeout
+	if dead or not is_inside_tree() or weapon_id != HabArma.CETRO:
+		return
+	if corpo == null:
+		_anim_golpe(false, true)
+	else:
+		corpo.golpear(false, true, nome)
 
 
 func skill_ready() -> bool:

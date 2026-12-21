@@ -6,8 +6,13 @@
 ## - Eco-de-Pedra: gigante da Garganta dos Ecos. Arremessa pedregulhos (círculo no chão antes de cair)
 ##   e carrega o Rugido-Eco; um golpe pelas costas durante a carga o deixa atordoado e exposto (dano em dobro).
 ##   Se ninguém interromper, a onda fere e atrasa todo mundo em volta.
-## - O Silêncio: apaga as luzes e o som; só pode ser ferido depois de tocar o sino reforjado 4 vezes (E).
-## Todos têm duas fases: com metade da vida eles se enfurecem (mais rápidos e fortes) e a defesa
+## - O Silêncio (chefe final, noite 20): apaga as luzes e o som e luta em três atos.
+##   Ato 1, o Véu: só pode ser ferido depois de tocar o sino reforjado 4 vezes (E); a Onda Muda
+##   (círculo no chão) fere quem fica perto. Ato 2 (2/3 da vida), os Sinos Mudos: três sinos negros
+##   brotam em volta dele; enquanto houver um de pé ele leva só 20% do dano e se refaz devagar, e
+##   lágrimas de sombra caem sobre o grupo. Ato 3 (1/3 da vida), a Última Badalada: enfurece, o véu
+##   volta (mais 2 toques do sino) e ele chama Enfumados. Mais vida no coop (+35% por jogador a mais).
+## Os outros têm duas fases: com metade da vida eles se enfurecem (mais rápidos e fortes) e a defesa
 ## própria de cada um volta em parte. E todos têm um ponto fraco brilhando nas costas: golpes por trás
 ## dão +50% de dano, então vale cercar o colosso em vez de bater só de frente.
 extends "res://scripts/enemy.gd"
@@ -61,10 +66,29 @@ var fase := 1
 var ponto_fraco: MeshInstance3D
 const MULT_PONTO_FRACO := 1.5
 const FASE2_VIDA := 0.5
+## O Silêncio: vida em que começam os atos 2 e 3, e o que acontece neles.
+const SILENCIO_ATO2 := 0.66
+const SILENCIO_ATO3 := 0.33
+const ONDA_RAIO := 11.0
+const ONDA_DANO := 34.0
+const LAGRIMA_DANO := 24.0
+const SINO_MUDO_REDUZ := 0.2
+const SINO_MUDO_CURA := 0.004  # fração da vida por segundo enquanto houver Sino Mudo de pé
+const SILENCIO_COOP := 0.35  # vida a mais por jogador além do primeiro
+const ATOS := {1: "Ato 1: o Véu", 2: "Ato 2: os Sinos Mudos", 3: "Ato 3: a Última Badalada"}
+var onda_cd := 8.0
+var lagrima_cd := 5.0
+var chamar_cd := 6.0
+var _onda_avisada := false
 
 
 func boss_name() -> String:
 	return NAMES[kind]
+
+
+## Enfurecido: fase 2 dos colossos comuns, ato 3 do Silêncio.
+func enfurecido() -> bool:
+	return fase == (3 if kind == "silencio" else 2)
 
 
 func _ready() -> void:
@@ -222,6 +246,8 @@ func _exit_tree() -> void:
 		marco.queue_free()
 	if is_instance_valid(_anel_eco):
 		_anel_eco.queue_free()
+	if kind == "silencio":
+		_soltar_sinos_mudos()
 
 
 ## Chegou na beira do mar: conjura uma ponte de magia até a outra terra; do outro lado, ela some.
@@ -322,6 +348,8 @@ func _physics_process(delta: float) -> void:
 			_eco_process(delta)
 		"sentinela":
 			_sentinela_process(delta)
+		"silencio":
+			_silencio_process(delta)
 
 
 func burn(seconds: float) -> void:
@@ -339,7 +367,7 @@ func _tripo() -> bool:
 ## Concha rachada e fase 2 no modelo do Tripo (anfitrião e convidados, ver aplicar_rede).
 func _visual_estado() -> void:
 	if _tripo():
-		modelo.estado(1.0 if fase == 2 else 0.0, 1.0 if kind == "carapacu" and shell_hp <= 0.0 else 0.0)
+		modelo.estado(1.0 if enfurecido() else 0.0, 1.0 if kind == "carapacu" and shell_hp <= 0.0 else 0.0)
 
 
 ## Convidado no coop: fase e concha vêm do anfitrião em boss_info().
@@ -347,12 +375,18 @@ func aplicar_rede(info: Dictionary) -> void:
 	var f := int(info.get("fase", fase))
 	var concha := bool(info.get("concha", shell_hp > 0.0))
 	var rachou := kind == "carapacu" and shell_hp > 0.0 and not concha
-	if f == 2 and fase == 1:
-		visual.scale = Vector3.ONE * 1.1
+	var enf_antes := enfurecido()
+	var f_antes := fase
 	fase = f
+	if enfurecido() and not enf_antes:
+		visual.scale = Vector3.ONE * 1.1
+		# troca de fase no convidado: o mesmo rugido visual do anfitrião (_enfurecer)
+		VfxColossos.fase(self)
+	if kind == "silencio" and f > f_antes:
+		_efeito_ato()
 	shell_hp = shell_max if concha else 0.0
 	if rachou:
-		Fx.burst(global_position + Vector3(0, 4.0, 0), Color(0.5, 0.46, 0.4), 30, 6.0, 0.35, 1.0)
+		VfxColossos.concha(main, global_position, kind)
 	_visual_estado()
 
 
@@ -419,8 +453,19 @@ func take_hit(amount: float, from: Node3D) -> void:
 			if shield > 0:
 				_warn("Toque o sino reforjado (E no Sino-Brasa) para romper o Silêncio!")
 				return
+			if _anchors_alive() > 0:
+				amount *= SINO_MUDO_REDUZ
+				_warn("Os Sinos Mudos protegem o Silêncio: quebre os sinos negros em volta dele!")
 	super.take_hit(amount, from)
-	if fase == 1 and health > 0.0 and health <= max_health * FASE2_VIDA:
+	if kind == "silencio":
+		if health <= 0.0:
+			_soltar_sinos_mudos()
+		else:
+			if fase == 1 and health <= max_health * SILENCIO_ATO2:
+				_ato_dois()
+			if fase == 2 and health <= max_health * SILENCIO_ATO3:
+				_enfurecer()
+	elif fase == 1 and health > 0.0 and health <= max_health * FASE2_VIDA:
 		_enfurecer()
 	if kind == "mae_lodo" and health > 0.0:
 		var threshold := max_health * (0.75 - 0.25 * splits_done)
@@ -434,13 +479,14 @@ func take_hit(amount: float, from: Node3D) -> void:
 
 ## Fase 2: o colosso se enfurece e a defesa de cada um volta em parte.
 func _enfurecer() -> void:
-	fase = 2
+	fase = 3 if kind == "silencio" else 2
 	speed *= 1.25
 	damage *= 1.2
 	attack_interval *= 0.8
 	Fx.play("estrondo")
 	Fx.shake(0.6)
-	Util.ring(main, global_position, Color(1.0, 0.3, 0.15), 10.0)
+	# onda de choque, coluna e explosão na cor do colosso + aura leve da fase 2 (o convidado: aplicar_rede)
+	VfxColossos.fase(self)
 	visual.scale = Vector3.ONE * 1.1
 	_visual_estado()
 	var texto := "%s se enfureceu!" % boss_name()
@@ -462,14 +508,18 @@ func _enfurecer() -> void:
 			texto += " Os pedregulhos caem mais rápido e o rugido vem mais vezes."
 		"silencio":
 			shield = 2
-			texto += " O Silêncio voltou: toque o sino reforjado mais 2 vezes."
+			chamar_cd = 2.0
+			_efeito_ato()
+			texto = "%s\nO Silêncio se enfureceu e o véu voltou: toque o sino reforjado mais 2 vezes.\nEle chama os Enfumados para perto." % ATOS[3]
+			_anunciar(texto)
+			return
 	# aviso para todos, mesmo quando o golpe veio de um convidado
 	var desvio: Callable = main.hud.desvio
 	main.hud.desvio = Callable()
 	main.hud.toast(texto)
 	main.hud.desvio = desvio
 	if Rede.host():
-		Rede.aviso.rpc(texto, false, 0.0)
+		Rede.a_todos(&"aviso", [texto, false, 0.0])
 
 
 func _warn(text: String) -> void:
@@ -482,7 +532,7 @@ func _warn(text: String) -> void:
 func _crack_shell() -> void:
 	Fx.play("estrondo")
 	Fx.shake(0.5)
-	Fx.burst(global_position + Vector3(0, 4.0, 0), Color(0.5, 0.46, 0.4), 30, 6.0, 0.35, 1.0)
+	VfxColossos.concha(main, global_position, kind)
 	if is_instance_valid(shell):
 		shell.queue_free()
 	_visual_estado()
@@ -498,21 +548,25 @@ func _split() -> void:
 		main._make_enemy("lodinho", global_position + Vector3(cos(a) * 3.0, 0.3, sin(a) * 3.0))
 
 
-func _spawn_anchors() -> void:
+func _spawn_anchors(tipo: String = "") -> void:
 	var base_angle := randf() * TAU
 	for i in 3:
 		var a := base_angle + TAU * i / 3.0
 		# os fios ficam presos em volta do ninho de onde ele subiu
 		var centro := global_position
 		var r := 12.0 if not has_meta("arena") else 9.0
+		if tipo == "mudo":
+			r = 13.0
 		var anchor = AnchorScript.new()
+		anchor.tipo = tipo
 		main.add_child(anchor)
 		var ap := centro + Vector3(cos(a) * r, 0, sin(a) * r)
 		if not has_meta("arena"):
 			ap.y = main.altura(ap)
 		anchor.global_position = ap
 		anchors.append(anchor)
-		var line := Util.mesh(main, Util.cyl(0.06, 0.06, 1.0, 6), Color(0.85, 0.85, 0.9), Vector3.ZERO, 1.5)
+		var cor_fio := Color(0.6, 0.45, 0.95) if tipo == "mudo" else Color(0.85, 0.85, 0.9)
+		var line := Util.mesh(main, Util.cyl(0.06, 0.06, 1.0, 6), cor_fio, Vector3.ZERO, 1.5)
 		threads.append(line)
 
 
@@ -597,7 +651,8 @@ func _sentinela_process(delta: float) -> void:
 	toll_cd -= delta
 	if toll_cd <= 0.0 and _alguem_perto(BADALADA_RAIO + 4.0):
 		toll_cd = 10.0 if fase == 1 else 6.5
-		Util.ring(main, global_position, Color(1.0, 0.8, 0.4), BADALADA_RAIO)
+		# círculo de preparo na cor da Sentinela, fechando até a badalada (também nos convidados)
+		Combate.aviso_colosso(main, global_position, BADALADA_RAIO, 1.3, kind)
 		Fx.play_em("sino", global_position, 0.0, 0.05, 0.7)
 		_especial("badalar", 1.3 / 0.72)  # os punhos batem no chão aos 72% da animação
 		_avisar_todos("A Sentinela ergue o badalo: saia do círculo!")
@@ -607,7 +662,7 @@ func _sentinela_process(delta: float) -> void:
 				return
 			Fx.play_em("estrondo", centro, 4.0)
 			Fx.shake(0.5)
-			Util.ring(main, centro, Color(1.0, 0.6, 0.25), BADALADA_RAIO)
+			_vfx_colosso("badalada", BADALADA_RAIO, centro)
 			for p in get_tree().get_nodes_in_group("players"):
 				if not p.dead and Util.flat_dist(p.global_position, centro) < BADALADA_RAIO:
 					p.take_damage(26.0 * (1.25 if fase == 2 else 1.0), self))
@@ -647,9 +702,8 @@ func _especial(nome: String, duracao: float = 0.0) -> bool:
 func _rugido_eco() -> void:
 	Fx.play_em("estrondo", global_position, 4.0)
 	Fx.shake(0.6)
-	Util.ring(main, global_position, Color(0.95, 0.6, 0.3), ECO_RAIO)
-	if main.impactos != null and Rede.host():
-		Rede.efeito.rpc("anel", global_position, [ECO_RAIO])
+	# onda de som, poeira e rachadura (vfx_colossos.gd); o convidado recebe pelo Rede.efeito ("colosso")
+	_vfx_colosso("rugido", ECO_RAIO)
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.dead and Util.flat_dist(p.global_position, global_position) < ECO_RAIO:
 			p.take_damage(ECO_DANO * (1.25 if fase == 2 else 1.0), self)
@@ -673,14 +727,14 @@ func _avisar_todos(texto: String) -> void:
 	main.hud.toast(texto)
 	main.hud.desvio = desvio
 	if Rede.host():
-		Rede.aviso.rpc(texto, false, 0.0)
+		Rede.a_todos(&"aviso", [texto, false, 0.0])
 
 
 ## Arauto: o sino desafinado inverte os controles de quem está perto.
 func _toll() -> void:
 	_especial("badalar")
 	Fx.play("sino", 4.0, 0.3)
-	Util.ring(main, global_position, Color(0.7, 0.4, 0.2), 20.0)
+	_vfx_colosso("badalo", 20.0)
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.dead and Util.flat_dist(p.global_position, global_position) < 25.0:
 			p.confused_left = 3.0
@@ -728,9 +782,14 @@ func boss_status() -> String:
 			elif exposto_left > 0.0:
 				extra = "  ·  exposto"
 		"silencio":
+			extra = "  ·  " + String(ATOS.get(fase, ""))
 			if shield > 0:
-				extra = "  ·  faltam %d toques do sino" % shield
-	if fase == 2:
+				extra += "  ·  faltam %d toques do sino" % shield
+			var mudos := _anchors_alive()
+			if mudos > 0:
+				extra += "  ·  %d Sinos Mudos" % mudos
+			return "%s  %d / %d%s" % [boss_name(), int(health), int(max_health), extra]
+	if enfurecido():
 		extra += "  ·  enfurecido"
 	return "%s  %d / %d%s" % [boss_name(), int(health), int(max_health), extra]
 
@@ -739,4 +798,84 @@ func boss_status() -> String:
 func boss_info() -> Dictionary:
 	var st := boss_status()
 	var cab := "%s  %d / %d" % [boss_name(), int(health), int(max_health)]
-	return {"nome": boss_name(), "kind": kind, "vida": health, "max": max_health, "fase": fase, "concha": shell_hp > 0.0, "extra": st.substr(cab.length())}
+	return {"nome": boss_name(), "kind": kind, "vida": health, "max": max_health, "fase": fase, "fases": 3 if kind == "silencio" else 2, "concha": shell_hp > 0.0, "extra": st.substr(cab.length())}
+
+
+# ---------------------------------------------------------------- O Silêncio (chefe final)
+
+## Onda Muda, lágrimas de sombra, Sinos Mudos e Enfumados chamados. Só no anfitrião (ou solo):
+## os convidados recebem os círculos e as quedas por impactos.gd e o ato por boss_info().
+func _silencio_process(delta: float) -> void:
+	if Rede.cliente():
+		return
+	if not anchors.is_empty():
+		_update_threads()
+	if _anchors_alive() > 0:
+		health = minf(max_health, health + max_health * SINO_MUDO_CURA * delta)
+	if stun_left > 0.0 or main.impactos == null:
+		return
+	var forte := 1.25 if enfurecido() else 1.0
+	onda_cd -= delta
+	if onda_cd <= 0.0 and _alguem_perto(ONDA_RAIO + 6.0):
+		onda_cd = 12.0 if fase < 3 else 8.0
+		_especial("badalar")
+		main.impactos.cair(global_position, ONDA_RAIO, 2.2, "onda", ONDA_DANO * forte, 0.0, self)
+		if not _onda_avisada:
+			_onda_avisada = true
+			_avisar_todos("O Silêncio puxa o som do mundo: saia do círculo antes da Onda Muda!")
+	if fase >= 2:
+		lagrima_cd -= delta
+		if lagrima_cd <= 0.0:
+			lagrima_cd = 7.0 if fase == 2 else 4.5
+			for p in get_tree().get_nodes_in_group("players"):
+				if p.dead or Util.flat_dist(p.global_position, global_position) > 35.0:
+					continue
+				main.impactos.cair(p.global_position + p.velocity * 0.5, 2.6, 1.6, "sombra", LAGRIMA_DANO * forte, 40.0, self)
+	if fase == 3:
+		chamar_cd -= delta
+		if chamar_cd <= 0.0:
+			chamar_cd = 12.0
+			_especial("invocar")
+			for i in 2:
+				var a := randf() * TAU
+				var pos := global_position + Vector3(cos(a), 0, sin(a)) * 7.0
+				if not has_meta("arena"):
+					pos.y = main.altura(pos) + 0.3
+				main._make_enemy("enfumado", pos)
+
+
+## Ato 2: os Sinos Mudos brotam em volta do Silêncio.
+func _ato_dois() -> void:
+	fase = 2
+	lagrima_cd = 2.5
+	_efeito_ato()
+	if not Rede.cliente():
+		_spawn_anchors("mudo")
+	_anunciar("%s\nTrês sinos negros calam o Sino-Brasa. Enquanto houver um de pé, o Silêncio quase não sente dor e se refaz.\nQuebre os Sinos Mudos!" % ATOS[2])
+
+
+## Estrondo, badalada e anel lilás quando muda o ato (anfitrião e convidados).
+func _efeito_ato() -> void:
+	Fx.play_em("estrondo", global_position, 4.0)
+	Fx.play("sino", -4.0, 0.0)
+	Fx.shake(0.7)
+	Util.ring(main, global_position, Color(0.6, 0.45, 0.95), 16.0)
+	Fx.burst(global_position + Vector3(0, 3.0, 0), Color(0.35, 0.25, 0.55), 40, 8.0, 0.3, 1.2)
+
+
+## Aviso grande no meio da tela para todos.
+func _anunciar(texto: String) -> void:
+	main.hud.show_message(texto, 6.0)
+	if Rede.host():
+		Rede.a_todos(&"aviso", [texto, true, 6.0])
+
+
+func _soltar_sinos_mudos() -> void:
+	for a in anchors:
+		if is_instance_valid(a):
+			a.queue_free()
+	for t in threads:
+		if is_instance_valid(t):
+			t.queue_free()
+	anchors.clear()
+	threads.clear()

@@ -121,10 +121,10 @@ const NINHO_DIST := 470.0
 const CAMADA_CORRIMAO := 16
 const NINHO_RAIO := 26.0
 const NINHOS := [
-	{"nome": "Garganta dos Ecos", "de": 0, "giro": 25.0, "bioma": "canion", "recursos": {"pedra": 14, "madeira": 8, "sal": 2}, "guardas": ["bruto", "cuspidor", "enfumado", "enfumado"], "loot": {"pedra": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
-	{"nome": "Campo de Cinzas", "de": 1, "giro": 25.0, "bioma": "cinzas", "clima": "calor", "recursos": {"pedra": 8, "madeira": 6, "sal": 4}, "guardas": ["bruto", "bruto", "rastejante", "rastejante"], "loot": {"brasa": Vector2i(8, 14), "sal": Vector2i(2, 4)}},
-	{"nome": "Geleira do Vento", "de": 2, "giro": 25.0, "bioma": "gelo", "clima": "frio", "recursos": {"pedra": 10, "madeira": 8, "sal": 4}, "guardas": ["cuspidor", "cuspidor", "rastejante", "enfumado"], "loot": {"sal": Vector2i(4, 8), "brasa": Vector2i(4, 8)}},
-	{"nome": "Charco do Lodo", "de": 3, "giro": 25.0, "bioma": "charco", "recursos": {"madeira": 12, "sal": 6, "pedra": 4}, "guardas": ["bruto", "cuspidor", "cuspidor", "enfumado"], "loot": {"madeira": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
+	{"nome": "Garganta dos Ecos", "de": 0, "giro": 25.0, "bioma": "canion", "recursos": {"pedra": 14, "madeira": 8, "sal": 2}, "guardas": ["bruto_pedra", "cuspidor", "ferrao_sal", "enfumado"], "loot": {"pedra": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
+	{"nome": "Campo de Cinzas", "de": 1, "giro": 25.0, "bioma": "cinzas", "clima": "calor", "recursos": {"pedra": 8, "madeira": 6, "sal": 4}, "guardas": ["escorinha", "escorinha", "rastejante", "rastejante"], "loot": {"brasa": Vector2i(8, 14), "sal": Vector2i(2, 4)}},
+	{"nome": "Geleira do Vento", "de": 2, "giro": 25.0, "bioma": "gelo", "clima": "frio", "recursos": {"pedra": 10, "madeira": 8, "sal": 4}, "guardas": ["cuspidor_geada", "cuspidor_geada", "rastejante_geada", "rastejante_geada"], "loot": {"sal": Vector2i(4, 8), "brasa": Vector2i(4, 8)}},
+	{"nome": "Charco do Lodo", "de": 3, "giro": 25.0, "bioma": "charco", "recursos": {"madeira": 12, "sal": 6, "pedra": 4}, "guardas": ["bruto", "sapinho", "sapinho", "lodinho"], "loot": {"madeira": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
 ]
 
 ## Terras separadas pelo mar, no máximo dois biomas cada (índices em `regioes`: 0–3 as áreas de
@@ -139,10 +139,10 @@ const TERRAS := [
 
 ## Regiões de fora, ligadas à vila por trilhas de terra. Cada uma tem recursos, um baú e um acampamento.
 const AREAS := [
-	{"nome": "Bosque Alto", "angulo": 45.0, "bioma": "bosque", "recursos": {"madeira": 22, "pedra": 3}, "guardas": ["rastejante", "rastejante"], "loot": {"madeira": Vector2i(8, 14), "brasa": Vector2i(1, 3)}},
-	{"nome": "Pedreira Rachada", "angulo": 135.0, "bioma": "pedreira", "recursos": {"pedra": 16, "madeira": 3}, "guardas": ["enfumado", "enfumado", "bruto"], "loot": {"pedra": Vector2i(8, 14), "brasa": Vector2i(2, 4)}},
-	{"nome": "Salinas", "angulo": 225.0, "bioma": "salinas", "recursos": {"sal": 10, "pedra": 4}, "guardas": ["enfumado", "enfumado", "cuspidor", "cuspidor"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
-	{"nome": "Ruína do Sino Velho", "angulo": 315.0, "bioma": "campina", "recursos": {"madeira": 5, "pedra": 5, "sal": 3}, "guardas": ["bruto", "rastejante", "rastejante", "cuspidor"], "loot": {"brasa": Vector2i(6, 12), "sal": Vector2i(1, 4)}},
+	{"nome": "Bosque Alto", "angulo": 45.0, "bioma": "bosque", "recursos": {"madeira": 22, "pedra": 3}, "guardas": ["besourinho", "besourinho"], "loot": {"madeira": Vector2i(8, 14), "brasa": Vector2i(1, 3)}},
+	{"nome": "Pedreira Rachada", "angulo": 135.0, "bioma": "pedreira", "recursos": {"pedra": 16, "madeira": 3}, "guardas": ["enfumado", "enfumado", "bruto_pedra"], "loot": {"pedra": Vector2i(8, 14), "brasa": Vector2i(2, 4)}},
+	{"nome": "Salinas", "angulo": 225.0, "bioma": "salinas", "recursos": {"sal": 10, "pedra": 4}, "guardas": ["ferrao_sal", "enfumado", "ferrao_sal", "cuspidor"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
+	{"nome": "Ruína do Sino Velho", "angulo": 315.0, "bioma": "campina", "recursos": {"madeira": 5, "pedra": 5, "sal": 3}, "guardas": ["armadura_oca", "rastejante", "rastejante", "cuspidor"], "loot": {"brasa": Vector2i(6, 12), "sal": Vector2i(1, 4)}},
 ]
 
 ## Frio e calor: quem fica na Geleira do Vento ou no Campo de Cinzas sem o traje certo perde vida.
@@ -657,12 +657,14 @@ func _ready() -> void:
 	teste_dev.main = self
 	add_child(teste_dev)
 	Qualidade.aplicar(self)
+	Game.diagnostico.estado_do_jogo = _estado_para_relatorio
+	Game.diagnostico.avisar = _aviso_do_relatorio
 	if Rede.cliente():
 		_entrar_como_convidado()
 	elif Rede.host():
 		# o anfitrião reiniciou: os convidados montam o mundo novo
-		for id in Rede.convidados():
-			Rede.bem_vindo.rpc_id(id, semente)
+		for id in Rede.conectados():
+			Rede.mandar_semente(id, semente)
 	if Rede.cliente():
 		pass
 	elif Game.skip_title:
@@ -2294,7 +2296,10 @@ func _start_night() -> void:
 	_montar_levas()
 	if chefe_da_noite(day) != "":
 		_spawn_boss(chefe_da_noite(day))
-		hud.show_message("Noite %d\n%s emergiu da névoa em %s, a %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa." % [day, colossus.boss_name(), NINHOS[ninho_atual]["nome"], rumo(Vector3.ZERO, colossus.global_position)], 6.0)
+		if colossus.kind == "silencio":
+			hud.show_message(texto_chegada_silencio(), 9.0)
+		else:
+			hud.show_message("Noite %d\n%s emergiu da névoa em %s, a %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa." % [day, colossus.boss_name(), NINHOS[ninho_atual]["nome"], rumo(Vector3.ZERO, colossus.global_position)], 6.0)
 	elif evento != "":
 		hud.show_message("Noite %d\n%s" % [day, texto_evento()], 6.0)
 	else:
@@ -2523,10 +2528,22 @@ func _spawn_boss(kind: String, ninho: int = -1) -> void:
 		# já perdeu uma vez na Arena: sobe mais fraco
 		e.max_health *= exploracao.ENFRAQUECIDO
 		e.health = e.max_health
+	if kind == "silencio":
+		# chefe final: mais vida para cada jogador a mais no coop
+		var n := get_tree().get_nodes_in_group("players").size()
+		e.max_health *= 1.0 + e.SILENCIO_COOP * float(maxi(0, n - 1))
+		e.health = e.max_health
 	colossus = e
 	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
 	if kind == "silencio":
 		_silence(true)
+
+
+## Aviso da Noite Final, quando o Silêncio sobe da névoa (anfitrião e convidados).
+func texto_chegada_silencio() -> String:
+	var onde: String = NINHOS[ninho_atual]["nome"] if ninho_atual >= 0 else "um ninho"
+	var sino := "Toque o sino reforjado (E no Sino-Brasa) para romper o véu dele." if Game.fragments >= 4 else "Sem os 4 fragmentos o sino não está reforjado: defendam-se como puderem."
+	return "Noite %d · A Noite Final\nO Silêncio subiu da névoa em %s, a %s. A noite só acaba quando ele cair.\n%s" % [day, onde, rumo(Vector3.ZERO, colossus.global_position), sino]
 
 
 ## O Silêncio apaga as luzes e abafa o som enquanto vive.
@@ -2571,6 +2588,7 @@ func _on_enemy_died(e) -> void:
 	mascotes.colosso_caiu(String(e.kind), rng)
 	if e.kind == "silencio":
 		_silence(false)
+		_queda_do_silencio(e.global_position)
 		state = "won"
 		var nv0 := Save.nivel_renome()
 		guiada.terminar()
@@ -2614,6 +2632,18 @@ func _on_enemy_died(e) -> void:
 	var titulo_queda := ("%s caiu! Fragmento do Sino %d/4." % [e.boss_name(), Game.fragments]) if com_fragmento else ("%s caiu! Ele não guardava fragmento, mas deixou a pedra dele." % e.boss_name())
 	hud.show_message("%s\n%s%s%s" % [titulo_queda, reward[1], drop, ("\n" + material.strip_edges()) if material != "" else ""], 7.0)
 	votacao.abrir.call_deferred()
+
+
+## O Silêncio se desfaz: estouro de sombra e anéis de luz voltando sobre a vila.
+## (anfitrião e solo; o convidado vê a cena final pela mudança de estado.)
+func _queda_do_silencio(pos: Vector3) -> void:
+	Fx.shake(1.2)
+	Fx.burst(pos + Vector3(0, 3.0, 0), Color(0.3, 0.22, 0.5), 60, 10.0, 0.35, 1.6)
+	Fx.burst(pos + Vector3(0, 3.0, 0), Color(1.0, 0.75, 0.35), 40, 12.0, 0.2, 1.2)
+	for i in 3:
+		Util.ring(self, pos, Color(1.0, 0.8, 0.4), 8.0 + 8.0 * i)
+	if impactos != null:
+		impactos.efeito("anel", pos, [24.0])
 
 
 ## O colosso de um elemento deixa o material do traje: 2 por jogador na partida. Devolve o aviso.
@@ -2733,7 +2763,7 @@ func receber_bencao(id: String) -> void:
 	hud.show_message(texto, 5.0)
 	hud.desvio = d
 	if Rede.host():
-		Rede.aviso.rpc(texto, true, 5.0)
+		Rede.a_todos(&"aviso", [texto, true, 5.0])
 		# fecha o menu de votação de quem ainda não votou
 		for peer in remotos:
 			if menus_remotos.has(peer):
@@ -4105,6 +4135,7 @@ func _open_pause() -> void:
 		_opt("Continuar", true, Callable()),
 		_opt("Bestiário (%d/%d)  ·  L" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_pause)),
 		_opt("Opções", true, _open_options.bind(_open_pause)),
+		_opt("Gráficos (qualidade %s)" % Qualidade.nome(), true, _open_graficos.bind(_open_pause)),
 	]
 	if not Rede.cliente():
 		options.append(_opt("Reiniciar a partida", true, _restart))
@@ -4123,6 +4154,25 @@ func _open_pause() -> void:
 	menu.open("Pausa", texto, options)
 
 
+## Uma linha com o estado da partida para o relatório de erros (scripts/diagnostico.gd).
+func _estado_para_relatorio() -> String:
+	if not is_inside_tree():
+		return "(saindo do jogo)"
+	var papel := "solo" if Rede.solo() else ("anfitrião" if Rede.host() else "convidado")
+	var t := "Tela: %s · dia %d · %s · %s" % [state, day, "noite" if is_night else "dia", papel]
+	if not Rede.solo():
+		t += " (%d jogadores)" % (Rede.convidados().size() + 1)
+	if player != null and is_instance_valid(player) and player.is_inside_tree():
+		var p: Vector3 = player.global_position
+		t += "\nJogador em (%.0f, %.0f, %.0f), vida %.0f/%.0f" % [p.x, p.y, p.z, float(player.health), float(player.max_health)]
+	return t
+
+
+func _aviso_do_relatorio(t: String) -> void:
+	if hud != null and is_instance_valid(hud):
+		hud.toast(t)
+
+
 func _to_title() -> void:
 	if not Rede.solo():
 		Rede.sair()
@@ -4131,27 +4181,73 @@ func _to_title() -> void:
 	get_tree().reload_current_scene()
 
 
+## Ordem dos botões em cada tela de opções (para devolver o foco ao botão que acabou de ser usado).
+const OPCOES_GERAIS := ["idioma", "volume", "musica", "graficos", "tremor", "numeros", "cenas", "placas_sempre", "texto", "tudo_liberado"]
+const OPCOES_GRAFICOS := ["qualidade", "tela_cheia", "vsync", "fps_max", "mostrar_fps", "visual", "pos", "brilho", "brilho_noite"]
+
+
 func _open_options(back: Callable) -> void:
 	var s: Dictionary = Game.settings
+	var idioma := String(s.get("idioma", "pt"))
 	var options: Array = [
+		_opt("Idioma / Language: %s" % Game.IdiomaScript.NOMES.get(idioma, idioma), true, _change_setting.bind("idioma", back)),
 		_opt("Volume: %d%%" % int(s["volume"]), true, _change_setting.bind("volume", back)),
 		_opt("Música: %d%%" % int(s.get("musica", 80)), true, _change_setting.bind("musica", back)),
-		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
+		_opt("Gráficos (qualidade %s, FPS, brilho)  →" % Qualidade.nome(), true, _open_graficos.bind(back)),
 		_opt("Tremor de câmera: %s" % ("sim" if s["tremor"] else "não"), true, _change_setting.bind("tremor", back)),
 		_opt("Números de dano: %s" % ("sim" if s.get("numeros", true) else "não"), true, _change_setting.bind("numeros", back)),
 		_opt("Cenas de abertura e final: %s" % ("sim" if s.get("cenas", true) else "não"), true, _change_setting.bind("cenas", back)),
 		_opt("Nomes no mundo: %s" % ("sempre" if s.get("placas_sempre", false) else "só por perto"), true, _change_setting.bind("placas_sempre", back)),
-		_opt("Visual estilizado (vale ao reiniciar o jogo): %s" % ("sim" if s.get("visual", true) else "não"), true, _change_setting.bind("visual", back)),
-		_opt("Brilho e sombra de contato (na hora): %s" % ("sim" if s.get("pos", true) else "não"), true, _change_setting.bind("pos", back)),
-		_opt("Qualidade gráfica: %s" % Qualidade.nome(), true, _change_setting.bind("qualidade", back)),
-		_opt("Brilho da tela: %d%%" % int(s.get("brilho", 100)), true, _change_setting.bind("brilho", back)),
-		_opt("Brilho da noite: %d%%%s" % [int(s.get("brilho_noite", 100)), "  (noite mais clara)" if int(s.get("brilho_noite", 100)) > 100 else ("  (noite mais escura)" if int(s.get("brilho_noite", 100)) < 100 else "")], true, _change_setting.bind("brilho_noite", back)),
-		_opt("Modo de teste (tudo liberado, menu F1): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Tamanho do texto e da interface: %d%%" % int(s.get("texto", 100)), true, _change_setting.bind("texto", back)),
+		_opt("Modo de teste (tudo liberado, menu F1): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Controles e teclas  →", true, _open_controles.bind(back)),
+		_opt("Relatório de erros  →", true, _open_relatorio.bind(back)),
 		_opt("Voltar", true, back),
 	]
 	menu.open("Opções", "Enter (ou A no controle) muda a opção selecionada.", options, false)
+
+
+## Opções de gráficos. A qualidade troca de uma vez resolução 3D, sombras, luzes, partículas e antisserrilhado
+## (scripts/qualidade.gd); o resto ajusta por cima.
+func _open_graficos(back: Callable) -> void:
+	var s: Dictionary = Game.settings
+	var fps := int(s.get("fps_max", 0))
+	var bn := int(s.get("brilho_noite", 100))
+	var desc_q: String = {"alta": "como a arte pede", "media": "equilíbrio", "baixa": "para PCs mais fracos"}[Qualidade.atual()]
+	var options: Array = [
+		_opt("Qualidade gráfica: %s  (%s)" % [Qualidade.nome(), desc_q], true, _change_setting.bind("qualidade", back)),
+		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
+		_opt("Sincronia vertical (VSync): %s" % ("sim" if s.get("vsync", true) else "não"), true, _change_setting.bind("vsync", back)),
+		_opt("Limite de FPS: %s" % ("sem limite" if fps <= 0 else str(fps)), true, _change_setting.bind("fps_max", back)),
+		_opt("Mostrar FPS no canto: %s" % ("sim" if s.get("mostrar_fps", false) else "não"), true, _change_setting.bind("mostrar_fps", back)),
+		_opt("Visual estilizado (vale ao reiniciar o jogo): %s" % ("sim" if s.get("visual", true) else "não"), true, _change_setting.bind("visual", back)),
+		_opt("Brilho e sombra de contato: %s" % ("sim" if s.get("pos", true) else "não"), true, _change_setting.bind("pos", back)),
+		_opt("Brilho da tela: %d%%" % int(s.get("brilho", 100)), true, _change_setting.bind("brilho", back)),
+		_opt("Brilho da noite: %d%%%s" % [bn, "  (noite mais clara)" if bn > 100 else ("  (noite mais escura)" if bn < 100 else "")], true, _change_setting.bind("brilho_noite", back)),
+		_opt("Voltar", true, _open_options.bind(back)),
+	]
+	var texto := "Alta: como a arte pede. Média: resolução 3D a 85%, sombras e luzes mais curtas, 3/4 das partículas. Baixa: resolução 3D a 67%, sem brilho, sombra de contato nem sombra das fogueiras, metade das partículas.\nSe o jogo engasgar, tente Baixa com limite de 30 ou 60 FPS."
+	menu.open("Gráficos", texto, options, false)
+
+
+## Relatório de erros: quantos erros a sessão teve, onde ficam os arquivos e o F8.
+func _open_relatorio(back: Callable) -> void:
+	var dg: Node = Game.diagnostico
+	var n: int = dg.erros_na_sessao()
+	var texto := "Quando algo quebra, o jogo salva um relatório com o erro, a máquina e o estado da partida. Se o jogo fechar sozinho, o log da sessão é guardado na próxima abertura.\nF8 salva um relato na hora, com print da tela, para contar um problema.\n\nErros nesta sessão: %d  ·  Arquivos na pasta: %d\nPasta: %s" % [n, dg.arquivos().size(), dg.pasta_no_disco()]
+	var options: Array = [
+		_opt("Abrir a pasta dos relatórios", true, func():
+			dg.abrir_pasta()
+			_open_relatorio(back)),
+		_opt("Salvar um relato agora (F8)", true, func():
+			menu.close()
+			# espera o menu sumir para o print mostrar o jogo
+			await get_tree().process_frame
+			await get_tree().process_frame
+			dg.salvar_agora()),
+		_opt("Voltar", true, _open_options.bind(back)),
+	]
+	menu.open("Relatório de erros", texto, options, false)
 
 
 ## Lista das ações com a tecla de cada uma; escolher uma espera a tecla nova.
@@ -4197,10 +4293,16 @@ func _change_setting(key: String, back: Callable) -> void:
 		"brilho", "brilho_noite":
 			var nivs: Array = Game.BRILHOS_TELA if key == "brilho" else Game.BRILHOS_NOITE
 			s[key] = nivs[(nivs.find(int(s.get(key, 100))) + 1) % nivs.size()]
-		"numeros", "cenas":
+		"fps_max":
+			var lims: Array = Game.LIMITES_FPS
+			s[key] = lims[(lims.find(int(s.get(key, 0))) + 1) % lims.size()]
+		"numeros", "cenas", "vsync":
 			s[key] = not bool(s.get(key, true))
 		"qualidade":
 			Qualidade.proxima()
+		"idioma":
+			var cods: Array = Game.IdiomaScript.CODIGOS
+			s[key] = cods[(cods.find(String(s.get(key, "pt"))) + 1) % cods.size()]
 		_:
 			s[key] = not bool(s.get(key, false))
 	Game.apply_settings()
@@ -4209,12 +4311,19 @@ func _change_setting(key: String, back: Callable) -> void:
 		_aplicar_pos()
 	if key == "pos" or key == "qualidade":
 		Qualidade.aplicar(self)
+	if key == "mostrar_fps":
+		Game.diagnostico.mostrar_fps(bool(s[key]))
 	Fx.play("bau")
-	_open_options(back)
-	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "cenas", "placas_sempre", "visual", "pos", "qualidade", "brilho", "brilho_noite", "tudo_liberado", "texto"].find(key)
-	var btn: Button = menu.list.get_child(idx)
-	btn.call_deferred("grab_focus")
+	# reabre a mesma tela e devolve o foco ao botão que acabou de ser usado
+	var idx := OPCOES_GRAFICOS.find(key)
+	if idx >= 0:
+		_open_graficos(back)
+	else:
+		_open_options(back)
+		idx = OPCOES_GERAIS.find(key)
+	if idx >= 0 and idx < menu.list.get_child_count():
+		var btn: Button = menu.list.get_child(idx)
+		btn.call_deferred("grab_focus")
 
 
 # ---------------------------------------------------------------- salvamento e renome
@@ -4556,7 +4665,7 @@ func aviso_para_todos(texto: String, grande: bool) -> void:
 		hud.toast(texto)
 	hud.desvio = d
 	if Rede.host():
-		Rede.aviso.rpc(texto, grande, 6.0)
+		Rede.a_todos(&"aviso", [texto, grande, 6.0])
 
 
 # ---------------------------------------------------------------- mochila, inventário e Baú da Vila
@@ -5593,7 +5702,7 @@ func foto_lenta() -> Dictionary:
 		armas.append([d.get_instance_id(), d.arma, d.global_position])
 	var anc: Array = []
 	for a in get_tree().get_nodes_in_group("anchors"):
-		anc.append([a.get_instance_id(), a.global_position, a.health])
+		anc.append([a.get_instance_id(), a.global_position, a.health, a.tipo])
 	return {
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel, "tor_n": torres_nivel, "prd_n": produtoras_nivel,
 		"mur": mur, "vig": vig, "port": port, "est": est, "rec": rec, "cen": coleta.foto(), "chao": coleta_chao.foto(), "baus": baus, "armas": armas, "anc": anc,
@@ -5681,7 +5790,9 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	var e_silencio: bool = is_instance_valid(colossus) and colossus.kind == "silencio"
 	if e_silencio != era_silencio:
 		_silence(e_silencio)
-	if not antes.is_empty() and int(antes["col"]) == 0 and int(f["col"]) != 0 and is_instance_valid(colossus):
+	if not antes.is_empty() and int(antes["col"]) == 0 and int(f["col"]) != 0 and is_instance_valid(colossus) and colossus.kind == "silencio":
+		hud.show_message(texto_chegada_silencio(), 9.0)
+	elif not antes.is_empty() and int(antes["col"]) == 0 and int(f["col"]) != 0 and is_instance_valid(colossus):
 		hud.show_message("%s emergiu da névoa em %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa." % [colossus.boss_name(), NINHOS[ninho_atual]["nome"] if ninho_atual >= 0 else "um ninho"], 6.0)
 
 
@@ -5821,7 +5932,13 @@ func _aplicar_inimigos(ini: Array) -> void:
 				# saiu do alcance da foto (longe de todos): some sem fumaça
 				if e.health <= 0.5 or Util.flat_dist(e.global_position, player.global_position) < ALCANCE_FOTO - 20.0:
 					Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 3.0 if e.is_colossus else 1.0)
-				if e.health <= 0.5:
+				if e.has_meta("morte_profana") and not e.is_colossus:
+					# morreu na magia profana (aviso "profano_morte" do anfitrião, hab_arma.gd): se desintegra
+					e.MagiaProfana.desintegrar(e.visual, float(e.get_meta("morte_profana")))
+				elif e.health <= 0.5 and e.is_colossus:
+					# colosso: desintegra na cor dele, como no anfitrião (enemy._remove)
+					e.VfxColossos.morte(e.visual, e.kind, self)
+				elif e.health <= 0.5:
 					e.Combate.cadaver(e.visual, player.global_position, e.is_colossus)
 				e.queue_free()
 
@@ -5942,6 +6059,8 @@ func _criar_arma_caida(d: Array) -> Node3D:
 
 func _criar_ancora(d: Array) -> Node3D:
 	var a = AnchorScript.new()
+	if d.size() > 3:
+		a.tipo = String(d[3])
 	add_child(a)
 	a.global_position = d[1]
 	a.remove_from_group("hittable")

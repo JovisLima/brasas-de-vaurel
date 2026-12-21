@@ -99,7 +99,7 @@ static func _grade(d: Dictionary, chave: String, idx: PackedInt32Array) -> Dicti
 		var c := Vector3i((pos[i] / CELULA).floor())
 		if not g.has(c):
 			g[c] = PackedInt32Array()
-		(g[c] as PackedInt32Array).append(i)
+		g[c].append(i)  # direto: com "as PackedInt32Array" a lista vem copiada e a grade ficava vazia
 	gs[chave] = g
 	return g
 
@@ -137,7 +137,11 @@ static func _perto(d: Dictionary, g: Dictionary, p: Vector3, n: int, idx := Pack
 ## Monta a peça na pele. `vs`/`ns`: vértices e normais da peça já no espaço do corpo; `pele`: ossos que
 ## podem dar peso a ela; `espelho`: a peça foi espelhada (vira a ordem dos triângulos).
 ## Devolve a ArrayMesh com ossos e pesos, na malha do corpo (`de_corpo` leva do espaço do corpo para ela).
-static func vestir(fonte: Mesh, local: Transform3D, d: Dictionary, pele: Array, de_corpo: Transform3D) -> ArrayMesh:
+## `folga`: distância entre a pele e a peça; `alcance`: até que distância da pele a peça é empurrada para fora.
+## `so_tira(j)`: onde a pele mais perto é o vértice j e isso der true, o que estiver dentro da pele não é
+## empurrado: os triângulos todos dentro saem (os cabelos do kit "b" trazem uma cabeça de manequim, que não
+## pode vir para fora no rosto).
+static func vestir(fonte: Mesh, local: Transform3D, d: Dictionary, pele: Array, de_corpo: Transform3D, folga := FOLGA, alcance := 0.06, so_tira := Callable()) -> ArrayMesh:
 	var espelho := local.basis.determinant() < 0.0
 	var idx := regiao(d, pele)
 	if idx.is_empty():
@@ -165,6 +169,8 @@ static func vestir(fonte: Mesh, local: Transform3D, d: Dictionary, pele: Array, 
 		novo_n.resize(ns.size())
 		ossos.resize(vs.size() * 4)
 		pesos.resize(vs.size() * 4)
+		var dentro := PackedByteArray()
+		dentro.resize(vs.size())
 		for i in vs.size():
 			var p := local * vs[i]
 			# não deixa a peça entrar na pele: empurra para fora pela normal da pele mais perto
@@ -172,8 +178,11 @@ static func vestir(fonte: Mesh, local: Transform3D, d: Dictionary, pele: Array, 
 			if not viz.is_empty():
 				var j: int = viz[0][1]
 				var fora := (p - pos[j]).dot(nor[j])
-				if fora < FOLGA and sqrt(float(viz[0][0])) < 0.06:
-					p += nor[j] * (FOLGA - fora)
+				if so_tira.is_valid() and so_tira.call(j):
+					if fora < 0.0:
+						dentro[i] = 1  # escondido dentro: fica onde está e o triângulo sai
+				elif fora < folga and sqrt(float(viz[0][0])) < alcance:
+					p += nor[j] * (folga - fora)
 			novo_v[i] = de_corpo * p
 			if i < ns.size():
 				novo_n[i] = (de_corpo.basis * (nb * ns[i])).normalized()
@@ -211,6 +220,16 @@ static func vestir(fonte: Mesh, local: Transform3D, d: Dictionary, pele: Array, 
 				nt[i * 4 + 2] = t.z
 				nt[i * 4 + 3] = -tg[i * 4 + 3] if espelho else tg[i * 4 + 3]
 			arr[Mesh.ARRAY_TANGENT] = nt
+		if so_tira.is_valid() and arr[Mesh.ARRAY_INDEX] != null:
+			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			var fica := PackedInt32Array()
+			for t in ix.size() / 3:
+				if dentro[ix[t * 3]] == 1 and dentro[ix[t * 3 + 1]] == 1 and dentro[ix[t * 3 + 2]] == 1:
+					continue
+				fica.append_array([ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]])
+			if fica.is_empty():
+				continue
+			arr[Mesh.ARRAY_INDEX] = fica
 		if espelho and arr[Mesh.ARRAY_INDEX] != null:
 			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 			for t in ix.size() / 3:

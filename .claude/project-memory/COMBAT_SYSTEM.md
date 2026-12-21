@@ -8,15 +8,16 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 4. Dano em jogador: `player.gd: take_damage(amount, from)`. Estruturas/NPC/sino também têm `take_damage`.
 
 ## Armas e habilidades
-- Tabela: `Game.WEAPONS` (`scripts/game.gd` ~l.146): `dano`, `alcance`, `recarga`, `cor`, `habilidade` (texto da passiva), `especial`/`suprema` (6 lendárias).
+- Tabela: `Game.WEAPONS` (`scripts/game.gd` ~l.146): `dano`, `alcance`, `recarga`, `cor`, `habilidade` (texto da passiva), `especial`/`suprema` (7 lendárias).
 - Execução: `scripts/hab_arma.gd: usar(p, forte)` → efeitos de jogo (`_area_dano`, `aliados`, `fonte`) e `visual(main, [...], difundir)`.
 - Especial = tecla C (recarga); Suprema = Tab (enche com `Game.SUPREMA_GOLPES`).
 - Status em inimigo: `lentidao`, `burn`, `stun`, `mark` (enemy.gd). Combos entre ofícios: `combo_para`, `_aplicar_combo`.
+- Comuns por bioma: `enemy.LOCAIS_DA_TERRA` + `do_bioma()` trocam os comuns nos acampamentos e na Fenda de cada terra; regiões e ruínas têm lista própria (`main.AREAS/NINHOS`, `ruinas.RUINAS`). `KINDS[k]["lento"]` = lentidão no jogador ao acertar; `"cuspe"` = cor da bola (atira de longe). Visual: `inimigo_tripo.VARIANTES` (modelo de outro tipo + `tinta`/`cor_brilho` no shader).
 
 ## Animação
-- `scripts/corpo.gd`: corpo do jogador por código/IK + clipes do Meshy. `golpear(forte, especial, nome)` devolve o nome do golpe; `fracao_acerto()` = fração do golpe em que o dano sai (**ponto de sincronia do VFX de impacto**); `em_golpe()`. Golpes: combos por tipo de arma, "giro" (carregado), "pancada" (habilidades).
+- `scripts/corpo.gd`: corpo do jogador por código/IK + clipes do Meshy. `golpear(forte, especial, nome)` devolve o nome do golpe; `fracao_acerto()` = fração do golpe em que o dano sai (**ponto de sincronia do VFX de impacto**); `em_golpe()`. Golpes: combos por tipo de arma, "giro" (carregado), "pancada" (habilidades), "conjurar"/"conjurar_forte" (cetro; pose por código, `Corpo.CONJURAR`).
 - Clipes do jogador: `.glb` do Meshy (13–14 animações) via `Tripo._clipes_proprios`; Kenney em `assets/modelos/personagens/animacoes/` (attack, death, idle, punch, run, walk).
-- **Não há** clipe de "conjurar magia"/acúmulo nas mãos. Uma magia com preparo nas mãos precisa de pose por código em `corpo.gd` (IK do braço) ou clipe novo (3d-artist/Blender).
+- **Não há** clipe de "conjurar magia". O gesto de conjurar é pose por código em `corpo.gd` (`CONJURAR` = [acúmulo, estocada, pausa, volta]; `_conjurar_estado`; mão esquerda livre via `esq_abs`), também no corpo com clipes (`_clipes` força código). Outra magia com preparo nas mãos: novo nome em `CONJURAR` ou clipe novo (3d-artist/Blender).
 - Monstros: `Modelos.tocar_monstro()` → `acao(nome)` no visual (ex.: `enfumado_visual.gd`).
 
 ## Pontos de integração com VFX
@@ -27,4 +28,16 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 | Impacto | instante `corpo.fracao_acerto()`; `Fx.faiscas`, `Fx.pausa_acerto`, `HabArma.visual` |
 | Habilidade | `hab_arma.usar` → `visual` (novo `tipo`) |
 | Morte do inimigo | `enemy._die` → `Combate.cadaver` (lugar da desintegração) |
-| Coop | sinal `fx_arma` (`comunicacao.gd`) |
+| Coop | sinal `fx_arma` (`comunicacao.gd`); colossos: `Rede.efeito` tipo "colosso" (`enemy._vfx_colosso`) |
+
+## Colossos — integração de VFX (`scripts/vfx_colossos.gd`)
+- Preparo: `enemy._telegraph` → `Combate.aviso_colosso(main, pos, raio, tempo, kind)` (Sentinela também na badalada). Impacto: `enemy._strike` → `_vfx_colosso("golpe", raio)`; `boss._rugido_eco` "rugido", `_toll` "badalo", badalada da Sentinela "badalada"; `_crack_shell` → `VfxColossos.concha`. Dano/tempos não mudaram.
+- Fase 2: `boss._enfurecer` e, no convidado, `boss.aplicar_rede` (fase 1→2) → `VfxColossos.fase(self)`.
+- Morte: `enemy._remove` (colosso) e `main._aplicar_inimigos` (convidado) → `VfxColossos.morte(visual, kind, main)` no lugar de `Combate.cadaver`. Drops/vitória iguais.
+
+## Cetro de Brasa Negra (magia profana) — integração
+- Dados: `HabArma.PROFANO[0|1]` (acúmulo, alcance, vel, raio/dano, escala/raio do visual, desintegração). Lógica em `HabArma._orbe_profano` (anfitrião/solo): acúmulo → orbe anda por `process_frame` → 1º inimigo ou fim → `_area_profana`.
+- Tipos de `HabArma.visual`: `profano_acumulo`, `profano_orbe` (de, ate, vel), `profano_explosao` (apaga o orbe do grupo `orbe_profano` mais perto, shake/hit-stop locais), `profano_morte`, `chama_profana` (passiva).
+- Animação: `player._anim_conjurar(forte, acumulo)` toca o golpe "conjurar"/"conjurar_forte" já no clique; `corpo.tempo_pico(nome)` (= acúmulo + estocada) é igual a `PROFANO[i]["acumulo"]` (0,6 / 1,0 s), então o pico da estocada cai quando o orbe sai. No convidado chega por `anim_atual` ("golpe:conjurar:<n>"). Sem corpo: "attack" da Kenney atrasado para o fim do acúmulo.
+- Morte por magia: `enemy.morte_profana > 0` no golpe → `_remove` chama `MagiaProfana.desintegrar` (não em colossos). Convidado: `profano_morte` marca meta `morte_profana` no inimigo da foto → `main._aplicar_inimigos` desintegra em vez de `Combate.cadaver`.
+- Modelo emprestado: `Equipamento.MODELO_EMPRESTADO` (modelo de outra arma, tingido).
