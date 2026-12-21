@@ -86,11 +86,49 @@ const KINDS := {
 	"lhama": {"vida": 55.0, "vel": Vector2(3.0, 3.6), "dano": 0.0, "alcance": 1.0, "raio": 0.7, "intervalo": 2.0, "preparo": 0.3, "aggro": 0.0, "escala": 1.0, "cor": Color(0.5, 0.36, 0.26), "brasa": 0, "bicho": "foge", "drop": {"pele_neve": 2, "carne": 1}},
 	"lobo": {"vida": 70.0, "vel": Vector2(4.6, 5.2), "dano": 10.0, "alcance": 1.2, "raio": 0.6, "intervalo": 1.1, "preparo": 0.2, "aggro": 13.0, "escala": 1.0, "cor": Color(0.75, 0.76, 0.8), "brasa": 0, "bicho": "lobo", "drop": {"couro": 1, "carne": 1}},
 	"urso_cinza": {"vida": 240.0, "vel": Vector2(2.4, 2.8), "dano": 24.0, "alcance": 1.7, "raio": 1.0, "intervalo": 1.6, "preparo": 0.45, "aggro": 0.0, "escala": 1.3, "cor": Color(0.3, 0.28, 0.28), "brasa": 0, "bicho": "revida", "drop": {"carne": 3, "enxofre": 1}},
+	# comuns de cada bioma (ver LOCAIS_DA_TERRA): crias dos chefes da Fenda e variantes da terra.
+	# "lento": segundos de lentidão que o golpe deixa em quem leva; "cuspe": cor da bola (atira de longe).
+	"besourinho": {"vida": 38.0, "vel": Vector2(4.4, 5.0), "dano": 6.0, "alcance": 1.0, "raio": 0.5, "intervalo": 0.9, "preparo": 0.2, "aggro": 10.0, "escala": 0.7, "cor": Color(0.35, 0.28, 0.2), "brasa": 1, "lento": 1.2},
+	"escorinha": {"vida": 120.0, "vel": Vector2(2.4, 2.8), "dano": 15.0, "alcance": 1.4, "raio": 0.75, "intervalo": 1.5, "preparo": 0.45, "aggro": 8.0, "escala": 0.85, "cor": Color(0.2, 0.15, 0.12), "brasa": 2},
+	"ferrao_sal": {"vida": 42.0, "vel": Vector2(4.0, 4.6), "dano": 8.0, "alcance": 1.2, "raio": 0.55, "intervalo": 1.0, "preparo": 0.25, "aggro": 11.0, "escala": 0.6, "cor": Color(0.75, 0.8, 0.9), "brasa": 1, "lento": 2.0},
+	"sapinho": {"vida": 50.0, "vel": Vector2(2.8, 3.3), "dano": 8.0, "alcance": 7.0, "raio": 0.55, "intervalo": 2.2, "preparo": 0.5, "aggro": 11.0, "escala": 0.55, "cor": Color(0.35, 0.42, 0.28), "brasa": 2, "cuspe": Color(0.45, 0.6, 0.25), "lento": 1.5},
+	"rastejante_geada": {"vida": 40.0, "vel": Vector2(4.6, 5.4), "dano": 6.0, "alcance": 1.0, "raio": 0.45, "intervalo": 0.85, "preparo": 0.15, "aggro": 10.0, "escala": 0.75, "cor": Color(0.6, 0.75, 0.85), "brasa": 1, "lento": 1.5},
+	"cuspidor_geada": {"vida": 55.0, "vel": Vector2(2.4, 2.8), "dano": 9.0, "alcance": 8.0, "raio": 0.6, "intervalo": 2.4, "preparo": 0.55, "aggro": 12.0, "escala": 1.0, "cor": Color(0.55, 0.7, 0.85), "brasa": 2, "cuspe": Color(0.6, 0.85, 1.0), "lento": 2.0},
+	"armadura_oca": {"vida": 150.0, "vel": Vector2(2.0, 2.4), "dano": 16.0, "alcance": 1.5, "raio": 0.8, "intervalo": 1.6, "preparo": 0.5, "aggro": 8.0, "escala": 0.72, "cor": Color(0.45, 0.4, 0.34), "brasa": 2},
+	"bruto_pedra": {"vida": 210.0, "vel": Vector2(2.0, 2.4), "dano": 20.0, "alcance": 1.6, "raio": 0.9, "intervalo": 1.7, "preparo": 0.5, "aggro": 7.0, "escala": 1.5, "cor": Color(0.4, 0.37, 0.33), "brasa": 3},
 	# guardião da Arena da Terra do Sino (ver exploracao.gd)
 	"sentinela": {"vida": 1400.0, "vel": Vector2(1.9, 1.9), "dano": 32.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.2, "preparo": 0.6, "aggro": 6.0, "escala": 2.8, "cor": Color(0.45, 0.4, 0.34), "brasa": 14, "chefe": true},
 	"arauto": {"vida": 2000.0, "vel": Vector2(1.9, 1.9), "dano": 50.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.0, "cor": Color(0.5, 0.3, 0.18), "brasa": 18, "chefe": true},
 	"silencio": {"vida": 2600.0, "vel": Vector2(1.6, 1.6), "dano": 60.0, "alcance": 2.6, "raio": 2.2, "intervalo": 2.6, "preparo": 0.9, "aggro": 6.0, "escala": 3.6, "cor": Color(0.06, 0.06, 0.08), "brasa": 30, "chefe": true},
 }
+
+## Comuns de cada terra: nos acampamentos e na Fenda daquela terra, os tipos da esquerda dão lugar aos
+## da direita (Enfumados, Vultos, Pavios e Asas ficam: eles vêm da névoa, de todo lado). As regiões e as
+## ruínas têm a lista própria em main.AREAS/REGIOES e ruinas.RUINAS.
+const LOCAIS_DA_TERRA := {
+	"sino": {"bruto": "armadura_oca"},
+	"bosque": {"rastejante": "besourinho", "bruto": "bruto_pedra"},
+	"cinzas": {"bruto": "escorinha"},
+	"gelo": {"rastejante": ["rastejante_geada", "ferrao_sal"], "cuspidor": "cuspidor_geada"},
+	"charco": {"cuspidor": "sapinho", "rastejante": ["sapinho", "lodinho"]},
+}
+
+
+## O tipo que aparece no lugar de `k` na terra `terra` (o próprio `k` se ela não troca). Quando a
+## terra tem mais de um, `i` (a posição na tropa) escolhe, para misturar.
+static func do_bioma(k: String, terra: String, i: int = 0) -> String:
+	var v = LOCAIS_DA_TERRA.get(terra, {}).get(k, k)
+	if v is Array:
+		return String(v[i % v.size()])
+	return String(v)
+
+
+static func lista_do_bioma(lista: Array, terra: String) -> Array:
+	var out: Array = []
+	for i in lista.size():
+		out.append(do_bioma(String(lista[i]), terra, i))
+	return out
+
 
 var main
 var kind := "enfumado"
@@ -671,7 +709,7 @@ func _strike() -> void:
 					n.take_damage(damage, self)
 		return
 	tw.tween_property(visual, "scale", Vector3.ONE, 0.08)
-	if kind == "cuspidor":
+	if kind == "cuspidor" or KINDS[kind].has("cuspe"):
 		if _alive(target):
 			_spit(target.global_position)
 		return
@@ -689,12 +727,22 @@ func _strike() -> void:
 				retarget_cd = 0.0
 			else:
 				target.take_damage(damage, self)
+				_deixar_lento(target)
+
+
+## Golpe de quem prende (raiz, ferrão de sal, geada, lodo): o jogador anda mais devagar por um tempo.
+## Roda no anfitrião; slow_left vai na fotografia do jogador para o convidado.
+func _deixar_lento(n) -> void:
+	var s := float(KINDS[kind].get("lento", 0.0))
+	if s > 0.0 and n != null and is_instance_valid(n) and n.is_in_group("players") and "slow_left" in n:
+		n.slow_left = maxf(float(n.slow_left), s)
 
 
 ## Cospe uma bola de brasa em arco; fere quem estiver perto do ponto de queda.
 func _spit(at: Vector3) -> void:
 	Fx.play("cuspe", -4.0)
-	var ball := Util.mesh(main, Util.sphere(0.25), Color(1.0, 0.45, 0.15), Vector3.ZERO, 4.0)
+	var cor_bola: Color = KINDS[kind].get("cuspe", Color(1.0, 0.45, 0.15))
+	var ball := Util.mesh(main, Util.sphere(0.25), cor_bola, Vector3.ZERO, 4.0)
 	var from := global_position + Vector3(0, 1.1, 0)
 	ball.global_position = from
 	var land := at + Vector3(0, 0.3, 0)
@@ -702,19 +750,21 @@ func _spit(at: Vector3) -> void:
 	var tw := ball.create_tween()
 	tw.tween_property(ball, "global_position", peak, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tw.tween_property(ball, "global_position", land, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tw.tween_callback(_spit_land.bind(ball, land, damage))
+	tw.tween_callback(_spit_land.bind(ball, land, damage, cor_bola, float(KINDS[kind].get("lento", 0.0))))
 
 
-func _spit_land(ball: Node3D, land: Vector3, dmg: float) -> void:
+func _spit_land(ball: Node3D, land: Vector3, dmg: float, cor: Color = Color(1.0, 0.45, 0.15), lento: float = 0.0) -> void:
 	if is_instance_valid(ball):
 		var root: Node3D = ball.get_parent()
-		Util.ring(root, land, Color(1.0, 0.45, 0.15), 1.2)
+		Util.ring(root, land, cor, 1.2)
 		ball.queue_free()
 		for group in ["players", "village"]:
 			for n in ball.get_tree().get_nodes_in_group(group):
 				var d: float = Util.flat_dist(n.global_position, land) - float(n.hit_radius)
 				if d < 1.2 and float(n.health) > 0.0 and not _so_muro(n):
 					n.take_damage(dmg, null)
+					if lento > 0.0 and n.is_in_group("players") and "slow_left" in n:
+						n.slow_left = maxf(float(n.slow_left), lento)
 
 
 ## Fogo (torres, pulso do sino, Martelo-Brasa). Só importa para alguns colossos.
@@ -962,11 +1012,11 @@ func voz() -> String:
 	if is_colossus:
 		return "sombra" if kind == "silencio" else "colosso"
 	match kind:
-		"bruto", "bruto_elite", "capitao", "escoria", "besouro_raiz":
+		"bruto", "bruto_elite", "capitao", "escoria", "besouro_raiz", "escorinha", "armadura_oca", "bruto_pedra":
 			return "bruto"
-		"sapo_badalo":
+		"sapo_badalo", "sapinho":
 			return "lodo"
-		"cuspidor":
+		"cuspidor", "cuspidor_geada":
 			return "lodo"
 		"pavio":
 			return "sombra"

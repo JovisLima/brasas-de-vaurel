@@ -1094,6 +1094,26 @@ func _run() -> void:
 			check(e_lv.max_health > main.EnemyScript.KINDS["bruto"]["vida"] * 2.0 and e_lv.ember_drop >= 10, "Bruto Brasa-Negra é forte e rende brasa")
 			e_lv._remove()
 	check(main.leva_atual == 3 and elites == 1 and main.levas.is_empty(), "última leva traz o Bruto Brasa-Negra")
+	# comuns de cada bioma: todo tipo trocado existe, tem modelo e uma página no bestiário
+	var ES = main.EnemyScript
+	var IT = load("res://scripts/inimigo_tripo.gd")
+	var paginas: Array = []
+	for pg_b in main.bestiario.PAGINAS:
+		paginas.append(pg_b[0])
+	var locais_ok := true
+	for terra_b in ES.LOCAIS_DA_TERRA:
+		for k_b in ES.lista_do_bioma(["enfumado", "rastejante", "cuspidor", "bruto", "rastejante"], terra_b):
+			if not ES.KINDS.has(k_b) or not (k_b == "enfumado" or IT.tem(k_b)) or not k_b in paginas:
+				locais_ok = false
+				print("  tipo do bioma sem dados: ", k_b)
+	check(locais_ok, "comuns de cada bioma têm tipo, modelo e página no bestiário")
+	check(ES.do_bioma("cuspidor", "gelo") == "cuspidor_geada" and ES.do_bioma("cuspidor", "") == "cuspidor", "terra troca os comuns pelos do bioma")
+	var cg = main._make_enemy("sapinho", main.player.global_position + Vector3(4, 0.3, 0))
+	main.player.slow_left = 0.0
+	cg._spit_land(Util.mesh(main, Util.sphere(0.2), Color.GREEN, main.player.global_position), main.player.global_position, 1.0, Color.GREEN, 1.5)
+	check(main.player.slow_left > 1.0, "cuspe de lodo do Sapinho deixa lento")
+	main.player.slow_left = 0.0
+	cg._remove()
 	main.day = 4
 	main.spawn_queue = 15
 	main.phase_left = main.NIGHT_LENGTH
