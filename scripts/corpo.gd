@@ -30,6 +30,7 @@ const LANCA_MAO_ESQ_GENTE := 0.24
 const TORCAO_MAX := deg_to_rad(100.0)
 const PULSO_PARADO := deg_to_rad(55.0)
 const PULSO_GOLPE := deg_to_rad(70.0)
+const PULSO_CONJURAR := deg_to_rad(88.0)
 ## Sequência de golpes de cada tipo: o combo avança a cada golpe e volta ao começo depois de uma pausa.
 const COMBOS := {
 	"machado": ["lado", "volta", "cima"],
@@ -44,6 +45,10 @@ const COMBOS := {
 const DURACAO := {"lado": 0.42, "volta": 0.42, "cima": 0.46, "cima2": 0.58, "lado2": 0.56, "estocada": 0.36, "estocada_alta": 0.36,
 	"varrida": 0.5, "diagonal": 0.42, "subida": 0.42, "estocada_curta": 0.34, "giro": 0.62, "pancada": 0.55}
 const COMBO_PAUSA := 0.9
+## Gesto de conjurar do Cetro de Brasa Negra (pose por código, também no corpo com clipes): [acúmulo, estocada até
+## o pico, pausa no pico, volta à guarda] em segundos. O pico (acúmulo + estocada) é quando o orbe sai da ponta:
+## igual a HabArma.PROFANO[i]["acumulo"] (0,6 s Especial "conjurar", 1,0 s Suprema "conjurar_forte").
+const CONJURAR := {"conjurar": [0.45, 0.15, 0.06, 0.3], "conjurar_forte": [0.85, 0.15, 0.08, 0.36]}
 ## Raio da bola que o corpo vira na cambalhota (metros, para um personagem de 1,85 m).
 const BOLA_RAIO := 0.42
 ## Altura do quadril do personagem sentado, medida do chão do visual (1,85 m de altura).
@@ -281,7 +286,11 @@ func golpear(forte: bool = false, especial: bool = false, nome: String = "") -> 
 	_desde_golpe = 0.0
 	_golpe_clipe = false
 	_golpe_acerto = 0.36
-	if clipes and nome != "giro":
+	if CONJURAR.has(nome):
+		var c: Array = CONJURAR[nome]
+		golpe_dur = float(c[0]) + float(c[1]) + float(c[2]) + float(c[3])
+		_golpe_acerto = tempo_pico(nome) / golpe_dur
+	elif clipes and nome != "giro":
 		_tocar_golpe(nome)
 	return nome
 
@@ -313,15 +322,11 @@ func fracao_acerto() -> float:
 	return _golpe_acerto
 
 
-## Segundos do começo da "pancada" (golpe das habilidades) até o acerto, sem tocar nada. Serve para começar a
-## pancada atrasada e o acerto cair num instante marcado (Cetro de Brasa Negra: fim do acúmulo do orbe).
-func tempo_acerto_pancada() -> float:
-	var dur := float(DURACAO["pancada"])
-	if clipes and ap != null and ap.has_animation(CLIPE_GOLPES["arma1"]["clipe"]):
-		var partes: Array = CLIPE_GOLPES["arma1"]["partes"]
-		var pt: Array = partes[partes.size() - 1]
-		return dur * CLIPE_DURACAO * (float(pt[2]) - float(pt[0])) / (float(pt[1]) - float(pt[0]))
-	return dur * 0.36
+## Segundos do começo do gesto de conjurar (`nome` em CONJURAR) até o pico da estocada, quando o orbe sai.
+## Serve para começar o gesto e o pico cair no fim do acúmulo do orbe (player._anim_conjurar).
+static func tempo_pico(nome: String) -> float:
+	var c: Array = CONJURAR.get(nome, CONJURAR["conjurar"])
+	return float(c[0]) + float(c[1])
 
 
 func em_golpe() -> bool:
@@ -358,7 +363,7 @@ func _clipes(dt: float) -> void:
 		ap.play_section("Roll_Dodge_1", CLIPE_ROLA[0], CLIPE_ROLA[1], 0.06, (CLIPE_ROLA[1] - CLIPE_ROLA[0]) / CLIPE_ROLA_DUR)
 	_rolando_ant = rolando
 	_rola_clipe -= dt
-	var codigo := montado or carga > 0.0 or golpe == "giro"
+	var codigo := montado or carga > 0.0 or golpe == "giro" or (em_golpe() and CONJURAR.has(golpe))
 	var clipe_golpe := em_golpe() and _golpe_clipe
 	_mov_clipe -= dt
 	var alvo := 1.0
@@ -549,8 +554,20 @@ func _pose(dt: float) -> void:
 	r_alvo = r_alvo.lerp(Vector3(-0.2, 0.45 + 0.42 + quadril_y, 0.35), _rolar_p)
 	l_alvo = l_alvo.lerp(Vector3(0.2, 0.45 + 0.42 + quadril_y, 0.35), _rolar_p)
 	var mao_r := _menos_torcido("Right", _base_da_mao(arma_dir, fio), 1.0 - peso_g * 0.7)
-	_braco("Right", _pulso(r_alvo, mao_r), Vector3(-0.4, -0.3, -1.0).normalized(), mao_r, lerpf(PULSO_PARADO, PULSO_GOLPE, peso_g))
-	if duas_maos() and _rolar_p < 0.5:
+	# conjurar: o pulso dobra mais na estocada para o cetro apontar à frente (com 70° ele ficava em pé)
+	var pulso_max := PULSO_GOLPE if not g.has("esq_abs") else PULSO_CONJURAR
+	_braco("Right", _pulso(r_alvo, mao_r), Vector3(-0.4, -0.3, -1.0).normalized(), mao_r, lerpf(PULSO_PARADO, pulso_max, peso_g))
+	if g.has("esq_abs") and _rolar_p < 0.5:
+		# conjurar: a mão esquerda larga o cabo e vai aberta para junto do cristal (depois desce ao lado do quadril)
+		var parada0 := float(MAO_ESQ.get(tipo, 0.3)) if not (_pulso_gente and tipo == "lanca") else LANCA_MAO_ESQ_GENTE
+		var segura0 := r_alvo + arma_dir.normalized() * parada0
+		var alvo_l: Vector3 = segura0.lerp(g["esq_abs"], smoothstep(0.0, 0.6, peso_g))
+		if duas_maos() and peso_g < 0.3:
+			var mao_l0 := _mao_esq_base(arma_dir)
+			_braco("Left", alvo_l - mao_l0 * _palma_esq, Vector3(0.8, -0.6, -0.3).normalized(), mao_l0)
+		else:
+			_braco("Left", alvo_l, Vector3(0.7, -0.5, -0.5).normalized(), null)
+	elif duas_maos() and _rolar_p < 0.5:
 		var parada := float(MAO_ESQ[tipo]) if not (_pulso_gente and tipo == "lanca") else LANCA_MAO_ESQ_GENTE
 		var segura := r_alvo + arma_dir.normalized() * lerpf(parada, float(g["cabo"]), peso_g)
 		var cot := Vector3(0.8, -0.6, -0.3).normalized()
@@ -609,6 +626,8 @@ func _golpe_estado() -> Dictionary:
 		"esq": Vector3(0.1, -0.44, 0.1), "rapido": false, "cabo": float(MAO_ESQ.get(tipo, 0.0))}
 	if not em_golpe():
 		return r
+	if CONJURAR.has(golpe):
+		return _conjurar_estado(r)
 	var u := golpe_t / golpe_dur
 	r["peso"] = smoothstep(0.0, 0.16, u) * (1.0 - smoothstep(0.72, 1.0, u))
 	# progresso do movimento: preparo (parado no começo do arco), golpe rápido, segue um pouco
@@ -689,6 +708,46 @@ func _golpe_estado() -> Dictionary:
 			r["giro"] = lerpf(deg_to_rad(-30.0), deg_to_rad(10.0), p)
 			r["incl"] = deg_to_rad(8.0)
 			r["esq"] = Vector3(0.3, -0.3, -0.05)
+	return r
+
+
+## Gesto de conjurar (CONJURAR): no acúmulo o corpo recua, o cetro sobe na diagonal à frente do peito (cabeça do
+## cetro acima do ombro; na Suprema acima da cabeça), a mão esquerda aberta junto ao cristal e um tremor que
+## cresce; na estocada o cetro vai para a frente (+Z = `facing`) com o tronco girando e chega ao pico quando o orbe
+## sai; depois volta à guarda. Tudo no espaço do modelo, como os outros golpes.
+func _conjurar_estado(r: Dictionary) -> Dictionary:
+	var c: Array = CONJURAR[golpe]
+	var forte := golpe == "conjurar_forte"
+	var t := golpe_t
+	var a := float(c[0])
+	var l := float(c[1])
+	var pico := a + l + float(c[2])
+	r["peso"] = smoothstep(0.0, 0.14 if not forte else 0.22, t) * (1.0 - smoothstep(pico, pico + float(c[3]), t))
+	# 0 acumulando .. 1 no pico (a estocada acelera no começo e assenta no fim)
+	var est := 0.0
+	if t > a:
+		est = 1.0 - pow(1.0 - clampf((t - a) / l, 0.0, 1.0), 3.0)
+	var cresce := clampf(t / a, 0.0, 1.0)
+	var mao_ac := Vector3(-0.13, 1.1, 0.3) if not forte else Vector3(-0.1, 1.42, 0.24)
+	var dir_ac := Vector3(0.22, 0.9, 0.32) if not forte else Vector3(0.1, 1.0, 0.16)
+	var mao_la := Vector3(-0.18, 1.2, 0.52) if not forte else Vector3(-0.15, 1.26, 0.6)
+	var dir_la := Vector3(-0.1, 0.2, 1.0) if not forte else Vector3(-0.1, 0.14, 1.0)
+	# o cetro ainda sobe um pouco durante o acúmulo; tremor que cresce até a estocada
+	var tremor := Vector3(sin(t * 41.0), sin(t * 33.0 + 1.3), sin(t * 27.0 + 2.1)) * (0.012 if not forte else 0.02) * cresce * cresce * (1.0 - est)
+	mao_ac += Vector3(0, 0.05 * cresce, -0.03 * cresce)
+	var mao := mao_ac.lerp(mao_la, est) + tremor
+	var dir := dir_ac.normalized().slerp(dir_la.normalized(), est)
+	r["mao"] = mao
+	r["dir"] = dir
+	r["fio"] = Vector3(1, 0, 0)
+	r["giro"] = lerpf(deg_to_rad(-16.0 if not forte else -22.0), deg_to_rad(18.0 if not forte else 28.0), est) + tremor.x * 0.6
+	r["incl"] = lerpf(deg_to_rad(-6.0 if not forte else -10.0) * cresce, deg_to_rad(10.0 if not forte else 16.0), est)
+	# mão esquerda: aberta logo abaixo e ao lado do cristal; na estocada desce para junto do quadril
+	var ponta := mao + dir * comprimento * 0.88
+	var esq_ac := ponta + (Vector3(0.13, -0.2, -0.06) if not forte else Vector3(0.16, -0.32, 0.0))
+	r["esq_abs"] = esq_ac.lerp(Vector3(0.28, 0.98, 0.02), est)
+	r["cabo"] = float(MAO_ESQ.get(tipo, 0.3))
+	r["rapido"] = false
 	return r
 
 
