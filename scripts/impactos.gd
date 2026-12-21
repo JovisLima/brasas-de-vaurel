@@ -1,6 +1,7 @@
 extends Node
 ## Coisas que caem do céu, marcadas no chão antes de cair:
 ## - pedregulhos que o Eco-de-Pedra arremessa (boss.gd);
+## - a Onda Muda ("onda", só o círculo) e as lágrimas de sombra ("sombra") do Silêncio, o chefe final;
 ## - a Chuva de Brasas, evento raro de noite: estrelas de brasa caem perto dos jogadores, ferem quem
 ##   ficar no círculo (gente e Enfumados) e deixam um cristal que vale brasa para quem passar por cima.
 ## O anfitrião decide onde cai, o dano e quem pega o cristal; os convidados recebem só o efeito
@@ -136,6 +137,8 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 		"impacto":
 			var estrela := String(args[0]) == "estrela"
 			var cor := Color(1.0, 0.55, 0.15) if estrela else Color(0.62, 0.55, 0.48)
+			if String(args[0]) in ["onda", "sombra"]:
+				cor = Color(0.5, 0.38, 0.85)
 			Fx.burst(pos + Vector3(0, 0.6, 0), cor, 26, 7.0, 0.18, 0.7)
 			Fx.smoke(pos + Vector3(0, 0.5, 0), 1.6)
 			Util.ring(main, pos, cor, float(args[1]) * 1.2)
@@ -174,6 +177,8 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float) -> void:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var cor_borda := Color(1.0, 0.85, 0.3) if estrela else Color(1.0, 0.35, 0.2)
+	if tipo in ["onda", "sombra"]:
+		cor_borda = Color(0.7, 0.55, 1.0)
 	var fora := MeshInstance3D.new()
 	var toro := TorusMesh.new()
 	toro.inner_radius = raio - 0.18
@@ -190,7 +195,7 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float) -> void:
 	dentro.material_override = Util.mat(cor_borda, 2.5)
 	raiz.add_child(dentro)
 	dentro.scale = Vector3(0.05, 0.3, 0.05)
-	if tipo == "golpe":
+	if tipo == "golpe" or tipo == "onda":
 		# golpe do colosso: o círculo é grande e pega encosta; as bordas aparecem por cima do chão
 		raiz.global_position += Vector3(0, 0.3, 0)
 		for anel in [fora, dentro]:
@@ -201,8 +206,10 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float) -> void:
 	tw.tween_property(dentro, "scale", Vector3(raio, 0.3, raio), atraso)
 	# o que cai (o golpe do colosso só marca o chão)
 	var bola: MeshInstance3D
-	if tipo == "golpe":
+	if tipo == "golpe" or tipo == "onda":
 		pass
+	elif tipo == "sombra":
+		bola = Util.mesh(raiz, Util.sphere(0.6), Color(0.18, 0.12, 0.3), Vector3(0, 30.0, 0), 1.2)
 	elif estrela:
 		bola = Util.mesh(raiz, Util.sphere(0.45), Color(1.0, 0.75, 0.3), Vector3(0, 40.0, 0), 6.0)
 		Fx.embers(bola, Vector3.ZERO, 0.4, 16)

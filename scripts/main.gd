@@ -2294,7 +2294,10 @@ func _start_night() -> void:
 	_montar_levas()
 	if chefe_da_noite(day) != "":
 		_spawn_boss(chefe_da_noite(day))
-		hud.show_message("Noite %d\n%s emergiu da névoa em %s, a %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa." % [day, colossus.boss_name(), NINHOS[ninho_atual]["nome"], rumo(Vector3.ZERO, colossus.global_position)], 6.0)
+		if colossus.kind == "silencio":
+			hud.show_message(texto_chegada_silencio(), 9.0)
+		else:
+			hud.show_message("Noite %d\n%s emergiu da névoa em %s, a %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa." % [day, colossus.boss_name(), NINHOS[ninho_atual]["nome"], rumo(Vector3.ZERO, colossus.global_position)], 6.0)
 	elif evento != "":
 		hud.show_message("Noite %d\n%s" % [day, texto_evento()], 6.0)
 	else:
@@ -2523,10 +2526,22 @@ func _spawn_boss(kind: String, ninho: int = -1) -> void:
 		# já perdeu uma vez na Arena: sobe mais fraco
 		e.max_health *= exploracao.ENFRAQUECIDO
 		e.health = e.max_health
+	if kind == "silencio":
+		# chefe final: mais vida para cada jogador a mais no coop
+		var n := get_tree().get_nodes_in_group("players").size()
+		e.max_health *= 1.0 + e.SILENCIO_COOP * float(maxi(0, n - 1))
+		e.health = e.max_health
 	colossus = e
 	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
 	if kind == "silencio":
 		_silence(true)
+
+
+## Aviso da Noite Final, quando o Silêncio sobe da névoa (anfitrião e convidados).
+func texto_chegada_silencio() -> String:
+	var onde: String = NINHOS[ninho_atual]["nome"] if ninho_atual >= 0 else "um ninho"
+	var sino := "Toque o sino reforjado (E no Sino-Brasa) para romper o véu dele." if Game.fragments >= 4 else "Sem os 4 fragmentos o sino não está reforjado: defendam-se como puderem."
+	return "Noite %d · A Noite Final\nO Silêncio subiu da névoa em %s, a %s. A noite só acaba quando ele cair.\n%s" % [day, onde, rumo(Vector3.ZERO, colossus.global_position), sino]
 
 
 ## O Silêncio apaga as luzes e abafa o som enquanto vive.
@@ -2571,6 +2586,7 @@ func _on_enemy_died(e) -> void:
 	mascotes.colosso_caiu(String(e.kind), rng)
 	if e.kind == "silencio":
 		_silence(false)
+		_queda_do_silencio(e.global_position)
 		state = "won"
 		var nv0 := Save.nivel_renome()
 		guiada.terminar()
@@ -2614,6 +2630,18 @@ func _on_enemy_died(e) -> void:
 	var titulo_queda := ("%s caiu! Fragmento do Sino %d/4." % [e.boss_name(), Game.fragments]) if com_fragmento else ("%s caiu! Ele não guardava fragmento, mas deixou a pedra dele." % e.boss_name())
 	hud.show_message("%s\n%s%s%s" % [titulo_queda, reward[1], drop, ("\n" + material.strip_edges()) if material != "" else ""], 7.0)
 	votacao.abrir.call_deferred()
+
+
+## O Silêncio se desfaz: estouro de sombra e anéis de luz voltando sobre a vila.
+## (anfitrião e solo; o convidado vê a cena final pela mudança de estado.)
+func _queda_do_silencio(pos: Vector3) -> void:
+	Fx.shake(1.2)
+	Fx.burst(pos + Vector3(0, 3.0, 0), Color(0.3, 0.22, 0.5), 60, 10.0, 0.35, 1.6)
+	Fx.burst(pos + Vector3(0, 3.0, 0), Color(1.0, 0.75, 0.35), 40, 12.0, 0.2, 1.2)
+	for i in 3:
+		Util.ring(self, pos, Color(1.0, 0.8, 0.4), 8.0 + 8.0 * i)
+	if impactos != null:
+		impactos.efeito("anel", pos, [24.0])
 
 
 ## O colosso de um elemento deixa o material do traje: 2 por jogador na partida. Devolve o aviso.
@@ -5593,7 +5621,7 @@ func foto_lenta() -> Dictionary:
 		armas.append([d.get_instance_id(), d.arma, d.global_position])
 	var anc: Array = []
 	for a in get_tree().get_nodes_in_group("anchors"):
-		anc.append([a.get_instance_id(), a.global_position, a.health])
+		anc.append([a.get_instance_id(), a.global_position, a.health, a.tipo])
 	return {
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel, "tor_n": torres_nivel, "prd_n": produtoras_nivel,
 		"mur": mur, "vig": vig, "port": port, "est": est, "rec": rec, "cen": coleta.foto(), "chao": coleta_chao.foto(), "baus": baus, "armas": armas, "anc": anc,
@@ -5681,7 +5709,9 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	var e_silencio: bool = is_instance_valid(colossus) and colossus.kind == "silencio"
 	if e_silencio != era_silencio:
 		_silence(e_silencio)
-	if not antes.is_empty() and int(antes["col"]) == 0 and int(f["col"]) != 0 and is_instance_valid(colossus):
+	if not antes.is_empty() and int(antes["col"]) == 0 and int(f["col"]) != 0 and is_instance_valid(colossus) and colossus.kind == "silencio":
+		hud.show_message(texto_chegada_silencio(), 9.0)
+	elif not antes.is_empty() and int(antes["col"]) == 0 and int(f["col"]) != 0 and is_instance_valid(colossus):
 		hud.show_message("%s emergiu da névoa em %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa." % [colossus.boss_name(), NINHOS[ninho_atual]["nome"] if ninho_atual >= 0 else "um ninho"], 6.0)
 
 
@@ -5942,6 +5972,8 @@ func _criar_arma_caida(d: Array) -> Node3D:
 
 func _criar_ancora(d: Array) -> Node3D:
 	var a = AnchorScript.new()
+	if d.size() > 3:
+		a.tipo = String(d[3])
 	add_child(a)
 	a.global_position = d[1]
 	a.remove_from_group("hittable")

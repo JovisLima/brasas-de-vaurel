@@ -757,7 +757,8 @@ func set_colosso(info: Dictionary) -> void:
 		return
 	boss_label.text = "%s  %d / %d" % [info["nome"], int(info["vida"]), int(info["max"])]
 	boss_nome.text = String(info["nome"])
-	boss_fase.text = "FASE %d" % int(info.get("fase", 1))
+	# o Silêncio (chefe final) luta em três atos
+	boss_fase.text = ("ATO %d/3" if int(info.get("fases", 2)) == 3 else "FASE %d") % int(info.get("fase", 1))
 	boss_fase.add_theme_stylebox_override("normal", Tema.caixa(Color(1.0, 0.3, 0.2) if int(info.get("fase", 1)) >= 2 else Tema.BRASA, Color.TRANSPARENT, 0, 3, Vector2(6, 0)))
 	_barra(boss_barra, float(info["vida"]), float(info["max"]), "%d / %d")
 	var extra := String(info.get("extra", "")).trim_prefix("  ·  ")
