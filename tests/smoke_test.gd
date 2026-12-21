@@ -1367,6 +1367,12 @@ func _run() -> void:
 	p.attack_cd = 0.0
 	p._attack()
 	check(alvo_w.lento_left > 0.0, "Lança de Sal-Cristal deixa o alvo lento")
+	var sons_ok := true
+	for t in p.HabArma.SONS:
+		if not Fx.gravados.has(String(p.HabArma.SONS[t][0])):
+			sons_ok = false
+			print("  som da magia sem arquivo: ", t)
+	check(sons_ok, "cada magia/passiva das armas tem seu som (assets/sons/mg_*.ogg)")
 	p.weapon_id = "lamina_sino"
 	p.apply_loadout()
 	p.arma_cd = 0.0
