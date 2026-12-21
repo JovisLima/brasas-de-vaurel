@@ -187,6 +187,12 @@ const WEAPONS := {
 		"habilidade": "Passiva · Fonte Morna: a cada 4 golpes que acertam, brota uma fonte que cura quem está nela (7 de vida/s por 5 s).",
 		"especial": {"nome": "Chuva Morna", "desc": "cura 30% da vida de você e dos aliados a até 9 m e tira lentidão e confusão.", "recarga": 14.0},
 		"suprema": {"nome": "Nascente", "desc": "uma fonte grande por 10 s: cura 14 de vida/s e quem está dentro leva 30% menos dano."}},
+	# magia profana (scripts/magia_profana.gd): Especial e Suprema são um orbe que voa e explode (hab_arma.gd)
+	"cetro_brasa_negra": {"nome": "Cetro de Brasa Negra", "dano": 54.0, "alcance": 3.2, "recarga": 0.4, "coleta": 3, "custo": {"pedra": 14, "sal": 16, "brasa": 26}, "cor": Color(0.6, 0.3, 0.88), "tamanho": 1.4,
+		"raridade": "lendario", "oficina": 3, "tipo": "dano",
+		"habilidade": "Passiva · Brasa Negra: golpes que acertam deixam o alvo queimando em roxo por 2 s.",
+		"especial": {"nome": "Orbe Profano", "desc": "um orbe de brasa negra voa 16 m à frente e explode no primeiro inimigo: dano ×2,2 em 4 m.", "recarga": 10.0},
+		"suprema": {"nome": "Eclipse Profano", "desc": "um orbe enorme voa à frente e explode: dano ×4,5 em 7 m. Quem morre se desfaz em cinza."}},
 }
 ## Golpes que enchem a Suprema das lendárias.
 const SUPREMA_GOLPES := 24

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/fotos_magia_profana.gd" id="1"]
+
+[node name="FotosMagiaProfana" type="Node"]
+script = ExtResource("1")
