@@ -2749,7 +2749,7 @@ msgid "Coleta"
 msgstr "Gathering"
 
 msgid "Arma %s"
-msgstr "Weapon %s"
+msgstr "%s weapon"
 
 msgid "na mão"
 msgstr "in hand"
@@ -2788,7 +2788,7 @@ msgid "Passiva"
 msgstr "Passive"
 
 msgid "Armadura %s"
-msgstr "Armor %s"
+msgstr "%s armor"
 
 msgid "É a armadura que você está usando."
 msgstr "It's the armor you're wearing."
@@ -5468,3 +5468,51 @@ msgstr "north"
 
 msgid "nordeste"
 msgstr "northeast"
+
+msgid "o ferreiro"
+msgstr "the blacksmith"
+
+msgid "a curtidora"
+msgstr "the tanner"
+
+msgid "trocadora"
+msgstr "trader"
+
+msgid "torreiro"
+msgstr "tower keeper"
+
+msgid "sapateiro"
+msgstr "cobbler"
+
+msgid "madeira"
+msgstr "wood"
+
+msgid "pedra"
+msgstr "stone"
+
+msgid "sal"
+msgstr "salt"
+
+msgid "brasa"
+msgstr "ember"
+
+msgid "gelo"
+msgstr "ice"
+
+msgid "obsidiana"
+msgstr "obsidian"
+
+msgid "enxofre"
+msgstr "sulfur"
+
+msgid "junco"
+msgstr "reed"
+
+msgid "peixe"
+msgstr "fish"
+
+msgid "enguia"
+msgstr "eel"
+
+msgid "cinza-viva"
+msgstr "living ash"
