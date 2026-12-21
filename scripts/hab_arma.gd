@@ -254,7 +254,7 @@ static func fonte(main, pos: Vector3, raio: float, dur: float, cura: float, prot
 	f.global_position = Vector3(pos.x, pos.y + 0.02, pos.z)
 	som(["fonte", pos, raio, Color(0.4, 1.0, 0.8), dur])
 	if Rede.host():
-		Rede.sinal.rpc("fx_arma", 1, [["fonte", pos, raio, Color(0.4, 1.0, 0.8), dur]])
+		Rede.a_todos(&"sinal", ["fx_arma", 1, [["fonte", pos, raio, Color(0.4, 1.0, 0.8), dur]]])
 	return f
 
 
@@ -262,7 +262,7 @@ static func fonte(main, pos: Vector3, raio: float, dur: float, cura: float, prot
 ## As texturas pintadas ficam em assets/efeitos (scripts/efeitos.gd); a cor de cada arma tinge as brancas.
 static func visual(main, a: Array, difundir: bool = false) -> void:
 	if difundir and Rede.host():
-		Rede.sinal.rpc("fx_arma", 1, [a])
+		Rede.a_todos(&"sinal", ["fx_arma", 1, [a]])
 	var tipo := String(a[0])
 	var pos: Vector3 = a[1]
 	var raio := float(a[2])
