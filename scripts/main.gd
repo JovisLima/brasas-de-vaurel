@@ -663,8 +663,8 @@ func _ready() -> void:
 		_entrar_como_convidado()
 	elif Rede.host():
 		# o anfitrião reiniciou: os convidados montam o mundo novo
-		for id in Rede.convidados():
-			Rede.bem_vindo.rpc_id(id, semente)
+		for id in Rede.conectados():
+			Rede.mandar_semente(id, semente)
 	if Rede.cliente():
 		pass
 	elif Game.skip_title:
@@ -2763,7 +2763,7 @@ func receber_bencao(id: String) -> void:
 	hud.show_message(texto, 5.0)
 	hud.desvio = d
 	if Rede.host():
-		Rede.aviso.rpc(texto, true, 5.0)
+		Rede.a_todos(&"aviso", [texto, true, 5.0])
 		# fecha o menu de votação de quem ainda não votou
 		for peer in remotos:
 			if menus_remotos.has(peer):
@@ -4667,7 +4667,7 @@ func aviso_para_todos(texto: String, grande: bool) -> void:
 		hud.toast(texto)
 	hud.desvio = d
 	if Rede.host():
-		Rede.aviso.rpc(texto, grande, 6.0)
+		Rede.a_todos(&"aviso", [texto, grande, 6.0])
 
 
 # ---------------------------------------------------------------- mochila, inventário e Baú da Vila

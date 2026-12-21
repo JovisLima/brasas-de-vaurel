@@ -1,6 +1,7 @@
 # CHANGELOG da memória técnica / VFX
 Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevante. Mais novo em cima.
 
+- 2026-12-21 · Coop: o anfitrião só manda fotos e avisos (`Rede.a_todos`, `Rede.convidados()`) para quem já mandou `pronto()`; quem monta o mapa fica fora (o buffer lotava e a ENet derrubava a conexão ~60 s depois de entrar). `Rede.conectados()` = todos; `Rede.mandar_semente()` tira da lista · `scripts/rede.gd` e os `.rpc(` de `bestiario`, `boss`, `comunicacao`, `diario`, `fx`, `hab_arma`, `impactos`, `main`
 - 2026-12-21 · Tela Gráficos (limite de FPS, VSync, contador), Baixa/Média também cortam mapa de sombra, sombra/alcance das luzes pontuais e partículas; relatório de erros com Logger · `scripts/qualidade.gd`, `scripts/diagnostico.gd`, `scripts/game.gd`, `scripts/main.gd`
 - 2026-12-21 · Tradução para o inglês: sistema de idiomas (Opções), `en.po` com ~1.800 frases, teste `tests/idioma.tscn` · `scripts/idioma.gd`, `assets/idiomas/en.po`, `scripts/game.gd`, `scripts/main.gd`
 - 2026-12-21 · O Silêncio vira chefe final em 3 atos (Véu / Sinos Mudos / Última Badalada), Onda Muda e lágrimas de sombra em `impactos.cair` (tipos `onda`/`sombra`), Sinos Mudos = `anchor.gd` com `tipo = "mudo"` (sincronizados pela foto lenta), +35% de vida por jogador a mais · `scripts/boss.gd`, `anchor.gd`, `impactos.gd`, `main.gd`, `hud.gd`

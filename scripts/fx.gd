@@ -370,7 +370,7 @@ var _textos_recentes: Array = []
 ## Texto que sobe e some (material coletado, brasa ganha).
 func float_text(pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.6)) -> void:
 	if Rede.host() and not Rede.convidados().is_empty():
-		Rede.texto_flutuante.rpc(pos, text, color)
+		Rede.a_todos(&"texto_flutuante", [pos, text, color])
 	var root := _scene()
 	if root == null or not root is Node3D:
 		return

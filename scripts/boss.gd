@@ -516,7 +516,7 @@ func _enfurecer() -> void:
 	main.hud.toast(texto)
 	main.hud.desvio = desvio
 	if Rede.host():
-		Rede.aviso.rpc(texto, false, 0.0)
+		Rede.a_todos(&"aviso", [texto, false, 0.0])
 
 
 func _warn(text: String) -> void:
@@ -700,7 +700,7 @@ func _rugido_eco() -> void:
 	Fx.shake(0.6)
 	Util.ring(main, global_position, Color(0.95, 0.6, 0.3), ECO_RAIO)
 	if main.impactos != null and Rede.host():
-		Rede.efeito.rpc("anel", global_position, [ECO_RAIO])
+		Rede.a_todos(&"efeito", ["anel", global_position, [ECO_RAIO]])
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.dead and Util.flat_dist(p.global_position, global_position) < ECO_RAIO:
 			p.take_damage(ECO_DANO * (1.25 if fase == 2 else 1.0), self)
@@ -724,7 +724,7 @@ func _avisar_todos(texto: String) -> void:
 	main.hud.toast(texto)
 	main.hud.desvio = desvio
 	if Rede.host():
-		Rede.aviso.rpc(texto, false, 0.0)
+		Rede.a_todos(&"aviso", [texto, false, 0.0])
 
 
 ## Arauto: o sino desafinado inverte os controles de quem está perto.
@@ -864,7 +864,7 @@ func _efeito_ato() -> void:
 func _anunciar(texto: String) -> void:
 	main.hud.show_message(texto, 6.0)
 	if Rede.host():
-		Rede.aviso.rpc(texto, true, 6.0)
+		Rede.a_todos(&"aviso", [texto, true, 6.0])
 
 
 func _soltar_sinos_mudos() -> void:

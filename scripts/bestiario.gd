@@ -104,7 +104,7 @@ func liberadas() -> int:
 func inimigo_caiu(kind: String) -> void:
 	registrar(kind)
 	if Rede.host():
-		Rede.sinal.rpc("bestiario", 1, [kind])
+		Rede.a_todos(&"sinal", ["bestiario", 1, [kind]])
 
 
 ## Conta mais uma derrota. Avisa quando abre a página ou a dica.
