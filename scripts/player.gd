@@ -1120,6 +1120,9 @@ func _attack(forte: bool = false, so_dano: bool = false) -> void:
 			elif weapon_id == "machado_pedra" and randf() < 0.12:
 				t.stun(0.4)
 				HabArma.visual(main, ["tonto", t.global_position, 1.0, Color(0.8, 0.8, 0.85), 0.6], true)
+			elif weapon_id == "cetro_brasa_negra":
+				t.burn(2.0)
+				HabArma.visual(main, ["chama_profana", t.global_position, 1.0, Game.WEAPONS[weapon_id]["cor"], 2.0], true)
 			elif weapon_id == "lanca_sal":
 				t.lentidao(1.5, 0.7)
 				HabArma.visual(main, ["sal", t.global_position, 1.0, Color(0.95, 0.8, 0.88), 0.0], true)
@@ -1379,11 +1382,23 @@ func usar_arma(forte: bool) -> void:
 	if not forte and arma_cd > 0.0:
 		main.hud.toast("%s: pronta em %d s." % [w["especial"]["nome"], int(ceil(arma_cd))])
 		return
-	_anim_golpe(false, true)
+	if weapon_id == HabArma.CETRO:
+		_anim_conjurar(float(HabArma.PROFANO[1 if forte else 0]["acumulo"]))
+	else:
+		_anim_golpe(false, true)
 	if Rede.cliente():
 		Rede.acao.rpc_id(1, "arma_hab", [forte, facing])
 		return
 	HabArma.usar(self, forte)
+
+
+## Cetro de Brasa Negra: a pancada começa atrasada para o acerto dela cair no fim do acúmulo (quando o orbe sai).
+## Roda em quem controla o jogador; a animação chega aos outros pela rede (anim_atual).
+func _anim_conjurar(acumulo: float) -> void:
+	var antes: float = corpo.tempo_acerto_pancada() if corpo != null else 0.13
+	await get_tree().create_timer(maxf(0.0, acumulo - antes), false).timeout
+	if not dead and is_inside_tree() and weapon_id == HabArma.CETRO:
+		_anim_golpe(false, true)
 
 
 func skill_ready() -> bool:
