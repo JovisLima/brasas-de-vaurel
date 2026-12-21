@@ -334,6 +334,14 @@ var spawn_queue := 0
 var spawn_timer := 0.0
 ## Quantos Enfumados por noite em relação à conta base (pedido de 10/12: o triplo).
 const MULT_INIMIGOS := 3.0
+## Ensaio de balanceamento com bots (21/12, docs/ensaio_balanceamento.md):
+## Enfumados por noite e vida dos colossos crescem com o número de jogadores no coop.
+const ENFUMADOS_COOP := 0.3
+const COLOSSO_COOP := 0.35
+## Com o triplo de Enfumados a brasa triplicou: os comuns deixam metade (sorteada), elites e colossos não mudam.
+const BRASA_COMUNS := 0.5
+## Força dos Enfumados por noite depois da noite 10 (antes: FORCA_POR_NOITE).
+const FORCA_DEPOIS_10 := 0.08
 var state := "playing"  # playing, lost, won
 var plateaus: Array = []  # regiões (biomas): [{"centro": Vector3, "raio": float, "nome": String, "bioma": String}]
 ## Chapadas de fora (as 4 primeiras e os 4 ninhos), com centro, raio, recursos, guardas e baú.
@@ -2269,7 +2277,11 @@ func _start_night() -> void:
 	spawn_queue = 3 + day * 3
 	if Save.mod_active("nevoa_densa"):
 		spawn_queue = int(spawn_queue * 1.5)
-	spawn_queue = maxi(1, int(round(spawn_queue * float(dif()["quantidade"]) * MULT_INIMIGOS)))
+	spawn_queue = maxi(1, int(round(spawn_queue * float(dif()["quantidade"]) * MULT_INIMIGOS
+		* (1.0 + ENFUMADOS_COOP * float(jogadores_na_partida() - 1)))))
+	# Noite Final: metade dos Enfumados, para a luta ser com o Silêncio e não só na muralha
+	if chefe_da_noite(day) == "silencio":
+		spawn_queue = maxi(1, spawn_queue / 2)
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
 	# os vigias fecham os portões ao anoitecer (E abre de novo)
@@ -2351,6 +2363,7 @@ func _spawn_elite():
 func _start_day() -> void:
 	is_night = false
 	levas.clear()
+	_sobras_ao_sol()
 	day += 1
 	phase_left = duracao_dia()
 	bell.heal(120.0)
@@ -2386,6 +2399,21 @@ func _start_day() -> void:
 	if sem_fim:
 		extra = "Modo Sem Fim: os Enfumados estão %d%% mais fortes.\n" % int(round((escala_sem_fim() - 1.0) * 100.0)) + extra
 	hud.show_message("%s\n%s" % [texto_dia(), extra], 6.0 if evento != "" else 4.0)
+
+
+## Ensaio de balanceamento: os Enfumados da noite que sobram ao amanhecer se desfazem com o sol
+## (antes ficavam 30–60 batendo nos portões de dia, com o grupo fora colhendo). Guardas, bichos e colossos ficam.
+func _sobras_ao_sol() -> void:
+	if Rede.cliente():
+		return
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(e) or e.is_colossus or e.is_guard or e.bicho != "" or e.health <= 0.0:
+			continue
+		if masmorra != null and masmorra.dentro(e.global_position):
+			continue
+		if rng.randf() < 0.3:
+			Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 0.8)
+		e.queue_free()
 
 
 ## Sorteia (ou não) o evento da fase que começa. Nunca repete o anterior; noite de colosso fica sem evento.
@@ -2459,6 +2487,11 @@ func _make_enemy(kind: String, pos: Vector3):
 		e.max_health *= 1.4
 		e.health = e.max_health
 	_aplicar_dificuldade(e)
+	if not e.is_colossus and kind in ["enfumado", "rastejante", "cuspidor", "pavio", "vulto", "asa"]:
+		# meia brasa por Enfumado comum, sorteando a fração (2 → 1; 1 → 0 ou 1)
+		e.xp_brasa = e.ember_drop
+		var meio := float(e.ember_drop) * BRASA_COMUNS
+		e.ember_drop = int(meio) + (1 if rng.randf() < meio - floor(meio) else 0)
 	if e.bicho != "":
 		e.ember_drop = 0  # animais deixam carne e couro, não brasa
 	return e
@@ -2526,11 +2559,11 @@ func _spawn_boss(kind: String, ninho: int = -1) -> void:
 		# já perdeu uma vez na Arena: sobe mais fraco
 		e.max_health *= exploracao.ENFRAQUECIDO
 		e.health = e.max_health
-	if kind == "silencio":
-		# chefe final: mais vida para cada jogador a mais no coop
-		var n := get_tree().get_nodes_in_group("players").size()
-		e.max_health *= 1.0 + e.SILENCIO_COOP * float(maxi(0, n - 1))
-		e.health = e.max_health
+	# mais vida para cada jogador a mais no coop: o Silêncio com a regra dele, os outros com
+	# COLOSSO_COOP (ensaio de balanceamento: no coop de 6 eles caíam em 1 minuto)
+	var n_jog := jogadores_na_partida()
+	e.max_health *= 1.0 + (e.SILENCIO_COOP if kind == "silencio" else COLOSSO_COOP) * float(n_jog - 1)
+	e.health = e.max_health
 	colossus = e
 	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
 	if kind == "silencio":
@@ -2725,7 +2758,8 @@ func _aplicar_dificuldade(e) -> void:
 
 ## Quanto os Enfumados desta noite são mais fortes que os da primeira (o Sem Fim tem a sua própria escala).
 func forca_da_noite() -> float:
-	return 1.0 + FORCA_POR_NOITE * float(clampi(day, 1, FINAL_NIGHT) - 1)
+	var d := clampi(day, 1, FINAL_NIGHT)
+	return 1.0 + FORCA_POR_NOITE * float(mini(d, 10) - 1) + FORCA_DEPOIS_10 * float(maxi(0, d - 10))
 
 
 ## Próximo modo liberado (no sino, durante a preparação). A escolha fica salva na conta.
@@ -2864,9 +2898,30 @@ func _texto_novo_titulo(nivel_antes: int) -> String:
 	return "\nNovo título de renome: %s! Na vila: %s." % [r["titulo"], r["enfeite"]]
 
 
+## Ensaio de balanceamento (21/12): no coop cada jogador a mais colhe o mesmo tanto, então as obras da vila
+## (construções, portões, torres, muralha, Sino, oficinas e vigias) custam +50% de madeira, pedra, sal e
+## brasa por jogador a mais. Materiais raros (cinza-viva, enxofre...) não mudam.
+const CUSTO_POR_JOGADOR := 0.5
+const CUSTO_ESCALA := ["madeira", "pedra", "sal", "brasa"]
+
+
+func jogadores_na_partida() -> int:
+	return maxi(1, get_tree().get_nodes_in_group("players").size())
+
+
+func custo_vila(c: Dictionary) -> Dictionary:
+	var f := 1.0 + CUSTO_POR_JOGADOR * float(jogadores_na_partida() - 1)
+	if f <= 1.0:
+		return c
+	var r := {}
+	for k in c:
+		r[k] = int(ceil(int(c[k]) * f)) if k in CUSTO_ESCALA else int(c[k])
+	return r
+
+
 ## Custo de uma construção para este jogador (o Armadilheiro paga metade nas torres).
 func build_cost(kind: String, who) -> Dictionary:
-	var cost: Dictionary = Game.COSTS[kind].duplicate()
+	var cost: Dictionary = custo_vila(Game.COSTS[kind]).duplicate()
 	if kind == "torre" and who != null and who.oficio == "armadilheiro":
 		for k in cost:
 			cost[k] = int(ceil(int(cost[k]) / 2.0))
@@ -3150,13 +3205,13 @@ func _open_forge(who, modo: String = "arma") -> void:
 		if falta > 0:
 			o_of = _opt("Melhorar a oficina: %s (nível %d)  ·  depois do %dº colosso\n      %s" % [prox["nome"], nivel + 1, int(prox["colossos"]), prox["desc"]], false, Callable())
 		else:
-			o_of = _opt("Melhorar a oficina: %s (nível %d)  ·  %s\n      %s" % [prox["nome"], nivel + 1, Game.cost_str(prox["custo"]), prox["desc"]], Game.can_pay(prox["custo"]), _melhorar_oficina.bind(who, dono))
+			o_of = _opt("Melhorar a oficina: %s (nível %d)  ·  %s\n      %s" % [prox["nome"], nivel + 1, Game.cost_str(custo_vila(prox["custo"])), prox["desc"]], Game.can_pay(custo_vila(prox["custo"])), _melhorar_oficina.bind(who, dono))
 		o_of["nome"] = "Melhorar: %s" % prox["nome"]
 		o_of["icone"] = "sino"
 		o_of["cor"] = Tema.BRASA_CLARA
 		o_of["estado"] = "nível %d" % (nivel + 1) if falta <= 0 else "após o %dº colosso" % int(prox["colossos"])
 		if falta <= 0:
-			o_of["custo"] = prox["custo"]
+			o_of["custo"] = custo_vila(prox["custo"])
 		o_of["ficha"] = {"titulo": "%s (nível %d de %d)" % [prox["nome"], nivel + 1, niveis.size()], "tipo": "Melhoria da oficina de %s" % ("Ivo" if dono == "ivo" else "Nena"),
 			"stats": [["Nível da oficina", nivel + 1, nivel, false, ""]],
 			"texto": [["Libera", String(prox["desc"]).trim_prefix("Libera ").trim_suffix(".")]],
@@ -3336,6 +3391,9 @@ func _opcao_arma(who, id: String, nivel: int) -> Dictionary:
 		return _opt("%s  (na mão)%s" % [titulo, hab], false, Callable(), cor)
 	if w.has("chefe") and Game.unlocks.has("arma:" + id) and nivel < 3:
 		return _opt("%s  ·  relíquia guardada: forjo na forja nível 3%s" % [titulo, hab], false, Callable(), cor)
+	if Game.unlocks.has("arma:" + id) and int(w.get("oficina", 1)) > nivel:
+		# veio da Fenda, mas o Ivo só entrega quando a forja chega ao nível dela
+		return _opt("%s  ·  guardada: pego na forja nível %d%s" % [titulo, int(w["oficina"]), hab], false, Callable(), cor)
 	if Game.unlocks.has("arma:" + id):
 		return _opt("%s  ·  dano %d  ·  pegar de volta (grátis)%s" % [titulo, int(w["dano"]), hab], true, _craft.bind(who, "arma", id), cor)
 	if w.has("chefe"):
@@ -3378,7 +3436,7 @@ func _melhorar_oficina(who, dono: String, reabrir: bool = true) -> void:
 	if colossos_para_oficina(prox) > 0:
 		hud.toast("A oficina só sobe depois do %dº colosso." % int(prox["colossos"]))
 		return
-	if not Game.pay_cost(prox["custo"]):
+	if not Game.pay_cost(custo_vila(prox["custo"])):
 		hud.toast("Falta material.")
 		return
 	set_oficina(dono, oficinas[dono] + 1)
@@ -3412,10 +3470,10 @@ func _open_vigias(v = null) -> void:
 	var options: Array = []
 	if n < Game.TREINO_VIGIAS.size():
 		var prox: Dictionary = Game.TREINO_VIGIAS[n]
-		var o_v := _opt("Treinar: %s (nível %d)  ·  vida %d, dano %d  ·  %s\n      %s" % [prox["nome"], n + 1, int(prox["vida"]), int(prox["dano"]), Game.cost_str(prox["custo"]), prox["desc"]], Game.can_pay(prox["custo"]), _treinar_vigia.bind(v), Color.WHITE, "escudo")
+		var o_v := _opt("Treinar: %s (nível %d)  ·  vida %d, dano %d  ·  %s\n      %s" % [prox["nome"], n + 1, int(prox["vida"]), int(prox["dano"]), Game.cost_str(custo_vila(prox["custo"])), prox["desc"]], Game.can_pay(custo_vila(prox["custo"])), _treinar_vigia.bind(v), Color.WHITE, "escudo")
 		o_v["nome"] = "Treinar: %s" % prox["nome"]
 		o_v["estado"] = "nível %d" % (n + 1)
-		o_v["custo"] = prox["custo"]
+		o_v["custo"] = custo_vila(prox["custo"])
 		o_v["ficha"] = {"titulo": "%s (nível %d de %d)" % [prox["nome"], n + 1, Game.TREINO_VIGIAS.size()], "tipo": "Treino só de %s (ou V perto dele)" % v.nome,
 			"stats": [["Vida", float(prox["vida"]), float(info["vida"]), false, ""], ["Dano", float(prox["dano"]), float(info["dano"]), false, ""]],
 			"texto": [["Equipamento", prox["desc"]]]}
@@ -3430,8 +3488,8 @@ func _treinar_vigia(v) -> void:
 	if v == null or not is_instance_valid(v) or int(v.nivel) >= Game.TREINO_VIGIAS.size():
 		return
 	var prox: Dictionary = Game.TREINO_VIGIAS[int(v.nivel)]
-	if not Game.pay_cost(prox["custo"]):
-		hud.toast("Falta material: %s." % Game.cost_str(prox["custo"]))
+	if not Game.pay_cost(custo_vila(prox["custo"])):
+		hud.toast("Falta material: %s." % Game.cost_str(custo_vila(prox["custo"])))
 		return
 	v.set_nivel(int(v.nivel) + 1)
 	Fx.play("construir")
@@ -3477,6 +3535,15 @@ func alvo_de_melhoria(who) -> Node3D:
 
 ## Nome, nível atual, total de níveis e o próximo nível ({} se já está no máximo) de um alvo do V.
 func info_melhoria(n) -> Dictionary:
+	var inf := _info_melhoria(n)
+	if not inf.is_empty() and not (inf["prox"] as Dictionary).is_empty():
+		var prox: Dictionary = (inf["prox"] as Dictionary).duplicate()
+		prox["custo"] = custo_vila(prox.get("custo", {}))
+		inf["prox"] = prox
+	return inf
+
+
+func _info_melhoria(n) -> Dictionary:
 	if n == null or not is_instance_valid(n):
 		return {}
 	if n.is_in_group("structures") and n.kind == "torre":
@@ -3601,11 +3668,11 @@ func _open_bell() -> void:
 	var text := "Nível %d  ·  vida %d/%d." % [bell.level, int(bell.health), int(bell.max_health)]
 	if bell.level < Game.BELL_LEVELS.size():
 		var next: Dictionary = Game.BELL_LEVELS[bell.level]
-		var label := "Subir para o nível %d  ·  %s\n    %s" % [bell.level + 1, Game.cost_str(next["custo"]), next["desc"]]
+		var label := "Subir para o nível %d  ·  %s\n    %s" % [bell.level + 1, Game.cost_str(custo_vila(next["custo"])), next["desc"]]
 		for k in Game.PRODUTORAS:
 			if int(Game.PRODUTORAS[k]["sino"]) == bell.level + 1:
 				label += "\n    Libera a planta da %s: rende %d %s a cada %d s com um morador resgatado trabalhando nela." % [Game.PRODUTORAS[k]["nome"], int(Game.PRODUTORAS[k]["qtd"]), Game.PRODUTORAS[k]["recurso"], int(Game.PRODUTORAS[k]["intervalo"])]
-		options.append(_opt(label, Game.can_pay(next["custo"]), _upgrade_bell, Color.WHITE, "sino"))
+		options.append(_opt(label, Game.can_pay(custo_vila(next["custo"])), _upgrade_bell, Color.WHITE, "sino"))
 	else:
 		text += " O sino está no nível máximo."
 	options.append(_opt("Fechar", true, Callable()))
@@ -3613,7 +3680,7 @@ func _open_bell() -> void:
 
 
 func _upgrade_bell(reabrir: bool = true) -> void:
-	if bell.upgrade():
+	if bell.level < Game.BELL_LEVELS.size() and bell.upgrade(custo_vila(Game.BELL_LEVELS[bell.level]["custo"])):
 		Fx.play("sino")
 		Fx.shake(0.3)
 		var plantas: Array = []
@@ -3622,7 +3689,7 @@ func _upgrade_bell(reabrir: bool = true) -> void:
 				plantas.append("%s (%s: %s)" % [Game.PRODUTORAS[k]["nome"], Game.PRODUTORAS[k]["tecla"], Game.cost_str(Game.COSTS[k])])
 		hud.toast("O Sino-Brasa subiu para o nível %d!%s" % [bell.level, ("  Planta liberada: " + ", ".join(plantas) + ".") if not plantas.is_empty() else ""])
 	elif not reabrir:
-		hud.toast("Falta material: %s." % Game.cost_str(Game.BELL_LEVELS[bell.level]["custo"]) if bell.level < Game.BELL_LEVELS.size() else "O sino está no nível máximo.")
+		hud.toast("Falta material: %s." % Game.cost_str(custo_vila(Game.BELL_LEVELS[bell.level]["custo"])) if bell.level < Game.BELL_LEVELS.size() else "O sino está no nível máximo.")
 	if reabrir:
 		_open_bell()
 
@@ -3986,7 +4053,9 @@ func _objetivo_normal() -> Array:
 	var livres: int = ProgressaoScript.pontos_do_nivel(player.nivel) - ProgressaoScript.gastos(player.arvore)
 	if livres > 0:
 		return ["Aprenda uma habilidade", "Você tem %d ponto%s na árvore. Aperte K." % [livres, "s" if livres > 1 else ""]]
-	var prox_sino: Dictionary = Game.BELL_LEVELS[bell.level] if bell.level < Game.BELL_LEVELS.size() else {}
+	var prox_sino: Dictionary = Game.BELL_LEVELS[bell.level].duplicate() if bell.level < Game.BELL_LEVELS.size() else {}
+	if not prox_sino.is_empty():
+		prox_sino["custo"] = custo_vila(prox_sino["custo"])
 	if not prox_sino.is_empty() and Game.can_pay(prox_sino["custo"]):
 		return ["Melhore o Sino-Brasa", "Você já tem o que precisa para o nível %d. Fale com o Sino (E)." % (bell.level + 1)]
 	var falta_colosso := -1
@@ -4965,12 +5034,12 @@ func _opcao_obra(titulo: String, niveis: Array, atual: int, acao: Callable) -> D
 	var falta := colossos_para_oficina(prox)
 	if falta > 0:
 		return _opt("%s: %s (nível %d)  ·  depois do %dº colosso\n      %s" % [titulo, prox["nome"], atual + 1, int(prox["colossos"]), prox["desc"]], false, Callable())
-	return _opt("%s: %s (nível %d)  ·  %s\n      %s" % [titulo, prox["nome"], atual + 1, Game.cost_str(prox["custo"]), prox["desc"]], Game.can_pay(prox["custo"]), acao, Color(1.0, 0.85, 0.6), icone_de(prox["custo"]))
+	return _opt("%s: %s (nível %d)  ·  %s\n      %s" % [titulo, prox["nome"], atual + 1, Game.cost_str(custo_vila(prox["custo"])), prox["desc"]], Game.can_pay(custo_vila(prox["custo"])), acao, Color(1.0, 0.85, 0.6), icone_de(custo_vila(prox["custo"])))
 
 
 func _melhorar_produtoras() -> void:
 	var prox: Dictionary = Game.PRODUTORAS_NIVEL[produtoras_nivel]
-	if not Game.pay_cost(prox["custo"]):
+	if not Game.pay_cost(custo_vila(prox["custo"])):
 		hud.toast("Falta material.")
 		return
 	set_produtoras(produtoras_nivel + 1)
@@ -4995,10 +5064,10 @@ func _open_muralha() -> void:
 	var options: Array = []
 	if muralha_nivel < Game.MURALHA.size():
 		var prox: Dictionary = Game.MURALHA[muralha_nivel]
-		options.append(_opt("Reforçar: %s (nível %d)  ·  %s" % [prox["nome"], muralha_nivel + 1, Game.cost_str(prox["custo"])], Game.can_pay(prox["custo"]), _upgrade_muralha))
+		options.append(_opt("Reforçar: %s (nível %d)  ·  %s" % [prox["nome"], muralha_nivel + 1, Game.cost_str(custo_vila(prox["custo"]))], Game.can_pay(custo_vila(prox["custo"])), _upgrade_muralha))
 	else:
 		options.append(_opt("A muralha já está no nível máximo", false, Callable()))
-	options.append(_opt("Consertar tudo e reerguer trechos caídos  ·  %s" % Game.cost_str(Game.CONSERTO_MURALHA), (caidos + feridos) > 0 and Game.can_pay(Game.CONSERTO_MURALHA), _repair_muralha))
+	options.append(_opt("Consertar tudo e reerguer trechos caídos  ·  %s" % Game.cost_str(custo_conserto()), (caidos + feridos) > 0 and Game.can_pay(custo_conserto()), _repair_muralha))
 	options.append(_opcao_obra("Serraria e Pedreira", Game.PRODUTORAS_NIVEL, produtoras_nivel, _melhorar_produtoras))
 	options.append(_opt("Fechar", true, Callable()))
 	text += "\nSerraria e Pedreira: %s.\nOs muros que vocês erguem ficam mais fortes junto com a muralha." % Game.PRODUTORAS_NIVEL[produtoras_nivel - 1]["nome"]
@@ -5007,7 +5076,7 @@ func _open_muralha() -> void:
 
 func _upgrade_muralha() -> void:
 	var prox: Dictionary = Game.MURALHA[muralha_nivel]
-	if not Game.pay_cost(prox["custo"]):
+	if not Game.pay_cost(custo_vila(prox["custo"])):
 		hud.toast("Falta material.")
 		return
 	_set_muralha(muralha_nivel + 1)
@@ -5016,8 +5085,16 @@ func _upgrade_muralha() -> void:
 	hud.toast("A muralha agora é %s." % prox["nome"])
 
 
+## Conserto da muralha e dos portões: cresce com o nível da muralha (e com os jogadores).
+func custo_conserto() -> Dictionary:
+	var c := {}
+	for k in Game.CONSERTO_MURALHA:
+		c[k] = int(Game.CONSERTO_MURALHA[k]) * muralha_nivel
+	return custo_vila(c)
+
+
 func _repair_muralha() -> void:
-	if not Game.pay_cost(Game.CONSERTO_MURALHA):
+	if not Game.pay_cost(custo_conserto()):
 		hud.toast("Falta material.")
 		return
 	for m in get_tree().get_nodes_in_group("muralha"):

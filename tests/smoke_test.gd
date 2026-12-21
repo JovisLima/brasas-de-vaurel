@@ -1030,7 +1030,7 @@ func _run() -> void:
 	check(p.frasco == p.frasco_max(), "frasco enche perto do Sino")
 	# drops no chão: brasa e orbe de XP até alguém pegar
 	main.drops.limpar()
-	var e_dr = main._make_enemy("enfumado", Vector3(12, 0.3, 12))
+	var e_dr = main._make_enemy("bruto", Vector3(12, 0.3, 12))
 	await wait(0.1)
 	var br_dr := Game.total("brasa")
 	var drop_brasa: int = e_dr.ember_drop
@@ -1660,7 +1660,7 @@ func _run() -> void:
 	check(is_equal_approx(p.health, p.max_health), "o Traje de Geada protege da nevasca")
 	tp.definir("chuva_cinzas")
 	var en_cz = main._make_enemy("enfumado", Vector3(0, 0.3, 45))
-	check(en_cz.ember_drop >= 2 and tp.clima_em(p.global_position) == "calor", "chuva de cinzas: calor fora da muralha e +1 brasa por Enfumado")
+	check(en_cz.xp_brasa >= 2 and tp.clima_em(p.global_position) == "calor", "chuva de cinzas: calor fora da muralha e +1 brasa por Enfumado")
 	en_cz.queue_free()
 	tp.definir("neblina")
 	check(is_equal_approx(tp.aggro(), tp.AGGRO_NEBLINA) and tp.clima_em(p.global_position) == "", "neblina: Enfumados enxergam menos")
@@ -1682,7 +1682,7 @@ func _run() -> void:
 	var en_n1 = main._make_enemy("bruto", Vector3(0, 0.3, 40))
 	main.day = 11
 	var en_n11 = main._make_enemy("bruto", Vector3(0, 0.3, 41))
-	check(is_equal_approx(en_n11.max_health / en_n1.max_health, 1.5) and is_equal_approx(en_n11.damage / en_n1.damage, 1.5), "Enfumados da noite 11 têm +50% de vida e dano")
+	check(is_equal_approx(en_n11.max_health / en_n1.max_health, 1.53) and is_equal_approx(en_n11.damage / en_n1.damage, 1.53), "Enfumados da noite 11 têm +53% de vida e dano (+5%/noite até a 10, +8% depois)")
 	en_n1.queue_free()
 	en_n11.queue_free()
 	main.day = dia_fn
@@ -1848,7 +1848,7 @@ func _run() -> void:
 	var en1 = main._make_enemy("enfumado", Vector3(0, 0.3, -26))
 	main.dificuldade = "sino_rachado"
 	var en2 = main._make_enemy("enfumado", Vector3(2, 0.3, -26))
-	check(is_equal_approx(en2.max_health, en1.max_health * 1.35) and en2.ember_drop == en1.ember_drop + 1, "Sino Rachado: Enfumados mais duros e mais brasa")
+	check(is_equal_approx(en2.max_health, en1.max_health * 1.35) and en2.xp_brasa == en1.xp_brasa + 1, "Sino Rachado: Enfumados mais duros e mais brasa")
 	en1.queue_free()
 	en2.queue_free()
 	var mem_d: int = Save.renome()

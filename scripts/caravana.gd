@@ -6,7 +6,9 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 
-const VIDA := 300.0
+## Ensaio de balanceamento (21/12): a pé ela nunca chegava (1,3 m/s, ~255 m, emboscadas). Agora 2,0 m/s a pé
+## e mais vida; montado continua o dobro do normal.
+const VIDA := 450.0
 const VELOCIDADE := 2.6
 ## Tobias para e se encolhe quando há Enfumado a menos disto.
 const MEDO := 5.0
@@ -178,7 +180,7 @@ func puxada() -> bool:
 
 
 func fator_carga() -> float:
-	return 1.0 if puxada() else 0.5
+	return 1.0 if puxada() else 0.77
 
 
 func comprar(who, i: int) -> void:
