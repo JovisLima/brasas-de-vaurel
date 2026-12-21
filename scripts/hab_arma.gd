@@ -16,6 +16,28 @@ const PROFANO := [
 	{"acumulo": 1.0, "alcance": 16.0, "vel": 18.0, "raio": 4.5, "dano": 4.5, "escala": 2.0, "raio_fx": 4.5, "desintegra": 1.8, "tremor": 0.5},
 ]
 
+## Som de cada efeito (tipo do visual -> [som em Fx, volume dB, afinação]). Toca em toda máquina que desenha o
+## efeito (anfitrião e convidados), no lugar dele. Arquivos CC0 em assets/sons/mg_*.ogg (créditos em CREDITOS.md).
+const SONS := {
+	# Especiais e Supremas das lendárias
+	"corte": ["mg_corte_brasa", 0.0, 1.0], "explosao": ["mg_explosao_brasa", 2.0, 1.0],
+	"escudo": ["mg_casco", -1.0, 1.0], "muralha": ["mg_muralha", 1.0, 1.0],
+	"afundar": ["mg_afundar", 0.0, 1.0], "mare_lodo": ["mg_mare_lodo", 2.0, 1.0],
+	"fio_curador": ["mg_fio_curador", -2.0, 1.0], "tear": ["mg_tear", 0.0, 1.0], "cura": ["mg_fio_curador", -3.0, 1.0],
+	"coragem": ["mg_coragem", -1.0, 1.0], "dobre": ["mg_dobre", 2.0, 1.0],
+	"chuva": ["mg_chuva", -1.0, 1.0], "fonte": ["mg_fonte", -1.0, 1.0],
+	# Cetro de Brasa Negra (magia profana)
+	"profano_acumulo": ["mg_profano_acumulo", -2.0, 1.0], "profano_orbe": ["mg_profano_orbe", -2.0, 1.0],
+	"profano_explosao": ["mg_profano_explosao", 2.0, 1.0], "profano_morte": ["mg_profano_morte", -3.0, 1.0],
+	"chama_profana": ["mg_chama_profana", -8.0, 1.0],
+	# passivas (comuns, raras e lendárias): mais baixas, porque saem a toda hora
+	"chama": ["mg_chama", -9.0, 1.0], "gelo": ["mg_gelo", -6.0, 1.0], "sal": ["mg_sal", -6.0, 1.0],
+	"critico": ["mg_critico", -4.0, 1.0], "fio": ["mg_fio", -7.0, 1.0], "respingo": ["mg_respingo", -5.0, 1.0],
+	"badalada": ["mg_badalada", -3.0, 1.0], "onda_sal": ["mg_onda_sal", -4.0, 1.0],
+}
+## Último toque de cada som (ms), para vários alvos no mesmo golpe não empilharem o mesmo som.
+static var _som_ms := {}
+
 
 ## Tenta usar a Especial (forte = false) ou a Suprema (forte = true). Devolve true se saiu.
 static func usar(p, forte: bool) -> bool:
@@ -36,7 +58,6 @@ static func usar(p, forte: bool) -> bool:
 	var cor: Color = w["cor"]
 	var nome: String = w["suprema" if forte else "especial"]["nome"]
 	Fx.float_text(pos + Vector3(0, 2.6, 0), nome + "!", cor.lightened(0.3))
-	Fx.play("sino" if forte else "habilidade", 0.0 if forte else -2.0, 0.05)
 	if not p.remoto and p.weapon_id != CETRO:
 		Fx.shake(0.5 if forte else 0.25)
 	match p.weapon_id:
@@ -231,6 +252,7 @@ static func fonte(main, pos: Vector3, raio: float, dur: float, cura: float, prot
 	f.protecao = protecao
 	main.add_child(f)
 	f.global_position = Vector3(pos.x, pos.y + 0.02, pos.z)
+	som(["fonte", pos, raio, Color(0.4, 1.0, 0.8), dur])
 	if Rede.host():
 		Rede.sinal.rpc("fx_arma", 1, [["fonte", pos, raio, Color(0.4, 1.0, 0.8), dur]])
 	return f
@@ -247,6 +269,7 @@ static func visual(main, a: Array, difundir: bool = false) -> void:
 	var cor: Color = a[3]
 	var dur := float(a[4]) if a.size() > 4 else 0.0
 	var claro := cor.lightened(0.35)
+	som(a)
 	match tipo:
 		# --- genéricos ---
 		"anel":
@@ -424,6 +447,28 @@ static func visual(main, a: Array, difundir: bool = false) -> void:
 			f.so_visual = true
 			main.add_child(f)
 			f.global_position = Vector3(pos.x, pos.y + 0.02, pos.z)
+
+
+## Toca o som do efeito `a` (mesmo formato do visual) no lugar dele. Efeitos pequenos (passiva da Maça,
+## raio < 5 m) saem mais baixos; o acúmulo do Cetro acelera para caber no tempo da carga.
+static func som(a: Array) -> void:
+	var tipo := String(a[0])
+	if not SONS.has(tipo):
+		return
+	var agora := Time.get_ticks_msec()
+	if agora - int(_som_ms.get(tipo, -1000)) < 90:
+		return
+	_som_ms[tipo] = agora
+	var s: Array = SONS[tipo]
+	var vol := float(s[1])
+	var tom := float(s[2])
+	var raio := float(a[2]) if a.size() > 2 else 1.0
+	var dur := float(a[4]) if a.size() > 4 else 0.0
+	if tipo == "fonte" and raio < 5.0:
+		vol -= 6.0
+	elif tipo == "profano_acumulo" and dur > 0.0:
+		tom = clampf(1.0 / dur, 0.9, 1.5)
+	Fx.play_em(String(s[0]), a[1], vol, 0.05, tom)
 
 
 ## O inimigo mais perto de `pos` (para prender chama, tontura e marca nele, também no convidado).

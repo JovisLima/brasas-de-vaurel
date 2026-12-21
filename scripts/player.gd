@@ -1224,7 +1224,6 @@ func _habilidade_depois(acertos: Array, dmg: float) -> void:
 		"badalo_arauto":
 			hit_count += 1
 			if hit_count % 5 == 0:
-				Fx.play("sino", 0.0, 0.05)
 				HabArma.visual(main, ["badalada", global_position, 4.5, Color(1.0, 0.78, 0.3), 0.0], true)
 				for e in get_tree().get_nodes_in_group("enemies"):
 					if Util.flat_dist(e.global_position, global_position) - float(e.hit_radius) < 4.5:
