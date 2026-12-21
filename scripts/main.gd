@@ -5935,6 +5935,9 @@ func _aplicar_inimigos(ini: Array) -> void:
 				if e.has_meta("morte_profana") and not e.is_colossus:
 					# morreu na magia profana (aviso "profano_morte" do anfitrião, hab_arma.gd): se desintegra
 					e.MagiaProfana.desintegrar(e.visual, float(e.get_meta("morte_profana")))
+				elif e.health <= 0.5 and e.is_colossus:
+					# colosso: desintegra na cor dele, como no anfitrião (enemy._remove)
+					e.VfxColossos.morte(e.visual, e.kind, self)
 				elif e.health <= 0.5:
 					e.Combate.cadaver(e.visual, player.global_position, e.is_colossus)
 				e.queue_free()
