@@ -3778,8 +3778,6 @@ func reviver(quem, alvo) -> void:
 ## Ícone da arma: o próprio (assets/interface/icones/arma_<id>.png) quando a arte existe; senão
 ## machado para as de bater e espada para as de cortar/furar.
 func icone_arma(id: String) -> String:
-	if id == "cetro_brasa_negra":
-		id = "fuso_cinza"  # provisório: o cetro usa o ícone do Fuso até ganhar arte própria
 	if Tema.icone("arma_" + id) != null:
 		return "arma_" + id
 	return "machado" if ["machado", "martelo", "malho", "badalo", "maca"].any(func(k): return id.contains(k)) else "espada"
