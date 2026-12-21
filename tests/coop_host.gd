@@ -157,8 +157,29 @@ func _run() -> void:
 	if is_instance_valid(main.colossus):
 		main.colossus.queue_free()
 	main.colossus = null
+	# chefe final no coop: o Silêncio ganha vida pelo convidado, e o ato 2 (Sinos Mudos) chega ao convidado
+	await wait(0.5)
+	main._spawn_boss("silencio", 0)
+	var sil = main.colossus
+	var esperado: float = float(sil.KINDS["silencio"]["vida"]) * float(main.dif()["vida"]) * main.escala_sem_fim() * (1.0 + sil.SILENCIO_COOP)
+	check(is_instance_valid(sil) and absf(sil.max_health - esperado) < 1.0, "Silêncio com +35%% de vida pelo convidado (%d de %d)" % [int(sil.max_health), int(esperado)])
+	sil.shield = 0
+	sil.take_hit(sil.health - sil.max_health * 0.6, null)
+	check(sil.fase == 2 and get_tree().get_nodes_in_group("anchors").filter(func(an): return an.tipo == "mudo").size() == 3, "ato 2 do Silêncio: três Sinos Mudos no anfitrião")
+	await wait(6.0)
+	if is_instance_valid(main.colossus):
+		main.colossus.queue_free()
+	main.colossus = null
+	main._silence(false)
 	# levantar aliado: o convidado cai e o anfitrião segura E perto dele
 	main.menu.close()
+	# os servos da Fenda e o Silêncio podem ter derrubado o convidado antes: o teste é do tempo de
+	# volta de quem cai agora, então ele começa de pé
+	if c.dead:
+		print("  (convidado já estava caído, volta em %.1f s; levantando antes do teste)" % c.respawn_left)
+		c._respawn()
+		await wait(0.5)
+	c.esquiva_left = 0.0
 	c.take_damage(99999.0)
 	check(c.dead and c.respawn_left > 10.0, "convidado cai e espera mais tempo no coop")
 	var onde_caiu: Vector3 = c.global_position

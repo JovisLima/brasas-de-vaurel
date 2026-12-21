@@ -250,6 +250,7 @@ const ARMA_TRIPO := {
 	"maca_fonte": [0.82, 0.11, 0.0],
 	"lanca_vigia": [1.80, 0.49, 0.0],
 	"lanca_vigia_brasa": [1.80, 0.49, 0.0],
+	"cetro_brasa_negra": [1.56, 0.37, 0.0],  # malha própria (tools/gerar_cetro.gd); couro em 0,27–0,475 m do arquivo
 }
 ## Cor do brilho das lendárias e raras do Tripo (faíscas e luz por cima do modelo, que já vem pintado).
 const BRILHO_TRIPO := {
@@ -259,9 +260,7 @@ const BRILHO_TRIPO := {
 	"lanca_vigia_brasa": Color(1.0, 0.6, 0.2), "cetro_brasa_negra": Color(0.6, 0.3, 0.88),
 }
 ## Armas sem modelo próprio ainda: usam o modelo do Tripo de outra, tingido. [id do modelo, tinta do albedo].
-const MODELO_EMPRESTADO := {
-	"cetro_brasa_negra": ["fuso_cinza", Color(0.62, 0.46, 0.82)],
-}
+const MODELO_EMPRESTADO := {}
 
 
 ## Monta a arma `id` dentro de `p` (uma empunhadura de `punho()`).

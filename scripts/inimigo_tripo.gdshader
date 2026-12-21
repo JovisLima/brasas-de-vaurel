@@ -46,6 +46,10 @@ uniform float torre_y = 0.42;
 uniform int ver_mascara = 0;
 // modelos de textura muito escura: clareia os tons baixos e acende a borda (não viram silhuetas pretas)
 uniform float clarear = 0.0;
+// Variantes dos biomas: puxa a pintura para uma cor (alfa = quanto), mantendo a luz de cada pincelada.
+uniform vec4 tinta : source_color = vec4(1.0, 1.0, 1.0, 0.0);
+// Tom do que acende (olhos, brasa): branco deixa a cor da textura.
+uniform vec3 cor_brilho : source_color = vec3(1.0);
 // modelo com esqueleto e animações do Blender (tools/blender): o movimento vem dos ossos, e o
 // shader só pinta (olhos, brasa, fúria, preparo e rachaduras)
 uniform bool rig = false;
@@ -235,6 +239,10 @@ float veios(vec3 p) {
 void fragment() {
 	vec4 cor = texture(textura, UV);
 	ALBEDO = mix(cor.rgb, pow(cor.rgb, vec3(0.62)) * 1.08, clarear);
+	if (tinta.a > 0.0) {
+		float lum = dot(ALBEDO, vec3(0.3, 0.59, 0.11));
+		ALBEDO = mix(ALBEDO, lum * tinta.rgb * 1.7, tinta.a);
+	}
 	RIM = 0.35 * clarear;
 	RIM_TINT = 0.4;
 	NORMAL_MAP = texture(relevo, UV).rgb;
@@ -267,5 +275,5 @@ void fragment() {
 	if (ver_mascara == 1) {
 		ALBEDO = mascara;
 	}
-	EMISSION = cor.rgb * acesa * forca + extra + vec3(brilho) + vec3(1.0, 0.3, 0.08) * preparo;
+	EMISSION = cor.rgb * cor_brilho * acesa * forca + extra + vec3(brilho) + vec3(1.0, 0.3, 0.08) * preparo;
 }
