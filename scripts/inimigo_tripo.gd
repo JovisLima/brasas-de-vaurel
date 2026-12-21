@@ -121,6 +121,21 @@ const TIPOS := {
 		"balanco_braco": 0.3, "quadril": 0.33, "passo": 0.4, "ritmo": 4.2, "olhos": 1, "forca_olhos": 2.5, "pesado": true},
 }
 
+## Comuns dos biomas feitos de um modelo que já existe: [tipo de onde vem o modelo, o que muda].
+## "tinta": cor (a) puxada sobre a textura pela luz dela, mantendo a pintura; "cor_brilho": tom
+## dos olhos/brasa acesos; "clarear" como em TIPOS. As crias dos chefes da Fenda usam o modelo do
+## chefe menor e com a pele um pouco mudada, para não parecer o chefe de longe.
+const VARIANTES := {
+	"besourinho": ["besouro_raiz", {"tinta": Color(0.72, 0.76, 0.45, 0.45), "clarear": 0.45, "ritmo": 6.0, "passo": 1.0}],
+	"escorinha": ["escoria", {"tinta": Color(0.6, 0.42, 0.32, 0.35), "cor_brilho": Color(1.0, 0.55, 0.25), "forca_olhos": 4.0, "ritmo": 4.6}],
+	"ferrao_sal": ["escorpiao_sal", {"tinta": Color(0.95, 0.85, 0.72, 0.35), "cor_brilho": Color(1.0, 0.75, 0.5), "ritmo": 6.5}],
+	"sapinho": ["sapo_badalo", {"tinta": Color(0.5, 0.68, 0.4, 0.3), "ritmo": 4.5}],
+	"rastejante_geada": ["rastejante", {"tinta": Color(0.72, 0.9, 1.0, 0.8), "clarear": 0.7, "cor_brilho": Color(0.45, 0.8, 1.0)}],
+	"cuspidor_geada": ["cuspidor", {"tinta": Color(0.62, 0.8, 1.0, 0.55), "clarear": 0.45, "cor_brilho": Color(0.45, 0.8, 1.0)}],
+	"armadura_oca": ["sentinela", {"tinta": Color(0.74, 0.64, 0.5, 0.45), "clarear": 0.2, "ritmo": 3.8}],
+	"bruto_pedra": ["bruto", {"tinta": Color(0.58, 0.66, 0.4, 0.75), "cor_brilho": Color(0.75, 1.0, 0.55)}],
+}
+
 static var _materiais := {}
 static var _fumaca_tex: Texture2D = null
 
@@ -157,14 +172,24 @@ const MISTURA := 0.18
 
 
 static func tem(k: String) -> bool:
-	return TIPOS.has(k)
+	return TIPOS.has(k) or VARIANTES.has(k)
+
+
+## Parâmetros do tipo `k` (as variantes partem do tipo de origem e trocam só o que pedem).
+static func dados(k: String) -> Dictionary:
+	if TIPOS.has(k):
+		return TIPOS[k]
+	var v: Array = VARIANTES[k]
+	var d: Dictionary = (TIPOS[v[0]] as Dictionary).duplicate()
+	d.merge(v[1], true)
+	return d
 
 
 ## Monta o modelo do tipo `k` dentro de `parent`. `escala` é a escala do tipo (KINDS[k]["escala"]).
 static func criar(parent: Node3D, k: String, escala: float, tempo_preparo: float) -> Node3D:
 	var n: Node3D = new()
 	n.kind = k
-	n._d = TIPOS[k]
+	n._d = dados(k)
 	n.altura = float(n._d["altura"]) * escala
 	n.preparo = tempo_preparo
 	n.name = "Tripo_" + k
@@ -264,7 +289,7 @@ static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary, rig: bo
 		mat.set_shader_parameter("relevo", base.normal_texture)
 	for p in ["modo", "braco_x0", "braco_x1", "braco_y", "ombro", "eixo_braco", "balanco_braco",
 			"quadril", "passo", "pata_y", "casco", "cauda_y", "ritmo", "olhos", "forca_olhos",
-			"garra_z", "garra_y", "garra_x", "torre_y", "clarear"]:
+			"garra_z", "garra_y", "garra_x", "torre_y", "clarear", "tinta", "cor_brilho"]:
 		if d.has(p):
 			mat.set_shader_parameter(p, d[p])
 	_materiais[k] = mat
