@@ -9,6 +9,8 @@ var base := 0.3
 var ponta := 0.8
 var cor := Color(1, 1, 1, 0.6)
 var gravando := true
+## Pedaços por quadro (golpes muito rápidos viram um arco liso, em vez de um leque de poucas pontas).
+var pedacos := 1
 var _pontos: Array = []  # [tempo, base, ponta]
 var _t := 0.0
 var _malha := ImmediateMesh.new()
@@ -41,7 +43,7 @@ func _process(delta: float) -> void:
 	_malha.clear_surfaces()
 	if _pontos.size() >= 2:
 		_malha.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-		for p in _pontos:
+		for p in _lisos():
 			var k := 1.0 - (_t - float(p[0])) / VIDA
 			_malha.surface_set_color(Color(cor.r, cor.g, cor.b, cor.a * k * 0.18))
 			_malha.surface_add_vertex(p[1])
@@ -50,3 +52,24 @@ func _process(delta: float) -> void:
 		_malha.surface_end()
 	if not gravando and _pontos.is_empty():
 		queue_free()
+
+
+## Os pontos com `pedacos` partes entre um quadro e outro: a base anda em reta e o cabo gira de uma direção à outra.
+func _lisos() -> Array:
+	if pedacos <= 1:
+		return _pontos
+	var r := []
+	for i in _pontos.size() - 1:
+		var a: Array = _pontos[i]
+		var b: Array = _pontos[i + 1]
+		var da: Vector3 = a[2] - a[1]
+		var db: Vector3 = b[2] - b[1]
+		if da.length() < 0.001 or db.length() < 0.001:
+			r.append(a)
+			continue
+		for k in pedacos:
+			var u := float(k) / pedacos
+			var p: Vector3 = (a[1] as Vector3).lerp(b[1], u)
+			r.append([lerpf(a[0], b[0], u), p, p + da.normalized().slerp(db.normalized(), u) * da.length()])
+	r.append(_pontos[-1])
+	return r

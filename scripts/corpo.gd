@@ -11,6 +11,10 @@ extends SkeletonModifier3D
 
 const RastroArma = preload("res://scripts/rastro_arma.gd")
 
+## Teste da espada (tipo "lamina"): golpes capturados por cima do andar (camada_espada.gd) e pés no terreno pelo IK
+## da Godot (pes_no_chao.gd). false volta aos golpes de antes, para comparar.
+static var espada_nova := true
+
 ## Tipo de cada arma (o resto é "machado"). Os de duas mãos estão em DUAS_MAOS.
 const TIPO_ARMA := {
 	"martelo_pedra": "martelo", "malho_lodo": "martelo",
@@ -129,6 +133,9 @@ var clipes := false
 ## O jogador está subindo numa rocha (player._escalar): toca a escalada do arquivo.
 var escalando := false
 var _golpe_clipe := false  # o golpe atual vem do clipe
+## Camada dos golpes de espada (null: corpo sem animações próprias ou espada_nova desligada) e se o golpe atual é dela.
+var camada = null
+var golpe_na_camada := false
 var _golpe_acerto := 0.36  # fração do golpe em que a arma chega
 var _rola_clipe := 0.0
 var _rolando_ant := 0.0
@@ -155,6 +162,10 @@ static func montar(modelo_no: Node3D, quem: Node3D, punho_no: Node3D) -> Node:
 		c.free()
 		return null
 	sk.add_child(c)
+	if espada_nova:
+		c.camada = load("res://scripts/camada_espada.gd").prender(c, sk)
+		if c.camada != null:
+			load("res://scripts/pes_no_chao.gd").prender(c, sk)
 	return c
 
 
@@ -285,11 +296,16 @@ func golpear(forte: bool = false, especial: bool = false, nome: String = "") -> 
 	golpe_n += 1
 	_desde_golpe = 0.0
 	_golpe_clipe = false
+	golpe_na_camada = camada != null and camada.faz(tipo, nome)
 	_golpe_acerto = 0.36
 	if CONJURAR.has(nome):
 		var c: Array = CONJURAR[nome]
 		golpe_dur = float(c[0]) + float(c[1]) + float(c[2]) + float(c[3])
 		_golpe_acerto = tempo_pico(nome) / golpe_dur
+	elif golpe_na_camada:
+		var r: Array = camada.golpear((COMBOS[tipo] as Array).find(nome))
+		golpe_dur = r[0]
+		_golpe_acerto = r[1]
 	elif clipes and nome != "giro":
 		_tocar_golpe(nome)
 	return nome
@@ -394,6 +410,11 @@ func movimento(c: Array) -> void:
 		return
 	_mov_clipe = float(c[3])
 	ap.play_section(String(c[0]), float(c[1]), float(c[2]), 0.1, (float(c[2]) - float(c[1])) / float(c[3]))
+
+
+## A esquiva rolante ainda está tocando.
+func esquivando() -> bool:
+	return _rola_clipe > 0.0
 
 
 func em_movimento() -> bool:
@@ -640,6 +661,11 @@ func _golpe_estado() -> Dictionary:
 	else:
 		prog = 1.0 + 0.08 * smoothstep(0.5, 0.75, u)
 	r["rapido"] = u > 0.24 and u < 0.56
+	if golpe_na_camada:
+		# quem faz o golpe é a camada da espada: daqui sai só o rastro
+		r["peso"] = 0.0
+		r["rapido"] = absf(golpe_t - _golpe_acerto * golpe_dur) < 0.075
+		return r
 	if _golpe_clipe:
 		r["rapido"] = u > _golpe_acerto - 0.22 and u < _golpe_acerto + 0.1
 	var ombro := Vector3(-0.2, 1.36, 0.0)
@@ -771,6 +797,7 @@ func _rastro_do_golpe(g: Dictionary) -> void:
 		_rastro.ponta = comprimento
 		_rastro.base = comprimento * 0.4
 		_rastro.cor = cor_rastro
+		_rastro.pedacos = 8 if golpe_na_camada else 1
 		var mundo := dono.get_parent() if dono != null else modelo
 		mundo.add_child(_rastro)
 	if is_instance_valid(_rastro):
