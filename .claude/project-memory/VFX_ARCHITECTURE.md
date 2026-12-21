@@ -18,6 +18,10 @@ _Base: main @ dff8108 (2026-12-20)._
 7. **`scripts/magia_profana.gd`** (preload; só visual) — `acumulo`, `orbe`/`apagar_orbe`, `explosao`, `desintegrar` (Cetro de Brasa Negra; reaproveitável para qualquer magia sombria).
 8. `scripts/fonte_cura.gd` — área persistente (exemplo de efeito com duração + lógica no anfitrião).
 
+## Camadas reutilizáveis (2026-12-21)
+- **`scripts/vfx_camadas.gd`** (preload `C`): `paleta(cor, extra)` → {nucleo, energia, borda, fumaca, acento}; `explosao_camadas(raiz,pos,raio,pal,escala,op)`, `aneis`, `onda_ar`, `coluna`, `aura(alvo,...)`, `faiscas_rasantes`, `fumaca`, `residuos`, `luz` curta, `emissor`/`rampa`/`sorteio`/`curva` em cache, `n(qtd)` corta em Qualidade baixa. `escala` 1 = Especial, 2 = Suprema. **Comece efeitos novos por aqui.**
+- **`scripts/vfx_lendarias.gd`**: visual das 6 lendárias antigas (corte, sino_rachado, escudo, muralha, afundar, mare_lodo, fio_curador, tear, coragem, dobre, chuva, nascente/nascente_pulso), chamado pelos tipos de `HabArma.visual` (nomes/argumentos do coop iguais). `magia_profana.gd` usa as mesmas camadas.
+
 ## Shaders (scripts/*.gdshader salvo indicação)
 `fogo`, `facho`, `enfumado` (fumaça/vértice), `inimigo_tripo`, `contorno` (silhueta), `desfoque`, `barra_vida`, `agua`, `cachoeira`, `mar`, `ceu`, `chao`, `estrada`, `grama`, `fosco*` (estilo pictórico; include `fosco.gdshaderinc`, `fosco_corpo.gdshaderinc`), `shaders/camp_fort_painterly`, `shaders/cobble_paving_painterly`.
 - **`vfx_dissolver`** (componente): erosão/dissolução de qualquer malha preservando textura/cor/cor de vértice; iluminado e fosco, borda emissiva (`cor_borda`, `cor_miolo_borda`, `largura_borda`, `intensidade`), faixa queimada, ruído por textura, `direcao`; **por instância**: `progresso`, `altura_min/max` (um material em cache serve a vários corpos). Montagem a partir do material original: `MagiaProfana._dissolver_de` / `desintegrar`.

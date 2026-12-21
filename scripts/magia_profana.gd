@@ -10,12 +10,14 @@ const Efeitos = preload("res://scripts/efeitos.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
 const SH_ENERGIA = preload("res://scripts/vfx_energia.gdshader")
 const SH_DISSOLVER = preload("res://scripts/vfx_dissolver.gdshader")
+const VfxCamadas = preload("res://scripts/vfx_camadas.gd")
 
 const NUCLEO := Color(0.922, 0.867, 1.0) # #EBDDFF núcleo/flash (aditivo, só no centro)
 const ENERGIA := Color(0.604, 0.294, 0.878) # #9A4BE0 energia principal
 const BORDA := Color(0.29, 0.11, 0.478) # #4A1C7A borda/onda (alfa normal)
 const NEGRO := Color(0.078, 0.047, 0.11) # #140C1C fumaça/miolo/marca (alfa)
 const AMBAR := Color(0.878, 0.541, 0.18) # #E08A2E centelhas corrompidas (~10%)
+const PALETA := {"nucleo": NUCLEO, "energia": ENERGIA, "borda": BORDA, "fumaca": NEGRO, "acento": AMBAR}
 
 static var _cache := {}
 
@@ -159,55 +161,10 @@ static func apagar_orbe(no: Node3D) -> void:
 ## faíscas rasantes, fumaça escura subindo, brasas residuais, marca no chão e até 2 luzes curtas.
 ## `raio` 2 (Especial) / 3,5 (Suprema). Tudo some em ≤ 3,5 s.
 static func explosao(raiz: Node, pos: Vector3, raio: float = 2.0, escala: float = 1.0) -> void:
-	if not _ok(raiz):
-		return
-	var f := _f(escala)
-	var tm := 1.0 + 0.75 * f
-	var no := Node3D.new()
-	no.name = "ExplosaoProfana"
-	raiz.add_child(no)
-	no.global_position = pos
-	var meio := pos + Vector3(0, raio * 0.4, 0)
-	# 3. flash 0,08 s (único branco aditivo, alfa contido) + luz roxa 0,25 s
-	Efeitos.imagem(raiz, pos + Vector3(0, raio * 0.5, 0), "brilho", raio * 1.5, 0.08, Color(NUCLEO, 0.45), true, 0.7)
-	_luz(no, Vector3(0, raio * 0.5, 0), ENERGIA, 2.5 + 1.5 * f, raio * 3.0, 0.25)
-	if f > 0.5:
-		_luz(no, Vector3(0, 0.4, 0), AMBAR, 0.8, raio * 1.6, 0.2)
-	# 4. núcleo (aditivo, alfa ~0,55)
-	Efeitos.folha(raiz, meio, "impacto_4x4", raio * 1.6, 0.35 * tm, Color(ENERGIA, 0.55), true)
-	# 6. onda no chão (segue o relevo)
-	Efeitos.chao(raiz, pos, "anel_choque", raio, 0.5 * tm, Color(ENERGIA, 0.5), true, 0.15, 0.0, 0.75)
-	# faíscas rasantes, irradiando no plano do chão
-	var fa := _emissor(no, "faisca", true, 0.16 * escala, _n(int(lerpf(10, 24, f))), 0.6 * tm)
-	fa.position = Vector3(0, 0.35, 0)
-	fa.direction = Vector3.RIGHT
-	fa.spread = 180.0
-	fa.flatness = 1.0
-	fa.initial_velocity_min = raio * 2.0
-	fa.initial_velocity_max = raio * 3.5
-	fa.damping_min = raio * 2.0
-	fa.damping_max = raio * 3.0
-	fa.gravity = Vector3(0, -1.5, 0)
-	fa.color_ramp = _rampa(0.6)
-	fa.color_initial_ramp = _sorteio([ENERGIA, AMBAR], [0.9, 0.1])
-	fa.emitting = true
-	var tw := no.create_tween()
-	# 5. energia externa (alfa normal), 0,05 s depois
-	tw.tween_interval(0.05 * tm)
-	tw.tween_callback(func() -> void:
-		Efeitos.folha(raiz, meio, "impacto_4x4", raio * 2.1, 0.45 * tm, Color(BORDA, 0.75), false))
-	tw.tween_interval(0.05 * tm)
-	tw.tween_callback(func() -> void:
-		# segundo anel, atrasado
-		Efeitos.chao(raiz, pos, "anel_choque", raio, 0.5 * tm, Color(BORDA, 0.7), false, 0.15, 0.0, 0.75)
-		# 9. marca no chão: rachadura + miolo escuro; some até 2,5 s (Suprema 3,5 s)
-		var dm := minf(2.4 * tm, 3.4)
-		Efeitos.chao(raiz, pos, "rachadura", raio * 0.85, dm, Color(BORDA, 0.7), false, 0.7, 0.0, 0.08)
-		Efeitos.chao(raiz, pos, "brilho", raio * 0.55, dm, Color(NEGRO, 0.7), false, 0.7, 0.0, 0.08)
-		_fumaca_e_brasas(no, raio, escala, tm))
-	# fumaça acaba em 0,1·tm + 1,9·tm; teto de 3,5 s no total
-	tw.tween_interval(minf(2.0 * tm + 0.05, 3.5) - 0.1 * tm)
-	tw.tween_callback(no.queue_free)
+	# camadas no componente comum (scripts/vfx_camadas.gd), com a paleta profana
+	var no := VfxCamadas.explosao_camadas(raiz, pos, raio, PALETA, escala)
+	if no != null:
+		no.name = "ExplosaoProfana"
 
 
 ## Desintegração (morte pela magia): troca os materiais das malhas de `visual` pelo vfx_dissolver preservando
@@ -270,45 +227,6 @@ static func desintegrar(visual: Node3D, dur: float = 1.4) -> void:
 
 # ---------------------------------------------------------------- partes
 
-static func _fumaca_e_brasas(no: Node3D, raio: float, escala: float, tm: float) -> void:
-	if not is_instance_valid(no):
-		return
-	var f := _f(escala)
-	# 7. fumaça escura (alfa), sobe lenta até ~3 m (Suprema ~5 m)
-	var fu := _emissor(no, "fumaca_4x4", false, raio * 0.75, _n(int(lerpf(12, 30, f))), 1.9 * tm, true)
-	fu.explosiveness = 0.8
-	fu.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	fu.emission_sphere_radius = raio * 0.45
-	fu.position = Vector3(0, 0.3, 0)
-	fu.spread = 35.0
-	fu.initial_velocity_min = 1.0
-	fu.initial_velocity_max = 1.7
-	fu.damping_min = 0.3
-	fu.damping_max = 0.5
-	fu.gravity = Vector3(0, 0.15, 0)
-	fu.scale_amount_curve = _curva(0.5, 1.6)
-	fu.color_ramp = _rampa(1.0, true)
-	fu.color_initial_ramp = _sorteio([Color(NEGRO, 0.35), Color(BORDA, 0.35)], [0.6, 0.4])
-	fu.anim_speed_min = 1.0
-	fu.anim_speed_max = 1.0
-	fu.emitting = true
-	# 8. brasas residuais (alfa, foscas): roxo, negro e pouco âmbar, gravidade negativa leve
-	var br := _emissor(no, "brasa", false, 0.16 * escala, _n(int(lerpf(14, 36, f))), 1.7 * tm)
-	br.explosiveness = 0.85
-	br.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	br.emission_sphere_radius = raio * 0.6
-	br.position = Vector3(0, 0.3, 0)
-	br.spread = 60.0
-	br.initial_velocity_min = 0.6
-	br.initial_velocity_max = 2.0
-	br.damping_min = 0.6
-	br.damping_max = 1.0
-	br.gravity = Vector3(0, 0.5, 0)
-	br.color_ramp = _rampa(0.85)
-	br.color_initial_ramp = _sorteio([ENERGIA, NEGRO, AMBAR], [0.55, 0.35, 0.1])
-	br.emitting = true
-
-
 static func _cinzas(raiz: Node, caixa: AABB, dur: float) -> void:
 	var k := clampf(maxf(caixa.size.x, caixa.size.z), 0.5, 4.0)
 	var centro := caixa.get_center()
@@ -352,15 +270,15 @@ static func _ok(raiz) -> bool:
 
 ## 0 na Especial (escala 1), 1 na Suprema (escala ≥ 2).
 static func _f(escala: float) -> float:
-	return clampf(escala - 1.0, 0.0, 1.0)
+	return VfxCamadas.f(escala)
 
 
 static func _baixa() -> bool:
-	return Qualidade.atual() == "baixa"
+	return VfxCamadas.baixa()
 
 
 static func _n(n: int) -> int:
-	return maxi(1, int(n * 0.5)) if _baixa() else n
+	return VfxCamadas.n(n)
 
 
 ## Textura de ruído (pedaços grandes, sem emenda), gerada uma vez e guardada. Sem asset novo.
@@ -415,107 +333,29 @@ static func _mat_rastro() -> StandardMaterial3D:
 	return _cache["rastro"]
 
 
-## Material de partícula em cache (cor vem do vértice: rampas do emissor). `folha` = flipbook 4×4.
+## Ajudantes de partícula/luz: delegam para scripts/vfx_camadas.gd (mesmo cache, mesmo comportamento).
 static func _mat_part(nome: String, aditivo: bool, folha: bool) -> StandardMaterial3D:
-	var k := "pt|%s|%s" % [nome, aditivo]
-	if not _cache.has(k):
-		var m := Efeitos.material(nome, Color.WHITE, aditivo, BaseMaterial3D.BILLBOARD_PARTICLES)
-		m.vertex_color_use_as_albedo = true
-		if folha:
-			m.particles_anim_h_frames = 4
-			m.particles_anim_v_frames = 4
-			m.particles_anim_loop = false
-		_cache[k] = m
-	return _cache[k]
+	return VfxCamadas.mat_part(nome, aditivo, folha)
 
 
-## Emissor CPUParticles3D one-shot (padrão), material e malha em cache; some sozinho.
 static func _emissor(pai: Node, nome: String, aditivo: bool, tam: float, n: int, vida: float, folha: bool = false) -> CPUParticles3D:
-	var p := CPUParticles3D.new()
-	p.one_shot = true
-	p.emitting = false
-	p.amount = maxi(1, n)
-	p.lifetime = vida
-	p.explosiveness = 0.92
-	p.direction = Vector3.UP
-	p.spread = 70.0
-	p.angle_min = -180.0
-	p.angle_max = 180.0
-	p.scale_amount_min = 0.7
-	p.scale_amount_max = 1.3
-	var kq := "q|%s|%s|%.2f" % [nome, aditivo, tam]
-	if not _cache.has(kq):
-		var q := QuadMesh.new()
-		q.size = Vector2(tam, tam)
-		q.material = _mat_part(nome, aditivo, folha)
-		_cache[kq] = q
-	p.mesh = _cache[kq]
-	# sem timer próprio: todo emissor é filho de um nó com fim marcado (ou é solto por quem o criou)
-	pai.add_child(p)
-	return p
+	return VfxCamadas.emissor(pai, nome, aditivo, tam, n, vida, folha)
 
 
-## Rampa de vida (multiplica a cor sorteada): alfa `a`, some no fim; `entra` = nasce transparente.
 static func _rampa(a: float, entra: bool = false) -> Gradient:
-	var k := "rp|%.2f|%s" % [a, entra]
-	if not _cache.has(k):
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 0.0 if entra else a))
-		g.set_offset(0, 0.0)
-		if entra:
-			g.add_point(0.15, Color(1, 1, 1, a))
-		g.add_point(0.6, Color(1, 1, 1, a))
-		g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0.0))
-		_cache[k] = g
-	return _cache[k]
+	return VfxCamadas.rampa(a, entra)
 
 
-## Cor inicial sorteada por pesos (ex.: 90% roxo, 10% âmbar), sem mistura entre elas.
 static func _sorteio(cores: Array, pesos: Array) -> Gradient:
-	var k := "so|%s|%s" % [str(cores), str(pesos)]
-	if not _cache.has(k):
-		var g := Gradient.new()
-		g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
-		var offs := PackedFloat32Array()
-		var cols := PackedColorArray()
-		var acc := 0.0
-		for i in cores.size():
-			offs.append(acc)
-			cols.append(cores[i])
-			acc += float(pesos[i])
-		g.offsets = offs
-		g.colors = cols
-		_cache[k] = g
-	return _cache[k]
+	return VfxCamadas.sorteio(cores, pesos)
 
 
 static func _curva(de: float, ate: float) -> Curve:
-	var k := "cv|%.2f|%.2f" % [de, ate]
-	if not _cache.has(k):
-		var c := Curve.new()
-		c.max_value = maxf(1.0, maxf(de, ate))
-		c.add_point(Vector2(0, de))
-		c.add_point(Vector2(1, ate))
-		_cache[k] = c
-	return _cache[k]
+	return VfxCamadas.curva(de, ate)
 
 
 static func _luz(pai: Node3D, pos: Vector3, cor: Color, energia: float, alcance: float, dur: float) -> OmniLight3D:
-	if _baixa():
-		return null
-	var l := OmniLight3D.new()
-	l.light_color = cor
-	l.light_energy = energia
-	l.omni_range = alcance
-	l.shadow_enabled = false
-	l.light_specular = 0.0
-	pai.add_child(l)
-	l.position = pos
-	if dur > 0.0:
-		var tw := l.create_tween()
-		tw.tween_property(l, "light_energy", 0.0, dur).set_ease(Tween.EASE_IN)
-		tw.tween_callback(l.queue_free)
-	return l
+	return VfxCamadas.luz(pai, pos, cor, energia, alcance, dur)
 
 
 static func _base_para(dir: Vector3) -> Basis:
