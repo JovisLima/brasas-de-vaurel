@@ -5516,3 +5516,63 @@ msgstr "eel"
 
 msgid "cinza-viva"
 msgstr "living ash"
+
+msgid "ATO %d/3"
+msgstr "ACT %d/3"
+
+msgid "Chefe final da noite 20, em três atos. O Véu: só sente dor depois de 4 toques do sino reforjado (E); fuja do círculo da Onda Muda. Os Sinos Mudos: quebre os três sinos negros em volta dele, senão ele quase não sente dor e se refaz. A Última Badalada: enfurece, o véu volta (mais 2 toques) e chama Enfumados. Junte os 4 fragmentos antes da noite 20."
+msgstr "Final boss of night 20, in three acts. The Veil: it only feels pain after 4 rings of the reforged bell (E); flee the circle of the Mute Wave. The Mute Bells: break the three black bells around it, or it barely feels pain and remakes itself. The Last Toll: it becomes enraged, the veil returns (2 more rings) and it calls the Smokeborn. Gather the 4 fragments before night 20."
+
+msgid "Cetro de Brasa Negra"
+msgstr "Blackember Scepter"
+
+msgid "Passiva · Brasa Negra: golpes que acertam deixam o alvo queimando em roxo por 2 s."
+msgstr "Passive · Black Ember: hits that land leave the target burning purple for 2 s."
+
+msgid "Orbe Profano"
+msgstr "Profane Orb"
+
+msgid "um orbe de brasa negra voa 16 m à frente e explode no primeiro inimigo: dano ×2,2 em 4 m."
+msgstr "an orb of black ember flies 16 m ahead and explodes on the first enemy: damage ×2.2 in 4 m."
+
+msgid "Eclipse Profano"
+msgstr "Profane Eclipse"
+
+msgid "um orbe enorme voa à frente e explode: dano ×4,5 em 7 m. Quem morre se desfaz em cinza."
+msgstr "a huge orb flies ahead and explodes: damage ×4.5 in 7 m. Whoever dies crumbles into ash."
+
+msgid "Toque o sino reforjado (E no Sino-Brasa) para romper o véu dele."
+msgstr "Ring the reforged bell (E at the Emberbell) to break its veil."
+
+msgid "Sem os 4 fragmentos o sino não está reforjado: defendam-se como puderem."
+msgstr "Without the 4 fragments the bell is not reforged: defend yourselves as best you can."
+
+msgid "Noite %d · A Noite Final\nO Silêncio subiu da névoa em %s, a %s. A noite só acaba quando ele cair.\n%s"
+msgstr "Night %d · The Final Night\nThe Silence rose from the mist in %s, to the %s. The night only ends when it falls.\n%s"
+
+msgid "Sino Mudo"
+msgstr "Mute Bell"
+
+msgid "Ato 1: o Véu"
+msgstr "Act 1: the Veil"
+
+msgid "Ato 2: os Sinos Mudos"
+msgstr "Act 2: the Mute Bells"
+
+msgid "Ato 3: a Última Badalada"
+msgstr "Act 3: the Last Toll"
+
+msgid "Os Sinos Mudos protegem o Silêncio: quebre os sinos negros em volta dele!"
+msgstr "The Mute Bells protect the Silence: break the black bells around it!"
+
+msgid "%s\nO Silêncio se enfureceu e o véu voltou: toque o sino reforjado mais 2 vezes.\nEle chama os Enfumados para perto."
+msgstr "%s\nThe Silence became enraged and the veil returned: ring the reforged bell 2 more times.\nIt calls the Smokeborn close."
+
+msgid "  ·  %d Sinos Mudos"
+msgstr "  ·  %d Mute Bells"
+
+msgid "O Silêncio puxa o som do mundo: saia do círculo antes da Onda Muda!"
+msgstr "The Silence pulls the sound from the world: get out of the circle before the Mute Wave!"
+
+msgid "%s\nTrês sinos negros calam o Sino-Brasa. Enquanto houver um de pé, o Silêncio quase não sente dor e se refaz.\nQuebre os Sinos Mudos!"
+msgstr "%s\nThree black bells silence the Emberbell. While one stands, the Silence barely feels pain and remakes itself.\nBreak the Mute Bells!"
