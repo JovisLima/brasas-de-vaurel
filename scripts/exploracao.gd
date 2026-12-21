@@ -991,7 +991,7 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			_luz(raiz, Color(0.5, 0.8, 1.0), 1.0, 12.0)
 			for i in 2 + n_tam:
 				var a := rng.randf() * TAU
-				Tripo.objeto(raiz, "nat_pinheiro_neve", Vector3(0, rng.randf_range(5.0, 7.0), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(11.0, 14.0)
+				Tripo.objeto(raiz, "nat_arvore4", Vector3(0, rng.randf_range(5.0, 7.0), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(11.0, 14.0)
 			_ossos(raiz, rng, 2 + n_tam, 2.0, 5.0)
 		"gelo_antigo":
 			# abrigo de pedras com neve e pinheiros, fogueira azulada
@@ -1000,7 +1000,7 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 				Tripo.objeto(raiz, "nat_pedra_neve", Vector3(0, rng.randf_range(1.4, 2.6), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(5.0, 7.0)
 			for i in 2 + n_tam:
 				var a := rng.randf() * TAU
-				Tripo.objeto(raiz, "nat_pinheiro_neve", Vector3(0, rng.randf_range(5.0, 7.0), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(9.0, 12.0)
+				Tripo.objeto(raiz, "nat_arvore4", Vector3(0, rng.randf_range(5.0, 7.0), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(9.0, 12.0)
 			_fogueira(raiz, Color(0.45, 0.75, 1.0))
 			_ossos(raiz, rng, 4 + n_tam * 2, 2.0, 6.0)
 		"pronto":

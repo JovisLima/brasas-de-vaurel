@@ -89,6 +89,10 @@ void fragment() {
 	// mais calmo que a arte crua, para combinar com os modelos e não brigar com a interface
 	float cinza = dot(cor, vec3(0.299, 0.587, 0.114));
 	cor = mix(vec3(cinza), cor, 0.82 - 0.25 * w1.b);
+	// Cânion (auditoria 3, 20/12): a textura crua é vermelho-tijolo forte e gritava ao lado dos outros
+	// biomas; vira ocre empoeirado (menos saturado, puxado para o barro), sem perder o tom quente
+	vec3 ocre = mix(vec3(cinza), cor, 0.42) * vec3(1.07, 0.99, 0.84);
+	cor = mix(cor, ocre, clamp(w1.r * 1.2, 0.0, 1.0) * 0.9);
 	// Campo de Cinzas: chão de lava viva (textura do usuário, 12/12): a crosta fica cinza quente e as
 	// rachaduras de lava ficam com a cor delas (e acendem lá embaixo, na EMISSION)
 	vec3 c5l = textureGrad(t5, uv, dx, dy).rgb;
@@ -120,15 +124,19 @@ void fragment() {
 	// flores: um ponto colorido por célula de ~60 cm, só onde há grama, que some de longe
 	vec2 cel = floor(mundo.xz * 1.7);
 	float h = hash(cel);
-	float densidade = smoothstep(0.45, 0.8, n3) * 0.35 + 0.04;
+	// (auditoria 3, 20/12) só em canteiros: sem o fundo de 4% espalhado pelo campo todo, que de cima
+	// virava um pontilhado igual em toda a grama
+	float densidade = smoothstep(0.55, 0.85, n3) * smoothstep(0.45, 0.7, n2) * 0.4;
 	vec2 dentro = fract(mundo.xz * 1.7) - (hash2(cel) * 0.6 + 0.2);
 	float tam = 0.11 + 0.06 * fract(h * 7.3);
 	float pinta = 1.0 - smoothstep(tam * 0.7, tam, length(dentro));
 	float longe = smoothstep(1.2, 0.35, length(fwidth(mundo.xz)) * 1.7);
 	if (h < densidade) {
 		float qual = fract(h * 13.7);
-		vec3 flor = qual < 0.3 ? vec3(0.98, 0.95, 0.85) : (qual < 0.55 ? vec3(1.0, 0.82, 0.25) : (qual < 0.8 ? vec3(0.95, 0.45, 0.55) : vec3(0.55, 0.6, 0.98)));
-		cor = mix(cor, flor, pinta * longe * grama * (1.0 - tr) * (1.0 - mancha));
+		vec3 flor = qual < 0.3 ? vec3(0.9, 0.88, 0.8) : (qual < 0.55 ? vec3(0.9, 0.78, 0.4) : (qual < 0.8 ? vec3(0.82, 0.55, 0.58) : vec3(0.62, 0.64, 0.85)));
+		// tinta fosca: a flor se mistura um pouco com o verde de baixo, sem ponto chapado
+		flor = mix(flor, cor, 0.3);
+		cor = mix(cor, flor, pinta * longe * grama * (1.0 - tr) * (1.0 - mancha) * 0.85);
 	}
 	// encostas íngremes: rocha da Pedreira em projeção triplanar (de frente em X e em Z, misturadas pela
 	// normal): a leitura antiga em (x+z, y) esticava a textura em listras nas encostas viradas na
