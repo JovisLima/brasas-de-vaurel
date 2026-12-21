@@ -1,6 +1,8 @@
 ## Autoload "Game": controles, estoque da vila e tabelas de dados (ofícios, receitas, melhorias).
 extends Node
 
+const IdiomaScript = preload("res://scripts/idioma.gd")
+
 signal stock_changed
 
 const START_STOCK := {"madeira": 0, "pedra": 0, "sal": 0, "brasa": 0, "peixe": 0, "enguia": 0, "escama": 0, "fio": 0, "cinza": 0, "gelo": 0, "enxofre": 0}
@@ -480,7 +482,12 @@ var fragments := 0
 var unlocks := {}
 ## Opções do jogador, salvas em disco.
 var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "numeros": true, "tudo_liberado": false, "placas_sempre": false, "visual": true, "pos": true, "ultimo_ip": "127.0.0.1",
-	"texto": 100, "teclas": {}, "brilho": 100, "brilho_noite": 100}
+	"texto": 100, "teclas": {}, "brilho": 100, "brilho_noite": 100,
+	"qualidade": "", "fps_max": 0, "vsync": true, "mostrar_fps": false, "idioma": "pt"}
+## Limites de FPS nas Opções > Gráficos (0 = sem limite). 30 ajuda PCs fracos a manter o ritmo estável.
+const LIMITES_FPS := [0, 30, 60, 90, 120, 144]
+## Relatório de erros e contador de FPS (scripts/diagnostico.gd).
+var diagnostico: Node
 ## Brilho da tela inteira e brilho só da noite (e da Fenda), em %, nas Opções.
 const BRILHOS_TELA := [80, 90, 100, 110, 120, 130]
 const BRILHOS_NOITE := [50, 75, 100, 125, 150, 200]
@@ -535,6 +542,9 @@ func _ready() -> void:
 	load_settings()
 	_aplicar_teclas()
 	apply_settings()
+	diagnostico = preload("res://scripts/diagnostico.gd").new()
+	diagnostico.name = "Diagnostico"
+	add_child(diagnostico)
 
 
 ## Tecla principal (física) de uma ação, ou 0.
@@ -646,8 +656,11 @@ func load_settings() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(CONFIG_PATH) != OK:
 		return
-	for k in settings:
-		settings[k] = cfg.get_value("opcoes", k, settings[k])
+	# lê tudo o que está salvo (antes só lia o que já tinha valor padrão, e qualidade/zoom/cenas
+	# voltavam ao padrão a cada abertura do jogo)
+	if cfg.has_section("opcoes"):
+		for k in cfg.get_section_keys("opcoes"):
+			settings[k] = cfg.get_value("opcoes", k, settings.get(k))
 	# o visual estilizado vale para a partida inteira: só muda ao reiniciar o jogo
 	preload("res://scripts/visual.gd").ligado = bool(settings.get("visual", true))
 
@@ -675,7 +688,16 @@ func apply_settings() -> void:
 		settings["texto"] = 100
 	if is_inside_tree():
 		get_tree().root.content_scale_factor = tam / 100.0
+	Engine.max_fps = int(settings.get("fps_max", 0))
+	# idioma: português é o padrão; o inglês liga a tradução da Godot (scripts/idioma.gd)
+	var idioma := String(settings.get("idioma", "pt"))
+	if not idioma in IdiomaScript.CODIGOS:
+		idioma = "pt"
+		settings["idioma"] = "pt"
+	if idioma != IdiomaScript.atual():
+		IdiomaScript.aplicar(idioma)
 	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if bool(settings.get("vsync", true)) else DisplayServer.VSYNC_DISABLED)
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if bool(settings["tela_cheia"]) else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != mode:
 			DisplayServer.window_set_mode(mode)
