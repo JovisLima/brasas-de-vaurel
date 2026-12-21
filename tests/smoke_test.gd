@@ -51,6 +51,23 @@ func _count_kind(kind: String) -> int:
 	return n
 
 
+## Toca o sino reforjado (E no Sino-Brasa) contra o Silêncio, tirando o que estiver no caminho.
+func _tocar_sino(p, vezes: int) -> void:
+	p.global_position = Vector3(0, 1, 4.5)
+	for i in vezes:
+		await wait(0.1)
+		# algum aviso (votação, evento) pode ter aberto um menu no meio da luta
+		if main.menu.is_open:
+			main.menu.close()
+			await wait(0.3)
+		# uma arma caída ou um bicho perto do sino pode pegar o E antes dele
+		var outro = main._nearest_station(p)
+		if outro != null and outro != main.bell:
+			print("  (tirando de perto do sino: ", outro.get_groups(), ")")
+			outro.global_position += Vector3(40, 0, 40)
+		await interagir(p)
+
+
 ## E de verdade: o jogo ignora o E com um menu ou o inventário aberto (ou fechados há 2 quadros), e um aviso
 ## (votação, evento, colosso) pode abrir um menu a qualquer hora. Fecha o que estiver aberto, espera e aperta.
 func interagir(p) -> void:
@@ -1409,12 +1426,59 @@ func _run() -> void:
 	p.HabArma.usar(p, true)
 	await wait(0.2)
 	check(p.protecao > 0.0 and get_tree().get_nodes_in_group("fontes").any(func(f_w): return f_w.raio > 6.0), "Nascente: fonte grande que protege")
+	# Cetro de Brasa Negra: magia profana (acúmulo, orbe que voa e explode; quem morre nela se desintegra)
+	# tempos de jogo de verdade (acúmulo, voo, desintegração): sem o tempo acelerado do teste
+	var escala_c: float = Engine.time_scale
+	Engine.time_scale = 1.0
+	# longe das torres da vila (elas ferem os alvos e estragariam a conta do dano)
+	var pos_c0: Vector3 = p.global_position
+	var campo_c := Vector3(0, 0, 100)
+	p.global_position = Vector3(campo_c.x, main.altura(campo_c) + 1.0, campo_c.z)
+	p.facing = Vector3(0, 0, -1)
+	await wait(0.2)
+	var alvo_c0 = alvo_w
+	alvo_w = main._make_enemy("bruto", p.global_position + Vector3(0, 0.3, -1.8))
+	alvo_w.set_physics_process(false)
+	alvo_w.max_health = 1e7
+	alvo_w.health = 1e7
+	p.weapon_id = "cetro_brasa_negra"
+	p.apply_loadout()
+	p.arma_cd = 0.0
+	var fraco_c = main._make_enemy("bruto", p.global_position + Vector3(0.8, 0.3, -4.5))
+	fraco_c.set_physics_process(false)
+	fraco_c.health = 80.0
+	var vis_c: Node3D = fraco_c.visual
+	v_w = alvo_w.health
+	p.usar_arma(false)
+	check(p.arma_cd > 9.0 and v_w - alvo_w.health < 50.0, "Orbe Profano: recarga e o dano só sai depois do acúmulo")
+	await wait(1.0)
+	check(alvo_w.health < v_w and (not is_instance_valid(fraco_c) or fraco_c.health <= 0.0), "Orbe Profano voa, explode no primeiro inimigo e fere em volta")
+	check(is_instance_valid(vis_c) and vis_c.has_meta("desintegrando") and vis_c.get_parent() == get_tree().current_scene, "quem morre na magia profana se desintegra (sem cadáver)")
+	check(get_tree().get_nodes_in_group("orbe_profano").size() <= 1, "o orbe se apaga ao explodir")
+	await wait(2.0)
+	check(not is_instance_valid(vis_c), "a desintegração termina e solta o corpo")
+	p.furia = Game.SUPREMA_GOLPES
+	v_w = alvo_w.health
+	p.usar_arma(true)
+	await wait(0.5)
+	check(p.furia == 0 and v_w - alvo_w.health < 50.0, "Eclipse Profano: acúmulo de 1 s antes do dano")
+	await wait(1.0)
+	check(alvo_w.health < v_w - float(Game.WEAPONS["cetro_brasa_negra"]["dano"]) * 4.0, "Eclipse Profano explode com dano ×4,5")
+	alvo_w.health = 1e7
+	p.attack_cd = 0.0
+	p._attack()
+	check(alvo_w.has_meta("fx_chama_profana") or alvo_w.health < 1e7, "Brasa Negra: o golpe do cetro acerta e queima em roxo")
+	alvo_w.queue_free()
+	alvo_w = alvo_c0
+	p.global_position = pos_c0
+	Engine.time_scale = escala_c
 	main._open_forge(p)
 	var txt_w := ""
 	for b_w in main.menu.list.get_children():
 		txt_w += String(b_w.get_meta("rotulo", b_w.text)) + "\n"
 	main.menu.close()
 	check(txt_w.contains("Maça da Fonte Morna") and txt_w.contains("Nascente"), "o Ivo mostra a lendária nova com as habilidades")
+	check(txt_w.contains("Cetro de Brasa Negra") and txt_w.contains("Orbe Profano"), "o Ivo forja o Cetro de Brasa Negra (forja nível 3)")
 	alvo_w.queue_free()
 	p.weapon_id = arma_antes
 	p.apply_loadout()
@@ -2226,20 +2290,29 @@ func _run() -> void:
 				var hp_s: float = b.health
 				b.take_hit(100.0, p)
 				check(b.health == hp_s, "Silêncio imune antes do sino")
-				p.global_position = Vector3(0, 1, 4.5)
-				for i in 4:
-					await wait(0.1)
-					# algum aviso (votação, evento) pode ter aberto um menu no meio da luta
-					if main.menu.is_open:
-						main.menu.close()
-						await wait(0.3)
-					# uma arma caída ou um bicho perto do sino pode pegar o E antes dele
-					var outro = main._nearest_station(p)
-					if outro != null and outro != main.bell:
-						print("  (tirando de perto do sino: ", outro.get_groups(), ")")
-						outro.global_position += Vector3(40, 0, 40)
-					await interagir(p)
+				await _tocar_sino(p, 4)
 				check(b.shield == 0, "quatro toques rompem o Silêncio")
+				check(b.boss_info().get("fases") == 3 and b.fase == 1, "Silêncio luta em três atos (ato 1)")
+				# ato 2: os Sinos Mudos
+				b.take_hit(b.health - b.max_health * 0.6, null)
+				await wait(0.1)
+				var mudos := get_tree().get_nodes_in_group("anchors").filter(func(an): return an.tipo == "mudo")
+				check(b.fase == 2 and mudos.size() == 3, "ato 2: três Sinos Mudos (fase %d, %d sinos)" % [b.fase, mudos.size()])
+				var hp_m: float = b.health
+				b.take_hit(100.0, null)
+				check(hp_m - b.health <= 25.0, "Sinos Mudos protegem o Silêncio (%d de dano)" % int(hp_m - b.health))
+				for an in mudos:
+					an.take_hit(9999.0, p)
+				await wait(0.1)
+				var hp_m2: float = b.health
+				b.take_hit(100.0, null)
+				check(hp_m2 - b.health >= 90.0, "sem os Sinos Mudos o dano volta (%d)" % int(hp_m2 - b.health))
+				# ato 3: a Última Badalada
+				b.take_hit(b.health - b.max_health * 0.25, null)
+				await wait(0.1)
+				check(b.fase == 3 and b.shield == 2 and b.enfurecido(), "ato 3: Silêncio enfurece e o véu volta (fase %d, %d toques)" % [b.fase, b.shield])
+				await _tocar_sino(p, 2)
+				check(b.shield == 0, "mais dois toques rompem o véu do ato 3")
 		b.take_hit(999999.0, p)
 		await wait(0.3)
 		if kind != "silencio":
