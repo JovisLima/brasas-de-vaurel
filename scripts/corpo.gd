@@ -15,6 +15,7 @@ const RastroArma = preload("res://scripts/rastro_arma.gd")
 const TIPO_ARMA := {
 	"martelo_pedra": "martelo", "malho_lodo": "martelo",
 	"lanca_sal": "lanca", "lanca_mare": "lanca", "lanca_vigia": "lanca", "lanca_vigia_brasa": "lanca", "fuso_cinza": "lanca",
+	"cetro_brasa_negra": "lanca",
 	"lamina_sino": "lamina",
 	"maca_fonte": "maca", "badalo_arauto": "maca", "tenaz_carapacu": "maca",
 	"maos": "soco",
@@ -310,6 +311,17 @@ func _tocar_golpe(nome: String) -> void:
 ## Fração do golpe em que a arma chega no alvo (o dano sai nesse instante).
 func fracao_acerto() -> float:
 	return _golpe_acerto
+
+
+## Segundos do começo da "pancada" (golpe das habilidades) até o acerto, sem tocar nada. Serve para começar a
+## pancada atrasada e o acerto cair num instante marcado (Cetro de Brasa Negra: fim do acúmulo do orbe).
+func tempo_acerto_pancada() -> float:
+	var dur := float(DURACAO["pancada"])
+	if clipes and ap != null and ap.has_animation(CLIPE_GOLPES["arma1"]["clipe"]):
+		var partes: Array = CLIPE_GOLPES["arma1"]["partes"]
+		var pt: Array = partes[partes.size() - 1]
+		return dur * CLIPE_DURACAO * (float(pt[2]) - float(pt[0])) / (float(pt[1]) - float(pt[0]))
+	return dur * 0.36
 
 
 func em_golpe() -> bool:

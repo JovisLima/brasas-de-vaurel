@@ -3748,6 +3748,8 @@ func reviver(quem, alvo) -> void:
 ## Ícone da arma: o próprio (assets/interface/icones/arma_<id>.png) quando a arte existe; senão
 ## machado para as de bater e espada para as de cortar/furar.
 func icone_arma(id: String) -> String:
+	if id == "cetro_brasa_negra":
+		id = "fuso_cinza"  # provisório: o cetro usa o ícone do Fuso até ganhar arte própria
 	if Tema.icone("arma_" + id) != null:
 		return "arma_" + id
 	return "machado" if ["machado", "martelo", "malho", "badalo", "maca"].any(func(k): return id.contains(k)) else "espada"
@@ -5821,7 +5823,10 @@ func _aplicar_inimigos(ini: Array) -> void:
 				# saiu do alcance da foto (longe de todos): some sem fumaça
 				if e.health <= 0.5 or Util.flat_dist(e.global_position, player.global_position) < ALCANCE_FOTO - 20.0:
 					Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 3.0 if e.is_colossus else 1.0)
-				if e.health <= 0.5:
+				if e.has_meta("morte_profana") and not e.is_colossus:
+					# morreu na magia profana (aviso "profano_morte" do anfitrião, hab_arma.gd): se desintegra
+					e.MagiaProfana.desintegrar(e.visual, float(e.get_meta("morte_profana")))
+				elif e.health <= 0.5:
 					e.Combate.cadaver(e.visual, player.global_position, e.is_colossus)
 				e.queue_free()
 
