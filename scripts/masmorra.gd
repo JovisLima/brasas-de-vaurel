@@ -8,6 +8,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
+const EnemyScript = preload("res://scripts/enemy.gd")
 
 ## A caverna fica bem abaixo do mar de névoa, entre a vila e as regiões do norte (ninguém chega andando).
 const CENTRO := Vector3(0, -150, -70)
@@ -198,9 +199,12 @@ func abrir() -> void:
 		if dentro(c.global_position):
 			c.queue_free()
 	inimigos = []
-	for i in SERVOS.size():
-		var a := TAU * i / SERVOS.size()
-		inimigos.append(_guarda(SERVOS[i], CENTRO + Vector3(cos(a), 0, sin(a) * 0.6 - 0.3) * 7.0))
+	# servos do bioma da terra onde a Fenda abriu (EnemyScript.LOCAIS_DA_TERRA)
+	var terra := String(main.relevo.terra_de(entrada_pos).get("id", "")) if main.relevo != null else ""
+	var servos: Array = EnemyScript.lista_do_bioma(SERVOS, terra)
+	for i in servos.size():
+		var a := TAU * i / servos.size()
+		inimigos.append(_guarda(servos[i], CENTRO + Vector3(cos(a), 0, sin(a) * 0.6 - 0.3) * 7.0))
 	var chefe := chefe_da_terra(entrada_pos)
 	var g = _guarda(chefe, CENTRO + Vector3(0, 0, -RAIO + 6.0))
 	inimigos.append(g)

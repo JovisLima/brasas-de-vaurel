@@ -5576,3 +5576,139 @@ msgstr "The Silence pulls the sound from the world: get out of the circle before
 
 msgid "%s\nTrês sinos negros calam o Sino-Brasa. Enquanto houver um de pé, o Silêncio quase não sente dor e se refaz.\nQuebre os Sinos Mudos!"
 msgstr "%s\nThree black bells silence the Emberbell. While one stands, the Silence barely feels pain and remakes itself.\nBreak the Mute Bells!"
+
+msgid "Gráficos"
+msgstr "Graphics"
+
+msgid "sem limite"
+msgstr "no limit"
+
+msgid "Gráficos (qualidade %s, FPS, brilho)  →"
+msgstr "Graphics (quality %s, FPS, brightness)  →"
+
+msgid "Gráficos (qualidade %s)"
+msgstr "Graphics (quality %s)"
+
+msgid "Relatório de erros  →"
+msgstr "Error report  →"
+
+msgid "Relatório de erros"
+msgstr "Error report"
+
+msgid "Qualidade gráfica: %s  (%s)"
+msgstr "Graphics quality: %s  (%s)"
+
+msgid "como a arte pede"
+msgstr "as the art intends"
+
+msgid "equilíbrio"
+msgstr "balanced"
+
+msgid "para PCs mais fracos"
+msgstr "for weaker PCs"
+
+msgid "Sincronia vertical (VSync): %s"
+msgstr "Vertical sync (VSync): %s"
+
+msgid "Limite de FPS: %s"
+msgstr "FPS limit: %s"
+
+msgid "Mostrar FPS no canto: %s"
+msgstr "Show FPS in the corner: %s"
+
+msgid "Brilho e sombra de contato: %s"
+msgstr "Glow and contact shadows: %s"
+
+msgid "Alta: como a arte pede. Média: resolução 3D a 85%, sombras e luzes mais curtas, 3/4 das partículas. Baixa: resolução 3D a 67%, sem brilho, sombra de contato nem sombra das fogueiras, metade das partículas.\nSe o jogo engasgar, tente Baixa com limite de 30 ou 60 FPS."
+msgstr "High: as the art intends. Medium: 3D resolution at 85%, shorter shadows and lights, 3/4 of the particles. Low: 3D resolution at 67%, no glow, contact shadows or campfire shadows, half the particles.\nIf the game stutters, try Low with a 30 or 60 FPS limit."
+
+msgid "Quando algo quebra, o jogo salva um relatório com o erro, a máquina e o estado da partida. Se o jogo fechar sozinho, o log da sessão é guardado na próxima abertura.\nF8 salva um relato na hora, com print da tela, para contar um problema.\n\nErros nesta sessão: %d  ·  Arquivos na pasta: %d\nPasta: %s"
+msgstr "When something breaks, the game saves a report with the error, the machine and the match state. If the game closes by itself, the session log is kept the next time it opens.\nF8 saves a report right away, with a screenshot, to describe a problem.\n\nErrors this session: %d  ·  Files in the folder: %d\nFolder: %s"
+
+msgid "Abrir a pasta dos relatórios"
+msgstr "Open the reports folder"
+
+msgid "Salvar um relato agora (F8)"
+msgstr "Save a report now (F8)"
+
+msgid "Um erro foi registrado no relatório (F8 salva um relato com print)."
+msgstr "An error was logged in the report (F8 saves a report with a screenshot)."
+
+msgid "A última sessão fechou sem querer. O log dela foi salvo em Opções > Relatório de erros."
+msgstr "The last session closed unexpectedly. Its log was saved in Options > Error report."
+
+msgid "Relatório salvo em %s"
+msgstr "Report saved to %s"
+
+# Comuns por bioma (bestiário)
+msgid "Besourinho-Raiz"
+msgstr "Root Beetling"
+
+msgid "Cria do Besouro-Raiz, do tamanho de um cachorro. Anda em bando pelo Bosque Alto e pela Ilha do Bosque, roendo raiz e calcanhar com a mesma vontade."
+msgstr "Spawn of the Root Beetle, the size of a dog. It roams in packs through the High Grove and the Grove Isle, gnawing roots and ankles with the same appetite."
+
+msgid "A mordida prende o pé por um instante (você fica lento). Não deixe três chegarem juntos: role para fora do bando e pegue um de cada vez."
+msgstr "Its bite snags your foot for a moment (you are slowed). Don't let three reach you together: roll out of the pack and take them one at a time."
+
+msgid "Bruto de Musgo"
+msgstr "Moss Brute"
+
+msgid "Um Bruto que dormiu tanto tempo nos paredões do cânion que o musgo e a pedra grudaram nele. Por baixo, a mesma fumaça teimosa."
+msgstr "A Brute that slept so long on the canyon walls that moss and stone stuck to it. Underneath, the same stubborn smoke."
+
+msgid "Aguenta mais que o Bruto comum e é ainda mais lento. Golpe carregado nas costas, e saia da frente quando ele se encolher."
+msgstr "Tougher than a common Brute and even slower. Charged strike to the back, and step aside when it hunches up."
+
+msgid "Armadura Oca"
+msgstr "Hollow Armor"
+
+msgid "Restos das armaduras de pedra que guardavam o Sino Velho. Não há ninguém dentro: só um fio de névoa que ainda lembra a ronda."
+msgstr "Remains of the stone armors that guarded the Old Bell. Nobody is inside: only a wisp of mist that still remembers the patrol."
+
+msgid "Lenta e dura, bate forte. Só o golpe carregado interrompe o golpe dela. Lute em volta: ela demora a girar."
+msgstr "Slow and tough, hits hard. Only a charged strike interrupts its blow. Fight around it: it is slow to turn."
+
+msgid "Escorinha"
+msgstr "Slagling"
+
+msgid "Pingo de lava fria que caiu da Escória Viva e resolveu andar sozinho. Vive no Campo de Cinzas e na Forja Soterrada."
+msgstr "A drop of cold lava that fell from the Living Slag and decided to walk on its own. It lives in the Ash Field and the Buried Forge."
+
+msgid "Pesada como um Bruto pequeno. Espere o golpe passar e ataque; com o Traje de Brasa dá para lutar no fundo das Cinzas sem pressa."
+msgstr "Heavy as a small Brute. Wait for the blow to pass and strike; with the Ember Suit you can fight deep in the Ashes without hurry."
+
+msgid "Ferrão-de-Sal"
+msgstr "Salt Stinger"
+
+msgid "Cria do Escorpião de Sal-Gema. Corre pelas Salinas e pela Garganta dos Ecos com o rabo erguido, e o sal do ferrão endurece as juntas de quem leva."
+msgstr "Spawn of the Rock-Salt Scorpion. It runs through the Salt Flats and the Echo Gorge with its tail raised, and the salt in its stinger stiffens the joints of whoever gets hit."
+
+msgid "A ferroada deixa você lento por dois segundos. É frágil: um golpe forte derruba. Ataque primeiro, antes que ele chegue."
+msgstr "The sting slows you for two seconds. It is fragile: one strong hit takes it down. Strike first, before it reaches you."
+
+msgid "Rastejante de Geada"
+msgstr "Frost Crawler"
+
+msgid "Um Rastejante que se escondeu no gelo da Geleira e saiu coberto de geada. Onde ele morde, a pele gela."
+msgstr "A Crawler that hid in the Glacier ice and came out covered in frost. Where it bites, the skin freezes."
+
+msgid "A mordida gela e deixa você lento. Na Geleira, use o Traje de Geada e não deixe que cerquem você."
+msgstr "Its bite freezes and slows you. On the Glacier, wear the Frost Suit and don't let them surround you."
+
+msgid "Cuspidor de Geada"
+msgstr "Frost Spitter"
+
+msgid "O Cuspidor da Geleira engole neve em vez de brasa. A bola que ele cospe estoura em gelo e prende os pés de quem estiver perto."
+msgstr "The Glacier Spitter swallows snow instead of embers. The ball it spits bursts into ice and locks the feet of anyone nearby."
+
+msgid "Ele para antes de cuspir: role para o lado e feche a distância. Levar a bola deixa você lento, então não fique parado."
+msgstr "It stops before spitting: roll aside and close the distance. Getting hit by the ball slows you, so don't stand still."
+
+msgid "Sapinho-Badalo"
+msgstr "Bell Toadlet"
+
+msgid "Filhote do Sapo-Badalo, ainda sem sino na barriga. Coaxa no Charco do Lodo e cospe bolas de lodo que grudam nas botas."
+msgstr "Offspring of the Bell Toad, still without a bell in its belly. It croaks in the Mud Marsh and spits balls of mud that stick to your boots."
+
+msgid "Cospe de longe e o lodo deixa você lento. A Capa do Charco ignora a lentidão. De perto ele quase não se defende."
+msgstr "It spits from afar and the mud slows you. The Marsh Cloak ignores the slow. Up close it barely defends itself."
