@@ -12,9 +12,9 @@ const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 
 const RUINAS := {
 	"gelo": {"nome": "Santuário de Gelo", "lume": "Lume de Gelo-Azul", "ninho": 2, "cor": Color(0.55, 0.8, 1.0),
-		"guardas": ["cuspidor", "cuspidor", "bruto", "enfumado"]},
+		"guardas": ["cuspidor_geada", "cuspidor_geada", "bruto", "rastejante_geada"]},
 	"cinzas": {"nome": "Forja Soterrada", "lume": "Fole da Forja", "ninho": 1, "cor": Color(1.0, 0.55, 0.25),
-		"guardas": ["bruto", "bruto", "rastejante", "rastejante"]},
+		"guardas": ["escorinha", "escorinha", "rastejante", "rastejante"]},
 }
 ## Segundos para acender os 3 lumes depois do primeiro.
 const TEMPO := 30.0
