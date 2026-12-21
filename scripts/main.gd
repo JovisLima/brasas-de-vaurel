@@ -12,6 +12,7 @@ const MasmorraScript = preload("res://scripts/masmorra.gd")
 const TempoScript = preload("res://scripts/tempo.gd")
 const MissoesScript = preload("res://scripts/missoes.gd")
 const RuinasScript = preload("res://scripts/ruinas.gd")
+const PiraScript = preload("res://scripts/pira.gd")
 const ColetaChaoScript = preload("res://scripts/coleta_chao.gd")
 const LobbyScript = preload("res://scripts/lobby.gd")
 const MascotesScript = preload("res://scripts/mascotes.gd")
@@ -242,6 +243,7 @@ var tempo
 var missoes
 ## Ruínas no fundo da Geleira e do Campo de Cinzas.
 var ruinas
+var pira
 ## Lobby da preparação (Sala dos Ofícios, boneco de treino, quem está pronto).
 var lobby
 ## Mascotes dos colossos (raros, guardados na conta).
@@ -338,6 +340,8 @@ const MULT_INIMIGOS := 3.0
 ## Enfumados por noite e vida dos colossos crescem com o número de jogadores no coop.
 const ENFUMADOS_COOP := 0.3
 const COLOSSO_COOP := 0.35
+## Na Noite sem Fim o Silêncio já vem com 1,75x de vida: com +35% por jogador o coop de 3 perdia na noite 20.
+const SILENCIO_COOP_SEM_FIM := 0.25
 ## Com o triplo de Enfumados a brasa triplicou: os comuns deixam metade (sorteada), elites e colossos não mudam.
 const BRASA_COMUNS := 0.5
 ## Força dos Enfumados por noite depois da noite 10 (antes: FORCA_POR_NOITE).
@@ -530,6 +534,9 @@ func _ready() -> void:
 	ruinas = RuinasScript.new()
 	ruinas.main = self
 	add_child(ruinas)
+	pira = PiraScript.new()
+	pira.main = self
+	add_child(pira)
 	travessia = TravessiaScript.new()
 	travessia.main = self
 	add_child(travessia)
@@ -1667,7 +1674,7 @@ func _scatter_resources() -> void:
 		placed.append(c.global_position)
 	for r in regioes:
 		placed.append(r["centro"])
-	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + pira.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados():
 		placed.append(pr)
 	# dentro da muralha é a vila (casas e praça): árvores e pedras só do lado de fora
 	_scatter_on(Vector3.ZERO, MURO_RAIO + 2.5, PLATEAU_RADIUS - 3.0, {"madeira": 24, "pedra": 12}, placed)
@@ -1765,7 +1772,7 @@ func _decorate() -> void:
 		_marcar(n.global_position)
 	for n in [forge, altar, ilda, voz, tobias, pipa, quadro] + chests:
 		_marcar(n.global_position)
-	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + pira.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados():
 		_marcar(pr)
 	# casas, bancas e torres da vila (vila_arte.gd)
 	for pv in vila_arte.pontos_ocupados():
@@ -2369,6 +2376,8 @@ func _start_day() -> void:
 	levas.clear()
 	_sobras_ao_sol()
 	day += 1
+	if not Rede.cliente():
+		pira.amanhecer()
 	phase_left = duracao_dia()
 	bell.heal(120.0)
 	Fx.play("sino", 0.0, 0.0)
@@ -2566,7 +2575,10 @@ func _spawn_boss(kind: String, ninho: int = -1) -> void:
 	# mais vida para cada jogador a mais no coop: o Silêncio com a regra dele, os outros com
 	# COLOSSO_COOP (ensaio de balanceamento: no coop de 6 eles caíam em 1 minuto)
 	var n_jog := jogadores_na_partida()
-	e.max_health *= 1.0 + (e.SILENCIO_COOP if kind == "silencio" else COLOSSO_COOP) * float(n_jog - 1)
+	var por_jog: float = e.SILENCIO_COOP if kind == "silencio" else COLOSSO_COOP
+	if kind == "silencio" and dificuldade == "noite_sem_fim":
+		por_jog = SILENCIO_COOP_SEM_FIM
+	e.max_health *= 1.0 + por_jog * float(n_jog - 1)
 	e.health = e.max_health
 	colossus = e
 	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
@@ -2782,7 +2794,7 @@ func ciclar_dificuldade() -> void:
 
 
 func tem_bencao(id: String) -> bool:
-	return bencaos.has(id)
+	return bencaos.has(id) or (pira != null and pira.tem(id))
 
 
 ## Resultado da votação: guarda a bênção, aplica e avisa todos.
@@ -3020,6 +3032,7 @@ func _nearest_station(who) -> Node3D:
 		stations.append(d)
 	stations.append_array(masmorra.estacoes())
 	stations.append_array(ruinas.estacoes())
+	stations.append_array(pira.estacoes())
 	stations.append_array(travessia.estacoes())
 	stations.append_array(exploracao.estacoes())
 	stations.append_array(lobby.estacoes())
@@ -3098,6 +3111,8 @@ func interact(who) -> void:
 		masmorra.interagir(who, st)
 	elif st != null and ruinas.eh_estacao(st):
 		ruinas.interagir(who, st)
+	elif st != null and pira.eh_estacao(st):
+		pira.interagir(who, st)
 	elif st != null and travessia.eh_estacao(st):
 		travessia.interagir(who, st)
 	elif st != null and exploracao.eh_estacao(st):
@@ -3931,6 +3946,8 @@ func _update_hud() -> void:
 		hud.set_prompt(coleta_chao.texto_prompt(st))
 	elif st != null and ruinas.eh_estacao(st):
 		hud.set_prompt(ruinas.texto_prompt(st))
+	elif st != null and pira.eh_estacao(st):
+		hud.set_prompt(pira.texto_prompt(st))
 	elif st != null and travessia.eh_estacao(st):
 		hud.set_prompt(travessia.texto_prompt(st))
 	elif st != null and exploracao.eh_estacao(st):
@@ -4438,6 +4455,7 @@ func _apply_save(data: Dictionary) -> void:
 	if not Game.DIFICULDADES.has(dificuldade):
 		dificuldade = Game.DIFICULDADE_PADRAO
 	bencaos = Array(data.get("bencaos", []))
+	pira.aplicar_rede(data.get("pira", []))
 	_aplicar_bencaos()
 	sem_fim = bool(data.get("sem_fim", false))
 	sem_fim_chefes = int(data.get("sem_fim_chefes", 0))
@@ -5714,7 +5732,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel, "tor_n": torres_nivel, "prd_n": produtoras_nivel,
 		"mur": mur, "vig": vig, "port": port, "est": est, "rec": rec, "cen": coleta.foto(), "chao": coleta_chao.foto(), "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "ruinas": ruinas.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.atual, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
+		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "ruinas": ruinas.foto(), "pira": pira.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.atual, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
 
 
@@ -5953,6 +5971,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	resgates.aplicar_rede(f.get("resgates", []))
 	missoes.aplicar_rede(f.get("missao", {}))
 	ruinas.aplicar_rede(f.get("ruinas", []))
+	pira.aplicar_rede(f.get("pira", []))
 	var sf: Array = f.get("sem_fim", [false, 0])
 	sem_fim = bool(sf[0])
 	sem_fim_chefes = int(sf[1])

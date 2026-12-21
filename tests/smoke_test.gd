@@ -2812,6 +2812,33 @@ func _testes_vila_defesa(p) -> void:
 	check(main.defesa.ativa, "mercadores pegam as armas com um Enfumado dentro da vila")
 	if is_instance_valid(dentro):
 		dentro._remove()
+	# Pira de Oferenda: ofertas enchem a barra; cheia, dá uma bênção nova à equipe por 2 amanheceres
+	var pr = main.pira
+	pr.pontos = 0
+	pr.acesas = 0
+	pr.ativas.clear()
+	var meta0: int = pr.meta()
+	Game.add("madeira", meta0)
+	p.global_position = pr.no.global_position + Vector3(1.6, 1.0, 0)
+	await wait(0.2)
+	check(main._nearest_station(p) == pr.no, "E perto da Pira de Oferenda abre a pira")
+	var mad_pr: int = Game.total("madeira")
+	pr.oferecer("madeira", 50)
+	check(Game.total("madeira") == mad_pr - 50 and pr.pontos == 50, "oferecer 50 madeira enche 50 pontos da pira")
+	var bencaos_pr: Array = main.bencaos.duplicate()
+	while pr.ativas.is_empty() and Game.total("madeira") >= 50:
+		pr.oferecer("madeira", 50)
+	main.fechar_telas()
+	var id_pr: String = String(pr.ativas[0][0]) if not pr.ativas.is_empty() else ""
+	check(id_pr != "" and not bencaos_pr.has(id_pr) and main.tem_bencao(id_pr), "pira cheia acende uma bênção que a equipe não tinha")
+	check(pr.meta() > meta0, "o próximo acendimento da pira pede mais")
+	pr.amanhecer()
+	check(main.tem_bencao(id_pr), "a bênção da pira passa do primeiro amanhecer")
+	pr.amanhecer()
+	check(not main.tem_bencao(id_pr) or bencaos_pr.has(id_pr), "a bênção da pira se apaga no segundo amanhecer")
+	pr.pontos = 0
+	# Caravana: bicho do mapa por perto não assusta Tobias
+	check(main.caravana.ESPERA_MAX > 0.0, "Tobias tem tempo máximo de espera com medo")
 	# retorno de emergência (o lugar de teste pode cair numa encosta ou rocha que empurra o personagem e
 	# cancela o retorno, como no jogo: tenta um segundo lugar)
 	for lugar in [Vector3(120, 0, 60), Vector3(-90, 0, -110)]:

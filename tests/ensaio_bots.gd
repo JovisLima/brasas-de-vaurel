@@ -588,7 +588,10 @@ func _comprar() -> void:
 		_anotar_compra("conserto", "muralha", conserto)
 	for k in 4:
 		var item := _proxima_compra()
-		if item.is_empty() or not Game.can_pay(item[1], main.player):
+		if item.is_empty():
+			_oferecer_sobra()
+			return
+		if not Game.can_pay(item[1], main.player):
 			return
 		var antes := _estoque_total()
 		(item[2] as Callable).call()
@@ -603,6 +606,28 @@ func _comprar() -> void:
 			rel["erros"].append("dia %d: compra %s não gastou nada (bloqueada?)" % [main.day, item[0]])
 			return
 		_anotar_compra("compra", String(item[0]), item[1])
+
+
+## Vila no máximo: o que passar da reserva vai para a Pira de Oferenda (buff da equipe por 2 dias).
+const RESERVA_PIRA := {"madeira": 150, "pedra": 150, "sal": 120, "brasa": 120}
+func _oferecer_sobra() -> void:
+	if main.get("pira") == null:
+		return
+	for volta in 40:
+		var deu := false
+		for k in RESERVA_PIRA:
+			var lote: int = int(main.pira.LOTE[k])
+			if main.pira.aceita() and Game.total(k, main.player) >= int(RESERVA_PIRA[k]) + lote:
+				var acesas0: int = main.pira.acesas
+				main.pira.oferecer(k, lote)
+				if main.menu.is_open:
+					main.menu.close()
+				dia_atual["pira"] = int(dia_atual.get("pira", 0)) + lote * int(main.pira.VALOR[k])
+				if main.pira.acesas > acesas0:
+					_anotar_compra("pira", String(main.pira.ativas[-1][0]), {})
+				deu = true
+		if not deu:
+			return
 
 
 func _anotar_compra(tipo: String, o_que: String, custo: Dictionary) -> void:
