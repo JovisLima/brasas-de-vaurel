@@ -51,6 +51,23 @@ func _count_kind(kind: String) -> int:
 	return n
 
 
+## Toca o sino reforjado (E no Sino-Brasa) contra o Silêncio, tirando o que estiver no caminho.
+func _tocar_sino(p, vezes: int) -> void:
+	p.global_position = Vector3(0, 1, 4.5)
+	for i in vezes:
+		await wait(0.1)
+		# algum aviso (votação, evento) pode ter aberto um menu no meio da luta
+		if main.menu.is_open:
+			main.menu.close()
+			await wait(0.3)
+		# uma arma caída ou um bicho perto do sino pode pegar o E antes dele
+		var outro = main._nearest_station(p)
+		if outro != null and outro != main.bell:
+			print("  (tirando de perto do sino: ", outro.get_groups(), ")")
+			outro.global_position += Vector3(40, 0, 40)
+		await interagir(p)
+
+
 ## E de verdade: o jogo ignora o E com um menu ou o inventário aberto (ou fechados há 2 quadros), e um aviso
 ## (votação, evento, colosso) pode abrir um menu a qualquer hora. Fecha o que estiver aberto, espera e aperta.
 func interagir(p) -> void:
@@ -2273,20 +2290,29 @@ func _run() -> void:
 				var hp_s: float = b.health
 				b.take_hit(100.0, p)
 				check(b.health == hp_s, "Silêncio imune antes do sino")
-				p.global_position = Vector3(0, 1, 4.5)
-				for i in 4:
-					await wait(0.1)
-					# algum aviso (votação, evento) pode ter aberto um menu no meio da luta
-					if main.menu.is_open:
-						main.menu.close()
-						await wait(0.3)
-					# uma arma caída ou um bicho perto do sino pode pegar o E antes dele
-					var outro = main._nearest_station(p)
-					if outro != null and outro != main.bell:
-						print("  (tirando de perto do sino: ", outro.get_groups(), ")")
-						outro.global_position += Vector3(40, 0, 40)
-					await interagir(p)
+				await _tocar_sino(p, 4)
 				check(b.shield == 0, "quatro toques rompem o Silêncio")
+				check(b.boss_info().get("fases") == 3 and b.fase == 1, "Silêncio luta em três atos (ato 1)")
+				# ato 2: os Sinos Mudos
+				b.take_hit(b.health - b.max_health * 0.6, null)
+				await wait(0.1)
+				var mudos := get_tree().get_nodes_in_group("anchors").filter(func(an): return an.tipo == "mudo")
+				check(b.fase == 2 and mudos.size() == 3, "ato 2: três Sinos Mudos (fase %d, %d sinos)" % [b.fase, mudos.size()])
+				var hp_m: float = b.health
+				b.take_hit(100.0, null)
+				check(hp_m - b.health <= 25.0, "Sinos Mudos protegem o Silêncio (%d de dano)" % int(hp_m - b.health))
+				for an in mudos:
+					an.take_hit(9999.0, p)
+				await wait(0.1)
+				var hp_m2: float = b.health
+				b.take_hit(100.0, null)
+				check(hp_m2 - b.health >= 90.0, "sem os Sinos Mudos o dano volta (%d)" % int(hp_m2 - b.health))
+				# ato 3: a Última Badalada
+				b.take_hit(b.health - b.max_health * 0.25, null)
+				await wait(0.1)
+				check(b.fase == 3 and b.shield == 2 and b.enfurecido(), "ato 3: Silêncio enfurece e o véu volta (fase %d, %d toques)" % [b.fase, b.shield])
+				await _tocar_sino(p, 2)
+				check(b.shield == 0, "mais dois toques rompem o véu do ato 3")
 		b.take_hit(999999.0, p)
 		await wait(0.3)
 		if kind != "silencio":
