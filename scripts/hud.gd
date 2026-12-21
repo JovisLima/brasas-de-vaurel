@@ -757,7 +757,8 @@ func set_colosso(info: Dictionary) -> void:
 		return
 	boss_label.text = "%s  %d / %d" % [info["nome"], int(info["vida"]), int(info["max"])]
 	boss_nome.text = String(info["nome"])
-	boss_fase.text = "FASE %d" % int(info.get("fase", 1))
+	# o Silêncio (chefe final) luta em três atos
+	boss_fase.text = ("ATO %d/3" if int(info.get("fases", 2)) == 3 else "FASE %d") % int(info.get("fase", 1))
 	boss_fase.add_theme_stylebox_override("normal", Tema.caixa(Color(1.0, 0.3, 0.2) if int(info.get("fase", 1)) >= 2 else Tema.BRASA, Color.TRANSPARENT, 0, 3, Vector2(6, 0)))
 	_barra(boss_barra, float(info["vida"]), float(info["max"]), "%d / %d")
 	var extra := String(info.get("extra", "")).trim_prefix("  ·  ")
@@ -844,12 +845,13 @@ class Anel extends Control:
 				var lado := raio * 1.15
 				draw_texture_rect(icone, Rect2(c - Vector2(lado, lado) / 2.0, Vector2(lado, lado)), false)
 			if texto != "":
+				var txt := tr(texto)
 				var fonte := get_theme_default_font()
 				var tam := int(raio * 1.05)
-				var w := fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam)
+				var w := fonte.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam)
 				var pos := c + Vector2(-w.x / 2.0, tam * 0.36)
-				draw_string_outline(fonte, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 6, Color(0, 0, 0, 0.8))
-				draw_string(fonte, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(1.0, 0.9, 0.75))
+				draw_string_outline(fonte, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 6, Color(0, 0, 0, 0.8))
+				draw_string(fonte, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(1.0, 0.9, 0.75))
 			# o aro vai por cima do miolo; com filhos (o minimapa), quem desenha o aro é o Anel de cima
 			if get_child_count() == 0:
 				_aro(c)
@@ -1005,7 +1007,7 @@ class Slot extends Control:
 		if canto != "":
 			_texto(canto, Vector2(size.x - 4.0, size.y - 6.0), 14, Tema.BRASA_CLARA if destaque else Color(0.96, 0.91, 0.83), true)
 		if acao != "":
-			var tecla := Game.tecla(acao)
+			var tecla := tr(Game.tecla(acao))
 			if tecla.length() > 5:
 				tecla = tecla.substr(0, 5)
 			var fonte := get_theme_default_font()
@@ -1020,6 +1022,7 @@ class Slot extends Control:
 			draw_string(fonte, Vector2(caixa.position.x + 5.0, 4.0), tecla, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.96, 0.91, 0.83))
 
 	func _texto(t: String, pos: Vector2, tam: int, cor: Color, direita: bool = false) -> void:
+		t = tr(t)
 		var fonte := get_theme_default_font()
 		var w := fonte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
 		var p := pos - Vector2(w if direita else w / 2.0, 0)
