@@ -173,6 +173,13 @@ func _run() -> void:
 	main._silence(false)
 	# levantar aliado: o convidado cai e o anfitrião segura E perto dele
 	main.menu.close()
+	# os servos da Fenda e o Silêncio podem ter derrubado o convidado antes: o teste é do tempo de
+	# volta de quem cai agora, então ele começa de pé
+	if c.dead:
+		print("  (convidado já estava caído, volta em %.1f s; levantando antes do teste)" % c.respawn_left)
+		c._respawn()
+		await wait(0.5)
+	c.esquiva_left = 0.0
 	c.take_damage(99999.0)
 	check(c.dead and c.respawn_left > 10.0, "convidado cai e espera mais tempo no coop")
 	var onde_caiu: Vector3 = c.global_position

@@ -19,6 +19,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const BossScript = preload("res://scripts/boss.gd")
+const EnemyScript = preload("res://scripts/enemy.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 
 const ARTEFATOS := {
@@ -776,7 +777,7 @@ func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 			for g in main.guards:
 				if g["area"] is String and g["area"] == chave and is_instance_valid(g["no"]):
 					tem += 1
-			var lista := guardas_do_acampamento(c)
+			var lista := guardas_do_acampamento(c, id)
 			var raio: float = TAMANHOS[c["tamanho"]]["raio"]
 			for j in range(tem, lista.size()):
 				var a := TAU * j / float(lista.size()) + rng.randf_range(-0.3, 0.3)
@@ -798,12 +799,13 @@ func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 
 
 ## Guardas de um acampamento: os comuns da tropa do tipo e, por último, o elite.
-func guardas_do_acampamento(c: Dictionary) -> Array:
+## Na terra `terra`, os comuns dão lugar aos daquele bioma (EnemyScript.LOCAIS_DA_TERRA).
+func guardas_do_acampamento(c: Dictionary, terra: String = "") -> Array:
 	var tropa: Array = ACAMPAMENTOS[c.get("tipo", "saqueadores")]["tropa"]
 	var n: int = int(c.get("n", TAMANHOS[c["tamanho"]]["guardas"].x))
 	var lista: Array = []
 	for j in n:
-		lista.append(tropa[j % tropa.size()])
+		lista.append(EnemyScript.do_bioma(String(tropa[j % tropa.size()]), terra, j))
 	lista.append(ELITE_ACAMPAMENTO)
 	return lista
 
