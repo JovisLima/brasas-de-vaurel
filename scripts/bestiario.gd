@@ -91,7 +91,7 @@ const PAGINAS := [
 		"Perto dele os controles se invertem. Toque o Sino-Brasa (E) para afinar o som e deixá-lo vulnerável.", 2],
 	["silencio", "O Silêncio",
 		"O fim de toda canção. Apaga as luzes e abafa o som enquanto vive.",
-		"Só pode ser ferido depois de tocar o sino reforjado 4 vezes (E). Junte os 4 fragmentos antes da noite 20.", 2],
+		"Chefe final da noite 20, em três atos. O Véu: só sente dor depois de 4 toques do sino reforjado (E); fuja do círculo da Onda Muda. Os Sinos Mudos: quebre os três sinos negros em volta dele, senão ele quase não sente dor e se refaz. A Última Badalada: enfurece, o véu volta (mais 2 toques) e chama Enfumados. Junte os 4 fragmentos antes da noite 20.", 2],
 ]
 
 var main

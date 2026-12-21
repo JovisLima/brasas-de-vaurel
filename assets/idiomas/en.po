@@ -1,0 +1,5641 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Brasas de Vaurel\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+
+msgid "E: pegar %s (+1 %s)"
+msgstr "E: pick up %s (+1 %s)"
+
+msgid "+%d XP"
+msgstr "+%d XP"
+
+msgid "Os vigias recolheram %d brasa que ficou no chão da vila."
+msgstr "The guards collected %d ember left on the village ground."
+
+msgid "Natural"
+msgstr "Natural"
+
+msgid "Viva"
+msgstr "Vivid"
+
+msgid "Sépia"
+msgstr "Sepia"
+
+msgid "Preto e branco"
+msgstr "Black and white"
+
+msgid "Brasa"
+msgstr "Ember"
+
+msgid "Foto salva em %s\n"
+msgstr "Photo saved to %s\n"
+
+msgid "MODO FOTO\n%s%s%s%s ou botão direito do mouse: girar  ·  roda ou R/F: aproximar\nT: filtro (%s)  ·  Y: desfoque (%s)  ·  U: esconder personagem (%s)%s\n%s/%s/%s/%s: emotes  ·  Enter: tirar foto  ·  Esc ou %s: sair"
+msgstr "PHOTO MODE\n%s%s%s%s or right mouse button: rotate  ·  wheel or R/F: zoom\nT: filter (%s)  ·  Y: blur (%s)  ·  U: hide character (%s)%s\n%s/%s/%s/%s: emotes  ·  Enter: take photo  ·  Esc or %s: exit"
+
+msgid "sim"
+msgstr "yes"
+
+msgid "não"
+msgstr "no"
+
+msgid "  ·  C: congelar o mundo (%s)"
+msgstr "  ·  C: freeze the world (%s)"
+
+msgid "Nevasca"
+msgstr "Blizzard"
+
+msgid "Fora da muralha faz frio (sem o Traje de Geada, perde vida) e todos andam 15% mais devagar."
+msgstr "Outside the wall it is freezing (without the Frost Suit you lose health) and everyone moves 15% slower."
+
+msgid "Chuva de Cinzas"
+msgstr "Ash Rain"
+
+msgid "Cai cinza quente: fora da muralha, sem o Traje de Brasa, perde vida. Cada Enfumado deixa +1 brasa."
+msgstr "Hot ash falls: outside the wall, without the Ember Suit, you lose health. Each Smokeborn drops +1 ember."
+
+msgid "Neblina Densa"
+msgstr "Thick Fog"
+
+msgid "Quase não se vê nada, mas os Enfumados também enxergam pouco: dá para passar perto sem ser notado."
+msgstr "You can barely see a thing, but the Smokeborn can't see much either: you can sneak past them unnoticed."
+
+msgid "Tempo: %s. %s"
+msgstr "Weather: %s. %s"
+
+msgid "  ·  reforjado"
+msgstr "  ·  reforged"
+
+msgid "Sino-Brasa  nível %d%s  (E)"
+msgstr "Emberbell  level %d%s  (E)"
+
+msgid "Golpeie uma árvore ou pedra (Espaço ou clique) para juntar material."
+msgstr "Strike a tree or rock (Space or click) to gather material."
+
+msgid "Isso! Tudo o que você coleta vai para o estoque da vila."
+msgstr "That's it! Everything you gather goes to the village stockpile."
+
+msgid "Fale com Ivo Malho, o ferreiro (E), para ver as armas."
+msgstr "Talk to Ivo Malho, the blacksmith (E), to see the weapons."
+
+msgid "Ivo forja armas e a Nena faz armaduras. As oficinas deles melhoram com material."
+msgstr "Ivo forges weapons and Nena makes armor. Their workshops improve with material."
+
+msgid "Aperte B para erguer um muro (%s)."
+msgstr "Press B to raise a wall (%s)."
+
+msgid "Muros seguram os Enfumados longe do Sino-Brasa. T ergue uma torre-brasa."
+msgstr "Walls keep the Smokeborn away from the Emberbell. T raises an ember tower."
+
+msgid "Abra o Baú da Partida (E) e escolha o que levar."
+msgstr "Open the Match Chest (E) and choose what to take."
+
+msgid "Boa escolha. O Espelho d'Água, ao lado, muda sua aparência."
+msgstr "Good choice. The Water Mirror, next to it, changes your appearance."
+
+msgid "Toque o Sino-Brasa (E) para começar o Dia 1."
+msgstr "Ring the Emberbell (E) to start Day 1."
+
+msgid "À noite, proteja o sino. Quando um colosso surgir, siga a seta do minimapa e vá ao encontro dele!"
+msgstr "At night, protect the bell. When a colossus appears, follow the minimap arrow and go meet it!"
+
+msgid "Pipa (%d/%d): %s"
+msgstr "Pipa (%d/%d): %s"
+
+msgid "Pipa: "
+msgstr "Pipa: "
+
+msgid "comum"
+msgstr "common"
+
+msgid "raro"
+msgstr "rare"
+
+msgid "Barraca de Lona"
+msgstr "Canvas Tent"
+
+msgid "Cabana de Tábuas"
+msgstr "Plank Cabin"
+
+msgid "Casa Pequena"
+msgstr "Small House"
+
+msgid "Casa Comprida"
+msgstr "Long House"
+
+msgid "Casa Dupla de Vaurel"
+msgstr "Vaurel Double House"
+
+msgid "Torreta de Pedra"
+msgstr "Stone Turret"
+
+msgid "Cama"
+msgstr "Bed"
+
+msgid "você volta a ela quando cai"
+msgstr "you return to it when you fall"
+
+msgid "Barril"
+msgstr "Barrel"
+
+msgid "Caixote"
+msgstr "Crate"
+
+msgid "Bancada com bigorna"
+msgstr "Workbench with anvil"
+
+msgid "Vaso de flores"
+msgstr "Flower pot"
+
+msgid "Fogareiro"
+msgstr "Brazier"
+
+msgid "esquenta as noites"
+msgstr "warms the nights"
+
+msgid "Estandarte"
+msgstr "Banner"
+
+msgid "Prancheta de Obras  (E)"
+msgstr "Building Board  (E)"
+
+msgid "Casas ficam no Terreno das Casas, entre a muralha e a beira da vila."
+msgstr "Houses go in the Housing Grounds, between the wall and the edge of the village."
+
+msgid "Longe demais das trilhas, por favor: deixe o caminho livre."
+msgstr "Too far from the trails, please: keep the path clear."
+
+msgid "Deixe livre o caminho entre o portão e a trilha."
+msgstr "Keep the path between the gate and the trail clear."
+
+msgid "Muito perto da casa de outro jogador."
+msgstr "Too close to another player's house."
+
+msgid "Muito perto do ponto de pesca."
+msgstr "Too close to the fishing spot."
+
+msgid "Construa sua casa primeiro."
+msgstr "Build your house first."
+
+msgid "Móveis ficam perto da sua casa."
+msgstr "Furniture goes near your house."
+
+msgid "Aí é a parede da casa."
+msgstr "That's the wall of the house."
+
+msgid "Precisa de chão firme."
+msgstr "Needs solid ground."
+
+msgid "Já cabem %d móveis no máximo."
+msgstr "You can have at most %d pieces of furniture."
+
+msgid "E: confirmar aqui  ·  Esc: cancelar"
+msgstr "E: confirm here  ·  Esc: cancel"
+
+msgid "Lugar ruim: ande um pouco  ·  Esc: cancelar"
+msgstr "Bad spot: move a little  ·  Esc: cancel"
+
+msgid "E: Prancheta de Obras (casas e móveis)"
+msgstr "E: Building Board (houses and furniture)"
+
+msgid "E: abrir o seu baú pessoal"
+msgstr "E: open your personal chest"
+
+msgid "E: cuidar da sua casa"
+msgstr "E: tend your house"
+
+msgid "Erga a sua casa no Terreno das Casas, fora da muralha. Ela fica na sua conta e volta em toda temporada.\nCada móvel dá +2% de vida máxima ao dono; a cama vira o seu ponto de volta quando você cai."
+msgstr "Raise your house in the Housing Grounds, outside the wall. It stays on your account and returns every season.\nEach piece of furniture gives its owner +2% max health; the bed becomes your respawn point when you fall."
+
+msgid "Trocar por %s (%s, os móveis ficam)"
+msgstr "Switch to %s (%s, furniture stays)"
+
+msgid "Mudar a casa de lugar (grátis)"
+msgstr "Move the house (free)"
+
+msgid "Fechar"
+msgstr "Close"
+
+msgid "Prancheta de Obras"
+msgstr "Building Board"
+
+msgid "%s · %d/%d móveis (+%d%% de vida máxima)."
+msgstr "%s · %d/%d furniture (+%d%% max health)."
+
+msgid "Recolher o último móvel (devolve o material)"
+msgstr "Pick up the last piece of furniture (refunds the material)"
+
+msgid "Sua casa"
+msgstr "Your house"
+
+msgid "\nEscolha um móvel e posicione com o corpo; confirme com E."
+msgstr "\nChoose a piece of furniture and place it with your body; confirm with E."
+
+msgid "Seu baú pessoal guarda material de uma temporada para outra (%d/%d).\n%s"
+msgstr "Your personal chest keeps material from one season to the next (%d/%d).\n%s"
+
+msgid "Guardar %d %s"
+msgstr "Store %d %s"
+
+msgid "Retirar %d %s para o estoque da vila"
+msgstr "Take %d %s to the village stockpile"
+
+msgid "Baú pessoal"
+msgstr "Personal chest"
+
+msgid "Posicione com o corpo e confirme com E (Esc cancela)."
+msgstr "Place it with your body and confirm with E (Esc cancels)."
+
+msgid "Falta material."
+msgstr "Not enough material."
+
+msgid "Casa pronta: %s!"
+msgstr "House ready: %s!"
+
+msgid "%s posto. Lar mais aconchegante!"
+msgstr "%s placed. A cozier home!"
+
+msgid "Casa do anfitrião"
+msgstr "Host's house"
+
+msgid "Casa de um aliado"
+msgstr "An ally's house"
+
+msgid "Baú pessoal  (E)"
+msgstr "Personal chest  (E)"
+
+msgid "A casa de um aliado não coube no terreno hoje; ele pode erguer outra na Prancheta."
+msgstr "An ally's house didn't fit on the grounds today; they can raise another one at the Board."
+
+msgid "Guardar tudo no baú"
+msgstr "Store everything in the chest"
+
+msgid "Inventário"
+msgstr "Inventory"
+
+msgid "%s  ·  nível %d"
+msgstr "%s  ·  level %d"
+
+msgid "I, E ou Esc fecham  ·  Guarde o que colheu no Baú da Vila, ao lado da forja"
+msgstr "I, E or Esc close  ·  Store what you gathered in the Village Chest, next to the forge"
+
+msgid "Baú da Vila"
+msgstr "Village Chest"
+
+msgid "um só para a partida inteira"
+msgstr "one for the whole match"
+
+msgid "  ·  compartilhado com o grupo"
+msgstr "  ·  shared with the group"
+
+msgid "Clique: mover tudo  ·  Botão direito: mover 10  ·  E ou Esc fecham"
+msgstr "Click: move all  ·  Right button: move 10  ·  E or Esc close"
+
+msgid "Arma"
+msgstr "Weapon"
+
+msgid "Armadura"
+msgstr "Armor"
+
+msgid "nenhuma"
+msgstr "none"
+
+msgid "Traje"
+msgstr "Suit"
+
+msgid "nenhum"
+msgstr "none"
+
+msgid "Vida"
+msgstr "Health"
+
+msgid "Mochila  %d / %d"
+msgstr "Backpack  %d / %d"
+
+msgid "Baú  %d / %d"
+msgstr "Chest  %d / %d"
+
+msgid "Até %d de cada material por quadradinho. O que não cabe fica no chão.\nPara construir e forjar, o que faltar na mochila sai do baú."
+msgstr "Up to %d of each material per slot. What doesn't fit stays on the ground.\nTo build and forge, whatever is missing from the backpack comes out of the chest."
+
+msgid "normal"
+msgstr "normal"
+
+msgid "solo"
+msgstr "solo"
+
+msgid "Brasas de Vaurel"
+msgstr "Brasas de Vaurel"
+
+msgid "Código da sala: %s  (pela internet)"
+msgstr "Room code: %s  (over the internet)"
+
+msgid "Abrindo a porta no roteador para o código da internet..."
+msgstr "Opening the router port for the internet code..."
+
+msgid "Pela internet: sua operadora divide o IP com outras casas (CGNAT), então o código da internet não funciona. Use uma rede virtual grátis de jogos em LAN e passe o IP dela."
+msgstr "Over the internet: your provider shares the IP with other homes (CGNAT), so the internet code won't work. Use a free virtual LAN gaming network and share its IP."
+
+msgid "Pela internet: o roteador não abriu a porta sozinho (UPnP desligado). Libere a porta %d UDP no roteador ou use uma rede virtual grátis de jogos em LAN."
+msgstr "Over the internet: the router didn't open the port by itself (UPnP off). Open port %d UDP on the router or use a free virtual LAN gaming network."
+
+msgid "Na mesma casa (Wi-Fi ou cabo): %s"
+msgstr "Same home (Wi-Fi or cable): %s"
+
+msgid "Não foi possível conectar."
+msgstr "Could not connect."
+
+msgid "Noite Dez"
+msgstr "Night Ten"
+
+msgid "Chegar à noite 10 numa temporada."
+msgstr "Reach night 10 in a season."
+
+msgid "Sobrevivente"
+msgstr "Survivor"
+
+msgid "O Sino Toca"
+msgstr "The Bell Rings"
+
+msgid "Vencer uma temporada calando o Silêncio."
+msgstr "Win a season by silencing the Silence."
+
+msgid "Calador do Silêncio"
+msgstr "Silencer of the Silence"
+
+msgid "Sem um Arranhão"
+msgstr "Without a Scratch"
+
+msgid "Vencer uma temporada sem cair nenhuma vez."
+msgstr "Win a season without falling even once."
+
+msgid "Intocável"
+msgstr "Untouchable"
+
+msgid "Quebra-Colossos"
+msgstr "Colossus Breaker"
+
+msgid "Ver 3 colossos caírem numa temporada."
+msgstr "See 3 colossi fall in a season."
+
+msgid "Terror dos Enfumados"
+msgstr "Terror of the Smokeborn"
+
+msgid "Derrubar 150 inimigos numa temporada."
+msgstr "Defeat 150 enemies in a season."
+
+msgid "Punho de Brasa"
+msgstr "Ember Fist"
+
+msgid "Causar 20.000 de dano numa temporada."
+msgstr "Deal 20,000 damage in a season."
+
+msgid "Mão Calejada"
+msgstr "Calloused Hands"
+
+msgid "Coletar 600 de material numa temporada."
+msgstr "Gather 600 material in a season."
+
+msgid "Mestre de Obras"
+msgstr "Master Builder"
+
+msgid "Erguer 25 construções numa temporada."
+msgstr "Raise 25 buildings in a season."
+
+msgid "Anjo do Sino"
+msgstr "Angel of the Bell"
+
+msgid "Levantar 5 aliados numa temporada."
+msgstr "Revive 5 allies in a season."
+
+msgid "Fogueira Cheia"
+msgstr "Full Campfire"
+
+msgid "Terminar uma temporada com 3 ou mais jogadores."
+msgstr "Finish a season with 3 or more players."
+
+msgid "Companheiro de Fogueira"
+msgstr "Campfire Companion"
+
+msgid "Veterano"
+msgstr "Veteran"
+
+msgid "Jogar 10 temporadas."
+msgstr "Play 10 seasons."
+
+msgid "Veterano de Vaurel"
+msgstr "Veteran of Vaurel"
+
+msgid "Amigo dos Colossos"
+msgstr "Friend of the Colossi"
+
+msgid "Ganhar um mascote de colosso."
+msgstr "Get a colossus pet."
+
+msgid "Além da Névoa"
+msgstr "Beyond the Mist"
+
+msgid "Chegar à noite 25 no Modo Sem Fim."
+msgstr "Reach night 25 in Endless Mode."
+
+msgid "Conquista: %s! Título liberado: %s."
+msgstr "Achievement: %s! Title unlocked: %s."
+
+msgid "Sem título%s"
+msgstr "No title%s"
+
+msgid "  (em uso)"
+msgstr "  (in use)"
+
+msgid "%s  ·  título \"%s\"%s"
+msgstr "%s  ·  title \"%s\"%s"
+
+msgid "Voltar"
+msgstr "Back"
+
+msgid "Conquistas e Títulos"
+msgstr "Achievements and Titles"
+
+msgid "Conquistas: %d de %d. Cada uma libera um título, que aparece no lobby e em cima do seu personagem no coop.\nTítulo em uso: %s"
+msgstr "Achievements: %d of %d. Each one unlocks a title, shown in the lobby and above your character in coop.\nTitle in use: %s"
+
+msgid "Viajante"
+msgstr "Wanderer"
+
+msgid "Só o Armadilheiro monta armadilhas."
+msgstr "Only the Trapper sets traps."
+
+msgid "Frasco de Brasa cheio (%d cargas)."
+msgstr "Ember Flask full (%d charges)."
+
+msgid "Retorno à vila pronto em %d:%02d."
+msgstr "Return to village ready in %d:%02d."
+
+msgid "Daqui de baixo não dá para voltar. Saia da Fenda primeiro."
+msgstr "You can't return from down here. Leave the Rift first."
+
+msgid "Você já está na vila."
+msgstr "You're already in the village."
+
+msgid "Voltando para a vila... fique parado."
+msgstr "Returning to the village... stand still."
+
+msgid "O retorno foi interrompido."
+msgstr "The return was interrupted."
+
+msgid "De volta à vila. Próximo retorno em %d min."
+msgstr "Back in the village. Next return in %d min."
+
+msgid "Crítico!"
+msgstr "Critical!"
+
+msgid "Só as armas lendárias têm Especial (%s) e Suprema (%s)."
+msgstr "Only legendary weapons have a Special (%s) and a Supreme (%s)."
+
+msgid "%s: faltam %d golpes."
+msgstr "%s: %d hits left."
+
+msgid "%s: pronta em %d s."
+msgstr "%s: ready in %d s."
+
+msgid "Habilidade recarregando: %ds."
+msgstr "Skill recharging: %ds."
+
+msgid "Nenhum Enfumado na sua frente."
+msgstr "No Smokeborn in front of you."
+
+msgid "Frasco de Brasa vazio. Ele enche de novo perto do Sino-Brasa."
+msgstr "Ember Flask empty. It refills near the Emberbell."
+
+msgid "Você já está com a vida cheia."
+msgstr "Your health is already full."
+
+msgid "Segunda habilidade: aprenda %s na árvore (%s)."
+msgstr "Second skill: learn %s in the tree (%s)."
+
+msgid "o 3º nó do galho do Ofício"
+msgstr "the 3rd node of the Calling branch"
+
+msgid "%s recarregando: %ds."
+msgstr "%s recharging: %ds."
+
+msgid "Esquivou!"
+msgstr "Dodged!"
+
+msgid "Um aliado te levantou!"
+msgstr "An ally picked you up!"
+
+msgid "Você caiu! Volta em %d segundos."
+msgstr "You fell! Back in %d seconds."
+
+msgid "Você caiu! Volta no Sino em %d s, ou um aliado te levanta (segurando E perto)."
+msgstr "You fell! Back at the Bell in %d s, or an ally picks you up (holding E nearby)."
+
+msgid "Combo: %s!"
+msgstr "Combo: %s!"
+
+msgid "Interrompido!"
+msgstr "Interrupted!"
+
+msgid "+%d brasa"
+msgstr "+%d ember"
+
+msgid "Combate"
+msgstr "Combat"
+
+msgid "Ofício"
+msgstr "Calling"
+
+msgid "Vila"
+msgstr "Village"
+
+msgid "Braço Firme"
+msgstr "Steady Arm"
+
+msgid "+6% de dano"
+msgstr "+6% damage"
+
+msgid "Couro Grosso"
+msgstr "Thick Hide"
+
+msgid "+8% de vida"
+msgstr "+8% health"
+
+msgid "Guarda Alta"
+msgstr "High Guard"
+
+msgid "+6% de defesa"
+msgstr "+6% defense"
+
+msgid "Golpe Pesado"
+msgstr "Heavy Blow"
+
+msgid "+10% de dano"
+msgstr "+10% damage"
+
+msgid "Veterano da Névoa"
+msgstr "Mist Veteran"
+
+msgid "+10% de vida e +6% de defesa"
+msgstr "+10% health and +6% defense"
+
+msgid "Mão Leve"
+msgstr "Light Hand"
+
+msgid "+1 de coleta por golpe"
+msgstr "+1 gathering per hit"
+
+msgid "Pé na Estrada"
+msgstr "On the Road"
+
+msgid "+6% de velocidade"
+msgstr "+6% speed"
+
+msgid "Mestre de Obra"
+msgstr "Master of Works"
+
+msgid "muros, torres e armadilhas 25% mais baratos"
+msgstr "walls, towers and traps 25% cheaper"
+
+msgid "Pele Curtida"
+msgstr "Tanned Skin"
+
+msgid "frio e calor tiram 35% menos vida"
+msgstr "cold and heat take 35% less health"
+
+msgid "Bom de Garfo"
+msgstr "Hearty Eater"
+
+msgid "refeições duram 50% mais e +1 de coleta"
+msgstr "meals last 50% longer and +1 gathering"
+
+msgid "Bigorna Viva"
+msgstr "Living Anvil"
+
+msgid "Onda Curta"
+msgstr "Short Wave"
+
+msgid "onda de choque (Q) volta 10% mais rápido"
+msgstr "shockwave (Q) recharges 10% faster"
+
+msgid "Couro de Bigorna"
+msgstr "Anvil Leather"
+
+msgid "+10% de vida"
+msgstr "+10% health"
+
+msgid "Pele de Bigorna"
+msgstr "Anvil Skin"
+
+msgid "libera R: por 6 s leva 40% menos dano e bate 40% mais forte"
+msgstr "unlocks R: for 6 s take 40% less damage and hit 40% harder"
+
+msgid "Fornalha Acesa"
+msgstr "Lit Furnace"
+
+msgid "Q volta 15% mais rápido"
+msgstr "Q recharges 15% faster"
+
+msgid "Coração de Forja"
+msgstr "Forge Heart"
+
+msgid "R volta 30% mais rápido e +8% de defesa"
+msgstr "R recharges 30% faster and +8% defense"
+
+msgid "Olho de Falcão"
+msgstr "Falcon Eye"
+
+msgid "Mira Calma"
+msgstr "Calm Aim"
+
+msgid "funda (Q) volta 10% mais rápido"
+msgstr "sling (Q) recharges 10% faster"
+
+msgid "Pedra Afiada"
+msgstr "Sharpened Stone"
+
+msgid "+8% de dano"
+msgstr "+8% damage"
+
+msgid "Chuva de Pedras"
+msgstr "Rain of Stones"
+
+msgid "libera R: acerta e marca até 5 Enfumados na sua frente"
+msgstr "unlocks R: hits and marks up to 5 Smokeborn in front of you"
+
+msgid "Passo Largo"
+msgstr "Long Stride"
+
+msgid "Tiro de Mestre"
+msgstr "Master Shot"
+
+msgid "R volta 30% mais rápido e +8% de dano"
+msgstr "R recharges 30% faster and +8% damage"
+
+msgid "Sal Bento"
+msgstr "Blessed Salt"
+
+msgid "Sal Fino"
+msgstr "Fine Salt"
+
+msgid "círculo de sal (Q) volta 10% mais rápido"
+msgstr "salt circle (Q) recharges 10% faster"
+
+msgid "Mão Morna"
+msgstr "Warm Hand"
+
+msgid "Sal de Socorro"
+msgstr "Rescue Salt"
+
+msgid "libera R: cura 35% da vida de quem está a até 9 m e tira lentidão"
+msgstr "unlocks R: heals 35% health to anyone within 9 m and removes slowness"
+
+msgid "Bênção da Maré"
+msgstr "Blessing of the Tide"
+
+msgid "Salmoura Viva"
+msgstr "Living Brine"
+
+msgid "R volta 30% mais rápido e +6% de defesa"
+msgstr "R recharges 30% faster and +6% defense"
+
+msgid "Passo de Névoa"
+msgstr "Mist Step"
+
+msgid "Bruma Curta"
+msgstr "Short Haze"
+
+msgid "corrida na névoa (Q) volta 10% mais rápido"
+msgstr "mist dash (Q) recharges 10% faster"
+
+msgid "Pernas de Ponte"
+msgstr "Bridge Legs"
+
+msgid "Salto de Névoa"
+msgstr "Mist Leap"
+
+msgid "libera R: salta 7 m para a frente e atordoa quem estiver onde cair"
+msgstr "unlocks R: leaps 7 m forward and stuns whoever is where you land"
+
+msgid "Mochila Funda"
+msgstr "Deep Backpack"
+
+msgid "Filho da Névoa"
+msgstr "Child of the Mist"
+
+msgid "Badalo Longo"
+msgstr "Long Peal"
+
+msgid "Corda Leve"
+msgstr "Light Rope"
+
+msgid "sino de mão (Q) volta 10% mais rápido"
+msgstr "hand bell (Q) recharges 10% faster"
+
+msgid "Bronze no Peito"
+msgstr "Bronze Chest"
+
+msgid "Dobre de Reparo"
+msgstr "Mending Toll"
+
+msgid "libera R: conserta 30% de torres, portões e muros a até 10 m"
+msgstr "unlocks R: repairs 30% of towers, gates and walls within 10 m"
+
+msgid "Sino-Mestre"
+msgstr "Master Bell"
+
+msgid "Dobre Final"
+msgstr "Final Toll"
+
+msgid "Mãos de Mola"
+msgstr "Spring Hands"
+
+msgid "Molas Prontas"
+msgstr "Springs Ready"
+
+msgid "armadilha grátis (Q) volta 10% mais rápido"
+msgstr "free trap (Q) recharges 10% faster"
+
+msgid "Bolsos de Ferro"
+msgstr "Iron Pockets"
+
+msgid "Torre de Bolso"
+msgstr "Pocket Tower"
+
+msgid "libera R: ergue uma torre-brasa grátis na sua frente"
+msgstr "unlocks R: raises a free ember tower in front of you"
+
+msgid "Oficina Ambulante"
+msgstr "Traveling Workshop"
+
+msgid "Engenho Fino"
+msgstr "Fine Contraption"
+
+msgid "R volta 30% mais rápido e +8% de vida"
+msgstr "R recharges 30% faster and +8% health"
+
+msgid "Voz Longa"
+msgstr "Long Voice"
+
+msgid "Fôlego Fundo"
+msgstr "Deep Breath"
+
+msgid "canção (Q) volta 10% mais rápido"
+msgstr "song (Q) recharges 10% faster"
+
+msgid "Corda de Tripa"
+msgstr "Gut String"
+
+msgid "Refrão de Coragem"
+msgstr "Chorus of Courage"
+
+msgid "libera R: o grupo a até 9 m leva 30% menos dano por 6 s e perde lentidão e confusão"
+msgstr "unlocks R: the group within 9 m takes 30% less damage for 6 s and loses slowness and confusion"
+
+msgid "Cantiga do Porto"
+msgstr "Harbor Ballad"
+
+msgid "Coro de Vaurel"
+msgstr "Choir of Vaurel"
+
+msgid "R volta 30% mais rápido e +6% de velocidade"
+msgstr "R recharges 30% faster and +6% speed"
+
+msgid "Rastro Fundo"
+msgstr "Deep Trail"
+
+msgid "Laço Rápido"
+msgstr "Quick Lasso"
+
+msgid "laço (Q) volta 10% mais rápido"
+msgstr "lasso (Q) recharges 10% faster"
+
+msgid "Faca de Esfola"
+msgstr "Skinning Knife"
+
+msgid "Rede de Caça"
+msgstr "Hunting Net"
+
+msgid "libera R: prende e marca todos os Enfumados a até 7 m por 2 s"
+msgstr "unlocks R: snares and marks every Smokeborn within 7 m for 2 s"
+
+msgid "Couro de Caça"
+msgstr "Hunter's Hide"
+
+msgid "Golpe de Misericórdia"
+msgstr "Mercy Blow"
+
+msgid "%s chegou ao nível %d!\n%d ponto%s para a árvore de habilidades (%s)."
+msgstr "%s reached level %d!\n%d point%s for the skill tree (%s)."
+
+msgid "%s  ·  aprender %s (%d pt): %s"
+msgstr "%s  ·  learn %s (%d pt): %s"
+
+msgid "Refazer a árvore (grátis: os pontos voltam)"
+msgstr "Reset the tree (free: points are refunded)"
+
+msgid "Árvore de habilidades"
+msgstr "Skill tree"
+
+msgid "Aprendido: %s.%s"
+msgstr "Learned: %s.%s"
+
+msgid " Segunda habilidade na tecla %s!"
+msgstr " Second skill on key %s!"
+
+msgid "Árvore refeita. Os pontos voltaram."
+msgstr "Tree reset. Points refunded."
+
+msgid "%s  (%s)  ·  bloqueado: precisa de renome %d"
+msgstr "%s  (%s)  ·  locked: needs renown %d"
+
+msgid "%s  (%s)  ·  nível %d%s\n    %s\n    R: %s"
+msgstr "%s  (%s)  ·  level %d%s\n    %s\n    R: %s"
+
+msgid "  ·  escolhido"
+msgstr "  ·  chosen"
+
+msgid "%s (aprenda o 3º nó do galho do Ofício)"
+msgstr "%s (learn the 3rd node of the Calling branch)"
+
+msgid "Escolha seu personagem"
+msgstr "Choose your character"
+
+msgid "O ofício escolhido entra na temporada e fica até o fim dela. Cada ofício tem seu próprio nível e sua árvore.\nRenome %d (%s): a soma dos níveis de todos os ofícios libera ofícios novos."
+msgstr "The chosen calling enters the season and stays until it ends. Each calling has its own level and tree.\nRenown %d (%s): the sum of the levels of all callings unlocks new callings."
+
+msgid "Madeira"
+msgstr "Wood"
+
+msgid "Pedra"
+msgstr "Stone"
+
+msgid "Sal"
+msgstr "Salt"
+
+msgid "Peixe"
+msgstr "Fish"
+
+msgid "Enguia"
+msgstr "Eel"
+
+msgid "Escama"
+msgstr "Scale"
+
+msgid "Fio de brasa"
+msgstr "Ember thread"
+
+msgid "Cinza-viva"
+msgstr "Living ash"
+
+msgid "Gelo"
+msgstr "Ice"
+
+msgid "Carne"
+msgstr "Meat"
+
+msgid "Lã"
+msgstr "Wool"
+
+msgid "Âmbar"
+msgstr "Amber"
+
+msgid "Couro"
+msgstr "Leather"
+
+msgid "Cristal de eco"
+msgstr "Echo crystal"
+
+msgid "Ferro"
+msgstr "Iron"
+
+msgid "Obsidiana"
+msgstr "Obsidian"
+
+msgid "Enxofre"
+msgstr "Sulfur"
+
+msgid "Cristal de sal"
+msgstr "Salt crystal"
+
+msgid "Pele da neve"
+msgstr "Snow pelt"
+
+msgid "Junco"
+msgstr "Reed"
+
+msgid "Seiva de lodo"
+msgstr "Mud sap"
+
+msgid "Fragmentos do Sino"
+msgstr "Bell Fragments"
+
+msgid "%s: controles"
+msgstr "%s: controls"
+
+msgid "%s: esconder controles"
+msgstr "%s: hide controls"
+
+msgid "Mochila %d/%d  ·  %s: inventário"
+msgstr "Backpack %d/%d  ·  %s: inventory"
+
+msgid "Noite"
+msgstr "Night"
+
+msgid "%s %d de %d"
+msgstr "%s %d of %d"
+
+msgid "%s %d  ·  Sem Fim"
+msgstr "%s %d  ·  Endless"
+
+msgid "  ·  nível %d"
+msgstr "  ·  level %d"
+
+msgid "Nv %d"
+msgstr "Lv %d"
+
+msgid "pronto"
+msgstr "ready"
+
+msgid "Objetivo"
+msgstr "Objective"
+
+msgid "Segure E"
+msgstr "Hold E"
+
+msgid "Segure "
+msgstr "Hold "
+
+msgid "Analógico esquerdo"
+msgstr "Left stick"
+
+msgid "%s: mover  ·  %s: atacar (segure: golpe carregado)  ·  %s: rolar (segure: correr; contra uma rocha: escalar)  ·  %s: habilidade  ·  %s: 2ª habilidade  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)\n%s: serraria (%s, Sino nível 2)  ·  %s: pedreira (%s, Sino nível 3)"
+msgstr "%s: move  ·  %s: attack (hold: charged strike)  ·  %s: roll (hold: run; against a rock: climb)  ·  %s: skill  ·  %s: 2nd skill  ·  %s: Ember Flask  ·  %s: tree  ·  %s: talk, open and close\n%s: upgrade (tower, gate, guard, Ivo, Nena, Bell)  ·  %s: inventory  ·  %s: return to the village (emergency)\n%s: mount  ·  %s/%s/%s/%s: emotes  ·  %s: mark on the map  ·  %s: bestiary  ·  %s: photo mode  ·  %s: pause\n%s: wall (%s)  ·  %s: ember tower (%s)  ·  %s: trap (%s, Trapper only)\n%s: sawmill (%s, Bell level 2)  ·  %s: quarry (%s, Bell level 3)"
+
+msgid "FASE %d"
+msgstr "PHASE %d"
+
+msgid "Ciclo do dia e da noite"
+msgstr "Day and night cycle"
+
+msgid "Forja  (E)"
+msgstr "Forge  (E)"
+
+msgid "Baú da Partida  (E)"
+msgstr "Match Chest  (E)"
+
+msgid "Baú da Vila  (E)"
+msgstr "Village Chest  (E)"
+
+msgid "Espelho d'Água  (E)"
+msgstr "Water Mirror  (E)"
+
+msgid "Altar dos Ofícios  (E)"
+msgstr "Altar of Callings  (E)"
+
+msgid "Masculino"
+msgstr "Male"
+
+msgid "Feminino"
+msgstr "Female"
+
+msgid "Clara"
+msgstr "Light"
+
+msgid "Dourada"
+msgstr "Golden"
+
+msgid "Morena"
+msgstr "Tan"
+
+msgid "Escura"
+msgstr "Dark"
+
+msgid "Retinta"
+msgstr "Deep"
+
+msgid "Careca"
+msgstr "Bald"
+
+msgid "Raspado"
+msgstr "Shaved"
+
+msgid "Arrepiado"
+msgstr "Spiky"
+
+msgid "Franja de lado"
+msgstr "Side bangs"
+
+msgid "Cacheado"
+msgstr "Curly"
+
+msgid "Topete"
+msgstr "Quiff"
+
+msgid "Chanel"
+msgstr "Bob"
+
+msgid "Longo solto"
+msgstr "Long and loose"
+
+msgid "Rabo de cavalo"
+msgstr "Ponytail"
+
+msgid "Coque"
+msgstr "Bun"
+
+msgid "Trança"
+msgstr "Braid"
+
+msgid "Duas tranças"
+msgstr "Two braids"
+
+msgid "Ondulado preso"
+msgstr "Wavy tied"
+
+msgid "Preto"
+msgstr "Black"
+
+msgid "Castanho"
+msgstr "Brown"
+
+msgid "Ruivo"
+msgstr "Red"
+
+msgid "Loiro"
+msgstr "Blond"
+
+msgid "Grisalho"
+msgstr "Gray"
+
+msgid "Branco"
+msgstr "White"
+
+msgid "Azul-névoa"
+msgstr "Mist blue"
+
+msgid "Sem barba"
+msgstr "No beard"
+
+msgid "Barba curta"
+msgstr "Short beard"
+
+msgid "Barba longa"
+msgstr "Long beard"
+
+msgid "Cavanhaque"
+msgstr "Goatee"
+
+msgid "Bigode"
+msgstr "Mustache"
+
+msgid "Barba trançada"
+msgstr "Braided beard"
+
+msgid "Costeletas"
+msgstr "Sideburns"
+
+msgid "Cabelo"
+msgstr "Hair"
+
+msgid "Barba"
+msgstr "Beard"
+
+msgid "Sol"
+msgstr "Sun"
+
+msgid "Lua"
+msgstr "Moon"
+
+msgid "Enfumado"
+msgstr "Smokeborn"
+
+msgid "Fumaça da Névoa Funda que aprendeu a ter forma. Ninguém sabe se já foi gente; os velhos de Vaurel juram que eles cantarolam baixinho as cantigas do porto antes de atacar."
+msgstr "Smoke from the Deep Mist that learned to take shape. No one knows if they were once people; the elders of Vaurel swear they softly hum the harbor ballads before they attack."
+
+msgid "Sozinho é fraco, mas vem em bando. Lute perto de um muro ou de uma torre-brasa e use o rolamento (Shift) quando ele se encolher para o golpe."
+msgstr "Weak alone, but it comes in packs. Fight near a wall or an ember tower and use the roll (Shift) when it crouches for the strike."
+
+msgid "Rastejante"
+msgstr "Crawler"
+
+msgid "Pequeno, baixo e rápido como caranguejo de pedra. Corre pelas trilhas antes da onda e morde os calcanhares de quem ficou para trás."
+msgstr "Small, low and fast like a rock crab. It runs along the trails ahead of the wave and bites the heels of whoever falls behind."
+
+msgid "Morre com dois golpes, mas chega primeiro. Armadilhas (G) nos portões da muralha cuidam deles antes de você."
+msgstr "Dies in two hits, but arrives first. Traps (G) at the wall gates take care of them before you do."
+
+msgid "Cuspidor"
+msgstr "Spitter"
+
+msgid "Tem uma bolsa de brasa inchada na garganta e cospe de longe. Os pescadores contam que dá para ouvir o borbulhar dele no meio da névoa."
+msgstr "It has a swollen ember sac in its throat and spits from afar. The fishermen say you can hear it bubbling in the middle of the mist."
+
+msgid "Ele para antes de cuspir. Feche a distância nesse instante; de perto ele quase não se defende. A funda do Batedor também alcança."
+msgstr "It stops before spitting. Close the distance at that moment; up close it barely defends itself. The Scout's sling also reaches it."
+
+msgid "Bruto"
+msgstr "Brute"
+
+msgid "Feito de várias fumaças grudadas. Pesado, lento e teimoso, vai direto ao que estiver na frente, seja muro, seja gente."
+msgstr "Made of several smokes stuck together. Heavy, slow and stubborn, it goes straight for whatever is in front of it, be it wall or people."
+
+msgid "O golpe dele é lento e empurra pouco. Ataque pelas costas enquanto outro jogador segura a atenção, ou use o golpe carregado."
+msgstr "Its strike is slow and pushes little. Attack from behind while another player holds its attention, or use the charged strike."
+
+msgid "Bruto Brasa-Negra"
+msgstr "Blackember Brute"
+
+msgid "Um Bruto que engoliu brasa do Sino. Vem no fim da noite, depois das outras levas, e os Enfumados andam atrás dele como cães atrás do dono."
+msgstr "A Brute that swallowed ember from the Bell. It comes at the end of the night, after the other waves, and the Smokeborn follow it like dogs behind their master."
+
+msgid "Aguenta muito e bate forte, mas é lento. Lute em grupo e use as torres-brasa. Derrubá-lo rende muita brasa."
+msgstr "It takes a lot and hits hard, but it is slow. Fight as a group and use the ember towers. Bringing it down yields a lot of ember."
+
+msgid "Pavio Apagado"
+msgstr "Snuffed Wick"
+
+msgid "Encapuzado, com um apagador de vela na mão. Os Pavios vêm da Ordem que quer a névoa no escuro e não ligam para gente: querem apagar as torres."
+msgstr "Hooded, with a candle snuffer in hand. The Wicks come from the Order that wants the mist in the dark and don't care about people: they want to snuff out the towers."
+
+msgid "As torres não enxergam o Pavio. Fique de guarda perto delas; uma torre apagada volta sozinha depois de um tempo."
+msgstr "Towers can't see the Wick. Stand guard near them; a snuffed tower relights by itself after a while."
+
+msgid "Vulto"
+msgstr "Shade"
+
+msgid "Um Enfumado que aprendeu a se desfazer. Some num sopro de névoa e volta a ter forma onde ninguém está olhando: atrás de você."
+msgstr "A Smokeborn that learned to come undone. It vanishes in a puff of mist and takes shape again where no one is looking: behind you."
+
+msgid "Quando ele some, role (Shift) para o lado e vire-se. Ele chega sem defesa, e de perto cai rápido. Lute de costas para um muro."
+msgstr "When it vanishes, roll (Shift) to the side and turn around. It arrives defenseless, and up close it falls fast. Fight with your back to a wall."
+
+msgid "Asa-Fuligem"
+msgstr "Soot Wing"
+
+msgid "Morcego de fuligem que sobe das chaminés da névoa. Não liga para muros nem portões: passa por cima e vai direto no Sino."
+msgstr "A soot bat that rises from the mist chimneys. It ignores walls and gates: it flies over them and goes straight for the Bell."
+
+msgid "É frágil: um golpe derruba. Deixe alguém de guarda no Sino e ponha torres-brasa perto dele, porque a muralha não segura as Asas."
+msgstr "It is fragile: one hit brings it down. Leave someone on guard at the Bell and put ember towers near it, because the wall can't stop the Wings."
+
+msgid "Lodinho"
+msgstr "Mudling"
+
+msgid "Pedaço de lama viva que se solta da Mãe-Lodo. Cada um quer voltar para ela."
+msgstr "A piece of living mud that breaks off the Mudmother. Each one wants to go back to her."
+
+msgid "Derrube os filhotes rápido, antes que cerquem você. Fogo seca a Mãe-Lodo e evita que ela solte mais deles."
+msgstr "Bring the young down fast, before they surround you. Fire dries the Mudmother and stops her from releasing more of them."
+
+msgid "Guardião da Fenda"
+msgstr "Rift Guardian"
+
+msgid "Mora nas cavernas que se abrem na névoa por pouco tempo. Guarda baús que ninguém sabe quem deixou lá."
+msgstr "Lives in the caves that open in the mist for a short while. Guards chests no one knows who left there."
+
+msgid "A Fenda fecha com o tempo e ao anoitecer. Desça em grupo, derrube os servos primeiro e guarde a habilidade (Q) para o Guardião."
+msgstr "The Rift closes with time and at nightfall. Go down as a group, bring down the servants first and save the skill (Q) for the Guardian."
+
+msgid "Besouro-Raiz"
+msgstr "Root Beetle"
+
+msgid "Chefe da Fenda na Ilha do Bosque. Carrega nas costas um bolo de raízes velhas e pedra com musgo, e no meio dele bate um coração de cristal lilás."
+msgstr "Rift boss on Grove Island. It carries on its back a bundle of old roots and mossy stone, and in the middle of it beats a lilac crystal heart."
+
+msgid "As raízes aguentam muito pela frente. Dê a volta e bata no cristal das costas; ele é lento para girar."
+msgstr "The roots take a lot from the front. Go around and hit the crystal on its back; it is slow to turn."
+
+msgid "Escória Viva"
+msgstr "Living Slag"
+
+msgid "Chefe da Fenda na Ilha das Cinzas: lava fria e sucata derretida que aprendeu a andar. O braço é um cadinho rachado."
+msgstr "Rift boss on Ash Island: cold lava and melted scrap that learned to walk. Its arm is a cracked crucible."
+
+msgid "Bate muito forte e devagar. Espere o golpe passar e ataque a rachadura acesa nas costas."
+msgstr "It hits very hard and slowly. Wait for the blow to pass and attack the glowing crack on its back."
+
+msgid "Escorpião de Sal-Gema"
+msgstr "Rock Salt Scorpion"
+
+msgid "Chefe da Fenda na Ilha da Geleira, de cristal de sal e casca gelada. O rabo carrega um bulbo lilás que brilha no escuro da caverna."
+msgstr "Rift boss on Glacier Island, made of salt crystal and icy shell. Its tail carries a lilac bulb that glows in the dark of the cave."
+
+msgid "É o mais rápido dos chefes da Fenda. Fique perto de um aliado e revezem a atenção dele."
+msgstr "It is the fastest of the Rift bosses. Stay close to an ally and take turns holding its attention."
+
+msgid "Sapo-Badalo"
+msgstr "Bell Toad"
+
+msgid "Chefe da Fenda na Ilha do Charco. Engoliu um sino de bronze afundado e agora o papo dele toca quando ele salta."
+msgstr "Rift boss on Marsh Island. It swallowed a sunken bronze bell and now its throat rings when it jumps."
+
+msgid "Os pulos empurram longe. Ataque logo depois que ele cair, antes do próximo salto."
+msgstr "Its jumps push you far. Attack right after it lands, before the next jump."
+
+msgid "Capitão do Acampamento"
+msgstr "Camp Captain"
+
+msgid "Todo acampamento da névoa tem um. Usa uma panela amassada como elmo e uma porta de casa amarrada no peito, restos de vilas que caíram."
+msgstr "Every mist camp has one. It wears a dented pot as a helmet and a house door tied to its chest, remains of villages that fell."
+
+msgid "Derrube os guardas primeiro e lute com ele em grupo. Derrubá-lo rende muita brasa."
+msgstr "Bring the guards down first and fight it as a group. Bringing it down yields a lot of ember."
+
+msgid "Carapaçu"
+msgstr "Carapaçu"
+
+msgid "Primeiro colosso da temporada, uma tartaruga de rocha que desce da Geleira com gelo nas costas. Dizem que a concha dele já foi o telhado de uma vila."
+msgstr "The first colossus of the season, a rock turtle that comes down from the Glacier with ice on its back. They say its shell was once the roof of a village."
+
+msgid "A concha absorve o dano até rachar. Golpes pesados racham mais rápido, e o ponto fraco brilha nas costas (+50% de dano). Deixa Escamas de Geada para o traje do Ivo."
+msgstr "The shell absorbs damage until it cracks. Heavy blows crack it faster, and the weak spot glows on its back (+50% damage). Drops Frost Scales for Ivo's suit."
+
+msgid "Eco-de-Pedra"
+msgstr "Stone Echo"
+
+msgid "Gigante de rocha da Garganta dos Ecos. Os paredões do cânion repetem tudo, e ele aprendeu a gritar de volta: cada rugido dele ainda ecoa nas pedras dias depois."
+msgstr "Rock giant of the Echo Gorge. The canyon walls repeat everything, and it learned to shout back: each of its roars still echoes in the stones days later."
+
+msgid "Saia dos círculos no chão: é onde os pedregulhos dele caem. Quando ele parar para puxar o ar, acerte as costas dele: o rugido volta para dentro e ele fica tonto, levando dano em dobro."
+msgstr "Get out of the circles on the ground: that's where its boulders land. When it stops to draw breath, hit its back: the roar goes back inside and it gets dizzy, taking double damage."
+
+msgid "Mãe-Lodo"
+msgstr "Mudmother"
+
+msgid "Um lago de lama que resolveu andar. Por onde passa, o chão fica mole e as botas grudam."
+msgstr "A mud lake that decided to walk. Wherever it goes, the ground turns soft and boots stick."
+
+msgid "Ao perder vida ela se divide em Lodinhos, a menos que esteja seca pelo fogo. Leve a luta para perto das torres-brasa: o disparo delas queima e seca a lama."
+msgstr "When she loses health she splits into Mudlings, unless she is dried by fire. Take the fight near the ember towers: their shots burn and dry the mud."
+
+msgid "O Tecelão de Cinza"
+msgstr "The Ash Weaver"
+
+msgid "Tece fios de cinza entre as pedras e puxa Enfumados de qualquer lado da névoa."
+msgstr "It weaves threads of ash between the stones and pulls Smokeborn from every side of the mist."
+
+msgid "Enquanto houver fios-âncora ele não sente dor. Quebre as âncoras primeiro, de preferência com o grupo dividido. Deixa Fios de Brasa para o traje do Ivo."
+msgstr "While there are anchor threads it feels no pain. Break the anchors first, ideally with the group split up. Drops Ember Threads for Ivo's suit."
+
+msgid "Arauto de Ferrugem"
+msgstr "Rust Herald"
+
+msgid "Carrega um sino desafinado. O som dele embaralha a cabeça de quem chega perto."
+msgstr "It carries an out-of-tune bell. Its sound scrambles the head of anyone who gets close."
+
+msgid "Perto dele os controles se invertem. Toque o Sino-Brasa (E) para afinar o som e deixá-lo vulnerável."
+msgstr "Near it the controls are reversed. Ring the Emberbell (E) to tune the sound and leave it vulnerable."
+
+msgid "O Silêncio"
+msgstr "The Silence"
+
+msgid "O fim de toda canção. Apaga as luzes e abafa o som enquanto vive."
+msgstr "The end of every song. It snuffs the lights and muffles all sound while it lives."
+
+msgid "Só pode ser ferido depois de tocar o sino reforjado 4 vezes (E). Junte os 4 fragmentos antes da noite 20."
+msgstr "It can only be hurt after ringing the reforged bell 4 times (E). Gather the 4 fragments before night 20."
+
+msgid "Bestiário: nova página, %s. Aperte L para ler."
+msgstr "Bestiary: new page, %s. Press L to read."
+
+msgid "Bestiário: dica nova sobre %s (L). Agora você bate %d%% mais forte nele."
+msgstr "Bestiary: new tip about %s (L). You now hit it %d%% harder."
+
+msgid "???  ·  ainda não derrotado"
+msgstr "???  ·  not yet defeated"
+
+msgid "dica liberada"
+msgstr "tip unlocked"
+
+msgid "dica em %d derrotas"
+msgstr "tip in %d defeats"
+
+msgid "%s  ·  %d derrotado%s  ·  %s"
+msgstr "{1}  ·  {2} defeated  ·  {4}"
+
+msgid "Bestiário"
+msgstr "Bestiary"
+
+msgid "%d de %d páginas. Cada inimigo derrotado conta aqui, de uma temporada para outra."
+msgstr "%d of %d pages. Every enemy defeated counts here, from one season to the next."
+
+msgid "%s\n\nDerrotados: %d"
+msgstr "%s\n\nDefeated: %d"
+
+msgid "\n\nDica: %s"
+msgstr "\n\nTip: %s"
+
+msgid "\n\nDica: derrote mais %d para descobrir."
+msgstr "\n\nTip: defeat %d more to find out."
+
+msgid "Voltar ao bestiário"
+msgstr "Back to the bestiary"
+
+msgid "Ilhota do Náufrago"
+msgstr "Castaway Islet"
+
+msgid "Ilhota do Ninho"
+msgstr "Nest Islet"
+
+msgid "Ilhota do Santuário"
+msgstr "Shrine Islet"
+
+msgid "Mais dano causado"
+msgstr "Most damage dealt"
+
+msgid "Mais Enfumados derrubados"
+msgstr "Most Smokeborn brought down"
+
+msgid "Mais material coletado"
+msgstr "Most material gathered"
+
+msgid "Mais construções"
+msgstr "Most buildings"
+
+msgid "Mais aliados levantados"
+msgstr "Most allies revived"
+
+msgid "%s na noite %d  ·  colossos derrubados: %d"
+msgstr "%s on night %d  ·  colossi brought down: %d"
+
+msgid "Vitória"
+msgstr "Victory"
+
+msgid "O Sino se apagou"
+msgstr "The Bell went out"
+
+msgid "Diário da Temporada"
+msgstr "Season Journal"
+
+msgid "Coroa do Sino Velho"
+msgstr "Crown of the Old Bell"
+
+msgid "da Coroa do Sino Velho"
+msgstr "of the Crown of the Old Bell"
+
+msgid "Lasca da Coroa"
+msgstr "Crown Shard"
+
+msgid "Coração de Eco"
+msgstr "Echo Heart"
+
+msgid "do Coração de Eco"
+msgstr "of the Echo Heart"
+
+msgid "Lasca de Eco"
+msgstr "Echo Shard"
+
+msgid "Tear de Brasa"
+msgstr "Ember Loom"
+
+msgid "do Tear de Brasa"
+msgstr "of the Ember Loom"
+
+msgid "Fuso de Brasa"
+msgstr "Ember Spindle"
+
+msgid "Concha Estelar"
+msgstr "Star Shell"
+
+msgid "da Concha Estelar"
+msgstr "of the Star Shell"
+
+msgid "Escama Estelar"
+msgstr "Star Scale"
+
+msgid "Cálice do Lodo"
+msgstr "Mud Chalice"
+
+msgid "do Cálice do Lodo"
+msgstr "of the Mud Chalice"
+
+msgid "Caco do Cálice"
+msgstr "Chalice Shard"
+
+msgid "Acampamento de Saqueadores"
+msgstr "Raider Camp"
+
+msgid "Toca dos Rastejantes"
+msgstr "Crawler Den"
+
+msgid "Forte de Paliçada"
+msgstr "Palisade Fort"
+
+msgid "Círculo de Névoa"
+msgstr "Mist Circle"
+
+msgid "Fogueira dos Pavios"
+msgstr "Wicks' Bonfire"
+
+msgid "Poça do Lodo"
+msgstr "Mud Pool"
+
+msgid "Abrigo da Geada"
+msgstr "Frost Shelter"
+
+msgid "Santuário Afogado (já respondeu)"
+msgstr "Drowned Shrine (already answered)"
+
+msgid "E: tocar o sininho do Santuário Afogado"
+msgstr "E: ring the little bell of the Drowned Shrine"
+
+msgid "Pilar de Brasa aceso"
+msgstr "Ember Pillar lit"
+
+msgid "E: acender o Pilar de Brasa (%s)"
+msgstr "E: light the Ember Pillar (%s)"
+
+msgid "E: pegar %s"
+msgstr "E: pick up %s"
+
+msgid "Portal do Guardião (o guardião já caiu)"
+msgstr "Guardian's Portal (the guardian has already fallen)"
+
+msgid "E: entrar na Arena (%s)"
+msgstr "E: enter the Arena (%s)"
+
+msgid "E: encaixar %d peça(s) %s"
+msgstr "E: fit %d piece(s) %s"
+
+msgid "Portal do Guardião: faltam peças %s"
+msgstr "Guardian's Portal: missing pieces %s"
+
+msgid "E: sair da Arena"
+msgstr "E: leave the Arena"
+
+msgid "Pilar de Brasa"
+msgstr "Ember Pillar"
+
+msgid "O pilar arde. %s"
+msgstr "The pillar burns. %s"
+
+msgid "Um pilar antigo de %s, com um braseiro apagado no alto.\nAceso, ele mostra no mapa onde procurar uma peça %s. Com os três acesos, mostra também o Portal do Guardião.\nCusta %s."
+msgstr "An ancient pillar of %s, with an unlit brazier on top.\nWhen lit, it shows on the map where to look for a piece %s. With all three lit, it also shows the Guardian's Portal.\nCosts %s."
+
+msgid "Acender o pilar"
+msgstr "Light the pillar"
+
+msgid "Agora não"
+msgstr "Not now"
+
+msgid "Portal do Guardião"
+msgstr "Guardian's Portal"
+
+msgid "%s está completo e o guardião (%s) já caiu."
+msgstr "%s is complete and the guardian (%s) has already fallen."
+
+msgid "%s brilha inteiro no mecanismo. Do outro lado, o guardião (%s) espera: %s.\nQuem entrar luta com ele na Arena."
+msgstr "%s glows whole in the mechanism. On the other side, the guardian (%s) waits: %s.\nWhoever enters fights it in the Arena."
+
+msgid "Entrar na Arena"
+msgstr "Enter the Arena"
+
+msgid "Ainda não"
+msgstr "Not yet"
+
+msgid "Um arco de pedra com três encaixes vazios. As peças %s que o grupo achou cabem neles (%d de 3 encaixadas)."
+msgstr "A stone arch with three empty sockets. The pieces %s the group found fit in them (%d of 3 fitted)."
+
+msgid "Encaixar as peças"
+msgstr "Fit the pieces"
+
+msgid "Um arco de pedra com três encaixes (%d de 3 com peça). Faltam peças %s, espalhadas por %s.\nOs Pilares de Brasa mostram onde procurar (%d de 3 acesos)."
+msgstr "A stone arch with three sockets (%d of 3 filled). Missing pieces %s, scattered around %s.\nThe Ember Pillars show where to look (%d of 3 lit)."
+
+msgid "Entendi"
+msgstr "Got it"
+
+msgid "Santuário Afogado"
+msgstr "Drowned Shrine"
+
+msgid "O sininho está mudo. Ele já respondeu nesta temporada."
+msgstr "The little bell is silent. It has already answered this season."
+
+msgid "O sininho do santuário tocou: o Sino-Brasa já tinha todas as bênçãos e mandou 20 brasas."
+msgstr "The shrine's little bell rang: the Emberbell already had every blessing and sent 20 embers."
+
+msgid "Os três pilares ardem: o minimapa mostra onde estão as peças e o Portal do Guardião."
+msgstr "The three pillars burn: the minimap shows where the pieces and the Guardian's Portal are."
+
+msgid "O minimapa marca onde procurar %d peça(s). Acenda os três para achar o Portal do Guardião."
+msgstr "The minimap marks where to look for %d piece(s). Light all three to find the Guardian's Portal."
+
+msgid "o guardião"
+msgstr "the guardian"
+
+msgid "Um Pilar de Brasa de %s acendeu (%d de 3): o minimapa marca onde procurar uma peça %s."
+msgstr "An Ember Pillar of %s lit up (%d of 3): the minimap marks where to look for a piece %s."
+
+msgid "Os três Pilares de Brasa de %s ardem! O minimapa mostra o Portal do Guardião, a %s da vila."
+msgstr "The three Ember Pillars of %s are burning! The minimap shows the Guardian's Portal, %s of the village."
+
+msgid "%s encontrada (%d de 3)! Leve ao Portal do Guardião (%s)."
+msgstr "%s found (%d of 3)! Take it to the Guardian's Portal (%s)."
+
+msgid "%s está completo! O Portal do Guardião (%s) se abriu: %s espera na Arena."
+msgstr "%s is complete! The Guardian's Portal (%s) has opened: %s waits in the Arena."
+
+msgid "Peça encaixada no Portal do Guardião (%s)."
+msgstr "Piece fitted into the Guardian's Portal (%s)."
+
+msgid "%s acordou na Arena (%s)!"
+msgstr "%s woke up in the Arena (%s)!"
+
+msgid "%s caiu na Arena (%s)!"
+msgstr "%s fell in the Arena (%s)!"
+
+msgid "\nA %s volta ao Sino-Brasa: o sino fica 25%% mais resistente. +%s."
+msgstr "\nThe %s returns to the Emberbell: the bell becomes 25%% tougher. +%s."
+
+msgid "\nDeixou cair uma arma lendária: %s! Pegue com E (ou depois com o Ivo)."
+msgstr "\nIt dropped a legendary weapon: %s! Pick it up with E (or later from Ivo)."
+
+msgid "\nDeixou a relíquia: %s. O Ivo forja a lendária na forja nível 3."
+msgstr "\nIt left the relic: %s. Ivo forges the legendary at the level 3 forge."
+
+msgid "\nQuando %s subir da névoa à noite, virá enfraquecido."
+msgstr "\nWhen %s rises from the mist at night, it will come weakened."
+
+msgid "Fogo"
+msgstr "Fire"
+
+msgid "Luz"
+msgstr "Light"
+
+msgid "Portal do Guardião · %s"
+msgstr "Guardian's Portal · %s"
+
+msgid "Arena · %s"
+msgstr "Arena · %s"
+
+msgid "Saída da Arena  (E)"
+msgstr "Arena Exit  (E)"
+
+msgid "Cristal de brasa: +%d brasa."
+msgstr "Ember crystal: +%d ember."
+
+msgid "escama de geada"
+msgstr "frost scale"
+
+msgid "fio de brasa"
+msgstr "ember thread"
+
+msgid "lã de carneiro"
+msgstr "sheep's wool"
+
+msgid "âmbar"
+msgstr "amber"
+
+msgid "couro de cervo"
+msgstr "deer leather"
+
+msgid "cristal de eco"
+msgstr "echo crystal"
+
+msgid "minério de ferro"
+msgstr "iron ore"
+
+msgid "cristal de sal"
+msgstr "salt crystal"
+
+msgid "pele de cabra-da-neve"
+msgstr "snow goat pelt"
+
+msgid "seiva de lodo"
+msgstr "mud sap"
+
+msgid "carne de caça"
+msgstr "game meat"
+
+msgid "Traje de Geada"
+msgstr "Frost Suit"
+
+msgid "Lã grossa forrada com escamas do Carapaçu. O frio da Geleira não machuca."
+msgstr "Thick wool lined with Carapaçu scales. The cold of the Glacier doesn't hurt."
+
+msgid "Traje de Brasa"
+msgstr "Ember Suit"
+
+msgid "Tecelão de Cinza"
+msgstr "Ash Weaver"
+
+msgid "Pano tecido com fios de brasa do Tecelão. O calor do Campo de Cinzas não queima."
+msgstr "Cloth woven with the Weaver's ember threads. The heat of the Ash Fields doesn't burn."
+
+msgid "Serraria"
+msgstr "Sawmill"
+
+msgid "Pedreira"
+msgstr "Quarry"
+
+msgid "Fundidor"
+msgstr "Smelter"
+
+msgid "Linha de frente"
+msgstr "Front line"
+
+msgid "Mais 25% de vida. Q: onda de choque que fere e atordoa Enfumados por perto."
+msgstr "25% more health. Q: shockwave that hurts and stuns nearby Smokeborn."
+
+msgid "Batedor"
+msgstr "Scout"
+
+msgid "Ataque à distância"
+msgstr "Ranged attack"
+
+msgid "Anda 15% mais rápido. Q: funda que acerta o Enfumado mais perto na sua frente e o marca (leva +50% de dano)."
+msgstr "Moves 15% faster. Q: sling that hits the nearest Smokeborn in front of you and marks it (takes +50% damage)."
+
+msgid "Curandeira-de-Sal"
+msgstr "Salt Healer"
+
+msgid "Suporte"
+msgstr "Support"
+
+msgid "Recupera vida devagar. Q: círculo de sal que cura quem está dentro e fere e empurra Enfumados."
+msgstr "Slowly recovers health. Q: salt circle that heals those inside and hurts and pushes Smokeborn."
+
+msgid "Andarilho"
+msgstr "Wayfarer"
+
+msgid "Exploração"
+msgstr "Exploration"
+
+msgid "Anda 20% mais rápido. Q: corre sobre a névoa por 3 segundos, sem cair, mais rápido."
+msgstr "Moves 20% faster. Q: runs over the mist for 3 seconds, without falling, faster."
+
+msgid "Sineiro"
+msgstr "Bellringer"
+
+msgid "Suporte ofensivo"
+msgstr "Offensive support"
+
+msgid "Q: toca o sino de mão. Você e as torres por perto causam +40% de dano por 8 s, e Enfumados perto ficam tontos."
+msgstr "Q: rings the hand bell. You and nearby towers deal +40% damage for 8 s, and nearby Smokeborn get dizzy."
+
+msgid "Armadilheiro"
+msgstr "Trapper"
+
+msgid "Defesa da vila"
+msgstr "Village defense"
+
+msgid "Torres pela metade do custo e armadilhas de espinhos (G). Q: armadilha grátis na sua frente."
+msgstr "Towers at half cost and spike traps (G). Q: free trap in front of you."
+
+msgid "Bardo"
+msgstr "Bard"
+
+msgid "Suporte do grupo"
+msgstr "Group support"
+
+msgid "Quem anda perto de você bate 10% mais forte. Q: Canção de Vaurel por 10 s: o grupo em volta corre 15% mais, leva 15% menos dano e recupera vida."
+msgstr "Anyone walking near you hits 10% harder. Q: Song of Vaurel for 10 s: the group around runs 15% faster, takes 15% less damage and recovers health."
+
+msgid "Caçador"
+msgstr "Hunter"
+
+msgid "Armadilhas de caça"
+msgstr "Hunting traps"
+
+msgid "+30% de dano em Enfumados presos ou tontos. Q: arma um laço na sua frente (até 3): quem pisa fica preso e marcado."
+msgstr "+30% damage to snared or dizzy Smokeborn. Q: sets a lasso in front of you (up to 3): whoever steps on it is snared and marked."
+
+msgid "Mãos nuas"
+msgstr "Bare hands"
+
+msgid "Passiva · Sem ferramenta: 3 golpes numa árvore ou pedra para tirar 1 material. Pegue galhos e pedrinhas do chão (E)."
+msgstr "Passive · No tool: 3 hits on a tree or rock to get 1 material. Pick up twigs and pebbles from the ground (E)."
+
+msgid "Machado de Madeira"
+msgstr "Wooden Axe"
+
+msgid "Passiva · Mão leve: golpes 10% mais rápidos."
+msgstr "Passive · Light hand: hits 10% faster."
+
+msgid "Machado de Pedra"
+msgstr "Stone Axe"
+
+msgid "Passiva · Fio firme: 12% de chance de derrubar o alvo por um instante."
+msgstr "Passive · Firm edge: 12% chance to knock the target down for an instant."
+
+msgid "Martelo-Brasa"
+msgstr "Ember Hammer"
+
+msgid "Passiva · Brasa: o golpe deixa o alvo queimando por 3 s."
+msgstr "Passive · Ember: the hit leaves the target burning for 3 s."
+
+msgid "Lança de Sal-Cristal"
+msgstr "Salt Crystal Spear"
+
+msgid "Passiva · Sal na ferida: o alvo fica 30% mais lento por 1,5 s."
+msgstr "Passive · Salt in the wound: the target is 30% slower for 1.5 s."
+
+msgid "Machado Racha-Névoa"
+msgstr "Mistsplitter Axe"
+
+msgid "Passiva · Racha-Névoa: 25% de chance de atordoar quem leva o golpe."
+msgstr "Passive · Mistsplitter: 25% chance to stun whoever takes the hit."
+
+msgid "Lança Maré-de-Sal"
+msgstr "Salt Tide Spear"
+
+msgid "Passiva · Maré: cada golpe que acerta solta uma onda de sal que fere tudo numa linha à frente."
+msgstr "Passive · Tide: each hit that lands releases a wave of salt that hurts everything in a line ahead."
+
+msgid "Lâmina do Primeiro Sino"
+msgstr "Blade of the First Bell"
+
+msgid "Passiva · Brasa do Sino: 20% de chance de golpe crítico com o dobro do dano."
+msgstr "Passive · Bell Ember: 20% chance of a critical hit with double damage."
+
+msgid "Corte do Sino"
+msgstr "Bell Cleave"
+
+msgid "um corte de brasa voa 8 m à frente e fere tudo na linha (dano ×1,6)."
+msgstr "an ember slash flies 8 m ahead and hurts everything in the line (damage ×1.6)."
+
+msgid "Sino Rachado"
+msgstr "Cracked Bell"
+
+msgid "explosão de brasa em 6 m: dano ×4 e queima."
+msgstr "ember explosion in 6 m: damage ×4 and burning."
+
+msgid "Tenaz do Carapaçu"
+msgstr "Carapaçu Tongs"
+
+msgid "Passiva · Pinça: marca quem leva o golpe (+50% de dano de todos por 4 s)."
+msgstr "Passive · Pincer: marks whoever takes the hit (+50% damage from everyone for 4 s)."
+
+msgid "Casco Partilhado"
+msgstr "Shared Shell"
+
+msgid "você e os aliados a até 7 m levam 40% menos dano por 6 s."
+msgstr "you and allies within 7 m take 40% less damage for 6 s."
+
+msgid "Muralha de Carapaça"
+msgstr "Carapace Wall"
+
+msgid "você e os aliados a até 8 m ficam intocáveis por 3 s e os Enfumados em volta vêm atrás de você."
+msgstr "you and allies within 8 m become untouchable for 3 s and the Smokeborn around come after you."
+
+msgid "Malho de Lodo Seco"
+msgstr "Dried Mud Maul"
+
+msgid "Passiva · Respingo: o golpe espirra lodo em brasa e fere metade em volta do alvo."
+msgstr "Passive · Splash: the hit splashes burning mud and deals half damage around the target."
+
+msgid "Afundar"
+msgstr "Sink"
+
+msgid "pancada no chão em 4,5 m: dano ×1,4 e lentidão por 3 s."
+msgstr "ground slam in 4.5 m: damage ×1.4 and slowness for 3 s."
+
+msgid "Maré de Lodo"
+msgstr "Mud Tide"
+
+msgid "onda de lodo em 8 m: dano ×3 e atordoa por 2 s."
+msgstr "mud wave in 8 m: damage ×3 and stuns for 2 s."
+
+msgid "Fuso de Cinza"
+msgstr "Ash Spindle"
+
+msgid "Passiva · Fio da vida: recupera 15% do dano causado como vida."
+msgstr "Passive · Thread of life: recovers 15% of damage dealt as health."
+
+msgid "Fio Curador"
+msgstr "Healing Thread"
+
+msgid "cura 25% da vida de você e dos aliados a até 8 m."
+msgstr "heals 25% health to you and allies within 8 m."
+
+msgid "Tear da Vida"
+msgstr "Loom of Life"
+
+msgid "levanta os aliados caídos a até 9 m e cura 60% de todos em volta."
+msgstr "revives fallen allies within 9 m and heals 60% to everyone around."
+
+msgid "Badalo do Arauto"
+msgstr "Herald's Clapper"
+
+msgid "Passiva · Badalada: a cada 5 golpes que acertam, um toque atordoa e fere tudo em volta."
+msgstr "Passive · Toll: every 5 hits that land, a peal stuns and hurts everything around."
+
+msgid "Toque de Coragem"
+msgstr "Peal of Courage"
+
+msgid "você e os aliados a até 9 m batem 40% mais forte por 8 s."
+msgstr "you and allies within 9 m hit 40% harder for 8 s."
+
+msgid "Dobre do Arauto"
+msgstr "Herald's Toll"
+
+msgid "atordoa por 3 s e fere (dano ×2) tudo a até 10 m."
+msgstr "stuns for 3 s and hurts (damage ×2) everything within 10 m."
+
+msgid "Maça da Fonte Morna"
+msgstr "Warm Spring Mace"
+
+msgid "Passiva · Fonte Morna: a cada 4 golpes que acertam, brota uma fonte que cura quem está nela (7 de vida/s por 5 s)."
+msgstr "Passive · Warm Spring: every 4 hits that land, a spring bubbles up that heals whoever stands in it (7 health/s for 5 s)."
+
+msgid "Chuva Morna"
+msgstr "Warm Rain"
+
+msgid "cura 30% da vida de você e dos aliados a até 9 m e tira lentidão e confusão."
+msgstr "heals 30% health to you and allies within 9 m and removes slowness and confusion."
+
+msgid "Nascente"
+msgstr "Wellspring"
+
+msgid "uma fonte grande por 10 s: cura 14 de vida/s e quem está dentro leva 30% menos dano."
+msgstr "a large spring for 10 s: heals 14 health/s and whoever is inside takes 30% less damage."
+
+msgid "Rara"
+msgstr "Rare"
+
+msgid "Lendária"
+msgstr "Legendary"
+
+msgid "Roupa de viagem"
+msgstr "Travel clothes"
+
+msgid "Gibão de Casca"
+msgstr "Bark Jerkin"
+
+msgid "Gibão de Lã"
+msgstr "Wool Jerkin"
+
+msgid "Couraça de Pedra"
+msgstr "Stone Cuirass"
+
+msgid "Capa do Charco"
+msgstr "Marsh Cloak"
+
+msgid "Lama e veneno não te atrasam."
+msgstr "Mud and poison don't slow you down."
+
+msgid "Manto de Sal"
+msgstr "Salt Mantle"
+
+msgid "Couraça de Ferro"
+msgstr "Iron Cuirass"
+
+msgid "Armadura de Eco"
+msgstr "Echo Armor"
+
+msgid "Quem te acerta de perto fica tonto por 1 s (1 vez a cada 4 s)."
+msgstr "Whoever hits you up close gets dizzy for 1 s (once every 4 s)."
+
+msgid "Armadura de Carapaça"
+msgstr "Carapace Armor"
+
+msgid "Couraça Brasa-Viva"
+msgstr "Living Ember Cuirass"
+
+msgid "Queima quem te acerta de perto (8 de dano por golpe)."
+msgstr "Burns whoever hits you up close (8 damage per hit)."
+
+msgid "Bigorna de campanha"
+msgstr "Field anvil"
+
+msgid "Forja de pedra"
+msgstr "Stone forge"
+
+msgid "Libera as armas raras."
+msgstr "Unlocks rare weapons."
+
+msgid "Forja de brasa viva"
+msgstr "Living ember forge"
+
+msgid "Libera as lendárias: a Lâmina do Primeiro Sino e as relíquias dos colossos."
+msgstr "Unlocks the legendaries: the Blade of the First Bell and the colossus relics."
+
+msgid "Varal de couro"
+msgstr "Leather rack"
+
+msgid "Curtume"
+msgstr "Tannery"
+
+msgid "Libera o Manto de Sal."
+msgstr "Unlocks the Salt Mantle."
+
+msgid "Tear de sal e brasa"
+msgstr "Salt and ember loom"
+
+msgid "Libera a Couraça Brasa-Viva."
+msgstr "Unlocks the Living Ember Cuirass."
+
+msgid "Brasa Fraca"
+msgstr "Faint Ember"
+
+msgid "Para aprender: Enfumados mais fracos e em menor número. Menos XP."
+msgstr "For learning: weaker and fewer Smokeborn. Less XP."
+
+msgid "Chama Firme"
+msgstr "Steady Flame"
+
+msgid "O jogo como foi pensado."
+msgstr "The game as it was meant to be."
+
+msgid "Enfumados e colossos mais duros e numerosos. +50% de XP e +1 brasa por Enfumado."
+msgstr "Tougher and more numerous Smokeborn and colossi. +50% XP and +1 ember per Smokeborn."
+
+msgid "Noite sem Fim"
+msgstr "Endless Night"
+
+msgid "Para veteranos. Tudo bem mais forte. +120% de XP e +2 brasa por Enfumado."
+msgstr "For veterans. Everything much stronger. +120% XP and +2 ember per Smokeborn."
+
+msgid "Vigor do Sino"
+msgstr "Bell's Vigor"
+
+msgid "+20% de vida máxima para todos."
+msgstr "+20% max health for everyone."
+
+msgid "Passo Leve"
+msgstr "Light Step"
+
+msgid "Todos andam 10% mais rápido."
+msgstr "Everyone moves 10% faster."
+
+msgid "Lâmina Benta"
+msgstr "Blessed Blade"
+
+msgid "+15% de dano em todos os golpes."
+msgstr "+15% damage on every hit."
+
+msgid "Mãos de Ferreiro"
+msgstr "Blacksmith's Hands"
+
+msgid "Cada golpe de coleta tira +1 material."
+msgstr "Each gathering hit yields +1 material."
+
+msgid "Brasa Farta"
+msgstr "Plentiful Ember"
+
+msgid "Cada Enfumado deixa +1 brasa."
+msgstr "Each Smokeborn drops +1 ember."
+
+msgid "Torres Ardentes"
+msgstr "Blazing Towers"
+
+msgid "Torres-brasa causam +30% de dano."
+msgstr "Ember towers deal +30% damage."
+
+msgid "Vigias Abençoados"
+msgstr "Blessed Guards"
+
+msgid "Vigias com +50% de vida e de dano."
+msgstr "Guards with +50% health and damage."
+
+msgid "Sino Vivo"
+msgstr "Living Bell"
+
+msgid "O Sino-Brasa recupera 2 de vida por segundo."
+msgstr "The Emberbell recovers 2 health per second."
+
+msgid "Esmagar"
+msgstr "Crush"
+
+msgid "Armadilheiro ou Caçador prende, Fundidor esmaga: dano x2."
+msgstr "Trapper or Hunter snares, Smelter crushes: damage x2."
+
+msgid "Sal na Ferida"
+msgstr "Salt in the Wound"
+
+msgid "Armadilheiro ou Caçador prende, Curandeira bate: dano x1,5 e ela recupera 12 de vida."
+msgstr "Trapper or Hunter snares, Healer strikes: damage x1.5 and she recovers 12 health."
+
+msgid "Tiro Certeiro"
+msgstr "True Shot"
+
+msgid "Fundidor ou Sineiro atordoa, Batedor acerta: dano x2."
+msgstr "Smelter or Bellringer stuns, Scout hits: damage x2."
+
+msgid "Badalada"
+msgstr "Toll"
+
+msgid "Batedor marca, Sineiro bate: dano x1,5 e o eco fere quem está em volta."
+msgstr "Scout marks, Bellringer strikes: damage x1.5 and the echo hurts those around."
+
+msgid "Emboscada"
+msgstr "Ambush"
+
+msgid "Batedor marca, Armadilheiro bate: dano x1,75."
+msgstr "Scout marks, Trapper strikes: damage x1.75."
+
+msgid "Rasteira de Névoa"
+msgstr "Mist Trip"
+
+msgid "Curandeira prende no sal, Andarilho bate: dano x1,75 e derruba (atordoa)."
+msgstr "Healer pins in salt, Wayfarer strikes: damage x1.75 and knocks down (stuns)."
+
+msgid "Contraponto"
+msgstr "Counterpoint"
+
+msgid "Fundidor ou Sineiro atordoa, Bardo bate: dano x1,5 e cura 6 de vida de quem está perto."
+msgstr "Smelter or Bellringer stuns, Bard strikes: damage x1.5 and heals 6 health to those nearby."
+
+msgid "Abate Certo"
+msgstr "Clean Kill"
+
+msgid "Curandeira prende no sal, Caçador bate: dano x1,5 (e ainda soma o bônus de presa)."
+msgstr "Healer pins in salt, Hunter strikes: damage x1.5 (and still adds the prey bonus)."
+
+msgid "Colheita Farta"
+msgstr "Bountiful Harvest"
+
+msgid "Árvores e pedras rendem o dobro hoje."
+msgstr "Trees and rocks yield double today."
+
+msgid "Vento de Cauda"
+msgstr "Tailwind"
+
+msgid "Todos andam 20% mais rápido hoje."
+msgstr "Everyone moves 20% faster today."
+
+msgid "Caravana Fora de Hora"
+msgstr "Off-Schedule Caravan"
+
+msgid "Tobias Quatro-Pés chegou hoje, com contrato novo."
+msgstr "Tobias Four-Feet arrived today, with a new contract."
+
+msgid "Maré de Névoa"
+msgstr "Mist Tide"
+
+msgid "Metade a mais de Enfumados, mas cada um deixa +1 brasa."
+msgstr "Half again as many Smokeborn, but each one drops +1 ember."
+
+msgid "Lua de Cinza"
+msgstr "Ash Moon"
+
+msgid "Enfumados com +30% de vida, mas a noite é 25% mais curta."
+msgstr "Smokeborn with +30% health, but the night is 25% shorter."
+
+msgid "Calmaria"
+msgstr "Calm"
+
+msgid "A névoa está mansa: metade dos Enfumados esta noite."
+msgstr "The mist is tame: half the Smokeborn tonight."
+
+msgid "Chuva de Brasas"
+msgstr "Ember Rain"
+
+msgid "Evento raro! Estrelas de brasa caem do céu. Saia dos círculos vermelhos e pegue os cristais que elas deixam (+4 brasa cada). Os Enfumados também se queimam."
+msgstr "Rare event! Ember stars fall from the sky. Get out of the red circles and grab the crystals they leave (+4 ember each). The Smokeborn get burned too."
+
+msgid "Recruta"
+msgstr "Recruit"
+
+msgid "Elmo, ombreiras e escudo de ferro."
+msgstr "Iron helmet, pauldrons and shield."
+
+msgid "Guarda do Sino"
+msgstr "Bell Guard"
+
+msgid "Lança de brasa e capa vermelha; cura mais rápido no posto."
+msgstr "Ember spear and red cape; heals faster at the post."
+
+msgid "Feixe de lenha"
+msgstr "Bundle of firewood"
+
+msgid "+12 madeira"
+msgstr "+12 wood"
+
+msgid "Saco de pedras"
+msgstr "Sack of stones"
+
+msgid "+10 pedra"
+msgstr "+10 stone"
+
+msgid "Brasas guardadas"
+msgstr "Stored embers"
+
+msgid "+6 brasa"
+msgstr "+6 ember"
+
+msgid "começa com ele na mão"
+msgstr "starts with it in hand"
+
+msgid "começa vestindo"
+msgstr "starts wearing it"
+
+msgid "Cristais de sal"
+msgstr "Salt crystals"
+
+msgid "+5 sal-cristal"
+msgstr "+5 salt crystal"
+
+msgid "Pedras de cantaria"
+msgstr "Ashlar stones"
+
+msgid "a muralha já começa de pedra (nível 2)"
+msgstr "the wall already starts as stone (level 2)"
+
+msgid "Braseiro cheio"
+msgstr "Full brazier"
+
+msgid "+15 brasa"
+msgstr "+15 ember"
+
+msgid "começa com ela na mão"
+msgstr "starts with it in hand"
+
+msgid "Contrabandista"
+msgstr "Smuggler"
+
+msgid "Mensageira"
+msgstr "Messenger"
+
+msgid "Mensageiro"
+msgstr "Messenger"
+
+msgid "Funileira"
+msgstr "Tinker"
+
+msgid "Musgo"
+msgstr "Moss"
+
+msgid "Anil"
+msgstr "Indigo"
+
+msgid "Vinho"
+msgstr "Wine"
+
+msgid "Areia"
+msgstr "Sand"
+
+msgid "Capa de Lã Crua"
+msgstr "Raw Wool Cape"
+
+msgid "Capa de Musgo"
+msgstr "Moss Cape"
+
+msgid "Capa das Salinas"
+msgstr "Salt Flats Cape"
+
+msgid "Capa de Vinho"
+msgstr "Wine Cape"
+
+msgid "Capa da Névoa Funda"
+msgstr "Deep Mist Cape"
+
+msgid "Capa Brasa-Viva"
+msgstr "Living Ember Cape"
+
+msgid "Manto da Lenda"
+msgstr "Mantle of Legend"
+
+msgid "Pintura de Carvão"
+msgstr "Charcoal Paint"
+
+msgid "Pintura de Cobre"
+msgstr "Copper Paint"
+
+msgid "Pintura de Gelo-Azul"
+msgstr "Ice Blue Paint"
+
+msgid "Pintura de Brasa"
+msgstr "Ember Paint"
+
+msgid "Pintura de Ouro do Sino"
+msgstr "Bell Gold Paint"
+
+msgid "Paliçada"
+msgstr "Palisade"
+
+msgid "Muralha de pedra"
+msgstr "Stone wall"
+
+msgid "Muralha de pedra-brasa"
+msgstr "Emberstone wall"
+
+msgid "Portão de madeira"
+msgstr "Wooden gate"
+
+msgid "Portão de ferro"
+msgstr "Iron gate"
+
+msgid "Cintas de ferro e pontas: vida 850 (antes 480)."
+msgstr "Iron bands and spikes: health 850 (was 480)."
+
+msgid "Portão de brasa"
+msgstr "Ember gate"
+
+msgid "Ferro com veios de brasa: vida 1300 e 15% menos dano."
+msgstr "Iron with ember veins: health 1300 and 15% less damage."
+
+msgid "Torre-brasa"
+msgstr "Ember tower"
+
+msgid "Torre de pedra"
+msgstr "Stone tower"
+
+msgid "+50% de dano, +70% de vida e alcance maior."
+msgstr "+50% damage, +70% health and longer range."
+
+msgid "Torre brasa-viva"
+msgstr "Living ember tower"
+
+msgid "Dano dobrado, vida bem maior, alcance ainda maior e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."
+msgstr "Double damage, much more health, even longer range and longer burning. Sulfur comes from the ash rain and the Ash Fields."
+
+msgid "Bancada simples"
+msgstr "Simple workbench"
+
+msgid "Bancada de mestre"
+msgstr "Master workbench"
+
+msgid "Serraria e Pedreira rendem 5 a cada 20 s (antes 3 a cada 25 s)."
+msgstr "Sawmill and Quarry yield 5 every 20 s (was 3 every 25 s)."
+
+msgid "Vida 900, o sino se recupera por completo e o Frasco de Brasa ganha +1 carga."
+msgstr "Health 900, the bell fully recovers and the Ember Flask gets +1 charge."
+
+msgid "Vida 1300, um pulso de brasa fere Enfumados perto do sino e o Frasco de Brasa ganha +1 carga."
+msgstr "Health 1300, an ember pulse hurts Smokeborn near the bell and the Ember Flask gets +1 charge."
+
+msgid "Andar para cima"
+msgstr "Move up"
+
+msgid "Andar para baixo"
+msgstr "Move down"
+
+msgid "Andar para a esquerda"
+msgstr "Move left"
+
+msgid "Andar para a direita"
+msgstr "Move right"
+
+msgid "Atacar"
+msgstr "Attack"
+
+msgid "Falar e interagir"
+msgstr "Talk and interact"
+
+msgid "Habilidade"
+msgstr "Skill"
+
+msgid "Segunda habilidade"
+msgstr "Second skill"
+
+msgid "Frasco de Brasa (cura)"
+msgstr "Ember Flask (heal)"
+
+msgid "Rolar"
+msgstr "Roll"
+
+msgid "Montar"
+msgstr "Mount"
+
+msgid "Erguer muro"
+msgstr "Raise wall"
+
+msgid "Erguer torre-brasa"
+msgstr "Raise ember tower"
+
+msgid "Armadilha"
+msgstr "Trap"
+
+msgid "Erguer serraria"
+msgstr "Raise sawmill"
+
+msgid "Erguer pedreira"
+msgstr "Raise quarry"
+
+msgid "Especial da arma lendária"
+msgstr "Legendary weapon Special"
+
+msgid "Suprema da arma lendária"
+msgstr "Legendary weapon Supreme"
+
+msgid "Melhorar (torre, portão, vigia, NPC)"
+msgstr "Upgrade (tower, gate, guard, NPC)"
+
+msgid "Voltar para a vila (emergência)"
+msgstr "Return to the village (emergency)"
+
+msgid "Marcar no mapa"
+msgstr "Mark on the map"
+
+msgid "Minimapa perto/longe"
+msgstr "Minimap near/far"
+
+msgid "Modo foto"
+msgstr "Photo mode"
+
+msgid "Mostrar controles"
+msgstr "Show controls"
+
+msgid "Emote 1"
+msgstr "Emote 1"
+
+msgid "Emote 2"
+msgstr "Emote 2"
+
+msgid "Emote 3"
+msgstr "Emote 3"
+
+msgid "Emote 4"
+msgstr "Emote 4"
+
+msgid "Espaço"
+msgstr "Space"
+
+msgid "grátis"
+msgstr "free"
+
+msgid "O sal-cristal só quebra com ferramenta de pedra ou melhor."
+msgstr "Salt crystal only breaks with a stone tool or better."
+
+msgid "Quem vai proteger o Sino-Brasa?"
+msgstr "Who will protect the Emberbell?"
+
+msgid "NOME"
+msgstr "NAME"
+
+msgid "Seu nome"
+msgstr "Your name"
+
+msgid "CORPO"
+msgstr "BODY"
+
+msgid "CABELO"
+msgstr "HAIR"
+
+msgid "BARBA"
+msgstr "BEARD"
+
+msgid "COR DO CABELO"
+msgstr "HAIR COLOR"
+
+msgid "COR DA PELE"
+msgstr "SKIN COLOR"
+
+msgid "CLASSE"
+msgstr "CLASS"
+
+msgid "⟲ Girar"
+msgstr "⟲ Rotate"
+
+msgid "Girar ⟳"
+msgstr "Rotate ⟳"
+
+msgid "Voltar sem salvar"
+msgstr "Back without saving"
+
+msgid "Editar personagem"
+msgstr "Edit character"
+
+msgid "Crie seu personagem"
+msgstr "Create your character"
+
+msgid "Salvar personagem"
+msgstr "Save character"
+
+msgid "Criar personagem"
+msgstr "Create character"
+
+msgid "Personagem salvo. Bem-vindo a Vaurel, %s!"
+msgstr "Character saved. Welcome to Vaurel, %s!"
+
+msgid "%s ainda está bloqueado: abre com o renome."
+msgstr "%s is still locked: it opens with renown."
+
+msgid "%s  ·  nível %d\n%s%s"
+msgstr "%s  ·  level %d\n%s%s"
+
+msgid "\n(%d classe%s abre%s com o renome)"
+msgstr "\n({1} class{2} unlock with renown)"
+
+msgid "Brasalisco"
+msgstr "Embersaur"
+
+msgid "Lagarto-de-brasa com o rabo em chama. Montado (F), você corre bem mais rápido pelas trilhas."
+msgstr "Ember lizard with a flaming tail. Mounted (F), you run much faster along the trails."
+
+msgid "Cogumelo-Lanterna"
+msgstr "Lantern Mushroom"
+
+msgid "Companheiro que segue você, ilumina a noite e cura 2 de vida por segundo quando está por perto."
+msgstr "A companion that follows you, lights up the night and heals 2 health per second when nearby."
+
+msgid "Portão do Bosque"
+msgstr "Grove Gate"
+
+msgid "Portão da Pedreira"
+msgstr "Quarry Gate"
+
+msgid "Portão das Salinas"
+msgstr "Salt Flats Gate"
+
+msgid "Portão da Ruína"
+msgstr "Ruin Gate"
+
+msgid "Vigia Dora"
+msgstr "Guard Dora"
+
+msgid "Vigia Bento"
+msgstr "Guard Bento"
+
+msgid "Vigia Lia"
+msgstr "Guard Lia"
+
+msgid "Vigia Caio"
+msgstr "Guard Caio"
+
+msgid "Receita nova com a Nena: Armadura de Carapaça."
+msgstr "New recipe with Nena: Carapace Armor."
+
+msgid "Resina de fundição: as torres-brasa causam +50% de dano."
+msgstr "Smelting resin: ember towers deal +50% damage."
+
+msgid "Gancho de escalada: o rolamento (Shift) vai mais longe e recarrega mais rápido."
+msgstr "Climbing hook: the roll (Shift) goes farther and recharges faster."
+
+msgid "O último fragmento! O Sino-Brasa foi reforjado."
+msgstr "The last fragment! The Emberbell has been reforged."
+
+msgid "Pedra-Eco: os portões e a muralha levam 30% menos dano."
+msgstr "Echo Stone: gates and the wall take 30% less damage."
+
+msgid "Garganta dos Ecos"
+msgstr "Echo Gorge"
+
+msgid "Campo de Cinzas"
+msgstr "Ash Fields"
+
+msgid "Geleira do Vento"
+msgstr "Wind Glacier"
+
+msgid "Charco do Lodo"
+msgstr "Mud Marsh"
+
+msgid "Terra do Sino"
+msgstr "Bell Lands"
+
+msgid "Ilha do Bosque"
+msgstr "Grove Island"
+
+msgid "Ilha das Cinzas"
+msgstr "Ash Island"
+
+msgid "Ilha da Geleira"
+msgstr "Glacier Island"
+
+msgid "Ilha do Charco"
+msgstr "Marsh Island"
+
+msgid "Bosque Alto"
+msgstr "High Grove"
+
+msgid "Pedreira Rachada"
+msgstr "Cracked Quarry"
+
+msgid "Salinas"
+msgstr "Salt Flats"
+
+msgid "Ruína do Sino Velho"
+msgstr "Ruin of the Old Bell"
+
+msgid "A névoa engoliu esta terra e sufoca você! Volte para perto da vila."
+msgstr "The mist swallowed this land and is choking you! Go back near the village."
+
+msgid "Vila do Sino-Brasa"
+msgstr "Emberbell Village"
+
+msgid "%s! Sem o %s você perde vida aqui. O Ivo forja um com o material do %s; até lá, o Ensopado de Viagem da Fogueira ajuda."
+msgstr "%s! Without the %s you lose health here. Ivo forges one with material from the %s; until then, the Campfire's Travel Stew helps."
+
+msgid "Que frio"
+msgstr "So cold"
+
+msgid "Que calor"
+msgstr "So hot"
+
+msgid "Os vigias fecharam os portões para a noite. E abre de novo."
+msgstr "The guards closed the gates for the night. E opens them again."
+
+msgid "Noite %d\n%s emergiu da névoa em %s, a %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa."
+msgstr "Night %d\n%s emerged from the mist in %s, to the %s!\nGo meet it before it reaches the Emberbell."
+
+msgid "Noite %d\n%s"
+msgstr "Night %d\n%s"
+
+msgid "Noite %d\nOs Enfumados sobem da névoa!"
+msgstr "Night %d\nThe Smokeborn rise from the mist!"
+
+msgid "A névoa subiu e engoliu: %s."
+msgstr "The mist rose and swallowed: %s."
+
+msgid "%s leva da noite!%s"
+msgstr "%s wave of the night!%s"
+
+msgid "Segunda"
+msgstr "Second"
+
+msgid "Última"
+msgstr "Final"
+
+msgid " O Bruto Brasa-Negra vem junto."
+msgstr " The Blackember Brute comes along."
+
+msgid "Reforce a vila."
+msgstr "Reinforce the village."
+
+msgid "Esta noite vem algo grande."
+msgstr "Something big is coming tonight."
+
+msgid "A névoa está inquieta. Amanhã vem algo grande."
+msgstr "The mist is restless. Something big comes tomorrow."
+
+msgid "\nPedido no Quadro: %s."
+msgstr "\nRequest on the Board: %s."
+
+msgid "Modo Sem Fim: os Enfumados estão %d%% mais fortes.\n"
+msgstr "Endless Mode: the Smokeborn are %d%% stronger.\n"
+
+msgid "Evento: %s. %s"
+msgstr "Event: %s. %s"
+
+msgid "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! %s Aperte %s para jogar de novo.%s%s"
+msgstr "The Silence has been silenced. The Emberbell rings over Vaurel.\nEnd of the season! %s Press %s to play again.%s%s"
+
+msgid "%s caiu! Noite %d do Modo Sem Fim.\n+%d brasa.%s A névoa manda o próximo em %d noites."
+msgstr "%s fell! Night %d of Endless Mode.\n+%d ember.%s The mist sends the next one in %d nights."
+
+msgid "\nDeixou uma relíquia: %s. O Ivo forja a lendária na forja nível 3."
+msgstr "\nIt left a relic: %s. Ivo forges the legendary at the level 3 forge."
+
+msgid "%s caiu! Fragmento do Sino %d/4."
+msgstr "%s fell! Bell Fragment %d/4."
+
+msgid "%s caiu! Ele não guardava fragmento, mas deixou a pedra dele."
+msgstr "%s fell! It held no fragment, but it left its stone."
+
+msgid " Deixou %d %s: leve ao Ivo para forjar o %s."
+msgstr " It left %d %s: take it to Ivo to forge the %s."
+
+msgid "Dia %d  ·  Modo Sem Fim"
+msgstr "Day %d  ·  Endless Mode"
+
+msgid "Dia %d de %d"
+msgstr "Day %d of %d"
+
+msgid "A temporada acabou, mas a névoa não. No Modo Sem Fim as noites continuam, cada uma mais difícil, com um colosso a cada %d noites."
+msgstr "The season is over, but the mist isn't. In Endless Mode the nights go on, each one harder, with a colossus every %d nights."
+
+msgid "\nSeu recorde: noite %d."
+msgstr "\nYour record: night %d."
+
+msgid "Vitória!"
+msgstr "Victory!"
+
+msgid "Seguir no Modo Sem Fim"
+msgstr "Continue in Endless Mode"
+
+msgid "Nova temporada"
+msgstr "New season"
+
+msgid "Bênção do Sino: %s\n%s"
+msgstr "Bell's Blessing: %s\n%s"
+
+msgid "Ok"
+msgstr "OK"
+
+msgid "Relíquia guardada: %s. O Ivo forja quando a forja dele chegar ao nível 3 (depois do 3º colosso)."
+msgstr "Relic stored: %s. Ivo forges it when his forge reaches level 3 (after the 3rd colossus)."
+
+msgid "Você pegou: %s. %s"
+msgstr "You got: %s. %s"
+
+msgid "O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s %s\nAperte %s para uma nova temporada."
+msgstr "The Emberbell went out on night %d of Endless Mode.\n%s %s\nPress %s for a new season."
+
+msgid "Novo recorde!"
+msgstr "New record!"
+
+msgid "Recorde: noite %d."
+msgstr "Record: night %d."
+
+msgid "O Sino-Brasa se apagou na noite %d...\n%s Aperte %s para uma nova temporada.%s%s"
+msgstr "The Emberbell went out on night %d...\n%s Press %s for a new season.%s%s"
+
+msgid "\nDesafio da Semana: %d pontos (%dº no seu placar)."
+msgstr "\nWeekly Challenge: %d points (#%d on your scoreboard)."
+
+msgid "%s está no nível %d%s."
+msgstr "%s is at level %d%s."
+
+msgid " (%d/%d XP)"
+msgstr " (%d/%d XP)"
+
+msgid "\nNovo título de renome: %s! Na vila: %s."
+msgstr "\nNew renown title: %s! In the village: %s."
+
+msgid "Desafio da Semana: Sem Muros. Use torres e armadilhas."
+msgstr "Weekly Challenge: No Walls. Use towers and traps."
+
+msgid "Precisa de chão firme, longe da beira e da água."
+msgstr "Needs solid ground, away from the edge and the water."
+
+msgid "Muito perto do Sino-Brasa."
+msgstr "Too close to the Emberbell."
+
+msgid "Já tem algo aqui."
+msgstr "There's already something here."
+
+msgid "Falta material: %s."
+msgstr "Not enough material: %s."
+
+msgid "A planta da %s é liberada quando o Sino-Brasa chegar ao nível %d."
+msgstr "The %s blueprint unlocks when the Emberbell reaches level %d."
+
+msgid "A vila já tem %d %ss, o máximo."
+msgstr "The village already has %d %ss, the maximum."
+
+msgid "%s está caído. Levanta em %d s."
+msgstr "%s is down. Gets up in %d s."
+
+msgid "Baú: %s."
+msgstr "Chest: %s."
+
+msgid "O baú está vazio. Ele se enche de novo ao amanhecer."
+msgstr "The chest is empty. It fills up again at dawn."
+
+msgid "  ·  defesa %d%%"
+msgstr "  ·  defense %d%%"
+
+msgid "%s  (vestindo)"
+msgstr "%s  (wearing)"
+
+msgid "%s  ·  precisa do curtume nível %d"
+msgstr "%s  ·  needs tannery level %d"
+
+msgid "%s  ·  precisa da receita (vem com a Caravana do Sal)"
+msgstr "%s  ·  needs the recipe (comes with the Salt Caravan)"
+
+msgid "%s  ·  vida %d%s  ·  %s"
+msgstr "%s  ·  health %d%s  ·  %s"
+
+msgid "Melhorar a oficina: %s (nível %d)  ·  depois do %dº colosso\n      %s"
+msgstr "Upgrade the workshop: %s (level %d)  ·  after colossus #%d\n      %s"
+
+msgid "Melhorar a oficina: %s (nível %d)  ·  %s\n      %s"
+msgstr "Upgrade the workshop: %s (level %d)  ·  %s\n      %s"
+
+msgid "Melhorar: %s"
+msgstr "Upgrade: %s"
+
+msgid "nível %d"
+msgstr "level %d"
+
+msgid "após o %dº colosso"
+msgstr "after colossus #%d"
+
+msgid "%s (nível %d de %d)"
+msgstr "%s (level %d of %d)"
+
+msgid "Melhoria da oficina de %s"
+msgstr "%s's workshop upgrade"
+
+msgid "Ivo"
+msgstr "Ivo"
+
+msgid "Nena"
+msgstr "Nena"
+
+msgid "Nível da oficina"
+msgstr "Workshop level"
+
+msgid "Libera"
+msgstr "Unlocks"
+
+msgid "Libera "
+msgstr "Unlocks "
+
+msgid "Só depois do %dº colosso (falta%s %d)."
+msgstr "Only after colossus #{1} ({3} left)."
+
+msgid "Até mais, %s."
+msgstr "See you, %s."
+
+msgid "Ivo Malho, o ferreiro"
+msgstr "Ivo Malho, the blacksmith"
+
+msgid "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A velha fica guardada comigo.\"\nOficina: %s. Armas que você já teve voltam de graça."
+msgstr "\"Wood, stone and ember on the table, and I'll hammer the blade. The old one stays with me.\"\nWorkshop: %s. Weapons you've already had come back for free."
+
+msgid "Nena Couraça, a curtidora"
+msgstr "Nena Couraça, the tanner"
+
+msgid "\"Casca, pedra e sal. Eu costuro o que a névoa não atravessa.\"\nOficina: %s. A nova substitui a antiga."
+msgstr "\"Bark, stone and salt. I sew what the mist can't get through.\"\nWorkshop: %s. The new one replaces the old."
+
+msgid "Dano"
+msgstr "Damage"
+
+msgid "Alcance"
+msgstr "Range"
+
+msgid "Intervalo"
+msgstr "Interval"
+
+msgid "Coleta"
+msgstr "Gathering"
+
+msgid "Arma %s"
+msgstr "%s weapon"
+
+msgid "na mão"
+msgstr "in hand"
+
+msgid "É a arma que você está usando."
+msgstr "It's the weapon you're using."
+
+msgid "forja nível 3"
+msgstr "forge level 3"
+
+msgid "Relíquia guardada: o Ivo forja quando a forja chegar ao nível 3."
+msgstr "Relic stored: Ivo forges it when the forge reaches level 3."
+
+msgid "Você já teve esta arma: pegar de volta não custa nada."
+msgstr "You've already had this weapon: taking it back costs nothing."
+
+msgid "relíquia"
+msgstr "relic"
+
+msgid "Relíquia de um colosso: derrube-o para o Ivo poder forjar."
+msgstr "A colossus relic: bring it down so Ivo can forge it."
+
+msgid "forja nível %d"
+msgstr "forge level %d"
+
+msgid "Precisa da forja nível %d."
+msgstr "Needs forge level %d."
+
+msgid "A arma de agora fica guardada com o Ivo e volta de graça."
+msgstr "Your current weapon stays with Ivo and comes back for free."
+
+msgid "Defesa"
+msgstr "Defense"
+
+msgid "Passiva"
+msgstr "Passive"
+
+msgid "Armadura %s"
+msgstr "%s armor"
+
+msgid "É a armadura que você está usando."
+msgstr "It's the armor you're wearing."
+
+msgid "curtume nível %d"
+msgstr "tannery level %d"
+
+msgid "Precisa do curtume nível %d."
+msgstr "Needs tannery level %d."
+
+msgid "A nova substitui a antiga."
+msgstr "The new one replaces the old."
+
+msgid "Traje de clima  ·  protege do %s"
+msgstr "Weather suit  ·  protects from %s"
+
+msgid "Proteção"
+msgstr "Protection"
+
+msgid "Escolha para tirar o traje."
+msgstr "Choose to take off the suit."
+
+msgid "já é seu"
+msgstr "already yours"
+
+msgid "Escolha para vestir."
+msgstr "Choose to wear it."
+
+msgid "Precisa de %s, que cai do %s."
+msgstr "Needs %s, dropped by %s."
+
+msgid "%s  (vestindo)  ·  tirar\n      %s"
+msgstr "%s  (wearing)  ·  take off\n      %s"
+
+msgid "%s  ·  vestir (já é seu)\n      %s"
+msgstr "%s  ·  wear (already yours)\n      %s"
+
+msgid "%s  ·  precisa de %s (cai do %s)"
+msgstr "%s  ·  needs %s (dropped by %s)"
+
+msgid "O Ivo forjou: %s. Já está vestido."
+msgstr "Ivo forged: %s. You're already wearing it."
+
+msgid "Você vestiu: %s."
+msgstr "You put on: %s."
+
+msgid "Você tirou o traje."
+msgstr "You took off the suit."
+
+msgid "%s  (na mão)%s"
+msgstr "%s  (in hand)%s"
+
+msgid "%s  ·  relíquia guardada: forjo na forja nível 3%s"
+msgstr "%s  ·  relic stored: I'll forge it at the level 3 forge%s"
+
+msgid "%s  ·  dano %d  ·  pegar de volta (grátis)%s"
+msgstr "%s  ·  damage %d  ·  take back (free)%s"
+
+msgid "%s  ·  relíquia de um colosso%s"
+msgstr "%s  ·  a colossus relic%s"
+
+msgid "%s  ·  precisa da forja nível %d%s"
+msgstr "%s  ·  needs forge level %d%s"
+
+msgid "%s  ·  precisa da receita (vem com a Caravana do Sal)%s"
+msgstr "%s  ·  needs the recipe (comes with the Salt Caravan)%s"
+
+msgid "%s  ·  dano %d  ·  %s%s"
+msgstr "%s  ·  damage %d  ·  %s%s"
+
+msgid "Você pegou de volta: %s."
+msgstr "You took back: %s."
+
+msgid "Você comprou: %s."
+msgstr "You bought: %s."
+
+msgid "A oficina só sobe depois do %dº colosso."
+msgstr "The workshop only goes up after colossus #%d."
+
+msgid "%s agora tem: %s."
+msgstr "%s now has: %s."
+
+msgid "\"Às ordens. Cuido deste portão.\"\n%s: %s (nível %d de %d)  ·  vida %d/%d  ·  dano %d. Cada vigia treina sozinho; caído, levanta em %d s."
+msgstr "\"At your service. I'll look after this gate.\"\n%s: %s (level %d of %d)  ·  health %d/%d  ·  damage %d. Each guard trains on their own; when down, they get up in %d s."
+
+msgid "Treinar: %s (nível %d)  ·  vida %d, dano %d  ·  %s\n      %s"
+msgstr "Train: %s (level %d)  ·  health %d, damage %d  ·  %s\n      %s"
+
+msgid "Treinar: %s"
+msgstr "Train: %s"
+
+msgid "Treino só de %s (ou V perto dele)"
+msgstr "Train only %s (or V near them)"
+
+msgid "Equipamento"
+msgstr "Equipment"
+
+msgid "%s já está no treino máximo"
+msgstr "%s is already at max training"
+
+msgid "Vigias da vila, %s"
+msgstr "Village guards, %s"
+
+msgid "%s agora é %s."
+msgstr "%s is now %s."
+
+msgid "esta torre"
+msgstr "this tower"
+
+msgid "a oficina do Ivo"
+msgstr "Ivo's workshop"
+
+msgid "o curtume da Nena"
+msgstr "Nena's tannery"
+
+msgid "Sino-Brasa nível %d"
+msgstr "Emberbell level %d"
+
+msgid "o Sino-Brasa"
+msgstr "the Emberbell"
+
+msgid "%s: nível máximo (%d)"
+msgstr "%s: max level (%d)"
+
+msgid "V: melhorar %s → %s (nível %d)"
+msgstr "V: upgrade %s → %s (level %d)"
+
+msgid "  ·  depois do %dº colosso"
+msgstr "  ·  after colossus #%d"
+
+msgid "Chegue perto de uma torre, portão, vigia, do Ivo, da Nena ou do Sino e aperte V para melhorar."
+msgstr "Get close to a tower, gate, guard, Ivo, Nena or the Bell and press V to upgrade."
+
+msgid "Já está no nível máximo."
+msgstr "Already at max level."
+
+msgid "Só depois do %dº colosso."
+msgstr "Only after colossus #%d."
+
+msgid "Esta torre agora é %s."
+msgstr "This tower is now %s."
+
+msgid "Agora você é %s."
+msgstr "You are now %s."
+
+msgid "Nível %d  ·  vida %d/%d."
+msgstr "Level %d  ·  health %d/%d."
+
+msgid "Subir para o nível %d  ·  %s\n    %s"
+msgstr "Go up to level %d  ·  %s\n    %s"
+
+msgid "\n    Libera a planta da %s: rende %d %s a cada %d s com um morador resgatado trabalhando nela."
+msgstr "\n    Unlocks the %s blueprint: yields %d %s every %d s with a rescued villager working there."
+
+msgid " O sino está no nível máximo."
+msgstr " The bell is at max level."
+
+msgid "Sino-Brasa"
+msgstr "Emberbell"
+
+msgid "O Sino-Brasa subiu para o nível %d!%s"
+msgstr "The Emberbell went up to level %d!%s"
+
+msgid "  Planta liberada: "
+msgstr "  Blueprint unlocked: "
+
+msgid "O sino está no nível máximo."
+msgstr "The bell is at max level."
+
+msgid "%s levantou %s!"
+msgstr "%s revived %s!"
+
+msgid "pronta"
+msgstr "ready"
+
+msgid "PRONTA"
+msgstr "READY"
+
+msgid "Levantando %s... %d%%"
+msgstr "Reviving %s... %d%%"
+
+msgid "Segure E: levantar %s"
+msgstr "Hold E: revive %s"
+
+msgid "%s está caído  ·  levanta em %d s"
+msgstr "%s is down  ·  gets up in %d s"
+
+msgid "E: abrir o Baú da Vila (guardar e pegar)"
+msgstr "E: open the Village Chest (store and take)"
+
+msgid "E: comprar armas com Ivo Malho"
+msgstr "E: buy weapons from Ivo Malho"
+
+msgid "E: escolher itens para levar"
+msgstr "E: choose items to take"
+
+msgid "E: personalizar o personagem"
+msgstr "E: customize the character"
+
+msgid "E: tocar o sino e começar a temporada"
+msgstr "E: ring the bell and start the season"
+
+msgid "%s caído  ·  conserte a muralha para reerguer"
+msgstr "%s down  ·  repair the wall to raise it again"
+
+msgid "E: fechar %s"
+msgstr "E: close %s"
+
+msgid "E: abrir %s"
+msgstr "E: open %s"
+
+msgid "E: reforçar ou consertar a muralha"
+msgstr "E: reinforce or repair the wall"
+
+msgid "  (trecho caído)"
+msgstr "  (fallen section)"
+
+msgid "E: construir torre-brasa aqui (%s)"
+msgstr "E: build an ember tower here (%s)"
+
+msgid "E: trocar de ofício"
+msgstr "E: change calling"
+
+msgid "E: afinar o sino do Arauto"
+msgstr "E: tune the Herald's bell"
+
+msgid "E: tocar o sino reforjado"
+msgstr "E: ring the reforged bell"
+
+msgid "E: melhorar o Sino-Brasa"
+msgstr "E: upgrade the Emberbell"
+
+msgid "E: falar com %s"
+msgstr "E: talk to %s"
+
+msgid "%s caído  ·  levanta em %d s"
+msgstr "%s down  ·  gets up in %d s"
+
+msgid "E: abrir o baú"
+msgstr "E: open the chest"
+
+msgid "Baú vazio"
+msgstr "Empty chest"
+
+msgid "E: domar o %s"
+msgstr "E: tame the %s"
+
+msgid "E: cuidar do %s"
+msgstr "E: tend to the %s"
+
+msgid "E: cozinhar um banquete para o grupo"
+msgstr "E: cook a feast for the group"
+
+msgid "E: ver o pedido do dia"
+msgstr "E: see the request of the day"
+
+msgid "E: entregar o pedido"
+msgstr "E: deliver the request"
+
+msgid "E: pescar na névoa"
+msgstr "E: fish in the mist"
+
+msgid "E: descer na Fenda na Névoa"
+msgstr "E: go down into the Rift in the Mist"
+
+msgid "E: sair da Fenda"
+msgstr "E: leave the Rift"
+
+msgid "E: abrir o baú raro"
+msgstr "E: open the rare chest"
+
+msgid "Voltando para a vila... %d%%  (andar ou levar dano cancela)"
+msgstr "Returning to the village... %d%%  (moving or taking damage cancels)"
+
+msgid "Beira da Névoa"
+msgstr "Edge of the Mist"
+
+msgid "Dia"
+msgstr "Day"
+
+msgid "colosso vivo"
+msgstr "colossus alive"
+
+msgid "preparação"
+msgstr "preparation"
+
+msgid "Baú da Partida, depois o sino"
+msgstr "Match Chest, then the bell"
+
+msgid "Caravana %d%%%s"
+msgstr "Caravan %d%%%s"
+
+msgid "  ·  devagar (sem bicho puxando)"
+msgstr "  ·  slow (no animal pulling)"
+
+msgid "Fenda: %ds"
+msgstr "Rift: %ds"
+
+msgid "Desafio da Semana"
+msgstr "Weekly Challenge"
+
+msgid "Pedido: "
+msgstr "Request: "
+
+msgid ": -%.1f vida/s"
+msgstr ": -%.1f health/s"
+
+msgid "Protegido do %s"
+msgstr "Protected from %s"
+
+msgid "%s: -%d vida/s"
+msgstr "%s: -%d health/s"
+
+msgid "Frio"
+msgstr "Cold"
+
+msgid "Calor"
+msgstr "Heat"
+
+msgid "%d ponto%s na árvore (%s)"
+msgstr "%d point%s in the tree (%s)"
+
+msgid "vem do %s"
+msgstr "comes from %s"
+
+msgid "Fim da temporada"
+msgstr "End of the season"
+
+msgid "O Sino-Brasa se apagou. Aperte %s para começar outra."
+msgstr "The Emberbell went out. Press %s to start another."
+
+msgid "O Silêncio foi calado. Aperte %s para jogar de novo."
+msgstr "The Silence has been silenced. Press %s to play again."
+
+msgid "Prepare a partida"
+msgstr "Prepare the match"
+
+msgid "Pegue o que precisar no Baú da Partida e toque o Sino-Brasa para começar."
+msgstr "Take what you need from the Match Chest and ring the Emberbell to begin."
+
+msgid "Detenha o colosso"
+msgstr "Stop the colossus"
+
+msgid "%s vai direto ao Sino-Brasa. Vá ao encontro dele antes que chegue à vila."
+msgstr "%s is heading straight for the Emberbell. Go meet it before it reaches the village."
+
+msgid "Defenda a vila"
+msgstr "Defend the village"
+
+msgid "Segure os portões e as torres até o amanhecer."
+msgstr "Hold the gates and towers until dawn."
+
+msgid "Aprenda uma habilidade"
+msgstr "Learn a skill"
+
+msgid "Você tem %d ponto%s na árvore. Aperte K."
+msgstr "You have %d point%s in the tree. Press K."
+
+msgid "Melhore o Sino-Brasa"
+msgstr "Upgrade the Emberbell"
+
+msgid "Você já tem o que precisa para o nível %d. Fale com o Sino (E)."
+msgstr "You already have what you need for level %d. Talk to the Bell (E)."
+
+msgid "Prepare-se para o colosso"
+msgstr "Get ready for the colossus"
+
+msgid "Ele sobe %s. Reforce portões e torres e encha o frasco."
+msgstr "It rises %s. Reinforce gates and towers and fill the flask."
+
+msgid "esta noite"
+msgstr "tonight"
+
+msgid "amanhã à noite"
+msgstr "tomorrow night"
+
+msgid "Fortaleça a vila"
+msgstr "Strengthen the village"
+
+msgid "Para o Sino nível %d faltam %s."
+msgstr "For Bell level %d you still need %s."
+
+msgid "Junte recursos e melhore a vila. Colosso na noite %d."
+msgstr "Gather resources and upgrade the village. Colossus on night %d."
+
+msgid "Junte recursos, melhore o Sino e explore as terras."
+msgstr "Gather resources, upgrade the Bell and explore the lands."
+
+msgid "Acenda os pilares"
+msgstr "Light the pillars"
+
+msgid "%s: %d de 3 Pilares de Brasa acesos. As pistas ficam no minimapa."
+msgstr "%s: %d of 3 Ember Pillars lit. The clues are on the minimap."
+
+msgid "Ache as peças do artefato"
+msgstr "Find the artifact pieces"
+
+msgid "%s: %d de 3 peças. Uma fica no acampamento grande."
+msgstr "%s: %d of 3 pieces. One is in the big camp."
+
+msgid "Abra o Portal do Guardião"
+msgstr "Open the Guardian's Portal"
+
+msgid "%s: leve as peças ao portal e encaixe (E)."
+msgstr "%s: take the pieces to the portal and fit them (E)."
+
+msgid "Vença o guardião"
+msgstr "Defeat the guardian"
+
+msgid "%s: o portal está aberto. Desça à Arena e vença o chefe."
+msgstr "%s: the portal is open. Go down to the Arena and defeat the boss."
+
+msgid "Continuar temporada (dia %d, %s)"
+msgstr "Continue season (day %d, %s)"
+
+msgid "Desafio da Semana (%s)"
+msgstr "Weekly Challenge (%s)"
+
+msgid "Hospedar partida coop (convidados entram pelo seu IP)"
+msgstr "Host a coop match (guests join through your IP)"
+
+msgid "Entrar numa partida coop"
+msgstr "Join a coop match"
+
+msgid "Seu nome no coop: %s  →"
+msgstr "Your coop name: %s  →"
+
+msgid "Mascotes (%d/%d)"
+msgstr "Pets (%d/%d)"
+
+msgid "Loja de Vaurel (%d Lascas)"
+msgstr "Vaurel Shop (%d Shards)"
+
+msgid "Conquistas e títulos (%d/%d)"
+msgstr "Achievements and titles (%d/%d)"
+
+msgid "Renome e personagens (renome %d)"
+msgstr "Renown and characters (renown %d)"
+
+msgid "Diário da última temporada"
+msgstr "Journal of the last season"
+
+msgid "Bestiário (%d/%d)"
+msgstr "Bestiary (%d/%d)"
+
+msgid "Opções"
+msgstr "Options"
+
+msgid "Sair"
+msgstr "Quit"
+
+msgid "Proteja o Sino-Brasa. Colete, forje e sobreviva a 20 noites. Derrube os colossos, junte os fragmentos do Sino-Mãe e cale o Silêncio."
+msgstr "Protect the Emberbell. Gather, forge and survive 20 nights. Bring down the colossi, collect the fragments of the Mother Bell and silence the Silence."
+
+msgid "Continuar"
+msgstr "Continue"
+
+msgid "Bestiário (%d/%d)  ·  L"
+msgstr "Bestiary (%d/%d)  ·  L"
+
+msgid "Reiniciar a partida"
+msgstr "Restart the match"
+
+msgid "Salvar e voltar ao menu principal"
+msgstr "Save and return to the main menu"
+
+msgid "  (fecha a sala)"
+msgstr "  (closes the room)"
+
+msgid "Sair da partida coop"
+msgstr "Leave the coop match"
+
+msgid "Voltar ao menu principal sem salvar"
+msgstr "Return to the main menu without saving"
+
+msgid "Modo foto (%s)"
+msgstr "Photo mode (%s)"
+
+msgid "Menu de teste (F1)"
+msgstr "Test menu (F1)"
+
+msgid "Sair do jogo"
+msgstr "Quit the game"
+
+msgid "Dia %d (%s). O jogo está parado."
+msgstr "Day %d (%s). The game is paused."
+
+msgid "Dia %d. Partida coop: o mundo continua andando.\n%s"
+msgstr "Day %d. Coop match: the world keeps moving.\n%s"
+
+msgid "Dia %d. Partida coop: o mundo continua andando."
+msgstr "Day %d. Coop match: the world keeps moving."
+
+msgid "Pausa"
+msgstr "Pause"
+
+msgid "Volume: %d%%"
+msgstr "Volume: %d%%"
+
+msgid "Música: %d%%"
+msgstr "Music: %d%%"
+
+msgid "Tela cheia: %s"
+msgstr "Fullscreen: %s"
+
+msgid "Tremor de câmera: %s"
+msgstr "Camera shake: %s"
+
+msgid "Números de dano: %s"
+msgstr "Damage numbers: %s"
+
+msgid "Cenas de abertura e final: %s"
+msgstr "Opening and ending scenes: %s"
+
+msgid "Nomes no mundo: %s"
+msgstr "Names in the world: %s"
+
+msgid "sempre"
+msgstr "always"
+
+msgid "só por perto"
+msgstr "only nearby"
+
+msgid "Visual estilizado (vale ao reiniciar o jogo): %s"
+msgstr "Stylized visuals (applies after restarting the game): %s"
+
+msgid "Brilho e sombra de contato (na hora): %s"
+msgstr "Bloom and contact shadow (instant): %s"
+
+msgid "Qualidade gráfica: %s"
+msgstr "Graphics quality: %s"
+
+msgid "Brilho da tela: %d%%"
+msgstr "Screen brightness: %d%%"
+
+msgid "Brilho da noite: %d%%%s"
+msgstr "Night brightness: %d%%%s"
+
+msgid "  (noite mais clara)"
+msgstr "  (brighter night)"
+
+msgid "  (noite mais escura)"
+msgstr "  (darker night)"
+
+msgid "Modo de teste (tudo liberado, menu F1): %s"
+msgstr "Test mode (everything unlocked, F1 menu): %s"
+
+msgid "Tamanho do texto e da interface: %d%%"
+msgstr "Text and interface size: %d%%"
+
+msgid "Controles e teclas  →"
+msgstr "Controls and keys  →"
+
+msgid "Enter (ou A no controle) muda a opção selecionada."
+msgstr "Enter (or A on the controller) changes the selected option."
+
+msgid "Voltar às teclas padrão"
+msgstr "Restore default keys"
+
+msgid "nenhum controle ligado"
+msgstr "no controller connected"
+
+msgid "controle ligado: %s"
+msgstr "controller connected: %s"
+
+msgid "Controles e teclas"
+msgstr "Controls and keys"
+
+msgid "Escolha uma ação e aperte a tecla nova (Esc cancela). Se outra ação usava a tecla, as duas trocam.\nControle (%s): A ataca · X interage · Y habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · L3 serraria · R3 pedreira · Start pausa · Select bestiário · setas: marca e emotes."
+msgstr "Choose an action and press the new key (Esc cancels). If another action used that key, the two swap.\nController (%s): A attacks · X interacts · Y skill · RT rolls · LT mounts · RB wall · LB tower · B trap · L3 sawmill · R3 quarry · Start pause · Select bestiary · arrows: mark and emotes."
+
+msgid "Nova tecla"
+msgstr "New key"
+
+msgid "Aperte a tecla para \"%s\".\nEsc cancela."
+msgstr "Press the key for \"%s\".\nEsc cancels."
+
+msgid "Semana %s. Mapa e regras iguais para todo mundo nesta semana, sempre em Chama Firme e sem salvamento.\n\nRegras:\n%s\n\nPontos: 100 por noite, 400 por colosso, 1500 pela vitória e até 500 pelo sino inteiro.\n\nSeu placar:\n%s"
+msgstr "Week %s. Same map and rules for everyone this week, always on Steady Flame and without saving.\n\nRules:\n%s\n\nPoints: 100 per night, 400 per colossus, 1500 for victory and up to 500 for a whole bell.\n\nYour scoreboard:\n%s"
+
+msgid "Começar o desafio"
+msgstr "Start the challenge"
+
+msgid "%s\nTemporada retomada%s."
+msgstr "%s\nSeason resumed%s."
+
+msgid " de onde parou"
+msgstr " where you left off"
+
+msgid "Temporada salva."
+msgstr "Season saved."
+
+msgid "Renome %d: %s  ·  temporadas: %d  ·  vitórias: %d  ·  melhor noite: %d"
+msgstr "Renown %d: %s  ·  seasons: %d  ·  victories: %d  ·  best night: %d"
+
+msgid "\nPróximo título: %s com renome %d (enfeite na vila: %s)."
+msgstr "\nNext title: %s at renown %d (village decoration: %s)."
+
+msgid "\nPersonagens: %s.\nO renome sobe com cada nível que qualquer ofício ganha; nunca se perde."
+msgstr "\nCharacters: %s.\nRenown goes up with every level any calling gains; it is never lost."
+
+msgid "%s  ·  renome %d"
+msgstr "%s  ·  renown %d"
+
+msgid "ligado"
+msgstr "on"
+
+msgid "desligado"
+msgstr "off"
+
+msgid "em uso"
+msgstr "in use"
+
+msgid "%s  ·  liberado"
+msgstr "%s  ·  unlocked"
+
+msgid "Item inicial: %s  ·  %s"
+msgstr "Starting item: %s  ·  %s"
+
+msgid "liberado"
+msgstr "unlocked"
+
+msgid "renome %d"
+msgstr "renown %d"
+
+msgid "Renome e personagens"
+msgstr "Renown and characters"
+
+msgid "longe"
+msgstr "far"
+
+msgid "%s caiu!"
+msgstr "%s fell!"
+
+msgid " %s pega as armas."
+msgstr " %s takes up arms."
+
+msgid " %s e %s pegam as armas."
+msgstr " %s and %s take up arms."
+
+msgid "O baú está cheio de tipos diferentes (%d quadradinhos)."
+msgstr "The chest is full of different kinds (%d slots)."
+
+msgid "A mochila não tem espaço para %s."
+msgstr "The backpack has no room for %s."
+
+msgid "Guardou %d no baú."
+msgstr "Stored %d in the chest."
+
+msgid "A mochila já está vazia."
+msgstr "The backpack is already empty."
+
+msgid "Mochila cheia de %s: o resto ficou no chão. Guarde no Baú da Vila."
+msgstr "Backpack full of %s: the rest stayed on the ground. Store it in the Village Chest."
+
+msgid "Tobias Quatro-Pés"
+msgstr "Tobias Four-Feet"
+
+msgid "\"Aqui não, freguês! Me leve até a vila primeiro, longe desses Enfumados. Lá a gente negocia.\""
+msgstr "\"Not here, friend! Take me to the village first, away from these Smokeborn. We'll trade there.\""
+
+msgid "Vamos, eu cuido de você."
+msgstr "Let's go, I'll look after you."
+
+msgid "De dia, junte madeira, pedra e sal-cristal pelos biomas em volta da vila. Baús espalhados guardam surpresas."
+msgstr "By day, gather wood, stone and salt crystal in the biomes around the village. Scattered chests hold surprises."
+
+msgid "À noite os Enfumados sobem da névoa. Muros e torres-brasa perto dos portões ajudam muito."
+msgstr "At night the Smokeborn rise from the mist. Walls and ember towers near the gates help a lot."
+
+msgid "Quando um colosso surge num ninho, o minimapa mostra onde. Dá para enfrentá-lo no caminho, antes que chegue ao sino."
+msgstr "When a colossus appears in a nest, the minimap shows where. You can face it on the way, before it reaches the bell."
+
+msgid "Colossos derrubados soltam fragmentos do Sino-Mãe e, às vezes, armas lendárias."
+msgstr "Fallen colossi drop fragments of the Mother Bell and, sometimes, legendary weapons."
+
+msgid "No Altar dos Ofícios você troca de ofício de graça. Cada ofício tem uma habilidade no Q."
+msgstr "At the Altar of Callings you change your calling for free. Each calling has a skill on Q."
+
+msgid "Os vigias da muralha ficam mais fortes se você pagar o treino deles."
+msgstr "The wall guards get stronger if you pay for their training."
+
+msgid "No coop, misture ofícios: um prepara o Enfumado e outro aproveita. Pergunte pelos combos!"
+msgstr "In coop, mix callings: one sets up the Smokeborn and another takes advantage. Ask about combos!"
+
+msgid "Na beira dos lagos há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!"
+msgstr "At the edge of the lakes there are fishing spots. Mist fish becomes a feast at the Village Campfire, and the whole group gets a bonus!"
+
+msgid "A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes."
+msgstr "The Wind Glacier freezes and the Ash Fields burn: without a suit, you lose health there. The Carapaçu drops scales and the Weaver drops threads, and Ivo forges the suits."
+
+msgid "Nas regiões de fora vivem Brasaliscos e Cogumelos-Lanterna. Com um petisco, dá para domar: o Brasalisco você monta com F!"
+msgstr "Embersaurs and Lantern Mushrooms live in the outer regions. With a treat, you can tame them: you can ride the Embersaur with F!"
+
+msgid "\"Oi! Sou a Pipa, aprendiz da Mestra Ilda.\"\n\nDica: %s"
+msgstr "\"Hi! I'm Pipa, Master Ilda's apprentice.\"\n\nTip: %s"
+
+msgid "Parar o tutorial"
+msgstr "Stop the tutorial"
+
+msgid "Me mostre o básico (tutorial)"
+msgstr "Show me the basics (tutorial)"
+
+msgid "Combos entre ofícios  →"
+msgstr "Combos between callings  →"
+
+msgid "Valeu, Pipa!"
+msgstr "Thanks, Pipa!"
+
+msgid "Pipa Faísca"
+msgstr "Pipa Faísca"
+
+msgid "Combos entre ofícios"
+msgstr "Combos between callings"
+
+msgid "\"Um ofício prepara, outro aproveita. Cada combo também rende +1 brasa.\"\n\n"
+msgstr "\"One calling sets up, another takes advantage. Each combo also yields +1 ember.\"\n\n"
+
+msgid "\"Primeira vez em Vaurel? Posso te mostrar o básico antes de tocar o sino. Leva um minutinho.\""
+msgstr "\"First time in Vaurel? I can show you the basics before you ring the bell. It takes a minute.\""
+
+msgid "Sim, me mostre"
+msgstr "Yes, show me"
+
+msgid "Já sei jogar"
+msgstr "I already know how to play"
+
+msgid "Mestra Ilda Ferroa"
+msgstr "Master Ilda Ferroa"
+
+msgid "Até mais, Mestra."
+msgstr "See you, Master."
+
+msgid "Pedir a bênção do Eco (+25% de dano até o amanhecer)"
+msgstr "Ask for the Echo's blessing (+25% damage until dawn)"
+
+msgid "\n\nVocê já recebeu a bênção hoje."
+msgstr "\n\nYou already received the blessing today."
+
+msgid "Ir embora"
+msgstr "Leave"
+
+msgid "A Voz do Poço"
+msgstr "The Voice of the Well"
+
+msgid "O eco sussurra seu nome. Seus golpes ficam mais fortes até o amanhecer."
+msgstr "The echo whispers your name. Your strikes grow stronger until dawn."
+
+msgid "Trocar %s por %s"
+msgstr "Trade %s for %s"
+
+msgid "Receber %s"
+msgstr "Receive %s"
+
+msgid "Troca com o Tobias"
+msgstr "Trade with Tobias"
+
+msgid "Você entrega o custo e recebe %s."
+msgstr "You hand over the cost and receive %s."
+
+msgid "Contrato: entregar %s e receber %s"
+msgstr "Contract: deliver %s and receive %s"
+
+msgid "Contrato: receber %s"
+msgstr "Contract: receive %s"
+
+msgid "1 por visita"
+msgstr "1 per visit"
+
+msgid "Contrato da Caravana"
+msgstr "Caravan Contract"
+
+msgid "Só um por visita do Tobias."
+msgstr "Only one per Tobias visit."
+
+msgid "Recebe"
+msgstr "Receives"
+
+msgid "Contrato desta visita já cumprido"
+msgstr "This visit's contract already fulfilled"
+
+msgid "Raro: %s  ·  %s"
+msgstr "Rare: %s  ·  %s"
+
+msgid "Até a próxima, Tobias."
+msgstr "Until next time, Tobias."
+
+msgid "Caravana do Sal"
+msgstr "Salt Caravan"
+
+msgid "Negócio fechado: %s."
+msgstr "Deal closed: %s."
+
+msgid "%s: %s (nível máximo)"
+msgstr "%s: %s (max level)"
+
+msgid "%s: %s (nível %d)  ·  depois do %dº colosso\n      %s"
+msgstr "%s: %s (level %d)  ·  after colossus #%d\n      %s"
+
+msgid "%s: %s (nível %d)  ·  %s\n      %s"
+msgstr "%s: %s (level %d)  ·  %s\n      %s"
+
+msgid "Serraria e Pedreira: %s."
+msgstr "Sawmill and Quarry: %s."
+
+msgid "%s (nível %d de %d).\nTrechos caídos: %d  ·  danificados: %d"
+msgstr "%s (level %d of %d).\nFallen sections: %d  ·  damaged: %d"
+
+msgid "\nPortões de pé: %d de %d. Os monstros só batem nos portões e nas torres."
+msgstr "\nGates standing: %d of %d. Monsters only attack gates and towers."
+
+msgid "\nCada portão, torre e vigia sobe sozinho: chegue perto e aperte V."
+msgstr "\nEach gate, tower and guard upgrades on its own: get close and press V."
+
+msgid "Reforçar: %s (nível %d)  ·  %s"
+msgstr "Reinforce: %s (level %d)  ·  %s"
+
+msgid "A muralha já está no nível máximo"
+msgstr "The wall is already at max level"
+
+msgid "Consertar tudo e reerguer trechos caídos  ·  %s"
+msgstr "Repair everything and raise fallen sections  ·  %s"
+
+msgid "Serraria e Pedreira"
+msgstr "Sawmill and Quarry"
+
+msgid "\nSerraria e Pedreira: %s.\nOs muros que vocês erguem ficam mais fortes junto com a muralha."
+msgstr "\nSawmill and Quarry: %s.\nThe walls you raise get stronger along with the village wall."
+
+msgid "Muralha da vila"
+msgstr "Village wall"
+
+msgid "A muralha agora é %s."
+msgstr "The wall is now %s."
+
+msgid "Muralha consertada."
+msgstr "Wall repaired."
+
+msgid "Torre-brasa erguida ao lado do portão."
+msgstr "Ember tower raised next to the gate."
+
+msgid "Preparação\nEscolha o que levar no Baú da Partida. Depois toque o Sino-Brasa (E) para começar."
+msgstr "Preparation\nChoose what to take from the Match Chest. Then ring the Emberbell (E) to begin."
+
+msgid "Leve até %d itens para a temporada (já escolheu %d).\nMais itens e um espaço extra aparecem conforme o renome sobe (níveis dos seus personagens)."
+msgstr "Take up to %d items for the season (already chose %d).\nMore items and an extra slot appear as renown rises (your characters' levels)."
+
+msgid "%s  (escolhido)"
+msgstr "%s  (chosen)"
+
+msgid "Personalizar o personagem  →"
+msgstr "Customize the character  →"
+
+msgid "Baú da Partida"
+msgstr "Match Chest"
+
+msgid "Você leva: %s."
+msgstr "You're taking: %s."
+
+msgid "Quem toca o sino é o anfitrião. Avise quando estiver pronto: escolheu o ofício, pegou o que queria no Baú e testou no boneco."
+msgstr "The host rings the bell. Let them know when you're ready: you chose your calling, took what you wanted from the Chest and tried it on the dummy."
+
+msgid "Estou pronto!"
+msgstr "I'm ready!"
+
+msgid "Ainda não estou pronto"
+msgstr "I'm not ready yet"
+
+msgid "Levando: %s.\nDepois que o sino tocar, o Dia 1 começa e a névoa sobe ao anoitecer."
+msgstr "Taking: %s.\nOnce the bell rings, Day 1 begins and the mist rises at nightfall."
+
+msgid "nada"
+msgstr "nothing"
+
+msgid "Começar o Desafio da Semana?"
+msgstr "Start the Weekly Challenge?"
+
+msgid "\n\nDesafio %s (Chama Firme):\n%s"
+msgstr "\n\nChallenge %s (Steady Flame):\n%s"
+
+msgid "Tocar o sino e começar"
+msgstr "Ring the bell and begin"
+
+msgid "\n\nDificuldade: %s. %s"
+msgstr "\n\nDifficulty: %s. %s"
+
+msgid "%s (renome %d)"
+msgstr "%s (renown %d)"
+
+msgid "\nAinda bloqueado: "
+msgstr "\nStill locked: "
+
+msgid "\n\nLobby: %d de %d convidados prontos.%s"
+msgstr "\n\nLobby: %d of %d guests ready.%s"
+
+msgid " Dá para tocar mesmo assim."
+msgstr " You can ring it anyway."
+
+msgid "Começar a temporada?"
+msgstr "Start the season?"
+
+msgid "Dificuldade: %s  →"
+msgstr "Difficulty: %s  →"
+
+msgid "está pronto"
+msgstr "is ready"
+
+msgid "ainda está se preparando"
+msgstr "is still getting ready"
+
+msgid "Desafio da Semana %s\n%s"
+msgstr "Weekly Challenge %s\n%s"
+
+msgid "Dia 1\nVocê chegou sem nada. Pegue galhos e pedrinhas do chão (E) e soque árvores e pedras. Quando a névoa subir, proteja o Sino-Brasa."
+msgstr "Day 1\nYou arrived with nothing. Pick up twigs and pebbles from the ground (E) and punch trees and rocks. When the mist rises, protect the Emberbell."
+
+msgid "[ Aparência ]"
+msgstr "[ Appearance ]"
+
+msgid "Aparência  →"
+msgstr "Appearance  →"
+
+msgid "[ Tom da roupa ]"
+msgstr "[ Clothing tone ]"
+
+msgid "Tom da roupa  →"
+msgstr "Clothing tone  →"
+
+msgid "[ Capa ]"
+msgstr "[ Cape ]"
+
+msgid "Capa  →"
+msgstr "Cape  →"
+
+msgid "[ Pintura da arma ]"
+msgstr "[ Weapon paint ]"
+
+msgid "Pintura da arma  →"
+msgstr "Weapon paint  →"
+
+msgid "Nenhuma%s"
+msgstr "None%s"
+
+msgid "  (atual)"
+msgstr "  (current)"
+
+msgid "Mais na Loja de Vaurel (menu principal)  ·  %d Lascas"
+msgstr "More in the Vaurel Shop (main menu)  ·  %d Shards"
+
+msgid "Cor: "
+msgstr "Color: "
+
+msgid "  (precisa de renome %d)"
+msgstr "  (needs renown %d)"
+
+msgid "Espelho d'Água"
+msgstr "Water Mirror"
+
+msgid "Olhe para a água e escolha como chegar a Vaurel. A escolha fica para as próximas temporadas."
+msgstr "Look into the water and choose how to arrive in Vaurel. The choice carries over to the next seasons."
+
+msgid "Não deu para hospedar"
+msgstr "Couldn't host"
+
+msgid "A porta %d já está em uso ou foi bloqueada (erro %d)."
+msgstr "Port %d is already in use or was blocked (error %d)."
+
+msgid "Partida coop aberta"
+msgstr "Coop match open"
+
+msgid "Começar nova temporada"
+msgstr "Start new season"
+
+msgid "Começar o Desafio da Semana"
+msgstr "Start the Weekly Challenge"
+
+msgid "Seus amigos entram em \"Entrar numa sala\" digitando o código:\n%s\n\n%s"
+msgstr "Your friends join through \"Join a room\" by typing the code:\n%s\n\n%s"
+
+msgid "Seu IP: %s  ·  porta %d"
+msgstr "Your IP: %s  ·  port %d"
+
+msgid "(não encontrado)"
+msgstr "(not found)"
+
+msgid "???  ·  cai do %s, muito raramente"
+msgstr "???  ·  dropped by %s, very rarely"
+
+msgid "%s  (acompanhando)\n      %s"
+msgstr "%s  (following you)\n      %s"
+
+msgid "%s  ·  levar este\n      %s"
+msgstr "%s  ·  take this one\n      %s"
+
+msgid "Não levar mascote"
+msgstr "Don't take a pet"
+
+msgid "Mascotes"
+msgstr "Pets"
+
+msgid "Quando um colosso cai, cada jogador tem uma chance muito pequena de ganhar a versão mascote dele. Os mascotes ficam na sua conta e acompanham você em todas as temporadas.\nVocê tem %d de %d."
+msgstr "When a colossus falls, each player has a very small chance to get its pet version. Pets stay on your account and follow you in every season.\nYou have %d of %d."
+
+msgid "Como os outros jogadores vão ver você no lobby e em cima do personagem (até 18 letras)."
+msgstr "How the other players will see you in the lobby and above your character (up to 18 letters)."
+
+msgid "Entrar numa sala"
+msgstr "Join a room"
+
+msgid "Digite o código da sala (aparece na tela de quem hospeda, ex.: K7PA-4XQM). Também aceita o IP."
+msgstr "Type the room code (shown on the host's screen, e.g. K7PA-4XQM). An IP also works."
+
+msgid "Código não confere"
+msgstr "Code doesn't match"
+
+msgid "\"%s\" não é um código de sala válido. Confira as letras com quem hospeda (são 8, como K7PA-4XQM)."
+msgstr "\"%s\" is not a valid room code. Check the letters with the host (there are 8, like K7PA-4XQM)."
+
+msgid "Tentar de novo"
+msgstr "Try again"
+
+msgid "Não deu para conectar"
+msgstr "Couldn't connect"
+
+msgid "Erro %d."
+msgstr "Error %d."
+
+msgid "Conectando..."
+msgstr "Connecting..."
+
+msgid "Procurando a sala %s."
+msgstr "Looking for room %s."
+
+msgid "Cancelar"
+msgstr "Cancel"
+
+msgid "Não deu para entrar"
+msgstr "Couldn't join"
+
+msgid "\nConfira o código e se o anfitrião está com a sala aberta. Pela internet, o código certo é o \"pela internet\"; o \"mesma casa\" só serve na mesma rede."
+msgstr "\nCheck the code and whether the host has the room open. Over the internet, the right code is the \"over the internet\" one; the \"same home\" one only works on the same network."
+
+msgid "Você entrou na partida coop!\nO anfitrião cuida do mundo; você ajuda a defender o Sino-Brasa."
+msgstr "You joined the coop match!\nThe host runs the world; you help defend the Emberbell."
+
+msgid "Jogador %d"
+msgstr "Player %d"
+
+msgid "Um jogador entrou na partida (%d no total)."
+msgstr "A player joined the match (%d in total)."
+
+msgid "Um jogador saiu da partida."
+msgstr "A player left the match."
+
+msgid "Dia %d\nReforce a vila."
+msgstr "Day %d\nReinforce the village."
+
+msgid "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel!\nFim da temporada. O anfitrião pode seguir no Modo Sem Fim."
+msgstr "The Silence has been silenced. The Emberbell rings over Vaurel!\nEnd of the season. The host can continue in Endless Mode."
+
+msgid "O Sino-Brasa se apagou...\nFim da temporada."
+msgstr "The Emberbell went out...\nEnd of the season."
+
+msgid "%s emergiu da névoa em %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa."
+msgstr "%s emerged from the mist in %s!\nGo meet it before it reaches the Emberbell."
+
+msgid "um ninho"
+msgstr "a nest"
+
+msgid "Anfitrião"
+msgstr "Host"
+
+msgid "Jogador"
+msgstr "Player"
+
+msgid "Alta"
+msgstr "High"
+
+msgid "Média"
+msgstr "Medium"
+
+msgid "Baixa"
+msgstr "Low"
+
+msgid "Fechar (Esc)"
+msgstr "Close (Esc)"
+
+msgid "Girar o personagem (ou arraste a imagem)"
+msgstr "Rotate the character (or drag the image)"
+
+msgid "Custo (você tem / precisa)"
+msgstr "Cost (you have / need)"
+
+msgid "Setas ou mouse para escolher  ·  Enter confirma"
+msgstr "Arrows or mouse to choose  ·  Enter confirms"
+
+msgid "  ·  Esc ou E fecha"
+msgstr "  ·  Esc or E closes"
+
+msgid "Falta: "
+msgstr "Missing: "
+
+msgid "Capa"
+msgstr "Cape"
+
+msgid "Fenda na Névoa  (E)"
+msgstr "Rift in the Mist  (E)"
+
+msgid "Saída da Fenda  (E)"
+msgstr "Rift Exit  (E)"
+
+msgid "Baú Raro da Fenda  (E)"
+msgstr "Rare Rift Chest  (E)"
+
+msgid "Uma Fenda na Névoa se abriu em %s, a %s!\nLá dentro, %s guarda um baú raro. Ela fecha em %d s."
+msgstr "A Rift in the Mist opened in %s, to the %s!\nInside, %s guards a rare chest. It closes in %d s."
+
+msgid "o Guardião da Fenda"
+msgstr "the Rift Guardian"
+
+msgid "o Besouro-Raiz"
+msgstr "the Root Beetle"
+
+msgid "a Escória Viva"
+msgstr "the Living Slag"
+
+msgid "o Escorpião de Sal-Gema"
+msgstr "the Rock Salt Scorpion"
+
+msgid "o Sapo-Badalo"
+msgstr "the Bell Toad"
+
+msgid "A Fenda na Névoa se fechou."
+msgstr "The Rift in the Mist has closed."
+
+msgid "Baú raro: +%s."
+msgstr "Rare chest: +%s."
+
+msgid "\nE uma arma: %s! Pegue com E (ou depois com o Ivo)."
+msgstr "\nAnd a weapon: %s! Pick it up with E (or later from Ivo)."
+
+msgid "Uma rachadura na névoa desce para uma caverna. O Guardião da Fenda vive lá, com seus servos.\nDerrote todos para abrir o baú raro. A Fenda fecha em %d s (ou ao anoitecer), e quem ficar lá dentro é cuspido para fora."
+msgstr "A crack in the mist leads down into a cave. The Rift Guardian lives there, with its servants.\nDefeat them all to open the rare chest. The Rift closes in %d s (or at nightfall), and whoever stays inside is spat out."
+
+msgid "O Guardião já caiu. %s\nA Fenda fecha em %d s."
+msgstr "The Guardian has already fallen. %s\nThe Rift closes in %d s."
+
+msgid "O baú raro ainda espera lá embaixo."
+msgstr "The rare chest is still waiting down there."
+
+msgid "O baú já foi aberto."
+msgstr "The chest has already been opened."
+
+msgid "Fenda na Névoa"
+msgstr "Rift in the Mist"
+
+msgid "Descer na Fenda"
+msgstr "Go down into the Rift"
+
+msgid "Saída da Fenda"
+msgstr "Rift Exit"
+
+msgid "Voltar para %s?"
+msgstr "Return to %s?"
+
+msgid "Subir de volta"
+msgstr "Climb back up"
+
+msgid "Ficar"
+msgstr "Stay"
+
+msgid "O Guardião da Fenda caiu! O baú raro está aberto para quem chegar."
+msgstr "The Rift Guardian has fallen! The rare chest is open to whoever gets there."
+
+msgid "A Fenda na Névoa fecha em 20 s!"
+msgstr "The Rift in the Mist closes in 20 s!"
+
+msgid "Cobertura (o que assenta por cima)"
+msgstr "Cover (what settles on top)"
+
+msgid "Quebra de repetição"
+msgstr "Repetition break"
+
+msgid "%s (bloqueado)"
+msgstr "%s (locked)"
+
+msgid "E: ver o ofício %s"
+msgstr "E: see the %s calling"
+
+msgid "%s  ·  %s  ·  seu nível: %d\n\n%s\n\nVida: %d%%  ·  Velocidade: %d%%  ·  Habilidade (Q) a cada %d s."
+msgstr "%s  ·  %s  ·  your level: %d\n\n%s\n\nHealth: %d%%  ·  Speed: %d%%  ·  Skill (Q) every %d s."
+
+msgid "Bloqueado: precisa de renome %d"
+msgstr "Locked: needs renown %d"
+
+msgid "Você já é %s. Teste no boneco de treino!"
+msgstr "You are already %s. Try it on the training dummy!"
+
+msgid "Escolher %s e testar no boneco"
+msgstr "Choose %s and try it on the dummy"
+
+msgid "Sala dos Ofícios"
+msgstr "Hall of Callings"
+
+msgid "anfitrião"
+msgstr "host"
+
+msgid "se preparando"
+msgstr "getting ready"
+
+msgid "Lobby  ·  %d/%d prontos\n%s"
+msgstr "Lobby  ·  %d/%d ready\n%s"
+
+msgid "Arco"
+msgstr "Arch"
+
+msgid "%s  ·  parada: falta um morador"
+msgstr "%s  ·  idle: missing a villager"
+
+msgid "Preso!"
+msgstr "Snared!"
+
+msgid "%s caiu! Levanta em %d s."
+msgstr "%s fell! Gets up in %d s."
+
+msgid "%s  ·  caído"
+msgstr "%s  ·  down"
+
+msgid "Mestra Ilda  (E)"
+msgstr "Master Ilda  (E)"
+
+msgid "Tobias Quatro-Pés  (E)"
+msgstr "Tobias Four-Feet  (E)"
+
+msgid "Ivo Malho, ferreiro  (E)"
+msgstr "Ivo Malho, blacksmith  (E)"
+
+msgid "Nena Couraça, curtidora  (E)"
+msgstr "Nena Couraça, tanner  (E)"
+
+msgid "Quadro de Renome  (E)"
+msgstr "Renown Board  (E)"
+
+msgid "Dona Fia  (E)"
+msgstr "Old Fia  (E)"
+
+msgid "Quim  (E)"
+msgstr "Quim  (E)"
+
+msgid "Tito  (E)"
+msgstr "Tito  (E)"
+
+msgid "Bia  (E)"
+msgstr "Bia  (E)"
+
+msgid "Pipa Faísca, aprendiz  (E)"
+msgstr "Pipa Faísca, apprentice  (E)"
+
+msgid "A Voz do Poço  (E)"
+msgstr "The Voice of the Well  (E)"
+
+msgid "Ivo Malho"
+msgstr "Ivo Malho"
+
+msgid "Nena Couraça"
+msgstr "Nena Couraça"
+
+msgid "o Quadro de Renome"
+msgstr "the Renown Board"
+
+msgid "Ivo Malho, ferreiro  ·  forja nível %d  (E)"
+msgstr "Ivo Malho, blacksmith  ·  forge level %d  (E)"
+
+msgid "Nena Couraça, curtidora  ·  curtume nível %d  (E)"
+msgstr "Nena Couraça, tanner  ·  tannery level %d  (E)"
+
+msgid "Mestra Ilda"
+msgstr "Master Ilda"
+
+msgid "\"Preciso de %d %s até amanhã. Deixe no quadro, que eu pago bem.\""
+msgstr "\"I need %d %s by tomorrow. Leave it on the board, I pay well.\""
+
+msgid "\"Os Enfumados estão rondando demais. Derrube %d deles e a vila agradece.\""
+msgstr "\"The Smokeborn are prowling too much. Bring down %d of them and the village will thank you.\""
+
+msgid "\"Leve esta tocha até %s e acenda o marco de lá. Dizem que afasta a névoa.\""
+msgstr "\"Take this torch to %s and light the marker there. They say it keeps the mist away.\""
+
+msgid "Quadro de Pedidos  (E)"
+msgstr "Request Board  (E)"
+
+msgid "Trazer %d %s ao Quadro"
+msgstr "Bring %d %s to the Board"
+
+msgid "Derrotar %d Enfumados (%d/%d)"
+msgstr "Defeat %d Smokeborn (%d/%d)"
+
+msgid "Levar a tocha até %s"
+msgstr "Take the torch to %s"
+
+msgid "Ainda não há pedidos. A cada amanhecer alguém da vila prega um aqui."
+msgstr "No requests yet. Every dawn someone from the village pins one here."
+
+msgid "Pedido de hoje cumprido! Amanhã tem outro."
+msgstr "Today's request fulfilled! There'll be another tomorrow."
+
+msgid "%s pede:\n%s\n\nRecompensa: %s. Vale até o próximo amanhecer."
+msgstr "%s asks:\n%s\n\nReward: %s. Valid until the next dawn."
+
+msgid "Entregar %s"
+msgstr "Deliver %s"
+
+msgid "Quadro de Pedidos"
+msgstr "Request Board"
+
+msgid "Pedido de %s cumprido!\n+%s."
+msgstr "%s's request fulfilled!\n+%s."
+
+msgid "Pedido no Quadro: %s"
+msgstr "Request on the Board: %s"
+
+msgid "Pedido de %s cumprido!"
+msgstr "%s's request fulfilled!"
+
+msgid "Então você é o novo braço da vila. Escute bem, que eu não repito: esse sino aí é tudo que sobrou do Sino-Mãe. Enquanto ele tocar, a névoa não engole a gente. À noite os Enfumados sobem querendo apagá-lo. De dia você junta madeira e pedra, e na forja a gente transforma isso em coisa que corta."
+msgstr "So you're the village's new strong arm. Listen well, because I won't repeat myself: that bell there is all that's left of the Mother Bell. As long as it rings, the mist won't swallow us. At night the Smokeborn rise wanting to snuff it out. By day you gather wood and stone, and at the forge we turn that into something that cuts."
+
+msgid "Daqui a pouco o Carapaçu sobe. É um caranguejo do tamanho de um morro, usando uma torre velha de concha. Bater na concha é perder tempo... até ela rachar. Quando rachar, mire na carne."
+msgstr "Soon the Carapaçu rises. It's a crab the size of a hill, wearing an old shell tower. Hitting the shell is a waste of time... until it cracks. When it cracks, aim for the flesh."
+
+msgid "Um fragmento do Sino-Mãe! Eu sabia que você tinha fibra. O Ivo já pode esquentar a forja para as armas raras. O próximo é o Tecelão de Cinza: ele se prende na borda com fios. Corte os fios-âncora primeiro, senão é como bater em fumaça."
+msgstr "A fragment of the Mother Bell! I knew you had grit. Ivo can now heat up the forge for the rare weapons. Next is the Ash Weaver: it ties itself to the edge with threads. Cut the anchor threads first, or it's like hitting smoke."
+
+msgid "Dois fragmentos. A névoa está mais alta toda noite, sentiu? A Mãe-Lodo vem aí. Ela se divide quando apanha, mas lama seca não se divide. Fogo, criança: torres-brasa, o pulso do sino, o Martelo-Brasa. Derrube-a e o Ivo acende a forja das lendárias."
+msgstr "Two fragments. The mist rises higher every night, did you feel it? The Mudmother is coming. She splits when she takes a beating, but dry mud doesn't split. Fire, child: ember towers, the bell's pulse, the Ember Hammer. Bring her down and Ivo lights the forge for the legendaries."
+
+msgid "O Arauto de Ferrugem... era um sineiro como eu, antes da névoa. O sino dele desafinou e ele enlouqueceu junto. Quando ele tocar, venha ao Sino-Brasa e afine o dele (E). Afinado, ele fica frágil."
+msgstr "The Rust Herald... he was a bellringer like me, before the mist. His bell went out of tune and he went mad with it. When he rings, come to the Emberbell and tune his (E). Once tuned, he becomes fragile."
+
+msgid "Quatro fragmentos. O Sino-Brasa está reforjado. Agora eu posso te contar: o Sino-Mãe não protegia a vila. Ele prendia alguma coisa. O Silêncio. Na última noite ele vem. Toque o sino quatro vezes (E), e só então ele sente dor."
+msgstr "Four fragments. The Emberbell is reforged. Now I can tell you: the Mother Bell didn't protect the village. It held something prisoner. The Silence. On the last night it comes. Ring the bell four times (E), and only then will it feel pain."
+
+msgid "Na minha idade, a gente aprende que muro bom é muro que existe. Constrói antes de escurecer."
+msgstr "At my age, you learn that a good wall is a wall that exists. Build before it gets dark."
+
+msgid "A Caravana do Sal passa a cada dois dias. O Tobias fala demais, mas vende sal-cristal."
+msgstr "The Salt Caravan comes by every two days. Tobias talks too much, but he sells salt crystal."
+
+msgid "Dizem que nas ruínas do Sino Velho tem um poço que fala. Eu não acredito em poço falante. Mas vá lá ver."
+msgstr "They say there's a talking well in the ruins of the Old Bell. I don't believe in talking wells. But go and see."
+
+msgid "A forja aceita qualquer coisa que você trouxer. Menos desculpa."
+msgstr "The forge accepts anything you bring. Except excuses."
+
+msgid "Ah, freguês! Sal-cristal fresquinho, direto das Salinas, colhido por mim mesmo... bom, por um primo. Vai levar?"
+msgstr "Ah, friend! Fresh salt crystal, straight from the Salt Flats, harvested by me myself... well, by a cousin. Will you take some?"
+
+msgid "Quatro pés, dois braços, uma boca e zero descontos! Mas hoje, só hoje, eu troco qualquer coisa."
+msgstr "Four feet, two arms, one mouth and zero discounts! But today, just today, I'll trade anything."
+
+msgid "Atravessei a névoa a noite inteira nessas pernas. Meus joelhos estão a três metros do chão e doendo."
+msgstr "I crossed the mist all night on these legs. My knees are three meters off the ground and aching."
+
+msgid "Quem mora numa casa que não é sua... só sai dela quando a casa quebra."
+msgstr "Whoever lives in a house that isn't theirs... only leaves it when the house breaks."
+
+msgid "A lama que chora vira duas. A lama que seca vira pó."
+msgstr "The mud that weeps becomes two. The mud that dries becomes dust."
+
+msgid "Três linhas seguram a aranha de cinza. Corte a linha, e a aranha cai."
+msgstr "Three lines hold the ash spider. Cut the line, and the spider falls."
+
+msgid "O sino torto canta errado. Ensine a ele a nota do seu."
+msgstr "The crooked bell sings wrong. Teach it the note of yours."
+
+msgid "O que não tem som teme o som. Quatro vezes, quatro vezes."
+msgstr "What has no sound fears sound. Four times, four times."
+
+msgid "Agora a névoa dorme. Obrigada por me ouvir."
+msgstr "Now the mist sleeps. Thank you for listening to me."
+
+msgid "Sal Antigo (+200 de vida ao Sino-Brasa)"
+msgstr "Ancient Salt (+200 health to the Emberbell)"
+
+msgid "A Caravana do Sal vem de %s, a %s.\nEscolte o Tobias até a vila: os Enfumados querem o sal dele!\nA carroça é pesada: vá montado (%s) que o bicho puxa e ela anda o dobro."
+msgstr "The Salt Caravan is coming from %s, to the %s.\nEscort Tobias to the village: the Smokeborn want his salt!\nThe cart is heavy: go mounted (%s) so your animal pulls and it moves twice as fast."
+
+msgid "Tobias largou a carga e fugiu de volta para a névoa.\nSem Caravana do Sal hoje."
+msgstr "Tobias dropped his load and fled back into the mist.\nNo Salt Caravan today."
+
+msgid "A Caravana do Sal chegou à vila!\nTobias trouxe itens raros para vender."
+msgstr "The Salt Caravan has arrived at the village!\nTobias brought rare items to sell."
+
+msgid "Receita: %s (para o %s)"
+msgstr "Recipe: %s (for %s)"
+
+msgid "Pedra-Portal"
+msgstr "Portal Stone"
+
+msgid "Portal para %s"
+msgstr "Portal to %s"
+
+msgid "E: consertar o bote (%s)"
+msgstr "E: repair the boat (%s)"
+
+msgid "E: remar até %s"
+msgstr "E: row to %s"
+
+msgid "E: remar de volta"
+msgstr "E: row back"
+
+msgid "E: atravessar de balsa para %s"
+msgstr "E: cross by ferry to %s"
+
+msgid "E: consertar a balsa (%s)"
+msgstr "E: repair the ferry (%s)"
+
+msgid "E: voltar de balsa"
+msgstr "E: return by ferry"
+
+msgid "E: voltar à vila pela Pedra-Portal"
+msgstr "E: return to the village through the Portal Stone"
+
+msgid "E: acender a Pedra-Portal (%s)"
+msgstr "E: light the Portal Stone (%s)"
+
+msgid "E: ir para %s pelo portal"
+msgstr "E: go to %s through the portal"
+
+msgid "Portal apagado: acenda a pedra gêmea em %s"
+msgstr "Portal unlit: light the twin stone in %s"
+
+msgid "Um bote velho, com o fundo rachado, aponta para %s.\nConsertar custa %s e vale para todo o grupo nesta temporada."
+msgstr "An old boat with a cracked hull points toward %s.\nRepairing it costs %s and works for the whole group this season."
+
+msgid "A balsa para %s está furada e com a corda podre.\nConsertar custa %s e vale para todo o grupo nesta temporada."
+msgstr "The ferry to %s is holed and its rope is rotten.\nRepairing it costs %s and works for the whole group this season."
+
+msgid "Cais do bote"
+msgstr "Boat pier"
+
+msgid "Cais da balsa"
+msgstr "Ferry pier"
+
+msgid "Consertar o bote"
+msgstr "Repair the boat"
+
+msgid "Consertar a balsa"
+msgstr "Repair the ferry"
+
+msgid "A balsa é pesada demais para ir no remo. Venha montado num bicho domado (%s) que ele puxa a corda até o outro lado."
+msgstr "The ferry is too heavy to row. Come mounted on a tamed animal (%s) and it will pull the rope to the other side."
+
+msgid "Atravessar o braço de mar %s?"
+msgstr "Cross the sea channel %s?"
+
+msgid "até %s"
+msgstr "to %s"
+
+msgid "de volta"
+msgstr "back"
+
+msgid "Atravessar"
+msgstr "Cross"
+
+msgid "Uma pedra antiga, gêmea de outra na vila. Com brasa ela acende de novo e liga %s à vila.\nCusta %s."
+msgstr "An ancient stone, twin of another in the village. With ember it lights up again and links %s to the village.\nCosts %s."
+
+msgid "Acender a pedra"
+msgstr "Light the stone"
+
+msgid "Voltar para a vila?"
+msgstr "Return to the village?"
+
+msgid "Voltar à vila"
+msgstr "Return to the village"
+
+msgid "Portal apagado"
+msgstr "Portal unlit"
+
+msgid "Este portal só acende quando alguém acender a Pedra-Portal gêmea, lá em %s.\nAté lá, o jeito é ir de balsa."
+msgstr "This portal only lights up when someone lights the twin Portal Stone, over in %s.\nUntil then, the way is by ferry."
+
+msgid "Portal"
+msgstr "Portal"
+
+msgid "Ir para %s?"
+msgstr "Go to %s?"
+
+msgid "Atravessar o portal"
+msgstr "Go through the portal"
+
+msgid "O bote para %s está pronto!"
+msgstr "The boat to %s is ready!"
+
+msgid "A balsa para %s está pronta!"
+msgstr "The ferry to %s is ready!"
+
+msgid "A Pedra-Portal de %s acendeu: o portal da vila leva até lá."
+msgstr "The Portal Stone of %s lit up: the village portal leads there."
+
+msgid "Inteira"
+msgstr "Whole"
+
+msgid "Quebrada"
+msgstr "Broken"
+
+msgid "Carapacinho"
+msgstr "Little Carapaçu"
+
+msgid "Uma tartaruguinha de rocha com gelo nas costas."
+msgstr "A little rock turtle with ice on its back."
+
+msgid "Tecelãozinho"
+msgstr "Little Weaver"
+
+msgid "Puxa fiapos de cinza por onde passa."
+msgstr "It trails wisps of ash wherever it goes."
+
+msgid "Lodinha"
+msgstr "Little Mudling"
+
+msgid "Uma gotinha de lama que pula atrás de você."
+msgstr "A little drop of mud that hops after you."
+
+msgid "Ecozinho"
+msgstr "Little Echo"
+
+msgid "Um gigantinho de pedra do cânion, com veios de brasa nas costas."
+msgstr "A tiny stone giant from the canyon, with ember veins on its back."
+
+msgid "Badalinho"
+msgstr "Little Toll"
+
+msgid "Toca um sininho desafinado quando você corre."
+msgstr "Rings an out-of-tune little bell when you run."
+
+msgid "Silencinho"
+msgstr "Little Silence"
+
+msgid "Um dragãozinho de sombra. Quase ninguém tem."
+msgstr "A tiny shadow dragon. Almost no one has one."
+
+msgid "Sorte rara! %s deixou um mascote: %s!\n%s Ele vai com você em todas as temporadas."
+msgstr "Rare luck! %s left a pet: %s!\n%s It goes with you in every season."
+
+msgid "VITÓRIA!"
+msgstr "VICTORY!"
+
+msgid "O SINO SE APAGOU"
+msgstr "THE BELL WENT OUT"
+
+msgid "Noite %d"
+msgstr "Night %d"
+
+msgid "%d colosso%s derrubado%s"
+msgstr "{1} colossi brought down"
+
+msgid "Modo Sem Fim"
+msgstr "Endless Mode"
+
+msgid "%d jogadores"
+msgstr "%d players"
+
+msgid "Nada novo desta vez. A próxima temporada é sua!"
+msgstr "Nothing new this time. The next season is yours!"
+
+msgid "Abates"
+msgstr "Kills"
+
+msgid "Diário completo"
+msgstr "Full journal"
+
+msgid "Jogar de novo"
+msgstr "Play again"
+
+msgid "Coleta (%d materiais)"
+msgstr "Gathering (%d materials)"
+
+msgid "Construções (%d)"
+msgstr "Buildings (%d)"
+
+msgid "Aliados levantados (%d)"
+msgstr "Allies revived (%d)"
+
+msgid "Fim da temporada (noites, colossos%s)"
+msgstr "End of the season (nights, colossi%s)"
+
+msgid " e vitória"
+msgstr " and victory"
+
+msgid "Caça, colossos, pedidos, Fenda e o resto"
+msgstr "Hunting, colossi, requests, Rift and the rest"
+
+msgid "Nenhum XP nesta temporada"
+msgstr "No XP this season"
+
+msgid "Conquista e título: %s"
+msgstr "Achievement and title: %s"
+
+msgid "Conquista: %s (título \"%s\")"
+msgstr "Achievement: %s (title \"%s\")"
+
+msgid "Mascote raro: %s!"
+msgstr "Rare pet: %s!"
+
+msgid "Novo título de renome: %s (na vila: %s)"
+msgstr "New renown title: %s (in the village: %s)"
+
+msgid "+%d Lascas de Sino para a Loja de Vaurel"
+msgstr "+%d Bell Shards for the Vaurel Shop"
+
+msgid "Dificuldade: %s"
+msgstr "Difficulty: %s"
+
+msgid "Na loja: %s"
+msgstr "In the shop: %s"
+
+msgid "+%d ponto%s na árvore do %s (%s na tela principal)"
+msgstr "+%d point%s in the %s tree (%s on the main screen)"
+
+msgid "Próximo: %s (falta%s %d nível%s de renome)"
+msgstr "Next: {1} ({3} renown level{4} left)"
+
+msgid "Tudo liberado. Agora é pelo renome!"
+msgstr "Everything unlocked. Now it's all about renown!"
+
+msgid "Nível %d"
+msgstr "Level %d"
+
+msgid "%d / %d XP"
+msgstr "%d / %d XP"
+
+msgid "nível máximo"
+msgstr "max level"
+
+msgid "+%d níve%s  ·  +%d ponto%s na árvore"
+msgstr "+{1} level(s)  ·  +{3} point{4} in the tree"
+
+msgid "SEU PERSONAGEM"
+msgstr "YOUR CHARACTER"
+
+msgid "DE ONDE VEIO O XP"
+msgstr "WHERE THE XP CAME FROM"
+
+msgid "CONQUISTADO NESTA TEMPORADA"
+msgstr "EARNED THIS SEASON"
+
+msgid "LIBERADO PARA A PRÓXIMA"
+msgstr "UNLOCKED FOR NEXT TIME"
+
+msgid "O GRUPO"
+msgstr "THE GROUP"
+
+msgid "Clique ou aperte qualquer tecla para pular"
+msgstr "Click or press any key to skip"
+
+msgid "Fogueira"
+msgstr "Campfire"
+
+msgid "Descanso"
+msgstr "Rest"
+
+msgid "Aqui!"
+msgstr "Here!"
+
+msgid "Socorro!"
+msgstr "Help!"
+
+msgid "Vamos!"
+msgstr "Let's go!"
+
+msgid "Valeu!"
+msgstr "Thanks!"
+
+msgid "aqui"
+msgstr "here"
+
+msgid "Venham aqui!"
+msgstr "Come here!"
+
+msgid "Perigo!"
+msgstr "Danger!"
+
+msgid "Você"
+msgstr "You"
+
+msgid "Aliado"
+msgstr "Ally"
+
+msgid "Espaço ou Esc: pular"
+msgstr "Space or Esc: skip"
+
+msgid "O Silêncio foi calado."
+msgstr "The Silence has been silenced."
+
+msgid "A névoa recua das chapadas de Vaurel."
+msgstr "The mist recedes from the plateaus of Vaurel."
+
+msgid "O Sino-Brasa toca, e a vila dorme em paz.\nAté a próxima temporada."
+msgstr "The Emberbell rings, and the village sleeps in peace.\nUntil the next season."
+
+msgid "Vaurel. Chapadas sobre um mar de névoa."
+msgstr "Vaurel. Plateaus above a sea of mist."
+
+msgid "No centro da vila, o Sino-Brasa guarda a última chama."
+msgstr "In the center of the village, the Emberbell guards the last flame."
+
+msgid "Toda noite a névoa sobe, e com ela os Enfumados e os colossos."
+msgstr "Every night the mist rises, and with it the Smokeborn and the colossi."
+
+msgid "Colete, construa e defenda o sino.\nAté o Silêncio cair."
+msgstr "Gather, build and defend the bell.\nUntil the Silence falls."
+
+msgid "Vigia"
+msgstr "Guard"
+
+msgid "%s caiu. Levanta em %d s."
+msgstr "%s fell. Gets up in %d s."
+
+msgid "Fio-âncora"
+msgstr "Anchor thread"
+
+msgid "Biomas"
+msgstr "Biomes"
+
+msgid "Vigias da vila"
+msgstr "Village guards"
+
+msgid "Dona Fia Balança"
+msgstr "Old Fia Balança"
+
+msgid "Dona Fia"
+msgstr "Old Fia"
+
+msgid "Quim Roldana"
+msgstr "Quim Roldana"
+
+msgid "Tito Sola"
+msgstr "Tito Sola"
+
+msgid "Bia Erva-Doce"
+msgstr "Bia Erva-Doce"
+
+msgid "Confirmar"
+msgstr "Confirm"
+
+msgid "Sentinela do Sino Velho"
+msgstr "Sentinel of the Old Bell"
+
+msgid "Ponto fraco!"
+msgstr "Weak spot!"
+
+msgid "Corte os fios-âncora na borda antes de atacar o Tecelão!"
+msgstr "Cut the anchor threads at the edge before attacking the Weaver!"
+
+msgid "Toque o sino reforjado (E no Sino-Brasa) para romper o Silêncio!"
+msgstr "Ring the reforged bell (E at the Emberbell) to break the Silence!"
+
+msgid "O fogo secou a Mãe-Lodo: ela não conseguiu se dividir."
+msgstr "The fire dried the Mudmother: she couldn't split."
+
+msgid "%s se enfureceu!"
+msgstr "%s became enraged!"
+
+msgid " Ele juntou uma nova concha de pedra."
+msgstr " It gathered a new stone shell."
+
+msgid " Ela espalha lama mais rápido."
+msgstr " She spreads mud faster."
+
+msgid " Novos fios-âncora prendem o Tecelão. Corte-os de novo!"
+msgstr " New anchor threads bind the Weaver. Cut them again!"
+
+msgid " O sino dele toca mais vezes."
+msgstr " His bell rings more often."
+
+msgid " Os pedregulhos caem mais rápido e o rugido vem mais vezes."
+msgstr " The boulders fall faster and the roar comes more often."
+
+msgid " O Silêncio voltou: toque o sino reforjado mais 2 vezes."
+msgstr " The Silence is back: ring the reforged bell 2 more times."
+
+msgid "A concha do Carapaçu rachou! A carne está exposta."
+msgstr "The Carapaçu's shell cracked! The flesh is exposed."
+
+msgid "A Mãe-Lodo se dividiu! Use fogo (torres, Martelo-Brasa, sino) para secá-la."
+msgstr "The Mudmother split! Use fire (towers, Ember Hammer, bell) to dry her."
+
+msgid "O Eco-de-Pedra puxa o ar para o Rugido-Eco! Golpeie as costas dele para interromper, ou saia do círculo."
+msgstr "The Stone Echo draws breath for the Echo Roar! Strike its back to interrupt it, or get out of the circle."
+
+msgid "A Sentinela ergue o badalo: saia do círculo!"
+msgstr "The Sentinel raises its clapper: get out of the circle!"
+
+msgid "O rugido voltou para dentro do Eco-de-Pedra! Ele está tonto e exposto: dano em dobro."
+msgstr "The roar went back inside the Stone Echo! It is dizzy and exposed: double damage."
+
+msgid "O sino desafinado confundiu você! Afine-o no Sino-Brasa (E)."
+msgstr "The out-of-tune bell confused you! Tune it at the Emberbell (E)."
+
+msgid "Você afinou o sino do Arauto! Ele fica vulnerável por alguns segundos."
+msgstr "You tuned the Herald's bell! It is vulnerable for a few seconds."
+
+msgid "O Silêncio se rompeu! Agora ele pode ser ferido."
+msgstr "The Silence has broken! Now it can be hurt."
+
+msgid "O sino ecoa. Faltam %d toques."
+msgstr "The bell echoes. %d rings left."
+
+msgid "  ·  concha %d%%"
+msgstr "  ·  shell %d%%"
+
+msgid "  ·  seca"
+msgstr "  ·  dried"
+
+msgid "  ·  %d fios-âncora"
+msgstr "  ·  %d anchor threads"
+
+msgid "  ·  afinado"
+msgstr "  ·  tuned"
+
+msgid "  ·  carregando o rugido"
+msgstr "  ·  charging the roar"
+
+msgid "  ·  exposto"
+msgstr "  ·  exposed"
+
+msgid "  ·  faltam %d toques do sino"
+msgstr "  ·  %d bell rings left"
+
+msgid "  ·  enfurecido"
+msgstr "  ·  enraged"
+
+msgid "Bênção do Sino"
+msgstr "Bell's Blessing"
+
+msgid "O Sino-Brasa responde à queda do colosso. Escolha uma bênção para o resto da temporada."
+msgstr "The Emberbell answers the colossus's fall. Choose a blessing for the rest of the season."
+
+msgid "\nO grupo vota: vale a mais votada (%d s)."
+msgstr "\nThe group votes: the most voted wins (%d s)."
+
+msgid "Seu voto: %s."
+msgstr "Your vote: %s."
+
+msgid "%s\n\nOfereça um petisco (%s) para domá-lo."
+msgstr "%s\n\nOffer a treat (%s) to tame it."
+
+msgid "\nSeu %s atual volta para a natureza."
+msgstr "\nYour current %s returns to the wild."
+
+msgid " selvagem"
+msgstr " wild"
+
+msgid "Domar (%s)"
+msgstr "Tame (%s)"
+
+msgid "Deixar em paz"
+msgstr "Leave it alone"
+
+msgid "Desmontar"
+msgstr "Dismount"
+
+msgid "Montar (F)"
+msgstr "Mount (F)"
+
+msgid "Soltar na natureza"
+msgstr "Release into the wild"
+
+msgid "Falta material para o petisco."
+msgstr "Not enough material for the treat."
+
+msgid "O %s agora é seu! Aperte F para montar e desmontar."
+msgstr "The %s is now yours! Press F to mount and dismount."
+
+msgid "O %s agora segue você e cura quem cuida dele."
+msgstr "The %s now follows you and heals whoever takes care of it."
+
+msgid "O %s voltou a ser selvagem."
+msgstr "The %s went back to the wild."
+
+msgid "Você não tem montaria. Dome um Brasalisco numa região de fora."
+msgstr "You have no mount. Tame an Embersaur in an outer region."
+
+msgid "Seu %s está longe demais para ouvir o chamado."
+msgstr "Your %s is too far away to hear the call."
+
+msgid "Proteja o Sino-Brasa por 20 noites."
+msgstr "Protect the Emberbell for 20 nights."
+
+msgid "Mascote"
+msgstr "Pet"
+
+msgid "Loja"
+msgstr "Shop"
+
+msgid "Aparência"
+msgstr "Appearance"
+
+msgid "Conquistas"
+msgstr "Achievements"
+
+msgid "Diário"
+msgstr "Journal"
+
+msgid "Renome"
+msgstr "Renown"
+
+msgid "PERSONAGEM"
+msgstr "CHARACTER"
+
+msgid "%s  ·  nível %d%s  ›"
+msgstr "%s  ·  level %d%s  ›"
+
+msgid "  (%d/%d XP)"
+msgstr "  (%d/%d XP)"
+
+msgid "Editar personagem (corpo, cabelo, classe)"
+msgstr "Edit character (body, hair, class)"
+
+msgid "Árvore de habilidades%s"
+msgstr "Skill tree%s"
+
+msgid "  ·  %d ponto%s livre%s"
+msgstr "  ·  {1} free point{2}"
+
+msgid "SALA ABERTA"
+msgstr "ROOM OPEN"
+
+msgid "Começar temporada com a sala"
+msgstr "Start season with the room"
+
+msgid "Fechar a sala"
+msgstr "Close the room"
+
+msgid "JOGAR"
+msgstr "PLAY"
+
+msgid ", noite"
+msgstr ", night"
+
+msgid ", de onde parou"
+msgstr ", where you left off"
+
+msgid "Continuar (dia %d%s, %s)"
+msgstr "Continue (day %d%s, %s)"
+
+msgid "COOP"
+msgstr "COOP"
+
+msgid "Hospedar uma sala"
+msgstr "Host a room"
+
+msgid "Seu nome: %s"
+msgstr "Your name: %s"
+
+msgid "Dificuldade: %s  ›"
+msgstr "Difficulty: %s  ›"
+
+msgid "Ainda não há diário: termine uma temporada."
+msgstr "No journal yet: finish a season."
+
+msgid "Renome: %s"
+msgstr "Renown: %s"
+
+msgid "Renome %d  ·  Lascas de Sino: %d"
+msgstr "Renown %d  ·  Bell Shards: %d"
+
+msgid "Conquistas: %d de %d"
+msgstr "Achievements: %d of %d"
+
+msgid "Mascote: %s"
+msgstr "Pet: %s"
+
+msgid "Modo Sem Fim: recorde %d noites"
+msgstr "Endless Mode: record %d nights"
+
+msgid "Modo Sem Fim: abre depois de vencer"
+msgstr "Endless Mode: unlocks after a victory"
+
+msgid "%s (você)"
+msgstr "%s (you)"
+
+msgid "Convidado"
+msgstr "Guest"
+
+msgid "Sala (%d de 6)\n%s\n\n%s"
+msgstr "Room (%d of 6)\n%s\n\n%s"
+
+msgid "%d ponto%s livre%s"
+msgstr "{1} free point{2}"
+
+msgid "aprendido"
+msgstr "learned"
+
+msgid "livre"
+msgstr "available"
+
+msgid "trancado"
+msgstr "locked"
+
+msgid "%s  ·  aprender %s"
+msgstr "%s  ·  learn %s"
+
+msgid "Clique num nó aceso para aprender. Cada nível dá 1 ponto."
+msgstr "Click a lit node to learn it. Each level gives 1 point."
+
+msgid "Refazer (grátis)"
+msgstr "Reset (free)"
+
+msgid "Refazer: só fora da temporada"
+msgstr "Reset: only outside the season"
+
+msgid "Refazer a árvore"
+msgstr "Reset the tree"
+
+msgid "Aprendido"
+msgstr "Learned"
+
+msgid "Clique para aprender"
+msgstr "Click to learn"
+
+msgid "Falta%s %d ponto%s (suba de nível)"
+msgstr "{2} point{3} missing (level up)"
+
+msgid "Aprenda antes: "
+msgstr "Learn first: "
+
+msgid "Habilidade nova (tecla %s)"
+msgstr "New skill (key %s)"
+
+msgid "Nó final"
+msgstr "Final node"
+
+msgid "%s  ·  %s  ·  %d ponto%s"
+msgstr "%s  ·  %s  ·  %d point%s"
+
+msgid "+%d Lascas de Sino para a Loja de Vaurel."
+msgstr "+%d Bell Shards for the Vaurel Shop."
+
+msgid "não existe"
+msgstr "doesn't exist"
+
+msgid "já é sua"
+msgstr "already yours"
+
+msgid "precisa do título %s"
+msgstr "needs the title %s"
+
+msgid "faltam %d Lascas"
+msgstr "%d Shards missing"
+
+msgid "[ Capas ]"
+msgstr "[ Capes ]"
+
+msgid "Capas  →"
+msgstr "Capes  →"
+
+msgid "[ Pinturas de arma ]"
+msgstr "[ Weapon paints ]"
+
+msgid "Pinturas de arma  →"
+msgstr "Weapon paints  →"
+
+msgid "%s  ·  %d Lascas%s"
+msgstr "%s  ·  %d Shards%s"
+
+msgid "Loja de Vaurel"
+msgstr "Vaurel Shop"
+
+msgid "Lascas de Sino: %d  ·  renome: %s\nSó enfeites: capas e pinturas de arma não dão poder. Cada temporada rende Lascas (5 + 1 por noite + 5 por colosso, +20 na vitória). As peças melhores pedem títulos de renome."
+msgstr "Bell Shards: %d  ·  renown: %s\nCosmetics only: capes and weapon paints give no power. Each season yields Shards (5 + 1 per night + 5 per colossus, +20 for victory). The best pieces require renown titles."
+
+msgid "Comprou: %s!"
+msgstr "Bought: %s!"
+
+msgid "Faça um machado"
+msgstr "Make an axe"
+
+msgid "Você chegou sem nada. Pegue galhos e pedrinhas do chão (E) ou soque árvores e pedras (3 golpes = 1 material). Com 5 madeira e 3 pedra, o Ivo forja o Machado de Madeira."
+msgstr "You arrived with nothing. Pick up twigs and pebbles from the ground (E) or punch trees and rocks (3 hits = 1 material). With 5 wood and 3 stone, Ivo forges the Wooden Axe."
+
+msgid "Ferramentas: com o machado, cada golpe tira material na hora. Ferramentas melhores tiram mais."
+msgstr "Tools: with the axe, each hit yields material right away. Better tools yield more."
+
+msgid "Junte madeira e pedra"
+msgstr "Gather wood and stone"
+
+msgid "Golpeie árvores e pedras (qualquer uma do mapa) até ter 20 madeira e 10 pedra."
+msgstr "Strike trees and rocks (any on the map) until you have 20 wood and 10 stone."
+
+msgid "Melhorar o Sino-Brasa: fale com o Sino (E) para subir de nível e ganhar vida e plantas novas."
+msgstr "Upgrade the Emberbell: talk to the Bell (E) to level it up and gain health and new blueprints."
+
+msgid "Fale com o Sino (E) e suba para o nível 2."
+msgstr "Talk to the Bell (E) and go up to level 2."
+
+msgid "Construções: aperte B para erguer torres e armadilhas perto dos portões."
+msgstr "Buildings: press B to raise towers and traps near the gates."
+
+msgid "Erga uma defesa"
+msgstr "Raise a defense"
+
+msgid "Aperte B e construa uma torre ou armadilha perto de um portão."
+msgstr "Press B and build a tower or trap near a gate."
+
+msgid "A noite: os Enfumados atacam portões e torres. Segure até o amanhecer."
+msgstr "Night: the Smokeborn attack gates and towers. Hold out until dawn."
+
+msgid "Sobreviva à primeira noite"
+msgstr "Survive the first night"
+
+msgid "Quando a névoa subir, defenda os portões até o dia 2."
+msgstr "When the mist rises, defend the gates until day 2."
+
+msgid "Exploração: cada terra tem 3 Pilares de Brasa, 3 peças e um Portal do Guardião. O minimapa mostra as pistas."
+msgstr "Exploration: each land has 3 Ember Pillars, 3 pieces and a Guardian's Portal. The minimap shows the clues."
+
+msgid "Acenda um Pilar de Brasa"
+msgstr "Light an Ember Pillar"
+
+msgid "Explore fora da muralha e acenda um Pilar de Brasa (E)."
+msgstr "Explore outside the wall and light an Ember Pillar (E)."
+
+msgid "Árvore de habilidades: cada nível dá pontos. Aperte K para aprender."
+msgstr "Skill tree: each level gives points. Press K to learn."
+
+msgid "Aperte K e escolha uma habilidade na árvore do seu ofício."
+msgstr "Press K and choose a skill in your calling's tree."
+
+msgid "Colossos: eles sobem dos ninhos e vão direto ao Sino. Vá ao encontro deles antes que cheguem."
+msgstr "Colossi: they rise from the nests and go straight to the Bell. Go meet them before they arrive."
+
+msgid "Derrote o primeiro colosso"
+msgstr "Defeat the first colossus"
+
+msgid "Prepare-se e vença o colosso que sobe na noite dele."
+msgstr "Get ready and defeat the colossus that rises on its night."
+
+msgid "Etapa cumprida: %s  (+%d XP)%s"
+msgstr "Step complete: %s  (+%d XP)%s"
+
+msgid "\nNovo: "
+msgstr "\nNew: "
+
+msgid "Sardela-da-Névoa"
+msgstr "Mist Sardine"
+
+msgid "Enguia-Brasa"
+msgstr "Ember Eel"
+
+msgid "Caldo de Névoa"
+msgstr "Mist Broth"
+
+msgid "recupera 3 de vida por segundo"
+msgstr "recovers 3 health per second"
+
+msgid "Espeto Salgado"
+msgstr "Salted Skewer"
+
+msgid "+20% de dano e recupera 1 de vida por segundo"
+msgstr "+20% damage and recovers 1 health per second"
+
+msgid "Torta de Enguia-Brasa"
+msgstr "Ember Eel Pie"
+
+msgid "+25% de vida máxima, +15% de velocidade e recupera 1,5 de vida por segundo"
+msgstr "+25% max health, +15% speed and recovers 1.5 health per second"
+
+msgid "Peixe no Gelo"
+msgstr "Fish on Ice"
+
+msgid "+15% de dano, +10% de velocidade e recupera 2 de vida por segundo (o gelo vem da nevasca e da Geleira)"
+msgstr "+15% damage, +10% speed and recovers 2 health per second (the ice comes from the blizzard and the Glacier)"
+
+msgid "Ensopado de Viagem"
+msgstr "Travel Stew"
+
+msgid "frio e calor tiram 60% menos vida e recupera 1,5 de vida por segundo"
+msgstr "cold and heat take 60% less health and recovers 1.5 health per second"
+
+msgid "Fogueira da Vila  (E)"
+msgstr "Village Campfire  (E)"
+
+msgid "Ponto de Pesca  (E)"
+msgstr "Fishing Spot  (E)"
+
+msgid "Cedo demais! O peixe fugiu."
+msgstr "Too early! The fish got away."
+
+msgid "Você pescou uma %s!"
+msgstr "You caught a %s!"
+
+msgid "O peixe escapou..."
+msgstr "The fish escaped..."
+
+msgid "Pescando... espere a boia afundar"
+msgstr "Fishing... wait for the float to sink"
+
+msgid "FISGOU! Aperte E!"
+msgstr "HOOKED! Press E!"
+
+msgid "%s (%s): %s por %d s"
+msgstr "%s (%s): %s for %d s"
+
+msgid "Peixe da névoa vira banquete. A refeição vale para todo o grupo, e uma nova substitui a anterior.\nNo estoque: %d Sardela-da-Névoa, %d Enguia-Brasa."
+msgstr "Mist fish becomes a feast. The meal counts for the whole group, and a new one replaces the previous one.\nIn stock: %d Mist Sardine, %d Ember Eel."
+
+msgid "Fogueira da Vila"
+msgstr "Village Campfire"
+
+msgid "Falta ingrediente."
+msgstr "Missing ingredient."
+
+msgid "Banquete na Fogueira: %s!\nTodo o grupo: %s por %d s."
+msgstr "Feast at the Campfire: %s!\nThe whole group: %s for %d s."
+
+msgid "No coop, só o anfitrião usa o menu de teste."
+msgstr "In coop, only the host uses the test menu."
+
+msgid "O menu de teste abre durante a partida."
+msgstr "The test menu opens during the match."
+
+msgid "Dia %d, %s, %d s para acabar. Tempo ×%s. Nada daqui vale para conquistas de verdade: é só para testar."
+msgstr "Day %d, %s, %d s left. Time ×%s. Nothing here counts for real achievements: it's just for testing."
+
+msgid "Pular para o %s"
+msgstr "Skip to the %s"
+
+msgid "dia seguinte"
+msgstr "next day"
+
+msgid "Escolher noite: %d   (−)"
+msgstr "Choose night: %d   (−)"
+
+msgid "Escolher noite: %d   (+)"
+msgstr "Choose night: %d   (+)"
+
+msgid "Ir para a noite %d%s"
+msgstr "Go to night %d%s"
+
+msgid "  ·  colosso: "
+msgstr "  ·  colossus: "
+
+msgid "Chamar um colosso agora  →"
+msgstr "Summon a colossus now  →"
+
+msgid "Derrotar o colosso vivo"
+msgstr "Defeat the living colossus"
+
+msgid "Derrotar o colosso vivo (nenhum agora)"
+msgstr "Defeat the living colossus (none right now)"
+
+msgid "Limpar todos os monstros"
+msgstr "Clear all monsters"
+
+msgid "Ganhar material (+200 de cada, +20 escama e fio)"
+msgstr "Get material (+200 of each, +20 scale and thread)"
+
+msgid "Liberar forja, curtume e relíquias (tudo nível máximo)"
+msgstr "Unlock forge, tannery and relics (everything at max level)"
+
+msgid "Pegar uma arma  →"
+msgstr "Take a weapon  →"
+
+msgid "Imortal: %s"
+msgstr "Immortal: %s"
+
+msgid "Sino indestrutível: %s"
+msgstr "Indestructible bell: %s"
+
+msgid "Habilidades sem recarga: %s"
+msgstr "Skills without cooldown: %s"
+
+msgid "Velocidade do tempo: ×%s"
+msgstr "Time speed: ×%s"
+
+msgid "Teleportar  →"
+msgstr "Teleport  →"
+
+msgid "Evento da vez  →"
+msgstr "Current event  →"
+
+msgid "Revelar o mapa inteiro"
+msgstr "Reveal the whole map"
+
+msgid "+1 nível no ofício atual"
+msgstr "+1 level in the current calling"
+
+msgid "+10 níveis de renome e +500 Lascas na conta"
+msgstr "+10 renown levels and +500 Shards on the account"
+
+msgid "Pulou para a noite %d."
+msgstr "Skipped to night %d."
+
+msgid "Já há um colosso vivo: derrote-o primeiro."
+msgstr "There's already a living colossus: defeat it first."
+
+msgid "Chamar colosso"
+msgstr "Summon colossus"
+
+msgid "Ele sai de um ninho e caminha até o Sino-Brasa, como numa noite de verdade."
+msgstr "It comes out of a nest and walks to the Emberbell, just like on a real night."
+
+msgid "%s emergiu da névoa em %s."
+msgstr "%s emerged from the mist in %s."
+
+msgid "%d monstros derrubados."
+msgstr "%d monsters brought down."
+
+msgid "Estoque cheio."
+msgstr "Stockpile full."
+
+msgid "Forja, curtume e relíquias liberados."
+msgstr "Forge, tannery and relics unlocked."
+
+msgid "Pegar arma"
+msgstr "Take weapon"
+
+msgid "A arma vai direto para a sua mão."
+msgstr "The weapon goes straight to your hand."
+
+msgid "Na mão: %s."
+msgstr "In hand: %s."
+
+msgid "+10 níveis de renome e +500 Lascas."
+msgstr "+10 renown levels and +500 Shards."
+
+msgid "Vila (Sino-Brasa)"
+msgstr "Village (Emberbell)"
+
+msgid "Entrada da Fenda"
+msgstr "Rift Entrance"
+
+msgid "Perto do colosso"
+msgstr "Near the colossus"
+
+msgid "Teleportar"
+msgstr "Teleport"
+
+msgid "Leva só você."
+msgstr "Takes only you."
+
+msgid "Evento da vez"
+msgstr "Current event"
+
+msgid "Só dá para pôr um evento da fase atual (%s)."
+msgstr "You can only set an event from the current phase (%s)."
+
+msgid "Evento: %s."
+msgstr "Event: %s."
+
+msgid "Mapa revelado."
+msgstr "Map revealed."
+
+msgid "Estradas"
+msgstr "Roads"
+
+msgid "Dias Curtos"
+msgstr "Short Days"
+
+msgid "o dia dura 30% menos"
+msgstr "the day lasts 30% less"
+
+msgid "Sem Muros"
+msgstr "No Walls"
+
+msgid "não dá para erguer muros (torres e armadilhas valem)"
+msgstr "you can't raise walls (towers and traps are allowed)"
+
+msgid "Névoa Apressada"
+msgstr "Hasty Mist"
+
+msgid "a névoa sobe o dobro a cada noite"
+msgstr "the mist rises twice as much each night"
+
+msgid "Enfumados Duros"
+msgstr "Tough Smokeborn"
+
+msgid "Enfumados com +40% de vida"
+msgstr "Smokeborn with +40% health"
+
+msgid "Sino Trincado"
+msgstr "Cracked Bell"
+
+msgid "o Sino-Brasa tem metade da vida"
+msgstr "the Emberbell has half its health"
+
+msgid "Colheita Magra"
+msgstr "Lean Harvest"
+
+msgid "cada golpe de coleta rende metade (mínimo 1)"
+msgstr "each gathering hit yields half (minimum 1)"
+
+msgid "Ninguém tentou ainda neste computador. Seja o primeiro!"
+msgstr "No one has tried yet on this computer. Be the first!"
+
+msgid "grupo de %d"
+msgstr "group of %d"
+
+msgid "%d. %d pontos  ·  %s  ·  %d noites, %d colossos  ·  %s  ·  %s"
+msgstr "%d. %d points  ·  %s  ·  %d nights, %d colossi  ·  %s  ·  %s"
+
+msgid "vitória"
+msgstr "victory"
+
+msgid "Placa"
+msgstr "Sign"
+
+msgid "%s está no chão. Conserte a muralha para reerguer."
+msgstr "%s is on the ground. Repair the wall to raise it again."
+
+msgid "%s aberto. E de novo fecha."
+msgstr "%s open. E again closes it."
+
+msgid "%s fechado."
+msgstr "%s closed."
+
+msgid "Um trecho da muralha caiu!"
+msgstr "A section of the wall has fallen!"
+
+msgid "Santuário de Gelo"
+msgstr "Ice Shrine"
+
+msgid "Lume de Gelo-Azul"
+msgstr "Ice Blue Lamp"
+
+msgid "Forja Soterrada"
+msgstr "Buried Forge"
+
+msgid "Fole da Forja"
+msgstr "Forge Bellows"
+
+msgid "Chama"
+msgstr "Flame"
+
+msgid "Relicário  (E)"
+msgstr "Reliquary  (E)"
+
+msgid "E: abrir o relicário de %s"
+msgstr "E: open the reliquary of %s"
+
+msgid "E: acender o %s"
+msgstr "E: light the %s"
+
+msgid "%s despertou! Acenda os 3 lumes em %d s e derrube os guardiões."
+msgstr "%s awoke! Light the 3 lamps in %d s and bring down the guardians."
+
+msgid "O relicário de %s se abriu!"
+msgstr "The reliquary of %s opened!"
+
+msgid "Relicário de %s: +%s."
+msgstr "Reliquary of %s: +%s."
+
+msgid "\nE mais 10 de brasa."
+msgstr "\nAnd 10 more ember."
+
+msgid "Os lumes de %s se apagaram. Tente de novo, mais rápido."
+msgstr "The lamps of %s went out. Try again, faster."
+
+msgid "Tia Odete"
+msgstr "Aunt Odete"
+
+msgid "Bento Cardo"
+msgstr "Bento Cardo"
+
+msgid "Lia Funda"
+msgstr "Lia Funda"
+
+msgid "Zeca Lenha"
+msgstr "Zeca Lenha"
+
+msgid "Rosa Sal"
+msgstr "Rosa Sal"
+
+msgid "Joca"
+msgstr "Joca"
+
+msgid "pausa"
+msgstr "pause"
+
+msgid "Bom dia! A névoa baixou um pouco hoje."
+msgstr "Good morning! The mist went down a little today."
+
+msgid "Cedo assim e o Ivo já bate o malho."
+msgstr "This early and Ivo is already swinging his maul."
+
+msgid "Dormi ouvindo o sino. Dá coragem."
+msgstr "I fell asleep listening to the bell. It gives you courage."
+
+msgid "Vai sair? Volte antes do escuro."
+msgstr "Heading out? Come back before dark."
+
+msgid "Precisamos de mais madeira pra muralha."
+msgstr "We need more wood for the wall."
+
+msgid "Os vigias dizem que vem mais gente da névoa esta noite."
+msgstr "The guards say more of them are coming from the mist tonight."
+
+msgid "Ouvi que a Nena faz couraça boa com couro de Bruto."
+msgstr "I heard Nena makes good cuirasses from Brute leather."
+
+msgid "O pão de hoje saiu queimado. Culpa da brasa."
+msgstr "Today's bread came out burnt. Blame the ember."
+
+msgid "Já viu as Salinas? Brilham até doer os olhos."
+msgstr "Have you seen the Salt Flats? They shine until your eyes hurt."
+
+msgid "O sol já cai. Vou fechar a janela."
+msgstr "The sun is already setting. I'm going to close the window."
+
+msgid "Mais uma noite... segure o portão por nós."
+msgstr "One more night... hold the gate for us."
+
+msgid "Escuta o vento. Eles estão vindo."
+msgstr "Listen to the wind. They're coming."
+
+msgid "Acenda as torres antes da névoa subir."
+msgstr "Light the towers before the mist rises."
+
+msgid "A terra tremeu ontem. É um colosso?"
+msgstr "The ground shook yesterday. Is it a colossus?"
+
+msgid "Dizem que o colosso desta noite é maior que a muralha."
+msgstr "They say tonight's colossus is bigger than the wall."
+
+msgid "Se o portão cair, eu me escondo no poço."
+msgstr "If the gate falls, I'll hide in the well."
+
+msgid "Um portão caiu! Ainda bem que o Ivo sabe brigar."
+msgstr "A gate fell! Good thing Ivo knows how to fight."
+
+msgid "Quem vai consertar aquele portão?"
+msgstr "Who's going to fix that gate?"
+
+msgid "abre uma banca de trocas: madeira, pedra, sal-cristal e brasa, uma coisa pela outra"
+msgstr "opens a trading stall: wood, stone, salt crystal and ember, one thing for another"
+
+msgid "\"Trinta anos pesando sal na Feira Baixa, e a névoa me pega no caminho de casa! Obrigada, meu bem. Traga o que sobra, que eu troco pelo que falta.\""
+msgstr "\"Thirty years weighing salt at the Lower Market, and the mist gets me on my way home! Thank you, dear. Bring what you have left over, and I'll trade it for what you're missing.\""
+
+msgid "regula as torres-brasa: elas dão +20% de dano"
+msgstr "tunes the ember towers: they deal +20% damage"
+
+msgid "\"Eu montava as roldanas das torres do Porto Seco. Deixa comigo: as suas vão cuspir brasa mais quente.\""
+msgstr "\"I used to build the pulleys for the towers of Dry Harbor. Leave it to me: yours will spit hotter ember.\""
+
+msgid "faz botas de couro de Enfumado: +6% de velocidade para todos"
+msgstr "makes Smokeborn leather boots: +6% speed for everyone"
+
+msgid "\"Sola grossa, costura dupla. Com bota minha ninguém escorrega na geleira.\""
+msgstr "\"Thick sole, double stitching. With my boots no one slips on the glacier.\""
+
+msgid "herbanária"
+msgstr "herbalist"
+
+msgid "prepara chás de raiz-de-névoa: +10% de vida máxima para todos"
+msgstr "brews mistroot teas: +10% max health for everyone"
+
+msgid "\"Raiz-de-névoa cresce onde ninguém pisa. Um chá por dia e o corpo aguenta mais.\""
+msgstr "\"Mistroot grows where no one treads. One tea a day and the body holds out longer.\""
+
+msgid "E: resgatar %s"
+msgstr "E: rescue %s"
+
+msgid "Ainda há inimigos por perto! Derrube-os antes de levar %s."
+msgstr "There are still enemies nearby! Bring them down before taking %s."
+
+msgid "%s\n\nNa vila: %s."
+msgstr "%s\n\nIn the village: %s."
+
+msgid "Dar %s  ·  receber %s"
+msgstr "Give %s  ·  receive %s"
+
+msgid "Até mais"
+msgstr "See you"
+
+msgid "Troca feita: %s."
+msgstr "Trade done: %s."
+
+msgid "Gritos de socorro vêm de %s!\n%s está no meio dos Enfumados. Limpe o lugar e aperte E para levar para a vila."
+msgstr "Cries for help come from %s!\n%s is surrounded by Smokeborn. Clear the area and press E to take them to the village."
+
+msgid "A névoa levou %s de volta. Talvez apareça outro dia."
+msgstr "The mist took %s back. Maybe they'll show up another day."
+
+msgid "%s está a salvo e se mudou para a vila!\nAgora %s."
+msgstr "%s is safe and moved to the village!\nNow %s."
+
+msgid "Socorro!  %s  (E)"
+msgstr "Help!  %s  (E)"
+
+msgid "Ofício: Curandeira-de-Sal"
+msgstr "Calling: Salt Healer"
+
+msgid "Cor: Cobre"
+msgstr "Color: Copper"
+
+msgid "Ofício: Bardo"
+msgstr "Calling: Bard"
+
+msgid "Ofício: Andarilho"
+msgstr "Calling: Wayfarer"
+
+msgid "Ofício: Caçador"
+msgstr "Calling: Hunter"
+
+msgid "Modificador: Névoa Densa (+50% Enfumados, +25% de XP)"
+msgstr "Modifier: Thick Mist (+50% Smokeborn, +25% XP)"
+
+msgid "Ofício: Sineiro"
+msgstr "Calling: Bellringer"
+
+msgid "Cor: Cinza de Sino"
+msgstr "Color: Bell Gray"
+
+msgid "Modificador: Sino Frágil (sino com metade da vida, +25% de XP)"
+msgstr "Modifier: Fragile Bell (bell with half health, +25% XP)"
+
+msgid "Cor: Brasa Viva"
+msgstr "Color: Living Ember"
+
+msgid "Cor: Névoa Funda"
+msgstr "Color: Deep Mist"
+
+msgid "Recém-chegado"
+msgstr "Newcomer"
+
+msgid "nenhum ainda"
+msgstr "none yet"
+
+msgid "Carregador de Brasa"
+msgstr "Ember Bearer"
+
+msgid "bandeirolas em volta do sino"
+msgstr "bunting around the bell"
+
+msgid "Guardião da Vila"
+msgstr "Village Guardian"
+
+msgid "lanternas acesas no terreiro"
+msgstr "lanterns lit in the yard"
+
+msgid "Sineiro de Vaurel"
+msgstr "Bellringer of Vaurel"
+
+msgid "estandartes nos portões"
+msgstr "banners on the gates"
+
+msgid "Lenda da Névoa"
+msgstr "Mist Legend"
+
+msgid "uma estátua de brasa na vila"
+msgstr "an ember statue in the village"
+
+msgid "leste"
+msgstr "east"
+
+msgid "sudeste"
+msgstr "southeast"
+
+msgid "sul"
+msgstr "south"
+
+msgid "sudoeste"
+msgstr "southwest"
+
+msgid "oeste"
+msgstr "west"
+
+msgid "noroeste"
+msgstr "northwest"
+
+msgid "norte"
+msgstr "north"
+
+msgid "nordeste"
+msgstr "northeast"
+
+msgid "o ferreiro"
+msgstr "the blacksmith"
+
+msgid "a curtidora"
+msgstr "the tanner"
+
+msgid "trocadora"
+msgstr "trader"
+
+msgid "torreiro"
+msgstr "tower keeper"
+
+msgid "sapateiro"
+msgstr "cobbler"
+
+msgid "madeira"
+msgstr "wood"
+
+msgid "pedra"
+msgstr "stone"
+
+msgid "sal"
+msgstr "salt"
+
+msgid "brasa"
+msgstr "ember"
+
+msgid "gelo"
+msgstr "ice"
+
+msgid "obsidiana"
+msgstr "obsidian"
+
+msgid "enxofre"
+msgstr "sulfur"
+
+msgid "junco"
+msgstr "reed"
+
+msgid "peixe"
+msgstr "fish"
+
+msgid "enguia"
+msgstr "eel"
+
+msgid "cinza-viva"
+msgstr "living ash"
+
+msgid "ATO %d/3"
+msgstr "ACT %d/3"
+
+msgid "Chefe final da noite 20, em três atos. O Véu: só sente dor depois de 4 toques do sino reforjado (E); fuja do círculo da Onda Muda. Os Sinos Mudos: quebre os três sinos negros em volta dele, senão ele quase não sente dor e se refaz. A Última Badalada: enfurece, o véu volta (mais 2 toques) e chama Enfumados. Junte os 4 fragmentos antes da noite 20."
+msgstr "Final boss of night 20, in three acts. The Veil: it only feels pain after 4 rings of the reforged bell (E); flee the circle of the Mute Wave. The Mute Bells: break the three black bells around it, or it barely feels pain and remakes itself. The Last Toll: it becomes enraged, the veil returns (2 more rings) and it calls the Smokeborn. Gather the 4 fragments before night 20."
+
+msgid "Cetro de Brasa Negra"
+msgstr "Blackember Scepter"
+
+msgid "Passiva · Brasa Negra: golpes que acertam deixam o alvo queimando em roxo por 2 s."
+msgstr "Passive · Black Ember: hits that land leave the target burning purple for 2 s."
+
+msgid "Orbe Profano"
+msgstr "Profane Orb"
+
+msgid "um orbe de brasa negra voa 16 m à frente e explode no primeiro inimigo: dano ×2,2 em 4 m."
+msgstr "an orb of black ember flies 16 m ahead and explodes on the first enemy: damage ×2.2 in 4 m."
+
+msgid "Eclipse Profano"
+msgstr "Profane Eclipse"
+
+msgid "um orbe enorme voa à frente e explode: dano ×4,5 em 7 m. Quem morre se desfaz em cinza."
+msgstr "a huge orb flies ahead and explodes: damage ×4.5 in 7 m. Whoever dies crumbles into ash."
+
+msgid "Toque o sino reforjado (E no Sino-Brasa) para romper o véu dele."
+msgstr "Ring the reforged bell (E at the Emberbell) to break its veil."
+
+msgid "Sem os 4 fragmentos o sino não está reforjado: defendam-se como puderem."
+msgstr "Without the 4 fragments the bell is not reforged: defend yourselves as best you can."
+
+msgid "Noite %d · A Noite Final\nO Silêncio subiu da névoa em %s, a %s. A noite só acaba quando ele cair.\n%s"
+msgstr "Night %d · The Final Night\nThe Silence rose from the mist in %s, to the %s. The night only ends when it falls.\n%s"
+
+msgid "Sino Mudo"
+msgstr "Mute Bell"
+
+msgid "Ato 1: o Véu"
+msgstr "Act 1: the Veil"
+
+msgid "Ato 2: os Sinos Mudos"
+msgstr "Act 2: the Mute Bells"
+
+msgid "Ato 3: a Última Badalada"
+msgstr "Act 3: the Last Toll"
+
+msgid "Os Sinos Mudos protegem o Silêncio: quebre os sinos negros em volta dele!"
+msgstr "The Mute Bells protect the Silence: break the black bells around it!"
+
+msgid "%s\nO Silêncio se enfureceu e o véu voltou: toque o sino reforjado mais 2 vezes.\nEle chama os Enfumados para perto."
+msgstr "%s\nThe Silence became enraged and the veil returned: ring the reforged bell 2 more times.\nIt calls the Smokeborn close."
+
+msgid "  ·  %d Sinos Mudos"
+msgstr "  ·  %d Mute Bells"
+
+msgid "O Silêncio puxa o som do mundo: saia do círculo antes da Onda Muda!"
+msgstr "The Silence pulls the sound from the world: get out of the circle before the Mute Wave!"
+
+msgid "%s\nTrês sinos negros calam o Sino-Brasa. Enquanto houver um de pé, o Silêncio quase não sente dor e se refaz.\nQuebre os Sinos Mudos!"
+msgstr "%s\nThree black bells silence the Emberbell. While one stands, the Silence barely feels pain and remakes itself.\nBreak the Mute Bells!"
+
+msgid "Gráficos"
+msgstr "Graphics"
+
+msgid "sem limite"
+msgstr "no limit"
+
+msgid "Gráficos (qualidade %s, FPS, brilho)  →"
+msgstr "Graphics (quality %s, FPS, brightness)  →"
+
+msgid "Gráficos (qualidade %s)"
+msgstr "Graphics (quality %s)"
+
+msgid "Relatório de erros  →"
+msgstr "Error report  →"
+
+msgid "Relatório de erros"
+msgstr "Error report"
+
+msgid "Qualidade gráfica: %s  (%s)"
+msgstr "Graphics quality: %s  (%s)"
+
+msgid "como a arte pede"
+msgstr "as the art intends"
+
+msgid "equilíbrio"
+msgstr "balanced"
+
+msgid "para PCs mais fracos"
+msgstr "for weaker PCs"
+
+msgid "Sincronia vertical (VSync): %s"
+msgstr "Vertical sync (VSync): %s"
+
+msgid "Limite de FPS: %s"
+msgstr "FPS limit: %s"
+
+msgid "Mostrar FPS no canto: %s"
+msgstr "Show FPS in the corner: %s"
+
+msgid "Brilho e sombra de contato: %s"
+msgstr "Glow and contact shadows: %s"
+
+msgid "Alta: como a arte pede. Média: resolução 3D a 85%, sombras e luzes mais curtas, 3/4 das partículas. Baixa: resolução 3D a 67%, sem brilho, sombra de contato nem sombra das fogueiras, metade das partículas.\nSe o jogo engasgar, tente Baixa com limite de 30 ou 60 FPS."
+msgstr "High: as the art intends. Medium: 3D resolution at 85%, shorter shadows and lights, 3/4 of the particles. Low: 3D resolution at 67%, no glow, contact shadows or campfire shadows, half the particles.\nIf the game stutters, try Low with a 30 or 60 FPS limit."
+
+msgid "Quando algo quebra, o jogo salva um relatório com o erro, a máquina e o estado da partida. Se o jogo fechar sozinho, o log da sessão é guardado na próxima abertura.\nF8 salva um relato na hora, com print da tela, para contar um problema.\n\nErros nesta sessão: %d  ·  Arquivos na pasta: %d\nPasta: %s"
+msgstr "When something breaks, the game saves a report with the error, the machine and the match state. If the game closes by itself, the session log is kept the next time it opens.\nF8 saves a report right away, with a screenshot, to describe a problem.\n\nErrors this session: %d  ·  Files in the folder: %d\nFolder: %s"
+
+msgid "Abrir a pasta dos relatórios"
+msgstr "Open the reports folder"
+
+msgid "Salvar um relato agora (F8)"
+msgstr "Save a report now (F8)"
+
+msgid "Um erro foi registrado no relatório (F8 salva um relato com print)."
+msgstr "An error was logged in the report (F8 saves a report with a screenshot)."
+
+msgid "A última sessão fechou sem querer. O log dela foi salvo em Opções > Relatório de erros."
+msgstr "The last session closed unexpectedly. Its log was saved in Options > Error report."
+
+msgid "Relatório salvo em %s"
+msgstr "Report saved to %s"

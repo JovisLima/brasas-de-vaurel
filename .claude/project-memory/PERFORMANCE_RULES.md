@@ -17,6 +17,6 @@ Nunca afirmar que a meta foi atingida sem medição real (`tests/desempenho.tscn
 ## Boas práticas
 - Reaproveitar material/textura em cache (`Efeitos.material`/`tex`), não criar `StandardMaterial3D` por partícula.
 - Aditivo só no núcleo/flash; fumaça em mistura alfa com pouco alfa.
-- Respeitar `Qualidade.atual()`: em "baixa" cortar partículas pela metade e tirar luz/distorção.
+- Respeitar `Qualidade.atual()`: em "baixa" cortar partículas pela metade e tirar luz/distorção. GPUParticles e luzes pontuais já recebem `amount_ratio`, sombra e alcance da Qualidade ao entrar na cena (não sobrescrever `amount_ratio` depois do add_child).
 - Coop: difundir só os parâmetros (tipo, posição, cor), nunca nós.
 - Medir com `tests/desempenho.tscn` (ms/quadro, draw calls) antes/depois em efeitos médios e completos.

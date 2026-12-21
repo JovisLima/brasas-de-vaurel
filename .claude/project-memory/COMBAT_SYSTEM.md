@@ -8,7 +8,7 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 4. Dano em jogador: `player.gd: take_damage(amount, from)`. Estruturas/NPC/sino também têm `take_damage`.
 
 ## Armas e habilidades
-- Tabela: `Game.WEAPONS` (`scripts/game.gd` ~l.146): `dano`, `alcance`, `recarga`, `cor`, `habilidade` (texto da passiva), `especial`/`suprema` (6 lendárias).
+- Tabela: `Game.WEAPONS` (`scripts/game.gd` ~l.146): `dano`, `alcance`, `recarga`, `cor`, `habilidade` (texto da passiva), `especial`/`suprema` (7 lendárias).
 - Execução: `scripts/hab_arma.gd: usar(p, forte)` → efeitos de jogo (`_area_dano`, `aliados`, `fonte`) e `visual(main, [...], difundir)`.
 - Especial = tecla C (recarga); Suprema = Tab (enche com `Game.SUPREMA_GOLPES`).
 - Status em inimigo: `lentidao`, `burn`, `stun`, `mark` (enemy.gd). Combos entre ofícios: `combo_para`, `_aplicar_combo`.
@@ -29,3 +29,10 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 | Habilidade | `hab_arma.usar` → `visual` (novo `tipo`) |
 | Morte do inimigo | `enemy._die` → `Combate.cadaver` (lugar da desintegração) |
 | Coop | sinal `fx_arma` (`comunicacao.gd`) |
+
+## Cetro de Brasa Negra (magia profana) — integração
+- Dados: `HabArma.PROFANO[0|1]` (acúmulo, alcance, vel, raio/dano, escala/raio do visual, desintegração). Lógica em `HabArma._orbe_profano` (anfitrião/solo): acúmulo → orbe anda por `process_frame` → 1º inimigo ou fim → `_area_profana`.
+- Tipos de `HabArma.visual`: `profano_acumulo`, `profano_orbe` (de, ate, vel), `profano_explosao` (apaga o orbe do grupo `orbe_profano` mais perto, shake/hit-stop locais), `profano_morte`, `chama_profana` (passiva).
+- Animação: `player._anim_conjurar` atrasa a "pancada" para o acerto (`corpo.tempo_acerto_pancada()`) cair no fim do acúmulo.
+- Morte por magia: `enemy.morte_profana > 0` no golpe → `_remove` chama `MagiaProfana.desintegrar` (não em colossos). Convidado: `profano_morte` marca meta `morte_profana` no inimigo da foto → `main._aplicar_inimigos` desintegra em vez de `Combate.cadaver`.
+- Modelo emprestado: `Equipamento.MODELO_EMPRESTADO` (modelo de outra arma, tingido).
