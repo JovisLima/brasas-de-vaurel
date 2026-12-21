@@ -1,11 +1,12 @@
 ## Fotos das armas de mão: vitrine com todas lado a lado (fio virado para a esquerda da foto = -X do
 ## punho = frente do golpe), cada arma na mão do jogador e as lanças dos vigias. Semente fixa.
-## godot --path . --rendering-driver opengl3 --resolution 1600x900 res://tests/fotos_armas_tripo.tscn -- <pasta> [vitrine]
+## godot --path . --rendering-driver opengl3 --resolution 1600x900 res://tests/fotos_armas_tripo.tscn -- <pasta> [vitrine] [so=<id>,<id>]
+## so=: na mão, fotografa só essas armas (e pula os vigias).
 extends "res://tests/fotos_terras.gd"
 
 const Equipamento = preload("res://scripts/equipamento.gd")
 const ARMAS := ["machado_madeira", "machado_pedra", "martelo_pedra", "lanca_sal", "racha_nevoa", "lanca_mare",
-	"lamina_sino", "tenaz_carapacu", "malho_lodo", "fuso_cinza", "badalo_arauto", "maca_fonte", "lanca_vigia", "lanca_vigia_brasa"]
+	"lamina_sino", "tenaz_carapacu", "malho_lodo", "fuso_cinza", "badalo_arauto", "maca_fonte", "cetro_brasa_negra", "lanca_vigia", "lanca_vigia_brasa"]
 
 
 func _ready() -> void:
@@ -34,7 +35,7 @@ func _run() -> void:
 	# vitrine: todas de pé numa fileira, vistas de lado
 	var base := Vector3(300, 0, 300)
 	base.y = main.altura(base) + 40.0
-	var chao := Util.mesh(main, Util.box(Vector3(18, 0.2, 4)), Color(0.35, 0.33, 0.32), base + Vector3(6.5, -0.1, 0))
+	var chao := Util.mesh(main, Util.box(Vector3(18, 0.2, 4)), Color(0.35, 0.33, 0.32), base + Vector3(7.0, -0.1, 0))
 	var vitrine: Array = []
 	for i in ARMAS.size():
 		var n := Node3D.new()
@@ -42,7 +43,7 @@ func _run() -> void:
 		main.add_child(n)
 		n.global_position = base + Vector3(i * 1.0, 0.65, 0)
 		Equipamento.arma(n, ARMAS[i])
-	cam(base + Vector3(6.5, 1.6, 9.0), base + Vector3(6.5, 1.0, 0), 50.0)
+	cam(base + Vector3(7.0, 1.6, 9.6), base + Vector3(7.0, 1.0, 0), 50.0)
 	await espera(1.5)
 	await foto("armas_00_vitrine")
 	chao.queue_free()
@@ -53,8 +54,14 @@ func _run() -> void:
 		return
 	# na mão do jogador, parado no ar sobre a vitrine (longe de árvores), visto de frente e de lado
 	p.set_physics_process(false)
-	for i in 12:
+	var so: Array = []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("so="):
+			so = a.substr(3).split(",")
+	for i in ARMAS.size():
 		var id: String = ARMAS[i]
+		if id.begins_with("lanca_vigia") or (not so.is_empty() and not so.has(id)):
+			continue
 		p.weapon_id = id
 		p.apply_loadout()
 		p.global_position = base + Vector3(6.5, 0.0, 0)
@@ -68,14 +75,14 @@ func _run() -> void:
 	p.set_physics_process(true)
 	# vigias: recruta e Guarda do Sino
 	var vs := get_tree().get_nodes_in_group("vigias")
-	if not vs.is_empty():
+	if not vs.is_empty() and so.is_empty():
 		var v = vs[0]
 		for nivel in [1, 3]:
 			main.set_vigias(nivel)
 			await espera(0.6)
 			_de_frente(v.visual, v.global_position)
 			await espera(0.15)
-			await foto("armas_%d_vigia_nivel_%d" % [13 if nivel == 1 else 14, nivel])
+			await foto("armas_%d_vigia_nivel_%d" % [14 if nivel == 1 else 15, nivel])
 	get_tree().quit()
 
 
