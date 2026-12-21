@@ -230,8 +230,8 @@ class Coluna extends Control:
 		if emblema != null:
 			draw_texture_rect(emblema, Rect2(Vector2(10, 6), Vector2(36, 36)), false)
 			x = 52.0
-		draw_string(fonte, Vector2(x, 31), titulo, HORIZONTAL_ALIGNMENT_LEFT, size.x - x - 60, 19, cor.lightened(0.15))
-		draw_string(fonte, Vector2(size.x - 66, 31), contagem, HORIZONTAL_ALIGNMENT_RIGHT, 52, 15, Tema.TEXTO_SUAVE)
+		draw_string(fonte, Vector2(x, 31), tr(titulo), HORIZONTAL_ALIGNMENT_LEFT, size.x - x - 60, 19, cor.lightened(0.15))
+		draw_string(fonte, Vector2(size.x - 66, 31), tr(contagem), HORIZONTAL_ALIGNMENT_RIGHT, 52, 15, Tema.TEXTO_SUAVE)
 		# ligações
 		for l in linhas:
 			var a: Vector2 = l[0]

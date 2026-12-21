@@ -1,6 +1,8 @@
 ## Autoload "Game": controles, estoque da vila e tabelas de dados (ofícios, receitas, melhorias).
 extends Node
 
+const IdiomaScript = preload("res://scripts/idioma.gd")
+
 signal stock_changed
 
 const START_STOCK := {"madeira": 0, "pedra": 0, "sal": 0, "brasa": 0, "peixe": 0, "enguia": 0, "escama": 0, "fio": 0, "cinza": 0, "gelo": 0, "enxofre": 0}
@@ -480,7 +482,7 @@ var fragments := 0
 var unlocks := {}
 ## Opções do jogador, salvas em disco.
 var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "numeros": true, "tudo_liberado": false, "placas_sempre": false, "visual": true, "pos": true, "ultimo_ip": "127.0.0.1",
-	"texto": 100, "teclas": {}, "brilho": 100, "brilho_noite": 100}
+	"texto": 100, "teclas": {}, "brilho": 100, "brilho_noite": 100, "idioma": "pt"}
 ## Brilho da tela inteira e brilho só da noite (e da Fenda), em %, nas Opções.
 const BRILHOS_TELA := [80, 90, 100, 110, 120, 130]
 const BRILHOS_NOITE := [50, 75, 100, 125, 150, 200]
@@ -675,6 +677,13 @@ func apply_settings() -> void:
 		settings["texto"] = 100
 	if is_inside_tree():
 		get_tree().root.content_scale_factor = tam / 100.0
+	# idioma: português é o padrão; o inglês liga a tradução da Godot (scripts/idioma.gd)
+	var idioma := String(settings.get("idioma", "pt"))
+	if not idioma in IdiomaScript.CODIGOS:
+		idioma = "pt"
+		settings["idioma"] = "pt"
+	if idioma != IdiomaScript.atual():
+		IdiomaScript.aplicar(idioma)
 	if DisplayServer.get_name() != "headless":
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if bool(settings["tela_cheia"]) else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != mode:

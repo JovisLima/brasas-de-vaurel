@@ -4163,7 +4163,9 @@ func _to_title() -> void:
 
 func _open_options(back: Callable) -> void:
 	var s: Dictionary = Game.settings
+	var idioma := String(s.get("idioma", "pt"))
 	var options: Array = [
+		_opt("Idioma / Language: %s" % Game.IdiomaScript.NOMES.get(idioma, idioma), true, _change_setting.bind("idioma", back)),
 		_opt("Volume: %d%%" % int(s["volume"]), true, _change_setting.bind("volume", back)),
 		_opt("Música: %d%%" % int(s.get("musica", 80)), true, _change_setting.bind("musica", back)),
 		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
@@ -4231,6 +4233,9 @@ func _change_setting(key: String, back: Callable) -> void:
 			s[key] = not bool(s.get(key, true))
 		"qualidade":
 			Qualidade.proxima()
+		"idioma":
+			var cods: Array = Game.IdiomaScript.CODIGOS
+			s[key] = cods[(cods.find(String(s.get(key, "pt"))) + 1) % cods.size()]
 		_:
 			s[key] = not bool(s.get(key, false))
 	Game.apply_settings()
@@ -4242,7 +4247,7 @@ func _change_setting(key: String, back: Callable) -> void:
 	Fx.play("bau")
 	_open_options(back)
 	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "cenas", "placas_sempre", "visual", "pos", "qualidade", "brilho", "brilho_noite", "tudo_liberado", "texto"].find(key)
+	var idx := ["idioma", "volume", "musica", "tela_cheia", "tremor", "numeros", "cenas", "placas_sempre", "visual", "pos", "qualidade", "brilho", "brilho_noite", "tudo_liberado", "texto"].find(key)
 	var btn: Button = menu.list.get_child(idx)
 	btn.call_deferred("grab_focus")
 
