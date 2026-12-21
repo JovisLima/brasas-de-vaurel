@@ -1,0 +1,21 @@
+# ASSET_INDEX (resumo — não refazer inventário completo)
+_Base: main @ dff8108 (2026-12-20). Para conferir algo novo: `git diff --stat <base>.. -- assets/`._
+
+## Texturas de VFX — `assets/efeitos/fx_<nome>.png`
+Geradas pelo usuário numa IA de imagem, limpas (alfa pelo brilho). Tamanho em px (quadradas):
+- 1024: `anel_choque`, `casco`, `circulo_cura`, `onda_sino`, `ondinhas`, `rachadura`, `rastro`; folhas 4×4: `chama_4x4`, `explosao_brasa_4x4`, `fumaca_4x4`, `impacto_4x4`, `jorro_agua_4x4`, `respingo_lodo_4x4`.
+- 512: `corte_arco`, `feixe_luz`, `onda_sal`.
+- 256: `bolha`, `brasa`, `brilho`, `cristal_sal`, `estrela`, `faisca`, `fio`, `floco_gelo`, `fumaca`, `gota`, `lodo`, `marca_pinca`, `tontura`.
+- Originais e prompts (fora do repo, pasta do projeto): `arte-efeitos/originais/`, `arte-efeitos/prompts-efeitos.md`.
+- **Faltam** para magia sombria: máscara de erosão/ruído, textura de distorção, flipbook de energia escura. Tons roxo/negro podem tingir `brilho`, `faisca`, `fumaca_4x4`, `impacto_4x4`, `anel_choque`, `rachadura`.
+
+## Modelos — `assets/modelos/`
+- `personagens/` (Kenney + `animacoes/` + `peles/`), `monstros/` (Quaternius), `castelo/`, `natureza/`, `sobrevivencia/` (Kenney), `tripo/` (~376 arquivos: `ini_*` inimigos, `col_*` colossos, `vil_*` vila, `pele/` armaduras assadas, armas, etc.).
+- Personagem do jogador: `.glb` do Meshy com clipes (ver COMBAT_SYSTEM.md).
+- Nenhuma malha de VFX (anéis, cones, esferas estilizadas) ainda — Godot gera `QuadMesh`/`SphereMesh`/`ArrayMesh` por código (`Combate._arco`).
+
+## Shaders e materiais
+Ver lista em VFX_ARCHITECTURE.md. Materiais são criados por código (`Efeitos.material`); não há `.tres` de VFX. `assets/arte/arte_fosca.tres` = ajustes do estilo fosco.
+
+## Áudio de combate
+`assets/sons/` + `Fx.ARQUIVOS`/`Fx.CAMADAS` em `scripts/fx.gd` ("golpe", "acerto", "habilidade", "sino", "estrondo"...).
