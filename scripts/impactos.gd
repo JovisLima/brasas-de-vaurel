@@ -125,7 +125,7 @@ func _pegar_cristais(delta: float) -> void:
 func efeito(tipo: String, pos: Vector3, args: Array) -> void:
 	efeito_local(tipo, pos, args)
 	if Rede.host():
-		Rede.efeito.rpc(tipo, pos, args)
+		Rede.a_todos(&"efeito", [tipo, pos, args])
 
 
 var _nos_cristal := {}

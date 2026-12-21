@@ -65,7 +65,7 @@ func fechar(venceu: bool, noites: int, colossos: int) -> void:
 	var pacote := {"venceu": venceu, "noites": noites, "colossos": colossos, "dia": main.day, "jogadores": jog,
 		"dificuldade": String(main.dificuldade), "sem_fim": bool(main.sem_fim), "bonus_fim": int(main.progressao.bonus_fim) if main.progressao != null else 0}
 	if Rede.host():
-		Rede.sinal.rpc("diario", 1, [pacote])
+		Rede.a_todos(&"sinal", ["diario", 1, [pacote]])
 	receber(pacote)
 
 

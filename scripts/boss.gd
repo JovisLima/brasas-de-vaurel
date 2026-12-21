@@ -519,7 +519,7 @@ func _enfurecer() -> void:
 	main.hud.toast(texto)
 	main.hud.desvio = desvio
 	if Rede.host():
-		Rede.aviso.rpc(texto, false, 0.0)
+		Rede.a_todos(&"aviso", [texto, false, 0.0])
 
 
 func _warn(text: String) -> void:
@@ -727,7 +727,7 @@ func _avisar_todos(texto: String) -> void:
 	main.hud.toast(texto)
 	main.hud.desvio = desvio
 	if Rede.host():
-		Rede.aviso.rpc(texto, false, 0.0)
+		Rede.a_todos(&"aviso", [texto, false, 0.0])
 
 
 ## Arauto: o sino desafinado inverte os controles de quem está perto.
@@ -867,7 +867,7 @@ func _efeito_ato() -> void:
 func _anunciar(texto: String) -> void:
 	main.hud.show_message(texto, 6.0)
 	if Rede.host():
-		Rede.aviso.rpc(texto, true, 6.0)
+		Rede.a_todos(&"aviso", [texto, true, 6.0])
 
 
 func _soltar_sinos_mudos() -> void:
