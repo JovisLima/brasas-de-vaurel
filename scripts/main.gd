@@ -657,6 +657,8 @@ func _ready() -> void:
 	teste_dev.main = self
 	add_child(teste_dev)
 	Qualidade.aplicar(self)
+	Game.diagnostico.estado_do_jogo = _estado_para_relatorio
+	Game.diagnostico.avisar = _aviso_do_relatorio
 	if Rede.cliente():
 		_entrar_como_convidado()
 	elif Rede.host():
@@ -4105,6 +4107,7 @@ func _open_pause() -> void:
 		_opt("Continuar", true, Callable()),
 		_opt("Bestiário (%d/%d)  ·  L" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_pause)),
 		_opt("Opções", true, _open_options.bind(_open_pause)),
+		_opt("Gráficos (qualidade %s)" % Qualidade.nome(), true, _open_graficos.bind(_open_pause)),
 	]
 	if not Rede.cliente():
 		options.append(_opt("Reiniciar a partida", true, _restart))
@@ -4123,6 +4126,25 @@ func _open_pause() -> void:
 	menu.open("Pausa", texto, options)
 
 
+## Uma linha com o estado da partida para o relatório de erros (scripts/diagnostico.gd).
+func _estado_para_relatorio() -> String:
+	if not is_inside_tree():
+		return "(saindo do jogo)"
+	var papel := "solo" if Rede.solo() else ("anfitrião" if Rede.host() else "convidado")
+	var t := "Tela: %s · dia %d · %s · %s" % [state, day, "noite" if is_night else "dia", papel]
+	if not Rede.solo():
+		t += " (%d jogadores)" % (Rede.convidados().size() + 1)
+	if player != null and is_instance_valid(player) and player.is_inside_tree():
+		var p: Vector3 = player.global_position
+		t += "\nJogador em (%.0f, %.0f, %.0f), vida %.0f/%.0f" % [p.x, p.y, p.z, float(player.health), float(player.max_health)]
+	return t
+
+
+func _aviso_do_relatorio(t: String) -> void:
+	if hud != null and is_instance_valid(hud):
+		hud.toast(t)
+
+
 func _to_title() -> void:
 	if not Rede.solo():
 		Rede.sair()
@@ -4131,27 +4153,71 @@ func _to_title() -> void:
 	get_tree().reload_current_scene()
 
 
+## Ordem dos botões em cada tela de opções (para devolver o foco ao botão que acabou de ser usado).
+const OPCOES_GERAIS := ["volume", "musica", "graficos", "tremor", "numeros", "cenas", "placas_sempre", "texto", "tudo_liberado"]
+const OPCOES_GRAFICOS := ["qualidade", "tela_cheia", "vsync", "fps_max", "mostrar_fps", "visual", "pos", "brilho", "brilho_noite"]
+
+
 func _open_options(back: Callable) -> void:
 	var s: Dictionary = Game.settings
 	var options: Array = [
 		_opt("Volume: %d%%" % int(s["volume"]), true, _change_setting.bind("volume", back)),
 		_opt("Música: %d%%" % int(s.get("musica", 80)), true, _change_setting.bind("musica", back)),
-		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
+		_opt("Gráficos (qualidade %s, FPS, brilho)  →" % Qualidade.nome(), true, _open_graficos.bind(back)),
 		_opt("Tremor de câmera: %s" % ("sim" if s["tremor"] else "não"), true, _change_setting.bind("tremor", back)),
 		_opt("Números de dano: %s" % ("sim" if s.get("numeros", true) else "não"), true, _change_setting.bind("numeros", back)),
 		_opt("Cenas de abertura e final: %s" % ("sim" if s.get("cenas", true) else "não"), true, _change_setting.bind("cenas", back)),
 		_opt("Nomes no mundo: %s" % ("sempre" if s.get("placas_sempre", false) else "só por perto"), true, _change_setting.bind("placas_sempre", back)),
-		_opt("Visual estilizado (vale ao reiniciar o jogo): %s" % ("sim" if s.get("visual", true) else "não"), true, _change_setting.bind("visual", back)),
-		_opt("Brilho e sombra de contato (na hora): %s" % ("sim" if s.get("pos", true) else "não"), true, _change_setting.bind("pos", back)),
-		_opt("Qualidade gráfica: %s" % Qualidade.nome(), true, _change_setting.bind("qualidade", back)),
-		_opt("Brilho da tela: %d%%" % int(s.get("brilho", 100)), true, _change_setting.bind("brilho", back)),
-		_opt("Brilho da noite: %d%%%s" % [int(s.get("brilho_noite", 100)), "  (noite mais clara)" if int(s.get("brilho_noite", 100)) > 100 else ("  (noite mais escura)" if int(s.get("brilho_noite", 100)) < 100 else "")], true, _change_setting.bind("brilho_noite", back)),
-		_opt("Modo de teste (tudo liberado, menu F1): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Tamanho do texto e da interface: %d%%" % int(s.get("texto", 100)), true, _change_setting.bind("texto", back)),
+		_opt("Modo de teste (tudo liberado, menu F1): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
 		_opt("Controles e teclas  →", true, _open_controles.bind(back)),
+		_opt("Relatório de erros  →", true, _open_relatorio.bind(back)),
 		_opt("Voltar", true, back),
 	]
 	menu.open("Opções", "Enter (ou A no controle) muda a opção selecionada.", options, false)
+
+
+## Opções de gráficos. A qualidade troca de uma vez resolução 3D, sombras, luzes, partículas e antisserrilhado
+## (scripts/qualidade.gd); o resto ajusta por cima.
+func _open_graficos(back: Callable) -> void:
+	var s: Dictionary = Game.settings
+	var fps := int(s.get("fps_max", 0))
+	var bn := int(s.get("brilho_noite", 100))
+	var desc_q: String = {"alta": "como a arte pede", "media": "equilíbrio", "baixa": "para PCs mais fracos"}[Qualidade.atual()]
+	var options: Array = [
+		_opt("Qualidade gráfica: %s  (%s)" % [Qualidade.nome(), desc_q], true, _change_setting.bind("qualidade", back)),
+		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
+		_opt("Sincronia vertical (VSync): %s" % ("sim" if s.get("vsync", true) else "não"), true, _change_setting.bind("vsync", back)),
+		_opt("Limite de FPS: %s" % ("sem limite" if fps <= 0 else str(fps)), true, _change_setting.bind("fps_max", back)),
+		_opt("Mostrar FPS no canto: %s" % ("sim" if s.get("mostrar_fps", false) else "não"), true, _change_setting.bind("mostrar_fps", back)),
+		_opt("Visual estilizado (vale ao reiniciar o jogo): %s" % ("sim" if s.get("visual", true) else "não"), true, _change_setting.bind("visual", back)),
+		_opt("Brilho e sombra de contato: %s" % ("sim" if s.get("pos", true) else "não"), true, _change_setting.bind("pos", back)),
+		_opt("Brilho da tela: %d%%" % int(s.get("brilho", 100)), true, _change_setting.bind("brilho", back)),
+		_opt("Brilho da noite: %d%%%s" % [bn, "  (noite mais clara)" if bn > 100 else ("  (noite mais escura)" if bn < 100 else "")], true, _change_setting.bind("brilho_noite", back)),
+		_opt("Voltar", true, _open_options.bind(back)),
+	]
+	var texto := "Alta: como a arte pede. Média: resolução 3D a 85%, sombras e luzes mais curtas, 3/4 das partículas. Baixa: resolução 3D a 67%, sem brilho, sombra de contato nem sombra das fogueiras, metade das partículas.\nSe o jogo engasgar, tente Baixa com limite de 30 ou 60 FPS."
+	menu.open("Gráficos", texto, options, false)
+
+
+## Relatório de erros: quantos erros a sessão teve, onde ficam os arquivos e o F8.
+func _open_relatorio(back: Callable) -> void:
+	var dg: Node = Game.diagnostico
+	var n: int = dg.erros_na_sessao()
+	var texto := "Quando algo quebra, o jogo salva um relatório com o erro, a máquina e o estado da partida. Se o jogo fechar sozinho, o log da sessão é guardado na próxima abertura.\nF8 salva um relato na hora, com print da tela, para contar um problema.\n\nErros nesta sessão: %d  ·  Arquivos na pasta: %d\nPasta: %s" % [n, dg.arquivos().size(), dg.pasta_no_disco()]
+	var options: Array = [
+		_opt("Abrir a pasta dos relatórios", true, func():
+			dg.abrir_pasta()
+			_open_relatorio(back)),
+		_opt("Salvar um relato agora (F8)", true, func():
+			menu.close()
+			# espera o menu sumir para o print mostrar o jogo
+			await get_tree().process_frame
+			await get_tree().process_frame
+			dg.salvar_agora()),
+		_opt("Voltar", true, _open_options.bind(back)),
+	]
+	menu.open("Relatório de erros", texto, options, false)
 
 
 ## Lista das ações com a tecla de cada uma; escolher uma espera a tecla nova.
@@ -4197,7 +4263,10 @@ func _change_setting(key: String, back: Callable) -> void:
 		"brilho", "brilho_noite":
 			var nivs: Array = Game.BRILHOS_TELA if key == "brilho" else Game.BRILHOS_NOITE
 			s[key] = nivs[(nivs.find(int(s.get(key, 100))) + 1) % nivs.size()]
-		"numeros", "cenas":
+		"fps_max":
+			var lims: Array = Game.LIMITES_FPS
+			s[key] = lims[(lims.find(int(s.get(key, 0))) + 1) % lims.size()]
+		"numeros", "cenas", "vsync":
 			s[key] = not bool(s.get(key, true))
 		"qualidade":
 			Qualidade.proxima()
@@ -4209,12 +4278,19 @@ func _change_setting(key: String, back: Callable) -> void:
 		_aplicar_pos()
 	if key == "pos" or key == "qualidade":
 		Qualidade.aplicar(self)
+	if key == "mostrar_fps":
+		Game.diagnostico.mostrar_fps(bool(s[key]))
 	Fx.play("bau")
-	_open_options(back)
-	# mantém o foco no botão que acabou de ser usado
-	var idx := ["volume", "musica", "tela_cheia", "tremor", "numeros", "cenas", "placas_sempre", "visual", "pos", "qualidade", "brilho", "brilho_noite", "tudo_liberado", "texto"].find(key)
-	var btn: Button = menu.list.get_child(idx)
-	btn.call_deferred("grab_focus")
+	# reabre a mesma tela e devolve o foco ao botão que acabou de ser usado
+	var idx := OPCOES_GRAFICOS.find(key)
+	if idx >= 0:
+		_open_graficos(back)
+	else:
+		_open_options(back)
+		idx = OPCOES_GERAIS.find(key)
+	if idx >= 0 and idx < menu.list.get_child_count():
+		var btn: Button = menu.list.get_child(idx)
+		btn.call_deferred("grab_focus")
 
 
 # ---------------------------------------------------------------- salvamento e renome
