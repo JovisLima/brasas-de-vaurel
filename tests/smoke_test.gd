@@ -2834,8 +2834,10 @@ func _testes_vila_defesa(p) -> void:
 		dentro._remove()
 	# retorno de emergência (o lugar de teste pode cair numa encosta ou rocha que empurra o personagem e
 	# cancela o retorno, como no jogo: tenta um segundo lugar)
-	# (guardas de acampamento por perto podem morder e cancelar, como no jogo: o teste é do retorno, não
-	# da luta, então tira os monstros num raio de 35 m antes)
+	# (guardas de acampamento por perto, a névoa que sobe ou o clima podem tirar vida e cancelar, como no
+	# jogo: o teste é do retorno, não do dano, então tira os monstros num raio de 35 m e liga o imortal)
+	var imortal_antes: bool = main.teste_dev.imortal
+	main.teste_dev.imortal = true
 	for lugar in [Vector3(120, 0, 60), Vector3(-90, 0, -110)]:
 		for e_r in get_tree().get_nodes_in_group("enemies"):
 			if Util_dist(e_r.global_position, lugar) < 35.0:
@@ -2855,6 +2857,7 @@ func _testes_vila_defesa(p) -> void:
 		if Util_dist(p.global_position, Vector3.ZERO) < main.MURO_RAIO:
 			break
 		print("  (retorno interrompido em ", lugar, ": ", p.global_position, ", vida ", p.health, "/", p.max_health, ", tentando outro lugar)")
+	main.teste_dev.imortal = imortal_antes
 	check(Util_dist(p.global_position, Vector3.ZERO) < main.MURO_RAIO and p.retorno_cd > 100.0, "retorno leva para a vila e entra em recarga")
 	p.pedir_retorno()
 	check(p.retorno_left <= 0.0, "retorno em recarga não começa de novo")
