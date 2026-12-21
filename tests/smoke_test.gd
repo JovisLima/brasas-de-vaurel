@@ -2851,6 +2851,8 @@ func _testes_vila_defesa(p) -> void:
 	var mad_pr: int = Game.total("madeira")
 	pr.oferecer("madeira", 50)
 	check(Game.total("madeira") == mad_pr - 50 and pr.pontos == 50, "oferecer 50 madeira enche 50 pontos da pira")
+	var bencaos_guardadas: Array = main.bencaos.duplicate()
+	main.bencaos = ["vigor", "lamina_benta"]
 	var bencaos_pr: Array = main.bencaos.duplicate()
 	while pr.ativas.is_empty() and Game.total("madeira") >= 50:
 		pr.oferecer("madeira", 50)
@@ -2861,8 +2863,10 @@ func _testes_vila_defesa(p) -> void:
 	pr.amanhecer()
 	check(main.tem_bencao(id_pr), "a bênção da pira passa do primeiro amanhecer")
 	pr.amanhecer()
-	check(not main.tem_bencao(id_pr) or bencaos_pr.has(id_pr), "a bênção da pira se apaga no segundo amanhecer")
+	check(id_pr != "" and not main.tem_bencao(id_pr), "a bênção da pira se apaga no segundo amanhecer")
 	pr.pontos = 0
+	main.bencaos = bencaos_guardadas
+	main._aplicar_bencaos()
 	# Caravana: bicho do mapa por perto não assusta Tobias
 	check(main.caravana.ESPERA_MAX > 0.0, "Tobias tem tempo máximo de espera com medo")
 	# retorno de emergência (o lugar de teste pode cair numa encosta ou rocha que empurra o personagem e
