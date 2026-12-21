@@ -12,6 +12,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Combate = preload("res://scripts/combate.gd")
 const EnfumadoVisual = preload("res://scripts/enfumado_visual.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
+const MagiaProfana = preload("res://scripts/magia_profana.gd")
 
 const GRAVITY := 22.0
 const LEASH := 16.0
@@ -119,6 +120,8 @@ var attack_cd := 0.0
 var windup_left := 0.0
 ## De onde veio o último golpe (o corpo tomba para o outro lado).
 var ultimo_golpe_de := Vector3.ZERO
+## > 0 enquanto leva o golpe da magia profana (hab_arma.gd): se morrer nele, se desintegra nesse tempo (s) em vez de tombar.
+var morte_profana := 0.0
 var retarget_cd := 0.0
 var target: Node3D
 var knockback := Vector3.ZERO
@@ -1033,5 +1036,8 @@ func _remove() -> void:
 	remove_from_group("hittable")
 	died.emit(self)
 	if health <= 0.0 and kind != "boneco":
-		Combate.cadaver(visual, ultimo_golpe_de, is_colossus)
+		if morte_profana > 0.0 and not is_colossus:
+			MagiaProfana.desintegrar(visual, morte_profana)
+		else:
+			Combate.cadaver(visual, ultimo_golpe_de, is_colossus)
 	queue_free()
