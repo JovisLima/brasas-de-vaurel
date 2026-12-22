@@ -283,10 +283,13 @@ static func _shader(duplo: bool) -> Shader:
 static func material_enfeite(m: StandardMaterial3D, caminho: String) -> Material:
 	if m == null:
 		return null
+	# muitos arquivos do Tripo trazem a emissão ligada e preta: não acende nada e deixava metade das árvores
+	# e pedras fora do shader fosco (sem vento, sem copa macia e sem a janela em volta do jogador)
+	var acende := m.emission_enabled and (m.emission_texture != null or m.emission.get_luminance() > 0.001)
 	if m.transparency in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS] \
-			or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or m.emission_enabled:
+			or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or acende:
 		foscar(m)
-		# muitas árvores e pedras do Tripo vêm com emissão e ficam neste material: a neve vai no passe extra
+		# as que acendem de verdade ficam neste material: a neve vai no passe extra
 		if m.transparency not in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS] \
 				and m.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED and m.next_pass == null:
 			_guardar_neve(m)
@@ -357,6 +360,10 @@ static func vegetacao(m: Material, caminho: String, caixa: AABB) -> void:
 	s.set_shader_parameter("pe_y", caixa.position.y)
 	s.set_shader_parameter("topo", caixa.end.y)
 	s.set_shader_parameter("copa_de", caixa.position.y + alt * float(p[0]))
+	# copa arredondada para a luz (só nas copas de folha; tronco seco e cacto ficam como são)
+	var sem_folha := nome.contains("seca_") or nome.contains("queimada") or float(p[0]) >= 0.7 or nome.contains("junco")
+	s.set_shader_parameter("copa_macia", 0.0 if sem_folha else (0.45 if nome.contains("pinheir") or nome.contains("abeto") else 0.7))
+	s.set_shader_parameter("copa_centro", Vector3(caixa.get_center().x, caixa.position.y + alt * lerpf(float(p[0]), 1.0, 0.3), caixa.get_center().z))
 	s.set_shader_parameter("vento", float(p[1]))
 	s.set_shader_parameter("recorte", float(p[2]))
 	# arbustos e juncos cedem quando alguém passa (natureza_viva.gd)

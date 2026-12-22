@@ -17,6 +17,34 @@ global uniform sampler2D fosco_bioma;
 global uniform sampler2D fosco_acabamento;
 global uniform vec4 fosco_area_altura;
 global uniform vec4 fosco_area_bioma;
+// o jogador deste computador (natureza_viva.gd): x, z, raio, tremor
+global uniform vec4 vida_corpo_0;
+
+// Janela em volta do personagem: 1 onde a peça está entre a câmera e ele (rocha, copa, telhado).
+// `v` é o ponto no espaço da câmera.
+float fosco_janela(vec3 v, mat4 da_camera, mat4 projecao) {
+	if (projecao[3][3] > 0.5 || vida_corpo_0.z <= 0.0) {
+		return 0.0;  // sombra do sol (câmera ortográfica) ou sem jogador
+	}
+	vec2 frente = -da_camera[2].xz;
+	vec2 ate = vida_corpo_0.xy - da_camera[3].xz;
+	float ff = dot(frente, frente);
+	if (ff < 0.01) {
+		return 0.0;
+	}
+	float s = dot(ate, frente) / ff;
+	// longe do meio da tela (cenas, modo foto, luzes pontuais): sem janela
+	if (s < 5.0 || s > 34.0 || length(ate - frente * s) > 4.0) {
+		return 0.0;
+	}
+	// o jogador no espaço da câmera (a altura vem do raio central: a câmera segue atrasada quando ele corre)
+	vec3 nele = vec3(ate.x, -da_camera[2].y * s, ate.y) * mat3(da_camera);
+	float fundo = -v.z;
+	// distância na tela, medida em metros na distância do jogador (um pouco mais alta que larga)
+	vec2 na_tela = v.xy / max(fundo, 0.1) * -nele.z - nele.xy;
+	float borda = 1.0 - smoothstep(1.3, 2.5, length(na_tela * vec2(1.0, 0.8)));
+	return borda * smoothstep(1.6, 2.6, -nele.z - fundo);
+}
 
 vec3 fosco_linear(vec3 c) {
 	return pow(max(c, vec3(0.0)), vec3(2.2));

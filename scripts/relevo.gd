@@ -915,5 +915,10 @@ func _final(p: Vector3) -> float:
 		var nivel: float = l[2]
 		h = lerpf(h, nivel, 1.0 - smoothstep(raio + 1.0, raio + 7.0, d))
 		if d < raio + 0.6:
-			h = nivel - 1.1 * (1.0 - smoothstep(raio - 3.0, raio + 0.6, d))
+			# a margem entra e sai (enseadas e pontas de até 2,2 m, só para dentro): o lago não é um círculo
+			var ang := atan2(p.z - l[0].z, p.x - l[0].x)
+			var fase: float = l[0].x * 0.13 + l[0].z * 0.07
+			var onda := 0.5 + 0.3 * sin(ang * 2.0 + fase) + 0.2 * sin(ang * 5.0 - fase * 2.0)
+			var beira := raio + 0.6 - minf(2.2, raio * 0.22) * onda
+			h = nivel - 1.1 * (1.0 - smoothstep(beira - 2.6, beira, d))
 	return h

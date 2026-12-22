@@ -6294,3 +6294,84 @@ msgstr "The Icebound Ship"
 
 msgid "Torre Afogada"
 msgstr "The Drowned Tower"
+
+msgid "Som"
+msgstr "Sound"
+
+msgid "Imagem"
+msgstr "Video"
+
+msgid "Controles"
+msgstr "Controls"
+
+msgid "Jogo"
+msgstr "Game"
+
+msgid "Volume"
+msgstr "Volume"
+
+msgid "Música"
+msgstr "Music"
+
+msgid "Qualidade gráfica"
+msgstr "Graphics quality"
+
+msgid "Tela cheia"
+msgstr "Fullscreen"
+
+msgid "Sincronia vertical (VSync)"
+msgstr "Vertical sync (VSync)"
+
+msgid "Limite de FPS"
+msgstr "FPS limit"
+
+msgid "Mostrar FPS no canto"
+msgstr "Show FPS in the corner"
+
+msgid "Visual estilizado (vale ao reiniciar)"
+msgstr "Stylized look (applies after restart)"
+
+msgid "Brilho e sombra de contato"
+msgstr "Glow and contact shadows"
+
+msgid "Brilho da tela"
+msgstr "Screen brightness"
+
+msgid "Brilho da noite"
+msgstr "Night brightness"
+
+msgid "Tremor de câmera"
+msgstr "Camera shake"
+
+msgid "Vibração do controle"
+msgstr "Controller vibration"
+
+msgid "Números de dano"
+msgstr "Damage numbers"
+
+msgid "Cenas de abertura e final"
+msgstr "Opening and ending scenes"
+
+msgid "Nomes no mundo"
+msgstr "Names in the world"
+
+msgid "Tamanho do texto e da interface"
+msgstr "Text and interface size"
+
+msgid "Modo de teste (menu F1)"
+msgstr "Test mode (F1 menu)"
+
+msgid "Idioma / Language"
+msgstr "Idioma / Language"
+
+msgid "Pele"
+msgstr "Skin"
+
+msgid "Cor do cabelo"
+msgstr "Hair color"
+
+msgid "Alta: como a arte pede. Média: sombras e luzes mais curtas. Baixa: para PCs mais fracos. Se o jogo engasgar, tente Baixa com limite de 30 ou 60 FPS."
+msgstr "High: as the art intends. Medium: shorter shadows and lights. Low: for weaker PCs. If the game stutters, try Low with a 30 or 60 FPS limit."
+
+msgid "Setas ou mouse para escolher  ·  esquerda e direita ajustam  ·  Q e E (LB e RB) trocam de aba"
+msgstr "Arrows or mouse to choose  ·  left and right adjust  ·  Q and E (LB and RB) switch tabs"

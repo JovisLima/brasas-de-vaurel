@@ -53,8 +53,8 @@ vec2 hash2(vec2 p) {
 	return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
 }
 
-uniform vec3 grama_clara : source_color = vec3(0.62, 0.74, 0.3);
-uniform vec3 grama_escura : source_color = vec3(0.24, 0.42, 0.2);
+uniform vec3 grama_clara : source_color = vec3(0.58, 0.65, 0.36);
+uniform vec3 grama_escura : source_color = vec3(0.27, 0.4, 0.24);
 uniform vec3 terra : source_color = vec3(0.47, 0.42, 0.3);
 uniform vec3 terra_batida : source_color = vec3(0.6, 0.53, 0.42);
 uniform vec3 terra_pedreira : source_color = vec3(0.47, 0.44, 0.4);
@@ -78,7 +78,27 @@ uniform vec3 neve_sombra : source_color = vec3(0.68, 0.78, 0.88);
 uniform vec3 gelo_azul : source_color = vec3(0.47, 0.68, 0.8);
 uniform vec3 folhas_secas : source_color = vec3(0.4, 0.29, 0.17);
 
+// Normal do chão lida da grade de altura, com um passo maior que o da malha: some o desenho dos
+// triângulos de 2 m, que aparecia na neve e no gelo.
+vec3 normal_macia(vec3 p, vec3 da_malha) {
+	vec2 uvh;
+	if (fosco_no_mapa(fosco_area_altura, p.xz, uvh) < 0.5) {
+		return da_malha;
+	}
+	float d = 2.6;
+	float e = d * fosco_area_altura.z;
+	float hx = textureLod(fosco_altura, uvh + vec2(e, 0.0), 0.0).r - textureLod(fosco_altura, uvh - vec2(e, 0.0), 0.0).r;
+	float hz = textureLod(fosco_altura, uvh + vec2(0.0, e), 0.0).r - textureLod(fosco_altura, uvh - vec2(0.0, e), 0.0).r;
+	return normalize(vec3(-hx, 2.0 * d, -hz));
+}
+
 void fragment() {
+	// encosta medida no próprio triângulo: um barranco de uma célula só não chegava ao peso do vértice e
+	// ficava com a textura de cima esticada em riscos
+	vec3 face = normalize(cross(dFdx(mundo), dFdy(mundo)));
+	float encosta = max(extra.z, smoothstep(0.3, 0.5, 1.0 - abs(face.y)));
+	vec3 n_chao = normal_macia(mundo, nmundo);
+	NORMAL = normalize((VIEW_MATRIX * vec4(mix(n_chao, nmundo, encosta), 0.0)).xyz);
 	vec2 uv = mundo.xz * escala;
 	mat2 giro = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
 	vec2 uv2 = giro * uv * 0.73 + vec2(0.37, 0.61);
@@ -223,8 +243,8 @@ void fragment() {
 	// encostas íngremes: rocha da Pedreira em projeção triplanar (de frente em X e em Z, misturadas pela
 	// normal): a leitura antiga em (x+z, y) esticava a textura em listras nas encostas viradas na
 	// diagonal, como as dos lados das pontes da vila. Os veios seguem a altura, mas tremidos por ruído.
-	if (extra.z > 0.01) {
-		vec3 bn = pow(abs(nmundo), vec3(4.0));
+	if (encosta > 0.01) {
+		vec3 bn = pow(abs(mix(nmundo, face * sign(face.y), 0.6)), vec3(4.0));
 		bn /= max(bn.x + bn.y + bn.z, 0.0001);
 		float er = escala * 1.6;
 		vec2 ux = vec2(mundo.z, mundo.y * 1.15) * er;
@@ -238,7 +258,7 @@ void fragment() {
 		rocha = mix(vec3(dot(rocha, vec3(0.299, 0.587, 0.114))), rocha, 0.6) * vec3(0.92, 0.84, 0.78) * veio * 0.9;
 		// manchas grandes de tom (musgo/pó) para a rocha não ficar lisa de longe
 		rocha *= mix(vec3(1.0), vec3(0.86, 0.9, 0.8), smoothstep(0.45, 0.75, rq));
-		cor = mix(cor, rocha, extra.z);
+		cor = mix(cor, rocha, encosta);
 	}
 	cor = mix(cor, terra_seca, max(extra.y, 0.0));
 	// areia da praia, com ondulações de vento e uma faixa molhada mais escura perto da água
@@ -252,9 +272,10 @@ void fragment() {
 	// as cópias apareciam em grade); fissuras finas onde o chão é rocha, cinza ou crosta de sal/gelo
 	float nl = texture(ruido, mundo.xz * 0.0017 + vec2(0.71, 0.29)).r;
 	cor *= 0.93 + 0.14 * smoothstep(0.25, 0.75, nl);
-	float duro = clamp(extra.z + w0.b + w1.g * 0.7 + w0.a * 0.5 + w1.b * 0.5, 0.0, 1.0) * (1.0 - tr);
+	float duro = clamp(encosta + w0.b + w1.g * 0.7 + w0.a * 0.5 + w1.b * 0.5, 0.0, 1.0) * (1.0 - tr);
 	if (duro > 0.01) {
-		float fr = texture(ruido, mundo.xz * 0.14 + vec2(0.13, 0.57)).r;
+		vec2 pf = mix(mundo.xz, vec2(mundo.x + mundo.z, mundo.y * 1.3), step(0.5, encosta));
+		float fr = texture(ruido, pf * 0.14 + vec2(0.13, 0.57)).r;
 		float linha = 1.0 - smoothstep(0.0, 0.025, abs(fr - 0.5));
 		cor *= 1.0 - linha * duro * fosco_global.w * 1.6;
 	}

@@ -76,6 +76,7 @@ const RelevoScript = preload("res://scripts/relevo.gd")
 const ColetaScript = preload("res://scripts/coleta_cenario.gd")
 const GuiadaScript = preload("res://scripts/temporada_guiada.gd")
 const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
+const LuzesMataScript = preload("res://scripts/luzes_mata.gd")
 const TravessiaScript = preload("res://scripts/travessia.gd")
 const ExploracaoScript = preload("res://scripts/exploracao.gd")
 const MarcosScript = preload("res://scripts/marcos.gd")
@@ -180,7 +181,7 @@ const BIOMAS := {
 	"vila": {"chao": Color(0.33, 0.46, 0.26)},
 	"bosque": {"chao": Color(0.2, 0.37, 0.17), "densidade": 0.026,
 		"grandes": ["tripo/nat_arvore7b", "tripo/nat_arvore_mata_figueira", "tripo/nat_arvore4b", "tripo/nat_arvore7", "tripo/nat_arvore_mata_inclinada", "tripo/nat_rocha_kit_musgosa", "tripo/nat_arvore_betula", "tripo/nat_arvore7c", "tripo/nat_arvore_abeto", "tripo/nat_rocha_kit_bosque", "tripo/nat_arvore7c", "tripo/nat_arvore_mata_tronco", "tripo/nat_arvore4b"],
-		"miudos": ["tripo/nat_capim", "tripo/nat_capim", "tripo/lg_arbusto", "tripo/nat_campainhas", "tripo/nat_arbusto_samambaia", "tripo/nat_cogumelos", "tripo/nat_capim", "tripo/nat_arbusto_flores", "tripo/nat_arbusto_samambaia_larga", "tripo/nat_tronco_musgo", "tripo/nat_campainhas", "tripo/nat_tronco_cogumelos", "tripo/nat_toco_musgo"]},
+		"miudos": ["tripo/nat_capim", "tripo/nat_capim", "tripo/lg_arbusto", "tripo/nat_campainhas", "tripo/nat_arbusto_samambaia", "tripo/nat_cogumelos", "tripo/nat_capim", "tripo/nat_arbusto_samambaia", "tripo/nat_arbusto_samambaia_larga", "tripo/nat_tronco_musgo", "tripo/nat_campainhas", "tripo/nat_tronco_cogumelos", "tripo/nat_toco_musgo"]},
 	"pedreira": {"chao": Color(0.5, 0.47, 0.42), "densidade": 0.006,
 		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_veio_ferro", "tripo/nat_arvore4b", "tripo/nat_rocha_kit_dente", "tripo/rec_veio_ferro", "tripo/nat_arvore_retorcida", "tripo/nat_rocha_kit_rachada", "tripo/nat_rocha_kit_monte", "tripo/nat_arvore_abeto", "tripo/nat_rocha_kit_agulhas", "tripo/nat_arvore4b"],
 		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_capim_palha", "tripo/pr_drop_minerio", "tripo/nat_rocha_kit_pilha", "tripo/nat_pedrinha", "tripo/nat_capim_palha"]},
@@ -189,13 +190,13 @@ const BIOMAS := {
 		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_laje_sal", "tripo/nat_laje_sal", "tripo/nat_arbusto_sal", "tripo/nat_seixos_claros", "tripo/nat_tronco_seco", "tripo/nat_laje_sal", "tripo/nat_capim_seco"]},
 	"campina": {"chao": Color(0.42, 0.52, 0.29), "densidade": 0.004,
 		"grandes": ["tripo/nat_arvore7c", "tripo/nat_arvore7b", "tripo/nat_arvore_betula", "tripo/rec_rocha_a", "tripo/nat_coluna", "tripo/nat_arvore_flor_rosa", "tripo/nat_arvore7c", "tripo/nat_rocha_kit_redonda", "tripo/nat_arvore_flor_rosa", "tripo/nat_arvore_folha_outono", "tripo/nat_arvore4b"],
-		"miudos": ["tripo/nat_margaridas", "tripo/nat_capim", "tripo/nat_capim", "tripo/nat_botoes_ouro", "tripo/nat_capim_palha", "tripo/nat_pedrinha", "tripo/lg_arbusto", "tripo/nat_capim", "tripo/nat_margaridas", "tripo/nat_arbusto_flores"]},
+		"miudos": ["tripo/nat_margaridas", "tripo/nat_capim", "tripo/nat_capim", "tripo/nat_botoes_ouro", "tripo/nat_capim_palha", "tripo/nat_pedrinha", "tripo/lg_arbusto", "tripo/nat_capim", "tripo/nat_margaridas", "tripo/nat_arbusto_samambaia"]},
 	"canion": {"chao": Color(0.58, 0.45, 0.35), "densidade": 0.008, "tinta": Color(0.74, 0.58, 0.46, 0.3),
 		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_arvore_seca_espinho", "tripo/nat_arvore_seca_josue", "tripo/nat_rocha_areia", "tripo/nat_arvore5", "tripo/nat_arvore_seca_espinho", "tripo/nat_rocha_kit_cogumelo", "tripo/nat_arvore_seca_baoba", "tripo/nat_rocha_kit_canion_a", "tripo/nat_arvore_seca_torta", "tripo/nat_rocha_kit_blocos_areia", "tripo/nat_rocha_kit_torre", "tripo/nat_arvore_seca_prata", "tripo/nat_rocha_kit_canion_b"],
 		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_agave", "tripo/nat_cristais_pequenos", "tripo/nat_capim_seco", "tripo/nat_agave", "tripo/nat_arbusto_canion", "tripo/nat_capim_seco", "tripo/nat_tronco_seco"]},
 	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.62, 0.55, 0.53, 0.3),
 		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_brasa", "tripo/pai_pico_vulcanico", "tripo/rec_obsidiana", "tripo/nat_rocha_kit_basalto", "tripo/nat_rocha_vulcanica", "tripo/nat_kr_lava", "tripo/nat_arvore1", "tripo/nat_arvore_cinza_torta", "tripo/nat_rocha_kit_lava_porosa", "tripo/nat_rocha_kit_lava_escura", "tripo/nat_rocha_kit_enxofre"],
-		"miudos": ["tripo/nat_kr_lava_dupla", "tripo/nat_pedra_lava", "tripo/nat_arbusto_cinza", "tripo/rec_enxofre", "tripo/nat_tronco_queimado", "tripo/nat_kr_lava_dupla", "tripo/nat_arbusto_cinza"]},
+		"miudos": ["tripo/nat_kr_lava_dupla", "tripo/nat_pedra_lava", "tripo/nat_arbusto_cinza", "tripo/nat_capim_seco", "tripo/nat_tronco_queimado", "tripo/nat_kr_lava_dupla", "tripo/nat_arbusto_cinza"]},
 	"gelo": {"chao": Color(0.86, 0.9, 0.95), "densidade": 0.012, "tinta": Color(0.88, 0.94, 1.0, 0.6),
 		"grandes": ["tripo/nat_arvore2", "tripo/nat_arvore4", "tripo/nat_arvore6", "tripo/nat_pedra_neve", "tripo/rec_bloco_gelo", "tripo/pai_penhasco_gelo", "tripo/nat_rocha_kit_neve", "tripo/nat_kr_neve", "tripo/nat_arvore6", "tripo/nat_arvore2"],
 		"miudos": ["tripo/nat_pinheirinho4", "tripo/nat_pinheirinho4", "tripo/nat_pedrinha", "tripo/nat_arbusto_neve", "tripo/nat_galhos_neve_a", "tripo/nat_arbusto_bagas", "tripo/nat_capim_seco", "tripo/nat_pinheirinho4", "tripo/nat_tronco_neve", "tripo/nat_galhos_pinha_neve"]},
@@ -664,6 +665,10 @@ func _ready() -> void:
 	vida_mapa.main = self
 	add_child(vida_mapa)
 	vida_mapa.montar()
+	var luzes_mata := LuzesMataScript.new()
+	luzes_mata.main = self
+	add_child(luzes_mata)
+	luzes_mata.montar()
 	clima = ClimaMapaScript.new()
 	clima.main = self
 	add_child(clima)
@@ -2026,7 +2031,9 @@ func _decorate() -> void:
 			if rng.randf() > arte.densidade_miudos or rng.randf() > lerpf(1.0, _moita(pos), arte.agrupar_miudos):
 				continue
 			var lista2: Array = b["miudos"]
+			_so_sorteio = _em_clareira(String(pl["bioma"]), pos)
 			_juntar(por_modelo, [lista2[rng.randi() % lista2.size()], tinta], pos, rng.randf_range(2.2, 3.6))
+			_so_sorteio = false
 	# mais miudezas no chão (capim alto, flores, pedrinhas) para a terra não parecer lisa
 	if Visual.ligado:
 		for k in int(area_total * 0.03):
@@ -2057,7 +2064,9 @@ func _decorate() -> void:
 			# então o resto do mundo continua igual
 			if not _livre(pos, 1.0):
 				continue
+			_so_sorteio = _em_clareira(String(pl["bioma"]), pos)
 			_juntar(por_modelo, [m3, b.get("tinta", Color.WHITE)], pos, esc3)
+			_so_sorteio = false
 	# penhascos na beira do mapa (menos nas pontas das trilhas, que não chegam lá)
 	var passos := int(TAU * MAPA_RAIO / 7.0)
 	for k in passos:
@@ -2306,6 +2315,16 @@ func _miudos_no_pe(por_modelo: Dictionary, b: Dictionary, tinta: Color, centro: 
 const EM_TOUCEIRA := ["tripo/nat_margaridas", "tripo/nat_campainhas", "tripo/nat_botoes_ouro", "tripo/nat_capim", "tripo/nat_capim_palha", "tripo/nat_samambaia"]
 
 
+## Terras secas (Salinas, Pedreira, Cânion): as miudezas ficam em grupos, com chão limpo entre eles.
+const CHAO_LIMPO := {"salinas": 0.42, "pedreira": 0.25, "canion": 0.25}
+## _juntar só consome os sorteios, sem pôr nada: tirar uma peça não muda o resto do mapa.
+var _so_sorteio := false
+
+
+func _em_clareira(bioma: String, pos: Vector3) -> bool:
+	return _moita(pos) < float(CHAO_LIMPO.get(bioma, 0.0)) and dist_trilha(pos) > 5.0
+
+
 func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, colhivel := false) -> void:
 	if TRIPO_ESC.has(chave[0]):
 		# modelos do Tripo têm ~1 m no arquivo: a escala vem da tabela, e cada pedaço de 60 m do mapa
@@ -2314,7 +2333,7 @@ func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, col
 		if esc < float(faixa[0]) or esc > float(faixa[1]):
 			esc = rng.randf_range(faixa[0], faixa[1])
 		chave = [chave[0], chave[1], Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
-	if not por_modelo.has(chave):
+	if not por_modelo.has(chave) and not _so_sorteio:
 		por_modelo[chave] = []
 		_ids_cen[chave] = []
 	# miudezas com proporções e inclinação um pouco diferentes, para não parecerem carimbadas
@@ -2324,7 +2343,19 @@ func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, col
 		var largo := rng.randf_range(0.8, 1.25)
 		forma = Vector3(esc * largo, esc * rng.randf_range(0.75, 1.25), esc * largo * rng.randf_range(0.85, 1.15))
 		giro = Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.0, 0.12)) * giro
-	por_modelo[chave].append(Transform3D(giro.scaled(forma), pos))
+	if _so_sorteio:
+		return
+	var afunda := 0.0
+	if chave[0] == "tripo/rec_veio_ferro":
+		# o bloco de ferro é quase uma bola: cada cópia tomba para um lado, achatada, menor e meio enterrada
+		# (sorteio próprio pela posição), senão lia como bala de canhão repetida
+		var rf := RandomNumberGenerator.new()
+		rf.seed = hash(Vector2i(roundi(pos.x * 10.0), roundi(pos.z * 10.0)))
+		var e3 := esc * rf.randf_range(0.5, 0.8)
+		forma = Vector3(e3 * rf.randf_range(0.9, 1.5), e3 * rf.randf_range(0.6, 1.05), e3 * rf.randf_range(0.75, 1.1))
+		giro = giro * Basis(Vector3(rf.randf_range(-1, 1), 0, rf.randf_range(-1, 1)).normalized(), rf.randf_range(0.3, 0.75))
+		afunda = e3 * rf.randf_range(0.12, 0.25)
+	por_modelo[chave].append(Transform3D(giro.scaled_local(forma) if afunda > 0.0 else giro.scaled(forma), pos - Vector3(0, afunda, 0)))
 	if String(chave[0]).contains("cacto"):
 		_marcar(pos)  # alto demais para ficar em cima de um acampamento (encontros.gd)
 	var raio := float(TRIPO_ESC[chave[0]][2]) * esc if TRIPO_ESC.has(chave[0]) and TRIPO_ESC[chave[0]].size() > 2 else 0.5
@@ -3968,6 +3999,12 @@ func _update_lighting(delta: float) -> void:
 	env.fog_height_density = 0.0 if na_fenda else 0.15
 	# hora do dia: manhã rosada com névoa, meio-dia claro, entardecer dourado
 	var h: Dictionary = luz_da_hora()
+	# e, por cima, o clima do bioma onde este jogador está (cada um vê o seu)
+	var lb: Dictionary = {} if na_fenda else Iluminacao.LUZ_BIOMA.get(_bioma_da_luz(delta), {})
+	h["cor_sol"] *= lb.get("sol", Color.WHITE)
+	h["ambiente"] *= lb.get("ambiente", Color.WHITE)
+	h["ceu"] *= lb.get("ceu", Color.WHITE)
+	h["nevoa"] *= float(lb.get("nevoa", 1.0))
 	# brilho da noite (Opções): 100% = como a arte pede; mais = noite mais clara, menos = mais escura
 	var bn := clampf(float(Game.settings.get("brilho_noite", 100)) / 100.0, 0.3, 2.5)
 	var mais := maxf(bn - 1.0, 0.0)
@@ -3979,13 +4016,13 @@ func _update_lighting(delta: float) -> void:
 	sun.light_color = sun.light_color.lerp(h["cor_sol"], k)
 	sun.rotation_degrees = sun.rotation_degrees.lerp(h["giro"], k)
 	Iluminacao.cruzar(sun, lua, _noite_luz, float(h["sol"]), LUAR * bn + 0.15 * mais)
-	env.ambient_light_energy = lerpf(env.ambient_light_energy, lerpf(0.35, AMBIENTE_NOITE * bn + 0.2 * mais, n), k)
+	env.ambient_light_energy = lerpf(env.ambient_light_energy, AMBIENTE_FENDA * bn if na_fenda else lerpf(AMBIENTE_DIA * float(lb.get("claro", 1.0)), (AMBIENTE_NOITE * bn + 0.2 * mais) * float(lb.get("noite", 1.0)), n), k)
 	# menos cor de noite, sem apagar tudo
 	env.adjustment_saturation = lerpf(env.adjustment_saturation, lerpf(SATURACAO_DIA, minf(SATURACAO_NOITE + 0.12 * mais, SATURACAO_DIA), n), k)
 	env.tonemap_exposure = lerpf(env.tonemap_exposure, lerpf(0.95, EXPOSICAO_NOITE * lerpf(0.8, 1.0, minf(bn, 1.0)) + 0.17 * mais, n), k)
 	# brilho da tela (Opções), vale de dia e de noite
 	env.adjustment_brightness = clampf(float(Game.settings.get("brilho", 100)) / 100.0, 0.5, 1.5)
-	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.66, 0.72, 0.95) if is_night or na_fenda else h["ambiente"], k)
+	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.74, 0.67, 0.94) if na_fenda else (Color(0.66, 0.72, 0.95) if is_night else h["ambiente"]), k)
 	env.background_color = env.background_color.lerp(Color(0.05, 0.04, 0.07) if na_fenda else tempo.ceu(NIGHT_SKY if is_night else h["ceu"]), k)
 	env.fog_density = lerpf(env.fog_density, 0.0025 * (1.0 if na_fenda else tempo.neblina() * float(h["nevoa"])), k)
 	env.fog_light_color = env.background_color
@@ -3995,6 +4032,20 @@ func _update_lighting(delta: float) -> void:
 	# a névoa é uma maré: baixa de dia, sobe à noite, e cada noite sobe um pouco mais
 	var tide := MAR_Y + (minf(day, FINAL_NIGHT) * 0.2 if is_night else 0.0) + (1.5 if is_night else 0.0)
 	mist_node.position.y = lerpf(mist_node.position.y, tide, k)
+
+
+## Bioma que manda na luz de quem está jogando aqui (conferido duas vezes por segundo).
+var _luz_bioma := "vila"
+var _luz_bioma_t := 0.0
+
+
+func _bioma_da_luz(delta: float) -> String:
+	_luz_bioma_t -= delta
+	if _luz_bioma_t <= 0.0 and player != null and not plateaus.is_empty():
+		_luz_bioma_t = 0.5
+		var p: Vector3 = player.global_position
+		_luz_bioma = "vila" if Util.flat_dist(p, Vector3.ZERO) < PLATEAU_RADIUS + 14.0 or estradas == null else String(estradas.bioma(p))
+	return _luz_bioma
 
 
 ## Céu pintado: horizonte = cor da névoa (sem linha dura), alto mais fundo; nuvens somem na Fenda.
@@ -4020,6 +4071,10 @@ func _pintar_ceu(n: float, na_fenda: bool) -> void:
 
 
 const SATURACAO_DIA := 0.97
+## Ambiente de dia. Com 0,35 o lado sem sol das copas e das pedras ficava quase preto.
+const AMBIENTE_DIA := 0.62
+## Dentro da Fenda não há sol nem lua: quem mostra o chão e os servos é o ambiente arroxeado.
+const AMBIENTE_FENDA := 1.15
 const SATURACAO_NOITE := 0.82
 ## Noite (com o brilho da noite em 100%): luar, luz ambiente e exposição. Antes 0,1 / 0,1 / 0,78:
 ## escuro demais para ver o mapa. Depois 0,42 / 0,34: a luz ambiente quase igualava o luar e a sombra
@@ -4034,7 +4089,7 @@ const EXPOSICAO_NOITE := 0.92
 ## Entardecer como na arte da vila: sol dourado e céu laranja, mas sombras frias (lilás) para a pedra
 ## continuar cinza e as brasas se destacarem.
 const HORA_CEU := [Color(0.86, 0.74, 0.72), Color(0.64, 0.7, 0.76), Color(0.64, 0.7, 0.76), Color(0.9, 0.6, 0.44)]
-const HORA_SOL := [Color(1.0, 0.82, 0.7), Color(1.0, 0.93, 0.82), Color(1.0, 0.93, 0.82), Color(1.0, 0.68, 0.42)]
+const HORA_SOL := [Color(1.0, 0.82, 0.7), Color(1.0, 0.93, 0.82), Color(1.0, 0.93, 0.82), Color(1.0, 0.77, 0.56)]
 const HORA_AMBIENTE := [Color(0.8, 0.76, 0.8), Color(0.72, 0.74, 0.82), Color(0.72, 0.74, 0.82), Color(0.6, 0.6, 0.78)]
 const HORA_MAR := [Color(0.95, 0.88, 0.88, 0.9), Color(0.88, 0.9, 0.93, 0.9), Color(0.88, 0.9, 0.93, 0.9), Color(0.98, 0.8, 0.7, 0.9)]
 func luz_da_hora() -> Dictionary:
@@ -4517,54 +4572,80 @@ func _to_title() -> void:
 	get_tree().reload_current_scene()
 
 
-## Ordem dos botões em cada tela de opções (para devolver o foco ao botão que acabou de ser usado).
-const OPCOES_GERAIS := ["idioma", "volume", "musica", "graficos", "tremor", "vibracao", "numeros", "cenas", "placas_sempre", "texto", "tudo_liberado"]
-const OPCOES_GRAFICOS := ["qualidade", "tela_cheia", "vsync", "fps_max", "mostrar_fps", "visual", "pos", "brilho", "brilho_noite"]
+## Abas das Opções: [id, nome, chaves de Game.settings na ordem das linhas].
+const ABAS_OPCOES := [
+	["som", "Som", ["volume", "musica"]],
+	["imagem", "Imagem", ["qualidade", "tela_cheia", "vsync", "fps_max", "mostrar_fps", "visual", "pos", "brilho", "brilho_noite"]],
+	["controles", "Controles", ["tremor", "vibracao"]],
+	["jogo", "Jogo", ["idioma", "texto", "numeros", "placas_sempre", "cenas", "tudo_liberado"]],
+]
 
 
-func _open_options(back: Callable) -> void:
+## Opções em abas. Cada linha muda o valor ali mesmo: barra de arrastar, chave ou lista (menu._controle).
+func _open_options(back: Callable, aba: String = "som") -> void:
 	var s: Dictionary = Game.settings
-	var idioma := String(s.get("idioma", "pt"))
-	var options: Array = [
-		_opt("Idioma / Language: %s" % Game.IdiomaScript.NOMES.get(idioma, idioma), true, _change_setting.bind("idioma", back)),
-		_opt("Volume: %d%%" % int(s["volume"]), true, _change_setting.bind("volume", back)),
-		_opt("Música: %d%%" % int(s.get("musica", 80)), true, _change_setting.bind("musica", back)),
-		_opt("Gráficos (qualidade %s, FPS, brilho)  →" % Qualidade.nome(), true, _open_graficos.bind(back)),
-		_opt("Tremor de câmera: %s" % ("sim" if s["tremor"] else "não"), true, _change_setting.bind("tremor", back)),
-		_opt("Vibração do controle: %s" % ("sim" if s.get("vibracao", true) else "não"), true, _change_setting.bind("vibracao", back)),
-		_opt("Números de dano: %s" % ("sim" if s.get("numeros", true) else "não"), true, _change_setting.bind("numeros", back)),
-		_opt("Cenas de abertura e final: %s" % ("sim" if s.get("cenas", true) else "não"), true, _change_setting.bind("cenas", back)),
-		_opt("Nomes no mundo: %s" % ("sempre" if s.get("placas_sempre", false) else "só por perto"), true, _change_setting.bind("placas_sempre", back)),
-		_opt("Tamanho do texto e da interface: %d%%" % int(s.get("texto", 100)), true, _change_setting.bind("texto", back)),
-		_opt("Modo de teste (tudo liberado, menu F1): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
-		_opt("Controles e teclas  →", true, _open_controles.bind(back)),
-		_opt("Relatório de erros  →", true, _open_relatorio.bind(back)),
-		_opt("Voltar", true, back),
-	]
-	menu.open("Opções", "Enter (ou A no controle) muda a opção selecionada.", options, false)
+	var options: Array = []
+	var texto := ""
+	match aba:
+		"som":
+			options.append(_opt_barra("Volume", "volume", int(s["volume"]), 0, 100, 5))
+			options.append(_opt_barra("Música", "musica", int(s.get("musica", 80)), 0, 100, 5))
+		"imagem":
+			texto = "Alta: como a arte pede. Média: sombras e luzes mais curtas. Baixa: para PCs mais fracos. Se o jogo engasgar, tente Baixa com limite de 30 ou 60 FPS."
+			options.append(_opt_escolha("Qualidade gráfica", "qualidade", Qualidade.atual(), [["baixa", "Baixa"], ["media", "Média"], ["alta", "Alta"]]))
+			options.append(_opt_chave("Tela cheia", "tela_cheia", bool(s["tela_cheia"])))
+			options.append(_opt_chave("Sincronia vertical (VSync)", "vsync", bool(s.get("vsync", true))))
+			options.append(_opt_escolha("Limite de FPS", "fps_max", int(s.get("fps_max", 0)), Game.LIMITES_FPS.map(func(v): return [v, "sem limite" if v <= 0 else str(v)])))
+			options.append(_opt_chave("Mostrar FPS no canto", "mostrar_fps", bool(s.get("mostrar_fps", false))))
+			options.append(_opt_chave("Visual estilizado (vale ao reiniciar)", "visual", bool(s.get("visual", true))))
+			options.append(_opt_chave("Brilho e sombra de contato", "pos", bool(s.get("pos", true))))
+			options.append(_opt_barra("Brilho da tela", "brilho", int(s.get("brilho", 100)), Game.BRILHOS_TELA[0], Game.BRILHOS_TELA[-1], 5))
+			options.append(_opt_barra("Brilho da noite", "brilho_noite", int(s.get("brilho_noite", 100)), Game.BRILHOS_NOITE[0], Game.BRILHOS_NOITE[-1], 10))
+		"controles":
+			options.append(_opt_chave("Tremor de câmera", "tremor", bool(s["tremor"])))
+			options.append(_opt_chave("Vibração do controle", "vibracao", bool(s.get("vibracao", true))))
+			options.append(_opt("Controles e teclas  →", true, _open_controles.bind(back)))
+		"jogo":
+			options.append(_opt_escolha("Idioma / Language", "idioma", String(s.get("idioma", "pt")), Game.IdiomaScript.CODIGOS.map(func(c): return [c, Game.IdiomaScript.NOMES[c]])))
+			options.append(_opt_escolha("Tamanho do texto e da interface", "texto", int(s.get("texto", 100)), Game.TAMANHOS_TEXTO.map(func(v): return [v, "%d%%" % v])))
+			options.append(_opt_chave("Números de dano", "numeros", bool(s.get("numeros", true))))
+			options.append(_opt_escolha("Nomes no mundo", "placas_sempre", bool(s.get("placas_sempre", false)), [[false, "só por perto"], [true, "sempre"]]))
+			options.append(_opt_chave("Cenas de abertura e final", "cenas", bool(s.get("cenas", true))))
+			if not TesteDevScript.versao_final():
+				options.append(_opt_chave("Modo de teste (menu F1)", "tudo_liberado", bool(s["tudo_liberado"])))
+			options.append(_opt("Relatório de erros  →", true, _open_relatorio.bind(back)))
+	options.append(_opt("Voltar", true, back))
+	menu.open("Opções", texto, options, false)
+	var lista: Array = []
+	var qual := 0
+	for i in ABAS_OPCOES.size():
+		lista.append([ABAS_OPCOES[i][1], _open_options.bind(back, ABAS_OPCOES[i][0])])
+		if ABAS_OPCOES[i][0] == aba:
+			qual = i
+	menu.abas(lista, qual)
 
 
-## Opções de gráficos. A qualidade troca de uma vez resolução 3D, sombras, luzes, partículas e antisserrilhado
-## (scripts/qualidade.gd); o resto ajusta por cima.
+func _opt_barra(nome: String, key: String, valor: int, de: int, ate: int, passo: int) -> Dictionary:
+	var o := _opt(nome, true, Callable())
+	o.merge({"barra": {"valor": valor, "min": de, "max": ate, "passo": passo}, "mudar": _definir_opcao.bind(key)})
+	return o
+
+
+func _opt_chave(nome: String, key: String, valor: bool) -> Dictionary:
+	var o := _opt(nome, true, Callable())
+	o.merge({"chave": valor, "mudar": _definir_opcao.bind(key)})
+	return o
+
+
+func _opt_escolha(nome: String, key: String, valor, lista: Array) -> Dictionary:
+	var o := _opt(nome, true, Callable())
+	o.merge({"escolha": {"valor": valor, "lista": lista}, "mudar": _definir_opcao.bind(key)})
+	return o
+
+
+## A aba Imagem das Opções (atalho da pausa).
 func _open_graficos(back: Callable) -> void:
-	var s: Dictionary = Game.settings
-	var fps := int(s.get("fps_max", 0))
-	var bn := int(s.get("brilho_noite", 100))
-	var desc_q: String = {"alta": "como a arte pede", "media": "equilíbrio", "baixa": "para PCs mais fracos"}[Qualidade.atual()]
-	var options: Array = [
-		_opt("Qualidade gráfica: %s  (%s)" % [Qualidade.nome(), desc_q], true, _change_setting.bind("qualidade", back)),
-		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
-		_opt("Sincronia vertical (VSync): %s" % ("sim" if s.get("vsync", true) else "não"), true, _change_setting.bind("vsync", back)),
-		_opt("Limite de FPS: %s" % ("sem limite" if fps <= 0 else str(fps)), true, _change_setting.bind("fps_max", back)),
-		_opt("Mostrar FPS no canto: %s" % ("sim" if s.get("mostrar_fps", false) else "não"), true, _change_setting.bind("mostrar_fps", back)),
-		_opt("Visual estilizado (vale ao reiniciar o jogo): %s" % ("sim" if s.get("visual", true) else "não"), true, _change_setting.bind("visual", back)),
-		_opt("Brilho e sombra de contato: %s" % ("sim" if s.get("pos", true) else "não"), true, _change_setting.bind("pos", back)),
-		_opt("Brilho da tela: %d%%" % int(s.get("brilho", 100)), true, _change_setting.bind("brilho", back)),
-		_opt("Brilho da noite: %d%%%s" % [bn, "  (noite mais clara)" if bn > 100 else ("  (noite mais escura)" if bn < 100 else "")], true, _change_setting.bind("brilho_noite", back)),
-		_opt("Voltar", true, _open_options.bind(back)),
-	]
-	var texto := "Alta: como a arte pede. Média: resolução 3D a 85%, sombras e luzes mais curtas, 3/4 das partículas. Baixa: resolução 3D a 67%, sem brilho, sombra de contato nem sombra das fogueiras, metade das partículas.\nSe o jogo engasgar, tente Baixa com limite de 30 ou 60 FPS."
-	menu.open("Gráficos", texto, options, false)
+	_open_options(back, "imagem")
 
 
 ## Relatório de erros: quantos erros a sessão teve, onde ficam os arquivos e o F8.
@@ -4582,7 +4663,7 @@ func _open_relatorio(back: Callable) -> void:
 			await get_tree().process_frame
 			await get_tree().process_frame
 			dg.salvar_agora()),
-		_opt("Voltar", true, _open_options.bind(back)),
+		_opt("Voltar", true, _open_options.bind(back, "jogo")),
 	]
 	menu.open("Relatório de erros", texto, options, false)
 
@@ -4593,7 +4674,7 @@ func _open_controles(back: Callable, foco: int = 0) -> void:
 	for row in Game.NOMES_ACOES:
 		ops.append(_opt("%s:  %s" % [row[1], Game.nome_da_tecla(Game.tecla_principal(row[0]))], true, _esperar_tecla.bind(row[0], back, ops.size())))
 	ops.append(_opt("Voltar às teclas padrão", true, _restaurar_teclas.bind(back)))
-	ops.append(_opt("Voltar", true, _open_options.bind(back)))
+	ops.append(_opt("Voltar", true, _open_options.bind(back, "controles")))
 	var controle := "nenhum controle ligado"
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
@@ -4619,50 +4700,57 @@ func _restaurar_teclas(back: Callable) -> void:
 	_open_controles(back)
 
 
+## Próximo valor de uma opção (atalhos e testes); reabre a aba dela com o foco na linha.
 func _change_setting(key: String, back: Callable) -> void:
 	var s: Dictionary = Game.settings
+	var novo: Variant
 	match key:
 		"volume", "musica":
-			s[key] = (int(s.get(key, 80)) + 20) % 120
+			novo = (int(s.get(key, 80)) + 20) % 120
 		"texto":
-			var tams: Array = Game.TAMANHOS_TEXTO
-			s[key] = tams[(tams.find(int(s.get(key, 100))) + 1) % tams.size()]
-		"brilho", "brilho_noite":
-			var nivs: Array = Game.BRILHOS_TELA if key == "brilho" else Game.BRILHOS_NOITE
-			s[key] = nivs[(nivs.find(int(s.get(key, 100))) + 1) % nivs.size()]
+			novo = _seguinte(Game.TAMANHOS_TEXTO, int(s.get(key, 100)))
+		"brilho":
+			novo = _seguinte(Game.BRILHOS_TELA, int(s.get(key, 100)))
+		"brilho_noite":
+			novo = _seguinte(Game.BRILHOS_NOITE, int(s.get(key, 100)))
 		"fps_max":
-			var lims: Array = Game.LIMITES_FPS
-			s[key] = lims[(lims.find(int(s.get(key, 0))) + 1) % lims.size()]
-		"numeros", "cenas", "vsync", "vibracao":
-			s[key] = not bool(s.get(key, true))
+			novo = _seguinte(Game.LIMITES_FPS, int(s.get(key, 0)))
+		"numeros", "cenas", "vsync", "vibracao", "visual", "pos":
+			novo = not bool(s.get(key, true))
 		"qualidade":
-			Qualidade.proxima()
+			novo = _seguinte(Qualidade.NIVEIS, Qualidade.atual())
 		"idioma":
-			var cods: Array = Game.IdiomaScript.CODIGOS
-			s[key] = cods[(cods.find(String(s.get(key, "pt"))) + 1) % cods.size()]
+			novo = _seguinte(Game.IdiomaScript.CODIGOS, String(s.get(key, "pt")))
 		_:
-			s[key] = not bool(s.get(key, false))
+			novo = not bool(s.get(key, false))
+	_definir_opcao(novo, key)
+	Fx.play("bau")
+	for a in ABAS_OPCOES:
+		var idx: int = (a[2] as Array).find(key)
+		if idx < 0:
+			continue
+		_open_options(back, a[0])
+		if idx < menu.list.get_child_count():
+			menu.list.get_child(idx).call_deferred("grab_focus")
+
+
+static func _seguinte(lista: Array, atual) -> Variant:
+	return lista[(lista.find(atual) + 1) % lista.size()]
+
+
+## Grava uma opção e aplica na hora.
+func _definir_opcao(valor, key: String) -> void:
+	Game.settings[key] = valor
 	Game.apply_settings()
 	Game.save_settings()
 	if key == "pos":
 		_aplicar_pos()
 	if key == "pos" or key == "qualidade":
 		Qualidade.aplicar(self)
-	if key == "vibracao" and bool(s[key]):
+	if key == "vibracao" and bool(valor):
 		Fx.entrada.amostra()
 	if key == "mostrar_fps":
-		Game.diagnostico.mostrar_fps(bool(s[key]))
-	Fx.play("bau")
-	# reabre a mesma tela e devolve o foco ao botão que acabou de ser usado
-	var idx := OPCOES_GRAFICOS.find(key)
-	if idx >= 0:
-		_open_graficos(back)
-	else:
-		_open_options(back)
-		idx = OPCOES_GERAIS.find(key)
-	if idx >= 0 and idx < menu.list.get_child_count():
-		var btn: Button = menu.list.get_child(idx)
-		btn.call_deferred("grab_focus")
+		Game.diagnostico.mostrar_fps(bool(valor))
 
 
 # ---------------------------------------------------------------- salvamento e renome
@@ -5603,12 +5691,22 @@ func _open_espelho(aba: String = "aparencia") -> void:
 				options[-1]["em_uso"] = id == atual
 				loja.vitrine(options[-1], aba, id)
 		options.append(_opt("Mais na Loja de Vaurel (menu principal)  ·  %d Lascas" % loja.lascas(), false, Callable()))
+	elif aba == "aparencia" and VisualJogadorScript.tem_personagem():
+		# personagem criado: cada linha troca uma parte dele, e o quadro ao lado mostra na hora
+		var d: Dictionary = VisualJogadorScript.dados_da_conta()
+		for linha in [["Pele", "pele", VisualJogadorScript.PELES], ["Cabelo", "cabelo", VisualJogadorScript.CABELOS], ["Cor do cabelo", "cor", VisualJogadorScript.CORES_CABELO], ["Barba", "barba", VisualJogadorScript.BARBAS]]:
+			var tab: Dictionary = linha[2]
+			var o := _opt(linha[0], true, Callable())
+			o.merge({"escolha": {"valor": d[linha[1]], "lista": tab.keys().map(func(k): return [k, tab[k]["nome"]])}, "mudar": _mudar_personagem.bind(linha[1]), "previa": _visual_de(player)})
+			options.append(o)
 	elif aba == "aparencia":
 		for id in Game.PELES:
 			options.append(_opt("%s%s" % [Game.PELES[id], "  (atual)" if id == pele else ""], id != pele, _set_visual.bind("pele", id, aba)))
+			options[-1].merge({"previa": _visual_de(player, {"pele": id}), "em_uso": id == pele})
 	else:
 		for id in Game.TINTAS:
 			options.append(_opt("%s%s" % [Game.TINTAS[id]["nome"], "  (atual)" if id == cor else ""], id != cor, _set_visual.bind("cor", id, aba)))
+			options[-1].merge({"previa": _visual_de(player, {"tinta": tinta_de(id)}), "em_uso": id == cor})
 		for u in Save.UNLOCKS:
 			if u["tipo"] == "cor":
 				var livre: bool = Save.is_unlocked(u["id"])
@@ -5619,12 +5717,27 @@ func _open_espelho(aba: String = "aparencia") -> void:
 	menu.open("Espelho d'Água", "Olhe para a água e escolha como chegar a Vaurel. A escolha fica para as próximas temporadas.", options)
 
 
+## Espelho d'Água, personagem criado: troca uma parte (pele, cabelo, cor, barba), salva e refaz o quadro.
+func _mudar_personagem(valor: String, parte: String) -> void:
+	var d: Dictionary = VisualJogadorScript.dados_da_conta()
+	d[parte] = valor
+	Save.account["personagem"] = d
+	Save.save_account()
+	player.personagem = VisualJogadorScript.codigo_da_conta()
+	_mandar_aparencia()
+	menu.atualizar_previa(_visual_de(player))
+
+
+func _mandar_aparencia() -> void:
+	if Rede.cliente():
+		Rede.acao.rpc_id(1, "aparencia", [String(Save.account.get("pele", "adventurer")), String(Save.account.get("cor", "")), String(Save.account.get("capa", "")), String(Save.account.get("pintura", "")), VisualJogadorScript.codigo_da_conta()])
+
+
 func _set_visual(campo: String, id: String, aba: String) -> void:
 	Save.account[campo] = id
 	Save.save_account()
 	_apply_cosmetic()
-	if Rede.cliente():
-		Rede.acao.rpc_id(1, "aparencia", [String(Save.account.get("pele", "adventurer")), String(Save.account.get("cor", "")), String(Save.account.get("capa", "")), String(Save.account.get("pintura", "")), VisualJogadorScript.codigo_da_conta()])
+	_mandar_aparencia()
 	Fx.play("sal")
 	_open_espelho(aba)
 
