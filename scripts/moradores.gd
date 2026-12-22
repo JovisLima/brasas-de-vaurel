@@ -39,9 +39,9 @@ const PERFIS := {
 	"idosa": {"vel": 0.8, "ritmo": 0.7, "pausa": 1.7},
 	"sossegada": {"vel": 1.15, "ritmo": 0.85, "pausa": 1.3},
 	"adulto": {"vel": 1.4, "ritmo": 1.0, "pausa": 1.0},
-	"firme": {"vel": 1.65, "ritmo": 1.15, "pausa": 0.9},
-	"apressada": {"vel": 1.9, "ritmo": 1.3, "pausa": 0.6},
-	"crianca": {"vel": 1.7, "ritmo": 1.35, "pausa": 0.5, "corre": 0.4, "vel_corre": 3.6, "ritmo_corre": 1.15},
+	"firme": {"vel": 1.35, "ritmo": 1.15, "pausa": 0.9},
+	"apressada": {"vel": 1.35, "ritmo": 1.3, "pausa": 0.6},
+	"crianca": {"vel": 1.7, "ritmo": 1.35, "pausa": 0.5, "corre": 0.4, "vel_corre": 3.2, "ritmo_corre": 1.15},
 }
 
 const FALAS := {

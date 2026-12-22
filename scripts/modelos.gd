@@ -125,6 +125,10 @@ static func tocar(personagem_no: Node3D, anim: String, mistura: float = 0.15) ->
 		return
 	if anim == "idle" and ap.has_meta("gesto") and ap.current_animation == String(ap.get_meta("gesto")):
 		return  # parado fazendo um gesto (vida_npc.gd): continua
+	if ap.has_meta("trote"):
+		if anim == "walk" and ap.current_animation == "run":
+			return  # depressa demais para andar (vida_npc.gd): segue no trote
+		ap.remove_meta("trote")
 	if personagem_no.has_meta("npc_clipes"):
 		mistura = maxf(mistura, 0.12 if anim in ["attack", "death"] else 0.28)
 	if ap.current_animation == anim:
