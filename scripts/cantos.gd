@@ -19,13 +19,13 @@ const LADO := 1024
 ## (min, max), triângulos, afunda (fração da escala)]. Fração < 0,35 cai dentro da poça.
 const RECEITAS := {
 	"charco": {"espaco": 21.0, "raio": [6.5, 11.0], "pecas": [
-		["nat_junco", 7, 12, 0.34, 0.6, 1.2, 2.1, 500, 0.03],
-		["lg_juncos", 6, 11, 0.36, 0.75, 1.5, 2.6, 400, 0.03],
+		["nat_junco", 7, 12, 0.34, 0.6, 1.2, 2.1, 240, 0.03],
+		["lg_juncos", 6, 11, 0.36, 0.75, 1.5, 2.6, 200, 0.03],
 		["nat_vitoria_regia", 1, 4, 0.0, 0.26, 0.6, 1.1, 300, 0.0],
 		["nat_tronco_musgo", 0, 1, 0.3, 0.6, 1.5, 2.4, 700, 0.18],
 		["nat_tronco_cogumelos", 0, 1, 0.3, 0.65, 1.3, 2.0, 700, 0.15],
 		["nat_toco_musgo", 0, 1, 0.55, 0.85, 1.1, 1.9, 700, 0.1],
-		["nat_arbusto_samambaia", 3, 6, 0.6, 1.05, 0.8, 1.4, 500, 0.05],
+		["nat_arbusto_samambaia", 3, 6, 0.6, 1.05, 0.8, 1.4, 300, 0.05],
 		["nat_arbusto_samambaia_larga", 0, 2, 0.7, 1.0, 0.8, 1.2, 500, 0.08],
 		["nat_rocha_kit_musgosa", 0, 1, 0.6, 0.9, 0.7, 1.3, 500, 0.2]]},
 	"bosque": {"espaco": 34.0, "raio": [5.0, 8.0], "pecas": [
