@@ -654,9 +654,11 @@ func _process(delta: float) -> void:
 			olha.y = 0.0
 			if olha.length() > 0.05:
 				no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(olha.normalized()), 6.0 * delta)
-		_agir(g, acao, delta)
+		# dança de verdade (clipe do modelo) no lugar da pose feita por conta
+		var danca: bool = acao == "dancar" and not andando and (g["modelo"] as Node).has_meta("npc_clipes")
+		_agir(g, "" if danca else acao, delta)
 		var ps := passo_de(g, correndo)
-		var anim: String = String(ps["anim"]) if andando else "idle"
+		var anim: String = String(ps["anim"]) if andando else ("dancar" if danca else "idle")
 		if anim != g["anim"]:
 			g["anim"] = anim
 			Modelos.tocar(g["modelo"], anim)

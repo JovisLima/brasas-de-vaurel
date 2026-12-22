@@ -6,6 +6,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
+const PernasDePau = preload("res://scripts/pernas_de_pau.gd")
 const BarraMundo = preload("res://scripts/barra_mundo.gd")
 
 var kind := "ilda"
@@ -55,6 +56,10 @@ func take_damage(amount: float, _from = null) -> void:
 	var m := Modelos.malha(_modelo())
 	if m != null:
 		Util.flash(m, Color.WHITE)
+	var corpo := _modelo()
+	var quieto := corpo.get_node_or_null("Anim") as AnimationPlayer if corpo != null else null
+	if health > 0.0 and quieto != null and quieto.has_animation("apanhar") and quieto.current_animation == "idle":
+		Modelos.tocar(corpo, "apanhar", 0.08)
 	if health <= 0.0:
 		cair()
 		var main = get_parent()
@@ -97,7 +102,8 @@ func levantar() -> void:
 	var m := _modelo()
 	if m != null:
 		m.rotation.x = 0.0
-		Modelos.tocar(m, "idle", 0.2)
+		var ap := m.get_node_or_null("Anim") as AnimationPlayer
+		Modelos.tocar(m, "levantar" if ap != null and ap.has_animation("levantar") else "idle", 0.2)
 	if placa != null and _rotulo != "":
 		placa.text = _rotulo
 	Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.8, 0.45), 12, 3.0, 0.1, 0.5)
@@ -136,9 +142,8 @@ func _ready() -> void:
 			Util.sign_label(self, "Mestra Ilda  (E)", Vector3(0, 2.4, 0))
 		"tobias":
 			# pernas-de-pau gigantes da Caravana, com o corpo em cima (modelos do Tripo; chapéu e sacos já vêm no corpo)
-			Tripo.personagem(visual, "npc_tobias_pernas", 2.2)
 			var corpo := Tripo.personagem(visual, "npc_tobias", 1.9)
-			corpo.position.y = 2.05  # pés nos estribos do topo das pernas-de-pau
+			PernasDePau.montar(visual, corpo, 1.9)  # os pés vão nos estribos e as varas dão os passos
 			Util.sign_label(self, "Tobias Quatro-Pés  (E)", Vector3(0, 5.2, 0))
 			hit_radius = 1.0
 		"ivo":
@@ -259,3 +264,4 @@ func _na_mao(modelo: Node3D, arquivo: String, comp: float, pega: float) -> void:
 		return
 	var p := Equipamento.punho(modelo)
 	Tripo.objeto(p, arquivo, Vector3(0, comp, 0)).position.y -= pega
+	Tripo.VidaNpc.armar(modelo)
