@@ -14,6 +14,7 @@ const EnfumadoVisual = preload("res://scripts/enfumado_visual.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const MagiaProfana = preload("res://scripts/magia_profana.gd")
 const VfxColossos = preload("res://scripts/vfx_colossos.gd")
+const VfxImpacto = preload("res://scripts/vfx_impacto.gd")
 
 const GRAVITY := 22.0
 const LEASH := 16.0
@@ -991,6 +992,18 @@ func take_hit(amount: float, from: Node3D) -> void:
 		_die()
 
 
+## Jogador que está em "de" (quem bateu), para o impacto saber a arma. Nulo se foi torre, vigia ou magia.
+func _jogador_em(de: Vector3):
+	var melhor = null
+	var md := 1.5
+	for p in get_tree().get_nodes_in_group("players"):
+		var d: float = Util.flat_dist(p.global_position, de)
+		if d < md and "weapon_id" in p:
+			md = d
+			melhor = p
+	return melhor
+
+
 ## Reação ao golpe: tomba para trás, pausa a animação um instante, faíscas e o número do dano.
 ## Roda no anfitrião (no take_hit) e no convidado (quando a vida cai na foto).
 var _reacao_tw: Tween
@@ -999,7 +1012,14 @@ func reagir(dano: float, de: Vector3, forte: bool = false) -> void:
 		return
 	var alto := 3.0 if is_colossus else 1.0
 	Fx.numero(global_position + Vector3(0, alto, 0), dano, forte)
-	Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45), forte)
+	# só golpe corpo a corpo (habilidades em área e a magia do cetro têm o efeito delas)
+	var quem = _jogador_em(de) if Util.flat_dist(global_position, de) < 4.5 + float(hit_radius) else null
+	if quem != null and String(quem.weapon_id) != "cetro_brasa_negra":
+		# impacto pela arma de quem bateu (vfx_impacto.gd): faíscas, lascas, poeira e marca no chão
+		VfxImpacto.golpe(main if main != null else get_parent(), global_position + Vector3(0, 0.9 * alto, 0), de,
+				global_position, String(quem.weapon_id), forte, kind in Combate.PESADOS or is_colossus, 1.6 if is_colossus else 1.0)
+	else:
+		Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45), forte)
 	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
 	_clarao(forte)
 	if is_colossus:
