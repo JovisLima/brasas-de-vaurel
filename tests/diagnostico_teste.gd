@@ -50,6 +50,12 @@ func _ready() -> void:
 		ok(l.shadow_enabled == bool(d["luz_sombra"]), "%s: sombra da luz nova = %s" % [nivel, l.shadow_enabled])
 		ok(is_equal_approx(p.amount_ratio, float(d["particulas"])), "%s: partículas = %.2f" % [nivel, p.amount_ratio])
 		ok(l.distance_fade_enabled == (float(d["luz_longe"]) > 0.0), "%s: luz some de longe = %s" % [nivel, l.distance_fade_enabled])
+	# placas Polaris (blocos pretos com MSAA + SSAO): só elas perdem o MSAA
+	for placa in ["AMD Radeon RX 580 2048SP", "Radeon RX 580 Series", "Radeon (TM) RX 480 Graphics", "Radeon(TM) RX 460 Graphics", "AMD Radeon RX 590 GME", "Radeon RX 560X", "RX570", "AMD Radeon Pro WX 7100", "AMD Radeon RX 580 Series (RADV POLARIS10)"]:
+		ok(Qualidade.eh_polaris(placa), "Polaris: " + placa)
+	for placa in ["AMD Radeon RX 5700 XT", "AMD Radeon RX 5500 XT", "AMD Radeon RX 6600", "AMD Radeon RX 6400", "AMD Radeon RX 7800 XT", "Radeon RX Vega 56", "NVIDIA GeForce GTX 1060 6GB", "Intel(R) UHD Graphics 630", "llvmpipe"]:
+		ok(not Qualidade.eh_polaris(placa), "não é Polaris: " + placa)
+	ok(Qualidade.evitar_msaa() or raiz.get_viewport().msaa_3d == Qualidade.DADOS["alta"]["msaa"], "outras placas continuam com o MSAA da Alta")
 	Game.settings["qualidade"] = ""
 	print("sugerida para esta máquina: ", Qualidade.sugerida(), " (", RenderingServer.get_video_adapter_name(), ")")
 	print("DIAGNOSTICO ", "OK" if falhas == 0 else "FALHOU (%d)" % falhas)
