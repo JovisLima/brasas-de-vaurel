@@ -2864,8 +2864,12 @@ func _run() -> void:
 	var b_e = main.colossus
 	b_e.pedra_cd = 0.0
 	p.global_position = b_e.global_position + Vector3(0, 1, 10)
-	await wait(0.2)
-	check(main.impactos._marcas_vivas() > 0, "Eco-de-Pedra arremessa pedregulhos com círculo no chão")
+	# se ele já começou um golpe, termina antes de arremessar (_eco_process): espera o arremesso, não um tempo fixo
+	for k in 40:
+		await wait(0.05)
+		if main.impactos._marcas_vivas() > 0:
+			break
+	check(main.impactos._marcas_vivas() > 0, "Eco-de-Pedra arremessa pedregulhos com círculo no chão (golpe %.1f, tonto %.1f, jogador caído %s)" % [b_e.windup_left, b_e.stun_left, p.dead])
 	b_e.health = 0.0
 	main._on_enemy_died(b_e)
 	check(Game.fragments == frag_e and Game.unlocks.get("pedra_eco", false), "Eco-de-Pedra não dá fragmento, dá a Pedra-Eco")
