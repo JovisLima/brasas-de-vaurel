@@ -59,7 +59,9 @@ const BRACOS_DO_CORPO := ["martelo", "lanca"]
 ## meia volta na mão quando quem manda é o clipe (ver _girar_arma).
 const GIRA_NA_MAO := ["machado"]
 ## Quanto dura a mistura (s) ao trocar de clipe: entrar no golpe, voltar e assentar na guarda.
-const MISTURA_GOLPE := 0.07
+const MISTURA_GOLPE := 0.14
+## O golpe tem de sair da mistura antes de acertar: ela usa no máximo esta parte do tempo até o acerto.
+const MISTURA_ATE_ACERTO := 0.65
 const MISTURA_VOLTA := 0.12
 const MISTURA_PARADO := 0.25
 ## Rapidez (1/s) com que o tronco e as pernas passam do andar para o clipe e do clipe para o andar.
@@ -102,6 +104,9 @@ var _peso_base := 0.0
 var _mira_estoca := Vector3(0, 0, 1)
 var _giro_arma := 0.0
 var _mist_dur := 0.1
+var mistura_golpe := MISTURA_GOLPE
+var _ativa_ant := false
+var _golpe_ant := 0
 
 
 ## Prende a camada no esqueleto do `quem` (Corpo). Devolve null se o corpo não tem animações próprias.
@@ -161,8 +166,11 @@ func golpear(tipo: String, i: int) -> Array:
 	var lista: Array = GOLPES[tipo]
 	_golpe = lista[posmod(i, lista.size())]
 	var t: Array = _golpe["t"]
-	_trocar(String(_golpe["clipe"]), float(t[0]), float(t[1]), MISTURA_GOLPE)
-	_ritmo = float(_golpe.get("ritmo", 1.0))
+	var ritmo := float(_golpe.get("ritmo", 1.0))
+	mistura_golpe = minf(MISTURA_GOLPE, (float(t[2]) - float(t[0])) / ritmo * MISTURA_ATE_ACERTO)
+	# com o suaviza_corpo.gd, é ele que leva a pose anterior até o começo do golpe
+	_trocar(String(_golpe["clipe"]), float(t[0]), float(t[1]), mistura_golpe if corpo.suaviza == null else 0.0)
+	_ritmo = ritmo
 	_volta = _golpe.get("volta", [])
 	var dur := float(t[1]) - float(t[0])
 	return [dur / _ritmo, (float(t[2]) - float(t[0])) / dur]
@@ -193,7 +201,10 @@ func _process_modification_with_delta(delta: float) -> void:
 		dt *= corpo.ap.speed_scale  # a pausa do acerto vale para o golpe também
 	var ativa := _ativa()
 	_girar_arma(ativa, dt)
-	if not ativa and _peso_tronco <= 0.0 and _peso_pernas <= 0.0:
+	if not ativa and (corpo.suaviza != null or (_peso_tronco <= 0.0 and _peso_pernas <= 0.0)):
+		_ativa_ant = false
+		_peso_tronco = 0.0
+		_peso_pernas = 0.0
 		_clipe = ""
 		_ult.clear()
 		return
@@ -206,6 +217,13 @@ func _process_modification_with_delta(delta: float) -> void:
 	var quer_p := 1.0 if ativa and not andando else 0.0
 	_peso_tronco = move_toward(_peso_tronco, quer_t, dt * (ENTRA if quer_t > _peso_tronco else (SAI if ativa else ENTRA)))
 	_peso_pernas = move_toward(_peso_pernas, quer_p, dt * (ENTRA if golpeando or not ativa else SAI))
+	var comecou: bool = corpo.suaviza != null and golpeando and corpo.golpe_n != _golpe_ant
+	_golpe_ant = corpo.golpe_n
+	if corpo.suaviza != null and (ativa != _ativa_ant or comecou):
+		# mudou de ação: quem faz a passagem é o suaviza_corpo.gd
+		_peso_tronco = quer_t
+		_peso_pernas = quer_p
+	_ativa_ant = ativa
 	_mist += dt
 	_misturar(sk, dt)
 

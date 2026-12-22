@@ -181,6 +181,8 @@ var _golpe_pendente := false
 const ACEL := 55.0
 const FREIO := 70.0
 const GIRO_VEL := 16.0
+## No golpe e no rolamento o corpo vira quase na hora (meia volta em 0,08 s), sem pular de um quadro para o outro.
+const GIRO_GOLPE := 40.0
 ## Arco do golpe normal (cosseno do meio-ângulo: 0,38 ≈ 68° para cada lado) e dano nos alvos além do primeiro.
 const ARCO_DOT := 0.38
 const DANO_EXTRA := 0.65
@@ -881,11 +883,33 @@ func _pedir_montaria(acao: String) -> void:
 		main.montarias.desmontar(self)
 
 
+## Quanto leva para subir na sela ou descer dela (s).
+const SELA_DUR := 0.28
+var _tw_sela: Tween
+## Altura do visual agora (sobe e desce aos poucos); a montaria empinando soma por cima (bicho._levar).
+var alto_sela := 0.0
+
+
 ## Sobe ou desce da montaria: o personagem fica sentado nas costas do Brasalisco.
 func set_montado(sim: bool) -> void:
+	var alto := altura_montado() if sim else 0.0
+	if sim == montado:
+		# o convidado recebe o estado de novo a cada fotografia
+		if _tw_sela == null or not _tw_sela.is_running():
+			alto_sela = alto
+			visual.position = Vector3(0, alto, 0)
+		return
 	montado = sim
 	visual.rotation.x = 0.0  # a montaria podia estar empinando
-	visual.position = Vector3(0, altura_montado() if sim else 0.0, 0)
+	if _tw_sela != null:
+		_tw_sela.kill()
+	if corpo == null or not corpo.clipes:
+		alto_sela = alto
+		visual.position = Vector3(0, alto, 0)
+		return
+	visual.position = Vector3(0, alto_sela, 0)
+	_tw_sela = create_tween()
+	_tw_sela.tween_property(self, "alto_sela", alto, SELA_DUR).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 ## Quanto o visual sobe montado: o corpo novo senta (o quadril desce, ver corpo.gd) com o quadril
@@ -904,7 +928,6 @@ func rolar(direcao: Vector3) -> void:
 	esquiva_left = ROLL_TIME + 0.05
 	dash_dir = direcao.normalized()
 	facing = dash_dir
-	visual.rotation.y = Util.yaw_for(facing)
 	Fx.play("golpe", -4.0, 0.0)
 	Fx.smoke(global_position + Vector3(0, 0.2, 0), 0.4)
 	_comecar_cambalhota()
@@ -925,6 +948,8 @@ func _cambalhota(delta: float) -> void:
 	if corpo != null and corpo.clipes:
 		# corpo com animações próprias: a esquiva rolante já vem na animação, o visual não gira
 		_rola_t -= delta
+		if visual.rotation.x == 0.0:  # inclinado, quem põe a altura é a montaria
+			visual.position.y = alto_sela
 		return
 	if _rola_t <= 0.0:
 		if visual.rotation.x != 0.0 and not montado:  # montado, quem inclina é a montaria (bicho.gd)
@@ -984,7 +1009,6 @@ func golpear(forte: bool = false) -> void:
 	var w: Dictionary = Game.WEAPONS[weapon_id]
 	var reach_max := float(w["alcance"]) + (CARGA_ALCANCE if forte else 0.0)
 	_mirar(reach_max)
-	visual.rotation.y = Util.yaw_for(facing)
 	attack_cd = _recarga_golpe(forte)
 	_anim_golpe(forte)
 	Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
@@ -1059,10 +1083,8 @@ func _input(event: InputEvent) -> void:
 ## Gira o corpo em direção a `facing` sem estalar (no golpe e no rolamento vira na hora).
 func _virar_corpo(delta: float) -> void:
 	var alvo := Util.yaw_for(facing)
-	if _golpe_pendente or dash_left > 0.0:
-		visual.rotation.y = alvo
-		return
-	visual.rotation.y = rotate_toward(visual.rotation.y, alvo, GIRO_VEL * delta)
+	var vel_giro := GIRO_GOLPE if _golpe_pendente or dash_left > 0.0 else GIRO_VEL
+	visual.rotation.y = rotate_toward(visual.rotation.y, alvo, vel_giro * delta)
 
 
 func _attack(forte: bool = false, so_dano: bool = false) -> void:
@@ -1712,6 +1734,8 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 			from.stun(1.0)
 			eco_cd = 4.0
 	Util.flash(body_mesh, base_color)
+	if corpo != null and from != null and is_instance_valid(from):
+		corpo.susto(global_position - from.global_position, 0.5 + amount / maxf(1.0, max_health) * 2.5)
 	if not remoto:
 		Fx.play("dano", -3.0)
 		Fx.shake(0.25)
@@ -1773,9 +1797,12 @@ func levantar() -> void:
 	health = max_health * REVIVER_VIDA
 	visual.visible = true
 	weapon.visible = true
-	Modelos.tocar(modelo, "idle", 0.0)
-	if corpo != null:
-		corpo.morto = false
+	if corpo != null and corpo.clipes:
+		corpo.levantar()
+	else:
+		Modelos.tocar(modelo, "idle", 0.0)
+		if corpo != null:
+			corpo.morto = false
 	collision_layer = 0 if remoto else 1
 	velocity = Vector3.ZERO
 	if not remoto:
@@ -1805,6 +1832,8 @@ func _respawn() -> void:
 	Modelos.tocar(modelo, "idle", 0.0)
 	if corpo != null:
 		corpo.morto = false
+		if corpo.suaviza != null:
+			corpo.suaviza.cortar()
 	collision_layer = 0 if remoto else 1
 	mist_left = 0.0
 	global_position = spawn_point

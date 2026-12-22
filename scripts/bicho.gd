@@ -56,6 +56,12 @@ const FIAPO_TEMPO := 5.0
 const FIAPO_RAIO := 6.0
 const PASSEIO := 1.6
 const SEGUIR := 9.0
+## Seguindo o dono: começa a andar quando ele se afasta de COMECA e só para em PARA (com um limite só, piscava entre
+## andar e parar). A velocidade cresce com a distância, então ele acompanha no ritmo do dono e freia ao chegar.
+const SEGUIR_COMECA := 3.0
+const SEGUIR_PARA := 2.1
+const SEGUIR_FORCA := 3.2
+const SEGUIR_ACEL := 22.0
 
 var main
 var especie := "brasalisco"
@@ -76,6 +82,8 @@ var _alvo := Vector3.ZERO
 var _espera := 0.0
 var _tempo := 0.0
 var _andando := false
+var _seguindo := false
+var _vel_segue := 0.0
 var _poder_cd := CAVAR_TEMPO
 
 
@@ -170,7 +178,7 @@ func _levar(p, delta: float) -> void:
 	if e[1] != 0.0 or _inclinou:
 		_inclinou = e[1] != 0.0
 		p.visual.rotation.x = e[1]
-		p.visual.position = Vector3(0, p.altura_montado(), 0) + Basis(Vector3.UP, p.visual.rotation.y) * (e[0] as Vector3)
+		p.visual.position = Vector3(0, p.alto_sela, 0) + Basis(Vector3.UP, p.visual.rotation.y) * (e[0] as Vector3)
 
 
 ## O jeito de ajudar da Casquinha e do Fiapo (só no anfitrião ou solo).
@@ -235,9 +243,10 @@ func _seguir(p, delta: float) -> void:
 		global_position = p.global_position - p.facing * 2.0
 		Fx.smoke(global_position + Vector3(0, 0.8, 0), 0.8)
 		return
-	if d > 2.8:
-		var perto: Vector3 = p.global_position + (global_position - p.global_position).normalized() * 2.2
-		_ir(perto, SEGUIR if d > 6.0 else SEGUIR * 0.6, delta)
+	_seguindo = d > (SEGUIR_PARA if _seguindo else SEGUIR_COMECA)
+	_vel_segue = move_toward(_vel_segue, clampf((d - SEGUIR_PARA + 0.25) * SEGUIR_FORCA, 0.0, SEGUIR) if _seguindo else 0.0, SEGUIR_ACEL * delta)
+	if _seguindo:
+		_ir(p.global_position, _vel_segue, delta)
 		Modelos.tocar_monstro(modelo, "andar")
 	else:
 		_andando = false
