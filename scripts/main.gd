@@ -59,8 +59,10 @@ const ChaoScript = preload("res://scripts/chao.gd")
 const EstradaScript = preload("res://scripts/estrada.gd")
 const LajesScript = preload("res://scripts/lajes.gd")
 const PedrasScript = preload("res://scripts/pedras.gd")
+const AcampSolidoScript = preload("res://scripts/acampamento_solido.gd")
 ## Colisão das pedras e caminhos livres (contagens para os testes).
 var pedras
+var acamp_solido  # acampamento_solido.gd
 ## Paredões de pedra nos desníveis (lajes.gd), guardados para fotos e testes.
 var paredoes
 var estradas  # estrada.gd: a faixa 3D das trilhas
@@ -698,6 +700,8 @@ func _ready() -> void:
 	cantos.montar(self)
 	pedras = PedrasScript.new()
 	pedras.montar(self)
+	acamp_solido = AcampSolidoScript.new()
+	acamp_solido.montar(self)
 	_carregou(0.866, "Soltando os bichos...")
 	coleta_chao = ColetaChaoScript.new()
 	coleta_chao.name = "ColetaChao"

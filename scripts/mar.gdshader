@@ -11,6 +11,9 @@ uniform vec3 raso : source_color = vec3(0.31, 0.5, 0.52);
 uniform vec3 meio : source_color = vec3(0.22, 0.37, 0.46);
 uniform vec3 fundo : source_color = vec3(0.15, 0.25, 0.36);
 uniform vec3 espuma : source_color = vec3(0.86, 0.85, 0.78);
+// peixes.gd: (x, z, raio, gelo) de cada cardume do mar, que congela numa placa só dele, e o balanço das placas (m)
+uniform vec4 cardumes[2];
+uniform vec2 deriva = vec2(0.0);
 
 varying vec3 mundo;
 varying float prof;
@@ -105,7 +108,7 @@ void fragment() {
 	}
 	if (clima_agua.x > 0.01) {
 		// gelo à deriva: o mar aberto não congela, mas a beira junta placas
-		vec2 gq = p * 0.42 + vec2(sin(t * 0.13), cos(t * 0.11)) * 0.12;
+		vec2 gq = (p - deriva) * 0.42;
 		vec2 gc = floor(gq);
 		float f1 = 9.0;
 		float f2 = 9.0;
@@ -120,6 +123,11 @@ void fragment() {
 		// perto da costa quase todas as placas existem; longe, só algumas
 		float perto = 1.0 - smoothstep(3.0, 20.0 * clima_agua.x + 3.0, a);
 		float tem = smoothstep(0.0, 0.08, perto * clima_agua.x * 1.15 - hash(gid + 1.7));
+		vec2 gm = (gid + 0.15 + 0.7 * vec2(hash(gid), hash(gid + 5.3))) / 0.42;
+		for (int k = 0; k < 2; k++) {
+			// as placas nascem no meio do cardume e fecham para fora
+			tem = max(tem, smoothstep(0.0, 0.6, (cardumes[k].z + 4.0) * cardumes[k].w - distance(gm, cardumes[k].xy)));
+		}
 		float placa = smoothstep(0.05, 0.1, f2 - f1) * tem;
 		vec2 rn = vec2(texture(fosco_ruido, p * 0.09).r, texture(fosco_ruido, p * 0.33).r);
 		vec3 gelo = mix(vec3(0.42, 0.57, 0.64), clima_cor_neve(rn), smoothstep(0.1, 0.25, f2 - f1) * 0.85);
