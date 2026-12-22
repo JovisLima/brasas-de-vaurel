@@ -187,6 +187,9 @@ const RONDA_RAIO := 9.0
 
 var attack_cd := 0.0
 var windup_left := 0.0
+## Colosso: quanto ele anda enquanto prepara o golpe (fração da velocidade) e quanto tempo fica plantado.
+var passo_preparo := 0.6
+var parado_left := 0.0
 ## De onde veio o último golpe (o corpo tomba para o outro lado).
 var ultimo_golpe_de := Vector3.ZERO
 ## > 0 enquanto leva o golpe da magia profana (hab_arma.gd): se morrer nele, se desintegra nesse tempo (s) em vez de tombar.
@@ -405,7 +408,7 @@ func _physics_process(delta: float) -> void:
 			var rumo: Vector3 = target.global_position - global_position
 			rumo.y = 0.0
 			if rumo.length() > reach + float(target.hit_radius):
-				move = rumo.normalized() * speed * 0.6
+				move = rumo.normalized() * speed * passo_preparo
 	elif _alive(target):
 		var onde: Vector3 = target.global_position
 		var eh_portao: bool = "portao" in target and target.portao
@@ -454,6 +457,9 @@ func _physics_process(delta: float) -> void:
 		sidestep_left -= delta
 		move = move.rotated(Vector3.UP, sidestep_sign * 1.2)
 
+	if parado_left > 0.0:
+		parado_left -= delta
+		move = Vector3.ZERO
 	velocity.x = move.x + knockback.x
 	velocity.z = move.z + knockback.z
 	knockback = knockback.move_toward(Vector3.ZERO, 25.0 * delta)
@@ -794,35 +800,18 @@ func _rota(dest: Vector3) -> Vector3:
 	return dir * (MURO_RAIO + 3.0 * sinal)
 
 
+## Os colossos têm os golpes deles: ver _telegraph e _strike em boss.gd.
 func _telegraph() -> void:
 	Modelos.tocar_monstro(modelo, "atacar")
 	acao_left = windup_time + 0.4
-	Combate.brilho_preparo(body_mesh, windup_time, 0.18 if is_colossus else 0.35)
+	Combate.brilho_preparo(body_mesh, windup_time, 0.35)
 	var tw := visual.create_tween()
-	if is_colossus:
-		tw.tween_property(visual, "position:y", 0.8, windup_time * 0.8)
-		# círculo no chão do tamanho do estrondo, fechando até a hora do impacto
-		Combate.aviso_colosso(main, global_position, reach + 2.5, windup_time, kind)
-	else:
-		tw.tween_property(visual, "scale", Vector3(1.15, 0.85, 1.15), windup_time)
+	tw.tween_property(visual, "scale", Vector3(1.15, 0.85, 1.15), windup_time)
 
 
 func _strike() -> void:
 	Combate.apagar_preparo(body_mesh)
 	var tw := visual.create_tween()
-	if is_colossus:
-		tw.tween_property(visual, "position:y", 0.0, 0.08)
-		Fx.play("estrondo")
-		Fx.shake(0.6)
-		var radius := reach + 2.5
-		# pisão em camadas na cor do colosso (vfx_colossos.gd), também nos convidados
-		_vfx_colosso("golpe", radius)
-		for group in ["players", "village"]:
-			for n in get_tree().get_nodes_in_group(group):
-				var d: float = Util.flat_dist(n.global_position, global_position) - float(n.hit_radius)
-				if d < radius and _alive(n) and not _so_muro(n):
-					n.take_damage(damage, self)
-		return
 	tw.tween_property(visual, "scale", Vector3.ONE, 0.08)
 	if kind == "cuspidor" or KINDS[kind].has("cuspe"):
 		if _alive(target):

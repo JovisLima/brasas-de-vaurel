@@ -81,6 +81,8 @@ static func rede(main: Node, pos: Vector3, args: Array) -> void:
 	match acao:
 		"golpe":
 			golpe(main, pos, raio, kind)
+		"varrida":
+			varrida(main, pos, raio, kind)
 		"rugido":
 			rugido(main, pos, raio, kind)
 		"badalo":
@@ -93,9 +95,10 @@ static func rede(main: Node, pos: Vector3, args: Array) -> void:
 		if acao == "badalo":
 			Fx.play_em("sino", pos, 2.0, 0.05, 0.3)
 		else:
-			Fx.play_em("estrondo", pos, 4.0)
+			var grande := raio > 4.0  # soco, varrida e pisão curto soam e tremem menos que os golpes em área
+			Fx.play_em("estrondo", pos, 4.0 if grande else -4.0)
 			if perto:
-				Fx.shake(0.5)
+				Fx.shake(0.5 if grande else 0.2)
 
 
 # ---------------------------------------------------------------- preparo
@@ -159,6 +162,18 @@ static func golpe(main: Node, pos: Vector3, raio: float, kind: String) -> void:
 	_detritos(no, pal, 0.28, C.n(22), 6.5)
 	C.faiscas_rasantes(no, Vector3(0, 0.3, 0), raio * 0.8, 0.16, C.n(16), 0.5, [pal["acento"], pal["nucleo"]], [0.8, 0.2])
 	_detalhe(main, no, pos, raio, kind, pal, 1.0)
+
+
+## Varrida: o braço passa rente e levanta poeira e centelhas, sem rachar o chão. ≤ 40 partículas, sem luz.
+static func varrida(main: Node, pos: Vector3, raio: float, kind: String) -> void:
+	if not C.ok(main):
+		return
+	var pal := paleta(kind)
+	var no := C.temporario(main, pos, "VarridaColosso", 2.0)
+	Efeitos.chao(main, pos, "anel_choque", raio, 0.35, Color(pal["energia"], 0.5), false, 0.3, 0.0, 0.6)
+	Efeitos.folha(main, pos + Vector3(0, 0.8, 0), "fumaca_4x4", raio * 0.9, 0.7, Color(pal["fumaca"], 0.4), false)
+	_poeira_rasante(no, raio, C.n(18), [Color(pal["fumaca"], 0.45), Color(pal["borda"], 0.35)])
+	C.faiscas_rasantes(no, Vector3(0, 0.6, 0), raio, 0.16, C.n(16), 0.45, [pal["acento"], pal["nucleo"]], [0.8, 0.2])
 
 
 ## Rugido-Eco (boss._rugido_eco): onda de som em pé, três ondas de poeira até a borda, rachadura grande e
