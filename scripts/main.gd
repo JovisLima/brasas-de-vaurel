@@ -1543,9 +1543,9 @@ func _mat_veu_poco() -> StandardMaterial3D:
 	tex.fill_to = Vector2(1.0, 0.5)
 	var g := Gradient.new()
 	# névoa cinza-lilás e rala (antes branca e opaca: de cima virava um disco branco liso brilhando)
-	g.set_color(0, Color(0.56, 0.56, 0.64, 0.42))
+	g.set_color(0, Color(0.56, 0.56, 0.64, 0.24))
 	g.set_color(1, Color(0.5, 0.5, 0.58, 0.0))
-	g.add_point(0.5, Color(0.52, 0.52, 0.6, 0.2))
+	g.add_point(0.5, Color(0.52, 0.52, 0.6, 0.13))
 	tex.gradient = g
 	_veu_poco = StandardMaterial3D.new()
 	_veu_poco.albedo_texture = tex
@@ -1911,12 +1911,17 @@ func _decorate() -> void:
 		_marcar(pv)
 	# acampamentos dos guardas nas regiões de fora
 	for r in regioes:
+		# sorteado também nos ninhos: tirar um sorteio mudaria todo o cenário que vem depois
+		var giro := rng.randf() * TAU
+		if r.has("ninho"):
+			continue  # no meio do ninho fica o Poço de Névoa, não um acampamento
 		var center: Vector3 = r["centro"]
 		var barraca := Node3D.new()
 		add_child(barraca)
 		barraca.position = center + Vector3(-3.5, 0, -2.5)
-		Tripo.objeto(barraca, "vil_barraca", Vector3(0, 2.4, 0), rng.randf() * TAU, 6000)
-		Tripo.peca(self, "pr_fogueira", 0.9, center + Vector3(-1.0, 0, -1.0))
+		Tripo.objeto(barraca, "vil_barraca", Vector3(0, 2.4, 0), giro, 6000)
+		var fogueira := Tripo.peca(self, "pr_fogueira", 0.9, center + Vector3(-1.0, 0, -1.0))
+		Fx.fogo(fogueira, Vector3(0, 0.2, 0), 1.2, true, 7.0)
 	# composição (assets/arte/arte_fosca.tres, grupo Composição): rotas e centros limpos, miudezas em moitas
 	var arte = ArteFosca.atual()
 	# capim e flores dentro da vila: em moitas junto do muro e das casas, praça e ruas livres

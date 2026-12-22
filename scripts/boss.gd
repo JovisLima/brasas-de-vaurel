@@ -112,6 +112,9 @@ func _ready() -> void:
 	var fm := ShaderMaterial.new()
 	fm.shader = load("res://scripts/facho.gdshader")
 	facho.material_override = fm
+	# sem tampas: de cima, o disco do pé aparecia como um corte reto
+	(facho.mesh as CylinderMesh).cap_top = false
+	(facho.mesh as CylinderMesh).cap_bottom = false
 	facho.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# ponto fraco: uma brasa exposta nas costas (o modelo olha para -Z, então as costas ficam em +Z).
 	# Os colossos do Tripo trazem a brasa no próprio modelo (scripts/inimigo_tripo.gd).
