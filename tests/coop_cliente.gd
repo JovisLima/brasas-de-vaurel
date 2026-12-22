@@ -133,6 +133,21 @@ func _run() -> void:
 		await wait(0.5)
 		tentativas += 1
 	check(not main.inimigos_rede.has(alvo_id), "atacar derruba o Enfumado (%d golpes)" % tentativas)
+	# funda mirada (segurar e soltar Q) no Bruto parado que o anfitrião pôs longe da vila e das torres,
+	# começando virado de lado: a direção da mira vai junto do pedido ao anfitrião
+	p.global_position = Vector3(0, main.altura(Vector3(0, 0, 100)) + 0.5, 100)
+	p.velocity = Vector3.ZERO
+	check(await ate(func(): return _perto() != 0, 20.0), "o alvo da funda aparece no convidado")
+	if _perto() != 0:
+		var alvo_m = main.inimigos_rede[_perto()]
+		var vida_m: float = alvo_m.health
+		p.facing = ((alvo_m.global_position - p.global_position) * Vector3(1, 0, 1)).normalized().rotated(Vector3.UP, 0.7)
+		p._mira_mouse = false
+		Input.action_press("skill")
+		check(await ate(func(): return p.mira_acao == "skill" and is_instance_valid(p._mira_no) and p.anim_atual() == "mira", 5.0), "convidado segura Q e vê a mira da funda")
+		await wait(0.5)
+		Input.action_release("skill")
+		check(await ate(func(): return is_instance_valid(alvo_m) and alvo_m.health < vida_m, 10.0), "soltar dispara: a funda do convidado acerta no anfitrião")
 	p.dash_cd = 0.0
 	p.rolar(Vector3.FORWARD)
 	check(p.dash_left > 0.0, "convidado rola")

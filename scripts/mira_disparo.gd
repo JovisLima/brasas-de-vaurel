@@ -29,10 +29,10 @@ func _init() -> void:
 
 ## Quem o disparo acerta saindo de `de` para `dir`: {"alvos": [...], "fim": Vector3, "comp": metros até parar,
 ## "parou": bool}. No leque os alvos vêm do mais alinhado e perto para o mais longe.
-static func prever(arvore: SceneTree, de: Vector3, dir: Vector3, dados: Dictionary) -> Dictionary:
+static func prever(inimigos: Array, de: Vector3, dir: Vector3, dados: Dictionary) -> Dictionary:
 	var alcance := float(dados["alcance"])
 	var r := {"alvos": [], "fim": de + dir * alcance, "comp": alcance, "parou": false}
-	var vivos: Array = arvore.get_nodes_in_group("enemies").filter(func(e): return is_instance_valid(e) and e.health > 0.0)
+	var vivos: Array = inimigos.filter(func(e): return e.health > 0.0)
 	if String(dados["forma"]) == "leque":
 		r["alvos"] = no_leque(vivos, de, dir, alcance, float(dados["cos"]), int(dados["max"]))
 		return r
@@ -78,7 +78,7 @@ static func no_leque(inimigos: Array, de: Vector3, dir: Vector3, alcance: float,
 func mostrar(p, dir: Vector3, dados: Dictionary, delta: float) -> Dictionary:
 	_abre = minf(1.0, _abre + delta / ABRE_DUR)
 	var de: Vector3 = p.global_position
-	var v := prever(p.get_tree(), de, dir, dados)
+	var v := prever(p.inimigos(), de, dir, dados)
 	var lado := Vector3(dir.z, 0, -dir.x)
 	var leque := String(dados["forma"]) == "leque"
 	var alcance := float(dados["alcance"])

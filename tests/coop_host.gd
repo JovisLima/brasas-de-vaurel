@@ -100,12 +100,18 @@ func _run() -> void:
 	var e = main._make_enemy("enfumado", c.global_position + c.facing * 1.6 + Vector3(0, 0.3, 0))
 	e.set_physics_process(false)
 	e.stun(60.0, "fundidor")  # o Fundidor (anfitrião) atordoa; o Batedor (convidado) aproveita
+	var alvo_funda = main._make_enemy("bruto", Vector3(5, main.altura(Vector3(5, 0, 100)) + 0.3, 100))
+	alvo_funda.set_physics_process(false)
+	alvo_funda.max_health = 1e5
+	alvo_funda.health = 1e5
 	var combos0: int = main.combos_feitos
 	var eid: int = e.get_instance_id()
 	check(await ate(func(): return not is_instance_id_valid(eid), 25.0), "golpes do convidado derrubam um Enfumado no anfitrião")
 	check(main.bestiario.derrotas("enfumado") >= 1, "Enfumado derrotado entra no bestiário do anfitrião")
 	check(main.combos_feitos > combos0, "combo Tiro Certeiro entre anfitrião (Fundidor) e convidado (Batedor)")
 	check(await ate(func(): return _toda("brasa") > brasa0, 10.0), "brasa do Enfumado cai e alguém pega")
+	check(await ate(func(): return alvo_funda.mark_left > 0.0, 40.0), "a funda mirada do convidado marca o alvo no anfitrião")
+	alvo_funda.queue_free()
 	check(await ate(func(): return c.weapon_id == "machado_pedra", 60.0), "convidado compra arma com o Ivo")
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").size() > 0, 20.0), "convidado constrói um muro")
 	check(await ate(func(): return _toda("peixe") + _toda("enguia") >= 1, 30.0), "peixe pescado pelo convidado vai para a mochila dele")

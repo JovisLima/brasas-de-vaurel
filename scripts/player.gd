@@ -1071,7 +1071,7 @@ func _mirar(reach_max: float) -> void:
 		return
 	var melhor = null
 	var melhor_d := INF
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in inimigos():
 		if not is_instance_valid(e) or e.health <= 0.0 or String(e.get("bicho")) == "foge":
 			continue
 		var to: Vector3 = (e.global_position - global_position) * Vector3(1, 0, 1)
@@ -1085,6 +1085,13 @@ func _mirar(reach_max: float) -> void:
 			melhor = to
 	if melhor != null:
 		facing = melhor.normalized()
+
+
+## Inimigos que este jogo enxerga. No convidado eles são só o visual que chega do anfitrião e ficam fora do grupo.
+func inimigos() -> Array:
+	if Rede.cliente():
+		return main.inimigos_rede.values().filter(func(e): return is_instance_valid(e))
+	return get_tree().get_nodes_in_group("enemies")
 
 
 ## Medidas da mira da habilidade ligada a `acao`; vazio = não é disparo (sai na hora, como sempre).
@@ -1188,7 +1195,7 @@ func _direcao_da_mira(dados: Dictionary, andar: Vector3, delta: float) -> Vector
 		_mira_no_analogico = false  # mira nova: a ajuda volta a valer
 	if _mira_no_analogico:
 		return facing
-	var vivos: Array = get_tree().get_nodes_in_group("enemies").filter(func(e): return e.health > 0.0 and String(e.get("bicho")) != "foge")
+	var vivos: Array = inimigos().filter(func(e): return e.health > 0.0 and String(e.get("bicho")) != "foge")
 	var frente := facing
 	var perto := MiraDisparo.no_leque(vivos, global_position, frente, float(dados["alcance"]), 0.5, 1)
 	if perto.is_empty() and andar.length() > 0.01:
@@ -1324,7 +1331,7 @@ func _attack(forte: bool = false, so_dano: bool = false) -> void:
 ## Inimigos no alcance e na frente do golpe (o convidado usa para sentir o acerto na hora).
 func _alvos_no_arco(reach_max: float, forte: bool) -> Array:
 	var l: Array = []
-	for t in get_tree().get_nodes_in_group("enemies"):
+	for t in inimigos():
 		var to: Vector3 = t.global_position - global_position
 		to.y = 0.0
 		if to.length() - float(t.hit_radius) > reach_max:
@@ -1661,7 +1668,7 @@ func _use_skill() -> void:
 
 
 func _alvos_da_funda() -> Array:
-	return MiraDisparo.prever(get_tree(), global_position, facing, dados_da_mira("skill"))["alvos"]
+	return MiraDisparo.prever(inimigos(), global_position, facing, dados_da_mira("skill"))["alvos"]
 
 
 ## Batedor: gesto de arremessar por cima do ombro, com o corpo virado para o alvo.
@@ -1781,7 +1788,7 @@ func efeito_q2() -> void:
 			Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.2), 20, 3.0, 0.12, 0.6)
 		"batedor":
 			_arremesso()
-			for e in MiraDisparo.prever(get_tree(), global_position, facing, _dados_da_chuva())["alvos"]:
+			for e in MiraDisparo.prever(inimigos(), global_position, facing, _dados_da_chuva())["alvos"]:
 				e.mark(MARK_TIME)
 				e.take_hit(SLING_DAMAGE * 0.8 * damage_mult(), self)
 				Fx.burst(e.global_position + Vector3(0, 1.0, 0), Color(0.75, 0.75, 0.8), 8, 2.0, 0.08, 0.3)

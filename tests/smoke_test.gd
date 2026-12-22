@@ -118,7 +118,7 @@ func _testar_mira(p, alvo) -> void:
 	await wait(0.3)
 	check(p.mira_acao == "arma_especial" and is_instance_valid(p._mira_no) and p.arma_cd <= 0.0, "segurar a Especial do cetro mostra a mira sem disparar")
 	check(p.corpo == null or p.corpo.mira, "o corpo entra na pose de mira")
-	var v: Dictionary = Mira.prever(get_tree(), p.global_position, p.facing, p.dados_da_mira("arma_especial"))
+	var v: Dictionary = Mira.prever(p.inimigos(), p.global_position, p.facing, p.dados_da_mira("arma_especial"))
 	check(v["parou"] and alvo in v["alvos"] and v["comp"] < 6.0, "a mira prevê a explosão no primeiro inimigo da linha")
 	Input.action_press("move_down")
 	await wait(0.2)
@@ -160,7 +160,7 @@ func _testar_mira(p, alvo) -> void:
 		grupo.append(e)
 	await wait(0.1)
 	p.global_position = de
-	var previstos: Array = Mira.prever(get_tree(), de, p.facing, p.dados_da_mira("arma_especial"))["alvos"]
+	var previstos: Array = Mira.prever(p.inimigos(), de, p.facing, p.dados_da_mira("arma_especial"))["alvos"]
 	var antes: Array = grupo.map(func(e): return e.health)
 	p.usar_arma(false)
 	var certo := previstos.size() >= 2

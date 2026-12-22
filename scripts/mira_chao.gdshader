@@ -42,7 +42,7 @@ void fragment() {
 		// setas correndo para onde o disparo vai
 		float s = fract(p.y * 0.55 + abs(p.x) / max(meia, 0.3) * 0.32 - TIME * 1.5);
 		float seta = smoothstep(0.0, 0.08, s) * (1.0 - smoothstep(0.2, 0.34, s));
-		brilho += seta * 0.32 * (1.0 - smoothstep(-0.3, -0.12, faixa)) * smoothstep(1.0, 3.0, p.y);
+		brilho += seta * 0.5 * (1.0 - smoothstep(-0.3, -0.12, faixa)) * smoothstep(1.0, 3.0, p.y);
 		if (raio > 0.0) {
 			vec2 q = p - fim;
 			float circ = length(q) - raio * abre;
@@ -71,6 +71,14 @@ void fragment() {
 	for (int i = 0; i < n_alvos; i++) {
 		vec2 q = p - alvos[i].xy;
 		float da = length(q) - alvos[i].z;
+		if (forma == 1) {
+			// traço da pedra: do jogador até cada alvo
+			vec2 rumo = normalize(alvos[i].xy);
+			float ao_longo = dot(p, rumo);
+			float traco = linha(dot(p, vec2(rumo.y, -rumo.x)), 0.05) * step(0.35, fract(ao_longo * 0.9 - TIME * 2.5));
+			traco *= step(0.0, ao_longo) * step(ao_longo, length(alvos[i].xy) - alvos[i].z) * perto;
+			claro = max(claro, traco * 0.8);
+		}
 		float corte = step(0.22, fract(atan(q.y, q.x) / TAU * 4.0 - TIME * 0.35));
 		claro = max(claro, linha(da, 0.075) * corte);
 		escuro = max(escuro, (1.0 - smoothstep(0.05, 0.2, abs(da))) * 0.6 * corte);
