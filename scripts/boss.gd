@@ -211,6 +211,216 @@ func _golpe_no_caminho() -> void:
 			return
 
 
+# ---------------------------------------------------------------- golpes de perto e arremesso
+# O colosso bate sem parar de avançar e nunca repete o mesmo golpe em seguida: soco e varrida (o braço por
+# cima da passada), pisão curto (no próprio passo) e, de vez em quando, a pancada em área, com ele plantado
+# e um círculo grande que demora a fechar. Todo golpe marca no chão onde vai cair.
+
+## raio do golpe (m; 0 = alcance do colosso + 3), dano nos jogadores (fração do dano do colosso), preparo
+## (fração do preparo dele), quanto anda enquanto prepara, clipe e momento do clipe em que acerta.
+const GOLPES := {
+	"soco": {"raio": 2.2, "dano": 1.1, "preparo": 1.0, "passo": 0.7, "momento": 0.55},
+	"varrida": {"raio": 3.4, "dano": 1.0, "preparo": 1.15, "passo": 0.7, "momento": 0.56},
+	"pisao": {"raio": 3.3, "dano": 0.85, "preparo": 1.1, "passo": 0.8, "momento": 0.55},
+	"area": {"raio": 0.0, "dano": 1.5, "preparo": 1.8, "passo": 0.0, "momento": 0.6},
+}
+const AREA_CD := 15.0
+## Estes param para o golpe grande deles; entre um e outro batem com menos intervalo, para o dano somado
+## continuar o mesmo (medido em tests/colosso_golpes).
+const INTERVALO := {"eco": 0.78, "sentinela": 0.75}
+## Estes já têm um golpe grande só deles (Rugido-Eco, badalada e Onda Muda).
+const AREA_PROPRIA := ["eco", "sentinela", "silencio"]
+## Quem atira em quem está longe. O Eco e a Sentinela têm os pedregulhos; o Silêncio, as lágrimas.
+const ATIRAM := ["carapacu", "mae_lodo", "tecelao", "arauto"]
+const LANCAR_CD := 8.0
+const LANCAR_DANO := 0.6
+const LANCAR_LONGE := 20.0
+var golpe := ""
+var _golpe_antes := ""
+var _mao := "d"
+var _golpe_em := Vector3.ZERO
+var _golpe_raio := 0.0
+var _area_cd := 7.0
+var _lancar_cd := 4.0
+
+
+## No meio de um golpe grande (parado): não emenda outro.
+func _ocupado() -> bool:
+	return parado_left > 0.0 or eco_carga_left > 0.0
+
+
+## Jogador mais perto dentro de `raio`, ou null.
+func _jogador_perto(raio: float, longe_de: float = 0.0) -> Node3D:
+	var melhor: Node3D = null
+	var dmin := raio
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.dead:
+			continue
+		var d := Util.flat_dist(p.global_position, global_position) - float(p.hit_radius)
+		if d < dmin and d >= longe_de:
+			dmin = d
+			melhor = p
+	return melhor
+
+
+## Sorteia o próximo golpe, sem repetir o último. `atras`: o alvo está nas costas dele (o soco não chega).
+func _escolher_golpe(atras: bool) -> String:
+	if _area_cd <= 0.0 and not kind in AREA_PROPRIA:
+		_area_cd = AREA_CD * (1.0 if fase == 1 else 0.7)
+		return "area"
+	var pode: Array = ["varrida", "pisao"] if atras else ["soco", "varrida", "pisao"]
+	pode.erase(_golpe_antes)
+	return pode.pick_random()
+
+
+## Onde ele vai estar daqui a `tempo`, andando com `passo` (fração da velocidade) até o alvo da rota.
+func _onde_vai_estar(passo: float, tempo: float) -> Vector3:
+	if not _alive(target):
+		return global_position
+	var rumo: Vector3 = target.global_position - global_position
+	rumo.y = 0.0
+	var falta := rumo.length() - reach - float(target.hit_radius)
+	return global_position + rumo.normalized() * clampf(speed * passo * tempo, 0.0, maxf(falta, 0.0))
+
+
+## Quanto o corpo teria de virar para ficar de frente para `para`.
+func _giro_ate(para: Vector3) -> float:
+	para.y = 0.0
+	return wrapf(Util.yaw_for(para.normalized()) - visual.rotation.y, -PI, PI) if para.length() > 0.1 else 0.0
+
+
+func _telegraph() -> void:
+	if _ocupado():
+		windup_left = 0.0
+		attack_cd = 0.2
+		return
+	var vitima := _jogador_perto(reach + 1.5)
+	var onde := global_position + Vector3.FORWARD.rotated(Vector3.UP, visual.rotation.y) * reach
+	if vitima != null:
+		onde = vitima.global_position
+	elif _alive(target):
+		onde = target.ponto_de_ataque(global_position) if "portao" in target and target.portao else target.global_position
+	golpe = _escolher_golpe(absf(_giro_ate(onde - _onde_vai_estar(GOLPES["soco"]["passo"], windup_time))) > 1.7)
+	_golpe_antes = golpe
+	var g: Dictionary = GOLPES[golpe]
+	windup_left = windup_time * float(g["preparo"])
+	attack_cd = maxf(attack_cd * float(INTERVALO.get(kind, 1.0)), windup_left + 0.6)
+	passo_preparo = float(g["passo"])
+	_golpe_raio = float(g["raio"]) if float(g["raio"]) > 0.0 else reach + 3.0
+	# o golpe cai num lugar marcado, medido de onde ele vai estar na hora da pancada. Se até lá ele passaria
+	# de quem quer acertar, encurta o passo
+	var braco: float = {"soco": reach + 1.2, "varrida": 1.8, "pisao": 1.4}.get(golpe, 0.0)
+	var centro := _onde_vai_estar(passo_preparo, windup_left)
+	if vitima != null:
+		for k in 4:
+			if Util.flat_dist(centro, onde) < braco + _golpe_raio * 0.6:
+				break
+			passo_preparo = passo_preparo * 0.5 if k < 3 else 0.0
+			centro = _onde_vai_estar(passo_preparo, windup_left)
+	var para := onde - centro
+	para.y = 0.0
+	var giro := _giro_ate(para)
+	_golpe_em = centro + para.limit_length(braco)
+	Combate.brilho_preparo(body_mesh, windup_left, 0.3 if golpe == "area" else 0.16)
+	Combate.aviso_colosso(main, _golpe_em, _golpe_raio, windup_left, kind)
+	match golpe:
+		"soco":
+			# bate com o braço do lado de quem apanha; de frente, alterna
+			_mao = "e" if giro > 0.35 else "d" if giro < -0.35 else ("e" if _mao == "d" else "d")
+			_animar("soco_" + _mao, windup_left, giro, float(g["momento"]))
+		"varrida":
+			_animar("varrer", windup_left, giro, float(g["momento"]))
+		"pisao":
+			_animar("pisar", windup_left, giro, float(g["momento"]))
+		"area":
+			parado_left = windup_left + 0.45
+			Fx.play_em("colosso", global_position, 2.0, 0.05, 0.6)
+			_animar("atacar", windup_left, 0.0, float(g["momento"]), true)
+
+
+func _strike() -> void:
+	Combate.apagar_preparo(body_mesh)
+	if golpe == "":
+		golpe = "area"
+		_golpe_em = global_position
+		_golpe_raio = reach + 3.0
+	var grande := golpe == "area"
+	Fx.play("estrondo", 0.0 if grande else -7.0)
+	Fx.shake(0.6 if grande else 0.25)
+	_vfx_colosso("varrida" if golpe == "varrida" else "golpe", _golpe_raio, _golpe_em)
+	var dano_j := damage * float(GOLPES[golpe]["dano"])
+	for p in get_tree().get_nodes_in_group("players"):
+		if _alive(p) and Util.flat_dist(p.global_position, _golpe_em) - float(p.hit_radius) < _golpe_raio:
+			p.take_damage(dano_j, self)
+	# portões, torres e o Sino sentem qualquer golpe igual, em volta dele todo: o cerco não muda com o sorteio
+	for n in get_tree().get_nodes_in_group("village"):
+		if _alive(n) and not _so_muro(n) and Util.flat_dist(n.global_position, global_position) - float(n.hit_radius) < reach + 2.5:
+			n.take_damage(damage, self)
+	golpe = ""
+
+
+## Ninguém ao alcance do braço, mas alguém por perto: arranca um pedaço do elemento dele e atira, andando.
+func _atirar_longe(delta: float) -> void:
+	if not kind in ATIRAM or Rede.cliente() or main.impactos == null:
+		return
+	_lancar_cd -= delta
+	if _lancar_cd > 0.0 or windup_left > 0.0 or stun_left > 0.0 or _ocupado() or _jogador_perto(reach + 1.5) != null:
+		return
+	var p := _jogador_perto(LANCAR_LONGE)
+	if p == null:
+		return
+	_lancar_cd = LANCAR_CD if fase == 1 else LANCAR_CD * 0.7
+	attack_cd = maxf(attack_cd, 1.0)
+	var para := p.global_position - global_position
+	_animar("lancar", 0.8, wrapf(Util.yaw_for(para) - visual.rotation.y, -PI, PI), 0.6)
+	main.impactos.cair(p.global_position + p.velocity * 0.6, 2.4, 1.7, "pedra", damage * LANCAR_DANO, 40.0, self, kind)
+
+
+## Animação de golpe aqui e nos convidados. `corpo`: o corpo inteiro (ele está plantado); senão, por cima da
+## passada. `ate`: segundos até acertar.
+func _animar(clipe: String, ate: float, giro: float = 0.0, momento: float = 0.55, corpo: bool = false) -> void:
+	animar_golpe(clipe, ate, giro, momento, corpo)
+	if Rede.host():
+		Rede.a_todos(&"efeito", ["colosso_anim", global_position, [get_instance_id(), clipe, ate, giro, momento, corpo]])
+
+
+func animar_golpe(clipe: String, ate: float, giro: float, momento: float, corpo: bool) -> void:
+	if not _tripo():
+		Modelos.tocar_monstro(modelo, "atacar")
+	elif corpo:
+		modelo.especial(clipe, ate / momento)
+	else:
+		modelo.golpe_andando(clipe, ate, giro, momento)
+
+
+func stun(seconds: float, origem: String = "") -> void:
+	super.stun(seconds, origem)
+	golpe = ""
+	if _tripo():
+		modelo.parar_golpe()
+
+
+# ---------------------------------------------------------------- corpo sem trancos
+## O modelo segue a altura do corpo com um instante de atraso: degrau do terreno vira subida, não pulo.
+var _alt_visual := INF
+## Quanto o modelo ainda está atrás do corpo depois de sair de um buraco (_saltar).
+var _atraso := Vector3.ZERO
+var _atraso_vel := 0.0
+
+
+func _firmar_visual(delta: float) -> void:
+	_atraso = _atraso.move_toward(Vector3.ZERO, _atraso_vel * delta)
+	var y := global_position.y
+	if _alt_visual == INF or absf(_alt_visual - y) > 4.0:
+		_alt_visual = y
+	_alt_visual = clampf(lerpf(_alt_visual, y, 1.0 - exp(-7.0 * delta)), y - 0.6, y + 0.6)
+	visual.position.y = _alt_visual - y + _atraso.y
+	visual.position.x = _atraso.x
+	visual.position.z = _atraso.z
+	if eco_carga_left > 0.0:
+		visual.position.x += sin(eco_carga_left * 40.0) * 0.05
+
+
 ## Avança no caminho; se cair na névoa, sobe de novo no próximo ponto.
 func _seguir_rota() -> void:
 	if main.masmorra.dentro(global_position):
@@ -232,7 +442,7 @@ func _seguir_rota() -> void:
 			_saltos = 0  # andou bem depois do último salto
 		_perto_do_ponto = falta
 		_preso_t = 0.0
-	elif stun_left <= 0.0 and windup_left <= 0.0:
+	elif stun_left <= 0.0 and windup_left <= 0.0 and not _ocupado():
 		_preso_t += get_physics_process_delta_time()
 		if _preso_t > 3.0:
 			_preso_t = 0.0
@@ -275,8 +485,13 @@ func _saltar(passo: float) -> void:
 	if main.relevo != null and main.relevo.no_mar(global_position + rumo * d):
 		d = minf(SALTO, ate)  # mar largo: só chega na beira, e a ponte faz o resto
 	var pulo := global_position + rumo * d
-	global_position = Vector3(pulo.x, main.altura(pulo) + 0.6, pulo.z)
+	var antes := visual.global_position
+	global_position = Vector3(pulo.x, main.altura(pulo) + 0.15, pulo.z)
 	velocity = Vector3.ZERO
+	# o corpo já está lá na frente; o modelo vem atrás a passo largo, em vez de aparecer de repente
+	_alt_visual = global_position.y
+	_atraso = antes - global_position
+	_atraso_vel = maxf(5.0, _atraso.length() / 2.5)
 
 
 ## Chegou na beira do mar: conjura uma ponte de magia até a outra terra; do outro lado, ela some.
@@ -345,6 +560,9 @@ func _physics_process(delta: float) -> void:
 		return
 	_seguir_rota()
 	_golpe_no_caminho()
+	_area_cd -= delta
+	_atirar_longe(delta)
+	_firmar_visual(delta)
 	warn_cd -= delta
 	dry_left -= delta
 	tuned_left -= delta
@@ -643,15 +861,11 @@ func _eco_process(delta: float) -> void:
 		return
 	if eco_carga_left > 0.0:
 		eco_carga_left -= delta
-		velocity.x = 0.0
-		velocity.z = 0.0
-		visual.position.y = sin(eco_carga_left * 40.0) * 0.08
 		if eco_carga_left <= 0.0:
-			visual.position.y = 0.0
 			_rugido_eco()
 		return
-	if stun_left > 0.0:
-		return
+	if stun_left > 0.0 or windup_left > 0.0:
+		return  # termina o golpe antes de começar outro
 	pedra_cd -= delta
 	if pedra_cd <= 0.0:
 		pedra_cd = 6.0 if fase == 1 else 3.8
@@ -660,7 +874,8 @@ func _eco_process(delta: float) -> void:
 	if eco_cd <= 0.0 and _alguem_perto(ECO_RAIO + 6.0):
 		eco_cd = 14.0 if fase == 1 else 10.0
 		eco_carga_left = ECO_CARGA
-		_especial("rugido", ECO_CARGA / 0.83)  # o rugido da animação sai aos 83%
+		parado_left = ECO_CARGA + 0.4
+		_animar("rugido", ECO_CARGA, 0.0, 0.83, true)  # o rugido da animação sai aos 83%
 		Fx.play_em("colosso", global_position, 2.0, 0.05, 0.6)
 		if main.impactos != null:
 			main.impactos.efeito("eco_carga", global_position, [])
@@ -671,7 +886,7 @@ func _eco_process(delta: float) -> void:
 ## círculo avisa antes, e quem ficar dentro quando ele bater leva dano e é jogado longe.
 const BADALADA_RAIO := 9.0
 func _sentinela_process(delta: float) -> void:
-	if Rede.cliente() or stun_left > 0.0:
+	if Rede.cliente() or stun_left > 0.0 or windup_left > 0.0 or _ocupado():
 		return
 	pedra_cd -= delta
 	if pedra_cd <= 0.0:
@@ -683,7 +898,8 @@ func _sentinela_process(delta: float) -> void:
 		# círculo de preparo na cor da Sentinela, fechando até a badalada (também nos convidados)
 		Combate.aviso_colosso(main, global_position, BADALADA_RAIO, 1.3, kind)
 		Fx.play_em("sino", global_position, 0.0, 0.05, 0.7)
-		_especial("badalar", 1.3 / 0.72)  # os punhos batem no chão aos 72% da animação
+		parado_left = 1.7
+		_animar("badalar", 1.3, 0.0, 0.72, true)  # os punhos batem no chão aos 72% da animação
 		_avisar_todos("A Sentinela ergue o badalo: saia do círculo!")
 		var centro := global_position
 		get_tree().create_timer(1.3).timeout.connect(func():
@@ -716,15 +932,13 @@ func _arremessar() -> void:
 		main.impactos.cair(mira, 2.8, 1.6, "pedra", 30.0 * (1.2 if fase == 2 else 1.0), 60.0, self)
 		n += 1
 	if n > 0:
-		acao_left = 0.6
-		# com esqueleto (tools/blender), o Eco arranca e arremessa um pedregulho de verdade
-		if not _especial("arremessar", 1.2):
-			Modelos.tocar_monstro(modelo, "atacar")
+		# arranca a pedra e atira sem parar de andar
+		_animar("lancar", 0.8, 0.0, 0.6)
 
 
-## Toca uma animação especial do colosso (modelo com esqueleto). false se ele não tiver.
-func _especial(nome: String, duracao: float = 0.0) -> bool:
-	return modelo != null and modelo.has_method("especial") and modelo.especial(nome, duracao)
+## Animação especial do colosso (invocar, dividir, badalar), por cima da passada, aqui e nos convidados.
+func _especial(nome: String) -> void:
+	_animar(nome, 1.1, 0.0, 0.6)
 
 
 ## A onda do Rugido-Eco: fere e atrasa todo mundo dentro do círculo.
@@ -742,7 +956,7 @@ func _rugido_eco() -> void:
 ## Golpe pelas costas durante a carga: o rugido volta para dentro dele.
 func _interromper_eco() -> void:
 	eco_carga_left = 0.0
-	visual.position.y = 0.0
+	parado_left = 0.0
 	exposto_left = 5.0
 	stun(8.0)  # colosso fica metade do tempo: 4 s
 	Fx.burst(global_position + Vector3(0, 3.0, 0), Color(1.0, 0.6, 0.25), 24, 6.0, 0.15, 0.7)

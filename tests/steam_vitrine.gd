@@ -274,11 +274,11 @@ func _titulo(sv: SubViewport, w: int, h: int) -> void:
 	fundo.size = Vector2(w, h)
 	raiz.add_child(fundo)
 	var l := Label.new()
-	l.text = "BRASAS\nDE VAUREL" if alta else "BRASAS DE VAUREL"
+	l.text = "VAUREL\nTHE LAST BELL" if alta else "VAUREL: THE LAST BELL"
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	# "BRASAS DE VAUREL" numa linha ocupa ~10,5 vezes o tamanho da letra: limita pela largura também
-	var tam := int(minf(h * (0.34 if pequena else 0.13), w * 0.088)) if not alta else int(w * 0.15)
+	# "VAUREL: THE LAST BELL" numa linha ocupa ~14 vezes o tamanho da letra: limita pela largura também
+	var tam := int(minf(h * (0.34 if pequena else 0.13), w * 0.066)) if not alta else int(w * 0.105)
 	l.add_theme_font_size_override("font_size", tam)
 	l.add_theme_color_override("font_color", Color(1.0, 0.84, 0.55))
 	l.add_theme_color_override("font_outline_color", Color(0.18, 0.06, 0.02))
@@ -304,13 +304,13 @@ func _logo() -> void:
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(sv)
 	var l := Label.new()
-	l.text = "BRASAS\nDE VAUREL"
+	l.text = "VAUREL\nTHE LAST BELL"
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 230)
+	l.add_theme_font_size_override("font_size", 160)
 	l.add_theme_color_override("font_color", Color(1.0, 0.84, 0.55))
 	l.add_theme_color_override("font_outline_color", Color(0.18, 0.06, 0.02))
-	l.add_theme_constant_override("outline_size", 34)
+	l.add_theme_constant_override("outline_size", 26)
 	l.add_theme_constant_override("line_spacing", -40)
 	var fonte := SystemFont.new()
 	fonte.font_weight = 800

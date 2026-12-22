@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Brasas de Vaurel\n"
+"Project-Id-Version: Vaurel: The Last Bell\n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -327,8 +327,8 @@ msgstr "normal"
 msgid "solo"
 msgstr "solo"
 
-msgid "Brasas de Vaurel"
-msgstr "Brasas de Vaurel"
+msgid "Vaurel: The Last Bell"
+msgstr "Vaurel: The Last Bell"
 
 msgid "Código da sala: %s  (pela internet)"
 msgstr "Room code: %s  (over the internet)"
