@@ -70,7 +70,8 @@ func _tocar_sino(p, vezes: int) -> void:
 
 ## E de verdade: o jogo ignora o E com um menu ou o inventário aberto (ou fechados há 2 quadros), e um aviso
 ## (votação, evento, colosso) pode abrir um menu a qualquer hora. Fecha o que estiver aberto, espera e aperta.
-func interagir(p) -> void:
+## Com `alvo`, o que estiver mais perto do que ele (um bicho, uma arma caída) sai do caminho só durante o E.
+func interagir(p, alvo = null) -> void:
 	for k in 5:
 		if main.state != "playing":
 			print("  (interagir: estado ", main.state, ")")
@@ -83,7 +84,18 @@ func interagir(p) -> void:
 			break
 		for f in 3:
 			await get_tree().process_frame
+	var tirados := []
+	while alvo != null and tirados.size() < 5:
+		var outro = main._nearest_station(p)
+		if outro == null or outro == alvo:
+			break
+		print("  (interagir: tirando do caminho ", outro.name, " ", outro.get_groups(), ")")
+		tirados.append([outro, outro.global_position])
+		outro.global_position += Vector3(40, 0, 40)
 	main.interact(p)
+	for t in tirados:
+		if is_instance_valid(t[0]):
+			t[0].global_position = t[1]
 
 
 func wait(seconds: float) -> void:
@@ -2224,6 +2236,11 @@ func _run() -> void:
 	p.global_position = cz.global_position + Vector3(1.5, 0.5, 0)
 	var vida_z: float = p.health
 	await wait(2.5)
+	# o relevo muda a cada partida: numa encosta íngreme ele para até se soltar sozinho (_preso_t, em boss.gd)
+	for k in 12:
+		if Util.flat_dist(cz.global_position, de_z) > 4.0:
+			break
+		await wait(0.5)
 	check(cz.target == cz.marco and Util.flat_dist(cz.global_position, de_z) > 4.0, "colosso segue a rota mesmo com o jogador do lado (andou %.1f m)" % Util.flat_dist(cz.global_position, de_z))
 	check(p.health < vida_z, "colosso bate em quem fica no caminho")
 	cz._remove()
@@ -2760,7 +2777,7 @@ func _testes_vila_defesa(p) -> void:
 	main.fechar_telas()
 	await wait(0.1)
 	p.global_position = main.bau_vila.global_position + Vector3(0, 0.4, 1.6)
-	await interagir(p)
+	await interagir(p, main.bau_vila)
 	check(main.inventario.aberto and main.inventario.modo == "bau" and main.inventario.grade_bau.get_child_count() == Game.BAU_ESPACOS, "E no Baú da Vila abre os quadradinhos do baú")
 	main.fechar_telas()
 	await wait(0.1)
@@ -2776,11 +2793,12 @@ func _testes_vila_defesa(p) -> void:
 	for vg in get_tree().get_nodes_in_group("vigias"):
 		vg.global_position = vg.post
 	p.global_position = g.global_position - g.dir * 2.5 + Vector3(0, 0.4, 0)
-	main.interact(p)
+	# com um quadro lento, o baú acabou de fechar e o jogo ignora o E: interagir() espera passar
+	await interagir(p, g)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	check(g.aberto and g.tranca_forma.disabled, "E abre o portão")
-	main.interact(p)
+	await interagir(p, g)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	check(not g.aberto and not g.tranca_forma.disabled, "E de novo fecha o portão")

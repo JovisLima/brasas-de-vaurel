@@ -17,6 +17,11 @@ const ArteFosca = preload("res://scripts/arte_fosca.gd")
 const PASTA := "res://assets/modelos/tripo/roupas/"
 const INICIAL := "inicial"
 
+## Pinturas e malhas já lidas: sem isto o disco é lido de novo a cada troca de armadura (uns 50 ms de travada).
+## Guarda só as últimas, porque cada pintura sem compressão ocupa uns 16 MB de vídeo.
+const GUARDA_MAX := 8
+static var _guarda := {}
+
 ## Barra da túnica (unidade do arquivo: o corpo tem 1,9 de altura).
 const SAIA_LADOS := 48
 const SAIA_NIVEIS := 9
@@ -52,8 +57,20 @@ static func vestir(modelo: Node3D, id: String) -> void:
 		m.detail_enabled = true
 		m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 		m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_1
-		m.detail_albedo = load(_pintura(corpo, id))
+		m.detail_albedo = _ler(_pintura(corpo, id))
 	_vestir_saia(mi, corpo, id)
+
+
+## Lê com memória das últimas usadas (a mais antiga sai primeiro).
+static func _ler(arq: String) -> Resource:
+	var r: Resource = _guarda.get(arq)
+	if r == null:
+		r = load(arq)
+	_guarda.erase(arq)
+	_guarda[arq] = r
+	if _guarda.size() > GUARDA_MAX:
+		_guarda.erase(_guarda.keys()[0])
+	return r
 
 
 static func _pintura(corpo: String, id: String) -> String:
@@ -87,8 +104,8 @@ static func _vestir_saia(corpo_mi: MeshInstance3D, corpo: String, id: String) ->
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		ArteFosca.foscar(m, true)
 		saia.material_override = m
-	saia.mesh = load(arq)
-	(saia.material_override as StandardMaterial3D).albedo_texture = load(tex)
+	saia.mesh = _ler(arq)
+	(saia.material_override as StandardMaterial3D).albedo_texture = _ler(tex)
 
 
 ## Faz a malha da barra da túnica para um corpo: em cada altura mede a volta do quadril e das coxas, afasta um
