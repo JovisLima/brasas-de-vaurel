@@ -273,6 +273,17 @@ Mudanças: na Noite sem Fim os colossos ganham +30% de vida por jogador até o 3
 
 Leitura: os colossos deixaram de ser o problema do grupo de 3 na Noite sem Fim. Nas duas derrotas o colosso da noite nem chegou à vila e não levou dano: o Sino caiu pelos Enfumados (181–213 na noite, dois portões caídos) enquanto os bots cuidavam do colosso. O próximo ajuste seria nos Enfumados do grupo nessa dificuldade. O grupo de 6 apertou numa semente e seguiu folgado na outra.
 
+## Rodada 7: menos Enfumados no grupo da Noite sem Fim (22/12, PR 152)
+
+Mudança: na Noite sem Fim os Enfumados somam +20% por jogador até o 3º (era +40%). Dados em `docs/ensaio_bots/rodada7/`.
+
+| Partida | Rodada 6 | Rodada 7 |
+|---|---|---|
+| Grupo de 3, Noite sem Fim, semente 1 | perdeu na noite 12 | perdeu na 8 (Tecelão com metade da vida; 127 Enfumados, dois portões caídos) |
+| Grupo de 3, Noite sem Fim, semente 2 | perdeu na 10 | **venceu**, Sino a 60% na noite 20 |
+
+Leitura: a Noite sem Fim em grupo passou a ser vencível. A derrota da semente 1 foi na noite do Tecelão, com poucos Enfumados: os bots saem para cortar as âncoras e a vila fica sem ninguém. Na rodada 6 a mesma semente passou dessa noite, então é a variação de sorteio da luta com o colosso. Os golpes dos colossos vão mudar em outro PR; depois disso vale uma rodada curta de conferência antes de mexer neles.
+
 ## Como rodar de novo
 
 ```
