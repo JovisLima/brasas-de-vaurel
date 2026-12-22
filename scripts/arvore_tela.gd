@@ -2,23 +2,37 @@
 ## cada nó é um ícone redondo que se clica para aprender, as linhas mostram o que pede o quê e, ao passar
 ## o mouse (ou o cursor do controle), um quadro mostra o nome, o custo, o efeito e o que falta.
 ##
-## Ícones: assets/interface/icones/arvore/<chave>.png, com <chave> = combate_c1..c5, vila_v1..v5 ou
-## <ofício>_o1..o5 (ex. fundidor_o3). Enquanto a arte não chega, cada nó usa um ícone da interface que
+## Ícones: assets/interface/icones/arvore/<chave>.png, com <chave> = combate_c1..c10, vila_v1..v10 ou
+## <ofício>_o1..o10 (ex. fundidor_o3). Enquanto a arte não chega, cada nó usa um ícone da interface que
 ## lembra o efeito (espada = dano, coração = vida, escudo = defesa...). Emblema do galho (opcional):
 ## arvore/galho_combate, arvore/galho_vila e arvore/galho_<ofício>.
 extends RefCounted
 
 const Tema = preload("res://scripts/tema.gd")
+const Idioma = preload("res://scripts/idioma.gd")
 
 const LARG_COLUNA := 318.0
-const ALT_COLUNA := 412.0
-## Posição de cada nó dentro do galho (coluna 0–2, linha 0–3), pelo número do nó (1–5).
-const GRADE := {1: Vector2(1, 0), 2: Vector2(0, 1), 3: Vector2(2, 1), 4: Vector2(0, 2), 5: Vector2(1, 3)}
+## Posição de cada nó dentro do galho (coluna 0–2, linha 0–5), pelo número do nó. Galhos de até 5 nós usam só
+## as quatro primeiras linhas, mais espaçadas.
+const GRADE := {1: Vector2(1, 0), 2: Vector2(0, 1), 3: Vector2(2, 1), 4: Vector2(0, 2), 5: Vector2(1, 3),
+	6: Vector2(0, 3), 7: Vector2(2, 2.5), 8: Vector2(0, 4), 9: Vector2(2, 4), 10: Vector2(1, 5)}
+const ALT_LINHA := 92.0
+const ALT_LINHA_GRANDE := 82.0
 const RAIO := 31.0
 const RAIO_GRANDE := 37.0
 ## Ícone provisório por efeito (o primeiro efeito do nó que tiver ícone).
 const ICONE_EFEITO := {"q2": "sino", "dano": "espada", "vida": "coracao", "defesa": "escudo", "vel": "mapa",
-	"coleta": "madeira", "obra": "pedra", "clima": "brasa", "refeicao": "carne", "recarga": "pocao", "recarga2": "pocao"}
+	"coleta": "madeira", "obra": "pedra", "clima": "brasa", "refeicao": "carne", "recarga": "pocao", "recarga2": "pocao",
+	"carregado": "espada", "revide": "espada", "dano_chefe": "espada", "folego": "coracao", "furia_abate": "brasa",
+	"estamina": "mapa", "obra_vida": "pedra", "frasco": "pocao", "defensor": "escudo", "coracao": "coracao",
+	"onda_raio": "brasa", "pele_fere": "brasa", "onda_dano": "brasa", "escudo_grupo": "escudo", "pele_tempo": "armadura",
+	"funda_dupla": "pedra", "chuva_alvos": "pedra", "marca_tempo": "mapa", "chuva_lenta": "pedra", "dano_marcado": "espada",
+	"sal_raio": "sal", "socorro_raio": "coracao", "sal_tempo": "sal", "socorro_escudo": "escudo", "milagre": "coracao",
+	"nevoa_tempo": "mapa", "pouso_raio": "pedra", "manto": "escudo", "pouso_dano": "espada", "dano_tonto": "espada",
+	"sino_raio": "sino", "reparo": "pedra", "sino_tempo": "sino", "reparo_escudo": "escudo", "badalada": "sino",
+	"espinho_dano": "espada", "bolso_vida": "brasa", "armadilha_dupla": "madeira", "espinho_tonto": "fio", "engenhocas": "brasa",
+	"cancao_raio": "sino", "refrao_tempo": "escudo", "cancao_cura": "coracao", "refrao_dano": "espada", "hino": "sino",
+	"lacos": "fio", "rede_raio": "fio", "laco_tempo": "fio", "rede_dano": "espada", "presa": "espada"}
 
 
 ## Chave do ícone de um nó (sem a pasta).
@@ -72,10 +86,15 @@ static func criar(P, oficio: String, arv: Array, nv: int, xp: int, aprender: Cal
 	topo.add_child(chip)
 	# os três galhos
 	var area := Control.new()
-	area.custom_minimum_size = Vector2(LARG_COLUNA * 3 + 24, ALT_COLUNA)
 	raiz.add_child(area)
 	var dica := Dica.new()
 	var gs: Dictionary = P.galhos(oficio)
+	var maior := 0
+	for g in gs:
+		maior = maxi(maior, gs[g].size())
+	var linha := ALT_LINHA_GRANDE if maior > 5 else ALT_LINHA
+	var alt_coluna := 94.0 + (5.0 if maior > 5 else 3.0) * linha + (50.0 if maior > 5 else 42.0)
+	area.custom_minimum_size = Vector2(LARG_COLUNA * 3 + 24, alt_coluna)
 	var primeiro: Control = null
 	var focado: Control = null
 	var i := 0
@@ -83,7 +102,8 @@ static func criar(P, oficio: String, arv: Array, nv: int, xp: int, aprender: Cal
 		var col := Coluna.new()
 		col.cor = P.COR_GALHO[g]
 		col.position = Vector2(i * (LARG_COLUNA + 12), 0)
-		col.size = Vector2(LARG_COLUNA, ALT_COLUNA)
+		col.size = Vector2(LARG_COLUNA, alt_coluna)
+		col.alt_linha = linha
 		area.add_child(col)
 		i += 1
 		var gastos_g := 0
@@ -102,7 +122,7 @@ static func criar(P, oficio: String, arv: Array, nv: int, xp: int, aprender: Cal
 			var bt := NoBotao.new()
 			bt.set_meta("no_id", id)
 			bt.cor = col.cor
-			bt.raio = RAIO_GRANDE if (k == 5 or nn.get("q2", false)) else RAIO
+			bt.raio = RAIO_GRANDE if (k == gs[g].size() or nn.get("q2", false)) else RAIO
 			bt.losango = nn.get("q2", false)
 			bt.custo = P.custo_no(id)
 			var ic: Array = icone_no(oficio, g, nn)
@@ -186,9 +206,11 @@ static func _texto_dica(P, oficio: String, g: String, nn: Dictionary, arv: Array
 			situacao = "Falta%s %d ponto%s (suba de nível)" % ["m" if falta > 1 else "", falta, "s" if falta > 1 else ""]
 		_:
 			situacao = "Aprenda antes: " + " e ".join(pede)
-	var tipo := "Habilidade nova (tecla %s)" % Game.tecla("skill2") if nn.get("q2", false) else ("Nó final" if k == 5 else "Passiva")
+	var tipo := "Habilidade nova (tecla %s)" % Game.tecla("skill2") if nn.get("q2", false) else ("Nó final" if k == P.galhos(oficio)[g].size() else "Passiva")
+	# traduzida antes de ganhar a maiúscula e o ponto (o en.po tem a frase como está na tabela)
+	var desc := Idioma.t(String(nn["desc"]))
 	return {"nome": nn["nome"], "linha": "%s  ·  %s  ·  %d ponto%s" % [P.nome_galho(oficio, g), tipo, P.custo_no(nn["id"]), "" if P.custo_no(nn["id"]) == 1 else "s"],
-		"desc": String(nn["desc"]).substr(0, 1).to_upper() + String(nn["desc"]).substr(1) + ".", "situacao": situacao, "estado": estado}
+		"desc": desc.substr(0, 1).to_upper() + desc.substr(1) + ".", "situacao": situacao, "estado": estado}
 
 
 # ---------------------------------------------------------------- peças
@@ -199,6 +221,8 @@ class Coluna extends Control:
 	var titulo := ""
 	var contagem := ""
 	var emblema: Texture2D
+	## Distância entre as linhas de nós, em pixels.
+	var alt_linha := 92.0
 	## [de, para, raio de, raio para, acesa (0 apagada, 1 próxima, 2 aprendida)]
 	var linhas: Array = []
 
@@ -207,7 +231,7 @@ class Coluna extends Control:
 		clip_contents = false
 
 	func centro(grade: Vector2) -> Vector2:
-		return Vector2(56 + grade.x * 103, 94 + grade.y * 92)
+		return Vector2(56 + grade.x * 103, 94 + grade.y * alt_linha)
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)

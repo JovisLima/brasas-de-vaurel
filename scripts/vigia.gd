@@ -144,6 +144,8 @@ func _atacar() -> void:
 func take_damage(amount: float, _from: Node3D = null) -> void:
 	if dead:
 		return
+	if int(get_meta("dobre_ate", 0)) > Time.get_ticks_msec():
+		amount *= 0.7
 	health -= amount
 	Util.flash(body_mesh, base_color)
 	if health <= 0.0:

@@ -50,6 +50,28 @@ const TORRE_BRASEIRO := [0.9, 0.9, 0.84]
 var modelo: Node3D
 ## Altura de onde a torre atira (o braseiro do modelo atual).
 var topo := 3.35
+## Quem ergueu (jogador) e o que a árvore dele dá a esta construção. Os valores ficam guardados aqui para
+## valerem também depois de retomar um salvamento.
+var dono = null
+var bonus_dono := {}
+var de_bolso := false
+const BONUS := ["obra_vida", "espinho_dano", "espinho_tonto", "engenhocas", "bolso_vida", "bolso_dano", "laco_tempo"]
+
+
+func set_dono(p, bolso: bool = false) -> void:
+	dono = p
+	de_bolso = bolso
+	bonus("")
+
+
+func bonus(chave: String) -> float:
+	if dono != null and is_instance_valid(dono):
+		for k in BONUS:
+			var v: float = dono.talento(k)
+			# a vida e a Torre de Bolso valem como foram erguidas; o resto acompanha a árvore do dono
+			if not bonus_dono.has(k) or not k in ["obra_vida", "bolso_vida"]:
+				bonus_dono[k] = v
+	return float(bonus_dono.get(chave, 0.0))
 
 
 func _ready() -> void:
@@ -148,6 +170,8 @@ func aplicar_nivel() -> void:
 		base_vida = 260.0
 	else:
 		base_vida = 220.0 * float(Game.VIDA_MURO_NIVEL[n - 1])
+	if kind in ["torre", "muro"]:
+		base_vida *= 1.0 + bonus("obra_vida") + (bonus("bolso_vida") if de_bolso else 0.0)
 	var frac := health / max_health if max_health > 0.0 else 1.0
 	max_health = base_vida
 	health = max_health * frac
@@ -279,7 +303,7 @@ func _laco_process() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
 		if d < LACO_RAIO - 0.3:
-			e.stun(LACO_PRESO, "laco")
+			e.stun(LACO_PRESO + bonus("laco_tempo"), "laco")
 			e.mark(LACO_MARCA)
 			Fx.float_text(e.global_position + Vector3(0, 2.0, 0), "Preso!", Color(0.95, 0.8, 0.5))
 			health = 0.0
@@ -299,11 +323,18 @@ func _trap_process(delta: float) -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
 		if d < TRAP_RADIUS - 0.4:
-			e.take_hit(TRAP_DAMAGE, null)
-			e.stun(TRAP_STUN, "armadilha")
 			hit = true
+			break
 	if not hit:
 		return
+	# Mestre das Engenhocas: os espinhos alcançam todos em volta
+	var alcance := 3.0 if bonus("engenhocas") > 0.0 else TRAP_RADIUS - 0.4
+	if alcance > TRAP_RADIUS:
+		Util.ring(main, global_position, Color(0.75, 0.75, 0.78), alcance)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if Util.flat_dist(e.global_position, global_position) - float(e.hit_radius) < alcance:
+			e.take_hit(TRAP_DAMAGE * (1.0 + bonus("espinho_dano")), null)
+			e.stun(TRAP_STUN + bonus("espinho_tonto"), "armadilha")
 	charges -= 1
 	fire_cd = TRAP_REARM
 	var tw := spikes.create_tween()
@@ -335,19 +366,21 @@ func _physics_process(delta: float) -> void:
 	fire_cd -= delta
 	if fire_cd > 0.0:
 		return
-	var best: Node3D = null
-	var best_d := TOWER_RANGE * float(Game.TORRES[nivel() - 1]["alcance"])
+	var alvos: Array = []
+	var longe := TOWER_RANGE * float(Game.TORRES[nivel() - 1]["alcance"])
 	for e in get_tree().get_nodes_in_group("enemies"):
 		# Os Pavios andam encobertos de cinza: as torres não os enxergam.
 		if e.kind == "pavio":
 			continue
 		var d := Util.flat_dist(global_position, e.global_position)
-		if d < best_d:
-			best_d = d
-			best = e
-	if best != null:
-		fire_cd = TOWER_INTERVAL
-		_shoot(best)
+		if d < longe:
+			alvos.append([d, e])
+	if alvos.is_empty():
+		return
+	fire_cd = TOWER_INTERVAL
+	alvos.sort_custom(func(a, b): return a[0] < b[0])
+	for i in mini(2 if bonus("engenhocas") > 0.0 else 1, alvos.size()):
+		_shoot(alvos[i][1])
 
 
 func _shoot(target: Node3D) -> void:
@@ -361,7 +394,7 @@ func _shoot(target: Node3D) -> void:
 func _bolt_hit(bolt, target) -> void:
 	if is_instance_valid(target):
 		var tn: Dictionary = Game.TORRES[nivel() - 1]
-		var dmg: float = TOWER_DAMAGE * float(tn["dano"]) * (1.4 if buff_left > 0.0 else 1.0) * (1.5 if Game.unlocks.has("resina") else 1.0) * (1.3 if main != null and main.tem_bencao("torres_ardentes") else 1.0) * (main.resgates.mult_torre() if main != null else 1.0)
+		var dmg: float = TOWER_DAMAGE * float(tn["dano"]) * (1.4 if buff_left > 0.0 else 1.0) * (1.5 if Game.unlocks.has("resina") else 1.0) * (1.3 if main != null and main.tem_bencao("torres_ardentes") else 1.0) * (main.resgates.mult_torre() if main != null else 1.0) * (1.0 + (bonus("bolso_dano") if de_bolso else 0.0)) * (1.0 + (main.coracao_da_vila() if main != null else 0.0))
 		target.burn(float(tn["queima"]))
 		target.take_hit(dmg, self)
 	if is_instance_valid(bolt):
@@ -378,7 +411,7 @@ func extinguish(seconds: float) -> void:
 func take_damage(amount: float, _from: Node3D = null) -> void:
 	if health <= 0.0:
 		return
-	health -= amount
+	health -= amount * (main.protecao_da_obra(self) if main != null else 1.0)
 	Util.flash(body_mesh, base_color)
 	if health <= 0.0:
 		remove_from_group("village")

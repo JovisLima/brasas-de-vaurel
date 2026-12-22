@@ -17,7 +17,7 @@ func _ready() -> void:
 	P = load("res://scripts/progressao.gd")
 	Save.account["progresso"] = {
 		"fundidor": {"xp": P.xp_total(9) + 260, "arvore": ["c1", "c2", "o1", "o2", "o3"]},
-		"batedor": {"xp": P.xp_total(14), "arvore": ["c1", "c2", "c3", "o1", "o2", "v1"]},
+		"batedor": {"xp": P.xp_total(30), "arvore": ["o1", "o2", "o3", "o4", "o5", "o6", "o7", "o8", "o9", "o10", "c1", "c2", "c4"]},
 		"curandeira": {"xp": P.xp_total(3), "arvore": []},
 	}
 	Save.account["oficio"] = "fundidor"
@@ -79,11 +79,11 @@ func _run() -> void:
 	await focar_no("o4")
 	await foto("arvore_01_fundidor")
 	main.menu.close()
-	# árvore do Batedor (nível 14)
+	# árvore do Batedor (nível 30, galho do Ofício completo)
 	main.player.oficio = "batedor"
 	main.progressao.carregar(main.player)
 	main.progressao.abrir_arvore(Callable())
-	await focar_no("c4")
+	await focar_no("o10")
 	await foto("arvore_02_batedor")
 	main.menu.close()
 	# Curandeira no começo (nível 3, nada aprendido)

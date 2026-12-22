@@ -178,9 +178,9 @@ func delete_season() -> void:
 func save_season(main, meio: bool = false) -> void:
 	var structures: Array = []
 	for s in main.get_tree().get_nodes_in_group("structures"):
-		structures.append({"tipo": s.kind, "x": s.global_position.x, "z": s.global_position.z, "rot": s.rotation.y, "vida": s.health, "nivel": int(s.nivel_torre)})
+		structures.append({"tipo": s.kind, "x": s.global_position.x, "z": s.global_position.z, "rot": s.rotation.y, "vida": s.health, "nivel": int(s.nivel_torre), "bonus": s.bonus_dono, "bolso": s.de_bolso})
 	for t in main.get_tree().get_nodes_in_group("traps"):
-		structures.append({"tipo": t.kind, "x": t.global_position.x, "z": t.global_position.z, "rot": t.rotation.y, "vida": 1.0})
+		structures.append({"tipo": t.kind, "x": t.global_position.x, "z": t.global_position.z, "rot": t.rotation.y, "vida": 1.0, "bonus": t.bonus_dono})
 	var p = main.player
 	var data := {
 		"versao": 1,

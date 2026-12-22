@@ -98,6 +98,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		return
 	if _from != null and is_instance_valid(_from) and _from.get("is_colossus") == true:
 		amount = max_health * DANO_COLOSSO
+	elif int(get_meta("dobre_ate", 0)) > Time.get_ticks_msec():
+		amount *= 0.7
 	health = maxf(health - amount, 0.0)
 	piscar()
 	glow.light_energy = 0.6 + 1.6 * health / max_health

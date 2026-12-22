@@ -890,7 +890,7 @@ func _spit_land(ball: Node3D, land: Vector3, dmg: float, cor: Color = Color(1.0,
 			for n in ball.get_tree().get_nodes_in_group(group):
 				var d: float = Util.flat_dist(n.global_position, land) - float(n.hit_radius)
 				if d < 1.2 and float(n.health) > 0.0 and not _so_muro(n):
-					n.take_damage(dmg, null)
+					n.take_damage(dmg, self if n.is_in_group("players") else null)
 					if lento > 0.0 and n.is_in_group("players") and "slow_left" in n:
 						n.slow_left = maxf(float(n.slow_left), lento)
 
@@ -915,6 +915,11 @@ func stun(seconds: float, origem: String = "") -> void:
 	windup_left = 0.0
 	visual.position = Vector3.ZERO
 	visual.scale = Vector3.ONE
+
+
+## Colosso ou chefe (chefinho da noite, guardiões e os grandes de cada terra).
+func eh_chefe() -> bool:
+	return is_colossus or (kind != "boneco" and float(KINDS[kind]["vida"]) >= 400.0)
 
 
 ## Batedor: marca o alvo; ele leva +50% de dano enquanto durar.
@@ -1068,9 +1073,10 @@ func take_hit(amount: float, from: Node3D) -> void:
 	# bestiário com a dica liberada: quem conhece o inimigo bate mais forte
 	if main != null and main.bestiario != null and from != null and is_instance_valid(from) and from.is_in_group("players"):
 		amount *= main.bestiario.bonus_dano(kind)
-	# Caçador: presa presa ou tonta leva mais
-	if stun_left > 0.0 and from != null and is_instance_valid(from) and from.is_in_group("players") and String(from.get("oficio")) == "cacador":
-		amount *= 1.3
+	# árvore de habilidades e Caçador: mais dano em chefes, marcados e presos ou tontos
+	var de_jogador: bool = from != null and is_instance_valid(from) and from.is_in_group("players") and from.has_method("bonus_no_alvo")
+	if de_jogador:
+		amount *= from.bonus_no_alvo(self)
 	if kind == "boneco":
 		health = maxf(1.0, health - amount)
 		retarget_cd = 3.0
@@ -1082,6 +1088,8 @@ func take_hit(amount: float, from: Node3D) -> void:
 		if health - amount <= 0.0:
 			main.diario.anotar(from, "abates", 1)
 	health -= amount
+	if health <= 0.0 and de_jogador and bicho == "":
+		from.derrubou(self)
 	if from != null and is_instance_valid(from):
 		ultimo_golpe_de = from.global_position
 	Util.flash(body_mesh, base_color)

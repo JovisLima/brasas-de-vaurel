@@ -3203,6 +3203,8 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	var s = StructureScript.new()
 	s.kind = kind
 	s.main = self
+	if who != null and who.has_method("talento"):
+		s.set_dono(who, is_free and kind == "torre")
 	add_child(s)
 	s.global_position = pos
 	s.rotation.y = Util.yaw_for(facing)
@@ -3211,6 +3213,20 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	if not is_free:
 		diario.anotar(who, "obras", 1)
 	return true
+
+
+## Coração da Vila (árvore, galho Vila): vale enquanto alguém com ele estiver de pé. Não soma entre jogadores.
+func coracao_da_vila() -> float:
+	var m := 0.0
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.dead:
+			m = maxf(m, p.talento("coracao"))
+	return m
+
+
+## Quanto do dano passa para torres, muros e portões (Coração da Vila e Dobre Protetor do Sineiro).
+func protecao_da_obra(n: Node) -> float:
+	return (1.0 - coracao_da_vila()) * (0.7 if int(n.get_meta("dobre_ate", 0)) > Time.get_ticks_msec() else 1.0)
 
 
 ## Por que não dá para erguer esta produtora ("" = dá, ou não é produtora).
@@ -4065,6 +4081,11 @@ func reviver(quem, alvo) -> void:
 		return
 	if Util.flat_dist(quem.global_position, alvo.global_position) > PlayerScript.REVIVER_RAIO + 1.5:
 		return
+	levantar_caido(quem, alvo)
+
+
+## Levanta o caído sem conferir a distância (segurar E, ou o Milagre da Maré da Curandeira).
+func levantar_caido(quem, alvo) -> void:
 	alvo.revivido_n += 1
 	alvo.levantar()
 	diario.anotar(quem, "salvos", 1)
@@ -4810,6 +4831,8 @@ func _apply_save(data: Dictionary) -> void:
 		s.kind = c["tipo"]
 		s.main = self
 		s.nivel_torre = clampi(int(c.get("nivel", data.get("torres", 1))), 1, Game.TORRES.size())
+		s.bonus_dono = Dictionary(c.get("bonus", {})).duplicate()
+		s.de_bolso = bool(c.get("bolso", false))
 		add_child(s)
 		s.global_position = Vector3(float(c["x"]), 0, float(c["z"]))
 		s.rotation.y = float(c["rot"])
@@ -5978,7 +6001,7 @@ func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
-		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco, p.personagem]
+		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco, p.personagem, p.r_adiantada]
 
 
 const ALCANCE_FOTO := 90.0
@@ -6036,7 +6059,7 @@ func foto_lenta() -> Dictionary:
 		port.append([g.level, g.aberto])
 	var est: Array = []
 	for s in get_tree().get_nodes_in_group("structures") + get_tree().get_nodes_in_group("traps"):
-		est.append([s.get_instance_id(), s.kind, s.global_position, s.rotation.y, s.health, int(s.get("nivel_torre")) if s.get("nivel_torre") != null else 1])
+		est.append([s.get_instance_id(), s.kind, s.global_position, s.rotation.y, s.health, int(s.get("nivel_torre")) if s.get("nivel_torre") != null else 1, s.max_health])
 	var rec: Array = []
 	for r in get_tree().get_nodes_in_group("recursos"):
 		rec.append(r.hits_left)
@@ -6205,6 +6228,9 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 		p.blessing_day = int(d[14])
 		if p == player:
 			p.skill_cd = float(d[15])
+			if d.size() > 35:
+				p.skill2_cd -= maxf(0.0, float(d[35]) - p.r_adiantada)
+				p.r_adiantada = float(d[35])
 		if d.size() > 17:
 			if String(d[16]) != p.refeicao:
 				p.refeicao = String(d[16])
@@ -6369,6 +6395,8 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	_aplicar_lista(estruturas_rede, f["est"], _criar_estrutura, func(n, d: Array):
 		if d.size() > 5 and n.kind == "torre" and int(d[5]) != int(n.nivel_torre):
 			n.set_nivel_torre(int(d[5]))
+		if d.size() > 6:
+			n.max_health = float(d[6])
 		n.health = float(d[4]))
 	var recs := get_tree().get_nodes_in_group("recursos")
 	var rec: Array = f["rec"]

@@ -132,6 +132,9 @@ func _run() -> void:
 			guarda.global_position += Vector3(60, 0, 60)
 		return main.masmorra.dentro(c.alvo_pos), 40.0), "convidado desce na Fenda na Névoa")
 	check(c.arvore == ["c1"], "árvore do convidado chega ao anfitrião (Braço Firme)")
+	# a R do convidado adiantada por um abate (Sombra da Névoa, Rei da Caçada) chega pela fotografia
+	c.skill2_cd = 600.0
+	c.adiantar_r(500.0)
 	check(c.traje == "traje_geada" and c.trajes == ["traje_geada"], "convidado forja o Traje de Geada com o Ivo")
 	check(main.resgates.tem("bia") and Array(Save.account.get("resgatados", [])).has("bia"), "convidado resgata a Bia, que fica na conta do anfitrião")
 	check(main.ruina_andante.tocaram.has(c.peer_id), "o convidado toca o sino da Ruína Andante")

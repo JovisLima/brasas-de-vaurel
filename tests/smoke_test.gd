@@ -1040,6 +1040,11 @@ func _run() -> void:
 	var P = main.ProgressaoScript
 	var pg = main.progressao
 	check(P.OFICIO.size() == Game.OFICIOS.size(), "cada ofício tem galho próprio na árvore")
+	# árvores salvas antes da expansão (5 nós por galho, 27 pontos) continuam inteiras
+	var antiga := ["c1", "c2", "c3", "c4", "c5", "o1", "o2", "o3", "o4", "o5", "v1", "v2", "v3", "v4", "v5"]
+	check(P.gastos(antiga) == 27 and P.limpar("fundidor", antiga, 28).size() == 15, "árvore antiga completa não perde nada")
+	check(P.gastos(["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "c10"]) == 23, "galho de 10 nós custa 23 pontos")
+	check(P.reqs_ok(["c5", "c8", "c9"], "c10") and not P.reqs_ok(["c5", "c8"], "c10"), "o nó final pede os três caminhos do galho")
 	var of_tx: String = p.oficio
 	P._dados(of_tx)["xp"] = 0
 	P._dados(of_tx)["arvore"] = []
