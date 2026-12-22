@@ -19,13 +19,15 @@ const NOMES := {"alta": "Alta", "media": "Média", "baixa": "Baixa"}
 ## "faixas" = faixas da sombra do sol (4 = sombra perto mais nítida).
 ## "mapa_sol" = lado do mapa de sombra do sol/lua (px), "mapa_luz" = atlas das sombras das luzes pontuais,
 ## "luz_longe" = distância em que as luzes pontuais somem (0 = nunca), "luz_sombra" = luzes pontuais com sombra,
+## "miudos" = distância (do meio de um bloco de 32 m) em que capim e pedrinhas somem: tem de passar do que a câmera
+## vê (~41 m no zoom normal, ~64 m todo aberto) mais 22 m, senão eles piscam na tela de quem anda.
 ## "particulas" = fração das partículas de cada efeito.
 const DADOS := {
-	"alta": {"escala": 1.0, "sombra": 70.0, "miudos": 75.0, "ssao": true, "brilho": true, "msaa": Viewport.MSAA_4X, "aa": Viewport.SCREEN_SPACE_AA_SMAA, "lod": 0.0, "faixas": 4,
+	"alta": {"escala": 1.0, "sombra": 70.0, "miudos": 88.0, "ssao": true, "brilho": true, "msaa": Viewport.MSAA_4X, "aa": Viewport.SCREEN_SPACE_AA_SMAA, "lod": 0.0, "faixas": 4,
 		"mapa_sol": 8192, "mapa_luz": 4096, "luz_longe": 0.0, "luz_sombra": true, "particulas": 1.0},
-	"media": {"escala": 0.85, "sombra": 55.0, "miudos": 55.0, "ssao": false, "brilho": true, "msaa": Viewport.MSAA_2X, "aa": Viewport.SCREEN_SPACE_AA_FXAA, "lod": 1.0, "faixas": 2,
+	"media": {"escala": 0.85, "sombra": 55.0, "miudos": 75.0, "ssao": false, "brilho": true, "msaa": Viewport.MSAA_2X, "aa": Viewport.SCREEN_SPACE_AA_FXAA, "lod": 1.0, "faixas": 2,
 		"mapa_sol": 4096, "mapa_luz": 2048, "luz_longe": 55.0, "luz_sombra": true, "particulas": 0.75},
-	"baixa": {"escala": 0.67, "sombra": 40.0, "miudos": 38.0, "ssao": false, "brilho": false, "msaa": Viewport.MSAA_DISABLED, "aa": Viewport.SCREEN_SPACE_AA_FXAA, "lod": 2.0, "faixas": 2,
+	"baixa": {"escala": 0.67, "sombra": 40.0, "miudos": 63.0, "ssao": false, "brilho": false, "msaa": Viewport.MSAA_DISABLED, "aa": Viewport.SCREEN_SPACE_AA_FXAA, "lod": 2.0, "faixas": 2,
 		"mapa_sol": 2048, "mapa_luz": 1024, "luz_longe": 32.0, "luz_sombra": false, "particulas": 0.5},
 }
 

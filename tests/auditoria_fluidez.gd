@@ -444,6 +444,24 @@ func _jogador(filtro: PackedStringArray) -> void:
 	for at in atores:
 		at.modelo.susto(at.raiz.global_basis.z, 0.8)
 	await _fase("levar dano", 0.6)
+	for g in [["beber", 1.25], ["obra", 1.35], ["reergue", 1.5], ["reergue_puxa", 0.75], ["", 0.8], ["pesca_lanca", 0.95],
+			["pesca_espera", 5.0], ["pesca_fisgou", 0.8], ["pesca_puxa", 1.6], ["", 0.8], ["pesca_lanca", 1.5], ["pesca_recolhe", 0.65]]:
+		if g[0] == "":
+			await _fase("voltar do gesto", g[1])
+			continue
+		for at in atores:
+			if at.modelo.acao != g[0]:
+				at.modelo.agir(g[0], at.raiz.global_position + at.raiz.global_basis.z * (4.0 if g[0].begins_with("pesca") else 0.72))
+		await _fase("gesto " + g[0], g[1])
+		if g[0] in ["beber", "obra"]:
+			await _fase("voltar de " + g[0], 0.8)
+	_vel(5.0)
+	await _fase("arrancar 3", 0.8)
+	for at in atores:
+		at.modelo.agir("beber")
+	await _fase("beber correndo", 1.25)
+	await _fase("voltar de beber correndo", 0.8)
+	_vel(0.0)
 
 
 func _vel(v: float) -> void:
