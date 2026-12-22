@@ -1948,10 +1948,7 @@ func _decorate() -> void:
 			if rng.randf() > arte.densidade_miudos or rng.randf() > lerpf(1.0, _moita(pos), arte.agrupar_miudos):
 				continue
 			var lista2: Array = b["miudos"]
-			var miudo: String = lista2[rng.randi() % lista2.size()]
-			_juntar(por_modelo, [miudo, tinta], pos, rng.randf_range(2.2, 3.6))
-			if miudo.contains("cacto"):
-				_marcar(pos)  # alto demais para ficar em cima de um acampamento (encontros.gd)
+			_juntar(por_modelo, [lista2[rng.randi() % lista2.size()], tinta], pos, rng.randf_range(2.2, 3.6))
 	# mais miudezas no chão (capim alto, flores, pedrinhas) para a terra não parecer lisa
 	if Visual.ligado:
 		for k in int(area_total * 0.03):
@@ -2153,6 +2150,8 @@ func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, col
 		forma = Vector3(esc * largo, esc * rng.randf_range(0.75, 1.25), esc * largo * rng.randf_range(0.85, 1.15))
 		giro = Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.0, 0.12)) * giro
 	por_modelo[chave].append(Transform3D(giro.scaled(forma), pos))
+	if String(chave[0]).contains("cacto"):
+		_marcar(pos)  # alto demais para ficar em cima de um acampamento (encontros.gd)
 	var raio := float(TRIPO_ESC[chave[0]][2]) * esc if TRIPO_ESC.has(chave[0]) and TRIPO_ESC[chave[0]].size() > 2 else 0.5
 	_ids_cen[chave].append(coleta.registrar(chave[0], pos, maxf(raio, 0.5) + 0.2) if colhivel else -1)
 
