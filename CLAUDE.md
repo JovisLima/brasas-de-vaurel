@@ -1,4 +1,4 @@
-# Brasas de Vaurel — regras para o Claude
+# Vaurel: The Last Bell — regras para o Claude
 
 - Jogo em **Godot 4.6** (GDScript). Não migrar de motor. Responder ao usuário em português.
 - Trabalho novo: branch própria a partir da `main`, PR para a `main`. **Merge, force push e publicação só com OK do usuário.**

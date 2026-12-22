@@ -104,6 +104,8 @@ func wait(seconds: float) -> void:
 
 
 func _run() -> void:
+	# o nome do jogo mudou, mas a conta e os saves continuam na pasta de sempre
+	check(OS.get_user_data_dir().ends_with("app_userdata/Brasas de Vaurel"), "a pasta dos saves continua a mesma com o nome novo")
 	await wait(0.2)
 	var p = main.player
 	check(Fx.sounds.size() >= 14, "sons sintetizados")
