@@ -264,7 +264,7 @@ func _process(delta: float) -> void:
 			if _escondido:
 				if (_quadro + i) % 6 == 0:
 					for b in g["aves"]:
-						_mexer(g, b, minf(delta * 6.0, 0.15))
+						_mexer(g, b, minf(delta * 6.0, 0.25))
 				continue
 			for b in g["aves"]:
 				_mexer(g, b, delta)
