@@ -65,7 +65,8 @@ func _tocar_sino(p, vezes: int) -> void:
 		if outro != null and outro != main.bell:
 			print("  (tirando de perto do sino: ", outro.get_groups(), ")")
 			outro.global_position += Vector3(40, 0, 40)
-		await interagir(p)
+		# pode haver mais de um na frente (dois moradores conversando): o resto sai só durante o E
+		await interagir(p, main.bell)
 
 
 ## E de verdade: o jogo ignora o E com um menu ou o inventário aberto (ou fechados há 2 quadros), e um aviso
