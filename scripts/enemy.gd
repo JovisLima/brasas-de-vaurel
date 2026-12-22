@@ -197,6 +197,17 @@ var morte_profana := 0.0
 var retarget_cd := 0.0
 var target: Node3D
 var knockback := Vector3.ZERO
+## Passo atual (sem o empurrão): chega na velocidade pedida em 1/ARRANCADA s, em vez de sair e parar de uma vez.
+var _anda := Vector3.ZERO
+const ARRANCADA := 8.0
+## Depois do golpe o inimigo comum espera o corpo terminar; ao levar dano, freia (fração da velocidade que sobra).
+const GOLPE_FIM := 0.3
+const DANO_TEMPO := 0.45
+const DANO_FOLGA := 0.9  # apanhando sem parar, freia só de novo depois disso
+const FREIO_DANO := 0.15
+var golpe_fim_left := 0.0
+var _preparava := false
+var dano_left := 0.0
 var stuck_time := 0.0
 var sidestep_left := 0.0
 var sidestep_sign := 1.0
@@ -358,7 +369,10 @@ func _physics_process(delta: float) -> void:
 
 	if stun_left > 0.0:
 		stun_left -= delta
-		visual.rotation.z = sin(stun_left * 30.0) * 0.12
+		# tonto: as pernas param e o balanço vai sumindo, em vez de voltar de uma vez
+		visual.rotation.z = sin(stun_left * 30.0) * 0.12 * clampf(stun_left / 0.35, 0.0, 1.0)
+		_anda = Vector3.ZERO
+		Modelos.tocar_monstro(modelo, "parado")
 		velocity.x = knockback.x
 		velocity.z = knockback.z
 		knockback = knockback.move_toward(Vector3.ZERO, 25.0 * delta)
@@ -460,8 +474,20 @@ func _physics_process(delta: float) -> void:
 	if parado_left > 0.0:
 		parado_left -= delta
 		move = Vector3.ZERO
-	velocity.x = move.x + knockback.x
-	velocity.z = move.z + knockback.z
+	# freia enquanto o golpe termina e enquanto sente o dano: sem isso o corpo deslizava no meio da animação
+	dano_left -= delta
+	golpe_fim_left -= delta
+	if _preparava and windup_left <= 0.0:
+		golpe_fim_left = GOLPE_FIM
+	_preparava = windup_left > 0.0
+	if not is_colossus:  # o colosso bate andando
+		if golpe_fim_left > 0.0:
+			move = Vector3.ZERO
+		elif dano_left > 0.0:
+			move *= FREIO_DANO
+	_anda = _anda.move_toward(move, maxf(speed, 1.0) * ARRANCADA * delta)
+	velocity.x = _anda.x + knockback.x
+	velocity.z = _anda.z + knockback.z
 	knockback = knockback.move_toward(Vector3.ZERO, 25.0 * delta)
 	_mover(delta)
 	acao_left -= delta
@@ -805,8 +831,9 @@ func _telegraph() -> void:
 	Modelos.tocar_monstro(modelo, "atacar")
 	acao_left = windup_time + 0.4
 	Combate.brilho_preparo(body_mesh, windup_time, 0.35)
-	var tw := visual.create_tween()
-	tw.tween_property(visual, "scale", Vector3(1.15, 0.85, 1.15), windup_time)
+	if not (modelo != null and modelo.has_method("animado") and modelo.animado()):
+		# só quem não tem animação de golpe se encolhe; pedra e casco não amassam
+		visual.create_tween().tween_property(visual, "scale", Vector3(1.15, 0.85, 1.15), windup_time)
 
 
 func _strike() -> void:
@@ -1078,6 +1105,8 @@ func take_hit(amount: float, from: Node3D) -> void:
 	Util.flash(body_mesh, base_color)
 	if modelo != null and modelo.has_method("acao"):
 		modelo.acao("dano")
+	if not is_colossus and dano_left < DANO_TEMPO - DANO_FOLGA:
+		dano_left = DANO_TEMPO
 	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)
 	reagir(amount, from.global_position if from != null and is_instance_valid(from) else global_position, amount >= 60.0)
 	_interromper_preparo(from, amount)
