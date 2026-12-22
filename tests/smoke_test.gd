@@ -2363,7 +2363,7 @@ func _run() -> void:
 	p.global_position = cz.global_position + Vector3(1.5, 0.5, 0)
 	var vida_z: float = p.health
 	await wait(2.5)
-	# o relevo muda a cada partida: numa encosta íngreme ele para até se soltar sozinho (_preso_t, em boss.gd)
+	# o relevo muda a cada partida: numa encosta íngreme ele para até se soltar sozinho (_seguir_rota, em boss.gd)
 	for k in 12:
 		if Util.flat_dist(cz.global_position, de_z) > 4.0:
 			break
