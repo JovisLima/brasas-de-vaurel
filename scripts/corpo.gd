@@ -74,9 +74,14 @@ const CLIPE_DURACAO := 1.3
 ## Esquiva rolante: pedaço do clipe e quanto dura (o deslocamento é do player.gd, ROLL_TIME).
 const CLIPE_ROLA := [0.12, 1.12]
 const CLIPE_ROLA_DUR := 0.5
-## Velocidade no chão (m/s) de cada clipe de andar na velocidade normal e quando trocar de andar para correr.
-const CLIPE_VEL := {"walk": 1.65, "run": 3.1}
-const CLIPE_CORRE := 2.6
+## Velocidade do pé apoiado (m/s) em cada clipe tocado no ritmo normal (medida nos clipes): tocando no ritmo da
+## velocidade de verdade, o pé fica preso no chão. Passa a correr em CLIPE_CORRE e volta a andar em CLIPE_ANDA.
+const CLIPE_VEL := {"walk": 1.55, "run": 4.8}
+const CLIPE_CORRE := 3.1
+const CLIPE_ANDA := 2.8
+const CLIPE_RITMO := [0.6, 1.9]
+## Mistura (s) ao trocar de andar para correr ou parar. O ritmo só muda depois dela: mudar no meio corta a mistura.
+const CLIPE_MISTURA := 0.18
 ## Pedaços dos clipes de movimento: [clipe, início, fim, duração no jogo (s)].
 ## Salto do Andarilho: do impulso até levantar da aterrissagem (o arco é do player.gd, SALTO_DUR).
 const CLIPE_SALTO := ["Run_and_Jump", 0.45, 2.0, 0.83]
@@ -84,6 +89,8 @@ const CLIPE_SALTO := ["Run_and_Jump", 0.45, 2.0, 0.83]
 const CLIPE_TOPO := ["Ladder_Climb_Finish", 1.5, 4.0, 1.0]
 ## Soltou da rocha sem estamina (ou parou de subir): a queda do clipe de tentar escalar.
 const CLIPE_QUEDA := ["Climb_Attempt_and_Fall", 0.9, 1.35, 0.5]
+## Levantar do chão (um aliado reergueu): a queda tocada de trás para a frente, em segundos.
+const LEVANTA_DUR := 1.0
 
 var modelo: Node3D
 var dono: Node3D
@@ -143,6 +150,12 @@ var _rola_clipe := 0.0
 var _rolando_ant := 0.0
 ## Movimento com clipe próprio em andamento (salto, chegada no alto, queda da rocha): tempo que falta.
 var _mov_clipe := 0.0
+var mov_n := 0
+var _levantando := false
+var _desde_troca := 99.0
+var _fase_sela := 0.0
+var _acao_ant := ""
+var suaviza = null  # passagem entre as ações (suaviza_corpo.gd)
 
 const OSSOS := ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
 	"LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand",
@@ -169,6 +182,7 @@ static func montar(modelo_no: Node3D, quem: Node3D, punho_no: Node3D) -> Node:
 	if golpes_novos:
 		c.camada = load("res://scripts/camada_golpes.gd").prender(c, sk)
 		if c.camada != null:
+			c.suaviza = load("res://scripts/suaviza_corpo.gd").prender(c, sk)
 			load("res://scripts/pes_no_chao.gd").prender(c, sk)
 	return c
 
@@ -380,12 +394,15 @@ func _process_modification() -> void:
 func _clipes(dt: float) -> void:
 	if rolando > 0.0 and _rolando_ant <= 0.0 and ap.has_animation("Roll_Dodge_1"):
 		_rola_clipe = CLIPE_ROLA_DUR
-		ap.play_section("Roll_Dodge_1", CLIPE_ROLA[0], CLIPE_ROLA[1], 0.06, (CLIPE_ROLA[1] - CLIPE_ROLA[0]) / CLIPE_ROLA_DUR)
+		ap.play_section("Roll_Dodge_1", CLIPE_ROLA[0], CLIPE_ROLA[1], 0.06 if suaviza == null else 0.0, (CLIPE_ROLA[1] - CLIPE_ROLA[0]) / CLIPE_ROLA_DUR)
 	_rolando_ant = rolando
 	_rola_clipe -= dt
 	var codigo := montado or carga > 0.0 or golpe == "giro" or (em_golpe() and CONJURAR.has(golpe))
 	var clipe_golpe := em_golpe() and _golpe_clipe
 	_mov_clipe -= dt
+	if _levantando and (vel > 0.6 or _mov_clipe <= 0.0):
+		_levantando = false  # já saiu andando
+		_mov_clipe = 0.0
 	var alvo := 1.0
 	if _rola_clipe > 0.0 or clipe_golpe or _mov_clipe > 0.0:
 		alvo = 0.0
@@ -395,15 +412,23 @@ func _clipes(dt: float) -> void:
 			ap.play("climbing_up_wall", 0.15)
 	elif not codigo and vel > 0.4:
 		alvo = 0.0
-		var nome := "run" if vel > CLIPE_CORRE else "walk"
-		# a cadência acompanha a velocidade só em parte (a 5 m/s o pé quase não escorrega)
-		var vel_clipe := clampf(pow(vel / float(CLIPE_VEL[nome]), 0.75), 0.6, 1.9)
+		var correndo := ap.current_animation == "run"
+		var nome := "run" if vel > (CLIPE_ANDA if correndo else CLIPE_CORRE) else "walk"
+		var vel_clipe := clampf(vel / float(CLIPE_VEL[nome]), CLIPE_RITMO[0], CLIPE_RITMO[1])
+		_desde_troca += dt
 		if ap.current_animation != nome:
-			ap.play(nome, 0.18, vel_clipe)
-		elif absf(ap.get_playing_speed() - vel_clipe) > 0.05:
+			ap.play(nome, CLIPE_MISTURA, vel_clipe)
+			_desde_troca = 0.0
+		elif _desde_troca > CLIPE_MISTURA and absf(ap.get_playing_speed() - vel_clipe) > 0.05:
 			ap.play(nome, -1, vel_clipe)
 	elif not em_golpe() and _rola_clipe <= 0.0 and _mov_clipe <= 0.0 and ap.current_animation != "idle":
 		ap.play("idle", 0.2)
+	var acao: String = suaviza.acao_agora() if suaviza != null else ""
+	if acao != _acao_ant:
+		# quem faz a passagem entre as ações é o suaviza_corpo.gd
+		_acao_ant = acao
+		influence = alvo
+		return
 	influence = move_toward(influence, alvo, dt * (10.0 if alvo < influence else 6.0))
 
 
@@ -413,7 +438,30 @@ func movimento(c: Array) -> void:
 	if not clipes or ap == null or not ap.has_animation(String(c[0])) or em_golpe():
 		return
 	_mov_clipe = float(c[3])
-	ap.play_section(String(c[0]), float(c[1]), float(c[2]), 0.1, (float(c[2]) - float(c[1])) / float(c[3]))
+	mov_n += 1
+	_levantando = false
+	ap.play_section(String(c[0]), float(c[1]), float(c[2]), 0.1 if suaviza == null else 0.0, (float(c[2]) - float(c[1])) / float(c[3]))
+
+
+## Um aliado reergueu o jogador: sai do chão em vez de aparecer em pé.
+func levantar() -> void:
+	morto = false
+	if not clipes or not ap.has_animation("death"):
+		return
+	var dura := ap.get_animation("death").length
+	_mov_clipe = LEVANTA_DUR
+	mov_n += 1
+	_levantando = true
+	influence = 0.0
+	ap.play_section("death", 0.0, dura, 0.0, -dura / LEVANTA_DUR, true)
+
+
+## Levou dano: o tronco cede. `para` é para onde o golpe empurra, no mundo; `forca` de 0 a 1.
+func susto(para: Vector3, forca: float) -> void:
+	if suaviza == null or morto:
+		return
+	para.y = 0.0
+	suaviza.susto(modelo.global_basis.orthonormalized().inverse() * para.normalized(), clampf(forca, 0.0, 1.0))
 
 
 ## A esquiva rolante ainda está tocando.
@@ -469,8 +517,11 @@ func _pose(dt: float) -> void:
 	var golpe_incl: float = g["incl"]
 	if montado:
 		# sentado na sela: o quadril desce e o tronco inclina um pouco para a frente
-		quadril_y = -0.36
-		inclina = deg_to_rad(10.0 + 6.0 * minf(vel / 6.0, 1.0))
+		# e acompanha o trote: sobe e desce com a passada do bicho, o tronco amortece
+		var trote := minf(vel / 6.0, 1.0)
+		_fase_sela = fmod(_fase_sela + dt * lerpf(1.2, 2.4, trote), 1.0)
+		quadril_y = -0.36 + 0.035 * trote * sin(TAU * _fase_sela)
+		inclina = deg_to_rad(10.0 + 6.0 * trote + 4.0 * trote * sin(TAU * _fase_sela - 1.1))
 	# cambalhota: encolhe tudo
 	quadril_y = lerpf(quadril_y, -0.42, _rolar_p)
 	# bem dobrado: a cabeça vai para perto dos joelhos e o corpo cabe numa bola
