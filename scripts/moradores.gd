@@ -49,6 +49,7 @@ const FALAS := {
 	"tarde": ["Precisamos de mais madeira pra muralha.", "Os vigias dizem que vem mais gente da névoa esta noite.", "Ouvi que a Nena faz couraça boa com couro de Bruto.", "O pão de hoje saiu queimado. Culpa da brasa.", "Já viu as Salinas? Brilham até doer os olhos."],
 	"fim": ["O sol já cai. Vou fechar a janela.", "Mais uma noite... segure o portão por nós.", "Escuta o vento. Eles estão vindo.", "Acenda as torres antes da névoa subir."],
 	"colosso": ["A terra tremeu ontem. É um colosso?", "Dizem que o colosso desta noite é maior que a muralha.", "Se o portão cair, eu me escondo no poço."],
+	"incendio": ["Fogo! Tragam água!", "Me ajuda aqui, sozinho eu não dou conta!", "O enxofre acendeu tudo!", "Meu balde está furado, mas eu tento!"],
 	"festa": ["O colosso caiu! Hoje ninguém trabalha antes do almoço!", "Dança, que essa noite a gente ganhou!", "Eu vi da janela! Vi o bicho tombar!", "Viva o Sino-Brasa! Viva vocês!"],
 	"fogo": ["Senta um pouco. O fogo é de todos.", "Meu avô dizia que a névoa tem medo de história bem contada.", "Escuta... hoje dá pra ouvir os grilos.", "Quando isso tudo acabar, vou plantar macieiras lá fora."],
 	"medo": ["Corre, corre! Ele vem hoje!", "Tranca a porta! Tranca tudo!", "Não quero nem olhar pra fora."],
@@ -617,6 +618,11 @@ func _process(delta: float) -> void:
 			no.visible = false
 			continue
 		no.visible = true
+		# fogo na vila: larga a rotina e vai ajudar a apagar (brigada.gd)
+		if main.brigada != null and main.brigada.conduz(g, delta):
+			_agir(g, "", delta)
+			_falar(g, h, delta)
+			continue
 		_rota_do_dia(g)
 		var t := h * dur
 		if main.preparo:
@@ -742,7 +748,9 @@ func fala(h: float, acao: String = "") -> String:
 		grupo = "manha"
 	elif h > 0.7:
 		grupo = "fim"
-	if main.defesa != null and main.defesa.portao_caido() and randf() < 0.7:
+	if main.incendios != null and not main.incendios.vila.is_empty():
+		grupo = "incendio"
+	elif main.defesa != null and main.defesa.portao_caido() and randf() < 0.7:
 		grupo = "portao"
 	elif main.chefe_da_noite(int(main.day)) != "" and randf() < 0.5:
 		grupo = "colosso"

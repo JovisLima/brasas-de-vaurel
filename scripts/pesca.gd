@@ -34,6 +34,7 @@ var _ponto: Node3D
 var boia: MeshInstance3D
 var linha: MeshInstance3D
 var pescados := 0
+var _boia_y := 0.0
 
 
 class Ponto extends Node3D:
@@ -127,9 +128,15 @@ func comecar(n: Node3D) -> void:
 	main.player.facing = dir
 	main.player.visual.rotation.y = Util.yaw_for(dir)
 	boia.global_position = n.global_position + dir * 4.0 + Vector3(0, 0.08, 0)
+	_boia_y = n.global_position.y
 	boia.visible = true
 	linha.visible = true
 	Fx.play("golpe", -6.0)
+
+
+## Altura da água na boia; com o lago seco, a boia fica no leito.
+func _base_y() -> float:
+	return _boia_y - 0.9 * main.clima.seca
 
 
 func parar() -> void:
@@ -173,15 +180,15 @@ func _process(delta: float) -> void:
 	linha.global_transform = Transform3D(Basis(lado, vara, lado.cross(eixo)), meio)
 	_t -= delta
 	if estado == "esperando":
-		boia.position.y = 0.08 + sin(Time.get_ticks_msec() / 300.0) * 0.04
+		boia.position.y = _base_y() + 0.08 + sin(Time.get_ticks_msec() / 300.0) * 0.04
 		if _t <= 0.0:
 			estado = "fisgou"
 			_t = JANELA
-			boia.position.y = -0.04
+			boia.position.y = _base_y() - 0.04
 			Fx.burst(boia.global_position, Color(0.85, 0.95, 1.0), 10, 2.5, 0.07)
 			Fx.play("bau", -4.0)
 	elif estado == "fisgou":
-		boia.position.y = -0.04 + sin(Time.get_ticks_msec() / 40.0) * 0.08
+		boia.position.y = _base_y() - 0.04 + sin(Time.get_ticks_msec() / 40.0) * 0.08
 		if _t <= 0.0:
 			main.hud.toast("O peixe escapou...")
 			parar()
@@ -189,6 +196,10 @@ func _process(delta: float) -> void:
 
 func texto_prompt() -> String:
 	if estado == "esperando":
+		if main.clima.estado_lago == "gelo":
+			return "Pescando no buraco do gelo... espere a boia afundar"
+		if main.clima.estado_lago == "seco":
+			return "O lago secou: espere um peixe pular perto da linha"
 		return "Pescando... espere a boia afundar"
 	if estado == "fisgou":
 		return "FISGOU! Aperte E!"

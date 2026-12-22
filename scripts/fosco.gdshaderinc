@@ -8,10 +8,10 @@
 //   fosco_bioma       = RGB cor da cobertura (musgo, cinza, geada, sal), A força
 //   fosco_acabamento  = R rugosidade, G especular/0,5, B variação/0,6, A claridade/2
 //   fosco_area_bioma  = (x0, z0, 1/tamanho, ativo)
+#include "res://scripts/clima.gdshaderinc"
 global uniform vec4 fosco_global;
 global uniform vec4 fosco_oclusao;
 global uniform vec4 fosco_oclusao_cor;
-global uniform sampler2D fosco_ruido;
 global uniform sampler2D fosco_altura;
 global uniform sampler2D fosco_bioma;
 global uniform sampler2D fosco_acabamento;
@@ -79,6 +79,8 @@ void fosco_superficie(vec3 mundo, vec3 normal_mundo, float rocha, float cobertur
 	float mancha = smoothstep(0.3, 0.7, n1 + (n2 - 0.5) * 0.7);
 	float c = clamp(cima * cob.a * cobertura * mix(0.45, 1.0, mancha), 0.0, 1.0);
 	albedo = mix(albedo, fosco_linear(cob.rgb) * (0.88 + 0.24 * n2), c);
+	// neve, queimada e chuva do tempo do dia (clima.gdshaderinc)
+	clima_superficie(mundo, normal_mundo, albedo, rug);
 }
 
 // Oclusão na base: fator (cor) que escurece onde a peça encosta no chão do relevo.
