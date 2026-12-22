@@ -89,6 +89,9 @@ static func aplicar(main: Node) -> void:
 			env.glow_enabled = false
 	for n in main.get_tree().get_nodes_in_group("miudos"):
 		(n as GeometryInstance3D).visibility_range_end = float(d["miudos"])
+	var sem_sombra := atual() == "baixa"
+	for n in main.get_tree().get_nodes_in_group("miudos_sombra"):
+		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if sem_sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	RenderingServer.directional_shadow_atlas_set_size(int(d["mapa_sol"]), true)
 	vp.positional_shadow_atlas_size = int(d["mapa_luz"])
 	# luzes e partículas que já estão na cena; as que vierem depois passam pelo Vigia

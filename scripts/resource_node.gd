@@ -4,6 +4,7 @@ extends StaticBody3D
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const ArteFosca = preload("res://scripts/arte_fosca.gd")
 
 ## Modelos do Tripo (assets/modelos/tripo/): pinheiro e árvore copada, rocha redonda e rocha em pilha.
 const ARVORES := ["rec_arvore_a", "rec_arvore_b"]
@@ -59,8 +60,9 @@ func _ready() -> void:
 	if kind == "madeira":
 		base_color = Color(0.4, 0.28, 0.18)
 		var nome_arv: String = _sorteio(ARVORE_BIOMA[bioma]) if ARVORE_BIOMA.has(bioma) else String(ARVORES[1])
-		var arvore := Tripo.objeto(visual, nome_arv, Vector3(0, 5.4 * porte * float(ALTURA_ARVORE.get(nome_arv, 1.0)), 0), 0.0, 3000)
+		var arvore := Tripo.objeto(visual, nome_arv, Vector3(0, 5.4 * porte * float(ALTURA_ARVORE.get(nome_arv, 1.0)), 0), 0.0, 4500)
 		main_mesh = Modelos.malha(arvore)
+		_vestir_arvore(nome_arv)
 		var shape := CylinderShape3D.new()
 		shape.radius = 0.35 * clampf(porte, 0.7, 1.3)
 		shape.height = 3.0
@@ -90,6 +92,16 @@ func _ready() -> void:
 		var tam := Vector3(0, alto * porte, 0) if alto > 0.0 and not nome in ROCHA_KIT else Vector3(2.3 * porte, 0, 0)
 		var rocha := Tripo.objeto(visual, nome, tam, 0.0, 1500)
 		main_mesh = Modelos.malha(rocha)
+		if nome == "rec_veio_ferro":
+			# o bloco é quase uma bola: cada um tomba para um lado, achatado e meio enterrado
+			var r := RandomNumberGenerator.new()
+			r.seed = hash(Vector2i(roundi(global_position.x * 10.0), roundi(global_position.z * 10.0)))
+			var segura := Node3D.new()
+			visual.add_child(segura)
+			rocha.reparent(segura, false)
+			segura.scale = Vector3(r.randf_range(0.95, 1.3), r.randf_range(0.55, 0.8), r.randf_range(0.75, 1.0))
+			segura.position.y = -alto * porte * 0.14
+			rocha.rotation = Vector3(r.randf_range(-0.5, 0.5), r.randf() * TAU, r.randf_range(-0.5, 0.5))
 		var shape := SphereShape3D.new()
 		shape.radius = 0.9 * porte
 		shape_node = Util.collider(self, shape, Vector3(0, 0.4 * porte, 0))
@@ -97,6 +109,23 @@ func _ready() -> void:
 		hit_radius = 1.0 * porte
 	hits_left = max_hits
 	visual.rotation.y = randf() * TAU
+
+
+static var _mat_arvore := {}
+
+
+## A árvore de colher usa o mesmo material das árvores do cenário (arte_fosca.gd): vento, copa macia e a
+## janela em volta do jogador. Um material por modelo, dividido por todas.
+func _vestir_arvore(nome: String) -> void:
+	var m := main_mesh.material_override as StandardMaterial3D if main_mesh != null else null
+	if m == null:
+		return
+	if not _mat_arvore.has(nome):
+		m.next_pass = null
+		var mf := ArteFosca.material_enfeite(m, "tripo/" + nome)
+		ArteFosca.vegetacao(mf, "tripo/" + nome, main_mesh.mesh.get_aabb())
+		_mat_arvore[nome] = mf
+	main_mesh.material_override = _mat_arvore[nome]
 
 
 ## Escolha fixa pela posição: o anfitrião e os convidados veem a mesma árvore/pedra.

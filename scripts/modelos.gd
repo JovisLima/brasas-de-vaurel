@@ -125,6 +125,10 @@ static func tocar(personagem_no: Node3D, anim: String, mistura: float = 0.15) ->
 		return
 	if anim == "idle" and ap.has_meta("gesto") and ap.current_animation == String(ap.get_meta("gesto")):
 		return  # parado fazendo um gesto (vida_npc.gd): continua
+	if ap.has_meta("trote"):
+		if anim == "walk" and ap.current_animation == "run":
+			return  # depressa demais para andar (vida_npc.gd): segue no trote
+		ap.remove_meta("trote")
 	if personagem_no.has_meta("npc_clipes"):
 		mistura = maxf(mistura, 0.12 if anim in ["attack", "death"] else 0.28)
 	if ap.current_animation == anim:
@@ -231,6 +235,23 @@ const MIUDOS := ["grass", "flower", "plant_", "mushroom", "lily", "path_stone", 
 	"est_calcamento", "est_meio_fio", "est_borda"]
 
 
+## Miudezas com corpo (arbustos, tocos, troncos, pedras): fazem sombra, senão parecem flutuar. Capim,
+## flores e lajes rentes ao chão ficam sem. Na qualidade Baixa a sombra delas é desligada (qualidade.gd).
+const MIUDO_COM_SOMBRA := ["nat_arbusto", "lg_arbusto", "nat_toco", "nat_tronco", "nat_pedrinha", "nat_pinheirinho4", "nat_galhos",
+	"nat_agave", "nat_samambaia", "nat_cogumelos", "nat_praia_tronco", "stump", "log", "rock_small"]
+## Árvores com malha detalhada no arquivo: de perto usam mais triângulos, de longe a versão leve.
+const ARVORE_TRIS_PERTO := 5000
+const ARVORE_PERTO := 58.0
+const ARVORE_BLOCO := 30.0
+
+
+static func miudo_com_sombra(caminho: String) -> bool:
+	for m in MIUDO_COM_SOMBRA:
+		if caminho.contains(m):
+			return true
+	return false
+
+
 static func eh_miudo(caminho: String) -> bool:
 	for m in MIUDOS:
 		if caminho.contains(m):
@@ -256,8 +277,9 @@ const SOME_PERTO := ["rec_arvore_a", "rec_arvore_b", "nat_arvore_outono", "nat_a
 	"nat_pinheiro_pedreira", "nat_arvore_sal", "nat_salgueiro_charco", "nat_mangue", "nat_arvore_escura", "nat_arvore_brasa",
 	"nat_arvore_gelo", "nat_arvore_vila", "pai_mesa_canion", "pai_rocha_salinas", "nat_arvore1", "nat_arvore2", "nat_arvore3",
 	"nat_arvore4", "nat_arvore4b", "nat_arvore5", "nat_arvore6", "nat_arvore7", "nat_arvore7b", "nat_arvore7c"]
-const SOME_DE := 7.5
-const SOME_ATE := 12.0
+## (22/12) faixa mais curta: o quadriculado da copa meio apagada ficava muito tempo na tela
+const SOME_DE := 8.0
+const SOME_ATE := 10.0
 
 
 static func some_perto(m: BaseMaterial3D, caminho: String) -> void:
@@ -305,19 +327,26 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 	tmp.free()
 	var tripo := caminho.begins_with("tripo/")
 	var miudo := eh_miudo(caminho)
+	var arvore := max_tris > 0 and caminho.get_file().begins_with("nat_arvore")
+	var bloco := ARVORE_BLOCO if arvore else BLOCO
 	# separa as cópias em blocos pela posição
 	var blocos := {}
 	for k in transforms.size():
 		var o: Vector3 = (transforms[k] as Transform3D).origin
 		# meio bloco de deslocamento: a vila (no centro) cai inteira dentro de um bloco só
-		var chave := Vector2i(floori((o.x + BLOCO * 0.5) / BLOCO), floori((o.z + BLOCO * 0.5) / BLOCO))
+		var chave := Vector2i(floori((o.x + bloco * 0.5) / bloco), floori((o.z + bloco * 0.5) / bloco))
 		if not blocos.has(chave):
 			blocos[chave] = []
 		blocos[chave].append(k)
 	for par in malhas:
 		var malha_m: Mesh = par[0]
+		var perto: Mesh = null
 		if max_tris > 0:
 			malha_m = leve(malha_m, max_tris)
+			if arvore:
+				perto = leve(par[0], ARVORE_TRIS_PERTO)
+				if _tris(perto) <= _tris(malha_m) * 1.3:
+					perto = null  # o arquivo já é leve: um nível só
 		if tinta != Color.WHITE or tripo:
 			malha_m = malha_m.duplicate()
 			for s in malha_m.get_surface_count():
@@ -336,20 +365,43 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 						malha_m.surface_set_material(s, mf)
 					else:
 						malha_m.surface_set_material(s, m)
+			if perto != null:
+				perto = perto.duplicate()
+				for s in perto.get_surface_count():
+					perto.surface_set_material(s, malha_m.surface_get_material(s))
 		for chave in blocos:
 			var lista: Array = blocos[chave]
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.mesh = malha_m
 			mm.instance_count = lista.size()
+			var mm_perto: MultiMesh = null
+			if perto != null:
+				mm_perto = MultiMesh.new()
+				mm_perto.transform_format = MultiMesh.TRANSFORM_3D
+				mm_perto.mesh = perto
+				mm_perto.instance_count = lista.size()
 			for i in lista.size():
 				var t: Transform3D = transforms[lista[i]] * par[1]
 				mm.set_instance_transform(i, t)
 				refs[lista[i]].append([mm, i, t])
+				if mm_perto != null:
+					mm_perto.set_instance_transform(i, t)
+					refs[lista[i]].append([mm_perto, i, t])
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
+			if mm_perto != null:
+				# troca seca, sem faixa de transição: acontece fora da tela ou no fundo dela
+				var de_perto := MultiMeshInstance3D.new()
+				de_perto.multimesh = mm_perto
+				de_perto.visibility_range_end = ARVORE_PERTO
+				parent.add_child(de_perto)
+				mmi.visibility_range_begin = ARVORE_PERTO
 			if miudo:
-				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if miudo_com_sombra(caminho):
+					mmi.add_to_group("miudos_sombra")
+				else:
+					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mmi.visibility_range_end = LONGE_MIUDO
 				mmi.visibility_range_end_margin = 10.0
 				mmi.add_to_group("miudos")
@@ -362,6 +414,14 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 
 
 static var _leves := {}
+
+
+static func _tris(malha: Mesh) -> int:
+	var n := 0
+	for s in malha.get_surface_count():
+		var sup := RenderingServer.mesh_get_surface(malha.get_rid(), s)
+		n += int(sup.get("index_count", 0)) / 3
+	return n
 
 
 ## Versão mais leve da malha, com no máximo `max_tris` triângulos por superfície: usa os níveis de

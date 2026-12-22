@@ -1,4 +1,4 @@
-# Brasas de Vaurel
+# Vaurel: The Last Bell
 
 Jogo de sobrevivência coop (1 a 6 jogadores) sobre chapadas num mar de névoa. Feito em **Godot 4.6**.
 

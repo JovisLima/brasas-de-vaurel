@@ -1,7 +1,7 @@
 ## Filma a gente da vila no jogo: parados com gestos, andando, correndo, golpe e queda, e o Tobias nas pernas de pau.
 ## xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1280x720 --fixed-fps 30 res://tests/video_npcs.tscn -- <pasta> [cena] [direita]
 ## Cenas: parados, andar, correr, golpe, queda, tobias; e os outros doze em turma, turma_andar, turma_correr, turma_golpe,
-## turma_queda, oficios e ferramentas. "direita" filma do outro lado.
+## turma_queda, oficios e ferramentas; passeio e susto: os moradores no tamanho e na velocidade do jogo. "direita" filma do outro lado.
 ## Também mede quanto o pé de apoio escorrega ("PE npc_x walk 0.00 m/s").
 extends Node3D
 
@@ -13,6 +13,7 @@ const GENTE := ["ivo", "nena", "ilda", "fia", "quim"]
 const Equipamento = preload("res://scripts/equipamento.gd")
 const VidaNpc = preload("res://scripts/vida_npc.gd")
 const PoseOficio = preload("res://scripts/pose_oficio.gd")
+const Moradores = preload("res://scripts/moradores.gd")
 const TURMA := ["npc_tito", "npc_bia", "npc_pipa", "npc_odete", "npc_bento", "npc_lia", "npc_zeca", "npc_rosa", "npc_joca", "npc_vigia_recruta", "npc_vigia_veterano", "npc_vigia_guarda_sino"]
 
 var pasta := ""
@@ -75,6 +76,18 @@ func _ready() -> void:
 				Equipamento.arma(Equipamento.punho(m), "lanca_vigia")
 				VidaNpc.armar(m)
 			npcs.append(no)
+	if cena in ["passeio", "susto"]:
+		quem = []
+		for g in Moradores.GENTE:
+			var no := Node3D.new()
+			add_child(no)
+			no.set_meta("modelo", Tripo.personagem(no, g[4], g[2]))
+			no.set_meta("nome", g[4])
+			var vel: float = Moradores.PERFIS[g[5]]["vel"]
+			if cena == "susto":
+				vel = 2.2 if g[5] == "idosa" else 3.4
+			no.set_meta("vel", vel)
+			npcs.append(no)
 	for i in quem.size():
 		var n := NpcScript.new()
 		n.kind = quem[i]
@@ -124,6 +137,15 @@ func _rodar() -> void:
 					else:
 						n.rotation.y = PI
 				_camera(Vector3(maxf(t - 2.5, 0.0) * 1.2 * lado, 1.0, -1.0), Vector3(0, 0.3, 1), 14.5))
+		"passeio", "susto":
+			# cada um na velocidade dele; a câmera segue o meio do grupo
+			for i in npcs.size():
+				npcs[i].position = Vector3((i - 2.5) * 1.9, 0, 5.0)
+			await _filmar(5.0, func(t):
+				for n in npcs:
+					n.position.z -= float(n.get_meta("vel")) / 30.0
+					Modelos.tocar(_modelo(n), "walk")
+				_camera(Vector3(0, 0.6, 5.0 - (3.0 if cena == "susto" else 1.3) * t), Vector3(lado, 0.6, -0.5), 21.0))
 		"turma_andar", "turma_correr":
 			var clipe := "walk" if cena == "turma_andar" else "run"
 			var v := 1.2 if cena == "turma_andar" else 3.6
@@ -242,7 +264,7 @@ func _filmar(seg: float, passo: Callable) -> void:
 		var t := q / 30.0
 		passo.call(t)
 		await get_tree().process_frame
-		if cena in ["andar", "correr", "tobias", "turma_andar", "turma_correr"] and t > 1.8 and t < 4.6:
+		if cena in ["andar", "correr", "tobias", "turma_andar", "turma_correr", "passeio", "susto"] and t > 1.8 and t < 4.6:
 			_medir(antes)
 		if pasta != "" and DisplayServer.get_name() != "headless":
 			await RenderingServer.frame_post_draw
@@ -264,7 +286,7 @@ func _medir(antes: Dictionary) -> void:
 					pes.append((sk.global_transform * sk.get_bone_global_pose(i)).origin)
 		var k: int = 0 if pes[0].y < pes[1].y else 1
 		var chave := String(n.get_meta("nome") if n.has_meta("nome") else n.kind)
-		if cena.ends_with("correr") and pes[k].y > n.position.y + 0.05 * 1.7:
+		if (cena.ends_with("correr") or cena in ["passeio", "susto"]) and pes[k].y > n.position.y + 0.05 * 1.7:
 			antes.erase(chave)  # na corrida há um instante com os dois pés no ar
 			continue
 		if antes.has(chave) and antes[chave][0] == k:

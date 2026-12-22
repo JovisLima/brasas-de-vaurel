@@ -54,5 +54,9 @@ void fragment() {
 	METALLIC = 0.0;
 	float luz = max(cor.r, max(cor.g, cor.b));
 	float lilas = step(cor.r + 0.12, cor.b) * smoothstep(0.55, 0.8, luz);
-	EMISSION = cor.rgb * lilas * 3.0 + vec3(brilho);
+	// as costas e a cauda são quase pretas na textura e viravam um buraco: piso de cor e luz de borda fria
+	float beirada = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+	ALBEDO = max(pow(ALBEDO, vec3(0.8)), vec3(0.05, 0.045, 0.075));
+	EMISSION = cor.rgb * lilas * 3.0 + vec3(0.3, 0.28, 0.45) * beirada * 0.35
+		+ (cor.rgb * 1.1 + vec3(0.1) + vec3(1.0, 0.93, 0.85) * beirada * 0.9) * brilho;
 }
