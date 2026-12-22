@@ -1,7 +1,8 @@
 ## Qualidade gráfica (Opções): Alta, Média ou Baixa, para PCs mais fracos.
 ## - Alta: como o jogo foi pensado (resolução cheia, sombras em 4 faixas, brilho e sombra de contato),
 ##   com antisserrilhado forte (MSAA 4x + SMAA) e os modelos sempre na malha cheia (sem trocar por versões
-##   mais simples de longe, que deixavam tudo com cara de "quadriculado").
+##   mais simples de longe, que deixavam tudo com cara de "quadriculado"). Nas placas AMD Polaris (RX 580 e
+##   parecidas) o MSAA fica desligado em todos os níveis: ver eh_polaris().
 ## - Média: resolução 3D a 85% (com FSR), sem sombra de contato, sombras mais curtas e miudezas mais perto.
 ## - Baixa: resolução 3D a 67% (com FSR), sem brilho nem sombra de contato, sem antisserrilhado,
 ##   sombras só bem perto e miudezas (capim, flores) só em volta do jogador.
@@ -57,6 +58,19 @@ static func sugerida() -> String:
 	return "alta"
 
 
+## Placas AMD Polaris (RX 460 a 480, RX 540 a 590, RX 630/640 e Radeon Pro WX x100): MSAA junto com a sombra de
+## contato (SSAO) apaga blocos de 8x8 pixels da cena, que ficam pretos. É defeito conhecido da Godot com o driver
+## Vulkan da AMD (godotengine/godot#61415 e #102646); a saída indicada lá é desligar um dos dois. Fica o SSAO, que
+## faz parte do visual estilizado, e sai o MSAA, que também é o mais pesado para essas placas.
+static func eh_polaris(placa: String) -> bool:
+	var re := RegEx.create_from_string("(?i)\\b(rx\\s*(4[678]0|5[4-9]0|6[34]0)|wx\\s*[2-7]1[05]0)(?!\\d)")
+	return re.search(placa.replace("(TM)", "")) != null
+
+
+static func evitar_msaa() -> bool:
+	return RenderingServer.get_current_rendering_driver_name() == "vulkan" and eh_polaris(RenderingServer.get_video_adapter_name())
+
+
 static func nome() -> String:
 	return NOMES[atual()]
 
@@ -73,8 +87,10 @@ static func aplicar(main: Node) -> void:
 	var vp := main.get_viewport()
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if float(d["escala"]) < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = float(d["escala"])
-	vp.msaa_3d = d["msaa"]
-	vp.screen_space_aa = d["aa"]
+	var sem_msaa := evitar_msaa()
+	vp.msaa_3d = Viewport.MSAA_DISABLED if sem_msaa else d["msaa"]
+	# sem o MSAA, o SMAA (mais nítido) cuida das bordas em todos os níveis
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if sem_msaa else d["aa"]
 	vp.mesh_lod_threshold = float(d["lod"])
 	for nome_luz in ["sun", "lua"]:
 		var l = main.get(nome_luz)
