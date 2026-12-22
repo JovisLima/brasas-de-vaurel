@@ -2,7 +2,7 @@
 
 Uso: python3 tools/pintar_retratos.py <pasta com cor_*.png e luz_*.png> <pasta de saída> [kind ...]
 
-Para cada NPC: cor da textura (sem luz) x luz de estúdio do modelo branco, pele clareada pelo Meshy esquentada,
+Para cada NPC: cor da textura (sem luz), menos saturada, x luz de estúdio do modelo branco,
 contraluz cor de brasa no contorno, filtro de Kuwahara (pinceladas) e granulado de tela. Fundo transparente:
 no jogo o retrato fica por cima de retrato_fundo.png, dentro da moldura redonda.
 Só usa numpy e Pillow.
@@ -14,6 +14,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 KINDS = ["nena", "tobias", "ilda", "pipa", "voz", "vigias", "fia", "quim", "tito", "bia"]
+LADO = 512  # tamanho no jogo
 BRASA = np.array([1.0, 0.55, 0.2])
 
 
@@ -51,7 +52,11 @@ def kuwahara(rgb, r):
     return out
 
 
-def enquadrar(cor, luz, frac=0.72):
+# quanto do render entra no retrato: menor = mais perto (gente de cabeça pequena precisa de mais zoom)
+ZOOM = {"nena": 0.52, "tobias": 0.7, "ilda": 0.7, "pipa": 0.92, "voz": 0.9, "vigias": 0.68, "fia": 0.8, "quim": 0.52, "tito": 0.64, "bia": 0.74}
+
+
+def enquadrar(cor, luz, frac):
     """Corte quadrado mais fechado no rosto: começa um pouco acima do topo da cabeça, centrado nela."""
     a = np.asarray(cor)[..., 3]
     linhas = np.where(a.max(1) > 128)[0]
@@ -61,28 +66,20 @@ def enquadrar(cor, luz, frac=0.72):
     xs = np.where(a[topo:topo + 90].max(0) > 128)[0]
     cx = int(xs.mean())
     lado = int(cor.width * frac)
-    x0 = int(np.clip(cx - lado / 2, 0, cor.width - lado))
-    y0 = int(np.clip(topo - lado * 0.1, 0, cor.height - lado))
+    x0 = int(np.clip(cx - lado * 0.46, 0, cor.width - lado))
+    y0 = int(np.clip(topo - lado * 0.13, 0, cor.height - lado))
     caixa_ = (x0, y0, x0 + lado, y0 + lado)
     return (cor.crop(caixa_).resize(cor.size, Image.LANCZOS), luz.crop(caixa_).resize(luz.size, Image.LANCZOS))
 
 
-def pintar(cor_png, luz_png):
-    cor_i, luz_i = enquadrar(Image.open(cor_png).convert("RGBA"), Image.open(luz_png).convert("RGBA"))
+def pintar(cor_png, luz_png, frac):
+    cor_i, luz_i = enquadrar(Image.open(cor_png).convert("RGBA"), Image.open(luz_png).convert("RGBA"), frac)
     cor = np.asarray(cor_i).astype(np.float32) / 255.0
     luz = np.asarray(luz_i).astype(np.float32) / 255.0
     rgb, a = cor[..., :3], cor[..., 3]
-    # a pele e os panos do Meshy saíram quase brancos: esquenta o que é claro e sem cor
-    mx, mn = rgb.max(-1), rgb.min(-1)
-    sat = (mx - mn) / np.maximum(mx, 1e-3)
-    claro = np.clip((mx - 0.72) / 0.2, 0, 1) * np.clip((0.3 - sat) / 0.2, 0, 1)
-    # o claro rosado vira pele; o claro neutro vira linho/creme (senão vestido branco parece pele)
-    rosado = np.clip((rgb[..., 0] - rgb[..., 2] - 0.02) / 0.07, 0, 1)[..., None]
-    pele = mx[..., None] * (np.array([0.93, 0.8, 0.66]) * (1 - rosado) + np.array([0.92, 0.68, 0.54]) * rosado)
-    rgb = rgb * (1 - claro[..., None]) + pele * claro[..., None]
-    # cores um pouco mais cheias (o fosco do jogo lava a textura)
-    cinza = rgb.mean(-1, keepdims=True)
-    rgb = np.clip(cinza + (rgb - cinza) * 1.1, 0, 1)
+    # as cores do Tripo são cheias: baixa a saturação para o tom de couro e linho da arte do Ivo
+    cinza = (rgb @ np.array([0.299, 0.587, 0.114]))[..., None]
+    rgb = np.clip(cinza + (rgb - cinza) * 0.74, 0, 1) * np.array([1.0, 0.96, 0.9])
     # luz do modelo branco: sombra suave, sem chegar ao preto
     l = luz[..., :3].mean(-1)
     # a prévia tem muita luz ambiente: estica a luz entre o canto mais escuro e o mais claro do corpo
@@ -90,8 +87,8 @@ def pintar(cor_png, luz_png):
         lo, hi = np.percentile(l[a > 0.5], [3, 98])
         l = np.clip((l - lo) / max(hi - lo, 1e-3), 0, 1)
     l = np.asarray(Image.fromarray((l * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2)), np.float32) / 255
-    # meios-tons mais fundos (a textura do Meshy é clara demais)
-    rgb = rgb ** 1.35
+    # meios-tons um pouco mais fundos
+    rgb = rgb ** 1.12
     rgb = rgb * (0.38 + 0.85 * l[..., None])
     # contraluz de brasa: borda do lado esquerdo do personagem
     am = Image.fromarray((a * 255).astype(np.uint8))
@@ -105,8 +102,7 @@ def pintar(cor_png, luz_png):
     # pinceladas
     # contraste em S, como tinta a óleo
     rgb = np.clip(rgb, 0, 1)
-    rgb = rgb * rgb * (3 - 2 * rgb) * 0.55 + rgb * 0.45
-    rgb = kuwahara(rgb, 3)
+    rgb = rgb * rgb * (3 - 2 * rgb) * 0.3 + rgb * 0.7
     rgb = kuwahara(rgb, 2)
     # amacia os cantos quadrados do filtro
     rgb = np.asarray(Image.fromarray((rgb * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.0)), np.float32) / 255
@@ -127,7 +123,8 @@ def main():
     origem, destino = Path(sys.argv[1]), Path(sys.argv[2])
     destino.mkdir(parents=True, exist_ok=True)
     for kind in sys.argv[3:] or KINDS:
-        img = pintar(origem / f"cor_{kind}.png", origem / f"luz_{kind}.png")
+        img = pintar(origem / f"cor_{kind}.png", origem / f"luz_{kind}.png", ZOOM.get(kind, 0.7))
+        img = img.resize((LADO, LADO), Image.LANCZOS)
         img.save(destino / f"retrato_{kind}.png")
         print("retrato:", kind)
 
