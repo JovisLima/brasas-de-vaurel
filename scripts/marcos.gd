@@ -17,11 +17,11 @@ const MARCOS := {
 	"campina": {"modelo": "mar_sino_gigante", "nome": "Sino Adormecido", "altura": 19.0, "raio": 12.0, "enterra": 1.8, "tomba": 0.78,
 		"luz": Color(1.0, 0.72, 0.36), "tom": [0.62, Color(1.35, 1.25, 1.05)], "loot": {"brasa": Vector2i(5, 9), "madeira": Vector2i(6, 10)}},
 	"bosque": {"modelo": "mar_carvalho_avo", "nome": "Carvalho-Avó", "altura": 28.0, "raio": 11.0, "enterra": 2.4,
-		"luz": Color(1.0, 0.8, 0.45), "tom": [0.95, Color(1.9, 1.75, 1.35)], "loot": {"madeira": Vector2i(12, 18), "brasa": Vector2i(4, 7)}},
+		"luz": Color(1.0, 0.8, 0.45), "tom": [1.0, Color(1.9, 1.75, 1.35)], "loot": {"madeira": Vector2i(12, 18), "brasa": Vector2i(4, 7)}},
 	"pedreira": {"modelo": "mar_gigante_pedra", "nome": "Gigante Inacabado", "altura": 24.0, "raio": 11.0, "enterra": 1.6, "giro": -PI / 2.0,
 		"luz": Color(1.0, 0.76, 0.5), "loot": {"pedra": Vector2i(12, 18), "brasa": Vector2i(4, 7)}},
 	"salinas": {"modelo": "mar_farol_sal", "nome": "Farol de Sal", "altura": 25.0, "raio": 9.0, "enterra": 0.7,
-		"luz": Color(1.0, 0.85, 0.62), "tom": [0.8, Color(1.7, 1.6, 1.5)], "loot": {"sal": Vector2i(6, 10), "brasa": Vector2i(4, 7)}},
+		"luz": Color(1.0, 0.85, 0.62), "tom": [1.0, Color(1.7, 1.6, 1.5)], "loot": {"sal": Vector2i(6, 10), "brasa": Vector2i(4, 7)}},
 	"canion": {"modelo": "mar_rocha_arco", "nome": "Arco dos Ecos", "altura": 21.0, "raio": 14.0, "enterra": 1.6,
 		"luz": Color(1.0, 0.68, 0.42), "tom": [0.5, Color(1.12, 0.8, 0.62)], "loot": {"pedra": Vector2i(10, 16), "brasa": Vector2i(5, 9)}},
 	"cinzas": {"modelo": "mar_rocha_basalto", "nome": "Trono de Basalto", "altura": 20.0, "raio": 12.0, "enterra": 1.2,
@@ -29,7 +29,7 @@ const MARCOS := {
 	"gelo": {"modelo": "mar_navio_gelo", "nome": "Navio Preso no Gelo", "altura": 21.0, "raio": 13.0, "enterra": 0.8,
 		"luz": Color(0.55, 0.82, 1.0), "tom": [1.0, Color(1.45, 1.4, 1.35)], "loot": {"sal": Vector2i(4, 8), "brasa": Vector2i(6, 10), "madeira": Vector2i(6, 10)}},
 	"charco": {"modelo": "mar_torre_afogada", "nome": "Torre Afogada", "altura": 22.0, "raio": 11.0, "enterra": 1.0,
-		"luz": Color(0.62, 1.0, 0.6), "tom": [0.95, Color(2.0, 1.9, 1.6)], "loot": {"madeira": Vector2i(8, 12), "sal": Vector2i(4, 7), "brasa": Vector2i(4, 8)}},
+		"luz": Color(0.62, 1.0, 0.6), "tom": [1.0, Color(2.0, 1.9, 1.6)], "loot": {"madeira": Vector2i(8, 12), "sal": Vector2i(4, 7), "brasa": Vector2i(4, 8)}},
 }
 ## Distância (m) em que o marco é descoberto.
 const DESCOBRE := 34.0
