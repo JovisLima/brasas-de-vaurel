@@ -57,6 +57,8 @@ uniform vec3 grama_clara : source_color = vec3(0.62, 0.74, 0.3);
 uniform vec3 grama_escura : source_color = vec3(0.24, 0.42, 0.2);
 uniform vec3 terra : source_color = vec3(0.47, 0.42, 0.3);
 uniform vec3 terra_batida : source_color = vec3(0.6, 0.53, 0.42);
+uniform vec3 terra_pedreira : source_color = vec3(0.47, 0.44, 0.4);
+uniform vec3 terra_salinas : source_color = vec3(0.74, 0.69, 0.6);
 uniform vec3 terra_charco : source_color = vec3(0.4, 0.37, 0.25);
 uniform vec3 terra_cinzas : source_color = vec3(0.3, 0.28, 0.28);
 uniform vec3 terra_gelo : source_color = vec3(0.66, 0.79, 0.88);
@@ -124,6 +126,8 @@ void fragment() {
 	float tr = smoothstep(0.43, 0.53, extra.w + (n3 - 0.5) * 0.3 + (n4 - 0.5) * 0.16);
 	// a terra da trilha é a do bioma: na mesma terra marrom, o gelo e as cinzas ganhavam manchas vermelhas
 	vec3 terra_bioma = terra_batida;
+	terra_bioma = mix(terra_bioma, terra_pedreira, clamp(w0.b, 0.0, 1.0));
+	terra_bioma = mix(terra_bioma, terra_salinas, clamp(w0.a, 0.0, 1.0));
 	terra_bioma = mix(terra_bioma, terra_charco, clamp(w1.a, 0.0, 1.0));
 	terra_bioma = mix(terra_bioma, terra_cinzas, clamp(w1.g * 1.3, 0.0, 1.0));
 	terra_bioma = mix(terra_bioma, terra_gelo, clamp(w1.b * 1.3, 0.0, 1.0));
