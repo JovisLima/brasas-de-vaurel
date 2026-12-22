@@ -176,6 +176,8 @@ var attack_interval := 1.1
 var windup_time := 0.25
 var aggro_range := 8.0
 var ember_drop := 1
+## Brasa antes do corte da brasa dos comuns (main.BRASA_COMUNS): o orbe de XP segue o valor cheio.
+var xp_brasa := -1
 ## Animal selvagem: "" (monstro), "foge", "revida" ou "lobo" (caça em bando à noite).
 var bicho := ""
 ## Tempo que um animal que revida fica bravo depois de apanhar.
@@ -1230,12 +1232,14 @@ func _die() -> void:
 	if ember_drop <= 0:
 		if no_chao and not drop.is_empty():
 			main.drops.largar("xp", 4, global_position)
+		elif no_chao and xp_brasa > 0:
+			main.drops.largar("xp", 4 + 2 * xp_brasa, global_position)
 		Fx.smoke(global_position + Vector3(0, 0.6, 0), 0.8)
 		_remove()
 		return
 	if not is_colossus and no_chao:
 		# a brasa e o orbe de XP ficam no chão até alguém pegar (ver drops.gd)
-		main.drops.inimigo_caiu(global_position, ember_drop, 4 + 2 * ember_drop)
+		main.drops.inimigo_caiu(global_position, ember_drop, 4 + 2 * (xp_brasa if xp_brasa > 0 else ember_drop))
 	else:
 		Game.add("brasa", ember_drop)
 		Fx.float_text(global_position, "+%d brasa" % ember_drop, Color(1.0, 0.65, 0.3))

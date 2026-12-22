@@ -126,11 +126,12 @@ func reforge() -> void:
 
 
 ## Sobe o sino de nível, se houver material. Retorna true se deu certo.
-func upgrade() -> bool:
+## `custo`: o custo já ajustado ao número de jogadores (main.custo_vila); vazio = o da tabela.
+func upgrade(custo: Dictionary = {}) -> bool:
 	if level >= Game.BELL_LEVELS.size():
 		return false
 	var next: Dictionary = Game.BELL_LEVELS[level]
-	if not Game.pay_cost(next["custo"]):
+	if not Game.pay_cost(custo if not custo.is_empty() else next["custo"]):
 		return false
 	level += 1
 	max_health = float(next["vida"])

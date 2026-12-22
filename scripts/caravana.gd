@@ -6,10 +6,15 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 
-const VIDA := 300.0
+## Ensaio de balanceamento (21/12): a pé ela nunca chegava (1,3 m/s, ~255 m, emboscadas). Agora 2,0 m/s a pé
+## e mais vida; montado continua o dobro do normal.
+const VIDA := 450.0
 const VELOCIDADE := 2.6
 ## Tobias para e se encolhe quando há Enfumado a menos disto.
-const MEDO := 5.0
+const MEDO := 3.0
+## Segundos que Tobias aceita ficar encolhido antes de seguir mesmo com monstro por perto.
+const ESPERA_MAX := 10.0
+var _espera := 0.0
 
 ## Raros que a Caravana pode trazer (duas ofertas sorteadas por visita).
 ## tipo "arma"/"armadura" entra no equipamento de quem compra; "sino" cura o Sino-Brasa.
@@ -44,6 +49,7 @@ func iniciar() -> void:
 	if dia_iniciado == main.day:
 		return
 	dia_iniciado = main.day
+	_espera = 0.0
 	var areas: Array = []
 	for i in main.AREAS.size():
 		var r: Dictionary = main.regioes[i]
@@ -142,10 +148,15 @@ func _process(delta: float) -> void:
 	if main == null or Rede.cliente() or not a_caminho():
 		return
 	var tobias = main.tobias
-	# com Enfumado por perto, Tobias se encolhe e espera a escolta
-	for e in main.get_tree().get_nodes_in_group("enemies"):
-		if Util.flat_dist(e.global_position, tobias.global_position) < MEDO:
-			return
+	# com Enfumado por perto, Tobias se encolhe e espera a escolta. Bichos do mapa e guardas dos
+	# acampamentos não contam, e depois de ESPERA_MAX segundos encolhido ele cria coragem e segue
+	# (no ensaio com bots, 21/12, a Caravana ficava parada até a noite e fugia)
+	if _espera < ESPERA_MAX:
+		for e in main.get_tree().get_nodes_in_group("enemies"):
+			if e.bicho == "" and not e.is_guard and Util.flat_dist(e.global_position, tobias.global_position) < MEDO:
+				_espera += delta
+				return
+	_espera = 0.0 if _espera < ESPERA_MAX else _espera
 	if rota.is_empty():
 		_chegar()
 		return
@@ -178,7 +189,7 @@ func puxada() -> bool:
 
 
 func fator_carga() -> float:
-	return 1.0 if puxada() else 0.5
+	return 1.0 if puxada() else 0.77
 
 
 func comprar(who, i: int) -> void:

@@ -1,6 +1,8 @@
 # CHANGELOG da memória técnica / VFX
 Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevante. Mais novo em cima.
 
+- 2026-12-21 · Correções de balanceamento do ensaio (custos e inimigos por jogador, meia brasa dos comuns, força depois da noite 10, sobras somem ao sol, Caravana, Fenda, âncoras do Tecelão, vários Enfumados por quadro lento) e comparação antes/depois · `main.gd`, `enemy.gd`, `bell.gd`, `boss.gd`, `caravana.gd`, `masmorra.gd`, `docs/ensaio_balanceamento*.md`
+- 2026-12-21 · Ensaio de balanceamento com bots (temporada inteira sem tela, relatório JSON) e resumo em Markdown; achados em `docs/ensaio_balanceamento.md`. Nenhum arquivo do jogo alterado · `tests/ensaio_bots.*`, `tools/relatorio_ensaio.py`, `docs/ensaio_balanceamento.md`
 - 2026-12-22 · Coop: a conexão espera até 4 min nos dois lados enquanto o convidado monta o mapa (`ESPERA_MAPA`, `fim_da_espera`); quem passava de 120 s caía ao entrar · `scripts/rede.gd`, `scripts/main.gd`
 - 2026-12-22 · Pedras: colisão na forma de cada uma (camada 256, só jogador, para as novas), estradas e reta dos colossos sem pedra saindo do chão, e paredões e pedrinhas que não piscam mais ao andar (troca de detalhe sem transparência e fora da tela); teste `tests/pedras_teste.tscn -- <semente>` · `pedras.gd`, `modelos.gd` (`PEDRAS`, `BLOCO_MIUDO`), `lajes.gd`, `qualidade.gd`, `tripo.gd`
 - 2026-12-22 · Mira das habilidades de disparo (Corte do Sino, Orbe/Eclipse Profano, funda e Chuva de Pedras): segurar mostra no chão o caminho, onde para e quem acerta; soltar dispara; pose de mirar e pernas que andam de lado (`Corpo.mira`, `passo_livre`); a funda escolhe o alvo alinhado e o convidado manda a direção · `mira_disparo.gd`, `mira_chao.gdshader`, `player.gd`, `corpo.gd`, `hab_arma.gd`, `tests/fotos_mira.*`
@@ -56,3 +58,7 @@ Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevan
 - 2026-12-22 · Cabelos compridos balançam: ossos de mola por mecha (`"mechas"` em `visual_jogador.CABELOS`), pesos trocados ao assar, cápsulas no corpo · `cabelo_vivo.gd`, `tests/video_cabelos.*`
 - 2026-12-22 · Colosso não empaca mais em vala íngreme: `boss._seguir_rota` mede o avanço até o próximo ponto (não a velocidade) e `_saltar` aumenta o salto a cada tentativa; `tests/colosso_rota.tscn -- <sementes>` solta um por ninho em mapas sorteados
 - 2026-12-20 · Criada a infraestrutura do Brasas VFX Studio (agentes, memória técnica, 4 Skills, regras no CLAUDE.md, hook de segurança do Git). Nenhum arquivo do jogo alterado. Base: main @ dff8108 · `.claude/`, `CLAUDE.md`
+- 22/12: Rodada 5 do balanceamento (PR 129): Noite sem Fim vida 1,5x; coop do 4º jogador em diante colossos +80% e Enfumados +60% (fator_coop em main.gd).
+- 22/12: Rodada 6 do balanceamento: colossos +30% por jogador até o 3º na Noite sem Fim; do 4º em diante colossos +100% e Enfumados +90%.
+- 22/12: Rodada 7 do balanceamento: Enfumados +20% por jogador até o 3º na Noite sem Fim (ENFUMADOS_COOP_SEM_FIM).
+- 22/12: Silêncio com 73% da vida quando se joga sozinho (SILENCIO_SOLO em main.gd).

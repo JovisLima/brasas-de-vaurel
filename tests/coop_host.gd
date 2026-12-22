@@ -92,8 +92,9 @@ func _run() -> void:
 	main.ruinas.acender("cinzas", 1)
 	main.missoes.atual = {"tipo": "cacar", "quem": "Ivo Malho", "alvo": "inimigos", "qtd": 50, "prog": 3, "feita": false, "brasa": 9, "extra": "sal", "extra_qtd": 4}
 	main._material_do_chefe("carapacu")
-	Game.add("madeira", 20)
-	Game.add("sal", 10)
+	# com 2 jogadores as obras da vila custam +50% (main.custo_vila): sobra para o traje do convidado
+	Game.add("madeira", 40)
+	Game.add("sal", 16)
 	Game.add("pele_neve", 3)
 	await wait(0.5)
 	var brasa0 := _toda("brasa")

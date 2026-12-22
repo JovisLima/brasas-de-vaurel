@@ -44,6 +44,7 @@ _Base: main @ dff8108 (2026-12-20). Atualize só o trecho que mudar e registre n
 ## Testes
 - CI: `.github/workflows/testes.yml` roda `tests/smoke_test.tscn` (+ teste coop) em todo PR.
 - Fotos/visual: `tests/fotos_efeitos.tscn` (efeitos das armas), `tests/fotos_combate.tscn`, `tests/fotos_impacto.tscn`. Precisam de tela ou xvfb.
+- Balanceamento: `tests/ensaio_bots.tscn -- --jogadores=N --dificuldade=<id> --semente=S --saida=x.json` (bots jogam a temporada inteira; ~20 min reais e ~4 GB cada) + `tools/relatorio_ensaio.py`. Achados em `docs/ensaio_balanceamento.md`.
 - Desempenho: `tests/desempenho.tscn -- [saida.txt] [fotos/] [alta|media|baixa]` (ms/quadro, draw calls, triângulos).
 - Godot não vem instalado no container; baixar o binário portátil é "instalar ferramenta" → pedir OK.
 

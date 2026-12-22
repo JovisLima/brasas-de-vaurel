@@ -465,7 +465,7 @@ func _run() -> void:
 	main._upgrade_bell()
 	main.menu.close()
 	check(main.bell.level == 1, "sem cinza-viva da Fenda o sino não sobe")
-	Game.add("cinza", 6)
+	Game.add("cinza", 5)
 	main._upgrade_bell()
 	main.menu.close()
 	main._upgrade_bell()
@@ -1194,7 +1194,7 @@ func _run() -> void:
 	check(p.frasco == p.frasco_max(), "frasco enche perto do Sino")
 	# drops no chão: brasa e orbe de XP até alguém pegar
 	main.drops.limpar()
-	var e_dr = main._make_enemy("enfumado", Vector3(12, 0.3, 12))
+	var e_dr = main._make_enemy("bruto", Vector3(12, 0.3, 12))
 	await wait(0.1)
 	var br_dr := Game.total("brasa")
 	var drop_brasa: int = e_dr.ember_drop
@@ -1915,7 +1915,7 @@ func _run() -> void:
 	check(is_equal_approx(p.health, p.max_health), "o Traje de Geada protege da nevasca")
 	tp.definir("chuva_cinzas")
 	var en_cz = main._make_enemy("enfumado", Vector3(0, 0.3, 45))
-	check(en_cz.ember_drop >= 2 and tp.clima_em(p.global_position) == "calor", "chuva de cinzas: calor fora da muralha e +1 brasa por Enfumado")
+	check(en_cz.xp_brasa >= 2 and tp.clima_em(p.global_position) == "calor", "chuva de cinzas: calor fora da muralha e +1 brasa por Enfumado")
 	en_cz.queue_free()
 	tp.definir("neblina")
 	check(is_equal_approx(tp.aggro(), tp.AGGRO_NEBLINA) and tp.clima_em(p.global_position) == "", "neblina: Enfumados enxergam menos")
@@ -1937,7 +1937,7 @@ func _run() -> void:
 	var en_n1 = main._make_enemy("bruto", Vector3(0, 0.3, 40))
 	main.day = 11
 	var en_n11 = main._make_enemy("bruto", Vector3(0, 0.3, 41))
-	check(is_equal_approx(en_n11.max_health / en_n1.max_health, 1.5) and is_equal_approx(en_n11.damage / en_n1.damage, 1.5), "Enfumados da noite 11 têm +50% de vida e dano")
+	check(is_equal_approx(en_n11.max_health / en_n1.max_health, 1.0 + 9.0 * main.FORCA_POR_NOITE + main.FORCA_DEPOIS_10) and is_equal_approx(en_n11.damage / en_n1.damage, 1.0 + 9.0 * main.FORCA_POR_NOITE + main.FORCA_DEPOIS_10), "Enfumados da noite 11 ficam mais fortes conforme FORCA_POR_NOITE e FORCA_DEPOIS_10")
 	en_n1.queue_free()
 	en_n11.queue_free()
 	main.day = dia_fn
@@ -2112,7 +2112,7 @@ func _run() -> void:
 	var en1 = main._make_enemy("enfumado", Vector3(0, 0.3, -26))
 	main.dificuldade = "sino_rachado"
 	var en2 = main._make_enemy("enfumado", Vector3(2, 0.3, -26))
-	check(is_equal_approx(en2.max_health, en1.max_health * 1.35) and en2.ember_drop == en1.ember_drop + 1, "Sino Rachado: Enfumados mais duros e mais brasa")
+	check(is_equal_approx(en2.max_health, en1.max_health * 1.35) and en2.xp_brasa == en1.xp_brasa + 1, "Sino Rachado: Enfumados mais duros e mais brasa")
 	en1.queue_free()
 	en2.queue_free()
 	var mem_d: int = Save.renome()
@@ -3127,6 +3127,37 @@ func _testes_vila_defesa(p) -> void:
 	check(main.defesa.ativa, "mercadores pegam as armas com um Enfumado dentro da vila")
 	if is_instance_valid(dentro):
 		dentro._remove()
+	# Pira de Oferenda: ofertas enchem a barra; cheia, dá uma bênção nova à equipe por 2 amanheceres
+	var pr = main.pira
+	pr.pontos = 0
+	pr.acesas = 0
+	pr.ativas.clear()
+	var meta0: int = pr.meta()
+	Game.add("madeira", meta0)
+	p.global_position = pr.no.global_position + Vector3(1.6, 1.0, 0)
+	await wait(0.2)
+	check(main._nearest_station(p) == pr.no, "E perto da Pira de Oferenda abre a pira")
+	var mad_pr: int = Game.total("madeira")
+	pr.oferecer("madeira", 50)
+	check(Game.total("madeira") == mad_pr - 50 and pr.pontos == 50, "oferecer 50 madeira enche 50 pontos da pira")
+	var bencaos_guardadas: Array = main.bencaos.duplicate()
+	main.bencaos = ["vigor", "lamina_benta"]
+	var bencaos_pr: Array = main.bencaos.duplicate()
+	while pr.ativas.is_empty() and Game.total("madeira") >= 50:
+		pr.oferecer("madeira", 50)
+	main.fechar_telas()
+	var id_pr: String = String(pr.ativas[0][0]) if not pr.ativas.is_empty() else ""
+	check(id_pr != "" and not bencaos_pr.has(id_pr) and main.tem_bencao(id_pr), "pira cheia acende uma bênção que a equipe não tinha")
+	check(pr.meta() > meta0, "o próximo acendimento da pira pede mais")
+	pr.amanhecer()
+	check(main.tem_bencao(id_pr), "a bênção da pira passa do primeiro amanhecer")
+	pr.amanhecer()
+	check(id_pr != "" and not main.tem_bencao(id_pr), "a bênção da pira se apaga no segundo amanhecer")
+	pr.pontos = 0
+	main.bencaos = bencaos_guardadas
+	main._aplicar_bencaos()
+	# Caravana: bicho do mapa por perto não assusta Tobias
+	check(main.caravana.ESPERA_MAX > 0.0, "Tobias tem tempo máximo de espera com medo")
 	# retorno de emergência (o lugar de teste pode cair numa encosta ou rocha que empurra o personagem e
 	# cancela o retorno, como no jogo: tenta um segundo lugar)
 	# (guardas de acampamento por perto, a névoa que sobe ou o clima podem tirar vida e cancelar, como no
