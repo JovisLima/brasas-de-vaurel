@@ -38,6 +38,7 @@ static func preparar(malha: ArrayMesh, tipo: String, d: Dictionary, para_corpo: 
 	var nor: PackedVector3Array = d["nor"]
 	# raiz: o solto e as tranças do lado começam na altura da orelha; o rabo, onde sai da cabeça
 	var raiz := cx.end.y - cx.size.y * 0.45
+	var nuca := cx.end.y - cx.size.y * 0.72
 	var angulos: Array = SOLTO if tipo == "solto" else ([-90.0, 90.0] if tipo == "trancas" else [0.0])
 	var superficies := []
 	var pontos := []
@@ -55,6 +56,9 @@ static func preparar(malha: ArrayMesh, tipo: String, d: Dictionary, para_corpo: 
 		corpo.resize(vs.size())
 		var solto := PackedByteArray()
 		solto.resize(vs.size())
+		var soltura := PackedFloat32Array()
+		soltura.resize(vs.size())
+		soltura.fill(1.0)
 		for i in vs.size():
 			var p := para_corpo * vs[i]
 			corpo[i] = p
@@ -62,9 +66,12 @@ static func preparar(malha: ArrayMesh, tipo: String, d: Dictionary, para_corpo: 
 				continue
 			var preso := false
 			if tipo == "rabo":
-				# do rabo é o que está atrás e longe da pele
+				# só balança o rabo: atrás, da altura da orelha para baixo e fora da pele, ou abaixo da nuca. O alto da
+				# cabeça, mesmo grosso, fica com ela
 				var viz := ArmaduraPele._perto(d, grade, p, 1, idx)
-				preso = p.z > centro.z or (not viz.is_empty() and (p - pos[viz[0][1]]).dot(nor[viz[0][1]]) < 0.03)
+				var h := p.distance_to(pos[viz[0][1]]) if not viz.is_empty() else 1.0
+				soltura[i] = maxf(smoothstep(0.012, 0.03, h) * smoothstep(raiz + 0.05, raiz - 0.03, p.y), smoothstep(nuca + 0.02, nuca - 0.02, p.y))
+				preso = p.z > centro.z or soltura[i] <= 0.0
 			elif tipo == "trancas":
 				preso = p.y > raiz or absf(p.x - centro.x) < cx.size.x * 0.3
 			else:
@@ -73,8 +80,9 @@ static func preparar(malha: ArrayMesh, tipo: String, d: Dictionary, para_corpo: 
 				continue
 			solto[i] = 1
 			var m := _corrente(p - centro, angulos)
-			pontos[m[0]].append(p)
-		superficies.append([malha.surface_get_name(s), arr, corpo, solto])
+			if soltura[i] >= 1.0:
+				pontos[m[0]].append(p)
+		superficies.append([malha.surface_get_name(s), arr, corpo, solto, soltura])
 	# juntas: da raiz à ponta, no meio da mecha em cada altura
 	var juntas := []
 	for lista in pontos:
@@ -115,6 +123,7 @@ static func preparar(malha: ArrayMesh, tipo: String, d: Dictionary, para_corpo: 
 		var arr: Array = sup[1]
 		var corpo: PackedVector3Array = sup[2]
 		var solto: PackedByteArray = sup[3]
+		var soltura: PackedFloat32Array = sup[4]
 		var ossos: PackedInt32Array = arr[Mesh.ARRAY_BONES]
 		var pesos: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
 		for i in corpo.size():
@@ -133,6 +142,9 @@ static func preparar(malha: ArrayMesh, tipo: String, d: Dictionary, para_corpo: 
 						continue
 					var js: PackedVector3Array = juntas[par[0]]
 					var u := clampf((js[0].y - corpo[i].y) / (js[0].y - js[DEGRAUS].y), 0.0, 1.0) * DEGRAUS
+					if soltura[i] < 1.0:
+						soma[osso_cabeca] = float(soma.get(osso_cabeca, 0.0)) + 1.0 - soltura[i]
+						par[1] = soltura[i]
 					# cada osso manda no meio do seu trecho; antes do meio do primeiro, divide com a cabeça
 					var base := ossos_da_skin + c * DEGRAUS
 					if u < 0.5:

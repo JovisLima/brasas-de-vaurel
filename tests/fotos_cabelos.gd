@@ -1,5 +1,5 @@
 ## Calibração dos cabelos: os 12 no corpo masculino e no feminino, de frente, meio de lado, de lado e de costas
-## (CABELOS=cabelo_07,cabelo_08 fotografa só esses).
+## (uma foto por cabelo; CABELOS=cabelo_07,cabelo_08 fotografa só esses).
 ## godot --path . --rendering-driver opengl3 --resolution 1800x900 res://tests/fotos_cabelos.tscn -- <pasta>
 extends Node3D
 
@@ -35,30 +35,28 @@ func _run() -> void:
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 1.62
+	cam.size = 0.62
+	cam.position = Vector3(-0.72, 1.66, -8)
+	cam.rotation = Vector3(0, PI, 0)
 	for sexo in ["m", "f"]:
-		for lote in ceili(cab.size() / 6.0):
-			# uma fila por ângulo (frente, meio de lado, lado, costas), com vão para não encobrir a de baixo
+		for c in cab:
+			# uma faixa por cabelo: frente, meio de lado, lado, costas
 			var raiz := Node3D.new()
 			add_child(raiz)
-			for i in mini(6, cab.size() - lote * 6):
-				for a in 4:
-					var p := Node3D.new()
-					raiz.add_child(p)
-					var d := VJ.normalizar({"sexo": sexo, "cabelo": cab[lote * 6 + i], "cor": "ruivo", "pele": "pele2"})
-					var n := VJ.montar(p, d, 1.85)
-					var ap = n.get_node_or_null("Anim")
-					if ap != null:
-						ap.stop()
-					p.position = Vector3(-i * 0.46, -a * 0.42, -a * 1.2)
-					p.rotation.y = [0.0, 0.7, PI * 0.5, PI][a]
-			cam.position = Vector3(-1.15, 1.12, -8)
-			cam.rotation = Vector3(0, PI, 0)
-			for q in 3:
+			for a in 4:
+				var p := Node3D.new()
+				raiz.add_child(p)
+				var n := VJ.montar(p, VJ.normalizar({"sexo": sexo, "cabelo": c, "cor": "castanho", "pele": "pele2"}), 1.85)
+				var ap = n.get_node_or_null("Anim")
+				if ap != null:
+					ap.play("idle")
+				p.position = Vector3(-a * 0.48, 0.0 if sexo == "m" else 0.04, 0)
+				p.rotation.y = [0.0, 0.7, PI * 0.5, PI][a]
+			for q in 12:
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(pasta.path_join("cabelos_%s_%d.png" % [sexo, lote]))
-			print("foto ", sexo, " ", lote)
+			get_viewport().get_texture().get_image().save_png(pasta.path_join("%s_%s.png" % [sexo, c]))
 			raiz.queue_free()
 			await get_tree().process_frame
+		print("foto ", sexo)
 	get_tree().quit()

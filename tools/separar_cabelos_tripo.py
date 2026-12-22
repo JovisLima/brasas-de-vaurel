@@ -2,7 +2,8 @@
 """Separa o kit de cabelos compridos do Tripo (OBJ, seis cabeças de manequim com cabelo) em um GLB por cabelo,
 sem o manequim, no formato de tools/separar_kit_tripo.py.
 
-  python3 tools/separar_cabelos_tripo.py <pasta do OBJ>   # cabelo_07b a cabelo_12b
+  python3 tools/separar_cabelos_tripo.py <pasta do OBJ>          # compridos (kit "d"): cabelo_07b a cabelo_12b
+  python3 tools/separar_cabelos_tripo.py <pasta do OBJ> curtos   # curtos e trança (kit "e"): cabelo_NNc
 
 O manequim tem cor de pele e o cabelo é cinza, mas a sombra pintada mistura os dois. Por isso o corte sai de um
 passeio aleatório pela malha: partes que com certeza são rosto/pescoço ou cabelo (pela posição na cabeça) espalham
@@ -20,8 +21,13 @@ from PIL import Image
 from separar_kit_tripo import gravar, ilhas, ler_obj
 
 # nome: (centro z e y da peça no kit, graus que levam o rosto para +X)
-PECAS = {"cabelo_07b": (0.35, 0.68, 0), "cabelo_08b": (-0.03, 0.73, 28), "cabelo_09b": (-0.35, 0.73, 0),
-         "cabelo_10b": (0.34, 0.2, 180), "cabelo_11b": (0.0, 0.2, 0), "cabelo_12b": (-0.35, 0.2, 0)}
+PECAS = {"cabelo_07b": (0.35, 0.68, 0), "cabelo_08b": (-0.03, 0.73, 32), "cabelo_09b": (-0.35, 0.73, 0),
+         "cabelo_10b": (0.34, 0.2, 180), "cabelo_11b": (0.0, 0.2, 0), "cabelo_12b": (-0.35, 0.2, -4)}
+# Kit "e": cabeça no mesmo tamanho em todas e cor bem separada (cinza no cabelo, pêssego na pele).
+CURTOS = {"cabelo_02c": (0.35, 0.76, 0), "cabelo_03c": (0.0, 0.76, 0), "cabelo_04c": (-0.34, 0.76, 0),
+          "cabelo_05c": (0.35, 0.25, 0), "cabelo_06c": (0.0, 0.25, 0), "cabelo_10c": (-0.35, 0.25, 0)}
+CURTOS_NARIZ = 0.150  # do nariz ao meio do crânio
+CURTOS_OLHO = 0.262  # do pé do pescoço aos olhos
 PRESOS = ("cabelo_08b", "cabelo_09b", "cabelo_10b", "cabelo_11b")  # orelha e nuca à mostra
 # Medidas do manequim a partir do meio da tampa do pescoço (unidades do kit): meio do crânio e altura dos olhos.
 CRANIO_X = 0.03
@@ -62,6 +68,14 @@ def sementes(nome, q, nn, sat, cor):
     if not solto:
         pele |= pescoco
     return pele, cab & ~pele
+
+
+def sementes_curtos(q, sat, cor):
+    """O mesmo para o kit "e", pela cor; `q` = centro a partir do meio do crânio e do pé do pescoço."""
+    x, y, z = q.T
+    rosto = (y > 0.1) & (y < 0.24) & (x > 0.07) & (abs(z) < 0.05) & (sat > 0.2)
+    pele = rosto | (sat > 0.36) | ((y < 0.05) & (sat > 0.2))
+    return pele, (sat < 0.14) & ~pele
 
 
 def passeio(p, nn, cor, inv, pele, cab, voltas=3000):
@@ -110,6 +124,7 @@ def cortar(cantos, c):
 
 def main():
     pasta = sys.argv[1]
+    curtos = "curtos" in sys.argv[2:]
     v, vt, vn, f = ler_obj(glob.glob(os.path.join(pasta, "*.obj"))[0])
     img = Image.open(glob.glob(os.path.join(pasta, "*basecolor*"))[0]).convert("RGB")
     lab = ilhas(v, f)
@@ -123,7 +138,7 @@ def main():
     px = np.asarray(img, np.float32)
     cinza = px.mean(2, keepdims=True)
     limpa = Image.fromarray(np.clip(cinza * [1.03, 1.0, 0.95], 0, 255).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS)
-    for nome, (z, y, graus) in PECAS.items():
+    for nome, (z, y, graus) in (CURTOS if curtos else PECAS).items():
         k = min(centro, key=lambda q: (centro[q][2] - z) ** 2 + (centro[q][1] - y) ** 2)
         t = f[lab == k]
         a = np.radians(graus)
@@ -142,7 +157,17 @@ def main():
         p -= base
         cor = cor_dos_triangulos(px, vt[t[:, :, 1]])
         sat = (cor[:, 0] - cor[:, 2]) / np.maximum(cor[:, 0], 1)
-        pele, cab = sementes(nome, cen - base, nn, sat, cor)
+        cranio, olho = CRANIO_X, OLHO_Y
+        if curtos:
+            pe = cen[:, 1].min()
+            nariz = cen[(sat > 0.3) & (abs(cen[:, 1] - pe - 0.2) < 0.03), 0].max()
+            nova = np.array([nariz - CURTOS_NARIZ, pe, base[2]])
+            p += base - nova
+            base = nova
+            cranio, olho = 0.0, CURTOS_OLHO
+            pele, cab = sementes_curtos(cen - base, sat, cor)
+        else:
+            pele, cab = sementes(nome, cen - base, nn, sat, cor)
         inv = todos[t[:, :, 0]]
         x = passeio(p, nn, cor, inv, pele | tampa, cab & ~tampa)
         # por vértice, alisado na beira, e o corte passa no meio do triângulo
@@ -167,8 +192,8 @@ def main():
         m, _, _ = gravar(nome, u[:, :3], u[:, 6:8], u[:, 3:6], fi, limpa)
         w = u[fi[:, :, 0].ravel(), :3]
         lo, hi = w.min(0), w.max(0)
-        print(f'{nome}: {len(t)} -> {len(fi)} triângulos; "kit": {m:.3f}, "olho": {(OLHO_Y - lo[1]) / (hi[1] - lo[1]):.3f}, '
-              f'"dz": {(lo[0] + hi[0]) / 2 - CRANIO_X:.3f}, z {(lo[2] + hi[2]) / 2:+.3f}')
+        print(f'{nome}: {len(t)} -> {len(fi)} triângulos; "kit": {m:.3f}, "olho": {(olho - lo[1]) / (hi[1] - lo[1]):.3f}, '
+              f'"dz": {(lo[0] + hi[0]) / 2 - cranio:.3f}, z {(lo[2] + hi[2]) / 2:+.3f}')
 
 
 if __name__ == "__main__":
