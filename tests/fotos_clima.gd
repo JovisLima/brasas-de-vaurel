@@ -13,7 +13,9 @@ func quadros(n: int) -> void:
 
 func foto(nome: String) -> void:
 	await super.foto(nome)
-	print("   aos %d s" % (Time.get_ticks_msec() / 1000))
+	print("   aos %d s, %d desenhos, %d mil triângulos" % [Time.get_ticks_msec() / 1000,
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 
 
 func _run() -> void:
@@ -92,7 +94,7 @@ func _lugares(t: String) -> void:
 				p.global_position = b + Vector3(0, 0.4, 0)
 				main.peixes._achar_mar(main.peixes.cardumes[-1], b)
 				var m := Vector3(cos(a), 0, sin(a))
-				cam(b - m * 7.0 + Vector3(0, 12.0, 0), b + m * 7.0, 50.0)
+				cam(b - m * 5.0 + Vector3(0, 8.0, 0), b + m * 8.0, 50.0)
 				await quadros(4)
 				await foto(t + "_4_mar")
 				break

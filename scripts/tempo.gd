@@ -13,7 +13,7 @@ const TIPOS := {
 	"chuva_cinzas": {"nome": "Chuva de Cinzas", "desde": 6, "clima": "calor",
 		"desc": "Cai cinza quente: fora da muralha, sem o Traje de Brasa, perde vida. Cada Enfumado deixa +1 brasa. Os lagos secam e o fogo pega no mato e na vila: apague com E.",
 		"particula": Color(0.3, 0.27, 0.27, 0.9), "queda": -2.0, "neblina": 1.8, "ceu": Color(0.75, 0.55, 0.45)},
-	"chuva": {"nome": "Chuva", "desde": 2, "clima": "",
+	"chuva": {"nome": "Chuva", "desde": 3, "clima": "",
 		"desc": "O chão molha e junta poças. Não faz mal a ninguém e apaga as queimadas.",
 		"particula": Color(0.72, 0.8, 0.86, 0.5), "queda": -14.0, "neblina": 1.6, "ceu": Color(0.68, 0.73, 0.8)},
 	"neblina": {"nome": "Neblina Densa", "desde": 2, "clima": "",
