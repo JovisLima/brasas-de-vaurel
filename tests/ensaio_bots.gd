@@ -611,15 +611,27 @@ func _comprar() -> void:
 
 
 ## Vila no máximo: o que passar da reserva vai para a Pira de Oferenda (buff da equipe por 2 dias).
-const RESERVA_PIRA := {"madeira": 150, "pedra": 150, "sal": 120, "brasa": 120}
+const RESERVA_PIRA := {"madeira": 200, "pedra": 200, "sal": 150, "brasa": 150}
 func _oferecer_sobra(guardar: Dictionary) -> void:
 	if main.get("pira") == null:
 		return
+	# guarda também o que as próximas 4 compras do plano vão pedir (antes, a pira comia o dinheiro
+	# dos vigias e do Sino e a vila caía na noite 7 da Noite sem Fim)
+	var futuro := {}
+	var n_fut := 0
+	for item in _plano():
+		if not bool(item[3]) or (item[1] as Dictionary).is_empty():
+			continue
+		for r in item[1]:
+			futuro[r] = int(futuro.get(r, 0)) + int(item[1][r])
+		n_fut += 1
+		if n_fut >= 4:
+			break
 	for volta in 40:
 		var deu := false
 		for k in RESERVA_PIRA:
 			var lote: int = int(main.pira.LOTE[k])
-			var reserva: int = maxi(int(RESERVA_PIRA[k]), int(guardar.get(k, 0)))
+			var reserva: int = maxi(int(RESERVA_PIRA[k]), int(guardar.get(k, 0)) + int(futuro.get(k, 0)))
 			if main.pira.aceita() and Game.total(k, main.player) >= reserva + lote:
 				var acesas0: int = main.pira.acesas
 				main.pira.oferecer(k, lote)
