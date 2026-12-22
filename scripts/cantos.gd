@@ -3,7 +3,7 @@
 ## folhas) pintado no próprio chão e peças em volta: junco na beira da água, tronco caído com
 ## cogumelos, raízes, pedras. O que entra em cada bioma está em RECEITAS.
 ## O chão é pintado por chao.gdshader, que lê a máscara montada aqui (uniform `cantos`).
-## Só cenário: sem colisão e sem coleta. Sorteio próprio pela semente (o mesmo mapa no coop).
+## Só cenário: sem coleta, e só as peças de pedra altas de DESTAQUES têm colisão. Sorteio próprio pela semente (o mesmo mapa no coop).
 extends RefCounted
 
 const Util = preload("res://scripts/util.gd")
@@ -72,6 +72,18 @@ const RECEITAS := {
 		["nat_galhos_neve_a", 0, 2, 0.5, 1.0, 0.5, 0.8, 700, 0.12],
 		["nat_arbusto_neve", 1, 3, 0.6, 1.1, 0.6, 1.1, 500, 0.05]]},
 }
+## Peça que dá assunto a alguns cantos (kits do usuário): [modelo, chance, escala (min, max), triângulos,
+## afunda (fração da escala), jeito]. "ponte" = passarela de duas ou três peças rente ao chão, atravessando o meio
+## (o piso do modelo fica a `afunda` do pé; o último número é o comprimento de uma peça e o eixo dela);
+## "pes" = de pé na beira, com colisão nos apoios [x, raio] em fração da escala; "solta" = na beira, sem colisão.
+const DESTAQUES := {
+	"charco": [["est_pontezinha", 0.4, 1.7, 1.9, 1400, 0.47, "ponte", [1.42, "x"]]],
+	"gelo": [["ru_coluna_neve", 0.25, 3.4, 4.6, 1200, 0.03, "pes", [[0.0, 0.16]]],
+		["est_pontezinha_neve", 0.22, 1.2, 1.4, 1400, 0.45, "ponte", [2.3, "z"]],
+		["est_corda_neve", 0.2, 0.34, 0.42, 1000, 0.03, "solta", []]],
+	"bosque": [["ru_arco_musgo", 0.3, 4.6, 5.8, 2500, 0.03, "pes", [[-0.36, 0.15], [0.36, 0.15]]]],
+	"campina": [["ru_arco_musgo", 0.18, 4.6, 5.8, 2500, 0.03, "pes", [[-0.36, 0.15], [0.36, 0.15]]]],
+}
 ## Peças que saem escuras demais no chão de lama: cor multiplicada.
 const TINTA := {"nat_junco": Color(1.7, 1.75, 1.2), "lg_juncos": Color(1.8, 1.9, 1.2), "nat_tronco_musgo": Color(1.3, 1.3, 1.2)}
 ## Peças que ficam deitadas atravessadas ao centro (o lado comprido acompanha a beira).
@@ -82,6 +94,8 @@ const LUZ_LONGE := 48.0
 var main
 ## [posição, raio, bioma] de cada canto (testes e fotos).
 var cantos: Array = []
+## [posição, bioma, modelo] das peças de DESTAQUES postas (testes e fotos).
+var destaques: Array = []
 var pecas := 0
 
 
@@ -94,6 +108,7 @@ func montar(m) -> void:
 	var por_modelo := {}
 	for c in cantos:
 		_povoar(c, rng, por_modelo)
+	_destacar(por_modelo)
 	var raiz := Node3D.new()
 	raiz.name = "Cantos"
 	raiz.set_meta("relevo", true)
@@ -211,6 +226,58 @@ func _povoar(c: Array, rng: RandomNumberGenerator, por_modelo: Dictionary) -> vo
 			if not por_modelo.has(chave):
 				por_modelo[chave] = []
 			por_modelo[chave].append(Transform3D(base.scaled_local(Vector3.ONE * e), Vector3(p.x, y, p.z)))
+
+
+## Uma peça maior em alguns cantos. Sorteio próprio: as outras peças não mudam de lugar.
+func _destacar(por_modelo: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%d:destaques" % main.semente)
+	for c in cantos:
+		var sorte := rng.randf()
+		var ang := rng.randf() * TAU
+		var u := rng.randf()
+		for d in DESTAQUES.get(c[2], []):
+			if sorte >= float(d[1]):
+				sorte -= float(d[1])
+				continue
+			var e := lerpf(d[2], d[3], u)
+			var chave := [d[0], d[4]]
+			if not por_modelo.has(chave):
+				por_modelo[chave] = []
+			if d[6] == "ponte":
+				_passarela(c, d, e, ang, por_modelo[chave])
+				destaques.append([c[0], c[2], d[0]])
+			else:
+				_de_pe(c, d, e, ang, por_modelo[chave])
+			break
+
+
+## Duas ou três peças em fila sobre a poça, com o piso rente ao chão de cada ponto.
+func _passarela(c: Array, d: Array, e: float, ang: float, saida: Array) -> void:
+	var rumo := Vector3(cos(ang), 0, sin(ang))
+	var passo: float = float(d[7][0]) * e
+	var n := 3 if float(c[1]) * 1.1 > passo * 3.0 else 2
+	var giro := atan2(rumo.x, rumo.z) if d[7][1] == "z" else atan2(-rumo.z, rumo.x)
+	for i in n:
+		var p: Vector3 = c[0] + rumo * passo * (i - (n - 1) * 0.5)
+		saida.append(Transform3D(Basis(Vector3.UP, giro).scaled_local(Vector3.ONE * e), Vector3(p.x, main.altura(p) - e * float(d[5]), p.z)))
+
+
+## De pé na beira do canto, com a frente para o meio; as de pedra têm colisão nos apoios.
+func _de_pe(c: Array, d: Array, e: float, ang: float, saida: Array) -> void:
+	var fora := Vector3(cos(ang), 0, sin(ang))
+	var p: Vector3 = c[0] + fora * float(c[1]) * 0.62
+	if main.dist_trilha(p) < 4.0 or main.em_lago(p, 2.0) or main.relevo.inclinacao(p) > 0.25 or not main._livre(p, 2.5):
+		return
+	destaques.append([p, c[2], d[0]])
+	var base := Basis(Vector3.UP, atan2(fora.x, fora.z))
+	saida.append(Transform3D(base.scaled_local(Vector3.ONE * e), Vector3(p.x, main.altura(p) - e * float(d[5]), p.z)))
+	for a in d[7]:
+		var forma := CylinderShape3D.new()
+		forma.radius = float(a[1]) * e
+		forma.height = e + 1.0
+		var q := p + base * Vector3(float(a[0]) * e, 0, 0)
+		Util.collider(main.get_node("Rochas"), forma, Vector3(q.x, main.altura(q) + e * 0.5 - 0.5, q.z))
 
 
 ## Clarão da poça de lava (sem sombra; some de longe).
