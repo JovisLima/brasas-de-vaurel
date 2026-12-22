@@ -71,8 +71,19 @@ const MARCOS := {
 const POSTES := {
 	"vila": ["est_poste_lanterna", 22.0, 7.9], "campina": ["est_poste_lanterna", 22.0, 7.9],
 	"bosque": ["est_poste_lanterna", 22.0, 7.9], "charco": ["est_poste_lanterna", 22.0, 7.9],
-	"pedreira": ["est_lanterna_pedra", 28.0, 4.8], "canion": ["est_lanterna_pedra", 28.0, 4.8], "gelo": ["est_lanterna_pedra", 28.0, 4.8],
+	"pedreira": ["est_lanterna_pedra", 28.0, 4.8], "canion": ["est_lanterna_pedra", 28.0, 4.8], "gelo": ["est_lanterna_neve", 28.0, 2.2],
 	"cinzas": ["est_braseiro", 26.0, 6.2], "salinas": ["est_braseiro", 26.0, 6.2],
+}
+## Cantinhos na beira da estrada (kits de 16/12): lenha, cepo, cargas, placas e lanternas velhas, um a cada CANTO_PASSO m.
+## [peça, escala]; a peça tem 1 m de altura no arquivo.
+const CANTO_PASSO := 34.0
+const CANTOS := {
+	"bosque": [["est_lenha", 1.5], ["est_cepo", 1.3], ["est_placa_musgo", 1.9], ["est_lanterna_musgo", 1.9]],
+	"campina": [["est_lenha", 1.5], ["est_carga", 1.3], ["est_placa_musgo", 1.9]],
+	"charco": [["est_placa_tosca", 1.7], ["est_lanterna_musgo", 1.9], ["est_caixa_corda", 0.9]],
+	"salinas": [["est_caixa_corda", 0.9], ["est_placa_tosca", 1.7], ["est_carga", 1.3]],
+	"canion": [["est_carga", 1.3], ["est_placa_tosca", 1.7]], "pedreira": [["est_carga", 1.3], ["est_placa_tosca", 1.7]],
+	"gelo": [["est_lenha_neve", 1.2], ["est_carga_neve", 1.3], ["est_placa_neve", 1.9]],
 }
 ## Peças de pedra cinza, tingidas na cor do bioma.
 const TINGIR := ["est_calcamento_a", "est_calcamento_b", "est_meio_fio", "est_marco_sino", "est_marco_monte"]
@@ -332,6 +343,22 @@ func _enfeitar(t: Dictionary, indice: int, inicio: float, comp: float, biomas: A
 					_por(m[0], b, Transform3D(base, Vector3(q.x, main.altura(q) - 0.05, q.z)))
 				vez = -vez
 			d += passo
+	# cantinhos: sorteio próprio, para não mexer no resto da estrada
+	var rc := RandomNumberGenerator.new()
+	rc.seed = int(main.semente) * 173 + indice * 6101 + 5
+	d = inicio + 20.0
+	while d < fim - 8.0:
+		var b: String = bio.call(d)
+		if CANTOS.has(b):
+			var c: Array = CANTOS[b][rc.randi() % CANTOS[b].size()]
+			var sgn := -1.0 if rc.randf() < 0.5 else 1.0
+			var f := _em(t, d)
+			var q: Vector3 = f[0] + f[2] * sgn * (_beira(t, d, sgn) + rc.randf_range(2.0, 2.8))
+			if _seco(q) and main.relevo.inclinacao(q) < 0.25 and main.dist_trilha(q) > meia + 0.8:
+				var olha: Vector3 = -f[2] * sgn
+				var base := Basis(Vector3.UP, atan2(olha.x, olha.z) + rc.randf_range(-0.5, 0.5)).scaled_local(Vector3.ONE * float(c[1]))
+				_por(c[0], b, Transform3D(base, Vector3(q.x, main.altura(q) - 0.05, q.z)))
+		d += CANTO_PASSO * rc.randf_range(0.7, 1.3)
 	# placas: de direção na chegada de cada estrada; de aviso na saída das trilhas para os ninhos
 	var placas: Array = [[fim - 4.0, "est_placa_direcao", 7.8]]
 	if not t["vila"]:
