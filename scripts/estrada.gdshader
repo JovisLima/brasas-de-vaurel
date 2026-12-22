@@ -148,10 +148,19 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
+	// clima: neve rala no caminho, queimada, poças (clima.gdshaderinc)
+	float clima_rug = 0.95;
+	float clima_esp = fosco_global.y;
+	vec3 clima_brilho = vec3(0.0);
+	vec3 clima_normal;
+	float clima_molhou;
+	clima_chao(mundo, 1.0, 0.8 * (1.0 - smoothstep(meia - 1.0, meia + 0.2, x)), (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, TIME, cor, clima_rug, clima_esp, clima_brilho, clima_normal, clima_molhou);
+	EMISSION = clima_brilho;
+	NORMAL_MAP_DEPTH = 1.0 - clima_molhou;
 	ALBEDO = cor;
 	// fosco (arte_fosca.gd): pedra gasta um pouco menos áspera que a terra, nunca brilhante
-	ROUGHNESS = mix(0.95, 0.86, pedra * calc);
-	SPECULAR = fosco_global.y;
+	ROUGHNESS = min(mix(0.95, 0.86, pedra * calc), clima_rug);
+	SPECULAR = clima_esp;
 	// beira irregular: a terra batida se desfaz no chão (a grama entra na pista) e o calçamento perde
 	// pedaços da faixa de fora; as tábuas do Charco ficam retas
 	float rasgo = texture(ruido, mundo.xz * 0.31 + vec2(0.7, 0.2)).r * 0.65 + n2 * 0.35;
