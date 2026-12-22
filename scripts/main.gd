@@ -378,8 +378,12 @@ const ENFUMADOS_NOITE_COLOSSO := 0.75
 const COLOSSO_COOP := 0.5
 ## Do 4º jogador em diante cada um pesa mais (ensaio, rodada 4: com 6 o Sino nunca caía e os colossos
 ## caíam em 1,5–3 min, enquanto o grupo de 3 já estava no ponto).
-const COLOSSO_COOP_GRANDE := 0.8
-const ENFUMADOS_COOP_GRANDE := 0.6
+## Rodada 6: com 6 o Sino ainda ficava a 99%; subiram de 0,8 e 0,6.
+const COLOSSO_COOP_GRANDE := 1.0
+const ENFUMADOS_COOP_GRANDE := 0.9
+## Na Noite sem Fim os colossos já vêm com 1,5x: com +50% por jogador o grupo de 3 perdia nas noites 8 e 10
+## (rodada 5, Tecelão e Eco com 4.800–5.400 de vida).
+const COLOSSO_COOP_SEM_FIM := 0.3
 
 
 ## Multiplicador do coop: `ate3` por jogador a mais até o 3º, `depois` por jogador do 4º em diante.
@@ -2779,7 +2783,8 @@ func _spawn_boss(kind: String, ninho: int = -1) -> void:
 		var por_jog: float = SILENCIO_COOP_SEM_FIM if dificuldade == "noite_sem_fim" else e.SILENCIO_COOP
 		e.max_health *= 1.0 + por_jog * float(jogadores_na_partida() - 1)
 	else:
-		e.max_health *= fator_coop(COLOSSO_COOP, COLOSSO_COOP_GRANDE)
+		var ate3: float = COLOSSO_COOP_SEM_FIM if dificuldade == "noite_sem_fim" else COLOSSO_COOP
+		e.max_health *= fator_coop(ate3, COLOSSO_COOP_GRANDE)
 	e.health = e.max_health
 	colossus = e
 	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
