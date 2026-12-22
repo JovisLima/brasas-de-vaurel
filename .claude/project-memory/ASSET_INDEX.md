@@ -14,6 +14,7 @@ Geradas pelo usuário numa IA de imagem, limpas (alfa pelo brilho). Tamanho em p
 - `tripo/mar_*`: marcos dos biomas (6 gerados no Tripo, ~22–30 mil tris; `mar_rocha_arco` e `mar_rocha_basalto` dos kits do usuário). `tripo/nat_tronco_*`, `nat_toco_*`, `nat_arbusto_*`, `nat_rocha_kit_*`: peças dos kits do usuário usadas em `cantos.gd`.
 - `tripo/arm_cetro_brasa_negra.glb`: Cetro de Brasa Negra gerado por código (`tools/gerar_cetro.gd`, ~1,4 mil tris, 1 malha + paleta 128²); ícones `interface/icones/arma_cetro_brasa_negra.png` e `arte-interface/icones-armas/grande_arma_cetro_brasa_negra.png` saem do mesmo script.
 - Personagem do jogador: `.glb` do Meshy com clipes (ver COMBAT_SYSTEM.md).
+- `tripo/roupas/`: roupa do jogador por corpo e armadura (`<corpo>__<id>.webp`, camada sobre o tom de pele), textura (`saia__<id>.webp`) e malha (`<corpo>__saia.res`; `__saia_cinto.res` nas armaduras) da barra da túnica. Pintura: `tools/pintar_roupas.py`; malha: `tests/assar_roupas.tscn`; uso: `scripts/roupas.gd`. Armadura nova precisa de um item em `ROUPAS` (sem ele, fica a roupa inicial por baixo).
 - Nenhuma malha de VFX (anéis, cones, esferas estilizadas) ainda — Godot gera `QuadMesh`/`SphereMesh`/`ArrayMesh` por código (`Combate._arco`).
 
 ## Shaders e materiais

@@ -46,6 +46,9 @@ uniform float torre_y = 0.42;
 uniform int ver_mascara = 0;
 // modelos de textura muito escura: clareia os tons baixos e acende a borda (não viram silhuetas pretas)
 uniform float clarear = 0.0;
+// contraluz: borda fria e macia nos inimigos, que não depende da luz da cena (não somem no chão escuro)
+uniform float contraluz = 0.0;
+uniform vec3 cor_contraluz : source_color = vec3(0.62, 0.68, 0.9);
 // Variantes dos biomas: puxa a pintura para uma cor (alfa = quanto), mantendo a luz de cada pincelada.
 uniform vec4 tinta : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 // Tom do que acende (olhos, brasa): branco deixa a cor da textura.
@@ -276,4 +279,10 @@ void fragment() {
 		ALBEDO = mascara;
 	}
 	EMISSION = cor.rgb * cor_brilho * acesa * forca + extra + vec3(brilho) + vec3(1.0, 0.3, 0.08) * preparo;
+	if (contraluz > 0.0) {
+		// mais forte de cima (como a luz do céu) e nada na sola: marca a silhueta sem virar contorno
+		float borda = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+		float de_cima = 0.45 + 0.55 * clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.0, 1.0);
+		EMISSION += cor_contraluz * borda * de_cima * contraluz;
+	}
 }

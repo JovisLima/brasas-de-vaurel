@@ -161,6 +161,7 @@ static func flash(mi: MeshInstance3D, base: Color) -> void:
 	t.tween_property(m, "albedo_color", base, 0.15)
 
 
+const SILHUETA = preload("res://scripts/silhueta.gdshader")
 const CONTORNO = preload("res://scripts/contorno.gdshader")
 
 
@@ -173,13 +174,9 @@ static func realcar(no: Node, contorno: Color, espessura: float, xray: Color = C
 	var c: ShaderMaterial = null
 	var sobre: Material = null
 	if xray.a > 0.0:
-		var x := StandardMaterial3D.new()
-		x.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		x.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		x.depth_test = BaseMaterial3D.DEPTH_TEST_INVERTED
-		x.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		x.no_depth_test = false
-		x.albedo_color = xray
+		var x := ShaderMaterial.new()
+		x.shader = SILHUETA
+		x.set_shader_parameter("cor", xray)
 		x.render_priority = 1
 		sobre = x
 	if contorno.a > 0.0:
