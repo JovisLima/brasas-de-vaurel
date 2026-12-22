@@ -133,6 +133,23 @@ func _run() -> void:
 		await wait(0.5)
 		tentativas += 1
 	check(not main.inimigos_rede.has(alvo_id), "atacar derruba o Enfumado (%d golpes)" % tentativas)
+	# funda mirada (segurar e soltar Q) no Bruto parado que o anfitrião pôs longe da vila e das torres,
+	# começando virado de lado: a direção da mira vai junto do pedido ao anfitrião
+	p.global_position = Vector3(0, main.altura(Vector3(0, 0, 100)) + 0.5, 100)
+	p.velocity = Vector3.ZERO
+	# é o de vida enorme: outro monstro da Ruína pode estar mais perto
+	var brutos := func(): return main.inimigos_rede.values().filter(func(e): return is_instance_valid(e) and e.health > 9000.0)
+	check(await ate(func(): return not brutos.call().is_empty(), 20.0), "o alvo da funda aparece no convidado")
+	if not brutos.call().is_empty():
+		var alvo_m = brutos.call()[0]
+		var vida_m: float = alvo_m.health
+		p.facing = ((alvo_m.global_position - p.global_position) * Vector3(1, 0, 1)).normalized().rotated(Vector3.UP, 0.7)
+		p._mira_mouse = false
+		Input.action_press("skill")
+		check(await ate(func(): return p.mira_acao == "skill" and is_instance_valid(p._mira_no) and p.anim_atual() == "mira", 5.0), "convidado segura Q e vê a mira da funda")
+		await wait(0.5)
+		Input.action_release("skill")
+		check(await ate(func(): return is_instance_valid(alvo_m) and alvo_m.health < vida_m, 10.0), "soltar dispara: a funda do convidado acerta no anfitrião")
 	p.dash_cd = 0.0
 	p.rolar(Vector3.FORWARD)
 	check(p.dash_left > 0.0, "convidado rola")
@@ -315,6 +332,7 @@ func _run() -> void:
 	check(main.texto_dia().contains("Sem Fim"), "convidado vê o Modo Sem Fim no topo")
 	check(await ate(func(): return main.hud.boss_box.visible and main.hud.boss_nome.text == "Carapaçu" and main.hud.boss_barra.max_value > 1.0, 10.0), "barra do colosso (nome e vida) aparece no convidado")
 	check(await ate(func(): return main.hud.boss_nome.text == "O Silêncio" and main.hud.boss_fase.text == "ATO 2/3" and get_tree().get_nodes_in_group("anchors").filter(func(an): return an.tipo == "mudo").size() == 3, 20.0), "Silêncio no ato 2 e os três Sinos Mudos aparecem no convidado")
+	check(await ate(func(): return get_tree().get_nodes_in_group("players").any(func(j): return j != p and j.corpo != null and j.corpo.acao.begins_with("reergue")), 35.0), "o convidado vê o anfitrião ajoelhado reerguendo")
 	check(await ate(func(): return p.revivido_n == 1 and not p.dead, 35.0), "o anfitrião levanta o convidado e ele volta onde caiu")
 	check(await ate(func(): return not main.diario.ultimo.is_empty() and main.diario.ultimo["jogadores"].size() == 2, 20.0), "o diário da temporada chega ao convidado")
 	if not main.diario.ultimo.is_empty():

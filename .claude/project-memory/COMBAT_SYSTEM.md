@@ -14,9 +14,15 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - Status em inimigo: `lentidao`, `burn`, `stun`, `mark` (enemy.gd). Combos entre ofícios: `combo_para`, `_aplicar_combo`.
 - Comuns por bioma: `enemy.LOCAIS_DA_TERRA` + `do_bioma()` trocam os comuns nos acampamentos e na Fenda de cada terra; regiões e ruínas têm lista própria (`main.AREAS/NINHOS`, `ruinas.RUINAS`). `KINDS[k]["lento"]` = lentidão no jogador ao acertar; `"cuspe"` = cor da bola (atira de longe). Visual: `inimigo_tripo.VARIANTES` (modelo de outro tipo + `tinta`/`cor_brilho` no shader).
 
+## Mira das habilidades de disparo (`scripts/mira_disparo.gd` + `mira_chao.gdshader`)
+- Segurar a tecla mira, soltar dispara (`player._passo_da_mira`); Rolar, Atacar, botão direito ou B cancelam sem gastar recarga. Só local: nada da mira vai para a rede, fora a pose ("mira" em `anim_atual`).
+- Habilidade nova que seja disparo: devolver as medidas em `HabArma.mira_de` (arma) ou `player.dados_da_mira` (ofício): "faixa" (alcance, meia, raio se explode no primeiro) ou "leque" (alcance, cos, max). O dano deve usar as mesmas medidas (`MiraDisparo.prever`).
+- Depois de disparar, `_trava_t` segura o corpo virado para o disparo; `corpo.passo_livre` faz as pernas andarem de lado ou de costas. Fotos e vídeo: `tests/fotos_mira.tscn`.
+
 ## Animação
 - `scripts/corpo.gd`: corpo do jogador por código/IK + clipes do Meshy. `golpear(forte, especial, nome)` devolve o nome do golpe; `fracao_acerto()` = fração do golpe em que o dano sai (**ponto de sincronia do VFX de impacto**); `em_golpe()`. Golpes: combos por tipo de arma, "giro" (carregado), "pancada" (habilidades), "conjurar"/"conjurar_forte" (cetro; pose por código, `Corpo.CONJURAR`).
 - `scripts/camada_golpes.gd`: combos das armas de mão com clipes CC0 (`GOLPES` por tipo, mesma ordem de `Corpo.COMBOS`; "t" = [início, fim, acerto]). Golpe não desloca o personagem (pedido do usuário). `Corpo.golpes_novos = false` volta aos golpes por código.
+- `scripts/camada_acoes.gd`: gestos fora do combate (`Corpo.agir(nome, ponto)`); a arma some enquanto a mão segura outra coisa. Golpe, esquiva e habilidade cortam o gesto (`Corpo.parar_acao`).
 - `scripts/suaviza_corpo.gd`: passagem entre ações do jogador; uma ação nova do corpo precisa aparecer em `acao_agora()` (e em `DURA`, se quiser tempo próprio), sem mistura própria.
 - Clipes do jogador: `.glb` do Meshy (13–14 animações) via `Tripo._clipes_proprios`; Kenney em `assets/modelos/personagens/animacoes/` (attack, death, idle, punch, run, walk).
 - **Não há** clipe de "conjurar magia". O gesto de conjurar é pose por código em `corpo.gd` (`CONJURAR` = [acúmulo, estocada, pausa, volta]; `_conjurar_estado`; mão esquerda livre via `esq_abs`), também no corpo com clipes (`_clipes` força código). Outra magia com preparo nas mãos: novo nome em `CONJURAR` ou clipe novo (3d-artist/Blender).
