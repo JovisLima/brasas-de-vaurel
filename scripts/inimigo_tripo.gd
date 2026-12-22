@@ -45,12 +45,12 @@ const TIPOS := {
 	"lodinho": {"arquivo": "ini_lodinho", "altura": 1.0, "alt_arq": 0.774, "modo": 5,
 		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 4.0, "olhos": 1, "forca_olhos": 2.0},
 	# Sentinela do Sino Velho (chefe da Arena da Terra do Sino): armadura de pedra, passo pesado
-	"sentinela": {"clarear": 0.8, "arquivo": "che_sentinela", "marcha": Vector2(0.242, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+	"sentinela": {"clarear": 0.8, "arquivo": "che_sentinela", "marcha": Vector2(0.232, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.22, 0.7),
 		"balanco_braco": 0.25, "quadril": 0.36, "passo": 0.3, "ritmo": 3.2, "olhos": 1, "forca_olhos": 3.0,
 		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.15)},
 	# colossos bípedes: mesmo corpo do Bruto, mais lento, com a brasa (ponto fraco) nas costas
-	"eco": {"clarear": 0.8, "arquivo": "col_eco", "marcha": Vector2(0.213, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+	"eco": {"clarear": 0.8, "arquivo": "col_eco", "marcha": Vector2(0.218, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.2, 0.66),
 		"balanco_braco": 0.25, "quadril": 0.3, "passo": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.12)},
@@ -147,7 +147,7 @@ const TIPOS := {
 	"ente_musgo": {"arquivo": "kit_ente_musgo", "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.568, 0.0), "pesado": true},
 	"fungo_gelo": {"arquivo": "kit_fungo_gelo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.55, 1.25)},
 	"fungo_musgo": {"arquivo": "kit_fungo_musgo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.55, 1.25)},
-	"vulcao": {"arquivo": "kit_vulcao", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.386, 0.0), "pesado": true},
+	"vulcao": {"arquivo": "kit_vulcao", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.346, 0.0), "pesado": true},
 	"peixe_homem": {"arquivo": "kit_peixe_homem", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.65, 1.895)},
 	"caranguejo": {"arquivo": "kit_caranguejo", "altura": 1.15, "alt_arq": 0.644, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.506, 1.307)},
 	"lagosta": {"arquivo": "kit_lagosta", "altura": 1.15, "alt_arq": 0.603, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.476, 1.136)},

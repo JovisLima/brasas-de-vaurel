@@ -329,7 +329,7 @@ BASE_BIPEDE = {
     "kit_ente_gelo": (golpe_garras, 0.9, 0.05, 0.3, (22, 0.6, 0.125, 0.06), None),
     "kit_ente_brasa": (golpe_garras, 0.8, 0.06, 0.32, (22, 0.6, 0.125, 0.06), None),
     "kit_ente_musgo": (golpe_garras, 0.9, 0.05, 0.3, (22, 0.6, 0.125, 0.06), None),
-    "kit_vulcao": (golpe_marreta, 1.0, 0.08, 0.25, (22, 0.6, 0.085, 0.045), None),
+    "kit_vulcao": (golpe_marreta, 1.0, 0.08, 0.16, (28, 0.62, 0.1, 0.04), None),
     "kit_fungo_gelo": (golpe_garras, 0.5, 0.05, 0.3, (20, 0.6, 0.11, 0.06), (16, 0.42, 0.14, 0.09)),
     "kit_fungo_musgo": (golpe_garras, 0.5, 0.05, 0.3, (20, 0.6, 0.11, 0.06), (16, 0.42, 0.14, 0.09)),
     "kit_peixe_homem": (golpe_bote, 0.3, 0.08, 0.35, (20, 0.6, 0.13, 0.06), (15, 0.38, 0.18, 0.1)),
@@ -339,7 +339,8 @@ BASE_BIPEDE = {
 def anim_kit_bipede(nome):
     ataque, peso, curvado, bal, andar, correr = BASE_BIPEDE[nome]
     molas = [Mola([f"braco_{l}_b", f"mao_{l}"], 3.0, 0.45, 0.8) for l in "de"] + [Mola(["cabeca"], 3.2, 0.5, 0.6)]
-    return anim_dois_fluida(nome, andar, correr, ataque, peso, curvado, bal, molas=molas)
+    pedra = nome == "kit_vulcao"
+    return anim_dois_fluida(nome, andar, correr, ataque, peso, curvado, bal, molas=() if pedra else molas, pedra=pedra)
 
 
 # (quadros do ciclo, fração no chão, meio passo, altura do pé): andar e correr
