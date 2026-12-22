@@ -396,6 +396,9 @@ func fator_coop(ate3: float, depois: float) -> float:
 	return 1.0 + ate3 * float(mini(n, 3) - 1) + depois * float(maxi(0, n - 3))
 ## Na Noite sem Fim o Silêncio já vem com 1,75x de vida: com +35% por jogador o coop de 3 perdia na noite 20.
 const SILENCIO_COOP_SEM_FIM := 0.25
+## Sozinho o Silêncio chegava à vila com ~900 de vida e derrubava o Sino (cada golpe tira 20%): na Chama Firme
+## o bot perdeu a noite 20 em 2 de 3 sementes depois dos golpes novos (PR 158). 2.600 -> ~1.900.
+const SILENCIO_SOLO := 0.73
 ## Com o triplo de Enfumados a brasa triplicou: os comuns deixam metade (sorteada), elites e colossos não mudam.
 const BRASA_COMUNS := 0.5
 ## Força dos Enfumados por noite depois da noite 10. Foi 0,08 no 1º ajuste; com a corrida mais lenta
@@ -2923,6 +2926,8 @@ func _spawn_boss(kind: String, ninho: int = -1) -> void:
 	if kind == "silencio":
 		var por_jog: float = SILENCIO_COOP_SEM_FIM if dificuldade == "noite_sem_fim" else e.SILENCIO_COOP
 		e.max_health *= 1.0 + por_jog * float(jogadores_na_partida() - 1)
+		if jogadores_na_partida() == 1:
+			e.max_health *= SILENCIO_SOLO
 	else:
 		var ate3: float = COLOSSO_COOP_SEM_FIM if dificuldade == "noite_sem_fim" else COLOSSO_COOP
 		e.max_health *= fator_coop(ate3, COLOSSO_COOP_GRANDE)
