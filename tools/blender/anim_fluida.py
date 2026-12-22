@@ -692,10 +692,11 @@ def pernas_dois(esq):
     return pn
 
 
-def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.32, passo_golpe=0.08, molas=(), tomba=-1, especiais=None, pedra=False):
+def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.32, passo_golpe=0.08, molas=(), tomba=-1, especiais=None, pedra=False, pisao=0.0):
     """andar/correr: (quadros, apoio, meio passo, altura do pé); correr None = só anda (os gigantes).
     tomba: -1 cai de costas, 1 de bruços. especiais: {clipe: (quadros, pose)} com os pés no chão.
-    pedra: corpo duro (gigantes de pedra e ferro): perna de apoio esticada, tronco num bloco só, sem gingado."""
+    pedra: corpo duro (gigantes de pedra e ferro): perna de apoio esticada, tronco num bloco só, sem gingado.
+    pisao: altura do pé no clipe "pisar" (o mesmo ciclo do "andar", com cada pé cravado no chão); 0 = não tem."""
     def fn(arm):
         esq = Esqueleto(arm)
         pn = pernas_dois(esq)
@@ -708,6 +709,10 @@ def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.
                 P["quadril"] = (g, Vector((d.x * k, d.y * 0.7, d.z * k)))
             return P
 
+        def rola(k):
+            """Fim do apoio: o calcanhar sobe e a perna de trás alcança mais sem o quadril descer."""
+            return 0.035 * suave((k - 0.6) / 0.4)
+
         def altura_do_quadril(m):
             """Altura do quadril em cada quadro para a perna que está no chão ficar esticada (só pedra)."""
             alto = []
@@ -717,14 +722,17 @@ def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.
                     d, _, u, _ = m.pe(l, f / m.quadros)
                     if u is None:
                         junta = esq.rep[f"perna_{l}_a"].translation
-                        pisa = pn.pes[l]["pisa"]
-                        comp = (junta - pisa).length
+                        pisa = pn.pes[l]["pisa"] + Vector((0, 0, rola(m.pe(l, f / m.quadros)[3])))
+                        comp = (junta - pn.pes[l]["pisa"]).length
                         longe = junta - (pisa + pn.meio[l] + d)
                         z = min(z, math.sqrt(max(0.0, comp ** 2 - longe.x ** 2 - longe.y ** 2)) - longe.z)
                 alto.append(z)
             n, j = len(alto), max(2, m.quadros // 14)
             baixo = [min(alto[(i + k) % n] for k in range(-j, j + 1)) for i in range(n)]
-            return [sum(baixo[(i + k) % n] for k in range(-j, j + 1)) / (2 * j + 1) - 0.002 for i in range(n)]
+            macio = [sum(baixo[(i + k) % n] for k in range(-j, j + 1)) / (2 * j + 1) for i in range(n)]
+            # corpo grande quase não sobe e desce: metade da diferença fica no joelho de apoio, que cede de leve
+            fundo = min(macio)
+            return [fundo + 0.45 * (z - fundo) for z in macio]
 
         def marcha(m, acao):
             corre = acao == "correr"
@@ -735,13 +743,19 @@ def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.
                 P = Pose()
                 for l, sg in LADOS:
                     _, ar, u, k = m.pe(l, t)
-                    perna(P, l, coxa=0.35 * ar, joelho=(0.9 if corre else 0.6) * ar + (0.02 if pedra else 0.12), sg=sg)
+                    perna(P, l, coxa=(1.0 if acao == "pisar" else 0.35) * ar, joelho=(1.1 if acao == "pisar" else 0.9 if corre else 0.6) * ar + (0.02 if pedra else 0.12), sg=sg)
                     # o braço vai com a perna do outro lado; o cotovelo dobra mais quando vem à frente
                     f = -math.cos(TAU * ((t + m.fases[l]) - m.apoio / 2 + 0.25) - math.pi / 2)
                     braco(P, l, sg, frente=bal * c * f + 0.08, cotovelo=(0.75 if corre else 0.28) + 0.22 * mole * max(0, f), abre=0.1)
+                if acao == "pisar":
+                    # os braços abrem com o joelho no alto e o tronco cai por cima do pé que crava
+                    no_alto = max(m.pe(l, t)[1] for l in "de")
+                    for l, sg in LADOS:
+                        braco(P, l, sg, abre=0.45 * no_alto, cotovelo=0.5 * no_alto)
+                    P.gira("coluna", X, 0.12 - 0.26 * no_alto)
                 if pedra:
                     # o peso cai de uma perna para a outra; quadril, tronco e cabeça vão juntos, quase sem torcer
-                    P.move("quadril", (0.016 * onda(t, 1, 0.02), 0, alto[round(t * m.quadros) % m.quadros]))
+                    P.move("quadril", (0.024 * onda(t, 1, 0.02), 0, alto[round(t * m.quadros) % m.quadros]))
                     P.gira("quadril", Y, 0.022 * onda(t, 1, 0.02))
                     P.gira("quadril", Z, 0.05 * onda(t, 1, 0.27))
                     tronco(P, frente=curvado, giro=-0.07 * onda(t, 1, 0.27))
@@ -765,9 +779,9 @@ def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.
                     else:
                         so[l] = 0.4 * (1 - u) - 0.22 * u + 0.25 * ar * (1 - u)
                         d.z += 0.022 * (1 - u)
-                    if pedra:  # sola chapada: sai e pousa inteira
-                        so[l] *= 0.3
-                        d.z = 0.0 if u is None else m.sobe * ar + 0.004 * (1 - u)
+                    if pedra:  # pousa a sola inteira, fica plantada e só no fim rola na ponta
+                        so[l] = 0.45 * (rola(k) / 0.035 if u is None else 1 - suave(u / 0.7))
+                        d.z = rola(k) if u is None else m.sobe * ar + 0.035 * (1 - suave(u / 0.7))
                     r[l] = d + pn.meio[l]
                 return r, so
             amostrar_fluido(arm, acao, m.quadros, pose, True, pn, pes, molas, esq)
@@ -831,6 +845,8 @@ def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.
         mc = Marcha(*correr, fases) if correr else None
         amostrar_fluido(arm, "parado", 140, parado, True, pn, None, molas, esq)
         marcha(ma, "andar")
+        if pisao:
+            marcha(Marcha(ma.quadros, ma.apoio, ma.meio, pisao, fases), "pisar")
         if mc:
             marcha(mc, "correr")
         amostrar_fluido(arm, "atacar", 42, pose_ataque, False, pn, pes_ataque, molas, esq)
