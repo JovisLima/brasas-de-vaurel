@@ -2,6 +2,7 @@
 Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevante. Mais novo em cima.
 
 - 2026-12-22 · Acampamentos: cercas, muros, portões, torres, tendas e caixotes seguram o jogador (camada 256; sem "escalavel"), passagem dos fortes livre de pedra e árvore (`exploracao.entradas`), colisão do forte do Sino acompanha a ladeira; teste `tests/cercas_teste.tscn -- <semente>` · `acampamento_solido.gd`, `forte_acampamento.gd`, `exploracao.gd`, `pedras.gd`
+- 2026-12-22 · Placas AMD Polaris (RX 580 e parecidas) sem MSAA, só SMAA: MSAA + SSAO no Vulkan da AMD abria blocos pretos na cena (`Qualidade.eh_polaris`, `evitar_msaa`). Não religar o MSAA nelas · `scripts/qualidade.gd`, `tests/diagnostico_teste.gd`
 - 2026-12-21 · Correções de balanceamento do ensaio (custos e inimigos por jogador, meia brasa dos comuns, força depois da noite 10, sobras somem ao sol, Caravana, Fenda, âncoras do Tecelão, vários Enfumados por quadro lento) e comparação antes/depois · `main.gd`, `enemy.gd`, `bell.gd`, `boss.gd`, `caravana.gd`, `masmorra.gd`, `docs/ensaio_balanceamento*.md`
 - 2026-12-21 · Ensaio de balanceamento com bots (temporada inteira sem tela, relatório JSON) e resumo em Markdown; achados em `docs/ensaio_balanceamento.md`. Nenhum arquivo do jogo alterado · `tests/ensaio_bots.*`, `tools/relatorio_ensaio.py`, `docs/ensaio_balanceamento.md`
 - 2026-12-22 · Coop: a conexão espera até 4 min nos dois lados enquanto o convidado monta o mapa (`ESPERA_MAPA`, `fim_da_espera`); quem passava de 120 s caía ao entrar · `scripts/rede.gd`, `scripts/main.gd`
