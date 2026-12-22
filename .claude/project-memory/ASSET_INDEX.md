@@ -12,6 +12,7 @@ Geradas pelo usuário numa IA de imagem, limpas (alfa pelo brilho). Tamanho em p
 ## Modelos — `assets/modelos/`
 - `personagens/` (Kenney + `animacoes/` + `peles/`), `monstros/` (Quaternius), `castelo/`, `natureza/`, `sobrevivencia/` (Kenney), `tripo/` (~376 arquivos: `ini_*` inimigos, `col_*` colossos, `vil_*` vila, `pele/` armaduras assadas, armas, etc.).
 - `tripo/arm_cetro_brasa_negra.glb`: Cetro de Brasa Negra gerado por código (`tools/gerar_cetro.gd`, ~1,4 mil tris, 1 malha + paleta 128²); ícones `interface/icones/arma_cetro_brasa_negra.png` e `arte-interface/icones-armas/grande_arma_cetro_brasa_negra.png` saem do mesmo script.
+- `bic_*.glb` (7 bichos pequenos: galinhas, cachorro, gato, corvo) gerados por `tools/gerar_bichos.py`; andar e bicar no shader `scripts/bicho_vila.gdshader`.
 - Personagem do jogador: `.glb` do Meshy com clipes (ver COMBAT_SYSTEM.md).
 - `tripo/roupas/`: roupa do jogador por corpo e armadura (`<corpo>__<id>.webp`, camada sobre o tom de pele), textura (`saia__<id>.webp`) e malha (`<corpo>__saia.res`; `__saia_cinto.res` nas armaduras) da barra da túnica. Pintura: `tools/pintar_roupas.py`; malha: `tests/assar_roupas.tscn`; uso: `scripts/roupas.gd`. Armadura nova precisa de um item em `ROUPAS` (sem ele, fica a roupa inicial por baixo).
 - Nenhuma malha de VFX (anéis, cones, esferas estilizadas) ainda — Godot gera `QuadMesh`/`SphereMesh`/`ArrayMesh` por código (`Combate._arco`).

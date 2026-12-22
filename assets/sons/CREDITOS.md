@@ -61,3 +61,15 @@ Origens (todas CC0 no OpenGameArt):
 - [E] "Ghost breath" (qubodup) — https://opengameart.org/content/ghost-breath
 - [F] "Sand spell" (qubodup) — https://opengameart.org/content/sand-spell
 - [G] "Ice breaking/shattering" (IgnasD) — https://opengameart.org/content/ice-breakingshattering
+
+## Bichos e mato (bichos_vila.gd, enemy.gd, natureza_viva.gd)
+
+| arquivo | uso | origem |
+|---|---|---|
+| galinha_1, galinha_2, galinha_susto | galinhas da vila | feitos por código para o jogo |
+| corvo_1 | corvos no caminho | "crow caw" (zeroisnotnull), CC0 — https://opengameart.org/content/crow-caw |
+| corvo_2 | corvos no caminho | "crow" (fvcalderan), CC0 — https://opengameart.org/content/crow |
+| asas, mato | bando levantando voo; arbusto que mexe | "various sound effects" (spring-spring), CC0 — https://opengameart.org/content/various-sound-effects-0 |
+| gato | gato da vila | "cat purr & meow" (kerzoven), CC0 — https://opengameart.org/content/cat-purr-meow |
+| cao_1, cao_2 | Caramelo, o cachorro | "dog barking (mono)" (haeldb), OGA-BY 3.0 ou CC0 (usado como CC0) — https://opengameart.org/content/dog-barking-mono |
+| carneiro | carneiro com medo do lobo | "sheep baa" (antumdeluge), CC0 — https://opengameart.org/content/sheep-baa |

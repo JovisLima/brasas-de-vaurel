@@ -496,6 +496,8 @@ func _novo_ponto_da_ronda() -> void:
 ## Animais: os que fogem nunca atacam; os que revidam só depois de apanhar; os lobos caçam à noite.
 func _alvo_do_bicho() -> Node3D:
 	var bravo: bool = bravo_left > 0.0 or (bicho == "lobo" and main != null and main.is_night)
+	if bicho == "lobo" and not bravo:
+		return _presa()
 	if bicho == "foge" or not bravo:
 		return null
 	var best: Node3D = null
@@ -510,6 +512,62 @@ func _alvo_do_bicho() -> Node3D:
 	return best
 
 
+## Lobo de dia: persegue um carneiro ou uma lhama por perto. Cansa depois de CACA_TEMPO e, se alcança,
+## dá uma mordida e se dá por satisfeito (a mordida nunca mata: o rebanho é dos jogadores).
+const CACA_RAIO := 20.0
+const CACA_TEMPO := 11.0
+var _fome_em := 0.0
+var _caca_ate := 0.0
+
+
+func _presa() -> Node3D:
+	var agora := Time.get_ticks_msec() / 1000.0
+	if main == null or not _perto_de_alguem or agora < _fome_em:
+		return null
+	if _alive(target) and "bicho" in target and target.bicho == "foge":
+		if agora > _caca_ate or Util.flat_dist(global_position, home) > CACA_RAIO + LEASH:
+			_saciar(randf_range(14.0, 24.0))
+			return null
+		return target
+	var best: Node3D = null
+	var best_d := CACA_RAIO
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e == self or not e.kind in ["carneiro", "lhama"] or not _alive(e) or e.health < e.max_health * 0.5:
+			continue
+		var d := Util.flat_dist(e.global_position, global_position)
+		if d < best_d:
+			best_d = d
+			best = e
+	if best != null:
+		_caca_ate = agora + CACA_TEMPO
+	return best
+
+
+func _saciar(tempo: float) -> void:
+	_fome_em = Time.get_ticks_msec() / 1000.0 + tempo
+	target = null
+
+
+## O animal levou a mordida de um lobo.
+func mordido(de: Node3D) -> void:
+	health = maxf(health - 8.0, max_health * 0.3)
+	Util.flash(body_mesh, base_color)
+	Fx.burst(global_position + Vector3(0, 0.8, 0), base_color, 7, 2.6, 0.08, 0.7, -4.0)
+	var sai := global_position - de.global_position
+	sai.y = 0.0
+	knockback = sai.normalized() * 6.0
+	_balir(true)
+
+
+var _balido_em := 0.0
+func _balir(ja: bool = false) -> void:
+	var agora := Time.get_ticks_msec() / 1000.0
+	if kind != "carneiro" or (agora < _balido_em and not ja):
+		return
+	_balido_em = agora + randf_range(3.0, 6.0)
+	Fx.play_em("carneiro", global_position + Vector3(0, 0.8, 0), -6.0, 0.12)
+
+
 ## De quem um animal que foge está fugindo (Vector3.INF se de ninguém).
 func _perigo() -> Vector3:
 	if bicho != "foge" and not (bicho != "" and health < max_health * 0.3):
@@ -517,6 +575,12 @@ func _perigo() -> Vector3:
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.dead and Util.flat_dist(p.global_position, global_position) < 9.0:
 			return p.global_position
+	if bicho == "foge" and _perto_de_alguem:
+		for g in main.guards if main != null else []:
+			var l = g["no"]
+			if g["tipo"] == "lobo" and is_instance_valid(l) and l.target != null and Util.flat_dist(l.global_position, global_position) < 9.0:
+				_balir()
+				return l.global_position
 	return Vector3.INF
 
 
@@ -776,6 +840,9 @@ func _strike() -> void:
 			if kind == "pavio" and "extinguished_left" in target and target.kind == "torre":
 				target.extinguish(15.0)
 				retarget_cd = 0.0
+			elif bicho == "lobo" and target.has_method("mordido"):
+				target.mordido(self)
+				_saciar(randf_range(35.0, 60.0))
 			else:
 				target.take_damage(damage, self)
 				_deixar_lento(target)
