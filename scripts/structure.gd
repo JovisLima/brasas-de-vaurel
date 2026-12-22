@@ -112,7 +112,7 @@ func _ready() -> void:
 	health = max_health
 	aplicar_nivel()
 	scale = Vector3(0.2, 0.2, 0.2)
-	create_tween().tween_property(self, "scale", Vector3.ONE, 0.2)
+	create_tween().tween_property(self, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)  # sobe com as marteladas
 
 
 ## Serraria (bancada, toras e tábuas) ou Pedreira (mó, pedras e picareta), com uma placa.
