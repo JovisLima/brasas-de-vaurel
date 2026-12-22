@@ -376,6 +376,16 @@ const ENFUMADOS_COOP := 0.4
 ## Fração dos Enfumados nas noites de colosso (menos a do Silêncio, que tem a regra dela).
 const ENFUMADOS_NOITE_COLOSSO := 0.75
 const COLOSSO_COOP := 0.5
+## Do 4º jogador em diante cada um pesa mais (ensaio, rodada 4: com 6 o Sino nunca caía e os colossos
+## caíam em 1,5–3 min, enquanto o grupo de 3 já estava no ponto).
+const COLOSSO_COOP_GRANDE := 0.8
+const ENFUMADOS_COOP_GRANDE := 0.6
+
+
+## Multiplicador do coop: `ate3` por jogador a mais até o 3º, `depois` por jogador do 4º em diante.
+func fator_coop(ate3: float, depois: float) -> float:
+	var n := jogadores_na_partida()
+	return 1.0 + ate3 * float(mini(n, 3) - 1) + depois * float(maxi(0, n - 3))
 ## Na Noite sem Fim o Silêncio já vem com 1,75x de vida: com +35% por jogador o coop de 3 perdia na noite 20.
 const SILENCIO_COOP_SEM_FIM := 0.25
 ## Com o triplo de Enfumados a brasa triplicou: os comuns deixam metade (sorteada), elites e colossos não mudam.
@@ -2474,7 +2484,7 @@ func _start_night() -> void:
 	if Save.mod_active("nevoa_densa"):
 		spawn_queue = int(spawn_queue * 1.5)
 	spawn_queue = maxi(1, int(round(spawn_queue * float(dif()["quantidade"]) * MULT_INIMIGOS
-		* (1.0 + ENFUMADOS_COOP * float(jogadores_na_partida() - 1)))))
+		* fator_coop(ENFUMADOS_COOP, ENFUMADOS_COOP_GRANDE))))
 	# Noite Final: metade dos Enfumados, para a luta ser com o Silêncio e não só na muralha
 	if chefe_da_noite(day) == "silencio":
 		spawn_queue = maxi(1, spawn_queue / 2)
@@ -2765,11 +2775,11 @@ func _spawn_boss(kind: String, ninho: int = -1) -> void:
 		e.health = e.max_health
 	# mais vida para cada jogador a mais no coop: o Silêncio com a regra dele, os outros com
 	# COLOSSO_COOP (ensaio de balanceamento: no coop de 6 eles caíam em 1 minuto)
-	var n_jog := jogadores_na_partida()
-	var por_jog: float = e.SILENCIO_COOP if kind == "silencio" else COLOSSO_COOP
-	if kind == "silencio" and dificuldade == "noite_sem_fim":
-		por_jog = SILENCIO_COOP_SEM_FIM
-	e.max_health *= 1.0 + por_jog * float(n_jog - 1)
+	if kind == "silencio":
+		var por_jog: float = SILENCIO_COOP_SEM_FIM if dificuldade == "noite_sem_fim" else e.SILENCIO_COOP
+		e.max_health *= 1.0 + por_jog * float(jogadores_na_partida() - 1)
+	else:
+		e.max_health *= fator_coop(COLOSSO_COOP, COLOSSO_COOP_GRANDE)
 	e.health = e.max_health
 	colossus = e
 	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
