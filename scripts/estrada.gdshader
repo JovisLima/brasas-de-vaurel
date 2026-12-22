@@ -185,7 +185,7 @@ void fragment() {
 	float mata = texture(ruido, mundo.xz * 0.12 + vec2(0.37, 0.53)).r * 0.6 + n2 * 0.25 + grao * 0.15;
 	mata = mix(mata + pedra * step(0.04, calc) * 0.22, 0.25 + t_id * 0.6, dados.z);
 	float resta = smoothstep(0.0, 1.0, fim) * 1.05 - 0.05 + 0.18 * fim;
-	float falta = (1.0 - resta) - clamp((mata - 0.22) / 0.56, 0.0, 1.0);
+	float sumiu = (1.0 - resta) - clamp((mata - 0.22) / 0.56, 0.0, 1.0);
 	ALBEDO *= mix(0.88, 1.0, fim);
-	ALPHA *= fim < 0.995 ? 1.0 - smoothstep(-0.05, 0.05, falta) : 1.0;
+	ALPHA *= fim < 0.995 ? 1.0 - smoothstep(-0.05, 0.05, sumiu) : 1.0;
 }
