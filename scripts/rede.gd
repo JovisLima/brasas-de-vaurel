@@ -136,7 +136,7 @@ func _trabalho_upnp(porta: int) -> void:
 	var externo := ""
 	var aberto := false
 	if u.discover(2000, 2, "InternetGatewayDevice") == UPNP.UPNP_RESULT_SUCCESS and u.get_gateway() != null and u.get_gateway().is_valid_gateway():
-		aberto = u.add_port_mapping(porta, porta, "Brasas de Vaurel", "UDP", 0) == UPNP.UPNP_RESULT_SUCCESS
+		aberto = u.add_port_mapping(porta, porta, "Vaurel The Last Bell", "UDP", 0) == UPNP.UPNP_RESULT_SUCCESS
 		externo = u.query_external_address()
 	_fim_upnp.call_deferred(u if aberto else null, externo)
 
