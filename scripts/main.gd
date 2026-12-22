@@ -5961,6 +5961,8 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			p.esquiva_left = p.ROLL_TIME + 0.15
 		"habilidade":
 			if not p.dead:
+				if args.size() > 0 and args[0] is Vector3:
+					p.facing = args[0]
 				p._use_skill()
 		"frasco":
 			p.beber_frasco()

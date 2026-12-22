@@ -17,6 +17,10 @@ const PROFANO := [
 	{"acumulo": 1.0, "alcance": 16.0, "vel": 18.0, "raio": 4.5, "dano": 4.5, "escala": 2.0, "raio_fx": 4.5, "desintegra": 1.8, "tremor": 0.5},
 ]
 
+## Corte do Sino (Especial da Lâmina do Primeiro Sino): até onde vai e meia largura do corte, em metros.
+const CORTE_ALCANCE := 8.0
+const CORTE_MEIA := 1.4
+
 ## Som de cada efeito (tipo do visual -> [som em Fx, volume dB, afinação]). Toca em toda máquina que desenha o
 ## efeito (anfitrião e convidados), no lugar dele. Arquivos CC0 em assets/sons/mg_*.ogg (créditos em CREDITOS.md).
 const SONS := {
@@ -38,6 +42,21 @@ const SONS := {
 }
 ## Último toque de cada som (ms), para vários alvos no mesmo golpe não empilharem o mesmo som.
 static var _som_ms := {}
+
+
+## O que a mira desenha para a Especial/Suprema da arma (mira_disparo.gd); vazio = não é disparo.
+static func mira_de(arma: String, forte: bool) -> Dictionary:
+	if arma == "lamina_sino" and not forte:
+		return {"forma": "faixa", "alcance": CORTE_ALCANCE, "meia": CORTE_MEIA, "cor": Game.WEAPONS[arma]["cor"]}
+	if arma == CETRO:
+		var c: Dictionary = PROFANO[1 if forte else 0]
+		return {"forma": "faixa", "alcance": float(c["alcance"]), "meia": raio_do_orbe(c), "raio": float(c["raio"]), "cor": (Game.WEAPONS[arma]["cor"] as Color).lightened(0.2)}
+	return {}
+
+
+## Meia largura do orbe no voo: encosta em quem estiver a até isto do corpo dele.
+static func raio_do_orbe(c: Dictionary) -> float:
+	return 0.25 * float(c["escala"]) + 0.2
 
 
 ## Tenta usar a Especial (forte = false) ou a Suprema (forte = true). Devolve true se saiu.
@@ -67,13 +86,13 @@ static func usar(p, forte: bool) -> bool:
 				_area_dano(p, pos, 6.0, dmg * 4.0, 0.0, 0.0, 3.0)
 				visual(main, ["explosao", pos, 6.0, cor, 0.0], true)
 			else:
-				var fim: Vector3 = pos + p.facing * 8.0
+				var fim: Vector3 = pos + p.facing * CORTE_ALCANCE
 				for e in p.get_tree().get_nodes_in_group("enemies"):
-					if _dist_linha(e.global_position, pos, fim) < 1.4 + float(e.hit_radius):
+					if Util.dist_linha(e.global_position, pos, fim) < CORTE_MEIA + float(e.hit_radius):
 						e.take_hit(dmg * 1.6, p)
 						e.burn(2.0)
 						visual(main, ["chama", e.global_position, 1.0, cor, 2.0], true)
-				visual(main, ["corte", pos, 8.0, cor, 0.0, p.facing], true)
+				visual(main, ["corte", pos, CORTE_ALCANCE, cor, 0.0, p.facing], true)
 		"tenaz_carapacu":
 			if forte:
 				for q in aliados(p, 8.0):
@@ -151,12 +170,14 @@ static func _orbe_profano(p, forte: bool, dmg: float, cor: Color) -> void:
 	if not is_instance_valid(p) or p.dead or not p.is_inside_tree() or not is_instance_valid(main):
 		return
 	var de := ponta_cetro(p)
-	var ate: Vector3 = de + dir * float(c["alcance"])
+	# sai da ponta do cetro e termina na linha da mira (a ponta fica um pouco ao lado do corpo)
+	var ate: Vector3 = p.global_position + dir * float(c["alcance"])
+	ate.y = de.y
 	var vel := float(c["vel"])
 	visual(main, ["profano_orbe", de, float(c["escala"]), cor, 0.0, ate, vel], true)
 	# voo lógico (mesmo tempo do visual): para no primeiro inimigo que o orbe tocar
 	var dur: float = float(c["alcance"]) / vel
-	var raio_orbe: float = 0.25 * float(c["escala"]) + 0.2
+	var raio_orbe: float = raio_do_orbe(c)
 	var t := 0.0
 	var aqui := de
 	var alvo = null
@@ -234,13 +255,6 @@ static func _area_dano(p, centro: Vector3, raio: float, dano: float, atordoa: fl
 			e.lentidao(lento, 0.5)
 		if queima > 0.0:
 			e.burn(queima)
-
-
-static func _dist_linha(x: Vector3, a: Vector3, b: Vector3) -> float:
-	var ab := Vector2(b.x - a.x, b.z - a.z)
-	var ax := Vector2(x.x - a.x, x.z - a.z)
-	var t := clampf(ax.dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
-	return (ax - ab * t).length()
 
 
 ## Fonte de cura no chão (passiva e Suprema da Maça). Vai para os convidados como visual.
