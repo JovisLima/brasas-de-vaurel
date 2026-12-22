@@ -1847,6 +1847,15 @@ func _run() -> void:
 	var d2: float = h0 - saco.health
 	check(d1 > 0.0 and is_equal_approx(d2, d1 * p.CARGA_DANO), "golpe carregado bate %.1fx mais forte" % (d2 / maxf(d1, 0.01)))
 	saco.queue_free()
+	# parado, golpear não empurra o personagem para a frente
+	await wait(0.3)
+	var pos_g: Vector3 = p.global_position
+	p._attack(false)
+	await wait(0.15)
+	p._attack(true)
+	await wait(0.2)
+	var andou := Vector2(p.global_position.x - pos_g.x, p.global_position.z - pos_g.z).length()
+	check(andou < 0.05, "golpear não faz o personagem avançar (%.2f m)" % andou)
 	p.weapon_id = arma0
 	# combos entre ofícios
 	var of0: String = p.oficio

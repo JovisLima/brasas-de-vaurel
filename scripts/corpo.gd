@@ -392,8 +392,8 @@ func _clipes(dt: float) -> void:
 	elif not codigo and vel > 0.4:
 		alvo = 0.0
 		var nome := "run" if vel > CLIPE_CORRE else "walk"
-		# a cadência acompanha a velocidade só em parte (correndo a 7,5 m/s o pé escorrega um pouco)
-		var vel_clipe := clampf(pow(vel / float(CLIPE_VEL[nome]), 0.6), 0.6, 1.9)
+		# a cadência acompanha a velocidade só em parte (a 5 m/s o pé quase não escorrega)
+		var vel_clipe := clampf(pow(vel / float(CLIPE_VEL[nome]), 0.75), 0.6, 1.9)
 		if ap.current_animation != nome:
 			ap.play(nome, 0.18, vel_clipe)
 		elif absf(ap.get_playing_speed() - vel_clipe) > 0.05:

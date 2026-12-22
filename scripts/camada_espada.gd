@@ -1,6 +1,6 @@
 ## Golpes de espada capturados (Universal Animation Library, CC0) por cima do corpo do jogador (corpo.gd).
 ## É um SkeletonModifier3D que roda logo depois do Corpo e mistura, osso por osso, o clipe na pose que já está lá:
-## - parado: o corpo inteiro vem do clipe (guarda de espada, golpe com passo à frente, volta à guarda);
+## - parado: o corpo inteiro vem do clipe (guarda de espada, golpe, volta à guarda);
 ## - andando ou correndo: só do tronco para cima; as pernas e o quadril continuam no andar;
 ## - cada troca (guarda, golpe 1, 2, 3, volta) sai da pose em que o corpo estava, sem estalo.
 ## O nome e o número do golpe continuam sendo os do Corpo (COMBOS), então nada muda na rede.
@@ -16,12 +16,12 @@ const GUARDA := ["Sword_Regular_A_Rec", 0.93]
 const GUARDA_AGACHA := 0.35
 const CABECA := 0.6
 ## Um golpe para cada nome do combo da lâmina (Corpo.COMBOS["lamina"], na mesma ordem). Tempos em segundos do clipe:
-## [início, fim, instante do acerto]; "volta" é a volta à guarda [clipe, início]; "passo" é quanto o quadril vai à
-## frente (m), somado ao passinho do player.gd (ESTOCADA_VEL).
+## [início, fim, instante do acerto]; "volta" é a volta à guarda [clipe, início]. O golpe não leva o
+## personagem para a frente: quem anda é só o jogador.
 const GOLPES := [
-	{"clipe": "Sword_Regular_A", "t": [0.05, 0.43, 0.235], "volta": ["Sword_Regular_A_Rec", 0.0], "passo": 0.3},
-	{"clipe": "Sword_Regular_B", "t": [0.03, 0.5, 0.25], "volta": ["Sword_Regular_B_Rec", 0.25], "passo": 0.2},
-	{"clipe": "Sword_Regular_C", "t": [0.36, 0.86, 0.625], "volta": ["Sword_Regular_C", 0.86], "passo": 0.35},
+	{"clipe": "Sword_Regular_A", "t": [0.05, 0.43, 0.235], "volta": ["Sword_Regular_A_Rec", 0.0]},
+	{"clipe": "Sword_Regular_B", "t": [0.03, 0.5, 0.25], "volta": ["Sword_Regular_B_Rec", 0.25]},
+	{"clipe": "Sword_Regular_C", "t": [0.36, 0.86, 0.625], "volta": ["Sword_Regular_C", 0.86]},
 ]
 ## Quanto dura a mistura (s) ao trocar de clipe: entrar no golpe, voltar e assentar na guarda.
 const MISTURA_GOLPE := 0.07
@@ -53,8 +53,6 @@ var _clipe := ""
 var _t := 0.0
 var _fim := 0.0
 var _volta: Array = []
-var _passo_alvo := 0.0
-var _passo := 0.0
 var _peso_tronco := 0.0
 var _peso_pernas := 0.0
 ## Pose de saída (osso -> rotação; "" -> quadril em metros) e a pose de onde a mistura começou.
@@ -127,7 +125,6 @@ func golpear(i: int) -> Array:
 	var t: Array = g["t"]
 	_trocar(String(g["clipe"]), float(t[0]), float(t[1]), MISTURA_GOLPE)
 	_volta = g["volta"]
-	_passo_alvo = float(g["passo"])
 	var dur := float(t[1]) - float(t[0])
 	return [dur, (float(t[2]) - float(t[0])) / dur]
 
@@ -158,7 +155,6 @@ func _process_modification_with_delta(delta: float) -> void:
 	if not ativa and _peso_tronco <= 0.0:
 		_clipe = ""
 		_ult.clear()
-		_passo = 0.0
 		return
 	var andando: bool = corpo.vel > VEL_ANDA
 	_andar_clipe(dt)
@@ -168,7 +164,6 @@ func _process_modification_with_delta(delta: float) -> void:
 	var quer_p := 1.0 if ativa and not andando else 0.0
 	_peso_tronco = move_toward(_peso_tronco, quer_t, dt * (ENTRA if quer_t > _peso_tronco else (SAI if ativa else ENTRA)))
 	_peso_pernas = move_toward(_peso_pernas, quer_p, dt * (ENTRA if golpeando or not ativa else SAI))
-	_passo = lerpf(_passo, _passo_alvo, 1.0 - exp(-dt * (18.0 if golpeando else 5.0)))
 	_mist += dt
 	_misturar(sk)
 
@@ -184,7 +179,6 @@ func _andar_clipe(dt: float) -> void:
 		return
 	if _t < _fim:
 		return
-	_passo_alvo = 0.0
 	if _volta.is_empty():
 		_trocar(PARADO, 0.0, 0.0, MISTURA_PARADO)
 	else:
@@ -219,7 +213,7 @@ func _misturar(sk: Skeleton3D) -> void:
 		if parado:
 			ps = (g["anim"] as Animation).position_track_interpolate(int(g["pos"]), GUARDA[1]).lerp(ps, GUARDA_AGACHA)
 		var p: Vector3 = corpo._a * ps * corpo._k
-		# quem anda é o jogador: do quadril do clipe fica só a altura; à frente vai o passo do golpe
+		# quem anda é o jogador: do quadril do clipe fica só a altura
 		p = Vector3(descanso.x, p.y, descanso.z)
 		if u < 1.0 and _de.has(""):
 			p = (_de[""] as Vector3).lerp(p, u)
@@ -233,7 +227,7 @@ func _misturar(sk: Skeleton3D) -> void:
 	var q_esp := (q_hip.inverse() * q_hip_clipe * (_ult[esp] as Quaternion)).normalized()
 	if _peso_pernas > 0.0:
 		sk.set_bone_pose_rotation(hip, q_hip)
-		var alvo: Vector3 = _ult.get("", descanso) + Vector3(0, 0, _passo)
+		var alvo: Vector3 = _ult.get("", descanso)
 		sk.set_bone_pose_position(hip, sk.get_bone_pose_position(hip).lerp(corpo._a_inv * alvo / corpo._k, _peso_pernas))
 		for nome in PERNAS:
 			_osso(sk, o[nome], _peso_pernas)
