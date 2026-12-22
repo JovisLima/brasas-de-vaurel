@@ -82,6 +82,10 @@ var _estava_montado := false
 var _vel_cavaleiro := 0.0
 var _chao_cavaleiro := Vector3.INF
 var _inclinou := false
+## Logo ao montar, o cavaleiro pode levar um empurrão (subiu encostado numa pedra ou árvore). Nesse instante o
+## movimento não conta, senão a empinada do Corcel era cortada no primeiro quadro.
+const ASSENTA := 0.35
+var _assenta := 0.0
 var hit_radius := 0.9
 var visual: Node3D
 var modelo: Node3D
@@ -185,6 +189,9 @@ func _levar(p, delta: float) -> void:
 		if v < 40.0:
 			_vel_cavaleiro = lerpf(_vel_cavaleiro, v, clampf(delta * 10.0, 0.0, 1.0))
 	_chao_cavaleiro = global_position
+	_assenta = _assenta + delta if _estava_montado else 0.0
+	if _assenta < ASSENTA:
+		_vel_cavaleiro = 0.0
 	_andando = _vel_cavaleiro > 0.5
 	Modelos.tocar_monstro(modelo, "andar" if _andando else "parado")
 	if modelo == null:
