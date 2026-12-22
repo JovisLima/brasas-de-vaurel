@@ -112,6 +112,13 @@ var montado := false
 var morto := false
 ## 0..1: quanto o golpe carregado já encheu (puxa a arma para trás do ombro).
 var carga := 0.0
+## Mirando uma habilidade de disparo: arma recuada, mão esquerda apontando para o alvo.
+var mira := false
+## O corpo está preso numa direção (mirando ou disparando) e as pernas andam para o lado ou de costas.
+var passo_livre := false
+## Para onde as pernas vão no espaço do modelo (x = lado, y = frente); (0, 1) no andar comum.
+var _rumo := Vector2(0, 1)
+var _vel_plano := Vector3.ZERO
 ## Tempo que falta da cambalhota (o corpo encolhe).
 var rolando := 0.0
 
@@ -405,7 +412,7 @@ func _clipes(dt: float) -> void:
 		ap.play_section("Roll_Dodge_1", CLIPE_ROLA[0], CLIPE_ROLA[1], 0.06 if suaviza == null else 0.0, (CLIPE_ROLA[1] - CLIPE_ROLA[0]) / CLIPE_ROLA_DUR)
 	_rolando_ant = rolando
 	_rola_clipe -= dt
-	var codigo := montado or carga > 0.0 or golpe == "giro" or (em_golpe() and CONJURAR.has(golpe))
+	var codigo := montado or carga > 0.0 or mira or golpe == "giro" or (em_golpe() and CONJURAR.has(golpe))
 	var clipe_golpe := em_golpe() and _golpe_clipe
 	_mov_clipe -= dt
 	if _levantando and (vel > 0.6 or _mov_clipe <= 0.0):
@@ -482,7 +489,7 @@ func agir(nome: String, ponto := Vector3.ZERO) -> bool:
 
 ## Lutar, rolar, montar, escalar e cair vêm antes de qualquer gesto.
 func pode_agir() -> bool:
-	return not (morto or montado or escalando or carga > 0.0 or em_golpe() or rolando > 0.0 or esquivando() or em_movimento())
+	return not (morto or montado or escalando or mira or carga > 0.0 or em_golpe() or rolando > 0.0 or esquivando() or em_movimento())
 
 
 ## Para o gesto (só se o nome começa com `prefixo`).
@@ -519,6 +526,8 @@ func _medir(dt: float) -> void:
 		var d := Vector2(p.x - _pos_ant.x, p.z - _pos_ant.z).length() / dt
 		if d > 30.0:
 			d = 0.0  # teletransporte
+		else:
+			_vel_plano = Vector3(p.x - _pos_ant.x, 0, p.z - _pos_ant.z) / dt
 		vel = lerpf(vel, d, clampf(dt * 12.0, 0.0, 1.0))
 	_pos_ant = p
 
@@ -527,6 +536,11 @@ func _medir(dt: float) -> void:
 
 func _pose(dt: float) -> void:
 	var anda := vel if not montado else 0.0
+	var rumo := Vector2(0, 1)
+	if passo_livre and _vel_plano.length() > 0.4:
+		var no_corpo := modelo.global_basis.orthonormalized().inverse() * _vel_plano.normalized()
+		rumo = Vector2(no_corpo.x, no_corpo.z)
+	_rumo = _rumo.lerp(rumo, clampf(dt * 12.0, 0.0, 1.0))
 	_passo_mov = move_toward(_passo_mov, smoothstep(0.3, 2.0, anda), dt * 4.0)
 	# ritmo: o ciclo (dois passos) fica mais curto quanto mais rápido; a passada no chão tem ~0,62 m
 	var ciclo := clampf(0.98 - 0.075 * anda, 0.44, 0.98)
@@ -608,7 +622,7 @@ func _pose(dt: float) -> void:
 				y = (0.1 + 0.16 * corrida) * pow(sin(PI * u), 0.8)
 				pe_incl = lerpf(deg_to_rad(28.0), deg_to_rad(-6.0), su)
 			var giro_pe := Basis(Vector3.UP, quadril_giro * 0.5)
-			var mov := Vector3(base.x * largura, base.y + y, base.z + z + 0.06 * corrida)
+			var mov := Vector3(base.x * largura + z * _rumo.x * 0.7, base.y + y, base.z + z * _rumo.y + 0.06 * corrida)
 			alvo = alvo.lerp(giro_pe * mov, _passo_mov)
 			pe_incl *= _passo_mov
 		# base de golpe: no golpe parado, abre a base (pé esquerdo à frente, direito atrás)
@@ -657,6 +671,13 @@ func _pose(dt: float) -> void:
 		r_alvo = r_alvo.lerp(ombro_r + Vector3(-0.12, 0.1, -0.22), ca)
 		arma_dir = arma_dir.slerp(Vector3(-0.35, 0.45, -0.82).normalized(), ca)
 		fio = fio.lerp(Vector3(0, 0, 1), ca)
+	# mirando: a arma recua ao lado do corpo e a mão esquerda aponta para onde o disparo vai
+	if mira and peso_g < 1.0:
+		var respira := 0.012 * sin(Time.get_ticks_msec() * 0.004)
+		r_alvo = ombro_r + Vector3(-0.14, -0.16 + respira, 0.08)
+		arma_dir = Vector3(-0.12, 0.62, 0.55).normalized()
+		fio = Vector3(0, 0.6, -0.8)
+		l_alvo = ombro_l + Vector3(-0.1, -0.06 - respira, 0.46)
 	# golpe
 	if peso_g > 0.0:
 		r_alvo = r_alvo.lerp(g["mao"], peso_g)
@@ -681,7 +702,7 @@ func _pose(dt: float) -> void:
 			_braco("Left", alvo_l - mao_l0 * _palma_esq, Vector3(0.8, -0.6, -0.3).normalized(), mao_l0)
 		else:
 			_braco("Left", alvo_l, Vector3(0.7, -0.5, -0.5).normalized(), null)
-	elif duas_maos() and _rolar_p < 0.5:
+	elif duas_maos() and not mira and _rolar_p < 0.5:
 		var parada := float(MAO_ESQ[tipo]) if not (_pulso_gente and tipo == "lanca") else LANCA_MAO_ESQ_GENTE
 		var segura := r_alvo + arma_dir.normalized() * lerpf(parada, float(g["cabo"]), peso_g)
 		var cot := Vector3(0.8, -0.6, -0.3).normalized()

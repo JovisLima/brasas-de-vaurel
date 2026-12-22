@@ -7,7 +7,7 @@
 extends SkeletonModifier3D
 
 ## Quanto dura a passagem (s) ao entrar em cada ação; o que não está aqui usa PADRAO.
-const DURA := {"rola": 0.13, "golpe": 0.18, "conjura": 0.16, "carga": 0.16, "mov": 0.16, "sela": 0.28, "morto": 0.12,
+const DURA := {"rola": 0.13, "golpe": 0.18, "conjura": 0.16, "carga": 0.16, "mira": 0.16, "mov": 0.16, "sela": 0.28, "morto": 0.12,
 	"beber": 0.16, "obra": 0.26, "reergue": 0.34, "reergue_puxa": 0.2, "levanta": 0.2, "pesca_lanca": 0.24, "pesca_espera": 0.3,
 	"pesca_fisgou": 0.12, "pesca_puxa": 0.14, "pesca_enguia": 0.14}
 ## Ao sair destas para qualquer outra a passagem dura pelo menos isto: levantar do joelho leva tempo.
@@ -87,6 +87,8 @@ func acao_agora() -> String:
 		return "%s:%d" % ["combo" if corpo.golpe_na_camada else ("conjura" if corpo.CONJURAR.has(corpo.golpe) else "golpe"), corpo.golpe_n]
 	if corpo.carga > 0.0:
 		return "carga"
+	if corpo.mira:
+		return "mira"
 	if corpo.acao != "":
 		return "%s:%d" % [corpo.acao, corpo.acao_n]
 	return ""
