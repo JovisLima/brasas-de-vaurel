@@ -741,6 +741,16 @@ static func trilha_viva(t: Dictionary, andado: float) -> float:
 	return lerpf(1.0, 0.35 if t.get("ramal", false) else 0.6, smoothstep(corte, corte + 0.25, g))
 
 
+## Pontas da trilha: 0 no fim (já virou chão), 1 daí a PONTA metros. O começo na vila é calçado e não some.
+const PONTA := 16.0
+
+
+static func trilha_ponta(t: Dictionary, andado: float) -> float:
+	var ate_fim := float(t["comp"]) - andado
+	var d := ate_fim if t["vila"] else minf(andado, ate_fim)
+	return clampf(d / minf(PONTA, float(t["comp"]) * 0.3), 0.0, 1.0)
+
+
 ## Ponto da trilha mais perto de `q`: Vector3(u = fração andada, s = distância, metros andados).
 ## s = INF se a trilha não passa perto (fora da grade).
 func proj_trilha(t: Dictionary, q: Vector2) -> Vector3:

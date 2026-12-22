@@ -9,6 +9,7 @@
 //   rugosidade / especular ...... acabamento (alto/baixo = fosco, sem brilho de plástico)
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_back;
+#include "res://scripts/clima.gdshaderinc"
 
 uniform sampler2D textura : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float escala_pedras : hint_range(0.5, 12.0) = 4.4;
@@ -145,9 +146,20 @@ void fragment() {
 	float contato = (1.0 - smoothstep(0.0, largura_contato, borda)) * forca_contato;
 	cor *= 1.0 - contato;
 
+	// clima: neve rala na rua, poças no calçamento (clima.gdshaderinc)
+	float clima_rug = clamp(rugosidade + junta * 0.05, 0.0, 1.0);
+	float clima_esp = especular;
+	vec3 clima_brilho = vec3(0.0);
+	vec3 clima_normal;
+	float clima_molhou;
+	clima_chao(pos_mundo, 1.0, 0.7 * smoothstep(0.0, 1.2, borda), (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, TIME, cor, clima_rug, clima_esp, clima_brilho, clima_normal, clima_molhou);
+	EMISSION = clima_brilho;
+	if (clima_molhou > 0.01) {
+		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(clima_normal, 0.0)).xyz, clima_molhou));
+	}
 	ALBEDO = cor;
-	ROUGHNESS = clamp(rugosidade + junta * 0.05, 0.0, 1.0);
-	SPECULAR = especular;
+	ROUGHNESS = clima_rug;
+	SPECULAR = clima_esp;
 	AO = 1.0 - junta * 0.35 - contato * 0.5;
 	AO_LIGHT_AFFECT = 0.4;
 }

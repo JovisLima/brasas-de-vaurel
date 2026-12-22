@@ -78,10 +78,10 @@ script = ExtResource("2_bioma")
 bioma = "cinzas"
 rugosidade = 0.95
 especular = 0.08
-cobertura_cor = Color(0.3, 0.28, 0.28, 1)
+cobertura_cor = Color(0.47, 0.43, 0.42, 1)
 cobertura_forca = 0.5
 variacao_forca = 0.2
-claridade = 0.9
+claridade = 1.3
 
 [sub_resource type="Resource" id="bioma_gelo"]
 script = ExtResource("2_bioma")

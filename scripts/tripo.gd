@@ -145,7 +145,9 @@ static func tom(n: Node3D, saturacao: float, cor: Color) -> void:
 	var m := mi.material_override as StandardMaterial3D if mi != null else null
 	if m == null:
 		return
-	m.albedo_texture = Modelos.textura_desbotada(m.albedo_texture, saturacao)
+	# saturação cheia: usa a textura original (a cópia desbotada ocupa ~22 MB numa de 2048)
+	if saturacao < 0.99:
+		m.albedo_texture = Modelos.textura_desbotada(m.albedo_texture, saturacao)
 	m.albedo_color = cor
 
 

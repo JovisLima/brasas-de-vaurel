@@ -136,6 +136,10 @@ func _run() -> void:
 		print("%s em %s" % [m, c])
 		if c == Vector3.INF:
 			continue
+		# CLIMA=nevasca (ou outro tempo): o chão já mudado pelo tempo do dia
+		if OS.get_environment("CLIMA") != "":
+			main.tempo.definir(OS.get_environment("CLIMA"))
+			main.clima.pular()
 		segue = true
 		await _correr(c, 1.5)
 		_limpar()

@@ -22,7 +22,7 @@ from PIL import Image
 SAIDA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "modelos", "tripo")
 # posição da peça no kit (centro em y e z) -> nome
 PLANTAS = {(0.57, 0.38): "nat_margaridas", (0.57, 0.01): "nat_campainhas", (0.57, -0.36): "nat_botoes_ouro",
-           (0.14, 0.37): "nat_capim", (0.15, 0.0): "nat_capim_seco", (0.15, -0.36): "nat_samambaia"}
+           (0.14, 0.37): "nat_capim", (0.15, 0.0): "nat_capim_palha", (0.15, -0.36): "nat_samambaia"}
 # nome: (centro z da peça, centro y, graus para o rosto ficar em +X, altura mínima do rosto na peça)
 CABELOS = {"cabelo_05b": (-0.13, 0.6, False)}  # os compridos: tools/separar_cabelos_tripo.py
 CARECA = (-0.376, 0.59)

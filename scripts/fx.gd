@@ -11,6 +11,8 @@ const ARQUIVOS := {"acerto": 4, "agua": 1, "bruto": 3, "clique": 2, "colosso": 3
 	"pedra": 3, "portao_abre": 1, "portao_golpe": 1, "sino_gongo": 1, "sombra": 2,
 	"passo_neve": 6, "passo_areia": 5, "passo_folhas": 2, "passo_madeira": 3, "passo_cascalho": 1, "passo_lama": 1,
 	"passo_agua": 2, "impacto_carne": 5, "impacto_pesado": 4,
+	# bichos da vila e do caminho (bichos_vila.gd, enemy.gd) e o mato que mexe (natureza_viva.gd)
+	"galinha": 2, "galinha_susto": 1, "corvo": 2, "asas": 1, "gato": 1, "cao": 2, "carneiro": 1, "mato": 1,
 	# magias das armas (mg_*): Especiais, Supremas e passivas; tocadas por HabArma.visual (ver HabArma.SONS)
 	"mg_corte_brasa": 1, "mg_explosao_brasa": 1, "mg_casco": 1, "mg_muralha": 1, "mg_afundar": 1, "mg_mare_lodo": 1,
 	"mg_fio_curador": 1, "mg_tear": 1, "mg_coragem": 1, "mg_dobre": 1, "mg_chuva": 1, "mg_fonte": 1,
@@ -328,20 +330,69 @@ var _malha_fogo: QuadMesh = null
 var _mats_fogo_cor := {}
 
 
-## Chama acesa e animada (a folha pintada fx_chama_4x4) em `parent`: braseiros, tochas, fogueiras, forja.
-## `tam` = altura da chama em metros. `luz` acende uma luz que tremula junto (alcance `alcance`).
-## Todas as chamas dividem o mesmo material e a mesma malha (o quadro anda no shader).
-func fogo(parent: Node3D, offset: Vector3, tam: float = 0.8, luz: bool = false, alcance: float = 6.0, cor: Color = Color(1.0, 0.5, 0.15)) -> Node3D:
-	if parent == null or not is_instance_valid(parent):
-		return null
+## Malha e material da chama, para quem monta muitas de uma vez (fogo_no_mapa.gd): [malha, material].
+func chama() -> Array:
 	if _mat_fogo == null:
-		var t: Texture2D = load("res://assets/efeitos/fx_chama_4x4.png") if ResourceLoader.exists("res://assets/efeitos/fx_chama_4x4.png") else null
+		var fn := FastNoiseLite.new()
+		fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		fn.frequency = 0.022
+		fn.fractal_octaves = 3
+		var t := NoiseTexture2D.new()
+		t.width = 256
+		t.height = 256
+		t.seamless = true
+		t.generate_mipmaps = true
+		t.noise = fn
 		_mat_fogo = ShaderMaterial.new()
 		_mat_fogo.shader = load("res://scripts/fogo.gdshader")
-		_mat_fogo.set_shader_parameter("folha", t)
+		_mat_fogo.set_shader_parameter("ruido", t)
 		_malha_fogo = QuadMesh.new()
 		_malha_fogo.size = Vector2(1.0, 1.0)
 		_malha_fogo.center_offset = Vector3(0, 0.5, 0)
+	return [_malha_fogo, _mat_fogo]
+
+
+## Baforada macia virada para a câmera (fumaça de incêndio, vapor), com `tam` metros.
+func malha_fumaca(tam: float, cor: Color) -> QuadMesh:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.albedo_texture = load("res://assets/efeitos/fx_fumaca.png") if ResourceLoader.exists("res://assets/efeitos/fx_fumaca.png") else _textura_macia()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true  # sem isto a baforada não cresce e as que ainda não nasceram aparecem paradas
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var q := QuadMesh.new()
+	q.size = Vector2(tam, tam)
+	q.material = m
+	return q
+
+
+func curva_cresce(de: float, ate: float) -> Curve:
+	var c := Curve.new()
+	c.max_value = maxf(ate, 1.0)
+	c.add_point(Vector2(0, de))
+	c.add_point(Vector2(1, ate))
+	return c
+
+
+## Aparece depressa e some no fim.
+func rampa_some(alfa: float) -> Gradient:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 0))
+	g.add_point(0.18, Color(1, 1, 1, alfa))
+	g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
+	return g
+
+
+## Chama acesa e animada (fogo.gdshader) em `parent`: braseiros, tochas, fogueiras, forja.
+## `tam` = altura da chama em metros. `luz` acende uma luz que tremula junto (alcance `alcance`).
+## Todas as chamas dividem o mesmo material e a mesma malha (o movimento é do shader).
+func fogo(parent: Node3D, offset: Vector3, tam: float = 0.8, luz: bool = false, alcance: float = 6.0, cor: Color = Color(1.0, 0.5, 0.15)) -> Node3D:
+	if parent == null or not is_instance_valid(parent):
+		return null
+	chama()
 	var mat := _mat_fogo
 	if cor.b > cor.r:
 		var chave := cor.to_html(false)
@@ -359,7 +410,7 @@ func fogo(parent: Node3D, offset: Vector3, tam: float = 0.8, luz: bool = false, 
 	mi.mesh = _malha_fogo
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# a folha tem uma sombrinha embaixo da chama: afunda um tiquinho no braseiro
+	# afunda um tiquinho no braseiro
 	mi.position = Vector3(0, -tam * 0.12, 0)
 	mi.scale = Vector3(tam * 0.85, tam, 1.0)
 	mi.extra_cull_margin = tam
