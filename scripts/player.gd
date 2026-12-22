@@ -884,7 +884,8 @@ func _pedir_montaria(acao: String) -> void:
 ## Sobe ou desce da montaria: o personagem fica sentado nas costas do Brasalisco.
 func set_montado(sim: bool) -> void:
 	montado = sim
-	visual.position.y = altura_montado() if sim else 0.0
+	visual.rotation.x = 0.0  # a montaria podia estar empinando
+	visual.position = Vector3(0, altura_montado() if sim else 0.0, 0)
 
 
 ## Quanto o visual sobe montado: o corpo novo senta (o quadril desce, ver corpo.gd) com o quadril

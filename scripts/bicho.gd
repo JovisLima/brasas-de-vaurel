@@ -63,6 +63,11 @@ var casa := Vector3.ZERO
 ## 0 = selvagem; senão, o id do jogador dono (1 = anfitrião ou solo).
 var dono := 0
 var montado := false
+## Para notar que alguém acabou de montar (vale também no convidado) e quanto o cavaleiro anda de verdade.
+var _estava_montado := false
+var _vel_cavaleiro := 0.0
+var _chao_cavaleiro := Vector3.INF
+var _inclinou := false
 var hit_radius := 0.9
 var visual: Node3D
 var modelo: Node3D
@@ -129,20 +134,43 @@ func _process(delta: float) -> void:
 		if p.dead:
 			main.montarias.desmontar(p)
 		else:
-			global_position = p.global_position
-			visual.rotation.y = p.visual.rotation.y
-			_andando = p.velocity.length() > 0.5 or p.remoto
-			# parado com o cavaleiro em cima, respira; andando, trota (com esqueleto, a passada
-			# acompanha a velocidade do cavaleiro)
-			Modelos.tocar_monstro(modelo, "andar" if _andando else "parado")
-			if modelo != null and modelo.has_method("ritmo"):
-				modelo.ritmo(Vector2(p.velocity.x, p.velocity.z).length() / 4.0)
+			_levar(p, delta)
 		return
+	_estava_montado = false
 	_seguir(p, delta)
 	if especie == "cogumelo" and not p.dead and Util.flat_dist(global_position, p.global_position) < 6.0:
 		p.health = minf(p.max_health, p.health + CURA_COGUMELO * delta)
 	if especie == "eremita" or especie == "fiapo":
 		_poder(p, delta)
+
+
+## Com o cavaleiro em cima: fica sob ele, respira parado e trota ou corre na velocidade em que ele anda.
+## O Corcel-Raiz empina quando montam nele, e o cavaleiro inclina junto.
+func _levar(p, delta: float) -> void:
+	global_position = p.global_position
+	visual.rotation.y = p.visual.rotation.y
+	if _chao_cavaleiro != Vector3.INF and delta > 0.0:
+		var v := Util.flat_dist(global_position, _chao_cavaleiro) / delta
+		if v < 40.0:
+			_vel_cavaleiro = lerpf(_vel_cavaleiro, v, clampf(delta * 10.0, 0.0, 1.0))
+	_chao_cavaleiro = global_position
+	_andando = _vel_cavaleiro > 0.5
+	Modelos.tocar_monstro(modelo, "andar" if _andando else "parado")
+	if modelo == null:
+		return
+	if modelo.has_method("ritmo"):
+		modelo.ritmo(_vel_cavaleiro / 4.0)
+	if not modelo is InimigoTripo:
+		return
+	if not _estava_montado:
+		_estava_montado = true
+		if not _andando:
+			modelo.especial("empinar")
+	var e: Array = modelo.empinado(Vector3(0, float(ESPECIES[especie].get("sela", 1.0)), 0))
+	if e[1] != 0.0 or _inclinou:
+		_inclinou = e[1] != 0.0
+		p.visual.rotation.x = e[1]
+		p.visual.position = Vector3(0, p.altura_montado(), 0) + Basis(Vector3.UP, p.visual.rotation.y) * (e[0] as Vector3)
 
 
 ## O jeito de ajudar da Casquinha e do Fiapo (só no anfitrião ou solo).
@@ -221,9 +249,9 @@ func _processo_convidado(delta: float) -> void:
 	if montado:
 		var p = main.jogador_por_peer(dono)
 		if p != null and is_instance_valid(p):
-			global_position = p.global_position
-			visual.rotation.y = p.visual.rotation.y
+			_levar(p, delta)
 			return
+	_estava_montado = false
 	var alvo: Vector3 = get_meta("alvo", global_position)
 	var k := clampf(delta * 12.0, 0.0, 1.0)
 	_andando = global_position.distance_to(alvo) > 0.05

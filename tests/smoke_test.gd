@@ -3051,6 +3051,10 @@ func _montarias_dos_kits(p, bichos: Array) -> void:
 		main.montarias.alternar(p)
 		check(p.montado and is_equal_approx(main.montarias.dado_da_montaria(1, "vel", 0.0), info["vel"]) \
 			and is_equal_approx(p.visual.position.y, p.altura_montado()), "F monta em %s" % info["nome"])
+		if esp == "corcel":
+			p.velocity = Vector3.ZERO
+			await wait(0.6)
+			check(p.montado and p.visual.rotation.x > 0.15, "Corcel-Raiz empina e o cavaleiro inclina junto (%.2f)" % p.visual.rotation.x)
 		if esp == "tartaruga":
 			p.health = p.max_health
 			p.take_damage(10.0)
@@ -3062,7 +3066,7 @@ func _montarias_dos_kits(p, bichos: Array) -> void:
 			p.set_montado(true)
 			check(com > 0.0 and is_equal_approx(com, sem * info["casco"]), "casco do Cascudo segura dano (%.1f contra %.1f)" % [com, sem])
 		main.montarias.alternar(p)
-		check(not p.montado, "F desmonta de %s" % info["nome"])
+		check(not p.montado and is_zero_approx(p.visual.rotation.x), "F desmonta de %s" % info["nome"])
 		main.montarias.soltar(b, false)
 	var fia = bichos.filter(func(x): return x.especie == "fiapo")[0]
 	fia.dono = 1
@@ -3107,5 +3111,20 @@ func _bandos() -> void:
 		var anims: PackedStringArray = m._ap.get_animation_list() if m._ap != null else PackedStringArray()
 		check(["parado", "andar", "atacar", "dano", "morrer"].all(func(x): return x in anims) \
 			and (("correr" in anims) == (m._d["marcha"].y > 0.0)), "%s com as animações do esqueleto" % esp)
+		m.free()
+	# os antigos com a animação fluida: passada medida, golpes especiais no lugar e gestos de quem está em paz
+	var antigos := {"lobo": ["correr", "farejar", "uivar"], "javali": ["correr", "fucar"], "potro": ["correr", "pastar"],
+		"bruto": ["correr"], "escorpiao_sal": ["correr"], "asa": ["correr"], "eco": ["arremessar", "rugido"], "sentinela": ["badalar"],
+		"arauto": ["badalar"], "mae_lodo": ["dividir"], "tecelao": ["invocar"], "carapacu": []}
+	for esp in antigos:
+		var m = preload("res://scripts/inimigo_tripo.gd").criar(main, esp, 1.0, 0.3)
+		check((["parado", "andar", "atacar", "dano", "morrer"] + antigos[esp]).all(func(x): return m._ap.has_animation(x)) \
+			and (m._d.has("marcha") or esp == "asa"), "%s com a animação nova" % esp)
+		if esp == "lobo":
+			m._gesto_t = 0.0
+			m._descansar(0.1)
+			var gesto: String = m._acao_rig
+			m.acao("andar")
+			check(gesto in ["farejar", "uivar"] and m._acao_rig == "", "lobo em paz fareja ou uiva e larga o gesto para andar")
 		m.free()
 	check(n >= 60 and tipos.size() >= 12 and ruins == 0, "bandos soltos pelo mapa (%d monstros de %d tipos, %d fora do lugar)" % [n, tipos.size(), ruins])
