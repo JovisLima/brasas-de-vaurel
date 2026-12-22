@@ -27,6 +27,8 @@ var _rb := {}  # giro de descanso
 var _a := Transform3D.IDENTITY
 var _esc := 1.0
 var _ok := false
+## Altura do ombro contra a de um adulto (até 1): em criança e gente curvada, a mão desce para não tapar o rosto.
+var _ombro := 1.0
 var _lado := 1.0  # +1 se a direita do corpo é +X
 var _ferramentas := {}
 
@@ -67,6 +69,7 @@ func _preparar(sk: Skeleton3D) -> bool:
 		_rp[o] = g.origin
 		_rb[o] = g.basis.orthonormalized()
 	_lado = signf((_rp["RightArm"] as Vector3).x)
+	_ombro = clampf((_rp["RightArm"] as Vector3).y / (altura * 0.8), 0.6, 1.0)
 	return true
 
 
@@ -122,7 +125,7 @@ func _pose() -> Dictionary:
 	match _feita:
 		"varrer":
 			var c := sin(t * 2.7)
-			var cima := _v(0.05 - 0.09 * c, 0.8, 0.17)
+			var cima := _v(0.05 - 0.09 * c, 0.8 * _ombro, 0.17 + 0.25 * (1.0 - _ombro))
 			var baixo := _v(0.3 * c, 0.015, 0.4)
 			return {"d": cima.lerp(baixo, 0.12), "e": cima.lerp(baixo, 0.42), "giro": -0.28 * c, "incl": 0.2, "cabeca": 0.3, "quadril": _v(0.02 * c, -0.015, 0.0), "linha": [cima, baixo]}
 		"martelar", "consertar":
@@ -147,8 +150,9 @@ func _pose() -> Dictionary:
 		"milho":
 			var u := fmod(t / 1.7, 1.0)
 			var k := smoothstep(0.0, 0.3, u) - smoothstep(0.55, 0.95, u)
-			var tigela := _v(-0.08, 0.57, 0.2)
-			return {"d": (tigela + _v(0.04, 0.05, 0.0)).lerp(_v(0.24, 0.6, 0.34), k), "e": tigela, "giro": 0.25 * k - 0.1, "incl": 0.14, "cabeca": 0.32, "quadril": Vector3.ZERO, "linha": [tigela + Vector3(0, 0.05, 0), tigela]}
+			var alto := 0.4 + 0.6 * _ombro
+			var tigela := _v(-0.08, 0.57 * alto, 0.2)
+			return {"d": (tigela + _v(0.04, 0.05, 0.0)).lerp(_v(0.24, 0.6 * alto, 0.34), k), "e": tigela, "giro": 0.25 * k - 0.1, "incl": 0.14, "cabeca": 0.32, "quadril": Vector3.ZERO, "linha": [tigela + Vector3(0, 0.05, 0), tigela]}
 		"sentar":
 			var aquece := smoothstep(0.1, 0.5, sin(t * 0.32))
 			var b := sin(t * 1.1) * 0.006
@@ -165,7 +169,7 @@ func _pose() -> Dictionary:
 				"pes": [_v(0.06, 0.1 * ergue, 0.05 * ergue), _v(-0.06, 0.1 * ergue2, 0.05 * ergue2)]}
 		"palmas":
 			var k := absf(sin(t * 6.0))
-			return {"d": _v(0.015 + 0.1 * k, 0.74, 0.24), "e": _v(-0.015 - 0.1 * k, 0.74, 0.24), "giro": 0.1 * sin(t * 1.5), "incl": 0.02, "cabeca": -0.06, "quadril": _v(0.02 * sin(t * 3.0), -0.008 * k, 0.0)}
+			return {"d": _v(0.015 + 0.1 * k, 0.74 * _ombro, 0.24), "e": _v(-0.015 - 0.1 * k, 0.74 * _ombro, 0.24), "giro": 0.1 * sin(t * 1.5), "incl": 0.02, "cabeca": -0.06, "quadril": _v(0.02 * sin(t * 3.0), -0.008 * k, 0.0)}
 		"olhar":
 			return {"d": _v(0.06, 0.95, 0.09), "e": _v(-0.17, 0.55, 0.03), "giro": 0.35 * sin(t * 0.5), "incl": 0.03, "cabeca": -0.05, "quadril": Vector3.ZERO}
 		"carregar":

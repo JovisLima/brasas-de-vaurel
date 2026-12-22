@@ -190,7 +190,7 @@ func _rodar() -> void:
 			await _filmar(4.0, func(_t):
 				for no in poses:
 					no.get_meta("pose").passar(1.0 / 30.0)
-				_camera(Vector3(0.4, 0.95, 0), Vector3(0.05 * lado, 0.2, 1), 14.0))
+				_camera(Vector3(0.1, 0.95, 0), Vector3(0.05 * lado, 0.2, 1), 14.0))
 		"golpe":
 			for n in npcs:
 				n.rotation.y = PI * 0.75
