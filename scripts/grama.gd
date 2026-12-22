@@ -7,7 +7,7 @@ extends MultiMeshInstance3D
 const BIOMAS_VERDES := ["campina", "bosque", "vila"]
 ## Lado do quadrado coberto (metros) e espaço entre os tufos.
 const LADO := 64.0
-const PASSO := 0.7
+const PASSO := 0.62
 ## Quanto o jogador anda antes de refazer.
 const REFAZER := 10.0
 
@@ -32,27 +32,28 @@ func _ready() -> void:
 	visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 
-## Um tufo: 7 lâminas em leque, cada uma com 3 segmentos (a ponta afina). UV.y = altura (0 pé, 1 ponta).
+## Um tufo: 12 lâminas finas e baixas, espalhadas o bastante para emendar nos tufos vizinhos (de cima, os
+## tufos estreitos de lâmina larga pareciam pontinhos soltos), cada uma com 2 segmentos (a ponta afina). UV.y = altura (0 pé, 1 ponta).
 func _tufo() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 91
-	for i in 7:
-		var a := TAU * float(i) / 7.0 + rng.randf_range(-0.3, 0.3)
+	for i in 12:
+		var a := TAU * float(i) / 12.0 + rng.randf_range(-0.3, 0.3)
 		var dir := Vector3(cos(a), 0, sin(a))
 		var lado := Vector3(-dir.z, 0, dir.x)
-		var alto := rng.randf_range(0.32, 0.55)
-		var larg := rng.randf_range(0.035, 0.05)
-		var curva := rng.randf_range(0.08, 0.2)
-		var base := dir * rng.randf_range(0.0, 0.12)
+		var alto := rng.randf_range(0.2, 0.42)
+		var larg := rng.randf_range(0.016, 0.026)
+		var curva := rng.randf_range(0.08, 0.22)
+		var base := dir.rotated(Vector3.UP, rng.randf_range(-1.0, 1.0)) * rng.randf_range(0.04, 0.36)
 		var pts: Array = []
-		for k in 4:
-			var t := float(k) / 3.0
-			var c := base + dir * curva * t * t + Vector3(0, alto * t, 0)
-			var w := larg * (1.0 - t * 0.85)
-			pts.append([c - lado * w, c + lado * w, t])
 		for k in 3:
+			var t := float(k) / 2.0
+			var c := base + dir * curva * t * t + Vector3(0, alto * t, 0)
+			var w := larg * (1.0 - t * 0.9)
+			pts.append([c - lado * w, c + lado * w, t])
+		for k in 2:
 			var a0: Array = pts[k]
 			var a1: Array = pts[k + 1]
 			for tri in [[a0[0], a1[0], a1[1]], [a0[0], a1[1], a0[1]]]:

@@ -346,7 +346,7 @@ static func visual(main, a: Array, difundir: bool = false) -> void:
 		"chuva":
 			VfxLendarias.chuva(main, pos, raio, cor, dur)
 		"cura":
-			Efeitos.chao(main, pos, "circulo_cura", raio, 1.2, Color(claro, 0.45), true, 0.3, 0.1)
+			Efeitos.chao(main, pos, "cura_borda", raio, 1.2, Color(claro, 0.45), true, 0.3, 0.1)
 			Efeitos.chao(main, pos, "ondinhas", raio * 0.7, 1.0, Color(claro, 0.4), true, 0.2)
 			for q in main.get_tree().get_nodes_in_group("players"):
 				if not q.dead and Util.flat_dist(q.global_position, pos) < raio:

@@ -180,16 +180,16 @@ const BIOMAS := {
 	"vila": {"chao": Color(0.33, 0.46, 0.26)},
 	"bosque": {"chao": Color(0.2, 0.37, 0.17), "densidade": 0.026,
 		"grandes": ["tripo/nat_arvore7b", "tripo/nat_arvore_mata_figueira", "tripo/nat_arvore4b", "tripo/nat_arvore7", "tripo/nat_arvore_mata_inclinada", "tripo/nat_rocha_kit_musgosa", "tripo/nat_arvore_betula", "tripo/nat_arvore7c", "tripo/nat_arvore_abeto", "tripo/nat_rocha_kit_bosque", "tripo/nat_arvore7c", "tripo/nat_arvore_mata_tronco", "tripo/nat_arvore4b"],
-		"miudos": ["tripo/nat_grama", "tripo/nat_grama", "tripo/lg_arbusto", "tripo/nat_flores", "tripo/nat_arbusto_samambaia", "tripo/nat_cogumelos", "tripo/nat_grama", "tripo/nat_arbusto_flores", "tripo/nat_arbusto_samambaia_larga", "tripo/nat_tronco_musgo", "tripo/nat_flores", "tripo/nat_tronco_cogumelos", "tripo/nat_toco_musgo"]},
+		"miudos": ["tripo/nat_capim", "tripo/nat_capim", "tripo/lg_arbusto", "tripo/nat_campainhas", "tripo/nat_arbusto_samambaia", "tripo/nat_cogumelos", "tripo/nat_capim", "tripo/nat_arbusto_flores", "tripo/nat_arbusto_samambaia_larga", "tripo/nat_tronco_musgo", "tripo/nat_campainhas", "tripo/nat_tronco_cogumelos", "tripo/nat_toco_musgo"]},
 	"pedreira": {"chao": Color(0.5, 0.47, 0.42), "densidade": 0.006,
 		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_veio_ferro", "tripo/nat_arvore4b", "tripo/nat_rocha_kit_dente", "tripo/rec_veio_ferro", "tripo/nat_arvore_retorcida", "tripo/nat_rocha_kit_rachada", "tripo/nat_rocha_kit_monte", "tripo/nat_arvore_abeto", "tripo/nat_rocha_kit_agulhas", "tripo/nat_arvore4b"],
-		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_grama", "tripo/pr_drop_minerio", "tripo/nat_rocha_kit_pilha", "tripo/nat_pedrinha", "tripo/nat_grama"]},
+		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_capim_palha", "tripo/pr_drop_minerio", "tripo/nat_rocha_kit_pilha", "tripo/nat_pedrinha", "tripo/nat_capim_palha"]},
 	"salinas": {"chao": Color(0.83, 0.81, 0.76), "densidade": 0.003,
 		"grandes": ["tripo/rec_sal_rosa", "tripo/rec_sal", "tripo/pai_rocha_salinas", "tripo/nat_arvore3", "tripo/nat_rocha_areia", "tripo/nat_kr_areia", "tripo/nat_arvore_oliveira", "tripo/nat_arvore_palmeira"],
 		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_laje_sal", "tripo/nat_laje_sal", "tripo/nat_arbusto_sal", "tripo/nat_seixos_claros", "tripo/nat_tronco_seco", "tripo/nat_laje_sal", "tripo/nat_capim_seco"]},
 	"campina": {"chao": Color(0.42, 0.52, 0.29), "densidade": 0.004,
 		"grandes": ["tripo/nat_arvore7c", "tripo/nat_arvore7b", "tripo/nat_arvore_betula", "tripo/rec_rocha_a", "tripo/nat_coluna", "tripo/nat_arvore_flor_rosa", "tripo/nat_arvore7c", "tripo/nat_rocha_kit_redonda", "tripo/nat_arvore_flor_rosa", "tripo/nat_arvore_folha_outono", "tripo/nat_arvore4b"],
-		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_grama", "tripo/nat_pedrinha", "tripo/lg_arbusto", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_arbusto_flores"]},
+		"miudos": ["tripo/nat_margaridas", "tripo/nat_capim", "tripo/nat_capim", "tripo/nat_botoes_ouro", "tripo/nat_capim_palha", "tripo/nat_pedrinha", "tripo/lg_arbusto", "tripo/nat_capim", "tripo/nat_margaridas", "tripo/nat_arbusto_flores"]},
 	"canion": {"chao": Color(0.58, 0.45, 0.35), "densidade": 0.008, "tinta": Color(0.74, 0.58, 0.46, 0.3),
 		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_arvore_seca_espinho", "tripo/nat_arvore_seca_josue", "tripo/nat_rocha_areia", "tripo/nat_arvore5", "tripo/nat_arvore_seca_espinho", "tripo/nat_rocha_kit_cogumelo", "tripo/nat_arvore_seca_baoba", "tripo/nat_rocha_kit_canion_a", "tripo/nat_arvore_seca_torta", "tripo/nat_rocha_kit_blocos_areia", "tripo/nat_rocha_kit_torre", "tripo/nat_arvore_seca_prata", "tripo/nat_rocha_kit_canion_b"],
 		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_agave", "tripo/nat_cristais_pequenos", "tripo/nat_capim_seco", "tripo/nat_agave", "tripo/nat_arbusto_canion", "tripo/nat_capim_seco", "tripo/nat_tronco_seco"]},
@@ -201,7 +201,7 @@ const BIOMAS := {
 		"miudos": ["tripo/nat_pinheirinho4", "tripo/nat_pinheirinho4", "tripo/nat_pedrinha", "tripo/nat_arbusto_neve", "tripo/nat_galhos_neve_a", "tripo/nat_arbusto_bagas", "tripo/nat_capim_seco", "tripo/nat_pinheirinho4", "tripo/nat_tronco_neve", "tripo/nat_galhos_pinha_neve"]},
 	"charco": {"chao": Color(0.27, 0.33, 0.22), "densidade": 0.016, "tinta": Color(0.42, 0.5, 0.36, 0.35),
 		"grandes": ["tripo/nat_arvore_brejo_chorao", "tripo/nat_arvore_brejo_mangue", "tripo/nat_arvore_brejo_figueira", "tripo/rec_rocha_musgo", "tripo/nat_arvore_brejo_alta", "tripo/nat_toco_oco", "tripo/nat_arvore_brejo_barbas", "tripo/nat_arvore_brejo_cipreste", "tripo/nat_arvore_brejo_chorao", "tripo/nat_arvore_brejo_tronco", "tripo/nat_rocha_kit_musgosa"],
-		"miudos": ["tripo/nat_cogumelos", "tripo/nat_grama", "tripo/nat_arbusto_samambaia", "tripo/nat_grama", "tripo/lg_arbusto", "tripo/nat_arbusto_samambaia_larga", "tripo/nat_grama", "tripo/nat_tronco_cogumelos", "tripo/nat_tronco_musgo", "tripo/nat_toco_musgo"]},
+		"miudos": ["tripo/nat_cogumelos", "tripo/nat_samambaia", "tripo/nat_arbusto_samambaia", "tripo/nat_capim", "tripo/lg_arbusto", "tripo/nat_arbusto_samambaia_larga", "tripo/nat_samambaia", "tripo/nat_tronco_cogumelos", "tripo/nat_tronco_musgo", "tripo/nat_toco_musgo"]},
 }
 
 ## Composição das ondas: [tipo, noite em que começa a aparecer, peso].
@@ -1920,7 +1920,7 @@ func _decorate() -> void:
 	# composição (assets/arte/arte_fosca.tres, grupo Composição): rotas e centros limpos, miudezas em moitas
 	var arte = ArteFosca.atual()
 	# capim e flores dentro da vila: em moitas junto do muro e das casas, praça e ruas livres
-	var miudos_vila := ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_flores", "tripo/lg_arbusto"]
+	var miudos_vila := ["tripo/nat_capim", "tripo/nat_capim", "tripo/nat_margaridas", "tripo/nat_campainhas", "tripo/lg_arbusto"]
 	var por_modelo := {}
 	for k in (560 if Visual.ligado else 300):
 		var a := rng.randf() * TAU
@@ -2110,6 +2110,9 @@ const ROCHA_RAIO := {"tripo/pai_penhasco_gelo": 0.38, "tripo/pai_agulha_canion":
 const TRIPO_ESC := {
 	"tripo/rec_arvore_a": [3.2, 7.8, 0.0], "tripo/rec_arvore_b": [3.0, 7.4, 0.0],
 	"tripo/rec_rocha_a": [1.3, 4.4, 0.42], "tripo/rec_rocha_b": [1.4, 4.6, 0.4], "tripo/rec_sal": [1.4, 3.2, 0.3],
+	# kit de flores e capim (22/12, tools/separar_kit_tripo.py)
+	"tripo/nat_margaridas": [0.55, 0.8, 0.0], "tripo/nat_campainhas": [0.6, 0.95, 0.0], "tripo/nat_botoes_ouro": [0.5, 0.75, 0.0],
+	"tripo/nat_capim": [0.55, 0.95, 0.0], "tripo/nat_capim_palha": [0.6, 1.0, 0.0], "tripo/nat_samambaia": [0.6, 1.0, 0.0],
 	"tripo/nat_grama": [0.5, 0.85, 0.0], "tripo/nat_flores": [0.5, 0.8, 0.0], "tripo/nat_arbusto": [0.6, 1.7, 0.0], "tripo/lg_arbusto": [1.0, 2.4, 0.0],
 	"tripo/nat_pedrinha": [0.5, 0.9, 0.0],
 	"tripo/nat_pinheiro_neve": [3.8, 8.8, 0.0], "tripo/nat_pinheirinho_neve": [0.9, 2.2, 0.0], "tripo/nat_pinheirinho4": [1.4, 2.8, 0.0], "tripo/nat_pedra_neve": [1.3, 3.6, 0.4],
@@ -2160,6 +2163,7 @@ const TRIPO_ESC := {
 ## Triângulos por cópia nos enfeites espalhados (os modelos do Tripo vêm com ~12 mil).
 const TRIPO_TRIS := {
 	"tripo/rec_arvore_a": 900, "tripo/rec_arvore_b": 900, "tripo/rec_rocha_a": 600, "tripo/rec_rocha_b": 600,
+	"tripo/nat_margaridas": 700, "tripo/nat_campainhas": 900, "tripo/nat_botoes_ouro": 800, "tripo/nat_capim": 600, "tripo/nat_capim_palha": 600, "tripo/nat_samambaia": 600,
 	"tripo/rec_sal": 600, "tripo/nat_grama": 250, "tripo/nat_flores": 300, "tripo/nat_arbusto": 400, "tripo/lg_arbusto": 400, "tripo/nat_pedrinha": 250,
 	"tripo/nat_pinheiro_neve": 900, "tripo/nat_pinheirinho_neve": 300, "tripo/nat_pinheirinho4": 300, "tripo/nat_pedra_neve": 600, "tripo/nat_coluna": 600,
 	"tripo/nat_arvore_outono": 900, "tripo/nat_arvore_queimada": 700, "tripo/nat_cogumelos": 250, "tripo/nat_tronco": 300,
@@ -2294,6 +2298,9 @@ func _miudos_no_pe(por_modelo: Dictionary, b: Dictionary, tinta: Color, centro: 
 		_juntar(por_modelo, [lista[rng.randi() % lista.size()], tinta], p, rng.randf_range(1.8, 3.0))
 
 
+const EM_TOUCEIRA := ["tripo/nat_margaridas", "tripo/nat_campainhas", "tripo/nat_botoes_ouro", "tripo/nat_capim", "tripo/nat_capim_palha", "tripo/nat_samambaia"]
+
+
 func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, colhivel := false) -> void:
 	if TRIPO_ESC.has(chave[0]):
 		# modelos do Tripo têm ~1 m no arquivo: a escala vem da tabela, e cada pedaço de 60 m do mapa
@@ -2317,6 +2324,17 @@ func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, col
 		_marcar(pos)  # alto demais para ficar em cima de um acampamento (encontros.gd)
 	var raio := float(TRIPO_ESC[chave[0]][2]) * esc if TRIPO_ESC.has(chave[0]) and TRIPO_ESC[chave[0]].size() > 2 else 0.5
 	_ids_cen[chave].append(coleta.registrar(chave[0], pos, maxf(raio, 0.5) + 0.2) if colhivel else -1)
+	if chave[0] in EM_TOUCEIRA and not colhivel:
+		# flor e capim nascem em touceira: mais 2 a 4 pés menores em volta (sorteio próprio pela posição: o
+		# resto do mundo continua igual)
+		var r2 := RandomNumberGenerator.new()
+		r2.seed = hash(Vector2i(roundi(pos.x * 10.0), roundi(pos.z * 10.0)))
+		for i in r2.randi_range(2, 4):
+			var a := r2.randf() * TAU
+			var q := pos + Vector3(cos(a), 0, sin(a)) * r2.randf_range(0.35, 1.3)
+			var e2 := esc * r2.randf_range(0.55, 0.95)
+			por_modelo[chave].append(Transform3D(Basis(Vector3.UP, r2.randf() * TAU).scaled(Vector3(e2, e2 * r2.randf_range(0.85, 1.2), e2)), q))
+			_ids_cen[chave].append(-1)
 
 
 ## Guardas parados no acampamento e longe de todos os jogadores ficam desligados por completo (sem
@@ -4495,7 +4513,7 @@ func _to_title() -> void:
 
 
 ## Ordem dos botões em cada tela de opções (para devolver o foco ao botão que acabou de ser usado).
-const OPCOES_GERAIS := ["idioma", "volume", "musica", "graficos", "tremor", "numeros", "cenas", "placas_sempre", "texto", "tudo_liberado"]
+const OPCOES_GERAIS := ["idioma", "volume", "musica", "graficos", "tremor", "vibracao", "numeros", "cenas", "placas_sempre", "texto", "tudo_liberado"]
 const OPCOES_GRAFICOS := ["qualidade", "tela_cheia", "vsync", "fps_max", "mostrar_fps", "visual", "pos", "brilho", "brilho_noite"]
 
 
@@ -4508,6 +4526,7 @@ func _open_options(back: Callable) -> void:
 		_opt("Música: %d%%" % int(s.get("musica", 80)), true, _change_setting.bind("musica", back)),
 		_opt("Gráficos (qualidade %s, FPS, brilho)  →" % Qualidade.nome(), true, _open_graficos.bind(back)),
 		_opt("Tremor de câmera: %s" % ("sim" if s["tremor"] else "não"), true, _change_setting.bind("tremor", back)),
+		_opt("Vibração do controle: %s" % ("sim" if s.get("vibracao", true) else "não"), true, _change_setting.bind("vibracao", back)),
 		_opt("Números de dano: %s" % ("sim" if s.get("numeros", true) else "não"), true, _change_setting.bind("numeros", back)),
 		_opt("Cenas de abertura e final: %s" % ("sim" if s.get("cenas", true) else "não"), true, _change_setting.bind("cenas", back)),
 		_opt("Nomes no mundo: %s" % ("sempre" if s.get("placas_sempre", false) else "só por perto"), true, _change_setting.bind("placas_sempre", back)),
@@ -4609,7 +4628,7 @@ func _change_setting(key: String, back: Callable) -> void:
 		"fps_max":
 			var lims: Array = Game.LIMITES_FPS
 			s[key] = lims[(lims.find(int(s.get(key, 0))) + 1) % lims.size()]
-		"numeros", "cenas", "vsync":
+		"numeros", "cenas", "vsync", "vibracao":
 			s[key] = not bool(s.get(key, true))
 		"qualidade":
 			Qualidade.proxima()
@@ -4624,6 +4643,8 @@ func _change_setting(key: String, back: Callable) -> void:
 		_aplicar_pos()
 	if key == "pos" or key == "qualidade":
 		Qualidade.aplicar(self)
+	if key == "vibracao" and bool(s[key]):
+		Fx.entrada.amostra()
 	if key == "mostrar_fps":
 		Game.diagnostico.mostrar_fps(bool(s[key]))
 	Fx.play("bau")
@@ -5570,9 +5591,12 @@ func _open_espelho(aba: String = "aparencia") -> void:
 		var tabela: Dictionary = Game.CAPAS if aba == "capa" else Game.PINTURAS
 		var atual := String(Save.account.get(aba, ""))
 		options.append(_opt("Nenhuma%s" % ("  (atual)" if atual == "" else ""), atual != "", _set_visual.bind(aba, "", aba)))
+		loja.vitrine(options[-1], aba, "")
 		for id in tabela:
 			if loja.tem(id):
 				options.append(_opt("%s%s" % [tabela[id]["nome"], "  (atual)" if id == atual else ""], id != atual, _set_visual.bind(aba, id, aba), tabela[id]["cor"].lerp(Color.WHITE, 0.4)))
+				options[-1]["em_uso"] = id == atual
+				loja.vitrine(options[-1], aba, id)
 		options.append(_opt("Mais na Loja de Vaurel (menu principal)  ·  %d Lascas" % loja.lascas(), false, Callable()))
 	elif aba == "aparencia":
 		for id in Game.PELES:

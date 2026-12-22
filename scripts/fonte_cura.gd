@@ -35,9 +35,9 @@ func _ready() -> void:
 	var m := _disco.material_override as StandardMaterial3D
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if Efeitos.tex("circulo_cura") != null:
+	if Efeitos.tex("cura_borda") != null:
 		# círculo pintado no chão (acompanha o relevo), com um jorro de água no meio
-		_disco.material_override = Efeitos.material("circulo_cura", Color(COR, 0.55), true, BaseMaterial3D.BILLBOARD_DISABLED)
+		_disco.material_override = Efeitos.material("cura_borda", Color(COR, 0.55), true, BaseMaterial3D.BILLBOARD_DISABLED)
 		_alfa0 = 0.55
 		_assentar_disco.call_deferred()
 	# borda mais viva
