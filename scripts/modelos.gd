@@ -123,6 +123,10 @@ static func tocar(personagem_no: Node3D, anim: String, mistura: float = 0.15) ->
 	var ap := personagem_no.get_node_or_null("Anim") as AnimationPlayer
 	if ap == null or not ap.has_animation(anim):
 		return
+	if anim == "idle" and ap.has_meta("gesto") and ap.current_animation == String(ap.get_meta("gesto")):
+		return  # parado fazendo um gesto (vida_npc.gd): continua
+	if personagem_no.has_meta("npc_clipes"):
+		mistura = maxf(mistura, 0.12 if anim in ["attack", "death"] else 0.28)
 	if ap.current_animation == anim:
 		if ap.get_animation(anim).loop_mode == Animation.LOOP_NONE:
 			ap.seek(0.0, true)

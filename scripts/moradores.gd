@@ -27,8 +27,8 @@ const MEDO := 0.72
 const GENTE := [
 	["Tia Odete", "adventurer", 1.6, Color(0.95, 0.85, 0.8), "npc_odete", "idosa"],
 	["Bento Cardo", "criminal-masculine", 1.8, Color(0.8, 0.85, 0.7), "npc_bento", "adulto"],
-	["Lia Funda", "skater-feminine", 1.65, Color(0.85, 0.8, 0.95), "npc_lia", "sossegada"],
-	["Zeca Lenha", "skater-masculine", 1.85, Color(0.95, 0.8, 0.6), "npc_zeca", "firme"],
+	["Lia Funda", "skater-feminine", 1.8, Color(0.85, 0.8, 0.95), "npc_lia", "sossegada"],
+	["Zeca Lenha", "skater-masculine", 1.92, Color(0.95, 0.8, 0.6), "npc_zeca", "firme"],
 	["Rosa Sal", "cyborg-feminine", 1.7, Color(0.95, 0.92, 0.85), "npc_rosa", "apressada"],
 	["Joca", "adventurer", 1.25, Color(0.9, 0.95, 0.8), "npc_joca", "crianca"],
 ]
@@ -654,9 +654,11 @@ func _process(delta: float) -> void:
 			olha.y = 0.0
 			if olha.length() > 0.05:
 				no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(olha.normalized()), 6.0 * delta)
-		_agir(g, acao, delta)
+		# dança de verdade (clipe do modelo) no lugar da pose feita por conta
+		var danca: bool = acao == "dancar" and not andando and (g["modelo"] as Node).has_meta("npc_clipes")
+		_agir(g, "" if danca else acao, delta)
 		var ps := passo_de(g, correndo)
-		var anim: String = String(ps["anim"]) if andando else "idle"
+		var anim: String = String(ps["anim"]) if andando else ("dancar" if danca else "idle")
 		if anim != g["anim"]:
 			g["anim"] = anim
 			Modelos.tocar(g["modelo"], anim)
