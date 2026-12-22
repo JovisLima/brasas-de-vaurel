@@ -27,6 +27,11 @@ var semente := 0
 var foto_inicial: Dictionary = {}
 ## Aparência de cada convidado (pele e tom), guardada pelo anfitrião.
 var aparencias := {}
+## Convidados que já montaram o mundo (mandaram pronto()). Só eles recebem as fotos e os avisos: quem está
+## montando o mapa fica dezenas de segundos sem ler a rede; o que chegasse nesse tempo lotava o buffer dele
+## e a ENet, com a espera entre reenvios dobrando a cada vez, podia levar mais de 60 s para se acertar e
+## derrubava a conexão (o menu do Ivo no teste do coop).
+var prontos := {}
 var _tempo := 0.0
 var _tempo_lento := 0.0
 var _tempo_nevoa := 3.0
@@ -96,6 +101,7 @@ func sair() -> void:
 	semente = 0
 	foto_inicial = {}
 	aparencias = {}
+	prontos = {}
 
 
 # ---------------------------------------------------------------- código da sala e porta no roteador
@@ -199,8 +205,31 @@ func endereco_de(texto: String) -> String:
 	return ""
 
 
+## Convidados já dentro do mundo (ver `prontos`).
 func convidados() -> PackedInt32Array:
+	var ids := PackedInt32Array()
+	if modo == "host":
+		for id in multiplayer.get_peers():
+			if prontos.has(id):
+				ids.append(id)
+	return ids
+
+
+## Todos os convidados conectados, inclusive quem ainda está montando o mundo.
+func conectados() -> PackedInt32Array:
 	return multiplayer.get_peers() if modo == "host" else PackedInt32Array()
+
+
+## Manda a semente do mundo: o convidado recarrega e monta o mapa, e fica fora das fotos até mandar pronto().
+func mandar_semente(id: int, semente_mundo: int) -> void:
+	prontos.erase(id)
+	bem_vindo.rpc_id(id, semente_mundo)
+
+
+## Chama `metodo` (um RPC deste nó) em cada convidado já dentro do mundo, no lugar de .rpc().
+func a_todos(metodo: StringName, args: Array = []) -> void:
+	for id in convidados():
+		callv("rpc_id", [id, metodo] + args)
 
 
 func _process(delta: float) -> void:
@@ -210,16 +239,16 @@ func _process(delta: float) -> void:
 		_tempo -= delta
 		if _tempo <= 0.0:
 			_tempo = 1.0 / FOTOS_POR_SEG
-			receber_foto.rpc(main.foto_rapida())
+			a_todos(&"receber_foto", [main.foto_rapida()])
 		_tempo_lento -= delta
 		if _tempo_lento <= 0.0:
 			_tempo_lento = 1.0 / FOTOS_LENTAS_POR_SEG
-			receber_foto_lenta.rpc(main.foto_lenta())
+			a_todos(&"receber_foto_lenta", [main.foto_lenta()])
 		_tempo_nevoa -= delta
 		if _tempo_nevoa <= 0.0:
 			# o mapa explorado do grupo (o anfitrião vê todo mundo andando)
 			_tempo_nevoa = 8.0
-			receber_nevoa.rpc(main.hud.minimapa.salvar_nevoa())
+			a_todos(&"receber_nevoa", [main.hud.minimapa.salvar_nevoa()])
 	elif modo == "cliente" and main.pronto_na_rede:
 		_tempo -= delta
 		if _tempo <= 0.0:
@@ -247,6 +276,7 @@ func _tolerante(id: int) -> void:
 
 
 func _peer_saiu(id: int) -> void:
+	prontos.erase(id)
 	if modo == "host" and main != null and is_instance_valid(main):
 		main.remover_remoto(id)
 
@@ -276,13 +306,14 @@ func apresentar(pele: String, cor: String) -> void:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	aparencias[id] = {"pele": pele, "cor": cor}
-	bem_vindo.rpc_id(id, main.semente)
+	mandar_semente(id, main.semente)
 
 
 ## O convidado montou o mundo e já pode entrar nele.
 @rpc("any_peer", "reliable")
 func pronto() -> void:
 	if modo == "host":
+		prontos[multiplayer.get_remote_sender_id()] = true
 		main.criar_remoto(multiplayer.get_remote_sender_id())
 
 

@@ -13,6 +13,8 @@ const Combate = preload("res://scripts/combate.gd")
 const EnfumadoVisual = preload("res://scripts/enfumado_visual.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const MagiaProfana = preload("res://scripts/magia_profana.gd")
+const VfxColossos = preload("res://scripts/vfx_colossos.gd")
+const VfxImpacto = preload("res://scripts/vfx_impacto.gd")
 
 const GRAVITY := 22.0
 const LEASH := 16.0
@@ -690,7 +692,7 @@ func _telegraph() -> void:
 	if is_colossus:
 		tw.tween_property(visual, "position:y", 0.8, windup_time * 0.8)
 		# círculo no chão do tamanho do estrondo, fechando até a hora do impacto
-		Combate.aviso_colosso(main, global_position, reach + 2.5, windup_time)
+		Combate.aviso_colosso(main, global_position, reach + 2.5, windup_time, kind)
 	else:
 		tw.tween_property(visual, "scale", Vector3(1.15, 0.85, 1.15), windup_time)
 
@@ -700,11 +702,11 @@ func _strike() -> void:
 	var tw := visual.create_tween()
 	if is_colossus:
 		tw.tween_property(visual, "position:y", 0.0, 0.08)
-		Util.ring(main, global_position, Color(1.0, 0.5, 0.2), reach + 2.5)
 		Fx.play("estrondo")
 		Fx.shake(0.6)
-		Fx.burst(global_position + Vector3(0, 0.3, 0), Color(0.5, 0.42, 0.32), 30, 8.0, 0.25, 0.8)
 		var radius := reach + 2.5
+		# pisão em camadas na cor do colosso (vfx_colossos.gd), também nos convidados
+		_vfx_colosso("golpe", radius)
 		for group in ["players", "village"]:
 			for n in get_tree().get_nodes_in_group(group):
 				var d: float = Util.flat_dist(n.global_position, global_position) - float(n.hit_radius)
@@ -739,6 +741,16 @@ func _deixar_lento(n) -> void:
 	var s := float(KINDS[kind].get("lento", 0.0))
 	if s > 0.0 and n != null and is_instance_valid(n) and n.is_in_group("players") and "slow_left" in n:
 		n.slow_left = maxf(float(n.slow_left), s)
+
+
+## Visual de golpe do colosso (VfxColossos.rede) aqui e nos convidados, pelo canal Rede.efeito ("colosso").
+func _vfx_colosso(acao: String, raio: float, onde: Vector3 = Vector3.INF) -> void:
+	if onde == Vector3.INF:
+		onde = global_position
+	if main != null and main.get("impactos") != null:
+		main.impactos.efeito("colosso", onde, [acao, raio, kind])
+	elif main != null:
+		VfxColossos.rede(main, onde, [acao, raio, kind])
 
 
 ## Cospe uma bola de brasa em arco; fere quem estiver perto do ponto de queda.
@@ -980,6 +992,18 @@ func take_hit(amount: float, from: Node3D) -> void:
 		_die()
 
 
+## Jogador que está em "de" (quem bateu), para o impacto saber a arma. Nulo se foi torre, vigia ou magia.
+func _jogador_em(de: Vector3):
+	var melhor = null
+	var md := 1.5
+	for p in get_tree().get_nodes_in_group("players"):
+		var d: float = Util.flat_dist(p.global_position, de)
+		if d < md and "weapon_id" in p:
+			md = d
+			melhor = p
+	return melhor
+
+
 ## Reação ao golpe: tomba para trás, pausa a animação um instante, faíscas e o número do dano.
 ## Roda no anfitrião (no take_hit) e no convidado (quando a vida cai na foto).
 var _reacao_tw: Tween
@@ -988,7 +1012,14 @@ func reagir(dano: float, de: Vector3, forte: bool = false) -> void:
 		return
 	var alto := 3.0 if is_colossus else 1.0
 	Fx.numero(global_position + Vector3(0, alto, 0), dano, forte)
-	Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45), forte)
+	# só golpe corpo a corpo (habilidades em área e a magia do cetro têm o efeito delas)
+	var quem = _jogador_em(de) if Util.flat_dist(global_position, de) < 4.5 + float(hit_radius) else null
+	if quem != null and String(quem.weapon_id) != "cetro_brasa_negra":
+		# impacto pela arma de quem bateu (vfx_impacto.gd): faíscas, lascas, poeira e marca no chão
+		VfxImpacto.golpe(main if main != null else get_parent(), global_position + Vector3(0, 0.9 * alto, 0), de,
+				global_position, String(quem.weapon_id), forte, kind in Combate.PESADOS or is_colossus, 1.6 if is_colossus else 1.0)
+	else:
+		Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45), forte)
 	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
 	_clarao(forte)
 	if is_colossus:
@@ -1088,6 +1119,9 @@ func _remove() -> void:
 	if health <= 0.0 and kind != "boneco":
 		if morte_profana > 0.0 and not is_colossus:
 			MagiaProfana.desintegrar(visual, morte_profana)
+		elif is_colossus:
+			# colosso: desintegra na cor dele + explosão final (o convidado faz o mesmo em main._aplicar_inimigos)
+			VfxColossos.morte(visual, kind, main)
 		else:
 			Combate.cadaver(visual, ultimo_golpe_de, is_colossus)
 	queue_free()

@@ -16,6 +16,7 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 
 ## Animação
 - `scripts/corpo.gd`: corpo do jogador por código/IK + clipes do Meshy. `golpear(forte, especial, nome)` devolve o nome do golpe; `fracao_acerto()` = fração do golpe em que o dano sai (**ponto de sincronia do VFX de impacto**); `em_golpe()`. Golpes: combos por tipo de arma, "giro" (carregado), "pancada" (habilidades), "conjurar"/"conjurar_forte" (cetro; pose por código, `Corpo.CONJURAR`).
+- `scripts/camada_golpes.gd`: combos das armas de mão com clipes CC0 (`GOLPES` por tipo, mesma ordem de `Corpo.COMBOS`; "t" = [início, fim, acerto]). Golpe não desloca o personagem (pedido do usuário). `Corpo.golpes_novos = false` volta aos golpes por código.
 - Clipes do jogador: `.glb` do Meshy (13–14 animações) via `Tripo._clipes_proprios`; Kenney em `assets/modelos/personagens/animacoes/` (attack, death, idle, punch, run, walk).
 - **Não há** clipe de "conjurar magia". O gesto de conjurar é pose por código em `corpo.gd` (`CONJURAR` = [acúmulo, estocada, pausa, volta]; `_conjurar_estado`; mão esquerda livre via `esq_abs`), também no corpo com clipes (`_clipes` força código). Outra magia com preparo nas mãos: novo nome em `CONJURAR` ou clipe novo (3d-artist/Blender).
 - Monstros: `Modelos.tocar_monstro()` → `acao(nome)` no visual (ex.: `enfumado_visual.gd`).
@@ -25,10 +26,15 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 |---|---|
 | Preparação / telegraph | `Combate.brilho_preparo`, `Combate.aviso_colosso`, `enemy._telegraph` |
 | Execução do golpe | `corpo.golpear` / `player._anim_golpe`; rastro `rastro_arma.gd` |
-| Impacto | instante `corpo.fracao_acerto()`; `Fx.faiscas`, `Fx.pausa_acerto`, `HabArma.visual` |
+| Impacto | instante `corpo.fracao_acerto()`; `enemy.reagir` → `VfxImpacto.golpe` (corpo a corpo, por arma) ou `Fx.faiscas` (torre/vigia), `Fx.pausa_acerto`, `HabArma.visual` |
 | Habilidade | `hab_arma.usar` → `visual` (novo `tipo`) |
 | Morte do inimigo | `enemy._die` → `Combate.cadaver` (lugar da desintegração) |
-| Coop | sinal `fx_arma` (`comunicacao.gd`) |
+| Coop | sinal `fx_arma` (`comunicacao.gd`); colossos: `Rede.efeito` tipo "colosso" (`enemy._vfx_colosso`) |
+
+## Colossos — integração de VFX (`scripts/vfx_colossos.gd`)
+- Preparo: `enemy._telegraph` → `Combate.aviso_colosso(main, pos, raio, tempo, kind)` (Sentinela também na badalada). Impacto: `enemy._strike` → `_vfx_colosso("golpe", raio)`; `boss._rugido_eco` "rugido", `_toll` "badalo", badalada da Sentinela "badalada"; `_crack_shell` → `VfxColossos.concha`. Dano/tempos não mudaram.
+- Fase 2: `boss._enfurecer` e, no convidado, `boss.aplicar_rede` (fase 1→2) → `VfxColossos.fase(self)`.
+- Morte: `enemy._remove` (colosso) e `main._aplicar_inimigos` (convidado) → `VfxColossos.morte(visual, kind, main)` no lugar de `Combate.cadaver`. Drops/vitória iguais.
 
 ## Cetro de Brasa Negra (magia profana) — integração
 - Dados: `HabArma.PROFANO[0|1]` (acúmulo, alcance, vel, raio/dano, escala/raio do visual, desintegração). Lógica em `HabArma._orbe_profano` (anfitrião/solo): acúmulo → orbe anda por `process_frame` → 1º inimigo ou fim → `_area_profana`.

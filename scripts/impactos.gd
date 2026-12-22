@@ -10,6 +10,7 @@ extends Node
 const Util = preload("res://scripts/util.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const VfxColossos = preload("res://scripts/vfx_colossos.gd")
 
 const CHUVA_INTERVALO := Vector2(2.2, 3.6)
 const CHUVA_RAIO := 3.2
@@ -124,7 +125,7 @@ func _pegar_cristais(delta: float) -> void:
 func efeito(tipo: String, pos: Vector3, args: Array) -> void:
 	efeito_local(tipo, pos, args)
 	if Rede.host():
-		Rede.efeito.rpc(tipo, pos, args)
+		Rede.a_todos(&"efeito", [tipo, pos, args])
 
 
 var _nos_cristal := {}
@@ -133,7 +134,10 @@ var _nos_cristal := {}
 func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 	match tipo:
 		"marca":
-			_marca(pos, String(args[0]), float(args[1]), float(args[2]))
+			_marca(pos, String(args[0]), float(args[1]), float(args[2]), String(args[3]) if args.size() > 3 else "")
+		"colosso":
+			# golpes dos colossos (boss.gd/enemy.gd): [acao, raio, kind]
+			VfxColossos.rede(main, pos, args)
 		"impacto":
 			var estrela := String(args[0]) == "estrela"
 			var cor := Color(1.0, 0.55, 0.15) if estrela else Color(0.62, 0.55, 0.48)
@@ -164,7 +168,7 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 
 
 ## Círculo vermelho no chão que se fecha até a hora da queda, e a pedra/estrela descendo do céu.
-func _marca(pos: Vector3, tipo: String, raio: float, atraso: float) -> void:
+func _marca(pos: Vector3, tipo: String, raio: float, atraso: float, kind: String = "") -> void:
 	var raiz := Node3D.new()
 	main.add_child(raiz)
 	if not main.masmorra.dentro(pos):
@@ -177,7 +181,11 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float) -> void:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var cor_borda := Color(1.0, 0.85, 0.3) if estrela else Color(1.0, 0.35, 0.2)
-	if tipo in ["onda", "sombra"]:
+	if kind != "":
+		# golpe de colosso: borda na cor do elemento dele + chão aceso e energia puxada para o centro
+		cor_borda = VfxColossos.cor_aviso(kind)
+		VfxColossos.aviso(main, pos, raio, atraso, kind)
+	elif tipo in ["onda", "sombra"]:
 		cor_borda = Color(0.7, 0.55, 1.0)
 	var fora := MeshInstance3D.new()
 	var toro := TorusMesh.new()
@@ -202,6 +210,10 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float) -> void:
 			var ma := anel.material_override as StandardMaterial3D
 			ma.no_depth_test = true
 			ma.render_priority = 1
+	if kind != "":
+		# cor do colosso: menos emissão para a cor não estourar em branco de dia
+		for anel in [fora, dentro]:
+			(anel.material_override as StandardMaterial3D).emission_energy_multiplier = 0.35
 	var tw := dentro.create_tween()
 	tw.tween_property(dentro, "scale", Vector3(raio, 0.3, raio), atraso)
 	# o que cai (o golpe do colosso só marca o chão)

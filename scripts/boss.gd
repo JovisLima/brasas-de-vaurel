@@ -380,11 +380,13 @@ func aplicar_rede(info: Dictionary) -> void:
 	fase = f
 	if enfurecido() and not enf_antes:
 		visual.scale = Vector3.ONE * 1.1
+		# troca de fase no convidado: o mesmo rugido visual do anfitrião (_enfurecer)
+		VfxColossos.fase(self)
 	if kind == "silencio" and f > f_antes:
 		_efeito_ato()
 	shell_hp = shell_max if concha else 0.0
 	if rachou:
-		Fx.burst(global_position + Vector3(0, 4.0, 0), Color(0.5, 0.46, 0.4), 30, 6.0, 0.35, 1.0)
+		VfxColossos.concha(main, global_position, kind)
 	_visual_estado()
 
 
@@ -483,7 +485,8 @@ func _enfurecer() -> void:
 	attack_interval *= 0.8
 	Fx.play("estrondo")
 	Fx.shake(0.6)
-	Util.ring(main, global_position, Color(1.0, 0.3, 0.15), 10.0)
+	# onda de choque, coluna e explosão na cor do colosso + aura leve da fase 2 (o convidado: aplicar_rede)
+	VfxColossos.fase(self)
 	visual.scale = Vector3.ONE * 1.1
 	_visual_estado()
 	var texto := "%s se enfureceu!" % boss_name()
@@ -516,7 +519,7 @@ func _enfurecer() -> void:
 	main.hud.toast(texto)
 	main.hud.desvio = desvio
 	if Rede.host():
-		Rede.aviso.rpc(texto, false, 0.0)
+		Rede.a_todos(&"aviso", [texto, false, 0.0])
 
 
 func _warn(text: String) -> void:
@@ -529,7 +532,7 @@ func _warn(text: String) -> void:
 func _crack_shell() -> void:
 	Fx.play("estrondo")
 	Fx.shake(0.5)
-	Fx.burst(global_position + Vector3(0, 4.0, 0), Color(0.5, 0.46, 0.4), 30, 6.0, 0.35, 1.0)
+	VfxColossos.concha(main, global_position, kind)
 	if is_instance_valid(shell):
 		shell.queue_free()
 	_visual_estado()
@@ -648,7 +651,8 @@ func _sentinela_process(delta: float) -> void:
 	toll_cd -= delta
 	if toll_cd <= 0.0 and _alguem_perto(BADALADA_RAIO + 4.0):
 		toll_cd = 10.0 if fase == 1 else 6.5
-		Util.ring(main, global_position, Color(1.0, 0.8, 0.4), BADALADA_RAIO)
+		# círculo de preparo na cor da Sentinela, fechando até a badalada (também nos convidados)
+		Combate.aviso_colosso(main, global_position, BADALADA_RAIO, 1.3, kind)
 		Fx.play_em("sino", global_position, 0.0, 0.05, 0.7)
 		_especial("badalar", 1.3 / 0.72)  # os punhos batem no chão aos 72% da animação
 		_avisar_todos("A Sentinela ergue o badalo: saia do círculo!")
@@ -658,7 +662,7 @@ func _sentinela_process(delta: float) -> void:
 				return
 			Fx.play_em("estrondo", centro, 4.0)
 			Fx.shake(0.5)
-			Util.ring(main, centro, Color(1.0, 0.6, 0.25), BADALADA_RAIO)
+			_vfx_colosso("badalada", BADALADA_RAIO, centro)
 			for p in get_tree().get_nodes_in_group("players"):
 				if not p.dead and Util.flat_dist(p.global_position, centro) < BADALADA_RAIO:
 					p.take_damage(26.0 * (1.25 if fase == 2 else 1.0), self))
@@ -698,9 +702,8 @@ func _especial(nome: String, duracao: float = 0.0) -> bool:
 func _rugido_eco() -> void:
 	Fx.play_em("estrondo", global_position, 4.0)
 	Fx.shake(0.6)
-	Util.ring(main, global_position, Color(0.95, 0.6, 0.3), ECO_RAIO)
-	if main.impactos != null and Rede.host():
-		Rede.efeito.rpc("anel", global_position, [ECO_RAIO])
+	# onda de som, poeira e rachadura (vfx_colossos.gd); o convidado recebe pelo Rede.efeito ("colosso")
+	_vfx_colosso("rugido", ECO_RAIO)
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.dead and Util.flat_dist(p.global_position, global_position) < ECO_RAIO:
 			p.take_damage(ECO_DANO * (1.25 if fase == 2 else 1.0), self)
@@ -724,14 +727,14 @@ func _avisar_todos(texto: String) -> void:
 	main.hud.toast(texto)
 	main.hud.desvio = desvio
 	if Rede.host():
-		Rede.aviso.rpc(texto, false, 0.0)
+		Rede.a_todos(&"aviso", [texto, false, 0.0])
 
 
 ## Arauto: o sino desafinado inverte os controles de quem está perto.
 func _toll() -> void:
 	_especial("badalar")
 	Fx.play("sino", 4.0, 0.3)
-	Util.ring(main, global_position, Color(0.7, 0.4, 0.2), 20.0)
+	_vfx_colosso("badalo", 20.0)
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.dead and Util.flat_dist(p.global_position, global_position) < 25.0:
 			p.confused_left = 3.0
@@ -864,7 +867,7 @@ func _efeito_ato() -> void:
 func _anunciar(texto: String) -> void:
 	main.hud.show_message(texto, 6.0)
 	if Rede.host():
-		Rede.aviso.rpc(texto, true, 6.0)
+		Rede.a_todos(&"aviso", [texto, true, 6.0])
 
 
 func _soltar_sinos_mudos() -> void:
