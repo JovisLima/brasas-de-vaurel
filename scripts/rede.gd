@@ -8,6 +8,8 @@ extends Node
 
 const PORTA := 24680
 const MAX_CONVIDADOS := 5
+## Quanto a conexão aguenta (ms) enquanto o convidado monta o mapa, parado.
+const ESPERA_MAPA := 240000
 ## Fotografias do mundo por segundo (anfitrião → convidados) e da posição do convidado (convidado → anfitrião).
 const FOTOS_POR_SEG := 15.0
 const FOTOS_LENTAS_POR_SEG := 2.0
@@ -224,7 +226,7 @@ func conectados() -> PackedInt32Array:
 func mandar_semente(id: int, semente_mundo: int) -> void:
 	prontos.erase(id)
 	# montar o mapa trava o convidado; num computador lento passa de um minuto
-	_tolerante(id, 240000)
+	_tolerante(id, ESPERA_MAPA)
 	bem_vindo.rpc_id(id, semente_mundo)
 
 
@@ -277,6 +279,14 @@ func _tolerante(id: int, minimo: int = 60000) -> void:
 		pp.set_timeout(64, minimo, maxi(minimo, 120000))
 
 
+## O mapa ficou pronto: volta ao limite normal só depois de uns segundos. Os pacotes de antes da montagem
+## ainda esperam resposta, e com o limite curto a ENet os contaria como queda na mesma hora.
+func fim_da_espera(id: int) -> void:
+	await get_tree().create_timer(15.0, true, false, true).timeout
+	if modo != "solo" and multiplayer.get_peers().has(id):
+		_tolerante(id)
+
+
 func _peer_saiu(id: int) -> void:
 	prontos.erase(id)
 	if modo == "host" and main != null and is_instance_valid(main):
@@ -316,7 +326,7 @@ func apresentar(pele: String, cor: String) -> void:
 func pronto() -> void:
 	if modo == "host":
 		prontos[multiplayer.get_remote_sender_id()] = true
-		_tolerante(multiplayer.get_remote_sender_id())
+		fim_da_espera(multiplayer.get_remote_sender_id())
 		main.criar_remoto(multiplayer.get_remote_sender_id())
 
 
@@ -340,6 +350,8 @@ func acao(nome: String, args: Array) -> void:
 @rpc("authority", "reliable")
 func bem_vindo(semente_mundo: int) -> void:
 	semente = semente_mundo
+	# este lado também espera: ao voltar da montagem, não dá o anfitrião como caído
+	_tolerante(1, ESPERA_MAPA)
 	Game.skip_title = true
 	get_tree().paused = false
 	get_tree().reload_current_scene()

@@ -5873,6 +5873,7 @@ func _entrar_como_convidado() -> void:
 	hud.ganhos.zerar({})
 	pronto_na_rede = true
 	Rede.pronto.rpc_id(1)
+	Rede.fim_da_espera(1)
 	casas.enviar_minha()
 	hud.show_message("Você entrou na partida coop!\nO anfitrião cuida do mundo; você ajuda a defender o Sino-Brasa.", 5.0)
 
