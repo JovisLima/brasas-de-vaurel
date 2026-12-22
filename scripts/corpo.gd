@@ -11,9 +11,9 @@ extends SkeletonModifier3D
 
 const RastroArma = preload("res://scripts/rastro_arma.gd")
 
-## Teste da espada (tipo "lamina"): golpes capturados por cima do andar (camada_espada.gd) e pés no terreno pelo IK
+## Golpes capturados por cima do andar (camada_golpes.gd) e pés no terreno pelo IK
 ## da Godot (pes_no_chao.gd). false volta aos golpes de antes, para comparar.
-static var espada_nova := true
+static var golpes_novos := true
 
 ## Tipo de cada arma (o resto é "machado"). Os de duas mãos estão em DUAS_MAOS.
 const TIPO_ARMA := {
@@ -88,6 +88,8 @@ const CLIPE_QUEDA := ["Climb_Attempt_and_Fall", 0.9, 1.35, 0.5]
 var modelo: Node3D
 var dono: Node3D
 var punho: Node3D
+## Pegada de fábrica do punho (a camada de golpes gira o machado meia volta na mão).
+var punho_base := Basis.IDENTITY
 ## Mão com dedos (corpo do Meshy): o punho fica na palma e o pulso dobra como o de gente (_pulso_natural).
 var _pulso_gente := false
 ## Onde o cabo passa na mão esquerda fechada, nos eixos do osso da mão (m). Sem dedos: 7 cm à frente do pulso.
@@ -133,7 +135,7 @@ var clipes := false
 ## O jogador está subindo numa rocha (player._escalar): toca a escalada do arquivo.
 var escalando := false
 var _golpe_clipe := false  # o golpe atual vem do clipe
-## Camada dos golpes de espada (null: corpo sem animações próprias ou espada_nova desligada) e se o golpe atual é dela.
+## Camada dos golpes capturados (null: corpo sem animações próprias ou golpes_novos desligada) e se o golpe atual é dela.
 var camada = null
 var golpe_na_camada := false
 var _golpe_acerto := 0.36  # fração do golpe em que a arma chega
@@ -158,12 +160,14 @@ static func montar(modelo_no: Node3D, quem: Node3D, punho_no: Node3D) -> Node:
 	c.modelo = modelo_no
 	c.dono = quem
 	c.punho = punho_no
+	if punho_no != null:
+		c.punho_base = punho_no.basis
 	if not c._preparar(sk):
 		c.free()
 		return null
 	sk.add_child(c)
-	if espada_nova:
-		c.camada = load("res://scripts/camada_espada.gd").prender(c, sk)
+	if golpes_novos:
+		c.camada = load("res://scripts/camada_golpes.gd").prender(c, sk)
 		if c.camada != null:
 			load("res://scripts/pes_no_chao.gd").prender(c, sk)
 	return c
@@ -303,7 +307,7 @@ func golpear(forte: bool = false, especial: bool = false, nome: String = "") -> 
 		golpe_dur = float(c[0]) + float(c[1]) + float(c[2]) + float(c[3])
 		_golpe_acerto = tempo_pico(nome) / golpe_dur
 	elif golpe_na_camada:
-		var r: Array = camada.golpear((COMBOS[tipo] as Array).find(nome))
+		var r: Array = camada.golpear(tipo, golpe_n - 1 if tipo == "soco" else (COMBOS[tipo] as Array).find(nome))
 		golpe_dur = r[0]
 		_golpe_acerto = r[1]
 	elif clipes and nome != "giro":
@@ -613,7 +617,7 @@ func _base_da_mao(dir: Vector3, fio: Vector3) -> Basis:
 	var x := -f
 	var z := x.cross(y)
 	var desejo := Basis(x, y, z)
-	var pl := punho.transform.basis.orthonormalized() if punho != null else Basis.IDENTITY
+	var pl := punho_base.orthonormalized() if punho != null else Basis.IDENTITY
 	return desejo * pl.inverse()
 
 
@@ -662,7 +666,7 @@ func _golpe_estado() -> Dictionary:
 		prog = 1.0 + 0.08 * smoothstep(0.5, 0.75, u)
 	r["rapido"] = u > 0.24 and u < 0.56
 	if golpe_na_camada:
-		# quem faz o golpe é a camada da espada: daqui sai só o rastro
+		# quem faz o golpe é a camada: daqui sai só o rastro
 		r["peso"] = 0.0
 		r["rapido"] = absf(golpe_t - _golpe_acerto * golpe_dur) < 0.075
 		return r

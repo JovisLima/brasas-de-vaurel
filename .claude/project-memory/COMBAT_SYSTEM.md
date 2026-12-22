@@ -16,6 +16,7 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 
 ## Animação
 - `scripts/corpo.gd`: corpo do jogador por código/IK + clipes do Meshy. `golpear(forte, especial, nome)` devolve o nome do golpe; `fracao_acerto()` = fração do golpe em que o dano sai (**ponto de sincronia do VFX de impacto**); `em_golpe()`. Golpes: combos por tipo de arma, "giro" (carregado), "pancada" (habilidades), "conjurar"/"conjurar_forte" (cetro; pose por código, `Corpo.CONJURAR`).
+- `scripts/camada_golpes.gd`: combos das armas de mão com clipes CC0 (`GOLPES` por tipo, mesma ordem de `Corpo.COMBOS`; "t" = [início, fim, acerto]). Golpe não desloca o personagem (pedido do usuário). `Corpo.golpes_novos = false` volta aos golpes por código.
 - Clipes do jogador: `.glb` do Meshy (13–14 animações) via `Tripo._clipes_proprios`; Kenney em `assets/modelos/personagens/animacoes/` (attack, death, idle, punch, run, walk).
 - **Não há** clipe de "conjurar magia". O gesto de conjurar é pose por código em `corpo.gd` (`CONJURAR` = [acúmulo, estocada, pausa, volta]; `_conjurar_estado`; mão esquerda livre via `esq_abs`), também no corpo com clipes (`_clipes` força código). Outra magia com preparo nas mãos: novo nome em `CONJURAR` ou clipe novo (3d-artist/Blender).
 - Monstros: `Modelos.tocar_monstro()` → `acao(nome)` no visual (ex.: `enfumado_visual.gd`).
