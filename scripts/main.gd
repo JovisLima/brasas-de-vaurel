@@ -13,6 +13,7 @@ const TempoScript = preload("res://scripts/tempo.gd")
 const ClimaMapaScript = preload("res://scripts/clima_mapa.gd")
 const IncendiosScript = preload("res://scripts/incendios.gd")
 const BrigadaScript = preload("res://scripts/brigada.gd")
+const AjusteVila = preload("res://scripts/ajuste_vila.gd")
 const PeixesScript = preload("res://scripts/peixes.gd")
 const MissoesScript = preload("res://scripts/missoes.gd")
 const RuinasScript = preload("res://scripts/ruinas.gd")
@@ -93,8 +94,11 @@ const CarregandoScript = preload("res://scripts/carregando.gd")
 const MovimentoScript = preload("res://scripts/movimento.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
-const MURO_RAIO := 20.0
+const MURO_RAIO := 25.0
 const PORTAO_MEIO := 3.4
+## Bases de torre ao lado de cada portão: quanto para dentro da muralha e para o lado do eixo (o corredor
+## de 7 m de cada lado do eixo fica livre para os colossos).
+const BASE_TORRE := Vector2(4.6, 8.5)
 ## Nome de cada portão, na ordem das AREAS.
 const PORTOES_NOMES := ["Portão do Bosque", "Portão da Pedreira", "Portão das Salinas", "Portão da Ruína"]
 const VIGIAS := [["Vigia Dora", "skater-feminine"], ["Vigia Bento", "criminal-masculine"], ["Vigia Lia", "cyborg-feminine"], ["Vigia Caio", "skater-masculine"]]
@@ -5049,6 +5053,7 @@ func _apply_save(data: Dictionary) -> void:
 	for k in moch:
 		if int(moch[k]) > 0:
 			minha[k] = int(moch[k])
+	AjusteVila.converter(self, data)
 	for c in data.get("construcoes", []):
 		var s = StructureScript.new()
 		s.kind = c["tipo"]
@@ -5401,7 +5406,7 @@ func _enfeitar_vila(nivel: int) -> void:
 			var dir := Vector3(cos(a), 0, sin(a))
 			var lado := Vector3(-dir.z, 0, dir.x)
 			for s in [-1.0, 1.0]:
-				var base: Vector3 = dir * (MURO_RAIO - 2.5) + lado * 3.2 * s
+				var base: Vector3 = dir * (MURO_RAIO - 2.0) + lado * 7.3 * s
 				Tripo.peca(self, "pr_estandarte", 4.0, base, Util.yaw_for(dir))
 	if nivel >= 5:
 		var pos := Vector3(4.5, 0, -9.0)
@@ -5519,7 +5524,8 @@ func _build_walls() -> void:
 	var portoes: Array[float] = []
 	for ar in AREAS:
 		portoes.append(deg_to_rad(float(ar["angulo"])))
-	var passo := MuralhaScript.LARGURA / MURO_RAIO
+	# trechos inteiros até fechar a volta (sem isso sobrava um vão de 1 m no lado leste)
+	var passo := TAU / roundi(TAU * MURO_RAIO / MuralhaScript.LARGURA)
 	var a := 0.0
 	var trecho := 0
 	var seg := 0
@@ -5571,7 +5577,7 @@ func _build_walls() -> void:
 			var base = StationScript.new()
 			base.kind = "base_torre"
 			add_child(base)
-			base.global_position = dir * (MURO_RAIO - 2.8) + lado * sinal * (PORTAO_MEIO + 1.6)
+			base.global_position = lugar_base_torre(dir, sinal)
 		var v = VigiaScript.new()
 		v.main = self
 		v.nome = VIGIAS[i][0]
@@ -5581,6 +5587,11 @@ func _build_walls() -> void:
 		add_child(v)
 		v.global_position = v.post + Vector3(0, 0.5, 0)
 		i += 1
+
+
+## Base de torre do portão de direção `dir`, de um lado (-1) ou do outro (1).
+func lugar_base_torre(dir: Vector3, sinal: float) -> Vector3:
+	return dir * (MURO_RAIO - BASE_TORRE.x) + dir.cross(Vector3.UP) * sinal * BASE_TORRE.y
 
 
 ## Trechos da muralha (os portões sobem cada um sozinho, com V).

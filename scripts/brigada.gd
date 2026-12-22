@@ -1,96 +1,129 @@
-## Moradores que largam a rotina para ajudar a apagar os incêndios da vila. A ajuda é bem pequena de
-## propósito: apagar de verdade é trabalho dos jogadores. Cada computador move os moradores sozinho
-## (é só visual); quem conta a ajuda é o anfitrião.
+## Moradores que largam a rotina quando o enxofre põe fogo na vila: correm até o poço (poco_vila.gd), pegam
+## um balde, enchem, correm até o foco e jogam a água, e voltam para encher de novo até o fogo acabar. A ajuda
+## é bem pequena de propósito (escolha do usuário): apagar de verdade é trabalho dos jogadores. Cada
+## computador move os moradores sozinho (é só visual); quem conta a água é o anfitrião.
 ## moradores.gd chama conduz() para cada um; se devolver true, o morador já foi movido e animado aqui.
 extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const C = preload("res://scripts/vfx_camadas.gd")
 
-## Quantos moradores vão para cada foco e quanto cada um apaga por segundo (o jogador apaga 1 por E, de 4).
-const POR_FOCO := 2
-const AJUDA := 0.008
-## Segundos entre um balde e outro.
-const BALDE := 2.4
+## Quanto cada balde dos moradores tira do foco (o jogador tira 1 por E, de 4).
+const AJUDA := 0.04
+## Segundos enchendo o balde, jogando a água, e em que momento do gesto a água sai.
+const ENCHER := 2.2
+const JOGAR := 1.1
+const SOLTA := 0.6
+## Corrida (m/s) de cada jeito de andar, e o passo de quem volta para a rotina.
+const CORRE := {"idosa": 3.0, "crianca": 3.2}
+const CORRE_ADULTO := 4.0
+const VOLTA := 2.6
+## Lugares em volta do foco, do lado do sino (giro em radianos), na ordem em que os moradores chegam.
+const EM_VOLTA := [-0.22, 0.22, -0.55, 0.55, -0.85, 0.85]
+const PERTO := 45.0
 
 var main
-## Quantos estão jogando água agora (para os testes).
+## Quantos estão com balde agora e quantos baldes já foram jogados (para os testes).
 var ajudando := 0
-var _conta := 0
+var jogados := 0
 
 
-func _process(delta: float) -> void:
-	ajudando = _conta
-	_conta = 0
-	if Rede.cliente() or main == null or main.incendios == null:
+func _process(_delta: float) -> void:
+	if main == null or main.moradores == null or main.vila_arte == null or main.vila_arte.poco == null:
 		return
-	for q in main.incendios.vila.duplicate():
-		var n := int(q.get("baldes", 0))
-		q["baldes"] = 0
-		if n > 0:
-			main.incendios.jogar_agua(q, AJUDA * n * delta)
+	var recolhidos: bool = main.moradores.hora() < 0.0
+	ajudando = 0
+	for g in main.moradores.gente:
+		if recolhidos:
+			g.erase("brigada")
+		elif bool(g.get("brigada", {}).get("balde", false)):
+			ajudando += 1
+	main.vila_arte.poco.emprestar(ajudando)
 
 
+## Todos vão: divididos entre os focos acesos.
 func _foco_de(g: Dictionary) -> Dictionary:
 	if main.incendios == null or main.incendios.vila.is_empty():
 		return {}
-	# cada morador tem o seu lugar na fila: os primeiros vão para o primeiro foco, e assim por diante
-	var i: int = main.moradores.gente.find(g)
-	var k := int(i / float(POR_FOCO))
 	var l: Array = main.incendios.vila
-	return l[k] if i >= 0 and k < l.size() else {}
+	return l[int(g["indice"]) % l.size()]
+
+
+func _foco(id: int) -> Dictionary:
+	for q in main.incendios.vila:
+		if int(q["id"]) == id:
+			return q
+	return {}
+
+
+## O que o morador faz com as mãos agora (pose_oficio.gd).
+func acao(g: Dictionary) -> String:
+	return String(g.get("brigada", {}).get("acao", ""))
 
 
 func conduz(g: Dictionary, delta: float) -> bool:
-	var foco := _foco_de(g)
+	if main.vila_arte == null or main.vila_arte.poco == null:
+		return false
 	var b: Dictionary = g.get("brigada", {})
-	if foco.is_empty() and b.is_empty():
-		return false
-	var no: Node3D = g["no"]
-	var pos := no.global_position
-	var m = main.moradores
-	var alvo: Vector3
-	var id := 0
-	if foco.is_empty():
-		# acabou: volta andando para onde a rotina diz que estaria
-		alvo = m.onde(g, m.hora() * main.duracao_dia())[0]
-		if Util.flat_dist(pos, alvo) < 2.0:
-			g.erase("brigada")
+	if b.is_empty():
+		if _foco_de(g).is_empty():
 			return false
-	else:
-		id = int(foco["id"])
-		var lado: float = -0.45 if m.gente.find(g) % 2 == 0 else 0.45
-		var para_centro: Vector3 = (-foco["pos"] as Vector3)
-		para_centro.y = 0.0
-		alvo = foco["pos"] + para_centro.normalized().rotated(Vector3.UP, lado) * (float(foco["raio"]) + 1.5)
-	if int(b.get("id", -1)) != id or b.is_empty():
-		var trilha: Array = m._a_estrela(pos, alvo)
-		b = {"id": id, "trilha": trilha, "andou": 0.0, "comp": m._comprimento(trilha), "balde": randf_range(0.5, BALDE)}
+		b = {"fase": "", "balde": false, "acao": ""}
 		g["brigada"] = b
+		_ir(g, b, "ao_poco", main.vila_arte.poco.lugar(int(g["indice"])))
+	var no: Node3D = g["no"]
 	var anim := "idle"
-	if float(b["andou"]) < float(b["comp"]) - 0.05:
-		b["andou"] = float(b["andou"]) + 2.6 * delta
-		var pd: Array = m._no_caminho(b["trilha"], float(b["andou"]))
-		no.global_position = Vector3(pd[0].x, main.altura(pd[0]), pd[0].z)
-		if (pd[1] as Vector3).length() > 0.1:
-			no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(pd[1]), 8.0 * delta)
-		anim = "run"
-	elif foco.is_empty():
-		g.erase("brigada")
-		return false
-	else:
-		var dir: Vector3 = foco["pos"] - no.global_position
-		dir.y = 0.0
-		no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(dir.normalized()), 8.0 * delta)
-		foco["baldes"] = int(foco.get("baldes", 0)) + 1
-		_conta += 1
-		b["balde"] = float(b["balde"]) - delta
-		if float(b["balde"]) < 0.7:
-			anim = "attack"
-		if float(b["balde"]) <= 0.0:
-			b["balde"] = BALDE * randf_range(0.85, 1.2)
-			if main.player != null and Util.flat_dist(main.player.global_position, pos) < 30.0:
-				Fx.burst(pos + Vector3(0, 1.1, 0) + dir.normalized() * 0.9, Color(0.6, 0.78, 0.88), 8, 3.0, 0.08, 0.5)
+	match String(b["fase"]):
+		"ao_poco":
+			b["acao"] = "balde_vazio" if b["balde"] else ""
+			if _andar(g, b, delta):
+				anim = "run"
+			elif _foco_de(g).is_empty():
+				# acabou o fogo: larga o balde e volta para a rotina
+				b["balde"] = false
+				_ir(g, b, "rotina", main.moradores.onde(g, main.moradores.hora() * main.duracao_dia())[0])
+			else:
+				b["fase"] = "encher"
+				b["t"] = 0.0
+				b["balde"] = true
+		"encher":
+			b["acao"] = "encher"
+			_olhar(no, main.vila_arte.poco.position, delta)
+			var antes := float(b["t"])
+			b["t"] = antes + delta
+			if antes < ENCHER * 0.45 and float(b["t"]) >= ENCHER * 0.45 and _perto(no.global_position, 20.0):
+				Fx.play_em("agua", main.vila_arte.poco.position + Vector3(0, 0.8, 0), -14.0, 0.15)
+			if float(b["t"]) >= ENCHER:
+				_ir_ao_fogo(g, b)
+		"ao_fogo":
+			b["acao"] = "balde_cheio"
+			if _foco(int(b["id"])).is_empty():
+				_ir_ao_fogo(g, b)  # alguém apagou no caminho: vai para outro foco, ou devolve o balde
+			elif _andar(g, b, delta):
+				anim = "run"
+			else:
+				b["fase"] = "jogar"
+				b["t"] = 0.0
+				b["jogou"] = false
+		"jogar":
+			b["acao"] = "jogar"
+			_olhar(no, b["alvo"], delta)
+			b["t"] = float(b["t"]) + delta
+			if float(b["t"]) >= SOLTA and not b["jogou"]:
+				b["jogou"] = true
+				_jogar(no, b)
+			if float(b["t"]) >= JOGAR:
+				_ir(g, b, "ao_poco", main.vila_arte.poco.lugar(int(g["indice"])))
+		"rotina":
+			b["acao"] = ""
+			if not _foco_de(g).is_empty():
+				_ir(g, b, "ao_poco", main.vila_arte.poco.lugar(int(g["indice"])))
+			elif _andar(g, b, delta):
+				anim = "run"
+			else:
+				g.erase("brigada")
+				return false
 	if anim != g["anim"]:
 		g["anim"] = anim
 		Modelos.tocar(g["modelo"], anim)
@@ -98,3 +131,98 @@ func conduz(g: Dictionary, delta: float) -> bool:
 		if ap != null:
 			ap.speed_scale = 1.0
 	return true
+
+
+func _ir(g: Dictionary, b: Dictionary, fase: String, alvo: Vector3) -> void:
+	var trilha: Array = main.moradores._a_estrela((g["no"] as Node3D).global_position, alvo)
+	b["fase"] = fase
+	b["trilha"] = trilha
+	b["andou"] = 0.0
+	b["comp"] = main.moradores._comprimento(trilha)
+	b["vel"] = VOLTA if fase == "rotina" else float(CORRE.get(String(g["perfil"]), CORRE_ADULTO))
+
+
+func _ir_ao_fogo(g: Dictionary, b: Dictionary) -> void:
+	var foco := _foco_de(g)
+	if foco.is_empty():
+		_ir(g, b, "ao_poco", main.vila_arte.poco.lugar(int(g["indice"])))
+		return
+	b["id"] = int(foco["id"])
+	b["alvo"] = foco["pos"]
+	var vez := int(int(g["indice"]) / float(main.incendios.vila.size()))
+	_ir(g, b, "ao_fogo", _lugar_no_fogo(foco, vez))
+
+
+## De onde jogar a água: do lado do sino, cada um num canto, sem ficar dentro de outra casa.
+func _lugar_no_fogo(foco: Dictionary, vez: int) -> Vector3:
+	var para_centro: Vector3 = -(foco["pos"] as Vector3)
+	para_centro.y = 0.0
+	var giro := float(EM_VOLTA[vez % EM_VOLTA.size()])
+	var p := Vector3.ZERO
+	for k in [1.0, 0.6, 0.25]:
+		p = foco["pos"] + para_centro.normalized().rotated(Vector3.UP, giro * k) * (float(foco["raio"]) + 1.7)
+		p.y = 0.0
+		if main.moradores._fora_dos_obstaculos(p, 0.0):
+			break
+	return p
+
+
+## Anda pela trilha. false = chegou.
+func _andar(g: Dictionary, b: Dictionary, delta: float) -> bool:
+	if float(b["andou"]) >= float(b["comp"]) - 0.05:
+		return false
+	b["andou"] = float(b["andou"]) + float(b["vel"]) * delta
+	var no: Node3D = g["no"]
+	var pd: Array = main.moradores._no_caminho(b["trilha"], float(b["andou"]))
+	no.global_position = Vector3(pd[0].x, main.altura(pd[0]), pd[0].z)
+	if (pd[1] as Vector3).length() > 0.1:
+		no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(pd[1]), clampf(9.0 * delta, 0.0, 1.0))
+	return true
+
+
+func _olhar(no: Node3D, para: Vector3, delta: float) -> void:
+	var dir := para - no.global_position
+	dir.y = 0.0
+	if dir.length() > 0.05:
+		no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(dir.normalized()), clampf(9.0 * delta, 0.0, 1.0))
+
+
+func _perto(pos: Vector3, d: float) -> bool:
+	return main.player != null and is_instance_valid(main.player) and Util.flat_dist(main.player.global_position, pos) < d
+
+
+## A água sai do balde. O anfitrião desconta do foco; todos veem o jato e o chiado.
+func _jogar(no: Node3D, b: Dictionary) -> void:
+	jogados += 1
+	var foco := _foco(int(b["id"]))
+	if _perto(no.global_position, PERTO):
+		_jato(no, b["alvo"])
+	if not foco.is_empty() and not Rede.cliente():
+		main.incendios.jogar_agua(foco, AJUDA)
+
+
+func _jato(no: Node3D, alvo: Vector3) -> void:
+	var dir := alvo - no.global_position
+	dir.y = 0.0
+	dir = dir.normalized()
+	var boca := no.global_position + Vector3(0, 1.15, 0) + dir * 0.7
+	# lâmina de água em arco (gotas esticadas no sentido do voo) e borrifo em volta
+	var par := [[C.n(34), 0.34, 5.2, 9.0], [C.n(16), 0.16, 3.6, 22.0]]
+	for q in par:
+		var p := C.emissor(main, "gota", false, float(q[1]), int(q[0]), 0.75)
+		p.global_position = boca
+		p.explosiveness = 0.8
+		p.direction = (dir + Vector3(0, 0.55, 0)).normalized()
+		p.spread = float(q[3])
+		p.initial_velocity_min = float(q[2]) * 0.75
+		p.initial_velocity_max = float(q[2]) * 1.15
+		p.gravity = Vector3(0, -9.8, 0)
+		p.color = Color(0.68, 0.84, 0.93, 0.85)
+		p.color_ramp = C.rampa(0.9)
+		p.emitting = true
+		get_tree().create_timer(1.6).timeout.connect(p.queue_free)
+	# onde a água bate: vapor curto
+	var bate := boca + dir * 2.0 + Vector3(0, -0.4, 0)
+	C.depois(no, 0.4, func():
+		Fx.play_em("agua", bate, -9.0, 0.15)
+		Fx.burst(bate, Color(0.8, 0.8, 0.78, 0.45), 5, 1.4, 0.4, 1.0, 1.5))

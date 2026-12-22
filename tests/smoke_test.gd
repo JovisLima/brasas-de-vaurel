@@ -533,18 +533,18 @@ func _run() -> void:
 	# portões: os monstros só batem neles (e nas torres), nunca no muro; quando um cai, os mercadores lutam
 	var portoes := get_tree().get_nodes_in_group("portoes")
 	check(portoes.size() == 4 and portoes.all(func(g): return g.is_in_group("muralha")), "4 portões na muralha")
-	var fora = main._make_enemy("enfumado", Vector3(23.0, 0.3, 0.0))
+	var fora = main._make_enemy("enfumado", Vector3(28.0, 0.3, 0.0))
 	fora.set_physics_process(false)
 	var alvo_fora = fora._pick_target()
 	check(alvo_fora != null and alvo_fora.is_in_group("portoes"), "Enfumado fora da muralha vai atrás do portão, não do muro")
 	var rota_f: Vector3 = fora._rota(main.bell.global_position)
 	check(Vector2(rota_f.x, rota_f.z).length() > main.MURO_RAIO, "Enfumado contorna até a frente do portão")
 	var muro_j = null
-	if main.try_build("muro", Vector3(22.0, 0, 3.0), Vector3.RIGHT, null, true):
+	if main.try_build("muro", Vector3(27.0, 0, 3.0), Vector3.RIGHT, null, true):
 		for st in get_tree().get_nodes_in_group("structures"):
 			if st.kind == "muro":
 				muro_j = st
-	fora.global_position = Vector3(22.0, 0.3, 4.2)
+	fora.global_position = Vector3(27.0, 0.3, 4.2)
 	var alvo_m = fora._pick_target()
 	check(muro_j == null or alvo_m != muro_j, "Enfumado não bate no muro dos jogadores")
 	if muro_j != null:
@@ -1961,7 +1961,7 @@ func _run() -> void:
 	main.bell.level = 1
 	Game.add("madeira", 200)
 	Game.add("pedra", 200)
-	var pos_s := Vector3(24, 0, -6)
+	var pos_s := Vector3(29, 0, -6)
 	check(not main.try_build("serraria", pos_s, Vector3.FORWARD, p), "Serraria fechada com o Sino no nível 1")
 	main.bell.level = 2
 	var mad_serr0 := Game.total("madeira")

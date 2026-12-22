@@ -11,6 +11,8 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Visual = preload("res://scripts/visual.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
+const PocoVila = preload("res://scripts/poco_vila.gd")
+const Casas = preload("res://scripts/casas.gd")
 ## Triângulos de cada casa e banca do Tripo (os originais têm ~24 mil).
 const TRIS_CASA := 7000
 const TRIS_BANCA := 4000
@@ -31,13 +33,14 @@ const ARCO_VAO := 0.3
 const TINTA_PEDRA := Color(0.58, 0.68, 0.86)
 const MADEIRA := Color(0.34, 0.22, 0.13)
 
-## Onde podem ficar as casas: [ângulo em graus, distância do centro, tipo]. Ficam nos quatro setores
-## entre os portões (que estão nas diagonais); as que caem em cima de algo são puladas.
+## Onde podem ficar as casas: [ângulo em graus, distância do centro, tipo]. Ficam junto da muralha, no meio
+## dos quatro setores entre os portões (que estão nas diagonais): o corredor de 7 m de cada lado do eixo dos
+## portões fica livre, porque os colossos passam por ele. As que caem em cima de algo são puladas.
 const LUGARES := [
-	[268, 15.5, "dupla"], [290, 14.8, "pequena"], [248, 14.8, "pequena"],
-	[8, 15.5, "dupla"], [345, 15.5, "pequena"],
-	[172, 16.5, "comprida"],
-	[104, 16.3, "pequena"],
+	[278.3, 20.8, "dupla"], [261.7, 20.8, "pequena"],
+	[351.7, 20.8, "dupla"], [8.3, 20.8, "pequena"],
+	[188.7, 20.8, "pequena"], [171.3, 20.8, "dupla"],
+	[90, 20.6, "comprida"],
 ]
 ## Medidas da casa do Tripo (vil_casa_<tipo>.glb): largura e fundo da planta, altura do telhado.
 const TIPOS := {
@@ -45,11 +48,13 @@ const TIPOS := {
 	"dupla": {"largura": 4.8, "fundo": 4.55, "altura": 4.35},
 	"comprida": {"largura": 6.2, "fundo": 3.6, "altura": 2.85},
 }
-## Bancas de feira, na beira da praça.
-const BANCAS := [[200, 11.0], [340, 11.2], [120, 11.0], [20, 11.4]]
+## Bancas de feira: duas no largo do poço e uma em cada setor do norte e do leste.
+const BANCAS := [[75.2, 15.7], [104.8, 15.7], [258.5, 15.3], [348.7, 15.3]]
 
 var main
 var casas: Array = []  # [{"pos", "giro", "tipo"}]
+## Poço com os baldes (poco_vila.gd).
+var poco: PocoVila
 var _nevoa: Array = []  # [{"no", "base", "fase", "alfa"}]
 var _t := 0.0
 static var _mats_calcada := {}
@@ -65,6 +70,7 @@ func dir_principal() -> Vector3:
 ## Monta tudo. Chamado depois da muralha e antes dos recursos e do cenário (que desviam das casas).
 func montar() -> void:
 	_calcamento()
+	_poco()
 	_escolher_casas()
 	for c in casas:
 		_casa(c["pos"], c["giro"], c["tipo"], casas.find(c))
@@ -78,7 +84,7 @@ func montar() -> void:
 
 ## Pontos que o resto do cenário (e os moradores) deve evitar: o meio e os cantos de cada casa e banca.
 func pontos_ocupados() -> Array:
-	var r: Array = []
+	var r: Array = [PocoVila.POS, PocoVila.POS + Vector3(1.6, 0, 0.8), PocoVila.POS + Vector3(-1.6, 0, 0.8)]
 	for c in casas:
 		var p: Vector3 = c["pos"]
 		r.append(p)
@@ -89,6 +95,14 @@ func pontos_ocupados() -> Array:
 				for sz in [-1.0, 1.0]:
 					r.append(p + b * Vector3(sx * float(t["largura"]) * 0.32, 0, sz * float(t["fundo"]) * 0.32))
 	return r
+
+
+## Meia largura de uma casa ou banca (o maior lado da planta).
+func raio_de(c: Dictionary) -> float:
+	if String(c["tipo"]) == "banca":
+		return 1.3
+	var t: Dictionary = TIPOS[c["tipo"]]
+	return maxf(float(t["largura"]), float(t["fundo"])) * 0.5
 
 
 ## Se o ponto está numa das ruas de pedra que vão dos portões até a praça.
@@ -137,6 +151,21 @@ func _calcamento() -> void:
 		var a := deg_to_rad(float(ar["angulo"]))
 		var dir := Vector3(cos(a), 0, sin(a))
 		_faixa(dir * (PRACA_RAIO - 0.5), dir * (main.MURO_RAIO + 0.6), 3.4, 0.045)
+
+
+## Poço no largo ao sul, com o chão calçado em volta e um caminho até a praça.
+func _poco() -> void:
+	var p := PocoVila.POS
+	_faixa(p.normalized() * (PRACA_RAIO - 0.5), p, 2.4, 0.04)
+	var largo := MeshInstance3D.new()
+	largo.mesh = Util.cyl(3.0, 3.0, 0.1, 40)
+	largo.material_override = material_calcada(2, 3.0)
+	largo.position = p + Vector3(0, 0.0475, 0)
+	largo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(largo)
+	poco = PocoVila.new()
+	add_child(poco)
+	poco.montar()
 
 
 ## Faixa calçada reta entre dois pontos.
@@ -202,7 +231,9 @@ func _proibidos() -> Array:
 		r.append([n.global_position, 4.6])
 	r.append([main.missoes.QUADRO_POS if main.missoes != null else Vector3(10.5, 0, 3.0), 4.0])
 	r.append([main.pesca.FOGUEIRA_POS if main.pesca != null else Vector3(7.5, 0, 6.5), 4.0])
-	r.append([main.casas.PRANCHETA_POS if main.casas != null else Vector3(5.0, 0, 13.0), 3.8])
+	if Casas.ATIVO:
+		r.append([Casas.PRANCHETA_POS, 3.8])
+	r.append([PocoVila.POS, 4.2])
 	r.append([main.lobby.BONECO_POS, 4.0])
 	for p in main.lobby.pontos_ocupados():
 		r.append([p, 3.6])
