@@ -4,6 +4,10 @@ extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const Efeitos = preload("res://scripts/efeitos.gd")
+const VfxLendarias = preload("res://scripts/vfx_lendarias.gd")
+
+## A partir deste raio é a Nascente (Suprema da Maça): abertura e jorros em camadas (scripts/vfx_lendarias.gd).
+const RAIO_NASCENTE := 6.0
 
 const COR := Color(0.4, 1.0, 0.8)
 
@@ -21,6 +25,7 @@ var _disco: MeshInstance3D
 var _luz: OmniLight3D
 var _alfa0 := 0.28
 var _ondas_cd := 0.0
+var _jorro_cd := 2.6
 
 
 func _ready() -> void:
@@ -80,6 +85,8 @@ func _assentar_disco() -> void:
 	_disco.mesh = mb[0]
 	_disco.global_position = Vector3(global_position.x, float(mb[1]), global_position.z)
 	Efeitos.folha(self, global_position + Vector3(0, raio * 0.35, 0), "jorro_agua_4x4", raio * 0.8, 0.9, COR.lightened(0.4), true)
+	if raio >= RAIO_NASCENTE:
+		VfxLendarias.nascente(self, raio, COR)
 
 
 func _physics_process(delta: float) -> void:
@@ -89,8 +96,13 @@ func _physics_process(delta: float) -> void:
 	_ondas_cd -= delta
 	if _ondas_cd <= 0.0 and _resta > 0.8:
 		_ondas_cd = 1.3
-		Efeitos.chao(self, global_position, "ondinhas", raio * 0.8, 1.2, Color(COR.lightened(0.4), 0.45), true, 0.15)
+		Efeitos.chao(self, global_position, "ondinhas", raio * 0.8, 1.2, Color(COR.lightened(0.2), 0.28), true, 0.15)
 		Efeitos.particulas(self, global_position + Vector3(0, 0.3, 0), "bolha", COR.lightened(0.3), 5, 1.2, 0.35, 1.2, 1.0, true, raio * 0.6, 20.0)
+	if raio >= RAIO_NASCENTE:
+		_jorro_cd -= delta
+		if _jorro_cd <= 0.0 and _resta > 1.2:
+			_jorro_cd = 2.6
+			VfxLendarias.nascente_pulso(self, raio, COR)
 	_luz.light_energy = 1.6 * f
 	if _resta <= 0.0:
 		queue_free()

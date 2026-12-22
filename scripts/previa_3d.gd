@@ -213,9 +213,10 @@ func mostrar_npc(kind: String) -> void:
 	var alvo := Vector3(0, 1.55, 0)
 	var dist := 1.9
 	if kind == "vigias":
-		var corpo := Modelos.personagem(pivo, "character-medium", "adventurer", 1.85, Color(0.85, 0.82, 0.78))
-		Equipamento.vigia(corpo, 2)
-		alvo = Vector3(0, 1.5, 0)
+		# o mesmo modelo do Meshy que os vigias usam na vila (veterano, nível 2)
+		Tripo.personagem(pivo, "npc_vigia_veterano", 1.8)
+		alvo = Vector3(0, 1.45, 0)
+		dist = 2.3
 	else:
 		var npc := StaticBody3D.new()
 		npc.set_script(NpcScript)
@@ -231,7 +232,8 @@ func mostrar_npc(kind: String) -> void:
 			c.queue_free()
 		# só a pessoa: banca, curtume e outros objetos atrás dela ficariam entre a câmera e o rosto
 		# (na Nena o varal de couro tampava tudo de laranja)
-		if kind != "tobias" and "visual" in npc and npc.visual != null:
+		# (Tobias e a Voz do Poço são dois modelos: pernas + corpo, poço + criança de névoa)
+		if kind != "tobias" and kind != "voz" and "visual" in npc and npc.visual != null:
 			var kids: Array = npc.visual.get_children()
 			for i in range(1, kids.size()):
 				if kids[i] is Node3D:
@@ -245,14 +247,15 @@ func mostrar_npc(kind: String) -> void:
 				alvo = Vector3(0, 1.22, 0)
 				dist = 1.6
 			"voz":
-				alvo = Vector3(0, 0.8, 0)
-				dist = 4.2
+				# a criança de névoa em cima do poço é o rosto da Voz
+				alvo = Vector3(0, 1.75, 0)
+				dist = 3.2
 			"fia":
 				alvo = Vector3(0, 1.38, 0)
 			"tito":
 				alvo = Vector3(0, 1.32, 0)
 	# os NPCs olham para -Z no próprio nó: meia-volta para ficarem de frente para a câmera
-	pivo.rotation.y = PI - 0.35 if kind != "vigias" else 0.35
+	pivo.rotation.y = PI - 0.35
 	camera.fov = 32.0
-	camera.position = alvo + Vector3(0, 0.12 if kind != "voz" else 2.2, dist)
+	camera.position = alvo + Vector3(0, 0.12 if kind != "voz" else 0.7, dist)
 	camera.look_at(alvo)
