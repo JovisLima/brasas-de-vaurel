@@ -3,7 +3,7 @@ _Base: main @ dff8108 (2026-12-20). Para conferir algo novo: `git diff --stat <b
 
 ## Texturas de VFX — `assets/efeitos/fx_<nome>.png`
 Geradas pelo usuário numa IA de imagem, limpas (alfa pelo brilho). Tamanho em px (quadradas):
-- 1024: `anel_choque`, `casco`, `circulo_cura`, `onda_sino`, `ondinhas`, `rachadura`, `rastro`; folhas 4×4: `chama_4x4`, `explosao_brasa_4x4`, `fumaca_4x4`, `impacto_4x4`, `jorro_agua_4x4`, `respingo_lodo_4x4`.
+- 1024: `anel_choque`, `casco`, `circulo_cura`, `onda_sino`, `ondinhas`, `rachadura`, `rastro`; com o meio vazio, para áreas grandes não taparem o chão (`tools/gerar_circulos_fx.py`): `cura_borda`, `sino_borda`, `tear_chao`, `chuva_chao`; folhas 4×4: `chama_4x4`, `explosao_brasa_4x4`, `fumaca_4x4`, `impacto_4x4`, `jorro_agua_4x4`, `respingo_lodo_4x4`.
 - 512: `corte_arco`, `feixe_luz`, `onda_sal`.
 - 256: `bolha`, `brasa`, `brilho`, `cristal_sal`, `estrela`, `faisca`, `fio`, `floco_gelo`, `fumaca`, `gota`, `lodo`, `marca_pinca`, `tontura`.
 - Originais e prompts (fora do repo, pasta do projeto): `arte-efeitos/originais/`, `arte-efeitos/prompts-efeitos.md`.

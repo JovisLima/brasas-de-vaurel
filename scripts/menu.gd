@@ -34,11 +34,16 @@ var campo_texto: LineEdit
 
 
 const Tema = preload("res://scripts/tema.gd")
+const Previa3D = preload("res://scripts/previa_3d.gd")
 
 var rolagem: ScrollContainer
 var painel: PanelContainer
 var fechar: TextureButton
 var lista_menu: VBoxContainer
+## Quadro com o personagem em 3D ao lado da lista. Aparece quando alguma opção traz "previa" (o Dictionary de
+## Previa3D.mostrar_personagem) e mostra a da opção em que o jogador está. "de_costas" vira o boneco (capas).
+var vitrine: PanelContainer
+var _previa
 var dim: ColorRect
 var centro: CenterContainer
 # tela de conversa (scripts/conversa.gd)
@@ -113,7 +118,15 @@ func _ready() -> void:
 	rolagem = ScrollContainer.new()
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	rolagem.follow_focus = true
-	vb.add_child(rolagem)
+	rolagem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var meio := HBoxContainer.new()
+	meio.add_theme_constant_override("separation", 18)
+	vb.add_child(meio)
+	vitrine = PanelContainer.new()
+	vitrine.custom_minimum_size = Vector2(330, 410)
+	vitrine.visible = false
+	meio.add_child(vitrine)
+	meio.add_child(rolagem)
 	lista_menu = VBoxContainer.new()
 	lista_menu.add_theme_constant_override("separation", 6)
 	lista_menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -143,7 +156,30 @@ func _ajustar_altura() -> void:
 	rolagem.custom_minimum_size.y = minf(alto, maximo)
 
 
-## options: Array de Dictionary com "label" (String), "enabled" (bool) e "action" (Callable).
+func _abrir_vitrine(options: Array) -> void:
+	var com := options.filter(func(o): return o.has("previa"))
+	vitrine.visible = not com.is_empty()
+	painel.custom_minimum_size.x = 1000.0 if vitrine.visible else 680.0
+	if com.is_empty():
+		if _previa != null:
+			_previa.limpar()
+		return
+	if _previa == null:
+		_previa = Previa3D.new()
+		_previa.recuo = 1.1
+		_previa.permitir_arrastar()
+		vitrine.add_child(_previa)
+	# começa no que o jogador já usa ou, sem nada em uso, no primeiro da lista
+	var usa := com.filter(func(o): return o.get("em_uso", false))
+	_mostrar_previa(usa[0] if not usa.is_empty() else com[0])
+
+
+func _mostrar_previa(opt: Dictionary) -> void:
+	_previa.mostrar_personagem(opt["previa"], bool(opt.get("de_costas", false)))
+
+
+## options: Array de Dictionary com "label" (String), "enabled" (bool) e "action" (Callable). Opcionais: "cor",
+## "icone", "imagem" (Texture2D), "previa", "de_costas" e "em_uso" (ver `vitrine`).
 func open(title: String, text: String, options: Array, closable: bool = true) -> void:
 	if desvio.is_valid():
 		desvio.call(title, text, options, closable)
@@ -186,6 +222,11 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 		var ic := Tema.icone(String(opt.get("icone", "")))
 		if ic != null:
 			b.icon = ic
+		elif opt.get("imagem") is Texture2D:
+			b.icon = opt["imagem"]
+		if opt.has("previa"):
+			b.focus_entered.connect(_mostrar_previa.bind(opt))
+			b.mouse_entered.connect(_mostrar_previa.bind(opt))
 		b.focus_mode = Control.FOCUS_ALL
 		var cor: Color = opt.get("cor", Color.WHITE)
 		if cor != Color.WHITE:
@@ -196,6 +237,7 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 		list.add_child(b)
 		if first == null and not b.disabled:
 			first = b
+	_abrir_vitrine(options)
 	_ajustar_altura()
 	call_deferred("_ajustar_altura")
 	rolagem.scroll_vertical = 0

@@ -33,6 +33,10 @@ void vertex() {
 }
 
 void fragment() {
+	// a lâmina tem dois lados: sem isto o verso recebia a normal virada para baixo e ficava quase preto
+	if (!FRONT_FACING) {
+		NORMAL = -NORMAL;
+	}
 	vec3 c = mix(pe, meio, smoothstep(0.0, 0.45, alto));
 	c = mix(c, ponta, smoothstep(0.55, 1.0, alto));
 	c *= 0.88 + 0.24 * tom;

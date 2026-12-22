@@ -5,7 +5,9 @@
 // relevo próprio (normal tirada da altura de cada pedra) e falhas na beira. Terra batida: sulcos de
 // roda, pedrisco e manchas. Na beira, o meio-fio (blocos compridos) ou o barranco de terra.
 shader_type spatial;
-render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+// a beira é transparente de verdade (o miolo escreve profundidade antes); estrada.gd desenha a pista antes dos
+// outros transparentes, para sombras de contato, pegadas e efeitos caírem por cima dela
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx, depth_prepass_alpha;
 #include "res://scripts/fosco.gdshaderinc"
 
 uniform sampler2D ruido : filter_linear, repeat_enable;
@@ -159,14 +161,13 @@ void fragment() {
 	float mordida = (texture(ruido, mundo.xz * 0.041 + vec2(e.x > 0.0 ? 0.31 : 0.67, 0.13)).r - 0.5) * 2.4;
 	float lim = mix(meia - 0.55 + rasgo * 1.35 + mordida, meia + 0.32 + rasgo * 0.45, smoothstep(0.35, 0.65, calc));
 	lim = mix(lim, meia + 0.8, dados.z);
-	// beira que se desfaz em vez de uma linha: numa faixa de ~1 m, pontinhos de chão (mato) entram na
-	// trilha, mais densos para fora; a terra escurece um pouco antes de sumir
-	float faixa = mix(1.1, 0.15, dados.z);
+	// beira que se desfaz em vez de uma linha: numa faixa de ~1,2 m a terra vai ficando transparente e o chão
+	// aparece por baixo, em línguas (até 22/12 era um pontilhado de pixels cheios ou vazios, que parecia chuvisco)
+	float faixa = mix(1.25, 0.15, dados.z);
 	float suave = clamp((x - (lim - faixa)) / faixa, 0.0, 1.0);
 	// grão em manchinhas de ruído (antes eram quadradinhos de 14 cm, que pareciam pixels na beira)
 	float grao = texture(ruido, mundo.xz * 1.9 + vec2(0.13, 0.71)).r * 0.55 + texture(ruido, mundo.xz * 4.7 + vec2(0.41, 0.09)).r * 0.45;
 	grao = clamp((grao - 0.28) / 0.44, 0.0, 1.0);
-	ALBEDO *= mix(1.0, 0.82, suave);
-	ALPHA = (x < lim && grao > suave * suave) ? 1.0 : 0.0;
-	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	ALBEDO *= mix(1.0, 0.92, suave);
+	ALPHA = x < lim ? 1.0 - smoothstep(0.0, 0.55, suave * 1.3 - grao * 0.75) : 0.0;
 }

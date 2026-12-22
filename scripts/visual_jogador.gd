@@ -38,6 +38,10 @@ const TOUCA_ALTO := 0.08
 const TOUCA_LADO_MAX := 0.018
 const TOUCA_FOLGA := 0.003
 const TOUCA_COR := 0.6
+## "rente" (Raspado): o cabelo do kit só diz onde há cabelo; o que aparece é a touca, com a pele por baixo
+## (RENTE_ALFA) e sumindo aos poucos na linha do cabelo (RENTE_BEIRA, fração da altura da cabeça).
+const RENTE_ALFA := 0.85
+const RENTE_BEIRA := 0.09
 ## Encaixe medido do cabelo na pele (como o elmo): na faixa de cima do crânio (FAIXA_CRANIO, frações da altura da
 ## cabeça a partir do topo), o cabelo cobre a cabeça medida nos vértices do corpo com esta folga (largura, -,
 ## fundo) e fica centrado nela; se já for maior, só centra.
@@ -63,21 +67,23 @@ const PELES := {
 ## em metros (para cima / para a frente), com o personagem de 1,85 m.
 const CABELOS := {
 	"": {"nome": "Careca"},
-	"cabelo_01": {"nome": "Raspado", "kit": 0.253, "k": "a", "giro": 0.0, "dy": -0.01, "dz": 0.0},
+	"cabelo_01": {"rente": true, "nome": "Raspado", "kit": 0.253, "k": "a", "giro": 0.0, "dy": -0.01, "dz": 0.0},
 	"cabelo_02": {"nome": "Arrepiado", "kit": 0.309, "k": "a", "giro": 0.0, "dy": 0.05, "dz": -0.02},
 	"cabelo_03": {"nome": "Franja de lado", "kit": 0.281, "k": "a", "giro": 0.0, "dy": 0.0, "dz": 0.0},
 	"cabelo_04": {"nome": "Cacheado", "kit": 0.312, "k": "a", "giro": 0.0, "dy": 0.015, "dz": 0.0},
-	"cabelo_05": {"nome": "Topete", "kit": 0.287, "k": "a", "giro": 90.0, "dy": 0.02, "dz": 0.0},
+	"cabelo_05": {"arq": "cabelo_05b", "olho": 0.453, "nome": "Topete", "kit": 0.307, "k": "c", "giro": -90.0, "dy": 0.0, "dz": -0.002},
 	"cabelo_06": {"nome": "Chanel", "kit": 0.254, "k": "a", "giro": 0.0, "dy": 0.0, "dz": 0.0},
 	"cabelo_07": {"olho": 0.445, "nome": "Longo solto", "kit": 0.268, "k": "b", "giro": 180.0, "dy": 0.05, "dz": -0.035},
 	"cabelo_08": {"nome": "Rabo de cavalo", "kit": 0.285, "k": "b", "giro": -90.0, "dy": 0.02, "dz": 0.0},
-	"cabelo_09": {"olho": 0.27, "nome": "Coque", "kit": 0.243, "k": "b", "giro": 180.0, "dy": 0.005, "dz": -0.015},
-	"cabelo_10": {"olho": 0.456, "nome": "Trança", "kit": 0.307, "k": "b", "giro": 180.0, "dy": 0.025, "dz": -0.02},
+	"cabelo_09": {"arq": "cabelo_09b", "olho": 0.697, "nome": "Coque", "kit": 0.758, "k": "c", "giro": -90.0, "dy": 0.0, "dz": -0.02},
+	"cabelo_10": {"arq": "cabelo_10b", "olho": 0.887, "nome": "Trança", "kit": 0.927, "k": "c", "giro": -90.0, "dy": 0.0, "dz": -0.082},
 	"cabelo_11": {"olho": 0.445, "nome": "Duas tranças", "kit": 0.24, "k": "b", "giro": 180.0, "dy": 0.005, "dz": -0.015},
 	"cabelo_12": {"olho": 0.46, "nome": "Ondulado preso", "kit": 0.297, "k": "b", "giro": 180.0, "dy": 0.005, "dz": -0.015},
 }
 ## Metros no jogo por unidade do kit (personagem de 1,85 m). Cada kit veio de uma imagem, com escala própria.
-const KIT_ESC := {"a": 0.95, "b": 1.26}
+## "c" (22/12, tools/separar_kit_tripo.py): mesma cabeça de manequim em todas as peças, já tirada da malha; no
+## CABELOS, "arq" é o arquivo da peça quando não é o próprio id (o id fica salvo na conta, por isso não muda).
+const KIT_ESC := {"a": 0.95, "b": 1.26, "c": 1.0}
 ## Altura dos olhos do personagem (fração da altura): os cabelos do kit "b" vêm com uma cabeça de manequim
 ## dentro; ela fica escondida dentro da cabeça do personagem, com os olhos no mesmo lugar ("olho" = altura dos
 ## olhos do manequim, em fração da altura da peça).
@@ -212,7 +218,7 @@ static func _por_cabelo(n: Node3D, parent: Node3D, cab: String, cor: Color, alto
 	var h := Node3D.new()
 	h.name = "Cabelo"
 	# a peça vem com a maior medida = 1, base em y = 0 e centrada: a escala é o tamanho em metros
-	var obj: Node3D = load(Tripo.RAIZ + "tripo/" + cab + ".glb").instantiate()
+	var obj: Node3D = load(Tripo.RAIZ + "tripo/" + String(c.get("arq", cab)) + ".glb").instantiate()
 	h.add_child(obj)
 	if absf(float(c["giro"])) == 90.0:
 		cabeca = Vector3(cabeca.z, cabeca.y, cabeca.x)  # peça deitada de lado no kit: o fundo dela é o x
@@ -238,7 +244,7 @@ static func _por_cabelo(n: Node3D, parent: Node3D, cab: String, cor: Color, alto
 	if c.has("olho"):
 		base_y = parent.global_position.y + alto * float(sx.get("olhos", OLHOS)) * parent.global_transform.basis.get_scale().y - float(c["olho"]) * alt_peca
 	var desejado := Transform3D(Basis(Vector3.UP, giro), Vector3(centro.x, base_y + float(c["dy"]) * k, centro.z) + frente * (FRENTE_CABECA + float(c["dz"]) + float(sx.get("frente_" + String(c["k"]), 0.0))) * k)
-	if _na_pele(n, skel, h, obj, desejado, cab, PELE_CABELO, c["k"] == "a", c["k"] == "b", c.get("touca", true)):
+	if _na_pele(n, skel, h, obj, desejado, cab, PELE_CABELO, c["k"] == "a", c["k"] != "a", c.get("touca", true), c.get("rente", false)):
 		return
 	var anexo := BoneAttachment3D.new()
 	anexo.bone_name = "mixamorig_Head"
@@ -306,7 +312,7 @@ static func _altura_peca(obj: Node3D) -> float:
 ## peça fica presa no osso da cabeça como antes.
 ## `medir`: encaixe medido no crânio (_cobrir_cranio); `manequim`: a peça traz uma cabeça de manequim dentro;
 ## `touca`: põe a touca por baixo (_por_touca).
-static func _na_pele(n: Node3D, skel: Skeleton3D, h: Node3D, obj: Node3D, desejado: Transform3D, id: String, pele: Array, medir := false, manequim := false, touca := false) -> bool:
+static func _na_pele(n: Node3D, skel: Skeleton3D, h: Node3D, obj: Node3D, desejado: Transform3D, id: String, pele: Array, medir := false, manequim := false, touca := false, rente := false) -> bool:
 	if not Tripo.tem_clipes(n):
 		return false
 	var corpo_mi: MeshInstance3D = null
@@ -366,7 +372,9 @@ static func _na_pele(n: Node3D, skel: Skeleton3D, h: Node3D, obj: Node3D, deseja
 				for j in vs.size():
 					if ix.is_empty() or usados[j] == 1:
 						fios.append(para_corpo * vs[j])
-			_por_touca(malha, corpo_mi.mesh, d, para_corpo.affine_inverse(), fios)
+			if rente:
+				malha.clear_surfaces()
+			_por_touca(malha, corpo_mi.mesh, d, para_corpo.affine_inverse(), fios, rente)
 		ArmaduraPele.guardar(corpo + "|" + id, malha)
 	if malha.get_surface_count() == 0:
 		return false
@@ -385,6 +393,10 @@ static func _na_pele(n: Node3D, skel: Skeleton3D, h: Node3D, obj: Node3D, deseja
 		var t := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
 		t.albedo_texture = null
 		t.albedo_color = Color((mat as StandardMaterial3D).albedo_color * TOUCA_COR, 1.0)
+		if rente:
+			t.albedo_color.a = RENTE_ALFA
+			t.vertex_color_use_as_albedo = true
+			t.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat_touca = t
 	for s in malha.get_surface_count():
 		nova.set_surface_override_material(s, mat_touca if malha.surface_get_name(s) == "touca" and mat_touca != null else mat)
@@ -427,7 +439,7 @@ static func _cobrir_cranio(fontes: Array[MeshInstance3D], locais: Array, d: Dict
 
 ## Touca: os triângulos do couro cabeludo do corpo (acima da linha da touca, que desce da testa para a nuca),
 ## um pouco para fora da pele e com os mesmos ossos e pesos dela. Vai como a superfície "touca" do cabelo.
-static func _por_touca(malha: ArrayMesh, corpo: Mesh, d: Dictionary, de_corpo: Transform3D, fios: PackedVector3Array) -> void:
+static func _por_touca(malha: ArrayMesh, corpo: Mesh, d: Dictionary, de_corpo: Transform3D, fios: PackedVector3Array, rente := false) -> void:
 	# grade dos vértices do cabelo (espaço do corpo), para saber se há cabelo perto
 	var grade := {}
 	for f in fios:
@@ -446,6 +458,8 @@ static func _por_touca(malha: ArrayMesh, corpo: Mesh, d: Dictionary, de_corpo: T
 	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 	var na_touca := PackedByteArray()
 	na_touca.resize(pos.size())
+	var beira := PackedFloat32Array()
+	beira.resize(pos.size())
 	for i in pos.size():
 		if not (dom[i] in ["Head", "HeadTop_End"]):
 			continue
@@ -454,6 +468,7 @@ static func _por_touca(malha: ArrayMesh, corpo: Mesh, d: Dictionary, de_corpo: T
 		var linha := lerpf(TOUCA_LADO, TOUCA_TESTA, clampf(nz, 0.0, 1.0)) if nz >= 0.0 else lerpf(TOUCA_LADO, TOUCA_NUCA, clampf(-nz, 0.0, 1.0))
 		if pos[i].y <= r.end.y - r.size.y * linha:
 			continue
+		beira[i] = clampf((pos[i].y - r.end.y + r.size.y * linha) / (r.size.y * RENTE_BEIRA), 0.0, 1.0)
 		var c := Vector3i((pos[i] / TOUCA_ALTO).floor())
 		var coberto := false
 		for x in range(-1, 2):
@@ -470,6 +485,7 @@ static func _por_touca(malha: ArrayMesh, corpo: Mesh, d: Dictionary, de_corpo: T
 	var novo := {}
 	var vs := PackedVector3Array()
 	var ns := PackedVector3Array()
+	var co := PackedColorArray()
 	var ob := PackedInt32Array()
 	var pe := PackedFloat32Array()
 	var tri := PackedInt32Array()
@@ -484,6 +500,7 @@ static func _por_touca(malha: ArrayMesh, corpo: Mesh, d: Dictionary, de_corpo: T
 				novo[v] = vs.size()
 				vs.append(de_corpo * (pos[v] + nor[v] * TOUCA_FOLGA))
 				ns.append((de_corpo.basis * nor[v]).normalized())
+				co.append(Color(1, 1, 1, beira[v]))
 				for k in 4:
 					ob.append(bs[v * por + k] if k < por else 0)
 					pe.append(ws[v * por + k] if k < por else 0.0)
@@ -494,6 +511,8 @@ static func _por_touca(malha: ArrayMesh, corpo: Mesh, d: Dictionary, de_corpo: T
 	t_arr.resize(Mesh.ARRAY_MAX)
 	t_arr[Mesh.ARRAY_VERTEX] = vs
 	t_arr[Mesh.ARRAY_NORMAL] = ns
+	if rente:
+		t_arr[Mesh.ARRAY_COLOR] = co
 	t_arr[Mesh.ARRAY_BONES] = ob
 	t_arr[Mesh.ARRAY_WEIGHTS] = pe
 	t_arr[Mesh.ARRAY_INDEX] = tri

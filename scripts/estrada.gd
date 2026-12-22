@@ -83,6 +83,7 @@ static func material() -> ShaderMaterial:
 		_material.shader = load("res://scripts/estrada.gdshader")
 		_material.set_shader_parameter("ruido", _ruido())
 		_material.set_shader_parameter("largura", LARGURA)
+		_material.render_priority = -20
 	return _material
 
 
@@ -350,7 +351,7 @@ func _grama(t: Dictionary, rng: RandomNumberGenerator, de: float, ate: float, bi
 				if _seco(q):
 					var e := rng.randf_range(0.5, 0.85)
 					var base := Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3.ONE * e)
-					_por("nat_grama", b, Transform3D(base, Vector3(q.x, main.altura(q) - 0.02, q.z)))
+					_por("nat_capim", b, Transform3D(base, Vector3(q.x, main.altura(q) - 0.02, q.z)))
 		d += rng.randf_range(2.5, 6.0)
 
 

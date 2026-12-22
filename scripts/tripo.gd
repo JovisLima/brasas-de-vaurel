@@ -40,6 +40,10 @@ static func personagem(parent: Node3D, arquivo: String, altura: float) -> Node3D
 		var base := mi.get_active_material(0) as StandardMaterial3D
 		if base != null:
 			var m := base.duplicate() as StandardMaterial3D
+			# textura sem as manchas do gerador, quando existe (tools/limpar_manchas_npc.py)
+			var limpa := _textura_limpa(arquivo)
+			if limpa != null:
+				m.albedo_texture = limpa
 			ArteFosca.foscar(m, true)
 			# borda clara do lado da luz (sol, lua ou fogo): o personagem "pega" a luz da cena
 			m.rim_enabled = true
@@ -68,6 +72,22 @@ static func personagem(parent: Node3D, arquivo: String, altura: float) -> Node3D
 			proprio.free()
 		ap.play("idle")
 	return n
+
+
+static var _limpas := {}
+
+
+## assets/modelos/tripo/peles/limpas/<arquivo>.jpg com mipmaps (as opções de importação não vão para o Git, e
+## sem mipmap a roupa cintila de longe), ou null.
+static func _textura_limpa(arquivo: String) -> Texture2D:
+	var caminho := RAIZ + "tripo/peles/limpas/" + arquivo + ".jpg"
+	if not _limpas.has(arquivo) and ResourceLoader.exists(caminho):
+		var img := (load(caminho) as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.generate_mipmaps()
+		_limpas[arquivo] = ImageTexture.create_from_image(img)
+	return _limpas.get(arquivo)
 
 
 ## Coloca o objeto `arquivo` (sem ".glb", sem esqueleto) em `parent`, apoiado no chão e centrado.

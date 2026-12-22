@@ -1,6 +1,8 @@
 ## Especiais e Supremas das 6 lendárias antigas, no nível da magia profana (camadas de scripts/vfx_camadas.gd).
 ## SÓ VISUAL: chamado por HabArma.visual (anfitrião e convidado, com os mesmos arrays de sempre) e pela
 ## fonte_cura.gd (Nascente). Não mexe em vida, dano, alvo nem rede.
+## Leitura: o meio do círculo fica livre (texturas *_chao/*_borda, tools/gerar_circulos_fx.py) e os feixes em cima dos
+## jogadores são fracos, para o personagem e os inimigos aparecerem; cada arma tem um desenho de chão próprio.
 ## Orçamento (Qualidade alta/média; "baixa" = metade das partículas e sem luz): Especial ≤ 64 partículas,
 ## Suprema ≤ 150, ≤ 4 emissores no efeito (+ até 2 por aliado nas curas/buffs), ≤ 2 luzes curtas sem sombra.
 extends RefCounted
@@ -319,8 +321,7 @@ static func fio_curador(main: Node, pos: Vector3, raio: float, cor: Color) -> vo
 	var no := C.temporario(main, pos, "FioCurador", 2.4)
 	Efeitos.imagem(main, pos + Vector3(0, 1.2, 0), "brilho", 1.8, 0.12, Color(pal["nucleo"], 0.45), true, 0.6)
 	C.luz(no, Vector3(0, 1.2, 0), pal["energia"], 1.2, 6.0, 0.3)
-	Efeitos.chao(main, pos, "circulo_cura", raio, 1.4, Color(pal["energia"], 0.55), false, 0.3, 0.1)
-	Efeitos.chao(main, pos, "ondinhas", raio * 0.7, 1.0, Color(pal["nucleo"], 0.35), true, 0.2)
+	Efeitos.chao(main, pos, "tear_chao", raio, 1.4, Color(pal["energia"], 0.7), false, 0.3, 0.1)
 	_teia(main, pos, raio * 0.55, 6, Color(pal["nucleo"], 0.5), 0.7)
 	C.residuos(no, Vector3(0, 0.4, 0), 1.6, 0.12, C.n(16), 1.4, [pal["energia"], pal["nucleo"], pal["acento"]], [0.6, 0.3, 0.1], "faisca", 0.9, 1.0)
 	var qs := _jogadores(main, pos, raio, true)
@@ -331,7 +332,7 @@ static func fio_curador(main: Node, pos: Vector3, raio: float, cor: Color) -> vo
 			Efeitos.fio(main, pos, qp, Color(pal["nucleo"], 0.55), 0.7)
 		C.aura(q, pal, 0.9, int(14 * k), {"giro": 3.0, "raio": 0.6, "alfa": 0.5})
 		_brilhos(main, qp, pal, int(8 * k))
-		Efeitos.feixe(main, qp, Color(pal["nucleo"], 0.4), 2.8, 0.8)
+		Efeitos.feixe(main, qp, Color(pal["energia"], 0.22), 2.8, 0.8)
 
 
 ## Suprema "Tear da Vida": tear de fios subindo em coluna em quem usa, teia larga no chão, e em cada jogador
@@ -341,13 +342,12 @@ static func tear(main: Node, pos: Vector3, raio: float, cor: Color) -> void:
 		return
 	var pal := paleta("fuso_cinza", cor)
 	var no := C.temporario(main, pos, "TearDaVida", 3.2)
-	Efeitos.imagem(main, pos + Vector3(0, 1.4, 0), "brilho", 3.0, 0.12, Color(pal["nucleo"], 0.4), true, 0.6)
+	Efeitos.imagem(main, pos + Vector3(0, 1.4, 0), "brilho", 2.4, 0.12, Color(pal["nucleo"], 0.28), true, 0.6)
 	C.luz(no, Vector3(0, 1.5, 0), pal["energia"], 2.0, 9.0, 0.3)
 	C.luz(no, Vector3(0, 4.0, 0), pal["nucleo"], 0.8, 6.0, 0.3)
-	C.coluna(main, pos, 7.0, 0.9, pal, 1.4, 40, {"giro": 3.0, "feixe_alfa": 0.3, "cores": [pal["energia"], pal["nucleo"]], "pesos": [0.7, 0.3]})
-	Efeitos.feixe(main, pos, Color(pal["energia"], 0.22), 8.0, 1.6)
-	Efeitos.chao(main, pos, "circulo_cura", raio, 1.8, Color(pal["energia"], 0.55), false, 0.3, 0.1)
-	Efeitos.chao(main, pos, "ondinhas", raio * 0.7, 1.2, Color(pal["energia"], 0.2), true, 0.2)
+	C.coluna(main, pos, 7.0, 0.9, pal, 1.4, 40, {"giro": 3.0, "feixe_alfa": 0.12, "cores": [pal["energia"], pal["nucleo"]], "pesos": [0.7, 0.3]})
+	Efeitos.feixe(main, pos, Color(pal["energia"], 0.12), 8.0, 1.6)
+	Efeitos.chao(main, pos, "tear_chao", raio, 1.8, Color(pal["energia"], 0.75), false, 0.3, 0.1)
 	Efeitos.chao(main, pos, "anel_choque", raio, 0.6, Color(pal["energia"], 0.45), true, 0.15, 0.0, 0.75)
 	_teia(main, pos, raio * 0.75, 10, Color(pal["nucleo"], 0.5), 0.9)
 	# fios soltos que descem devagar em volta (alfa)
@@ -359,7 +359,7 @@ static func tear(main: Node, pos: Vector3, raio: float, cor: Color) -> void:
 		var qp: Vector3 = q.global_position
 		if Util.flat_dist(qp, pos) > 1.0:
 			Efeitos.fio(main, pos, qp, Color(pal["nucleo"], 0.55), 0.9)
-		Efeitos.feixe(main, qp, Color(pal["nucleo"], 0.5), 5.0, 1.4)
+		Efeitos.feixe(main, qp, Color(pal["energia"], 0.22), 5.0, 1.4)
 		C.aura(q, pal, 1.2, int(12 * k), {"giro": 3.0, "raio": 0.6, "alfa": 0.5, "subida": 2.4})
 		_brilhos(main, qp, pal, int(8 * k))
 
@@ -375,7 +375,7 @@ static func coragem(main: Node, pos: Vector3, raio: float, cor: Color) -> void:
 	var no := C.temporario(main, pos, "ToqueDeCoragem", 2.0)
 	Efeitos.imagem(main, pos + Vector3(0, 1.3, 0), "brilho", 2.0, 0.1, Color(pal["nucleo"], 0.45), true, 0.6)
 	C.luz(no, Vector3(0, 1.4, 0), pal["energia"], 1.6, 8.0, 0.3)
-	C.aneis(main, pos, raio, [Color(pal["nucleo"], 0.5), Color(pal["energia"], 0.45)], 2, 0.15, "onda_sino", 0.8, true, 0.4)
+	C.aneis(main, pos, raio, [Color(pal["nucleo"], 0.5), Color(pal["energia"], 0.45)], 2, 0.15, "sino_borda", 0.8, true, 0.4)
 	C.depois(main, 0.1, func() -> void:
 		Efeitos.chao(main, pos, "anel_choque", raio, 0.55, Color(pal["borda"], 0.5), false, 0.15, 0.0, 0.75))
 	C.onda_ar(main, pos + Vector3(0, 1.4, 0), 3.5, Color(pal["energia"], 0.45), 0.4)
@@ -386,8 +386,8 @@ static func coragem(main: Node, pos: Vector3, raio: float, cor: Color) -> void:
 	var k := 1.0 if qs.size() <= 2 else 0.5
 	for q in qs:
 		var qp: Vector3 = q.global_position
-		Efeitos.feixe(main, qp, Color(pal["nucleo"], 0.5), 3.2, 0.9)
-		Efeitos.chao(main, qp, "brilho", 1.1, 1.0, Color(pal["energia"], 0.4), true, 0.4)
+		Efeitos.feixe(main, qp, Color(pal["energia"], 0.22), 3.2, 0.9)
+		Efeitos.chao(main, qp, "brilho", 1.1, 1.0, Color(pal["energia"], 0.2), true, 0.4)
 		C.aura(q, pal, 1.2, int(12 * k), {"tex": "brasa", "cores": [pal["nucleo"], pal["energia"], pal["acento"]], "pesos": [0.3, 0.5, 0.2], "alfa": 0.6, "subida": 2.0})
 
 
@@ -398,12 +398,12 @@ static func dobre(main: Node, pos: Vector3, raio: float, cor: Color) -> void:
 		return
 	var pal := paleta("badalo_arauto", cor)
 	var no := C.temporario(main, pos, "DobreDoArauto", 3.0)
-	Efeitos.imagem(main, pos + Vector3(0, 1.5, 0), "brilho", 4.0, 0.1, Color(pal["nucleo"], 0.45), true, 0.6)
+	Efeitos.imagem(main, pos + Vector3(0, 1.5, 0), "brilho", 3.0, 0.1, Color(pal["nucleo"], 0.3), true, 0.6)
 	C.luz(no, Vector3(0, 1.5, 0), pal["energia"], 3.0, 14.0, 0.3)
 	C.luz(no, Vector3(0, 0.4, 0), pal["acento"], 1.0, 6.0, 0.25)
-	Efeitos.feixe(main, pos, Color(pal["nucleo"], 0.45), 5.0, 0.6)
+	Efeitos.feixe(main, pos, Color(pal["energia"], 0.2), 5.0, 0.6)
 	Efeitos.chao(main, pos, "rachadura", raio * 0.35, 2.4, Color(pal["borda"], 0.6), false, 0.5, 0.0, 0.1)
-	C.aneis(main, pos, raio, [Color(pal["nucleo"], 0.5), Color(pal["energia"], 0.5)], 4, 0.12, "onda_sino", 0.8, true, 0.4)
+	C.aneis(main, pos, raio, [Color(pal["nucleo"], 0.5), Color(pal["energia"], 0.5)], 4, 0.12, "sino_borda", 0.8, true, 0.4)
 	C.aneis(main, pos, raio, [Color(pal["borda"], 0.6)], 2, 0.2, "anel_choque", 0.6, false)
 	for i in 3:
 		var tam := 4.0 + i * 3.0
@@ -436,8 +436,7 @@ static func chuva(main: Node, pos: Vector3, raio: float, cor: Color, dur: float)
 	var alto := 5.0
 	Efeitos.imagem(main, pos + Vector3(0, alto - 0.5, 0), "brilho", 5.0, 0.8, Color(pal["nucleo"], 0.3), true, 0.5)
 	C.luz(no, Vector3(0, 3.0, 0), pal["energia"], 1.0, 9.0, 0.3)
-	Efeitos.chao(main, pos, "circulo_cura", raio, dur + 0.4, Color(pal["energia"], 0.55), false, 0.3, 0.1)
-	Efeitos.chao(main, pos, "ondinhas", raio * 0.7, dur, Color(pal["nucleo"], 0.4), true, 0.2)
+	Efeitos.chao(main, pos, "chuva_chao", raio, dur + 0.4, Color(pal["energia"], 0.75), false, 0.3, 0.1)
 	var area := raio * 0.45
 	# névoa morna no alto (alfa, pouca)
 	var ne := C.emissor(no, "fumaca_4x4", false, 2.4, C.n(8), 2.0, true)
@@ -481,7 +480,7 @@ static func chuva(main: Node, pos: Vector3, raio: float, cor: Color, dur: float)
 	var k := 1.0 if qs.size() <= 2 else 0.5
 	for q in qs:
 		var qp: Vector3 = q.global_position
-		Efeitos.chao(main, qp, "brilho", 1.1, 1.2, Color(pal["energia"], 0.4), true, 0.4)
+		Efeitos.chao(main, qp, "brilho", 1.1, 1.2, Color(pal["energia"], 0.2), true, 0.4)
 		_brilhos(main, qp, pal, int(8 * k))
 
 
