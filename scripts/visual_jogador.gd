@@ -13,6 +13,7 @@ extends RefCounted
 
 const Tripo = preload("res://scripts/tripo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
+const CabeloVivo = preload("res://scripts/cabelo_vivo.gd")
 const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 
 ## Cabelo e barba na pele (corpo animado do Meshy), como as armaduras (ver armadura_pele.gd): a peça vai para o
@@ -68,7 +69,7 @@ const PELES := {
 ## Cabelos do kit. "kit": tamanho da maior medida do cabelo no kit original (a escala entre as peças do mesmo
 ## kit é a mesma); "giro": graus para a frente do cabelo ficar para a frente do rosto; "dy"/"dz": ajuste fino
 ## em metros (para cima / para a frente), com o personagem de 1,85 m; "aba": a faixa de baixo da peça (m) assenta na
-## cabeça (_assentar), para não ficar com cara de gorro; "testa": quanto a linha do cabelo desce na
+## cabeça (_assentar), para não ficar com cara de gorro; "mechas": como balança (cabelo_vivo.gd); "testa": quanto a linha do cabelo desce na
 ## testa (m), porque a testa do personagem é mais alta que a do manequim.
 const CABELOS := {
 	"": {"nome": "Careca"},
@@ -78,12 +79,12 @@ const CABELOS := {
 	"cabelo_04": {"aba": 0.035, "nome": "Cacheado", "kit": 0.312, "k": "a", "giro": 0.0, "dy": 0.05, "dz": 0.0},
 	"cabelo_05": {"testa": 0.025, "arq": "cabelo_05b", "olho": 0.149, "nome": "Topete", "kit": 0.282, "k": "c", "giro": -90.0, "dy": 0.0, "dz": -0.002},
 	"cabelo_06": {"nome": "Chanel", "kit": 0.254, "k": "a", "giro": 0.0, "dy": 0.0, "dz": 0.0},
-	"cabelo_07": {"testa": 0.010, "arq": "cabelo_07b", "olho": 0.649, "nome": "Longo solto", "kit": 0.411, "k": "d", "giro": -90.0, "dy": -0.025, "dz": 0.025},
-	"cabelo_08": {"testa": 0.035, "arq": "cabelo_08b", "olho": 0.456, "nome": "Rabo de cavalo", "kit": 0.329, "k": "d", "giro": -90.0, "dy": -0.025, "dz": -0.051},
+	"cabelo_07": {"mechas": "solto", "testa": 0.010, "arq": "cabelo_07b", "olho": 0.649, "nome": "Longo solto", "kit": 0.411, "k": "d", "giro": -90.0, "dy": -0.025, "dz": 0.025},
+	"cabelo_08": {"mechas": "rabo", "testa": 0.035, "arq": "cabelo_08b", "olho": 0.456, "nome": "Rabo de cavalo", "kit": 0.329, "k": "d", "giro": -90.0, "dy": -0.025, "dz": -0.051},
 	"cabelo_09": {"testa": 0.035, "arq": "cabelo_09b", "olho": 0.299, "nome": "Coque", "kit": 0.271, "k": "d", "giro": -90.0, "dy": -0.025, "dz": -0.013},
-	"cabelo_10": {"testa": 0.040, "arq": "cabelo_10b", "olho": 0.640, "nome": "Trança", "kit": 0.399, "k": "d", "giro": -90.0, "dy": -0.025, "dz": -0.111},
-	"cabelo_11": {"testa": 0.030, "arq": "cabelo_11b", "olho": 0.597, "nome": "Duas tranças", "kit": 0.385, "k": "d", "giro": -90.0, "dy": -0.025, "dz": -0.004},
-	"cabelo_12": {"testa": 0.015, "arq": "cabelo_12b", "olho": 0.577, "nome": "Ondulado", "kit": 0.350, "k": "d", "giro": -90.0, "dy": -0.025, "dz": 0.001},
+	"cabelo_10": {"mechas": "rabo", "testa": 0.040, "arq": "cabelo_10b", "olho": 0.640, "nome": "Trança", "kit": 0.399, "k": "d", "giro": -90.0, "dy": -0.025, "dz": -0.111},
+	"cabelo_11": {"mechas": "trancas", "testa": 0.030, "arq": "cabelo_11b", "olho": 0.597, "nome": "Duas tranças", "kit": 0.385, "k": "d", "giro": -90.0, "dy": -0.025, "dz": -0.004},
+	"cabelo_12": {"mechas": "solto", "testa": 0.015, "arq": "cabelo_12b", "olho": 0.577, "nome": "Ondulado", "kit": 0.350, "k": "d", "giro": -90.0, "dy": -0.025, "dz": 0.001},
 }
 ## Metros no jogo por unidade do kit (personagem de 1,85 m). Cada kit veio de uma imagem, com escala própria.
 ## "c" (22/12, tools/separar_kit_tripo.py): mesma cabeça de manequim em todas as peças, já tirada da malha; no
@@ -253,7 +254,7 @@ static func _por_cabelo(n: Node3D, parent: Node3D, cab: String, cor: Color, alto
 	if c.has("olho"):
 		base_y = parent.global_position.y + alto * float(sx.get("olhos_" + String(c["k"]), sx.get("olhos", OLHOS))) * parent.global_transform.basis.get_scale().y - float(c["olho"]) * alt_peca
 	var desejado := Transform3D(Basis(Vector3.UP, giro), Vector3(centro.x, base_y + float(c["dy"]) * k, centro.z) + frente * (FRENTE_CABECA + float(c["dz"]) + float(sx.get("frente_" + String(c["k"]), 0.0))) * k)
-	if _na_pele(n, skel, h, obj, desejado, cab, PELE_CABELO, c["k"] == "a", c["k"] == "c", c.get("touca", true), c.get("rente", false), 0.0 if c["k"] in ["c", "d"] else float(c.get("aba", -1.0)), float(c.get("testa", 0.0))):
+	if _na_pele(n, skel, h, obj, desejado, cab, PELE_CABELO, c["k"] == "a", c["k"] == "c", c.get("touca", true), c.get("rente", false), 0.0 if c["k"] in ["c", "d"] else float(c.get("aba", -1.0)), float(c.get("testa", 0.0)), String(c.get("mechas", ""))):
 		return
 	var anexo := BoneAttachment3D.new()
 	anexo.bone_name = "mixamorig_Head"
@@ -321,7 +322,7 @@ static func _altura_peca(obj: Node3D) -> float:
 ## peça fica presa no osso da cabeça como antes.
 ## `medir`: encaixe medido no crânio (_cobrir_cranio); `manequim`: a peça traz uma cabeça de manequim dentro;
 ## `touca`: põe a touca por baixo (_por_touca).
-static func _na_pele(n: Node3D, skel: Skeleton3D, h: Node3D, obj: Node3D, desejado: Transform3D, id: String, pele: Array, medir := false, manequim := false, touca := false, rente := false, aba := -1.0, testa := 0.0) -> bool:
+static func _na_pele(n: Node3D, skel: Skeleton3D, h: Node3D, obj: Node3D, desejado: Transform3D, id: String, pele: Array, medir := false, manequim := false, touca := false, rente := false, aba := -1.0, testa := 0.0, mechas := "") -> bool:
 	if not Tripo.tem_clipes(n):
 		return false
 	var corpo_mi: MeshInstance3D = null
@@ -372,6 +373,12 @@ static func _na_pele(n: Node3D, skel: Skeleton3D, h: Node3D, obj: Node3D, deseja
 				continue
 			for s in m.get_surface_count():
 				malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(s))
+		if mechas != "":
+			var cab := -1
+			for b in corpo_mi.skin.get_bind_count():
+				if String(corpo_mi.skin.get_bind_name(b)).ends_with("Head") or corpo_mi.skin.get_bind_bone(b) == skel.find_bone("mixamorig_Head"):
+					cab = b
+			CabeloVivo.preparar(malha, mechas, d, para_corpo, corpo_mi.skin.get_bind_count(), cab)
 		if touca:
 			if rente:
 				malha.clear_surfaces()
@@ -386,6 +393,7 @@ static func _na_pele(n: Node3D, skel: Skeleton3D, h: Node3D, obj: Node3D, deseja
 	nova.transform = corpo_mi.transform
 	nova.skin = corpo_mi.skin
 	nova.skeleton = nova.get_path_to(skel)
+	CabeloVivo.ligar(skel, nova)
 	var mat := fontes[0].material_override
 	if mat == null:
 		mat = fontes[0].get_active_material(0)
