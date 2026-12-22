@@ -1,4 +1,4 @@
-# PROJECT_MAP — Brasas de Vaurel
+# PROJECT_MAP — Vaurel: The Last Bell
 _Base: main @ dff8108 (2026-12-20). Atualize só o trecho que mudar e registre no CHANGELOG.md._
 
 ## Motor
