@@ -102,7 +102,15 @@ func _run() -> void:
 	e.stun(60.0, "fundidor")  # o Fundidor (anfitrião) atordoa; o Batedor (convidado) aproveita
 	var combos0: int = main.combos_feitos
 	var eid: int = e.get_instance_id()
-	check(await ate(func(): return not is_instance_id_valid(eid), 25.0), "golpes do convidado derrubam um Enfumado no anfitrião")
+	# os vigias e a vila também batem nele: até o convidado acertar o primeiro golpe, ele não perde vida
+	# (numa máquina lenta ele caía antes de aparecer no convidado)
+	var cheia: float = e.health
+	check(await ate(func():
+		if not is_instance_id_valid(eid):
+			return true
+		if float(c.diario["dano"]) <= 0.0:
+			e.health = cheia
+		return false, 60.0), "golpes do convidado derrubam um Enfumado no anfitrião")
 	check(main.bestiario.derrotas("enfumado") >= 1, "Enfumado derrotado entra no bestiário do anfitrião")
 	check(main.combos_feitos > combos0, "combo Tiro Certeiro entre anfitrião (Fundidor) e convidado (Batedor)")
 	check(await ate(func(): return _toda("brasa") > brasa0, 10.0), "brasa do Enfumado cai e alguém pega")
