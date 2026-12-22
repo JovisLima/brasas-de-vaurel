@@ -148,11 +148,11 @@ func _calcamento() -> void:
 
 
 ## Faixa calçada reta entre dois pontos.
-func _faixa(de: Vector3, ate: Vector3, largura: float) -> MeshInstance3D:
+func _faixa(de: Vector3, ate: Vector3, largura: float, topo: float = TOPO_RUA) -> MeshInstance3D:
 	var d := ate - de
 	d.y = 0.0
 	var mi := MeshInstance3D.new()
-	mi.mesh = Util.box(Vector3(d.length(), TOPO_RUA * 2.0, largura))
+	mi.mesh = Util.box(Vector3(d.length(), topo * 2.0, largura))
 	mi.material_override = material_calcada(1, largura / 2.0)
 	mi.position = (de + ate) / 2.0
 	mi.rotation.y = atan2(-d.z, d.x)
