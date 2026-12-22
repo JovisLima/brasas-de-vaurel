@@ -192,6 +192,37 @@ O que ainda não resolveu:
   não caiu; nesse ensaio só 2 dos 3 bots atacam (o 3º defende a vila), então pessoas devem ir melhor, mas
   vale baixar `COLOSSO_COOP`/`SILENCIO_COOP` para ~0,25 só na Noite sem Fim, ou rodar mais sementes antes.
 
+## Rodada 3: Pira de Oferenda e corrida mais lenta (22/12)
+
+Mudanças desde a rodada anterior: **Pira de Oferenda** (ideia do usuário: oferecer madeira, pedra, sal e brasa
+enche a barra; cheia, a equipe ganha uma Bênção do Sino nova por dois amanheceres, no máximo 2, e cada
+acendimento pede mais); Tobias ignora bichos e segue depois de 20 s encolhido; Silêncio +25% por jogador na
+Noite sem Fim; noites de colosso com 25% menos Enfumados; âncoras do Tecelão a ~145 m da vila; força depois
+da noite 10 de volta a +5%/noite. E a **corrida mais lenta da main (PR 131)**: andar 7,5 → 5 m/s, correr
+10,9 → 7 m/s. Rodadas com no máximo 2 partidas ao mesmo tempo (com 3 o bot joga pior). Dados em
+`docs/ensaio_bots/rodada3/`.
+
+| Partida | Resultado | Pior noite do Sino | Pira acesa | Caravana chegou | Estoque no fim (madeira / pedra / brasa) |
+|---|---|---|---|---|---|
+| Solo, Chama Firme | vitória | 80% (noite 20) | 3 vezes | 1 de 11 | 221 / 264 / 228 |
+| Solo, Sino Rachado | vitória | 80% (noite 20) | 4 | 3 de 11 | 183 / 200 / 235 |
+| Solo, Noite sem Fim (3 sementes) | **derrota nas 3**: noites 7, 8 e 16 | 0–18% | 1–4 | 1–2 | ~200 / 200 / 220 |
+| Grupo de 3, Chama Firme | vitória | 100% sempre | 5 | 3 de 13 | 231 / 203 / 324 |
+| Grupo de 6, Chama Firme | vitória | 100% sempre | 6 | 2 de 10 | 202 / 203 / 434 |
+| Grupo de 3, Noite sem Fim (2 sementes) | **derrota nas 2**: noites 8 e 10 | 4–8% | 2–3 | 2–3 | ~270 / 320 / 300 |
+
+O que mostra:
+- **A sobra acabou**: o estoque no fim caiu de ~900 madeira e 1.700 brasa (solo) e 11 mil madeira (grupo de 6)
+  para ~200 de cada. A pira acende de 3 a 6 vezes por temporada.
+- **Chama Firme ficou bem para solo e grupo** (vence, com a noite 20 apertando no solo). No grupo ainda é fácil:
+  Sino sempre 100% e colossos caindo em 45–150 s (o Silêncio leva ~400 s).
+- **Noite sem Fim ficou pesada demais com a corrida lenta**, no solo e no grupo de 3: perde entre as noites 7 e
+  16. Antes da corrida nova o solo vencia e o grupo chegava à noite 20. As causas que o bot mostra: o Sino fica
+  no nível 2 por mais tempo (falta cinza-viva), e as noites com evento (maré: ×1,5 Enfumados) e de colosso
+  derrubam os portões enquanto o grupo está fora.
+- **Caravana** chega mais (1 a 3 vezes por temporada), mas ainda foge na maioria das idas.
+- Nada mudou na dificuldade depois desta rodada: o usuário decide depois de testar em grupo e sozinho.
+
 ## Como rodar de novo
 
 ```
