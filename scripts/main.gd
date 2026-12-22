@@ -62,6 +62,10 @@ var paredoes
 var estradas  # estrada.gd: a faixa 3D das trilhas
 const AmbienteScript = preload("res://scripts/ambiente.gd")
 const MoradoresScript = preload("res://scripts/moradores.gd")
+const VilaVivaScript = preload("res://scripts/vila_viva.gd")
+const NaturezaVivaScript = preload("res://scripts/natureza_viva.gd")
+const EncontrosScript = preload("res://scripts/encontros.gd")
+const BichosVilaScript = preload("res://scripts/bichos_vila.gd")
 const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
 const VisualJogadorScript = preload("res://scripts/visual_jogador.gd")
 const CenasScript = preload("res://scripts/cenas.gd")
@@ -298,6 +302,13 @@ var defesa
 var ambiente
 ## Moradores comuns que andam pela vila de dia.
 var moradores
+## Mundo mais vivo: festa/medo/conserto na vila, arbustos e água que reagem, encontros no caminho e bichos pequenos.
+var vila_viva
+var natureza
+var encontros
+var bichos_vila
+## Onde há flores no mapa (para as borboletas).
+var flores := PackedVector3Array()
 ## Tela principal (antes da temporada) e a câmera de palco dela.
 var tela_principal
 ## Tela de carregamento (só enquanto o mundo é montado; null nos testes).
@@ -623,6 +634,10 @@ func _ready() -> void:
 	_carregou(0.71, "Plantando o bosque...")
 	_scatter_resources()
 	_carregou(0.745, "Espalhando pedras e flores...")
+	natureza = NaturezaVivaScript.new()
+	natureza.main = self
+	add_child(natureza)
+	natureza.montar()
 	_decorate()
 	_carregou(0.865)
 	_assentar(self)
@@ -656,10 +671,22 @@ func _ready() -> void:
 		grama.main = self
 		add_child(grama)
 	_carregou(0.87, "Acendendo as fogueiras...")
+	encontros = EncontrosScript.new()
+	encontros.main = self
+	add_child(encontros)
+	encontros.montar()
 	moradores = MoradoresScript.new()
 	moradores.main = self
 	add_child(moradores)
 	moradores.montar()
+	vila_viva = VilaVivaScript.new()
+	vila_viva.main = self
+	add_child(vila_viva)
+	vila_viva.montar()
+	bichos_vila = BichosVilaScript.new()
+	bichos_vila.main = self
+	add_child(bichos_vila)
+	bichos_vila.montar()
 	_populate_camps()
 	if Rede.cliente():
 		# no convidado, quem simula os Enfumados é o anfitrião
@@ -1297,6 +1324,9 @@ func dist_trilha(pos: Vector3) -> float:
 
 ## Lago com margem; não dá para entrar (colisão de cenário), mas dá para pescar da beira.
 ## O relevo já cavou a bacia; a água fica no nível dela e se mexe (agua.gdshader).
+const LAGO_BEIRA := 1.8
+
+
 func _lago(centro: Vector3, raio: float, com_folhas := false, kit_lagoa := false) -> void:
 	var nivel: float = relevo.nivel_lago(lagos.size())
 	var no := StaticBody3D.new()
@@ -1309,7 +1339,8 @@ func _lago(centro: Vector3, raio: float, com_folhas := false, kit_lagoa := false
 	agua.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	no.add_child(agua)
 	var forma := CylinderShape3D.new()
-	forma.radius = raio - 0.4
+	# dá para molhar os pés: a água chega ao joelho e o meio, fundo, continua fechado
+	forma.radius = raio - LAGO_BEIRA
 	forma.height = 4.0
 	Util.collider(no, forma, Vector3(0, 1.2, 0))
 	corpos_lagos.append(no)
@@ -2023,6 +2054,11 @@ func _decorate() -> void:
 	for chave in por_modelo:
 		var refs := Modelos.multi(self, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
 		coleta.ligar_copias(_ids_cen.get(chave, []), refs)
+		if String(chave[0]).contains("flores"):
+			for t in por_modelo[chave]:
+				flores.append((t as Transform3D).origin)
+		elif String(chave[0]).contains("arbusto"):
+			natureza.guardar_arbustos(por_modelo[chave])
 	_ids_cen.clear()
 	# brasas acesas pelo Campo de Cinzas
 	for r in regioes:
@@ -2180,6 +2216,8 @@ func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, col
 		forma = Vector3(esc * largo, esc * rng.randf_range(0.75, 1.25), esc * largo * rng.randf_range(0.85, 1.15))
 		giro = Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.0, 0.12)) * giro
 	por_modelo[chave].append(Transform3D(giro.scaled(forma), pos))
+	if String(chave[0]).contains("cacto"):
+		_marcar(pos)  # alto demais para ficar em cima de um acampamento (encontros.gd)
 	var raio := float(TRIPO_ESC[chave[0]][2]) * esc if TRIPO_ESC.has(chave[0]) and TRIPO_ESC[chave[0]].size() > 2 else 0.5
 	_ids_cen[chave].append(coleta.registrar(chave[0], pos, maxf(raio, 0.5) + 0.2) if colhivel else -1)
 
@@ -2238,13 +2276,15 @@ func _populate_camps() -> void:
 			guards.append({"area": i, "tipo": wanted[j], "no": e})
 	if exploracao != null:
 		exploracao.povoar_acampamentos(rng)
+	if encontros != null:
+		encontros.povoar_lobos()
 
 
 ## Clima deste ponto: "frio", "calor" ou "" (dentro da Fenda não há clima).
 func clima_em(pos: Vector3) -> String:
 	if masmorra != null and masmorra.dentro(pos):
 		return ""
-	var pl = plateau_at(pos)
+	var pl = regiao_em(pos)
 	return String(pl.get("clima", "")) if pl != null else ""
 
 
@@ -2252,7 +2292,7 @@ func clima_em(pos: Vector3) -> String:
 func dano_clima(pos: Vector3) -> float:
 	if clima_em(pos) == "":
 		return 0.0
-	var pl = plateau_at(pos)
+	var pl = regiao_em(pos)
 	var fundo := clampf(1.0 - Util.flat_dist(pos, pl["centro"]) / float(pl["raio"]), 0.0, 1.0)
 	return lerpf(CLIMA_DANO, CLIMA_DANO_FUNDO, fundo)
 
@@ -2304,6 +2344,19 @@ func plateau_at(pos: Vector3) -> Variant:
 	var dv := Util.flat_dist(pos, Vector3.ZERO)
 	if dv > MAPA_RAIO or plateaus.is_empty() or em_lago(pos):
 		return null
+	return _regiao(pos)
+
+
+## Como plateau_at, mas quem está com os pés na beira de um lago continua na região dele.
+func regiao_em(pos: Vector3) -> Variant:
+	for l in lagos:
+		if Util.flat_dist(pos, l[0]) < float(l[1]):
+			return _regiao(pos)
+	return plateau_at(pos)
+
+
+func _regiao(pos: Vector3) -> Variant:
+	var dv := Util.flat_dist(pos, Vector3.ZERO)
 	if dv <= PLATEAU_RADIUS:
 		return plateaus[0]
 	var melhor = null
@@ -2714,6 +2767,7 @@ func _on_enemy_died(e) -> void:
 			hud.show_message(texto_fim, 0.0)
 			_oferecer_sem_fim.call_deferred())
 		return
+	vila_viva.colosso_caiu()
 	var material := _material_do_chefe(String(e.kind))
 	if sem_fim:
 		sem_fim_chefes += 1
@@ -3083,6 +3137,7 @@ func _nearest_station(who) -> Node3D:
 	stations.append_array(resgates.estacoes())
 	if incendios != null:
 		stations.append_array(incendios.estacoes())
+	stations.append_array(encontros.estacoes())
 	stations.append_array(ruina_andante.estacoes())
 	stations.append(pesca.fogueira)
 	stations.append(missoes.quadro)
@@ -3165,6 +3220,8 @@ func interact(who) -> void:
 		travessia.interagir(who, st)
 	elif st != null and exploracao.eh_estacao(st):
 		exploracao.interagir(who, st)
+	elif st != null and encontros.eh_estacao(st):
+		encontros.interagir(who, st)
 	elif st != null and lobby.eh_estacao(st):
 		lobby.abrir(who, st)
 	elif st == pesca.fogueira:
@@ -4021,6 +4078,8 @@ func _update_hud() -> void:
 		hud.set_prompt(travessia.texto_prompt(st))
 	elif st != null and exploracao.eh_estacao(st):
 		hud.set_prompt(exploracao.texto_prompt(st))
+	elif st != null and encontros.eh_estacao(st):
+		hud.set_prompt(encontros.texto_prompt(st))
 	elif st != null and lobby.eh_estacao(st):
 		hud.set_prompt(lobby.texto_prompt(st))
 	elif st != null and masmorra.eh_estacao(st):
@@ -4035,7 +4094,7 @@ func _update_hud() -> void:
 		if melhora != "":
 			var atual: String = hud.prompt_label.text
 			hud.set_prompt(atual + ("\n" if atual != "" else "") + melhora)
-	var pl = plateau_at(player.global_position)
+	var pl = regiao_em(player.global_position)
 	hud.set_area(pl["nome"] if pl != null else "Beira da Névoa")
 	var phase := "Noite" if is_night else "Dia"
 	var tempo_txt := "colosso vivo" if (is_night and is_instance_valid(colossus)) else "%d:%02d" % [int(ceil(phase_left)) / 60, int(ceil(phase_left)) % 60]

@@ -335,6 +335,8 @@ static func vegetacao(m: Material, caminho: String, caixa: AABB) -> void:
 	s.set_shader_parameter("copa_de", caixa.position.y + alt * float(p[0]))
 	s.set_shader_parameter("vento", float(p[1]))
 	s.set_shader_parameter("recorte", float(p[2]))
+	# arbustos e juncos cedem quando alguém passa (natureza_viva.gd)
+	s.set_shader_parameter("cede", 1.0 if nome.contains("arbusto") or nome.contains("junco") else 0.0)
 
 
 ## Põe o passe fosco por cima de um objeto solto (o StandardMaterial3D continua embaixo).
