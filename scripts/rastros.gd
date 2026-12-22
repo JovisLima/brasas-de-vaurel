@@ -367,7 +367,7 @@ func _pisar(id: int) -> void:
 			p.no_ar[i] = true
 		elif p.no_ar[i] and (parou or sobe < (0.03 if p.colosso == "" else 0.015) * p.s):
 			p.no_ar[i] = false
-			if p.ultima[i] != Vector3.INF and Util.flat_dist(ponta, p.ultima[i]) < 0.28 * p.s:
+			if p.ultima[i] != Vector3.INF and Util.flat_dist(ponta, p.ultima[i]) < 0.5 * p.s:
 				continue  # mexeu o pé no lugar
 			if vale < 0:
 				vale = 1 if _vale(p) else 0
