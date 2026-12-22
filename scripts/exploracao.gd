@@ -120,6 +120,8 @@ var terras := {}
 var ilhotas: Array = []
 ## Chefe vivo em cada Arena (só no anfitrião).
 var chefes := {}
+## Passagem de cada forte, que fica livre de pedra e árvore (pedras.gd e acampamento_solido.gd): [de dentro, de fora].
+var entradas: Array = []
 var _vazia := {}
 ## Último estado mostrado ("?" = nada ainda: a primeira passada tem de apagar o fogo dos pilares e os véus).
 var _estado := "?"
@@ -286,11 +288,17 @@ func _no_plano(terra: Dictionary, pos: Vector3, raio: float, folga: float, usado
 	return melhor
 
 
+## Quanto da entrada do forte fica livre, por dentro e por fora do portão (m).
+const ENTRADA_DENTRO := 4.0
+const ENTRADA_FORA := 6.0
+## Quanto as peças do acampamento se afastam do centro depois de postas, por tamanho.
+const ABRE := {"pequeno": 0.85, "medio": 1.0, "grande": 1.3}
+
+
 ## Raio da muralha do forte (o mesmo do forte antigo depois de abrir: pequeno 8,1 m, médio 11, grande 16,3).
 static func raio_forte(tam: String) -> float:
 	var n_tam: int = {"pequeno": 1, "medio": 2, "grande": 3}[tam]
-	var abre: float = {"pequeno": 0.85, "medio": 1.0, "grande": 1.3}[tam]
-	return (8.0 + n_tam * 1.5) * abre
+	return (8.0 + n_tam * 1.5) * float(ABRE[tam])
 
 
 ## Um ponto bom dentro da terra: chão firme, longe da água, das trilhas, das rampas, das regiões
@@ -1028,6 +1036,11 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 	raiz.global_position = Vector3(pos.x, main.altura(pos), pos.z)
 	raiz.rotation.y = rng.randf() * TAU
 	var n_tam := {"pequeno": 1, "medio": 2, "grande": 3}[tam] as int
+	if tipo == "forte":
+		var r := raio_cinzas(n_tam) * float(ABRE[tam]) if id == "cinzas" else raio_forte(tam)
+		var dentro := raiz.to_global(Vector3(r - ENTRADA_DENTRO, 0, 0))
+		var fora := raiz.to_global(Vector3(r + ENTRADA_FORA, 0, 0))
+		entradas.append([Vector2(dentro.x, dentro.z), Vector2(fora.x, fora.z)])
 	if tipo == "forte" and id == FORTE_PINTADO_TERRA:
 		# forte da Terra do Sino (Ruína do Sino Velho): portal de pedra e madeira, muralha mista, torres,
 		# forja e fogueira com o kit acf_* (scripts/forte_acampamento.gd); já sai no tamanho final e no chão
@@ -1035,7 +1048,7 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 		return
 	if id == "cinzas" and (tipo == "forte" or tipo == "saqueadores"):
 		# Campo de Cinzas: acampamento com o kit acampss.fbx (cz_*), como na arte de referência
-		_acamp_cinzas(raiz, rng, n_tam, tipo == "forte")
+		_acamp_cinzas(raiz, rng, n_tam, tipo == "forte", float(ABRE[tam]))
 		tipo = "pronto"
 	match tipo:
 		"toca":
@@ -1049,7 +1062,7 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 		"forte":
 			# paliçada em volta, portão aberto, fogueira e bandeira no meio
 			var raio := 8.0 + n_tam * 1.5
-			var postes := int(TAU * raio / 2.6)
+			var postes := int(TAU * raio * float(ABRE[tam]) / 2.6)  # já no raio final: sem vão entre as peças
 			for i in postes:
 				var a := TAU * i / float(postes)
 				if absf(angle_difference(a, 0.0)) < 0.5:
@@ -1164,7 +1177,7 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 					var a := TAU * i / 4.0 + 0.3
 					Tripo.peca(raiz, "acp_palicada", 1.5, Vector3(cos(a), 0, sin(a)) * 11.0, -a, 1200)
 	# o grande se abre mais (cabem até 19 guardas) e o pequeno fica mais junto
-	var abre: float = {"pequeno": 0.85, "medio": 1.0, "grande": 1.3}[tam]
+	var abre: float = ABRE[tam]
 	for c in raiz.get_children():
 		if c is Node3D and (c as Node3D).position.length() > 1.5:
 			var q: Vector3 = (c as Node3D).position
@@ -1188,12 +1201,12 @@ static func raio_cinzas(n_tam: int) -> float:
 const CINZAS_ESC := 1.35
 
 
-func _acamp_cinzas(raiz: Node3D, rng: RandomNumberGenerator, n_tam: int, forte: bool) -> void:
+func _acamp_cinzas(raiz: Node3D, rng: RandomNumberGenerator, n_tam: int, forte: bool, abre: float) -> void:
 	var raio := raio_cinzas(n_tam)
 	var k := CINZAS_ESC
 	# cerca em roda: no forte fecha tudo (menos a entrada); nos outros, só pedaços
 	var seg := 3.6 * k
-	var n := int(TAU * raio / seg)
+	var n := int(TAU * raio * (abre if forte else 1.0) / seg)  # o forte fecha no raio final
 	for i in n:
 		var a := TAU * (i + 0.5) / float(n)
 		if absf(angle_difference(a, 0.0)) < 0.4:
@@ -1210,6 +1223,8 @@ func _acamp_cinzas(raiz: Node3D, rng: RandomNumberGenerator, n_tam: int, forte: 
 	var n_marcos := 4 + n_tam * 2
 	for i in n_marcos:
 		var a := TAU * i / float(n_marcos) + 0.7
+		if absf(angle_difference(a, 0.0)) < 0.35:
+			a += 0.45  # fora do vão da entrada
 		var p := Vector3(cos(a), 0, sin(a)) * (raio - 1.6)
 		if i % 2 == 0:
 			Tripo.objeto(raiz, "cz_obelisco", Vector3(0, rng.randf_range(5.5, 7.5) * k, 0), -a - PI / 2.0, 3000).position += p
