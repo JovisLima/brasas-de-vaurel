@@ -514,19 +514,40 @@ func _livre_c(c: Vector2i) -> bool:
 	return c.x >= 0 and c.y >= 0 and c.x < _gn and c.y < _gn and _livre_grade[c.y * _gn + c.x] == 1
 
 
+## A célula livre mais perto de `c` (ela mesma, se estiver livre).
+func _celula_livre(c: Vector2i) -> Vector2i:
+	if _livre_c(c):
+		return c
+	var melhor := c
+	var dist := INF
+	for r in range(1, 13):
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var q := c + Vector2i(dx, dz)
+				var d := Vector2(dx, dz).length()
+				if d < dist and _livre_c(q):
+					dist = d
+					melhor = q
+		if dist <= r:
+			break
+	return melhor
+
+
 ## A* da Godot (AStarGrid2D, rápido) na grade; depois estica o caminho.
 func _a_estrela(a: Vector3, b: Vector3) -> Array:
 	if _livre_grade.is_empty():
 		_montar_grade()
 	var ca := _celula(a)
 	var cb := _celula(b)
-	if _reta_livre(a, b) or not _livre_c(ca) or not _livre_c(cb):
+	if _reta_livre(a, b):
 		return [a, b]
-	var ids := _astar.get_id_path(ca, cb)
+	# ponta encostada num obstáculo (porta, bancada): o caminho começa ou acaba na célula livre mais
+	# próxima; antes virava uma linha reta, que em alguns mapas passava por cima da base do sino
+	var ids := _astar.get_id_path(_celula_livre(ca), _celula_livre(cb), true)
 	if ids.is_empty():
 		return [a, b]
 	var bruto: Array = [a]
-	for k in range(1, ids.size() - 1):
+	for k in range(0 if ids[0] != ca else 1, ids.size() if ids[-1] != cb else ids.size() - 1):
 		bruto.append(_ponto_da_celula(ids[k].x, ids[k].y))
 	bruto.append(b)
 	# esticar: de cada ponto, pula para o mais longe que se vê em linha reta

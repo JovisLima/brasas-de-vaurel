@@ -1,5 +1,6 @@
 ## Fotos do mundo mais vivo: moradores no ofício, bichos, festa, medo, noite, água, arbustos e encontros.
 ## godot --path . --resolution 1600x900 res://tests/fotos_mundo_vivo.tscn -- <pasta>
+## SO=nome1,nome2 tira só essas fotos (com Vulkan por software cada uma leva minutos).
 ## PARTE=oficios|tarde|festa|medo|noite|bichos|natureza|pousos|caminho (vírgulas); vazio = todas.
 extends "res://tests/fotos_estilo2.gd"
 
@@ -22,6 +23,9 @@ func quadros(n: int) -> void:
 
 ## Tira a foto olhando para `alvo` de `lado` (direção no chão), a `dist` metros e `alto` de altura.
 func perto(nome: String, alvo: Vector3, lado: Vector3, dist: float, alto: float, mira := 0.8, n := 8) -> void:
+	var so := OS.get_environment("SO")
+	if so != "" and not nome in so.split(","):
+		return
 	var a := _no_chao(alvo)
 	lado.y = 0.0
 	cam(a + lado.normalized() * dist + Vector3(0, alto, 0), a + Vector3(0, mira, 0), 45.0)

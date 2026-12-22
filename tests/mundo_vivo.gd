@@ -71,6 +71,19 @@ func _run() -> void:
 	ver(fora == 0, "ninguém sai da muralha")
 	for a in ["varrer", "martelar", "rachar", "carregar", "mexer", "milho"]:
 		ver(feitas.has(a), "alguém faz: %s" % a)
+	# nenhum caminho entre dois lugares da vila passa por cima da base do sino
+	var no_sino := 0
+	for i in m.pontos.size():
+		for j in m.pontos.size():
+			if i == j:
+				continue
+			var tr: Array = m.caminho(i, j)
+			for k in range(1, tr.size()):
+				for f in 21:
+					var q: Vector3 = (tr[k - 1] as Vector3).lerp(tr[k], f / 20.0)
+					if Vector2(q.x - main.bell.global_position.x, q.z - main.bell.global_position.z).length() < main.bell.PATAMAR_RAIO:
+						no_sino += 1
+	ver(no_sino == 0, "nenhum caminho atravessa a base do sino (%d lugares)" % m.pontos.size())
 	hora(0.76)
 	await espera(1.0)
 	var sentados := 0
