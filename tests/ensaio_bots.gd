@@ -519,33 +519,33 @@ func _plano() -> Array:
 	l.append(arma.call("machado_madeira"))
 	l.append(armadura.call("gibao_casca"))
 	l.append(arma.call("machado_pedra"))
-	l.append(["torre", Game.COSTS["torre"], func(): _erguer_torre(), _bases_livres() > 2])
+	l.append(["torre", main.custo_vila(Game.COSTS["torre"]), func(): _erguer_torre(), _bases_livres() > 2])
 	l.append(armadura.call("couraca_pedra"))
-	l.append(["sino:2", Game.BELL_LEVELS[1]["custo"] if main.bell.level < 2 else {}, func(): main._upgrade_bell(false), main.bell.level == 1])
-	l.append(["torre", Game.COSTS["torre"], func(): _erguer_torre(), _bases_livres() > 0])
+	l.append(["sino:2", main.custo_vila(Game.BELL_LEVELS[1]["custo"]) if main.bell.level < 2 else {}, func(): main._upgrade_bell(false), main.bell.level == 1])
+	l.append(["torre", main.custo_vila(Game.COSTS["torre"]), func(): _erguer_torre(), _bases_livres() > 0])
 	l.append(arma.call("martelo_pedra"))
-	l.append(["portão:2", Game.PORTOES[1]["custo"], func(): _subir_portao(2), _portoes_abaixo(2) > 0])
-	l.append(["oficina:ivo2", Game.OFICINAS["ivo"][1]["custo"], func(): main._melhorar_oficina(p, "ivo", false),
+	l.append(["portão:2", main.custo_vila(Game.PORTOES[1]["custo"]), func(): _subir_portao(2), _portoes_abaixo(2) > 0])
+	l.append(["oficina:ivo2", main.custo_vila(Game.OFICINAS["ivo"][1]["custo"]), func(): main._melhorar_oficina(p, "ivo", false),
 		int(main.oficinas["ivo"]) == 1 and main.colossos_para_oficina(Game.OFICINAS["ivo"][1]) == 0])
-	l.append(["oficina:nena2", Game.OFICINAS["nena"][1]["custo"], func(): main._melhorar_oficina(p, "nena", false),
+	l.append(["oficina:nena2", main.custo_vila(Game.OFICINAS["nena"][1]["custo"]), func(): main._melhorar_oficina(p, "nena", false),
 		int(main.oficinas["nena"]) == 1 and main.colossos_para_oficina(Game.OFICINAS["nena"][1]) == 0])
 	l.append(arma.call("racha_nevoa"))
 	l.append(armadura.call("manto_sal"))
 	l.append(armadura.call("carapaca"))
-	l.append(["muralha:2", Game.MURALHA[1]["custo"], func(): main._upgrade_muralha(), int(main.muralha_nivel) == 1])
-	l.append(["vigias:2", Game.TREINO_VIGIAS[1]["custo"], func(): _treinar_vigias(2), _vigias_abaixo(2) > 0])
-	l.append(["torre:2", Game.TORRES[1]["custo"], func(): _subir_torre(2), _torres_abaixo(2) > 0 and Game.fragments >= 1])
-	l.append(["sino:3", Game.BELL_LEVELS[2]["custo"], func(): main._upgrade_bell(false), main.bell.level == 2])
-	l.append(["portão:3", Game.PORTOES[2]["custo"], func(): _subir_portao(3), _portoes_abaixo(3) > 0 and Game.fragments >= 1])
-	l.append(["oficina:nena3", Game.OFICINAS["nena"][2]["custo"], func(): main._melhorar_oficina(p, "nena", false),
+	l.append(["muralha:2", main.custo_vila(Game.MURALHA[1]["custo"]), func(): main._upgrade_muralha(), int(main.muralha_nivel) == 1])
+	l.append(["vigias:2", main.custo_vila(Game.TREINO_VIGIAS[1]["custo"]), func(): _treinar_vigias(2), _vigias_abaixo(2) > 0])
+	l.append(["torre:2", main.custo_vila(Game.TORRES[1]["custo"]), func(): _subir_torre(2), _torres_abaixo(2) > 0 and Game.fragments >= 1])
+	l.append(["sino:3", main.custo_vila(Game.BELL_LEVELS[2]["custo"]), func(): main._upgrade_bell(false), main.bell.level == 2])
+	l.append(["portão:3", main.custo_vila(Game.PORTOES[2]["custo"]), func(): _subir_portao(3), _portoes_abaixo(3) > 0 and Game.fragments >= 1])
+	l.append(["oficina:nena3", main.custo_vila(Game.OFICINAS["nena"][2]["custo"]), func(): main._melhorar_oficina(p, "nena", false),
 		int(main.oficinas["nena"]) == 2 and main.colossos_para_oficina(Game.OFICINAS["nena"][2]) == 0])
 	l.append(armadura.call("couraca_brasa"))
-	l.append(["oficina:ivo3", Game.OFICINAS["ivo"][2]["custo"], func(): main._melhorar_oficina(p, "ivo", false),
+	l.append(["oficina:ivo3", main.custo_vila(Game.OFICINAS["ivo"][2]["custo"]), func(): main._melhorar_oficina(p, "ivo", false),
 		int(main.oficinas["ivo"]) == 2 and main.colossos_para_oficina(Game.OFICINAS["ivo"][2]) == 0])
 	l.append(arma.call("lamina_sino"))
-	l.append(["vigias:3", Game.TREINO_VIGIAS[2]["custo"], func(): _treinar_vigias(3), _vigias_abaixo(3) > 0])
-	l.append(["muralha:3", Game.MURALHA[2]["custo"], func(): main._upgrade_muralha(), int(main.muralha_nivel) == 2])
-	l.append(["torre:3", Game.TORRES[2]["custo"], func(): _subir_torre(3), _torres_abaixo(3) > 0 and Game.fragments >= 2])
+	l.append(["vigias:3", main.custo_vila(Game.TREINO_VIGIAS[2]["custo"]), func(): _treinar_vigias(3), _vigias_abaixo(3) > 0])
+	l.append(["muralha:3", main.custo_vila(Game.MURALHA[2]["custo"]), func(): main._upgrade_muralha(), int(main.muralha_nivel) == 2])
+	l.append(["torre:3", main.custo_vila(Game.TORRES[2]["custo"]), func(): _subir_torre(3), _torres_abaixo(3) > 0 and Game.fragments >= 2])
 	return l
 
 
@@ -582,12 +582,18 @@ func _comprar() -> void:
 	for m in get_tree().get_nodes_in_group("muralha"):
 		if m.caido() or float(m.health) < float(m.max_health) * 0.6:
 			ferido = true
-	if ferido and Game.can_pay(Game.CONSERTO_MURALHA, main.player):
+	var conserto: Dictionary = main.custo_conserto() if main.has_method("custo_conserto") else Game.CONSERTO_MURALHA
+	if ferido and Game.can_pay(conserto, main.player):
 		main._repair_muralha()
-		_anotar_compra("conserto", "muralha", Game.CONSERTO_MURALHA)
+		_anotar_compra("conserto", "muralha", conserto)
 	for k in 4:
 		var item := _proxima_compra()
-		if item.is_empty() or not Game.can_pay(item[1], main.player):
+		if item.is_empty():
+			_oferecer_sobra({})
+			return
+		if not Game.can_pay(item[1], main.player):
+			# guarda o que a próxima compra pede e oferece só o que passar disso
+			_oferecer_sobra(item[1])
 			return
 		var antes := _estoque_total()
 		(item[2] as Callable).call()
@@ -602,6 +608,41 @@ func _comprar() -> void:
 			rel["erros"].append("dia %d: compra %s não gastou nada (bloqueada?)" % [main.day, item[0]])
 			return
 		_anotar_compra("compra", String(item[0]), item[1])
+
+
+## Vila no máximo: o que passar da reserva vai para a Pira de Oferenda (buff da equipe por 2 dias).
+const RESERVA_PIRA := {"madeira": 200, "pedra": 200, "sal": 150, "brasa": 150}
+func _oferecer_sobra(guardar: Dictionary) -> void:
+	if main.get("pira") == null:
+		return
+	# guarda também o que as próximas 4 compras do plano vão pedir (antes, a pira comia o dinheiro
+	# dos vigias e do Sino e a vila caía na noite 7 da Noite sem Fim)
+	var futuro := {}
+	var n_fut := 0
+	for item in _plano():
+		if not bool(item[3]) or (item[1] as Dictionary).is_empty():
+			continue
+		for r in item[1]:
+			futuro[r] = int(futuro.get(r, 0)) + int(item[1][r])
+		n_fut += 1
+		if n_fut >= 4:
+			break
+	for volta in 40:
+		var deu := false
+		for k in RESERVA_PIRA:
+			var lote: int = int(main.pira.LOTE[k])
+			var reserva: int = maxi(int(RESERVA_PIRA[k]), int(guardar.get(k, 0)) + int(futuro.get(k, 0)))
+			if main.pira.aceita() and Game.total(k, main.player) >= reserva + lote:
+				var acesas0: int = main.pira.acesas
+				main.pira.oferecer(k, lote)
+				if main.menu.is_open:
+					main.menu.close()
+				dia_atual["pira"] = int(dia_atual.get("pira", 0)) + lote * int(main.pira.VALOR[k])
+				if main.pira.acesas > acesas0:
+					_anotar_compra("pira", String(main.pira.ativas[-1][0]), {})
+				deu = true
+		if not deu:
+			return
 
 
 func _anotar_compra(tipo: String, o_que: String, custo: Dictionary) -> void:
@@ -656,7 +697,7 @@ func _torres_abaixo(n: int) -> int:
 
 func _subir_torre(n: int) -> void:
 	for s in _torres():
-		if int(s.nivel()) < n and Game.pay_cost(Game.TORRES[n - 1]["custo"], main.player):
+		if int(s.nivel()) < n and Game.pay_cost(main.custo_vila(Game.TORRES[n - 1]["custo"]), main.player):
 			s.set_nivel_torre(n)
 			return
 
@@ -667,7 +708,7 @@ func _portoes_abaixo(n: int) -> int:
 
 func _subir_portao(n: int) -> void:
 	for g in get_tree().get_nodes_in_group("portoes"):
-		if int(g.level) < n and Game.pay_cost(Game.PORTOES[n - 1]["custo"], main.player):
+		if int(g.level) < n and Game.pay_cost(main.custo_vila(Game.PORTOES[n - 1]["custo"]), main.player):
 			g.set_level(n, false)
 			return
 
@@ -839,7 +880,7 @@ func _comeco_noite() -> void:
 func _fim_noite() -> void:
 	var sobra := 0
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if is_instance_valid(e) and e.health > 0.0 and e.bicho == "" and not e.is_guard and not main.masmorra.dentro(e.global_position):
+		if is_instance_valid(e) and not e.is_queued_for_deletion() and e.health > 0.0 and e.bicho == "" and not e.is_guard and not main.masmorra.dentro(e.global_position):
 			sobra += 1
 	dia_atual["sobraram"] = sobra
 

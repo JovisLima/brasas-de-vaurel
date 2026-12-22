@@ -295,7 +295,8 @@ func _arma_rara() -> String:
 	var livres: Array = []
 	for id in Game.WEAPONS:
 		var w: Dictionary = Game.WEAPONS[id]
-		if String(w.get("raridade", "comum")) != "comum" and not w.has("chefe") and not Game.unlocks.has("arma:" + id):
+		if String(w.get("raridade", "comum")) != "comum" and not w.has("chefe") and not Game.unlocks.has("arma:" + id) \
+				and (String(w.get("raridade", "")) != "lendario" or Game.fragments >= 3 or main.sem_fim):
 			livres.append(id)
 	if livres.is_empty():
 		return ""

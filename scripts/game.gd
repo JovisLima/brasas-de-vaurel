@@ -242,7 +242,7 @@ const DIFICULDADES := {
 		"desc": "O jogo como foi pensado."},
 	"sino_rachado": {"nome": "Sino Rachado", "vida": 1.35, "dano": 1.25, "quantidade": 1.3, "xp": 1.5, "brasa": 1, "libera": 6,
 		"desc": "Enfumados e colossos mais duros e numerosos. +50% de XP e +1 brasa por Enfumado."},
-	"noite_sem_fim": {"nome": "Noite sem Fim", "vida": 1.75, "dano": 1.5, "quantidade": 1.6, "xp": 2.2, "brasa": 2, "libera": 18,
+	"noite_sem_fim": {"nome": "Noite sem Fim", "vida": 1.5, "dano": 1.5, "quantidade": 1.35, "xp": 2.2, "brasa": 2, "libera": 18,
 		"desc": "Para veteranos. Tudo bem mais forte. +120% de XP e +2 brasa por Enfumado."},
 }
 const DIFICULDADE_PADRAO := "chama_firme"
@@ -395,7 +395,7 @@ const PRODUTORAS_NIVEL := [
 const BELL_LEVELS := [
 	{"vida": 600.0, "custo": {}, "desc": ""},
 	{"vida": 900.0, "custo": {"pedra": 10, "brasa": 8, "cinza": 2}, "desc": "Vida 900, o sino se recupera por completo e o Frasco de Brasa ganha +1 carga."},
-	{"vida": 1300.0, "custo": {"pedra": 15, "sal": 8, "brasa": 15, "cinza": 4}, "desc": "Vida 1300, um pulso de brasa fere Enfumados perto do sino e o Frasco de Brasa ganha +1 carga."},
+	{"vida": 1300.0, "custo": {"pedra": 15, "sal": 8, "brasa": 15, "cinza": 3}, "desc": "Vida 1300, um pulso de brasa fere Enfumados perto do sino e o Frasco de Brasa ganha +1 carga."},
 ]
 
 const ACTIONS := {

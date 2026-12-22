@@ -209,6 +209,7 @@ func save_season(main, meio: bool = false) -> void:
 		"evento": main.evento,
 		"tempo": main.tempo.atual,
 		"bencaos": main.bencaos,
+		"pira": main.pira.foto() if main.pira != null else [],
 		"dificuldade": main.dificuldade,
 		"sem_fim": main.sem_fim,
 		"sem_fim_chefes": main.sem_fim_chefes,

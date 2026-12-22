@@ -799,8 +799,12 @@ func _spawn_anchors(tipo: String = "") -> void:
 	var base_angle := randf() * TAU
 	for i in 3:
 		var a := base_angle + TAU * i / 3.0
-		# os fios ficam presos em volta do ninho de onde ele subiu
+		# os fios ficam presos em volta do ninho de onde ele subiu; os do Tecelão, no caminho dele, entre
+		# a saída da região e a beira do platô da vila (ensaio de balanceamento: no ninho, a ~470 m, e
+		# depois no centro da região, a ~285 m, quem joga sozinho deixava a vila sem ninguém por tempo demais)
 		var centro := global_position
+		if kind == "tecelao" and fase == 1 and not has_meta("arena") and rota.size() > 5:
+			centro = (rota[4] as Vector3).lerp(rota[5], 0.5)
 		var r := 12.0 if not has_meta("arena") else 9.0
 		if tipo == "mudo":
 			r = 13.0
