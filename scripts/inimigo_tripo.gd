@@ -7,6 +7,7 @@
 extends Node3D
 
 const SHADER := preload("res://scripts/inimigo_tripo.gdshader")
+const GolpePorCima := preload("res://scripts/golpe_por_cima.gd")
 const PASTA := "res://assets/modelos/tripo/"
 
 ## Por tipo de inimigo: arquivo, altura em metros (antes da escala do tipo), altura no arquivo
@@ -34,7 +35,7 @@ const TIPOS := {
 		"balanco_braco": 0.12, "quadril": 0.2, "passo": 0.35, "ritmo": 4.0, "olhos": 0, "forca_olhos": 3.0, "pesado": true},
 	# colosso: caranguejo-ermitão com uma torre de pedra por concha. O esqueleto que veio do Tripo
 	# misturava patas e garras, então foi tirado do arquivo; patas, garras e torre mexem no shader.
-	"carapacu": {"arquivo": "col_carapacu", "marcha": Vector2(0.169, 0.0), "altura": 1.8, "alt_arq": 0.979, "modo": 4,
+	"carapacu": {"arquivo": "col_carapacu", "marcha": Vector2(0.296, 0.0), "altura": 1.8, "alt_arq": 0.979, "modo": 4,
 		"pata_y": 0.36, "passo": 1.0, "ritmo": 2.4, "olhos": 1, "forca_olhos": 2.2,
 		"brasa": Vector3(0.0, 0.17, -0.3)},
 	# Cuspidor: sapo de pé, boca acesa; os bracinhos curtos balançam e as perninhas andam
@@ -45,25 +46,25 @@ const TIPOS := {
 	"lodinho": {"arquivo": "ini_lodinho", "altura": 1.0, "alt_arq": 0.774, "modo": 5,
 		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 4.0, "olhos": 1, "forca_olhos": 2.0},
 	# Sentinela do Sino Velho (chefe da Arena da Terra do Sino): armadura de pedra, passo pesado
-	"sentinela": {"clarear": 0.8, "arquivo": "che_sentinela", "marcha": Vector2(0.232, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+	"sentinela": {"clarear": 0.8, "arquivo": "che_sentinela", "marcha": Vector2(0.358, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.22, 0.7),
 		"balanco_braco": 0.25, "quadril": 0.36, "passo": 0.3, "ritmo": 3.2, "olhos": 1, "forca_olhos": 3.0,
 		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.15)},
 	# colossos bípedes: mesmo corpo do Bruto, mais lento, com a brasa (ponto fraco) nas costas
-	"eco": {"clarear": 0.8, "arquivo": "col_eco", "marcha": Vector2(0.218, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+	"eco": {"clarear": 0.8, "arquivo": "col_eco", "marcha": Vector2(0.257, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.2, 0.66),
 		"balanco_braco": 0.25, "quadril": 0.3, "passo": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.12)},
-	"arauto": {"arquivo": "col_arauto", "marcha": Vector2(0.242, 0.0), "altura": 1.8, "alt_arq": 0.982, "modo": 0,
+	"arauto": {"arquivo": "col_arauto", "marcha": Vector2(0.343, 0.0), "altura": 1.8, "alt_arq": 0.982, "modo": 0,
 		"braco_x0": 0.15, "braco_x1": 0.18, "braco_y": 0.1, "ombro": Vector2(0.17, 0.68),
 		"balanco_braco": 0.2, "quadril": 0.44, "passo": 0.3, "ritmo": 3.2, "olhos": 0, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.62, -0.14)},
-	"mae_lodo": {"clarear": 0.8, "arquivo": "col_mae_lodo", "marcha": Vector2(0.149, 0.0), "altura": 1.9, "alt_arq": 0.981, "modo": 0,
+	"mae_lodo": {"clarear": 0.8, "arquivo": "col_mae_lodo", "marcha": Vector2(0.245, 0.0), "altura": 1.9, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.19, "braco_x1": 0.23, "braco_y": 0.08, "ombro": Vector2(0.22, 0.6),
 		"balanco_braco": 0.3, "quadril": 0.18, "passo": 0.3, "ritmo": 2.8, "olhos": 1, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.5, -0.12)},
 	# Tecelão: patas de aranha embaixo e quatro braços tecendo os fios em cima (modo 6)
-	"tecelao": {"arquivo": "col_tecelao", "marcha": Vector2(0.188, 0.0), "altura": 1.7, "alt_arq": 0.979, "modo": 6,
+	"tecelao": {"arquivo": "col_tecelao", "marcha": Vector2(0.23, 0.0), "altura": 1.7, "alt_arq": 0.979, "modo": 6,
 		"pata_y": 0.25, "casco": Vector2(0.1, 0.08), "passo": 0.7, "ritmo": 3.0,
 		"braco_x0": 0.14, "braco_x1": 0.18, "braco_y": 0.3, "ombro": Vector2(0.13, 0.62), "eixo_braco": 1,
 		"balanco_braco": 0.12, "olhos": 0, "forca_olhos": 3.0, "brasa": Vector3(0.0, 0.55, -0.03)},
@@ -210,6 +211,8 @@ var _chao_ant := Vector3.INF
 var _ap: AnimationPlayer
 ## Ação longa tocando (atacar, dano, especiais): quando acaba, volta a andar ou ficar parado.
 var _acao_rig := ""
+## Golpes da cintura para cima, com as pernas andando (colossos). Criado no primeiro golpe.
+var _por_cima: SkeletonModifier3D
 ## Gestos de descanso que este bicho tem (farejar, uivar, fuçar, pastar) e quanto falta para o próximo.
 var _gestos: Array[String] = []
 var _gesto_t := 5.0
@@ -634,7 +637,7 @@ func _acao_animada(nome: String) -> void:
 			tw.tween_property(self, "_tranco", 0.06, 0.06)
 			tw.tween_property(self, "_tranco", 0.0, 0.18)
 			# não corta o golpe nem uma especial no meio
-			if (_acao_rig == "" or _acao_rig in LEVES) and _ap.has_animation("dano"):
+			if (_acao_rig == "" or _acao_rig in LEVES) and (_por_cima == null or not _por_cima.tocando()) and _ap.has_animation("dano"):
 				_tocar_uma("dano", 1.0)
 		_:
 			especial(nome)
@@ -651,7 +654,72 @@ func especial(nome: String, duracao: float = 0.0) -> bool:
 	return true
 
 
+## Fração do clipe em que o pé crava no chão no "pisar" (um pé no começo do ciclo, o outro no meio).
+const PISA := [0.0, 0.5]
+## Golpe sem clipe próprio: usa o "atacar", com este braço de fora ("" = os dois).
+const SEM_CLIPE := {"soco_d": "_e", "soco_e": "_d", "varrer": "", "lancar": "", "pisar": "", "badalar": "", "invocar": ""}
+
+
+## Golpe do colosso sem parar de andar: `nome` entra por cima da passada e acerta (em `golpe` do clipe) daqui a
+## `ate` segundos, com o tronco virado `giro` rad para o alvo. O "pisar" troca a passada por uma de joelho alto,
+## acertada para o pé cravar na hora. false se o modelo não tiver o clipe.
+func golpe_andando(nome: String, ate: float, giro: float = 0.0, golpe: float = GOLPE_RIG) -> bool:
+	if _ap == null or malha == null:
+		return false
+	var sem := ""
+	var varre := false
+	if not _ap.has_animation(nome):
+		# sem clipe próprio (o Silêncio não tem estes; quem tem muitas patas não tem "pisar"): tira do "atacar"
+		if not SEM_CLIPE.has(nome) or not _ap.has_animation("atacar"):
+			return false
+		sem = SEM_CLIPE[nome]
+		varre = nome == "varrer"
+		golpe = GOLPE_RIG
+		nome = "atacar"
+	var a := _ap.get_animation(nome)
+	if nome == "pisar":
+		var vel := maxf(0.7, _ap.speed_scale if _ap.current_animation == "andar" else 1.0)
+		var antes := ate * vel / a.length  # quanto do ciclo passa até o golpe
+		var agora := _ap.current_animation_position / a.length if _ap.current_animation == "andar" else 0.0
+		var melhor := 0.0
+		var perto := INF
+		for p in PISA:
+			var ini := fposmod(p - antes, 1.0)
+			var d := absf(wrapf(ini - agora, -0.5, 0.5))
+			if d < perto:
+				perto = d
+				melhor = ini
+		_acao_rig = nome
+		_ap.speed_scale = vel
+		a.loop_mode = Animation.LOOP_LINEAR
+		_ap.play(nome, MISTURA * 1.5)
+		_ap.seek(melhor * a.length, true)
+		# depois de cravar, volta à passada comum
+		get_tree().create_timer(ate + 0.25, false).timeout.connect(func():
+			if _acao_rig == "pisar":
+				_fim_acao(&"pisar"))
+		return true
+	if _por_cima == null:
+		var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D
+		if esq == null:
+			return false
+		_por_cima = GolpePorCima.new()
+		esq.add_child(_por_cima)
+	_por_cima.tocar(a, clampf(a.length * golpe / maxf(0.15, ate), 0.4, 2.5), giro, sem, varre)
+	return true
+
+
+## Interrompido (atordoado): o braço volta para a passada.
+func parar_golpe() -> void:
+	if _por_cima != null:
+		_por_cima.parar()
+	if _acao_rig == "pisar":
+		_fim_acao(&"pisar")
+
+
 func _tocar_uma(nome: String, vel: float) -> void:
+	if _por_cima != null:
+		_por_cima.parar()  # a ação de corpo inteiro manda
 	_acao_rig = nome
 	if _d.has("marcha"):
 		_ap.speed_scale = 1.0  # tira o ritmo da passada
@@ -731,6 +799,8 @@ func _vel_laco(nome: String) -> float:
 func morrer() -> float:
 	if _ap == null or not _ap.has_animation("morrer"):
 		return 0.0
+	if _por_cima != null:
+		_por_cima.parar()
 	_acao_rig = "morrer"
 	if _d.has("marcha"):
 		_ap.speed_scale = 1.0
