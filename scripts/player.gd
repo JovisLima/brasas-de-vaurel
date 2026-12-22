@@ -296,10 +296,11 @@ func _ready() -> void:
 	_montar_modelo(false)
 
 	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(1.0, 0.75, 0.4)
-	lamp.omni_range = 7.0
-	lamp.light_energy = 0.9
-	lamp.position = Vector3(0, 2.2, 0)
+	# alta e menos laranja: colada na cabeça, ela deixava a pele e a calça vermelhas
+	lamp.light_color = Color(1.0, 0.92, 0.8)
+	lamp.omni_range = 7.5
+	lamp.light_energy = 0.8
+	lamp.position = Vector3(0, 3.4, 0)
 	add_child(lamp)
 	apply_loadout(true)
 

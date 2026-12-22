@@ -4,7 +4,8 @@
 ##
 ## Código curto (para o coop e para comparar): "sexo;cabelo;cor;pele[;barba]", ex. "m;cabelo_03;castanho;pele2;barba_01".
 ## Corpos: assets/modelos/tripo/jog_base_<masculino|feminino>.glb, com o esqueleto copiado do batedor
-## (tools/rig_por_copia.py) e uma textura por tom de pele (tools/pele_jogador.py, peles/jog_base_<x>_pele<N>.jpg).
+## (tools/rig_por_copia.py) e uma textura por tom de pele (tools/pele_jogador.py e
+## tools/acalmar_peles.py, peles/calmas/jog_base_<x>_pele<N>.jpg).
 ## Cabelos: tripo/cabelo_01..12.glb (kits separados com tools/separar_kit_objetos.py), presos no osso da cabeça.
 ## Barbas: tripo/barba_01..06.glb (kit do Meshy, separado por tools/separar_barbas.py), também na cabeça e na
 ## cor do cabelo. Elmos escondem o cabelo, mas a barba continua.
@@ -173,7 +174,7 @@ static func montar(parent: Node3D, d: Dictionary, altura: float) -> Node3D:
 	n.set_meta("corpo", String(sx["arquivo"]))
 	var mi := _malha(n)
 	if mi != null:
-		var tex_path := "%stripo/peles/%s_%s.jpg" % [Tripo.RAIZ, sx["arquivo"], d["pele"]]
+		var tex_path := "%stripo/peles/calmas/%s_%s.jpg" % [Tripo.RAIZ, sx["arquivo"], d["pele"]]
 		var m := mi.material_override as StandardMaterial3D
 		if m != null and ResourceLoader.exists(tex_path):
 			m.albedo_texture = load(tex_path)

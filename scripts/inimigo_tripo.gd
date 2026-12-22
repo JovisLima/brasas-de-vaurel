@@ -136,6 +136,10 @@ const VARIANTES := {
 	"bruto_pedra": ["bruto", {"tinta": Color(0.58, 0.66, 0.4, 0.75), "cor_brilho": Color(0.75, 1.0, 0.55)}],
 }
 
+## Legibilidade: borda fria em todos os inimigos e um mínimo de claridade nas texturas escuras.
+const CONTRALUZ := 0.28
+const CLAREAR_MIN := 0.35
+
 static var _materiais := {}
 static var _fumaca_tex: Texture2D = null
 
@@ -292,6 +296,8 @@ static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary, rig: bo
 			"garra_z", "garra_y", "garra_x", "torre_y", "clarear", "tinta", "cor_brilho"]:
 		if d.has(p):
 			mat.set_shader_parameter(p, d[p])
+	mat.set_shader_parameter("contraluz", float(d.get("contraluz", CONTRALUZ)))
+	mat.set_shader_parameter("clarear", maxf(float(d.get("clarear", 0.0)), CLAREAR_MIN))
 	_materiais[k] = mat
 	return mat
 
@@ -302,6 +308,8 @@ func _fumaca() -> void:
 	var vulto := kind == "vulto" or kind == "silencio"
 	p.amount = 10 if vulto else 5
 	p.lifetime = 1.6
+	# já nasce com o ciclo cheio: a Godot desenha em preto os flocos que ainda não saíram (bola preta no pé)
+	p.preprocess = p.lifetime
 	p.local_coords = false
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = (0.2 if vulto else 0.08) * altura
@@ -329,9 +337,10 @@ func _fumaca() -> void:
 	p.mesh = q
 	var ramp := Gradient.new()
 	if vulto:
-		ramp.set_color(0, Color(0.45, 0.4, 0.6, 0.0))
-		ramp.add_point(0.25, Color(0.4, 0.35, 0.55, 0.55))
-		ramp.set_color(ramp.get_point_count() - 1, Color(0.3, 0.27, 0.42, 0.0))
+		# lilás claro e ralo, para o corpo aparecer
+		ramp.set_color(0, Color(0.6, 0.55, 0.76, 0.0))
+		ramp.add_point(0.25, Color(0.56, 0.51, 0.72, 0.2))
+		ramp.set_color(ramp.get_point_count() - 1, Color(0.46, 0.42, 0.6, 0.0))
 	else:
 		ramp.set_color(0, Color(0.6, 0.6, 0.6, 0.0))
 		ramp.add_point(0.25, Color(0.55, 0.55, 0.55, 0.4))
