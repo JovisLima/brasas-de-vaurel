@@ -1446,7 +1446,16 @@ func em_lago(pos: Vector3, folga: float = 0.0) -> bool:
 
 
 ## Poço de Névoa no meio do ninho: é dele que o colosso sobe.
-func _poco_de_nevoa(centro: Vector3, ida: Vector3) -> void:
+## Rochas do anel de cada bioma: [peça, tamanho (fração do rochedo comum), quanto alargar, claridade].
+const ROCHAS_POCO := {
+	"canion": [["tripo/pai_agulha_canion", 1.0, 1.0, 1.0], ["tripo/rec_rocha_canion", 0.6, 1.0, 1.0], ["tripo/pai_agulha_canion", 0.8, 1.2, 1.0]],
+	"cinzas": [["tripo/nat_rocha_vulcanica", 0.9, 0.75, 1.45], ["tripo/pai_pico_vulcanico", 0.8, 0.75, 1.0], ["tripo/rec_obsidiana", 0.9, 0.7, 1.7]],
+	"gelo": [["tripo/pai_penhasco_gelo", 0.85, 0.75, 1.0], ["tripo/nat_pedra_neve", 0.55, 0.9, 1.0], ["tripo/rec_bloco_gelo", 0.65, 0.8, 1.0]],
+	"charco": [["tripo/rec_rocha_musgo", 1.25, 0.45, 1.3], ["tripo/nat_toco", 0.65, 0.7, 1.0], ["tripo/lg_rocha", 1.25, 0.45, 1.2]],
+}
+
+
+func _poco_de_nevoa(centro: Vector3, ida: Vector3, bioma: String) -> void:
 	var y := altura(centro)
 	# boca escura com a névoa saindo em degradê (antes: disco preto com um disco branco liso em cima)
 	# (15/12: a boca era um disco liso de borda dura, que de cima lia como um prato roxo brilhante;
@@ -1462,7 +1471,9 @@ func _poco_de_nevoa(centro: Vector3, ida: Vector3) -> void:
 		veu.position = centro + Vector3(0, y + 0.15 + i * 0.35, 0)
 		veu.rotation.y = i * 0.9
 		_no_relevo.add_child(veu)
-	var rochas: Array = []
+	# cada bioma cerca o poço com a rocha dele (antes eram as mesmas colunas listradas nos quatro)
+	var pecas: Array = ROCHAS_POCO.get(bioma, [[ROCHA, 1.0, 1.0]])
+	var rochas := {}
 	for i in 14:
 		var a := TAU * i / 14.0
 		var d := Vector3(cos(a), 0, sin(a))
@@ -1470,8 +1481,14 @@ func _poco_de_nevoa(centro: Vector3, ida: Vector3) -> void:
 			continue  # abertura para o lado da trilha
 		var pos := centro + d * 7.0
 		pos.y = altura(pos)
-		rochas.append(_giro_rocha(pos, rng.randf_range(2.0, 2.8)))
-	Modelos.multi(_no_relevo, ROCHA, rochas, Color.WHITE, int(TRIPO_TRIS[ROCHA]))
+		var peca: Array = pecas[(i * 5 + i / 4) % pecas.size()]
+		var t := _giro_rocha(pos, rng.randf_range(2.0, 2.8))
+		t.basis = t.basis.scaled_local(Vector3(peca[2], 1.0, peca[2]) * float(peca[1]))
+		if not rochas.has(peca[0]):
+			rochas[peca[0]] = [[], Color(peca[3], peca[3], peca[3]) if peca.size() > 3 else Color.WHITE]
+		rochas[peca[0]][0].append(t)
+	for m in rochas:
+		Modelos.multi(_no_relevo, m, rochas[m][0], rochas[m][1], int(TRIPO_TRIS.get(m, 900)))
 
 
 var _veu_poco: StandardMaterial3D
@@ -1583,7 +1600,7 @@ func _build_world() -> void:
 		var lado := Vector3(-dir.z, 0, dir.x)
 		if r.has("ninho"):
 			var origem: Dictionary = regioes[r["de"]]
-			_poco_de_nevoa(center, (origem["centro"] - center).normalized())
+			_poco_de_nevoa(center, (origem["centro"] - center).normalized(), r["bioma"])
 		else:
 			var sign_node := Node3D.new()
 			add_child(sign_node)
@@ -1910,11 +1927,14 @@ func _decorate() -> void:
 		if inclin > 0.4:
 			if rng.randf() < 0.3 and not em_lago(pos, 2.0) and dist_trilha(pos) > LARGURA_TRILHA + 1.5 and _livre(pos, 3.0):
 				# rochedo de penhasco do Tripo (o do bioma, quando ele tem)
+				var antes_r: int = coleta.itens.size()
 				var rr := _rocha(por_modelo, tinta, pos - Vector3(0, 1.0, 0), rng.randf_range(2.0, 3.4), ROCHA_BIOMA.get(pl["bioma"], ROCHA), true)
 				var cr := CylinderShape3D.new()
 				cr.radius = maxf(rr * 0.85, 0.6)
 				cr.height = maxf(3.0, rr * 2.2)
-				Util.collider(rochas, cr, pos + Vector3(0, cr.height * 0.5 - 1.0, 0))
+				var cs_r := Util.collider(rochas, cr, pos + Vector3(0, cr.height * 0.5 - 1.0, 0))
+				if coleta.itens.size() > antes_r:
+					coleta.ligar_colisao(antes_r, cs_r)
 				_marcar(pos)
 			continue
 		# bosques fechados e clareiras, rochas em grupos: a chance de algo grande segue as manchas
@@ -2019,7 +2039,9 @@ func _decorate() -> void:
 			for k in 10:
 				var a := rng.randf() * TAU
 				var pos: Vector3 = r["centro"] + Vector3(cos(a), 0, sin(a)) * rng.randf_range(10.0, 40.0)
-				Util.mesh(self, Util.cyl(0.7, 0.9, 0.06, 10), Color(1.0, 0.32, 0.06), pos + Vector3(0, 0.03, 0), 0.7)
+				# pedra de lava com a brasa saindo em volta (era um disco liso aceso, que de cima virava
+				# uma bolacha rosa clara)
+				Tripo.peca(self, "nat_pedra_lava", 0.55, pos, a, 300)
 				Fx.embers(self, pos + Vector3(0, 0.2, 0), 0.6, 5)
 
 
@@ -2033,9 +2055,14 @@ const ROCHA := "tripo/pai_rocha_penhasco"
 ##   Cinzas e a beira do mapa nesses biomas (mesmas posições e tamanhos da rocha comum, via _rocha()).
 ## - pai_pico_nevado e pai_vulcao: em cima das chapadas distantes (cenário além da Névoa) que ficam do lado da
 ##   Geleira e das Cinzas. O relevo do mapa pode reaproveitar essas peças com Tripo.objeto().
-const ROCHA_BIOMA := {"gelo": "tripo/pai_penhasco_gelo", "canion": "tripo/pai_agulha_canion", "cinzas": "tripo/pai_pico_vulcanico"}
+## - rec_rocha_musgo e pai_rocha_salinas: o mesmo papel no Charco, no Bosque e nas Salinas.
+const ROCHA_BIOMA := {"gelo": "tripo/pai_penhasco_gelo", "canion": "tripo/pai_agulha_canion", "cinzas": "tripo/pai_pico_vulcanico",
+	"charco": "tripo/rec_rocha_musgo", "bosque": "tripo/rec_rocha_musgo", "salinas": "tripo/pai_rocha_salinas"}
+## Peças mais largas que a agulha comum: tamanho no lugar dela, para não virarem um morro.
+const ROCHA_TAM := {"tripo/rec_rocha_musgo": 0.6}
 ## Raio do pé de cada peça, em fração da escala (para a colisão).
-const ROCHA_RAIO := {"tripo/pai_penhasco_gelo": 0.38, "tripo/pai_agulha_canion": 0.18, "tripo/pai_pico_vulcanico": 0.42}
+const ROCHA_RAIO := {"tripo/pai_penhasco_gelo": 0.38, "tripo/pai_agulha_canion": 0.18, "tripo/pai_pico_vulcanico": 0.42,
+	"tripo/rec_rocha_musgo": 0.42, "tripo/pai_rocha_salinas": 0.3}
 ## Natureza do Tripo espalhada pelo mapa: escala mínima e máxima (o modelo tem ~1 m no arquivo) e o
 ## raio da colisão em fração da escala (só para os grandes).
 const TRIPO_ESC := {
@@ -2108,7 +2135,7 @@ func _giro_rocha(pos: Vector3, esc: float) -> Transform3D:
 
 ## Junta uma rocha de penhasco e devolve o raio do pé, para a colisão.
 func _rocha(por_modelo: Dictionary, tinta: Color, pos: Vector3, esc: float, modelo: String = ROCHA, colhivel := false) -> float:
-	var t := _giro_rocha(pos, esc)
+	var t := _giro_rocha(pos, esc * float(ROCHA_TAM.get(modelo, 1.0)))
 	if modelo != ROCHA:
 		tinta = Color.WHITE  # as peças de paisagem já vêm na cor do bioma
 	var chave := [modelo, tinta, Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]

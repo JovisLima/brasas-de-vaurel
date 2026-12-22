@@ -12,9 +12,9 @@ const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 
 const RUINAS := {
 	"gelo": {"nome": "Santuário de Gelo", "lume": "Lume de Gelo-Azul", "ninho": 2, "cor": Color(0.55, 0.8, 1.0),
-		"guardas": ["cuspidor_geada", "cuspidor_geada", "bruto", "rastejante_geada"]},
+		"guardas": ["cuspidor_geada", "cuspidor_geada", "bruto", "rastejante_geada"], "coluna": "nat_coluna", "tom": Color(1.35, 1.6, 1.8)},
 	"cinzas": {"nome": "Forja Soterrada", "lume": "Fole da Forja", "ninho": 1, "cor": Color(1.0, 0.55, 0.25),
-		"guardas": ["escorinha", "escorinha", "rastejante", "rastejante"]},
+		"guardas": ["escorinha", "escorinha", "rastejante", "rastejante"], "coluna": "cz_pilar_braseiro", "tom": Color(0.62, 0.57, 0.57)},
 }
 ## Segundos para acender os 3 lumes depois do primeiro.
 const TEMPO := 30.0
@@ -58,8 +58,14 @@ func _montar(id: String) -> void:
 		var onde := c + Vector3(cos(a), 0, sin(a)) * 9.5
 		# a raiz é assentada no relevo pelo main depois; cada coluna corrige o desnível até ela
 		pe.position = Vector3(onde.x - c.x, main.altura(onde) - main.altura(c) - 0.2, onde.z - c.z)
-		Tripo.objeto(pe, "nat_coluna", Vector3(1.6, 4.2 * alto, 1.6), a, 1500)
-	Tripo.objeto(raiz, "rel_laje_a", Vector3(4.2, 0.4, 4.2), 0.0, 3000).position.y -= 0.25
+		# coluna e piso com a cara do bioma: pedra de gelo na Geleira, pilares negros com braseiro nas Cinzas
+		if def["coluna"] == "nat_coluna":
+			Tripo.tom(Tripo.objeto(pe, "nat_coluna", Vector3(1.6, 4.2 * alto, 1.6), a, 1500), 0.0, def["tom"])
+		else:
+			Tripo.tom(Tripo.objeto(pe, def["coluna"], Vector3(0, 4.2 * alto, 0), a, 2500), 1.0, Color(2.0, 1.9, 1.9))
+	var laje := Tripo.objeto(raiz, "rel_laje_a", Vector3(4.2, 0.4, 4.2), 0.0, 3000)
+	laje.position.y -= 0.25
+	Tripo.tom(laje, 0.0, def["tom"])
 	if id == "cinzas":
 		# a forja soterrada da vila que existia ali, meio enterrada na cinza, atrás do relicário
 		var fo := Node3D.new()

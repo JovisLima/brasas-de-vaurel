@@ -243,7 +243,7 @@ const DESBOTAR := {"nat_coluna": 0.3, "nat_pedra_trilha": 0.22, "rec_sal": 0.18,
 	"rec_arvore_a": 0.75, "nat_arvore_outono": 0.55, "nat_toco": 0.55, "nat_tronco": 0.55, "nat_cogumelos": 0.7,
 	"nat_musgo": 0.7, "nat_pedrinha": 0.6, "nat_acacia_canion": 0.42, "nat_salgueiro_charco": 0.65, "nat_arvore_campina": 0.7,
 	"nat_carvalho_bosque": 0.65, "nat_arvore_ambar": 0.65, "nat_mangue": 0.8, "nat_arvore_vila": 0.8, "nat_macieira": 0.85,
-	"rec_veio_ferro": 0.55, "pai_mesa_canion": 0.7, "rec_rocha_canion": 0.75, "rec_enxofre": 0.6}
+	"rec_veio_ferro": 0.55, "pai_mesa_canion": 0.7, "rec_rocha_canion": 0.75, "rec_enxofre": 0.6, "pai_agulha_canion": 0.6, "ru_forja_soterrada": 0.6}
 ## Árvores altas somem em pontilhado quando ficam perto da câmera (entre ela e o jogador),
 ## para a copa não tampar a luta. A câmera do jogo fica a ~18 m do personagem.
 const SOME_PERTO := ["rec_arvore_a", "rec_arvore_b", "nat_arvore_outono", "nat_arvore_queimada", "nat_pinheiro_neve",
