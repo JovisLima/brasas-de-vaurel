@@ -5,9 +5,9 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 
-const CAMADAS := ["amb_vila", "amb_passaros", "amb_vento", "amb_grilos"]
+const CAMADAS := ["amb_vila", "amb_passaros", "amb_vento", "amb_grilos", "amb_chuva", "amb_fogo", "amb_fervura"]
 ## Volume máximo de cada camada (dB).
-const TOPO := {"amb_vila": -6.0, "amb_passaros": -9.0, "amb_vento": -8.0, "amb_grilos": -10.0}
+const TOPO := {"amb_vila": -6.0, "amb_passaros": -9.0, "amb_vento": -8.0, "amb_grilos": -10.0, "amb_chuva": -9.0, "amb_fogo": -7.0, "amb_fervura": -9.0}
 
 var main
 var _tocadores := {}
@@ -35,7 +35,7 @@ func _ready() -> void:
 
 ## Quanto de cada camada deveria soar agora (0 a 1).
 func alvos() -> Dictionary:
-	var a := {"amb_vila": 0.0, "amb_passaros": 0.0, "amb_vento": 0.0, "amb_grilos": 0.0}
+	var a := {"amb_vila": 0.0, "amb_passaros": 0.0, "amb_vento": 0.0, "amb_grilos": 0.0, "amb_chuva": 0.0, "amb_fogo": 0.0, "amb_fervura": 0.0}
 	if main == null or main.player == null:
 		return a
 	var pos: Vector3 = main.player.global_position
@@ -58,9 +58,23 @@ func alvos() -> Dictionary:
 	if main.tempo != null and main.tempo.atual == "nevasca":
 		vento += 0.5
 	a["amb_vento"] = clampf(vento, 0.0, 1.0)
+	if main.clima != null:
+		a["amb_chuva"] = main.clima.chuva
+		a["amb_passaros"] *= 1.0 - main.clima.chuva
+		if main.clima.fervura > 0.05:
+			a["amb_fogo"] = main.incendios.forca() * _perto_do_fogo(pos)
+			a["amb_fervura"] = main.clima.fervura * (1.0 - clampf((-main.relevo.dist_costa(pos) - 6.0) / 26.0, 0.0, 1.0))
 	if noite:
 		a["amb_grilos"] = 0.4 + 0.6 * na_vila
 	return a
+
+
+## 1 encostado no foco mais perto, 0 a 24 m dele.
+func _perto_do_fogo(pos: Vector3) -> float:
+	var d := INF
+	for q in main.incendios.mato + main.incendios.vila:
+		d = minf(d, Util.flat_dist(pos, q["pos"]) - float(q["raio"]))
+	return 1.0 - clampf(d / 24.0, 0.0, 1.0)
 
 
 func _process(delta: float) -> void:

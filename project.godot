@@ -8,6 +8,11 @@ config/name="Brasas de Vaurel"
 config/description="Sobrevivência coop sobre chapadas num mar de névoa."
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
+boot_splash/bg_color=Color(0.051, 0.035, 0.051, 1)
+boot_splash/image="res://assets/marca/abertura.png"
+boot_splash/stretch_mode=4
+config/icon="res://assets/marca/icone.png"
+config/windows_native_icon="res://assets/marca/icone.ico"
 
 [autoload]
 
@@ -21,6 +26,8 @@ Musica="*res://scripts/musica.gd"
 
 window/size/viewport_width=1600
 window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [rendering]
 
@@ -66,6 +73,38 @@ fosco_area_altura={
 "value": Vector4(0, 0, 0, 0)
 }
 fosco_area_bioma={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+clima_estado={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+clima_agua={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+clima_area={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+clima_mapa={
+"type": "sampler2D",
+"value": ""
+}
+vida_corpo_0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+vida_corpo_1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+vida_corpo_2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+vida_corpo_3={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }

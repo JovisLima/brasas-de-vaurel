@@ -1,6 +1,7 @@
 ## Mascotes dos colossos: quando um colosso cai, cada jogador tem uma chance muito baixa de ganhar a
 ## versão mascote dele. O mascote fica na conta e acompanha o jogador em todas as temporadas seguintes
 ## (escolha qual no menu principal, em "Mascotes"). Só enfeite: não luta e não dá bônus.
+## A Ruininha é a exceção: vem da Ruína Andante, a andarilha rara (ruina_andante.gd).
 ## No coop, o anfitrião sorteia para cada jogador e avisa o sortudo; cada um guarda na própria conta.
 ## O mascote ativo de cada jogador vai na fotografia rápida e cada computador desenha o seu.
 extends Node
@@ -18,6 +19,7 @@ const MASCOTES := {
 	"mae_lodo": {"nome": "Lodinha", "desc": "Uma gotinha de lama que pula atrás de você.", "brilho": Color(0.75, 0.6, 0.35)},
 	"eco": {"nome": "Ecozinho", "desc": "Um gigantinho de pedra do cânion, com veios de brasa nas costas.", "brilho": Color(0.9, 0.7, 0.5)},
 	"arauto": {"nome": "Badalinho", "desc": "Toca um sininho desafinado quando você corre.", "brilho": Color(1.0, 0.7, 0.35)},
+	"ruina": {"nome": "Ruininha", "desc": "Uma casinha caída que resolveu passear, com um sininho rachado no peito.", "brilho": Color(1.0, 0.62, 0.3)},
 	"silencio": {"nome": "Silencinho", "desc": "Um dragãozinho de sombra. Quase ninguém tem.", "brilho": Color(0.6, 0.55, 0.9)},
 }
 ## Altura do mascote em metros.
@@ -74,16 +76,23 @@ func colosso_caiu(kind: String, rng: RandomNumberGenerator) -> void:
 		return
 	var chance := CHANCE_SILENCIO if kind == "silencio" else CHANCE
 	for p in get_tree().get_nodes_in_group("players"):
-		if rng.randf() >= chance:
-			continue
-		if p == main.player:
-			ganhar(kind)
-		elif Rede.host():
-			Rede.sinal.rpc_id(p.peer_id, "mascote", 1, [kind])
+		sortear_para(p, kind, chance, rng)
+
+
+## Anfitrião: uma chance para o jogador `p` ganhar o mascote `id` (guardado na conta dele).
+func sortear_para(p, id: String, chance: float, rng: RandomNumberGenerator) -> void:
+	if rng.randf() >= chance:
+		return
+	if p == main.player:
+		ganhar(id)
+	elif Rede.host():
+		Rede.sinal.rpc_id(p.peer_id, "mascote", 1, [id])
 
 
 ## Nome bonito do colosso para o aviso.
 func _nome_colosso(kind: String) -> String:
+	if kind == "ruina":
+		return main.RuinaAndanteScript.NOME
 	for pg in main.bestiario.PAGINAS:
 		if pg[0] == kind:
 			return pg[1]

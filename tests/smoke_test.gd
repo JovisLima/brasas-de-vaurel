@@ -65,12 +65,14 @@ func _tocar_sino(p, vezes: int) -> void:
 		if outro != null and outro != main.bell:
 			print("  (tirando de perto do sino: ", outro.get_groups(), ")")
 			outro.global_position += Vector3(40, 0, 40)
-		await interagir(p)
+		# pode haver mais de um na frente (dois moradores conversando): o resto sai só durante o E
+		await interagir(p, main.bell)
 
 
 ## E de verdade: o jogo ignora o E com um menu ou o inventário aberto (ou fechados há 2 quadros), e um aviso
 ## (votação, evento, colosso) pode abrir um menu a qualquer hora. Fecha o que estiver aberto, espera e aperta.
-func interagir(p) -> void:
+## Com `alvo`, o que estiver mais perto do que ele (um bicho, uma arma caída) sai do caminho só durante o E.
+func interagir(p, alvo = null) -> void:
 	for k in 5:
 		if main.state != "playing":
 			print("  (interagir: estado ", main.state, ")")
@@ -83,7 +85,18 @@ func interagir(p) -> void:
 			break
 		for f in 3:
 			await get_tree().process_frame
+	var tirados := []
+	while alvo != null and tirados.size() < 5:
+		var outro = main._nearest_station(p)
+		if outro == null or outro == alvo:
+			break
+		print("  (interagir: tirando do caminho ", outro.name, " ", outro.get_groups(), ")")
+		tirados.append([outro, outro.global_position])
+		outro.global_position += Vector3(40, 0, 40)
 	main.interact(p)
+	for t in tirados:
+		if is_instance_valid(t[0]):
+			t[0].global_position = t[1]
 
 
 func wait(seconds: float) -> void:
@@ -126,7 +139,20 @@ func _run() -> void:
 	check(not cri.visible and not main.camera_criacao and p.personagem == VisualJogador.codigo_da_conta(), "depois de criar, vai para a tela principal com o personagem")
 	check(tela_p.ativo and tela_p.visible and main.camera_palco and not main.hud.visible, "tela principal abre no início, com a câmera no personagem")
 	check(Util_dist(p.global_position, tela_p.PALCO) < 1.0, "personagem posa no centro da tela principal")
-	check(tela_p.modos.get_child_count() >= 7, "tela principal mostra os modos de jogo")
+	var textos := func() -> Array: return tela_p._botoes.map(func(b): return b.text)
+	check(textos.call() == ["Jogar", "Personagem", "Coop", "Opções", "Sair do jogo"], "tela principal agrupada em Jogar, Personagem, Coop e Opções")
+	tela_p.abrir_pagina("personagem")
+	check(["Mascotes", "Loja", "Conquistas", "Bestiário", "Renome", "Diário", "Árvore de habilidades"].all(func(t): return t in textos.call()), "página Personagem leva às telas da conta")
+	tela_p.abrir_pagina("coop")
+	check(["Hospedar uma sala", "Entrar numa sala", "Seu nome"].all(func(t): return t in textos.call()), "página Coop")
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	tela_p._unhandled_input(esc)
+	check(tela_p.pagina == "" and not main.menu.is_open, "Esc volta das páginas para os quatro caminhos")
+	tela_p.abrir_pagina("jogar")
+	check("Nova temporada" in textos.call(), "página Jogar")
+	check(main.carregando == null and not main.montando, "sem tela de carregamento quando a cena não é a principal")
 	var dif_tp: String = main.dificuldade
 	tela_p._ciclar_dificuldade()
 	check(tela_p.botao_dif.text.begins_with("Dificuldade:"), "dificuldade escolhida na tela principal")
@@ -135,7 +161,15 @@ func _run() -> void:
 	check(main.menu.is_open and not tela_p.visible, "aba da loja abre por cima da tela principal")
 	main.menu.close()
 	await wait(0.1)
-	check(tela_p.visible, "fechar a loja volta para a tela principal")
+	check(tela_p.visible and tela_p.pagina == "jogar", "fechar a loja volta para a tela principal, na mesma página")
+	var gan = main.hud.ganhos
+	gan.zerar({"escama": 2})
+	gan.observar({"arma:x": {"tipo": "Arma nova", "nome": "X", "icone": "machado"}}, 0.1)
+	check(gan.coluna.get_child_count() == 0, "o que já se tinha ao carregar não vira cartão de item")
+	gan.observar({}, 2.0)
+	gan.observar({"arma:x": {}, "material:escama": {}, "arma:y": {"tipo": "Arma rara", "nome": "Y", "icone": "espada", "raridade": "raro"}}, 0.1)
+	check(gan.coluna.get_child_count() == 1, "item novo mostra um cartão, uma vez só")
+	gan.zerar({})
 	var vol := int(Game.settings["volume"])
 	main._change_setting("volume", main._open_title)
 	check(int(Game.settings["volume"]) != vol, "opção de volume muda")
@@ -638,7 +672,7 @@ func _run() -> void:
 		biomas_vistos[pl_b["bioma"]] = true
 	check(biomas_vistos.size() == 9, "cada região com seu bioma (%d)" % biomas_vistos.size())
 	check(main.pontes.size() == 8 and main.lagos.size() >= 5, "8 trilhas e lagos (%d)" % main.lagos.size())
-	check(main.chests.size() == 8 + main.relevo.ilhotas.filter(func(i): return i["tipo"] != "segredo").size(), "8 baús (mais os das ilhotas)")
+	check(main.chests.size() == 8 + main.relevo.ilhotas.filter(func(i): return i["tipo"] != "segredo").size() + main.marcos.marcos.size(), "8 baús (mais os das ilhotas e um por marco)")
 	check(main.guards.size() >= 10, "acampamentos com guardas")
 	var a := deg_to_rad(45.0)
 	var dir := Vector3(cos(a), 0, sin(a))
@@ -1336,6 +1370,47 @@ func _run() -> void:
 	check(mc.nos.is_empty(), "dá para não levar mascote")
 	Save.account["mascotes"] = mascotes_antes
 	Save.account["mascote"] = mascote_antes
+	# Ruína Andante, a andarilha rara: atravessa o mapa, dá o presente uma vez e, com sorte, o mascote
+	var ruina_a = main.ruina_andante
+	var noite_ra: bool = main.is_night
+	main.is_night = false
+	ruina_a.partir(false)
+	check(ruina_a.estacoes().is_empty() and ruina_a.surgir() and ruina_a.ativa and Util.flat_dist(ruina_a.global_position, Vector3.ZERO) > 150.0, "a Ruína Andante surge longe da vila (%s)" % ruina_a.regiao)
+	var de_ra: Vector3 = ruina_a.global_position
+	var perto_ra := INF
+	var molhada := 0
+	var passos_ra := 0
+	ruina_a._caminhar(0.25)
+	p.global_position = ruina_a.global_position + Vector3(1.0, 0.5, 0)
+	check(main._nearest_station(p) == ruina_a, "o sino da Ruína Andante está ao alcance do E")
+	var brasa_ra := Game.total("brasa", p)
+	main.interact(p)
+	check(ruina_a.tocaram.size() == 1 and Game.total("brasa", p) >= brasa_ra + 6 and ruina_a._pausa > 0.0, "tocar o sino rachado dá o presente e ela para um pouco")
+	main.interact(p)
+	check(ruina_a.tocaram.size() == 1 and Game.total("brasa", p) < brasa_ra + 12, "o presente é um por jogador em cada visita")
+	while ruina_a.ativa and passos_ra < 4000:
+		ruina_a._caminhar(0.25)
+		perto_ra = minf(perto_ra, Util.flat_dist(ruina_a.global_position, Vector3.ZERO))
+		if main.em_lago(ruina_a.global_position):
+			molhada += 1
+		passos_ra += 1
+	check(not ruina_a.ativa and perto_ra > 85.0 and Util.flat_dist(ruina_a.global_position, de_ra) > 100.0, "ela cruza o mapa sem entrar na vila (%d s, mais perto %.0f m, %d passos na água)" % [passos_ra / 4, perto_ra, molhada])
+	check(passos_ra / 4.0 < main.duracao_dia(), "a travessia cabe num dia")
+	ruina_a.surgir()
+	main.is_night = true
+	ruina_a._process(0.1)
+	check(not ruina_a.ativa, "ao anoitecer ela vai embora")
+	main.is_night = noite_ra
+	Save.account["mascotes"] = []
+	Save.account["mascote"] = ""
+	var tiros_ra := 0
+	while not mc.tem("ruina") and tiros_ra < 2000:
+		mc.sortear_para(p, "ruina", mc.CHANCE, rng_mc)
+		tiros_ra += 1
+	await wait(0.2)
+	check(mc.tem("ruina") and tiros_ra > 1 and mc.nos.has(-1), "a Ruininha é rara, mas vem (%d tentativas), e acompanha o jogador" % tiros_ra)
+	Save.account["mascotes"] = mascotes_antes
+	Save.account["mascote"] = mascote_antes
 	# diário da temporada
 	var dano_di := float(p.diario["dano"])
 	var e_di = main._make_enemy("enfumado", p.global_position + Vector3(0, 0.3, 3.0))
@@ -1382,6 +1457,29 @@ func _run() -> void:
 			pisos_ok = false
 			pisos_txt.append("%s=%s" % [pl_s["bioma"], achou])
 	check(pisos_ok and PS.piso(main, Vector3(0, 0, 3)) == "passo_terra" and PS.piso(main, Vector3(0, main.altura(Vector3(0, 0, 3)) + 3.0, 3)) == "passo_madeira", "cada chão tem o seu som de passo %s" % ", ".join(pisos_txt))
+	# pegadas: só onde o chão é mole; colosso marca qualquer terra; a marca vence sozinha
+	var ra = main.rastros
+	var tipos_ra := {"gelo": ra.NEVE, "salinas": ra.SAL, "charco": ra.LAMA, "cinzas": ra.CINZA}
+	var achou_ra := {}
+	for pl_r in main.plateaus.slice(1):
+		for k_r in 24:
+			var pr: Vector3 = pl_r["centro"] + Vector3(cos(k_r * 2.4), 0, sin(k_r * 2.4)) * k_r * 1.5
+			if tipos_ra.get(String(pl_r["bioma"]), -2) == ra.tipo_em(pr):
+				achou_ra[String(pl_r["bioma"])] = pr
+	check(achou_ra.size() == 4 and ra.tipo_em(Vector3(0, 0, 12)) == -1, "neve, sal, lama e cinzas guardam pegada; a vila não (%s)" % ", ".join(achou_ra.keys()))
+	if achou_ra.has("gelo"):
+		var pes_r = ra.Pes.new()
+		pes_r.quem = p
+		pes_r.vel = 7.5
+		var antes_r: int = ra.total
+		ra._marcar(pes_r, achou_ra["gelo"], Vector3.FORWARD, 0, ra.BOTA)
+		var vaga: int = (ra._prox - 1 + ra._fim.size()) % ra._fim.size()
+		var nasceu: bool = ra.total == antes_r + 1 and ra._fim[vaga] > ra._t
+		pes_r.colosso = "eco"
+		pes_r.s = 3.2
+		var grandes_r: int = ra._grandes.size()
+		ra._marcar(pes_r, achou_ra["gelo"], Vector3.FORWARD, 0, ra.PE_COLOSSO)
+		check(nasceu and ra._grandes.size() == grandes_r + 1, "o passo deixa pegada na neve e o colosso deixa marca grande")
 	var pac_di := {"venceu": true, "noites": 20, "colossos": 5, "jogadores": [
 		{"nome": "Ana", "oficio": "fundidor", "est": {"dano": 900, "abates": 30, "coleta": 50, "obras": 2, "salvos": 0, "quedas": 1}},
 		{"nome": "Beto", "oficio": "batedor", "est": {"dano": 400, "abates": 40, "coleta": 300, "obras": 9, "salvos": 3, "quedas": 0}}]}
@@ -2074,6 +2172,23 @@ func _run() -> void:
 			if n_t == null or main.relevo.no_mar(n_t.global_position, 6.0) or main.dist_trilha(n_t.global_position) < 6.0:
 				tudo_ok = false
 	check(tudo_ok, "cada terra tem 3 pilares, 3 peças, o portal e os acampamentos dela em chão firme")
+	# marcos (um por bioma, longe das trilhas, com baú que abre) e cantos do cenário
+	var marcos_ok: bool = main.marcos.marcos.size() == main.marcos.MARCOS.size()
+	for b_m in main.marcos.marcos:
+		var p_m: Vector3 = main.marcos.marcos[b_m]["pos"]
+		if main.plateau_at(p_m) == null or main.plateau_at(p_m)["bioma"] != b_m or main.dist_trilha(p_m) < 8.0 or main.relevo.no_mar(p_m, 8.0):
+			marcos_ok = false
+		if not main.chests.any(func(c_m): return Util.flat_dist(c_m.global_position, p_m) < float(main.marcos.MARCOS[b_m]["raio"]) + 2.0):
+			marcos_ok = false
+	check(marcos_ok, "um marco por bioma, longe das trilhas e com baú no pé (%d de %d)" % [main.marcos.marcos.size(), main.marcos.MARCOS.size()])
+	var por_bioma_c := {}
+	var cantos_ok := true
+	for c_c in main.cantos.cantos:
+		por_bioma_c[c_c[2]] = int(por_bioma_c.get(c_c[2], 0)) + 1
+		if main.dist_trilha(c_c[0]) < float(c_c[1]) or main.em_lago(c_c[0], float(c_c[1])):
+			cantos_ok = false
+	check(cantos_ok and por_bioma_c.size() == 8 and int(por_bioma_c.get("charco", 0)) >= 20, "cantos do cenário nos 8 biomas, fora das trilhas e dos lagos (%s, %d peças)" % [por_bioma_c, main.cantos.pecas])
+	check(main.relevo.trilha_ponta(main.relevo._trilhas[-1], 0.0) == 0.0 and main.relevo.trilha_ponta(main.relevo._trilhas[-1], float(main.relevo._trilhas[-1]["comp"]) * 0.5) == 1.0, "as pontas das trilhas somem aos poucos")
 	var tipos_camp := {}
 	var n_camp := 0
 	for id_t in ex.terras:
@@ -2224,6 +2339,11 @@ func _run() -> void:
 	p.global_position = cz.global_position + Vector3(1.5, 0.5, 0)
 	var vida_z: float = p.health
 	await wait(2.5)
+	# o relevo muda a cada partida: numa encosta íngreme ele para até se soltar sozinho (_preso_t, em boss.gd)
+	for k in 12:
+		if Util.flat_dist(cz.global_position, de_z) > 4.0:
+			break
+		await wait(0.5)
 	check(cz.target == cz.marco and Util.flat_dist(cz.global_position, de_z) > 4.0, "colosso segue a rota mesmo com o jogador do lado (andou %.1f m)" % Util.flat_dist(cz.global_position, de_z))
 	check(p.health < vida_z, "colosso bate em quem fica no caminho")
 	cz._remove()
@@ -2265,7 +2385,7 @@ func _run() -> void:
 		p.health = p.max_health
 		var b = main.colossus
 		var kind: String = main.BOSS_NIGHTS[night]
-		check(is_instance_valid(b) and b.kind == kind, "noite %d: %s aparece" % [night, kind])
+		check(is_instance_valid(b) and b.kind == kind, "noite %d: %s aparece (dia %d, noite %s, colosso %s, estado %s, %d voltas)" % [night, kind, main.day, main.is_night, b.kind if is_instance_valid(b) else "nenhum", main.state, guard])
 		if night == 4:
 			check(main.paisagem_sonora.badaladas_tocadas > badaladas_antes, "o Sino-Brasa badala quando a noite chega")
 		if not is_instance_valid(b):
@@ -2303,11 +2423,15 @@ func _run() -> void:
 				if main.menu.is_open:
 					main.menu.close()
 					await wait(0.3)
-				var outro_a = main._nearest_station(p)
-				if outro_a != null and outro_a != main.bell:
+				# (pode haver mais de uma: armas caídas dos colossos anteriores, vigias e moradores passando)
+				for i_a in 12:
+					var outro_a = main._nearest_station(p)
+					if outro_a == null or outro_a == main.bell:
+						break
 					outro_a.global_position += Vector3(40, 0, 40)
+				var perto_a = main._nearest_station(p)
 				main.interact(p)
-				check(b.tuned_left > 0.0, "afinar no Sino-Brasa")
+				check(b.tuned_left > 0.0, "afinar no Sino-Brasa (E pega %s, jogador em %s)" % [perto_a, p.global_position])
 			"eco":
 				var yaw_e: float = b.visual.rotation.y
 				var frente_e := Vector3(-sin(yaw_e), 0, -cos(yaw_e))
@@ -2555,6 +2679,12 @@ func _run() -> void:
 	check(Engine.time_scale == 1.0, "tempo volta ao normal")
 	td._ir(Vector3(0, 0, -120))
 	check(Util_dist(p.global_position, Vector3(0, 0, -120)) < 0.5, "teleportar")
+	var nevoa_td: float = main.raio_nevoa
+	main.raio_nevoa = main.MAPA_RAIO
+	td._ruina_andante()
+	check(main.ruina_andante.ativa and Util.flat_dist(p.global_position, main.ruina_andante.global_position) < 8.0 and not main.is_night, "menu de teste chama a Ruína Andante e leva você até ela")
+	main.ruina_andante.partir(false)
+	main.raio_nevoa = nevoa_td
 	td._ir(Vector3(0, 0, 6))
 	td._revelar_mapa()
 	main.menu.close()
@@ -2760,7 +2890,7 @@ func _testes_vila_defesa(p) -> void:
 	main.fechar_telas()
 	await wait(0.1)
 	p.global_position = main.bau_vila.global_position + Vector3(0, 0.4, 1.6)
-	await interagir(p)
+	await interagir(p, main.bau_vila)
 	check(main.inventario.aberto and main.inventario.modo == "bau" and main.inventario.grade_bau.get_child_count() == Game.BAU_ESPACOS, "E no Baú da Vila abre os quadradinhos do baú")
 	main.fechar_telas()
 	await wait(0.1)
@@ -2776,11 +2906,12 @@ func _testes_vila_defesa(p) -> void:
 	for vg in get_tree().get_nodes_in_group("vigias"):
 		vg.global_position = vg.post
 	p.global_position = g.global_position - g.dir * 2.5 + Vector3(0, 0.4, 0)
-	main.interact(p)
+	# com um quadro lento, o baú acabou de fechar e o jogo ignora o E: interagir() espera passar
+	await interagir(p, g)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	check(g.aberto and g.tranca_forma.disabled, "E abre o portão")
-	main.interact(p)
+	await interagir(p, g)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	check(not g.aberto and not g.tranca_forma.disabled, "E de novo fecha o portão")

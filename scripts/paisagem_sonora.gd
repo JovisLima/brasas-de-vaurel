@@ -24,6 +24,7 @@ const PISO_BIOMA := {
 	"bosque": "passo_folhas", "campina": "passo_terra", "pedreira": "passo_pedra", "canion": "passo_pedra",
 	"salinas": "passo_areia", "gelo": "passo_neve", "cinzas": "passo_cascalho", "charco": "passo_lama",
 }
+const PISO_CLIMA := {"neve": "passo_neve", "gelo": "passo_pedra", "poca": "passo_agua", "lama": "passo_lama", "queimado": "passo_cascalho"}
 ## Volume extra de cada piso (alguns arquivos são mais baixos ou mais cheios que outros).
 const PISO_VOLUME := {"passo_agua": -2.0, "passo_lama": 1.0, "passo_cascalho": 2.0, "passo_madeira": -1.0}
 ## Inimigos de casca grossa: o acerto neles soa pesado.
@@ -116,6 +117,10 @@ func _musica(delta: float) -> void:
 static func piso(m, pos: Vector3) -> String:
 	if m == null:
 		return "passo_terra"
+	# neve, gelo, poças e leito seco do tempo do dia (clima_mapa.gd)
+	var do_clima: String = m.clima.piso_em(pos) if m.get("clima") != null else ""
+	if do_clima != "":
+		return String(PISO_CLIMA[do_clima])
 	if pos.y < RelevoScript.MAR_NIVEL + 0.8 or (m.has_method("em_lago") and m.em_lago(pos)):
 		return "passo_agua"
 	# acima do chão do mapa: balsa, ponte, deque ou passarela de madeira

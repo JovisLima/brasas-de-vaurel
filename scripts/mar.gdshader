@@ -4,6 +4,7 @@
 // até a costa (/ 60 m), que dá as faixas de cor.
 shader_type spatial;
 render_mode cull_disabled, depth_draw_always, specular_disabled;
+#include "res://scripts/clima.gdshaderinc"
 
 uniform vec3 beira : source_color = vec3(0.47, 0.64, 0.58);
 uniform vec3 raso : source_color = vec3(0.31, 0.5, 0.52);
@@ -31,6 +32,8 @@ void vertex() {
 	prof = COLOR.r * 10.0 - 1.0;
 	aberto = COLOR.g;
 	VERTEX.y += 0.05 * sin(TIME * 1.1 + mundo.x * 0.35 + mundo.z * 0.25);
+	// clima: no calor o mar ferve e a superfície salta
+	VERTEX.y += clima_agua.w * 0.13 * sin(TIME * 5.3 + mundo.x * 1.9) * sin(TIME * 4.1 + mundo.z * 2.3);
 }
 
 void fragment() {
@@ -73,4 +76,55 @@ void fragment() {
 	EMISSION = vec3(1.0, 1.0, 0.95) * brilho * 1.2 + espuma * esp * 0.12;
 	ROUGHNESS = 1.0;
 	ALPHA = mix(0.96, 1.0, esp);
+	// ---- clima (clima.gdshaderinc)
+	if (clima_agua.z > 0.02) {
+		ALBEDO += vec3(0.2, 0.22, 0.22) * clima_pingos(p, TIME).z * clima_agua.z;
+	}
+	if (clima_agua.w > 0.01) {
+		// fervura: água turva e amarelada, bolhas que crescem e estouram, espuma em manchas que correm
+		float f = clima_agua.w;
+		float mancha = texture(fosco_ruido, p * 0.05 + vec2(t * 0.012, -t * 0.009)).r * 0.6 + texture(fosco_ruido, p * 0.17 - t * 0.02).r * 0.4;
+		vec3 turva = mix(vec3(0.12, 0.16, 0.13), vec3(0.34, 0.33, 0.2), smoothstep(0.3, 0.65, mancha));
+		ALBEDO = mix(ALBEDO, turva, f * 0.6);
+		ALBEDO = mix(ALBEDO, vec3(0.62, 0.6, 0.48), f * smoothstep(0.56, 0.68, mancha) * 0.6);
+		for (int k = 0; k < 3; k++) {
+			vec2 bq = p * (k == 0 ? 0.8 : (k == 1 ? 1.5 : 2.7)) + float(k) * 3.7;
+			vec2 bc = floor(bq);
+			float bh = hash(bc);
+			float bv = fract(t * (0.5 + bh * 0.6) + bh * 9.0);
+			vec2 bd = fract(bq) - vec2(0.3 + 0.4 * hash(bc + 3.1), 0.3 + 0.4 * hash(bc + 7.7));
+			float br = length(bd);
+			float raio = 0.05 + 0.23 * sqrt(bv);
+			float existe = smoothstep(0.42, 0.52, mancha + 0.12 * float(k)) * step(0.35, fract(bh * 5.3 + floor(t * (0.5 + bh * 0.6) + bh * 9.0) * 0.37)) * (1.0 - smoothstep(0.85, 1.0, bv));
+			float casca = (1.0 - smoothstep(0.0, 0.035, abs(br - raio))) * existe;
+			float luz = (1.0 - smoothstep(0.0, 0.05, length(bd + vec2(raio * 0.35)))) * existe;
+			float cheio = (1.0 - smoothstep(raio - 0.03, raio, br)) * existe;
+			ALBEDO = mix(ALBEDO, vec3(0.5, 0.5, 0.38), cheio * f * 0.45);
+			ALBEDO = mix(ALBEDO, vec3(0.86, 0.84, 0.72), max(casca * 0.75, luz) * f);
+		}
+	}
+	if (clima_agua.x > 0.01) {
+		// gelo à deriva: o mar aberto não congela, mas a beira junta placas
+		vec2 gq = p * 0.42 + vec2(sin(t * 0.13), cos(t * 0.11)) * 0.12;
+		vec2 gc = floor(gq);
+		float f1 = 9.0;
+		float f2 = 9.0;
+		vec2 gid = gc;
+		for (int j = -1; j <= 1; j++) {
+			for (int i = -1; i <= 1; i++) {
+				vec2 g = gc + vec2(float(i), float(j));
+				float gd = length(g + 0.15 + 0.7 * vec2(hash(g), hash(g + 5.3)) - gq);
+				if (gd < f1) { f2 = f1; f1 = gd; gid = g; } else if (gd < f2) { f2 = gd; }
+			}
+		}
+		// perto da costa quase todas as placas existem; longe, só algumas
+		float perto = 1.0 - smoothstep(3.0, 20.0 * clima_agua.x + 3.0, a);
+		float tem = smoothstep(0.0, 0.08, perto * clima_agua.x * 1.15 - hash(gid + 1.7));
+		float placa = smoothstep(0.05, 0.1, f2 - f1) * tem;
+		vec2 rn = vec2(texture(fosco_ruido, p * 0.09).r, texture(fosco_ruido, p * 0.33).r);
+		vec3 gelo = mix(vec3(0.42, 0.57, 0.64), clima_cor_neve(rn), smoothstep(0.1, 0.25, f2 - f1) * 0.85);
+		ALBEDO = mix(ALBEDO, gelo, placa);
+		EMISSION *= 1.0 - placa;
+		ALPHA = mix(ALPHA, 1.0, placa);
+	}
 }

@@ -123,11 +123,19 @@ func _run() -> void:
 		check(await ate(func(): return main.casas.casa_de(c.peer_id) != null and main.casas.casa_de(c.peer_id)["moveis"].size() == 1, 20.0), "convidado ergue a casa e põe um móvel")
 	# só agora, longe da hora de domar o Brasalisco (a Bia perto dele roubaria o E)
 	main.resgates.aparecer("bia", 0, false)
+	check(main.ruina_andante.surgir(), "a Ruína Andante surge no anfitrião")
 	main.masmorra.abrir()
-	check(await ate(func(): return main.masmorra.dentro(c.alvo_pos), 30.0), "convidado desce na Fenda na Névoa")
+	check(await ate(func():
+		# um guarda da região que passe perto da Bia impede o resgate: aqui ele sai de cena
+		var guarda = main.resgates.inimigo_perto() if main.resgates.perdido == "bia" else null
+		if guarda != null:
+			print("  (tirando de perto da Bia: ", guarda.kind, ")")
+			guarda.global_position += Vector3(60, 0, 60)
+		return main.masmorra.dentro(c.alvo_pos), 40.0), "convidado desce na Fenda na Névoa")
 	check(c.arvore == ["c1"], "árvore do convidado chega ao anfitrião (Braço Firme)")
 	check(c.traje == "traje_geada" and c.trajes == ["traje_geada"], "convidado forja o Traje de Geada com o Ivo")
 	check(main.resgates.tem("bia") and Array(Save.account.get("resgatados", [])).has("bia"), "convidado resgata a Bia, que fica na conta do anfitrião")
+	check(main.ruina_andante.tocaram.has(c.peer_id), "o convidado toca o sino da Ruína Andante")
 	await wait(3.0)  # o convidado confere o Guardião antes do anoitecer fechar a Fenda
 	await _foto("coop_anfitriao")
 	main.phase_left = 0.01
@@ -189,7 +197,8 @@ func _run() -> void:
 	Input.action_press("interact")
 	check(await ate(func(): return not c.dead, 6.0), "anfitrião segura E e levanta o convidado")
 	Input.action_release("interact")
-	check(c.health > 1.0 and c.health <= c.max_health * 0.51 and Util_dist(c.global_position, onde_caiu) < 1.0, "convidado levanta onde caiu, com metade da vida")
+	# o caldo do banquete cura aos poucos: num quadro lento a vida já passou um pouco da metade
+	check(c.health > 1.0 and c.health <= c.max_health * 0.58 and Util_dist(c.global_position, onde_caiu) < 1.0, "convidado levanta onde caiu, com metade da vida (%.0f de %.0f, a %.2f m)" % [c.health, c.max_health, Util_dist(c.global_position, onde_caiu)])
 	check(int(main.player.diario["salvos"]) == 1, "levantar conta como aliado salvo")
 	check(float(c.diario["dano"]) > 0.0 and float(c.diario["obras"]) >= 1.0, "o diário do anfitrião anota o dano e as obras do convidado")
 	# Suprema da Maça da Fonte Morna no convidado: a fonte cura ele aqui e aparece lá
