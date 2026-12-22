@@ -1,6 +1,7 @@
 # CHANGELOG da memória técnica / VFX
 Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevante. Mais novo em cima.
 
+- 2026-12-22 · Acampamentos: cercas, muros, portões, torres, tendas e caixotes seguram o jogador (camada 256; sem "escalavel"), passagem dos fortes livre de pedra e árvore (`exploracao.entradas`), colisão do forte do Sino acompanha a ladeira; teste `tests/cercas_teste.tscn -- <semente>` · `acampamento_solido.gd`, `forte_acampamento.gd`, `exploracao.gd`, `pedras.gd`
 - 2026-12-22 · Placas AMD Polaris (RX 580 e parecidas) sem MSAA, só SMAA: MSAA + SSAO no Vulkan da AMD abria blocos pretos na cena (`Qualidade.eh_polaris`, `evitar_msaa`). Não religar o MSAA nelas · `scripts/qualidade.gd`, `tests/diagnostico_teste.gd`
 - 2026-12-21 · Correções de balanceamento do ensaio (custos e inimigos por jogador, meia brasa dos comuns, força depois da noite 10, sobras somem ao sol, Caravana, Fenda, âncoras do Tecelão, vários Enfumados por quadro lento) e comparação antes/depois · `main.gd`, `enemy.gd`, `bell.gd`, `boss.gd`, `caravana.gd`, `masmorra.gd`, `docs/ensaio_balanceamento*.md`
 - 2026-12-22 · Peixes nadam de cabeça para a frente (no modelo ela fica em -X) e param presos no gelo; no mar cada cardume ganha a sua placa (`cardumes` e `deriva` em `mar.gdshader`, preenchidos por `peixes._gelar`) · `peixes.gd`, `peixe.gdshader`, `mar.gdshader`, `tests/peixes_teste.*`
