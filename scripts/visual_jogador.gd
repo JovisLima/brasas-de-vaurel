@@ -4,7 +4,8 @@
 ##
 ## Código curto (para o coop e para comparar): "sexo;cabelo;cor;pele[;barba]", ex. "m;cabelo_03;castanho;pele2;barba_01".
 ## Corpos: assets/modelos/tripo/jog_base_<masculino|feminino>.glb, com o esqueleto copiado do batedor
-## (tools/rig_por_copia.py) e uma textura por tom de pele (tools/pele_jogador.py, peles/jog_base_<x>_pele<N>.jpg).
+## (tools/rig_por_copia.py) e uma textura por tom de pele (tools/pele_jogador.py e
+## tools/acalmar_peles.py, peles/calmas/jog_base_<x>_pele<N>.jpg).
 ## Cabelos: tripo/cabelo_01..12.glb (kits separados com tools/separar_kit_objetos.py), presos no osso da cabeça.
 ## Barbas: tripo/barba_01..06.glb (kit do Meshy, separado por tools/separar_barbas.py), também na cabeça e na
 ## cor do cabelo. Elmos escondem o cabelo, mas a barba continua.
@@ -13,6 +14,7 @@ extends RefCounted
 const Tripo = preload("res://scripts/tripo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
+const Roupas = preload("res://scripts/roupas.gd")
 
 ## Cabelo e barba na pele (corpo animado do Meshy), como as armaduras (ver armadura_pele.gd): a peça vai para o
 ## mesmo lugar do encaixe abaixo, cada vértice copia os pesos da pele mais perto (ossos de PELE_CABELO /
@@ -173,10 +175,11 @@ static func montar(parent: Node3D, d: Dictionary, altura: float) -> Node3D:
 	n.set_meta("corpo", String(sx["arquivo"]))
 	var mi := _malha(n)
 	if mi != null:
-		var tex_path := "%stripo/peles/%s_%s.jpg" % [Tripo.RAIZ, sx["arquivo"], d["pele"]]
+		var tex_path := "%stripo/peles/calmas/%s_%s.jpg" % [Tripo.RAIZ, sx["arquivo"], d["pele"]]
 		var m := mi.material_override as StandardMaterial3D
 		if m != null and ResourceLoader.exists(tex_path):
 			m.albedo_texture = load(tex_path)
+	Roupas.vestir(n, Roupas.INICIAL)
 	var cab := String(d["cabelo"])
 	if cab != "" and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + cab + ".glb"):
 		_por_cabelo(n, parent, cab, CORES_CABELO[d["cor"]]["cor"], alto, sx)
@@ -310,7 +313,7 @@ static func _na_pele(n: Node3D, skel: Skeleton3D, h: Node3D, obj: Node3D, deseja
 		return false
 	var corpo_mi: MeshInstance3D = null
 	for c in skel.get_children():
-		if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not (String(c.name).begins_with("Pele") or c.name in ["Cabelo", "Barba"]):
+		if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not (String(c.name).begins_with("Pele") or String(c.name).begins_with("Roupa") or c.name in ["Cabelo", "Barba"]):
 			corpo_mi = c
 			break
 	if corpo_mi == null:

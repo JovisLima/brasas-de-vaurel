@@ -8,6 +8,14 @@ const PASTA := "res://assets/musica/"
 ## Volume base da música em relação aos efeitos (dB).
 const BASE_DB := -7.0
 const SILENCIO_DB := -80.0
+## Correção de cada faixa (dB) para todas soarem na mesma altura, em -16 LUFS. As gravações vêm de autores
+## diferentes e iam de -23,4 (dia) a -6,9 (Arauto). Faixa nova: medir com
+## `ffmpeg -i faixa.ogg -af ebur128 -f null -` e pôr aqui -16 menos o valor de "I".
+const GANHO := {
+	"vila": -3.1, "dia": 7.4, "noite": -0.4, "tambores": -2.2,
+	"colosso_carapacu": -5.7, "colosso_tecelao": -3.2, "colosso_eco": -3.2,
+	"colosso_mae_lodo": 1.1, "colosso_arauto": -9.1, "colosso_silencio": 3.5,
+}
 ## Segundos de transição entre faixas.
 const TRANSICAO := 2.5
 ## Tema do colosso: volume (dB, somado ao BASE_DB) e corte dos agudos (Hz) com ele longe e perto.
@@ -108,7 +116,7 @@ func tambores_alvo() -> float:
 func _process(delta: float) -> void:
 	var passo := delta * (-SILENCIO_DB) / TRANSICAO
 	if _tocando.playing:
-		_tocando.volume_db = move_toward(_tocando.volume_db, volume_alvo(), passo)
+		_tocando.volume_db = move_toward(_tocando.volume_db, volume_alvo() + float(GANHO.get(faixa, 0.0)), passo)
 	var tb := tambores_alvo()
 	if tb > SILENCIO_DB and not _tambores.playing:
 		var s := _carregar("tambores")
@@ -116,6 +124,8 @@ func _process(delta: float) -> void:
 			_tambores.stream = s
 			_tambores.volume_db = SILENCIO_DB
 			_tambores.play()
+	if tb > SILENCIO_DB:
+		tb += float(GANHO["tambores"])
 	if _tambores.playing:
 		_tambores.volume_db = move_toward(_tambores.volume_db, tb, delta * 20.0)
 		if tb <= SILENCIO_DB and _tambores.volume_db <= SILENCIO_DB + 0.1:
