@@ -1868,6 +1868,15 @@ func _run() -> void:
 	var d2: float = h0 - saco.health
 	check(d1 > 0.0 and is_equal_approx(d2, d1 * p.CARGA_DANO), "golpe carregado bate %.1fx mais forte" % (d2 / maxf(d1, 0.01)))
 	saco.queue_free()
+	# parado, golpear não empurra o personagem para a frente
+	await wait(0.3)
+	var pos_g: Vector3 = p.global_position
+	p._attack(false)
+	await wait(0.15)
+	p._attack(true)
+	await wait(0.2)
+	var andou := Vector2(p.global_position.x - pos_g.x, p.global_position.z - pos_g.z).length()
+	check(andou < 0.05, "golpear não faz o personagem avançar (%.2f m)" % andou)
 	p.weapon_id = arma0
 	# combos entre ofícios
 	var of0: String = p.oficio
@@ -2784,6 +2793,9 @@ func _testes_vila_defesa(p) -> void:
 	g.definir_aberto(false)
 	await get_tree().physics_frame
 	check(not g.tranca_forma.disabled and not g.shape_node.disabled, "portão fechado segura jogadores e monstros")
+	# um vigia pode ter saído atrás de um monstro e parado em frente ao portão: aí o E e o V seriam dele
+	for vg in get_tree().get_nodes_in_group("vigias"):
+		vg.global_position = vg.post
 	p.global_position = g.global_position - g.dir * 2.5 + Vector3(0, 0.4, 0)
 	main.interact(p)
 	await get_tree().physics_frame
@@ -2813,6 +2825,8 @@ func _testes_vila_defesa(p) -> void:
 	var nv_g: int = g.level
 	for k in ["madeira", "pedra", "brasa", "sal"]:
 		Game.add(k, 80)
+	for vg in get_tree().get_nodes_in_group("vigias"):
+		vg.global_position = vg.post
 	p.global_position = g.global_position - g.dir * 2.5 + Vector3(0, 0.4, 0)
 	main.melhorar(p)
 	check(g.level == nv_g + 1 and outro.level == nv_outro, "V melhora só este portão")

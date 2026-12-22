@@ -14,7 +14,7 @@ const VisualJogador = preload("res://scripts/visual_jogador.gd")
 const ALTURA := 1.85
 const PaisagemSonora = preload("res://scripts/paisagem_sonora.gd")
 
-const SPEED := 7.5
+const SPEED := 5.0
 const GRAVITY := 22.0
 const RESPAWN_TIME := 8.0
 ## No coop quem cai espera mais para voltar no Sino, mas um aliado pode levantá-lo antes:
@@ -57,7 +57,7 @@ const ESCALADA_GASTO := CORRIDA_GASTO * 2.0
 const ESTAMINA_VOLTA := 24.0
 ## Segundos sem gastar antes de a estamina começar a voltar.
 const ESTAMINA_PAUSA := 0.8
-const CORRIDA_VEL := 1.45
+const CORRIDA_VEL := 1.4
 const ESCALADA_SUBIDA := 3.4
 var estamina := ESTAMINA_MAX
 var correndo := false
@@ -77,13 +77,14 @@ var _mov_nome := ""
 var _mov_n := 0
 var _rede_mov := ""
 const ROLL_CD := 0.9
-const ROLL_SPEED := 2.6
+## Vezes SPEED: 19,5 m/s, o alcance do rolamento que os avisos dos colossos pedem.
+const ROLL_SPEED := 3.9
 ## Golpe carregado: segure o ataque; ao soltar depois de CARGA_MIN segundos sai um golpe largo e forte.
 const CARGA_MIN := 0.75
 const CARGA_DANO := 2.5
 const CARGA_ALCANCE := 0.8
 ## Montado no Brasalisco, o jogador corre mais rápido (ver montarias.gd).
-const VEL_MONTADO := 1.7
+const VEL_MONTADO := 2.0
 ## Retorno de emergência (tecla Y): fica parado RETORNO_CANAL s e aparece na vila. Recarga longa.
 const RETORNO_CANAL := 3.0
 const RETORNO_RECARGA := 300.0
@@ -170,9 +171,6 @@ var dash_left := 0.0
 var dash_dir := Vector3.FORWARD
 ## Tempo restante sem levar dano (rolamento).
 var esquiva_left := 0.0
-## Passinho para a frente no golpe (dá peso ao ataque).
-var estocada_left := 0.0
-const ESTOCADA_VEL := 5.5
 var _aviso_esquiva := 0.0
 ## Mira: o mouse mexeu há pouco (golpe vai para o cursor); senão a mira ajuda a achar o inimigo da frente.
 var _mouse_t := -99.0
@@ -487,7 +485,7 @@ func _physics_process(delta: float) -> void:
 		spd *= CORRIDA_VEL
 	if refeicao == "torta":
 		spd *= 1.15
-	# acelera e freia em vez de parar na hora (o rolamento e o passinho do golpe continuam secos)
+	# acelera e freia em vez de parar na hora (o rolamento continua seco)
 	var quer := Vector2(dir.x, dir.z) * spd
 	var atual := Vector2(velocity.x, velocity.z)
 	atual = atual.move_toward(quer, (ACEL if quer.length() > 0.01 else FREIO) * delta)
@@ -512,10 +510,6 @@ func _physics_process(delta: float) -> void:
 		var rs := SPEED * ROLL_SPEED * (1.3 if Game.unlocks.has("gancho") else 1.0)
 		velocity.x = dash_dir.x * rs
 		velocity.z = dash_dir.z * rs
-	if estocada_left > 0.0:
-		estocada_left -= delta
-		velocity.x += facing.x * ESTOCADA_VEL
-		velocity.z += facing.z * ESTOCADA_VEL
 	# balanço ao andar
 	acao_left -= delta
 	if acao_left <= 0.0 and corpo == null:
@@ -1079,8 +1073,6 @@ func _attack(forte: bool = false, so_dano: bool = false) -> void:
 		Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
 	if corpo == null:
 		Combate.rastro(self, facing, reach_max, Combate.cor_da_arma(w, forte), forte)
-	if not montado:
-		estocada_left = 0.07 if not forte else 0.11
 	if forte:
 		Util.ring(main, global_position, Color(1.0, 0.6, 0.25), reach_max)
 	if Rede.cliente():
