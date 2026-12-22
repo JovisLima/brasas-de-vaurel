@@ -137,9 +137,11 @@ func _run() -> void:
 	# começando virado de lado: a direção da mira vai junto do pedido ao anfitrião
 	p.global_position = Vector3(0, main.altura(Vector3(0, 0, 100)) + 0.5, 100)
 	p.velocity = Vector3.ZERO
-	check(await ate(func(): return _perto() != 0, 20.0), "o alvo da funda aparece no convidado")
-	if _perto() != 0:
-		var alvo_m = main.inimigos_rede[_perto()]
+	# é o de vida enorme: outro monstro da Ruína pode estar mais perto
+	var brutos := func(): return main.inimigos_rede.values().filter(func(e): return is_instance_valid(e) and e.health > 9000.0)
+	check(await ate(func(): return not brutos.call().is_empty(), 20.0), "o alvo da funda aparece no convidado")
+	if not brutos.call().is_empty():
+		var alvo_m = brutos.call()[0]
 		var vida_m: float = alvo_m.health
 		p.facing = ((alvo_m.global_position - p.global_position) * Vector3(1, 0, 1)).normalized().rotated(Vector3.UP, 0.7)
 		p._mira_mouse = false

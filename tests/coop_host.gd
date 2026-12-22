@@ -110,7 +110,13 @@ func _run() -> void:
 	check(main.bestiario.derrotas("enfumado") >= 1, "Enfumado derrotado entra no bestiário do anfitrião")
 	check(main.combos_feitos > combos0, "combo Tiro Certeiro entre anfitrião (Fundidor) e convidado (Batedor)")
 	check(await ate(func(): return _toda("brasa") > brasa0, 10.0), "brasa do Enfumado cai e alguém pega")
-	check(await ate(func(): return alvo_funda.mark_left > 0.0, 40.0), "a funda mirada do convidado marca o alvo no anfitrião")
+	check(await ate(func():
+		# os monstros da Ruína do Sino Velho passam por ali e roubariam a mira
+		for m in get_tree().get_nodes_in_group("enemies"):
+			if m != alvo_funda and Util_dist(m.global_position, alvo_funda.global_position) < 25.0:
+				print("HOST tira do campo de tiro: ", m.kind, " a ", Util_dist(m.global_position, alvo_funda.global_position), " m")
+				m.queue_free()
+		return alvo_funda.mark_left > 0.0, 40.0), "a funda mirada do convidado marca o alvo no anfitrião")
 	check(await ate(func(): return c.weapon_id == "machado_pedra", 60.0), "convidado compra arma com o Ivo")
 	alvo_funda.queue_free()  # só agora: antes disso o convidado ainda pode não ter visto o dano nele
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").size() > 0, 20.0), "convidado constrói um muro")
