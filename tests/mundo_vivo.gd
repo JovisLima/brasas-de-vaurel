@@ -168,7 +168,10 @@ func _run() -> void:
 	var moita: Array = n.arbustos.values()[0][0]
 	por(moita[0] + Vector3(3, 0, 0))
 	await espera(0.2)
-	for k in 90:
+	# até chegar na moita, e não por número de quadros: em máquina rápida 90 quadros não bastavam
+	for k in 2000:
+		if n.folhas_soltas > 0 or Util.flat_dist(p.global_position, moita[0]) < 0.1:
+			break
 		por(p.global_position.move_toward(moita[0], 4.0 * get_process_delta_time()))
 		await get_tree().process_frame
 	ver(n.folhas_soltas > 0, "arbusto solta folhas quando se passa")
