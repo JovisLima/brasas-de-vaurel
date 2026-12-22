@@ -11,9 +11,9 @@ const Util = preload("res://scripts/util.gd")
 const VIDA := 450.0
 const VELOCIDADE := 2.6
 ## Tobias para e se encolhe quando há Enfumado a menos disto.
-const MEDO := 5.0
+const MEDO := 3.0
 ## Segundos que Tobias aceita ficar encolhido antes de seguir mesmo com monstro por perto.
-const ESPERA_MAX := 20.0
+const ESPERA_MAX := 10.0
 var _espera := 0.0
 
 ## Raros que a Caravana pode trazer (duas ofertas sorteadas por visita).

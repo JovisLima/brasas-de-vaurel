@@ -357,7 +357,7 @@ func _run() -> void:
 	main._upgrade_bell()
 	main.menu.close()
 	check(main.bell.level == 1, "sem cinza-viva da Fenda o sino não sobe")
-	Game.add("cinza", 6)
+	Game.add("cinza", 5)
 	main._upgrade_bell()
 	main.menu.close()
 	main._upgrade_bell()

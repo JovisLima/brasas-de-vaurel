@@ -372,10 +372,10 @@ var spawn_timer := 0.0
 const MULT_INIMIGOS := 3.0
 ## Ensaio de balanceamento com bots (21/12, docs/ensaio_balanceamento.md):
 ## Enfumados por noite e vida dos colossos crescem com o número de jogadores no coop.
-const ENFUMADOS_COOP := 0.3
+const ENFUMADOS_COOP := 0.4
 ## Fração dos Enfumados nas noites de colosso (menos a do Silêncio, que tem a regra dela).
 const ENFUMADOS_NOITE_COLOSSO := 0.75
-const COLOSSO_COOP := 0.35
+const COLOSSO_COOP := 0.5
 ## Na Noite sem Fim o Silêncio já vem com 1,75x de vida: com +35% por jogador o coop de 3 perdia na noite 20.
 const SILENCIO_COOP_SEM_FIM := 0.25
 ## Com o triplo de Enfumados a brasa triplicou: os comuns deixam metade (sorteada), elites e colossos não mudam.
