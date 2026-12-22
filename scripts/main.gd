@@ -57,6 +57,9 @@ const DefesaScript = preload("res://scripts/defesa.gd")
 const ChaoScript = preload("res://scripts/chao.gd")
 const EstradaScript = preload("res://scripts/estrada.gd")
 const LajesScript = preload("res://scripts/lajes.gd")
+const PedrasScript = preload("res://scripts/pedras.gd")
+## Colisão das pedras e caminhos livres (contagens para os testes).
+var pedras
 ## Paredões de pedra nos desníveis (lajes.gd), guardados para fotos e testes.
 var paredoes
 var estradas  # estrada.gd: a faixa 3D das trilhas
@@ -655,6 +658,8 @@ func _ready() -> void:
 	coleta.fixar_transforms()
 	cantos = CantosScript.new()
 	cantos.montar(self)
+	pedras = PedrasScript.new()
+	pedras.montar(self)
 	_carregou(0.866, "Soltando os bichos...")
 	coleta_chao = ColetaChaoScript.new()
 	coleta_chao.name = "ColetaChao"
@@ -1769,6 +1774,13 @@ func _assentar_multi(mmi: MultiMeshInstance3D) -> void:
 		if absf(h) > 0.01:
 			t.origin.y += h
 			mm.set_instance_transform(i, t)
+	if mmi.has_meta("copias"):
+		# sem tela a Godot não devolve os transforms do MultiMesh: a lista guardada também é assentada
+		var copias: Array = mmi.get_meta("copias")
+		for i in copias.size():
+			var tc: Transform3D = copias[i]
+			tc.origin.y += altura(base * tc.origin)
+			copias[i] = tc
 	mmi.set_meta("relevo", true)
 
 
@@ -5884,6 +5896,7 @@ func _entrar_como_convidado() -> void:
 	hud.ganhos.zerar({})
 	pronto_na_rede = true
 	Rede.pronto.rpc_id(1)
+	Rede.fim_da_espera(1)
 	casas.enviar_minha()
 	hud.show_message("Você entrou na partida coop!\nO anfitrião cuida do mundo; você ajuda a defender o Sino-Brasa.", 5.0)
 
