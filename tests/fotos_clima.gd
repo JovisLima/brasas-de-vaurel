@@ -40,8 +40,22 @@ func _run() -> void:
 		main.tempo.definir("" if t == "normal" else t)
 		main.clima.pular()
 		await quadros(2)
+		_fogo_no_auge()
 		await _lugares(t)
 	get_tree().quit()
+
+
+## O fogo da vila já crescido e a fumaça no ar, sem esperar segundos de jogo.
+func _fogo_no_auge() -> void:
+	for q in main.incendios.vila:
+		q["idade"] = 9.0
+	for c in main.find_children("*", "CPUParticles3D", true, false):
+		var pc := c as CPUParticles3D
+		if pc.has_meta("no_auge") or not (main.incendios.is_ancestor_of(pc) or main.tempo.is_ancestor_of(pc)):
+			continue
+		pc.set_meta("no_auge", true)
+		pc.preprocess = pc.lifetime
+		pc.restart()
 
 
 func _lugares(t: String) -> void:
@@ -95,6 +109,8 @@ func _lugares(t: String) -> void:
 							break
 				p.global_position = alvo + Vector3(0, 0.3, 0)
 				cam(alvo + main.CAMERA_OFFSET * 1.1, alvo + Vector3(0, 0.6, 0), 50.0)
-				await quadros(4)
+				await quadros(3)
+				_fogo_no_auge()
+				await quadros(2)
 				await foto(t + "_5_" + par[0])
 				break

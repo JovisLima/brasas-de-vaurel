@@ -36,7 +36,7 @@ func montar(pontos: Array, raio: float, com_luz: bool) -> void:
 		meio += q[0]
 	meio /= maxi(1, pontos.size())
 	_fumaca = CPUParticles3D.new()
-	_fumaca.amount = maxi(6, int(18 * fr))
+	_fumaca.amount = maxi(7, int(24 * fr))
 	_fumaca.lifetime = 4.5
 	_fumaca.emitting = false
 	_fumaca.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -46,8 +46,10 @@ func montar(pontos: Array, raio: float, com_luz: bool) -> void:
 	_fumaca.initial_velocity_min = 1.3
 	_fumaca.initial_velocity_max = 2.2
 	_fumaca.gravity = Vector3(0.7, 0.2, 0.3)
-	_fumaca.mesh = Fx.malha_fumaca(1.8, Color(0.13, 0.11, 0.1, 0.5))
+	_fumaca.mesh = Fx.malha_fumaca(2.0, Color(0.2, 0.17, 0.15, 0.62))
 	_fumaca.scale_amount_curve = Fx.curva_cresce(0.5, 2.0)
+	_fumaca.angle_min = 0.0
+	_fumaca.angle_max = 360.0
 	_fumaca.color_ramp = Fx.rampa_some(0.85)
 	_fumaca.position = meio + Vector3(0, 0.9, 0)
 	add_child(_fumaca)

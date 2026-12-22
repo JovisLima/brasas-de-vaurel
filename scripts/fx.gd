@@ -340,6 +340,7 @@ func malha_fumaca(tam: float, cor: Color) -> QuadMesh:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.vertex_color_use_as_albedo = true
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true  # sem isto a baforada não cresce e as que ainda não nasceram aparecem paradas
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	var q := QuadMesh.new()
 	q.size = Vector2(tam, tam)

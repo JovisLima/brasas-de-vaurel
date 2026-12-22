@@ -160,11 +160,11 @@ func _acender_perto(f: float) -> void:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash([q["pos"].x, q["pos"].z])
 			var pts: Array = []
-			for k in 11:
+			for k in 14:
 				var a := rng.randf() * TAU
 				var p: Vector3 = q["pos"] + Vector3(cos(a), 0, sin(a)) * sqrt(rng.randf()) * float(q["raio"]) * 0.8
 				p.y = main.altura(p)
-				pts.append([p - q["pos"], rng.randf_range(0.7, 1.8)])
+				pts.append([p - q["pos"], rng.randf_range(1.0, 2.6)])
 			var n := FogoNoMapa.new()
 			add_child(n)
 			n.global_position = q["pos"]
@@ -265,8 +265,8 @@ func _pontos_do_foco(o: Dictionary) -> Array:
 	var r: float = o["raio"]
 	match String(o["tipo"]):
 		"casa":
-			for p in _telhado(int(o["casa"]), rng, 8):
-				pts.append([p - o["pos"], rng.randf_range(0.8, 1.6)])
+			for p in _telhado(int(o["casa"]), rng, 9):
+				pts.append([p - o["pos"], rng.randf_range(1.1, 2.2)])
 			for k in 3:
 				var a := rng.randf() * TAU
 				pts.append([Vector3(cos(a), 0, sin(a)) * r * 1.02, rng.randf_range(0.6, 1.1)])
@@ -276,7 +276,7 @@ func _pontos_do_foco(o: Dictionary) -> Array:
 			for k in 9:
 				var s := -1.0 if k % 2 == 0 else 1.0
 				pts.append([lado * s * rng.randf_range(1.4, 3.6) + frente * rng.randf_range(0.6, 1.1) * (1.0 if k % 3 else -1.0)
-					+ Vector3(0, rng.randf_range(0.0, 2.6), 0), rng.randf_range(0.7, 1.4)])
+					+ Vector3(0, rng.randf_range(0.0, 2.6), 0), rng.randf_range(0.9, 1.8)])
 		_:
 			for k in 8:
 				var a := TAU * k / 8.0 + rng.randf() * 0.5

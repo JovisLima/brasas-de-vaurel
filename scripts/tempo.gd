@@ -53,6 +53,7 @@ func _ready() -> void:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
 	m.vertex_color_use_as_albedo = true
 	q.material = m
 	_particulas.mesh = q
@@ -64,6 +65,24 @@ func _ready() -> void:
 	var mp := m.duplicate() as StandardMaterial3D
 	mp.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_malha_pingo.material = mp
+	# floco macio e redondo (depois da cópia: o pingo não usa a textura)
+	m.albedo_texture = _floco()
+	q.size = Vector2(0.16, 0.16)
+
+
+func _floco() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color.WHITE)
+	g.add_point(0.55, Color(1, 1, 1, 0.9))
+	g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 32
+	t.height = 32
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	return t
 
 
 func nome() -> String:

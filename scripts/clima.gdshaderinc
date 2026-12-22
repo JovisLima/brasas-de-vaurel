@@ -55,6 +55,9 @@ void clima_escurecer(vec3 mundo, float cima, vec3 cl_marcas, vec2 n, inout vec3 
 	float lum = dot(alb, vec3(0.299, 0.587, 0.114));
 	// calor: tudo mais seco e amarelado
 	alb = mix(alb, mix(vec3(lum), alb, 0.8) * vec3(1.1, 0.98, 0.78), clima_estado.y * 0.55);
+	// e o que é verde vira palha
+	float verde = clamp((alb.g - max(alb.r, alb.b)) * 9.0, 0.0, 1.0);
+	alb = mix(alb, vec3(1.55, 1.15, 0.55) * lum, verde * clima_estado.y * mix(0.45, 0.8, n.x));
 	float q = clima_estado.w * smoothstep(0.22, 0.6, cl_marcas.r + (n.y - 0.5) * 0.45);
 	alb = mix(alb, vec3(lum) * vec3(0.2, 0.17, 0.155) + 0.006, q * 0.9);
 	float m = clima_estado.z * mix(0.45, 1.0, clamp(cima, 0.0, 1.0));
@@ -120,9 +123,9 @@ void clima_chao(vec3 mundo, float cima, float pisado, vec3 cl_vista, float t, in
 	clima_escurecer(mundo, cima, cl_marcas, n, alb, rug);
 	// beira da queimada ainda em brasa enquanto o calor dura
 	float cl_borda = cl_marcas.r + (n.y - 0.5) * 0.45;
-	float brasa = smoothstep(0.24, 0.32, cl_borda) * (1.0 - smoothstep(0.34, 0.46, cl_borda));
-	brasa *= smoothstep(0.45, 0.62, texture(fosco_ruido, mundo.xz * 0.9).r) * (0.6 + 0.4 * sin(t * 2.3 + n.x * 30.0));
-	cl_brilho += vec3(1.0, 0.3, 0.05) * brasa * clima_estado.y * clima_estado.w * 1.6;
+	float brasa = smoothstep(0.3, 0.36, cl_borda) * (1.0 - smoothstep(0.36, 0.43, cl_borda));
+	brasa *= smoothstep(0.48, 0.66, texture(fosco_ruido, mundo.xz * 0.9).r) * (0.6 + 0.4 * sin(t * 2.3 + n.x * 30.0));
+	cl_brilho += vec3(1.0, 0.2, 0.03) * brasa * clima_estado.y * clima_estado.w * 0.75;
 	// leito do lago seco: lama clara rachada
 	float cl_leito = cl_marcas.g * smoothstep(0.35, 0.8, clima_agua.y);
 	if (cl_leito > 0.01) {
@@ -151,7 +154,7 @@ void clima_chao(vec3 mundo, float cima, float pisado, vec3 cl_vista, float t, in
 	if (cl_agua > 0.01) {
 		float fres = pow(1.0 - clamp(cl_vista.y, 0.0, 1.0), 2.0);
 		float pin = floor(texture(fosco_ruido, mundo.xz * vec2(0.12, 0.4) + t * 0.006).r * 5.0) / 5.0;
-		vec3 cl_ceu = vec3(0.36, 0.43, 0.49);
+		vec3 cl_ceu = vec3(0.27, 0.38, 0.47);
 		vec3 cl_cor = mix(alb * 0.42, cl_ceu, clamp(0.3 + fres * 0.45 + (pin - 0.5) * 0.35, 0.0, 0.85));
 		if (clima_agua.z > 0.02) {
 			vec3 pg = clima_pingos(mundo.xz, t) * clima_agua.z;

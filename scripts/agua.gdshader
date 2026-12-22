@@ -22,7 +22,7 @@ uniform vec3 lama : source_color = vec3(0.4, 0.42, 0.34);
 uniform sampler2D prof : hint_depth_texture, filter_nearest;
 uniform bool beira_rasa = true;
 // quanto a água desce (m) quando o calor seca o lago (a bacia tem ~1 m)
-uniform float seca_desce = 0.94;
+uniform float seca_desce = 1.12;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float ruido(vec2 p) {

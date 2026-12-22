@@ -88,14 +88,14 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, turva, f * 0.6);
 		ALBEDO = mix(ALBEDO, vec3(0.62, 0.6, 0.48), f * smoothstep(0.56, 0.68, mancha) * 0.6);
 		for (int k = 0; k < 3; k++) {
-			vec2 bq = p * (k == 0 ? 0.55 : (k == 1 ? 1.1 : 2.1)) + float(k) * 3.7;
+			vec2 bq = p * (k == 0 ? 0.8 : (k == 1 ? 1.5 : 2.7)) + float(k) * 3.7;
 			vec2 bc = floor(bq);
 			float bh = hash(bc);
 			float bv = fract(t * (0.5 + bh * 0.6) + bh * 9.0);
 			vec2 bd = fract(bq) - vec2(0.3 + 0.4 * hash(bc + 3.1), 0.3 + 0.4 * hash(bc + 7.7));
 			float br = length(bd);
 			float raio = 0.05 + 0.23 * sqrt(bv);
-			float existe = step(0.35, fract(bh * 5.3 + floor(t * (0.5 + bh * 0.6) + bh * 9.0) * 0.37)) * (1.0 - smoothstep(0.85, 1.0, bv));
+			float existe = smoothstep(0.42, 0.52, mancha + 0.12 * float(k)) * step(0.35, fract(bh * 5.3 + floor(t * (0.5 + bh * 0.6) + bh * 9.0) * 0.37)) * (1.0 - smoothstep(0.85, 1.0, bv));
 			float casca = (1.0 - smoothstep(0.0, 0.035, abs(br - raio))) * existe;
 			float luz = (1.0 - smoothstep(0.0, 0.05, length(bd + vec2(raio * 0.35)))) * existe;
 			float cheio = (1.0 - smoothstep(raio - 0.03, raio, br)) * existe;

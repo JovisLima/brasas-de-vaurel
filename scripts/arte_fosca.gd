@@ -270,6 +270,10 @@ static func material_enfeite(m: StandardMaterial3D, caminho: String) -> Material
 	if m.transparency in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS] \
 			or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or m.emission_enabled:
 		foscar(m)
+		# muitas árvores e pedras do Tripo vêm com emissão e ficam neste material: a neve vai no passe extra
+		if m.transparency not in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS] \
+				and m.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED and m.next_pass == null:
+			_guardar_neve(m)
 		return m
 	var s := ShaderMaterial.new()
 	s.shader = _shader(m.cull_mode == BaseMaterial3D.CULL_DISABLED)
@@ -354,22 +358,30 @@ static func camada(m: BaseMaterial3D, caminho: String) -> void:
 	var nome := caminho.get_file().get_basename()
 	if nome.begins_with("arm_") or nome.begins_with("cos_") or nome.begins_with("bic_"):
 		return
-	_com_neve.append(weakref(s))
+	_guardar_neve(s)
+
+
+static func _guardar_neve(m: Material) -> void:
+	_com_neve.append(weakref(m))
 	if _neve_ligada:
-		s.next_pass = _material_neve(s)
+		m.next_pass = _material_neve(m)
 
 
-## Objetos que recebem neve por cima: o passe fosco de cada um (fraco, para o objeto poder sumir).
+## Objetos que recebem neve por cima: o último passe de cada um (fraco, para o objeto poder sumir).
 static var _com_neve: Array[WeakRef] = []
 static var _neve_ligada := false
 static var _mats_neve := {}
 
 
 ## Material da neve: um só para todos, menos os que somem de perto (levam a mesma distância).
-static func _material_neve(base: ShaderMaterial) -> ShaderMaterial:
-	var de = base.get_shader_parameter("some_de")
-	var ate = base.get_shader_parameter("some_ate")
-	var chave := Vector2(0.0 if de == null else float(de), 0.0 if ate == null else float(ate))
+static func _material_neve(base: Material) -> ShaderMaterial:
+	var chave := Vector2.ZERO
+	if base is ShaderMaterial:
+		var de = base.get_shader_parameter("some_de")
+		var ate = base.get_shader_parameter("some_ate")
+		chave = Vector2(0.0 if de == null else float(de), 0.0 if ate == null else float(ate))
+	elif (base as BaseMaterial3D).distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED:
+		chave = Vector2(base.distance_fade_min_distance, base.distance_fade_max_distance)
 	if not _mats_neve.has(chave):
 		var s := ShaderMaterial.new()
 		s.shader = load("res://scripts/neve_camada.gdshader")
@@ -386,7 +398,7 @@ static func neve_nos_objetos(ligar: bool) -> void:
 	_neve_ligada = ligar
 	var vivos: Array[WeakRef] = []
 	for w in _com_neve:
-		var s := w.get_ref() as ShaderMaterial
+		var s := w.get_ref() as Material
 		if s == null:
 			continue
 		vivos.append(w)
