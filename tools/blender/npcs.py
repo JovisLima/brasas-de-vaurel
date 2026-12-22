@@ -69,6 +69,7 @@ JEITO = {
     "voz_crianca": {"abre": 10},
 }
 PASSADA_CORRIDA = 0.62
+NO_AR = 3  # quadros, antes e depois de pisar, em que o pé acerta a velocidade com o chão
 MORADORES = ["odete", "bento", "lia", "zeca", "rosa", "joca"]
 DEDOS = ["Thumb", "Index", "Middle", "Ring", "Pinky"]
 
@@ -289,7 +290,8 @@ def passar(al, nome, quadros, descanso, nomes, modo, laco, jeito):
             vel = v[len(v) // 2]
         for l in ("Left", "Right"):
             m = n - 1 if laco else n
-            peso, alvo = [0.0] * n, [None] * n
+            peso, alvo = [0.0] * n, [None] * n  # peso no chão (x, y)
+            desce = [0.0] * n  # peso na altura: só enquanto pisa
             for k in range(m):
                 if not pisa[l][k]:
                     continue
@@ -306,16 +308,28 @@ def passar(al, nome, quadros, descanso, nomes, modo, laco, jeito):
                 base = k if k in ts else k + m
                 alvo[k] = Vector((cx, cy + vel * base / FPS, al.pos[l + "ToeBase"].z))
                 beira = min(base - ini, fim - base) + 1 if fim - ini < m else 9
-                peso[k] = suave(beira / 3.0)
+                peso[k] = desce[k] = suave(beira / 3.0)
+            if modo == "anda":
+                # o pé já chega na velocidade do chão: o acerto acontece no ar, logo antes de pisar e logo depois de sair
+                pisados = [k for k in range(m) if pisa[l][k]]
+                for k in range(m):
+                    if pisa[l][k]:
+                        peso[k] = 1.0
+                        continue
+                    d, perto = min(((min((k - i) % m, (i - k) % m), i) for i in pisados))
+                    if d <= NO_AR:
+                        passos = d if (k - perto) % m == d else -d
+                        alvo[k] = alvo[perto] + Vector((0, vel * passos / FPS, 0))
+                        peso[k] = suave(1.0 - d / (NO_AR + 1.0))
             if laco:
-                peso[n - 1], alvo[n - 1] = peso[0], alvo[0]
+                peso[n - 1], alvo[n - 1], desce[n - 1] = peso[0], alvo[0], desce[0]
             for k in range(n):
                 q = quadros[k]
                 giro_pe = rots[k][l + "Foot"] @ al.rot[l + "Foot"].inverted()
                 b = bola[l][k].copy()
                 b.z = max(al.pos[l + "ToeBase"].z * 0.9, al.pos[l + "ToeBase"].z + (q[nomes[l + "ToeBase"]][0].z - fp[l + "ToeBase"].z) * raz)
                 if alvo[k] is not None:
-                    b = b.lerp(alvo[k], peso[k])
+                    b = Vector((*b.xy.lerp(alvo[k].xy, peso[k]), b.z + (alvo[k].z - b.z) * desce[k]))
                 torn = b + giro_pe @ (al.pos[l + "Foot"] - al.pos[l + "ToeBase"])
                 raiz = poses[k][l + "UpLeg"]
                 l1 = (al.pos[l + "Leg"] - al.pos[l + "UpLeg"]).length
