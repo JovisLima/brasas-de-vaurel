@@ -6229,6 +6229,150 @@ msgstr "The fishermen swear they were once people from the harbor. They prowl th
 msgid "É rápido e pula em cima. Espere o bote, role para o lado e responda. Um golpe forte corta o ataque."
 msgstr "It is fast and leaps at you. Wait for the pounce, roll aside and answer. A heavy strike cuts off the attack."
 
+msgid "Aranha-Musgo"
+msgstr "Moss Spider"
+
+msgid "Parece uma moita até a moita abrir oito olhos. Tece entre as raízes do Bosque e tem paciência de árvore."
+msgstr "It looks like a bush until the bush opens eight eyes. It weaves among the roots of the Woods and has the patience of a tree."
+
+msgid "Salta em quem está a meia distância, e a picada deixa lento. Quando ela encolher as patas, role para o lado: depois do salto fica um instante parada."
+msgstr "It leaps at anyone at mid range, and its bite slows you. When it tucks its legs in, roll sideways: after the leap it stands still for a moment."
+
+msgid "Boca-de-Raiz"
+msgstr "Rootmaw"
+
+msgid "Nasceu onde a névoa regou o chão. Não sai do lugar, e por isso aprendeu a trazer a comida até ela."
+msgstr "It sprouted where the mist watered the ground. It cannot leave its spot, so it learned to bring the food over."
+
+msgid "Cospe seiva que gruda, sempre onde você está. Ande em curva, chegue perto e corte: colado nela o cuspe é fácil de desviar."
+msgstr "It spits sticky sap right where you stand. Walk in a curve, get close and cut: up close the spit is easy to dodge."
+
+msgid "Espantalho Oco"
+msgstr "Hollow Scarecrow"
+
+msgid "Guardava a plantação de uma vila que não existe mais. Ninguém avisou a ele que pode parar."
+msgstr "It guarded the fields of a village that no longer exists. Nobody told it that it can stop."
+
+msgid "Os braços são compridos, e o golpe alcança mais do que parece. Espere a varrida passar antes de entrar."
+msgstr "Its arms are long and the blow reaches farther than it looks. Wait for the sweep to pass before stepping in."
+
+msgid "Vespa-Âmbar"
+msgstr "Amber Wasp"
+
+msgid "O ninho pende das árvores altas e zumbe como um sino longe. Quem ouve de perto já foi visto."
+msgstr "The nest hangs from the tall trees and hums like a distant bell. Whoever hears it up close has already been seen."
+
+msgid "Voa baixo e mergulha com o ferrão. É frágil: acerte logo depois do mergulho, uma de cada vez."
+msgstr "It flies low and dives with its stinger. It is fragile: strike right after the dive, one at a time."
+
+msgid "Lagarto-de-Gola"
+msgstr "Frilled Lizard"
+
+msgid "Abre a gola colorida para parecer maior. No Cânion todo mundo tenta parecer maior."
+msgstr "It opens its colourful frill to look bigger. In the Canyon, everyone tries to look bigger."
+
+msgid "Rápido e em grupo. Encoste numa parede de pedra para não ser cercado e interrompa a mordida com um golpe forte."
+msgstr "Fast and in groups. Put a rock wall at your back so you are not surrounded, and interrupt the bite with a strong hit."
+
+msgid "Abutre da Garganta"
+msgstr "Gorge Vulture"
+
+msgid "Segue os colossos de longe, esperando sobras. Quando a espera cansa, ele mesmo providencia."
+msgstr "It follows the colossi from afar, waiting for leftovers. When it tires of waiting, it makes its own."
+
+msgid "Mergulha de longe em linha reta. Saia da reta no último instante e bata enquanto ele retoma altura."
+msgstr "It dives from afar in a straight line. Step off the line at the last moment and hit it while it climbs back."
+
+msgid "Tatu-Rocha"
+msgstr "Rock Armadillo"
+
+msgid "Come minério e usa o que sobra de armadura. Os mineiros da Pedreira contavam os túneis dele como aviso de veio bom."
+msgstr "It eats ore and wears what is left as armour. The Quarry miners took its tunnels as the sign of a good vein."
+
+msgid "Investe de longe com o corpo inteiro. Só o golpe carregado interrompe o preparo; desvie e bata por trás."
+msgstr "It charges from afar with its whole body. Only a charged hit interrupts the windup; dodge and strike from behind."
+
+msgid "Golem de Minério"
+msgstr "Ore Golem"
+
+msgid "Ferro velho, cristal e pedregulho que o eco do Cânion juntou numa coisa só. Anda sozinho e deixa a estrada tremendo."
+msgstr "Old iron, crystal and rubble that the echo of the Canyon gathered into one thing. It walks alone and leaves the road shaking."
+
+msgid "Lento e muito duro. Os dois punhos sobem antes de cair: saia da frente e castigue. Rende brasa e pedra."
+msgstr "Slow and very tough. Both fists rise before they fall: get out of the way and punish it. It yields embers and stone."
+
+msgid "Salamandra de Brasa"
+msgstr "Ember Salamander"
+
+msgid "Dorme dentro das rachaduras quentes das Cinzas e acorda de mau humor quando alguém pisa no telhado."
+msgstr "It sleeps inside the hot cracks of the Ashes and wakes up grumpy when someone steps on its roof."
+
+msgid "Cospe fogo onde você está. Não fique parado e chegue pelo lado, longe da boca."
+msgstr "It spits fire where you stand. Do not stay still, and come in from the side, away from its mouth."
+
+msgid "Morcego de Cinza"
+msgstr "Ash Bat"
+
+msgid "Pendura-se nas árvores queimadas e se confunde com elas. Uma revoada inteira parece cinza caindo para cima."
+msgstr "It hangs from the burnt trees and blends in with them. A whole flock looks like ash falling upwards."
+
+msgid "Cai com um golpe ou dois, mas vem em três. Uma habilidade de área resolve o bando."
+msgstr "It drops in a hit or two, but comes in threes. One area ability settles the flock."
+
+msgid "Serpente de Sal"
+msgstr "Salt Serpent"
+
+msgid "Troca de pele uma vez por ano e deixa a antiga em pé nas Salinas, para assustar quem conta quantas são."
+msgstr "It sheds its skin once a year and leaves the old one standing in the Salt Flats, to scare whoever counts them."
+
+msgid "Ergue o corpo e dá o bote de longe; a picada resseca e deixa lento. Role quando ela recuar a cabeça."
+msgstr "It rears up and strikes from afar; the bite parches and slows you. Roll when it pulls its head back."
+
+msgid "Marujo de Sal"
+msgstr "Salt Sailor"
+
+msgid "O navio encalhou, o mar foi embora, e a tripulação ficou esperando a maré. O sal cuidou deles."
+msgstr "The ship ran aground, the sea went away, and the crew kept waiting for the tide. The salt took care of them."
+
+msgid "O braço de cristal pesa: o golpe é lento, mas dói. Bata duas vezes e recue."
+msgstr "Its crystal arm is heavy: the blow is slow, but it hurts. Hit twice and step back."
+
+msgid "Ieti da Geleira"
+msgstr "Glacier Yeti"
+
+msgid "Os moradores deixam lenha na trilha para ele. Ele não usa fogo, mas gosta que se lembrem."
+msgstr "The villagers leave firewood on the trail for it. It does not use fire, but it likes to be remembered."
+
+msgid "Muito forte, e o golpe gela e deixa lento. Lute em campo aberto, role para trás dele e não deixe que encurrale o grupo."
+msgstr "Very strong, and its blow chills and slows you. Fight in the open, roll behind it and do not let it corner the group."
+
+msgid "Presa-de-Gelo"
+msgstr "Icefang"
+
+msgid "As presas crescem a cada inverno, e na Geleira é sempre inverno."
+msgstr "Its fangs grow every winter, and in the Glacier it is always winter."
+
+msgid "Encolhe as patas e salta longe. Role para o lado, nunca para trás, e só o golpe carregado corta o salto."
+msgstr "It crouches and leaps far. Roll sideways, never backwards, and only a charged hit cuts the leap short."
+
+msgid "Jacaré-Lodo"
+msgstr "Mud Croc"
+
+msgid "Fica tão quieto no Charco que os cogumelos cresceram nas costas dele. Quem foi colher não voltou."
+msgstr "It keeps so still in the Marsh that mushrooms grew on its back. Whoever went to pick them never came back."
+
+msgid "Avança de repente com a boca aberta. Dê a volta: ele vira devagar, e o couro é bom."
+msgstr "It lunges suddenly with its jaws open. Go around it: it turns slowly, and the hide is good."
+
+msgid "Mosquitão do Charco"
+msgstr "Giant Marsh Mosquito"
+
+msgid "Do tamanho de um cachorro e com a mesma educação à mesa."
+msgstr "The size of a dog, with the same table manners."
+
+msgid "Pica e deixa lento, sempre em três. É muito frágil: derrube antes que os outros cheguem."
+msgstr "It bites and slows you, always in threes. It is very fragile: bring it down before the others arrive."
+
 msgid "Brumeiro"
 msgstr "Mistling"
 

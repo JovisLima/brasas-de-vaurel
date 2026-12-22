@@ -78,20 +78,24 @@ const FAUNA := {
 ## Bandos soltos entre os acampamentos, para o mapa não ficar vazio: [tipo, quantos], pelo bioma de onde
 ## o bando cai. Voltam a cada amanhecer, como os acampamentos. Os de um só são os grandes (mais raros).
 const BANDOS := {
-	"campina": [["lobo_musgo", 2], ["javali_musgo", 2], ["brumeiro", 2], ["besouro_musgo", 1], ["lobo_musgo", 3]],
-	"bosque": [["lobo_musgo", 3], ["fungo_musgo", 2], ["javali_musgo", 2], ["besouro_musgo", 2], ["ente_musgo", 1]],
-	"canion": [["besouro_musgo", 2], ["lobo_brasa", 3], ["javali_brasa", 2], ["ente_musgo", 1]],
-	"pedreira": [["besouro_brasa", 2], ["javali_brasa", 2], ["fungo_musgo", 2], ["lobo_brasa", 3]],
-	"cinzas": [["lobo_brasa", 3], ["besouro_brasa", 2], ["ente_brasa", 1], ["javali_brasa", 2], ["vulcao", 1]],
-	"salinas": [["caranguejo", 3], ["lagosta", 2], ["casco_coral", 2], ["brumeiro", 3]],
-	"gelo": [["lobo_gelo", 3], ["fungo_gelo", 2], ["javali_gelo", 2], ["besouro_gelo", 2], ["ente_gelo", 1]],
-	"charco": [["peixe_homem", 3], ["brumeiro", 3], ["casco_coral", 2], ["fungo_musgo", 2], ["lagosta", 2]],
+	"campina": [["espantalho", 2], ["lobo_musgo", 2], ["vespa", 3], ["javali_musgo", 2], ["brumeiro", 2], ["besouro_musgo", 1], ["lobo_musgo", 3]],
+	"bosque": [["aranha_musgo", 2], ["lobo_musgo", 3], ["planta_boca", 2], ["fungo_musgo", 2], ["vespa", 3], ["javali_musgo", 2], ["besouro_musgo", 2], ["ente_musgo", 1]],
+	"canion": [["lagarto_gola", 3], ["abutre", 2], ["besouro_musgo", 2], ["lobo_brasa", 3], ["tatu_rocha", 1], ["javali_brasa", 2], ["golem_minerio", 1]],
+	"pedreira": [["tatu_rocha", 2], ["besouro_brasa", 2], ["golem_minerio", 1], ["javali_brasa", 2], ["lagarto_gola", 2], ["fungo_musgo", 2], ["abutre", 2], ["lobo_brasa", 3]],
+	"cinzas": [["salamandra", 2], ["lobo_brasa", 3], ["morcego_cinza", 3], ["besouro_brasa", 2], ["ente_brasa", 1], ["javali_brasa", 2], ["vulcao", 1]],
+	"salinas": [["marujo_sal", 2], ["serpente_sal", 2], ["caranguejo", 3], ["lagosta", 2], ["casco_coral", 2], ["brumeiro", 3]],
+	"gelo": [["tigre_gelo", 1], ["lobo_gelo", 3], ["ieti", 1], ["fungo_gelo", 2], ["javali_gelo", 2], ["tigre_gelo", 2], ["besouro_gelo", 2], ["ente_gelo", 1]],
+	"charco": [["jacare_lodo", 1], ["peixe_homem", 3], ["mosquito", 3], ["brumeiro", 3], ["planta_boca", 2], ["casco_coral", 2], ["fungo_musgo", 2], ["jacare_lodo", 2], ["lagosta", 2]],
 }
 ## Bandos da beira do mar (areia), em qualquer terra.
-const BANDOS_PRAIA := [["caranguejo", 3], ["peixe_homem", 2], ["lagosta", 2], ["caranguejo", 2]]
+const BANDOS_PRAIA := [["caranguejo", 3], ["marujo_sal", 2], ["peixe_homem", 2], ["lagosta", 2], ["serpente_sal", 1], ["caranguejo", 2]]
 ## Quantos bandos em cada terra: [no meio da terra, na praia].
 const N_BANDOS := {"sino": [7, 3], "bosque": [11, 3], "cinzas": [11, 3], "gelo": [11, 3], "charco": [8, 4]}
 const BANDO_DISTANCIA := 26.0
+## Bandos a mais, postos onde o mapa ficou vazio: cada um começa pedindo VAZIO_DISTANCIA m livres de tudo
+## que já tem lugar (acampamento, pilar, fauna, outro bando) e só depois aceita menos.
+const N_BANDOS_VAZIO := {"sino": 4, "bosque": 7, "cinzas": 7, "gelo": 7, "charco": 5}
+const VAZIO_DISTANCIA := 60.0
 ## As Arenas ficam bem abaixo do mar de névoa, uma ao lado da outra (ninguém chega andando).
 const ARENA_Y := -150.0
 const ARENA_RAIO := 20.0
@@ -302,8 +306,9 @@ func _sortear_bandos(id: String, terra: Dictionary, usados: Array) -> Array:
 	var r: Array = []
 	var vez := {}
 	var quantos: Array = N_BANDOS.get(id, [0, 0])
-	for i in int(quantos[0]):
-		var p := _sortear(terra, rng, usados, BANDO_DISTANCIA)
+	var normais := int(quantos[0])
+	for i in normais + int(N_BANDOS_VAZIO.get(id, 0)):
+		var p := _sortear(terra, rng, usados, BANDO_DISTANCIA if i < normais else VAZIO_DISTANCIA)
 		if p == Vector3.INF:
 			break
 		var pl = main.plateau_at(p)
