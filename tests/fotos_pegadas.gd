@@ -140,8 +140,13 @@ func _run() -> void:
 		_limpar()
 		await foto(m + "_correndo")
 		if "video" in modos:
-			for i in 60:
-				await foto("v_%03d" % i)
+			# quadro a quadro, para montar um vídeo de 30 qps
+			get_viewport().disable_3d = false
+			for i in 75:
+				await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_jpg(pasta.path_join("v_%s_%03d.jpg" % [m, i]), 0.92)
+			get_viewport().disable_3d = true
 		Input.action_release("move_right")
 		await espera(0.5)
 		segue = false
