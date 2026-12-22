@@ -1708,7 +1708,7 @@ func _run() -> void:
 	var en_n1 = main._make_enemy("bruto", Vector3(0, 0.3, 40))
 	main.day = 11
 	var en_n11 = main._make_enemy("bruto", Vector3(0, 0.3, 41))
-	check(is_equal_approx(en_n11.max_health / en_n1.max_health, 1.53) and is_equal_approx(en_n11.damage / en_n1.damage, 1.53), "Enfumados da noite 11 têm +53% de vida e dano (+5%/noite até a 10, +8% depois)")
+	check(is_equal_approx(en_n11.max_health / en_n1.max_health, 1.0 + 9.0 * main.FORCA_POR_NOITE + main.FORCA_DEPOIS_10) and is_equal_approx(en_n11.damage / en_n1.damage, 1.0 + 9.0 * main.FORCA_POR_NOITE + main.FORCA_DEPOIS_10), "Enfumados da noite 11 ficam mais fortes conforme FORCA_POR_NOITE e FORCA_DEPOIS_10")
 	en_n1.queue_free()
 	en_n11.queue_free()
 	main.day = dia_fn

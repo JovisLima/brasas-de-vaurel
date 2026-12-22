@@ -346,8 +346,9 @@ const COLOSSO_COOP := 0.35
 const SILENCIO_COOP_SEM_FIM := 0.25
 ## Com o triplo de Enfumados a brasa triplicou: os comuns deixam metade (sorteada), elites e colossos não mudam.
 const BRASA_COMUNS := 0.5
-## Força dos Enfumados por noite depois da noite 10 (antes: FORCA_POR_NOITE).
-const FORCA_DEPOIS_10 := 0.08
+## Força dos Enfumados por noite depois da noite 10. Foi 0,08 no 1º ajuste; com a corrida mais lenta
+## (PR 131) o solo da Noite sem Fim perdia nas noites 10–13, então voltou a 0,05.
+const FORCA_DEPOIS_10 := 0.05
 var state := "playing"  # playing, lost, won
 var plateaus: Array = []  # regiões (biomas): [{"centro": Vector3, "raio": float, "nome": String, "bioma": String}]
 ## Chapadas de fora (as 4 primeiras e os 4 ninhos), com centro, raio, recursos, guardas e baú.
