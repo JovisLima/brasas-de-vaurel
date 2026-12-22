@@ -1,6 +1,7 @@
 # CHANGELOG da memória técnica / VFX
 Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevante. Mais novo em cima.
 
+- 2026-12-22 · Botas alinhadas com o pé: o encaixe mede para onde o solado aponta e gira a bota até o rumo do pé do corpo (cada kit vinha de 50° para dentro a 30° para fora); malhas da pele reassadas · `scripts/equipamento.gd` (`_encaixe`, `_rumo_do_pe`), `assets/modelos/tripo/pele/`, `tests/fotos_botas.*`
 - 2026-12-22 · Roupa inicial e roupa de baixo de cada armadura pintadas no corpo do Meshy (camada `detail_albedo`) e barra da túnica com volume; cobre a camiseta branca e a calça · `scripts/roupas.gd`, `tools/pintar_roupas.py`, `assets/modelos/tripo/roupas/`, `tests/assar_roupas.*`, `visual_jogador.gd`, `equipamento.gd`
 - 2026-12-22 · Silhueta atrás de obstáculo passa a comparar profundidade (não pinta mais o próprio corpo), peles acalmadas em `peles/calmas/`, contraluz nos inimigos, músicas igualadas a −16 LUFS (`GANHO`), interface acompanha a resolução (`window/stretch`) · `scripts/silhueta.gdshader`, `util.gd`, `visual_jogador.gd`, `inimigo_tripo.gd`, `musica.gd`, `project.godot`, `tools/acalmar_peles.py`, `tests/fotos_legibilidade.*`
 - 2026-12-21 · Ruína Andante: andarilha rara que cruza o mapa (15% por amanhecer, a partir do dia 3), presente uma vez por jogador e mascote Ruininha (3%); `mascotes.sortear_para` · `scripts/ruina_andante.gd`, `mascotes.gd`, `inimigo_tripo.gd`, `main.gd`, `minimapa.gd`, `conquistas.gd`, `en.po`, `tools/obj_tripo_para_glb.py`, `tests/fotos_ruina.*`

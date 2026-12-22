@@ -15,6 +15,8 @@ const PEGADA_FUNDO := 0.22
 const PEGADA_INCLINA := 0.3
 ## Botas na pele: altura do pé da bota (fração da altura da peça) e folga sobre o sapato do corpo (largura, -, comprimento).
 const BOTA_SOLA := 0.35
+## Só o solado (fração da altura), para saber para onde a bota aponta.
+const BOTA_SOLADO := 0.25
 const BOTA_FOLGA := Vector3(1.22, 0, 1.34)
 ## A bota vai um pouco para trás (m): o calcanhar do sapato do corpo é mais saliente que o bico.
 const BOTA_ATRAS := 0.008
@@ -788,27 +790,61 @@ static func _encaixe(nome: String, dd: Dictionary, m: Mesh, d: Dictionary, osso:
 			centro = r.get_center().lerp(p0, 0.25)
 		"bota":
 			var pe: Vector3 = osso.call("LeftFoot")
-			var r := ArmaduraPele.caixa(d, ArmaduraPele.regiao(d, ["LeftFoot", "LeftToeBase", "LeftToe_End", "LeftLeg"]), func(p): return p.y < pe.y + 0.1)
+			var pos_d: PackedVector3Array = d["pos"]
+			var pe_pts := PackedVector3Array()
+			for i in ArmaduraPele.regiao(d, ["LeftFoot", "LeftToeBase", "LeftToe_End", "LeftLeg"]):
+				if pos_d[i].y < pe.y + 0.1:
+					pe_pts.append(pos_d[i])
 			# mede só a parte de baixo da bota (o pé, sem o cano): o cano fica atrás e deixava o sapato do corpo
 			# aparecer no bico e no calcanhar
-			var sola := AABB()
-			var tem := false
+			var sola := PackedVector3Array()
+			var solado := PackedVector3Array()
 			for sf in m.get_surface_count():
 				for v in (m.surface_get_arrays(sf)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
 					var w := base * v
-					if w.y > q.position.y + q.size.y * BOTA_SOLA:
-						continue
-					if not tem:
-						sola = AABB(w, Vector3.ZERO)
-						tem = true
-					else:
-						sola = sola.expand(w)
-			if not tem:
-				sola = q
-			esc = maxf(r.size.x * BOTA_FOLGA.x / sola.size.x, r.size.z * BOTA_FOLGA.z / sola.size.z)
-			var desvio := (qc - sola.get_center()) * esc
-			centro = Vector3(r.get_center().x + desvio.x, r.position.y - 0.004 - esc * (q.position.y - qc.y), r.get_center().z + desvio.z - BOTA_ATRAS)
+					if w.y <= q.position.y + q.size.y * BOTA_SOLA:
+						sola.append(w)
+					if w.y <= q.position.y + q.size.y * BOTA_SOLADO:
+						solado.append(w)
+			# cada kit desenha a bota virada para um lado (de 50° para dentro a 30° para fora): ela gira até o bico
+			# apontar para onde aponta o pé do corpo, e é medida nessa direção
+			var ang_pe := _rumo_do_pe(pe_pts)
+			var giro_bota := Basis(Vector3.UP, ang_pe - _rumo_do_pe(solado))
+			var reto := Basis(Vector3.UP, -ang_pe)
+			var r := _caixa_de(pe_pts, reto)
+			var c := _caixa_de(sola, reto * giro_bota)
+			base = giro_bota * base
+			esc = maxf(r.size.x * BOTA_FOLGA.x / c.size.x, r.size.z * BOTA_FOLGA.z / c.size.z)
+			var alvo := Vector3(r.get_center().x, r.position.y - 0.004, r.get_center().z - BOTA_ATRAS)
+			return Transform3D(base.scaled_local(Vector3.ONE * esc), reto.inverse() * (alvo - esc * Vector3(c.get_center().x, c.position.y, c.get_center().z)))
 	return Transform3D(base.scaled_local(Vector3.ONE * esc), centro - base.scaled_local(Vector3.ONE * esc) * (base.inverse() * qc))
+
+
+## Para onde aponta um pé ou uma bota visto de cima (radianos, giro em Y a partir de +Z): a direção em que ele é
+## mais estreito de lado a lado.
+static func _rumo_do_pe(pontos: PackedVector3Array) -> float:
+	var melhor := 0.0
+	var menor := INF
+	for g in range(-70, 71):
+		var a := deg_to_rad(g)
+		var lado := Vector3(cos(a), 0.0, -sin(a))
+		var de := INF
+		var ate := -INF
+		for p in pontos:
+			var k := lado.dot(p)
+			de = minf(de, k)
+			ate = maxf(ate, k)
+		if ate - de < menor:
+			menor = ate - de
+			melhor = a
+	return melhor
+
+
+static func _caixa_de(pontos: PackedVector3Array, giro: Basis) -> AABB:
+	var c := AABB(giro * pontos[0], Vector3.ZERO)
+	for p in pontos:
+		c = c.expand(giro * p)
+	return c
 
 
 ## Capa cosmética (Game.CAPAS) presa às costas. Devolve os nós feitos (para apagar na troca).
