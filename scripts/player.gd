@@ -53,6 +53,13 @@ const TOADA_RAIO := 9.0
 const TOADA_DANO := 1.1
 ## Caçador: laços armados ao mesmo tempo.
 const LACOS_MAX := 3
+## Árvore: escudo dado a aliados (Escudo do Grupo, Pele de Sal), Segundo Fôlego e Fúria de Vaurel.
+const ESCUDO_ALIADO := 0.2
+const FOLEGO_LIMITE := 0.3
+const FOLEGO_RECARGA := 90.0
+const ABATES_MAX := 5
+const ABATES_TEMPO := 8.0
+const POUSO_TEMPO := 4.0
 ## Esquiva: rolamento curto em que o jogador não leva dano.
 ## Altura da sela do Brasalisco (metros) e onde fica o quadril do personagem sentado nela.
 const SELA_ALTURA := 0.86
@@ -220,6 +227,23 @@ var nivel := 1
 var arvore: Array = []
 ## Segunda habilidade do ofício (R), liberada no 3º nó do galho do Ofício.
 var skill2_cd := 0.0
+## Segundos que a R já foi adiantada por abates (vai na fotografia: o convidado desconta a diferença).
+var r_adiantada := 0.0
+## Efeitos dos nós 6 a 10 da árvore, em segundos que faltam (quem conta é o anfitrião ou o jogo solo).
+var revide_left := 0.0
+var folego_cd := 0.0
+var abates_seguidos := 0
+var abates_left := 0.0
+var pele_left := 0.0
+var pouso_left := 0.0
+var escudo_left := 0.0
+var refrao_guerra_left := 0.0
+var hino_left := 0.0
+var cancao_cura := CANCAO_CURA
+## Dia em que o Milagre da Maré já salvou a Curandeira.
+var milagre_dia := -1
+var _talentos := {}
+var _talentos_de := 0
 ## Frasco de Brasa: cargas de cura rápida. Enche de novo perto do Sino-Brasa; cada nível do Sino dá +1 carga.
 var frasco := 3
 var frasco_cd := 0.0
@@ -277,7 +301,7 @@ func _escalar(dir: Vector3, delta: float) -> bool:
 		# encosta na rocha enquanto sobe (sem isso o personagem quica para trás)
 		velocity.x = dir.x * SPEED * 0.6
 		velocity.z = dir.z * SPEED * 0.6
-		estamina = maxf(0.0, estamina - ESCALADA_GASTO * delta)
+		estamina = maxf(0.0, estamina - ESCALADA_GASTO * (1.0 - talento("estamina")) * delta)
 		_estamina_pausa = ESTAMINA_PAUSA
 		return true
 	return false
@@ -285,7 +309,7 @@ func _escalar(dir: Vector3, delta: float) -> bool:
 
 func _tempo_estamina(delta: float) -> void:
 	if correndo and Vector2(velocity.x, velocity.z).length() > 1.0:
-		estamina = maxf(0.0, estamina - CORRIDA_GASTO * delta)
+		estamina = maxf(0.0, estamina - CORRIDA_GASTO * (1.0 - talento("estamina")) * delta)
 		_estamina_pausa = ESTAMINA_PAUSA
 	elif not escalando:
 		_estamina_pausa -= delta
@@ -654,6 +678,7 @@ func _tempo_de_status(delta: float) -> void:
 	protecao_left -= delta
 	if protecao_left <= 0.0:
 		protecao = 0.0
+	_tempo_da_arvore(delta)
 	# no frio/calor sem o traje certo ninguém se cura
 	var antes := health
 	if refeicao != "":
@@ -666,7 +691,7 @@ func _tempo_de_status(delta: float) -> void:
 	if oficio == "curandeira":
 		health = minf(max_health, health + 1.5 * delta)
 	if cancao_left > 0.0:
-		health = minf(max_health, health + CANCAO_CURA * delta)
+		health = minf(max_health, health + cancao_cura * delta)
 	# perto do Sino-Brasa o Frasco de Brasa volta a encher
 	if is_instance_valid(main.bell) and frasco < frasco_max() and Util.flat_dist(global_position, main.bell.global_position) < 9.5:
 		frasco = frasco_max()
@@ -1144,7 +1169,7 @@ func dados_da_mira(acao: String) -> Dictionary:
 
 
 func _dados_da_chuva() -> Dictionary:
-	return {"forma": "leque", "alcance": SLING_RANGE * 1.2, "cos": CHUVA_COS, "max": CHUVA_ALVOS, "cor": COR_FUNDA}
+	return {"forma": "leque", "alcance": SLING_RANGE * 1.2, "cos": CHUVA_COS, "max": CHUVA_ALVOS + int(talento("chuva_alvos")), "cor": COR_FUNDA}
 
 
 func _disparo_pronto(acao: String) -> bool:
@@ -1306,7 +1331,7 @@ func _attack(forte: bool = false, so_dano: bool = false) -> void:
 		return
 
 	var hit_enemy := false
-	var dmg := float(w["dano"]) * damage_mult() * (CARGA_DANO if forte else 1.0)
+	var dmg := float(w["dano"]) * damage_mult() * (CARGA_DANO * (1.0 + talento("carregado")) if forte else 1.0)
 	var acertos: Array = []
 	var coleta0 := gather
 	var colheu := false
@@ -1473,6 +1498,18 @@ func damage_mult() -> float:
 	elif refeicao == "refresco":
 		m *= 1.15
 	m *= 1.0 + talento("dano")
+	if revide_left > 0.0:
+		m *= 1.0 + talento("revide")
+	if abates_left > 0.0:
+		m *= 1.0 + talento("furia_abate") * abates_seguidos
+	if pouso_left > 0.0:
+		m *= 1.0 + talento("pouso_dano")
+	if refrao_guerra_left > 0.0:
+		m *= 1.15
+	if hino_left > 0.0:
+		m *= 1.2
+	if talento("defensor") > 0.0 and dentro_da_vila():
+		m *= 1.0 + talento("defensor")
 	if perto_de_bardo():
 		m *= TOADA_DANO
 	return m
@@ -1496,9 +1533,22 @@ func _cantar(delta: float) -> void:
 	if _cancao_tick > 0.0:
 		return
 	_cancao_tick = 0.4
+	var cura := CANCAO_CURA + talento("cancao_cura")
+	var hino := talento("hino") > 0.0
 	for p in get_tree().get_nodes_in_group("players"):
-		if not p.dead and Util.flat_dist(p.global_position, global_position) < CANCAO_RAIO:
+		if not p.dead and Util.flat_dist(p.global_position, global_position) < raio_cancao():
+			p.cancao_cura = maxf(p.cancao_cura, cura) if p.cancao_left > 0.0 else cura
 			p.cancao_left = maxf(p.cancao_left, 0.7)
+			if hino:
+				p.hino_left = 0.7
+	if hino:
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if Util.flat_dist(e.global_position, global_position) - float(e.hit_radius) < raio_cancao():
+				e.lentidao(0.7, 0.7)
+
+
+func raio_cancao() -> float:
+	return CANCAO_RAIO + talento("cancao_raio")
 
 
 ## Notas lilases subindo em volta do bardo enquanto ele canta.
@@ -1526,8 +1576,8 @@ func mostrar_notas(ligar: bool) -> void:
 		# o alcance da canção no chão
 		var roda := MeshInstance3D.new()
 		var disco := CylinderMesh.new()
-		disco.top_radius = CANCAO_RAIO
-		disco.bottom_radius = CANCAO_RAIO
+		disco.top_radius = 1.0
+		disco.bottom_radius = 1.0
 		disco.height = 0.02
 		disco.radial_segments = 48
 		roda.mesh = disco
@@ -1541,6 +1591,7 @@ func mostrar_notas(ligar: bool) -> void:
 		_notas.add_child(roda)
 	_notas.emitting = true
 	_notas.get_node("Roda").visible = true
+	_notas.get_node("Roda").scale = Vector3(raio_cancao(), 1.0, raio_cancao())
 
 
 ## Caçador: arma um laço na frente; com mais de LACOS_MAX, o mais velho se solta.
@@ -1558,7 +1609,7 @@ func _armar_laco() -> void:
 		if int(t.get_meta("dono")) == peer_id:
 			meus.append(t)
 	meus.sort_custom(func(a, b): return int(a.get_meta("quando")) < int(b.get_meta("quando")))
-	while meus.size() > LACOS_MAX:
+	while meus.size() > LACOS_MAX + int(talento("lacos")):
 		var velho = meus.pop_front()
 		velho.remove_from_group("traps")
 		velho.queue_free()
@@ -1567,7 +1618,69 @@ func _armar_laco() -> void:
 
 ## Soma de um efeito da árvore de habilidades do ofício atual.
 func talento(chave: String) -> float:
-	return Progressao.mod(oficio, arvore, chave)
+	# somar a árvore a cada golpe sairia caro: a soma fica guardada até a árvore ou o ofício mudar
+	var agora := hash([oficio, arvore])
+	if agora != _talentos_de:
+		_talentos_de = agora
+		_talentos.clear()
+	if not _talentos.has(chave):
+		_talentos[chave] = Progressao.mod(oficio, arvore, chave)
+	return _talentos[chave]
+
+
+## Dentro da muralha (a Fenda fica fora do mapa e não conta).
+func dentro_da_vila() -> bool:
+	return main != null and Util.flat_dist(global_position, Vector3.ZERO) < main.MURO_RAIO and not main.masmorra.dentro(global_position)
+
+
+## Contadores dos nós 6 a 10 da árvore.
+func _tempo_da_arvore(delta: float) -> void:
+	revide_left -= delta
+	folego_cd -= delta
+	abates_left -= delta
+	if abates_left <= 0.0:
+		abates_seguidos = 0
+	pouso_left -= delta
+	escudo_left -= delta
+	refrao_guerra_left -= delta
+	hino_left -= delta
+	if pele_left > 0.0:
+		pele_left -= delta
+		if pele_left <= 0.0 and talento("pele_onda") > 0.0:
+			_onda_de_choque()
+
+
+## Dano a mais conforme o estado do inimigo (chamado por enemy.take_hit).
+func bonus_no_alvo(e) -> float:
+	var m := 1.0
+	if e.eh_chefe():
+		m *= 1.0 + talento("dano_chefe")
+	if e.mark_left > 0.0:
+		m *= 1.0 + talento("dano_marcado")
+	if e.stun_left > 0.0:
+		m *= 1.0 + talento("dano_tonto") + ((0.3 + talento("presa")) if oficio == "cacador" else 0.0)
+	return m
+
+
+## Este jogador derrubou um monstro (chamado por enemy.take_hit, antes de ele sumir).
+func derrubou(e) -> void:
+	if talento("furia_abate") > 0.0:
+		abates_seguidos = mini(ABATES_MAX, abates_seguidos + 1)
+		abates_left = ABATES_TEMPO
+		Fx.float_text(global_position + Vector3(0, 2.2, 0), "Fúria x%d" % abates_seguidos, Color(1.0, 0.5, 0.25))
+	if e.mark_left > 0.0 and talento("dano_marcado") > 0.0:
+		skill_cd = 0.0
+	if pouso_left > 0.0 and talento("salto_volta") > 0.0:
+		adiantar_r(skill2_cd)
+	if e.stun_left > 0.0:
+		adiantar_r(talento("rede_adianta"))
+
+
+func adiantar_r(s: float) -> void:
+	s = minf(s, skill2_cd)
+	if s > 0.0:
+		skill2_cd -= s
+		r_adiantada += s
 
 
 func tem_q2() -> bool:
@@ -1634,7 +1747,7 @@ func _use_skill() -> void:
 	if Rede.cliente():
 		# o efeito é do anfitrião; correr sobre a névoa é movimento, então acontece aqui também
 		if oficio == "andarilho":
-			mist_left = MIST_TIME
+			mist_left = MIST_TIME + talento("nevoa_tempo")
 			if not is_instance_valid(mist_trail):
 				mist_trail = Fx.embers(self, Vector3(0, 0.1, 0), 0.4, 20)
 			mist_trail.emitting = true
@@ -1648,17 +1761,16 @@ func _use_skill() -> void:
 		return
 	if oficio == "fundidor":
 		skill_cd = recarga_habilidade()
-		Util.ring(main, global_position, Color(1.0, 0.6, 0.25), SHOCK_RADIUS)
-		Fx.play("habilidade")
-		Fx.shake(0.4)
-		Fx.burst(global_position + Vector3(0, 0.3, 0), Color(1.0, 0.6, 0.25), 24, 7.0, 0.12, 0.5)
-		for e in get_tree().get_nodes_in_group("enemies"):
-			var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
-			if d < SHOCK_RADIUS:
-				e.take_hit(SHOCK_DAMAGE, self)
-				e.stun(SHOCK_STUN, "fundidor")
+		_onda_de_choque()
 	elif oficio == "armadilheiro":
-		if main.try_build("armadilha", global_position + facing * 1.8, facing, self, true):
+		var frente := global_position + facing * 1.8
+		if talento("armadilha_dupla") > 0.0:
+			var lado := Vector3(-facing.z, 0, facing.x) * 0.85
+			var a: bool = main.try_build("armadilha", frente - lado, facing, self, true)
+			var b: bool = main.try_build("armadilha", frente + lado, facing, self, true)
+			if a or b:
+				skill_cd = recarga_habilidade()
+		elif main.try_build("armadilha", frente, facing, self, true):
 			skill_cd = recarga_habilidade()
 	elif oficio == "cacador":
 		_armar_laco()
@@ -1667,7 +1779,7 @@ func _use_skill() -> void:
 		cantando_left = CANCAO_TEMPO
 		_cancao_tick = 0.0
 		Fx.play("sino", -6.0, 0.25)
-		Util.ring(main, global_position, Color(0.8, 0.55, 1.0), CANCAO_RAIO)
+		Util.ring(main, global_position, Color(0.8, 0.55, 1.0), raio_cancao())
 		mostrar_notas(true)
 	elif oficio == "batedor":
 		_sling()
@@ -1675,14 +1787,14 @@ func _use_skill() -> void:
 		skill_cd = recarga_habilidade()
 		var circle = SaltCircle.new()
 		circle.main = main
-		circle.radius = SALT_RADIUS
-		circle.duration = SALT_TIME
+		circle.radius = SALT_RADIUS + talento("sal_raio")
+		circle.duration = SALT_TIME + talento("sal_tempo")
 		main.add_child(circle)
 		circle.global_position = Vector3(global_position.x, 0.02, global_position.z)
 		Fx.play("sal")
 	elif oficio == "andarilho":
 		skill_cd = recarga_habilidade()
-		mist_left = MIST_TIME
+		mist_left = MIST_TIME + talento("nevoa_tempo")
 		if not is_instance_valid(mist_trail):
 			mist_trail = Fx.embers(self, Vector3(0, 0.1, 0), 0.4, 20)
 		mist_trail.emitting = true
@@ -1690,16 +1802,43 @@ func _use_skill() -> void:
 	elif oficio == "sineiro":
 		skill_cd = recarga_habilidade()
 		Fx.play("sino", 0.0, 0.05)
-		Util.ring(main, global_position, Color(1.0, 0.75, 0.3), BELL_RADIUS)
+		var raio := BELL_RADIUS + talento("sino_raio")
+		var tempo := BELL_TIME + talento("sino_tempo")
+		var badalada := talento("badalada")
+		Util.ring(main, global_position, Color(1.0, 0.75, 0.3), raio)
 		for p in get_tree().get_nodes_in_group("players"):
-			if Util.flat_dist(p.global_position, global_position) < BELL_RADIUS:
-				p.buff_left = BELL_TIME
+			if Util.flat_dist(p.global_position, global_position) < raio:
+				p.buff_left = tempo
+				if badalada > 0.0 and not p.dead:
+					p.curar(0.15)
 		for s in get_tree().get_nodes_in_group("structures"):
-			if Util.flat_dist(s.global_position, global_position) < BELL_RADIUS and "buff_left" in s:
-				s.buff_left = BELL_TIME
+			if Util.flat_dist(s.global_position, global_position) < raio and "buff_left" in s:
+				s.buff_left = tempo
 		for e in get_tree().get_nodes_in_group("enemies"):
-			if Util.flat_dist(e.global_position, global_position) < 5.0:
-				e.stun(0.8, "sineiro")
+			if Util.flat_dist(e.global_position, global_position) < (raio if badalada > 0.0 else 5.0):
+				e.stun(2.0 if badalada > 0.0 else 0.8, "sineiro")
+				if badalada > 0.0:
+					e.take_hit(badalada, self)
+
+
+## Fundidor: a onda de choque (Q, e o fim da Pele de Bigorna com Colosso de Ferro).
+func _onda_de_choque() -> void:
+	var raio := SHOCK_RADIUS + talento("onda_raio")
+	Util.ring(main, global_position, Color(1.0, 0.6, 0.25), raio)
+	Fx.play("habilidade")
+	Fx.shake(0.4)
+	Fx.burst(global_position + Vector3(0, 0.3, 0), Color(1.0, 0.6, 0.25), 24, 7.0, 0.12, 0.5)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
+		if d < raio:
+			e.take_hit(SHOCK_DAMAGE * (1.0 + talento("onda_dano")), self)
+			e.stun(SHOCK_STUN + talento("onda_tonto"), "fundidor")
+
+
+## Cura uma fração da vida máxima na hora (no frio/calor sem traje ninguém se cura).
+func curar(fracao: float) -> void:
+	if not main.sem_cura_clima(self):
+		health = minf(max_health, health + max_health * fracao)
 
 
 func _alvos_da_funda() -> Array:
@@ -1739,9 +1878,22 @@ func _sling_hit(stone, target) -> void:
 	if is_instance_valid(stone):
 		stone.queue_free()
 	if is_instance_valid(target):
-		target.mark(MARK_TIME)
+		var centro: Vector3 = target.global_position
+		target.mark(MARK_TIME + talento("marca_tempo"))
 		target.take_hit(SLING_DAMAGE * damage_mult(), self)
 		Fx.play("impacto")
+		if talento("funda_dupla") > 0.0:
+			var outro: Node3D = null
+			var perto := 5.0
+			for e in get_tree().get_nodes_in_group("enemies"):
+				var d := Util.flat_dist(e.global_position, centro)
+				if e != target and d < perto:
+					perto = d
+					outro = e
+			if outro != null:
+				outro.mark(MARK_TIME + talento("marca_tempo"))
+				Fx.burst(outro.global_position + Vector3(0, 1.0, 0), Color(0.75, 0.75, 0.8), 8, 2.0, 0.08, 0.3)
+				outro.take_hit(SLING_DAMAGE * 0.5 * damage_mult(), self)
 
 
 const FRASCO_CURA := 0.4
@@ -1750,7 +1902,7 @@ const FRASCO_INTERVALO := 1.5
 
 func frasco_max() -> int:
 	var nv: int = main.bell.level if main != null and is_instance_valid(main.bell) else 1
-	return 2 + nv
+	return 2 + nv + int(talento("frasco"))
 
 
 ## Bebe uma carga do Frasco de Brasa: cura 40% da vida na hora.
@@ -1781,7 +1933,7 @@ func beber_frasco() -> void:
 		return
 	frasco -= 1
 	var antes := health
-	health = minf(max_health, health + max_health * FRASCO_CURA)
+	health = minf(max_health, health + max_health * (FRASCO_CURA + talento("frasco_cura")))
 	if main.sem_cura_clima(self):
 		health = antes
 	if corpo != null and corpo.acao == "beber":
@@ -1823,31 +1975,43 @@ func efeito_q2() -> void:
 	match oficio:
 		"fundidor":
 			protecao = maxf(protecao, 0.4)
-			protecao_left = 6.0
-			buff_left = maxf(buff_left, 6.0)
+			pele_left = 6.0 + talento("pele_tempo")
+			protecao_left = pele_left
+			buff_left = maxf(buff_left, pele_left)
+			if talento("escudo_grupo") > 0.0:
+				Util.ring(main, global_position, Color(1.0, 0.7, 0.4), 6.0)
+				for p in get_tree().get_nodes_in_group("players"):
+					if p != self and not p.dead and Util.flat_dist(p.global_position, global_position) < 6.0:
+						p.escudo_left = maxf(p.escudo_left, 6.0)
 			Util.ring(main, global_position, Color(1.0, 0.45, 0.2), 2.5)
 			Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.2), 20, 3.0, 0.12, 0.6)
 		"batedor":
 			_arremesso()
 			for e in MiraDisparo.prever(inimigos(), global_position, facing, _dados_da_chuva())["alvos"]:
-				e.mark(MARK_TIME)
+				e.mark(MARK_TIME + talento("marca_tempo"))
+				if talento("chuva_lenta") > 0.0:
+					e.lentidao(talento("chuva_lenta"), 0.7)
 				e.take_hit(SLING_DAMAGE * 0.8 * damage_mult(), self)
 				Fx.burst(e.global_position + Vector3(0, 1.0, 0), Color(0.75, 0.75, 0.8), 8, 2.0, 0.08, 0.3)
 		"curandeira":
-			Util.ring(main, global_position, Color(0.95, 0.95, 1.0), 9.0)
+			var alcance := 9.0 + talento("socorro_raio")
+			Util.ring(main, global_position, Color(0.95, 0.95, 1.0), alcance)
 			for p in get_tree().get_nodes_in_group("players"):
-				if not p.dead and Util.flat_dist(p.global_position, global_position) < 9.0:
+				if Util.flat_dist(p.global_position, global_position) >= alcance:
+					continue
+				if p.dead and p != self and talento("milagre") > 0.0:
+					main.levantar_caido(self, p)
+				elif not p.dead:
+					p.escudo_left = maxf(p.escudo_left, talento("socorro_escudo"))
 					p.health = minf(p.max_health, p.health + p.max_health * 0.35)
 					p.slow_left = 0.0
 					p.confused_left = 0.0
 		"andarilho":
+			var queda := global_position + facing * 7.0
 			if not remoto:
 				_saltar()
-			Util.ring(main, global_position, Color(0.55, 0.75, 1.0), 3.5)
-			for e in get_tree().get_nodes_in_group("enemies"):
-				if Util.flat_dist(e.global_position, global_position) < 3.5 + float(e.hit_radius):
-					e.stun(1.5, "andarilho")
-					e.take_hit(SHOCK_DAMAGE * damage_mult(), self)
+			# o golpe é onde ele cai, na hora em que cai
+			get_tree().create_timer(SALTO_DUR, false).timeout.connect(_pousar.bind(queda))
 		"sineiro":
 			Fx.play("sino", 0.0, 0.1)
 			Util.ring(main, global_position, Color(1.0, 0.8, 0.4), 10.0)
@@ -1856,7 +2020,9 @@ func efeito_q2() -> void:
 					continue
 				if float(s.health) <= 0.0 or Util.flat_dist(s.global_position, global_position) > 10.0:
 					continue
-				s.health = minf(float(s.max_health), float(s.health) + float(s.max_health) * 0.3)
+				s.health = minf(float(s.max_health), float(s.health) + float(s.max_health) * (0.3 + talento("reparo")))
+				if talento("reparo_escudo") > 0.0:
+					s.set_meta("dobre_ate", Time.get_ticks_msec() + int(talento("reparo_escudo") * 1000.0))
 				Fx.burst(s.global_position + Vector3(0, 1.5, 0), Color(1.0, 0.8, 0.4), 8, 2.0, 0.08, 0.4)
 		"armadilheiro":
 			Fx.play("construir")
@@ -1865,15 +2031,34 @@ func efeito_q2() -> void:
 			for p in get_tree().get_nodes_in_group("players"):
 				if not p.dead and Util.flat_dist(p.global_position, global_position) < 9.0:
 					p.protecao = maxf(p.protecao, 0.3)
-					p.protecao_left = maxf(p.protecao_left, 6.0)
+					p.protecao_left = maxf(p.protecao_left, 6.0 + talento("refrao_tempo"))
+					if talento("refrao_dano") > 0.0:
+						p.refrao_guerra_left = 6.0 + talento("refrao_tempo")
 					p.slow_left = 0.0
 					p.confused_left = 0.0
 		"cacador":
-			Util.ring(main, global_position, Color(0.6, 0.45, 0.25), 7.0)
+			var rede := 7.0 + talento("rede_raio")
+			Util.ring(main, global_position, Color(0.6, 0.45, 0.25), rede)
 			for e in get_tree().get_nodes_in_group("enemies"):
-				if Util.flat_dist(e.global_position, global_position) < 7.0 + float(e.hit_radius):
+				if Util.flat_dist(e.global_position, global_position) < rede + float(e.hit_radius):
 					e.stun(2.0, "cacador")
 					e.mark(4.0)
+					if talento("rede_dano") > 0.0:
+						e.take_hit(talento("rede_dano"), self)
+
+
+## Andarilho: o pouso do Salto de Névoa fere e atordoa em volta.
+func _pousar(onde: Vector3) -> void:
+	if dead or not is_inside_tree():
+		return
+	onde.y = main.altura(onde)
+	pouso_left = POUSO_TEMPO
+	var raio := 3.5 + talento("pouso_raio")
+	Util.ring(main, onde, Color(0.55, 0.75, 1.0), raio)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if Util.flat_dist(e.global_position, onde) < raio + float(e.hit_radius):
+			e.stun(1.5, "andarilho")
+			e.take_hit(SHOCK_DAMAGE * (1.0 + talento("pouso_fere")) * damage_mult(), self)
 
 
 ## Andarilho: salta 7 m para a frente (para onde estiver olhando), num arco de SALTO_DUR segundos com a
@@ -1924,6 +2109,8 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 	if dead:
 		return
 	if esquiva_left > 0.0:
+		if amount > 0.0 and from != null and talento("revide") > 0.0:
+			revide_left = 3.0
 		if not remoto and amount > 0.0:
 			var agora := Time.get_ticks_msec() / 1000.0
 			if agora > _aviso_esquiva:
@@ -1932,12 +2119,29 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 		return
 	if main != null and main.get("teste_dev") != null and main.teste_dev.imortal:
 		return
-	if protecao_left > 0.0:
-		amount *= 1.0 - protecao
+	var escudo := maxf(protecao if protecao_left > 0.0 else 0.0, ESCUDO_ALIADO if escudo_left > 0.0 else 0.0)
+	amount *= 1.0 - escudo
+	if mist_left > 0.0:
+		amount *= 1.0 - talento("manto")
+	if talento("defensor") > 0.0 and dentro_da_vila():
+		amount *= 1.0 - talento("defensor")
 	# na montaria de casco (Cascudo), o casco segura parte do golpe
 	if montado and main != null:
 		amount *= main.montarias.dado_da_montaria(peer_id, "casco", 1.0)
 	health -= amount * (1.0 - defense - (CANCAO_DEFESA if cancao_left > 0.0 else 0.0))
+	if health <= 0.0 and talento("milagre") > 0.0 and milagre_dia != main.day:
+		milagre_dia = main.day
+		health = max_health * talento("milagre")
+		Fx.float_text(global_position + Vector3(0, 2.2, 0), "Milagre da Maré!", Color(0.8, 0.9, 1.0))
+		Fx.burst(global_position + Vector3(0, 1.2, 0), Color(0.85, 0.92, 1.0), 24, 3.5, 0.1)
+	elif health > 0.0 and health < max_health * FOLEGO_LIMITE and folego_cd <= 0.0 and talento("folego") > 0.0 and not main.sem_cura_clima(self):
+		folego_cd = FOLEGO_RECARGA
+		curar(talento("folego"))
+		Fx.float_text(global_position + Vector3(0, 2.2, 0), "Segundo Fôlego!", Color(0.7, 1.0, 0.6))
+	# Pele em Brasa (Fundidor): queima quem bate de perto enquanto a Pele de Bigorna dura
+	if pele_left > 0.0 and talento("pele_fere") > 0.0 and from != null and is_instance_valid(from) and from.is_in_group("enemies"):
+		if Util.flat_dist(from.global_position, global_position) - float(from.hit_radius) < 3.5:
+			from.take_hit(talento("pele_fere"), self)
 	# Couraça Brasa-Viva: queima quem bate de perto
 	if armor_id == "couraca_brasa" and from != null and is_instance_valid(from) and from.is_in_group("enemies"):
 		if Util.flat_dist(from.global_position, global_position) < 3.5:
@@ -2069,6 +2273,8 @@ func levantar() -> void:
 ## Cai (no anfitrião pela vida; no convidado quando a fotografia diz que caiu).
 func cair_morto() -> void:
 	dead = true
+	pele_left = 0.0
+	abates_left = 0.0
 	Modelos.tocar(modelo, "death", 0.05)
 	if corpo != null:
 		corpo.morto = true

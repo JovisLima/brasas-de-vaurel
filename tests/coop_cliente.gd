@@ -253,6 +253,7 @@ func _run() -> void:
 	check(apertar("aprender Braço Firme"), "aprender o primeiro nó")
 	check(await ate(func(): return p.arvore == ["c1"] and Array(Save.account["progresso"]["batedor"]["arvore"]) == ["c1"], 10.0), "a árvore fica na conta do convidado")
 	main.menu.close()
+	p.skill2_cd = 1000.0  # conferido no fim, depois que o anfitrião adiantar a R
 	# Serraria do anfitrião aparece aqui e rende para o estoque de todos
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").any(func(s_c): return s_c.kind == "serraria"), 15.0), "Serraria do anfitrião aparece no convidado")
 	check(await ate(func(): return main.tempo.atual == "nevasca", 10.0), "a nevasca do anfitrião chega no convidado")
@@ -316,6 +317,7 @@ func _run() -> void:
 	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.kind in ["guardiao", "besouro_raiz", "escoria", "escorpiao_sal", "sapo_badalo"]), 10.0), "chefe da Fenda aparece no convidado")
 	await _foto("coop_convidado")
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
+	check(await ate(func(): return p.skill2_cd < 520.0, 10.0), "a habilidade R adiantada por um abate chega ao convidado")
 	check(await ate(func(): return not main.masmorra.dentro(p.global_position) and not main.masmorra.aberta(), 10.0), "anoitecer fecha a Fenda e tira o convidado")
 	check(await ate(func(): return not ra.ativa and not ra.visible, 10.0), "a Ruína Andante vai embora no convidado ao anoitecer")
 	check(await ate(func(): return main.evento == "calmaria", 10.0), "evento aleatório chega do anfitrião")

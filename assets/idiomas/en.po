@@ -6298,6 +6298,315 @@ msgstr "The Icebound Ship"
 msgid "Torre Afogada"
 msgstr "The Drowned Tower"
 
+msgid "Fio Quente"
+msgstr "Hot Edge"
+
+msgid "o golpe carregado causa 20% mais dano"
+msgstr "charged attacks deal 20% more damage"
+
+msgid "Rolar e Revidar"
+msgstr "Roll and Riposte"
+
+msgid "ao esquivar de um golpe com o rolamento, você causa 25% mais dano por 3 s"
+msgstr "after dodging a hit with a roll, you deal 25% more damage for 3 s"
+
+msgid "Caçador de Colossos"
+msgstr "Colossus Hunter"
+
+msgid "+12% de dano em colossos e chefes"
+msgstr "+12% damage to colossi and bosses"
+
+msgid "Segundo Fôlego"
+msgstr "Second Wind"
+
+msgid "ao ficar com menos de 30% da vida, recupera 25% dela na hora (uma vez a cada 90 s)"
+msgstr "when you drop below 30% health, instantly recover 25% of it (once every 90 s)"
+
+msgid "Fúria de Vaurel"
+msgstr "Fury of Vaurel"
+
+msgid "cada inimigo que você derruba dá +6% de dano por 8 s, até 5 vezes (+30%)"
+msgstr "each enemy you defeat gives +6% damage for 8 s, up to 5 times (+30%)"
+
+msgid "Fôlego de Estrada"
+msgstr "Traveler's Breath"
+
+msgid "correr e escalar gastam 25% menos estamina"
+msgstr "running and climbing cost 25% less stamina"
+
+msgid "Mão de Pedreiro"
+msgstr "Mason's Hand"
+
+msgid "muros e torres que você constrói têm 25% mais vida"
+msgstr "walls and towers you build have 25% more health"
+
+msgid "Frasco Fundo"
+msgstr "Deep Flask"
+
+msgid "+1 carga no Frasco de Brasa, e cada gole cura 50% da vida em vez de 40%"
+msgstr "+1 Ember Flask charge, and each sip heals 50% of your health instead of 40%"
+
+msgid "Defensor da Vila"
+msgstr "Village Defender"
+
+msgid "dentro da muralha, você causa 12% mais dano e leva 12% menos"
+msgstr "inside the wall, you deal 12% more damage and take 12% less"
+
+msgid "Coração da Vila"
+msgstr "Heart of the Village"
+
+msgid "enquanto você estiver de pé, as torres causam 15% mais dano, e torres, muros e portões levam 15% menos"
+msgstr "while you are standing, towers deal 15% more damage, and towers, walls and gates take 15% less"
+
+msgid "Onda Larga"
+msgstr "Wide Wave"
+
+msgid "a onda de choque alcança 6 m em vez de 4,5 m"
+msgstr "the shockwave reaches 6 m instead of 4.5 m"
+
+msgid "Pele em Brasa"
+msgstr "Skin of Embers"
+
+msgid "com a Pele de Bigorna ativa, quem bate em você de perto leva 15 de dano"
+msgstr "while Anvil Skin is active, enemies that hit you up close take 15 damage"
+
+msgid "Metal Quente"
+msgstr "Hot Metal"
+
+msgid "a onda de choque fere 50% mais e atordoa por 3 s em vez de 2 s"
+msgstr "the shockwave deals 50% more damage and stuns for 3 s instead of 2 s"
+
+msgid "Escudo do Grupo"
+msgstr "Group Shield"
+
+msgid "a Pele de Bigorna também protege aliados a até 6 m: 20% menos dano por 6 s"
+msgstr "Anvil Skin also protects allies within 6 m: 20% less damage for 6 s"
+
+msgid "Colosso de Ferro"
+msgstr "Iron Colossus"
+
+msgid "a Pele de Bigorna dura 9 s em vez de 6 s e termina com uma onda de choque grátis"
+msgstr "Anvil Skin lasts 9 s instead of 6 s and ends with a free shockwave"
+
+msgid "Pedra Dupla"
+msgstr "Double Stone"
+
+msgid "a funda acerta também um segundo inimigo a até 5 m do alvo, com metade do dano"
+msgstr "the sling also hits a second enemy within 5 m of the target, for half damage"
+
+msgid "Chuva Grossa"
+msgstr "Heavy Rain"
+
+msgid "a Chuva de Pedras acerta até 8 inimigos em vez de 5"
+msgstr "Rain of Stones hits up to 8 enemies instead of 5"
+
+msgid "Marca Funda"
+msgstr "Deep Mark"
+
+msgid "suas marcas duram 8 s em vez de 5 s"
+msgstr "your marks last 8 s instead of 5 s"
+
+msgid "Pedras Pesadas"
+msgstr "Weighty Stones"
+
+msgid "quem é atingido pela Chuva de Pedras fica 30% mais lento por 3 s"
+msgstr "enemies hit by Rain of Stones are 30% slower for 3 s"
+
+msgid "Presa Marcada"
+msgstr "Marked Prey"
+
+msgid "você causa 25% mais dano em inimigos marcados; quando derruba um deles, a funda volta na hora"
+msgstr "you deal 25% more damage to marked enemies; defeating one readies the sling at once"
+
+msgid "Círculo Largo"
+msgstr "Wide Circle"
+
+msgid "o círculo de sal tem 5,5 m de raio em vez de 4 m"
+msgstr "the salt circle has a 5.5 m radius instead of 4 m"
+
+msgid "Socorro Distante"
+msgstr "Distant Rescue"
+
+msgid "o Sal de Socorro alcança 14 m em vez de 9 m"
+msgstr "Rescue Salt reaches 14 m instead of 9 m"
+
+msgid "Sal Demorado"
+msgstr "Lasting Salt"
+
+msgid "o círculo de sal dura 9 s em vez de 6 s"
+msgstr "the salt circle lasts 9 s instead of 6 s"
+
+msgid "Pele de Sal"
+msgstr "Skin of Salt"
+
+msgid "quem é curado pelo Sal de Socorro leva 20% menos dano por 5 s"
+msgstr "anyone healed by Rescue Salt takes 20% less damage for 5 s"
+
+msgid "Milagre da Maré"
+msgstr "Miracle of the Tide"
+
+msgid "o Sal de Socorro também levanta aliados caídos no alcance, com metade da vida; uma vez por noite, um golpe que derrubaria você a deixa com 35% da vida"
+msgstr "Rescue Salt also revives fallen allies in range with half health; once per night, a blow that would down you leaves you at 35% health"
+
+msgid "Névoa Longa"
+msgstr "Long Mist"
+
+msgid "a corrida na névoa dura 5 s em vez de 3 s"
+msgstr "the mist run lasts 5 s instead of 3 s"
+
+msgid "Queda Pesada"
+msgstr "Heavy Fall"
+
+msgid "o pouso do salto alcança 5 m em vez de 3,5 m e fere 50% mais"
+msgstr "the leap's landing reaches 5 m instead of 3.5 m and deals 50% more damage"
+
+msgid "Manto de Bruma"
+msgstr "Cloak of Haze"
+
+msgid "durante a corrida na névoa, você leva 40% menos dano"
+msgstr "during the mist run, you take 40% less damage"
+
+msgid "Pouso Firme"
+msgstr "Firm Landing"
+
+msgid "depois do salto, você causa 25% mais dano por 4 s"
+msgstr "after the leap, you deal 25% more damage for 4 s"
+
+msgid "Sombra da Névoa"
+msgstr "Shadow of the Mist"
+
+msgid "você causa 30% mais dano em inimigos tontos; derrubar um inimigo até 4 s depois do salto faz o salto voltar na hora"
+msgstr "you deal 30% more damage to stunned enemies; defeating an enemy within 4 s of the leap readies the leap at once"
+
+msgid "Eco Longe"
+msgstr "Far Echo"
+
+msgid "o bônus de dano do sino de mão alcança 13 m em vez de 9 m"
+msgstr "the hand bell's damage bonus reaches 13 m instead of 9 m"
+
+msgid "Bronze Reforçado"
+msgstr "Reinforced Bronze"
+
+msgid "o Dobre de Reparo conserta 45% em vez de 30%"
+msgstr "Mending Toll repairs 45% instead of 30%"
+
+msgid "Toque Demorado"
+msgstr "Lingering Ring"
+
+msgid "o bônus do sino de mão dura 12 s em vez de 8 s"
+msgstr "the hand bell's bonus lasts 12 s instead of 8 s"
+
+msgid "Dobre Protetor"
+msgstr "Warding Toll"
+
+msgid "o que o Dobre de Reparo conserta leva 30% menos dano por 8 s"
+msgstr "whatever Mending Toll repairs takes 30% less damage for 8 s"
+
+msgid "Grande Badalada"
+msgstr "Great Toll"
+
+msgid "o sino de mão atordoa por 2 s e fere (25 de dano) os inimigos em todo o alcance, e cura 15% da vida dos aliados"
+msgstr "the hand bell stuns for 2 s and damages (25) enemies across its whole range, and heals allies for 15% of their health"
+
+msgid "Espinhos Longos"
+msgstr "Long Spikes"
+
+msgid "suas armadilhas ferem 40% mais"
+msgstr "your traps deal 40% more damage"
+
+msgid "Torre Reforçada"
+msgstr "Reinforced Tower"
+
+msgid "a Torre de Bolso tem 50% mais vida e causa 25% mais dano"
+msgstr "Pocket Tower has 50% more health and deals 25% more damage"
+
+msgid "Armadilha Dupla"
+msgstr "Double Trap"
+
+msgid "a habilidade Q arma duas armadilhas lado a lado"
+msgstr "Q sets two traps side by side"
+
+msgid "Mola Travada"
+msgstr "Locked Spring"
+
+msgid "suas armadilhas prendem por 2 s em vez de 1 s"
+msgstr "your traps hold enemies for 2 s instead of 1 s"
+
+msgid "Mestre das Engenhocas"
+msgstr "Master of Contraptions"
+
+msgid "suas torres atiram em dois alvos de uma vez, e suas armadilhas ferem todos a até 3 m"
+msgstr "your towers shoot two targets at once, and your traps hit everyone within 3 m"
+
+msgid "Voz que Alcança"
+msgstr "Carrying Voice"
+
+msgid "a canção alcança 12 m em vez de 9 m"
+msgstr "the song reaches 12 m instead of 9 m"
+
+msgid "Refrão Longo"
+msgstr "Long Chorus"
+
+msgid "o Refrão de Coragem dura 9 s em vez de 6 s"
+msgstr "Chorus of Courage lasts 9 s instead of 6 s"
+
+msgid "Canção de Cura"
+msgstr "Healing Song"
+
+msgid "a canção cura 5 de vida por segundo em vez de 3"
+msgstr "the song heals 5 health per second instead of 3"
+
+msgid "Refrão de Guerra"
+msgstr "War Chorus"
+
+msgid "o Refrão de Coragem também dá 15% mais dano ao grupo"
+msgstr "Chorus of Courage also gives the group 15% more damage"
+
+msgid "Hino de Vaurel"
+msgstr "Hymn of Vaurel"
+
+msgid "a canção também dá 20% mais dano ao grupo e deixa 30% mais lentos os inimigos no alcance"
+msgstr "the song also gives the group 20% more damage and slows enemies in range by 30%"
+
+msgid "Laços de Sobra"
+msgstr "Spare Lassos"
+
+msgid "você mantém até 5 laços armados em vez de 3"
+msgstr "you can keep up to 5 lassos set instead of 3"
+
+msgid "Rede Larga"
+msgstr "Wide Net"
+
+msgid "a Rede de Caça alcança 10 m em vez de 7 m"
+msgstr "Hunting Net reaches 10 m instead of 7 m"
+
+msgid "Nó Firme"
+msgstr "Firm Knot"
+
+msgid "o laço prende por 4,5 s em vez de 3 s"
+msgstr "the lasso holds for 4.5 s instead of 3 s"
+
+msgid "Rede de Espinhos"
+msgstr "Net of Thorns"
+
+msgid "a Rede de Caça também causa 30 de dano"
+msgstr "Hunting Net also deals 30 damage"
+
+msgid "Rei da Caçada"
+msgstr "King of the Hunt"
+
+msgid "o bônus de dano em inimigos presos ou tontos sobe de 30% para 60%, e cada um que você derruba adianta a Rede de Caça em 3 s"
+msgstr "the damage bonus against trapped or stunned enemies rises from 30% to 60%, and each one you defeat brings Hunting Net back 3 s sooner"
+
+msgid "Fúria x%d"
+msgstr "Fury x%d"
+
+msgid "Segundo Fôlego!"
+msgstr "Second Wind!"
+
+msgid "Milagre da Maré!"
+msgstr "Miracle of the Tide!"
+
 msgid "Som"
 msgstr "Sound"
 

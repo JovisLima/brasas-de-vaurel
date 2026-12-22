@@ -107,7 +107,15 @@ func _run() -> void:
 	alvo_funda.health = 1e5
 	var combos0: int = main.combos_feitos
 	var eid: int = e.get_instance_id()
-	check(await ate(func(): return not is_instance_id_valid(eid), 25.0), "golpes do convidado derrubam um Enfumado no anfitrião")
+	# os vigias e a vila também batem nele: até o convidado acertar o primeiro golpe, ele não perde vida
+	# (numa máquina lenta ele caía antes de aparecer no convidado)
+	var cheia: float = e.health
+	check(await ate(func():
+		if not is_instance_id_valid(eid):
+			return true
+		if float(c.diario["dano"]) <= 0.0:
+			e.health = cheia
+		return false, 60.0), "golpes do convidado derrubam um Enfumado no anfitrião")
 	check(main.bestiario.derrotas("enfumado") >= 1, "Enfumado derrotado entra no bestiário do anfitrião")
 	check(main.combos_feitos > combos0, "combo Tiro Certeiro entre anfitrião (Fundidor) e convidado (Batedor)")
 	check(await ate(func(): return _toda("brasa") > brasa0, 10.0), "brasa do Enfumado cai e alguém pega")
@@ -145,6 +153,9 @@ func _run() -> void:
 			guarda.global_position += Vector3(60, 0, 60)
 		return main.masmorra.dentro(c.alvo_pos), 40.0), "convidado desce na Fenda na Névoa")
 	check(c.arvore == ["c1"], "árvore do convidado chega ao anfitrião (Braço Firme)")
+	# a R do convidado adiantada por um abate (Sombra da Névoa, Rei da Caçada) chega pela fotografia
+	c.skill2_cd = 600.0
+	c.adiantar_r(500.0)
 	check(c.traje == "traje_geada" and c.trajes == ["traje_geada"], "convidado forja o Traje de Geada com o Ivo")
 	check(main.resgates.tem("bia") and Array(Save.account.get("resgatados", [])).has("bia"), "convidado resgata a Bia, que fica na conta do anfitrião")
 	check(main.ruina_andante.tocaram.has(c.peer_id), "o convidado toca o sino da Ruína Andante")
