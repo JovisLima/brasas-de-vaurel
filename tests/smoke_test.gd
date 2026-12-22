@@ -6,6 +6,7 @@ const Util = preload("res://scripts/util.gd")
 const Dialogos_ref = preload("res://scripts/dialogos.gd")
 const PlayerScript_ref = preload("res://scripts/player.gd")
 
+const PilotoDoma = preload("res://tests/piloto_doma.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 var main
 var failures: PackedStringArray = []
@@ -904,7 +905,23 @@ func _run() -> void:
 	check(main.menu.is_open and main.menu.title_label.text == "Brasalisco selvagem", "falar com um Brasalisco selvagem")
 	main.menu.close()
 	main.montarias.domar(p, bra)
-	check(bra.dono == 1 and main.montarias.de(1, true) == bra, "domar o Brasalisco com um petisco")
+	check(bra.domando == 1 and bra.selvagem() and p.montado and main.doma.ativa(), "o petisco põe o jogador na sela para domar")
+	var sal_doma: int = Game.total("sal")
+	check(not await PilotoDoma.jogar(main, bra, false) and bra.selvagem() and not p.montado and bra.domando == 0, "sem se equilibrar, o Brasalisco derruba")
+	check(is_zero_approx(bra.visual.rotation.z) and is_zero_approx(p.visual.rotation.z), "bicho e cavaleiro ficam retos depois da queda")
+	var domou := false
+	for tentativa in 4:
+		p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
+		main.montarias.domar(p, bra)
+		domou = await PilotoDoma.jogar(main, bra)
+		if domou:
+			break
+	check(domou and bra.dono == 1 and main.montarias.de(1, true) == bra, "equilibrar e acalmar doma o Brasalisco")
+	check(Game.total("sal") == sal_doma, "tentar de novo não gasta outro petisco")
+	check(main.montarias.para_salvar() == ["brasalisco"], "a montaria vai no salvamento da temporada")
+	check(p.montado and bra.montado, "quem doma já sai montado")
+	main.montarias.alternar(p)
+	await wait(0.5)
 	main.montarias.alternar(p)
 	check(p.montado and bra.montado and p.visual.position.y < 0.2, "F monta no Brasalisco, subindo do chão")
 	check(await _na_sela(p) and p.visual.position.y > 0.2, "o cavaleiro chega na sela do Brasalisco")

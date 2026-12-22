@@ -3486,8 +3486,8 @@ msgstr "At the edge of the lakes there are fishing spots. Mist fish becomes a fe
 msgid "A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes."
 msgstr "The Wind Glacier freezes and the Ash Fields burn: without a suit, you lose health there. The Carapaçu drops scales and the Weaver drops threads, and Ivo forges the suits."
 
-msgid "Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Com um petisco, dá para domar; na montaria você sobe com F!"
-msgstr "Mounts (Embersaur, Rootsteed, Shellback and Drake) and companions live in the outer regions. With a treat, you can tame them; press F to ride a mount!"
+msgid "Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Dê um petisco e aguente firme na sela até ele confiar em você; depois, é só montar com F!"
+msgstr "Mounts (Embersaur, Rootsteed, Shellback and Drake) and companions live in the outer regions. Offer a treat and hold on in the saddle until it trusts you; after that, just press F to ride!"
 
 msgid "\"Oi! Sou a Pipa, aprendiz da Mestra Ilda.\"\n\nDica: %s"
 msgstr "\"Hi! I'm Pipa, Master Ilda's apprentice.\"\n\nTip: %s"
@@ -6687,3 +6687,39 @@ msgstr "High: as the art intends. Medium: shorter shadows and lights. Low: for w
 
 msgid "Setas ou mouse para escolher  ·  esquerda e direita ajustam  ·  Q e E (LB e RB) trocam de aba"
 msgstr "Arrows or mouse to choose  ·  left and right adjust  ·  Q and E (LB and RB) switch tabs"
+
+msgid "Domando o %s"
+msgstr "Taming the %s"
+
+msgid "Confiança"
+msgstr "Trust"
+
+msgid "Segure firme!"
+msgstr "Hold on!"
+
+msgid "Empinou! Aperte %s!"
+msgstr "It's rearing! Press %s!"
+
+msgid "%s: equilibrar contra a seta  ·  %s: acalmar quando empinar  ·  %s: desistir"
+msgstr "%s: lean against the arrow  ·  %s: calm it when it rears  ·  %s: give up"
+
+msgid "%s e %s"
+msgstr "%s and %s"
+
+msgid "Analógico"
+msgstr "Stick"
+
+msgid "Você desceu. O %s ainda se lembra do petisco."
+msgstr "You got off. The %s still remembers the treat."
+
+msgid "O %s derrubou você! Tente de novo: ele já comeu o petisco."
+msgstr "The %s threw you off! Try again: it already ate the treat."
+
+msgid "%s\n\nEle já comeu o seu petisco: é só tentar de novo."
+msgstr "%s\n\nIt already ate your treat: just try again."
+
+msgid "\nEle vai corcovear: equilibre-se contra a seta e aperte a tecla de interagir quando ele empinar."
+msgstr "\nIt will buck: lean against the arrow and press the interact key when it rears."
+
+msgid "Domar (já comeu)"
+msgstr "Tame (already fed)"

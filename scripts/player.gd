@@ -99,7 +99,7 @@ const CARGA_MIN := 0.75
 const CARGA_DANO := 2.5
 const CARGA_ALCANCE := 0.8
 ## Montado no Brasalisco, o jogador corre mais rápido (ver montarias.gd).
-const VEL_MONTADO := 2.0
+const VEL_MONTADO := 1.5
 ## Retorno de emergência (tecla Y): fica parado RETORNO_CANAL s e aparece na vila. Recarga longa.
 const RETORNO_CANAL := 3.0
 const RETORNO_RECARGA := 300.0
@@ -496,7 +496,7 @@ func _physics_process(delta: float) -> void:
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var livre: bool = (main.menu == null or not main.menu.is_open) and not main.camera_palco and not main.camera_cena and not main.camera_foto \
-		and (main.inventario == null or not main.inventario.aberto)
+		and (main.inventario == null or not main.inventario.aberto) and not main.doma.ativa()
 	retorno_cd -= delta
 	if retorno_left > 0.0:
 		_canalizar_retorno(delta, input)
@@ -509,6 +509,9 @@ func _physics_process(delta: float) -> void:
 	if confused_left > 0.0:
 		input = -input  # sino desafinado do Arauto
 	var dir := Vector3(input.x, 0, input.y)
+	var domando: bool = main.doma.bicho != null
+	if domando:
+		dir = main.doma.rumo()  # quem manda é o bicho (doma.gd)
 	_trava_t -= delta
 	var mirando := _passo_da_mira(delta, livre, dir)
 	if dir.length() > 0.01 and not _golpe_pendente and not mirando and _trava_t <= 0.0:
@@ -523,6 +526,8 @@ func _physics_process(delta: float) -> void:
 		spd *= 1.1
 	if montado:
 		spd *= main.montarias.dado_da_montaria(peer_id, "vel", VEL_MONTADO) if main != null else VEL_MONTADO
+	if domando:
+		spd = main.doma.velocidade()
 	# correr: segura o Rolar depois do rolamento (só a pé, andando, com estamina)
 	correndo = livre and not montado and dir.length() > 0.01 and Input.is_action_pressed("dash") and dash_left <= 0.0 \
 		and not _esgotado and estamina > 0.0 and carga < 0.25 and not mirando
@@ -983,6 +988,7 @@ func set_montado(sim: bool) -> void:
 		return
 	montado = sim
 	visual.rotation.x = 0.0  # a montaria podia estar empinando
+	visual.rotation.z = 0.0  # ou corcoveando
 	if _tw_sela != null:
 		_tw_sela.kill()
 	if corpo == null or not corpo.clipes:
@@ -992,6 +998,14 @@ func set_montado(sim: bool) -> void:
 	visual.position = Vector3(0, alto_sela, 0)
 	_tw_sela = create_tween()
 	_tw_sela.tween_property(self, "alto_sela", alto, SELA_DUR).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## O bicho que ele tentava domar o derrubou: sai de lado, sem dano.
+func cair_da_sela() -> void:
+	var de_lado := facing.cross(Vector3.UP).normalized() * (1.0 if randf() < 0.5 else -1.0)
+	velocity = de_lado * 7.0 + Vector3(0, 3.0, 0)
+	Fx.smoke(global_position + Vector3(0, 0.2, 0), 0.6)
+	_mov("queda")
 
 
 ## Quanto o visual sobe montado: o corpo novo senta (o quadril desce, ver corpo.gd) com o quadril

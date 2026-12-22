@@ -28,6 +28,7 @@ const DropsScript = preload("res://scripts/drops.gd")
 const ConquistasScript = preload("res://scripts/conquistas.gd")
 const LojaScript = preload("res://scripts/loja.gd")
 const PescaScript = preload("res://scripts/pesca.gd")
+const DomaScript = preload("res://scripts/doma.gd")
 const DesafioScript = preload("res://scripts/desafio.gd")
 const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
 const CasasScript = preload("res://scripts/casas.gd")
@@ -253,6 +254,8 @@ var votacao
 var caravana
 ## Pets e montarias (Brasaliscos e Cogumelos-Lanterna).
 var montarias
+## Minigame de domar montaria (deste jogador).
+var doma
 ## Masmorras na névoa (a Fenda e a caverna do Guardião).
 var masmorra
 ## Tempo do dia (nevasca, chuva de cinzas, neblina).
@@ -776,6 +779,9 @@ func _ready() -> void:
 	_carregou(0.93)
 	hud = HudScript.new()
 	add_child(hud)
+	doma = DomaScript.new()
+	doma.main = self
+	add_child(doma)
 	hud.ganhos.main = self
 	hud.minimapa.main = self
 	_apply_cosmetic()
@@ -3428,6 +3434,8 @@ func _nearest_station(who) -> Node3D:
 		stations.append_array(pesca.pontos)
 	var meus: Array = []
 	for b in get_tree().get_nodes_in_group("bichos"):
+		if b.domando != 0:
+			continue
 		if b.selvagem():
 			stations.append(b)
 		elif b.dono == who.peer_id and not b.montado:
@@ -4340,6 +4348,8 @@ func _update_hud() -> void:
 	if player.reviver_alvo != null and is_instance_valid(player.reviver_alvo):
 		var pct := int(100.0 * player.reviver_t / PlayerScript.REVIVER_TEMPO)
 		hud.set_prompt(("Levantando %s... %d%%" % [player.reviver_alvo.nome_lobby, pct]) if player.reviver_t > 0.0 else "Segure E: levantar %s" % player.reviver_alvo.nome_lobby)
+	elif doma.ativa():
+		hud.set_prompt("")
 	elif pesca.ativo():
 		hud.set_prompt(pesca.texto_prompt())
 	elif tp_casa != "":
@@ -5024,6 +5034,7 @@ func _apply_save(data: Dictionary) -> void:
 		dificuldade = Game.DIFICULDADE_PADRAO
 	bencaos = Array(data.get("bencaos", []))
 	pira.aplicar_rede(data.get("pira", []))
+	montarias.carregar_salvos(data.get("bichos", []))
 	_aplicar_bencaos()
 	sem_fim = bool(data.get("sem_fim", false))
 	sem_fim_chefes = int(data.get("sem_fim_chefes", 0))
@@ -5349,7 +5360,7 @@ const DICAS_PIPA := [
 	"No coop, misture ofícios: um prepara o Enfumado e outro aproveita. Pergunte pelos combos!",
 	"Na beira dos lagos há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!",
 	"A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes.",
-	"Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Com um petisco, dá para domar; na montaria você sobe com F!",
+	"Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Dê um petisco e aguente firme na sela até ele confiar em você; depois, é só montar com F!",
 ]
 
 
@@ -6025,6 +6036,8 @@ func _entrar_como_convidado() -> void:
 		v.set_physics_process(false)
 	bell.set_physics_process(false)
 	hud.ganhos.zerar({})
+	# sem isto o convidado lia a montaria do anfitrião (velocidade e altura da sela) e não achava a dele no E
+	player.peer_id = Rede.meu_id()
 	pronto_na_rede = true
 	Rede.pronto.rpc_id(1)
 	Rede.fim_da_espera(1)
@@ -6150,6 +6163,8 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 				montarias.alternar(p)
 		"desmontar":
 			montarias.desmontar(p)
+		"domou":
+			montarias.fim_da_doma(p, int(args[0]), bool(args[1]))
 		"pescou":
 			pesca.receber(String(args[0]))
 		"casa_casa", "casa_movel", "casa_recolher_movel", "casa_bau":

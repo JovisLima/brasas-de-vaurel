@@ -90,6 +90,7 @@ func _run() -> void:
 	for id_mc in Rede.convidados():
 		Rede.sinal.rpc_id(id_mc, "mascote", 1, ["arauto"])
 	main.ruinas.acender("cinzas", 1)
+	main.ruinas.ruinas["cinzas"]["resta"] = 900.0  # o convidado só confere bem depois (a doma leva um tempo): o lume não pode apagar antes
 	main.missoes.atual = {"tipo": "cacar", "quem": "Ivo Malho", "alvo": "inimigos", "qtd": 50, "prog": 3, "feita": false, "brasa": 9, "extra": "sal", "extra_qtd": 4}
 	main._material_do_chefe("carapacu")
 	# com 2 jogadores as obras da vila custam +50% (main.custo_vila): sobra para o traje do convidado
