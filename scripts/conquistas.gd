@@ -16,7 +16,7 @@ const LISTA := {
 	"salvos": ["Anjo do Sino", "Levantar 5 aliados numa temporada.", "Anjo do Sino"],
 	"grupo": ["Fogueira Cheia", "Terminar uma temporada com 3 ou mais jogadores.", "Companheiro de Fogueira"],
 	"veterano": ["Veterano", "Jogar 10 temporadas.", "Veterano de Vaurel"],
-	"mascote": ["Amigo dos Colossos", "Ganhar um mascote de colosso.", "Amigo dos Colossos"],
+	"mascote": ["Amigo dos Colossos", "Ganhar um mascote raro.", "Amigo dos Colossos"],
 	"sem_fim": ["Além da Névoa", "Chegar à noite 25 no Modo Sem Fim.", "Além da Névoa"],
 }
 
