@@ -339,6 +339,8 @@ const MULT_INIMIGOS := 3.0
 ## Ensaio de balanceamento com bots (21/12, docs/ensaio_balanceamento.md):
 ## Enfumados por noite e vida dos colossos crescem com o número de jogadores no coop.
 const ENFUMADOS_COOP := 0.3
+## Fração dos Enfumados nas noites de colosso (menos a do Silêncio, que tem a regra dela).
+const ENFUMADOS_NOITE_COLOSSO := 0.75
 const COLOSSO_COOP := 0.35
 ## Na Noite sem Fim o Silêncio já vem com 1,75x de vida: com +35% por jogador o coop de 3 perdia na noite 20.
 const SILENCIO_COOP_SEM_FIM := 0.25
@@ -2295,6 +2297,11 @@ func _start_night() -> void:
 	# Noite Final: metade dos Enfumados, para a luta ser com o Silêncio e não só na muralha
 	if chefe_da_noite(day) == "silencio":
 		spawn_queue = maxi(1, spawn_queue / 2)
+	elif chefe_da_noite(day) != "":
+		# noite de colosso: menos Enfumados, para dar para sair da vila e enfrentar o colosso
+		# (ensaio com bots: no solo da Noite sem Fim a vila caía na noite 8 enquanto o jogador
+		# cortava as âncoras do Tecelão)
+		spawn_queue = maxi(1, int(round(spawn_queue * ENFUMADOS_NOITE_COLOSSO)))
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
 	# os vigias fecham os portões ao anoitecer (E abre de novo)
