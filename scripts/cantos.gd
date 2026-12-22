@@ -245,11 +245,22 @@ func _destacar(por_modelo: Dictionary) -> void:
 			if not por_modelo.has(chave):
 				por_modelo[chave] = []
 			if d[6] == "ponte":
+				if not _longe_de_paredao(c[0], 9.0):
+					break
 				_passarela(c, d, e, ang, por_modelo[chave])
 				destaques.append([c[0], c[2], d[0]])
 			else:
 				_de_pe(c, d, e, ang, por_modelo[chave])
 			break
+
+
+## As lajes dos desníveis não entram em _ocupado e engoliam a peça.
+func _longe_de_paredao(p: Vector3, folga: float) -> bool:
+	for q in main.paredoes.pontos:
+		# q = [alto da encosta, direção que sobe, desnível]: confere a beira de cima e o pé
+		if Util.flat_dist(q[0], p) < folga or Util.flat_dist(q[0] - q[1] * minf(float(q[2]), 8.0), p) < folga:
+			return false
+	return true
 
 
 ## Duas ou três peças em fila sobre a poça, com o piso rente ao chão de cada ponto.
@@ -265,10 +276,17 @@ func _passarela(c: Array, d: Array, e: float, ang: float, saida: Array) -> void:
 
 ## De pé na beira do canto, com a frente para o meio; as de pedra têm colisão nos apoios.
 func _de_pe(c: Array, d: Array, e: float, ang: float, saida: Array) -> void:
-	var fora := Vector3(cos(ang), 0, sin(ang))
-	var p: Vector3 = c[0] + fora * float(c[1]) * 0.62
-	if main.dist_trilha(p) < 4.0 or main.em_lago(p, 2.0) or main.relevo.inclinacao(p) > 0.25 or not main._livre(p, 2.5):
-		return
+	var fora := Vector3.ZERO
+	var p := Vector3.ZERO
+	# dá a volta no canto até achar um lado aberto (senão a peça encosta no tronco de uma árvore)
+	for i in 8:
+		var a := ang + TAU * i / 8.0
+		fora = Vector3(cos(a), 0, sin(a))
+		p = c[0] + fora * float(c[1]) * 0.62
+		if main.dist_trilha(p) > 4.0 and not main.em_lago(p, 2.0) and main.relevo.inclinacao(p) < 0.25 and main._livre(p, 4.5) and _longe_de_paredao(p, 6.0):
+			break
+		if i == 7:
+			return
 	destaques.append([p, c[2], d[0]])
 	var base := Basis(Vector3.UP, atan2(fora.x, fora.z))
 	saida.append(Transform3D(base.scaled_local(Vector3.ONE * e), Vector3(p.x, main.altura(p) - e * float(d[5]), p.z)))

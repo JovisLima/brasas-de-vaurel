@@ -2224,7 +2224,7 @@ const TRIPO_ESC := {
 	"tripo/nat_arbusto_flores": [0.7, 1.2, 0.0], "tripo/nat_arbusto_canion": [0.7, 1.3, 0.0], "tripo/nat_arbusto_cinza": [0.8, 1.5, 0.0], "tripo/nat_arbusto_neve": [0.7, 1.4, 0.0],
 	"tripo/nat_arbusto_bagas": [0.8, 1.3, 0.0], "tripo/nat_agave": [0.7, 1.3, 0.0], "tripo/nat_capim_seco": [0.5, 0.9, 0.0], "tripo/nat_seixos_claros": [0.3, 0.55, 0.0],
 	"tripo/nat_seixos_praia": [0.2, 0.35, 0.0], "tripo/nat_praia_conchas": [0.22, 0.38, 0.0], "tripo/nat_praia_estrela": [0.18, 0.3, 0.0], "tripo/nat_praia_tronco": [0.7, 1.3, 0.0],
-	"tripo/nat_arvore_seca_guarda": [4.5, 7.0, 0.0], "tripo/nat_arvore_brejo_copada": [6.0, 9.0, 0.0], "tripo/nat_arvore_mata_fina": [5.0, 7.5, 0.0], "tripo/nat_capim_praia": [0.7, 1.3, 0.0],
+	"tripo/nat_arvore_seca_guarda": [4.5, 7.0, 0.0], "tripo/nat_arvore_brejo_copada": [6.0, 9.0, 0.0], "tripo/nat_arvore_mata_fina": [5.0, 7.5, 0.0], "tripo/nat_capim_praia": [1.1, 1.9, 0.0],
 	"tripo/est_caixa_corda": [0.7, 1.0, 0.9],
 }
 ## Triângulos por cópia nos enfeites espalhados (os modelos do Tripo vêm com ~12 mil).
@@ -2287,7 +2287,8 @@ func _giro_rocha(pos: Vector3, esc: float) -> Transform3D:
 const PRAIA := [["tripo/nat_praia_conchas", 5, 0.0], ["tripo/nat_seixos_praia", 4, 0.0], ["tripo/nat_praia_estrela", 3, 0.0],
 	["tripo/nat_praia_tronco", 3, 0.0], ["tripo/nat_rocha_kit_praia", 2, 0.7]]
 ## O que cresce ou foi largado na areia, num segundo sorteio (o primeiro não muda de lugar).
-const PRAIA_VERDE := [["tripo/nat_capim_praia", 12, 0.0], ["tripo/nat_arvore_palmeira", 3, 0.06], ["tripo/est_caixa_corda", 1, 0.75]]
+## Quarto valor: cor multiplicada (o capim sai quase preto contra a areia clara).
+const PRAIA_VERDE := [["tripo/nat_capim_praia", 12, 0.0, Color(1.9, 1.95, 1.35)], ["tripo/nat_arvore_palmeira", 3, 0.06], ["tripo/est_caixa_corda", 1, 0.75]]
 
 
 ## Conchas, seixos, troncos trazidos pela maré e pedras nas praias, em grupinhos. Sorteio próprio
@@ -2312,7 +2313,7 @@ func _enfeitar_praias(por_modelo: Dictionary, lista: Array = PRAIA, sal := 157, 
 			var giro := Basis(Vector3.UP, r.randf() * TAU)
 			if relevo.areia(pos) < 0.3 or em_lago(pos, 0.5) or dist_trilha(pos) < 3.0 or not _livre(pos, 1.6 if p[2] > 0.0 else 0.8):
 				continue
-			var chave := [p[0], Color.WHITE, Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
+			var chave := [p[0], p[3] if p.size() > 3 else Color.WHITE, Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
 			if not por_modelo.has(chave):
 				por_modelo[chave] = []
 				_ids_cen[chave] = []
