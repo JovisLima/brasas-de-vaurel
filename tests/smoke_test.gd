@@ -2288,7 +2288,7 @@ func _run() -> void:
 		p.health = p.max_health
 		var b = main.colossus
 		var kind: String = main.BOSS_NIGHTS[night]
-		check(is_instance_valid(b) and b.kind == kind, "noite %d: %s aparece" % [night, kind])
+		check(is_instance_valid(b) and b.kind == kind, "noite %d: %s aparece (dia %d, noite %s, colosso %s, estado %s, %d voltas)" % [night, kind, main.day, main.is_night, b.kind if is_instance_valid(b) else "nenhum", main.state, guard])
 		if night == 4:
 			check(main.paisagem_sonora.badaladas_tocadas > badaladas_antes, "o Sino-Brasa badala quando a noite chega")
 		if not is_instance_valid(b):
@@ -2326,11 +2326,15 @@ func _run() -> void:
 				if main.menu.is_open:
 					main.menu.close()
 					await wait(0.3)
-				var outro_a = main._nearest_station(p)
-				if outro_a != null and outro_a != main.bell:
+				# (pode haver mais de uma: armas caídas dos colossos anteriores, vigias e moradores passando)
+				for i_a in 12:
+					var outro_a = main._nearest_station(p)
+					if outro_a == null or outro_a == main.bell:
+						break
 					outro_a.global_position += Vector3(40, 0, 40)
+				var perto_a = main._nearest_station(p)
 				main.interact(p)
-				check(b.tuned_left > 0.0, "afinar no Sino-Brasa")
+				check(b.tuned_left > 0.0, "afinar no Sino-Brasa (E pega %s, jogador em %s)" % [perto_a, p.global_position])
 			"eco":
 				var yaw_e: float = b.visual.rotation.y
 				var frente_e := Vector3(-sin(yaw_e), 0, -cos(yaw_e))
