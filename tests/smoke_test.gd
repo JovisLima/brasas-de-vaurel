@@ -2596,6 +2596,12 @@ func _run() -> void:
 	check(Engine.time_scale == 1.0, "tempo volta ao normal")
 	td._ir(Vector3(0, 0, -120))
 	check(Util_dist(p.global_position, Vector3(0, 0, -120)) < 0.5, "teleportar")
+	var nevoa_td: float = main.raio_nevoa
+	main.raio_nevoa = main.MAPA_RAIO
+	td._ruina_andante()
+	check(main.ruina_andante.ativa and Util.flat_dist(p.global_position, main.ruina_andante.global_position) < 8.0 and not main.is_night, "menu de teste chama a Ruína Andante e leva você até ela")
+	main.ruina_andante.partir(false)
+	main.raio_nevoa = nevoa_td
 	td._ir(Vector3(0, 0, 6))
 	td._revelar_mapa()
 	main.menu.close()

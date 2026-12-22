@@ -5742,3 +5742,18 @@ msgstr "E: ring the cracked bell"
 
 msgid "O sino rachado ainda vibra"
 msgstr "The cracked bell is still humming"
+
+msgid "Ir até a Ruína Andante (o andarilho raro)"
+msgstr "Go to the Walking Ruin (the rare wanderer)"
+
+msgid "Ganhar um mascote  →"
+msgstr "Get a pet  →"
+
+msgid "Ganhar um mascote"
+msgstr "Get a pet"
+
+msgid "Ele passa a acompanhar você e fica guardado na conta, como se tivesse vindo na sorte."
+msgstr "It starts following you and stays on your account, as if you had gotten it by luck."
+
+msgid "A névoa já engoliu as estradas: a Ruína Andante não tem por onde vir."
+msgstr "The mist has already swallowed the roads: the Walking Ruin has no way to come."
