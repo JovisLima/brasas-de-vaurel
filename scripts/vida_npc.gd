@@ -37,6 +37,7 @@ const GESTOS_ARMADO := [["sim", 0.0], ["falar", 3.0]]
 const ENTRE_GESTOS := Vector2(6.0, 15.0)
 ## Mistura (s) entre um clipe e outro.
 const MISTURA := 0.32
+const TROTE := 1.9  # acima disto (vezes o passo normal) deixa de andar e trota
 const VE := 5.5  # distância (m) em que nota o jogador
 const GIRO_MAX := deg_to_rad(62.0)
 const DESISTE := deg_to_rad(105.0)  # além disso está de costas: não torce o pescoço
@@ -122,10 +123,30 @@ func _ritmo() -> void:
 	if clipe in ["walk", "run", "carregar"]:
 		var tab: Dictionary = PASSO.get(arquivo, {})
 		var base := float(tab.get(clipe, 0.0)) * altura
+		if clipe != "carregar":
+			clipe = _trotar(clipe, tab)
+			base = float(tab.get(clipe, 0.0)) * altura
 		if base > 0.0:
-			ap.speed_scale = clampf(_vel / base, 0.45, 2.0)
+			ap.speed_scale = clampf(_vel / base, 0.45, 2.1)
 	elif not PASSO.get(arquivo, {}).is_empty():
 		ap.speed_scale = 1.0
+
+
+## Rápido demais para andar (criança, susto, pressa para casa): passa ao trote, e volta a andar quando desacelera.
+## Modelos.tocar respeita a marca "trote", então quem mandou "walk" não precisa saber disso.
+func _trotar(clipe: String, tab: Dictionary) -> String:
+	var anda := float(tab.get("walk", 0.0)) * altura
+	if anda <= 0.0 or not ap.has_animation("run"):
+		return clipe
+	if clipe == "walk" and _vel > anda * TROTE:
+		ap.set_meta("trote", true)
+		ap.play("run", MISTURA)
+		return "run"
+	if clipe == "run" and ap.has_meta("trote") and _vel < anda * TROTE * 0.8:
+		ap.remove_meta("trote")
+		ap.play("walk", MISTURA)
+		return "walk"
+	return clipe
 
 
 func _gesticular(delta: float, conversando: bool) -> void:
