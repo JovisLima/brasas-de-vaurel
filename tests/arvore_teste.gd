@@ -221,6 +221,7 @@ func _run() -> void:
 		bando.append(alvo(3.0 + i))
 	p._use_skill2()
 	check(bando.filter(func(b): return perdeu(b) > 0.0).size() == 8, "Chuva Grossa acerta 8")
+	check(int(p.dados_da_mira("skill2")["max"]) == 8, "a mira mostra os 8 alvos da Chuva Grossa")
 	check(bando[0].lento_left > 2.5, "Pedras Pesadas")
 	com("batedor", ["o10"])
 	e = alvo(3.0)

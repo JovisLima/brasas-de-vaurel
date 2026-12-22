@@ -972,8 +972,11 @@ msgstr "Hold "
 msgid "Analógico esquerdo"
 msgstr "Left stick"
 
-msgid "%s: mover  ·  %s: atacar (segure: golpe carregado)  ·  %s: rolar (segure: correr; contra uma rocha: escalar)  ·  %s: habilidade  ·  %s: 2ª habilidade  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)\n%s: serraria (%s, Sino nível 2)  ·  %s: pedreira (%s, Sino nível 3)"
-msgstr "%s: move  ·  %s: attack (hold: charged strike)  ·  %s: roll (hold: run; against a rock: climb)  ·  %s: skill  ·  %s: 2nd skill  ·  %s: Ember Flask  ·  %s: tree  ·  %s: talk, open and close\n%s: upgrade (tower, gate, guard, Ivo, Nena, Bell)  ·  %s: inventory  ·  %s: return to the village (emergency)\n%s: mount  ·  %s/%s/%s/%s: emotes  ·  %s: mark on the map  ·  %s: bestiary  ·  %s: photo mode  ·  %s: pause\n%s: wall (%s)  ·  %s: ember tower (%s)  ·  %s: trap (%s, Trapper only)\n%s: sawmill (%s, Bell level 2)  ·  %s: quarry (%s, Bell level 3)"
+msgid "%s: mover  ·  %s: atacar (segure: golpe carregado)  ·  %s: rolar (segure: correr; contra uma rocha: escalar)  ·  %s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)\n%s: serraria (%s, Sino nível 2)  ·  %s: pedreira (%s, Sino nível 3)"
+msgstr "%s: move  ·  %s: attack (hold: charged strike)  ·  %s: roll (hold: run; against a rock: climb)  ·  %s: skill  ·  %s: 2nd skill (shots: hold to aim, release to fire)  ·  %s: Ember Flask  ·  %s: tree  ·  %s: talk, open and close\n%s: upgrade (tower, gate, guard, Ivo, Nena, Bell)  ·  %s: inventory  ·  %s: return to the village (emergency)\n%s: mount  ·  %s/%s/%s/%s: emotes  ·  %s: mark on the map  ·  %s: bestiary  ·  %s: photo mode  ·  %s: pause\n%s: wall (%s)  ·  %s: ember tower (%s)  ·  %s: trap (%s, Trapper only)\n%s: sawmill (%s, Bell level 2)  ·  %s: quarry (%s, Bell level 3)"
+
+msgid "Solte para disparar. Botão direito ou Rolar cancela."
+msgstr "Release to fire. Right-click or Roll cancels."
 
 msgid "FASE %d"
 msgstr "PHASE %d"

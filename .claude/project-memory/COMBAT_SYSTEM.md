@@ -14,6 +14,11 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - Status em inimigo: `lentidao`, `burn`, `stun`, `mark` (enemy.gd). Combos entre ofícios: `combo_para`, `_aplicar_combo`.
 - Comuns por bioma: `enemy.LOCAIS_DA_TERRA` + `do_bioma()` trocam os comuns nos acampamentos e na Fenda de cada terra; regiões e ruínas têm lista própria (`main.AREAS/NINHOS`, `ruinas.RUINAS`). `KINDS[k]["lento"]` = lentidão no jogador ao acertar; `"cuspe"` = cor da bola (atira de longe). Visual: `inimigo_tripo.VARIANTES` (modelo de outro tipo + `tinta`/`cor_brilho` no shader).
 
+## Mira das habilidades de disparo (`scripts/mira_disparo.gd` + `mira_chao.gdshader`)
+- Segurar a tecla mira, soltar dispara (`player._passo_da_mira`); Rolar, Atacar, botão direito ou B cancelam sem gastar recarga. Só local: nada da mira vai para a rede, fora a pose ("mira" em `anim_atual`).
+- Habilidade nova que seja disparo: devolver as medidas em `HabArma.mira_de` (arma) ou `player.dados_da_mira` (ofício): "faixa" (alcance, meia, raio se explode no primeiro) ou "leque" (alcance, cos, max). O dano deve usar as mesmas medidas (`MiraDisparo.prever`).
+- Depois de disparar, `_trava_t` segura o corpo virado para o disparo; `corpo.passo_livre` faz as pernas andarem de lado ou de costas. Fotos e vídeo: `tests/fotos_mira.tscn`.
+
 ## Animação
 - `scripts/corpo.gd`: corpo do jogador por código/IK + clipes do Meshy. `golpear(forte, especial, nome)` devolve o nome do golpe; `fracao_acerto()` = fração do golpe em que o dano sai (**ponto de sincronia do VFX de impacto**); `em_golpe()`. Golpes: combos por tipo de arma, "giro" (carregado), "pancada" (habilidades), "conjurar"/"conjurar_forte" (cetro; pose por código, `Corpo.CONJURAR`).
 - `scripts/camada_golpes.gd`: combos das armas de mão com clipes CC0 (`GOLPES` por tipo, mesma ordem de `Corpo.COMBOS`; "t" = [início, fim, acerto]). Golpe não desloca o personagem (pedido do usuário). `Corpo.golpes_novos = false` volta aos golpes por código.
@@ -33,7 +38,7 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 | Coop | sinal `fx_arma` (`comunicacao.gd`); colossos: `Rede.efeito` tipo "colosso" (`enemy._vfx_colosso`) |
 
 ## Colossos — integração de VFX (`scripts/vfx_colossos.gd`)
-- Preparo: `enemy._telegraph` → `Combate.aviso_colosso(main, pos, raio, tempo, kind)` (Sentinela também na badalada). Impacto: `enemy._strike` → `_vfx_colosso("golpe", raio)`; `boss._rugido_eco` "rugido", `_toll` "badalo", badalada da Sentinela "badalada"; `_crack_shell` → `VfxColossos.concha`. Dano/tempos não mudaram.
+- Preparo: `boss._telegraph` (sorteia em GOLPES) → `Combate.aviso_colosso(main, pos, raio, tempo, kind)` (Sentinela também na badalada). Impacto: `boss._strike` → `_vfx_colosso("golpe" ou "varrida", raio, centro)`; animação nos dois lados: `boss._animar` (efeito "colosso_anim"); `boss._rugido_eco` "rugido", `_toll` "badalo", badalada da Sentinela "badalada"; `_crack_shell` → `VfxColossos.concha`. Dano/tempos não mudaram.
 - Fase 2: `boss._enfurecer` e, no convidado, `boss.aplicar_rede` (fase 1→2) → `VfxColossos.fase(self)`.
 - Morte: `enemy._remove` (colosso) e `main._aplicar_inimigos` (convidado) → `VfxColossos.morte(visual, kind, main)` no lugar de `Combate.cadaver`. Drops/vitória iguais.
 

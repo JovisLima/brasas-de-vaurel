@@ -213,6 +213,14 @@ static func flat_dist(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
+## Distância no plano de `x` até o segmento a–b.
+static func dist_linha(x: Vector3, a: Vector3, b: Vector3) -> float:
+	var ab := Vector2(b.x - a.x, b.z - a.z)
+	var ax := Vector2(x.x - a.x, x.z - a.z)
+	var t := clampf(ax.dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+	return (ax - ab * t).length()
+
+
 static func yaw_for(dir: Vector3) -> float:
 	return atan2(-dir.x, -dir.z)
 
