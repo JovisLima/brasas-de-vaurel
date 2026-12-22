@@ -96,6 +96,7 @@ class Pes extends RefCounted:
 	var s := 1.0                 # tamanho perto do jogador (1,85 m)
 	var baixo := [INF, INF]      # altura mais baixa de cada pé há pouco (o nível do pé apoiado)
 	var no_ar := [true, true]
+	var h_ant := [INF, INF]
 	var ultima := [Vector3.INF, Vector3.INF]
 	var desde := 0.0             # metros andados desde a última marca
 	var pos := Vector3.INF
@@ -358,11 +359,13 @@ func _pisar(id: int) -> void:
 			ponta = g * p.sk.get_bone_global_pose(p.ossos[i][1]).origin
 		# altura sobre o corpo ou sobre o chão embaixo do pé (com o IK o pé acompanha a ladeira): a menor
 		var h := minf(ponta.y - p.quem.global_position.y, ponta.y - float(main.altura(ponta)))
-		p.baixo[i] = minf(float(p.baixo[i]) + dt * 0.04 * p.s, h)
+		p.baixo[i] = minf(float(p.baixo[i]) + dt * 0.12 * p.s, h)
 		var sobe := h - float(p.baixo[i])
+		var parou := h >= float(p.h_ant[i])  # desceu e não desce mais: apoiou, mesmo um pouco acima do normal
+		p.h_ant[i] = h
 		if sobe > (0.07 if p.colosso == "" else 0.035) * p.s:
 			p.no_ar[i] = true
-		elif p.no_ar[i] and sobe < (0.03 if p.colosso == "" else 0.015) * p.s:
+		elif p.no_ar[i] and (parou or sobe < (0.03 if p.colosso == "" else 0.015) * p.s):
 			p.no_ar[i] = false
 			if p.ultima[i] != Vector3.INF and Util.flat_dist(ponta, p.ultima[i]) < 0.28 * p.s:
 				continue  # mexeu o pé no lugar

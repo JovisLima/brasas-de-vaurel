@@ -1,6 +1,7 @@
 # CHANGELOG da memória técnica / VFX
 Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevante. Mais novo em cima.
 
+- 2026-12-22 · Pegadas e marcas no chão (neve, sal, areia, lama, cinzas, colossos), com material levantando ao correr · `scripts/rastros.gd`, `scripts/pegada.gdshader`, `assets/efeitos/fx_pegadas.png`, `tools/gerar_pegadas.py`, `main.gd`, `tests/fotos_pegadas.*`
 - 2026-12-21 · Coop: o anfitrião só manda fotos e avisos (`Rede.a_todos`, `Rede.convidados()`) para quem já mandou `pronto()`; quem monta o mapa fica fora (o buffer lotava e a ENet derrubava a conexão ~60 s depois de entrar). `Rede.conectados()` = todos; `Rede.mandar_semente()` tira da lista · `scripts/rede.gd` e os `.rpc(` de `bestiario`, `boss`, `comunicacao`, `diario`, `fx`, `hab_arma`, `impactos`, `main`
 - 2026-12-21 · Sons próprios das magias/lendárias/passivas (29 arquivos mg_*, CC0) tocados por tipo de efeito em HabArma.visual; som genérico "habilidade"/"sino" das Especiais/Supremas saiu · `scripts/hab_arma.gd`, `scripts/fx.gd`, `assets/sons/`
 - 2026-12-21 · Cabelos e barbas vestidos na pele como as armaduras (pesos da pele, encaixe medido no crânio, empurrar para fora, touca na cor do cabelo debaixo dele; malhas assadas por `tests/assar_cabelos.tscn`). Conserto na grade de `armadura_pele._grade` (vinha vazia: o empurrar para fora nunca rodava); 22 armaduras assadas de novo · `scripts/visual_jogador.gd`, `scripts/armadura_pele.gd`, `assets/modelos/tripo/pele/`
@@ -15,4 +16,3 @@ Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevan
 - 2026-12-21 · Cetro de Brasa Negra (lendária 7) integrado: Orbe/Eclipse Profano no anfitrião, morte por magia desintegra (também no convidado), `fog_disabled` no `vfx_energia` · `game.gd`, `hab_arma.gd`, `player.gd`, `enemy.gd`, `main.gd`, `corpo.gd`, `equipamento.gd`, `tests/smoke_test.gd`, `tests/fotos_magia_profana.*`
 - 2026-12-21 · Magia profana (só visual) + shaders-componente `vfx_dissolver` e `vfx_energia` · `scripts/magia_profana.gd`, `scripts/vfx_dissolver.gdshader`, `scripts/vfx_energia.gdshader`
 - 2026-12-20 · Criada a infraestrutura do Brasas VFX Studio (agentes, memória técnica, 4 Skills, regras no CLAUDE.md, hook de segurança do Git). Nenhum arquivo do jogo alterado. Base: main @ dff8108 · `.claude/`, `CLAUDE.md`
-- 2026-12-22: pegadas e marcas no chão (rastros.gd, pegada.gdshader, fx_pegadas.png): neve, sal, areia, lama, cinzas e colossos.
