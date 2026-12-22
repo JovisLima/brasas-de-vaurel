@@ -107,6 +107,9 @@ func _run() -> void:
 	check(String(f["mundo"]) == main.assinatura_mundo(), "posições de recursos, baús, pilares, peças e portais iguais às do anfitrião (%s)" % f["mundo"])
 	check(main.remotos.has(1), "convidado vê o personagem do anfitrião")
 	check(await ate(func(): return main.remotos.has(1) and String(main.remotos[1].personagem) == "m;cabelo_04;preto;pele3", 15.0), "convidado vê o corpo e o cabelo do anfitrião")
+	check(await ate(func():
+		var pes_h = main.rastros._pes.get(main.remotos[1].get_instance_id())
+		return pes_h != null and pes_h.sk != null and pes_h.ossos.size() == 2, 5.0), "as pegadas do anfitrião saem também na tela do convidado")
 	check(p.personagem == "f;cabelo_09;loiro;pele4", "o convidado continua com o próprio personagem")
 	# anda um pouco para o anfitrião ver
 	p.global_position += Vector3(3, 0, 0)

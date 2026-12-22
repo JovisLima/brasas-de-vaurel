@@ -1403,6 +1403,29 @@ func _run() -> void:
 			pisos_ok = false
 			pisos_txt.append("%s=%s" % [pl_s["bioma"], achou])
 	check(pisos_ok and PS.piso(main, Vector3(0, 0, 3)) == "passo_terra" and PS.piso(main, Vector3(0, main.altura(Vector3(0, 0, 3)) + 3.0, 3)) == "passo_madeira", "cada chão tem o seu som de passo %s" % ", ".join(pisos_txt))
+	# pegadas: só onde o chão é mole; colosso marca qualquer terra; a marca vence sozinha
+	var ra = main.rastros
+	var tipos_ra := {"gelo": ra.NEVE, "salinas": ra.SAL, "charco": ra.LAMA, "cinzas": ra.CINZA}
+	var achou_ra := {}
+	for pl_r in main.plateaus.slice(1):
+		for k_r in 24:
+			var pr: Vector3 = pl_r["centro"] + Vector3(cos(k_r * 2.4), 0, sin(k_r * 2.4)) * k_r * 1.5
+			if tipos_ra.get(String(pl_r["bioma"]), -2) == ra.tipo_em(pr):
+				achou_ra[String(pl_r["bioma"])] = pr
+	check(achou_ra.size() == 4 and ra.tipo_em(Vector3(0, 0, 12)) == -1, "neve, sal, lama e cinzas guardam pegada; a vila não (%s)" % ", ".join(achou_ra.keys()))
+	if achou_ra.has("gelo"):
+		var pes_r = ra.Pes.new()
+		pes_r.quem = p
+		pes_r.vel = 7.5
+		var antes_r: int = ra.total
+		ra._marcar(pes_r, achou_ra["gelo"], Vector3.FORWARD, 0, ra.BOTA)
+		var vaga: int = (ra._prox - 1 + ra._fim.size()) % ra._fim.size()
+		var nasceu: bool = ra.total == antes_r + 1 and ra._fim[vaga] > ra._t
+		pes_r.colosso = "eco"
+		pes_r.s = 3.2
+		var grandes_r: int = ra._grandes.size()
+		ra._marcar(pes_r, achou_ra["gelo"], Vector3.FORWARD, 0, ra.PE_COLOSSO)
+		check(nasceu and ra._grandes.size() == grandes_r + 1, "o passo deixa pegada na neve e o colosso deixa marca grande")
 	var pac_di := {"venceu": true, "noites": 20, "colossos": 5, "jogadores": [
 		{"nome": "Ana", "oficio": "fundidor", "est": {"dano": 900, "abates": 30, "coleta": 50, "obras": 2, "salvos": 0, "quedas": 1}},
 		{"nome": "Beto", "oficio": "batedor", "est": {"dano": 400, "abates": 40, "coleta": 300, "obras": 9, "salvos": 3, "quedas": 0}}]}
@@ -2286,7 +2309,7 @@ func _run() -> void:
 		p.health = p.max_health
 		var b = main.colossus
 		var kind: String = main.BOSS_NIGHTS[night]
-		check(is_instance_valid(b) and b.kind == kind, "noite %d: %s aparece" % [night, kind])
+		check(is_instance_valid(b) and b.kind == kind, "noite %d: %s aparece (dia %d, noite %s, colosso %s, estado %s, %d voltas)" % [night, kind, main.day, main.is_night, b.kind if is_instance_valid(b) else "nenhum", main.state, guard])
 		if night == 4:
 			check(main.paisagem_sonora.badaladas_tocadas > badaladas_antes, "o Sino-Brasa badala quando a noite chega")
 		if not is_instance_valid(b):
@@ -2324,11 +2347,15 @@ func _run() -> void:
 				if main.menu.is_open:
 					main.menu.close()
 					await wait(0.3)
-				var outro_a = main._nearest_station(p)
-				if outro_a != null and outro_a != main.bell:
+				# (pode haver mais de uma: armas caídas dos colossos anteriores, vigias e moradores passando)
+				for i_a in 12:
+					var outro_a = main._nearest_station(p)
+					if outro_a == null or outro_a == main.bell:
+						break
 					outro_a.global_position += Vector3(40, 0, 40)
+				var perto_a = main._nearest_station(p)
 				main.interact(p)
-				check(b.tuned_left > 0.0, "afinar no Sino-Brasa")
+				check(b.tuned_left > 0.0, "afinar no Sino-Brasa (E pega %s, jogador em %s)" % [perto_a, p.global_position])
 			"eco":
 				var yaw_e: float = b.visual.rotation.y
 				var frente_e := Vector3(-sin(yaw_e), 0, -cos(yaw_e))
