@@ -54,8 +54,15 @@ class Esqueleto:
         base = ((M[p] @ self.loc[n]) if p else self.loc[n]).to_quaternion()
         po[n][0] = (base.inverted() @ q @ base @ po[n][0]).normalized()
 
-    def alcancar(self, po, M, ossos, alvo, eixos, voltas=14):
+    def alcancar(self, po, M, ossos, alvo, eixos, voltas=30):
         """Leva a ponta do último osso até o alvo, mexendo o mínimo a partir da pose dada."""
+        # alvo além do alcance: a perna estica até quase reta e para ali, em vez de tremer em volta do limite
+        raiz = M[ossos[0]].translation.copy()
+        elos = [M[o].translation for o in ossos] + [self.ponta(M, ossos[-1])]
+        cheio = sum((b - a).length for a, b in zip(elos, elos[1:]))
+        ate = Vector(alvo) - raiz
+        if ate.length > 0.985 * cheio:
+            alvo = raiz + ate * (0.985 * cheio / ate.length)
         for _ in range(voltas):
             tip = self.ponta(M, ossos[-1])
             erro = Vector(alvo) - tip
@@ -64,7 +71,7 @@ class Esqueleto:
             if erro.length > 0.08:
                 erro *= 0.08 / erro.length
             cols = [(n, e, e.cross(tip - M[n].translation)) for n in ossos for e in eixos[n]]
-            JJ = Matrix(((2e-4, 0, 0), (0, 2e-4, 0), (0, 0, 2e-4)))
+            JJ = Matrix(((8e-4, 0, 0), (0, 8e-4, 0), (0, 0, 8e-4)))
             for _n, _e, c in cols:
                 for i in range(3):
                     for j in range(3):
@@ -171,6 +178,42 @@ class Pernas:
                 self.esq.gira_mundo(po, M, s_, quer @ M[s_].to_quaternion().inverted())
 
 
+    def resolver_clipe(self, poses, alvos, laco):
+        """Prende os pés no clipe inteiro sem o joelho virar de lado entre dois quadros: cada quadro parte da perna
+        já resolvida do anterior. No laço, a segunda volta fecha com a primeira. Depois alisa os ângulos e prende de novo."""
+        n = len(poses) - 1 if laco else len(poses)
+        soltas = [{o: po[o][0].copy() for pe in self.pes.values() for o in pe["ossos"]} for po in poses]
+        ant = {}
+
+        def prende(f, partida):
+            desv, solas = alvos[f]
+            for nome, d in desv.items():
+                if d is not None:
+                    for o in self.pes[nome]["ossos"]:
+                        if o in partida:
+                            poses[f][o][0] = partida[o].copy()
+            self.resolver(poses[f], desv, solas)
+
+        for f in list(range(n)) * (2 if laco else 1):
+            prende(f, {o: mistura_q(soltas[f][o], q, 0.75) for o, q in ant.items()} or soltas[f])
+            ant = {o: poses[f][o][0].copy() for o in soltas[f]}
+        for volta in range(24):
+            feito = [{o: poses[f][o][0].copy() for o in soltas[f]} for f in range(n)]
+            pior = max(2 * math.acos(min(1.0, abs(feito[f][o].dot(feito[f - 1][o])))) for f in range(0 if laco else 1, n) for o in feito[f])
+            if volta >= 3 and pior < 0.7:  # 40 graus num quadro
+                break
+            for f in range(n):
+                a, b = (f - 1) % n if laco else max(0, f - 1), (f + 1) % n if laco else min(n - 1, f + 1)
+                prende(f, {o: mistura_q(mistura_q(feito[a][o], feito[b][o], 0.5), q, 0.5) for o, q in feito[f].items()})
+        if laco:
+            for o in poses[0]:
+                poses[n][o] = [poses[0][o][0].copy(), poses[0][o][1].copy()]
+
+
+def mistura_q(a, b, k):
+    return a.slerp(b if a.dot(b) >= 0 else -b, k)
+
+
 def assentar(arm, esq, poses, desde=0.5):
     """Queda: o corpo nunca entra no chão e, a partir de `desde`, descansa encostado nele."""
     import numpy as np
@@ -210,10 +253,10 @@ def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, mo
         po = esq.pose(fn(t))
         if antes:
             antes(po, t)
-        if pernas is not None:
-            desv, solas = pes(t) if pes else ({n: Vector() for n in pernas.pes}, {})
-            pernas.resolver(po, desv, solas)
         poses.append(po)
+    if pernas is not None:
+        pernas.resolver_clipe(poses, [pes(0.0 if laco and f == quadros else f / quadros) if pes else ({n: Vector() for n in pernas.pes}, {})
+                                      for f in range(quadros + 1)], laco)
     if molas:
         aplicar_molas(esq, poses, molas, laco)
     if nome == "morrer" and cai:
@@ -231,11 +274,11 @@ def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, mo
             ant[pb.name] = q
             pb.rotation_quaternion = q
             pb.location = po[pb.name][1]
-            pb.keyframe_insert("rotation_quaternion", frame=f + 1)
-            pb.keyframe_insert("location", frame=f + 1)
+            pb.keyframe_insert("rotation_quaternion", frame=f)
+            pb.keyframe_insert("location", frame=f)
     tr = arm.animation_data.nla_tracks.new()
     tr.name = nome
-    tr.strips.new(nome, 1, act)
+    tr.strips.new(nome, 0, act)
     arm.animation_data.action = None
     for pb in arm.pose.bones:
         pb.rotation_quaternion = Quaternion()
@@ -576,7 +619,8 @@ def pernas_volta(esq, P_, juntas=2):
     pn = Pernas(esq)
     for p in P_:
         a, *resto = p.ossos[:juntas]
-        pn.por(a[:-2], [a, *resto], {a: (p.eixo_ergue, Z), **{b: (p.eixo_ergue,) for b in resto}})
+        # os três eixos na raiz: só com erguer e virar, a pata que passa embaixo do corpo dava meia-volta num quadro
+        pn.por(a[:-2], [a, *resto], {a: (X, Y, Z), **{b: (p.eixo_ergue,) for b in resto}})
     return pn
 
 
