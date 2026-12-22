@@ -45,7 +45,7 @@ func _medir(main, s: String) -> int:
 	var total := 0
 	var entra := 0
 	var na_rota := 0
-	for c in Pedras.copias(main):
+	for c in Pedras.copias(main) + Pedras.avulsas(main):
 		var mesh: Mesh = c["malha"]
 		var t: Transform3D = c["t"]
 		if t.basis.get_scale().x < 0.01:
@@ -57,7 +57,7 @@ func _medir(main, s: String) -> int:
 		if not conta.has(nome):
 			conta[nome] = [0, 0, 0, 0, Vector3.ZERO]
 		var reg: Array = conta[nome]
-		if Pedras.invade(main, c, caminhos) > Pedras.SOBRA:
+		if not c["mms"].is_empty() and Pedras.invade(main, c, caminhos) > Pedras.SOBRA:
 			reg[3] += 1
 			reg[4] = t.origin
 			na_rota += 1

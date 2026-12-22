@@ -213,22 +213,15 @@ func montar(main: Node) -> void:
 				de_coleta[r[0]] = {}
 			de_coleta[r[0]][int(r[1])] = id
 	var caminhos := Caminhos.new(main)
-	# baús, bancadas, recursos e pontos de interesse não podem ficar dentro de uma colisão
-	var livres := {}
-	var ocupados: Array = main.travessia.pontos_ocupados() + main.ruinas.pontos_ocupados() + main.exploracao.pontos_ocupados()
+	# baús, recursos e pontos de interesse não podem ficar dentro de uma colisão nova
+	var soltos: Array = []
 	for n in main.get_tree().get_nodes_in_group("hittable") + main.chests:
 		if main.is_ancestor_of(n):
-			ocupados.append((n as Node3D).global_position)
-	for p in ocupados:
-		var k := Vector2i(floori(p.x / 8.0), floori(p.z / 8.0))
-		if not livres.has(k):
-			livres[k] = []
-		livres[k].append(p)
+			soltos.append((n as Node3D).global_position)
+	var livres := _grade(soltos + main.travessia.pontos_ocupados() + main.ruinas.pontos_ocupados() + main.exploracao.pontos_ocupados())
 	var corpos := {}
 	for c in copias(main):
 		var t: Transform3D = c["t"]
-		if main.altura(t.origin) < RelevoScript.MAR_NIVEL - 0.5:
-			continue  # dentro do mar: ninguém chega
 		var id: int = de_coleta[c["mms"][0]].get(c["i"], -1) if de_coleta.has(c["mms"][0]) else -1
 		var col: CollisionShape3D = itens[id]["col"] if id >= 0 else null
 		if invade(main, c, caminhos) > SOBRA:
@@ -255,8 +248,8 @@ func montar(main: Node) -> void:
 			t = c["t"]
 			_trocar(c, t)
 			encolhidas += 1
-		if not segura(main, c):
-			continue
+		if main.altura(t.origin) < RelevoScript.MAR_NIVEL - 0.5 or not segura(main, c):
+			continue  # dentro do mar (ninguém chega) ou baixa
 		if col == null and _tapa(c, livres):
 			continue
 		var forma := _forma(c)
@@ -280,6 +273,8 @@ func montar(main: Node) -> void:
 			col.shape = forma
 			col.global_position = t.origin
 		seguras += 1
+	# as avulsas são do próprio acampamento ou ruína (lugar "ocupado"): só baú e recurso contam
+	livres = _grade(soltos)
 	for c in avulsas(main):
 		if not segura(main, c) or _tapa(c, livres):
 			continue
@@ -327,6 +322,17 @@ static func _trocar(c: Dictionary, t: Transform3D) -> void:
 	(no.get_meta("copias") as Array)[c["i"]] = local
 	for mm in c["mms"]:
 		(mm as MultiMesh).set_instance_transform(c["i"], local)
+
+
+## Pontos separados em quadrados de 8 m, para _tapa.
+static func _grade(lista: Array) -> Dictionary:
+	var g := {}
+	for p in lista:
+		var k := Vector2i(floori(p.x / 8.0), floori(p.z / 8.0))
+		if not g.has(k):
+			g[k] = []
+		g[k].append(p)
+	return g
 
 
 static func _tapa(c: Dictionary, livres: Dictionary) -> bool:
