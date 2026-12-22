@@ -1,7 +1,8 @@
 // Fiapos de névoa baixa no vão em volta da vila (vida_mapa._nuvens_do_vao). Antes eram discos com
 // degradê redondo: de cima pareciam bolas de algodão e, com a câmera baixa, viravam riscos brancos
 // retos no horizonte (o disco visto de lado). Agora: forma esfiapada por ruído, somem quando vistos de
-// lado e se desfazem onde encostam no chão ou numa pedra (sem a linha de corte).
+// lado e se desfazem onde encostam no chão ou numa pedra (sem a linha de corte). Também se abrem perto da
+// câmera: em volta do jogador, onde se luta, a névoa não pode tapar o chão nem os inimigos.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
 
@@ -34,6 +35,8 @@ void fragment() {
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0);
 	v.xyz /= v.w;
 	a *= clamp((VERTEX.z - v.z) / 1.5, 0.0, 1.0);
+	// na câmera do jogo o personagem fica a uns 12 a 26 m
+	a *= smoothstep(16.0, 44.0, length(VERTEX));
 	ALBEDO = cor.rgb * (0.95 + 0.08 * n);
 	ALPHA = clamp(a, 0.0, 1.0);
 }

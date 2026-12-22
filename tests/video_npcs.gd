@@ -166,7 +166,7 @@ func _rodar() -> void:
 				_camera(Vector3(0, 0.9, 0), Vector3(0.3 * lado, 0.2, 1), 12.0))
 		"ferramentas":
 			# os moradores com as ferramentas (pose_oficio.gd) e a criança do poço
-			var usam := ["mexer", "martelar", "varrer", "rachar", "milho", "consertar"]
+			var usam := ["varrer", "martelar", "milho", "rachar", "mexer", "palmas"]
 			var poses: Array = [null, null, null, null, null, null]
 			for i in 6:
 				var nome: String = ["npc_odete", "npc_bento", "npc_lia", "npc_zeca", "npc_rosa", "npc_joca"][i]

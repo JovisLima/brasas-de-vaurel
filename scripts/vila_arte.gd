@@ -51,7 +51,6 @@ const BANCAS := [[200, 11.0], [340, 11.2], [120, 11.0], [20, 11.4]]
 var main
 var casas: Array = []  # [{"pos", "giro", "tipo"}]
 var _nevoa: Array = []  # [{"no", "base", "fase", "alfa"}]
-var _mat_nevoa: StandardMaterial3D
 var _t := 0.0
 static var _mats_calcada := {}
 ## Caixa de cada peça de ruína (.glb do usuário), para pôr com a base no chão e no tamanho em metros.
@@ -481,30 +480,14 @@ static func _caixa(nome: String) -> AABB:
 # ---------------------------------------------------------------- névoa
 
 ## Manchas de névoa rasteira dos dois lados da estrada (e cobrindo a ponta dela), que se mexem devagar.
-## A cor acompanha o mar de névoa (dia, entardecer, noite).
+## A cor acompanha o mar de névoa (dia, entardecer, noite). Fiapos ralos, abertos perto da câmera: o disco liso e
+## quase opaco de antes cobria as pedras e o chão ao lado do portão.
 func _nevoa_do_portao() -> void:
-	var tex := GradientTexture2D.new()
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	tex.width = 128
-	tex.height = 128
-	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 1))
-	g.set_color(1, Color(1, 1, 1, 0))
-	g.add_point(0.45, Color(1, 1, 1, 0.6))
-	tex.gradient = g
-	_mat_nevoa = StandardMaterial3D.new()
-	_mat_nevoa.albedo_texture = tex
-	_mat_nevoa.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_mat_nevoa.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_mat_nevoa.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_mat_nevoa.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	var dir := dir_principal()
 	var lado := Vector3(-dir.z, 0, dir.x)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4517
-	for i in 60:
+	for i in 34:
 		var ao_longo := rng.randf_range(main.MURO_RAIO + 4.0, ESTRADA_FIM + 22.0)
 		var s := -1.0 if i % 2 == 0 else 1.0
 		# a névoa fica dos lados da estrada (em cima dela tapava o caminho e o personagem)
@@ -518,7 +501,10 @@ func _nevoa_do_portao() -> void:
 		var deitada := i % 3 != 0
 		q.size = Vector2(tam, tam if deitada else tam * 0.45)
 		mi.mesh = q
-		mi.material_override = _mat_nevoa.duplicate()
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://scripts/nevoa_fiapo.gdshader")
+		m.set_shader_parameter("semente", rng.randf() * 50.0)
+		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		if deitada:
@@ -528,7 +514,7 @@ func _nevoa_do_portao() -> void:
 			pos.y = tam * 0.2
 			mi.rotation.y = Util.yaw_for(dir) + rng.randf_range(-0.4, 0.4)
 		mi.position = pos
-		var alfa := rng.randf_range(0.6, 0.95) * (1.0 if ao_longo > main.MURO_RAIO + 9.0 else 0.7)
+		var alfa := rng.randf_range(0.2, 0.36) * (1.0 if ao_longo > main.MURO_RAIO + 9.0 else 0.7)
 		_nevoa.append({"no": mi, "base": pos, "fase": rng.randf() * TAU, "alfa": alfa, })
 	_pintar_nevoa()
 
@@ -539,7 +525,7 @@ func _pintar_nevoa() -> void:
 		cor = main.mist_mat.albedo_color
 	for n in _nevoa:
 		var mi: MeshInstance3D = n["no"]
-		(mi.material_override as StandardMaterial3D).albedo_color = Color(cor.r, cor.g, cor.b, float(n["alfa"]) * cor.a)
+		(mi.material_override as ShaderMaterial).set_shader_parameter("cor", Color(cor.r, cor.g, cor.b, float(n["alfa"]) * cor.a))
 
 
 func _process(delta: float) -> void:

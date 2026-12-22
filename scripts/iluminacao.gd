@@ -18,10 +18,10 @@ const Qualidade = preload("res://scripts/qualidade.gd")
 const PERSONAGEM := 1 << 9
 
 ## Tamanho aparente do sol e da lua no céu, em graus, por qualidade (0 = sem penumbra, só o desfoque).
-## O sol real tem 0,5°; aqui é maior para a penumbra aparecer na escala da câmera do jogo.
-const PENUMBRA_SOL := {"alta": 2.2, "media": 1.4, "baixa": 0.0}
-## A lua com penumbra menor que antes (3,0/2,0): com ela larga, a sombra do personagem à noite se desfazia.
-const PENUMBRA_LUA := {"alta": 1.6, "media": 1.1, "baixa": 0.0}
+## Perto do sol real (0,5°). Com 2,2° o chão fazia sombra nele mesmo: uma trama de pontinhos na tela inteira,
+## imagem ~10% mais escura e a sombra do personagem desfeita. Para alargar, medir antes o chão liso ao sol.
+const PENUMBRA_SOL := {"alta": 0.6, "media": 0.5, "baixa": 0.0}
+const PENUMBRA_LUA := {"alta": 0.6, "media": 0.5, "baixa": 0.0}
 
 ## Direção (graus, como rotation_degrees) do sol ao longo do dia: x = altura (negativo), y = giro.
 ## Giro negativo = a luz vem da esquerda da câmera. t = 0 manhã, 1 entardecer.
@@ -63,8 +63,8 @@ static func montar_ceu(main: Node3D) -> Array:
 ## Ajustes de sombra que valem para as duas: pouco afastamento (sem "vão" entre o pé e a sombra) e
 ## a borda que a penumbra pede. Os valores da Qualidade (distância, faixas) entram em Qualidade.aplicar.
 static func _sombra(l: DirectionalLight3D) -> void:
-	l.shadow_bias = 0.03
-	l.shadow_normal_bias = 1.1
+	l.shadow_bias = 0.05
+	l.shadow_normal_bias = 1.5
 	l.directional_shadow_blend_splits = true
 	l.directional_shadow_fade_start = 0.85
 
