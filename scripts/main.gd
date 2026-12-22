@@ -384,6 +384,9 @@ const ENFUMADOS_COOP_GRANDE := 0.9
 ## Na Noite sem Fim os colossos já vêm com 1,5x: com +50% por jogador o grupo de 3 perdia nas noites 8 e 10
 ## (rodada 5, Tecelão e Eco com 4.800–5.400 de vida).
 const COLOSSO_COOP_SEM_FIM := 0.3
+## Rodada 6: o grupo de 3 da Noite sem Fim ainda perdia nas noites 10 e 12 pelos Enfumados (180–210 na noite,
+## dois portões caídos) enquanto cuidava do colosso. Até o 3º jogador cada um soma +20% (era +40%).
+const ENFUMADOS_COOP_SEM_FIM := 0.2
 
 
 ## Multiplicador do coop: `ate3` por jogador a mais até o 3º, `depois` por jogador do 4º em diante.
@@ -2488,7 +2491,8 @@ func _start_night() -> void:
 	if Save.mod_active("nevoa_densa"):
 		spawn_queue = int(spawn_queue * 1.5)
 	spawn_queue = maxi(1, int(round(spawn_queue * float(dif()["quantidade"]) * MULT_INIMIGOS
-		* fator_coop(ENFUMADOS_COOP, ENFUMADOS_COOP_GRANDE))))
+		* fator_coop(ENFUMADOS_COOP_SEM_FIM if dificuldade == "noite_sem_fim" else ENFUMADOS_COOP,
+			ENFUMADOS_COOP_GRANDE))))
 	# Noite Final: metade dos Enfumados, para a luta ser com o Silêncio e não só na muralha
 	if chefe_da_noite(day) == "silencio":
 		spawn_queue = maxi(1, spawn_queue / 2)
