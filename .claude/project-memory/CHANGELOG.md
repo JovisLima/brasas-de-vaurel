@@ -1,6 +1,7 @@
 # CHANGELOG da memória técnica / VFX
 Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevante. Mais novo em cima.
 
+- 2026-12-22 · Cada bioma com a sua cara: anel do Poço de Névoa (`main.ROCHAS_POCO`), rochedos das encostas e da beira (`ROCHA_BIOMA`, `ROCHA_TAM`), colunas e piso das ruínas (`RUINAS.coluna/tom`), pedras do Círculo de Névoa (`exploracao.PEDRA_CIRCULO`) e terra das trilhas por bioma (`chao.gdshader`); `Tripo.tom` muda o tom de uma peça já posta · `tests/fotos_biomas.*`
 - 2026-12-21 · Impacto das armas comuns e raras por tipo de arma (faíscas, lascas, poeira, rachadura no chão, anel nas raras) em `enemy.reagir` · `scripts/vfx_impacto.gd`, `scripts/enemy.gd`, `tests/fotos_impacto_armas.*`
 - 2026-12-21 · Coop: o anfitrião só manda fotos e avisos (`Rede.a_todos`, `Rede.convidados()`) para quem já mandou `pronto()`; quem monta o mapa fica fora (o buffer lotava e a ENet derrubava a conexão ~60 s depois de entrar). `Rede.conectados()` = todos; `Rede.mandar_semente()` tira da lista · `scripts/rede.gd` e os `.rpc(` de `bestiario`, `boss`, `comunicacao`, `diario`, `fx`, `hab_arma`, `impactos`, `main`
 - 2026-12-21 · Sons próprios das magias/lendárias/passivas (29 arquivos mg_*, CC0) tocados por tipo de efeito em HabArma.visual; som genérico "habilidade"/"sino" das Especiais/Supremas saiu · `scripts/hab_arma.gd`, `scripts/fx.gd`, `assets/sons/`
