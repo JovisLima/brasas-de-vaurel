@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
-KINDS = ["nena", "tobias", "ilda", "pipa", "voz", "vigias", "fia", "quim", "tito", "bia"]
+KINDS = ["ivo", "nena", "tobias", "ilda", "pipa", "voz", "vigias", "fia", "quim", "tito", "bia"]
 LADO = 512  # tamanho no jogo
 BRASA = np.array([1.0, 0.55, 0.2])
 
@@ -53,7 +53,7 @@ def kuwahara(rgb, r):
 
 
 # quanto do render entra no retrato: menor = mais perto (gente de cabeça pequena precisa de mais zoom)
-ZOOM = {"nena": 0.52, "tobias": 0.7, "ilda": 0.7, "pipa": 0.92, "voz": 0.9, "vigias": 0.68, "fia": 0.8, "quim": 0.52, "tito": 0.64, "bia": 0.74}
+ZOOM = {"ivo": 0.56, "nena": 0.52, "tobias": 0.7, "ilda": 0.7, "pipa": 0.92, "voz": 0.9, "vigias": 0.68, "fia": 0.8, "quim": 0.52, "tito": 0.64, "bia": 0.74}
 
 
 def enquadrar(cor, luz, frac):
@@ -77,7 +77,7 @@ def pintar(cor_png, luz_png, frac):
     cor = np.asarray(cor_i).astype(np.float32) / 255.0
     luz = np.asarray(luz_i).astype(np.float32) / 255.0
     rgb, a = cor[..., :3], cor[..., 3]
-    # as cores do Tripo são cheias: baixa a saturação para o tom de couro e linho da arte do Ivo
+    # as cores do Tripo são cheias: baixa a saturação para tons de couro e linho
     cinza = (rgb @ np.array([0.299, 0.587, 0.114]))[..., None]
     rgb = np.clip(cinza + (rgb - cinza) * 0.74, 0, 1) * np.array([1.0, 0.96, 0.9])
     # luz do modelo branco: sombra suave, sem chegar ao preto
