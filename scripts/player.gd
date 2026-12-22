@@ -927,7 +927,7 @@ func _cambalhota(delta: float) -> void:
 		_rola_t -= delta
 		return
 	if _rola_t <= 0.0:
-		if visual.rotation.x != 0.0:
+		if visual.rotation.x != 0.0 and not montado:  # montado, quem inclina é a montaria (bicho.gd)
 			visual.rotation.x = 0.0
 			visual.position = Vector3(0, base_y, 0)
 		return

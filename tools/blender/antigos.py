@@ -77,6 +77,8 @@ def extras_antigos(nome):
             # arma para trás e estala por cima do corpo; os últimos gomos chegam por último
             P.gira(f"rabo_{s_}", X, 0.05 * onda(t, n, -0.1 * i) - 0.2 * prep * (1 if i < 2 else -0.4) + 0.24 * vai)
             P.gira(f"rabo_{s_}", Y, 0.04 * onda(t, 1, -0.08 * i))
+            if acao == "morrer":  # desaba de barriga e o rabo cai para o lado (de costas ficaria escorado nele)
+                P.gira(f"rabo_{s_}", Y, 0.42 * curva(t, [(0, 0), (0.25 + 0.05 * i, 0), (0.6 + 0.05 * i, 1.05), (0.75 + 0.05 * i, 1), (1, 1)]))
         for lado, sg in LADOS:
             estala = pulso(t, 0.3 if sg > 0 else 0.7, 0.035) if acao == "parado" else 0.0
             P.gira(f"pinca_{lado}_a", X, -0.07 * onda(t, n, 0.25 * sg) - 0.4 * prep)
@@ -91,7 +93,7 @@ CRIATURAS["ini_rastejante"]["anim"] = anim_volta_fluida(
 CRIATURAS["fen_escorpiao_sal"]["anim"] = anim_volta_fluida(
     "fen_escorpiao_sal", (20, 0.6, 0.07, 0.045), (14, 0.52, 0.1, 0.06), extras_antigos("fen_escorpiao_sal"), False,
     [Mola(["rabo_c", "rabo_e"], 3.6, 0.6, 0.5), Mola(["pinca_d_b", "pinca_d_c", "pinca_e_b", "pinca_e_c"], 4.0, 0.5, 0.8)],
-    vira=2.6, n=4, juntas=3)
+    vira=0.12, n=4, juntas=3)
 
 
 def colher(antiga, arm):
@@ -205,8 +207,9 @@ def endireitar(m, graus):
 
 def construir_antigo(nome, origem, destino, voxel=0.01):
     m = importar(os.path.join(origem, nome + ".glb"))
+    ja_feito = "correr" in {a.name.split("_")[0] for a in bpy.data.actions}  # saiu daqui: já está direito
     soltar_esqueleto(m)
-    if nome in ENDIREITAR:
+    if nome in ENDIREITAR and not ja_feito:
         endireitar(m, ENDIREITAR[nome])
     g = Grafo(m, voxel=voxel)
     arm = CRIATURAS[nome]["rig"](m, g)

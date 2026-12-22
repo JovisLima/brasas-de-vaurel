@@ -655,13 +655,17 @@ def anim_volta_fluida(nome, andar, correr, extras, chifre, molas=(), vira=2.7, n
             return P
 
         def morrer(t):
-            # tenta se firmar, tomba de costas, quica e as patas fecham tremendo
+            # tenta se firmar, tomba de costas, quica e as patas fecham tremendo; com vira pequeno, desaba no lugar
+            desaba = vira < 1.0
             P = Pose()
             k = curva(t, [(0, 0), (0.35, 0.25), (0.95, 1), (1, 1)])
             v = curva(t, [(0, 0), (0.18, -0.03), (0.52, 1.05), (0.64, 0.95), (0.76, 1.0), (1, 1)])
             P.gira("raiz", Y, vira * v)
-            P.move("raiz", (0, 0, 0.5 * max(0, v) + 0.12 * pulso(t, 0.38, 0.22) + 0.02 * pulso(t, 0.64, 0.08)))
+            P.move("raiz", (0, 0, (0.0 if desaba else 0.5) * max(0, v) + (0.0 if desaba else 0.12) * pulso(t, 0.38, 0.22) + 0.02 * pulso(t, 0.64, 0.08)))
             for i, p in enumerate(P_):
+                if desaba:  # as patas abrem para os lados e a barriga assenta no chão
+                    p.ergue(P, 1.05 * max(0, v) + 0.06 * onda(t, 6, i / len(P_)) * pulso(t, 0.6, 0.35), dobra=0.15 * v)
+                    continue
                 p.ergue(P, 0.75 * k + 0.16 * onda(t, 6, i / len(P_)) * pulso(t, 0.6, 0.35), dobra=0.75 * k)
             extras(P, t, 0.3 * k, 0.0, "morrer")
             return P

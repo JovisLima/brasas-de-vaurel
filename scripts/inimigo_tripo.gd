@@ -291,15 +291,17 @@ func _montar() -> void:
 		# e mostra de longe onde bater pelas costas
 		_luz = OmniLight3D.new()
 		var b: Vector3 = _d["brasa"]
-		_luz.position = Vector3(-b.x, b.y, -b.z) * (altura / float(_d["alt_arq"]))
+		var onde := Vector3(-b.x, b.y, -b.z) * (altura / float(_d["alt_arq"]))
+		_luz.position = onde
 		_luz.light_color = Color(1.0, 0.45, 0.15)
 		_luz.omni_range = altura * 0.55
 		_luz.light_energy = 1.6
 		_luz.shadow_enabled = false
-		_corpo.add_child(_luz)
+		_prender(_luz)
 		if int(_d["modo"]) != 4:
 			# nos outros colossos a brasa não vem pintada: uma pedra acesa cravada nas costas
 			var bola := MeshInstance3D.new()
+			bola.position = onde
 			var esf := SphereMesh.new()
 			esf.radius = 0.035 * altura
 			esf.height = 0.05 * altura
@@ -310,8 +312,29 @@ func _montar() -> void:
 			mb.emission = Color(1.0, 0.38, 0.1)
 			mb.emission_energy_multiplier = 1.6
 			bola.material_override = mb
-			bola.position = _luz.position
-			_corpo.add_child(bola)
+			_prender(bola)
+
+
+## Põe `no` (posição no espaço do corpo) preso ao peito, para a brasa ir junto quando o colosso se curva
+## ou cai. Sem esqueleto, fica no corpo.
+func _prender(no: Node3D) -> void:
+	var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D if malha != null and _ap != null else null
+	var osso := -1
+	if esq != null:
+		osso = esq.find_bone("peito") if esq.find_bone("peito") >= 0 else esq.find_bone("corpo")
+	if osso < 0:
+		_corpo.add_child(no)
+		return
+	var ate := esq.get_bone_global_rest(osso)
+	var n: Node3D = esq
+	while n != _corpo:
+		ate = n.transform * ate
+		n = n.get_parent_node_3d()
+	var preso := BoneAttachment3D.new()
+	preso.bone_name = esq.get_bone_name(osso)
+	esq.add_child(preso)
+	no.transform = ate.affine_inverse() * no.transform
+	preso.add_child(no)
 
 
 static func _achar_ap(n: Node) -> AnimationPlayer:

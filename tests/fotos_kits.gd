@@ -74,6 +74,15 @@ func _montaria(esp: String) -> void:
 	bicho.visual.rotation.y = PI * 0.75
 	main.player.visual.rotation.y = PI * 0.75
 	_camera(main.player.global_position, 2.2, 5.0)
+	if esp == "corcel":
+		# empinando com o cavaleiro em cima: para a animação no alto
+		for i in 300:
+			await get_tree().process_frame
+			if main.player.visual.rotation.x > 0.55:
+				break
+		bicho.modelo._ap.speed_scale = 0.0
+		await _foto("montaria_corcel_empina")
+		bicho.modelo._ap.speed_scale = 1.0
 	await _esperar(1.5)
 	await _foto("montaria_" + esp)
 	main.montarias.desmontar(main.player)

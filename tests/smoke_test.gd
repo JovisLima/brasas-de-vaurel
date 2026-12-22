@@ -3053,8 +3053,13 @@ func _montarias_dos_kits(p, bichos: Array) -> void:
 			and is_equal_approx(p.visual.position.y, p.altura_montado()), "F monta em %s" % info["nome"])
 		if esp == "corcel":
 			p.velocity = Vector3.ZERO
-			await wait(0.6)
-			check(p.montado and p.visual.rotation.x > 0.15, "Corcel-Raiz empina e o cavaleiro inclina junto (%.2f)" % p.visual.rotation.x)
+			var inclina := 0.0
+			for i in 90:
+				await get_tree().process_frame
+				inclina = maxf(inclina, p.visual.rotation.x)
+				if inclina > 0.3:
+					break
+			check(p.montado and inclina > 0.3, "Corcel-Raiz empina e o cavaleiro inclina junto (%.2f)" % inclina)
 		if esp == "tartaruga":
 			p.health = p.max_health
 			p.take_damage(10.0)
