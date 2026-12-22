@@ -1,5 +1,5 @@
 // Estrada das trilhas (estrada.gd). UV.x = distância do meio (m, + = um lado), UV.y = metros andados.
-// COLOR = cor do bioma, CUSTOM0.x = calçamento (0 terra batida, 1 pedras), CUSTOM0.y = ponta (some no chão),
+// COLOR = cor do bioma (alfa = 1 no meio da estrada, 0 onde ela já sumiu no terreno), CUSTOM0.x = calçamento (0 terra batida, 1 pedras), CUSTOM0.y = ponta (some no chão),
 // CUSTOM0.z = tábuas (passarela do Charco), CUSTOM0.w = rachaduras (crosta de sal, gelo).
 // Calçamento: pedras em fileiras (células de Voronoi no espaço da estrada), com rejunte de terra,
 // relevo próprio (normal tirada da altura de cada pedra) e falhas na beira. Terra batida: sulcos de
@@ -71,6 +71,7 @@ void fragment() {
 	float n1 = texture(ruido, mundo.xz * 0.05).r;
 	float n2 = texture(ruido, mundo.xz * 0.23 + vec2(0.4, 0.1)).r;
 	float calc = dados.x;
+	float fim = cor_bioma.a;
 	vec3 base = cor_bioma.rgb;
 
 	// --- terra batida: sulcos de roda, pedrisco e manchas
@@ -109,7 +110,7 @@ void fragment() {
 	float id = hash(v.zw);
 	// trechos gastos (manchas largas pelo mundo): o calçamento velho perde muitas pedras e a terra aparece
 	float gasto = smoothstep(0.35, 0.65, texture(ruido, mundo.xz * 0.027 + vec2(0.21, 0.83)).r) * 0.85;
-	float falta = step(id, smoothstep(meia * 0.25, meia - 0.4, x) * 0.7 + (1.0 - calc) * 0.9 - 0.12 + (n1 - 0.5) * 0.5 + gasto * 0.6);
+	float falta = step(id, smoothstep(meia * 0.25, meia - 0.4, x) * 0.7 + (1.0 - calc) * 0.9 - 0.12 + (n1 - 0.5) * 0.5 + gasto * 0.6 + (1.0 - fim) * 1.1);
 	float pedra = smoothstep(0.05, 0.15, v.y) * (1.0 - falta);
 	// laje de pedra cinza-quente puxando para a cor do bioma (a base agora é a cor da terra)
 	// (mais escura e meio coberta de terra: clara demais, lia como piso de cerâmica na areia e no sal)
@@ -148,10 +149,19 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
+	// clima: neve rala no caminho, queimada, poças (clima.gdshaderinc)
+	float clima_rug = 0.95;
+	float clima_esp = fosco_global.y;
+	vec3 clima_brilho = vec3(0.0);
+	vec3 clima_normal;
+	float clima_molhou;
+	clima_chao(mundo, 1.0, 0.8 * (1.0 - smoothstep(meia - 1.0, meia + 0.2, x)), (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, TIME, cor, clima_rug, clima_esp, clima_brilho, clima_normal, clima_molhou);
+	EMISSION = clima_brilho;
+	NORMAL_MAP_DEPTH = 1.0 - clima_molhou;
 	ALBEDO = cor;
 	// fosco (arte_fosca.gd): pedra gasta um pouco menos áspera que a terra, nunca brilhante
-	ROUGHNESS = mix(0.95, 0.86, pedra * calc);
-	SPECULAR = fosco_global.y;
+	ROUGHNESS = min(mix(0.95, 0.86, pedra * calc), clima_rug);
+	SPECULAR = clima_esp;
 	// beira irregular: a terra batida se desfaz no chão (a grama entra na pista) e o calçamento perde
 	// pedaços da faixa de fora; as tábuas do Charco ficam retas
 	float rasgo = texture(ruido, mundo.xz * 0.31 + vec2(0.7, 0.2)).r * 0.65 + n2 * 0.35;
@@ -167,6 +177,13 @@ void fragment() {
 	float grao = texture(ruido, mundo.xz * 1.9 + vec2(0.13, 0.71)).r * 0.55 + texture(ruido, mundo.xz * 4.7 + vec2(0.41, 0.09)).r * 0.45;
 	grao = clamp((grao - 0.28) / 0.44, 0.0, 1.0);
 	ALBEDO *= mix(1.0, 0.82, suave);
-	ALPHA = (x < lim && grao > suave * suave) ? 1.0 : 0.0;
+	// a ponta da trilha: manchas de mato cada vez maiores comem a pista, até sobrar só o chão. As lajes
+	// que restam são as últimas a sumir; as tábuas do Charco vão faltando uma a uma
+	float mata = texture(ruido, mundo.xz * 0.12 + vec2(0.37, 0.53)).r * 0.6 + n2 * 0.25 + grao * 0.15;
+	mata = mix(mata + pedra * step(0.04, calc) * 0.22, 0.25 + t_id * 0.6, dados.z);
+	float resta = smoothstep(0.0, 1.0, fim) * 1.05 - 0.05 + 0.18 * fim;
+	bool some = fim < 0.995 && (1.0 - resta) > clamp((mata - 0.22) / 0.56, 0.0, 1.0);
+	ALBEDO *= mix(0.88, 1.0, fim);
+	ALPHA = (x < lim && grao > suave * suave && !some) ? 1.0 : 0.0;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }

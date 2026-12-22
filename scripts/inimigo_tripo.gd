@@ -105,6 +105,13 @@ const TIPOS := {
 	"masc_silencio": {"arquivo": "masc_silencinho", "altura": 0.75, "alt_arq": 1.0, "modo": 3, "voa": 0.08,
 		"braco_x0": 0.3, "braco_x1": 0.36, "braco_y": 0.35, "ombro": Vector2(0.28, 0.6),
 		"balanco_braco": 0.25, "cauda_y": 0.3, "ritmo": 3.5, "olhos": 0, "forca_olhos": 2.0},
+	# Ruína Andante (andarilha rara, ruina_andante.gd) e a miniatura dela: o mesmo arquivo nas duas
+	"ruina_andante": {"arquivo": "and_ruina", "altura": 7.0, "alt_arq": 0.95, "modo": 0,
+		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
+		"balanco_braco": 0.2, "quadril": 0.3, "passo": 0.35, "ritmo": 2.2, "olhos": 1, "forca_olhos": 2.5, "pesado": true},
+	"masc_ruina": {"arquivo": "and_ruina", "altura": 0.85, "alt_arq": 0.95, "modo": 0,
+		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
+		"balanco_braco": 0.3, "quadril": 0.3, "passo": 0.45, "ritmo": 6.0, "olhos": 1, "forca_olhos": 2.0},
 	# chefes da Fenda por terra (o Guardião segue na Terra do Sino)
 	"besouro_raiz": {"arquivo": "fen_besouro_raiz", "altura": 1.5, "alt_arq": 0.999, "modo": 1,
 		"pata_y": 0.22, "casco": Vector2(0.2, 0.2), "passo": 0.7, "ritmo": 3.6, "olhos": 0, "forca_olhos": 2.5},
@@ -135,6 +142,10 @@ const VARIANTES := {
 	"armadura_oca": ["sentinela", {"tinta": Color(0.74, 0.64, 0.5, 0.45), "clarear": 0.2, "ritmo": 3.8}],
 	"bruto_pedra": ["bruto", {"tinta": Color(0.58, 0.66, 0.4, 0.75), "cor_brilho": Color(0.75, 1.0, 0.55)}],
 }
+
+## Legibilidade: borda fria em todos os inimigos e um mínimo de claridade nas texturas escuras.
+const CONTRALUZ := 0.28
+const CLAREAR_MIN := 0.35
 
 static var _materiais := {}
 static var _fumaca_tex: Texture2D = null
@@ -292,6 +303,8 @@ static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary, rig: bo
 			"garra_z", "garra_y", "garra_x", "torre_y", "clarear", "tinta", "cor_brilho"]:
 		if d.has(p):
 			mat.set_shader_parameter(p, d[p])
+	mat.set_shader_parameter("contraluz", float(d.get("contraluz", CONTRALUZ)))
+	mat.set_shader_parameter("clarear", maxf(float(d.get("clarear", 0.0)), CLAREAR_MIN))
 	_materiais[k] = mat
 	return mat
 
@@ -302,6 +315,8 @@ func _fumaca() -> void:
 	var vulto := kind == "vulto" or kind == "silencio"
 	p.amount = 10 if vulto else 5
 	p.lifetime = 1.6
+	# já nasce com o ciclo cheio: a Godot desenha em preto os flocos que ainda não saíram (bola preta no pé)
+	p.preprocess = p.lifetime
 	p.local_coords = false
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = (0.2 if vulto else 0.08) * altura
@@ -329,9 +344,10 @@ func _fumaca() -> void:
 	p.mesh = q
 	var ramp := Gradient.new()
 	if vulto:
-		ramp.set_color(0, Color(0.45, 0.4, 0.6, 0.0))
-		ramp.add_point(0.25, Color(0.4, 0.35, 0.55, 0.55))
-		ramp.set_color(ramp.get_point_count() - 1, Color(0.3, 0.27, 0.42, 0.0))
+		# lilás claro e ralo, para o corpo aparecer
+		ramp.set_color(0, Color(0.6, 0.55, 0.76, 0.0))
+		ramp.add_point(0.25, Color(0.56, 0.51, 0.72, 0.2))
+		ramp.set_color(ramp.get_point_count() - 1, Color(0.46, 0.42, 0.6, 0.0))
 	else:
 		ramp.set_color(0, Color(0.6, 0.6, 0.6, 0.0))
 		ramp.add_point(0.25, Color(0.55, 0.55, 0.55, 0.4))

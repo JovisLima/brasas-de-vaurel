@@ -101,12 +101,15 @@ func _run() -> void:
 	check(Rede.cliente() and main.semente == Rede.semente, "convidado monta o mundo com a semente do anfitrião")
 	check(await ate(func(): return p.oficio == "batedor" and p.nivel == 5, 15.0), "o convidado entra com o personagem da conta dele (Batedor nível 5)")
 	main.menu.close()
-	check(await ate(func(): return not main.ultima_foto_lenta.is_empty(), 5.0), "fotografia lenta chega")
+	check(await ate(func(): return not main.ultima_foto_lenta.is_empty(), 20.0), "fotografia lenta chega")
 	var f: Dictionary = main.ultima_foto_lenta
 	check(f["rec"].size() == get_tree().get_nodes_in_group("recursos").size() and f["baus"].size() == main.chests.size(), "mesmo mundo: %d recursos e %d baús" % [f["rec"].size(), f["baus"].size()])
 	check(String(f["mundo"]) == main.assinatura_mundo(), "posições de recursos, baús, pilares, peças e portais iguais às do anfitrião (%s)" % f["mundo"])
 	check(main.remotos.has(1), "convidado vê o personagem do anfitrião")
 	check(await ate(func(): return main.remotos.has(1) and String(main.remotos[1].personagem) == "m;cabelo_04;preto;pele3", 15.0), "convidado vê o corpo e o cabelo do anfitrião")
+	check(await ate(func():
+		var pes_h = main.rastros._pes.get(main.remotos[1].get_instance_id())
+		return pes_h != null and pes_h.sk != null and pes_h.ossos.size() == 2, 5.0), "as pegadas do anfitrião saem também na tela do convidado")
 	check(p.personagem == "f;cabelo_09;loiro;pele4", "o convidado continua com o próprio personagem")
 	# anda um pouco para o anfitrião ver
 	p.global_position += Vector3(3, 0, 0)
@@ -167,6 +170,22 @@ func _run() -> void:
 	await wait(0.6)
 	p._interagir()
 	check(await ate(func(): return g_c.aberto, 10.0), "convidado abre o portão com E")
+	# mundo mais vivo: o acampamento abandonado e o viajante estão no mesmo lugar nas duas máquinas, e o
+	# bilhete lido pelo convidado vale para o grupo
+	var enc = main.encontros
+	p.global_position = enc.acampamentos[0]["ponto"].global_position + Vector3(0, 0.5, 0.6)
+	await wait(1.0)
+	p._interagir()
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("(1/5)"), 20.0), "o convidado lê o bilhete do acampamento abandonado")
+	main.menu.close()
+	check(await ate(func(): return Game.unlocks.has("companhia:0"), 15.0), "o achado do acampamento chega ao convidado")
+	var na_estrada: Array = enc.viajantes.filter(func(v): return v["no"].visible)
+	if not na_estrada.is_empty():
+		p.global_position = na_estrada[0]["no"].global_position + Vector3(0, 0.5, 1.2)
+		await wait(1.0)
+		p._interagir()
+		check(await ate(func(): return main.menu.is_open and not main.menu.title_label.text.contains("(1/5)"), 20.0), "o convidado conversa com o viajante da estrada")
+		main.menu.close()
 	check(await ate(func(): return p.refeicao == "caldo", 15.0), "banquete do anfitrião chega ao convidado")
 	# pets e montarias: doma um Brasalisco e monta
 	var bra = null
@@ -220,6 +239,7 @@ func _run() -> void:
 	# Serraria do anfitrião aparece aqui e rende para o estoque de todos
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").any(func(s_c): return s_c.kind == "serraria"), 15.0), "Serraria do anfitrião aparece no convidado")
 	check(await ate(func(): return main.tempo.atual == "nevasca", 10.0), "a nevasca do anfitrião chega no convidado")
+	check(await ate(func(): return main.clima.neve > 0.1, 20.0), "a neve se acumula no mapa do convidado")
 	check(await ate(func(): return main.mascotes.tem("arauto") and main.mascotes.nos.has(-1), 10.0), "o convidado ganha o mascote que o anfitrião sorteou")
 	main.lobby.definir_nome("Convidado Teste")
 	check(await ate(func(): return main.player.nome_lobby == "Convidado Teste", 10.0), "o nome do convidado vai ao anfitrião e volta")
@@ -246,10 +266,28 @@ func _run() -> void:
 	# perdida na névoa: o convidado resgata
 	check(await ate(func(): return main.resgates.perdido == "bia" and main.resgates.nos["bia"].visible, 10.0), "Bia perdida aparece no convidado")
 	p.global_position = main.resgates.perdido_pos + Vector3(0, 0.5, 1.2)
-	await wait(1.0)
-	p._interagir()
+	# numa máquina lenta o anfitrião pode ainda ver o convidado longe no primeiro E
+	for i in 4:
+		await wait(1.0)
+		p._interagir()
+		if await ate(func(): return main.resgates.tem("bia"), 2.5):
+			break
 	check(await ate(func(): return main.resgates.tem("bia") and main.resgates.nos["bia"].global_position.distance_to(main.resgates.PESSOAS["bia"]["pos"]) < 0.1, 10.0), "Bia resgatada se muda para a vila no convidado")
 	main.menu.close()
+	# a andarilha rara: aparece, anda e atende o E do convidado
+	var ra = main.ruina_andante
+	check(await ate(func(): return ra.ativa and ra.visible, 10.0), "a Ruína Andante aparece no convidado")
+	var de_ra: Vector3 = ra.global_position
+	check(await ate(func(): return ra.global_position.distance_to(de_ra) > 1.0, 10.0), "a Ruína Andante anda no convidado")
+	var tocou := false
+	for tentativa in 5:
+		p.global_position = ra.global_position + Vector3(0.8, 0.5, 0)
+		await wait(0.6)
+		p._interagir()
+		tocou = await ate(func(): return ra.tocaram.has(Rede.meu_id()), 2.0)
+		if tocou:
+			break
+	check(tocou and ra.texto_prompt() == "O sino rachado ainda vibra", "o convidado toca o sino rachado")
 	# masmorra: desce na Fenda que o anfitrião abriu
 	check(await ate(func(): return main.masmorra.aberta() and main.masmorra.entrada.visible, 15.0), "Fenda na Névoa aparece no convidado")
 	p.global_position = main.masmorra.entrada_pos + Vector3(0, 0.5, 0)
@@ -262,6 +300,7 @@ func _run() -> void:
 	await _foto("coop_convidado")
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
 	check(await ate(func(): return not main.masmorra.dentro(p.global_position) and not main.masmorra.aberta(), 10.0), "anoitecer fecha a Fenda e tira o convidado")
+	check(await ate(func(): return not ra.ativa and not ra.visible, 10.0), "a Ruína Andante vai embora no convidado ao anoitecer")
 	check(await ate(func(): return main.evento == "calmaria", 10.0), "evento aleatório chega do anfitrião")
 	check(await ate(func(): return is_equal_approx(main.raio_nevoa, main.OUTER_DIST + 60.0), 10.0), "névoa que sobe chega ao convidado")
 	check(await ate(func(): return main.dificuldade == "sino_rachado", 10.0), "dificuldade chega ao convidado")

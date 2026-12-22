@@ -1,17 +1,21 @@
-## Tempo do dia: às vezes o dia amanhece com nevasca, chuva de cinzas ou neblina densa, que vale até o
+## Tempo do dia: às vezes o dia amanhece com nevasca, chuva de cinzas, chuva ou neblina densa, que vale até o
 ## próximo amanhecer. Dentro da muralha da vila fica todo mundo abrigado.
 ## O anfitrião sorteia; os convidados recebem o tempo pela foto do mundo.
 extends Node
 
 const Util = preload("res://scripts/util.gd")
+const Qualidade = preload("res://scripts/qualidade.gd")
 
 const TIPOS := {
 	"nevasca": {"nome": "Nevasca", "desde": 3, "clima": "frio",
-		"desc": "Fora da muralha faz frio (sem o Traje de Geada, perde vida) e todos andam 15% mais devagar.",
+		"desc": "Fora da muralha faz frio (sem o Traje de Geada, perde vida) e todos andam 15% mais devagar. A neve cobre o mapa e os lagos congelam: dá para andar em cima.",
 		"particula": Color(0.95, 0.97, 1.0, 0.9), "queda": -4.0, "neblina": 2.2, "ceu": Color(0.8, 0.84, 0.9)},
 	"chuva_cinzas": {"nome": "Chuva de Cinzas", "desde": 6, "clima": "calor",
-		"desc": "Cai cinza quente: fora da muralha, sem o Traje de Brasa, perde vida. Cada Enfumado deixa +1 brasa.",
+		"desc": "Cai cinza quente: fora da muralha, sem o Traje de Brasa, perde vida. Cada Enfumado deixa +1 brasa. Os lagos secam e o fogo pega no mato e na vila: apague com E.",
 		"particula": Color(0.3, 0.27, 0.27, 0.9), "queda": -2.0, "neblina": 1.8, "ceu": Color(0.75, 0.55, 0.45)},
+	"chuva": {"nome": "Chuva", "desde": 3, "clima": "",
+		"desc": "O chão molha e junta poças. Não faz mal a ninguém e apaga as queimadas.",
+		"particula": Color(0.72, 0.8, 0.86, 0.5), "queda": -14.0, "neblina": 1.6, "ceu": Color(0.68, 0.73, 0.8)},
 	"neblina": {"nome": "Neblina Densa", "desde": 2, "clima": "",
 		"desc": "Quase não se vê nada, mas os Enfumados também enxergam pouco: dá para passar perto sem ser notado.",
 		"particula": Color(0, 0, 0, 0), "queda": 0.0, "neblina": 5.0, "ceu": Color(0.78, 0.8, 0.84)},
@@ -19,6 +23,8 @@ const TIPOS := {
 const CHANCE := 0.4
 ## Vida por segundo que a nevasca e a chuva de cinzas tiram fora da muralha, sem o traje certo.
 const DANO := 1.5
+## Riscos de chuva na qualidade Alta (Média 75%, Baixa 50%).
+const PINGOS := 3600
 const VEL_NEVASCA := 0.85
 const AGGRO_NEBLINA := 0.55
 
@@ -27,6 +33,7 @@ var atual := ""
 var _ultimo := ""
 var _t := 0.0
 var _particulas: CPUParticles3D
+var _chuva: MultiMeshInstance3D
 
 
 func _ready() -> void:
@@ -47,10 +54,61 @@ func _ready() -> void:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
 	m.vertex_color_use_as_albedo = true
 	q.material = m
 	_particulas.mesh = q
 	add_child(_particulas)
+	_montar_chuva()
+	# floco macio e redondo
+	m.albedo_texture = _floco()
+	q.size = Vector2(0.16, 0.16)
+
+
+## A chuva: PINGOS riscos num desenho só, movidos pelo shader (chuva.gdshader).
+func _montar_chuva() -> void:
+	var risco := QuadMesh.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://scripts/chuva.gdshader")
+	risco.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = risco
+	mm.instance_count = PINGOS
+	_chuva = MultiMeshInstance3D.new()
+	_chuva.multimesh = mm
+	_chuva.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# o shader põe os pingos em volta do jogador: a caixa real não é a das cópias
+	_chuva.custom_aabb = AABB(Vector3(-5000, -500, -5000), Vector3(10000, 1000, 10000))
+	_chuva.visible = false
+	add_child(_chuva)
+
+
+## A chuva acompanha o jogador e engrossa junto com o clima do mapa.
+func _chover() -> void:
+	var f: float = main.clima.chuva if main.clima != null else (1.0 if atual == "chuva" else 0.0)
+	_chuva.visible = f > 0.01 and _particulas.visible
+	if not _chuva.visible:
+		return
+	_chuva.multimesh.visible_instance_count = int(PINGOS * float(Qualidade.DADOS[Qualidade.atual()]["particulas"]))
+	var mat := (_chuva.multimesh.mesh as QuadMesh).material as ShaderMaterial
+	mat.set_shader_parameter("centro", main.player.global_position + Vector3(0, 6.0, -1.0))
+	mat.set_shader_parameter("forca", f)
+
+
+func _floco() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color.WHITE)
+	g.add_point(0.55, Color(1, 1, 1, 0.9))
+	g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 32
+	t.height = 32
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	return t
 
 
 func nome() -> String:
@@ -81,7 +139,9 @@ func definir(id: String) -> void:
 		_ultimo = id
 	var t: Dictionary = TIPOS.get(id, {})
 	var cor: Color = t.get("particula", Color(0, 0, 0, 0))
-	_particulas.emitting = cor.a > 0.0
+	# a neve e a cinza são flocos que descem devagar; a chuva tem o seu próprio desenho (_chuva)
+	_particulas.amount = int(420 * float(Qualidade.DADOS[Qualidade.atual()]["particulas"]))
+	_particulas.emitting = cor.a > 0.0 and id != "chuva"
 	_particulas.color = cor
 	_particulas.gravity = Vector3(0, float(t.get("queda", -4.0)), 0)
 
@@ -122,6 +182,7 @@ func _process(delta: float) -> void:
 	_particulas.global_position = main.player.global_position + Vector3(0, 9, -2)
 	# a noite e a Fenda escondem a nevasca/cinza (a Fenda é coberta)
 	_particulas.visible = not main.masmorra.dentro(main.player.global_position)
+	_chover()
 	if Rede.cliente() or main.state != "playing" or main.preparo or atual == "":
 		return
 	_t -= delta

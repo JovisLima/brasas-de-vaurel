@@ -10,6 +10,10 @@ const CaravanaScript = preload("res://scripts/caravana.gd")
 const MontariasScript = preload("res://scripts/montarias.gd")
 const MasmorraScript = preload("res://scripts/masmorra.gd")
 const TempoScript = preload("res://scripts/tempo.gd")
+const ClimaMapaScript = preload("res://scripts/clima_mapa.gd")
+const IncendiosScript = preload("res://scripts/incendios.gd")
+const BrigadaScript = preload("res://scripts/brigada.gd")
+const PeixesScript = preload("res://scripts/peixes.gd")
 const MissoesScript = preload("res://scripts/missoes.gd")
 const RuinasScript = preload("res://scripts/ruinas.gd")
 const ColetaChaoScript = preload("res://scripts/coleta_chao.gd")
@@ -17,6 +21,7 @@ const LobbyScript = preload("res://scripts/lobby.gd")
 const MascotesScript = preload("res://scripts/mascotes.gd")
 const DiarioScript = preload("res://scripts/diario.gd")
 const PaisagemSonoraScript = preload("res://scripts/paisagem_sonora.gd")
+const RastrosScript = preload("res://scripts/rastros.gd")
 const ProgressaoScript = preload("res://scripts/progressao.gd")
 const DropsScript = preload("res://scripts/drops.gd")
 const ConquistasScript = preload("res://scripts/conquistas.gd")
@@ -26,6 +31,7 @@ const DesafioScript = preload("res://scripts/desafio.gd")
 const ComunicacaoScript = preload("res://scripts/comunicacao.gd")
 const CasasScript = preload("res://scripts/casas.gd")
 const ResgatesScript = preload("res://scripts/resgates.gd")
+const RuinaAndanteScript = preload("res://scripts/ruina_andante.gd")
 const BestiarioScript = preload("res://scripts/bestiario.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const ResourceScript = preload("res://scripts/resource_node.gd")
@@ -56,6 +62,10 @@ var paredoes
 var estradas  # estrada.gd: a faixa 3D das trilhas
 const AmbienteScript = preload("res://scripts/ambiente.gd")
 const MoradoresScript = preload("res://scripts/moradores.gd")
+const VilaVivaScript = preload("res://scripts/vila_viva.gd")
+const NaturezaVivaScript = preload("res://scripts/natureza_viva.gd")
+const EncontrosScript = preload("res://scripts/encontros.gd")
+const BichosVilaScript = preload("res://scripts/bichos_vila.gd")
 const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
 const VisualJogadorScript = preload("res://scripts/visual_jogador.gd")
 const CenasScript = preload("res://scripts/cenas.gd")
@@ -68,10 +78,14 @@ const GuiadaScript = preload("res://scripts/temporada_guiada.gd")
 const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
 const TravessiaScript = preload("res://scripts/travessia.gd")
 const ExploracaoScript = preload("res://scripts/exploracao.gd")
+const MarcosScript = preload("res://scripts/marcos.gd")
+const CantosScript = preload("res://scripts/cantos.gd")
 const TesteDevScript = preload("res://scripts/teste_dev.gd")
 const ImpactosScript = preload("res://scripts/impactos.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
 const InventarioScript = preload("res://scripts/inventario.gd")
+const CarregandoScript = preload("res://scripts/carregando.gd")
+const MovimentoScript = preload("res://scripts/movimento.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
 const MURO_RAIO := 20.0
@@ -179,7 +193,7 @@ const BIOMAS := {
 	"canion": {"chao": Color(0.58, 0.45, 0.35), "densidade": 0.008, "tinta": Color(0.74, 0.58, 0.46, 0.3),
 		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_zimbro_canion", "tripo/nat_acacia_canion", "tripo/nat_rocha_areia", "tripo/nat_arvore5"],
 		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_cacto", "tripo/nat_cacto", "tripo/nat_cristais_pequenos", "tripo/nat_grama"]},
-	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.22, 0.19, 0.19, 0.55),
+	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.62, 0.55, 0.53, 0.3),
 		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_brasa", "tripo/pai_pico_vulcanico", "tripo/rec_obsidiana", "tripo/nat_toco", "tripo/nat_rocha_vulcanica", "tripo/nat_kr_lava", "tripo/nat_arvore1"],
 		"miudos": ["tripo/nat_kr_lava_dupla", "tripo/nat_pedra_lava", "tripo/nat_toco", "tripo/rec_enxofre", "tripo/nat_tronco"]},
 	"gelo": {"chao": Color(0.86, 0.9, 0.95), "densidade": 0.012, "tinta": Color(0.88, 0.94, 1.0, 0.6),
@@ -238,6 +252,11 @@ var montarias
 var masmorra
 ## Tempo do dia (nevasca, chuva de cinzas, neblina).
 var tempo
+## O tempo mudando o mapa: neve, gelo, seca, poças (clima_mapa.gd), queimadas, moradores apagando e peixes.
+var clima
+var incendios
+var brigada
+var peixes
 ## Pedidos dos moradores (Quadro de Pedidos).
 var missoes
 ## Ruínas no fundo da Geleira e do Campo de Cinzas.
@@ -250,6 +269,8 @@ var mascotes
 var diario
 ## Sino do anoitecer e música que sobe com o colosso (ver paisagem_sonora.gd).
 var paisagem_sonora
+## Pegadas e marcas no chão (ver rastros.gd).
+var rastros
 ## Nível do personagem, XP e árvore de habilidades (ver progressao.gd).
 var progressao
 ## Brasa e orbes de XP no chão (ver drops.gd).
@@ -275,14 +296,27 @@ var comunicacao
 ## Casas dos jogadores (móveis e baú pessoal).
 var casas
 var resgates
+## O andarilho raro (Ruína Andante).
+var ruina_andante
 ## Mercadores que pegam as armas quando um portão cai.
 var defesa
 ## Som de fundo (vila, pássaros, vento, grilos).
 var ambiente
 ## Moradores comuns que andam pela vila de dia.
 var moradores
+## Mundo mais vivo: festa/medo/conserto na vila, arbustos e água que reagem, encontros no caminho e bichos pequenos.
+var vila_viva
+var natureza
+var encontros
+var bichos_vila
+## Onde há flores no mapa (para as borboletas).
+var flores := PackedVector3Array()
 ## Tela principal (antes da temporada) e a câmera de palco dela.
 var tela_principal
+## Tela de carregamento (só enquanto o mundo é montado; null nos testes).
+var carregando
+## Entre o começo e o fim do _ready: o mundo ainda está pela metade.
+var montando := true
 var camera_palco := false
 ## Criação de personagem: câmera mais perto, o personagem à direita do painel.
 var camera_criacao := false
@@ -344,6 +378,8 @@ var pontas: Array[Vector3] = []
 var pontes: Array = []
 ## Lagos, como pares [centro, raio].
 var lagos: Array = []
+## Corpo de cada lago (barra a entrada; congelado vira piso, ver clima_mapa.gd).
+var corpos_lagos: Array = []
 ## Relevo do chão (morros, penhascos, rampas). Ver relevo.gd.
 var relevo
 ## Movimento no mapa (vulcão, cachoeira, folhas, vaga-lumes, pássaros). Ver vida_mapa.gd.
@@ -352,6 +388,10 @@ var vida_mapa
 var travessia
 ## Pilares de Brasa, peças do artefato, Portais do Guardião, Arenas e acampamentos de cada terra.
 var exploracao
+## A construção ou formação grande de cada bioma, visível de longe (ver marcos.gd).
+var marcos
+## Conjuntos de cenário com chão próprio: poças com junco, lava, gelo à mostra (ver cantos.gd).
+var cantos
 ## Ninho de onde sobe o colosso desta noite (índice em NINHOS).
 var ninho_atual := -1
 var chests: Array = []
@@ -404,6 +444,7 @@ func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
 	Rede.main = self
 	Game.main_ref = self
+	carregando = CarregandoScript.abrir(self)
 	ArteFosca.aplicar_globais()
 	desafio = DesafioScript.new()
 	desafio.main = self
@@ -420,6 +461,7 @@ func _ready() -> void:
 	coleta.main = self
 	add_child(coleta)
 	_build_world()
+	_carregou(0.49, "Levantando a vila...")
 
 	dificuldade = String(Save.account.get("dificuldade", Game.DIFICULDADE_PADRAO))
 	if not Game.DIFICULDADES.has(dificuldade) or not dificuldade_liberada(dificuldade) or desafio.ativo:
@@ -470,6 +512,7 @@ func _ready() -> void:
 	nena.rotation.y = 2.8
 	set_oficina("ivo", 1)
 	set_oficina("nena", 1)
+	_carregou(0.56)
 
 	ilda = NpcScript.new()
 	ilda.kind = "ilda"
@@ -530,6 +573,11 @@ func _ready() -> void:
 	exploracao.main = self
 	add_child(exploracao)
 	exploracao.montar()
+	marcos = MarcosScript.new()
+	marcos.main = self
+	add_child(marcos)
+	marcos.montar()
+	_carregou(0.635, "Chamando os moradores...")
 	lobby = LobbyScript.new()
 	lobby.main = self
 	add_child(lobby)
@@ -542,6 +590,9 @@ func _ready() -> void:
 	paisagem_sonora = PaisagemSonoraScript.new()
 	paisagem_sonora.main = self
 	add_child(paisagem_sonora)
+	rastros = RastrosScript.new()
+	rastros.main = self
+	add_child(rastros)
 	progressao = ProgressaoScript.new()
 	progressao.main = self
 	add_child(progressao)
@@ -567,6 +618,9 @@ func _ready() -> void:
 	resgates = ResgatesScript.new()
 	resgates.main = self
 	add_child(resgates)
+	ruina_andante = RuinaAndanteScript.new()
+	ruina_andante.main = self
+	add_child(ruina_andante)
 	defesa = DefesaScript.new()
 	defesa.main = self
 	add_child(defesa)
@@ -580,16 +634,27 @@ func _ready() -> void:
 	comunicacao.main = self
 	add_child(comunicacao)
 
+	_carregou(0.68, "Erguendo a muralha...")
 	_build_walls()
 	vila_arte = VilaArteScript.new()
 	vila_arte.name = "VilaArte"
 	vila_arte.main = self
 	add_child(vila_arte)
 	vila_arte.montar()
+	_carregou(0.71, "Plantando o bosque...")
 	_scatter_resources()
+	_carregou(0.745, "Espalhando pedras e flores...")
+	natureza = NaturezaVivaScript.new()
+	natureza.main = self
+	add_child(natureza)
+	natureza.montar()
 	_decorate()
+	_carregou(0.865)
 	_assentar(self)
 	coleta.fixar_transforms()
+	cantos = CantosScript.new()
+	cantos.montar(self)
+	_carregou(0.866, "Soltando os bichos...")
 	coleta_chao = ColetaChaoScript.new()
 	coleta_chao.name = "ColetaChao"
 	coleta_chao.main = self
@@ -599,14 +664,41 @@ func _ready() -> void:
 	vida_mapa.main = self
 	add_child(vida_mapa)
 	vida_mapa.montar()
+	clima = ClimaMapaScript.new()
+	clima.main = self
+	add_child(clima)
+	clima.montar()
+	incendios = IncendiosScript.new()
+	incendios.main = self
+	add_child(incendios)
+	brigada = BrigadaScript.new()
+	brigada.main = self
+	add_child(brigada)
+	peixes = PeixesScript.new()
+	peixes.main = self
+	add_child(peixes)
+	peixes.montar()
 	if Visual.ligado and DisplayServer.get_name() != "headless":
 		var grama = load("res://scripts/grama.gd").new()
 		grama.main = self
 		add_child(grama)
+	_carregou(0.87, "Acendendo as fogueiras...")
+	encontros = EncontrosScript.new()
+	encontros.main = self
+	add_child(encontros)
+	encontros.montar()
 	moradores = MoradoresScript.new()
 	moradores.main = self
 	add_child(moradores)
 	moradores.montar()
+	vila_viva = VilaVivaScript.new()
+	vila_viva.main = self
+	add_child(vila_viva)
+	vila_viva.montar()
+	bichos_vila = BichosVilaScript.new()
+	bichos_vila.main = self
+	add_child(bichos_vila)
+	bichos_vila.montar()
 	_populate_camps()
 	if Rede.cliente():
 		# no convidado, quem simula os Enfumados é o anfitrião
@@ -616,6 +708,7 @@ func _ready() -> void:
 			e.queue_free()
 		guards.clear()
 
+	_carregou(0.925, "Vestindo o viajante...")
 	player = PlayerScript.new()
 	player.main = self
 	player.personagem = VisualJogadorScript.codigo_da_conta()
@@ -632,8 +725,10 @@ func _ready() -> void:
 	camera.global_position = player.global_position + CAMERA_OFFSET
 	camera.look_at(player.global_position)
 
+	_carregou(0.93)
 	hud = HudScript.new()
 	add_child(hud)
+	hud.ganhos.main = self
 	hud.minimapa.main = self
 	_apply_cosmetic()
 	menu = MenuScript.new()
@@ -641,6 +736,7 @@ func _ready() -> void:
 	inventario = InventarioScript.new()
 	inventario.main = self
 	add_child(inventario)
+	_carregou(0.94)
 	tela_principal = TelaPrincipalScript.new()
 	tela_principal.main = self
 	add_child(tela_principal)
@@ -657,6 +753,7 @@ func _ready() -> void:
 	teste_dev.main = self
 	add_child(teste_dev)
 	Qualidade.aplicar(self)
+	_carregou(0.95)
 	Game.diagnostico.estado_do_jogo = _estado_para_relatorio
 	Game.diagnostico.avisar = _aviso_do_relatorio
 	if Rede.cliente():
@@ -672,6 +769,20 @@ func _ready() -> void:
 		_open_altar(player, true)
 	else:
 		_open_title()
+	_carregou(0.96)
+	var movimento := MovimentoScript.new()
+	movimento.name = "MovimentoMenus"
+	add_child(movimento)
+	movimento.ligar()
+	montando = false
+	if carregando != null:
+		carregando.concluir()
+
+
+## Avança a tela de carregamento, quando há uma. As frações vieram de medir a montagem.
+func _carregou(fracao: float, texto: String = "") -> void:
+	if carregando != null:
+		carregando.passo(fracao, texto)
 
 
 # ---------------------------------------------------------------- mundo
@@ -1023,6 +1134,8 @@ func _peso_trilha(p: Vector3) -> float:
 		var meia: float = LARGURA_TRILHA * (0.27 if t.get("ramal", false) else 0.5) * lado_k
 		var w := 1.0 - smoothstep(meia - 0.6, meia + 1.4, s)
 		w *= lerpf(0.4, 1.0, RelevoScript.trilha_viva(t, pr.z))
+		# as pontas vão sumindo no terreno: a terra estreita e se quebra em manchas
+		w *= lerpf(0.3, 1.0, RelevoScript.trilha_ponta(t, pr.z))
 		if t["vila"]:
 			w *= smoothstep(VilaArteScript.ESTRADA_FIM - 2.0, VilaArteScript.ESTRADA_FIM + 1.0, q.length())
 		melhor = maxf(melhor, w)
@@ -1225,6 +1338,9 @@ func dist_trilha(pos: Vector3) -> float:
 
 ## Lago com margem; não dá para entrar (colisão de cenário), mas dá para pescar da beira.
 ## O relevo já cavou a bacia; a água fica no nível dela e se mexe (agua.gdshader).
+const LAGO_BEIRA := 1.8
+
+
 func _lago(centro: Vector3, raio: float, com_folhas := false, kit_lagoa := false) -> void:
 	var nivel: float = relevo.nivel_lago(lagos.size())
 	var no := StaticBody3D.new()
@@ -1237,9 +1353,11 @@ func _lago(centro: Vector3, raio: float, com_folhas := false, kit_lagoa := false
 	agua.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	no.add_child(agua)
 	var forma := CylinderShape3D.new()
-	forma.radius = raio - 0.4
+	# dá para molhar os pés: a água chega ao joelho e o meio, fundo, continua fechado
+	forma.radius = raio - LAGO_BEIRA
 	forma.height = 4.0
 	Util.collider(no, forma, Vector3(0, 1.2, 0))
+	corpos_lagos.append(no)
 	if kit_lagoa:
 		_lagoa_sino(centro, raio, nivel)
 		lagos.append([centro, raio])
@@ -1368,7 +1486,16 @@ func em_lago(pos: Vector3, folga: float = 0.0) -> bool:
 
 
 ## Poço de Névoa no meio do ninho: é dele que o colosso sobe.
-func _poco_de_nevoa(centro: Vector3, ida: Vector3) -> void:
+## Rochas do anel de cada bioma: [peça, tamanho (fração do rochedo comum), quanto alargar, claridade].
+const ROCHAS_POCO := {
+	"canion": [["tripo/pai_agulha_canion", 1.0, 1.0, 1.0], ["tripo/rec_rocha_canion", 0.6, 1.0, 1.0], ["tripo/pai_agulha_canion", 0.8, 1.2, 1.0]],
+	"cinzas": [["tripo/nat_rocha_vulcanica", 0.9, 0.75, 1.45], ["tripo/pai_pico_vulcanico", 0.8, 0.75, 1.0], ["tripo/rec_obsidiana", 0.9, 0.7, 1.7]],
+	"gelo": [["tripo/pai_penhasco_gelo", 0.85, 0.75, 1.0], ["tripo/nat_pedra_neve", 0.55, 0.9, 1.0], ["tripo/rec_bloco_gelo", 0.65, 0.8, 1.0]],
+	"charco": [["tripo/rec_rocha_musgo", 1.25, 0.45, 1.3], ["tripo/nat_toco", 0.65, 0.7, 1.0], ["tripo/lg_rocha", 1.25, 0.45, 1.2]],
+}
+
+
+func _poco_de_nevoa(centro: Vector3, ida: Vector3, bioma: String) -> void:
 	var y := altura(centro)
 	# boca escura com a névoa saindo em degradê (antes: disco preto com um disco branco liso em cima)
 	# (15/12: a boca era um disco liso de borda dura, que de cima lia como um prato roxo brilhante;
@@ -1384,7 +1511,9 @@ func _poco_de_nevoa(centro: Vector3, ida: Vector3) -> void:
 		veu.position = centro + Vector3(0, y + 0.15 + i * 0.35, 0)
 		veu.rotation.y = i * 0.9
 		_no_relevo.add_child(veu)
-	var rochas: Array = []
+	# cada bioma cerca o poço com a rocha dele (antes eram as mesmas colunas listradas nos quatro)
+	var pecas: Array = ROCHAS_POCO.get(bioma, [[ROCHA, 1.0, 1.0]])
+	var rochas := {}
 	for i in 14:
 		var a := TAU * i / 14.0
 		var d := Vector3(cos(a), 0, sin(a))
@@ -1392,8 +1521,14 @@ func _poco_de_nevoa(centro: Vector3, ida: Vector3) -> void:
 			continue  # abertura para o lado da trilha
 		var pos := centro + d * 7.0
 		pos.y = altura(pos)
-		rochas.append(_giro_rocha(pos, rng.randf_range(2.0, 2.8)))
-	Modelos.multi(_no_relevo, ROCHA, rochas, Color.WHITE, int(TRIPO_TRIS[ROCHA]))
+		var peca: Array = pecas[(i * 5 + i / 4) % pecas.size()]
+		var t := _giro_rocha(pos, rng.randf_range(2.0, 2.8))
+		t.basis = t.basis.scaled_local(Vector3(peca[2], 1.0, peca[2]) * float(peca[1]))
+		if not rochas.has(peca[0]):
+			rochas[peca[0]] = [[], Color(peca[3], peca[3], peca[3]) if peca.size() > 3 else Color.WHITE]
+		rochas[peca[0]][0].append(t)
+	for m in rochas:
+		Modelos.multi(_no_relevo, m, rochas[m][0], rochas[m][1], int(TRIPO_TRIS.get(m, 900)))
 
 
 var _veu_poco: StandardMaterial3D
@@ -1467,11 +1602,15 @@ func _build_world() -> void:
 				var a := rng.randf() * TAU
 				specs_lagos.append([center + Vector3(cos(a), 0, sin(a)) * rng.randf_range(20.0, 30.0), rng.randf_range(3.5, 5.0), true])
 	relevo = RelevoScript.new(self, semente)
+	_carregou(0.01, "Erguendo as chapadas...")
 	relevo.montar(trilhas, specs_lagos)
 	# texturas de altura e de bioma para o acabamento fosco (oclusão no pé, cobertura, rugosidade)
 	ArteFosca.assar_mapa(self)
+	_carregou(0.3)
 	_montar_chao()
+	_carregou(0.39, "Enchendo o mar de névoa...")
 	_montar_mar()
+	_carregou(0.4)
 	_no_relevo = Node3D.new()
 	_no_relevo.name = "Relevo"
 	_no_relevo.set_meta("relevo", true)
@@ -1480,23 +1619,29 @@ func _build_world() -> void:
 	Util.mesh(self, Util.cyl(9.0, 9.0, 0.02, 32), Color(0.55, 0.45, 0.32), Vector3(0, 0.03, 0))
 	for i in trilhas.size():
 		_trilha(trilhas[i][0], trilhas[i][1], relevo._trilhas[i])
+	_carregou(0.405, "Abrindo as estradas...")
 	lagos.clear()
+	corpos_lagos.clear()
 	for l in specs_lagos:
 		_lago(l[0], l[1], l[2], l.size() > 3 and l[3])
 	# a estrada em 3D por cima da terra batida pintada (depois dos lagos, que cortam a estrada)
+	_carregou(0.42)
 	estradas = EstradaScript.new()
 	estradas.montar(self, _no_relevo)
+	_carregou(0.43)
 	_enfeitar_relevo()
+	_carregou(0.44)
 	paredoes = LajesScript.new()
 	paredoes.main = self
 	paredoes.montar(_no_relevo, semente)
+	_carregou(0.48)
 	for r in regioes:
 		var center: Vector3 = r["centro"]
 		var dir: Vector3 = r["dir"]
 		var lado := Vector3(-dir.z, 0, dir.x)
 		if r.has("ninho"):
 			var origem: Dictionary = regioes[r["de"]]
-			_poco_de_nevoa(center, (origem["centro"] - center).normalized())
+			_poco_de_nevoa(center, (origem["centro"] - center).normalized(), r["bioma"])
 		else:
 			var sign_node := Node3D.new()
 			add_child(sign_node)
@@ -1661,7 +1806,7 @@ func _scatter_resources() -> void:
 		placed.append(c.global_position)
 	for r in regioes:
 		placed.append(r["centro"])
-	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados() + marcos.pontos_ocupados():
 		placed.append(pr)
 	# dentro da muralha é a vila (casas e praça): árvores e pedras só do lado de fora
 	_scatter_on(Vector3.ZERO, MURO_RAIO + 2.5, PLATEAU_RADIUS - 3.0, {"madeira": 24, "pedra": 12}, placed)
@@ -1759,7 +1904,7 @@ func _decorate() -> void:
 		_marcar(n.global_position)
 	for n in [forge, altar, ilda, voz, tobias, pipa, quadro] + chests:
 		_marcar(n.global_position)
-	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados() + marcos.pontos_ocupados():
 		_marcar(pr)
 	# casas, bancas e torres da vila (vila_arte.gd)
 	for pv in vila_arte.pontos_ocupados():
@@ -1802,7 +1947,10 @@ func _decorate() -> void:
 	rochas.set_meta("escalavel", true)
 	add_child(rochas)
 	var area_total := PI * MAPA_RAIO * MAPA_RAIO
-	for k in int(area_total * 0.045):
+	var enfeites := int(area_total * 0.045)
+	for k in enfeites:
+		if k % 1000 == 0:
+			_carregou(lerpf(0.745, 0.8, float(k) / enfeites))
 		var a := rng.randf() * TAU
 		var d := sqrt(rng.randf()) * (MAPA_RAIO - 3.0)
 		if d < PLATEAU_RADIUS + 8.0:
@@ -1820,11 +1968,14 @@ func _decorate() -> void:
 		if inclin > 0.4:
 			if rng.randf() < 0.3 and not em_lago(pos, 2.0) and dist_trilha(pos) > LARGURA_TRILHA + 1.5 and _livre(pos, 3.0):
 				# rochedo de penhasco do Tripo (o do bioma, quando ele tem)
+				var antes_r: int = coleta.itens.size()
 				var rr := _rocha(por_modelo, tinta, pos - Vector3(0, 1.0, 0), rng.randf_range(2.0, 3.4), ROCHA_BIOMA.get(pl["bioma"], ROCHA), true)
 				var cr := CylinderShape3D.new()
 				cr.radius = maxf(rr * 0.85, 0.6)
 				cr.height = maxf(3.0, rr * 2.2)
-				Util.collider(rochas, cr, pos + Vector3(0, cr.height * 0.5 - 1.0, 0))
+				var cs_r := Util.collider(rochas, cr, pos + Vector3(0, cr.height * 0.5 - 1.0, 0))
+				if coleta.itens.size() > antes_r:
+					coleta.ligar_colisao(antes_r, cs_r)
 				_marcar(pos)
 			continue
 		# bosques fechados e clareiras, rochas em grupos: a chance de algo grande segue as manchas
@@ -1917,6 +2068,11 @@ func _decorate() -> void:
 	for chave in por_modelo:
 		var refs := Modelos.multi(self, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
 		coleta.ligar_copias(_ids_cen.get(chave, []), refs)
+		if String(chave[0]).contains("flores"):
+			for t in por_modelo[chave]:
+				flores.append((t as Transform3D).origin)
+		elif String(chave[0]).contains("arbusto"):
+			natureza.guardar_arbustos(por_modelo[chave])
 	_ids_cen.clear()
 	# brasas acesas pelo Campo de Cinzas
 	for r in regioes:
@@ -1924,7 +2080,9 @@ func _decorate() -> void:
 			for k in 10:
 				var a := rng.randf() * TAU
 				var pos: Vector3 = r["centro"] + Vector3(cos(a), 0, sin(a)) * rng.randf_range(10.0, 40.0)
-				Util.mesh(self, Util.cyl(0.7, 0.9, 0.06, 10), Color(1.0, 0.32, 0.06), pos + Vector3(0, 0.03, 0), 0.7)
+				# pedra de lava com a brasa saindo em volta (era um disco liso aceso, que de cima virava
+				# uma bolacha rosa clara)
+				Tripo.peca(self, "nat_pedra_lava", 0.55, pos, a, 300)
 				Fx.embers(self, pos + Vector3(0, 0.2, 0), 0.6, 5)
 
 
@@ -1938,9 +2096,14 @@ const ROCHA := "tripo/pai_rocha_penhasco"
 ##   Cinzas e a beira do mapa nesses biomas (mesmas posições e tamanhos da rocha comum, via _rocha()).
 ## - pai_pico_nevado e pai_vulcao: em cima das chapadas distantes (cenário além da Névoa) que ficam do lado da
 ##   Geleira e das Cinzas. O relevo do mapa pode reaproveitar essas peças com Tripo.objeto().
-const ROCHA_BIOMA := {"gelo": "tripo/pai_penhasco_gelo", "canion": "tripo/pai_agulha_canion", "cinzas": "tripo/pai_pico_vulcanico"}
+## - rec_rocha_musgo e pai_rocha_salinas: o mesmo papel no Charco, no Bosque e nas Salinas.
+const ROCHA_BIOMA := {"gelo": "tripo/pai_penhasco_gelo", "canion": "tripo/pai_agulha_canion", "cinzas": "tripo/pai_pico_vulcanico",
+	"charco": "tripo/rec_rocha_musgo", "bosque": "tripo/rec_rocha_musgo", "salinas": "tripo/pai_rocha_salinas"}
+## Peças mais largas que a agulha comum: tamanho no lugar dela, para não virarem um morro.
+const ROCHA_TAM := {"tripo/rec_rocha_musgo": 0.6}
 ## Raio do pé de cada peça, em fração da escala (para a colisão).
-const ROCHA_RAIO := {"tripo/pai_penhasco_gelo": 0.38, "tripo/pai_agulha_canion": 0.18, "tripo/pai_pico_vulcanico": 0.42}
+const ROCHA_RAIO := {"tripo/pai_penhasco_gelo": 0.38, "tripo/pai_agulha_canion": 0.18, "tripo/pai_pico_vulcanico": 0.42,
+	"tripo/rec_rocha_musgo": 0.42, "tripo/pai_rocha_salinas": 0.3}
 ## Natureza do Tripo espalhada pelo mapa: escala mínima e máxima (o modelo tem ~1 m no arquivo) e o
 ## raio da colisão em fração da escala (só para os grandes).
 const TRIPO_ESC := {
@@ -2013,7 +2176,7 @@ func _giro_rocha(pos: Vector3, esc: float) -> Transform3D:
 
 ## Junta uma rocha de penhasco e devolve o raio do pé, para a colisão.
 func _rocha(por_modelo: Dictionary, tinta: Color, pos: Vector3, esc: float, modelo: String = ROCHA, colhivel := false) -> float:
-	var t := _giro_rocha(pos, esc)
+	var t := _giro_rocha(pos, esc * float(ROCHA_TAM.get(modelo, 1.0)))
 	if modelo != ROCHA:
 		tinta = Color.WHITE  # as peças de paisagem já vêm na cor do bioma
 	var chave := [modelo, tinta, Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
@@ -2067,6 +2230,8 @@ func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, col
 		forma = Vector3(esc * largo, esc * rng.randf_range(0.75, 1.25), esc * largo * rng.randf_range(0.85, 1.15))
 		giro = Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.0, 0.12)) * giro
 	por_modelo[chave].append(Transform3D(giro.scaled(forma), pos))
+	if String(chave[0]).contains("cacto"):
+		_marcar(pos)  # alto demais para ficar em cima de um acampamento (encontros.gd)
 	var raio := float(TRIPO_ESC[chave[0]][2]) * esc if TRIPO_ESC.has(chave[0]) and TRIPO_ESC[chave[0]].size() > 2 else 0.5
 	_ids_cen[chave].append(coleta.registrar(chave[0], pos, maxf(raio, 0.5) + 0.2) if colhivel else -1)
 
@@ -2125,13 +2290,15 @@ func _populate_camps() -> void:
 			guards.append({"area": i, "tipo": wanted[j], "no": e})
 	if exploracao != null:
 		exploracao.povoar_acampamentos(rng)
+	if encontros != null:
+		encontros.povoar_lobos()
 
 
 ## Clima deste ponto: "frio", "calor" ou "" (dentro da Fenda não há clima).
 func clima_em(pos: Vector3) -> String:
 	if masmorra != null and masmorra.dentro(pos):
 		return ""
-	var pl = plateau_at(pos)
+	var pl = regiao_em(pos)
 	return String(pl.get("clima", "")) if pl != null else ""
 
 
@@ -2139,7 +2306,7 @@ func clima_em(pos: Vector3) -> String:
 func dano_clima(pos: Vector3) -> float:
 	if clima_em(pos) == "":
 		return 0.0
-	var pl = plateau_at(pos)
+	var pl = regiao_em(pos)
 	var fundo := clampf(1.0 - Util.flat_dist(pos, pl["centro"]) / float(pl["raio"]), 0.0, 1.0)
 	return lerpf(CLIMA_DANO, CLIMA_DANO_FUNDO, fundo)
 
@@ -2191,6 +2358,19 @@ func plateau_at(pos: Vector3) -> Variant:
 	var dv := Util.flat_dist(pos, Vector3.ZERO)
 	if dv > MAPA_RAIO or plateaus.is_empty() or em_lago(pos):
 		return null
+	return _regiao(pos)
+
+
+## Como plateau_at, mas quem está com os pés na beira de um lago continua na região dele.
+func regiao_em(pos: Vector3) -> Variant:
+	for l in lagos:
+		if Util.flat_dist(pos, l[0]) < float(l[1]):
+			return _regiao(pos)
+	return plateau_at(pos)
+
+
+func _regiao(pos: Vector3) -> Variant:
+	var dv := Util.flat_dist(pos, Vector3.ZERO)
 	if dv <= PLATEAU_RADIUS:
 		return plateaus[0]
 	var melhor = null
@@ -2366,6 +2546,7 @@ func _start_day() -> void:
 	drops.amanhecer()
 	masmorra.sortear()
 	resgates.sortear()
+	ruina_andante.sortear()
 	_sortear_evento("dia")
 	tempo.sortear(day, rng)
 	missoes.sortear(day, rng)
@@ -2600,6 +2781,7 @@ func _on_enemy_died(e) -> void:
 			hud.show_message(texto_fim, 0.0)
 			_oferecer_sem_fim.call_deferred())
 		return
+	vila_viva.colosso_caiu()
 	var material := _material_do_chefe(String(e.kind))
 	if sem_fim:
 		sem_fim_chefes += 1
@@ -2967,6 +3149,10 @@ func _nearest_station(who) -> Node3D:
 	stations.append_array(exploracao.estacoes())
 	stations.append_array(lobby.estacoes())
 	stations.append_array(resgates.estacoes())
+	if incendios != null:
+		stations.append_array(incendios.estacoes())
+	stations.append_array(encontros.estacoes())
+	stations.append_array(ruina_andante.estacoes())
 	stations.append(pesca.fogueira)
 	stations.append(missoes.quadro)
 	if who == player:
@@ -3018,6 +3204,9 @@ func interact(who) -> void:
 	if st != null and st.get("caido") is bool and st.caido:
 		hud.toast("%s está caído. Levanta em %d s." % [st.npc_name().split(",")[0], int(ceil(float(st.levantar_left)))])
 		return
+	if st != null and incendios.eh_estacao(st):
+		incendios.interagir(who, st)
+		return
 	if st == bau_vila:
 		abrir_bau_vila(who)
 		return
@@ -3045,6 +3234,8 @@ func interact(who) -> void:
 		travessia.interagir(who, st)
 	elif st != null and exploracao.eh_estacao(st):
 		exploracao.interagir(who, st)
+	elif st != null and encontros.eh_estacao(st):
+		encontros.interagir(who, st)
 	elif st != null and lobby.eh_estacao(st):
 		lobby.abrir(who, st)
 	elif st == pesca.fogueira:
@@ -3072,6 +3263,8 @@ func interact(who) -> void:
 			_open_bell()
 	elif resgates.eh_estacao(st):
 		resgates.interagir(who, st)
+	elif st != null and st == ruina_andante:
+		ruina_andante.interagir(who)
 	elif st != null and st.is_in_group("npcs"):
 		_talk(st)
 	elif st != null and st.is_in_group("chests"):
@@ -3735,8 +3928,8 @@ const EXPOSICAO_NOITE := 0.92
 ## Entardecer como na arte da vila: sol dourado e céu laranja, mas sombras frias (lilás) para a pedra
 ## continuar cinza e as brasas se destacarem.
 const HORA_CEU := [Color(0.86, 0.74, 0.72), Color(0.64, 0.7, 0.76), Color(0.64, 0.7, 0.76), Color(0.9, 0.6, 0.44)]
-const HORA_SOL := [Color(1.0, 0.72, 0.66), Color(1.0, 0.93, 0.82), Color(1.0, 0.93, 0.82), Color(1.0, 0.68, 0.42)]
-const HORA_AMBIENTE := [Color(0.85, 0.72, 0.78), Color(0.72, 0.74, 0.82), Color(0.72, 0.74, 0.82), Color(0.6, 0.6, 0.78)]
+const HORA_SOL := [Color(1.0, 0.82, 0.7), Color(1.0, 0.93, 0.82), Color(1.0, 0.93, 0.82), Color(1.0, 0.68, 0.42)]
+const HORA_AMBIENTE := [Color(0.8, 0.76, 0.8), Color(0.72, 0.74, 0.82), Color(0.72, 0.74, 0.82), Color(0.6, 0.6, 0.78)]
 const HORA_MAR := [Color(0.95, 0.88, 0.88, 0.9), Color(0.88, 0.9, 0.93, 0.9), Color(0.88, 0.9, 0.93, 0.9), Color(0.98, 0.8, 0.7, 0.9)]
 func luz_da_hora() -> Dictionary:
 	var t := 0.4
@@ -3792,6 +3985,37 @@ func _texto_arma_hud() -> String:
 	return "%s · %s %s   %s · %s %s" % [Game.tecla("arma_especial"), w["especial"]["nome"], esp, Game.tecla("arma_suprema"), w["suprema"]["nome"], sup]
 
 
+## O que o jogador tem agora, para o cartão de item ganho (scripts/ganhos.gd). Serve ao anfitrião e ao convidado.
+## Chamado por ele mesmo a cada quadro, porque no solo a loja pausa o jogo e a compra tem de aparecer na hora.
+var _ganhos_ms := 0
+func observar_ganhos() -> void:
+	if montando or not hud.visible or player == null or tela_principal.ativo:
+		return
+	var agora := Time.get_ticks_msec()
+	if agora - _ganhos_ms < 200:
+		return
+	var delta := minf((agora - _ganhos_ms) / 1000.0, 1.0)
+	_ganhos_ms = agora
+	var tem := {}
+	if player.weapon_id != "maos" and Game.WEAPONS.has(player.weapon_id):
+		var w: Dictionary = Game.WEAPONS[player.weapon_id]
+		var rar := String(w.get("raridade", "comum"))
+		tem["arma:" + player.weapon_id] = {"tipo": "Arma nova" if rar == "comum" else "Arma %s" % Game.NOME_RARIDADE[rar].to_lower(), "nome": w["nome"], "icone": icone_arma(player.weapon_id), "raridade": rar}
+	if player.armor_id != "nenhuma" and Game.ARMORS.has(player.armor_id):
+		var a: Dictionary = Game.ARMORS[player.armor_id]
+		var rar_a := String(a.get("raridade", "comum"))
+		tem["armadura:" + player.armor_id] = {"tipo": "Armadura nova" if rar_a == "comum" else "Armadura %s" % Game.NOME_RARIDADE[rar_a].to_lower(), "nome": a["nome"], "icone": "armadura", "raridade": rar_a}
+	if Game.TRAJES.has(player.traje):
+		tem["traje:" + player.traje] = {"tipo": "Traje novo", "nome": Game.TRAJES[player.traje]["nome"], "icone": "fio" if "brasa" in player.traje else "escama", "raridade": "raro"}
+	var mochila: Dictionary = Game.mochila(null)
+	for r in hud.RECURSOS:
+		if r[0] in hud.Ganhos.MATERIAIS and int(mochila.get(r[0], 0)) > 0:
+			tem["material:" + r[0]] = {"tipo": "Material novo", "nome": r[1], "icone": r[0] if Tema.icone(r[0]) != null else r[3]}
+	for id in mascotes.donos():
+		tem["mascote:" + String(id)] = {"tipo": "Mascote novo", "nome": mascotes.MASCOTES[id]["nome"], "icone": "coracao", "raridade": "lendario"}
+	hud.ganhos.observar(tem, delta)
+
+
 func _update_hud() -> void:
 	_refresh_bases()
 	var st: Node3D = null
@@ -3810,6 +4034,8 @@ func _update_hud() -> void:
 		hud.set_prompt(tp_casa)
 	elif st != null and st.get("caido") is bool and st.caido:
 		hud.set_prompt("%s está caído  ·  levanta em %d s" % [st.npc_name().split(",")[0], int(ceil(float(st.levantar_left)))])
+	elif st != null and incendios.eh_estacao(st):
+		hud.set_prompt(incendios.texto_prompt(st))
 	elif st == bau_vila:
 		hud.set_prompt("E: abrir o Baú da Vila (guardar e pegar)")
 	elif st == forge:
@@ -3844,6 +4070,8 @@ func _update_hud() -> void:
 		hud.set_prompt("E: falar com %s" % st.nome if not st.dead else "%s caído  ·  levanta em %d s" % [st.nome, int(ceil(st.levantar_left))])
 	elif resgates.eh_estacao(st):
 		hud.set_prompt(resgates.texto_prompt(st))
+	elif st != null and st == ruina_andante:
+		hud.set_prompt(ruina_andante.texto_prompt())
 	elif st != null and st.is_in_group("npcs"):
 		hud.set_prompt("E: falar com %s" % st.npc_name())
 	elif st != null and st.is_in_group("chests"):
@@ -3864,6 +4092,8 @@ func _update_hud() -> void:
 		hud.set_prompt(travessia.texto_prompt(st))
 	elif st != null and exploracao.eh_estacao(st):
 		hud.set_prompt(exploracao.texto_prompt(st))
+	elif st != null and encontros.eh_estacao(st):
+		hud.set_prompt(encontros.texto_prompt(st))
 	elif st != null and lobby.eh_estacao(st):
 		hud.set_prompt(lobby.texto_prompt(st))
 	elif st != null and masmorra.eh_estacao(st):
@@ -3878,7 +4108,7 @@ func _update_hud() -> void:
 		if melhora != "":
 			var atual: String = hud.prompt_label.text
 			hud.set_prompt(atual + ("\n" if atual != "" else "") + melhora)
-	var pl = plateau_at(player.global_position)
+	var pl = regiao_em(player.global_position)
 	hud.set_area(pl["nome"] if pl != null else "Beira da Névoa")
 	var phase := "Noite" if is_night else "Dia"
 	var tempo_txt := "colosso vivo" if (is_night and is_instance_valid(colossus)) else "%d:%02d" % [int(ceil(phase_left)) / 60, int(ceil(phase_left)) % 60]
@@ -4095,7 +4325,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		bestiario.abrir()
 		return
-	if event.is_action_pressed("pause") and not menu.is_open and not menu.just_closed() and state == "playing":
+	if event.is_action_pressed("pause") and not menu.is_open and not menu.just_closed() and state == "playing" and not tela_principal.ativo:
 		get_viewport().set_input_as_handled()
 		_open_pause()
 
@@ -4405,6 +4635,7 @@ func _apply_save(data: Dictionary) -> void:
 	for r in data.get("recompensas", []):
 		Game.unlocks[r] = true
 	Game.stock_changed.emit()
+	hud.ganhos.zerar(Game.stock)
 	bell.level = int(data.get("sino_nivel", 1))
 	bell.mostrar_nivel()
 	bell.max_health = float(Game.BELL_LEVELS[bell.level - 1]["vida"])
@@ -4433,6 +4664,7 @@ func _apply_save(data: Dictionary) -> void:
 	set_produtoras(int(data.get("produtoras", 1)))
 	definir_evento(String(data.get("evento", "")))
 	tempo.definir(String(data.get("tempo", "")))
+	clima.pular()
 	missoes.sortear(day, rng)
 	avancar_nevoa(raio_nevoa_no_dia(day))
 	dificuldade = String(data.get("dificuldade", dificuldade))
@@ -4550,7 +4782,7 @@ func _aplicar_meio(data: Dictionary) -> void:
 ## Salvamento automático no meio da temporada (de tempos em tempos e ao fechar o jogo).
 var _auto_salvar := 90.0
 func _salvar_meio_se_der() -> bool:
-	if Rede.cliente() or desafio.ativo or preparo or state != "playing" or (tela_principal != null and tela_principal.ativo):
+	if montando or Rede.cliente() or desafio.ativo or preparo or state != "playing" or (tela_principal != null and tela_principal.ativo):
 		return false
 	Save.save_season(self, true)
 	return true
@@ -5334,7 +5566,7 @@ func _open_mascotes(voltar: Callable = _open_title) -> void:
 	for id in mascotes.MASCOTES:
 		var m: Dictionary = mascotes.MASCOTES[id]
 		if not mascotes.tem(id):
-			ops.append(_opt("???  ·  cai do %s, muito raramente" % mascotes._nome_colosso(id), false, Callable()))
+			ops.append(_opt(("???  ·  presente da %s, muito raramente" if id == "ruina" else "???  ·  cai do %s, muito raramente") % mascotes._nome_colosso(id), false, Callable()))
 		elif id == atual:
 			ops.append(_opt("%s  (acompanhando)\n      %s" % [m["nome"], m["desc"]], false, Callable(), m["brilho"]))
 		else:
@@ -5346,7 +5578,7 @@ func _open_mascotes(voltar: Callable = _open_title) -> void:
 			mascotes.escolher("")
 			_open_mascotes(voltar)))
 	ops.append(_opt("Voltar", true, voltar))
-	menu.open("Mascotes", "Quando um colosso cai, cada jogador tem uma chance muito pequena de ganhar a versão mascote dele. Os mascotes ficam na sua conta e acompanham você em todas as temporadas.\nVocê tem %d de %d." % [mascotes.donos().size(), mascotes.MASCOTES.size()], ops, true)
+	menu.open("Mascotes", "Quando um colosso cai, cada jogador tem uma chance muito pequena de ganhar a versão mascote dele. Quem toca o sino da Ruína Andante, a andarilha rara, também tem. Os mascotes ficam na sua conta e acompanham você em todas as temporadas.\nVocê tem %d de %d." % [mascotes.donos().size(), mascotes.MASCOTES.size()], ops, true)
 
 
 func _pedir_nome() -> void:
@@ -5401,6 +5633,7 @@ func _entrar_como_convidado() -> void:
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.set_physics_process(false)
 	bell.set_physics_process(false)
+	hud.ganhos.zerar({})
 	pronto_na_rede = true
 	Rede.pronto.rpc_id(1)
 	casas.enviar_minha()
@@ -5672,6 +5905,7 @@ func foto_rapida() -> Dictionary:
 		"sino": [bell.health, bell.max_health, bell.level], "frag": Game.fragments, "est": Game.stock, "moch": Game.mochilas,
 		"jog": jog, "ini": ini, "col": col, "coltx": coltx, "colinfo": colinfo, "ninho": ninho_atual,
 		"tob": [tobias.visible, tobias.global_position, tobias.rotation.y, caravana.vida, caravana.estado],
+		"ruina": ruina_andante.foto(),
 		"bichos": montarias.foto(),
 		"vend": defesa.foto(),
 		"drops": drops.foto(),
@@ -5707,7 +5941,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel, "tor_n": torres_nivel, "prd_n": produtoras_nivel,
 		"mur": mur, "vig": vig, "port": port, "est": est, "rec": rec, "cen": coleta.foto(), "chao": coleta_chao.foto(), "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "ruinas": ruinas.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.atual, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
+		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "ruinas": ruinas.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.atual, "clima": clima.foto(), "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
 
 
@@ -5738,6 +5972,7 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 		tobias.rotation.y = float(tob[2])
 		caravana.vida = float(tob[3])
 		caravana.estado = String(tob[4])
+	ruina_andante.aplicar_rede(f.get("ruina", []))
 	day = int(f["dia"])
 	phase_left = float(f["fase"])
 	var noite: bool = f["noite"]
@@ -5971,6 +6206,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 		tempo.definir(tp)
 		if tp != "":
 			hud.toast(tempo.texto())
+	clima.aplicar_rede(f.get("clima", {}))
 	var ev := String(f.get("evento", ""))
 	if ev != evento:
 		evento = ev

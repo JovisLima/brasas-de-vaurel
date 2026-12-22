@@ -66,6 +66,8 @@ func abrir() -> void:
 	o.append(_opt("Ir para a noite %d%s" % [alvo, ("  ·  colosso: " + _nome_chefe(main.chefe_da_noite(alvo))) if main.chefe_da_noite(alvo) != "" else ""], _ir_para_noite))
 	o.append(_opt("Chamar um colosso agora  →", _menu_colossos))
 	o.append(_opt("Derrotar o colosso vivo" if is_instance_valid(main.colossus) else "Derrotar o colosso vivo (nenhum agora)", _derrotar_colosso, is_instance_valid(main.colossus)))
+	o.append(_opt("Ir até a Ruína Andante (o andarilho raro)", _ruina_andante))
+	o.append(_opt("Ganhar um mascote  →", _menu_mascotes))
 	o.append(_opt("Limpar todos os monstros", _limpar_monstros))
 	o.append(_opt("Ganhar material (+200 de cada, +20 escama e fio)", _materiais))
 	o.append(_opt("Liberar forja, curtume e relíquias (tudo nível máximo)", _liberar_oficinas))
@@ -76,6 +78,7 @@ func abrir() -> void:
 	o.append(_opt("Velocidade do tempo: ×%s" % _num(VELOCIDADES[_vel]), _mudar_vel))
 	o.append(_opt("Teleportar  →", _menu_teleporte))
 	o.append(_opt("Evento da vez  →", _menu_eventos))
+	o.append(_opt("Tempo do dia (neve, enxofre, chuva)  →", _menu_tempo))
 	o.append(_opt("Revelar o mapa inteiro", _revelar_mapa))
 	o.append(_opt("+1 nível no ofício atual", _talentos))
 	o.append(_opt("+10 níveis de renome e +500 Lascas na conta", _conta))
@@ -169,6 +172,34 @@ func _chamar(kind: String) -> void:
 			_limpar_colosso_sem_recompensa()
 	main._spawn_boss(kind)
 	main.hud.show_message("%s emergiu da névoa em %s." % [main.colossus.boss_name(), main.NINHOS[main.ninho_atual]["nome"]], 4.0)
+
+
+## Chama a andarilha rara (se for noite, amanhece antes) e leva você para perto dela.
+func _ruina_andante() -> void:
+	var ra = main.ruina_andante
+	if main.is_night:
+		_limpar_noite()
+		main._start_day()
+	if not ra.ativa and not ra.surgir():
+		main.hud.toast("A névoa já engoliu as estradas: a Ruína Andante não tem por onde vir.")
+		return
+	_ir(ra.global_position - ra.global_basis.z * 5.0)
+
+
+func _menu_mascotes() -> void:
+	var o: Array = []
+	for id in main.mascotes.MASCOTES:
+		var m: Dictionary = main.mascotes.MASCOTES[id]
+		o.append(_opt(String(m["nome"]), _mascote.bind(id)))
+	o.append(_opt("Voltar", abrir))
+	main.menu.open("Ganhar um mascote", "Ele passa a acompanhar você e fica guardado na conta, como se tivesse vindo na sorte.", o)
+
+
+func _mascote(id: String) -> void:
+	if main.mascotes.tem(id):
+		main.mascotes.escolher(id)
+	else:
+		main.mascotes.ganhar(id)
 
 
 func _limpar_colosso_sem_recompensa() -> void:
@@ -304,6 +335,20 @@ func _menu_eventos() -> void:
 		o.append(_opt("%s (%s)  ·  %s" % [ev["nome"], ev["fase"], ev["desc"]], _evento.bind(id), ev["fase"] == fase))
 	o.append(_opt("Voltar", abrir))
 	main.menu.open("Evento da vez", "Só dá para pôr um evento da fase atual (%s)." % fase, o)
+
+
+func _menu_tempo() -> void:
+	var o: Array = [_opt("Tempo normal", _tempo_do_dia.bind(""))]
+	for id in main.TempoScript.TIPOS:
+		o.append(_opt(String(main.TempoScript.TIPOS[id]["nome"]), _tempo_do_dia.bind(id)))
+	o.append(_opt("Terminar a mudança do mapa agora", main.clima.pular))
+	o.append(_opt("Voltar", abrir))
+	main.menu.open("Tempo do dia", "O mapa muda aos poucos (uns 40 s). A última opção pula direto para o fim.", o)
+
+
+func _tempo_do_dia(id: String) -> void:
+	main.tempo.definir(id)
+	main.hud.toast(main.tempo.texto() if id != "" else "Tempo normal.")
 
 
 func _evento(id: String) -> void:
