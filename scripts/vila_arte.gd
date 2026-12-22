@@ -122,29 +122,37 @@ static func material_calcada(forma: int = 0, meia: float = 0.0) -> ShaderMateria
 	return m
 
 
+## O calçamento é só desenho: pisa-se no relevo (altura 0). Fica rente a ele, senão os pés aparecem
+## enterrados na pedra (tests/pes_calcamento.tscn mede). Meio-fio, ruas e praça, um por cima do outro.
+const TOPO_MEIO_FIO := 0.012
+const TOPO_RUA := 0.016
+const TOPO_PRACA := 0.02
+const TOPO_PONTE := 0.012
+
+
 func _calcamento() -> void:
 	# praça: meio-fio de pedra mais escura e o calçamento por cima (a base do sino, do Tripo, fica no meio)
-	var meio_fio := Util.mesh(self, Util.cyl(PRACA_RAIO + 0.45, PRACA_RAIO + 0.55, 0.08, 48), Color(0.42, 0.39, 0.35), Vector3(0, 0.04, 0))
+	var meio_fio := Util.mesh(self, Util.cyl(PRACA_RAIO + 0.45, PRACA_RAIO + 0.55, 0.08, 48), Color(0.42, 0.39, 0.35), Vector3(0, TOPO_MEIO_FIO - 0.04, 0))
 	meio_fio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var praca := MeshInstance3D.new()
 	praca.mesh = Util.cyl(PRACA_RAIO, PRACA_RAIO, 0.1, 48)
 	praca.material_override = material_calcada(2, PRACA_RAIO)
-	praca.position = Vector3(0, 0.05, 0)
+	praca.position = Vector3(0, TOPO_PRACA - 0.05, 0)
 	praca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(praca)
 	# ruas de pedra de cada portão até a praça
 	for ar in main.AREAS:
 		var a := deg_to_rad(float(ar["angulo"]))
 		var dir := Vector3(cos(a), 0, sin(a))
-		_faixa(dir * (PRACA_RAIO - 0.5), dir * (main.MURO_RAIO + 0.6), 3.4, 0.045)
+		_faixa(dir * (PRACA_RAIO - 0.5), dir * (main.MURO_RAIO + 0.6), 3.4)
 
 
 ## Faixa calçada reta entre dois pontos.
-func _faixa(de: Vector3, ate: Vector3, largura: float, altura: float) -> MeshInstance3D:
+func _faixa(de: Vector3, ate: Vector3, largura: float) -> MeshInstance3D:
 	var d := ate - de
 	d.y = 0.0
 	var mi := MeshInstance3D.new()
-	mi.mesh = Util.box(Vector3(d.length(), altura * 2.0, largura))
+	mi.mesh = Util.box(Vector3(d.length(), TOPO_RUA * 2.0, largura))
 	mi.material_override = material_calcada(1, largura / 2.0)
 	mi.position = (de + ate) / 2.0
 	mi.rotation.y = atan2(-d.z, d.x)
@@ -167,7 +175,7 @@ func _caminho(de: Vector3, ate: Vector3, largura: float) -> MeshInstance3D:
 	var meia := largura * 0.5 + 0.4
 	var nx := 8
 	var ny := maxi(2, int(comp / 1.0))
-	var y0 := 0.06  # a vila (e a passarela) ficam na altura 0
+	var y0 := TOPO_PONTE  # a vila (e a passarela) ficam na altura 0
 	for j in ny:
 		for i in nx:
 			var quad := []

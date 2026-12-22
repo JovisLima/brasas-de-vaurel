@@ -1,6 +1,7 @@
 # CHANGELOG da memória técnica / VFX
 Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevante. Mais novo em cima.
 
+- 2026-12-22 · Pés não enterram mais no calçamento: praça, ruas, pontes e estradas são só desenho e agora ficam a 1–4 cm do relevo em que se pisa (eram 6–12), com `relevo.altura_malha` e `estrada._cobrir_dobras` para o chão não furar a pista; terreiro velho debaixo da praça removido. Rolamento de 8,65 m para 4,3 m (`ROLL_SPEED`, `ROLL_TIME`). Medir: `tests/pes_calcamento.tscn` · `vila_arte.gd`, `estrada.gd`, `relevo.gd`, `player.gd`, `rastros.gd`, `main.gd`
 - 2026-12-21 · Correções de balanceamento do ensaio (custos e inimigos por jogador, meia brasa dos comuns, força depois da noite 10, sobras somem ao sol, Caravana, Fenda, âncoras do Tecelão, vários Enfumados por quadro lento) e comparação antes/depois · `main.gd`, `enemy.gd`, `bell.gd`, `boss.gd`, `caravana.gd`, `masmorra.gd`, `docs/ensaio_balanceamento*.md`
 - 2026-12-21 · Ensaio de balanceamento com bots (temporada inteira sem tela, relatório JSON) e resumo em Markdown; achados em `docs/ensaio_balanceamento.md`. Nenhum arquivo do jogo alterado · `tests/ensaio_bots.*`, `tools/relatorio_ensaio.py`, `docs/ensaio_balanceamento.md`
 - 2026-12-22 · Coop: a conexão espera até 4 min nos dois lados enquanto o convidado monta o mapa (`ESPERA_MAPA`, `fim_da_espera`); quem passava de 120 s caía ao entrar · `scripts/rede.gd`, `scripts/main.gd`
