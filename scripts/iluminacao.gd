@@ -18,10 +18,10 @@ const Qualidade = preload("res://scripts/qualidade.gd")
 const PERSONAGEM := 1 << 9
 
 ## Tamanho aparente do sol e da lua no céu, em graus, por qualidade (0 = sem penumbra, só o desfoque).
-## O sol real tem 0,5°; aqui é maior para a penumbra aparecer na escala da câmera do jogo.
-const PENUMBRA_SOL := {"alta": 2.2, "media": 1.4, "baixa": 0.0}
-## A lua com penumbra menor que antes (3,0/2,0): com ela larga, a sombra do personagem à noite se desfazia.
-const PENUMBRA_LUA := {"alta": 1.6, "media": 1.1, "baixa": 0.0}
+## Perto do sol real (0,5°). Com 2,2° o chão fazia sombra nele mesmo: uma trama de pontinhos na tela inteira,
+## imagem ~10% mais escura e a sombra do personagem desfeita. Para alargar, medir antes o chão liso ao sol.
+const PENUMBRA_SOL := {"alta": 0.6, "media": 0.5, "baixa": 0.0}
+const PENUMBRA_LUA := {"alta": 0.6, "media": 0.5, "baixa": 0.0}
 
 ## Direção (graus, como rotation_degrees) do sol ao longo do dia: x = altura (negativo), y = giro.
 ## Giro negativo = a luz vem da esquerda da câmera. t = 0 manhã, 1 entardecer.
@@ -32,6 +32,21 @@ const SOL_ALTO_MEIO := -52.0
 ## A lua: da direita, um pouco de trás, alta o bastante para a sombra não atravessar a vila inteira.
 const LUA_ROTACAO := Vector3(-46.0, 62.0, 0.0)
 const LUA_COR := Color(0.6, 0.7, 1.0)
+
+
+## O clima de cada bioma por cima da hora do dia. "sol", "ambiente" e "ceu" multiplicam a cor; "nevoa" a
+## densidade; "claro" a luz ambiente de dia; "noite" a luz ambiente à noite (as copas fecham o luar).
+const LUZ_BIOMA := {
+	"vila": {},
+	"campina": {"sol": Color(1.0, 0.98, 0.92)},
+	"bosque": {"sol": Color(0.98, 1.0, 0.86), "ambiente": Color(0.86, 1.0, 0.92), "ceu": Color(0.9, 1.0, 0.93), "nevoa": 1.4, "claro": 1.1, "noite": 1.9},
+	"pedreira": {"sol": Color(1.0, 0.97, 0.92), "ambiente": Color(0.96, 0.98, 1.05)},
+	"salinas": {"sol": Color(0.86, 0.84, 0.81), "ambiente": Color(0.95, 1.0, 1.08), "claro": 0.85, "nevoa": 0.8},
+	"canion": {"sol": Color(1.0, 0.9, 0.74), "ambiente": Color(1.06, 0.95, 0.94), "ceu": Color(1.1, 0.97, 0.86), "nevoa": 1.3, "claro": 1.1, "noite": 1.35},
+	"cinzas": {"sol": Color(0.92, 0.82, 0.74), "ambiente": Color(0.96, 0.92, 0.96), "ceu": Color(0.95, 0.86, 0.84), "nevoa": 1.15, "claro": 0.75},
+	"gelo": {"sol": Color(0.8, 0.87, 0.97), "ambiente": Color(0.86, 0.98, 1.16), "ceu": Color(0.92, 1.0, 1.1), "nevoa": 1.3, "claro": 0.78},
+	"charco": {"sol": Color(0.94, 0.97, 0.82), "ambiente": Color(0.9, 1.0, 0.95), "ceu": Color(0.84, 0.94, 0.86), "nevoa": 2.0, "claro": 1.2, "noite": 2.1},
+}
 
 
 static func penumbra(tabela: Dictionary) -> float:
@@ -63,8 +78,8 @@ static func montar_ceu(main: Node3D) -> Array:
 ## Ajustes de sombra que valem para as duas: pouco afastamento (sem "vão" entre o pé e a sombra) e
 ## a borda que a penumbra pede. Os valores da Qualidade (distância, faixas) entram em Qualidade.aplicar.
 static func _sombra(l: DirectionalLight3D) -> void:
-	l.shadow_bias = 0.03
-	l.shadow_normal_bias = 1.1
+	l.shadow_bias = 0.05
+	l.shadow_normal_bias = 1.5
 	l.directional_shadow_blend_splits = true
 	l.directional_shadow_fade_start = 0.85
 

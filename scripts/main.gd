@@ -77,6 +77,7 @@ const RelevoScript = preload("res://scripts/relevo.gd")
 const ColetaScript = preload("res://scripts/coleta_cenario.gd")
 const GuiadaScript = preload("res://scripts/temporada_guiada.gd")
 const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
+const LuzesMataScript = preload("res://scripts/luzes_mata.gd")
 const TravessiaScript = preload("res://scripts/travessia.gd")
 const ExploracaoScript = preload("res://scripts/exploracao.gd")
 const MarcosScript = preload("res://scripts/marcos.gd")
@@ -136,10 +137,10 @@ const NINHO_DIST := 470.0
 const CAMADA_CORRIMAO := 16
 const NINHO_RAIO := 26.0
 const NINHOS := [
-	{"nome": "Garganta dos Ecos", "de": 0, "giro": 25.0, "bioma": "canion", "recursos": {"pedra": 14, "madeira": 8, "sal": 2}, "guardas": ["bruto_pedra", "cuspidor", "ferrao_sal", "enfumado"], "loot": {"pedra": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
-	{"nome": "Campo de Cinzas", "de": 1, "giro": 25.0, "bioma": "cinzas", "clima": "calor", "recursos": {"pedra": 8, "madeira": 6, "sal": 4}, "guardas": ["escorinha", "escorinha", "rastejante", "rastejante"], "loot": {"brasa": Vector2i(8, 14), "sal": Vector2i(2, 4)}},
-	{"nome": "Geleira do Vento", "de": 2, "giro": 25.0, "bioma": "gelo", "clima": "frio", "recursos": {"pedra": 10, "madeira": 8, "sal": 4}, "guardas": ["cuspidor_geada", "cuspidor_geada", "rastejante_geada", "rastejante_geada"], "loot": {"sal": Vector2i(4, 8), "brasa": Vector2i(4, 8)}},
-	{"nome": "Charco do Lodo", "de": 3, "giro": 25.0, "bioma": "charco", "recursos": {"madeira": 12, "sal": 6, "pedra": 4}, "guardas": ["bruto", "sapinho", "sapinho", "lodinho"], "loot": {"madeira": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
+	{"nome": "Garganta dos Ecos", "de": 0, "giro": 25.0, "bioma": "canion", "recursos": {"pedra": 14, "madeira": 8, "sal": 2}, "guardas": ["bruto_pedra", "cuspidor", "ferrao_sal", "enfumado", "besouro_musgo", "besouro_musgo"], "loot": {"pedra": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
+	{"nome": "Campo de Cinzas", "de": 1, "giro": 25.0, "bioma": "cinzas", "clima": "calor", "recursos": {"pedra": 8, "madeira": 6, "sal": 4}, "guardas": ["escorinha", "escorinha", "rastejante", "rastejante", "lobo_brasa", "lobo_brasa"], "loot": {"brasa": Vector2i(8, 14), "sal": Vector2i(2, 4)}},
+	{"nome": "Geleira do Vento", "de": 2, "giro": 25.0, "bioma": "gelo", "clima": "frio", "recursos": {"pedra": 10, "madeira": 8, "sal": 4}, "guardas": ["cuspidor_geada", "cuspidor_geada", "rastejante_geada", "rastejante_geada", "fungo_gelo", "fungo_gelo"], "loot": {"sal": Vector2i(4, 8), "brasa": Vector2i(4, 8)}},
+	{"nome": "Charco do Lodo", "de": 3, "giro": 25.0, "bioma": "charco", "recursos": {"madeira": 12, "sal": 6, "pedra": 4}, "guardas": ["bruto", "sapinho", "sapinho", "lodinho", "peixe_homem", "peixe_homem"], "loot": {"madeira": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
 ]
 
 ## Terras separadas pelo mar, no máximo dois biomas cada (índices em `regioes`: 0–3 as áreas de
@@ -154,9 +155,9 @@ const TERRAS := [
 
 ## Regiões de fora, ligadas à vila por trilhas de terra. Cada uma tem recursos, um baú e um acampamento.
 const AREAS := [
-	{"nome": "Bosque Alto", "angulo": 45.0, "bioma": "bosque", "recursos": {"madeira": 22, "pedra": 3}, "guardas": ["besourinho", "besourinho"], "loot": {"madeira": Vector2i(8, 14), "brasa": Vector2i(1, 3)}},
-	{"nome": "Pedreira Rachada", "angulo": 135.0, "bioma": "pedreira", "recursos": {"pedra": 16, "madeira": 3}, "guardas": ["enfumado", "enfumado", "bruto_pedra"], "loot": {"pedra": Vector2i(8, 14), "brasa": Vector2i(2, 4)}},
-	{"nome": "Salinas", "angulo": 225.0, "bioma": "salinas", "recursos": {"sal": 10, "pedra": 4}, "guardas": ["ferrao_sal", "enfumado", "ferrao_sal", "cuspidor"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
+	{"nome": "Bosque Alto", "angulo": 45.0, "bioma": "bosque", "recursos": {"madeira": 22, "pedra": 3}, "guardas": ["besourinho", "besourinho", "fungo_musgo"], "loot": {"madeira": Vector2i(8, 14), "brasa": Vector2i(1, 3)}},
+	{"nome": "Pedreira Rachada", "angulo": 135.0, "bioma": "pedreira", "recursos": {"pedra": 16, "madeira": 3}, "guardas": ["enfumado", "enfumado", "bruto_pedra", "besouro_brasa"], "loot": {"pedra": Vector2i(8, 14), "brasa": Vector2i(2, 4)}},
+	{"nome": "Salinas", "angulo": 225.0, "bioma": "salinas", "recursos": {"sal": 10, "pedra": 4}, "guardas": ["ferrao_sal", "enfumado", "ferrao_sal", "cuspidor", "caranguejo", "caranguejo"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
 	{"nome": "Ruína do Sino Velho", "angulo": 315.0, "bioma": "campina", "recursos": {"madeira": 5, "pedra": 5, "sal": 3}, "guardas": ["armadura_oca", "rastejante", "rastejante", "cuspidor"], "loot": {"brasa": Vector2i(6, 12), "sal": Vector2i(1, 4)}},
 ]
 
@@ -180,29 +181,29 @@ const LARGURA_TRILHA := 4.5
 const BIOMAS := {
 	"vila": {"chao": Color(0.33, 0.46, 0.26)},
 	"bosque": {"chao": Color(0.2, 0.37, 0.17), "densidade": 0.026,
-		"grandes": ["tripo/nat_arvore7b", "tripo/nat_arvore7c", "tripo/nat_arvore7b", "tripo/nat_arvore4b", "tripo/rec_rocha_musgo", "tripo/nat_arvore7", "tripo/nat_arvore4b"],
-		"miudos": ["tripo/nat_grama", "tripo/nat_grama", "tripo/lg_arbusto", "tripo/nat_flores", "tripo/nat_cogumelos", "tripo/nat_tronco"]},
+		"grandes": ["tripo/nat_arvore7b", "tripo/nat_arvore_mata_figueira", "tripo/nat_arvore4b", "tripo/nat_arvore7", "tripo/nat_arvore_mata_inclinada", "tripo/nat_rocha_kit_musgosa", "tripo/nat_arvore_betula", "tripo/nat_arvore7c", "tripo/nat_arvore_abeto", "tripo/nat_rocha_kit_bosque", "tripo/nat_arvore7c", "tripo/nat_arvore_mata_tronco", "tripo/nat_arvore4b"],
+		"miudos": ["tripo/nat_capim", "tripo/nat_capim", "tripo/lg_arbusto", "tripo/nat_campainhas", "tripo/nat_arbusto_samambaia", "tripo/nat_cogumelos", "tripo/nat_capim", "tripo/nat_arbusto_samambaia", "tripo/nat_arbusto_samambaia_larga", "tripo/nat_tronco_musgo", "tripo/nat_campainhas", "tripo/nat_tronco_cogumelos", "tripo/nat_toco_musgo"]},
 	"pedreira": {"chao": Color(0.5, 0.47, 0.42), "densidade": 0.006,
-		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_veio_ferro", "tripo/rec_veio_ferro", "tripo/nat_arvore4b", "tripo/nat_arvore4b"],
-		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_grama", "tripo/pr_drop_minerio"]},
+		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_veio_ferro", "tripo/nat_arvore4b", "tripo/nat_rocha_kit_dente", "tripo/rec_veio_ferro", "tripo/nat_arvore_retorcida", "tripo/nat_rocha_kit_rachada", "tripo/nat_rocha_kit_monte", "tripo/nat_arvore_abeto", "tripo/nat_rocha_kit_agulhas", "tripo/nat_arvore4b"],
+		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_capim_palha", "tripo/pr_drop_minerio", "tripo/nat_rocha_kit_pilha", "tripo/nat_pedrinha", "tripo/nat_capim_palha"]},
 	"salinas": {"chao": Color(0.83, 0.81, 0.76), "densidade": 0.003,
-		"grandes": ["tripo/rec_sal_rosa", "tripo/rec_sal", "tripo/pai_rocha_salinas", "tripo/nat_arvore_sal", "tripo/nat_arvore3", "tripo/nat_rocha_areia", "tripo/nat_kr_areia"],
-		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_laje_sal", "tripo/nat_laje_sal", "tripo/nat_arbusto_sal"]},
+		"grandes": ["tripo/rec_sal_rosa", "tripo/rec_sal", "tripo/pai_rocha_salinas", "tripo/nat_arvore3", "tripo/nat_rocha_areia", "tripo/nat_kr_areia", "tripo/nat_arvore_oliveira", "tripo/nat_arvore_palmeira"],
+		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_laje_sal", "tripo/nat_laje_sal", "tripo/nat_arbusto_sal", "tripo/nat_seixos_claros", "tripo/nat_tronco_seco", "tripo/nat_laje_sal", "tripo/nat_capim_seco"]},
 	"campina": {"chao": Color(0.42, 0.52, 0.29), "densidade": 0.004,
-		"grandes": ["tripo/nat_arvore7c", "tripo/nat_arvore7b", "tripo/nat_arvore7c", "tripo/rec_rocha_a", "tripo/nat_coluna", "tripo/nat_arvore7", "tripo/nat_arvore4b", "tripo/nat_zimbro_canion"],
-		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_grama", "tripo/nat_pedrinha", "tripo/lg_arbusto"]},
+		"grandes": ["tripo/nat_arvore7c", "tripo/nat_arvore7b", "tripo/nat_arvore_betula", "tripo/rec_rocha_a", "tripo/nat_coluna", "tripo/nat_arvore_flor_rosa", "tripo/nat_arvore7c", "tripo/nat_rocha_kit_redonda", "tripo/nat_arvore_flor_rosa", "tripo/nat_arvore_folha_outono", "tripo/nat_arvore4b"],
+		"miudos": ["tripo/nat_margaridas", "tripo/nat_capim", "tripo/nat_capim", "tripo/nat_botoes_ouro", "tripo/nat_capim_palha", "tripo/nat_pedrinha", "tripo/lg_arbusto", "tripo/nat_capim", "tripo/nat_margaridas", "tripo/nat_arbusto_samambaia"]},
 	"canion": {"chao": Color(0.58, 0.45, 0.35), "densidade": 0.008, "tinta": Color(0.74, 0.58, 0.46, 0.3),
-		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_zimbro_canion", "tripo/nat_acacia_canion", "tripo/nat_rocha_areia", "tripo/nat_arvore5"],
-		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_cacto", "tripo/nat_cacto", "tripo/nat_cristais_pequenos", "tripo/nat_grama"]},
+		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_arvore_seca_espinho", "tripo/nat_arvore_seca_josue", "tripo/nat_rocha_areia", "tripo/nat_arvore5", "tripo/nat_arvore_seca_espinho", "tripo/nat_rocha_kit_cogumelo", "tripo/nat_arvore_seca_baoba", "tripo/nat_rocha_kit_canion_a", "tripo/nat_arvore_seca_torta", "tripo/nat_rocha_kit_blocos_areia", "tripo/nat_rocha_kit_torre", "tripo/nat_arvore_seca_prata", "tripo/nat_rocha_kit_canion_b"],
+		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_agave", "tripo/nat_cristais_pequenos", "tripo/nat_capim_seco", "tripo/nat_agave", "tripo/nat_arbusto_canion", "tripo/nat_capim_seco", "tripo/nat_tronco_seco"]},
 	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.62, 0.55, 0.53, 0.3),
-		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_brasa", "tripo/pai_pico_vulcanico", "tripo/rec_obsidiana", "tripo/nat_toco", "tripo/nat_rocha_vulcanica", "tripo/nat_kr_lava", "tripo/nat_arvore1"],
-		"miudos": ["tripo/nat_kr_lava_dupla", "tripo/nat_pedra_lava", "tripo/nat_toco", "tripo/rec_enxofre", "tripo/nat_tronco"]},
+		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_brasa", "tripo/pai_pico_vulcanico", "tripo/rec_obsidiana", "tripo/nat_rocha_kit_basalto", "tripo/nat_rocha_vulcanica", "tripo/nat_kr_lava", "tripo/nat_arvore1", "tripo/nat_arvore_cinza_torta", "tripo/nat_rocha_kit_lava_porosa", "tripo/nat_rocha_kit_lava_escura", "tripo/nat_rocha_kit_enxofre"],
+		"miudos": ["tripo/nat_kr_lava_dupla", "tripo/nat_pedra_lava", "tripo/nat_arbusto_cinza", "tripo/nat_capim_seco", "tripo/nat_tronco_queimado", "tripo/nat_kr_lava_dupla", "tripo/nat_arbusto_cinza"]},
 	"gelo": {"chao": Color(0.86, 0.9, 0.95), "densidade": 0.012, "tinta": Color(0.88, 0.94, 1.0, 0.6),
-		"grandes": ["tripo/nat_arvore2", "tripo/nat_arvore4", "tripo/nat_arvore6", "tripo/nat_pedra_neve", "tripo/rec_bloco_gelo", "tripo/pai_penhasco_gelo", "tripo/nat_rocha_neve", "tripo/nat_kr_neve", "tripo/nat_arvore6", "tripo/nat_arvore2"],
-		"miudos": ["tripo/nat_pinheirinho4", "tripo/nat_pinheirinho4", "tripo/nat_pedrinha"]},
+		"grandes": ["tripo/nat_arvore2", "tripo/nat_arvore4", "tripo/nat_arvore6", "tripo/nat_pedra_neve", "tripo/rec_bloco_gelo", "tripo/pai_penhasco_gelo", "tripo/nat_rocha_kit_neve", "tripo/nat_kr_neve", "tripo/nat_arvore6", "tripo/nat_arvore2"],
+		"miudos": ["tripo/nat_pinheirinho4", "tripo/nat_pinheirinho4", "tripo/nat_pedrinha", "tripo/nat_arbusto_neve", "tripo/nat_galhos_neve_a", "tripo/nat_arbusto_bagas", "tripo/nat_capim_seco", "tripo/nat_pinheirinho4", "tripo/nat_tronco_neve", "tripo/nat_galhos_pinha_neve"]},
 	"charco": {"chao": Color(0.27, 0.33, 0.22), "densidade": 0.016, "tinta": Color(0.42, 0.5, 0.36, 0.35),
-		"grandes": ["tripo/nat_salgueiro_charco", "tripo/nat_mangue", "tripo/nat_arvore_escura", "tripo/rec_rocha_musgo", "tripo/nat_toco", "tripo/nat_musgo"],
-		"miudos": ["tripo/nat_cogumelos", "tripo/nat_cogumelos", "tripo/nat_grama", "tripo/lg_arbusto", "tripo/nat_tronco"]},
+		"grandes": ["tripo/nat_arvore_brejo_chorao", "tripo/nat_arvore_brejo_mangue", "tripo/nat_arvore_brejo_figueira", "tripo/rec_rocha_musgo", "tripo/nat_arvore_brejo_alta", "tripo/nat_toco_oco", "tripo/nat_arvore_brejo_barbas", "tripo/nat_arvore_brejo_cipreste", "tripo/nat_arvore_brejo_chorao", "tripo/nat_arvore_brejo_tronco", "tripo/nat_rocha_kit_musgosa"],
+		"miudos": ["tripo/nat_cogumelos", "tripo/nat_samambaia", "tripo/nat_arbusto_samambaia", "tripo/nat_capim", "tripo/lg_arbusto", "tripo/nat_arbusto_samambaia_larga", "tripo/nat_samambaia", "tripo/nat_tronco_cogumelos", "tripo/nat_tronco_musgo", "tripo/nat_toco_musgo"]},
 }
 
 ## Composição das ondas: [tipo, noite em que começa a aparecer, peso].
@@ -699,6 +700,10 @@ func _ready() -> void:
 	vida_mapa.main = self
 	add_child(vida_mapa)
 	vida_mapa.montar()
+	var luzes_mata := LuzesMataScript.new()
+	luzes_mata.main = self
+	add_child(luzes_mata)
+	luzes_mata.montar()
 	clima = ClimaMapaScript.new()
 	clima.main = self
 	add_child(clima)
@@ -1578,9 +1583,9 @@ func _mat_veu_poco() -> StandardMaterial3D:
 	tex.fill_to = Vector2(1.0, 0.5)
 	var g := Gradient.new()
 	# névoa cinza-lilás e rala (antes branca e opaca: de cima virava um disco branco liso brilhando)
-	g.set_color(0, Color(0.56, 0.56, 0.64, 0.42))
+	g.set_color(0, Color(0.56, 0.56, 0.64, 0.24))
 	g.set_color(1, Color(0.5, 0.5, 0.58, 0.0))
-	g.add_point(0.5, Color(0.52, 0.52, 0.6, 0.2))
+	g.add_point(0.5, Color(0.52, 0.52, 0.6, 0.13))
 	tex.gradient = g
 	_veu_poco = StandardMaterial3D.new()
 	_veu_poco.albedo_texture = tex
@@ -1946,16 +1951,21 @@ func _decorate() -> void:
 		_marcar(pv)
 	# acampamentos dos guardas nas regiões de fora
 	for r in regioes:
+		# sorteado também nos ninhos: tirar um sorteio mudaria todo o cenário que vem depois
+		var giro := rng.randf() * TAU
+		if r.has("ninho"):
+			continue  # no meio do ninho fica o Poço de Névoa, não um acampamento
 		var center: Vector3 = r["centro"]
 		var barraca := Node3D.new()
 		add_child(barraca)
 		barraca.position = center + Vector3(-3.5, 0, -2.5)
-		Tripo.objeto(barraca, "vil_barraca", Vector3(0, 2.4, 0), rng.randf() * TAU, 6000)
-		Tripo.peca(self, "pr_fogueira", 0.9, center + Vector3(-1.0, 0, -1.0))
+		Tripo.objeto(barraca, "vil_barraca", Vector3(0, 2.4, 0), giro, 6000)
+		var fogueira := Tripo.peca(self, "pr_fogueira", 0.9, center + Vector3(-1.0, 0, -1.0))
+		Fx.fogo(fogueira, Vector3(0, 0.2, 0), 1.2, true, 7.0)
 	# composição (assets/arte/arte_fosca.tres, grupo Composição): rotas e centros limpos, miudezas em moitas
 	var arte = ArteFosca.atual()
 	# capim e flores dentro da vila: em moitas junto do muro e das casas, praça e ruas livres
-	var miudos_vila := ["tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_flores", "tripo/lg_arbusto"]
+	var miudos_vila := ["tripo/nat_capim", "tripo/nat_capim", "tripo/nat_margaridas", "tripo/nat_campainhas", "tripo/lg_arbusto"]
 	var por_modelo := {}
 	for k in (560 if Visual.ligado else 300):
 		var a := rng.randf() * TAU
@@ -2056,7 +2066,9 @@ func _decorate() -> void:
 			if rng.randf() > arte.densidade_miudos or rng.randf() > lerpf(1.0, _moita(pos), arte.agrupar_miudos):
 				continue
 			var lista2: Array = b["miudos"]
+			_so_sorteio = _em_clareira(String(pl["bioma"]), pos)
 			_juntar(por_modelo, [lista2[rng.randi() % lista2.size()], tinta], pos, rng.randf_range(2.2, 3.6))
+			_so_sorteio = false
 	# mais miudezas no chão (capim alto, flores, pedrinhas) para a terra não parecer lisa
 	if Visual.ligado:
 		for k in int(area_total * 0.03):
@@ -2087,7 +2099,9 @@ func _decorate() -> void:
 			# então o resto do mundo continua igual
 			if not _livre(pos, 1.0):
 				continue
+			_so_sorteio = _em_clareira(String(pl["bioma"]), pos)
 			_juntar(por_modelo, [m3, b.get("tinta", Color.WHITE)], pos, esc3)
+			_so_sorteio = false
 	# penhascos na beira do mapa (menos nas pontas das trilhas, que não chegam lá)
 	var passos := int(TAU * MAPA_RAIO / 7.0)
 	for k in passos:
@@ -2100,6 +2114,7 @@ func _decorate() -> void:
 		# a beira do mapa usa o penhasco do bioma (gelo, agulha do cânion, pico vulcânico) ou a rocha comum
 		var beira: String = ROCHA_BIOMA.get(pl2["bioma"], ROCHA) if pl2 != null else ROCHA
 		_rocha(por_modelo, tinta2, pos, rng.randf_range(2.6, 4.2), beira)
+	_enfeitar_praias(por_modelo)
 	for chave in por_modelo:
 		var refs := Modelos.multi(self, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
 		coleta.ligar_copias(_ids_cen.get(chave, []), refs)
@@ -2144,6 +2159,9 @@ const ROCHA_RAIO := {"tripo/pai_penhasco_gelo": 0.38, "tripo/pai_agulha_canion":
 const TRIPO_ESC := {
 	"tripo/rec_arvore_a": [3.2, 7.8, 0.0], "tripo/rec_arvore_b": [3.0, 7.4, 0.0],
 	"tripo/rec_rocha_a": [1.3, 4.4, 0.42], "tripo/rec_rocha_b": [1.4, 4.6, 0.4], "tripo/rec_sal": [1.4, 3.2, 0.3],
+	# kit de flores e capim (22/12, tools/separar_kit_tripo.py)
+	"tripo/nat_margaridas": [0.55, 0.8, 0.0], "tripo/nat_campainhas": [0.6, 0.95, 0.0], "tripo/nat_botoes_ouro": [0.5, 0.75, 0.0],
+	"tripo/nat_capim": [0.55, 0.95, 0.0], "tripo/nat_capim_palha": [0.6, 1.0, 0.0], "tripo/nat_samambaia": [0.6, 1.0, 0.0],
 	"tripo/nat_grama": [0.5, 0.85, 0.0], "tripo/nat_flores": [0.5, 0.8, 0.0], "tripo/nat_arbusto": [0.6, 1.7, 0.0], "tripo/lg_arbusto": [1.0, 2.4, 0.0],
 	"tripo/nat_pedrinha": [0.5, 0.9, 0.0],
 	"tripo/nat_pinheiro_neve": [3.8, 8.8, 0.0], "tripo/nat_pinheirinho_neve": [0.9, 2.2, 0.0], "tripo/nat_pinheirinho4": [1.4, 2.8, 0.0], "tripo/nat_pedra_neve": [1.3, 3.6, 0.4],
@@ -2170,10 +2188,31 @@ const TRIPO_ESC := {
 	"tripo/nat_arvore1": [6.0, 9.0, 0.0], "tripo/nat_arvore2": [5.0, 8.0, 0.0], "tripo/nat_arvore3": [5.0, 7.5, 0.0],
 	"tripo/nat_arvore4": [5.0, 8.0, 0.0], "tripo/nat_arvore4b": [5.0, 8.0, 0.0], "tripo/nat_arvore5": [6.0, 8.5, 0.0], "tripo/nat_arvore6": [4.5, 7.0, 0.0],
 	"tripo/nat_arvore7": [5.5, 8.0, 0.0], "tripo/nat_arvore7b": [5.5, 8.0, 0.0], "tripo/nat_arvore7c": [5.5, 8.0, 0.0],
+	# kits do usuário (16/12), separados por tools/separar_kit_natureza.py: 1 m de altura no arquivo
+	"tripo/nat_arvore_abeto": [6.0, 9.5, 0.0], "tripo/nat_arvore_betula": [5.5, 8.0, 0.0], "tripo/nat_arvore_retorcida": [4.0, 6.0, 0.0],
+	"tripo/nat_arvore_brejo_cipreste": [6.5, 10.0, 0.0], "tripo/nat_arvore_brejo_mangue": [4.5, 7.0, 0.0],
+	"tripo/nat_arvore_brejo_chorao": [5.5, 8.0, 0.0], "tripo/nat_arvore_brejo_figueira": [6.5, 9.5, 0.0], "tripo/nat_arvore_brejo_alta": [6.5, 10.0, 0.0], "tripo/nat_arvore_brejo_tronco": [3.0, 5.0, 0.0],
+	"tripo/nat_arvore_brejo_barbas": [5.0, 8.0, 0.0], "tripo/nat_arvore_seca_josue": [3.5, 5.5, 0.0], "tripo/nat_arvore_seca_espinho": [3.2, 5.0, 0.0],
+	"tripo/nat_arvore_seca_baoba": [6.0, 9.0, 0.0], "tripo/nat_arvore_seca_torta": [3.5, 5.5, 0.0], "tripo/nat_arvore_palmeira": [5.0, 7.0, 0.0], "tripo/nat_arvore_oliveira": [3.5, 5.5, 0.0],
+	"tripo/nat_arvore_mata_inclinada": [5.5, 8.0, 0.0], "tripo/nat_arvore_mata_figueira": [6.5, 9.0, 0.0],
+	"tripo/nat_arvore_mata_tronco": [3.5, 5.5, 0.0], "tripo/nat_arvore_folha_outono": [5.0, 7.5, 0.0], "tripo/nat_arvore_flor_rosa": [4.5, 7.0, 0.0],
+	"tripo/nat_arvore_cinza_torta": [3.0, 5.0, 0.0], "tripo/nat_rocha_kit_torre": [4.0, 7.5, 0.32], "tripo/nat_rocha_kit_canion_b": [1.2, 2.6, 0.75], "tripo/nat_rocha_kit_enxofre": [0.9, 1.8, 0.7],
+	"tripo/nat_arvore_seca_prata": [3.5, 5.5, 0.0], "tripo/nat_rocha_kit_redonda": [1.3, 3.0, 0.5], "tripo/nat_rocha_kit_dente": [2.5, 5.5, 0.42],
+	"tripo/nat_rocha_kit_agulhas": [2.0, 4.5, 0.5], "tripo/nat_rocha_kit_cogumelo": [2.5, 4.5, 0.45], "tripo/nat_rocha_kit_blocos_areia": [1.5, 3.0, 0.65], "tripo/nat_rocha_kit_monte": [1.6, 3.4, 0.6],
+	"tripo/nat_rocha_kit_musgosa": [1.2, 2.8, 0.65], "tripo/nat_rocha_kit_rachada": [1.5, 3.4, 0.55], "tripo/nat_rocha_kit_pilha": [0.4, 0.8, 0.0], "tripo/nat_rocha_kit_bosque": [1.1, 2.4, 0.65],
+	"tripo/nat_rocha_kit_canion_a": [1.4, 3.0, 0.6], "tripo/nat_rocha_kit_lava_escura": [1.4, 3.2, 0.6], "tripo/nat_rocha_kit_basalto": [2.4, 5.0, 0.42], "tripo/nat_rocha_kit_lava_porosa": [1.1, 2.2, 0.7],
+	"tripo/nat_rocha_kit_neve": [1.4, 3.2, 0.7], "tripo/nat_rocha_kit_praia": [1.0, 2.0, 0.7], "tripo/nat_tronco_musgo": [0.8, 1.3, 0.0], "tripo/nat_tronco_cogumelos": [0.6, 1.0, 0.0],
+	"tripo/nat_tronco_seco": [0.7, 1.2, 0.0], "tripo/nat_tronco_queimado": [0.8, 1.4, 0.0], "tripo/nat_tronco_neve": [0.7, 1.2, 0.0], "tripo/nat_toco_musgo": [0.7, 1.2, 0.0],
+	"tripo/nat_toco_oco": [1.4, 2.4, 0.45],
+	"tripo/nat_galhos_neve_a": [0.7, 1.2, 0.0], "tripo/nat_galhos_pinha_neve": [0.5, 0.9, 0.0], "tripo/nat_arbusto_samambaia": [0.7, 1.2, 0.0], "tripo/nat_arbusto_samambaia_larga": [0.6, 1.0, 0.0],
+	"tripo/nat_arbusto_flores": [0.7, 1.2, 0.0], "tripo/nat_arbusto_canion": [0.7, 1.3, 0.0], "tripo/nat_arbusto_cinza": [0.8, 1.5, 0.0], "tripo/nat_arbusto_neve": [0.7, 1.4, 0.0],
+	"tripo/nat_arbusto_bagas": [0.8, 1.3, 0.0], "tripo/nat_agave": [0.7, 1.3, 0.0], "tripo/nat_capim_seco": [0.5, 0.9, 0.0], "tripo/nat_seixos_claros": [0.3, 0.55, 0.0],
+	"tripo/nat_seixos_praia": [0.2, 0.35, 0.0], "tripo/nat_praia_conchas": [0.22, 0.38, 0.0], "tripo/nat_praia_estrela": [0.18, 0.3, 0.0], "tripo/nat_praia_tronco": [0.7, 1.3, 0.0],
 }
 ## Triângulos por cópia nos enfeites espalhados (os modelos do Tripo vêm com ~12 mil).
 const TRIPO_TRIS := {
 	"tripo/rec_arvore_a": 900, "tripo/rec_arvore_b": 900, "tripo/rec_rocha_a": 600, "tripo/rec_rocha_b": 600,
+	"tripo/nat_margaridas": 700, "tripo/nat_campainhas": 900, "tripo/nat_botoes_ouro": 800, "tripo/nat_capim": 600, "tripo/nat_capim_palha": 600, "tripo/nat_samambaia": 600,
 	"tripo/rec_sal": 600, "tripo/nat_grama": 250, "tripo/nat_flores": 300, "tripo/nat_arbusto": 400, "tripo/lg_arbusto": 400, "tripo/nat_pedrinha": 250,
 	"tripo/nat_pinheiro_neve": 900, "tripo/nat_pinheirinho_neve": 300, "tripo/nat_pinheirinho4": 300, "tripo/nat_pedra_neve": 600, "tripo/nat_coluna": 600,
 	"tripo/nat_arvore_outono": 900, "tripo/nat_arvore_queimada": 700, "tripo/nat_cogumelos": 250, "tripo/nat_tronco": 300,
@@ -2191,6 +2230,22 @@ const TRIPO_TRIS := {
 	"tripo/nat_arvore1": 1200, "tripo/nat_arvore2": 1200, "tripo/nat_arvore3": 1200, "tripo/nat_arvore4": 1200, "tripo/nat_arvore4b": 1200,
 	"tripo/nat_arvore5": 1200, "tripo/nat_arvore6": 1200, "tripo/nat_arvore7": 1200, "tripo/nat_arvore7b": 1200, "tripo/nat_arvore7c": 1200,
 	"tripo/nat_kr_areia": 600, "tripo/nat_kr_neve": 600, "tripo/nat_kr_lava": 600, "tripo/nat_kr_areia_dupla": 250, "tripo/nat_kr_lava_dupla": 250,
+	"tripo/nat_arvore_abeto": 1500, "tripo/nat_arvore_betula": 1500, "tripo/nat_arvore_retorcida": 1500,
+	"tripo/nat_arvore_brejo_cipreste": 1500, "tripo/nat_arvore_brejo_mangue": 1500, "tripo/nat_arvore_brejo_chorao": 1500, "tripo/nat_arvore_brejo_figueira": 1500,
+	"tripo/nat_arvore_brejo_alta": 1500, "tripo/nat_arvore_brejo_tronco": 1500, "tripo/nat_arvore_brejo_barbas": 1500, "tripo/nat_arvore_seca_josue": 1500,
+	"tripo/nat_arvore_seca_espinho": 1500, "tripo/nat_arvore_seca_baoba": 1500, "tripo/nat_arvore_seca_torta": 1500, "tripo/nat_arvore_palmeira": 1500, "tripo/nat_arvore_oliveira": 1500,
+	"tripo/nat_arvore_mata_inclinada": 1500, "tripo/nat_arvore_mata_figueira": 1500, "tripo/nat_arvore_mata_tronco": 1500,
+	"tripo/nat_arvore_folha_outono": 1500, "tripo/nat_arvore_flor_rosa": 1500, "tripo/nat_arvore_cinza_torta": 1500,
+	"tripo/nat_rocha_kit_torre": 700, "tripo/nat_rocha_kit_canion_b": 700, "tripo/nat_rocha_kit_enxofre": 700, "tripo/nat_arvore_seca_prata": 1500,
+	"tripo/nat_rocha_kit_redonda": 700, "tripo/nat_rocha_kit_dente": 700, "tripo/nat_rocha_kit_agulhas": 700, "tripo/nat_rocha_kit_cogumelo": 700, "tripo/nat_rocha_kit_blocos_areia": 700,
+	"tripo/nat_rocha_kit_monte": 700, "tripo/nat_rocha_kit_musgosa": 700, "tripo/nat_rocha_kit_rachada": 700, "tripo/nat_rocha_kit_pilha": 700, "tripo/nat_rocha_kit_bosque": 700,
+	"tripo/nat_rocha_kit_canion_a": 700, "tripo/nat_rocha_kit_lava_escura": 700, "tripo/nat_rocha_kit_basalto": 700, "tripo/nat_rocha_kit_lava_porosa": 700, "tripo/nat_rocha_kit_neve": 700,
+	"tripo/nat_rocha_kit_praia": 700, "tripo/nat_tronco_musgo": 450, "tripo/nat_tronco_cogumelos": 450, "tripo/nat_tronco_seco": 450, "tripo/nat_tronco_queimado": 450,
+	"tripo/nat_tronco_neve": 450, "tripo/nat_toco_musgo": 450, "tripo/nat_toco_oco": 450,
+	"tripo/nat_galhos_neve_a": 450, "tripo/nat_galhos_pinha_neve": 450, "tripo/nat_arbusto_samambaia": 450, "tripo/nat_arbusto_samambaia_larga": 450,
+	"tripo/nat_arbusto_flores": 450, "tripo/nat_arbusto_canion": 450, "tripo/nat_arbusto_cinza": 450, "tripo/nat_arbusto_neve": 450, "tripo/nat_arbusto_bagas": 450,
+	"tripo/nat_agave": 450, "tripo/nat_capim_seco": 450, "tripo/nat_seixos_claros": 450, "tripo/nat_seixos_praia": 450, "tripo/nat_praia_conchas": 450,
+	"tripo/nat_praia_estrela": 450, "tripo/nat_praia_tronco": 450,
 }
 const ROCHA_ESCALA := 1.75
 ## o pé fica um pouco enterrado (fração da altura)
@@ -2207,6 +2262,52 @@ func _giro_rocha(pos: Vector3, esc: float) -> Transform3D:
 	base = base.scaled_local(Vector3(e * largo, e * alto, e * largo))
 	# o pé fica um pouco enterrado para não aparecer a beirada do modelo
 	return Transform3D(base, pos + Vector3(0, -ROCHA_PE * e * alto * 0.6, 0))
+
+
+## O que o mar deixa na areia: [peça, peso, colisão (raio em fração da escala; 0 = passa por cima)].
+const PRAIA := [["tripo/nat_praia_conchas", 5, 0.0], ["tripo/nat_seixos_praia", 4, 0.0], ["tripo/nat_praia_estrela", 3, 0.0],
+	["tripo/nat_praia_tronco", 3, 0.0], ["tripo/nat_rocha_kit_praia", 2, 0.7]]
+
+
+## Conchas, seixos, troncos trazidos pela maré e pedras nas praias, em grupinhos. Sorteio próprio
+## pela semente: o resto do mapa não muda de lugar.
+func _enfeitar_praias(por_modelo: Dictionary) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = int(semente) * 157 + 41
+	var saco: Array = []
+	for p in PRAIA:
+		for k in int(p[1]):
+			saco.append(p)
+	for k in int(PI * MAPA_RAIO * MAPA_RAIO * 0.014):
+		var a := r.randf() * TAU
+		var meio := Vector3(cos(a), 0, sin(a)) * sqrt(r.randf()) * (MAPA_RAIO - 3.0)
+		if relevo.areia(meio) < 0.3 or plateau_at(meio) == null:
+			continue
+		for i in r.randi_range(1, 3):
+			var p: Array = saco[r.randi() % saco.size()]
+			var pos := meio + Vector3(r.randf_range(-2.5, 2.5), 0, r.randf_range(-2.5, 2.5))
+			var faixa: Array = TRIPO_ESC[p[0]]
+			var esc := r.randf_range(faixa[0], faixa[1])
+			var giro := Basis(Vector3.UP, r.randf() * TAU)
+			if relevo.areia(pos) < 0.3 or em_lago(pos, 0.5) or dist_trilha(pos) < 3.0 or not _livre(pos, 1.6 if p[2] > 0.0 else 0.8):
+				continue
+			var chave := [p[0], Color.WHITE, Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
+			if not por_modelo.has(chave):
+				por_modelo[chave] = []
+				_ids_cen[chave] = []
+			por_modelo[chave].append(Transform3D(giro.scaled(Vector3.ONE * esc), pos - Vector3(0, 0.08 * esc, 0)))
+			var id := -1
+			if p[2] > 0.0:
+				var raio: float = p[2] * esc
+				id = coleta.registrar(p[0], pos, raio + 0.2)
+				var forma := CylinderShape3D.new()
+				forma.radius = raio
+				forma.height = maxf(1.5, esc * 1.6)
+				var cs := Util.collider(get_node("Rochas"), forma, pos + Vector3(0, forma.height * 0.5 - 0.6, 0))
+				if id >= 0:
+					coleta.ligar_colisao(id, cs)
+				_marcar(pos)
+			_ids_cen[chave].append(id)
 
 
 ## Junta uma rocha de penhasco e devolve o raio do pé, para a colisão.
@@ -2246,6 +2347,19 @@ func _miudos_no_pe(por_modelo: Dictionary, b: Dictionary, tinta: Color, centro: 
 		_juntar(por_modelo, [lista[rng.randi() % lista.size()], tinta], p, rng.randf_range(1.8, 3.0))
 
 
+const EM_TOUCEIRA := ["tripo/nat_margaridas", "tripo/nat_campainhas", "tripo/nat_botoes_ouro", "tripo/nat_capim", "tripo/nat_capim_palha", "tripo/nat_samambaia"]
+
+
+## Terras secas (Salinas, Pedreira, Cânion): as miudezas ficam em grupos, com chão limpo entre eles.
+const CHAO_LIMPO := {"salinas": 0.42, "pedreira": 0.25, "canion": 0.25}
+## _juntar só consome os sorteios, sem pôr nada: tirar uma peça não muda o resto do mapa.
+var _so_sorteio := false
+
+
+func _em_clareira(bioma: String, pos: Vector3) -> bool:
+	return _moita(pos) < float(CHAO_LIMPO.get(bioma, 0.0)) and dist_trilha(pos) > 5.0
+
+
 func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, colhivel := false) -> void:
 	if TRIPO_ESC.has(chave[0]):
 		# modelos do Tripo têm ~1 m no arquivo: a escala vem da tabela, e cada pedaço de 60 m do mapa
@@ -2254,7 +2368,7 @@ func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, col
 		if esc < float(faixa[0]) or esc > float(faixa[1]):
 			esc = rng.randf_range(faixa[0], faixa[1])
 		chave = [chave[0], chave[1], Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
-	if not por_modelo.has(chave):
+	if not por_modelo.has(chave) and not _so_sorteio:
 		por_modelo[chave] = []
 		_ids_cen[chave] = []
 	# miudezas com proporções e inclinação um pouco diferentes, para não parecerem carimbadas
@@ -2264,11 +2378,34 @@ func _juntar(por_modelo: Dictionary, chave: Array, pos: Vector3, esc: float, col
 		var largo := rng.randf_range(0.8, 1.25)
 		forma = Vector3(esc * largo, esc * rng.randf_range(0.75, 1.25), esc * largo * rng.randf_range(0.85, 1.15))
 		giro = Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.0, 0.12)) * giro
-	por_modelo[chave].append(Transform3D(giro.scaled(forma), pos))
+	if _so_sorteio:
+		return
+	var afunda := 0.0
+	if chave[0] == "tripo/rec_veio_ferro":
+		# o bloco de ferro é quase uma bola: cada cópia tomba para um lado, achatada, menor e meio enterrada
+		# (sorteio próprio pela posição), senão lia como bala de canhão repetida
+		var rf := RandomNumberGenerator.new()
+		rf.seed = hash(Vector2i(roundi(pos.x * 10.0), roundi(pos.z * 10.0)))
+		var e3 := esc * rf.randf_range(0.5, 0.8)
+		forma = Vector3(e3 * rf.randf_range(0.9, 1.5), e3 * rf.randf_range(0.6, 1.05), e3 * rf.randf_range(0.75, 1.1))
+		giro = giro * Basis(Vector3(rf.randf_range(-1, 1), 0, rf.randf_range(-1, 1)).normalized(), rf.randf_range(0.3, 0.75))
+		afunda = e3 * rf.randf_range(0.12, 0.25)
+	por_modelo[chave].append(Transform3D(giro.scaled_local(forma) if afunda > 0.0 else giro.scaled(forma), pos - Vector3(0, afunda, 0)))
 	if String(chave[0]).contains("cacto"):
 		_marcar(pos)  # alto demais para ficar em cima de um acampamento (encontros.gd)
 	var raio := float(TRIPO_ESC[chave[0]][2]) * esc if TRIPO_ESC.has(chave[0]) and TRIPO_ESC[chave[0]].size() > 2 else 0.5
 	_ids_cen[chave].append(coleta.registrar(chave[0], pos, maxf(raio, 0.5) + 0.2) if colhivel else -1)
+	if chave[0] in EM_TOUCEIRA and not colhivel:
+		# flor e capim nascem em touceira: mais 2 a 4 pés menores em volta (sorteio próprio pela posição: o
+		# resto do mundo continua igual)
+		var r2 := RandomNumberGenerator.new()
+		r2.seed = hash(Vector2i(roundi(pos.x * 10.0), roundi(pos.z * 10.0)))
+		for i in r2.randi_range(2, 4):
+			var a := r2.randf() * TAU
+			var q := pos + Vector3(cos(a), 0, sin(a)) * r2.randf_range(0.35, 1.3)
+			var e2 := esc * r2.randf_range(0.55, 0.95)
+			por_modelo[chave].append(Transform3D(Basis(Vector3.UP, r2.randf() * TAU).scaled(Vector3(e2, e2 * r2.randf_range(0.85, 1.2), e2)), q))
+			_ids_cen[chave].append(-1)
 
 
 ## Guardas parados no acampamento e longe de todos os jogadores ficam desligados por completo (sem
@@ -3975,6 +4112,12 @@ func _update_lighting(delta: float) -> void:
 	env.fog_height_density = 0.0 if na_fenda else 0.15
 	# hora do dia: manhã rosada com névoa, meio-dia claro, entardecer dourado
 	var h: Dictionary = luz_da_hora()
+	# e, por cima, o clima do bioma onde este jogador está (cada um vê o seu)
+	var lb: Dictionary = {} if na_fenda else Iluminacao.LUZ_BIOMA.get(_bioma_da_luz(delta), {})
+	h["cor_sol"] *= lb.get("sol", Color.WHITE)
+	h["ambiente"] *= lb.get("ambiente", Color.WHITE)
+	h["ceu"] *= lb.get("ceu", Color.WHITE)
+	h["nevoa"] *= float(lb.get("nevoa", 1.0))
 	# brilho da noite (Opções): 100% = como a arte pede; mais = noite mais clara, menos = mais escura
 	var bn := clampf(float(Game.settings.get("brilho_noite", 100)) / 100.0, 0.3, 2.5)
 	var mais := maxf(bn - 1.0, 0.0)
@@ -3986,13 +4129,13 @@ func _update_lighting(delta: float) -> void:
 	sun.light_color = sun.light_color.lerp(h["cor_sol"], k)
 	sun.rotation_degrees = sun.rotation_degrees.lerp(h["giro"], k)
 	Iluminacao.cruzar(sun, lua, _noite_luz, float(h["sol"]), LUAR * bn + 0.15 * mais)
-	env.ambient_light_energy = lerpf(env.ambient_light_energy, lerpf(0.35, AMBIENTE_NOITE * bn + 0.2 * mais, n), k)
+	env.ambient_light_energy = lerpf(env.ambient_light_energy, AMBIENTE_FENDA * bn if na_fenda else lerpf(AMBIENTE_DIA * float(lb.get("claro", 1.0)), (AMBIENTE_NOITE * bn + 0.2 * mais) * float(lb.get("noite", 1.0)), n), k)
 	# menos cor de noite, sem apagar tudo
 	env.adjustment_saturation = lerpf(env.adjustment_saturation, lerpf(SATURACAO_DIA, minf(SATURACAO_NOITE + 0.12 * mais, SATURACAO_DIA), n), k)
 	env.tonemap_exposure = lerpf(env.tonemap_exposure, lerpf(0.95, EXPOSICAO_NOITE * lerpf(0.8, 1.0, minf(bn, 1.0)) + 0.17 * mais, n), k)
 	# brilho da tela (Opções), vale de dia e de noite
 	env.adjustment_brightness = clampf(float(Game.settings.get("brilho", 100)) / 100.0, 0.5, 1.5)
-	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.66, 0.72, 0.95) if is_night or na_fenda else h["ambiente"], k)
+	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.74, 0.67, 0.94) if na_fenda else (Color(0.66, 0.72, 0.95) if is_night else h["ambiente"]), k)
 	env.background_color = env.background_color.lerp(Color(0.05, 0.04, 0.07) if na_fenda else tempo.ceu(NIGHT_SKY if is_night else h["ceu"]), k)
 	env.fog_density = lerpf(env.fog_density, 0.0025 * (1.0 if na_fenda else tempo.neblina() * float(h["nevoa"])), k)
 	env.fog_light_color = env.background_color
@@ -4002,6 +4145,20 @@ func _update_lighting(delta: float) -> void:
 	# a névoa é uma maré: baixa de dia, sobe à noite, e cada noite sobe um pouco mais
 	var tide := MAR_Y + (minf(day, FINAL_NIGHT) * 0.2 if is_night else 0.0) + (1.5 if is_night else 0.0)
 	mist_node.position.y = lerpf(mist_node.position.y, tide, k)
+
+
+## Bioma que manda na luz de quem está jogando aqui (conferido duas vezes por segundo).
+var _luz_bioma := "vila"
+var _luz_bioma_t := 0.0
+
+
+func _bioma_da_luz(delta: float) -> String:
+	_luz_bioma_t -= delta
+	if _luz_bioma_t <= 0.0 and player != null and not plateaus.is_empty():
+		_luz_bioma_t = 0.5
+		var p: Vector3 = player.global_position
+		_luz_bioma = "vila" if Util.flat_dist(p, Vector3.ZERO) < PLATEAU_RADIUS + 14.0 or estradas == null else String(estradas.bioma(p))
+	return _luz_bioma
 
 
 ## Céu pintado: horizonte = cor da névoa (sem linha dura), alto mais fundo; nuvens somem na Fenda.
@@ -4027,6 +4184,10 @@ func _pintar_ceu(n: float, na_fenda: bool) -> void:
 
 
 const SATURACAO_DIA := 0.97
+## Ambiente de dia. Com 0,35 o lado sem sol das copas e das pedras ficava quase preto.
+const AMBIENTE_DIA := 0.62
+## Dentro da Fenda não há sol nem lua: quem mostra o chão e os servos é o ambiente arroxeado.
+const AMBIENTE_FENDA := 1.15
 const SATURACAO_NOITE := 0.82
 ## Noite (com o brilho da noite em 100%): luar, luz ambiente e exposição. Antes 0,1 / 0,1 / 0,78:
 ## escuro demais para ver o mapa. Depois 0,42 / 0,34: a luz ambiente quase igualava o luar e a sombra
@@ -4041,7 +4202,7 @@ const EXPOSICAO_NOITE := 0.92
 ## Entardecer como na arte da vila: sol dourado e céu laranja, mas sombras frias (lilás) para a pedra
 ## continuar cinza e as brasas se destacarem.
 const HORA_CEU := [Color(0.86, 0.74, 0.72), Color(0.64, 0.7, 0.76), Color(0.64, 0.7, 0.76), Color(0.9, 0.6, 0.44)]
-const HORA_SOL := [Color(1.0, 0.82, 0.7), Color(1.0, 0.93, 0.82), Color(1.0, 0.93, 0.82), Color(1.0, 0.68, 0.42)]
+const HORA_SOL := [Color(1.0, 0.82, 0.7), Color(1.0, 0.93, 0.82), Color(1.0, 0.93, 0.82), Color(1.0, 0.77, 0.56)]
 const HORA_AMBIENTE := [Color(0.8, 0.76, 0.8), Color(0.72, 0.74, 0.82), Color(0.72, 0.74, 0.82), Color(0.6, 0.6, 0.78)]
 const HORA_MAR := [Color(0.95, 0.88, 0.88, 0.9), Color(0.88, 0.9, 0.93, 0.9), Color(0.88, 0.9, 0.93, 0.9), Color(0.98, 0.8, 0.7, 0.9)]
 func luz_da_hora() -> Dictionary:
@@ -4528,53 +4689,80 @@ func _to_title() -> void:
 	get_tree().reload_current_scene()
 
 
-## Ordem dos botões em cada tela de opções (para devolver o foco ao botão que acabou de ser usado).
-const OPCOES_GERAIS := ["idioma", "volume", "musica", "graficos", "tremor", "numeros", "cenas", "placas_sempre", "texto", "tudo_liberado"]
-const OPCOES_GRAFICOS := ["qualidade", "tela_cheia", "vsync", "fps_max", "mostrar_fps", "visual", "pos", "brilho", "brilho_noite"]
+## Abas das Opções: [id, nome, chaves de Game.settings na ordem das linhas].
+const ABAS_OPCOES := [
+	["som", "Som", ["volume", "musica"]],
+	["imagem", "Imagem", ["qualidade", "tela_cheia", "vsync", "fps_max", "mostrar_fps", "visual", "pos", "brilho", "brilho_noite"]],
+	["controles", "Controles", ["tremor", "vibracao"]],
+	["jogo", "Jogo", ["idioma", "texto", "numeros", "placas_sempre", "cenas", "tudo_liberado"]],
+]
 
 
-func _open_options(back: Callable) -> void:
+## Opções em abas. Cada linha muda o valor ali mesmo: barra de arrastar, chave ou lista (menu._controle).
+func _open_options(back: Callable, aba: String = "som") -> void:
 	var s: Dictionary = Game.settings
-	var idioma := String(s.get("idioma", "pt"))
-	var options: Array = [
-		_opt("Idioma / Language: %s" % Game.IdiomaScript.NOMES.get(idioma, idioma), true, _change_setting.bind("idioma", back)),
-		_opt("Volume: %d%%" % int(s["volume"]), true, _change_setting.bind("volume", back)),
-		_opt("Música: %d%%" % int(s.get("musica", 80)), true, _change_setting.bind("musica", back)),
-		_opt("Gráficos (qualidade %s, FPS, brilho)  →" % Qualidade.nome(), true, _open_graficos.bind(back)),
-		_opt("Tremor de câmera: %s" % ("sim" if s["tremor"] else "não"), true, _change_setting.bind("tremor", back)),
-		_opt("Números de dano: %s" % ("sim" if s.get("numeros", true) else "não"), true, _change_setting.bind("numeros", back)),
-		_opt("Cenas de abertura e final: %s" % ("sim" if s.get("cenas", true) else "não"), true, _change_setting.bind("cenas", back)),
-		_opt("Nomes no mundo: %s" % ("sempre" if s.get("placas_sempre", false) else "só por perto"), true, _change_setting.bind("placas_sempre", back)),
-		_opt("Tamanho do texto e da interface: %d%%" % int(s.get("texto", 100)), true, _change_setting.bind("texto", back)),
-		_opt("Modo de teste (tudo liberado, menu F1): %s" % ("sim" if s["tudo_liberado"] else "não"), true, _change_setting.bind("tudo_liberado", back)),
-		_opt("Controles e teclas  →", true, _open_controles.bind(back)),
-		_opt("Relatório de erros  →", true, _open_relatorio.bind(back)),
-		_opt("Voltar", true, back),
-	]
-	menu.open("Opções", "Enter (ou A no controle) muda a opção selecionada.", options, false)
+	var options: Array = []
+	var texto := ""
+	match aba:
+		"som":
+			options.append(_opt_barra("Volume", "volume", int(s["volume"]), 0, 100, 5))
+			options.append(_opt_barra("Música", "musica", int(s.get("musica", 80)), 0, 100, 5))
+		"imagem":
+			texto = "Alta: como a arte pede. Média: sombras e luzes mais curtas. Baixa: para PCs mais fracos. Se o jogo engasgar, tente Baixa com limite de 30 ou 60 FPS."
+			options.append(_opt_escolha("Qualidade gráfica", "qualidade", Qualidade.atual(), [["baixa", "Baixa"], ["media", "Média"], ["alta", "Alta"]]))
+			options.append(_opt_chave("Tela cheia", "tela_cheia", bool(s["tela_cheia"])))
+			options.append(_opt_chave("Sincronia vertical (VSync)", "vsync", bool(s.get("vsync", true))))
+			options.append(_opt_escolha("Limite de FPS", "fps_max", int(s.get("fps_max", 0)), Game.LIMITES_FPS.map(func(v): return [v, "sem limite" if v <= 0 else str(v)])))
+			options.append(_opt_chave("Mostrar FPS no canto", "mostrar_fps", bool(s.get("mostrar_fps", false))))
+			options.append(_opt_chave("Visual estilizado (vale ao reiniciar)", "visual", bool(s.get("visual", true))))
+			options.append(_opt_chave("Brilho e sombra de contato", "pos", bool(s.get("pos", true))))
+			options.append(_opt_barra("Brilho da tela", "brilho", int(s.get("brilho", 100)), Game.BRILHOS_TELA[0], Game.BRILHOS_TELA[-1], 5))
+			options.append(_opt_barra("Brilho da noite", "brilho_noite", int(s.get("brilho_noite", 100)), Game.BRILHOS_NOITE[0], Game.BRILHOS_NOITE[-1], 10))
+		"controles":
+			options.append(_opt_chave("Tremor de câmera", "tremor", bool(s["tremor"])))
+			options.append(_opt_chave("Vibração do controle", "vibracao", bool(s.get("vibracao", true))))
+			options.append(_opt("Controles e teclas  →", true, _open_controles.bind(back)))
+		"jogo":
+			options.append(_opt_escolha("Idioma / Language", "idioma", String(s.get("idioma", "pt")), Game.IdiomaScript.CODIGOS.map(func(c): return [c, Game.IdiomaScript.NOMES[c]])))
+			options.append(_opt_escolha("Tamanho do texto e da interface", "texto", int(s.get("texto", 100)), Game.TAMANHOS_TEXTO.map(func(v): return [v, "%d%%" % v])))
+			options.append(_opt_chave("Números de dano", "numeros", bool(s.get("numeros", true))))
+			options.append(_opt_escolha("Nomes no mundo", "placas_sempre", bool(s.get("placas_sempre", false)), [[false, "só por perto"], [true, "sempre"]]))
+			options.append(_opt_chave("Cenas de abertura e final", "cenas", bool(s.get("cenas", true))))
+			if not TesteDevScript.versao_final():
+				options.append(_opt_chave("Modo de teste (menu F1)", "tudo_liberado", bool(s["tudo_liberado"])))
+			options.append(_opt("Relatório de erros  →", true, _open_relatorio.bind(back)))
+	options.append(_opt("Voltar", true, back))
+	menu.open("Opções", texto, options, false)
+	var lista: Array = []
+	var qual := 0
+	for i in ABAS_OPCOES.size():
+		lista.append([ABAS_OPCOES[i][1], _open_options.bind(back, ABAS_OPCOES[i][0])])
+		if ABAS_OPCOES[i][0] == aba:
+			qual = i
+	menu.abas(lista, qual)
 
 
-## Opções de gráficos. A qualidade troca de uma vez resolução 3D, sombras, luzes, partículas e antisserrilhado
-## (scripts/qualidade.gd); o resto ajusta por cima.
+func _opt_barra(nome: String, key: String, valor: int, de: int, ate: int, passo: int) -> Dictionary:
+	var o := _opt(nome, true, Callable())
+	o.merge({"barra": {"valor": valor, "min": de, "max": ate, "passo": passo}, "mudar": _definir_opcao.bind(key)})
+	return o
+
+
+func _opt_chave(nome: String, key: String, valor: bool) -> Dictionary:
+	var o := _opt(nome, true, Callable())
+	o.merge({"chave": valor, "mudar": _definir_opcao.bind(key)})
+	return o
+
+
+func _opt_escolha(nome: String, key: String, valor, lista: Array) -> Dictionary:
+	var o := _opt(nome, true, Callable())
+	o.merge({"escolha": {"valor": valor, "lista": lista}, "mudar": _definir_opcao.bind(key)})
+	return o
+
+
+## A aba Imagem das Opções (atalho da pausa).
 func _open_graficos(back: Callable) -> void:
-	var s: Dictionary = Game.settings
-	var fps := int(s.get("fps_max", 0))
-	var bn := int(s.get("brilho_noite", 100))
-	var desc_q: String = {"alta": "como a arte pede", "media": "equilíbrio", "baixa": "para PCs mais fracos"}[Qualidade.atual()]
-	var options: Array = [
-		_opt("Qualidade gráfica: %s  (%s)" % [Qualidade.nome(), desc_q], true, _change_setting.bind("qualidade", back)),
-		_opt("Tela cheia: %s" % ("sim" if s["tela_cheia"] else "não"), true, _change_setting.bind("tela_cheia", back)),
-		_opt("Sincronia vertical (VSync): %s" % ("sim" if s.get("vsync", true) else "não"), true, _change_setting.bind("vsync", back)),
-		_opt("Limite de FPS: %s" % ("sem limite" if fps <= 0 else str(fps)), true, _change_setting.bind("fps_max", back)),
-		_opt("Mostrar FPS no canto: %s" % ("sim" if s.get("mostrar_fps", false) else "não"), true, _change_setting.bind("mostrar_fps", back)),
-		_opt("Visual estilizado (vale ao reiniciar o jogo): %s" % ("sim" if s.get("visual", true) else "não"), true, _change_setting.bind("visual", back)),
-		_opt("Brilho e sombra de contato: %s" % ("sim" if s.get("pos", true) else "não"), true, _change_setting.bind("pos", back)),
-		_opt("Brilho da tela: %d%%" % int(s.get("brilho", 100)), true, _change_setting.bind("brilho", back)),
-		_opt("Brilho da noite: %d%%%s" % [bn, "  (noite mais clara)" if bn > 100 else ("  (noite mais escura)" if bn < 100 else "")], true, _change_setting.bind("brilho_noite", back)),
-		_opt("Voltar", true, _open_options.bind(back)),
-	]
-	var texto := "Alta: como a arte pede. Média: resolução 3D a 85%, sombras e luzes mais curtas, 3/4 das partículas. Baixa: resolução 3D a 67%, sem brilho, sombra de contato nem sombra das fogueiras, metade das partículas.\nSe o jogo engasgar, tente Baixa com limite de 30 ou 60 FPS."
-	menu.open("Gráficos", texto, options, false)
+	_open_options(back, "imagem")
 
 
 ## Relatório de erros: quantos erros a sessão teve, onde ficam os arquivos e o F8.
@@ -4592,7 +4780,7 @@ func _open_relatorio(back: Callable) -> void:
 			await get_tree().process_frame
 			await get_tree().process_frame
 			dg.salvar_agora()),
-		_opt("Voltar", true, _open_options.bind(back)),
+		_opt("Voltar", true, _open_options.bind(back, "jogo")),
 	]
 	menu.open("Relatório de erros", texto, options, false)
 
@@ -4603,7 +4791,7 @@ func _open_controles(back: Callable, foco: int = 0) -> void:
 	for row in Game.NOMES_ACOES:
 		ops.append(_opt("%s:  %s" % [row[1], Game.nome_da_tecla(Game.tecla_principal(row[0]))], true, _esperar_tecla.bind(row[0], back, ops.size())))
 	ops.append(_opt("Voltar às teclas padrão", true, _restaurar_teclas.bind(back)))
-	ops.append(_opt("Voltar", true, _open_options.bind(back)))
+	ops.append(_opt("Voltar", true, _open_options.bind(back, "controles")))
 	var controle := "nenhum controle ligado"
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
@@ -4629,48 +4817,57 @@ func _restaurar_teclas(back: Callable) -> void:
 	_open_controles(back)
 
 
+## Próximo valor de uma opção (atalhos e testes); reabre a aba dela com o foco na linha.
 func _change_setting(key: String, back: Callable) -> void:
 	var s: Dictionary = Game.settings
+	var novo: Variant
 	match key:
 		"volume", "musica":
-			s[key] = (int(s.get(key, 80)) + 20) % 120
+			novo = (int(s.get(key, 80)) + 20) % 120
 		"texto":
-			var tams: Array = Game.TAMANHOS_TEXTO
-			s[key] = tams[(tams.find(int(s.get(key, 100))) + 1) % tams.size()]
-		"brilho", "brilho_noite":
-			var nivs: Array = Game.BRILHOS_TELA if key == "brilho" else Game.BRILHOS_NOITE
-			s[key] = nivs[(nivs.find(int(s.get(key, 100))) + 1) % nivs.size()]
+			novo = _seguinte(Game.TAMANHOS_TEXTO, int(s.get(key, 100)))
+		"brilho":
+			novo = _seguinte(Game.BRILHOS_TELA, int(s.get(key, 100)))
+		"brilho_noite":
+			novo = _seguinte(Game.BRILHOS_NOITE, int(s.get(key, 100)))
 		"fps_max":
-			var lims: Array = Game.LIMITES_FPS
-			s[key] = lims[(lims.find(int(s.get(key, 0))) + 1) % lims.size()]
-		"numeros", "cenas", "vsync":
-			s[key] = not bool(s.get(key, true))
+			novo = _seguinte(Game.LIMITES_FPS, int(s.get(key, 0)))
+		"numeros", "cenas", "vsync", "vibracao", "visual", "pos":
+			novo = not bool(s.get(key, true))
 		"qualidade":
-			Qualidade.proxima()
+			novo = _seguinte(Qualidade.NIVEIS, Qualidade.atual())
 		"idioma":
-			var cods: Array = Game.IdiomaScript.CODIGOS
-			s[key] = cods[(cods.find(String(s.get(key, "pt"))) + 1) % cods.size()]
+			novo = _seguinte(Game.IdiomaScript.CODIGOS, String(s.get(key, "pt")))
 		_:
-			s[key] = not bool(s.get(key, false))
+			novo = not bool(s.get(key, false))
+	_definir_opcao(novo, key)
+	Fx.play("bau")
+	for a in ABAS_OPCOES:
+		var idx: int = (a[2] as Array).find(key)
+		if idx < 0:
+			continue
+		_open_options(back, a[0])
+		if idx < menu.list.get_child_count():
+			menu.list.get_child(idx).call_deferred("grab_focus")
+
+
+static func _seguinte(lista: Array, atual) -> Variant:
+	return lista[(lista.find(atual) + 1) % lista.size()]
+
+
+## Grava uma opção e aplica na hora.
+func _definir_opcao(valor, key: String) -> void:
+	Game.settings[key] = valor
 	Game.apply_settings()
 	Game.save_settings()
 	if key == "pos":
 		_aplicar_pos()
 	if key == "pos" or key == "qualidade":
 		Qualidade.aplicar(self)
+	if key == "vibracao" and bool(valor):
+		Fx.entrada.amostra()
 	if key == "mostrar_fps":
-		Game.diagnostico.mostrar_fps(bool(s[key]))
-	Fx.play("bau")
-	# reabre a mesma tela e devolve o foco ao botão que acabou de ser usado
-	var idx := OPCOES_GRAFICOS.find(key)
-	if idx >= 0:
-		_open_graficos(back)
-	else:
-		_open_options(back)
-		idx = OPCOES_GERAIS.find(key)
-	if idx >= 0 and idx < menu.list.get_child_count():
-		var btn: Button = menu.list.get_child(idx)
-		btn.call_deferred("grab_focus")
+		Game.diagnostico.mostrar_fps(bool(valor))
 
 
 # ---------------------------------------------------------------- salvamento e renome
@@ -5112,7 +5309,7 @@ const DICAS_PIPA := [
 	"No coop, misture ofícios: um prepara o Enfumado e outro aproveita. Pergunte pelos combos!",
 	"Na beira dos lagos há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!",
 	"A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes.",
-	"Nas regiões de fora vivem Brasaliscos e Cogumelos-Lanterna. Com um petisco, dá para domar: o Brasalisco você monta com F!",
+	"Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Com um petisco, dá para domar; na montaria você sobe com F!",
 ]
 
 
@@ -5613,16 +5810,29 @@ func _open_espelho(aba: String = "aparencia") -> void:
 		var tabela: Dictionary = Game.CAPAS if aba == "capa" else Game.PINTURAS
 		var atual := String(Save.account.get(aba, ""))
 		options.append(_opt("Nenhuma%s" % ("  (atual)" if atual == "" else ""), atual != "", _set_visual.bind(aba, "", aba)))
+		loja.vitrine(options[-1], aba, "")
 		for id in tabela:
 			if loja.tem(id):
 				options.append(_opt("%s%s" % [tabela[id]["nome"], "  (atual)" if id == atual else ""], id != atual, _set_visual.bind(aba, id, aba), tabela[id]["cor"].lerp(Color.WHITE, 0.4)))
+				options[-1]["em_uso"] = id == atual
+				loja.vitrine(options[-1], aba, id)
 		options.append(_opt("Mais na Loja de Vaurel (menu principal)  ·  %d Lascas" % loja.lascas(), false, Callable()))
+	elif aba == "aparencia" and VisualJogadorScript.tem_personagem():
+		# personagem criado: cada linha troca uma parte dele, e o quadro ao lado mostra na hora
+		var d: Dictionary = VisualJogadorScript.dados_da_conta()
+		for linha in [["Pele", "pele", VisualJogadorScript.PELES], ["Cabelo", "cabelo", VisualJogadorScript.CABELOS], ["Cor do cabelo", "cor", VisualJogadorScript.CORES_CABELO], ["Barba", "barba", VisualJogadorScript.BARBAS]]:
+			var tab: Dictionary = linha[2]
+			var o := _opt(linha[0], true, Callable())
+			o.merge({"escolha": {"valor": d[linha[1]], "lista": tab.keys().map(func(k): return [k, tab[k]["nome"]])}, "mudar": _mudar_personagem.bind(linha[1]), "previa": _visual_de(player)})
+			options.append(o)
 	elif aba == "aparencia":
 		for id in Game.PELES:
 			options.append(_opt("%s%s" % [Game.PELES[id], "  (atual)" if id == pele else ""], id != pele, _set_visual.bind("pele", id, aba)))
+			options[-1].merge({"previa": _visual_de(player, {"pele": id}), "em_uso": id == pele})
 	else:
 		for id in Game.TINTAS:
 			options.append(_opt("%s%s" % [Game.TINTAS[id]["nome"], "  (atual)" if id == cor else ""], id != cor, _set_visual.bind("cor", id, aba)))
+			options[-1].merge({"previa": _visual_de(player, {"tinta": tinta_de(id)}), "em_uso": id == cor})
 		for u in Save.UNLOCKS:
 			if u["tipo"] == "cor":
 				var livre: bool = Save.is_unlocked(u["id"])
@@ -5633,12 +5843,27 @@ func _open_espelho(aba: String = "aparencia") -> void:
 	menu.open("Espelho d'Água", "Olhe para a água e escolha como chegar a Vaurel. A escolha fica para as próximas temporadas.", options)
 
 
+## Espelho d'Água, personagem criado: troca uma parte (pele, cabelo, cor, barba), salva e refaz o quadro.
+func _mudar_personagem(valor: String, parte: String) -> void:
+	var d: Dictionary = VisualJogadorScript.dados_da_conta()
+	d[parte] = valor
+	Save.account["personagem"] = d
+	Save.save_account()
+	player.personagem = VisualJogadorScript.codigo_da_conta()
+	_mandar_aparencia()
+	menu.atualizar_previa(_visual_de(player))
+
+
+func _mandar_aparencia() -> void:
+	if Rede.cliente():
+		Rede.acao.rpc_id(1, "aparencia", [String(Save.account.get("pele", "adventurer")), String(Save.account.get("cor", "")), String(Save.account.get("capa", "")), String(Save.account.get("pintura", "")), VisualJogadorScript.codigo_da_conta()])
+
+
 func _set_visual(campo: String, id: String, aba: String) -> void:
 	Save.account[campo] = id
 	Save.save_account()
 	_apply_cosmetic()
-	if Rede.cliente():
-		Rede.acao.rpc_id(1, "aparencia", [String(Save.account.get("pele", "adventurer")), String(Save.account.get("cor", "")), String(Save.account.get("capa", "")), String(Save.account.get("pintura", "")), VisualJogadorScript.codigo_da_conta()])
+	_mandar_aparencia()
 	Fx.play("sal")
 	_open_espelho(aba)
 

@@ -24,6 +24,8 @@ const CAMADA_PORTAO := 128
 const MURO_TAM := [Vector3(LARGURA + 0.2, 2.1, 0.9), Vector3(LARGURA + 0.2, 2.5, 1.0), Vector3(LARGURA + 0.2, 2.7, 1.0)]
 ## Portaria do Tripo (vil_portao.glb): duas torres com braseiro e um arco no meio.
 const PORTAO_TAM := Vector3(11.0, 6.0, 2.6)
+## Fundo da bacia dos dois braseiros da portaria (medido na malha vil_portao.glb: as torres não são simétricas).
+const BRASEIROS := [Vector3(-3.35, 5.55, 0.05), Vector3(2.95, 5.55, 0.05)]
 ## Meia largura e altura do arco da portaria, onde ficam as folhas.
 ## (o arco do arquivo tem 0,22 de largura e 0,3 de altura, um pouco fora do centro)
 const ARCO_MEIO := 1.2
@@ -127,8 +129,8 @@ func _montar_portao() -> void:
 		var casa := Tripo.objeto(portaria, "vil_portao", PORTAO_TAM, PI)
 		casa.set_meta("arquivo", "vil_portao")
 		# fogo aceso nos braseiros das duas torres da portaria
-		for lado in [-1.0, 1.0]:
-			Fx.fogo(portaria, Vector3(lado * PORTAO_TAM.x * 0.4, PORTAO_TAM.y - 0.62, 0.0), 0.85)
+		for onde in BRASEIROS:
+			Fx.fogo(portaria, onde, 0.95)
 		body_mesh = Modelos.malha(casa)
 		# laterais de pedra da portaria: ninguém atravessa (o vão do arco fica com as folhas)
 		var lados := StaticBody3D.new()
@@ -150,10 +152,10 @@ func _montar_portao() -> void:
 		mat.set_meta("cor_brilho", mat.emission)
 	if level >= 2:
 		# chama maior nos braseiros das duas torres da portaria
-		for lado in [-1.0, 1.0]:
+		for onde in BRASEIROS:
 			var b := Node3D.new()
 			visual.add_child(b)
-			b.position = Vector3(lado * PORTAO_TAM.x * 0.4, PORTAO_TAM.y - 0.4, 0.0)
+			b.position = onde + Vector3(0, 0.2, 0)
 			# o braseiro já vem no modelo: o nível acrescenta brasas soltas e luz
 			Fx.embers(b, Vector3(0, 0.25, 0), 0.25, 8 if level < 3 else 14)
 			var l := OmniLight3D.new()

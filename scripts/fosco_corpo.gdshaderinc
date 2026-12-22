@@ -32,13 +32,15 @@ uniform float vento = 1.0;
 uniform float recorte = 1.0;
 // 0–1: cede quando alguém passa (arbustos e juncos). Os corpos vêm de natureza_viva.gd: x, z, raio, tremor.
 uniform float cede = 0.0;
-global uniform vec4 vida_corpo_0;
 global uniform vec4 vida_corpo_1;
 global uniform vec4 vida_corpo_2;
 global uniform vec4 vida_corpo_3;
 varying vec3 v_obj;
 varying float v_alt;
 varying vec3 v_inst;
+// centro da copa (modelo) e quanto a normal vira "almofada" (0 = a do modelo, facetada)
+uniform vec3 copa_centro = vec3(0.0);
+uniform float copa_macia = 0.0;
 
 float fosco_h3(vec3 p) {
 	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -70,6 +72,11 @@ void vertex() {
 	v_inst = MODEL_MATRIX[3].xyz;
 	float alt = max(topo - pe_y, 0.01);
 	v_alt = clamp((VERTEX.y - pe_y) / alt, 0.0, 1.0);
+	if (arvore > 0.0 && copa_macia > 0.0) {
+		// copa redonda para a luz: a normal aponta do miolo da copa para fora, e as placas de folha somem
+		float copa = smoothstep(copa_de - 0.05 * alt, copa_de + 0.12 * alt, VERTEX.y);
+		NORMAL = normalize(mix(NORMAL, normalize(VERTEX - copa_centro + vec3(0.0, 0.001, 0.0)), copa * copa_macia));
+	}
 	if (arvore > 0.0 && vento > 0.0) {
 		// fase por árvore (posição no mundo) e rajadas lentas que passam pelo mapa
 		float fase = dot(v_inst.xz, vec2(0.13, 0.07));
@@ -107,6 +114,9 @@ void fragment() {
 			discard;
 		}
 	}
+	if (fosco_janela(VERTEX, INV_VIEW_MATRIX, PROJECTION_MATRIX) > fosco_bayer(FRAGCOORD.xy)) {
+		discard;
+	}
 	vec3 alb = t.rgb * cor.rgb;
 	if (cor_vertice) {
 		alb *= COLOR.rgb;
@@ -118,6 +128,8 @@ void fragment() {
 		// tufos: ruído 3D no espaço do modelo, na escala de ~1/5 da altura
 		vec3 q = v_obj / alt * 5.0 + vec3(hi * 7.0);
 		float tufo = fosco_ruido3(q) * 0.65 + fosco_ruido3(q * 2.3 + 3.1) * 0.35;
+		// folhinhas: grão fino por cima dos tufos, para a placa não ler como papel dobrado
+		float folha = fosco_ruido3(q * 9.0 + 1.7);
 		float lum = dot(alb, vec3(0.299, 0.587, 0.114));
 		// copa: menos saturada, tom de cada árvore (oliva, verde frio, amarelado), sombra entre tufos e
 		// pontas de luz no alto dos tufos
@@ -125,6 +137,9 @@ void fragment() {
 		vec3 tom = mix(vec3(0.94, 1.0, 0.86), vec3(0.88, 0.97, 1.02), hi);
 		tom = mix(tom, vec3(1.06, 1.02, 0.84), step(0.78, hi));
 		copa *= tom * mix(0.72, 1.12, smoothstep(0.3, 0.75, tufo)) * mix(0.9, 1.05, v_alt);
+		copa *= mix(1.0, 0.78 + 0.44 * folha, copa_macia);
+		// folhagem de textura muito escura ganha luz (as claras ficam como estão)
+		copa *= 1.0 + 0.7 * (1.0 - smoothstep(0.02, 0.16, lum));
 		// borda recortada e buracos: onde a face fica de lado para a câmera, os tufos "ralos" somem
 		if (recorte > 0.0 && na_copa > 0.5) {
 			float lado = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));

@@ -1,5 +1,6 @@
-## Criatura das regiões de fora que dá para domar: o Brasalisco (montaria) e o Cogumelo-Lanterna (companheiro).
-## Selvagem, passeia perto de casa. Domada, segue o dono; o Brasalisco também pode ser montado.
+## Criatura das regiões de fora que dá para domar: montarias (Brasalisco, Corcel-Raiz, Cascudo, Draco) e
+## companheiros (Cogumelo-Lanterna, Casquinha, Fiapo). Selvagem, passeia perto de casa. Domada, segue o
+## dono; as montarias também podem ser montadas ("sela": altura do assento; "vel": quanto correm).
 ## Quem simula é o anfitrião (ou o jogo solo); o convidado só recebe posição, giro, dono e se está montado.
 extends Node3D
 
@@ -11,7 +12,7 @@ const ESPECIES := {
 	"brasalisco": {
 		"nome": "Brasalisco", "montaria": true,
 		"modelo": ["YellowDragon", "YellowDragon", 1.5, 1.65, Color(1.0, 1.0, 1.0)],
-		"custo": {"sal": 4, "brasa": 2},
+		"custo": {"sal": 4, "brasa": 2}, "sela": 0.86, "vel": 2.0,
 		"desc": "Lagarto-de-brasa com o rabo em chama. Montado (F), você corre bem mais rápido pelas trilhas.",
 	},
 	"cogumelo": {
@@ -20,8 +21,39 @@ const ESPECIES := {
 		"custo": {"madeira": 4, "sal": 2},
 		"desc": "Companheiro que segue você, ilumina a noite e cura 2 de vida por segundo quando está por perto.",
 	},
+	"corcel": {
+		"nome": "Corcel-Raiz", "montaria": true,
+		"custo": {"madeira": 12, "sal": 4}, "sela": 1.42, "vel": 2.25,
+		"desc": "Cavalo de raízes trançadas que já veio com sela, sabe-se lá de quem. Montado (F), é dos mais rápidos em terra firme.",
+	},
+	"tartaruga": {
+		"nome": "Cascudo", "montaria": true,
+		"custo": {"madeira": 6, "sal": 3}, "sela": 1.3, "vel": 1.7, "casco": 0.6,
+		"desc": "Tartaruga de carga, calma e teimosa. Montado (F), você anda mais devagar que nas outras montarias, mas o casco segura 40% do dano.",
+	},
+	"draco": {
+		"nome": "Draco-das-Chapadas", "montaria": true,
+		"custo": {"brasa": 12, "sal": 8}, "sela": 1.16, "vel": 2.5,
+		"desc": "Dragãozinho de asas curtas que mora nas regiões mais bravas. Não voa, mas ninguém corre como ele. Caro de agradar.",
+	},
+	"eremita": {
+		"nome": "Casquinha", "montaria": false,
+		"custo": {"sal": 3, "pedra": 4},
+		"desc": "Caranguejo-ermitão curioso. Segue você e, de tempos em tempos, desenterra um pouco de sal, pedra ou brasa.",
+	},
+	"fiapo": {
+		"nome": "Fiapo", "montaria": false,
+		"custo": {"sal": 4, "brasa": 3},
+		"desc": "Um tiquinho de névoa que resolveu ser feliz. Segue você, ilumina a noite e distrai os monstros por perto, que ficam lentos.",
+	},
 }
 const CURA_COGUMELO := 2.0
+## Casquinha: a cada tantos segundos andando com o dono, desenterra uma destas coisas.
+const CAVAR_TEMPO := 40.0
+const CAVAR_ACHADOS := ["pedra", "sal", "pedra", "brasa"]
+## Fiapo: a cada tantos segundos, os monstros a esta distância ficam lentos.
+const FIAPO_TEMPO := 5.0
+const FIAPO_RAIO := 6.0
 const PASSEIO := 1.6
 const SEGUIR := 9.0
 
@@ -31,6 +63,11 @@ var casa := Vector3.ZERO
 ## 0 = selvagem; senão, o id do jogador dono (1 = anfitrião ou solo).
 var dono := 0
 var montado := false
+## Para notar que alguém acabou de montar (vale também no convidado) e quanto o cavaleiro anda de verdade.
+var _estava_montado := false
+var _vel_cavaleiro := 0.0
+var _chao_cavaleiro := Vector3.INF
+var _inclinou := false
 var hit_radius := 0.9
 var visual: Node3D
 var modelo: Node3D
@@ -39,6 +76,7 @@ var _alvo := Vector3.ZERO
 var _espera := 0.0
 var _tempo := 0.0
 var _andando := false
+var _poder_cd := CAVAR_TEMPO
 
 
 func _ready() -> void:
@@ -51,7 +89,7 @@ func _ready() -> void:
 	else:
 		var md: Array = ESPECIES[especie]["modelo"]
 		modelo = Modelos.monstro(visual, md[0], md[1], float(md[2]), float(md[3]), md[4])
-	if especie == "cogumelo":
+	if especie == "cogumelo" or especie == "fiapo":
 		luz = OmniLight3D.new()
 		luz.light_color = Color(0.55, 0.85, 1.0)
 		luz.omni_range = 5.0
@@ -96,18 +134,68 @@ func _process(delta: float) -> void:
 		if p.dead:
 			main.montarias.desmontar(p)
 		else:
-			global_position = p.global_position
-			visual.rotation.y = p.visual.rotation.y
-			_andando = p.velocity.length() > 0.5 or p.remoto
-			# parado com o cavaleiro em cima, respira; andando, trota (com esqueleto, a passada
-			# acompanha a velocidade do cavaleiro)
-			Modelos.tocar_monstro(modelo, "andar" if _andando else "parado")
-			if modelo != null and modelo.has_method("ritmo"):
-				modelo.ritmo(Vector2(p.velocity.x, p.velocity.z).length() / 4.0)
+			_levar(p, delta)
 		return
+	_estava_montado = false
 	_seguir(p, delta)
 	if especie == "cogumelo" and not p.dead and Util.flat_dist(global_position, p.global_position) < 6.0:
 		p.health = minf(p.max_health, p.health + CURA_COGUMELO * delta)
+	if especie == "eremita" or especie == "fiapo":
+		_poder(p, delta)
+
+
+## Com o cavaleiro em cima: fica sob ele, respira parado e trota ou corre na velocidade em que ele anda.
+## O Corcel-Raiz empina quando montam nele, e o cavaleiro inclina junto.
+func _levar(p, delta: float) -> void:
+	global_position = p.global_position
+	visual.rotation.y = p.visual.rotation.y
+	if _chao_cavaleiro != Vector3.INF and delta > 0.0:
+		var v := Util.flat_dist(global_position, _chao_cavaleiro) / delta
+		if v < 40.0:
+			_vel_cavaleiro = lerpf(_vel_cavaleiro, v, clampf(delta * 10.0, 0.0, 1.0))
+	_chao_cavaleiro = global_position
+	_andando = _vel_cavaleiro > 0.5
+	Modelos.tocar_monstro(modelo, "andar" if _andando else "parado")
+	if modelo == null:
+		return
+	if modelo.has_method("ritmo"):
+		modelo.ritmo(_vel_cavaleiro / 4.0)
+	if not modelo is InimigoTripo:
+		return
+	if not _estava_montado:
+		_estava_montado = true
+		if not _andando:
+			modelo.especial("empinar")
+	var e: Array = modelo.empinado(Vector3(0, float(ESPECIES[especie].get("sela", 1.0)), 0))
+	if e[1] != 0.0 or _inclinou:
+		_inclinou = e[1] != 0.0
+		p.visual.rotation.x = e[1]
+		p.visual.position = Vector3(0, p.altura_montado(), 0) + Basis(Vector3.UP, p.visual.rotation.y) * (e[0] as Vector3)
+
+
+## O jeito de ajudar da Casquinha e do Fiapo (só no anfitrião ou solo).
+func _poder(p, delta: float) -> void:
+	_poder_cd -= delta
+	if _poder_cd > 0.0 or p.dead or Util.flat_dist(global_position, p.global_position) > 7.0:
+		return
+	if especie == "eremita":
+		_poder_cd = CAVAR_TEMPO
+		if main.drops != null and not main.masmorra.dentro(global_position):
+			main.drops.largar(CAVAR_ACHADOS[randi() % CAVAR_ACHADOS.size()], 1, global_position)
+			Fx.burst(global_position + Vector3(0, 0.3, 0), Color(0.75, 0.65, 0.5), 10, 2.5, 0.08)
+			if modelo != null and modelo.has_method("acao"):
+				modelo.acao("atacar")
+		return
+	_poder_cd = FIAPO_TEMPO
+	var pegou := false
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.is_colossus or Util.flat_dist(e.global_position, global_position) > FIAPO_RAIO or e.bicho != "":
+			continue
+		e.lento_left = maxf(e.lento_left, 3.0)
+		e.lento_fator = 0.6
+		pegou = true
+	if pegou:
+		Fx.burst(global_position + Vector3(0, 0.8, 0), Color(0.65, 0.95, 0.95), 14, 3.5, 0.08)
 
 
 func _ir(destino: Vector3, vel: float, delta: float) -> bool:
@@ -161,9 +249,9 @@ func _processo_convidado(delta: float) -> void:
 	if montado:
 		var p = main.jogador_por_peer(dono)
 		if p != null and is_instance_valid(p):
-			global_position = p.global_position
-			visual.rotation.y = p.visual.rotation.y
+			_levar(p, delta)
 			return
+	_estava_montado = false
 	var alvo: Vector3 = get_meta("alvo", global_position)
 	var k := clampf(delta * 12.0, 0.0, 1.0)
 	_andando = global_position.distance_to(alvo) > 0.05

@@ -221,16 +221,16 @@ func _cachoeira() -> void:
 func _nuvens_do_vao() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9133
-	for i in 70:
+	for i in 48:
 		var a := rng.randf() * TAU
-		var r := rng.randf_range(44.0, 72.0)
+		var r := rng.randf_range(50.0, 84.0)
 		var pos := Vector3(cos(a), 0, sin(a)) * r
 		if main.dist_trilha(pos) < 7.0:
 			continue
 		pos.y = main.altura(pos) + rng.randf_range(0.8, 3.5)
 		var mi := MeshInstance3D.new()
 		var q := QuadMesh.new()
-		var tam := rng.randf_range(14.0, 24.0)
+		var tam := rng.randf_range(9.0, 16.0)
 		q.size = Vector2(tam, tam * rng.randf_range(0.6, 0.9))
 		mi.mesh = q
 		var m := ShaderMaterial.new()
@@ -241,7 +241,7 @@ func _nuvens_do_vao() -> void:
 		add_child(mi)
 		mi.position = pos
 		mi.rotation = Vector3(-PI / 2.0, rng.randf() * TAU, 0)
-		_nuvens.append({"no": mi, "base": pos, "fase": rng.randf() * TAU, "alfa": rng.randf_range(0.45, 0.75)})
+		_nuvens.append({"no": mi, "base": pos, "fase": rng.randf() * TAU, "alfa": rng.randf_range(0.18, 0.32)})
 
 
 # ---------------------------------------------------------------- vento, neve, vaga-lumes, pássaros

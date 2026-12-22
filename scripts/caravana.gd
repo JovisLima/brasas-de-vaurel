@@ -173,7 +173,7 @@ func _process(delta: float) -> void:
 	var passo: Vector3 = para.normalized() * minf(VELOCIDADE * fator_carga() * delta, para.length())
 	tobias.global_position += passo
 	tobias.global_position.y = main.altura(tobias.global_position)
-	tobias.rotation.y = Util.yaw_for(para.normalized()) + PI
+	tobias.rotation.y = Util.yaw_for(para.normalized())
 
 
 ## A carroça do Tobias é pesada: sem um bicho domado puxando (alguém montado perto dele), ela anda
