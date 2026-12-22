@@ -18,6 +18,8 @@ const TRIS_CASA := 7000
 const TRIS_BANCA := 4000
 
 const PRACA_RAIO := 9.5
+## Chão calçado em volta do poço.
+const LARGO_RAIO := 3.0
 ## Portão principal: o do Bosque Alto (índice 0 em AREAS, 45°), o que fica de frente para a câmera.
 const PORTAO_PRINCIPAL := 0
 ## Estrada calçada do portão principal: até onde vai, a partir do centro.
@@ -105,8 +107,10 @@ func raio_de(c: Dictionary) -> float:
 	return maxf(float(t["largura"]), float(t["fundo"])) * 0.5
 
 
-## Se o ponto está numa das ruas de pedra que vão dos portões até a praça.
+## Se o ponto está numa das ruas de pedra que vão dos portões até a praça, ou no largo do poço.
 func na_rua(pos: Vector3, folga: float) -> bool:
+	if Util.flat_dist(pos, PocoVila.POS) < LARGO_RAIO + folga - 1.9 or (absf(pos.x) < folga - 0.6 and pos.z > 0.0 and pos.z < PocoVila.POS.z):
+		return true
 	for ar in main.AREAS:
 		var g := deg_to_rad(float(ar["angulo"]))
 		var dg := Vector3(cos(g), 0, sin(g))
@@ -158,8 +162,8 @@ func _poco() -> void:
 	var p := PocoVila.POS
 	_faixa(p.normalized() * (PRACA_RAIO - 0.5), p, 2.4, 0.04)
 	var largo := MeshInstance3D.new()
-	largo.mesh = Util.cyl(3.0, 3.0, 0.1, 40)
-	largo.material_override = material_calcada(2, 3.0)
+	largo.mesh = Util.cyl(LARGO_RAIO, LARGO_RAIO, 0.1, 40)
+	largo.material_override = material_calcada(2, LARGO_RAIO)
 	largo.position = p + Vector3(0, 0.0475, 0)
 	largo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(largo)

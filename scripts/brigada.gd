@@ -207,7 +207,7 @@ func _jato(no: Node3D, alvo: Vector3) -> void:
 	dir = dir.normalized()
 	var boca := no.global_position + Vector3(0, 1.15, 0) + dir * 0.7
 	# lâmina de água em arco (gotas esticadas no sentido do voo) e borrifo em volta
-	var par := [[C.n(34), 0.34, 5.2, 9.0], [C.n(16), 0.16, 3.6, 22.0]]
+	var par := [[C.n(46), 0.2, 5.2, 8.0], [C.n(22), 0.1, 3.8, 20.0]]
 	for q in par:
 		var p := C.emissor(main, "gota", false, float(q[1]), int(q[0]), 0.75)
 		p.global_position = boca
@@ -217,7 +217,7 @@ func _jato(no: Node3D, alvo: Vector3) -> void:
 		p.initial_velocity_min = float(q[2]) * 0.75
 		p.initial_velocity_max = float(q[2]) * 1.15
 		p.gravity = Vector3(0, -9.8, 0)
-		p.color = Color(0.68, 0.84, 0.93, 0.85)
+		p.color = Color(0.36, 0.55, 0.66, 0.75)
 		p.color_ramp = C.rampa(0.9)
 		p.emitting = true
 		get_tree().create_timer(1.6).timeout.connect(p.queue_free)

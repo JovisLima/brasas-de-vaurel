@@ -13,7 +13,7 @@ func _ate_fase(fase: String, t: float) -> Node3D:
 		main.phase_left = main.duracao_dia() * 0.7
 		for g in main.moradores.gente:
 			var b: Dictionary = g.get("brigada", {})
-			if String(b.get("fase", "")) == fase and float(b.get("t", b.get("andou", 0.0))) >= t:
+			if String(b.get("fase", "")) == fase and float(b.get("andou" if fase == "ao_fogo" else "t", 0.0)) >= t:
 				achou = g["no"]
 		if achou != null:
 			break

@@ -1,6 +1,7 @@
 # CHANGELOG da memória técnica / VFX
 Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevante. Mais novo em cima.
 
+- 2026-12-22 · Vila maior (`MURO_RAIO` 25), corredor de 7 m livre em cada portão (bases de torre a 8,5 m do eixo), poço com baldes, brigada que enche no poço e joga água, e conversão das partidas salvas na vila de 20 m; teste `tests/vila_teste.tscn`, fotos `tests/fotos_poco.tscn` · `scripts/vila_arte.gd`, `poco_vila.gd`, `brigada.gd`, `ajuste_vila.gd`, `pose_oficio.gd`, `main.gd`
 - 2026-12-21 · Correções de balanceamento do ensaio (custos e inimigos por jogador, meia brasa dos comuns, força depois da noite 10, sobras somem ao sol, Caravana, Fenda, âncoras do Tecelão, vários Enfumados por quadro lento) e comparação antes/depois · `main.gd`, `enemy.gd`, `bell.gd`, `boss.gd`, `caravana.gd`, `masmorra.gd`, `docs/ensaio_balanceamento*.md`
 - 2026-12-21 · Ensaio de balanceamento com bots (temporada inteira sem tela, relatório JSON) e resumo em Markdown; achados em `docs/ensaio_balanceamento.md`. Nenhum arquivo do jogo alterado · `tests/ensaio_bots.*`, `tools/relatorio_ensaio.py`, `docs/ensaio_balanceamento.md`
 - 2026-12-22 · Coop: a conexão espera até 4 min nos dois lados enquanto o convidado monta o mapa (`ESPERA_MAPA`, `fim_da_espera`); quem passava de 120 s caía ao entrar · `scripts/rede.gd`, `scripts/main.gd`
