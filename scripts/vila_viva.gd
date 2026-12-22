@@ -265,7 +265,7 @@ func _mudar_casas(delta: float) -> void:
 		c["tranca"].visible = f >= 1.0
 		var l: OmniLight3D = c["luz"]
 		l.visible = a > 0.01
-		l.light_energy = 0.75 * a
+		l.light_energy = 1.1 * a
 		if c["fumaca"] != null:
 			c["fumaca"].emitting = not tranca
 

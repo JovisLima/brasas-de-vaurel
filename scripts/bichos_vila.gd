@@ -514,7 +514,7 @@ func _montar_borboletas(rng: RandomNumberGenerator) -> void:
 	for lado in [-1.0, 1.0]:
 		var q := []
 		for c in [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]:
-			q.append([Vector2(c[0], c[1]), Vector3(lado * c[0] * 0.11, 0, (0.5 - c[1]) * 0.17)])
+			q.append([Vector2(c[0], c[1]), Vector3(lado * c[0] * 0.17, 0, (0.5 - c[1]) * 0.26)])
 		for i in [0, 1, 2, 0, 2, 3]:
 			st.set_uv(q[i][0])
 			st.set_normal(Vector3.UP)

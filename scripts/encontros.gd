@@ -168,7 +168,7 @@ func _pouso(i: int, pos: Vector3, giro: float, rng: RandomNumberGenerator) -> No
 		Tripo.peca(no, arquivo, alt)
 		return no
 	# fogueira apagada, com cinza em volta, e um banco de tronco
-	Util.mesh(raiz, Util.cyl(0.75, 0.85, 0.03, 14), Color(0.2, 0.18, 0.17), Vector3(0, main.altura(pos) + 0.02, 0))
+	Util.buraco(raiz, 0.95, Color(0.17, 0.15, 0.14), Vector3(0, main.altura(pos) + 0.03, 0))
 	poe.call("pr_fogueira", 0.4, 0.0, 0.0, rng.randf() * TAU, 0.05)
 	var bz := main.altura(raiz.to_global(Vector3(-1.7, 0, 0.3))) as float
 	var banco := Node3D.new()
@@ -208,6 +208,9 @@ func _pouso(i: int, pos: Vector3, giro: float, rng: RandomNumberGenerator) -> No
 	var bx := Vector3(-0.2, 0, -1.55)
 	poe.call("pr_caixote", 0.5, bx.x, bx.z, 0.2)
 	var alto: float = main.altura(raiz.to_global(bx)) + 0.5
+	# tampa de tábuas (o caixote é aberto em cima)
+	Util.mesh(raiz, Util.box(Vector3(0.66, 0.04, 0.5)), Color(0.36, 0.26, 0.17), Vector3(bx.x, alto, bx.z)).rotation.y = 0.2
+	alto += 0.027
 	var papel := Util.mesh(raiz, Util.box(Vector3(0.36, 0.012, 0.27)), Color(0.88, 0.8, 0.62), Vector3(bx.x, alto, bx.z))
 	papel.rotation = Vector3(0.03, 0.35, 0.02)
 	Util.mesh(raiz, Util.cyl(0.03, 0.035, 0.12, 8), Color(0.86, 0.8, 0.68), Vector3(bx.x + 0.2, alto + 0.05, bx.z - 0.1))

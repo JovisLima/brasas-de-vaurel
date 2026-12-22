@@ -140,6 +140,8 @@ func _run() -> void:
 		var melhor := []
 		for c in n.arbustos.values():
 			for a in c:
+				if main.guards.any(func(g): return is_instance_valid(g["no"]) and Util2.flat_dist(g["no"].global_position, a[0]) < 25.0):
+					continue
 				if melhor.is_empty() or a[1] > melhor[1]:
 					if Util2.flat_dist(a[0], Vector3.ZERO) < 160.0 and Util2.flat_dist(a[0], Vector3.ZERO) > 60.0:
 						melhor = a

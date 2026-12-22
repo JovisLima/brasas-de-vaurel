@@ -11,5 +11,7 @@ void vertex() {
 void fragment() {
 	// pano desbotado: um pouco mais escuro junto do cordão
 	ALBEDO = COLOR.rgb * mix(0.78, 1.0, UV.y);
+	// o sol atravessa o pano: de costas para a luz ele não vira silhueta preta
+	BACKLIGHT = COLOR.rgb * 0.6;
 	ROUGHNESS = 0.95;
 }

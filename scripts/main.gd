@@ -1901,7 +1901,10 @@ func _decorate() -> void:
 			if rng.randf() > arte.densidade_miudos or rng.randf() > lerpf(1.0, _moita(pos), arte.agrupar_miudos):
 				continue
 			var lista2: Array = b["miudos"]
-			_juntar(por_modelo, [lista2[rng.randi() % lista2.size()], tinta], pos, rng.randf_range(2.2, 3.6))
+			var miudo: String = lista2[rng.randi() % lista2.size()]
+			_juntar(por_modelo, [miudo, tinta], pos, rng.randf_range(2.2, 3.6))
+			if miudo.contains("cacto"):
+				_marcar(pos)  # alto demais para ficar em cima de um acampamento (encontros.gd)
 	# mais miudezas no chão (capim alto, flores, pedrinhas) para a terra não parecer lisa
 	if Visual.ligado:
 		for k in int(area_total * 0.03):
