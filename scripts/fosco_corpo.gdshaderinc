@@ -30,6 +30,12 @@ uniform float copa_de = 1.0;
 uniform float topo = 2.0;
 uniform float vento = 1.0;
 uniform float recorte = 1.0;
+// 0–1: cede quando alguém passa (arbustos e juncos). Os corpos vêm de natureza_viva.gd: x, z, raio, tremor.
+uniform float cede = 0.0;
+global uniform vec4 vida_corpo_0;
+global uniform vec4 vida_corpo_1;
+global uniform vec4 vida_corpo_2;
+global uniform vec4 vida_corpo_3;
 varying vec3 v_obj;
 varying float v_alt;
 varying vec3 v_inst;
@@ -43,6 +49,20 @@ float fosco_ruido3(vec3 p) {
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(mix(fosco_h3(i), fosco_h3(i + vec3(1, 0, 0)), f.x), mix(fosco_h3(i + vec3(0, 1, 0)), fosco_h3(i + vec3(1, 1, 0)), f.x), f.y),
 		mix(mix(fosco_h3(i + vec3(0, 0, 1)), fosco_h3(i + vec3(1, 0, 1)), f.x), mix(fosco_h3(i + vec3(0, 1, 1)), fosco_h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+// Empurra a planta para longe do corpo e a faz tremer enquanto ele se mexe dentro dela.
+vec3 fosco_empurrao(vec4 corpo, vec3 pe, float porte) {
+	if (corpo.z <= 0.0) {
+		return vec3(0.0);
+	}
+	vec2 d = pe.xz - corpo.xy;
+	float dist = length(d);
+	float k = 1.0 - smoothstep(corpo.z * 0.3, corpo.z + porte, dist);
+	vec2 dir = d / max(dist, 0.05);
+	float treme = sin(TIME * 17.0 + pe.x * 3.0) * 0.14 * corpo.w;
+	vec2 lado = vec2(-dir.y, dir.x) * cos(TIME * 13.0 + pe.z * 3.0) * 0.12 * corpo.w;
+	return vec3(dir.x * (0.42 + treme) + lado.x, -0.16 - 0.05 * corpo.w, dir.y * (0.42 + treme) + lado.y) * k;
 }
 
 void vertex() {
@@ -65,7 +85,14 @@ void vertex() {
 		vec3 mundo_d = (d + tremor) * vento;
 		// para o espaço do modelo: a altura do modelo vira metros pela escala da cópia
 		float esc = length(MODEL_MATRIX[1].xyz);
-		VERTEX += (inverse(mat3(MODEL_MATRIX)) * (mundo_d * alt * esc));
+		vec3 desloca = mundo_d * alt * esc;
+		if (cede > 0.0) {
+			float porte = alt * esc * 0.45;
+			vec3 e = fosco_empurrao(vida_corpo_0, v_inst, porte) + fosco_empurrao(vida_corpo_1, v_inst, porte)
+				+ fosco_empurrao(vida_corpo_2, v_inst, porte) + fosco_empurrao(vida_corpo_3, v_inst, porte);
+			desloca += clamp(e, vec3(-0.7), vec3(0.7)) * cede * v_alt * min(alt * esc, 1.4);
+		}
+		VERTEX += (inverse(mat3(MODEL_MATRIX)) * desloca);
 	}
 }
 
