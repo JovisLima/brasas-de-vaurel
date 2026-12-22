@@ -197,7 +197,9 @@ func _nascer(tipo: String, z: float):
 
 func _passar(tipo: String) -> void:
 	portao.reerguer()
-	var c = _nascer(tipo, Palco.MURO_RAIO + 14.0)
+	var c = _nascer(tipo, Palco.MURO_RAIO + (8.0 if video else 14.0))
+	if video:
+		portao.health = portao.max_health * 0.4  # vídeo curto: faltam três golpes
 	var t := 0.0
 	var caiu_em := -1.0
 	var mais_perto := INF
