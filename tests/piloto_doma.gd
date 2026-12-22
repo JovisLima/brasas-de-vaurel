@@ -4,7 +4,7 @@ extends RefCounted
 
 
 ## `segura` = false só assiste (para ver o jogador cair).
-static func jogar(main, b, segura: bool = true, limite: float = 60.0) -> bool:
+static func jogar(main, b, segura: bool = true, limite: float = 240.0) -> bool:
 	var fim := Time.get_ticks_msec() + int(limite * 1000.0)
 	while main.doma.bicho == b and Time.get_ticks_msec() < fim:
 		if segura:

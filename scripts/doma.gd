@@ -193,9 +193,16 @@ func _process(delta: float) -> void:
 	if p.health < _vida - 1.0:
 		_tranco()  # levou um golpe
 	_vida = p.health
+	delta = minf(delta, 0.1)  # um engasgo do jogo não derruba ninguém
 	_virar(delta, p)
-	var fim := passo(delta, Input.get_axis("move_left", "move_right"),
-		Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("attack"))
+	var apertou := Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("attack")
+	# com poucos quadros por segundo, em pedaços: a conta não fica mais dura por isso
+	var pedacos := maxi(1, ceili(delta / 0.025))
+	var fim := ""
+	for i in pedacos:
+		fim = passo(delta / pedacos, Input.get_axis("move_left", "move_right"), apertou and i == 0)
+		if fim != "":
+			break
 	if fim == "domou":
 		_acabar(true, "")
 	elif fim == "caiu":

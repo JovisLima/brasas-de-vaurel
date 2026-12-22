@@ -1,5 +1,5 @@
 ## Fotos do minigame de domar: equilíbrio, puxão e empinada, com o painel na tela.
-## godot --path . --rendering-driver opengl3 --fixed-fps 30 res://tests/fotos_doma.tscn -- <pasta> [especie ...]
+## godot --path . --rendering-driver opengl3 --fixed-fps 10 res://tests/fotos_doma.tscn -- <pasta> [especie ...]
 extends "res://tests/revisao_montaria.gd"
 
 const PilotoDoma = preload("res://tests/piloto_doma.gd")
@@ -27,7 +27,7 @@ func _run() -> void:
 		var p = main.player
 		p.global_position = b.global_position + Vector3(1.2, 0.5, 0)
 		b.petiscos[1] = true
-		await espera(1.5)
+		await espera(0.8)
 		p.global_position = b.global_position + Vector3(1.2, 0.5, 0)
 		main.montarias.domar(p, b)
 		PilotoDoma.jogar(main, b)
