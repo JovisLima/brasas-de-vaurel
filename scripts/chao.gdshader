@@ -176,6 +176,12 @@ void fragment() {
 		float linha = 1.0 - smoothstep(0.0, 0.025, abs(fr - 0.5));
 		cor *= 1.0 - linha * duro * fosco_global.w * 1.6;
 	}
+	float clima_rug = max(fosco_global.x, 0.92);
+	float clima_esp = 0.0;
+	vec3 clima_brilho = vec3(0.0);
+	vec3 clima_normal;
+	float clima_molhou;
+	clima_chao(mundo, abs(nmundo.y), tr, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, TIME, cor, clima_rug, clima_esp, clima_brilho, clima_normal, clima_molhou);
 	ALBEDO = cor;
 	float rug = fosco_global.x;
 	float esp = fosco_global.y;
@@ -196,4 +202,11 @@ void fragment() {
 		float fluxo = 0.8 + 0.2 * sin(TIME * 3.1 + texture(ruido, mundo.xz * 0.2 + vec2(TIME * 0.02, 0.0)).r * 12.0);
 		EMISSION = vec3(1.0, 0.38, 0.07) * brasa * w1.g * 1.8 * onda * fluxo;
 	}
+	// clima (clima.gdshaderinc): brasa na beira das queimadas; poças lisas e um pouco mais brilhantes
+	EMISSION += clima_brilho;
+	if (clima_molhou > 0.01) {
+		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(clima_normal, 0.0)).xyz, clima_molhou));
+		SPECULAR = mix(SPECULAR, clima_esp, clima_molhou);
+	}
+	ROUGHNESS = min(ROUGHNESS, max(clima_rug, 0.3));
 }

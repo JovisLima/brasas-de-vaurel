@@ -4,6 +4,8 @@
 // apagar seguem funcionando); este só escurece/varia, nunca clareia além do tom do bioma.
 shader_type spatial;
 render_mode unshaded, blend_mul, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
+// só multiplica: a neve por cima dos telhados é outro passe (neve_camada.gdshader)
+#define CLIMA_SEM_NEVE
 #include "res://scripts/fosco.gdshaderinc"
 
 uniform float rocha = 0.0;

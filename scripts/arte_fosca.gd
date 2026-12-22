@@ -350,3 +350,45 @@ static func camada(m: BaseMaterial3D, caminho: String) -> void:
 		s.set_shader_parameter("some_de", m.distance_fade_min_distance)
 		s.set_shader_parameter("some_ate", m.distance_fade_max_distance)
 	m.next_pass = s
+	# neve por cima (só no passe da nevasca): armas, roupas e bichos ficam de fora
+	var nome := caminho.get_file().get_basename()
+	if nome.begins_with("arm_") or nome.begins_with("cos_") or nome.begins_with("bic_"):
+		return
+	_com_neve.append(weakref(s))
+	if _neve_ligada:
+		s.next_pass = _material_neve(s)
+
+
+## Objetos que recebem neve por cima: o passe fosco de cada um (fraco, para o objeto poder sumir).
+static var _com_neve: Array[WeakRef] = []
+static var _neve_ligada := false
+static var _mats_neve := {}
+
+
+## Material da neve: um só para todos, menos os que somem de perto (levam a mesma distância).
+static func _material_neve(base: ShaderMaterial) -> ShaderMaterial:
+	var de = base.get_shader_parameter("some_de")
+	var ate = base.get_shader_parameter("some_ate")
+	var chave := Vector2(0.0 if de == null else float(de), 0.0 if ate == null else float(ate))
+	if not _mats_neve.has(chave):
+		var s := ShaderMaterial.new()
+		s.shader = load("res://scripts/neve_camada.gdshader")
+		s.set_shader_parameter("some_de", chave.x)
+		s.set_shader_parameter("some_ate", chave.y)
+		_mats_neve[chave] = s
+	return _mats_neve[chave]
+
+
+## Liga ou desliga a neve nos objetos soltos (clima_mapa.gd): sem neve o passe nem existe.
+static func neve_nos_objetos(ligar: bool) -> void:
+	if ligar == _neve_ligada:
+		return
+	_neve_ligada = ligar
+	var vivos: Array[WeakRef] = []
+	for w in _com_neve:
+		var s := w.get_ref() as ShaderMaterial
+		if s == null:
+			continue
+		vivos.append(w)
+		s.next_pass = _material_neve(s) if ligar else null
+	_com_neve = vivos

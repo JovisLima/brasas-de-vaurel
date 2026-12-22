@@ -1,0 +1,87 @@
+## Um fogo grande no mapa: várias chamas pintadas (um MultiMesh só), fumaça escura, brasas e, se pedido,
+## uma luz. `forca` (0 a 1) cresce e apaga tudo junto. Usado por incendios.gd no mato e na vila.
+extends Node3D
+
+const Qualidade = preload("res://scripts/qualidade.gd")
+
+var forca := 0.0
+var _pontos: Array = []  # [posição local, altura da chama]
+var _mm: MultiMesh
+var _fumaca: CPUParticles3D
+var _brasas: CPUParticles3D
+var _luz: OmniLight3D
+var _pintado := -1.0
+
+
+func montar(pontos: Array, raio: float, com_luz: bool) -> void:
+	_pontos = pontos
+	if DisplayServer.get_name() == "headless":
+		return
+	var nivel := Qualidade.atual()
+	var fr := float(Qualidade.DADOS[nivel]["particulas"])
+	var quantas := maxi(3, int(ceil(pontos.size() * (0.6 if nivel == "baixa" else 1.0))))
+	_mm = MultiMesh.new()
+	_mm.transform_format = MultiMesh.TRANSFORM_3D
+	var par := Fx.chama()
+	_mm.mesh = par[0]
+	_mm.instance_count = mini(quantas, pontos.size())
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = _mm
+	mmi.material_override = par[1]
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.extra_cull_margin = 3.0
+	add_child(mmi)
+	var meio := Vector3.ZERO
+	for q in pontos:
+		meio += q[0]
+	meio /= maxi(1, pontos.size())
+	_fumaca = CPUParticles3D.new()
+	_fumaca.amount = maxi(6, int(18 * fr))
+	_fumaca.lifetime = 4.5
+	_fumaca.emitting = false
+	_fumaca.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_fumaca.emission_sphere_radius = raio * 0.55
+	_fumaca.direction = Vector3.UP
+	_fumaca.spread = 12.0
+	_fumaca.initial_velocity_min = 1.3
+	_fumaca.initial_velocity_max = 2.2
+	_fumaca.gravity = Vector3(0.7, 0.2, 0.3)
+	_fumaca.mesh = Fx.malha_fumaca(1.8, Color(0.13, 0.11, 0.1, 0.5))
+	_fumaca.scale_amount_curve = Fx.curva_cresce(0.5, 2.0)
+	_fumaca.color_ramp = Fx.rampa_some(0.85)
+	_fumaca.position = meio + Vector3(0, 0.9, 0)
+	add_child(_fumaca)
+	_brasas = Fx.embers(self, meio + Vector3(0, 0.5, 0), raio * 0.7, maxi(5, int(16 * fr)))
+	_brasas.emitting = false
+	if com_luz and nivel != "baixa":
+		_luz = OmniLight3D.new()
+		_luz.light_color = Color(1.0, 0.55, 0.22)
+		_luz.omni_range = raio * 2.0 + 4.0
+		_luz.position = meio + Vector3(0, 1.6, 0)
+		_luz.shadow_enabled = false
+		_luz.light_energy = 0.0
+		add_child(_luz)
+
+
+func definir(f: float) -> void:
+	forca = f
+	if _mm == null:
+		return
+	visible = f > 0.01
+	_fumaca.emitting = f > 0.3
+	_brasas.emitting = f > 0.3
+	if absf(f - _pintado) < 0.015 and _pintado >= 0.0:
+		return
+	_pintado = f
+	for i in _mm.instance_count:
+		var q: Array = _pontos[i]
+		# cada chama pega em um momento, não todas juntas
+		var k := clampf(f * 1.6 - 0.6 * float(i) / maxi(1, _mm.instance_count), 0.0, 1.0)
+		var h: float = maxf(float(q[1]) * k, 0.001)
+		_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(h * 0.85, h, 1.0)), q[0] - Vector3(0, h * 0.12, 0)))
+
+
+func _process(_delta: float) -> void:
+	if _luz != null and visible:
+		var t := Time.get_ticks_msec() / 1000.0 + position.x
+		_luz.light_energy = 2.0 * forca * (0.86 + 0.1 * sin(t * 7.3) + 0.06 * sin(t * 13.1))

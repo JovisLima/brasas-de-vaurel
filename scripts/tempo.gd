@@ -1,17 +1,21 @@
-## Tempo do dia: às vezes o dia amanhece com nevasca, chuva de cinzas ou neblina densa, que vale até o
+## Tempo do dia: às vezes o dia amanhece com nevasca, chuva de cinzas, chuva ou neblina densa, que vale até o
 ## próximo amanhecer. Dentro da muralha da vila fica todo mundo abrigado.
 ## O anfitrião sorteia; os convidados recebem o tempo pela foto do mundo.
 extends Node
 
 const Util = preload("res://scripts/util.gd")
+const Qualidade = preload("res://scripts/qualidade.gd")
 
 const TIPOS := {
 	"nevasca": {"nome": "Nevasca", "desde": 3, "clima": "frio",
-		"desc": "Fora da muralha faz frio (sem o Traje de Geada, perde vida) e todos andam 15% mais devagar.",
+		"desc": "Fora da muralha faz frio (sem o Traje de Geada, perde vida) e todos andam 15% mais devagar. A neve cobre o mapa e os lagos congelam: dá para andar em cima.",
 		"particula": Color(0.95, 0.97, 1.0, 0.9), "queda": -4.0, "neblina": 2.2, "ceu": Color(0.8, 0.84, 0.9)},
 	"chuva_cinzas": {"nome": "Chuva de Cinzas", "desde": 6, "clima": "calor",
-		"desc": "Cai cinza quente: fora da muralha, sem o Traje de Brasa, perde vida. Cada Enfumado deixa +1 brasa.",
+		"desc": "Cai cinza quente: fora da muralha, sem o Traje de Brasa, perde vida. Cada Enfumado deixa +1 brasa. Os lagos secam e o fogo pega no mato e na vila: apague com E.",
 		"particula": Color(0.3, 0.27, 0.27, 0.9), "queda": -2.0, "neblina": 1.8, "ceu": Color(0.75, 0.55, 0.45)},
+	"chuva": {"nome": "Chuva", "desde": 2, "clima": "",
+		"desc": "O chão molha e junta poças. Não faz mal a ninguém e apaga as queimadas.",
+		"particula": Color(0.72, 0.8, 0.86, 0.5), "queda": -14.0, "neblina": 1.6, "ceu": Color(0.68, 0.73, 0.8)},
 	"neblina": {"nome": "Neblina Densa", "desde": 2, "clima": "",
 		"desc": "Quase não se vê nada, mas os Enfumados também enxergam pouco: dá para passar perto sem ser notado.",
 		"particula": Color(0, 0, 0, 0), "queda": 0.0, "neblina": 5.0, "ceu": Color(0.78, 0.8, 0.84)},
@@ -27,6 +31,8 @@ var atual := ""
 var _ultimo := ""
 var _t := 0.0
 var _particulas: CPUParticles3D
+var _malha_floco: QuadMesh
+var _malha_pingo: QuadMesh
 
 
 func _ready() -> void:
@@ -51,6 +57,13 @@ func _ready() -> void:
 	q.material = m
 	_particulas.mesh = q
 	add_child(_particulas)
+	_malha_floco = q
+	# pingo: risco fino, em pé, virado para a câmera
+	_malha_pingo = QuadMesh.new()
+	_malha_pingo.size = Vector2(0.025, 0.75)
+	var mp := m.duplicate() as StandardMaterial3D
+	mp.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	_malha_pingo.material = mp
 
 
 func nome() -> String:
@@ -81,6 +94,15 @@ func definir(id: String) -> void:
 		_ultimo = id
 	var t: Dictionary = TIPOS.get(id, {})
 	var cor: Color = t.get("particula", Color(0, 0, 0, 0))
+	# chuva: riscos rápidos e muitos; neve e cinza: flocos que descem devagar
+	var pinga := id == "chuva"
+	_particulas.mesh = _malha_pingo if pinga else _malha_floco
+	_particulas.amount = int((620 if pinga else 420) * float(Qualidade.DADOS[Qualidade.atual()]["particulas"]))
+	_particulas.lifetime = 0.75 if pinga else 4.0
+	_particulas.direction = Vector3(0.08, -1, 0.03) if pinga else Vector3(0.3, -1, 0.1)
+	_particulas.spread = 1.0 if pinga else 15.0
+	_particulas.initial_velocity_min = 12.0 if pinga else 2.0
+	_particulas.initial_velocity_max = 15.0 if pinga else 3.5
 	_particulas.emitting = cor.a > 0.0
 	_particulas.color = cor
 	_particulas.gravity = Vector3(0, float(t.get("queda", -4.0)), 0)

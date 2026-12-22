@@ -76,6 +76,7 @@ func abrir() -> void:
 	o.append(_opt("Velocidade do tempo: ×%s" % _num(VELOCIDADES[_vel]), _mudar_vel))
 	o.append(_opt("Teleportar  →", _menu_teleporte))
 	o.append(_opt("Evento da vez  →", _menu_eventos))
+	o.append(_opt("Tempo do dia (neve, enxofre, chuva)  →", _menu_tempo))
 	o.append(_opt("Revelar o mapa inteiro", _revelar_mapa))
 	o.append(_opt("+1 nível no ofício atual", _talentos))
 	o.append(_opt("+10 níveis de renome e +500 Lascas na conta", _conta))
@@ -304,6 +305,20 @@ func _menu_eventos() -> void:
 		o.append(_opt("%s (%s)  ·  %s" % [ev["nome"], ev["fase"], ev["desc"]], _evento.bind(id), ev["fase"] == fase))
 	o.append(_opt("Voltar", abrir))
 	main.menu.open("Evento da vez", "Só dá para pôr um evento da fase atual (%s)." % fase, o)
+
+
+func _menu_tempo() -> void:
+	var o: Array = [_opt("Tempo normal", _tempo_do_dia.bind(""))]
+	for id in main.TempoScript.TIPOS:
+		o.append(_opt(String(main.TempoScript.TIPOS[id]["nome"]), _tempo_do_dia.bind(id)))
+	o.append(_opt("Terminar a mudança do mapa agora", main.clima.pular))
+	o.append(_opt("Voltar", abrir))
+	main.menu.open("Tempo do dia", "O mapa muda aos poucos (uns 40 s). A última opção pula direto para o fim.", o)
+
+
+func _tempo_do_dia(id: String) -> void:
+	main.tempo.definir(id)
+	main.hud.toast(main.tempo.texto() if id != "" else "Tempo normal.")
 
 
 func _evento(id: String) -> void:

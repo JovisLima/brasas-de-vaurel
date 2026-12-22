@@ -69,3 +69,19 @@ fosco_area_bioma={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+clima_estado={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+clima_agua={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+clima_area={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+clima_mapa={
+"type": "sampler2D",
+"value": ""
+}
