@@ -815,7 +815,8 @@ func _run() -> void:
 	main.montarias.domar(p, bra)
 	check(bra.dono == 1 and main.montarias.de(1, true) == bra, "domar o Brasalisco com um petisco")
 	main.montarias.alternar(p)
-	check(p.montado and bra.montado and p.visual.position.y > 0.2 and is_equal_approx(p.visual.position.y, p.altura_montado()), "F monta no Brasalisco")
+	check(p.montado and bra.montado and p.visual.position.y < 0.2, "F monta no Brasalisco, subindo do chão")
+	check(await _na_sela(p) and p.visual.position.y > 0.2, "o cavaleiro chega na sela do Brasalisco")
 	p.global_position += Vector3(0, 0, 3)
 	await wait(0.2)
 	check(Util.flat_dist(bra.global_position, p.global_position) < 0.5, "montaria acompanha o cavaleiro")
@@ -3038,6 +3039,15 @@ func _testes_vila_defesa(p) -> void:
 	check(p.retorno_left <= 0.0, "retorno em recarga não começa de novo")
 
 
+## O personagem sobe na sela aos poucos: espera ele chegar (até 4 s, a montaria pode empinar antes).
+func _na_sela(p) -> bool:
+	for i in 240:
+		if p.visual.rotation.x == 0.0 and absf(p.visual.position.y - p.altura_montado()) < 0.01:
+			return true
+		await get_tree().process_frame
+	return false
+
+
 ## Montarias e companheiros dos kits: cada montaria com a sua sela e velocidade, o casco do Cascudo
 ## segura dano, a Casquinha desenterra coisas e o Fiapo deixa os monstros lentos.
 func _montarias_dos_kits(p, bichos: Array) -> void:
@@ -3049,8 +3059,7 @@ func _montarias_dos_kits(p, bichos: Array) -> void:
 		b.dono = 1
 		p.global_position = b.global_position + Vector3(1.0, 0.5, 0)
 		main.montarias.alternar(p)
-		check(p.montado and is_equal_approx(main.montarias.dado_da_montaria(1, "vel", 0.0), info["vel"]) \
-			and is_equal_approx(p.visual.position.y, p.altura_montado()), "F monta em %s" % info["nome"])
+		check(p.montado and is_equal_approx(main.montarias.dado_da_montaria(1, "vel", 0.0), info["vel"]), "F monta em %s" % info["nome"])
 		if esp == "corcel":
 			p.velocity = Vector3.ZERO
 			var inclina := 0.0
@@ -3060,6 +3069,7 @@ func _montarias_dos_kits(p, bichos: Array) -> void:
 				if inclina > 0.3:
 					break
 			check(p.montado and inclina > 0.3, "Corcel-Raiz empina e o cavaleiro inclina junto (%.2f)" % inclina)
+		check(await _na_sela(p), "o cavaleiro chega na sela de %s" % info["nome"])
 		if esp == "tartaruga":
 			p.health = p.max_health
 			p.take_damage(10.0)
