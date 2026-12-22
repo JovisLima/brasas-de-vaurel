@@ -589,9 +589,11 @@ func _comprar() -> void:
 	for k in 4:
 		var item := _proxima_compra()
 		if item.is_empty():
-			_oferecer_sobra()
+			_oferecer_sobra({})
 			return
 		if not Game.can_pay(item[1], main.player):
+			# guarda o que a próxima compra pede e oferece só o que passar disso
+			_oferecer_sobra(item[1])
 			return
 		var antes := _estoque_total()
 		(item[2] as Callable).call()
@@ -610,14 +612,15 @@ func _comprar() -> void:
 
 ## Vila no máximo: o que passar da reserva vai para a Pira de Oferenda (buff da equipe por 2 dias).
 const RESERVA_PIRA := {"madeira": 150, "pedra": 150, "sal": 120, "brasa": 120}
-func _oferecer_sobra() -> void:
+func _oferecer_sobra(guardar: Dictionary) -> void:
 	if main.get("pira") == null:
 		return
 	for volta in 40:
 		var deu := false
 		for k in RESERVA_PIRA:
 			var lote: int = int(main.pira.LOTE[k])
-			if main.pira.aceita() and Game.total(k, main.player) >= int(RESERVA_PIRA[k]) + lote:
+			var reserva: int = maxi(int(RESERVA_PIRA[k]), int(guardar.get(k, 0)))
+			if main.pira.aceita() and Game.total(k, main.player) >= reserva + lote:
 				var acesas0: int = main.pira.acesas
 				main.pira.oferecer(k, lote)
 				if main.menu.is_open:
