@@ -124,10 +124,17 @@ func _testar_mira(p, alvo) -> void:
 	p.arma_cd = 0.0
 	p.facing = Vector3(1, 0, 0)
 	p._mira_mouse = false
+	for k in 40:
+		# o golpe ou a esquiva do teste anterior ainda pode estar no corpo
+		if p.corpo == null or p.corpo.pode_agir():
+			break
+		await wait(0.05)
+	check(p.corpo == null or p.gesto("reergue", de + Vector3(0.7, 0, 0)), "um gesto começa antes da mira")
 	Input.action_press("arma_especial")
 	await wait(0.3)
 	check(p.mira_acao == "arma_especial" and is_instance_valid(p._mira_no) and p.arma_cd <= 0.0, "segurar a Especial do cetro mostra a mira sem disparar")
 	check(p.corpo == null or p.corpo.mira, "o corpo entra na pose de mira")
+	check(p.corpo == null or (p.corpo.acao == "" and p.weapon.visible), "mirar corta o gesto e a arma volta para a mão")
 	var v: Dictionary = Mira.prever(p.inimigos(), p.global_position, p.facing, p.dados_da_mira("arma_especial"))
 	check(v["parou"] and alvo in v["alvos"] and v["comp"] < 6.0, "a mira prevê a explosão no primeiro inimigo da linha")
 	Input.action_press("move_down")
@@ -797,8 +804,9 @@ func _run() -> void:
 	var before := Game.total("madeira")
 	p.global_position = main.chests[0].global_position + Vector3(0, 0.5, 1.4)
 	await wait(0.2)
-	main.interact(p)
-	check(main.chests[0].opened and Game.total("madeira") > before, "baú abre e dá material")
+	# um bicho solto ou uma arma caída perto do baú, ou um menu aberto por um aviso, pegaria o E antes dele
+	await interagir(p, main.chests[0])
+	check(main.chests[0].opened and Game.total("madeira") > before, "baú abre e dá material (aberto %s, madeira %d para %d)" % [main.chests[0].opened, before, Game.total("madeira")])
 	# enfeites do mapa: toda árvore dá madeira, toda pedra dá pedra, todo sal dá sal
 	var col_cen = main.coleta
 	var gather_antes: int = p.gather
@@ -976,6 +984,21 @@ func _run() -> void:
 	var peixe0 := Game.total("peixe") + Game.total("enguia")
 	p._interagir()
 	check(pes.estado == "esperando" and pes.boia.visible, "lançar a linha no ponto de pesca")
+	check(p.corpo.acao == "pesca_lanca" and not p.weapon.visible, "o corpo arremessa com a vara na mão")
+	var secos := []
+	for i in pes.pontos.size():
+		for lado_p in 12:
+			for dist_p in [0.0, 1.0, 2.15]:
+				var de: Vector3 = pes.pontos[i].global_position + Vector3(cos(TAU * lado_p / 12.0), 0, sin(TAU * lado_p / 12.0)) * dist_p
+				var onde: Vector3 = pes.alvo_de(de)
+				var lago: Array = main.lagos[pes.pontos[i].get_meta("lago")]
+				if Util.flat_dist(onde, lago[0]) > float(lago[1]) * 0.8 or main.altura(onde) > onde.y or Util.flat_dist(onde, de) > 12.0:
+					secos.append([i, lado_p, dist_p, onde])
+	check(secos.is_empty(), "de qualquer lado dos 5 pontos a boia cai na água %s" % [secos.slice(0, 4)])
+	# o teste corre a 4x: sem isto o peixe morde e foge durante a espera
+	pes._t = 100.0
+	await wait(0.6)
+	check(Util.flat_dist(pes.boia.global_position, p.corpo.acao_ponto) < 0.3 and pes.estado == "esperando", "a boia pousa onde foi mirada (estado '%s', gesto '%s', andando %.2f s, no chão %s, vida %d)" % [pes.estado, p.corpo.acao, pes._anda, p.is_on_floor(), p.health])
 	p._interagir()
 	check(pes.estado == "" and Game.total("peixe") + Game.total("enguia") == peixe0, "puxar cedo demais espanta o peixe")
 	p._interagir()
@@ -2859,8 +2882,12 @@ func _run() -> void:
 	var b_e = main.colossus
 	b_e.pedra_cd = 0.0
 	p.global_position = b_e.global_position + Vector3(0, 1, 10)
-	await wait(0.2)
-	check(main.impactos._marcas_vivas() > 0, "Eco-de-Pedra arremessa pedregulhos com círculo no chão")
+	# se ele já começou um golpe, termina antes de arremessar (_eco_process): espera o arremesso, não um tempo fixo
+	for k in 40:
+		await wait(0.05)
+		if main.impactos._marcas_vivas() > 0:
+			break
+	check(main.impactos._marcas_vivas() > 0, "Eco-de-Pedra arremessa pedregulhos com círculo no chão (golpe %.1f, tonto %.1f, jogador caído %s)" % [b_e.windup_left, b_e.stun_left, p.dead])
 	b_e.health = 0.0
 	main._on_enemy_died(b_e)
 	check(Game.fragments == frag_e and Game.unlocks.get("pedra_eco", false), "Eco-de-Pedra não dá fragmento, dá a Pedra-Eco")

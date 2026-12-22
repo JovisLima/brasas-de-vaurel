@@ -24,6 +24,7 @@ const RESPAWN_COOP := 15.0
 const REVIVER_TEMPO := 2.0
 const REVIVER_RAIO := 2.4
 const REVIVER_VIDA := 0.5
+const REERGUE_DIST := 0.72
 const SHOCK_RADIUS := 4.5
 const SHOCK_DAMAGE := 30.0
 const SHOCK_STUN := 2.0
@@ -81,6 +82,7 @@ var _salto_para := Vector3.ZERO
 ## Movimentos com clipe próprio, contados para o coop ("salto:<n>", "topo:<n>", "queda:<n>").
 var _mov_nome := ""
 var _mov_n := 0
+var _rede_acao := ""
 var _rede_mov := ""
 const ROLL_CD := 0.9
 ## Vezes SPEED: 19,5 m/s, o alcance do rolamento que os avisos dos colossos pedem.
@@ -474,7 +476,7 @@ func _physics_process(delta: float) -> void:
 	retorno_cd -= delta
 	if retorno_left > 0.0:
 		_canalizar_retorno(delta, input)
-	if not livre:
+	if not livre or reerguendo():
 		input = Vector2.ZERO
 	confused_left -= delta
 	slow_left -= delta
@@ -506,6 +508,11 @@ func _physics_process(delta: float) -> void:
 		spd *= 1.15
 	# acelera e freia em vez de parar na hora (o rolamento continua seco)
 	var quer := Vector2(dir.x, dir.z) * spd
+	if corpo != null and corpo.acao in ["obra", "reergue_puxa", "pesca_puxa", "pesca_enguia", "pesca_recolhe"] and quer.length() > 0.1:
+		corpo.parar_acao()  # andar corta o gesto na hora: quem manda é o jogador
+	if reerguendo():
+		var falta: Vector3 = (lado_de(reviver_alvo) - global_position) * 7.0
+		quer = Vector2(falta.x, falta.z).limit_length(3.2) if reviver_t < 0.7 else Vector2.ZERO
 	var atual := Vector2(velocity.x, velocity.z)
 	atual = atual.move_toward(quer, (ACEL if quer.length() > 0.01 else FREIO) * delta)
 	velocity.x = atual.x
@@ -745,6 +752,24 @@ func _anim_da_rede() -> void:
 	corpo.escalando = anim_rede == "climbing_up_wall"
 	corpo.mira = anim_rede == "mira"
 	corpo.passo_livre = corpo.mira or (partes[0] == "golpe" and partes.size() > 1 and Corpo.CONJURAR.has(partes[1]))
+	if anim_rede != _rede_acao:
+		_rede_acao = anim_rede
+		if partes[0] != "acao":
+			# os gestos com fim terminam sozinhos; os que esperam alguém parar, param aqui
+			if corpo.acao != "" and float(corpo.acoes.ACOES[corpo.acao]["dur"]) <= 0.0:
+				corpo.parar_acao()
+		elif partes.size() >= 3 and partes[1] != corpo.acao:
+			corpo.agir(partes[1], _ponto_do_gesto(partes[1]))
+
+
+## Para onde vai o gesto de outro jogador: a água na frente dele ou o aliado caído perto.
+func _ponto_do_gesto(nome: String) -> Vector3:
+	if nome.begins_with("pesca"):
+		return main.pesca.alvo_de(global_position)
+	if nome.begins_with("reergue"):
+		var caido = aliado_caido_perto()
+		return peito_de(caido) if caido != null else global_position + facing
+	return global_position
 
 
 func anim_atual() -> String:
@@ -757,6 +782,8 @@ func anim_atual() -> String:
 			return "%s:%d" % [_mov_nome, _mov_n]
 		if corpo.mira:
 			return "mira"
+		if corpo.acao != "":
+			return "acao:%s:%d" % [corpo.acao, corpo.acao_n]
 	var ap := modelo.get_node_or_null("Anim") as AnimationPlayer
 	return String(ap.current_animation) if ap != null and ap.current_animation != "" else "idle"
 
@@ -881,9 +908,17 @@ func _apagar_retorno_fx() -> void:
 
 func _construir(kind: String, ahead: Vector3) -> void:
 	if Rede.cliente():
+		# quem decide é o anfitrião; o gesto começa já, se há material
+		if Game.can_pay(main.build_cost(kind, self)):
+			gesto("obra")
 		Rede.acao.rpc_id(1, "construir", [kind, ahead, facing])
-	else:
-		main.try_build(kind, ahead, facing, self)
+	elif main.try_build(kind, ahead, facing, self):
+		gesto("obra")
+
+
+## Gesto do corpo (camada_acoes.gd) de quem está jogando aqui. Não muda nada nas regras.
+func gesto(nome: String, ponto := Vector3.ZERO) -> bool:
+	return corpo != null and corpo.agir(nome, ponto)
 
 
 ## Banquete: aplica a refeição (ou "" para acabar com ela).
@@ -1731,6 +1766,7 @@ func usar_frasco() -> void:
 		main.hud.toast("Você já está com a vida cheia.")
 		return
 	frasco_cd = FRASCO_INTERVALO
+	gesto("beber")
 	if Rede.cliente():
 		frasco -= 1
 		Rede.acao.rpc_id(1, "frasco", [])
@@ -1748,6 +1784,11 @@ func beber_frasco() -> void:
 	health = minf(max_health, health + max_health * FRASCO_CURA)
 	if main.sem_cura_clima(self):
 		health = antes
+	if corpo != null and corpo.acao == "beber":
+		# a cura vale já; o brilho sai no primeiro gole
+		await get_tree().create_timer(0.42, false).timeout
+		if dead or not is_inside_tree():
+			return
 	Fx.play("sal", -4.0, 0.1)
 	Fx.burst(global_position + Vector3(0, 1.2, 0), Color(1.0, 0.55, 0.2), 14, 2.0, 0.08, 0.5)
 
@@ -1942,21 +1983,64 @@ func aliado_caido_perto():
 	return melhor
 
 
+## O peito de quem está caído, no mundo (o corpo cai para trás de onde estava em pé).
+static func peito_de(quem) -> Vector3:
+	if quem.corpo == null:
+		return quem.global_position + Vector3(0, 0.25, 0)
+	return quem.corpo.no_mundo("Spine2")
+
+
+## Onde se ajoelhar para reerguer `quem`: do lado do peito, no lado em que já se está.
+func lado_de(quem) -> Vector3:
+	var peito := peito_de(quem)
+	var eixo: Vector3 = peito - quem.global_position
+	eixo.y = 0.0
+	var para: Vector3 = global_position - peito
+	para.y = 0.0
+	var lado := para
+	if eixo.length() > 0.15:
+		eixo = eixo.normalized()
+		lado = eixo.cross(Vector3.UP)
+		if lado.dot(para) < 0.0:
+			lado = -lado
+	if lado.length() < 0.05:
+		lado = -facing
+	return peito + lado.normalized() * REERGUE_DIST
+
+
+## Segurando E num aliado caído: ajoelhado, não anda.
+func reerguendo() -> bool:
+	return reviver_alvo != null and reviver_t > 0.0
+
+
 ## Segurar E perto de um aliado caído enche a barra; cheia, ele levanta (quem decide é o anfitrião).
 func _levantar_aliado(delta: float, livre: bool) -> void:
 	var alvo = aliado_caido_perto() if livre else null
 	if alvo != reviver_alvo:
 		reviver_alvo = alvo
 		reviver_t = 0.0
+		if alvo == null and corpo != null and corpo.acao == "reergue":
+			corpo.parar_acao()
 	if alvo == null:
 		return
 	if not Input.is_action_pressed("interact"):
 		reviver_t = 0.0
+		if corpo != null and corpo.acao == "reergue":
+			corpo.parar_acao()
 		return
 	reviver_t += delta
+	var peito := peito_de(alvo)
+	var para: Vector3 = peito - global_position
+	para.y = 0.0
+	if para.length() > 0.05:
+		facing = para.normalized()
+	# chega ao lado do aliado em dois passos e então ajoelha
+	if corpo != null and corpo.acao != "reergue" and (reviver_t > 0.6 or Util.flat_dist(global_position, lado_de(alvo)) < 0.2):
+		gesto("reergue", peito)
 	if reviver_t < REVIVER_TEMPO:
 		return
 	reviver_t = 0.0
+	gesto("reergue_puxa", peito_de(alvo))
 	if Rede.cliente():
 		Rede.acao.rpc_id(1, "reviver", [int(alvo.peer_id)])
 	else:

@@ -8,10 +8,14 @@ extends Node
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const VaraPesca = preload("res://scripts/vara_pesca.gd")
 
 ## Segundos até o peixe morder e janela para puxar.
 const ESPERA := Vector2(1.5, 4.0)
 const JANELA := 1.0
+## A que distância (m) a boia cai de quem pesca e do começo do trapiche, no mínimo.
+const DISTANCIA := 4.2
+const TRAPICHE := 3.4
 ## Chance de vir uma Enguia-Brasa em vez de uma Sardela-da-Névoa.
 const CHANCE_ENGUIA := 0.2
 const PEIXES := {"peixe": "Sardela-da-Névoa", "enguia": "Enguia-Brasa"}
@@ -31,10 +35,11 @@ var fogueira: Node3D
 var estado := ""
 var _t := 0.0
 var _ponto: Node3D
-var boia: MeshInstance3D
-var linha: MeshInstance3D
+## A boia da vara de quem joga aqui (vara_pesca.gd).
+var boia: Node3D
 var pescados := 0
-var _boia_y := 0.0
+var _desde := 0.0
+var _anda := 0.0
 
 
 class Ponto extends Node3D:
@@ -57,10 +62,6 @@ func _ready() -> void:
 	luz.position = Vector3(0, 1.0, 0)
 	fogueira.add_child(luz)
 	Util.sign_label(fogueira, "Fogueira da Vila  (E)", Vector3(0, 2.0, 0))
-	boia = Util.mesh(main, Util.sphere(0.16), Color(1.0, 0.35, 0.2), Vector3.ZERO, 0.6)
-	boia.visible = false
-	linha = Util.mesh(main, Util.cyl(0.01, 0.01, 1.0, 4), Color(0.9, 0.9, 0.85))
-	linha.visible = false
 
 
 ## Um ponto de pesca no lago da vila (ao sul, fora da muralha) e um no lago de cada região de fora.
@@ -73,6 +74,7 @@ func _montar_pontos() -> void:
 		var para_fora := (alvo - c)
 		para_fora.y = 0.0
 		_ponto_em(-para_fora.normalized(), c, float(lago[1]))
+		pontos[-1].set_meta("lago", i)
 
 
 ## Trapiche na margem, de frente para a água (dir aponta da margem para o meio do lago).
@@ -123,34 +125,59 @@ func quer_interagir(who) -> bool:
 func comecar(n: Node3D) -> void:
 	_ponto = n
 	estado = "esperando"
-	_t = randf_range(ESPERA.x, ESPERA.y)
-	var dir: Vector3 = n.get_meta("dir")
-	main.player.facing = dir
-	main.player.visual.rotation.y = Util.yaw_for(dir)
-	boia.global_position = n.global_position + dir * 4.0 + Vector3(0, 0.08, 0)
-	_boia_y = n.global_position.y
-	boia.visible = true
-	linha.visible = true
-	Fx.play("golpe", -6.0)
+	# a boia ainda voa até a água antes de o peixe poder morder
+	_t = VaraPesca.SOLTA + VaraPesca.VOO + randf_range(ESPERA.x, ESPERA.y)
+	_desde = 0.0
+	_anda = 0.0
+	var p = main.player
+	var alvo := alvo_de(p.global_position)
+	var dir: Vector3 = alvo - p.global_position
+	dir.y = 0.0
+	p.facing = dir.normalized()
+	p.velocity = Vector3.ZERO
+	p.gesto("pesca_lanca", alvo)
+	if p.corpo != null and p.corpo.acoes != null and p.corpo.acoes.vara != null:
+		boia = p.corpo.acoes.vara.boia
 
 
-## Altura da água na boia; com o lago seco, a boia fica no leito.
-func _base_y() -> float:
-	return _boia_y - 0.9 * main.clima.seca
+## Onde a boia cai para quem pesca em `pos`: sempre na água funda do lago mais perto, na direção do meio dele, depois
+## do trapiche. Só depende da posição, então cada tela do coop chega ao mesmo lugar.
+func alvo_de(pos: Vector3) -> Vector3:
+	var n: Node3D = pontos[0]
+	for m in pontos:
+		if Util.flat_dist(pos, m.global_position) < Util.flat_dist(pos, n.global_position):
+			n = m
+	var i := int(n.get_meta("lago"))
+	var c: Vector3 = main.lagos[i][0]
+	var raio := float(main.lagos[i][1])
+	var agua: float = main.relevo.nivel_lago(i) - 0.9 * main.clima.seca
+	var de := Vector3(pos.x, 0, pos.z)
+	var meio := Vector3(c.x, 0, c.z)
+	var ate := de.distance_to(meio)
+	var dir := (meio - de) / maxf(ate, 0.01)
+	var d := minf(DISTANCIA, ate)
+	while d < ate:
+		var p := de + dir * d
+		# a margem do lago é ondulada (main._disco_irregular): dentro de 78% do raio é água em qualquer lado
+		if p.distance_to(meio) <= raio * 0.78 and Util.flat_dist(p, n.global_position) >= TRAPICHE and main.altura(p) < agua - 0.15:
+			return Vector3(p.x, agua, p.z)
+		d += 0.25
+	return Vector3(c.x, agua, c.z)
 
 
-func parar() -> void:
+func parar(fim: String = "pesca_recolhe") -> void:
 	estado = ""
-	boia.visible = false
-	linha.visible = false
+	var corpo = main.player.corpo
+	if corpo != null and corpo.acao.begins_with("pesca"):
+		if not main.player.gesto(fim, corpo.acao_ponto):
+			corpo.parar_acao()
 
 
 func _pegar() -> void:
 	var tipo := "enguia" if randf() < CHANCE_ENGUIA else "peixe"
-	parar()
+	parar("pesca_enguia" if tipo == "enguia" else "pesca_puxa")
 	pescados += 1
 	Fx.play("sal")
-	Fx.burst(boia.global_position, Color(0.8, 0.9, 1.0), 12, 3.0, 0.08)
 	if Rede.cliente():
 		Rede.acao.rpc_id(1, "pescou", [tipo])
 	else:
@@ -169,26 +196,25 @@ func _process(delta: float) -> void:
 	if main == null or estado == "":
 		return
 	var p = main.player
-	if p.dead or _ponto == null or Util.flat_dist(p.global_position, _ponto.global_position) > 3.0:
+	_desde += delta
+	_anda = _anda + delta if Vector2(p.velocity.x, p.velocity.z).length() > 1.0 else 0.0
+	var largou: bool = _desde > 0.2 and p.corpo != null and p.corpo.acoes != null and not p.corpo.acao.begins_with("pesca")
+	if p.dead or _ponto == null or largou or _anda > 0.12 or Util.flat_dist(p.global_position, _ponto.global_position) > 3.0:
+		# saiu andando, rolou, atacou ou levou a pior: recolhe a linha
 		parar()
 		return
-	var ponta: Vector3 = p.global_position + Vector3(0, 1.6, 0) + p.facing * 0.9
-	var meio: Vector3 = (ponta + boia.global_position) / 2.0
-	var vara: Vector3 = boia.global_position - ponta
-	var eixo := vara.normalized()
-	var lado := eixo.cross(Vector3.FORWARD if absf(eixo.y) > 0.99 else Vector3.UP).normalized()
-	linha.global_transform = Transform3D(Basis(lado, vara, lado.cross(eixo)), meio)
 	_t -= delta
 	if estado == "esperando":
-		boia.position.y = _base_y() + 0.08 + sin(Time.get_ticks_msec() / 300.0) * 0.04
 		if _t <= 0.0:
 			estado = "fisgou"
 			_t = JANELA
-			boia.position.y = _base_y() - 0.04
-			Fx.burst(boia.global_position, Color(0.85, 0.95, 1.0), 10, 2.5, 0.07)
+			var onde := alvo_de(p.global_position)
+			if p.corpo != null and p.corpo.acao.begins_with("pesca"):
+				onde = p.corpo.acao_ponto
+			p.gesto("pesca_fisgou", onde)
+			Fx.burst(onde, Color(0.85, 0.95, 1.0), 10, 2.5, 0.07)
 			Fx.play("bau", -4.0)
 	elif estado == "fisgou":
-		boia.position.y = _base_y() - 0.04 + sin(Time.get_ticks_msec() / 40.0) * 0.08
 		if _t <= 0.0:
 			main.hud.toast("O peixe escapou...")
 			parar()

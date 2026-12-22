@@ -138,7 +138,10 @@ static func _carregar(modelo: Node3D, sk: Skeleton3D) -> Dictionary:
 	if _guardados.has(chave):
 		return _guardados[chave]
 	var r := {}
-	for par in [["ual2", _nomes(NOMES_2, LADO_2, "_l", "_r")], ["ual1", _nomes(NOMES_1, LADO_1, ".L", ".R")]]:
+	for par in [["ual2", _nomes(NOMES_2, LADO_2, "_l", "_r")], ["ual1", _nomes(NOMES_1, LADO_1, ".L", ".R")],
+			["acoes2", _nomes(NOMES_2, LADO_2, "_l", "_r")], ["acoes1", _nomes(NOMES_1, LADO_1, ".L", ".R")]]:
+		if not ResourceLoader.exists(PASTA + String(par[0]) + ".glb"):
+			continue
 		var tmp: Node = load(PASTA + String(par[0]) + ".glb").instantiate()
 		var ap := tmp.get_node_or_null("AnimationPlayer") as AnimationPlayer
 		var novos := Tripo.converter_de(tmp, ap, modelo, sk, par[1])
