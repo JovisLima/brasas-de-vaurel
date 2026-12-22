@@ -9,24 +9,25 @@ extends SkeletonModifier3D
 
 ## Velocidade em que o pé não escorrega, em alturas do corpo por segundo (linha PASSO de tools/blender/npcs.py).
 const PASSO := {
-	"npc_bento": {"walk": 0.554, "run": 1.867, "carregar": 0.33},
-	"npc_bia": {"walk": 0.585, "run": 1.962},
+	"npc_bento": {"walk": 0.462, "run": 1.628, "carregar": 0.259},
+	"npc_bia": {"walk": 0.52, "run": 1.837},
 	"npc_fia": {"walk": 0.478, "run": 1.655},
 	"npc_ilda": {"walk": 0.502, "run": 1.748},
 	"npc_ivo": {"walk": 0.5, "run": 1.763},
-	"npc_joca": {"walk": 0.578, "run": 1.938, "carregar": 0.347},
-	"npc_lia": {"walk": 0.577, "run": 1.923, "carregar": 0.345},
+	"npc_joca": {"walk": 0.394, "run": 1.305, "carregar": 0.225},
+	"npc_lia": {"walk": 0.425, "run": 1.46, "carregar": 0.243},
 	"npc_nena": {"walk": 0.577, "run": 2.014},
-	"npc_odete": {"walk": 0.612, "run": 1.998, "carregar": 0.371},
-	"npc_pipa": {"walk": 0.567, "run": 1.954},
+	"npc_odete": {"walk": 0.446, "run": 1.542, "carregar": 0.263},
+	"npc_pipa": {"walk": 0.393, "run": 1.291},
 	"npc_quim": {"walk": 0.516, "run": 1.792},
-	"npc_rosa": {"walk": 0.583, "run": 1.967, "carregar": 0.362},
-	"npc_tito": {"walk": 0.555, "run": 1.865},
+	"npc_rosa": {"walk": 0.465, "run": 1.671, "carregar": 0.279},
+	"npc_tito": {"walk": 0.451, "run": 1.503},
 	"npc_tobias": {"walk": 0.491, "run": 1.732},
-	"npc_vigia_guarda_sino": {"walk": 0.566, "run": 1.942},
-	"npc_vigia_recruta": {"walk": 0.571, "run": 1.929},
-	"npc_vigia_veterano": {"walk": 0.575, "run": 1.941},
-	"npc_zeca": {"walk": 0.571, "run": 1.948, "carregar": 0.349},
+	"npc_vigia_guarda_sino": {"walk": 0.47, "run": 1.637},
+	"npc_vigia_recruta": {"walk": 0.496, "run": 1.706},
+	"npc_vigia_veterano": {"walk": 0.435, "run": 1.555},
+	"npc_voz_crianca": {"walk": 0.527, "run": 1.805},
+	"npc_zeca": {"walk": 0.406, "run": 1.402, "carregar": 0.237},
 }
 const LACOS := ["idle", "walk", "run", "falar", "bracos", "nao", "sentar", "sentar_falar", "dancar", "carregar", "rachar", "consertar"]
 ## Gestos de quem está parado: [clipe, segundos (0 = o clipe inteiro)].

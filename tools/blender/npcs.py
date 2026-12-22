@@ -46,7 +46,7 @@ OFICIOS = {
     "consertar": (1, "Fixing_Kneeling", True, "livre"),
 }
 # jeito de cada um: abre = graus que os braços abrem para não entrar no corpo; curva = tronco para a frente (graus);
-# balanco = quanto do balanço dos braços fica; andar = clipe do andar
+# cabeca = graus que o rosto levanta (quem olhava para o chão); balanco = quanto do balanço dos braços fica; andar = clipe do andar
 JEITO = {
     "ivo": {"abre": 15, "andar": "Walk_Loop"},
     "nena": {"abre": 5, "andar": "Walk_Formal_Loop"},
@@ -54,6 +54,19 @@ JEITO = {
     "ilda": {"abre": 15, "curva": 5},
     "fia": {"abre": 15, "curva": 3},
     "quim": {"abre": 5},
+    "tito": {"abre": 14},
+    "bia": {"abre": 8, "andar": "Walk_Formal_Loop"},
+    "pipa": {"abre": 12, "cabeca": 10},
+    "vigia_recruta": {"abre": 8, "cabeca": 8},
+    "vigia_veterano": {"abre": 16, "cabeca": 8, "andar": "Walk_Loop"},
+    "vigia_guarda_sino": {"abre": 12, "cabeca": 5, "andar": "Walk_Loop"},
+    "odete": {"abre": 14, "curva": 4},
+    "bento": {"abre": 15, "cabeca": 9, "andar": "Walk_Loop"},
+    "lia": {"abre": 8, "cabeca": 6},
+    "zeca": {"abre": 16, "andar": "Walk_Loop"},
+    "rosa": {"abre": 8, "cabeca": 8, "andar": "Walk_Formal_Loop"},
+    "joca": {"abre": 8},
+    "voz_crianca": {"abre": 10},
 }
 PASSADA_CORRIDA = 0.62
 MORADORES = ["odete", "bento", "lia", "zeca", "rosa", "joca"]
@@ -220,6 +233,7 @@ def passar(al, nome, quadros, descanso, nomes, modo, laco, jeito):
     n = len(quadros)
     curva = math.radians(jeito.get("curva", 0))
     abre = math.radians(jeito.get("abre", 0))
+    cabeca = math.radians(jeito.get("cabeca", 0))
     rots, quadril = [], []
     for q in quadros:
         g = {}
@@ -230,6 +244,9 @@ def passar(al, nome, quadros, descanso, nomes, modo, laco, jeito):
         if curva and nome not in ("death", "levantar"):
             for b, f in (("Spine", 0.4), ("Spine1", 0.7), ("Spine2", 1.0), ("Neck", 0.5), ("Head", 0.1)):
                 g[b] = Quaternion((1, 0, 0), curva * f) @ g[b]
+        if cabeca and nome not in ("death", "levantar"):
+            for b, f in (("Neck", 0.4), ("Head", 1.0)):
+                g[b] = Quaternion((1, 0, 0), -cabeca * f) @ g[b]
         for l, s in (("Left", 1), ("Right", -1)):
             # quanto mais o braço está para baixo, mais ele abre (corpo largo não atravessa o braço)
             dir_b = (g[l + "Arm"] @ al.rot[l + "Arm"].inverted()) @ (al.pos[l + "ForeArm"] - al.pos[l + "Arm"])

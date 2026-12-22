@@ -181,7 +181,7 @@ func _ready() -> void:
 			Util.mesh(visual, Util.sphere(0.12), Color(0.5, 0.85, 0.5), Vector3(-0.8, 0.4, 0.2), 1.2)
 			placa = Util.sign_label(self, "Bia  (E)", Vector3(0, 2.3, 0))
 		"pipa":
-			Tripo.personagem(visual, "npc_pipa", 1.45)  # modelo do Meshy com esqueleto
+			Tripo.personagem(visual, "npc_pipa", 1.45)
 			# a vara com lanterna fica fincada do lado dela
 			Tripo.peca(visual, "arm_vara_pipa", 1.7, Vector3(0.55, 0, 0.1), 0.4)
 			Util.sign_label(self, "Pipa Faísca, aprendiz  (E)", Vector3(0, 2.1, 0))
