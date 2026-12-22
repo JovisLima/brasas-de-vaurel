@@ -5952,3 +5952,30 @@ msgstr "New material"
 
 msgid "Mascote novo"
 msgstr "New pet"
+
+msgid "Você encontrou: %s"
+msgstr "You found: %s"
+
+msgid "Sino Adormecido"
+msgstr "The Sleeping Bell"
+
+msgid "Carvalho-Avó"
+msgstr "Grandmother Oak"
+
+msgid "Gigante Inacabado"
+msgstr "The Unfinished Giant"
+
+msgid "Farol de Sal"
+msgstr "Salt Lighthouse"
+
+msgid "Arco dos Ecos"
+msgstr "Arch of Echoes"
+
+msgid "Trono de Basalto"
+msgstr "Basalt Throne"
+
+msgid "Navio Preso no Gelo"
+msgstr "The Icebound Ship"
+
+msgid "Torre Afogada"
+msgstr "The Drowned Tower"

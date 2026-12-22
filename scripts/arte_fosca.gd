@@ -8,7 +8,7 @@
 ##
 ## Na montagem do mapa, `assar_mapa(main)` grava duas texturas que os shaders leem por world_pos.xz
 ## (variáveis globais de shader, ver [shader_globals] em project.godot):
-## - fosco_altura: altura do chão na grade do relevo (2 m), para a oclusão na base;
+## - fosco_altura: R = altura do chão na grade do relevo (2 m), para a oclusão na base; G = Campo de Cinzas;
 ## - fosco_bioma: RGB = cor da cobertura do bioma, A = força; fosco_acabamento: R = rugosidade,
 ##   G = especular, B = variação. As divisas entre biomas saem misturadas como as do chão.
 ## Os shaders: scripts/fosco.gdshaderinc (funções), fosco.gdshader / fosco_duplo.gdshader (enfeites
@@ -134,7 +134,23 @@ static func assar_mapa(main) -> void:
 	var passo: float = rv.PASSO
 	var x0: float = -rv.n * passo
 	# altura: R float, um texel por célula da grade (o centro do texel i fica em x0 + i*passo)
-	var img_alt := Image.create_from_data(lado, lado, false, Image.FORMAT_RF, rv.alturas.to_byte_array())
+	# G = quanto o ponto é do Campo de Cinzas (o clarão da lava no pé das coisas, fosco_base)
+	var cam_cinzas: Array = []
+	for i in range(1, main.plateaus.size()):
+		cam_cinzas.append(String(main.plateaus[i]["bioma"]) == "cinzas")
+	var alt_lava := PackedFloat32Array()
+	alt_lava.resize(lado * lado * 2)
+	for cel in lado * lado:
+		alt_lava[cel * 2] = rv.alturas[cel]
+		var perto := INF
+		var perto_cz := INF
+		for k in rv.cache_passo:
+			var dk: float = rv.cache_dists[cel * rv.cache_passo + k]
+			perto = minf(perto, dk)
+			if cam_cinzas[k]:
+				perto_cz = minf(perto_cz, dk)
+		alt_lava[cel * 2 + 1] = clampf(1.0 - (perto_cz - perto) / 14.0, 0.0, 1.0)
+	var img_alt := Image.create_from_data(lado, lado, false, Image.FORMAT_RGF, alt_lava.to_byte_array())
 	var tex_alt := ImageTexture.create_from_image(img_alt)
 	RenderingServer.global_shader_parameter_set("fosco_altura", tex_alt)
 	RenderingServer.global_shader_parameter_set("fosco_area_altura", Vector4(x0 - passo * 0.5, x0 - passo * 0.5, 1.0 / (lado * passo), 1.0))

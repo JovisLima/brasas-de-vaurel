@@ -74,6 +74,8 @@ const GuiadaScript = preload("res://scripts/temporada_guiada.gd")
 const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
 const TravessiaScript = preload("res://scripts/travessia.gd")
 const ExploracaoScript = preload("res://scripts/exploracao.gd")
+const MarcosScript = preload("res://scripts/marcos.gd")
+const CantosScript = preload("res://scripts/cantos.gd")
 const TesteDevScript = preload("res://scripts/teste_dev.gd")
 const ImpactosScript = preload("res://scripts/impactos.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
@@ -187,7 +189,7 @@ const BIOMAS := {
 	"canion": {"chao": Color(0.58, 0.45, 0.35), "densidade": 0.008, "tinta": Color(0.74, 0.58, 0.46, 0.3),
 		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_zimbro_canion", "tripo/nat_acacia_canion", "tripo/nat_rocha_areia", "tripo/nat_arvore5"],
 		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_cacto", "tripo/nat_cacto", "tripo/nat_cristais_pequenos", "tripo/nat_grama"]},
-	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.22, 0.19, 0.19, 0.55),
+	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.62, 0.55, 0.53, 0.3),
 		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_brasa", "tripo/pai_pico_vulcanico", "tripo/rec_obsidiana", "tripo/nat_toco", "tripo/nat_rocha_vulcanica", "tripo/nat_kr_lava", "tripo/nat_arvore1"],
 		"miudos": ["tripo/nat_kr_lava_dupla", "tripo/nat_pedra_lava", "tripo/nat_toco", "tripo/rec_enxofre", "tripo/nat_tronco"]},
 	"gelo": {"chao": Color(0.86, 0.9, 0.95), "densidade": 0.012, "tinta": Color(0.88, 0.94, 1.0, 0.6),
@@ -375,6 +377,10 @@ var vida_mapa
 var travessia
 ## Pilares de Brasa, peças do artefato, Portais do Guardião, Arenas e acampamentos de cada terra.
 var exploracao
+## A construção ou formação grande de cada bioma, visível de longe (ver marcos.gd).
+var marcos
+## Conjuntos de cenário com chão próprio: poças com junco, lava, gelo à mostra (ver cantos.gd).
+var cantos
 ## Ninho de onde sobe o colosso desta noite (índice em NINHOS).
 var ninho_atual := -1
 var chests: Array = []
@@ -556,6 +562,10 @@ func _ready() -> void:
 	exploracao.main = self
 	add_child(exploracao)
 	exploracao.montar()
+	marcos = MarcosScript.new()
+	marcos.main = self
+	add_child(marcos)
+	marcos.montar()
 	_carregou(0.635, "Chamando os moradores...")
 	lobby = LobbyScript.new()
 	lobby.main = self
@@ -627,6 +637,8 @@ func _ready() -> void:
 	_carregou(0.865)
 	_assentar(self)
 	coleta.fixar_transforms()
+	cantos = CantosScript.new()
+	cantos.montar(self)
 	_carregou(0.866, "Soltando os bichos...")
 	coleta_chao = ColetaChaoScript.new()
 	coleta_chao.name = "ColetaChao"
@@ -1095,6 +1107,8 @@ func _peso_trilha(p: Vector3) -> float:
 		var meia: float = LARGURA_TRILHA * (0.27 if t.get("ramal", false) else 0.5) * lado_k
 		var w := 1.0 - smoothstep(meia - 0.6, meia + 1.4, s)
 		w *= lerpf(0.4, 1.0, RelevoScript.trilha_viva(t, pr.z))
+		# as pontas vão sumindo no terreno: a terra estreita e se quebra em manchas
+		w *= lerpf(0.3, 1.0, RelevoScript.trilha_ponta(t, pr.z))
 		if t["vila"]:
 			w *= smoothstep(VilaArteScript.ESTRADA_FIM - 2.0, VilaArteScript.ESTRADA_FIM + 1.0, q.length())
 		melhor = maxf(melhor, w)
@@ -1761,7 +1775,7 @@ func _scatter_resources() -> void:
 		placed.append(c.global_position)
 	for r in regioes:
 		placed.append(r["centro"])
-	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados() + marcos.pontos_ocupados():
 		placed.append(pr)
 	# dentro da muralha é a vila (casas e praça): árvores e pedras só do lado de fora
 	_scatter_on(Vector3.ZERO, MURO_RAIO + 2.5, PLATEAU_RADIUS - 3.0, {"madeira": 24, "pedra": 12}, placed)
@@ -1859,7 +1873,7 @@ func _decorate() -> void:
 		_marcar(n.global_position)
 	for n in [forge, altar, ilda, voz, tobias, pipa, quadro] + chests:
 		_marcar(n.global_position)
-	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados() + marcos.pontos_ocupados():
 		_marcar(pr)
 	# casas, bancas e torres da vila (vila_arte.gd)
 	for pv in vila_arte.pontos_ocupados():
