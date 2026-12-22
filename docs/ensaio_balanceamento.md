@@ -223,6 +223,28 @@ O que mostra:
 - **Caravana** chega mais (1 a 3 vezes por temporada), mas ainda foge na maioria das idas.
 - Nada mudou na dificuldade depois desta rodada: o usuário decide depois de testar em grupo e sozinho.
 
+## Rodada 4: Noite sem Fim mais leve e grupo mais duro (22/12)
+
+Pedido do usuário depois da rodada 3: Noite sem Fim com 1,35x Enfumados (era 1,6x; vida e dano iguais) e Sino
+nível 3 com 3 cinza-viva (era 4); no coop, colossos +50% (era +35%) e Enfumados +40% (era +30%) por jogador a
+mais; Tobias só se assusta com monstro a 3 m e espera no máximo 10 s. Main nova juntada. Dados em
+`docs/ensaio_bots/rodada4/`.
+
+| Partida | Rodada 3 | Rodada 4 | Pior noite do Sino (rodada 4) |
+|---|---|---|---|
+| Solo, Chama Firme | vitória | vitória | 92% (noite 11) |
+| Solo, Noite sem Fim (3 sementes) | derrota nas noites 7, 8 e 16 | derrota nas noites **18**, 9 e 9 | — |
+| Grupo de 3, Chama Firme | vitória, Sino sempre 100% | vitória, **noite 20 aperta** | 41% (noite 20) |
+| Grupo de 6, Chama Firme | vitória, Sino sempre 100% | vitória, Sino sempre 100% | 100% |
+| Grupo de 3, Noite sem Fim (2 sementes) | derrota nas noites 8 e 10 | derrota nas noites 10 e 10 | — |
+
+- **Caravana**: agora chega de 2 a 6 vezes por temporada (antes 1 a 3).
+- **Sobra**: continua controlada (~200–450 de cada no fim; a pira acende de 3 a 6 vezes).
+- **Grupo de 3 na Chama Firme ficou no ponto**; o de 6 ainda é fácil (colossos caem em 1,5–3 min).
+- **Noite sem Fim melhorou pouco**: o solo passou a cair mais tarde em uma semente, mas ainda perde nas noites
+  9–18; o grupo de 3 perde na noite 10 (Eco). No coop deste ensaio só metade dos bots sai para o colosso (a
+  outra metade defende a vila), então pessoas devem ir um pouco melhor.
+
 ## Como rodar de novo
 
 ```

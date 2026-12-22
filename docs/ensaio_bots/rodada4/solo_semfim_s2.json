@@ -1,0 +1,1148 @@
+{
+  "bencaos": [
+    "vigor",
+    "lamina_benta"
+  ],
+  "colossos": [
+    {
+      "arma": "martelo_pedra",
+      "dia": 4,
+      "kind": "carapacu",
+      "mortes": 0,
+      "sino_dano": 0.0,
+      "t_ate_vila": 302.9,
+      "t_morte": 316.4,
+      "vida": 2625.0
+    },
+    {
+      "arma": "racha_nevoa",
+      "dia": 8,
+      "kind": "tecelao",
+      "mortes": 0,
+      "sino_dano": 312.0,
+      "t_ate_vila": 369.6,
+      "t_morte": 370.5,
+      "vida": 2800.0
+    }
+  ],
+  "compras": [
+    {
+      "custo": {
+        "madeira": 10
+      },
+      "dia": 1,
+      "item": "armadura:gibao_casca",
+      "noite": false,
+      "t": 0.1,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 2,
+        "pedra": 6
+      },
+      "dia": 1,
+      "item": "torre",
+      "noite": false,
+      "t": 77.9,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 2,
+        "pedra": 6
+      },
+      "dia": 1,
+      "item": "torre",
+      "noite": false,
+      "t": 77.9,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 2,
+        "pedra": 6
+      },
+      "dia": 1,
+      "item": "torre",
+      "noite": false,
+      "t": 77.9,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 2,
+        "pedra": 6
+      },
+      "dia": 1,
+      "item": "torre",
+      "noite": false,
+      "t": 87.6,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 2,
+        "pedra": 6
+      },
+      "dia": 1,
+      "item": "torre",
+      "noite": false,
+      "t": 87.6,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 2,
+        "pedra": 6
+      },
+      "dia": 1,
+      "item": "torre",
+      "noite": false,
+      "t": 101.3,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "pedra": 26
+      },
+      "dia": 2,
+      "item": "pedra",
+      "noite": false,
+      "t": 504.8,
+      "tipo": "pedido"
+    },
+    {
+      "custo": {
+        "brasa": 4,
+        "sal": 4
+      },
+      "dia": 2,
+      "item": "racha_nevoa",
+      "noite": false,
+      "t": 504.8,
+      "tipo": "caravana:receita"
+    },
+    {
+      "custo": {
+        "brasa": 4,
+        "madeira": 6,
+        "pedra": 14
+      },
+      "dia": 2,
+      "item": "armadura:couraca_pedra",
+      "noite": false,
+      "t": 509.6,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 8,
+        "cinza": 2,
+        "pedra": 10
+      },
+      "dia": 3,
+      "item": "sino:2",
+      "noite": false,
+      "t": 822.7,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 2,
+        "pedra": 6
+      },
+      "dia": 3,
+      "item": "torre",
+      "noite": false,
+      "t": 822.7,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 2,
+        "pedra": 6
+      },
+      "dia": 3,
+      "item": "torre",
+      "noite": false,
+      "t": 822.7,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 3,
+        "madeira": 6,
+        "pedra": 10
+      },
+      "dia": 3,
+      "item": "arma:martelo_pedra",
+      "noite": false,
+      "t": 822.7,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 4,
+        "madeira": 10,
+        "pedra": 16
+      },
+      "dia": 3,
+      "item": "portão:2",
+      "noite": false,
+      "t": 825.3,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 4,
+        "madeira": 10,
+        "pedra": 16
+      },
+      "dia": 3,
+      "item": "portão:2",
+      "noite": false,
+      "t": 825.3,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 4,
+        "madeira": 10,
+        "pedra": 16
+      },
+      "dia": 3,
+      "item": "portão:2",
+      "noite": false,
+      "t": 840.9,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 4,
+        "madeira": 10,
+        "pedra": 16
+      },
+      "dia": 3,
+      "item": "portão:2",
+      "noite": false,
+      "t": 850.3,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "madeira": 10,
+        "pedra": 20
+      },
+      "dia": 3,
+      "item": "muralha:2",
+      "noite": false,
+      "t": 858.7,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 3,
+        "madeira": 4,
+        "pedra": 4
+      },
+      "dia": 3,
+      "item": "vigias:2",
+      "noite": false,
+      "t": 863.8,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 3,
+        "madeira": 4,
+        "pedra": 4
+      },
+      "dia": 3,
+      "item": "vigias:2",
+      "noite": false,
+      "t": 863.8,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 4,
+        "sal": 4
+      },
+      "dia": 4,
+      "item": "lanca_mare",
+      "noite": false,
+      "t": 1166.4,
+      "tipo": "caravana:receita"
+    },
+    {
+      "custo": {
+        "brasa": 6,
+        "sal": 8
+      },
+      "dia": 4,
+      "item": "sal_antigo",
+      "noite": false,
+      "t": 1166.4,
+      "tipo": "caravana:sino"
+    },
+    {
+      "custo": {
+        "brasa": 3,
+        "madeira": 4,
+        "pedra": 4
+      },
+      "dia": 4,
+      "item": "vigias:2",
+      "noite": false,
+      "t": 1166.4,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 3,
+        "madeira": 4,
+        "pedra": 4
+      },
+      "dia": 4,
+      "item": "vigias:2",
+      "noite": false,
+      "t": 1175.0,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+
+      },
+      "dia": 4,
+      "item": "vigor",
+      "noite": true,
+      "t": 1547.0,
+      "tipo": "bênção"
+    },
+    {
+      "custo": {
+        "brasa": 8,
+        "madeira": 14,
+        "pedra": 16
+      },
+      "dia": 5,
+      "item": "oficina:ivo2",
+      "noite": false,
+      "t": 1547.3,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "madeira": 16
+      },
+      "dia": 5,
+      "item": "muralha",
+      "noite": false,
+      "t": 1657.8,
+      "tipo": "conserto"
+    },
+    {
+      "custo": {
+        "madeira": 14,
+        "pedra": 6,
+        "sal": 3
+      },
+      "dia": 5,
+      "item": "oficina:nena2",
+      "noite": false,
+      "t": 1750.4,
+      "tipo": "compra"
+    },
+    {
+      "custo": {
+        "brasa": 4,
+        "sal": 4
+      },
+      "dia": 6,
+      "item": "couraca_brasa",
+      "noite": false,
+      "t": 2053.5,
+      "tipo": "caravana:receita"
+    },
+    {
+      "custo": {
+        "madeira": 16
+      },
+      "dia": 7,
+      "item": "muralha",
+      "noite": false,
+      "t": 2207.5,
+      "tipo": "conserto"
+    },
+    {
+      "custo": {
+
+      },
+      "dia": 7,
+      "item": "passo_leve",
+      "noite": false,
+      "t": 2253.9,
+      "tipo": "pira"
+    },
+    {
+      "custo": {
+        "madeira": 16
+      },
+      "dia": 8,
+      "item": "muralha",
+      "noite": false,
+      "t": 2548.2,
+      "tipo": "conserto"
+    },
+    {
+      "custo": {
+
+      },
+      "dia": 9,
+      "item": "lamina_benta",
+      "noite": false,
+      "t": 3148.1,
+      "tipo": "bênção"
+    },
+    {
+      "custo": {
+        "madeira": 16
+      },
+      "dia": 9,
+      "item": "muralha",
+      "noite": false,
+      "t": 3148.2,
+      "tipo": "conserto"
+    }
+  ],
+  "dia_final": 9,
+  "dias": [
+    {
+      "abatidos_noite": 24,
+      "arma": "machado_pedra",
+      "armadura": "gibao_casca",
+      "baus": 2,
+      "caravana": "",
+      "chefe": "",
+      "compras": [
+        "torre",
+        "torre",
+        "torre",
+        "torre",
+        "torre",
+        "torre"
+      ],
+      "dia": 1,
+      "escolta": false,
+      "estoque_amanhecer": {
+        "brasa": 0,
+        "cinza": 0,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 0,
+        "fio": 0,
+        "gelo": 0,
+        "madeira": 2,
+        "pedra": 0,
+        "peixe": 0,
+        "sal": 0
+      },
+      "estoque_fim": {
+        "brasa": 22,
+        "cinza": 0,
+        "cristal_sal": 1,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 0,
+        "fio": 0,
+        "gelo": 0,
+        "madeira": 26,
+        "pedra": 39,
+        "peixe": 0,
+        "sal": 30
+      },
+      "evento_dia": "",
+      "evento_noite": "",
+      "fenda": false,
+      "fenda_vencida": false,
+      "forca_noite": 1.0,
+      "ganho": {
+        "brasa": 23,
+        "cristal_sal": 1,
+        "madeira": 24,
+        "pedra": 69,
+        "sal": 30
+      },
+      "gasto": {
+        "brasa": 5,
+        "pedra": 30
+      },
+      "inimigos_noite": 24,
+      "mortes": 0,
+      "mortes_noite": 0,
+      "nivel": 1,
+      "pedido": false,
+      "pico_inimigos": 34,
+      "portao_min": 0.74375,
+      "portoes_caidos": 0,
+      "sino_dano": 0.0,
+      "sino_min": 1.0,
+      "sino_nivel": 1,
+      "sino_tocado": 0,
+      "sobraram": 0,
+      "t_real_s": 54.755,
+      "torres": 0,
+      "vida_min_jog": 1.0
+    },
+    {
+      "abatidos_noite": 36,
+      "arma": "machado_pedra",
+      "armadura": "gibao_casca",
+      "baus": 0,
+      "caravana": "chegou",
+      "chefe": "",
+      "compras": [
+        "pedra",
+        "racha_nevoa",
+        "armadura:couraca_pedra"
+      ],
+      "dia": 2,
+      "escolta": true,
+      "estoque_amanhecer": {
+        "brasa": 22,
+        "cinza": 0,
+        "cristal_sal": 1,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 0,
+        "fio": 0,
+        "gelo": 0,
+        "madeira": 26,
+        "pedra": 39,
+        "peixe": 0,
+        "sal": 30
+      },
+      "estoque_fim": {
+        "brasa": 66,
+        "cinza": 1,
+        "cristal_sal": 1,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 0,
+        "fio": 0,
+        "gelo": 0,
+        "madeira": 32,
+        "pedra": 44,
+        "peixe": 0,
+        "sal": 30
+      },
+      "evento_dia": "",
+      "evento_noite": "",
+      "fenda": false,
+      "fenda_vencida": false,
+      "forca_noite": 1.05,
+      "ganho": {
+        "brasa": 50,
+        "cinza": 1,
+        "madeira": 12,
+        "pedra": 42
+      },
+      "gasto": {
+        "brasa": 4,
+        "madeira": 6,
+        "pedra": 37
+      },
+      "inimigos_noite": 36,
+      "mortes": 0,
+      "mortes_noite": 0,
+      "nivel": 5,
+      "pedido": true,
+      "pico_inimigos": 39,
+      "portao_min": 0.74375,
+      "portoes_caidos": 0,
+      "sino_dano": 0.0,
+      "sino_min": 1.0,
+      "sino_nivel": 1,
+      "sino_tocado": 0,
+      "sobraram": 2,
+      "t_real_s": 109.761,
+      "torres": 6,
+      "vida_min_jog": 0.371428571428571
+    },
+    {
+      "abatidos_noite": 47,
+      "arma": "machado_pedra",
+      "armadura": "couraca_pedra",
+      "baus": 2,
+      "caravana": "",
+      "chefe": "",
+      "compras": [
+        "sino:2",
+        "torre",
+        "torre",
+        "arma:martelo_pedra",
+        "portão:2",
+        "portão:2",
+        "portão:2",
+        "portão:2",
+        "muralha:2",
+        "vigias:2",
+        "vigias:2"
+      ],
+      "dia": 3,
+      "escolta": false,
+      "estoque_amanhecer": {
+        "brasa": 66,
+        "cinza": 1,
+        "cristal_sal": 1,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 0,
+        "fio": 0,
+        "gelo": 0,
+        "madeira": 32,
+        "pedra": 44,
+        "peixe": 0,
+        "sal": 30
+      },
+      "estoque_fim": {
+        "brasa": 111,
+        "cinza": 2,
+        "cristal_sal": 1,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 0,
+        "ferro": 7,
+        "fio": 0,
+        "gelo": 0,
+        "madeira": 4,
+        "pedra": 5,
+        "peixe": 0,
+        "sal": 38
+      },
+      "evento_dia": "vento",
+      "evento_noite": "",
+      "fenda": true,
+      "fenda_vencida": true,
+      "forca_noite": 1.1,
+      "ganho": {
+        "brasa": 61,
+        "cinza": 1,
+        "ferro": 7,
+        "madeira": 27,
+        "pedra": 57,
+        "sal": 8
+      },
+      "gasto": {
+        "brasa": 25,
+        "madeira": 55,
+        "pedra": 96
+      },
+      "inimigos_noite": 50,
+      "mortes": 1,
+      "mortes_noite": 0,
+      "nivel": 7,
+      "pedido": false,
+      "pico_inimigos": 40,
+      "portao_min": 0.7571875,
+      "portoes_caidos": 0,
+      "sino_dano": 0.0,
+      "sino_min": 1.0,
+      "sino_nivel": 1,
+      "sino_tocado": 0,
+      "sobraram": 0,
+      "t_real_s": 164.86,
+      "torres": 6,
+      "vida_min_jog": 0.0
+    },
+    {
+      "abatidos_noite": 46,
+      "arma": "martelo_pedra",
+      "armadura": "couraca_pedra",
+      "baus": 0,
+      "caravana": "chegou",
+      "chefe": "carapacu",
+      "compras": [
+        "lanca_mare",
+        "sal_antigo",
+        "vigias:2",
+        "vigias:2",
+        "vigor"
+      ],
+      "dia": 4,
+      "escolta": true,
+      "estoque_amanhecer": {
+        "brasa": 111,
+        "cinza": 2,
+        "cristal_sal": 1,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 0,
+        "ferro": 7,
+        "fio": 0,
+        "gelo": 0,
+        "madeira": 4,
+        "pedra": 5,
+        "peixe": 0,
+        "sal": 38
+      },
+      "estoque_fim": {
+        "brasa": 143,
+        "cinza": 2,
+        "cristal_sal": 1,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 2,
+        "ferro": 7,
+        "fio": 0,
+        "gelo": 0,
+        "madeira": 14,
+        "pedra": 57,
+        "peixe": 0,
+        "sal": 26
+      },
+      "evento_dia": "",
+      "evento_noite": "",
+      "fenda": false,
+      "fenda_vencida": false,
+      "forca_noite": 1.15,
+      "ganho": {
+        "brasa": 47,
+        "madeira": 18,
+        "pedra": 57
+      },
+      "gasto": {
+        "brasa": 16,
+        "madeira": 8,
+        "pedra": 5,
+        "sal": 12
+      },
+      "inimigos_noite": 46,
+      "mortes": 1,
+      "mortes_noite": 0,
+      "nivel": 9,
+      "pedido": false,
+      "pico_inimigos": 50,
+      "portao_min": 0.489727941176471,
+      "portoes_caidos": 0,
+      "sino_dano": 0.0,
+      "sino_min": 1.0,
+      "sino_nivel": 2,
+      "sino_tocado": 0,
+      "sobraram": 3,
+      "t_real_s": 257.745,
+      "torres": 8,
+      "vida_min_jog": 0.0
+    },
+    {
+      "abatidos_noite": 67,
+      "arma": "martelo_pedra",
+      "armadura": "couraca_pedra",
+      "baus": 2,
+      "caravana": "",
+      "chefe": "",
+      "compras": [
+        "oficina:ivo2",
+        "muralha",
+        "oficina:nena2"
+      ],
+      "dia": 5,
+      "escolta": false,
+      "estoque_amanhecer": {
+        "brasa": 143,
+        "cinza": 2,
+        "cristal_sal": 1,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 2,
+        "ferro": 7,
+        "fio": 0,
+        "gelo": 0,
+        "madeira": 14,
+        "pedra": 57,
+        "peixe": 0,
+        "sal": 26
+      },
+      "estoque_fim": {
+        "ambar": 2,
+        "brasa": 260,
+        "cinza": 6,
+        "cristal_sal": 1,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 2,
+        "ferro": 7,
+        "fio": 0,
+        "gelo": 0,
+        "madeira": 18,
+        "pedra": 43,
+        "peixe": 0,
+        "sal": 31
+      },
+      "evento_dia": "colheita",
+      "evento_noite": "",
+      "fenda": true,
+      "fenda_vencida": true,
+      "forca_noite": 1.2,
+      "ganho": {
+        "ambar": 2,
+        "brasa": 102,
+        "cinza": 4,
+        "escama": 2,
+        "madeira": 18,
+        "pedra": 8,
+        "sal": 8
+      },
+      "gasto": {
+        "madeira": 14,
+        "pedra": 22,
+        "sal": 3
+      },
+      "inimigos_noite": 74,
+      "mortes": 1,
+      "mortes_noite": 0,
+      "nivel": 11,
+      "pedido": false,
+      "pico_inimigos": 56,
+      "portao_min": 0.489727941176471,
+      "portoes_caidos": 0,
+      "sino_dano": 0.0,
+      "sino_min": 1.0,
+      "sino_nivel": 2,
+      "sino_tocado": 0,
+      "sobraram": 0,
+      "t_real_s": 312.734,
+      "torres": 8,
+      "vida_min_jog": 0.0
+    },
+    {
+      "abatidos_noite": 80,
+      "arma": "martelo_pedra",
+      "armadura": "couraca_pedra",
+      "baus": 0,
+      "caravana": "chegou",
+      "chefe": "",
+      "compras": [
+        "couraca_brasa"
+      ],
+      "dia": 6,
+      "escolta": true,
+      "estoque_amanhecer": {
+        "ambar": 2,
+        "brasa": 260,
+        "cinza": 6,
+        "cristal_sal": 1,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 2,
+        "ferro": 7,
+        "fio": 0,
+        "gelo": 0,
+        "madeira": 18,
+        "pedra": 43,
+        "peixe": 0,
+        "sal": 31
+      },
+      "estoque_fim": {
+        "ambar": 2,
+        "brasa": 296,
+        "cinza": 6,
+        "cristal_sal": 1,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 2,
+        "ferro": 7,
+        "fio": 0,
+        "gelo": 0,
+        "madeira": 34,
+        "pedra": 43,
+        "peixe": 0,
+        "sal": 27
+      },
+      "evento_dia": "",
+      "evento_noite": "",
+      "fenda": false,
+      "fenda_vencida": false,
+      "forca_noite": 1.25,
+      "ganho": {
+        "brasa": 141,
+        "madeira": 16
+      },
+      "gasto": {
+        "brasa": 104,
+        "sal": 4
+      },
+      "inimigos_noite": 86,
+      "mortes": 1,
+      "mortes_noite": 0,
+      "nivel": 12,
+      "pedido": false,
+      "pico_inimigos": 69,
+      "pira": 200,
+      "portao_min": 0.344852941176471,
+      "portoes_caidos": 0,
+      "sino_dano": 0.0,
+      "sino_min": 1.0,
+      "sino_nivel": 2,
+      "sino_tocado": 0,
+      "sobraram": 3,
+      "t_real_s": 367.839,
+      "torres": 8,
+      "vida_min_jog": 0.0
+    },
+    {
+      "abatidos_noite": 91,
+      "arma": "racha_nevoa",
+      "armadura": "couraca_pedra",
+      "baus": 4,
+      "caravana": "",
+      "chefe": "",
+      "compras": [
+        "muralha",
+        "passo_leve"
+      ],
+      "dia": 7,
+      "escolta": false,
+      "estoque_amanhecer": {
+        "ambar": 2,
+        "brasa": 296,
+        "cinza": 6,
+        "cristal_sal": 1,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 2,
+        "ferro": 7,
+        "fio": 0,
+        "gelo": 0,
+        "madeira": 34,
+        "pedra": 43,
+        "peixe": 0,
+        "sal": 27
+      },
+      "estoque_fim": {
+        "ambar": 3,
+        "brasa": 257,
+        "cinza": 7,
+        "cristal_sal": 1,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 2,
+        "ferro": 7,
+        "fio": 0,
+        "gelo": 0,
+        "madeira": 75,
+        "pedra": 71,
+        "peixe": 0,
+        "sal": 81
+      },
+      "evento_dia": "vento",
+      "evento_noite": "",
+      "fenda": false,
+      "fenda_vencida": false,
+      "forca_noite": 1.3,
+      "ganho": {
+        "ambar": 1,
+        "brasa": 127,
+        "cinza": 1,
+        "madeira": 57,
+        "pedra": 28,
+        "sal": 54
+      },
+      "gasto": {
+        "brasa": 156,
+        "madeira": 16
+      },
+      "inimigos_noite": 98,
+      "mortes": 0,
+      "mortes_noite": 0,
+      "nivel": 14,
+      "pedido": false,
+      "pico_inimigos": 67,
+      "pira": 400,
+      "portao_min": 0.470058823529411,
+      "portoes_caidos": 0,
+      "sino_dano": 0.0,
+      "sino_min": 1.0,
+      "sino_nivel": 2,
+      "sino_tocado": 0,
+      "sobraram": 0,
+      "t_real_s": 422.851,
+      "torres": 8,
+      "vida_min_jog": 0.456140350877193
+    },
+    {
+      "abatidos_noite": 95,
+      "arma": "racha_nevoa",
+      "armadura": "couraca_pedra",
+      "baus": 3,
+      "caravana": "fugiu",
+      "chefe": "tecelao",
+      "compras": [
+        "muralha",
+        "lamina_benta"
+      ],
+      "dia": 8,
+      "escolta": true,
+      "estoque_amanhecer": {
+        "ambar": 3,
+        "brasa": 257,
+        "cinza": 7,
+        "cristal_sal": 1,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 2,
+        "ferro": 7,
+        "fio": 0,
+        "gelo": 0,
+        "madeira": 75,
+        "pedra": 71,
+        "peixe": 0,
+        "sal": 81
+      },
+      "estoque_fim": {
+        "ambar": 3,
+        "brasa": 232,
+        "cinza": 8,
+        "cristal_sal": 2,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 2,
+        "ferro": 7,
+        "fio": 2,
+        "gelo": 0,
+        "madeira": 91,
+        "pedra": 102,
+        "peixe": 0,
+        "sal": 109
+      },
+      "evento_dia": "caravana",
+      "evento_noite": "",
+      "fenda": false,
+      "fenda_vencida": false,
+      "forca_noite": 1.35,
+      "ganho": {
+        "brasa": 100,
+        "cinza": 1,
+        "cristal_sal": 1,
+        "madeira": 32,
+        "pedra": 31,
+        "sal": 28
+      },
+      "gasto": {
+        "brasa": 125,
+        "madeira": 16
+      },
+      "inimigos_noite": 98,
+      "mortes": 0,
+      "mortes_noite": 0,
+      "nivel": 16,
+      "pedido": false,
+      "pico_inimigos": 69,
+      "pira": 250,
+      "portao_min": 0.0,
+      "portoes_caidos": 1,
+      "sino_dano": 311.85,
+      "sino_min": 0.6535,
+      "sino_nivel": 2,
+      "sino_tocado": 0,
+      "sobraram": 4,
+      "t_real_s": 524.72,
+      "torres": 8,
+      "vida_min_jog": 0.355087719298248
+    },
+    {
+      "abatidos_noite": 92,
+      "arma": "racha_nevoa",
+      "armadura": "couraca_pedra",
+      "baus": 4,
+      "caravana": "",
+      "chefe": "",
+      "compras": [
+        "muralha"
+      ],
+      "dia": 9,
+      "escolta": false,
+      "estoque_amanhecer": {
+        "ambar": 3,
+        "brasa": 232,
+        "cinza": 8,
+        "cristal_sal": 2,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 2,
+        "ferro": 7,
+        "fio": 2,
+        "gelo": 0,
+        "madeira": 91,
+        "pedra": 102,
+        "peixe": 0,
+        "sal": 109
+      },
+      "estoque_fim": {
+        "ambar": 4,
+        "brasa": 229,
+        "cinza": 9,
+        "cristal_sal": 2,
+        "enguia": 0,
+        "enxofre": 0,
+        "escama": 2,
+        "ferro": 7,
+        "fio": 2,
+        "gelo": 0,
+        "madeira": 144,
+        "pedra": 146,
+        "peixe": 0,
+        "sal": 141
+      },
+      "evento_dia": "",
+      "evento_noite": "",
+      "fenda": false,
+      "fenda_vencida": false,
+      "forca_noite": 1.4,
+      "ganho": {
+        "ambar": 1,
+        "brasa": 128,
+        "cinza": 1,
+        "fio": 2,
+        "madeira": 69,
+        "pedra": 44,
+        "sal": 32
+      },
+      "gasto": {
+        "brasa": 115,
+        "madeira": 16
+      },
+      "inimigos_noite": 123,
+      "mortes": 0,
+      "mortes_noite": 0,
+      "nivel": 17,
+      "pedido": false,
+      "pico_inimigos": 73,
+      "pira": 300,
+      "portao_min": 0.0,
+      "portoes_caidos": 2,
+      "sino_dano": 690.9,
+      "sino_min": 0.0191666666666662,
+      "sino_nivel": 2,
+      "sino_tocado": 0,
+      "sobraram": 0,
+      "t_real_s": 580.839,
+      "torres": 8,
+      "vida_min_jog": 0.376140350877195
+    }
+  ],
+  "dificuldade": "noite_sem_fim",
+  "erros": [
+    "dia 6: compra arma:racha_nevoa não gastou nada (bloqueada?)"
+  ],
+  "escala": 6.0,
+  "fragmentos": 2,
+  "jogadores": 1,
+  "mortes": 4,
+  "nivel_final": 18,
+  "resultado": "derrota",
+  "semente": 2,
+  "tempo_jogo_s": 3475.0,
+  "tempo_real_s": 580.84
+}
