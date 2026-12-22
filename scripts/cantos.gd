@@ -77,10 +77,10 @@ const RECEITAS := {
 ## (o piso do modelo fica a `afunda` do pé; o último número é o comprimento de uma peça e o eixo dela);
 ## "pes" = de pé na beira, com colisão nos apoios [x, raio] em fração da escala; "solta" = na beira, sem colisão.
 const DESTAQUES := {
-	"charco": [["est_pontezinha", 0.4, 1.7, 1.9, 1400, 0.47, "ponte", [1.42, "x"]]],
-	"gelo": [["ru_coluna_neve", 0.25, 3.4, 4.6, 1200, 0.03, "pes", [[0.0, 0.16]]],
-		["est_pontezinha_neve", 0.22, 1.2, 1.4, 1400, 0.45, "ponte", [2.3, "z"]],
-		["est_corda_neve", 0.2, 0.34, 0.42, 1000, 0.03, "solta", []]],
+	"charco": [["est_pontezinha", 0.18, 1.7, 1.9, 1400, 0.47, "ponte", [1.42, "x"]]],
+	"gelo": [["ru_coluna_neve", 0.3, 3.4, 4.6, 1200, 0.03, "pes", [[0.0, 0.16]]],
+		["est_pontezinha_neve", 0.25, 1.2, 1.4, 1400, 0.45, "ponte", [2.3, "z"]],
+		["est_corda_neve", 0.35, 0.34, 0.42, 1000, 0.03, "solta", []]],
 	"bosque": [["ru_arco_musgo", 0.3, 4.6, 5.8, 2500, 0.03, "pes", [[-0.36, 0.15], [0.36, 0.15]]]],
 	"campina": [["ru_arco_musgo", 0.18, 4.6, 5.8, 2500, 0.03, "pes", [[-0.36, 0.15], [0.36, 0.15]]]],
 }
