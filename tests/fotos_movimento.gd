@@ -92,7 +92,7 @@ func _run() -> void:
 		"andar":
 			for vista in [["lado", Vector3(5, 1.2, 0)], ["frente", Vector3(0, 1.2, -5)], ["diag", Vector3(3.5, 2.2, -3.5)]]:
 				_cam_off = vista[1]
-				vel = 7.5
+				vel = 5.0
 				await quadros("corre_" + vista[0], 1, 30)
 				await quadros("corre_" + vista[0], 12)
 				vel = 0.0

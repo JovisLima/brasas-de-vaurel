@@ -27,6 +27,9 @@ _Base: main @ dff8108 (2026-12-20). Atualize só o trecho que mudar e registre n
 - Relatório de erros e contador de FPS: `scripts/diagnostico.gd` (filho do autoload Game; Logger da Godot → `user://relatorios/`, F8 salva relato com print). Teste: `tests/diagnostico_teste.tscn`.
 - Mundo mais vivo: `moradores.gd` (rotina, ofícios com hora e lugar, fogueira) + `pose_oficio.gd` (poses por osso); `vila_viva.gd` (festa, medo, janelas, conserto do portão); `bichos_vila.gd` + `bicho_pequeno.gd` (galinhas, cachorro, gato, corvos, borboletas); `natureza_viva.gd` (globais de shader `vida_corpo_0..3` que os arbustos leem, anéis na água); `encontros.gd` (viajantes, Companhia do Lume, lobos). Tudo sai da semente + hora; o que precisa ser igual para todos fica em `Game.unlocks` (`festa:`, `conserto:`, `companhia:`, `viajante:`), que já é salvo e vai na rede. Teste: `tests/mundo_vivo.tscn`; fotos: `tests/fotos_mundo_vivo.tscn`.
 - Relevo: efeito no chão deve seguir a altura do terreno (`Efeitos.chao` / `Efeitos.malha_chao`).
+- Carregamento: `scripts/carregando.gd` só aparece quando `main` é a cena principal (nos testes é null). Etapa nova e demorada no `_ready` → `_carregou(fração, "texto")`.
+- Menus: `scripts/movimento.gd` (`entrar`, `clarear`, `sair`; som em todo botão, sem ligar um a um). `menu.close()` vale na hora para o jogo, mas a tela leva 0,13 s para sumir: teste `is_open`, não `visible`.
+- Item ganho: `scripts/ganhos.gd`; tipo novo de item → acrescentar em `main.observar_ganhos`.
 - Idioma (Opções → "Idioma / Language"): português é o padrão; inglês via `scripts/idioma.gd` (Translation da Godot) + `assets/idiomas/en.po` (msgid = português). Texto novo: escrever em português e acrescentar a linha no `.po`; frases montadas com `%s`/`%d` casam sozinhas com o modelo. Teste: `tests/idioma.tscn` lista o que ficou em português.
 
 ## Testes

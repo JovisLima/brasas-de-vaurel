@@ -5892,3 +5892,147 @@ msgstr "Accept the gift: %s"
 
 msgid "Boa viagem."
 msgstr "Safe travels."
+
+msgid "Acendendo as brasas..."
+msgstr "Kindling the embers..."
+
+msgid "Erguendo as chapadas..."
+msgstr "Raising the mesas..."
+
+msgid "Enchendo o mar de névoa..."
+msgstr "Filling the sea of mist..."
+
+msgid "Abrindo as estradas..."
+msgstr "Clearing the roads..."
+
+msgid "Levantando a vila..."
+msgstr "Building the village..."
+
+msgid "Chamando os moradores..."
+msgstr "Calling the villagers..."
+
+msgid "Erguendo a muralha..."
+msgstr "Raising the wall..."
+
+msgid "Plantando o bosque..."
+msgstr "Planting the grove..."
+
+msgid "Espalhando pedras e flores..."
+msgstr "Scattering stones and flowers..."
+
+msgid "Soltando os bichos..."
+msgstr "Letting the animals out..."
+
+msgid "Acendendo as fogueiras..."
+msgstr "Lighting the campfires..."
+
+msgid "Vestindo o viajante..."
+msgstr "Dressing the traveler..."
+
+msgid "Tocando o sino..."
+msgstr "Ringing the bell..."
+
+msgid "O Sino-Brasa atrai os Enfumados. De noite, fique perto dele."
+msgstr "The Emberbell draws the Smokeborn. Stay close to it at night."
+
+msgid "Os colossos vêm de longe. Vá ao encontro deles antes que cheguem à vila."
+msgstr "Colossi come from afar. Go meet them before they reach the village."
+
+msgid "Guarde o que colheu no Baú da Vila: todos do grupo usam o mesmo estoque."
+msgstr "Store what you gather in the Village Chest: the whole group shares the same stock."
+
+msgid "Portões e torres seguram a horda. Melhore a muralha antes da noite do colosso."
+msgstr "Gates and towers hold back the horde. Upgrade the wall before the colossus night."
+
+msgid "O frio e o calor tiram vida. Um traje feito com o material do colosso certo protege você."
+msgstr "Cold and heat drain your health. An outfit made from the right colossus material protects you."
+
+msgid "A cada noite a névoa engole mais um pedaço do mapa. Explore longe primeiro."
+msgstr "Every night the mist swallows more of the map. Explore the far lands first."
+
+msgid "Ganhou um ponto? Abra a árvore de habilidades e escolha um caminho."
+msgstr "Earned a point? Open the skill tree and choose a path."
+
+msgid "No coop, segure o botão de interagir perto de um aliado caído para levantá-lo."
+msgstr "In co-op, hold the interact button near a downed ally to revive them."
+
+msgid "Comer antes da luta dá um bônus por um tempo. Pescar rende bons pratos."
+msgstr "Eating before a fight gives a bonus for a while. Fishing makes for good meals."
+
+msgid "Os moradores resgatados se mudam para a vila."
+msgstr "Rescued villagers move into the village."
+
+msgid "Jogar"
+msgstr "Play"
+
+msgid "Personagem"
+msgstr "Character"
+
+msgid "Coop"
+msgstr "Co-op"
+
+msgid "‹  Voltar"
+msgstr "‹  Back"
+
+msgid "continuar o dia %d"
+msgstr "continue day %d"
+
+msgid "até 6 jogadores"
+msgstr "up to 6 players"
+
+msgid "sala aberta"
+msgstr "room open"
+
+msgid "Editar corpo, cabelo e classe"
+msgstr "Edit body, hair and class"
+
+msgid "Roupa, capa e pintura"
+msgstr "Outfit, cape and paint"
+
+msgid "SUA CONTA"
+msgstr "YOUR ACCOUNT"
+
+msgid "Começar com a sala"
+msgstr "Start with this room"
+
+msgid "dia %d"
+msgstr "day %d"
+
+msgid "Lascas de Sino: %d"
+msgstr "Bell Shards: %d"
+
+msgid "%d ponto livre"
+msgstr "%d free point"
+
+msgid "%d pontos livres"
+msgstr "%d free points"
+
+msgid "Setas ou mouse para escolher  ·  Enter confirma  ·  Esc volta"
+msgstr "Arrows or mouse to choose  ·  Enter confirms  ·  Esc goes back"
+
+msgid "Arma nova"
+msgstr "New weapon"
+
+msgid "Arma rara"
+msgstr "Rare weapon"
+
+msgid "Arma lendária"
+msgstr "Legendary weapon"
+
+msgid "Armadura nova"
+msgstr "New armor"
+
+msgid "Armadura rara"
+msgstr "Rare armor"
+
+msgid "Armadura lendária"
+msgstr "Legendary armor"
+
+msgid "Traje novo"
+msgstr "New outfit"
+
+msgid "Material novo"
+msgstr "New material"
+
+msgid "Mascote novo"
+msgstr "New pet"
