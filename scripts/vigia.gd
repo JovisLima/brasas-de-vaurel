@@ -5,6 +5,7 @@ extends CharacterBody3D
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
+const VidaNpc = preload("res://scripts/vida_npc.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 
 const VIDA := 140.0
@@ -136,7 +137,7 @@ func _procurar() -> Node3D:
 
 func _atacar() -> void:
 	ataque_cd = RECARGA
-	acao_left = 0.45
+	acao_left = 0.8 if modelo.has_meta("npc_clipes") else 0.45  # o golpe inteiro, sem cortar no meio
 	Modelos.tocar(modelo, "attack", 0.05)
 	alvo.take_hit(dano, self)
 
@@ -167,7 +168,12 @@ func levantar() -> void:
 		levantar_left = 0.0
 		add_to_group("village")
 		lanca.visible = true
-		Modelos.tocar(modelo, "idle", 0.2)
+		var ap := modelo.get_node_or_null("Anim") as AnimationPlayer
+		if ap != null and ap.has_animation("levantar"):
+			acao_left = ap.get_animation("levantar").length
+			Modelos.tocar(modelo, "levantar", 0.2)
+		else:
+			Modelos.tocar(modelo, "idle", 0.2)
 		Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.8, 0.45), 12, 3.0, 0.1, 0.5)
 
 
@@ -191,6 +197,7 @@ func set_nivel(n: int) -> void:
 		modelo.set_meta("arquivo", arquivo)
 		body_mesh = Modelos.malha(modelo)
 		lanca = Equipamento.punho(modelo)
+		VidaNpc.armar(modelo)
 	Equipamento.arma(lanca, "lanca_vigia_brasa" if n >= 3 else "lanca_vigia")
 	# a roupa de cada nível já vem no modelo do Tripo: sem peças de armadura por cima
 	for p in pecas:
