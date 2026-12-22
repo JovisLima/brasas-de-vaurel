@@ -27,6 +27,8 @@ var players: Array[AudioStreamPlayer] = []
 var players_3d: Array[AudioStreamPlayer3D] = []
 var next_3d := 0
 var next_voice := 0
+## Quadro em que o som de clique tocou por último (scripts/movimento.gd não repete o clique da tela).
+var quadro_do_clique := -1
 var trauma := 0.0
 var shake_time := 0.0
 ## Nó 3D onde as partículas são criadas (a cena principal se registra aqui).
@@ -148,6 +150,9 @@ func _build_sounds() -> void:
 	sounds["bau"] = _to_stream(_mix(_tone(0.35, 600.0, 900.0, 0.15, 0.3), _tone(0.35, 900.0, 1350.0, 0.12, 0.2)))
 	sounds["sino"] = _to_stream(_bell(3.0, 220.0, 0.35))
 	sounds["noite"] = _to_stream(_mix(_tone(2.2, 82.0, 78.0, 1.0, 0.6), _noise(2.2, 300.0, 0.6, 0.8, 0.4)))
+	# interface: passar por um botão e ganhar um item
+	sounds["passar"] = _to_stream(_mix(_tone(0.07, 760.0, 620.0, 0.018, 0.4), _noise(0.05, 2600.0, 0.002, 0.012, 0.25)))
+	sounds["ganhou"] = _to_stream(_mix(_bell(1.1, 660.0, 0.22), _tone(0.5, 990.0, 1320.0, 0.16, 0.2)))
 	sounds["cuspe"] = _to_stream(_noise(0.25, 1500.0, 0.01, 0.07, 0.5))
 	sounds["habilidade"] = _to_stream(_mix(_tone(0.6, 120.0, 40.0, 0.2, 0.9), _bell(0.6, 440.0, 0.15)))
 
@@ -156,6 +161,8 @@ func _build_sounds() -> void:
 
 ## Toca um som pelo nome. pitch_var dá uma variação leve para não soar repetitivo.
 func play(sound_name: String, volume_db: float = 0.0, pitch_var: float = 0.08, pitch: float = 1.0) -> void:
+	if sound_name == "clique":
+		quadro_do_clique = Engine.get_process_frames()
 	var st := _stream(sound_name)
 	if st == null:
 		return
