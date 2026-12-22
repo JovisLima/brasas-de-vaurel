@@ -59,6 +59,7 @@ const ChaoScript = preload("res://scripts/chao.gd")
 const EstradaScript = preload("res://scripts/estrada.gd")
 const LajesScript = preload("res://scripts/lajes.gd")
 const PedrasScript = preload("res://scripts/pedras.gd")
+const DestaquesScript = preload("res://scripts/destaques.gd")
 ## Colisão das pedras e caminhos livres (contagens para os testes).
 var pedras
 ## Paredões de pedra nos desníveis (lajes.gd), guardados para fotos e testes.
@@ -427,6 +428,7 @@ var vida_mapa
 var travessia
 ## Pilares de Brasa, peças do artefato, Portais do Guardião, Arenas e acampamentos de cada terra.
 var exploracao
+var destaques
 ## A construção ou formação grande de cada bioma, visível de longe (ver marcos.gd).
 var marcos
 ## Conjuntos de cenário com chão próprio: poças com junco, lava, gelo à mostra (ver cantos.gd).
@@ -696,6 +698,12 @@ func _ready() -> void:
 	coleta.fixar_transforms()
 	cantos = CantosScript.new()
 	cantos.montar(self)
+	# antes das pedras: elas saem de cima do que está em destaque
+	destaques = DestaquesScript.new()
+	destaques.name = "Destaques"
+	destaques.main = self
+	add_child(destaques)
+	destaques.montar()
 	pedras = PedrasScript.new()
 	pedras.montar(self)
 	_carregou(0.866, "Soltando os bichos...")
@@ -4616,7 +4624,8 @@ func _atualizar_placas() -> void:
 		var a := 1.0
 		if not sempre and not deste:
 			var d := Util.flat_dist(l.global_position, pos)
-			a = clampf((PLACA_LONGE - d) / (PLACA_LONGE - PLACA_PERTO), 0.0, 1.0)
+			# o que abre portais e locais mostra o nome de mais longe (destaques.gd)
+			a = clampf((float(l.get_meta("longe", PLACA_LONGE)) - d) / (PLACA_LONGE - PLACA_PERTO), 0.0, 1.0)
 		l.transparency = 1.0 - a
 		l.visible = a > 0.01
 

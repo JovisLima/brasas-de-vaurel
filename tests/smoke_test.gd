@@ -2308,6 +2308,25 @@ func _run() -> void:
 			if n_t == null or main.relevo.no_mar(n_t.global_position, 6.0) or main.dist_trilha(n_t.global_position) < 6.0:
 				tudo_ok = false
 	check(tudo_ok, "cada terra tem 3 pilares, 3 peças, o portal e os acampamentos dela em chão firme")
+	# destaque do que abre portais e locais: aceso enquanto falta usar, apagado depois
+	var dest = main.destaques
+	var guarda_d: Dictionary = Game.unlocks.duplicate()
+	var pil_d = ex.terras["bosque"]["pilares"][0]
+	var pec_d = ex.terras["bosque"]["pecas"][0]
+	var por_d = ex.terras["bosque"]["portal"]
+	for k_d in guarda_d:
+		if String(k_d).contains(":bosque"):
+			Game.unlocks.erase(k_d)
+	ex._atualizar()
+	check(not pil_d.get_node("Fogo").visible and not por_d.get_node("Veu").visible, "pilar apagado não tem fogo e portal fechado não tem véu")
+	check(dest.nivel_de(pil_d) == 1.0 and dest.nivel_de(pec_d) == 1.0 and dest.nivel_de(por_d) == dest.FRACO, "pilar e peça por achar ficam em destaque; o portal sem peças, fraco")
+	Game.unlocks["pilar:bosque:%d" % int(pil_d.get_meta("i"))] = true
+	Game.unlocks["peca:bosque:%d" % int(pec_d.get_meta("i"))] = true
+	check(dest.nivel_de(pil_d) == 0.0 and dest.nivel_de(pec_d) == 0.0 and dest.nivel_de(por_d) == 1.0, "usados, o destaque apaga; com peça na mão, o portal acende")
+	Game.unlocks["arena:bosque"] = true
+	check(dest.nivel_de(por_d) == 0.0, "arena vencida: o portal perde o destaque")
+	Game.unlocks.clear()
+	Game.unlocks.merge(guarda_d)
 	# marcos (um por bioma, longe das trilhas, com baú que abre) e cantos do cenário
 	var marcos_ok: bool = main.marcos.marcos.size() == main.marcos.MARCOS.size()
 	for b_m in main.marcos.marcos:

@@ -103,6 +103,8 @@ const ENFRAQUECIDO := 0.7
 const ESQUECE := 15.0
 ## Pedaço do minimapa que a pista de um pilar marca (raio em metros).
 const PISTA_RAIO := 22.0
+## Raio do disco de pedra do Portal do Guardião.
+const PORTAL_RAIO := 4.6
 const RECOMPENSA_SINO := {"brasa": 20, "sal": 10}
 ## Ilhotas (relevo.ilhotas, de bote): o baú do náufrago, o ninho (guardas e um baú) e o santuário
 ## (uma Bênção do Sino de graça, uma vez por temporada: "segredo:<ilhota>" em Game.unlocks).
@@ -119,7 +121,8 @@ var ilhotas: Array = []
 ## Chefe vivo em cada Arena (só no anfitrião).
 var chefes := {}
 var _vazia := {}
-var _estado := ""
+## Último estado mostrado ("?" = nada ainda: a primeira passada tem de apagar o fogo dos pilares e os véus).
+var _estado := "?"
 var _t := 0.0
 
 
@@ -196,6 +199,7 @@ func montar() -> void:
 			if pos == Vector3.INF:
 				pos = _sortear(terra, rng, usados, 46.0)
 			if pos != Vector3.INF:
+				pos = _no_plano(terra, pos, 2.2, 0.7, usados)
 				d["pilares"].append(_pilar(id, i, pos))
 		var pp := Vector3.INF
 		if fins.size() > 3:
@@ -203,6 +207,7 @@ func montar() -> void:
 		if pp == Vector3.INF:
 			pp = _sortear(terra, rng, usados, 46.0)
 		if pp != Vector3.INF:
+			pp = _no_plano(terra, pp, PORTAL_RAIO, 1.2, usados)
 			d["portal"] = _portal(id, pp)
 		d["fauna"] = []
 		for f in FAUNA.get(id, []):
@@ -235,6 +240,50 @@ func _perto_do_fim(terra: Dictionary, fim: Vector3, usados: Array) -> Vector3:
 			usados.append(p)
 			return p
 	return Vector3.INF
+
+
+## Quanto o chão sobe e desce num círculo de `raio` m em volta de `p`.
+func desnivel(p: Vector3, raio: float) -> float:
+	var h: float = main.altura(p)
+	var baixo := h
+	var alto := h
+	for f in [0.5, 1.0]:
+		for k in 8:
+			h = main.altura(p + Vector3(cos(TAU * k / 8.0), 0, sin(TAU * k / 8.0)) * raio * f)
+			baixo = minf(baixo, h)
+			alto = maxf(alto, h)
+	return alto - baixo
+
+
+## O lugar sorteado olha só a inclinação no meio: na beira de um barranco, metade do portal ficava no ar, com o
+## destaque escorrendo pela encosta. Procura o chão plano mais perto (até 40 m), sem sortear nada, para não
+## mudar o resto do mapa; se não houver, fica no menos torto.
+func _no_plano(terra: Dictionary, pos: Vector3, raio: float, folga: float, usados: Array) -> Vector3:
+	var melhor := pos
+	var menor := desnivel(pos, raio)
+	if menor <= folga:
+		return pos
+	var ocupados: Array = main.travessia.pontos_ocupados() + main.ruinas.pontos_ocupados()
+	for anel in range(1, 21):
+		for k in 16:
+			var p := pos + Vector3(cos(TAU * k / 16.0), 0, sin(TAU * k / 16.0)) * anel * 2.0
+			var t := desnivel(p, raio)
+			if t >= menor or main.altura(p) < RelevoScript.MAR_NIVEL + 2.0 or main.relevo.dist_terra(p, terra) > -10.0:
+				continue
+			if main.em_lago(p, 5.0) or main.dist_trilha(p) < 6.5 + raio * 0.5:
+				continue
+			if usados.any(func(o): return o != pos and Util.flat_dist(p, o) < 20.0) or ocupados.any(func(o): return Util.flat_dist(p, o) < 14.0):
+				continue
+			if main.regioes.any(func(g): return Util.flat_dist(p, g["centro"]) < float(g["raio"]) * 0.8) or main.relevo.rampas.any(func(g): return Util.flat_dist(p, g["pe"]) < 16.0):
+				continue
+			melhor = p
+			menor = t
+		if menor <= folga:
+			break
+	var i := usados.find(pos)
+	if i >= 0:
+		usados[i] = melhor
+	return melhor
 
 
 ## Raio da muralha do forte (o mesmo do forte antigo depois de abrir: pequeno 8,1 m, médio 11, grande 16,3).

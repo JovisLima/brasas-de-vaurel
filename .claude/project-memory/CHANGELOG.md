@@ -1,6 +1,7 @@
 # CHANGELOG da memória técnica / VFX
 Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevante. Mais novo em cima.
 
+- 2026-12-22 · Destaque do que abre portais e locais (`main.destaques`: anel do sino no chão, coluna de luz, fagulhas, contorno e nome de mais longe; apaga depois de usado); pedras saem de cima desses itens (`pedras.cobre`), portal e pilar só em chão plano (`exploracao._no_plano`) e pilar apagado sem fogo · `destaques.gd`, `destaque_chao.gdshader`, `destaque_facho.gdshader`, `pedras.gd`, `exploracao.gd`, `main.gd`, `tests/destaques_teste.*`, `tests/fotos_destaques.*`
 - 2026-12-21 · Correções de balanceamento do ensaio (custos e inimigos por jogador, meia brasa dos comuns, força depois da noite 10, sobras somem ao sol, Caravana, Fenda, âncoras do Tecelão, vários Enfumados por quadro lento) e comparação antes/depois · `main.gd`, `enemy.gd`, `bell.gd`, `boss.gd`, `caravana.gd`, `masmorra.gd`, `docs/ensaio_balanceamento*.md`
 - 2026-12-21 · Ensaio de balanceamento com bots (temporada inteira sem tela, relatório JSON) e resumo em Markdown; achados em `docs/ensaio_balanceamento.md`. Nenhum arquivo do jogo alterado · `tests/ensaio_bots.*`, `tools/relatorio_ensaio.py`, `docs/ensaio_balanceamento.md`
 - 2026-12-22 · Coop: a conexão espera até 4 min nos dois lados enquanto o convidado monta o mapa (`ESPERA_MAPA`, `fim_da_espera`); quem passava de 120 s caía ao entrar · `scripts/rede.gd`, `scripts/main.gd`
