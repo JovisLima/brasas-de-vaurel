@@ -1357,6 +1357,47 @@ func _run() -> void:
 	check(mc.nos.is_empty(), "dá para não levar mascote")
 	Save.account["mascotes"] = mascotes_antes
 	Save.account["mascote"] = mascote_antes
+	# Ruína Andante, a andarilha rara: atravessa o mapa, dá o presente uma vez e, com sorte, o mascote
+	var ruina_a = main.ruina_andante
+	var noite_ra: bool = main.is_night
+	main.is_night = false
+	ruina_a.partir(false)
+	check(ruina_a.estacoes().is_empty() and ruina_a.surgir() and ruina_a.ativa and Util.flat_dist(ruina_a.global_position, Vector3.ZERO) > 150.0, "a Ruína Andante surge longe da vila (%s)" % ruina_a.regiao)
+	var de_ra: Vector3 = ruina_a.global_position
+	var perto_ra := INF
+	var molhada := 0
+	var passos_ra := 0
+	ruina_a._caminhar(0.25)
+	p.global_position = ruina_a.global_position + Vector3(1.0, 0.5, 0)
+	check(main._nearest_station(p) == ruina_a, "o sino da Ruína Andante está ao alcance do E")
+	var brasa_ra := Game.total("brasa", p)
+	main.interact(p)
+	check(ruina_a.tocaram.size() == 1 and Game.total("brasa", p) >= brasa_ra + 6 and ruina_a._pausa > 0.0, "tocar o sino rachado dá o presente e ela para um pouco")
+	main.interact(p)
+	check(ruina_a.tocaram.size() == 1 and Game.total("brasa", p) < brasa_ra + 12, "o presente é um por jogador em cada visita")
+	while ruina_a.ativa and passos_ra < 4000:
+		ruina_a._caminhar(0.25)
+		perto_ra = minf(perto_ra, Util.flat_dist(ruina_a.global_position, Vector3.ZERO))
+		if main.em_lago(ruina_a.global_position):
+			molhada += 1
+		passos_ra += 1
+	check(not ruina_a.ativa and perto_ra > 85.0 and Util.flat_dist(ruina_a.global_position, de_ra) > 100.0, "ela cruza o mapa sem entrar na vila (%d s, mais perto %.0f m, %d passos na água)" % [passos_ra / 4, perto_ra, molhada])
+	check(passos_ra / 4.0 < main.duracao_dia(), "a travessia cabe num dia")
+	ruina_a.surgir()
+	main.is_night = true
+	ruina_a._process(0.1)
+	check(not ruina_a.ativa, "ao anoitecer ela vai embora")
+	main.is_night = noite_ra
+	Save.account["mascotes"] = []
+	Save.account["mascote"] = ""
+	var tiros_ra := 0
+	while not mc.tem("ruina") and tiros_ra < 2000:
+		mc.sortear_para(p, "ruina", mc.CHANCE, rng_mc)
+		tiros_ra += 1
+	await wait(0.2)
+	check(mc.tem("ruina") and tiros_ra > 1 and mc.nos.has(-1), "a Ruininha é rara, mas vem (%d tentativas), e acompanha o jogador" % tiros_ra)
+	Save.account["mascotes"] = mascotes_antes
+	Save.account["mascote"] = mascote_antes
 	# diário da temporada
 	var dano_di := float(p.diario["dano"])
 	var e_di = main._make_enemy("enfumado", p.global_position + Vector3(0, 0.3, 3.0))
@@ -2603,6 +2644,12 @@ func _run() -> void:
 	check(Engine.time_scale == 1.0, "tempo volta ao normal")
 	td._ir(Vector3(0, 0, -120))
 	check(Util_dist(p.global_position, Vector3(0, 0, -120)) < 0.5, "teleportar")
+	var nevoa_td: float = main.raio_nevoa
+	main.raio_nevoa = main.MAPA_RAIO
+	td._ruina_andante()
+	check(main.ruina_andante.ativa and Util.flat_dist(p.global_position, main.ruina_andante.global_position) < 8.0 and not main.is_night, "menu de teste chama a Ruína Andante e leva você até ela")
+	main.ruina_andante.partir(false)
+	main.raio_nevoa = nevoa_td
 	td._ir(Vector3(0, 0, 6))
 	td._revelar_mapa()
 	main.menu.close()

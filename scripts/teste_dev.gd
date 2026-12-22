@@ -66,6 +66,8 @@ func abrir() -> void:
 	o.append(_opt("Ir para a noite %d%s" % [alvo, ("  ·  colosso: " + _nome_chefe(main.chefe_da_noite(alvo))) if main.chefe_da_noite(alvo) != "" else ""], _ir_para_noite))
 	o.append(_opt("Chamar um colosso agora  →", _menu_colossos))
 	o.append(_opt("Derrotar o colosso vivo" if is_instance_valid(main.colossus) else "Derrotar o colosso vivo (nenhum agora)", _derrotar_colosso, is_instance_valid(main.colossus)))
+	o.append(_opt("Ir até a Ruína Andante (o andarilho raro)", _ruina_andante))
+	o.append(_opt("Ganhar um mascote  →", _menu_mascotes))
 	o.append(_opt("Limpar todos os monstros", _limpar_monstros))
 	o.append(_opt("Ganhar material (+200 de cada, +20 escama e fio)", _materiais))
 	o.append(_opt("Liberar forja, curtume e relíquias (tudo nível máximo)", _liberar_oficinas))
@@ -170,6 +172,34 @@ func _chamar(kind: String) -> void:
 			_limpar_colosso_sem_recompensa()
 	main._spawn_boss(kind)
 	main.hud.show_message("%s emergiu da névoa em %s." % [main.colossus.boss_name(), main.NINHOS[main.ninho_atual]["nome"]], 4.0)
+
+
+## Chama a andarilha rara (se for noite, amanhece antes) e leva você para perto dela.
+func _ruina_andante() -> void:
+	var ra = main.ruina_andante
+	if main.is_night:
+		_limpar_noite()
+		main._start_day()
+	if not ra.ativa and not ra.surgir():
+		main.hud.toast("A névoa já engoliu as estradas: a Ruína Andante não tem por onde vir.")
+		return
+	_ir(ra.global_position - ra.global_basis.z * 5.0)
+
+
+func _menu_mascotes() -> void:
+	var o: Array = []
+	for id in main.mascotes.MASCOTES:
+		var m: Dictionary = main.mascotes.MASCOTES[id]
+		o.append(_opt(String(m["nome"]), _mascote.bind(id)))
+	o.append(_opt("Voltar", abrir))
+	main.menu.open("Ganhar um mascote", "Ele passa a acompanhar você e fica guardado na conta, como se tivesse vindo na sorte.", o)
+
+
+func _mascote(id: String) -> void:
+	if main.mascotes.tem(id):
+		main.mascotes.escolher(id)
+	else:
+		main.mascotes.ganhar(id)
 
 
 func _limpar_colosso_sem_recompensa() -> void:
