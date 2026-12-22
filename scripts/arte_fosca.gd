@@ -216,10 +216,10 @@ static func foscar(m: BaseMaterial3D, personagem := false) -> void:
 
 # ---------------------------------------------------------------- materiais
 
-const _ROCHA := ["rocha", "pedra", "pai_", "rel_", "penhasco", "obsidiana", "coluna", "laje", "veio", "ru_", "muralha", "muro",
+const _ROCHA := ["rocha", "seixos", "pedra", "pai_", "rel_", "penhasco", "obsidiana", "coluna", "laje", "veio", "ru_", "muralha", "muro",
 	"torre", "portao", "base", "ruina", "forja", "pilar", "estatua", "marco", "meio_fio", "calcamento", "borda"]
 const _MEIA_ROCHA := ["sal", "bloco_gelo", "enxofre", "cristal", "minerio", "casa", "vil_", "acp_", "are_"]
-const _MIUDO := ["grama", "flores", "arbusto", "junco", "cogumelo", "pinheirinho", "cacto", "musgo"]
+const _MIUDO := ["grama", "flores", "arbusto", "junco", "cogumelo", "pinheirinho", "cacto", "musgo", "capim", "agave", "galhos"]
 const _SEM_BASE := ["vitoria_regia", "folha", "nenufar"]
 
 static var _shaders := {}
@@ -296,6 +296,14 @@ static func material_enfeite(m: StandardMaterial3D, caminho: String) -> Material
 ## Árvores e arbustos: [onde começa a copa (fração da altura), força do balanço, recorte da borda].
 ## Os que não estão aqui e têm nome de árvore usam ARVORE_PADRAO.
 const VEGETACAO := {
+	# kits de 16/12 (os nomes mais específicos vêm antes: vale o primeiro que casar). Sem recorte: a copa
+	# deles já é feita de tufos soltos, e o recorte abria buracos nela
+	"_tronco": [0.8, 0.2, 0.0], "josue": [1.0, 0.0, 0.0], "baoba": [0.7, 0.4, 0.0], "palmeira": [0.5, 0.9, 0.0],
+	"cinza_torta": [0.45, 0.4, 0.0], "seca_": [0.45, 0.5, 0.0], "brejo_chorao": [0.35, 1.2, 0.0],
+	"brejo_": [0.4, 0.8, 0.0], "mata_": [0.45, 0.9, 0.0], "abeto": [0.15, 0.6, 0.0], "folha_": [0.4, 0.9, 0.0],
+	"flor_": [0.4, 0.9, 0.0], "betula": [0.4, 1.0, 0.0], "retorcida": [0.45, 0.6, 0.0], "oliveira": [0.4, 0.8, 0.0],
+	"samambaia": [0.1, 0.6, 0.0], "arbusto_cinza": [0.2, 0.3, 0.0], "arbusto_bagas": [0.2, 0.4, 0.0],
+	"arbusto_neve": [0.1, 0.3, 0.0], "arbusto_canion": [0.2, 0.4, 0.0], "arbusto_flores": [0.1, 0.5, 0.0],
 	"pinheiro": [0.12, 0.7, 0.7], "nat_pinheirinho_neve": [0.1, 0.5, 0.5], "zimbro": [0.3, 0.6, 0.9],
 	"acacia": [0.45, 0.8, 1.0], "salgueiro": [0.3, 1.2, 1.0], "mangue": [0.4, 0.8, 0.9],
 	"queimada": [0.2, 0.3, 0.0], "arvore_gelo": [0.3, 0.3, 0.3], "arvore1": [0.4, 0.8, 0.9],

@@ -1,7 +1,7 @@
 ## Cara própria de cada bioma: Poço de Névoa (o anel de rochas), ruínas, círculos de pedras em pé,
 ## encostas e a trilha, na câmera do jogo e um pouco mais aberta. Precisa de tela ou xvfb:
 ## godot --path . --resolution 1600x900 res://tests/fotos_biomas.tscn -- <pasta>
-## BIOMA=gelo|charco|cinzas|canion|... (vírgulas) e PARTE=poco|ruina|circulo|encosta|trilha filtram; vazio = tudo.
+## BIOMA=gelo|charco|cinzas|canion|... (vírgulas) e PARTE=poco|ruina|circulo|encosta|trilha|mata|praia filtram; vazio = tudo.
 extends "res://tests/fotos_estilo2.gd"
 
 
@@ -18,6 +18,34 @@ func _encosta(r: Dictionary) -> Vector3:
 			var p: Vector3 = r["centro"] + Vector3(cos(a), 0, sin(a)) * raio
 			var pl = main.plateau_at(p)
 			if pl != null and pl["bioma"] == r["bioma"] and main.relevo.inclinacao(p) > 0.45 and not main.em_lago(p, 3.0):
+				return p
+	return Vector3.INF
+
+
+## A mata mais fechada da região (relevo.tufo), fora de lago, encosta e trilha.
+func _mata(r: Dictionary) -> Vector3:
+	var melhor := Vector3.INF
+	var nota := -1.0
+	for raio in range(30, 110, 6):
+		for k in 24:
+			var a := TAU * k / 24.0
+			var p: Vector3 = r["centro"] + Vector3(cos(a), 0, sin(a)) * raio
+			var pl = main.plateau_at(p)
+			if pl == null or pl["bioma"] != r["bioma"] or main.em_lago(p, 6.0) or main.relevo.inclinacao(p) > 0.25 or main.dist_trilha(p) < 9.0:
+				continue
+			if main.relevo.tufo(p) > nota:
+				nota = main.relevo.tufo(p)
+				melhor = p
+	return melhor
+
+
+## Um ponto de praia (areia de lado a lado), o primeiro que a grade achar.
+func _praia() -> Vector3:
+	for raio in range(120, 600, 8):
+		for k in 90:
+			var a := TAU * k / 90.0
+			var p := Vector3(cos(a), 0, sin(a)) * raio
+			if main.plateau_at(p) != null and main.relevo.areia(p) > 0.6 and main.dist_trilha(p) > 8.0 and main.relevo.areia(p + Vector3(5, 0, 0)) > 0.4 and main.relevo.areia(p - Vector3(5, 0, 0)) > 0.4:
 				return p
 	return Vector3.INF
 
@@ -39,6 +67,10 @@ func _run() -> void:
 	main.camera_foto = true
 	main.camera_cena = true
 	main.hud.visible = false
+	if _quer("praia"):
+		var pr := _praia()
+		if pr != Vector3.INF:
+			await _jogo_em(_no_chao(pr), "praia", 1.2)
 	for r in main.regioes:
 		var b := String(r["bioma"])
 		if not _bioma_quer(b):
@@ -58,6 +90,11 @@ func _run() -> void:
 					if String(ac.get("tipo", "")) == "circulo" and id == b:
 						await _jogo_em(_no_chao(ac["pos"]), "%s_3_circulo" % b, 1.15)
 						break
+		if _quer("mata"):
+			var ma := _mata(r)
+			if ma != Vector3.INF:
+				await _jogo_em(_no_chao(ma), "%s_6_mata" % b, 1.35)
+				print("PESO %s desenhos=%d triangulos=%d" % [b, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 		if _quer("encosta"):
 			var e := _encosta(r)
 			if e != Vector3.INF:

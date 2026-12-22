@@ -169,29 +169,29 @@ const LARGURA_TRILHA := 4.5
 const BIOMAS := {
 	"vila": {"chao": Color(0.33, 0.46, 0.26)},
 	"bosque": {"chao": Color(0.2, 0.37, 0.17), "densidade": 0.026,
-		"grandes": ["tripo/nat_arvore7b", "tripo/nat_arvore7c", "tripo/nat_arvore7b", "tripo/nat_arvore4b", "tripo/rec_rocha_musgo", "tripo/nat_arvore7", "tripo/nat_arvore4b"],
-		"miudos": ["tripo/nat_grama", "tripo/nat_grama", "tripo/lg_arbusto", "tripo/nat_flores", "tripo/nat_cogumelos", "tripo/nat_tronco"]},
+		"grandes": ["tripo/nat_arvore7b", "tripo/nat_arvore_mata_figueira", "tripo/nat_arvore4b", "tripo/nat_arvore7", "tripo/nat_arvore_mata_inclinada", "tripo/nat_rocha_kit_musgosa", "tripo/nat_arvore_betula", "tripo/nat_arvore7c", "tripo/nat_arvore_abeto", "tripo/nat_rocha_kit_bosque", "tripo/nat_arvore7c", "tripo/nat_arvore_mata_tronco", "tripo/nat_arvore4b"],
+		"miudos": ["tripo/nat_grama", "tripo/nat_grama", "tripo/lg_arbusto", "tripo/nat_flores", "tripo/nat_arbusto_samambaia", "tripo/nat_cogumelos", "tripo/nat_grama", "tripo/nat_arbusto_flores", "tripo/nat_arbusto_samambaia_larga", "tripo/nat_tronco_musgo", "tripo/nat_flores", "tripo/nat_tronco_cogumelos", "tripo/nat_toco_musgo"]},
 	"pedreira": {"chao": Color(0.5, 0.47, 0.42), "densidade": 0.006,
-		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_veio_ferro", "tripo/rec_veio_ferro", "tripo/nat_arvore4b", "tripo/nat_arvore4b"],
-		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_grama", "tripo/pr_drop_minerio"]},
+		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_veio_ferro", "tripo/nat_arvore4b", "tripo/nat_rocha_kit_dente", "tripo/rec_veio_ferro", "tripo/nat_arvore_retorcida", "tripo/nat_rocha_kit_rachada", "tripo/nat_rocha_kit_monte", "tripo/nat_arvore_abeto", "tripo/nat_rocha_kit_agulhas", "tripo/nat_arvore4b"],
+		"miudos": ["tripo/nat_pedrinha", "tripo/nat_pedrinha", "tripo/nat_grama", "tripo/pr_drop_minerio", "tripo/nat_rocha_kit_pilha", "tripo/nat_pedrinha", "tripo/nat_grama"]},
 	"salinas": {"chao": Color(0.83, 0.81, 0.76), "densidade": 0.003,
-		"grandes": ["tripo/rec_sal_rosa", "tripo/rec_sal", "tripo/pai_rocha_salinas", "tripo/nat_arvore_sal", "tripo/nat_arvore3", "tripo/nat_rocha_areia", "tripo/nat_kr_areia"],
-		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_laje_sal", "tripo/nat_laje_sal", "tripo/nat_arbusto_sal"]},
+		"grandes": ["tripo/rec_sal_rosa", "tripo/rec_sal", "tripo/pai_rocha_salinas", "tripo/nat_arvore3", "tripo/nat_rocha_areia", "tripo/nat_kr_areia", "tripo/nat_arvore_oliveira", "tripo/nat_arvore_palmeira"],
+		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_laje_sal", "tripo/nat_laje_sal", "tripo/nat_arbusto_sal", "tripo/nat_seixos_claros", "tripo/nat_tronco_seco", "tripo/nat_laje_sal", "tripo/nat_capim_seco"]},
 	"campina": {"chao": Color(0.42, 0.52, 0.29), "densidade": 0.004,
-		"grandes": ["tripo/nat_arvore7c", "tripo/nat_arvore7b", "tripo/nat_arvore7c", "tripo/rec_rocha_a", "tripo/nat_coluna", "tripo/nat_arvore7", "tripo/nat_arvore4b", "tripo/nat_zimbro_canion"],
-		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_grama", "tripo/nat_pedrinha", "tripo/lg_arbusto"]},
+		"grandes": ["tripo/nat_arvore7c", "tripo/nat_arvore7b", "tripo/nat_arvore_betula", "tripo/rec_rocha_a", "tripo/nat_coluna", "tripo/nat_arvore_flor_rosa", "tripo/nat_arvore7c", "tripo/nat_rocha_kit_redonda", "tripo/nat_arvore_flor_rosa", "tripo/nat_arvore_folha_outono", "tripo/nat_arvore4b"],
+		"miudos": ["tripo/nat_flores", "tripo/nat_grama", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_grama", "tripo/nat_pedrinha", "tripo/lg_arbusto", "tripo/nat_grama", "tripo/nat_flores", "tripo/nat_arbusto_flores"]},
 	"canion": {"chao": Color(0.58, 0.45, 0.35), "densidade": 0.008, "tinta": Color(0.74, 0.58, 0.46, 0.3),
-		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_zimbro_canion", "tripo/nat_acacia_canion", "tripo/nat_rocha_areia", "tripo/nat_arvore5"],
-		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_cacto", "tripo/nat_cacto", "tripo/nat_cristais_pequenos", "tripo/nat_grama"]},
+		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_arvore_seca_espinho", "tripo/nat_arvore_seca_josue", "tripo/nat_rocha_areia", "tripo/nat_arvore5", "tripo/nat_arvore_seca_espinho", "tripo/nat_rocha_kit_cogumelo", "tripo/nat_arvore_seca_baoba", "tripo/nat_rocha_kit_canion_a", "tripo/nat_arvore_seca_torta", "tripo/nat_rocha_kit_blocos_areia", "tripo/nat_rocha_kit_torre", "tripo/nat_arvore_seca_prata", "tripo/nat_rocha_kit_canion_b"],
+		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_agave", "tripo/nat_cristais_pequenos", "tripo/nat_capim_seco", "tripo/nat_agave", "tripo/nat_arbusto_canion", "tripo/nat_capim_seco", "tripo/nat_tronco_seco"]},
 	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.22, 0.19, 0.19, 0.55),
-		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_brasa", "tripo/pai_pico_vulcanico", "tripo/rec_obsidiana", "tripo/nat_toco", "tripo/nat_rocha_vulcanica", "tripo/nat_kr_lava", "tripo/nat_arvore1"],
-		"miudos": ["tripo/nat_kr_lava_dupla", "tripo/nat_pedra_lava", "tripo/nat_toco", "tripo/rec_enxofre", "tripo/nat_tronco"]},
+		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_brasa", "tripo/pai_pico_vulcanico", "tripo/rec_obsidiana", "tripo/nat_rocha_kit_basalto", "tripo/nat_rocha_vulcanica", "tripo/nat_kr_lava", "tripo/nat_arvore1", "tripo/nat_arvore_cinza_torta", "tripo/nat_rocha_kit_lava_porosa", "tripo/nat_rocha_kit_lava_escura", "tripo/nat_rocha_kit_enxofre"],
+		"miudos": ["tripo/nat_kr_lava_dupla", "tripo/nat_pedra_lava", "tripo/nat_arbusto_cinza", "tripo/rec_enxofre", "tripo/nat_tronco_queimado", "tripo/nat_kr_lava_dupla", "tripo/nat_arbusto_cinza"]},
 	"gelo": {"chao": Color(0.86, 0.9, 0.95), "densidade": 0.012, "tinta": Color(0.88, 0.94, 1.0, 0.6),
-		"grandes": ["tripo/nat_arvore2", "tripo/nat_arvore4", "tripo/nat_arvore6", "tripo/nat_pedra_neve", "tripo/rec_bloco_gelo", "tripo/pai_penhasco_gelo", "tripo/nat_rocha_neve", "tripo/nat_kr_neve", "tripo/nat_arvore6", "tripo/nat_arvore2"],
-		"miudos": ["tripo/nat_pinheirinho4", "tripo/nat_pinheirinho4", "tripo/nat_pedrinha"]},
+		"grandes": ["tripo/nat_arvore2", "tripo/nat_arvore4", "tripo/nat_arvore6", "tripo/nat_pedra_neve", "tripo/rec_bloco_gelo", "tripo/pai_penhasco_gelo", "tripo/nat_rocha_kit_neve", "tripo/nat_kr_neve", "tripo/nat_arvore6", "tripo/nat_arvore2"],
+		"miudos": ["tripo/nat_pinheirinho4", "tripo/nat_pinheirinho4", "tripo/nat_pedrinha", "tripo/nat_arbusto_neve", "tripo/nat_galhos_neve_a", "tripo/nat_arbusto_bagas", "tripo/nat_capim_seco", "tripo/nat_pinheirinho4", "tripo/nat_tronco_neve", "tripo/nat_galhos_pinha_neve"]},
 	"charco": {"chao": Color(0.27, 0.33, 0.22), "densidade": 0.016, "tinta": Color(0.42, 0.5, 0.36, 0.35),
-		"grandes": ["tripo/nat_salgueiro_charco", "tripo/nat_mangue", "tripo/nat_arvore_escura", "tripo/rec_rocha_musgo", "tripo/nat_toco", "tripo/nat_musgo"],
-		"miudos": ["tripo/nat_cogumelos", "tripo/nat_cogumelos", "tripo/nat_grama", "tripo/lg_arbusto", "tripo/nat_tronco"]},
+		"grandes": ["tripo/nat_arvore_brejo_chorao", "tripo/nat_arvore_brejo_mangue", "tripo/nat_arvore_brejo_figueira", "tripo/rec_rocha_musgo", "tripo/nat_arvore_brejo_alta", "tripo/nat_toco_oco", "tripo/nat_arvore_brejo_barbas", "tripo/nat_arvore_brejo_cipreste", "tripo/nat_arvore_brejo_chorao", "tripo/nat_arvore_brejo_tronco", "tripo/nat_rocha_kit_musgosa"],
+		"miudos": ["tripo/nat_cogumelos", "tripo/nat_grama", "tripo/nat_arbusto_samambaia", "tripo/nat_grama", "tripo/lg_arbusto", "tripo/nat_arbusto_samambaia_larga", "tripo/nat_grama", "tripo/nat_tronco_cogumelos", "tripo/nat_tronco_musgo", "tripo/nat_toco_musgo"]},
 }
 
 ## Composição das ondas: [tipo, noite em que começa a aparecer, peso].
@@ -1993,6 +1993,7 @@ func _decorate() -> void:
 		# a beira do mapa usa o penhasco do bioma (gelo, agulha do cânion, pico vulcânico) ou a rocha comum
 		var beira: String = ROCHA_BIOMA.get(pl2["bioma"], ROCHA) if pl2 != null else ROCHA
 		_rocha(por_modelo, tinta2, pos, rng.randf_range(2.6, 4.2), beira)
+	_enfeitar_praias(por_modelo)
 	for chave in por_modelo:
 		var refs := Modelos.multi(self, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
 		coleta.ligar_copias(_ids_cen.get(chave, []), refs)
@@ -2058,6 +2059,26 @@ const TRIPO_ESC := {
 	"tripo/nat_arvore1": [6.0, 9.0, 0.0], "tripo/nat_arvore2": [5.0, 8.0, 0.0], "tripo/nat_arvore3": [5.0, 7.5, 0.0],
 	"tripo/nat_arvore4": [5.0, 8.0, 0.0], "tripo/nat_arvore4b": [5.0, 8.0, 0.0], "tripo/nat_arvore5": [6.0, 8.5, 0.0], "tripo/nat_arvore6": [4.5, 7.0, 0.0],
 	"tripo/nat_arvore7": [5.5, 8.0, 0.0], "tripo/nat_arvore7b": [5.5, 8.0, 0.0], "tripo/nat_arvore7c": [5.5, 8.0, 0.0],
+	# kits do usuário (16/12), separados por tools/separar_kit_natureza.py: 1 m de altura no arquivo
+	"tripo/nat_arvore_abeto": [6.0, 9.5, 0.0], "tripo/nat_arvore_betula": [5.5, 8.0, 0.0], "tripo/nat_arvore_retorcida": [4.0, 6.0, 0.0],
+	"tripo/nat_arvore_brejo_cipreste": [6.5, 10.0, 0.0], "tripo/nat_arvore_brejo_mangue": [4.5, 7.0, 0.0],
+	"tripo/nat_arvore_brejo_chorao": [5.5, 8.0, 0.0], "tripo/nat_arvore_brejo_figueira": [6.5, 9.5, 0.0], "tripo/nat_arvore_brejo_alta": [6.5, 10.0, 0.0], "tripo/nat_arvore_brejo_tronco": [3.0, 5.0, 0.0],
+	"tripo/nat_arvore_brejo_barbas": [5.0, 8.0, 0.0], "tripo/nat_arvore_seca_josue": [3.5, 5.5, 0.0], "tripo/nat_arvore_seca_espinho": [3.2, 5.0, 0.0],
+	"tripo/nat_arvore_seca_baoba": [6.0, 9.0, 0.0], "tripo/nat_arvore_seca_torta": [3.5, 5.5, 0.0], "tripo/nat_arvore_palmeira": [5.0, 7.0, 0.0], "tripo/nat_arvore_oliveira": [3.5, 5.5, 0.0],
+	"tripo/nat_arvore_mata_inclinada": [5.5, 8.0, 0.0], "tripo/nat_arvore_mata_figueira": [6.5, 9.0, 0.0],
+	"tripo/nat_arvore_mata_tronco": [3.5, 5.5, 0.0], "tripo/nat_arvore_folha_outono": [5.0, 7.5, 0.0], "tripo/nat_arvore_flor_rosa": [4.5, 7.0, 0.0],
+	"tripo/nat_arvore_cinza_torta": [3.0, 5.0, 0.0], "tripo/nat_rocha_kit_torre": [4.0, 7.5, 0.32], "tripo/nat_rocha_kit_canion_b": [1.2, 2.6, 0.75], "tripo/nat_rocha_kit_enxofre": [0.9, 1.8, 0.7],
+	"tripo/nat_arvore_seca_prata": [3.5, 5.5, 0.0], "tripo/nat_rocha_kit_redonda": [1.3, 3.0, 0.5], "tripo/nat_rocha_kit_dente": [2.5, 5.5, 0.42],
+	"tripo/nat_rocha_kit_agulhas": [2.0, 4.5, 0.5], "tripo/nat_rocha_kit_cogumelo": [2.5, 4.5, 0.45], "tripo/nat_rocha_kit_blocos_areia": [1.5, 3.0, 0.65], "tripo/nat_rocha_kit_monte": [1.6, 3.4, 0.6],
+	"tripo/nat_rocha_kit_musgosa": [1.2, 2.8, 0.65], "tripo/nat_rocha_kit_rachada": [1.5, 3.4, 0.55], "tripo/nat_rocha_kit_pilha": [0.4, 0.8, 0.0], "tripo/nat_rocha_kit_bosque": [1.1, 2.4, 0.65],
+	"tripo/nat_rocha_kit_canion_a": [1.4, 3.0, 0.6], "tripo/nat_rocha_kit_lava_escura": [1.4, 3.2, 0.6], "tripo/nat_rocha_kit_basalto": [2.4, 5.0, 0.42], "tripo/nat_rocha_kit_lava_porosa": [1.1, 2.2, 0.7],
+	"tripo/nat_rocha_kit_neve": [1.4, 3.2, 0.7], "tripo/nat_rocha_kit_praia": [1.0, 2.0, 0.7], "tripo/nat_tronco_musgo": [0.8, 1.3, 0.0], "tripo/nat_tronco_cogumelos": [0.6, 1.0, 0.0],
+	"tripo/nat_tronco_seco": [0.7, 1.2, 0.0], "tripo/nat_tronco_queimado": [0.8, 1.4, 0.0], "tripo/nat_tronco_neve": [0.7, 1.2, 0.0], "tripo/nat_toco_musgo": [0.7, 1.2, 0.0],
+	"tripo/nat_toco_oco": [1.4, 2.4, 0.45],
+	"tripo/nat_galhos_neve_a": [0.7, 1.2, 0.0], "tripo/nat_galhos_pinha_neve": [0.5, 0.9, 0.0], "tripo/nat_arbusto_samambaia": [0.7, 1.2, 0.0], "tripo/nat_arbusto_samambaia_larga": [0.6, 1.0, 0.0],
+	"tripo/nat_arbusto_flores": [0.7, 1.2, 0.0], "tripo/nat_arbusto_canion": [0.7, 1.3, 0.0], "tripo/nat_arbusto_cinza": [0.8, 1.5, 0.0], "tripo/nat_arbusto_neve": [0.7, 1.4, 0.0],
+	"tripo/nat_arbusto_bagas": [0.8, 1.3, 0.0], "tripo/nat_agave": [0.7, 1.3, 0.0], "tripo/nat_capim_seco": [0.5, 0.9, 0.0], "tripo/nat_seixos_claros": [0.3, 0.55, 0.0],
+	"tripo/nat_seixos_praia": [0.2, 0.35, 0.0], "tripo/nat_praia_conchas": [0.22, 0.38, 0.0], "tripo/nat_praia_estrela": [0.18, 0.3, 0.0], "tripo/nat_praia_tronco": [0.7, 1.3, 0.0],
 }
 ## Triângulos por cópia nos enfeites espalhados (os modelos do Tripo vêm com ~12 mil).
 const TRIPO_TRIS := {
@@ -2079,6 +2100,22 @@ const TRIPO_TRIS := {
 	"tripo/nat_arvore1": 1200, "tripo/nat_arvore2": 1200, "tripo/nat_arvore3": 1200, "tripo/nat_arvore4": 1200, "tripo/nat_arvore4b": 1200,
 	"tripo/nat_arvore5": 1200, "tripo/nat_arvore6": 1200, "tripo/nat_arvore7": 1200, "tripo/nat_arvore7b": 1200, "tripo/nat_arvore7c": 1200,
 	"tripo/nat_kr_areia": 600, "tripo/nat_kr_neve": 600, "tripo/nat_kr_lava": 600, "tripo/nat_kr_areia_dupla": 250, "tripo/nat_kr_lava_dupla": 250,
+	"tripo/nat_arvore_abeto": 1500, "tripo/nat_arvore_betula": 1500, "tripo/nat_arvore_retorcida": 1500,
+	"tripo/nat_arvore_brejo_cipreste": 1500, "tripo/nat_arvore_brejo_mangue": 1500, "tripo/nat_arvore_brejo_chorao": 1500, "tripo/nat_arvore_brejo_figueira": 1500,
+	"tripo/nat_arvore_brejo_alta": 1500, "tripo/nat_arvore_brejo_tronco": 1500, "tripo/nat_arvore_brejo_barbas": 1500, "tripo/nat_arvore_seca_josue": 1500,
+	"tripo/nat_arvore_seca_espinho": 1500, "tripo/nat_arvore_seca_baoba": 1500, "tripo/nat_arvore_seca_torta": 1500, "tripo/nat_arvore_palmeira": 1500, "tripo/nat_arvore_oliveira": 1500,
+	"tripo/nat_arvore_mata_inclinada": 1500, "tripo/nat_arvore_mata_figueira": 1500, "tripo/nat_arvore_mata_tronco": 1500,
+	"tripo/nat_arvore_folha_outono": 1500, "tripo/nat_arvore_flor_rosa": 1500, "tripo/nat_arvore_cinza_torta": 1500,
+	"tripo/nat_rocha_kit_torre": 700, "tripo/nat_rocha_kit_canion_b": 700, "tripo/nat_rocha_kit_enxofre": 700, "tripo/nat_arvore_seca_prata": 1500,
+	"tripo/nat_rocha_kit_redonda": 700, "tripo/nat_rocha_kit_dente": 700, "tripo/nat_rocha_kit_agulhas": 700, "tripo/nat_rocha_kit_cogumelo": 700, "tripo/nat_rocha_kit_blocos_areia": 700,
+	"tripo/nat_rocha_kit_monte": 700, "tripo/nat_rocha_kit_musgosa": 700, "tripo/nat_rocha_kit_rachada": 700, "tripo/nat_rocha_kit_pilha": 700, "tripo/nat_rocha_kit_bosque": 700,
+	"tripo/nat_rocha_kit_canion_a": 700, "tripo/nat_rocha_kit_lava_escura": 700, "tripo/nat_rocha_kit_basalto": 700, "tripo/nat_rocha_kit_lava_porosa": 700, "tripo/nat_rocha_kit_neve": 700,
+	"tripo/nat_rocha_kit_praia": 700, "tripo/nat_tronco_musgo": 450, "tripo/nat_tronco_cogumelos": 450, "tripo/nat_tronco_seco": 450, "tripo/nat_tronco_queimado": 450,
+	"tripo/nat_tronco_neve": 450, "tripo/nat_toco_musgo": 450, "tripo/nat_toco_oco": 450,
+	"tripo/nat_galhos_neve_a": 450, "tripo/nat_galhos_pinha_neve": 450, "tripo/nat_arbusto_samambaia": 450, "tripo/nat_arbusto_samambaia_larga": 450,
+	"tripo/nat_arbusto_flores": 450, "tripo/nat_arbusto_canion": 450, "tripo/nat_arbusto_cinza": 450, "tripo/nat_arbusto_neve": 450, "tripo/nat_arbusto_bagas": 450,
+	"tripo/nat_agave": 450, "tripo/nat_capim_seco": 450, "tripo/nat_seixos_claros": 450, "tripo/nat_seixos_praia": 450, "tripo/nat_praia_conchas": 450,
+	"tripo/nat_praia_estrela": 450, "tripo/nat_praia_tronco": 450,
 }
 const ROCHA_ESCALA := 1.75
 ## o pé fica um pouco enterrado (fração da altura)
@@ -2095,6 +2132,52 @@ func _giro_rocha(pos: Vector3, esc: float) -> Transform3D:
 	base = base.scaled_local(Vector3(e * largo, e * alto, e * largo))
 	# o pé fica um pouco enterrado para não aparecer a beirada do modelo
 	return Transform3D(base, pos + Vector3(0, -ROCHA_PE * e * alto * 0.6, 0))
+
+
+## O que o mar deixa na areia: [peça, peso, colisão (raio em fração da escala; 0 = passa por cima)].
+const PRAIA := [["tripo/nat_praia_conchas", 5, 0.0], ["tripo/nat_seixos_praia", 4, 0.0], ["tripo/nat_praia_estrela", 3, 0.0],
+	["tripo/nat_praia_tronco", 3, 0.0], ["tripo/nat_rocha_kit_praia", 2, 0.7]]
+
+
+## Conchas, seixos, troncos trazidos pela maré e pedras nas praias, em grupinhos. Sorteio próprio
+## pela semente: o resto do mapa não muda de lugar.
+func _enfeitar_praias(por_modelo: Dictionary) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = int(semente) * 157 + 41
+	var saco: Array = []
+	for p in PRAIA:
+		for k in int(p[1]):
+			saco.append(p)
+	for k in int(PI * MAPA_RAIO * MAPA_RAIO * 0.014):
+		var a := r.randf() * TAU
+		var meio := Vector3(cos(a), 0, sin(a)) * sqrt(r.randf()) * (MAPA_RAIO - 3.0)
+		if relevo.areia(meio) < 0.3 or plateau_at(meio) == null:
+			continue
+		for i in r.randi_range(1, 3):
+			var p: Array = saco[r.randi() % saco.size()]
+			var pos := meio + Vector3(r.randf_range(-2.5, 2.5), 0, r.randf_range(-2.5, 2.5))
+			var faixa: Array = TRIPO_ESC[p[0]]
+			var esc := r.randf_range(faixa[0], faixa[1])
+			var giro := Basis(Vector3.UP, r.randf() * TAU)
+			if relevo.areia(pos) < 0.3 or em_lago(pos, 0.5) or dist_trilha(pos) < 3.0 or not _livre(pos, 1.6 if p[2] > 0.0 else 0.8):
+				continue
+			var chave := [p[0], Color.WHITE, Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
+			if not por_modelo.has(chave):
+				por_modelo[chave] = []
+				_ids_cen[chave] = []
+			por_modelo[chave].append(Transform3D(giro.scaled(Vector3.ONE * esc), pos - Vector3(0, 0.08 * esc, 0)))
+			var id := -1
+			if p[2] > 0.0:
+				var raio: float = p[2] * esc
+				id = coleta.registrar(p[0], pos, raio + 0.2)
+				var forma := CylinderShape3D.new()
+				forma.radius = raio
+				forma.height = maxf(1.5, esc * 1.6)
+				var cs := Util.collider(get_node("Rochas"), forma, pos + Vector3(0, forma.height * 0.5 - 0.6, 0))
+				if id >= 0:
+					coleta.ligar_colisao(id, cs)
+				_marcar(pos)
+			_ids_cen[chave].append(id)
 
 
 ## Junta uma rocha de penhasco e devolve o raio do pé, para a colisão.
