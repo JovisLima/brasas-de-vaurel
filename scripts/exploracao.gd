@@ -703,12 +703,6 @@ func _process(delta: float) -> void:
 	_t += delta
 	if int(_t * 2.0) != int((_t - delta) * 2.0):
 		_atualizar()
-	for id in terras:
-		var d: Dictionary = terras[id]
-		if d.has("portal"):
-			var veu: Node3D = d["portal"].get_node("Veu")
-			if veu.visible:
-				veu.rotation.z += delta * 0.8
 	if Rede.cliente() or main == null:
 		return
 	# ninguém na Arena: depois de um tempo o chefe volta a dormir
@@ -1300,10 +1294,8 @@ func _portal(id: String, pos: Vector3) -> Ponto:
 	# portal do Tripo: o arco olha para +Z (para os encaixes); o bloco é fundo, então vai um pouco para trás
 	Tripo.objeto(n, "are_portal", Vector3(0, 5.0, 0), 0.0, 8000).position += Vector3(0, 0, -1.7)
 	var cor: Color = ARTEFATOS[id]["cor"]
-	var veu := Util.mesh(n, Util.cyl(1.05, 1.05, 0.08, 24), cor, Vector3(0, 1.75, 1.25), 2.5)
+	var veu := Util.veu_portal(n, Vector2(2.3, 3.3), cor, Vector3(0, 1.75, 1.25))
 	veu.name = "Veu"
-	veu.rotation.x = PI / 2.0
-	veu.scale = Vector3(1.0, 1.0, 1.45)
 	var luz := OmniLight3D.new()
 	luz.name = "Luz"
 	luz.light_color = cor
@@ -1379,8 +1371,6 @@ func _montar_arena(id: String, d: Dictionary) -> void:
 	s.global_position = c + Vector3(0, 0, ARENA_RAIO - 1.5)
 	for lado in [-1.0, 1.0]:
 		Tripo.objeto(s, "ru_rocha_caverna", Vector3(0, 2.8, 0), lado * 0.6 + (PI if lado < 0.0 else 0.0), 4000).position += Vector3(1.8 * lado, 0, 0)
-	var veu := Util.mesh(s, Util.cyl(1.1, 1.1, 0.1, 24), cor, Vector3(0, 1.4, 0), 2.0)
-	veu.rotation.x = PI / 2.0
-	veu.scale = Vector3(1.0, 1.0, 1.5)
+	Util.veu_portal(s, Vector2(2.5, 3.6), cor, Vector3(0, 1.6, 0))
 	Util.sign_label(s, "Saída da Arena  (E)", Vector3(0, 3.4, 0)).modulate = cor
 	d["saida"] = s

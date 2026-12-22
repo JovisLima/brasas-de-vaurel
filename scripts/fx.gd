@@ -237,6 +237,8 @@ func burst(pos: Vector3, color: Color, amount: int = 12, speed: float = 4.0, siz
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.vertex_color_use_as_albedo = true
+	# brasa/faísca (cor viva e clara) vira ponto de luz macio; o resto é lasca de pedra ou madeira
+	var acesa := maxf(color.r, maxf(color.g, color.b)) > 0.8
 	if size >= 0.2:
 		# fumaça: bolinhas macias viradas para a câmera (antes eram cubos, que pareciam pixels quebrados)
 		var q := QuadMesh.new()
@@ -250,11 +252,29 @@ func burst(pos: Vector3, color: Color, amount: int = 12, speed: float = 4.0, siz
 		p.scale_amount_max = 1.6
 		p.angle_min = 0.0
 		p.angle_max = 360.0
+	elif acesa:
+		var qb := QuadMesh.new()
+		qb.size = Vector2.ONE * size * 2.6
+		m.albedo_texture = _textura_macia()
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.billboard_keep_scale = true
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.disable_fog = true
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		qb.material = m
+		p.mesh = qb
+		p.scale_amount_min = 0.4
+		p.scale_amount_curve = _murchar()
 	else:
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(size, size, size)
-		mesh.material = m
-		p.mesh = mesh
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+		m.roughness = 1.0
+		p.mesh = _lasca(size, m)
+		p.scale_amount_min = 0.5
+		p.scale_amount_max = 1.5
+		p.angle_min = 0.0
+		p.angle_max = 360.0
+		p.angular_velocity_min = -400.0
+		p.angular_velocity_max = 400.0
 	var ramp := Gradient.new()
 	ramp.set_color(0, color)
 	ramp.set_color(1, Color(color.r, color.g, color.b, 0.0))
@@ -263,6 +283,72 @@ func burst(pos: Vector3, color: Color, amount: int = 12, speed: float = 4.0, siz
 	p.global_position = pos
 	p.emitting = true
 	get_tree().create_timer(life + 0.5).timeout.connect(p.queue_free)
+
+
+## Halo e rastro de gotas acesas presos a um projétil; somem com ele.
+func rastro_cuspe(bola: Node3D, cor: Color) -> void:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.disable_fog = true
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _textura_macia()
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * 0.42
+	q.material = m
+	var p := CPUParticles3D.new()
+	p.mesh = q
+	p.amount = 14
+	p.lifetime = 0.32
+	p.local_coords = false
+	p.direction = Vector3.UP
+	p.spread = 180.0
+	p.initial_velocity_min = 0.1
+	p.initial_velocity_max = 0.6
+	p.gravity = Vector3(0, -2.0, 0)
+	p.scale_amount_min = 0.7
+	p.scale_amount_max = 1.1
+	p.scale_amount_curve = _murchar()
+	p.color = Color(cor.r, cor.g, cor.b, 0.6)
+	bola.add_child(p)
+	var halo := MeshInstance3D.new()
+	var qh := QuadMesh.new()
+	qh.size = Vector2.ONE * 1.0
+	var mh := m.duplicate() as StandardMaterial3D
+	mh.vertex_color_use_as_albedo = false
+	mh.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mh.albedo_color = Color(cor.r, cor.g, cor.b, 0.55)
+	qh.material = mh
+	halo.mesh = qh
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bola.add_child(halo)
+
+
+## Lasca de pedra ou madeira: caco facetado, torto e com ponta (no lugar do cubo).
+func _lasca(tam: float, m: Material) -> CylinderMesh:
+	var c := CylinderMesh.new()
+	c.radial_segments = 4
+	c.rings = 0
+	c.top_radius = tam * 0.12
+	c.bottom_radius = tam * 0.55
+	c.height = tam * 1.7
+	c.material = m
+	return c
+
+
+var _curva_murchar: Curve
+
+
+## A faísca encolhe até sumir.
+func _murchar() -> Curve:
+	if _curva_murchar == null:
+		_curva_murchar = Curve.new()
+		_curva_murchar.add_point(Vector2(0.0, 1.0))
+		_curva_murchar.add_point(Vector2(1.0, 0.15))
+	return _curva_murchar
 
 
 var _macia: GradientTexture2D
@@ -458,7 +544,7 @@ func float_text(pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.6)) -
 			fila += 1
 	_textos_recentes = _textos_recentes.filter(func(r): return agora - float(r[1]) < 0.7)
 	_textos_recentes.append([pos, agora])
-	l.global_position = pos + Vector3(randf_range(-0.15, 0.15), 1.8 + 0.42 * fila, 0)
+	l.global_position = pos + Vector3(randf_range(-0.15, 0.15), 1.8 + 0.55 * fila, 0)
 	var tw := l.create_tween()
 	tw.tween_property(l, "global_position", l.global_position + Vector3(0, 1.4, 0), 0.9)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.9).set_delay(0.3)
@@ -466,6 +552,9 @@ func float_text(pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.6)) -
 
 
 # ---------------------------------------------------------------- impacto
+
+var _numeros_recentes: Array = []
+
 
 ## Número de dano que pula do alvo (só na tela de quem vê; não vai pela rede).
 func numero(pos: Vector3, valor: float, forte: bool = false) -> void:
@@ -485,12 +574,24 @@ func numero(pos: Vector3, valor: float, forte: bool = false) -> void:
 	l.font = load("res://scripts/tema.gd").fonte(true, 700)
 	l.outline_modulate = Color(0.25, 0.08, 0.02)
 	root.add_child(l)
-	var lado := randf_range(-0.6, 0.6)
-	l.global_position = pos + Vector3(lado, 1.6, 0)
+	# números que saem juntos ficam em faixas: um de cada lado do alvo (o meio é da barra de vida), e os
+	# seguintes mais para fora e mais alto. Antes o lado era sorteado e "120" e "78" viravam "12078"
+	var agora := Time.get_ticks_msec() / 1000.0
+	_numeros_recentes = _numeros_recentes.filter(func(r): return agora - float(r[1]) < 0.55)
+	var ocupadas := {}
+	for r in _numeros_recentes:
+		if Vector2(pos.x - r[0].x, pos.z - r[0].z).length() < 3.2:
+			ocupadas[int(r[2])] = true
+	var faixa := 0
+	while ocupadas.has(faixa):
+		faixa += 1
+	_numeros_recentes.append([pos, agora, faixa])
+	var lado := (0.95 + 0.25 * (faixa / 2 % 2)) * (1.0 if faixa % 2 == 0 else -1.0)
+	l.global_position = pos + Vector3(lado, 1.3 + 0.62 * (faixa / 2), 0)
 	l.scale = Vector3.ONE * 1.6
 	var tw := l.create_tween()
 	tw.tween_property(l, "scale", Vector3.ONE, 0.12)
-	tw.parallel().tween_property(l, "global_position", l.global_position + Vector3(lado * 0.6, 1.1, 0), 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.parallel().tween_property(l, "global_position", l.global_position + Vector3(lado * 0.35, 0.9, 0), 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.3).set_delay(0.4)
 	tw.tween_callback(l.queue_free)
 
@@ -514,8 +615,13 @@ func faiscas(pos: Vector3, de: Vector3, cor: Color = Color(1.0, 0.8, 0.45), fort
 	p.initial_velocity_min = 6.0
 	p.initial_velocity_max = 11.0 if forte else 8.0
 	p.gravity = Vector3(0, -14, 0)
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.04, 0.04, 0.22)
+	# risco fino no sentido do voo (align_y): cápsula de 0,3 m que afina, no lugar da barrinha quadrada
+	var mesh := CapsuleMesh.new()
+	mesh.radius = 0.016
+	mesh.height = 0.32
+	mesh.radial_segments = 5
+	mesh.rings = 1
+	p.scale_amount_curve = _murchar()
 	var m := StandardMaterial3D.new()
 	m.albedo_color = cor
 	m.emission_enabled = true
