@@ -149,6 +149,10 @@ GIGANTES = {
 }
 
 
+# Só a Sentinela corre, e só na versão pequena dela, a Armadura Oca ("marcha" em VARIANTES, inimigo_tripo.gd).
+CORRIDA = {"che_sentinela": (24, 0.44, 0.17, 0.07)}
+
+
 def soco_andando(lado_soco):
     """Soco reto: o punho recua até a orelha e sai para a frente com o ombro inteiro. As pernas ficam livres:
     no jogo, o golpe entra por cima da passada (scripts/golpe_por_cima.gd)."""
@@ -216,7 +220,7 @@ def anim_gigante(nome):
     def fn(arm):
         velhos = colher(antiga, arm)
         especiais = {n: v[:2] for n, v in velhos.items() if n not in ("parado", "andar", "atacar", "dano", "morrer")}
-        anim_dois_fluida(nome, andar, None, velhos["atacar"][1], peso, curvado, bal, passo_golpe=0.06, molas=molas,
+        anim_dois_fluida(nome, andar, CORRIDA.get(nome), velhos["atacar"][1], peso, curvado, bal, passo_golpe=0.06, molas=molas,
                          tomba=1 if nome == "col_mae_lodo" else -1, especiais={**especiais, **golpes}, pedra=pedra, pisao=0.12)(arm)
     return fn
 

@@ -332,12 +332,12 @@ def amostrar(arm, nome, quadros, fn, passo=2, laco=True):
             g, d = poses.get(pb.name, ([], None))
             pb.rotation_quaternion = q_soma(pb, g)
             pb.location = l_arm(pb, d) if d is not None else Vector()
-            pb.keyframe_insert("rotation_quaternion", frame=f + 1)
-            pb.keyframe_insert("location", frame=f + 1)
+            pb.keyframe_insert("rotation_quaternion", frame=f)  # do quadro 0: senão o jogo repete a 1ª pose
+            pb.keyframe_insert("location", frame=f)
     # guarda na NLA, uma faixa por ação (o exportador faz uma animação por faixa)
     tr = arm.animation_data.nla_tracks.new()
     tr.name = nome
-    tr.strips.new(nome, 1, act)
+    tr.strips.new(nome, 0, act)
     arm.animation_data.action = None
     for pb in pbs:
         pb.rotation_quaternion = Quaternion()
@@ -362,7 +362,30 @@ def curva(t, pontos):
 
 
 # ---------------------------------------------------------------- exportação
+def soldar_pesos(malha):
+    """Vértices no mesmo lugar (emendas da textura) ficam com o mesmo peso: senão a malha abre frestas ao mexer."""
+    juntos = {}
+    for v in malha.data.vertices:
+        juntos.setdefault((round(v.co.x, 5), round(v.co.y, 5), round(v.co.z, 5)), []).append(v)
+    for vs in juntos.values():
+        if len(vs) < 2:
+            continue
+        soma = {}
+        for v in vs:
+            total = sum(g.weight for g in v.groups) or 1.0
+            for g in v.groups:
+                soma[g.group] = soma.get(g.group, 0.0) + g.weight / total
+        maiores = sorted(soma.items(), key=lambda x: -x[1])[:4]
+        total = sum(w for _, w in maiores) or 1.0
+        for v in vs:
+            for g in [g.group for g in v.groups]:
+                malha.vertex_groups[g].remove([v.index])
+            for g, w in maiores:
+                malha.vertex_groups[g].add([v.index], w / total, 'REPLACE')
+
+
 def exportar(arm, malha, caminho):
+    soldar_pesos(malha)
     bpy.ops.object.select_all(action='DESELECT')
     arm.select_set(True)
     malha.select_set(True)
