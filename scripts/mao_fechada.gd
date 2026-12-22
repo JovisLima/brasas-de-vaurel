@@ -105,8 +105,9 @@ func _process_modification_with_delta(delta: float) -> void:
 	var passo := delta / TEMPO
 	var corpo := sk.get_node_or_null("Corpo")
 	var quer_esq: bool = esquerda or (direita and corpo != null and corpo.has_method("duas_maos") and corpo.duas_maos())
+	var punhos: bool = corpo != null and corpo.get("camada") != null and corpo.tipo == "soco" and corpo.camada.batendo()
 	for lado in _dedos:
-		var alvo := 1.0 if (direita if lado == "Right" else quer_esq) else 0.0
+		var alvo := 1.0 if punhos or (direita if lado == "Right" else quer_esq) else 0.0
 		_fecho[lado] = move_toward(float(_fecho[lado]), alvo, passo)
 		var f: float = _fecho[lado]
 		if f <= 0.0:

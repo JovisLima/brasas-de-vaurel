@@ -1,7 +1,7 @@
-## Compara os golpes da espada lado a lado, com os mesmos comandos: à esquerda o corpo de antes, à direita o novo
-## (camada_espada.gd + pes_no_chao.gd). Grava quadros JPG para montar o vídeo (30 por segundo):
-## xvfb-run godot --path . --rendering-driver opengl3 --resolution 960x540 --fixed-fps 30 res://tests/fotos_espada.tscn -- <pasta> [m|f] [cenas,separadas]
-## Sem tela (--headless) não grava: só confere pés no chão, tempo do acerto e a volta à guarda ("ESPADA OK").
+## Compara os golpes de cada arma lado a lado, com os mesmos comandos: à esquerda o corpo de antes, à direita o novo
+## (camada_golpes.gd + pes_no_chao.gd). Grava quadros JPG para montar o vídeo (30 por segundo):
+## xvfb-run godot --path . --rendering-driver opengl3 --resolution 960x540 --fixed-fps 30 res://tests/fotos_golpes.tscn -- <pasta> [m|f] [cenas,separadas]
+## Sem tela (--headless) não grava: só confere pés no chão, tempo do acerto e a volta à guarda ("GOLPES OK").
 extends Node3D
 
 const VJ = preload("res://scripts/visual_jogador.gd")
@@ -10,6 +10,7 @@ const Corpo = preload("res://scripts/corpo.gd")
 
 var pasta := ""
 var sexo := "m"
+var arma := "lamina_sino"  # variável de ambiente ARMA
 var cenas: PackedStringArray = ["parado", "combo", "andando", "terreno"]
 var cam: Camera3D
 var bonecos := []  # [raiz, visual, corpo]
@@ -31,6 +32,8 @@ func _ready() -> void:
 		sexo = a[1]
 	if a.size() > 2:
 		cenas = a[2].split(",")
+	if OS.get_environment("ARMA") != "":
+		arma = OS.get_environment("ARMA")
 	gravar = pasta != "" and DisplayServer.get_name() != "headless"
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
@@ -70,12 +73,12 @@ func _ready() -> void:
 		add_child(raiz)
 		var visual := Node3D.new()
 		raiz.add_child(visual)
-		Corpo.espada_nova = nova
+		Corpo.golpes_novos = nova
 		var m := VJ.montar(visual, VJ.normalizar({"sexo": sexo, "cabelo": "cabelo_03" if sexo == "m" else "cabelo_08", "cor": "castanho", "pele": "pele2"}), 1.85)
 		var punho := Equipamento.punho(m)
-		Equipamento.arma(punho, "lamina_sino")
+		Equipamento.arma(punho, arma)
 		var c = Corpo.montar(m, raiz, punho)
-		c.set_arma("lamina_sino")
+		c.set_arma(arma)
 		bonecos.append([raiz, visual, c])
 	_run.call_deferred()
 
@@ -165,7 +168,7 @@ func _run() -> void:
 				palco(Vector3.ZERO, Vector3(0.0, 0.55, 1.0), 130, 1.4)
 				for i in 3:
 					golpe()
-					await quadros(12)
+					await quadros(ceili(float(Game.WEAPONS[arma]["recarga"]) * 30.0))
 				await quadros(48)
 				titulo.text = "Um golpe e volta à guarda"
 				golpe()
@@ -177,7 +180,7 @@ func _run() -> void:
 				await quadros(24)
 				for i in 3:
 					golpe()
-					await quadros(12)
+					await quadros(ceili(float(Game.WEAPONS[arma]["recarga"]) * 30.0))
 				await quadros(24)
 				vel = Vector3.ZERO
 				await quadros(24)
@@ -191,7 +194,7 @@ func _run() -> void:
 					golpe()
 					await quadros(35)
 	_conferir_tempos()
-	print("ESPADA OK" if falhas == 0 else "ESPADA COM FALHAS")
+	print("GOLPES OK" if falhas == 0 else "GOLPES COM FALHAS")
 	get_tree().quit(0 if falhas == 0 else 1)
 
 
@@ -217,14 +220,15 @@ func _conferir_pes() -> void:
 
 func _conferir_tempos() -> void:
 	var novo = bonecos[1][2]
-	confere(novo.camada != null, "a camada da espada está ligada")
+	confere(novo.camada != null, "a camada de golpes está ligada")
 	confere(bonecos[0][2].camada == null, "o corpo de antes continua disponível")
 	if novo.camada == null:
 		return
-	for nome in Corpo.COMBOS["lamina"]:
+	var recarga := float(Game.WEAPONS[arma]["recarga"])
+	for nome in Corpo.COMBOS[novo.tipo]:
 		novo.golpear(false, false, nome)
 		var t: float = novo.golpe_dur * novo.fracao_acerto()
-		confere(novo.golpe_na_camada and t > 0.1 and t < 0.38, "%s acerta em %.2f s (antes da recarga de 0,38 s)" % [nome, t])
+		confere(novo.golpe_na_camada and t > 0.1 and t < recarga, "%s: %s acerta em %.2f s (recarga %.2f s)" % [arma, nome, t, recarga])
 	novo.golpear(true)
 	confere(not novo.golpe_na_camada, "o golpe carregado continua no corpo.gd")
 	novo.golpear(false, true)
