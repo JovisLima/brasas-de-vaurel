@@ -26,6 +26,9 @@ _Base: main @ dff8108 (2026-12-20). Atualize só o trecho que mudar e registre n
 - Qualidade gráfica Alta/Média/Baixa: `scripts/qualidade.gd` (nível inicial pela placa; o nó `QualidadeVigia` ajusta sombra/alcance de luzes pontuais e `amount_ratio` de partículas que entram depois). Tela "Gráficos" (FPS, VSync, contador) em `main._open_graficos`. Luz/sol/lua: `scripts/iluminacao.gd`.
 - Relatório de erros e contador de FPS: `scripts/diagnostico.gd` (filho do autoload Game; Logger da Godot → `user://relatorios/`, F8 salva relato com print). Teste: `tests/diagnostico_teste.tscn`.
 - Relevo: efeito no chão deve seguir a altura do terreno (`Efeitos.chao` / `Efeitos.malha_chao`).
+- Carregamento: `scripts/carregando.gd` só aparece quando `main` é a cena principal (nos testes é null). Etapa nova e demorada no `_ready` → `_carregou(fração, "texto")`.
+- Menus: `scripts/movimento.gd` (`entrar`, `clarear`, `sair`; som em todo botão, sem ligar um a um). `menu.close()` vale na hora para o jogo, mas a tela leva 0,13 s para sumir: teste `is_open`, não `visible`.
+- Item ganho: `scripts/ganhos.gd`; tipo novo de item → acrescentar em `main.observar_ganhos`.
 - Idioma (Opções → "Idioma / Language"): português é o padrão; inglês via `scripts/idioma.gd` (Translation da Godot) + `assets/idiomas/en.po` (msgid = português). Texto novo: escrever em português e acrescentar a linha no `.po`; frases montadas com `%s`/`%d` casam sozinhas com o modelo. Teste: `tests/idioma.tscn` lista o que ficou em português.
 
 ## Testes
