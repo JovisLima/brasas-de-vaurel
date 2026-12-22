@@ -692,25 +692,60 @@ def pernas_dois(esq):
     return pn
 
 
-def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.32, passo_golpe=0.08, molas=(), tomba=-1, especiais=None):
+def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.32, passo_golpe=0.08, molas=(), tomba=-1, especiais=None, pedra=False):
     """andar/correr: (quadros, apoio, meio passo, altura do pé); correr None = só anda (os gigantes).
-    tomba: -1 cai de costas, 1 de bruços. especiais: {clipe: (quadros, pose)} com os pés no chão."""
+    tomba: -1 cai de costas, 1 de bruços. especiais: {clipe: (quadros, pose)} com os pés no chão.
+    pedra: corpo duro (gigantes de pedra e ferro): perna de apoio esticada, tronco num bloco só, sem gingado."""
     def fn(arm):
         esq = Esqueleto(arm)
         pn = pernas_dois(esq)
+        mole = 0.25 if pedra else 1.0  # quanto o corpo cede, ginga e torce
+
+        def duro(P, k=0.3):
+            """Pedra não amortece: o quadril quase não desce no golpe."""
+            if pedra and "quadril" in P and P["quadril"][1] is not None:
+                g, d = P["quadril"]
+                P["quadril"] = (g, Vector((d.x * k, d.y * 0.7, d.z * k)))
+            return P
+
+        def altura_do_quadril(m):
+            """Altura do quadril em cada quadro para a perna que está no chão ficar esticada (só pedra)."""
+            alto = []
+            for f in range(m.quadros):
+                z = 0.0
+                for l in "de":
+                    d, _, u, _ = m.pe(l, f / m.quadros)
+                    if u is None:
+                        junta = esq.rep[f"perna_{l}_a"].translation
+                        pisa = pn.pes[l]["pisa"]
+                        comp = (junta - pisa).length
+                        longe = junta - (pisa + pn.meio[l] + d)
+                        z = min(z, math.sqrt(max(0.0, comp ** 2 - longe.x ** 2 - longe.y ** 2)) - longe.z)
+                alto.append(z)
+            n, j = len(alto), max(2, m.quadros // 14)
+            baixo = [min(alto[(i + k) % n] for k in range(-j, j + 1)) for i in range(n)]
+            return [sum(baixo[(i + k) % n] for k in range(-j, j + 1)) / (2 * j + 1) - 0.002 for i in range(n)]
 
         def marcha(m, acao):
             corre = acao == "correr"
             c = 1.5 if corre else 1.0
+            alto = altura_do_quadril(m) if pedra else None
 
             def pose(t):
                 P = Pose()
                 for l, sg in LADOS:
                     _, ar, u, k = m.pe(l, t)
-                    perna(P, l, coxa=0.35 * ar, joelho=(0.9 if corre else 0.6) * ar + 0.12, sg=sg)
+                    perna(P, l, coxa=0.35 * ar, joelho=(0.9 if corre else 0.6) * ar + (0.02 if pedra else 0.12), sg=sg)
                     # o braço vai com a perna do outro lado; o cotovelo dobra mais quando vem à frente
                     f = -math.cos(TAU * ((t + m.fases[l]) - m.apoio / 2 + 0.25) - math.pi / 2)
-                    braco(P, l, sg, frente=bal * c * f + 0.08, cotovelo=(0.75 if corre else 0.28) + 0.22 * max(0, f), abre=0.1)
+                    braco(P, l, sg, frente=bal * c * f + 0.08, cotovelo=(0.75 if corre else 0.28) + 0.22 * mole * max(0, f), abre=0.1)
+                if pedra:
+                    # o peso cai de uma perna para a outra; quadril, tronco e cabeça vão juntos, quase sem torcer
+                    P.move("quadril", (0.016 * onda(t, 1, 0.02), 0, alto[round(t * m.quadros) % m.quadros]))
+                    P.gira("quadril", Y, 0.022 * onda(t, 1, 0.02))
+                    P.gira("quadril", Z, 0.05 * onda(t, 1, 0.27))
+                    tronco(P, frente=curvado, giro=-0.07 * onda(t, 1, 0.27))
+                    return P
                 # desce quando os dois pés se afastam e sobe quando uma perna passa embaixo do corpo
                 P.move("quadril", ((0.012 + 0.014 * peso) * onda(t, 1, 0.02), 0, -0.03 - 0.008 * peso + (0.014 + 0.004 * peso) * onda(t, 2, -0.12)))
                 P.gira("quadril", Y, (0.04 + 0.05 * peso) * onda(t, 1, 0.02))
@@ -730,6 +765,9 @@ def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.
                     else:
                         so[l] = 0.4 * (1 - u) - 0.22 * u + 0.25 * ar * (1 - u)
                         d.z += 0.022 * (1 - u)
+                    if pedra:  # sola chapada: sai e pousa inteira
+                        so[l] *= 0.3
+                        d.z = 0.0 if u is None else m.sobe * ar + 0.004 * (1 - u)
                     r[l] = d + pn.meio[l]
                 return r, so
             amostrar_fluido(arm, acao, m.quadros, pose, True, pn, pes, molas, esq)
@@ -739,15 +777,15 @@ def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.
             lado = curva(t, [(0, -1), (0.2, -1), (0.45, 1), (0.72, 1), (1, -1)])
             olha = curva(t, [(0, 0), (0.12, 0), (0.24, 1), (0.42, 1), (0.56, -1), (0.72, -1), (0.86, 0), (1, 0)])
             r = onda(t, 3)
-            P.move("quadril", (0.018 * lado, 0, -0.014 - 0.005 * r))
-            P.gira("quadril", Y, 0.03 * lado)
-            tronco(P, frente=curvado + 0.03 * r, lado=-0.05 * lado, giro=0.12 * olha, cabeca=0.04 * onda(t, 3, 0.2))
+            P.move("quadril", (0.018 * mole * lado, 0, (-0.004 if pedra else -0.014) - 0.005 * mole * r))
+            P.gira("quadril", Y, 0.03 * mole * lado)
+            tronco(P, frente=curvado + 0.03 * mole * r, lado=-0.05 * mole * lado, giro=0.12 * olha, cabeca=0.04 * mole * onda(t, 3, 0.2))
             P.gira("cabeca", Z, 0.32 * olha)
             P.gira("cabeca", Y, 0.08 * olha)
             for l, sg in LADOS:
-                braco(P, l, sg, frente=0.07 * onda(t, 3, 0.15) + 0.05 * sg * lado, abre=0.09 + 0.03 * r, cotovelo=0.22 + 0.05 * r)
-                P.gira(f"mao_{l}", X, -0.15 * onda(t, 2, 0.3 * sg))
-                perna(P, l, joelho=0.1, coxa=0.05, sg=sg)
+                braco(P, l, sg, frente=(0.07 * onda(t, 3, 0.15) + 0.05 * sg * lado) * mole, abre=0.09 + 0.03 * mole * r, cotovelo=0.22 + 0.05 * mole * r)
+                P.gira(f"mao_{l}", X, -0.15 * mole * onda(t, 2, 0.3 * sg))
+                perna(P, l, joelho=0.1 * mole, coxa=0.05 * mole, sg=sg)
             return P
 
         def pes_ataque(t):
@@ -761,11 +799,11 @@ def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.
             vai = curva(t, [(0, 0), (0.4, 0), (GOLPE + 0.05, 1), (0.8, 0.9), (1, 0)])
             prep = curva(t, [(0, 0), (0.35, 1), (0.48, 1), (GOLPE + 0.04, 0), (1, 0)])
             P.move("quadril", (0, 0.03 * prep - 0.05 * vai, -0.03 * prep - 0.035 * vai))
-            return P
+            return duro(P)
 
         def dano(t):
             P = Pose()
-            k = curva(t, [(0, 0), (0.16, 1), (0.45, -0.2), (0.7, 0.06), (1, 0)])
+            k = curva(t, [(0, 0), (0.16, 0.45), (0.5, 0.0), (1, 0)] if pedra else [(0, 0), (0.16, 1), (0.45, -0.2), (0.7, 0.06), (1, 0)])
             tronco(P, frente=-0.32 * k, giro=0.2 * k, cabeca=-0.3 * k)
             P.move("quadril", (0, 0.04 * k, -0.02 * abs(k)))
             for l, sg in LADOS:
@@ -776,10 +814,11 @@ def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.
         def morrer(t):
             # joelhos cedem, cai para trás, quica e os braços chegam depois
             P = Pose()
-            cede = curva(t, [(0, 0), (0.28, 1), (1, 1)])
-            cai = curva(t, [(0, 0), (0.22, 0), (0.6, 1.03), (0.7, 0.97), (0.8, 1), (1, 1)])
+            cede = curva(t, [(0, 0), (0.28, 1), (1, 1)]) * (0.35 if pedra else 1.0)
+            # pedra tomba inteira, como uma estátua, e fica onde bate
+            cai = curva(t, [(0, 0), (0.2, 0), (0.45, 0.25), (0.66, 1), (1, 1)] if pedra else [(0, 0), (0.22, 0), (0.6, 1.03), (0.7, 0.97), (0.8, 1), (1, 1)])
             for l, sg in LADOS:
-                perna(P, l, coxa=0.5 * cede - (0.15 if tomba < 0 else 0.55) * cai, joelho=1.0 * cede - (0.65 if tomba < 0 else 0.9) * cai, sg=sg)
+                perna(P, l, coxa=0.5 * cede - (0.15 if tomba < 0 else 0.55) * cai, joelho=1.0 * cede - (0.0 if pedra else 0.65 if tomba < 0 else 0.9) * cai, sg=sg)
                 braco(P, l, sg, frente=0.6 * cede - 0.35 * cai, abre=0.75 * cai, cotovelo=0.4 * cede - 0.15 * cai)
             tronco(P, frente=0.3 * cede - 0.25 * cai, cabeca=0.3 * pulso(t, 0.35, 0.2) - 0.3 * cai)
             P.move("quadril", (0, 0, -0.15 * cede))
@@ -798,6 +837,6 @@ def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.
         amostrar_fluido(arm, "dano", 18, dano, False, pn, None, molas, esq)
         amostrar_fluido(arm, "morrer", 64, morrer, False, None, None, molas, esq)
         for n, (q, especial) in (especiais or {}).items():
-            amostrar_fluido(arm, n, q, especial, False, pn, None, molas, esq)
+            amostrar_fluido(arm, n, q, lambda t, especial=especial: duro(especial(t), 0.6), False, pn, None, molas, esq)
         guardar_velocidade(nome, ma, mc)
     return fn
