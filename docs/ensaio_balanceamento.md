@@ -260,6 +260,19 @@ Mudanças: vida dos Enfumados e colossos na Noite sem Fim 1,75x → 1,5x; do 4º
 
 Leitura: o solo na Noite sem Fim chegou perto do ponto (uma vitória, uma derrota por um fio no Silêncio, uma derrota cedo numa noite de Maré). O grupo de 3 na Noite sem Fim ainda cai cedo, nos colossos: com 3 bots um fica defendendo e os outros dois não dão conta de 4.800–5.400 de vida. O grupo de 6 na Chama Firme ficou mais lento contra o Silêncio, mas o Sino quase não sofre.
 
+## Rodada 6: colossos mais leves no grupo da Noite sem Fim, grupo de 6 mais duro (22/12, PR 152)
+
+Mudanças: na Noite sem Fim os colossos ganham +30% de vida por jogador até o 3º (era +50%); do 4º jogador em diante colossos +100% e Enfumados +90% por jogador (eram +80% e +60%). Dados em `docs/ensaio_bots/rodada6/`.
+
+| Partida | Rodada 5 | Rodada 6 |
+|---|---|---|
+| Grupo de 3, Noite sem Fim, semente 1 | perdeu na noite 8 | perdeu na 12 (Tecelão em 119 s, Eco em 57 s) |
+| Grupo de 3, Noite sem Fim, semente 2 | perdeu na 10 | perdeu na 10 |
+| Grupo de 6, Chama Firme, semente 1 | venceu, Sino 99% | venceu, Sino a 58% na noite 20 |
+| Grupo de 6, Chama Firme, semente 2 | (não rodou) | venceu, Sino 99% |
+
+Leitura: os colossos deixaram de ser o problema do grupo de 3 na Noite sem Fim. Nas duas derrotas o colosso da noite nem chegou à vila e não levou dano: o Sino caiu pelos Enfumados (181–213 na noite, dois portões caídos) enquanto os bots cuidavam do colosso. O próximo ajuste seria nos Enfumados do grupo nessa dificuldade. O grupo de 6 apertou numa semente e seguiu folgado na outra.
+
 ## Como rodar de novo
 
 ```
