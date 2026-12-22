@@ -273,6 +273,22 @@ func _escolher_golpe(atras: bool) -> String:
 	return pode.pick_random()
 
 
+## Onde ele vai estar daqui a `tempo`, andando com `passo` (fração da velocidade) até o alvo da rota.
+func _onde_vai_estar(passo: float, tempo: float) -> Vector3:
+	if not _alive(target):
+		return global_position
+	var rumo: Vector3 = target.global_position - global_position
+	rumo.y = 0.0
+	var falta := rumo.length() - reach - float(target.hit_radius)
+	return global_position + rumo.normalized() * clampf(speed * passo * tempo, 0.0, maxf(falta, 0.0))
+
+
+## Quanto o corpo teria de virar para ficar de frente para `para`.
+func _giro_ate(para: Vector3) -> float:
+	para.y = 0.0
+	return wrapf(Util.yaw_for(para.normalized()) - visual.rotation.y, -PI, PI) if para.length() > 0.1 else 0.0
+
+
 func _telegraph() -> void:
 	if _ocupado():
 		windup_left = 0.0
@@ -284,33 +300,27 @@ func _telegraph() -> void:
 		onde = vitima.global_position
 	elif _alive(target):
 		onde = target.ponto_de_ataque(global_position) if "portao" in target and target.portao else target.global_position
-	var para := onde - global_position
-	para.y = 0.0
-	var dist := para.length()
-	para = para.normalized()
-	var giro := wrapf(Util.yaw_for(para) - visual.rotation.y, -PI, PI) if dist > 0.1 else 0.0
-	golpe = _escolher_golpe(absf(giro) > 1.7)
+	golpe = _escolher_golpe(absf(_giro_ate(onde - _onde_vai_estar(GOLPES["soco"]["passo"], windup_time))) > 1.7)
 	_golpe_antes = golpe
 	var g: Dictionary = GOLPES[golpe]
 	windup_left = windup_time * float(g["preparo"])
 	attack_cd = maxf(attack_cd * float(INTERVALO.get(kind, 1.0)), windup_left + 0.6)
 	passo_preparo = float(g["passo"])
 	_golpe_raio = float(g["raio"]) if float(g["raio"]) > 0.0 else reach + 3.0
-	# o golpe cai num lugar marcado: conta com o que ele ainda anda até lá
-	var centro := global_position
-	if _alive(target):
-		var rumo: Vector3 = target.global_position - global_position
-		rumo.y = 0.0
-		if rumo.length() > reach + float(target.hit_radius):
-			centro += rumo.normalized() * speed * passo_preparo * windup_left
-	match golpe:
-		"soco":
-			centro += para * minf(dist, reach + 1.2)
-		"varrida":
-			centro += para * minf(dist, 1.8)
-		"pisao":
-			centro += para * minf(dist, 1.4)
-	_golpe_em = centro
+	# o golpe cai num lugar marcado, medido de onde ele vai estar na hora da pancada. Se até lá ele passaria
+	# de quem quer acertar, encurta o passo
+	var braco: float = {"soco": reach + 1.2, "varrida": 1.8, "pisao": 1.4}.get(golpe, 0.0)
+	var centro := _onde_vai_estar(passo_preparo, windup_left)
+	if vitima != null:
+		for k in 4:
+			if Util.flat_dist(centro, onde) < braco + _golpe_raio * 0.6:
+				break
+			passo_preparo = passo_preparo * 0.5 if k < 3 else 0.0
+			centro = _onde_vai_estar(passo_preparo, windup_left)
+	var para := onde - centro
+	para.y = 0.0
+	var giro := _giro_ate(para)
+	_golpe_em = centro + para.limit_length(braco)
 	Combate.brilho_preparo(body_mesh, windup_left, 0.3 if golpe == "area" else 0.16)
 	Combate.aviso_colosso(main, _golpe_em, _golpe_raio, windup_left, kind)
 	match golpe:
