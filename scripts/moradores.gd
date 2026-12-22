@@ -39,7 +39,7 @@ const FALAS := {
 	"tarde": ["Precisamos de mais madeira pra muralha.", "Os vigias dizem que vem mais gente da névoa esta noite.", "Ouvi que a Nena faz couraça boa com couro de Bruto.", "O pão de hoje saiu queimado. Culpa da brasa.", "Já viu as Salinas? Brilham até doer os olhos."],
 	"fim": ["O sol já cai. Vou fechar a janela.", "Mais uma noite... segure o portão por nós.", "Escuta o vento. Eles estão vindo.", "Acenda as torres antes da névoa subir."],
 	"colosso": ["A terra tremeu ontem. É um colosso?", "Dizem que o colosso desta noite é maior que a muralha.", "Se o portão cair, eu me escondo no poço."],
-	"fogo": ["Fogo! Tragam água!", "Me ajuda aqui, sozinho eu não dou conta!", "O enxofre acendeu tudo!", "Meu balde está furado, mas eu tento!"],
+	"incendio": ["Fogo! Tragam água!", "Me ajuda aqui, sozinho eu não dou conta!", "O enxofre acendeu tudo!", "Meu balde está furado, mas eu tento!"],
 	"portao": ["Um portão caiu! Ainda bem que o Ivo sabe brigar.", "Quem vai consertar aquele portão?"],
 }
 
@@ -402,7 +402,7 @@ func fala(h: float) -> String:
 	elif h > 0.7:
 		grupo = "fim"
 	if main.incendios != null and not main.incendios.vila.is_empty():
-		grupo = "fogo"
+		grupo = "incendio"
 	elif main.defesa != null and main.defesa.portao_caido() and randf() < 0.7:
 		grupo = "portao"
 	elif main.chefe_da_noite(int(main.day)) != "" and randf() < 0.5:
