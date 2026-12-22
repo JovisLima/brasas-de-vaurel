@@ -24,16 +24,23 @@ func _run() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED
-	# trajeto dos colossos, nos mesmos pontos em que havia pedra saindo do chão (semente 424242 do teste)
-	var retas: Array = PedrasScript.rotas(main)
-	for i in [2, 8, 14]:
-		var a: Vector2 = retas[i][0]
-		var b: Vector2 = retas[i][1]
-		var p := Vector3(a.lerp(b, 0.6).x, 0, a.lerp(b, 0.6).y)
-		var f := Vector3(b.x - a.x, 0, b.y - a.y).normalized()
-		p.y = main.altura(p)
-		await olhar(p, p - f * 14.0 + Vector3(0, 12.0, 0), p + f * 8.0)
-		await foto("trajeto_%d" % i)
+	# os lugares onde mais pedra saía do chão no caminho: depois, e como era antes
+	var lista: Array = main.pedras.mexidas.duplicate()
+	lista.sort_custom(func(a, b): return a[2] > b[2])
+	var lugares: Array = []
+	for m in lista:
+		var p: Vector3 = (m[1] as Transform3D).origin
+		if lugares.size() < 4 and lugares.all(func(q): return q.distance_to(p) > 60.0):
+			lugares.append(p)
+	for quando in ["depois", "antes"]:
+		if quando == "antes":
+			for m in lista:
+				PedrasScript._trocar(m[0], m[1])
+		for i in lugares.size():
+			var p: Vector3 = lugares[i]
+			p.y = main.altura(p)
+			await olhar(p + Vector3(0, 0, 3), p + Vector3(0, 14.5, 11.0), p)
+			await foto("caminho_%d_%s" % [i, quando])
 	# empurra o jogador contra três pedras do cenário e fotografa onde ele para
 	var feitas := 0
 	for c in PedrasScript.copias(main):

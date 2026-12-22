@@ -36,6 +36,8 @@ const VAZADAS := ["kit_cogumelo", "pai_rocha_salinas", "kit_torre", "kit_lava_po
 var seguras := 0
 var encolhidas := 0
 var tiradas := 0
+## O que mudou nos caminhos, para as fotos: [cópia, transform de antes, quanto saía do chão].
+var mexidas: Array = []
 
 static var _cascos := {}
 static var _pontos := {}
@@ -224,7 +226,9 @@ func montar(main: Node) -> void:
 		var t: Transform3D = c["t"]
 		var id: int = de_coleta[c["mms"][0]].get(c["i"], -1) if de_coleta.has(c["mms"][0]) else -1
 		var col: CollisionShape3D = itens[id]["col"] if id >= 0 else null
-		if invade(main, c, caminhos) > SOBRA:
+		var sai := invade(main, c, caminhos)
+		if sai > SOBRA:
+			mexidas.append([c, t, sai])
 			var coube := false
 			var caixa: AABB = t * (c["malha"] as Mesh).get_aabb()
 			var pe := Vector3(caixa.get_center().x, caixa.position.y, caixa.get_center().z)
