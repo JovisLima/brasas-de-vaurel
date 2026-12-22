@@ -57,6 +57,11 @@ uniform vec3 grama_clara : source_color = vec3(0.62, 0.74, 0.3);
 uniform vec3 grama_escura : source_color = vec3(0.24, 0.42, 0.2);
 uniform vec3 terra : source_color = vec3(0.47, 0.42, 0.3);
 uniform vec3 terra_batida : source_color = vec3(0.6, 0.53, 0.42);
+uniform vec3 terra_pedreira : source_color = vec3(0.47, 0.44, 0.4);
+uniform vec3 terra_salinas : source_color = vec3(0.74, 0.69, 0.6);
+uniform vec3 terra_charco : source_color = vec3(0.4, 0.37, 0.25);
+uniform vec3 terra_cinzas : source_color = vec3(0.3, 0.28, 0.28);
+uniform vec3 terra_gelo : source_color = vec3(0.66, 0.79, 0.88);
 uniform vec3 areia : source_color = vec3(0.91, 0.8, 0.58);
 
 void fragment() {
@@ -121,7 +126,14 @@ void fragment() {
 	// trilhas de terra batida, com a beira larga, tremida e só um tico mais escura
 	// (o peso vem da grade de 2 m: a beira estreita e o ruído fino escondem os degraus da grade)
 	float tr = smoothstep(0.36, 0.66, extra.w + (n3 - 0.5) * 0.3 + (n4 - 0.5) * 0.3);
-	vec3 chao_trilha = terra_batida * (0.88 + 0.24 * texture(ruido, mundo.xz * 0.21).r);
+	// a terra da trilha é a do bioma: na mesma terra marrom, o gelo e as cinzas ganhavam manchas vermelhas
+	vec3 terra_bioma = terra_batida;
+	terra_bioma = mix(terra_bioma, terra_pedreira, clamp(w0.b, 0.0, 1.0));
+	terra_bioma = mix(terra_bioma, terra_salinas, clamp(w0.a, 0.0, 1.0));
+	terra_bioma = mix(terra_bioma, terra_charco, clamp(w1.a, 0.0, 1.0));
+	terra_bioma = mix(terra_bioma, terra_cinzas, clamp(w1.g * 1.3, 0.0, 1.0));
+	terra_bioma = mix(terra_bioma, terra_gelo, clamp(w1.b * 1.3, 0.0, 1.0));
+	vec3 chao_trilha = terra_bioma * (0.88 + 0.24 * texture(ruido, mundo.xz * 0.21).r);
 	cor = mix(cor, chao_trilha * mix(0.92, 1.0, smoothstep(0.62, 0.9, extra.w)), tr);
 	// flores: um ponto colorido por célula de ~60 cm, só onde há grama, que some de longe
 	vec2 cel = floor(mundo.xz * 1.7);

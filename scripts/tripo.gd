@@ -138,6 +138,17 @@ static func peca(parent: Node3D, arquivo: String, alt: float, pos: Vector3 = Vec
 	return h
 
 
+## Muda o tom de uma peça já posta (`objeto` ou `peca`): `saturacao` = quanto da cor da textura fica,
+## `cor` = multiplica por cima. Para a mesma peça servir a biomas diferentes.
+static func tom(n: Node3D, saturacao: float, cor: Color) -> void:
+	var mi := _malha(n)
+	var m := mi.material_override as StandardMaterial3D if mi != null else null
+	if m == null:
+		return
+	m.albedo_texture = Modelos.textura_desbotada(m.albedo_texture, saturacao)
+	m.albedo_color = cor
+
+
 static func _malha(n: Node) -> MeshInstance3D:
 	if n is MeshInstance3D:
 		return n

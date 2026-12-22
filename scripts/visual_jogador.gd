@@ -15,6 +15,7 @@ const Tripo = preload("res://scripts/tripo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const CabeloVivo = preload("res://scripts/cabelo_vivo.gd")
 const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
+const Roupas = preload("res://scripts/roupas.gd")
 
 ## Cabelo e barba na pele (corpo animado do Meshy), como as armaduras (ver armadura_pele.gd): a peça vai para o
 ## mesmo lugar do encaixe abaixo, cada vértice copia os pesos da pele mais perto (ossos de PELE_CABELO /
@@ -198,6 +199,7 @@ static func montar(parent: Node3D, d: Dictionary, altura: float) -> Node3D:
 		var m := mi.material_override as StandardMaterial3D
 		if m != null and ResourceLoader.exists(tex_path):
 			m.albedo_texture = load(tex_path)
+	Roupas.vestir(n, Roupas.INICIAL)
 	var cab := String(d["cabelo"])
 	if cab != "" and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + cab + ".glb"):
 		_por_cabelo(n, parent, cab, CORES_CABELO[d["cor"]]["cor"], alto, sx)
@@ -333,7 +335,7 @@ static func _na_pele(n: Node3D, skel: Skeleton3D, h: Node3D, obj: Node3D, deseja
 		return false
 	var corpo_mi: MeshInstance3D = null
 	for c in skel.get_children():
-		if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not (String(c.name).begins_with("Pele") or c.name in ["Cabelo", "Barba"]):
+		if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not (String(c.name).begins_with("Pele") or String(c.name).begins_with("Roupa") or c.name in ["Cabelo", "Barba"]):
 			corpo_mi = c
 			break
 	if corpo_mi == null:

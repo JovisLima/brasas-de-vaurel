@@ -432,8 +432,8 @@ msgstr "Veteran of Vaurel"
 msgid "Amigo dos Colossos"
 msgstr "Friend of the Colossi"
 
-msgid "Ganhar um mascote de colosso."
-msgstr "Get a colossus pet."
+msgid "Ganhar um mascote raro."
+msgstr "Get a rare pet."
 
 msgid "Além da Névoa"
 msgstr "Beyond the Mist"
@@ -3792,8 +3792,8 @@ msgstr "Don't take a pet"
 msgid "Mascotes"
 msgstr "Pets"
 
-msgid "Quando um colosso cai, cada jogador tem uma chance muito pequena de ganhar a versão mascote dele. Os mascotes ficam na sua conta e acompanham você em todas as temporadas.\nVocê tem %d de %d."
-msgstr "When a colossus falls, each player has a very small chance to get its pet version. Pets stay on your account and follow you in every season.\nYou have %d of %d."
+msgid "Quando um colosso cai, cada jogador tem uma chance muito pequena de ganhar a versão mascote dele. Quem toca o sino da Ruína Andante, a andarilha rara, também tem. Os mascotes ficam na sua conta e acompanham você em todas as temporadas.\nVocê tem %d de %d."
+msgstr "When a colossus falls, each player has a very small chance to get its pet version. So does anyone who rings the bell of the Walking Ruin, the rare wanderer. Pets stay on your account and follow you in every season.\nYou have %d of %d."
 
 msgid "Como os outros jogadores vão ver você no lobby e em cima do personagem (até 18 letras)."
 msgstr "How the other players will see you in the lobby and above your character (up to 18 letters)."
@@ -5715,6 +5715,51 @@ msgstr "Offspring of the Bell Toad, still without a bell in its belly. It croaks
 
 msgid "Cospe de longe e o lodo deixa você lento. A Capa do Charco ignora a lentidão. De perto ele quase não se defende."
 msgstr "It spits from afar and the mud slows you. The Marsh Cloak ignores the slow. Up close it barely defends itself."
+
+msgid "Ruína Andante"
+msgstr "Walking Ruin"
+
+msgid "Ruininha"
+msgstr "Little Ruin"
+
+msgid "Uma casinha caída que resolveu passear, com um sininho rachado no peito."
+msgstr "A fallen little house that decided to take a walk, with a tiny cracked bell in its chest."
+
+msgid "???  ·  presente da %s, muito raramente"
+msgstr "???  ·  gift from the %s, very rarely"
+
+msgid "Algo enorme e manso caminha por %s, a %s.\nÉ a Ruína Andante! Alcance-a antes do anoitecer e toque o sino rachado no peito dela."
+msgstr "Something huge and gentle is walking through %s, to the %s.\nIt is the Walking Ruin! Reach it before nightfall and ring the cracked bell in its chest."
+
+msgid "A Ruína Andante voltou a ser só pedra e telha. Quem sabe outro dia."
+msgstr "The Walking Ruin went back to being just stone and tile. Maybe another day."
+
+msgid "O sino rachado ainda vibra. Você já o tocou nesta visita."
+msgstr "The cracked bell is still humming. You already rang it on this visit."
+
+msgid "O sino rachado canta baixinho. A Ruína Andante deixa cair: %s."
+msgstr "The cracked bell sings softly. The Walking Ruin drops: %s."
+
+msgid "E: tocar o sino rachado"
+msgstr "E: ring the cracked bell"
+
+msgid "O sino rachado ainda vibra"
+msgstr "The cracked bell is still humming"
+
+msgid "Ir até a Ruína Andante (o andarilho raro)"
+msgstr "Go to the Walking Ruin (the rare wanderer)"
+
+msgid "Ganhar um mascote  →"
+msgstr "Get a pet  →"
+
+msgid "Ganhar um mascote"
+msgstr "Get a pet"
+
+msgid "Ele passa a acompanhar você e fica guardado na conta, como se tivesse vindo na sorte."
+msgstr "It starts following you and stays on your account, as if you had gotten it by luck."
+
+msgid "A névoa já engoliu as estradas: a Ruína Andante não tem por onde vir."
+msgstr "The mist has already swallowed the roads: the Walking Ruin has no way to come."
 
 msgid "Acendendo as brasas..."
 msgstr "Kindling the embers..."
