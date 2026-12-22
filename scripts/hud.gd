@@ -264,7 +264,7 @@ func _montar_mapa() -> void:
 		n.custom_minimum_size = Vector2(34, 0)
 		stock_box.add_child(item)
 		stock_itens[r[0]] = [item, n]
-	mochila_label = _label(13, ev, 2)
+	mochila_label = _label(15, ev, 2)
 	mochila_label.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
 	# minimapa redondo com aro de cobre, por cima do painel
 	var aro := Anel.new()
@@ -426,7 +426,7 @@ func _montar_colosso() -> void:
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 8)
 	vb.add_child(linha)
-	boss_fase = _label(14, linha, 3)
+	boss_fase = _label(15, linha, 3)
 	boss_fase.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	boss_fase.add_theme_color_override("font_color", Color(0.12, 0.08, 0.05))
 	boss_fase.add_theme_constant_override("outline_size", 0)
@@ -438,7 +438,7 @@ func _montar_colosso() -> void:
 	boss_barra.custom_minimum_size = Vector2(360, 22)
 	(boss_barra.get_node("Texto") as Label).add_theme_font_size_override("font_size", 15)
 	vb.add_child(boss_barra)
-	boss_extra = _label(13, vb, 3)
+	boss_extra = _label(15, vb, 3)
 	boss_extra.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
 	boss_retrato = Anel.new()
 	boss_retrato.raio = 44.0
@@ -479,7 +479,7 @@ func _montar_voce() -> void:
 	l1.add_theme_constant_override("separation", 8)
 	vb.add_child(l1)
 	nome_label = _label(18, l1, 4)
-	oficio_label = _label(13, l1, 3)
+	oficio_label = _label(15, l1, 3)
 	oficio_label.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
 	oficio_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	oficio_label.clip_text = true
@@ -487,7 +487,7 @@ func _montar_voce() -> void:
 	var l2 := HBoxContainer.new()
 	l2.add_theme_constant_override("separation", 8)
 	vb.add_child(l2)
-	nivel_label = _label(14, l2, 3)
+	nivel_label = _label(15, l2, 3)
 	nivel_label.add_theme_color_override("font_color", Tema.DIA)
 	nivel_label.custom_minimum_size = Vector2(44, 0)
 	xp_barra = Tema.barra(Tema.DIA, 9.0)
@@ -657,7 +657,7 @@ func set_estado(d: Dictionary) -> void:
 			var p := PanelContainer.new()
 			p.add_theme_stylebox_override("panel", Tema.chip(ch[1]))
 			p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var l := _label(14, p, 3)
+			var l := _label(15, p, 3)
 			l.text = String(ch[0])
 			l.add_theme_color_override("font_color", Color(ch[1]).lightened(0.35))
 			chips.add_child(p)

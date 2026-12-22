@@ -10,9 +10,12 @@ const Util = preload("res://scripts/util.gd")
 ## Quem é leve o bastante para ter o golpe interrompido por um acerto comum.
 ## Brutos, guardiões e elites só param com o golpe carregado; colossos nunca.
 const LEVES := ["enfumado", "rastejante", "cuspidor", "pavio", "vulto", "asa", "lodinho",
-	"besourinho", "ferrao_sal", "sapinho", "rastejante_geada", "cuspidor_geada"]
+	"besourinho", "ferrao_sal", "sapinho", "rastejante_geada", "cuspidor_geada",
+	"lobo_gelo", "lobo_brasa", "lobo_musgo", "javali_gelo", "javali_brasa", "javali_musgo", "fungo_gelo", "fungo_musgo",
+	"caranguejo", "lagosta", "peixe_homem", "brumeiro"]
 const PESADOS := ["bruto", "bruto_elite", "guardiao", "capitao", "besouro_raiz", "escoria", "escorpiao_sal", "sapo_badalo",
-	"escorinha", "armadura_oca", "bruto_pedra"]
+	"escorinha", "armadura_oca", "bruto_pedra", "besouro_gelo", "besouro_brasa", "besouro_musgo", "casco_coral",
+	"ente_gelo", "ente_brasa", "ente_musgo", "vulcao"]
 ## Preparo mínimo do golpe do colosso (s), para dar tempo de ler o círculo e rolar para fora.
 const PREPARO_COLOSSO := 1.0
 

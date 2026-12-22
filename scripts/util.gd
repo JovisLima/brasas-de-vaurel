@@ -55,6 +55,19 @@ static func mesh(parent: Node3D, m: Mesh, color: Color, pos: Vector3 = Vector3.Z
 	return mi
 
 
+## Véu de portal em redemoinho (scripts/portal.gdshader), de pé e virado para +Z. `tam` = largura e altura.
+static func veu_portal(parent: Node3D, tam: Vector2, cor: Color, pos: Vector3) -> MeshInstance3D:
+	var q := QuadMesh.new()
+	q.size = tam
+	var mi := mesh(parent, q, cor, pos)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scripts/portal.gdshader")
+	m.set_shader_parameter("cor", cor)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
 ## Buraco/mancha escura no chão que se desfaz na borda (sem o disco liso de borda dura): um quadrado
 ## deitado com um degradê redondo, fosco. `raio` = até onde a mancha some.
 static var _mats_buraco := {}
@@ -152,12 +165,12 @@ static func flash(mi: MeshInstance3D, base: Color) -> void:
 		m.set_meta("brilho_base", antes)
 		m.set_meta("cor_brilho", cor)
 		m.emission_enabled = true
-		m.emission = Color(1, 1, 1)
-		m.emission_energy_multiplier = 0.8
+		m.emission = Color(1, 0.95, 0.88)
+		m.emission_energy_multiplier = 0.32
 		t.tween_property(m, "emission_energy_multiplier", antes, 0.15)
 		t.tween_callback(func(): m.emission = cor)
 		return
-	m.albedo_color = Color(1, 1, 1)
+	m.albedo_color = base.lerp(Color(1, 1, 1), 0.55)
 	t.tween_property(m, "albedo_color", base, 0.15)
 
 
@@ -206,17 +219,11 @@ static func yaw_for(dir: Vector3) -> float:
 
 ## Anel que se expande no chão (onda de choque, pulso do sino).
 static func ring(parent: Node3D, pos: Vector3, color: Color, radius: float) -> void:
-	var ring_mesh := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.85
-	torus.outer_radius = 1.0
-	ring_mesh.mesh = torus
-	ring_mesh.material_override = mat(color, 2.5)
-	parent.add_child(ring_mesh)
-	ring_mesh.global_position = pos + Vector3(0, 0.2, 0)
-	var tw := ring_mesh.create_tween()
-	tw.tween_property(ring_mesh, "scale", Vector3(radius, 1.0, radius), 0.3)
-	tw.tween_callback(ring_mesh.queue_free)
+	# onda pintada que segue o chão (fx_anel_choque), no lugar da rosca lisa que estourava em branco. O anel
+	# da imagem fica a ~75% da borda: `radius` continua sendo onde a onda chega
+	var Efeitos = load("res://scripts/efeitos.gd")
+	Efeitos.chao(parent, pos, "anel_choque", radius / 0.75, 0.5, Color(color, 0.7), false, 0.12, 0.0, 0.65)
+	Efeitos.chao(parent, pos, "brilho", radius, 0.35, Color(color, 0.22), true, 0.2, 0.0, 0.7)
 
 
 ## Placa de texto flutuante que sempre olha para a câmera.

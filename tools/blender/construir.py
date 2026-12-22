@@ -12,7 +12,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() els
 
 
 def _carregar(pasta):
-    for f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "vista.py"):
+    for f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "vista.py"):
         exec(open(os.path.join(pasta, f), encoding="utf-8").read(), globals())
 
 

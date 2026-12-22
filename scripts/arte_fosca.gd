@@ -232,10 +232,10 @@ static func foscar(m: BaseMaterial3D, personagem := false) -> void:
 
 # ---------------------------------------------------------------- materiais
 
-const _ROCHA := ["rocha", "pedra", "pai_", "rel_", "penhasco", "obsidiana", "coluna", "laje", "veio", "ru_", "muralha", "muro",
+const _ROCHA := ["rocha", "seixos", "pedra", "pai_", "rel_", "penhasco", "obsidiana", "coluna", "laje", "veio", "ru_", "muralha", "muro",
 	"torre", "portao", "base", "ruina", "forja", "pilar", "estatua", "marco", "meio_fio", "calcamento", "borda"]
 const _MEIA_ROCHA := ["sal", "bloco_gelo", "enxofre", "cristal", "minerio", "casa", "vil_", "acp_", "are_"]
-const _MIUDO := ["grama", "flores", "arbusto", "junco", "cogumelo", "pinheirinho", "cacto", "musgo"]
+const _MIUDO := ["grama", "flores", "arbusto", "junco", "cogumelo", "pinheirinho", "cacto", "musgo", "capim", "agave", "galhos"]
 const _SEM_BASE := ["vitoria_regia", "folha", "nenufar"]
 
 static var _shaders := {}
@@ -283,10 +283,13 @@ static func _shader(duplo: bool) -> Shader:
 static func material_enfeite(m: StandardMaterial3D, caminho: String) -> Material:
 	if m == null:
 		return null
+	# muitos arquivos do Tripo trazem a emissão ligada e preta: não acende nada e deixava metade das árvores
+	# e pedras fora do shader fosco (sem vento, sem copa macia e sem a janela em volta do jogador)
+	var acende := m.emission_enabled and (m.emission_texture != null or m.emission.get_luminance() > 0.001)
 	if m.transparency in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS] \
-			or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or m.emission_enabled:
+			or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or acende:
 		foscar(m)
-		# muitas árvores e pedras do Tripo vêm com emissão e ficam neste material: a neve vai no passe extra
+		# as que acendem de verdade ficam neste material: a neve vai no passe extra
 		if m.transparency not in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS] \
 				and m.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED and m.next_pass == null:
 			_guardar_neve(m)
@@ -316,6 +319,14 @@ static func material_enfeite(m: StandardMaterial3D, caminho: String) -> Material
 ## Árvores e arbustos: [onde começa a copa (fração da altura), força do balanço, recorte da borda].
 ## Os que não estão aqui e têm nome de árvore usam ARVORE_PADRAO.
 const VEGETACAO := {
+	# kits de 16/12 (os nomes mais específicos vêm antes: vale o primeiro que casar). Sem recorte: a copa
+	# deles já é feita de tufos soltos, e o recorte abria buracos nela
+	"_tronco": [0.8, 0.2, 0.0], "josue": [1.0, 0.0, 0.0], "baoba": [0.7, 0.4, 0.0], "palmeira": [0.5, 0.9, 0.0],
+	"cinza_torta": [0.45, 0.4, 0.0], "seca_": [0.45, 0.5, 0.0], "brejo_chorao": [0.35, 1.2, 0.0],
+	"brejo_": [0.4, 0.8, 0.0], "mata_": [0.45, 0.9, 0.0], "abeto": [0.15, 0.6, 0.0], "folha_": [0.4, 0.9, 0.0],
+	"flor_": [0.4, 0.9, 0.0], "betula": [0.4, 1.0, 0.0], "retorcida": [0.45, 0.6, 0.0], "oliveira": [0.4, 0.8, 0.0],
+	"samambaia": [0.1, 0.6, 0.0], "arbusto_cinza": [0.2, 0.3, 0.0], "arbusto_bagas": [0.2, 0.4, 0.0],
+	"arbusto_neve": [0.1, 0.3, 0.0], "arbusto_canion": [0.2, 0.4, 0.0], "arbusto_flores": [0.1, 0.5, 0.0],
 	"pinheiro": [0.12, 0.7, 0.7], "nat_pinheirinho_neve": [0.1, 0.5, 0.5], "zimbro": [0.3, 0.6, 0.9],
 	"acacia": [0.45, 0.8, 1.0], "salgueiro": [0.3, 1.2, 1.0], "mangue": [0.4, 0.8, 0.9],
 	"queimada": [0.2, 0.3, 0.0], "arvore_gelo": [0.3, 0.3, 0.3], "arvore1": [0.4, 0.8, 0.9],
@@ -349,6 +360,10 @@ static func vegetacao(m: Material, caminho: String, caixa: AABB) -> void:
 	s.set_shader_parameter("pe_y", caixa.position.y)
 	s.set_shader_parameter("topo", caixa.end.y)
 	s.set_shader_parameter("copa_de", caixa.position.y + alt * float(p[0]))
+	# copa arredondada para a luz (só nas copas de folha; tronco seco e cacto ficam como são)
+	var sem_folha := nome.contains("seca_") or nome.contains("queimada") or float(p[0]) >= 0.7 or nome.contains("junco")
+	s.set_shader_parameter("copa_macia", 0.0 if sem_folha else (0.45 if nome.contains("pinheir") or nome.contains("abeto") else 0.7))
+	s.set_shader_parameter("copa_centro", Vector3(caixa.get_center().x, caixa.position.y + alt * lerpf(float(p[0]), 1.0, 0.3), caixa.get_center().z))
 	s.set_shader_parameter("vento", float(p[1]))
 	s.set_shader_parameter("recorte", float(p[2]))
 	# arbustos e juncos cedem quando alguém passa (natureza_viva.gd)

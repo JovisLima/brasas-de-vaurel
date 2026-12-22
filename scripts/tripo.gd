@@ -9,6 +9,7 @@ const RAIZ := "res://assets/modelos/"
 const Modelos = preload("res://scripts/modelos.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 const ArteFosca = preload("res://scripts/arte_fosca.gd")
+const VidaNpc = preload("res://scripts/vida_npc.gd")
 const ANIMACOES := ["idle", "walk", "run", "attack", "death", "punch"]
 const QUADROS_POR_S := 30.0
 ## O Tripo usa "mixamorig:Hips"; a Godot troca o ":" por "_" ao importar. O prefixo é achado pelo osso do quadril.
@@ -40,6 +41,10 @@ static func personagem(parent: Node3D, arquivo: String, altura: float) -> Node3D
 		var base := mi.get_active_material(0) as StandardMaterial3D
 		if base != null:
 			var m := base.duplicate() as StandardMaterial3D
+			# textura sem as manchas do gerador, quando existe (tools/limpar_manchas_npc.py)
+			var limpa := _textura_limpa(arquivo)
+			if limpa != null:
+				m.albedo_texture = limpa
 			ArteFosca.foscar(m, true)
 			# borda clara do lado da luz (sol, lua ou fogo): o personagem "pega" a luz da cena
 			m.rim_enabled = true
@@ -67,7 +72,27 @@ static func personagem(parent: Node3D, arquivo: String, altura: float) -> Node3D
 			n.remove_child(proprio)
 			proprio.free()
 		ap.play("idle")
+		if arquivo.begins_with("npc_"):
+			VidaNpc.prender(n, ap, skel, arquivo, altura)
+			if ap.has_animation("falar"):
+				n.set_meta("npc_clipes", true)
 	return n
+
+
+static var _limpas := {}
+
+
+## assets/modelos/tripo/peles/limpas/<arquivo>.jpg com mipmaps (as opções de importação não vão para o Git, e
+## sem mipmap a roupa cintila de longe), ou null.
+static func _textura_limpa(arquivo: String) -> Texture2D:
+	var caminho := RAIZ + "tripo/peles/limpas/" + arquivo + ".jpg"
+	if not _limpas.has(arquivo) and ResourceLoader.exists(caminho):
+		var img := (load(caminho) as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.generate_mipmaps()
+		_limpas[arquivo] = ImageTexture.create_from_image(img)
+	return _limpas.get(arquivo)
 
 
 ## Coloca o objeto `arquivo` (sem ".glb", sem esqueleto) em `parent`, apoiado no chão e centrado.
@@ -166,6 +191,9 @@ static func _biblioteca(arquivo: String, raiz: Node3D, alvo: Skeleton3D) -> Anim
 	if _bibliotecas.has(arquivo):
 		return _bibliotecas[arquivo]
 	var lib := AnimationLibrary.new()
+	if _clipes_de_npc(raiz, lib):
+		_bibliotecas[arquivo] = lib
+		return lib
 	var caminho_alvo := String(raiz.get_path_to(alvo)) if raiz.is_ancestor_of(alvo) else "."
 	var mt := _ate_raiz(alvo, raiz).basis
 	var mt_q := mt.get_rotation_quaternion()
@@ -183,6 +211,21 @@ static func _biblioteca(arquivo: String, raiz: Node3D, alvo: Skeleton3D) -> Anim
 	_clipes_proprios(raiz, lib)
 	_bibliotecas[arquivo] = lib
 	return lib
+
+
+## NPC da vila feito em tools/blender/npcs.py: já traz todos os clipes com os nomes do jogo. Nada é convertido
+## (carrega mais rápido) e o quadril fica como está, senão quem cai ou senta escorregaria.
+static func _clipes_de_npc(raiz: Node3D, lib: AnimationLibrary) -> bool:
+	var ap := raiz.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if ap == null or not ap.has_animation("idle") or not ap.has_animation("falar"):
+		return false
+	for nome in ap.get_animation_list():
+		if nome == "RESET":
+			continue
+		var a := ap.get_animation(nome).duplicate(true) as Animation
+		a.loop_mode = Animation.LOOP_LINEAR if nome in VidaNpc.LACOS else Animation.LOOP_NONE
+		lib.add_animation(nome, a)
+	return true
 
 
 ## Animações que vieram dentro do próprio arquivo (personagem do jogador animado no Meshy, esqueleto mixamo).

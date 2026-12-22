@@ -61,6 +61,10 @@ var marco: Node3D
 var quedas := 0
 ## Tempo parado sem conseguir avançar na rota.
 var _preso_t := 0.0
+var _perto_do_ponto := INF  # o mais perto que chegou do próximo ponto da rota
+var _saltos := 0  # seguidos, sem sair do lugar
+var _saltou_a := INF  # distância até o ponto logo depois do último salto
+const SALTO := 5.0
 ## 1 = normal; 2 = enfurecido (abaixo de metade da vida).
 var fase := 1
 var ponto_fraco: MeshInstance3D
@@ -108,6 +112,9 @@ func _ready() -> void:
 	var fm := ShaderMaterial.new()
 	fm.shader = load("res://scripts/facho.gdshader")
 	facho.material_override = fm
+	# sem tampas: de cima, o disco do pé aparecia como um corte reto
+	(facho.mesh as CylinderMesh).cap_top = false
+	(facho.mesh as CylinderMesh).cap_bottom = false
 	facho.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# ponto fraco: uma brasa exposta nas costas (o modelo olha para -Z, então as costas ficam em +Z).
 	# Os colossos do Tripo trazem a brasa no próprio modelo (scripts/inimigo_tripo.gd).
@@ -216,21 +223,27 @@ func _seguir_rota() -> void:
 		Fx.smoke(global_position + Vector3(0, 2.0, 0), 3.0)
 	if rota.is_empty():
 		return
-	# preso num buraco ou numa margem íngreme: depois de uns segundos parado, sobe e segue a rota
-	var vel := get_real_velocity()
-	if target == marco and Vector2(vel.x, vel.z).length() < 0.4 and stun_left <= 0.0:
+	# preso num buraco ou numa margem íngreme: mede o quanto avançou até o próximo ponto, não a velocidade (no
+	# fundo de uma vala ele escorrega de um lado para o outro sem sair do lugar). Cada salto que não resolve
+	# deixa o seguinte mais comprido
+	var falta := Util.flat_dist(global_position, rota[0])
+	if target != marco or falta < _perto_do_ponto - 1.0:
+		if falta < _saltou_a - SALTO * 2.0:
+			_saltos = 0  # andou bem depois do último salto
+		_perto_do_ponto = falta
+		_preso_t = 0.0
+	elif stun_left <= 0.0 and windup_left <= 0.0:
 		_preso_t += get_physics_process_delta_time()
 		if _preso_t > 3.0:
 			_preso_t = 0.0
-			var rumo: Vector3 = rota[0] - global_position
-			rumo.y = 0.0
-			var pulo := global_position + rumo.normalized() * minf(5.0, rumo.length())
-			global_position = Vector3(pulo.x, main.altura(pulo) + 0.6, pulo.z)
-			velocity = Vector3.ZERO
-	else:
-		_preso_t = 0.0
+			_saltos = mini(_saltos + 1, 6)
+			_saltar(minf(SALTO * _saltos, falta))
+			_saltou_a = Util.flat_dist(global_position, rota[0])
 	if Util.flat_dist(global_position, rota[0]) < 4.0:
 		rota.pop_front()
+		_perto_do_ponto = INF
+		_saltos = 0
+		_saltou_a = INF
 		if rota.is_empty():
 			if is_instance_valid(marco):
 				marco.queue_free()
@@ -248,6 +261,22 @@ func _exit_tree() -> void:
 		_anel_eco.queue_free()
 	if kind == "silencio":
 		_soltar_sinos_mudos()
+
+
+## Sobe `passo` metros à frente, na direção do próximo ponto da rota (se ali é mar, no primeiro chão depois).
+func _saltar(passo: float) -> void:
+	var rumo: Vector3 = rota[0] - global_position
+	rumo.y = 0.0
+	var ate := rumo.length()
+	rumo = rumo.normalized()
+	var d := passo
+	while d < minf(passo + 30.0, ate) and main.relevo != null and main.relevo.no_mar(global_position + rumo * d):
+		d += 1.0
+	if main.relevo != null and main.relevo.no_mar(global_position + rumo * d):
+		d = minf(SALTO, ate)  # mar largo: só chega na beira, e a ponte faz o resto
+	var pulo := global_position + rumo * d
+	global_position = Vector3(pulo.x, main.altura(pulo) + 0.6, pulo.z)
+	velocity = Vector3.ZERO
 
 
 ## Chegou na beira do mar: conjura uma ponte de magia até a outra terra; do outro lado, ela some.

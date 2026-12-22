@@ -192,6 +192,10 @@ func _casa(c: Dictionary, rng: RandomNumberGenerator) -> void:
 	casas.append(d)
 
 
+## A fumaça não recebe luz: escurece junto com a noite, senão brilha branca no escuro.
+const FUMACA_NOITE := Color(0.34, 0.36, 0.5)
+
+
 func _fumaca(pai: Node3D, pos: Vector3) -> CPUParticles3D:
 	var f := CPUParticles3D.new()
 	f.amount = 9
@@ -268,6 +272,7 @@ func _mudar_casas(delta: float) -> void:
 		l.light_energy = 1.1 * a
 		if c["fumaca"] != null:
 			c["fumaca"].emitting = not tranca
+			((c["fumaca"].mesh as QuadMesh).material as StandardMaterial3D).albedo_color = Color.WHITE.lerp(FUMACA_NOITE, main._noite_luz)
 
 
 # ---------------------------------------------------------------- festa

@@ -38,7 +38,7 @@ const RECEITAS := {
 	"campina": {"espaco": 38.0, "raio": [4.0, 6.5], "pecas": [
 		["nat_rocha_kit_chata", 1, 2, 0.0, 0.5, 0.6, 1.0, 500, 0.2],
 		["nat_rocha_kit_bosque", 0, 1, 0.2, 0.6, 0.7, 1.2, 500, 0.2],
-		["nat_arbusto_flores", 2, 4, 0.5, 1.0, 0.6, 1.0, 500, 0.05],
+		["nat_arbusto_samambaia", 2, 4, 0.5, 1.0, 0.6, 1.0, 500, 0.05],
 		["nat_flores", 3, 6, 0.6, 1.2, 0.5, 0.8, 300, 0.0],
 		["nat_tronco_seco", 0, 1, 0.2, 0.6, 0.8, 1.1, 700, 0.15]]},
 	"pedreira": {"espaco": 34.0, "raio": [5.0, 8.0], "pecas": [

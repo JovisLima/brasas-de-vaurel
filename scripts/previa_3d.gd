@@ -7,16 +7,27 @@ const Equipamento = preload("res://scripts/equipamento.gd")
 const Util = preload("res://scripts/util.gd")
 const NpcScript = preload("res://scripts/npc.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const CorpoScript = preload("res://scripts/corpo.gd")
+const EnfumadoVisual = preload("res://scripts/enfumado_visual.gd")
+const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 
 ## Velocidade do giro (rad/s). 0 = parado.
 var giro := 0.45
+## Afasta a câmera da vista "personagem + arma" (m), para quadros mais altos que largos.
+var recuo := 0.0
 var vp: SubViewport
 var camera: Camera3D
 var palco: Node3D
 var pivo: Node3D
 var pivo_item: Node3D
 var _chave := ""
+var _busto := 0  # quadros em que ainda acerta a câmera do busto
+
+
+var ambiente: Environment
+var sol: DirectionalLight3D
+var _silhueta: ShaderMaterial
 
 
 func _init() -> void:
@@ -30,6 +41,7 @@ func _init() -> void:
 	add_child(vp)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
+	ambiente = e
 	e.background_mode = Environment.BG_CLEAR_COLOR
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.75, 0.68, 0.62)
@@ -38,7 +50,7 @@ func _init() -> void:
 	env.environment = e
 	vp.add_child(env)
 	# luz principal quente e um contorno frio por trás
-	var sol := DirectionalLight3D.new()
+	sol = DirectionalLight3D.new()
 	sol.light_color = Color(1.0, 0.86, 0.7)
 	sol.light_energy = 1.3
 	sol.rotation_degrees = Vector3(-35, 35, 0)
@@ -83,6 +95,9 @@ func _gui_input(ev: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
+	if _busto > 0 and pivo != null:
+		_busto -= 1
+		_enquadrar_busto()
 	_parado -= delta
 	if pivo != null and _parado <= 0.0:
 		pivo.rotation.y += giro * delta
@@ -91,6 +106,9 @@ func _process(delta: float) -> void:
 
 
 func limpar() -> void:
+	material = null
+	_luz_de_criatura(false)
+	_busto = 0
 	_chave = ""
 	pivo = null
 	pivo_item = null
@@ -101,7 +119,8 @@ func limpar() -> void:
 
 ## Personagem com o equipamento de `v` (Dictionary vindo da ficha do item):
 ## arma, armadura, pele, tinta (Color), pintura, capa e "item" ("arma" mostra a arma grande ao lado).
-func mostrar_personagem(v: Dictionary) -> void:
+## `de_costas`: começa virado, para mostrar capas.
+func mostrar_personagem(v: Dictionary, de_costas: bool = false) -> void:
 	var chave := str(v)
 	if chave == _chave:
 		return
@@ -143,6 +162,8 @@ func mostrar_personagem(v: Dictionary) -> void:
 	if Game.ARMORS.has(armadura):
 		Equipamento.armadura(corpo, armadura)
 	Equipamento.capa(corpo, String(v.get("capa", "")))
+	if de_tripo:
+		_de_pe(corpo, arma_id)
 	var com_arma := String(v.get("item", "")) == "arma" and Game.WEAPONS.has(arma_id)
 	if com_arma:
 		# personagem à esquerda, a arma grande girando à direita
@@ -158,13 +179,81 @@ func mostrar_personagem(v: Dictionary) -> void:
 		Equipamento.arma(arma, arma_id)
 		Equipamento.pintar(arma, String(v.get("pintura", "")))
 		_centrar(arma, 1.25)
-		camera.position = Vector3(0.05, 1.2, 4.4)
+		camera.position = Vector3(0.05, 1.2, 4.4 + recuo)
 		camera.look_at(Vector3(0.05, 0.98, 0))
 	else:
 		camera.position = Vector3(0, 1.25, 3.7)
 		camera.look_at(Vector3(0, 1.0, 0))
 	# o personagem do Tripo vem de costas para a câmera do palco: meia volta para começar de frente
-	pivo.rotation.y = 0.5 + (PI if de_tripo else 0.0)
+	pivo.rotation.y = 0.5 + (PI if de_tripo else 0.0) + (PI if de_costas else 0.0)
+
+
+## A pose parada do jogo (corpo.gd): de pé, ereto e olhando para a frente. Só com o clipe "idle" da Kenney
+## ele ficava de joelhos dobrados e cabeça baixa.
+func _de_pe(corpo: Node3D, arma_id: String) -> void:
+	var antes: bool = CorpoScript.golpes_novos
+	CorpoScript.golpes_novos = false  # sem a camada de golpes nem o pé no chão, que precisam do mapa
+	var c = CorpoScript.montar(corpo, pivo, Equipamento.punho(corpo))
+	CorpoScript.golpes_novos = antes
+	if c != null and Game.WEAPONS.has(arma_id):
+		c.set_arma(arma_id)
+
+
+## Criatura do bestiário no palco; `sombra`: só a silhueta (ainda não derrotada).
+func mostrar_criatura(kind: String, sombra: bool) -> void:
+	var chave := "bicho:%s:%s" % [kind, sombra]
+	if chave == _chave:
+		return
+	limpar()
+	_chave = chave
+	pivo = Node3D.new()
+	palco.add_child(pivo)
+	var no := Node3D.new()
+	pivo.add_child(no)
+	if InimigoTripo.tem(kind):
+		InimigoTripo.criar(no, kind, 1.0, 0.3)
+	else:
+		EnfumadoVisual.criar(no, 1.8)
+	if sombra:
+		# o fundo do quadro é transparente: uma cor só no que tem alfa deixa a silhueta
+		if _silhueta == null:
+			var sh := Shader.new()
+			sh.code = "shader_type canvas_item;\nvoid fragment() { float a = texture(TEXTURE, UV).a; COLOR = vec4(mix(vec3(0.2, 0.15, 0.2), vec3(0.36, 0.25, 0.25), UV.y), a); }"
+			_silhueta = ShaderMaterial.new()
+			_silhueta.shader = sh
+		material = _silhueta
+	_luz_de_criatura(true)
+	for p in no.find_children("*", "CPUParticles3D", true, false):
+		p.queue_free()
+	_enquadrar(no)
+	# as criaturas do jogo olham para -Z: três quartos para a câmera
+	pivo.position = Vector3(0, 1.0, 0)
+	pivo.rotation.y = PI - 0.75
+	camera.position = Vector3(0, 1.75, 4.4)
+	camera.look_at(Vector3(0, 1.0, 0))
+
+
+## A luz quente dos personagens deixava as criaturas claras e rosadas.
+func _luz_de_criatura(sim: bool) -> void:
+	sol.light_color = Color(1.0, 0.95, 0.87) if sim else Color(1.0, 0.86, 0.7)
+	sol.light_energy = 0.85 if sim else 1.3
+	ambiente.ambient_light_color = Color(0.7, 0.7, 0.74) if sim else Color(0.75, 0.68, 0.62)
+	ambiente.ambient_light_energy = 0.45 if sim else 0.7
+
+
+## Criatura inteira no quadro pela altura do jogo e pelas proporções da malha (a caixa das malhas com
+## esqueleto vem folgada demais).
+func _enquadrar(no: Node3D) -> void:
+	var alto: float = no.get_child(0).altura
+	var maior := Vector3.ZERO
+	for mi in no.find_children("*", "MeshInstance3D", true, false):
+		var t: Vector3 = (mi as MeshInstance3D).mesh.get_aabb().size
+		if t.length() > maior.length():
+			maior = t
+	var largo := alto * maxf(maior.x, maior.z) / maxf(maior.y, 0.01)
+	var s := minf(1.9 / alto, 1.7 / maxf(largo, 0.01))
+	no.scale = Vector3.ONE * s
+	no.position.y = -alto * s * 0.5
 
 
 ## Põe o centro da malha de `n` no pivô e ajusta a escala para a maior medida virar `alvo` metros.
@@ -210,13 +299,9 @@ func mostrar_npc(kind: String) -> void:
 	giro = 0.0
 	pivo = Node3D.new()
 	palco.add_child(pivo)
-	var alvo := Vector3(0, 1.55, 0)
-	var dist := 1.9
 	if kind == "vigias":
-		# o mesmo modelo do Meshy que os vigias usam na vila (veterano, nível 2)
+		# o mesmo modelo que os vigias usam na vila (veterano, nível 2)
 		Tripo.personagem(pivo, "npc_vigia_veterano", 1.8)
-		alvo = Vector3(0, 1.45, 0)
-		dist = 2.3
 	else:
 		var npc := StaticBody3D.new()
 		npc.set_script(NpcScript)
@@ -238,24 +323,30 @@ func mostrar_npc(kind: String) -> void:
 			for i in range(1, kids.size()):
 				if kids[i] is Node3D:
 					kids[i].visible = false
-		match kind:
-			"nena":
-				alvo = Vector3(0, 1.45, 0)
-			"tobias":
-				alvo = Vector3(0, 3.7, 0)
-			"pipa":
-				alvo = Vector3(0, 1.22, 0)
-				dist = 1.6
-			"voz":
-				# a criança de névoa em cima do poço é o rosto da Voz
-				alvo = Vector3(0, 1.75, 0)
-				dist = 3.2
-			"fia":
-				alvo = Vector3(0, 1.38, 0)
-			"tito":
-				alvo = Vector3(0, 1.32, 0)
 	# os NPCs olham para -Z no próprio nó: meia-volta para ficarem de frente para a câmera
 	pivo.rotation.y = PI - 0.35
+	_enquadrar_busto()
+	_busto = 3  # as pernas de pau do Tobias só erguem o corpo no quadro seguinte
+
+
+func _enquadrar_busto() -> void:
 	camera.fov = 32.0
-	camera.position = alvo + Vector3(0, 0.12 if kind != "voz" else 0.7, dist)
+	var alvo := Vector3(0, 1.55, 0)
+	var dist := 1.9
+	# busto pela medida do próprio corpo (quadril à cabeça): serve para criança, chapéu alto e pernas de pau
+	for sk: Skeleton3D in pivo.find_children("*", "Skeleton3D", true, false):
+		var cabeca := Vector3.INF
+		var quadril := Vector3.INF
+		for i in sk.get_bone_count():
+			var p := sk.global_transform * sk.get_bone_global_rest(i).origin
+			if sk.get_bone_name(i).ends_with("Head"):
+				cabeca = p
+			elif sk.get_bone_name(i).ends_with("Hips"):
+				quadril = p
+		if cabeca != Vector3.INF and quadril != Vector3.INF:
+			var tronco := cabeca.y - quadril.y
+			alvo = cabeca + Vector3(0, tronco * 0.2, 0)
+			dist = tronco * 4.6
+			break
+	camera.position = alvo + Vector3(0, dist * 0.06, dist)
 	camera.look_at(alvo)

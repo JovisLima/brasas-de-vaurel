@@ -97,14 +97,12 @@ func _portal(texto: String, tipo: String) -> Node3D:
 	if tipo == "entrada":
 		# lá fora: a boca da Fenda (buraco de pedra com cristais), o véu deitado sobre o buraco
 		Tripo.objeto(n, "ru_entrada_fenda", Vector3(4.6, 0, 0), 0.0, 6000)
-		var boca := Util.mesh(n, Util.cyl(1.3, 1.3, 0.06, 24), Color(0.45, 0.25, 0.75), Vector3(0, 0.55, 0), 2.5)
-		boca.scale = Vector3(1.0, 1.0, 0.9)
+		var boca := Util.veu_portal(n, Vector2(2.9, 2.6), Color(0.45, 0.25, 0.75), Vector3(0, 0.6, 0))
+		boca.rotation.x = -PI / 2.0
 	else:
 		for lado in [-1.0, 1.0]:
 			Tripo.objeto(n, "ru_rocha_caverna", Vector3(0, 2.8, 0), lado * 0.6 + (PI if lado < 0.0 else 0.0), 4000).position += Vector3(1.8 * lado, 0, 0)
-		var veu := Util.mesh(n, Util.cyl(1.2, 1.2, 0.1, 24), Color(0.45, 0.25, 0.75), Vector3(0, 1.4, 0), 2.5)
-		veu.rotation.x = PI / 2.0
-		veu.scale = Vector3(1.0, 1.0, 1.6)
+		Util.veu_portal(n, Vector2(2.7, 4.0), Color(0.45, 0.25, 0.75), Vector3(0, 1.7, 0))
 	var luz := OmniLight3D.new()
 	luz.light_color = Color(0.7, 0.45, 1.0)
 	luz.light_energy = 2.5
@@ -124,7 +122,7 @@ func _montar_caverna() -> void:
 	forma.height = 30.0
 	Util.collider(chao, forma, Vector3(0, -15, 0))
 	Util.mesh(chao, Util.cyl(RAIO + 2.0, (RAIO + 2.0) * 0.6, 30.0, 40), Color(0.2, 0.18, 0.22), Vector3(0, -15.05, 0))
-	Util.mesh(chao, Util.cyl(RAIO + 2.0, RAIO + 2.0, 0.1, 40), Color(0.3, 0.27, 0.33), Vector3(0, -0.05, 0))
+	Util.mesh(chao, Util.cyl(RAIO + 2.0, RAIO + 2.0, 0.1, 40), Color(0.44, 0.4, 0.47), Vector3(0, -0.05, 0))
 	# paredes de rocha em volta (com colisão para ninguém cair)
 	for i in 24:
 		var a := TAU * i / 24.0
@@ -145,8 +143,9 @@ func _montar_caverna() -> void:
 		Tripo.objeto(suporte, qual[0], Vector3(0, qual[1], 0), a + PI, 1500)
 		var luz := OmniLight3D.new()
 		luz.light_color = cor
-		luz.light_energy = 1.4
-		luz.omni_range = 9.0
+		luz.light_energy = 3.2
+		luz.omni_range = 12.0
+		luz.omni_attenuation = 1.3
 		luz.position = pos + Vector3(0, 2.0, 0)
 		chao.add_child(luz)
 	for i in 10:
