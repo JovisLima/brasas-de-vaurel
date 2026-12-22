@@ -106,6 +106,7 @@ func _correr(onde: Vector3, s: float) -> void:
 	main.player.velocity = Vector3.ZERO
 	await espera(0.3)
 	Input.action_press("move_right")
+	Input.action_press("dash")  # segura para correr
 	await espera(s)
 
 
@@ -148,6 +149,7 @@ func _run() -> void:
 				get_viewport().get_texture().get_image().save_jpg(pasta.path_join("v_%s_%03d.jpg" % [m, i]), 0.92)
 			get_viewport().disable_3d = true
 		Input.action_release("move_right")
+		Input.action_release("dash")
 		await espera(0.5)
 		segue = false
 		var alvo: Vector3 = p.global_position - Vector3(2.0, 0, 0)

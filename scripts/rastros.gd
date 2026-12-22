@@ -40,7 +40,7 @@ const NIVEL := {
 ## Tamanho da célula da bota no chão (m): a sola ocupa perto de 2/3 dela.
 const BOTA_TAM := Vector2(0.42, 0.58)
 ## Acima desta velocidade (m/s) o passo levanta material.
-const CORRENDO := 4.2
+const CORRENDO := 5.4
 
 ## Colossos: [desenho, tamanho da célula (m) por unidade de escala, passo (m) por unidade de escala, afastamento
 ## do lado]. O Silêncio flutua e não deixa marca.
@@ -413,7 +413,7 @@ func _marcar(p: Pes, pos: Vector3, frente: Vector3, lado: int, desenho: int) -> 
 	if tipo < 0:
 		return
 	ultimo_tipo = tipo
-	var correndo := smoothstep(CORRENDO, 8.0, p.vel)
+	var correndo := smoothstep(CORRENDO, 7.0, p.vel)
 	if colosso:
 		_marca_grande(pos, frente, lado, desenho, tipo, (COLOSSOS[p.colosso][1] as Vector2) * p.s)
 		_levantar(pos, frente, tipo, p.s, 0.8)
