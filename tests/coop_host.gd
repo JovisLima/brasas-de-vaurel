@@ -111,8 +111,8 @@ func _run() -> void:
 	check(main.combos_feitos > combos0, "combo Tiro Certeiro entre anfitrião (Fundidor) e convidado (Batedor)")
 	check(await ate(func(): return _toda("brasa") > brasa0, 10.0), "brasa do Enfumado cai e alguém pega")
 	check(await ate(func(): return alvo_funda.mark_left > 0.0, 40.0), "a funda mirada do convidado marca o alvo no anfitrião")
-	alvo_funda.queue_free()
 	check(await ate(func(): return c.weapon_id == "machado_pedra", 60.0), "convidado compra arma com o Ivo")
+	alvo_funda.queue_free()  # só agora: antes disso o convidado ainda pode não ter visto o dano nele
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").size() > 0, 20.0), "convidado constrói um muro")
 	check(await ate(func(): return _toda("peixe") + _toda("enguia") >= 1, 30.0), "peixe pescado pelo convidado vai para a mochila dele")
 	check(await ate(func(): return main.get_tree().get_nodes_in_group("portoes").any(func(g): return g.aberto), 40.0), "convidado abre um portão com E")
