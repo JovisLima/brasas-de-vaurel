@@ -245,6 +245,21 @@ mais; Tobias só se assusta com monstro a 3 m e espera no máximo 10 s. Main nov
   9–18; o grupo de 3 perde na noite 10 (Eco). No coop deste ensaio só metade dos bots sai para o colosso (a
   outra metade defende a vila), então pessoas devem ir um pouco melhor.
 
+## Rodada 5: Noite sem Fim com vida 1,5x e grupos grandes mais duros (22/12)
+
+Mudanças: vida dos Enfumados e colossos na Noite sem Fim 1,75x → 1,5x; do 4º jogador em diante cada jogador soma +80% de vida aos colossos e +60% de Enfumados (até o 3º seguem +50% e +40%). Duas temporadas por vez. Dados em `docs/ensaio_bots/rodada5/`.
+
+| Partida | Rodada 4 | Rodada 5 |
+|---|---|---|
+| Solo Noite sem Fim, semente 1 | perdeu na noite 18 | **venceu**, Sino a 21% na noite 20 |
+| Solo Noite sem Fim, semente 2 | perdeu na 9 | perdeu na 7 (noite com Maré, 146 Enfumados) |
+| Solo Noite sem Fim, semente 3 | perdeu na 9 | perdeu na 20 com o Silêncio a 98 de vida (de 3.900) |
+| Grupo de 3, Noite sem Fim, semente 1 | perdeu na 10 | perdeu na 8 (Tecelão sem dano) |
+| Grupo de 3, Noite sem Fim, semente 2 | perdeu na 10 | perdeu na 10 (Eco com 4.338 de 5.400) |
+| Grupo de 6, Chama Firme, semente 1 | venceu, Sino 100% | venceu, Sino 99%; Silêncio levou 413 s |
+
+Leitura: o solo na Noite sem Fim chegou perto do ponto (uma vitória, uma derrota por um fio no Silêncio, uma derrota cedo numa noite de Maré). O grupo de 3 na Noite sem Fim ainda cai cedo, nos colossos: com 3 bots um fica defendendo e os outros dois não dão conta de 4.800–5.400 de vida. O grupo de 6 na Chama Firme ficou mais lento contra o Silêncio, mas o Sino quase não sofre.
+
 ## Como rodar de novo
 
 ```
