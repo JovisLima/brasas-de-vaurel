@@ -50,7 +50,7 @@ func povoar() -> void:
 				pos = centro + Vector3(cos(a), 0, sin(a)) * (16.0 + 4.0 * k)
 				if not main.em_lago(pos, 2.0) and not main.relevo.no_mar(pos, 6.0) and main.relevo.inclinacao(pos) < 0.3:
 					break
-			pos.y = main.altura(pos)
+			# y = 0: quem sobe tudo para o relevo é o main, no fim da montagem do mapa
 			criar(esp, pos)
 			k += 1
 

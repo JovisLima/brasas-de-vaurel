@@ -69,9 +69,12 @@ func _montaria(esp: String) -> void:
 	bicho.dono = 1
 	main.player.global_position = bicho.global_position + Vector3(0.5, 0.1, 0)
 	main.montarias.montar(main.player)
+	# só com a física ligada o corpo senta na sela
+	main.player.set_physics_process(true)
 	bicho.visual.rotation.y = PI * 0.75
 	main.player.visual.rotation.y = PI * 0.75
 	_camera(main.player.global_position, 2.2, 5.0)
 	await _esperar(1.5)
 	await _foto("montaria_" + esp)
 	main.montarias.desmontar(main.player)
+	main.player.set_physics_process(false)

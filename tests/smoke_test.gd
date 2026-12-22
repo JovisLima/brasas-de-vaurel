@@ -780,6 +780,8 @@ func _run() -> void:
 	check(bichos.all(func(x): return Util.flat_dist(x.global_position, x.casa) < 8.0), "bichos selvagens passeiam perto de casa")
 	for esp in ["corcel", "tartaruga", "draco", "eremita", "fiapo"]:
 		check(bichos.any(func(x): return x.especie == esp and x.modelo != null and not main.relevo.no_mar(x.casa, 1.0)), "%s vive numa região de fora" % esp)
+	# o main soma o relevo a quem nasce em y = 0; nascer já na altura do chão contava duas vezes
+	check(bichos.all(func(b): return is_zero_approx(b.casa.y) and absf(b.global_position.y - main.altura(b.global_position)) < 1.5), "montarias e bichos nascem em cima do chão")
 	await _montarias_dos_kits(p, bichos)
 	var bra = bichos.filter(func(x): return x.especie == "brasalisco")[0]
 	var cog = bichos.filter(func(x): return x.especie == "cogumelo")[0]

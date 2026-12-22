@@ -177,6 +177,7 @@ const VARIANTES := {
 
 ## Legibilidade: borda fria em todos os inimigos e um mínimo de claridade nas texturas escuras.
 const CONTRALUZ := 0.28
+const CONTRALUZ_KIT := 0.08
 const CLAREAR_MIN := 0.35
 
 static var _materiais := {}
@@ -338,7 +339,9 @@ static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary, rig: bo
 			"garra_z", "garra_y", "garra_x", "torre_y", "clarear", "tinta", "cor_brilho"]:
 		if d.has(p):
 			mat.set_shader_parameter(p, d[p])
-	mat.set_shader_parameter("contraluz", float(d.get("contraluz", CONTRALUZ)))
+	# as criaturas dos kits têm muito relevo na malha: a borda cheia cobriria a pintura
+	var luz := CONTRALUZ_KIT if String(d.get("arquivo", "")).begins_with("kit_") else CONTRALUZ
+	mat.set_shader_parameter("contraluz", float(d.get("contraluz", luz)))
 	mat.set_shader_parameter("clarear", maxf(float(d.get("clarear", 0.0)), CLAREAR_MIN))
 	_materiais[k] = mat
 	return mat
