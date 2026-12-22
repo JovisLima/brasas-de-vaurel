@@ -2,7 +2,7 @@
 """Separa um kit gerado no Tripo (exportado em OBJ, várias peças na mesma malha) em um GLB por peça, no
 formato dos outros modelos do jogo: maior medida = 1, base em y = 0, centrado, textura JPEG embutida.
 
-  python3 tools/separar_kit_tripo.py cabelos <pasta do OBJ>   # cabelo_05b, 09b e 10b
+  python3 tools/separar_kit_tripo.py cabelos <pasta do OBJ>   # cabelo_05b (Topete)
   python3 tools/separar_kit_tripo.py plantas <pasta do OBJ>   # nat_margaridas, nat_campainhas...
 
 Cabelos: o kit vem com cabeças de manequim coladas no cabelo. A cabeça careca do mesmo kit é encaixada no
@@ -24,9 +24,10 @@ SAIDA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets",
 PLANTAS = {(0.57, 0.38): "nat_margaridas", (0.57, 0.01): "nat_campainhas", (0.57, -0.36): "nat_botoes_ouro",
            (0.14, 0.37): "nat_capim", (0.15, 0.0): "nat_capim_seco", (0.15, -0.36): "nat_samambaia"}
 # nome: (centro z da peça, centro y, graus para o rosto ficar em +X, altura mínima do rosto na peça)
-CABELOS = {"cabelo_09b": (0.38, 0.44, False), "cabelo_10b": (0.13, 0.38, True), "cabelo_05b": (-0.13, 0.6, False)}
+CABELOS = {"cabelo_05b": (-0.13, 0.6, False)}  # os compridos: tools/separar_cabelos_tripo.py
 CARECA = (-0.376, 0.59)
 OLHO_CARECA = 0.5  # altura dos olhos na cabeça careca (fração)
+TOM_CABELO = 125.0
 FOLGA = 0.007      # distância do manequim (unidades do kit) que conta como manequim
 
 
@@ -169,19 +170,30 @@ def main():
         # no rosto a folga é maior: olhos e sobrancelhas de cada manequim são um pouco diferentes
         c = (w - t) / s
         rosto = (c[:, 0] > (careca[:, 0].min() + careca[:, 0].max()) / 2 + 0.03) & (c[:, 1] < olho + 0.045)
-        fica = fp[~(d[fp[:, :, 0]] < np.where(rosto, 0.022, FOLGA)[fp[:, :, 0]]).all(1)]
         meio = (careca.min(0) + careca.max(0)) / 2
+        # acima da linha do cabelo (alta na testa, baixa na nuca) nada sai: o que encosta no manequim ali é o
+        # vão entre as mechas, e tirar abria furos
+        raio = np.maximum(np.hypot(c[:, 0] - meio[0], c[:, 2] - meio[2]), 1e-6)
+        frente = (c[:, 0] - meio[0]) / raio
+        desce = np.where(frente > 0, 0.4 - 0.15 * frente, 0.4 - 0.25 * frente)
+        couro = c[:, 1] > careca[:, 1].max() - np.ptp(careca[:, 1]) * desce
+        sai = (d < np.where(rosto, 0.022, FOLGA)) & ~couro
+        fica = fp[~sai[fp[:, :, 0]].all(1)]
         q = c[fica[:, :, 0]].mean(1)
         # pescoço do manequim; na trança (toda puxada para trás) também o que sobrou de rosto, orelha e queixo
         fora = (q[:, 1] < olho - 0.075) & (np.hypot(q[:, 0] - meio[0] + 0.015, q[:, 2] - meio[2]) < 0.062)
         if virar:
             fora |= (q[:, 0] > meio[0] - 0.03) & (q[:, 1] < olho + 0.03)
+        fora |= q[:, 1] < olho - 0.02  # cabelo curto: atrás da orelha e no pescoço só há sobra
         fica = fica[~fora]
-        # sobras do manequim (ilhas pequenas soltas) saem também
+        # sobras do manequim (ilhas soltas) saem também
         li = ilhas(w, fica)
-        ks, n = np.unique(li, return_counts=True)
-        fica = fica[np.isin(li, ks[n > 60])]
-        m, base, alt = gravar(nome, w, vt, nw, fica, img)
+        alto = np.array([c[fica[li == q][:, :, 0], 1].max() for q in np.unique(li)])
+        fica = fica[np.isin(li, np.unique(li)[alto > olho + 0.03])]
+        # cinza como os outros cabelos: a cor vem do jogo
+        cinza = np.asarray(img, np.float32).mean(2, keepdims=True)
+        cinza = Image.fromarray(np.clip(cinza * TOM_CABELO / cinza.mean() * [1.03, 1.0, 0.95], 0, 255).astype(np.uint8))
+        m, base, alt = gravar(nome, w, vt, nw, fica, cinza)
         meio = fica[:, :, 0].ravel()
         cx = (w[meio].min(0) + w[meio].max(0)) / 2
         cab = (careca.min(0) + careca.max(0)) / 2 * s + t
@@ -189,4 +201,5 @@ def main():
               f"\"kit\": {m / s:.3f}, cabeça {(cab[0] - cx[0]) / s:+.3f} à frente do meio da peça")
 
 
-main()
+if __name__ == "__main__":
+    main()

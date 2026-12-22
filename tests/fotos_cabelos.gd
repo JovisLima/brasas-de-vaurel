@@ -1,4 +1,5 @@
-## Calibração dos cabelos: os 13 (careca + 12) no corpo masculino e no feminino, de frente e de lado.
+## Calibração dos cabelos: os 12 no corpo masculino e no feminino, de frente, meio de lado, de lado e de costas
+## (CABELOS=cabelo_07,cabelo_08 fotografa só esses).
 ## godot --path . --rendering-driver opengl3 --resolution 1800x900 res://tests/fotos_cabelos.tscn -- <pasta>
 extends Node3D
 
@@ -27,34 +28,37 @@ func _ready() -> void:
 
 func _run() -> void:
 	var cab: Array = VJ.CABELOS.keys()
+	cab.erase("")
+	var so := OS.get_environment("CABELOS").split(",", false)
+	if not so.is_empty():
+		cab = cab.filter(func(c): return c in so)
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 1.62
 	for sexo in ["m", "f"]:
-		var raiz := Node3D.new()
-		add_child(raiz)
-		for i in cab.size():
-			var p := Node3D.new()
-			raiz.add_child(p)
-			p.position = Vector3((i % 7) * 0.38, -(i / 7) * 0.55, -(i / 7) * 0.6)
-			var d := VJ.normalizar({"sexo": sexo, "cabelo": cab[i], "cor": ["castanho", "loiro", "preto", "ruivo"][i % 4], "pele": "pele%d" % (1 + i % 5)})
-			var n := VJ.montar(p, d, 1.85)
-			var ap = n.get_node_or_null("Anim")
-			if ap != null:
-				ap.stop()
-		for lado in ["frente", "lado"]:
-			for i in raiz.get_child_count():
-				var p: Node3D = raiz.get_child(i)
-				p.rotation.y = 0.0 if lado == "frente" else -PI * 0.5
-			cam.size = 1.35
-			cam.position = Vector3(1.14, 1.42, -6)
+		for lote in ceili(cab.size() / 6.0):
+			# uma fila por ângulo (frente, meio de lado, lado, costas), com vão para não encobrir a de baixo
+			var raiz := Node3D.new()
+			add_child(raiz)
+			for i in mini(6, cab.size() - lote * 6):
+				for a in 4:
+					var p := Node3D.new()
+					raiz.add_child(p)
+					var d := VJ.normalizar({"sexo": sexo, "cabelo": cab[lote * 6 + i], "cor": "ruivo", "pele": "pele2"})
+					var n := VJ.montar(p, d, 1.85)
+					var ap = n.get_node_or_null("Anim")
+					if ap != null:
+						ap.stop()
+					p.position = Vector3(-i * 0.46, -a * 0.42, -a * 1.2)
+					p.rotation.y = [0.0, 0.7, PI * 0.5, PI][a]
+			cam.position = Vector3(-1.15, 1.12, -8)
 			cam.rotation = Vector3(0, PI, 0)
-			# só as cabeças: duas filas de 7
-			await get_tree().process_frame
-			await get_tree().process_frame
+			for q in 3:
+				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(pasta.path_join("cabelos_%s_%s.png" % [sexo, lado]))
-			print("foto ", sexo, " ", lado)
-		raiz.queue_free()
-		await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png(pasta.path_join("cabelos_%s_%d.png" % [sexo, lote]))
+			print("foto ", sexo, " ", lote)
+			raiz.queue_free()
+			await get_tree().process_frame
 	get_tree().quit()
