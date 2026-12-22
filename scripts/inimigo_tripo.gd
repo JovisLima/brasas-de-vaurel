@@ -12,7 +12,7 @@ const PASTA := "res://assets/modelos/tripo/"
 ## Por tipo de inimigo: arquivo, altura em metros (antes da escala do tipo), altura no arquivo
 ## e os parâmetros do shader. Medidas em unidades do arquivo (a maior medida do modelo é 1).
 const TIPOS := {
-	"rastejante": {"arquivo": "ini_rastejante", "altura": 1.0, "alt_arq": 0.659,
+	"rastejante": {"arquivo": "ini_rastejante", "marcha": Vector2(0.453, 1.036), "altura": 1.0, "alt_arq": 0.659,
 		"modo": 1, "pata_y": 0.2, "casco": Vector2(0.38, 0.31), "passo": 1.0, "ritmo": 6.0, "olhos": 0},
 	"vulto": {"arquivo": "ini_vulto", "altura": 1.75, "alt_arq": 1.0, "modo": 3, "voa": 0.08,
 		"braco_x0": 0.12, "braco_x1": 0.16, "braco_y": 0.22, "ombro": Vector2(0.15, 0.78),
@@ -20,50 +20,50 @@ const TIPOS := {
 	"asa": {"arquivo": "ini_asa", "altura": 1.2, "alt_arq": 0.804, "modo": 2,
 		"braco_x0": 0.15, "braco_x1": 0.22, "braco_y": 0.24, "ombro": Vector2(0.14, 0.6), "eixo_braco": 1,
 		"balanco_braco": 0.55, "quadril": 0.25, "ritmo": 5.0, "olhos": 1, "forca_olhos": 4.0},
-	"bruto": {"clarear": 0.8, "arquivo": "ini_bruto", "altura": 1.7, "alt_arq": 1.0, "modo": 0,
+	"bruto": {"clarear": 0.8, "arquivo": "ini_bruto", "marcha": Vector2(0.5, 1.123), "altura": 1.7, "alt_arq": 1.0, "modo": 0,
 		"braco_x0": 0.19, "braco_x1": 0.23, "braco_y": 0.2, "ombro": Vector2(0.28, 0.62),
 		"balanco_braco": 0.3, "quadril": 0.26, "passo": 0.4, "ritmo": 4.2, "olhos": 1, "pesado": true},
-	"bruto_elite": {"clarear": 0.8, "arquivo": "ini_bruto_negro", "altura": 1.45, "alt_arq": 1.0, "modo": 0,
+	"bruto_elite": {"clarear": 0.8, "arquivo": "ini_bruto_negro", "marcha": Vector2(0.455, 1.043), "altura": 1.45, "alt_arq": 1.0, "modo": 0,
 		"braco_x0": 0.24, "braco_x1": 0.28, "braco_y": 0.2, "ombro": Vector2(0.32, 0.66),
 		"balanco_braco": 0.3, "quadril": 0.28, "passo": 0.4, "ritmo": 4.0, "olhos": 1, "forca_olhos": 3.5, "pesado": true},
-	"pavio": {"arquivo": "ini_pavio", "altura": 1.75, "alt_arq": 1.0, "modo": 0,
+	"pavio": {"arquivo": "ini_pavio", "marcha": Vector2(0.517, 1.385), "altura": 1.75, "alt_arq": 1.0, "modo": 0,
 		"braco_x0": 0.12, "braco_x1": 0.16, "braco_y": 0.36, "ombro": Vector2(0.12, 0.63),
 		"balanco_braco": 0.35, "quadril": 0.3, "passo": 0.25, "ritmo": 5.5, "olhos": 0, "fumaca": true},
-	"guardiao": {"clarear": 0.8, "arquivo": "ini_guardiao", "altura": 1.4, "alt_arq": 1.0, "modo": 0,
+	"guardiao": {"clarear": 0.8, "arquivo": "ini_guardiao", "marcha": Vector2(0.375, 0.909), "altura": 1.4, "alt_arq": 1.0, "modo": 0,
 		"braco_x0": 0.19, "braco_x1": 0.24, "braco_y": 0.1, "ombro": Vector2(0.17, 0.56), "eixo_braco": 1,
 		"balanco_braco": 0.12, "quadril": 0.2, "passo": 0.35, "ritmo": 4.0, "olhos": 0, "forca_olhos": 3.0, "pesado": true},
 	# colosso: caranguejo-ermitão com uma torre de pedra por concha. O esqueleto que veio do Tripo
 	# misturava patas e garras, então foi tirado do arquivo; patas, garras e torre mexem no shader.
-	"carapacu": {"arquivo": "col_carapacu", "altura": 1.8, "alt_arq": 0.979, "modo": 4,
+	"carapacu": {"arquivo": "col_carapacu", "marcha": Vector2(0.169, 0.0), "altura": 1.8, "alt_arq": 0.979, "modo": 4,
 		"pata_y": 0.36, "passo": 1.0, "ritmo": 2.4, "olhos": 1, "forca_olhos": 2.2,
 		"brasa": Vector3(0.0, 0.17, -0.3)},
 	# Cuspidor: sapo de pé, boca acesa; os bracinhos curtos balançam e as perninhas andam
-	"cuspidor": {"arquivo": "ini_cuspidor", "altura": 1.7, "alt_arq": 0.981, "modo": 0,
+	"cuspidor": {"arquivo": "ini_cuspidor", "marcha": Vector2(0.333, 0.839), "altura": 1.7, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.19, "ombro": Vector2(0.19, 0.42),
 		"balanco_braco": 0.35, "quadril": 0.2, "passo": 0.45, "ritmo": 5.0, "olhos": 1, "forca_olhos": 2.0},
 	# Lodinho: bolha de lodo que anda aos pulos, amassando no chão (modo 5, no script)
 	"lodinho": {"arquivo": "ini_lodinho", "altura": 1.0, "alt_arq": 0.774, "modo": 5,
 		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 4.0, "olhos": 1, "forca_olhos": 2.0},
 	# Sentinela do Sino Velho (chefe da Arena da Terra do Sino): armadura de pedra, passo pesado
-	"sentinela": {"clarear": 0.8, "arquivo": "che_sentinela", "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+	"sentinela": {"clarear": 0.8, "arquivo": "che_sentinela", "marcha": Vector2(0.242, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.22, 0.7),
 		"balanco_braco": 0.25, "quadril": 0.36, "passo": 0.3, "ritmo": 3.2, "olhos": 1, "forca_olhos": 3.0,
 		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.15)},
 	# colossos bípedes: mesmo corpo do Bruto, mais lento, com a brasa (ponto fraco) nas costas
-	"eco": {"clarear": 0.8, "arquivo": "col_eco", "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+	"eco": {"clarear": 0.8, "arquivo": "col_eco", "marcha": Vector2(0.213, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.2, 0.66),
 		"balanco_braco": 0.25, "quadril": 0.3, "passo": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.12)},
-	"arauto": {"arquivo": "col_arauto", "altura": 1.8, "alt_arq": 0.982, "modo": 0,
+	"arauto": {"arquivo": "col_arauto", "marcha": Vector2(0.242, 0.0), "altura": 1.8, "alt_arq": 0.982, "modo": 0,
 		"braco_x0": 0.15, "braco_x1": 0.18, "braco_y": 0.1, "ombro": Vector2(0.17, 0.68),
 		"balanco_braco": 0.2, "quadril": 0.44, "passo": 0.3, "ritmo": 3.2, "olhos": 0, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.62, -0.14)},
-	"mae_lodo": {"clarear": 0.8, "arquivo": "col_mae_lodo", "altura": 1.9, "alt_arq": 0.981, "modo": 0,
+	"mae_lodo": {"clarear": 0.8, "arquivo": "col_mae_lodo", "marcha": Vector2(0.149, 0.0), "altura": 1.9, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.19, "braco_x1": 0.23, "braco_y": 0.08, "ombro": Vector2(0.22, 0.6),
 		"balanco_braco": 0.3, "quadril": 0.18, "passo": 0.3, "ritmo": 2.8, "olhos": 1, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.5, -0.12)},
 	# Tecelão: patas de aranha embaixo e quatro braços tecendo os fios em cima (modo 6)
-	"tecelao": {"arquivo": "col_tecelao", "altura": 1.7, "alt_arq": 0.979, "modo": 6,
+	"tecelao": {"arquivo": "col_tecelao", "marcha": Vector2(0.188, 0.0), "altura": 1.7, "alt_arq": 0.979, "modo": 6,
 		"pata_y": 0.25, "casco": Vector2(0.1, 0.08), "passo": 0.7, "ritmo": 3.0,
 		"braco_x0": 0.14, "braco_x1": 0.18, "braco_y": 0.3, "ombro": Vector2(0.13, 0.62), "eixo_braco": 1,
 		"balanco_braco": 0.12, "olhos": 0, "forca_olhos": 3.0, "brasa": Vector3(0.0, 0.55, -0.03)},
@@ -73,21 +73,21 @@ const TIPOS := {
 		"balanco_braco": 0.2, "cauda_y": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 3.0, "fumaca": true,
 		"brasa": Vector3(0.0, 0.55, -0.08)},
 	# fauna (lote 11): quatro patas em diagonal (modo 7); o Urso Cinzento anda de pé
-	"carneiro": {"arquivo": "fau_carneiro", "altura": 1.0, "alt_arq": 0.862, "modo": 7,
+	"carneiro": {"arquivo": "fau_carneiro", "marcha": Vector2(0.43, 1.353), "altura": 1.0, "alt_arq": 0.862, "modo": 7,
 		"pata_y": 0.27, "casco": Vector2(0.0, 0.0), "garra_z": 0.28, "passo": 0.8, "ritmo": 5.0, "olhos": 1, "forca_olhos": 0.0},
-	"potro": {"arquivo": "fau_potro", "altura": 1.5, "alt_arq": 0.879, "modo": 7,
+	"potro": {"arquivo": "fau_potro", "marcha": Vector2(0.581, 1.875), "altura": 1.5, "alt_arq": 0.879, "modo": 7,
 		"pata_y": 0.33, "casco": Vector2(0.0, 0.0), "garra_z": 0.28, "passo": 0.9, "ritmo": 4.6, "olhos": 1, "forca_olhos": 0.0},
-	"javali": {"arquivo": "fau_javali", "altura": 0.95, "alt_arq": 0.719, "modo": 7,
+	"javali": {"arquivo": "fau_javali", "marcha": Vector2(0.538, 1.667), "altura": 0.95, "alt_arq": 0.719, "modo": 7,
 		"pata_y": 0.2, "casco": Vector2(0.0, 0.0), "garra_z": 0.26, "passo": 0.8, "ritmo": 5.6, "olhos": 1, "forca_olhos": 0.0},
-	"lhama": {"arquivo": "fau_lhama", "altura": 1.5, "alt_arq": 1.0, "modo": 7,
+	"lhama": {"arquivo": "fau_lhama", "marcha": Vector2(0.528, 1.765), "altura": 1.5, "alt_arq": 1.0, "modo": 7,
 		"pata_y": 0.3, "casco": Vector2(0.0, 0.0), "garra_z": 0.17, "passo": 0.8, "ritmo": 4.4, "olhos": 1, "forca_olhos": 0.0},
-	"lobo": {"clarear": 0.8, "arquivo": "fau_lobo", "altura": 1.05, "alt_arq": 0.736, "modo": 7,
+	"lobo": {"clarear": 0.8, "arquivo": "fau_lobo", "marcha": Vector2(0.699, 2.277), "altura": 1.05, "alt_arq": 0.736, "modo": 7,
 		"pata_y": 0.25, "casco": Vector2(0.0, 0.0), "garra_z": 0.26, "passo": 1.0, "ritmo": 5.6, "olhos": 1, "forca_olhos": 1.0},
-	"urso_cinza": {"clarear": 0.8, "arquivo": "fau_urso_cinza", "altura": 1.7, "alt_arq": 1.0, "modo": 0,
+	"urso_cinza": {"clarear": 0.8, "arquivo": "fau_urso_cinza", "marcha": Vector2(0.308, 0.734), "altura": 1.7, "alt_arq": 1.0, "modo": 0,
 		"braco_x0": 0.26, "braco_x1": 0.31, "braco_y": 0.35, "ombro": Vector2(0.3, 0.72),
 		"balanco_braco": 0.3, "quadril": 0.13, "passo": 0.45, "ritmo": 3.6, "olhos": 1, "forca_olhos": 0.0, "pesado": true},
 	# Brasalisco (companheiro): lagartixa de quatro patas com o rabo em chama
-	"brasalisco": {"arquivo": "bic_brasalisco", "altura": 1.5, "alt_arq": 0.559, "modo": 7,
+	"brasalisco": {"arquivo": "bic_brasalisco", "marcha": Vector2(0.5, 1.204), "altura": 1.5, "alt_arq": 0.559, "modo": 7,
 		"pata_y": 0.18, "casco": Vector2(0.0, 0.05), "garra_z": 0.22, "passo": 1.0, "ritmo": 6.0, "olhos": 1, "forca_olhos": 0.5},
 	# Cogumelo andante (companheiro) e os mascotes dos colossos: pulinhos que amassam (modo 5)
 	"cogumelo": {"arquivo": "bic_cogumelo", "altura": 0.9, "alt_arq": 1.0, "modo": 5,
@@ -113,19 +113,51 @@ const TIPOS := {
 		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
 		"balanco_braco": 0.3, "quadril": 0.3, "passo": 0.45, "ritmo": 6.0, "olhos": 1, "forca_olhos": 2.0},
 	# chefes da Fenda por terra (o Guardião segue na Terra do Sino)
-	"besouro_raiz": {"arquivo": "fen_besouro_raiz", "altura": 1.5, "alt_arq": 0.999, "modo": 1,
+	"besouro_raiz": {"arquivo": "fen_besouro_raiz", "marcha": Vector2(0.5, 1.182), "altura": 1.5, "alt_arq": 0.999, "modo": 1,
 		"pata_y": 0.22, "casco": Vector2(0.2, 0.2), "passo": 0.7, "ritmo": 3.6, "olhos": 0, "forca_olhos": 2.5},
-	"escoria": {"clarear": 0.8, "arquivo": "fen_escoria", "altura": 1.5, "alt_arq": 0.998, "modo": 0,
+	"escoria": {"clarear": 0.8, "arquivo": "fen_escoria", "marcha": Vector2(0.455, 1.043), "altura": 1.5, "alt_arq": 0.998, "modo": 0,
 		"braco_x0": 0.24, "braco_x1": 0.3, "braco_y": 0.25, "ombro": Vector2(0.26, 0.7),
 		"balanco_braco": 0.3, "quadril": 0.28, "passo": 0.35, "ritmo": 3.8, "olhos": 1, "forca_olhos": 3.0, "pesado": true},
-	"escorpiao_sal": {"arquivo": "fen_escorpiao_sal", "altura": 1.3, "alt_arq": 1.0, "modo": 1,
+	"escorpiao_sal": {"arquivo": "fen_escorpiao_sal", "marcha": Vector2(0.35, 0.824), "altura": 1.3, "alt_arq": 1.0, "modo": 1,
 		"pata_y": 0.25, "casco": Vector2(0.2, 0.22), "passo": 0.9, "ritmo": 5.0, "olhos": 0, "forca_olhos": 0.6},
 	"sapo_badalo": {"arquivo": "fen_sapo_badalo", "altura": 1.5, "alt_arq": 0.999, "modo": 5,
 		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 3.0, "olhos": 1, "forca_olhos": 2.0},
 	# Capitão do acampamento (elite)
-	"capitao": {"clarear": 0.8, "arquivo": "acp_chefinho", "altura": 1.9, "alt_arq": 0.999, "modo": 0,
+	"capitao": {"clarear": 0.8, "arquivo": "acp_chefinho", "marcha": Vector2(0.4, 1.0), "altura": 1.9, "alt_arq": 0.999, "modo": 0,
 		"braco_x0": 0.2, "braco_x1": 0.26, "braco_y": 0.3, "ombro": Vector2(0.24, 0.7),
 		"balanco_braco": 0.3, "quadril": 0.33, "passo": 0.4, "ritmo": 4.2, "olhos": 1, "forca_olhos": 2.5, "pesado": true},
+	# kits do usuário (dezembro): feras de gelo, brasa e musgo, bichos da água e da névoa, montarias e
+	# companheiros. Esqueleto e animações de tools/blender/kit_criaturas.py; "marcha" = metros (no tamanho
+	# do arquivo) por segundo do "andar" e do "correr": o jogo escolhe entre os dois pela velocidade de
+	# verdade e acerta o ritmo, para as patas não patinarem. 0 = não tem "correr".
+	"lobo_gelo": {"arquivo": "kit_lobo_gelo", "altura": 1.15, "alt_arq": 0.561, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.699, 2.277)},
+	"javali_gelo": {"arquivo": "kit_javali_gelo", "altura": 1.3, "alt_arq": 0.647, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.538, 1.667)},
+	"cervo_gelo": {"arquivo": "kit_cervo_gelo", "altura": 2.1, "alt_arq": 1.0, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.572, 2.083)},
+	"besouro_gelo": {"arquivo": "kit_besouro_gelo", "altura": 1.1, "alt_arq": 0.55, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.414, 1.062)},
+	"ente_gelo": {"arquivo": "kit_ente_gelo", "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.568, 0.0), "pesado": true},
+	"lobo_brasa": {"arquivo": "kit_lobo_brasa", "altura": 1.15, "alt_arq": 0.577, "modo": 7, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.699, 2.277)},
+	"javali_brasa": {"arquivo": "kit_javali_brasa", "altura": 1.3, "alt_arq": 0.602, "modo": 7, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.538, 1.667)},
+	"cervo_brasa": {"arquivo": "kit_cervo_brasa", "altura": 2.1, "alt_arq": 1.0, "modo": 7, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.572, 2.083)},
+	"besouro_brasa": {"arquivo": "kit_besouro_brasa", "altura": 1.1, "alt_arq": 0.564, "modo": 1, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.414, 1.062)},
+	"ente_brasa": {"arquivo": "kit_ente_brasa", "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.568, 0.0), "pesado": true},
+	"lobo_musgo": {"arquivo": "kit_lobo_musgo", "altura": 1.15, "alt_arq": 0.562, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.699, 2.277)},
+	"javali_musgo": {"arquivo": "kit_javali_musgo", "altura": 1.3, "alt_arq": 0.67, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.538, 1.667)},
+	"cervo_musgo": {"arquivo": "kit_cervo_musgo", "altura": 2.1, "alt_arq": 1.0, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.572, 2.083)},
+	"besouro_musgo": {"arquivo": "kit_besouro_musgo", "altura": 1.1, "alt_arq": 0.587, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.414, 1.062)},
+	"ente_musgo": {"arquivo": "kit_ente_musgo", "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.568, 0.0), "pesado": true},
+	"fungo_gelo": {"arquivo": "kit_fungo_gelo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.55, 1.25)},
+	"fungo_musgo": {"arquivo": "kit_fungo_musgo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.55, 1.25)},
+	"vulcao": {"arquivo": "kit_vulcao", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.386, 0.0), "pesado": true},
+	"peixe_homem": {"arquivo": "kit_peixe_homem", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.65, 1.895)},
+	"caranguejo": {"arquivo": "kit_caranguejo", "altura": 1.15, "alt_arq": 0.644, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.506, 1.307)},
+	"lagosta": {"arquivo": "kit_lagosta", "altura": 1.15, "alt_arq": 0.603, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.476, 1.136)},
+	"casco_coral": {"arquivo": "kit_casco_coral", "altura": 1.5, "alt_arq": 0.676, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.414, 1.062)},
+	"brumeiro": {"arquivo": "kit_brumeiro", "altura": 1.7, "alt_arq": 1.0, "modo": 3, "olhos": 0, "forca_olhos": 0.5, "vel_anim": 1.2, "voa": 0.12},
+	"tartaruga": {"arquivo": "kit_tartaruga", "altura": 1.55, "alt_arq": 0.539, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.332, 0.943)},
+	"corcel": {"arquivo": "kit_corcel", "altura": 2.0, "alt_arq": 0.651, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.616, 2.556)},
+	"draco": {"arquivo": "kit_draco", "altura": 2.0, "alt_arq": 0.525, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.45, 1.639)},
+	"eremita": {"arquivo": "kit_eremita", "altura": 0.6, "alt_arq": 0.547, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.545, 1.304)},
+	"fiapo": {"arquivo": "kit_fiapo", "altura": 0.95, "alt_arq": 1.0, "modo": 3, "olhos": 0, "forca_olhos": 0.5, "vel_anim": 1.2, "voa": 0.3},
 }
 
 ## Comuns dos biomas feitos de um modelo que já existe: [tipo de onde vem o modelo, o que muda].
@@ -145,6 +177,7 @@ const VARIANTES := {
 
 ## Legibilidade: borda fria em todos os inimigos e um mínimo de claridade nas texturas escuras.
 const CONTRALUZ := 0.28
+const CONTRALUZ_KIT := 0.08
 const CLAREAR_MIN := 0.35
 
 static var _materiais := {}
@@ -171,15 +204,25 @@ var _furia := 0.0
 var _ciclo := 0.0
 var _passo_k := 1.0
 var _vel := 0.0
-var _pos_ant := Vector3.INF
+var _chao_ant := Vector3.INF
 ## Modelo com esqueleto e animações feitas no Blender (tools/blender): quando o .glb traz um
 ## AnimationPlayer com "andar", o movimento vem das animações e o shader só pinta (rig = true).
 var _ap: AnimationPlayer
 ## Ação longa tocando (atacar, dano, especiais): quando acaba, volta a andar ou ficar parado.
 var _acao_rig := ""
+## Gestos de descanso que este bicho tem (farejar, uivar, fuçar, pastar) e quanto falta para o próximo.
+var _gestos: Array[String] = []
+var _gesto_t := 5.0
+## Velocidade de verdade no chão, medida quadro a quadro (ver _acertar_passada).
+var _vel_chao := 0.0
+var _pos_ant := Vector3.INF
 ## Fração do "atacar" em que o golpe acerta (GOLPE em tools/blender/anim_criaturas.py).
 const GOLPE_RIG := 0.55
 const MISTURA := 0.18
+## Clipes de descanso (tools/blender/anim_fluida.py): tocam de vez em quando em quem está parado e em paz.
+const GESTOS := ["farejar", "uivar", "fucar", "pastar"]
+## Clipes que qualquer outra ação corta no meio.
+const LEVES := ["farejar", "uivar", "fucar", "pastar", "empinar"]
 
 
 static func tem(k: String) -> bool:
@@ -224,9 +267,13 @@ func _montar() -> void:
 	if _ap != null and not _ap.has_animation("andar"):
 		_ap = null
 	if _ap != null:
-		for nome in ["parado", "andar"]:
+		for nome in ["parado", "andar", "correr"]:
 			if _ap.has_animation(nome):
 				_ap.get_animation(nome).loop_mode = Animation.LOOP_LINEAR
+		for nome in GESTOS:
+			if _ap.has_animation(nome):
+				_gestos.append(nome)
+		_gesto_t = randf_range(2.0, 12.0)
 		_ap.animation_finished.connect(_fim_acao)
 		_ap.play("parado" if _ap.has_animation("parado") else "andar")
 		_ap.seek(randf() * _ap.current_animation_length, true)
@@ -244,15 +291,17 @@ func _montar() -> void:
 		# e mostra de longe onde bater pelas costas
 		_luz = OmniLight3D.new()
 		var b: Vector3 = _d["brasa"]
-		_luz.position = Vector3(-b.x, b.y, -b.z) * (altura / float(_d["alt_arq"]))
+		var onde := Vector3(-b.x, b.y, -b.z) * (altura / float(_d["alt_arq"]))
+		_luz.position = onde
 		_luz.light_color = Color(1.0, 0.45, 0.15)
 		_luz.omni_range = altura * 0.55
 		_luz.light_energy = 1.6
 		_luz.shadow_enabled = false
-		_corpo.add_child(_luz)
+		_prender(_luz)
 		if int(_d["modo"]) != 4:
 			# nos outros colossos a brasa não vem pintada: uma pedra acesa cravada nas costas
 			var bola := MeshInstance3D.new()
+			bola.position = onde
 			var esf := SphereMesh.new()
 			esf.radius = 0.035 * altura
 			esf.height = 0.05 * altura
@@ -263,8 +312,29 @@ func _montar() -> void:
 			mb.emission = Color(1.0, 0.38, 0.1)
 			mb.emission_energy_multiplier = 1.6
 			bola.material_override = mb
-			bola.position = _luz.position
-			_corpo.add_child(bola)
+			_prender(bola)
+
+
+## Põe `no` (posição no espaço do corpo) preso ao peito, para a brasa ir junto quando o colosso se curva
+## ou cai. Sem esqueleto, fica no corpo.
+func _prender(no: Node3D) -> void:
+	var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D if malha != null and _ap != null else null
+	var osso := -1
+	if esq != null:
+		osso = esq.find_bone("peito") if esq.find_bone("peito") >= 0 else esq.find_bone("corpo")
+	if osso < 0:
+		_corpo.add_child(no)
+		return
+	var ate := esq.get_bone_global_rest(osso)
+	var n: Node3D = esq
+	while n != _corpo:
+		ate = n.transform * ate
+		n = n.get_parent_node_3d()
+	var preso := BoneAttachment3D.new()
+	preso.bone_name = esq.get_bone_name(osso)
+	esq.add_child(preso)
+	no.transform = ate.affine_inverse() * no.transform
+	preso.add_child(no)
 
 
 static func _achar_ap(n: Node) -> AnimationPlayer:
@@ -303,7 +373,9 @@ static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary, rig: bo
 			"garra_z", "garra_y", "garra_x", "torre_y", "clarear", "tinta", "cor_brilho"]:
 		if d.has(p):
 			mat.set_shader_parameter(p, d[p])
-	mat.set_shader_parameter("contraluz", float(d.get("contraluz", CONTRALUZ)))
+	# as criaturas dos kits têm muito relevo na malha: a borda cheia cobriria a pintura
+	var luz := CONTRALUZ_KIT if String(d.get("arquivo", "")).begins_with("kit_") else CONTRALUZ
+	mat.set_shader_parameter("contraluz", float(d.get("contraluz", luz)))
 	mat.set_shader_parameter("clarear", maxf(float(d.get("clarear", 0.0)), CLAREAR_MIN))
 	_materiais[k] = mat
 	return mat
@@ -429,6 +501,10 @@ func _process(delta: float) -> void:
 			_luz.light_energy = 1.6 + _furia * (2.0 + 1.0 * sin(_t * 5.0)) + sin(_t * 2.3) * 0.25
 		if malha != null:
 			malha.material_override.set_shader_parameter("mov", Vector4(0.0, _golpe, 0.0, 1.0))
+		if _d.has("marcha"):
+			_acertar_passada(delta)
+		if not _gestos.is_empty():
+			_descansar(delta)
 		return
 	match int(_d["modo"]):
 		0:
@@ -535,8 +611,12 @@ func _acao_animada(nome: String) -> void:
 	match nome:
 		"andar", "parado":
 			_andar_alvo = 1.0 if nome == "andar" else 0.0
+			if nome == "andar" and _acao_rig in LEVES:
+				_acao_rig = ""  # larga o gesto e sai andando
 			if _acao_rig != "":
 				return  # termina o golpe antes de voltar a andar
+			if nome == "andar" and _ap.current_animation == "correr":
+				return  # _acertar_passada decide entre andar e correr
 			var alvo := nome if _ap.has_animation(nome) else "andar"
 			if alvo == "parado":
 				_ap.speed_scale = 1.0  # tira o ritmo da montaria
@@ -554,7 +634,7 @@ func _acao_animada(nome: String) -> void:
 			tw.tween_property(self, "_tranco", 0.06, 0.06)
 			tw.tween_property(self, "_tranco", 0.0, 0.18)
 			# não corta o golpe nem uma especial no meio
-			if _acao_rig == "" and _ap.has_animation("dano"):
+			if (_acao_rig == "" or _acao_rig in LEVES) and _ap.has_animation("dano"):
 				_tocar_uma("dano", 1.0)
 		_:
 			especial(nome)
@@ -573,6 +653,8 @@ func especial(nome: String, duracao: float = 0.0) -> bool:
 
 func _tocar_uma(nome: String, vel: float) -> void:
 	_acao_rig = nome
+	if _d.has("marcha"):
+		_ap.speed_scale = 1.0  # tira o ritmo da passada
 	_ap.play(nome, MISTURA, vel)
 	_ap.seek(0.0, true)
 
@@ -587,9 +669,55 @@ func _fim_acao(nome: StringName) -> void:
 	_ap.play(volta, MISTURA * 1.5, _vel_laco(volta))
 
 
+## Parado há alguns segundos (quem luta nunca fica tanto): fareja, uiva, fuça ou pasta, e espera de novo.
+func _descansar(delta: float) -> void:
+	if _andar_alvo > 0.5 or _acao_rig != "":
+		_gesto_t = maxf(_gesto_t, randf_range(3.5, 10.0))
+		return
+	_gesto_t -= delta
+	if _gesto_t <= 0.0:
+		_gesto_t = randf_range(3.5, 10.0)
+		_tocar_uma(_gestos.pick_random(), 1.0)
+
+
+## Montaria empinando: quanto o ponto `assento` (nas costas, no espaço deste nó) saiu do lugar e quanto
+## o corpo inclinou para trás, para o cavaleiro ir junto. Fora disso, tudo zero.
+func empinado(assento: Vector3) -> Array:
+	if _acao_rig != "empinar" or malha == null:
+		return [Vector3.ZERO, 0.0]
+	var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D
+	var osso := esq.find_bone("quadril") if esq != null else -1
+	if osso < 0:
+		return [Vector3.ZERO, 0.0]
+	var ate := global_transform.affine_inverse() * esq.global_transform
+	var giro := ate * esq.get_bone_global_pose(osso) * esq.get_bone_global_rest(osso).affine_inverse() * ate.affine_inverse()
+	return [giro * assento - assento, giro.basis.orthonormalized().get_euler().x]
+
+
+## Passadas medidas ("marcha"): vê quanto o bicho andou de verdade, troca entre andar e correr (com folga
+## para não ficar piscando de um para o outro) e põe a animação no ritmo do chão. Serve igual para
+## inimigo, bicho, montaria e para o convidado, que só recebe posições.
+func _acertar_passada(delta: float) -> void:
+	var p := global_position
+	if _chao_ant != Vector3.INF and delta > 0.0:
+		var v := Vector2(p.x - _chao_ant.x, p.z - _chao_ant.z).length() / delta
+		if v < 40.0:  # mais que isso é teletransporte
+			_vel_chao = lerpf(_vel_chao, v, clampf(delta * 8.0, 0.0, 1.0))
+	_chao_ant = p
+	if _acao_rig != "" or _andar_alvo < 0.5:
+		return
+	var passo: Vector2 = _d["marcha"] * (altura / float(_d["alt_arq"]))
+	var meio := sqrt(passo.x * passo.y)
+	var correndo := _ap.current_animation == "correr"
+	var quer := "correr" if passo.y > 0.0 and _vel_chao > meio * (0.9 if correndo else 1.15) else "andar"
+	if _ap.current_animation != quer:
+		_ap.play(quer, MISTURA * 2.0)
+	_ap.speed_scale = clampf(_vel_chao / (passo.y if quer == "correr" else passo.x), 0.5, 2.2)
+
+
 ## Passada mais rápida ou mais lenta conforme a velocidade (montaria: 1 = trote normal).
 func ritmo(fator: float) -> void:
-	if _ap == null or _acao_rig != "" or _ap.current_animation != "andar":
+	if _ap == null or _acao_rig != "" or _ap.current_animation != "andar" or _d.has("marcha"):
 		return
 	_ap.speed_scale = clampf(fator, 0.6, 2.2)
 
@@ -604,6 +732,8 @@ func morrer() -> float:
 	if _ap == null or not _ap.has_animation("morrer"):
 		return 0.0
 	_acao_rig = "morrer"
+	if _d.has("marcha"):
+		_ap.speed_scale = 1.0
 	_ap.play("morrer", MISTURA)
 	_ap.seek(0.0, true)
 	return _ap.get_animation("morrer").length

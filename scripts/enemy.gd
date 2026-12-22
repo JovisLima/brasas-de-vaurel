@@ -99,6 +99,31 @@ const KINDS := {
 	"cuspidor_geada": {"vida": 55.0, "vel": Vector2(2.4, 2.8), "dano": 9.0, "alcance": 8.0, "raio": 0.6, "intervalo": 2.4, "preparo": 0.55, "aggro": 12.0, "escala": 1.0, "cor": Color(0.55, 0.7, 0.85), "brasa": 2, "cuspe": Color(0.6, 0.85, 1.0), "lento": 2.0},
 	"armadura_oca": {"vida": 150.0, "vel": Vector2(2.0, 2.4), "dano": 16.0, "alcance": 1.5, "raio": 0.8, "intervalo": 1.6, "preparo": 0.5, "aggro": 8.0, "escala": 0.72, "cor": Color(0.45, 0.4, 0.34), "brasa": 2},
 	"bruto_pedra": {"vida": 210.0, "vel": Vector2(2.0, 2.4), "dano": 20.0, "alcance": 1.6, "raio": 0.9, "intervalo": 1.7, "preparo": 0.5, "aggro": 7.0, "escala": 1.5, "cor": Color(0.4, 0.37, 0.33), "brasa": 3},
+	# feras dos kits do usuário: andam em bando pelo mapa (exploracao.BANDOS) e em volta dos centros das
+	# regiões. As de gelo deixam lento; entes e o Gigante-Vulcão andam sozinhos e rendem mais brasa.
+	"lobo_gelo": {"vida": 62.0, "vel": Vector2(4.4, 5.0), "dano": 9.0, "alcance": 1.2, "raio": 0.65, "intervalo": 1.1, "preparo": 0.25, "aggro": 13.0, "escala": 1.0, "cor": Color(0.55, 0.7, 0.85), "brasa": 1, "lento": 1.0, "drop": {"couro": 1}},
+	"javali_gelo": {"vida": 110.0, "vel": Vector2(3.6, 4.2), "dano": 13.0, "alcance": 1.3, "raio": 0.85, "intervalo": 1.4, "preparo": 0.4, "aggro": 10.0, "escala": 1.0, "cor": Color(0.55, 0.7, 0.85), "brasa": 2, "lento": 1.0, "drop": {"carne": 1}},
+	"besouro_gelo": {"vida": 140.0, "vel": Vector2(2.4, 2.8), "dano": 15.0, "alcance": 1.4, "raio": 0.95, "intervalo": 1.6, "preparo": 0.45, "aggro": 9.0, "escala": 1.0, "cor": Color(0.55, 0.7, 0.85), "brasa": 2, "lento": 1.2},
+	"ente_gelo": {"vida": 380.0, "vel": Vector2(1.9, 2.2), "dano": 26.0, "alcance": 2.0, "raio": 1.1, "intervalo": 1.8, "preparo": 0.6, "aggro": 9.0, "escala": 1.5, "cor": Color(0.55, 0.7, 0.85), "brasa": 6, "lento": 1.5},
+	"cervo_gelo": {"vida": 110.0, "vel": Vector2(3.6, 4.4), "dano": 14.0, "alcance": 1.4, "raio": 0.85, "intervalo": 1.4, "preparo": 0.35, "aggro": 0.0, "escala": 1.0, "cor": Color(0.55, 0.7, 0.85), "brasa": 0, "bicho": "revida", "drop": {"couro": 2, "carne": 2}},
+	"lobo_brasa": {"vida": 62.0, "vel": Vector2(4.4, 5.0), "dano": 9.0, "alcance": 1.2, "raio": 0.65, "intervalo": 1.1, "preparo": 0.25, "aggro": 13.0, "escala": 1.0, "cor": Color(0.3, 0.2, 0.16), "brasa": 1, "drop": {"couro": 1}},
+	"javali_brasa": {"vida": 110.0, "vel": Vector2(3.6, 4.2), "dano": 13.0, "alcance": 1.3, "raio": 0.85, "intervalo": 1.4, "preparo": 0.4, "aggro": 10.0, "escala": 1.0, "cor": Color(0.3, 0.2, 0.16), "brasa": 2, "drop": {"carne": 1}},
+	"besouro_brasa": {"vida": 140.0, "vel": Vector2(2.4, 2.8), "dano": 15.0, "alcance": 1.4, "raio": 0.95, "intervalo": 1.6, "preparo": 0.45, "aggro": 9.0, "escala": 1.0, "cor": Color(0.3, 0.2, 0.16), "brasa": 2},
+	"ente_brasa": {"vida": 380.0, "vel": Vector2(1.9, 2.2), "dano": 26.0, "alcance": 2.0, "raio": 1.1, "intervalo": 1.8, "preparo": 0.6, "aggro": 9.0, "escala": 1.5, "cor": Color(0.3, 0.2, 0.16), "brasa": 6},
+	"cervo_brasa": {"vida": 110.0, "vel": Vector2(3.6, 4.4), "dano": 14.0, "alcance": 1.4, "raio": 0.85, "intervalo": 1.4, "preparo": 0.35, "aggro": 0.0, "escala": 1.0, "cor": Color(0.3, 0.2, 0.16), "brasa": 0, "bicho": "revida", "drop": {"couro": 2, "carne": 2}},
+	"lobo_musgo": {"vida": 62.0, "vel": Vector2(4.4, 5.0), "dano": 9.0, "alcance": 1.2, "raio": 0.65, "intervalo": 1.1, "preparo": 0.25, "aggro": 13.0, "escala": 1.0, "cor": Color(0.35, 0.38, 0.22), "brasa": 1, "drop": {"couro": 1}},
+	"javali_musgo": {"vida": 110.0, "vel": Vector2(3.6, 4.2), "dano": 13.0, "alcance": 1.3, "raio": 0.85, "intervalo": 1.4, "preparo": 0.4, "aggro": 10.0, "escala": 1.0, "cor": Color(0.35, 0.38, 0.22), "brasa": 2, "drop": {"carne": 1}},
+	"besouro_musgo": {"vida": 140.0, "vel": Vector2(2.4, 2.8), "dano": 15.0, "alcance": 1.4, "raio": 0.95, "intervalo": 1.6, "preparo": 0.45, "aggro": 9.0, "escala": 1.0, "cor": Color(0.35, 0.38, 0.22), "brasa": 2},
+	"ente_musgo": {"vida": 380.0, "vel": Vector2(1.9, 2.2), "dano": 26.0, "alcance": 2.0, "raio": 1.1, "intervalo": 1.8, "preparo": 0.6, "aggro": 9.0, "escala": 1.5, "cor": Color(0.35, 0.38, 0.22), "brasa": 6},
+	"cervo_musgo": {"vida": 110.0, "vel": Vector2(3.6, 4.4), "dano": 14.0, "alcance": 1.4, "raio": 0.85, "intervalo": 1.4, "preparo": 0.35, "aggro": 0.0, "escala": 1.0, "cor": Color(0.35, 0.38, 0.22), "brasa": 0, "bicho": "revida", "drop": {"couro": 2, "carne": 2}},
+	"fungo_gelo": {"vida": 95.0, "vel": Vector2(2.4, 2.8), "dano": 12.0, "alcance": 1.4, "raio": 0.8, "intervalo": 1.5, "preparo": 0.4, "aggro": 9.0, "escala": 1.0, "cor": Color(0.55, 0.7, 0.85), "brasa": 2, "lento": 2.0},
+	"fungo_musgo": {"vida": 95.0, "vel": Vector2(2.4, 2.8), "dano": 12.0, "alcance": 1.4, "raio": 0.8, "intervalo": 1.5, "preparo": 0.4, "aggro": 9.0, "escala": 1.0, "cor": Color(0.6, 0.52, 0.4), "brasa": 2, "lento": 1.2},
+	"vulcao": {"vida": 460.0, "vel": Vector2(1.8, 2.1), "dano": 30.0, "alcance": 2.1, "raio": 1.3, "intervalo": 1.9, "preparo": 0.65, "aggro": 9.0, "escala": 1.6, "cor": Color(0.3, 0.2, 0.16), "brasa": 8},
+	"caranguejo": {"vida": 80.0, "vel": Vector2(3.2, 3.8), "dano": 11.0, "alcance": 1.3, "raio": 0.9, "intervalo": 1.3, "preparo": 0.35, "aggro": 9.0, "escala": 1.0, "cor": Color(0.4, 0.42, 0.45), "brasa": 1},
+	"lagosta": {"vida": 90.0, "vel": Vector2(2.8, 3.2), "dano": 13.0, "alcance": 1.3, "raio": 0.85, "intervalo": 1.4, "preparo": 0.4, "aggro": 9.0, "escala": 1.0, "cor": Color(0.75, 0.2, 0.15), "brasa": 2, "drop": {"carne": 1}},
+	"casco_coral": {"vida": 160.0, "vel": Vector2(2.0, 2.4), "dano": 15.0, "alcance": 1.5, "raio": 1.0, "intervalo": 1.7, "preparo": 0.5, "aggro": 8.0, "escala": 1.0, "cor": Color(0.45, 0.43, 0.42), "brasa": 2},
+	"peixe_homem": {"vida": 100.0, "vel": Vector2(3.6, 4.2), "dano": 13.0, "alcance": 1.3, "raio": 0.7, "intervalo": 1.2, "preparo": 0.35, "aggro": 12.0, "escala": 1.0, "cor": Color(0.25, 0.42, 0.4), "brasa": 2},
+	"brumeiro": {"vida": 55.0, "vel": Vector2(3.2, 3.8), "dano": 9.0, "alcance": 1.3, "raio": 0.6, "intervalo": 1.3, "preparo": 0.3, "aggro": 12.0, "escala": 1.0, "cor": Color(0.55, 0.8, 0.82), "brasa": 1, "lento": 1.2},
 	# guardião da Arena da Terra do Sino (ver exploracao.gd)
 	"sentinela": {"vida": 1400.0, "vel": Vector2(1.9, 1.9), "dano": 32.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.2, "preparo": 0.6, "aggro": 6.0, "escala": 2.8, "cor": Color(0.45, 0.4, 0.34), "brasa": 14, "chefe": true},
 	"arauto": {"vida": 2000.0, "vel": Vector2(1.9, 1.9), "dano": 50.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.0, "cor": Color(0.5, 0.3, 0.18), "brasa": 18, "chefe": true},
@@ -155,6 +180,10 @@ var ember_drop := 1
 var bicho := ""
 ## Tempo que um animal que revida fica bravo depois de apanhar.
 var bravo_left := 0.0
+## Bando solto pelo mapa: enquanto tem jogador por perto, faz a ronda em volta deste ponto em vez de
+## ficar parado como o guarda de acampamento (Vector3.INF = não faz ronda).
+var ronda := Vector3.INF
+const RONDA_RAIO := 9.0
 
 var attack_cd := 0.0
 var windup_left := 0.0
@@ -358,7 +387,9 @@ func _physics_process(delta: float) -> void:
 		em_casa.y = 0.0
 		# longe de todos ele anda sem física (_mover) e is_on_floor() nunca fica verdadeiro: sem isso o
 		# guarda longe nunca dormia
-		if em_casa.length() <= 1.5 and (is_on_floor() or not _perto_de_alguem):
+		if em_casa.length() <= 1.5 and ronda != Vector3.INF and _perto_de_alguem and randf() < delta * 0.22:
+			_novo_ponto_da_ronda()
+		elif em_casa.length() <= 1.5 and (is_on_floor() or not _perto_de_alguem):
 			if not _dormindo:
 				_dormindo = true
 				Modelos.tocar_monstro(modelo, "parado")
@@ -414,7 +445,7 @@ func _physics_process(delta: float) -> void:
 		var back := home - global_position
 		back.y = 0.0
 		if back.length() > 1.5:
-			move = back.normalized() * speed * 0.7
+			move = back.normalized() * speed * (0.7 if ronda == Vector3.INF or back.length() > RONDA_RAIO * 2.0 else 0.4)
 			visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(back.normalized()), 6.0 * delta)
 		elif health < max_health:
 			health = minf(max_health, health + 10.0 * delta)
@@ -445,6 +476,21 @@ func _physics_process(delta: float) -> void:
 
 	if global_position.y < _chao() - 14.0 and not (main != null and main.masmorra.dentro(global_position)):
 		_remove()
+
+
+## Próximo ponto da ronda do bando: perto da origem e em chão firme (nada de mar, lago ou paredão).
+func _novo_ponto_da_ronda() -> void:
+	for i in 4:
+		var a := randf() * TAU
+		var p := ronda + Vector3(cos(a), 0, sin(a)) * randf_range(2.0, RONDA_RAIO)
+		if main != null and main.relevo != null:
+			if main.relevo.no_mar(p, 1.0) or main.em_lago(p, 1.0) or main.relevo.inclinacao(p) > 0.4:
+				continue
+			p.y = main.altura(p)
+			if absf(p.y - ronda.y) > 3.0:
+				continue
+		home = p
+		return
 
 
 ## Animais: os que fogem nunca atacam; os que revidam só depois de apanhar; os lobos caçam à noite.
@@ -1113,13 +1159,14 @@ func voz() -> String:
 	if is_colossus:
 		return "sombra" if kind == "silencio" else "colosso"
 	match kind:
-		"bruto", "bruto_elite", "capitao", "escoria", "besouro_raiz", "escorinha", "armadura_oca", "bruto_pedra":
+		"bruto", "bruto_elite", "capitao", "escoria", "besouro_raiz", "escorinha", "armadura_oca", "bruto_pedra", \
+		"ente_gelo", "ente_brasa", "ente_musgo", "vulcao", "besouro_gelo", "besouro_brasa", "besouro_musgo", "casco_coral":
 			return "bruto"
-		"sapo_badalo", "sapinho":
+		"sapo_badalo", "sapinho", "peixe_homem", "fungo_gelo", "fungo_musgo":
 			return "lodo"
 		"cuspidor", "cuspidor_geada":
 			return "lodo"
-		"pavio":
+		"pavio", "brumeiro":
 			return "sombra"
 	return "monstro"
 

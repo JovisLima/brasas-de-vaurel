@@ -797,6 +797,11 @@ func _run() -> void:
 	var bichos: Array = get_tree().get_nodes_in_group("bichos")
 	check(bichos.filter(func(x): return x.especie == "brasalisco").size() == 4 and bichos.filter(func(x): return x.especie == "cogumelo").size() == 4, "Brasaliscos e Cogumelos-Lanterna nas 4 chapadas de fora")
 	check(bichos.all(func(x): return Util.flat_dist(x.global_position, x.casa) < 8.0), "bichos selvagens passeiam perto de casa")
+	for esp in ["corcel", "tartaruga", "draco", "eremita", "fiapo"]:
+		check(bichos.any(func(x): return x.especie == esp and x.modelo != null and not main.relevo.no_mar(x.casa, 1.0)), "%s vive numa região de fora" % esp)
+	# o main soma o relevo a quem nasce em y = 0; nascer já na altura do chão contava duas vezes
+	check(bichos.all(func(b): return is_zero_approx(b.casa.y) and absf(b.global_position.y - main.altura(b.global_position)) < 1.5), "montarias e bichos nascem em cima do chão")
+	await _montarias_dos_kits(p, bichos)
 	var bra = bichos.filter(func(x): return x.especie == "brasalisco")[0]
 	var cog = bichos.filter(func(x): return x.especie == "cogumelo")[0]
 	Game.add("sal", 20)
@@ -2234,6 +2239,7 @@ func _run() -> void:
 				n_bichos += 1
 			else:
 				guardas_camp += 1
+	_bandos()
 	check(guardas_camp >= 50 and n_bichos >= 24, "acampamentos e animais povoados (%d guardas, %d bichos)" % [guardas_camp, n_bichos])
 	var dg: Dictionary = ex.terras["gelo"]
 	for k_l in ["pilar", "peca", "encaixe"]:
@@ -2357,7 +2363,7 @@ func _run() -> void:
 	p.global_position = cz.global_position + Vector3(1.5, 0.5, 0)
 	var vida_z: float = p.health
 	await wait(2.5)
-	# o relevo muda a cada partida: numa encosta íngreme ele para até se soltar sozinho (_preso_t, em boss.gd)
+	# o relevo muda a cada partida: numa encosta íngreme ele para até se soltar sozinho (_seguir_rota, em boss.gd)
 	for k in 12:
 		if Util.flat_dist(cz.global_position, de_z) > 4.0:
 			break
@@ -3030,3 +3036,100 @@ func _testes_vila_defesa(p) -> void:
 	check(Util_dist(p.global_position, Vector3.ZERO) < main.MURO_RAIO and p.retorno_cd > 100.0, "retorno leva para a vila e entra em recarga")
 	p.pedir_retorno()
 	check(p.retorno_left <= 0.0, "retorno em recarga não começa de novo")
+
+
+## Montarias e companheiros dos kits: cada montaria com a sua sela e velocidade, o casco do Cascudo
+## segura dano, a Casquinha desenterra coisas e o Fiapo deixa os monstros lentos.
+func _montarias_dos_kits(p, bichos: Array) -> void:
+	var onde: Vector3 = p.global_position
+	var vida: float = p.health
+	for esp in ["corcel", "tartaruga", "draco"]:
+		var b = bichos.filter(func(x): return x.especie == esp)[0]
+		var info: Dictionary = b.ESPECIES[esp]
+		b.dono = 1
+		p.global_position = b.global_position + Vector3(1.0, 0.5, 0)
+		main.montarias.alternar(p)
+		check(p.montado and is_equal_approx(main.montarias.dado_da_montaria(1, "vel", 0.0), info["vel"]) \
+			and is_equal_approx(p.visual.position.y, p.altura_montado()), "F monta em %s" % info["nome"])
+		if esp == "corcel":
+			p.velocity = Vector3.ZERO
+			var inclina := 0.0
+			for i in 90:
+				await get_tree().process_frame
+				inclina = maxf(inclina, p.visual.rotation.x)
+				if inclina > 0.3:
+					break
+			check(p.montado and inclina > 0.3, "Corcel-Raiz empina e o cavaleiro inclina junto (%.2f)" % inclina)
+		if esp == "tartaruga":
+			p.health = p.max_health
+			p.take_damage(10.0)
+			var com: float = p.max_health - p.health
+			p.set_montado(false)
+			p.health = p.max_health
+			p.take_damage(10.0)
+			var sem: float = p.max_health - p.health
+			p.set_montado(true)
+			check(com > 0.0 and is_equal_approx(com, sem * info["casco"]), "casco do Cascudo segura dano (%.1f contra %.1f)" % [com, sem])
+		main.montarias.alternar(p)
+		check(not p.montado and is_zero_approx(p.visual.rotation.x), "F desmonta de %s" % info["nome"])
+		main.montarias.soltar(b, false)
+	var fia = bichos.filter(func(x): return x.especie == "fiapo")[0]
+	fia.dono = 1
+	p.global_position = fia.global_position + Vector3(1.0, 0.5, 0)
+	var alvo = main._make_enemy("lobo_musgo", fia.global_position + Vector3(2.0, 0.3, 0))
+	fia._poder(p, 99.0)
+	check(alvo.lento_left > 0.0, "Fiapo deixa lento o monstro por perto")
+	alvo.queue_free()
+	main.montarias.soltar(fia, false)
+	var ere = bichos.filter(func(x): return x.especie == "eremita")[0]
+	ere.dono = 1
+	p.global_position = ere.global_position + Vector3(1.0, 0.5, 0)
+	var conta := func() -> int:
+		var q := 0
+		for d in main.drops.drops.values():
+			q += int(d["qtd"])
+		return q
+	var antes: int = conta.call()
+	ere._poder(p, 99.0)
+	check(conta.call() > antes, "Casquinha desenterra alguma coisa")
+	main.montarias.soltar(ere, false)
+	p.global_position = onde
+	p.health = vida
+	await wait(0.1)
+
+
+## Bandos dos kits espalhados pelo mapa: quantidade, variedade, lugar firme e página no bestiário.
+func _bandos() -> void:
+	var tipos := {}
+	var n := 0
+	var ruins := 0
+	for g in main.guards:
+		if g["area"] is String and String(g["area"]).begins_with("bando:") and is_instance_valid(g["no"]):
+			n += 1
+			tipos[g["tipo"]] = true
+			if main.relevo.no_mar(g["no"].ronda, 0.0) or main.em_lago(g["no"].ronda, 0.0):
+				ruins += 1
+			if main.bestiario.pagina(g["tipo"]).is_empty():
+				ruins += 1
+	for esp in ["lobo_gelo", "caranguejo", "peixe_homem", "corcel", "draco", "vulcao"]:
+		var m = preload("res://scripts/inimigo_tripo.gd").criar(main, esp, 1.0, 0.3)
+		var anims: PackedStringArray = m._ap.get_animation_list() if m._ap != null else PackedStringArray()
+		check(["parado", "andar", "atacar", "dano", "morrer"].all(func(x): return x in anims) \
+			and (("correr" in anims) == (m._d["marcha"].y > 0.0)), "%s com as animações do esqueleto" % esp)
+		m.free()
+	# os antigos com a animação fluida: passada medida, golpes especiais no lugar e gestos de quem está em paz
+	var antigos := {"lobo": ["correr", "farejar", "uivar"], "javali": ["correr", "fucar"], "potro": ["correr", "pastar"],
+		"bruto": ["correr"], "escorpiao_sal": ["correr"], "asa": ["correr"], "eco": ["arremessar", "rugido"], "sentinela": ["badalar"],
+		"arauto": ["badalar"], "mae_lodo": ["dividir"], "tecelao": ["invocar"], "carapacu": []}
+	for esp in antigos:
+		var m = preload("res://scripts/inimigo_tripo.gd").criar(main, esp, 1.0, 0.3)
+		check((["parado", "andar", "atacar", "dano", "morrer"] + antigos[esp]).all(func(x): return m._ap.has_animation(x)) \
+			and (m._d.has("marcha") or esp == "asa"), "%s com a animação nova" % esp)
+		if esp == "lobo":
+			m._gesto_t = 0.0
+			m._descansar(0.1)
+			var gesto: String = m._acao_rig
+			m.acao("andar")
+			check(gesto in ["farejar", "uivar"] and m._acao_rig == "", "lobo em paz fareja ou uiva e larga o gesto para andar")
+		m.free()
+	check(n >= 60 and tipos.size() >= 12 and ruins == 0, "bandos soltos pelo mapa (%d monstros de %d tipos, %d fora do lugar)" % [n, tipos.size(), ruins])
