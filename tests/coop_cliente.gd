@@ -167,6 +167,22 @@ func _run() -> void:
 	await wait(0.6)
 	p._interagir()
 	check(await ate(func(): return g_c.aberto, 10.0), "convidado abre o portão com E")
+	# mundo mais vivo: o acampamento abandonado e o viajante estão no mesmo lugar nas duas máquinas, e o
+	# bilhete lido pelo convidado vale para o grupo
+	var enc = main.encontros
+	p.global_position = enc.acampamentos[0]["ponto"].global_position + Vector3(0, 0.5, 0.6)
+	await wait(1.0)
+	p._interagir()
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("(1/5)"), 20.0), "o convidado lê o bilhete do acampamento abandonado")
+	main.menu.close()
+	check(await ate(func(): return Game.unlocks.has("companhia:0"), 15.0), "o achado do acampamento chega ao convidado")
+	var na_estrada: Array = enc.viajantes.filter(func(v): return v["no"].visible)
+	if not na_estrada.is_empty():
+		p.global_position = na_estrada[0]["no"].global_position + Vector3(0, 0.5, 1.2)
+		await wait(1.0)
+		p._interagir()
+		check(await ate(func(): return main.menu.is_open and not main.menu.title_label.text.contains("(1/5)"), 20.0), "o convidado conversa com o viajante da estrada")
+		main.menu.close()
 	check(await ate(func(): return p.refeicao == "caldo", 15.0), "banquete do anfitrião chega ao convidado")
 	# pets e montarias: doma um Brasalisco e monta
 	var bra = null

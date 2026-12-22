@@ -1,6 +1,7 @@
 # CHANGELOG da memória técnica / VFX
 Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevante. Mais novo em cima.
 
+- 2026-12-22 · Mundo mais vivo: moradores com ofício, vila que faz festa/tem medo/conserta portão, bichos pequenos, arbustos e água que reagem, viajantes, acampamentos com bilhetes e lobos caçando · `scripts/moradores.gd`, `pose_oficio.gd`, `vila_viva.gd`, `bichos_vila.gd`, `bicho_pequeno.gd`, `natureza_viva.gd`, `encontros.gd`, `enemy.gd`, `main.gd`, `fosco_corpo.gdshaderinc`, `project.godot`, `tests/mundo_vivo.*`
 - 2026-12-21 · Impacto das armas comuns e raras por tipo de arma (faíscas, lascas, poeira, rachadura no chão, anel nas raras) em `enemy.reagir` · `scripts/vfx_impacto.gd`, `scripts/enemy.gd`, `tests/fotos_impacto_armas.*`
 - 2026-12-21 · Coop: o anfitrião só manda fotos e avisos (`Rede.a_todos`, `Rede.convidados()`) para quem já mandou `pronto()`; quem monta o mapa fica fora (o buffer lotava e a ENet derrubava a conexão ~60 s depois de entrar). `Rede.conectados()` = todos; `Rede.mandar_semente()` tira da lista · `scripts/rede.gd` e os `.rpc(` de `bestiario`, `boss`, `comunicacao`, `diario`, `fx`, `hab_arma`, `impactos`, `main`
 - 2026-12-21 · Sons próprios das magias/lendárias/passivas (29 arquivos mg_*, CC0) tocados por tipo de efeito em HabArma.visual; som genérico "habilidade"/"sino" das Especiais/Supremas saiu · `scripts/hab_arma.gd`, `scripts/fx.gd`, `assets/sons/`
