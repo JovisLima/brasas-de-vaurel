@@ -1370,35 +1370,35 @@ func _run() -> void:
 	Save.account["mascotes"] = mascotes_antes
 	Save.account["mascote"] = mascote_antes
 	# Ruína Andante, a andarilha rara: atravessa o mapa, dá o presente uma vez e, com sorte, o mascote
-	var ra = main.ruina_andante
+	var ruina_a = main.ruina_andante
 	var noite_ra: bool = main.is_night
 	main.is_night = false
-	ra.partir(false)
-	check(ra.estacoes().is_empty() and ra.surgir() and ra.ativa and Util.flat_dist(ra.global_position, Vector3.ZERO) > 150.0, "a Ruína Andante surge longe da vila (%s)" % ra.regiao)
-	var de_ra: Vector3 = ra.global_position
+	ruina_a.partir(false)
+	check(ruina_a.estacoes().is_empty() and ruina_a.surgir() and ruina_a.ativa and Util.flat_dist(ruina_a.global_position, Vector3.ZERO) > 150.0, "a Ruína Andante surge longe da vila (%s)" % ruina_a.regiao)
+	var de_ra: Vector3 = ruina_a.global_position
 	var perto_ra := INF
 	var molhada := 0
 	var passos_ra := 0
-	ra._caminhar(0.25)
-	p.global_position = ra.global_position + Vector3(1.0, 0.5, 0)
-	check(main._nearest_station(p) == ra, "o sino da Ruína Andante está ao alcance do E")
+	ruina_a._caminhar(0.25)
+	p.global_position = ruina_a.global_position + Vector3(1.0, 0.5, 0)
+	check(main._nearest_station(p) == ruina_a, "o sino da Ruína Andante está ao alcance do E")
 	var brasa_ra := Game.total("brasa", p)
 	main.interact(p)
-	check(ra.tocaram.size() == 1 and Game.total("brasa", p) >= brasa_ra + 6 and ra._pausa > 0.0, "tocar o sino rachado dá o presente e ela para um pouco")
+	check(ruina_a.tocaram.size() == 1 and Game.total("brasa", p) >= brasa_ra + 6 and ruina_a._pausa > 0.0, "tocar o sino rachado dá o presente e ela para um pouco")
 	main.interact(p)
-	check(ra.tocaram.size() == 1 and Game.total("brasa", p) < brasa_ra + 12, "o presente é um por jogador em cada visita")
-	while ra.ativa and passos_ra < 4000:
-		ra._caminhar(0.25)
-		perto_ra = minf(perto_ra, Util.flat_dist(ra.global_position, Vector3.ZERO))
-		if main.em_lago(ra.global_position):
+	check(ruina_a.tocaram.size() == 1 and Game.total("brasa", p) < brasa_ra + 12, "o presente é um por jogador em cada visita")
+	while ruina_a.ativa and passos_ra < 4000:
+		ruina_a._caminhar(0.25)
+		perto_ra = minf(perto_ra, Util.flat_dist(ruina_a.global_position, Vector3.ZERO))
+		if main.em_lago(ruina_a.global_position):
 			molhada += 1
 		passos_ra += 1
-	check(not ra.ativa and perto_ra > 85.0 and Util.flat_dist(ra.global_position, de_ra) > 100.0, "ela cruza o mapa sem entrar na vila (%d s, mais perto %.0f m, %d passos na água)" % [passos_ra / 4, perto_ra, molhada])
+	check(not ruina_a.ativa and perto_ra > 85.0 and Util.flat_dist(ruina_a.global_position, de_ra) > 100.0, "ela cruza o mapa sem entrar na vila (%d s, mais perto %.0f m, %d passos na água)" % [passos_ra / 4, perto_ra, molhada])
 	check(passos_ra / 4.0 < main.duracao_dia(), "a travessia cabe num dia")
-	ra.surgir()
+	ruina_a.surgir()
 	main.is_night = true
-	ra._process(0.1)
-	check(not ra.ativa, "ao anoitecer ela vai embora")
+	ruina_a._process(0.1)
+	check(not ruina_a.ativa, "ao anoitecer ela vai embora")
 	main.is_night = noite_ra
 	Save.account["mascotes"] = []
 	Save.account["mascote"] = ""
