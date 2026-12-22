@@ -142,22 +142,25 @@ CRIATURAS["ini_vulto"]["anim"] = anim_no_ar(anim_vulto, [Mola(["fumaca_c", "fuma
 # peso, curvado, balanço dos braços, andar (quadros, no chão, meio passo, altura do pé). Os golpes são os
 # de anim_criaturas.py, no mesmo tempo (o jogo conta com ele), agora com os pés presos.
 GIGANTES = {
-    "col_eco": (anim_eco, 1.0, 0.18, 0.25, (44, 0.64, 0.1, 0.045)),
-    "che_sentinela": (anim_sentinela, 0.8, 0.02, 0.14, (40, 0.62, 0.1, 0.045)),
-    "col_arauto": (anim_arauto, 0.6, 0.0, 0.18, (40, 0.62, 0.1, 0.045)),
+    "col_eco": (anim_eco, 1.0, 0.12, 0.16, (56, 0.64, 0.13, 0.04)),
+    "che_sentinela": (anim_sentinela, 0.8, 0.02, 0.1, (50, 0.62, 0.12, 0.04)),
+    "col_arauto": (anim_arauto, 0.6, 0.0, 0.14, (48, 0.62, 0.12, 0.04)),
     "col_mae_lodo": (anim_mae_lodo, 1.0, 0.12, 0.22, (44, 0.64, 0.07, 0.035)),
 }
 
 
 def anim_gigante(nome):
     antiga, peso, curvado, bal, andar = GIGANTES[nome]
-    molas = [Mola([f"braco_{l}_b", f"mao_{l}"], 2.0, 0.45, 0.7) for l in "de"] + [Mola(["cabeca"], 2.2, 0.5, 0.5), Mola(["maca"], 1.5, 0.25, 1.2)]
+    pedra = nome != "col_mae_lodo"  # só a Mãe-Lodo é mole; pedra e ferro não balançam
+    molas = [Mola([f"braco_{l}_b", f"mao_{l}"], 2.0, 0.45, 0.7) for l in "de"] + [Mola(["cabeca"], 2.2, 0.5, 0.5)]
+    if pedra:
+        molas = [Mola(["maca"], 1.5, 0.35, 0.8)]  # o sino-maça do Arauto é pendurado, esse balança
 
     def fn(arm):
         velhos = colher(antiga, arm)
         especiais = {n: v[:2] for n, v in velhos.items() if n not in ("parado", "andar", "atacar", "dano", "morrer")}
         anim_dois_fluida(nome, andar, None, velhos["atacar"][1], peso, curvado, bal, passo_golpe=0.06, molas=molas,
-                         tomba=1 if nome == "col_mae_lodo" else -1, especiais=especiais)(arm)
+                         tomba=1 if nome == "col_mae_lodo" else -1, especiais=especiais, pedra=pedra)(arm)
     return fn
 
 
@@ -183,7 +186,7 @@ def anim_gigante_patas(nome, antiga, n, andar, molas):
 
 
 CRIATURAS["col_carapacu"]["anim"] = anim_gigante_patas("col_carapacu", anim_carapacu, 4, (40, 0.62, 0.07, 0.05), [
-    Mola(["torre_a", "torre_b"], 1.2, 0.3, 1.0), Mola(["olho_torre_e", "olho_torre_d"], 2.5, 0.25), Mola(["garra_e_b", "garra_e_c", "garra_d_b", "garra_d_c"], 2.5, 0.45, 0.8)])
+    Mola(["olho_torre_e", "olho_torre_d"], 2.5, 0.25), Mola(["garra_e_b", "garra_e_c", "garra_d_b", "garra_d_c"], 2.5, 0.45, 0.8)])
 CRIATURAS["col_tecelao"]["anim"] = anim_gigante_patas("col_tecelao", anim_tecelao, 3, (32, 0.6, 0.06, 0.04), [
     Mola([f"braco{i}_{l}_{s_}" for i in (1, 2) for l in "de" for s_ in "bc"], 3.0, 0.4, 0.9), Mola(["tear"], 1.6, 0.3), Mola(["cabeca"], 2.5, 0.5, 0.6)])
 ANTIGOS = [*ANTIGOS_QUATRO, *ANTIGOS_DOIS, "ini_rastejante", "fen_escorpiao_sal", "ini_asa", "ini_vulto", *GIGANTES, "col_carapacu", "col_tecelao"]
