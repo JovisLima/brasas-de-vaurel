@@ -168,16 +168,31 @@ func _run() -> void:
 	for c in n.arbustos.values():
 		qtd += c.size()
 	ver(qtd > 100, "arbustos conhecidos (%d)" % qtd)
-	var moita: Array = n.arbustos.values()[0][0]
-	por(moita[0] + Vector3(3, 0, 0))
-	await espera(0.2)
-	# até chegar na moita, e não por número de quadros: em máquina rápida 90 quadros não bastavam
-	for k in 2000:
-		if n.folhas_soltas > 0 or Util.flat_dist(p.global_position, moita[0]) < 0.1:
-			break
-		por(p.global_position.move_toward(moita[0], 4.0 * get_process_delta_time()))
-		await get_tree().process_frame
-	ver(n.folhas_soltas > 0, "arbusto solta folhas quando se passa")
+	# passa por oito arbustos do mapa. Parede ou pedra na frente não conta; chegar no arbusto e não cair folha, sim
+	var cheguei := 0
+	var com_folha := 0
+	var celulas: Array = n.arbustos.values()
+	for m_i in 8:
+		var moita: Array = celulas[m_i * celulas.size() / 8][0]
+		por(moita[0] + Vector3(3, 0, 0))
+		await espera(0.2)
+		var folhas_antes: int = n.folhas_soltas
+		for k in 600:
+			if n.folhas_soltas > folhas_antes or Util.flat_dist(p.global_position, moita[0]) < 0.1:
+				break
+			# só no plano: a altura guardada do arbusto é a de antes de ele assentar no terreno
+			var alvo_m := Vector3(moita[0].x, p.global_position.y, moita[0].z)
+			por(p.global_position.move_toward(alvo_m, 4.0 * get_process_delta_time()))
+			await get_tree().process_frame
+		if n.folhas_soltas > folhas_antes:
+			com_folha += 1
+			cheguei += 1
+		elif Util.flat_dist(p.global_position, moita[0]) < float(moita[1]) * 0.8:
+			cheguei += 1
+			print("sem folha: ", moita, " em ", p.global_position)
+		else:
+			print("barrado: ", moita, " em ", p.global_position)
+	ver(cheguei >= 3 and com_folha == cheguei, "arbusto solta folhas quando se passa (%d de %d, 8 tentados)" % [com_folha, cheguei])
 	var l: Array = main.lagos[1]
 	var entrou: int = n.entradas_na_agua
 	# anda para dentro por até 8 lados (pedra da margem pode estar no caminho): a colisão deixa molhar os pés
