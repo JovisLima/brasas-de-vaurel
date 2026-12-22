@@ -11,6 +11,8 @@ const VisualJogador = preload("res://scripts/visual_jogador.gd")
 
 ## Velocidade do giro (rad/s). 0 = parado.
 var giro := 0.45
+## Afasta a câmera da vista "personagem + arma" (m), para quadros mais altos que largos.
+var recuo := 0.0
 var vp: SubViewport
 var camera: Camera3D
 var palco: Node3D
@@ -101,7 +103,8 @@ func limpar() -> void:
 
 ## Personagem com o equipamento de `v` (Dictionary vindo da ficha do item):
 ## arma, armadura, pele, tinta (Color), pintura, capa e "item" ("arma" mostra a arma grande ao lado).
-func mostrar_personagem(v: Dictionary) -> void:
+## `de_costas`: começa virado, para mostrar capas.
+func mostrar_personagem(v: Dictionary, de_costas: bool = false) -> void:
 	var chave := str(v)
 	if chave == _chave:
 		return
@@ -158,13 +161,13 @@ func mostrar_personagem(v: Dictionary) -> void:
 		Equipamento.arma(arma, arma_id)
 		Equipamento.pintar(arma, String(v.get("pintura", "")))
 		_centrar(arma, 1.25)
-		camera.position = Vector3(0.05, 1.2, 4.4)
+		camera.position = Vector3(0.05, 1.2, 4.4 + recuo)
 		camera.look_at(Vector3(0.05, 0.98, 0))
 	else:
 		camera.position = Vector3(0, 1.25, 3.7)
 		camera.look_at(Vector3(0, 1.0, 0))
 	# o personagem do Tripo vem de costas para a câmera do palco: meia volta para começar de frente
-	pivo.rotation.y = 0.5 + (PI if de_tripo else 0.0)
+	pivo.rotation.y = 0.5 + (PI if de_tripo else 0.0) + (PI if de_costas else 0.0)
 
 
 ## Põe o centro da malha de `n` no pivô e ajusta a escala para a maior medida virar `alvo` metros.

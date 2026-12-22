@@ -137,6 +137,24 @@ func _run() -> void:
 	var pers: Dictionary = Save.account.get("personagem", {})
 	check(String(pers.get("sexo", "")) == "f" and String(pers.get("cor", "")) == "ruivo" and String(pers.get("pele", "")) == "pele4" and main.lobby.nome_da_conta() == "Testadora", "criar personagem salva na conta")
 	check(not cri.visible and not main.camera_criacao and p.personagem == VisualJogador.codigo_da_conta(), "depois de criar, vai para a tela principal com o personagem")
+	# cabelo comprido: a mola roda depois dos outros modificadores
+	var dc := VisualJogador.dados_da_conta()
+	var antes_cabelo: String = p.personagem
+	dc["cabelo"] = "cabelo_10"
+	p.personagem = VisualJogador.codigo(dc)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var mola: Node = p.modelo.find_child("CabeloVivo", true, false)
+	var ponta := -1
+	var sk_cab: Skeleton3D = mola.get_parent() if mola != null else null
+	if sk_cab != null:
+		ponta = sk_cab.find_bone("cabelo_0_2")
+	var depois := []
+	if sk_cab != null:
+		depois = sk_cab.get_children().slice(mola.get_index() + 1).filter(func(c): return c is SkeletonModifier3D)
+	check(ponta >= 0 and depois.is_empty(), "cabelo comprido tem ossos com mola, por último no esqueleto")
+	p.personagem = antes_cabelo
+	await get_tree().process_frame
 	check(tela_p.ativo and tela_p.visible and main.camera_palco and not main.hud.visible, "tela principal abre no início, com a câmera no personagem")
 	check(Util_dist(p.global_position, tela_p.PALCO) < 1.0, "personagem posa no centro da tela principal")
 	var textos := func() -> Array: return tela_p._botoes.map(func(b): return b.text)

@@ -35,10 +35,13 @@ var trauma := 0.0
 var shake_time := 0.0
 ## Nó 3D onde as partículas são criadas (a cena principal se registra aqui).
 var world: Node3D
+## Vibração do controle e cursor (scripts/entrada.gd).
+var entrada = preload("res://scripts/entrada.gd").new()
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(entrada)
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Master"
@@ -552,8 +555,9 @@ func pausa_acerto(nos: Array, segundos: float) -> void:
 
 # ---------------------------------------------------------------- câmera
 
-## Tremor de câmera: 0.2 leve, 0.5 forte, 1.0 máximo.
+## Tremor de câmera (e vibração do controle): 0.2 leve, 0.5 forte, 1.0 máximo.
 func shake(amount: float) -> void:
+	entrada.vibrar(amount)
 	if not bool(Game.settings["tremor"]):
 		return
 	trauma = minf(1.0, trauma + amount)

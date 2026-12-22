@@ -3297,6 +3297,9 @@ msgstr "Fullscreen: %s"
 msgid "Tremor de câmera: %s"
 msgstr "Camera shake: %s"
 
+msgid "Vibração do controle: %s"
+msgstr "Controller vibration: %s"
+
 msgid "Números de dano: %s"
 msgstr "Damage numbers: %s"
 
