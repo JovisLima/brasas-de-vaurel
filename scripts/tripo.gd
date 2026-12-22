@@ -130,6 +130,9 @@ static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 
 	if mi != null and Modelos.eh_pedra_avulsa(arquivo):
 		n.set_meta("modelo", "tripo/" + arquivo)
 		n.add_to_group("pedras_avulsas")  # pedras.gd dá colisão às do mapa
+	var solido = load("res://scripts/acampamento_solido.gd")
+	if mi != null and solido.eh_solida(arquivo):
+		solido.marcar(n, arquivo)  # cerca, portão, tenda: ganha colisão depois do mapa montado
 	return n
 
 
