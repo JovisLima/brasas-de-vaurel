@@ -160,11 +160,12 @@ func _calcamento() -> void:
 ## Poço no largo ao sul, com o chão calçado em volta e um caminho até a praça.
 func _poco() -> void:
 	var p := PocoVila.POS
-	_faixa(p.normalized() * (PRACA_RAIO - 0.5), p, 2.4, 0.04)
+	# rente ao relevo (altura 0), em que se pisa: mais alto, os pés aparecem enterrados na pedra
+	_faixa(p.normalized() * (PRACA_RAIO - 0.5), p, 2.4, 0.014)
 	var largo := MeshInstance3D.new()
 	largo.mesh = Util.cyl(LARGO_RAIO, LARGO_RAIO, 0.1, 40)
 	largo.material_override = material_calcada(2, LARGO_RAIO)
-	largo.position = p + Vector3(0, 0.0475, 0)
+	largo.position = p + Vector3(0, 0.018 - 0.05, 0)
 	largo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(largo)
 	poco = PocoVila.new()
