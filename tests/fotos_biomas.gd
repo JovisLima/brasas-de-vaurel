@@ -1,7 +1,7 @@
 ## Cara própria de cada bioma: Poço de Névoa (o anel de rochas), ruínas, círculos de pedras em pé,
 ## encostas e a trilha, na câmera do jogo e um pouco mais aberta. Precisa de tela ou xvfb:
 ## godot --path . --resolution 1600x900 res://tests/fotos_biomas.tscn -- <pasta>
-## BIOMA=gelo|charco|cinzas|canion|... (vírgulas) e PARTE=poco|ruina|circulo|encosta|trilha|canto|ponta|marco|mata|praia
+## BIOMA=gelo|charco|cinzas|canion|... (vírgulas) e PARTE=poco|ruina|circulo|encosta|trilha|canto|ponta|marco|mata|praia|destaque
 ## filtram; vazio = tudo.
 extends "res://tests/fotos_estilo2.gd"
 
@@ -72,6 +72,14 @@ func _run() -> void:
 		var pr := _praia()
 		if pr != Vector3.INF:
 			await _jogo_em(_no_chao(pr), "praia", 1.2)
+	if _quer("destaque"):
+		# uma foto de cada peça de Cantos.DESTAQUES
+		var vistos := {}
+		for d in main.cantos.destaques:
+			if _bioma_quer(d[1]) and not vistos.has(d[2]):
+				vistos[d[2]] = true
+				await _jogo_em(_no_chao(d[0]) + Vector3(0, 0, 3.5), "destaque_%s" % d[2], 0.95)
+		print("DESTAQUES ", main.cantos.destaques.size(), " ", vistos.keys())
 	for r in main.regioes:
 		var b := String(r["bioma"])
 		if not _bioma_quer(b):
