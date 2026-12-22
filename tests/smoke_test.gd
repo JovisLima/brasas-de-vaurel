@@ -65,7 +65,8 @@ func _tocar_sino(p, vezes: int) -> void:
 		if outro != null and outro != main.bell:
 			print("  (tirando de perto do sino: ", outro.get_groups(), ")")
 			outro.global_position += Vector3(40, 0, 40)
-		await interagir(p)
+		# pode haver mais de um na frente (dois moradores conversando): o resto sai só durante o E
+		await interagir(p, main.bell)
 
 
 ## E de verdade: o jogo ignora o E com um menu ou o inventário aberto (ou fechados há 2 quadros), e um aviso
@@ -671,7 +672,7 @@ func _run() -> void:
 		biomas_vistos[pl_b["bioma"]] = true
 	check(biomas_vistos.size() == 9, "cada região com seu bioma (%d)" % biomas_vistos.size())
 	check(main.pontes.size() == 8 and main.lagos.size() >= 5, "8 trilhas e lagos (%d)" % main.lagos.size())
-	check(main.chests.size() == 8 + main.relevo.ilhotas.filter(func(i): return i["tipo"] != "segredo").size(), "8 baús (mais os das ilhotas)")
+	check(main.chests.size() == 8 + main.relevo.ilhotas.filter(func(i): return i["tipo"] != "segredo").size() + main.marcos.marcos.size(), "8 baús (mais os das ilhotas e um por marco)")
 	check(main.guards.size() >= 10, "acampamentos com guardas")
 	var a := deg_to_rad(45.0)
 	var dir := Vector3(cos(a), 0, sin(a))
@@ -2171,6 +2172,23 @@ func _run() -> void:
 			if n_t == null or main.relevo.no_mar(n_t.global_position, 6.0) or main.dist_trilha(n_t.global_position) < 6.0:
 				tudo_ok = false
 	check(tudo_ok, "cada terra tem 3 pilares, 3 peças, o portal e os acampamentos dela em chão firme")
+	# marcos (um por bioma, longe das trilhas, com baú que abre) e cantos do cenário
+	var marcos_ok: bool = main.marcos.marcos.size() == main.marcos.MARCOS.size()
+	for b_m in main.marcos.marcos:
+		var p_m: Vector3 = main.marcos.marcos[b_m]["pos"]
+		if main.plateau_at(p_m) == null or main.plateau_at(p_m)["bioma"] != b_m or main.dist_trilha(p_m) < 8.0 or main.relevo.no_mar(p_m, 8.0):
+			marcos_ok = false
+		if not main.chests.any(func(c_m): return Util.flat_dist(c_m.global_position, p_m) < float(main.marcos.MARCOS[b_m]["raio"]) + 2.0):
+			marcos_ok = false
+	check(marcos_ok, "um marco por bioma, longe das trilhas e com baú no pé (%d de %d)" % [main.marcos.marcos.size(), main.marcos.MARCOS.size()])
+	var por_bioma_c := {}
+	var cantos_ok := true
+	for c_c in main.cantos.cantos:
+		por_bioma_c[c_c[2]] = int(por_bioma_c.get(c_c[2], 0)) + 1
+		if main.dist_trilha(c_c[0]) < float(c_c[1]) or main.em_lago(c_c[0], float(c_c[1])):
+			cantos_ok = false
+	check(cantos_ok and por_bioma_c.size() == 8 and int(por_bioma_c.get("charco", 0)) >= 20, "cantos do cenário nos 8 biomas, fora das trilhas e dos lagos (%s, %d peças)" % [por_bioma_c, main.cantos.pecas])
+	check(main.relevo.trilha_ponta(main.relevo._trilhas[-1], 0.0) == 0.0 and main.relevo.trilha_ponta(main.relevo._trilhas[-1], float(main.relevo._trilhas[-1]["comp"]) * 0.5) == 1.0, "as pontas das trilhas somem aos poucos")
 	var tipos_camp := {}
 	var n_camp := 0
 	for id_t in ex.terras:

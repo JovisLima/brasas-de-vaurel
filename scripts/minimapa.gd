@@ -181,6 +181,8 @@ func _draw() -> void:
 	draw_circle(_p(main.missoes.QUADRO_POS), 2.0, Color(1.0, 0.85, 0.55))
 	if main.exploracao != null:
 		main.exploracao.desenhar(self)
+	if main.marcos != null:
+		main.marcos.desenhar(self)
 	for id in main.ruinas.ruinas:
 		var ru: Dictionary = main.ruinas.ruinas[id]
 		if ru["estado"] != "saqueada" and visto(ru["centro"]):

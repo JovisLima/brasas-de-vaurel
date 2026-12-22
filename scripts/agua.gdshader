@@ -3,6 +3,7 @@
 // luz em poucos degraus e acabamento fosco (antes era um espelho liso que mostrava as facetas).
 shader_type spatial;
 render_mode cull_disabled, depth_draw_always;
+#include "res://scripts/clima.gdshaderinc"
 
 uniform vec3 raso : source_color = vec3(0.36, 0.5, 0.5);
 uniform vec3 fundo : source_color = vec3(0.2, 0.31, 0.35);
@@ -20,6 +21,8 @@ uniform vec3 lama : source_color = vec3(0.4, 0.42, 0.34);
 // 2 m fazia a margem em linhas retas)
 uniform sampler2D prof : hint_depth_texture, filter_nearest;
 uniform bool beira_rasa = true;
+// quanto a água desce (m) quando o calor seca o lago (a bacia tem ~1 m)
+uniform float seca_desce = 1.12;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float ruido(vec2 p) {
@@ -34,7 +37,9 @@ float onda(vec2 p) {
 void vertex() {
 	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	dentro = COLOR.r;
-	VERTEX.y += 0.03 * sin(TIME * 1.3 + mundo.x * 0.6 + mundo.z * 0.4);
+	VERTEX.y += 0.03 * sin(TIME * 1.3 + mundo.x * 0.6 + mundo.z * 0.4) * (1.0 - clima_agua.x) * (1.0 - clima_agua.y);
+	// clima: o calor baixa o nível até sobrar um filete no fundo
+	VERTEX.y -= seca_desce * clima_agua.y;
 }
 
 void fragment() {
@@ -74,4 +79,34 @@ void fragment() {
 	METALLIC = metalico * 0.3;
 	SPECULAR = 0.15;
 	ALPHA = opaco * smoothstep(0.05, 0.55, beira);
+	// ---- clima (clima.gdshaderinc)
+	if (clima_agua.z > 0.02) {
+		// pingos de chuva
+		vec3 pg = clima_pingos(p, TIME) * clima_agua.z;
+		ALBEDO += brilho_ceu * pg.z * 0.3;
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(pg.x * 0.4, 0.0, pg.y * 0.4, 0.0)).xyz);
+	}
+	if (clima_agua.y > 0.01) {
+		// o que resta vira barro e, no riacho (sem bacia), some
+		ALBEDO = mix(ALBEDO, lama * 0.55, clima_agua.y * 0.75);
+		if (!beira_rasa) {
+			ALPHA *= 1.0 - smoothstep(0.3, 0.9, clima_agua.y + (nb - 0.5) * 0.4);
+		}
+	}
+	if (clima_agua.x > 0.01) {
+		// gelo: placas que se formam da beira para o meio, com trincas claras e neve por cima
+		vec2 rn = vec2(texture(fosco_ruido, p * 0.09).r, texture(fosco_ruido, p * 0.33 + 0.4).r);
+		float placa = smoothstep(-0.12, 0.12, clima_agua.x * 1.35 - 0.12 - rn.x * 0.75 - 0.25 * smoothstep(0.0, 1.0, dentro));
+		vec3 gelo = mix(vec3(0.2, 0.36, 0.45), vec3(0.43, 0.58, 0.64), floor((rn.x * 0.6 + rn.y * 0.4) * 5.0) / 5.0 + 0.1);
+		float t1 = abs(texture(fosco_ruido, p * 0.06 + 0.13).r - 0.5);
+		float t2 = abs(texture(fosco_ruido, p * 0.13 + 0.61).r - 0.47);
+		float trinca = max(1.0 - smoothstep(0.0, 0.014, t1), 0.6 * (1.0 - smoothstep(0.0, 0.012, t2)));
+		gelo = mix(gelo, vec3(0.78, 0.86, 0.9), trinca * 0.8);
+		float po = smoothstep(0.5, 0.68, rn.x * 0.5 + rn.y * 0.5 + clima_estado.x * 0.12);
+		gelo = mix(gelo, clima_cor_neve(rn), po * 0.85);
+		ALBEDO = mix(ALBEDO, gelo, placa);
+		ALPHA = mix(ALPHA, smoothstep(0.02, 0.2, beira) * 0.95, placa);
+		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, placa));
+		ROUGHNESS = mix(ROUGHNESS, mix(0.42, 0.95, po), placa);
+	}
 }

@@ -48,14 +48,14 @@ msgstr "  ·  C: freeze the world (%s)"
 msgid "Nevasca"
 msgstr "Blizzard"
 
-msgid "Fora da muralha faz frio (sem o Traje de Geada, perde vida) e todos andam 15% mais devagar."
-msgstr "Outside the wall it is freezing (without the Frost Suit you lose health) and everyone moves 15% slower."
+msgid "Fora da muralha faz frio (sem o Traje de Geada, perde vida) e todos andam 15% mais devagar. A neve cobre o mapa e os lagos congelam: dá para andar em cima."
+msgstr "Outside the wall it is freezing (without the Frost Suit you lose health) and everyone moves 15% slower. Snow covers the map and the lakes freeze: you can walk on them."
 
 msgid "Chuva de Cinzas"
 msgstr "Ash Rain"
 
-msgid "Cai cinza quente: fora da muralha, sem o Traje de Brasa, perde vida. Cada Enfumado deixa +1 brasa."
-msgstr "Hot ash falls: outside the wall, without the Ember Suit, you lose health. Each Smokeborn drops +1 ember."
+msgid "Cai cinza quente: fora da muralha, sem o Traje de Brasa, perde vida. Cada Enfumado deixa +1 brasa. Os lagos secam e o fogo pega no mato e na vila: apague com E."
+msgstr "Hot ash falls: outside the wall, without the Ember Suit, you lose health. Each Smokeborn drops +1 ember. The lakes dry up and fire catches in the wild and in the village: put it out with E."
 
 msgid "Neblina Densa"
 msgstr "Thick Fog"
@@ -5310,6 +5310,186 @@ msgstr "Listen to the wind. They're coming."
 msgid "Acenda as torres antes da névoa subir."
 msgstr "Light the towers before the mist rises."
 
+msgid "O colosso caiu! Hoje ninguém trabalha antes do almoço!"
+msgstr "The colossus fell! Nobody works before lunch today!"
+
+msgid "Dança, que essa noite a gente ganhou!"
+msgstr "Dance! Last night we won!"
+
+msgid "Eu vi da janela! Vi o bicho tombar!"
+msgstr "I saw it from my window! I saw the beast go down!"
+
+msgid "Viva o Sino-Brasa! Viva vocês!"
+msgstr "Long live the Emberbell! Long live you all!"
+
+msgid "Senta um pouco. O fogo é de todos."
+msgstr "Sit a while. The fire belongs to everyone."
+
+msgid "Meu avô dizia que a névoa tem medo de história bem contada."
+msgstr "My grandfather used to say the mist fears a well-told story."
+
+msgid "Escuta... hoje dá pra ouvir os grilos."
+msgstr "Listen... you can hear the crickets tonight."
+
+msgid "Quando isso tudo acabar, vou plantar macieiras lá fora."
+msgstr "When all this is over, I'll plant apple trees out there."
+
+msgid "Corre, corre! Ele vem hoje!"
+msgstr "Run, run! It's coming tonight!"
+
+msgid "Tranca a porta! Tranca tudo!"
+msgstr "Bar the door! Bar everything!"
+
+msgid "Não quero nem olhar pra fora."
+msgstr "I don't even want to look outside."
+
+msgid "Lenha seca, fogo bom. Lenha molhada, só fumaça."
+msgstr "Dry wood, good fire. Wet wood, only smoke."
+
+msgid "Mais uma pilha e a noite passa quente."
+msgstr "One more stack and the night will be warm."
+
+msgid "Esse portão aguentou por pouco. Deixa comigo."
+msgstr "That gate barely held. Leave it to me."
+
+msgid "Uma cunha aqui, um prego ali... fica de pé."
+msgstr "A wedge here, a nail there... it'll stand."
+
+msgid "Hoje tem caldo. Se sobrar, é seu."
+msgstr "There's broth today. If any's left, it's yours."
+
+msgid "Falta sal. Sempre falta sal."
+msgstr "Needs salt. It always needs salt."
+
+msgid "Essa rajada só bota ovo quando quer."
+msgstr "That speckled one only lays when she feels like it."
+
+msgid "Não corre perto delas, que elas param de botar!"
+msgstr "Don't run near them or they'll stop laying!"
+
+msgid "Varro a névoa de manhã, e de noite ela volta."
+msgstr "I sweep the mist out in the morning, and at night it comes back."
+
+msgid "Olha a bota suja, criatura!"
+msgstr "Mind those dirty boots, dear!"
+
+msgid "Bento Cardo pôs o %s de pé. Está fraco: reforce antes da noite."
+msgstr "Bento Cardo got the %s standing again. It's weak: reinforce it before nightfall."
+
+msgid "Ando de sino em sino. O de vocês é o último que ainda responde."
+msgstr "I walk from bell to bell. Yours is the last one that still answers."
+
+msgid "Trilha boa é a que tem pegada dos dois lados. Se só tem pegada indo, não vá."
+msgstr "A good trail has footprints both ways. If they only go out, don't go."
+
+msgid "Vi os corvos levantarem todos de uma vez, lá adiante. Corvo não se assusta à toa."
+msgstr "I saw the crows all take off at once up ahead. Crows don't scare for nothing."
+
+msgid "Junto erva de beira de lago. O que cresce perto da água a névoa demora a pegar."
+msgstr "I gather lakeside herbs. The mist is slow to take what grows near water."
+
+msgid "Sal na soleira, sal na ferida. O resto é conversa."
+msgstr "Salt on the doorstep, salt on the wound. The rest is talk."
+
+msgid "Tem um acampamento vazio por aqui. A comida ainda estava na panela. Não mexi."
+msgstr "There's an empty camp around here. The food was still in the pot. I didn't touch it."
+
+msgid "Tinha uma companhia que cantava nesta estrada. Seis vozes. Faz tempo que não escuto."
+msgstr "There was a company that used to sing on this road. Six voices. I haven't heard them in a long time."
+
+msgid "Toco para a névoa não achar que está sozinha. Ela fica mais mansa."
+msgstr "I play so the mist won't think it's alone. It gets gentler."
+
+msgid "Se a vila fizer festa, me chamem! Trabalho por sopa."
+msgstr "If the village throws a party, call me! I work for soup."
+
+msgid "Lobo de dia só quer carneiro. De noite ele não escolhe."
+msgstr "By day a wolf only wants sheep. By night it isn't picky."
+
+msgid "Os carneiros correm antes de eu ver o lobo. Aprendi a olhar para eles, não para o mato."
+msgstr "The sheep run before I see the wolf. I learned to watch them, not the brush."
+
+msgid "Pega esta carne. Cacei demais, e de noite ela só chama bicho."
+msgstr "Take this meat. I hunted too much, and at night it only draws beasts."
+
+msgid "Conheço três atalhos. Dois a névoa comeu."
+msgstr "I know three shortcuts. The mist ate two."
+
+msgid "Quer ver longe? Suba nas pedras. Quer viver muito? Desça antes do sol."
+msgstr "Want to see far? Climb the rocks. Want to live long? Come down before the sun does."
+
+msgid "Contei as tochas da muralha lá do alto. Dá uma saudade de porta."
+msgstr "I counted the wall's torches from up high. Makes you miss having a door."
+
+msgid "O primeiro pouso"
+msgstr "The first camp"
+
+msgid "O pouso da cantoria"
+msgstr "The singing camp"
+
+msgid "O pouso dos gêmeos"
+msgstr "The twins' camp"
+
+msgid "O pouso do Amaro"
+msgstr "Amaro's camp"
+
+msgid "O último pouso"
+msgstr "The last camp"
+
+msgid "Dia 1. Somos seis: Dara, Nuno, os gêmeos Ivã e Cora, o velho Amaro e um cachorro cor de caramelo que ninguém chamou e que não vai embora."
+msgstr "Day 1. There are six of us: Dara, Nuno, the twins Ivã and Cora, old Amaro, and a caramel-colored dog nobody invited who won't leave."
+
+msgid "Vamos achar de onde vem o silêncio e levar o lume até lá. Deixamos lenha seca para quem vier atrás."
+msgstr "We're going to find where the silence comes from and carry the flame there. We left dry wood for whoever comes after."
+
+msgid "Dia 9. O Nuno parou de cantar. Diz que a névoa canta de volta, meio tom abaixo, e que ontem ela sabia a letra."
+msgstr "Day 9. Nuno stopped singing. He says the mist sings back, half a tone lower, and that yesterday it knew the words."
+
+msgid "O cachorro rosna para o lado de onde a gente veio. Não gosto disso."
+msgstr "The dog growls at the way we came. I don't like it."
+
+msgid "Dia 17. Cora acordou sem voz. Ivã fala pelos dois. Os sinos que a gente traz na mochila não fazem mais barulho: batem, e nada."
+msgstr "Day 17. Cora woke up with no voice. Ivã speaks for them both. The bells in our packs make no sound anymore: they strike, and nothing."
+
+msgid "Deixamos as mochilas pesadas aqui. Se servir para alguém, leve."
+msgstr "We're leaving the heavy packs here. If they're any use to you, take them."
+
+msgid "Já não conto os dias. Enterramos o Amaro virado para o Sino-Brasa, como ele pediu. Cada um pôs uma pedra. O cachorro ficou deitado em cima até de manhã."
+msgstr "I no longer count the days. We buried Amaro facing the Emberbell, as he asked. We each laid a stone. The dog lay on top until morning."
+
+msgid "O Nuno foi buscar água e a névoa respondeu com a voz dele. Não era ele."
+msgstr "Nuno went to fetch water and the mist answered in his voice. It wasn't him."
+
+msgid "Se ouvir seu nome nesse silêncio, não responda."
+msgstr "If you hear your name in this silence, don't answer."
+
+msgid "O lume está baixo e eu vou levá-lo mais um pouco. Soltei o cachorro: ele sabe o caminho da vila. Tem uma orelha caída e tem medo de trovão. Se ele chegar, deem a ele um lugar perto do fogo."
+msgstr "The flame is low and I'll carry it a little farther. I let the dog go: he knows the way to the village. He has one floppy ear and he's afraid of thunder. If he makes it, give him a place by the fire."
+
+msgid "Uma orelha caída, cor de caramelo... O Caramelo da vila é o cachorro da Companhia do Lume."
+msgstr "One floppy ear, caramel-colored... The village's Caramelo is the dog from the Company of the Flame."
+
+msgid "Achado no pouso: %s."
+msgstr "Found at the camp: %s."
+
+msgid "Guardar o bilhete."
+msgstr "Keep the note."
+
+msgid "Bilhete  (E)"
+msgstr "Note  (E)"
+
+msgid "E: ler o bilhete"
+msgstr "E: read the note"
+
+msgid "E: reler o bilhete"
+msgstr "E: read the note again"
+
+msgid "Aceitar a lembrança: %s"
+msgstr "Accept the gift: %s"
+
+msgid "Boa viagem."
+msgstr "Safe travels."
+
 msgid "A terra tremeu ontem. É um colosso?"
 msgstr "The ground shook yesterday. Is it a colossus?"
 
@@ -5713,6 +5893,57 @@ msgstr "Offspring of the Bell Toad, still without a bell in its belly. It croaks
 msgid "Cospe de longe e o lodo deixa você lento. A Capa do Charco ignora a lentidão. De perto ele quase não se defende."
 msgstr "It spits from afar and the mud slows you. The Marsh Cloak ignores the slow. Up close it barely defends itself."
 
+msgid "Chuva"
+msgstr "Rain"
+
+msgid "O chão molha e junta poças. Não faz mal a ninguém e apaga as queimadas."
+msgstr "The ground gets wet and puddles form. It harms no one and puts out the wildfires."
+
+msgid "O enxofre pegou fogo na vila! Chegue perto e aperte E para apagar."
+msgstr "The sulfur set the village on fire! Get close and press E to put it out."
+
+msgid "O fogo da vila foi apagado."
+msgstr "The village fire has been put out."
+
+msgid "E: apagar o fogo (%d%%)"
+msgstr "E: put out the fire (%d%%)"
+
+msgid "Pescando no buraco do gelo... espere a boia afundar"
+msgstr "Ice fishing... wait for the float to sink"
+
+msgid "O lago secou: espere um peixe pular perto da linha"
+msgstr "The lake dried up: wait for a fish to jump near the line"
+
+msgid "Fogo! Tragam água!"
+msgstr "Fire! Bring water!"
+
+msgid "Me ajuda aqui, sozinho eu não dou conta!"
+msgstr "Give me a hand, I can't manage this alone!"
+
+msgid "O enxofre acendeu tudo!"
+msgstr "The sulfur lit everything up!"
+
+msgid "Meu balde está furado, mas eu tento!"
+msgstr "My bucket has a hole in it, but I'm trying!"
+
+msgid "Tempo do dia (neve, enxofre, chuva)  →"
+msgstr "Weather of the day (snow, sulfur, rain)  →"
+
+msgid "Tempo normal"
+msgstr "Normal weather"
+
+msgid "Tempo normal."
+msgstr "Normal weather."
+
+msgid "Terminar a mudança do mapa agora"
+msgstr "Finish the map change now"
+
+msgid "Tempo do dia"
+msgstr "Weather of the day"
+
+msgid "O mapa muda aos poucos (uns 40 s). A última opção pula direto para o fim."
+msgstr "The map changes gradually (about 40 s). The last option skips straight to the end."
+
 msgid "Ruína Andante"
 msgstr "Walking Ruin"
 
@@ -5901,3 +6132,30 @@ msgstr "New material"
 
 msgid "Mascote novo"
 msgstr "New pet"
+
+msgid "Você encontrou: %s"
+msgstr "You found: %s"
+
+msgid "Sino Adormecido"
+msgstr "The Sleeping Bell"
+
+msgid "Carvalho-Avó"
+msgstr "Grandmother Oak"
+
+msgid "Gigante Inacabado"
+msgstr "The Unfinished Giant"
+
+msgid "Farol de Sal"
+msgstr "Salt Lighthouse"
+
+msgid "Arco dos Ecos"
+msgstr "Arch of Echoes"
+
+msgid "Trono de Basalto"
+msgstr "Basalt Throne"
+
+msgid "Navio Preso no Gelo"
+msgstr "The Icebound Ship"
+
+msgid "Torre Afogada"
+msgstr "The Drowned Tower"

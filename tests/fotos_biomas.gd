@@ -1,7 +1,8 @@
 ## Cara própria de cada bioma: Poço de Névoa (o anel de rochas), ruínas, círculos de pedras em pé,
 ## encostas e a trilha, na câmera do jogo e um pouco mais aberta. Precisa de tela ou xvfb:
 ## godot --path . --resolution 1600x900 res://tests/fotos_biomas.tscn -- <pasta>
-## BIOMA=gelo|charco|cinzas|canion|... (vírgulas) e PARTE=poco|ruina|circulo|encosta|trilha|mata|praia filtram; vazio = tudo.
+## BIOMA=gelo|charco|cinzas|canion|... (vírgulas) e PARTE=poco|ruina|circulo|encosta|trilha|canto|ponta|marco|mata|praia
+## filtram; vazio = tudo.
 extends "res://tests/fotos_estilo2.gd"
 
 
@@ -99,6 +100,33 @@ func _run() -> void:
 			var e := _encosta(r)
 			if e != Vector3.INF:
 				await _jogo_em(_no_chao(e), "%s_4_encosta" % b, 1.5)
+		if _quer("canto") and main.cantos != null:
+			# o canto mais perto do centro da região, na câmera do jogo, e um geral de cima
+			var melhor = null
+			for ct in main.cantos.cantos:
+				if ct[2] == b and (melhor == null or c.distance_to(ct[0]) < c.distance_to(melhor[0])):
+					melhor = ct
+			if melhor != null:
+				await _jogo_em(_no_chao(melhor[0]) + Vector3(0, 0, 3.0), "%s_6_canto" % b)
+				cam(_no_chao(melhor[0]) + Vector3(0, 38, 34), _no_chao(melhor[0]), 50.0)
+				await espera(0.9)
+				await foto("%s_6_canto_alto" % b)
+		if _quer("ponta"):
+			for t in main.relevo._trilhas:
+				if t.get("ramal", false) and main.plateau_at(t["ate"]) != null and main.plateau_at(t["ate"])["bioma"] == b:
+					var q: Array = main.relevo.ponto_trilha(t, float(t["comp"]) - 9.0)
+					await _jogo_em(_no_chao(q[0]), "%s_7_ponta" % b, 1.3)
+					break
+		if _quer("marco") and main.marcos != null and main.marcos.marcos.has(b):
+			var mp: Vector3 = main.marcos.marcos[b]["pos"]
+			var fr: Vector3 = (main.marcos.marcos[b]["no"] as Node3D).global_transform.basis.z
+			var alto: float = main.marcos.MARCOS[b]["altura"]
+			p.global_position = _no_chao(mp + fr * (float(main.marcos.MARCOS[b]["raio"]) + 4.0)) + Vector3(0, 0.3, 0)
+			await espera(1.4)
+			var olho := _no_chao(mp + fr * alto * 2.0) + Vector3(0, alto * 0.75, 0)
+			cam(olho, mp + Vector3(0, alto * 0.42, 0), 50.0)
+			await espera(0.9)
+			await foto("%s_8_marco" % b)
 		if _quer("trilha"):
 			for t in main.relevo._trilhas:
 				var pts: PackedVector2Array = t.get("pts", PackedVector2Array())

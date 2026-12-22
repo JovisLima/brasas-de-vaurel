@@ -4,14 +4,14 @@
 //   fosco_global      = (rugosidade, especular, escala da variação 1/m, força das fissuras)
 //   fosco_oclusao     = (altura do escuro no pé em m, força, escala das fissuras 1/m, -)
 //   fosco_oclusao_cor = cor do escuro do pé (sRGB)
-//   fosco_altura      = altura do chão (grade do relevo), fosco_area_altura = (x0, z0, 1/tamanho, ativo)
+//   fosco_altura      = R altura do chão (grade do relevo), G quanto é Campo de Cinzas, fosco_area_altura = (x0, z0, 1/tamanho, ativo)
 //   fosco_bioma       = RGB cor da cobertura (musgo, cinza, geada, sal), A força
 //   fosco_acabamento  = R rugosidade, G especular/0,5, B variação/0,6, A claridade/2
 //   fosco_area_bioma  = (x0, z0, 1/tamanho, ativo)
+#include "res://scripts/clima.gdshaderinc"
 global uniform vec4 fosco_global;
 global uniform vec4 fosco_oclusao;
 global uniform vec4 fosco_oclusao_cor;
-global uniform sampler2D fosco_ruido;
 global uniform sampler2D fosco_altura;
 global uniform sampler2D fosco_bioma;
 global uniform sampler2D fosco_acabamento;
@@ -79,15 +79,20 @@ void fosco_superficie(vec3 mundo, vec3 normal_mundo, float rocha, float cobertur
 	float mancha = smoothstep(0.3, 0.7, n1 + (n2 - 0.5) * 0.7);
 	float c = clamp(cima * cob.a * cobertura * mix(0.45, 1.0, mancha), 0.0, 1.0);
 	albedo = mix(albedo, fosco_linear(cob.rgb) * (0.88 + 0.24 * n2), c);
+	// neve, queimada e chuva do tempo do dia (clima.gdshaderinc)
+	clima_superficie(mundo, normal_mundo, albedo, rug);
 }
 
 // Oclusão na base: fator (cor) que escurece onde a peça encosta no chão do relevo.
+// Nas Cinzas o chão é de lava: o pé das coisas pega o clarão laranja em vez de escurecer (fosco_altura.g
+// = quanto o ponto é das Cinzas).
 vec3 fosco_base(vec3 mundo, float quanto) {
 	vec2 uv;
 	if (quanto <= 0.0 || fosco_oclusao.y <= 0.0 || fosco_no_mapa(fosco_area_altura, mundo.xz, uv) < 0.5) {
 		return vec3(1.0);
 	}
-	float chao = texture(fosco_altura, uv).r;
+	vec2 chao_lava = texture(fosco_altura, uv).rg;
+	float chao = chao_lava.r;
 	float h = mundo.y - chao;
 	// bem abaixo do chão do mapa (a Fenda, cavernas): não é pé de nada
 	if (h < -fosco_oclusao.x * 2.0 - 1.0) {
@@ -97,5 +102,10 @@ vec3 fosco_base(vec3 mundo, float quanto) {
 	h += (texture(fosco_ruido, mundo.xz * 0.9).r - 0.5) * fosco_oclusao.x * 0.6;
 	float k = smoothstep(0.0, fosco_oclusao.x, h);
 	vec3 tinta = vec3(1.0) - fosco_oclusao.y * quanto * (vec3(1.0) - fosco_linear(fosco_oclusao_cor.rgb));
-	return mix(tinta, vec3(1.0), k);
+	vec3 sombra = mix(tinta, vec3(1.0), k);
+	if (chao_lava.g > 0.01) {
+		float sobe = 1.0 - smoothstep(0.0, 3.2, h);
+		sombra = mix(sombra, vec3(1.0) + vec3(1.1, 0.38, 0.06) * sobe * sobe, chao_lava.g);
+	}
+	return sombra;
 }

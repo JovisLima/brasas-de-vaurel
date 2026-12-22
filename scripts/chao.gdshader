@@ -63,6 +63,20 @@ uniform vec3 terra_charco : source_color = vec3(0.4, 0.37, 0.25);
 uniform vec3 terra_cinzas : source_color = vec3(0.3, 0.28, 0.28);
 uniform vec3 terra_gelo : source_color = vec3(0.66, 0.79, 0.88);
 uniform vec3 areia : source_color = vec3(0.91, 0.8, 0.58);
+// Cantos do cenário (cantos.gd): R = 0–1 a partir da beira de cada canto. O que ele pinta depende do
+// bioma: lama com poça no Charco, poça de lava nas Cinzas, gelo azul à mostra na Geleira, terra nua,
+// folhas ou cascalho nos outros.
+uniform sampler2D cantos : filter_linear, repeat_disable, hint_default_black;
+uniform vec4 cantos_area = vec4(0.0);
+uniform vec3 lama_clara : source_color = vec3(0.37, 0.31, 0.22);
+uniform vec3 lama_escura : source_color = vec3(0.2, 0.165, 0.125);
+uniform vec3 agua_brejo : source_color = vec3(0.24, 0.3, 0.26);
+uniform vec3 crosta_clara : source_color = vec3(0.6, 0.55, 0.52);
+uniform vec3 crosta_escura : source_color = vec3(0.4, 0.355, 0.355);
+uniform vec3 neve_clara : source_color = vec3(0.9, 0.935, 0.96);
+uniform vec3 neve_sombra : source_color = vec3(0.68, 0.78, 0.88);
+uniform vec3 gelo_azul : source_color = vec3(0.47, 0.68, 0.8);
+uniform vec3 folhas_secas : source_color = vec3(0.4, 0.29, 0.17);
 
 void fragment() {
 	vec2 uv = mundo.xz * escala;
@@ -103,6 +117,45 @@ void fragment() {
 	vec3 c5l = textureGrad(t5, uv, dx, dy).rgb;
 	float racha = smoothstep(0.12, 0.4, c5l.r - c5l.b);
 	cor = mix(cor, mix(vec3(cinza) * vec3(1.02, 0.95, 0.9), cor, racha), 0.6 * w1.g);
+	float cinzas = clamp(w1.g * 1.25, 0.0, 1.0);
+	float gelo = clamp(w1.b * 1.25, 0.0, 1.0);
+	float charco = clamp(w1.a * 1.25, 0.0, 1.0);
+	// quanto este ponto está dentro de um canto do cenário (0 fora, 1 no meio), com a beira quebrada
+	float canto = 0.0;
+	if (cantos_area.w > 0.5) {
+		canto = texture(cantos, (mundo.xz - cantos_area.xy) * cantos_area.z).r;
+		canto = clamp(canto + (texture(ruido, mundo.xz * 0.09 + vec2(0.47, 0.21)).r - 0.5) * 0.75 * smoothstep(0.0, 0.2, canto), 0.0, 1.0);
+	}
+	// Cinzas: a crosta era quase preta e engolia pedras e ruínas. Agora é cinza quente, com dunas de
+	// cinza clara que cobrem parte das rachaduras e deixam ler o que está em cima
+	float duna = 0.0;
+	if (cinzas > 0.01) {
+		float dn = texture(ruido, mundo.xz * 0.011 + vec2(0.23, 0.67)).r * 0.65 + texture(ruido, mundo.xz * 0.037 + vec2(0.81, 0.05)).r * 0.35;
+		duna = smoothstep(0.5, 0.62, dn) * (1.0 - smoothstep(0.1, 0.35, canto));
+		vec3 crosta = mix(crosta_escura, crosta_clara, clamp(duna * 0.8 + (cinza - 0.12) * 1.2, 0.0, 1.0));
+		crosta *= 0.86 + 0.28 * texture(ruido, mundo.xz * 0.19).r;
+		cor = mix(cor, mix(crosta, cor, racha * (1.0 - duna)), cinzas * 0.85);
+	}
+	// Geleira: neve soprada pelo vento no lugar da textura de ondas, que se repetia a cada 11 m
+	float gelo_nu = 0.0;
+	if (gelo > 0.01) {
+		vec2 vento = vec2(dot(mundo.xz, vec2(0.82, 0.57)), dot(mundo.xz, vec2(-0.57, 0.82)));
+		vento.x += (texture(ruido, mundo.xz * 0.013).r - 0.5) * 14.0;
+		float larga = texture(ruido, mundo.xz * 0.0063 + vec2(0.4, 0.9)).r * 0.6 + texture(ruido, mundo.xz * 0.019 + vec2(0.13, 0.31)).r * 0.4;
+		// cristas finas e compridas, atravessadas ao vento, só em alguns trechos
+		float crista = texture(ruido, vento * vec2(0.021, 0.0052) + vec2(0.7, 0.2)).r;
+		float fina = texture(ruido, vento * vec2(0.085, 0.02)).r;
+		float neve = smoothstep(0.3, 0.68, larga * 0.6 + crista * 0.4);
+		neve = clamp(neve + (fina - 0.5) * 0.5 * smoothstep(0.42, 0.6, larga), 0.0, 1.0);
+		vec3 n_cor = mix(neve_sombra, neve_clara, neve);
+		n_cor *= 1.0 + (cinza - 0.6) * 0.12;
+		// gelo à mostra onde o vento varreu a neve
+		gelo_nu = max(smoothstep(0.35, 0.6, canto), smoothstep(0.66, 0.7, texture(ruido, mundo.xz * 0.0145 + vec2(0.55, 0.12)).r));
+		float veia = 1.0 - smoothstep(0.0, 0.018, abs(texture(ruido, mundo.xz * 0.061 + vec2(0.3, 0.6)).r - 0.5));
+		vec3 g_cor = gelo_azul * (0.84 + 0.32 * texture(ruido, mundo.xz * 0.045).r);
+		g_cor = mix(g_cor, neve_clara, veia * 0.55);
+		cor = mix(cor, mix(n_cor, g_cor, gelo_nu * 0.85), gelo * 0.94);
+	}
 	cor *= 0.9 * extra.x;
 	// quanto do chão é grama (vila/campina, bosque, charco): é nele que entram as manchas e as flores
 	float praia = clamp(-extra.y, 0.0, 1.0);
@@ -120,6 +173,21 @@ void fragment() {
 	// manchas de terra no meio da grama, com a beira irregular
 	float mancha = smoothstep(0.71, 0.77, n2 * 0.75 + n3 * 0.35);
 	cor = mix(cor, terra * (0.9 + 0.2 * n3), mancha * grama * 0.42);
+	// chão próprio dos cantos nos biomas verdes: terra nua com folhas secas
+	cor = mix(cor, folhas_secas * (0.72 + 0.5 * n3), smoothstep(0.25, 0.6, canto) * clamp(w0.r * 0.55 + w0.g, 0.0, 1.0) * 0.6 * (1.0 - praia));
+	// Charco: brejo de verdade. Lama em manchas largas que seguem o ruído e, nos cantos, até a poça
+	float poca = 0.0;
+	float lama = 0.0;
+	if (charco > 0.01) {
+		float umido = texture(ruido, mundo.xz * 0.0125 + vec2(0.35, 0.05)).r * 0.6 + texture(ruido, mundo.xz * 0.043 + vec2(0.05, 0.75)).r * 0.4;
+		lama = max(smoothstep(0.5, 0.6, umido), smoothstep(0.12, 0.42, canto)) * (1.0 - extra.z) * (1.0 - praia);
+		vec3 lama_cor = mix(lama_escura, lama_clara, smoothstep(0.3, 0.7, n3 * 0.55 + texture(ruido, mundo.xz * 0.17 + vec2(0.9, 0.4)).r * 0.45));
+		// a lama escurece perto da água e o musgo volta nas beiras
+		lama_cor *= mix(1.0, 0.68, smoothstep(0.35, 0.68, canto));
+		cor = mix(cor, cor * vec3(0.84, 0.9, 0.8), charco * 0.6);
+		cor = mix(cor, lama_cor, lama * charco * 0.88);
+		poca = max(smoothstep(0.66, 0.71, canto), smoothstep(0.685, 0.7, umido)) * charco * (1.0 - extra.z) * (1.0 - praia) * smoothstep(0.97, 0.99, nmundo.y);
+	}
 	// trilhas de terra batida, com a beira tremida e um pouco mais escura
 	// (o peso vem da grade de 2 m: a beira estreita e o ruído fino escondem os degraus da grade)
 	float n4 = texture(ruido, mundo.xz * 0.31 + vec2(0.17, 0.83)).r;
@@ -188,6 +256,22 @@ void fragment() {
 		float linha = 1.0 - smoothstep(0.0, 0.025, abs(fr - 0.5));
 		cor *= 1.0 - linha * duro * fosco_global.w * 1.6;
 	}
+	float clima_rug = max(fosco_global.x, 0.92);
+	float clima_esp = 0.0;
+	vec3 clima_brilho = vec3(0.0);
+	vec3 clima_normal;
+	float clima_molhou;
+	clima_chao(mundo, abs(nmundo.y), tr, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, TIME, cor, clima_rug, clima_esp, clima_brilho, clima_normal, clima_molhou);
+	poca *= 1.0 - tr;
+	if (poca > 0.01) {
+		// água parada: escura, com o céu em pinceladas e uma beira mais clara
+		vec3 olhar = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
+		float fres = pow(1.0 - clamp(olhar.y, 0.0, 1.0), 2.0);
+		float reflexo = floor(texture(ruido, mundo.xz * vec2(0.05, 0.16) + vec2(TIME * 0.004, 0.0)).r * 6.0) / 6.0;
+		vec3 ag = mix(agua_brejo * 0.62, agua_brejo * 1.45, clamp(reflexo * 0.8 + fres * 0.6 - 0.1, 0.0, 1.0));
+		ag = mix(ag, lama_clara, (1.0 - smoothstep(0.2, 0.9, poca)) * 0.6);
+		cor = mix(cor, ag, poca * 0.92 * (1.0 - clamp(clima_estado.x, 0.0, 1.0)));
+	}
 	ALBEDO = cor;
 	float rug = fosco_global.x;
 	float esp = fosco_global.y;
@@ -200,12 +284,42 @@ void fragment() {
 	// o chão é sempre a coisa mais fosca da tela; a praia molhada brilha um pouco
 	ROUGHNESS = max(rug, 0.92);
 	SPECULAR = mix(esp * 0.8, 0.3, praia * smoothstep(-15.0, -15.9, mundo.y));
+	ROUGHNESS = mix(ROUGHNESS, 0.45, gelo_nu * gelo * 0.7);
+	SPECULAR = mix(SPECULAR, 0.3, gelo_nu * gelo * 0.7);
+	ROUGHNESS = mix(ROUGHNESS, 0.7, lama * charco * 0.6);
+	ROUGHNESS = mix(ROUGHNESS, 0.22, poca);
+	SPECULAR = mix(SPECULAR, 0.4, poca);
 	// brasas do Campo de Cinzas brilham um pouco
 	if (w1.g > 0.004) {
 		// lava viva: as rachaduras pulsam devagar, em ondas que andam pelo chão
 		float brasa = smoothstep(0.18, 0.55, c5l.r - c5l.b);
 		float onda = 0.65 + 0.35 * sin(TIME * 1.3 + texture(ruido, mundo.xz * 0.04).r * 9.0 + mundo.x * 0.05);
 		float fluxo = 0.8 + 0.2 * sin(TIME * 3.1 + texture(ruido, mundo.xz * 0.2 + vec2(TIME * 0.02, 0.0)).r * 12.0);
-		EMISSION = vec3(1.0, 0.38, 0.07) * brasa * w1.g * 1.8 * onda * fluxo;
+		brasa *= 1.0 - duna * 0.92;
+		// clarão em volta das rachaduras (o mesmo desenho, borrado pelo mipmap)
+		vec3 borrao = textureLod(t5, uv, 5.5).rgb;
+		float clarao = smoothstep(0.03, 0.2, borrao.r - borrao.b) * (1.0 - duna * 0.7);
+		// as rachaduras vêm em veios: entre um e outro a crosta fica inteira e o olho descansa
+		brasa *= 0.25 + 0.75 * smoothstep(0.4, 0.56, texture(ruido, mundo.xz * 0.017 + vec2(0.61, 0.13)).r);
+		EMISSION = vec3(1.0, 0.38, 0.07) * brasa * w1.g * 1.7 * onda * fluxo;
+		EMISSION += vec3(0.5, 0.13, 0.03) * clarao * w1.g * 0.16 * onda * (1.0 - tr);
+		// poça de lava no meio dos cantos: quase toda já virou crosta escura, com brasa só nas frestas
+		float lava = smoothstep(0.62, 0.7, canto) * cinzas * (1.0 - tr) * smoothstep(0.95, 0.985, nmundo.y);
+		if (lava > 0.01) {
+			float placa = texture(ruido, mundo.xz * 0.13 + vec2(TIME * 0.006, TIME * 0.004)).r;
+			float quente = 1.0 - smoothstep(0.004, 0.035, abs(placa - 0.5));
+			vec3 lv = mix(vec3(0.07, 0.012, 0.004), vec3(1.0, 0.42, 0.08), quente);
+			EMISSION = mix(EMISSION, lv * (0.5 + quente * 1.2) * (0.85 + 0.15 * onda), lava);
+			ALBEDO = mix(ALBEDO, vec3(0.09, 0.065, 0.06), lava);
+		}
+		// anel de calor em volta da poça
+		EMISSION += vec3(0.9, 0.24, 0.04) * smoothstep(0.3, 0.64, canto) * (1.0 - lava) * cinzas * 0.13 * (1.0 - tr);
 	}
+	// clima (clima.gdshaderinc): brasa na beira das queimadas; poças lisas e um pouco mais brilhantes
+	EMISSION += clima_brilho;
+	if (clima_molhou > 0.01) {
+		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(clima_normal, 0.0)).xyz, clima_molhou));
+		SPECULAR = mix(SPECULAR, clima_esp, clima_molhou);
+	}
+	ROUGHNESS = min(ROUGHNESS, max(clima_rug, 0.3));
 }

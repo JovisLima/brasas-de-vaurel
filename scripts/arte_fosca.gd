@@ -8,7 +8,7 @@
 ##
 ## Na montagem do mapa, `assar_mapa(main)` grava duas texturas que os shaders leem por world_pos.xz
 ## (variáveis globais de shader, ver [shader_globals] em project.godot):
-## - fosco_altura: altura do chão na grade do relevo (2 m), para a oclusão na base;
+## - fosco_altura: R = altura do chão na grade do relevo (2 m), para a oclusão na base; G = Campo de Cinzas;
 ## - fosco_bioma: RGB = cor da cobertura do bioma, A = força; fosco_acabamento: R = rugosidade,
 ##   G = especular, B = variação. As divisas entre biomas saem misturadas como as do chão.
 ## Os shaders: scripts/fosco.gdshaderinc (funções), fosco.gdshader / fosco_duplo.gdshader (enfeites
@@ -134,7 +134,23 @@ static func assar_mapa(main) -> void:
 	var passo: float = rv.PASSO
 	var x0: float = -rv.n * passo
 	# altura: R float, um texel por célula da grade (o centro do texel i fica em x0 + i*passo)
-	var img_alt := Image.create_from_data(lado, lado, false, Image.FORMAT_RF, rv.alturas.to_byte_array())
+	# G = quanto o ponto é do Campo de Cinzas (o clarão da lava no pé das coisas, fosco_base)
+	var cam_cinzas: Array = []
+	for i in range(1, main.plateaus.size()):
+		cam_cinzas.append(String(main.plateaus[i]["bioma"]) == "cinzas")
+	var alt_lava := PackedFloat32Array()
+	alt_lava.resize(lado * lado * 2)
+	for cel in lado * lado:
+		alt_lava[cel * 2] = rv.alturas[cel]
+		var perto := INF
+		var perto_cz := INF
+		for k in rv.cache_passo:
+			var dk: float = rv.cache_dists[cel * rv.cache_passo + k]
+			perto = minf(perto, dk)
+			if cam_cinzas[k]:
+				perto_cz = minf(perto_cz, dk)
+		alt_lava[cel * 2 + 1] = clampf(1.0 - (perto_cz - perto) / 14.0, 0.0, 1.0)
+	var img_alt := Image.create_from_data(lado, lado, false, Image.FORMAT_RGF, alt_lava.to_byte_array())
 	var tex_alt := ImageTexture.create_from_image(img_alt)
 	RenderingServer.global_shader_parameter_set("fosco_altura", tex_alt)
 	RenderingServer.global_shader_parameter_set("fosco_area_altura", Vector4(x0 - passo * 0.5, x0 - passo * 0.5, 1.0 / (lado * passo), 1.0))
@@ -270,6 +286,10 @@ static func material_enfeite(m: StandardMaterial3D, caminho: String) -> Material
 	if m.transparency in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS] \
 			or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or m.emission_enabled:
 		foscar(m)
+		# muitas árvores e pedras do Tripo vêm com emissão e ficam neste material: a neve vai no passe extra
+		if m.transparency not in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS] \
+				and m.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED and m.next_pass == null:
+			_guardar_neve(m)
 		return m
 	var s := ShaderMaterial.new()
 	s.shader = _shader(m.cull_mode == BaseMaterial3D.CULL_DISABLED)
@@ -339,6 +359,8 @@ static func vegetacao(m: Material, caminho: String, caixa: AABB) -> void:
 	s.set_shader_parameter("copa_de", caixa.position.y + alt * float(p[0]))
 	s.set_shader_parameter("vento", float(p[1]))
 	s.set_shader_parameter("recorte", float(p[2]))
+	# arbustos e juncos cedem quando alguém passa (natureza_viva.gd)
+	s.set_shader_parameter("cede", 1.0 if nome.contains("arbusto") or nome.contains("junco") else 0.0)
 
 
 ## Põe o passe fosco por cima de um objeto solto (o StandardMaterial3D continua embaixo).
@@ -358,3 +380,53 @@ static func camada(m: BaseMaterial3D, caminho: String) -> void:
 		s.set_shader_parameter("some_de", m.distance_fade_min_distance)
 		s.set_shader_parameter("some_ate", m.distance_fade_max_distance)
 	m.next_pass = s
+	# neve por cima (só no passe da nevasca): armas, roupas e bichos ficam de fora
+	var nome := caminho.get_file().get_basename()
+	if nome.begins_with("arm_") or nome.begins_with("cos_") or nome.begins_with("bic_"):
+		return
+	_guardar_neve(s)
+
+
+static func _guardar_neve(m: Material) -> void:
+	_com_neve.append(weakref(m))
+	if _neve_ligada:
+		m.next_pass = _material_neve(m)
+
+
+## Objetos que recebem neve por cima: o último passe de cada um (fraco, para o objeto poder sumir).
+static var _com_neve: Array[WeakRef] = []
+static var _neve_ligada := false
+static var _mats_neve := {}
+
+
+## Material da neve: um só para todos, menos os que somem de perto (levam a mesma distância).
+static func _material_neve(base: Material) -> ShaderMaterial:
+	var chave := Vector2.ZERO
+	if base is ShaderMaterial:
+		var de = base.get_shader_parameter("some_de")
+		var ate = base.get_shader_parameter("some_ate")
+		chave = Vector2(0.0 if de == null else float(de), 0.0 if ate == null else float(ate))
+	elif (base as BaseMaterial3D).distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED:
+		chave = Vector2(base.distance_fade_min_distance, base.distance_fade_max_distance)
+	if not _mats_neve.has(chave):
+		var s := ShaderMaterial.new()
+		s.shader = load("res://scripts/neve_camada.gdshader")
+		s.set_shader_parameter("some_de", chave.x)
+		s.set_shader_parameter("some_ate", chave.y)
+		_mats_neve[chave] = s
+	return _mats_neve[chave]
+
+
+## Liga ou desliga a neve nos objetos soltos (clima_mapa.gd): sem neve o passe nem existe.
+static func neve_nos_objetos(ligar: bool) -> void:
+	if ligar == _neve_ligada:
+		return
+	_neve_ligada = ligar
+	var vivos: Array[WeakRef] = []
+	for w in _com_neve:
+		var s := w.get_ref() as Material
+		if s == null:
+			continue
+		vivos.append(w)
+		s.next_pass = _material_neve(s) if ligar else null
+	_com_neve = vivos
