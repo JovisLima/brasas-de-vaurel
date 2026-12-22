@@ -359,7 +359,7 @@ func _pisar(id: int) -> void:
 			ponta = g * p.sk.get_bone_global_pose(p.ossos[i][1]).origin
 		# altura sobre o corpo ou sobre o chão embaixo do pé (com o IK o pé acompanha a ladeira): a menor
 		var h := minf(ponta.y - p.quem.global_position.y, ponta.y - float(main.altura(ponta)))
-		p.baixo[i] = minf(float(p.baixo[i]) + dt * 0.12 * p.s, h)
+		p.baixo[i] = minf(float(p.baixo[i]) + dt * (0.12 if p.colosso == "" else 0.04 * p.s), h)
 		var sobe := h - float(p.baixo[i])
 		var parou := h >= float(p.h_ant[i])  # desceu e não desce mais: apoiou, mesmo um pouco acima do normal
 		p.h_ant[i] = h
