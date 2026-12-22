@@ -1,7 +1,7 @@
 """Separa clipes de um .glb de animações num .glb pequeno, só com o esqueleto (sem malha nem textura).
 
 Uso: python3 tools/separar_animacoes.py <entrada.glb> <saida.glb> <clipe> [clipe...]
-Usado com a Universal Animation Library (Quaternius, CC0) em assets/modelos/personagens/espada/.
+Usado com a Universal Animation Library (Quaternius, CC0) em assets/modelos/personagens/golpes/.
 """
 import json
 import struct
