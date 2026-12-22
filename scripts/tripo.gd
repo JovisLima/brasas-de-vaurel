@@ -127,6 +127,9 @@ static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 
 	var meio := caixa.get_center() * esc
 	n.position = Vector3(-meio.x, -caixa.position.y * esc.y, -meio.z).rotated(Vector3.UP, giro)
 	n.set_meta("altura", t.y * esc.y)
+	if mi != null and Modelos.eh_pedra_avulsa(arquivo):
+		n.set_meta("modelo", "tripo/" + arquivo)
+		n.add_to_group("pedras_avulsas")  # pedras.gd dá colisão às do mapa
 	return n
 
 

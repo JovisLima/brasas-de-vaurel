@@ -29,8 +29,10 @@ const VERDES := ["vila", "campina", "bosque", "charco"]
 ## Lado em que fica a face trabalhada do modelo (+1 = +Z do .glb, -1 = -Z).
 const FRENTE := 1.0
 ## Distâncias (metros, do centro do bloco): pedra inteira até PERTO, média até MEIO, leve até LONGE.
-const PERTO := 55.0
-const MEIO := 110.0
+## A troca fica fora da tela: com o zoom todo aberto a câmera vê até ~64 m no canto, mais ~22 m do meio do
+## bloco até a quina. Com PERTO em 55 o paredão trocava de malha na frente do jogador.
+const PERTO := 86.0
+const MEIO := 125.0
 const LONGE := 190.0
 ## (22/12) a pedra inteira tem até 9 mil triângulos e o paredão empilha dezenas: de perto basta a metade
 const TRIS_PERTO := 4500
@@ -141,6 +143,10 @@ func montar(pai: Node3D, semente: int) -> int:
 ## Três MultiMesh por bloco e por peça: inteira de perto, média e leve de longe.
 func _multi(pai: Node3D, nome: String, peca: String, lista: Array) -> void:
 	var m: Array = _malha(peca)
+	var mms: Array = []
+	var copias: Array = []
+	for c in lista:
+		copias.append((c[0] as Transform3D) * (m[3] as Transform3D))
 	var faixas := [[0.0, PERTO], [PERTO, MEIO], [MEIO, LONGE]]
 	for k in 3:
 		var mm := MultiMesh.new()
@@ -150,12 +156,13 @@ func _multi(pai: Node3D, nome: String, peca: String, lista: Array) -> void:
 		mm.mesh = m[k]
 		mm.instance_count = lista.size()
 		for i in lista.size():
-			mm.set_instance_transform(i, (lista[i][0] as Transform3D) * (m[3] as Transform3D))
+			mm.set_instance_transform(i, copias[i])
 			mm.set_instance_color(i, lista[i][1])
 			mm.set_instance_custom_data(i, lista[i][2])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = nome + ["_perto", "_meio", "_longe"][k]
 		mmi.multimesh = mm
+		mms.append(mm)
 		mmi.material_override = material_de(peca)
 		if k > 0:
 			mmi.visibility_range_begin = faixas[k][0]
@@ -164,8 +171,12 @@ func _multi(pai: Node3D, nome: String, peca: String, lista: Array) -> void:
 		mmi.visibility_range_end_margin = 6.0 if k < 2 else 20.0
 		if k == 2:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		# sem transição por transparência: nela as duas malhas ficavam meio transparentes ao mesmo tempo e a
+		# rocha piscava andando. Assim a margem só evita que a troca vá e volte no limite
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		pai.add_child(mmi)
+		if k == 2:
+			Modelos.marcar_pedra(mmi, "tripo/" + peca, m[2], copias, mms)
 
 
 ## A malha da peça, as versões média e leve e o transform que a põe numa caixa de 1 × 1 × 1 m,
