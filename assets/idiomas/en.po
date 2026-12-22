@@ -3426,6 +3426,12 @@ msgstr "Renown and characters"
 msgid "longe"
 msgstr "far"
 
+msgid "%s desabou!"
+msgstr "%s collapsed!"
+
+msgid "O colosso está em cima do portão. Afaste-o ou derrube-o antes de reerguer."
+msgstr "The colossus is standing on the gate. Lure it away or bring it down before rebuilding."
+
 msgid "%s caiu!"
 msgstr "%s fell!"
 

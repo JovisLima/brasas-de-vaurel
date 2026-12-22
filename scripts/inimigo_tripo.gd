@@ -782,7 +782,7 @@ func _acertar_passada(delta: float) -> void:
 	var quer := "correr" if passo.y > 0.0 and _vel_chao > meio * (0.9 if correndo else 1.15) else "andar"
 	if _ap.current_animation != quer:
 		_ap.play(quer, MISTURA * 2.0)
-	_ap.speed_scale = clampf(_vel_chao / (passo.y if quer == "correr" else passo.x), 0.5, RITMO_MIUDO if altura < 1.6 else 2.2)
+	_ap.speed_scale = clampf(_vel_chao / (passo.y if quer == "correr" else passo.x), 0.3 if altura > 8.0 else 0.5, RITMO_MIUDO if altura < 1.6 else 2.2)
 
 
 ## Passada mais rápida ou mais lenta conforme a velocidade (montaria: 1 = trote normal).
