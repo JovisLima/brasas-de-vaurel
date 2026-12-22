@@ -235,7 +235,7 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float, kind: String
 	else:
 		# o arremesso dos colossos vem na cor do que cada um atira (gelo, lodo, brasa, ferrugem)
 		var cor_bola := Color(0.5, 0.45, 0.4) if kind == "" else Color(VfxColossos.paleta(kind)["energia"]).darkened(0.25)
-		bola = Util.mesh(raiz, Util.sphere(0.9), cor_bola, Vector3(0, 30.0, 0), 0.0 if kind == "" else 0.6)
+		bola = Util.mesh(raiz, Util.sphere(0.9), cor_bola, Vector3(0, 30.0, 0))
 		bola.scale = Vector3(1.0, 0.8, 1.1)
 	if bola != null:
 		var tb := bola.create_tween()

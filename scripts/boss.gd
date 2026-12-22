@@ -222,7 +222,7 @@ const GOLPES := {
 	"soco": {"raio": 2.2, "dano": 1.1, "preparo": 1.0, "passo": 0.7, "momento": 0.55},
 	"varrida": {"raio": 3.4, "dano": 1.0, "preparo": 1.15, "passo": 0.7, "momento": 0.56},
 	"pisao": {"raio": 3.3, "dano": 0.85, "preparo": 1.1, "passo": 0.8, "momento": 0.55},
-	"area": {"raio": 0.0, "dano": 1.5, "preparo": 1.8, "passo": 0.0, "momento": 0.55},
+	"area": {"raio": 0.0, "dano": 1.5, "preparo": 1.8, "passo": 0.0, "momento": 0.6},
 }
 const AREA_CD := 15.0
 ## Estes param para o golpe grande deles; entre um e outro batem com menos intervalo, para o dano somado
