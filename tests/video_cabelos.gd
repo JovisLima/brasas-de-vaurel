@@ -1,5 +1,5 @@
 ## Vídeo dos cabelos compridos em movimento: correm, param, viram e dão um salto.
-## godot --path . --rendering-driver opengl3 --resolution 1280x540 --fixed-fps 30 --write-movie <saida>.avi res://tests/video_cabelos.tscn -- [m|f]
+## godot --path . --rendering-driver opengl3 --resolution 1280x720 --fixed-fps 30 --write-movie <saida>.avi res://tests/video_cabelos.tscn -- [m|f]
 ## Com "fotos <pasta>" no lugar do vídeo, salva um quadro a cada 0,2 s.
 extends Node3D
 
@@ -70,8 +70,8 @@ func _passo(delta: float) -> void:
 		var ap: AnimationPlayer = bonecos[i][1]
 		if ap.has_animation(clipe) and ap.current_animation != clipe:
 			ap.play(clipe, 0.15)
-	cam.position = andou + Vector3(1.5, 1.9, 3.7)
-	cam.look_at(andou + Vector3(0, 1.42, 0))
+	cam.position = andou + Vector3(1.2, 1.9, 4.6)
+	cam.look_at(andou + Vector3(0.25, 1.3, 0))
 
 
 func _process(delta: float) -> void:
