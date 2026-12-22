@@ -190,7 +190,7 @@ func _run() -> void:
 	Input.action_press("interact")
 	check(await ate(func(): return not c.dead, 6.0), "anfitrião segura E e levanta o convidado")
 	Input.action_release("interact")
-	check(c.health > 1.0 and c.health <= c.max_health * 0.51 and Util_dist(c.global_position, onde_caiu) < 1.0, "convidado levanta onde caiu, com metade da vida")
+	check(c.health > 1.0 and c.health <= c.max_health * 0.51 and Util_dist(c.global_position, onde_caiu) < 1.0, "convidado levanta onde caiu, com metade da vida (%.0f de %.0f, a %.2f m)" % [c.health, c.max_health, Util_dist(c.global_position, onde_caiu)])
 	check(int(main.player.diario["salvos"]) == 1, "levantar conta como aliado salvo")
 	check(float(c.diario["dano"]) > 0.0 and float(c.diario["obras"]) >= 1.0, "o diário do anfitrião anota o dano e as obras do convidado")
 	# Suprema da Maça da Fonte Morna no convidado: a fonte cura ele aqui e aparece lá

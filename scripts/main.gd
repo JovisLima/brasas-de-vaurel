@@ -3908,8 +3908,8 @@ const EXPOSICAO_NOITE := 0.92
 ## Entardecer como na arte da vila: sol dourado e céu laranja, mas sombras frias (lilás) para a pedra
 ## continuar cinza e as brasas se destacarem.
 const HORA_CEU := [Color(0.86, 0.74, 0.72), Color(0.64, 0.7, 0.76), Color(0.64, 0.7, 0.76), Color(0.9, 0.6, 0.44)]
-const HORA_SOL := [Color(1.0, 0.72, 0.66), Color(1.0, 0.93, 0.82), Color(1.0, 0.93, 0.82), Color(1.0, 0.68, 0.42)]
-const HORA_AMBIENTE := [Color(0.85, 0.72, 0.78), Color(0.72, 0.74, 0.82), Color(0.72, 0.74, 0.82), Color(0.6, 0.6, 0.78)]
+const HORA_SOL := [Color(1.0, 0.82, 0.7), Color(1.0, 0.93, 0.82), Color(1.0, 0.93, 0.82), Color(1.0, 0.68, 0.42)]
+const HORA_AMBIENTE := [Color(0.8, 0.76, 0.8), Color(0.72, 0.74, 0.82), Color(0.72, 0.74, 0.82), Color(0.6, 0.6, 0.78)]
 const HORA_MAR := [Color(0.95, 0.88, 0.88, 0.9), Color(0.88, 0.9, 0.93, 0.9), Color(0.88, 0.9, 0.93, 0.9), Color(0.98, 0.8, 0.7, 0.9)]
 func luz_da_hora() -> Dictionary:
 	var t := 0.4
