@@ -7,6 +7,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 const MaoFechada = preload("res://scripts/mao_fechada.gd")
+const Roupas = preload("res://scripts/roupas.gd")
 ## Pegada nas mãos com dedos (ver _punho_na_palma): onde o cabo passa, entre o pulso (0) e o nó do dedo médio (1);
 ## quanto entra para o lado da palma (fração do comprimento da palma); quanto o cabo se inclina para o pulso.
 const PEGADA_AO_LONGO := 0.92
@@ -396,6 +397,7 @@ static func arma(p: Node3D, id: String) -> void:
 ## Peças de armadura. `modelo` é o personagem; devolve os nós criados (para limpar depois).
 static func armadura(modelo: Node3D, id: String) -> Array:
 	var feitas: Array = []
+	Roupas.vestir(modelo, id)  # a roupa de baixo da armadura (ou a inicial)
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = true  # o elmo do kit na pele esconde de novo
 	var peito := _grupo(modelo, "Chest", feitas)
@@ -645,7 +647,7 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	var sk: Skeleton3D = achados[0]
 	var corpo_mi: MeshInstance3D = null
 	for c in sk.get_children():
-		if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not String(c.name).begins_with("Pele"):
+		if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not (String(c.name).begins_with("Pele") or String(c.name).begins_with("Roupa")):
 			corpo_mi = c
 			break
 	if corpo_mi == null:

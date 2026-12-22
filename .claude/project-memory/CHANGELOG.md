@@ -1,6 +1,7 @@
 # CHANGELOG da memória técnica / VFX
 Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevante. Mais novo em cima.
 
+- 2026-12-22 · Roupa inicial e roupa de baixo de cada armadura pintadas no corpo do Meshy (camada `detail_albedo`) e barra da túnica com volume; cobre a camiseta branca e a calça · `scripts/roupas.gd`, `tools/pintar_roupas.py`, `assets/modelos/tripo/roupas/`, `tests/assar_roupas.*`, `visual_jogador.gd`, `equipamento.gd`
 - 2026-12-22 · Silhueta atrás de obstáculo passa a comparar profundidade (não pinta mais o próprio corpo), peles acalmadas em `peles/calmas/`, contraluz nos inimigos, músicas igualadas a −16 LUFS (`GANHO`), interface acompanha a resolução (`window/stretch`) · `scripts/silhueta.gdshader`, `util.gd`, `visual_jogador.gd`, `inimigo_tripo.gd`, `musica.gd`, `project.godot`, `tools/acalmar_peles.py`, `tests/fotos_legibilidade.*`
 - 2026-12-21 · Impacto das armas comuns e raras por tipo de arma (faíscas, lascas, poeira, rachadura no chão, anel nas raras) em `enemy.reagir` · `scripts/vfx_impacto.gd`, `scripts/enemy.gd`, `tests/fotos_impacto_armas.*`
 - 2026-12-21 · Coop: o anfitrião só manda fotos e avisos (`Rede.a_todos`, `Rede.convidados()`) para quem já mandou `pronto()`; quem monta o mapa fica fora (o buffer lotava e a ENet derrubava a conexão ~60 s depois de entrar). `Rede.conectados()` = todos; `Rede.mandar_semente()` tira da lista · `scripts/rede.gd` e os `.rpc(` de `bestiario`, `boss`, `comunicacao`, `diario`, `fx`, `hab_arma`, `impactos`, `main`
