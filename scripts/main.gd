@@ -382,8 +382,15 @@ const ENFUMADOS_NOITE_COLOSSO := 0.75
 const COLOSSO_COOP := 0.5
 ## Do 4º jogador em diante cada um pesa mais (ensaio, rodada 4: com 6 o Sino nunca caía e os colossos
 ## caíam em 1,5–3 min, enquanto o grupo de 3 já estava no ponto).
-const COLOSSO_COOP_GRANDE := 0.8
-const ENFUMADOS_COOP_GRANDE := 0.6
+## Rodada 6: com 6 o Sino ainda ficava a 99%; subiram de 0,8 e 0,6.
+const COLOSSO_COOP_GRANDE := 1.0
+const ENFUMADOS_COOP_GRANDE := 0.9
+## Na Noite sem Fim os colossos já vêm com 1,5x: com +50% por jogador o grupo de 3 perdia nas noites 8 e 10
+## (rodada 5, Tecelão e Eco com 4.800–5.400 de vida).
+const COLOSSO_COOP_SEM_FIM := 0.3
+## Rodada 6: o grupo de 3 da Noite sem Fim ainda perdia nas noites 10 e 12 pelos Enfumados (180–210 na noite,
+## dois portões caídos) enquanto cuidava do colosso. Até o 3º jogador cada um soma +20% (era +40%).
+const ENFUMADOS_COOP_SEM_FIM := 0.2
 
 
 ## Multiplicador do coop: `ate3` por jogador a mais até o 3º, `depois` por jogador do 4º em diante.
@@ -392,6 +399,9 @@ func fator_coop(ate3: float, depois: float) -> float:
 	return 1.0 + ate3 * float(mini(n, 3) - 1) + depois * float(maxi(0, n - 3))
 ## Na Noite sem Fim o Silêncio já vem com 1,75x de vida: com +35% por jogador o coop de 3 perdia na noite 20.
 const SILENCIO_COOP_SEM_FIM := 0.25
+## Sozinho o Silêncio chegava à vila com ~900 de vida e derrubava o Sino (cada golpe tira 20%): na Chama Firme
+## o bot perdeu a noite 20 em 2 de 3 sementes depois dos golpes novos (PR 158). 2.600 -> ~1.900.
+const SILENCIO_SOLO := 0.73
 ## Com o triplo de Enfumados a brasa triplicou: os comuns deixam metade (sorteada), elites e colossos não mudam.
 const BRASA_COMUNS := 0.5
 ## Força dos Enfumados por noite depois da noite 10. Foi 0,08 no 1º ajuste; com a corrida mais lenta
@@ -2633,7 +2643,8 @@ func _start_night() -> void:
 	if Save.mod_active("nevoa_densa"):
 		spawn_queue = int(spawn_queue * 1.5)
 	spawn_queue = maxi(1, int(round(spawn_queue * float(dif()["quantidade"]) * MULT_INIMIGOS
-		* fator_coop(ENFUMADOS_COOP, ENFUMADOS_COOP_GRANDE))))
+		* fator_coop(ENFUMADOS_COOP_SEM_FIM if dificuldade == "noite_sem_fim" else ENFUMADOS_COOP,
+			ENFUMADOS_COOP_GRANDE))))
 	# Noite Final: metade dos Enfumados, para a luta ser com o Silêncio e não só na muralha
 	if chefe_da_noite(day) == "silencio":
 		spawn_queue = maxi(1, spawn_queue / 2)
@@ -2927,8 +2938,11 @@ func _spawn_boss(kind: String, ninho: int = -1) -> void:
 	if kind == "silencio":
 		var por_jog: float = SILENCIO_COOP_SEM_FIM if dificuldade == "noite_sem_fim" else e.SILENCIO_COOP
 		e.max_health *= 1.0 + por_jog * float(jogadores_na_partida() - 1)
+		if jogadores_na_partida() == 1:
+			e.max_health *= SILENCIO_SOLO
 	else:
-		e.max_health *= fator_coop(COLOSSO_COOP, COLOSSO_COOP_GRANDE)
+		var ate3: float = COLOSSO_COOP_SEM_FIM if dificuldade == "noite_sem_fim" else COLOSSO_COOP
+		e.max_health *= fator_coop(ate3, COLOSSO_COOP_GRANDE)
 	e.health = e.max_health
 	colossus = e
 	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)

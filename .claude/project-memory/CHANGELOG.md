@@ -59,3 +59,6 @@ Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevan
 - 2026-12-22 · Colosso não empaca mais em vala íngreme: `boss._seguir_rota` mede o avanço até o próximo ponto (não a velocidade) e `_saltar` aumenta o salto a cada tentativa; `tests/colosso_rota.tscn -- <sementes>` solta um por ninho em mapas sorteados
 - 2026-12-20 · Criada a infraestrutura do Brasas VFX Studio (agentes, memória técnica, 4 Skills, regras no CLAUDE.md, hook de segurança do Git). Nenhum arquivo do jogo alterado. Base: main @ dff8108 · `.claude/`, `CLAUDE.md`
 - 22/12: Rodada 5 do balanceamento (PR 129): Noite sem Fim vida 1,5x; coop do 4º jogador em diante colossos +80% e Enfumados +60% (fator_coop em main.gd).
+- 22/12: Rodada 6 do balanceamento: colossos +30% por jogador até o 3º na Noite sem Fim; do 4º em diante colossos +100% e Enfumados +90%.
+- 22/12: Rodada 7 do balanceamento: Enfumados +20% por jogador até o 3º na Noite sem Fim (ENFUMADOS_COOP_SEM_FIM).
+- 22/12: Silêncio com 73% da vida quando se joga sozinho (SILENCIO_SOLO em main.gd).
