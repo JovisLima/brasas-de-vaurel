@@ -215,10 +215,13 @@ func abrir(voltar: Callable = Callable()) -> void:
 	for p in PAGINAS:
 		var n := derrotas(p[0])
 		if n <= 0:
-			ops.append(main._opt("???  ·  ainda não derrotado", false, Callable()))
+			ops.append(main._opt("???  ·  ainda não derrotado", true, Callable(), Color(0.6, 0.56, 0.52)))
+			ops[-1]["parado"] = true
+			ops[-1]["previa"] = {"criatura": _modelo(p[0]), "sombra": true}
 			continue
 		var dica := "dica liberada" if n >= int(p[4]) else "dica em %d derrotas" % (int(p[4]) - n)
 		ops.append(main._opt("%s  ·  %d derrotado%s  ·  %s" % [p[1], n, "" if n == 1 else "s", dica], true, abrir_pagina.bind(p[0], voltar), Color(1.0, 0.88, 0.7)))
+		ops[-1]["previa"] = {"criatura": _modelo(p[0])}
 	ops.append(main._opt("Voltar" if voltar.is_valid() else "Fechar", true, voltar))
 	main.menu.open("Bestiário", "%d de %d páginas. Cada inimigo derrotado conta aqui, de uma temporada para outra." % [liberadas(), PAGINAS.size()], ops, true)
 
@@ -231,4 +234,11 @@ func abrir_pagina(id: String, voltar: Callable = Callable()) -> void:
 		texto += "\n\nDica: %s" % p[3]
 	else:
 		texto += "\n\nDica: derrote mais %d para descobrir." % (int(p[4]) - n)
-	main.menu.open(p[1], texto, [main._opt("Voltar ao bestiário", true, abrir.bind(voltar))], true)
+	var volta: Dictionary = main._opt("Voltar ao bestiário", true, abrir.bind(voltar))
+	volta["previa"] = {"criatura": _modelo(id)}
+	main.menu.open(p[1], texto, [volta], true)
+
+
+## A criatura que aparece no quadro ao lado (as famílias mostram a do Bosque).
+static func _modelo(id: String) -> String:
+	return String({"lobo_fera": "lobo_musgo", "javali_fera": "javali_musgo", "besouro_fera": "besouro_musgo", "fungo_fera": "fungo_musgo", "ente": "ente_musgo"}.get(id, id))

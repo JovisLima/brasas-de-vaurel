@@ -7,6 +7,9 @@ const Equipamento = preload("res://scripts/equipamento.gd")
 const Util = preload("res://scripts/util.gd")
 const NpcScript = preload("res://scripts/npc.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const CorpoScript = preload("res://scripts/corpo.gd")
+const EnfumadoVisual = preload("res://scripts/enfumado_visual.gd")
+const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 
 ## Velocidade do giro (rad/s). 0 = parado.
@@ -21,6 +24,11 @@ var pivo_item: Node3D
 var _chave := ""
 
 
+var ambiente: Environment
+var sol: DirectionalLight3D
+var _silhueta: ShaderMaterial
+
+
 func _init() -> void:
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -32,6 +40,7 @@ func _init() -> void:
 	add_child(vp)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
+	ambiente = e
 	e.background_mode = Environment.BG_CLEAR_COLOR
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.75, 0.68, 0.62)
@@ -40,7 +49,7 @@ func _init() -> void:
 	env.environment = e
 	vp.add_child(env)
 	# luz principal quente e um contorno frio por trás
-	var sol := DirectionalLight3D.new()
+	sol = DirectionalLight3D.new()
 	sol.light_color = Color(1.0, 0.86, 0.7)
 	sol.light_energy = 1.3
 	sol.rotation_degrees = Vector3(-35, 35, 0)
@@ -93,6 +102,8 @@ func _process(delta: float) -> void:
 
 
 func limpar() -> void:
+	material = null
+	_luz_de_criatura(false)
 	_chave = ""
 	pivo = null
 	pivo_item = null
@@ -146,6 +157,8 @@ func mostrar_personagem(v: Dictionary, de_costas: bool = false) -> void:
 	if Game.ARMORS.has(armadura):
 		Equipamento.armadura(corpo, armadura)
 	Equipamento.capa(corpo, String(v.get("capa", "")))
+	if de_tripo:
+		_de_pe(corpo, arma_id)
 	var com_arma := String(v.get("item", "")) == "arma" and Game.WEAPONS.has(arma_id)
 	if com_arma:
 		# personagem à esquerda, a arma grande girando à direita
@@ -168,6 +181,74 @@ func mostrar_personagem(v: Dictionary, de_costas: bool = false) -> void:
 		camera.look_at(Vector3(0, 1.0, 0))
 	# o personagem do Tripo vem de costas para a câmera do palco: meia volta para começar de frente
 	pivo.rotation.y = 0.5 + (PI if de_tripo else 0.0) + (PI if de_costas else 0.0)
+
+
+## A pose parada do jogo (corpo.gd): de pé, ereto e olhando para a frente. Só com o clipe "idle" da Kenney
+## ele ficava de joelhos dobrados e cabeça baixa.
+func _de_pe(corpo: Node3D, arma_id: String) -> void:
+	var antes: bool = CorpoScript.golpes_novos
+	CorpoScript.golpes_novos = false  # sem a camada de golpes nem o pé no chão, que precisam do mapa
+	var c = CorpoScript.montar(corpo, pivo, Equipamento.punho(corpo))
+	CorpoScript.golpes_novos = antes
+	if c != null and Game.WEAPONS.has(arma_id):
+		c.set_arma(arma_id)
+
+
+## Criatura do bestiário no palco; `sombra`: só a silhueta (ainda não derrotada).
+func mostrar_criatura(kind: String, sombra: bool) -> void:
+	var chave := "bicho:%s:%s" % [kind, sombra]
+	if chave == _chave:
+		return
+	limpar()
+	_chave = chave
+	pivo = Node3D.new()
+	palco.add_child(pivo)
+	var no := Node3D.new()
+	pivo.add_child(no)
+	if InimigoTripo.tem(kind):
+		InimigoTripo.criar(no, kind, 1.0, 0.3)
+	else:
+		EnfumadoVisual.criar(no, 1.8)
+	if sombra:
+		# o fundo do quadro é transparente: uma cor só no que tem alfa deixa a silhueta
+		if _silhueta == null:
+			var sh := Shader.new()
+			sh.code = "shader_type canvas_item;\nvoid fragment() { float a = texture(TEXTURE, UV).a; COLOR = vec4(mix(vec3(0.2, 0.15, 0.2), vec3(0.36, 0.25, 0.25), UV.y), a); }"
+			_silhueta = ShaderMaterial.new()
+			_silhueta.shader = sh
+		material = _silhueta
+	_luz_de_criatura(true)
+	for p in no.find_children("*", "CPUParticles3D", true, false):
+		p.queue_free()
+	_enquadrar(no)
+	# as criaturas do jogo olham para -Z: três quartos para a câmera
+	pivo.position = Vector3(0, 1.0, 0)
+	pivo.rotation.y = PI - 0.75
+	camera.position = Vector3(0, 1.75, 4.4)
+	camera.look_at(Vector3(0, 1.0, 0))
+
+
+## A luz quente dos personagens deixava as criaturas claras e rosadas.
+func _luz_de_criatura(sim: bool) -> void:
+	sol.light_color = Color(1.0, 0.95, 0.87) if sim else Color(1.0, 0.86, 0.7)
+	sol.light_energy = 0.85 if sim else 1.3
+	ambiente.ambient_light_color = Color(0.7, 0.7, 0.74) if sim else Color(0.75, 0.68, 0.62)
+	ambiente.ambient_light_energy = 0.45 if sim else 0.7
+
+
+## Criatura inteira no quadro pela altura do jogo e pelas proporções da malha (a caixa das malhas com
+## esqueleto vem folgada demais).
+func _enquadrar(no: Node3D) -> void:
+	var alto: float = no.get_child(0).altura
+	var maior := Vector3.ZERO
+	for mi in no.find_children("*", "MeshInstance3D", true, false):
+		var t: Vector3 = (mi as MeshInstance3D).mesh.get_aabb().size
+		if t.length() > maior.length():
+			maior = t
+	var largo := alto * maxf(maior.x, maior.z) / maxf(maior.y, 0.01)
+	var s := minf(1.9 / alto, 1.7 / maxf(largo, 0.01))
+	no.scale = Vector3.ONE * s
+	no.position.y = -alto * s * 0.5
 
 
 ## Põe o centro da malha de `n` no pivô e ajusta a escala para a maior medida virar `alvo` metros.
