@@ -150,9 +150,12 @@ func _run() -> void:
 	por(g0["no"].position + Vector3(4, 0, 0))
 	await espera(0.2)
 	var fugiu := false
-	for k in 25:
-		por(p.global_position.move_toward(g0["no"].position, 0.35))
-		await espera(0.05)
+	# corre a 6 m/s, quadro a quadro (aos saltos, a velocidade medida passava do limite de teleporte)
+	for k in 3000:
+		if fugiu:
+			break
+		por(p.global_position.move_toward(g0["no"].position, 6.0 * get_process_delta_time()))
+		await get_tree().process_frame
 		fugiu = fugiu or b.galinhas.any(func(x): return x["estado"] == "foge")
 	ver(fugiu, "galinha foge de quem corre")
 	var bd: Dictionary = b.bandos[0]
