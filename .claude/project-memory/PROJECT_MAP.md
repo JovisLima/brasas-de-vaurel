@@ -28,6 +28,9 @@ _Base: main @ dff8108 (2026-12-20). Atualize só o trecho que mudar e registre n
 - Relevo: efeito no chão deve seguir a altura do terreno (`Efeitos.chao` / `Efeitos.malha_chao`).
 - Andarilho raro (Ruína Andante): `scripts/ruina_andante.gd` (sorteio ao amanhecer, rota pelas estradas contornando a vila, presente e mascote pelo E; o convidado recebe na foto rápida, chave `ruina`). Visual em `inimigo_tripo.gd` (`ruina_andante`, `masc_ruina`, mesmo arquivo `and_ruina.glb`). Fotos: `tests/fotos_ruina.tscn`.
 - Modelos do conector do Tripo: o `.glb` dele vem com meshopt, que a Godot não abre; exportar como `.obj` (zip) e passar por `tools/obj_tripo_para_glb.py`.
+- Carregamento: `scripts/carregando.gd` só aparece quando `main` é a cena principal (nos testes é null). Etapa nova e demorada no `_ready` → `_carregou(fração, "texto")`.
+- Menus: `scripts/movimento.gd` (`entrar`, `clarear`, `sair`; som em todo botão, sem ligar um a um). `menu.close()` vale na hora para o jogo, mas a tela leva 0,13 s para sumir: teste `is_open`, não `visible`.
+- Item ganho: `scripts/ganhos.gd`; tipo novo de item → acrescentar em `main.observar_ganhos`.
 - Idioma (Opções → "Idioma / Language"): português é o padrão; inglês via `scripts/idioma.gd` (Translation da Godot) + `assets/idiomas/en.po` (msgid = português). Texto novo: escrever em português e acrescentar a linha no `.po`; frases montadas com `%s`/`%d` casam sozinhas com o modelo. Teste: `tests/idioma.tscn` lista o que ficou em português.
 
 ## Testes
