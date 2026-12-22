@@ -5876,7 +5876,8 @@ func _process_convidado(delta: float) -> void:
 		e.global_position = antes.lerp(alvo, k) if antes.distance_to(alvo) < 8.0 else alvo
 		var giro: float = e.get_meta("giro", e.visual.rotation.y)
 		e.visual.rotation.y = lerp_angle(e.visual.rotation.y, giro, k)
-		if not e.get_meta("atacando", false):
+		# o colosso bate andando: o golpe dele chega pelo efeito "colosso_anim" (impactos.gd)
+		if e.is_colossus or not e.get_meta("atacando", false):
 			var andando: bool = antes.distance_to(alvo) > 0.05
 			Modelos.tocar_monstro(e.modelo, "andar" if andando else "parado")
 	for v in get_tree().get_nodes_in_group("vigias"):
@@ -6385,7 +6386,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 		e.health = float(d[4])
 		e.max_health = float(d[5])
 		var atacando: bool = d[6]
-		if atacando and not e.get_meta("atacando", false):
+		if atacando and not e.is_colossus and not e.get_meta("atacando", false):
 			Modelos.tocar_monstro(e.modelo, "atacar")
 		e.set_meta("atacando", atacando)
 	for id in inimigos_rede.keys():

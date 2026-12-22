@@ -72,15 +72,15 @@ func _soltar_estrela() -> void:
 
 
 ## Marca o círculo e, depois do atraso, faz a coisa cair. Só o anfitrião (ou solo) chama.
-func cair(pos: Vector3, raio: float, atraso: float, tipo: String, dano_jogador: float, dano_inimigo: float, quem: Node3D = null) -> void:
+func cair(pos: Vector3, raio: float, atraso: float, tipo: String, dano_jogador: float, dano_inimigo: float, quem: Node3D = null, kind: String = "") -> void:
 	pos.y = 0.0
-	efeito("marca", pos, [tipo, raio, atraso])
+	efeito("marca", pos, [tipo, raio, atraso, kind] if kind != "" else [tipo, raio, atraso])
 	_caindo += 1
 	await get_tree().create_timer(atraso, false).timeout
 	_caindo -= 1
 	if not is_instance_valid(main) or main.state != "playing":
 		return
-	efeito("impacto", pos, [tipo, raio])
+	efeito("impacto", pos, [tipo, raio, kind] if kind != "" else [tipo, raio])
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.dead and Util.flat_dist(p.global_position, pos) < raio + float(p.hit_radius):
 			p.take_damage(dano_jogador, quem)
@@ -143,6 +143,8 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 			var cor := Color(1.0, 0.55, 0.15) if estrela else Color(0.62, 0.55, 0.48)
 			if String(args[0]) in ["onda", "sombra"]:
 				cor = Color(0.5, 0.38, 0.85)
+			if args.size() > 2:
+				cor = VfxColossos.cor_aviso(String(args[2]))
 			Fx.burst(pos + Vector3(0, 0.6, 0), cor, 26, 7.0, 0.18, 0.7)
 			Fx.smoke(pos + Vector3(0, 0.5, 0), 1.6)
 			Util.ring(main, pos, cor, float(args[1]) * 1.2)
@@ -152,6 +154,11 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 		"anel":
 			Util.ring(main, pos, Color(0.95, 0.6, 0.3), float(args[0]))
 			Fx.play_em("estrondo", pos, 2.0)
+		"colosso_anim":
+			# animação de golpe do colosso no convidado (boss._animar): [id, clipe, até o golpe, giro, momento, corpo inteiro]
+			var c = main.inimigos_rede.get(int(args[0]))
+			if c != null and is_instance_valid(c) and c.is_colossus:
+				c.animar_golpe(String(args[1]), float(args[2]), float(args[3]), float(args[4]), bool(args[5]))
 		"eco_carga":
 			if Rede.cliente() and is_instance_valid(main.colossus) and main.colossus.kind == "eco":
 				main.colossus.eco_carga_left = main.colossus.ECO_CARGA
@@ -232,7 +239,9 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float, kind: String
 		bola = Util.mesh(raiz, Util.sphere(0.45), Color(1.0, 0.75, 0.3), Vector3(0, 40.0, 0), 6.0)
 		Fx.embers(bola, Vector3.ZERO, 0.4, 16)
 	else:
-		bola = Util.mesh(raiz, Util.sphere(0.9), Color(0.5, 0.45, 0.4), Vector3(0, 30.0, 0))
+		# o arremesso dos colossos vem na cor do que cada um atira (gelo, lodo, brasa, ferrugem)
+		var cor_bola := Color(0.5, 0.45, 0.4) if kind == "" else Color(VfxColossos.paleta(kind)["energia"]).darkened(0.25)
+		bola = Util.mesh(raiz, Util.sphere(0.9), cor_bola, Vector3(0, 30.0, 0))
 		bola.scale = Vector3(1.0, 0.8, 1.1)
 	if bola != null:
 		var tb := bola.create_tween()
