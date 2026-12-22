@@ -10,6 +10,8 @@
 extends CanvasLayer
 
 const Tema = preload("res://scripts/tema.gd")
+const Movimento = preload("res://scripts/movimento.gd")
+const Ganhos = preload("res://scripts/ganhos.gd")
 
 ## [id, nome, cor, ícone]
 const RECURSOS := [
@@ -118,6 +120,8 @@ var desvio: Callable
 var message_left := 0.0
 var toast_left := 0.0
 var _chips_txt := ""
+## Cartões de item ganho (scripts/ganhos.gd).
+var ganhos
 
 
 func _ready() -> void:
@@ -178,6 +182,8 @@ func _ready() -> void:
 	help.offset_bottom = -236.0
 	help.visible = false
 
+	ganhos = Ganhos.new()
+	add_child(ganhos)
 	Game.stock_changed.connect(_refresh_stock)
 	_refresh_stock()
 
@@ -599,9 +605,23 @@ func _refresh_stock() -> void:
 	for r in RECURSOS:
 		var n := int(moch.get(r[0], 0))
 		var it: Array = stock_itens[r[0]]
+		if n > int(it[1].text) and it[1].text != "":
+			_pulsar(it[1])
 		it[1].text = str(n)
 		# peixe, enguia e os materiais dos colossos só aparecem quando há
 		it[0].visible = n > 0 or r[0] in ["madeira", "pedra", "sal", "brasa"]
+
+
+## O número do estoque acende e cresce por um instante quando entra material.
+func _pulsar(n: Label) -> void:
+	if not visible or not Movimento.ligado():
+		return
+	n.pivot_offset = Vector2(8, n.size.y / 2.0)
+	n.scale = Vector2.ONE * 1.35
+	n.modulate = Color(1.0, 0.72, 0.3)
+	var t := Movimento.tween(n).set_parallel()
+	t.tween_property(n, "scale", Vector2.ONE, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	t.tween_property(n, "modulate", Color.WHITE, 0.6)
 
 
 ## Estado do HUD. d: fase ("Dia"/"Noite"), dia, total (0 = Modo Sem Fim), tempo,
@@ -801,6 +821,8 @@ func show_message(text: String, duration: float = 4.0) -> void:
 		return
 	message.text = text
 	message_left = duration
+	if text != "" and not message_box.visible:
+		Movimento.entrar(message_box, 0.92)
 	message_box.visible = text != ""
 
 
@@ -810,6 +832,8 @@ func toast(text: String) -> void:
 		return
 	toast_label.text = text
 	toast_left = 2.5
+	if text != "" and not toast_box.visible:
+		Movimento.entrar(toast_box, 0.92)
 	toast_box.visible = text != ""
 
 

@@ -34,7 +34,9 @@ var campo_texto: LineEdit
 
 
 const Tema = preload("res://scripts/tema.gd")
+const Movimento = preload("res://scripts/movimento.gd")
 
+var raiz: Control
 var rolagem: ScrollContainer
 var painel: PanelContainer
 var fechar: TextureButton
@@ -49,7 +51,7 @@ var em_conversa := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 10
-	var raiz := Control.new()
+	raiz = Control.new()
 	raiz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	raiz.theme = Tema.criar()
 	add_child(raiz)
@@ -148,6 +150,8 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 	if desvio.is_valid():
 		desvio.call(title, text, options, closable)
 		return
+	var ja_aberto := visible
+	_acordar()
 	campo_texto = null
 	for c in lista_menu.get_children():
 		lista_menu.remove_child(c)
@@ -170,6 +174,7 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 		var primeiro: Button = conversa.abrir(cv, title, text, options, closable)
 		visible = true
 		is_open = true
+		_entrar(ja_aberto)
 		get_tree().paused = Rede.solo()
 		if primeiro != null:
 			primeiro.call_deferred("grab_focus")
@@ -201,17 +206,43 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 	rolagem.scroll_vertical = 0
 	visible = true
 	is_open = true
+	_entrar(ja_aberto)
 	# no coop o mundo não para enquanto alguém olha um menu
 	get_tree().paused = Rede.solo()
 	if first != null:
 		first.call_deferred("grab_focus")
 
 
+## Uma tela que vem de outra (submenus) só troca o conteúdo; a primeira entra inteira.
+func _entrar(ja_aberto: bool) -> void:
+	var miolo: Control = conversa if em_conversa else centro
+	if ja_aberto:
+		Movimento.clarear(miolo, 0.4, 0.14)
+		return
+	Movimento.clarear(raiz)
+	if not em_conversa:
+		Movimento.entrar(centro)
+
+
+## Desfaz uma saída que ficou no meio e volta a aceitar mouse e teclado.
+func _acordar() -> void:
+	for c in [raiz, centro, conversa]:
+		Movimento.firmar(c)
+	raiz.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+	raiz.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+
+
+## Para o jogo, o menu fecha na hora; na tela, ele ainda leva um instante para se apagar.
 func close() -> void:
-	visible = false
-	conversa.visible = false
 	em_conversa = false
 	is_open = false
+	if visible:
+		get_viewport().gui_release_focus()
+		raiz.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+		raiz.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+		Movimento.sair(raiz, func():
+			visible = false
+			conversa.visible = false)
 	closed_frame = Engine.get_process_frames()
 	get_tree().paused = false
 

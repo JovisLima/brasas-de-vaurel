@@ -126,7 +126,20 @@ func _run() -> void:
 	check(not cri.visible and not main.camera_criacao and p.personagem == VisualJogador.codigo_da_conta(), "depois de criar, vai para a tela principal com o personagem")
 	check(tela_p.ativo and tela_p.visible and main.camera_palco and not main.hud.visible, "tela principal abre no início, com a câmera no personagem")
 	check(Util_dist(p.global_position, tela_p.PALCO) < 1.0, "personagem posa no centro da tela principal")
-	check(tela_p.modos.get_child_count() >= 7, "tela principal mostra os modos de jogo")
+	var textos := func() -> Array: return tela_p._botoes.map(func(b): return b.text)
+	check(textos.call() == ["Jogar", "Personagem", "Coop", "Opções", "Sair do jogo"], "tela principal agrupada em Jogar, Personagem, Coop e Opções")
+	tela_p.abrir_pagina("personagem")
+	check(["Mascotes", "Loja", "Conquistas", "Bestiário", "Renome", "Diário", "Árvore de habilidades"].all(func(t): return t in textos.call()), "página Personagem leva às telas da conta")
+	tela_p.abrir_pagina("coop")
+	check(["Hospedar uma sala", "Entrar numa sala", "Seu nome"].all(func(t): return t in textos.call()), "página Coop")
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	tela_p._unhandled_input(esc)
+	check(tela_p.pagina == "" and not main.menu.is_open, "Esc volta das páginas para os quatro caminhos")
+	tela_p.abrir_pagina("jogar")
+	check("Nova temporada" in textos.call(), "página Jogar")
+	check(main.carregando == null and not main.montando, "sem tela de carregamento quando a cena não é a principal")
 	var dif_tp: String = main.dificuldade
 	tela_p._ciclar_dificuldade()
 	check(tela_p.botao_dif.text.begins_with("Dificuldade:"), "dificuldade escolhida na tela principal")
@@ -135,7 +148,15 @@ func _run() -> void:
 	check(main.menu.is_open and not tela_p.visible, "aba da loja abre por cima da tela principal")
 	main.menu.close()
 	await wait(0.1)
-	check(tela_p.visible, "fechar a loja volta para a tela principal")
+	check(tela_p.visible and tela_p.pagina == "jogar", "fechar a loja volta para a tela principal, na mesma página")
+	var gan = main.hud.ganhos
+	gan.zerar({"escama": 2})
+	gan.observar({"arma:x": {"tipo": "Arma nova", "nome": "X", "icone": "machado"}}, 0.1)
+	check(gan.coluna.get_child_count() == 0, "o que já se tinha ao carregar não vira cartão de item")
+	gan.observar({}, 2.0)
+	gan.observar({"arma:x": {}, "material:escama": {}, "arma:y": {"tipo": "Arma rara", "nome": "Y", "icone": "espada", "raridade": "raro"}}, 0.1)
+	check(gan.coluna.get_child_count() == 1, "item novo mostra um cartão, uma vez só")
+	gan.zerar({})
 	var vol := int(Game.settings["volume"])
 	main._change_setting("volume", main._open_title)
 	check(int(Game.settings["volume"]) != vol, "opção de volume muda")
@@ -1847,6 +1868,15 @@ func _run() -> void:
 	var d2: float = h0 - saco.health
 	check(d1 > 0.0 and is_equal_approx(d2, d1 * p.CARGA_DANO), "golpe carregado bate %.1fx mais forte" % (d2 / maxf(d1, 0.01)))
 	saco.queue_free()
+	# parado, golpear não empurra o personagem para a frente
+	await wait(0.3)
+	var pos_g: Vector3 = p.global_position
+	p._attack(false)
+	await wait(0.15)
+	p._attack(true)
+	await wait(0.2)
+	var andou := Vector2(p.global_position.x - pos_g.x, p.global_position.z - pos_g.z).length()
+	check(andou < 0.05, "golpear não faz o personagem avançar (%.2f m)" % andou)
 	p.weapon_id = arma0
 	# combos entre ofícios
 	var of0: String = p.oficio
@@ -2763,6 +2793,9 @@ func _testes_vila_defesa(p) -> void:
 	g.definir_aberto(false)
 	await get_tree().physics_frame
 	check(not g.tranca_forma.disabled and not g.shape_node.disabled, "portão fechado segura jogadores e monstros")
+	# um vigia pode ter saído atrás de um monstro e parado em frente ao portão: aí o E e o V seriam dele
+	for vg in get_tree().get_nodes_in_group("vigias"):
+		vg.global_position = vg.post
 	p.global_position = g.global_position - g.dir * 2.5 + Vector3(0, 0.4, 0)
 	main.interact(p)
 	await get_tree().physics_frame
@@ -2792,6 +2825,8 @@ func _testes_vila_defesa(p) -> void:
 	var nv_g: int = g.level
 	for k in ["madeira", "pedra", "brasa", "sal"]:
 		Game.add(k, 80)
+	for vg in get_tree().get_nodes_in_group("vigias"):
+		vg.global_position = vg.post
 	p.global_position = g.global_position - g.dir * 2.5 + Vector3(0, 0.4, 0)
 	main.melhorar(p)
 	check(g.level == nv_g + 1 and outro.level == nv_outro, "V melhora só este portão")

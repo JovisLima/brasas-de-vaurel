@@ -202,6 +202,7 @@ func montar(trilhas: Array, lagos: Array) -> void:
 	cache_praia.resize(lado * lado)
 	cache_praia.fill(0.0)
 	for iz in lado:
+		main._carregou(lerpf(0.02, 0.29, float(iz) / lado))
 		for ix in lado:
 			var p := Vector3((ix - n) * PASSO, 0.0, (iz - n) * PASSO)
 			_celula = iz * lado + ix
