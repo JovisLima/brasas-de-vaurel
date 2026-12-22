@@ -1,6 +1,7 @@
 # CHANGELOG da memória técnica / VFX
 Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevante. Mais novo em cima.
 
+- 2026-12-22 · Chuva desenhada por um MultiMesh movido no shader (`chuva.gdshader`, `tempo._montar_chuva`), no lugar das partículas; fumaça dos incêndios mais cheia e lenta · `scripts/chuva.gdshader`, `tempo.gd`, `fogo_no_mapa.gd`
 - 2026-12-22 · Chama nova sem folha de quadros: `fogo.gdshader` rasga a silhueta com ruído que sobe (braseiros, tochas, fogueiras e incêndios); `fogo_no_mapa` encosta chamas menores nas grandes; `fx_chama_4x4.png` ficou sem uso em `Fx.fogo` · `scripts/fogo.gdshader`, `fx.gd`, `fogo_no_mapa.gd`
 - 2026-12-22 · O tempo do dia muda o mapa: neve/gelo, seca/queimadas/fervura, poças (4 globais de shader em `project.godot`, funções em `clima.gdshaderinc`), peixes na água, fogo na vila com dano em torre/portão (piso de 25%), moradores ajudam pouco, tempo novo "chuva" · `scripts/clima_mapa.gd`, `incendios.gd`, `fogo_no_mapa.gd`, `brigada.gd`, `peixes.gd`, `tempo.gd`, shaders de chão/água/fosco, `tests/clima_teste.*`, `tests/fotos_clima.*`
 - 2026-12-21 · Ruína Andante: andarilha rara que cruza o mapa (15% por amanhecer, a partir do dia 3), presente uma vez por jogador e mascote Ruininha (3%); `mascotes.sortear_para` · `scripts/ruina_andante.gd`, `mascotes.gd`, `inimigo_tripo.gd`, `main.gd`, `minimapa.gd`, `conquistas.gd`, `en.po`, `tools/obj_tripo_para_glb.py`, `tests/fotos_ruina.*`
