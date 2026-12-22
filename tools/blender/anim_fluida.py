@@ -1,0 +1,673 @@
+# Camada que deixa as animações fluidas, por cima das poses feitas por código (rig_lib.amostrar):
+#
+#   1. Patas presas no chão: cada pé segue um caminho próprio (no apoio anda para trás em velocidade
+#      constante, no ar faz um arco) e a perna é resolvida até ele (cinemática inversa). O corpo pode
+#      descer, balançar e torcer que o pé não desliza. A velocidade de cada passada é conhecida
+#      (Marcha.velocidade), e o jogo acerta o ritmo por ela.
+#   2. Molas: rabo, orelhas, antenas, mãos e cauda de névoa chegam um pouco depois do corpo, passam do
+#      ponto e voltam, em vez de girar juntos como uma peça só.
+#   3. Um quadro-chave por quadro (30 por segundo).
+#
+# Eixos: os mesmos de anim_criaturas.py (o bicho olha para -Y; andar para a frente é -Y).
+import json
+import math
+from mathutils import Matrix, Quaternion, Vector
+
+
+class Esqueleto:
+    """Contas do esqueleto fora do Blender: pose -> matrizes, pé -> ângulos da perna."""
+
+    def __init__(self, arm):
+        self.arm = arm
+        self.ordem = [b.name for b in arm.data.bones]  # o pai sempre vem antes
+        self.pai = {b.name: b.parent.name if b.parent else None for b in arm.data.bones}
+        self.rep = {b.name: b.matrix_local.copy() for b in arm.data.bones}
+        self.loc = {n: (self.rep[self.pai[n]].inverted() @ self.rep[n]) if self.pai[n] else self.rep[n].copy() for n in self.ordem}
+        self.comp = {b.name: b.length for b in arm.data.bones}
+
+    def pose(self, dic):
+        """Pose por código ({osso: (giros, desloc)}) -> {osso: [quaternion local, deslocamento local]}."""
+        r = {}
+        for n in self.ordem:
+            g, d = dic.get(n, ([], None))
+            pb = self.arm.pose.bones[n]
+            r[n] = [q_soma(pb, g), l_arm(pb, d) if d is not None else Vector()]
+        return r
+
+    def matriz(self, po, n, M):
+        base = Matrix.Translation(po[n][1]) @ po[n][0].to_matrix().to_4x4()
+        p = self.pai[n]
+        return (M[p] @ self.loc[n] @ base) if p else (self.loc[n] @ base)
+
+    def fk(self, po):
+        M = {}
+        for n in self.ordem:
+            M[n] = self.matriz(po, n, M)
+        return M
+
+    def ponta(self, M, n):
+        return M[n] @ Vector((0, self.comp[n], 0))
+
+    def gira_mundo(self, po, M, n, q):
+        """Gira o osso em volta da própria cabeça por q (espaço da armadura)."""
+        p = self.pai[n]
+        base = ((M[p] @ self.loc[n]) if p else self.loc[n]).to_quaternion()
+        po[n][0] = (base.inverted() @ q @ base @ po[n][0]).normalized()
+
+    def alcancar(self, po, M, ossos, alvo, eixos, voltas=14):
+        """Leva a ponta do último osso até o alvo, mexendo o mínimo a partir da pose dada."""
+        for _ in range(voltas):
+            tip = self.ponta(M, ossos[-1])
+            erro = Vector(alvo) - tip
+            if erro.length < 4e-4:
+                break
+            if erro.length > 0.08:
+                erro *= 0.08 / erro.length
+            cols = [(n, e, e.cross(tip - M[n].translation)) for n in ossos for e in eixos[n]]
+            JJ = Matrix(((2e-4, 0, 0), (0, 2e-4, 0), (0, 0, 2e-4)))
+            for _n, _e, c in cols:
+                for i in range(3):
+                    for j in range(3):
+                        JJ[i][j] += c[i] * c[j]
+            w = JJ.inverted() @ erro
+            for n in ossos:
+                q = Quaternion()
+                for m, e, c in cols:
+                    if m == n:
+                        q = Quaternion(e, max(-0.35, min(0.35, c.dot(w)))) @ q
+                self.gira_mundo(po, M, n, q)
+            for n in ossos:
+                M[n] = self.matriz(po, n, M)
+
+
+class Marcha:
+    """Um jeito de andar: quadros do ciclo, fração do ciclo com o pé no chão (apoio), meio passo e
+    altura do pé no ar (na escala do arquivo) e a fase de cada pé."""
+
+    def __init__(self, quadros, apoio, meio, sobe, fases):
+        self.quadros, self.apoio, self.meio, self.sobe, self.fases = quadros, apoio, meio, sobe, fases
+
+    @property
+    def velocidade(self):
+        """Quanto o bicho anda por segundo (tamanhos do arquivo) para o pé não patinar."""
+        return 2 * self.meio / (self.apoio * self.quadros / FPS)
+
+    def pe(self, nome, t, meio=None):
+        """(desvio do pé, quanto está no ar 0..1, fração do voo ou None, fração do apoio ou None)."""
+        s_ = self.meio if meio is None else meio
+        f = (t + self.fases[nome]) % 1.0
+        if f < self.apoio:
+            k = f / self.apoio
+            return Vector((0, -s_ + 2 * s_ * k, 0)), 0.0, None, k
+        u = (f - self.apoio) / (1 - self.apoio)
+        # curva que sai e chega na mesma velocidade do apoio: sem tranco ao tirar e ao pôr o pé
+        m = 2 * s_ / self.apoio * (1 - self.apoio)
+        y = (2 * u ** 3 - 3 * u ** 2 + 1) * s_ + (u ** 3 - 2 * u ** 2 + u) * m + (-2 * u ** 3 + 3 * u ** 2) * -s_ + (u ** 3 - u ** 2) * m
+        ar = math.sin(math.pi * u ** 0.85) ** 1.2 if 0 < u < 1 else 0.0
+        return Vector((0, y, self.sobe * ar)), ar, u, None
+
+
+class Mola:
+    def __init__(self, ossos, hz=2.2, amortece=0.35, ganho=1.0):
+        self.ossos, self.hz, self.amortece, self.ganho = ossos, hz, amortece, ganho
+
+
+def aplicar_molas(esq, poses, molas, laco):
+    """Cada osso da mola persegue a pose com atraso. No laço roda 3 ciclos e guarda o último."""
+    n = len(poses)
+    for mola in molas:
+        w = TAU * mola.hz
+        for osso in mola.ossos:
+            if osso not in esq.pai:
+                continue
+            Ms = [esq.fk(po) for po in poses]
+            alvos = [esq.ponta(M, osso) for M in Ms]
+            x, v = alvos[0].copy(), Vector()
+            fim = {}
+            sub = 6
+            dt = 1.0 / FPS / sub
+            for q in range((n - 1) * 3 + 1 if laco else n):
+                i = q % (n - 1) if laco else q
+                ant = alvos[(i - 1) % (n - 1)] if laco else alvos[max(0, i - 1)]
+                for k in range(sub):
+                    a = ant.lerp(alvos[i], (k + 1) / sub)
+                    v += ((a - x) * w * w - v * 2 * mola.amortece * w) * dt
+                    x += v * dt
+                fim[i] = x.copy()
+            if laco:
+                fim[n - 1] = fim[0]
+            for i, po in enumerate(poses):
+                h = Ms[i][osso].translation
+                d = alvos[i] - h
+                novo = d + (fim[i] - alvos[i]) * mola.ganho
+                if d.length > 1e-5 and novo.length > 1e-5:
+                    q = d.rotation_difference(novo)
+                    if q.angle > 0.7:
+                        q = Quaternion(q.axis, 0.7)
+                    esq.gira_mundo(po, Ms[i], osso, q)
+
+
+class Pernas:
+    """Os pés de um bicho: ossos de cada perna, onde o pé pisa e em que eixos cada junta dobra."""
+
+    def __init__(self, esq):
+        self.esq, self.pes = esq, {}
+
+    def por(self, nome, ossos, eixos, pisa=None, sola=None):
+        p = esq_ponta_repouso(self.esq, ossos[-1])
+        self.pes[nome] = dict(ossos=ossos, eixos=eixos, pisa=Vector(pisa) if pisa else p, sola=sola)
+
+    def resolver(self, po, desvios, solas=None):
+        M = self.esq.fk(po)
+        for nome, d in desvios.items():
+            if d is None:
+                continue
+            pe = self.pes[nome]
+            self.esq.alcancar(po, M, pe["ossos"], pe["pisa"] + d, pe["eixos"])
+            if pe["sola"]:  # o pé do bípede fica paralelo ao chão, mais a inclinação pedida
+                s_ = pe["sola"]
+                M[s_] = self.esq.matriz(po, s_, M)
+                quer = Quaternion(X, (solas or {}).get(nome, 0.0)) @ self.esq.rep[s_].to_quaternion()
+                self.esq.gira_mundo(po, M, s_, quer @ M[s_].to_quaternion().inverted())
+
+
+def assentar(arm, esq, poses, desde=0.5):
+    """Queda: o corpo nunca entra no chão e, a partir de `desde`, descansa encostado nele."""
+    import numpy as np
+    malha = next(o for o in arm.children if o.type == 'MESH')
+    grupos = [g.name for g in malha.vertex_groups]
+    vs = malha.data.vertices
+    co = np.array([(*v.co, 1.0) for v in vs])
+    W = np.zeros((len(vs), len(grupos)))
+    for v in vs:
+        for g in v.groups:
+            W[v.index, g.group] = g.weight
+    W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
+    raiz = esq.ordem[0]
+    sobe = []
+    for i, po in enumerate(poses):
+        M = esq.fk(po)
+        z = sum(W[:, k] * (co @ np.array(M[n] @ esq.rep[n].inverted())[2]) for k, n in enumerate(grupos) if n in M)
+        baixo = float(np.sort(z)[4])
+        k = suave((i / (len(poses) - 1) - desde + 0.15) / 0.15)
+        sobe.append(max(0.0, -baixo) * (1 - k) - baixo * k)
+    for po, dz in zip(poses, sobe):
+        po[raiz][1] = po[raiz][1] + l_arm(arm.pose.bones[raiz], (0, 0, dz))
+
+
+def esq_ponta_repouso(esq, n):
+    return esq.rep[n] @ Vector((0, esq.comp[n], 0))
+
+
+def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, molas=(), esq=None, cai=True):
+    """Como rig_lib.amostrar, com pés presos e molas.
+    pes(t) -> ({pé: desvio ou None (solto)}, {pé: inclinação da sola}); None = todos parados no lugar."""
+    esq = esq or Esqueleto(arm)
+    poses = []
+    for f in range(quadros + 1):
+        t = 0.0 if laco and f == quadros else f / quadros
+        po = esq.pose(fn(t))
+        if pernas is not None:
+            desv, solas = pes(t) if pes else ({n: Vector() for n in pernas.pes}, {})
+            pernas.resolver(po, desv, solas)
+        poses.append(po)
+    if molas:
+        aplicar_molas(esq, poses, molas, laco)
+    if nome == "morrer" and cai:
+        assentar(arm, esq, poses)
+    act = bpy.data.actions.new(nome)
+    if arm.animation_data is None:
+        arm.animation_data_create()
+    arm.animation_data.action = act
+    ant = {}
+    for f, po in enumerate(poses):
+        for pb in arm.pose.bones:
+            q = po[pb.name][0]
+            if pb.name in ant and ant[pb.name].dot(q) < 0:
+                q = -q  # mesmo lado do quaternion anterior: sem volta completa entre quadros
+            ant[pb.name] = q
+            pb.rotation_quaternion = q
+            pb.location = po[pb.name][1]
+            pb.keyframe_insert("rotation_quaternion", frame=f + 1)
+            pb.keyframe_insert("location", frame=f + 1)
+    tr = arm.animation_data.nla_tracks.new()
+    tr.name = nome
+    tr.strips.new(nome, 1, act)
+    arm.animation_data.action = None
+    for pb in arm.pose.bones:
+        pb.rotation_quaternion = Quaternion()
+        pb.location = Vector()
+    return act
+
+
+# velocidades das passadas de cada criatura (para "marcha" em scripts/inimigo_tripo.gd)
+VELOCIDADES = {}
+
+
+def guardar_velocidade(nome, andar, correr=None):
+    VELOCIDADES[nome] = [round(andar.velocidade, 3), round(correr.velocidade, 3) if correr else 0.0]
+    print("PASSO", nome, json.dumps(VELOCIDADES[nome]))
+
+
+# ================================================================ quatro patas
+# fases de cada pata (d/e = lados, 1 frente, 2 trás)
+FASES_PASSO = {"2_e": 0.0, "1_e": 0.25, "2_d": 0.5, "1_d": 0.75}      # passo de quatro tempos
+FASES_GALOPE = {"2_e": 0.0, "2_d": 0.1, "1_e": 0.45, "1_d": 0.57}     # galope: atrás, atrás, frente, frente
+FASES_TROTE = {"2_e": 0.0, "1_d": 0.03, "2_d": 0.5, "1_e": 0.53}      # trote: pares cruzados
+
+
+def pernas_quatro(esq):
+    pn = Pernas(esq)
+    pontas = {fl: esq_ponta_repouso(esq, f"pata{fl}_c") for fl in FASES_PASSO}
+    pn.comp = {}
+    for fl, p in pontas.items():
+        o = [f"pata{fl}_{s_}" for s_ in "abc"]
+        # a perna leva o tornozelo; o pé tem osso próprio e fica deitado no chão
+        pn.por(fl, o, {o[0]: (X, Y), o[1]: (X,), o[2]: (X,)}, sola=f"pe{fl}")
+        pn.comp[fl] = abs((esq_ponta_repouso(esq, f"pe{fl}") - p).y)
+    # para andar, o meio do passo é o meio do par (as patas vêm da foto uma na frente da outra)
+    pn.meio = {}
+    for fr in "12":
+        y = (pontas[fr + "_d"].y + pontas[fr + "_e"].y) / 2
+        # e nunca muito adiante do ombro, senão a perna só estica e não empurra o corpo
+        y = max(y, (esq.rep[f"pata{fr}_d_a"].translation.y + esq.rep[f"pata{fr}_e_a"].translation.y) / 2 - 0.025)
+        for l in "de":
+            pn.meio[f"{fr}_{l}"] = Vector((0, y - pontas[f"{fr}_{l}"].y, 0))
+    return pn
+
+
+def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=0.5, molas=(), extra=None, pasta=1.0):
+    """andar e correr: Marcha. peso 0 (leve) a 1 (pesado): menos salto, mais ginga.
+    extra(P, acao, t) mexe no que só alguns têm (asas). pasta: quanto abaixa a cabeça parado."""
+    def fn(arm):
+        esq = Esqueleto(arm)
+        pn = pernas_quatro(esq)
+        ossos = arm.pose.bones
+        orelhas = [l for l in "de" if f"orelha_{l}" in ossos]
+
+        def fim(P, acao, t):
+            if extra:
+                extra(P, acao, t)
+            return P
+
+        def orelha(P, lado, frente=0.0, abre=0.0):
+            if lado in orelhas:
+                sg = 1 if lado == "d" else -1
+                P.gira(f"orelha_{lado}", X, frente)
+                P.gira(f"orelha_{lado}", Y, sg * abre)
+
+        def marcha(m, acao):
+            corre = acao == "correr"
+
+            def pose(t):
+                P = Pose()
+                for fl in m.fases:
+                    _, ar, u, k = m.pe(fl, t)
+                    dobra = (0.75 if corre else 0.55) * ar
+                    pata_q(P, "pata" + fl, frente=0.12 * ar, dobra=dobra, traseira=fl[0] == "2")
+                if corre and galope:
+                    # a coluna fecha quando as patas se juntam e abre no salto; o corpo voa uma vez por ciclo
+                    c = onda(t, 1, 0.02)
+                    P.move("quadril", (0, 0, -0.012 + 0.03 * (1 - 0.6 * peso) * onda(t, 1, -0.55)))
+                    P.gira("quadril", X, 0.13 * (1 - 0.4 * peso) * onda(t, 1, -0.3))
+                    P.gira("peito", X, -0.16 * (1 - 0.4 * peso) * onda(t, 1, -0.12))
+                    P.gira("pescoco", X, 0.16 + 0.12 * onda(t, 1, 0.12))
+                    P.gira("cabeca", X, -0.14 - 0.09 * onda(t, 1, 0.05))
+                    P.gira("quadril", Z, 0.03 * c)
+                    P.gira("rabo_a", X, 0.16 + 0.1 * onda(t, 1, 0.3))
+                else:
+                    k_ = 1.5 if corre else 1.0
+                    P.move("quadril", (0.008 * k_ * onda(t, 1, 0.1), 0, -0.014 + 0.007 * k_ * onda(t, 2, 0.05)))
+                    P.gira("quadril", Y, (0.03 + 0.03 * peso) * k_ * onda(t, 1, 0.05))
+                    P.gira("quadril", Z, 0.05 * k_ * onda(t, 1, 0.2))
+                    P.gira("peito", Z, -0.08 * k_ * onda(t, 1, 0.2))
+                    P.gira("peito", Y, -(0.03 + 0.02 * peso) * onda(t, 1, 0.2))
+                    P.gira("pescoco", X, (0.12 if corre else 0.05) + 0.05 * k_ * onda(t, 2, 0.3))
+                    P.gira("cabeca", X, -0.04 * k_ * onda(t, 2, 0.18))
+                    P.gira("pescoco", Z, 0.04 * onda(t, 1, 0.35))
+                    P.gira("rabo_a", Z, 0.14 * k_ * onda(t, 1, 0.3))
+                for l in orelhas:
+                    orelha(P, l, 0.45 if corre else 0.06 * onda(t, 2, 0.1))
+                return fim(P, acao, t)
+
+            def pes(t):
+                r, so = {}, {}
+                for fl in m.fases:
+                    d, ar, u, k = m.pe(fl, t)
+                    # no fim do apoio rola na ponta dos dedos, no ar o pé pende para trás, e pousa plano
+                    empurra = max(0.0, ((k or 0.0) - 0.68) / 0.32) if u is None else 0.0
+                    so[fl] = 0.55 * empurra if u is None else 0.55 * (1 - suave(u / 0.85)) + 0.75 * ar * (1 - u) - 0.1 * pulso(u, 0.85, 0.15)
+                    d.z += pn.comp[fl] * math.sin(0.55 * (empurra if u is None else (1 - suave(u / 0.6)))) * 0.9
+                    r[fl] = d + pn.meio[fl]
+                return r, so
+            amostrar_fluido(arm, acao, m.quadros, pose, True, pn, pes, molas, esq)
+
+        def parado(t):
+            # respira, troca o peso de lado, olha em volta, abaixa para farejar; as patas não saem do lugar
+            P = Pose()
+            baixa = curva(t, [(0, 0), (0.5, 0), (0.6, 1), (0.8, 0.9), (0.92, 0), (1, 0)]) * pasta
+            olha = curva(t, [(0, 0), (0.08, 0), (0.16, 1), (0.26, 1), (0.36, -0.8), (0.45, -0.8), (0.54, 0), (1, 0)])
+            lado = curva(t, [(0, -1), (0.2, -1), (0.42, 1), (0.75, 1), (1, -1)])
+            r = onda(t, 4)
+            P.move("quadril", (0.012 * lado, 0.006 * baixa, -0.006 + 0.004 * r))
+            P.gira("quadril", Y, 0.025 * lado)
+            P.gira("peito", X, 0.02 * r + 0.05 * baixa)
+            P.gira("peito", Z, 0.05 * olha)
+            P.gira("pescoco", Z, 0.28 * olha)
+            P.gira("pescoco", X, 0.5 * baixa - 0.02 * r)
+            P.gira("cabeca", Z, 0.3 * olha)
+            P.gira("cabeca", Y, 0.1 * olha)
+            P.gira("cabeca", X, 0.22 * baixa + 0.05 * onda(t, 16) * baixa)
+            P.gira("rabo_a", Z, 0.22 * onda(t, 3) * (1 - 0.6 * baixa))
+            P.gira("rabo_b", Z, 0.12 * onda(t, 3, -0.12))
+            for l, c1, c2 in (("d", 0.13, 0.66), ("e", 0.33, 0.72)):
+                treme = pulso(t, c1, 0.03) + pulso(t, c2, 0.025) + 0.6 * pulso(t, c2 + 0.05, 0.02)
+                orelha(P, l, 0.3 * treme, 0.35 * treme)
+            return fim(P, "parado", t)
+
+        BATE = GOLPE + 0.05
+
+        def pose_ataque(t):
+            P = Pose()
+            prep = curva(t, [(0, 0), (0.38, 1), (0.5, 1.06), (BATE, 0), (1, 0)])
+            vai = curva(t, [(0, 0), (0.5, 0), (BATE, 1), (0.7, 0.86), (0.78, 0.9), (1, 0)])
+            if ataque == "cabecada":
+                # abaixa a cabeça, recua o peso e joga galhada ou presas de baixo para cima
+                P.move("quadril", (0, 0.07 * prep - 0.13 * vai, -0.035 * prep - 0.005 * vai))
+                P.gira("quadril", X, 0.07 * prep - 0.05 * vai)
+                P.gira("peito", X, 0.12 * prep - 0.06 * vai)
+                P.gira("pescoco", X, 0.5 * prep + 0.12 * vai)
+                P.gira("cabeca", X, 0.42 * prep - 0.34 * vai)
+                P.gira("pescoco", Z, 0.1 * prep - 0.12 * vai)
+            else:
+                # agacha para trás, salta com as patas da frente e morde
+                P.move("quadril", (0, 0.07 * prep - 0.16 * vai, -0.05 * prep + 0.012 * vai))
+                P.gira("quadril", X, 0.06 * prep - 0.1 * pulso(t, 0.53, 0.08))
+                P.gira("peito", X, 0.05 * prep + 0.06 * vai)
+                P.gira("pescoco", X, -0.18 * prep + 0.3 * vai)
+                P.gira("cabeca", X, -0.12 * prep - 0.1 * vai)
+                sacode = onda((t - BATE) / 0.2) * pulso(t, 0.7, 0.14)
+                P.gira("cabeca", Z, 0.3 * sacode)
+                P.gira("pescoco", Z, 0.15 * sacode)
+            for l in "de":
+                pata_q(P, f"pata1_{l}", dobra=0.7 * pulso(t, 0.53, 0.08))
+                pata_q(P, f"pata2_{l}", dobra=0.35 * prep, traseira=True)
+                orelha(P, l, 0.55 * max(prep, vai))
+            P.gira("rabo_a", X, -0.35 * prep + 0.2 * vai)
+            return fim(P, "atacar", t)
+
+        def pes_ataque(t):
+            r = {}
+            for i, l in enumerate("de"):
+                a, b = 0.46 + 0.02 * i, 0.58 + 0.02 * i
+                fr = curva(t, [(0, 0), (a, 0), (b, 1), (0.8 + 0.06 * i, 1), (0.92 + 0.06 * i, 0), (1, 0)])
+                ar = pulso(t, (a + b) / 2, (b - a) / 2) * 0.09 + pulso(t, 0.86 + 0.06 * i, 0.055) * 0.035
+                r[f"1_{l}"] = Vector((0, -0.12 * fr, ar))
+                r[f"2_{l}"] = Vector()
+            return r, {}
+
+        def dano(t):
+            P = Pose()
+            k = curva(t, [(0, 0), (0.16, 1), (0.45, -0.18), (0.7, 0.05), (1, 0)])
+            P.move("quadril", (0.02 * k, 0.05 * k, -0.03 * abs(k)))
+            P.gira("quadril", Y, 0.08 * k)
+            P.gira("peito", Z, 0.1 * k)
+            P.gira("pescoco", X, -0.28 * k)
+            P.gira("pescoco", Z, 0.22 * k)
+            P.gira("cabeca", Z, 0.22 * k)
+            for l in "de":
+                orelha(P, l, 0.6 * max(0, k))
+            return fim(P, "dano", t)
+
+        def morrer(t):
+            # as patas da frente cedem, o corpo ajoelha, tomba de lado, quica de leve e a cabeça assenta
+            P = Pose()
+            cede = curva(t, [(0, 0), (0.3, 1), (1, 1)])
+            tomba = curva(t, [(0, 0), (0.22, 0), (0.56, 1.04), (0.66, 0.97), (0.76, 1), (1, 1)])
+            P.move("raiz", (0, 0, -0.08 * pulso(t, 0.3, 0.25)))
+            P.gira("raiz", Y, 1.68 * tomba)  # passa um pouco dos 90 graus: o flanco assenta, não os pés
+            P.gira("peito", X, 0.16 * pulso(t, 0.28, 0.2))
+            for fl in FASES_PASSO:
+                fr = fl[0] == "1"
+                atraso = curva(t, [(0, 0), (0.08 if fr else 0.18, 0), (0.42 if fr else 0.55, 1), (1, 1)])
+                chuta = 0.12 * onda(t, 3, 0.2 if fr else 0.5) * pulso(t, 0.62, 0.2)
+                pata_q(P, "pata" + fl, frente=(0.22 if fr else -0.2) * atraso + chuta, dobra=0.62 * atraso, traseira=not fr)
+            cab = curva(t, [(0, 0), (0.3, -0.25), (0.6, 0.35), (0.72, 0.2), (0.85, 0.26), (1, 0.26)])
+            P.gira("pescoco", X, cab)
+            P.gira("cabeca", X, 0.5 * cab)
+            for l in orelhas:
+                orelha(P, l, 0.35 * cede)
+            return fim(P, "morrer", t)
+
+        amostrar_fluido(arm, "parado", 150, parado, True, pn, None, molas, esq)
+        marcha(andar, "andar")
+        marcha(correr, "correr")
+        amostrar_fluido(arm, "atacar", 36, pose_ataque, False, pn, pes_ataque, molas, esq)
+        amostrar_fluido(arm, "dano", 18, dano, False, pn, None, molas, esq)
+        amostrar_fluido(arm, "morrer", 54, morrer, False, None, None, molas, esq)
+        guardar_velocidade(nome, andar, correr)
+    return fn
+
+
+# ================================================================ seis patas em volta do corpo
+def pernas_volta(esq, P_):
+    pn = Pernas(esq)
+    for p in P_:
+        a, b = p.ossos[0], p.ossos[1]
+        pn.por(a[:-2], [a, b], {a: (p.eixo_ergue, Z), b: (p.eixo_ergue,)})
+    return pn
+
+
+def anim_volta_fluida(nome, andar, correr, extras, chifre, molas=(), vira=2.7):
+    """andar/correr: (quadros, apoio, meio passo, altura do pé). extras(P, t, prep, vai, acao): garras,
+    chifre, antenas e cauda. chifre: abaixa e chifra; senão empina e bate com as garras."""
+    def fn(arm):
+        esq = Esqueleto(arm)
+        P_ = pernas(arm, "pata", n=3)
+        pn = pernas_volta(esq, P_)
+        fases = {p.ossos[0][:-2]: p.fase for p in P_}
+
+        def marcha(m, acao):
+            k = 1.6 if acao == "correr" else 1.0
+
+            def pose(t):
+                P = Pose()
+                for p in P_:
+                    ar = m.pe(p.ossos[0][:-2], t)[1]
+                    p.ergue(P, 0.3 * ar, dobra=0.35 * ar)
+                P.move("raiz", (0.006 * k * onda(t), 0, -0.012 + 0.008 * k * onda(t, 2, 0.1)))
+                P.gira("corpo", Y, 0.03 * k * onda(t, 1, 0.05))
+                P.gira("corpo", Z, 0.035 * k * onda(t, 1, 0.25))
+                P.gira("corpo", X, 0.03 * k + 0.02 * k * onda(t, 2, 0.3))
+                extras(P, t, 0.0, 0.0, acao)
+                return P
+            amostrar_fluido(arm, acao, m.quadros, pose, True, pn, lambda t: ({n: m.pe(n, t)[0] for n in m.fases}, {}), molas, esq)
+
+        def parado(t):
+            P = Pose()
+            olha = curva(t, [(0, 0), (0.1, 0), (0.22, 1), (0.38, 1), (0.52, -1), (0.68, -1), (0.8, 0), (1, 0)])
+            P.move("raiz", (0.012 * olha, 0, -0.008 + 0.007 * onda(t, 3)))
+            P.gira("corpo", Z, 0.09 * olha)
+            P.gira("corpo", Y, 0.03 * olha)
+            P.gira("corpo", X, 0.015 * onda(t, 3, 0.2))
+            extras(P, t, 0.0, 0.0, "parado")
+            return P
+
+        def pes_parado(t):
+            # de vez em quando uma pata tateia o chão
+            return {n: Vector((0, 0, 0.05 * pulso(t, 0.08 + 0.15 * i, 0.035))) for i, n in enumerate(fases)}, {}
+
+        BATE = GOLPE + 0.05
+
+        def atacar(t):
+            P = Pose()
+            prep = curva(t, [(0, 0), (0.36, 1), (0.5, 1.07), (BATE, 0), (1, 0)])
+            vai = curva(t, [(0, 0), (0.5, 0), (BATE, 1), (0.69, 0.84), (0.78, 0.9), (1, 0)])
+            if chifre:
+                P.gira("corpo", X, 0.17 * prep - 0.24 * vai)
+                P.move("raiz", (0, 0.07 * prep - 0.13 * vai, -0.02 * prep + 0.02 * vai))
+            else:
+                P.gira("corpo", X, -0.26 * prep + 0.17 * vai)
+                P.move("raiz", (0, 0.05 * prep - 0.13 * vai, 0.045 * prep - 0.012 * vai))
+            extras(P, t, prep, vai, "atacar")
+            return P
+
+        def pes_ataque(t):
+            r = {}
+            for i, p in enumerate(P_):
+                n = p.ossos[0][:-2]
+                frente = p.dir.y < 0 and not chifre
+                a = 0.12 * curva(t, [(0, 0), (0.3, 1), (0.5, 1), (BATE, 0), (1, 0)]) if frente else 0.0
+                passo = curva(t, [(0, 0), (0.48, 0), (BATE, 1), (0.8, 1), (0.95, 0), (1, 0)])
+                r[n] = Vector((0, -0.05 * passo, a + 0.03 * (pulso(t, 0.54, 0.05) + pulso(t, 0.87, 0.07)) * (i % 2)))
+            return r, {}
+
+        def dano(t):
+            P = Pose()
+            k = curva(t, [(0, 0), (0.16, 1), (0.45, -0.2), (0.7, 0.06), (1, 0)])
+            P.move("raiz", (0, 0.05 * k, -0.03 * abs(k)))
+            P.gira("corpo", X, -0.13 * k)
+            P.gira("corpo", Y, 0.08 * k)
+            extras(P, 0.0, 0.45 * max(0, k), 0.0, "dano")
+            return P
+
+        def morrer(t):
+            # tenta se firmar, tomba de costas, quica e as patas fecham tremendo
+            P = Pose()
+            k = curva(t, [(0, 0), (0.35, 0.25), (0.95, 1), (1, 1)])
+            v = curva(t, [(0, 0), (0.18, -0.03), (0.52, 1.05), (0.64, 0.95), (0.76, 1.0), (1, 1)])
+            P.gira("raiz", Y, vira * v)
+            P.move("raiz", (0, 0, 0.5 * max(0, v) + 0.12 * pulso(t, 0.38, 0.22) + 0.02 * pulso(t, 0.64, 0.08)))
+            for i, p in enumerate(P_):
+                p.ergue(P, 0.75 * k + 0.16 * onda(t, 6, i / 6) * pulso(t, 0.6, 0.35), dobra=0.75 * k)
+            extras(P, t, 0.3 * k, 0.0, "morrer")
+            return P
+
+        ma, mc = Marcha(*andar, fases), Marcha(*correr, fases)
+        amostrar_fluido(arm, "parado", 130, parado, True, pn, pes_parado, molas, esq)
+        marcha(ma, "andar")
+        marcha(mc, "correr")
+        amostrar_fluido(arm, "atacar", 36, atacar, False, pn, pes_ataque, molas, esq)
+        amostrar_fluido(arm, "dano", 16, dano, False, pn, None, molas, esq)
+        amostrar_fluido(arm, "morrer", 54, morrer, False, None, None, molas, esq)
+        guardar_velocidade(nome, ma, mc)
+    return fn
+
+
+# ================================================================ dois pés
+def pernas_dois(esq):
+    pn = Pernas(esq)
+    for l in "de":
+        a, b, pe = f"perna_{l}_a", f"perna_{l}_b", f"pe_{l}"
+        pn.por(l, [a, b], {a: (X, Y), b: (X,)}, sola=pe)
+    y = (pn.pes["d"]["pisa"].y + pn.pes["e"]["pisa"].y) / 2
+    pn.meio = {l: Vector((0, y - pn.pes[l]["pisa"].y, 0)) for l in "de"}
+    return pn
+
+
+def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.32, passo_golpe=0.08, molas=()):
+    """andar/correr: (quadros, apoio, meio passo, altura do pé); correr None = só anda (os gigantes)."""
+    def fn(arm):
+        esq = Esqueleto(arm)
+        pn = pernas_dois(esq)
+
+        def marcha(m, acao):
+            corre = acao == "correr"
+            c = 1.5 if corre else 1.0
+
+            def pose(t):
+                P = Pose()
+                for l, sg in LADOS:
+                    _, ar, u, k = m.pe(l, t)
+                    perna(P, l, coxa=0.35 * ar, joelho=(0.9 if corre else 0.6) * ar + 0.12, sg=sg)
+                    # o braço vai com a perna do outro lado; o cotovelo dobra mais quando vem à frente
+                    f = -math.cos(TAU * ((t + m.fases[l]) - m.apoio / 2 + 0.25) - math.pi / 2)
+                    braco(P, l, sg, frente=bal * c * f + 0.08, cotovelo=(0.75 if corre else 0.28) + 0.22 * max(0, f), abre=0.1)
+                # desce quando os dois pés se afastam e sobe quando uma perna passa embaixo do corpo
+                P.move("quadril", ((0.012 + 0.014 * peso) * onda(t, 1, 0.02), 0, -0.03 - 0.008 * peso + (0.014 + 0.004 * peso) * onda(t, 2, -0.12)))
+                P.gira("quadril", Y, (0.04 + 0.05 * peso) * onda(t, 1, 0.02))
+                P.gira("quadril", Z, 0.1 * c * onda(t, 1, 0.27))
+                tronco(P, frente=curvado + (0.2 if corre else 0.0) + 0.03 * onda(t, 2, 0.1), lado=-(0.05 + 0.05 * peso) * onda(t, 1, 0.0),
+                       giro=-0.2 * c * onda(t, 1, 0.27), cabeca=-0.03 * onda(t, 2, 0.25))
+                P.gira("cabeca", Z, 0.1 * c * onda(t, 1, 0.27))
+                return P
+
+            def pes(t):
+                r, so = {}, {}
+                for l in "de":
+                    d, ar, u, k = m.pe(l, t)
+                    if u is None:  # apoio: pousa o calcanhar, assenta e no fim rola na ponta
+                        so[l] = -0.22 * max(0.0, 1 - k / 0.18) + 0.4 * max(0.0, (k - 0.72) / 0.28)
+                        d.z += 0.022 * max(0.0, (k - 0.72) / 0.28)
+                    else:
+                        so[l] = 0.4 * (1 - u) - 0.22 * u + 0.25 * ar * (1 - u)
+                        d.z += 0.022 * (1 - u)
+                    r[l] = d + pn.meio[l]
+                return r, so
+            amostrar_fluido(arm, acao, m.quadros, pose, True, pn, pes, molas, esq)
+
+        def parado(t):
+            P = Pose()
+            lado = curva(t, [(0, -1), (0.2, -1), (0.45, 1), (0.72, 1), (1, -1)])
+            olha = curva(t, [(0, 0), (0.12, 0), (0.24, 1), (0.42, 1), (0.56, -1), (0.72, -1), (0.86, 0), (1, 0)])
+            r = onda(t, 3)
+            P.move("quadril", (0.018 * lado, 0, -0.014 - 0.005 * r))
+            P.gira("quadril", Y, 0.03 * lado)
+            tronco(P, frente=curvado + 0.03 * r, lado=-0.05 * lado, giro=0.12 * olha, cabeca=0.04 * onda(t, 3, 0.2))
+            P.gira("cabeca", Z, 0.32 * olha)
+            P.gira("cabeca", Y, 0.08 * olha)
+            for l, sg in LADOS:
+                braco(P, l, sg, frente=0.07 * onda(t, 3, 0.15) + 0.05 * sg * lado, abre=0.09 + 0.03 * r, cotovelo=0.22 + 0.05 * r)
+                P.gira(f"mao_{l}", X, -0.15 * onda(t, 2, 0.3 * sg))
+                perna(P, l, joelho=0.1, coxa=0.05, sg=sg)
+            return P
+
+        def pes_ataque(t):
+            # o pé esquerdo dá um passo à frente com o golpe e volta depois
+            f = curva(t, [(0, 0), (0.42, 0), (GOLPE + 0.03, 1), (0.8, 1), (0.95, 0), (1, 0)])
+            ar = 0.05 * pulso(t, 0.5, 0.09) + 0.03 * pulso(t, 0.88, 0.08)
+            return {"e": Vector((0, -passo_golpe * f, ar)), "d": Vector()}, {"e": -0.2 * pulso(t, 0.5, 0.09)}
+
+        def pose_ataque(t):
+            P = ataque(t)
+            vai = curva(t, [(0, 0), (0.4, 0), (GOLPE + 0.05, 1), (0.8, 0.9), (1, 0)])
+            prep = curva(t, [(0, 0), (0.35, 1), (0.48, 1), (GOLPE + 0.04, 0), (1, 0)])
+            P.move("quadril", (0, 0.03 * prep - 0.05 * vai, -0.03 * prep - 0.035 * vai))
+            return P
+
+        def dano(t):
+            P = Pose()
+            k = curva(t, [(0, 0), (0.16, 1), (0.45, -0.2), (0.7, 0.06), (1, 0)])
+            tronco(P, frente=-0.32 * k, giro=0.2 * k, cabeca=-0.3 * k)
+            P.move("quadril", (0, 0.04 * k, -0.02 * abs(k)))
+            for l, sg in LADOS:
+                braco(P, l, sg, frente=0.35 * k, abre=0.3 * k, cotovelo=0.5 * max(0, k))
+                perna(P, l, joelho=0.1, sg=sg)
+            return P
+
+        def morrer(t):
+            # joelhos cedem, cai para trás, quica e os braços chegam depois
+            P = Pose()
+            cede = curva(t, [(0, 0), (0.28, 1), (1, 1)])
+            cai = curva(t, [(0, 0), (0.22, 0), (0.6, 1.03), (0.7, 0.97), (0.8, 1), (1, 1)])
+            for l, sg in LADOS:
+                perna(P, l, coxa=0.5 * cede - 0.15 * cai, joelho=1.0 * cede - 0.65 * cai, sg=sg)
+                braco(P, l, sg, frente=0.6 * cede - 0.35 * cai, abre=0.75 * cai, cotovelo=0.4 * cede - 0.15 * cai)
+            tronco(P, frente=0.3 * cede - 0.25 * cai, cabeca=0.3 * pulso(t, 0.35, 0.2) - 0.3 * cai)
+            P.move("quadril", (0, 0, -0.15 * cede))
+            P.gira("raiz", X, -1.45 * cai)
+            P.move("raiz", (0, 0.1 * cai, 0))
+            return P
+
+        fases = {"d": 0.0, "e": 0.5}
+        ma = Marcha(*andar, fases)
+        mc = Marcha(*correr, fases) if correr else None
+        amostrar_fluido(arm, "parado", 140, parado, True, pn, None, molas, esq)
+        marcha(ma, "andar")
+        if mc:
+            marcha(mc, "correr")
+        amostrar_fluido(arm, "atacar", 42, pose_ataque, False, pn, pes_ataque, molas, esq)
+        amostrar_fluido(arm, "dano", 18, dano, False, pn, None, molas, esq)
+        amostrar_fluido(arm, "morrer", 64, morrer, False, None, None, molas, esq)
+        guardar_velocidade(nome, ma, mc)
+    return fn
