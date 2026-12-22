@@ -64,6 +64,8 @@ const TIPOS_DA_TERRA := {
 	"charco": ["lodo", "toca", "circulo", "saqueadores"],
 }
 ## Quantos acampamentos em cada terra.
+## Pedra em pé do Círculo de Névoa em cada terra: [peça, altura em relação à coluna quebrada].
+const PEDRA_CIRCULO := {"gelo": ["rec_bloco_gelo", 0.9], "cinzas": ["cz_obelisco", 1.0], "charco": ["lg_coluna", 1.0], "bosque": ["lg_coluna", 1.0]}
 const N_ACAMPAMENTOS := {"sino": 4, "bosque": 6, "cinzas": 6, "gelo": 6, "charco": 5}
 ## Animais selvagens de cada terra: [tipo, quantos no bando]. Voltam a cada amanhecer, como os acampamentos.
 const FAUNA := {
@@ -1023,11 +1025,15 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 				Tripo.peca(raiz, "acp_tenda_" + id, 2.4, Vector3(cos(a), 0, sin(a)) * (raio - 3.5), -a - PI / 2.0)
 			_saque(raiz, rng, n_tam, raio - 3.0)
 		"circulo":
-			# pedras em pé (colunas quebradas) em roda, fogo roxo de névoa no meio
+			# pedras em pé em roda (as de cada terra), fogo roxo de névoa no meio
+			var pedra: Array = PEDRA_CIRCULO.get(id, ["nat_coluna", 1.0])
 			var n_col := 5 + n_tam
 			for i in n_col:
 				var a := TAU * i / float(n_col)
-				Tripo.objeto(raiz, "nat_coluna", Vector3(0, rng.randf_range(2.2, 4.2), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * 6.5
+				var em_pe := Tripo.objeto(raiz, pedra[0], Vector3(0, rng.randf_range(2.2, 4.2) * float(pedra[1]), 0), rng.randf() * TAU, 2500)
+				em_pe.position += Vector3(cos(a), 0, sin(a)) * 6.5
+				if id == "cinzas":
+					Tripo.tom(em_pe, 1.0, Color(2.0, 1.9, 1.9))  # o obelisco negro sumia no chão escuro
 			# laje redonda de pedras (kit do Meshy) e o fogo de névoa pintado em cima
 			Tripo.objeto(raiz, "kit_disco_pedra", Vector3(3.6, 0, 3.6), rng.randf() * TAU)
 			Fx.fogo(raiz, Vector3(0, 0.3, 0), 1.5, false, 6.0, Color(0.6, 0.45, 1.0))

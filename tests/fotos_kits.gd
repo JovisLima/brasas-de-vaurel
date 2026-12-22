@@ -1,12 +1,15 @@
 ## Fotos das criaturas dos kits no mapa: bandos nos seus biomas e as montarias com o jogador em cima.
-## Precisa de tela ou xvfb: godot --path . res://tests/fotos_kits.tscn -- <pasta de saída>
+## Precisa de tela ou xvfb: godot --path . res://tests/fotos_kits.tscn -- <pasta de saída> [vulcao corcel ...]
 extends "res://tests/fotos_inimigos_bioma.gd"
 
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
+	var pedidos: Array = ["lobo_musgo", "vulcao", "ente_gelo", "peixe_homem", "caranguejo", "corcel", "tartaruga", "draco"]
 	if args.size() > 0:
-		pasta = args[args.size() - 1]
+		pasta = args[0]
+	if args.size() > 1:
+		pedidos = Array(args.slice(1))
 	await _esperar(0.5)
 	main.menu.close()
 	main._choose_oficio(main.player, "fundidor", true)
@@ -21,11 +24,13 @@ func _run() -> void:
 	var vistos := {}
 	for id in main.exploracao.terras:
 		for b in main.exploracao.terras[id]["bandos"]:
-			if vistos.has(b["tipo"]) or b["tipo"] not in ["lobo_musgo", "vulcao", "ente_gelo", "peixe_homem", "caranguejo"]:
+			if vistos.has(b["tipo"]) or not pedidos.has(b["tipo"]):
 				continue
 			vistos[b["tipo"]] = true
 			await _bando(b)
 	for esp in ["corcel", "tartaruga", "draco"]:
+		if not pedidos.has(esp):
+			continue
 		await _montaria(esp)
 	print("FOTOS KITS OK")
 	get_tree().quit()
