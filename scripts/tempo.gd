@@ -23,6 +23,8 @@ const TIPOS := {
 const CHANCE := 0.4
 ## Vida por segundo que a nevasca e a chuva de cinzas tiram fora da muralha, sem o traje certo.
 const DANO := 1.5
+## Riscos de chuva na qualidade Alta (Média 75%, Baixa 50%).
+const PINGOS := 3600
 const VEL_NEVASCA := 0.85
 const AGGRO_NEBLINA := 0.55
 
@@ -31,8 +33,7 @@ var atual := ""
 var _ultimo := ""
 var _t := 0.0
 var _particulas: CPUParticles3D
-var _malha_floco: QuadMesh
-var _malha_pingo: QuadMesh
+var _chuva: MultiMeshInstance3D
 
 
 func _ready() -> void:
@@ -58,16 +59,41 @@ func _ready() -> void:
 	q.material = m
 	_particulas.mesh = q
 	add_child(_particulas)
-	_malha_floco = q
-	# pingo: risco fino, em pé, virado para a câmera
-	_malha_pingo = QuadMesh.new()
-	_malha_pingo.size = Vector2(0.025, 0.75)
-	var mp := m.duplicate() as StandardMaterial3D
-	mp.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	_malha_pingo.material = mp
-	# floco macio e redondo (depois da cópia: o pingo não usa a textura)
+	_montar_chuva()
+	# floco macio e redondo
 	m.albedo_texture = _floco()
 	q.size = Vector2(0.16, 0.16)
+
+
+## A chuva: PINGOS riscos num desenho só, movidos pelo shader (chuva.gdshader).
+func _montar_chuva() -> void:
+	var risco := QuadMesh.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://scripts/chuva.gdshader")
+	risco.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = risco
+	mm.instance_count = PINGOS
+	_chuva = MultiMeshInstance3D.new()
+	_chuva.multimesh = mm
+	_chuva.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# o shader põe os pingos em volta do jogador: a caixa real não é a das cópias
+	_chuva.custom_aabb = AABB(Vector3(-5000, -500, -5000), Vector3(10000, 1000, 10000))
+	_chuva.visible = false
+	add_child(_chuva)
+
+
+## A chuva acompanha o jogador e engrossa junto com o clima do mapa.
+func _chover() -> void:
+	var f: float = main.clima.chuva if main.clima != null else (1.0 if atual == "chuva" else 0.0)
+	_chuva.visible = f > 0.01 and _particulas.visible
+	if not _chuva.visible:
+		return
+	_chuva.multimesh.visible_instance_count = int(PINGOS * float(Qualidade.DADOS[Qualidade.atual()]["particulas"]))
+	var mat := (_chuva.multimesh.mesh as QuadMesh).material as ShaderMaterial
+	mat.set_shader_parameter("centro", main.player.global_position + Vector3(0, 6.0, -1.0))
+	mat.set_shader_parameter("forca", f)
 
 
 func _floco() -> GradientTexture2D:
@@ -113,16 +139,9 @@ func definir(id: String) -> void:
 		_ultimo = id
 	var t: Dictionary = TIPOS.get(id, {})
 	var cor: Color = t.get("particula", Color(0, 0, 0, 0))
-	# chuva: riscos rápidos e muitos; neve e cinza: flocos que descem devagar
-	var pinga := id == "chuva"
-	_particulas.mesh = _malha_pingo if pinga else _malha_floco
-	_particulas.amount = int((620 if pinga else 420) * float(Qualidade.DADOS[Qualidade.atual()]["particulas"]))
-	_particulas.lifetime = 0.75 if pinga else 4.0
-	_particulas.direction = Vector3(0.08, -1, 0.03) if pinga else Vector3(0.3, -1, 0.1)
-	_particulas.spread = 1.0 if pinga else 15.0
-	_particulas.initial_velocity_min = 12.0 if pinga else 2.0
-	_particulas.initial_velocity_max = 15.0 if pinga else 3.5
-	_particulas.emitting = cor.a > 0.0
+	# a neve e a cinza são flocos que descem devagar; a chuva tem o seu próprio desenho (_chuva)
+	_particulas.amount = int(420 * float(Qualidade.DADOS[Qualidade.atual()]["particulas"]))
+	_particulas.emitting = cor.a > 0.0 and id != "chuva"
 	_particulas.color = cor
 	_particulas.gravity = Vector3(0, float(t.get("queda", -4.0)), 0)
 
@@ -163,6 +182,7 @@ func _process(delta: float) -> void:
 	_particulas.global_position = main.player.global_position + Vector3(0, 9, -2)
 	# a noite e a Fenda escondem a nevasca/cinza (a Fenda é coberta)
 	_particulas.visible = not main.masmorra.dentro(main.player.global_position)
+	_chover()
 	if Rede.cliente() or main.state != "playing" or main.preparo or atual == "":
 		return
 	_t -= delta
