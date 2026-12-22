@@ -2772,6 +2772,9 @@ func _testes_vila_defesa(p) -> void:
 	g.definir_aberto(false)
 	await get_tree().physics_frame
 	check(not g.tranca_forma.disabled and not g.shape_node.disabled, "portão fechado segura jogadores e monstros")
+	# um vigia pode ter saído atrás de um monstro e parado em frente ao portão: aí o E e o V seriam dele
+	for vg in get_tree().get_nodes_in_group("vigias"):
+		vg.global_position = vg.post
 	p.global_position = g.global_position - g.dir * 2.5 + Vector3(0, 0.4, 0)
 	main.interact(p)
 	await get_tree().physics_frame
@@ -2801,6 +2804,8 @@ func _testes_vila_defesa(p) -> void:
 	var nv_g: int = g.level
 	for k in ["madeira", "pedra", "brasa", "sal"]:
 		Game.add(k, 80)
+	for vg in get_tree().get_nodes_in_group("vigias"):
+		vg.global_position = vg.post
 	p.global_position = g.global_position - g.dir * 2.5 + Vector3(0, 0.4, 0)
 	main.melhorar(p)
 	check(g.level == nv_g + 1 and outro.level == nv_outro, "V melhora só este portão")
