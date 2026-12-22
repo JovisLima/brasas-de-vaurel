@@ -271,7 +271,7 @@ func _run() -> void:
 	await espera(2.0)
 	await frase("Sozinho ou com até 5 amigos.", 3.0)
 	cartela.add_theme_font_size_override("font_size", 120)
-	frase("BRASAS DE VAUREL", 4.5, "Sobrevivência e defesa em coop, de 1 a 6 jogadores")
+	frase("VAUREL: THE LAST BELL", 4.5, "Sobrevivência e defesa em coop, de 1 a 6 jogadores")
 	await espera(3.8)
 	await fundir(1.0, 1.2)
 	await espera(0.5)

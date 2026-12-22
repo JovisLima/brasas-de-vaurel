@@ -4463,7 +4463,7 @@ func _open_title_menu() -> void:
 	options.append(_opt("Bestiário (%d/%d)" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_title)))
 	options.append(_opt("Opções", true, _open_options.bind(_open_title)))
 	options.append(_opt("Sair", true, get_tree().quit))
-	menu.open("Brasas de Vaurel", "Proteja o Sino-Brasa. Colete, forje e sobreviva a 20 noites. Derrube os colossos, junte os fragmentos do Sino-Mãe e cale o Silêncio.", options, false)
+	menu.open("Vaurel: The Last Bell", "Proteja o Sino-Brasa. Colete, forje e sobreviva a 20 noites. Derrube os colossos, junte os fragmentos do Sino-Mãe e cale o Silêncio.", options, false)
 
 
 func _open_pause() -> void:

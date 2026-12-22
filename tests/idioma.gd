@@ -12,7 +12,7 @@ var main
 var falhas: PackedStringArray = []
 var sobras := {}
 ## Nomes próprios que levam acento e ficam iguais em inglês.
-const NOMES_PROPRIOS := ["Carapaçu", "Faísca", "Couraça", "Balança", "Português", "Brasas de Vaurel"]
+const NOMES_PROPRIOS := ["Carapaçu", "Faísca", "Couraça", "Balança", "Português", "Vaurel: The Last Bell"]
 const PALAVRAS_PT := [" de ", " do ", " da ", " para ", " com ", " não ", "você", " uma ", " ao ", " os ", " na ", " em ", " que "]
 
 
