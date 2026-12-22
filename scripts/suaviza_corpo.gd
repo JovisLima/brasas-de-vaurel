@@ -7,7 +7,7 @@
 extends SkeletonModifier3D
 
 ## Quanto dura a passagem (s) ao entrar em cada ação; o que não está aqui usa PADRAO.
-const DURA := {"rola": 0.13, "golpe": 0.18, "conjura": 0.16, "carga": 0.16, "mov": 0.16, "sela": 0.28, "morto": 0.12}
+const DURA := {"rola": 0.13, "golpe": 0.18, "conjura": 0.16, "carga": 0.16, "mira": 0.16, "mov": 0.16, "sela": 0.28, "morto": 0.12}
 const PADRAO := 0.22
 const SUSTO_DUR := 0.38
 const SUSTO_ANG := deg_to_rad(24.0)
@@ -82,6 +82,8 @@ func acao_agora() -> String:
 		return "%s:%d" % ["combo" if corpo.golpe_na_camada else ("conjura" if corpo.CONJURAR.has(corpo.golpe) else "golpe"), corpo.golpe_n]
 	if corpo.carga > 0.0:
 		return "carga"
+	if corpo.mira:
+		return "mira"
 	return ""
 
 
