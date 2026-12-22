@@ -110,6 +110,13 @@ func _lugares(t: String) -> void:
 				cam(b - m * 5.0 + Vector3(0, 8.0, 0), b + m * 8.0, 50.0)
 				await quadros(4)
 				await foto(t + "_4_mar")
+				# os peixes do mar de perto, já com o gelo fechado em volta
+				var cd: Dictionary = main.peixes.cardumes[-1]
+				cd["gelo"] = main.clima.gelo
+				var pc := Vector3(cd["centro"].x, cd["nivel"], cd["centro"].z)
+				cam(pc - m * 6.0 + Vector3(0, 8.0, 0), pc, 50.0)
+				await quadros(4)
+				await foto(t + "_4_mar_peixes")
 				break
 	for par in [["campo", "campina"], ["bosque", "bosque"], ["canion", "canion"]]:
 		if not _quer(par[0]):
