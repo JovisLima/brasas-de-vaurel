@@ -155,6 +155,12 @@ var _levantando := false
 var _desde_troca := 99.0
 var _fase_sela := 0.0
 var _acao_ant := ""
+## Gesto em andamento (camada_acoes.gd): beber, obra, reergue, pesca_*...; ponto no mundo para onde ele vai.
+var acoes = null
+var acao := ""
+var acao_t := 0.0
+var acao_n := 0
+var acao_ponto := Vector3.ZERO
 var suaviza = null  # passagem entre as ações (suaviza_corpo.gd)
 
 const OSSOS := ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
@@ -182,6 +188,7 @@ static func montar(modelo_no: Node3D, quem: Node3D, punho_no: Node3D) -> Node:
 	if golpes_novos:
 		c.camada = load("res://scripts/camada_golpes.gd").prender(c, sk)
 		if c.camada != null:
+			c.acoes = load("res://scripts/camada_acoes.gd").prender(c, sk)
 			c.suaviza = load("res://scripts/suaviza_corpo.gd").prender(c, sk)
 			load("res://scripts/pes_no_chao.gd").prender(c, sk)
 	return c
@@ -308,6 +315,7 @@ func golpear(forte: bool = false, especial: bool = false, nome: String = "") -> 
 			var lista: Array = COMBOS[tipo]
 			nome = lista[_combo_i % lista.size()]
 			_combo_i += 1
+	parar_acao()
 	golpe = nome
 	golpe_t = 0.0
 	golpe_dur = float(DURACAO.get(nome, 0.45))
@@ -446,6 +454,10 @@ func movimento(c: Array) -> void:
 ## Um aliado reergueu o jogador: sai do chão em vez de aparecer em pé.
 func levantar() -> void:
 	morto = false
+	_mov_clipe = 0.0
+	rolando = 0.0
+	if agir("levanta"):
+		return
 	if not clipes or not ap.has_animation("death"):
 		return
 	var dura := ap.get_animation("death").length
@@ -454,6 +466,32 @@ func levantar() -> void:
 	_levantando = true
 	influence = 0.0
 	ap.play_section("death", 0.0, dura, 0.0, -dura / LEVANTA_DUR, true)
+
+
+## Começa o gesto `nome` (CamadaAcoes.ACOES) voltado para `ponto` (no mundo). Devolve false se o corpo está ocupado.
+func agir(nome: String, ponto := Vector3.ZERO) -> bool:
+	if acoes == null or not acoes.ACOES.has(nome) or not pode_agir():
+		return false
+	acao = nome
+	acao_t = 0.0
+	acao_n += 1
+	acao_ponto = ponto
+	acoes.trocou()
+	return true
+
+
+## Lutar, rolar, montar, escalar e cair vêm antes de qualquer gesto.
+func pode_agir() -> bool:
+	return not (morto or montado or escalando or carga > 0.0 or em_golpe() or rolando > 0.0 or esquivando() or em_movimento())
+
+
+## Para o gesto (só se o nome começa com `prefixo`).
+func parar_acao(prefixo: String = "") -> void:
+	if acao == "" or not acao.begins_with(prefixo):
+		return
+	acao = ""
+	if acoes != null:
+		acoes.trocou()
 
 
 ## Levou dano: o tronco cede. `para` é para onde o golpe empurra, no mundo; `forca` de 0 a 1.
@@ -869,6 +907,11 @@ func _pos(nome: String) -> Vector3:
 
 func _base(nome: String) -> Basis:
 	return _a * _sk.get_bone_global_pose(_o[nome]).basis.orthonormalized()
+
+
+## Onde o osso `nome` está no mundo.
+func no_mundo(nome: String) -> Vector3:
+	return modelo.global_position + modelo.global_basis.orthonormalized() * _pos(nome)
 
 
 ## Põe o osso com a rotação global `bm` (espaço do modelo); `pos` (opcional) só para o quadril.

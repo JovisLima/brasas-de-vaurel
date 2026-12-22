@@ -893,6 +893,21 @@ func _run() -> void:
 	var peixe0 := Game.total("peixe") + Game.total("enguia")
 	p._interagir()
 	check(pes.estado == "esperando" and pes.boia.visible, "lançar a linha no ponto de pesca")
+	check(p.corpo.acao == "pesca_lanca" and not p.weapon.visible, "o corpo arremessa com a vara na mão")
+	var secos := []
+	for i in pes.pontos.size():
+		for lado_p in 12:
+			for dist_p in [0.0, 1.0, 2.15]:
+				var de: Vector3 = pes.pontos[i].global_position + Vector3(cos(TAU * lado_p / 12.0), 0, sin(TAU * lado_p / 12.0)) * dist_p
+				var onde: Vector3 = pes.alvo_de(de)
+				var lago: Array = main.lagos[pes.pontos[i].get_meta("lago")]
+				if Util.flat_dist(onde, lago[0]) > float(lago[1]) * 0.8 or main.altura(onde) > onde.y or Util.flat_dist(onde, de) > 12.0:
+					secos.append([i, lado_p, dist_p, onde])
+	check(secos.is_empty(), "de qualquer lado dos 5 pontos a boia cai na água %s" % [secos.slice(0, 4)])
+	# o teste corre a 4x: sem isto o peixe morde e foge durante a espera
+	pes._t = 100.0
+	await wait(0.6)
+	check(Util.flat_dist(pes.boia.global_position, p.corpo.acao_ponto) < 0.3 and pes.estado == "esperando", "a boia pousa onde foi mirada (estado '%s', gesto '%s', andando %.2f s, no chão %s, vida %d)" % [pes.estado, p.corpo.acao, pes._anda, p.is_on_floor(), p.health])
 	p._interagir()
 	check(pes.estado == "" and Game.total("peixe") + Game.total("enguia") == peixe0, "puxar cedo demais espanta o peixe")
 	p._interagir()
