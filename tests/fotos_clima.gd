@@ -20,6 +20,8 @@ func foto(nome: String) -> void:
 
 func _run() -> void:
 	var p = main.player
+	DirAccess.make_dir_recursive_absolute(pasta)
+	get_viewport().disable_3d = true  # até a primeira foto não precisa desenhar o mapa
 	await quadros(2)
 	main._choose_oficio(p, "fundidor", true)
 	main.menu.close()
@@ -43,6 +45,7 @@ func _run() -> void:
 		main.clima.pular()
 		await quadros(2)
 		_fogo_no_auge()
+		get_viewport().disable_3d = false
 		await _lugares(t)
 	get_tree().quit()
 
