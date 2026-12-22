@@ -223,6 +223,7 @@ const LONGE_MIUDO := 75.0
 const LONGE_GRANDE := 170.0
 const MIUDOS := ["grass", "flower", "plant_", "mushroom", "lily", "path_stone", "rock_small", "stump", "log", "crop", "cactus_short",
 	"nat_grama", "nat_flores", "nat_margaridas", "nat_campainhas", "nat_botoes_ouro", "nat_capim", "nat_samambaia", "nat_cogumelos", "nat_pedrinha", "nat_pedra_trilha", "nat_musgo", "nat_toco", "nat_tronco", "nat_arbusto", "lg_arbusto", "nat_pinheirinho4",
+	"nat_galhos", "nat_capim", "nat_agave", "nat_seixos", "nat_praia_",
 	"est_calcamento", "est_meio_fio", "est_borda"]
 
 
@@ -256,7 +257,8 @@ const SOME_ATE := 12.0
 
 
 static func some_perto(m: BaseMaterial3D, caminho: String) -> void:
-	if m != null and caminho.get_file().get_basename() in SOME_PERTO:
+	var nome := caminho.get_file().get_basename()
+	if m != null and (nome in SOME_PERTO or nome.begins_with("nat_arvore_")):
 		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 		m.distance_fade_min_distance = SOME_DE
 		m.distance_fade_max_distance = SOME_ATE

@@ -10,10 +10,10 @@ const ARVORES := ["rec_arvore_a", "rec_arvore_b"]
 const ROCHAS := ["rec_rocha_a", "rec_rocha_b"]
 ## Árvores de cada terra (lote 6 do Tripo). Sem terra: a árvore copada.
 const ARVORE_BIOMA := {
-	"gelo": ["nat_arvore6", "nat_arvore2", "nat_arvore_gelo", "nat_arvore4"], "cinzas": ["nat_arvore_queimada", "nat_arvore_brasa", "nat_arvore1"],
-	"bosque": ["nat_arvore7b", "nat_arvore7", "nat_arvore7b", "nat_arvore4b"], "campina": ["nat_arvore7", "nat_arvore7c", "nat_arvore7b"],
-	"canion": ["nat_zimbro_canion", "nat_acacia_canion", "nat_arvore5"], "pedreira": ["nat_arvore4b", "rec_arvore_a", "nat_arvore4b"],
-	"salinas": ["nat_arvore_sal", "nat_arvore3"], "charco": ["nat_salgueiro_charco", "nat_mangue", "nat_arvore_escura"],
+	"gelo": ["nat_arvore6", "nat_arvore2", "nat_arvore4"], "cinzas": ["nat_arvore_queimada", "nat_arvore_brasa", "nat_arvore1"],
+	"bosque": ["nat_arvore7b", "nat_arvore_mata_inclinada", "nat_arvore4b", "nat_arvore_betula"], "campina": ["nat_arvore7", "nat_arvore7c", "nat_arvore_betula", "nat_arvore_flor_rosa"],
+	"canion": ["nat_arvore_seca_espinho", "nat_arvore_seca_torta", "nat_arvore5"], "pedreira": ["nat_arvore4b", "nat_arvore_abeto", "nat_arvore_retorcida"],
+	"salinas": ["nat_arvore_oliveira", "nat_arvore3"], "charco": ["nat_arvore_brejo_chorao", "nat_arvore_brejo_mangue", "nat_arvore_brejo_barbas", "nat_arvore_brejo_alta"],
 	"vila": ["nat_arvore7", "nat_arvore7b"]}
 ## Pedras de cada terra: [arquivo, altura no jogo]. A do material da terra (ferro, obsidiana, gelo, eco) aparece.
 const ROCHA_BIOMA := {
@@ -26,7 +26,9 @@ const ROCHA_KIT := ["rec_rocha_a", "rec_rocha_b", "rec_rocha_musgo", "rec_rocha_
 ## Sal de cada terra: o sal-cristal rosado nas Salinas e a crosta de enxofre nas Cinzas.
 const SAL_BIOMA := {"salinas": ["rec_sal_rosa", 2.2], "cinzas": ["rec_enxofre", 1.3]}
 ## Árvores mais largas que altas (a copa), que ficam um pouco mais baixas para caber no lugar.
-const ALTURA_ARVORE := {"nat_macieira": 0.8, "nat_arvore_vila": 0.8, "nat_zimbro_canion": 0.75, "nat_arvore_sal": 0.9, "nat_acacia_canion": 0.9}
+const ALTURA_ARVORE := {"nat_macieira": 0.8, "nat_arvore_vila": 0.8, "nat_zimbro_canion": 0.75, "nat_arvore_sal": 0.9, "nat_acacia_canion": 0.9,
+	"nat_arvore_seca_torta": 0.75, "nat_arvore_oliveira": 0.75, "nat_arvore_retorcida": 0.85,
+	"nat_arvore_brejo_alta": 1.25}
 
 const YIELD_PER_HIT := 2
 const REGROW_TIME := 40.0
