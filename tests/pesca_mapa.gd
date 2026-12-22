@@ -1,6 +1,6 @@
 ## Pesca nos cinco pontos do mapa de verdade: a boia tem de pousar na água e ficar lá. Sem tela só confere;
 ## com tela (ou xvfb) e uma pasta, também tira fotos do arremesso, da espera e do peixe.
-## Uso: godot [--headless] --path . res://tests/pesca_mapa.tscn [-- <pasta>]
+## Uso: godot [--headless] --path . res://tests/pesca_mapa.tscn [-- <pasta> [pontos, ex.: 0,3]]
 extends Node
 
 const Util = preload("res://scripts/util.gd")
@@ -54,7 +54,19 @@ func _run() -> void:
 	main.hud.show_message("", 0.01)
 	var p = main.player
 	var pes = main.pesca
-	for i in pes.pontos.size():
+	var quais: Array = range(pes.pontos.size())
+	if args.size() > 1:
+		quais = Array(args[1].split(",")).map(func(t): return int(t))
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility" and pasta != "":
+		# nesse modo o shader da água lê a profundidade errada e some: um azul liso mostra onde ela está
+		var azul := StandardMaterial3D.new()
+		azul.albedo_color = Color(0.15, 0.45, 0.75, 0.75)
+		azul.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		for m in main.find_children("*", "MeshInstance3D", true, false):
+			var mat = m.material_override if m.material_override != null else (m.mesh.surface_get_material(0) if m.mesh != null and m.mesh.get_surface_count() > 0 else null)
+			if mat is ShaderMaterial and mat.shader != null and mat.shader.resource_path.ends_with("/agua.gdshader"):
+				m.material_override = azul
+	for i in quais:
 		for e in get_tree().get_nodes_in_group("enemies"):
 			e._remove()
 			e.queue_free()
@@ -67,7 +79,7 @@ func _run() -> void:
 		var lago: Array = main.lagos[pes.pontos[i].get_meta("lago")]
 		var b: Vector3 = pes.boia.global_position if pes.boia != null else Vector3.INF
 		_check(pes.estado == "esperando" and Util.flat_dist(b, p.corpo.acao_ponto) < 0.3, "ponto %d: a boia pousa onde foi mirada (estado '%s', gesto '%s', anda %.2f, vel %s)" % [i, pes.estado, p.corpo.acao, pes._anda, p.velocity])
-		_check(Util.flat_dist(b, lago[0]) < float(lago[1]) * 0.8 and main.altura(b) < b.y, "ponto %d: a boia está na água" % i)
+		_check(Util.flat_dist(b, lago[0]) < float(lago[1]) * 0.8 and main.altura(b) < b.y, "ponto %d: a boia está na água (%.2f m de fundo, a %.0f%% do raio)" % [i, b.y - main.altura(b), 100.0 * Util.flat_dist(b, lago[0]) / float(lago[1])])
 		await _foto("ponto%d_2_espera" % i)
 		pes._t = 0.01
 		await _esperar(0.3)
