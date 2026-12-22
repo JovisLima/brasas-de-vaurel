@@ -28,6 +28,8 @@ _Base: main @ dff8108 (2026-12-20). Atualize só o trecho que mudar e registre n
 - Relevo: efeito no chão deve seguir a altura do terreno (`Efeitos.chao` / `Efeitos.malha_chao`).
 - Andarilho raro (Ruína Andante): `scripts/ruina_andante.gd` (sorteio ao amanhecer, rota pelas estradas contornando a vila, presente e mascote pelo E; o convidado recebe na foto rápida, chave `ruina`). Visual em `inimigo_tripo.gd` (`ruina_andante`, `masc_ruina`, mesmo arquivo `and_ruina.glb`). Fotos: `tests/fotos_ruina.tscn`.
 - Modelos do conector do Tripo: o `.glb` dele vem com meshopt, que a Godot não abre; exportar como `.obj` (zip) e passar por `tools/obj_tripo_para_glb.py`.
+- Criaturas dos kits (`assets/modelos/tripo/kit_*.glb`): separar com `tools/separar_kits_criaturas.py`, esqueleto + clipes com `python3 tools/blender/kit_criaturas.py <entrada> <saída> [nomes]` (bpy; animação em `anim_fluida.py`: patas por IK presas ao chão, molas em rabo/orelhas). As linhas `PASSO` que ele imprime são a `"marcha"` (andar, correr) do tipo em `inimigo_tripo.TIPOS`; sem acertar esses números a pata patina. Conferir em vídeo: `tests/video_criaturas.tscn`; no mapa: `tests/fotos_kits.tscn`.
+- Bandos soltos: `exploracao.BANDOS` / `BANDOS_PRAIA`, área `bando:<terra>:<i>`; fazem ronda (`enemy.ronda`).
 - Carregamento: `scripts/carregando.gd` só aparece quando `main` é a cena principal (nos testes é null). Etapa nova e demorada no `_ready` → `_carregou(fração, "texto")`.
 - Menus: `scripts/movimento.gd` (`entrar`, `clarear`, `sair`; som em todo botão, sem ligar um a um). `menu.close()` vale na hora para o jogo, mas a tela leva 0,13 s para sumir: teste `is_open`, não `visible`.
 - Item ganho: `scripts/ganhos.gd`; tipo novo de item → acrescentar em `main.observar_ganhos`.

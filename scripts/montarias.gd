@@ -1,6 +1,6 @@
-## Pets e montarias: Brasaliscos e Cogumelos-Lanterna vivem nas regiões de fora.
+## Pets e montarias (bicho.ESPECIES): vivem nas regiões de fora.
 ## Fale com um (E) para domá-lo com um petisco do estoque. Cada jogador tem no máximo uma montaria
-## e um companheiro; F monta e desmonta o Brasalisco. O anfitrião decide; o convidado recebe a lista.
+## e um companheiro; F monta e desmonta. O anfitrião decide; o convidado recebe a lista.
 extends Node
 
 const Util = preload("res://scripts/util.gd")
@@ -8,6 +8,11 @@ const BichoScript = preload("res://scripts/bicho.gd")
 
 ## Quantos de cada espécie em cada região de fora.
 const POR_CHAPADA := {"brasalisco": 1, "cogumelo": 1}
+## As outras espécies só em algumas regiões (índice em main.regioes: 0–3 as áreas, 4–7 os ninhos).
+const POR_REGIAO := {
+	0: ["corcel", "fiapo"], 1: ["eremita"], 2: ["tartaruga", "eremita"], 3: ["corcel", "fiapo"],
+	4: ["draco"], 5: ["draco"], 6: ["fiapo"], 7: ["tartaruga", "eremita"],
+}
 ## Distância máxima para chamar a montaria com F.
 const ALCANCE_CHAMADO := 30.0
 
@@ -33,6 +38,21 @@ func povoar() -> void:
 				var pos := centro + Vector3(cos(a), 0, sin(a)) * (9.0 + 3.0 * k)
 				criar(esp, pos)
 				k += 1
+	for i in POR_REGIAO:
+		var centro: Vector3 = main.regioes[i]["centro"]
+		var k := 0
+		for esp in POR_REGIAO[i]:
+			# do lado oposto ao dos Brasaliscos, em chão firme
+			var a0 := randf() * TAU
+			var pos := centro
+			for t in 12:
+				var a := a0 + t * TAU / 12.0
+				pos = centro + Vector3(cos(a), 0, sin(a)) * (16.0 + 4.0 * k)
+				if not main.em_lago(pos, 2.0) and not main.relevo.no_mar(pos, 6.0) and main.relevo.inclinacao(pos) < 0.3:
+					break
+			pos.y = main.altura(pos)
+			criar(esp, pos)
+			k += 1
 
 
 func criar(esp: String, pos: Vector3) -> Node3D:
@@ -43,6 +63,12 @@ func criar(esp: String, pos: Vector3) -> Node3D:
 	main.add_child(b)
 	b.global_position = pos
 	return b
+
+
+## Dado da montaria em que o jogador `peer` está ("sela", "vel", "casco"), ou `padrao` se não achar.
+func dado_da_montaria(peer: int, chave: String, padrao: float) -> float:
+	var b = de(peer, true)
+	return float(BichoScript.ESPECIES[b.especie].get(chave, padrao)) if b != null else padrao
 
 
 ## Bicho do jogador `peer` (montaria ou companheiro), ou null.
@@ -91,7 +117,7 @@ func domar(who, b) -> void:
 	if b.e_montaria():
 		main.hud.toast("O %s agora é seu! Aperte F para montar e desmontar." % b.nome())
 	else:
-		main.hud.toast("O %s agora segue você e cura quem cuida dele." % b.nome())
+		main.hud.toast("O %s agora segue você e cura quem cuida dele." % b.nome() if b.especie == "cogumelo" else "%s agora segue você!" % b.nome())
 
 
 func soltar(b, avisar: bool = true) -> void:
@@ -112,7 +138,7 @@ func soltar(b, avisar: bool = true) -> void:
 func alternar(who) -> void:
 	var b = de(who.peer_id, true)
 	if b == null:
-		main.hud.toast("Você não tem montaria. Dome um Brasalisco numa região de fora.")
+		main.hud.toast("Você não tem montaria. Dome uma nas regiões de fora.")
 		return
 	if b.montado:
 		desmontar(who)

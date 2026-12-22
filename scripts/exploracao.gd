@@ -67,12 +67,29 @@ const TIPOS_DA_TERRA := {
 const N_ACAMPAMENTOS := {"sino": 4, "bosque": 6, "cinzas": 6, "gelo": 6, "charco": 5}
 ## Animais selvagens de cada terra: [tipo, quantos no bando]. Voltam a cada amanhecer, como os acampamentos.
 const FAUNA := {
-	"sino": [["carneiro", 3], ["carneiro", 3], ["potro", 2], ["carneiro", 2]],
-	"bosque": [["javali", 2], ["javali", 2], ["lobo", 3], ["javali", 2]],
-	"cinzas": [["urso_cinza", 1], ["urso_cinza", 1], ["urso_cinza", 1]],
-	"gelo": [["lhama", 3], ["lhama", 3], ["lobo", 3], ["lhama", 2]],
+	"sino": [["carneiro", 3], ["carneiro", 3], ["potro", 2], ["carneiro", 2], ["cervo_musgo", 2]],
+	"bosque": [["javali", 2], ["javali", 2], ["lobo", 3], ["javali", 2], ["cervo_musgo", 3]],
+	"cinzas": [["urso_cinza", 1], ["urso_cinza", 1], ["urso_cinza", 1], ["cervo_brasa", 2]],
+	"gelo": [["lhama", 3], ["lhama", 3], ["lobo", 3], ["lhama", 2], ["cervo_gelo", 3]],
 	"charco": [["javali", 2], ["javali", 2]],
 }
+## Bandos soltos entre os acampamentos, para o mapa não ficar vazio: [tipo, quantos], pelo bioma de onde
+## o bando cai. Voltam a cada amanhecer, como os acampamentos. Os de um só são os grandes (mais raros).
+const BANDOS := {
+	"campina": [["lobo_musgo", 2], ["javali_musgo", 2], ["brumeiro", 2], ["besouro_musgo", 1], ["lobo_musgo", 3]],
+	"bosque": [["lobo_musgo", 3], ["fungo_musgo", 2], ["javali_musgo", 2], ["besouro_musgo", 2], ["ente_musgo", 1]],
+	"canion": [["besouro_musgo", 2], ["lobo_brasa", 3], ["javali_brasa", 2], ["ente_musgo", 1]],
+	"pedreira": [["besouro_brasa", 2], ["javali_brasa", 2], ["fungo_musgo", 2], ["lobo_brasa", 3]],
+	"cinzas": [["lobo_brasa", 3], ["besouro_brasa", 2], ["ente_brasa", 1], ["javali_brasa", 2], ["vulcao", 1]],
+	"salinas": [["caranguejo", 3], ["lagosta", 2], ["casco_coral", 2], ["brumeiro", 3]],
+	"gelo": [["lobo_gelo", 3], ["fungo_gelo", 2], ["javali_gelo", 2], ["besouro_gelo", 2], ["ente_gelo", 1]],
+	"charco": [["peixe_homem", 3], ["brumeiro", 3], ["casco_coral", 2], ["fungo_musgo", 2], ["lagosta", 2]],
+}
+## Bandos da beira do mar (areia), em qualquer terra.
+const BANDOS_PRAIA := [["caranguejo", 3], ["peixe_homem", 2], ["lagosta", 2], ["caranguejo", 2]]
+## Quantos bandos em cada terra: [no meio da terra, na praia].
+const N_BANDOS := {"sino": [7, 3], "bosque": [11, 3], "cinzas": [11, 3], "gelo": [11, 3], "charco": [8, 4]}
+const BANDO_DISTANCIA := 26.0
 ## As Arenas ficam bem abaixo do mar de névoa, uma ao lado da outra (ninguém chega andando).
 const ARENA_Y := -150.0
 const ARENA_RAIO := 20.0
@@ -190,6 +207,7 @@ func montar() -> void:
 			var fp := _sortear(terra, rng, usados, 18.0)
 			if fp != Vector3.INF:
 				d["fauna"].append({"pos": fp, "tipo": f[0], "n": int(f[1])})
+		d["bandos"] = _sortear_bandos(id, terra, usados)
 		d["arena"] = Vector3(-240.0 + 120.0 * k, ARENA_Y, 140.0)
 		_montar_arena(id, d)
 		k += 1
@@ -271,6 +289,62 @@ func _sortear_uma(terra: Dictionary, rng: RandomNumberGenerator, usados: Array, 
 			continue
 		usados.append(p)
 		return p
+	return Vector3.INF
+
+
+## Bandos soltos de uma terra: [{"pos", "tipo", "n"}]. Sorteio próprio, no fim, para não mexer no
+## lugar de nada que já existia no mapa; o tipo sai do bioma do ponto, na vez de cada um da lista.
+func _sortear_bandos(id: String, terra: Dictionary, usados: Array) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%d:%s:bandos" % [main.semente, id])
+	var r: Array = []
+	var vez := {}
+	var quantos: Array = N_BANDOS.get(id, [0, 0])
+	for i in int(quantos[0]):
+		var p := _sortear(terra, rng, usados, BANDO_DISTANCIA)
+		if p == Vector3.INF:
+			break
+		var pl = main.plateau_at(p)
+		var bioma := String(pl["bioma"]) if pl != null else ""
+		if not BANDOS.has(bioma):
+			continue
+		var lista: Array = BANDOS[bioma]
+		if not vez.has(bioma):
+			vez[bioma] = rng.randi() % lista.size()
+		var b: Array = lista[int(vez[bioma]) % lista.size()]
+		vez[bioma] += 1
+		r.append({"pos": p, "tipo": b[0], "n": int(b[1])})
+	var praia: Array = []
+	for i in int(quantos[1]):
+		var p := _sortear_praia(terra, rng, praia)
+		if p != Vector3.INF:
+			var b: Array = BANDOS_PRAIA[(i + rng.randi() % 2) % BANDOS_PRAIA.size()]
+			r.append({"pos": p, "tipo": b[0], "n": int(b[1])})
+	return r
+
+
+## Um ponto de areia firme na costa da terra, longe da vila e dos outros bandos de praia.
+func _sortear_praia(terra: Dictionary, rng: RandomNumberGenerator, usados: Array) -> Vector3:
+	var formas: Array = terra["formas"]
+	for tentativa in 400:
+		var f: Array = formas[rng.randi() % formas.size()]
+		var u := rng.randf()
+		var base: Vector3 = (f[0] as Vector3).lerp(f[1], u)
+		var a := rng.randf() * TAU
+		var p := base + Vector3(cos(a), 0, sin(a)) * lerpf(float(f[2]), float(f[3]), u) * rng.randf_range(0.8, 1.05)
+		p.y = 0.0
+		var d := Vector2(p.x, p.z).length()
+		if d < 90.0 or d > main.MAPA_RAIO - 15.0 or main.relevo.areia(p) < 0.4:
+			continue
+		if main.altura(p) < RelevoScript.MAR_NIVEL + 0.8 or main.relevo.inclinacao(p) > 0.3 or main.em_lago(p, 4.0):
+			continue
+		var ok := true
+		for o in usados:
+			if Util.flat_dist(p, o) < 45.0:
+				ok = false
+		if ok:
+			usados.append(p)
+			return p
 	return Vector3.INF
 
 
@@ -768,6 +842,24 @@ func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 				e.home = pos
 				e.set_meta("origem", f["pos"])
 				main.guards.append({"area": chave_f, "tipo": f["tipo"], "no": e})
+		for bi in d["bandos"].size():
+			var b: Dictionary = d["bandos"][bi]
+			if main.na_nevoa(b["pos"]):
+				continue
+			var chave_b := "bando:%s:%d" % [id, bi]
+			var vivos_b := 0
+			for g in main.guards:
+				if g["area"] is String and g["area"] == chave_b and is_instance_valid(g["no"]):
+					vivos_b += 1
+			for j in range(vivos_b, int(b["n"])):
+				var a := TAU * j / float(b["n"]) + rng.randf_range(-0.4, 0.4)
+				var pos: Vector3 = b["pos"] + Vector3(cos(a), 0, sin(a)) * (rng.randf_range(1.8, 3.5) if int(b["n"]) > 1 else 0.0)
+				pos.y = main.altura(pos) + 0.3
+				var e = main._make_enemy(String(b["tipo"]), pos)
+				e.is_guard = true
+				e.home = pos
+				e.ronda = Vector3(b["pos"].x, main.altura(b["pos"]), b["pos"].z)
+				main.guards.append({"area": chave_b, "tipo": b["tipo"], "no": e})
 		for ci in d["acampamentos"].size():
 			var c: Dictionary = d["acampamentos"][ci]
 			if main.na_nevoa(c["pos"]):

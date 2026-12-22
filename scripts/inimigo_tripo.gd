@@ -126,6 +126,38 @@ const TIPOS := {
 	"capitao": {"clarear": 0.8, "arquivo": "acp_chefinho", "altura": 1.9, "alt_arq": 0.999, "modo": 0,
 		"braco_x0": 0.2, "braco_x1": 0.26, "braco_y": 0.3, "ombro": Vector2(0.24, 0.7),
 		"balanco_braco": 0.3, "quadril": 0.33, "passo": 0.4, "ritmo": 4.2, "olhos": 1, "forca_olhos": 2.5, "pesado": true},
+	# kits do usuário (dezembro): feras de gelo, brasa e musgo, bichos da água e da névoa, montarias e
+	# companheiros. Esqueleto e animações de tools/blender/kit_criaturas.py; "marcha" = metros (no tamanho
+	# do arquivo) por segundo do "andar" e do "correr": o jogo escolhe entre os dois pela velocidade de
+	# verdade e acerta o ritmo, para as patas não patinarem. 0 = não tem "correr".
+	"lobo_gelo": {"arquivo": "kit_lobo_gelo", "altura": 1.15, "alt_arq": 0.561, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.699, 2.277)},
+	"javali_gelo": {"arquivo": "kit_javali_gelo", "altura": 1.3, "alt_arq": 0.647, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.538, 1.667)},
+	"cervo_gelo": {"arquivo": "kit_cervo_gelo", "altura": 2.1, "alt_arq": 1.0, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.572, 2.083)},
+	"besouro_gelo": {"arquivo": "kit_besouro_gelo", "altura": 1.1, "alt_arq": 0.55, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.414, 1.062)},
+	"ente_gelo": {"arquivo": "kit_ente_gelo", "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.568, 0.0), "pesado": true},
+	"lobo_brasa": {"arquivo": "kit_lobo_brasa", "altura": 1.15, "alt_arq": 0.577, "modo": 7, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.699, 2.277)},
+	"javali_brasa": {"arquivo": "kit_javali_brasa", "altura": 1.3, "alt_arq": 0.602, "modo": 7, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.538, 1.667)},
+	"cervo_brasa": {"arquivo": "kit_cervo_brasa", "altura": 2.1, "alt_arq": 1.0, "modo": 7, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.572, 2.083)},
+	"besouro_brasa": {"arquivo": "kit_besouro_brasa", "altura": 1.1, "alt_arq": 0.564, "modo": 1, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.414, 1.062)},
+	"ente_brasa": {"arquivo": "kit_ente_brasa", "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.568, 0.0), "pesado": true},
+	"lobo_musgo": {"arquivo": "kit_lobo_musgo", "altura": 1.15, "alt_arq": 0.562, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.699, 2.277)},
+	"javali_musgo": {"arquivo": "kit_javali_musgo", "altura": 1.3, "alt_arq": 0.67, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.538, 1.667)},
+	"cervo_musgo": {"arquivo": "kit_cervo_musgo", "altura": 2.1, "alt_arq": 1.0, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.572, 2.083)},
+	"besouro_musgo": {"arquivo": "kit_besouro_musgo", "altura": 1.1, "alt_arq": 0.587, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.414, 1.062)},
+	"ente_musgo": {"arquivo": "kit_ente_musgo", "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.568, 0.0), "pesado": true},
+	"fungo_gelo": {"arquivo": "kit_fungo_gelo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.55, 1.25)},
+	"fungo_musgo": {"arquivo": "kit_fungo_musgo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.55, 1.25)},
+	"vulcao": {"arquivo": "kit_vulcao", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.386, 0.0), "pesado": true},
+	"peixe_homem": {"arquivo": "kit_peixe_homem", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.65, 1.895)},
+	"caranguejo": {"arquivo": "kit_caranguejo", "altura": 1.15, "alt_arq": 0.644, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.506, 1.307)},
+	"lagosta": {"arquivo": "kit_lagosta", "altura": 1.15, "alt_arq": 0.603, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.476, 1.136)},
+	"casco_coral": {"arquivo": "kit_casco_coral", "altura": 1.5, "alt_arq": 0.676, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.414, 1.062)},
+	"brumeiro": {"arquivo": "kit_brumeiro", "altura": 1.7, "alt_arq": 1.0, "modo": 3, "olhos": 0, "forca_olhos": 0.5, "vel_anim": 1.2, "voa": 0.12},
+	"tartaruga": {"arquivo": "kit_tartaruga", "altura": 1.55, "alt_arq": 0.539, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.332, 0.943)},
+	"corcel": {"arquivo": "kit_corcel", "altura": 2.0, "alt_arq": 0.651, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.616, 2.556)},
+	"draco": {"arquivo": "kit_draco", "altura": 2.0, "alt_arq": 0.525, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.45, 1.639)},
+	"eremita": {"arquivo": "kit_eremita", "altura": 0.6, "alt_arq": 0.547, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.545, 1.304)},
+	"fiapo": {"arquivo": "kit_fiapo", "altura": 0.95, "alt_arq": 1.0, "modo": 3, "olhos": 0, "forca_olhos": 0.5, "vel_anim": 1.2, "voa": 0.3},
 }
 
 ## Comuns dos biomas feitos de um modelo que já existe: [tipo de onde vem o modelo, o que muda].
@@ -167,12 +199,15 @@ var _furia := 0.0
 var _ciclo := 0.0
 var _passo_k := 1.0
 var _vel := 0.0
-var _pos_ant := Vector3.INF
+var _chao_ant := Vector3.INF
 ## Modelo com esqueleto e animações feitas no Blender (tools/blender): quando o .glb traz um
 ## AnimationPlayer com "andar", o movimento vem das animações e o shader só pinta (rig = true).
 var _ap: AnimationPlayer
 ## Ação longa tocando (atacar, dano, especiais): quando acaba, volta a andar ou ficar parado.
 var _acao_rig := ""
+## Velocidade de verdade no chão, medida quadro a quadro (ver _acertar_passada).
+var _vel_chao := 0.0
+var _pos_ant := Vector3.INF
 ## Fração do "atacar" em que o golpe acerta (GOLPE em tools/blender/anim_criaturas.py).
 const GOLPE_RIG := 0.55
 const MISTURA := 0.18
@@ -220,7 +255,7 @@ func _montar() -> void:
 	if _ap != null and not _ap.has_animation("andar"):
 		_ap = null
 	if _ap != null:
-		for nome in ["parado", "andar"]:
+		for nome in ["parado", "andar", "correr"]:
 			if _ap.has_animation(nome):
 				_ap.get_animation(nome).loop_mode = Animation.LOOP_LINEAR
 		_ap.animation_finished.connect(_fim_acao)
@@ -420,6 +455,8 @@ func _process(delta: float) -> void:
 			_luz.light_energy = 1.6 + _furia * (2.0 + 1.0 * sin(_t * 5.0)) + sin(_t * 2.3) * 0.25
 		if malha != null:
 			malha.material_override.set_shader_parameter("mov", Vector4(0.0, _golpe, 0.0, 1.0))
+		if _d.has("marcha"):
+			_acertar_passada(delta)
 		return
 	match int(_d["modo"]):
 		0:
@@ -528,6 +565,8 @@ func _acao_animada(nome: String) -> void:
 			_andar_alvo = 1.0 if nome == "andar" else 0.0
 			if _acao_rig != "":
 				return  # termina o golpe antes de voltar a andar
+			if nome == "andar" and _ap.current_animation == "correr":
+				return  # _acertar_passada decide entre andar e correr
 			var alvo := nome if _ap.has_animation(nome) else "andar"
 			if alvo == "parado":
 				_ap.speed_scale = 1.0  # tira o ritmo da montaria
@@ -564,6 +603,8 @@ func especial(nome: String, duracao: float = 0.0) -> bool:
 
 func _tocar_uma(nome: String, vel: float) -> void:
 	_acao_rig = nome
+	if _d.has("marcha"):
+		_ap.speed_scale = 1.0  # tira o ritmo da passada
 	_ap.play(nome, MISTURA, vel)
 	_ap.seek(0.0, true)
 
@@ -578,9 +619,30 @@ func _fim_acao(nome: StringName) -> void:
 	_ap.play(volta, MISTURA * 1.5, _vel_laco(volta))
 
 
+## Passadas medidas ("marcha"): vê quanto o bicho andou de verdade, troca entre andar e correr (com folga
+## para não ficar piscando de um para o outro) e põe a animação no ritmo do chão. Serve igual para
+## inimigo, bicho, montaria e para o convidado, que só recebe posições.
+func _acertar_passada(delta: float) -> void:
+	var p := global_position
+	if _chao_ant != Vector3.INF and delta > 0.0:
+		var v := Vector2(p.x - _chao_ant.x, p.z - _chao_ant.z).length() / delta
+		if v < 40.0:  # mais que isso é teletransporte
+			_vel_chao = lerpf(_vel_chao, v, clampf(delta * 8.0, 0.0, 1.0))
+	_chao_ant = p
+	if _acao_rig != "" or _andar_alvo < 0.5:
+		return
+	var passo: Vector2 = _d["marcha"] * (altura / float(_d["alt_arq"]))
+	var meio := sqrt(passo.x * passo.y)
+	var correndo := _ap.current_animation == "correr"
+	var quer := "correr" if passo.y > 0.0 and _vel_chao > meio * (0.9 if correndo else 1.15) else "andar"
+	if _ap.current_animation != quer:
+		_ap.play(quer, MISTURA * 2.0)
+	_ap.speed_scale = clampf(_vel_chao / (passo.y if quer == "correr" else passo.x), 0.5, 2.2)
+
+
 ## Passada mais rápida ou mais lenta conforme a velocidade (montaria: 1 = trote normal).
 func ritmo(fator: float) -> void:
-	if _ap == null or _acao_rig != "" or _ap.current_animation != "andar":
+	if _ap == null or _acao_rig != "" or _ap.current_animation != "andar" or _d.has("marcha"):
 		return
 	_ap.speed_scale = clampf(fator, 0.6, 2.2)
 
@@ -595,6 +657,8 @@ func morrer() -> float:
 	if _ap == null or not _ap.has_animation("morrer"):
 		return 0.0
 	_acao_rig = "morrer"
+	if _d.has("marcha"):
+		_ap.speed_scale = 1.0
 	_ap.play("morrer", MISTURA)
 	_ap.seek(0.0, true)
 	return _ap.get_animation("morrer").length

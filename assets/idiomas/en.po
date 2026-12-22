@@ -3480,8 +3480,8 @@ msgstr "At the edge of the lakes there are fishing spots. Mist fish becomes a fe
 msgid "A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes."
 msgstr "The Wind Glacier freezes and the Ash Fields burn: without a suit, you lose health there. The Carapaçu drops scales and the Weaver drops threads, and Ivo forges the suits."
 
-msgid "Nas regiões de fora vivem Brasaliscos e Cogumelos-Lanterna. Com um petisco, dá para domar: o Brasalisco você monta com F!"
-msgstr "Embersaurs and Lantern Mushrooms live in the outer regions. With a treat, you can tame them: you can ride the Embersaur with F!"
+msgid "Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Com um petisco, dá para domar; na montaria você sobe com F!"
+msgstr "Mounts (Embersaur, Rootsteed, Shellback and Drake) and companions live in the outer regions. With a treat, you can tame them; press F to ride a mount!"
 
 msgid "\"Oi! Sou a Pipa, aprendiz da Mestra Ilda.\"\n\nDica: %s"
 msgstr "\"Hi! I'm Pipa, Master Ilda's apprentice.\"\n\nTip: %s"
@@ -4671,8 +4671,8 @@ msgstr "The %s now follows you and heals whoever takes care of it."
 msgid "O %s voltou a ser selvagem."
 msgstr "The %s went back to the wild."
 
-msgid "Você não tem montaria. Dome um Brasalisco numa região de fora."
-msgstr "You have no mount. Tame an Embersaur in an outer region."
+msgid "Você não tem montaria. Dome uma nas regiões de fora."
+msgstr "You have no mount. Tame one in the outer regions."
 
 msgid "Seu %s está longe demais para ouvir o chamado."
 msgstr "Your %s is too far away to hear the call."
@@ -5901,3 +5901,135 @@ msgstr "New material"
 
 msgid "Mascote novo"
 msgstr "New pet"
+
+msgid "Lobo de Bioma"
+msgstr "Biome Wolf"
+
+msgid "Lobos que beberam da névoa e ficaram com a cara da terra onde caçam: gelo no lombo na Geleira, brasa entre as pedras nas Cinzas, espinho e musgo no Bosque."
+msgstr "Wolves that drank from the mist and took on the face of the land where they hunt: ice on their backs in the Glacier, embers between the stones in the Ashes, thorns and moss in the Woods."
+
+msgid "Vêm em três e cercam. Fique de costas para uma árvore ou rocha e derrube um por vez; um golpe forte corta a mordida."
+msgstr "They come in threes and surround you. Keep your back to a tree or rock and take them down one at a time; a heavy strike cuts off the bite."
+
+msgid "Javali Couraçado"
+msgstr "Armored Boar"
+
+msgid "A couraça cresce com o tempo: placas de pedra, de gelo ou de brasa, conforme o chão em que ele fuça."
+msgstr "The armor grows with time: plates of stone, ice or ember, depending on the ground where it roots."
+
+msgid "Abaixa a cabeça antes da investida. Role para o lado nesse instante e bata no flanco, onde a couraça não fecha."
+msgstr "It lowers its head before charging. Roll aside at that moment and hit the flank, where the armor does not close."
+
+msgid "Besouro-Chifre"
+msgstr "Horned Beetle"
+
+msgid "Do tamanho de uma carroça pequena, com um chifre que vira gente do avesso. O casco guarda o frio, o fogo ou o musgo do lugar."
+msgstr "The size of a small cart, with a horn that turns people inside out. Its shell holds the cold, the fire or the moss of the place."
+
+msgid "O casco aguenta muito e só o golpe carregado interrompe a chifrada. É lento para virar: ataque por trás."
+msgstr "The shell takes a lot and only a charged strike interrupts the horn attack. It is slow to turn: strike from behind."
+
+msgid "Fungo Andante"
+msgstr "Walking Fungus"
+
+msgid "Ninguém plantou. Um dia o chapéu se ergueu da terra com braços e pernas de raiz, e desde então ronda à procura de quem pise nos filhotes."
+msgstr "Nobody planted it. One day the cap rose from the ground with arms and legs of root, and ever since it has prowled for whoever steps on its young."
+
+msgid "As garras soltam esporos que deixam lento. Lute aos poucos: bata, recue e espere os dois braços passarem."
+msgstr "Its claws release spores that slow you. Fight in bursts: strike, step back and wait for both arms to pass."
+
+msgid "Ente"
+msgstr "Treant"
+
+msgid "Árvore velha que a névoa acordou de mau humor. Anda sozinho, e os bichos menores abrem caminho."
+msgstr "An old tree the mist woke up in a bad mood. It walks alone, and the smaller beasts clear the way."
+
+msgid "Dá duas garradas seguidas, e a segunda é a que dói. Role depois da primeira e bata pelas costas. Rende bastante brasa."
+msgstr "It claws twice in a row, and the second one is the one that hurts. Roll after the first and strike its back. Yields plenty of embers."
+
+msgid "Gigante-Vulcão"
+msgstr "Volcano Giant"
+
+msgid "Uma montanha pequena que saiu andando do Campo de Cinzas, com a cratera ainda acesa nos ombros."
+msgstr "A small mountain that walked out of the Ash Field, with the crater still burning on its shoulders."
+
+msgid "Ergue os dois punhos bem alto antes de bater. Saia da frente e castigue enquanto ele se levanta. Melhor em grupo."
+msgstr "It raises both fists high before slamming. Get out of the way and punish it while it gets back up. Better in a group."
+
+msgid "Caranguejo-Rocha"
+msgstr "Rock Crab"
+
+msgid "Parece pedra até a pedra abrir as pinças. Vive na beira do mar e nas Salinas."
+msgstr "It looks like a stone until the stone opens its claws. It lives by the sea and in the Salt Flats."
+
+msgid "Empina antes de fechar as pinças. Bata nesse instante para interromper o golpe."
+msgstr "It rears up before snapping its claws. Strike at that moment to interrupt the blow."
+
+msgid "Lagosta-Rubra"
+msgstr "Red Lobster"
+
+msgid "Saiu do mar para a terra porque lá embaixo ficou quente demais. Não está feliz com a mudança."
+msgstr "It left the sea for the land because it got too hot down there. It is not happy about the move."
+
+msgid "As garras pesam: chegue pelo lado ou por trás, perto da cauda. Deixa carne boa para a panela."
+msgstr "The claws are heavy: approach from the side or behind, near the tail. Drops good meat for the pot."
+
+msgid "Casco-de-Coral"
+msgstr "Coralback"
+
+msgid "Um besouro do fundo do mar que carrega um recife inteiro nas costas."
+msgstr "A beetle from the bottom of the sea that carries a whole reef on its back."
+
+msgid "Muito duro e muito lento. Só o golpe carregado interrompe a chifrada; dê a volta e tenha paciência."
+msgstr "Very tough and very slow. Only a charged strike interrupts the horn attack; go around it and be patient."
+
+msgid "Homem-Peixe"
+msgstr "Fishman"
+
+msgid "Os pescadores juram que já foram gente do porto. Rondam o Charco e as praias em silêncio, e gritam só quando atacam."
+msgstr "The fishermen swear they were once people from the harbor. They prowl the Marsh and the beaches in silence, and only scream when they attack."
+
+msgid "É rápido e pula em cima. Espere o bote, role para o lado e responda. Um golpe forte corta o ataque."
+msgstr "It is fast and leaps at you. Wait for the pounce, roll aside and answer. A heavy strike cuts off the attack."
+
+msgid "Brumeiro"
+msgstr "Mistling"
+
+msgid "Um redemoinho de névoa que aprendeu a fazer careta. Gosta de água parada e de assustar viajante."
+msgstr "A swirl of mist that learned to make faces. It likes still water and scaring travelers."
+
+msgid "Frágil, mas o toque gela e deixa lento. Um ou dois golpes desfazem: não deixe três chegarem juntos."
+msgstr "Fragile, but its touch chills and slows you. One or two hits undo it: do not let three of them arrive together."
+
+msgid "Corcel-Raiz"
+msgstr "Rootsteed"
+
+msgid "Cavalo de raízes trançadas que já veio com sela, sabe-se lá de quem. Montado (F), é dos mais rápidos em terra firme."
+msgstr "Horse of braided roots that already came with a saddle, who knows whose. When ridden (F), it is among the fastest on firm ground."
+
+msgid "Cascudo"
+msgstr "Shellback"
+
+msgid "Tartaruga de carga, calma e teimosa. Montado (F), você anda mais devagar que nas outras montarias, mas o casco segura 40% do dano."
+msgstr "Pack turtle, calm and stubborn. When ridden (F), you go slower than on other mounts, but the shell holds back 40% of the damage."
+
+msgid "Draco-das-Chapadas"
+msgstr "Mesa Drake"
+
+msgid "Dragãozinho de asas curtas que mora nas regiões mais bravas. Não voa, mas ninguém corre como ele. Caro de agradar."
+msgstr "Little short-winged dragon that lives in the wildest regions. It does not fly, but nobody runs like it. Expensive to please."
+
+msgid "Casquinha"
+msgstr "Shelly"
+
+msgid "Caranguejo-ermitão curioso. Segue você e, de tempos em tempos, desenterra um pouco de sal, pedra ou brasa."
+msgstr "Curious hermit crab. It follows you and, from time to time, digs up a bit of salt, stone or ember."
+
+msgid "Fiapo"
+msgstr "Wisp"
+
+msgid "Um tiquinho de névoa que resolveu ser feliz. Segue você, ilumina a noite e distrai os monstros por perto, que ficam lentos."
+msgstr "A tiny bit of mist that decided to be happy. It follows you, lights up the night and distracts nearby monsters, which become slow."
+
+msgid "%s agora segue você!"
+msgstr "%s now follows you!"
