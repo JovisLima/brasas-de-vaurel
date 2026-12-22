@@ -20,7 +20,13 @@ var _vel := 0
 
 
 static func liberado() -> bool:
-	return OS.is_debug_build() or bool(Game.settings.get("tudo_liberado", false))
+	return not versao_final() and (OS.is_debug_build() or bool(Game.settings.get("tudo_liberado", false)))
+
+
+## Versão da loja: exportada com o recurso "final" (Exportar → Recursos → personalizados). Nela o menu F1 e o
+## Modo de teste não existem; no executável de testes continuam nas Opções.
+static func versao_final() -> bool:
+	return OS.has_feature("final")
 
 
 func _unhandled_input(event: InputEvent) -> void:

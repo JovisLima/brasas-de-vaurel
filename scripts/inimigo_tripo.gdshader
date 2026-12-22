@@ -278,7 +278,12 @@ void fragment() {
 	if (ver_mascara == 1) {
 		ALBEDO = mascara;
 	}
-	EMISSION = cor.rgb * cor_brilho * acesa * forca + extra + vec3(brilho) + vec3(1.0, 0.3, 0.08) * preparo;
+	// dano e preparo do golpe acendem a borda e a própria pintura, sem cobrir o corpo com uma cor lisa
+	float beirada = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6);
+	ALBEDO = max(ALBEDO, vec3(0.035, 0.032, 0.05));
+	EMISSION = cor.rgb * cor_brilho * acesa * forca + extra
+		+ (cor.rgb * 1.1 + vec3(0.1) + vec3(1.0, 0.93, 0.85) * beirada * 0.9) * brilho
+		+ vec3(1.0, 0.3, 0.08) * preparo * (0.12 + 0.95 * beirada);
 	if (contraluz > 0.0) {
 		// mais forte de cima (como a luz do céu) e nada na sola: marca a silhueta sem virar contorno
 		float borda = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);

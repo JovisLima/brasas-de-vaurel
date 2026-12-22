@@ -134,6 +134,9 @@ static func _perto(d: Dictionary, g: Dictionary, p: Vector3, n: int, idx := Pack
 	return achados.slice(0, n)
 
 
+const FORRO := 0.02  # m
+
+
 ## Monta a peça na pele. `vs`/`ns`: vértices e normais da peça já no espaço do corpo; `pele`: ossos que
 ## podem dar peso a ela; `espelho`: a peça foi espelhada (vira a ordem dos triângulos).
 ## Devolve a ArrayMesh com ossos e pesos, na malha do corpo (`de_corpo` leva do espaço do corpo para ela).
@@ -179,8 +182,15 @@ static func vestir(fonte: Mesh, local: Transform3D, d: Dictionary, pele: Array, 
 				var j: int = viz[0][1]
 				var fora := (p - pos[j]).dot(nor[j])
 				if so_tira.is_valid() and so_tira.call(j):
-					if fora < 0.0:
-						dentro[i] = 1  # escondido dentro: fica onde está e o triângulo sai
+					var longe := sqrt(float(viz[0][0]))
+					if not d["dom"][j] in ["Head", "HeadTop_End"]:
+						# rente ao pescoço, o forro do cabelo sobra em fiapos: basta uma ponta para o triângulo sair
+						if longe < 0.06 and fora < FORRO:
+							dentro[i] = 2
+					elif fora < -0.3 * longe:
+						# escondido dentro: fica onde está e o triângulo sai. Longe da pele e quase de lado (o rabo
+						# atrás da nuca) não é dentro
+						dentro[i] = 1
 				elif fora < folga and sqrt(float(viz[0][0])) < alcance:
 					p += nor[j] * (folga - fora)
 			novo_v[i] = de_corpo * p
@@ -224,9 +234,11 @@ static func vestir(fonte: Mesh, local: Transform3D, d: Dictionary, pele: Array, 
 			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 			var fica := PackedInt32Array()
 			for t in ix.size() / 3:
-				if dentro[ix[t * 3]] == 1 and dentro[ix[t * 3 + 1]] == 1 and dentro[ix[t * 3 + 2]] == 1:
+				var q := [dentro[ix[t * 3]], dentro[ix[t * 3 + 1]], dentro[ix[t * 3 + 2]]]
+				if not 0 in q or 2 in q:
 					continue
 				fica.append_array([ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]])
+			fica = _sem_farpas(vs, fica)
 			if fica.is_empty():
 				continue
 			arr[Mesh.ARRAY_INDEX] = fica
@@ -241,6 +253,66 @@ static func vestir(fonte: Mesh, local: Transform3D, d: Dictionary, pele: Array, 
 		arr[Mesh.ARRAY_WEIGHTS] = pesos
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return am
+
+
+## Tira os pedacinhos soltos (menos de FARPA triângulos) que sobram quando parte da peça sai.
+const FARPA := 40
+
+
+static func _sem_farpas(vs: PackedVector3Array, ix: PackedInt32Array) -> PackedInt32Array:
+	# junta os vértices pela posição (eles se repetem nas emendas da textura) e depois os triângulos por eles
+	var num := {}
+	var pai := []
+	var de := PackedInt32Array()
+	de.resize(vs.size())
+	for i in vs.size():
+		var k := Vector3i((vs[i] * 20000.0).round())
+		if not num.has(k):
+			num[k] = pai.size()
+			pai.append(pai.size())
+		de[i] = num[k]
+	# tiras de um triângulo só de largura: fica quem não toca a beira ou encosta em quem não toca
+	var lados := {}
+	for t in ix.size() / 3:
+		for k in 3:
+			var a := de[ix[t * 3 + k]]
+			var b := de[ix[t * 3 + (k + 1) % 3]]
+			var l := Vector2i(mini(a, b), maxi(a, b))
+			lados[l] = int(lados.get(l, 0)) + 1
+	var firme := PackedByteArray()
+	firme.resize(pai.size())
+	for t in ix.size() / 3:
+		var beira := false
+		for k in 3:
+			var a := de[ix[t * 3 + k]]
+			var b := de[ix[t * 3 + (k + 1) % 3]]
+			beira = beira or int(lados[Vector2i(mini(a, b), maxi(a, b))]) == 1
+		if not beira:
+			for k in 3:
+				firme[de[ix[t * 3 + k]]] = 1
+	var sem_tiras := PackedInt32Array()
+	for t in ix.size() / 3:
+		if firme[de[ix[t * 3]]] + firme[de[ix[t * 3 + 1]]] + firme[de[ix[t * 3 + 2]]] >= 2:
+			sem_tiras.append_array([ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]])
+	ix = sem_tiras
+	var raiz := func(a: int) -> int:
+		while pai[a] != a:
+			pai[a] = pai[pai[a]]
+			a = pai[a]
+		return a
+	for t in ix.size() / 3:
+		var a: int = raiz.call(de[ix[t * 3]])
+		pai[raiz.call(de[ix[t * 3 + 1]])] = a
+		pai[raiz.call(de[ix[t * 3 + 2]])] = raiz.call(a)
+	var conta := {}
+	for t in ix.size() / 3:
+		var a: int = raiz.call(de[ix[t * 3]])
+		conta[a] = int(conta.get(a, 0)) + 1
+	var fica := PackedInt32Array()
+	for t in ix.size() / 3:
+		if conta[raiz.call(de[ix[t * 3]])] >= FARPA:
+			fica.append_array([ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]])
+	return fica
 
 
 ## Malhas prontas: na memória ou assadas em arquivo (mesmo corpo e mesma armadura dão sempre a mesma peça).

@@ -223,6 +223,8 @@ func conectados() -> PackedInt32Array:
 ## Manda a semente do mundo: o convidado recarrega e monta o mapa, e fica fora das fotos até mandar pronto().
 func mandar_semente(id: int, semente_mundo: int) -> void:
 	prontos.erase(id)
+	# montar o mapa trava o convidado; num computador lento passa de um minuto
+	_tolerante(id, 240000)
 	bem_vindo.rpc_id(id, semente_mundo)
 
 
@@ -266,13 +268,13 @@ func _peer_conectou(id: int) -> void:
 
 
 ## A ENet derruba quem fica uns segundos sem responder; montar o mapa trava o convidado por mais que isso.
-func _tolerante(id: int) -> void:
+func _tolerante(id: int, minimo: int = 60000) -> void:
 	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	if enet == null:
 		return
 	var pp := enet.get_peer(id)
 	if pp != null:
-		pp.set_timeout(64, 60000, 120000)
+		pp.set_timeout(64, minimo, maxi(minimo, 120000))
 
 
 func _peer_saiu(id: int) -> void:
@@ -314,6 +316,7 @@ func apresentar(pele: String, cor: String) -> void:
 func pronto() -> void:
 	if modo == "host":
 		prontos[multiplayer.get_remote_sender_id()] = true
+		_tolerante(multiplayer.get_remote_sender_id())
 		main.criar_remoto(multiplayer.get_remote_sender_id())
 
 

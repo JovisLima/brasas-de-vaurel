@@ -4,16 +4,17 @@ extends StaticBody3D
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const ArteFosca = preload("res://scripts/arte_fosca.gd")
 
 ## Modelos do Tripo (assets/modelos/tripo/): pinheiro e árvore copada, rocha redonda e rocha em pilha.
 const ARVORES := ["rec_arvore_a", "rec_arvore_b"]
 const ROCHAS := ["rec_rocha_a", "rec_rocha_b"]
 ## Árvores de cada terra (lote 6 do Tripo). Sem terra: a árvore copada.
 const ARVORE_BIOMA := {
-	"gelo": ["nat_arvore6", "nat_arvore2", "nat_arvore_gelo", "nat_arvore4"], "cinzas": ["nat_arvore_queimada", "nat_arvore_brasa", "nat_arvore1"],
-	"bosque": ["nat_arvore7b", "nat_arvore7", "nat_arvore7b", "nat_arvore4b"], "campina": ["nat_arvore7", "nat_arvore7c", "nat_arvore7b"],
-	"canion": ["nat_zimbro_canion", "nat_acacia_canion", "nat_arvore5"], "pedreira": ["nat_arvore4b", "rec_arvore_a", "nat_arvore4b"],
-	"salinas": ["nat_arvore_sal", "nat_arvore3"], "charco": ["nat_salgueiro_charco", "nat_mangue", "nat_arvore_escura"],
+	"gelo": ["nat_arvore6", "nat_arvore2", "nat_arvore4"], "cinzas": ["nat_arvore_queimada", "nat_arvore_brasa", "nat_arvore1"],
+	"bosque": ["nat_arvore7b", "nat_arvore_mata_inclinada", "nat_arvore4b", "nat_arvore_betula"], "campina": ["nat_arvore7", "nat_arvore7c", "nat_arvore_betula", "nat_arvore_flor_rosa"],
+	"canion": ["nat_arvore_seca_espinho", "nat_arvore_seca_torta", "nat_arvore5"], "pedreira": ["nat_arvore4b", "nat_arvore_abeto", "nat_arvore_retorcida"],
+	"salinas": ["nat_arvore_oliveira", "nat_arvore3"], "charco": ["nat_arvore_brejo_chorao", "nat_arvore_brejo_mangue", "nat_arvore_brejo_barbas", "nat_arvore_brejo_alta"],
 	"vila": ["nat_arvore7", "nat_arvore7b"]}
 ## Pedras de cada terra: [arquivo, altura no jogo]. A do material da terra (ferro, obsidiana, gelo, eco) aparece.
 const ROCHA_BIOMA := {
@@ -26,7 +27,9 @@ const ROCHA_KIT := ["rec_rocha_a", "rec_rocha_b", "rec_rocha_musgo", "rec_rocha_
 ## Sal de cada terra: o sal-cristal rosado nas Salinas e a crosta de enxofre nas Cinzas.
 const SAL_BIOMA := {"salinas": ["rec_sal_rosa", 2.2], "cinzas": ["rec_enxofre", 1.3]}
 ## Árvores mais largas que altas (a copa), que ficam um pouco mais baixas para caber no lugar.
-const ALTURA_ARVORE := {"nat_macieira": 0.8, "nat_arvore_vila": 0.8, "nat_zimbro_canion": 0.75, "nat_arvore_sal": 0.9, "nat_acacia_canion": 0.9}
+const ALTURA_ARVORE := {"nat_macieira": 0.8, "nat_arvore_vila": 0.8, "nat_zimbro_canion": 0.75, "nat_arvore_sal": 0.9, "nat_acacia_canion": 0.9,
+	"nat_arvore_seca_torta": 0.75, "nat_arvore_oliveira": 0.75, "nat_arvore_retorcida": 0.85,
+	"nat_arvore_brejo_alta": 1.25}
 
 const YIELD_PER_HIT := 2
 const REGROW_TIME := 40.0
@@ -57,8 +60,9 @@ func _ready() -> void:
 	if kind == "madeira":
 		base_color = Color(0.4, 0.28, 0.18)
 		var nome_arv: String = _sorteio(ARVORE_BIOMA[bioma]) if ARVORE_BIOMA.has(bioma) else String(ARVORES[1])
-		var arvore := Tripo.objeto(visual, nome_arv, Vector3(0, 5.4 * porte * float(ALTURA_ARVORE.get(nome_arv, 1.0)), 0), 0.0, 3000)
+		var arvore := Tripo.objeto(visual, nome_arv, Vector3(0, 5.4 * porte * float(ALTURA_ARVORE.get(nome_arv, 1.0)), 0), 0.0, 4500)
 		main_mesh = Modelos.malha(arvore)
+		_vestir_arvore(nome_arv)
 		var shape := CylinderShape3D.new()
 		shape.radius = 0.35 * clampf(porte, 0.7, 1.3)
 		shape.height = 3.0
@@ -88,6 +92,16 @@ func _ready() -> void:
 		var tam := Vector3(0, alto * porte, 0) if alto > 0.0 and not nome in ROCHA_KIT else Vector3(2.3 * porte, 0, 0)
 		var rocha := Tripo.objeto(visual, nome, tam, 0.0, 1500)
 		main_mesh = Modelos.malha(rocha)
+		if nome == "rec_veio_ferro":
+			# o bloco é quase uma bola: cada um tomba para um lado, achatado e meio enterrado
+			var r := RandomNumberGenerator.new()
+			r.seed = hash(Vector2i(roundi(global_position.x * 10.0), roundi(global_position.z * 10.0)))
+			var segura := Node3D.new()
+			visual.add_child(segura)
+			rocha.reparent(segura, false)
+			segura.scale = Vector3(r.randf_range(0.95, 1.3), r.randf_range(0.55, 0.8), r.randf_range(0.75, 1.0))
+			segura.position.y = -alto * porte * 0.14
+			rocha.rotation = Vector3(r.randf_range(-0.5, 0.5), r.randf() * TAU, r.randf_range(-0.5, 0.5))
 		var shape := SphereShape3D.new()
 		shape.radius = 0.9 * porte
 		shape_node = Util.collider(self, shape, Vector3(0, 0.4 * porte, 0))
@@ -95,6 +109,23 @@ func _ready() -> void:
 		hit_radius = 1.0 * porte
 	hits_left = max_hits
 	visual.rotation.y = randf() * TAU
+
+
+static var _mat_arvore := {}
+
+
+## A árvore de colher usa o mesmo material das árvores do cenário (arte_fosca.gd): vento, copa macia e a
+## janela em volta do jogador. Um material por modelo, dividido por todas.
+func _vestir_arvore(nome: String) -> void:
+	var m := main_mesh.material_override as StandardMaterial3D if main_mesh != null else null
+	if m == null:
+		return
+	if not _mat_arvore.has(nome):
+		m.next_pass = null
+		var mf := ArteFosca.material_enfeite(m, "tripo/" + nome)
+		ArteFosca.vegetacao(mf, "tripo/" + nome, main_mesh.mesh.get_aabb())
+		_mat_arvore[nome] = mf
+	main_mesh.material_override = _mat_arvore[nome]
 
 
 ## Escolha fixa pela posição: o anfitrião e os convidados veem a mesma árvore/pedra.

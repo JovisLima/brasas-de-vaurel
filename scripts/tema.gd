@@ -116,6 +116,22 @@ static func chip(cor: Color) -> StyleBoxFlat:
 	return caixa(Color(cor.darkened(0.75), 0.82), Color(cor, 0.75), 1, 11, Vector2(10, 3))
 
 
+static func _puxador(aceso: bool) -> Texture2D:
+	var g := Gradient.new()
+	g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_LINEAR
+	var claro := Color(1.0, 0.95, 0.84) if aceso else Color(0.94, 0.84, 0.68)
+	g.offsets = PackedFloat32Array([0.0, 0.62, 0.7, 0.9, 1.0])
+	g.colors = PackedColorArray([claro, claro, BRASA.darkened(0.45), BRASA.darkened(0.45), Color(BRASA.darkened(0.45), 0.0)])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 22
+	t.height = 22
+	return t
+
+
 static func criar() -> Theme:
 	if _tema != null:
 		return _tema
@@ -156,6 +172,12 @@ static func criar() -> Theme:
 	t.set_stylebox("grabber", "VScrollBar", arte("rolagem_puxador", Vector2(0, 16), Vector2(7, 4), caixa(Color(BORDA, 0.9), Color.TRANSPARENT, 0, 4, Vector2(3, 3)), Color(0.85, 0.85, 0.85)))
 	t.set_stylebox("grabber_highlight", "VScrollBar", arte("rolagem_puxador", Vector2(0, 16), Vector2(7, 4), caixa(BRASA, Color.TRANSPARENT, 0, 4, Vector2(3, 3))))
 	t.set_stylebox("grabber_pressed", "VScrollBar", arte("rolagem_puxador", Vector2(0, 16), Vector2(7, 4), caixa(BRASA_CLARA, Color.TRANSPARENT, 0, 4, Vector2(3, 3)), Color(1.2, 1.1, 1.0)))
+	# barra de arrastar das Opções: trilho escuro, brasa até o puxador redondo
+	t.set_stylebox("slider", "HSlider", caixa(Color(0.03, 0.025, 0.03, 0.9), BORDA, 1, 5, Vector2(5, 5)))
+	t.set_stylebox("grabber_area", "HSlider", caixa(BRASA, Color.TRANSPARENT, 0, 5, Vector2(5, 5)))
+	t.set_stylebox("grabber_area_highlight", "HSlider", caixa(BRASA_CLARA, Color.TRANSPARENT, 0, 5, Vector2(5, 5)))
+	for est in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		t.set_icon(est, "HSlider", _puxador(est == "grabber_highlight"))
 	# barras de vida
 	t.set_stylebox("background", "ProgressBar", caixa(Color(0, 0, 0, 0.55), Color(1, 1, 1, 0.08), 1, 5, Vector2(0, 0)))
 	t.set_stylebox("fill", "ProgressBar", caixa(VIDA, Color.TRANSPARENT, 0, 5, Vector2(0, 0)))
