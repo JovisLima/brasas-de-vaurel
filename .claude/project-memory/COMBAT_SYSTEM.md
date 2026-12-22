@@ -25,7 +25,7 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 |---|---|
 | Preparação / telegraph | `Combate.brilho_preparo`, `Combate.aviso_colosso`, `enemy._telegraph` |
 | Execução do golpe | `corpo.golpear` / `player._anim_golpe`; rastro `rastro_arma.gd` |
-| Impacto | instante `corpo.fracao_acerto()`; `Fx.faiscas`, `Fx.pausa_acerto`, `HabArma.visual` |
+| Impacto | instante `corpo.fracao_acerto()`; `enemy.reagir` → `VfxImpacto.golpe` (corpo a corpo, por arma) ou `Fx.faiscas` (torre/vigia), `Fx.pausa_acerto`, `HabArma.visual` |
 | Habilidade | `hab_arma.usar` → `visual` (novo `tipo`) |
 | Morte do inimigo | `enemy._die` → `Combate.cadaver` (lugar da desintegração) |
 | Coop | sinal `fx_arma` (`comunicacao.gd`); colossos: `Rede.efeito` tipo "colosso" (`enemy._vfx_colosso`) |
