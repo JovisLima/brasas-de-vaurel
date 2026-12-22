@@ -14,17 +14,17 @@ var _pintado := -1.0
 
 
 func montar(pontos: Array, raio: float, com_luz: bool) -> void:
-	_pontos = pontos
+	_pontos = _espalhar(pontos)
 	if DisplayServer.get_name() == "headless":
 		return
 	var nivel := Qualidade.atual()
 	var fr := float(Qualidade.DADOS[nivel]["particulas"])
-	var quantas := maxi(3, int(ceil(pontos.size() * (0.6 if nivel == "baixa" else 1.0))))
+	var quantas := maxi(3, int(ceil(_pontos.size() * (0.6 if nivel == "baixa" else 1.0))))
 	_mm = MultiMesh.new()
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
 	var par := Fx.chama()
 	_mm.mesh = par[0]
-	_mm.instance_count = mini(quantas, pontos.size())
+	_mm.instance_count = mini(quantas, _pontos.size())
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = _mm
 	mmi.material_override = par[1]
@@ -46,7 +46,7 @@ func montar(pontos: Array, raio: float, com_luz: bool) -> void:
 	_fumaca.initial_velocity_min = 1.3
 	_fumaca.initial_velocity_max = 2.2
 	_fumaca.gravity = Vector3(0.7, 0.2, 0.3)
-	_fumaca.mesh = Fx.malha_fumaca(2.0, Color(0.2, 0.17, 0.15, 0.62))
+	_fumaca.mesh = Fx.malha_fumaca(2.0, Color(0.24, 0.2, 0.18, 0.42))
 	_fumaca.scale_amount_curve = Fx.curva_cresce(0.5, 2.0)
 	_fumaca.angle_min = 0.0
 	_fumaca.angle_max = 360.0
@@ -63,6 +63,20 @@ func montar(pontos: Array, raio: float, com_luz: bool) -> void:
 		_luz.shadow_enabled = false
 		_luz.light_energy = 0.0
 		add_child(_luz)
+
+
+## Cada chama grande ganha duas menores encostadas: o fogo vira uma massa só, e não chamas soltas.
+## As grandes vêm primeiro, para a qualidade Baixa cortar as pequenas.
+func _espalhar(pontos: Array) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([pontos.size(), pontos[0][0] if not pontos.is_empty() else 0])
+	var saida: Array = pontos.duplicate()
+	for q in pontos:
+		for k in 2:
+			var a := rng.randf() * TAU
+			var h: float = float(q[1]) * rng.randf_range(0.35, 0.7)
+			saida.append([q[0] + Vector3(cos(a), 0.0, sin(a)) * float(q[1]) * rng.randf_range(0.25, 0.5), h])
+	return saida
 
 
 func definir(f: float) -> void:

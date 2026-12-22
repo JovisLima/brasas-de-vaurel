@@ -325,13 +325,22 @@ var _malha_fogo: QuadMesh = null
 var _mats_fogo_cor := {}
 
 
-## Malha e material da chama pintada, para quem monta muitas de uma vez (fogo_no_mapa.gd): [malha, material].
+## Malha e material da chama, para quem monta muitas de uma vez (fogo_no_mapa.gd): [malha, material].
 func chama() -> Array:
 	if _mat_fogo == null:
-		var t: Texture2D = load("res://assets/efeitos/fx_chama_4x4.png") if ResourceLoader.exists("res://assets/efeitos/fx_chama_4x4.png") else null
+		var fn := FastNoiseLite.new()
+		fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		fn.frequency = 0.022
+		fn.fractal_octaves = 3
+		var t := NoiseTexture2D.new()
+		t.width = 256
+		t.height = 256
+		t.seamless = true
+		t.generate_mipmaps = true
+		t.noise = fn
 		_mat_fogo = ShaderMaterial.new()
 		_mat_fogo.shader = load("res://scripts/fogo.gdshader")
-		_mat_fogo.set_shader_parameter("folha", t)
+		_mat_fogo.set_shader_parameter("ruido", t)
 		_malha_fogo = QuadMesh.new()
 		_malha_fogo.size = Vector2(1.0, 1.0)
 		_malha_fogo.center_offset = Vector3(0, 0.5, 0)
@@ -372,9 +381,9 @@ func rampa_some(alfa: float) -> Gradient:
 	return g
 
 
-## Chama acesa e animada (a folha pintada fx_chama_4x4) em `parent`: braseiros, tochas, fogueiras, forja.
+## Chama acesa e animada (fogo.gdshader) em `parent`: braseiros, tochas, fogueiras, forja.
 ## `tam` = altura da chama em metros. `luz` acende uma luz que tremula junto (alcance `alcance`).
-## Todas as chamas dividem o mesmo material e a mesma malha (o quadro anda no shader).
+## Todas as chamas dividem o mesmo material e a mesma malha (o movimento é do shader).
 func fogo(parent: Node3D, offset: Vector3, tam: float = 0.8, luz: bool = false, alcance: float = 6.0, cor: Color = Color(1.0, 0.5, 0.15)) -> Node3D:
 	if parent == null or not is_instance_valid(parent):
 		return null
@@ -396,7 +405,7 @@ func fogo(parent: Node3D, offset: Vector3, tam: float = 0.8, luz: bool = false, 
 	mi.mesh = _malha_fogo
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# a folha tem uma sombrinha embaixo da chama: afunda um tiquinho no braseiro
+	# afunda um tiquinho no braseiro
 	mi.position = Vector3(0, -tam * 0.12, 0)
 	mi.scale = Vector3(tam * 0.85, tam, 1.0)
 	mi.extra_cull_margin = tam

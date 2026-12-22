@@ -47,6 +47,14 @@ func _run() -> void:
 	get_tree().quit()
 
 
+## VIDEO=60 grava tantos quadros seguidos (rodar com --fixed-fps 20 e montar com ffmpeg).
+func _filmar(nome: String) -> void:
+	for i in int(OS.get_environment("VIDEO")):
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg(pasta.path_join("v_%s_%03d.jpg" % [nome, i]), 0.92)
+
+
 ## O fogo da vila já crescido e a fumaça no ar, sem esperar segundos de jogo.
 func _fogo_no_auge() -> void:
 	for q in main.incendios.vila:
@@ -74,6 +82,7 @@ func _lugares(t: String) -> void:
 		cam(alvo + Vector3(0, 11, 11), alvo + Vector3(0, 1.0, 0), 50.0)
 		await quadros(2)
 		await foto(t + "_2_vila_perto")
+		await _filmar(t + "_vila")
 	if _quer("lago"):
 		var l: Array = main.lagos[2]
 		var c := Vector3(l[0].x, main.relevo.nivel_lago(2), l[0].z)
@@ -115,4 +124,5 @@ func _lugares(t: String) -> void:
 				_fogo_no_auge()
 				await quadros(2)
 				await foto(t + "_5_" + par[0])
+				await _filmar(t + "_" + par[0])
 				break
