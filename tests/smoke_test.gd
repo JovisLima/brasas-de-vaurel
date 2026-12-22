@@ -716,8 +716,9 @@ func _run() -> void:
 	var before := Game.total("madeira")
 	p.global_position = main.chests[0].global_position + Vector3(0, 0.5, 1.4)
 	await wait(0.2)
-	main.interact(p)
-	check(main.chests[0].opened and Game.total("madeira") > before, "baú abre e dá material")
+	# um bicho solto ou uma arma caída perto do baú, ou um menu aberto por um aviso, pegaria o E antes dele
+	await interagir(p, main.chests[0])
+	check(main.chests[0].opened and Game.total("madeira") > before, "baú abre e dá material (aberto %s, madeira %d para %d)" % [main.chests[0].opened, before, Game.total("madeira")])
 	# enfeites do mapa: toda árvore dá madeira, toda pedra dá pedra, todo sal dá sal
 	var col_cen = main.coleta
 	var gather_antes: int = p.gather
