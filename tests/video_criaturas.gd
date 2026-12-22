@@ -1,5 +1,5 @@
 ## Vídeo das animações das criaturas, uma por vez, num chão quadriculado que mostra se a pata patina:
-## parado, andar, correr, atacar, dano e morrer, com a mesma troca de animação do jogo.
+## parado, andar, correr, atacar, gestos e golpes especiais, dano e morrer, com a mesma troca de animação do jogo.
 ## Uso (tela ou xvfb): godot --path . --write-movie saida.avi --fixed-fps 30 --resolution 960x540 \
 ##   res://tests/video_criaturas.tscn -- [direita] lobo_gelo caranguejo
 ## "direita" filma do lado direito do bicho.
@@ -93,6 +93,11 @@ func _rodar() -> void:
 		for i in 2:
 			m.acao("atacar")
 			await _esperar(1.5)
+		for gesto in ["farejar", "uivar", "fucar", "pastar", "empinar", "rugido", "arremessar", "badalar", "dividir", "invocar"]:
+			if m.animado() and m._ap.has_animation(gesto):
+				_passo(kind, gesto)
+				m.especial(gesto)
+				await _esperar(m._ap.get_animation(gesto).length + 0.2)
 		_passo(kind, "levando dano")
 		m.acao("dano")
 		await _esperar(0.8)

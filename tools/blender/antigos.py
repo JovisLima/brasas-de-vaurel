@@ -1,0 +1,227 @@
+# Animação fluida (anim_fluida.py) nas criaturas que já estavam no jogo antes dos kits: fauna, inimigos
+# comuns e chefes. Parte do próprio .glb do jogo: tira o esqueleto e os clipes antigos, monta o esqueleto
+# de novo e grava por cima, com a mesma malha, textura e escala.
+#
+#   python3 tools/blender/antigos.py <pasta com os .glb atuais> <pasta de saída> [nomes...]
+#
+# As linhas PASSO vão para "marcha" em scripts/inimigo_tripo.gd.
+import os
+import sys
+
+_aqui = os.path.dirname(os.path.abspath(__file__))
+_nome, __name__ = __name__, "antigos"
+for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py"):
+    exec(open(os.path.join(_aqui, _f), encoding="utf-8").read(), globals())
+__name__ = _nome
+
+# Graus para endireitar: o Tripo entregou estes olhando de lado, e no jogo andavam de viés (o escorpião, de ré).
+ENDIREITAR = {"fen_escorpiao_sal": 180, "fau_lobo": 8, "fau_potro": -26, "fau_javali": -20, "fau_carneiro": -36, "bic_brasalisco": -4}
+
+QUATRO.update({
+    "fau_lobo": dict(corpo=(0.36, 0.35), nuca=(-0.36, 0.55), focinho=(-0.5, 0.53), rabo=[(0.2, 0.36), (0.33, 0.25), (0.49, 0.2)]),
+    "fau_potro": dict(corpo=(0.4, 0.4), nuca=(-0.25, 0.66), focinho=(-0.47, 0.52), rabo=[(0.27, 0.45), (0.36, 0.38), (0.43, 0.22)]),
+    "fau_javali": dict(corpo=(0.36, 0.38), nuca=(-0.24, 0.4), focinho=(-0.48, 0.24), rabo=[(0.36, 0.42), (0.43, 0.36), (0.49, 0.25)]),
+    "fau_carneiro": dict(corpo=(0.45, 0.45), nuca=(-0.27, 0.6), focinho=(-0.47, 0.52), rabo=[(0.34, 0.5), (0.42, 0.52), (0.49, 0.54)]),
+    "fau_lhama": dict(corpo=(0.42, 0.42), nuca=(-0.2, 0.84), focinho=(-0.36, 0.82), rabo=[(0.23, 0.47), (0.29, 0.48), (0.36, 0.45)]),
+    "bic_brasalisco": dict(corpo=(0.24, 0.2), nuca=(-0.32, 0.4), focinho=(-0.49, 0.42), rabo=[(0.14, 0.18), (0.3, 0.12), (0.42, 0.2), (0.47, 0.4)]),
+})
+TORNOZELO.update(potro=0.09, carneiro=0.07, lhama=0.06, brasalisco=0.045)
+MARCHA_QUATRO.update({
+    "potro": ("cabecada", 0.35, 0.9, (20, 0.62, 0.12, 0.07), (16, 0.34, 0.17, 0.1), FASES_GALOPE),
+    "carneiro": ("cabecada", 0.6, 0.8, (18, 0.62, 0.08, 0.045), (14, 0.38, 0.12, 0.07), FASES_GALOPE),
+    "lhama": ("cabecada", 0.3, 0.7, (22, 0.62, 0.12, 0.07), (17, 0.34, 0.17, 0.1), FASES_GALOPE),
+    "brasalisco": ("mordida", 0.3, 0.4, (18, 0.6, 0.09, 0.045), (13, 0.46, 0.12, 0.06), FASES_TROTE),
+})
+GESTOS_QUATRO.update(potro=("pastar",), carneiro=("pastar",), lhama=("pastar",))
+ANTIGOS_QUATRO = ("fau_lobo", "fau_potro", "fau_javali", "fau_carneiro", "fau_lhama", "bic_brasalisco")
+for _n in ANTIGOS_QUATRO:
+    CRIATURAS[_n] = {"rig": rig_kit_quatro(_n), "anim": anim_kit_quatro(_n)}
+
+# Dois pés: ataque, peso, curvado, balanço dos braços, andar e correr (quadros, no chão, meio passo, altura do pé)
+ANTIGOS_DOIS = {
+    "ini_bruto": (golpe_marreta, 0.8, 0.1, 0.3, (22, 0.6, 0.11, 0.055), (17, 0.44, 0.14, 0.08)),
+    "ini_bruto_negro": (golpe_marreta, 1.0, 0.1, 0.25, (22, 0.6, 0.1, 0.055), (17, 0.44, 0.13, 0.08)),
+    "ini_pavio": (golpe_bote, 0.2, 0.08, 0.25, (18, 0.58, 0.09, 0.05), (13, 0.4, 0.12, 0.08)),
+    "ini_guardiao": (golpe_asas, 0.5, 0.06, 0.15, (20, 0.6, 0.075, 0.04), (15, 0.44, 0.1, 0.06)),
+    "ini_cuspidor": (golpe_bote, 0.5, 0.0, 0.3, (18, 0.6, 0.06, 0.035), (13, 0.44, 0.08, 0.05)),
+    "acp_chefinho": (golpe_soco("d", gancho=True), 0.7, 0.05, 0.3, (20, 0.6, 0.08, 0.045), (15, 0.44, 0.11, 0.06)),
+    "fen_escoria": (golpe_soco("e"), 0.8, 0.08, 0.25, (22, 0.6, 0.1, 0.05), (17, 0.44, 0.13, 0.07)),
+    "fau_urso_cinza": (golpe_marreta, 0.9, 0.05, 0.3, (22, 0.62, 0.07, 0.04), (16, 0.46, 0.09, 0.055)),
+    "fen_besouro_raiz": (golpe_bote, 0.9, 0.12, 0.25, (20, 0.6, 0.1, 0.05), (15, 0.44, 0.13, 0.07)),
+}
+
+
+def anim_antigo_dois(nome):
+    ataque, peso, curvado, bal, andar, correr = ANTIGOS_DOIS[nome]
+    molas = [Mola([f"braco_{l}_b", f"mao_{l}"], 3.0, 0.45, 0.8) for l in "de"]
+    molas += [Mola(["cabeca"], 3.2, 0.5, 0.6), Mola(["orelha_d", "orelha_e"], 3.5, 0.3, 1.4), Mola(["carga"], 3.0, 0.4, 0.5), Mola(["casco"], 3.0, 0.4, 0.5)]
+    # o urso cai de bruços: de costas ele ficaria escorado no rabo
+    return anim_dois_fluida(nome, andar, correr, ataque, peso, curvado, bal, molas=molas, tomba=1 if nome == "fau_urso_cinza" else -1)
+
+
+for _n in ANTIGOS_DOIS:
+    CRIATURAS[_n]["anim"] = anim_antigo_dois(_n)
+
+
+# ---------------------------------------------------------------- patas em volta e voadores
+def extras_antigos(nome):
+    """extras(P, t, prep, vai, acao): boca do Rastejante; pinças e rabo de ferrão do Escorpião."""
+    def boca(P, t, prep, vai, acao):
+        n = 3 if acao == "parado" else 1
+        P.gira("boca", X, -0.14 * max(0, onda(t, n)) - 0.5 * prep + 0.1 * vai)
+        P.gira("boca", Y, 0.05 * onda(t, n, 0.3))
+
+    def escorpiao(P, t, prep, vai, acao):
+        n = 3 if acao == "parado" else 1
+        for i, s_ in enumerate("abcde"):
+            # arma para trás e estala por cima do corpo; os últimos gomos chegam por último
+            P.gira(f"rabo_{s_}", X, 0.05 * onda(t, n, -0.1 * i) - 0.2 * prep * (1 if i < 2 else -0.4) + 0.24 * vai)
+            P.gira(f"rabo_{s_}", Y, 0.04 * onda(t, 1, -0.08 * i))
+            if acao == "morrer":  # desaba de barriga e o rabo cai para o lado (de costas ficaria escorado nele)
+                P.gira(f"rabo_{s_}", Y, 0.42 * curva(t, [(0, 0), (0.25 + 0.05 * i, 0), (0.6 + 0.05 * i, 1.05), (0.75 + 0.05 * i, 1), (1, 1)]))
+        for lado, sg in LADOS:
+            estala = pulso(t, 0.3 if sg > 0 else 0.7, 0.035) if acao == "parado" else 0.0
+            P.gira(f"pinca_{lado}_a", X, -0.07 * onda(t, n, 0.25 * sg) - 0.4 * prep)
+            P.gira(f"pinca_{lado}_a", Z, sg * (0.25 * prep - 0.15 * vai))
+            P.gira(f"pinca_{lado}_c", Z, sg * (0.24 * estala + 0.25 * prep))
+    return boca if nome == "ini_rastejante" else escorpiao
+
+
+CRIATURAS["ini_rastejante"]["anim"] = anim_volta_fluida(
+    "ini_rastejante", (16, 0.58, 0.07, 0.05), (11, 0.5, 0.095, 0.07), extras_antigos("ini_rastejante"), False,
+    [Mola(["boca"], 3.0, 0.3)], vira=2.6, n=3, juntas=3)
+CRIATURAS["fen_escorpiao_sal"]["anim"] = anim_volta_fluida(
+    "fen_escorpiao_sal", (20, 0.6, 0.07, 0.045), (14, 0.52, 0.1, 0.06), extras_antigos("fen_escorpiao_sal"), False,
+    [Mola(["rabo_c", "rabo_e"], 3.6, 0.6, 0.5), Mola(["pinca_d_b", "pinca_d_c", "pinca_e_b", "pinca_e_c"], 4.0, 0.5, 0.8)],
+    vira=0.12, n=4, juntas=3)
+
+
+def colher(antiga, arm):
+    """Chama uma animação de anim_criaturas.py sem gravar nada: {clipe: (quadros, pose, laço)}."""
+    achados, guardada = {}, globals()["amostrar"]
+
+    def anota(arm_, nome, quadros, fn, passo=2, laco=True):
+        achados[nome] = (quadros, fn, laco)
+        # clipe vazio: algumas trocam a passada, e para isso tiram o clipe que já gravaram
+        act = bpy.data.actions.new(nome)
+        if arm_.animation_data is None:
+            arm_.animation_data_create()
+        tr = arm_.animation_data.nla_tracks.new()
+        tr.name = nome
+        tr.strips.new(nome, 1, act)
+    globals()["amostrar"] = anota
+    try:
+        antiga(arm)
+    finally:
+        globals()["amostrar"] = guardada
+        for tr in list(arm.animation_data.nla_tracks):
+            arm.animation_data.nla_tracks.remove(tr)
+        for a in list(bpy.data.actions):
+            bpy.data.actions.remove(a)
+    return achados
+
+
+def anim_no_ar(antiga, molas):
+    """Quem voa ou é de fumaça: as mesmas poses, um quadro-chave por quadro, pontas com atraso e uma
+    versão mais rápida de "andar" para correr."""
+    def fn(arm):
+        esq = Esqueleto(arm)
+        for nome, (q, pose, laco) in colher(antiga, arm).items():
+            amostrar_fluido(arm, nome, q, pose, laco, None, None, molas, esq)
+            if nome == "andar":
+                amostrar_fluido(arm, "correr", round(q * 0.7), pose, True, None, None, molas, esq)
+    return fn
+
+
+CRIATURAS["ini_asa"]["anim"] = anim_no_ar(anim_asa, [
+    Mola([f"asa_{l}_{s_}" for l in "de" for s_ in "bc"], 5.0, 0.4, 0.8), Mola(["rabo_a", "rabo_b", "rabo_c"], 2.5, 0.3),
+    Mola([f"perna_{l}_{s_}" for l in "de" for s_ in "ab"], 3.0, 0.35)])
+CRIATURAS["ini_vulto"]["anim"] = anim_no_ar(anim_vulto, [Mola(["fumaca_c", "fumaca_e"], 3.0, 0.55, 0.5)])
+
+# ---------------------------------------------------------------- gigantes
+# peso, curvado, balanço dos braços, andar (quadros, no chão, meio passo, altura do pé). Os golpes são os
+# de anim_criaturas.py, no mesmo tempo (o jogo conta com ele), agora com os pés presos.
+GIGANTES = {
+    "col_eco": (anim_eco, 1.0, 0.18, 0.25, (44, 0.64, 0.1, 0.045)),
+    "che_sentinela": (anim_sentinela, 0.8, 0.02, 0.14, (40, 0.62, 0.1, 0.045)),
+    "col_arauto": (anim_arauto, 0.6, 0.0, 0.18, (40, 0.62, 0.1, 0.045)),
+    "col_mae_lodo": (anim_mae_lodo, 1.0, 0.12, 0.22, (44, 0.64, 0.07, 0.035)),
+}
+
+
+def anim_gigante(nome):
+    antiga, peso, curvado, bal, andar = GIGANTES[nome]
+    molas = [Mola([f"braco_{l}_b", f"mao_{l}"], 2.0, 0.45, 0.7) for l in "de"] + [Mola(["cabeca"], 2.2, 0.5, 0.5), Mola(["maca"], 1.5, 0.25, 1.2)]
+
+    def fn(arm):
+        velhos = colher(antiga, arm)
+        especiais = {n: v[:2] for n, v in velhos.items() if n not in ("parado", "andar", "atacar", "dano", "morrer")}
+        anim_dois_fluida(nome, andar, None, velhos["atacar"][1], peso, curvado, bal, passo_golpe=0.06, molas=molas,
+                         tomba=1 if nome == "col_mae_lodo" else -1, especiais=especiais)(arm)
+    return fn
+
+
+for _n in GIGANTES:
+    CRIATURAS[_n]["anim"] = anim_gigante(_n)
+
+
+def anim_gigante_patas(nome, antiga, n, andar, molas):
+    """Gigantes de muitas patas: poses de anim_criaturas.py com cada pata presa no chão."""
+    def fn(arm):
+        velhos = colher(antiga, arm)
+        esq = Esqueleto(arm)
+        P_ = pernas(arm, "pata", n=n)
+        pn = pernas_volta(esq, P_, 3)
+        m = Marcha(*andar, {p.ossos[0][:-2]: p.fase for p in P_})
+        for clipe, (q, pose, laco) in velhos.items():
+            if clipe == "andar":
+                amostrar_fluido(arm, clipe, m.quadros, pose, True, pn, lambda t: ({k: m.pe(k, t)[0] for k in m.fases}, {}), molas, esq)
+            else:
+                amostrar_fluido(arm, clipe, q, pose, laco, None if clipe == "morrer" else pn, None, molas, esq)
+        guardar_velocidade(nome, m)
+    return fn
+
+
+CRIATURAS["col_carapacu"]["anim"] = anim_gigante_patas("col_carapacu", anim_carapacu, 4, (40, 0.62, 0.07, 0.05), [
+    Mola(["torre_a", "torre_b"], 1.2, 0.3, 1.0), Mola(["olho_torre_e", "olho_torre_d"], 2.5, 0.25), Mola(["garra_e_b", "garra_e_c", "garra_d_b", "garra_d_c"], 2.5, 0.45, 0.8)])
+CRIATURAS["col_tecelao"]["anim"] = anim_gigante_patas("col_tecelao", anim_tecelao, 3, (32, 0.6, 0.06, 0.04), [
+    Mola([f"braco{i}_{l}_{s_}" for i in (1, 2) for l in "de" for s_ in "bc"], 3.0, 0.4, 0.9), Mola(["tear"], 1.6, 0.3), Mola(["cabeca"], 2.5, 0.5, 0.6)])
+ANTIGOS = [*ANTIGOS_QUATRO, *ANTIGOS_DOIS, "ini_rastejante", "fen_escorpiao_sal", "ini_asa", "ini_vulto", *GIGANTES, "col_carapacu", "col_tecelao"]
+
+
+def soltar_esqueleto(m):
+    """Malha limpa outra vez: sem o esqueleto, os pesos e os clipes que vieram no .glb."""
+    m.modifiers.clear()
+    m.vertex_groups.clear()
+    for o in [o for o in bpy.data.objects if o.type == 'ARMATURE']:
+        bpy.data.objects.remove(o)
+    for a in list(bpy.data.actions):
+        bpy.data.actions.remove(a)
+
+
+def endireitar(m, graus):
+    m.data.transform(Matrix.Rotation(math.radians(graus), 4, 'Z'))
+    mn, mx = limites(m)
+    m.data.transform(Matrix.Translation((-(mn.x + mx.x) / 2, -(mn.y + mx.y) / 2, -mn.z)))
+
+
+def construir_antigo(nome, origem, destino, voxel=0.01):
+    m = importar(os.path.join(origem, nome + ".glb"))
+    ja_feito = "correr" in {a.name.split("_")[0] for a in bpy.data.actions}  # saiu daqui: já está direito
+    soltar_esqueleto(m)
+    if nome in ENDIREITAR and not ja_feito:
+        endireitar(m, ENDIREITAR[nome])
+    g = Grafo(m, voxel=voxel)
+    arm = CRIATURAS[nome]["rig"](m, g)
+    info = pesar(m, arm, g)
+    pesar_soltos(m)
+    if nome in QUATRO:
+        apoiar_patas(m, arm)
+    CRIATURAS[nome]["anim"](arm)
+    exportar(arm, m, os.path.join(destino, nome + ".glb"))
+    print("ANTIGO", nome, "ossos", len(arm.data.bones), "acoes", [t.name for t in arm.animation_data.nla_tracks], info, "limites", limites(m))
+
+
+if __name__ == "__main__":
+    for _n in sys.argv[3:] or ANTIGOS:
+        construir_antigo(_n, sys.argv[1], sys.argv[2])

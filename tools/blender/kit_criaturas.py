@@ -241,7 +241,7 @@ def rig_kit_quatro(nome):
     def f(m, g):
         L = QUATRO[nome]
         vs = [v.co for v in m.data.vertices]
-        lim = 0.17 if nome == "kit_draco" else 0.36  # atrás disso, no chão, é rabo
+        lim = {"kit_draco": 0.17, "bic_brasalisco": 0.2}.get(nome, 0.36)  # atrás disso, no chão, é rabo
         baixos = [v for v in vs if v.z < 0.05 and v.y < lim]
         ys = sorted(v.y for v in baixos)
         ymeio = (ys[len(ys) // 20] + ys[-1 - len(ys) // 20]) / 2
@@ -270,7 +270,7 @@ def rig_kit_quatro(nome):
             for lado, sg in (("d", 1), ("e", -1)):  # galhada: presa na cabeça
                 ossos.append({"nome": f"galho_{lado}", "cabeca": nuca + Vector((sg * 0.04, 0.02, 0.06)),
                               "cauda": Vector((sg * 0.2, nuca.y + 0.12, 0.9)), "pai": "cabeca"})
-        if "lobo" in nome or nome == "kit_corcel":  # orelhas: o ponto mais alto de cada lado da nuca
+        if "lobo" in nome or nome in ("kit_corcel", "fau_lhama"):  # orelhas: o ponto mais alto de cada lado da nuca
             for lado, sg in (("d", 1), ("e", -1)):
                 perto = [v for v in vs if v.x * sg > 0.012 and abs(v.y - nuca.y) < 0.09 and abs(v.x) < 0.1]
                 bico = max(perto, key=lambda v: v.z)
@@ -279,7 +279,7 @@ def rig_kit_quatro(nome):
         for (fr, lado), p in pes.items():
             corpo_z = L["corpo"][0 if fr == "1" else 1]
             topo = Vector((p.x * 0.8, p.y, corpo_z * 0.92))
-            if "lobo" in nome and fr == "1":
+            if nome.startswith("kit_lobo") and fr == "1":
                 topo.y = OMBRO_LOBO  # os lobos vieram com as patas da frente esticadas adiante do ombro
             # joelho no meio da perna de verdade (centro dos vértices dessa altura, perto do pé)
             pts = [topo]
@@ -457,12 +457,16 @@ def anim_kit_espirito(nome):
 # ataque, peso, quanto abaixa a cabeça parado, andar e correr (quadros, no chão, meio passo, altura do pé), corrida
 MARCHA_QUATRO = {
     "javali": ("cabecada", 0.8, 0.7, (18, 0.62, 0.1, 0.05), (15, 0.36, 0.15, 0.08), FASES_GALOPE),
-    "lobo": ("mordida", 0.2, 0.8, (18, 0.62, 0.13, 0.06), (17, 0.31, 0.2, 0.1), FASES_GALOPE),
+    "lobo": ("bote", 0.2, 0.8, (18, 0.62, 0.13, 0.06), (17, 0.31, 0.2, 0.1), FASES_GALOPE),
     "cervo": ("cabecada", 0.2, 0.8, (22, 0.62, 0.13, 0.08), (18, 0.32, 0.2, 0.13), FASES_GALOPE),
     "tartaruga": ("mordida", 1.0, 0.25, (24, 0.64, 0.085, 0.045), (14, 0.5, 0.11, 0.06), FASES_TROTE),
     "corcel": ("cabecada", 0.2, 0.8, (22, 0.62, 0.14, 0.07), (17, 0.29, 0.21, 0.11), FASES_GALOPE),
     "draco": ("mordida", 0.3, 0.3, (20, 0.6, 0.09, 0.05), (14, 0.34, 0.13, 0.07), FASES_GALOPE),
 }
+
+
+# gestos de descanso de cada bicho; o corcel empina quando o jogador monta
+GESTOS_QUATRO = {"javali": ("fucar",), "lobo": ("farejar", "uivar"), "cervo": ("pastar",), "corcel": ("pastar", "empinar")}
 
 
 def asas(P, acao, t):
@@ -480,7 +484,7 @@ def anim_kit_quatro(nome):
     molas = [Mola([f"rabo_{s_}" for s_ in "abc"], 2.2, 0.4, 0.8 if bicho in ("javali", "draco") else 1.0), Mola(["orelha_d", "orelha_e"], 4.5, 0.25, 1.5),
              Mola(["cabeca"], 3.5, 0.5, 0.5), Mola(["asa_d_b", "asa_e_b"], 2.6, 0.35, 1.2)]
     return anim_quatro_fluida(nome, Marcha(*andar, FASES_PASSO), Marcha(*correr, fases), ataque, fases is FASES_GALOPE, peso,
-                              molas, asas if bicho == "draco" else None, pasta)
+                              molas, asas if bicho == "draco" else None, pasta, GESTOS_QUATRO.get(bicho, ()))
 
 
 for _n in BIPEDES_KIT:
@@ -493,17 +497,21 @@ for _n in QUATRO:
     CRIATURAS[_n] = {"rig": rig_kit_quatro(_n), "anim": anim_kit_quatro(_n)}
 
 
-def construir_kit(nome, origem, destino, voxel=0.01):
-    m = importar(os.path.join(origem, nome + ".glb"))
-    g = Grafo(m, voxel=voxel)
-    arm = CRIATURAS[nome]["rig"](m, g)
-    info = pesar(m, arm, g)
-    # sobrou vértice sem peso (pontinha solta da malha): copia do vizinho mais perto que tem
+def pesar_soltos(m):
+    """Vértice que sobrou sem peso (pontinha solta da malha) copia do vizinho mais perto que tem."""
     com = [v for v in m.data.vertices if len(v.groups)]
     for v in [v for v in m.data.vertices if not len(v.groups)]:
         viz = min(com, key=lambda o: (o.co - v.co).length_squared)
         for gr in viz.groups:
             m.vertex_groups[gr.group].add([v.index], gr.weight, 'REPLACE')
+
+
+def construir_kit(nome, origem, destino, voxel=0.01):
+    m = importar(os.path.join(origem, nome + ".glb"))
+    g = Grafo(m, voxel=voxel)
+    arm = CRIATURAS[nome]["rig"](m, g)
+    info = pesar(m, arm, g)
+    pesar_soltos(m)
     if nome in QUATRO:
         apoiar_patas(m, arm, PATA_NO_AR.get(nome))
     CRIATURAS[nome]["anim"](arm)
