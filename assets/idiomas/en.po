@@ -48,14 +48,14 @@ msgstr "  ·  C: freeze the world (%s)"
 msgid "Nevasca"
 msgstr "Blizzard"
 
-msgid "Fora da muralha faz frio (sem o Traje de Geada, perde vida) e todos andam 15% mais devagar."
-msgstr "Outside the wall it is freezing (without the Frost Suit you lose health) and everyone moves 15% slower."
+msgid "Fora da muralha faz frio (sem o Traje de Geada, perde vida) e todos andam 15% mais devagar. A neve cobre o mapa e os lagos congelam: dá para andar em cima."
+msgstr "Outside the wall it is freezing (without the Frost Suit you lose health) and everyone moves 15% slower. Snow covers the map and the lakes freeze: you can walk on them."
 
 msgid "Chuva de Cinzas"
 msgstr "Ash Rain"
 
-msgid "Cai cinza quente: fora da muralha, sem o Traje de Brasa, perde vida. Cada Enfumado deixa +1 brasa."
-msgstr "Hot ash falls: outside the wall, without the Ember Suit, you lose health. Each Smokeborn drops +1 ember."
+msgid "Cai cinza quente: fora da muralha, sem o Traje de Brasa, perde vida. Cada Enfumado deixa +1 brasa. Os lagos secam e o fogo pega no mato e na vila: apague com E."
+msgstr "Hot ash falls: outside the wall, without the Ember Suit, you lose health. Each Smokeborn drops +1 ember. The lakes dry up and fire catches in the wild and in the village: put it out with E."
 
 msgid "Neblina Densa"
 msgstr "Thick Fog"
@@ -5893,6 +5893,57 @@ msgstr "Offspring of the Bell Toad, still without a bell in its belly. It croaks
 msgid "Cospe de longe e o lodo deixa você lento. A Capa do Charco ignora a lentidão. De perto ele quase não se defende."
 msgstr "It spits from afar and the mud slows you. The Marsh Cloak ignores the slow. Up close it barely defends itself."
 
+msgid "Chuva"
+msgstr "Rain"
+
+msgid "O chão molha e junta poças. Não faz mal a ninguém e apaga as queimadas."
+msgstr "The ground gets wet and puddles form. It harms no one and puts out the wildfires."
+
+msgid "O enxofre pegou fogo na vila! Chegue perto e aperte E para apagar."
+msgstr "The sulfur set the village on fire! Get close and press E to put it out."
+
+msgid "O fogo da vila foi apagado."
+msgstr "The village fire has been put out."
+
+msgid "E: apagar o fogo (%d%%)"
+msgstr "E: put out the fire (%d%%)"
+
+msgid "Pescando no buraco do gelo... espere a boia afundar"
+msgstr "Ice fishing... wait for the float to sink"
+
+msgid "O lago secou: espere um peixe pular perto da linha"
+msgstr "The lake dried up: wait for a fish to jump near the line"
+
+msgid "Fogo! Tragam água!"
+msgstr "Fire! Bring water!"
+
+msgid "Me ajuda aqui, sozinho eu não dou conta!"
+msgstr "Give me a hand, I can't manage this alone!"
+
+msgid "O enxofre acendeu tudo!"
+msgstr "The sulfur lit everything up!"
+
+msgid "Meu balde está furado, mas eu tento!"
+msgstr "My bucket has a hole in it, but I'm trying!"
+
+msgid "Tempo do dia (neve, enxofre, chuva)  →"
+msgstr "Weather of the day (snow, sulfur, rain)  →"
+
+msgid "Tempo normal"
+msgstr "Normal weather"
+
+msgid "Tempo normal."
+msgstr "Normal weather."
+
+msgid "Terminar a mudança do mapa agora"
+msgstr "Finish the map change now"
+
+msgid "Tempo do dia"
+msgstr "Weather of the day"
+
+msgid "O mapa muda aos poucos (uns 40 s). A última opção pula direto para o fim."
+msgstr "The map changes gradually (about 40 s). The last option skips straight to the end."
+
 msgid "Ruína Andante"
 msgstr "Walking Ruin"
 
@@ -6213,3 +6264,30 @@ msgstr "A tiny bit of mist that decided to be happy. It follows you, lights up t
 
 msgid "%s agora segue você!"
 msgstr "%s now follows you!"
+
+msgid "Você encontrou: %s"
+msgstr "You found: %s"
+
+msgid "Sino Adormecido"
+msgstr "The Sleeping Bell"
+
+msgid "Carvalho-Avó"
+msgstr "Grandmother Oak"
+
+msgid "Gigante Inacabado"
+msgstr "The Unfinished Giant"
+
+msgid "Farol de Sal"
+msgstr "Salt Lighthouse"
+
+msgid "Arco dos Ecos"
+msgstr "Arch of Echoes"
+
+msgid "Trono de Basalto"
+msgstr "Basalt Throne"
+
+msgid "Navio Preso no Gelo"
+msgstr "The Icebound Ship"
+
+msgid "Torre Afogada"
+msgstr "The Drowned Tower"

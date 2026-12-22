@@ -62,6 +62,8 @@ Origens (todas CC0 no OpenGameArt):
 - [F] "Sand spell" (qubodup) — https://opengameart.org/content/sand-spell
 - [G] "Ice breaking/shattering" (IgnasD) — https://opengameart.org/content/ice-breakingshattering
 
+Clima que muda o mapa: `amb_chuva`, `amb_fogo` e `amb_fervura` foram sintetizados por código para este projeto (ruído filtrado, estalos e bolhas), sem gravação de terceiros.
+
 ## Bichos e mato (bichos_vila.gd, enemy.gd, natureza_viva.gd)
 
 | arquivo | uso | origem |

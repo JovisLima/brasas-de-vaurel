@@ -22,6 +22,8 @@ const ELEVA := 0.07
 ## Tamanho dos pedaços de malha (para o motor não desenhar o que está fora da tela).
 const PEDACO := 48.0
 const LONGE := 320.0
+## Em quantos metros a pista some antes da água.
+const SOME_AGUA := 9.0
 
 ## Por bioma: [cor da pedra/terra, quanto é calçamento (0 = terra batida, 1 = pedras),
 ## tábuas (passarela de madeira do Charco), rachaduras (crosta de sal / gelo)].
@@ -166,12 +168,28 @@ func _estrada(raiz: Node3D, t: Dictionary, indice: int) -> void:
 			q += 1
 		cs.append(c / float(q))
 		ps.append(s / float(q))
+	# quanto falta para a pista sumir em cada ponto: nas pontas (relevo.trilha_ponta) e onde ela chega
+	# à praia ou a um lago. Vai no alfa da cor: o shader solta as pedras e rasga a terra aos poucos.
+	var secos := PackedByteArray()
+	for k in n + 1:
+		var ps_k: Vector3 = _em(t, inicio + k * PASSO)[0]
+		secos.append(1 if main.altura(ps_k) > RelevoScript.MAR_NIVEL + 0.35 and not main.em_lago(ps_k, 0.5) else 0)
+	var some := PackedFloat32Array()
+	some.resize(n + 1)
+	var desde := SOME_AGUA
+	for k in n + 1:
+		desde = 0.0 if secos[k] == 0 else desde + PASSO
+		some[k] = minf(desde / SOME_AGUA, RelevoScript.trilha_ponta(t, inicio + k * PASSO))
+	desde = SOME_AGUA
+	for k in range(n, -1, -1):
+		desde = 0.0 if secos[k] == 0 else desde + PASSO
+		some[k] = clampf(minf(desde / SOME_AGUA, some[k]), 0.0, 1.0)
 	var trecho: Array = []
 	for k in n + 1:
 		var andado := inicio + k * PASSO
 		var f := _em(t, andado)
 		var p: Vector3 = f[0]
-		var seco: bool = main.altura(p) > RelevoScript.MAR_NIVEL + 0.35 and not main.em_lago(p, 0.5)
+		var seco: bool = secos[k] == 1
 		if seco:
 			# as pontas afinam e afundam (a estrada some no chão em vez de acabar num corte)
 			var ponta := minf(minf(k, n - k) * PASSO / 4.0, 1.0)
@@ -179,7 +197,9 @@ func _estrada(raiz: Node3D, t: Dictionary, indice: int) -> void:
 				ponta = minf(n - k, 4.0) / 4.0
 			# trechos gastos: a trilha estreita e afunda no mato (some e volta), mais nos atalhos
 			ponta = minf(ponta, RelevoScript.trilha_viva(t, andado))
-			trecho.append([p, andado, cs[k], ps[k], ponta, f[2], lados_em(t, andado, inicio)])
+			var cor_k: Color = cs[k]
+			cor_k.a = some[k]
+			trecho.append([p, andado, cor_k, ps[k], ponta, f[2], lados_em(t, andado, inicio)])
 		if (not seco or k == n or trecho.size() * PASSO >= PEDACO) and trecho.size() >= 2:
 			_malha(raiz, trecho, indice)
 			# o próximo pedaço começa onde este acabou (sem fresta)
@@ -263,7 +283,7 @@ func _enfeitar(t: Dictionary, indice: int, inicio: float, comp: float, biomas: A
 	d = inicio + 3.0
 	while d < fim:
 		var b: String = bio.call(d)
-		if DE_PEDRA.has(b) and rng.randf() < 0.35:
+		if DE_PEDRA.has(b) and rng.randf() < 0.35 and rng.randf() < RelevoScript.trilha_ponta(t, d) * 1.4:
 			var lm := lados_em(t, d)
 			var x := rng.randf_range(-meia + 0.6, meia - 0.6) * minf(lm.x, lm.y)
 			var f := _em(t, d)

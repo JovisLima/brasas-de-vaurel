@@ -157,7 +157,9 @@ func _na_moita(s: Dictionary, p: Vector3, raio: float, delta: float) -> void:
 
 func _na_agua(s: Dictionary, p: Vector3, raio: float, delta: float) -> void:
 	var nivel := nivel_da_agua(p)
-	var dentro := nivel > -INF and p.y < nivel - 0.05
+	# lago congelado ou seco (clima_mapa.gd) não espirra nem faz anel
+	var tem_agua: bool = main.clima == null or main.clima.estado_lago == "agua"
+	var dentro := tem_agua and nivel > -INF and p.y < nivel - 0.05
 	var vel := float(s["vel"])
 	if dentro and not s["agua"]:
 		entradas_na_agua += 1

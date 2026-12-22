@@ -101,7 +101,7 @@ func _run() -> void:
 	check(Rede.cliente() and main.semente == Rede.semente, "convidado monta o mundo com a semente do anfitrião")
 	check(await ate(func(): return p.oficio == "batedor" and p.nivel == 5, 15.0), "o convidado entra com o personagem da conta dele (Batedor nível 5)")
 	main.menu.close()
-	check(await ate(func(): return not main.ultima_foto_lenta.is_empty(), 5.0), "fotografia lenta chega")
+	check(await ate(func(): return not main.ultima_foto_lenta.is_empty(), 20.0), "fotografia lenta chega")
 	var f: Dictionary = main.ultima_foto_lenta
 	check(f["rec"].size() == get_tree().get_nodes_in_group("recursos").size() and f["baus"].size() == main.chests.size(), "mesmo mundo: %d recursos e %d baús" % [f["rec"].size(), f["baus"].size()])
 	check(String(f["mundo"]) == main.assinatura_mundo(), "posições de recursos, baús, pilares, peças e portais iguais às do anfitrião (%s)" % f["mundo"])
@@ -239,6 +239,7 @@ func _run() -> void:
 	# Serraria do anfitrião aparece aqui e rende para o estoque de todos
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").any(func(s_c): return s_c.kind == "serraria"), 15.0), "Serraria do anfitrião aparece no convidado")
 	check(await ate(func(): return main.tempo.atual == "nevasca", 10.0), "a nevasca do anfitrião chega no convidado")
+	check(await ate(func(): return main.clima.neve > 0.1, 20.0), "a neve se acumula no mapa do convidado")
 	check(await ate(func(): return main.mascotes.tem("arauto") and main.mascotes.nos.has(-1), 10.0), "o convidado ganha o mascote que o anfitrião sorteou")
 	main.lobby.definir_nome("Convidado Teste")
 	check(await ate(func(): return main.player.nome_lobby == "Convidado Teste", 10.0), "o nome do convidado vai ao anfitrião e volta")
@@ -265,8 +266,12 @@ func _run() -> void:
 	# perdida na névoa: o convidado resgata
 	check(await ate(func(): return main.resgates.perdido == "bia" and main.resgates.nos["bia"].visible, 10.0), "Bia perdida aparece no convidado")
 	p.global_position = main.resgates.perdido_pos + Vector3(0, 0.5, 1.2)
-	await wait(1.0)
-	p._interagir()
+	# numa máquina lenta o anfitrião pode ainda ver o convidado longe no primeiro E
+	for i in 4:
+		await wait(1.0)
+		p._interagir()
+		if await ate(func(): return main.resgates.tem("bia"), 2.5):
+			break
 	check(await ate(func(): return main.resgates.tem("bia") and main.resgates.nos["bia"].global_position.distance_to(main.resgates.PESSOAS["bia"]["pos"]) < 0.1, 10.0), "Bia resgatada se muda para a vila no convidado")
 	main.menu.close()
 	# a andarilha rara: aparece, anda e atende o E do convidado

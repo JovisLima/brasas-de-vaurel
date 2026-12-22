@@ -10,6 +10,10 @@ const CaravanaScript = preload("res://scripts/caravana.gd")
 const MontariasScript = preload("res://scripts/montarias.gd")
 const MasmorraScript = preload("res://scripts/masmorra.gd")
 const TempoScript = preload("res://scripts/tempo.gd")
+const ClimaMapaScript = preload("res://scripts/clima_mapa.gd")
+const IncendiosScript = preload("res://scripts/incendios.gd")
+const BrigadaScript = preload("res://scripts/brigada.gd")
+const PeixesScript = preload("res://scripts/peixes.gd")
 const MissoesScript = preload("res://scripts/missoes.gd")
 const RuinasScript = preload("res://scripts/ruinas.gd")
 const ColetaChaoScript = preload("res://scripts/coleta_chao.gd")
@@ -74,6 +78,8 @@ const GuiadaScript = preload("res://scripts/temporada_guiada.gd")
 const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
 const TravessiaScript = preload("res://scripts/travessia.gd")
 const ExploracaoScript = preload("res://scripts/exploracao.gd")
+const MarcosScript = preload("res://scripts/marcos.gd")
+const CantosScript = preload("res://scripts/cantos.gd")
 const TesteDevScript = preload("res://scripts/teste_dev.gd")
 const ImpactosScript = preload("res://scripts/impactos.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
@@ -187,7 +193,7 @@ const BIOMAS := {
 	"canion": {"chao": Color(0.58, 0.45, 0.35), "densidade": 0.008, "tinta": Color(0.74, 0.58, 0.46, 0.3),
 		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_zimbro_canion", "tripo/nat_acacia_canion", "tripo/nat_rocha_areia", "tripo/nat_arvore5"],
 		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_cacto", "tripo/nat_cacto", "tripo/nat_cristais_pequenos", "tripo/nat_grama"]},
-	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.22, 0.19, 0.19, 0.55),
+	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.62, 0.55, 0.53, 0.3),
 		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_brasa", "tripo/pai_pico_vulcanico", "tripo/rec_obsidiana", "tripo/nat_toco", "tripo/nat_rocha_vulcanica", "tripo/nat_kr_lava", "tripo/nat_arvore1"],
 		"miudos": ["tripo/nat_kr_lava_dupla", "tripo/nat_pedra_lava", "tripo/nat_toco", "tripo/rec_enxofre", "tripo/nat_tronco"]},
 	"gelo": {"chao": Color(0.86, 0.9, 0.95), "densidade": 0.012, "tinta": Color(0.88, 0.94, 1.0, 0.6),
@@ -246,6 +252,11 @@ var montarias
 var masmorra
 ## Tempo do dia (nevasca, chuva de cinzas, neblina).
 var tempo
+## O tempo mudando o mapa: neve, gelo, seca, poças (clima_mapa.gd), queimadas, moradores apagando e peixes.
+var clima
+var incendios
+var brigada
+var peixes
 ## Pedidos dos moradores (Quadro de Pedidos).
 var missoes
 ## Ruínas no fundo da Geleira e do Campo de Cinzas.
@@ -367,6 +378,8 @@ var pontas: Array[Vector3] = []
 var pontes: Array = []
 ## Lagos, como pares [centro, raio].
 var lagos: Array = []
+## Corpo de cada lago (barra a entrada; congelado vira piso, ver clima_mapa.gd).
+var corpos_lagos: Array = []
 ## Relevo do chão (morros, penhascos, rampas). Ver relevo.gd.
 var relevo
 ## Movimento no mapa (vulcão, cachoeira, folhas, vaga-lumes, pássaros). Ver vida_mapa.gd.
@@ -375,6 +388,10 @@ var vida_mapa
 var travessia
 ## Pilares de Brasa, peças do artefato, Portais do Guardião, Arenas e acampamentos de cada terra.
 var exploracao
+## A construção ou formação grande de cada bioma, visível de longe (ver marcos.gd).
+var marcos
+## Conjuntos de cenário com chão próprio: poças com junco, lava, gelo à mostra (ver cantos.gd).
+var cantos
 ## Ninho de onde sobe o colosso desta noite (índice em NINHOS).
 var ninho_atual := -1
 var chests: Array = []
@@ -556,6 +573,10 @@ func _ready() -> void:
 	exploracao.main = self
 	add_child(exploracao)
 	exploracao.montar()
+	marcos = MarcosScript.new()
+	marcos.main = self
+	add_child(marcos)
+	marcos.montar()
 	_carregou(0.635, "Chamando os moradores...")
 	lobby = LobbyScript.new()
 	lobby.main = self
@@ -631,6 +652,8 @@ func _ready() -> void:
 	_carregou(0.865)
 	_assentar(self)
 	coleta.fixar_transforms()
+	cantos = CantosScript.new()
+	cantos.montar(self)
 	_carregou(0.866, "Soltando os bichos...")
 	coleta_chao = ColetaChaoScript.new()
 	coleta_chao.name = "ColetaChao"
@@ -641,6 +664,20 @@ func _ready() -> void:
 	vida_mapa.main = self
 	add_child(vida_mapa)
 	vida_mapa.montar()
+	clima = ClimaMapaScript.new()
+	clima.main = self
+	add_child(clima)
+	clima.montar()
+	incendios = IncendiosScript.new()
+	incendios.main = self
+	add_child(incendios)
+	brigada = BrigadaScript.new()
+	brigada.main = self
+	add_child(brigada)
+	peixes = PeixesScript.new()
+	peixes.main = self
+	add_child(peixes)
+	peixes.montar()
 	if Visual.ligado and DisplayServer.get_name() != "headless":
 		var grama = load("res://scripts/grama.gd").new()
 		grama.main = self
@@ -1097,6 +1134,8 @@ func _peso_trilha(p: Vector3) -> float:
 		var meia: float = LARGURA_TRILHA * (0.27 if t.get("ramal", false) else 0.5) * lado_k
 		var w := 1.0 - smoothstep(meia - 0.6, meia + 1.4, s)
 		w *= lerpf(0.4, 1.0, RelevoScript.trilha_viva(t, pr.z))
+		# as pontas vão sumindo no terreno: a terra estreita e se quebra em manchas
+		w *= lerpf(0.3, 1.0, RelevoScript.trilha_ponta(t, pr.z))
 		if t["vila"]:
 			w *= smoothstep(VilaArteScript.ESTRADA_FIM - 2.0, VilaArteScript.ESTRADA_FIM + 1.0, q.length())
 		melhor = maxf(melhor, w)
@@ -1318,6 +1357,7 @@ func _lago(centro: Vector3, raio: float, com_folhas := false, kit_lagoa := false
 	forma.radius = raio - LAGO_BEIRA
 	forma.height = 4.0
 	Util.collider(no, forma, Vector3(0, 1.2, 0))
+	corpos_lagos.append(no)
 	if kit_lagoa:
 		_lagoa_sino(centro, raio, nivel)
 		lagos.append([centro, raio])
@@ -1581,6 +1621,7 @@ func _build_world() -> void:
 		_trilha(trilhas[i][0], trilhas[i][1], relevo._trilhas[i])
 	_carregou(0.405, "Abrindo as estradas...")
 	lagos.clear()
+	corpos_lagos.clear()
 	for l in specs_lagos:
 		_lago(l[0], l[1], l[2], l.size() > 3 and l[3])
 	# a estrada em 3D por cima da terra batida pintada (depois dos lagos, que cortam a estrada)
@@ -1765,7 +1806,7 @@ func _scatter_resources() -> void:
 		placed.append(c.global_position)
 	for r in regioes:
 		placed.append(r["centro"])
-	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados() + marcos.pontos_ocupados():
 		placed.append(pr)
 	# dentro da muralha é a vila (casas e praça): árvores e pedras só do lado de fora
 	_scatter_on(Vector3.ZERO, MURO_RAIO + 2.5, PLATEAU_RADIUS - 3.0, {"madeira": 24, "pedra": 12}, placed)
@@ -1863,7 +1904,7 @@ func _decorate() -> void:
 		_marcar(n.global_position)
 	for n in [forge, altar, ilda, voz, tobias, pipa, quadro] + chests:
 		_marcar(n.global_position)
-	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados():
+	for pr in ruinas.pontos_ocupados() + lobby.pontos_ocupados() + travessia.pontos_ocupados() + exploracao.pontos_ocupados() + marcos.pontos_ocupados():
 		_marcar(pr)
 	# casas, bancas e torres da vila (vila_arte.gd)
 	for pv in vila_arte.pontos_ocupados():
@@ -3108,6 +3149,8 @@ func _nearest_station(who) -> Node3D:
 	stations.append_array(exploracao.estacoes())
 	stations.append_array(lobby.estacoes())
 	stations.append_array(resgates.estacoes())
+	if incendios != null:
+		stations.append_array(incendios.estacoes())
 	stations.append_array(encontros.estacoes())
 	stations.append_array(ruina_andante.estacoes())
 	stations.append(pesca.fogueira)
@@ -3160,6 +3203,9 @@ func interact(who) -> void:
 		st = ivo
 	if st != null and st.get("caido") is bool and st.caido:
 		hud.toast("%s está caído. Levanta em %d s." % [st.npc_name().split(",")[0], int(ceil(float(st.levantar_left)))])
+		return
+	if st != null and incendios.eh_estacao(st):
+		incendios.interagir(who, st)
 		return
 	if st == bau_vila:
 		abrir_bau_vila(who)
@@ -3988,6 +4034,8 @@ func _update_hud() -> void:
 		hud.set_prompt(tp_casa)
 	elif st != null and st.get("caido") is bool and st.caido:
 		hud.set_prompt("%s está caído  ·  levanta em %d s" % [st.npc_name().split(",")[0], int(ceil(float(st.levantar_left)))])
+	elif st != null and incendios.eh_estacao(st):
+		hud.set_prompt(incendios.texto_prompt(st))
 	elif st == bau_vila:
 		hud.set_prompt("E: abrir o Baú da Vila (guardar e pegar)")
 	elif st == forge:
@@ -4616,6 +4664,7 @@ func _apply_save(data: Dictionary) -> void:
 	set_produtoras(int(data.get("produtoras", 1)))
 	definir_evento(String(data.get("evento", "")))
 	tempo.definir(String(data.get("tempo", "")))
+	clima.pular()
 	missoes.sortear(day, rng)
 	avancar_nevoa(raio_nevoa_no_dia(day))
 	dificuldade = String(data.get("dificuldade", dificuldade))
@@ -5892,7 +5941,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel, "tor_n": torres_nivel, "prd_n": produtoras_nivel,
 		"mur": mur, "vig": vig, "port": port, "est": est, "rec": rec, "cen": coleta.foto(), "chao": coleta_chao.foto(), "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "ruinas": ruinas.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.atual, "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
+		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "ruinas": ruinas.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.atual, "clima": clima.foto(), "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
 
 
@@ -6157,6 +6206,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 		tempo.definir(tp)
 		if tp != "":
 			hud.toast(tempo.texto())
+	clima.aplicar_rede(f.get("clima", {}))
 	var ev := String(f.get("evento", ""))
 	if ev != evento:
 		evento = ev

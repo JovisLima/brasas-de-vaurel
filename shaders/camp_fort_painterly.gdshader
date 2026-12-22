@@ -7,6 +7,7 @@
 //    variação pelo mundo (pinceladas) e sem detalhe fino demais de longe.
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_back;
+#include "res://scripts/clima.gdshaderinc"
 
 uniform sampler2D atlas_cor : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 // Normal do atlas lida como cor comum (não depende do .import marcar a textura como normal map).
@@ -84,10 +85,12 @@ void fragment() {
 	cor = mix(cor, cor_musgo * (0.7 + lum), topo * musgo_topo);
 	float ao = 1.0 - base * oclusao_base;
 
+	float clima_rug = rugosidade;
+	clima_superficie(pos_mundo, normal_mundo, cor, clima_rug);
 	ALBEDO = cor * ao;
 	NORMAL_MAP = texture(atlas_normal, UV).rgb;
 	NORMAL_MAP_DEPTH = forca_normal;
-	ROUGHNESS = rugosidade;
+	ROUGHNESS = clima_rug;
 	SPECULAR = especular;
 	METALLIC = 0.0;
 	AO = ao;
