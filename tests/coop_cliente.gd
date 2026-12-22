@@ -253,6 +253,20 @@ func _run() -> void:
 	p._interagir()
 	check(await ate(func(): return main.resgates.tem("bia") and main.resgates.nos["bia"].global_position.distance_to(main.resgates.PESSOAS["bia"]["pos"]) < 0.1, 10.0), "Bia resgatada se muda para a vila no convidado")
 	main.menu.close()
+	# a andarilha rara: aparece, anda e atende o E do convidado
+	var ra = main.ruina_andante
+	check(await ate(func(): return ra.ativa and ra.visible, 10.0), "a Ruína Andante aparece no convidado")
+	var de_ra: Vector3 = ra.global_position
+	check(await ate(func(): return ra.global_position.distance_to(de_ra) > 1.0, 10.0), "a Ruína Andante anda no convidado")
+	var tocou := false
+	for tentativa in 5:
+		p.global_position = ra.global_position + Vector3(0.8, 0.5, 0)
+		await wait(0.6)
+		p._interagir()
+		tocou = await ate(func(): return ra.tocaram.has(Rede.meu_id()), 2.0)
+		if tocou:
+			break
+	check(tocou and ra.texto_prompt() == "O sino rachado ainda vibra", "o convidado toca o sino rachado")
 	# masmorra: desce na Fenda que o anfitrião abriu
 	check(await ate(func(): return main.masmorra.aberta() and main.masmorra.entrada.visible, 15.0), "Fenda na Névoa aparece no convidado")
 	p.global_position = main.masmorra.entrada_pos + Vector3(0, 0.5, 0)
@@ -265,6 +279,7 @@ func _run() -> void:
 	await _foto("coop_convidado")
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
 	check(await ate(func(): return not main.masmorra.dentro(p.global_position) and not main.masmorra.aberta(), 10.0), "anoitecer fecha a Fenda e tira o convidado")
+	check(await ate(func(): return not ra.ativa and not ra.visible, 10.0), "a Ruína Andante vai embora no convidado ao anoitecer")
 	check(await ate(func(): return main.evento == "calmaria", 10.0), "evento aleatório chega do anfitrião")
 	check(await ate(func(): return is_equal_approx(main.raio_nevoa, main.OUTER_DIST + 60.0), 10.0), "névoa que sobe chega ao convidado")
 	check(await ate(func(): return main.dificuldade == "sino_rachado", 10.0), "dificuldade chega ao convidado")

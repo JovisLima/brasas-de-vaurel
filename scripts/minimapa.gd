@@ -187,6 +187,11 @@ func _draw() -> void:
 			var rp2: Vector2 = _p(ru["centro"])
 			var cor_r: Color = main.ruinas.RUINAS[id]["cor"]
 			draw_rect(Rect2(rp2 - Vector2(3, 3), Vector2(6, 6)), cor_r)
+	# a andarilha rara só aparece onde o grupo já explorou
+	if main.ruina_andante.ativa and visto(main.ruina_andante.global_position):
+		var aq: Vector2 = _p(main.ruina_andante.global_position)
+		draw_circle(aq, 4.5, Color(1.0, 0.62, 0.3))
+		draw_arc(aq, 7.0 + 2.0 * absf(sin(Time.get_ticks_msec() / 400.0)), 0.0, TAU, 16, Color(1.0, 0.8, 0.55), 1.5)
 	if main.tobias.visible:
 		draw_circle(_p(main.tobias.global_position), 4.5, Color(0.95, 0.85, 0.4))
 	for id in main.remotos:
