@@ -57,7 +57,7 @@ static func paleta(kind: String) -> Dictionary:
 					"aura_tex": "faisca", "aura_aditivo": true})
 		"silencio": # escuridão fria; a única brasa é o acento
 			return C.paleta(Color(0.6, 0.66, 0.74), {"nucleo": Color(0.9, 0.94, 1.0), "borda": Color(0.05, 0.05, 0.07),
-					"fumaca": Color(0.05, 0.05, 0.06), "acento": Color(1.0, 0.6, 0.25), "aviso": Color(0.8, 0.88, 1.0),
+					"fumaca": Color(0.05, 0.05, 0.06), "acento": Color(1.0, 0.6, 0.25), "aviso": Color(0.5, 0.4, 0.9),
 					"queimado": Color(0.02, 0.02, 0.03), "detrito": "brasa", "detrito_cor": Color(0.12, 0.12, 0.14),
 					"aura_tex": "fumaca", "aura_aditivo": false})
 	# colosso novo: brasa âmbar (assinatura do jogo)
@@ -109,6 +109,9 @@ static func aviso(main: Node, pos: Vector3, raio: float, tempo: float, kind: Str
 	if not C.ok(main) or tempo <= 0.05:
 		return
 	var pal := paleta(kind)
+	if kind == "silencio":
+		escuridao(main, pos, raio, tempo)
+		return
 	Efeitos.chao(main, pos, "brilho", raio * 1.05, tempo + 0.1, Color(pal["energia"], 0.28), true, 0.25, 0.0, 0.95)
 	Efeitos.chao(main, pos, "anel_choque", raio, tempo + 0.1, Color(pal["borda"], 0.55), false, 0.9, 0.0, 0.2)
 	var no := C.temporario(main, pos, "AvisoColosso", tempo + 1.2)
@@ -133,6 +136,39 @@ static func aviso(main: Node, pos: Vector3, raio: float, tempo: float, kind: Str
 	p.color_initial_ramp = C.sorteio([pal["aviso"], pal["acento"]], [0.8, 0.2])
 	p.emitting = true
 	C.depois(no, maxf(0.05, tempo - vida * 0.5), p.set.bind("emitting", false))
+
+
+## O Silêncio não acende nada: ele apaga. A escuridão se fecha no círculo, fumaça preta corre para o
+## centro e um fio lilás marca a beira. ≤ 34 partículas, sem luz.
+static func escuridao(main: Node, pos: Vector3, raio: float, tempo: float) -> void:
+	if not C.ok(main) or tempo <= 0.05:
+		return
+	Efeitos.chao(main, pos, "brilho", raio * 1.7, tempo + 0.35, Color(0.01, 0.01, 0.03, 0.8), false, 0.95, 0.0, 0.2)
+	Efeitos.chao(main, pos, "brilho", raio * 1.1, tempo + 0.35, Color(0.01, 0.01, 0.03, 0.9), false, 0.1, 0.0, 0.9)
+	Efeitos.chao(main, pos, "onda_sino", raio, tempo + 0.1, Color(0.5, 0.4, 0.95, 0.45), true, 1.0, 0.0, 0.2)
+	var no := C.temporario(main, pos, "EscuridaoSilencio", tempo + 1.4)
+	var vida := clampf(tempo * 0.75, 0.4, 1.3)
+	for camada in [["fumaca", false, raio * 0.42, 14, 0.75, Color(0.03, 0.03, 0.06)], ["faisca", true, 0.22, 20, 0.7, Color(0.55, 0.45, 1.0)]]:
+		var p := C.emissor(no, camada[0], camada[1], camada[2], C.n(camada[3]), vida)
+		p.one_shot = false
+		p.explosiveness = 0.0
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		p.emission_ring_axis = Vector3.UP
+		p.emission_ring_radius = raio * 1.15
+		p.emission_ring_inner_radius = raio * 0.9
+		p.emission_ring_height = 0.3
+		p.position = Vector3(0, 0.5, 0)
+		p.direction = Vector3.UP
+		p.spread = 20.0
+		p.initial_velocity_min = 0.2
+		p.initial_velocity_max = 0.7
+		p.gravity = Vector3.ZERO
+		p.radial_accel_min = -raio * 1.9 / (vida * vida)
+		p.radial_accel_max = -raio * 1.5 / (vida * vida)
+		p.color_ramp = C.rampa(camada[4], true)
+		p.color = camada[5]
+		p.emitting = true
+		C.depois(no, maxf(0.05, tempo - vida * 0.5), p.set.bind("emitting", false))
 
 
 # ---------------------------------------------------------------- golpes
@@ -414,4 +450,6 @@ static func _detalhe(main: Node, no: Node3D, pos: Vector3, raio: float, kind: St
 		"arauto", "sentinela":
 			C.onda_ar(main, pos + Vector3(0, 2.5, 0), raio * 1.2, Color(pal["energia"], 0.35), 0.45)
 		"silencio":
-			Efeitos.chao(main, pos, "brilho", raio * 1.1, 1.4, Color(pal["fumaca"], 0.7), false, 0.4, 0.0, 0.15)
+			# a luz some em volta e volta aos poucos
+			Efeitos.chao(main, pos, "brilho", raio * 1.7, 1.8, Color(0.01, 0.01, 0.03, 0.85), false, 0.3, 0.0, 0.12)
+			C.onda_ar(main, pos + Vector3(0, 1.6, 0), raio * 1.3, Color(0.35, 0.28, 0.7, 0.45), 0.5)

@@ -193,10 +193,11 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float, kind: String
 		cor_borda = VfxColossos.cor_aviso(kind)
 		VfxColossos.aviso(main, pos, raio, atraso, kind)
 	elif tipo in ["onda", "sombra"]:
-		cor_borda = Color(0.7, 0.55, 1.0)
+		cor_borda = Color(0.55, 0.4, 0.95)
+		VfxColossos.escuridao(main, pos, raio, atraso)
 	var fora := MeshInstance3D.new()
 	var toro := TorusMesh.new()
-	toro.inner_radius = raio - 0.18
+	toro.inner_radius = raio - 0.11
 	toro.outer_radius = raio
 	fora.mesh = toro
 	fora.material_override = Util.mat(cor_borda, 2.0)
@@ -204,7 +205,7 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float, kind: String
 	fora.scale = Vector3(1.0, 0.3, 1.0)
 	var dentro := MeshInstance3D.new()
 	var toro2 := TorusMesh.new()
-	toro2.inner_radius = 0.82
+	toro2.inner_radius = 1.0 - clampf(0.12 / raio, 0.01, 0.12)
 	toro2.outer_radius = 1.0
 	dentro.mesh = toro2
 	dentro.material_override = Util.mat(cor_borda, 2.5)
@@ -221,6 +222,11 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float, kind: String
 		# cor do colosso: menos emissão para a cor não estourar em branco de dia
 		for anel in [fora, dentro]:
 			(anel.material_override as StandardMaterial3D).emission_energy_multiplier = 0.35
+	for anel in [fora, dentro]:
+		var mt := anel.material_override as StandardMaterial3D
+		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mt.albedo_color.a = 0.8
+		mt.emission_energy_multiplier = minf(mt.emission_energy_multiplier, 0.9)
 	var tw := dentro.create_tween()
 	tw.tween_property(dentro, "scale", Vector3(raio, 0.3, raio), atraso)
 	# o que cai (o golpe do colosso só marca o chão)

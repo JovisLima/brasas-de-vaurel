@@ -62,7 +62,7 @@ void fragment() {
 	cor = mix(cor, brilho_ceu, floor(fres * reflexo * 4.0) / 4.0);
 	// risquinhos claros de luz na superfície
 	float risco = smoothstep(0.86, 0.95, ruido(vec2(p.x * 0.9 + t * 0.2, p.y * 3.2)));
-	cor = mix(cor, brilho_ceu, risco * 0.35);
+	cor = mix(cor, brilho_ceu, risco * 0.12);
 	// beira: a água fica rasa e barrenta e some no chão, com a linha tremida (sem facetas)
 	float nb = ruido(p * 0.8) * 0.6 + ruido(p * 2.6 + 7.1) * 0.4;
 	float beira = smoothstep(0.0, 1.0, dentro + (nb - 0.5) * 0.45);
@@ -74,6 +74,12 @@ void fragment() {
 		beira = min(beira, espessura);
 	}
 	cor = mix(mix(lama, cor, 0.35), cor, smoothstep(0.35, 0.95, beira));
+	if (beira_rasa) {
+		// degrau de água clara e rasa antes do fundo, com um fio de espuma quebrado na linha da margem
+		cor = mix(cor, raso * 1.12, (1.0 - smoothstep(0.55, 1.0, beira)) * smoothstep(0.25, 0.5, beira) * 0.5);
+		float fio = smoothstep(0.2, 0.28, beira) * (1.0 - smoothstep(0.3, 0.42, beira)) * smoothstep(0.4, 0.6, ruido(p * 1.7 + t * 0.1));
+		cor = mix(cor, brilho_ceu, fio * 0.45);
+	}
 	ALBEDO = cor;
 	ROUGHNESS = 0.8;
 	METALLIC = metalico * 0.3;

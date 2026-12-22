@@ -32,7 +32,9 @@ const FRENTE := 1.0
 const PERTO := 55.0
 const MEIO := 110.0
 const LONGE := 190.0
-const TRIS_MEIO := 2500
+## (22/12) a pedra inteira tem até 9 mil triângulos e o paredão empilha dezenas: de perto basta a metade
+const TRIS_PERTO := 4500
+const TRIS_MEIO := 1800
 const TRIS_LONGE := 700
 
 ## Espaço entre as amostras (metros) e quanto o chão precisa subir por metro para virar paredão.
@@ -186,7 +188,7 @@ static func _malha(peca: String) -> Array:
 	var centro := Vector3(caixa.get_center().x, caixa.position.y, caixa.get_center().z)
 	var norm := Transform3D(Basis.from_scale(esc), -centro * esc) * t
 	var prop := Vector2(caixa.size.x, caixa.size.z) / maxf(caixa.size.y, 0.01)
-	_malhas[peca] = [malha, Modelos.leve(malha, TRIS_MEIO), Modelos.leve(malha, TRIS_LONGE), norm, prop]
+	_malhas[peca] = [Modelos.leve(malha, TRIS_PERTO), Modelos.leve(malha, TRIS_MEIO), Modelos.leve(malha, TRIS_LONGE), norm, prop]
 	return _malhas[peca]
 
 
@@ -410,6 +412,9 @@ void vertex() {
 	alto = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
 }
 void fragment() {
+	if (fosco_janela(VERTEX, INV_VIEW_MATRIX, PROJECTION_MATRIX) > fosco_bayer(FRAGCOORD.xy)) {
+		discard;
+	}
 	vec3 t = texture(textura, UV).rgb;
 	float luz = clamp(dot(t, vec3(0.3, 0.59, 0.11)) / media, 0.35, 1.6);
 	float topo = smoothstep(0.45, 0.8, alto) * quanto;

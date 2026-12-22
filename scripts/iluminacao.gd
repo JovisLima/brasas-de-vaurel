@@ -34,6 +34,21 @@ const LUA_ROTACAO := Vector3(-46.0, 62.0, 0.0)
 const LUA_COR := Color(0.6, 0.7, 1.0)
 
 
+## O clima de cada bioma por cima da hora do dia. "sol", "ambiente" e "ceu" multiplicam a cor; "nevoa" a
+## densidade; "claro" a luz ambiente de dia; "noite" a luz ambiente à noite (as copas fecham o luar).
+const LUZ_BIOMA := {
+	"vila": {},
+	"campina": {"sol": Color(1.0, 0.98, 0.92)},
+	"bosque": {"sol": Color(0.98, 1.0, 0.86), "ambiente": Color(0.86, 1.0, 0.92), "ceu": Color(0.9, 1.0, 0.93), "nevoa": 1.4, "claro": 1.1, "noite": 1.9},
+	"pedreira": {"sol": Color(1.0, 0.97, 0.92), "ambiente": Color(0.96, 0.98, 1.05)},
+	"salinas": {"sol": Color(0.86, 0.84, 0.81), "ambiente": Color(0.95, 1.0, 1.08), "claro": 0.85, "nevoa": 0.8},
+	"canion": {"sol": Color(1.0, 0.9, 0.74), "ambiente": Color(1.06, 0.95, 0.94), "ceu": Color(1.1, 0.97, 0.86), "nevoa": 1.3, "claro": 1.1, "noite": 1.35},
+	"cinzas": {"sol": Color(0.92, 0.82, 0.74), "ambiente": Color(0.96, 0.92, 0.96), "ceu": Color(0.95, 0.86, 0.84), "nevoa": 1.15, "claro": 0.75},
+	"gelo": {"sol": Color(0.8, 0.87, 0.97), "ambiente": Color(0.86, 0.98, 1.16), "ceu": Color(0.92, 1.0, 1.1), "nevoa": 1.3, "claro": 0.78},
+	"charco": {"sol": Color(0.94, 0.97, 0.82), "ambiente": Color(0.9, 1.0, 0.95), "ceu": Color(0.84, 0.94, 0.86), "nevoa": 2.0, "claro": 1.2, "noite": 2.1},
+}
+
+
 static func penumbra(tabela: Dictionary) -> float:
 	return float(tabela.get(Qualidade.atual(), 0.0))
 

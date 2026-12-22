@@ -39,6 +39,8 @@ const Movimento = preload("res://scripts/movimento.gd")
 
 var raiz: Control
 var rolagem: ScrollContainer
+## Faixa de abas (Opções): preenchida por `abas` depois do `open`.
+var faixa_abas: HBoxContainer
 var painel: PanelContainer
 var fechar: TextureButton
 var lista_menu: VBoxContainer
@@ -112,6 +114,10 @@ func _ready() -> void:
 	filete.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	filete.custom_minimum_size = Vector2(0, 2)
 	vb.add_child(filete)
+	faixa_abas = HBoxContainer.new()
+	faixa_abas.add_theme_constant_override("separation", 8)
+	faixa_abas.visible = false
+	vb.add_child(faixa_abas)
 	info = Label.new()
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
@@ -135,7 +141,7 @@ func _ready() -> void:
 	rolagem.add_child(lista_menu)
 	list = lista_menu
 	hint = Label.new()
-	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_font_size_override("font_size", 15)
 	hint.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	vb.add_child(hint)
@@ -155,7 +161,176 @@ func _conversa_de(title: String) -> Array:
 func _ajustar_altura() -> void:
 	var alto := list.get_combined_minimum_size().y
 	var maximo := get_viewport().get_visible_rect().size.y * 0.62
+	if faixa_abas.visible:
+		alto = maxf(alto, ALTURA_ABAS)  # o painel não muda de tamanho ao trocar de aba
 	rolagem.custom_minimum_size.y = minf(alto, maximo)
+
+
+const ALTURA_ABAS := 400.0
+var _abas: Array = []
+var _aba_atual := 0
+
+
+## Abas no alto da tela aberta. `lista`: [[nome, Callable que abre a aba], ...].
+func abas(lista: Array, atual: int) -> void:
+	if desvio.is_valid():
+		return
+	_abas = lista
+	_aba_atual = atual
+	for i in lista.size():
+		var b := Button.new()
+		b.text = String(lista[i][0])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 18)
+		b.focus_mode = Control.FOCUS_NONE  # teclado e controle trocam por Q/E e LB/RB
+		for est in ["normal", "hover", "pressed"]:
+			var qual: String = "pressionado" if i == atual else {"normal": "normal", "hover": "hover", "pressed": "pressionado"}[est]
+			b.add_theme_stylebox_override(est, Tema.botao(qual, true))
+		if i == atual:
+			b.add_theme_color_override("font_color", Color.WHITE)
+		b.pressed.connect(_ir_aba.bind(i))
+		faixa_abas.add_child(b)
+	faixa_abas.visible = true
+	hint.text = "Setas ou mouse para escolher  ·  esquerda e direita ajustam  ·  Q e E (LB e RB) trocam de aba"
+	_ajustar_altura()
+
+
+func _ir_aba(i: int) -> void:
+	if i == _aba_atual or i < 0 or i >= _abas.size():
+		return
+	Fx.play("clique", -10.0, 0.05)
+	(_abas[i][1] as Callable).call()
+
+
+func _trocar_aba(ev: InputEvent) -> bool:
+	if not faixa_abas.visible or not ev.is_pressed() or ev.is_echo():
+		return false
+	var passo := 0
+	if ev is InputEventKey:
+		passo = -1 if ev.keycode == KEY_Q else (1 if ev.keycode == KEY_E else 0)
+	elif ev is InputEventJoypadButton:
+		passo = -1 if ev.button_index == JOY_BUTTON_LEFT_SHOULDER else (1 if ev.button_index == JOY_BUTTON_RIGHT_SHOULDER else 0)
+	if passo == 0:
+		return false
+	_ir_aba(posmod(_aba_atual + passo, _abas.size()))
+	return true
+
+
+# ---------------------------------------------------------------- linhas com controle (Opções)
+
+const LARGURA_CONTROLE := 250.0
+
+
+## Controle à direita da linha `b`, que muda o valor ali mesmo, sem reabrir a tela. `opt` traz "mudar"
+## (Callable que recebe o valor novo) e um destes: "barra" ({valor, min, max, passo}, em %), "chave" (bool)
+## ou "escolha" ({valor, lista: [[valor, nome], ...]}).
+func _controle(b: Button, opt: Dictionary) -> void:
+	var mudar: Callable = opt["mudar"]
+	var caixa := HBoxContainer.new()
+	caixa.add_theme_constant_override("separation", 10)
+	caixa.alignment = BoxContainer.ALIGNMENT_END
+	caixa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caixa.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	caixa.offset_left = -LARGURA_CONTROLE - 26.0
+	caixa.offset_right = -26.0
+	b.add_child(caixa)
+	var andar: Callable  # recebe -1, +1 ou 0 (Enter)
+	var valor := Label.new()
+	valor.add_theme_font_size_override("font_size", 18)
+	valor.add_theme_color_override("font_color", Tema.BRASA_CLARA)
+	valor.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	valor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if opt.has("barra"):
+		var d: Dictionary = opt["barra"]
+		var s := HSlider.new()
+		s.min_value = float(d["min"])
+		s.max_value = float(d["max"])
+		s.step = float(d["passo"])
+		s.set_value_no_signal(float(d["valor"]))
+		s.focus_mode = Control.FOCUS_NONE
+		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		s.custom_minimum_size.y = 26
+		caixa.add_child(s)
+		valor.custom_minimum_size.x = 56
+		valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		valor.text = "%d%%" % int(s.value)
+		caixa.add_child(valor)
+		s.value_changed.connect(func(v: float):
+			valor.text = "%d%%" % int(v)
+			mudar.call(int(v)))
+		s.drag_started.connect(b.grab_focus)
+		andar = func(p: int):
+			if p == 0:
+				s.value = s.min_value if s.value >= s.max_value else s.value + s.step * 2.0
+			else:
+				s.value += s.step * p
+	elif opt.has("chave"):
+		var estado := [bool(opt["chave"])]
+		var trilho := Panel.new()
+		trilho.custom_minimum_size = Vector2(52, 24)
+		trilho.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		trilho.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bola := Panel.new()
+		bola.size = Vector2(18, 18)
+		bola.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		trilho.add_child(bola)
+		caixa.add_child(valor)
+		caixa.add_child(trilho)
+		var pintar := func(anima: bool):
+			var on: bool = estado[0]
+			valor.text = "sim" if on else "não"
+			trilho.add_theme_stylebox_override("panel", Tema.caixa(Color(Tema.BRASA, 0.75) if on else Color(0.05, 0.045, 0.05, 0.9), Tema.BRASA_CLARA if on else Tema.BORDA, 1, 12, Vector2.ZERO))
+			bola.add_theme_stylebox_override("panel", Tema.caixa(Color(1.0, 0.93, 0.8) if on else Color(0.55, 0.5, 0.46), Color.TRANSPARENT, 0, 9, Vector2.ZERO))
+			var alvo := Vector2(31 if on else 3, 3)
+			if anima:
+				bola.create_tween().tween_property(bola, "position", alvo, 0.1)
+			else:
+				bola.position = alvo
+		pintar.call(false)
+		andar = func(p: int):
+			var novo: bool = not estado[0] if p == 0 else p > 0
+			if novo == estado[0]:
+				return
+			estado[0] = novo
+			pintar.call(true)
+			mudar.call(novo)
+	else:
+		var d: Dictionary = opt["escolha"]
+		var lista: Array = d["lista"]
+		var i := [0]
+		for k in lista.size():
+			if lista[k][0] == d["valor"]:
+				i[0] = k
+		valor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		valor.text = String(lista[i[0]][1])
+		andar = func(p: int):
+			i[0] = posmod(int(i[0]) + (1 if p >= 0 else -1), lista.size())
+			valor.text = String(lista[i[0]][1])
+			mudar.call(lista[i[0]][0])
+		for lado in [-1, 1]:
+			var seta := Button.new()
+			seta.flat = true
+			seta.text = "‹" if lado < 0 else "›"
+			seta.focus_mode = Control.FOCUS_NONE
+			seta.add_theme_font_size_override("font_size", 24)
+			seta.add_theme_color_override("font_color", Tema.BRASA_CLARA)
+			for est in ["normal", "hover", "pressed"]:
+				seta.add_theme_stylebox_override(est, StyleBoxEmpty.new())
+			seta.custom_minimum_size.x = 28
+			seta.pressed.connect(func(): andar.call(lado))
+			caixa.add_child(seta)
+			if lado < 0:
+				caixa.add_child(valor)
+	b.pressed.connect(func():
+		Fx.play("clique", -10.0, 0.05)
+		andar.call(0))
+	b.gui_input.connect(func(ev: InputEvent):
+		var p := -1 if ev.is_action_pressed("ui_left", true) else (1 if ev.is_action_pressed("ui_right", true) else 0)
+		if p != 0:
+			b.accept_event()
+			andar.call(p))
 
 
 func _abrir_vitrine(options: Array) -> void:
@@ -177,11 +352,21 @@ func _abrir_vitrine(options: Array) -> void:
 
 
 func _mostrar_previa(opt: Dictionary) -> void:
+	if (opt["previa"] as Dictionary).has("criatura"):
+		_previa.mostrar_criatura(String(opt["previa"]["criatura"]), bool(opt["previa"].get("sombra", false)))
+		return
 	_previa.mostrar_personagem(opt["previa"], bool(opt.get("de_costas", false)))
 
 
+## Refaz o quadro do personagem sem reabrir o menu (as linhas passam a mostrar o visual novo).
+func atualizar_previa(v: Dictionary) -> void:
+	if vitrine.visible and _previa != null:
+		_previa.mostrar_personagem(v)
+
+
 ## options: Array de Dictionary com "label" (String), "enabled" (bool) e "action" (Callable). Opcionais: "cor",
-## "icone", "imagem" (Texture2D), "previa", "de_costas" e "em_uso" (ver `vitrine`).
+## "icone", "imagem" (Texture2D), "previa", "de_costas" e "em_uso" (ver `vitrine`); "mudar" com "barra", "chave" ou "escolha" (ver `_controle`);
+## "parado" (a opção só mostra a prévia: Enter não faz nada).
 func open(title: String, text: String, options: Array, closable: bool = true) -> void:
 	if desvio.is_valid():
 		desvio.call(title, text, options, closable)
@@ -192,6 +377,10 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 	for c in lista_menu.get_children():
 		lista_menu.remove_child(c)
 		c.queue_free()
+	for c in faixa_abas.get_children():
+		faixa_abas.remove_child(c)
+		c.queue_free()
+	faixa_abas.visible = false
 	title_label.text = title
 	info.text = text
 	info.visible = text != ""
@@ -238,7 +427,10 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 			b.add_theme_color_override("font_color", cor)
 			b.add_theme_color_override("font_focus_color", cor.lightened(0.3))
 			b.add_theme_color_override("font_hover_color", cor.lightened(0.3))
-		b.pressed.connect(_on_pick.bind(opt))
+		if opt.has("mudar"):
+			_controle(b, opt)
+		elif not opt.get("parado", false):
+			b.pressed.connect(_on_pick.bind(opt))
 		list.add_child(b)
 		if first == null and not b.disabled:
 			first = b
@@ -298,6 +490,9 @@ func _on_pick(opt: Dictionary) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_open and _trocar_aba(event):
+		get_viewport().set_input_as_handled()
+		return
 	if not is_open or not can_close:
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact"):

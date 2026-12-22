@@ -859,7 +859,9 @@ func _vfx_colosso(acao: String, raio: float, onde: Vector3 = Vector3.INF) -> voi
 func _spit(at: Vector3) -> void:
 	Fx.play("cuspe", -4.0)
 	var cor_bola: Color = KINDS[kind].get("cuspe", Color(1.0, 0.45, 0.15))
-	var ball := Util.mesh(main, Util.sphere(0.25), cor_bola, Vector3.ZERO, 4.0)
+	# caroço pequeno na cor da criatura, com halo e rastro (a esfera acesa estourava numa bola branca)
+	var ball := Util.mesh(main, Util.sphere(0.15), cor_bola, Vector3.ZERO, 0.9)
+	Fx.rastro_cuspe(ball, cor_bola)
 	var from := global_position + Vector3(0, 1.1, 0)
 	ball.global_position = from
 	var land := at + Vector3(0, 0.3, 0)
