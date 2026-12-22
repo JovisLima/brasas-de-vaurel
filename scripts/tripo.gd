@@ -265,7 +265,27 @@ static func _globais_descanso(s: Skeleton3D) -> Array:
 	return g
 
 
-static func _converter(src: Animation, raiz_fonte: Node, fonte: Skeleton3D, alvo: Skeleton3D, mt: Basis, mt_q: Quaternion, caminho_alvo: String) -> Animation:
+## Converte todas as animações de `ap` (cena `raiz_fonte`, de outra biblioteca) para o esqueleto `alvo` do modelo `raiz`.
+## `nomes`: nome do osso na Kenney (OSSOS) -> nome na biblioteca de origem. Devolve {nome do clipe: Animation}.
+static func converter_de(raiz_fonte: Node, ap: AnimationPlayer, raiz: Node3D, alvo: Skeleton3D, nomes: Dictionary) -> Dictionary:
+	var r := {}
+	var fonte := _esqueleto(raiz_fonte)
+	if ap == null or fonte == null:
+		return r
+	var mt := _ate_raiz(alvo, raiz).basis
+	for nome in ap.get_animation_list():
+		r[nome] = _converter(ap.get_animation(nome), raiz_fonte, fonte, alvo, mt, mt.get_rotation_quaternion(), String(raiz.get_path_to(alvo)), nomes)
+	return r
+
+
+## A Godot troca o "." do nome do osso por "_" em alguns arquivos: tenta os dois.
+static func _osso_fonte(s: Skeleton3D, nome: String, nomes: Dictionary) -> int:
+	var n := String(nomes.get(nome, nome))
+	var i := s.find_bone(n)
+	return i if i >= 0 else s.find_bone(n.replace(".", "_"))
+
+
+static func _converter(src: Animation, raiz_fonte: Node, fonte: Skeleton3D, alvo: Skeleton3D, mt: Basis, mt_q: Quaternion, caminho_alvo: String, nomes_fonte: Dictionary = {}) -> Animation:
 	var ms := _ate_raiz(fonte, raiz_fonte).basis
 	var ms_q := ms.get_rotation_quaternion()
 	var gs_rest := _globais_descanso(fonte)
@@ -291,7 +311,7 @@ static func _converter(src: Animation, raiz_fonte: Node, fonte: Skeleton3D, alvo
 	var desvio := {}  # alvo -> Quaternion
 	var acumulado := {}  # alvo -> correção de pose (no mundo)
 	for nome in OSSOS:
-		var i := fonte.find_bone(nome)
+		var i := _osso_fonte(fonte, nome, nomes_fonte)
 		var j := alvo.find_bone(prefixo + String(NOMES.get(nome, nome)))
 		if i < 0 or j < 0:
 			continue
@@ -301,7 +321,7 @@ static func _converter(src: Animation, raiz_fonte: Node, fonte: Skeleton3D, alvo
 			pai_j = alvo.get_bone_parent(pai_j)
 		var alinha: Quaternion = acumulado[pai_j] if pai_j >= 0 else Quaternion.IDENTITY
 		if ALINHAR.has(nome):
-			var fi := fonte.find_bone(ALINHAR[nome])
+			var fi := _osso_fonte(fonte, ALINHAR[nome], nomes_fonte)
 			var fj := alvo.find_bone(prefixo + String(NOMES.get(ALINHAR[nome], ALINHAR[nome])))
 			if fi >= 0 and fj >= 0:
 				var ds: Vector3 = ms * (gs_rest[fi].origin - gs_rest[i].origin)
@@ -313,7 +333,7 @@ static func _converter(src: Animation, raiz_fonte: Node, fonte: Skeleton3D, alvo
 		var rt: Quaternion = mt_q * gt_rest[j].basis.get_rotation_quaternion()
 		desvio[j] = rs.inverse() * alinha * rt
 	# quadril: deslocamento proporcional à altura do quadril de cada um
-	var quadril_s := fonte.find_bone("Hips")
+	var quadril_s := _osso_fonte(fonte, "Hips", nomes_fonte)
 	var quadril_t := alvo.find_bone(prefixo + "Hips")
 	var razao := 1.0
 	if quadril_s >= 0 and quadril_t >= 0:

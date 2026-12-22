@@ -105,6 +105,13 @@ const TIPOS := {
 	"masc_silencio": {"arquivo": "masc_silencinho", "altura": 0.75, "alt_arq": 1.0, "modo": 3, "voa": 0.08,
 		"braco_x0": 0.3, "braco_x1": 0.36, "braco_y": 0.35, "ombro": Vector2(0.28, 0.6),
 		"balanco_braco": 0.25, "cauda_y": 0.3, "ritmo": 3.5, "olhos": 0, "forca_olhos": 2.0},
+	# Ruína Andante (andarilha rara, ruina_andante.gd) e a miniatura dela: o mesmo arquivo nas duas
+	"ruina_andante": {"arquivo": "and_ruina", "altura": 7.0, "alt_arq": 0.95, "modo": 0,
+		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
+		"balanco_braco": 0.2, "quadril": 0.3, "passo": 0.35, "ritmo": 2.2, "olhos": 1, "forca_olhos": 2.5, "pesado": true},
+	"masc_ruina": {"arquivo": "and_ruina", "altura": 0.85, "alt_arq": 0.95, "modo": 0,
+		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
+		"balanco_braco": 0.3, "quadril": 0.3, "passo": 0.45, "ritmo": 6.0, "olhos": 1, "forca_olhos": 2.0},
 	# chefes da Fenda por terra (o Guardião segue na Terra do Sino)
 	"besouro_raiz": {"arquivo": "fen_besouro_raiz", "altura": 1.5, "alt_arq": 0.999, "modo": 1,
 		"pata_y": 0.22, "casco": Vector2(0.2, 0.2), "passo": 0.7, "ritmo": 3.6, "olhos": 0, "forca_olhos": 2.5},

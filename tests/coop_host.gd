@@ -122,11 +122,13 @@ func _run() -> void:
 		check(await ate(func(): return main.casas.casa_de(c.peer_id) != null and main.casas.casa_de(c.peer_id)["moveis"].size() == 1, 20.0), "convidado ergue a casa e põe um móvel")
 	# só agora, longe da hora de domar o Brasalisco (a Bia perto dele roubaria o E)
 	main.resgates.aparecer("bia", 0, false)
+	check(main.ruina_andante.surgir(), "a Ruína Andante surge no anfitrião")
 	main.masmorra.abrir()
 	check(await ate(func(): return main.masmorra.dentro(c.alvo_pos), 30.0), "convidado desce na Fenda na Névoa")
 	check(c.arvore == ["c1"], "árvore do convidado chega ao anfitrião (Braço Firme)")
 	check(c.traje == "traje_geada" and c.trajes == ["traje_geada"], "convidado forja o Traje de Geada com o Ivo")
 	check(main.resgates.tem("bia") and Array(Save.account.get("resgatados", [])).has("bia"), "convidado resgata a Bia, que fica na conta do anfitrião")
+	check(main.ruina_andante.tocaram.has(c.peer_id), "o convidado toca o sino da Ruína Andante")
 	await wait(3.0)  # o convidado confere o Guardião antes do anoitecer fechar a Fenda
 	await _foto("coop_anfitriao")
 	main.phase_left = 0.01

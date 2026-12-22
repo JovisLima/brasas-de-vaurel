@@ -9,6 +9,7 @@
 ## E, Esc ou I fecham. No coop o convidado manda o pedido ao anfitrião, que decide (main._executar_acao "bau").
 extends CanvasLayer
 
+const Movimento = preload("res://scripts/movimento.gd")
 const Tema = preload("res://scripts/tema.gd")
 const Previa3D = preload("res://scripts/previa_3d.gd")
 const Hud = preload("res://scripts/hud.gd")
@@ -35,6 +36,7 @@ var col_previa: VBoxContainer
 var bt_guardar: Button
 var dica: Label
 var info: Label
+var centro: CenterContainer
 
 
 func _ready() -> void:
@@ -48,7 +50,7 @@ func _ready() -> void:
 	dim.color = Color(0.02, 0.015, 0.03, 0.66)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	raiz.add_child(dim)
-	var centro := CenterContainer.new()
+	centro = CenterContainer.new()
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	raiz.add_child(centro)
 	janela = PanelContainer.new()
@@ -140,7 +142,11 @@ func _rotulo(pai: Control) -> Label:
 func abrir(qual: String) -> void:
 	modo = qual
 	aberto = true
+	Movimento.firmar(raiz)
+	raiz.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
 	raiz.visible = true
+	Movimento.clarear(raiz)
+	Movimento.entrar(centro)
 	col_previa.visible = modo == "inventario"
 	col_bau.visible = modo == "bau"
 	bt_guardar.visible = modo == "bau"
@@ -165,8 +171,10 @@ func fechar() -> void:
 	if not aberto:
 		return
 	aberto = false
-	raiz.visible = false
-	previa.limpar()
+	raiz.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	Movimento.sair(raiz, func():
+		raiz.visible = false
+		previa.limpar())
 	_fechou_quadro = Engine.get_process_frames()
 	if not (main.menu != null and main.menu.is_open):
 		get_tree().paused = false
