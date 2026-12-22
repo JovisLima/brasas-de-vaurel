@@ -22,6 +22,7 @@ var palco: Node3D
 var pivo: Node3D
 var pivo_item: Node3D
 var _chave := ""
+var _busto := 0  # quadros em que ainda acerta a câmera do busto
 
 
 var ambiente: Environment
@@ -94,6 +95,9 @@ func _gui_input(ev: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
+	if _busto > 0 and pivo != null:
+		_busto -= 1
+		_enquadrar_busto()
 	_parado -= delta
 	if pivo != null and _parado <= 0.0:
 		pivo.rotation.y += giro * delta
@@ -104,6 +108,7 @@ func _process(delta: float) -> void:
 func limpar() -> void:
 	material = null
 	_luz_de_criatura(false)
+	_busto = 0
 	_chave = ""
 	pivo = null
 	pivo_item = null
@@ -294,13 +299,9 @@ func mostrar_npc(kind: String) -> void:
 	giro = 0.0
 	pivo = Node3D.new()
 	palco.add_child(pivo)
-	var alvo := Vector3(0, 1.55, 0)
-	var dist := 1.9
 	if kind == "vigias":
-		# o mesmo modelo do Meshy que os vigias usam na vila (veterano, nível 2)
+		# o mesmo modelo que os vigias usam na vila (veterano, nível 2)
 		Tripo.personagem(pivo, "npc_vigia_veterano", 1.8)
-		alvo = Vector3(0, 1.45, 0)
-		dist = 2.3
 	else:
 		var npc := StaticBody3D.new()
 		npc.set_script(NpcScript)
@@ -322,24 +323,30 @@ func mostrar_npc(kind: String) -> void:
 			for i in range(1, kids.size()):
 				if kids[i] is Node3D:
 					kids[i].visible = false
-		match kind:
-			"nena":
-				alvo = Vector3(0, 1.45, 0)
-			"tobias":
-				alvo = Vector3(0, 3.7, 0)
-			"pipa":
-				alvo = Vector3(0, 1.22, 0)
-				dist = 1.6
-			"voz":
-				# a criança de névoa em cima do poço é o rosto da Voz
-				alvo = Vector3(0, 1.75, 0)
-				dist = 3.2
-			"fia":
-				alvo = Vector3(0, 1.38, 0)
-			"tito":
-				alvo = Vector3(0, 1.32, 0)
 	# os NPCs olham para -Z no próprio nó: meia-volta para ficarem de frente para a câmera
 	pivo.rotation.y = PI - 0.35
+	_enquadrar_busto()
+	_busto = 3  # as pernas de pau do Tobias só erguem o corpo no quadro seguinte
+
+
+func _enquadrar_busto() -> void:
 	camera.fov = 32.0
-	camera.position = alvo + Vector3(0, 0.12 if kind != "voz" else 0.7, dist)
+	var alvo := Vector3(0, 1.55, 0)
+	var dist := 1.9
+	# busto pela medida do próprio corpo (quadril à cabeça): serve para criança, chapéu alto e pernas de pau
+	for sk: Skeleton3D in pivo.find_children("*", "Skeleton3D", true, false):
+		var cabeca := Vector3.INF
+		var quadril := Vector3.INF
+		for i in sk.get_bone_count():
+			var p := sk.global_transform * sk.get_bone_global_rest(i).origin
+			if sk.get_bone_name(i).ends_with("Head"):
+				cabeca = p
+			elif sk.get_bone_name(i).ends_with("Hips"):
+				quadril = p
+		if cabeca != Vector3.INF and quadril != Vector3.INF:
+			var tronco := cabeca.y - quadril.y
+			alvo = cabeca + Vector3(0, tronco * 0.2, 0)
+			dist = tronco * 4.6
+			break
+	camera.position = alvo + Vector3(0, dist * 0.06, dist)
 	camera.look_at(alvo)
