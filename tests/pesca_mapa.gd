@@ -60,8 +60,8 @@ func _run() -> void:
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility" and pasta != "":
 		# nesse modo o shader da água lê a profundidade errada e some: um azul liso mostra onde ela está
 		var azul := StandardMaterial3D.new()
-		azul.albedo_color = Color(0.15, 0.45, 0.75, 0.75)
-		azul.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		azul.albedo_color = Color(0.15, 0.45, 0.75)
+		azul.cull_mode = BaseMaterial3D.CULL_DISABLED
 		for m in main.find_children("*", "MeshInstance3D", true, false):
 			var mat = m.material_override if m.material_override != null else (m.mesh.surface_get_material(0) if m.mesh != null and m.mesh.get_surface_count() > 0 else null)
 			if mat is ShaderMaterial and mat.shader != null and mat.shader.resource_path.ends_with("/agua.gdshader"):
