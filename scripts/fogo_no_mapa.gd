@@ -46,11 +46,11 @@ func montar(pontos: Array, raio: float, com_luz: bool) -> void:
 	_fumaca.initial_velocity_min = 0.8
 	_fumaca.initial_velocity_max = 1.5
 	_fumaca.gravity = Vector3(0.28, 0.12, 0.1)
-	_fumaca.mesh = Fx.malha_fumaca(2.6, Color(0.27, 0.235, 0.215, 0.85))
+	_fumaca.mesh = Fx.malha_fumaca(2.6, Color.WHITE)
 	_fumaca.scale_amount_curve = Fx.curva_cresce(0.35, 1.5)
 	_fumaca.angle_min = 0.0
 	_fumaca.angle_max = 360.0
-	_fumaca.color_ramp = Fx.rampa_some(0.85)
+	_fumaca.color_ramp = _rampa_fumaca()
 	_fumaca.position = meio + Vector3(0, 0.9, 0)
 	add_child(_fumaca)
 	_brasas = Fx.embers(self, meio + Vector3(0, 0.5, 0), raio * 0.7, maxi(5, int(16 * fr)))
@@ -101,3 +101,11 @@ func _process(_delta: float) -> void:
 	if _luz != null and visible:
 		var t := Time.get_ticks_msec() / 1000.0 + position.x
 		_luz.light_energy = 2.0 * forca * (0.86 + 0.1 * sin(t * 7.3) + 0.06 * sin(t * 13.1))
+
+
+# Nasce escura junto da chama e clareia ao subir: numa cor só ela some contra o chão da vila.
+static func _rampa_fumaca() -> Gradient:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.15, 0.5, 1.0])
+	g.colors = PackedColorArray([Color(0.05, 0.046, 0.043, 0.0), Color(0.05, 0.046, 0.043, 0.9), Color(0.35, 0.33, 0.315, 0.65), Color(0.6, 0.6, 0.6, 0.0)])
+	return g

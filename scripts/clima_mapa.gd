@@ -71,7 +71,7 @@ func montar() -> void:
 	for no in main.corpos_lagos:
 		for c in no.get_children():
 			if c is CollisionShape3D:
-				_lagos.append([c, Vector3(no.position.x, 0, no.position.z), float((c.shape as CylinderShape3D).radius) + 0.4])
+				_lagos.append([c, Vector3(no.position.x, 0, no.position.z), float((c.shape as CylinderShape3D).radius) + main.LAGO_BEIRA])
 	_montar_vapor()
 	_mandar()
 
@@ -182,7 +182,7 @@ func _acertar_lagos() -> void:
 		var f := cs.shape as CylinderShape3D
 		cs.set_deferred("disabled", quer == "seco")
 		# congelado, o mesmo cilindro desce e vira piso no nível da água; senão volta a barrar a entrada
-		f.set_deferred("radius", float(l[2]) + (0.3 if quer == "gelo" else -0.4))
+		f.set_deferred("radius", float(l[2]) + (0.3 if quer == "gelo" else -main.LAGO_BEIRA))
 		cs.set_deferred("position", Vector3(0, -f.height * 0.5 + 0.02 if quer == "gelo" else 1.2, 0))
 	if voltou_agua:
 		_tirar_da_agua()

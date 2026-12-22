@@ -11,6 +11,8 @@ const ARQUIVOS := {"acerto": 4, "agua": 1, "bruto": 3, "clique": 2, "colosso": 3
 	"pedra": 3, "portao_abre": 1, "portao_golpe": 1, "sino_gongo": 1, "sombra": 2,
 	"passo_neve": 6, "passo_areia": 5, "passo_folhas": 2, "passo_madeira": 3, "passo_cascalho": 1, "passo_lama": 1,
 	"passo_agua": 2, "impacto_carne": 5, "impacto_pesado": 4,
+	# bichos da vila e do caminho (bichos_vila.gd, enemy.gd) e o mato que mexe (natureza_viva.gd)
+	"galinha": 2, "galinha_susto": 1, "corvo": 2, "asas": 1, "gato": 1, "cao": 2, "carneiro": 1, "mato": 1,
 	# magias das armas (mg_*): Especiais, Supremas e passivas; tocadas por HabArma.visual (ver HabArma.SONS)
 	"mg_corte_brasa": 1, "mg_explosao_brasa": 1, "mg_casco": 1, "mg_muralha": 1, "mg_afundar": 1, "mg_mare_lodo": 1,
 	"mg_fio_curador": 1, "mg_tear": 1, "mg_coragem": 1, "mg_dobre": 1, "mg_chuva": 1, "mg_fonte": 1,
