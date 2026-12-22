@@ -189,7 +189,7 @@ func _escrever_se_preciso(saindo: bool) -> void:
 
 func _gravar(caminho: String, titulo: String) -> void:
 	var t := PackedStringArray()
-	t.append("Brasas de Vaurel - relatório de erros")
+	t.append("Vaurel: The Last Bell - relatório de erros")
 	t.append(titulo)
 	t.append("Gerado em: %s" % Time.get_datetime_string_from_system(false, true))
 	t.append("")
