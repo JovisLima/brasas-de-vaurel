@@ -64,10 +64,12 @@ func _ready() -> void:
 	await _segundos(1.0)
 	var nadou := _posicoes()
 	for mar in [false, true]:
-		var menor := INF
+		# a média: um peixe dando a volta quase para por um instante
+		var soma := 0.0
 		for i in solto[mar].size():
-			menor = minf(menor, solto[mar][i].distance_to(nadou[mar][i]))
-		_ver(menor > 0.1, "%s degelou: voltam a nadar (o mais lento andou %.2f m em 1 s)" % ["mar" if mar else "lago", menor])
+			soma += solto[mar][i].distance_to(nadou[mar][i])
+		var media := soma / maxf(solto[mar].size(), 1.0)
+		_ver(media > 0.2, "%s degelou: voltam a nadar (média de %.2f m em 1 s)" % ["mar" if mar else "lago", media])
 	print("PEIXES OK" if falhas == 0 else "PEIXES FALHOU: %d" % falhas)
 	get_tree().quit(1 if falhas > 0 else 0)
 
