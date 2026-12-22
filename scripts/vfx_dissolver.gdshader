@@ -34,16 +34,12 @@ uniform float intensidade : hint_range(0.0, 8.0) = 1.8;
 uniform vec4 cor_queimado : source_color = vec4(0.078, 0.047, 0.11, 1.0); // #140C1C
 uniform float largura_queimado : hint_range(0.0, 0.5) = 0.14;
 
-varying vec3 v_rel; // posição no mundo relativa à origem do objeto (o ruído não "desliza" se ele se mover)
-varying float v_h;
-
-void vertex() {
-	vec3 mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_rel = mundo - MODEL_MATRIX[3].xyz;
-	v_h = dot(mundo, normalize(direcao));
-}
-
 void fragment() {
+	// posição no mundo medida no fragmento (já com o esqueleto aplicado: em malhas com ossos, no renderizador
+	// Compatibility, MODEL_MATRIX × VERTEX no vertex() não batia com a altura real e o corpo quase não sumia)
+	vec3 mundo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 v_rel = mundo - NODE_POSITION_WORLD; // relativo à origem do objeto: o ruído não "desliza" se ele se mover
+	float v_h = dot(mundo, normalize(direcao));
 	vec4 base = cor_original;
 	if (usar_textura) {
 		base *= texture(textura, UV * uv_escala + uv_desloc);
