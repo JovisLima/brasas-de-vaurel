@@ -98,6 +98,13 @@ func _telas() -> void:
 		await _quadros(5)
 	_varre("tela principal")
 	await _foto("tela_principal")
+	for pag in ["jogar", "personagem", "coop"]:
+		tela_p.abrir_pagina(pag)
+		await _quadros(3)
+		_varre("página " + pag)
+	for d in main.CarregandoScript.DICAS:
+		if tr(d) == d:
+			print("FALTA TRADUZIR (carregando): ", d)
 	for aba in ["loja", "conquistas", "bestiario", "memorias", "mascote", "aparencia"]:
 		tela_p._aba(aba)
 		await _quadros(3)

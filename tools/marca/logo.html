@@ -1,0 +1,48 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:C;src:url(../../assets/fontes/Cinzel.ttf);font-weight:400 900}
+body{margin:0;background:transparent}svg{display:block}text{font-family:C;text-anchor:middle}
+</style>
+<svg id=s xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1400" height="1120" viewBox="0 0 1400 1120">
+<defs>
+<linearGradient id=g x1=0 y1=0 x2=0 y2=1><stop offset=0 stop-color="#f6e3bd"/><stop offset=.42 stop-color="#d9a05a"/><stop offset=.56 stop-color="#a4562a"/><stop offset=.78 stop-color="#e8702a"/><stop offset=1 stop-color="#ffc05a"/></linearGradient>
+<linearGradient id=g2 x1=0 y1=0 x2=0 y2=1><stop offset=0 stop-color="#f3e2c2"/><stop offset=1 stop-color="#c98f55"/></linearGradient>
+<linearGradient id=f1 x1=0 x2=1><stop offset=0 stop-color="#d08a48" stop-opacity=0 /><stop offset=1 stop-color="#e8a860"/></linearGradient>
+<linearGradient id=f2 x1=0 x2=1><stop offset=0 stop-color="#e8a860"/><stop offset=1 stop-color="#d08a48" stop-opacity=0 /></linearGradient>
+<radialGradient id=halo><stop offset=0 stop-color="#ff8a2a" stop-opacity=.75 /><stop offset=.45 stop-color="#e2571a" stop-opacity=.28 /><stop offset=1 stop-color="#c03a10" stop-opacity=0 /></radialGradient>
+<radialGradient id=poca><stop offset=0 stop-color="#fff0b0"/><stop offset=.3 stop-color="#ffae3c" stop-opacity=.95 /><stop offset=1 stop-color="#ff5a14" stop-opacity=0 /></radialGradient>
+<filter color-interpolation-filters="sRGB" id=metal x=-5% y=-15% width=110% height=140%>
+ <feTurbulence type=fractalNoise baseFrequency=".018 .05" numOctaves=4 seed=11 result=n />
+ <feColorMatrix in=n type=matrix values="0 0 0 0 .16  0 0 0 0 .07  0 0 0 0 .05  2.6 0 0 0 -1.32" result=man />
+ <feComposite in=man in2=SourceAlpha operator=in result=man2 />
+ <feMerge result=c><feMergeNode in=SourceGraphic /><feMergeNode in=man2 /></feMerge>
+ <feGaussianBlur in=SourceAlpha stdDeviation=2.2 result=bl />
+ <feSpecularLighting in=bl surfaceScale=5 specularConstant=.75 specularExponent=22 lighting-color="#ffe9c4" result=sp><feDistantLight azimuth=235 elevation=48 /></feSpecularLighting>
+ <feComposite in=sp in2=SourceAlpha operator=in result=sp2 />
+ <feMerge><feMergeNode in=c /><feMergeNode in=sp2 /></feMerge>
+</filter>
+<filter color-interpolation-filters="sRGB" id=fora x=-20% y=-40% width=140% height=190%>
+ <feMorphology in=SourceAlpha operator=dilate radius=5 result=d /><feGaussianBlur in=d stdDeviation=1.2 result=d1 />
+ <feFlood flood-color="#1c0e0a"/><feComposite in2=d1 operator=in result=borda />
+ <feGaussianBlur in=d stdDeviation=16 result=d2 /><feOffset in=d2 dy=6 result=d3 /><feFlood flood-color="#120807" flood-opacity=.85 /><feComposite in2=d3 operator=in result=sombra />
+ <feMerge><feMergeNode in=sombra /><feMergeNode in=borda /></feMerge>
+</filter>
+<filter color-interpolation-filters="sRGB" id=b8><feGaussianBlur stdDeviation=3 /></filter>
+</defs>
+<g id=emblema>
+<ellipse cx=700 cy=380 rx=520 ry=380 fill="url(#halo)"/>
+<g id=brasas></g>
+<ellipse cx=722 cy=666 rx=250 ry=46 fill="url(#poca)" opacity=.9 />
+<image href="sino.png" x=381 y=46 width=604 height=624 />
+</g>
+<path d="M712 640 C708 672 720 700 717 735 C715 765 722 790 726 812 C731 790 737 765 736 735 C735 700 744 672 742 640Z" fill="#ff8a24" filter="url(#b8)"/>
+<path d="M719 640 C717 672 726 700 723 735 C722 758 725 775 727 792 C730 775 731 758 731 735 C730 700 737 672 735 640Z" fill="#fff0b4"/>
+<g filter="url(#fora)"><text x=700 y=880 font-size=258 font-weight=900 textLength=1290 lengthAdjust=spacing>BRASAS</text><text x=700 y=1030 font-size=112 font-weight=700 letter-spacing=22>DE VAUREL</text></g>
+<g filter="url(#metal)"><text x=700 y=880 font-size=258 font-weight=900 fill="url(#g)" textLength=1290 lengthAdjust=spacing>BRASAS</text></g>
+<text x=700 y=1030 font-size=112 font-weight=700 letter-spacing=22 fill="url(#g2)" filter="url(#metal)">DE VAUREL</text>
+<rect x=60 y=990 width=185 height=5 fill="url(#f1)"/><rect x=1155 y=990 width=185 height=5 fill="url(#f2)"/>
+<path d="M250 992 l11 -11 11 11 -11 11z M1128 992 l11 -11 11 11 -11 11z" fill="#ffb04a"/>
+</svg>
+<script>
+let r=7;const R=()=>(r=(r*16807)%2147483647)/2147483647;let h='';
+for(let i=0;i<70;i++){const a=R(),x=700+(R()-.5)*980*(.35+.65*a),y=640-a*600,s=1.5+R()*4.5;h+=`<path d="M${x} ${y-s*1.8} q${s} ${s*1.6} 0 ${s*3} q${-s} ${-s*1.4} 0 ${-s*3}" fill="${R()>.5?'#ffb347':'#ff7a22'}" opacity="${(.35+R()*.65).toFixed(2)}" transform="rotate(${(R()-.5)*70} ${x} ${y})"/>`}
+document.getElementById('brasas').innerHTML=h</script>
