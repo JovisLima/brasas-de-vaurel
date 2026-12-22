@@ -6174,10 +6174,14 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 			p.apply_loadout()
 		if float(d[3]) < p.health - 0.5 and not bool(d[5]):
 			Util.flash(p.body_mesh, p.base_color)
+			# o convidado não sabe quem bateu: o corpo cede para trás (frio e veneno tiram pouco e não contam)
+			var perda: float = (p.health - float(d[3])) / maxf(1.0, p.max_health)
+			if p.corpo != null and perda > 0.03:
+				p.corpo.susto(-p.facing, 0.5 + perda * 2.5)
 			if p == player:
 				Fx.play("dano", -3.0)
 				Fx.shake(0.25)
-				p.Combate.borda_de_dano(p, (p.health - float(d[3])) / maxf(1.0, p.max_health))
+				p.Combate.borda_de_dano(p, perda)
 		p.health = float(d[3])
 		p.max_health = float(d[4])
 		var morto: bool = d[5]

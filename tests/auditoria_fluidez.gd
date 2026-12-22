@@ -439,9 +439,11 @@ func _jogador(filtro: PackedStringArray) -> void:
 		at.modelo.morto = true
 	await _fase("cair morto", 2.4)
 	for at in atores:
-		Modelos.tocar(at.modelo.modelo, "idle", 0.0)
-		at.modelo.morto = false
-	await _fase("levantar", 0.8)
+		at.modelo.levantar()
+	await _fase("levantar", 1.6)
+	for at in atores:
+		at.modelo.susto(at.raiz.global_basis.z, 0.8)
+	await _fase("levar dano", 0.6)
 
 
 func _vel(v: float) -> void:
