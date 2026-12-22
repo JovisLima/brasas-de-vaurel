@@ -7,6 +7,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
 const Combate = preload("res://scripts/combate.gd")
+const MiraDisparo = preload("res://scripts/mira_disparo.gd")
 const Progressao = preload("res://scripts/progressao.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Corpo = preload("res://scripts/corpo.gd")
@@ -23,11 +24,17 @@ const RESPAWN_COOP := 15.0
 const REVIVER_TEMPO := 2.0
 const REVIVER_RAIO := 2.4
 const REVIVER_VIDA := 0.5
+const REERGUE_DIST := 0.72
 const SHOCK_RADIUS := 4.5
 const SHOCK_DAMAGE := 30.0
 const SHOCK_STUN := 2.0
 const SLING_RANGE := 15.0
 const SLING_DAMAGE := 25.0
+## Leques da funda (Q) e da Chuva de Pedras (R): cosseno do meio ângulo, e quantos a chuva acerta.
+const SLING_COS := 0.6
+const CHUVA_COS := 0.3
+const CHUVA_ALVOS := 5
+const COR_FUNDA := Color(0.82, 0.86, 0.72)
 const MARK_TIME := 5.0
 const SALT_RADIUS := 4.0
 const SALT_TIME := 6.0
@@ -75,6 +82,7 @@ var _salto_para := Vector3.ZERO
 ## Movimentos com clipe próprio, contados para o coop ("salto:<n>", "topo:<n>", "queda:<n>").
 var _mov_nome := ""
 var _mov_n := 0
+var _rede_acao := ""
 var _rede_mov := ""
 const ROLL_CD := 0.9
 ## Vezes SPEED: 19,5 m/s, o alcance do rolamento que os avisos dos colossos pedem.
@@ -175,6 +183,14 @@ var _aviso_esquiva := 0.0
 ## Mira: o mouse mexeu há pouco (golpe vai para o cursor); senão a mira ajuda a achar o inimigo da frente.
 var _mouse_t := -99.0
 var _mouse_ult := Vector2.ZERO
+## Mira das habilidades de disparo: segurar a tecla mira, soltar dispara. `mira_acao` = tecla segurada ("" = não mira).
+var mira_acao := ""
+var _mira_no: MiraDisparo
+## O último aparelho mexido foi o mouse (a mira segue o cursor) e não o controle.
+var _mira_mouse := false
+var _mira_aviso := false
+## Depois de disparar, o corpo fica virado para o disparo por este tempo (s), mesmo andando para outro lado.
+var _trava_t := 0.0
 ## Golpe já começou (braço subindo) e o dano sai daqui a pouco.
 var _golpe_pendente := false
 ## Aceleração do andar (m/s²) e velocidade de giro do corpo (rad/s).
@@ -285,7 +301,7 @@ func _ready() -> void:
 	add_to_group("players")
 	if remoto:
 		collision_layer = 0
-	collision_mask = 1 | 16 | 32 | 64  # chão, construções, corrimão, Enfumados e cenário
+	collision_mask = 1 | 16 | 32 | 64 | 256  # chão, construções, corrimão, Enfumados, cenário e pedras (pedras.gd)
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.4
 	shape.height = 1.7
@@ -460,7 +476,7 @@ func _physics_process(delta: float) -> void:
 	retorno_cd -= delta
 	if retorno_left > 0.0:
 		_canalizar_retorno(delta, input)
-	if not livre:
+	if not livre or reerguendo():
 		input = Vector2.ZERO
 	confused_left -= delta
 	slow_left -= delta
@@ -469,7 +485,9 @@ func _physics_process(delta: float) -> void:
 	if confused_left > 0.0:
 		input = -input  # sino desafinado do Arauto
 	var dir := Vector3(input.x, 0, input.y)
-	if dir.length() > 0.01 and not _golpe_pendente:
+	_trava_t -= delta
+	var mirando := _passo_da_mira(delta, livre, dir)
+	if dir.length() > 0.01 and not _golpe_pendente and not mirando and _trava_t <= 0.0:
 		facing = dir.normalized()
 	_virar_corpo(delta)
 	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (0.5 if slow_left > 0.0 and armor_id != "capa_charco" else 1.0) * (CANCAO_VEL if cancao_left > 0.0 else 1.0)
@@ -483,18 +501,23 @@ func _physics_process(delta: float) -> void:
 		spd *= main.montarias.dado_da_montaria(peer_id, "vel", VEL_MONTADO) if main != null else VEL_MONTADO
 	# correr: segura o Rolar depois do rolamento (só a pé, andando, com estamina)
 	correndo = livre and not montado and dir.length() > 0.01 and Input.is_action_pressed("dash") and dash_left <= 0.0 \
-		and not _esgotado and estamina > 0.0 and carga < 0.25
+		and not _esgotado and estamina > 0.0 and carga < 0.25 and not mirando
 	if correndo:
 		spd *= CORRIDA_VEL
 	if refeicao == "torta":
 		spd *= 1.15
 	# acelera e freia em vez de parar na hora (o rolamento continua seco)
 	var quer := Vector2(dir.x, dir.z) * spd
+	if corpo != null and corpo.acao in ["obra", "reergue_puxa", "pesca_puxa", "pesca_enguia", "pesca_recolhe"] and quer.length() > 0.1:
+		corpo.parar_acao()  # andar corta o gesto na hora: quem manda é o jogador
+	if reerguendo():
+		var falta: Vector3 = (lado_de(reviver_alvo) - global_position) * 7.0
+		quer = Vector2(falta.x, falta.z).limit_length(3.2) if reviver_t < 0.7 else Vector2.ZERO
 	var atual := Vector2(velocity.x, velocity.z)
 	atual = atual.move_toward(quer, (ACEL if quer.length() > 0.01 else FREIO) * delta)
 	velocity.x = atual.x
 	velocity.z = atual.y
-	if carga > 0.25:
+	if carga > 0.25 or mirando:
 		velocity.x *= 0.55
 		velocity.z *= 0.55
 	# esquiva com rolamento (Shift); o gancho do Tecelão deixa o rolamento mais longo e frequente
@@ -520,6 +543,8 @@ func _physics_process(delta: float) -> void:
 	if corpo != null:
 		corpo.montado = montado
 		corpo.carga = clampf((carga - 0.2) / (CARGA_MIN - 0.2), 0.0, 1.0) if carga > 0.0 else 0.0
+		corpo.mira = mirando
+		corpo.passo_livre = mirando or _trava_t > 0.0
 	_cambalhota(delta)
 	var subia := escalando
 	if mist_left > 0.0:
@@ -574,10 +599,10 @@ func _physics_process(delta: float) -> void:
 		_carga_pronta(false)
 		carga = -1.0
 	_levantar_aliado(delta, livre)
-	if livre:
-		if Input.is_action_just_pressed("skill"):
+	if livre and not mirando:
+		if Input.is_action_just_pressed("skill") and dados_da_mira("skill").is_empty():
 			_use_skill()
-		if Input.is_action_just_pressed("skill2"):
+		if Input.is_action_just_pressed("skill2") and dados_da_mira("skill2").is_empty():
 			_use_skill2()
 		if Input.is_action_just_pressed("frasco"):
 			usar_frasco()
@@ -591,9 +616,9 @@ func _physics_process(delta: float) -> void:
 			main.abrir_inventario()
 		if Input.is_action_just_pressed("retorno"):
 			pedir_retorno()
-		if Input.is_action_just_pressed("arma_especial"):
+		if Input.is_action_just_pressed("arma_especial") and dados_da_mira("arma_especial").is_empty():
 			usar_arma(false)
-		if Input.is_action_just_pressed("arma_suprema"):
+		if Input.is_action_just_pressed("arma_suprema") and dados_da_mira("arma_suprema").is_empty():
 			usar_arma(true)
 		var ahead := global_position + facing * 2.0
 		if Input.is_action_just_pressed("build_wall"):
@@ -725,6 +750,26 @@ func _anim_da_rede() -> void:
 		_rede_mov = anim_rede
 		_tocar_mov(partes[0])
 	corpo.escalando = anim_rede == "climbing_up_wall"
+	corpo.mira = anim_rede == "mira"
+	corpo.passo_livre = corpo.mira or (partes[0] == "golpe" and partes.size() > 1 and Corpo.CONJURAR.has(partes[1]))
+	if anim_rede != _rede_acao:
+		_rede_acao = anim_rede
+		if partes[0] != "acao":
+			# os gestos com fim terminam sozinhos; os que esperam alguém parar, param aqui
+			if corpo.acao != "" and float(corpo.acoes.ACOES[corpo.acao]["dur"]) <= 0.0:
+				corpo.parar_acao()
+		elif partes.size() >= 3 and partes[1] != corpo.acao:
+			corpo.agir(partes[1], _ponto_do_gesto(partes[1]))
+
+
+## Para onde vai o gesto de outro jogador: a água na frente dele ou o aliado caído perto.
+func _ponto_do_gesto(nome: String) -> Vector3:
+	if nome.begins_with("pesca"):
+		return main.pesca.alvo_de(global_position)
+	if nome.begins_with("reergue"):
+		var caido = aliado_caido_perto()
+		return peito_de(caido) if caido != null else global_position + facing
+	return global_position
 
 
 func anim_atual() -> String:
@@ -735,6 +780,10 @@ func anim_atual() -> String:
 			return "golpe:%s:%d" % [corpo.golpe, corpo.golpe_n]
 		if corpo.em_movimento() and _mov_nome != "":
 			return "%s:%d" % [_mov_nome, _mov_n]
+		if corpo.mira:
+			return "mira"
+		if corpo.acao != "":
+			return "acao:%s:%d" % [corpo.acao, corpo.acao_n]
 	var ap := modelo.get_node_or_null("Anim") as AnimationPlayer
 	return String(ap.current_animation) if ap != null and ap.current_animation != "" else "idle"
 
@@ -859,9 +908,17 @@ func _apagar_retorno_fx() -> void:
 
 func _construir(kind: String, ahead: Vector3) -> void:
 	if Rede.cliente():
+		# quem decide é o anfitrião; o gesto começa já, se há material
+		if Game.can_pay(main.build_cost(kind, self)):
+			gesto("obra")
 		Rede.acao.rpc_id(1, "construir", [kind, ahead, facing])
-	else:
-		main.try_build(kind, ahead, facing, self)
+	elif main.try_build(kind, ahead, facing, self):
+		gesto("obra")
+
+
+## Gesto do corpo (camada_acoes.gd) de quem está jogando aqui. Não muda nada nas regras.
+func gesto(nome: String, ponto := Vector3.ZERO) -> bool:
+	return corpo != null and corpo.agir(nome, ponto)
 
 
 ## Banquete: aplica a refeição (ou "" para acabar com ela).
@@ -1043,20 +1100,13 @@ func _mirar(reach_max: float) -> void:
 		facing = Vector3(joy.x, 0, joy.y).normalized()
 		return
 	if Time.get_ticks_msec() / 1000.0 - _mouse_t < 3.0 and main != null and main.camera != null:
-		var cam: Camera3D = main.camera
-		var mp := get_viewport().get_mouse_position()
-		var o := cam.project_ray_origin(mp)
-		var d := cam.project_ray_normal(mp)
-		if absf(d.y) > 0.01:
-			var t := (global_position.y + 0.8 - o.y) / d.y
-			var ponto := o + d * t
-			var para := (ponto - global_position) * Vector3(1, 0, 1)
-			if para.length() > 0.3:
-				facing = para.normalized()
+		var para := _para_o_cursor()
+		if para != Vector3.ZERO:
+			facing = para
 		return
 	var melhor = null
 	var melhor_d := INF
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in inimigos():
 		if not is_instance_valid(e) or e.health <= 0.0 or String(e.get("bicho")) == "foge":
 			continue
 		var to: Vector3 = (e.global_position - global_position) * Vector3(1, 0, 1)
@@ -1072,9 +1122,155 @@ func _mirar(reach_max: float) -> void:
 		facing = melhor.normalized()
 
 
+## Inimigos que este jogo enxerga. No convidado eles são só o visual que chega do anfitrião e ficam fora do grupo.
+func inimigos() -> Array:
+	if Rede.cliente():
+		return main.inimigos_rede.values().filter(func(e): return is_instance_valid(e))
+	return get_tree().get_nodes_in_group("enemies")
+
+
+## Medidas da mira da habilidade ligada a `acao`; vazio = não é disparo (sai na hora, como sempre).
+func dados_da_mira(acao: String) -> Dictionary:
+	match acao:
+		"arma_especial", "arma_suprema":
+			return HabArma.mira_de(weapon_id, acao == "arma_suprema")
+		"skill":
+			if oficio == "batedor":
+				return {"forma": "leque", "alcance": SLING_RANGE, "cos": SLING_COS, "max": 1, "cor": COR_FUNDA}
+		"skill2":
+			if oficio == "batedor" and tem_q2():
+				return _dados_da_chuva()
+	return {}
+
+
+func _dados_da_chuva() -> Dictionary:
+	return {"forma": "leque", "alcance": SLING_RANGE * 1.2, "cos": CHUVA_COS, "max": CHUVA_ALVOS, "cor": COR_FUNDA}
+
+
+func _disparo_pronto(acao: String) -> bool:
+	match acao:
+		"arma_especial":
+			return arma_cd <= 0.0
+		"arma_suprema":
+			return furia >= Game.SUPREMA_GOLPES
+		"skill":
+			return skill_cd <= 0.0
+	return skill2_cd <= 0.0
+
+
+## Segurar a tecla de uma habilidade de disparo mostra a mira; soltar dispara (um toque rápido já sai mirado).
+## Botão direito, Rolar, Atacar ou B no controle cancelam sem gastar a recarga. Devolve true enquanto mira.
+func _passo_da_mira(delta: float, livre: bool, andar: Vector3) -> bool:
+	if not livre or dead or escalando or _salto_t > 0.0:
+		_fim_da_mira(false)
+		return false
+	for acao in ["arma_especial", "arma_suprema", "skill", "skill2"]:
+		if not Input.is_action_just_pressed(acao) or dados_da_mira(acao).is_empty() or acao == mira_acao:
+			continue
+		if _golpe_pendente or dash_left > 0.0 or not _disparo_pronto(acao):
+			if not _disparo_pronto(acao):
+				_disparar(acao)  # ainda recarregando: só o aviso de quanto falta
+			continue
+		_fim_da_mira(false)
+		mira_acao = acao
+	if mira_acao == "":
+		return false
+	var dados := dados_da_mira(mira_acao)
+	if dados.is_empty() or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("attack") \
+			or Input.is_action_just_pressed("build_trap") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		_fim_da_mira(false)
+		# B no controle também monta armadilha: neste quadro ele só cancela
+		return Input.is_action_just_pressed("build_trap")
+	facing = _direcao_da_mira(dados, andar, delta)
+	if not is_instance_valid(_mira_no):
+		_mira_no = MiraDisparo.new()
+		main.add_child(_mira_no)
+	_mira_no.mostrar(self, facing, dados, delta)
+	if not Input.is_action_pressed(mira_acao):
+		var acao := mira_acao
+		_fim_da_mira(true)
+		_disparar(acao)
+		return false
+	if not _mira_aviso and _mira_no.aberta():
+		_mira_aviso = true
+		main.hud.toast("Solte para disparar. Botão direito ou Rolar cancela.")
+	return true
+
+
+func _fim_da_mira(disparou: bool) -> void:
+	mira_acao = ""
+	if is_instance_valid(_mira_no):
+		_mira_no.sair(disparou)
+	_mira_no = null
+
+
+func _disparar(acao: String) -> void:
+	match acao:
+		"arma_especial", "arma_suprema":
+			usar_arma(acao == "arma_suprema")
+		"skill":
+			_use_skill()
+		"skill2":
+			_use_skill2()
+
+
+## Para onde a mira aponta: analógico direito (parado, fica na última direção), cursor do mouse ou, no controle sem
+## analógico, o inimigo mais alinhado; sem ninguém na frente, para onde se anda.
+func _direcao_da_mira(dados: Dictionary, andar: Vector3, delta: float) -> Vector3:
+	var joy := Input.get_vector("mira_esq", "mira_dir", "mira_cima", "mira_baixo") if InputMap.has_action("mira_esq") else Vector2.ZERO
+	if joy.length() > 0.3:
+		_mira_mouse = false
+		_mira_no_analogico = true
+		var para_joy := Vector3(joy.x, 0, joy.y).normalized()
+		return _girar_para(para_joy, 18.0 * delta) if is_instance_valid(_mira_no) else para_joy
+	if _mira_mouse:
+		var para := _para_o_cursor()
+		return para if para != Vector3.ZERO else facing
+	if not is_instance_valid(_mira_no):
+		_mira_no_analogico = false  # mira nova: a ajuda volta a valer
+	if _mira_no_analogico:
+		return facing
+	var vivos: Array = inimigos().filter(func(e): return e.health > 0.0 and String(e.get("bicho")) != "foge")
+	var frente := facing
+	var perto := MiraDisparo.no_leque(vivos, global_position, frente, float(dados["alcance"]), 0.5, 1)
+	if perto.is_empty() and andar.length() > 0.01:
+		# só procura para onde se anda quando não há ninguém na mira: andar de lado não troca de alvo
+		frente = andar.normalized()
+		perto = MiraDisparo.no_leque(vivos, global_position, frente, float(dados["alcance"]), 0.5, 1)
+	if not perto.is_empty():
+		frente = ((perto[0].global_position - global_position) * Vector3(1, 0, 1)).normalized()
+	return _girar_para(frente, 14.0 * delta) if is_instance_valid(_mira_no) else frente
+
+
+## O analógico direito já apontou nesta mira.
+var _mira_no_analogico := false
+
+
+func _girar_para(alvo: Vector3, passo: float) -> Vector3:
+	return facing.rotated(Vector3.UP, clampf(facing.signed_angle_to(alvo, Vector3.UP), -passo, passo))
+
+
+## Direção do jogador ao ponto do chão embaixo do cursor (zero se o cursor está em cima dele).
+func _para_o_cursor() -> Vector3:
+	if main == null or main.camera == null:
+		return Vector3.ZERO
+	var cam: Camera3D = main.camera
+	var mp := get_viewport().get_mouse_position()
+	var o := cam.project_ray_origin(mp)
+	var d := cam.project_ray_normal(mp)
+	if absf(d.y) <= 0.01:
+		return Vector3.ZERO
+	var para := (o + d * ((global_position.y + 0.8 - o.y) / d.y) - global_position) * Vector3(1, 0, 1)
+	return para.normalized() if para.length() > 0.3 else Vector3.ZERO
+
+
 func _input(event: InputEvent) -> void:
 	if remoto:
 		return
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4):
+		_mira_mouse = false
+	elif event is InputEventMouseMotion or event is InputEventMouseButton:
+		_mira_mouse = true
 	if event is InputEventMouseMotion and event.position.distance_to(_mouse_ult) > 2.0:
 		_mouse_ult = event.position
 		_mouse_t = Time.get_ticks_msec() / 1000.0
@@ -1170,7 +1366,7 @@ func _attack(forte: bool = false, so_dano: bool = false) -> void:
 ## Inimigos no alcance e na frente do golpe (o convidado usa para sentir o acerto na hora).
 func _alvos_no_arco(reach_max: float, forte: bool) -> Array:
 	var l: Array = []
-	for t in get_tree().get_nodes_in_group("enemies"):
+	for t in inimigos():
 		var to: Vector3 = t.global_position - global_position
 		to.y = 0.0
 		if to.length() - float(t.hit_radius) > reach_max:
@@ -1399,9 +1595,12 @@ func usar_arma(forte: bool) -> void:
 		main.hud.toast("%s: pronta em %d s." % [w["especial"]["nome"], int(ceil(arma_cd))])
 		return
 	if weapon_id == HabArma.CETRO:
-		_anim_conjurar(forte, float(HabArma.PROFANO[1 if forte else 0]["acumulo"]))
+		var acumulo := float(HabArma.PROFANO[1 if forte else 0]["acumulo"])
+		_anim_conjurar(forte, acumulo)
+		_trava_t = acumulo + 0.1
 	else:
 		_anim_golpe(false, true)
+		_trava_t = 0.3
 	if Rede.cliente():
 		Rede.acao.rpc_id(1, "arma_hab", [forte, facing])
 		return
@@ -1439,8 +1638,13 @@ func _use_skill() -> void:
 			if not is_instance_valid(mist_trail):
 				mist_trail = Fx.embers(self, Vector3(0, 0.1, 0), 0.4, 20)
 			mist_trail.emitting = true
+		if oficio == "batedor":
+			if _alvos_da_funda().is_empty():
+				main.hud.toast("Nenhum Enfumado na sua frente.")
+				return
+			_arremesso()
 		skill_cd = recarga_habilidade()
-		Rede.acao.rpc_id(1, "habilidade", [])
+		Rede.acao.rpc_id(1, "habilidade", [facing])
 		return
 	if oficio == "fundidor":
 		skill_cd = recarga_habilidade()
@@ -1498,20 +1702,30 @@ func _use_skill() -> void:
 				e.stun(0.8, "sineiro")
 
 
-## Batedor: funda no Enfumado mais perto dentro de um cone à frente.
+func _alvos_da_funda() -> Array:
+	return MiraDisparo.prever(inimigos(), global_position, facing, dados_da_mira("skill"))["alvos"]
+
+
+## Batedor: gesto de arremessar por cima do ombro, com o corpo virado para o alvo.
+func _arremesso() -> void:
+	_trava_t = 0.3
+	if remoto:
+		return  # o gesto do convidado chega pela animação dele
+	if corpo == null:
+		_anim_golpe(false, true)
+	else:
+		corpo.golpear(false, false, "cima")
+
+
+## Batedor: funda no Enfumado mais alinhado com a mira, dentro de um leque à frente.
 func _sling() -> void:
-	var best: Node3D = null
-	var best_d := SLING_RANGE
-	for e in get_tree().get_nodes_in_group("enemies"):
-		var to: Vector3 = e.global_position - global_position
-		to.y = 0.0
-		var d := to.length()
-		if d < best_d and d > 0.01 and facing.dot(to / d) > 0.6:
-			best_d = d
-			best = e
-	if best == null:
-		main.hud.toast("Nenhum Enfumado na sua frente.")
+	var alvos := _alvos_da_funda()
+	if alvos.is_empty():
+		if not remoto:
+			main.hud.toast("Nenhum Enfumado na sua frente.")
 		return
+	var best: Node3D = alvos[0]
+	_arremesso()
 	skill_cd = recarga_habilidade()
 	Fx.play("golpe", 0.0, 0.0)
 	var stone := Util.mesh(main, Util.sphere(0.15), Color(0.6, 0.6, 0.62), Vector3.ZERO)
@@ -1552,6 +1766,7 @@ func usar_frasco() -> void:
 		main.hud.toast("Você já está com a vida cheia.")
 		return
 	frasco_cd = FRASCO_INTERVALO
+	gesto("beber")
 	if Rede.cliente():
 		frasco -= 1
 		Rede.acao.rpc_id(1, "frasco", [])
@@ -1569,6 +1784,11 @@ func beber_frasco() -> void:
 	health = minf(max_health, health + max_health * FRASCO_CURA)
 	if main.sem_cura_clima(self):
 		health = antes
+	if corpo != null and corpo.acao == "beber":
+		# a cura vale já; o brilho sai no primeiro gole
+		await get_tree().create_timer(0.42, false).timeout
+		if dead or not is_inside_tree():
+			return
 	Fx.play("sal", -4.0, 0.1)
 	Fx.burst(global_position + Vector3(0, 1.2, 0), Color(1.0, 0.55, 0.2), 14, 2.0, 0.08, 0.5)
 
@@ -1585,6 +1805,8 @@ func _use_skill2() -> void:
 		# o salto é movimento: acontece aqui; o efeito em volta é do anfitrião
 		if oficio == "andarilho":
 			_saltar()
+		elif oficio == "batedor":
+			_arremesso()
 		skill2_cd = recarga_q2()
 		Rede.acao.rpc_id(1, "habilidade2", [facing])
 		return
@@ -1606,16 +1828,8 @@ func efeito_q2() -> void:
 			Util.ring(main, global_position, Color(1.0, 0.45, 0.2), 2.5)
 			Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.2), 20, 3.0, 0.12, 0.6)
 		"batedor":
-			var alvos: Array = []
-			for e in get_tree().get_nodes_in_group("enemies"):
-				var to: Vector3 = e.global_position - global_position
-				to.y = 0.0
-				var d := to.length()
-				if d < SLING_RANGE * 1.2 and d > 0.01 and facing.dot(to / d) > 0.3:
-					alvos.append([d, e])
-			alvos.sort_custom(func(a, b): return a[0] < b[0])
-			for i in mini(5, alvos.size()):
-				var e = alvos[i][1]
+			_arremesso()
+			for e in MiraDisparo.prever(inimigos(), global_position, facing, _dados_da_chuva())["alvos"]:
 				e.mark(MARK_TIME)
 				e.take_hit(SLING_DAMAGE * 0.8 * damage_mult(), self)
 				Fx.burst(e.global_position + Vector3(0, 1.0, 0), Color(0.75, 0.75, 0.8), 8, 2.0, 0.08, 0.3)
@@ -1769,21 +1983,64 @@ func aliado_caido_perto():
 	return melhor
 
 
+## O peito de quem está caído, no mundo (o corpo cai para trás de onde estava em pé).
+static func peito_de(quem) -> Vector3:
+	if quem.corpo == null:
+		return quem.global_position + Vector3(0, 0.25, 0)
+	return quem.corpo.no_mundo("Spine2")
+
+
+## Onde se ajoelhar para reerguer `quem`: do lado do peito, no lado em que já se está.
+func lado_de(quem) -> Vector3:
+	var peito := peito_de(quem)
+	var eixo: Vector3 = peito - quem.global_position
+	eixo.y = 0.0
+	var para: Vector3 = global_position - peito
+	para.y = 0.0
+	var lado := para
+	if eixo.length() > 0.15:
+		eixo = eixo.normalized()
+		lado = eixo.cross(Vector3.UP)
+		if lado.dot(para) < 0.0:
+			lado = -lado
+	if lado.length() < 0.05:
+		lado = -facing
+	return peito + lado.normalized() * REERGUE_DIST
+
+
+## Segurando E num aliado caído: ajoelhado, não anda.
+func reerguendo() -> bool:
+	return reviver_alvo != null and reviver_t > 0.0
+
+
 ## Segurar E perto de um aliado caído enche a barra; cheia, ele levanta (quem decide é o anfitrião).
 func _levantar_aliado(delta: float, livre: bool) -> void:
 	var alvo = aliado_caido_perto() if livre else null
 	if alvo != reviver_alvo:
 		reviver_alvo = alvo
 		reviver_t = 0.0
+		if alvo == null and corpo != null and corpo.acao == "reergue":
+			corpo.parar_acao()
 	if alvo == null:
 		return
 	if not Input.is_action_pressed("interact"):
 		reviver_t = 0.0
+		if corpo != null and corpo.acao == "reergue":
+			corpo.parar_acao()
 		return
 	reviver_t += delta
+	var peito := peito_de(alvo)
+	var para: Vector3 = peito - global_position
+	para.y = 0.0
+	if para.length() > 0.05:
+		facing = para.normalized()
+	# chega ao lado do aliado em dois passos e então ajoelha
+	if corpo != null and corpo.acao != "reergue" and (reviver_t > 0.6 or Util.flat_dist(global_position, lado_de(alvo)) < 0.2):
+		gesto("reergue", peito)
 	if reviver_t < REVIVER_TEMPO:
 		return
 	reviver_t = 0.0
+	gesto("reergue_puxa", peito_de(alvo))
 	if Rede.cliente():
 		Rede.acao.rpc_id(1, "reviver", [int(alvo.peer_id)])
 	else:

@@ -7,7 +7,11 @@
 extends SkeletonModifier3D
 
 ## Quanto dura a passagem (s) ao entrar em cada ação; o que não está aqui usa PADRAO.
-const DURA := {"rola": 0.13, "golpe": 0.18, "conjura": 0.16, "carga": 0.16, "mov": 0.16, "sela": 0.28, "morto": 0.12}
+const DURA := {"rola": 0.13, "golpe": 0.18, "conjura": 0.16, "carga": 0.16, "mira": 0.16, "mov": 0.16, "sela": 0.28, "morto": 0.12,
+	"beber": 0.16, "obra": 0.26, "reergue": 0.34, "reergue_puxa": 0.2, "levanta": 0.2, "pesca_lanca": 0.24, "pesca_espera": 0.3,
+	"pesca_fisgou": 0.12, "pesca_puxa": 0.14, "pesca_enguia": 0.14}
+## Ao sair destas para qualquer outra a passagem dura pelo menos isto: levantar do joelho leva tempo.
+const SAIDA := {"obra": 0.36, "reergue": 0.36, "pesca_espera": 0.3}
 const PADRAO := 0.22
 const SUSTO_DUR := 0.38
 const SUSTO_ANG := deg_to_rad(24.0)
@@ -25,6 +29,7 @@ var _aponta := {}
 var _saida_membro := {}
 var _dif_membro := {}
 var _acao := ""
+var _antes := ""
 var _saida: Array[Quaternion] = []
 var _saida_quadril := Vector3.ZERO
 var _dif: Array[Quaternion] = []
@@ -82,6 +87,10 @@ func acao_agora() -> String:
 		return "%s:%d" % ["combo" if corpo.golpe_na_camada else ("conjura" if corpo.CONJURAR.has(corpo.golpe) else "golpe"), corpo.golpe_n]
 	if corpo.carga > 0.0:
 		return "carga"
+	if corpo.mira:
+		return "mira"
+	if corpo.acao != "":
+		return "%s:%d" % [corpo.acao, corpo.acao_n]
 	return ""
 
 
@@ -94,6 +103,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var n := sk.get_bone_count()
 	var acao := acao_agora()
 	if acao != _acao:
+		_antes = _acao
 		_acao = acao
 		_medir_dif = 2
 	if _medir_dif > 0:
@@ -108,6 +118,8 @@ func _process_modification_with_delta(delta: float) -> void:
 			_dif_quadril = _saida_quadril - sk.get_bone_pose_position(hip)
 			_t = 0.0
 			_dur = float(DURA.get(acao.get_slice(":", 0), PADRAO))
+			if acao == "":
+				_dur = maxf(_dur, float(SAIDA.get(_antes.get_slice(":", 0), 0.0)))
 			if acao.begins_with("combo"):
 				_dur = corpo.camada.mistura_golpe
 	if _t < _dur:
