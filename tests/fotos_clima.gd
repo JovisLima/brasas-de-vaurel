@@ -55,17 +55,18 @@ func _filmar(nome: String) -> void:
 		get_viewport().get_texture().get_image().save_jpg(pasta.path_join("v_%s_%03d.jpg" % [nome, i]), 0.92)
 
 
-## O fogo da vila já crescido e a fumaça no ar, sem esperar segundos de jogo.
+## O fogo da vila já crescido, sem esperar segundos de jogo.
 func _fogo_no_auge() -> void:
 	for q in main.incendios.vila:
 		q["idade"] = 9.0
-	for c in main.find_children("*", "CPUParticles3D", true, false):
-		var pc := c as CPUParticles3D
-		if pc.has_meta("no_auge") or not (main.incendios.is_ancestor_of(pc) or main.tempo.is_ancestor_of(pc)):
-			continue
-		pc.set_meta("no_auge", true)
-		pc.preprocess = pc.lifetime
-		pc.restart()
+
+
+## Deixa o mundo andar sem desenhar o 3D: a fumaça sobe e a chuva e a cinza se espalham.
+func _passar() -> void:
+	get_viewport().disable_3d = true
+	await quadros(int(OS.get_environment("PASSAR")) if OS.has_environment("PASSAR") else 40)
+	get_viewport().disable_3d = false
+	await quadros(2)
 
 
 func _lugares(t: String) -> void:
@@ -79,8 +80,8 @@ func _lugares(t: String) -> void:
 		var alvo: Vector3 = Vector3(9, h0, 9)
 		if not main.incendios.vila.is_empty():
 			alvo = main.incendios.vila[-1]["pos"]
-		cam(alvo + Vector3(0, 11, 11), alvo + Vector3(0, 1.0, 0), 50.0)
-		await quadros(2)
+		cam(alvo + Vector3(0, 13, 15), alvo + Vector3(0, 2.5, 0), 50.0)
+		await _passar()
 		await foto(t + "_2_vila_perto")
 		await _filmar(t + "_vila")
 	if _quer("lago"):
@@ -121,8 +122,7 @@ func _lugares(t: String) -> void:
 				p.global_position = alvo + Vector3(0, 0.3, 0)
 				cam(alvo + main.CAMERA_OFFSET * 1.1, alvo + Vector3(0, 0.6, 0), 50.0)
 				await quadros(3)
-				_fogo_no_auge()
-				await quadros(2)
+				await _passar()
 				await foto(t + "_5_" + par[0])
 				await _filmar(t + "_" + par[0])
 				break
