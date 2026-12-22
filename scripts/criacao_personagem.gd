@@ -6,10 +6,12 @@ extends CanvasLayer
 
 const Tema = preload("res://scripts/tema.gd")
 const VJ = preload("res://scripts/visual_jogador.gd")
+const Movimento = preload("res://scripts/movimento.gd")
 
 var main
 var tela  # tela_principal.gd
 var raiz: Control
+var painel: PanelContainer
 var coluna: VBoxContainer
 var titulo: Label
 var nome_edit: LineEdit
@@ -40,7 +42,7 @@ func _ready() -> void:
 	raiz.theme = Tema.criar()
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(raiz)
-	var painel := PanelContainer.new()
+	painel = PanelContainer.new()
 	painel.position = Vector2(30, 24)
 	painel.custom_minimum_size = Vector2(470, 0)
 	painel.add_theme_stylebox_override("panel", Tema.caixa(Tema.FUNDO_HUD, Tema.BORDA, 2, 12, Vector2(22, 16)))
@@ -185,6 +187,7 @@ func abrir(editar := false) -> void:
 	confirmar.text = "Salvar personagem" if editar else "Criar personagem"
 	voltar.visible = editar
 	visible = true
+	Movimento.clarear(painel)
 	main.hud.visible = false
 	main.camera_palco = true
 	main.camera_criacao = true

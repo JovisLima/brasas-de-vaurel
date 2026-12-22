@@ -432,8 +432,8 @@ msgstr "Veteran of Vaurel"
 msgid "Amigo dos Colossos"
 msgstr "Friend of the Colossi"
 
-msgid "Ganhar um mascote de colosso."
-msgstr "Get a colossus pet."
+msgid "Ganhar um mascote raro."
+msgstr "Get a rare pet."
 
 msgid "Além da Névoa"
 msgstr "Beyond the Mist"
@@ -3789,8 +3789,8 @@ msgstr "Don't take a pet"
 msgid "Mascotes"
 msgstr "Pets"
 
-msgid "Quando um colosso cai, cada jogador tem uma chance muito pequena de ganhar a versão mascote dele. Os mascotes ficam na sua conta e acompanham você em todas as temporadas.\nVocê tem %d de %d."
-msgstr "When a colossus falls, each player has a very small chance to get its pet version. Pets stay on your account and follow you in every season.\nYou have %d of %d."
+msgid "Quando um colosso cai, cada jogador tem uma chance muito pequena de ganhar a versão mascote dele. Quem toca o sino da Ruína Andante, a andarilha rara, também tem. Os mascotes ficam na sua conta e acompanham você em todas as temporadas.\nVocê tem %d de %d."
+msgstr "When a colossus falls, each player has a very small chance to get its pet version. So does anyone who rings the bell of the Walking Ruin, the rare wanderer. Pets stay on your account and follow you in every season.\nYou have %d of %d."
 
 msgid "Como os outros jogadores vão ver você no lobby e em cima do personagem (até 18 letras)."
 msgstr "How the other players will see you in the lobby and above your character (up to 18 letters)."
@@ -5712,3 +5712,192 @@ msgstr "Offspring of the Bell Toad, still without a bell in its belly. It croaks
 
 msgid "Cospe de longe e o lodo deixa você lento. A Capa do Charco ignora a lentidão. De perto ele quase não se defende."
 msgstr "It spits from afar and the mud slows you. The Marsh Cloak ignores the slow. Up close it barely defends itself."
+
+msgid "Ruína Andante"
+msgstr "Walking Ruin"
+
+msgid "Ruininha"
+msgstr "Little Ruin"
+
+msgid "Uma casinha caída que resolveu passear, com um sininho rachado no peito."
+msgstr "A fallen little house that decided to take a walk, with a tiny cracked bell in its chest."
+
+msgid "???  ·  presente da %s, muito raramente"
+msgstr "???  ·  gift from the %s, very rarely"
+
+msgid "Algo enorme e manso caminha por %s, a %s.\nÉ a Ruína Andante! Alcance-a antes do anoitecer e toque o sino rachado no peito dela."
+msgstr "Something huge and gentle is walking through %s, to the %s.\nIt is the Walking Ruin! Reach it before nightfall and ring the cracked bell in its chest."
+
+msgid "A Ruína Andante voltou a ser só pedra e telha. Quem sabe outro dia."
+msgstr "The Walking Ruin went back to being just stone and tile. Maybe another day."
+
+msgid "O sino rachado ainda vibra. Você já o tocou nesta visita."
+msgstr "The cracked bell is still humming. You already rang it on this visit."
+
+msgid "O sino rachado canta baixinho. A Ruína Andante deixa cair: %s."
+msgstr "The cracked bell sings softly. The Walking Ruin drops: %s."
+
+msgid "E: tocar o sino rachado"
+msgstr "E: ring the cracked bell"
+
+msgid "O sino rachado ainda vibra"
+msgstr "The cracked bell is still humming"
+
+msgid "Ir até a Ruína Andante (o andarilho raro)"
+msgstr "Go to the Walking Ruin (the rare wanderer)"
+
+msgid "Ganhar um mascote  →"
+msgstr "Get a pet  →"
+
+msgid "Ganhar um mascote"
+msgstr "Get a pet"
+
+msgid "Ele passa a acompanhar você e fica guardado na conta, como se tivesse vindo na sorte."
+msgstr "It starts following you and stays on your account, as if you had gotten it by luck."
+
+msgid "A névoa já engoliu as estradas: a Ruína Andante não tem por onde vir."
+msgstr "The mist has already swallowed the roads: the Walking Ruin has no way to come."
+
+msgid "Acendendo as brasas..."
+msgstr "Kindling the embers..."
+
+msgid "Erguendo as chapadas..."
+msgstr "Raising the mesas..."
+
+msgid "Enchendo o mar de névoa..."
+msgstr "Filling the sea of mist..."
+
+msgid "Abrindo as estradas..."
+msgstr "Clearing the roads..."
+
+msgid "Levantando a vila..."
+msgstr "Building the village..."
+
+msgid "Chamando os moradores..."
+msgstr "Calling the villagers..."
+
+msgid "Erguendo a muralha..."
+msgstr "Raising the wall..."
+
+msgid "Plantando o bosque..."
+msgstr "Planting the grove..."
+
+msgid "Espalhando pedras e flores..."
+msgstr "Scattering stones and flowers..."
+
+msgid "Soltando os bichos..."
+msgstr "Letting the animals out..."
+
+msgid "Acendendo as fogueiras..."
+msgstr "Lighting the campfires..."
+
+msgid "Vestindo o viajante..."
+msgstr "Dressing the traveler..."
+
+msgid "Tocando o sino..."
+msgstr "Ringing the bell..."
+
+msgid "O Sino-Brasa atrai os Enfumados. De noite, fique perto dele."
+msgstr "The Emberbell draws the Smokeborn. Stay close to it at night."
+
+msgid "Os colossos vêm de longe. Vá ao encontro deles antes que cheguem à vila."
+msgstr "Colossi come from afar. Go meet them before they reach the village."
+
+msgid "Guarde o que colheu no Baú da Vila: todos do grupo usam o mesmo estoque."
+msgstr "Store what you gather in the Village Chest: the whole group shares the same stock."
+
+msgid "Portões e torres seguram a horda. Melhore a muralha antes da noite do colosso."
+msgstr "Gates and towers hold back the horde. Upgrade the wall before the colossus night."
+
+msgid "O frio e o calor tiram vida. Um traje feito com o material do colosso certo protege você."
+msgstr "Cold and heat drain your health. An outfit made from the right colossus material protects you."
+
+msgid "A cada noite a névoa engole mais um pedaço do mapa. Explore longe primeiro."
+msgstr "Every night the mist swallows more of the map. Explore the far lands first."
+
+msgid "Ganhou um ponto? Abra a árvore de habilidades e escolha um caminho."
+msgstr "Earned a point? Open the skill tree and choose a path."
+
+msgid "No coop, segure o botão de interagir perto de um aliado caído para levantá-lo."
+msgstr "In co-op, hold the interact button near a downed ally to revive them."
+
+msgid "Comer antes da luta dá um bônus por um tempo. Pescar rende bons pratos."
+msgstr "Eating before a fight gives a bonus for a while. Fishing makes for good meals."
+
+msgid "Os moradores resgatados se mudam para a vila."
+msgstr "Rescued villagers move into the village."
+
+msgid "Jogar"
+msgstr "Play"
+
+msgid "Personagem"
+msgstr "Character"
+
+msgid "Coop"
+msgstr "Co-op"
+
+msgid "‹  Voltar"
+msgstr "‹  Back"
+
+msgid "continuar o dia %d"
+msgstr "continue day %d"
+
+msgid "até 6 jogadores"
+msgstr "up to 6 players"
+
+msgid "sala aberta"
+msgstr "room open"
+
+msgid "Editar corpo, cabelo e classe"
+msgstr "Edit body, hair and class"
+
+msgid "Roupa, capa e pintura"
+msgstr "Outfit, cape and paint"
+
+msgid "SUA CONTA"
+msgstr "YOUR ACCOUNT"
+
+msgid "Começar com a sala"
+msgstr "Start with this room"
+
+msgid "dia %d"
+msgstr "day %d"
+
+msgid "Lascas de Sino: %d"
+msgstr "Bell Shards: %d"
+
+msgid "%d ponto livre"
+msgstr "%d free point"
+
+msgid "%d pontos livres"
+msgstr "%d free points"
+
+msgid "Setas ou mouse para escolher  ·  Enter confirma  ·  Esc volta"
+msgstr "Arrows or mouse to choose  ·  Enter confirms  ·  Esc goes back"
+
+msgid "Arma nova"
+msgstr "New weapon"
+
+msgid "Arma rara"
+msgstr "Rare weapon"
+
+msgid "Arma lendária"
+msgstr "Legendary weapon"
+
+msgid "Armadura nova"
+msgstr "New armor"
+
+msgid "Armadura rara"
+msgstr "Rare armor"
+
+msgid "Armadura lendária"
+msgstr "Legendary armor"
+
+msgid "Traje novo"
+msgstr "New outfit"
+
+msgid "Material novo"
+msgstr "New material"
+
+msgid "Mascote novo"
+msgstr "New pet"
