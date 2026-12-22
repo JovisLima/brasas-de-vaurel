@@ -378,15 +378,15 @@ func _ler(who, i: int) -> void:
 	var c: Array = COMPANHIA[i]
 	var chave := "companhia:%d" % i
 	var texto := String(c[1])
-	var fim: String = main.tr("Guardar o bilhete.")
+	var fim: String = "Guardar o bilhete."
 	if not Game.unlocks.has(chave):
 		Game.unlocks[chave] = true
 		_dar(who, c[2])
-		texto += "\n\n" + main.tr("Achado no pouso: %s.") % Game.cost_str(c[2])
+		texto += "\n\n" + "Achado no pouso: %s." % Game.cost_str(c[2])
 		if lidos() == COMPANHIA.size():
-			texto += "\n\n" + main.tr("Uma orelha caída, cor de caramelo... O Caramelo da vila é o cachorro da Companhia do Lume.")
+			texto += "\n\n" + "Uma orelha caída, cor de caramelo... O Caramelo da vila é o cachorro da Companhia do Lume."
 	Fx.play_em("pano", main.player.global_position if who == main.player else who.global_position, -8.0)
-	main.menu.open("%s  (%d/%d)" % [main.tr(String(c[0])), i + 1, COMPANHIA.size()], texto, [main._opt(fim, true, Callable())])
+	main.menu.open("%s  (%d/%d)" % [String(c[0]), i + 1, COMPANHIA.size()], texto, [main._opt(fim, true, Callable())])
 
 
 func _conversar(who, k: int) -> void:
@@ -403,7 +403,7 @@ func _conversar(who, k: int) -> void:
 			Game.unlocks[chave] = true
 			_dar(who, d[2])))
 	opcoes.append(main._opt("Boa viagem.", true, Callable()))
-	main.menu.open(String(d[1]), "\"%s\"" % main.tr(fala), opcoes)
+	main.menu.open(String(d[1]), "\"%s\"" % fala, opcoes)
 
 
 func _dar(who, coisas: Dictionary) -> void:

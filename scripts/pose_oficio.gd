@@ -55,6 +55,11 @@ func _preparar(sk: Skeleton3D) -> bool:
 	for o in OSSOS:
 		if not _o.has(o):
 			return false
+	# nos modelos do Meshy a coluna vem com os nomes trocados (Spine2 embaixo): vale a ordem dos ossos
+	var coluna := [_o["Spine"], _o["Spine1"], _o["Spine2"]]
+	coluna.sort()
+	for i in 3:
+		_o[["Spine", "Spine1", "Spine2"][i]] = coluna[i]
 	_a = quem.global_transform.affine_inverse() * sk.global_transform
 	_esc = _a.basis.get_scale().x
 	for o in OSSOS:
@@ -147,7 +152,7 @@ func _pose() -> Dictionary:
 		"sentar":
 			var aquece := smoothstep(0.1, 0.5, sin(t * 0.32))
 			var b := sin(t * 1.1) * 0.006
-			var assento := 0.46 - _rp["Hips"].y
+			var assento: float = 0.46 - _rp["Hips"].y
 			var pes := 0.27
 			return {"d": _v(0.1, 0.36, 0.2).lerp(_v(0.07, 0.42 + b, 0.33), aquece), "e": _v(-0.1, 0.36, 0.2).lerp(_v(-0.07, 0.42 - b, 0.33), aquece), "giro": sin(t * 0.4) * 0.08, "incl": 0.1 + 0.12 * aquece,
 				"cabeca": 0.12, "quadril": Vector3(0, assento, 0.04), "pes": [_v(0.07, 0.0, pes), _v(-0.07, 0.0, pes)]}

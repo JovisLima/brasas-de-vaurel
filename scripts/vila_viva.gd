@@ -136,7 +136,7 @@ func _casa(c: Dictionary, rng: RandomNumberGenerator) -> void:
 	var t: Dictionary = main.vila_arte.TIPOS[tipo]
 	var w := float(t["largura"])
 	# o modelo é encaixado na planta: x e altura pela largura, z pelo fundo
-	var ez := float(t["fundo"]) / {"pequena": 0.91, "dupla": 0.952, "comprida": 0.582}[tipo]
+	var ez: float = float(t["fundo"]) / {"pequena": 0.91, "dupla": 0.952, "comprida": 0.582}[tipo]
 	var raiz := Node3D.new()
 	add_child(raiz)
 	raiz.position = c["pos"]
@@ -282,7 +282,7 @@ func _montar_enfeites(rng: RandomNumberGenerator) -> void:
 	for i in n:
 		for k in 12:
 			var a := TAU * (float(i) + 0.5) / n + floorf((k + 1) * 0.5) * 0.05 * (1.0 if k % 2 == 0 else -1.0)
-			var p := Vector3(cos(a), 0, sin(a)) * (main.vila_arte.PRACA_RAIO + 0.7 + 0.25 * k)
+			var p: Vector3 = Vector3(cos(a), 0, sin(a)) * (main.vila_arte.PRACA_RAIO + 0.7 + 0.25 * k)
 			if main.moradores._fora_dos_obstaculos(p, 0.35) and not main.vila_arte.na_rua(p, 1.7):
 				mastros.append(p)
 				break

@@ -1,22 +1,18 @@
 ## A natureza sente quem passa: arbustos e juncos cedem e balançam em volta dos corpos (jogadores,
-## Enfumados, animais), soltando folhas; a água dos lagos e da beira do mar abre em anéis e respinga
-## quando alguém entra; e de vez em quando um peixe pula. Só visual: cada computador faz o seu, com
+## Enfumados, animais), soltando folhas; e a água dos lagos e da beira do mar abre em anéis e respinga
+## quando alguém entra. Só visual: cada computador faz o seu, com
 ## as posições que já tem.
 ## Os arbustos leem os corpos de quatro variáveis globais de shader (vida_corpo_0..3: x, z, raio, tremor),
 ## usadas em fosco_corpo.gdshaderinc.
 extends Node3D
 
 const Util = preload("res://scripts/util.gd")
-const Tripo = preload("res://scripts/tripo.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 
 const CORPOS := 4
 const ANEIS := 28
 ## Tamanho da célula do índice de arbustos (metros).
 const CELULA := 8.0
-## Peixe: espera entre pulos (segundos) e distância do jogador.
-const PEIXE_ESPERA := Vector2(7.0, 18.0)
-const PEIXE_PERTO := 26.0
 
 var main
 ## Arbustos espalhados pelo mapa: célula -> [[posição, raio], ...]. Preenchido pelo main._decorate.
@@ -28,9 +24,6 @@ var _prox := 0
 var _corpos := {}
 var _eco := Vector3.ZERO
 var _tremor_eco := 0.0
-var _peixe: Node3D
-var _peixe_t := 5.0
-var _pulo := {}
 ## Para os testes.
 var folhas_soltas := 0
 var entradas_na_agua := 0
@@ -74,6 +67,10 @@ func guardar_arbustos(lista: Array) -> void:
 
 ## Altura da superfície da água neste ponto, ou -INF se é terra seca.
 func nivel_da_agua(p: Vector3) -> float:
+	# lago congelado ou seco (clima que muda o mapa): não há água para mexer
+	var clima = main.get("clima")
+	if clima != null and (float(clima.get("gelo")) > 0.4 or float(clima.get("seca")) > 0.7):
+		return -INF
 	for i in main.lagos.size():
 		var l: Array = main.lagos[i]
 		if Util.flat_dist(p, l[0]) < float(l[1]) + 0.4:
@@ -119,7 +116,6 @@ func _process(delta: float) -> void:
 		if not vistos.has(id):
 			_corpos.erase(id)
 	_mandar_corpos(perto, eu, delta)
-	_pular_peixe(eu, delta)
 
 
 ## Os três corpos mais perto do jogador e um "eco" dele, que chega atrasado e faz a moita balançar
@@ -201,42 +197,3 @@ func _animar_aneis(delta: float) -> void:
 			_aneis.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.001), Vector3(0, -60, 0)))
 		else:
 			_aneis.set_instance_custom_data(i, Color(float(a["t"]), float(a["forca"]), 0, 0))
-
-
-## De vez em quando uma sardela pula no lago mais perto.
-func _pular_peixe(eu: Vector3, delta: float) -> void:
-	if not _pulo.is_empty():
-		var t := float(_pulo["t"]) + delta / 0.85
-		_pulo["t"] = t
-		if t >= 1.0:
-			_peixe.visible = false
-			anel(_pulo["ate"], 1.2, 0.9)
-			Fx.play_em("passo_agua", _pulo["ate"], -9.0, 0.1)
-			_pulo = {}
-			return
-		var de: Vector3 = _pulo["de"]
-		var p := de.lerp(_pulo["ate"], t) + Vector3(0, 4.0 * 0.75 * t * (1.0 - t) - 0.1, 0)
-		_peixe.position = p
-		_peixe.rotation = Vector3(lerpf(0.9, -0.9, t), Util.yaw_for((_pulo["ate"] - de).normalized()), 0)
-		return
-	_peixe_t -= delta
-	if _peixe_t > 0.0:
-		return
-	_peixe_t = randf_range(PEIXE_ESPERA.x, PEIXE_ESPERA.y)
-	for i in main.lagos.size():
-		var l: Array = main.lagos[i]
-		if Util.flat_dist(l[0], eu) > PEIXE_PERTO or float(l[1]) < 4.5:
-			continue
-		if _peixe == null:
-			_peixe = Node3D.new()
-			add_child(_peixe)
-			Tripo.objeto(_peixe, "bic_sardela", Vector3(0, 0, 0.55), PI, 900)
-		var a := randf() * TAU
-		var centro: Vector3 = Vector3(l[0].x, main.relevo.nivel_lago(i), l[0].z)
-		var de: Vector3 = centro + Vector3(cos(a), 0, sin(a)) * randf_range(0.5, float(l[1]) - 3.0)
-		var b := randf() * TAU
-		_pulo = {"de": de, "ate": de + Vector3(cos(b), 0, sin(b)) * 1.1, "t": 0.0}
-		_peixe.visible = true
-		_peixe.position = de
-		anel(de, 0.9, 0.8)
-		return
