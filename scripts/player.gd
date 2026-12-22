@@ -299,7 +299,7 @@ func _ready() -> void:
 	add_to_group("players")
 	if remoto:
 		collision_layer = 0
-	collision_mask = 1 | 16 | 32 | 64  # chão, construções, corrimão, Enfumados e cenário
+	collision_mask = 1 | 16 | 32 | 64 | 256  # chão, construções, corrimão, Enfumados, cenário e pedras (pedras.gd)
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.4
 	shape.height = 1.7

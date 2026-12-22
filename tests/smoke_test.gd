@@ -99,6 +99,16 @@ func interagir(p, alvo = null) -> void:
 			t[0].global_position = t[1]
 
 
+## De que lado chegar num bicho para ele ter 3 m livres do lado oposto (null se está cercado).
+func _lado_livre(bicho: CharacterBody3D):
+	var de := bicho.global_transform.translated(Vector3(0, 0.6, 0))
+	for i in 8:
+		var lado := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 8.0)
+		if not bicho.test_move(de, -lado * 3.0) and not bicho.test_move(de, lado * 2.5):
+			return lado
+	return null
+
+
 func wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true, false, true).timeout
 
@@ -2349,14 +2359,22 @@ func _run() -> void:
 	await wait(0.2)
 	check(not main.masmorra.dentro(p.global_position) and Util_dist(p.global_position, dg["portal"].global_position) < 6.0, "a saída da Arena volta ao portal")
 	# animais: o carneiro foge, deixa lã
+	# (o mapa é sorteado: vale o primeiro com 3 m livres para correr; árvore ou pedra logo atrás segura a fuga)
 	var carneiro = null
+	var lado_c := Vector3.RIGHT
 	for e_b in get_tree().get_nodes_in_group("enemies"):
-		if e_b.kind == "carneiro":
+		if e_b.kind != "carneiro":
+			continue
+		if carneiro == null:
 			carneiro = e_b
+		var livre = _lado_livre(e_b)
+		if livre != null:
+			carneiro = e_b
+			lado_c = livre
 			break
 	if carneiro != null:
 		var la0 := Game.total("la")
-		p.global_position = carneiro.global_position + Vector3(2.5, 0.5, 0)
+		p.global_position = carneiro.global_position + lado_c * 2.5 + Vector3(0, 0.5, 0)
 		var d0: float = Util_dist(p.global_position, carneiro.global_position)
 		await wait(1.0)
 		check(is_instance_valid(carneiro) and Util_dist(p.global_position, carneiro.global_position) > d0 + 1.0, "o carneiro foge de quem chega perto")

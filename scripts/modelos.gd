@@ -227,7 +227,10 @@ static func tocar_monstro(n: Node3D, acao: String) -> void:
 ## As cópias são divididas em blocos de BLOCO m, para a placa de vídeo só desenhar os blocos que a câmera vê;
 ## miudezas (capim, flores, pedrinhas) somem de longe e não fazem sombra.
 const BLOCO := 64.0
-const LONGE_MIUDO := 75.0
+const LONGE_MIUDO := 88.0
+## Miudezas em blocos menores: a distância é medida do meio do bloco, e um bloco de 64 m (45 m até a quina)
+## sumia inteiro com pedrinhas ainda na tela, piscando de quem andava pela divisa.
+const BLOCO_MIUDO := 32.0
 const LONGE_GRANDE := 170.0
 const MIUDOS := ["grass", "flower", "plant_", "mushroom", "lily", "path_stone", "rock_small", "stump", "log", "crop", "cactus_short",
 	"nat_grama", "nat_flores", "nat_margaridas", "nat_campainhas", "nat_botoes_ouro", "nat_capim", "nat_samambaia", "nat_cogumelos", "nat_pedrinha", "nat_pedra_trilha", "nat_musgo", "nat_toco", "nat_tronco", "nat_arbusto", "lg_arbusto", "nat_pinheirinho4",
@@ -250,6 +253,26 @@ static func miudo_com_sombra(caminho: String) -> bool:
 		if caminho.contains(m):
 			return true
 	return false
+
+
+## Pedras (rochas, cristais, sal, colunas): scripts/pedras.gd dá colisão a elas e as tira dos caminhos.
+const PEDRAS := ["rocha", "pedra_neve", "pedra_lava", "pedrinha", "_kr_", "nat_coluna", "rec_veio", "rec_obsidiana", "rec_bloco", "rec_cristal",
+	"rec_sal", "rec_enxofre", "/pai_", "/cliff_"]
+
+
+static func eh_pedra(caminho: String) -> bool:
+	for p in PEDRAS:
+		if caminho.contains(p):
+			return true
+	return false
+
+
+## As mesmas, mais as peças de pedra postas uma a uma (Tripo.objeto) em acampamentos, ruínas e lagoa.
+const PEDRAS_AVULSAS := ["cz_obelisco", "cz_pilar", "cz_pedra_correntes", "ag_muro_gelo", "lg_coluna", "ru_forja_soterrada"]
+
+
+static func eh_pedra_avulsa(arquivo: String) -> bool:
+	return arquivo in PEDRAS_AVULSAS or PEDRAS_AVULSAS.any(func(p): return arquivo.begins_with(p)) or eh_pedra("tripo/" + arquivo)
 
 
 static func eh_miudo(caminho: String) -> bool:
@@ -328,7 +351,7 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 	var tripo := caminho.begins_with("tripo/")
 	var miudo := eh_miudo(caminho)
 	var arvore := max_tris > 0 and caminho.get_file().begins_with("nat_arvore")
-	var bloco := ARVORE_BLOCO if arvore else BLOCO
+	var bloco := ARVORE_BLOCO if arvore else (BLOCO_MIUDO if miudo else BLOCO)
 	# separa as cópias em blocos pela posição
 	var blocos := {}
 	for k in transforms.size():
@@ -381,8 +404,10 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 				mm_perto.transform_format = MultiMesh.TRANSFORM_3D
 				mm_perto.mesh = perto
 				mm_perto.instance_count = lista.size()
+			var copias: Array = []
 			for i in lista.size():
 				var t: Transform3D = transforms[lista[i]] * par[1]
+				copias.append(t)
 				mm.set_instance_transform(i, t)
 				refs[lista[i]].append([mm, i, t])
 				if mm_perto != null:
@@ -390,6 +415,8 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 					refs[lista[i]].append([mm_perto, i, t])
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
+			if eh_pedra(caminho):
+				marcar_pedra(mmi, caminho, malha_m, copias, [mm])
 			if mm_perto != null:
 				# troca seca, sem faixa de transição: acontece fora da tela ou no fundo dela
 				var de_perto := MultiMeshInstance3D.new()
@@ -408,9 +435,19 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 			else:
 				mmi.visibility_range_end = LONGE_GRANDE
 				mmi.visibility_range_end_margin = 15.0
-			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			# pedra some de uma vez (já fora da tela): na transição ela fica transparente e pisca
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED if eh_pedra(caminho) else GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			parent.add_child(mmi)
 	return refs
+
+
+## Guarda no nó o que scripts/pedras.gd precisa: os transforms de cada cópia e os MultiMesh que as mostram.
+static func marcar_pedra(no: Node, caminho: String, malha_m: Mesh, copias: Array, mms: Array) -> void:
+	no.set_meta("modelo", caminho)
+	no.set_meta("malha", malha_m)
+	no.set_meta("copias", copias)
+	no.set_meta("mms", mms)
+	no.add_to_group("pedras")
 
 
 static var _leves := {}
