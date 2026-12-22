@@ -172,7 +172,7 @@ const VARIANTES := {
 	"sapinho": ["sapo_badalo", {"tinta": Color(0.5, 0.68, 0.4, 0.3), "ritmo": 4.5}],
 	"rastejante_geada": ["rastejante", {"tinta": Color(0.72, 0.9, 1.0, 0.8), "clarear": 0.7, "cor_brilho": Color(0.45, 0.8, 1.0)}],
 	"cuspidor_geada": ["cuspidor", {"tinta": Color(0.62, 0.8, 1.0, 0.55), "clarear": 0.45, "cor_brilho": Color(0.45, 0.8, 1.0)}],
-	"armadura_oca": ["sentinela", {"tinta": Color(0.74, 0.64, 0.5, 0.45), "clarear": 0.2, "ritmo": 3.8}],
+	"armadura_oca": ["sentinela", {"tinta": Color(0.74, 0.64, 0.5, 0.45), "clarear": 0.2, "ritmo": 3.8, "marcha": Vector2(0.358, 0.966)}],
 	"bruto_pedra": ["bruto", {"tinta": Color(0.58, 0.66, 0.4, 0.75), "cor_brilho": Color(0.75, 1.0, 0.55)}],
 }
 
@@ -222,6 +222,8 @@ var _pos_ant := Vector3.INF
 ## Fração do "atacar" em que o golpe acerta (GOLPE em tools/blender/anim_criaturas.py).
 const GOLPE_RIG := 0.55
 const MISTURA := 0.18
+## Bicho pequeno na caça mexe as patas mais depressa que os grandes (que param em 2,2), para não deslizar.
+const RITMO_MIUDO := 4.0
 ## Clipes de descanso (tools/blender/anim_fluida.py): tocam de vez em quando em quem está parado e em paz.
 const GESTOS := ["farejar", "uivar", "fucar", "pastar"]
 ## Clipes que qualquer outra ação corta no meio.
@@ -780,7 +782,7 @@ func _acertar_passada(delta: float) -> void:
 	var quer := "correr" if passo.y > 0.0 and _vel_chao > meio * (0.9 if correndo else 1.15) else "andar"
 	if _ap.current_animation != quer:
 		_ap.play(quer, MISTURA * 2.0)
-	_ap.speed_scale = clampf(_vel_chao / (passo.y if quer == "correr" else passo.x), 0.5, 2.2)
+	_ap.speed_scale = clampf(_vel_chao / (passo.y if quer == "correr" else passo.x), 0.5, RITMO_MIUDO if altura < 1.6 else 2.2)
 
 
 ## Passada mais rápida ou mais lenta conforme a velocidade (montaria: 1 = trote normal).
