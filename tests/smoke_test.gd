@@ -3001,7 +3001,11 @@ func _testes_vila_defesa(p) -> void:
 		print("  (menu aberto: '%s', já estava aberto: %s)" % [main.menu.title_label.text, aberto_antes])
 	check(not main.menu.is_open or not ("Ivo" in String(main.menu.title_label.text) or "forja" in String(main.menu.title_label.text).to_lower()), "Ivo caído não atende")
 	ivo.levantar_left = 0.05
-	await wait(0.3)
+	# num quadro lento a espera acaba antes de o Ivo contar o tempo dele: espera até 3 s
+	for _i in 30:
+		await wait(0.1)
+		if not ivo.caido:
+			break
 	check(not ivo.caido and ivo.health == ivo.max_health, "Ivo levanta sozinho")
 	# mercadores saem para lutar quando um Enfumado entra na vila (sem portão caído)
 	for gg in gs:
