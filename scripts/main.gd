@@ -135,10 +135,10 @@ const NINHO_DIST := 470.0
 const CAMADA_CORRIMAO := 16
 const NINHO_RAIO := 26.0
 const NINHOS := [
-	{"nome": "Garganta dos Ecos", "de": 0, "giro": 25.0, "bioma": "canion", "recursos": {"pedra": 14, "madeira": 8, "sal": 2}, "guardas": ["bruto_pedra", "cuspidor", "ferrao_sal", "enfumado"], "loot": {"pedra": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
-	{"nome": "Campo de Cinzas", "de": 1, "giro": 25.0, "bioma": "cinzas", "clima": "calor", "recursos": {"pedra": 8, "madeira": 6, "sal": 4}, "guardas": ["escorinha", "escorinha", "rastejante", "rastejante"], "loot": {"brasa": Vector2i(8, 14), "sal": Vector2i(2, 4)}},
-	{"nome": "Geleira do Vento", "de": 2, "giro": 25.0, "bioma": "gelo", "clima": "frio", "recursos": {"pedra": 10, "madeira": 8, "sal": 4}, "guardas": ["cuspidor_geada", "cuspidor_geada", "rastejante_geada", "rastejante_geada"], "loot": {"sal": Vector2i(4, 8), "brasa": Vector2i(4, 8)}},
-	{"nome": "Charco do Lodo", "de": 3, "giro": 25.0, "bioma": "charco", "recursos": {"madeira": 12, "sal": 6, "pedra": 4}, "guardas": ["bruto", "sapinho", "sapinho", "lodinho"], "loot": {"madeira": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
+	{"nome": "Garganta dos Ecos", "de": 0, "giro": 25.0, "bioma": "canion", "recursos": {"pedra": 14, "madeira": 8, "sal": 2}, "guardas": ["bruto_pedra", "cuspidor", "ferrao_sal", "enfumado", "besouro_musgo", "besouro_musgo"], "loot": {"pedra": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
+	{"nome": "Campo de Cinzas", "de": 1, "giro": 25.0, "bioma": "cinzas", "clima": "calor", "recursos": {"pedra": 8, "madeira": 6, "sal": 4}, "guardas": ["escorinha", "escorinha", "rastejante", "rastejante", "lobo_brasa", "lobo_brasa"], "loot": {"brasa": Vector2i(8, 14), "sal": Vector2i(2, 4)}},
+	{"nome": "Geleira do Vento", "de": 2, "giro": 25.0, "bioma": "gelo", "clima": "frio", "recursos": {"pedra": 10, "madeira": 8, "sal": 4}, "guardas": ["cuspidor_geada", "cuspidor_geada", "rastejante_geada", "rastejante_geada", "fungo_gelo", "fungo_gelo"], "loot": {"sal": Vector2i(4, 8), "brasa": Vector2i(4, 8)}},
+	{"nome": "Charco do Lodo", "de": 3, "giro": 25.0, "bioma": "charco", "recursos": {"madeira": 12, "sal": 6, "pedra": 4}, "guardas": ["bruto", "sapinho", "sapinho", "lodinho", "peixe_homem", "peixe_homem"], "loot": {"madeira": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
 ]
 
 ## Terras separadas pelo mar, no máximo dois biomas cada (índices em `regioes`: 0–3 as áreas de
@@ -153,9 +153,9 @@ const TERRAS := [
 
 ## Regiões de fora, ligadas à vila por trilhas de terra. Cada uma tem recursos, um baú e um acampamento.
 const AREAS := [
-	{"nome": "Bosque Alto", "angulo": 45.0, "bioma": "bosque", "recursos": {"madeira": 22, "pedra": 3}, "guardas": ["besourinho", "besourinho"], "loot": {"madeira": Vector2i(8, 14), "brasa": Vector2i(1, 3)}},
-	{"nome": "Pedreira Rachada", "angulo": 135.0, "bioma": "pedreira", "recursos": {"pedra": 16, "madeira": 3}, "guardas": ["enfumado", "enfumado", "bruto_pedra"], "loot": {"pedra": Vector2i(8, 14), "brasa": Vector2i(2, 4)}},
-	{"nome": "Salinas", "angulo": 225.0, "bioma": "salinas", "recursos": {"sal": 10, "pedra": 4}, "guardas": ["ferrao_sal", "enfumado", "ferrao_sal", "cuspidor"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
+	{"nome": "Bosque Alto", "angulo": 45.0, "bioma": "bosque", "recursos": {"madeira": 22, "pedra": 3}, "guardas": ["besourinho", "besourinho", "fungo_musgo"], "loot": {"madeira": Vector2i(8, 14), "brasa": Vector2i(1, 3)}},
+	{"nome": "Pedreira Rachada", "angulo": 135.0, "bioma": "pedreira", "recursos": {"pedra": 16, "madeira": 3}, "guardas": ["enfumado", "enfumado", "bruto_pedra", "besouro_brasa"], "loot": {"pedra": Vector2i(8, 14), "brasa": Vector2i(2, 4)}},
+	{"nome": "Salinas", "angulo": 225.0, "bioma": "salinas", "recursos": {"sal": 10, "pedra": 4}, "guardas": ["ferrao_sal", "enfumado", "ferrao_sal", "cuspidor", "caranguejo", "caranguejo"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
 	{"nome": "Ruína do Sino Velho", "angulo": 315.0, "bioma": "campina", "recursos": {"madeira": 5, "pedra": 5, "sal": 3}, "guardas": ["armadura_oca", "rastejante", "rastejante", "cuspidor"], "loot": {"brasa": Vector2i(6, 12), "sal": Vector2i(1, 4)}},
 ]
 
@@ -5098,7 +5098,7 @@ const DICAS_PIPA := [
 	"No coop, misture ofícios: um prepara o Enfumado e outro aproveita. Pergunte pelos combos!",
 	"Na beira dos lagos há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!",
 	"A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes.",
-	"Nas regiões de fora vivem Brasaliscos e Cogumelos-Lanterna. Com um petisco, dá para domar: o Brasalisco você monta com F!",
+	"Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Com um petisco, dá para domar; na montaria você sobe com F!",
 ]
 
 

@@ -478,7 +478,7 @@ func _physics_process(delta: float) -> void:
 	if main != null and main.tem_bencao("passo_leve"):
 		spd *= 1.1
 	if montado:
-		spd *= VEL_MONTADO
+		spd *= main.montarias.dado_da_montaria(peer_id, "vel", VEL_MONTADO) if main != null else VEL_MONTADO
 	# correr: segura o Rolar depois do rolamento (só a pé, andando, com estamina)
 	correndo = livre and not montado and dir.length() > 0.01 and Input.is_action_pressed("dash") and dash_left <= 0.0 \
 		and not _esgotado and estamina > 0.0 and carga < 0.25
@@ -890,7 +890,8 @@ func set_montado(sim: bool) -> void:
 ## Quanto o visual sobe montado: o corpo novo senta (o quadril desce, ver corpo.gd) com o quadril
 ## em cima da sela do Brasalisco; o boneco antigo fica em pé nas costas dele.
 func altura_montado() -> float:
-	return SELA_ALTURA - Corpo.QUADRIL_MONTADO if corpo != null else 0.85
+	var sela: float = main.montarias.dado_da_montaria(peer_id, "sela", SELA_ALTURA) if main != null and main.montarias != null else SELA_ALTURA
+	return sela - Corpo.QUADRIL_MONTADO if corpo != null else sela
 
 
 ## Rolamento: avança rápido na direção dada e fica sem levar dano por um instante.
@@ -1696,6 +1697,9 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 		return
 	if protecao_left > 0.0:
 		amount *= 1.0 - protecao
+	# na montaria de casco (Cascudo), o casco segura parte do golpe
+	if montado and main != null:
+		amount *= main.montarias.dado_da_montaria(peer_id, "casco", 1.0)
 	health -= amount * (1.0 - defense - (CANCAO_DEFESA if cancao_left > 0.0 else 0.0))
 	# Couraça Brasa-Viva: queima quem bate de perto
 	if armor_id == "couraca_brasa" and from != null and is_instance_valid(from) and from.is_in_group("enemies"):

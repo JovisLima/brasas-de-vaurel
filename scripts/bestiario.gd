@@ -56,6 +56,39 @@ const PAGINAS := [
 	["sapinho", "Sapinho-Badalo",
 		"Filhote do Sapo-Badalo, ainda sem sino na barriga. Coaxa no Charco do Lodo e cospe bolas de lodo que grudam nas botas.",
 		"Cospe de longe e o lodo deixa você lento. A Capa do Charco ignora a lentidão. De perto ele quase não se defende.", 8],
+	["lobo_fera", "Lobo de Bioma",
+		"Lobos que beberam da névoa e ficaram com a cara da terra onde caçam: gelo no lombo na Geleira, brasa entre as pedras nas Cinzas, espinho e musgo no Bosque.",
+		"Vêm em três e cercam. Fique de costas para uma árvore ou rocha e derrube um por vez; um golpe forte corta a mordida.", 8],
+	["javali_fera", "Javali Couraçado",
+		"A couraça cresce com o tempo: placas de pedra, de gelo ou de brasa, conforme o chão em que ele fuça.",
+		"Abaixa a cabeça antes da investida. Role para o lado nesse instante e bata no flanco, onde a couraça não fecha.", 8],
+	["besouro_fera", "Besouro-Chifre",
+		"Do tamanho de uma carroça pequena, com um chifre que vira gente do avesso. O casco guarda o frio, o fogo ou o musgo do lugar.",
+		"O casco aguenta muito e só o golpe carregado interrompe a chifrada. É lento para virar: ataque por trás.", 6],
+	["fungo_fera", "Fungo Andante",
+		"Ninguém plantou. Um dia o chapéu se ergueu da terra com braços e pernas de raiz, e desde então ronda à procura de quem pise nos filhotes.",
+		"As garras soltam esporos que deixam lento. Lute aos poucos: bata, recue e espere os dois braços passarem.", 6],
+	["ente", "Ente",
+		"Árvore velha que a névoa acordou de mau humor. Anda sozinho, e os bichos menores abrem caminho.",
+		"Dá duas garradas seguidas, e a segunda é a que dói. Role depois da primeira e bata pelas costas. Rende bastante brasa.", 3],
+	["vulcao", "Gigante-Vulcão",
+		"Uma montanha pequena que saiu andando do Campo de Cinzas, com a cratera ainda acesa nos ombros.",
+		"Ergue os dois punhos bem alto antes de bater. Saia da frente e castigue enquanto ele se levanta. Melhor em grupo.", 2],
+	["caranguejo", "Caranguejo-Rocha",
+		"Parece pedra até a pedra abrir as pinças. Vive na beira do mar e nas Salinas.",
+		"Empina antes de fechar as pinças. Bata nesse instante para interromper o golpe.", 8],
+	["lagosta", "Lagosta-Rubra",
+		"Saiu do mar para a terra porque lá embaixo ficou quente demais. Não está feliz com a mudança.",
+		"As garras pesam: chegue pelo lado ou por trás, perto da cauda. Deixa carne boa para a panela.", 8],
+	["casco_coral", "Casco-de-Coral",
+		"Um besouro do fundo do mar que carrega um recife inteiro nas costas.",
+		"Muito duro e muito lento. Só o golpe carregado interrompe a chifrada; dê a volta e tenha paciência.", 6],
+	["peixe_homem", "Homem-Peixe",
+		"Os pescadores juram que já foram gente do porto. Rondam o Charco e as praias em silêncio, e gritam só quando atacam.",
+		"É rápido e pula em cima. Espere o bote, role para o lado e responda. Um golpe forte corta o ataque.", 6],
+	["brumeiro", "Brumeiro",
+		"Um redemoinho de névoa que aprendeu a fazer careta. Gosta de água parada e de assustar viajante.",
+		"Frágil, mas o toque gela e deixa lento. Um ou dois golpes desfazem: não deixe três chegarem juntos.", 8],
 	["guardiao", "Guardião da Fenda",
 		"Mora nas cavernas que se abrem na névoa por pouco tempo. Guarda baús que ninguém sabe quem deixou lá.",
 		"A Fenda fecha com o tempo e ao anoitecer. Desça em grupo, derrube os servos primeiro e guarde a habilidade (Q) para o Guardião.", 2],
@@ -94,6 +127,15 @@ const PAGINAS := [
 		"Chefe final da noite 20, em três atos. O Véu: só sente dor depois de 4 toques do sino reforjado (E); fuja do círculo da Onda Muda. Os Sinos Mudos: quebre os três sinos negros em volta dele, senão ele quase não sente dor e se refaz. A Última Badalada: enfurece, o véu volta (mais 2 toques) e chama Enfumados. Junte os 4 fragmentos antes da noite 20.", 2],
 ]
 
+## As feras que existem em mais de um bioma dividem a página (e a contagem) da família.
+const FAMILIAS := {
+	"lobo_gelo": "lobo_fera", "lobo_brasa": "lobo_fera", "lobo_musgo": "lobo_fera",
+	"javali_gelo": "javali_fera", "javali_brasa": "javali_fera", "javali_musgo": "javali_fera",
+	"besouro_gelo": "besouro_fera", "besouro_brasa": "besouro_fera", "besouro_musgo": "besouro_fera",
+	"fungo_gelo": "fungo_fera", "fungo_musgo": "fungo_fera",
+	"ente_gelo": "ente", "ente_brasa": "ente", "ente_musgo": "ente",
+}
+
 var main
 
 
@@ -106,10 +148,11 @@ func contagem() -> Dictionary:
 
 
 func derrotas(id: String) -> int:
-	return int(contagem().get(id, 0))
+	return int(contagem().get(FAMILIAS.get(id, id), 0))
 
 
 func pagina(id: String) -> Array:
+	id = FAMILIAS.get(id, id)
 	for p in PAGINAS:
 		if p[0] == id:
 			return p
@@ -133,6 +176,7 @@ func inimigo_caiu(kind: String) -> void:
 
 ## Conta mais uma derrota. Avisa quando abre a página ou a dica.
 func registrar(kind: String) -> void:
+	kind = FAMILIAS.get(kind, kind)
 	var p := pagina(kind)
 	if p.is_empty():
 		return
