@@ -220,6 +220,11 @@ def apoiar_patas(m, arm, no_ar=None):
             alvo.z = max(0.02, alvo.z - sobra)
             if sobra > 0.004:  # a perna não alcança tão à frente: traz o pé para debaixo do ombro
                 alvo.y += 0.3 * (esq.rep[ossos[0]].translation.y - alvo.y)
+    gravar_repouso(m, arm, po)
+
+
+def gravar_repouso(m, arm, po):
+    """A pose `po` vira a malha e o repouso do esqueleto."""
     for pb in arm.pose.bones:
         pb.rotation_quaternion = po[pb.name][0]
         pb.location = po[pb.name][1]
@@ -241,14 +246,15 @@ def rig_kit_quatro(nome):
     def f(m, g):
         L = QUATRO[nome]
         vs = [v.co for v in m.data.vertices]
-        lim = {"kit_draco": 0.17, "bic_brasalisco": 0.2}.get(nome, 0.36)  # atrás disso, no chão, é rabo
-        baixos = [v for v in vs if v.z < 0.05 and v.y < lim]
+        lim = L.get("lim", {"kit_draco": 0.17, "bic_brasalisco": 0.2}.get(nome, 0.36))  # atrás disso, no chão, é rabo
+        dentro = L.get("dentro", 0.01)  # quem arrasta a barriga: mais perto do meio que isso não é pé
+        baixos = [v for v in vs if v.z < (0.09 if L.get("torto") else 0.05) and v.y < lim and abs(v.x) > dentro]
         ys = sorted(v.y for v in baixos)
         ymeio = (ys[len(ys) // 20] + ys[-1 - len(ys) // 20]) / 2
         pes = {}
         for lado, sx in (("d", 1), ("e", -1)):
             for fr, sy in (("1", -1), ("2", 1)):
-                q = [v for v in baixos if v.x * sx > 0.01 and (v.y - ymeio) * sy > 0]
+                q = [v for v in baixos if v.x * sx > dentro and (v.y - ymeio) * sy > 0]
                 if not q:  # pata levantada (o cervo da floresta anda na foto)
                     q = [min((v for v in vs if v.x * sx > 0.03 and (v.y - ymeio) * sy > 0.05 and v.y < lim), key=lambda v: v.z)]
                 c = sum(q, Vector()) / len(q)
@@ -278,7 +284,7 @@ def rig_kit_quatro(nome):
         ossos += cadeia("rabo", [Vector((0, *p)) for p in L["rabo"]], "quadril")
         for (fr, lado), p in pes.items():
             corpo_z = L["corpo"][0 if fr == "1" else 1]
-            topo = Vector((p.x * 0.8, p.y, corpo_z * 0.92))
+            topo = Vector((p.x * L.get("junta", 0.8), p.y, corpo_z * 0.92))
             if nome.startswith("kit_lobo") and fr == "1":
                 topo.y = OMBRO_LOBO  # os lobos vieram com as patas da frente esticadas adiante do ombro
             # joelho no meio da perna de verdade (centro dos vértices dessa altura, perto do pé)
@@ -290,7 +296,7 @@ def rig_kit_quatro(nome):
                 pts.append(Vector((c.x, c.y, z_)))
             # tornozelo (na pata dobrada no ar é mais alto) e um osso só do pé, do tornozelo até a ponta dos dedos
             no_ar = PATA_NO_AR.get(nome) == f"{fr}_{lado}"
-            alto = TORNOZELO[nome.split("_")[1]] * ((1.15 if "cervo" in nome else 1.9) if no_ar else 1.0)
+            alto = (p.z if L.get("torto") else 0.0) + TORNOZELO[nome.split("_")[1]] * ((1.15 if "cervo" in nome else 1.9) if no_ar else 1.0)
             perto = [v for v in vs if (v.x - p.x) ** 2 + (v.y - p.y) ** 2 < 0.1 ** 2 and v.x * p.x > 0 and v.z < alto + 0.02]
             fat = [v for v in perto if abs(v.z - alto) < 0.02]
             tornozelo = sum(fat, Vector()) / len(fat)
@@ -339,7 +345,7 @@ BASE_BIPEDE = {
 def anim_kit_bipede(nome):
     ataque, peso, curvado, bal, andar, correr = BASE_BIPEDE[nome]
     molas = [Mola([f"braco_{l}_b", f"mao_{l}"], 3.0, 0.45, 0.8) for l in "de"] + [Mola(["cabeca"], 3.2, 0.5, 0.6)]
-    pedra = nome == "kit_vulcao"
+    pedra = nome in ("kit_vulcao", "kit_golem_minerio")
     return anim_dois_fluida(nome, andar, correr, ataque, peso, curvado, bal, molas=() if pedra else molas, pedra=pedra)
 
 
@@ -479,13 +485,17 @@ def asas(P, acao, t):
         P.gira(f"asa_{lado}_b", Y, -sg * 0.4 * bate)
 
 
+# o que só alguns têm por cima das poses comuns
+EXTRA_QUATRO = {"draco": asas}
+
+
 def anim_kit_quatro(nome):
     bicho = nome.split("_")[1]
     ataque, peso, pasta, andar, correr, fases = MARCHA_QUATRO[bicho]
     molas = [Mola([f"rabo_{s_}" for s_ in "abc"], 2.2, 0.4, 0.8 if bicho in ("javali", "draco") else 1.0), Mola(["orelha_d", "orelha_e"], 4.5, 0.25, 1.5),
              Mola(["cabeca"], 3.5, 0.5, 0.5), Mola(["asa_d_b", "asa_e_b"], 2.6, 0.35, 1.2)]
     return anim_quatro_fluida(nome, Marcha(*andar, FASES_PASSO), Marcha(*correr, fases), ataque, fases is FASES_GALOPE, peso,
-                              molas, asas if bicho == "draco" else None, pasta, GESTOS_QUATRO.get(bicho, ()))
+                              molas, EXTRA_QUATRO.get(bicho), pasta, GESTOS_QUATRO.get(bicho, ()))
 
 
 for _n in BIPEDES_KIT:
@@ -507,14 +517,22 @@ def pesar_soltos(m):
             m.vertex_groups[gr.group].add([v.index], gr.weight, 'REPLACE')
 
 
+# quando o peso por calor falha com o voxel padrão (malha com fios soltos), outro tamanho costuma passar
+VOXEL = {}
+
+
 def construir_kit(nome, origem, destino, voxel=0.01):
+    voxel = VOXEL.get(nome, voxel)
     m = importar(os.path.join(origem, nome + ".glb"))
     g = Grafo(m, voxel=voxel)
     arm = CRIATURAS[nome]["rig"](m, g)
     info = pesar(m, arm, g)
     pesar_soltos(m)
+    soldar_pesos(m)  # antes de mexer no repouso: senão as emendas da textura já saem abertas daqui
     if nome in QUATRO:
         apoiar_patas(m, arm, PATA_NO_AR.get(nome))
+    if "ajuste" in CRIATURAS[nome]:
+        CRIATURAS[nome]["ajuste"](m, arm)
     CRIATURAS[nome]["anim"](arm)
     exportar(arm, m, os.path.join(destino, nome + ".glb"))
     print("KIT", nome, "ossos", len(arm.data.bones), "acoes", [t.name for t in arm.animation_data.nla_tracks], info)

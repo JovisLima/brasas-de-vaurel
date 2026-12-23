@@ -124,6 +124,25 @@ const KINDS := {
 	"casco_coral": {"vida": 160.0, "vel": Vector2(2.0, 2.4), "dano": 15.0, "alcance": 1.5, "raio": 1.0, "intervalo": 1.7, "preparo": 0.5, "aggro": 8.0, "escala": 1.0, "cor": Color(0.45, 0.43, 0.42), "brasa": 2},
 	"peixe_homem": {"vida": 100.0, "vel": Vector2(3.6, 4.2), "dano": 13.0, "alcance": 1.3, "raio": 0.7, "intervalo": 1.2, "preparo": 0.35, "aggro": 12.0, "escala": 1.0, "cor": Color(0.25, 0.42, 0.4), "brasa": 2},
 	"brumeiro": {"vida": 55.0, "vel": Vector2(3.2, 3.8), "dano": 9.0, "alcance": 1.3, "raio": 0.6, "intervalo": 1.3, "preparo": 0.3, "aggro": 12.0, "escala": 1.0, "cor": Color(0.55, 0.8, 0.82), "brasa": 1, "lento": 1.2},
+	# caçadores de cada bioma (kits do Tripo de dezembro). "voa": altura do voo em metros (passa por cima de
+	# tudo, como a Asa-Fuligem); "bote": de quão longe salta ou investe em linha reta depois do preparo;
+	# velocidade zero = plantado no lugar.
+	"aranha_musgo": {"vida": 85.0, "vel": Vector2(3.4, 4.0), "dano": 11.0, "alcance": 1.3, "raio": 0.9, "intervalo": 1.5, "preparo": 0.4, "aggro": 11.0, "escala": 1.0, "cor": Color(0.32, 0.36, 0.2), "brasa": 2, "lento": 1.8, "bote": 6.0},
+	"planta_boca": {"vida": 120.0, "vel": Vector2(0.0, 0.0), "dano": 12.0, "alcance": 8.0, "raio": 0.8, "intervalo": 2.3, "preparo": 0.6, "aggro": 9.5, "escala": 1.0, "cor": Color(0.3, 0.42, 0.18), "brasa": 2, "cuspe": Color(0.6, 0.85, 0.25), "lento": 1.2},
+	"espantalho": {"vida": 105.0, "vel": Vector2(3.0, 3.5), "dano": 14.0, "alcance": 1.6, "raio": 0.7, "intervalo": 1.4, "preparo": 0.45, "aggro": 9.0, "escala": 1.0, "cor": Color(0.55, 0.42, 0.24), "brasa": 2},
+	"vespa": {"vida": 40.0, "vel": Vector2(4.6, 5.2), "dano": 8.0, "alcance": 1.3, "raio": 0.6, "intervalo": 1.4, "preparo": 0.35, "aggro": 12.0, "escala": 1.0, "cor": Color(0.7, 0.45, 0.12), "brasa": 1, "voa": 1.3, "bote": 5.0},
+	"lagarto_gola": {"vida": 90.0, "vel": Vector2(3.8, 4.4), "dano": 12.0, "alcance": 1.3, "raio": 0.8, "intervalo": 1.3, "preparo": 0.35, "aggro": 11.0, "escala": 1.0, "cor": Color(0.7, 0.4, 0.22), "brasa": 2, "drop": {"couro": 1}},
+	"abutre": {"vida": 60.0, "vel": Vector2(4.4, 5.0), "dano": 11.0, "alcance": 1.4, "raio": 0.8, "intervalo": 1.5, "preparo": 0.45, "aggro": 13.0, "escala": 1.0, "cor": Color(0.32, 0.22, 0.18), "brasa": 1, "voa": 1.5, "bote": 6.0},
+	"tatu_rocha": {"vida": 170.0, "vel": Vector2(2.6, 3.0), "dano": 17.0, "alcance": 1.4, "raio": 0.95, "intervalo": 1.8, "preparo": 0.6, "aggro": 10.0, "escala": 1.0, "cor": Color(0.42, 0.4, 0.38), "brasa": 3, "bote": 8.0, "drop": {"pedra": 2}},
+	"golem_minerio": {"vida": 390.0, "vel": Vector2(1.8, 2.1), "dano": 28.0, "alcance": 2.0, "raio": 1.2, "intervalo": 1.9, "preparo": 0.65, "aggro": 9.0, "escala": 1.4, "cor": Color(0.35, 0.36, 0.38), "brasa": 6, "drop": {"pedra": 5}},
+	"salamandra": {"vida": 100.0, "vel": Vector2(2.8, 3.2), "dano": 13.0, "alcance": 7.0, "raio": 0.85, "intervalo": 2.2, "preparo": 0.5, "aggro": 11.0, "escala": 1.0, "cor": Color(0.2, 0.13, 0.1), "brasa": 3, "cuspe": Color(1.0, 0.45, 0.12)},
+	"morcego_cinza": {"vida": 38.0, "vel": Vector2(4.8, 5.4), "dano": 8.0, "alcance": 1.3, "raio": 0.6, "intervalo": 1.2, "preparo": 0.35, "aggro": 13.0, "escala": 1.0, "cor": Color(0.25, 0.23, 0.23), "brasa": 1, "voa": 1.6},
+	"serpente_sal": {"vida": 75.0, "vel": Vector2(3.2, 3.7), "dano": 13.0, "alcance": 1.7, "raio": 0.7, "intervalo": 1.5, "preparo": 0.4, "aggro": 10.0, "escala": 1.0, "cor": Color(0.88, 0.78, 0.76), "brasa": 2, "lento": 1.5, "bote": 4.5, "drop": {"sal": 1}},
+	"marujo_sal": {"vida": 130.0, "vel": Vector2(2.4, 2.8), "dano": 17.0, "alcance": 1.7, "raio": 0.75, "intervalo": 1.6, "preparo": 0.5, "aggro": 9.0, "escala": 1.0, "cor": Color(0.8, 0.82, 0.8), "brasa": 2, "drop": {"sal": 2}},
+	"ieti": {"vida": 390.0, "vel": Vector2(2.4, 2.8), "dano": 27.0, "alcance": 2.0, "raio": 1.2, "intervalo": 1.7, "preparo": 0.6, "aggro": 10.0, "escala": 1.4, "cor": Color(0.8, 0.88, 0.95), "brasa": 6, "lento": 1.5, "drop": {"pele_neve": 2}},
+	"tigre_gelo": {"vida": 130.0, "vel": Vector2(4.4, 5.0), "dano": 16.0, "alcance": 1.4, "raio": 0.9, "intervalo": 1.5, "preparo": 0.45, "aggro": 13.0, "escala": 1.0, "cor": Color(0.68, 0.78, 0.88), "brasa": 3, "bote": 7.0, "drop": {"pele_neve": 1, "carne": 1}},
+	"jacare_lodo": {"vida": 180.0, "vel": Vector2(2.8, 3.2), "dano": 19.0, "alcance": 1.6, "raio": 1.0, "intervalo": 1.7, "preparo": 0.5, "aggro": 9.0, "escala": 1.0, "cor": Color(0.3, 0.34, 0.2), "brasa": 3, "bote": 5.0, "drop": {"couro": 2, "carne": 1}},
+	"mosquito": {"vida": 36.0, "vel": Vector2(4.4, 5.0), "dano": 7.0, "alcance": 1.3, "raio": 0.6, "intervalo": 1.3, "preparo": 0.35, "aggro": 12.0, "escala": 1.0, "cor": Color(0.3, 0.26, 0.3), "brasa": 1, "voa": 1.4, "lento": 1.0},
 	# guardião da Arena da Terra do Sino (ver exploracao.gd)
 	"sentinela": {"vida": 1400.0, "vel": Vector2(1.9, 1.9), "dano": 32.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.2, "preparo": 0.6, "aggro": 6.0, "escala": 2.8, "cor": Color(0.45, 0.4, 0.34), "brasa": 14, "chefe": true},
 	"arauto": {"vida": 2000.0, "vel": Vector2(1.9, 1.9), "dano": 50.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.0, "cor": Color(0.5, 0.3, 0.18), "brasa": 18, "chefe": true},
@@ -234,11 +253,24 @@ var piscar_cd := 4.0
 ## Asa-Fuligem: altura do voo e balanço.
 const ASA_ALTURA := 2.2
 var _asa_t := 0.0
+## Quem voa: altura do voo sobre o chão ("voa" em KINDS; 0 = anda).
+var voo := 0.0
+## Bote (KINDS "bote"): salto ou investida em linha reta para onde o alvo estava no fim do preparo.
+const BOTE_VEL := 13.0
+const BOTE_DESCANSO := 5.0
+var bote := 0.0
+var bote_cd := 0.0
+var bote_left := 0.0
+var _bote_dir := Vector3.ZERO
+var _bote_pegou := []
 
 
 func _ready() -> void:
 	var k: Dictionary = KINDS[kind]
 	is_colossus = bool(k.get("chefe", false))
+	voo = ASA_ALTURA if kind == "asa" else float(k.get("voa", 0.0))
+	bote = float(k.get("bote", 0.0))
+	bote_cd = randf_range(0.0, BOTE_DESCANSO)
 	add_to_group("enemies")
 	add_to_group("hittable")
 	max_health = k["vida"]
@@ -259,7 +291,7 @@ func _ready() -> void:
 		# Enfumados ficam na camada 32: os colossos passam por eles e por cima do cenário
 		collision_layer = 32
 		collision_mask = 1 | 16 | 32 | 64 | 128  # 128: portões (só os Enfumados batem neles)
-		if kind == "asa":
+		if voo > 0.0:
 			collision_mask = 0  # voa: passa por cima de muros, portões, árvores e pedras
 			_asa_t = randf() * TAU
 	base_color = k["cor"]
@@ -358,9 +390,9 @@ func _physics_process(delta: float) -> void:
 		return
 	no_sal_left -= delta
 	lento_left -= delta
-	if kind == "asa":
+	if voo > 0.0:
 		_asa_t += delta
-		velocity.y = (_chao() + ASA_ALTURA + sin(_asa_t * 3.0) * 0.3 - global_position.y) * 4.0
+		velocity.y = (_chao() + voo + sin(_asa_t * 3.0) * 0.3 - global_position.y) * 4.0
 	elif is_on_floor():
 		velocity.y = -0.5
 	else:
@@ -413,6 +445,10 @@ func _physics_process(delta: float) -> void:
 				Modelos.tocar_monstro(modelo, "parado")
 			return
 	_dormindo = false
+	bote_cd -= delta
+	if bote_left > 0.0:
+		_no_bote(delta)
+		return
 
 	if windup_left > 0.0:
 		windup_left -= delta
@@ -429,14 +465,20 @@ func _physics_process(delta: float) -> void:
 		var eh_portao: bool = "portao" in target and target.portao
 		if eh_portao:
 			onde = target.ponto_de_ataque(global_position)
-		var caminho := onde if is_colossus or is_guard or eh_portao or kind == "asa" else _rota(onde)
-		if not is_colossus and kind != "asa":
+		var caminho := onde if is_colossus or is_guard or eh_portao or voo > 0.0 else _rota(onde)
+		if not is_colossus and voo <= 0.0:
 			caminho = _subida(caminho)
 		var to := caminho - global_position
 		to.y = 0.0
 		var dist := to.length()
 		var target_radius: float = target.hit_radius
-		if caminho != onde:
+		if bote > 0.0 and bote_cd <= 0.0 and attack_cd <= 0.0 and caminho == onde and target.is_in_group("players") \
+				and dist < bote and dist > reach + target_radius + 0.8:
+			attack_cd = attack_interval
+			bote_cd = BOTE_DESCANSO
+			windup_left = windup_time
+			_telegraph()
+		elif caminho != onde:
 			move = to.normalized() * speed * (lento_fator if lento_left > 0.0 else 1.0)
 		elif dist > reach + target_radius:
 			move = to.normalized() * speed * (lento_fator if lento_left > 0.0 else 1.0)
@@ -509,6 +551,27 @@ func _physics_process(delta: float) -> void:
 
 	if global_position.y < _chao() - 14.0 and not (main != null and main.masmorra.dentro(global_position)):
 		_remove()
+
+
+## Salto/investida em andamento: segue reto, fere uma vez cada jogador que encostar e para no obstáculo.
+func _no_bote(delta: float) -> void:
+	bote_left -= delta
+	velocity.x = _bote_dir.x * BOTE_VEL
+	velocity.z = _bote_dir.z * BOTE_VEL
+	_mover(delta)
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.dead or p in _bote_pegou:
+			continue
+		if Util.flat_dist(p.global_position, global_position) < hit_radius + float(p.hit_radius) + 0.3 and absf(p.global_position.y - global_position.y) < 3.0:
+			_bote_pegou.append(p)
+			p.take_damage(damage, self)
+			_deixar_lento(p)
+	var real := get_real_velocity()
+	if voo <= 0.0 and is_on_wall() and Vector2(real.x, real.z).length() < BOTE_VEL * 0.3:
+		bote_left = 0.0
+	if bote_left <= 0.0:
+		_anda = Vector3.ZERO
+		golpe_fim_left = GOLPE_FIM
 
 
 ## Próximo ponto da ronda do bando: perto da origem e em chão firme (nada de mar, lago ou paredão).
@@ -723,7 +786,7 @@ var _perto_de_alguem := true
 
 
 func _ha_jogador_perto() -> bool:
-	if main == null or is_colossus or kind == "asa":
+	if main == null or is_colossus or kind == "asa":  # a Asa vem à vila: sempre por inteiro
 		return true
 	if main.masmorra != null and main.masmorra.dentro(global_position):
 		return true
@@ -743,10 +806,10 @@ func _mover(delta: float) -> void:
 	var passo := Vector3(velocity.x, 0.0, velocity.z) * delta
 	var novo := global_position + passo
 	# não entra no mar nem nos lagos andando sem física
-	if main.relevo.no_mar(novo, 0.5) or main.em_lago(novo, 0.5):
+	if voo <= 0.0 and (main.relevo.no_mar(novo, 0.5) or main.em_lago(novo, 0.5)):
 		velocity = Vector3.ZERO
 		return
-	novo.y = main.altura(novo) + 0.05
+	novo.y = main.altura(novo) + 0.05 + voo
 	global_position = novo
 
 
@@ -845,6 +908,15 @@ func _strike() -> void:
 		if _alive(target):
 			_spit(target.global_position)
 		return
+	if bote > 0.0 and _alive(target) and target.is_in_group("players"):
+		var ate: Vector3 = target.global_position - global_position
+		ate.y = 0.0
+		if ate.length() > reach + float(target.hit_radius) + 0.6:
+			_bote_dir = ate.normalized()
+			_bote_pegou.clear()
+			bote_left = minf(ate.length() + 1.0, bote + 1.0) / BOTE_VEL
+			visual.rotation.y = Util.yaw_for(_bote_dir)
+			return
 	var lunge := visual.position + Vector3(0, 0, -0.4).rotated(Vector3.UP, visual.rotation.y)
 	tw.parallel().tween_property(visual, "position", lunge, 0.06)
 	tw.tween_property(visual, "position", Vector3.ZERO, 0.12)
@@ -929,6 +1001,7 @@ func stun(seconds: float, origem: String = "") -> void:
 	if health <= 0.0:
 		return
 	tonto_de = origem
+	bote_left = 0.0
 	var t := seconds * (0.5 if is_colossus else 1.0)
 	stun_left = maxf(stun_left, t)
 	windup_left = 0.0
@@ -1189,13 +1262,14 @@ func voz() -> String:
 		return "sombra" if kind == "silencio" else "colosso"
 	match kind:
 		"bruto", "bruto_elite", "capitao", "escoria", "besouro_raiz", "escorinha", "armadura_oca", "bruto_pedra", \
-		"ente_gelo", "ente_brasa", "ente_musgo", "vulcao", "besouro_gelo", "besouro_brasa", "besouro_musgo", "casco_coral":
+		"ente_gelo", "ente_brasa", "ente_musgo", "vulcao", "besouro_gelo", "besouro_brasa", "besouro_musgo", "casco_coral", \
+		"golem_minerio", "tatu_rocha", "ieti", "jacare_lodo":
 			return "bruto"
-		"sapo_badalo", "sapinho", "peixe_homem", "fungo_gelo", "fungo_musgo":
+		"sapo_badalo", "sapinho", "peixe_homem", "fungo_gelo", "fungo_musgo", "planta_boca", "salamandra":
 			return "lodo"
 		"cuspidor", "cuspidor_geada":
 			return "lodo"
-		"pavio", "brumeiro":
+		"pavio", "brumeiro", "espantalho", "marujo_sal":
 			return "sombra"
 	return "monstro"
 
@@ -1268,5 +1342,5 @@ func _remove() -> void:
 			# colosso: desintegra na cor dele + explosão final (o convidado faz o mesmo em main._aplicar_inimigos)
 			VfxColossos.morte(visual, kind, main)
 		else:
-			Combate.cadaver(visual, ultimo_golpe_de, is_colossus)
+			Combate.cadaver(visual, ultimo_golpe_de, is_colossus, main.altura(global_position) if main != null and voo > 0.0 else INF)
 	queue_free()

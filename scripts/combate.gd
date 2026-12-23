@@ -12,10 +12,12 @@ const Util = preload("res://scripts/util.gd")
 const LEVES := ["enfumado", "rastejante", "cuspidor", "pavio", "vulto", "asa", "lodinho",
 	"besourinho", "ferrao_sal", "sapinho", "rastejante_geada", "cuspidor_geada",
 	"lobo_gelo", "lobo_brasa", "lobo_musgo", "javali_gelo", "javali_brasa", "javali_musgo", "fungo_gelo", "fungo_musgo",
-	"caranguejo", "lagosta", "peixe_homem", "brumeiro"]
+	"caranguejo", "lagosta", "peixe_homem", "brumeiro",
+	"aranha_musgo", "planta_boca", "espantalho", "vespa", "lagarto_gola", "abutre", "salamandra", "morcego_cinza",
+	"serpente_sal", "marujo_sal", "mosquito"]
 const PESADOS := ["bruto", "bruto_elite", "guardiao", "capitao", "besouro_raiz", "escoria", "escorpiao_sal", "sapo_badalo",
 	"escorinha", "armadura_oca", "bruto_pedra", "besouro_gelo", "besouro_brasa", "besouro_musgo", "casco_coral",
-	"ente_gelo", "ente_brasa", "ente_musgo", "vulcao"]
+	"ente_gelo", "ente_brasa", "ente_musgo", "vulcao", "tatu_rocha", "golem_minerio", "ieti", "tigre_gelo", "jacare_lodo"]
 ## Preparo mínimo do golpe do colosso (s), para dar tempo de ler o círculo e rolar para fora.
 const PREPARO_COLOSSO := 1.0
 
@@ -89,7 +91,7 @@ static func cor_da_arma(dados: Dictionary, forte: bool) -> Color:
 
 
 ## O corpo do monstro tomba para trás e afunda no chão, solto da lógica (que já pode sumir).
-static func cadaver(visual: Node3D, de: Vector3, colosso: bool) -> void:
+static func cadaver(visual: Node3D, de: Vector3, colosso: bool, altura_chao: float = INF) -> void:
 	if visual == null or not is_instance_valid(visual) or not visual.is_inside_tree():
 		return
 	var raiz: Node = visual.get_tree().current_scene
@@ -108,6 +110,13 @@ static func cadaver(visual: Node3D, de: Vector3, colosso: bool) -> void:
 	var tempo := 1.4 if colosso else 0.45
 	# com esqueleto (tools/blender), a própria animação de morte derruba o bicho; depois ele afunda
 	var anim := 0.0
+	# quem morre voando despenca até o chão enquanto a animação roda
+	var chao := minf(altura_chao, origem.y)
+	if origem.y - chao > 0.6 and not colosso:
+		var queda := pivo.create_tween()
+		queda.tween_property(pivo, "position:y", chao, sqrt((origem.y - chao) / 8.0)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	else:
+		chao = origem.y
 	for c in visual.get_children():
 		if c.has_method("morrer"):
 			anim = c.morrer()
@@ -115,13 +124,13 @@ static func cadaver(visual: Node3D, de: Vector3, colosso: bool) -> void:
 	if anim > 0.0:
 		var tw2 := pivo.create_tween()
 		tw2.tween_interval(anim + (0.6 if not colosso else 1.5))
-		tw2.tween_property(pivo, "position:y", pivo.position.y - (1.6 if not colosso else 5.0), 0.8 if not colosso else 2.0).set_ease(Tween.EASE_IN)
+		tw2.tween_property(pivo, "position:y", chao - (1.6 if not colosso else 5.0), 0.8 if not colosso else 2.0).set_ease(Tween.EASE_IN)
 		tw2.tween_callback(pivo.queue_free)
 		return
 	var tw := pivo.create_tween()
 	tw.tween_property(pivo, "rotation:x", -1.35, tempo).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_interval(0.35 if not colosso else 1.2)
-	tw.tween_property(pivo, "position:y", pivo.position.y - (1.6 if not colosso else 5.0), 0.6 if not colosso else 1.6).set_ease(Tween.EASE_IN)
+	tw.tween_property(pivo, "position:y", chao - (1.6 if not colosso else 5.0), 0.6 if not colosso else 1.6).set_ease(Tween.EASE_IN)
 	tw.tween_callback(pivo.queue_free)
 
 
