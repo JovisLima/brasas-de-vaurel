@@ -6879,3 +6879,30 @@ msgstr "Tame (already fed)"
 
 msgid "Há monstros por perto: ele está assustado. Derrote-os antes de domar."
 msgstr "Monsters nearby: it is frightened. Defeat them before taming."
+
+msgid "Houve um tempo em que o Sino-Mãe cantava sobre Vaurel, e a névoa dormia no fundo do mundo."
+msgstr "There was a time when the Mother Bell sang over Vaurel, and the mist slept at the bottom of the world."
+
+msgid "Numa noite sem vento, ele se partiu."
+msgstr "One windless night, it broke."
+
+msgid "A névoa subiu. E dentro dela vieram os Enfumados, que só querem apagar o que ainda brilha."
+msgstr "The mist rose. And within it came the Smokeborn, who only want to snuff out whatever still shines."
+
+msgid "Atrás deles, os colossos."
+msgstr "Behind them, the colossi."
+
+msgid "Mas um estilhaço do sino caiu numa chapada. E continuou aceso."
+msgstr "But one shard of the bell fell on a plateau. And it kept burning."
+
+msgid "Em volta dele, os que sobraram ergueram uma vila e um novo sino: o Sino-Brasa."
+msgstr "Around it, those who were left raised a village and a new bell: the Emberbell."
+
+msgid "Só que toda noite, no fundo da névoa, algo sem voz escuta."
+msgstr "But every night, deep in the mist, something voiceless listens."
+
+msgid "O último sino ainda toca. E agora ele conta com você."
+msgstr "The last bell still tolls. And now it is counting on you."
+
+msgid "Espaço: próxima cena  ·  Esc: pular"
+msgstr "Space: next scene  ·  Esc: skip"

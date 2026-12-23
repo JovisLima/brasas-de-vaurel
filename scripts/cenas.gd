@@ -1,9 +1,12 @@
 ## Cenas curtas: a abertura quando o sino toca o Dia 1 e o final quando o Silêncio cai.
+## A abertura começa pela cinemática pintada (cinematica.gd) e termina nas tomadas da vila ("chegada").
 ## A câmera passeia por tomadas fixas com faixas pretas e uma frase em cada tomada.
 ## Cada jogador vê a sua (no coop o mundo segue andando por trás). Espaço, Enter ou Esc pulam.
 extends CanvasLayer
 
 const Tema = preload("res://scripts/tema.gd")
+
+const CinematicaScript = preload("res://scripts/cinematica.gd")
 
 const FAIXA := 0.11  # altura de cada faixa preta (fração da tela)
 
@@ -16,6 +19,7 @@ var _tomadas: Array = []
 var _i := 0
 var _t := 0.0
 var _ao_fim: Callable
+var cinematica: Control
 var _hud_antes := true
 var _cima: ColorRect
 var _baixo: ColorRect
@@ -42,6 +46,9 @@ func _ready() -> void:
 	_dica.add_theme_font_size_override("font_size", 14)
 	_dica.add_theme_color_override("font_color", Color(0.85, 0.8, 0.7, 0.7))
 	add_child(_dica)
+	cinematica = CinematicaScript.new()
+	add_child(cinematica)
+	cinematica.acabou.connect(_historia_acabou)
 	visible = false
 
 
@@ -72,7 +79,8 @@ func tocar(qual: String, ao_fim: Callable = Callable()) -> void:
 			ao_fim.call()
 		return
 	tipo = qual
-	_tomadas = tomadas(qual)
+	var historia := qual == "abertura" and CinematicaScript.pronta()
+	_tomadas = tomadas("chegada" if historia else qual)
 	_ao_fim = ao_fim
 	_i = 0
 	_t = 0.0
@@ -82,6 +90,22 @@ func tocar(qual: String, ao_fim: Callable = Callable()) -> void:
 	main.hud.visible = false
 	main.camera_cena = true
 	_mostrar_tomada()
+	for n in [_cima, _baixo, _legenda, _dica]:
+		n.visible = not historia
+	if historia:
+		cinematica.tocar()
+
+
+## A história pintada está na tela? Enquanto estiver, o dia não corre para quem é dono do mundo.
+func em_historia() -> bool:
+	return ativo and cinematica.ativo
+
+
+func _historia_acabou() -> void:
+	if not ativo:
+		return
+	for n in [_cima, _baixo, _legenda, _dica]:
+		n.visible = true
 
 
 ## As tomadas: [câmera de, câmera até, olha de, olha até, segundos, frase].
@@ -95,6 +119,11 @@ func tomadas(qual: String) -> Array:
 			[sino + Vector3(7.5, 2.2, 8.5), sino + Vector3(6.0, 6.0, 7.0), sino + Vector3(0, 2.2, 0), sino + Vector3(0, 2.8, 0), 4.0, "O Silêncio foi calado."],
 			[sino + Vector3(-20, 14, 26), sino + Vector3(-50, 40, 70), sino, sino + para_ninho * 60.0, 5.0, "A névoa recua das chapadas de Vaurel."],
 			[pp + Vector3(0, 9, 10), pp + Vector3(0, 5.5, 6.5), pp + Vector3(0, 1.0, 0), pp + Vector3(0, 1.2, 0), 4.5, "O Sino-Brasa toca, e a vila dorme em paz.\nAté a próxima temporada."],
+		]
+	if qual == "chegada":  # logo depois da cinemática, que já contou a história
+		return [
+			[para_ninho * 120.0 + Vector3(0, 34, 0), para_ninho * 60.0 + Vector3(0, 22, 0), Vector3.ZERO, Vector3(0, 0, 0), 5.0, "Vaurel. Chapadas sobre um mar de névoa."],
+			[pp + Vector3(0, 14, 16), pp + main.CAMERA_OFFSET, pp, pp, 3.0, "Colete, construa e defenda o sino.\nAté o Silêncio cair."],
 		]
 	return [
 		[para_ninho * 120.0 + Vector3(0, 34, 0), para_ninho * 75.0 + Vector3(0, 26, 0), Vector3.ZERO, Vector3(0, 0, 0), 4.5, "Vaurel. Chapadas sobre um mar de névoa."],
@@ -112,6 +141,8 @@ func _mostrar_tomada() -> void:
 func _process(delta: float) -> void:
 	if not ativo:
 		return
+	if cinematica.ativo and not cinematica.vila_a_vista():
+		return
 	var tela := get_viewport().get_visible_rect().size
 	var h := tela.y * FAIXA
 	_cima.position = Vector2.ZERO
@@ -121,7 +152,8 @@ func _process(delta: float) -> void:
 	_legenda.position = Vector2(tela.x * 0.1, tela.y - h - 110)
 	_legenda.size = Vector2(tela.x * 0.8, 100)
 	_dica.position = Vector2(tela.x - 190, tela.y - h + 12)
-	_t += delta
+	if not cinematica.ativo:
+		_t += delta
 	var tm: Array = _tomadas[_i]
 	var dur := float(tm[4])
 	var f := clampf(_t / dur, 0.0, 1.0)
@@ -144,6 +176,11 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not ativo:
 		return
+	if cinematica.ativo and event.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		if not event.is_echo():
+			cinematica.avancar()
+		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		pular()
@@ -156,6 +193,7 @@ func pular() -> void:
 
 func _terminar() -> void:
 	ativo = false
+	cinematica.terminar()
 	visible = false
 	main.camera_cena = false
 	main.hud.visible = _hud_antes or main.state == "playing"

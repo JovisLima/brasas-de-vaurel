@@ -2642,7 +2642,8 @@ func _process(delta: float) -> void:
 		bell.heal(2.0 * delta)
 	_sufocar(delta)
 	_sofrer_clima(delta)
-	phase_left -= delta
+	if not cenas.em_historia():  # a cinemática de abertura não gasta o Dia 1
+		phase_left -= delta
 	if is_night and not levas.is_empty():
 		_chegar_levas()
 	if phase_left <= 0.0:
@@ -2999,6 +3000,8 @@ func texto_chegada_silencio() -> String:
 ## Qual música deve tocar agora: vila no menu e na preparação, o tema do colosso vivo,
 ## noite ou dia. Fim de temporada fica em silêncio.
 func faixa_desejada() -> String:
+	if cenas.em_historia():
+		return ""  # a cinemática tem trilha própria
 	if not hud.visible or preparo:
 		return "vila"
 	if state != "playing":

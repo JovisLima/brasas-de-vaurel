@@ -76,3 +76,4 @@ Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevan
 - 22/12: Rodada 6 do balanceamento: colossos +30% por jogador até o 3º na Noite sem Fim; do 4º em diante colossos +100% e Enfumados +90%.
 - 22/12: Rodada 7 do balanceamento: Enfumados +20% por jogador até o 3º na Noite sem Fim (ENFUMADOS_COOP_SEM_FIM).
 - 22/12: Silêncio com 73% da vida quando se joga sozinho (SILENCIO_SOLO em main.gd).
+- 23/12: Cinemática de abertura pintada (scripts/cinematica.gd + cine_quadro.gdshader, assets/cinematica); toca antes das tomadas da vila em cenas.gd, sem gastar o Dia 1. Recorte e trilha em tools/cinematica; vídeo e fotos em tests/video_cinematica.tscn.
