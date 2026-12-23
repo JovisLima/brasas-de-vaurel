@@ -3500,6 +3500,9 @@ func _nearest_station(who) -> Node3D:
 			stations.append(lotes[k])
 	for m in get_tree().get_nodes_in_group("muralha"):
 		stations.append(m)
+	for s in get_tree().get_nodes_in_group("structures"):
+		if torre_ferida(s):
+			stations.append(s)
 	for v in get_tree().get_nodes_in_group("vigias"):
 		stations.append(v)
 	for d in get_tree().get_nodes_in_group("armas_caidas"):
@@ -3573,6 +3576,9 @@ func interact(who) -> void:
 		return
 	if st == bau_vila:
 		abrir_bau_vila(who)
+		return
+	if torre_ferida(st):
+		_consertar_torre(st)
 		return
 	if st != null and st.is_in_group("portoes") and st.caido():
 		_open_muralha()  # é ali que se conserta
@@ -4466,6 +4472,8 @@ func _update_hud() -> void:
 		hud.set_prompt("E: personalizar o personagem")
 	elif st == bell and preparo:
 		hud.set_prompt("E: tocar o sino e começar a temporada")
+	elif torre_ferida(st):
+		hud.set_prompt("E: consertar a torre (%s)" % Game.cost_str(custo_conserto_torre(st)) + "  (%d%%)" % int(100.0 * st.health / st.max_health))
 	elif st != null and st.is_in_group("muralha"):
 		if st.portao:
 			if st.caido():
@@ -5807,6 +5815,32 @@ func custo_conserto() -> Dictionary:
 	for k in Game.CONSERTO_MURALHA:
 		c[k] = int(Game.CONSERTO_MURALHA[k]) * muralha_nivel
 	return custo_vila(c)
+
+
+## Torre estragada o bastante para o conserto (o mesmo limite do martelo em cima dela).
+func torre_ferida(s) -> bool:
+	return s != null and s.is_in_group("structures") and s.kind == "torre" and s.health > 0.0 and avisos_obras.estragado(s)
+
+
+## Conserto de uma torre: conforme o nível e o quanto falta de vida (e os jogadores).
+func custo_conserto_torre(s) -> Dictionary:
+	var falta := clampf(1.0 - s.health / s.max_health, 0.0, 1.0)
+	var c := {}
+	for k in Game.CONSERTO_TORRE:
+		c[k] = maxi(1, int(ceil(int(Game.CONSERTO_TORRE[k]) * s.nivel() * falta)))
+	return custo_vila(c)
+
+
+## E perto de uma torre ferida: a vida dela volta inteira.
+func _consertar_torre(s) -> void:
+	var custo := custo_conserto_torre(s)
+	if not Game.pay_cost(custo):
+		hud.toast("Falta material: %s." % Game.cost_str(custo))
+		return
+	s.health = s.max_health
+	Fx.play("construir")
+	Fx.burst(s.global_position + Vector3(0, 1.6, 0), Color(1.0, 0.75, 0.4), 16, 3.5, 0.12, 0.5)
+	hud.toast("Torre consertada.")
 
 
 func _repair_muralha() -> void:

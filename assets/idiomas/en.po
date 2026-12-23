@@ -6901,6 +6901,12 @@ msgstr "Space: next scene  ·  Esc: skip"
 msgid "%s caído  ·  E: consertar a muralha"
 msgstr "%s down  ·  E: repair the wall"
 
+msgid "E: consertar a torre (%s)"
+msgstr "E: repair the tower (%s)"
+
+msgid "Torre consertada."
+msgstr "Tower repaired."
+
 msgid "Precisa de conserto: aperte E num trecho do muro"
 msgstr "Needs repair: press E at a wall section"
 
