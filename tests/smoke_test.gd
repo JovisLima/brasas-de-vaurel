@@ -1999,12 +1999,23 @@ func _run() -> void:
 	Game.add("madeira", 200)
 	Game.add("pedra", 200)
 	var pos_s := Vector3(29, 0, -6)
-	check(not main.try_build("serraria", pos_s, Vector3.FORWARD, p), "Serraria fechada com o Sino no nível 1")
+	var lote_s = main.lotes["serraria"]
+	p.global_position = lote_s.global_position + Vector3(0, 0.4, -2.6)
+	for i_l in 4:
+		await get_tree().process_frame  # o E não vale logo depois de um menu fechar
+	main._update_hud()
+	check(main.st_perto == lote_s and main.hud.prompt_label.text.contains("nível 2"), "o terreno da Serraria diz que falta o Sino nível 2")
+	main.interact(p)
+	check(main.produtora_ativa("serraria") == null, "Serraria fechada com o Sino no nível 1")
 	main.bell.level = 2
 	var mad_serr0 := Game.total("madeira")
-	check(main.try_build("serraria", pos_s, Vector3.FORWARD, p) and Game.total("madeira") == mad_serr0 - 60, "Serraria liberada no nível 2 e custa 60 madeira")
-	check(not main.try_build("pedreira", pos_s + Vector3(0, 0, 8), Vector3.FORWARD, p), "Pedreira ainda fechada no nível 2")
-	var serr = get_tree().get_nodes_in_group("structures").filter(func(s_p): return s_p.kind == "serraria")[0]
+	main.avisos_obras.atualizar()
+	check(main.avisos_obras.lista.any(func(a): return a["no"] == lote_s), "seta no terreno quando há material para ativar")
+	main.interact(p)
+	var serr = main.produtora_ativa("serraria")
+	check(serr != null and Game.total("madeira") == mad_serr0 - 60, "E no terreno ativa a Serraria por 60 madeira")
+	check(serr.global_position.distance_to(lote_s.global_position) < 0.1 and not lote_s.visible, "a Serraria fica no terreno dela")
+	check(not main.try_build("pedreira", pos_s, Vector3.FORWARD, p), "Pedreira ainda fechada no nível 2")
 	await wait(0.1)
 	var na_vila_s: Array = main.resgates.na_vila.duplicate()
 	main.resgates.na_vila = []
@@ -2017,18 +2028,18 @@ func _run() -> void:
 	var mad_s1 := Game.total("madeira")
 	await wait(0.3)
 	check(Game.total("madeira") == mad_s1 + 3, "Serraria rende 3 madeira com um morador trabalhando")
-	check(main.try_build("serraria", pos_s + Vector3(5, 0, 0), Vector3.FORWARD, p), "segunda Serraria")
-	check(not main.try_build("serraria", pos_s + Vector3(10, 0, 0), Vector3.FORWARD, p), "no máximo 2 Serrarias")
+	check(not main.try_build("serraria", pos_s, Vector3.FORWARD, p), "só uma Serraria por vila")
+	check(not main.try_build("muro", main.lotes["pedreira"].global_position + Vector3(1.5, 0, 0), Vector3.FORWARD, p, true), "ninguém constrói no terreno da Pedreira")
 	main.bell.level = 3
 	var ped_s0 := Game.total("pedra")
-	check(main.try_build("pedreira", pos_s + Vector3(0, 0, 8), Vector3.FORWARD, p) and Game.total("pedra") == ped_s0 - 60, "Pedreira liberada no nível 3 e custa 60 pedra")
+	check(main.try_build("pedreira", pos_s, Vector3.FORWARD, p) and Game.total("pedra") == ped_s0 - 60, "Pedreira liberada no nível 3 e custa 60 pedra")
 	var pedr = get_tree().get_nodes_in_group("structures").filter(func(s_p): return s_p.kind == "pedreira")[0]
 	await wait(0.1)
 	pedr.prod_t = 0.05
 	var ped_s1 := Game.total("pedra")
 	await wait(0.3)
 	check(Game.total("pedra") == ped_s1 + 3, "Pedreira rende 3 pedra sozinha")
-	check(main.motivo_produtora("pedreira") == "" and main.motivo_produtora("muro") == "", "regras das produtoras")
+	check(main.motivo_produtora("pedreira") != "" and main.motivo_produtora("muro") == "", "regras das produtoras")
 	# obras que evoluem: produtoras, torres e muros
 	Game.add("madeira", 200)
 	Game.add("pedra", 200)

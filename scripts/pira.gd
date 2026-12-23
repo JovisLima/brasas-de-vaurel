@@ -1,4 +1,4 @@
-## Pira de Oferenda: um braseiro na praça da vila que come o que sobra (madeira, pedra, sal, brasa).
+## Pira de Oferenda: um braseiro no lado oeste da vila que come o que sobra (madeira, pedra, sal, brasa).
 ## Quando a barra enche, a equipe toda ganha uma Bênção do Sino que ainda não tem, por dois dias
 ## inteiros (duas noites). Cada acendimento pede mais que o anterior, e o total cresce com os
 ## jogadores, para sempre valer a pena gastar no fim da temporada. No máximo 2 bênçãos da pira ao
@@ -9,7 +9,7 @@ extends Node
 const Util = preload("res://scripts/util.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 
-const POSICAO := Vector3(-9.5, 0, 1.0)
+const POSICAO := preload("res://scripts/planta_vila.gd").PIRA
 ## Pontos de oferenda por unidade de cada material.
 const VALOR := {"madeira": 1, "pedra": 1, "sal": 1, "brasa": 2}
 ## Quanto cada botão do menu entrega de uma vez.

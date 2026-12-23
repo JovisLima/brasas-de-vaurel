@@ -12,6 +12,7 @@ const Visual = preload("res://scripts/visual.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 const PocoVila = preload("res://scripts/poco_vila.gd")
+const PlantaVila = preload("res://scripts/planta_vila.gd")
 const Casas = preload("res://scripts/casas.gd")
 ## Triângulos de cada casa e banca do Tripo (os originais têm ~24 mil).
 const TRIS_CASA := 7000
@@ -50,8 +51,8 @@ const TIPOS := {
 	"dupla": {"largura": 4.8, "fundo": 4.55, "altura": 4.35},
 	"comprida": {"largura": 6.2, "fundo": 3.6, "altura": 2.85},
 }
-## Bancas de feira: duas no largo do poço e uma em cada setor do norte e do leste.
-const BANCAS := [[75.2, 15.7], [104.8, 15.7], [258.5, 15.3], [348.7, 15.3]]
+## Bancas de feira, duas no setor do norte e duas no do leste (o sul é do poço, da Serraria e da Pedreira).
+const BANCAS := [[270.0, 16.5], [0.0, 17.0], [253.7, 16.4], [343.0, 16.7]]
 
 var main
 var casas: Array = []  # [{"pos", "giro", "tipo"}]
@@ -242,8 +243,10 @@ func _proibidos() -> Array:
 	var r: Array = []
 	for n in [main.forge, main.altar, main.ivo, main.nena, main.ilda, main.pipa, main.quadro, main.bau_partida, main.espelho, main.bau_vila]:
 		r.append([n.global_position, 4.6])
-	r.append([main.missoes.QUADRO_POS if main.missoes != null else Vector3(10.5, 0, 3.0), 4.0])
-	r.append([main.pesca.FOGUEIRA_POS if main.pesca != null else Vector3(7.5, 0, 6.5), 4.0])
+	r.append([PlantaVila.QUADRO_PEDIDOS, 4.0])
+	r.append([PlantaVila.FOGUEIRA, 4.0])
+	for k in PlantaVila.PRODUTORAS:
+		r.append([PlantaVila.PRODUTORAS[k], 4.2])
 	if Casas.ATIVO:
 		r.append([Casas.PRANCHETA_POS, 3.8])
 	r.append([PocoVila.POS, 4.2])
@@ -311,7 +314,7 @@ func _casa(pos: Vector3, giro: float, tipo: String, i: int) -> void:
 		Tripo.peca(casa, ["pr_caixote", "pr_pilha_madeira"][(i >> 1) & 1], 0.6, Vector3(-w / 2.0 - 0.5, 0, d / 2.0 - 0.4), float(i))
 
 
-## Bancas de feira do Tripo (vil_banca) onde sobrar lugar na beira da praça.
+## Bancas de feira, duas no setor do norte e duas no do leste (o sul é do poço, da Serraria e da Pedreira).
 func _bancas() -> void:
 	var proibidos := _proibidos()
 	for b in BANCAS:

@@ -180,6 +180,9 @@ func _desenhar_vila() -> void:
 		for s in main.get_tree().get_nodes_in_group("structures"):
 			if s.kind in ["torre", "serraria", "pedreira"]:
 				icone(s.kind, s.global_position, false, false, Color.WHITE, 0.85)
+		for k in main.lotes:
+			if main.lotes[k].visible:
+				icone(k, main.lotes[k].global_position, false, false, Color(0.55, 0.55, 0.6), 0.85)
 		for g in main.get_tree().get_nodes_in_group("portoes"):
 			icone("portao", g.global_position, false, false, Color(0.75, 0.5, 0.45) if g.caido() else Color.WHITE)
 		icone("forja", main.forge.global_position)

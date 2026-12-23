@@ -26,7 +26,7 @@ const RECEITAS := {
 	"refresco": {"nome": "Peixe no Gelo", "custo": {"peixe": 1, "gelo": 3}, "tempo": 150.0, "cura": 2.0, "desc": "+15% de dano, +10% de velocidade e recupera 2 de vida por segundo (o gelo vem da nevasca e da Geleira)"},
 	"ensopado": {"nome": "Ensopado de Viagem", "custo": {"peixe": 2, "sal": 2, "brasa": 2}, "tempo": 150.0, "cura": 1.5, "clima": 0.6, "desc": "frio e calor tiram 60% menos vida e recupera 1,5 de vida por segundo"},
 }
-const FOGUEIRA_POS := Vector3(7.5, 0, 6.5)
+const FOGUEIRA_POS := preload("res://scripts/planta_vila.gd").FOGUEIRA
 
 var main
 var pontos: Array = []

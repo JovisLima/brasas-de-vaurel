@@ -48,6 +48,10 @@ func atualizar() -> void:
 			_por(s, float(s.topo) + 1.6)
 		elif Game.PRODUTORAS.has(s.kind):
 			_por(s, 6.4)
+	# terreno da Serraria ou da Pedreira parada: seta quando já há material para ativar
+	for k in main.lotes:
+		if main.lotes[k].visible and main.motivo_produtora(k) == "" and Game.can_pay(main.build_cost(k, main.player)):
+			lista.append({"no": main.lotes[k], "melhoria": true, "conserto": false, "pode": pode, "alto": 6.4})
 	for g in get_tree().get_nodes_in_group("portoes"):
 		_por(g, 4.0 if g.caido() else 7.8, estragado(g), pode)
 	_muros(pode)

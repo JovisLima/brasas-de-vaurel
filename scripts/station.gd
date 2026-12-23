@@ -1,9 +1,12 @@
-## Estações da vila: a Forja (armas e armaduras) e o Altar dos Ofícios (trocar de ofício).
+## Estações da vila: a Forja (armas e armaduras), o Altar dos Ofícios (trocar de ofício), as bases de torre
+## e os terrenos da Serraria e da Pedreira enquanto estão paradas ("lote_serraria", "lote_pedreira").
 extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+## Cor da serraria e da pedreira paradas: a mesma construção, apagada e empoeirada.
+const PARADA := Color(0.72, 0.72, 0.76)
 
 var kind := "forja"
 var hit_radius := 1.2
@@ -59,6 +62,19 @@ func _ready() -> void:
 		Util.collider(self, shape, Vector3(0, 0.5, 0))
 		Tripo.objeto(self, "vil_espelho", Vector3(1.9, 0, 0))
 		Util.sign_label(self, "Espelho d'Água  (E)", Vector3(0, 2.1, 0))
+	elif kind.begins_with("lote_"):
+		# a construção já está no lugar, parada; ativada (main.ativar_produtora), a structure.gd toma o lugar dela
+		var qual := kind.trim_prefix("lote_")
+		add_to_group("lotes")
+		hit_radius = 1.5
+		shape.size = Vector3(3.0, 2.0, 2.4)
+		Util.collider(self, shape, Vector3(0, 1.0, 0))
+		Util.mesh(self, Util.cyl(2.6, 2.6, 0.03, 20), Color(0.45, 0.35, 0.25), Vector3(0, 0.02, 0))
+		var obra := Modelos.malha(Tripo.objeto(self, "vil_" + qual, Vector3(4.4, 0, 0)))
+		var mat := obra.material_override as StandardMaterial3D
+		if mat != null:
+			mat.albedo_color = mat.albedo_color * PARADA
+		Util.sign_label(self, "%s  ·  parada  (E)" % Game.PRODUTORAS[qual]["nome"], Vector3(0, 5.0, 0))
 	elif kind == "base_torre":
 		# base de pedra ao lado de um portão: E constrói a torre-brasa aqui
 		add_to_group("bases_torre")

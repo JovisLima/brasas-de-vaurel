@@ -186,6 +186,8 @@ func save_season(main, meio: bool = false) -> void:
 		"versao": 1,
 		# raio da muralha: salvamentos sem isto são da vila menor (ajuste_vila.gd)
 		"vila_raio": main.MURO_RAIO,
+		# lugar das coisas dentro da vila (planta_vila.gd): 2 = só o sino no centro
+		"vila_planta": 2,
 		"dia": main.day,
 		"estoque": Game.stock,
 		"fragmentos": Game.fragments,

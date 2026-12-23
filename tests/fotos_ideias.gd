@@ -100,7 +100,7 @@ func _run() -> void:
 	await ir(Vector3(-20, 0, -26), 0.5)
 	main.try_build("torre", Vector3(-24, 0, -30), Vector3.BACK, p)
 	main.try_build("muro", Vector3(-19, 0, -30), Vector3.BACK, p)
-	main.try_build("serraria", Vector3(-14, 0, -31), Vector3.BACK, p)
+	main.ativar_produtora(p, "serraria")
 	main._set_muralha(3)
 	main.set_torres(3)
 	main.set_produtoras(2)

@@ -972,8 +972,8 @@ msgstr "Hold "
 msgid "Analógico esquerdo"
 msgstr "Left stick"
 
-msgid "%s: mover  ·  %s: atacar (segure: golpe carregado)  ·  %s: rolar (segure: correr; contra uma rocha: escalar)  ·  %s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)\n%s: serraria (%s, Sino nível 2)  ·  %s: pedreira (%s, Sino nível 3)"
-msgstr "%s: move  ·  %s: attack (hold: charged strike)  ·  %s: roll (hold: run; against a rock: climb)  ·  %s: skill  ·  %s: 2nd skill (shots: hold to aim, release to fire)  ·  %s: Ember Flask  ·  %s: tree  ·  %s: talk, open and close\n%s: upgrade (tower, gate, guard, Ivo, Nena, Bell)  ·  %s: inventory  ·  %s: return to the village (emergency)\n%s: mount  ·  %s/%s/%s/%s: emotes  ·  %s: mark on the map  ·  %s: bestiary  ·  %s: photo mode  ·  %s: pause\n%s: wall (%s)  ·  %s: ember tower (%s)  ·  %s: trap (%s, Trapper only)\n%s: sawmill (%s, Bell level 2)  ·  %s: quarry (%s, Bell level 3)"
+msgid "%s: mover  ·  %s: atacar (segure: golpe carregado)  ·  %s: rolar (segure: correr; contra uma rocha: escalar)  ·  %s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)"
+msgstr "%s: move  ·  %s: attack (hold: charged strike)  ·  %s: roll (hold: run; against a rock: climb)  ·  %s: skill  ·  %s: 2nd skill (shots: hold to aim, release to fire)  ·  %s: Ember Flask  ·  %s: tree  ·  %s: talk, open and close\n%s: upgrade (tower, gate, guard, Ivo, Nena, Bell)  ·  %s: inventory  ·  %s: return to the village (emergency)\n%s: mount  ·  %s/%s/%s/%s: emotes  ·  %s: mark on the map  ·  %s: bestiary  ·  %s: photo mode  ·  %s: pause\n%s: wall (%s)  ·  %s: ember tower (%s)  ·  %s: trap (%s, Trapper only)"
 
 msgid "Solte para disparar. Botão direito ou Rolar cancela."
 msgstr "Release to fire. Right-click or Roll cancels."
@@ -2304,12 +2304,6 @@ msgstr "Raise ember tower"
 msgid "Armadilha"
 msgstr "Trap"
 
-msgid "Erguer serraria"
-msgstr "Raise sawmill"
-
-msgid "Erguer pedreira"
-msgstr "Raise quarry"
-
 msgid "Especial da arma lendária"
 msgstr "Legendary weapon Special"
 
@@ -2655,8 +2649,8 @@ msgstr "There's already something here."
 msgid "Falta material: %s."
 msgstr "Not enough material: %s."
 
-msgid "A planta da %s é liberada quando o Sino-Brasa chegar ao nível %d."
-msgstr "The %s blueprint unlocks when the Emberbell reaches level %d."
+msgid "A %s só pode ser ativada quando o Sino-Brasa chegar ao nível %d."
+msgstr "The %s can only be activated once the Ember Bell reaches level %d."
 
 msgid "A vila já tem %d %ss, o máximo."
 msgstr "The village already has %d %ss, the maximum."
@@ -2943,8 +2937,8 @@ msgstr "Level %d  ·  health %d/%d."
 msgid "Subir para o nível %d  ·  %s\n    %s"
 msgstr "Go up to level %d  ·  %s\n    %s"
 
-msgid "\n    Libera a planta da %s: rende %d %s a cada %d s com um morador resgatado trabalhando nela."
-msgstr "\n    Unlocks the %s blueprint: yields %d %s every %d s with a rescued villager working there."
+msgid "\n    Libera a %s: ativada com materiais, rende %d %s a cada %d s com um morador resgatado trabalhando nela."
+msgstr "\n    Unlocks the %s: once activated with materials, it yields %d %s every %d s with a rescued villager working there."
 
 msgid " O sino está no nível máximo."
 msgstr " The bell is at max level."
@@ -2955,8 +2949,8 @@ msgstr "Emberbell"
 msgid "O Sino-Brasa subiu para o nível %d!%s"
 msgstr "The Emberbell went up to level %d!%s"
 
-msgid "  Planta liberada: "
-msgstr "  Blueprint unlocked: "
+msgid "  Já dá para ativar: "
+msgstr "  Can now be activated: "
 
 msgid "O sino está no nível máximo."
 msgstr "The bell is at max level."
@@ -3360,8 +3354,8 @@ msgstr "controller connected: %s"
 msgid "Controles e teclas"
 msgstr "Controls and keys"
 
-msgid "Escolha uma ação e aperte a tecla nova (Esc cancela). Se outra ação usava a tecla, as duas trocam.\nControle (%s): A ataca · X interage · Y habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · L3 serraria · R3 pedreira · Start pausa · Select bestiário · setas: marca e emotes."
-msgstr "Choose an action and press the new key (Esc cancels). If another action used that key, the two swap.\nController (%s): A attacks · X interacts · Y skill · RT rolls · LT mounts · RB wall · LB tower · B trap · L3 sawmill · R3 quarry · Start pause · Select bestiary · arrows: mark and emotes."
+msgid "Escolha uma ação e aperte a tecla nova (Esc cancela). Se outra ação usava a tecla, as duas trocam.\nControle (%s): A ataca · X interage · Y habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · Start pausa · Select bestiário · setas: marca e emotes."
+msgstr "Choose an action and press the new key (Esc cancels). If another action used that key, the two swap.\nController (%s): A attacks · X interacts · Y skill · RT rolls · LT mounts · RB wall · LB tower · B trap · Start pause · Select bestiary · arrows: mark and emotes."
 
 msgid "Nova tecla"
 msgstr "New key"
@@ -6978,3 +6972,21 @@ msgstr "Group mark"
 
 msgid "Perigo"
 msgstr "Danger"
+
+msgid "A %s já está funcionando."
+msgstr "The %s is already running."
+
+msgid "%s ativada!"
+msgstr "%s activated!"
+
+msgid "%s ativada! Falta um morador resgatado para trabalhar nela."
+msgstr "%s activated! It still needs a rescued villager to work there."
+
+msgid "%s parada  ·  abre com o Sino-Brasa no nível %d"
+msgstr "%s idle  ·  opens with the Ember Bell at level %d"
+
+msgid "E: ativar a %s (%s)"
+msgstr "E: activate the %s (%s)"
+
+msgid "%s  ·  parada  (E)"
+msgstr "%s  ·  idle  (E)"
