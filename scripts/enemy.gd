@@ -78,10 +78,12 @@ const KINDS := {
 	# Capitão do acampamento: o elite de todo acampamento (panela na cabeça, tábua no peito)
 	"capitao": {"vida": 520.0, "vel": Vector2(2.4, 2.8), "dano": 30.0, "alcance": 1.9, "raio": 1.1, "intervalo": 1.5, "preparo": 0.5, "aggro": 9.0, "escala": 1.45, "cor": Color(0.4, 0.45, 0.55), "brasa": 10},
 	# colossos (chefes): ver boss.gd
-	"carapacu": {"vida": 1500.0, "vel": Vector2(1.7, 1.7), "dano": 45.0, "alcance": 2.2, "raio": 2.0, "intervalo": 2.6, "preparo": 0.8, "aggro": 5.0, "escala": 3.0, "cor": Color(0.33, 0.27, 0.2), "brasa": 12, "chefe": true},
-	"mae_lodo": {"vida": 1300.0, "vel": Vector2(1.5, 1.5), "dano": 30.0, "alcance": 2.0, "raio": 2.2, "intervalo": 2.2, "preparo": 0.6, "aggro": 5.0, "escala": 3.2, "cor": Color(0.32, 0.27, 0.15), "brasa": 14, "chefe": true},
-	"tecelao": {"vida": 1600.0, "vel": Vector2(1.4, 1.4), "dano": 35.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.4, "cor": Color(0.42, 0.42, 0.46), "brasa": 16, "chefe": true},
-	"eco": {"vida": 1800.0, "vel": Vector2(1.6, 1.6), "dano": 40.0, "alcance": 2.4, "raio": 2.0, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.2, "cor": Color(0.42, 0.36, 0.3), "brasa": 16, "chefe": true},
+	# colossos: 10 a 14 m de altura (o dobro do que eram até 22/12). Vida, dano e velocidade não mudaram; "raio" e
+	# "alcance" cresceram só o que o corpo cresceu, para a luta continuar à mesma distância da pele dele.
+	"carapacu": {"vida": 1500.0, "vel": Vector2(1.7, 1.7), "dano": 45.0, "alcance": 4.0, "raio": 3.4, "intervalo": 2.6, "preparo": 0.8, "aggro": 5.0, "escala": 6.0, "cor": Color(0.33, 0.27, 0.2), "brasa": 12, "chefe": true},
+	"mae_lodo": {"vida": 1300.0, "vel": Vector2(1.5, 1.5), "dano": 30.0, "alcance": 3.6, "raio": 3.7, "intervalo": 2.2, "preparo": 0.6, "aggro": 5.0, "escala": 6.4, "cor": Color(0.32, 0.27, 0.15), "brasa": 14, "chefe": true},
+	"tecelao": {"vida": 1600.0, "vel": Vector2(1.4, 1.4), "dano": 35.0, "alcance": 4.3, "raio": 3.3, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 6.8, "cor": Color(0.42, 0.42, 0.46), "brasa": 16, "chefe": true},
+	"eco": {"vida": 1800.0, "vel": Vector2(1.6, 1.6), "dano": 40.0, "alcance": 4.3, "raio": 3.4, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 6.4, "cor": Color(0.42, 0.36, 0.3), "brasa": 16, "chefe": true},
 	# animais selvagens: "bicho" diz o jeito (foge, revida, lobo = caça em bando à noite); "drop" o que deixam
 	"carneiro": {"vida": 35.0, "vel": Vector2(2.4, 2.8), "dano": 0.0, "alcance": 1.0, "raio": 0.6, "intervalo": 2.0, "preparo": 0.3, "aggro": 0.0, "escala": 1.0, "cor": Color(0.9, 0.9, 0.88), "brasa": 0, "bicho": "foge", "drop": {"la": 2, "carne": 1}},
 	"potro": {"vida": 60.0, "vel": Vector2(3.4, 4.0), "dano": 0.0, "alcance": 1.0, "raio": 0.8, "intervalo": 2.0, "preparo": 0.3, "aggro": 0.0, "escala": 1.0, "cor": Color(0.5, 0.33, 0.22), "brasa": 0, "bicho": "foge", "drop": {"carne": 2}},
@@ -144,9 +146,9 @@ const KINDS := {
 	"jacare_lodo": {"vida": 180.0, "vel": Vector2(2.8, 3.2), "dano": 19.0, "alcance": 1.6, "raio": 1.0, "intervalo": 1.7, "preparo": 0.5, "aggro": 9.0, "escala": 1.0, "cor": Color(0.3, 0.34, 0.2), "brasa": 3, "bote": 5.0, "drop": {"couro": 2, "carne": 1}},
 	"mosquito": {"vida": 36.0, "vel": Vector2(4.4, 5.0), "dano": 7.0, "alcance": 1.3, "raio": 0.6, "intervalo": 1.3, "preparo": 0.35, "aggro": 12.0, "escala": 1.0, "cor": Color(0.3, 0.26, 0.3), "brasa": 1, "voa": 1.4, "lento": 1.0},
 	# guardião da Arena da Terra do Sino (ver exploracao.gd)
-	"sentinela": {"vida": 1400.0, "vel": Vector2(1.9, 1.9), "dano": 32.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.2, "preparo": 0.6, "aggro": 6.0, "escala": 2.8, "cor": Color(0.45, 0.4, 0.34), "brasa": 14, "chefe": true},
-	"arauto": {"vida": 2000.0, "vel": Vector2(1.9, 1.9), "dano": 50.0, "alcance": 2.4, "raio": 1.8, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 3.0, "cor": Color(0.5, 0.3, 0.18), "brasa": 18, "chefe": true},
-	"silencio": {"vida": 2600.0, "vel": Vector2(1.6, 1.6), "dano": 60.0, "alcance": 2.6, "raio": 2.2, "intervalo": 2.6, "preparo": 0.9, "aggro": 6.0, "escala": 3.6, "cor": Color(0.06, 0.06, 0.08), "brasa": 30, "chefe": true},
+	"sentinela": {"vida": 1400.0, "vel": Vector2(1.9, 1.9), "dano": 32.0, "alcance": 4.3, "raio": 3.1, "intervalo": 2.2, "preparo": 0.6, "aggro": 6.0, "escala": 5.6, "cor": Color(0.45, 0.4, 0.34), "brasa": 14, "chefe": true},
+	"arauto": {"vida": 2000.0, "vel": Vector2(1.9, 1.9), "dano": 50.0, "alcance": 4.3, "raio": 3.2, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 6.0, "cor": Color(0.5, 0.3, 0.18), "brasa": 18, "chefe": true},
+	"silencio": {"vida": 2600.0, "vel": Vector2(1.6, 1.6), "dano": 60.0, "alcance": 4.7, "raio": 3.7, "intervalo": 2.6, "preparo": 0.9, "aggro": 6.0, "escala": 7.2, "cor": Color(0.06, 0.06, 0.08), "brasa": 30, "chefe": true},
 }
 
 ## Comuns de cada terra: nos acampamentos e na Fenda daquela terra, os tipos da esquerda dão lugar aos
@@ -303,7 +305,7 @@ func _ready() -> void:
 
 	var s: float = k["escala"]
 	var shape := CapsuleShape3D.new()
-	shape.radius = 0.45 * s
+	shape.radius = (0.4 if is_colossus else 0.45) * s
 	shape.height = 1.6 * s
 	Util.collider(self, shape, Vector3(0, 0.8 * s, 0))
 

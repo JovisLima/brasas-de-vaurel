@@ -4,7 +4,7 @@
 ## Cada máquina monta a sua pela posição do colosso (anfitrião e convidados veem a mesma).
 extends StaticBody3D
 
-const LARGURA := 7.0
+const LARGURA := 10.0
 const ESPESSURA := 0.7
 
 var de := Vector3.ZERO
