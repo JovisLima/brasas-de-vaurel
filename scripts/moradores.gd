@@ -13,6 +13,8 @@ const PoseOficio = preload("res://scripts/pose_oficio.gd")
 
 const PARADA := Vector2(4.0, 9.0)
 const RAIO_FALA := 5.5
+## Até onde (m do sino) ficam os postos de trabalho.
+const LONGE := 20.5
 ## Fração do dia em que todos já foram para casa.
 const RECOLHER := 0.9
 
@@ -49,7 +51,7 @@ const FALAS := {
 	"tarde": ["Precisamos de mais madeira pra muralha.", "Os vigias dizem que vem mais gente da névoa esta noite.", "Ouvi que a Nena faz couraça boa com couro de Bruto.", "O pão de hoje saiu queimado. Culpa da brasa.", "Já viu as Salinas? Brilham até doer os olhos."],
 	"fim": ["O sol já cai. Vou fechar a janela.", "Mais uma noite... segure o portão por nós.", "Escuta o vento. Eles estão vindo.", "Acenda as torres antes da névoa subir."],
 	"colosso": ["A terra tremeu ontem. É um colosso?", "Dizem que o colosso desta noite é maior que a muralha.", "Se o portão cair, eu me escondo no poço."],
-	"incendio": ["Fogo! Tragam água!", "Me ajuda aqui, sozinho eu não dou conta!", "O enxofre acendeu tudo!", "Meu balde está furado, mas eu tento!"],
+	"incendio": ["Fogo! Tragam água!", "Me ajuda aqui, sozinho eu não dou conta!", "O enxofre acendeu tudo!", "Corre, enche mais um balde no poço!", "Meu balde está furado, mas eu tento!"],
 	"festa": ["O colosso caiu! Hoje ninguém trabalha antes do almoço!", "Dança, que essa noite a gente ganhou!", "Eu vi da janela! Vi o bicho tombar!", "Viva o Sino-Brasa! Viva vocês!"],
 	"fogo": ["Senta um pouco. O fogo é de todos.", "Meu avô dizia que a névoa tem medo de história bem contada.", "Escuta... hoje dá pra ouvir os grilos.", "Quando isso tudo acabar, vou plantar macieiras lá fora."],
 	"medo": ["Corre, corre! Ele vem hoje!", "Tranca a porta! Tranca tudo!", "Não quero nem olhar pra fora."],
@@ -221,7 +223,7 @@ func _montar_postos() -> void:
 			assentos.append([p + ao_lado * s - dir * 0.05, fogo])
 	postos["fogo"] = assentos
 	# lenha: cepo, pilha e o Zeca com o machado
-	var c := lugar(rng, 1.5, 11.0, 17.0)
+	var c := lugar(rng, 1.5, 11.0, LONGE)
 	if c != Vector3.INF:
 		var d := -c.normalized()
 		_peca("nat_toco", 0.42, c, rng.randf() * TAU, 0.3)
@@ -229,13 +231,13 @@ func _montar_postos() -> void:
 		postos["lenha"] = [[c - d * 0.78, c]]
 	postos["entrega"] = [[fogo + lado.rotated(Vector3.UP, deg_to_rad(105.0)) * 1.5, fogo]]
 	# bancada do Bento
-	c = lugar(rng, 1.4, 11.0, 17.0)
+	c = lugar(rng, 1.4, 11.0, LONGE)
 	if c != Vector3.INF:
 		var d := -c.normalized()
 		_peca("pr_bancada", 0.86, c, Util.yaw_for(d), 0.55)
 		postos["bancada"] = [[c + d * 0.72, c]]
 	# panela da Rosa: caldeirão sobre brasas
-	c = lugar(rng, 1.4, 10.5, 16.0)
+	c = lugar(rng, 1.4, 10.5, LONGE)
 	if c != Vector3.INF:
 		var d := -c.normalized()
 		var n := _peca("pr_fogareiro", 0.62, c, rng.randf() * TAU, 0.35)
@@ -244,7 +246,7 @@ func _montar_postos() -> void:
 		Fx.embers(n, Vector3(0, 0.8, 0), 0.12, 4)
 		postos["panela"] = [[c + d * 0.72, c]]
 	# canteiro das galinhas
-	c = lugar(rng, 2.0, 11.0, 16.5)
+	c = lugar(rng, 2.0, 11.0, LONGE - 0.5)
 	if c != Vector3.INF:
 		var d := -c.normalized()
 		canteiro_galinhas = c
@@ -459,6 +461,8 @@ func _montar_obstaculos() -> void:
 				var t: Dictionary = main.vila_arte.TIPOS[c["tipo"]]
 				r = Vector2(float(t["largura"]), float(t["fundo"])).length() * 0.5 + 0.5
 			obstaculos.append([Vector3(c["pos"].x, 0, c["pos"].z), r])
+	if main.vila_arte != null and main.vila_arte.poco != null:
+		obstaculos.append([main.vila_arte.poco.position, 1.9])
 	for n in [main.forge, main.altar, main.ilda, main.voz, main.tobias, main.pipa, main.quadro, main.bau_partida, main.espelho, main.bau_vila] + main.chests:
 		if n != null and is_instance_valid(n) and n is Node3D and Util.flat_dist(n.global_position, Vector3.ZERO) < main.MURO_RAIO:
 			obstaculos.append([Vector3(n.global_position.x, 0, n.global_position.z), 1.6])
@@ -620,7 +624,7 @@ func _process(delta: float) -> void:
 		no.visible = true
 		# fogo na vila: larga a rotina e vai ajudar a apagar (brigada.gd)
 		if main.brigada != null and main.brigada.conduz(g, delta):
-			_agir(g, "", delta)
+			_agir(g, main.brigada.acao(g), delta)
 			_falar(g, h, delta)
 			continue
 		_rota_do_dia(g)

@@ -184,6 +184,8 @@ func save_season(main, meio: bool = false) -> void:
 	var p = main.player
 	var data := {
 		"versao": 1,
+		# raio da muralha: salvamentos sem isto são da vila menor (ajuste_vila.gd)
+		"vila_raio": main.MURO_RAIO,
 		"dia": main.day,
 		"estoque": Game.stock,
 		"fragmentos": Game.fragments,
