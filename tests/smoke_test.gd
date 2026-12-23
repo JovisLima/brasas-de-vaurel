@@ -2560,6 +2560,9 @@ func _run() -> void:
 		check(main.faixa_desejada() == "colosso_carapacu", "tema do colosso")
 		main.colossus = null
 		check(Util.flat_dist(cb.global_position, Vector3.ZERO) > 150.0 and cb.rota.size() == 7, "colosso sobe no ninho %d" % ni)
+		# aqui só o caminho importa: com a vida normal, as torres e os vigias às vezes o matavam na chegada
+		cb.max_health = 1e7
+		cb.health = 1e7
 		cb.speed = 10.0
 		cb.aggro_range = 0.0
 		var passos := 0
