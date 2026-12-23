@@ -3,6 +3,8 @@
 ## Os portões são à parte: cada um sobe de nível sozinho (tecla V perto dele) e fica fechado até alguém
 ## abrir (E abre, E de novo fecha). Fechado, ninguém atravessa: nem jogador, nem monstro (que bate nele).
 ## Aberto, passa quem quiser, Enfumados também. O colosso tira 15% da vida máxima do portão a cada golpe.
+## Enfumado quebra só as folhas. O colosso derruba a portaria inteira: os pedaços caem, o muro dos dois lados
+## tomba junto e fica uma ruína com o meio livre (LIVRE) até alguém consertar.
 extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")
@@ -60,6 +62,20 @@ var tranca: StaticBody3D
 var tranca_forma: CollisionShape3D
 ## Parte da vida máxima que cada golpe de colosso tira do portão.
 const DANO_COLOSSO := 0.15
+## Portaria quebrada em pedaços: a animação da queda e a ruína (tools/fraturar_portao.py).
+const QUEDA := "res://assets/modelos/tripo/vil_portao_queda.glb"
+## Meia largura (m) que fica livre no meio da ruína: cabe o colosso mais largo.
+const LIVRE := 5.0
+## Quanto o colosso espera o entulho cair antes de passar.
+const ESPERA_QUEDA := 2.6
+## A portaria desabou (só o colosso faz isso). Vale também com as folhas já quebradas.
+var desabado := false
+## Trecho de muro que tombou junto com a portaria do lado.
+var tombado := false
+var ruina: Node3D
+var _tombo: Tween
+var _barra: Node3D
+var _lados: Array[CollisionShape3D] = []
 
 
 func _ready() -> void:
@@ -89,7 +105,7 @@ func _ready() -> void:
 	set_level(level, true)
 	if portao:
 		# barra de vida do portão: aparece quando ele leva dano e só enche de novo no conserto
-		BarraMundo.criar(self, PORTAO_TAM.y + 0.9, 3.0, Color(0.95, 0.55, 0.2))
+		_barra = BarraMundo.criar(self, PORTAO_TAM.y + 0.9, 3.0, Color(0.95, 0.55, 0.2))
 
 
 func set_level(n: int, curar: bool) -> void:
@@ -141,7 +157,7 @@ func _montar_portao() -> void:
 			var dentro := ARCO_MEIO + 0.3
 			var larg := PORTAO_TAM.x * 0.5 - dentro
 			caixa.size = Vector3(larg, 3.0, PORTAO_TAM.z * 0.8)
-			Util.collider(lados, caixa, Vector3(ARCO_X + lado * (dentro + larg * 0.5), 1.5, 0))
+			_lados.append(Util.collider(lados, caixa, Vector3(ARCO_X + lado * (dentro + larg * 0.5), 1.5, 0)))
 	var mat := body_mesh.material_override as StandardMaterial3D
 	if mat != null:
 		mat.emission_enabled = level >= 3
@@ -229,6 +245,9 @@ func ponto_de_ataque(de: Vector3) -> Vector3:
 
 ## Conserta por completo; se o trecho tinha caído, ele volta.
 func reerguer() -> void:
+	if desabado:
+		_erguer_portaria()
+	_destombar()
 	health = max_health
 	visual.visible = true
 	shape_node.set_deferred("disabled", false)
@@ -242,9 +261,14 @@ func caido() -> bool:
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:
+	var do_colosso: bool = _from != null and is_instance_valid(_from) and _from.get("is_colossus") == true
 	if health <= 0.0:
+		if portao and do_colosso and not desabado:
+			_derrubar(_from)
+			if main != null:
+				main.aviso_para_todos("%s desabou!" % nome, false)
 		return
-	if portao and _from != null and is_instance_valid(_from) and _from.get("is_colossus") == true:
+	if portao and do_colosso:
 		# cada golpe do colosso tira 15% da vida máxima do portão, qualquer que seja o nível
 		health -= max_health * DANO_COLOSSO
 	else:
@@ -262,6 +286,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		remove_from_group("village")
 		Fx.play("estrondo", -6.0)
 		Fx.burst(global_position + Vector3(0, 1.0, 0), Color(0.55, 0.42, 0.3), 16 if not portao else 30, 5.0, 0.15, 0.6)
+		if portao and do_colosso:
+			_derrubar(_from)
 		if main != null:
 			if portao:
 				main.portao_caiu(self)
@@ -271,13 +297,163 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 
 ## Coop (convidado): vida que o anfitrião mandou; mostra ou esconde o trecho caído.
 func aplicar_vida(h: float) -> void:
+	# -1 é o que o colosso pôs abaixo (vida_rede); qualquer outro valor é de pé ou só com as folhas quebradas
+	var ruiu := h < 0.0
+	h = maxf(h, 0.0)
+	if portao and desabado and not ruiu:
+		_erguer_portaria()
+	elif portao and ruiu and not desabado:
+		desabar()
+	if not portao and ruiu != tombado:
+		if ruiu:
+			tombar()
+		else:
+			_destombar()
 	if h < health and h > 0.0:
 		Util.flash(body_mesh, base_color)
 	if portao and health > 0.0 and h <= 0.0:
 		Fx.play("estrondo", -6.0)  # o aviso vem do anfitrião
 	health = h
 	var de_pe := h > 0.0
-	if visual.visible != de_pe:
-		visual.visible = de_pe
+	if visual.visible != (de_pe or tombado):
+		visual.visible = de_pe or tombado
 		shape_node.set_deferred("disabled", not de_pe)
 		_atualizar_trancas()
+
+
+## Vida para a rede: -1 quando o colosso derrubou a portaria (ou tombou este trecho junto com ela).
+func vida_rede() -> float:
+	return -1.0 if desabado or tombado else health
+
+
+# ---------------------------------------------------------------- a portaria desaba
+
+## Anfitrião: o colosso `quem` derrubou a portaria. Leva junto o muro dos dois lados e espera o entulho cair.
+func _derrubar(quem: Node3D) -> void:
+	desabar()
+	for m in _vizinhos():
+		m.health = 0.0
+		m.remove_from_group("village")
+		m.tombar()
+	if quem.has_method("esperar_queda"):
+		quem.esperar_queda(ESPERA_QUEDA)
+
+
+## Trechos de muro que ficam dentro do vão do colosso.
+func _vizinhos() -> Array:
+	var r: Array = []
+	var lado := dir.cross(Vector3.UP).normalized()
+	for m in get_tree().get_nodes_in_group("muralha"):
+		if m.portao:
+			continue
+		var d: Vector3 = m.global_position - global_position
+		if absf(d.dot(dir)) < 4.0 and absf(d.dot(lado)) - LARGURA * 0.5 < LIVRE:
+			r.append(m)
+	return r
+
+
+## Troca a portaria pelos pedaços dela e toca a queda; no fim, uma malha só com tudo onde parou.
+## Roda em cada computador (o convidado, por aplicar_vida).
+func desabar() -> void:
+	if desabado:
+		return
+	desabado = true
+	aberto = false
+	if _barra != null:
+		_barra.process_mode = Node.PROCESS_MODE_DISABLED  # nada de barra vazia no ar por cima da ruína
+		_barra.visible = false
+	visual.visible = false
+	portaria.visible = false
+	for f in _lados:
+		f.set_deferred("disabled", true)
+	_atualizar_trancas()
+	ruina = Node3D.new()
+	ruina.rotation.y = PI  # como a portaria: a frente do arquivo (+Z) olha para fora
+	add_child(ruina)
+	var cena: Node3D = load(QUEDA).instantiate()
+	ruina.add_child(cena)
+	var pecas := cena.get_node("cacos") as Node3D
+	var resto := cena.get_node("ruina") as MeshInstance3D
+	# mesmo material fosco da portaria de pé
+	var mat := body_mesh.material_override
+	resto.material_override = mat
+	for m in pecas.find_children("*", "MeshInstance3D", true, false):
+		m.material_override = mat
+	resto.visible = false
+	var ap := cena.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	ap.play("cair")
+	ap.animation_finished.connect(func(_n) -> void:
+		resto.visible = true
+		pecas.queue_free()
+		ap.queue_free())
+	# os montes seguram quem anda; o colosso (que não enxerga a camada 64) passa pelo meio
+	var corpo := StaticBody3D.new()
+	corpo.collision_layer = 64
+	corpo.collision_mask = 0
+	ruina.add_child(corpo)
+	for l in [-1.0, 1.0]:
+		var c := BoxShape3D.new()
+		c.size = Vector3(2.8, 1.6, 5.0)
+		Util.collider(corpo, c, Vector3(l * (LIVRE + 1.9), 0.8, -0.6))
+	_poeira()
+
+
+func _poeira() -> void:
+	var lado := dir.cross(Vector3.UP).normalized()
+	Fx.play_em("estrondo", global_position, 4.0, 0.05, 0.75)
+	Fx.shake(0.7)
+	for k in [-4.0, -1.5, 1.5, 4.0]:
+		Fx.burst(global_position + lado * k + Vector3(0, 2.5, 0), Color(0.62, 0.57, 0.5), 18, 6.0, 0.22, 0.9)
+		Fx.burst(global_position + lado * k + Vector3(0, 0.8, 0), Color(0.6, 0.55, 0.48, 0.55), 12, 3.5, 0.9, 1.6, 0.6)
+	# os blocos batem no chão um instante depois
+	get_tree().create_timer(0.9, false).timeout.connect(func() -> void:
+		if not is_instance_valid(self) or not desabado:
+			return
+		Fx.play_em("estrondo", global_position, 0.0, 0.1, 1.1)
+		Fx.shake(0.35)
+		for k in [-6.5, -4.0, 4.0, 6.5]:
+			Fx.burst(global_position + lado * k - dir * 1.5 + Vector3(0, 0.5, 0), Color(0.6, 0.55, 0.48, 0.5), 14, 4.0, 1.0, 1.8, 0.5))
+
+
+func _erguer_portaria() -> void:
+	desabado = false
+	if _barra != null:
+		_barra.process_mode = Node.PROCESS_MODE_INHERIT
+	if is_instance_valid(ruina):
+		ruina.queue_free()
+	ruina = null
+	portaria.visible = true
+	for f in _lados:
+		f.set_deferred("disabled", false)
+	# o muro que caiu junto volta com ela
+	for m in _vizinhos():
+		if m.tombado and not Rede.cliente():
+			m.reerguer()
+
+
+## Este trecho cai para fora do vão e fica deitado ao lado da ruína.
+func tombar() -> void:
+	tombado = true
+	visual.visible = true
+	shape_node.set_deferred("disabled", true)
+	var g = null
+	for p in get_tree().get_nodes_in_group("portoes"):
+		if g == null or p.global_position.distance_to(global_position) < g.global_position.distance_to(global_position):
+			g = p
+	var lado: Vector3 = g.dir.cross(Vector3.UP).normalized()
+	var d: float = (global_position - g.global_position).dot(lado)
+	# encostado no lado de fora do monte, sem nada dentro do vão
+	var onde: Vector3 = g.global_position + lado * signf(d) * maxf(absf(d), LIVRE + LARGURA * 0.5 + 0.3) + g.dir * (1.2 + 0.5 * absf(sin(d * 7.0)))
+	var fim := to_local(Vector3(onde.x, main.altura(onde) if main != null else onde.y, onde.z)) + Vector3(0, 0.35, 0)
+	_tombo = visual.create_tween().set_parallel()
+	_tombo.tween_property(visual, "position", fim, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tombo.tween_property(visual, "rotation", Vector3(-1.4, 0.35 * sin(d * 5.0), 0.12 * cos(d * 3.0)), 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
+func _destombar() -> void:
+	if not tombado:
+		return
+	tombado = false
+	if _tombo != null:
+		_tombo.kill()
+	visual.transform = Transform3D.IDENTITY

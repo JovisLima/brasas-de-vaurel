@@ -39,7 +39,7 @@ var anchors: Array = []
 var threads: Array = []
 var summon_cd := 6.0
 ## Eco-de-Pedra: pedregulhos, Rugido-Eco (carga) e a janela em que fica exposto.
-const ECO_RAIO := 14.0
+const ECO_RAIO := 15.5
 const ECO_CARGA := 2.6
 const ECO_DANO := 28.0
 var pedra_cd := 4.0
@@ -73,7 +73,7 @@ const FASE2_VIDA := 0.5
 ## O Silêncio: vida em que começam os atos 2 e 3, e o que acontece neles.
 const SILENCIO_ATO2 := 0.66
 const SILENCIO_ATO3 := 0.33
-const ONDA_RAIO := 11.0
+const ONDA_RAIO := 12.5
 const ONDA_DANO := 34.0
 const LAGRIMA_DANO := 24.0
 const SINO_MUDO_REDUZ := 0.2
@@ -129,7 +129,7 @@ func _ready() -> void:
 			# poças de lama em volta
 			for i in 6:
 				var a := TAU * i / 6.0
-				Util.mesh(visual, Util.cyl(0.8, 0.9, 0.1, 10), base_color.lightened(0.1), Vector3(cos(a) * 2.6, 0.05, sin(a) * 2.6))
+				Util.mesh(visual, Util.cyl(0.8, 0.9, 0.1, 10), base_color.lightened(0.1), Vector3(cos(a) * 4.4, 0.05, sin(a) * 4.4))
 		"tecelao":
 			if not Rede.cliente():
 				_spawn_anchors.call_deferred()
@@ -188,6 +188,9 @@ func _pick_target() -> Node3D:
 				dmin = d
 				melhor = p
 		return melhor
+	var portao = _portao_na_frente()
+	if portao != null:
+		return portao
 	# fora da Arena o colosso só quer o Sino-Brasa: segue a rota até a vila e vai direto ao sino,
 	# sem desviar para perseguir ninguém (quem estiver no caminho leva o golpe: _golpe_no_caminho)
 	if not rota.is_empty() and is_instance_valid(marco):
@@ -195,6 +198,37 @@ func _pick_target() -> Node3D:
 	if is_instance_valid(main.bell) and main.bell.health > 0.0:
 		return main.bell
 	return super._pick_target()
+
+
+## O portão fica no caminho dele e a portaria é menor que ele: chegando à muralha, para e bate até ela desabar
+## (mesmo aberta, ou só com as folhas quebradas pelos Enfumados). Depois passa pelo vão, por cima do entulho.
+func _portao_na_frente() -> Node3D:
+	if rota.size() > 1 or main.masmorra.dentro(global_position):
+		return null
+	var raio := Vector2(global_position.x, global_position.z).length()
+	if raio < main.MURO_RAIO or raio > main.MURO_RAIO + 40.0:
+		return null
+	var g = _portao_perto()
+	return g if g != null and not g.desabado else null
+
+
+## Portão: vale como alvo enquanto a portaria estiver de pé, mesmo com as folhas no chão.
+func _alive(t) -> bool:
+	if t != null and is_instance_valid(t) and "desabado" in t and t.portao:
+		return not t.desabado
+	return super._alive(t)
+
+
+## Raio do corpo sólido (m).
+func shape_raio() -> float:
+	return 0.4 * float(KINDS[kind]["escala"])
+
+
+## A portaria desabou na frente dele: espera o entulho assentar antes de passar.
+func esperar_queda(tempo: float) -> void:
+	parado_left = maxf(parado_left, tempo)
+	attack_cd = maxf(attack_cd, tempo)
+	retarget_cd = 0.0
 
 
 ## Bate em quem estiver ao alcance enquanto anda, sem parar nem mudar de rumo.
@@ -219,11 +253,13 @@ func _golpe_no_caminho() -> void:
 ## raio do golpe (m; 0 = alcance do colosso + 3), dano nos jogadores (fração do dano do colosso), preparo
 ## (fração do preparo dele), quanto anda enquanto prepara, clipe e momento do clipe em que acerta.
 const GOLPES := {
-	"soco": {"raio": 2.2, "dano": 1.1, "preparo": 1.0, "passo": 0.7, "momento": 0.55},
-	"varrida": {"raio": 3.4, "dano": 1.0, "preparo": 1.15, "passo": 0.7, "momento": 0.56},
-	"pisao": {"raio": 3.3, "dano": 0.85, "preparo": 1.1, "passo": 0.8, "momento": 0.55},
+	"soco": {"raio": 2.4, "dano": 1.1, "preparo": 1.0, "passo": 0.7, "momento": 0.55},
+	"varrida": {"raio": 3.6, "dano": 1.0, "preparo": 1.15, "passo": 0.7, "momento": 0.56},
+	"pisao": {"raio": 3.4, "dano": 0.85, "preparo": 1.1, "passo": 0.8, "momento": 0.55},
 	"area": {"raio": 0.0, "dano": 1.5, "preparo": 1.8, "passo": 0.0, "momento": 0.6},
 }
+## Quanto o corpo cresceu do centro até a pele: a varrida e o pisão caem isso mais à frente.
+const CORPO := 1.4
 const AREA_CD := 15.0
 ## Estes param para o golpe grande deles; entre um e outro batem com menos intervalo, para o dano somado
 ## continuar o mesmo (medido em tests/colosso_golpes).
@@ -309,7 +345,7 @@ func _telegraph() -> void:
 	_golpe_raio = float(g["raio"]) if float(g["raio"]) > 0.0 else reach + 3.0
 	# o golpe cai num lugar marcado, medido de onde ele vai estar na hora da pancada. Se até lá ele passaria
 	# de quem quer acertar, encurta o passo
-	var braco: float = {"soco": reach + 1.2, "varrida": 1.8, "pisao": 1.4}.get(golpe, 0.0)
+	var braco: float = {"soco": reach + 1.2, "varrida": 1.8 + CORPO, "pisao": 1.4 + CORPO}.get(golpe, 0.0)
 	var centro := _onde_vai_estar(passo_preparo, windup_left)
 	if vitima != null:
 		for k in 4:
@@ -356,6 +392,10 @@ func _strike() -> void:
 	for n in get_tree().get_nodes_in_group("village"):
 		if _alive(n) and not _so_muro(n) and Util.flat_dist(n.global_position, global_position) - float(n.hit_radius) < reach + 2.5:
 			n.take_damage(damage, self)
+	# folhas já no chão: a pancada derruba o resto da portaria
+	for g in get_tree().get_nodes_in_group("portoes"):
+		if g.caido() and not g.desabado and Util.flat_dist(g.ponto_de_ataque(global_position), global_position) < reach + 2.5:
+			g.take_damage(damage, self)
 	golpe = ""
 
 
@@ -449,7 +489,8 @@ func _seguir_rota() -> void:
 			_saltos = mini(_saltos + 1, 6)
 			_saltar(minf(SALTO * _saltos, falta))
 			_saltou_a = Util.flat_dist(global_position, rota[0])
-	if Util.flat_dist(global_position, rota[0]) < 4.0:
+	# o braço comprido o faz parar antes do ponto: conta como chegado de onde ele pararia
+	if Util.flat_dist(global_position, rota[0]) < reach + float(marco.hit_radius) + 0.5:
 		rota.pop_front()
 		_perto_do_ponto = INF
 		_saltos = 0
@@ -807,7 +848,7 @@ func _spawn_anchors(tipo: String = "") -> void:
 			centro = (rota[4] as Vector3).lerp(rota[5], 0.5)
 		var r := 12.0 if not has_meta("arena") else 9.0
 		if tipo == "mudo":
-			r = 13.0
+			r = 14.5
 		var anchor = AnchorScript.new()
 		anchor.tipo = tipo
 		main.add_child(anchor)
@@ -839,7 +880,7 @@ func _update_threads() -> void:
 			line.queue_free()
 			continue
 		var from: Vector3 = anchors[i].global_position + Vector3(0, 1.5, 0)
-		var to: Vector3 = global_position + Vector3(0, 3.0, 0)
+		var to: Vector3 = global_position + Vector3(0, 6.0, 0)
 		var mid := (from + to) / 2.0
 		var length := from.distance_to(to)
 		line.global_position = mid
@@ -888,7 +929,7 @@ func _eco_process(delta: float) -> void:
 
 ## Sentinela do Sino Velho: arremessa pedras e, de tempos em tempos, bate o badalo no chão; um
 ## círculo avisa antes, e quem ficar dentro quando ele bater leva dano e é jogado longe.
-const BADALADA_RAIO := 9.0
+const BADALADA_RAIO := 10.5
 func _sentinela_process(delta: float) -> void:
 	if Rede.cliente() or stun_left > 0.0 or windup_left > 0.0 or _ocupado():
 		return

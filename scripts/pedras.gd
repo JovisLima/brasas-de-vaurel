@@ -19,7 +19,7 @@ const RelevoScript = preload("res://scripts/relevo.gd")
 const CAMADA := 256
 ## Meia largura livre (m) no meio das estradas e na reta do colosso.
 const LIVRE_TRILHA := 1.9
-const LIVRE_ROTA := 2.4
+const LIVRE_ROTA := 4.0
 ## Quanto uma pedra pode sair do chão dentro do caminho (m).
 const SOBRA := 0.15
 ## Daqui para baixo (m acima do chão) dá para passar por cima: não segura.
