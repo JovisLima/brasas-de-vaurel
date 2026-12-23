@@ -132,7 +132,7 @@ func _run() -> void:
 	await espera(0.3)
 	await foto("pr28_montaria_domar")
 	main.menu.close()
-	main.montarias.domar(p, bra)
+	main.montarias.ficar_com(p, bra)  # sem o minigame (fotos dele: fotos_doma)
 	main.montarias.domar(p, cog)
 	main.montarias.montar(p)
 	cog.global_position = p.global_position + Vector3(-2.0, -1.0, 1.0)

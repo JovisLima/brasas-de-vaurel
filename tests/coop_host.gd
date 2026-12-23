@@ -90,6 +90,7 @@ func _run() -> void:
 	for id_mc in Rede.convidados():
 		Rede.sinal.rpc_id(id_mc, "mascote", 1, ["arauto"])
 	main.ruinas.acender("cinzas", 1)
+	main.ruinas.ruinas["cinzas"]["resta"] = 900.0  # o convidado só confere bem depois (a doma leva um tempo): o lume não pode apagar antes
 	main.missoes.atual = {"tipo": "cacar", "quem": "Ivo Malho", "alvo": "inimigos", "qtd": 50, "prog": 3, "feita": false, "brasa": 9, "extra": "sal", "extra_qtd": 4}
 	main._material_do_chefe("carapacu")
 	# com 2 jogadores as obras da vila custam +50% (main.custo_vila): sobra para o traje do convidado
@@ -134,7 +135,12 @@ func _run() -> void:
 	Game.add("peixe", 2)
 	main.pesca.cozinhar("caldo")
 	check(main.player.refeicao == "caldo" and c.refeicao == "caldo", "banquete vale para o anfitrião e o convidado")
-	check(await ate(func(): return c.montado and main.montarias.de(c.peer_id, true) != null, 30.0), "convidado doma e monta um Brasalisco")
+	check(await ate(func():
+		# sem monstros em volta do convidado: eles assustam o bicho e batem em quem está na sela
+		for m in get_tree().get_nodes_in_group("enemies"):
+			if Util_dist(m.global_position, c.global_position) < 40.0:
+				m.queue_free()
+		return c.montado and main.montarias.de(c.peer_id, true) != null, 150.0), "convidado doma e monta um Brasalisco")
 	check(await ate(func(): return main.comunicacao.balao_de(c) != null and main.comunicacao.balao_de(c).text == "Vamos!", 20.0), "emote do convidado aparece no anfitrião")
 	check(await ate(func(): return main.comunicacao.pings.any(func(pg): return pg["quem"] == c.peer_id), 10.0), "marca do convidado aparece no anfitrião")
 	main.comunicacao._espera = 0.0

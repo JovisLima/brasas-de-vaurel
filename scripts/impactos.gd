@@ -80,6 +80,8 @@ func cair(pos: Vector3, raio: float, atraso: float, tipo: String, dano_jogador: 
 	_caindo -= 1
 	if not is_instance_valid(main) or main.state != "playing":
 		return
+	if not is_instance_valid(quem):
+		quem = null  # quem bateu morreu entre a marca e a queda: o golpe cai assim mesmo
 	efeito("impacto", pos, [tipo, raio, kind] if kind != "" else [tipo, raio])
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.dead and Util.flat_dist(p.global_position, pos) < raio + float(p.hit_radius):

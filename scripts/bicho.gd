@@ -12,7 +12,7 @@ const ESPECIES := {
 	"brasalisco": {
 		"nome": "Brasalisco", "montaria": true,
 		"modelo": ["YellowDragon", "YellowDragon", 1.5, 1.65, Color(1.0, 1.0, 1.0)],
-		"custo": {"sal": 4, "brasa": 2}, "sela": 0.86, "vel": 2.0,
+		"custo": {"sal": 4, "brasa": 2}, "sela": 0.86, "vel": 1.5,
 		"desc": "Lagarto-de-brasa com o rabo em chama. Montado (F), você corre bem mais rápido pelas trilhas.",
 	},
 	"cogumelo": {
@@ -23,17 +23,17 @@ const ESPECIES := {
 	},
 	"corcel": {
 		"nome": "Corcel-Raiz", "montaria": true,
-		"custo": {"madeira": 12, "sal": 4}, "sela": 1.42, "vel": 2.25,
+		"custo": {"madeira": 12, "sal": 4}, "sela": 1.42, "vel": 1.65,
 		"desc": "Cavalo de raízes trançadas que já veio com sela, sabe-se lá de quem. Montado (F), é dos mais rápidos em terra firme.",
 	},
 	"tartaruga": {
 		"nome": "Cascudo", "montaria": true,
-		"custo": {"madeira": 6, "sal": 3}, "sela": 1.3, "vel": 1.7, "casco": 0.6,
+		"custo": {"madeira": 6, "sal": 3}, "sela": 1.3, "vel": 1.3, "casco": 0.6,
 		"desc": "Tartaruga de carga, calma e teimosa. Montado (F), você anda mais devagar que nas outras montarias, mas o casco segura 40% do dano.",
 	},
 	"draco": {
 		"nome": "Draco-das-Chapadas", "montaria": true,
-		"custo": {"brasa": 12, "sal": 8}, "sela": 1.16, "vel": 2.5,
+		"custo": {"brasa": 12, "sal": 8}, "sela": 1.16, "vel": 1.8,
 		"desc": "Dragãozinho de asas curtas que mora nas regiões mais bravas. Não voa, mas ninguém corre como ele. Caro de agradar.",
 	},
 	"eremita": {
@@ -69,11 +69,23 @@ var casa := Vector3.ZERO
 ## 0 = selvagem; senão, o id do jogador dono (1 = anfitrião ou solo).
 var dono := 0
 var montado := false
+## Jogador que está tentando domar este bicho agora (0 = ninguém; ver doma.gd) e quantas tentativas já houve.
+var domando := 0
+var domando_n := 0
+var domando_t := 0.0
+## Quem já deu petisco a este bicho (id → true): cair e tentar de novo não gasta outro.
+var petiscos := {}
+var _corcoveia := false
+var _quem_corcoveia: Node3D
 ## Para notar que alguém acabou de montar (vale também no convidado) e quanto o cavaleiro anda de verdade.
 var _estava_montado := false
 var _vel_cavaleiro := 0.0
 var _chao_cavaleiro := Vector3.INF
 var _inclinou := false
+## Logo ao montar, o cavaleiro pode levar um empurrão (subiu encostado numa pedra ou árvore). Nesse instante o
+## movimento não conta, senão a empinada do Corcel era cortada no primeiro quadro.
+const ASSENTA := 0.35
+var _assenta := 0.0
 var hit_radius := 0.9
 var visual: Node3D
 var modelo: Node3D
@@ -119,10 +131,17 @@ func selvagem() -> bool:
 	return dono == 0
 
 
+## Quem está em cima (ou de quem é, se ninguém montou): o dono ou quem está tentando domar.
+func cavaleiro() -> int:
+	return domando if domando != 0 else dono
+
+
 func _process(delta: float) -> void:
 	if main == null:
 		return
 	_tempo += delta
+	if _corcoveia and domando == 0:
+		_parar_de_corcovear()
 	if luz != null:
 		luz.light_energy = lerpf(luz.light_energy, 1.4 if main.is_night and not selvagem() else 0.0, clampf(delta * 2.0, 0.0, 1.0))
 	if especie == "cogumelo" and not modelo is InimigoTripo:
@@ -130,6 +149,14 @@ func _process(delta: float) -> void:
 		visual.position.y = absf(sin(_tempo * 7.0)) * 0.18 if _andando else 0.0
 	if Rede.cliente():
 		_processo_convidado(delta)
+		return
+	if domando != 0:
+		var q = main.jogador_por_peer(domando)
+		domando_t += delta
+		if q == null or q.dead or domando_t > main.montarias.DOMA_LIMITE:
+			main.montarias.fim_da_doma(q, domando_n, false, self)
+		else:
+			_levar(q, delta)
 		return
 	if selvagem():
 		_passear(delta)
@@ -162,12 +189,19 @@ func _levar(p, delta: float) -> void:
 		if v < 40.0:
 			_vel_cavaleiro = lerpf(_vel_cavaleiro, v, clampf(delta * 10.0, 0.0, 1.0))
 	_chao_cavaleiro = global_position
+	_assenta = _assenta + delta if _estava_montado else 0.0
+	if _assenta < ASSENTA:
+		_vel_cavaleiro = 0.0
 	_andando = _vel_cavaleiro > 0.5
 	Modelos.tocar_monstro(modelo, "andar" if _andando else "parado")
 	if modelo == null:
 		return
 	if modelo.has_method("ritmo"):
 		modelo.ritmo(_vel_cavaleiro / 4.0)
+	if domando != 0:
+		_estava_montado = true
+		_corcovear(p)
+		return
 	if not modelo is InimigoTripo:
 		return
 	if not _estava_montado:
@@ -179,6 +213,37 @@ func _levar(p, delta: float) -> void:
 		_inclinou = e[1] != 0.0
 		p.visual.rotation.x = e[1]
 		p.visual.position = Vector3(0, p.alto_sela, 0) + Basis(Vector3.UP, p.visual.rotation.y) * (e[0] as Vector3)
+
+
+## Sendo domado: pula, joga a garupa e empina, com o cavaleiro grudado na sela. Quem doma vê o balanço do
+## minigame; os outros jogadores veem um corcoveio parecido (nada disso vai pela rede).
+func _corcovear(p) -> void:
+	_corcoveia = true
+	_quem_corcoveia = p
+	var meu: bool = p == main.player
+	var alto: float = main.doma.altura_empinada() if meu else maxf(0.0, sin(_tempo * 1.7) - 0.75) * 4.0
+	var tomba: float = main.doma.equilibrio if meu else sin(_tempo * 2.3) * 0.6
+	var pulo := absf(sin(_tempo * 6.5)) * (1.0 - alto)
+	var arfa := sin(_tempo * 13.0) * 0.13 * (1.0 - alto) + alto * 0.6
+	visual.position.y = pulo * 0.28
+	visual.rotation.x = arfa
+	visual.rotation.z = -tomba * 0.16
+	p.visual.position = Vector3(0, visual.position.y, 0) + Basis.from_euler(visual.rotation) * Vector3(0, p.alto_sela, 0)
+	p.visual.rotation.x = arfa * 0.7
+	p.visual.rotation.z = -tomba * 0.55
+
+
+func _parar_de_corcovear() -> void:
+	_corcoveia = false
+	visual.position.y = 0.0
+	visual.rotation.x = 0.0
+	visual.rotation.z = 0.0
+	if is_instance_valid(_quem_corcoveia):
+		var v: Node3D = _quem_corcoveia.visual
+		v.rotation.x = 0.0
+		v.rotation.z = 0.0
+		v.position = Vector3(0, _quem_corcoveia.alto_sela, 0)
+	_quem_corcoveia = null
 
 
 ## O jeito de ajudar da Casquinha e do Fiapo (só no anfitrião ou solo).
@@ -256,7 +321,7 @@ func _seguir(p, delta: float) -> void:
 ## Convidado: segue a posição que chega na fotografia (montado, fica sob o cavaleiro).
 func _processo_convidado(delta: float) -> void:
 	if montado:
-		var p = main.jogador_por_peer(dono)
+		var p = main.jogador_por_peer(cavaleiro())
 		if p != null and is_instance_valid(p):
 			_levar(p, delta)
 			return

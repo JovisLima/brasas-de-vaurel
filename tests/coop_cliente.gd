@@ -4,6 +4,7 @@ extends Node
 
 const PORTA := 24690
 
+const PilotoDoma = preload("res://tests/piloto_doma.gd")
 var main
 var failures: PackedStringArray = []
 
@@ -208,7 +209,8 @@ func _run() -> void:
 	var bra = null
 	for id in main.montarias.rede:
 		var b = main.montarias.rede[id]
-		if is_instance_valid(b) and b.especie == "brasalisco" and b.selvagem():
+		# num lugar sem frio nem calor: sem traje, o convidado morria no meio da doma
+		if is_instance_valid(b) and b.especie == "brasalisco" and b.selvagem() and (bra == null or main.clima_em(bra.global_position) != ""):
 			bra = b
 	check(bra != null, "Brasaliscos do anfitrião aparecem no convidado")
 	if bra != null:
@@ -225,10 +227,30 @@ func _run() -> void:
 				break
 		check(abriu, "menu do Brasalisco chega do anfitrião")
 		check(apertar("Domar"), "domar o Brasalisco")
-		check(await ate(func(): return bra.dono == Rede.meu_id(), 10.0), "Brasalisco domado aparece como do convidado")
 		main.menu.close()
-		p._pedir_montaria("montar")
-		check(await ate(func(): return p.montado, 10.0), "convidado monta (F)")
+		check(await ate(func(): return main.doma.bicho == bra and p.montado, 10.0), "a doma do convidado começa na tela dele")
+		var domou := false
+		for tentativa in 5:
+			if main.doma.bicho == null:
+				# caiu: o bicho já comeu, é só pedir de novo
+				await wait(1.0)
+				p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
+				await wait(0.5)
+				p._interagir()
+				if not await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Brasalisco"), 3.0):
+					continue
+				apertar("Domar")
+				main.menu.close()
+				if not await ate(func(): return main.doma.bicho == bra, 5.0):
+					continue
+			domou = await PilotoDoma.jogar(main, bra)
+			if domou:
+				break
+		print("DOMA clima no lugar: '", main.clima_em(p.global_position), "'")
+		check(domou, "o convidado doma o Brasalisco se equilibrando")
+		check(await ate(func(): return bra.dono == Rede.meu_id() and bra.domando == 0, 10.0), "Brasalisco domado aparece como do convidado")
+		check(p.montado, "o convidado já sai montado")
+		check(main.montarias.de(p.peer_id, true) == bra, "o convidado usa a velocidade e a sela da própria montaria")
 	# emotes e ping
 	main.comunicacao._espera = 0.0
 	main.comunicacao.pedir_emote(2)
