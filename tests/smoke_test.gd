@@ -2056,6 +2056,18 @@ func _run() -> void:
 	main.melhorar(p)
 	Game.fragments = frag_ob
 	check(tor_n.nivel() == 3 and tor_n.max_health > vida_t1 * 2.0 and tor_n._nivel_visual == 3, "V sobe a torre até brasa-viva (mais vida e enfeites)")
+	# conserto da torre com material (E), só quando está ferida
+	check(main._nearest_station(p) != tor_n, "torre inteira não pede conserto")
+	tor_n.health = tor_n.max_health * 0.5
+	var custo_t: Dictionary = main.custo_conserto_torre(tor_n)
+	check(int(custo_t["pedra"]) == 6 and int(custo_t["madeira"]) == 3, "metade da vida no nível 3 custa metade do conserto")
+	main.avisos_obras.atualizar()
+	check(main.avisos_obras.lista.any(func(a_t): return a_t["no"] == tor_n and a_t["conserto"] and a_t["pode"]), "martelo em cima da torre ferida")
+	var ped_t := Game.total("pedra")
+	main.menu.close()
+	check(main._nearest_station(p) == tor_n, "E perto da torre ferida é o conserto")
+	main._consertar_torre(tor_n)
+	check(tor_n.health == tor_n.max_health and Game.total("pedra") == ped_t - 6, "conserto enche a vida da torre e gasta o material")
 	var en_tor = main._make_enemy("bruto", tor_n.global_position + Vector3(0, 0.3, 15.5))
 	await wait(1.5)
 	check(not is_instance_valid(en_tor) or en_tor.health < en_tor.max_health, "torre brasa-viva alcança mais longe")
