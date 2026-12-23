@@ -29,6 +29,7 @@ var _peso := 0.0
 var _fase := 0.0
 var _ant := Vector3.INF
 var _rumo := Vector3.UP
+var _chega := 0.0
 var _cima := Vector3.UP  # ao longo da parede, para cima
 var _ponto := Vector3.ZERO  # ponto da parede na altura do quadril, relativo ao jogador
 var _apoio := {}  # membro -> {"p", "n", "de", "de_n", "solto"}
@@ -81,6 +82,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	_peso = move_toward(_peso, 1.0 if sobe else 0.0, delta * (7.0 if sobe else 5.0))
 	if comecou:
 		_apoio.clear()
+		final.clear()
+		_chega = 0.0
 		_busca = 0.0
 		_ant = p0
 	_busca -= delta
@@ -106,7 +109,13 @@ func _process_modification_with_delta(delta: float) -> void:
 	var giro := Basis(para_modelo * lateral, para_modelo * _cima, para_modelo * -nor).orthonormalized()
 	var balanco := sin(_fase * TAU)
 	giro = giro * Basis(Vector3.BACK, balanco * 0.05) * Basis(Vector3.UP, balanco * 0.1)
-	var quadril := mundo.affine_inverse() * (meio + nor * FORA + lateral * balanco * 0.035)
+	# parede com um vão na frente: o corpo chega mais perto até as mãos e os pés alcançarem
+	var falta := 0.0
+	for m in final:
+		if _apoio.has(m) and not _apoio[m]["solto"]:
+			falta = maxf(falta, final[m])
+	_chega = move_toward(_chega, 0.22 if falta > 0.05 else 0.0, delta * (0.9 if falta > 0.05 else 0.15))
+	var quadril := mundo.affine_inverse() * (meio + nor * (FORA - _chega) + lateral * balanco * 0.035)
 	var antes := {}
 	for m in MEMBROS:
 		antes[m] = [corpo._pos(m), corpo._base(m)]
@@ -185,8 +194,9 @@ func _passo(m: String, meio: Vector3, lateral: Vector3, nor: Vector3) -> Diction
 		var t := _tocar(casa + _rumo * (longe - VOLTA * minf(f, APOIO)), nor)
 		_apoio[m] = {"p": t[0], "n": t[1], "de": t[0], "de_n": t[1], "solto": false, "seg": t[0], "seg_n": t[1]}
 	var a: Dictionary = _apoio[m]
-	if (a["seg"] as Vector3).distance_to(casa) > VOLTA * 0.62 and not a["solto"]:
-		# ficou para trás (escorregou ou a parede mudou): refaz o apoio
+	var curto: bool = float(final.get(m, 0.0)) > 0.06 and not a["solto"] and (a["seg"] as Vector3).distance_to(casa) > 0.15
+	if not a["solto"] and (curto or (a["seg"] as Vector3).distance_to(casa) > VOLTA * 0.62):
+		# ficou para trás (escorregou ou a parede mudou) ou o braço não alcança: refaz o apoio mais perto
 		var t := _tocar(casa, nor)
 		a["seg"] = t[0]
 		a["seg_n"] = t[1]

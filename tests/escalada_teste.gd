@@ -1,6 +1,6 @@
 ## Escalada no mapa de verdade: em cada encosta íngreme sorteada (e em algumas pedras), o jogador anda contra ela
 ## e tem de chegar no alto. Mede também a distância das mãos e dos pés até a superfície que se vê.
-## Uso: godot --headless --path . --fixed-fps 60 res://tests/escalada_teste.tscn -- [semente] [quantas]  (SORTEIO=n muda os lugares)
+## Uso: godot --headless --path . --fixed-fps 60 res://tests/escalada_teste.tscn -- [semente] [quantas]  (SORTEIO=n muda os lugares; SO=3,8 roda só essas encostas)
 ## Vídeo: xvfb-run godot --path . --rendering-driver opengl3 --resolution 960x540 --fixed-fps 60
 ##        res://tests/escalada_teste.tscn -- <semente> <quantas> <pasta>
 extends Node
