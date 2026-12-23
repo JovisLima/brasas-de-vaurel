@@ -318,6 +318,10 @@ func _escalar(dir: Vector3, delta: float) -> bool:
 	_saiu_por = ""
 	if montado or dash_left > 0.0 or main == null:
 		return false
+	if _trava_t > 0.0 or mira_acao != "" or carga > 0.25:
+		if antes:
+			_saiu_por = "queda"  # mirar, disparar ou carregar o golpe solta da parede
+		return false
 	var anda := dir.length() > 0.01
 	if not antes:
 		var n := _empacou(dir, delta) if anda and not _esgotado and estamina > 0.0 else Vector3.ZERO
