@@ -534,18 +534,18 @@ func _run() -> void:
 	# portões: os monstros só batem neles (e nas torres), nunca no muro; quando um cai, os mercadores lutam
 	var portoes := get_tree().get_nodes_in_group("portoes")
 	check(portoes.size() == 4 and portoes.all(func(g): return g.is_in_group("muralha")), "4 portões na muralha")
-	var fora = main._make_enemy("enfumado", Vector3(23.0, 0.3, 0.0))
+	var fora = main._make_enemy("enfumado", Vector3(28.0, 0.3, 0.0))
 	fora.set_physics_process(false)
 	var alvo_fora = fora._pick_target()
 	check(alvo_fora != null and alvo_fora.is_in_group("portoes"), "Enfumado fora da muralha vai atrás do portão, não do muro")
 	var rota_f: Vector3 = fora._rota(main.bell.global_position)
 	check(Vector2(rota_f.x, rota_f.z).length() > main.MURO_RAIO, "Enfumado contorna até a frente do portão")
 	var muro_j = null
-	if main.try_build("muro", Vector3(22.0, 0, 3.0), Vector3.RIGHT, null, true):
+	if main.try_build("muro", Vector3(27.0, 0, 3.0), Vector3.RIGHT, null, true):
 		for st in get_tree().get_nodes_in_group("structures"):
 			if st.kind == "muro":
 				muro_j = st
-	fora.global_position = Vector3(22.0, 0.3, 4.2)
+	fora.global_position = Vector3(27.0, 0.3, 4.2)
 	var alvo_m = fora._pick_target()
 	check(muro_j == null or alvo_m != muro_j, "Enfumado não bate no muro dos jogadores")
 	if muro_j != null:
@@ -582,6 +582,18 @@ func _run() -> void:
 			break
 		await wait(0.5)
 	check(not g0.caido() and not main.defesa.ativa and Util_dist(main.ivo.global_position, casa_ivo) < 0.3, "portão consertado: Ivo volta para a forja")
+	# o colosso derruba a portaria inteira (e o muro do lado); o conserto põe tudo de volta
+	main._spawn_boss("eco", 0)
+	var col_p = main.colossus
+	main.colossus = null
+	col_p.set_physics_process(false)
+	for _g in 7:
+		g0.take_damage(1.0, col_p)
+	check(g0.caido() and g0.desabado and not g0.portaria.visible and g0.vida_rede() == -1.0, "colosso derruba a portaria inteira em 7 golpes")
+	check(trechos.any(func(m): return m.tombado), "o muro dos dois lados tomba junto")
+	g0.reerguer()
+	check(not g0.desabado and g0.portaria.visible and trechos.all(func(m): return not m.tombado and not m.caido()), "conserto reergue a portaria e o muro do lado")
+	col_p.queue_free()
 
 	# equipamento visível, oficinas, armas raras/lendárias e treino dos vigias
 	check(p.weapon.get_parent().get_parent() is BoneAttachment3D and p.weapon.get_child_count() > 0, "arma presa na mão do personagem")
@@ -1403,8 +1415,7 @@ func _run() -> void:
 	bt.abrir_pagina("rastejante")
 	check(main.menu.info.text.contains("Dica: Morre"), "dica liberada depois de 8 derrotas")
 	main.menu.close()
-	# o menu ignora teclas nos 2 quadros depois de fechar; numa máquina lenta 0,1 s não chega a 3 quadros
-	for i in 4:
+	for _q in 4:  # menu.just_closed conta quadros: num quadro lento 0,1 s não basta
 		await get_tree().process_frame
 	var ev_l := InputEventAction.new()
 	ev_l.action = "bestiario"
@@ -1987,7 +1998,7 @@ func _run() -> void:
 	main.bell.level = 1
 	Game.add("madeira", 200)
 	Game.add("pedra", 200)
-	var pos_s := Vector3(24, 0, -6)
+	var pos_s := Vector3(29, 0, -6)
 	check(not main.try_build("serraria", pos_s, Vector3.FORWARD, p), "Serraria fechada com o Sino no nível 1")
 	main.bell.level = 2
 	var mad_serr0 := Game.total("madeira")
@@ -2537,7 +2548,8 @@ func _run() -> void:
 		while not cb.rota.is_empty() and passos < 1200:
 			await wait(0.25)
 			passos += 1
-		check(cb.rota.is_empty() and Util.flat_dist(cb.global_position, Vector3.ZERO) < 25.0 and cb.quedas == 0, "colosso do ninho %d vem pelas trilhas até o portão (%d quedas, a %d m)" % [ni, cb.quedas, int(Util.flat_dist(cb.global_position, Vector3.ZERO))])
+		# o último ponto fica 4 m para dentro do muro, e ele conta como chegado a um braço de distância (4 m + folga)
+		check(cb.rota.is_empty() and Util.flat_dist(cb.global_position, Vector3.ZERO) < main.MURO_RAIO + 1.5 and cb.quedas == 0, "colosso do ninho %d vem pelas trilhas até o portão (%d quedas, a %d m)" % [ni, cb.quedas, int(Util.flat_dist(cb.global_position, Vector3.ZERO))])
 		cb._remove()
 		await wait(0.1)
 	main.ninho_atual = -1

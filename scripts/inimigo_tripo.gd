@@ -153,6 +153,23 @@ const TIPOS := {
 	"caranguejo": {"arquivo": "kit_caranguejo", "altura": 1.15, "alt_arq": 0.644, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.506, 1.307)},
 	"lagosta": {"arquivo": "kit_lagosta", "altura": 1.15, "alt_arq": 0.603, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.476, 1.136)},
 	"casco_coral": {"arquivo": "kit_casco_coral", "altura": 1.5, "alt_arq": 0.676, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.414, 1.062)},
+	# caçadores de cada bioma (kits do Tripo de dezembro; esqueletos de tools/blender/kit_inimigos.py)
+	"aranha_musgo": {"arquivo": "kit_aranha_musgo", "altura": 0.88, "alt_arq": 0.398, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.414, 1.108)},
+	"planta_boca": {"arquivo": "kit_planta_boca", "altura": 2.0, "alt_arq": 0.976, "modo": 0, "olhos": 0, "forca_olhos": 0.0},
+	"espantalho": {"arquivo": "kit_espantalho", "altura": 1.85, "alt_arq": 0.95, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.6, 1.6)},
+	"vespa": {"arquivo": "kit_vespa", "altura": 0.9, "alt_arq": 0.663, "modo": 2, "olhos": 0, "forca_olhos": 0.0},
+	"lagarto_gola": {"arquivo": "kit_lagarto_gola", "altura": 1.25, "alt_arq": 0.527, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.5, 1.795)},
+	"abutre": {"arquivo": "kit_abutre", "altura": 1.95, "alt_arq": 0.815, "modo": 2, "olhos": 0, "forca_olhos": 0.0},
+	"tatu_rocha": {"arquivo": "kit_tatu_rocha", "altura": 1.05, "alt_arq": 0.426, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.43, 1.319)},
+	"golem_minerio": {"arquivo": "kit_golem_minerio", "altura": 1.8, "alt_arq": 0.863, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.346, 0.0), "pesado": true},
+	"salamandra": {"arquivo": "kit_salamandra", "altura": 0.85, "alt_arq": 0.322, "modo": 7, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.4, 1.048)},
+	"morcego_cinza": {"arquivo": "kit_morcego_cinza", "altura": 0.85, "alt_arq": 0.477, "modo": 2, "olhos": 0, "forca_olhos": 0.0},
+	"serpente_sal": {"arquivo": "kit_serpente_sal", "altura": 1.35, "alt_arq": 0.684, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.6, 1.3)},
+	"marujo_sal": {"arquivo": "kit_marujo_sal", "altura": 1.95, "alt_arq": 0.955, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.545, 1.261)},
+	"ieti": {"arquivo": "kit_ieti", "altura": 1.8, "alt_arq": 0.891, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.458, 1.123), "pesado": true},
+	"tigre_gelo": {"arquivo": "kit_tigre_gelo", "altura": 1.05, "alt_arq": 0.399, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.581, 2.163)},
+	"jacare_lodo": {"arquivo": "kit_jacare_lodo", "altura": 0.88, "alt_arq": 0.273, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.29, 0.692)},
+	"mosquito": {"arquivo": "kit_mosquito", "altura": 0.85, "alt_arq": 0.767, "modo": 2, "olhos": 0, "forca_olhos": 0.0},
 	"brumeiro": {"arquivo": "kit_brumeiro", "altura": 1.7, "alt_arq": 1.0, "modo": 3, "olhos": 0, "forca_olhos": 0.5, "vel_anim": 1.2, "voa": 0.12},
 	"tartaruga": {"arquivo": "kit_tartaruga", "altura": 1.55, "alt_arq": 0.539, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.332, 0.943)},
 	"corcel": {"arquivo": "kit_corcel", "altura": 2.0, "alt_arq": 0.651, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.616, 2.556)},
@@ -782,7 +799,7 @@ func _acertar_passada(delta: float) -> void:
 	var quer := "correr" if passo.y > 0.0 and _vel_chao > meio * (0.9 if correndo else 1.15) else "andar"
 	if _ap.current_animation != quer:
 		_ap.play(quer, MISTURA * 2.0)
-	_ap.speed_scale = clampf(_vel_chao / (passo.y if quer == "correr" else passo.x), 0.5, RITMO_MIUDO if altura < 1.6 else 2.2)
+	_ap.speed_scale = clampf(_vel_chao / (passo.y if quer == "correr" else passo.x), 0.3 if altura > 8.0 else 0.5, RITMO_MIUDO if altura < 1.6 else 2.2)
 
 
 ## Passada mais rápida ou mais lenta conforme a velocidade (montaria: 1 = trote normal).

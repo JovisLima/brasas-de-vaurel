@@ -79,11 +79,11 @@ func _run() -> void:
 	main.bell.level = 2
 	Game.add("madeira", 60)
 	Game.add("pedra", 8)
-	check(main.try_build("serraria", Vector3(-24, 0, -8), Vector3.FORWARD), "anfitrião ergue uma Serraria")
+	check(main.try_build("serraria", Vector3(-29, 0, -8), Vector3.FORWARD), "anfitrião ergue uma Serraria")
 	main.tempo.definir("nevasca")
 	Game.add("pedra", 6)
 	Game.add("brasa", 2)
-	check(main.try_build("torre", Vector3(-24, 0, 8), Vector3.FORWARD), "anfitrião ergue uma torre")
+	check(main.try_build("torre", Vector3(-29, 0, 8), Vector3.FORWARD), "anfitrião ergue uma torre")
 	main.set_torres(2)
 	# mochila do convidado: o que ele colhe fica com ele e chega na tela dele
 	Game.coletar(c, "sal", 5)

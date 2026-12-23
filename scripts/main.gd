@@ -13,6 +13,7 @@ const TempoScript = preload("res://scripts/tempo.gd")
 const ClimaMapaScript = preload("res://scripts/clima_mapa.gd")
 const IncendiosScript = preload("res://scripts/incendios.gd")
 const BrigadaScript = preload("res://scripts/brigada.gd")
+const AjusteVila = preload("res://scripts/ajuste_vila.gd")
 const PeixesScript = preload("res://scripts/peixes.gd")
 const MissoesScript = preload("res://scripts/missoes.gd")
 const RuinasScript = preload("res://scripts/ruinas.gd")
@@ -73,6 +74,7 @@ const VilaVivaScript = preload("res://scripts/vila_viva.gd")
 const NaturezaVivaScript = preload("res://scripts/natureza_viva.gd")
 const EncontrosScript = preload("res://scripts/encontros.gd")
 const BichosVilaScript = preload("res://scripts/bichos_vila.gd")
+const FaunaVivaScript = preload("res://scripts/fauna_viva.gd")
 const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
 const VisualJogadorScript = preload("res://scripts/visual_jogador.gd")
 const CenasScript = preload("res://scripts/cenas.gd")
@@ -96,8 +98,11 @@ const CarregandoScript = preload("res://scripts/carregando.gd")
 const MovimentoScript = preload("res://scripts/movimento.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
-const MURO_RAIO := 20.0
+const MURO_RAIO := 25.0
 const PORTAO_MEIO := 3.4
+## Bases de torre ao lado de cada portão: quanto para dentro da muralha e para o lado do eixo (o corredor
+## de 7 m de cada lado do eixo fica livre para os colossos).
+const BASE_TORRE := Vector2(4.6, 8.5)
 ## Nome de cada portão, na ordem das AREAS.
 const PORTOES_NOMES := ["Portão do Bosque", "Portão da Pedreira", "Portão das Salinas", "Portão da Ruína"]
 const VIGIAS := [["Vigia Dora", "skater-feminine"], ["Vigia Bento", "criminal-masculine"], ["Vigia Lia", "cyborg-feminine"], ["Vigia Caio", "skater-masculine"]]
@@ -143,10 +148,10 @@ const NINHO_DIST := 470.0
 const CAMADA_CORRIMAO := 16
 const NINHO_RAIO := 26.0
 const NINHOS := [
-	{"nome": "Garganta dos Ecos", "de": 0, "giro": 25.0, "bioma": "canion", "recursos": {"pedra": 14, "madeira": 8, "sal": 2}, "guardas": ["bruto_pedra", "cuspidor", "ferrao_sal", "enfumado", "besouro_musgo", "besouro_musgo"], "loot": {"pedra": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
-	{"nome": "Campo de Cinzas", "de": 1, "giro": 25.0, "bioma": "cinzas", "clima": "calor", "recursos": {"pedra": 8, "madeira": 6, "sal": 4}, "guardas": ["escorinha", "escorinha", "rastejante", "rastejante", "lobo_brasa", "lobo_brasa"], "loot": {"brasa": Vector2i(8, 14), "sal": Vector2i(2, 4)}},
-	{"nome": "Geleira do Vento", "de": 2, "giro": 25.0, "bioma": "gelo", "clima": "frio", "recursos": {"pedra": 10, "madeira": 8, "sal": 4}, "guardas": ["cuspidor_geada", "cuspidor_geada", "rastejante_geada", "rastejante_geada", "fungo_gelo", "fungo_gelo"], "loot": {"sal": Vector2i(4, 8), "brasa": Vector2i(4, 8)}},
-	{"nome": "Charco do Lodo", "de": 3, "giro": 25.0, "bioma": "charco", "recursos": {"madeira": 12, "sal": 6, "pedra": 4}, "guardas": ["bruto", "sapinho", "sapinho", "lodinho", "peixe_homem", "peixe_homem"], "loot": {"madeira": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
+	{"nome": "Garganta dos Ecos", "de": 0, "giro": 25.0, "bioma": "canion", "recursos": {"pedra": 14, "madeira": 8, "sal": 2}, "guardas": ["bruto_pedra", "lagarto_gola", "lagarto_gola", "abutre", "abutre", "besouro_musgo"], "loot": {"pedra": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
+	{"nome": "Campo de Cinzas", "de": 1, "giro": 25.0, "bioma": "cinzas", "clima": "calor", "recursos": {"pedra": 8, "madeira": 6, "sal": 4}, "guardas": ["escorinha", "escorinha", "salamandra", "morcego_cinza", "morcego_cinza", "lobo_brasa"], "loot": {"brasa": Vector2i(8, 14), "sal": Vector2i(2, 4)}},
+	{"nome": "Geleira do Vento", "de": 2, "giro": 25.0, "bioma": "gelo", "clima": "frio", "recursos": {"pedra": 10, "madeira": 8, "sal": 4}, "guardas": ["cuspidor_geada", "tigre_gelo", "rastejante_geada", "rastejante_geada", "fungo_gelo", "cuspidor_geada"], "loot": {"sal": Vector2i(4, 8), "brasa": Vector2i(4, 8)}},
+	{"nome": "Charco do Lodo", "de": 3, "giro": 25.0, "bioma": "charco", "recursos": {"madeira": 12, "sal": 6, "pedra": 4}, "guardas": ["jacare_lodo", "sapinho", "sapinho", "mosquito", "mosquito", "peixe_homem"], "loot": {"madeira": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
 ]
 
 ## Terras separadas pelo mar, no máximo dois biomas cada (índices em `regioes`: 0–3 as áreas de
@@ -161,10 +166,10 @@ const TERRAS := [
 
 ## Regiões de fora, ligadas à vila por trilhas de terra. Cada uma tem recursos, um baú e um acampamento.
 const AREAS := [
-	{"nome": "Bosque Alto", "angulo": 45.0, "bioma": "bosque", "recursos": {"madeira": 22, "pedra": 3}, "guardas": ["besourinho", "besourinho", "fungo_musgo"], "loot": {"madeira": Vector2i(8, 14), "brasa": Vector2i(1, 3)}},
-	{"nome": "Pedreira Rachada", "angulo": 135.0, "bioma": "pedreira", "recursos": {"pedra": 16, "madeira": 3}, "guardas": ["enfumado", "enfumado", "bruto_pedra", "besouro_brasa"], "loot": {"pedra": Vector2i(8, 14), "brasa": Vector2i(2, 4)}},
-	{"nome": "Salinas", "angulo": 225.0, "bioma": "salinas", "recursos": {"sal": 10, "pedra": 4}, "guardas": ["ferrao_sal", "enfumado", "ferrao_sal", "cuspidor", "caranguejo", "caranguejo"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
-	{"nome": "Ruína do Sino Velho", "angulo": 315.0, "bioma": "campina", "recursos": {"madeira": 5, "pedra": 5, "sal": 3}, "guardas": ["armadura_oca", "rastejante", "rastejante", "cuspidor"], "loot": {"brasa": Vector2i(6, 12), "sal": Vector2i(1, 4)}},
+	{"nome": "Bosque Alto", "angulo": 45.0, "bioma": "bosque", "recursos": {"madeira": 22, "pedra": 3}, "guardas": ["besourinho", "besourinho", "aranha_musgo"], "loot": {"madeira": Vector2i(8, 14), "brasa": Vector2i(1, 3)}},
+	{"nome": "Pedreira Rachada", "angulo": 135.0, "bioma": "pedreira", "recursos": {"pedra": 16, "madeira": 3}, "guardas": ["enfumado", "tatu_rocha", "bruto_pedra", "besouro_brasa"], "loot": {"pedra": Vector2i(8, 14), "brasa": Vector2i(2, 4)}},
+	{"nome": "Salinas", "angulo": 225.0, "bioma": "salinas", "recursos": {"sal": 10, "pedra": 4}, "guardas": ["ferrao_sal", "marujo_sal", "ferrao_sal", "serpente_sal", "caranguejo", "caranguejo"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
+	{"nome": "Ruína do Sino Velho", "angulo": 315.0, "bioma": "campina", "recursos": {"madeira": 5, "pedra": 5, "sal": 3}, "guardas": ["armadura_oca", "rastejante", "espantalho", "cuspidor"], "loot": {"brasa": Vector2i(6, 12), "sal": Vector2i(1, 4)}},
 ]
 
 ## Frio e calor: quem fica na Geleira do Vento ou no Campo de Cinzas sem o traje certo perde vida.
@@ -222,6 +227,8 @@ const WAVE_MIX := [["enfumado", 1, 5], ["rastejante", 1, 2], ["cuspidor", 2, 2],
 const CAMERA_OFFSET := Vector3(0, 14.5, 11.0)
 const ZOOM_MIN := 0.65
 const ZOOM_MAX := 1.4
+## Recuo da câmera com um colosso por perto (eles têm de 10 a 14 m).
+const ZOOM_COLOSSO := 1.75
 var zoom_cam := 1.0
 
 ## Cor dos rochedos dos penhascos (pedra cinza-quente, como na arte).
@@ -320,8 +327,11 @@ var vila_viva
 var natureza
 var encontros
 var bichos_vila
+## Bichos de enfeite soltos pelo mapa, no mar, nos lagos e no céu (fauna_viva.gd).
+var fauna_viva
 ## Onde há flores no mapa (para as borboletas).
 var flores := PackedVector3Array()
+const FLORES := ["flores", "margaridas", "campainhas", "botoes_ouro"]
 ## Tela principal (antes da temporada) e a câmera de palco dela.
 var tela_principal
 ## Tela de carregamento (só enquanto o mundo é montado; null nos testes).
@@ -754,6 +764,10 @@ func _ready() -> void:
 	bichos_vila.main = self
 	add_child(bichos_vila)
 	bichos_vila.montar()
+	fauna_viva = FaunaVivaScript.new()
+	fauna_viva.main = self
+	add_child(fauna_viva)
+	fauna_viva.montar()
 	_populate_camps()
 	if Rede.cliente():
 		# no convidado, quem simula os Enfumados é o anfitrião
@@ -2142,7 +2156,7 @@ func _decorate() -> void:
 	for chave in por_modelo:
 		var refs := Modelos.multi(self, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
 		coleta.ligar_copias(_ids_cen.get(chave, []), refs)
-		if String(chave[0]).contains("flores"):
+		if FLORES.any(func(f): return String(chave[0]).contains(f)):
 			for t in por_modelo[chave]:
 				flores.append((t as Transform3D).origin)
 		elif String(chave[0]).contains("arbusto"):
@@ -4143,8 +4157,8 @@ func _update_camera(delta: float) -> void:
 		return
 	var desejado := clampf(float(Game.settings.get("zoom", 1.0)), ZOOM_MIN, ZOOM_MAX)
 	# colosso perto: a câmera recua para ele caber na tela
-	if colossus != null and is_instance_valid(colossus) and colossus.health > 0.0 and Util.flat_dist(colossus.global_position, player.global_position) < 32.0:
-		desejado = maxf(desejado, 1.3)
+	if colossus != null and is_instance_valid(colossus) and colossus.health > 0.0 and Util.flat_dist(colossus.global_position, player.global_position) < 40.0:
+		desejado = maxf(desejado, ZOOM_COLOSSO)
 	zoom_cam = lerpf(zoom_cam, desejado, clampf(delta * 8.0, 0.0, 1.0))
 	var off := CAMERA_OFFSET * zoom_cam
 	var goal: Vector3 = player.global_position + off + Vector3(0, 0.8, 0)
@@ -5069,6 +5083,7 @@ func _apply_save(data: Dictionary) -> void:
 	for k in moch:
 		if int(moch[k]) > 0:
 			minha[k] = int(moch[k])
+	AjusteVila.converter(self, data)
 	for c in data.get("construcoes", []):
 		var s = StructureScript.new()
 		s.kind = c["tipo"]
@@ -5253,7 +5268,7 @@ func portao_caiu(g) -> void:
 	var quem: Array = []
 	for n in defesa.lutadores():
 		quem.append(n.npc_name().split(" ")[0])
-	var texto := "%s caiu!" % g.nome
+	var texto := ("%s desabou!" if g.desabado else "%s caiu!") % g.nome
 	if not quem.is_empty():
 		if quem.size() == 1:
 			texto += " %s pega as armas." % quem[0]
@@ -5421,7 +5436,7 @@ func _enfeitar_vila(nivel: int) -> void:
 			var dir := Vector3(cos(a), 0, sin(a))
 			var lado := Vector3(-dir.z, 0, dir.x)
 			for s in [-1.0, 1.0]:
-				var base: Vector3 = dir * (MURO_RAIO - 2.5) + lado * 3.2 * s
+				var base: Vector3 = dir * (MURO_RAIO - 2.0) + lado * 7.3 * s
 				Tripo.peca(self, "pr_estandarte", 4.0, base, Util.yaw_for(dir))
 	if nivel >= 5:
 		var pos := Vector3(4.5, 0, -9.0)
@@ -5539,7 +5554,8 @@ func _build_walls() -> void:
 	var portoes: Array[float] = []
 	for ar in AREAS:
 		portoes.append(deg_to_rad(float(ar["angulo"])))
-	var passo := MuralhaScript.LARGURA / MURO_RAIO
+	# trechos inteiros até fechar a volta (sem isso sobrava um vão de 1 m no lado leste)
+	var passo := TAU / roundi(TAU * MURO_RAIO / MuralhaScript.LARGURA)
 	var a := 0.0
 	var trecho := 0
 	var seg := 0
@@ -5591,7 +5607,7 @@ func _build_walls() -> void:
 			var base = StationScript.new()
 			base.kind = "base_torre"
 			add_child(base)
-			base.global_position = dir * (MURO_RAIO - 2.8) + lado * sinal * (PORTAO_MEIO + 1.6)
+			base.global_position = lugar_base_torre(dir, sinal)
 		var v = VigiaScript.new()
 		v.main = self
 		v.nome = VIGIAS[i][0]
@@ -5601,6 +5617,11 @@ func _build_walls() -> void:
 		add_child(v)
 		v.global_position = v.post + Vector3(0, 0.5, 0)
 		i += 1
+
+
+## Base de torre do portão de direção `dir`, de um lado (-1) ou do outro (1).
+func lugar_base_torre(dir: Vector3, sinal: float) -> Vector3:
+	return dir * (MURO_RAIO - BASE_TORRE.x) + dir.cross(Vector3.UP) * sinal * BASE_TORRE.y
 
 
 ## Trechos da muralha (os portões sobem cada um sozinho, com V).
@@ -5706,6 +5727,12 @@ func custo_conserto() -> Dictionary:
 
 
 func _repair_muralha() -> void:
+	# com o colosso em cima da ruína não dá para erguer a portaria em volta dele
+	if is_instance_valid(colossus) and colossus.health > 0.0:
+		for g in get_tree().get_nodes_in_group("portoes"):
+			if g.desabado and Util.flat_dist(g.global_position, colossus.global_position) < 14.0:
+				hud.toast("O colosso está em cima do portão. Afaste-o ou derrube-o antes de reerguer.")
+				return
 	if not Game.pay_cost(custo_conserto()):
 		hud.toast("Falta material.")
 		return
@@ -6334,7 +6361,7 @@ func foto_rapida() -> Dictionary:
 func foto_lenta() -> Dictionary:
 	var mur: Array = []
 	for m in get_tree().get_nodes_in_group("muralha"):
-		mur.append(m.health)
+		mur.append(m.vida_rede())
 	var vig: Array = []
 	for v in get_tree().get_nodes_in_group("vigias"):
 		vig.append([v.global_position, v.visual.rotation.y, v.health, v.dead, v.nivel])
@@ -6600,7 +6627,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 					# colosso: desintegra na cor dele, como no anfitrião (enemy._remove)
 					e.VfxColossos.morte(e.visual, e.kind, self)
 				elif e.health <= 0.5:
-					e.Combate.cadaver(e.visual, player.global_position, e.is_colossus)
+					e.Combate.cadaver(e.visual, player.global_position, e.is_colossus, altura(e.global_position) if e.voo > 0.0 else INF)
 				e.queue_free()
 
 
