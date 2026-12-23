@@ -1673,8 +1673,6 @@ func _build_world() -> void:
 	_no_relevo.name = "Relevo"
 	_no_relevo.set_meta("relevo", true)
 	add_child(_no_relevo)
-	# terreiro de terra batida ao redor do sino e a praça da vila
-	Util.mesh(self, Util.cyl(9.0, 9.0, 0.02, 32), Color(0.55, 0.45, 0.32), Vector3(0, 0.03, 0))
 	for i in trilhas.size():
 		_trilha(trilhas[i][0], trilhas[i][1], relevo._trilhas[i])
 	_carregou(0.405, "Abrindo as estradas...")
