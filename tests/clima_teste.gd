@@ -117,9 +117,10 @@ func _run() -> void:
 		await get_tree().physics_frame
 		main.phase_left = main.duracao_dia() * 0.7
 		visto = maxi(visto, main.brigada.ajudando)
-		if visto >= 2 and k > 700:
+		if visto >= 5 and k > 700:
 			break
 	Engine.time_scale = 1.0
+	check(visto >= 5 and main.brigada.jogados >= 3, "correm ao poço, enchem e jogam baldes (%d com balde, %d jogados)" % [visto, main.brigada.jogados])
 	check(visto >= 2, "moradores chegam para ajudar (%d)" % visto)
 	check(float(alvo_m["vida"]) < v0 and float(alvo_m["vida"]) > v0 * 0.7, "a ajuda deles é pequena (%.2f de %.2f)" % [alvo_m["vida"], v0])
 	# coop: a fotografia reproduz os focos

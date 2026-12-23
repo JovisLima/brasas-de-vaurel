@@ -5,13 +5,18 @@
 extends SkeletonModifier3D
 
 const Util = preload("res://scripts/util.gd")
+const Tripo = preload("res://scripts/tripo.gd")
+const BALDE_ALTO := 0.36
 
 const OSSOS := ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand",
 	"LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]
 ## Ações que só mexem nos braços: as pernas continuam na animação de andar.
-const SO_BRACOS := ["carregar", "medo"]
+const SO_BRACOS := ["carregar", "medo", "balde_vazio", "balde_cheio"]
+## Ações de uma vez só: começam do início, para casar com o que acontece no jogo (brigada.gd).
+const UMA_VEZ := ["encher", "jogar"]
 ## Ferramenta de cada ação.
-const FERRAMENTA := {"varrer": "vassoura", "martelar": "martelo", "consertar": "martelo", "rachar": "machado", "mexer": "colher", "milho": "tigela", "carregar": "lenha"}
+const FERRAMENTA := {"varrer": "vassoura", "martelar": "martelo", "consertar": "martelo", "rachar": "machado", "mexer": "colher", "milho": "tigela", "carregar": "lenha",
+	"balde_vazio": "balde", "encher": "balde", "balde_cheio": "balde", "jogar": "balde"}
 
 var quem: Node3D
 var altura := 1.7
@@ -80,7 +85,7 @@ func fazer(nome: String) -> void:
 	acao = nome
 	if nome != "":
 		_feita = nome
-		t = randf() * 3.0
+		t = 0.0 if nome in UMA_VEZ else randf() * 3.0
 		_u_ant = 0.0
 
 
@@ -93,6 +98,9 @@ func passar(delta: float) -> void:
 		_ferramentas[k].visible = k == f
 	if f != "" and not _ferramentas.has(f):
 		_ferramentas[f] = _criar_ferramenta(f)
+	if f == "balde":
+		# cheio depois do mergulho no poço, vazio depois de jogar
+		_ferramentas[f].get_node("Agua").visible = _feita == "balde_cheio" or (_feita == "encher" and t > 1.2) or (_feita == "jogar" and t < 0.6)
 
 
 func _process_modification() -> void:
@@ -175,6 +183,27 @@ func _pose() -> Dictionary:
 		"carregar":
 			var s := sin(t * 7.0) * 0.008
 			return {"d": _v(0.13, 0.58 + s, 0.2), "e": _v(-0.13, 0.58 + s, 0.2), "linha": [_v(0.2, 0.62 + s, 0.21), _v(-0.2, 0.62 + s, 0.21)]}
+		"balde_vazio":
+			# numa mão só, balançando ao lado do corpo; a outra segue a corrida
+			var mao := _v(0.19, 0.45 * _ombro, 0.06 + 0.05 * sin(t * 9.0))
+			return {"d": mao, "linha": [mao, mao + _v(0.02, -0.2, -0.05 * sin(t * 9.0))]}
+		"balde_cheio":
+			# pesado: as duas mãos na alça, na frente do corpo
+			var s := sin(t * 9.0) * 0.012
+			var alca := _v(0.03, 0.52 * _ombro + s, 0.24)
+			return {"d": alca + _v(0.045, 0.0, 0.0), "e": alca - _v(0.045, 0.0, 0.0), "linha": [alca, alca + _v(0.0, -0.2, 0.02 + s)]}
+		"encher":
+			# debruça na mureta, mergulha o balde e puxa cheio
+			var k := smoothstep(0.3, 0.9, t) - smoothstep(1.25, 2.0, t)
+			var alca := _v(0.02, 0.68, 0.33).lerp(_v(0.02, 0.5, 0.43), k)
+			return {"d": alca + _v(0.045, 0.0, 0.0), "e": alca - _v(0.045, 0.0, 0.0), "giro": 0.05 * k, "incl": 0.18 + 0.5 * k, "cabeca": 0.25, "quadril": _v(0.0, -0.01 * k, -0.05 * k), "linha": [alca, alca + _v(0.0, -0.2, 0.0)]}
+		"jogar":
+			# leva o balde para trás e joga para a frente, de baixo para cima
+			var tras := smoothstep(0.0, 0.38, t) - smoothstep(0.4, 0.62, t)
+			var sobe := smoothstep(0.4, 0.66, t) - 0.7 * smoothstep(0.8, 1.1, t)
+			var mao := _v(0.03, 0.5, 0.24) + _v(0.14, -0.05, -0.12) * tras + _v(0.0, 0.2, 0.14) * sobe
+			var fundo := _v(0.0, -0.2, 0.0).lerp(_v(0.05, -0.17, -0.12), tras).lerp(_v(0.0, 0.02, -0.2), sobe)
+			return {"d": mao + _v(0.05, 0.0, 0.0), "e": mao + _v(-0.05, -0.02, 0.02), "giro": -0.45 * tras + 0.15 * sobe, "incl": 0.2 + 0.1 * tras - 0.08 * sobe, "cabeca": 0.05, "quadril": _v(0.0, -0.03 * tras, 0.03 * sobe), "linha": [mao, mao + fundo]}
 		"medo":
 			var s := sin(t * 11.0) * 0.012
 			return {"d": _v(0.11, 0.97 + s, 0.05), "e": _v(-0.11, 0.97 - s, 0.05)}
@@ -267,6 +296,8 @@ func _posar(sk: Skeleton3D, p: Dictionary) -> void:
 			_por(sk, l + "ToeBase", _rb[l + "ToeBase"])
 	for k in 2:
 		var l: String = ["Right", "Left"][k]
+		if not p.has(["d", "e"][k]):
+			continue
 		var mao: Vector3 = p["d"] if k == 0 else p["e"]
 		var fora := _lado if k == 0 else -_lado
 		var polo := Vector3(fora * 0.6, -0.8, 0.45)
@@ -325,6 +356,11 @@ func _criar_ferramenta(f: String) -> Node3D:
 		"tigela":
 			Util.mesh(n, Util.cyl(0.12, 0.07, 0.08, 12), Color(0.5, 0.34, 0.22), Vector3(0, -0.03, 0))
 			Util.mesh(n, Util.cyl(0.1, 0.1, 0.02, 12), Color(0.85, 0.68, 0.3), Vector3(0, 0.008, 0))
+		"balde":
+			# alça na mão, balde pendurado embaixo dela (o mesmo balde que fica ao lado do poço)
+			Tripo.peca(n, "pr_balde", BALDE_ALTO, Vector3(0, -BALDE_ALTO, 0), 0.0, 900)
+			var agua := Util.mesh(n, Util.cyl(0.13, 0.13, 0.02, 14), Color(0.42, 0.62, 0.72), Vector3(0, -BALDE_ALTO * 0.3, 0))
+			agua.name = "Agua"
 		"lenha":
 			var c := altura * 0.4
 			for q in [[-0.05, 0.0], [0.05, 0.0], [0.0, 0.08], [0.1, 0.075], [-0.09, 0.07]]:

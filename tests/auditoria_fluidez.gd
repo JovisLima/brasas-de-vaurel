@@ -381,17 +381,17 @@ func _jogador(filtro: PackedStringArray) -> void:
 		await _golpe("golpe %d correndo" % (g + 1), 0.45)
 	await _fase("volta ao correr", 1.0)
 	for at in atores:
-		at.modelo.rolando = 0.32
-		at.vel = 19.5
-	await _fase("esquiva", 0.32)
+		at.modelo.rolando = 0.4
+		at.vel = 9.0
+	await _fase("esquiva", 0.4)
 	_vel(5.0)
 	await _fase("sair da esquiva", 0.6)
 	_vel(0.0)
 	await _fase("parar 2", 0.8)
 	for at in atores:
-		at.modelo.rolando = 0.32
-		at.vel = 19.5
-	await _fase("esquiva parado", 0.32)
+		at.modelo.rolando = 0.4
+		at.vel = 9.0
+	await _fase("esquiva parado", 0.4)
 	_vel(0.0)
 	await _fase("sair da esquiva parado", 0.8)
 	await _fase("carregar golpe", 0.8, false, func(q):

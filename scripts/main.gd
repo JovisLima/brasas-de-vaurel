@@ -13,6 +13,7 @@ const TempoScript = preload("res://scripts/tempo.gd")
 const ClimaMapaScript = preload("res://scripts/clima_mapa.gd")
 const IncendiosScript = preload("res://scripts/incendios.gd")
 const BrigadaScript = preload("res://scripts/brigada.gd")
+const AjusteVila = preload("res://scripts/ajuste_vila.gd")
 const PeixesScript = preload("res://scripts/peixes.gd")
 const MissoesScript = preload("res://scripts/missoes.gd")
 const RuinasScript = preload("res://scripts/ruinas.gd")
@@ -95,8 +96,11 @@ const CarregandoScript = preload("res://scripts/carregando.gd")
 const MovimentoScript = preload("res://scripts/movimento.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
-const MURO_RAIO := 20.0
+const MURO_RAIO := 25.0
 const PORTAO_MEIO := 3.4
+## Bases de torre ao lado de cada portão: quanto para dentro da muralha e para o lado do eixo (o corredor
+## de 7 m de cada lado do eixo fica livre para os colossos).
+const BASE_TORRE := Vector2(4.6, 8.5)
 ## Nome de cada portão, na ordem das AREAS.
 const PORTOES_NOMES := ["Portão do Bosque", "Portão da Pedreira", "Portão das Salinas", "Portão da Ruína"]
 const VIGIAS := [["Vigia Dora", "skater-feminine"], ["Vigia Bento", "criminal-masculine"], ["Vigia Lia", "cyborg-feminine"], ["Vigia Caio", "skater-masculine"]]
@@ -186,7 +190,7 @@ const LARGURA_TRILHA := 4.5
 const BIOMAS := {
 	"vila": {"chao": Color(0.33, 0.46, 0.26)},
 	"bosque": {"chao": Color(0.2, 0.37, 0.17), "densidade": 0.026,
-		"grandes": ["tripo/nat_arvore7b", "tripo/nat_arvore_mata_figueira", "tripo/nat_arvore4b", "tripo/nat_arvore7", "tripo/nat_arvore_mata_inclinada", "tripo/nat_rocha_kit_musgosa", "tripo/nat_arvore_betula", "tripo/nat_arvore7c", "tripo/nat_arvore_abeto", "tripo/nat_rocha_kit_bosque", "tripo/nat_arvore7c", "tripo/nat_arvore_mata_tronco", "tripo/nat_arvore4b"],
+		"grandes": ["tripo/nat_arvore7b", "tripo/nat_arvore_mata_figueira", "tripo/nat_arvore4b", "tripo/nat_arvore7", "tripo/nat_arvore_mata_inclinada", "tripo/nat_rocha_kit_musgosa", "tripo/nat_arvore_betula", "tripo/nat_arvore7c", "tripo/nat_arvore_abeto", "tripo/nat_rocha_kit_bosque", "tripo/nat_arvore_mata_fina", "tripo/nat_arvore_mata_tronco", "tripo/nat_arvore4b"],
 		"miudos": ["tripo/nat_capim", "tripo/nat_capim", "tripo/lg_arbusto", "tripo/nat_campainhas", "tripo/nat_arbusto_samambaia", "tripo/nat_cogumelos", "tripo/nat_capim", "tripo/nat_arbusto_samambaia", "tripo/nat_arbusto_samambaia_larga", "tripo/nat_tronco_musgo", "tripo/nat_campainhas", "tripo/nat_tronco_cogumelos", "tripo/nat_toco_musgo"]},
 	"pedreira": {"chao": Color(0.5, 0.47, 0.42), "densidade": 0.006,
 		"grandes": [ROCHA, "tripo/rec_rocha_a", "tripo/rec_veio_ferro", "tripo/nat_arvore4b", "tripo/nat_rocha_kit_dente", "tripo/rec_veio_ferro", "tripo/nat_arvore_retorcida", "tripo/nat_rocha_kit_rachada", "tripo/nat_rocha_kit_monte", "tripo/nat_arvore_abeto", "tripo/nat_rocha_kit_agulhas", "tripo/nat_arvore4b"],
@@ -198,7 +202,7 @@ const BIOMAS := {
 		"grandes": ["tripo/nat_arvore7c", "tripo/nat_arvore7b", "tripo/nat_arvore_betula", "tripo/rec_rocha_a", "tripo/nat_coluna", "tripo/nat_arvore_flor_rosa", "tripo/nat_arvore7c", "tripo/nat_rocha_kit_redonda", "tripo/nat_arvore_flor_rosa", "tripo/nat_arvore_folha_outono", "tripo/nat_arvore4b"],
 		"miudos": ["tripo/nat_margaridas", "tripo/nat_capim", "tripo/nat_capim", "tripo/nat_botoes_ouro", "tripo/nat_capim_palha", "tripo/nat_pedrinha", "tripo/lg_arbusto", "tripo/nat_capim", "tripo/nat_margaridas", "tripo/nat_arbusto_samambaia"]},
 	"canion": {"chao": Color(0.58, 0.45, 0.35), "densidade": 0.008, "tinta": Color(0.74, 0.58, 0.46, 0.3),
-		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_arvore_seca_espinho", "tripo/nat_arvore_seca_josue", "tripo/nat_rocha_areia", "tripo/nat_arvore5", "tripo/nat_arvore_seca_espinho", "tripo/nat_rocha_kit_cogumelo", "tripo/nat_arvore_seca_baoba", "tripo/nat_rocha_kit_canion_a", "tripo/nat_arvore_seca_torta", "tripo/nat_rocha_kit_blocos_areia", "tripo/nat_rocha_kit_torre", "tripo/nat_arvore_seca_prata", "tripo/nat_rocha_kit_canion_b"],
+		"grandes": ["tripo/pai_agulha_canion", "tripo/pai_mesa_canion", "tripo/rec_rocha_canion", "tripo/rec_cristal_eco", "tripo/nat_arvore_seca_espinho", "tripo/nat_arvore_seca_josue", "tripo/nat_rocha_areia", "tripo/nat_arvore5", "tripo/nat_arvore_seca_guarda", "tripo/nat_rocha_kit_cogumelo", "tripo/nat_arvore_seca_baoba", "tripo/nat_rocha_kit_canion_a", "tripo/nat_arvore_seca_torta", "tripo/nat_rocha_kit_blocos_areia", "tripo/nat_rocha_kit_torre", "tripo/nat_arvore_seca_prata", "tripo/nat_rocha_kit_canion_b"],
 		"miudos": ["tripo/nat_kr_areia_dupla", "tripo/nat_agave", "tripo/nat_cristais_pequenos", "tripo/nat_capim_seco", "tripo/nat_agave", "tripo/nat_arbusto_canion", "tripo/nat_capim_seco", "tripo/nat_tronco_seco"]},
 	"cinzas": {"chao": Color(0.23, 0.2, 0.2), "densidade": 0.005, "tinta": Color(0.62, 0.55, 0.53, 0.3),
 		"grandes": ["tripo/nat_arvore_queimada", "tripo/nat_arvore_brasa", "tripo/pai_pico_vulcanico", "tripo/rec_obsidiana", "tripo/nat_rocha_kit_basalto", "tripo/nat_rocha_vulcanica", "tripo/nat_kr_lava", "tripo/nat_arvore1", "tripo/nat_arvore_cinza_torta", "tripo/nat_rocha_kit_lava_porosa", "tripo/nat_rocha_kit_lava_escura", "tripo/nat_rocha_kit_enxofre"],
@@ -207,7 +211,7 @@ const BIOMAS := {
 		"grandes": ["tripo/nat_arvore2", "tripo/nat_arvore4", "tripo/nat_arvore6", "tripo/nat_pedra_neve", "tripo/rec_bloco_gelo", "tripo/pai_penhasco_gelo", "tripo/nat_rocha_kit_neve", "tripo/nat_kr_neve", "tripo/nat_arvore6", "tripo/nat_arvore2"],
 		"miudos": ["tripo/nat_pinheirinho4", "tripo/nat_pinheirinho4", "tripo/nat_pedrinha", "tripo/nat_arbusto_neve", "tripo/nat_galhos_neve_a", "tripo/nat_arbusto_bagas", "tripo/nat_capim_seco", "tripo/nat_pinheirinho4", "tripo/nat_tronco_neve", "tripo/nat_galhos_pinha_neve"]},
 	"charco": {"chao": Color(0.27, 0.33, 0.22), "densidade": 0.016, "tinta": Color(0.42, 0.5, 0.36, 0.35),
-		"grandes": ["tripo/nat_arvore_brejo_chorao", "tripo/nat_arvore_brejo_mangue", "tripo/nat_arvore_brejo_figueira", "tripo/rec_rocha_musgo", "tripo/nat_arvore_brejo_alta", "tripo/nat_toco_oco", "tripo/nat_arvore_brejo_barbas", "tripo/nat_arvore_brejo_cipreste", "tripo/nat_arvore_brejo_chorao", "tripo/nat_arvore_brejo_tronco", "tripo/nat_rocha_kit_musgosa"],
+		"grandes": ["tripo/nat_arvore_brejo_chorao", "tripo/nat_arvore_brejo_mangue", "tripo/nat_arvore_brejo_figueira", "tripo/rec_rocha_musgo", "tripo/nat_arvore_brejo_alta", "tripo/nat_toco_oco", "tripo/nat_arvore_brejo_barbas", "tripo/nat_arvore_brejo_cipreste", "tripo/nat_arvore_brejo_copada", "tripo/nat_arvore_brejo_tronco", "tripo/nat_rocha_kit_musgosa"],
 		"miudos": ["tripo/nat_cogumelos", "tripo/nat_samambaia", "tripo/nat_arbusto_samambaia", "tripo/nat_capim", "tripo/lg_arbusto", "tripo/nat_arbusto_samambaia_larga", "tripo/nat_samambaia", "tripo/nat_tronco_cogumelos", "tripo/nat_tronco_musgo", "tripo/nat_toco_musgo"]},
 }
 
@@ -1667,8 +1671,6 @@ func _build_world() -> void:
 	_no_relevo.name = "Relevo"
 	_no_relevo.set_meta("relevo", true)
 	add_child(_no_relevo)
-	# terreiro de terra batida ao redor do sino e a praça da vila
-	Util.mesh(self, Util.cyl(9.0, 9.0, 0.02, 32), Color(0.55, 0.45, 0.32), Vector3(0, 0.03, 0))
 	for i in trilhas.size():
 		_trilha(trilhas[i][0], trilhas[i][1], relevo._trilhas[i])
 	_carregou(0.405, "Abrindo as estradas...")
@@ -2134,6 +2136,7 @@ func _decorate() -> void:
 		var beira: String = ROCHA_BIOMA.get(pl2["bioma"], ROCHA) if pl2 != null else ROCHA
 		_rocha(por_modelo, tinta2, pos, rng.randf_range(2.6, 4.2), beira)
 	_enfeitar_praias(por_modelo)
+	_enfeitar_praias(por_modelo, PRAIA_VERDE, 193, 0.006)
 	for chave in por_modelo:
 		var refs := Modelos.multi(self, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
 		coleta.ligar_copias(_ids_cen.get(chave, []), refs)
@@ -2227,6 +2230,8 @@ const TRIPO_ESC := {
 	"tripo/nat_arbusto_flores": [0.7, 1.2, 0.0], "tripo/nat_arbusto_canion": [0.7, 1.3, 0.0], "tripo/nat_arbusto_cinza": [0.8, 1.5, 0.0], "tripo/nat_arbusto_neve": [0.7, 1.4, 0.0],
 	"tripo/nat_arbusto_bagas": [0.8, 1.3, 0.0], "tripo/nat_agave": [0.7, 1.3, 0.0], "tripo/nat_capim_seco": [0.5, 0.9, 0.0], "tripo/nat_seixos_claros": [0.3, 0.55, 0.0],
 	"tripo/nat_seixos_praia": [0.2, 0.35, 0.0], "tripo/nat_praia_conchas": [0.22, 0.38, 0.0], "tripo/nat_praia_estrela": [0.18, 0.3, 0.0], "tripo/nat_praia_tronco": [0.7, 1.3, 0.0],
+	"tripo/nat_arvore_seca_guarda": [4.5, 7.0, 0.0], "tripo/nat_arvore_brejo_copada": [6.0, 9.0, 0.0], "tripo/nat_arvore_mata_fina": [5.0, 7.5, 0.0], "tripo/nat_capim_praia": [1.1, 1.9, 0.0],
+	"tripo/est_caixa_corda": [0.7, 1.0, 0.9],
 }
 ## Triângulos por cópia nos enfeites espalhados (os modelos do Tripo vêm com ~12 mil).
 const TRIPO_TRIS := {
@@ -2265,6 +2270,7 @@ const TRIPO_TRIS := {
 	"tripo/nat_arbusto_flores": 450, "tripo/nat_arbusto_canion": 450, "tripo/nat_arbusto_cinza": 450, "tripo/nat_arbusto_neve": 450, "tripo/nat_arbusto_bagas": 450,
 	"tripo/nat_agave": 450, "tripo/nat_capim_seco": 450, "tripo/nat_seixos_claros": 450, "tripo/nat_seixos_praia": 450, "tripo/nat_praia_conchas": 450,
 	"tripo/nat_praia_estrela": 450, "tripo/nat_praia_tronco": 450,
+	"tripo/nat_arvore_seca_guarda": 1500, "tripo/nat_arvore_brejo_copada": 1500, "tripo/nat_arvore_mata_fina": 1500, "tripo/nat_capim_praia": 450, "tripo/est_caixa_corda": 700,
 }
 const ROCHA_ESCALA := 1.75
 ## o pé fica um pouco enterrado (fração da altura)
@@ -2286,18 +2292,21 @@ func _giro_rocha(pos: Vector3, esc: float) -> Transform3D:
 ## O que o mar deixa na areia: [peça, peso, colisão (raio em fração da escala; 0 = passa por cima)].
 const PRAIA := [["tripo/nat_praia_conchas", 5, 0.0], ["tripo/nat_seixos_praia", 4, 0.0], ["tripo/nat_praia_estrela", 3, 0.0],
 	["tripo/nat_praia_tronco", 3, 0.0], ["tripo/nat_rocha_kit_praia", 2, 0.7]]
+## O que cresce ou foi largado na areia, num segundo sorteio (o primeiro não muda de lugar).
+## Quarto valor: cor multiplicada (o capim sai quase preto contra a areia clara).
+const PRAIA_VERDE := [["tripo/nat_capim_praia", 12, 0.0, Color(1.9, 1.95, 1.35)], ["tripo/nat_arvore_palmeira", 3, 0.06], ["tripo/est_caixa_corda", 1, 0.75]]
 
 
 ## Conchas, seixos, troncos trazidos pela maré e pedras nas praias, em grupinhos. Sorteio próprio
 ## pela semente: o resto do mapa não muda de lugar.
-func _enfeitar_praias(por_modelo: Dictionary) -> void:
+func _enfeitar_praias(por_modelo: Dictionary, lista: Array = PRAIA, sal := 157, densidade := 0.014) -> void:
 	var r := RandomNumberGenerator.new()
-	r.seed = int(semente) * 157 + 41
+	r.seed = int(semente) * sal + 41
 	var saco: Array = []
-	for p in PRAIA:
+	for p in lista:
 		for k in int(p[1]):
 			saco.append(p)
-	for k in int(PI * MAPA_RAIO * MAPA_RAIO * 0.014):
+	for k in int(PI * MAPA_RAIO * MAPA_RAIO * densidade):
 		var a := r.randf() * TAU
 		var meio := Vector3(cos(a), 0, sin(a)) * sqrt(r.randf()) * (MAPA_RAIO - 3.0)
 		if relevo.areia(meio) < 0.3 or plateau_at(meio) == null:
@@ -2310,7 +2319,7 @@ func _enfeitar_praias(por_modelo: Dictionary) -> void:
 			var giro := Basis(Vector3.UP, r.randf() * TAU)
 			if relevo.areia(pos) < 0.3 or em_lago(pos, 0.5) or dist_trilha(pos) < 3.0 or not _livre(pos, 1.6 if p[2] > 0.0 else 0.8):
 				continue
-			var chave := [p[0], Color.WHITE, Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
+			var chave := [p[0], p[3] if p.size() > 3 else Color.WHITE, Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
 			if not por_modelo.has(chave):
 				por_modelo[chave] = []
 				_ids_cen[chave] = []
@@ -5053,6 +5062,7 @@ func _apply_save(data: Dictionary) -> void:
 	for k in moch:
 		if int(moch[k]) > 0:
 			minha[k] = int(moch[k])
+	AjusteVila.converter(self, data)
 	for c in data.get("construcoes", []):
 		var s = StructureScript.new()
 		s.kind = c["tipo"]
@@ -5405,7 +5415,7 @@ func _enfeitar_vila(nivel: int) -> void:
 			var dir := Vector3(cos(a), 0, sin(a))
 			var lado := Vector3(-dir.z, 0, dir.x)
 			for s in [-1.0, 1.0]:
-				var base: Vector3 = dir * (MURO_RAIO - 2.5) + lado * 3.2 * s
+				var base: Vector3 = dir * (MURO_RAIO - 2.0) + lado * 7.3 * s
 				Tripo.peca(self, "pr_estandarte", 4.0, base, Util.yaw_for(dir))
 	if nivel >= 5:
 		var pos := Vector3(4.5, 0, -9.0)
@@ -5523,7 +5533,8 @@ func _build_walls() -> void:
 	var portoes: Array[float] = []
 	for ar in AREAS:
 		portoes.append(deg_to_rad(float(ar["angulo"])))
-	var passo := MuralhaScript.LARGURA / MURO_RAIO
+	# trechos inteiros até fechar a volta (sem isso sobrava um vão de 1 m no lado leste)
+	var passo := TAU / roundi(TAU * MURO_RAIO / MuralhaScript.LARGURA)
 	var a := 0.0
 	var trecho := 0
 	var seg := 0
@@ -5575,7 +5586,7 @@ func _build_walls() -> void:
 			var base = StationScript.new()
 			base.kind = "base_torre"
 			add_child(base)
-			base.global_position = dir * (MURO_RAIO - 2.8) + lado * sinal * (PORTAO_MEIO + 1.6)
+			base.global_position = lugar_base_torre(dir, sinal)
 		var v = VigiaScript.new()
 		v.main = self
 		v.nome = VIGIAS[i][0]
@@ -5585,6 +5596,11 @@ func _build_walls() -> void:
 		add_child(v)
 		v.global_position = v.post + Vector3(0, 0.5, 0)
 		i += 1
+
+
+## Base de torre do portão de direção `dir`, de um lado (-1) ou do outro (1).
+func lugar_base_torre(dir: Vector3, sinal: float) -> Vector3:
+	return dir * (MURO_RAIO - BASE_TORRE.x) + dir.cross(Vector3.UP) * sinal * BASE_TORRE.y
 
 
 ## Trechos da muralha (os portões sobem cada um sozinho, com V).

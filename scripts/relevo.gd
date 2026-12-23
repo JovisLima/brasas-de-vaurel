@@ -404,6 +404,26 @@ func altura(p: Vector3) -> float:
 	return lerpf(a, b, fz)
 
 
+## Altura da malha desenhada do chão (dois triângulos por quadrado, como em main._montar_chao). A `altura`
+## suaviza o quadrado inteiro e foge alguns centímetros dela: o que é desenhado rente ao chão usa esta.
+func altura_malha(p: Vector3) -> float:
+	if not pronto:
+		return 0.0
+	var x := p.x / PASSO + n
+	var z := p.z / PASSO + n
+	var x0 := clampi(floori(x), 0, lado - 2)
+	var z0 := clampi(floori(z), 0, lado - 2)
+	var fx := clampf(x - x0, 0.0, 1.0)
+	var fz := clampf(z - z0, 0.0, 1.0)
+	var i := z0 * lado + x0
+	var b := alturas[i + 1]
+	var c := alturas[i + lado]
+	if fx + fz <= 1.0:
+		return alturas[i] + (b - alturas[i]) * fx + (c - alturas[i]) * fz
+	var d := alturas[i + lado + 1]
+	return d + (c - d) * (1.0 - fx) + (b - d) * (1.0 - fz)
+
+
 ## Inclinação do chão (0 = plano, 1 = parede).
 func inclinacao(p: Vector3) -> float:
 	var nrm := normal(p)
