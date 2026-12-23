@@ -276,6 +276,7 @@ func montar(main: Node) -> void:
 		else:
 			col.shape = forma
 			col.global_position = t.origin
+		_marcar(col, c)
 		seguras += 1
 	# as avulsas são do próprio acampamento ou ruína (lugar "ocupado"): só baú e recurso contam
 	livres = _grade(soltos)
@@ -291,10 +292,17 @@ func montar(main: Node) -> void:
 		Util.collider(corpo, _forma(c))
 		(c["no"] as Node).get_parent().add_child(corpo)
 		corpo.global_transform = Transform3D(Basis.IDENTITY, (c["t"] as Transform3D).origin)
+		_marcar(corpo.get_child(0), c)
 		seguras += 1
 	for k in corpos:
 		main.add_child(corpos[k])
 	main.coleta.fixar_transforms()
+
+
+## Guarda na colisão a pedra que se vê: na escalada, mãos e pés tocam a malha, não o contorno (contato_escalada.gd).
+static func _marcar(col: Node, c: Dictionary) -> void:
+	col.set_meta("malha", c["malha"])
+	col.set_meta("copia", c["t"])
 
 
 ## Forma da pedra na escala da cópia (a colisão não aceita escala no nó: vai nos próprios pontos).

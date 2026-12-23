@@ -89,6 +89,8 @@ const CLIPE_SALTO := ["Run_and_Jump", 0.45, 2.0, 0.83]
 const CLIPE_TOPO := ["Ladder_Climb_Finish", 1.5, 4.0, 1.0]
 ## Soltou da rocha sem estamina (ou parou de subir): a queda do clipe de tentar escalar.
 const CLIPE_QUEDA := ["Climb_Attempt_and_Fall", 0.9, 1.35, 0.5]
+## Quadro (s) de climbing_up_wall com o peito virado para a parede.
+const CLIPE_ESCALA_POSE := 0.7
 ## Levantar do chão (um aliado reergueu): a queda tocada de trás para a frente, em segundos.
 const LEVANTA_DUR := 1.0
 
@@ -198,6 +200,7 @@ static func montar(modelo_no: Node3D, quem: Node3D, punho_no: Node3D) -> Node:
 			c.acoes = load("res://scripts/camada_acoes.gd").prender(c, sk)
 			c.suaviza = load("res://scripts/suaviza_corpo.gd").prender(c, sk)
 			load("res://scripts/pes_no_chao.gd").prender(c, sk)
+			load("res://scripts/contato_escalada.gd").prender(c, sk)
 	return c
 
 
@@ -414,7 +417,7 @@ func _clipes(dt: float) -> void:
 	_rola_clipe -= dt
 	var codigo := montado or carga > 0.0 or mira or golpe == "giro" or (em_golpe() and CONJURAR.has(golpe))
 	var clipe_golpe := em_golpe() and _golpe_clipe
-	_mov_clipe -= dt
+	_mov_clipe = 0.0 if escalando else _mov_clipe - dt  # voltou à parede: larga o clipe de subir no alto
 	if _levantando and (vel > 0.6 or _mov_clipe <= 0.0):
 		_levantando = false  # já saiu andando
 		_mov_clipe = 0.0
@@ -424,7 +427,10 @@ func _clipes(dt: float) -> void:
 	elif escalando and ap.has_animation("climbing_up_wall"):
 		alvo = 0.0
 		if ap.current_animation != "climbing_up_wall":
-			ap.play("climbing_up_wall", 0.15)
+			# do arquivo só vem o jeito do tronco, da cabeça e dos dedos, quase parado: quem dá os passos, com as mãos
+			# e os pés presos na parede, é o contato_escalada.gd
+			ap.play("climbing_up_wall", 0.15, 0.05)
+			ap.seek(CLIPE_ESCALA_POSE)
 	elif not codigo and vel > 0.4:
 		alvo = 0.0
 		var correndo := ap.current_animation == "run"
