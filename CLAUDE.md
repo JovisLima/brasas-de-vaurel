@@ -1,7 +1,7 @@
 # Vaurel: The Last Bell — regras para o Claude
 
 - Jogo em **Godot 4.6** (GDScript). Não migrar de motor. Responder ao usuário em português.
-- Trabalho novo: branch própria a partir da `main`, PR para a `main`. **Merge, force push e publicação só com OK do usuário.**
+- Trabalho novo: branch própria a partir da `main`, PR para a `main`. **Merge na `main` liberado pelo usuário (22/12/2026), só com os testes do GitHub passando. Force push e publicação só com OK dele.**
 - Pedir autorização antes de: apagar/substituir assets originais, instalar ferramentas ou dependências (inclusive baixar Godot/Blender/addons/MCPs), mudar configurações críticas (`project.godot`, CI), mexer em sistemas centrais fora do escopo.
 - Coop com anfitrião autoritativo: dano e lógica no anfitrião; convidado recebe só visual.
 - Arquivos grandes (`scripts/main.gd`, `player.gd`, `enemy.gd`): `grep -n` + leitura por trecho, nunca inteiros.
