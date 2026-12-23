@@ -6723,3 +6723,6 @@ msgstr "\nIt will buck: lean against the arrow and press the interact key when i
 
 msgid "Domar (já comeu)"
 msgstr "Tame (already fed)"
+
+msgid "Há monstros por perto: ele está assustado. Derrote-os antes de domar."
+msgstr "Monsters nearby: it is frightened. Defeat them before taming."

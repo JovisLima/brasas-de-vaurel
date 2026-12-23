@@ -904,6 +904,13 @@ func _run() -> void:
 	main.interact(p)
 	check(main.menu.is_open and main.menu.title_label.text == "Brasalisco selvagem", "falar com um Brasalisco selvagem")
 	main.menu.close()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if Util.flat_dist(e.global_position, bra.global_position) < 40.0:
+			e.queue_free()
+	var lobo = main._make_enemy("lobo_musgo", bra.global_position + Vector3(4.0, 0.3, 0))
+	main.montarias.domar(p, bra)
+	check(bra.domando == 0 and not p.montado, "com monstro por perto a doma não começa")
+	lobo.free()
 	main.montarias.domar(p, bra)
 	check(bra.domando == 1 and bra.selvagem() and p.montado and main.doma.ativa(), "o petisco põe o jogador na sela para domar")
 	var sal_doma: int = Game.total("sal")
@@ -1396,7 +1403,9 @@ func _run() -> void:
 	bt.abrir_pagina("rastejante")
 	check(main.menu.info.text.contains("Dica: Morre"), "dica liberada depois de 8 derrotas")
 	main.menu.close()
-	await wait(0.1)
+	# o menu ignora teclas nos 2 quadros depois de fechar; numa máquina lenta 0,1 s não chega a 3 quadros
+	for i in 4:
+		await get_tree().process_frame
 	var ev_l := InputEventAction.new()
 	ev_l.action = "bestiario"
 	ev_l.pressed = true

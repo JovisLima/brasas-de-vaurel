@@ -18,6 +18,8 @@ const POR_REGIAO := {
 const ALCANCE_CHAMADO := 30.0
 ## Uma tentativa de domar nunca passa disto (s), mesmo que o convidado suma no meio.
 const DOMA_LIMITE := 120.0
+## Com monstro a esta distância (m) a doma não começa: na sela o jogador não tem como se defender.
+const PERIGO := 12.0
 
 var main
 ## Convidado: bichos que chegam pela rede (id do anfitrião → nó).
@@ -124,6 +126,9 @@ func interagir(who, b) -> void:
 func domar(who, b) -> void:
 	if not is_instance_valid(b) or not b.selvagem() or b.domando != 0 or who.dead:
 		return
+	if b.e_montaria() and perigo_perto(b.global_position):
+		main.hud.toast("Há monstros por perto: ele está assustado. Derrote-os antes de domar.")
+		return
 	if not b.petiscos.has(who.peer_id):
 		if not Game.pay_cost(BichoScript.ESPECIES[b.especie]["custo"]):
 			main.hud.toast("Falta material para o petisco.")
@@ -142,6 +147,14 @@ func domar(who, b) -> void:
 	# no convidado começa quando a fotografia chega (aplicar_rede)
 	if who == main.player:
 		main.doma.comecar(b)
+
+
+func perigo_perto(pos: Vector3) -> bool:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and not e.is_queued_for_deletion() and e.health > 0.0 and e.bicho == "" and e.kind != "boneco" \
+				and Util.flat_dist(e.global_position, pos) < PERIGO:
+			return true
+	return false
 
 
 ## Acabou a doma número `n` de `who` (null = saiu da partida). Se conseguiu, já fica montado no bicho.

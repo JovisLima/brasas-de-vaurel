@@ -9,5 +9,5 @@ $G --headless --path . res://tests/coop_cliente.tscn > coop_cliente.txt 2>&1
 CLI=$?
 wait $HOST
 HST=$?
-grep -hE "ok   \[|FALHA|COOP|SCRIPT ERROR" coop_host.txt coop_cliente.txt
+grep -hE "ok   \[|DOMA|FALHA|COOP|SCRIPT ERROR" coop_host.txt coop_cliente.txt
 if [ $CLI -ne 0 ] || [ $HST -ne 0 ] || grep -q "SCRIPT ERROR" coop_host.txt coop_cliente.txt; then exit 1; fi

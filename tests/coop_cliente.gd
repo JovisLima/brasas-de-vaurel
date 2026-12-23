@@ -209,7 +209,8 @@ func _run() -> void:
 	var bra = null
 	for id in main.montarias.rede:
 		var b = main.montarias.rede[id]
-		if is_instance_valid(b) and b.especie == "brasalisco" and b.selvagem():
+		# num lugar sem frio nem calor: sem traje, o convidado morria no meio da doma
+		if is_instance_valid(b) and b.especie == "brasalisco" and b.selvagem() and (bra == null or main.clima_em(bra.global_position) != ""):
 			bra = b
 	check(bra != null, "Brasaliscos do anfitrião aparecem no convidado")
 	if bra != null:
@@ -245,6 +246,7 @@ func _run() -> void:
 			domou = await PilotoDoma.jogar(main, bra)
 			if domou:
 				break
+		print("DOMA clima no lugar: '", main.clima_em(p.global_position), "'")
 		check(domou, "o convidado doma o Brasalisco se equilibrando")
 		check(await ate(func(): return bra.dono == Rede.meu_id() and bra.domando == 0, 10.0), "Brasalisco domado aparece como do convidado")
 		check(p.montado, "o convidado já sai montado")

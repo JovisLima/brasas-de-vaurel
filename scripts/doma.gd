@@ -26,6 +26,8 @@ const CALMA := 1.3
 const JANELA := 0.95
 const GANHO_EMPINADA := 0.1
 const TRANCO := 1.3
+## Perder mais vida que isto de uma vez é golpe.
+const GOLPE := 3.0
 ## Fora da faixa a confiança cai devagar.
 const PERDE := 0.05
 const CANSA := 0.1
@@ -190,8 +192,9 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("montar") or Input.is_action_just_pressed("dash"):
 		_acabar(false, "Você desceu. O %s ainda se lembra do petisco." % bicho.nome())
 		return
-	if p.health < _vida - 1.0:
-		_tranco()  # levou um golpe
+	# levou um golpe: desequilibra. O frio e o calor não contam (no convidado a vida chega aos pulos, pela rede).
+	if p.health < _vida - GOLPE - main.dano_clima(p.global_position) * 0.5:
+		_tranco()
 	_vida = p.health
 	delta = minf(delta, 0.1)  # um engasgo do jogo não derruba ninguém
 	_virar(delta, p)
