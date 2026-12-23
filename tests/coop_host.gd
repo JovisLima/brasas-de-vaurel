@@ -135,6 +135,7 @@ func _run() -> void:
 	Game.add("peixe", 2)
 	main.pesca.cozinhar("caldo")
 	check(main.player.refeicao == "caldo" and c.refeicao == "caldo", "banquete vale para o anfitrião e o convidado")
+	c.escudo_left = 120.0  # o convidado confere o ícone no HUD dele
 	check(await ate(func():
 		# sem monstros em volta do convidado: eles assustam o bicho e batem em quem está na sela
 		for m in get_tree().get_nodes_in_group("enemies"):

@@ -30,6 +30,7 @@ func _physics_process(delta: float) -> void:
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.dead and Util.flat_dist(p.global_position, global_position) < radius:
 			p.health = minf(p.max_health, p.health + HEAL_PER_SEC * delta)
+			p.na_area("sal", HEAL_PER_SEC)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var to: Vector3 = e.global_position - global_position
 		to.y = 0.0

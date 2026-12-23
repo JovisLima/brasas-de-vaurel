@@ -440,7 +440,7 @@ const JOY_BUTTONS := [
 	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["skill2", JOY_BUTTON_BACK],
 	["ping", JOY_BUTTON_DPAD_UP], ["frasco", JOY_BUTTON_DPAD_DOWN],
 	["arma_especial", JOY_BUTTON_DPAD_RIGHT], ["arma_suprema", JOY_BUTTON_DPAD_LEFT],
-	["restart", JOY_BUTTON_START],
+	["restart", JOY_BUTTON_START], ["efeitos", JOY_BUTTON_RIGHT_STICK],
 ]
 const JOY_AXES := [
 	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
@@ -519,6 +519,9 @@ func _ready() -> void:
 	var esc := InputEventKey.new()
 	esc.physical_keycode = KEY_ESCAPE
 	InputMap.action_add_event("pause", esc)
+	# só no controle: com o mouse, basta passar por cima dos ícones
+	if not InputMap.has_action("efeitos"):
+		InputMap.add_action("efeitos")
 	for row in JOY_BUTTONS:
 		var jb := InputEventJoypadButton.new()
 		jb.button_index = row[1]

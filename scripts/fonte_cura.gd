@@ -113,6 +113,7 @@ func _physics_process(delta: float) -> void:
 		if p.dead or Util.flat_dist(p.global_position, global_position) > raio:
 			continue
 		p.health = minf(p.max_health, p.health + cura * delta)
+		p.na_area("fonte", cura)
 		if protecao > 0.0:
 			p.protecao_left = 0.3
 			p.protecao = maxf(p.protecao, protecao)

@@ -6996,3 +6996,201 @@ msgstr "E: activate the %s (%s)"
 
 msgid "%s  ·  parada  (E)"
 msgstr "%s  ·  idle  (E)"
+
+msgid "Coragem"
+msgstr "Courage"
+
+msgid "Desorientado"
+msgstr "Disoriented"
+
+msgid "O sino desafinado troca os lados: você anda para o contrário."
+msgstr "The off-key bell swaps your sides: you walk the opposite way."
+
+msgid "Lentidão"
+msgstr "Slowed"
+
+msgid "Você anda 50% mais devagar."
+msgstr "You move 50% slower."
+
+msgid "Você perde %d de vida por segundo e não se cura. O Traje de Geada protege."
+msgstr "You lose %d health per second and can't heal. The Frost Suit protects you."
+
+msgid "Você perde %d de vida por segundo e não se cura. O Traje de Brasa protege."
+msgstr "You lose %d health per second and can't heal. The Ember Suit protects you."
+
+msgid "Enquanto estiver nesta terra"
+msgstr "While you are in this land"
+
+msgid "Você perde %s de vida por segundo fora da muralha. O Traje de Geada protege."
+msgstr "You lose %s health per second outside the wall. The Frost Suit protects you."
+
+msgid "Você perde %s de vida por segundo fora da muralha. O Traje de Brasa protege."
+msgstr "You lose %s health per second outside the wall. The Ember Suit protects you."
+
+msgid "Até entrar na vila ou o tempo mudar"
+msgstr "Until you enter the village or the weather changes"
+
+msgid "Névoa sufocante"
+msgstr "Choking Mist"
+
+msgid "A névoa engoliu esta terra: você perde %d de vida por segundo."
+msgstr "The mist swallowed this land: you lose %d health per second."
+
+msgid "Até voltar para perto da vila"
+msgstr "Until you return near the village"
+
+msgid "Queimando"
+msgstr "Burning"
+
+msgid "O fogo tira %d de vida por segundo. Saia de perto das chamas."
+msgstr "The fire takes %d health per second. Get away from the flames."
+
+msgid "Enquanto encostar no fogo"
+msgstr "While you touch the fire"
+
+msgid "A neve deixa todos %d%% mais lentos."
+msgstr "The snow makes everyone %d%% slower."
+
+msgid "Até o tempo mudar"
+msgstr "Until the weather changes"
+
+msgid "Sem fôlego"
+msgstr "Out of Breath"
+
+msgid "Você esgotou a estamina e só volta a correr com 25% dela."
+msgstr "You ran out of stamina and can only run again at 25%."
+
+msgid "Até recuperar o fôlego"
+msgstr "Until you catch your breath"
+
+msgid "Cada golpe de coleta rende metade."
+msgstr "Each gathering hit yields half."
+
+msgid "Enquanto durar o Desafio da Semana"
+msgstr "While the Weekly Challenge lasts"
+
+msgid "Nenhum golpe machuca você."
+msgstr "No hit can hurt you."
+
+msgid "Você causa %d%% mais dano."
+msgstr "You deal %d%% more damage."
+
+msgid "Você leva %d%% menos dano."
+msgstr "You take %d%% less damage."
+
+msgid "Escudo de aliado"
+msgstr "Ally's Shield"
+
+msgid "Você leva %d%% menos dano. Não soma com outra proteção: vale a maior."
+msgstr "You take %d%% less damage. Doesn't stack with other protection: the highest counts."
+
+msgid "Corrida na névoa"
+msgstr "Mist Run"
+
+msgid "Você anda 40% mais rápido, e frio, calor, fogo e névoa não machucam."
+msgstr "You move 40% faster, and cold, heat, fire and mist can't hurt you."
+
+msgid "Canção de Vaurel"
+msgstr "Song of Vaurel"
+
+msgid "Você anda %d%% mais rápido, ganha %d%% de defesa e recupera %s de vida por segundo."
+msgstr "You move %d%% faster, gain %d%% defense and recover %s health per second."
+
+msgid "Você causa %d%% mais dano. Derrube mais inimigos para aumentar."
+msgstr "You deal %d%% more damage. Defeat more enemies to raise it."
+
+msgid "Círculo de Sal"
+msgstr "Salt Circle"
+
+msgid "Enquanto estiver no círculo"
+msgstr "While you are in the circle"
+
+msgid "Fonte Morna"
+msgstr "Warm Spring"
+
+msgid "Enquanto estiver na fonte"
+msgstr "While you are in the spring"
+
+msgid "Companheiro de luz"
+msgstr "Companion of Light"
+
+msgid "Enquanto o companheiro estiver perto"
+msgstr "While the companion is near"
+
+msgid "Você recupera %s de vida por segundo."
+msgstr "You recover %s health per second."
+
+msgid "Calor do Sino-Brasa"
+msgstr "Warmth of the Emberbell"
+
+msgid "De dia, perto do Sino"
+msgstr "By day, near the Bell"
+
+msgid "Toada do bardo"
+msgstr "Bard's Tune"
+
+msgid "Enquanto houver um bardo por perto"
+msgstr "While a bard is nearby"
+
+msgid "Você causa %d%% mais dano e leva %d%% menos."
+msgstr "You deal %d%% more damage and take %d%% less."
+
+msgid "Dentro da muralha"
+msgstr "Inside the wall"
+
+msgid "O frio não machuca você."
+msgstr "The cold can't hurt you."
+
+msgid "O calor não machuca você."
+msgstr "The heat can't hurt you."
+
+msgid "Enquanto vestir o traje"
+msgstr "While you wear the suit"
+
+msgid "Bênção do Eco"
+msgstr "Echo's Blessing"
+
+msgid "Até o amanhecer"
+msgstr "Until dawn"
+
+msgid "Até o anoitecer"
+msgstr "Until nightfall"
+
+msgid "Até o fim da temporada"
+msgstr "Until the end of the season"
+
+msgid "Até o próximo amanhecer"
+msgstr "Until the next dawn"
+
+msgid "Por mais %d amanheceres"
+msgstr "For %d more dawns"
+
+msgid "Botas do Tito Sola"
+msgstr "Tito Sola's Boots"
+
+msgid "Você anda %d%% mais rápido."
+msgstr "You move %d%% faster."
+
+msgid "Enquanto o Tito morar na vila"
+msgstr "While Tito lives in the village"
+
+msgid "Chá da Bia Erva-Doce"
+msgstr "Bia Erva-Doce's Tea"
+
+msgid "Você tem %d%% mais vida máxima."
+msgstr "You have %d%% more maximum health."
+
+msgid "Enquanto a Bia morar na vila"
+msgstr "While Bia lives in the village"
+
+msgid "Montado"
+msgstr "Mounted"
+
+msgid "Enquanto estiver montado"
+msgstr "While mounted"
+
+msgid "Acaba em %s"
+msgstr "Ends in %s"
+
+msgid "%s: ver o que está ajudando ou atrapalhando você"
+msgstr "%s: see what is helping or hindering you"

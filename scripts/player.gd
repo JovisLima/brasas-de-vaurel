@@ -265,6 +265,10 @@ var escudo_left := 0.0
 var refrao_guerra_left := 0.0
 var hino_left := 0.0
 var cancao_cura := CANCAO_CURA
+## Áreas de cura em que está (Círculo de Sal, fonte, Companheiro): id -> [segundos, vida por segundo].
+var areas := {}
+## Vida por segundo que o Sino-Brasa devolve de dia a quem está perto.
+const SINO_CURA := 8.0
 ## Dia em que o Milagre da Maré já salvou a Curandeira.
 var milagre_dia := -1
 var _talentos := {}
@@ -863,6 +867,10 @@ func _tempo_de_status(delta: float) -> void:
 	if protecao_left <= 0.0:
 		protecao = 0.0
 	_tempo_da_arvore(delta)
+	for id in areas.keys():
+		areas[id][0] -= delta
+		if areas[id][0] <= 0.0:
+			areas.erase(id)
 	# no frio/calor sem o traje certo ninguém se cura
 	var antes := health
 	if refeicao != "":
@@ -884,9 +892,43 @@ func _tempo_de_status(delta: float) -> void:
 	# o Sino-Brasa cura durante o dia
 	if not main.is_night and is_instance_valid(main.bell):
 		if Util.flat_dist(global_position, main.bell.global_position) < 9.5:
-			health = minf(max_health, health + 8.0 * delta)
+			health = minf(max_health, health + SINO_CURA * delta)
 	if health > antes and main.sem_cura_clima(self):
 		health = antes
+
+
+## Uma área de cura avisa, a cada passo, que este jogador está dentro dela (só para mostrar no HUD).
+func na_area(id: String, cura: float) -> void:
+	areas[id] = [0.3, cura]
+
+
+## Anfitrião: contadores que só existem aqui, para o HUD do convidado dono deste personagem ([] = nenhum ativo).
+func foto_efeitos() -> Array:
+	var intocavel := esquiva_left if esquiva_left > ROLL_TIME + 0.05 else 0.0
+	if areas.is_empty() and maxf(maxf(maxf(protecao_left, revide_left), maxf(abates_left, pele_left)),
+			maxf(maxf(pouso_left, escudo_left), maxf(maxf(refrao_guerra_left, hino_left), maxf(intocavel, cancao_left)))) <= 0.0:
+		return []
+	return [protecao, protecao_left, revide_left, abates_left, abates_seguidos, pele_left, pouso_left, escudo_left,
+		refrao_guerra_left, hino_left, intocavel, cancao_cura, areas]
+
+
+## Convidado: recebe foto_efeitos() do próprio personagem.
+func aplicar_efeitos(f: Array) -> void:
+	var tem := f.size() >= 13
+	protecao = float(f[0]) if tem else 0.0
+	protecao_left = float(f[1]) if tem else 0.0
+	revide_left = float(f[2]) if tem else 0.0
+	abates_left = float(f[3]) if tem else 0.0
+	abates_seguidos = int(f[4]) if tem else 0
+	pele_left = float(f[5]) if tem else 0.0
+	pouso_left = float(f[6]) if tem else 0.0
+	escudo_left = float(f[7]) if tem else 0.0
+	refrao_guerra_left = float(f[8]) if tem else 0.0
+	hino_left = float(f[9]) if tem else 0.0
+	if tem and float(f[10]) > 0.0:
+		esquiva_left = maxf(esquiva_left, float(f[10]))
+	cancao_cura = float(f[11]) if tem else CANCAO_CURA
+	areas = Dictionary(f[12]).duplicate(true) if tem else {}
 
 
 ## Personagem de outro jogador: segue a posição que chega pela rede.
