@@ -1,18 +1,22 @@
 ## Criatura das regiões de fora que dá para domar: montarias (Brasalisco, Corcel-Raiz, Cascudo, Draco) e
 ## companheiros (Cogumelo-Lanterna, Casquinha, Fiapo). Selvagem, passeia perto de casa. Domada, segue o
-## dono; as montarias também podem ser montadas ("sela": altura do assento; "vel": quanto correm).
+## dono; as montarias também podem ser montadas ("vel": quanto correm). Onde o cavaleiro senta: "sela" é a altura
+## do quadril dele (uns 10 cm acima do couro, senão ele afunda), "sela_z" quanto vai para a frente do meio do
+## bicho e "pernas" onde o pé fica a partir da coxa (para fora, para baixo, para a frente). Conferir com
+## tests/fotos_sela.tscn, que mede quanto o corpo entra no bicho.
 ## Quem simula é o anfitrião (ou o jogo solo); o convidado só recebe posição, giro, dono e se está montado.
 extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
+const Corpo = preload("res://scripts/corpo.gd")
 
 const ESPECIES := {
 	"brasalisco": {
 		"nome": "Brasalisco", "montaria": true,
 		"modelo": ["YellowDragon", "YellowDragon", 1.5, 1.65, Color(1.0, 1.0, 1.0)],
-		"custo": {"sal": 4, "brasa": 2}, "sela": 0.86, "vel": 1.5,
+		"custo": {"sal": 4, "brasa": 2}, "sela": 1.09, "sela_z": 0.17, "pernas": Vector3(0.34, 0.42, 0.1), "vel": 1.5,
 		"desc": "Lagarto-de-brasa com o rabo em chama. Montado (F), você corre bem mais rápido pelas trilhas.",
 	},
 	"cogumelo": {
@@ -23,17 +27,17 @@ const ESPECIES := {
 	},
 	"corcel": {
 		"nome": "Corcel-Raiz", "montaria": true,
-		"custo": {"madeira": 12, "sal": 4}, "sela": 1.42, "vel": 1.65,
+		"custo": {"madeira": 12, "sal": 4}, "sela": 1.66, "sela_z": 0.1, "pernas": Vector3(0.3, 0.48, 0.12), "vel": 1.65,
 		"desc": "Cavalo de raízes trançadas que já veio com sela, sabe-se lá de quem. Montado (F), é dos mais rápidos em terra firme.",
 	},
 	"tartaruga": {
 		"nome": "Cascudo", "montaria": true,
-		"custo": {"madeira": 6, "sal": 3}, "sela": 1.3, "vel": 1.3, "casco": 0.6,
+		"custo": {"madeira": 6, "sal": 3}, "sela": 1.42, "sela_z": -0.05, "pernas": Vector3(0.46, 0.3, 0.2), "vel": 1.3, "casco": 0.6,
 		"desc": "Tartaruga de carga, calma e teimosa. Montado (F), você anda mais devagar que nas outras montarias, mas o casco segura 40% do dano.",
 	},
 	"draco": {
 		"nome": "Draco-das-Chapadas", "montaria": true,
-		"custo": {"brasa": 12, "sal": 8}, "sela": 1.16, "vel": 1.8,
+		"custo": {"brasa": 12, "sal": 8}, "sela": 1.31, "sela_z": 0.2, "pernas": Vector3(0.2, 0.4, 0.2), "vel": 1.8,
 		"desc": "Dragãozinho de asas curtas que mora nas regiões mais bravas. Não voa, mas ninguém corre como ele. Caro de agradar.",
 	},
 	"eremita": {
@@ -81,7 +85,6 @@ var _quem_corcoveia: Node3D
 var _estava_montado := false
 var _vel_cavaleiro := 0.0
 var _chao_cavaleiro := Vector3.INF
-var _inclinou := false
 ## Logo ao montar, o cavaleiro pode levar um empurrão (subiu encostado numa pedra ou árvore). Nesse instante o
 ## movimento não conta, senão a empinada do Corcel era cortada no primeiro quadro.
 const ASSENTA := 0.35
@@ -159,6 +162,7 @@ func _process(delta: float) -> void:
 			_levar(q, delta)
 		return
 	if selvagem():
+		_sem_cavaleiro()
 		_passear(delta)
 		return
 	var p = main.jogador_por_peer(dono)
@@ -171,7 +175,7 @@ func _process(delta: float) -> void:
 		else:
 			_levar(p, delta)
 		return
-	_estava_montado = false
+	_sem_cavaleiro()
 	_seguir(p, delta)
 	if especie == "cogumelo" and not p.dead and Util.flat_dist(global_position, p.global_position) < 6.0:
 		p.health = minf(p.max_health, p.health + CURA_COGUMELO * delta)
@@ -198,6 +202,8 @@ func _levar(p, delta: float) -> void:
 		return
 	if modelo.has_method("ritmo"):
 		modelo.ritmo(_vel_cavaleiro / 4.0)
+	if modelo is InimigoTripo:
+		modelo.com_cavaleiro(true)
 	if domando != 0:
 		_estava_montado = true
 		_corcovear(p)
@@ -208,11 +214,36 @@ func _levar(p, delta: float) -> void:
 		_estava_montado = true
 		if not _andando:
 			modelo.especial("empinar")
-	var e: Array = modelo.empinado(Vector3(0, float(ESPECIES[especie].get("sela", 1.0)), 0))
-	if e[1] != 0.0 or _inclinou:
-		_inclinou = e[1] != 0.0
-		p.visual.rotation.x = e[1]
-		p.visual.position = Vector3(0, p.alto_sela, 0) + Basis(Vector3.UP, p.visual.rotation.y) * (e[0] as Vector3)
+	var lugar := lugar_na_sela(modelo, especie)
+	_sentar(p, lugar.origin, lugar.basis.get_euler())
+
+
+func _sem_cavaleiro() -> void:
+	if not _estava_montado:
+		return
+	_estava_montado = false
+	if modelo is InimigoTripo:
+		modelo.com_cavaleiro(false)
+
+
+## Onde fica o quadril do cavaleiro e quanto o lombo está inclinado agora, no espaço do modelo.
+static func lugar_na_sela(m: InimigoTripo, esp: String) -> Transform3D:
+	var info: Dictionary = ESPECIES[esp]
+	var ponto := Vector3(0, float(info["sela"]), -float(info.get("sela_z", 0.0)))
+	var saiu := m.assento(ponto)
+	return Transform3D(saiu.basis, ponto + saiu.origin)
+
+
+## Põe o quadril do cavaleiro em `quadril` (no espaço do bicho virado para a frente) e inclina o corpo `giro`
+## em volta dele. Subindo na sela ou descendo dela, fica no meio do caminho (alto_sela).
+func _sentar(p, quadril: Vector3, giro: Vector3) -> void:
+	p.levado = true
+	var alto: float = p.altura_montado()
+	var k := clampf(p.alto_sela / alto, 0.0, 1.0) if alto > 0.01 else 1.0
+	var em_pe := Vector3(0, Corpo.QUADRIL_MONTADO if p.corpo != null else 0.0, 0)
+	p.visual.rotation.x = giro.x * k
+	p.visual.rotation.z = giro.z * k
+	p.visual.position = Basis(Vector3.UP, p.visual.rotation.y) * em_pe.lerp(quadril, k) - p.visual.basis * em_pe
 
 
 ## Sendo domado: pula, joga a garupa e empina, com o cavaleiro grudado na sela. Quem doma vê o balanço do
@@ -228,9 +259,9 @@ func _corcovear(p) -> void:
 	visual.position.y = pulo * 0.28
 	visual.rotation.x = arfa
 	visual.rotation.z = -tomba * 0.16
-	p.visual.position = Vector3(0, visual.position.y, 0) + Basis.from_euler(visual.rotation) * Vector3(0, p.alto_sela, 0)
-	p.visual.rotation.x = arfa * 0.7
-	p.visual.rotation.z = -tomba * 0.55
+	var lugar := lugar_na_sela(modelo, especie)
+	var inclina := Basis.from_euler(Vector3(visual.rotation.x, 0, visual.rotation.z))
+	_sentar(p, Vector3(0, visual.position.y, 0) + inclina * lugar.origin, Vector3(arfa * 0.7, 0, -tomba * 0.55))
 
 
 func _parar_de_corcovear() -> void:
@@ -325,7 +356,7 @@ func _processo_convidado(delta: float) -> void:
 		if p != null and is_instance_valid(p):
 			_levar(p, delta)
 			return
-	_estava_montado = false
+	_sem_cavaleiro()
 	var alvo: Vector3 = get_meta("alvo", global_position)
 	var k := clampf(delta * 12.0, 0.0, 1.0)
 	_andando = global_position.distance_to(alvo) > 0.05

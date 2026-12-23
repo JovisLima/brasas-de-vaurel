@@ -57,6 +57,8 @@ const CONJURAR := {"conjurar": [0.45, 0.15, 0.06, 0.3], "conjurar_forte": [0.85,
 const BOLA_RAIO := 0.42
 ## Altura do quadril do personagem sentado, medida do chão do visual (1,85 m de altura).
 const QUADRIL_MONTADO := 0.6
+## Pé de quem está montado, a partir da coxa: para fora, para baixo e para a frente (m).
+const PERNAS_SELA := Vector3(0.34, 0.12, 0.05)
 
 ## Corpo com animações próprias (personagem do jogador animado no Meshy, ver Tripo._clipes_proprios):
 ## andar, correr, golpes, socos e esquiva vêm das animações; o código só faz o personagem parado, montado,
@@ -111,6 +113,8 @@ var cor_rastro := Color(1, 1, 1, 0.6)
 
 ## Estado de fora (quem manda é o player.gd).
 var montado := false
+## Montado: onde ficam os pés (cada montaria tem a sua largura, ver bicho.ESPECIES).
+var pernas_sela := PERNAS_SELA
 var morto := false
 ## 0..1: quanto o golpe carregado já encheu (puxa a arma para trás do ombro).
 var carga := 0.0
@@ -575,10 +579,10 @@ func _pose(dt: float) -> void:
 	var golpe_incl: float = g["incl"]
 	if montado:
 		# sentado na sela: o quadril desce e o tronco inclina um pouco para a frente
-		# e acompanha o trote: sobe e desce com a passada do bicho, o tronco amortece
+		# e o tronco amortece o trote; quem sobe e desce o corpo com a passada é a sela (bicho._sentar)
 		var trote := minf(vel / 6.0, 1.0)
 		_fase_sela = fmod(_fase_sela + dt * lerpf(1.2, 2.4, trote), 1.0)
-		quadril_y = -0.36 + 0.035 * trote * sin(TAU * _fase_sela)
+		quadril_y = -0.36
 		inclina = deg_to_rad(10.0 + 6.0 * trote + 4.0 * trote * sin(TAU * _fase_sela - 1.1))
 	# cambalhota: encolhe tudo
 	quadril_y = lerpf(quadril_y, -0.42, _rolar_p)
@@ -636,7 +640,7 @@ func _pose(dt: float) -> void:
 			alvo += Vector3(0.03 * s, 0, 0.13 * s) * peso_g * (1.0 - _passo_mov * 2.0)
 		if montado:
 			# pernas abertas em volta do corpo do bicho, pés para baixo nos flancos
-			alvo = _p(lado + "UpLeg") + Vector3(0.34 * s, quadril_y - 0.12, 0.05)
+			alvo = _p(lado + "UpLeg") + Vector3(pernas_sela.x * s, quadril_y - pernas_sela.y, pernas_sela.z)
 		alvo = alvo.lerp(_p(lado + "UpLeg") + Vector3(0.12 * s, quadril_y - 0.22, 0.3), _rolar_p)
 		var joelho := Vector3(0.12 * s, 0, 1).normalized()
 		if montado:

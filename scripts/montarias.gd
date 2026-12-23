@@ -6,6 +6,7 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const BichoScript = preload("res://scripts/bicho.gd")
+const Corpo = preload("res://scripts/corpo.gd")
 
 ## Quantos de cada espécie em cada região de fora.
 const POR_CHAPADA := {"brasalisco": 1, "cogumelo": 1}
@@ -74,6 +75,12 @@ func criar(esp: String, pos: Vector3) -> Node3D:
 func dado_da_montaria(peer: int, chave: String, padrao: float) -> float:
 	var b = debaixo_de(peer)
 	return float(BichoScript.ESPECIES[b.especie].get(chave, padrao)) if b != null else padrao
+
+
+## Onde ficam os pés do jogador `peer` na montaria em que ele está (ver "pernas" em bicho.ESPECIES).
+func pernas_na_sela(peer: int) -> Vector3:
+	var b = debaixo_de(peer)
+	return BichoScript.ESPECIES[b.especie].get("pernas", Corpo.PERNAS_SELA) if b != null else Corpo.PERNAS_SELA
 
 
 ## Bicho do jogador `peer` (montaria ou companheiro), ou null.
