@@ -52,7 +52,7 @@ _Base: main @ dff8108 (2026-12-20). Atualize só o trecho que mudar e registre n
 - Godot não vem instalado no container; baixar o binário portátil é "instalar ferramenta" → pedir OK.
 
 ## Git
-- Trabalho novo parte da `main` em branch própria e abre PR para a `main`. Merge e force push só com OK do usuário.
+- Trabalho novo parte da `main` em branch própria e abre PR para a `main`. Merge liberado com os testes do GitHub passando (o hook confere; um por comando, `repos/<dono>/<repo>/pulls/<n>/merge`); force push só com OK do usuário.
 
 ## Integrações (estado real)
 | Integração | Estado |
