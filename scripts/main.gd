@@ -1087,6 +1087,7 @@ func _montar_chao() -> void:
 	var chao := StaticBody3D.new()
 	chao.name = "Chao"
 	chao.set_meta("relevo", true)
+	chao.set_meta("escalavel", true)  # encosta íngreme demais para andar: sobe escalando (player._escalar)
 	add_child(chao)
 	var passo: float = relevo.PASSO
 	var n: int = relevo.n

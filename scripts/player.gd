@@ -63,8 +63,9 @@ const POUSO_TEMPO := 4.0
 ## Esquiva: rolamento curto em que o jogador não leva dano.
 ## Altura da sela do Brasalisco (metros) e onde fica o quadril do personagem sentado nela.
 const SELA_ALTURA := 0.86
-## Estamina (pedido de 10/12): segurar o Rolar (Shift) depois do rolamento corre; encostar numa rocha
-## e andar contra ela escala. Escalar gasta o dobro de correr. Sem estamina, não corre e solta da rocha.
+## Estamina (pedido de 10/12): segurar o Rolar (Shift) depois do rolamento corre; encostar numa rocha ou numa
+## encosta íngreme e andar contra ela escala. Escalar gasta o dobro de correr. Sem estamina, não corre e, na
+## parede, fica pendurado até recuperar o fôlego.
 const ESTAMINA_MAX := 100.0
 const CORRIDA_GASTO := 16.0
 const ESCALADA_GASTO := CORRIDA_GASTO * 2.0
@@ -72,10 +73,33 @@ const ESTAMINA_VOLTA := 24.0
 ## Segundos sem gastar antes de a estamina começar a voltar.
 const ESTAMINA_PAUSA := 0.8
 const CORRIDA_VEL := 1.4
-const ESCALADA_SUBIDA := 3.4
+const ESCALADA_SUBIDA := 2.6
+## Pausa (s) antes de recuperar o fôlego pendurado na parede.
+const ESTAMINA_PAUSA_PAREDE := 0.25
+## Tempo (s) empurrando sem sair do lugar até começar a escalar: numa parede e num canto do terreno com pedras.
+const EMPACOU := 0.08
+const EMPACOU_CANTO := 0.25
+## De quanto para fora e para o lado (m) procura a face livre da parede, do mais perto ao mais longe.
+const ESCALA_FORA := [0.12, 0.35, 0.7, 1.1, 1.6, 2.2, 3.0, 4.0, 5.5]
+const ESCALA_LADOS := [0.0, 1.0, -1.0, 2.0, -2.0]
+## Quanto a parede pode virar em relação a para onde o jogador empurra.
+const ESCALA_ABRE := deg_to_rad(50.0)
+## Terreno que sobe menos que isto (m) logo à frente é só um degrau: passa por cima com este impulso (m/s).
+const DEGRAU := 0.7
+const DEGRAU_SUBIDA := 2.6
 var estamina := ESTAMINA_MAX
 var correndo := false
 var escalando := false
+## Escalando, mas parado na parede (sem direção ou recuperando o fôlego).
+var pendurado := false
+var _escala_n := Vector3.BACK
+var _escala_de := 0.0
+var _escala_ult := Vector3.ZERO
+var _escala_sem := 0.0  # há quanto tempo não acha lugar na parede
+var _escala_forma: CapsuleShape3D = null
+var _saiu_por := ""  # "topo" ou "queda"
+var _empacado := 0.0
+var _no_degrau := false
 var _estamina_pausa := 0.0
 ## Depois de esgotar, só volta a correr com 25% de estamina.
 var _esgotado := false
@@ -283,36 +307,191 @@ var cor := ""
 var nome_placa: Label3D
 
 
-## Encostado numa rocha escalável (cenário com meta "escalavel") e andando contra ela: sobe gastando
-## estamina. Devolve true enquanto está escalando.
+## Encostado numa rocha ou numa encosta íngreme demais para andar (corpo com meta "escalavel") e andando contra
+## ela: sobe rente à face de fora, gastando estamina. Sem direção, ou sem fôlego, fica pendurado e recupera a
+## estamina (assim nenhum paredão é alto demais); andar para longe ou rolar solta. Devolve true quando este
+## passo já moveu o jogador (sem move_and_slide).
 func _escalar(dir: Vector3, delta: float) -> bool:
+	var antes := escalando
 	escalando = false
-	if montado or dir.length() < 0.01 or estamina <= 0.0 or _esgotado or not is_on_wall():
+	pendurado = false
+	_saiu_por = ""
+	if montado or dash_left > 0.0 or main == null:
 		return false
+	if _trava_t > 0.0 or mira_acao != "" or carga > 0.25:
+		if antes:
+			_saiu_por = "queda"  # mirar, disparar ou carregar o golpe solta da parede
+		return false
+	var anda := dir.length() > 0.01
+	if not antes:
+		var n := _empacou(dir, delta) if anda and not _esgotado and estamina > 0.0 else Vector3.ZERO
+		if n == Vector3.ZERO:
+			return false
+		_escala_n = n
+		_escala_de = global_position.y
+		_escala_sem = 0.0
+		_empacado = 0.0
+	var nh := Vector3(_escala_n.x, 0, _escala_n.z).normalized()
+	var contra := -dir.dot(nh)
+	if anda and contra < -0.3:
+		_saiu_por = "queda"
+		return false
+	pendurado = not anda or _esgotado
+	var cima := (Vector3.UP - _escala_n * _escala_n.y).normalized()
+	var passo := Vector3.ZERO
+	if not pendurado:
+		var lado := dir + nh * contra
+		passo = (Vector3.UP * cima.y * clampf(contra * 1.4, 0.0, 1.0) + lado * 0.6) * ESCALADA_SUBIDA * delta
+		estamina = maxf(0.0, estamina - ESCALADA_GASTO * (1.0 - talento("estamina")) * delta)
+		_estamina_pausa = ESTAMINA_PAUSA_PAREDE
+	var face := _face(global_position + passo, nh)
+	if face.is_empty():
+		# sem espaço em volta (ou uma cerca em cima): espera um pouco e solta
+		_escala_sem += delta
+		if _escala_sem > 0.6:
+			_saiu_por = "queda"
+			return false
+		escalando = true
+		velocity = Vector3.ZERO
+		return true
+	_escala_sem = 0.0
+	if passo.y > 0.0 and (face["n"] as Vector3).y > cos(floor_max_angle) and _segue_acima(nh):
+		face = {"p": global_position + passo, "n": _escala_n}  # só uma saliência: continua sem parar em cima dela
+	if face["n"] == Vector3.ZERO or (face["n"] as Vector3).y > cos(floor_max_angle) + 0.06:
+		# acabou a parede: dali dá para andar
+		if passo.y > 0.0 or face["n"] != Vector3.ZERO:
+			_saiu_por = "topo"
+			velocity = -nh * SPEED * 0.5 + Vector3.UP * 0.5
+		return false
+	var novo: Vector3 = face["p"]
+	var fora := novo - (global_position + passo)
+	if fora.length() > ESCALADA_SUBIDA * delta * 1.5:
+		# rocha saindo da parede: primeiro contorna, depois sobe
+		novo = global_position + fora.limit_length(ESCALADA_SUBIDA * 1.3 * delta)
+	velocity = (novo - global_position) / delta
+	global_position = novo
+	escalando = true
+	facing = -nh
+	# a direção da parede acompanha a pedra, mas sem passar muito de onde o jogador empurra
+	var n: Vector3 = _escala_n.lerp(face["n"], 1.0 - exp(-delta * 9.0)).normalized()
+	if anda:
+		var h := Vector3(n.x, 0, n.z).normalized()
+		var ang := (-dir).signed_angle_to(h, Vector3.UP)
+		if absf(ang) > ESCALA_ABRE:
+			n = n.rotated(Vector3.UP, signf(ang) * ESCALA_ABRE - ang)
+	_escala_n = n
+	return true
+
+
+## O jogador está empurrando algo que não dá para subir andando? Devolve a normal da parede (ZERO = não).
+func _empacou(dir: Vector3, delta: float) -> Vector3:
+	var limite := cos(floor_max_angle)
+	var melhor := Vector3.ZERO
+	var melhor_p := 0.3
+	var so_chao := true
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)
-		var o = c.get_collider()
-		if o == null or not o.has_meta("escalavel"):
-			continue
-		var n := c.get_normal()
-		if absf(n.y) > 0.7 or dir.dot(Vector3(n.x, 0, n.z).normalized()) > -0.3:
-			continue
-		escalando = true
-		velocity.y = ESCALADA_SUBIDA
-		# encosta na rocha enquanto sobe (sem isso o personagem quica para trás)
-		velocity.x = dir.x * SPEED * 0.6
-		velocity.z = dir.z * SPEED * 0.6
-		estamina = maxf(0.0, estamina - ESCALADA_GASTO * (1.0 - talento("estamina")) * delta)
-		_estamina_pausa = ESTAMINA_PAUSA
-		return true
-	return false
+		for k in c.get_collision_count():
+			var o = c.get_collider(k)
+			var n := c.get_normal(k)
+			var p := -dir.dot(Vector3(n.x, 0, n.z).normalized())
+			if n.y >= limite or n.y < -0.5 or p <= 0.3:
+				continue
+			if not _da_para_escalar(o):
+				return Vector3.ZERO  # cerca, muro, portão: não passa por cima
+			so_chao = so_chao and o.name == "Chao"
+			if o.has_meta("escalavel") and p > melhor_p:
+				melhor = n
+				melhor_p = p
+	var andou := (global_position - _escala_ult).dot(dir.normalized())
+	_escala_ult = global_position
+	if andou > SPEED * delta * 0.35:
+		_empacado = 0.0
+		return Vector3.ZERO
+	_empacado += delta
+	var sobe: float = main.altura(global_position + dir.normalized() * 1.6) - global_position.y
+	if melhor != Vector3.ZERO:
+		if so_chao and sobe < DEGRAU:
+			_no_degrau = true  # só um degrau do terreno: passa por cima
+			return Vector3.ZERO
+		return melhor if _empacado > EMPACOU else Vector3.ZERO
+	# preso num canto entre o chão e as pedras, com a encosta subindo logo à frente
+	return -dir.normalized() if _empacado > EMPACOU_CANTO and sobe > DEGRAU and is_on_floor() else Vector3.ZERO
+
+
+## A parede continua logo acima, sem um patamar em que valha a pena ficar de pé?
+func _segue_acima(nh: Vector3) -> bool:
+	var p := global_position + Vector3.UP * 0.6
+	var f := _face(p, nh)
+	return not f.is_empty() and f["n"] != Vector3.ZERO and (f["n"] as Vector3).y < cos(floor_max_angle) \
+		and absf(((f["p"] as Vector3) - p).dot(nh)) < 0.5
+
+
+func _da_para_escalar(o: Object) -> bool:
+	return o != null and (o.has_meta("escalavel") or (o is Node and (o.name == "Cenario" or o.is_in_group("recursos"))))
+
+
+## Onde o corpo encosta na face de fora da parede, vindo de fora para dentro na altura de `p`: {"p", "n"}.
+## "n" ZERO = não há mais parede ali. Vazio = não cabe em lugar nenhum. Vir de fora é o que faz contornar as
+## rochas salientes em vez de parar embaixo delas.
+func _face(p: Vector3, nh: Vector3) -> Dictionary:
+	var esp := get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _capsula_escala()
+	q.collision_mask = collision_mask & ~32  # os Enfumados não atrapalham
+	q.exclude = [get_rid()]
+	var lado := nh.cross(Vector3.UP)
+	for s in ESCALA_LADOS:
+		for fora in ESCALA_FORA:
+			var de: Vector3 = p + nh * fora + lado * s
+			if (fora > 0.6 or s != 0.0) and (main.relevo.no_mar(de) or de.y < main.altura(de)):
+				continue
+			q.transform = Transform3D(Basis.IDENTITY, de + Vector3(0, 0.87, 0))
+			if not esp.intersect_shape(q, 1).is_empty():
+				continue
+			var vai: Vector3 = -nh * (fora + 0.6)
+			q.motion = vai
+			var f := esp.cast_motion(q)
+			q.motion = Vector3.ZERO
+			if f[1] >= 1.0:
+				return {"p": de, "n": Vector3.ZERO}
+			q.transform.origin += vai * f[1]
+			q.margin = 0.03
+			var toque := esp.get_rest_info(q)
+			q.margin = 0.0
+			if toque.is_empty():
+				return {"p": de + vai * f[0], "n": _escala_n}
+			if not _da_para_escalar(instance_from_id(toque["collider_id"])):
+				return {}
+			var n: Vector3 = toque["normal"]
+			if n.dot(nh) < 0.05:
+				n = _escala_n
+			return {"p": de + vai * f[0], "n": n}
+	return {}
+
+
+## Um tantinho menor que a do corpo, para não prender na própria parede.
+func _capsula_escala() -> CapsuleShape3D:
+	if _escala_forma == null:
+		_escala_forma = CapsuleShape3D.new()
+		_escala_forma.radius = 0.38
+		_escala_forma.height = 1.66
+	return _escala_forma
+
+
+## Parou de escalar: chegou no alto (o corpo termina de subir) ou soltou no meio (cai).
+func _sair_da_escalada() -> void:
+	if _saiu_por == "queda" and global_position.y - main.altura(global_position) > 0.8:
+		_mov("queda")
+	elif _saiu_por == "topo" and global_position.y - _escala_de > 0.9 and _escala_n.y < 0.55:
+		_mov("topo")
 
 
 func _tempo_estamina(delta: float) -> void:
 	if correndo and Vector2(velocity.x, velocity.z).length() > 1.0:
 		estamina = maxf(0.0, estamina - CORRIDA_GASTO * (1.0 - talento("estamina")) * delta)
 		_estamina_pausa = ESTAMINA_PAUSA
-	elif not escalando:
+	elif not escalando or pendurado:
 		_estamina_pausa -= delta
 		if _estamina_pausa <= 0.0:
 			estamina = minf(ESTAMINA_MAX, estamina + ESTAMINA_VOLTA * delta)
@@ -512,7 +691,7 @@ func _physics_process(delta: float) -> void:
 	var dir := Vector3(input.x, 0, input.y)
 	_trava_t -= delta
 	var mirando := _passo_da_mira(delta, livre, dir)
-	if dir.length() > 0.01 and not _golpe_pendente and not mirando and _trava_t <= 0.0:
+	if dir.length() > 0.01 and not _golpe_pendente and not mirando and _trava_t <= 0.0 and not escalando:
 		facing = dir.normalized()
 	_virar_corpo(delta)
 	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (0.5 if slow_left > 0.0 and armor_id != "capa_charco" else 1.0) * (CANCAO_VEL if cancao_left > 0.0 else 1.0)
@@ -582,18 +761,20 @@ func _physics_process(delta: float) -> void:
 		pass
 	elif _escalar(dir, delta):
 		pass
+	elif _no_degrau:
+		_no_degrau = false
+		velocity.y = maxf(velocity.y, DEGRAU_SUBIDA)
 	elif is_on_floor():
 		velocity.y = -0.5
 	else:
 		velocity.y -= GRAVITY * delta
 	if _salto_t > 0.0:
 		_no_salto(delta)
-	else:
+	elif not escalando:  # escalando, o _escalar já moveu
 		move_and_slide()
 	_tempo_estamina(delta)
 	if subia and not escalando:
-		# parou de subir: ainda encostado na rocha = soltou (cai); senão chegou no alto
-		_mov("queda" if is_on_wall() or _esgotado else "topo")
+		_sair_da_escalada()
 	if corpo != null:
 		corpo.escalando = escalando
 	_passos()
