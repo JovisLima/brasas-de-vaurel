@@ -162,8 +162,7 @@ var main
 var kind := "enfumado"
 var is_colossus := false
 var is_guard := false
-## Raio da muralha da vila e meia largura dos portões (iguais aos do main).
-const MURO_RAIO := 20.0
+## Meia largura dos portões da vila (igual à do main; o raio da muralha é main.MURO_RAIO).
 const MURO_PORTAO_MEIO := 3.4
 var home := Vector3.ZERO
 var max_health := 60.0
@@ -779,7 +778,7 @@ func _subida(dest: Vector3) -> Vector3:
 
 
 func _dentro_da_vila(p: Vector3) -> bool:
-	return Vector2(p.x, p.z).length() < MURO_RAIO
+	return Vector2(p.x, p.z).length() < main.MURO_RAIO
 
 
 ## Se `alvo` está do outro lado da muralha, o portão mais perto (de pé) vira o alvo.
@@ -823,9 +822,9 @@ func _rota(dest: Vector3) -> Vector3:
 	var radial := Vector2(global_position.x, global_position.z).length()
 	var sinal := -1.0 if eu_dentro else 1.0
 	# alinhado com o vão e perto da muralha: atravessa
-	if lateral < MURO_PORTAO_MEIO * 0.7 and absf(radial - MURO_RAIO) < 4.0 and global_position.dot(dir) > 0.0:
-		return dir * (MURO_RAIO - 3.0 * sinal)
-	return dir * (MURO_RAIO + 3.0 * sinal)
+	if lateral < MURO_PORTAO_MEIO * 0.7 and absf(radial - main.MURO_RAIO) < 4.0 and global_position.dot(dir) > 0.0:
+		return dir * (main.MURO_RAIO - 3.0 * sinal)
+	return dir * (main.MURO_RAIO + 3.0 * sinal)
 
 
 ## Os colossos têm os golpes deles: ver _telegraph e _strike em boss.gd.

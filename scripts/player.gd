@@ -103,7 +103,7 @@ var _no_degrau := false
 var _estamina_pausa := 0.0
 ## Depois de esgotar, só volta a correr com 25% de estamina.
 var _esgotado := false
-const ROLL_TIME := 0.32
+const ROLL_TIME := 0.4
 ## Salto do Andarilho: 7 m para a frente num arco (antes era um teletransporte).
 const SALTO_DUR := 0.6
 const SALTO_ALTURA := 1.4
@@ -116,8 +116,9 @@ var _mov_n := 0
 var _rede_acao := ""
 var _rede_mov := ""
 const ROLL_CD := 0.9
-## Vezes SPEED: 19,5 m/s, o alcance do rolamento que os avisos dos colossos pedem.
-const ROLL_SPEED := 3.9
+## Vezes SPEED: 9 m/s. Com a freada no fim, o rolamento anda uns 4 m (andava 8,6: o usuário achou longe
+## demais em 22/12) e acaba junto com a animação (Corpo.CLIPE_ROLA_DUR). Medir: tests/pes_calcamento.tscn.
+const ROLL_SPEED := 1.8
 ## Golpe carregado: segure o ataque; ao soltar depois de CARGA_MIN segundos sai um golpe largo e forte.
 const CARGA_MIN := 0.75
 const CARGA_DANO := 2.5
