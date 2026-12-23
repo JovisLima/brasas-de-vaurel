@@ -26,7 +26,8 @@ def ponto(m, x, z, r=0.04, y=None):
 def rig_bipede(m, L, extras=()):
     """Bípede pelos marcos L (x, z) do lado x > 0; o outro lado é espelhado.
     L: quadril_z, peito_z, pescoco_z, topo_z, perna_x, joelho_z, tornozelo_z, ombro (x, z),
-    cotovelo (x, z), pulso (x, z), mao (x, z), e opcionais joelho_x, pe_x, pe_frente (y do bico do pé).
+    cotovelo (x, z), pulso (x, z), mao (x, z), e opcionais joelho_x, pe_x, pe_frente (y do bico do pé)
+    e so_e (marcos que mudam no lado x < 0).
     extras: ossos a mais (dicts de criar_armadura) com pai num osso daqui."""
     q = L["quadril_z"]
     ossos = [
@@ -36,7 +37,9 @@ def rig_bipede(m, L, extras=()):
         {"nome": "peito", "cabeca": ponto(m, 0, L["peito_z"]), "cauda": ponto(m, 0, L["pescoco_z"]), "pai": "coluna", "liga": True},
         {"nome": "cabeca", "cabeca": ponto(m, 0, L["pescoco_z"]), "cauda": ponto(m, 0, L["topo_z"]), "pai": "peito", "liga": True},
     ]
+    ambos = L
     for lado, sg in (("d", 1), ("e", -1)):
+        L = {**ambos, **ambos.get("so_e", {})} if lado == "e" else ambos
         px = L["perna_x"]
         kx = L.get("joelho_x", px)
         fx = L.get("pe_x", kx)
