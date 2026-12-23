@@ -18,6 +18,7 @@
 extends RefCounted
 
 const Tripo = preload("res://scripts/tripo.gd")
+const Solido = preload("res://scripts/acampamento_solido.gd")
 const SHADER := "res://shaders/camp_fort_painterly.gdshader"
 const ATLAS_COR := "res://assets/texturas/acampamento_forte/acf_cor.jpg"
 const ATLAS_NORMAL := "res://assets/texturas/acampamento_forte/acf_normal.jpg"
@@ -39,6 +40,8 @@ const PORTAL_MEIO := 0.2
 const ALTURA_PASSARELA := 3.35
 ## As peças afundam um pouco no chão (o relevo não é plano).
 const AFUNDA := 0.25
+## Quanto as caixas de colisão descem abaixo do pé da peça (m).
+const ENTERRA := 1.5
 ## Até onde as peças aparecem (m): grandes e miúdas.
 const LONGE_GRANDE := 240.0
 const LONGE_MIUDO := 90.0
@@ -83,8 +86,8 @@ static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumbe
 	for lado in [-1.0, 1.0]:
 		# torres de pedra do portal (a passagem fica no meio, PORTAL_VAO) e as alas de paliçada
 		var p_torre := Vector3(raio, 0, PORTAL_MEIO + lado * (PORTAL_VAO * 0.5 + COL_PORTAL_TORRE.x * 0.5))
-		_caixa(corpo, "Portal_%s" % ("E" if lado < 0.0 else "D"), p_torre, COL_PORTAL_TORRE, g)
-		_caixa(corpo, "PortalAla_%s" % ("E" if lado < 0.0 else "D"), Vector3(raio, 0, lado * 4.2), Vector3(1.6, 2.4, 0.7), g)
+		_caixa(main, corpo, "Portal_%s" % ("E" if lado < 0.0 else "D"), p_torre, COL_PORTAL_TORRE, g)
+		_caixa(main, corpo, "PortalAla_%s" % ("E" if lado < 0.0 else "D"), Vector3(raio, 0, lado * 4.2), Vector3(1.6, 2.4, 0.7), g)
 		# braseiros no pé do portal, por dentro, e fogo nos dois braseiros da passarela
 		var p_bras := Vector3(raio - 2.6, 0, lado * 2.3)
 		var b := _peca(main, raiz, "acf_braseiro", p_bras, g)
@@ -120,13 +123,13 @@ static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumbe
 			# trechos um pouco diferentes: comprimento ajustado ao arco, altura variando
 			var corda := 2.0 * raio * sin(passo * 0.5) + 1.1
 			m.scale = Vector3(corda / 6.43, rng.randf_range(1.12, 1.28), 1.15)
-			_caixa(corpo, "Muralha_%d" % k, pos, Vector3(corda, COL_MURALHA.y, COL_MURALHA.z), _giro_para_dentro(a))
+			_caixa(main, corpo, "Muralha_%d" % k, pos, Vector3(corda, COL_MURALHA.y, COL_MURALHA.z), _giro_para_dentro(a))
 			k += 1
 	# brecha dos fundos: arco de pedra caído atravessado e lajes soltas
 	var pb := Vector3(cos(brecha), 0, sin(brecha)) * (raio + 0.4)
 	_peca(main, raiz, "acf_arco", pb, _giro_para_dentro(brecha), true)
-	_caixa(corpo, "Arco_E", pb + Vector3(0, 0, -2.3), Vector3(1.0, 3.0, 1.4), 0.0)
-	_caixa(corpo, "Arco_D", pb + Vector3(0, 0, 2.3), Vector3(1.0, 3.0, 1.4), 0.0)
+	_caixa(main, corpo, "Arco_E", pb + Vector3(0, 0, -2.3), Vector3(1.0, 3.0, 1.4), 0.0)
+	_caixa(main, corpo, "Arco_D", pb + Vector3(0, 0, 2.3), Vector3(1.0, 3.0, 1.4), 0.0)
 	_peca(main, raiz, "acf_laje", pb + Vector3(-2.6, 0, 1.6), rng.randf() * TAU)
 
 	# --- torres de vigia por dentro, dos dois lados do portal (e nos fundos no grande) ---
@@ -137,7 +140,7 @@ static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumbe
 	for a in torres:
 		var pos := Vector3(cos(a), 0, sin(a)) * (raio - 2.4)
 		var t := _peca(main, raiz, "acf_torre", pos, _giro_para_dentro(a) + PI, true)
-		_caixa(corpo, "Torre_%d" % ti, pos, COL_TORRE, _giro_para_dentro(a))
+		_caixa(main, corpo, "Torre_%d" % ti, pos, COL_TORRE, _giro_para_dentro(a))
 		# lanterna pendurada no beiral, do lado de dentro
 		var lp := pos + Vector3(-cos(a), 0, -sin(a)) * 1.9
 		var ln := Node3D.new()
@@ -241,6 +244,8 @@ static func _peca(main, raiz: Node3D, nome: String, pos: Vector3, giro: float, g
 	var mi := Tripo._malha(n)
 	if mi != null:
 		mi.material_override = material()
+		if Solido.eh_solida(nome):
+			Solido.marcar(n, nome)
 		# camada 2: o decalque de terra batida (só camada 1, o chão) não pinta as peças
 		mi.layers = 2
 		mi.visibility_range_end = LONGE_GRANDE if grande else LONGE_MIUDO
@@ -295,14 +300,15 @@ static func _y(main, raiz: Node3D, pos: Vector3) -> float:
 	return main.altura(g) - raiz.global_position.y
 
 
-static func _caixa(corpo: StaticBody3D, nome: String, pos: Vector3, tam: Vector3, giro: float) -> void:
+static func _caixa(main, corpo: StaticBody3D, nome: String, pos: Vector3, tam: Vector3, giro: float) -> void:
 	var b := BoxShape3D.new()
-	b.size = tam
+	b.size = tam + Vector3(0, ENTERRA, 0)
 	var c := CollisionShape3D.new()
 	c.name = nome
 	c.shape = b
 	corpo.add_child(c)
-	c.position = Vector3(pos.x, tam.y * 0.5 - AFUNDA, pos.z)
+	# no chão daquele ponto (o forte fica em terreno inclinado), descendo um pouco para não abrir fresta
+	c.position = Vector3(pos.x, _y(main, corpo.get_parent(), pos) + tam.y * 0.5 - AFUNDA - ENTERRA * 0.5, pos.z)
 	c.rotation.y = giro
 
 

@@ -144,6 +144,8 @@ class Caminhos:
 				_risco(pts[k], pts[k + 1], LIVRE_TRILHA)
 		for r in load("res://scripts/pedras.gd").rotas(main):
 			_risco(r[0], r[1], LIVRE_ROTA)
+		for e in main.exploracao.entradas:
+			_risco(e[0], e[1], LIVRE_TRILHA)
 
 	func _risco(a: Vector2, b: Vector2, raio: float) -> void:
 		var n := maxi(1, ceili(a.distance_to(b) / PASSO))
