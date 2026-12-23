@@ -3233,6 +3233,11 @@ func _montarias_dos_kits(p, bichos: Array) -> void:
 		var b = bichos.filter(func(x): return x.especie == esp)[0]
 		var info: Dictionary = b.ESPECIES[esp]
 		b.dono = 1
+		if esp == "corcel":
+			# empina só se montar parado: no lugar sorteado dele o jogador podia nascer dentro de uma árvore ou
+			# pedra, a física o empurrava e o cavalo saía andando. Na praça o chão é livre.
+			b.global_position = Vector3(-1.0, 0, 6)
+			p.velocity = Vector3.ZERO
 		p.global_position = b.global_position + Vector3(1.0, 0.5, 0)
 		main.montarias.alternar(p)
 		check(p.montado and is_equal_approx(main.montarias.dado_da_montaria(1, "vel", 0.0), info["vel"]), "F monta em %s" % info["nome"])
