@@ -74,6 +74,7 @@ const VilaVivaScript = preload("res://scripts/vila_viva.gd")
 const NaturezaVivaScript = preload("res://scripts/natureza_viva.gd")
 const EncontrosScript = preload("res://scripts/encontros.gd")
 const BichosVilaScript = preload("res://scripts/bichos_vila.gd")
+const FaunaVivaScript = preload("res://scripts/fauna_viva.gd")
 const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
 const VisualJogadorScript = preload("res://scripts/visual_jogador.gd")
 const CenasScript = preload("res://scripts/cenas.gd")
@@ -147,10 +148,10 @@ const NINHO_DIST := 470.0
 const CAMADA_CORRIMAO := 16
 const NINHO_RAIO := 26.0
 const NINHOS := [
-	{"nome": "Garganta dos Ecos", "de": 0, "giro": 25.0, "bioma": "canion", "recursos": {"pedra": 14, "madeira": 8, "sal": 2}, "guardas": ["bruto_pedra", "cuspidor", "ferrao_sal", "enfumado", "besouro_musgo", "besouro_musgo"], "loot": {"pedra": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
-	{"nome": "Campo de Cinzas", "de": 1, "giro": 25.0, "bioma": "cinzas", "clima": "calor", "recursos": {"pedra": 8, "madeira": 6, "sal": 4}, "guardas": ["escorinha", "escorinha", "rastejante", "rastejante", "lobo_brasa", "lobo_brasa"], "loot": {"brasa": Vector2i(8, 14), "sal": Vector2i(2, 4)}},
-	{"nome": "Geleira do Vento", "de": 2, "giro": 25.0, "bioma": "gelo", "clima": "frio", "recursos": {"pedra": 10, "madeira": 8, "sal": 4}, "guardas": ["cuspidor_geada", "cuspidor_geada", "rastejante_geada", "rastejante_geada", "fungo_gelo", "fungo_gelo"], "loot": {"sal": Vector2i(4, 8), "brasa": Vector2i(4, 8)}},
-	{"nome": "Charco do Lodo", "de": 3, "giro": 25.0, "bioma": "charco", "recursos": {"madeira": 12, "sal": 6, "pedra": 4}, "guardas": ["bruto", "sapinho", "sapinho", "lodinho", "peixe_homem", "peixe_homem"], "loot": {"madeira": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
+	{"nome": "Garganta dos Ecos", "de": 0, "giro": 25.0, "bioma": "canion", "recursos": {"pedra": 14, "madeira": 8, "sal": 2}, "guardas": ["bruto_pedra", "lagarto_gola", "lagarto_gola", "abutre", "abutre", "besouro_musgo"], "loot": {"pedra": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
+	{"nome": "Campo de Cinzas", "de": 1, "giro": 25.0, "bioma": "cinzas", "clima": "calor", "recursos": {"pedra": 8, "madeira": 6, "sal": 4}, "guardas": ["escorinha", "escorinha", "salamandra", "morcego_cinza", "morcego_cinza", "lobo_brasa"], "loot": {"brasa": Vector2i(8, 14), "sal": Vector2i(2, 4)}},
+	{"nome": "Geleira do Vento", "de": 2, "giro": 25.0, "bioma": "gelo", "clima": "frio", "recursos": {"pedra": 10, "madeira": 8, "sal": 4}, "guardas": ["cuspidor_geada", "tigre_gelo", "rastejante_geada", "rastejante_geada", "fungo_gelo", "cuspidor_geada"], "loot": {"sal": Vector2i(4, 8), "brasa": Vector2i(4, 8)}},
+	{"nome": "Charco do Lodo", "de": 3, "giro": 25.0, "bioma": "charco", "recursos": {"madeira": 12, "sal": 6, "pedra": 4}, "guardas": ["jacare_lodo", "sapinho", "sapinho", "mosquito", "mosquito", "peixe_homem"], "loot": {"madeira": Vector2i(10, 16), "brasa": Vector2i(4, 8)}},
 ]
 
 ## Terras separadas pelo mar, no máximo dois biomas cada (índices em `regioes`: 0–3 as áreas de
@@ -165,10 +166,10 @@ const TERRAS := [
 
 ## Regiões de fora, ligadas à vila por trilhas de terra. Cada uma tem recursos, um baú e um acampamento.
 const AREAS := [
-	{"nome": "Bosque Alto", "angulo": 45.0, "bioma": "bosque", "recursos": {"madeira": 22, "pedra": 3}, "guardas": ["besourinho", "besourinho", "fungo_musgo"], "loot": {"madeira": Vector2i(8, 14), "brasa": Vector2i(1, 3)}},
-	{"nome": "Pedreira Rachada", "angulo": 135.0, "bioma": "pedreira", "recursos": {"pedra": 16, "madeira": 3}, "guardas": ["enfumado", "enfumado", "bruto_pedra", "besouro_brasa"], "loot": {"pedra": Vector2i(8, 14), "brasa": Vector2i(2, 4)}},
-	{"nome": "Salinas", "angulo": 225.0, "bioma": "salinas", "recursos": {"sal": 10, "pedra": 4}, "guardas": ["ferrao_sal", "enfumado", "ferrao_sal", "cuspidor", "caranguejo", "caranguejo"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
-	{"nome": "Ruína do Sino Velho", "angulo": 315.0, "bioma": "campina", "recursos": {"madeira": 5, "pedra": 5, "sal": 3}, "guardas": ["armadura_oca", "rastejante", "rastejante", "cuspidor"], "loot": {"brasa": Vector2i(6, 12), "sal": Vector2i(1, 4)}},
+	{"nome": "Bosque Alto", "angulo": 45.0, "bioma": "bosque", "recursos": {"madeira": 22, "pedra": 3}, "guardas": ["besourinho", "besourinho", "aranha_musgo"], "loot": {"madeira": Vector2i(8, 14), "brasa": Vector2i(1, 3)}},
+	{"nome": "Pedreira Rachada", "angulo": 135.0, "bioma": "pedreira", "recursos": {"pedra": 16, "madeira": 3}, "guardas": ["enfumado", "tatu_rocha", "bruto_pedra", "besouro_brasa"], "loot": {"pedra": Vector2i(8, 14), "brasa": Vector2i(2, 4)}},
+	{"nome": "Salinas", "angulo": 225.0, "bioma": "salinas", "recursos": {"sal": 10, "pedra": 4}, "guardas": ["ferrao_sal", "marujo_sal", "ferrao_sal", "serpente_sal", "caranguejo", "caranguejo"], "loot": {"sal": Vector2i(3, 6), "brasa": Vector2i(2, 5)}},
+	{"nome": "Ruína do Sino Velho", "angulo": 315.0, "bioma": "campina", "recursos": {"madeira": 5, "pedra": 5, "sal": 3}, "guardas": ["armadura_oca", "rastejante", "espantalho", "cuspidor"], "loot": {"brasa": Vector2i(6, 12), "sal": Vector2i(1, 4)}},
 ]
 
 ## Frio e calor: quem fica na Geleira do Vento ou no Campo de Cinzas sem o traje certo perde vida.
@@ -322,8 +323,11 @@ var vila_viva
 var natureza
 var encontros
 var bichos_vila
+## Bichos de enfeite soltos pelo mapa, no mar, nos lagos e no céu (fauna_viva.gd).
+var fauna_viva
 ## Onde há flores no mapa (para as borboletas).
 var flores := PackedVector3Array()
+const FLORES := ["flores", "margaridas", "campainhas", "botoes_ouro"]
 ## Tela principal (antes da temporada) e a câmera de palco dela.
 var tela_principal
 ## Tela de carregamento (só enquanto o mundo é montado; null nos testes).
@@ -763,6 +767,10 @@ func _ready() -> void:
 	bichos_vila.main = self
 	add_child(bichos_vila)
 	bichos_vila.montar()
+	fauna_viva = FaunaVivaScript.new()
+	fauna_viva.main = self
+	add_child(fauna_viva)
+	fauna_viva.montar()
 	_populate_camps()
 	if Rede.cliente():
 		# no convidado, quem simula os Enfumados é o anfitrião
@@ -2148,7 +2156,7 @@ func _decorate() -> void:
 	for chave in por_modelo:
 		var refs := Modelos.multi(self, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
 		coleta.ligar_copias(_ids_cen.get(chave, []), refs)
-		if String(chave[0]).contains("flores"):
+		if FLORES.any(func(f): return String(chave[0]).contains(f)):
 			for t in por_modelo[chave]:
 				flores.append((t as Transform3D).origin)
 		elif String(chave[0]).contains("arbusto"):
@@ -6605,7 +6613,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 					# colosso: desintegra na cor dele, como no anfitrião (enemy._remove)
 					e.VfxColossos.morte(e.visual, e.kind, self)
 				elif e.health <= 0.5:
-					e.Combate.cadaver(e.visual, player.global_position, e.is_colossus)
+					e.Combate.cadaver(e.visual, player.global_position, e.is_colossus, altura(e.global_position) if e.voo > 0.0 else INF)
 				e.queue_free()
 
 
