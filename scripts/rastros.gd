@@ -473,7 +473,7 @@ func _marca_grande(pos: Vector3, frente: Vector3, lado: int, desenho: int, tipo:
 	var base := Basis(Vector3(-frente.z, 0, frente.x), Vector3.UP, -frente)
 	var y0 := float(_plano(pos)[0])
 	# na estrada a pista fica um pouco acima do relevo (estrada.gd ELEVA + abaulado)
-	var sobe := 0.03 + 0.13 * clampf(float(main._peso_trilha(Vector3(pos.x, y0, pos.z))) * 1.5, 0.0, 1.0)
+	var sobe := 0.03 + 0.03 * clampf(float(main._peso_trilha(Vector3(pos.x, y0, pos.z))) * 1.5, 0.0, 1.0)
 	var n := 6
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

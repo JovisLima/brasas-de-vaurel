@@ -16,9 +16,13 @@ const Modelos = preload("res://scripts/modelos.gd")
 const LARGURA := 4.2
 ## Os atalhos e ramais (relevo._ramais) têm esta fração da largura.
 const ESCALA_RAMAL := 0.5
-## Passo ao longo da estrada (metros) e quanto a pista fica acima do chão.
+## Passo ao longo da estrada (metros), quanto a pista fica acima do chão e o abaulado do meio. Pisa-se no
+## relevo, não na pista: ela fica rente a ele, senão os pés aparecem enterrados (tests/pes_calcamento.tscn).
 const PASSO := 1.0
-const ELEVA := 0.07
+const ELEVA := 0.016
+const ABAULADO := 0.01
+## O máximo que a pista sobe para cobrir uma dobra do relevo.
+const DOBRA_MAX := 0.1
 ## Tamanho dos pedaços de malha (para o motor não desenhar o que está fora da tela).
 const PEDACO := 48.0
 const LONGE := 320.0
@@ -241,7 +245,7 @@ func _em(t: Dictionary, d: float) -> Array:
 ## Altura da pista (com o abaulado) a `x` metros do meio.
 func _pista(q: Vector3, x: float) -> float:
 	var u := clampf(x / (LARGURA * 0.5), -1.0, 1.0)
-	return main.altura(q) + ELEVA + 0.05 * (1.0 - u * u)
+	return main.relevo.altura_malha(q) + ELEVA + ABAULADO * (1.0 - u * u)
 
 
 func _seco(q: Vector3) -> bool:
@@ -413,9 +417,34 @@ func _perfil(pedras: float) -> Array:
 	for i in range(1, passos):
 		var x := -m + 0.06 + (2.0 * (m - 0.06)) * float(i) / float(passos)
 		var u := x / m
-		r.append([x, ELEVA + 0.05 * (1.0 - u * u)])
+		r.append([x, ELEVA + ABAULADO * (1.0 - u * u)])
 	r += [[m - 0.06, ELEVA - 0.01], [m + 0.02, guia], [m + 0.22, guia], [m + 0.7, -0.12]]
 	return r
+
+
+## Quanto subir cada ponto da pista (rente ao chão) para as dobras do relevo no meio dos quadrados não a
+## furarem. A primeira e a última fileira só olham para os lados: o pedaço seguinte começa igual, sem fresta.
+func _cobrir_dobras(pts: PackedVector3Array, colunas: int) -> PackedFloat32Array:
+	var sobe := PackedFloat32Array()
+	sobe.resize(pts.size())
+	var ultima := pts.size() - colunas
+	for a in pts.size():
+		var vizinhos := []
+		if a % colunas < colunas - 1:
+			vizinhos.append(a + 1)
+		if a < ultima:
+			vizinhos.append(a + colunas)
+			if a % colunas > 0:
+				vizinhos.append(a + colunas - 1)  # a diagonal dos triângulos
+		for b in vizinhos:
+			var meio := (pts[a] + pts[b]) * 0.5
+			var falta := minf(main.relevo.altura_malha(meio) - meio.y, DOBRA_MAX)
+			if falta <= 0.0:
+				continue
+			for k in [a, b]:
+				if b == a + 1 or (k >= colunas and k < ultima):
+					sobe[k] = maxf(sobe[k], falta)
+	return sobe
 
 
 func _malha(raiz: Node3D, trecho: Array, indice: int) -> void:
@@ -423,24 +452,32 @@ func _malha(raiz: Node3D, trecho: Array, indice: int) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
 	var colunas := 0
-	var folga := 0.004 * float(indice % 4)  # estradas que se cruzam não piscam uma na outra
+	var pts := PackedVector3Array()  # no relevo
+	var acima := PackedFloat32Array()
+	var folga := 0.003 * float(indice % 4)  # estradas que se cruzam não piscam uma na outra
 	for ponto in trecho:
 		var p: Vector3 = ponto[0]
 		var lado: Vector3 = ponto[5]
 		var tipo: Vector3 = ponto[3]
-		var pedras := tipo.x
 		var ponta: float = ponto[4]
-		var perfil := _perfil(pedras)
+		var perfil := _perfil(tipo.x)
 		colunas = perfil.size()
 		for c in perfil:
 			var lados: Vector2 = ponto[6]
 			var x: float = c[0] * lerpf(0.55, 1.0, ponta) * (lados.x if c[0] < 0.0 else lados.y)
 			var q: Vector3 = p + lado * x
-			var y: float = main.altura(q) + (float(c[1]) + folga) * ponta - 0.08 * (1.0 - ponta)
+			pts.append(Vector3(q.x, main.relevo.altura_malha(q), q.z))
+			acima.append((float(c[1]) + folga) * ponta - 0.08 * (1.0 - ponta))
+	var sobe := _cobrir_dobras(pts, colunas)
+	var i := 0
+	for ponto in trecho:
+		var tipo: Vector3 = ponto[3]
+		for c in _perfil(tipo.x):
 			st.set_color(ponto[2])
-			st.set_custom(0, Color(pedras, ponta, tipo.y, tipo.z))
+			st.set_custom(0, Color(tipo.x, ponto[4], tipo.y, tipo.z))
 			st.set_uv(Vector2(c[0], ponto[1]))
-			st.add_vertex(Vector3(q.x, y, q.z))
+			st.add_vertex(pts[i] + Vector3(0, acima[i] + sobe[i], 0))
+			i += 1
 	for k in trecho.size() - 1:
 		for c in colunas - 1:
 			var a := k * colunas + c
