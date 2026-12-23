@@ -2,13 +2,37 @@
 ## Névoa de guerra: o que ninguém do grupo visitou fica coberto até alguém passar por perto.
 ## Cada tela revela pelo próprio jogador e pelos outros jogadores que vê, e o mapa explorado
 ## vai junto do salvamento da temporada.
+## Cada coisa tem o seu ícone (assets/interface/mapa/<nome>.png, nomes em ICONES); dentro da vila a vista
+## de perto aproxima e mostra as construções, com a seta de melhoria e o martelo de conserto (avisos_obras.gd).
+## Ícone novo: a imagem, uma linha em ICONES e uma chamada a icone() em _draw (ou no desenhar(mm) do sistema).
 extends Control
+
+const Tema = preload("res://scripts/tema.gd")
+const Util = preload("res://scripts/util.gd")
+
+## Mudou para o mapa inteiro (true) ou voltou ao minimapa.
+signal ampliou(sim: bool)
 
 const TAMANHO := 200.0
 ## Metros do mundo cobertos pela grade da névoa e pelo fundo pintado (do centro até a borda; o mapa tem raio 620).
 const ALCANCE := 640.0
 ## Metros do jogador até a borda do minimapa: perto (padrão) e o mapa inteiro (tecla M).
 const VISTAS := [110.0, 640.0]
+## Metros até a borda na vista de perto enquanto você está dentro da vila.
+const VISTA_VILA := 33.0
+## Lado dos ícones no minimapa e no mapa inteiro (que é desenhado maior na tela).
+const LADO := 25.0
+const LADO_INTEIRO := 10.0
+## Nome de cada ícone na legenda do mapa inteiro (na ordem dela).
+const ICONES := {
+	"sino": "Sino-Brasa", "portao": "Portão", "torre": "Torre-brasa", "forja": "Oficina do Ivo", "curtume": "Curtume da Nena",
+	"serraria": "Serraria", "pedreira": "Pedreira", "bau": "Baú", "quadro": "Quadro de pedidos", "cozinha": "Fogueira da cozinha",
+	"melhoria": "Dá para melhorar", "conserto": "Precisa de conserto",
+	"acampamento": "Acampamento inimigo", "ninho": "Ninho", "segredo": "Pedra de segredo", "pilar_apagado": "Pilar apagado",
+	"pilar": "Pilar aceso", "peca": "Peça de artefato", "portal": "Portal do Guardião", "ruina": "Ruína", "fenda": "Fenda na Névoa",
+	"marco": "Marco", "balsa": "Balsa", "bicho": "Bicho selvagem", "montaria": "Sua montaria", "caravana": "Tobias, o mercador",
+	"andante": "Ruína Andante", "perdido": "Morador perdido", "aqui": "Marca do grupo", "perigo": "Perigo",
+}
 
 ## Células da névoa de guerra (lado × lado cobrindo o mapa todo).
 const NEVOA_LADO := 192
@@ -21,6 +45,11 @@ const COR_NEVOA := Color(0.8, 0.82, 0.88)
 var main
 var tempo := 0.0
 var vista := 0
+var _raio := 110.0
+var _na_vila := false
+## Ícones desenhados na última vez (a legenda do mapa inteiro mostra só estes).
+var usados := {}
+var _tex := {}
 var _fundo: ImageTexture
 ## 1 = já visto.
 var explorado := PackedByteArray()
@@ -34,22 +63,43 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(TAMANHO, TAMANHO)
 	size = Vector2(TAMANHO, TAMANHO)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("mapa") and is_visible_in_tree():
-		vista = (vista + 1) % VISTAS.size()
-		queue_redraw()
+		mudar_vista((vista + 1) % VISTAS.size())
+
+
+func mudar_vista(v: int) -> void:
+	vista = v
+	_raio = _raio_alvo()
+	ampliou.emit(inteiro())
+	queue_redraw()
+
+
+## Mostrando o mapa inteiro?
+func inteiro() -> bool:
+	return vista == VISTAS.size() - 1
+
+
+func _raio_alvo() -> float:
+	if inteiro() or main == null or not is_instance_valid(main.player):
+		return VISTAS[vista]
+	# uma folga entre entrar e sair, para a vista não ficar indo e vindo na beira do muro
+	var d := Util.flat_dist(main.player.global_position, Vector3.ZERO)
+	_na_vila = d < float(main.MURO_RAIO) + (12.0 if _na_vila else 4.0)
+	return VISTA_VILA if _na_vila else float(VISTAS[vista])
 
 
 ## Metros por pixel do minimapa na vista atual (pixels por metro).
 func escala() -> float:
-	return TAMANHO / 2.0 / float(VISTAS[vista])
+	return TAMANHO / 2.0 / _raio
 
 
 ## Centro do minimapa no mundo: o jogador na vista de perto, o meio do mapa na vista inteira.
 func _centro() -> Vector2:
-	if vista == VISTAS.size() - 1 or main == null or not is_instance_valid(main.player):
+	if inteiro() or main == null or not is_instance_valid(main.player):
 		return Vector2.ZERO
 	return Vector2(main.player.global_position.x, main.player.global_position.z)
 
@@ -60,28 +110,119 @@ func _process(delta: float) -> void:
 		_tempo_nevoa = 0.0
 		_revelar_grupo()
 	tempo += delta
-	if tempo >= 0.1:
+	if tempo >= (0.033 if absf(_raio - _raio_alvo()) > 0.5 else 0.1):
+		_raio = lerpf(_raio, _raio_alvo(), 1.0 - exp(-tempo * 5.0))
 		tempo = 0.0
 		queue_redraw()
 
 
-## Posição na tela do minimapa. Marcas fora do círculo ficam presas na borda (mostram a direção).
-func _p(w: Vector3) -> Vector2:
-	var c := Vector2(TAMANHO, TAMANHO) / 2.0
-	var d := (Vector2(w.x, w.z) - _centro()) * escala()
-	var lim := TAMANHO / 2.0 - 5.0
-	if d.length() > lim:
-		d = d.normalized() * lim
-	return c + d
-
-
-## Posição na tela sem prender na borda (para linhas e arcos, que são recortados).
+## Posição no minimapa (pode cair fora do disco; icone() cuida de esconder ou prender na borda).
 func _p_livre(w: Vector3) -> Vector2:
 	return Vector2(TAMANHO, TAMANHO) / 2.0 + (Vector2(w.x, w.z) - _centro()) * escala()
 
 
 func _dentro(q: Vector2) -> bool:
 	return q.distance_to(Vector2(TAMANHO, TAMANHO) / 2.0) <= TAMANHO / 2.0 - 1.0
+
+
+## Desenha o ícone `nome` (chave de ICONES) no lugar `w` do mundo. Fora do disco ele some, a não ser que `preso`:
+## aí fica menor na borda, mostrando a direção. `pulsa` cresce e encolhe, para o que é da hora.
+func icone(nome: String, w: Vector3, preso: bool = false, pulsa: bool = false, tom: Color = Color.WHITE, tam: float = 1.0) -> void:
+	var c := Vector2(TAMANHO, TAMANHO) / 2.0
+	var q := _p_livre(w)
+	var lado := (LADO_INTEIRO if inteiro() else LADO) * tam
+	var lim := TAMANHO / 2.0 - lado * 0.5 - 4.0
+	if q.distance_to(c) > lim:
+		if not preso and q.distance_to(c) > lim + lado * 0.4:
+			return
+		q = c + (q - c).normalized() * lim
+		if preso:
+			lado *= 0.85
+	if pulsa:
+		lado *= 1.0 + 0.16 * sin(Time.get_ticks_msec() / 220.0)
+	_desenhar_icone(nome, q, lado, tom)
+
+
+func _desenhar_icone(nome: String, q: Vector2, lado: float, tom: Color = Color.WHITE) -> void:
+	usados[nome] = true
+	var t := textura(nome)
+	if t != null:
+		draw_texture_rect(t, Rect2(q - Vector2(lado, lado) / 2.0, Vector2(lado, lado)), false, tom)
+
+
+func textura(nome: String) -> Texture2D:
+	if not _tex.has(nome):
+		_tex[nome] = Tema.tex("mapa/" + nome)
+	return _tex[nome]
+
+
+## Ponta de lança com contorno: você (branca) e os companheiros (azul), virada para onde cada um olha.
+func _ponteiro(p, cor: Color, r: float) -> void:
+	var c := Vector2(TAMANHO, TAMANHO) / 2.0
+	var q := _p_livre(p.global_position)
+	if q.distance_to(c) > TAMANHO / 2.0 - 9.0:
+		q = c + (q - c).normalized() * (TAMANHO / 2.0 - 9.0)
+	var f := Vector2(p.facing.x, p.facing.z).normalized()
+	if f == Vector2.ZERO:
+		f = Vector2.UP
+	var n := Vector2(-f.y, f.x)
+	var forma := func(k: float) -> PackedVector2Array:
+		return PackedVector2Array([q + f * r * 1.15 * k, q - f * r * 0.8 * k + n * r * 0.8 * k, q - f * r * 0.35 * k, q - f * r * 0.8 * k - n * r * 0.8 * k])
+	draw_colored_polygon(forma.call(1.45), Color(0.12, 0.08, 0.06, 0.95))
+	draw_colored_polygon(forma.call(1.0), cor)
+
+
+## Vila: o Sino sempre à vista. De perto, cada construção com o seu aviso; de longe, os avisos juntos ao lado do Sino.
+func _desenhar_vila() -> void:
+	var avisos: Array = main.avisos_obras.lista if main.avisos_obras != null else []
+	var perto := escala() * float(main.MURO_RAIO) > 40.0
+	if perto:
+		for s in main.get_tree().get_nodes_in_group("structures"):
+			if s.kind in ["torre", "serraria", "pedreira"]:
+				icone(s.kind, s.global_position, false, false, Color.WHITE, 0.85)
+		for g in main.get_tree().get_nodes_in_group("portoes"):
+			icone("portao", g.global_position, false, false, Color(0.75, 0.5, 0.45) if g.caido() else Color.WHITE)
+		icone("forja", main.forge.global_position)
+		icone("curtume", main.nena.global_position)
+		icone("bau", main.bau_vila.global_position, false, false, Color.WHITE, 0.8)
+		icone("cozinha", main.pesca.fogueira.global_position, false, false, Color.WHITE, 0.8)
+		icone("quadro", main.missoes.QUADRO_POS, false, false, Color.WHITE, 0.8)
+	icone("sino", Vector3.ZERO, true, false, Color.WHITE, 1.25)
+	var lado := LADO_INTEIRO if inteiro() else LADO
+	var c := Vector2(TAMANHO, TAMANHO) / 2.0
+	var resumo := {}
+	for a in avisos:
+		if not is_instance_valid(a["no"]):
+			continue
+		var tipos: Array = []
+		if a["melhoria"]:
+			tipos.append(["melhoria", Color.WHITE])
+		if a["conserto"]:
+			tipos.append(["conserto", Color.WHITE if a["pode"] else Color(0.65, 0.63, 0.63, 0.9)])
+		# construção longe da vila (torre no caminho) não entra no resumo do Sino: tem o próprio aviso
+		var longe: bool = Util.flat_dist(a["no"].global_position, Vector3.ZERO) > float(main.MURO_RAIO) + 4.0
+		if not perto and not longe:
+			for t in tipos:
+				resumo[t[0]] = t[1]
+			continue
+		var q := _p_livre(a["no"].global_position)
+		if q.distance_to(c) > TAMANHO / 2.0 - 6.0:
+			continue
+		for i in tipos.size():
+			_selo(tipos[i], q + Vector2(lado * (0.42 - 0.84 * i), -lado * 0.42), lado)
+	if not resumo.is_empty():
+		var qs := _p_livre(Vector3.ZERO)
+		if qs.distance_to(c) > TAMANHO / 2.0 - lado * 0.6 - 4.0:
+			qs = c + (qs - c).normalized() * (TAMANHO / 2.0 - lado * 0.6 - 4.0)
+		var i := 0
+		for t in resumo:
+			_selo([t, resumo[t]], qs + Vector2(lado * (0.6 - 1.2 * i), -lado * 0.5), lado)
+			i += 1
+
+
+func _selo(t: Array, q: Vector2, lado: float) -> void:
+	var pulso := 1.0 + 0.1 * sin(Time.get_ticks_msec() / 260.0)
+	_desenhar_icone(t[0], q, lado * 0.72 * pulso, t[1])
 
 
 ## Círculo de uma textura que cobre o mundo de -ALCANCE a +ALCANCE, recortado no disco do minimapa.
@@ -118,6 +259,7 @@ func arco(centro_w: Vector3, raio_m: float, cor: Color, largura: float) -> void:
 func _draw() -> void:
 	if main == null or not is_instance_valid(main.player):
 		return
+	usados.clear()
 	var esc := escala()
 	var c := Vector2(TAMANHO, TAMANHO) / 2.0
 	draw_circle(c, TAMANHO / 2.0, Color(0.1, 0.1, 0.14, 0.55))
@@ -144,68 +286,58 @@ func _draw() -> void:
 	if main.raio_nevoa < main.MAPA_RAIO:
 		arco(Vector3.ZERO, main.raio_nevoa, Color(0.9, 0.92, 1.0, 0.95), 2.0)
 	_desenhar_nevoa()
-	# a vila sempre aparece (Sino e muralha), para achar o caminho de casa
-	var vq := _p_livre(Vector3.ZERO)
-	if _dentro(vq) or vista > 0:
-		draw_arc(vq, 30.0 * esc, 0.0, TAU, 32, Color(0.95, 0.7, 0.35, 0.8), 1.5)
-	draw_circle(_p(Vector3.ZERO), 3.5, Color(1.0, 0.8, 0.3))
+	# a volta da muralha
+	arco(Vector3.ZERO, float(main.MURO_RAIO), Color(0.2, 0.13, 0.09, 0.85), 4.0 if not inteiro() else 1.6)
+	arco(Vector3.ZERO, float(main.MURO_RAIO), Color(0.86, 0.68, 0.46), 2.0 if not inteiro() else 0.8)
 	# o colosso não aparece no minimapa: só a direção de onde ele vem (indicador da HUD)
-	# bichos: os selvagens em verde-claro, os seus em laranja
-	for b in main.get_tree().get_nodes_in_group("bichos"):
-		if b.montado:
-			continue
-		if b.selvagem():
-			if not visto(b.global_position):
-				continue
-			draw_circle(_p(b.global_position), 2.5, Color(0.65, 0.95, 0.6, 0.9))
-		elif b.dono == Rede.meu_id():
-			draw_circle(_p(b.global_position), 3.0, Color(1.0, 0.6, 0.25))
-	# marcas dos jogadores (piscam)
-	for pg in main.comunicacao.pings:
-		var cor: Color = main.comunicacao.PINGS[pg["tipo"]]["cor"]
-		var pp2: Vector2 = _p(pg["pos"])
-		draw_circle(pp2, 4.0, cor)
-		draw_arc(pp2, 6.0 + 3.0 * absf(sin(float(pg["t"]) * 4.0)), 0.0, TAU, 16, cor, 1.5)
-	if main.masmorra.aberta():
-		var fp: Vector2 = _p(main.masmorra.entrada_pos)
-		draw_circle(fp, 4.5, Color(0.7, 0.45, 1.0))
-		draw_arc(fp, 7.0, 0.0, TAU, 16, Color(0.85, 0.7, 1.0), 1.5)
-	if main.resgates.perdido != "":
-		var rp: Vector2 = _p(main.resgates.perdido_pos)
-		draw_circle(rp, 4.5, Color(1.0, 0.75, 0.55))
-		draw_arc(rp, 7.0 + 2.0 * absf(sin(Time.get_ticks_msec() / 250.0)), 0.0, TAU, 16, Color(1.0, 0.9, 0.7), 1.5)
-	if main.missoes.ativo() and main.missoes.atual["tipo"] == "visitar":
-		var mp: Vector2 = _p(main.missoes.atual["pos"])
-		draw_circle(mp, 4.0, Color(1.0, 0.8, 0.4))
-		draw_arc(mp, 6.5 + 2.0 * absf(sin(Time.get_ticks_msec() / 300.0)), 0.0, TAU, 16, Color(1.0, 0.9, 0.6), 1.5)
-	draw_circle(_p(main.missoes.QUADRO_POS), 2.0, Color(1.0, 0.85, 0.55))
 	if main.exploracao != null:
 		main.exploracao.desenhar(self)
 	if main.marcos != null:
 		main.marcos.desenhar(self)
+	for id in main.travessia.ilhas:
+		var il: Dictionary = main.travessia.ilhas[id]
+		for k in ["cais_c", "cais_i"]:
+			if k == "cais_i" and inteiro():
+				continue  # de longe os dois cais ficariam um em cima do outro
+			if il.has(k) and visto(il[k].global_position):
+				icone("balsa", il[k].global_position)
+				if not main.travessia.balsa_pronta(id) and _dentro(_p_livre(il[k].global_position)):
+					var pode: bool = Game.can_pay(main.travessia.custo(id))
+					var lb := LADO_INTEIRO if inteiro() else LADO
+					_selo(["conserto", Color.WHITE if pode else Color(0.65, 0.63, 0.63, 0.9)], _p_livre(il[k].global_position) + Vector2(0.42, -0.42) * lb, lb)
 	for id in main.ruinas.ruinas:
 		var ru: Dictionary = main.ruinas.ruinas[id]
 		if ru["estado"] != "saqueada" and visto(ru["centro"]):
-			var rp2: Vector2 = _p(ru["centro"])
-			var cor_r: Color = main.ruinas.RUINAS[id]["cor"]
-			draw_rect(Rect2(rp2 - Vector2(3, 3), Vector2(6, 6)), cor_r)
+			icone("ruina", ru["centro"])
+	# bichos: os selvagens (só na vista de perto) e o seu
+	for b in main.get_tree().get_nodes_in_group("bichos"):
+		if b.montado:
+			continue
+		if b.selvagem():
+			if not inteiro() and visto(b.global_position):
+				icone("bicho", b.global_position, false, false, Color.WHITE, 0.7)
+		elif b.dono == Rede.meu_id():
+			icone("montaria", b.global_position, false, false, Color.WHITE, 0.85)
+	_desenhar_vila()
 	# a andarilha rara só aparece onde o grupo já explorou
 	if main.ruina_andante.ativa and visto(main.ruina_andante.global_position):
-		var aq: Vector2 = _p(main.ruina_andante.global_position)
-		draw_circle(aq, 4.5, Color(1.0, 0.62, 0.3))
-		draw_arc(aq, 7.0 + 2.0 * absf(sin(Time.get_ticks_msec() / 400.0)), 0.0, TAU, 16, Color(1.0, 0.8, 0.55), 1.5)
+		icone("andante", main.ruina_andante.global_position, true, true)
 	if main.tobias.visible:
-		draw_circle(_p(main.tobias.global_position), 4.5, Color(0.95, 0.85, 0.4))
+		icone("caravana", main.tobias.global_position, true)
+	if main.masmorra.aberta():
+		icone("fenda", main.masmorra.entrada_pos, true, true)
+	if main.resgates.perdido != "":
+		icone("perdido", main.resgates.perdido_pos, true, true)
+	if main.missoes.ativo() and main.missoes.atual["tipo"] == "visitar":
+		icone("quadro", main.missoes.atual["pos"], true, true)
+	for pg in main.comunicacao.pings:
+		icone("perigo" if pg["tipo"] == "perigo" else "aqui", pg["pos"], true, true)
+	var r := 7.0 if not inteiro() else 4.0
 	for id in main.remotos:
 		var o = main.remotos[id]
 		if is_instance_valid(o):
-			draw_circle(_p(o.global_position), 4.0, Color(0.5, 0.85, 1.0))
-	var p = main.player
-	var pp := _p(p.global_position)
-	var f: Vector3 = p.facing
-	var fwd := Vector2(f.x, f.z).normalized()
-	var lado := Vector2(-fwd.y, fwd.x)
-	draw_colored_polygon(PackedVector2Array([pp + fwd * 7.0, pp - fwd * 4.0 + lado * 4.0, pp - fwd * 4.0 - lado * 4.0]), Color(1, 1, 1))
+			_ponteiro(o, Color(0.5, 0.85, 1.0), r)
+	_ponteiro(main.player, Color(1, 1, 1), r)
 
 
 ## Cores dos biomas, pintadas uma vez numa imagem pequena.

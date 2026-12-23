@@ -78,3 +78,4 @@ Formato: `AAAA-MM-DD · o que mudou · arquivos`. Uma linha por mudança relevan
 - 22/12: Rodada 7 do balanceamento: Enfumados +20% por jogador até o 3º na Noite sem Fim (ENFUMADOS_COOP_SEM_FIM).
 - 22/12: Silêncio com 73% da vida quando se joga sozinho (SILENCIO_SOLO em main.gd).
 - 23/12: Cinemática de abertura pintada (scripts/cinematica.gd + cine_quadro.gdshader, assets/cinematica); toca antes das tomadas da vila em cenas.gd, sem gastar o Dia 1. Recorte e trilha em tools/cinematica; vídeo e fotos em tests/video_cinematica.tscn.
+- 23/12: Minimapa com ícones (assets/interface/mapa, tools/recortar_icones_mapa.py; `icone()` em scripts/minimapa.gd), mapa inteiro ampliado com legenda (hud._ampliar_mapa) e avisos de melhoria/conserto nas construções (scripts/avisos_obras.gd). V também melhora Serraria e Pedreira; E no portão caído abre o conserto.

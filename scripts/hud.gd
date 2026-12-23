@@ -73,6 +73,14 @@ var mochila_label: Label
 ## Aro do minimapa: a seta na borda aponta de que lado vem o colosso (sem posição exata).
 var aro_mapa: Anel
 var minimapa: Control
+## Quanto o mapa cresce na tela ao mostrar o mundo inteiro (tecla M).
+const MAPA_AMPLIADO := 3.0
+var _mapa_aro: Anel
+## Estoque e objetivo, que dão lugar ao mapa ampliado.
+var _mapa_vizinhos: Array[Control] = []
+var _legenda_box: PanelContainer
+var _legenda: GridContainer
+var _legenda_de := ""
 ## Objetivo: `objetivo` é o texto pedido (tutorial e afins); sem ele, vale o objetivo da vez.
 var objetivo_box: PanelContainer
 var objetivo_titulo: Label
@@ -287,12 +295,28 @@ func _montar_mapa() -> void:
 	aro_mapa.so_aro = true
 	aro_mapa.size = aro.size
 	aro.add_child(aro_mapa)
+	_mapa_aro = aro
+	_mapa_vizinhos.append(est)
+	minimapa.ampliou.connect(_ampliar_mapa)
+	_legenda_box = PanelContainer.new()
+	_legenda_box.add_theme_stylebox_override("panel", faixa(Vector2(12, 8)))
+	_legenda_box.position = Vector2(0, 184.0 * MAPA_AMPLIADO + 10.0)
+	_legenda_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_legenda_box.visible = false
+	bloco.add_child(_legenda_box)
+	_legenda = GridContainer.new()
+	_legenda.columns = 3
+	_legenda.add_theme_constant_override("h_separation", 16)
+	_legenda.add_theme_constant_override("v_separation", 2)
+	_legenda.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_legenda_box.add_child(_legenda)
 	# objetivo da vez e etiquetas
 	var coluna := VBoxContainer.new()
 	coluna.position = Vector2(0, 196)
 	coluna.add_theme_constant_override("separation", 6)
 	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bloco.add_child(coluna)
+	_mapa_vizinhos.append(coluna)
 	objetivo_box = PanelContainer.new()
 	objetivo_box.add_theme_stylebox_override("panel", faixa(Vector2(12, 8)))
 	objetivo_box.custom_minimum_size = Vector2(400, 0)
@@ -325,6 +349,46 @@ func _montar_mapa() -> void:
 	chips.custom_minimum_size = Vector2(400, 0)
 	chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coluna.add_child(chips)
+
+
+## M: o mapa do mundo inteiro cresce por cima do estoque e do objetivo, com a legenda dos ícones embaixo.
+func _ampliar_mapa(sim: bool) -> void:
+	_mapa_aro.scale = Vector2.ONE * (MAPA_AMPLIADO if sim else 1.0)
+	for v in _mapa_vizinhos:
+		v.visible = not sim
+	_legenda_box.visible = false
+	_legenda_de = ""
+
+
+## Só os ícones que estão no mapa agora.
+func _atualizar_legenda() -> void:
+	if not minimapa.inteiro():
+		return
+	var nomes: Array = minimapa.ICONES.keys().filter(func(n): return minimapa.usados.has(n))
+	var chave := ",".join(nomes)
+	if chave == _legenda_de:
+		return
+	_legenda_de = chave
+	for c in _legenda.get_children():
+		_legenda.remove_child(c)
+		c.queue_free()
+	for n in nomes:
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 6)
+		linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var img := TextureRect.new()
+		img.texture = minimapa.textura(n)
+		img.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		img.custom_minimum_size = Vector2(24, 24)
+		img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		linha.add_child(img)
+		var l := _label(15, linha, 3)
+		l.text = minimapa.ICONES[n]
+		_legenda.add_child(linha)
+	_legenda_box.reset_size()
+	_legenda_box.visible = not nomes.is_empty()
 
 
 ## Canto de cima, à direita: dia, tempo, Sino-Brasa e o mostrador do ciclo.
@@ -588,6 +652,7 @@ func _process(delta: float) -> void:
 			toast_label.text = ""
 	toast_box.visible = toast_label.text != ""
 	prompt_box.visible = prompt_label.text != ""
+	_atualizar_legenda()
 
 
 func _unhandled_input(event: InputEvent) -> void:
