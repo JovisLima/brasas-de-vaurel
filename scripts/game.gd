@@ -367,6 +367,8 @@ const MURALHA := [
 	{"nome": "Muralha de pedra-brasa", "custo": {"pedra": 24, "sal": 6, "brasa": 12}},
 ]
 const CONSERTO_MURALHA := {"madeira": 8}
+## Conserto de uma torre quase no chão, por nível dela; ferida pela metade custa a metade (main.custo_conserto_torre).
+const CONSERTO_TORRE := {"pedra": 4, "madeira": 2}
 ## Portões: cada um sobe sozinho (V perto dele). A vida de cada nível está em muralha.gd (VIDA_PORTAO).
 const PORTOES := [
 	{"nome": "Portão de madeira", "custo": {}},

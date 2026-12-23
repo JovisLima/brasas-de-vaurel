@@ -7,7 +7,7 @@ const Util = preload("res://scripts/util.gd")
 const ICONES := {"melhoria": preload("res://assets/interface/mapa/melhoria.png"), "conserto": preload("res://assets/interface/mapa/conserto.png")}
 ## De quanto em quanto tempo a lista é refeita (segundos).
 const INTERVALO := 0.4
-## Abaixo desta fração da vida o portão ou o muro pede conserto.
+## Abaixo desta fração da vida o portão, o muro ou a torre pede conserto.
 const FERIDO := 0.9
 ## Trechos de muro estragados mais pertos que isto um do outro dividem o mesmo martelo.
 const JUNTAR := 7.0
@@ -45,7 +45,7 @@ func atualizar() -> void:
 	_por(main.nena, 3.2)
 	for s in get_tree().get_nodes_in_group("structures"):
 		if s.kind == "torre":
-			_por(s, float(s.topo) + 1.6)
+			_por(s, float(s.topo) + 1.6, main.torre_ferida(s), Game.can_pay(main.custo_conserto_torre(s)))
 		elif Game.PRODUTORAS.has(s.kind):
 			_por(s, 6.4)
 	for g in get_tree().get_nodes_in_group("portoes"):
