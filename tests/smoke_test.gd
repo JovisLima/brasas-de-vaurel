@@ -2810,7 +2810,28 @@ func _run() -> void:
 	var fim_cena := [false]
 	var cam_antes: Vector3 = main.camera.global_position
 	main.cenas.tocar("abertura", func(): fim_cena[0] = true)
-	check(main.cenas.ativo and main.camera_cena and not main.hud.visible and main.cenas._tomadas.size() == 4, "abertura começa com a câmera e sem HUD")
+	var cine = main.cenas.cinematica
+	check(main.cenas.ativo and main.camera_cena and not main.hud.visible and main.cenas.em_historia() and get_viewport().disable_3d, "abertura começa pela cinemática, sem HUD e sem desenhar o 3D")
+	var falta_arte: PackedStringArray = []
+	for n in cine.CENAS.size():
+		for arte_cine in cine._artes(n):
+			for parte in ["_fundo", "_frente"]:
+				if not ResourceLoader.exists(cine.PASTA + arte_cine + parte + ".webp"):
+					falta_arte.append(arte_cine + parte)
+	check(falta_arte.is_empty(), "pinturas da cinemática %s" % str(falta_arte))
+	check(absf(load(cine.TRILHA).get_length() - cine.duracao()) < 3.0, "trilha da cinemática no tempo das cenas (%.1f s de som, %.1f s de cenas)" % [load(cine.TRILHA).get_length(), cine.duracao()])
+	var dia_antes: float = main.phase_left
+	for n in cine.CENAS.size():
+		check(cine.ativo and cine._i == n, "cinemática na cena %d" % (n + 1))
+		var ev_prox := InputEventAction.new()
+		ev_prox.action = "ui_accept"
+		ev_prox.pressed = true
+		Input.parse_input_event(ev_prox)
+		var limite := Time.get_ticks_msec() + 20000
+		while cine.ativo and cine._i == n and Time.get_ticks_msec() < limite:
+			await get_tree().process_frame
+	check(main.phase_left >= dia_antes, "a cinemática não gasta o dia")
+	check(not cine.ativo and main.cenas.ativo and main.cenas._tomadas.size() == 2 and not get_viewport().disable_3d, "depois da cinemática vêm as tomadas da vila")
 	await wait(0.6)
 	check(main.camera.global_position.distance_to(cam_antes) > 5.0 and not fim_cena[0], "câmera da abertura passeia pela vila")
 	var ev_pular := InputEventAction.new()

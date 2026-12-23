@@ -33,6 +33,17 @@ func foto(nome: String) -> void:
 func _cena(qual: String) -> void:
 	main.cenas.forcar = true
 	main.cenas.tocar(qual)
+	var cine = main.cenas.cinematica
+	if cine.ativo:
+		# as pinturas têm fotos próprias (tests/video_cinematica.tscn): aqui só a passagem para a vila
+		cine._i = cine.CENAS.size() - 1
+		cine._entrar(cine._montar(cine._i))
+		cine._t = float(cine.CENAS[cine._i]["dura"]) - 1.5
+		while cine.ativo and cine._t < float(cine.CENAS[cine._i]["dura"]) - 0.7:
+			await get_tree().process_frame
+		await foto("cena_%s_queima" % qual)
+		while cine.ativo:
+			await get_tree().process_frame
 	var n: int = main.cenas._tomadas.size()
 	for i in n:
 		# espera o meio de cada tomada, com a frase já aparecendo

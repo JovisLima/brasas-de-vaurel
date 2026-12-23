@@ -38,6 +38,8 @@ func alvos() -> Dictionary:
 	var a := {"amb_vila": 0.0, "amb_passaros": 0.0, "amb_vento": 0.0, "amb_grilos": 0.0, "amb_chuva": 0.0, "amb_fogo": 0.0, "amb_fervura": 0.0}
 	if main == null or main.player == null:
 		return a
+	if main.cenas != null and main.cenas.em_historia():
+		return a  # a cinemática de abertura já traz os próprios sons
 	var pos: Vector3 = main.player.global_position
 	if main.masmorra != null and main.masmorra.dentro(pos):
 		a["amb_vento"] = 0.25
