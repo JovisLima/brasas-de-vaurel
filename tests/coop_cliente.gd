@@ -205,6 +205,9 @@ func _run() -> void:
 		check(await ate(func(): return main.menu.is_open and not main.menu.title_label.text.contains("(1/5)"), 20.0), "o convidado conversa com o viajante da estrada")
 		main.menu.close()
 	check(await ate(func(): return p.refeicao == "caldo", 15.0), "banquete do anfitrião chega ao convidado")
+	check(await ate(func():
+		var ids: Array = main.hud.faixa_efeitos.efeitos.map(func(e): return e["id"])
+		return ids.has("escudo") and ids.has("refeicao"), 15.0), "os efeitos que o anfitrião calcula aparecem no HUD do convidado")
 	# pets e montarias: doma um Brasalisco e monta
 	var bra = null
 	for id in main.montarias.rede:

@@ -179,6 +179,7 @@ func _process(delta: float) -> void:
 	_seguir(p, delta)
 	if especie == "cogumelo" and not p.dead and Util.flat_dist(global_position, p.global_position) < 6.0:
 		p.health = minf(p.max_health, p.health + CURA_COGUMELO * delta)
+		p.na_area("cogumelo", CURA_COGUMELO)
 	if especie == "eremita" or especie == "fiapo":
 		_poder(p, delta)
 

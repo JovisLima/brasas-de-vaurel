@@ -6,12 +6,14 @@
 ##   mostrador do ciclo dia/noite;
 ## - embaixo, no meio: você (retrato do ofício, nome, nível, XP e vida); à esquerda, a arma e as
 ##   habilidades (Q, R e o Frasco); à direita, o que está vestindo/comendo e a árvore (K);
-## - acima do retrato: o que o E faz aqui e os avisos curtos. A lista de controles fica escondida (H).
+## - logo acima do cartão: os ícones do que ajuda ou atrapalha o personagem (scripts/faixa_efeitos.gd);
+## - acima deles: o que o E faz aqui e os avisos curtos. A lista de controles fica escondida (H).
 extends CanvasLayer
 
 const Tema = preload("res://scripts/tema.gd")
 const Movimento = preload("res://scripts/movimento.gd")
 const Ganhos = preload("res://scripts/ganhos.gd")
+const FaixaEfeitos = preload("res://scripts/faixa_efeitos.gd")
 
 ## [id, nome, cor, ícone]
 const RECURSOS := [
@@ -109,6 +111,8 @@ var slot_armadura: Slot
 var slot_traje: Slot
 var slot_comida: Slot
 var slot_arvore: Slot
+## Ícones de buffs e debuffs.
+var faixa_efeitos: FaixaEfeitos
 ## Ofício e arma em texto (dica ao passar o mouse e testes).
 var oficio_label: Label
 var skill_label: Label
@@ -170,13 +174,11 @@ func _ready() -> void:
 	message_box.visible = false
 
 	toast_box = _pilula(Color(0.1, 0.08, 0.06, 0.78), Tema.BRASA)
-	toast_box.offset_bottom = -186.0
 	toast_label = _label(18, toast_box)
 	toast_label.add_theme_color_override("font_color", Tema.BRASA_CLARA)
 	toast_box.visible = false
 
 	prompt_box = _pilula(Color(0.05, 0.08, 0.1, 0.8), Tema.NEVOA)
-	prompt_box.offset_bottom = -138.0
 	prompt_label = _label(19, prompt_box)
 	prompt_label.add_theme_color_override("font_color", Color(0.82, 0.95, 1.0))
 	prompt_box.visible = false
@@ -187,7 +189,6 @@ func _ready() -> void:
 	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	help.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help.offset_bottom = -236.0
 	help.visible = false
 
 	ganhos = Ganhos.new()
@@ -599,6 +600,10 @@ func _montar_voce() -> void:
 	slot_traje = _slot(dir, "escama", "")
 	slot_comida = _slot(dir, "peixe", "")
 	slot_arvore = _slot(dir, "sino", "arvore")
+	faixa_efeitos = FaixaEfeitos.new()
+	faixa_efeitos.position = Vector2(396, -56)
+	faixa_efeitos.size = Vector2(FaixaEfeitos.POR_LINHA * (FaixaEfeitos.LADO + FaixaEfeitos.VAO), FaixaEfeitos.LADO)
+	bloco.add_child(faixa_efeitos)
 	# dica dos controles, no canto
 	help_dica = _label(16, raiz, 4)
 	help_dica.text = "%s: controles" % Game.tecla("ajuda")
@@ -652,10 +657,17 @@ func _process(delta: float) -> void:
 			toast_label.text = ""
 	toast_box.visible = toast_label.text != ""
 	prompt_box.visible = prompt_label.text != ""
+	# os avisos ficam acima da faixa de efeitos
+	var acima := faixa_efeitos.altura()
+	prompt_box.offset_bottom = -124.0 - acima
+	toast_box.offset_bottom = -172.0 - acima
+	help.offset_bottom = -222.0 - acima
 	_atualizar_legenda()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("efeitos"):
+		faixa_efeitos.proximo()
 	if visible and event.is_action_pressed("ajuda"):
 		help.visible = not help.visible
 		atualizar_ajuda()
@@ -693,6 +705,7 @@ func _pulsar(n: Label) -> void:
 ## vida, vida_max, sino, sino_max, sino_nivel, frag, chips ([[texto, cor]]), skill, skill_pronto, oficio.
 ## Opcionais: ciclo (0–1: dia na metade de cima do mostrador, noite na de baixo), skill2, frasco,
 ## arma, arma_icone, arma_cd, furia, nome, oficio_id, nivel, xp (Vector2i dentro do nível),
+## efeitos (de efeitos_ativos.gd),
 ## armadura, traje, refeicao ([nome, segundos]), pontos (da árvore) e objetivo (o da vez).
 func set_estado(d: Dictionary) -> void:
 	var noite: bool = d["fase"] == "Noite"
@@ -726,6 +739,7 @@ func set_estado(d: Dictionary) -> void:
 			l.text = String(ch[0])
 			l.add_theme_color_override("font_color", Color(ch[1]).lightened(0.35))
 			chips.add_child(p)
+	faixa_efeitos.atualizar(d.get("efeitos", []))
 	# você
 	var of_id := String(d.get("oficio_id", ""))
 	nome_label.text = String(d.get("nome", ""))
@@ -814,6 +828,8 @@ func atualizar_ajuda() -> void:
 		t.call("melhorar"), t.call("inventario"), t.call("retorno"),
 		t.call("montar"), t.call("emote_1"), t.call("emote_2"), t.call("emote_3"), t.call("emote_4"), t.call("ping"), t.call("bestiario"), t.call("modo_foto"), "Start" if Game.usando_controle else "Esc",
 		t.call("build_wall"), Game.cost_text("muro"), t.call("build_tower"), Game.cost_text("torre"), t.call("build_trap"), Game.cost_text("armadilha")]
+	if Game.usando_controle:
+		help.text += "\n%s: ver o que está ajudando ou atrapalhando você" % t.call("efeitos")
 
 
 ## Objetivo pedido (tutorial e afins). Texto vazio volta para o objetivo da vez.

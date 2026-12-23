@@ -11,6 +11,7 @@ const MontariasScript = preload("res://scripts/montarias.gd")
 const MasmorraScript = preload("res://scripts/masmorra.gd")
 const TempoScript = preload("res://scripts/tempo.gd")
 const ClimaMapaScript = preload("res://scripts/clima_mapa.gd")
+const EfeitosAtivos = preload("res://scripts/efeitos_ativos.gd")
 const IncendiosScript = preload("res://scripts/incendios.gd")
 const BrigadaScript = preload("res://scripts/brigada.gd")
 const PlantaVila = preload("res://scripts/planta_vila.gd")
@@ -4560,20 +4561,10 @@ func _update_hud() -> void:
 		chips.append(["Fenda: %ds" % int(ceil(masmorra.resta)), Color(0.75, 0.5, 1.0)])
 	if desafio.ativo:
 		chips.append(["Desafio da Semana", Color(0.5, 0.85, 1.0)])
-	if player.refeicao != "":
-		chips.append(["%s %ds" % [pesca.RECEITAS[player.refeicao]["nome"], int(ceil(player.refeicao_left))], Color(0.6, 0.9, 0.55)])
-	var clima_aqui := clima_em(player.global_position)
 	if missoes.ativo():
 		chips.append(["Pedido: " + missoes.texto(), Color(1.0, 0.82, 0.5)])
 	if tempo.atual != "":
-		var cl_t: String = tempo.clima_em(player.global_position)
-		var sofre_t: bool = cl_t != "" and clima_aqui == "" and not protegido(player, cl_t)
-		chips.append([tempo.nome() + (": -%.1f vida/s" % tempo.DANO if sofre_t else ""), Color(0.8, 0.88, 1.0) if tempo.atual != "chuva_cinzas" else Color(0.85, 0.6, 0.45)])
-	if clima_aqui != "":
-		if protegido(player, clima_aqui):
-			chips.append(["Protegido do %s" % clima_aqui, Tema.NEVOA if clima_aqui == "frio" else Tema.BRASA])
-		else:
-			chips.append(["%s: -%d vida/s" % ["Frio" if clima_aqui == "frio" else "Calor", int(round(dano_clima(player.global_position) * (1.0 - resistencia_clima(player))))], Color(0.55, 0.8, 1.0) if clima_aqui == "frio" else Color(1.0, 0.45, 0.25)])
+		chips.append([tempo.nome(), Color(0.8, 0.88, 1.0) if tempo.atual != "chuva_cinzas" else Color(0.85, 0.6, 0.45)])
 	if state != "playing":
 		chips.clear()  # fim da temporada: nada de frio, clima ou pedido por trás da mensagem final
 	var livres: int = ProgressaoScript.pontos_do_nivel(player.nivel) - ProgressaoScript.gastos(player.arvore)
@@ -4592,7 +4583,7 @@ func _update_hud() -> void:
 		"fase": phase, "dia": day, "total": 0 if sem_fim else FINAL_NIGHT, "tempo": tempo_txt, "ciclo": ciclo,
 		"vida": player.health, "vida_max": player.max_health, "estamina": player.estamina,
 		"sino": bell.health, "sino_max": bell.max_health, "sino_nivel": bell.level,
-		"frag": Game.fragments, "chips": chips,
+		"frag": Game.fragments, "chips": chips, "efeitos": _efeitos_do_jogador(),
 		"skill": ceil(player.skill_cd), "skill_pronto": player.skill_ready(),
 		"skill2": ceil(player.skill2_cd) if player.tem_q2() else -1.0,
 		"frasco": Vector2i(player.frasco, player.frasco_max()),
@@ -4622,6 +4613,17 @@ func _update_hud() -> void:
 			hud.set_colosso(info)
 	else:
 		hud.set_boss("")
+
+
+## O que ajuda ou atrapalha o jogador, para a faixa de ícones (a lista é refeita umas 10 vezes por segundo).
+var _efeitos_hud: Array = []
+var _efeitos_ms := -1000
+func _efeitos_do_jogador() -> Array:
+	var agora := Time.get_ticks_msec()
+	if agora - _efeitos_ms >= 100:
+		_efeitos_ms = agora
+		_efeitos_hud = EfeitosAtivos.lista(self, player)
+	return _efeitos_hud
 
 
 ## Objetivo da vez no HUD, quando nenhum outro (tutorial) foi pedido: [título, texto].
@@ -6431,7 +6433,8 @@ func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
-		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco, p.personagem, p.r_adiantada]
+		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco, p.personagem, p.r_adiantada,
+		p.foto_efeitos() if p.remoto else []]
 
 
 const ALCANCE_FOTO := 90.0
@@ -6665,6 +6668,8 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 			if d.size() > 35:
 				p.skill2_cd -= maxf(0.0, float(d[35]) - p.r_adiantada)
 				p.r_adiantada = float(d[35])
+			if d.size() > 36:
+				p.aplicar_efeitos(d[36])
 		if d.size() > 17:
 			if String(d[16]) != p.refeicao:
 				p.refeicao = String(d[16])
