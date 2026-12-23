@@ -73,6 +73,7 @@ const VilaVivaScript = preload("res://scripts/vila_viva.gd")
 const NaturezaVivaScript = preload("res://scripts/natureza_viva.gd")
 const EncontrosScript = preload("res://scripts/encontros.gd")
 const BichosVilaScript = preload("res://scripts/bichos_vila.gd")
+const FaunaVivaScript = preload("res://scripts/fauna_viva.gd")
 const TelaPrincipalScript = preload("res://scripts/tela_principal.gd")
 const VisualJogadorScript = preload("res://scripts/visual_jogador.gd")
 const CenasScript = preload("res://scripts/cenas.gd")
@@ -321,8 +322,11 @@ var vila_viva
 var natureza
 var encontros
 var bichos_vila
+## Bichos de enfeite soltos pelo mapa, no mar, nos lagos e no céu (fauna_viva.gd).
+var fauna_viva
 ## Onde há flores no mapa (para as borboletas).
 var flores := PackedVector3Array()
+const FLORES := ["flores", "margaridas", "campainhas", "botoes_ouro"]
 ## Tela principal (antes da temporada) e a câmera de palco dela.
 var tela_principal
 ## Tela de carregamento (só enquanto o mundo é montado; null nos testes).
@@ -755,6 +759,10 @@ func _ready() -> void:
 	bichos_vila.main = self
 	add_child(bichos_vila)
 	bichos_vila.montar()
+	fauna_viva = FaunaVivaScript.new()
+	fauna_viva.main = self
+	add_child(fauna_viva)
+	fauna_viva.montar()
 	_populate_camps()
 	if Rede.cliente():
 		# no convidado, quem simula os Enfumados é o anfitrião
@@ -2140,7 +2148,7 @@ func _decorate() -> void:
 	for chave in por_modelo:
 		var refs := Modelos.multi(self, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
 		coleta.ligar_copias(_ids_cen.get(chave, []), refs)
-		if String(chave[0]).contains("flores"):
+		if FLORES.any(func(f): return String(chave[0]).contains(f)):
 			for t in por_modelo[chave]:
 				flores.append((t as Transform3D).origin)
 		elif String(chave[0]).contains("arbusto"):
