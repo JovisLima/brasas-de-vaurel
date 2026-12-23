@@ -220,9 +220,8 @@ func _process(delta: float) -> void:
 			main.hud.toast("Você encontrou: %s" % MARCOS[b]["nome"])
 
 
-## No minimapa, um losango claro nos marcos já encontrados.
+## No minimapa, a montanha com bandeira nos marcos já encontrados.
 func desenhar(mm) -> void:
 	for b in marcos:
 		if marcos[b]["achado"]:
-			var q: Vector2 = mm._p(marcos[b]["pos"])
-			mm.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -5), q + Vector2(4, 0), q + Vector2(0, 5), q + Vector2(-4, 0)]), Color(1.0, 0.93, 0.72))
+			mm.icone("marco", marcos[b]["pos"])

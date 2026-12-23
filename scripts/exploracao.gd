@@ -821,43 +821,35 @@ func desenhar(mm) -> void:
 	for il in ilhotas:
 		if not mm.visto(il["centro"]):
 			continue
-		var iq: Vector2 = mm._p(il["centro"])
 		match String(il["tipo"]):
 			"bau":
-				mm.draw_rect(Rect2(iq - Vector2(2.5, 2.0), Vector2(5, 4)), Color(1.0, 0.8, 0.35))
+				mm.icone("bau", il["centro"])
 			"ninho":
-				mm.draw_colored_polygon(PackedVector2Array([iq + Vector2(0, -3.5), iq + Vector2(3.5, 2.8), iq + Vector2(-3.5, 2.8)]), Color(0.85, 0.2, 0.2, 0.95))
+				mm.icone("ninho", il["centro"])
 			"segredo":
 				var usado := Game.unlocks.has("segredo:" + String(il["id"]))
-				mm.draw_circle(iq, 3.0, Color(0.7, 0.6, 1.0, 0.5 if usado else 0.95))
+				mm.icone("segredo", il["centro"], false, false, Color(0.7, 0.7, 0.7, 0.6) if usado else Color.WHITE)
 	for id in terras:
 		var d: Dictionary = terras[id]
 		var cor: Color = ARTEFATOS[id]["cor"]
 		for n in d["pilares"]:
 			if pilar_aceso(id, int(n.get_meta("i"))) or mm.visto(n.global_position):
-				var q: Vector2 = mm._p(n.global_position)
-				var aceso := pilar_aceso(id, int(n.get_meta("i")))
-				mm.draw_rect(Rect2(q - Vector2(1.5, 3.5), Vector2(3, 7)), Color(1.0, 0.55, 0.2) if aceso else Color(0.55, 0.5, 0.45))
+				mm.icone("pilar" if pilar_aceso(id, int(n.get_meta("i"))) else "pilar_apagado", n.global_position)
 		# cada pilar aceso mostra a região de uma peça
 		for i in mini(d["pecas"].size(), d["pistas"].size()):
 			if not pilar_aceso(id, i) or peca_achada(id, i):
 				continue
-			var pq: Vector2 = mm._p(d["pistas"][i])
 			mm.arco(d["pistas"][i], PISTA_RAIO, Color(cor.r, cor.g, cor.b, 0.5 + 0.4 * pulso), 1.5)
-			mm.draw_circle(pq, 1.5, cor)
+			mm.icone("peca", d["pistas"][i], true, false, Color(1, 1, 1, 0.75))
 		for n in d["pecas"]:
 			if n.visible and mm.visto(n.global_position) and Util.flat_dist(n.global_position, main.player.global_position) < 40.0:
-				mm.draw_circle(mm._p(n.global_position), 2.5, cor)
+				mm.icone("peca", n.global_position, false, true)
 		if d.has("portal") and not arena_vencida(id) and (pilares_acesos(id) >= 3 or mm.visto(d["portal"].global_position)):
-			var pp: Vector2 = mm._p(d["portal"].global_position)
-			mm.draw_arc(pp, 4.5, 0.0, TAU, 16, Color(1.0, 0.85, 0.4), 2.0)
-			if portal_aberto(id):
-				mm.draw_circle(pp, 3.0, Color(1.0, 0.6, 0.25, 0.6 + 0.4 * pulso))
+			var ab := portal_aberto(id)
+			mm.icone("portal", d["portal"].global_position, ab, ab, Color.WHITE if ab else Color(0.72, 0.7, 0.7))
 		for c in d["acampamentos"]:
 			if mm.visto(c["pos"]):
-				var cq: Vector2 = mm._p(c["pos"])
-				var r := {"pequeno": 2.5, "medio": 3.2, "grande": 4.0}[c["tamanho"]] as float
-				mm.draw_colored_polygon(PackedVector2Array([cq + Vector2(0, -r), cq + Vector2(r, r * 0.8), cq + Vector2(-r, r * 0.8)]), Color(0.75, 0.2, 0.2, 0.9))
+				mm.icone("acampamento", c["pos"], false, false, Color.WHITE, {"pequeno": 0.75, "medio": 0.9, "grande": 1.1}[c["tamanho"]])
 
 
 # ---------------------------------------------------------------- acampamentos

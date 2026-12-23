@@ -2773,6 +2773,41 @@ func _run() -> void:
 	var salvo_n = Save.load_season()
 	check(salvo_n is Dictionary and String(salvo_n.get("explorado", "")) == mm.salvar_nevoa(), "salvamento guarda o mapa explorado")
 	mm.carregar_nevoa(nevoa_salva)
+	for n in mm.ICONES:
+		check(mm.textura(n) != null, "ícone do minimapa: %s" % n)
+	mm.mudar_vista(1)
+	check(mm.inteiro() and mm.escala() < 0.2, "M mostra o mapa inteiro")
+	mm.mudar_vista(0)
+	# avisos nas construções: seta com material para melhorar, martelo com obra estragada
+	var av = main.avisos_obras
+	var aviso_de := func(no) -> Dictionary:
+		av.atualizar()
+		for it_av in av.lista:
+			if it_av["no"] == no:
+				return it_av
+		return {}
+	var est_av: Dictionary = Game.stock.duplicate()
+	var moch_av: Dictionary = Game.mochila(null).duplicate()
+	var g_av = get_tree().get_nodes_in_group("portoes")[0]
+	var nivel_av: int = g_av.level
+	var vida_av: float = g_av.health
+	g_av.level = 1
+	Game.mochila(null).clear()
+	for k in Game.stock:
+		Game.stock[k] = 0
+	g_av.health = g_av.max_health
+	check(aviso_de.call(g_av).is_empty(), "sem material e inteiro: portão sem aviso")
+	g_av.health = g_av.max_health * 0.5
+	var av1: Dictionary = aviso_de.call(g_av)
+	check(av1.get("conserto", false) and not av1["pode"] and not av1["melhoria"], "portão ferido sem material: martelo apagado")
+	for k in Game.stock:
+		Game.stock[k] = 999
+	av1 = aviso_de.call(g_av)
+	check(av1.get("conserto", false) and av1["pode"] and av1["melhoria"], "com material: martelo aceso e seta de melhoria")
+	g_av.health = vida_av
+	g_av.level = nivel_av
+	Game.mochila(null).merge(moch_av, true)
+	Game.stock.assign(est_av)
 	# modo foto
 	main.menu.close()
 	check(main.modo_foto.pode_abrir(), "modo foto pode abrir no meio da partida")

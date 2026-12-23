@@ -2994,9 +2994,6 @@ msgstr "E: customize the character"
 msgid "E: tocar o sino e começar a temporada"
 msgstr "E: ring the bell and start the season"
 
-msgid "%s caído  ·  conserte a muralha para reerguer"
-msgstr "%s down  ·  repair the wall to raise it again"
-
 msgid "E: fechar %s"
 msgstr "E: close %s"
 
@@ -6906,3 +6903,78 @@ msgstr "The last bell still tolls. And now it is counting on you."
 
 msgid "Espaço: próxima cena  ·  Esc: pular"
 msgstr "Space: next scene  ·  Esc: skip"
+
+msgid "%s caído  ·  E: consertar a muralha"
+msgstr "%s down  ·  E: repair the wall"
+
+msgid "Precisa de conserto: aperte E num trecho do muro"
+msgstr "Needs repair: press E at a wall section"
+
+msgid "Portão"
+msgstr "Gate"
+
+msgid "Oficina do Ivo"
+msgstr "Ivo's workshop"
+
+msgid "Curtume da Nena"
+msgstr "Nena's tannery"
+
+msgid "Baú"
+msgstr "Chest"
+
+msgid "Quadro de pedidos"
+msgstr "Request board"
+
+msgid "Fogueira da cozinha"
+msgstr "Cooking fire"
+
+msgid "Dá para melhorar"
+msgstr "Can be upgraded"
+
+msgid "Precisa de conserto"
+msgstr "Needs repair"
+
+msgid "Acampamento inimigo"
+msgstr "Enemy camp"
+
+msgid "Ninho"
+msgstr "Nest"
+
+msgid "Pedra de segredo"
+msgstr "Secret stone"
+
+msgid "Pilar apagado"
+msgstr "Unlit pillar"
+
+msgid "Pilar aceso"
+msgstr "Lit pillar"
+
+msgid "Peça de artefato"
+msgstr "Artifact piece"
+
+msgid "Ruína"
+msgstr "Ruin"
+
+msgid "Marco"
+msgstr "Landmark"
+
+msgid "Balsa"
+msgstr "Raft"
+
+msgid "Bicho selvagem"
+msgstr "Wild animal"
+
+msgid "Sua montaria"
+msgstr "Your mount"
+
+msgid "Tobias, o mercador"
+msgstr "Tobias, the merchant"
+
+msgid "Morador perdido"
+msgstr "Lost villager"
+
+msgid "Marca do grupo"
+msgstr "Group mark"
+
+msgid "Perigo"
+msgstr "Danger"

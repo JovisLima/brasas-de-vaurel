@@ -62,6 +62,7 @@ const EstradaScript = preload("res://scripts/estrada.gd")
 const LajesScript = preload("res://scripts/lajes.gd")
 const PedrasScript = preload("res://scripts/pedras.gd")
 const DestaquesScript = preload("res://scripts/destaques.gd")
+const AvisosObrasScript = preload("res://scripts/avisos_obras.gd")
 const AcampSolidoScript = preload("res://scripts/acampamento_solido.gd")
 ## Colisão das pedras e caminhos livres (contagens para os testes).
 var pedras
@@ -444,6 +445,8 @@ var travessia
 ## Pilares de Brasa, peças do artefato, Portais do Guardião, Arenas e acampamentos de cada terra.
 var exploracao
 var destaques
+## Setas e martelos em cima das construções que podem melhorar ou pedem conserto (avisos_obras.gd).
+var avisos_obras
 ## A construção ou formação grande de cada bioma, visível de longe (ver marcos.gd).
 var marcos
 ## Conjuntos de cenário com chão próprio: poças com junco, lava, gelo à mostra (ver cantos.gd).
@@ -719,6 +722,10 @@ func _ready() -> void:
 	destaques.main = self
 	add_child(destaques)
 	destaques.montar()
+	avisos_obras = AvisosObrasScript.new()
+	avisos_obras.name = "AvisosObras"
+	avisos_obras.main = self
+	add_child(avisos_obras)
 	pedras = PedrasScript.new()
 	pedras.montar(self)
 	acamp_solido = AcampSolidoScript.new()
@@ -3522,6 +3529,9 @@ func interact(who) -> void:
 	if st == bau_vila:
 		abrir_bau_vila(who)
 		return
+	if st != null and st.is_in_group("portoes") and st.caido():
+		_open_muralha()  # é ali que se conserta
+		return
 	if st != null and st.is_in_group("portoes"):
 		var aviso: String = st.alternar(who)
 		hud.toast(aviso)
@@ -3969,7 +3979,7 @@ func alvo_de_melhoria(who) -> Node3D:
 		return null
 	var cands: Array = []
 	for s in get_tree().get_nodes_in_group("structures"):
-		if s.kind == "torre":
+		if s.kind == "torre" or Game.PRODUTORAS.has(s.kind):
 			cands.append(s)
 	cands.append_array(get_tree().get_nodes_in_group("portoes"))
 	cands.append_array(get_tree().get_nodes_in_group("vigias"))
@@ -4003,6 +4013,9 @@ func _info_melhoria(n) -> Dictionary:
 	if n.is_in_group("structures") and n.kind == "torre":
 		var t: int = n.nivel()
 		return {"nome": "esta torre", "nivel": t, "max": Game.TORRES.size(), "prox": Game.TORRES[t] if t < Game.TORRES.size() else {}}
+	if n.is_in_group("structures") and Game.PRODUTORAS.has(n.kind):
+		var pr: int = produtoras_nivel
+		return {"nome": "Serraria e Pedreira", "nivel": pr, "max": Game.PRODUTORAS_NIVEL.size(), "prox": Game.PRODUTORAS_NIVEL[pr] if pr < Game.PRODUTORAS_NIVEL.size() else {}}
 	if n.is_in_group("portoes"):
 		return {"nome": String(n.nome), "nivel": int(n.level), "max": Game.PORTOES.size(), "prox": Game.PORTOES[n.level] if n.level < Game.PORTOES.size() else {}}
 	if n.is_in_group("vigias"):
@@ -4062,6 +4075,9 @@ func melhorar(who) -> void:
 		return
 	if n.is_in_group("vigias"):
 		_treinar_vigia(n)
+		return
+	if n.is_in_group("structures") and Game.PRODUTORAS.has(n.kind):
+		_melhorar_produtoras(false)
 		return
 	if not Game.pay_cost(prox["custo"]):
 		hud.toast("Falta material: %s." % Game.cost_str(prox["custo"]))
@@ -4406,9 +4422,12 @@ func _update_hud() -> void:
 	elif st != null and st.is_in_group("muralha"):
 		if st.portao:
 			if st.caido():
-				hud.set_prompt("%s caído  ·  conserte a muralha para reerguer" % st.nome)
+				hud.set_prompt("%s caído  ·  E: consertar a muralha" % st.nome)
 			else:
-				hud.set_prompt(("E: fechar %s" if st.aberto else "E: abrir %s") % st.nome + "  (%d%%)" % int(100.0 * st.health / st.max_health))
+				var estado := "  (%d%%)" % int(100.0 * st.health / st.max_health)
+				if avisos_obras.estragado(st):
+					estado += "\nPrecisa de conserto: aperte E num trecho do muro"
+				hud.set_prompt(("E: fechar %s" if st.aberto else "E: abrir %s") % st.nome + estado)
 		else:
 			hud.set_prompt("E: reforçar ou consertar a muralha" + ("  (trecho caído)" if st.caido() else ""))
 	elif st != null and st.is_in_group("bases_torre"):
@@ -5683,7 +5702,7 @@ func _opcao_obra(titulo: String, niveis: Array, atual: int, acao: Callable) -> D
 	return _opt("%s: %s (nível %d)  ·  %s\n      %s" % [titulo, prox["nome"], atual + 1, Game.cost_str(custo_vila(prox["custo"])), prox["desc"]], Game.can_pay(custo_vila(prox["custo"])), acao, Color(1.0, 0.85, 0.6), icone_de(custo_vila(prox["custo"])))
 
 
-func _melhorar_produtoras() -> void:
+func _melhorar_produtoras(reabrir: bool = true) -> void:
 	var prox: Dictionary = Game.PRODUTORAS_NIVEL[produtoras_nivel]
 	if not Game.pay_cost(custo_vila(prox["custo"])):
 		hud.toast("Falta material.")
@@ -5691,7 +5710,8 @@ func _melhorar_produtoras() -> void:
 	set_produtoras(produtoras_nivel + 1)
 	Fx.play("construir")
 	aviso_para_todos("Serraria e Pedreira: %s." % prox["nome"], false)
-	_open_muralha()
+	if reabrir:
+		_open_muralha()
 
 
 func _open_muralha() -> void:
