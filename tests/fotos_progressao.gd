@@ -155,12 +155,12 @@ func _run() -> void:
 	main.bell.level = 2
 	main.resgates.na_vila = []
 	Game.add("madeira", 80)
-	main.try_build("serraria", Vector3(22, 0, -8), Vector3.FORWARD, p)
+	main.ativar_produtora(p, "serraria")
 	var serr = main.get_tree().get_nodes_in_group("structures").filter(func(s): return s.kind == "serraria")
 	if not serr.is_empty():
 		serr[0].prod_t = 0.01
 		main.hud.show_message("", 0.01)
-		await ir(Vector3(22, 0, -3), 1.0)
+		await ir(main.PlantaVila.PRODUTORAS["serraria"] + Vector3(0, 0, -3.0), 1.0)
 		main.hud.show_message("", 0.01)
 		await espera(0.2)
 		await foto("15_serraria_parada_sem_morador")

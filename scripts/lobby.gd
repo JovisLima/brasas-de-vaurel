@@ -11,7 +11,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 
-const ALTAR := Vector3(-6.5, 0, -3.0)
+const ALTAR := preload("res://scripts/planta_vila.gd").ALTAR
 ## A Sala é uma fileira de manequins à esquerda do Altar, olhando para ele.
 const FILEIRA_X := -10.5
 const FILEIRA_Z := Vector2(-11.0, -4.5)

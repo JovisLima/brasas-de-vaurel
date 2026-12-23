@@ -79,7 +79,7 @@ func _run() -> void:
 	main.bell.level = 2
 	Game.add("madeira", 60)
 	Game.add("pedra", 8)
-	check(main.try_build("serraria", Vector3(-29, 0, -8), Vector3.FORWARD), "anfitrião ergue uma Serraria")
+	check(main.try_build("serraria", Vector3.ZERO, Vector3.FORWARD), "anfitrião ativa a Serraria")
 	main.tempo.definir("nevasca")
 	Game.add("pedra", 6)
 	Game.add("brasa", 2)

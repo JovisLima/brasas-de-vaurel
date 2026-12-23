@@ -10,7 +10,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 
-const QUADRO_POS := Vector3(10.5, 0, 3.0)
+const QUADRO_POS := preload("res://scripts/planta_vila.gd").QUADRO_PEDIDOS
 ## Quem pede (os moradores resgatados entram na lista quando chegam à vila).
 const QUEM := ["Ivo Malho", "Nena Couraça", "Mestra Ilda", "Pipa Faísca"]
 ## [recurso, quantidade base] dos pedidos de entrega.
@@ -36,7 +36,7 @@ func _ready() -> void:
 	quadro = Ponto.new()
 	main.add_child(quadro)
 	quadro.global_position = QUADRO_POS
-	quadro.rotation.y = -1.4
+	quadro.rotation.y = -0.15
 	# quadro de pedidos do Tripo (vil_quadro.glb): tábua com papéis pregados e telhadinho
 	Tripo.objeto(quadro, "vil_quadro", Vector3(0, 2.4, 0))
 	Util.sign_label(quadro, "Quadro de Pedidos  (E)", Vector3(0, 2.9, 0))

@@ -64,8 +64,8 @@ const COSTS := {
 ## Produtoras: constroem caro, mas rendem sozinhas para o estoque de todos.
 ## "sino" = nível do Sino-Brasa que libera a planta; "max" = quantas a vila pode ter.
 const PRODUTORAS := {
-	"serraria": {"nome": "Serraria", "recurso": "madeira", "qtd": 3, "intervalo": 25.0, "sino": 2, "max": 2, "tecla": "Z"},
-	"pedreira": {"nome": "Pedreira", "recurso": "pedra", "qtd": 3, "intervalo": 25.0, "sino": 3, "max": 2, "tecla": "X"},
+	"serraria": {"nome": "Serraria", "recurso": "madeira", "qtd": 3, "intervalo": 25.0, "sino": 2},
+	"pedreira": {"nome": "Pedreira", "recurso": "pedra", "qtd": 3, "intervalo": 25.0, "sino": 3},
 }
 
 ## Ofícios (classes). "vida" multiplica a vida máxima; "recarga" é o tempo da habilidade Q.
@@ -414,8 +414,6 @@ const ACTIONS := {
 	"build_wall": [KEY_B],
 	"build_tower": [KEY_T],
 	"build_trap": [KEY_G],
-	"build_serraria": [KEY_Z],
-	"build_pedreira": [KEY_X],
 	"dash": [KEY_SHIFT],
 	"montar": [KEY_F],
 	"emote_1": [KEY_1],
@@ -440,7 +438,6 @@ const JOY_BUTTONS := [
 	["attack", JOY_BUTTON_A], ["interact", JOY_BUTTON_X], ["skill", JOY_BUTTON_Y],
 	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
 	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["skill2", JOY_BUTTON_BACK],
-	["build_serraria", JOY_BUTTON_LEFT_STICK], ["build_pedreira", JOY_BUTTON_RIGHT_STICK],
 	["ping", JOY_BUTTON_DPAD_UP], ["frasco", JOY_BUTTON_DPAD_DOWN],
 	["arma_especial", JOY_BUTTON_DPAD_RIGHT], ["arma_suprema", JOY_BUTTON_DPAD_LEFT],
 	["restart", JOY_BUTTON_START],
@@ -459,7 +456,6 @@ const NOMES_ACOES := [
 	["move_up", "Andar para cima"], ["move_down", "Andar para baixo"], ["move_left", "Andar para a esquerda"], ["move_right", "Andar para a direita"],
 	["attack", "Atacar"], ["interact", "Falar e interagir"], ["skill", "Habilidade"], ["skill2", "Segunda habilidade"], ["frasco", "Frasco de Brasa (cura)"], ["arvore", "Árvore de habilidades"], ["dash", "Rolar"], ["montar", "Montar"],
 	["build_wall", "Erguer muro"], ["build_tower", "Erguer torre-brasa"], ["build_trap", "Armadilha"],
-	["build_serraria", "Erguer serraria"], ["build_pedreira", "Erguer pedreira"],
 	["arma_especial", "Especial da arma lendária"], ["arma_suprema", "Suprema da arma lendária"],
 	["melhorar", "Melhorar (torre, portão, vigia, NPC)"], ["inventario", "Inventário"], ["retorno", "Voltar para a vila (emergência)"],
 	["ping", "Marcar no mapa"], ["mapa", "Minimapa perto/longe"], ["bestiario", "Bestiário"], ["modo_foto", "Modo foto"], ["ajuda", "Mostrar controles"],

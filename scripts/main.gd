@@ -13,6 +13,7 @@ const TempoScript = preload("res://scripts/tempo.gd")
 const ClimaMapaScript = preload("res://scripts/clima_mapa.gd")
 const IncendiosScript = preload("res://scripts/incendios.gd")
 const BrigadaScript = preload("res://scripts/brigada.gd")
+const PlantaVila = preload("res://scripts/planta_vila.gd")
 const AjusteVila = preload("res://scripts/ajuste_vila.gd")
 const PeixesScript = preload("res://scripts/peixes.gd")
 const MissoesScript = preload("res://scripts/missoes.gd")
@@ -460,6 +461,8 @@ var preparo := false
 var bau_partida
 ## Baú da Vila: o estoque da partida inteira (um só, compartilhado no coop), ao lado da forja.
 var bau_vila
+## Terrenos parados da Serraria e da Pedreira: {"serraria": Station, "pedreira": Station}.
+var lotes := {}
 ## Inventário (I) e a tela do Baú da Vila.
 var inventario
 var espelho
@@ -538,37 +541,44 @@ func _ready() -> void:
 	forge = StationScript.new()
 	forge.kind = "forja"
 	add_child(forge)
-	forge.global_position = Vector3(6.5, 0, -3.0)
+	forge.global_position = PlantaVila.FORJA
 	forge.rotation.y = -0.4
 	bau_vila = StationScript.new()
 	bau_vila.kind = "bau_vila"
 	add_child(bau_vila)
-	bau_vila.global_position = Vector3(3.6, 0, -6.8)
-	bau_vila.rotation.y = 0.35
+	bau_vila.global_position = PlantaVila.BAU_VILA
+	bau_vila.rotation.y = -0.35
 	altar = StationScript.new()
 	altar.kind = "altar"
 	add_child(altar)
-	altar.global_position = Vector3(-6.5, 0, -3.0)
+	altar.global_position = PlantaVila.ALTAR
 	bau_partida = StationScript.new()
 	bau_partida.kind = "bau_partida"
 	add_child(bau_partida)
-	bau_partida.global_position = Vector3(3.5, 0, 4.5)
+	bau_partida.global_position = PlantaVila.BAU_PARTIDA
 	bau_partida.rotation.y = -0.5
 	espelho = StationScript.new()
 	espelho.kind = "espelho"
 	add_child(espelho)
-	espelho.global_position = Vector3(-3.5, 0, 4.5)
+	espelho.global_position = PlantaVila.ESPELHO
+	for k in PlantaVila.PRODUTORAS:
+		var lote = StationScript.new()
+		lote.kind = "lote_" + k
+		add_child(lote)
+		lote.global_position = PlantaVila.PRODUTORAS[k]
+		lote.rotation.y = PlantaVila.giro_produtora(k)
+		lotes[k] = lote
 	_mostrar_hub(false)
 	ivo = NpcScript.new()
 	ivo.kind = "ivo"
 	add_child(ivo)
-	ivo.global_position = Vector3(9.0, 0, -0.8)
+	ivo.global_position = PlantaVila.IVO
 	ivo.rotation.y = -2.2
 	nena = NpcScript.new()
 	nena.kind = "nena"
 	add_child(nena)
-	nena.global_position = Vector3(-3.5, 0, -8.5)
-	nena.rotation.y = 2.8
+	nena.global_position = PlantaVila.NENA
+	nena.rotation.y = -0.2  # de frente para o sino, com o curtume atrás
 	set_oficina("ivo", 1)
 	set_oficina("nena", 1)
 	_carregou(0.56)
@@ -576,8 +586,8 @@ func _ready() -> void:
 	ilda = NpcScript.new()
 	ilda.kind = "ilda"
 	add_child(ilda)
-	ilda.global_position = Vector3(-8.0, 0, 6.0)
-	ilda.rotation.y = PI * 0.8
+	ilda.global_position = PlantaVila.ILDA
+	ilda.rotation.y = 1.26
 	voz = NpcScript.new()
 	voz.kind = "voz"
 	add_child(voz)
@@ -593,12 +603,12 @@ func _ready() -> void:
 	pipa = NpcScript.new()
 	pipa.kind = "pipa"
 	add_child(pipa)
-	pipa.global_position = Vector3(2.0, 0, 9.5)
+	pipa.global_position = PlantaVila.PIPA
 	pipa.rotation.y = 0.4
 	quadro = NpcScript.new()
 	quadro.kind = "quadro"
 	add_child(quadro)
-	quadro.global_position = Vector3(-4.0, 0, 10.5)
+	quadro.global_position = PlantaVila.QUADRO_RENOME
 	_enfeitar_vila(Save.nivel_renome())
 	tutorial = TutorialScript.new()
 	tutorial.main = self
@@ -2032,7 +2042,12 @@ func _decorate() -> void:
 			continue
 		if d < MURO_RAIO and vila_arte.na_rua(pos, 2.2):
 			continue
-		_juntar(por_modelo, [miudos_vila[rng.randi() % miudos_vila.size()], Color.WHITE], pos, rng.randf_range(2.5, 4.0))
+		var moita: String = miudos_vila[rng.randi() % miudos_vila.size()]
+		var tam_moita := rng.randf_range(2.5, 4.0)
+		# depois dos sorteios, para o cenário que vem a seguir continuar o mesmo
+		if PlantaVila.ocupado(pos, 0.6):
+			continue
+		_juntar(por_modelo, [moita, Color.WHITE], pos, tam_moita)
 	# enfeites de cada bioma, pela terra toda
 	var colisao := StaticBody3D.new()
 	colisao.name = "Cenario"
@@ -2188,6 +2203,9 @@ func _decorate() -> void:
 				# uma bolacha rosa clara)
 				Tripo.peca(self, "nat_pedra_lava", 0.55, pos, a, 300)
 				Fx.embers(self, pos + Vector3(0, 0.2, 0), 0.6, 5)
+	# por último, para não mudar os sorteios do cenário: coleta do chão, encontros e moradores desviam daqui
+	for o in PlantaVila.ocupados():
+		_marcar(o[0])
 
 
 ## Rocha de penhasco (assets/modelos/tripo/pai_rocha_penhasco.glb): uma agulha de pedra de 1 de
@@ -3363,10 +3381,14 @@ func build_cost(kind: String, who) -> Dictionary:
 	return cost
 
 
-## Chamado pelo jogador para erguer um muro, uma torre ou uma armadilha na frente dele.
+## Chamado pelo jogador para erguer um muro, uma torre ou uma armadilha na frente dele. A Serraria e a
+## Pedreira ignoram `pos` e `facing`: só existem no terreno delas (planta_vila.gd).
 func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free: bool = false) -> bool:
 	if state != "playing":
 		return false
+	var produtora: bool = Game.PRODUTORAS.has(kind)
+	if produtora:
+		pos = PlantaVila.PRODUTORAS[kind]
 	pos.y = altura(pos)
 	if kind == "muro" and desafio.tem("sem_muros"):
 		hud.toast("Desafio da Semana: Sem Muros. Use torres e armadilhas.")
@@ -3384,9 +3406,10 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 		return false
 	for group in ["structures", "traps", "stations", "muralha"]:
 		for n in get_tree().get_nodes_in_group(group):
-			if n.is_in_group("bases_torre"):
+			if n.is_in_group("bases_torre") or n == lotes.get(kind):
 				continue
-			var folga := 1.3 + (1.0 if group == "stations" else 0.0) + (1.6 if Game.PRODUTORAS.has(kind) or Game.PRODUTORAS.has(String(n.get("kind") if n.get("kind") != null else "")) else 0.0)
+			var no_terreno: bool = produtora or n.is_in_group("lotes") or Game.PRODUTORAS.has(String(n.get("kind") if n.get("kind") != null else ""))
+			var folga := 1.3 + (1.0 if group == "stations" and not no_terreno else 0.0) + (1.6 if no_terreno else 0.0)
 			if Util.flat_dist(pos, n.global_position) < folga:
 				hud.toast("Já tem algo aqui.")
 				return false
@@ -3401,7 +3424,7 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 		s.set_dono(who, is_free and kind == "torre")
 	add_child(s)
 	s.global_position = pos
-	s.rotation.y = Util.yaw_for(facing)
+	s.rotation.y = PlantaVila.giro_produtora(kind) if produtora else Util.yaw_for(facing)
 	Fx.play("construir")
 	Fx.burst(pos + Vector3(0, 0.3, 0), Color(0.6, 0.5, 0.35), 10, 3.0)
 	if not is_free:
@@ -3423,19 +3446,38 @@ func protecao_da_obra(n: Node) -> float:
 	return (1.0 - coracao_da_vila()) * (0.7 if int(n.get_meta("dobre_ate", 0)) > Time.get_ticks_msec() else 1.0)
 
 
-## Por que não dá para erguer esta produtora ("" = dá, ou não é produtora).
+## A Serraria ou a Pedreira que está funcionando (null = ainda não foi ativada, ou foi destruída).
+func produtora_ativa(kind: String) -> Node3D:
+	for s in get_tree().get_nodes_in_group("structures"):
+		if s.kind == kind:
+			return s
+	return null
+
+
+## Tecla E no terreno: paga os materiais e põe a produtora para funcionar.
+func ativar_produtora(who, kind: String) -> void:
+	if try_build(kind, Vector3.ZERO, Vector3.ZERO, who):
+		_refresh_bases()
+		var nome: String = Game.PRODUTORAS[kind]["nome"]
+		hud.toast("%s ativada!" % nome if produtora_tem_morador(produtora_ativa(kind)) else "%s ativada! Falta um morador resgatado para trabalhar nela." % nome)
+
+
+func texto_lote(kind: String) -> String:
+	var nome: String = Game.PRODUTORAS[kind]["nome"]
+	if bell.level < int(Game.PRODUTORAS[kind]["sino"]):
+		return "%s parada  ·  abre com o Sino-Brasa no nível %d" % [nome, int(Game.PRODUTORAS[kind]["sino"])]
+	return "E: ativar a %s (%s)" % [nome, Game.cost_str(build_cost(kind, player))]
+
+
+## Por que não dá para ativar esta produtora ("" = dá, ou não é produtora).
 func motivo_produtora(kind: String) -> String:
 	if not Game.PRODUTORAS.has(kind):
 		return ""
 	var pd: Dictionary = Game.PRODUTORAS[kind]
 	if bell.level < int(pd["sino"]):
-		return "A planta da %s é liberada quando o Sino-Brasa chegar ao nível %d." % [pd["nome"], int(pd["sino"])]
-	var tem := 0
-	for s in get_tree().get_nodes_in_group("structures"):
-		if s.kind == kind:
-			tem += 1
-	if tem >= int(pd["max"]):
-		return "A vila já tem %d %ss, o máximo." % [tem, String(pd["nome"]).to_lower()]
+		return "A %s só pode ser ativada quando o Sino-Brasa chegar ao nível %d." % [pd["nome"], int(pd["sino"])]
+	if produtora_ativa(kind) != null:
+		return "A %s já está funcionando." % pd["nome"]
 	return ""
 
 
@@ -3453,6 +3495,9 @@ func _nearest_station(who) -> Node3D:
 	for b in get_tree().get_nodes_in_group("bases_torre"):
 		if b.visible:
 			stations.append(b)
+	for k in lotes:
+		if lotes[k].visible:
+			stations.append(lotes[k])
 	for m in get_tree().get_nodes_in_group("muralha"):
 		stations.append(m)
 	for s in get_tree().get_nodes_in_group("structures"):
@@ -3578,6 +3623,8 @@ func interact(who) -> void:
 		_open_muralha()
 	elif st != null and st.is_in_group("bases_torre"):
 		_build_on_base(who, st)
+	elif st != null and st.is_in_group("lotes"):
+		ativar_produtora(who, st.kind.trim_prefix("lote_"))
 	elif st == bell and preparo:
 		_open_start()
 	elif st == altar:
@@ -4147,7 +4194,7 @@ func _open_bell() -> void:
 		var label := "Subir para o nível %d  ·  %s\n    %s" % [bell.level + 1, Game.cost_str(custo_vila(next["custo"])), next["desc"]]
 		for k in Game.PRODUTORAS:
 			if int(Game.PRODUTORAS[k]["sino"]) == bell.level + 1:
-				label += "\n    Libera a planta da %s: rende %d %s a cada %d s com um morador resgatado trabalhando nela." % [Game.PRODUTORAS[k]["nome"], int(Game.PRODUTORAS[k]["qtd"]), Game.PRODUTORAS[k]["recurso"], int(Game.PRODUTORAS[k]["intervalo"])]
+				label += "\n    Libera a %s: ativada com materiais, rende %d %s a cada %d s com um morador resgatado trabalhando nela." % [Game.PRODUTORAS[k]["nome"], int(Game.PRODUTORAS[k]["qtd"]), Game.PRODUTORAS[k]["recurso"], int(Game.PRODUTORAS[k]["intervalo"])]
 		options.append(_opt(label, Game.can_pay(custo_vila(next["custo"])), _upgrade_bell, Color.WHITE, "sino"))
 	else:
 		text += " O sino está no nível máximo."
@@ -4162,8 +4209,8 @@ func _upgrade_bell(reabrir: bool = true) -> void:
 		var plantas: Array = []
 		for k in Game.PRODUTORAS:
 			if int(Game.PRODUTORAS[k]["sino"]) == bell.level:
-				plantas.append("%s (%s: %s)" % [Game.PRODUTORAS[k]["nome"], Game.PRODUTORAS[k]["tecla"], Game.cost_str(Game.COSTS[k])])
-		hud.toast("O Sino-Brasa subiu para o nível %d!%s" % [bell.level, ("  Planta liberada: " + ", ".join(plantas) + ".") if not plantas.is_empty() else ""])
+				plantas.append("%s (%s)" % [Game.PRODUTORAS[k]["nome"], Game.cost_str(custo_vila(Game.COSTS[k]))])
+		hud.toast("O Sino-Brasa subiu para o nível %d!%s" % [bell.level, ("  Já dá para ativar: " + ", ".join(plantas) + ".") if not plantas.is_empty() else ""])
 	elif not reabrir:
 		hud.toast("Falta material: %s." % Game.cost_str(custo_vila(Game.BELL_LEVELS[bell.level]["custo"])) if bell.level < Game.BELL_LEVELS.size() else "O sino está no nível máximo.")
 	if reabrir:
@@ -4440,6 +4487,8 @@ func _update_hud() -> void:
 			hud.set_prompt("E: reforçar ou consertar a muralha" + ("  (trecho caído)" if st.caido() else ""))
 	elif st != null and st.is_in_group("bases_torre"):
 		hud.set_prompt("E: construir torre-brasa aqui (%s)" % Game.cost_str(build_cost("torre", player)))
+	elif st != null and st.is_in_group("lotes"):
+		hud.set_prompt(texto_lote(st.kind.trim_prefix("lote_")))
 	elif st == altar:
 		hud.set_prompt("E: trocar de ofício")
 	elif st == bell and is_instance_valid(colossus) and colossus.kind == "arauto":
@@ -4907,7 +4956,7 @@ func _open_controles(back: Callable, foco: int = 0) -> void:
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
 		controle = "controle ligado: %s" % Input.get_joy_name(pads[0])
-	menu.open("Controles e teclas", "Escolha uma ação e aperte a tecla nova (Esc cancela). Se outra ação usava a tecla, as duas trocam.\nControle (%s): A ataca · X interage · Y habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · L3 serraria · R3 pedreira · Start pausa · Select bestiário · setas: marca e emotes." % controle, ops, false)
+	menu.open("Controles e teclas", "Escolha uma ação e aperte a tecla nova (Esc cancela). Se outra ação usava a tecla, as duas trocam.\nControle (%s): A ataca · X interage · Y habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · Start pausa · Select bestiário · setas: marca e emotes." % controle, ops, false)
 	if foco > 0 and foco < menu.list.get_child_count():
 		menu.list.get_child(foco).call_deferred("grab_focus")
 
@@ -5044,6 +5093,7 @@ static func tinta_de(cor: String) -> Color:
 
 ## Continua uma temporada salva ao amanhecer.
 func _apply_save(data: Dictionary) -> void:
+	AjusteVila.converter(self, data)
 	if tela_principal != null and tela_principal.ativo:
 		tela_principal.sair()
 		hud.visible = true
@@ -5123,7 +5173,6 @@ func _apply_save(data: Dictionary) -> void:
 	for k in moch:
 		if int(moch[k]) > 0:
 			minha[k] = int(moch[k])
-	AjusteVila.converter(self, data)
 	for c in data.get("construcoes", []):
 		var s = StructureScript.new()
 		s.kind = c["tipo"]
@@ -5458,8 +5507,9 @@ func _enfeitar_vila(nivel: int) -> void:
 			# estandartes do Tripo (antes eram um pau e uma placa lisa)
 			Tripo.peca(self, "pr_estandarte", 2.6, base, -a)
 	if nivel >= 3:
-		for i in 6:
-			var a := TAU * i / 6.0
+		# na beira das ruas dos portões, longe do que tem lugar fixo
+		for graus in [33.0, 147.0, 213.0, 237.0, 303.0, 327.0]:
+			var a := deg_to_rad(graus)
 			var base := Vector3(cos(a), 0, sin(a)) * 12.5
 			# poste de madeira com lanterna pendurada (kit do Meshy), virado para o Sino
 			Tripo.peca(self, "kit_poste_lanterna", 2.5, base, -a - PI / 2.0)
@@ -5479,7 +5529,7 @@ func _enfeitar_vila(nivel: int) -> void:
 				var base: Vector3 = dir * (MURO_RAIO - 2.0) + lado * 7.3 * s
 				Tripo.peca(self, "pr_estandarte", 4.0, base, Util.yaw_for(dir))
 	if nivel >= 5:
-		var pos := Vector3(4.5, 0, -9.0)
+		var pos := PlantaVila.ESTATUA
 		Util.mesh(self, Util.cyl(1.0, 1.2, 0.8, 10), Color(0.5, 0.48, 0.45), pos + Vector3(0, 0.4, 0))
 		var estatua := Node3D.new()
 		add_child(estatua)
@@ -5815,7 +5865,7 @@ func _build_on_base(who, base) -> void:
 		hud.toast("Torre-brasa erguida ao lado do portão.")
 
 
-## As bases somem enquanto há uma torre em cima.
+## As bases somem enquanto há uma torre em cima; o terreno parado some quando a produtora é ativada.
 func _refresh_bases() -> void:
 	for b in get_tree().get_nodes_in_group("bases_torre"):
 		var ocupada := false
@@ -5824,6 +5874,8 @@ func _refresh_bases() -> void:
 				ocupada = true
 				break
 		b.visible = not ocupada
+	for k in lotes:
+		lotes[k].visible = produtora_ativa(k) == null
 
 
 func _enter_preparo() -> void:

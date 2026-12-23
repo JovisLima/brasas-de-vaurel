@@ -84,9 +84,9 @@ func _run() -> void:
 	await foto("calor_05_campo_de_cinzas")
 	# produtoras
 	main.bell.level = 3
-	await ir(Vector3(-20, 0, -26), 0.5)
-	main.try_build("serraria", Vector3(-24, 0, -30), Vector3.BACK, p)
-	main.try_build("pedreira", Vector3(-16, 0, -30), Vector3.BACK, p)
+	await ir(Vector3(0, 0, 17.4), 0.5)
+	main.ativar_produtora(p, "serraria")
+	main.ativar_produtora(p, "pedreira")
 	await espera(0.5)
 	for s in get_tree().get_nodes_in_group("structures"):
 		if Game.PRODUTORAS.has(s.kind):

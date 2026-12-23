@@ -734,8 +734,7 @@ func _physics_process(delta: float) -> void:
 	if livre and Input.is_action_just_pressed("montar"):
 		_pedir_montaria("montar")
 	elif livre and montado and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("skill")
-			or Input.is_action_just_pressed("build_wall") or Input.is_action_just_pressed("build_tower") or Input.is_action_just_pressed("build_trap")
-			or Input.is_action_just_pressed("build_serraria") or Input.is_action_just_pressed("build_pedreira")):
+			or Input.is_action_just_pressed("build_wall") or Input.is_action_just_pressed("build_tower") or Input.is_action_just_pressed("build_trap")):
 		# lutar, rolar ou construir: desce da montaria primeiro
 		_pedir_montaria("desmontar")
 	if livre and Input.is_action_just_pressed("dash") and dash_cd <= 0.0:
@@ -838,10 +837,6 @@ func _physics_process(delta: float) -> void:
 			_construir("muro", ahead)
 		if Input.is_action_just_pressed("build_tower"):
 			_construir("torre", ahead)
-		if Input.is_action_just_pressed("build_serraria"):
-			_construir("serraria", global_position + facing * 3.2)
-		if Input.is_action_just_pressed("build_pedreira"):
-			_construir("pedreira", global_position + facing * 3.2)
 		if Input.is_action_just_pressed("build_trap"):
 			if oficio == "armadilheiro":
 				_construir("armadilha", ahead)

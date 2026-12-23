@@ -8,10 +8,10 @@ const Util = preload("res://scripts/util.gd")
 const NpcScript = preload("res://scripts/npc.gd")
 
 const PESSOAS := {
-	"fia": {"nome": "Dona Fia Balança", "papel": "trocadora", "pos": Vector3(3.5, 0, -14.3), "giro": -2.6,
+	"fia": {"nome": "Dona Fia Balança", "papel": "trocadora", "pos": Vector3(4.9, 0, -15.4), "giro": -2.6,
 		"desc": "abre uma banca de trocas: madeira, pedra, sal-cristal e brasa, uma coisa pela outra",
 		"fala": "\"Trinta anos pesando sal na Feira Baixa, e a névoa me pega no caminho de casa! Obrigada, meu bem. Traga o que sobra, que eu troco pelo que falta.\""},
-	"quim": {"nome": "Quim Roldana", "papel": "torreiro", "pos": Vector3(-13.0, 0, -1.0), "giro": 1.6,
+	"quim": {"nome": "Quim Roldana", "papel": "torreiro", "pos": Vector3(-15.8, 0, -0.6), "giro": 1.6,
 		"desc": "regula as torres-brasa: elas dão +20% de dano",
 		"fala": "\"Eu montava as roldanas das torres do Porto Seco. Deixa comigo: as suas vão cuspir brasa mais quente.\""},
 	"tito": {"nome": "Tito Sola", "papel": "sapateiro", "pos": Vector3(-15.3, 0, 3.3), "giro": 2.0,

@@ -296,7 +296,7 @@ Fotos de cada nível: `tests/fotos_niveis.tscn` (`-- <pasta> antes|depois`).
 ## Protótipo 0.55: acessibilidade e controle
 
 - **Teclas remapeáveis:** Opções → **Controles e teclas**. Escolha a ação e aperte a tecla nova (Esc cancela). Se outra ação usava a tecla, as duas trocam. Há um botão para voltar ao padrão. Fica salvo.
-- **Controle (gamepad):** A ataca · X interage · Y habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · L3 serraria · R3 pedreira · Start pausa · Select bestiário · setas: marca e emotes. Os menus andam com o direcional e o A.
+- **Controle (gamepad):** A ataca · X interage · Y habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · Start pausa · Select bestiário · setas: marca e emotes. Os menus andam com o direcional e o A.
 - Os avisos e a lista de controles (H) mostram a **tecla de verdade**: a trocada ou o botão do controle, se é ele que está em uso.
 - **Tamanho do texto e da interface:** 100%, 115%, 130% ou 150% (Opções).
 
@@ -411,12 +411,12 @@ A temporada agora avança em fases, e cada colosso abre a próxima.
 
 ## Protótipo 0.41: Serraria e Pedreira
 
-- **Duas plantas que produzem sozinhas.** Ficam trancadas até o Sino-Brasa subir de nível e custam caro no próprio recurso que produzem.
-  - **Serraria** (Z): custa 60 de madeira e 8 de pedra, libera no Sino nível 2 e rende 3 de madeira a cada 25 s.
-  - **Pedreira** (X): custa 60 de pedra e 12 de madeira, libera no Sino nível 3 e rende 3 de pedra a cada 25 s.
-  - Cada vila pode ter até 2 de cada.
+- **Duas construções que produzem sozinhas.** Desde 23/12 têm lugar fixo na vila (uma de cada lado do poço) e começam paradas: chegue perto e aperte E para ativar com materiais. Ficam trancadas até o Sino-Brasa subir de nível.
+  - **Serraria**: custa 60 de madeira e 8 de pedra, libera no Sino nível 2 e rende 3 de madeira a cada 25 s.
+  - **Pedreira**: custa 60 de pedra e 12 de madeira, libera no Sino nível 3 e rende 3 de pedra a cada 25 s.
+  - É uma de cada por vila. Partidas salvas com as antigas em outro ponto: elas vão para o lugar fixo, e a repetida volta em materiais para o Baú da Vila.
 - Produzem durante o dia e a noite da partida, mas não no hub de preparação. Cada entrega aparece como número flutuante (+3 madeira, +3 pedra).
-- O menu do Sino avisa qual planta o próximo nível libera, e o aviso de melhoria diz "Planta liberada".
+- O menu do Sino avisa o que o próximo nível libera, e o aviso de melhoria diz o que já dá para ativar.
 - No coop só o anfitrião produz, e o estoque é o da vila, igual para todos.
 
 ## Protótipo 0.40: arte da interface

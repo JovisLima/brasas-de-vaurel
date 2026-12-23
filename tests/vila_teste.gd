@@ -52,6 +52,24 @@ func _run() -> void:
 	check(do_eixo(va.poco.position) - va.poco.RAIO > 7.0, "poço fora do corredor dos portões")
 	var bases := get_tree().get_nodes_in_group("bases_torre")
 	check(bases.size() == 8 and bases.all(func(b): return do_eixo(b.global_position) > 8.4), "bases de torre a 8,5 m do eixo")
+	# no centro, somente o sino
+	var fixos: Array = [main.forge, main.bau_vila, main.altar, main.ivo, main.nena, main.ilda, main.pipa, main.quadro, main.missoes.quadro,
+		main.pesca.fogueira, main.pira.no, main.bau_partida, main.espelho, main.lotes["serraria"], main.lotes["pedreira"]]
+	for n in fixos:
+		check(Util.flat_dist(n.global_position, Vector3.ZERO) > va.PRACA_RAIO + 1.0, "fora da praça do sino: %s" % n.kind if n.get("kind") != null else "fora da praça do sino: %s" % n.name)
+	var pontos: Array = fixos.map(func(n): return n.global_position) + main.resgates.PESSOAS.values().map(func(d): return d["pos"])
+	for q in pontos:
+		for c in va.casas:
+			if Util.flat_dist(q, c["pos"]) < va.raio_de(c) + 0.8:
+				check(false, "lugar fixo em cima de uma casa ou banca: %s" % q)
+	for k in main.lotes:
+		check(do_eixo(main.lotes[k].global_position) > 7.5 and main.lotes[k].visible, "terreno da %s fora do corredor dos portões" % k)
+	for k in main.lotes:
+		check(bases.all(func(b): return Util.flat_dist(b.global_position, main.lotes[k].global_position) > 3.6), "terreno da %s livre das bases de torre" % k)
+	for i in pontos.size():
+		for j in i:
+			if Util.flat_dist(pontos[i], pontos[j]) < 1.9:
+				check(false, "dois lugares fixos juntos: %s e %s" % [pontos[i], pontos[j]])
 	# muralha fechada: nenhum vão maior que o trecho fora dos portões
 	var angs: Array = []
 	for m in get_tree().get_nodes_in_group("muralha"):
@@ -81,6 +99,9 @@ func _run() -> void:
 	por.call("muro", dir * 23.0 - lado * 0.2)
 	por.call("muro", Vector3(5.0, 0, 5.5))
 	por.call("serraria", va.casas[0]["pos"])
+	por.call("serraria", Vector3(60, 0, 5))
+	por.call("pedreira", Vector3(-8.0, 0, -14.0))
+	por.call("muro", main.altar.global_position + Vector3(0.4, 0, 0))
 	por.call("muro", Vector3(24.8, 0, 0.5))
 	por.call("muro", Vector3(120, 0, 40))
 	Save.save_season(main, true)
@@ -91,12 +112,17 @@ func _run() -> void:
 	var igual: Dictionary = data.duplicate(true)
 	Ajuste.converter(main, igual)
 	check(igual["construcoes"][0]["x"] == obras[0]["x"], "partida nova não é mexida")
+	var madeira0 := int(data["estoque"].get("madeira", 0))
 	data.erase("vila_raio")
+	data.erase("vila_planta")
 	main._apply_save(data)
 	for i in 5:
 		await get_tree().physics_frame
 	var st := get_tree().get_nodes_in_group("structures")
-	check(st.size() == obras.size(), "todas as construções voltaram (%d de %d)" % [st.size(), obras.size()])
+	check(st.size() == obras.size() - 1, "todas as construções voltaram, menos a Serraria repetida (%d de %d)" % [st.size(), obras.size()])
+	check(int(Game.stock["madeira"]) == madeira0 + 60, "a Serraria repetida volta em materiais")
+	for k in main.lotes:
+		check(main.produtora_ativa(k) != null and main.produtora_ativa(k).global_position.distance_to(main.lotes[k].global_position) < 0.1, "%s salva foi para o terreno dela" % k)
 	var perto := func(p: Vector3) -> float:
 		var m := INF
 		for s in st:
@@ -109,7 +135,7 @@ func _run() -> void:
 	for s in st:
 		var p: Vector3 = s.global_position
 		check(Util.flat_dist(p, va.poco.position) > 2.0 and absf(Util.flat_dist(p, Vector3.ZERO) - main.MURO_RAIO) > 1.0
-			and va.casas.all(func(c): return Util.flat_dist(p, c["pos"]) > va.raio_de(c)), "%s livre em (%.1f, %.1f)" % [s.kind, p.x, p.z])
+			and (Game.PRODUTORAS.has(s.kind) or not main.PlantaVila.ocupado(p, 0.5)) and va.casas.all(func(c): return Util.flat_dist(p, c["pos"]) > va.raio_de(c)), "%s livre em (%.1f, %.1f)" % [s.kind, p.x, p.z])
 	var pj: float = Util.flat_dist(main.player.global_position, Vector3.ZERO)
 	check(pj < main.MURO_RAIO - 1.0, "o jogador volta do lado de dentro (%.1f m)" % pj)
 	print("VILA OK" if falhas == 0 else "VILA FALHOU: %d" % falhas)

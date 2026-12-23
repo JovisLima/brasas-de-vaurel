@@ -205,10 +205,10 @@ func _montar_postos() -> void:
 	olhar_para.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(main.semente) + 3301
-	var fogo: Vector3 = main.pesca.FOGUEIRA_POS if main.pesca != null else Vector3(7.5, 0, 6.5)
+	var fogo: Vector3 = main.PlantaVila.FOGUEIRA
 	obstaculos.append([fogo, 0.8])
-	# bancos de tronco em volta da fogueira, do lado de fora da rua do portão
-	var lado := Vector3(1, 0, -1).normalized()
+	# bancos de tronco em volta da fogueira, do lado de fora (o da praça fica livre para quem chega)
+	var lado := fogo.normalized()
 	var assentos: Array = []
 	for i in 3:
 		var dir := lado.rotated(Vector3.UP, deg_to_rad(-58.0 + 58.0 * i))
@@ -463,9 +463,11 @@ func _montar_obstaculos() -> void:
 			obstaculos.append([Vector3(c["pos"].x, 0, c["pos"].z), r])
 	if main.vila_arte != null and main.vila_arte.poco != null:
 		obstaculos.append([main.vila_arte.poco.position, 1.9])
-	for n in [main.forge, main.altar, main.ilda, main.voz, main.tobias, main.pipa, main.quadro, main.bau_partida, main.espelho, main.bau_vila] + main.chests:
+	for n in [main.forge, main.altar, main.ilda, main.voz, main.tobias, main.pipa, main.quadro, main.bau_partida, main.espelho, main.bau_vila, main.missoes.quadro, main.pira.no] + main.chests:
 		if n != null and is_instance_valid(n) and n is Node3D and Util.flat_dist(n.global_position, Vector3.ZERO) < main.MURO_RAIO:
 			obstaculos.append([Vector3(n.global_position.x, 0, n.global_position.z), 1.6])
+	for k in main.PlantaVila.PRODUTORAS:
+		obstaculos.append([main.PlantaVila.PRODUTORAS[k], main.PlantaVila.PRODUTORA_RAIO])
 
 
 func _fora_dos_obstaculos(p: Vector3, folga: float) -> bool:
