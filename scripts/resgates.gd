@@ -8,16 +8,16 @@ const Util = preload("res://scripts/util.gd")
 const NpcScript = preload("res://scripts/npc.gd")
 
 const PESSOAS := {
-	"fia": {"nome": "Dona Fia Balança", "papel": "trocadora", "pos": Vector3(10.5, 0, -9.0), "giro": -2.6,
+	"fia": {"nome": "Dona Fia Balança", "papel": "trocadora", "pos": Vector3(3.5, 0, -14.3), "giro": -2.6,
 		"desc": "abre uma banca de trocas: madeira, pedra, sal-cristal e brasa, uma coisa pela outra",
 		"fala": "\"Trinta anos pesando sal na Feira Baixa, e a névoa me pega no caminho de casa! Obrigada, meu bem. Traga o que sobra, que eu troco pelo que falta.\""},
-	"quim": {"nome": "Quim Roldana", "papel": "torreiro", "pos": Vector3(-13.0, 0, -2.5), "giro": 1.6,
+	"quim": {"nome": "Quim Roldana", "papel": "torreiro", "pos": Vector3(-13.0, 0, -1.0), "giro": 1.6,
 		"desc": "regula as torres-brasa: elas dão +20% de dano",
 		"fala": "\"Eu montava as roldanas das torres do Porto Seco. Deixa comigo: as suas vão cuspir brasa mais quente.\""},
-	"tito": {"nome": "Tito Sola", "papel": "sapateiro", "pos": Vector3(-12.0, 0, 8.5), "giro": 2.0,
+	"tito": {"nome": "Tito Sola", "papel": "sapateiro", "pos": Vector3(-15.3, 0, 3.3), "giro": 2.0,
 		"desc": "faz botas de couro de Enfumado: +6% de velocidade para todos",
 		"fala": "\"Sola grossa, costura dupla. Com bota minha ninguém escorrega na geleira.\""},
-	"bia": {"nome": "Bia Erva-Doce", "papel": "herbanária", "pos": Vector3(12.5, 0, 9.5), "giro": -1.0,
+	"bia": {"nome": "Bia Erva-Doce", "papel": "herbanária", "pos": Vector3(15.5, 0, 3.5), "giro": -1.0,
 		"desc": "prepara chás de raiz-de-névoa: +10% de vida máxima para todos",
 		"fala": "\"Raiz-de-névoa cresce onde ninguém pisa. Um chá por dia e o corpo aguenta mais.\""},
 }

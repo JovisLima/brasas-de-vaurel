@@ -15,7 +15,7 @@ const ALTAR := Vector3(-6.5, 0, -3.0)
 ## A Sala é uma fileira de manequins à esquerda do Altar, olhando para ele.
 const FILEIRA_X := -10.5
 const FILEIRA_Z := Vector2(-11.0, -4.5)
-const BONECO_POS := Vector3(-13.5, 0, -9.0)
+const BONECO_POS := Vector3(-15.0, 0, -4.5)
 const PELES := ["adventurer", "skater-masculine", "skater-feminine", "criminal-masculine", "cyborg-feminine", "adventurer"]
 const CORPOS := ["character-large", "character-medium", "character-feminine", "character-small", "character-feminine", "character-medium"]
 const NOME_PADRAO := "Viajante"

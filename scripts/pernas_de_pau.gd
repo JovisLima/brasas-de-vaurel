@@ -3,7 +3,6 @@
 ## pose_oficio.gd). Parado, ele se equilibra de leve. Só visual: tudo sai da velocidade real do nó.
 extends "res://scripts/pose_oficio.gd"
 
-const Tripo = preload("res://scripts/tripo.gd")
 const ModelosNo = preload("res://scripts/modelos.gd")
 const ALTO := 2.2  # tamanho das pernas de pau
 const ESTRIBO := 0.79 * ALTO  # altura da tábua onde vai o pé
