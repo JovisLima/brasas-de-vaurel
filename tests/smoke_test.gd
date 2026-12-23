@@ -2524,7 +2524,8 @@ func _run() -> void:
 		while not cb.rota.is_empty() and passos < 1200:
 			await wait(0.25)
 			passos += 1
-		check(cb.rota.is_empty() and Util.flat_dist(cb.global_position, Vector3.ZERO) < 25.0 and cb.quedas == 0, "colosso do ninho %d vem pelas trilhas até o portão (%d quedas, a %d m)" % [ni, cb.quedas, int(Util.flat_dist(cb.global_position, Vector3.ZERO))])
+		# o último ponto fica 4 m para dentro do muro, e ele conta como chegado a um braço de distância (4 m + folga)
+		check(cb.rota.is_empty() and Util.flat_dist(cb.global_position, Vector3.ZERO) < main.MURO_RAIO + 1.5 and cb.quedas == 0, "colosso do ninho %d vem pelas trilhas até o portão (%d quedas, a %d m)" % [ni, cb.quedas, int(Util.flat_dist(cb.global_position, Vector3.ZERO))])
 		cb._remove()
 		await wait(0.1)
 	main.ninho_atual = -1
