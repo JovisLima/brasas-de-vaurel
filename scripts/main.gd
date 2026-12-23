@@ -226,6 +226,8 @@ const WAVE_MIX := [["enfumado", 1, 5], ["rastejante", 1, 2], ["cuspidor", 2, 2],
 const CAMERA_OFFSET := Vector3(0, 14.5, 11.0)
 const ZOOM_MIN := 0.65
 const ZOOM_MAX := 1.4
+## Recuo da câmera com um colosso por perto (eles têm de 10 a 14 m).
+const ZOOM_COLOSSO := 1.75
 var zoom_cam := 1.0
 
 ## Cor dos rochedos dos penhascos (pedra cinza-quente, como na arte).
@@ -4148,8 +4150,8 @@ func _update_camera(delta: float) -> void:
 		return
 	var desejado := clampf(float(Game.settings.get("zoom", 1.0)), ZOOM_MIN, ZOOM_MAX)
 	# colosso perto: a câmera recua para ele caber na tela
-	if colossus != null and is_instance_valid(colossus) and colossus.health > 0.0 and Util.flat_dist(colossus.global_position, player.global_position) < 32.0:
-		desejado = maxf(desejado, 1.3)
+	if colossus != null and is_instance_valid(colossus) and colossus.health > 0.0 and Util.flat_dist(colossus.global_position, player.global_position) < 40.0:
+		desejado = maxf(desejado, ZOOM_COLOSSO)
 	zoom_cam = lerpf(zoom_cam, desejado, clampf(delta * 8.0, 0.0, 1.0))
 	var off := CAMERA_OFFSET * zoom_cam
 	var goal: Vector3 = player.global_position + off + Vector3(0, 0.8, 0)
@@ -5256,7 +5258,7 @@ func portao_caiu(g) -> void:
 	var quem: Array = []
 	for n in defesa.lutadores():
 		quem.append(n.npc_name().split(" ")[0])
-	var texto := "%s caiu!" % g.nome
+	var texto := ("%s desabou!" if g.desabado else "%s caiu!") % g.nome
 	if not quem.is_empty():
 		if quem.size() == 1:
 			texto += " %s pega as armas." % quem[0]
@@ -5715,6 +5717,12 @@ func custo_conserto() -> Dictionary:
 
 
 func _repair_muralha() -> void:
+	# com o colosso em cima da ruína não dá para erguer a portaria em volta dele
+	if is_instance_valid(colossus) and colossus.health > 0.0:
+		for g in get_tree().get_nodes_in_group("portoes"):
+			if g.desabado and Util.flat_dist(g.global_position, colossus.global_position) < 14.0:
+				hud.toast("O colosso está em cima do portão. Afaste-o ou derrube-o antes de reerguer.")
+				return
 	if not Game.pay_cost(custo_conserto()):
 		hud.toast("Falta material.")
 		return
@@ -6339,7 +6347,7 @@ func foto_rapida() -> Dictionary:
 func foto_lenta() -> Dictionary:
 	var mur: Array = []
 	for m in get_tree().get_nodes_in_group("muralha"):
-		mur.append(m.health)
+		mur.append(m.vida_rede())
 	var vig: Array = []
 	for v in get_tree().get_nodes_in_group("vigias"):
 		vig.append([v.global_position, v.visual.rotation.y, v.health, v.dead, v.nivel])
