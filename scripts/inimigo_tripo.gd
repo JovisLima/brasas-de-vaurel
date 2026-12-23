@@ -8,6 +8,7 @@ extends Node3D
 
 const SHADER := preload("res://scripts/inimigo_tripo.gdshader")
 const GolpePorCima := preload("res://scripts/golpe_por_cima.gd")
+const AsasAbertas := preload("res://scripts/asas_abertas.gd")
 const PASTA := "res://assets/modelos/tripo/"
 
 ## Por tipo de inimigo: arquivo, altura em metros (antes da escala do tipo), altura no arquivo
@@ -218,6 +219,10 @@ var _tw: Tween
 ## Colosso: luz da brasa nas costas (ponto fraco) e o quanto ela pulsa na fase 2.
 var _luz: OmniLight3D
 var _furia := 0.0
+## Ossos do lombo, onde o cavaleiro senta (ver assento).
+var _ossos_lombo: Array[int] = []
+## Montaria com asas: abre as asas para o cavaleiro caber (criado na primeira vez que alguém monta).
+var _asas: AsasAbertas
 ## Passos: fase somada pela velocidade medida (o pé acompanha o chão em vez de deslizar).
 var _ciclo := 0.0
 var _passo_k := 1.0
@@ -767,18 +772,38 @@ func _descansar(delta: float) -> void:
 		_tocar_uma(_gestos.pick_random(), 1.0)
 
 
-## Montaria empinando: quanto o ponto `assento` (nas costas, no espaço deste nó) saiu do lugar e quanto
-## o corpo inclinou para trás, para o cavaleiro ir junto. Fora disso, tudo zero.
-func empinado(assento: Vector3) -> Array:
-	if _acao_rig != "empinar" or malha == null:
-		return [Vector3.ZERO, 0.0]
-	var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D
-	var osso := esq.find_bone("quadril") if esq != null else -1
-	if osso < 0:
-		return [Vector3.ZERO, 0.0]
+## Montaria: quanto o ponto `ponto` do lombo (no espaço deste nó, com o bicho em descanso) saiu do lugar e girou na
+## pose de agora, para o cavaleiro ir junto com a sela no trote, no galope e na empinada. O lombo fica entre os
+## ossos do quadril e do peito e leva metade de cada um.
+func assento(ponto: Vector3) -> Transform3D:
+	var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D if malha != null and _ap != null else null
+	if esq == null:
+		return Transform3D.IDENTITY
+	if _ossos_lombo.is_empty():
+		for nome in ["quadril", "peito"]:
+			if esq.find_bone(nome) >= 0:
+				_ossos_lombo.append(esq.find_bone(nome))
+	if _ossos_lombo.is_empty():
+		return Transform3D.IDENTITY
 	var ate := global_transform.affine_inverse() * esq.global_transform
-	var giro := ate * esq.get_bone_global_pose(osso) * esq.get_bone_global_rest(osso).affine_inverse() * ate.affine_inverse()
-	return [giro * assento - assento, giro.basis.orthonormalized().get_euler().x]
+	var giros: Array[Quaternion] = []
+	var onde := Vector3.ZERO
+	for osso in _ossos_lombo:
+		var saiu := ate * esq.get_bone_global_pose(osso) * esq.get_bone_global_rest(osso).affine_inverse() * ate.affine_inverse()
+		giros.append(saiu.basis.get_rotation_quaternion())
+		onde += saiu * ponto / _ossos_lombo.size()
+	return Transform3D(Basis(giros[0].slerp(giros[-1], 0.5)), onde - ponto)
+
+
+## Com cavaleiro na sela, as asas (se tiver) abrem para os lados e não atravessam as pernas dele.
+func com_cavaleiro(sim: bool) -> void:
+	if _asas == null:
+		var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D if sim and malha != null and _ap != null else null
+		if esq == null or esq.find_bone("asa_d_a") < 0:
+			return
+		_asas = AsasAbertas.new()
+		esq.add_child(_asas)
+	_asas.aberta = sim
 
 
 ## Passadas medidas ("marcha"): vê quanto o bicho andou de verdade, troca entre andar e correr (com folga

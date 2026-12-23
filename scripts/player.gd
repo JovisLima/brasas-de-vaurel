@@ -751,6 +751,8 @@ func _physics_process(delta: float) -> void:
 		Modelos.tocar(modelo, "run" if dir.length() > 0.01 and not montado else "idle")
 	if corpo != null:
 		corpo.montado = montado
+		if montado and main != null:
+			corpo.pernas_sela = main.montarias.pernas_na_sela(peer_id)
 		corpo.carga = clampf((carga - 0.2) / (CARGA_MIN - 0.2), 0.0, 1.0) if carga > 0.0 else 0.0
 		corpo.mira = mirando
 		corpo.passo_livre = mirando or _trava_t > 0.0
@@ -1155,8 +1157,10 @@ func _pedir_montaria(acao: String) -> void:
 ## Quanto leva para subir na sela ou descer dela (s).
 const SELA_DUR := 0.28
 var _tw_sela: Tween
-## Altura do visual agora (sobe e desce aos poucos); a montaria empinando soma por cima (bicho._levar).
+## Altura do visual agora (sobe e desce aos poucos); o lugar exato na sela é do bicho (bicho._sentar).
 var alto_sela := 0.0
+## Em cima de um bicho que põe o visual no lugar a cada quadro (bicho._sentar): ninguém mais mexe na posição dele.
+var levado := false
 
 
 ## Sobe ou desce da montaria: o personagem fica sentado nas costas do Brasalisco.
@@ -1166,9 +1170,11 @@ func set_montado(sim: bool) -> void:
 		# o convidado recebe o estado de novo a cada fotografia
 		if _tw_sela == null or not _tw_sela.is_running():
 			alto_sela = alto
-			visual.position = Vector3(0, alto, 0)
+			if not levado:
+				visual.position = Vector3(0, alto, 0)
 		return
 	montado = sim
+	levado = false
 	visual.rotation.x = 0.0  # a montaria podia estar empinando
 	visual.rotation.z = 0.0  # ou corcoveando
 	if _tw_sela != null:
@@ -1177,7 +1183,7 @@ func set_montado(sim: bool) -> void:
 		alto_sela = alto
 		visual.position = Vector3(0, alto, 0)
 		return
-	visual.position = Vector3(0, alto_sela, 0)
+	visual.position.y = alto_sela
 	_tw_sela = create_tween()
 	_tw_sela.tween_property(self, "alto_sela", alto, SELA_DUR).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
@@ -1191,7 +1197,7 @@ func cair_da_sela() -> void:
 
 
 ## Quanto o visual sobe montado: o corpo novo senta (o quadril desce, ver corpo.gd) com o quadril
-## em cima da sela do Brasalisco; o boneco antigo fica em pé nas costas dele.
+## em cima da sela; o boneco antigo fica em pé nas costas dele.
 func altura_montado() -> float:
 	var sela: float = main.montarias.dado_da_montaria(peer_id, "sela", SELA_ALTURA) if main != null and main.montarias != null else SELA_ALTURA
 	return sela - Corpo.QUADRIL_MONTADO if corpo != null else sela
@@ -1226,8 +1232,9 @@ func _cambalhota(delta: float) -> void:
 	if corpo != null and corpo.clipes:
 		# corpo com animações próprias: a esquiva rolante já vem na animação, o visual não gira
 		_rola_t -= delta
-		if visual.rotation.x == 0.0:  # inclinado, quem põe a altura é a montaria
-			visual.position.y = alto_sela
+		if not levado:
+			# acabou de descer: volta da sela para o meio do corpo
+			visual.position = Vector3(move_toward(visual.position.x, 0.0, delta), alto_sela, move_toward(visual.position.z, 0.0, delta))
 		return
 	if _rola_t <= 0.0:
 		if visual.rotation.x != 0.0 and not montado:  # montado, quem inclina é a montaria (bicho.gd)

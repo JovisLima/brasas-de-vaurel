@@ -3282,7 +3282,7 @@ func _testes_vila_defesa(p) -> void:
 ## O personagem sobe na sela aos poucos: espera ele chegar (até 4 s, a montaria pode empinar antes).
 func _na_sela(p) -> bool:
 	for i in 240:
-		if p.visual.rotation.x == 0.0 and absf(p.visual.position.y - p.altura_montado()) < 0.01:
+		if p.levado and absf(p.alto_sela - p.altura_montado()) < 0.01 and absf(p.visual.position.y - p.altura_montado()) < 0.25:
 			return true
 		await get_tree().process_frame
 	return false
