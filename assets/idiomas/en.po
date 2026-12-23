@@ -5935,6 +5935,9 @@ msgstr "Give me a hand, I can't manage this alone!"
 msgid "O enxofre acendeu tudo!"
 msgstr "The sulfur lit everything up!"
 
+msgid "Corre, enche mais um balde no poço!"
+msgstr "Run, fill another bucket at the well!"
+
 msgid "Meu balde está furado, mas eu tento!"
 msgstr "My bucket has a hole in it, but I'm trying!"
 
