@@ -50,4 +50,4 @@ Não fazer: <fora do escopo>
 Passe ao próximo especialista só o relatório do anterior, não a conversa.
 
 ## Segurança
-Branch própria a partir da `main`; PR para a `main`; merge e force push só com OK. Pedir autorização antes de: apagar/substituir assets originais, instalar ferramentas (inclusive baixar Godot/Blender/addons), mudar configuração crítica (`project.godot`, CI), mexer em sistemas centrais fora do escopo.
+Branch própria a partir da `main`; PR para a `main`; merge só com os testes do GitHub passando; force push só com OK. Pedir autorização antes de: apagar/substituir assets originais, instalar ferramentas (inclusive baixar Godot/Blender/addons), mudar configuração crítica (`project.godot`, CI), mexer em sistemas centrais fora do escopo.

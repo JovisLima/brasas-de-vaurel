@@ -33,6 +33,7 @@ _Base: main @ dff8108 (2026-12-20). Atualize só o trecho que mudar e registre n
 - Relevo: efeito no chão deve seguir a altura do terreno (`Efeitos.chao` / `Efeitos.malha_chao`).
 - Marcos e cantos: `scripts/marcos.gd` (tabela `MARCOS`: a construção grande de cada bioma; lugar pela semente, colisão da própria malha, baú em `main.chests`, descoberta a 34 m) e `scripts/cantos.gd` (tabela `RECEITAS`: conjuntos de peças por bioma, sem colisão; pinta a máscara `cantos` que `chao.gdshader` lê). Quem espalhar coisa grande pelo mapa consulta `main.marcos.pontos_ocupados()`. Fotos: `tests/fotos_biomas.tscn` com `PARTE=canto,marco,ponta`.
 - Pedras: `scripts/pedras.gd` roda depois que o mapa está assentado. Modelo novo de pedra → conferir se o nome casa com `Modelos.PEDRAS` (MultiMesh) ou `PEDRAS_AVULSAS` (`Tripo.objeto`); forma vazada → `pedras.VAZADAS`. Quem troca o transform de uma pedra usa a lista `copias` do nó (sem tela a Godot não devolve o do MultiMesh). Teste: `tests/pedras_teste.tscn -- <semente>`; fotos: `tests/fotos_pedras.tscn`.
+- Destaques: `scripts/destaques.gd` (`main.destaques`) marca o que se coleta ou aciona para abrir portais e locais. Item novo → uma linha em `montar()` com a função que diz o nível (0, FRACO, 1). Só visual, cada PC lê o estado que já vem da rede. `pedras.gd` tira as pedras de cima deles. Teste: `tests/destaques_teste.tscn -- <semente>`; fotos: `tests/fotos_destaques.tscn` (apagar `user://opcoes.cfg` antes: na Alta o lavapipe trava).
 - Acampamentos: `scripts/acampamento_solido.gd` dá colisão às peças depois das pedras. Peça nova de acampamento → pôr o nome em `CERCAS` (caixa), `VAZADAS` (malha, com vão) ou `CHEIAS` (contorno). Só o jogador bate nelas. Teste: `tests/cercas_teste.tscn -- <semente>`.
 - Andarilho raro (Ruína Andante): `scripts/ruina_andante.gd` (sorteio ao amanhecer, rota pelas estradas contornando a vila, presente e mascote pelo E; o convidado recebe na foto rápida, chave `ruina`). Visual em `inimigo_tripo.gd` (`ruina_andante`, `masc_ruina`, mesmo arquivo `and_ruina.glb`). Fotos: `tests/fotos_ruina.tscn`.
 - Modelos do conector do Tripo: o `.glb` dele vem com meshopt, que a Godot não abre; exportar como `.obj` (zip) e passar por `tools/obj_tripo_para_glb.py`.
@@ -53,7 +54,7 @@ _Base: main @ dff8108 (2026-12-20). Atualize só o trecho que mudar e registre n
 - Godot não vem instalado no container; baixar o binário portátil é "instalar ferramenta" → pedir OK.
 
 ## Git
-- Trabalho novo parte da `main` em branch própria e abre PR para a `main`. Merge e force push só com OK do usuário.
+- Trabalho novo parte da `main` em branch própria e abre PR para a `main`. Merge liberado com os testes do GitHub passando (o hook confere; um por comando, `repos/<dono>/<repo>/pulls/<n>/merge`); force push só com OK do usuário.
 
 ## Integrações (estado real)
 | Integração | Estado |

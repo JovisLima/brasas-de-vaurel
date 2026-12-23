@@ -1,6 +1,7 @@
 ## Pedras do cenário, conferidas depois que o mapa todo está montado e assentado no chão:
 ## 1. nada de pedra saindo do chão no meio das estradas nem na reta por onde o colosso vem: a que invade
-##    encolhe até sair do caminho e, se não der, some;
+##    encolhe até sair do caminho e, se não der, some; o mesmo em cima do que abre portais e locais
+##    (main.destaques: pilares, peças, portais, lumes, cais), que ficava coberto por rochedos;
 ## 2. toda pedra que chega à altura da perna segura o jogador, com a forma da própria pedra (o contorno
 ##    convexo da malha, na escala de cada cópia), e não mais um cilindro no meio dela.
 ## Vale para qualquer pedra posta por Modelos.multi (Modelos.eh_pedra) e para os paredões (lajes.gd): cada
@@ -42,6 +43,7 @@ var mexidas: Array = []
 static var _cascos := {}
 static var _pontos := {}
 static var _faces := {}
+static var _malhas_tri := {}
 
 
 ## Todas as cópias de pedra do mapa: {"modelo", "malha", "t" (no mundo), "mms": [MultiMesh...], "i", "no"}.
@@ -195,6 +197,27 @@ static func invade(main: Node, c: Dictionary, caminhos: Caminhos) -> float:
 	return sai
 
 
+## Quantos metros a pedra sobe por cima de um lugar que tem de ficar à vista (0 = não cobre). `lugares` = grade
+## de pontos do chão (_grade). Mede pela face, não pelo vértice: um rochedo largo pode cobrir sem ter vértice ali.
+static func cobre(c: Dictionary, lugares: Dictionary) -> float:
+	var t: Transform3D = c["t"]
+	var malha: Mesh = c["malha"]
+	var caixa: AABB = t * malha.get_aabb()
+	var sai := 0.0
+	for x in range(floori(caixa.position.x / 8.0), floori(caixa.end.x / 8.0) + 1):
+		for z in range(floori(caixa.position.z / 8.0), floori(caixa.end.z / 8.0) + 1):
+			for p in lugares.get(Vector2i(x, z), []):
+				if p.x < caixa.position.x or p.x > caixa.end.x or p.z < caixa.position.z or p.z > caixa.end.z or caixa.end.y < p.y:
+					continue
+				if not _malhas_tri.has(malha):
+					_malhas_tri[malha] = malha.generate_triangle_mesh()
+				var inv := t.affine_inverse()
+				var h: Dictionary = (_malhas_tri[malha] as TriangleMesh).intersect_segment(inv * Vector3(p.x, caixa.end.y + 1.0, p.z), inv * p)
+				if not h.is_empty():
+					sai = maxf(sai, (t * (h["position"] as Vector3)).y - p.y)
+	return sai
+
+
 ## A pedra é alta e larga o bastante para segurar o jogador?
 static func segura(main: Node, c: Dictionary) -> bool:
 	var t: Transform3D = c["t"]
@@ -217,6 +240,7 @@ func montar(main: Node) -> void:
 				de_coleta[r[0]] = {}
 			de_coleta[r[0]][int(r[1])] = id
 	var caminhos := Caminhos.new(main)
+	var a_vista := _grade(main.destaques.chao_livre())
 	# baús, recursos e pontos de interesse não podem ficar dentro de uma colisão nova
 	var soltos: Array = []
 	for n in main.get_tree().get_nodes_in_group("hittable") + main.chests:
@@ -228,7 +252,7 @@ func montar(main: Node) -> void:
 		var t: Transform3D = c["t"]
 		var id: int = de_coleta[c["mms"][0]].get(c["i"], -1) if de_coleta.has(c["mms"][0]) else -1
 		var col: CollisionShape3D = itens[id]["col"] if id >= 0 else null
-		var sai := invade(main, c, caminhos)
+		var sai := maxf(invade(main, c, caminhos), cobre(c, a_vista))
 		if sai > SOBRA:
 			mexidas.append([c, t, sai])
 			var coube := false
@@ -237,7 +261,7 @@ func montar(main: Node) -> void:
 			for e in ENCOLHE:
 				# encolhe em volta do meio do pé, para não descolar do chão
 				c["t"] = Transform3D(t.basis.scaled(Vector3.ONE * e), pe + (t.origin - pe) * e)
-				if invade(main, c, caminhos) <= SOBRA:
+				if invade(main, c, caminhos) <= SOBRA and cobre(c, a_vista) <= SOBRA:
 					coube = true
 					break
 			if not coube:
@@ -278,6 +302,7 @@ func montar(main: Node) -> void:
 		else:
 			col.shape = forma
 			col.global_position = t.origin
+		_marcar(col, c)
 		seguras += 1
 	# as avulsas são do próprio acampamento ou ruína (lugar "ocupado"): só baú e recurso contam
 	livres = _grade(soltos)
@@ -293,10 +318,17 @@ func montar(main: Node) -> void:
 		Util.collider(corpo, _forma(c))
 		(c["no"] as Node).get_parent().add_child(corpo)
 		corpo.global_transform = Transform3D(Basis.IDENTITY, (c["t"] as Transform3D).origin)
+		_marcar(corpo.get_child(0), c)
 		seguras += 1
 	for k in corpos:
 		main.add_child(corpos[k])
 	main.coleta.fixar_transforms()
+
+
+## Guarda na colisão a pedra que se vê: na escalada, mãos e pés tocam a malha, não o contorno (contato_escalada.gd).
+static func _marcar(col: Node, c: Dictionary) -> void:
+	col.set_meta("malha", c["malha"])
+	col.set_meta("copia", c["t"])
 
 
 ## Forma da pedra na escala da cópia (a colisão não aceita escala no nó: vai nos próprios pontos).
