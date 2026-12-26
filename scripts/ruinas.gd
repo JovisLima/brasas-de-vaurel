@@ -97,10 +97,11 @@ func _montar(id: String) -> void:
 		luz.position = Vector3(0, 1.4, 0)
 		luz.visible = false
 		l.add_child(luz)
-		var chama := OrbeVfx.criar(l, "lume", {"cor": def["cor"], "pos": Vector3(0, 1.45, 0), "escala": 1.5})
+		# acesa, a orbe paira em cima da bacia (que tem 1,7 m)
+		var chama := OrbeVfx.criar(l, "lume", {"cor": def["cor"], "pos": Vector3(0, 2.1, 0), "escala": 1.7})
 		chama.name = "Chama"
 		chama.visible = false
-		Util.sign_label(l, "%s  (E)" % def["lume"], Vector3(0, 2.4, 0)).modulate = def["cor"]
+		Util.sign_label(l, "%s  (E)" % def["lume"], Vector3(0, 3.0, 0)).modulate = def["cor"]
 		lumes.append(l)
 	var rel := Ponto.new()
 	rel.hit_radius = 1.4

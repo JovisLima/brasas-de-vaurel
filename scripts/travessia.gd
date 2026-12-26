@@ -12,6 +12,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const PortalVfx = preload("res://scripts/portal_vfx.gd")
+const VilaArteScript = preload("res://scripts/vila_arte.gd")
 ## Quanto a Pedra-Portal pode virar para os lados (radianos): a câmera olha do sul e o portal tem de aparecer.
 const PORTAL_GIRO := 0.55
 
@@ -375,8 +376,7 @@ func _portal(id: String, tipo: String, pos: Vector3, texto: String) -> Node3D:
 	n.rotation.y = clampf(wrapf(Util.yaw_for(Vector3(-pos.x, 0, -pos.z).normalized()), -PI, PI), -PORTAL_GIRO, PORTAL_GIRO)
 	# Pedra-Portal do Tripo: arco de pedra com runas, com a fresta virada para a frente
 	Tripo.objeto(n, "trv_pedra_portal", Vector3(0, 3.6, 0), -0.257)
-	# runa no chão
-	Util.mesh(n, Util.cyl(1.9, 1.9, 0.05, 24), Color(0.25, 0.18, 0.15), Vector3(0, 0.03, 0))
+	VilaArteScript.largo_no_relevo(n, 2.5, main.altura)
 	# acesa, o portal de brasa se abre na frente da fresta (portal_vfx.gd)
 	PortalVfx.criar(n, {"forma": PortalVfx.SOLTO, "meio": Vector2(0.86, 1.3), "cor": Color(1.0, 0.5, 0.2), "pos": Vector3(0, 1.62, 0.62), "piso": -1.62})
 	Util.sign_label(n, texto, Vector3(0, 3.4, 0)).modulate = Color(1.0, 0.8, 0.6)

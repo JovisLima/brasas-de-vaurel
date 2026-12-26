@@ -23,6 +23,7 @@ const EnemyScript = preload("res://scripts/enemy.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const PortalVfx = preload("res://scripts/portal_vfx.gd")
 const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
+const VilaArteScript = preload("res://scripts/vila_arte.gd")
 
 const ARTEFATOS := {
 	"sino": {"nome": "Coroa do Sino Velho", "do": "da Coroa do Sino Velho", "peca": "Lasca da Coroa", "cor": Color(1.0, 0.8, 0.4)},
@@ -1351,7 +1352,7 @@ func _portal(id: String, pos: Vector3) -> Ponto:
 	n.hit_radius = 3.2
 	# de frente para a câmera (que olha sempre do sul), só um pouco virado para a vila: de lado o vórtice sumia
 	n.rotation.y = clampf(wrapf(Util.yaw_for(Vector3(-pos.x, 0, -pos.z).normalized()), -PI, PI), -PORTAL_GIRO, PORTAL_GIRO)
-	Util.mesh(n, Util.cyl(4.2, 4.6, 0.3, 24), Color(0.4, 0.36, 0.34), Vector3(0, 0.05, 0))
+	VilaArteScript.largo_no_relevo(n, 4.8, main.altura)
 	# portal do Tripo: o arco olha para +Z (para os encaixes); o bloco é fundo, então vai um pouco para trás
 	Tripo.objeto(n, "are_portal", Vector3(0, 5.0, 0), 0.0, 8000).position += Vector3(0, 0, -1.7)
 	# o vórtice enche o vão do arco, na cor do artefato da terra (portal_vfx.gd); nasce fechado

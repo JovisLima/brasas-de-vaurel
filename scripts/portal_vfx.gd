@@ -78,7 +78,7 @@ static func clara(c: Color) -> Color:
 
 
 static func media(c: Color, valor := 0.55) -> Color:
-	return Color.from_hsv(fposmod(c.h - _giro_do_tom(c.h) * 0.75, 1.0), minf(c.s * 1.05, 0.96), valor)
+	return Color.from_hsv(fposmod(c.h - _giro_do_tom(c.h) * (0.75 if c.h > 0.13 else 0.4), 1.0), minf(c.s * 1.05, 0.96), valor)
 
 
 static func _giro_do_tom(h: float) -> float:

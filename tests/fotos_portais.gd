@@ -1,6 +1,7 @@
 ## Portais e orbes no mapa, na câmera do jogo e de perto, de dia e de noite. Precisa de tela ou xvfb:
 ## godot --path . --resolution 1600x900 res://tests/fotos_portais.tscn -- <pasta>
 ## PARTE=guardiao|arena|fenda|fenda_saida|pedra|pedra_vila|retorno|travessia|orbes|lumes|pecas|cristal (vírgulas; vazio = todas)
+## "orbes@noite" = essa parte só nessa hora.
 ## HORA=dia|noite; TERRAS=sino,gelo... (só esses Portais do Guardião); PERTO=orbes,fenda (só esses ganham a foto de perto; 0 = nenhum).
 ## Não grava nada na conta do jogador: usa os arquivos de salvamento de teste de fotos_terras.gd.
 ## ESTUDIO=arco|resto|abre|tela|orbes|voo (vírgulas) = sem carregar o mapa (rápido): os efeitos num chão liso, com a luz
@@ -292,6 +293,13 @@ func _estudio() -> void:
 
 # ---------------------------------------------------------------- no mapa
 
+var _h := ""
+
+
+func _quer(parte: String) -> bool:
+	return super._quer(parte) or (parte + "@" + _h) in OS.get_environment("PARTE").split(",")
+
+
 ## O jogador fica ao lado do alvo (os efeitos acordam com alguém por perto) e a câmera olha como no jogo.
 func _tira(alvo: Vector3, nome: String, afasta := Vector3(-2.6, 0, 1.6), mira := 0.6, perto := 0.5) -> void:
 	var p = main.player
@@ -334,6 +342,7 @@ func _run() -> void:
 	for id in main.travessia.ilhas:
 		Game.unlocks["portal:" + id] = true
 	for h in horas:
+		_h = h
 		main.is_night = h == "noite"
 		main.phase_left = (main.NIGHT_LENGTH if h == "noite" else main.duracao_dia()) * 0.5
 		await espera(2.0)
@@ -377,7 +386,7 @@ func _run() -> void:
 		if _quer("pecas"):
 			await _tira(ex.terras["bosque"]["pecas"][1].global_position, "peca_%s" % h)
 		if _quer("cristal"):
-			var c := _no_chao(ex.terras["bosque"]["pilares"][0].global_position + Vector3(0, 0, 9.0))
+			var c := _no_chao(ex.terras["bosque"]["pilares"][0].global_position + Vector3(4.5, 0, 10.5))
 			main.impactos.efeito_local("cristal", c, [9999])
 			await _tira(c, "cristal_%s" % h, Vector3(-3.0, 0, 1.0), 0.6)
 			main.impactos.efeito_local("cristal_some", c, [9999, true])
@@ -386,12 +395,12 @@ func _run() -> void:
 			main.camera_foto = false
 			main.camera_cena = false
 			main.hud.visible = true
-			var il: Dictionary = main.travessia.ilhas.values()[0]
-			p.global_position = il["portal_vila"].to_global(Vector3(0, 0.3, 2.6))
+			var id: String = main.travessia.ilhas.keys()[0]
+			p.global_position = main.travessia.ilhas[id]["portal_vila"].to_global(Vector3(0, 0.3, 2.6))
 			await espera(3.0)
 			await foto("travessia_antes_%s" % h)
 			Engine.time_scale = 0.2
-			main.travessia.usar(p, il["portal_vila"])
+			main.travessia.teleportar_portal(p, id, true)
 			for k in 5:
 				await foto("travessia_%d_%s" % [k, h])
 				await espera(0.1)

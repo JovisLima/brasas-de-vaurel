@@ -141,6 +141,44 @@ static func material_calcada(forma: int = 0, meia: float = 0.0) -> ShaderMateria
 	return m
 
 
+## Largo de pedra antiga para o meio do mapa (debaixo dos portais): deitado no relevo e de beira gasta. `altura` =
+## main.altura. O nó `n` já tem de estar no lugar.
+static func largo_no_relevo(n: Node3D, raio: float, altura: Callable) -> MeshInstance3D:
+	const FATIAS := 36
+	const ANEIS := [0.0, 0.25, 0.5, 0.75, 0.94, 1.0]
+	var c := n.global_position
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector2i(int(c.x), int(c.z)))
+	var gasto: Array[float] = []
+	for i in FATIAS:
+		gasto.append(rng.randf_range(0.86, 1.07))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in ANEIS.size():
+		for i in FATIAS:
+			var a := TAU * i / FATIAS
+			var r: float = raio * ANEIS[k] * lerpf(1.0, gasto[i], ANEIS[k])
+			var p := Vector3(cos(a) * r, 0, sin(a) * r)
+			# a última volta entra no chão: a beira tem espessura e não flutua num barranco
+			p.y = float(altura.call(c + p)) - c.y + (TOPO_PRACA * 2.0 if k < ANEIS.size() - 1 else -0.18)
+			st.add_vertex(p)
+	for k in ANEIS.size() - 1:
+		for i in FATIAS:
+			var a := k * FATIAS + i
+			var b := k * FATIAS + (i + 1) % FATIAS
+			for v in [a, a + FATIAS, b + FATIAS, a, b + FATIAS, b]:
+				st.add_index(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Largo"
+	mi.mesh = st.commit()
+	mi.material_override = material_calcada(2, raio)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(mi)
+	mi.global_rotation = Vector3.ZERO  # os vértices já estão no rumo do mundo
+	return mi
+
+
 ## O calçamento é só desenho: pisa-se no relevo (altura 0). Fica rente a ele, senão os pés aparecem
 ## enterrados na pedra (tests/pes_calcamento.tscn mede). Meio-fio, ruas e praça, um por cima do outro.
 const TOPO_MEIO_FIO := 0.012
