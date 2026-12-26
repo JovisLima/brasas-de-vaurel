@@ -70,6 +70,16 @@ func _stream(nome: String) -> AudioStream:
 	return sounds.get(nome)
 
 
+## O som gravado `nome` para tocar em laço (cópia: o original segue tocando uma vez só); null se não existe.
+func em_laco(nome: String) -> AudioStream:
+	if not gravados.has(nome):
+		return null
+	var st: AudioStream = gravados[nome][0].duplicate()
+	if "loop" in st:
+		st.loop = true
+	return st
+
+
 # ---------------------------------------------------------------- síntese
 
 func _to_stream(samples: PackedFloat32Array) -> AudioStreamWAV:
