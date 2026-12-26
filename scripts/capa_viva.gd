@@ -11,13 +11,14 @@ extends MeshInstance3D
 
 const Equipamento = preload("res://scripts/equipamento.gd")
 const ArteFosca = preload("res://scripts/arte_fosca.gd")
+const Modelos = preload("res://scripts/modelos.gd")
 const PASTA := "res://assets/modelos/capa/"
 const COLUNAS := 29  # as mesmas de capa_viva.glsl
 const LINHAS := 31
 const CAPSULAS := 16
 const LARG := COLUNAS * 2 - 1  # malha desenhada
 const ALT := LINHAS * 2 - 1
-const GROSSURA := 0.003  # metade da grossura do pano (m)
+const GROSSURA := 0.002  # metade da grossura do pano (m)
 ## Folga (m) de cada linha até a pose das costas, a partir da gola: o alto da capa acompanha o corpo, o resto é livre.
 const FOLGAS := [0.0, 0.012, 0.03, 0.055, 0.09, 0.14, 0.2, 0.28]
 ## Jeito do tecido (lã encorpada) e de como o corpo o carrega.
@@ -43,19 +44,19 @@ const GIRO_MAX := 12.0
 const GROSSO := 0.012  # distância do pano às cápsulas (m)
 const COURO := 0.02  # a mais nas cápsulas do tronco com armadura (m)
 const PULO := 2.0  # andou mais que isso num quadro (teleporte): recomeça vestida
-const TAMANHO := (4 * 3 + 8 + CAPSULAS * 6) * 4  # floats do buffer Quadro
+const TAMANHO := 4 * 3 + 8 + CAPSULAS * 6  # vec4 do buffer Quadro
 const LONGE := 45.0  # da câmera (m): dali em diante não se vê o pano mexer
 
-## Corpo em que o pano esbarra, para um boneco de 1,85 m: osso e deslocamento de cada ponta (m, eixos do modelo), os
-## dois raios, a meia largura (0 = cápsula; senão uma placa de cantos redondos, como as costas) e se a armadura engrossa.
-## Medido nas malhas do corpo, da saia da túnica e das armaduras. O tronco fica por último: é quem manda.
-const CORPO := [
+## Corpo em que o pano esbarra: osso e deslocamento de cada ponta (m, eixos do modelo), os dois raios, a meia largura
+## (0 = cápsula; senão uma placa de cantos redondos, como as costas) e se a armadura engrossa. O tronco fica por último:
+## é quem manda. O do jogador é para um boneco de 1,85 m, medido nas malhas do corpo, da saia da túnica e das armaduras.
+const DO_JOGADOR := [
 	["LeftArm", Vector3(0, -0.02, -0.02), "LeftForeArm", Vector3(0, 0, 0), 0.09, 0.062, 0.0, false],
 	["RightArm", Vector3(0, -0.02, -0.02), "RightForeArm", Vector3(0, 0, 0), 0.09, 0.062, 0.0, false],
 	["LeftForeArm", Vector3(0, 0, 0), "LeftHand", Vector3(0, 0, 0), 0.062, 0.055, 0.0, false],
 	["RightForeArm", Vector3(0, 0, 0), "RightHand", Vector3(0, 0, 0), 0.062, 0.055, 0.0, false],
-	["LeftHand", Vector3(0, 0, 0), "LeftHand", Vector3(0.06, -0.09, 0.03), 0.055, 0.06, 0.0, false],
-	["RightHand", Vector3(0, 0, 0), "RightHand", Vector3(-0.06, -0.09, 0.03), 0.055, 0.06, 0.0, false],
+	["LeftHand", Vector3(0, 0, 0), "LeftHandMiddle2", Vector3(0, 0, 0), 0.055, 0.055, 0.0, false],
+	["RightHand", Vector3(0, 0, 0), "RightHandMiddle2", Vector3(0, 0, 0), 0.055, 0.055, 0.0, false],
 	["Head", Vector3(0, 0.08, 0.01), "Head", Vector3(0, 0.12, 0.01), 0.13, 0.14, 0.0, false],
 	["LeftLeg", Vector3(0, 0, 0), "LeftFoot", Vector3(0, 0, 0), 0.092, 0.08, 0.0, false],
 	["RightLeg", Vector3(0, 0, 0), "RightFoot", Vector3(0, 0, 0), 0.092, 0.08, 0.0, false],
@@ -65,6 +66,19 @@ const CORPO := [
 	["RightUpLeg", Vector3(0.03, 0, -0.01), "RightUpLeg", Vector3(0, -0.17, -0.015), 0.16, 0.2, 0.0, false],
 	["Hips", Vector3(0, 0.0, -0.03), "Spine2", Vector3(0, -0.1, -0.02), 0.135, 0.13, 0.08, true],
 	["Spine2", Vector3(0, -0.1, -0.035), "Spine2", Vector3(0, 0.1, -0.035), 0.13, 0.13, 0.085, true],
+]
+
+const DO_GUARDA := [
+	["LeftArm", Vector3(0.03, -0.06, 0), "LeftForeArm", Vector3(0, 0, 0), 0.11, 0.1, 0.0, false],
+	["RightArm", Vector3(-0.03, -0.06, 0), "RightForeArm", Vector3(0, 0, 0), 0.11, 0.1, 0.0, false],
+	["LeftForeArm", Vector3(0, 0, 0), "LeftHand", Vector3(0.03, -0.06, 0.02), 0.105, 0.09, 0.0, false],
+	["RightForeArm", Vector3(0, 0, 0), "RightHand", Vector3(-0.03, -0.06, 0.02), 0.105, 0.09, 0.0, false],
+	["LeftLeg", Vector3(0, 0, 0), "LeftFoot", Vector3(0, 0, 0), 0.115, 0.1, 0.0, false],
+	["RightLeg", Vector3(0, 0, 0), "RightFoot", Vector3(0, 0, 0), 0.115, 0.1, 0.0, false],
+	["LeftUpLeg", Vector3(0, 0, -0.01), "LeftLeg", Vector3(0, 0, 0), 0.14, 0.12, 0.0, false],
+	["RightUpLeg", Vector3(0, 0, -0.01), "RightLeg", Vector3(0, 0, 0), 0.14, 0.12, 0.0, false],
+	["Hips", Vector3(0, 0.04, -0.04), "Spine1", Vector3(0, -0.02, -0.05), 0.13, 0.14, 0.13, false],
+	["Spine2", Vector3(0, -0.12, -0.06), "Spine2", Vector3(0, 0.1, -0.06), 0.14, 0.13, 0.17, false],
 ]
 
 static var _moldes := {}
@@ -78,11 +92,16 @@ var _sk: Skeleton3D
 var _sk_local: Transform3D
 var _costas := -1
 var _pecas: Transform3D
-var _pontas: Array = []  # [osso, ponto no espaço do osso, raio] de duas em duas
-var _larguras: Array = []  # [osso, meia largura no espaço do osso, engrossa] por cápsula
-var _joelhos: Array = []
+var _dono: Node  # o jogador, quando a capa é de um (para saber se está montado)
+var _ossos := PackedInt32Array()  # os ossos usados, sem repetir
+var _pontas := PackedInt32Array()  # por ponta de cápsula: qual deles
+var _lugares := PackedVector3Array()  # e onde, no espaço do osso
+var _raios := PackedFloat32Array()
+var _larguras := PackedVector3Array()  # meia largura de cada cápsula, no espaço do osso da primeira ponta
+var _pernas := PackedInt32Array()  # joelhos, pés e quadril
 var _couro := 0.0
 var _corpo := "m"
+var _esbarra: Array = DO_JOGADOR
 var _gpu: Dictionary = {}
 var _dt := 0.0
 var _quer := false
@@ -94,7 +113,7 @@ var _peito_antes := Transform3D.IDENTITY
 var _caps_antes := PackedVector3Array()
 var _fase := Vector2.ZERO
 var _tempo := 0.0
-var _dados := PackedFloat32Array()
+var _dados := PackedVector4Array()
 
 
 static func molde() -> Dictionary:
@@ -103,20 +122,26 @@ static func molde() -> Dictionary:
 	return _moldes
 
 
-## Veste a capa em `modelo` (personagem com ossos "mixamorig"). Devolve o nó, ou null se faltar arquivo ou osso.
-static func vestir(modelo: Node3D, cor: Color, brilho: float) -> MeshInstance3D:
+## Veste a capa em `modelo` (personagem com ossos "mixamorig"). `corpo`: "m" ou "f" (jogador; vazio = pelo modelo) ou
+## "guarda". Devolve o nó, ou null se faltar arquivo ou osso.
+static func vestir(modelo: Node3D, cor: Color, brilho: float, corpo: String = "") -> MeshInstance3D:
+	if corpo == "":
+		corpo = "f" if String(modelo.get_meta("corpo", "")).ends_with("feminino") else "m"
 	var d := molde()
 	var costas := Equipamento.anexo(modelo, "UpperChest")
-	if d.is_empty() or costas == null:
+	if not d.has(corpo) or costas == null:
 		return null
 	var c: MeshInstance3D = (load("res://scripts/capa_viva.gd") as GDScript).new()
 	c.name = "Capa"
-	c._corpo = "f" if String(modelo.get_meta("corpo", "")).ends_with("feminino") else "m"
+	c._corpo = corpo
+	c._esbarra = DO_GUARDA if corpo == "guarda" else DO_JOGADOR
 	c._cor = cor
 	c._brilho = brilho
 	c.mesh = _malha_do_pano(c._corpo)
 	c._pintar()
-	c.add_to_group("sem_realce")  # a silhueta dela precisa andar com o pano
+	var pele := Modelos.malha(modelo)
+	if pele != null:
+		c.layers = pele.layers  # as mesmas luzes do corpo
 	c._sk = costas.get_parent().get_parent() as Skeleton3D
 	c.viva = RenderingServer.get_rendering_device() != null and c._medir_corpo(modelo, costas)
 	if c.viva:
@@ -130,6 +155,18 @@ static func vestir(modelo: Node3D, cor: Color, brilho: float) -> MeshInstance3D:
 	return c
 
 
+## O Guarda do Sino: no modelo dele a capa é da mesma malha do corpo. Troca pela malha sem ela (tirada no Blender, com o
+## mesmo esqueleto e a mesma pintura) e veste a de tecido, presa por dentro do capuz.
+static func vestir_guarda(modelo: Node3D) -> void:
+	var corpo := Modelos.malha(modelo)
+	if corpo == null or not ResourceLoader.exists(PASTA + "guarda_sem_capa.glb") or vestir(modelo, Color.WHITE, 0.0, "guarda") == null:
+		return
+	var sem: Node3D = load(PASTA + "guarda_sem_capa.glb").instantiate()
+	corpo.mesh = Modelos.malha(sem).mesh
+	corpo.skin = Modelos.malha(sem).skin
+	sem.free()
+
+
 # ---------------------------------------------------------------- montagem
 
 ## Malha desenhada: duas faces (fora e forro) e a beirada, com o dobro de pontos do molde. Nos vértices vai a pose
@@ -137,7 +174,7 @@ static func vestir(modelo: Node3D, cor: Color, brilho: float) -> MeshInstance3D:
 static func _malha_do_pano(corpo: String) -> ArrayMesh:
 	if _malhas.has(corpo):
 		return _malhas[corpo]
-	var p: Array = molde()[corpo]
+	var p: Array = molde()[corpo]["vestido"]
 	var gr: Array = []
 	for j in LINHAS:
 		var l := PackedVector3Array()
@@ -243,14 +280,35 @@ func gola(costas: Node3D) -> void:
 func _pintar() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://scripts/capa_viva.gdshader")
-	if ResourceLoader.exists(PASTA + "capa_pano_cor.jpg"):
-		m.set_shader_parameter("pintura", load(PASTA + "capa_pano_cor.jpg"))
+	for t in [["pintura", "capa_guarda_cor.jpg" if _corpo == "guarda" else "capa_pano_cor.jpg"], ["rugas", "capa_pano_rugas.png"]]:
+		if ResourceLoader.exists(PASTA + t[1]):
+			m.set_shader_parameter(t[0], load(PASTA + t[1]))
 	m.set_shader_parameter("cor", _cor)
 	m.set_shader_parameter("brilho", _brilho)
 	var a = ArteFosca.atual()
 	m.set_shader_parameter("rugosidade", a.rugosidade_personagens)
 	m.set_shader_parameter("especular", a.especular_personagens)
 	material_override = m
+
+
+## Silhueta da cor `cor` onde algo tampa o jogador (Util.realcar chama no lugar da comum, que não anda com o pano).
+func silhueta(cor: Color) -> void:
+	if cor.a <= 0.0:
+		material_overlay = null
+		return
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scripts/capa_silhueta.gdshader")
+	m.set_shader_parameter("cor", cor)
+	m.render_priority = 1
+	material_overlay = m
+	_ligar_texturas(m)
+
+
+func _ligar_texturas(m: ShaderMaterial) -> void:
+	if not _gpu.is_empty():
+		m.set_shader_parameter("viva", true)
+		m.set_shader_parameter("posicoes", _gpu["tp"])
+		m.set_shader_parameter("normais", _gpu["tn"])
 
 
 ## Prende as cápsulas nos ossos pela pose de descanso. Falso se o esqueleto não for do tipo esperado.
@@ -269,19 +327,34 @@ func _medir_corpo(modelo: Node3D, costas: Node3D) -> bool:
 		n = n.get_parent()
 	_sk_local = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * modelo.scale.x), Vector3.ZERO) * t
 	var alto := 0.95 if _corpo == "f" else 1.0
-	for c in CORPO:
+	for c in _esbarra:
 		for p in 2:
 			var osso := _sk.find_bone(pre + String(c[p * 2]))
+			if osso < 0 and p == 1:
+				osso = _sk.find_bone(pre + String(c[0]))  # corpo sem dedos: fica na mão
 			if osso < 0:
 				return false
 			var rep := _sk_local * _sk.get_bone_global_rest(osso)
-			var ponto: Vector3 = rep.origin + (c[p * 2 + 1] as Vector3) * alto
-			_pontas.append([osso, rep.affine_inverse() * ponto, float(c[4 + p]) * alto])
+			_pontas.append(_usar(osso))
+			_lugares.append(rep.affine_inverse() * (rep.origin + (c[p * 2 + 1] as Vector3) * alto))
+			_raios.append(float(c[4 + p]) * alto)
 			if p == 0:
-				_larguras.append([osso, rep.basis.inverse() * Vector3(float(c[6]) * alto, 0, 0), c[7]])
+				_larguras.append(rep.basis.inverse() * Vector3(float(c[6]) * alto, 0, 0))
 	for nome in ["LeftLeg", "RightLeg", "LeftFoot", "RightFoot", "Hips"]:
-		_joelhos.append(_sk.find_bone(pre + nome))
+		_pernas.append(_usar(_sk.find_bone(pre + nome)))
+	_dono = modelo.get_parent()
+	while _dono != null and not "montado" in _dono:
+		_dono = _dono.get_parent()
+	_dados.resize(TAMANHO)
 	return true
+
+
+func _usar(osso: int) -> int:
+	var k := _ossos.find(osso)
+	if k < 0:
+		k = _ossos.size()
+		_ossos.append(osso)
+	return k
 
 
 # ---------------------------------------------------------------- a cada quadro
@@ -337,6 +410,30 @@ func _a_vista() -> bool:
 			or cam.is_position_in_frustum(p + cam.global_basis.x * 1.4) or cam.is_position_in_frustum(p - cam.global_basis.x * 1.4)
 
 
+## O corpo em que o pano esbarra agora: três vetores por cápsula (pontas e meia largura), no espaço do modelo.
+func _capsulas_agora() -> PackedVector3Array:
+	var poses: Array[Transform3D] = []
+	for o in _ossos:
+		poses.append(_sk_local * _sk.get_bone_global_pose(o))
+	var caps := PackedVector3Array()
+	for i in _larguras.size():
+		var a := poses[_pontas[i * 2]]
+		caps.append(a * _lugares[i * 2])
+		caps.append(poses[_pontas[i * 2 + 1]] * _lugares[i * 2 + 1])
+		caps.append(a.basis * _larguras[i])
+	var quadril := poses[_pernas[4]].origin
+	if _dono != null and _dono.montado:
+		# sentado: o lombo da montaria, atrás dele
+		caps.append(quadril + Vector3(0, -0.36, -0.3))
+		caps.append(quadril + Vector3(0, -0.4, -1.0))
+	else:
+		# o vão entre as pernas: sem isto a barra entra no meio delas
+		caps.append(quadril + Vector3(0, -0.1, 0))
+		caps.append((poses[_pernas[0]].origin + poses[_pernas[1]].origin + (poses[_pernas[2]].origin + poses[_pernas[3]].origin) * 0.6) / 3.2)
+	caps.append(Vector3.ZERO)
+	return caps
+
+
 func _passo() -> void:
 	_quer = false
 	var dt := minf(_dt, 0.05)
@@ -347,25 +444,10 @@ func _passo() -> void:
 		_comecou = false
 		return
 	var t := global_transform
-	var base := t.basis.orthonormalized()
-	var volta := base.transposed()
+	var volta := t.basis.orthonormalized().transposed()  # mundo -> eixos do modelo
 	var recomeca := not _comecou or t.origin.distance_to(_antes.origin) > PULO
 	var peito := _sk_local * _sk.get_bone_global_pose(_costas) * _pecas
-	var caps := PackedVector3Array()
-	for i in _larguras.size():
-		var a: Array = _pontas[i * 2]
-		var b: Array = _pontas[i * 2 + 1]
-		var pose := _sk.get_bone_global_pose(a[0])
-		caps.append(_sk_local * (pose * (a[1] as Vector3)))
-		caps.append(_sk_local * (_sk.get_bone_global_pose(b[0]) * (b[1] as Vector3)))
-		caps.append(_sk_local.basis * (pose.basis * (_larguras[i][1] as Vector3)))
-	# o vão entre as pernas: sem isto a barra entra no meio delas
-	var j: Array[Vector3] = []
-	for o in _joelhos:
-		j.append(_sk_local * _sk.get_bone_global_pose(o).origin)
-	caps.append(j[4] + Vector3(0, -0.1, 0))
-	caps.append((j[0] + j[1] + (j[2] + j[3]) * 0.6) / 3.2)
-	caps.append(Vector3.ZERO)
+	var caps := _capsulas_agora()
 	if recomeca:
 		_antes = t
 		_peito_antes = peito
@@ -373,9 +455,8 @@ func _passo() -> void:
 		_vel = Vector3.ZERO
 		_giro = Vector3.ZERO
 	# velocidade e giro do corpo, amaciados
-	var quero := (t.origin - _antes.origin) / dt
 	var macio: float = 1.0 - exp(-dt / float(jeito["suave"]))
-	_vel += ((quero - _vel) * macio).limit_length(ACEL_MAX * dt)
+	_vel += (((t.origin - _antes.origin) / dt - _vel) * macio).limit_length(ACEL_MAX * dt)
 	var q := (volta * _antes.basis.orthonormalized()).get_rotation_quaternion()
 	if q.w < 0.0:
 		q = -q
@@ -387,6 +468,7 @@ func _passo() -> void:
 	var inercia: float = jeito["inercia"]
 	var g := _giro * float(jeito["inercia_giro"]) * h
 	var gira := Basis(g.normalized(), g.length()) if g.length() > 1e-7 else Basis.IDENTITY
+	var ds := vl * inercia * h
 	_tempo += dt
 	# o mesmo vento das árvores (fosco_corpo.gdshaderinc)
 	var sopro := 0.6 + 0.4 * sin(_tempo * 0.35 + t.origin.x * 0.02 + t.origin.z * 0.015)
@@ -394,35 +476,44 @@ func _passo() -> void:
 	var corre := (vento - vl).length()
 	vento -= vl * (1.0 - inercia)  # o vento da corrida vem inteiro, mesmo com a inércia pela metade
 	_fase += Vector2(1.4 + 1.5 * corre, 2.1 + 2.4 * corre) * dt
-	var d := _dados
-	d.clear()
-	_mat(d, _peito_antes)
-	_mat(d, peito)
-	var ds := vl * inercia * h
-	d.append_array([gira.x.x, gira.x.y, gira.x.z, 0.0, gira.y.x, gira.y.y, gira.y.z, 0.0, gira.z.x, gira.z.y, gira.z.z, 0.0, ds.x, ds.y, ds.z, h])
 	var peso := volta * Vector3(0, -float(jeito["peso"]), 0)
-	d.append_array([peso.x, peso.y, peso.z, float(n)])
-	d.append_array([vento.x, vento.y, vento.z, 0.2 + float(jeito["turbulencia"]) * corre])
-	d.append_array([jeito["arrasto"], jeito["parado"], jeito["alisa"], 1.0 if recomeca else 0.0])
-	d.append_array([vl.x * inercia, vl.y * inercia, vl.z * inercia, jeito["junto"]])
-	d.append_array([_fase.x, _fase.y, float(caps.size() / 3), 1.0])
 	var cima := volta * Vector3.UP
-	d.append_array([cima.x, cima.y, cima.z, 0.0])
-	d.append_array([0.0, jeito["enviesado"], jeito["dobra"], jeito["atrito"]])
-	d.append_array([VEL_MAX, 0.0, GROSSO, 0.0])
-	for c in caps.size() / 3:
-		var ra := 0.055
-		var rb := 0.05
-		if c < _larguras.size():
-			var mais: float = _couro if _larguras[c][2] else 0.0
-			ra = float(_pontas[c * 2][2]) + mais
-			rb = float(_pontas[c * 2 + 1][2]) + mais
-		for lista in [_caps_antes, caps]:
-			var a: Vector3 = lista[c * 3]
-			var b: Vector3 = lista[c * 3 + 1]
-			var l: Vector3 = lista[c * 3 + 2]
-			d.append_array([a.x, a.y, a.z, ra, b.x, b.y, b.z, rb, l.x, l.y, l.z, 0.0])
-	d.resize(TAMANHO)
+	# na ordem do bloco Quadro de capa_viva.glsl
+	var d := _dados
+	_mat(d, 0, _peito_antes)
+	_mat(d, 4, peito)
+	d[8] = _v4(gira.x, 0.0)
+	d[9] = _v4(gira.y, 0.0)
+	d[10] = _v4(gira.z, 0.0)
+	d[11] = _v4(ds, h)
+	d[12] = _v4(peso, n)
+	d[13] = _v4(vento, 0.2 + float(jeito["turbulencia"]) * corre)
+	d[14] = Vector4(jeito["arrasto"], jeito["parado"], jeito["alisa"], 1.0 if recomeca else 0.0)
+	d[15] = _v4(vl * inercia, jeito["junto"])
+	d[16] = Vector4(_fase.x, _fase.y, caps.size() / 3, 1.0)
+	d[17] = _v4(cima, 0.0)
+	d[18] = Vector4(0.0, jeito["enviesado"], jeito["dobra"], jeito["atrito"])
+	d[19] = Vector4(VEL_MAX, 0.0, GROSSO, 0.0)
+	var k := 20
+	for c in _larguras.size():
+		var mais: float = _couro if _esbarra[c][7] else 0.0
+		var ra := _raios[c * 2] + mais
+		var rb := _raios[c * 2 + 1] + mais
+		d[k] = _v4(_caps_antes[c * 3], ra)
+		d[k + 1] = _v4(_caps_antes[c * 3 + 1], rb)
+		d[k + 2] = _v4(_caps_antes[c * 3 + 2], 0.0)
+		d[k + 3] = _v4(caps[c * 3], ra)
+		d[k + 4] = _v4(caps[c * 3 + 1], rb)
+		d[k + 5] = _v4(caps[c * 3 + 2], 0.0)
+		k += 6
+	var ultima := _larguras.size() * 3
+	var r := 0.3 if _dono != null and _dono.montado else 0.055
+	d[k] = _v4(_caps_antes[ultima], r)
+	d[k + 1] = _v4(_caps_antes[ultima + 1], r)
+	d[k + 2] = Vector4.ZERO
+	d[k + 3] = _v4(caps[ultima], r)
+	d[k + 4] = _v4(caps[ultima + 1], r)
+	d[k + 5] = Vector4.ZERO
 	RenderingServer.call_on_render_thread(_despachar.bind(_gpu, d.to_byte_array()))
 	_antes = t
 	_peito_antes = peito
@@ -430,21 +521,22 @@ func _passo() -> void:
 	_comecou = true
 
 
-static func _mat(d: PackedFloat32Array, t: Transform3D) -> void:
-	d.append_array([t.basis.x.x, t.basis.x.y, t.basis.x.z, 0.0, t.basis.y.x, t.basis.y.y, t.basis.y.z, 0.0,
-			t.basis.z.x, t.basis.z.y, t.basis.z.z, 0.0, t.origin.x, t.origin.y, t.origin.z, 1.0])
+static func _v4(v: Vector3, w: float) -> Vector4:
+	return Vector4(v.x, v.y, v.z, w)
+
+
+static func _mat(d: PackedVector4Array, i: int, t: Transform3D) -> void:
+	d[i] = _v4(t.basis.x, 0.0)
+	d[i + 1] = _v4(t.basis.y, 0.0)
+	d[i + 2] = _v4(t.basis.z, 0.0)
+	d[i + 3] = _v4(t.origin, 1.0)
 
 
 # ---------------------------------------------------------------- placa de vídeo
 
 func _criar_na_placa() -> void:
-	var tp := Texture2DRD.new()
-	var tn := Texture2DRD.new()
-	var m := material_override as ShaderMaterial
-	m.set_shader_parameter("viva", true)
-	m.set_shader_parameter("posicoes", tp)
-	m.set_shader_parameter("normais", tn)
-	_gpu = {"pronta": false, "tp": tp, "tn": tn}
+	_gpu = {"pronta": false, "tp": Texture2DRD.new(), "tn": Texture2DRD.new()}
+	_ligar_texturas(material_override as ShaderMaterial)
 	if not _programa.has("fecha"):
 		_programa["fecha"] = true
 		get_tree().root.tree_exiting.connect(func(): RenderingServer.call_on_render_thread(_fechar))
@@ -453,10 +545,10 @@ func _criar_na_placa() -> void:
 
 ## Repouso e molde num buffer só: vec4 repouso[], vec4 plano[] (ver capa_viva.glsl).
 func _dados_do_molde() -> PackedByteArray:
-	var m := molde()
-	var p: Array = m[_corpo]
-	var pl: Array = m["plano"]
-	var passada := float(m["comprimento"]) / (LINHAS - 1)
+	var p: Array = molde()[_corpo]["vestido"]
+	var pl: Array = molde()[_corpo]["plano"]
+	var fio := PackedFloat32Array()  # de cada ponto até a gola, pelo fio em pé
+	fio.resize(COLUNAS)
 	var a := PackedFloat32Array()
 	for j in LINHAS:
 		var folga: float = FOLGAS[j] if j < FOLGAS.size() else -1.0
@@ -466,7 +558,10 @@ func _dados_do_molde() -> PackedByteArray:
 	for j in LINHAS:
 		for i in COLUNAS:
 			var k := (j * COLUNAS + i) * 2
-			a.append_array([pl[k], pl[k + 1], 0.0 if j == 0 else 1.0, passada * j])
+			if j > 0:
+				var c := k - COLUNAS * 2
+				fio[i] += Vector2(pl[k], pl[k + 1]).distance_to(Vector2(pl[c], pl[c + 1]))
+			a.append_array([pl[k], pl[k + 1], 0.0 if j == 0 else 1.0, fio[i]])
 	return a.to_byte_array()
 
 
@@ -481,7 +576,7 @@ static func _montar_na_placa(g: Dictionary, dados: PackedByteArray) -> void:
 	var zero := PackedByteArray()
 	zero.resize(n * 16 * 3)
 	g["estado"] = rd.storage_buffer_create(zero.size(), zero)
-	g["quadro"] = rd.storage_buffer_create(TAMANHO * 4)
+	g["quadro"] = rd.storage_buffer_create(TAMANHO * 16)
 	for t in [["pos", RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT], ["nor", RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT]]:
 		var f := RDTextureFormat.new()
 		f.format = t[1]

@@ -1,8 +1,8 @@
 ## Vídeo das capas em movimento: parado, corre, vira, para de repente, dispara, pula, rola e golpeia.
 ## godot --path . --resolution 1280x720 --fixed-fps 30 --write-movie <saida>.avi res://tests/video_capas.tscn -- [opções]
 ## opções (chave=valor): fotos=<pasta> cada=0.2 | vista=costas|lado|jogo|frente|perto|fila|fila_frente | de=<s> ate=<s> |
-##   capas=capa_vinho,capa_sal | sexos=m,f | armaduras=nenhuma,couraca_pedra | arma=machado_madeira | cabelo=cabelo_03 |
-##   aj.inercia=0.4 (qualquer número de CapaViva.jeito) | capsulas=1 (mostra as cápsulas do corpo no lugar do pano; 2 = junto com o pano)
+##   capas=capa_vinho,capa_sal | sexos=m,f,guarda (o Guarda do Sino) | armaduras=nenhuma,couraca_pedra | arma=machado_madeira | cabelo=cabelo_03 |
+##   roteiro=2 (anda, golpe carregado, giro, cai, levanta, escala) | zoom=1.6 | aj.inercia=0.4 (qualquer número de CapaViva.jeito) | capsulas=1 (mostra as cápsulas do corpo no lugar do pano; 2 = junto com o pano)
 ## Com "fotos" no lugar do vídeo, salva um quadro a cada `cada` segundos.
 extends Node3D
 
@@ -11,6 +11,8 @@ const Equipamento = preload("res://scripts/equipamento.gd")
 const Corpo = preload("res://scripts/corpo.gd")
 const Util = preload("res://scripts/util.gd")
 const CapaViva = preload("res://scripts/capa_viva.gd")
+const Tripo = preload("res://scripts/tripo.gd")
+const Modelos = preload("res://scripts/modelos.gd")
 
 ## Roteiro: [segundos, velocidade (m/s), giro (rad/s), acontecimento]
 const ROTEIRO := [
@@ -31,17 +33,30 @@ const ROTEIRO := [
 	[0.35, 0.0, 9.0, ""],
 	[1.3, 0.0, 0.0, ""],
 ]
+## O segundo (roteiro=2): anda, golpe carregado, golpe em giro, cai, levanta, escala.
+const ROTEIRO_2 := [
+	[1.0, 0.0, 0.0, ""],
+	[1.6, 1.8, 0.0, ""],
+	[0.6, 0.0, 0.0, ""],
+	[1.0, 0.0, 0.0, "forte"],
+	[1.2, 0.0, 0.0, "giro"],
+	[2.2, 0.0, 0.0, "cai"],
+	[2.0, 0.0, 0.0, "levanta"],
+	[2.0, 0.0, 0.0, "escala"],
+]
 const ACEL := 55.0
 const FREIO := 70.0
 
 var op := {"fotos": "", "cada": "0.2", "vista": "costas", "de": "0", "ate": "99", "capas": "capa_vinho,capa_sal", "sexos": "m,f",
-	"armaduras": "nenhuma", "arma": "machado_madeira", "cabelo": "cabelo_03,cabelo_08", "sombra": "1", "capsulas": "0"}
+	"armaduras": "nenhuma", "arma": "machado_madeira", "cabelo": "cabelo_03,cabelo_08", "sombra": "1", "capsulas": "0", "zoom": "1", "roteiro": "1"}
 var cam := Camera3D.new()
 var atores: Array = []  # [raiz, visual, corpo]
 var t := 0.0
 var vel := 0.0
 var rumo := 0.0
 var lugar := Vector3.ZERO
+var _alto := 0.0
+var _solto := true
 var _i := -1
 var _resta := 0.0
 var _pulo := -1.0
@@ -69,6 +84,12 @@ func _ready() -> void:
 		var visual := Node3D.new()
 		raiz.add_child(visual)
 		var sexo := sexos[i % sexos.size()]
+		if sexo == "guarda":
+			var g := Tripo.personagem(visual, "npc_vigia_guarda_sino", 1.8)
+			Equipamento.arma(Equipamento.punho(g), "lanca_vigia_brasa")
+			CapaViva.vestir_guarda(g)
+			atores.append([raiz, visual, null, (i - (n - 1) * 0.5) * 1.7, g])
+			continue
 		var m := VJ.montar(visual, VJ.normalizar({"sexo": sexo, "cabelo": cabelos[i % cabelos.size()], "cor": "castanho", "pele": "pele2"}), 1.85)
 		var punho := Equipamento.punho(m)
 		var arma := String(op["arma"])
@@ -81,8 +102,8 @@ func _ready() -> void:
 			Equipamento.armadura(m, arm)
 		Equipamento.capa(m, capas[i % capas.size()])
 		Util.realcar.call_deferred(m, Color(0, 0, 0, 0), 0.0, Color(1, 0.6, 0.25, 0.42))
-		atores.append([raiz, visual, c, (i - (n - 1) * 0.5) * 1.7])
-	cam.fov = 40.0
+		atores.append([raiz, visual, c, (i - (n - 1) * 0.5) * 1.7, m])
+	cam.fov = 40.0 / float(op["zoom"])
 	add_child(cam)
 	_por_no_lugar()
 
@@ -126,23 +147,51 @@ func _cenario() -> void:
 func _passo(delta: float) -> void:
 	t += delta
 	_resta -= delta
+	var rot: Array = ROTEIRO_2 if op["roteiro"] == "2" else ROTEIRO
 	if _resta <= 0.0:
 		_i += 1
-		if _i >= ROTEIRO.size():
+		if _i >= rot.size():
 			get_tree().quit()
 			return
-		_resta += float(ROTEIRO[_i][0])
-		match ROTEIRO[_i][3]:
+		_resta += float(rot[_i][0])
+		match rot[_i][3]:
+			"cai":
+				for a in atores:
+					if a[2] != null:
+						a[2].morto = true
+					Modelos.tocar(a[4], "death", 0.05)
+			"levanta":
+				for a in atores:
+					if a[2] != null:
+						a[2].levantar()
+					else:
+						Modelos.tocar(a[4], "levantar", 0.2)
+			"escala":
+				for a in atores:
+					if a[2] != null:
+						a[2].escalando = true
+			"forte", "giro":
+				for a in atores:
+					if a[2] != null:
+						a[2].golpear(rot[_i][3] == "forte", rot[_i][3] == "giro")
+					else:
+						Modelos.tocar(a[4], "attack", 0.05)
 			"pulo":
 				_pulo = 0.0
 			"rola":
 				_rola = 0.0
 				for a in atores:
-					a[2].rolando = 0.4
+					if a[2] != null:
+						a[2].rolando = 0.4
 			"golpe":
 				for a in atores:
-					a[2].golpear()
-	var r: Array = ROTEIRO[_i]
+					if a[2] != null:
+						a[2].golpear()
+					else:
+						Modelos.tocar(a[4], "attack", 0.05)
+	var r: Array = rot[_i]
+	_alto += delta * 1.2 if r[3] == "escala" else 0.0
+	_solto = r[3] == ""
 	vel = move_toward(vel, r[1], (ACEL if float(r[1]) > vel else FREIO) * delta) if r[3] != "rola" else float(r[1])
 	rumo += float(r[2]) * delta
 	lugar += Vector3(sin(rumo), 0, cos(rumo)) * -vel * delta
@@ -158,12 +207,14 @@ func _passo(delta: float) -> void:
 
 
 func _por_no_lugar() -> void:
-	var alto := 1.4 * 4.0 * _pulo * (1.0 - _pulo) if _pulo >= 0.0 else 0.0
+	var alto := (1.4 * 4.0 * _pulo * (1.0 - _pulo) if _pulo >= 0.0 else 0.0) + _alto
 	for a in atores:
 		var raiz: Node3D = a[0]
 		raiz.position = lugar + Vector3(a[3], alto, 0)
+		if a[2] == null and _solto:
+			Modelos.tocar(a[4], "run" if vel > 3.0 else ("walk" if vel > 0.5 else "idle"))
 		a[1].rotation.y = rumo
-	var alvo := lugar + Vector3(0, 1.0, 0)
+	var alvo := lugar + Vector3(0, 1.0 + _alto, 0)
 	match op["vista"]:
 		"lado":
 			cam.position = lugar + Vector3(5.2, 1.5, 0.6)
@@ -208,10 +259,10 @@ func _mostrar_capsulas() -> void:
 			var pecas := []
 			for i in c._caps_antes.size() / 3:
 				var com: bool = i < c._larguras.size()
-				var mais: float = c._couro if com and c._larguras[i][2] else 0.0
+				var mais: float = c._couro if com and c._esbarra[i][7] else 0.0
 				for l in ([-1.0, 1.0] if (c._caps_antes[i * 3 + 2] as Vector3).length() > 0.001 else [0.0]):
 					pecas.append([c._caps_antes[i * 3] + c._caps_antes[i * 3 + 2] * l, c._caps_antes[i * 3 + 1] + c._caps_antes[i * 3 + 2] * l,
-							(float(c._pontas[i * 2][2]) if com else 0.055) + mais, (float(c._pontas[i * 2 + 1][2]) if com else 0.05) + mais])
+							(c._raios[i * 2] if com else 0.055) + mais, (c._raios[i * 2 + 1] if com else 0.055) + mais])
 			if pecas.is_empty():
 				im.surface_add_vertex(Vector3.ZERO)
 				im.surface_add_vertex(Vector3.ZERO)

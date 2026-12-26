@@ -136,9 +136,13 @@ vec4 curva(float f) {
 	return vec4(1.0 - 3.0 * f + 3.0 * f2 - f3, 4.0 - 6.0 * f2 + 3.0 * f3, 1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3, f3) / 6.0;
 }
 
-vec4 rampa(float f) {
+vec4 rampa(float f) {  // inclinação da curva
 	float f2 = f * f;
 	return vec4(-1.0 + 2.0 * f - f2, -4.0 * f + 3.0 * f2, 1.0 + 2.0 * f - 3.0 * f2, f2) * 0.5;
+}
+
+vec4 volta(float f) {  // quanto a curva dobra
+	return vec4(1.0 - f, 3.0 * f - 2.0, 1.0 - 3.0 * f, f);
 }
 
 void main() {
@@ -289,26 +293,31 @@ void main() {
 		vec2 g = vec2(px) * 0.5;
 		ivec2 b = min(ivec2(g), ivec2(C - 2, L - 2));
 		vec2 f = g - vec2(b);
-		vec4 wx = curva(f.x), wy = curva(f.y), rx = rampa(f.x), ry = rampa(f.y);
-		vec3 p = vec3(0.0), dx = vec3(0.0), dy = vec3(0.0);
+		vec4 wx = curva(f.x), wy = curva(f.y), rx = rampa(f.x), ry = rampa(f.y), vx = volta(f.x), vy = volta(f.y);
+		vec3 p = vec3(0.0), dx = vec3(0.0), dy = vec3(0.0), ddx = vec3(0.0), ddy = vec3(0.0);
 		for (int j = 0; j < 4; j++) {
-			vec3 lp = vec3(0.0), ld = vec3(0.0);
+			vec3 lp = vec3(0.0), ld = vec3(0.0), lv = vec3(0.0);
 			for (int i = 0; i < 4; i++) {
 				vec3 v = ponto(b.x - 1 + i, b.y - 1 + j);
 				lp += v * wx[i];
 				ld += v * rx[i];
+				lv += v * vx[i];
 			}
 			p += lp * wy[j];
 			dx += ld * wy[j];
 			dy += lp * ry[j];
+			ddx += lv * wy[j];
+			ddy += lp * vy[j];
 		}
 		vec3 n = cross(dx, dy);
 		float t = length(n);
 		n = t > 1e-9 ? n / t : vec3(0.0, 0.0, -1.0);
-		// w: quanto o pano está franzido ali (1 = esticado), para as rugas miúdas
+		// w: quanto o pano está esticado ali (1 = todo), para as rugas miúdas
 		int perto = b.y * C + b.x;
 		float solto = length(dx) / max(distance(molde.plano[perto].xy, molde.plano[perto + 1].xy), 1e-4);
-		imageStore(sai_pos, px, vec4(p, 1.0));
+		// curvatura (1/m), + no fundo da dobra visto de fora: a sombra pintada nas dobras
+		float curva_ali = dot(ddx, n) / max(dot(dx, dx), 1e-6) + dot(ddy, n) / max(dot(dy, dy), 1e-6);
+		imageStore(sai_pos, px, vec4(p, curva_ali));
 		imageStore(sai_nor, px, vec4(n, solto));
 	}
 }
