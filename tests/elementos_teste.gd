@@ -5,6 +5,7 @@ extends Node
 const Elementos = preload("res://scripts/elementos.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const VfxColossos = preload("res://scripts/vfx_colossos.gd")
+const Tema = preload("res://scripts/tema.gd")
 
 var main
 var falhas := 0
@@ -37,7 +38,7 @@ func _tabelas() -> void:
 		for alvo in Elementos.ORDEM:
 			soma += Elementos.mult(el, alvo)
 		check(absf(soma / 6.0 - 1.0) < 0.04, "%s bate ×%.2f na média" % [Elementos.nome(el), soma / 6.0])
-		check(ResourceLoader.exists("res://assets/interface/%s.png" % Elementos.icone(el)), "ícone de %s" % Elementos.nome(el))
+		check(Tema.icone(Elementos.icone(el)) != null, "ícone de %s aparece na interface" % Elementos.nome(el))
 		for chave in ["nucleo", "energia", "borda", "fumaca", "acento", "aviso", "queimado", "detrito", "detrito_cor", "aura_tex", "aura_aditivo", "materia"]:
 			if not Elementos.paleta(el).has(chave):
 				check(false, "paleta de %s sem %s" % [el, chave])
