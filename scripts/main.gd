@@ -4442,7 +4442,9 @@ func observar_ganhos() -> void:
 	if player.weapon_id != "maos" and Game.WEAPONS.has(player.weapon_id):
 		var w: Dictionary = Game.WEAPONS[player.weapon_id]
 		var rar := String(w.get("raridade", "comum"))
-		tem["arma:" + player.weapon_id] = {"tipo": "Arma nova" if rar == "comum" else "Arma %s" % Game.NOME_RARIDADE[rar].to_lower(), "nome": w["nome"], "icone": icone_arma(player.weapon_id), "raridade": rar}
+		var el := Elementos.da_arma(player.weapon_id)
+		var tipo := "Arma nova" if rar == "comum" else "Arma %s" % Game.NOME_RARIDADE[rar].to_lower()
+		tem["arma:" + player.weapon_id] = {"tipo": tipo if el == "" else "%s · %s" % [tipo, Elementos.nome(el)], "nome": w["nome"], "icone": icone_arma(player.weapon_id), "raridade": rar}
 	if player.armor_id != "nenhuma" and Game.ARMORS.has(player.armor_id):
 		var a: Dictionary = Game.ARMORS[player.armor_id]
 		var rar_a := String(a.get("raridade", "comum"))
