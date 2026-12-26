@@ -24,6 +24,7 @@ const MudScript = preload("res://scripts/mud.gd")
 const MarcoScript = preload("res://scripts/marco.gd")
 const PonteMagica = preload("res://scripts/ponte_magica.gd")
 const RelevoScriptBoss = preload("res://scripts/relevo.gd")
+const PeleElemental = preload("res://scripts/pele_elemental.gd")
 
 const NAMES := {
 	"carapacu": "Carapaçu", "mae_lodo": "Mãe-Lodo", "tecelao": "O Tecelão de Cinza",
@@ -39,6 +40,8 @@ var variante := "":
 			return
 		variante = v
 		elemento = v if v != "" else Elementos.do_inimigo(kind)
+		if is_inside_tree():
+			PeleElemental.vestir(self)
 
 var shell_hp := 0.0
 var shell_max := 400.0
@@ -112,6 +115,7 @@ func enfurecido() -> bool:
 
 func _ready() -> void:
 	super._ready()
+	PeleElemental.vestir(self)
 	# sobe as margens do vau quando atravessa o mar
 	floor_max_angle = deg_to_rad(65.0)
 	var s: float = KINDS[kind]["escala"]
