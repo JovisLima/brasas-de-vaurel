@@ -3132,8 +3132,20 @@ msgstr "%s is heading straight for the Emberbell. Go meet it before it reaches t
 msgid "Defenda a vila"
 msgstr "Defend the village"
 
-msgid "Segure os portões e as torres até o amanhecer."
-msgstr "Hold the gates and towers until dawn."
+msgid "Segure os portões e as torres até o amanhecer. Quem sobrar continua atacando de dia."
+msgstr "Hold the gates and towers until dawn. Whoever is left keeps attacking by day."
+
+msgid "Vila sob ataque: %d"
+msgstr "Village under attack: %d"
+
+msgid "Um Enfumado da noite ainda ataca a vila. Ele só para quando cair."
+msgstr "One Smokeborn from the night is still attacking the village. It only stops when it falls."
+
+msgid "%d Enfumados da noite ainda atacam a vila. Eles só param quando caírem."
+msgstr "%d Smokeborn from the night are still attacking the village. They only stop when they fall."
+
+msgid "O último atacante caiu. A vila está em paz até o anoitecer."
+msgstr "The last attacker has fallen. The village is at peace until nightfall."
 
 msgid "Aprenda uma habilidade"
 msgstr "Learn a skill"
@@ -3423,14 +3435,14 @@ msgstr "%s collapsed!"
 msgid "O colosso está em cima do portão. Afaste-o ou derrube-o antes de reerguer."
 msgstr "The colossus is standing on the gate. Lure it away or bring it down before rebuilding."
 
-msgid "%s caiu!"
-msgstr "%s fell!"
+msgid "Há monstros nos escombros: %s. Derrube-os antes de reerguer."
+msgstr "There are monsters on the rubble: %s. Bring them down before rebuilding."
 
-msgid " %s pega as armas."
-msgstr " %s takes up arms."
+msgid "%s desabou! %s pega as armas."
+msgstr "%s collapsed! %s takes up arms."
 
-msgid " %s e %s pegam as armas."
-msgstr " %s and %s take up arms."
+msgid "%s desabou! %s e %s pegam as armas."
+msgstr "%s collapsed! %s and %s take up arms."
 
 msgid "O baú está cheio de tipos diferentes (%d quadradinhos)."
 msgstr "The chest is full of different kinds (%d slots)."
@@ -3461,6 +3473,9 @@ msgstr "By day, gather wood, stone and salt crystal in the biomes around the vil
 
 msgid "À noite os Enfumados sobem da névoa. Muros e torres-brasa perto dos portões ajudam muito."
 msgstr "At night the Smokeborn rise from the mist. Walls and ember towers near the gates help a lot."
+
+msgid "Portão sem vida desaba inteiro, com o muro do lado. E os Enfumados que sobram da noite continuam atacando de dia, até o último cair!"
+msgstr "A gate with no health collapses completely, along with the wall beside it. And the Smokeborn left over from the night keep attacking by day, until the last one falls!"
 
 msgid "Quando um colosso surge num ninho, o minimapa mostra onde. Dá para enfrentá-lo no caminho, antes que chegue ao sino."
 msgstr "When a colossus appears in a nest, the minimap shows where. You can face it on the way, before it reaches the bell."
