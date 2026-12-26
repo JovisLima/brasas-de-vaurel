@@ -304,25 +304,6 @@ func _run() -> void:
 	check(main.preparo and main.phase_left == fase0, "preparação segura o tempo")
 	check(Game.START_STOCK.values().all(func(x): return int(x) == 0) and p.weapon_id == "maos", "começa sem recursos e de mãos nuas")
 	check(Musica.faixa == "vila", "música da vila na preparação")
-	# tutorial da Pipa no hub
-	if not bool(Save.account.get("tutorial", false)):
-		check(main.menu.is_open and main.menu.title_label.text == "Pipa Faísca", "Pipa oferece o tutorial na primeira vez")
-	main.menu.close()
-	main.tutorial.comecar()
-	check(main.tutorial.passo == 0 and main.hud.objetivo.visible, "tutorial mostra o objetivo")
-	Game.add("madeira", 1)
-	await wait(0.1)
-	check(main.tutorial.passo == 1, "tutorial: coletar")
-	main._talk(main.ivo)
-	main.menu.close()
-	check(main.tutorial.passo == 2, "tutorial: falar com Ivo")
-	Game.add("madeira", 10)  # o jogo começa sem nada: material para o muro
-	main.try_build("muro", Vector3(-5, 0, 11), Vector3.FORWARD, p)
-	await wait(0.1)
-	check(main.tutorial.passo == 3, "tutorial: erguer um muro")
-	main._open_bau()
-	main.menu.close()
-	check(main.tutorial.passo == 4, "tutorial: Baú da Partida")
 	main._talk(main.pipa)
 	check(main.menu.title_label.text == "Pipa Faísca", "falar com a Pipa")
 	main.menu.close()
@@ -371,7 +352,35 @@ func _run() -> void:
 	main.begin_season()
 	await wait(0.2)
 	check(not main.preparo and main.phase_left < main.DAY_LENGTH, "tocar o sino começa a temporada")
-	check(not main.tutorial.ativo() and bool(Save.account.get("tutorial", false)) and not main.hud.objetivo.visible, "tutorial termina ao tocar o sino")
+	# aula dos controles com a Pipa, já no Dia 1
+	Save.account["tutorial"] = false
+	main._oferecer_tutorial()
+	check(main.menu.is_open and main.menu.title_label.text == "Pipa Faísca", "Pipa oferece a aula na primeira vez")
+	main.menu.close()
+	var tut = main.tutorial
+	tut.comecar()
+	var fase_t: float = main.phase_left
+	check(tut.passo == 0 and main.hud.objetivo.visible and tut.alvo() != null, "aula mostra o objetivo e o alvo")
+	Game.coletar(p, "madeira", 1)
+	await wait(0.1)
+	check(tut.passo == 1 and tut.alvo() != null, "aula: pegar do chão")
+	Game.coletar(p, "pedra", 1)
+	await wait(0.1)
+	check(tut.passo == 2, "aula: golpear")
+	check(main.phase_left == fase_t, "o Dia 1 espera a aula")
+	Input.action_press("attack")
+	await wait(p.CARGA_MIN + 0.4)
+	Input.action_release("attack")
+	check(tut.passo == 3, "aula: golpe carregado")
+	await wait(0.5)
+	p.rolar(Vector3.FORWARD)
+	await wait(0.1)
+	check(tut.passo == 4, "aula: rolar")
+	Input.action_press("skill")
+	await wait(0.1)
+	Input.action_release("skill")
+	check(not tut.ativo() and bool(Save.account.get("tutorial", false)) and not main.hud.objetivo.visible, "a aula termina e fica na conta")
+	p.skill_cd = 0.0
 	await wait(0.1)
 	check(Musica.faixa == "dia", "música do dia")
 	# eventos aleatórios
@@ -891,6 +900,51 @@ func _run() -> void:
 	Game.stock["pedra"] = 15
 	await wait(0.7)
 	check(gui.etapa >= 1, "etapa da coleta cumprida avança a guiada")
+	# ordem que dá para cumprir, texto de cada etapa e o que ainda não estreou
+	var ids: Array = gui.ETAPAS.map(func(e): return e[0])
+	check(ids.find("noite") < ids.find("sino"), "guiada só pede o Sino nível 2 depois da primeira noite (a cinza-viva vem da Fenda)")
+	for i_g in gui.ETAPAS.size():
+		gui.etapa = i_g
+		check(String(gui.objetivo()[1]) != "" and not String(gui.objetivo()[1]).contains("%"), "guiada, etapa %s: %s" % [ids[i_g], gui.objetivo()[1]])
+	var dia_g: int = main.day
+	main.day = 2
+	check(["fenda", "pedido", "clima", "caravana", "resgate", "evento"].all(func(n): return gui.adiar(n)), "dia 2 da guiada sem novidades diárias")
+	main.day = 3
+	check(not gui.adiar("fenda") and gui.adiar("caravana"), "dia 3 da guiada: estreia a Fenda, a Caravana ainda não")
+	main.day = 5
+	check(not gui.adiar("evento") and not gui.adiar("resgate"), "dia 5 da guiada: tudo estreou")
+	main.day = dia_g
+	gui.etapa = 3
+	var etapa_salva: int = gui.foto()
+	gui.ativa = false
+	check(gui.foto() == -1 and not gui.adiar("evento"), "fora da guiada nada é adiado")
+	Save.account["guiada_feita"] = false
+	gui.retomar(etapa_salva)
+	check(gui.ativa and gui.etapa == 3, "a guiada continua na temporada salva")
+	gui.retomar(-1)
+	check(not gui.ativa, "salvamento sem guiada continua sem ela")
+	# HUD aos poucos e fila de mensagens
+	var hud = main.hud
+	hud._ja_vistos.clear()
+	hud.mostrar_aos_poucos(true, {hud.slot_r: false, hud.slot_traje: false})
+	check(not hud.slot_r.visible and not hud.slot_traje.visible, "quem começa não vê espaços que ainda não servem")
+	hud.mostrar_aos_poucos(true, {hud.slot_r: true, hud.slot_traje: false})
+	hud.mostrar_aos_poucos(true, {hud.slot_r: false, hud.slot_traje: false})
+	check(hud.slot_r.visible and not hud.slot_traje.visible, "o espaço aparece quando passa a servir e fica")
+	hud.mostrar_aos_poucos(false, {hud.slot_r: false, hud.slot_traje: false})
+	check(hud.slot_r.visible and hud.slot_traje.visible, "fora da guiada a HUD aparece inteira")
+	hud.show_message("", 0.01)
+	hud.show_message("Fenda", 6.0)
+	hud.show_message("Caravana", 6.0)
+	hud.show_message("Dia", 4.0, true)
+	var vistas := [hud.message.text]
+	for i_m in 60:
+		await wait(0.1)
+		if hud.message.text != "" and hud.message.text != vistas[-1]:
+			vistas.append(hud.message.text)
+	check(vistas == ["Dia", "Fenda", "Caravana"], "avisos que chegam juntos aparecem um de cada vez: %s" % str(vistas))
+	hud.show_message("", 0.01)
+	check(hud.message.text == "" and hud._fila.is_empty(), "limpar a mensagem limpa a fila")
 	gui.ativa = false
 	Game.stock["madeira"] = est_m
 	Game.stock["pedra"] = est_p

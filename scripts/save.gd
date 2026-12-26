@@ -214,6 +214,8 @@ func save_season(main, meio: bool = false) -> void:
 		"pira": main.pira.foto() if main.pira != null else [],
 		"dificuldade": main.dificuldade,
 		"sem_fim": main.sem_fim,
+		# etapa da primeira temporada guiada (-1 = não está valendo)
+		"guiada": main.guiada.foto(),
 		"sem_fim_chefes": main.sem_fim_chefes,
 		"explorado": main.hud.minimapa.salvar_nevoa(),
 	}
