@@ -717,7 +717,7 @@ func _pick_target() -> Node3D:
 	if kind == "pavio":
 		best_d = INF
 		for s in get_tree().get_nodes_in_group("structures"):
-			if s.kind == "torre" and s.extinguished_left <= 0.0:
+			if s.kind == "torre" and s.extinguished_left <= 0.0 and not s.brasa_fria:
 				var d: float = Util.flat_dist(s.global_position, global_position)
 				if d < best_d:
 					best_d = d

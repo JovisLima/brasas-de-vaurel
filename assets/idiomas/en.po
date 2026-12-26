@@ -5899,8 +5899,8 @@ msgstr "It spits from afar and the mud slows you. The Marsh Cloak ignores the sl
 msgid "Chuva"
 msgstr "Rain"
 
-msgid "O chão molha e junta poças. Não faz mal a ninguém e apaga as queimadas."
-msgstr "The ground gets wet and puddles form. It harms no one and puts out the wildfires."
+msgid "Apaga as queimadas e também as chamas da vila: as torres atiram sem fogo, com menos dano. Os moradores vão para casa e os vigias, molhados, atacam mais devagar."
+msgstr "It puts out the wildfires and the village flames too: towers shoot without fire, for less damage. The villagers go home, and the soaked guards attack more slowly."
 
 msgid "O enxofre pegou fogo na vila! Chegue perto e aperte E para apagar."
 msgstr "The sulfur set the village on fire! Get close and press E to put it out."
@@ -7194,3 +7194,39 @@ msgstr "Ends in %s"
 
 msgid "%s: ver o que está ajudando ou atrapalhando você"
 msgstr "%s: see what is helping or hindering you"
+
+msgid "A chuva passou. Os vigias reacendem as chamas da vila."
+msgstr "The rain is over. The guards are relighting the village flames."
+
+msgid "E: bater na porta  ·  %s"
+msgstr "E: knock on the door  ·  %s"
+
+msgid "E: chamar Ivo Malho (está em casa, na chuva)"
+msgstr "E: call Ivo Malho (at home, out of the rain)"
+
+msgid "E: falar com %s\nMolhado da chuva: ataca mais devagar até secar"
+msgstr "E: talk to %s\nSoaked by the rain: attacks more slowly until dry"
+
+msgid "Molhado da chuva: ataca mais devagar até secar."
+msgstr "Soaked by the rain: attacks more slowly until dry."
+
+msgid "molhado"
+msgstr "soaked"
+
+msgid "Corre, que a chuva apertou!"
+msgstr "Run, it's pouring!"
+
+msgid "Pra dentro, pra dentro! Lá se foi o fogo!"
+msgstr "Inside, inside! There goes the fire!"
+
+msgid "Vou acender a vela e esperar passar."
+msgstr "I'll light a candle and wait it out."
+
+msgid "Coitados dos vigias, vão ficar ensopados."
+msgstr "Poor guards, they'll be soaked."
+
+msgid "A chuva passou. Bora acender isso de novo."
+msgstr "The rain is over. Let's light this again."
+
+msgid "Lenha molhada demora, mas pega."
+msgstr "Wet wood takes a while, but it catches."

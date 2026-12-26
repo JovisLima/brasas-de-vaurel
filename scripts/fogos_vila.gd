@@ -1,0 +1,471 @@
+## As chamas da vila e a chuva. Quando chove, fogueira, braseiros, tochas da estrada, forja, pira e torres vão se
+## apagando, uma depois da outra, com chiado e vapor. Quando a chuva passa, os vigias reacendem as que ficam no
+## alto com flechas de fogo (vigia.gd e arco_vigia.gd), e as do chão quem acende é quem usa (ACENDE), com uma tocha.
+## O Sino-Brasa não se apaga nunca, e as lanternas dos postes são fechadas: a água não entra.
+## Cada computador apaga as suas na mesma ordem, que sai do lugar de cada uma, e as do chão são acesas pelos
+## moradores de cada um. Quem manda as flechas é o anfitrião: o convidado recebe o aviso de cada uma
+## ("flecha_fogo") e confere pela foto lenta.
+extends Node3D
+
+const Util = preload("res://scripts/util.gd")
+const C = preload("res://scripts/vfx_camadas.gd")
+
+## Até onde (m do sino) a chama é da vila: a muralha e as tochas das pontes.
+const ALCANCE := 62.0
+## Chama com o pé acima disto (m) só se alcança com flecha.
+const NO_ALTO := 2.2
+## A chuva leva de APAGA_DE a APAGA_ATE segundos para apagar tudo; cada chama morre em MORRE s e pega em PEGA s.
+const APAGA_DE := 1.0
+const APAGA_ATE := 11.0
+const MORRE := 1.1
+const PEGA := 0.55
+## Depois da chuva: quando os vigias pegam o arco, e quando as chamas do chão e as do alto que sobraram pegam
+## sozinhas (vigia caído, ninguém por perto).
+const FLECHAS_DE := 5.0
+const CHAO_SOZINHA := 45.0
+const ALTO_SOZINHA := 110.0
+## Quem acabou as chamas do seu portão ajuda os outros depois deste tempo (s).
+const AJUDA := 26.0
+## Quem acende cada chama do chão: três moradores com a tocha, e o Ivo, quando volta para a forja.
+const ACENDE := {"fogueira": "Zeca Lenha", "panela": "Rosa Sal", "pira": "Lia Funda", "forja": "ivo"}
+## A que distância do meio do fogo a pessoa para, e quanto tempo segura a tocha nele (s).
+const LONGE_DO_FOGO := {"fogueira": 1.25, "panela": 0.75, "pira": 1.6}
+const TOCHA := 1.5
+## Daqui para longe do jogador (m) nem vapor nem som.
+const PERTO := 48.0
+
+
+class Chama:
+	extends RefCounted
+	var id := 0
+	## Malhas das chamas ([nó, escala]), brasas no ar e luzes deste fogo.
+	var malhas: Array = []
+	var brasas: Array = []
+	var luzes: Array = []
+	var pos := Vector3.ZERO
+	var alta := false
+	## Torre do jogador (structure.gd), se for a dela.
+	var torre = null
+	## Do chão: qual é, em ACENDE ("" = pega sozinha), e há quanto tempo a tocha está nela.
+	var qual := ""
+	var tocha := 0.0
+	## Portão cujo vigia cuida dela.
+	var setor := 0
+	var acesa := true
+	## 1 acesa, 0 apagada; passa um pouco de 1 quando pega.
+	var forca := 1.0
+	## Segundos de chuva até ela se apagar.
+	var resiste := 0.0
+	## Já tem flecha a caminho.
+	var na_mira := false
+
+
+var main
+var chamas: Array[Chama] = []
+## Segundos de chuva, e segundos desde que a chuva passou (as chamas ainda não voltaram todas).
+var molha := 0.0
+var seco := 0.0
+var _chovia := false
+var _vistos := {}
+var _relogio := 0.0
+var _som := 0.0
+## Convidado: chamas diferentes das do anfitrião na última foto.
+var _diferente := {}
+
+
+## A chuva está caindo de verdade (a do clima do mapa: engrossa e some junto com ela).
+func chove() -> bool:
+	return main != null and main.clima != null and main.clima.chuva >= 0.5
+
+
+## Ainda há chama da vila apagada pela chuva?
+func falta_acender() -> bool:
+	return not chove() and chamas.any(func(c): return not c.acesa)
+
+
+func _process(delta: float) -> void:
+	if main == null or main.clima == null or main.moradores == null:
+		return
+	_som -= delta
+	_relogio -= delta
+	if _relogio <= 0.0:
+		_relogio = 0.5
+		_procurar()
+	var agora := chove()
+	if agora != _chovia:
+		_chovia = agora
+		molha = 0.0
+		seco = 0.0
+		if not agora and falta_acender() and main.state == "playing" and not Rede.cliente():
+			main.aviso_para_todos("A chuva passou. Os vigias reacendem as chamas da vila.", false)
+	if agora:
+		molha += delta
+		for c in chamas:
+			if c.acesa and molha >= c.resiste:
+				_apagar(c)
+	elif chamas.any(func(c): return not c.acesa):
+		seco += delta
+		_acender_chao()
+	for c in chamas:
+		_mudar(c, delta)
+
+
+## Partida carregada ou convidado que acabou de entrar: a chuva já vinha de antes.
+func pular() -> void:
+	_procurar()
+	_chovia = chove()
+	molha = 1000.0 if _chovia else 0.0
+	seco = 0.0
+	for c in chamas:
+		c.acesa = not _chovia
+		c.forca = 1.0 if c.acesa else 0.0
+		c.na_mira = false
+		_mostrar(c)
+	for v in get_tree().get_nodes_in_group("vigias"):
+		v.ensopar(1.0 if _chovia else 0.0)
+
+
+# ---------------------------------------------------------------- achar as chamas
+
+## Junta em cada Chama o fogo, as brasas e a luz do mesmo braseiro. Peça nova (torre erguida, portão melhorado)
+## entra sozinha.
+func _procurar() -> void:
+	chamas = chamas.filter(func(c): return _viva(c))
+	if _vistos.size() > 2000:
+		for id in _vistos.keys():
+			if not is_instance_id_valid(id):
+				_vistos.erase(id)
+	for grupo in ["chamas", "brasas_no_ar"]:
+		for n in get_tree().get_nodes_in_group(grupo):
+			var id: int = n.get_instance_id()
+			if _vistos.has(id) or not n.is_inside_tree():
+				continue
+			_vistos[id] = true
+			var dono := _dono(n)
+			if dono == null:
+				continue
+			_juntar(n, dono, grupo == "chamas")
+
+
+func _viva(c: Chama) -> bool:
+	c.malhas = c.malhas.filter(func(p): return is_instance_valid(p[0]))
+	c.brasas = c.brasas.filter(func(p): return is_instance_valid(p))
+	c.luzes = c.luzes.filter(func(l): return is_instance_valid(l))
+	return not (c.malhas.is_empty() and c.brasas.is_empty())
+
+
+## O filho direto do mundo a que este fogo pertence, se for da vila; null se não for (monstro, jogador, sino, mapa).
+func _dono(n: Node3D) -> Node3D:
+	if Util.flat_dist(n.global_position, Vector3.ZERO) > ALCANCE:
+		return null
+	var d: Node = n
+	while d != null and d.get_parent() != main:
+		d = d.get_parent()
+	if d == null:
+		return null
+	if d == main.vila_arte or d == main.forge or d == main.altar or d == main.pira.no or d == main.pesca.fogueira or d == main.moradores._cenario:
+		return d
+	if d.is_in_group("muralha") or d.is_in_group("structures") or d.has_meta("fogo_vila"):
+		return d
+	return null
+
+
+func _juntar(n: Node3D, dono: Node3D, e_chama: bool) -> void:
+	var p := n.global_position
+	var minha: Chama = null
+	for c in chamas:
+		if (c.torre != null and is_same(c.torre, dono)) or (c.torre == null and c.pos.distance_to(p) < 1.3):
+			minha = c
+			break
+	if minha == null:
+		minha = Chama.new()
+		minha.pos = p
+		minha.torre = dono if dono.is_in_group("structures") else null
+		# a torre nasce pequena e cresce; as tochas da ponte ficam do outro lado do muro; brasa sem chama (a da
+		# estátua) não é alvo de flecha
+		minha.alta = minha.torre != null or (e_chama and (p.y > NO_ALTO or Vector2(p.x, p.z).length() > main.MURO_RAIO))
+		if not minha.alta:
+			minha.qual = "fogueira" if dono == main.pesca.fogueira else ("pira" if dono == main.pira.no else ("forja" if dono == main.forge else ("panela" if dono == main.moradores._cenario else "")))
+		minha.id = (roundi(p.x * 2.0) + 500) * 2000 + roundi(p.z * 2.0) + 500
+		var a := atan2(p.z, p.x)
+		var portoes := get_tree().get_nodes_in_group("portoes")
+		var perto := INF
+		for i in portoes.size():
+			var d := absf(angle_difference(a, atan2(portoes[i].dir.z, portoes[i].dir.x)))
+			if d < perto:
+				perto = d
+				minha.setor = i
+		# a ordem é a mesma em todos os computadores
+		minha.resiste = lerpf(APAGA_DE, APAGA_ATE, fposmod(sin(float(minha.id) * 12.9898) * 43758.5453, 1.0))
+		chamas.append(minha)
+		if _chovia and molha > minha.resiste:
+			minha.acesa = false
+			minha.forca = 0.0
+	if e_chama:
+		var malha := n.get_child(0) as MeshInstance3D
+		minha.malhas.append([malha, malha.scale])
+	else:
+		minha.brasas.append(n)
+	# as luzes do mesmo braseiro
+	for l in n.get_children() + n.get_parent().get_children():
+		if l is OmniLight3D and not l in minha.luzes and l.global_position.distance_to(p) < 2.4:
+			minha.luzes.append(l)
+	if minha.forca < 1.0:
+		_mostrar(minha)
+
+
+## Onde a chama está agora (a da torre sobe quando ela melhora).
+func onde(c: Chama) -> Vector3:
+	if not c.malhas.is_empty() and is_instance_valid(c.malhas[0][0]):
+		c.pos = (c.malhas[0][0] as Node3D).get_parent().global_position
+	elif not c.brasas.is_empty() and is_instance_valid(c.brasas[0]):
+		c.pos = (c.brasas[0] as Node3D).global_position
+	return c.pos
+
+
+# ---------------------------------------------------------------- apagar e acender
+
+func _apagar(c: Chama) -> void:
+	c.acesa = false
+	c.na_mira = false
+	var p := onde(c)
+	if not _visto(c, p):
+		return
+	_vapor(p + Vector3(0, 0.15, 0))
+	if _som <= 0.0 and Util.flat_dist(main.player.global_position, p) < 26.0:
+		_som = 0.35
+		Fx.play_em("chiado", p, -7.0, 0.14)
+
+
+## Pega fogo de novo. `sopro`: com fagulhas e som (flecha, tocha).
+func acender(c: Chama, sopro: bool = true) -> void:
+	c.na_mira = false
+	if c.acesa or chove():
+		return
+	c.acesa = true
+	var p := onde(c)
+	if not sopro or not _visto(c, p):
+		return
+	Fx.play_em("acende", p, -5.0, 0.1)
+	_labareda(p)
+
+
+func _visto(c: Chama, p: Vector3) -> bool:
+	if DisplayServer.get_name() == "headless" or main.player == null or c.malhas.is_empty():
+		return false
+	return Util.flat_dist(main.player.global_position, p) < PERTO and (c.malhas[0][0] as Node3D).get_parent().is_visible_in_tree()
+
+
+func _mudar(c: Chama, delta: float) -> void:
+	var alvo := 1.0 if c.acesa else 0.0
+	if c.forca == alvo:
+		return
+	c.forca = move_toward(c.forca, alvo, delta / (PEGA if c.acesa else MORRE))
+	_mostrar(c)
+
+
+func _mostrar(c: Chama) -> void:
+	var k := c.forca
+	# acendendo, a chama passa do tamanho e assenta; apagando, murcha para os lados por último
+	var alto := k * (1.0 + 0.45 * sin(k * PI)) if c.acesa else k * k
+	var largo := lerpf(0.45, 1.0, k)
+	for p in c.malhas:
+		if is_instance_valid(p[0]):
+			var m := p[0] as MeshInstance3D
+			var e: Vector3 = p[1]
+			m.visible = k > 0.02
+			m.scale = Vector3(e.x * largo, e.y * maxf(alto, 0.02), e.z)
+	for b in c.brasas:
+		if is_instance_valid(b):
+			b.emitting = k > 0.4
+	for l in c.luzes:
+		if is_instance_valid(l):
+			l.visible = k > 0.3 and not (c.torre != null and is_instance_valid(c.torre) and c.torre.extinguished_left > 0.0)
+	if c.torre != null and is_instance_valid(c.torre):
+		c.torre.brasa_fria = not c.acesa
+
+
+## As chamas ao alcance da mão que não têm dono, ou cujo dono não apareceu, pegam sozinhas.
+func _acender_chao() -> void:
+	for c in chamas:
+		if c.acesa:
+			continue
+		if c.alta:
+			if seco > ALTO_SOZINHA and not c.na_mira:
+				acender(c)
+		elif seco > CHAO_SOZINHA + c.resiste or (c.qual == "" and seco > 6.0 + c.resiste):
+			acender(c)
+		elif c.qual == "forja" and seco > 3.0 and not main.abrigo.cuida(main.ivo) and not main.ivo.caido:
+			acender(c)
+
+
+# ---------------------------------------------------------------- tocha dos moradores (moradores.gd)
+
+func _da_pessoa(nome: String) -> Chama:
+	if seco <= 1.0 or chove():
+		return null
+	for c in chamas:
+		if not c.acesa and c.qual != "" and ACENDE[c.qual] == nome:
+			return c
+	return null
+
+
+## Leva o morador até o fogo dele com a tocha na mão. false = não tem nada para acender.
+func conduz(g: Dictionary, delta: float) -> bool:
+	var c := _da_pessoa(String(g["nome"]))
+	if c == null:
+		return false
+	var no: Node3D = g["no"]
+	var lado := no.global_position - c.pos
+	lado.y = 0.0
+	var lugar: Vector3 = c.pos + (lado.normalized() if lado.length() > 0.1 else Vector3.BACK) * float(LONGE_DO_FOGO[c.qual])
+	lugar.y = 0.0
+	g["chegou"] = false
+	if lado.length() > float(LONGE_DO_FOGO[c.qual]) + 0.25 and not main.multidao.ocupado(g["corpo"], lugar):
+		g["corpo"].firme = false
+		main.multidao.andar(g["corpo"], lugar, 2.1, delta)
+		var v: Vector2 = g["corpo"].vel
+		if v.length() > 0.3:
+			no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(Vector3(v.x, 0, v.y).normalized()), clampf(delta * 9.0, 0.0, 1.0))
+		main.moradores.animar(g, "walk")
+		return true
+	g["corpo"].firme = true
+	no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(-lado.normalized()), clampf(delta * 9.0, 0.0, 1.0))
+	main.moradores.animar(g, "idle")
+	c.tocha += delta
+	if c.tocha >= TOCHA:
+		c.tocha = 0.0
+		acender(c)
+	return true
+
+
+## O que ele faz com as mãos enquanto isso (pose_oficio.gd).
+func acao(g: Dictionary) -> String:
+	var c := _da_pessoa(String(g["nome"]))
+	return "" if c == null else ("acender" if c.tocha > 0.0 else "tocha")
+
+
+# ---------------------------------------------------------------- flechas dos vigias
+
+## Uma chama do alto só se acende com o braseiro no lugar (portão desabado não tem mais o dele).
+func _de_pe(c: Chama) -> bool:
+	return not c.malhas.is_empty() and (c.malhas[0][0] as Node3D).get_parent().is_visible_in_tree()
+
+
+## A próxima chama para o vigia do portão `setor`: as dele primeiro, depois ajuda os outros. null = acabou.
+func proxima(setor: int, de: Vector3) -> Chama:
+	if seco < FLECHAS_DE or chove():
+		return null
+	var melhor: Chama = null
+	var nota := INF
+	for c in chamas:
+		if c.acesa or not c.alta or c.na_mira or (c.setor != setor and seco < AJUDA) or not _de_pe(c):
+			continue
+		# as torres dos jogadores antes de tudo: é delas que a defesa precisa
+		var n := de.distance_to(onde(c)) + (60.0 if c.setor != setor else 0.0) - (100.0 if c.torre != null else 0.0)
+		if n < nota:
+			nota = n
+			melhor = c
+	return melhor
+
+
+## O vigia `v` começa a puxar o arco para esta chama; o fogo pega quando a flecha chega nela.
+func atirar(v, c: Chama) -> void:
+	c.na_mira = true
+	v.flechada(onde(c) + Vector3(0, 0.12, 0), acender.bind(c), func(): c.na_mira = false)
+	if Rede.host() and not Rede.convidados().is_empty():
+		Rede.a_todos(&"sinal", ["flecha_fogo", 1, [get_tree().get_nodes_in_group("vigias").find(v), c.id]])
+
+
+## Convidado: o anfitrião avisou que o vigia `i` está atirando na chama `id`.
+func atirar_rede(i: int, id: int) -> void:
+	var vigias := get_tree().get_nodes_in_group("vigias")
+	for c in chamas:
+		if c.id == id and i >= 0 and i < vigias.size():
+			atirar(vigias[i], c)
+			return
+
+
+# ---------------------------------------------------------------- coop
+
+## Foto lenta: as do alto que continuam apagadas depois da chuva (na chuva cada um apaga as suas).
+func foto() -> Array:
+	if chove():
+		return []
+	return chamas.filter(func(c): return c.alta and not c.acesa).map(func(c): return c.id)
+
+
+## Acerta as que ficaram diferentes das do anfitrião em duas fotos seguidas: entrou na partida depois da chuva,
+## ou uma flecha se perdeu no caminho.
+func aplicar_rede(apagadas: Array) -> void:
+	for c in chamas:
+		if not c.alta or chove() or c.na_mira or c.acesa != (c.id in apagadas):
+			_diferente.erase(c.id)
+		elif not _diferente.has(c.id):
+			_diferente[c.id] = true
+		else:
+			_diferente.erase(c.id)
+			c.acesa = not c.acesa
+			c.forca = 1.0 if c.acesa else 0.0
+			_mostrar(c)
+
+
+# ---------------------------------------------------------------- desenho
+
+## Vapor de fogo apagado: um sopro claro que sobe e se abre, e um fio de fumaça escura que demora mais.
+func _vapor(p: Vector3) -> void:
+	var no := C.temporario(main, p, "VaporDaChuva", 3.4)
+	var claro := C.emissor(no, "fumaca", false, 0.55, C.n(9), 1.5)
+	claro.explosiveness = 0.55
+	claro.direction = Vector3.UP
+	claro.spread = 28.0
+	claro.initial_velocity_min = 0.9
+	claro.initial_velocity_max = 2.0
+	claro.gravity = Vector3(0.35, 0.5, 0.1)
+	claro.damping_min = 0.6
+	claro.damping_max = 1.2
+	claro.color = Color(0.86, 0.87, 0.86)
+	claro.color_ramp = C.rampa(0.5, true)
+	claro.scale_amount_curve = C.curva(0.5, 1.7)
+	claro.emitting = true
+	var fio := C.emissor(no, "fumaca", false, 0.3, C.n(7), 2.6)
+	fio.one_shot = true
+	fio.explosiveness = 0.0
+	fio.direction = Vector3.UP
+	fio.spread = 7.0
+	fio.initial_velocity_min = 0.7
+	fio.initial_velocity_max = 1.1
+	fio.gravity = Vector3(0.3, 0.15, 0.1)
+	fio.color = Color(0.3, 0.29, 0.29)
+	fio.color_ramp = C.rampa(0.45, true)
+	fio.scale_amount_curve = C.curva(0.5, 1.5)
+	fio.emitting = true
+
+
+## O fogo pegando: clarão curto, fagulhas que saltam e caem, e um bafo escuro atrás para aparecer de dia.
+func _labareda(p: Vector3) -> void:
+	var pal := C.paleta(Color(1.0, 0.5, 0.15))
+	var no := C.temporario(main, p, "FogoPegou", 2.0)
+	C.luz(no, Vector3(0, 0.5, 0), pal["energia"], 2.6, 5.0, 0.28)
+	var bafo := C.emissor(no, "fumaca", false, 0.5, C.n(6), 0.9)
+	bafo.explosiveness = 0.9
+	bafo.direction = Vector3.UP
+	bafo.spread = 40.0
+	bafo.initial_velocity_min = 0.8
+	bafo.initial_velocity_max = 1.8
+	bafo.gravity = Vector3(0.2, 0.6, 0)
+	bafo.color = pal["fumaca"]
+	bafo.color_ramp = C.rampa(0.5, true)
+	bafo.scale_amount_curve = C.curva(0.5, 1.6)
+	bafo.emitting = true
+	var f := C.emissor(no, "brasa", true, 0.13, C.n(16), 0.9)
+	f.explosiveness = 0.95
+	f.direction = Vector3.UP
+	f.spread = 65.0
+	f.initial_velocity_min = 2.0
+	f.initial_velocity_max = 4.6
+	f.gravity = Vector3(0, -7.0, 0)
+	f.color_initial_ramp = C.sorteio([pal["nucleo"], pal["energia"], pal["acento"]], [0.3, 0.55, 0.15])
+	f.color_ramp = C.rampa(1.0)
+	f.scale_amount_curve = C.curva(1.0, 0.2)
+	f.emitting = true

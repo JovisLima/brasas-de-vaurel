@@ -132,6 +132,17 @@ func _bell(length: float, base: float, gain: float = 0.5) -> PackedFloat32Array:
 	return out
 
 
+## Nós dos dedos na madeira, uma batida em cada tempo (s).
+func _batidas(tempos: Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for t in tempos:
+		var toque := PackedFloat32Array()
+		toque.resize(int(float(t) * RATE))
+		toque.append_array(_mix(_tone(0.13, 260.0, 190.0, 0.03, 0.7), _noise(0.08, 2200.0, 0.001, 0.015, 0.4)))
+		out = _mix(out, toque)
+	return out
+
+
 func _mix(a: PackedFloat32Array, b: PackedFloat32Array) -> PackedFloat32Array:
 	var n := maxi(a.size(), b.size())
 	var out := PackedFloat32Array()
@@ -160,6 +171,15 @@ func _build_sounds() -> void:
 	sounds["ganhou"] = _to_stream(_mix(_bell(1.1, 660.0, 0.22), _tone(0.5, 990.0, 1320.0, 0.16, 0.2)))
 	sounds["cuspe"] = _to_stream(_noise(0.25, 1500.0, 0.01, 0.07, 0.5))
 	sounds["habilidade"] = _to_stream(_mix(_tone(0.6, 120.0, 40.0, 0.2, 0.9), _bell(0.6, 440.0, 0.15)))
+	# chuva na vila: fogo que se apaga e que pega, portas das casas e o arco dos vigias
+	sounds["chiado"] = _to_stream(_mix(_noise(1.5, 6500.0, 0.02, 0.38, 0.3), _noise(1.2, 1300.0, 0.05, 0.25, 0.35)))
+	sounds["acende"] = _to_stream(_mix(_noise(1.0, 650.0, 0.07, 0.26, 0.9), _noise(0.5, 5000.0, 0.01, 0.09, 0.18)))
+	sounds["flecha_fogo"] = _to_stream(_noise(0.8, 1500.0, 0.18, 0.2, 0.55))
+	sounds["arco_puxa"] = _to_stream(_mix(_tone(0.4, 95.0, 170.0, 0.2, 0.16, true), _noise(0.4, 900.0, 0.15, 0.15, 0.2)))
+	sounds["arco_solta"] = _to_stream(_mix(_tone(0.3, 190.0, 125.0, 0.06, 0.7), _noise(0.16, 3800.0, 0.002, 0.03, 0.45)))
+	sounds["porta_abre"] = _to_stream(_mix(_tone(0.5, 150.0, 260.0, 0.2, 0.12, true), _noise(0.5, 700.0, 0.1, 0.2, 0.3)))
+	sounds["porta_fecha"] = _to_stream(_mix(_tone(0.22, 130.0, 80.0, 0.05, 0.8), _noise(0.2, 1500.0, 0.001, 0.04, 0.5)))
+	sounds["bate_porta"] = _to_stream(_batidas([0.0, 0.17, 0.34]))
 
 
 # ---------------------------------------------------------------- som
@@ -406,6 +426,7 @@ func embers(parent: Node3D, offset: Vector3, radius: float = 0.6, amount: int = 
 	ramp.set_color(1, Color(1, 1, 1, 0))
 	p.color_ramp = ramp
 	p.position = offset
+	p.add_to_group("brasas_no_ar")  # as da vila se apagam na chuva (fogos_vila.gd)
 	parent.add_child(p)
 	return p
 
@@ -491,6 +512,7 @@ func fogo(parent: Node3D, offset: Vector3, tam: float = 0.8, luz: bool = false, 
 	var raiz := Node3D.new()
 	raiz.name = "Fogo"
 	raiz.position = offset
+	raiz.add_to_group("chamas")
 	parent.add_child(raiz)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _malha_fogo

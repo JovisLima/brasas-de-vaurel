@@ -126,6 +126,8 @@ func aplicar(tipo: String, peer: int, args: Array) -> void:
 			main.progressao.receber_xp(int(args[0]))
 		"arvore":
 			main.progressao.abrir_arvore()
+		"flecha_fogo":
+			main.fogos.atirar_rede(int(args[0]), int(args[1]))
 
 
 func balao_de(p) -> Label3D:
