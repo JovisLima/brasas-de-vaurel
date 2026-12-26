@@ -15,7 +15,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const PASTA := "res://assets/modelos/capa/"
 const COLUNAS := 29  # as mesmas de capa_viva.glsl
 const LINHAS := 31
-const CAPSULAS := 16
+const CAPSULAS := 17
 const LARG := COLUNAS * 2 - 1  # malha desenhada
 const ALT := LINHAS * 2 - 1
 const GROSSURA := 0.002  # metade da grossura do pano (m)
@@ -36,6 +36,7 @@ static var jeito := {
 	"suave": 0.06,  # s: amacia a velocidade do corpo
 	"turbulencia": 0.16,
 	"vento": 1.5,
+	"teto": 0.25,  # seno de quanto a capa pode subir acima da linha dos ombros, para trás
 }
 const VEL_MAX := 14.0
 const SUBPASSO := 1.0 / 600.0
@@ -48,37 +49,38 @@ const TAMANHO := 4 * 3 + 8 + CAPSULAS * 6  # vec4 do buffer Quadro
 const LONGE := 45.0  # da câmera (m): dali em diante não se vê o pano mexer
 
 ## Corpo em que o pano esbarra: osso e deslocamento de cada ponta (m, eixos do modelo), os dois raios, a meia largura
-## (0 = cápsula; senão uma placa de cantos redondos, como as costas) e se a armadura engrossa. O tronco fica por último:
-## é quem manda. O do jogador é para um boneco de 1,85 m, medido nas malhas do corpo, da saia da túnica e das armaduras.
+## (zero = cápsula; senão uma placa de cantos redondos, como as costas e a palma da mão) e se a armadura engrossa. O
+## tronco fica por último: é quem manda. O do jogador é para um boneco de 1,85 m, medido nas malhas do corpo, da saia da
+## túnica e das armaduras.
 const DO_JOGADOR := [
-	["LeftArm", Vector3(0, -0.02, -0.02), "LeftForeArm", Vector3(0, 0, 0), 0.09, 0.062, 0.0, false],
-	["RightArm", Vector3(0, -0.02, -0.02), "RightForeArm", Vector3(0, 0, 0), 0.09, 0.062, 0.0, false],
-	["LeftForeArm", Vector3(0, 0, 0), "LeftHand", Vector3(0, 0, 0), 0.062, 0.055, 0.0, false],
-	["RightForeArm", Vector3(0, 0, 0), "RightHand", Vector3(0, 0, 0), 0.062, 0.055, 0.0, false],
-	["LeftHand", Vector3(0, 0, 0), "LeftHandMiddle2", Vector3(0, 0, 0), 0.055, 0.055, 0.0, false],
-	["RightHand", Vector3(0, 0, 0), "RightHandMiddle2", Vector3(0, 0, 0), 0.055, 0.055, 0.0, false],
-	["Head", Vector3(0, 0.08, 0.01), "Head", Vector3(0, 0.12, 0.01), 0.13, 0.14, 0.0, false],
-	["LeftLeg", Vector3(0, 0, 0), "LeftFoot", Vector3(0, 0, 0), 0.092, 0.08, 0.0, false],
-	["RightLeg", Vector3(0, 0, 0), "RightFoot", Vector3(0, 0, 0), 0.092, 0.08, 0.0, false],
-	["LeftUpLeg", Vector3(0, -0.15, -0.005), "LeftLeg", Vector3(0, 0, 0), 0.12, 0.09, 0.0, false],
-	["RightUpLeg", Vector3(0, -0.15, -0.005), "RightLeg", Vector3(0, 0, 0), 0.12, 0.09, 0.0, false],
-	["LeftUpLeg", Vector3(-0.03, 0, -0.01), "LeftUpLeg", Vector3(0, -0.17, -0.015), 0.16, 0.2, 0.0, false],
-	["RightUpLeg", Vector3(0.03, 0, -0.01), "RightUpLeg", Vector3(0, -0.17, -0.015), 0.16, 0.2, 0.0, false],
-	["Hips", Vector3(0, 0.0, -0.03), "Spine2", Vector3(0, -0.1, -0.02), 0.135, 0.13, 0.08, true],
-	["Spine2", Vector3(0, -0.1, -0.035), "Spine2", Vector3(0, 0.1, -0.035), 0.13, 0.13, 0.085, true],
+	["LeftArm", Vector3(0, -0.02, -0.02), "LeftForeArm", Vector3(0, 0, 0), 0.09, 0.062, Vector3.ZERO, false],
+	["RightArm", Vector3(0, -0.02, -0.02), "RightForeArm", Vector3(0, 0, 0), 0.09, 0.062, Vector3.ZERO, false],
+	["LeftForeArm", Vector3(0, 0, 0), "LeftHand", Vector3(0, 0, 0), 0.062, 0.055, Vector3.ZERO, false],
+	["RightForeArm", Vector3(0, 0, 0), "RightHand", Vector3(0, 0, 0), 0.062, 0.055, Vector3.ZERO, false],
+	["LeftHand", Vector3(0, 0, 0.01), "LeftHandMiddle1", Vector3(0, 0, 0.01), 0.055, 0.1, Vector3(0, 0, 0.03), false],
+	["RightHand", Vector3(0, 0, 0.01), "RightHandMiddle1", Vector3(0, 0, 0.01), 0.055, 0.1, Vector3(0, 0, 0.03), false],
+	["Head", Vector3(0, 0.08, 0.01), "Head", Vector3(0, 0.12, 0.01), 0.13, 0.14, Vector3.ZERO, false],
+	["LeftLeg", Vector3(0, 0, 0), "LeftFoot", Vector3(0, 0, 0), 0.092, 0.08, Vector3.ZERO, false],
+	["RightLeg", Vector3(0, 0, 0), "RightFoot", Vector3(0, 0, 0), 0.092, 0.08, Vector3.ZERO, false],
+	["LeftUpLeg", Vector3(0, -0.15, -0.005), "LeftLeg", Vector3(0, 0, 0), 0.12, 0.09, Vector3.ZERO, false],
+	["RightUpLeg", Vector3(0, -0.15, -0.005), "RightLeg", Vector3(0, 0, 0), 0.12, 0.09, Vector3.ZERO, false],
+	["LeftUpLeg", Vector3(-0.03, 0, -0.01), "LeftUpLeg", Vector3(0, -0.17, -0.015), 0.16, 0.2, Vector3.ZERO, false],
+	["RightUpLeg", Vector3(0.03, 0, -0.01), "RightUpLeg", Vector3(0, -0.17, -0.015), 0.16, 0.2, Vector3.ZERO, false],
+	["Hips", Vector3(0, 0.0, -0.03), "Spine2", Vector3(0, -0.1, -0.02), 0.135, 0.13, Vector3(0.08, 0, 0), true],
+	["Spine2", Vector3(0, -0.1, -0.035), "Spine2", Vector3(0, 0.1, -0.035), 0.13, 0.13, Vector3(0.085, 0, 0), true],
 ]
 
 const DO_GUARDA := [
-	["LeftArm", Vector3(0.03, -0.06, 0), "LeftForeArm", Vector3(0, 0, 0), 0.11, 0.1, 0.0, false],
-	["RightArm", Vector3(-0.03, -0.06, 0), "RightForeArm", Vector3(0, 0, 0), 0.11, 0.1, 0.0, false],
-	["LeftForeArm", Vector3(0, 0, 0), "LeftHand", Vector3(0.03, -0.06, 0.02), 0.105, 0.09, 0.0, false],
-	["RightForeArm", Vector3(0, 0, 0), "RightHand", Vector3(-0.03, -0.06, 0.02), 0.105, 0.09, 0.0, false],
-	["LeftLeg", Vector3(0, 0, 0), "LeftFoot", Vector3(0, 0, 0), 0.115, 0.1, 0.0, false],
-	["RightLeg", Vector3(0, 0, 0), "RightFoot", Vector3(0, 0, 0), 0.115, 0.1, 0.0, false],
-	["LeftUpLeg", Vector3(0, 0, -0.01), "LeftLeg", Vector3(0, 0, 0), 0.14, 0.12, 0.0, false],
-	["RightUpLeg", Vector3(0, 0, -0.01), "RightLeg", Vector3(0, 0, 0), 0.14, 0.12, 0.0, false],
-	["Hips", Vector3(0, 0.04, -0.04), "Spine1", Vector3(0, -0.02, -0.05), 0.13, 0.14, 0.13, false],
-	["Spine2", Vector3(0, -0.12, -0.06), "Spine2", Vector3(0, 0.1, -0.06), 0.14, 0.13, 0.17, false],
+	["LeftArm", Vector3(0.03, -0.06, 0), "LeftForeArm", Vector3(0, 0, 0), 0.11, 0.1, Vector3.ZERO, false],
+	["RightArm", Vector3(-0.03, -0.06, 0), "RightForeArm", Vector3(0, 0, 0), 0.11, 0.1, Vector3.ZERO, false],
+	["LeftForeArm", Vector3(0, 0, 0), "LeftHand", Vector3(0.03, -0.06, 0.02), 0.105, 0.09, Vector3.ZERO, false],
+	["RightForeArm", Vector3(0, 0, 0), "RightHand", Vector3(-0.03, -0.06, 0.02), 0.105, 0.09, Vector3.ZERO, false],
+	["LeftLeg", Vector3(0, 0, 0), "LeftFoot", Vector3(0, 0, 0), 0.115, 0.1, Vector3.ZERO, false],
+	["RightLeg", Vector3(0, 0, 0), "RightFoot", Vector3(0, 0, 0), 0.115, 0.1, Vector3.ZERO, false],
+	["LeftUpLeg", Vector3(0, 0, -0.01), "LeftLeg", Vector3(0, 0, 0), 0.14, 0.12, Vector3.ZERO, false],
+	["RightUpLeg", Vector3(0, 0, -0.01), "RightLeg", Vector3(0, 0, 0), 0.14, 0.12, Vector3.ZERO, false],
+	["Hips", Vector3(0, 0.04, -0.04), "Spine1", Vector3(0, -0.02, -0.05), 0.13, 0.14, Vector3(0.13, 0, 0), false],
+	["Spine2", Vector3(0, -0.12, -0.06), "Spine2", Vector3(0, 0.1, -0.06), 0.14, 0.13, Vector3(0.17, 0, 0), false],
 ]
 
 static var _moldes := {}
@@ -110,7 +112,10 @@ var _antes := Transform3D.IDENTITY
 var _vel := Vector3.ZERO
 var _giro := Vector3.ZERO
 var _peito_antes := Transform3D.IDENTITY
-var _caps_antes := PackedVector3Array()
+var _caps_antes := PackedVector4Array()
+var _arma: Node3D  # a arma guardada nas costas (contato_escalada.gd), ao escalar
+var _arma_tam := PackedVector3Array()  # pontas e meia largura dela, no lugar em que está presa; vazio = medir
+var _arma_raio := 0.0
 var _fase := Vector2.ZERO
 var _tempo := 0.0
 var _dados := PackedVector4Array()
@@ -339,7 +344,7 @@ func _medir_corpo(modelo: Node3D, costas: Node3D) -> bool:
 			_lugares.append(rep.affine_inverse() * (rep.origin + (c[p * 2 + 1] as Vector3) * alto))
 			_raios.append(float(c[4 + p]) * alto)
 			if p == 0:
-				_larguras.append(rep.basis.inverse() * Vector3(float(c[6]) * alto, 0, 0))
+				_larguras.append(rep.basis.inverse() * ((c[6] as Vector3) * alto))
 	for nome in ["LeftLeg", "RightLeg", "LeftFoot", "RightFoot", "Hips"]:
 		_pernas.append(_usar(_sk.find_bone(pre + nome)))
 	_dono = modelo.get_parent()
@@ -361,18 +366,23 @@ func _usar(osso: int) -> int:
 
 func _ligar() -> void:
 	_sk.skeleton_updated.connect(_pose_pronta)
-	# a armadura (malhas "Pele_*" do kit) engrossa o tronco
-	_sk.child_order_changed.connect(_ver_armadura)
-	_ver_armadura()
+	_sk.child_order_changed.connect(_ver_trajes)
+	_ver_trajes()
+	_fase = Vector2(randf(), randf()) * TAU  # dois guardas lado a lado não balançam iguais
 	_criar_na_placa()
 
 
-func _ver_armadura() -> void:
+## O que ele veste por baixo da capa: a armadura (malhas "Pele_*" do kit) engrossa o tronco, e a arma pode estar nas costas.
+func _ver_trajes() -> void:
 	_couro = 0.0
+	_arma = null
+	_arma_tam.clear()
 	if is_instance_valid(_sk):
 		for c in _sk.get_children():
 			if String(c.name).begins_with("Pele_"):
 				_couro = COURO
+			elif String(c.name).begins_with("ArmaNasCostas") and not c.is_queued_for_deletion():
+				_arma = c
 
 
 func _process(delta: float) -> void:
@@ -410,28 +420,63 @@ func _a_vista() -> bool:
 			or cam.is_position_in_frustum(p + cam.global_basis.x * 1.4) or cam.is_position_in_frustum(p - cam.global_basis.x * 1.4)
 
 
-## O corpo em que o pano esbarra agora: três vetores por cápsula (pontas e meia largura), no espaço do modelo.
-func _capsulas_agora() -> PackedVector3Array:
+## O corpo em que o pano esbarra agora, três vec4 por cápsula, no espaço do modelo: as pontas (w = raio) e a meia
+## largura. `cheio` encolhe os raios.
+func _capsulas_agora(cheio: float) -> PackedVector4Array:
 	var poses: Array[Transform3D] = []
 	for o in _ossos:
 		poses.append(_sk_local * _sk.get_bone_global_pose(o))
-	var caps := PackedVector3Array()
+	var caps := PackedVector4Array()
 	for i in _larguras.size():
 		var a := poses[_pontas[i * 2]]
-		caps.append(a * _lugares[i * 2])
-		caps.append(poses[_pontas[i * 2 + 1]] * _lugares[i * 2 + 1])
-		caps.append(a.basis * _larguras[i])
+		var mais: float = _couro if _esbarra[i][7] else 0.0
+		caps.append(_v4(a * _lugares[i * 2], (_raios[i * 2] + mais) * cheio))
+		caps.append(_v4(poses[_pontas[i * 2 + 1]] * _lugares[i * 2 + 1], (_raios[i * 2 + 1] + mais) * cheio))
+		caps.append(_v4(a.basis * _larguras[i], 0.0))
 	var quadril := poses[_pernas[4]].origin
 	if _dono != null and _dono.montado:
 		# sentado: o lombo da montaria, atrás dele
-		caps.append(quadril + Vector3(0, -0.36, -0.3))
-		caps.append(quadril + Vector3(0, -0.4, -1.0))
+		caps.append(_v4(quadril + Vector3(0, -0.36, -0.3), 0.3))
+		caps.append(_v4(quadril + Vector3(0, -0.4, -1.0), 0.3))
 	else:
 		# o vão entre as pernas: sem isto a barra entra no meio delas
-		caps.append(quadril + Vector3(0, -0.1, 0))
-		caps.append((poses[_pernas[0]].origin + poses[_pernas[1]].origin + (poses[_pernas[2]].origin + poses[_pernas[3]].origin) * 0.6) / 3.2)
-	caps.append(Vector3.ZERO)
+		caps.append(_v4(quadril + Vector3(0, -0.1, 0), 0.055 * cheio))
+		caps.append(_v4((poses[_pernas[0]].origin + poses[_pernas[1]].origin + (poses[_pernas[2]].origin + poses[_pernas[3]].origin) * 0.6) / 3.2, 0.055 * cheio))
+	caps.append(Vector4.ZERO)
+	if is_instance_valid(_arma) and _medir_arma():
+		var t := _sk_local * _arma.transform
+		caps.append(_v4(t * _arma_tam[0], _arma_raio * cheio))
+		caps.append(_v4(t * _arma_tam[1], _arma_raio * cheio))
+		caps.append(_v4(t.basis * _arma_tam[2], 0.0))
 	return caps
+
+
+## A arma das costas vira uma placa do tamanho dela: +Y corre pelo cabo e a chapa fica encostada nas costas.
+func _medir_arma() -> bool:
+	if not _arma_tam.is_empty():
+		return true
+	if _arma.get_child_count() == 0:
+		return false
+	var c := _arma.get_child(0) as Node3D
+	var caixa := AABB()
+	for mi in c.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or not mi.visible:
+			continue
+		var t := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != c:
+			t = (n as Node3D).transform * t
+			n = n.get_parent()
+		var a: AABB = t * (mi as MeshInstance3D).mesh.get_aabb()
+		caixa = a if caixa.size == Vector3.ZERO else caixa.merge(a)
+	# medidas em metros: o que está preso no osso vem na unidade do esqueleto
+	var k := (_sk_local * _arma.transform * c.transform).basis.get_scale().x
+	_arma_raio = clampf(caixa.size.z * 0.5 * k, 0.02, 0.07)
+	var meio := caixa.get_center()
+	var ponta := Vector3(0, maxf(caixa.size.y * 0.5 - _arma_raio / k, 0.0), 0)
+	_arma_tam = PackedVector3Array([c.transform * (meio - ponta), c.transform * (meio + ponta),
+			c.transform.basis * Vector3(clampf(caixa.size.x * 0.5 - _arma_raio / k, 0.0, 0.15 / k), 0, 0)])
+	return true
 
 
 func _passo() -> void:
@@ -447,7 +492,9 @@ func _passo() -> void:
 	var volta := t.basis.orthonormalized().transposed()  # mundo -> eixos do modelo
 	var recomeca := not _comecou or t.origin.distance_to(_antes.origin) > PULO
 	var peito := _sk_local * _sk.get_bone_global_pose(_costas) * _pecas
-	var caps := _capsulas_agora()
+	var cima := volta * Vector3.UP
+	# deitado de costas, o pano fica estendido no chão por baixo dele: o corpo sai do caminho
+	var caps := _capsulas_agora(1.0 - smoothstep(0.35, 0.75, peito.basis.z.normalized().dot(cima)))
 	if recomeca:
 		_antes = t
 		_peito_antes = peito
@@ -477,7 +524,6 @@ func _passo() -> void:
 	vento -= vl * (1.0 - inercia)  # o vento da corrida vem inteiro, mesmo com a inércia pela metade
 	_fase += Vector2(1.4 + 1.5 * corre, 2.1 + 2.4 * corre) * dt
 	var peso := volta * Vector3(0, -float(jeito["peso"]), 0)
-	var cima := volta * Vector3.UP
 	# na ordem do bloco Quadro de capa_viva.glsl
 	var d := _dados
 	_mat(d, 0, _peito_antes)
@@ -493,27 +539,11 @@ func _passo() -> void:
 	d[16] = Vector4(_fase.x, _fase.y, caps.size() / 3, 1.0)
 	d[17] = _v4(cima, 0.0)
 	d[18] = Vector4(0.0, jeito["enviesado"], jeito["dobra"], jeito["atrito"])
-	d[19] = Vector4(VEL_MAX, 0.0, GROSSO, 0.0)
-	var k := 20
-	for c in _larguras.size():
-		var mais: float = _couro if _esbarra[c][7] else 0.0
-		var ra := _raios[c * 2] + mais
-		var rb := _raios[c * 2 + 1] + mais
-		d[k] = _v4(_caps_antes[c * 3], ra)
-		d[k + 1] = _v4(_caps_antes[c * 3 + 1], rb)
-		d[k + 2] = _v4(_caps_antes[c * 3 + 2], 0.0)
-		d[k + 3] = _v4(caps[c * 3], ra)
-		d[k + 4] = _v4(caps[c * 3 + 1], rb)
-		d[k + 5] = _v4(caps[c * 3 + 2], 0.0)
-		k += 6
-	var ultima := _larguras.size() * 3
-	var r := 0.3 if _dono != null and _dono.montado else 0.055
-	d[k] = _v4(_caps_antes[ultima], r)
-	d[k + 1] = _v4(_caps_antes[ultima + 1], r)
-	d[k + 2] = Vector4.ZERO
-	d[k + 3] = _v4(caps[ultima], r)
-	d[k + 4] = _v4(caps[ultima + 1], r)
-	d[k + 5] = Vector4.ZERO
+	d[19] = Vector4(VEL_MAX, jeito["teto"], GROSSO, 0.0)
+	for i in caps.size():
+		var k := 20 + i / 3 * 6 + i % 3
+		d[k] = _caps_antes[i] if i < _caps_antes.size() else caps[i]
+		d[k + 3] = caps[i]
 	RenderingServer.call_on_render_thread(_despachar.bind(_gpu, d.to_byte_array()))
 	_antes = t
 	_peito_antes = peito

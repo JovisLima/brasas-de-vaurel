@@ -1,8 +1,8 @@
 ## Vídeo das capas em movimento: parado, corre, vira, para de repente, dispara, pula, rola e golpeia.
 ## godot --path . --resolution 1280x720 --fixed-fps 30 --write-movie <saida>.avi res://tests/video_capas.tscn -- [opções]
-## opções (chave=valor): fotos=<pasta> cada=0.2 | vista=costas|lado|jogo|frente|perto|fila|fila_frente | de=<s> ate=<s> |
+## opções (chave=valor): fotos=<pasta> cada=0.2 | vista=costas|lado|jogo|frente|perto|volta|caido|fila|fila_frente | de=<s> ate=<s> |
 ##   capas=capa_vinho,capa_sal | sexos=m,f,guarda (o Guarda do Sino) | armaduras=nenhuma,couraca_pedra | arma=machado_madeira | cabelo=cabelo_03 |
-##   roteiro=2 (anda, golpe carregado, giro, cai, levanta, escala) | zoom=1.6 | aj.inercia=0.4 (qualquer número de CapaViva.jeito) | capsulas=1 (mostra as cápsulas do corpo no lugar do pano; 2 = junto com o pano)
+##   roteiro=2 (anda, golpe carregado, giro, cai, levanta, escala) | zoom=1.6 | parede=1 (tampa meio corpo) | aj.inercia=0.4 (qualquer número de CapaViva.jeito) | capsulas=1 (mostra as cápsulas do corpo no lugar do pano; 2 = junto com o pano)
 ## Com "fotos" no lugar do vídeo, salva um quadro a cada `cada` segundos.
 extends Node3D
 
@@ -48,13 +48,14 @@ const ACEL := 55.0
 const FREIO := 70.0
 
 var op := {"fotos": "", "cada": "0.2", "vista": "costas", "de": "0", "ate": "99", "capas": "capa_vinho,capa_sal", "sexos": "m,f",
-	"armaduras": "nenhuma", "arma": "machado_madeira", "cabelo": "cabelo_03,cabelo_08", "sombra": "1", "capsulas": "0", "zoom": "1", "roteiro": "1"}
+	"armaduras": "nenhuma", "arma": "machado_madeira", "cabelo": "cabelo_03,cabelo_08", "sombra": "1", "capsulas": "0", "zoom": "1", "roteiro": "1", "parede": "0"}
 var cam := Camera3D.new()
 var atores: Array = []  # [raiz, visual, corpo]
 var t := 0.0
 var vel := 0.0
 var rumo := 0.0
 var lugar := Vector3.ZERO
+var parede: MeshInstance3D  # opção parede=1: tampa meio corpo, para ver a silhueta
 var _alto := 0.0
 var _solto := true
 var _i := -1
@@ -105,6 +106,12 @@ func _ready() -> void:
 		atores.append([raiz, visual, c, (i - (n - 1) * 0.5) * 1.7, m])
 	cam.fov = 40.0 / float(op["zoom"])
 	add_child(cam)
+	if op["parede"] == "1":
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED  # no Vulkan por software, com MSAA a profundidade lida sai pela metade
+		parede = MeshInstance3D.new()
+		parede.mesh = BoxMesh.new()
+		(parede.mesh as BoxMesh).size = Vector3(0.5, 3.0, 0.2)
+		add_child(parede)
 	_por_no_lugar()
 
 
@@ -222,6 +229,11 @@ func _por_no_lugar() -> void:
 			cam.position = lugar + Vector3(1.4, 1.7, -4.6)
 		"perto":
 			cam.position = lugar + Vector3(1.5, 1.8, 2.9)
+		"volta":  # cada foto de um lado: costas, esquerda, frente, direita
+			cam.position = lugar + Vector3(0, 1.6, 5.2).rotated(Vector3.UP, int(t / float(op["cada"])) * PI / 2.0)
+		"caido":
+			alvo = lugar + Vector3(0, 0.4, 0.8)
+			cam.position = alvo + Vector3(3.6, 2.6, 0.6)
 		"fila", "fila_frente":
 			# todos lado a lado, sem perspectiva: para conferir as armaduras
 			var tela := get_viewport().get_visible_rect().size
@@ -234,6 +246,9 @@ func _por_no_lugar() -> void:
 		_:
 			cam.position = lugar + Vector3(2.0, 2.1, 5.0)
 	cam.look_at(alvo)
+	if parede != null:
+		parede.position = alvo.lerp(cam.position, 0.4) + cam.basis.x * 0.25
+		parede.rotation.y = cam.rotation.y
 
 
 ## Desenha as cápsulas com que o pano esbarra, para acertar a tabela de capa_viva.gd.
@@ -258,11 +273,12 @@ func _mostrar_capsulas() -> void:
 			im.surface_begin(Mesh.PRIMITIVE_LINES, m)
 			var pecas := []
 			for i in c._caps_antes.size() / 3:
-				var com: bool = i < c._larguras.size()
-				var mais: float = c._couro if com and c._esbarra[i][7] else 0.0
-				for l in ([-1.0, 1.0] if (c._caps_antes[i * 3 + 2] as Vector3).length() > 0.001 else [0.0]):
-					pecas.append([c._caps_antes[i * 3] + c._caps_antes[i * 3 + 2] * l, c._caps_antes[i * 3 + 1] + c._caps_antes[i * 3 + 2] * l,
-							(c._raios[i * 2] if com else 0.055) + mais, (c._raios[i * 2 + 1] if com else 0.055) + mais])
+				var a4: Vector4 = c._caps_antes[i * 3]
+				var b4: Vector4 = c._caps_antes[i * 3 + 1]
+				var l4: Vector4 = c._caps_antes[i * 3 + 2]
+				var larga := Vector3(l4.x, l4.y, l4.z)
+				for l in ([-1.0, 1.0] if larga.length() > 0.001 else [0.0]):
+					pecas.append([Vector3(a4.x, a4.y, a4.z) + larga * l, Vector3(b4.x, b4.y, b4.z) + larga * l, a4.w, b4.w])
 			if pecas.is_empty():
 				im.surface_add_vertex(Vector3.ZERO)
 				im.surface_add_vertex(Vector3.ZERO)
@@ -298,7 +314,8 @@ func _process(delta: float) -> void:
 		return
 	var q := int(t / float(op["cada"]))
 	var agora := q > _quadro and t >= float(op["de"])
-	get_viewport().disable_3d = not agora  # entre uma foto e outra só anda, sem desenhar
+	# entre uma foto e outra só anda, sem desenhar (a silhueta precisa do quadro anterior desenhado: aí só até chegar em `de`)
+	get_viewport().disable_3d = not agora and (parede == null or t < float(op["de"]) - 0.2)
 	if agora:
 		_quadro = q
 		await RenderingServer.frame_post_draw

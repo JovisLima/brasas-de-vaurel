@@ -40,8 +40,8 @@ void fragment() {
 	float barra = max(smoothstep(0.960, 0.966, UV.y), smoothstep(0.468, 0.474, abs(UV.x - 0.5)));
 	vec3 a = mix(t, mix(liso * 0.7, t * 0.85, barra), forro) * cor.rgb;
 	// o fundo das dobras escurece e a crista clareia, como numa pintura; embaixo da gola fica a sombra dela
-	a *= 1.0 + clamp(dobra.x * 0.011, -0.32, 0.16);
-	a *= mix(0.62, 1.0, smoothstep(0.0, 0.075, UV.y));
+	float sombra = (1.0 + clamp(dobra.x * 0.011, -0.32, 0.16)) * mix(0.62, 1.0, smoothstep(0.0, 0.075, UV.y));
+	a *= sombra;
 	ALBEDO = a;
 	vec3 r = texture(rugas, UV).xyz;
 	r.xy = mix(vec2(0.5), r.xy, vec2(lado));  // do avesso, a ruga que sobe é a que desce
@@ -52,5 +52,5 @@ void fragment() {
 	RIM = 0.3;
 	RIM_TINT = 0.75;
 	BACKLIGHT = a * 0.25;
-	EMISSION = cor.rgb * brilho * 0.35;
+	EMISSION = cor.rgb * (brilho * 0.35 * sombra * sombra);  // as que brilham também mostram as dobras
 }

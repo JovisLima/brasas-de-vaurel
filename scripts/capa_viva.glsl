@@ -15,7 +15,7 @@ layout(local_size_x = 128, local_size_y = 1, local_size_z = 1) in;
 const int C = 29;  // colunas do pano (capa_viva.gd COLUNAS)
 const int L = 31;  // linhas, da gola à barra (LINHAS)
 const int N = C * L;
-const int CAPS = 16;
+const int CAPS = 17;
 const int SC = 2 * C - 1;  // malha desenhada: o dobro, alisada
 const int SL = 2 * L - 1;
 
@@ -41,7 +41,7 @@ layout(set = 0, binding = 2, std430) restrict readonly buffer Quadro {
 	vec4 fase;         // x, y = fases da turbulência, z = cápsulas, w = 1 usa o chão
 	vec4 chao;         // plano do chão: normal e distância
 	vec4 fio;          // folgas (1/rigidez) do fio esticado, do enviesado e da dobra; w = atrito
-	vec4 lim;          // x = velocidade máxima (m/s), z = grossura (m)
+	vec4 lim;          // x = velocidade máxima (m/s), y = seno do teto (até onde a capa sobe nas costas), z = grossura (m)
 	// por cápsula: a, b (w = raio) e a meia largura (0 = cápsula; senão, uma placa de cantos redondos), no quadro
 	// passado e agora
 	vec4 cap[CAPS * 6];
@@ -165,6 +165,7 @@ void main() {
 	for (int s = 0; s < passos; s++) {
 		float k = float(s + 1) / float(passos);
 		mat4 peito = q.peito_antes * (1.0 - k) + q.peito_agora * k;
+		vec3 frente = peito[2].xyz, teto = peito[1].xyz * sqrt(1.0 - q.lim.y * q.lim.y) + frente * q.lim.y;
 		// 1. peso, vento e ar: para onde cada ponto iria sozinho
 		for (int i = eu; i < N; i += G) {
 			vec3 p = P[i].xyz;
@@ -239,6 +240,11 @@ void main() {
 					p -= d * (1.0 - folga / len);
 				}
 			}
+			// não passa por cima dos ombros (senão cai na frente do corpo e fica): um teto que sai da gola para trás;
+			// e o meio dela não sai de trás do corpo, só as beiras abraçam os lados
+			float longe = molde.plano[i].w, beira = float(i % C) * 2.0 / float(C - 1) - 1.0;
+			p -= teto * max(dot(p - P[i % C].xyz, teto) - 0.02 - 0.2 * longe * longe, 0.0);
+			p -= frente * max(dot(p - P[i % C].xyz, frente) - 0.02 - longe * (0.1 + 0.5 * beira * beira), 0.0);
 			vec3 antes = est.pos[i].xyz;
 			for (int c = 0; c < ncap; c++) {
 				vec4 a0 = q.cap[c * 6], b0 = q.cap[c * 6 + 1], a1 = q.cap[c * 6 + 3], b1 = q.cap[c * 6 + 4];
@@ -254,6 +260,9 @@ void main() {
 					continue;
 				}
 				vec3 n = len > 1e-5 ? d / len : vec3(0.0, 0.0, -1.0);
+				if (dot(n, frente) > 0.5) {
+					continue;  // o corpo só empurra para trás e para os lados: o pano que passou para a frente volta, não engancha
+				}
 				float fundo = raio - len;
 				p += n * fundo;
 				// atrito: o pano acompanha a parte do corpo em que encosta
