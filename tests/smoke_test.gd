@@ -2,6 +2,8 @@
 ## Uso: godot --headless --path . res://tests/smoke_test.tscn
 extends Node
 
+const Combos = preload("res://scripts/combos.gd")
+const Movimentos = preload("res://scripts/movimentos.gd")
 const Util = preload("res://scripts/util.gd")
 const Dialogos_ref = preload("res://scripts/dialogos.gd")
 const PlayerScript_ref = preload("res://scripts/player.gd")
@@ -108,6 +110,84 @@ func _lado_livre(bicho: CharacterBody3D):
 		if not bicho.test_move(de, -lado * 3.0) and not bicho.test_move(de, lado * 2.5):
 			return lado
 	return null
+
+
+## Combo próprio de cada arma, ataque pesado que cancela com a esquiva e segunda arma no cinto.
+func _combos_e_troca(p) -> void:
+	var arma_b0: String = p.arma_b
+	p.arma_b = ""
+	p.weapon_id = "martelo_pedra"
+	p.apply_loadout()
+	var saco = p.main._make_enemy("bruto", p.global_position + p.facing * 1.9)
+	await wait(0.05)
+	saco.max_health = 1e6
+	saco.health = 1e6
+	var feitos: Array = []
+	var bateu := 0
+	for i in 4:
+		saco.stun(5.0)
+		saco.global_position = p.global_position + p.facing * 1.9
+		var h: float = saco.health
+		p.attack_cd = 0.0
+		p.golpear()
+		feitos.append(p.corpo.golpe)
+		while p._golpe_pendente:
+			await wait(0.02)
+		bateu += 1 if saco.health < h else 0
+	check(feitos == ["marreta_dir", "marreta_esq", "marretada", "marreta_dir"] and bateu == 4, "o combo do martelo passa pelos três golpes e recomeça (%s, %d acertos)" % [feitos, bateu])
+	while p._golpe_pendente:
+		await wait(0.02)
+	saco.stun(5.0)
+	saco.global_position = p.global_position + p.facing * 1.9
+	var h1: float = saco.health
+	p.attack_cd = 0.0
+	p.golpear(true)
+	check(p.corpo.golpe == "estaca", "o ataque pesado do martelo é a estaca")
+	await get_tree().physics_frame
+	p._cancelar_golpe()
+	await wait(0.5)
+	check(is_equal_approx(saco.health, h1) and p.corpo.golpe == "", "rolar no meio do preparo cancela o golpe e o dano")
+	saco.queue_free()
+	p.equipar("lanca_sal")
+	check(p.weapon_id == "lanca_sal" and p.arma_b == "martelo_pedra" and is_instance_valid(p._nas_costas), "arma nova na mão, a antiga vai para o cinto e aparece nas costas")
+	p.furia = 5
+	p.trocar_arma()
+	while p._troca_t >= 0.0:
+		await wait(0.02)
+	check(p.weapon_id == "martelo_pedra" and p.arma_b == "lanca_sal" and p.furia == 0 and p.furia_b == 5, "Tab troca a arma da mão com a do cinto, cada uma com a sua fúria")
+	p.trocar_arma()
+	while p._troca_t >= 0.0:
+		await wait(0.02)
+	check(p.weapon_id == "lanca_sal" and p.furia == 5, "e destroca")
+	p.equipar("machado_madeira")
+	check(p.weapon_id == "machado_madeira" and p.arma_b == "martelo_pedra", "o cinto fica com a mais forte das duas")
+	var so_uma: bool = p.arma_b != p.weapon_id
+	p.equipar("martelo_pedra")
+	check(so_uma and p.weapon_id == "martelo_pedra" and p.arma_b == "machado_madeira", "escolher a arma do cinto só troca as duas")
+	# habilidade: cada uma com o seu movimento; o efeito sai quando a arma chega, e rolar antes não gasta a recarga
+	p.weapon_id = "malho_lodo"
+	p.apply_loadout()
+	p.arma_cd = 0.0
+	p.usar_habilidade("arma_especial")
+	check(p.corpo.golpe == "afundar" and p.arma_cd <= 0.0, "Afundar tem movimento próprio e o efeito espera a pancada")
+	await wait(0.05)
+	p._cancelar_golpe()
+	await wait(0.4)
+	check(p.arma_cd <= 0.0 and p.corpo.golpe == "", "rolar antes da pancada não gasta a habilidade")
+	p.attack_cd = 0.0
+	p.usar_habilidade("arma_especial")
+	while p._golpe_pendente:
+		await wait(0.02)
+	check(p.arma_cd > 0.0, "Afundar sai no fim do movimento")
+	for acao in ["skill", "skill2", "arma_especial", "arma_suprema"]:
+		for x in (Combos.OFICIOS if acao.begins_with("skill") else Combos.LENDARIAS):
+			var mov := Combos.habilidade(acao, x, x)
+			check(mov == "" or Movimentos.tem(mov), "movimento da habilidade %s de %s" % [acao, x])
+	p.arma_cd = 0.0
+	p.furia = 0
+	p.furia_b = 0
+	p.arma_b = arma_b0
+	p.apply_loadout()
 
 
 func wait(seconds: float) -> void:
@@ -2161,6 +2241,7 @@ func _run() -> void:
 	await wait(0.2)
 	var andou := Vector2(p.global_position.x - pos_g.x, p.global_position.z - pos_g.z).length()
 	check(andou < 0.05, "golpear não faz o personagem avançar (%.2f m)" % andou)
+	await _combos_e_troca(p)
 	p.weapon_id = arma0
 	# combos entre ofícios
 	var of0: String = p.oficio
@@ -2696,7 +2777,7 @@ func _run() -> void:
 				check(b.eco_carga_left <= 0.0 and b.exposto_left > 0.0 and b.stun_left > 0.0, "golpe nas costas interrompe o Rugido-Eco")
 				var hp_e2: float = b.health
 				p.global_position = b.global_position + frente_e * 4.0 + Vector3(0, 1, 0)
-				b.take_hit(20.0, p)
+				b.take_hit(20.0, p, "neutro")  # sem fraqueza nem resistência de elemento no meio da conta
 				check(hp_e2 - b.health >= 39.0, "Eco-de-Pedra exposto leva dano em dobro (%d)" % int(hp_e2 - b.health))
 				p.global_position = Vector3(0, 1, 4.5)
 			"silencio":

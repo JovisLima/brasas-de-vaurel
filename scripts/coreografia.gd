@@ -238,7 +238,7 @@ func anda() -> float:
 	var f := feito(corpo.golpe)
 	if Combos.nivel(corpo.golpe) > 0 or float(f.get("anda", 1.0)) <= 0.0:
 		return 0.0 if corpo.golpe_t * ritmo + float(corpo.golpe_ini) < float(f.get("prox", f["dur"])) else 0.6
-	return float(Combos.golpe(corpo.golpe)["anda"])
+	return float(Combos.golpe(corpo.golpe)["anda"]) if Combos.GOLPES.has(corpo.golpe) else float(f.get("anda", 1.0))
 
 
 ## Quanto dura a passagem da pose anterior até o começo deste golpe (suaviza_corpo.gd): acaba antes de a arma chegar.

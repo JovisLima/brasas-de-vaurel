@@ -196,6 +196,7 @@ func save_season(main, meio: bool = false) -> void:
 		"sino_vida": main.bell.health,
 		"oficio": p.oficio,
 		"arma": p.weapon_id,
+		"arma_b": p.arma_b,
 		"armadura": p.armor_id,
 		"traje": p.traje,
 		"trajes": p.trajes,

@@ -153,6 +153,10 @@ var personagem := "":
 		if is_node_ready():
 			_montar_modelo()
 var weapon_id := "maos"
+## Arma do cinto ("" = nenhuma): o Tab troca com a da mão. Cada uma guarda a própria recarga e a própria fúria.
+var arma_b := ""
+var arma_b_cd := 0.0
+var furia_b := 0
 var armor_id := "nenhuma"
 var max_health := 100.0
 var health := 100.0
@@ -245,9 +249,23 @@ var _quer_combo := 0.0
 var _quer_pesado := 0.0
 var _a_t := 0.0
 var _espera_soltar := false
+## Habilidade pedida no meio de um golpe: sai quando ele acertar, se for logo. O convidado manda a dele um pouco antes,
+## para o efeito do anfitrião chegar junto com o gesto.
+const HAB_BUFFER := 0.45
+const HAB_ADIANTA_REDE := 0.06
+var _quer_hab := ""
+var _quer_hab_t := 0.0
 ## Número do golpe em andamento: rolar soma um e o dano que estava para sair não sai mais.
 var _golpe_id := 0
 var carga_fx: CPUParticles3D
+## Troca de arma: o gesto dura TROCA_DUR e a arma muda no meio dele, com a mão nas costas.
+const TROCA_DUR := 0.42
+const TROCA_MEIO := 0.2
+var _troca_t := -1.0
+var _quer_troca := 0.0
+## Convidado: por este tempo a arma que ele acabou de trocar vale mais que a foto do anfitrião, que ainda é de antes.
+var troca_rede := 0.0
+var _nas_costas: Node3D = null
 ## Banquete da Fogueira da Vila (ver pesca.gd): receita e segundos restantes.
 var refeicao := ""
 var refeicao_left := 0.0
@@ -621,10 +639,59 @@ func apply_loadout(full_heal: bool = false) -> void:
 	load("res://scripts/iluminacao.gd").marcar_personagem(visual)
 
 
-## Cada arma tem seu modelo, preso na mão direita.
+## Arma nova na mão. A que estava nela vai para o cinto, que fica com a mais forte das duas; a outra fica com o Ivo,
+## de graça. Quem decide é o anfitrião: o convidado recebe pela foto do mundo.
+func equipar(id: String) -> void:
+	if id == weapon_id or not Game.WEAPONS.has(id):
+		return
+	if id == arma_b:
+		_trocar_armas()
+		return
+	if weapon_id != "maos" and (arma_b == "" or _forca_da_arma(weapon_id) >= _forca_da_arma(arma_b)):
+		arma_b = weapon_id
+		arma_b_cd = arma_cd
+		furia_b = furia
+	weapon_id = id
+	arma_cd = 0.0
+	furia = 0
+	apply_loadout()
+
+
+static func _forca_da_arma(id: String) -> float:
+	var w: Dictionary = Game.WEAPONS[id]
+	return float(["comum", "raro", "lendario"].find(String(w.get("raridade", "comum")))) * 1000.0 + float(w["dano"])
+
+
+## A troca em si: mão e cinto trocam de lugar, com a recarga e a fúria de cada uma.
+func _trocar_armas() -> void:
+	if arma_b == "":
+		return
+	var a := [weapon_id, arma_cd, furia]
+	weapon_id = arma_b
+	arma_cd = arma_b_cd
+	furia = furia_b
+	arma_b = "" if a[0] == "maos" else String(a[0])
+	arma_b_cd = float(a[1])
+	furia_b = int(a[2])
+	vestir_arma()
+	if Rede.cliente() and not remoto:
+		troca_rede = 0.6
+
+
+## Só a arma mudou: refaz o que está na mão e nas costas, sem mexer na armadura nem na vida.
+func vestir_arma() -> void:
+	gather = int(Game.WEAPONS[weapon_id]["coleta"]) + int(talento("coleta"))
+	_build_weapon()
+	load("res://scripts/iluminacao.gd").marcar_personagem(visual)
+
+
+## Cada arma tem seu modelo, preso na mão direita. A do cinto aparece nas costas.
 func _build_weapon() -> void:
 	Equipamento.arma(weapon, weapon_id)
 	Equipamento.pintar(weapon, pintura)
+	if is_instance_valid(_nas_costas):
+		_nas_costas.queue_free()
+	_nas_costas = Equipamento.nas_costas(corpo, arma_b, pintura) if corpo != null and arma_b != "" else null
 	if corpo != null:
 		corpo.set_arma(weapon_id)
 		corpo.cor_rastro = Combate.cor_da_arma(Game.WEAPONS[weapon_id], false)
@@ -807,17 +874,18 @@ func _physics_process(delta: float) -> void:
 	skill2_cd -= delta
 	frasco_cd -= delta
 
+	_passo_da_troca(delta)
+	_passo_da_habilidade(delta, livre and not mirando)
 	_passo_dos_golpes(delta, livre and not mirando)
 	_levantar_aliado(delta, livre)
 	if livre and not mirando:
-		if Input.is_action_just_pressed("skill") and dados_da_mira("skill").is_empty():
-			_use_skill()
-		if Input.is_action_just_pressed("skill2") and dados_da_mira("skill2").is_empty():
-			_use_skill2()
+		for acao in ["skill", "skill2", "arma_especial", "arma_suprema"]:
+			if Input.is_action_just_pressed(acao) and dados_da_mira(acao).is_empty():
+				usar_habilidade(acao)
 		if Input.is_action_just_pressed("frasco"):
 			usar_frasco()
 		if Input.is_action_just_pressed("trocar_arma"):
-			trocar_arma()
+			_quer_troca = 0.45
 		if Input.is_action_just_pressed("arvore") and main.progressao != null:
 			main.progressao.abrir_arvore()
 		if Input.is_action_just_pressed("interact") and reviver_alvo == null:
@@ -828,10 +896,6 @@ func _physics_process(delta: float) -> void:
 			main.abrir_inventario()
 		if Input.is_action_just_pressed("retorno"):
 			pedir_retorno()
-		if Input.is_action_just_pressed("arma_especial") and dados_da_mira("arma_especial").is_empty():
-			usar_arma(false)
-		if Input.is_action_just_pressed("arma_suprema") and dados_da_mira("arma_suprema").is_empty():
-			usar_arma(true)
 		var ahead := global_position + facing * 2.0
 		if Input.is_action_just_pressed("build_wall"):
 			_construir("muro", ahead)
@@ -859,6 +923,7 @@ func _tempo_de_status(delta: float) -> void:
 	cancao_left -= delta
 	_cantar(delta)
 	arma_cd -= delta
+	arma_b_cd -= delta
 	protecao_left -= delta
 	if protecao_left <= 0.0:
 		protecao = 0.0
@@ -938,6 +1003,7 @@ func _processo_remoto(delta: float) -> void:
 		slow_left -= delta
 		eco_cd -= delta
 		mist_left -= delta
+		_passo_da_troca(delta)
 		if dead:
 			respawn_left -= delta
 			if respawn_left <= 0.0:
@@ -1397,20 +1463,55 @@ func _cancelar_golpe() -> void:
 	_golpe_pendente = false
 	_quer_combo = 0.0
 	_quer_pesado = 0.0
+	_quer_hab = ""
 	_trava_t = 0.0
 	_largar_carga()
 	if corpo != null:
 		corpo.cancelar_golpe()
 
 
+## Tab: guarda a arma da mão nas costas e puxa a do cinto. O toque espera o golpe em andamento acertar.
+func _passo_da_troca(delta: float) -> void:
+	troca_rede -= delta
+	_quer_troca -= delta
+	if _troca_t >= 0.0:
+		var antes := _troca_t
+		_troca_t += delta
+		if antes < TROCA_MEIO and _troca_t >= TROCA_MEIO:
+			_trocar_armas()
+		if _troca_t >= TROCA_DUR:
+			_troca_t = -1.0
+	elif _quer_troca > 0.0 and not _golpe_pendente and carga < 0.0 and dash_left <= 0.0:
+		_quer_troca = 0.0
+		trocar_arma()
+
+
 func trocar_arma() -> void:
-	pass
+	if dead or _troca_t >= 0.0:
+		return
+	if arma_b == "":
+		if not remoto:
+			main.hud.toast("Você só tem uma arma. O Ivo Malho forja outra, e a da mão vai para o cinto.")
+		return
+	if montado or escalando:
+		_trocar_armas()
+	else:
+		_troca_t = 0.0
+		if not remoto:
+			attack_cd = maxf(attack_cd, TROCA_DUR - 0.06)
+			_anim_golpe(false, false, "troca_arma")
+	if not remoto:
+		Fx.play("metal", -13.0, 0.08, 1.5)
+	if Rede.cliente():
+		Rede.acao.rpc_id(1, "trocar_arma", [])
 
 
 ## Quanto dá para andar enquanto prepara ou golpeia (1 = normal).
 func _passo_no_golpe() -> float:
 	if carga >= 0.0:
 		return 0.5
+	if _troca_t >= 0.0:
+		return 1.0
 	if corpo != null and corpo.em_golpe() and corpo.golpe_na_coreo and attack_cd > 0.0:
 		return corpo.coreo.anda()
 	return 1.0
@@ -1571,6 +1672,42 @@ func _fim_da_mira(disparou: bool) -> void:
 
 
 func _disparar(acao: String) -> void:
+	usar_habilidade(acao)
+
+
+## Habilidade pedida pelo controle: o corpo faz o movimento dela (movimentos_hab.gd) e o efeito sai quando a mão ou a
+## arma chega. No meio de um golpe ela espera o dano dele sair; Rolar antes do efeito cancela sem gastar a recarga.
+func usar_habilidade(acao: String) -> void:
+	if dead:
+		return
+	if _golpe_pendente or _troca_t >= 0.0 or carga >= 0.0:
+		_quer_hab = acao
+		_quer_hab_t = HAB_BUFFER
+		return
+	_quer_hab = ""
+	var nome := Combos.habilidade(acao, weapon_id, oficio)
+	if nome == "" or not _habilidade_pronta(acao) or montado or escalando or corpo == null or corpo.coreo == null:
+		_soltar_habilidade(acao)  # sem movimento próprio; ou ainda não pode, e quem solta diz por quê
+		return
+	_anim_golpe(false, true, nome)
+	var f: Dictionary = corpo.coreo.feito(nome)
+	attack_cd = maxf(attack_cd, float(f["prox"]))
+	_trava_t = maxf(_trava_t, float(f["acerto"]) + 0.1)
+	if acao.begins_with("arma_") and weapon_id == HabArma.CETRO:
+		_soltar_habilidade(acao)  # o orbe junta força pelo mesmo tempo do movimento (HabArma.PROFANO)
+		return
+	_golpe_pendente = true
+	_golpe_id += 1
+	var id := _golpe_id
+	await get_tree().create_timer(float(f["acerto"]) - (HAB_ADIANTA_REDE if Rede.cliente() else 0.0), false).timeout
+	if id != _golpe_id or not is_inside_tree():
+		return
+	_golpe_pendente = false
+	if not dead:
+		_soltar_habilidade(acao)
+
+
+func _soltar_habilidade(acao: String) -> void:
 	match acao:
 		"arma_especial", "arma_suprema":
 			usar_arma(acao == "arma_suprema")
@@ -1578,6 +1715,24 @@ func _disparar(acao: String) -> void:
 			_use_skill()
 		"skill2":
 			_use_skill2()
+
+
+func _habilidade_pronta(acao: String) -> bool:
+	match acao:
+		"arma_especial", "arma_suprema":
+			return Game.WEAPONS[weapon_id].has("especial") and _disparo_pronto(acao)
+		"skill":
+			return skill_cd <= 0.0 and (oficio != "batedor" or not _alvos_da_funda().is_empty())
+	return tem_q2() and skill2_cd <= 0.0
+
+
+## A habilidade pedida no meio de um golpe sai assim que ele acerta.
+func _passo_da_habilidade(delta: float, pode: bool) -> void:
+	_quer_hab_t -= delta
+	if _quer_hab_t <= 0.0 or not pode:
+		_quer_hab = ""
+	elif _quer_hab != "" and not _golpe_pendente and _troca_t < 0.0 and carga < 0.0:
+		usar_habilidade(_quer_hab)
 
 
 ## Para onde a mira aponta: analógico direito (parado, fica na última direção), cursor do mouse ou, no controle sem
@@ -2035,7 +2190,8 @@ func recarga_habilidade() -> float:
 	return float(Game.OFICIOS[oficio]["recarga"]) * maxf(0.3, 1.0 + talento("recarga"))
 
 
-## Especial (forte = false) ou Suprema (forte = true) da arma lendária na mão.
+## Especial (forte = false) ou Suprema (forte = true) da arma lendária na mão, na hora. Pelo controle ela vem com o
+## movimento do corpo: usar_habilidade.
 func usar_arma(forte: bool) -> void:
 	var w: Dictionary = Game.WEAPONS.get(weapon_id, {})
 	if not w.has("especial"):
@@ -2047,33 +2203,10 @@ func usar_arma(forte: bool) -> void:
 	if not forte and arma_cd > 0.0:
 		main.hud.toast("%s: pronta em %d s." % [w["especial"]["nome"], int(ceil(arma_cd))])
 		return
-	if weapon_id == HabArma.CETRO:
-		var acumulo := float(HabArma.PROFANO[1 if forte else 0]["acumulo"])
-		_anim_conjurar(forte, acumulo)
-		_trava_t = acumulo + 0.1
-	else:
-		_anim_golpe(false, true)
-		_trava_t = 0.3
 	if Rede.cliente():
 		Rede.acao.rpc_id(1, "arma_hab", [forte, facing])
 		return
 	HabArma.usar(self, forte)
-
-
-## Cetro de Brasa Negra: gesto de conjurar do corpo ("conjurar"/"conjurar_forte", Corpo.CONJURAR) com o pico da
-## estocada no fim do acúmulo, quando o orbe sai (HabArma._orbe_profano). Sem corpo, o "attack" da Kenney no fim.
-## Roda em quem controla o jogador; a animação chega aos outros pela rede (anim_atual: "golpe:conjurar:<n>").
-func _anim_conjurar(forte: bool, acumulo: float) -> void:
-	var nome := "conjurar_forte" if forte else "conjurar"
-	var antes: float = corpo.tempo_pico(nome) if corpo != null else 0.13
-	if acumulo > antes:
-		await get_tree().create_timer(acumulo - antes, false).timeout
-	if dead or not is_inside_tree() or weapon_id != HabArma.CETRO:
-		return
-	if corpo == null:
-		_anim_golpe(false, true)
-	else:
-		corpo.golpear(false, true, nome)
 
 
 func skill_ready() -> bool:
@@ -2095,7 +2228,6 @@ func _use_skill() -> void:
 			if _alvos_da_funda().is_empty():
 				main.hud.toast("Nenhum Enfumado na sua frente.")
 				return
-			_arremesso()
 		skill_cd = recarga_habilidade()
 		Rede.acao.rpc_id(1, "habilidade", [facing])
 		return
@@ -2185,17 +2317,6 @@ func _alvos_da_funda() -> Array:
 	return MiraDisparo.prever(inimigos(), global_position, facing, dados_da_mira("skill"))["alvos"]
 
 
-## Batedor: gesto de arremessar por cima do ombro, com o corpo virado para o alvo.
-func _arremesso() -> void:
-	_trava_t = 0.3
-	if remoto:
-		return  # o gesto do convidado chega pela animação dele
-	if corpo == null:
-		_anim_golpe(false, true)
-	else:
-		corpo.golpear(false, false, "cima")
-
-
 ## Batedor: funda no Enfumado mais alinhado com a mira, dentro de um leque à frente.
 func _sling() -> void:
 	var alvos := _alvos_da_funda()
@@ -2204,7 +2325,6 @@ func _sling() -> void:
 			main.hud.toast("Nenhum Enfumado na sua frente.")
 		return
 	var best: Node3D = alvos[0]
-	_arremesso()
 	skill_cd = recarga_habilidade()
 	Fx.play("golpe", 0.0, 0.0)
 	var stone := Util.mesh(main, Util.sphere(0.15), Color(0.6, 0.6, 0.62), Vector3.ZERO)
@@ -2297,8 +2417,6 @@ func _use_skill2() -> void:
 		# o salto é movimento: acontece aqui; o efeito em volta é do anfitrião
 		if oficio == "andarilho":
 			_saltar()
-		elif oficio == "batedor":
-			_arremesso()
 		skill2_cd = recarga_q2()
 		Rede.acao.rpc_id(1, "habilidade2", [facing])
 		return
@@ -2326,7 +2444,6 @@ func efeito_q2() -> void:
 			Util.ring(main, global_position, Color(1.0, 0.45, 0.2), 2.5)
 			Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.2), 20, 3.0, 0.12, 0.6)
 		"batedor":
-			_arremesso()
 			for e in MiraDisparo.prever(inimigos(), global_position, facing, _dados_da_chuva())["alvos"]:
 				e.mark(MARK_TIME + talento("marca_tempo"))
 				if talento("chuva_lenta") > 0.0:

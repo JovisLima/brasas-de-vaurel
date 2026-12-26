@@ -204,6 +204,8 @@ func _montar_equip() -> void:
 		["Traje", String(Game.TRAJES[p.traje]["nome"]) if Game.TRAJES.has(p.traje) else "nenhum", "escama"],
 		["Vida", "%d / %d" % [int(p.health), int(p.max_health)], "coracao"],
 	]
+	if p.arma_b != "":
+		linhas.insert(2, ["No cinto (%s)" % Game.tecla("trocar_arma"), String(Game.WEAPONS[p.arma_b]["nome"]), main.icone_arma(p.arma_b) if main.has_method("icone_arma") else "espada"])
 	for l in linhas:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 8)

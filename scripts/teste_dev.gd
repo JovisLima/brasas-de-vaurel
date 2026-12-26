@@ -299,8 +299,7 @@ func _menu_armas() -> void:
 
 func _pegar_arma(id: String) -> void:
 	Game.unlocks["arma:" + id] = true
-	main.player.weapon_id = id
-	main.player.apply_loadout()
+	main.player.equipar(id)
 	main.hud.toast("Na mão: %s." % Game.WEAPONS[id]["nome"])
 
 

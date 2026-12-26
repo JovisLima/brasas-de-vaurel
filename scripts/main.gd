@@ -3306,8 +3306,7 @@ func _pegar_arma(who, d) -> void:
 			Rede.aviso.rpc_id(who.peer_id, aviso, false, 0.0)
 		d.queue_free()
 		return
-	who.weapon_id = id
-	who.apply_loadout()
+	who.equipar(id)
 	Fx.play("forja")
 	Fx.burst(d.global_position + Vector3(0, 1.0, 0), Equipamento.COR_RARIDADE["lendario"], 20, 5.0, 0.1, 0.6)
 	hud.toast("Você pegou: %s. %s" % [Game.WEAPONS[id]["nome"], Game.WEAPONS[id]["habilidade"]])
@@ -3753,7 +3752,7 @@ func _open_forge(who, modo: String = "arma") -> void:
 	options.append(o_fechar)
 	var oficina := "%s (nível %d de %d)" % [niveis[nivel - 1]["nome"], nivel, niveis.size()]
 	if modo == "arma":
-		menu.open("Ivo Malho, o ferreiro", "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A velha fica guardada comigo.\"\nOficina: %s. Armas que você já teve voltam de graça." % oficina, options)
+		menu.open("Ivo Malho, o ferreiro", "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A da sua mão vai para o cinto.\"\nOficina: %s. %s troca as duas. Armas que você já teve voltam de graça." % [oficina, Game.tecla("trocar_arma")], options)
 	else:
 		menu.open("Nena Couraça, a curtidora", "\"Casca, pedra e sal. Eu costuro o que a névoa não atravessa.\"\nOficina: %s. A nova substitui a antiga." % oficina, options)
 
@@ -3925,6 +3924,8 @@ func _opcao_arma(who, id: String, nivel: int) -> Dictionary:
 		hab += "  (%s)" % ("dano" if w["tipo"] == "dano" else "suporte")
 	if who.weapon_id == id:
 		return _opt("%s  (na mão)%s" % [titulo, hab], false, Callable(), cor)
+	if who.arma_b == id:
+		return _opt("%s  (no cinto): passar para a mão%s" % [titulo, hab], true, _craft.bind(who, "arma", id), cor)
 	if w.has("chefe") and Game.unlocks.has("arma:" + id) and nivel < 3:
 		return _opt("%s  ·  relíquia guardada: forjo na forja nível 3%s" % [titulo, hab], false, Callable(), cor)
 	if Game.unlocks.has("arma:" + id) and int(w.get("oficina", 1)) > nivel:
@@ -3951,10 +3952,10 @@ func _craft(who, slot: String, id: String) -> void:
 	if slot == "arma":
 		Game.unlocks["arma:" + who.weapon_id] = true
 		Game.unlocks["arma:" + id] = true
-		who.weapon_id = id
+		who.equipar(id)
 	else:
 		who.armor_id = id
-	who.apply_loadout()
+		who.apply_loadout()
 	Fx.play("forja")
 	hud.toast(("Você pegou de volta: %s." if guardada else "Você comprou: %s.") % item["nome"])
 	_open_forge(who, slot)
@@ -4440,12 +4441,14 @@ func observar_ganhos() -> void:
 	var delta := minf((agora - _ganhos_ms) / 1000.0, 1.0)
 	_ganhos_ms = agora
 	var tem := {}
-	if player.weapon_id != "maos" and Game.WEAPONS.has(player.weapon_id):
-		var w: Dictionary = Game.WEAPONS[player.weapon_id]
+	for id in [player.weapon_id, player.arma_b]:
+		if id == "maos" or not Game.WEAPONS.has(id):
+			continue
+		var w: Dictionary = Game.WEAPONS[id]
 		var rar := String(w.get("raridade", "comum"))
-		var el := Elementos.da_arma(player.weapon_id)
+		var el := Elementos.da_arma(id)
 		var tipo := "Arma nova" if rar == "comum" else "Arma %s" % Game.NOME_RARIDADE[rar].to_lower()
-		tem["arma:" + player.weapon_id] = {"tipo": tipo if el == "" else "%s · %s" % [tipo, Elementos.nome(el)], "nome": w["nome"], "icone": icone_arma(player.weapon_id), "raridade": rar}
+		tem["arma:" + id] = {"tipo": tipo if el == "" else "%s · %s" % [tipo, Elementos.nome(el)], "nome": w["nome"], "icone": icone_arma(id), "raridade": rar}
 	if player.armor_id != "nenhuma" and Game.ARMORS.has(player.armor_id):
 		var a: Dictionary = Game.ARMORS[player.armor_id]
 		var rar_a := String(a.get("raridade", "comum"))
@@ -4610,6 +4613,8 @@ func _update_hud() -> void:
 		"arma": _texto_arma_hud() if lendaria else String(w.get("nome", "")),
 		"arma_icone": icone_arma(player.weapon_id),
 		"arma_elemento": Elementos.da_arma(player.weapon_id),
+		"arma_b": String(Game.WEAPONS.get(player.arma_b, {}).get("nome", "")),
+		"arma_b_icone": icone_arma(player.arma_b) if player.arma_b != "" else "",
 		"arma_cd": player.arma_cd if lendaria else -1.0,
 		"furia": float(player.furia) / float(Game.SUPREMA_GOLPES) if lendaria else -1.0,
 		"nome": player.nome_lobby if not Rede.solo() else "",
@@ -5147,6 +5152,9 @@ func _apply_save(data: Dictionary) -> void:
 	bell._refresh_label()
 	player.oficio = data.get("oficio", "fundidor")
 	player.weapon_id = data.get("arma", "maos")
+	player.arma_b = String(data.get("arma_b", ""))
+	if not Game.WEAPONS.has(player.arma_b) or player.arma_b in ["maos", player.weapon_id]:
+		player.arma_b = ""
 	player.armor_id = data.get("armadura", "nenhuma")
 	player.traje = String(data.get("traje", ""))
 	player.trajes = []
@@ -5947,8 +5955,7 @@ func escolher_item(id: String) -> void:
 	for k in est:
 		Game.add(k, int(est[k]))
 	if it.has("arma"):
-		ator().weapon_id = it["arma"]
-		ator().apply_loadout(true)
+		ator().equipar(it["arma"])
 	if it.has("armadura"):
 		ator().armor_id = it["armadura"]
 		ator().apply_loadout(true)
@@ -6304,6 +6311,8 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 				p.facing = args[0]
 				var golpe := String(args[2]) if args.size() > 2 else ""
 				p._attack(args.size() > 1 and bool(args[1]), false, golpe if Combos.da_arma(p.weapon_id, golpe) else "")
+		"trocar_arma":
+			p.trocar_arma()
 		"rolar":
 			# o convidado rolou na tela dele: aqui só fica sem levar dano pelo mesmo tempo (com folga da rede)
 			p.esquiva_left = p.ROLL_TIME + 0.15
@@ -6458,7 +6467,7 @@ func _foto_jogador(p) -> Array:
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
 		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco, p.personagem, p.r_adiantada,
-		p.foto_efeitos() if p.remoto else []]
+		p.foto_efeitos() if p.remoto else [], p.arma_b, p.arma_b_cd, p.furia_b]
 
 
 const ALCANCE_FOTO := 90.0
@@ -6649,12 +6658,18 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 			p.anim_rede = String(d[2])
 			if p.pele != String(d[9]) or p.cor != String(d[10]):
 				p.vestir(String(d[9]), String(d[10]))
-		var mudou: bool = p.weapon_id != String(d[6]) or p.armor_id != String(d[7]) or p.oficio != String(d[8])
-		if mudou:
+		# quem acabou de trocar de arma aqui segue com a dele: a foto do anfitrião ainda é de antes da troca
+		var armas_valem: bool = p != player or p.troca_rede <= 0.0
+		var mudou_arma: bool = armas_valem and (p.weapon_id != String(d[6]) or (d.size() > 37 and p.arma_b != String(d[37])))
+		if mudou_arma:
 			p.weapon_id = String(d[6])
+			p.arma_b = String(d[37]) if d.size() > 37 else ""
+		if p.armor_id != String(d[7]) or p.oficio != String(d[8]):
 			p.armor_id = String(d[7])
 			p.oficio = String(d[8])
 			p.apply_loadout()
+		elif mudou_arma:
+			p.vestir_arma()
 		if float(d[3]) < p.health - 0.5 and not bool(d[5]):
 			Util.flash(p.body_mesh, p.base_color)
 			# o convidado não sabe quem bateu: o corpo cede para trás (frio e veneno tiram pouco e não contam)
@@ -6718,9 +6733,12 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 				p.pronto_lobby = bool(d[23])
 			if d.size() > 24 and p != player:
 				p.mascote = String(d[24])
-			if d.size() > 30:
+			if d.size() > 30 and armas_valem:
 				p.arma_cd = float(d[29])
 				p.furia = int(d[30])
+				if d.size() > 39:
+					p.arma_b_cd = float(d[38])
+					p.furia_b = int(d[39])
 			if d.size() > 28 and p != player and (p.capa != String(d[27]) or p.pintura != String(d[28])):
 				p.enfeitar(String(d[27]), String(d[28]))
 			if d.size() > 26 and p != player and p.titulo != String(d[26]):

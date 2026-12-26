@@ -1,4 +1,5 @@
-## Movimentos do corpo do jogador, um por golpe (combos.gd) e por habilidade, em quadros-chave para coreografia.gd.
+## Movimentos do corpo do jogador, um por golpe (combos.gd), em quadros-chave para coreografia.gd. Os das habilidades
+## ficam em movimentos_hab.gd, no mesmo formato.
 ## Cada quadro diz só o que muda; entre um quadro e outro a curva é suave. Ângulos em graus, distâncias em metros,
 ## tudo no espaço do personagem (frente = +Z, esquerda = +X). O que cada chave quer dizer:
 ##   t      segundo do movimento             q      quadril para [esquerda, cima, frente]
@@ -14,6 +15,8 @@
 ## guarda), "dur" (fim), "segura" (onde o ataque pesado espera enquanto o botão está apertado), "crava" (quanto a ponta
 ## entra no chão, em metros).
 extends RefCounted
+
+const Hab = preload("res://scripts/movimentos_hab.gd")
 
 const LANCA := 0.24
 const MARTELO := -0.17
@@ -42,6 +45,8 @@ static func _tabela() -> Dictionary:
 		_laminas()
 		_macas()
 		_cetro()
+		_gestos()
+		Hab.registrar(_mov, G1, GM, GL)
 	return _t
 
 
@@ -651,3 +656,16 @@ static func _cetro() -> void:
 			[0.72, {"q": [0.05, -0.22, 0.06], "tg": 74.0, "ti": 14.0, "m": [62.0, -26.0, 0.48], "a": [124.0, -20.0]}],
 			[0.88, {"tg": 70.0, "a": [126.0, -18.0]}],
 			[1.4, _com(GL, {"giro": 360.0 if forte else 0.0})]])
+
+
+# ------------------------------------------------------------------ gestos que não são golpe
+
+static func _gestos() -> void:
+	# troca de arma: a mão sobe por cima do ombro direito, larga uma arma nas costas e volta com a outra
+	_mov("troca_arma", {"acerto": 0.2, "prox": 0.36, "volta": 0.32, "dur": 0.56, "anda": 1.0}, [
+		[0.0, _com(G1, {"solta": 1.0})],
+		[0.11, {"q": [0.0, -0.05, -0.02], "tg": -16.0, "ti": 4.0, "tl": -4.0, "cg": -10.0, "m": [-100.0, 40.0, 0.42], "a": [-140.0, 74.0], "e": [0.12, -0.24, 0.2]}],
+		[0.2, {"q": [0.0, -0.06, -0.03], "qg": -10.0, "tg": -30.0, "ti": 8.0, "tl": -8.0, "cg": -22.0, "ci": 6.0, "m": [-140.0, 50.0, 0.36], "a": [168.0, -58.0], "e": [0.14, -0.2, 0.26]}],
+		[0.24, {"m": [-138.0, 54.0, 0.36], "a": [170.0, -50.0]}],
+		[0.36, {"q": [0.0, -0.09, 0.02], "qg": 4.0, "tg": 8.0, "ti": 6.0, "tl": 0.0, "cg": 0.0, "ci": 0.0, "m": [-34.0, 6.0, 0.5], "a": [-10.0, 48.0], "e": [0.1, -0.26, 0.16]}],
+		[0.56, _com(G1, {"solta": 1.0})]])

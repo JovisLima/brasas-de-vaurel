@@ -132,6 +132,28 @@ const GOLPES := {
 	"vigia_talho_forte": {"arco": 0.1, "alcance": 1.0},
 }
 
+## Movimento (movimentos_hab.gd) da Especial e da Suprema de cada lendária e das duas habilidades de cada classe.
+## "" = o movimento não vem daqui (o salto do Andarilho é o corpo inteiro que voa: player._saltar).
+const LENDARIAS := {
+	"lamina_sino": ["corte_do_sino", "sino_rachado"],
+	"tenaz_carapacu": ["casco_partilhado", "muralha_carapaca"],
+	"malho_lodo": ["afundar", "mare_de_lodo"],
+	"fuso_cinza": ["fio_curador", "tear_da_vida"],
+	"badalo_arauto": ["toque_de_coragem", "dobre_do_arauto"],
+	"maca_fonte": ["chuva_morna", "nascente"],
+	"cetro_brasa_negra": ["orbe_profano", "eclipse_profano"],
+}
+const OFICIOS := {
+	"fundidor": ["onda_de_choque", "pele_de_bigorna"],
+	"batedor": ["funda", "chuva_de_pedras"],
+	"curandeira": ["circulo_de_sal", "socorro_da_mare"],
+	"andarilho": ["passo_de_nevoa", ""],
+	"sineiro": ["badalada", "dobre_protetor"],
+	"armadilheiro": ["armar", "erguer_torre"],
+	"bardo": ["cancao", "refrao"],
+	"cacador": ["laco", "rede"],
+}
+
 static var _cache := {}
 
 
@@ -168,6 +190,12 @@ static func golpe(golpe_nome: String, forte: bool = false) -> Dictionary:
 		d.merge(GOLPES.get(golpe_nome, {}), true)
 		_cache[golpe_nome] = d
 	return _cache[golpe_nome]
+
+
+## Movimento da habilidade ligada a `acao` ("skill", "skill2", "arma_especial", "arma_suprema"); "" se não há um.
+static func habilidade(acao: String, arma: String, oficio: String) -> String:
+	var l: Array = LENDARIAS.get(arma, []) if acao.begins_with("arma_") else OFICIOS.get(oficio, [])
+	return "" if l.is_empty() else String(l[1 if acao in ["arma_suprema", "skill2"] else 0])
 
 
 ## Segundos até o próximo golpe poder sair.

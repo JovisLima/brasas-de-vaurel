@@ -773,8 +773,11 @@ func set_estado(d: Dictionary) -> void:
 	slot_arma.dica = String(d.get("arma", ""))
 	var arma_el := String(d.get("arma_elemento", ""))
 	slot_arma.selo = Tema.icone(Elementos.icone(arma_el))
+	slot_arma.reserva = Tema.icone(String(d.get("arma_b_icone", ""))) if String(d.get("arma_b", "")) != "" else null
 	if arma_el != "":
 		slot_arma.dica += "\n%s · %s" % [Elementos.nome(arma_el), Elementos.texto_arma(arma_el)]
+	if String(d.get("arma_b", "")) != "":
+		slot_arma.dica += "\nNo cinto: %s (%s troca)" % [d["arma_b"], Game.tecla("trocar_arma")]
 	slot_arma.acao = "arma_especial" if arma_cd >= 0.0 else ""
 	slot_arma.atualizar(maxf(arma_cd, 0.0), "", float(d.get("furia", -1.0)))
 	slot_q.atualizar(0.0 if d["skill_pronto"] else float(d["skill"]))
@@ -1114,6 +1117,8 @@ class Slot extends Control:
 	var canto := ""
 	## Ícone pequeno no canto de cima (o elemento da arma).
 	var selo: Texture2D
+	## Arma do cinto, pequena no canto de baixo, com a tecla que troca as duas.
+	var reserva: Texture2D
 	## 0–1: barrinha embaixo (fúria da arma lendária); < 0 esconde.
 	var barra := -1.0
 
@@ -1152,6 +1157,16 @@ class Slot extends Control:
 		if barra >= 0.0:
 			draw_rect(Rect2(Vector2(5, size.y - 8.0), Vector2(size.x - 10.0, 4.0)), Color(0, 0, 0, 0.7))
 			draw_rect(Rect2(Vector2(5, size.y - 8.0), Vector2((size.x - 10.0) * clampf(barra, 0.0, 1.0), 4.0)), Color(1.0, 0.85, 0.3) if barra >= 1.0 else Color(1.0, 0.5, 0.2))
+		if reserva != null:
+			var rb := Rect2(Vector2(-7.0, size.y - 25.0), Vector2(30, 30))
+			var fb := StyleBoxFlat.new()
+			fb.bg_color = Color(0.13, 0.11, 0.11, 0.96)
+			fb.border_color = COBRE
+			fb.set_border_width_all(1)
+			fb.set_corner_radius_all(5)
+			draw_style_box(fb, rb)
+			draw_texture_rect(reserva, rb.grow(-3.0), false, Color(1, 1, 1, 0.92))
+			_texto(tr(Game.tecla("trocar_arma")).left(5), Vector2(8.0, size.y + 17.0), 11, Color(0.96, 0.91, 0.83))
 		if selo != null:
 			draw_texture_rect(selo, Rect2(Vector2(size.x - 23.0, 1.0), Vector2(22, 22)), false)
 		if canto != "":
