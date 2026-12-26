@@ -211,7 +211,7 @@ func save_season(main, meio: bool = false) -> void:
 		"vigias_niveis": main.get_tree().get_nodes_in_group("vigias").map(func(v): return int(v.nivel)),
 		"mochila": Game.mochila(p),
 		"evento": main.evento,
-		"tempo": main.tempo.atual,
+		"tempo": main.tempo.codigo(),
 		"bencaos": main.bencaos,
 		"bichos": main.montarias.para_salvar(),
 		"pira": main.pira.foto() if main.pira != null else [],
