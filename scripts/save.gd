@@ -23,13 +23,14 @@ const UNLOCKS := [
 	{"id": "cor_nevoa", "tipo": "cor", "custo": 30, "nome": "Cor: Névoa Funda", "cor": Color(0.35, 0.4, 0.58)},
 ]
 
-## Renome: títulos pela soma dos níveis ganhos em todos os ofícios (nunca se perde). Cada título enfeita a vila no hub.
+## Renome: títulos pela soma dos níveis ganhos em todos os ofícios (nunca se perde). Os títulos enfeitam a vila no hub;
+## o último ("enfeite" vazio) não põe nada nela, só libera as peças mais caras da loja (Game.CAPAS, Game.PINTURAS).
 const RENOME := [
 	{"renome": 0, "titulo": "Recém-chegado", "enfeite": "nenhum ainda"},
 	{"renome": 5, "titulo": "Carregador de Brasa", "enfeite": "bandeirolas em volta do sino"},
 	{"renome": 12, "titulo": "Guardião da Vila", "enfeite": "lanternas acesas no terreiro"},
 	{"renome": 22, "titulo": "Sineiro de Vaurel", "enfeite": "estandartes nos portões"},
-	{"renome": 35, "titulo": "Lenda da Névoa", "enfeite": "uma estátua de brasa na vila"},
+	{"renome": 35, "titulo": "Lenda da Névoa", "enfeite": ""},
 ]
 
 
