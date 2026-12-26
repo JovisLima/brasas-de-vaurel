@@ -1,18 +1,21 @@
 ## Portais e orbes no mapa, na câmera do jogo e de perto, de dia e de noite. Precisa de tela ou xvfb:
 ## godot --path . --resolution 1600x900 res://tests/fotos_portais.tscn -- <pasta>
-## PARTE=guardiao|arena|fenda|fenda_saida|pedra|pedra_vila|retorno|orbes|lumes|pecas (vírgulas; vazio = todas)
+## PARTE=guardiao|arena|fenda|fenda_saida|pedra|pedra_vila|retorno|travessia|orbes|lumes|pecas|cristal (vírgulas; vazio = todas)
 ## HORA=dia|noite; TERRAS=sino,gelo... (só esses Portais do Guardião); PERTO=orbes,fenda (só esses ganham a foto de perto; 0 = nenhum).
 ## Não grava nada na conta do jogador: usa os arquivos de salvamento de teste de fotos_terras.gd.
-## ESTUDIO=arco|resto|abre|tela|orbes (vírgulas) = sem carregar o mapa (rápido): os efeitos num chão liso, com a luz
-## e a câmera do jogo. "abre" = quadros de abrir, atravessar e fechar; "tela" = o vórtice de quem atravessa.
+## ESTUDIO=arco|resto|abre|tela|orbes|voo (vírgulas) = sem carregar o mapa (rápido): os efeitos num chão liso, com a luz
+## e a câmera do jogo. "abre" = quadros de abrir, atravessar e fechar; "tela" = o vórtice de quem atravessa; "voo" =
+## quadros das orbes nascendo, voando para quem passa e estourando.
 extends "res://tests/fotos_estilo2.gd"
 
 const PortalVfx = preload("res://scripts/portal_vfx.gd")
+const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 const CAMERA_OFFSET := Vector3(0, 14.5, 11)
 
-const TIPOS := ["xp", "brasa", "gelo", "enxofre", "sal", "ambar", "cristal_eco", "cristal_sal", "cinza", "ferro", "pedra", "obsidiana", "carne", "la", "couro", "pele_neve"]
+const TIPOS := ["xp", "brasa", "gelo", "enxofre", "sal", "ambar", "cristal_eco", "cristal_sal", "cinza", "ferro", "pedra", "obsidiana", "carne", "la", "couro", "pele_neve",
+	"madeira", "peixe", "enguia", "escama", "fio", "junco", "seiva_lodo", "outra"]
 
 
 func _ready() -> void:
@@ -206,6 +209,62 @@ func _estudio() -> void:
 			await foto("fecha_%d" % k)
 		for v in vs:
 			v.get_parent().queue_free()
+	if _faz("orbes"):
+		var os: Array = []
+		var mesa := Node3D.new()
+		add_child(mesa)
+		for i in TIPOS.size():
+			os.append(OrbeVfx.criar(mesa, TIPOS[i], {"pos": Vector3(-6.3 + 1.8 * float(i % 8), OrbeVfx.ALTO, -2.0 + 2.0 * float(i / 8))}))
+		for h in horas:
+			_hora(h == "noite")
+			_mira(Vector3(0, 0.4, 0), 0.62)
+			await espera(1.3)
+			await foto("orbes_%s" % h)
+			_mira(Vector3(0, 0.4, 0), 1.0)
+			await espera(0.2)
+			await foto("orbes_jogo_%s" % h)
+			for k in 3:
+				_mira(Vector3(-4.5 + 4.6 * float(k), 0.4, -0.2), 0.3)
+				await espera(0.2)
+				await foto("orbes_perto%d_%s" % [k, h])
+		mesa.queue_free()
+	if _faz("voo"):
+		_hora(horas[0] == "noite")
+		_mira(Vector3(0, 0.6, 0), 0.4)
+		var mesa := Node3D.new()
+		add_child(mesa)
+		await espera(0.3)
+		Engine.time_scale = 0.25  # sem placa de vídeo cada quadro demora: assim as poses não se perdem
+		var os: Array = []
+		for i in 5:
+			var o := OrbeVfx.criar(mesa, ["xp", "brasa", "gelo", "ferro", "xp"][i], {"pos": Vector3(-3.2 + 1.6 * i, OrbeVfx.ALTO, 0)})
+			o.nascer()
+			os.append(o)
+		for k in 5:
+			await foto("voo_nasce_%d" % k)
+			await espera(0.09)
+		await espera(0.4)
+		var destino := Vector3(0, 1.1, -2.4)
+		var t := 0.0
+		var k := 0
+		while t < 0.42:
+			await get_tree().process_frame
+			var d := get_process_delta_time()
+			t += d
+			for o in os:
+				o.global_position = o.global_position.move_toward(destino, 11.0 * d)
+				o.andou(d)
+			if t > 0.06 + 0.07 * k and k < 4:
+				await foto("voo_%d" % k)
+				k += 1
+		for o in os:
+			OrbeVfx.estourar(mesa, Vector3(o.global_position.x + os.find(o) * 1.3 - 2.6, 1.1, -1.2), o.tipo, 1.0, null)
+			o.murchar(o)
+		for j in 5:
+			await foto("voo_estoura_%d" % j)
+			await espera(0.07)
+		Engine.time_scale = 1.0
+		mesa.queue_free()
 	if _faz("tela"):
 		_mira(Vector3(0, 1, 0))
 		var camada := CanvasLayer.new()
@@ -317,6 +376,31 @@ func _run() -> void:
 				break
 		if _quer("pecas"):
 			await _tira(ex.terras["bosque"]["pecas"][1].global_position, "peca_%s" % h)
+		if _quer("cristal"):
+			var c := _no_chao(ex.terras["bosque"]["pilares"][0].global_position + Vector3(0, 0, 9.0))
+			main.impactos.efeito_local("cristal", c, [9999])
+			await _tira(c, "cristal_%s" % h, Vector3(-3.0, 0, 1.0), 0.6)
+			main.impactos.efeito_local("cristal_some", c, [9999, true])
+		if _quer("travessia"):
+			# como o jogador vê: câmera do jogo, HUD, o vórtice na tela e a chegada
+			main.camera_foto = false
+			main.camera_cena = false
+			main.hud.visible = true
+			var il: Dictionary = main.travessia.ilhas.values()[0]
+			p.global_position = il["portal_vila"].to_global(Vector3(0, 0.3, 2.6))
+			await espera(3.0)
+			await foto("travessia_antes_%s" % h)
+			Engine.time_scale = 0.2
+			main.travessia.usar(p, il["portal_vila"])
+			for k in 5:
+				await foto("travessia_%d_%s" % [k, h])
+				await espera(0.1)
+			Engine.time_scale = 1.0
+			await espera(2.0)
+			await foto("travessia_depois_%s" % h)
+			main.camera_foto = true
+			main.camera_cena = true
+			main.hud.visible = false
 		if _quer("retorno"):
 			var c := _no_chao(ex.terras["bosque"]["pilares"][0].global_position + Vector3(4.0, 0, 7.0))
 			await _tira(c, "retorno_antes_%s" % h, Vector3.ZERO, 0.8)

@@ -20,6 +20,6 @@ void fragment() {
 	float a = texture(desenho, UV).a;
 	float luz = a * COLOR.a;
 	// miolo claro, pontas na cor; por baixo um pouco de sombra, para ler no chão claro
-	ALBEDO = mix(COLOR.rgb, vec3(1.0), a * a * 0.35) * luz * forca;
+	ALBEDO = mix(COLOR.rgb, vec3(1.0), a * a * 0.2) * luz * forca;
 	ALPHA = clamp(luz * 0.75, 0.0, 1.0);
 }

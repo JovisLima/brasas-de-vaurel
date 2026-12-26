@@ -228,8 +228,8 @@ func _montar_fagulhas(qtd: int) -> CPUParticles3D:
 	f.initial_velocity_max = 1.5
 	f.damping_min = 0.15
 	f.damping_max = 0.5
-	f.scale_amount_min = 0.16
-	f.scale_amount_max = 0.52
+	f.scale_amount_min = 0.24
+	f.scale_amount_max = 0.78
 	var cv := Curve.new()
 	cv.add_point(Vector2(0.0, 0.15))
 	cv.add_point(Vector2(0.18, 1.0))
@@ -345,8 +345,8 @@ func _jato(qtd: int, forca: float) -> void:
 	f.initial_velocity_max = 4.6 * forca
 	f.damping_min = 2.0
 	f.damping_max = 4.5
-	f.scale_amount_min = 0.25
-	f.scale_amount_max = 0.8
+	f.scale_amount_min = 0.35
+	f.scale_amount_max = 1.1
 	add_child(f)
 	f.emitting = true
 	get_tree().create_timer(1.6).timeout.connect(func():

@@ -22,6 +22,7 @@ const BossScript = preload("res://scripts/boss.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const PortalVfx = preload("res://scripts/portal_vfx.gd")
+const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
 
 const ARTEFATOS := {
 	"sino": {"nome": "Coroa do Sino Velho", "do": "da Coroa do Sino Velho", "peca": "Lasca da Coroa", "cor": Color(1.0, 0.8, 0.4)},
@@ -1338,12 +1339,8 @@ func _peca(id: String, i: int, pos: Vector3) -> Ponto:
 	var t := lasca.create_tween().set_loops()
 	t.tween_property(lasca, "position:y", 0.95, 1.2).set_trans(Tween.TRANS_SINE)
 	t.tween_property(lasca, "position:y", 0.75, 1.2).set_trans(Tween.TRANS_SINE)
-	var luz := OmniLight3D.new()
-	luz.light_color = cor
-	luz.light_energy = 1.2
-	luz.omni_range = 4.0
-	luz.position = Vector3(0, 1.0, 0)
-	n.add_child(luz)
+	# dentro da bolha das orbes, na cor da terra; a peça é o símbolo
+	OrbeVfx.criar(n, "", {"cor": cor, "pos": Vector3(0, 1.08, 0), "escala": 1.6, "miolo": false})
 	Util.sign_label(n, ARTEFATOS[id]["peca"], Vector3(0, 1.8, 0)).modulate = cor
 	return n
 
