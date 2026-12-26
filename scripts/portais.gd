@@ -4,7 +4,8 @@
 ##    a frente de um portal, então vale no solo, no anfitrião e no convidado, sem mensagem nova na rede;
 ##  - para quem atravessou, o vórtice cobre a tela por um instante e a câmera já aparece do outro lado (antes
 ##    ela atravessava o mapa voando);
-##  - a volta à vila (tecla Y) abre um portal deitado debaixo do jogador e outro na chegada.
+##  - a volta à vila (tecla Y) abre um portal deitado debaixo do jogador e outro na chegada;
+##  - ao montar o mapa, tira as árvores que ficariam entre a câmera e um portal (abrir_vista).
 ## Só visual e som: nenhuma regra mora aqui.
 extends Node
 
@@ -26,6 +27,9 @@ const BRASA := Color(1.0, 0.5, 0.2)
 const VOLTA_MEIO := 1.35
 ## Onde os jogadores aparecem na vila (player.spawn_point e main._novo_jogador), para reconhecer a volta dos outros.
 const CHEGADA := Vector3(0, 0, 6.5)
+## Faixa sem árvore na frente de um portal em pé: até VISTA m para o sul (de onde a câmera olha) e LADO para cada lado.
+const VISTA := 7.0
+const LADO := 3.4
 
 var main
 var _t := 0.0
@@ -43,6 +47,26 @@ func _ready() -> void:
 	_som.max_distance = ZUMBIDO * 1.3
 	_som.volume_db = -60.0
 	add_child(_som)
+
+
+## A copa de uma árvore logo ao sul tapava o portal inteiro. Chamado uma vez, com o mapa pronto e antes de
+## pedras.montar. As árvores saem como as que a névoa engole: continuam na lista, então o sorteio do mapa, o
+## salvamento e o coop não mudam.
+func abrir_vista() -> void:
+	var portais: Array[Vector3] = []
+	for v in get_tree().get_nodes_in_group(PortalVfx.GRUPO):
+		if main.is_ancestor_of(v) and not v.deitado and v.global_position.y > -50.0:
+			portais.append(v.global_position)
+	for r in get_tree().get_nodes_in_group("recursos"):
+		if main.is_ancestor_of(r) and r.kind == "madeira" and _tapa(r.global_position, portais):
+			r.engolir()
+	for it in main.coleta.itens:
+		if it["tipo"] == "madeira" and not it["refs"].is_empty() and _tapa(it["pos"], portais):
+			main.coleta.tirar(it)
+
+
+func _tapa(arvore: Vector3, portais: Array[Vector3]) -> bool:
+	return portais.any(func(p: Vector3): return absf(arvore.x - p.x) < LADO and arvore.z > p.z - 0.5 and arvore.z - p.z < VISTA)
 
 
 func _process(delta: float) -> void:

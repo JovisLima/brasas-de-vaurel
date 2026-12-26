@@ -746,6 +746,7 @@ func _ready() -> void:
 	portais.name = "Portais"
 	portais.main = self
 	add_child(portais)
+	portais.abrir_vista()
 	avisos_obras = AvisosObrasScript.new()
 	avisos_obras.name = "AvisosObras"
 	avisos_obras.main = self

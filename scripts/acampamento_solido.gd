@@ -94,15 +94,7 @@ static func _abrir_entradas(main: Node) -> void:
 		for e in main.exploracao.entradas:
 			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, e[0], e[1])) > Pedras.LIVRE_TRILHA:
 				continue
-			for r in it["refs"]:
-				var t: Transform3D = r[2]
-				(r[0] as MultiMesh).set_instance_transform(int(r[1]), Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), t.origin))
-			# sai também da coleta: não dá recurso nem volta
-			it["golpes"] = 0
-			it["refs"] = []
-			if it["col"] != null:
-				it["col"].queue_free()
-				it["col"] = null
+			main.coleta.tirar(it)
 			break
 
 
