@@ -13,6 +13,7 @@ const Movimento = preload("res://scripts/movimento.gd")
 const Tema = preload("res://scripts/tema.gd")
 const Previa3D = preload("res://scripts/previa_3d.gd")
 const Hud = preload("res://scripts/hud.gd")
+const Elementos = preload("res://scripts/elementos.gd")
 
 const LADO := 66.0
 
@@ -198,6 +199,7 @@ func _montar_equip() -> void:
 	var p = main.player
 	var linhas := [
 		["Arma", String(Game.WEAPONS[p.weapon_id]["nome"]), main.icone_arma(p.weapon_id) if main.has_method("icone_arma") else "espada"],
+		["Elemento", Elementos.nome(Elementos.da_arma(p.weapon_id)) if Elementos.da_arma(p.weapon_id) != "" else "nenhum", Elementos.icone(Elementos.da_arma(p.weapon_id)).trim_prefix("icones/")],
 		["Armadura", String(Game.ARMORS[p.armor_id]["nome"]) if p.armor_id != "nenhuma" else "nenhuma", "armadura"],
 		["Traje", String(Game.TRAJES[p.traje]["nome"]) if Game.TRAJES.has(p.traje) else "nenhum", "escama"],
 		["Vida", "%d / %d" % [int(p.health), int(p.max_health)], "coracao"],

@@ -75,3 +75,9 @@ Clima que muda o mapa: `amb_chuva`, `amb_fogo` e `amb_fervura` foram sintetizado
 | gato | gato da vila | "cat purr & meow" (kerzoven), CC0 — https://opengameart.org/content/cat-purr-meow |
 | cao_1, cao_2 | Caramelo, o cachorro | "dog barking (mono)" (haeldb), OGA-BY 3.0 ou CC0 (usado como CC0) — https://opengameart.org/content/dog-barking-mono |
 | carneiro | carneiro com medo do lobo | "sheep baa" (antumdeluge), CC0 — https://opengameart.org/content/sheep-baa |
+
+## Trovoada (tempo.gd)
+
+| arquivo | uso | origem |
+|---|---|---|
+| trovao_1, trovao_2 | trovão que chega depois do relâmpago | gerados para o jogo no ElevenLabs (conta do autor do jogo, uso comercial liberado pelo plano pago), cortados e nivelados com ffmpeg |
