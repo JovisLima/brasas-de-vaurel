@@ -525,24 +525,24 @@ func pilares_acesos(id: String) -> int:
 func texto_prompt(n) -> String:
 	var id := String(n.get_meta("terra"))
 	if n.get_meta("explora") == "segredo":
-		return "Santuário Afogado (já respondeu)" if Game.unlocks.has("segredo:" + id) else "E: tocar o sininho do Santuário Afogado"
+		return "Santuário Afogado (já respondeu)" if Game.unlocks.has("segredo:" + id) else "F: tocar o sininho do Santuário Afogado"
 
 	var art: Dictionary = ARTEFATOS[id]
 	match String(n.get_meta("explora")):
 		"pilar":
-			return "Pilar de Brasa aceso" if pilar_aceso(id, int(n.get_meta("i"))) else "E: acender o Pilar de Brasa (%s)" % Game.cost_str(CUSTO_PILAR)
+			return "Pilar de Brasa aceso" if pilar_aceso(id, int(n.get_meta("i"))) else "F: acender o Pilar de Brasa (%s)" % Game.cost_str(CUSTO_PILAR)
 		"peca":
-			return "E: pegar %s" % art["peca"]
+			return "F: pegar %s" % art["peca"]
 		"portal":
 			if arena_vencida(id):
 				return "Portal do Guardião (o guardião já caiu)"
 			if portal_aberto(id):
-				return "E: entrar na Arena (%s)" % terras[id]["nome"]
+				return "F: entrar na Arena (%s)" % terras[id]["nome"]
 			if pecas_na_mao(id) > 0:
-				return "E: encaixar %d peça(s) %s" % [pecas_na_mao(id), art["do"]]
+				return "F: encaixar %d peça(s) %s" % [pecas_na_mao(id), art["do"]]
 			return "Portal do Guardião: faltam peças %s" % art["do"]
 		"saida":
-			return "E: sair da Arena"
+			return "F: sair da Arena"
 	return ""
 
 
@@ -750,7 +750,7 @@ func _chefe_caiu(e, id: String) -> void:
 				a.arma = arma_id
 				main.add_child(a)
 				a.global_position = d["arena"] + Vector3(0, 0.2, 0)
-				txt += "\nDeixou cair uma arma lendária: %s! Pegue com E (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
+				txt += "\nDeixou cair uma arma lendária: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
 			else:
 				txt += "\nDeixou a relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
 		var mat: String = main._material_do_chefe(String(d["chefe"]))
@@ -1433,5 +1433,5 @@ func _montar_arena(id: String, d: Dictionary) -> void:
 	for lado in [-1.0, 1.0]:
 		Tripo.objeto(s, "ru_rocha_caverna", Vector3(0, 2.8, 0), lado * 0.6 + (PI if lado < 0.0 else 0.0), 4000).position += Vector3(1.8 * lado, 0, 0)
 	Util.veu_portal(s, Vector2(2.5, 3.6), cor, Vector3(0, 1.6, 0))
-	Util.sign_label(s, "Saída da Arena  (E)", Vector3(0, 3.4, 0)).modulate = cor
+	Util.sign_label(s, "Saída da Arena  (F)", Vector3(0, 3.4, 0)).modulate = cor
 	d["saida"] = s

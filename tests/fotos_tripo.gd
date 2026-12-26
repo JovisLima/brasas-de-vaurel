@@ -731,7 +731,7 @@ func _vida() -> void:
 	var p = main.player
 	main.phase_left = main.duracao_dia() * 0.55
 	await espera(0.5)
-	# 1. vila na câmera do jogo: nomes, falas dos moradores e o (E)
+	# 1. vila na câmera do jogo: nomes, falas dos moradores e o (F)
 	for g in main.moradores.gente:
 		g["fala_cd"] = 0.0
 	p.global_position = Vector3(-3.0, 1, 4.0)

@@ -7,6 +7,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
 const Combate = preload("res://scripts/combate.gd")
+const Combos = preload("res://scripts/combos.gd")
 const MiraDisparo = preload("res://scripts/mira_disparo.gd")
 const Progressao = preload("res://scripts/progressao.gd")
 const Tripo = preload("res://scripts/tripo.gd")
@@ -19,7 +20,7 @@ const SPEED := 5.0
 const GRAVITY := 22.0
 const RESPAWN_TIME := 8.0
 ## No coop quem cai espera mais para voltar no Sino, mas um aliado pode levantá-lo antes:
-## segurando E perto do caído por REVIVER_TEMPO segundos, ele levanta ali mesmo com metade da vida.
+## segurando F perto do caído por REVIVER_TEMPO segundos, ele levanta ali mesmo com metade da vida.
 const RESPAWN_COOP := 15.0
 const REVIVER_TEMPO := 2.0
 const REVIVER_RAIO := 2.4
@@ -30,7 +31,7 @@ const SHOCK_DAMAGE := 30.0
 const SHOCK_STUN := 2.0
 const SLING_RANGE := 15.0
 const SLING_DAMAGE := 25.0
-## Leques da funda (Q) e da Chuva de Pedras (R): cosseno do meio ângulo, e quantos a chuva acerta.
+## Leques da funda (E) e da Chuva de Pedras (R): cosseno do meio ângulo, e quantos a chuva acerta.
 const SLING_COS := 0.6
 const CHUVA_COS := 0.3
 const CHUVA_ALVOS := 5
@@ -121,8 +122,12 @@ const ROLL_CD := 0.9
 const ROLL_SPEED := 1.8
 ## Golpe carregado: segure o ataque; ao soltar depois de CARGA_MIN segundos sai um golpe largo e forte.
 const CARGA_MIN := 0.75
-const CARGA_DANO := 2.5
-const CARGA_ALCANCE := 0.8
+const CARGA_DANO := Combos.CARGA_DANO
+const CARGA_ALCANCE := Combos.CARGA_ALCANCE
+## Toque dado um pouco antes de o golpe poder sair fica guardado por este tempo (s).
+const COMBO_BUFFER := 0.28
+## No controle só há um botão de ataque: segurar por este tempo passa do combo para o ataque pesado.
+const A_VIRA_PESADO := 0.26
 ## Montado no Brasalisco, o jogador corre mais rápido (ver montarias.gd).
 const VEL_MONTADO := 1.5
 ## Retorno de emergência (tecla Y): fica parado RETORNO_CANAL s e aparece na vila. Recarga longa.
@@ -231,11 +236,17 @@ const FREIO := 70.0
 const GIRO_VEL := 16.0
 ## No golpe e no rolamento o corpo vira quase na hora (meia volta em 0,08 s), sem pular de um quadro para o outro.
 const GIRO_GOLPE := 40.0
-## Arco do golpe normal (cosseno do meio-ângulo: 0,38 ≈ 68° para cada lado) e dano nos alvos além do primeiro.
-const ARCO_DOT := 0.38
+## Dano do golpe comum nos alvos além do primeiro.
 const DANO_EXTRA := 0.65
-## Quanto tempo o ataque está sendo segurado (-1 = não está carregando).
+## Quanto tempo o ataque pesado está sendo segurado (-1 = não está preparando).
 var carga := -1.0
+## Toques guardados (s que ainda valem), há quanto tempo o botão do combo está apertado e o "solte primeiro".
+var _quer_combo := 0.0
+var _quer_pesado := 0.0
+var _a_t := 0.0
+var _espera_soltar := false
+## Número do golpe em andamento: rolar soma um e o dano que estava para sair não sai mais.
+var _golpe_id := 0
 var carga_fx: CPUParticles3D
 ## Banquete da Fogueira da Vila (ver pesca.gd): receita e segundos restantes.
 var refeicao := ""
@@ -719,6 +730,7 @@ func _physics_process(delta: float) -> void:
 		spd *= CORRIDA_VEL
 	if refeicao == "torta":
 		spd *= 1.15
+	spd *= _passo_no_golpe()
 	# acelera e freia em vez de parar na hora (o rolamento continua seco)
 	var quer := Vector2(dir.x, dir.z) * spd
 	if corpo != null and corpo.acao in ["obra", "reergue_puxa", "pesca_puxa", "pesca_enguia", "pesca_recolhe"] and quer.length() > 0.1:
@@ -730,14 +742,14 @@ func _physics_process(delta: float) -> void:
 	atual = atual.move_toward(quer, (ACEL if quer.length() > 0.01 else FREIO) * delta)
 	velocity.x = atual.x
 	velocity.z = atual.y
-	if carga > 0.25 or mirando:
+	if mirando:
 		velocity.x *= 0.55
 		velocity.z *= 0.55
 	# esquiva com rolamento (Shift); o gancho do Tecelão deixa o rolamento mais longo e frequente
 	esquiva_left -= delta
 	if livre and Input.is_action_just_pressed("montar"):
 		_pedir_montaria("montar")
-	elif livre and montado and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("skill")
+	elif livre and montado and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("ataque_pesado") or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("skill")
 			or Input.is_action_just_pressed("build_wall") or Input.is_action_just_pressed("build_tower") or Input.is_action_just_pressed("build_trap")):
 		# lutar, rolar ou construir: desce da montaria primeiro
 		_pedir_montaria("desmontar")
@@ -756,7 +768,7 @@ func _physics_process(delta: float) -> void:
 		corpo.montado = montado
 		if montado and main != null:
 			corpo.pernas_sela = main.montarias.pernas_na_sela(peer_id)
-		corpo.carga = clampf((carga - 0.2) / (CARGA_MIN - 0.2), 0.0, 1.0) if carga > 0.0 else 0.0
+		corpo.carga = clampf((carga - 0.2) / (CARGA_MIN - 0.2), 0.0, 1.0) if carga > 0.0 and not corpo.tem_combo() else 0.0
 		corpo.mira = mirando
 		corpo.passo_livre = mirando or _trava_t > 0.0
 	_cambalhota(delta)
@@ -795,25 +807,7 @@ func _physics_process(delta: float) -> void:
 	skill2_cd -= delta
 	frasco_cd -= delta
 
-	if livre:
-		# apertar começa a carregar; soltar logo dá o golpe normal, soltar depois de encher dá o carregado
-		if Input.is_action_just_pressed("attack"):
-			carga = 0.0
-		elif Input.is_action_pressed("attack") and carga >= 0.0:
-			var antes := carga
-			carga += delta
-			if antes < CARGA_MIN and carga >= CARGA_MIN:
-				_carga_pronta(true)
-		if Input.is_action_just_released("attack") and carga >= 0.0:
-			if carga >= CARGA_MIN:
-				golpear(true)
-			elif attack_cd <= 0.0:
-				golpear(false)
-			_carga_pronta(false)
-			carga = -1.0
-	elif carga >= 0.0:
-		_carga_pronta(false)
-		carga = -1.0
+	_passo_dos_golpes(delta, livre and not mirando)
 	_levantar_aliado(delta, livre)
 	if livre and not mirando:
 		if Input.is_action_just_pressed("skill") and dados_da_mira("skill").is_empty():
@@ -822,6 +816,8 @@ func _physics_process(delta: float) -> void:
 			_use_skill2()
 		if Input.is_action_just_pressed("frasco"):
 			usar_frasco()
+		if Input.is_action_just_pressed("trocar_arma"):
+			trocar_arma()
 		if Input.is_action_just_pressed("arvore") and main.progressao != null:
 			main.progressao.abrir_arvore()
 		if Input.is_action_just_pressed("interact") and reviver_alvo == null:
@@ -989,9 +985,13 @@ func _anim_da_rede() -> void:
 	if corpo == null:
 		return
 	var partes := anim_rede.split(":")
-	if partes[0] == "golpe" and partes.size() >= 3 and anim_rede != _rede_golpe:
+	if partes[0] == "carga" and partes.size() >= 3:
+		if anim_rede != _rede_golpe:
+			_rede_golpe = anim_rede
+			corpo.preparar(partes[1])
+	elif partes[0] == "golpe" and partes.size() >= 3 and anim_rede != _rede_golpe:
 		_rede_golpe = anim_rede
-		corpo.golpear(false, false, partes[1])
+		corpo.golpear(false, false, partes[1], maxf(corpo.preparo, 0.0))
 		if partes[1] == "giro":
 			_girar_modelo()
 	elif partes[0] == "rola" and anim_rede != _rede_rola:
@@ -1002,7 +1002,9 @@ func _anim_da_rede() -> void:
 		_tocar_mov(partes[0])
 	corpo.escalando = anim_rede == "climbing_up_wall"
 	corpo.mira = anim_rede == "mira"
-	corpo.passo_livre = corpo.mira or (partes[0] == "golpe" and partes.size() > 1 and Corpo.CONJURAR.has(partes[1]))
+	corpo.passo_livre = corpo.mira or partes[0] in ["golpe", "carga"]
+	if partes[0] != "carga":
+		corpo.preparo = -1.0  # largou o botão (o golpe já pegou o tempo dele) ou desistiu
 	if anim_rede != _rede_acao:
 		_rede_acao = anim_rede
 		if partes[0] != "acao":
@@ -1029,6 +1031,8 @@ func anim_atual() -> String:
 			return "rola:%d" % _rola_n
 		if corpo.em_golpe():
 			return "golpe:%s:%d" % [corpo.golpe, corpo.golpe_n]
+		if corpo.preparo >= 0.0:
+			return "carga:%s:%d" % [corpo.preparo_nome, corpo.golpe_n]
 		if corpo.em_movimento() and _mov_nome != "":
 			return "%s:%d" % [_mov_nome, _mov_n]
 		if corpo.mira:
@@ -1249,6 +1253,7 @@ func rolar(direcao: Vector3) -> void:
 	esquiva_left = ROLL_TIME + 0.05
 	dash_dir = direcao.normalized()
 	facing = dash_dir
+	_cancelar_golpe()
 	Fx.play("golpe", -4.0, 0.0)
 	Fx.smoke(global_position + Vector3(0, 0.2, 0), 0.4)
 	_comecar_cambalhota()
@@ -1291,12 +1296,12 @@ func _cambalhota(delta: float) -> void:
 
 
 ## Animação do golpe: o corpo novo escolhe o golpe pelo tipo de arma (alternando); o boneco da Kenney toca "attack".
-func _anim_golpe(forte: bool, especial: bool = false) -> void:
+func _anim_golpe(forte: bool, especial: bool = false, golpe_nome: String = "", segurado: float = 0.0) -> void:
 	if corpo == null:
 		Modelos.tocar(modelo, "attack", 0.05)
 		acao_left = 0.4
 		return
-	var nome: String = corpo.golpear(forte, especial)
+	var nome: String = corpo.golpear(forte, especial, golpe_nome, segurado)
 	if nome == "giro":
 		_girar_modelo()
 
@@ -1323,24 +1328,120 @@ func _carga_pronta(pronta: bool) -> void:
 		carga_fx.emitting = false
 
 
-## Golpe do jogador pelo controle: mira, começa o movimento do braço e o dano sai quando a arma chega
-## (no meio do arco), não no clique. _attack() continua dando o golpe inteiro de uma vez (rede e testes).
-func golpear(forte: bool = false) -> void:
+## Botões de ataque. O do combo (direito) bate em sequência, e segurar repete. O do ataque pesado (esquerdo) prepara
+## enquanto está apertado e bate ao soltar; depois de CARGA_MIN segundos ele sai carregado.
+func _passo_dos_golpes(delta: float, pode: bool) -> void:
+	_quer_combo -= delta
+	_quer_pesado -= delta
+	var combo := Input.is_action_pressed("attack")
+	var pesado := Input.is_action_pressed("ataque_pesado")
+	if _espera_soltar and not combo and not pesado:
+		_espera_soltar = false
+	if not pode or _espera_soltar or montado or escalando:
+		_largar_carga()
+		_quer_combo = 0.0
+		_quer_pesado = 0.0
+		return
+	if Input.is_action_just_pressed("attack"):
+		_quer_combo = COMBO_BUFFER
+		_a_t = 0.0
+	elif combo:
+		_a_t += delta
+		if not Game.usando_controle:
+			_quer_combo = maxf(_quer_combo, 0.02)
+		elif _a_t >= A_VIRA_PESADO and carga < 0.0:
+			_quer_pesado = maxf(_quer_pesado, 0.02)
+	if Input.is_action_just_pressed("ataque_pesado"):
+		_quer_pesado = COMBO_BUFFER
+	if carga >= 0.0:
+		_preparar_pesado(delta, pesado or (Game.usando_controle and combo))
+	elif attack_cd <= 0.0 and not _golpe_pendente and dash_left <= 0.0:
+		if _quer_pesado > 0.0:
+			_quer_pesado = 0.0
+			_quer_combo = 0.0
+			carga = 0.0
+			if corpo != null:
+				corpo.preparar(Combos.nome(weapon_id, 1))
+			_preparar_pesado(0.0, pesado or combo)
+		elif _quer_combo > 0.0:
+			_quer_combo = 0.0
+			golpear()
+
+
+## O ataque pesado está sendo preparado: segue a mira, avisa quando enche e bate quando o botão solta.
+func _preparar_pesado(delta: float, segura: bool) -> void:
+	_mirar(float(Game.WEAPONS[weapon_id]["alcance"]) + 1.0)
+	_trava_t = maxf(_trava_t, 0.12)
+	var antes := carga
+	carga += delta
+	if antes < CARGA_MIN and carga >= CARGA_MIN:
+		_carga_pronta(true)
+	if not segura:
+		var t := carga
+		_largar_carga()
+		golpear(true, t >= CARGA_MIN, t)
+
+
+func _largar_carga() -> void:
+	if carga < 0.0:
+		return
+	carga = -1.0
+	_carga_pronta(false)
+	if corpo != null:
+		corpo.preparo = -1.0
+
+
+## Rolar no meio do golpe: o movimento para e o dano que ainda não saiu não sai mais.
+func _cancelar_golpe() -> void:
+	_golpe_id += 1
+	_golpe_pendente = false
+	_quer_combo = 0.0
+	_quer_pesado = 0.0
+	_trava_t = 0.0
+	_largar_carga()
+	if corpo != null:
+		corpo.cancelar_golpe()
+
+
+func trocar_arma() -> void:
+	pass
+
+
+## Quanto dá para andar enquanto prepara ou golpeia (1 = normal).
+func _passo_no_golpe() -> float:
+	if carga >= 0.0:
+		return 0.5
+	if corpo != null and corpo.em_golpe() and corpo.golpe_na_coreo and attack_cd > 0.0:
+		return corpo.coreo.anda()
+	return 1.0
+
+
+## Golpe do jogador pelo controle: mira, começa o movimento e o dano sai quando a arma chega, não no clique.
+## `forte` = ataque pesado, `carregado` = ficou apertado até encher, `segurado` = segundos de preparo já feitos.
+## _attack() continua dando o golpe inteiro de uma vez (rede e testes).
+func golpear(forte: bool = false, carregado: bool = false, segurado: float = 0.0) -> void:
 	if dead or _golpe_pendente:
 		return
-	var w: Dictionary = Game.WEAPONS[weapon_id]
-	var reach_max := float(w["alcance"]) + (CARGA_ALCANCE if forte else 0.0)
-	_mirar(reach_max)
-	attack_cd = _recarga_golpe(forte)
-	_anim_golpe(forte)
+	var nome := ""
+	if corpo != null and corpo.tem_combo():
+		nome = Combos.nome(weapon_id, 2 if carregado else 1) if forte else corpo.golpe_da_vez()
+	_mirar(float(Game.WEAPONS[weapon_id]["alcance"]) + float(Combos.golpe(nome, forte)["alcance"]))
+	_anim_golpe(forte, false, nome, segurado)
 	Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
 	var espera := tempo_do_acerto(forte)
+	attack_cd = _recarga_golpe(forte, nome)
+	if forte and nome != "":
+		attack_cd += corpo.coreo.falta_preparo()
+	_trava_t = maxf(_trava_t, attack_cd)
 	_golpe_pendente = true
+	_golpe_id += 1
+	var id := _golpe_id
 	await get_tree().create_timer(espera, false).timeout
-	_golpe_pendente = false
-	if dead or not is_inside_tree():
+	if id != _golpe_id or not is_inside_tree():
 		return
-	_attack(forte, true)
+	_golpe_pendente = false
+	if not dead:
+		_attack(forte, true, nome)
 
 
 ## Quanto o braço leva até a arma chegar no alvo (o ponto rápido do arco do corpo.gd).
@@ -1350,9 +1451,8 @@ func tempo_do_acerto(forte: bool) -> float:
 	return 0.22 if forte else 0.13
 
 
-func _recarga_golpe(forte: bool) -> float:
-	var w: Dictionary = Game.WEAPONS[weapon_id]
-	return float(w["recarga"]) * (1.5 if forte else 1.0) * (0.9 if weapon_id == "machado_madeira" else 1.0)
+func _recarga_golpe(forte: bool, nome: String = "") -> float:
+	return Combos.recarga(weapon_id, nome, forte)
 
 
 ## Para onde vai o golpe: o cursor do mouse (se mexeu há pouco), o analógico direito do controle,
@@ -1424,7 +1524,7 @@ func _disparo_pronto(acao: String) -> bool:
 
 
 ## Segurar a tecla de uma habilidade de disparo mostra a mira; soltar dispara (um toque rápido já sai mirado).
-## Botão direito, Rolar, Atacar ou B no controle cancelam sem gastar a recarga. Devolve true enquanto mira.
+## Os botões de ataque, Rolar ou B no controle cancelam sem gastar a recarga. Devolve true enquanto mira.
 func _passo_da_mira(delta: float, livre: bool, andar: Vector3) -> bool:
 	if not livre or dead or escalando or _salto_t > 0.0:
 		_fim_da_mira(false)
@@ -1442,8 +1542,9 @@ func _passo_da_mira(delta: float, livre: bool, andar: Vector3) -> bool:
 		return false
 	var dados := dados_da_mira(mira_acao)
 	if dados.is_empty() or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("attack") \
-			or Input.is_action_just_pressed("build_trap") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+			or Input.is_action_just_pressed("ataque_pesado") or Input.is_action_just_pressed("build_trap"):
 		_fim_da_mira(false)
+		_espera_soltar = true  # este toque só cancela: o golpe vem no próximo
 		# B no controle também monta armadilha: neste quadro ele só cancela
 		return Input.is_action_just_pressed("build_trap")
 	facing = _direcao_da_mira(dados, andar, delta)
@@ -1458,7 +1559,7 @@ func _passo_da_mira(delta: float, livre: bool, andar: Vector3) -> bool:
 		return false
 	if not _mira_aviso and _mira_no.aberta():
 		_mira_aviso = true
-		main.hud.toast("Solte para disparar. Botão direito ou Rolar cancela.")
+		main.hud.toast("Solte para disparar. Atacar ou Rolar cancela.")
 	return true
 
 
@@ -1548,30 +1649,36 @@ func _virar_corpo(delta: float) -> void:
 	visual.rotation.y = rotate_toward(visual.rotation.y, alvo, vel_giro * delta)
 
 
-func _attack(forte: bool = false, so_dano: bool = false) -> void:
+## O golpe chega: dano, efeitos da arma e coleta em quem está dentro dele. `nome` = golpe do combo da arma
+## (combos.gd); vazio é o golpe de sempre, e `forte` sem nome é o carregado que varre em volta.
+func _attack(forte: bool = false, so_dano: bool = false, nome: String = "") -> void:
 	var w: Dictionary = Game.WEAPONS[weapon_id]
-	var reach_max := float(w["alcance"]) + (CARGA_ALCANCE if forte else 0.0)
+	var g: Dictionary = Combos.golpe(nome, forte)
+	var reach_max := float(w["alcance"]) + float(g["alcance"])
 	if not so_dano:
-		attack_cd = _recarga_golpe(forte)
+		# o golpe do convidado chega pela rede um pouco antes ou depois da hora: a diferença fica para o próximo
+		attack_cd = _recarga_golpe(forte, nome) + (maxf(attack_cd, 0.0) if remoto else 0.0)
 		# o convidado manda o golpe que fez pela rede (anim_atual); no anfitrião não precisa repetir
 		if not remoto or corpo == null:
 			_anim_golpe(forte)
 		Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
 	if corpo == null:
 		Combate.rastro(self, facing, reach_max, Combate.cor_da_arma(w, forte), forte)
-	if forte:
+	if forte and nome == "":
 		Util.ring(main, global_position, Color(1.0, 0.6, 0.25), reach_max)
 	if Rede.cliente():
 		# o golpe é calculado pelo anfitrião; aqui só a animação, o som e a sensação do acerto
-		Rede.acao.rpc_id(1, "atacar", [facing, forte])
-		var alvos_cli := _alvos_no_arco(reach_max, forte)
+		Rede.acao.rpc_id(1, "atacar", [facing, forte, nome])
+		var alvos_cli := _alvos_no_arco(reach_max, g)
 		if not alvos_cli.is_empty():
 			_sentir_golpe(forte)
 			PaisagemSonora.acerto(alvos_cli, forte, global_position, false)
 		return
 
 	var hit_enemy := false
-	var dmg := float(w["dano"]) * damage_mult() * (CARGA_DANO * (1.0 + talento("carregado")) if forte else 1.0)
+	var dmg := float(w["dano"]) * damage_mult() * float(g["dano"])
+	if forte and (nome == "" or Combos.nivel(nome) == 2):
+		dmg *= 1.0 + talento("carregado")
 	var acertos: Array = []
 	var coleta0 := gather
 	var colheu := false
@@ -1580,11 +1687,7 @@ func _attack(forte: bool = false, so_dano: bool = false) -> void:
 	for t in get_tree().get_nodes_in_group("hittable"):
 		var to: Vector3 = t.global_position - global_position
 		to.y = 0.0
-		var reach: float = to.length() - float(t.hit_radius)
-		if reach > reach_max:
-			continue
-		# o golpe carregado varre quase tudo em volta
-		if to.length() > 0.3 and facing.dot(to.normalized()) < (-0.3 if forte else ARCO_DOT):
+		if not Combos.acerta(g, facing, to, float(t.hit_radius), reach_max):
 			continue
 		var golpe := dmg
 		# o golpe normal pega cheio no primeiro inimigo e mais fraco nos outros do arco
@@ -1609,8 +1712,8 @@ func _attack(forte: bool = false, so_dano: bool = false) -> void:
 		if t.is_in_group("recursos"):
 			colheu = true
 		t.take_hit(golpe, self)
-		if forte and is_instance_valid(t) and t.is_in_group("enemies"):
-			t.stun(0.6)
+		if float(g["tonto"]) > 0.0 and is_instance_valid(t) and t.is_in_group("enemies"):
+			t.stun(float(g["tonto"]))
 	# árvores, pedras e sal do cenário (enfeites do mapa) também dão o recurso
 	if not colheu and not hit_enemy and main != null and main.coleta != null:
 		main.coleta.golpe(self, reach_max, forte)
@@ -1629,16 +1732,13 @@ func _attack(forte: bool = false, so_dano: bool = false) -> void:
 
 
 ## Inimigos no alcance e na frente do golpe (o convidado usa para sentir o acerto na hora).
-func _alvos_no_arco(reach_max: float, forte: bool) -> Array:
+func _alvos_no_arco(reach_max: float, g: Dictionary) -> Array:
 	var l: Array = []
 	for t in inimigos():
 		var to: Vector3 = t.global_position - global_position
 		to.y = 0.0
-		if to.length() - float(t.hit_radius) > reach_max:
-			continue
-		if to.length() > 0.3 and facing.dot(to.normalized()) < (-0.3 if forte else ARCO_DOT):
-			continue
-		l.append(t)
+		if Combos.acerta(g, facing, to, float(t.hit_radius), reach_max):
+			l.append(t)
 	return l
 
 
@@ -2524,7 +2624,7 @@ func cair_morto() -> void:
 		if Rede.solo():
 			main.hud.toast("Você caiu! Volta em %d segundos." % int(tempo_de_volta()))
 		else:
-			main.hud.toast("Você caiu! Volta no Sino em %d s, ou um aliado te levanta (segurando E perto)." % int(tempo_de_volta()))
+			main.hud.toast("Você caiu! Volta no Sino em %d s, ou um aliado te levanta (segurando F perto)." % int(tempo_de_volta()))
 
 
 func _respawn() -> void:

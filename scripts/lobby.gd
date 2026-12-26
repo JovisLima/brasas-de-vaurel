@@ -180,13 +180,13 @@ func eh_estacao(n) -> bool:
 
 
 func texto_prompt(n) -> String:
-	return "E: ver o ofício %s" % Game.OFICIOS[String(n.get_meta("oficio"))]["nome"]
+	return "F: ver o ofício %s" % Game.OFICIOS[String(n.get_meta("oficio"))]["nome"]
 
 
 func abrir(who, n) -> void:
 	var id := String(n.get_meta("oficio"))
 	var of: Dictionary = Game.OFICIOS[id]
-	var txt := "%s  ·  %s  ·  seu nível: %d\n\n%s\n\nVida: %d%%  ·  Velocidade: %d%%  ·  Habilidade (Q) a cada %d s." % [of["nome"], of["papel"], main.ProgressaoScript.nivel(id), of["desc"], int(round(float(of["vida"]) * 100.0)), int(round(float(of["vel"]) * 100.0)), int(of["recarga"])]
+	var txt := "%s  ·  %s  ·  seu nível: %d\n\n%s\n\nVida: %d%%  ·  Velocidade: %d%%  ·  Habilidade (E) a cada %d s." % [of["nome"], of["papel"], main.ProgressaoScript.nivel(id), of["desc"], int(round(float(of["vida"]) * 100.0)), int(round(float(of["vel"]) * 100.0)), int(of["recarga"])]
 	var ops: Array = []
 	if not Save.is_unlocked(id):
 		ops.append(main._opt("Bloqueado: precisa de renome %d" % main._unlock_cost(id), false, Callable()))

@@ -4,6 +4,7 @@ extends Node3D
 const Util = preload("res://scripts/util.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 const PlayerScript = preload("res://scripts/player.gd")
+const Combos = preload("res://scripts/combos.gd")
 const TutorialScript = preload("res://scripts/tutorial.gd")
 const VotacaoScript = preload("res://scripts/votacao.gd")
 const CaravanaScript = preload("res://scripts/caravana.gd")
@@ -2720,14 +2721,14 @@ func _start_night() -> void:
 		spawn_queue = maxi(1, int(round(spawn_queue * ENFUMADOS_NOITE_COLOSSO)))
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
-	# os vigias fecham os portões ao anoitecer (E abre de novo)
+	# os vigias fecham os portões ao anoitecer (F abre de novo)
 	var fechados := 0
 	for g in get_tree().get_nodes_in_group("portoes"):
 		if g.aberto and not g.caido():
 			g.definir_aberto(false)
 			fechados += 1
 	if fechados > 0:
-		aviso_para_todos("Os vigias fecharam os portões para a noite. E abre de novo.", false)
+		aviso_para_todos("Os vigias fecharam os portões para a noite. F abre de novo.", false)
 	var engolidas := avancar_nevoa(raio_nevoa_no_dia(day + 1))
 	resgates.sumir()
 	_sortear_evento("noite")
@@ -3018,7 +3019,7 @@ func _spawn_boss(kind: String, ninho: int = -1) -> void:
 ## Aviso da Noite Final, quando o Silêncio sobe da névoa (anfitrião e convidados).
 func texto_chegada_silencio() -> String:
 	var onde: String = NINHOS[ninho_atual]["nome"] if ninho_atual >= 0 else "um ninho"
-	var sino := "Toque o sino reforjado (E no Sino-Brasa) para romper o véu dele." if Game.fragments >= 4 else "Sem os 4 fragmentos o sino não está reforjado: defendam-se como puderem."
+	var sino := "Toque o sino reforjado (F no Sino-Brasa) para romper o véu dele." if Game.fragments >= 4 else "Sem os 4 fragmentos o sino não está reforjado: defendam-se como puderem."
 	return "Noite %d · A Noite Final\nO Silêncio subiu da névoa em %s, a %s. A noite só acaba quando ele cair.\n%s" % [day, onde, rumo(Vector3.ZERO, colossus.global_position), sino]
 
 
@@ -3105,7 +3106,7 @@ func _on_enemy_died(e) -> void:
 		Game.unlocks["arma:" + arma_id] = true
 		_soltar_arma(arma_id, e.global_position)
 		if oficinas["ivo"] >= 3:
-			drop = "\nDeixou cair uma arma lendária: %s! Pegue com E (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
+			drop = "\nDeixou cair uma arma lendária: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
 		else:
 			drop = "\nDeixou uma relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
 	var titulo_queda := ("%s caiu! Fragmento do Sino %d/4." % [e.boss_name(), Game.fragments]) if com_fragmento else ("%s caiu! Ele não guardava fragmento, mas deixou a pedra dele." % e.boss_name())
@@ -3455,7 +3456,7 @@ func produtora_ativa(kind: String) -> Node3D:
 	return null
 
 
-## Tecla E no terreno: paga os materiais e põe a produtora para funcionar.
+## Tecla F no terreno: paga os materiais e põe a produtora para funcionar.
 func ativar_produtora(who, kind: String) -> void:
 	if try_build(kind, Vector3.ZERO, Vector3.ZERO, who):
 		_refresh_bases()
@@ -3467,7 +3468,7 @@ func texto_lote(kind: String) -> String:
 	var nome: String = Game.PRODUTORAS[kind]["nome"]
 	if bell.level < int(Game.PRODUTORAS[kind]["sino"]):
 		return "%s parada  ·  abre com o Sino-Brasa no nível %d" % [nome, int(Game.PRODUTORAS[kind]["sino"])]
-	return "E: ativar a %s (%s)" % [nome, Game.cost_str(build_cost(kind, player))]
+	return "F: ativar a %s (%s)" % [nome, Game.cost_str(build_cost(kind, player))]
 
 
 ## Por que não dá para ativar esta produtora ("" = dá, ou não é produtora).
@@ -3560,7 +3561,7 @@ func _nearest_station(who) -> Node3D:
 	return best
 
 
-## Tecla E: abre o menu da estação mais próxima.
+## Tecla F: abre o menu da estação mais próxima.
 func interact(who) -> void:
 	if state != "playing":
 		return
@@ -4452,7 +4453,7 @@ func _update_hud() -> void:
 	var tp_casa: String = casas.texto_prompt(player) if not player.dead else ""
 	if player.reviver_alvo != null and is_instance_valid(player.reviver_alvo):
 		var pct := int(100.0 * player.reviver_t / PlayerScript.REVIVER_TEMPO)
-		hud.set_prompt(("Levantando %s... %d%%" % [player.reviver_alvo.nome_lobby, pct]) if player.reviver_t > 0.0 else "Segure E: levantar %s" % player.reviver_alvo.nome_lobby)
+		hud.set_prompt(("Levantando %s... %d%%" % [player.reviver_alvo.nome_lobby, pct]) if player.reviver_t > 0.0 else "Segure F: levantar %s" % player.reviver_alvo.nome_lobby)
 	elif doma.ativa():
 		hud.set_prompt("")
 	elif pesca.ativo():
@@ -4464,60 +4465,60 @@ func _update_hud() -> void:
 	elif st != null and incendios.eh_estacao(st):
 		hud.set_prompt(incendios.texto_prompt(st))
 	elif st == bau_vila:
-		hud.set_prompt("E: abrir o Baú da Vila (guardar e pegar)")
+		hud.set_prompt("F: abrir o Baú da Vila (guardar e pegar)")
 	elif st == forge:
-		hud.set_prompt("E: comprar armas com Ivo Malho")
+		hud.set_prompt("F: comprar armas com Ivo Malho")
 	elif st == bau_partida:
-		hud.set_prompt("E: escolher itens para levar")
+		hud.set_prompt("F: escolher itens para levar")
 	elif st == espelho:
-		hud.set_prompt("E: personalizar o personagem")
+		hud.set_prompt("F: personalizar o personagem")
 	elif st == bell and preparo:
-		hud.set_prompt("E: tocar o sino e começar a temporada")
+		hud.set_prompt("F: tocar o sino e começar a temporada")
 	elif torre_ferida(st):
-		hud.set_prompt("E: consertar a torre (%s)" % Game.cost_str(custo_conserto_torre(st)) + "  (%d%%)" % int(100.0 * st.health / st.max_health))
+		hud.set_prompt("F: consertar a torre (%s)" % Game.cost_str(custo_conserto_torre(st)) + "  (%d%%)" % int(100.0 * st.health / st.max_health))
 	elif st != null and st.is_in_group("muralha"):
 		if st.portao:
 			if st.caido():
-				hud.set_prompt("%s caído  ·  E: consertar a muralha" % st.nome)
+				hud.set_prompt("%s caído  ·  F: consertar a muralha" % st.nome)
 			else:
 				var estado := "  (%d%%)" % int(100.0 * st.health / st.max_health)
 				if avisos_obras.estragado(st):
-					estado += "\nPrecisa de conserto: aperte E num trecho do muro"
-				hud.set_prompt(("E: fechar %s" if st.aberto else "E: abrir %s") % st.nome + estado)
+					estado += "\nPrecisa de conserto: aperte F num trecho do muro"
+				hud.set_prompt(("F: fechar %s" if st.aberto else "F: abrir %s") % st.nome + estado)
 		else:
-			hud.set_prompt("E: reforçar ou consertar a muralha" + ("  (trecho caído)" if st.caido() else ""))
+			hud.set_prompt("F: reforçar ou consertar a muralha" + ("  (trecho caído)" if st.caido() else ""))
 	elif st != null and st.is_in_group("bases_torre"):
-		hud.set_prompt("E: construir torre-brasa aqui (%s)" % Game.cost_str(build_cost("torre", player)))
+		hud.set_prompt("F: construir torre-brasa aqui (%s)" % Game.cost_str(build_cost("torre", player)))
 	elif st != null and st.is_in_group("lotes"):
 		hud.set_prompt(texto_lote(st.kind.trim_prefix("lote_")))
 	elif st == altar:
-		hud.set_prompt("E: trocar de ofício")
+		hud.set_prompt("F: trocar de ofício")
 	elif st == bell and is_instance_valid(colossus) and colossus.kind == "arauto":
-		hud.set_prompt("E: afinar o sino do Arauto")
+		hud.set_prompt("F: afinar o sino do Arauto")
 	elif st == bell and is_instance_valid(colossus) and colossus.kind == "silencio" and colossus.shield > 0:
-		hud.set_prompt("E: tocar o sino reforjado")
+		hud.set_prompt("F: tocar o sino reforjado")
 	elif st == bell:
-		hud.set_prompt("E: melhorar o Sino-Brasa")
+		hud.set_prompt("F: melhorar o Sino-Brasa")
 	elif st != null and st.is_in_group("armas_caidas"):
-		hud.set_prompt("E: pegar %s" % Game.WEAPONS[st.arma]["nome"])
+		hud.set_prompt("F: pegar %s" % Game.WEAPONS[st.arma]["nome"])
 	elif st != null and st.is_in_group("vigias"):
-		hud.set_prompt("E: falar com %s" % st.nome if not st.dead else "%s caído  ·  levanta em %d s" % [st.nome, int(ceil(st.levantar_left))])
+		hud.set_prompt("F: falar com %s" % st.nome if not st.dead else "%s caído  ·  levanta em %d s" % [st.nome, int(ceil(st.levantar_left))])
 	elif resgates.eh_estacao(st):
 		hud.set_prompt(resgates.texto_prompt(st))
 	elif st != null and st == ruina_andante:
 		hud.set_prompt(ruina_andante.texto_prompt())
 	elif st != null and st.is_in_group("npcs"):
-		hud.set_prompt("E: falar com %s" % st.npc_name())
+		hud.set_prompt("F: falar com %s" % st.npc_name())
 	elif st != null and st.is_in_group("chests"):
-		hud.set_prompt("E: abrir o baú" if not st.opened else "Baú vazio")
+		hud.set_prompt("F: abrir o baú" if not st.opened else "Baú vazio")
 	elif st != null and st.is_in_group("bichos"):
-		hud.set_prompt(("E: domar o %s" if st.selvagem() else "E: cuidar do %s") % st.nome())
+		hud.set_prompt(("F: domar o %s" if st.selvagem() else "F: cuidar do %s") % st.nome())
 	elif st == pesca.fogueira:
-		hud.set_prompt("E: cozinhar um banquete para o grupo")
+		hud.set_prompt("F: cozinhar um banquete para o grupo")
 	elif st == missoes.quadro:
-		hud.set_prompt("E: ver o pedido do dia" if not missoes.ativo() or missoes.atual["tipo"] != "entregar" else "E: entregar o pedido")
+		hud.set_prompt("F: ver o pedido do dia" if not missoes.ativo() or missoes.atual["tipo"] != "entregar" else "F: entregar o pedido")
 	elif st != null and pesca.pontos.has(st):
-		hud.set_prompt("E: pescar na névoa")
+		hud.set_prompt("F: pescar na névoa")
 	elif st != null and coleta_chao.eh_estacao(st):
 		hud.set_prompt(coleta_chao.texto_prompt(st))
 	elif st != null and ruinas.eh_estacao(st):
@@ -4533,7 +4534,7 @@ func _update_hud() -> void:
 	elif st != null and lobby.eh_estacao(st):
 		hud.set_prompt(lobby.texto_prompt(st))
 	elif st != null and masmorra.eh_estacao(st):
-		hud.set_prompt({"entrada": "E: descer na Fenda na Névoa", "saida": "E: sair da Fenda", "bau": "E: abrir o baú raro"}[String(st.get_meta("tipo"))])
+		hud.set_prompt({"entrada": "F: descer na Fenda na Névoa", "saida": "F: sair da Fenda", "bau": "F: abrir o baú raro"}[String(st.get_meta("tipo"))])
 	else:
 		hud.set_prompt("")
 	# retorno de emergência em andamento, ou o aviso do V perto do que dá para melhorar
@@ -4657,7 +4658,7 @@ func _objetivo_normal() -> Array:
 	if not prox_sino.is_empty():
 		prox_sino["custo"] = custo_vila(prox_sino["custo"])
 	if not prox_sino.is_empty() and Game.can_pay(prox_sino["custo"]):
-		return ["Melhore o Sino-Brasa", "Você já tem o que precisa para o nível %d. Fale com o Sino (E)." % (bell.level + 1)]
+		return ["Melhore o Sino-Brasa", "Você já tem o que precisa para o nível %d. Fale com o Sino (F)." % (bell.level + 1)]
 	var falta_colosso := -1
 	for d in range(day, day + 12):
 		if chefe_da_noite(d) != "":
@@ -4706,7 +4707,7 @@ func _objetivo_exploracao() -> Array:
 		if achadas < 3:
 			return ["Ache as peças do artefato", "%s: %d de 3 peças. Uma fica no acampamento grande." % [nome, achadas]]
 		if not exploracao.portal_aberto(id):
-			return ["Abra o Portal do Guardião", "%s: leve as peças ao portal e encaixe (E)." % nome]
+			return ["Abra o Portal do Guardião", "%s: leve as peças ao portal e encaixe (F)." % nome]
 		return ["Vença o guardião", "%s: o portal está aberto. Desça à Arena e vença o chefe." % nome]
 	return []
 
@@ -4716,7 +4717,7 @@ func _objetivo_exploracao() -> Array:
 ## Placas com nomes no mundo só aparecem perto do jogador (menos poluição na tela).
 ## Nas Opções dá para deixar sempre visíveis.
 const PLACA_PERTO := 2.8
-## O que o E usa agora (a placa dele ganha o "(E)").
+## O que o F usa agora (a placa dele ganha o "(F)").
 var st_perto: Node3D = null
 const PLACA_LONGE := 5.0
 
@@ -4730,10 +4731,10 @@ func _atualizar_placas() -> void:
 			# tela principal e cenas: sem placas no mundo (os nomes da sala ficam no painel)
 			l.visible = false
 			continue
-		# o "(E)" só aparece no que o E vai usar agora (o mais perto); nos outros fica só o nome
-		var base: String = l.text.replace("  (E)", "")
+		# o "(F)" só aparece no que o F vai usar agora (o mais perto); nos outros fica só o nome
+		var base: String = l.text.replace("  (F)", "")
 		var deste: bool = st_perto != null and is_instance_valid(st_perto) and (st_perto == l.get_parent() or st_perto.is_ancestor_of(l))
-		var quer: String = base + "  (E)" if deste else base
+		var quer: String = base + "  (F)" if deste else base
 		if l.text != quer:
 			l.text = quer
 		var a := 1.0
@@ -4958,7 +4959,7 @@ func _open_controles(back: Callable, foco: int = 0) -> void:
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
 		controle = "controle ligado: %s" % Input.get_joy_name(pads[0])
-	menu.open("Controles e teclas", "Escolha uma ação e aperte a tecla nova (Esc cancela). Se outra ação usava a tecla, as duas trocam.\nControle (%s): A ataca · X interage · Y habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · Start pausa · Select bestiário · setas: marca e emotes." % controle, ops, false)
+	menu.open("Controles e teclas", "Escolha uma ação e aperte a tecla ou o botão do mouse novo (Esc cancela). Se outra ação usava a tecla, as duas trocam.\nControle (%s): A combo · segurar A ataque pesado · L3 troca de arma · X interage · Y habilidade · Select 2ª habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · Start pausa." % controle, ops, false)
 	if foco > 0 and foco < menu.list.get_child_count():
 		menu.list.get_child(foco).call_deferred("grab_focus")
 
@@ -4968,7 +4969,7 @@ func _esperar_tecla(action: String, back: Callable, foco: int) -> void:
 	for row in Game.NOMES_ACOES:
 		if row[0] == action:
 			nome = row[1]
-	menu.open("Nova tecla", "Aperte a tecla para \"%s\".\nEsc cancela." % nome, [], false)
+	menu.open("Nova tecla", "Aperte a tecla ou o botão do mouse para \"%s\".\nEsc cancela." % nome, [], false)
 	Game.capturar(action, _open_controles.bind(back, foco))
 
 
@@ -5888,7 +5889,7 @@ func _enter_preparo() -> void:
 	for id in remotos:
 		if is_instance_valid(remotos[id]):
 			remotos[id].pronto_lobby = false
-	hud.show_message("Preparação\nEscolha o que levar no Baú da Partida. Depois toque o Sino-Brasa (E) para começar.", 7.0)
+	hud.show_message("Preparação\nEscolha o que levar no Baú da Partida. Depois toque o Sino-Brasa (F) para começar.", 7.0)
 	_oferecer_tutorial.call_deferred()
 
 
@@ -5988,7 +5989,7 @@ func begin_season() -> void:
 	if desafio.ativo:
 		aviso_para_todos("Desafio da Semana %s\n%s" % [desafio.semana, DesafioScript.texto_regras(desafio.regras)], true)
 	else:
-		cenas.tocar("abertura", func(): hud.show_message("Dia 1\nVocê chegou sem nada. Pegue galhos e pedrinhas do chão (E) e soque árvores e pedras. Quando a névoa subir, proteja o Sino-Brasa.", 6.0))
+		cenas.tocar("abertura", func(): hud.show_message("Dia 1\nVocê chegou sem nada. Pegue galhos e pedrinhas do chão (F) e soque árvores e pedras. Quando a névoa subir, proteja o Sino-Brasa.", 6.0))
 	guiada.iniciar()
 	tutorial.evento("sino")
 
@@ -6277,9 +6278,10 @@ func acao_remota(id: int, nome: String, args: Array) -> void:
 func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 	match nome:
 		"atacar":
-			if not p.dead and p.attack_cd <= 0.05:
+			if not p.dead and p.attack_cd <= 0.22:
 				p.facing = args[0]
-				p._attack(args.size() > 1 and bool(args[1]))
+				var golpe := String(args[2]) if args.size() > 2 else ""
+				p._attack(args.size() > 1 and bool(args[1]), false, golpe if Combos.da_arma(p.weapon_id, golpe) else "")
 		"rolar":
 			# o convidado rolou na tela dele: aqui só fica sem levar dano pelo mesmo tempo (com folga da rede)
 			p.esquiva_left = p.ROLL_TIME + 0.15

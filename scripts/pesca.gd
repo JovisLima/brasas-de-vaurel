@@ -1,5 +1,5 @@
 ## Pesca e culinária: na beira dos lagos há pontos de pesca.
-## Pescar (E): espere a boia afundar e aperte E de novo na hora certa. Os peixes vão para o estoque.
+## Pescar (F): espere a boia afundar e aperte F de novo na hora certa. Os peixes vão para o estoque.
 ## Na Fogueira da Vila, peixe vira banquete: todo o grupo ganha um bônus por um tempo.
 ## A pesca roda no computador de quem pesca (o convidado avisa o anfitrião do que pegou);
 ## o banquete quem decide é o anfitrião, e a refeição de cada um vai na fotografia rápida.
@@ -31,7 +31,7 @@ const FOGUEIRA_POS := preload("res://scripts/planta_vila.gd").FOGUEIRA
 var main
 var pontos: Array = []
 var fogueira: Node3D
-## "", "esperando" (boia na névoa) ou "fisgou" (aperte E!).
+## "", "esperando" (boia na névoa) ou "fisgou" (aperte F!).
 var estado := ""
 var _t := 0.0
 var _ponto: Node3D
@@ -61,7 +61,7 @@ func _ready() -> void:
 	luz.omni_range = 6.0
 	luz.position = Vector3(0, 1.0, 0)
 	fogueira.add_child(luz)
-	Util.sign_label(fogueira, "Fogueira da Vila  (E)", Vector3(0, 2.0, 0))
+	Util.sign_label(fogueira, "Fogueira da Vila  (F)", Vector3(0, 2.0, 0))
 
 
 ## Um ponto de pesca no lago da vila (ao sul, fora da muralha) e um no lago de cada região de fora.
@@ -89,7 +89,7 @@ func _ponto_em(dir: Vector3, centro: Vector3, raio: float) -> void:
 	Tripo.peca(n, "pr_balde", 0.4, Vector3(0.9, 0, 0.2))
 	Tripo.peca(n, "kit_poste_lanterna", 2.2, Vector3(-1.0, 0, 0.1), PI / 2.0)
 	Tripo.peca(n, "bic_sardela", 0.15, Vector3(-0.8, 0.05, 0.3), 0.8)
-	Util.sign_label(n, "Ponto de Pesca  (E)", Vector3(0, 1.8, 0)).modulate = Color(0.7, 0.9, 1.0)
+	Util.sign_label(n, "Ponto de Pesca  (F)", Vector3(0, 1.8, 0)).modulate = Color(0.7, 0.9, 1.0)
 	pontos.append(n)
 
 
@@ -228,7 +228,7 @@ func texto_prompt() -> String:
 			return "O lago secou: espere um peixe pular perto da linha"
 		return "Pescando... espere a boia afundar"
 	if estado == "fisgou":
-		return "FISGOU! Aperte E!"
+		return "FISGOU! Aperte F!"
 	return ""
 
 

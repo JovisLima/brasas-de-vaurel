@@ -99,7 +99,7 @@ func _montar(id: String) -> void:
 		var chama := Util.mesh(l, Util.sphere(0.35), def["cor"], Vector3(0, 1.3, 0), 4.0)
 		chama.name = "Chama"
 		chama.visible = false
-		Util.sign_label(l, "%s  (E)" % def["lume"], Vector3(0, 2.4, 0)).modulate = def["cor"]
+		Util.sign_label(l, "%s  (F)" % def["lume"], Vector3(0, 2.4, 0)).modulate = def["cor"]
 		lumes.append(l)
 	var rel := Ponto.new()
 	rel.hit_radius = 1.4
@@ -114,7 +114,7 @@ func _montar(id: String) -> void:
 	brilho.omni_range = 6.0
 	brilho.position = Vector3(0, 1.5, 0)
 	rel.add_child(brilho)
-	Util.sign_label(rel, "Relicário  (E)", Vector3(0, 1.8, 0)).modulate = def["cor"]
+	Util.sign_label(rel, "Relicário  (F)", Vector3(0, 1.8, 0)).modulate = def["cor"]
 	rel.visible = false
 	Util.sign_label(raiz, def["nome"], Vector3(0, 4.5, 0)).modulate = def["cor"]
 	ruinas[id] = {"estado": "quieta", "acesos": [false, false, false], "resta": 0.0, "centro": c, "lumes": lumes, "relicario": rel, "guardas": []}
@@ -153,8 +153,8 @@ func eh_estacao(n) -> bool:
 func texto_prompt(n) -> String:
 	var id := String(n.get_meta("ruina"))
 	if int(n.get_meta("lume")) < 0:
-		return "E: abrir o relicário de %s" % RUINAS[id]["nome"]
-	return "E: acender o %s" % RUINAS[id]["lume"]
+		return "F: abrir o relicário de %s" % RUINAS[id]["nome"]
+	return "F: acender o %s" % RUINAS[id]["lume"]
 
 
 func interagir(_who, n) -> void:
@@ -231,7 +231,7 @@ func abrir_relicario(id: String) -> void:
 		a.arma = arma
 		main.add_child(a)
 		a.global_position = d["relicario"].global_position + Vector3(0, 0, 2.2)
-		txt += "\nE uma arma: %s! Pegue com E (ou depois com o Ivo)." % Game.WEAPONS[arma]["nome"]
+		txt += "\nE uma arma: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma]["nome"]
 	else:
 		Game.add("brasa", 10)
 		txt += "\nE mais 10 de brasa."

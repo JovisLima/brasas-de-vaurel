@@ -139,7 +139,7 @@ const PAGINAS := [
 		"Pica e deixa lento, sempre em três. É muito frágil: derrube antes que os outros cheguem.", 8],
 	["guardiao", "Guardião da Fenda",
 		"Mora nas cavernas que se abrem na névoa por pouco tempo. Guarda baús que ninguém sabe quem deixou lá.",
-		"A Fenda fecha com o tempo e ao anoitecer. Desça em grupo, derrube os servos primeiro e guarde a habilidade (Q) para o Guardião.", 2],
+		"A Fenda fecha com o tempo e ao anoitecer. Desça em grupo, derrube os servos primeiro e guarde a habilidade (E) para o Guardião.", 2],
 	["besouro_raiz", "Besouro-Raiz",
 		"Chefe da Fenda na Ilha do Bosque. Carrega nas costas um bolo de raízes velhas e pedra com musgo, e no meio dele bate um coração de cristal lilás.",
 		"As raízes aguentam muito pela frente. Dê a volta e bata no cristal das costas; ele é lento para girar.", 2],
@@ -169,10 +169,10 @@ const PAGINAS := [
 		"Enquanto houver fios-âncora ele não sente dor. Quebre as âncoras primeiro, de preferência com o grupo dividido. Deixa Fios de Brasa para o traje do Ivo.", 2],
 	["arauto", "Arauto de Ferrugem",
 		"Carrega um sino desafinado. O som dele embaralha a cabeça de quem chega perto.",
-		"Perto dele os controles se invertem. Toque o Sino-Brasa (E) para afinar o som e deixá-lo vulnerável.", 2],
+		"Perto dele os controles se invertem. Toque o Sino-Brasa (F) para afinar o som e deixá-lo vulnerável.", 2],
 	["silencio", "O Silêncio",
 		"O fim de toda canção. Apaga as luzes e abafa o som enquanto vive.",
-		"Chefe final da noite 20, em três atos. O Véu: só sente dor depois de 4 toques do sino reforjado (E); fuja do círculo da Onda Muda. Os Sinos Mudos: quebre os três sinos negros em volta dele, senão ele quase não sente dor e se refaz. A Última Badalada: enfurece, o véu volta (mais 2 toques) e chama Enfumados. Junte os 4 fragmentos antes da noite 20.", 2],
+		"Chefe final da noite 20, em três atos. O Véu: só sente dor depois de 4 toques do sino reforjado (F); fuja do círculo da Onda Muda. Os Sinos Mudos: quebre os três sinos negros em volta dele, senão ele quase não sente dor e se refaz. A Última Badalada: enfurece, o véu volta (mais 2 toques) e chama Enfumados. Junte os 4 fragmentos antes da noite 20.", 2],
 ]
 
 ## As feras que existem em mais de um bioma dividem a página (e a contagem) da família.

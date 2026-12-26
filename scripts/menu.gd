@@ -392,7 +392,7 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 	dim.visible = not em_conversa
 	conversa.visible = false
 	list = conversa.lista if em_conversa else lista_menu
-	hint.text = "Setas ou mouse para escolher  ·  Enter confirma" + ("  ·  Esc ou E fecha" if closable else "")
+	hint.text = "Setas ou mouse para escolher  ·  Enter confirma" + ("  ·  Esc ou F fecha" if closable else "")
 	if em_conversa:
 		# as placas do mundo (nomes por cima das cabeças) atravessariam a tela de conversa
 		get_tree().call_group("placas", "set", "visible", false)

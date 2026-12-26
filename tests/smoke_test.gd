@@ -52,7 +52,7 @@ func _count_kind(kind: String) -> int:
 	return n
 
 
-## Toca o sino reforjado (E no Sino-Brasa) contra o Silêncio, tirando o que estiver no caminho.
+## Toca o sino reforjado (F no Sino-Brasa) contra o Silêncio, tirando o que estiver no caminho.
 func _tocar_sino(p, vezes: int) -> void:
 	p.global_position = Vector3(0, 1, 4.5)
 	for i in vezes:
@@ -1786,10 +1786,10 @@ func _run() -> void:
 	var ev_k := InputEventKey.new()
 	ev_k.physical_keycode = KEY_K
 	check(Game.tecla("interact") == "K" and InputMap.action_has_event("interact", ev_k), "trocar a tecla de interagir para K")
-	main.hud.set_prompt("E: falar com Ivo")
+	main.hud.set_prompt("F: falar com Ivo")
 	check(main.hud.prompt_label.text.begins_with("K:"), "os avisos mostram a tecla nova")
 	Game.remapear("skill", KEY_K, false)
-	check(Game.tecla("skill") == "K" and Game.tecla("interact") == "Q", "tecla repetida: as duas ações trocam")
+	check(Game.tecla("skill") == "K" and Game.tecla("interact") == "E", "tecla repetida: as duas ações trocam")
 	var cb_ok := [false]
 	Game.capturar("dash", func(): cb_ok[0] = true)
 	var ev_c := InputEventKey.new()
@@ -1798,11 +1798,22 @@ func _run() -> void:
 	Input.parse_input_event(ev_c)
 	await wait(0.2)
 	check(Game.tecla("dash") == "C" and cb_ok[0], "o menu Controles pega a próxima tecla apertada")
+	Game.capturar("ataque_pesado", func(): cb_ok[0] = true)
+	var ev_m := InputEventMouseButton.new()
+	ev_m.button_index = MOUSE_BUTTON_XBUTTON1
+	ev_m.pressed = true
+	Input.parse_input_event(ev_m)
+	await wait(0.2)
+	check(Game.tecla("ataque_pesado") == "Botão lateral 1", "o menu Controles pega um botão do mouse")
+	ev_m = ev_m.duplicate()
+	ev_m.pressed = false
+	Input.parse_input_event(ev_m)
 	Game.restaurar_teclas()
-	check(Game.tecla("interact") == "E" and Game.tecla("skill") == "Q" and Game.tecla("dash") == "Shift" and Game.settings["teclas"].is_empty(), "voltar às teclas padrão")
+	check(Game.tecla("interact") == "F" and Game.tecla("skill") == "E" and Game.tecla("skill2") == "R" and Game.tecla("dash") == "Shift" and Game.settings["teclas"].is_empty(), "voltar às teclas padrão")
+	check(Game.tecla("attack") == "Botão direito" and Game.tecla("ataque_pesado") == "Botão esquerdo" and Game.tecla("trocar_arma") == "Tab", "combo no botão direito, pesado no esquerdo, Tab troca a arma")
 	Game.usando_controle = true
 	check(Game.tecla("interact") == "X" and Game.tecla("dash") == "RT" and Game.tecla("skill2") == "Select" and Game.tecla("frasco") == "↓", "no controle os avisos mostram os botões")
-	main.hud.set_prompt("E: falar com Ivo")
+	main.hud.set_prompt("F: falar com Ivo")
 	check(main.hud.prompt_label.text.begins_with("X:"), "aviso de interagir com o botão do controle")
 	Game.usando_controle = false
 	main.hud.set_prompt("")
@@ -2067,7 +2078,7 @@ func _run() -> void:
 	main.melhorar(p)
 	Game.fragments = frag_ob
 	check(tor_n.nivel() == 3 and tor_n.max_health > vida_t1 * 2.0 and tor_n._nivel_visual == 3, "V sobe a torre até brasa-viva (mais vida e enfeites)")
-	# conserto da torre com material (E), só quando está ferida
+	# conserto da torre com material (F), só quando está ferida
 	check(main._nearest_station(p) != tor_n, "torre inteira não pede conserto")
 	tor_n.health = tor_n.max_health * 0.5
 	var custo_t: Dictionary = main.custo_conserto_torre(tor_n)
@@ -3202,7 +3213,7 @@ func _testes_vila_defesa(p) -> void:
 	await interagir(p, g)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	check(not g.aberto and not g.tranca_forma.disabled, "E de novo fecha o portão")
+	check(not g.aberto and not g.tranca_forma.disabled, "F de novo fecha o portão")
 	# colosso: 15% no portão, 20% no Sino; nos jogadores, dano normal
 	var col = main._make_enemy("enfumado", g.global_position + g.dir * 3.0)
 	col.is_colossus = true

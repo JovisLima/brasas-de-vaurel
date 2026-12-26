@@ -9,17 +9,17 @@ const XP_ETAPA := 60.0
 
 ## [id, título, texto do objetivo, texto do cartão "Novo:" ao cumprir]
 const ETAPAS := [
-	["ferramenta", "Faça um machado", "Você chegou sem nada. Pegue galhos e pedrinhas do chão (E) ou soque árvores e pedras (3 golpes = 1 material). Com 5 madeira e 3 pedra, o Ivo forja o Machado de Madeira.",
+	["ferramenta", "Faça um machado", "Você chegou sem nada. Pegue galhos e pedrinhas do chão (F) ou soque árvores e pedras (3 golpes = 1 material). Com 5 madeira e 3 pedra, o Ivo forja o Machado de Madeira.",
 		"Ferramentas: com o machado, cada golpe tira material na hora. Ferramentas melhores tiram mais."],
 	["coleta", "Junte madeira e pedra", "Golpeie árvores e pedras (qualquer uma do mapa) até ter 20 madeira e 10 pedra.",
-		"Melhorar o Sino-Brasa: fale com o Sino (E) para subir de nível e ganhar vida e plantas novas."],
-	["sino", "Melhore o Sino-Brasa", "Fale com o Sino (E) e suba para o nível 2.",
+		"Melhorar o Sino-Brasa: fale com o Sino (F) para subir de nível e ganhar vida e plantas novas."],
+	["sino", "Melhore o Sino-Brasa", "Fale com o Sino (F) e suba para o nível 2.",
 		"Construções: aperte B para erguer torres e armadilhas perto dos portões."],
 	["torre", "Erga uma defesa", "Aperte B e construa uma torre ou armadilha perto de um portão.",
 		"A noite: os Enfumados atacam portões e torres. Segure até o amanhecer."],
 	["noite", "Sobreviva à primeira noite", "Quando a névoa subir, defenda os portões até o dia 2.",
 		"Exploração: cada terra tem 3 Pilares de Brasa, 3 peças e um Portal do Guardião. O minimapa mostra as pistas."],
-	["pilar", "Acenda um Pilar de Brasa", "Explore fora da muralha e acenda um Pilar de Brasa (E).",
+	["pilar", "Acenda um Pilar de Brasa", "Explore fora da muralha e acenda um Pilar de Brasa (F).",
 		"Árvore de habilidades: cada nível dá pontos. Aperte K para aprender."],
 	["arvore", "Aprenda uma habilidade", "Aperte K e escolha uma habilidade na árvore do seu ofício.",
 		"Colossos: eles sobem dos ninhos e vão direto ao Sino. Vá ao encontro deles antes que cheguem."],

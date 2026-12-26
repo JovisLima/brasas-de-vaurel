@@ -190,9 +190,9 @@ func _trocar(clipe: String, ini: float, fim: float, mistura: float) -> void:
 
 
 func _ativa() -> bool:
-	return GOLPES.has(corpo.tipo) and not corpo.montado and not corpo.morto and not corpo.escalando and corpo.carga <= 0.0 \
+	return GOLPES.has(corpo.tipo) and not corpo.montado and not corpo.morto and not corpo.escalando \
 		and corpo.rolando <= 0.0 and not corpo.em_movimento() and not corpo.esquivando() \
-		and (not corpo.em_golpe() or corpo.golpe_na_camada)
+		and (corpo.em_coreografia() or (corpo.carga <= 0.0 and (not corpo.em_golpe() or corpo.golpe_na_camada)))
 
 
 func _process_modification_with_delta(delta: float) -> void:
@@ -395,7 +395,7 @@ func _girar_arma(ativa: bool, dt: float) -> void:
 	var p := corpo.punho as Node3D
 	if p == null:
 		return
-	var alvo := PI if corpo.tipo in GIRA_NA_MAO and (ativa or corpo.vel > VEL_ANDA) and corpo.carga <= 0.0 and corpo.golpe != "giro" else 0.0
+	var alvo := PI if corpo.tipo in GIRA_NA_MAO and (corpo.em_coreografia() or ((ativa or corpo.vel > VEL_ANDA) and corpo.carga <= 0.0 and corpo.golpe != "giro")) else 0.0
 	if _giro_arma == alvo:
 		return
 	_giro_arma = move_toward(_giro_arma, alvo, dt * PI / 0.12)

@@ -57,7 +57,7 @@ const VILA := [
 ## Galho do Ofício: o 3º nó ("q2") libera a segunda habilidade, na tecla R.
 const OFICIO := {
 	"fundidor": {"nome": "Bigorna Viva", "nos": [
-		{"id": "o1", "nome": "Onda Curta", "desc": "onda de choque (Q) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o1", "nome": "Onda Curta", "desc": "onda de choque (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Couro de Bigorna", "desc": "+10% de vida", "mods": {"vida": 0.10}},
 		{"id": "o3", "nome": "Pele de Bigorna", "desc": "libera R: por 6 s leva 40% menos dano e bate 40% mais forte", "mods": {}, "q2": true},
 		{"id": "o4", "nome": "Fornalha Acesa", "desc": "Q volta 15% mais rápido", "mods": {"recarga": -0.15}},
@@ -69,7 +69,7 @@ const OFICIO := {
 		{"id": "o10", "nome": "Colosso de Ferro", "desc": "a Pele de Bigorna dura 9 s em vez de 6 s e termina com uma onda de choque grátis", "mods": {"pele_tempo": 3.0, "pele_onda": 1}},
 	]},
 	"batedor": {"nome": "Olho de Falcão", "nos": [
-		{"id": "o1", "nome": "Mira Calma", "desc": "funda (Q) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o1", "nome": "Mira Calma", "desc": "funda (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Pedra Afiada", "desc": "+8% de dano", "mods": {"dano": 0.08}},
 		{"id": "o3", "nome": "Chuva de Pedras", "desc": "libera R: acerta e marca até 5 Enfumados na sua frente", "mods": {}, "q2": true},
 		{"id": "o4", "nome": "Passo Largo", "desc": "+6% de velocidade", "mods": {"vel": 0.06}},
@@ -81,7 +81,7 @@ const OFICIO := {
 		{"id": "o10", "nome": "Presa Marcada", "desc": "você causa 25% mais dano em inimigos marcados; quando derruba um deles, a funda volta na hora", "mods": {"dano_marcado": 0.25}},
 	]},
 	"curandeira": {"nome": "Sal Bento", "nos": [
-		{"id": "o1", "nome": "Sal Fino", "desc": "círculo de sal (Q) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o1", "nome": "Sal Fino", "desc": "círculo de sal (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Mão Morna", "desc": "+10% de vida", "mods": {"vida": 0.10}},
 		{"id": "o3", "nome": "Sal de Socorro", "desc": "libera R: cura 35% da vida de quem está a até 9 m e tira lentidão", "mods": {}, "q2": true},
 		{"id": "o4", "nome": "Bênção da Maré", "desc": "Q volta 15% mais rápido", "mods": {"recarga": -0.15}},
@@ -93,7 +93,7 @@ const OFICIO := {
 		{"id": "o10", "nome": "Milagre da Maré", "desc": "o Sal de Socorro também levanta aliados caídos no alcance, com metade da vida; uma vez por noite, um golpe que derrubaria você a deixa com 35% da vida", "mods": {"milagre": 0.35}},
 	]},
 	"andarilho": {"nome": "Passo de Névoa", "nos": [
-		{"id": "o1", "nome": "Bruma Curta", "desc": "corrida na névoa (Q) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o1", "nome": "Bruma Curta", "desc": "corrida na névoa (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Pernas de Ponte", "desc": "+6% de velocidade", "mods": {"vel": 0.06}},
 		{"id": "o3", "nome": "Salto de Névoa", "desc": "libera R: salta 7 m para a frente e atordoa quem estiver onde cair", "mods": {}, "q2": true},
 		{"id": "o4", "nome": "Mochila Funda", "desc": "+1 de coleta por golpe", "mods": {"coleta": 1}},
@@ -105,7 +105,7 @@ const OFICIO := {
 		{"id": "o10", "nome": "Sombra da Névoa", "desc": "você causa 30% mais dano em inimigos tontos; derrubar um inimigo até 4 s depois do salto faz o salto voltar na hora", "mods": {"dano_tonto": 0.3, "salto_volta": 1}},
 	]},
 	"sineiro": {"nome": "Badalo Longo", "nos": [
-		{"id": "o1", "nome": "Corda Leve", "desc": "sino de mão (Q) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o1", "nome": "Corda Leve", "desc": "sino de mão (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Bronze no Peito", "desc": "+6% de defesa", "mods": {"defesa": 0.06}},
 		{"id": "o3", "nome": "Dobre de Reparo", "desc": "libera R: conserta 30% de torres, portões e muros a até 10 m", "mods": {}, "q2": true},
 		{"id": "o4", "nome": "Sino-Mestre", "desc": "Q volta 15% mais rápido", "mods": {"recarga": -0.15}},
@@ -117,7 +117,7 @@ const OFICIO := {
 		{"id": "o10", "nome": "Grande Badalada", "desc": "o sino de mão atordoa por 2 s e fere (25 de dano) os inimigos em todo o alcance, e cura 15% da vida dos aliados", "mods": {"badalada": 25}},
 	]},
 	"armadilheiro": {"nome": "Mãos de Mola", "nos": [
-		{"id": "o1", "nome": "Molas Prontas", "desc": "armadilha grátis (Q) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o1", "nome": "Molas Prontas", "desc": "armadilha grátis (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Bolsos de Ferro", "desc": "+1 de coleta por golpe", "mods": {"coleta": 1}},
 		{"id": "o3", "nome": "Torre de Bolso", "desc": "libera R: ergue uma torre-brasa grátis na sua frente", "mods": {}, "q2": true},
 		{"id": "o4", "nome": "Oficina Ambulante", "desc": "Q volta 15% mais rápido", "mods": {"recarga": -0.15}},
@@ -129,7 +129,7 @@ const OFICIO := {
 		{"id": "o10", "nome": "Mestre das Engenhocas", "desc": "suas torres atiram em dois alvos de uma vez, e suas armadilhas ferem todos a até 3 m", "mods": {"engenhocas": 1}},
 	]},
 	"bardo": {"nome": "Voz Longa", "nos": [
-		{"id": "o1", "nome": "Fôlego Fundo", "desc": "canção (Q) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o1", "nome": "Fôlego Fundo", "desc": "canção (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Corda de Tripa", "desc": "+8% de vida", "mods": {"vida": 0.08}},
 		{"id": "o3", "nome": "Refrão de Coragem", "desc": "libera R: o grupo a até 9 m leva 30% menos dano por 6 s e perde lentidão e confusão", "mods": {}, "q2": true},
 		{"id": "o4", "nome": "Cantiga do Porto", "desc": "Q volta 15% mais rápido", "mods": {"recarga": -0.15}},
@@ -141,7 +141,7 @@ const OFICIO := {
 		{"id": "o10", "nome": "Hino de Vaurel", "desc": "a canção também dá 20% mais dano ao grupo e deixa 30% mais lentos os inimigos no alcance", "mods": {"hino": 1}},
 	]},
 	"cacador": {"nome": "Rastro Fundo", "nos": [
-		{"id": "o1", "nome": "Laço Rápido", "desc": "laço (Q) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o1", "nome": "Laço Rápido", "desc": "laço (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Faca de Esfola", "desc": "+8% de dano", "mods": {"dano": 0.08}},
 		{"id": "o3", "nome": "Rede de Caça", "desc": "libera R: prende e marca todos os Enfumados a até 7 m por 2 s", "mods": {}, "q2": true},
 		{"id": "o4", "nome": "Couro de Caça", "desc": "+10% de vida", "mods": {"vida": 0.10}},

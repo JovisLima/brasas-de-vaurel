@@ -84,8 +84,10 @@ func acao_agora() -> String:
 	if corpo.escalando:
 		return "escala"
 	if corpo.em_golpe():
+		if corpo.golpe_na_coreo:
+			return "coreo:%d" % corpo.golpe_n
 		return "%s:%d" % ["combo" if corpo.golpe_na_camada else ("conjura" if corpo.CONJURAR.has(corpo.golpe) else "golpe"), corpo.golpe_n]
-	if corpo.carga > 0.0:
+	if corpo.carga > 0.0 or corpo.preparo >= 0.0:
 		return "carga"
 	if corpo.mira:
 		return "mira"
@@ -106,6 +108,10 @@ func _process_modification_with_delta(delta: float) -> void:
 		_antes = _acao
 		_acao = acao
 		_medir_dif = 2
+		if corpo.em_coreografia():
+			# a coreografia já sai sozinha da pose que estava na tela
+			_medir_dif = 0
+			_t = _dur
 	if _medir_dif > 0:
 		# mede em dois quadros: o clipe que começou agora só aparece na pose do quadro seguinte
 		_medir_dif -= 1

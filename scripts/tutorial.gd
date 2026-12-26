@@ -6,13 +6,13 @@ extends Node
 const PASSOS := [
 	{"id": "coletar", "texto": "Golpeie uma árvore ou pedra (Espaço ou clique) para juntar material.",
 		"feito": "Isso! Tudo o que você coleta vai para o estoque da vila."},
-	{"id": "ivo", "texto": "Fale com Ivo Malho, o ferreiro (E), para ver as armas.",
+	{"id": "ivo", "texto": "Fale com Ivo Malho, o ferreiro (F), para ver as armas.",
 		"feito": "Ivo forja armas e a Nena faz armaduras. As oficinas deles melhoram com material."},
 	{"id": "muro", "texto": "Aperte B para erguer um muro (%s).",
 		"feito": "Muros seguram os Enfumados longe do Sino-Brasa. T ergue uma torre-brasa."},
-	{"id": "bau", "texto": "Abra o Baú da Partida (E) e escolha o que levar.",
+	{"id": "bau", "texto": "Abra o Baú da Partida (F) e escolha o que levar.",
 		"feito": "Boa escolha. O Espelho d'Água, ao lado, muda sua aparência."},
-	{"id": "sino", "texto": "Toque o Sino-Brasa (E) para começar o Dia 1.",
+	{"id": "sino", "texto": "Toque o Sino-Brasa (F) para começar o Dia 1.",
 		"feito": "À noite, proteja o sino. Quando um colosso surgir, siga a seta do minimapa e vá ao encontro dele!"},
 ]
 
