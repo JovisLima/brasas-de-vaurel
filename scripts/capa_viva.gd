@@ -12,6 +12,7 @@ extends MeshInstance3D
 const Equipamento = preload("res://scripts/equipamento.gd")
 const ArteFosca = preload("res://scripts/arte_fosca.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Qualidade = preload("res://scripts/qualidade.gd")
 const PASTA := "res://assets/modelos/capa/"
 const COLUNAS := 29  # as mesmas de capa_viva.glsl
 const LINHAS := 31
@@ -36,10 +37,10 @@ static var jeito := {
 	"suave": 0.06,  # s: amacia a velocidade do corpo
 	"turbulencia": 0.16,
 	"vento": 1.5,
+	"ritmo": 600.0,  # subpassos por segundo; na qualidade baixa, a metade
 	"teto": 0.25,  # seno de quanto a capa pode subir acima da linha dos ombros, para trás
 }
 const VEL_MAX := 14.0
-const SUBPASSO := 1.0 / 600.0
 const ACEL_MAX := 45.0
 const GIRO_MAX := 12.0
 const GROSSO := 0.012  # distância do pano às cápsulas (m)
@@ -85,6 +86,7 @@ const DO_GUARDA := [
 
 static var _moldes := {}
 static var _malhas := {}
+static var _texturas := {}
 static var _programa := {}  # shader e pipeline, um só para todas as capas
 
 var viva := false
@@ -282,12 +284,22 @@ func gola(costas: Node3D) -> void:
 	mi.material_override = m
 
 
+## Uma imagem da pasta da capa com mipmaps: as opções de importação não vão para o Git, e sem eles o pano cintila de longe.
+static func _textura(arquivo: String) -> Texture2D:
+	if not _texturas.has(arquivo) and ResourceLoader.exists(PASTA + arquivo):
+		var img := (load(PASTA + arquivo) as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.generate_mipmaps(arquivo == "capa_pano_rugas.png")
+		_texturas[arquivo] = ImageTexture.create_from_image(img)
+	return _texturas.get(arquivo)
+
+
 func _pintar() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://scripts/capa_viva.gdshader")
-	for t in [["pintura", "capa_guarda_cor.jpg" if _corpo == "guarda" else "capa_pano_cor.jpg"], ["rugas", "capa_pano_rugas.png"]]:
-		if ResourceLoader.exists(PASTA + t[1]):
-			m.set_shader_parameter(t[0], load(PASTA + t[1]))
+	m.set_shader_parameter("pintura", _textura("capa_guarda_cor.jpg" if _corpo == "guarda" else "capa_pano_cor.jpg"))
+	m.set_shader_parameter("rugas", _textura("capa_pano_rugas.png"))
 	m.set_shader_parameter("cor", _cor)
 	m.set_shader_parameter("brilho", _brilho)
 	var a = ArteFosca.atual()
@@ -509,7 +521,7 @@ func _passo() -> void:
 		q = -q
 	var w := q.get_axis() * q.get_angle() / dt if q.get_angle() > 1e-5 else Vector3.ZERO
 	_giro += (w.limit_length(GIRO_MAX) - _giro) * macio
-	var n := clampi(ceili(dt / SUBPASSO), 4, 16)
+	var n := clampi(ceili(dt * float(jeito["ritmo"]) * (0.5 if Qualidade.atual() == "baixa" else 1.0)), 4, 16)
 	var h := dt / n
 	var vl := volta * _vel
 	var inercia: float = jeito["inercia"]
