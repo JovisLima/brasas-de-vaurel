@@ -2294,12 +2294,16 @@ func _run() -> void:
 			torre = st
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.set_physics_process(false)  # sem vigias, para ver o Pavio chegar na torre
+	# nem mercadores: se o Ivo chega antes do golpe, o Pavio larga a torre e vai atrás dele
+	main.defesa.recolher()
+	main.defesa.set_physics_process(false)
 	var pav = main._make_enemy("pavio", torre.global_position * 0.85 + Vector3(0, 0.3, 0))
 	var g2 := 0
 	while torre.extinguished_left <= 0.0 and g2 < 40 and is_instance_valid(pav):
 		await wait(0.2)
 		g2 += 1
 	check(torre.extinguished_left > 0.0, "Pavio apaga a torre")
+	main.defesa.set_physics_process(true)
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.set_physics_process(true)
 	if is_instance_valid(pav):
