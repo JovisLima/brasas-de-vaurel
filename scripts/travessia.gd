@@ -376,7 +376,7 @@ func _portal(id: String, tipo: String, pos: Vector3, texto: String) -> Node3D:
 	n.rotation.y = clampf(wrapf(Util.yaw_for(Vector3(-pos.x, 0, -pos.z).normalized()), -PI, PI), -PORTAL_GIRO, PORTAL_GIRO)
 	# Pedra-Portal do Tripo: arco de pedra com runas, com a fresta virada para a frente
 	Tripo.objeto(n, "trv_pedra_portal", Vector3(0, 3.6, 0), -0.257)
-	VilaArteScript.largo_no_relevo(n, 2.5, main.altura)
+	VilaArteScript.largo_no_relevo(n, 2.5, main.relevo.altura_malha)
 	# acesa, o portal de brasa se abre na frente da fresta (portal_vfx.gd)
 	PortalVfx.criar(n, {"forma": PortalVfx.SOLTO, "meio": Vector2(0.86, 1.3), "cor": Color(1.0, 0.5, 0.2), "pos": Vector3(0, 1.62, 0.62), "piso": -1.62})
 	Util.sign_label(n, texto, Vector3(0, 3.4, 0)).modulate = Color(1.0, 0.8, 0.6)

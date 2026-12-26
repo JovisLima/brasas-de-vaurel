@@ -142,7 +142,7 @@ static func material_calcada(forma: int = 0, meia: float = 0.0) -> ShaderMateria
 
 
 ## Largo de pedra antiga para o meio do mapa (debaixo dos portais): deitado no relevo e de beira gasta. `altura` =
-## main.altura. O nó `n` já tem de estar no lugar.
+## main.relevo.altura_malha (a do chão que se vê). O nó `n` já tem de estar no lugar.
 static func largo_no_relevo(n: Node3D, raio: float, altura: Callable) -> MeshInstance3D:
 	const FATIAS := 36
 	const ANEIS := [0.0, 0.25, 0.5, 0.75, 0.94, 1.0]

@@ -1335,14 +1335,14 @@ func _peca(id: String, i: int, pos: Vector3) -> Ponto:
 	var cor: Color = ARTEFATOS[id]["cor"]
 	Tripo.objeto(n, "rel_laje_a", Vector3(1.7, 0, 0), 0.0, 1500)
 	# a peça do artefato (Tripo) flutua sobre a pedra
-	var lasca := Tripo.peca(n, "art_peca_" + id, 0.45, Vector3(0, 0.75, 0), 0.6)
+	var lasca := Tripo.peca(n, "art_peca_" + id, 0.45, Vector3(0, 1.1, 0), 0.6)
 	lasca.rotation.x = 0.25
 	var t := lasca.create_tween().set_loops()
-	t.tween_property(lasca, "position:y", 0.95, 1.2).set_trans(Tween.TRANS_SINE)
-	t.tween_property(lasca, "position:y", 0.75, 1.2).set_trans(Tween.TRANS_SINE)
+	t.tween_property(lasca, "position:y", 1.24, 1.2).set_trans(Tween.TRANS_SINE)
+	t.tween_property(lasca, "position:y", 1.1, 1.2).set_trans(Tween.TRANS_SINE)
 	# dentro da bolha das orbes, na cor da terra; a peça é o símbolo
-	OrbeVfx.criar(n, "", {"cor": cor, "pos": Vector3(0, 1.08, 0), "escala": 1.6, "miolo": false})
-	Util.sign_label(n, ARTEFATOS[id]["peca"], Vector3(0, 1.8, 0)).modulate = cor
+	OrbeVfx.criar(n, "", {"cor": cor, "pos": Vector3(0, 1.4, 0), "escala": 1.7, "miolo": false})
+	Util.sign_label(n, ARTEFATOS[id]["peca"], Vector3(0, 2.2, 0)).modulate = cor
 	return n
 
 
@@ -1352,7 +1352,7 @@ func _portal(id: String, pos: Vector3) -> Ponto:
 	n.hit_radius = 3.2
 	# de frente para a câmera (que olha sempre do sul), só um pouco virado para a vila: de lado o vórtice sumia
 	n.rotation.y = clampf(wrapf(Util.yaw_for(Vector3(-pos.x, 0, -pos.z).normalized()), -PI, PI), -PORTAL_GIRO, PORTAL_GIRO)
-	VilaArteScript.largo_no_relevo(n, 4.8, main.altura)
+	VilaArteScript.largo_no_relevo(n, 4.8, main.relevo.altura_malha)
 	# portal do Tripo: o arco olha para +Z (para os encaixes); o bloco é fundo, então vai um pouco para trás
 	Tripo.objeto(n, "are_portal", Vector3(0, 5.0, 0), 0.0, 8000).position += Vector3(0, 0, -1.7)
 	# o vórtice enche o vão do arco, na cor do artefato da terra (portal_vfx.gd); nasce fechado
