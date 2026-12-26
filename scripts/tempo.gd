@@ -1,10 +1,13 @@
 ## Tempo do dia: às vezes o dia amanhece com nevasca, chuva de cinzas, chuva ou neblina densa, que vale até o
 ## próximo amanhecer. Dentro da muralha da vila fica todo mundo abrigado.
 ## O anfitrião sorteia; os convidados recebem o tempo pela foto do mundo.
+## O tempo do dia dá o elemento do colosso da noite (scripts/elementos.gd): por isso, em dia de colosso ele quase
+## sempre vira. A trovoada é a chuva com raios: `atual` continua "chuva" (o mapa molha igual) e `trovoada` fica ligada.
 extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
+const Elementos = preload("res://scripts/elementos.gd")
 
 const TIPOS := {
 	"nevasca": {"nome": "Nevasca", "desde": 3, "clima": "frio",
@@ -20,7 +23,12 @@ const TIPOS := {
 		"desc": "Quase não se vê nada, mas os Enfumados também enxergam pouco: dá para passar perto sem ser notado.",
 		"particula": Color(0, 0, 0, 0), "queda": 0.0, "neblina": 5.0, "ceu": Color(0.78, 0.8, 0.84)},
 }
+const TROVOADA := {"nome": "Trovoada",
+	"desc": "Chuva com raios. Não faz mal a ninguém e apaga as queimadas, mas o que sobe da névoa num dia assim vem carregado."}
 const CHANCE := 0.4
+const CHANCE_COLOSSO := 0.8
+## Segundos entre um relâmpago e outro na trovoada.
+const RELAMPAGOS := Vector2(8.0, 20.0)
 ## Vida por segundo que a nevasca e a chuva de cinzas tiram fora da muralha, sem o traje certo.
 const DANO := 1.5
 ## Riscos de chuva na qualidade Alta (Média 75%, Baixa 50%).
@@ -30,7 +38,11 @@ const AGGRO_NEBLINA := 0.55
 
 var main
 var atual := ""
+## Chuva com raios (só com `atual` == "chuva").
+var trovoada := false
 var _ultimo := ""
+var _raio_em := 6.0
+var _clarao: DirectionalLight3D
 var _t := 0.0
 var _particulas: CPUParticles3D
 var _chuva: MultiMeshInstance3D
@@ -60,6 +72,13 @@ func _ready() -> void:
 	_particulas.mesh = q
 	add_child(_particulas)
 	_montar_chuva()
+	# clarão dos relâmpagos: apagado (e fora da conta de luz) entre um e outro
+	_clarao = DirectionalLight3D.new()
+	_clarao.light_color = Color(0.72, 0.8, 1.0)
+	_clarao.rotation_degrees = Vector3(-55.0, 130.0, 0)
+	_clarao.shadow_enabled = false
+	_clarao.visible = false
+	add_child(_clarao)
 	# floco macio e redondo
 	m.albedo_texture = _floco()
 	q.size = Vector2(0.16, 0.16)
@@ -96,6 +115,25 @@ func _chover() -> void:
 	mat.set_shader_parameter("forca", f)
 
 
+## Trovoada: de vez em quando o céu clareia (dois pulsos curtos e fracos) e o trovão chega depois. Só visual e som,
+## cada computador com o seu.
+func _relampejar(delta: float) -> void:
+	if not trovoada or not _chuva.visible or main.montando:
+		return
+	_raio_em -= delta
+	if _raio_em > 0.0:
+		return
+	_raio_em = randf_range(RELAMPAGOS.x, RELAMPAGOS.y)
+	_clarao.visible = true
+	var tw := _clarao.create_tween()
+	tw.tween_property(_clarao, "light_energy", 0.9, 0.05).from(0.0)
+	tw.tween_property(_clarao, "light_energy", 0.25, 0.09)
+	tw.tween_property(_clarao, "light_energy", 0.65, 0.05)
+	tw.tween_property(_clarao, "light_energy", 0.0, 0.5)
+	tw.tween_callback(_clarao.hide)
+	get_tree().create_timer(randf_range(0.5, 2.0), false).timeout.connect(func(): Fx.play("trovao", -7.0, 0.12))
+
+
 func _floco() -> GradientTexture2D:
 	var g := Gradient.new()
 	g.set_color(0, Color.WHITE)
@@ -112,26 +150,43 @@ func _floco() -> GradientTexture2D:
 
 
 func nome() -> String:
-	return String(TIPOS[atual]["nome"]) if TIPOS.has(atual) else ""
+	return String(_dados()["nome"]) if TIPOS.has(atual) else ""
 
 
 func texto() -> String:
-	return "Tempo: %s. %s" % [TIPOS[atual]["nome"], TIPOS[atual]["desc"]] if TIPOS.has(atual) else ""
+	return "Tempo: %s. %s" % [_dados()["nome"], _dados()["desc"]] if TIPOS.has(atual) else ""
 
 
-## Anfitrião: sorteia o tempo do dia que começa (nunca o mesmo duas vezes seguidas).
+func _dados() -> Dictionary:
+	return TROVOADA if trovoada else TIPOS[atual]
+
+
+## O tempo de agora como `definir` o entende (salvamento e coop): "trovoada" no lugar de "chuva" com raios.
+func codigo() -> String:
+	return "trovoada" if trovoada else atual
+
+
+## Anfitrião: sorteia o tempo do dia que começa (nunca o mesmo duas vezes seguidas). Em dia de colosso valem todos,
+## para o colosso da noite poder vir em qualquer elemento.
 func sortear(dia: int, rng: RandomNumberGenerator) -> void:
-	if rng.randf() >= CHANCE:
+	var de_colosso: bool = main != null and String(main.chefe_da_noite(dia)) in Elementos.NOME_VARIANTE
+	if rng.randf() >= (CHANCE_COLOSSO if de_colosso else CHANCE):
 		definir("")
 		return
 	var ops: Array = []
 	for id in TIPOS:
-		if dia >= int(TIPOS[id]["desde"]) and id != _ultimo:
+		if (de_colosso or dia >= int(TIPOS[id]["desde"])) and id != _ultimo:
 			ops.append(id)
+			if id == "chuva":
+				ops.append("trovoada")
 	definir(ops[rng.randi() % ops.size()] if not ops.is_empty() else "")
 
 
+## `id`: um de TIPOS, "trovoada" ou "" (tempo limpo).
 func definir(id: String) -> void:
+	trovoada = id == "trovoada"
+	if trovoada:
+		id = "chuva"
 	if id != "" and not TIPOS.has(id):
 		id = ""
 	atual = id
@@ -183,6 +238,7 @@ func _process(delta: float) -> void:
 	# a noite e a Fenda escondem a nevasca/cinza (a Fenda é coberta)
 	_particulas.visible = not main.masmorra.dentro(main.player.global_position)
 	_chover()
+	_relampejar(delta)
 	if Rede.cliente() or main.state != "playing" or main.preparo or atual == "":
 		return
 	_t -= delta

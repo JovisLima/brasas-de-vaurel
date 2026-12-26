@@ -4,7 +4,7 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 ## Fluxo do golpe do jogador (`scripts/player.gd`)
 1. `golpear(forte)` (~l.984): mira, `_anim_golpe`, som, espera `tempo_do_acerto(forte)`.
 2. `_attack(forte, so_dano)` (~l.1071): rastro (`Combate.rastro` se sem corpo), anel no carregado, acerto no arco. No convidado manda `Rede.acao.rpc_id(1, "atacar", ...)` e só faz o visual.
-3. Dano em inimigo: `enemy.gd: take_hit(amount, from)` → `reagir(...)`, `_die()` → `Combate.cadaver`. Colosso: `boss.gd`. Inimigos do Tripo: `inimigo_tripo.gd` (`morrer()`).
+3. Dano em inimigo: `enemy.gd: take_hit(amount, from, el = "")` (`el` = elemento do golpe, ver "Elementos") → `reagir(...)`, `_die()` → `Combate.cadaver`. Colosso: `boss.gd`. Inimigos do Tripo: `inimigo_tripo.gd` (`morrer()`).
 4. Dano em jogador: `player.gd: take_damage(amount, from)`. Estruturas/NPC/sino também têm `take_damage`.
 
 ## Armas e habilidades
@@ -13,6 +13,13 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - Especial = tecla C (recarga); Suprema = Tab (enche com `Game.SUPREMA_GOLPES`).
 - Status em inimigo: `lentidao`, `burn`, `stun`, `mark` (enemy.gd). Combos entre ofícios: `combo_para`, `_aplicar_combo`.
 - Comuns por bioma: `enemy.LOCAIS_DA_TERRA` + `do_bioma()` trocam os comuns nos acampamentos e na Fenda de cada terra; regiões e ruínas têm lista própria (`main.AREAS/NINHOS`, `ruinas.RUINAS`). `KINDS[k]["lento"]` = lentidão no jogador ao acertar; `"cuspe"` = cor da bola (atira de longe). Visual: `inimigo_tripo.VARIANTES` (modelo de outro tipo + `tinta`/`cor_brilho` no shader).
+
+## Elementos (`scripts/elementos.gd`, só tabelas e contas)
+- Seis: fogo, gelo, agua, raio, terra, sombra. `DADOS[el]["forte"]` = quem ele vence; ×`FORTE` (1,4) no alvo fraco, ×`FRACO` (0,75) em quem resiste (quem o vence, ou o mesmo elemento). Média geral ×1,0.
+- Quem tem: toda arma (`Game.WEAPONS[id]["elemento"]`), monstros da terra (`DOS_INIMIGOS`; Enfumados não têm) e colossos (`DOS_COLOSSOS`). Torre e Sino batem com "fogo". A arma na mão dá o elemento a tudo o que o jogador causa: habilidade com elemento próprio passa `el` no `take_hit`. Dano exato, sem elemento: `take_hit(x, p, "neutro")` (testes).
+- Variante do colosso: o tempo do dia escolhe (`Elementos.variante(kind, main.tempo)`: chuva = água, trovoada = raio, nevasca = gelo, chuva de cinzas = fogo, neblina = sombra; tempo limpo = o de sempre; O Silêncio não muda). `boss.variante` troca o `elemento` e o nome ("Carapaçu de Água").
+- Efeitos: passar sempre `boss.kind_fx()` ("carapacu:fogo") no lugar de `kind` para VfxColossos e impactos; `VfxColossos.paleta()` entende os dois. Para olhar só o colosso: `kind.get_slice(":", 0)`.
+- Tela: selo do elemento na barra de vida do inimigo e no espaço da arma, número de dano na cor ("Eficaz!"/"Resistiu"), "Fraco contra" na barra do colosso, inventário e bestiário. Teste: `tests/elementos_teste.tscn`; fotos: `tests/fotos_elementos.tscn`.
 
 ## Mira das habilidades de disparo (`scripts/mira_disparo.gd` + `mira_chao.gdshader`)
 - Segurar a tecla mira, soltar dispara (`player._passo_da_mira`); Rolar, Atacar, botão direito ou B cancelam sem gastar recarga. Só local: nada da mira vai para a rede, fora a pose ("mira" em `anim_atual`).

@@ -15,15 +15,21 @@ extends RefCounted
 const Efeitos = preload("res://scripts/efeitos.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
 const MagiaProfana = preload("res://scripts/magia_profana.gd")
+const Elementos = preload("res://scripts/elementos.gd")
 
 const AURA := "AuraFase2"
+## Na variante elemental o detalhe do golpe é o do elemento (o do colosso que já nasce com ele).
+const DETALHE_DO_ELEMENTO := {"gelo": "carapacu", "fogo": "tecelao", "raio": "arauto", "sombra": "silencio", "agua": "agua"}
 
 
 # ---------------------------------------------------------------- paletas
 
 ## Paleta do colosso: chaves de vfx_camadas + "aviso" (borda do círculo de preparo), "queimado" (faixa da
 ## desintegração), "detrito"/"detrito_cor" (o que salta do chão), "aura_tex"/"aura_aditivo".
+## `kind` pode trazer a variante elemental ("carapacu:fogo", boss.kind_fx): aí a cor é a do elemento.
 static func paleta(kind: String) -> Dictionary:
+	if ":" in kind:
+		return Elementos.paleta(kind.get_slice(":", 1))
 	match kind:
 		"carapacu": # gelo e casco verde-água
 			return C.paleta(Color(0.34, 0.74, 0.72), {"nucleo": Color(0.86, 1.0, 0.98), "borda": Color(0.1, 0.3, 0.3),
@@ -312,7 +318,7 @@ static func fase(boss) -> void:
 	var main: Node = boss.main
 	if main == null or boss.visual == null:
 		return
-	var kind := String(boss.kind)
+	var kind: String = boss.kind_fx()
 	var pal := paleta(kind)
 	var pos: Vector3 = boss.global_position
 	C.explosao_camadas(main, pos, 6.0, pal, 2.0, {"faiscas": 28, "fumaca": 22, "residuos": 24,
@@ -335,7 +341,7 @@ static func aura(boss) -> void:
 	var visual: Node3D = boss.visual
 	if visual == null or not C.ok(visual) or visual.has_node(AURA):
 		return
-	var pal := paleta(String(boss.kind))
+	var pal := paleta(boss.kind_fx())
 	var s := float(boss.KINDS[boss.kind].get("escala", 3.0))
 	var aditivo: bool = pal["aura_aditivo"]
 	var sobe := 0.6 if String(pal["aura_tex"]) == "lodo" else 1.8
@@ -425,6 +431,8 @@ static func _detritos(pai: Node, pal: Dictionary, tam: float, qtd: int, vel: flo
 
 ## Detalhe do elemento no golpe (≤ 10 partículas ou só imagens).
 static func _detalhe(main: Node, no: Node3D, pos: Vector3, raio: float, kind: String, pal: Dictionary, _escala: float) -> void:
+	if ":" in kind:
+		kind = DETALHE_DO_ELEMENTO.get(kind.get_slice(":", 1), "")
 	match kind:
 		"carapacu":
 			# geada que se espalha
@@ -442,6 +450,9 @@ static func _detalhe(main: Node, no: Node3D, pos: Vector3, raio: float, kind: St
 		"mae_lodo":
 			Efeitos.folha(main, pos + Vector3(0, 1.0, 0), "respingo_lodo_4x4", raio * 0.9, 0.55)
 			Efeitos.chao(main, pos, "lodo", raio * 0.55, 2.2, Color(1, 1, 1, 0.85), false, 0.3, 0.0, 0.1)
+		"agua":
+			Efeitos.chao(main, pos, "brilho", raio * 0.9, 1.4, Color(pal["energia"], 0.35), true, 0.3, 0.0, 0.2)
+			C.onda_ar(main, pos + Vector3(0, 0.8, 0), raio * 1.2, Color(pal["acento"], 0.35), 0.5)
 		"tecelao":
 			# fios de brasa que estalam rente ao chão
 			for i in 5:
