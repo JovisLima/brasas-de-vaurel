@@ -2685,7 +2685,7 @@ func _run() -> void:
 				check(b.eco_carga_left <= 0.0 and b.exposto_left > 0.0 and b.stun_left > 0.0, "golpe nas costas interrompe o Rugido-Eco")
 				var hp_e2: float = b.health
 				p.global_position = b.global_position + frente_e * 4.0 + Vector3(0, 1, 0)
-				b.take_hit(20.0, p)
+				b.take_hit(20.0, p, "neutro")
 				check(hp_e2 - b.health >= 39.0, "Eco-de-Pedra exposto leva dano em dobro (%d)" % int(hp_e2 - b.health))
 				p.global_position = Vector3(0, 1, 4.5)
 			"silencio":
