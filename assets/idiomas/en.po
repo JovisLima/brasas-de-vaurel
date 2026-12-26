@@ -7200,3 +7200,126 @@ msgstr "Ends in %s"
 
 msgid "%s: ver o que está ajudando ou atrapalhando você"
 msgstr "%s: see what is helping or hindering you"
+
+msgid "Isso! O que você junta vai para a mochila, e o Ivo e a Nena usam direto dela."
+msgstr "That's it! What you gather goes into your backpack, and Ivo and Nena use it straight from there."
+
+msgid "Com um machado sai material a cada golpe. Já já o Ivo forja um para você."
+msgstr "With an axe, every hit yields material. Ivo will forge you one soon."
+
+msgid "Essa pancada é bem mais forte. Guarde para os inimigos grandes."
+msgstr "That blow hits much harder. Save it for the big enemies."
+
+msgid "Role quando o inimigo se encolher para bater: ele erra."
+msgstr "Roll when an enemy winds up to strike: it will miss."
+
+msgid "Pronto! Agora siga o objetivo no canto da tela: ele mostra uma coisa de cada vez."
+msgstr "Done! Now follow the objective in the corner of the screen: it shows one thing at a time."
+
+msgid "%s ou clique"
+msgstr "%s or click"
+
+msgid "o analógico esquerdo"
+msgstr "the left stick"
+
+msgid "Ande com %s até um galho ou pedrinha e pegue com %s."
+msgstr "Move with %s to a twig or pebble and pick it up with %s."
+
+msgid "Golpeie uma árvore ou pedra com %s. De mãos nuas, 3 golpes dão 1 material."
+msgstr "Strike a tree or rock with %s. Bare-handed, 3 hits yield 1 material."
+
+msgid "Segure %s até brilhar e solte: é o golpe carregado."
+msgstr "Hold %s until it glows, then release: that's the charged attack."
+
+msgid "Aperte %s para rolar e escapar dos golpes."
+msgstr "Press %s to roll and dodge attacks."
+
+msgid "Use a habilidade do seu ofício com %s. Ela volta sozinha depois de um tempo."
+msgstr "Use your calling's skill with %s. It recharges on its own after a while."
+
+msgid "Construções: muros e torres seguram os Enfumados. Com 10 madeira, a Nena também faz a sua primeira armadura."
+msgstr "Buildings: walls and towers hold back the Smokeborn. With 10 wood, Nena can also make your first armor."
+
+msgid "Árvore de habilidades: cada nível dá um ponto para gastar nela."
+msgstr "Skill tree: each level gives you a point to spend on it."
+
+msgid "Sino-Brasa: com mais nível ele ganha vida e libera a Serraria e a Pedreira."
+msgstr "Emberbell: at higher levels it gains health and unlocks the Sawmill and the Quarry."
+
+msgid "Você já tem o material. Fale com Ivo Malho (%s) e forje o Machado de Madeira."
+msgstr "You have the materials. Talk to Ivo Malho (%s) and forge the Wooden Axe."
+
+msgid "Pegue galhos e pedrinhas do chão (%s) para o Machado de Madeira: %s."
+msgstr "Pick up twigs and pebbles from the ground (%s) for the Wooden Axe: %s."
+
+msgid "Golpeie árvores e pedras, dentro ou fora da muralha: %s."
+msgstr "Strike trees and rocks, inside or outside the wall: %s."
+
+msgid "Vá até um portão e aperte %s para erguer um muro (%s) ou %s para uma torre-brasa (%s)."
+msgstr "Go to a gate and press %s to raise a wall (%s) or %s for an ember tower (%s)."
+
+msgid "A névoa sobe quando o dia acabar. Até lá, junte mais material ou faça uma armadura com a Nena."
+msgstr "The mist rises when the day ends. Until then, gather more material or have Nena make you some armor."
+
+msgid "Defenda os portões até o amanhecer. %s rola, %s usa a habilidade e %s bebe o Frasco de Brasa."
+msgstr "Defend the gates until dawn. %s rolls, %s uses your skill and %s drinks the Ember Flask."
+
+msgid "Aperte %s e escolha uma habilidade na árvore do seu ofício."
+msgstr "Press %s and choose a skill in your calling's tree."
+
+msgid "Siga uma estrada para fora da muralha, ache um Pilar de Brasa e acenda (%s). Custa %s, que sai dos Enfumados e dos baús."
+msgstr "Follow a road out of the wall, find an Ember Pillar and light it (%s). It costs %s, dropped by Smokeborn and found in chests."
+
+msgid "Você já tem o material. Fale com o Sino (%s) e suba para o nível 2."
+msgstr "You have the materials. Talk to the Bell (%s) and raise it to level 2."
+
+msgid "Para o nível 2: %s."
+msgstr "For level 2: %s."
+
+msgid "Para o nível 2: %s. A cinza-viva vem do baú da Fenda na Névoa, que se abre no dia 3, e dos pedidos do Quadro."
+msgstr "For level 2: %s. Living ash comes from the chest in the Rift in the Mist, which opens on day 3, and from requests on the Board."
+
+msgid "Ele sobe na noite 4. Melhore portões e torres (%s) e vá ao encontro dele."
+msgstr "It rises on night 4. Upgrade gates and towers (%s) and go out to meet it."
+
+msgid "madeira %d/%d"
+msgstr "wood %d/%d"
+
+msgid "pedra %d/%d"
+msgstr "stone %d/%d"
+
+msgid "brasa %d/%d"
+msgstr "ember %d/%d"
+
+msgid "cinza-viva %d/%d"
+msgstr "living ash %d/%d"
+
+msgid "Dia 1\nVocê chegou sem nada. Junte madeira e pedra, faça um machado e, quando a névoa subir, proteja o Sino-Brasa."
+msgstr "Day 1\nYou arrived with nothing. Gather wood and stone, make an axe and, when the mist rises, protect the Emberbell."
+
+msgid "Sim, me mostre os controles"
+msgstr "Yes, show me the controls"
+
+msgid "Pule os controles e só me guie"
+msgstr "Skip the controls, just guide me"
+
+msgid "Já sei jogar, sem guia"
+msgstr "I know how to play, no guide"
+
+msgid "\"Primeira vez em Vaurel? Posso te mostrar os controles, leva um minutinho e o dia espera. Depois eu vou dizendo o que fazer, uma coisa de cada vez.\""
+msgstr "\"First time in Vaurel? I can show you the controls. It takes a minute, and the day will wait. After that I'll tell you what to do, one thing at a time.\""
+
+msgid "Pipa: Combinado! Siga o objetivo no canto da tela."
+msgstr "Pipa: Deal! Follow the objective in the corner of the screen."
+
+msgid "Parar a aula dos controles"
+msgstr "Stop the controls lesson"
+
+msgid "Me mostre os controles"
+msgstr "Show me the controls"
+
+msgid "Me guie nesta temporada, como na primeira vez"
+msgstr "Guide me this season, like the first time"
+
+msgid "Dê um ataque pesado com %s."
+msgstr "Make a heavy attack with %s."
