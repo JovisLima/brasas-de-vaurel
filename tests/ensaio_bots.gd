@@ -586,6 +586,14 @@ func _comprar() -> void:
 	if ferido and Game.can_pay(conserto, main.player):
 		main._repair_muralha()
 		_anotar_compra("conserto", "muralha", conserto)
+	# torres feridas: o conserto custa material desde o PR 179 (antes não havia)
+	if main.has_method("torre_ferida"):
+		for s in _torres():
+			if main.torre_ferida(s):
+				var ct: Dictionary = main.custo_conserto_torre(s)
+				if Game.can_pay(ct, main.player):
+					main._consertar_torre(s)
+					_anotar_compra("conserto", "torre", ct)
 	for k in 4:
 		var item := _proxima_compra()
 		if item.is_empty():
