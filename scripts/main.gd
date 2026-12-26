@@ -88,6 +88,7 @@ const VilaArteScript = preload("res://scripts/vila_arte.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const ColetaScript = preload("res://scripts/coleta_cenario.gd")
 const GuiadaScript = preload("res://scripts/temporada_guiada.gd")
+const MarcaGuiaScript = preload("res://scripts/marca_guia.gd")
 const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
 const LuzesMataScript = preload("res://scripts/luzes_mata.gd")
 const TravessiaScript = preload("res://scripts/travessia.gd")
@@ -303,6 +304,8 @@ var coleta
 var coleta_chao
 ## Primeira temporada guiada (etapas no objetivo da vez): scripts/temporada_guiada.gd
 var guiada
+## Seta que aponta o alvo do tutorial e da temporada guiada: scripts/marca_guia.gd
+var marca_guia
 ## Durante o _decorate: ids da coleta alinhados com os transforms de cada MultiMesh.
 var _ids_cen := {}
 ## Conquistas e títulos da conta (ver conquistas.gd).
@@ -675,6 +678,9 @@ func _ready() -> void:
 	guiada = GuiadaScript.new()
 	guiada.main = self
 	add_child(guiada)
+	marca_guia = MarcaGuiaScript.new()
+	marca_guia.main = self
+	add_child(marca_guia)
 	conquistas = ConquistasScript.new()
 	conquistas.main = self
 	add_child(conquistas)
@@ -2668,7 +2674,7 @@ func _process(delta: float) -> void:
 		bell.heal(2.0 * delta)
 	_sufocar(delta)
 	_sofrer_clima(delta)
-	if not cenas.em_historia():  # a cinemática de abertura não gasta o Dia 1
+	if not cenas.em_historia() and not tutorial.segura_o_dia():  # a cinemática e a aula dos controles não gastam o Dia 1
 		phase_left -= delta
 	if is_night and not levas.is_empty():
 		_chegar_levas()
@@ -2743,13 +2749,13 @@ func _start_night() -> void:
 	if chefe_da_noite(day) != "":
 		_spawn_boss(chefe_da_noite(day))
 		if colossus.kind == "silencio":
-			hud.show_message(texto_chegada_silencio(), 9.0)
+			hud.show_message(texto_chegada_silencio(), 9.0, true)
 		else:
-			hud.show_message("Noite %d\n%s emergiu da névoa em %s, a %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa." % [day, colossus.boss_name(), NINHOS[ninho_atual]["nome"], rumo(Vector3.ZERO, colossus.global_position)], 6.0)
+			hud.show_message("Noite %d\n%s emergiu da névoa em %s, a %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa." % [day, colossus.boss_name(), NINHOS[ninho_atual]["nome"], rumo(Vector3.ZERO, colossus.global_position)], 6.0, true)
 	elif evento != "":
-		hud.show_message("Noite %d\n%s" % [day, texto_evento()], 6.0)
+		hud.show_message("Noite %d\n%s" % [day, texto_evento()], 6.0, true)
 	else:
-		hud.show_message("Noite %d\nOs Enfumados sobem da névoa!" % day, 4.0)
+		hud.show_message("Noite %d\nOs Enfumados sobem da névoa!" % day, 4.0, true)
 	if not engolidas.is_empty():
 		hud.toast("A névoa subiu e engoliu: %s." % ", ".join(engolidas))
 
@@ -2817,8 +2823,11 @@ func _start_day() -> void:
 	resgates.sortear()
 	ruina_andante.sortear()
 	_sortear_evento("dia")
-	tempo.sortear(day, rng)
-	missoes.sortear(day, rng)
+	if guiada.adiar("clima"):
+		tempo.definir("")
+	else:
+		tempo.sortear(day, rng)
+	missoes.sortear(0 if guiada.adiar("pedido") else day, rng)
 	_update_caravan()
 	if not desafio.ativo:
 		Save.save_season(self)  # o desafio é numa sentada só: sem salvamento
@@ -2837,7 +2846,8 @@ func _start_day() -> void:
 		progressao.dar_xp_todos(ProgressaoScript.XP["amanhecer"])
 	if sem_fim:
 		extra = "Modo Sem Fim: os Enfumados estão %d%% mais fortes.\n" % int(round((escala_sem_fim() - 1.0) * 100.0)) + extra
-	hud.show_message("%s\n%s" % [texto_dia(), extra], 6.0 if evento != "" else 4.0)
+	# na frente dos anúncios que os sorteios acima acabaram de pôr na fila (Fenda, Caravana, Ruína Andante)
+	hud.show_message("%s\n%s" % [texto_dia(), extra], 6.0 if evento != "" else 4.0, true)
 
 
 ## Ensaio de balanceamento: os Enfumados da noite que sobram ao amanhecer se desfazem com o sol
@@ -2858,7 +2868,7 @@ func _sobras_ao_sol() -> void:
 ## Sorteia (ou não) o evento da fase que começa. Nunca repete o anterior; noite de colosso fica sem evento.
 func _sortear_evento(fase: String) -> void:
 	evento = ""
-	if day < 2 or (fase == "noite" and chefe_da_noite(day) != ""):
+	if day < 2 or guiada.adiar("evento") or (fase == "noite" and chefe_da_noite(day) != ""):
 		return
 	# evento raro: sorteado antes, com chance pequena, e nunca duas noites seguidas
 	if fase == "noite" and day >= Game.EVENTO_RARO_DESDE and _ultimo_evento != "chuva_brasa" and rng.randf() < Game.CHANCE_EVENTO_RARO:
@@ -4597,7 +4607,7 @@ func _update_hud() -> void:
 		"traje": String(Game.TRAJES[player.traje]["nome"]) if Game.TRAJES.has(player.traje) else "",
 		"refeicao": [String(pesca.RECEITAS[player.refeicao]["nome"]), ceil(player.refeicao_left)] if player.refeicao != "" else [],
 		"pontos": livres,
-		"objetivo": _objetivo_da_vez(),
+		"objetivo": _objetivo_da_vez(), "aos_poucos": guiada.novato(),
 		"oficio": "%s  ·  %s%s" % [Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"], ("  ·  " + String(Game.TRAJES[player.traje]["nome"])) if Game.TRAJES.has(player.traje) else ""],
 	})
 	if is_instance_valid(colossus) and state == "playing":
@@ -5143,6 +5153,7 @@ func _apply_save(data: Dictionary) -> void:
 	tempo.definir(String(data.get("tempo", "")))
 	clima.pular()
 	missoes.sortear(day, rng)
+	guiada.retomar(int(data.get("guiada", -1)))
 	avancar_nevoa(raio_nevoa_no_dia(day))
 	dificuldade = String(data.get("dificuldade", dificuldade))
 	if not Game.DIFICULDADES.has(dificuldade):
@@ -5341,7 +5352,7 @@ func _pick_color(id: String) -> void:
 func _update_caravan() -> void:
 	if Rede.cliente():
 		return  # o convidado recebe a caravana na fotografia
-	var hoje := not is_night and not preparo and state == "playing" and (day % 2 == 0 or evento == "caravana")
+	var hoje: bool = not is_night and not preparo and state == "playing" and (day % 2 == 0 and not guiada.adiar("caravana") or evento == "caravana")
 	if not hoje:
 		if caravana.estado != "longe":
 			caravana.parar()
@@ -5397,8 +5408,6 @@ func abrir_bau_vila(who) -> void:
 			Rede.abrir_tela.rpc_id(int(who.peer_id), "bau")
 		return
 	inventario.abrir("bau")
-	if tutorial != null:
-		tutorial.evento("bau_vila")
 
 
 func fechar_telas() -> void:
@@ -5455,8 +5464,6 @@ func _talk(npc) -> void:
 			_talk_voz()
 		"ivo":
 			_open_forge(ator(), "arma")
-			if ator() == player:
-				tutorial.evento("ivo")
 		"nena":
 			_open_forge(ator(), "armadura")
 		"pipa":
@@ -5482,11 +5489,13 @@ const DICAS_PIPA := [
 func _talk_pipa() -> void:
 	var text := "\"Oi! Sou a Pipa, aprendiz da Mestra Ilda.\"\n\nDica: %s" % DICAS_PIPA[rng.randi_range(0, DICAS_PIPA.size() - 1)]
 	var options: Array = []
-	if preparo and ator() == player:
+	if not preparo and ator() == player:
 		if tutorial.ativo():
-			options.append(_opt("Parar o tutorial", true, tutorial.parar))
-		else:
-			options.append(_opt("Me mostre o básico (tutorial)", true, tutorial.comecar))
+			options.append(_opt("Parar a aula dos controles", true, tutorial.concluir))
+		elif not is_night:
+			options.append(_opt("Me mostre os controles", true, tutorial.comecar))
+		if day == 1 and not Rede.cliente() and not guiada.ativa and not desafio.ativo and not sem_fim:
+			options.append(_opt("Me guie nesta temporada, como na primeira vez", true, _pedir_guia))
 	options.append(_opt("Combos entre ofícios  →", true, _combos_pipa))
 	options.append(_opt("Valeu, Pipa!", true, Callable()))
 	menu.open("Pipa Faísca", text, options)
@@ -5545,16 +5554,31 @@ func _enfeitar_vila(nivel: int) -> void:
 		Fx.embers(self, pos + Vector3(0, 2.6, 0), 0.6, 16)
 
 
-## Primeira preparação da conta: a Pipa se oferece para mostrar o básico.
+## Começo do Dia 1 na primeira temporada da conta: a Pipa se oferece para mostrar os controles.
 func _oferecer_tutorial() -> void:
-	if Rede.cliente() or bool(Save.account.get("tutorial", false)) or state != "playing" or not preparo:
+	if bool(Save.account.get("tutorial", false)) or state != "playing" or preparo or day != 1 or desafio.ativo:
 		return
-	hud.message.text = ""  # a mensagem de "Preparação" ficaria por cima do menu
-	hud.message_left = 0.0
-	menu.open("Pipa Faísca", "\"Primeira vez em Vaurel? Posso te mostrar o básico antes de tocar o sino. Leva um minutinho.\"", [
-		_opt("Sim, me mostre", true, tutorial.comecar),
-		_opt("Já sei jogar", true, tutorial.concluir),
-	])
+	hud.show_message("", 0.01)  # a mensagem do Dia 1 ficaria por cima do menu
+	var options: Array = [_opt("Sim, me mostre os controles", true, tutorial.comecar)]
+	if not Rede.cliente():
+		options.append(_opt("Pule os controles e só me guie", true, tutorial.concluir))
+	options.append(_opt("Já sei jogar, sem guia", true, _sem_guia))
+	menu.open("Pipa Faísca", "\"Primeira vez em Vaurel? Posso te mostrar os controles, leva um minutinho e o dia espera. Depois eu vou dizendo o que fazer, uma coisa de cada vez.\"", options)
+
+
+## Quem já conhece o jogo: nem tutorial nem temporada guiada.
+func _sem_guia() -> void:
+	guiada.terminar()
+	Save.account["guiada_feita"] = true
+	tutorial.concluir()
+
+
+## Pedido na Pipa no Dia 1: esta temporada passa a ser guiada, como a primeira.
+func _pedir_guia() -> void:
+	Save.account["guiada_feita"] = false
+	Save.save_account()
+	guiada.iniciar()
+	hud.toast("Pipa: Combinado! Siga o objetivo no canto da tela.", 4.5)
 
 
 func _talk_ilda() -> void:
@@ -5889,7 +5913,6 @@ func _enter_preparo() -> void:
 		if is_instance_valid(remotos[id]):
 			remotos[id].pronto_lobby = false
 	hud.show_message("Preparação\nEscolha o que levar no Baú da Partida. Depois toque o Sino-Brasa (E) para começar.", 7.0)
-	_oferecer_tutorial.call_deferred()
 
 
 func itens_permitidos() -> int:
@@ -5911,8 +5934,6 @@ func _open_bau() -> void:
 	options.append(_opt("Personalizar o personagem  →", true, _open_espelho))
 	options.append(_opt("Fechar", true, Callable()))
 	menu.open("Baú da Partida", text, options)
-	if ator() == player:
-		tutorial.evento("bau")
 
 
 func escolher_item(id: String) -> void:
@@ -5988,9 +6009,11 @@ func begin_season() -> void:
 	if desafio.ativo:
 		aviso_para_todos("Desafio da Semana %s\n%s" % [desafio.semana, DesafioScript.texto_regras(desafio.regras)], true)
 	else:
-		cenas.tocar("abertura", func(): hud.show_message("Dia 1\nVocê chegou sem nada. Pegue galhos e pedrinhas do chão (E) e soque árvores e pedras. Quando a névoa subir, proteja o Sino-Brasa.", 6.0))
+		cenas.tocar("abertura", func():
+			hud.show_message("Dia 1\nVocê chegou sem nada. Junte madeira e pedra, faça um machado e, quando a névoa subir, proteja o Sino-Brasa.", 6.0)
+			if not cenas.em_teste():
+				_oferecer_tutorial())
 	guiada.iniciar()
-	tutorial.evento("sino")
 
 
 ## Espelho d'Água: escolhe a aparência e o tom da roupa (fica salvo na conta).
@@ -6477,6 +6500,7 @@ func foto_rapida() -> Dictionary:
 		"bichos": montarias.foto(),
 		"vend": defesa.foto(),
 		"drops": drops.foto(),
+		"guia": guiada.foto(),
 	}
 
 
@@ -6560,7 +6584,9 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 		_mostrar_hub(preparo)
 		if not preparo and day == 1 and not is_night and not desafio.ativo:
 			# o anfitrião tocou o sino: o convidado vê a abertura também
-			cenas.tocar("abertura")
+			cenas.tocar("abertura", func():
+				if not cenas.em_teste():
+					_oferecer_tutorial())
 	var sino: Array = f["sino"]
 	if float(sino[0]) < bell.health:
 		Util.flash(bell.body_mesh, bell.base_color)
@@ -6582,6 +6608,7 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	montarias.aplicar_rede(f.get("bichos", []))
 	defesa.aplicar_rede(f.get("vend", []))
 	drops.aplicar_rede(f.get("drops", []))
+	guiada.aplicar_rede(int(f.get("guia", -1)))
 	var col = inimigos_rede.get(int(f["col"]))
 	var era_silencio: bool = is_instance_valid(colossus) and colossus.kind == "silencio"
 	colossus = col if col != null and is_instance_valid(col) else null
