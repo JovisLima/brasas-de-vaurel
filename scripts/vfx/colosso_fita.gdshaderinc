@@ -2,7 +2,9 @@
 // caminho é feito aqui, no mundo: a chama sobe e a água cai para baixo mesmo com o braço levantado.
 // CUSTOM0: sorteio, comprimento (m), jeito, meia largura (m). UV: x −1..1 na largura, y 0..1 no comprimento.
 // Jeitos: 0 chama · 1 água caindo · 2 névoa fria · 3 arco de raio (os vértices já vão de um ponto ao outro; NORMAL é a
-// direção) · 4 tinta de sombra · 5 areia · 6 correnteza em volta do corpo (VERTEX é o centro, comprimento é o raio).
+// direção) · 4 tinta de sombra · 5 areia · 6 correnteza em volta do corpo (VERTEX é o centro, comprimento é o raio) ·
+// 7 jorro de chafariz (NORMAL é para onde abre).
+// Soltas no chão (vfx_elementos.fitas, relogio = 1) cada uma tem a sua hora: COLOR.r atraso e COLOR.g duração, em 8 s.
 #include "res://scripts/vfx/comum.gdshaderinc"
 
 uniform vec3 cor_miolo : source_color = vec3(1.0, 0.93, 0.8);
@@ -12,6 +14,7 @@ uniform vec3 cor_fumaca : source_color = vec3(0.2, 0.2, 0.2);
 uniform vec3 est = vec3(0.0);   // y = fúria
 uniform float preparo = 0.0;
 uniform float forca = 1.0;      // 0 = apagada (morte)
+uniform float relogio = 0.0;    // 1 = cada fita nasce e some pelo COLOR
 
 varying vec2 v_uv;
 varying vec4 v_s;
@@ -47,6 +50,12 @@ vec3 linha(int m, vec3 p, vec3 n, float v, float s, float L, float pe) {
 		c += vec3(cos(a), 0.0, sin(a)) * L * 0.15 * v;
 		return c;
 	}
+	if (m == 7) {
+		float alto = 1.0 - pow(2.0 * v - 1.0, 2.0);
+		vec3 c = p + vec3(n.x, 0.0, n.z) * L * v + vec3(0.0, L * alto * max(n.y, 0.05) * 2.0, 0.0);
+		c.xz += vec2(sin(v * 6.0 - q * 6.0 + s * 30.0), cos(v * 5.0 - q * 5.0 + s * 17.0)) * 0.03 * L * v;
+		return c;
+	}
 	float ang = (v * 5.2 - q * (0.9 + 0.35 * s) * (s > 0.5 ? 1.0 : -1.0)) + s * 40.0;
 	float r = L * (1.0 + 0.1 * sin(ang * 2.0 + q * 1.3));
 	return p + vec3(cos(ang) * r, sin(ang + s * 9.0) * L * 0.28 + sin(ang * 3.0 - q * 2.0) * 0.12, sin(ang) * r);
@@ -60,6 +69,14 @@ void vertex() {
 	float v = UV.y;
 	float quente = est.y * 0.35 + preparo * 0.5;
 	v_liga = 1.0;
+	if (relogio > 0.5) {
+		float idade = t - COLOR.r * 8.0;
+		float dura = COLOR.g * 8.0;
+		float vive = smoothstep(0.0, min(0.16, dura * 0.35), idade) * (1.0 - smoothstep(dura * 0.55, dura, idade));
+		L *= 0.35 + 0.65 * vive;
+		w *= vive;
+		v_liga = vive;
+	}
 	if (m == 0) {
 		L *= 0.85 + 0.22 * sin(TIME * 3.1 + s * 40.0) + quente;
 		w *= 0.8 + 0.45 * v;
@@ -69,13 +86,15 @@ void vertex() {
 		w *= 0.6 + 0.8 * v;
 	} else if (m == 3) {
 		// cada arco acende por um instante e some; na fúria acendem mais
-		v_liga = step(0.52 - quente * 0.5, acaso(floor(TIME * 6.5 + s * 7.0) + s * 91.0)) * (0.55 + 0.45 * acaso(floor(TIME * 30.0) + s * 13.0));
+		v_liga *= step(0.52 - quente * 0.5, acaso(floor(TIME * 6.5 + s * 7.0) + s * 91.0)) * (0.55 + 0.45 * acaso(floor(TIME * 30.0) + s * 13.0));
 		w *= v_liga > 0.0 ? 1.0 : 0.0;
 	} else if (m == 4) {
 		L *= 1.0 + quente * 0.6;
 		w *= 0.3 + 1.1 * v;
 	} else if (m == 5) {
 		w *= 0.5 + 0.7 * v;
+	} else if (m == 7) {
+		w *= 0.55 + 0.9 * v;
 	} else {
 		w *= pow(sin(clamp(v, 0.0, 1.0) * 3.14159), 0.6);
 	}

@@ -15,6 +15,8 @@ const ARQUIVOS := {"acerto": 4, "agua": 1, "bruto": 3, "clique": 2, "colosso": 3
 	"galinha": 2, "galinha_susto": 1, "corvo": 2, "asas": 1, "gato": 1, "cao": 2, "carneiro": 1, "mato": 1,
 	# trovoada (tempo.gd)
 	"trovao": 2,
+	# ataques elementais dos colossos (vfx_elementos.gd)
+	"raio_cai": 2, "gelo_brota": 2, "fogo_brota": 2, "agua_onda": 2, "agua_jorro": 2, "terra_brota": 2, "sombra_brota": 2,
 	# magias das armas (mg_*): Especiais, Supremas e passivas; tocadas por HabArma.visual (ver HabArma.SONS)
 	"mg_corte_brasa": 1, "mg_explosao_brasa": 1, "mg_casco": 1, "mg_muralha": 1, "mg_afundar": 1, "mg_mare_lodo": 1,
 	"mg_fio_curador": 1, "mg_tear": 1, "mg_coragem": 1, "mg_dobre": 1, "mg_chuva": 1, "mg_fonte": 1,

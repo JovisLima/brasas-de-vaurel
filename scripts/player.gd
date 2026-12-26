@@ -204,6 +204,9 @@ var mist_left := 0.0
 var mist_trail: CPUParticles3D
 var confused_left := 0.0
 var slow_left := 0.0
+## Empurrão de fora, em m/s (a maré e o redemoinho dos colossos elementais; cada máquina cuida do próprio jogador).
+var empurrao := Vector3.ZERO
+var _empurrado := Vector2.ZERO  # o que entrou na velocidade do passo anterior
 ## Armadura de Eco: espera até poder deixar tonto de novo.
 var eco_cd := 0.0
 var dash_cd := 0.0
@@ -726,7 +729,7 @@ func _physics_process(delta: float) -> void:
 	if reerguendo():
 		var falta: Vector3 = (lado_de(reviver_alvo) - global_position) * 7.0
 		quer = Vector2(falta.x, falta.z).limit_length(3.2) if reviver_t < 0.7 else Vector2.ZERO
-	var atual := Vector2(velocity.x, velocity.z)
+	var atual := Vector2(velocity.x, velocity.z) - (Vector2.ZERO if is_on_wall() else _empurrado)
 	atual = atual.move_toward(quer, (ACEL if quer.length() > 0.01 else FREIO) * delta)
 	velocity.x = atual.x
 	velocity.z = atual.y
@@ -748,6 +751,13 @@ func _physics_process(delta: float) -> void:
 		var rs := SPEED * ROLL_SPEED * (1.3 if Game.unlocks.has("gancho") else 1.0)
 		velocity.x = dash_dir.x * rs
 		velocity.z = dash_dir.z * rs
+	_empurrado = Vector2.ZERO
+	if empurrao != Vector3.ZERO:
+		if esquiva_left <= 0.0 and not escalando:
+			_empurrado = Vector2(empurrao.x, empurrao.z)
+			velocity.x += empurrao.x
+			velocity.z += empurrao.z
+		empurrao = empurrao.move_toward(Vector3.ZERO, 26.0 * delta)
 	# balanço ao andar
 	acao_left -= delta
 	if acao_left <= 0.0 and corpo == null:

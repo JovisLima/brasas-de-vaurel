@@ -81,3 +81,4 @@ Clima que muda o mapa: `amb_chuva`, `amb_fogo` e `amb_fervura` foram sintetizado
 | arquivo | uso | origem |
 |---|---|---|
 | trovao_1, trovao_2 | trovão que chega depois do relâmpago | gerados para o jogo no ElevenLabs (conta do autor do jogo, uso comercial liberado pelo plano pago), cortados e nivelados com ffmpeg |
+| raio_cai_1/2, gelo_brota_1/2, fogo_brota_1/2, agua_onda_1/2, agua_jorro_1/2, terra_brota_1/2, sombra_brota_1/2 | ataques elementais dos colossos | gerados para o jogo no ElevenLabs (conta do autor do jogo, uso comercial liberado pelo plano pago), cortados e nivelados com ffmpeg |

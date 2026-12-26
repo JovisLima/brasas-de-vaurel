@@ -1,11 +1,39 @@
-## Palco das variantes elementais: o mesmo palco dos colossos, com o elemento no nome ("carapacu+fogo").
-##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 --resolution 960x540 \
-##     res://tests/palco_elementos.tscn -- <pasta> [dia|noite] [cam=...] <colosso>[+<elemento>]:<golpe>[,...] ...
-## Golpes do elemento: "el_0", "el_1" e "el_2" (scripts/golpes_elementais.gd). "parado" serve para ver a aparência.
+## Palco dos colossos elementais: o mesmo de palco_colossos.gd, com a variante depois do nome.
+##   ... res://tests/palco_elementos.tscn -- <pasta> dia cam=jogo carapacu+fogo:parado eco+gelo:el_coroa
+## `el_<ataque>` dispara um ataque de scripts/golpes_elementais.gd (fendas, meteoros, erupcoes, convergir, lancas, coroa,
+## mare, geisers, redemoinho, raios, rachas, orbes, leque, pancadas, rochedos, rastro, almas, eclipse).
+## Nesses, `antes=` é fração do tempo até o primeiro acerto e `depois=` são segundos desde ele.
 extends "res://tests/palco_colossos.gd"
+
+const ATE := {"fendas": 1.05, "meteoros": 1.5, "erupcoes": 1.4, "convergir": 1.45, "lancas": 1.15, "coroa": 1.45, "mare": 1.0,
+	"geisers": 1.1, "redemoinho": 0.9, "raios": 1.05, "rachas": 1.0, "orbes": 0.6, "leque": 1.0, "pancadas": 1.0,
+	"rochedos": 1.35, "rastro": 0.4, "almas": 0.6, "eclipse": 2.5}
+## Onde o boneco espera cada ataque (m à frente do colosso).
+const LONGE := {"coroa": 9.0, "convergir": 11.0, "leque": 9.0, "fendas": 8.0, "mare": 10.0, "rachas": 8.0, "pancadas": 8.0, "eclipse": 8.0}
 
 
 func _novo(kind: String) -> void:
+	var el := kind.get_slice("+", 1) if "+" in kind else ""
 	await super._novo(kind.get_slice("+", 0))
-	if "+" in kind:
-		c.variante = kind.get_slice("+", 1)
+	if el != "":
+		# a variante entra antes da cena no jogo; aqui o colosso já nasceu, então troca e monta os ataques
+		c.variante = el
+		c.elementais = c.GolpesElementais.new()
+		c.add_child(c.elementais)
+		c.elementais.montar(c, el)
+
+
+func _quieto() -> void:
+	super._quieto()
+	if c.elementais != null:
+		c.elementais._cd = 1e9
+
+
+func _disparar(golpe: String) -> float:
+	if not golpe.begins_with("el_"):
+		return super._disparar(golpe)
+	var nome := golpe.trim_prefix("el_")
+	quem.global_position = c.global_position + Vector3(1.2, 0, -float(LONGE.get(nome, 10.0)))
+	c.elementais.usar(nome, quem)
+	c.elementais._cd = 1e9
+	return float(ATE[nome])
