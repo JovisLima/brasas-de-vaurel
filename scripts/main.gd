@@ -517,6 +517,7 @@ func _ready() -> void:
 	semente = Rede.semente if Rede.cliente() and Rede.semente != 0 else (DesafioScript.semente_de(desafio.semana) if desafio.ativo else randi())
 	rng.seed = semente
 	Game.reset()
+	ProgressaoScript.abrir_partida(Rede.partida if Rede.cliente() else "")
 	Fx.world = self
 	_build_environment()
 	coleta = ColetaScript.new()
@@ -2834,7 +2835,7 @@ func _start_day() -> void:
 	if missoes.ativo():
 		extra += "\nPedido no Quadro: %s." % missoes.texto()
 	if day > 1:
-		progressao.dar_xp_todos(ProgressaoScript.XP["amanhecer"])
+		progressao.dar_xp_todos(ProgressaoScript.XP["amanhecer"], "noites", day - 1)
 	if sem_fim:
 		extra = "Modo Sem Fim: os Enfumados estão %d%% mais fortes.\n" % int(round((escala_sem_fim() - 1.0) * 100.0)) + extra
 	hud.show_message("%s\n%s" % [texto_dia(), extra], 6.0 if evento != "" else 4.0)
@@ -3082,7 +3083,7 @@ func _on_enemy_died(e) -> void:
 	var material := _material_do_chefe(String(e.kind))
 	if sem_fim:
 		sem_fim_chefes += 1
-		progressao.dar_xp_todos(ProgressaoScript.XP["colosso"])
+		progressao.dar_xp_todos(ProgressaoScript.XP["colosso"], "colossos")
 		Game.add("brasa", 10 + 2 * noites_sem_fim())
 		hud.show_message("%s caiu! Noite %d do Modo Sem Fim.\n+%d brasa.%s A névoa manda o próximo em %d noites." % [e.boss_name(), day, 10 + 2 * noites_sem_fim(), material, SEM_FIM_CADA], 7.0)
 		votacao.abrir.call_deferred()
@@ -3092,7 +3093,7 @@ func _on_enemy_died(e) -> void:
 	var com_fragmento := not String(e.kind) in SEM_FRAGMENTO
 	if com_fragmento:
 		Game.fragments += 1
-	progressao.dar_xp_todos(ProgressaoScript.XP["colosso"])
+	progressao.dar_xp_todos(ProgressaoScript.XP["colosso"], "colossos")
 	var reward: Array = BOSS_REWARDS[e.kind]
 	if reward[0] != "":
 		Game.unlocks[reward[0]] = true
@@ -4165,6 +4166,21 @@ func abrir_arvore_de(who) -> void:
 		Rede.sinal.rpc_id(who.peer_id, "arvore", who.peer_id, [])
 
 
+## Arma com que a classe começa (Game.OFICIOS "arma": a espada do Baluarte; o resto, de mãos nuas). Só mexe em quem
+## ainda está com uma arma de começo: quem já forjou ou pegou outra fica com ela. Devolve true se trocou.
+func arma_da_classe(p) -> bool:
+	var de_comeco := ["maos"]
+	for id in Game.OFICIOS:
+		de_comeco.append(String(Game.OFICIOS[id].get("arma", "maos")))
+	var arma := String(Game.OFICIOS[p.oficio].get("arma", "maos"))
+	if arma != "maos":
+		Game.unlocks["arma:" + arma] = true
+	if p.weapon_id == arma or not p.weapon_id in de_comeco:
+		return false
+	p.weapon_id = arma
+	return true
+
+
 func _choose_oficio(who, id: String, first_time: bool) -> void:
 	if tela_principal != null and tela_principal.ativo:
 		tela_principal.sair()
@@ -4176,6 +4192,7 @@ func _choose_oficio(who, id: String, first_time: bool) -> void:
 		Save.account["oficio"] = id
 		Save.save_account()
 		progressao.carregar(player)
+	arma_da_classe(who)
 	who.apply_loadout(first_time)
 	if who != player:
 		hud.toast("Agora você é %s." % Game.OFICIOS[id]["nome"])
@@ -4491,7 +4508,7 @@ func _update_hud() -> void:
 	elif st != null and st.is_in_group("lotes"):
 		hud.set_prompt(texto_lote(st.kind.trim_prefix("lote_")))
 	elif st == altar:
-		hud.set_prompt("E: trocar de ofício")
+		hud.set_prompt("E: trocar de classe")
 	elif st == bell and is_instance_valid(colossus) and colossus.kind == "arauto":
 		hud.set_prompt("E: afinar o sino do Arauto")
 	elif st == bell and is_instance_valid(colossus) and colossus.kind == "silencio" and colossus.shield > 0:
@@ -4791,7 +4808,7 @@ func _open_title_menu() -> void:
 	options.append(_opt("Mascotes (%d/%d)" % [mascotes.donos().size(), mascotes.MASCOTES.size()], true, _open_mascotes.bind(_open_title)))
 	options.append(_opt("Loja de Vaurel (%d Lascas)" % loja.lascas(), true, loja.abrir.bind(_open_title)))
 	options.append(_opt("Conquistas e títulos (%d/%d)" % [conquistas.ganhas().size(), conquistas.LISTA.size()], true, conquistas.abrir.bind(_open_title)))
-	options.append(_opt("Renome e personagens (renome %d)" % Save.renome(), true, _open_memories))
+	options.append(_opt("Renome (%d)" % Save.renome(), true, _open_memories))
 	if diario.tem_ultimo():
 		options.append(_opt("Diário da última temporada", true, diario.abrir.bind(_open_title)))
 	options.append(_opt("Bestiário (%d/%d)" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_title)))
@@ -5034,13 +5051,6 @@ func _definir_opcao(valor, key: String) -> void:
 
 # ---------------------------------------------------------------- salvamento e renome
 
-func _unlock_cost(id: String) -> int:
-	for u in Save.UNLOCKS:
-		if u["id"] == id:
-			return int(u["custo"])
-	return 0
-
-
 func _new_season() -> void:
 	if desafio.ativo:
 		# o mundo do desafio é o da semana: uma temporada normal começa num mundo novo
@@ -5122,7 +5132,9 @@ func _apply_save(data: Dictionary) -> void:
 		bell.reforge()
 	bell.health = minf(float(data.get("sino_vida", bell.max_health)), bell.max_health)
 	bell._refresh_label()
-	player.oficio = data.get("oficio", "fundidor")
+	ProgressaoScript.retomar(data)
+	player.oficio = ProgressaoScript.oficio_da_partida()
+	player.diario.merge(Dictionary(data.get("diario", {})), true)
 	player.weapon_id = data.get("arma", "maos")
 	player.armor_id = data.get("armadura", "nenhuma")
 	player.traje = String(data.get("traje", ""))
@@ -5282,7 +5294,7 @@ func _notification(what: int) -> void:
 		get_tree().quit()
 
 
-## Renome: a soma dos níveis de todos os ofícios. Mostra os personagens, o título e o que o renome libera.
+## Renome: o nível da conta. Mostra o título, o que falta para o próximo e o que o renome libera.
 func _open_memories(voltar: Callable = _open_title) -> void:
 	var acc: Dictionary = Save.account
 	var ren := Save.renome()
@@ -5292,11 +5304,8 @@ func _open_memories(voltar: Callable = _open_title) -> void:
 	if nv < Save.RENOME.size():
 		var prox: Dictionary = Save.RENOME[nv]
 		text += "\nPróximo título: %s com renome %d (enfeite na vila: %s)." % [prox["titulo"], int(prox["renome"]), prox["enfeite"]]
-	var niveis: Array = []
-	for o in Game.OFICIOS:
-		if Save.is_unlocked(o):
-			niveis.append("%s %d" % [Game.OFICIOS[o]["nome"], ProgressaoScript.nivel(o)])
-	text += "\nPersonagens: %s.\nO renome sobe com cada nível que qualquer ofício ganha; nunca se perde." % ", ".join(niveis)
+	var b := ProgressaoScript.barra_renome()
+	text += "\nXP para o renome %d: %d de %d. O renome sobe com todo o XP que você ganha, em qualquer partida e com qualquer classe; nunca se perde." % [ren + 1, b.x, b.y]
 	var options: Array = []
 	for u in Save.UNLOCKS:
 		var id: String = u["id"]
@@ -5308,8 +5317,6 @@ func _open_memories(voltar: Callable = _open_title) -> void:
 		elif u["tipo"] == "cor":
 			var using: bool = acc.get("cor", "") == id
 			options.append(_opt("%s  ·  %s" % [u["nome"], "em uso" if using else "usar"], true, _pick_color.bind(id)))
-		else:
-			options.append(_opt("%s  ·  liberado" % u["nome"], false, Callable()))
 	for id in Game.ITENS_INICIAIS:
 		var it: Dictionary = Game.ITENS_INICIAIS[id]
 		if int(it["renome"]) > 0:
@@ -5317,7 +5324,7 @@ func _open_memories(voltar: Callable = _open_title) -> void:
 			options.append(_opt("Item inicial: %s  ·  %s" % [it["nome"], "liberado" if livre else "renome %d" % int(it["renome"])], false, Callable()))
 	options.append(_opt("Voltar", true, voltar))
 	_memorias_voltar = voltar
-	menu.open("Renome e personagens", text, options, false)
+	menu.open("Renome", text, options, false)
 
 
 var _memorias_voltar: Callable = Callable()
@@ -5470,9 +5477,9 @@ const DICAS_PIPA := [
 	"À noite os Enfumados sobem da névoa. Muros e torres-brasa perto dos portões ajudam muito.",
 	"Quando um colosso surge num ninho, o minimapa mostra onde. Dá para enfrentá-lo no caminho, antes que chegue ao sino.",
 	"Colossos derrubados soltam fragmentos do Sino-Mãe e, às vezes, armas lendárias.",
-	"No Altar dos Ofícios você troca de ofício de graça. Cada ofício tem uma habilidade no Q.",
+	"A sua classe vale para a partida inteira, e toda partida começa no nível 1. Suba de nível e escolha as habilidades na árvore.",
 	"Os vigias da muralha ficam mais fortes se você pagar o treino deles.",
-	"No coop, misture ofícios: um prepara o Enfumado e outro aproveita. Pergunte pelos combos!",
+	"No coop, misture classes: uma prepara o Enfumado e outra aproveita. Pergunte pelos combos!",
 	"Na beira dos lagos há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!",
 	"A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes.",
 	"Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Dê um petisco e aguente firme na sela até ele confiar em você; depois, é só montar com F!",
@@ -5487,7 +5494,7 @@ func _talk_pipa() -> void:
 			options.append(_opt("Parar o tutorial", true, tutorial.parar))
 		else:
 			options.append(_opt("Me mostre o básico (tutorial)", true, tutorial.comecar))
-	options.append(_opt("Combos entre ofícios  →", true, _combos_pipa))
+	options.append(_opt("Combos entre classes  →", true, _combos_pipa))
 	options.append(_opt("Valeu, Pipa!", true, Callable()))
 	menu.open("Pipa Faísca", text, options)
 
@@ -5497,7 +5504,7 @@ func _combos_pipa() -> void:
 	for id in Game.COMBOS:
 		var c: Dictionary = Game.COMBOS[id]
 		linhas.append("%s: %s" % [c["nome"], c["desc"]])
-	menu.open("Combos entre ofícios", "\"Um ofício prepara, outro aproveita. Cada combo também rende +1 brasa.\"\n\n" + "\n".join(linhas), [_opt("Voltar", true, _talk_pipa)])
+	menu.open("Combos entre classes", "\"Uma classe prepara, outra aproveita. Cada combo também rende +1 brasa.\"\n\n" + "\n".join(linhas), [_opt("Voltar", true, _talk_pipa)])
 
 
 ## Enfeites da vila conforme o renome da conta (ver Save.RENOME).
@@ -5898,7 +5905,7 @@ func itens_permitidos() -> int:
 
 func _open_bau() -> void:
 	var limite := itens_permitidos()
-	var text := "Leve até %d itens para a temporada (já escolheu %d).\nMais itens e um espaço extra aparecem conforme o renome sobe (níveis dos seus personagens)." % [limite, escolhidos.size()]
+	var text := "Leve até %d itens para a temporada (já escolheu %d).\nMais itens e um espaço extra aparecem conforme o renome sobe." % [limite, escolhidos.size()]
 	var options: Array = []
 	for id in Game.ITENS_INICIAIS:
 		var it: Dictionary = Game.ITENS_INICIAIS[id]
@@ -5941,7 +5948,7 @@ func _open_start() -> void:
 	var quem = ator()
 	if quem != player:
 		# convidado: no lobby, o sino serve para avisar que está pronto
-		menu.open("Sino-Brasa", "Quem toca o sino é o anfitrião. Avise quando estiver pronto: escolheu o ofício, pegou o que queria no Baú e testou no boneco.", [
+		menu.open("Sino-Brasa", "Quem toca o sino é o anfitrião. Avise quando estiver pronto: escolheu a classe, pegou o que queria no Baú e testou no boneco.", [
 			_opt("Estou pronto!" if not quem.pronto_lobby else "Ainda não estou pronto", true, _marcar_pronto.bind(quem)),
 			_opt("Fechar", true, Callable()),
 		])
@@ -5981,6 +5988,10 @@ func begin_season() -> void:
 		tela_principal.sair()
 		hud.visible = true
 	preparo = false
+	ProgressaoScript.travar_oficio(player.oficio)
+	for p in get_tree().get_nodes_in_group("players"):
+		if arma_da_classe(p):
+			p.apply_loadout(true)
 	_mostrar_hub(false)
 	lobby.mostrar(false)
 	phase_left = duracao_dia()
@@ -5988,7 +5999,7 @@ func begin_season() -> void:
 	if desafio.ativo:
 		aviso_para_todos("Desafio da Semana %s\n%s" % [desafio.semana, DesafioScript.texto_regras(desafio.regras)], true)
 	else:
-		cenas.tocar("abertura", func(): hud.show_message("Dia 1\nVocê chegou sem nada. Pegue galhos e pedrinhas do chão (E) e soque árvores e pedras. Quando a névoa subir, proteja o Sino-Brasa.", 6.0))
+		cenas.tocar("abertura", func(): hud.show_message("Dia 1\nVocê chegou quase sem nada. Pegue galhos e pedrinhas do chão (E) e bata em árvores e pedras. Quando a névoa subir, proteja o Sino-Brasa.", 6.0))
 	guiada.iniciar()
 	tutorial.evento("sino")
 

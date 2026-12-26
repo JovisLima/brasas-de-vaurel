@@ -9,7 +9,7 @@ const XP_ETAPA := 60.0
 
 ## [id, título, texto do objetivo, texto do cartão "Novo:" ao cumprir]
 const ETAPAS := [
-	["ferramenta", "Faça um machado", "Você chegou sem nada. Pegue galhos e pedrinhas do chão (E) ou soque árvores e pedras (3 golpes = 1 material). Com 5 madeira e 3 pedra, o Ivo forja o Machado de Madeira.",
+	["ferramenta", "Faça um machado", "Você chegou quase sem nada. Pegue galhos e pedrinhas do chão (E) ou bata em árvores e pedras (3 golpes = 1 material). Com 5 madeira e 3 pedra, o Ivo forja o Machado de Madeira.",
 		"Ferramentas: com o machado, cada golpe tira material na hora. Ferramentas melhores tiram mais."],
 	["coleta", "Junte madeira e pedra", "Golpeie árvores e pedras (qualquer uma do mapa) até ter 20 madeira e 10 pedra.",
 		"Melhorar o Sino-Brasa: fale com o Sino (E) para subir de nível e ganhar vida e plantas novas."],
@@ -21,7 +21,7 @@ const ETAPAS := [
 		"Exploração: cada terra tem 3 Pilares de Brasa, 3 peças e um Portal do Guardião. O minimapa mostra as pistas."],
 	["pilar", "Acenda um Pilar de Brasa", "Explore fora da muralha e acenda um Pilar de Brasa (E).",
 		"Árvore de habilidades: cada nível dá pontos. Aperte K para aprender."],
-	["arvore", "Aprenda uma habilidade", "Aperte K e escolha uma habilidade na árvore do seu ofício.",
+	["arvore", "Aprenda uma habilidade", "Aperte K e escolha uma habilidade na árvore da sua classe.",
 		"Colossos: eles sobem dos ninhos e vão direto ao Sino. Vá ao encontro deles antes que cheguem."],
 	["colosso", "Derrote o primeiro colosso", "Prepare-se e vença o colosso que sobe na noite dele.",
 		""],
@@ -48,7 +48,7 @@ func marcar(id: String) -> void:
 func cumprida(id: String) -> bool:
 	match id:
 		"ferramenta":
-			return main.player.weapon_id != "maos"
+			return int(Game.WEAPONS[main.player.weapon_id]["coleta"]) >= 2  # a espada do Baluarte não conta: lenha é com machado
 		"coleta":
 			return Game.total("madeira") >= 20 and Game.total("pedra") >= 10 or main.bell.level >= 2
 		"sino":

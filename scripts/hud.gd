@@ -49,7 +49,7 @@ const COR_COLOSSO := {
 
 ## Ícone do retrato de cada ofício.
 const ICONE_OFICIO := {
-	"fundidor": "machado", "batedor": "espada", "curandeira": "pocao", "andarilho": "mapa",
+	"baluarte": "escudo", "fundidor": "machado", "batedor": "espada", "curandeira": "pocao", "andarilho": "mapa",
 	"sineiro": "sino", "armadilheiro": "escudo", "bardo": "coracao", "cacador": "carne",
 }
 

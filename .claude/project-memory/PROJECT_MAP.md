@@ -43,6 +43,8 @@ _Base: main @ dff8108 (2026-12-20). Atualize só o trecho que mudar e registre n
 - Bandos soltos: `exploracao.BANDOS` / `BANDOS_PRAIA` (e `N_BANDOS_VAZIO` a mais nos trechos longe de tudo), área `bando:<terra>:<i>`; fazem ronda (`enemy.ronda`).
 - Carregamento: `scripts/carregando.gd` só aparece quando `main` é a cena principal (nos testes é null). Etapa nova e demorada no `_ready` → `_carregou(fração, "texto")`.
 - Menus: `scripts/movimento.gd` (`entrar`, `clarear`, `sair`; som em todo botão, sem ligar um a um). `menu.close()` vale na hora para o jogo, mas a tela leva 0,13 s para sumir: teste `is_open`, não `visible`.
+- Classes (os "ofícios" do código): `Game.OFICIOS` diz o que cada uma faz; `scripts/classes.gd` diz quais vêm liberadas (`INICIAIS`) e o objetivo de cada bloqueada (`OBJETIVOS`, contados na conta por `Classes.somar`). Classe nova → linha em `Game.OFICIOS`, em `Classes` e a árvore em `progressao.gd`.
+- Nível, árvore e classe são da partida, não da conta: `progressao.gd` (`abrir_partida(id)`, `retomar`, `travar_oficio`); o id da partida vem do anfitrião, então quem cai e volta retoma o que tinha. Da conta ficam o renome (soma do XP) e as classes liberadas. Nos testes: `ProgressaoScript.definir(oficio, xp, arvore)`.
 - Item ganho: `scripts/ganhos.gd`; tipo novo de item → acrescentar em `main.observar_ganhos`.
 - Idioma (Opções → "Idioma / Language"): português é o padrão; inglês via `scripts/idioma.gd` (Translation da Godot) + `assets/idiomas/en.po` (msgid = português). Texto novo: escrever em português e acrescentar a linha no `.po`; frases montadas com `%s`/`%d` casam sozinhas com o modelo. Teste: `tests/idioma.tscn` lista o que ficou em português.
 
