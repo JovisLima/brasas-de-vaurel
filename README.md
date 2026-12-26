@@ -886,6 +886,8 @@ Ainda não tem: coop online e música.
 
 `godot --path . res://tests/screenshot.tscn -- <pasta>` tira fotos da vila, da forja, das Salinas e da noite.
 
+`godot --headless --path . --fixed-fps 30 res://tests/armas_na_mao.tscn` confere que nenhuma arma aparece de ponta-cabeça na mão do jogador (uns 10 segundos). Rode depois de mexer em arma, pegada ou pose.
+
 ## Modelos do Tripo: Ivo
 - O Ivo Malho agora usa o primeiro modelo gerado no Tripo (`assets/modelos/tripo/npc_ivo.glb`, 18,8 mil triângulos, textura 1K).
 - `scripts/tripo.gd` coloca personagens do Tripo no jogo e reaproveita as animações que já existem (parado, andar, correr, atacar, soco, morrer): copia a rotação de cada osso do esqueleto da Kenney para o esqueleto "mixamorig" do Tripo e endireita braços e pernas, porque o Tripo vem em A-pose. Para um personagem novo do Tripo, basta `Tripo.personagem(no, "nome_do_arquivo", altura)`.
