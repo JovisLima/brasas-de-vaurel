@@ -26,6 +26,14 @@ _Base: main @ dff8108 (2026-12-20)._
 
 - **`scripts/rastros.gd`** (`main.rastros`; só visual, local em cada PC): pegadas do jogador e da montaria (um MultiMesh em anel) e marcas dos colossos (malha que segue o relevo), com material levantando ao correr. O passo sai do osso do pé em `Skeleton3D.skeleton_updated`. Chão: `tipo_em(pos)` (bioma, praia, estrada e `main.clima.piso_em`, se existir). Desenho: `pegada.gdshader` (paralaxe, sem passos na Baixa) + `fx_pegadas.png` (feito por `tools/gerar_pegadas.py`). Limites por qualidade em `NIVEL`. Fotos: `tests/fotos_pegadas.tscn`.
 
+## Caixa de peças 3D (2026-12-26) — `scripts/vfx_malhas.gd`
+A base comum dos efeitos novos (colossos, armas, elementos). Só visual, estáticas, 1º argumento `raiz`; opções e padrões no topo do arquivo.
+- `espinhos`, `linha_espinhos` (fila/leque), `flor` · `lajes`, `cratera`, `fenda` · `petalas`, `coluna`, `poeira`, `estilhacos`, `faiscas`, `clarao` · `rastro`, `solta`, `projetil` · `impacto` (receita pronta, cada camada liga/desliga).
+- Paletas de sempre + chave **"materia"**: pedra, gelo, magma, lodo, bronze, fio, agua, raio, sombra (`scripts/vfx/materia.gdshaderinc`, função `pintar`).
+- Shaders em `scripts/vfx/`: cada peça é um nó com o relógio `t` (Tween) no material; forma, movimento e fim saem do shader. `comum.gdshaderinc` tem `chao_em` (relevo pela textura global `fosco_altura`), `mola`, `sai`.
+- Malhas: `godot --headless --path . -s tools/malhas_vfx.gd`; texturas de cálculo: `python3 tools/texturas_vfx.py` (sempre o mesmo resultado).
+- Mostruário em foto: `tests/palco_pecas.tscn` (uma peça por vez, dia/noite, com boneco de escala). Colosso inteiro: `tests/palco_colossos.tscn`.
+
 ## Shaders (scripts/*.gdshader salvo indicação)
 `fogo`, `facho`, `enfumado` (fumaça/vértice), `inimigo_tripo`, `contorno` (borda), `silhueta` (jogador atrás de obstáculo), `desfoque`, `barra_vida`, `agua`, `cachoeira`, `mar`, `ceu`, `chao`, `estrada`, `grama`, `fosco*` (estilo pictórico; include `fosco.gdshaderinc`, `fosco_corpo.gdshaderinc`), `shaders/camp_fort_painterly`, `shaders/cobble_paving_painterly`.
 - **`vfx_dissolver`** (componente): erosão/dissolução de qualquer malha preservando textura/cor/cor de vértice; iluminado e fosco, borda emissiva (`cor_borda`, `cor_miolo_borda`, `largura_borda`, `intensidade`), faixa queimada, ruído por textura, `direcao`; **por instância**: `progresso`, `altura_min/max` (um material em cache serve a vários corpos). Montagem a partir do material original: `MagiaProfana._dissolver_de` / `desintegrar(visual, dur, pal = {})` (pal: chaves da paleta + "queimado"; vazio = roxo). Altura medida no fragmento; malhas com ossos medem a caixa pelos ossos; o contorno (`material_overlay`) é tirado.
