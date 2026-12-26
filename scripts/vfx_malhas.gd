@@ -1,0 +1,861 @@
+## Caixa de peças 3D dos efeitos novos (colossos, armas, habilidades, elementos). SÓ VISUAL: roda em cada máquina,
+## não mexe em vida nem em dano. Malhas facetadas (tools/malhas_vfx.gd) + shaders em scripts/vfx/ + texturas de cálculo
+## (tools/texturas_vfx.py). Cada peça é um nó só, anda sozinha pelo relógio `t` do shader e se apaga no fim.
+##
+## Todas são estáticas e começam por `raiz` (o main, ou qualquer nó dentro dele: é por ele que se acha o relevo).
+## `pal` é uma paleta de VfxColossos.paleta / Elementos.paleta / C.paleta (nucleo, energia, borda, fumaca, acento) e
+## pode trazer "materia": "pedra" (padrão), "gelo", "magma", "lodo", "bronze", "fio", "agua", "raio" ou "sombra".
+## `op` é opcional; toda peça aceita "atraso" (s) e "brilho" (1 = normal). Medidas em metros: serve do martelo do
+## jogador (raio 1,2) ao colosso (raio 15). A quantidade cai pela metade na Qualidade baixa (`C.n`).
+##
+##   espinhos(raiz, lista, pal, op)          pedras/cristais em lugares dados: [{pos, altura, largura, pende, atraso}]
+##   linha_espinhos(raiz, de, dir, pal, op)  fila que corre para a frente, cada uma maior (leque opcional)
+##   flor(raiz, pos, raio, pal, op)          touceira que abre para fora em volta do ponto
+##   lajes(raiz, pos, raio, pal, op)         o chão quebra em placas que saltam e tombam
+##   cratera / fenda                         rachadura quente em roda / em risco comprido
+##   petalas / coluna                        estouro em pontas / riscos de luz em pé
+##   poeira / estilhacos / faiscas / clarao  rolos de poeira, pedaços, riscos, chão aceso + luz curta
+##   rastro(no, ...) / solta(...) / projetil(...)  fita presa a um osso, peça na mão, peça que voa em arco
+##   impacto(raiz, pos, raio, pal, op)       a receita pronta: junta as de cima na ordem certa
+extends RefCounted
+
+const Efeitos = preload("res://scripts/efeitos.gd")
+const C = preload("res://scripts/vfx_camadas.gd")
+
+const DIR := "res://scripts/vfx/"
+const MALHAS := "res://assets/efeitos/malhas/"
+const MATERIAS := ["pedra", "gelo", "magma", "lodo", "bronze", "fio", "agua", "raio", "sombra"]
+## Canal de vfx_petalas.png: o recorte da beira do estouro.
+const PONTAS := {"chama": Vector4(1, 0, 0, 0), "lasca": Vector4(0, 1, 0, 0), "agulha": Vector4(0, 0, 1, 0), "onda": Vector4(0, 0, 0, 1)}
+
+static var _cache := {}
+
+
+# ---------------------------------------------------------------- pedras e cristais que nascem do chão
+
+## Pedras pontudas em lugares escolhidos. `lista`: Array de Dictionary com
+##   "pos" (Vector3, no chão), "altura" (m), "largura" (m; 0,45 da altura), "pende" (Vector3 no plano: para onde a ponta
+##   vai, em m por m de altura), "atraso" (s), "dura" (s a mais de pé).
+## op: "forma" ("espinho"; "cristal"), "vida" (1,3), "some" (0,5), "sobe" (0,13), "esfria" (0,9), "fim" ("afunda";
+##   "esfarela"), "sombra" (true).
+static func espinhos(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz) or lista.is_empty():
+		return null
+	var mat_nome := materia_de(pal, op)
+	var forma: String = op.get("forma", "cristal" if mat_nome in ["gelo", "raio"] else "espinho")
+	var variantes := 4 if forma == "espinho" else 3
+	var no := Node3D.new()
+	no.name = "Espinhos"
+	raiz.add_child(no)
+	no.global_position = lista[0]["pos"]
+	var vida := float(op.get("vida", 1.3))
+	var some := float(op.get("some", 0.5))
+	var ultimo := 0.0
+	var m := _mat("espinho", pal, op)
+	_por_materia(m, pal, op, raiz, no.global_position)
+	m.set_shader_parameter("nasce", 1 if forma == "cristal" or mat_nome == "sombra" else 0)
+	m.set_shader_parameter("fim", 1 if String(op.get("fim", "esfarela" if mat_nome in ["gelo", "sombra", "raio", "agua"] else "afunda")) == "esfarela" else 0)
+	m.set_shader_parameter("vida", vida)
+	m.set_shader_parameter("some", some)
+	m.set_shader_parameter("sobe", float(op.get("sobe", 0.13)))
+	m.set_shader_parameter("esfria", float(op.get("esfria", 0.9)))
+	var terreno := Efeitos._terreno(raiz)
+	for v in variantes:
+		var minhas: Array = []
+		for i in lista.size():
+			if (i * 7 + lista.size()) % variantes == v:
+				minhas.append(lista[i])
+		if minhas.is_empty():
+			continue
+		var mm := _multi(_malha("%s_%d" % [forma, v]), minhas.size())
+		var maior := 0.0
+		var caixa := AABB(Vector3.ZERO, Vector3.ZERO)
+		for i in minhas.size():
+			var e: Dictionary = minhas[i]
+			var alt := float(e.get("altura", 1.0))
+			var larg := float(e.get("largura", alt * 0.45)) / 0.55
+			var pos: Vector3 = _no_chao(terreno, e["pos"])
+			var pende: Vector3 = e.get("pende", Vector3.ZERO)
+			var cima := (Vector3.UP + Vector3(pende.x, 0, pende.z)).normalized()
+			var lado := cima.cross(Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)).normalized()
+			var b := Basis(lado * larg, cima * alt, lado.cross(cima) * larg)
+			var local := pos - no.global_position
+			mm.set_instance_transform(i, Transform3D(b, local))
+			var atraso := float(e.get("atraso", 0.0))
+			var mais := float(e.get("dura", 0.0))
+			mm.set_instance_custom_data(i, Color(atraso, randf(), mais, 0.0))
+			ultimo = maxf(ultimo, atraso + mais)
+			maior = maxf(maior, alt)
+			caixa = caixa.expand(local) if i > 0 else AABB(local, Vector3.ZERO)
+		var mi := _no_multi(no, mm, m, caixa.grow(maior * 1.6))
+		if bool(op.get("sombra", true)) and maior > 1.1 and not C.baixa():
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_relogio(no, m, ultimo + vida + some + 0.1, op)
+	return no
+
+
+## Fila de pedras que corre de `de` na direção `dir`, cada uma maior e mais caída para a frente; a última é a maior.
+## op: "qtd" (7), "passo" (m; altura média·0,55), "de_altura" (0,8), "ate_altura" (2,2), "pende" (0,55), "intervalo"
+##   (0,09 s), "leque" (1; 3 = três filas abrindo), "abre" (rad entre as filas, 0,38), "torto" (0,18), "pares" (true:
+##   pedras menores dos lados), "fenda" (true: rachadura quente por baixo), "lascas" (true) e as de `espinhos`.
+static func linha_espinhos(raiz: Node, de: Vector3, dir: Vector3, pal: Dictionary, op: Dictionary = {}) -> void:
+	if not C.ok(raiz):
+		return
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
+	var qtd := maxi(2, int(op.get("qtd", 7)))
+	var a0 := float(op.get("de_altura", 0.8))
+	var a1 := float(op.get("ate_altura", 2.2))
+	var passo := float(op.get("passo", (a0 + a1) * 0.5 * 0.55))
+	var pende := float(op.get("pende", 0.55))
+	var intervalo := float(op.get("intervalo", 0.09))
+	var filas := maxi(1, int(op.get("leque", 1)))
+	var abre := float(op.get("abre", 0.38))
+	var torto := float(op.get("torto", 0.18))
+	var lista: Array = []
+	for f in filas:
+		var rumo := dir.rotated(Vector3.UP, (f - (filas - 1) * 0.5) * abre)
+		var lado := Vector3(-rumo.z, 0, rumo.x)
+		var fraco := 1.0 if f == (filas - 1) / 2 or filas == 1 else 0.82
+		for i in qtd:
+			var k := float(i) / (qtd - 1)
+			var alt := lerpf(a0, a1, pow(k, 1.35)) * fraco * (1.22 if i == qtd - 1 else 1.0)
+			var desvio := lado * randf_range(-torto, torto) * alt
+			var pos := de + rumo * passo * (i + 0.35 * k) + desvio
+			var at := intervalo * i
+			lista.append({"pos": pos, "altura": alt, "largura": alt * randf_range(0.44, 0.56),
+					"pende": rumo * (pende * randf_range(0.75, 1.15)) + lado * randf_range(-0.2, 0.2), "atraso": at})
+			if bool(op.get("pares", true)) and not C.baixa():
+				for l in [-1.0, 1.0]:
+					var a2 := alt * randf_range(0.4, 0.62)
+					lista.append({"pos": pos + lado * l * alt * randf_range(0.26, 0.4) - rumo * alt * randf_range(0.05, 0.2), "altura": a2,
+							"pende": rumo * pende * 0.7 + lado * l * randf_range(0.35, 0.7), "atraso": at + randf_range(0.02, 0.05)})
+		var comp := passo * (qtd + 0.35)
+		if bool(op.get("fenda", true)):
+			fenda(raiz, de - rumo * passo * 0.6, de + rumo * comp, (a0 + a1) * 0.42, pal,
+					_com(op, {"abre": intervalo * qtd, "vida": float(op.get("vida", 1.3)) + intervalo * qtd + 1.0}))
+	espinhos(raiz, lista, pal, op)
+	if bool(op.get("lascas", true)):
+		for i in range(1, qtd, 2):
+			var k := float(i) / (qtd - 1)
+			var alt := lerpf(a0, a1, k)
+			var onde := de + dir * passo * (i + 0.35 * k)
+			estilhacos(raiz, onde, alt * 0.35, pal, _com(op, {"qtd": 5 + int(5 * k), "tam": alt * 0.13, "vel": 3.4 * sqrt(alt), "dir": dir, "atraso": float(op.get("atraso", 0.0)) + intervalo * i}))
+	var fim := de + dir * passo * (qtd - 0.6)
+	poeira(raiz, fim, a1 * 0.6, pal, _com(op, {"atraso": float(op.get("atraso", 0.0)) + intervalo * (qtd - 1), "qtd": 9}))
+
+
+## Touceira de pedras ou cristais que abre para fora em volta de `pos` (a maior no meio ou um anel vazio).
+## op: "qtd" (12), "altura" (raio·0,9), "pende" (0,75), "vazio" (0: raio livre no meio, em fração), "aneis" (2),
+##   "onda" (0,12 s do centro à beira), "centro" (true: uma pedra grande no meio) e as de `espinhos`.
+static func flor(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	var qtd := C.n(int(op.get("qtd", 12)))
+	var alt := float(op.get("altura", raio * 0.9))
+	var pende := float(op.get("pende", 0.75))
+	var vazio := clampf(float(op.get("vazio", 0.0)), 0.0, 0.95)
+	var aneis := maxi(1, int(op.get("aneis", 2)))
+	var onda := float(op.get("onda", 0.12))
+	var lista: Array = []
+	if bool(op.get("centro", vazio < 0.05)):
+		lista.append({"pos": pos, "altura": alt * 1.15, "pende": op.get("rumo", Vector3.ZERO)})
+	for a in aneis:
+		var r := raio * lerpf(maxf(vazio, 0.3), 0.86, float(a) / maxf(1.0, aneis - 1.0)) if aneis > 1 else raio * maxf(vazio, 0.6)
+		var n := maxi(3, int(round(qtd * (r / raio) / (aneis * 0.62))))
+		var g := randf() * TAU
+		for i in n:
+			var ang := g + TAU * (i + randf_range(-0.28, 0.28)) / n
+			var d := Vector3(cos(ang), 0, sin(ang))
+			var h := alt * lerpf(0.95, 0.5, float(a) / maxf(1.0, aneis - 1.0) if aneis > 1 else 0.3) * randf_range(0.75, 1.2)
+			lista.append({"pos": pos + d * r * randf_range(0.88, 1.12), "altura": h, "largura": h * randf_range(0.36, 0.52),
+					"pende": d * pende * randf_range(0.7, 1.25) + op.get("rumo", Vector3.ZERO), "atraso": onda * r / raio + randf() * 0.03})
+	return espinhos(raiz, lista, pal, op)
+
+
+# ---------------------------------------------------------------- chão quebrado
+
+## O chão quebra em placas que saltam, tombam para fora e assentam; no fim voltam para o lugar.
+## op: "raio2" (m: outro meio-tamanho, na direção `rumo`, para quebra comprida), "rumo" (Vector3), "ergue" (raio·0,2),
+##   "inclina" (0,6 rad), "grossura" (raio·0,11), "crista" (0,6), "falta" (0,16), "arco" (rad para cada lado de `rumo`),
+##   "vida" (1,7), "some" (0,6), "esfria" (0,8).
+static func lajes(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var m := _mat("laje", pal, op)
+	_por_materia(m, pal, op, raiz, pos)
+	var r2 := float(op.get("raio2", raio))
+	m.set_shader_parameter("raio", Vector2(r2, raio) / 0.92)
+	m.set_shader_parameter("grossura", float(op.get("grossura", clampf(raio * 0.11, 0.12, 0.9))))
+	m.set_shader_parameter("ergue", float(op.get("ergue", raio * 0.2)))
+	m.set_shader_parameter("inclina", float(op.get("inclina", 0.6)))
+	m.set_shader_parameter("crista", float(op.get("crista", 0.6)))
+	m.set_shader_parameter("falta", float(op.get("falta", 0.16)))
+	m.set_shader_parameter("arco", Vector2(0.0, float(op.get("arco", 7.0))))
+	var vida := float(op.get("vida", 1.7))
+	var some := float(op.get("some", 0.6))
+	m.set_shader_parameter("vida", vida)
+	m.set_shader_parameter("some", some)
+	m.set_shader_parameter("esfria", float(op.get("esfria", 0.8)))
+	var mi := _peca(raiz, "Lajes", _malha("lajes"), m, pos, _rumo(op))
+	mi.custom_aabb = AABB(Vector3(-r2, -2.0, -raio) * 1.3, Vector3(r2 * 2.0, 6.0, raio * 2.0) * 1.3)
+	if raio > 2.0 and not C.baixa():
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_relogio(mi, m, vida + some + 0.35, op)
+	return mi
+
+
+## Rachadura quente em roda, com ramos para fora. `raio` é até onde vão os ramos.
+## op: "abre" (0,2 s), "vida" (2,8), "esfria" (0,9), "abertura" (1), "fundura" (raio·0,12), "arco" (rad, em volta de
+##   `rumo`), "rumo" (Vector3).
+static func cratera(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	return _rachadura(raiz, pos, Vector2(raio, raio), false, pal, op)
+
+
+## Rachadura quente comprida, de `de` até `ate`, com `largura` total (ramos inclusos).
+static func fenda(raiz: Node, de: Vector3, ate: Vector3, largura: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	var d := ate - de
+	d.y = 0.0
+	var o := _com(op, {"rumo": d, "fundura": float(op.get("fundura", largura * 0.18))})
+	return _rachadura(raiz, (de + ate) * 0.5, Vector2(maxf(0.3, d.length() * 0.5), largura), true, pal, o)
+
+
+static func _rachadura(raiz: Node, pos: Vector3, meio: Vector2, comprida: bool, pal: Dictionary, op: Dictionary) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var m := _mat("fenda", pal, op)
+	m.set_shader_parameter("desenho", _tex("vfx_fenda" if comprida else "vfx_cratera"))
+	m.set_shader_parameter("comprida", comprida)
+	m.set_shader_parameter("meio", meio)
+	m.set_shader_parameter("ladrilho", maxf(0.25, meio.x / (meio.y * 4.0)))
+	m.set_shader_parameter("semente", randf())
+	m.set_shader_parameter("abre", float(op.get("abre", 0.2)))
+	m.set_shader_parameter("abertura", float(op.get("abertura", 1.0)))
+	m.set_shader_parameter("fundura", float(op.get("fundura", meio.y * 0.12)))
+	m.set_shader_parameter("arco", float(op.get("arco", 7.0)))
+	m.set_shader_parameter("cor_fundo", pal.get("queimado", pal["borda"].darkened(0.6)))
+	m.set_shader_parameter("esfria", float(op.get("esfria", 0.9)))
+	var vida := float(op.get("vida", 2.8))
+	m.set_shader_parameter("vida", vida)
+	m.set_shader_parameter("segue", 1.0 if _segue(raiz, pos) else 0.0)
+	var mi := _peca(raiz, "Rachadura", _grade(meio), m, pos, _rumo(op))
+	mi.custom_aabb = AABB(Vector3(-meio.x, -4.0, -meio.y), Vector3(meio.x * 2.0, 8.0, meio.y * 2.0))
+	mi.sorting_offset = -2.0
+	_relogio(mi, m, vida, op)
+	return mi
+
+
+# ---------------------------------------------------------------- estouro, poeira, pedaços
+
+## Estouro em pétalas: taça de luz com beira em pontas, que abre de repente e rasga do pé para fora.
+## op: "pontas" ("chama", "lasca", "agulha", "onda"), "petalas" (voltas do recorte, 2), "boca" (0,25), "curva" (1,5; menor
+##   que 1 = prato raso), "pende" (Vector3, m), "torce" (rad), "abre" (0,12), "dura" (0,45), "corpo" (0,75), "arco"
+##   (fração da volta), "rumo", "dupla" (true: uma segunda folha escura, maior e atrasada).
+static func petalas(raiz: Node, pos: Vector3, raio: float, altura: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	if bool(op.get("dupla", true)) and not C.baixa():
+		var fora := {"nucleo": pal["energia"], "energia": pal["borda"], "borda": pal.get("fumaca", pal["borda"]).darkened(0.35)}
+		petalas(raiz, pos, raio * 1.18, altura * 0.8, _com(pal, fora), _com(op, {"dupla": false, "brilho": 0.35, "corpo": 0.85,
+				"atraso": float(op.get("atraso", 0.0)) + 0.035, "dura": float(op.get("dura", 0.45)) * 1.15}))
+	var m := _mat("petala", pal, op)
+	m.set_shader_parameter("pontas", _tex("vfx_petalas", false))
+	m.set_shader_parameter("qual", PONTAS.get(op.get("pontas", "chama"), PONTAS["chama"]))
+	m.set_shader_parameter("raio", raio)
+	m.set_shader_parameter("altura", altura)
+	m.set_shader_parameter("boca", float(op.get("boca", 0.25)))
+	m.set_shader_parameter("curva", float(op.get("curva", 1.5)))
+	m.set_shader_parameter("sobe", float(op.get("sobe", 0.75)))
+	m.set_shader_parameter("petalas", float(op.get("petalas", 2.0)))
+	var pende: Vector3 = op.get("pende", Vector3.ZERO)
+	if op.has("rumo"):
+		pende = pende.rotated(Vector3.UP, -_rumo(op))
+	m.set_shader_parameter("pende", Vector2(pende.x, pende.z))
+	m.set_shader_parameter("torce", float(op.get("torce", 0.0)))
+	m.set_shader_parameter("abre", float(op.get("abre", 0.12)))
+	var dura := float(op.get("dura", 0.45))
+	m.set_shader_parameter("dura", dura)
+	m.set_shader_parameter("corre", float(op.get("corre", 1.4)))
+	m.set_shader_parameter("riscos", op.get("riscos", Vector2(5.0, 0.4)))
+	m.set_shader_parameter("semente", 0.0 if op.has("arco") else randf() * TAU)
+	m.set_shader_parameter("corpo", float(op.get("corpo", 0.75)))
+	m.set_shader_parameter("arco", float(op.get("arco", 1.0)))
+	m.set_shader_parameter("segue", 1.0 if altura < raio and _segue(raiz, pos) else 0.0)
+	var mi := _peca(raiz, "Petalas", _roda(), m, pos, _rumo(op))
+	var r := raio * 1.15 + pende.length()
+	mi.custom_aabb = AABB(Vector3(-r, -3.0, -r), Vector3(r * 2.0, altura * 1.2 + 6.0, r * 2.0))
+	_relogio(mi, m, dura, op)
+	return mi
+
+
+## Riscos de luz em pé, em volta de `pos`. op: "afina" (raio no alto como fração do pé, 0,8), "dura" (0,5) e as de `petalas`.
+static func coluna(raiz: Node, pos: Vector3, raio: float, altura: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	var topo := float(op.get("afina", 0.8))
+	return petalas(raiz, pos, raio * topo, altura, pal, _com({"pontas": "agulha", "petalas": 1.0, "curva": 1.0, "sobe": 1.0, "abre": 0.09,
+			"dura": 0.5, "corre": 1.1, "riscos": Vector2(3.0, 0.16), "corpo": 0.5, "dupla": false}, _com(op, {"boca": 1.0 / maxf(0.05, topo)})))
+
+
+## Rolos de poeira empurrados para fora, rente ao chão, que recebem a luz da cena.
+## op: "qtd" (16), "tam" (raio·0,55), "anda" (raio·0,9), "de" (raio·0,45: onde nascem), "sobe" (0,8 m), "dura" (0,9),
+##   "alfa" (0,6), "cor" (Color; a do chão clareada), "calor" (0,6: quanto a luz do golpe pinta), "arco" (rad), "rumo".
+static func poeira(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var qtd := C.n(int(op.get("qtd", 16)))
+	var tam := float(op.get("tam", raio * 0.55))
+	var anda := float(op.get("anda", raio * 0.9))
+	var de := float(op.get("de", raio * 0.45))
+	var dura := float(op.get("dura", 0.9))
+	var arco := float(op.get("arco", PI))
+	var g := _angulo(op.get("rumo", Vector3.RIGHT))
+	var terreno := Efeitos._terreno(raiz)
+	var m := _mat("poeira", pal, op)
+	m.set_shader_parameter("dura", dura)
+	m.set_shader_parameter("sobe", float(op.get("sobe", 0.8)))
+	m.set_shader_parameter("alfa", float(op.get("alfa", 0.6)))
+	m.set_shader_parameter("calor", float(op.get("calor", 0.6)))
+	m.set_shader_parameter("segue", 1.0 if _segue(raiz, pos) else 0.0)
+	var cor: Color = op.get("cor", cor_chao(raiz, pos).lerp(pal["fumaca"], 0.35).lerp(Color(0.86, 0.8, 0.7), 0.42))
+	m.set_shader_parameter("cor_po", cor)
+	var mm := _multi(_quadro(), qtd)
+	for i in qtd:
+		var a := g + (arco * (2.0 * (i + randf_range(0.1, 0.9)) / qtd - 1.0))
+		var d := Vector3(cos(a), 0, sin(a))
+		var p := _no_chao(terreno, pos + d * de * randf_range(0.7, 1.25)) - pos
+		mm.set_instance_transform(i, Transform3D(Basis(d, Vector3.UP, d.cross(Vector3.UP)), p))
+		mm.set_instance_custom_data(i, Color(randf() * 0.06, randf(), tam * randf_range(0.75, 1.3), anda * randf_range(0.55, 1.15)))
+	var no := _peca(raiz, "Poeira", null, m, pos, 0.0)
+	var r := de * 1.3 + anda * 1.2 + tam
+	_no_multi(no, mm, m, AABB(Vector3(-r, -3.0, -r), Vector3(r * 2.0, tam * 2.0 + 8.0, r * 2.0)))
+	_relogio(no, m, dura * 1.3 + 0.1, op)
+	return no
+
+
+## Pedaços da matéria do golpe: sobem rápido, freiam no ar, caem devagar, quicam e somem.
+## op: "qtd" (14), "tam" (raio·0,13), "vel" (5,5·√raio m/s), "dir" (Vector3: puxa a chuva para um lado), "alto" (1: mais
+##   para cima), "vida" (1,8), "g_sobe" (26), "g_cai" (13), "forma" ("lasca").
+static func estilhacos(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var qtd := C.n(int(op.get("qtd", 14)))
+	var tam := float(op.get("tam", raio * 0.13))
+	var vel := float(op.get("vel", 5.5 * sqrt(maxf(0.2, raio))))
+	var alto := float(op.get("alto", 1.0))
+	var puxa: Vector3 = op.get("dir", Vector3.ZERO)
+	var gs := float(op.get("g_sobe", 26.0))
+	var gc := float(op.get("g_cai", 13.0))
+	var vida := float(op.get("vida", 1.8))
+	var terreno := Efeitos._terreno(raiz) if _segue(raiz, pos) else null
+	var m := _mat("estilhaco", pal, op)
+	_por_materia(m, pal, op, raiz, pos)
+	m.set_shader_parameter("vida", vida)
+	m.set_shader_parameter("g_sobe", gs)
+	m.set_shader_parameter("g_cai", gc)
+	m.set_shader_parameter("semente", randf() * 50.0)
+	var no := _peca(raiz, "Estilhacos", null, m, pos, 0.0)
+	for v in 3:
+		var n := (qtd + 2 - v) / 3
+		if n <= 0:
+			continue
+		var mm := _multi(_malha("lasca_%d" % v), n)
+		for i in n:
+			var a := randf() * TAU
+			var d := Vector3(cos(a), 0, sin(a))
+			var p := d * raio * sqrt(randf()) * 0.6
+			var v0 := (d * randf_range(0.35, 1.0) + puxa * randf_range(0.3, 1.0)) * vel * 0.75
+			v0.y = vel * randf_range(0.6, 1.25) * alto
+			var e := tam * pow(randf_range(0.6, 1.25), 1.6)
+			# segundos até o chão de onde ele cai
+			var anda := v0 * (1.0 - exp(-1.4 * 0.7)) / 1.4
+			var desce := 0.0
+			if terreno != null:
+				desce = float(terreno.altura(pos + p + Vector3(anda.x, 0, anda.z))) - pos.y
+			var ts := v0.y / gs
+			var queda := maxf(0.0, 0.5 * v0.y * ts - desce + 0.05 * raio)
+			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * e), p + Vector3(0, 0.05 * raio, 0)))
+			mm.set_instance_custom_data(i, Color(v0.x, v0.y, v0.z, ts + sqrt(2.0 * queda / gc)))
+		var r := raio + vel * 1.2
+		_no_multi(no, mm, m, AABB(Vector3(-r, -5.0, -r), Vector3(r * 2.0, vel + 10.0, r * 2.0)))
+	_relogio(no, m, vida + 0.8, op)
+	return no
+
+
+## Riscos de faísca. op: "qtd" (18), "vel" (7·√raio), "largo" (0,05·√raio m), "vida" (0,5), "dir", "alto" (0,6),
+##   "gravidade" (9), "freio" (2,2), "raio" de onde saem (raio·0,3).
+static func faiscas(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var qtd := C.n(int(op.get("qtd", 18)))
+	var vel := float(op.get("vel", 7.0 * sqrt(maxf(0.2, raio))))
+	var vida := float(op.get("vida", 0.5))
+	var alto := float(op.get("alto", 0.6))
+	var puxa: Vector3 = op.get("dir", Vector3.ZERO)
+	var de := float(op.get("de", raio * 0.3))
+	var m := _mat("faisca", pal, op)
+	m.set_shader_parameter("largo", float(op.get("largo", 0.05 * sqrt(maxf(0.2, raio)))))
+	m.set_shader_parameter("gravidade", float(op.get("gravidade", 9.0)))
+	m.set_shader_parameter("freio", float(op.get("freio", 2.2)))
+	m.set_shader_parameter("semente", randf() * 50.0)
+	m.set_shader_parameter("segue", 1.0 if _segue(raiz, pos) else 0.0)
+	var mm := _multi(_quadro(), qtd)
+	for i in qtd:
+		var a := randf() * TAU
+		var d := Vector3(cos(a), 0, sin(a))
+		var v0 := (d * randf_range(0.4, 1.0) + puxa * randf_range(0.4, 1.2) + Vector3.UP * randf_range(0.1, 1.3) * alto) * vel
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * randf_range(0.7, 1.4)), d * de * randf()))
+		mm.set_instance_custom_data(i, Color(v0.x, v0.y, v0.z, vida * randf_range(0.6, 1.3)))
+	var no := _peca(raiz, "Faiscas", null, m, pos, 0.0)
+	var r := raio + vel * vida * 1.6
+	_no_multi(no, mm, m, AABB(Vector3(-r, -r, -r), Vector3(r, r, r) * 2.0))
+	_relogio(no, m, vida * 1.3 + 0.1, op)
+	return no
+
+
+## O chão acende na cor do golpe, num raio 2× o dele, e uma lâmpada curta sem sombra ajuda (não na Baixa).
+## op: "dura" (0,45), "escurece" (0,5: queima por baixo, para a cor ler de dia), "luz" (energia da lâmpada, 3; 0 = sem),
+##   "altura" (da lâmpada, raio·0,35), "raio2" e "rumo" (mancha comprida).
+static func clarao(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var dura := float(op.get("dura", 0.45))
+	var meio := Vector2(float(op.get("raio2", raio)), raio) * 2.0
+	var m := _mat("clarao", pal, op)
+	m.set_shader_parameter("meio", meio)
+	m.set_shader_parameter("dura", dura)
+	m.set_shader_parameter("sobe", float(op.get("sobe", 0.04)))
+	m.set_shader_parameter("escurece", float(op.get("escurece", 0.5)))
+	m.set_shader_parameter("semente", randf())
+	m.set_shader_parameter("segue", 1.0 if _segue(raiz, pos) else 0.0)
+	var mi := _peca(raiz, "Clarao", _grade(meio), m, pos, _rumo(op))
+	mi.custom_aabb = AABB(Vector3(-meio.x, -4.0, -meio.y), Vector3(meio.x * 2.0, 8.0, meio.y * 2.0))
+	mi.sorting_offset = -3.0
+	var forca := float(op.get("luz", 3.0))
+	if forca > 0.0 and not C.baixa():
+		C.depois(mi, float(op.get("atraso", 0.0)), func() -> void:
+			C.luz(mi, Vector3(0, float(op.get("altura", raio * 0.35)) + 0.3, 0), pal["energia"].lerp(pal["nucleo"], 0.25), forca, raio * 2.6, minf(dura, 0.45)))
+	_relogio(mi, m, dura * 1.6, op)
+	return mi
+
+
+# ---------------------------------------------------------------- peças que se movem
+
+## Fita que fica no caminho de `no` (mão, garra, ponta da arma) entre dois pontos do espaço dele. Devolve o nó: chame
+## `soltar()` para parar de emitir (ele se apaga sozinho quando a fita some). op: "dura" (0,22 s de fita), "corpo", "riscos".
+static func rastro(raiz: Node, no: Node3D, dentro: Vector3, ponta: Vector3, pal: Dictionary, op: Dictionary = {}) -> Rastro:
+	if not C.ok(raiz) or no == null or not is_instance_valid(no):
+		return null
+	var m := _mat("rastro", pal, op)
+	m.set_shader_parameter("corpo", float(op.get("corpo", 0.6)))
+	m.set_shader_parameter("riscos", op.get("riscos", Vector2(0.8, 1.2)))
+	m.set_shader_parameter("semente", randf())
+	var r := Rastro.new()
+	r.name = "Rastro"
+	r.alvo = no
+	r.dentro = dentro
+	r.ponta = ponta
+	r.dura = float(op.get("dura", 0.22))
+	r.material_override = m
+	r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	raiz.add_child(r)
+	r.global_transform = Transform3D.IDENTITY
+	return r
+
+
+## Peça de matéria solta (na mão de um colosso, por exemplo). `forma`: "pedregulho", "bloco", "lasca_0", "cristal_0",
+## "espinho_0"… `tam` em metros. Quem chama cuida de mexer e apagar. `op`: "calor" (0).
+static func solta(pai: Node, forma: String, tam: float, pal: Dictionary, op: Dictionary = {}) -> MeshInstance3D:
+	var m := _mat("solto", pal, op)
+	var onde := (pai as Node3D).global_position if pai is Node3D and (pai as Node3D).is_inside_tree() else Vector3.ZERO
+	_por_materia(m, pal, op, pai, onde)
+	m.set_shader_parameter("calor", float(op.get("calor", 0.0)))
+	var mi := MeshInstance3D.new()
+	mi.name = "Solta"
+	mi.mesh = _malha(forma)
+	mi.material_override = m
+	mi.scale = Vector3.ONE * tam * (0.5 if forma == "pedregulho" else 1.0)
+	if tam < 0.8 or C.baixa():
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pai.add_child(mi)
+	return mi
+
+
+## Peça que voa em arco de `de` até `ate` em `tempo` s, girando, com poeira atrás. Não estoura sozinha: junte com
+## `impacto(..., {"atraso": tempo})`. op: "forma" ("pedregulho"), "tam" (1,6), "arco" (m acima da reta; distância·0,28),
+##   "giro" (voltas, 1,2), "calor" (0,35), "trilha" (true).
+static func projetil(raiz: Node, de: Vector3, ate: Vector3, tempo: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var no := Projetil.new()
+	no.name = "Projetil"
+	no.de = de
+	no.ate = ate
+	no.tempo = maxf(0.05, tempo)
+	no.arco = float(op.get("arco", de.distance_to(ate) * 0.28))
+	no.giro = float(op.get("giro", 1.2)) * TAU
+	no.eixo = Vector3(ate.z - de.z, 0.0, de.x - ate.x).normalized() if Vector2(ate.x - de.x, ate.z - de.z).length() > 0.1 else Vector3.RIGHT
+	raiz.add_child(no)
+	no.global_position = de
+	var tam := float(op.get("tam", 1.6))
+	no.peca = solta(no, op.get("forma", "pedregulho"), tam, pal, _com({"calor": 0.35}, op))
+	if bool(op.get("trilha", true)):
+		var p := C.emissor(no, "fumaca_4x4", false, tam * 0.9, C.n(14), 0.6, true)
+		p.one_shot = false
+		p.explosiveness = 0.0
+		p.local_coords = false
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		p.emission_sphere_radius = tam * 0.3
+		p.initial_velocity_max = 0.6
+		p.gravity = Vector3(0, -0.8, 0)
+		p.scale_amount_curve = C.curva(0.6, 1.5)
+		p.color_ramp = C.rampa(0.55, true)
+		p.color_initial_ramp = C.sorteio([Color(cor_chao(raiz, de).lightened(0.1), 0.5), Color(pal["fumaca"], 0.5)], [0.6, 0.4])
+		p.anim_speed_min = 1.0
+		p.anim_speed_max = 1.0
+		p.emitting = true
+		no.trilha = p
+	return no
+
+
+# ---------------------------------------------------------------- receita pronta
+
+## O impacto inteiro na ordem do estilo do jogo: clarão → pétalas → lajes + rachadura → estilhaços + faíscas → poeira.
+## Cada camada aceita um Dictionary próprio (opções da peça) ou false para desligar:
+##   "clarao", "petalas", "coluna" (desligada), "lajes", "cratera", "estilhacos", "faiscas", "poeira", "flor" (desligada).
+## "peso" (1): <1 golpe leve (sem coluna, menos pedaços), >1 o golpe de encerrar. "rumo": empurra tudo para um lado.
+static func impacto(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> void:
+	if not C.ok(raiz):
+		return
+	var peso := float(op.get("peso", 1.0))
+	var at := float(op.get("atraso", 0.0))
+	var rumo: Vector3 = op.get("rumo", Vector3.ZERO)
+	var comum := {"brilho": float(op.get("brilho", 1.0))}
+	if rumo != Vector3.ZERO:
+		comum["rumo"] = rumo
+		comum["dir"] = rumo.normalized() * 0.6
+	var faz := func(nome: String, padrao) -> Variant:
+		var v = op.get(nome, padrao)
+		if v is bool:
+			return _com(comum, {}) if v else null
+		return _com(comum, v) if v is Dictionary else null
+	var o = faz.call("clarao", true)
+	if o != null:
+		clarao(raiz, pos, raio * 0.95, pal, _com({"atraso": at, "luz": 2.0 + 2.0 * peso}, o))
+	o = faz.call("petalas", true)
+	if o != null:
+		petalas(raiz, pos, raio * 0.95, raio * 0.6, pal, _com({"atraso": at, "pende": rumo * raio * 0.25}, o))
+	o = faz.call("coluna", false)
+	if o != null:
+		coluna(raiz, pos, raio * 0.28, raio * 1.9, pal, _com({"atraso": at}, o))
+	o = faz.call("lajes", raio > 1.6)
+	if o != null:
+		lajes(raiz, pos, raio * 0.8, pal, _com({"atraso": at + 0.01}, o))
+	o = faz.call("cratera", true)
+	if o != null:
+		cratera(raiz, pos, raio * 1.25, pal, _com({"atraso": at}, o))
+	o = faz.call("flor", false)
+	if o != null:
+		flor(raiz, pos, raio * 0.6, pal, _com({"atraso": at + 0.04}, o))
+	o = faz.call("estilhacos", true)
+	if o != null:
+		estilhacos(raiz, pos, raio * 0.55, pal, _com({"atraso": at + 0.02, "qtd": int(12 + 12 * peso), "tam": clampf(raio * 0.095, 0.1, 0.62)}, o))
+	o = faz.call("faiscas", true)
+	if o != null:
+		faiscas(raiz, pos + Vector3(0, raio * 0.08, 0), raio, pal, _com({"atraso": at, "qtd": int(10 + 12 * peso)}, o))
+	o = faz.call("poeira", true)
+	if o != null:
+		poeira(raiz, pos, raio * 0.85, pal, _com({"atraso": at + 0.06, "qtd": int(9 + 7 * peso)}, o))
+
+
+# ---------------------------------------------------------------- ajudantes
+
+## Cor do chão naquele ponto (main.cor_do_chao), para as placas, a poeira e a terra grudada combinarem com o bioma.
+static func cor_chao(raiz: Node, pos: Vector3) -> Color:
+	var t := Efeitos._terreno(raiz)
+	if t != null and t.has_method("cor_do_chao"):
+		return t.cor_do_chao(pos)
+	return Color(0.42, 0.4, 0.34)
+
+
+static func materia_de(pal: Dictionary, op: Dictionary = {}) -> String:
+	return String(op.get("materia", pal.get("materia", "pedra")))
+
+
+## Acerta um material de peça já no ar (quem segura uma pedra pode esquentá-la, por exemplo).
+static func param(no: Node, nome: String, valor) -> void:
+	if no is GeometryInstance3D and (no as GeometryInstance3D).material_override is ShaderMaterial:
+		((no as GeometryInstance3D).material_override as ShaderMaterial).set_shader_parameter(nome, valor)
+
+
+static func _com(a: Dictionary, b: Dictionary) -> Dictionary:
+	var r := a.duplicate()
+	r.merge(b, true)
+	return r
+
+
+static func _mat(nome: String, pal: Dictionary, op: Dictionary) -> ShaderMaterial:
+	var k := "s|" + nome
+	if not _cache.has(k):
+		_cache[k] = load(DIR + nome + ".gdshader")
+	var m := ShaderMaterial.new()
+	m.shader = _cache[k]
+	m.set_shader_parameter("ruidos", _tex("vfx_ruidos"))
+	m.set_shader_parameter("cor_luz", op.get("cor_luz", pal["energia"]))
+	m.set_shader_parameter("cor_miolo", op.get("cor_miolo", pal["nucleo"]))
+	m.set_shader_parameter("cor_borda", op.get("cor_borda", pal["borda"]))
+	m.set_shader_parameter("brilho", float(op.get("brilho", 1.0)))
+	m.set_shader_parameter("t", 0.0)
+	return m
+
+
+## Cores do corpo da peça conforme a matéria. A pedra puxa a cor do chão do lugar.
+static func _por_materia(m: ShaderMaterial, pal: Dictionary, op: Dictionary, raiz: Node, pos: Vector3) -> void:
+	var nome := materia_de(pal, op)
+	var chao := cor_chao(raiz, pos)
+	var a := Color(0.13, 0.11, 0.1)
+	var b := Color(0.5, 0.46, 0.41)
+	var en: Color = pal["energia"]
+	match nome:
+		"gelo":
+			a = en.darkened(0.72)
+			b = en.lerp(Color(0.8, 0.93, 1.0), 0.55)
+		"magma":
+			a = Color(0.05, 0.04, 0.04)
+			b = Color(0.24, 0.19, 0.17)
+		"lodo":
+			a = pal["borda"].darkened(0.35)
+			b = pal["energia"].lerp(pal["fumaca"], 0.35)
+		"bronze":
+			a = Color(0.2, 0.12, 0.05)
+			b = Color(0.66, 0.46, 0.2)
+		"fio":
+			a = pal["borda"]
+			b = pal["fumaca"].lightened(0.35)
+		"agua":
+			a = en.darkened(0.75)
+			b = en.darkened(0.15)
+		"raio":
+			a = Color(0.1, 0.1, 0.13)
+			b = Color(0.38, 0.38, 0.45)
+		"sombra":
+			a = Color(0.035, 0.03, 0.05)
+			b = Color(0.1, 0.09, 0.13)
+		_:
+			a = chao.darkened(0.68).lerp(Color(0.13, 0.12, 0.12), 0.4)
+			b = chao.lerp(Color(0.56, 0.53, 0.49), 0.62)
+	m.set_shader_parameter("materia", maxi(0, MATERIAS.find(nome)))
+	m.set_shader_parameter("cor_a", op.get("cor_a", pal.get("materia_a", a)))
+	m.set_shader_parameter("cor_b", op.get("cor_b", pal.get("materia_b", b)))
+	m.set_shader_parameter("cor_chao", op.get("cor_chao", chao))
+	m.set_shader_parameter("segue", 1.0 if _segue(raiz, pos) else 0.0)
+
+
+## O golpe foi no relevo (e não em cima de uma ponte ou da Fenda)?
+static func _segue(raiz: Node, pos: Vector3) -> bool:
+	var t := Efeitos._terreno(raiz)
+	return t != null and absf(pos.y - float(t.altura(pos))) < 1.4
+
+
+static func _no_chao(terreno: Node, p: Vector3) -> Vector3:
+	if terreno == null:
+		return p
+	var h := float(terreno.altura(p))
+	return Vector3(p.x, h, p.z) if absf(p.y - h) < 5.0 else p
+
+
+static func _angulo(rumo: Vector3) -> float:
+	return atan2(rumo.z, rumo.x) if absf(rumo.x) + absf(rumo.z) > 0.001 else 0.0
+
+
+## Giro em y que leva o +x da peça para `rumo`.
+static func _rumo(op: Dictionary) -> float:
+	return -_angulo(op["rumo"]) if op.has("rumo") else randf() * TAU
+
+
+static func _peca(raiz: Node, nome: String, malha: Mesh, m: ShaderMaterial, pos: Vector3, giro: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = nome
+	mi.mesh = malha
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	raiz.add_child(mi)
+	mi.global_transform = Transform3D(Basis(Vector3.UP, giro), pos)
+	return mi
+
+
+static func _multi(malha: Mesh, n: int) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = malha
+	mm.instance_count = n
+	return mm
+
+
+static func _no_multi(pai: Node3D, mm: MultiMesh, m: Material, caixa: AABB) -> MultiMeshInstance3D:
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = m
+	mi.custom_aabb = caixa
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pai.add_child(mi)
+	return mi
+
+
+## Põe o relógio da peça para andar (depois do "atraso") e a apaga no fim.
+static func _relogio(no: Node3D, m: ShaderMaterial, dur: float, op: Dictionary) -> void:
+	var atraso := float(op.get("atraso", 0.0))
+	var tw := no.create_tween()
+	if atraso > 0.0:
+		no.visible = false
+		tw.tween_interval(atraso)
+		tw.tween_callback(no.set.bind("visible", true))
+	tw.tween_property(m, "shader_parameter/t", dur, dur).from(0.0)
+	tw.tween_callback(no.queue_free)
+
+
+static func _malha(nome: String) -> Mesh:
+	var k := "m|" + nome
+	if not _cache.has(k):
+		_cache[k] = load(MALHAS + nome + ".res")
+	return _cache[k]
+
+
+## Textura de cálculo com mipmap feito aqui: os .import não vão para o git, e sem mipmap ela chuvisca de longe.
+static func _tex(nome: String, mip: bool = true) -> Texture2D:
+	var k := "t|" + nome
+	if not _cache.has(k):
+		var t: Texture2D = load("res://assets/efeitos/%s.png" % nome)
+		if mip and t != null:
+			var img := t.get_image()
+			if img != null:
+				if img.is_compressed():
+					img.decompress()
+				if not img.has_mipmaps():
+					img.generate_mipmaps()
+				t = ImageTexture.create_from_image(img)
+		_cache[k] = t
+	return _cache[k]
+
+
+## Grade plana de -1 a 1 (UV 0–1), com gomos de ~1,5 m para acompanhar o relevo.
+static func _grade(meio: Vector2) -> Mesh:
+	var nx := clampi(int(ceilf(meio.x * 1.4)), 2, 28)
+	var nz := clampi(int(ceilf(meio.y * 1.4)), 2, 28)
+	var k := "g|%d|%d" % [nx, nz]
+	if not _cache.has(k):
+		var p := PlaneMesh.new()
+		p.size = Vector2(2, 2)
+		p.subdivide_width = nx - 1
+		p.subdivide_depth = nz - 1
+		_cache[k] = p
+	return _cache[k]
+
+
+static func _quadro() -> Mesh:
+	if not _cache.has("q"):
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE
+		_cache["q"] = q
+	return _cache["q"]
+
+
+## Grade volta × altura das pétalas (a forma sai do shader). UV.x volta, UV.y pé → ponta.
+static func _roda() -> Mesh:
+	if not _cache.has("roda"):
+		var voltas := 64
+		var alturas := 9
+		var v := PackedVector3Array()
+		var uv := PackedVector2Array()
+		var ix := PackedInt32Array()
+		for j in alturas + 1:
+			for i in voltas + 1:
+				var u := float(i) / voltas
+				v.append(Vector3(cos(u * TAU), float(j) / alturas, sin(u * TAU)))
+				uv.append(Vector2(u, float(j) / alturas))
+		for j in alturas:
+			for i in voltas:
+				var k := j * (voltas + 1) + i
+				ix.append_array([k, k + 1, k + voltas + 1, k + 1, k + voltas + 2, k + voltas + 1])
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_TEX_UV] = uv
+		a[Mesh.ARRAY_INDEX] = ix
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		_cache["roda"] = m
+	return _cache["roda"]
+
+
+class Rastro extends MeshInstance3D:
+	var alvo: Node3D
+	var dentro := Vector3.ZERO
+	var ponta := Vector3.UP
+	var dura := 0.22
+	var solto := false
+	var _pontos: Array = []  # [dentro, ponta, idade]
+	var _im := ImmediateMesh.new()
+
+	func _ready() -> void:
+		mesh = _im
+		custom_aabb = AABB(Vector3.ONE * -5000.0, Vector3.ONE * 10000.0)
+
+	func soltar() -> void:
+		solto = true
+
+	func _process(delta: float) -> void:
+		for p in _pontos:
+			p[2] += delta
+		while not _pontos.is_empty() and _pontos[-1][2] > dura:
+			_pontos.pop_back()
+		if alvo == null or not is_instance_valid(alvo) or not alvo.is_inside_tree():
+			solto = true
+		if not solto:
+			var g := alvo.global_transform
+			_pontos.push_front([g * dentro, g * ponta, 0.0])
+		elif _pontos.is_empty():
+			queue_free()
+			return
+		_im.clear_surfaces()
+		var n := _pontos.size()
+		if n < 2:
+			return
+		# curva suave entre as amostras: a 30 quadros a mão anda metros de um quadro para o outro
+		_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for i in n - 1:
+			var a: Array = _pontos[maxi(0, i - 1)]
+			var b: Array = _pontos[i]
+			var c: Array = _pontos[i + 1]
+			var d: Array = _pontos[mini(n - 1, i + 2)]
+			for s in 4:
+				var k := s / 4.0
+				_im.surface_set_uv(Vector2(lerpf(b[2], c[2], k) / dura, 0.0))
+				_im.surface_add_vertex(b[0].cubic_interpolate(c[0], a[0], d[0], k))
+				_im.surface_set_uv(Vector2(lerpf(b[2], c[2], k) / dura, 1.0))
+				_im.surface_add_vertex(b[1].cubic_interpolate(c[1], a[1], d[1], k))
+		_im.surface_end()
+
+
+class Projetil extends Node3D:
+	var de := Vector3.ZERO
+	var ate := Vector3.ZERO
+	var tempo := 1.0
+	var arco := 4.0
+	var giro := 6.0
+	var eixo := Vector3.RIGHT
+	var peca: MeshInstance3D
+	var trilha: CPUParticles3D
+	var _t := 0.0
+
+	func _process(delta: float) -> void:
+		_t += delta
+		var k := minf(1.0, _t / tempo)
+		if _t <= tempo:
+			global_position = de.lerp(ate, k) + Vector3(0, 4.0 * arco * k * (1.0 - k), 0)
+			if peca != null:
+				peca.basis = Basis(eixo, giro * k).scaled(Vector3.ONE * peca.scale.x)
+		elif peca != null:
+			peca.queue_free()
+			peca = null
+			if trilha != null:
+				trilha.emitting = false
+		if _t > tempo + 0.8:
+			queue_free()

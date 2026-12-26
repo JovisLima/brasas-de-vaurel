@@ -1,0 +1,347 @@
+## Palco dos colossos: roda um golpe de cada vez, sem o mapa, e fotografa os instantes que importam (preparo, acerto,
+## rescaldo). É o jeito rápido de conferir animação + efeito juntos: ~20 s por golpe com Vulkan por software.
+##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 --resolution 960x540 \
+##     res://tests/palco_colossos.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_lado|jogo_costas|lado|lado2|perto|frente|tras|cima] [chao=vila] [qualidade=alta] <colosso>:<golpe>[,<golpe>...] ...
+## `golpe` é o nome no kit do colosso (scripts/golpes_colossos.gd) ou "fase", "morte", "parado", "andar".
+## "todos" no lugar do golpe = o kit inteiro. filme=1 grava todos os quadros (para virar vídeo com ffmpeg).
+## Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
+extends Node3D
+
+const BossScript = preload("res://scripts/boss.gd")
+
+## Instantes: fração do preparo (antes) e segundos depois do acerto.
+var antes := [0.35, 0.85]
+var depois := [0.04, 0.14, 0.3, 0.6, 1.1, 1.9]
+
+
+class Chefe extends "res://scripts/boss.gd":
+	var forcado := ""
+	var bateu := 0
+
+	func _escolher_golpe(atras: bool) -> String:
+		return forcado if forcado != "" else super._escolher_golpe(atras)
+
+
+class Palco extends Node3D:
+	var state := "playing"
+	var relevo = null
+	var hud := Aviso.new()
+	var masmorra := Fora.new()
+	var bell: Node3D
+	var player: Node3D
+	var colossus = null
+	var impactos
+	var inimigos_rede := {}
+	var is_night := true
+	var evento := ""
+	var preparo := false
+	const MURO_RAIO := 25.0
+	const MAPA_RAIO := 9999.0
+
+	func altura(_p) -> float:
+		return 0.0
+
+	func _make_enemy(_k, _p):
+		return null
+
+	func _spawn_enemy(_x):
+		return null
+
+
+class Fora extends RefCounted:
+	func dentro(_p) -> bool:
+		return false
+
+
+class Aviso extends RefCounted:
+	var desvio := Callable()
+
+	func toast(_t) -> void:
+		pass
+
+	func show_message(_t, _s) -> void:
+		pass
+
+
+class Boneco extends Node3D:
+	var dead := false
+	var health := 1e9
+	var hit_radius := 0.4
+	var velocity := Vector3.ZERO
+	var slow_left := 0.0
+	var confused_left := 0.0
+	var remoto := false
+	var levou := 0.0
+
+	func take_damage(d, _q = null) -> void:
+		levou += float(d)
+
+
+var pasta := "/tmp/palco"
+var noite := true
+var camera_de := "jogo"
+var chao_tex := "vila"
+var filme := false
+var qualidade := "alta"
+var palco: Palco
+var c: Chefe
+var quem: Boneco
+var cam := Camera3D.new()
+var _q := 0
+var _ligado := true
+
+
+func _ready() -> void:
+	var pedidos: Array = []
+	var args := OS.get_cmdline_user_args()
+	for i in args.size():
+		var a := String(args[i])
+		if i == 0:
+			pasta = a
+		elif a == "dia":
+			noite = false
+		elif a == "noite":
+			noite = true
+		elif a.begins_with("cam="):
+			camera_de = a.substr(4)
+		elif a.begins_with("chao="):
+			chao_tex = a.substr(5)
+		elif a.begins_with("qualidade="):
+			qualidade = a.substr(10)
+		elif a.begins_with("filme="):
+			filme = a.substr(6) == "1"
+		elif a.begins_with("depois="):
+			depois = Array(a.substr(7).split(",")).map(func(x): return float(x))
+		elif a.begins_with("antes="):
+			antes = Array(a.substr(6).split(",")).map(func(x): return float(x))
+		else:
+			pedidos.append(a)
+	DirAccess.make_dir_recursive_absolute(pasta)
+	Game.settings["tremor"] = false
+	# no processador a Qualidade cairia para "baixa" e cortaria metade das peças
+	Game.settings["qualidade"] = qualidade
+	_ambiente()
+	palco = Palco.new()
+	add_child(palco)
+	var impactos = load("res://scripts/impactos.gd").new()
+	impactos.main = palco
+	palco.impactos = impactos
+	palco.add_child(impactos)
+	impactos.set_process(false)
+	Fx.world = palco
+	var piso := StaticBody3D.new()
+	var forma := CollisionShape3D.new()
+	forma.shape = WorldBoundaryShape3D.new()
+	piso.add_child(forma)
+	add_child(piso)
+	add_child(cam)
+	cam.fov = 50.0
+	cam.make_current()
+	_rodar.call_deferred(pedidos)
+
+
+## A mesma luz do jogo (main._build_environment e _update_lighting): noite de lua ou meio-dia.
+func _ambiente() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.13, 0.14, 0.24) if noite else Color(0.64, 0.7, 0.76)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.66, 0.72, 0.95) if noite else Color(0.72, 0.74, 0.82)
+	env.ambient_light_energy = 0.24 if noite else 0.62
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.92 if noite else 0.95
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 0.82 if noite else 0.97
+	env.adjustment_contrast = 1.1
+	env.glow_enabled = true
+	env.glow_intensity = 0.5
+	env.glow_strength = 0.9
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.1
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	env.ssao_enabled = true
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 1.6
+	env.ssao_light_affect = 0.15
+	env.fog_enabled = true
+	env.fog_light_color = env.background_color
+	env.fog_density = 0.0025
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var luz := DirectionalLight3D.new()
+	luz.rotation_degrees = Vector3(-46.0, 62.0, 0.0) if noite else Vector3(-52.0, -100.0, 0.0)
+	luz.light_color = Color(0.6, 0.7, 1.0) if noite else Color(1.0, 0.93, 0.82)
+	luz.light_energy = 0.62 if noite else 1.0
+	luz.shadow_enabled = true
+	luz.directional_shadow_max_distance = 70.0
+	add_child(luz)
+	var chao := MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(300, 300)
+	plano.subdivide_depth = 8
+	plano.subdivide_width = 8
+	chao.mesh = plano
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/texturas/chao/%s.jpg" % chao_tex)
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE * 0.111
+	m.albedo_color = Color(0.72, 0.72, 0.72)
+	m.roughness = 1.0
+	m.metallic_specular = 0.1
+	chao.material_override = m
+	add_child(chao)
+
+
+func _process(_delta: float) -> void:
+	if quem == null or c == null or not is_instance_valid(c) or not c.is_inside_tree():
+		return
+	_enquadrar()
+
+
+func _enquadrar() -> void:
+	var p := c.global_position
+	var meio := p + Vector3(0, 4.2, 0)
+	match camera_de:
+		"jogo", "jogo_lado", "jogo_costas":
+			# a do jogo com o colosso por perto (main._update_camera, ZOOM_COLOSSO), vinda de três lados
+			var de := quem.global_position + Vector3(0, 0.8, 0)
+			var gira: float = {"jogo": PI, "jogo_lado": PI * 0.5, "jogo_costas": 0.0}[camera_de]
+			cam.global_position = de + (Vector3(0, 14.5, 11.0) * 1.75).rotated(Vector3.UP, gira)
+			cam.look_at(de)
+		"lado":
+			cam.global_position = meio + Vector3(-19.0, 3.0, -8.0)
+			cam.look_at(meio + Vector3(0, -0.6, -2.5))
+		"lado2":
+			cam.global_position = meio + Vector3(19.0, 3.0, -8.0)
+			cam.look_at(meio + Vector3(0, -0.6, -2.5))
+		"frente":
+			cam.global_position = meio + Vector3(7.0, 2.0, -19.0)
+			cam.look_at(meio + Vector3(0, -0.8, 0))
+		"tras":
+			cam.global_position = meio + Vector3(-6.0, 4.0, 19.0)
+			cam.look_at(meio)
+		"perto":
+			cam.global_position = meio + Vector3(-9.0, 0.5, -12.0)
+			cam.look_at(meio + Vector3(0, -1.8, -4.0))
+		"cima":
+			cam.global_position = p + Vector3(0, 26.0, 6.0)
+			cam.look_at(p + Vector3(0, 0, -4.0))
+
+
+func _foto(nome: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return  # sem tela só confere se nada dá erro
+	_mostrar(true)
+	await RenderingServer.frame_post_draw
+	var im := get_viewport().get_texture().get_image()
+	im.save_jpg(pasta.path_join(nome + ".jpg"), 0.92)
+	_mostrar(filme)
+
+
+## Entre uma foto e outra não desenha nada: no processador cada quadro custa quase um segundo.
+func _mostrar(sim: bool) -> void:
+	if _ligado == sim:
+		return
+	_ligado = sim
+	get_viewport().disable_3d = not sim
+
+
+func _novo(kind: String) -> void:
+	if c != null and is_instance_valid(c):
+		c.queue_free()
+	if quem != null and is_instance_valid(quem):
+		quem.queue_free()
+	await get_tree().process_frame
+	quem = Boneco.new()
+	var corpo: Node3D = load("res://assets/modelos/tripo/jog_base_masculino.glb").instantiate()
+	quem.add_child(corpo)
+	quem.add_to_group("players")
+	palco.add_child(quem)
+	palco.player = quem
+	var sino := Boneco.new()
+	palco.add_child(sino)
+	sino.global_position = Vector3(0, 0, -300)
+	palco.bell = sino
+	c = Chefe.new()
+	c.main = palco
+	c.kind = kind
+	palco.add_child(c)
+	palco.colossus = c
+	c.global_position = Vector3.ZERO
+	quem.global_position = Vector3(1.2, 0, -5.4)
+
+
+## Espera `s` segundos de jogo (quadro fixo), gravando se for filme.
+func _passar(s: float) -> void:
+	var t := 0.0
+	while t < s - 0.001:
+		await get_tree().process_frame
+		if filme:
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg(pasta.path_join("f_%05d.jpg" % _q), 0.9)
+			_q += 1
+		t += get_process_delta_time()
+
+
+func _quieto() -> void:
+	c.attack_cd = 1e9
+	c._area_cd = 1e9
+	c._lancar_cd = 1e9
+	for k in ["pedra_cd", "eco_cd", "toll_cd", "onda_cd", "lagrima_cd", "chamar_cd", "mud_cd", "summon_cd"]:
+		if k in c:
+			c.set(k, 1e9)
+
+
+## Dispara o golpe e devolve em quanto tempo ele acerta.
+func _disparar(golpe: String) -> float:
+	c.forcado = golpe
+	c.attack_cd = c.attack_interval
+	c.windup_left = c.windup_time
+	c._telegraph()
+	return c.windup_left
+
+
+func _rodar(pedidos: Array) -> void:
+	seed(7)
+	_mostrar(filme)
+	for pedido in pedidos:
+		var kind := String(pedido).get_slice(":", 0)
+		var golpes: Array = Array(String(pedido).get_slice(":", 1).split(",")) if ":" in pedido else ["parado"]
+		for g in golpes:
+			await _novo(kind)
+			_quieto()
+			await _passar(1.2)
+			quem.global_position = c.global_position + Vector3(1.2, 0, -5.4 if g != "lancar" else -13.0)
+			var nome := "%s_%s" % [kind, g]
+			if g in ["parado", "andar"]:
+				await _foto(nome)
+				continue
+			if g in ["fase", "morte"]:
+				if g == "fase":
+					c._enfurecer()
+				else:
+					c.health = 0.0
+					c._remove()
+				var t0 := 0.0
+				for t in ([0.15, 0.5, 1.0, 1.8] if g == "fase" else [0.3, 1.0, 1.8, 2.6, 3.1, 3.6]):
+					await _passar(t - t0)
+					t0 = t
+					await _foto("%s_%04d" % [nome, int(t * 1000)])
+				continue
+			var ate := _disparar(g)
+			var agora := 0.0
+			for k in antes:
+				await _passar(ate * float(k) - agora)
+				agora = ate * float(k)
+				await _foto("%s_a%03d" % [nome, int(float(k) * 100)])
+			await _passar(ate - agora)
+			agora = 0.0
+			for s in depois:
+				await _passar(float(s) - agora)
+				agora = float(s)
+				await _foto("%s_d%04d" % [nome, int(float(s) * 1000)])
+			print("PALCO %s acertou=%.0f" % [nome, quem.levou])
+	print("PALCO FIM")
+	get_tree().quit()
