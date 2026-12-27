@@ -88,7 +88,8 @@ func _criar(tipo: String, pos: Vector3, giro: float) -> void:
 			var folha := Util.mesh(g, Util.sphere(0.07), Color(0.5, 0.68, 0.28), Vector3(0.45 + 0.05 * k, 0.08, 0.22 + 0.06 * k))
 			folha.scale = Vector3(1.0, 0.35, 0.65)
 	else:
-		Tripo.objeto(n, "nat_pedrinha", Vector3(0.55, 0, 0), giro, 600)
+		# cinza claro: na cor da textura (basalto) a pedrinha sumia no gramado, de longe
+		Tripo.tom(Tripo.objeto(n, "nat_pedrinha", Vector3(0.55, 0, 0), giro, 600), 1.0, Color(1.55, 1.55, 1.55))
 	itens.append({"no": n, "tipo": tipo, "volta": 0.0})
 
 
