@@ -52,6 +52,9 @@ const ESPECIES := {
 	},
 }
 const CURA_COGUMELO := 2.0
+## Fiapo: altura do voo em metros, andando e parado.
+const VOO_ANDANDO := 0.85
+const VOO_PARADO := 0.55
 ## Casquinha: a cada tantos segundos andando com o dono, desenterra uma destas coisas.
 const CAVAR_TEMPO := 40.0
 const CAVAR_ACHADOS := ["pedra", "sal", "pedra", "brasa"]
@@ -99,6 +102,9 @@ var _tempo := 0.0
 var _andando := false
 var _seguindo := false
 var _vel_segue := 0.0
+var _sobe := 0.0
+var _curva := 0.0
+var _giro_ant := 0.0
 var _poder_cd := CAVAR_TEMPO
 
 
@@ -150,6 +156,8 @@ func _process(delta: float) -> void:
 	if especie == "cogumelo" and not modelo is InimigoTripo:
 		# o cogumelo anda aos pulinhos (o do Tripo pula sozinho)
 		visual.position.y = absf(sin(_tempo * 7.0)) * 0.18 if _andando else 0.0
+	if especie == "fiapo":
+		_planar(delta)
 	if Rede.cliente():
 		_processo_convidado(delta)
 		return
@@ -330,6 +338,21 @@ func _passear(delta: float) -> void:
 			_alvo = casa
 	else:
 		Modelos.tocar_monstro(modelo, "andar")
+
+
+## Fiapo voa: sobe quando anda, baixa quando para, tomba para dentro da curva e levanta o focinho ao ganhar altura.
+## Só o desenho, igual no anfitrião e no convidado; o lugar dele no chão continua o mesmo.
+func _planar(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	var alto := (VOO_ANDANDO if _andando else VOO_PARADO) + 0.09 * sin(_tempo * 1.3) + 0.04 * sin(_tempo * 2.9)
+	_sobe = lerpf(_sobe, (alto - visual.position.y) * 2.4, 1.0 - exp(-delta * 4.0))
+	visual.position.y += _sobe * delta
+	var giro := angle_difference(_giro_ant, visual.rotation.y) / delta
+	_giro_ant = visual.rotation.y
+	_curva = lerpf(_curva, clampf(giro * 0.2, -0.6, 0.6), 1.0 - exp(-delta * 5.0))
+	visual.rotation.z = _curva
+	visual.rotation.x = lerpf(visual.rotation.x, clampf(_sobe * 0.5, -0.35, 0.35), 1.0 - exp(-delta * 5.0))
 
 
 func _seguir(p, delta: float) -> void:

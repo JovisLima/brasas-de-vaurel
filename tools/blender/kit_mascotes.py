@@ -15,7 +15,8 @@ _eh_mascotes = __name__ == "__main__"
 if _eh_mascotes:
     _aqui = os.path.dirname(os.path.abspath(__file__))
     __name__ = "kit_mascotes"  # os arquivos carregados aqui também têm uma parte de linha de comando
-    for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "pesos_regioes.py"):
+    for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "pesos_regioes.py",
+               "kit_inimigos.py"):
         exec(open(os.path.join(_aqui, _f), encoding="utf-8").read(), globals())
 
 MASCOTES = {}
@@ -114,5 +115,10 @@ MASCOTES["and_ruina"] = {"rig": rig_ruina, "pesos": pesos_ruina, "anim": anim_ru
 
 
 if _eh_mascotes:
+    # um arquivo por família: patas.py (Carapacinho e Tecelãozinho), dragao.py (Silencinho), serpente.py (Fiapo)
+    _pasta = os.path.join(_aqui, "mascotes")
+    for _f in sorted(os.listdir(_pasta)) if os.path.isdir(_pasta) else []:
+        if _f.endswith(".py"):
+            exec(open(os.path.join(_pasta, _f), encoding="utf-8").read(), globals())
     for _n in sys.argv[3:] or list(MASCOTES):
         construir_mascote(_n, sys.argv[1], sys.argv[2])

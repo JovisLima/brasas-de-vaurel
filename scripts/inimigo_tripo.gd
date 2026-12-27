@@ -180,7 +180,7 @@ const TIPOS := {
 	"corcel": {"arquivo": "kit_corcel", "altura": 2.0, "alt_arq": 0.651, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.616, 2.556)},
 	"draco": {"arquivo": "kit_draco", "altura": 2.0, "alt_arq": 0.525, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.45, 1.639)},
 	"eremita": {"arquivo": "kit_eremita", "altura": 0.6, "alt_arq": 0.547, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.545, 1.304)},
-	"fiapo": {"arquivo": "kit_fiapo", "altura": 0.95, "alt_arq": 1.0, "modo": 3, "olhos": 0, "forca_olhos": 0.5, "vel_anim": 1.2, "voa": 0.3},
+	"fiapo": {"arquivo": "kit_fiapo", "altura": 0.95, "alt_arq": 1.0, "modo": 3, "olhos": 0, "forca_olhos": 0.5, "vel_anim": 1.2, "voa": 0.0},  # quem voa é bicho.gd (_planar)
 }
 
 ## Comuns dos biomas feitos de um modelo que já existe: [tipo de onde vem o modelo, o que muda].
