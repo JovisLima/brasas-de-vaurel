@@ -86,7 +86,7 @@ func abrir() -> void:
 	o.append(_opt("Evento da vez  →", _menu_eventos))
 	o.append(_opt("Tempo do dia (neve, enxofre, chuva)  →", _menu_tempo))
 	o.append(_opt("Revelar o mapa inteiro", _revelar_mapa))
-	o.append(_opt("+1 nível no ofício atual", _talentos))
+	o.append(_opt("+1 nível na classe atual", _talentos))
 	o.append(_opt("+10 níveis de renome e +500 Lascas na conta", _conta))
 	o.append(_opt("Fechar", Callable()))
 	main.menu.open("Menu de teste (F1)", texto, o)

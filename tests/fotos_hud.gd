@@ -14,10 +14,12 @@ func _ready() -> void:
 	Save.account_path = "user://fotos_conta.json"
 	Save.account["tutorial"] = true
 	var P = load("res://scripts/progressao.gd")
-	Save.account["progresso"] = {"fundidor": {"xp": P.xp_total(6) + 120, "arvore": ["c1", "o1", "o2", "o3"]}}
+	Save.account["classes"] = ["fundidor"]
 	Save.account["oficio"] = "fundidor"
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
+	P.definir("fundidor", P.xp_total(6) + 120, ["c1", "o1", "o2", "o3"])
+	main.progressao.carregar(main.player)
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		pasta = args[0]

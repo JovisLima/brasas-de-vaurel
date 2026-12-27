@@ -546,8 +546,8 @@ msgstr "+%d ember"
 msgid "Combate"
 msgstr "Combat"
 
-msgid "Ofício"
-msgstr "Calling"
+msgid "Classe"
+msgstr "Class"
 
 msgid "Vila"
 msgstr "Village"
@@ -864,8 +864,8 @@ msgstr "%s (learn the 3rd node of the Calling branch)"
 msgid "Escolha seu personagem"
 msgstr "Choose your character"
 
-msgid "O ofício escolhido entra na temporada e fica até o fim dela. Cada ofício tem seu próprio nível e sua árvore.\nRenome %d (%s): a soma dos níveis de todos os ofícios libera ofícios novos."
-msgstr "The chosen calling enters the season and stays until it ends. Each calling has its own level and tree.\nRenown %d (%s): the sum of the levels of all callings unlocks new callings."
+msgid "A classe entra na partida no nível 1 e fica até o fim dela. As bloqueadas se ganham cumprindo o objetivo de cada uma, em qualquer partida."
+msgstr "Your class enters the match at level 1 and stays until it ends. Locked ones are earned by completing each one's goal, in any match."
 
 msgid "Madeira"
 msgstr "Wood"
@@ -996,8 +996,8 @@ msgstr "Village Chest  (E)"
 msgid "Espelho d'Água  (E)"
 msgstr "Water Mirror  (E)"
 
-msgid "Altar dos Ofícios  (E)"
-msgstr "Altar of Callings  (E)"
+msgid "Altar das Classes  (E)"
+msgstr "Altar of Classes  (E)"
 
 msgid "Masculino"
 msgstr "Male"
@@ -3003,8 +3003,8 @@ msgstr "  (fallen section)"
 msgid "E: construir torre-brasa aqui (%s)"
 msgstr "E: build an ember tower here (%s)"
 
-msgid "E: trocar de ofício"
-msgstr "E: change calling"
+msgid "E: trocar de classe"
+msgstr "E: change class"
 
 msgid "E: afinar o sino do Arauto"
 msgstr "E: tune the Herald's bell"
@@ -3231,8 +3231,8 @@ msgstr "Vaurel Shop (%d Shards)"
 msgid "Conquistas e títulos (%d/%d)"
 msgstr "Achievements and titles (%d/%d)"
 
-msgid "Renome e personagens (renome %d)"
-msgstr "Renown and characters (renown %d)"
+msgid "Renome (%d)"
+msgstr "Renown (%d)"
 
 msgid "Diário da última temporada"
 msgstr "Journal of the last season"
@@ -3396,8 +3396,8 @@ msgstr "Renown %d: %s  ·  seasons: %d  ·  victories: %d  ·  best night: %d"
 msgid "\nPróximo título: %s com renome %d (enfeite na vila: %s)."
 msgstr "\nNext title: %s at renown %d (village decoration: %s)."
 
-msgid "\nPersonagens: %s.\nO renome sobe com cada nível que qualquer ofício ganha; nunca se perde."
-msgstr "\nCharacters: %s.\nRenown goes up with every level any calling gains; it is never lost."
+msgid "\nXP para o renome %d: %d de %d. O renome sobe com todo o XP que você ganha, em qualquer partida e com qualquer classe; nunca se perde."
+msgstr "\nXP to renown %d: %d of %d. Renown grows with all the XP you earn, in any match and with any class; it is never lost."
 
 msgid "%s  ·  renome %d"
 msgstr "%s  ·  renown %d"
@@ -3483,14 +3483,14 @@ msgstr "When a colossus appears in a nest, the minimap shows where. You can face
 msgid "Colossos derrubados soltam fragmentos do Sino-Mãe e, às vezes, armas lendárias."
 msgstr "Fallen colossi drop fragments of the Mother Bell and, sometimes, legendary weapons."
 
-msgid "No Altar dos Ofícios você troca de ofício de graça. Cada ofício tem uma habilidade no Q."
-msgstr "At the Altar of Callings you change your calling for free. Each calling has a skill on Q."
+msgid "A sua classe vale para a partida inteira, e toda partida começa no nível 1. Suba de nível e escolha as habilidades na árvore."
+msgstr "Your class lasts for the whole match, and every match starts at level 1. Level up and pick your skills in the tree."
 
 msgid "Os vigias da muralha ficam mais fortes se você pagar o treino deles."
 msgstr "The wall guards get stronger if you pay for their training."
 
-msgid "No coop, misture ofícios: um prepara o Enfumado e outro aproveita. Pergunte pelos combos!"
-msgstr "In coop, mix callings: one sets up the Smokeborn and another takes advantage. Ask about combos!"
+msgid "No coop, misture classes: uma prepara o Enfumado e outra aproveita. Pergunte pelos combos!"
+msgstr "In coop, mix classes: one sets up the Smokeborn and another takes advantage. Ask about combos!"
 
 msgid "Na beira dos lagos há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!"
 msgstr "At the edge of the lakes there are fishing spots. Mist fish becomes a feast at the Village Campfire, and the whole group gets a bonus!"
@@ -3510,8 +3510,8 @@ msgstr "Stop the tutorial"
 msgid "Me mostre o básico (tutorial)"
 msgstr "Show me the basics (tutorial)"
 
-msgid "Combos entre ofícios  →"
-msgstr "Combos between callings  →"
+msgid "Combos entre classes  →"
+msgstr "Combos between classes  →"
 
 msgid "Valeu, Pipa!"
 msgstr "Thanks, Pipa!"
@@ -3519,11 +3519,11 @@ msgstr "Thanks, Pipa!"
 msgid "Pipa Faísca"
 msgstr "Pipa Faísca"
 
-msgid "Combos entre ofícios"
-msgstr "Combos between callings"
+msgid "Combos entre classes"
+msgstr "Combos between classes"
 
-msgid "\"Um ofício prepara, outro aproveita. Cada combo também rende +1 brasa.\"\n\n"
-msgstr "\"One calling sets up, another takes advantage. Each combo also yields +1 ember.\"\n\n"
+msgid "\"Uma classe prepara, outra aproveita. Cada combo também rende +1 brasa.\"\n\n"
+msgstr "\"One class sets up, another takes advantage. Each combo also yields +1 ember.\"\n\n"
 
 msgid "\"Primeira vez em Vaurel? Posso te mostrar o básico antes de tocar o sino. Leva um minutinho.\""
 msgstr "\"First time in Vaurel? I can show you the basics before you ring the bell. It takes a minute.\""
@@ -3666,8 +3666,8 @@ msgstr "Match Chest"
 msgid "Você leva: %s."
 msgstr "You're taking: %s."
 
-msgid "Quem toca o sino é o anfitrião. Avise quando estiver pronto: escolheu o ofício, pegou o que queria no Baú e testou no boneco."
-msgstr "The host rings the bell. Let them know when you're ready: you chose your calling, took what you wanted from the Chest and tried it on the dummy."
+msgid "Quem toca o sino é o anfitrião. Avise quando estiver pronto: escolheu a classe, pegou o que queria no Baú e testou no boneco."
+msgstr "The host rings the bell. Let them know when you're ready: you chose your class, took what you wanted from the Chest and tried it on the dummy."
 
 msgid "Estou pronto!"
 msgstr "I'm ready!"
@@ -3719,9 +3719,6 @@ msgstr "is still getting ready"
 
 msgid "Desafio da Semana %s\n%s"
 msgstr "Weekly Challenge %s\n%s"
-
-msgid "Dia 1\nVocê chegou sem nada. Pegue galhos e pedrinhas do chão (E) e soque árvores e pedras. Quando a névoa subir, proteja o Sino-Brasa."
-msgstr "Day 1\nYou arrived with nothing. Pick up twigs and pebbles from the ground (E) and punch trees and rocks. When the mist rises, protect the Emberbell."
 
 msgid "[ Aparência ]"
 msgstr "[ Appearance ]"
@@ -3993,8 +3990,8 @@ msgstr "Repetition break"
 msgid "%s (bloqueado)"
 msgstr "%s (locked)"
 
-msgid "E: ver o ofício %s"
-msgstr "E: see the %s calling"
+msgid "E: ver a classe %s"
+msgstr "E: see the %s class"
 
 msgid "%s  ·  %s  ·  seu nível: %d\n\n%s\n\nVida: %d%%  ·  Velocidade: %d%%  ·  Habilidade (Q) a cada %d s."
 msgstr "%s  ·  %s  ·  your level: %d\n\n%s\n\nHealth: %d%%  ·  Speed: %d%%  ·  Skill (Q) every %d s."
@@ -4008,8 +4005,255 @@ msgstr "You are already %s. Try it on the training dummy!"
 msgid "Escolher %s e testar no boneco"
 msgstr "Choose %s and try it on the dummy"
 
-msgid "Sala dos Ofícios"
-msgstr "Hall of Callings"
+msgid "Sala das Classes"
+msgstr "Hall of Classes"
+
+# Classes: escolha antes da partida, objetivos e Baluarte
+msgid "Refazer (uma vez por partida)"
+msgstr "Reset (once per match)"
+
+msgid "Já refeita nesta partida"
+msgstr "Already reset this match"
+
+msgid "%s ainda está bloqueado. %s: %s."
+msgstr "%s is still locked. %s: %s."
+
+msgid "Muralha Viva"
+msgstr "Living Wall"
+
+msgid "Você e os aliados por perto levam %d%% menos dano."
+msgstr "You and nearby allies take %d%% less damage."
+
+msgid "Contragolpe"
+msgstr "Counterstrike"
+
+msgid "Contragolpe!"
+msgstr "Counterstrike!"
+
+msgid "Seu próximo golpe causa %d%% mais dano."
+msgstr "Your next hit deals %d%% more damage."
+
+msgid "Dança de Aço"
+msgstr "Dance of Steel"
+
+msgid "Você causa %d%% mais dano. Continue acertando para aumentar."
+msgstr "You deal %d%% more damage. Keep landing hits to raise it."
+
+msgid "Classe nova: %s (%s)"
+msgstr "New class: %s (%s)"
+
+msgid "Próxima classe: %s (%s)"
+msgstr "Next class: %s (%s)"
+
+msgid "Baluarte"
+msgstr "Bulwark"
+
+msgid "Espada e escudo"
+msgstr "Sword and shield"
+
+msgid "Começa com espada e escudo e leva 20% menos dano pela frente. Habilidade: Investida de Escudo, que atropela e atordoa quem está no caminho. A árvore tem um caminho de dano e um de tanque."
+msgstr "Starts with a sword and shield and takes 20% less damage from the front. Skill: Shield Charge, which runs over and stuns whoever is in the way. The tree has a damage path and a tank path."
+
+msgid "Espada de Vigia"
+msgstr "Watch Sword"
+
+msgid "Passiva · Fio de Vigia: 10% de chance de golpe crítico com o dobro do dano."
+msgstr "Passive · Watch Edge: 10% chance of a critical hit for double damage."
+
+msgid "Espada de Sal-Cristal"
+msgstr "Salt Crystal Sword"
+
+msgid "Passiva · Corte de Sal: a cada 4 golpes que acertam, estilhaços de sal ferem e atrasam quem está em volta do alvo."
+msgstr "Passive · Salt Cut: every 4 hits that land, salt shards hurt and slow whoever is around the target."
+
+msgid "Baluarte, Fundidor ou Sineiro atordoa, Batedor acerta: dano x2."
+msgstr "Bulwark, Smelter or Bellringer stuns, Scout hits: x2 damage."
+
+msgid "Baluarte, Fundidor ou Sineiro atordoa, Bardo bate: dano x1,5 e cura 6 de vida de quem está perto."
+msgstr "Bulwark, Smelter or Bellringer stuns, Bard hits: x1.5 damage and heals 6 health for those nearby."
+
+msgid "Quebra-Guarda"
+msgstr "Guard Breaker"
+
+msgid "Batedor ou Caçador marca, Baluarte bate: dano x1,5."
+msgstr "Scout or Hunter marks, Bulwark hits: x1.5 damage."
+
+msgid "Bloqueado. %s: %s"
+msgstr "Locked. %s: %s"
+
+msgid "Leve até %d itens para a temporada (já escolheu %d).\nMais itens e um espaço extra aparecem conforme o renome sobe."
+msgstr "Take up to %d items into the season (%d chosen so far).\nMore items and an extra slot appear as your renown grows."
+
+msgid "o 3º nó do galho da Classe"
+msgstr "the 3rd node of the Class branch"
+
+msgid "Último de Pé!"
+msgstr "Last One Standing!"
+
+msgid "Fio Novo"
+msgstr "Fresh Edge"
+
+msgid "Olho na Brecha"
+msgstr "Eye for an Opening"
+
+msgid "+10% de chance de golpe crítico, que causa o dobro do dano"
+msgstr "+10% chance of a critical hit, which deals double damage"
+
+msgid "Estocada Funda"
+msgstr "Deep Thrust"
+
+msgid "o golpe carregado causa 25% mais dano"
+msgstr "charged attacks deal 25% more damage"
+
+msgid "Talho Largo"
+msgstr "Wide Slash"
+
+msgid "o golpe normal acerta com força cheia todos os inimigos na frente, e não só o primeiro"
+msgstr "normal attacks hit every enemy in front at full strength, not just the first"
+
+msgid "Espadachim"
+msgstr "Swordmaster"
+
+msgid "+10% de dano e +6% de vida"
+msgstr "+10% damage and +6% health"
+
+msgid "depois de aparar um golpe com o escudo, seu próximo acerto em até 3 s causa 50% mais dano"
+msgstr "after blocking a hit with the shield, your next hit within 3 s deals 50% more damage"
+
+msgid "Quebra-Carapaça"
+msgstr "Shell Breaker"
+
+msgid "+15% de dano em colossos e chefes"
+msgstr "+15% damage to colossi and bosses"
+
+msgid "Sede de Luta"
+msgstr "Battle Thirst"
+
+msgid "seus golpes devolvem 6% do dano que causam em vida"
+msgstr "your hits return 6% of the damage they deal as health"
+
+msgid "cada golpe que acerta dá +4% de dano, até 8 vezes (+32%); acaba se você passar 3 s sem acertar"
+msgstr "each hit that lands gives +4% damage, up to 8 times (+32%); it ends if you go 3 s without landing a hit"
+
+msgid "Lâmina (dano)"
+msgstr "Blade (damage)"
+
+msgid "Muralha (tanque)"
+msgstr "Wall (tank)"
+
+msgid "Muralha"
+msgstr "Wall"
+
+msgid "Passada Firme"
+msgstr "Firm Stride"
+
+msgid "a Investida de Escudo volta 10% mais rápido"
+msgstr "Shield Charge comes back 10% faster"
+
+msgid "Peito de Bronze"
+msgstr "Bronze Chest"
+
+msgid "+12% de vida"
+msgstr "+12% health"
+
+msgid "libera a segunda habilidade: por 5 s, você e os aliados a até 6 m levam 35% menos dano e os Enfumados em volta vêm atrás de você; no fim, uma pancada fere e atordoa em 4 m"
+msgstr "unlocks the second skill: for 5 s, you and allies within 6 m take 35% less damage and the Smokeborn around come after you; at the end, a slam hurts and stuns within 4 m"
+
+msgid "Escudo Largo"
+msgstr "Broad Shield"
+
+msgid "o escudo segura 32% do dano que vem da frente em vez de 20%"
+msgstr "the shield blocks 32% of the damage from the front instead of 20%"
+
+msgid "Raiz de Pedra"
+msgstr "Stone Root"
+
+msgid "a Muralha Viva volta 30% mais rápido e +8% de defesa"
+msgstr "Living Wall comes back 30% faster and +8% defense"
+
+msgid "Arremetida"
+msgstr "Onrush"
+
+msgid "a Investida de Escudo vai 2,5 m mais longe e fere 50% mais"
+msgstr "Shield Charge goes 2.5 m farther and hurts 50% more"
+
+msgid "Muralha Larga"
+msgstr "Wide Wall"
+
+msgid "a Muralha Viva protege aliados a até 9 m em vez de 6 m"
+msgstr "Living Wall protects allies within 9 m instead of 6 m"
+
+msgid "Provocação"
+msgstr "Taunt"
+
+msgid "quem leva a Investida de Escudo vem atrás de você por 5 s"
+msgstr "whoever takes the Shield Charge comes after you for 5 s"
+
+msgid "Escudo de Espinhos"
+msgstr "Spiked Shield"
+
+msgid "quem bate de perto no seu escudo leva 12 de dano"
+msgstr "whoever hits your shield up close takes 12 damage"
+
+msgid "Último de Pé"
+msgstr "Last One Standing"
+
+msgid "a Muralha Viva dura 8 s em vez de 5 s; uma vez por noite, um golpe que derrubaria você deixa você com 40% da vida"
+msgstr "Living Wall lasts 8 s instead of 5 s; once per night, a hit that would knock you down leaves you with 40% health"
+
+msgid "Classe nova liberada: %s!\n%s: feito. Ela está na seleção de classes da próxima partida."
+msgstr "New class unlocked: %s!\n%s: done. It is in the class selection for your next match."
+
+msgid "Refazer a árvore (uma vez por partida: os pontos voltam)"
+msgstr "Reset the tree (once per match: the points come back)"
+
+msgid "%s  (%s)  ·  bloqueado\n    %s: %s"
+msgstr "%s  (%s)  ·  locked\n    %s: %s"
+
+msgid "Escolha sua classe"
+msgstr "Choose your class"
+
+msgid "Derrube o seu primeiro colosso"
+msgstr "Bring down your first colossus"
+
+msgid "%d de %d colosso"
+msgstr "%d of %d colossus"
+
+msgid "Recolha 150 de sal-cristal"
+msgstr "Gather 150 salt crystal"
+
+msgid "%d de %d de sal-cristal"
+msgstr "%d of %d salt crystal"
+
+msgid "Derrube 300 inimigos"
+msgstr "Defeat 300 enemies"
+
+msgid "%d de %d inimigos"
+msgstr "%d of %d enemies"
+
+msgid "Vença 3 Fendas na Névoa"
+msgstr "Beat 3 Rifts in the Mist"
+
+msgid "%d de %d Fendas"
+msgstr "%d of %d Rifts"
+
+msgid "Cumpra 8 pedidos do Quadro da vila"
+msgstr "Complete 8 requests from the village Board"
+
+msgid "%d de %d pedidos"
+msgstr "%d of %d requests"
+
+msgid "Sobreviva a 12 noites na mesma partida"
+msgstr "Survive 12 nights in the same match"
+
+msgid "%d de %d noites"
+msgstr "%d of %d nights"
+
+msgid "%s  (%s)%s\n    %s\n    Segunda habilidade: %s (o 3º nó do galho da Classe libera)"
+msgstr "%s  (%s)%s\n    %s\n    Second skill: %s (the 3rd node of the Class branch unlocks it)"
+
+msgid "%s  ·  %s\n\n%s\n\nVida: %d%%  ·  Velocidade: %d%%  ·  Habilidade (Q) a cada %d s."
+msgstr "%s  ·  %s\n\n%s\n\nHealth: %d%%  ·  Speed: %d%%  ·  Skill (Q) every %d s."
 
 msgid "anfitrião"
 msgstr "host"
@@ -4887,9 +5131,6 @@ msgstr "Bought: %s!"
 msgid "Faça um machado"
 msgstr "Make an axe"
 
-msgid "Você chegou sem nada. Pegue galhos e pedrinhas do chão (E) ou soque árvores e pedras (3 golpes = 1 material). Com 5 madeira e 3 pedra, o Ivo forja o Machado de Madeira."
-msgstr "You arrived with nothing. Pick up twigs and pebbles from the ground (E) or punch trees and rocks (3 hits = 1 material). With 5 wood and 3 stone, Ivo forges the Wooden Axe."
-
 msgid "Ferramentas: com o machado, cada golpe tira material na hora. Ferramentas melhores tiram mais."
 msgstr "Tools: with the axe, each hit yields material right away. Better tools yield more."
 
@@ -4935,8 +5176,8 @@ msgstr "Explore outside the wall and light an Ember Pillar (E)."
 msgid "Árvore de habilidades: cada nível dá pontos. Aperte K para aprender."
 msgstr "Skill tree: each level gives points. Press K to learn."
 
-msgid "Aperte K e escolha uma habilidade na árvore do seu ofício."
-msgstr "Press K and choose a skill in your calling's tree."
+msgid "Aperte K e escolha uma habilidade na árvore da sua classe."
+msgstr "Press K and choose a skill in your class's tree."
 
 msgid "Colossos: eles sobem dos ninhos e vão direto ao Sino. Vá ao encontro deles antes que cheguem."
 msgstr "Colossi: they rise from the nests and go straight to the Bell. Go meet them before they arrive."
@@ -5094,8 +5335,8 @@ msgstr "Current event  →"
 msgid "Revelar o mapa inteiro"
 msgstr "Reveal the whole map"
 
-msgid "+1 nível no ofício atual"
-msgstr "+1 level in the current calling"
+msgid "+1 nível na classe atual"
+msgstr "+1 level in the current class"
 
 msgid "+10 níveis de renome e +500 Lascas na conta"
 msgstr "+10 renown levels and +500 Shards on the account"
@@ -7234,8 +7475,8 @@ msgstr "the left stick"
 msgid "Ande com %s até um galho ou pedrinha e pegue com %s."
 msgstr "Move with %s to a twig or pebble and pick it up with %s."
 
-msgid "Golpeie uma árvore ou pedra com %s. De mãos nuas, 3 golpes dão 1 material."
-msgstr "Strike a tree or rock with %s. Bare-handed, 3 hits yield 1 material."
+msgid "Golpeie uma árvore ou pedra com %s. Sem machado, 3 golpes dão 1 material."
+msgstr "Strike a tree or rock with %s. Without an axe, 3 hits yield 1 material."
 
 msgid "Segure %s até brilhar e solte: é o golpe carregado."
 msgstr "Hold %s until it glows, then release: that's the charged attack."
@@ -7243,8 +7484,8 @@ msgstr "Hold %s until it glows, then release: that's the charged attack."
 msgid "Aperte %s para rolar e escapar dos golpes."
 msgstr "Press %s to roll and dodge attacks."
 
-msgid "Use a habilidade do seu ofício com %s. Ela volta sozinha depois de um tempo."
-msgstr "Use your calling's skill with %s. It recharges on its own after a while."
+msgid "Use a habilidade da sua classe com %s. Ela volta sozinha depois de um tempo."
+msgstr "Use your class skill with %s. It recharges on its own after a while."
 
 msgid "Construções: muros e torres seguram os Enfumados. Com 10 madeira, a Nena também faz a sua primeira armadura."
 msgstr "Buildings: walls and towers hold back the Smokeborn. With 10 wood, Nena can also make your first armor."
@@ -7273,8 +7514,8 @@ msgstr "The mist rises when the day ends. Until then, gather more material or ha
 msgid "Defenda os portões até o amanhecer. %s rola, %s usa a habilidade e %s bebe o Frasco de Brasa."
 msgstr "Defend the gates until dawn. %s rolls, %s uses your skill and %s drinks the Ember Flask."
 
-msgid "Aperte %s e escolha uma habilidade na árvore do seu ofício."
-msgstr "Press %s and choose a skill in your calling's tree."
+msgid "Aperte %s e escolha uma habilidade na árvore da sua classe."
+msgstr "Press %s and choose a skill in your class tree."
 
 msgid "Siga uma estrada para fora da muralha, ache um Pilar de Brasa e acenda (%s). Custa %s, que sai dos Enfumados e dos baús."
 msgstr "Follow a road out of the wall, find an Ember Pillar and light it (%s). It costs %s, dropped by Smokeborn and found in chests."
@@ -7303,8 +7544,8 @@ msgstr "ember %d/%d"
 msgid "cinza-viva %d/%d"
 msgstr "living ash %d/%d"
 
-msgid "Dia 1\nVocê chegou sem nada. Junte madeira e pedra, faça um machado e, quando a névoa subir, proteja o Sino-Brasa."
-msgstr "Day 1\nYou arrived with nothing. Gather wood and stone, make an axe and, when the mist rises, protect the Emberbell."
+msgid "Dia 1\nVocê chegou quase sem nada. Junte madeira e pedra, faça um machado e, quando a névoa subir, proteja o Sino-Brasa."
+msgstr "Day 1\nYou arrived with almost nothing. Gather wood and stone, make an axe and, when the mist rises, protect the Emberbell."
 
 msgid "Sim, me mostre os controles"
 msgstr "Yes, show me the controls"

@@ -23,9 +23,11 @@ func _ready() -> void:
 	Save.account["pintura"] = "pintura_cobre"
 	Save.account["lascas"] = 0
 	Save.account["titulo"] = "veterano"
-	# o personagem do convidado vem da conta dele: Batedor nível 5, escolhido na tela principal
+	# o personagem do convidado vem da conta dele: Batedor. O nível é o desta partida, em que ele já esteve
+	# (nível 5); a partida só é conhecida na segunda vez, quando o anfitrião já mandou o id
 	Save.account["oficio"] = "batedor"
-	Save.account["progresso"] = {"batedor": {"xp": load("res://scripts/progressao.gd").xp_total(5), "arvore": []}}
+	var P0 = load("res://scripts/progressao.gd")
+	Save.account["partidas"] = {} if Rede.partida == "" else {Rede.partida: {"oficio": "batedor", "progresso": {"batedor": {"xp": P0.xp_total(5), "arvore": []}}}}
 	get_tree().create_timer(560.0, true, false, true).timeout.connect(func():
 		print("COOP CLIENTE FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -276,7 +278,7 @@ func _run() -> void:
 	p._interagir()
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Árvore de habilidades", 10.0), "Altar abre a árvore do convidado")
 	check(apertar("aprender Braço Firme"), "aprender o primeiro nó")
-	check(await ate(func(): return p.arvore == ["c1"] and Array(Save.account["progresso"]["batedor"]["arvore"]) == ["c1"], 10.0), "a árvore fica na conta do convidado")
+	check(await ate(func(): return p.arvore == ["c1"] and Array(Save.account["partidas"][Rede.partida]["progresso"]["batedor"]["arvore"]) == ["c1"], 10.0), "a árvore fica na conta do convidado, na partida")
 	main.menu.close()
 	p.skill2_cd = 1000.0  # conferido no fim, depois que o anfitrião adiantar a R
 	# Serraria do anfitrião aparece aqui e rende para o estoque de todos

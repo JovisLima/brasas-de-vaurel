@@ -1106,7 +1106,7 @@ func combo_para(oficio: String) -> String:
 			"tonto_armadilha":
 				ok = stun_left > 0.0 and tonto_de in ["armadilha", "laco"]
 			"tonto":
-				ok = stun_left > 0.0 and tonto_de in ["fundidor", "sineiro"]
+				ok = stun_left > 0.0 and tonto_de in ["fundidor", "sineiro", "baluarte"]
 			"marcado":
 				ok = mark_left > 0.0
 			"sal":
