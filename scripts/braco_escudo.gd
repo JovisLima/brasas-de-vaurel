@@ -13,11 +13,20 @@ const POSES := {
 	# aqui o antebraço vai deitado na frente do peito, para o escudo ficar em pé
 	"investida": [Vector3(-0.2, -0.2, 0.22), Vector3(0.75, -0.45, 0.47), Vector3(-0.05, 0.12, 1.0), 0.0],
 	"muralha": [Vector3(-0.23, -0.18, 0.22), Vector3(0.75, -0.45, 0.47), Vector3(0.0, 0.04, 1.0), 0.0],
+	# o escudo sobe na cara de quem está na frente (fim da Investida) e se ergue antes de ser cravado (Muralha Viva)
+	"pancada": [Vector3(-0.16, -0.04, 0.4), Vector3(0.75, -0.3, 0.5), Vector3(0.0, 0.3, 1.0), 0.0],
+	"erguido": [Vector3(-0.2, 0.0, 0.36), Vector3(0.75, -0.3, 0.5), Vector3(0.0, 0.2, 1.0), 0.0],
 	# parado para ser visto (lobby e prévia dos menus): a frente do escudo virada para a câmera, sem tapar o peito
-	"vitrine": [Vector3(-0.14, -0.3, 0.22), Vector3(0.8, -0.6, 0.0), Vector3(0.35, 0.05, 0.93), 1.0],
+	"vitrine": [Vector3(-0.12, -0.3, 0.25), Vector3(0.8, -0.6, 0.0), Vector3(0.38, 0.16, 0.91), 1.0],
 }
 ## Golpes em que a coreografia usa o braço do escudo: aqui o braço fica com a animação.
-const LIVRES := ["escudada", "vigia_escudada", "investida_escudo", "muralha_viva"]
+const LIVRES := ["escudada", "vigia_escudada"]
+## Habilidades feitas com o escudo: [até que instante do movimento (s), pose]. O corpo fica com a coreografia, e o braço
+## sai daqui para a chapa continuar em pé: só com a mão no lugar certo ela deitava e a borda encostava no rosto.
+const NAS_HABILIDADES := {
+	"investida_escudo": [[0.44, "investida"], [INF, "pancada"]],
+	"muralha_viva": [[0.18, "erguido"], [INF, "muralha"]],
+}
 ## Rapidez (1/s) com que o braço passa de uma pose para outra e com que entra e sai do controle.
 const RITMO := 14.0
 const ENTRA := 7.0
@@ -46,6 +55,11 @@ func pose() -> String:
 			or corpo.em_movimento() or corpo.acao != "":
 		return ""
 	if corpo.em_golpe():
+		if NAS_HABILIDADES.has(corpo.golpe):
+			var t: float = corpo.golpe_t * (corpo.coreo.ritmo if corpo.coreo != null else 1.0) + corpo.golpe_ini
+			for par in NAS_HABILIDADES[corpo.golpe]:
+				if t < par[0]:
+					return par[1]
 		if corpo.golpe in LIVRES or corpo.tipo == "soco":
 			return ""
 		return "golpe"
@@ -61,7 +75,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		return
 	var nome := pose()
 	_peso = move_toward(_peso, 0.0 if nome == "" else 1.0, delta * (SAI if nome == "" else ENTRA))
-	var quer_tronco := 1.0 if nome == "investida" else 0.0
+	var quer_tronco := 1.0 if nome == "investida" and not corpo.em_golpe() else 0.0
 	_tronco = move_toward(_tronco, quer_tronco, delta * 9.0)
 	if nome != "":
 		var alvo: Array = POSES[nome]

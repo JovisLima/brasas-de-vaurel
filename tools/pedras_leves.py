@@ -98,7 +98,7 @@ def imagem(j, b, tex):
 
 
 def assar(j, b, malha, args, nucleo, tmp):
-    """Passa uma malha do .glb pelo núcleo. Devolve vértices (posição, normal, tangente, uv), triângulos, cor e relevo."""
+    """Passa uma malha do .glb pelo núcleo (ver `passar`)."""
     p = j["meshes"][malha]["primitives"][0]
     at = p["attributes"]
     pos, nor, uv = (acessor(j, b, at[k]).astype("<f4") for k in ("POSITION", "NORMAL", "TEXCOORD_0"))
@@ -106,6 +106,11 @@ def assar(j, b, malha, args, nucleo, tmp):
     mat = j["materials"][p["material"]]
     cor = imagem(j, b, mat["pbrMetallicRoughness"]["baseColorTexture"]["index"])
     rel = imagem(j, b, mat["normalTexture"]["index"]) if "normalTexture" in mat else None
+    return passar(pos, nor, uv, idx, cor, rel, args, nucleo, tmp)
+
+
+def passar(pos, nor, uv, idx, cor, rel, args, nucleo, tmp):
+    """Passa uma malha pelo núcleo. Devolve vértices (posição, normal, tangente, uv), triângulos, cor e relevo."""
     ent, sai = os.path.join(tmp, "e.bin"), os.path.join(tmp, "s.bin")
     with open(ent, "wb") as f:
         f.write(struct.pack("<6i", len(pos), len(idx), *cor.size, *(rel.size if rel else (0, 0))))
@@ -201,14 +206,20 @@ def fazer(nome, nucleo):
     return "\n".join(["%s: %d KB" % (nome, os.path.getsize(saida) // 1024)] + diz)
 
 
+def compilar(pasta):
+    """Compila o núcleo dentro de `pasta` e devolve o caminho dele."""
+    nucleo = os.path.join(pasta, "pedras_leves")
+    subprocess.run(["g++", "-O2", "-std=c++17", "-pthread", os.path.join(AQUI, "pedras_leves.cpp"), "-o", nucleo], check=True)
+    return nucleo
+
+
 def main():
     nomes = sys.argv[1:] or list(LISTA)
     for n in nomes:
         if n not in LISTA:
             sys.exit("%s não está na LISTA" % n)
     with tempfile.TemporaryDirectory() as tmp:
-        nucleo = os.path.join(tmp, "pedras_leves")
-        subprocess.run(["g++", "-O2", "-std=c++17", "-pthread", os.path.join(AQUI, "pedras_leves.cpp"), "-o", nucleo], check=True)
+        nucleo = compilar(tmp)
         with ThreadPoolExecutor(os.cpu_count()) as grupo:
             for r in grupo.map(lambda n: fazer(n, nucleo), nomes):
                 print(r, flush=True)

@@ -8,16 +8,20 @@ const Tripo = preload("res://scripts/tripo.gd")
 const Corpo = preload("res://scripts/corpo.gd")
 const BracoEscudo = preload("res://scripts/braco_escudo.gd")
 
-## Classe que luta de escudo e o modelo (assets/modelos/tripo).
+## Classe que luta de escudo e os dois modelos (assets/modelos/tripo): o de ferro, com um sino no meio, e o de âmbar,
+## de quem já leva uma arma rara ou lendária.
 const CLASSE := "baluarte"
 const MODELO := "arm_escudo_vigia"
+const MODELO_RARO := "arm_escudo_ambar"
 ## Altura do escudo na mão (m), quanto ele fica para fora do antebraço e em que parte do antebraço fica o meio dele.
 const ALTURA := 0.8
-const FOLGA := 0.055
+const FOLGA := 0.09
 const MEIO := 0.62
-## Nas costas (armas de duas mãos), nos eixos do tronco: atrás da capa, um pouco caído para o lado.
-const COSTAS := Vector3(0.03, -0.1, -0.2)
+## Nas costas (armas de duas mãos), nos eixos do tronco: atrás da capa, um pouco caído para o lado e com a ponta de
+## baixo para fora, onde o pano abre.
+const COSTAS := Vector3(0.06, -0.1, -0.27)
 const COSTAS_GIRO := 0.35
+const COSTAS_INCLINA := -0.16
 
 
 ## A classe carrega escudo? (no braço ou nas costas)
@@ -30,9 +34,17 @@ static func no_braco(oficio: String, arma: String) -> bool:
 	return oficio == CLASSE and not String(Corpo.TIPO_ARMA.get(arma, "machado")) in Corpo.DUAS_MAOS
 
 
-## Veste (ou tira) o escudo de `modelo`. `corpo` é o Corpo dele (null: o escudo vai nas costas). Devolve o nó do
-## escudo ou null.
-static func vestir(modelo: Node3D, corpo, oficio: String, arma: String, pintura: String = "") -> Node3D:
+## O escudo de quem leva estas armas (a da mão e a do cinto: trocar de uma para a outra não troca o escudo).
+static func modelo_com(armas: Array) -> String:
+	for a in armas:
+		if String(Game.WEAPONS.get(a, {}).get("raridade", "comum")) != "comum":
+			return MODELO_RARO
+	return MODELO
+
+
+## Veste (ou tira) o escudo de `modelo`. `corpo` é o Corpo dele (null: o escudo vai nas costas) e `cinto`, a segunda
+## arma. Devolve o nó do escudo ou null.
+static func vestir(modelo: Node3D, corpo, oficio: String, arma: String, pintura: String = "", cinto: String = "") -> Node3D:
 	tirar(modelo)
 	var braco: bool = corpo != null and usa(oficio) and no_braco(oficio, arma)
 	if corpo != null:
@@ -45,16 +57,12 @@ static func vestir(modelo: Node3D, corpo, oficio: String, arma: String, pintura:
 	var no := Node3D.new()
 	no.name = "Escudo"
 	osso.add_child(no)
-	var o := Tripo.objeto(no, MODELO, Vector3(0, ALTURA, 0))
-	# objeto() centra a peça: aqui o meio fica no meio do escudo e as costas dele em z = 0
-	var fundo := 0.0
-	for mi in o.find_children("*", "MeshInstance3D", true, false):
-		fundo = maxf(fundo, (mi as MeshInstance3D).get_aabb().size.z * o.scale.z)
-	o.position += Vector3(0, -ALTURA * 0.5, fundo * 0.5)
+	# objeto() centra a peça: a chapa fica em z = 0, com a alça e as beiras curvas para trás
+	Tripo.objeto(no, modelo_com([arma, cinto]), Vector3(0, ALTURA, 0)).position.y -= ALTURA * 0.5
 	if braco:
 		no.transform = _encaixe(corpo)
 	else:
-		no.transform = Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS)
+		no.transform = Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, COSTAS_INCLINA) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS)
 	Equipamento.pintar(no, pintura)
 	return no
 

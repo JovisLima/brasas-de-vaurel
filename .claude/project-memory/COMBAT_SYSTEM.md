@@ -31,7 +31,7 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 ## Baluarte (espada e escudo)
 - Regras em `scripts/baluarte.gd` (um por jogador, em `player.baluarte`): aparar (`player.take_damage`), Investida de Escudo (E) e Muralha Viva (R), Contragolpe, Dança de Aço e Sede de Luta. Dano, tontura e provocação só no anfitrião; o convidado anda a própria investida e recebe o resto por `foto()`/`aplicar()`.
 - Escudo: `scripts/escudo.gd` veste (no braço com arma de uma mão, nas costas com arma de duas; mesma função no jogador e na prévia) e `scripts/braco_escudo.gd` (último SkeletonModifier3D) leva o braço esquerdo à pose. Quem manda na guarda é `corpo.guarda` ("", "investida", "muralha"). Golpe novo que use o braço do escudo entra em `BracoEscudo.LIVRES`. `player.tem_escudo()` = escudo no braço agora.
-- Armas: `espada_vigia` (a inicial, dada por `main.arma_da_classe`) e `espada_sal`. Modelos montados com `tools/montar_espada_escudo.py`. Visual: `scripts/vfx_baluarte.gd` (tipos `aparo`, `investida`, `escudada`, `muralha_viva` e `pancada_escudo` de `HabArma.visual`).
+- Armas: `espada_vigia` (a inicial, dada por `main.arma_da_classe`) e `espada_sal`. Os dois escudos e onde cada um aparece: `scripts/escudo.gd`; para onde o braço leva o escudo em cada momento, inclusive nas duas habilidades: `scripts/braco_escudo.gd` (`POSES`, `NAS_HABILIDADES`). Visual: `scripts/vfx_baluarte.gd` (tipos `aparo`, `investida`, `escudada`, `muralha_viva` e `pancada_escudo` de `HabArma.visual`).
 - Teste: `tests/classes_teste.tscn`; fotos: `tests/fotos_baluarte.tscn -- <pasta> [m|f] [guarda|efeitos]`.
 
 ## Mira das habilidades de disparo (`scripts/mira_disparo.gd` + `mira_chao.gdshader`)
