@@ -19,7 +19,9 @@ func _ready() -> void:
 	Save.season_path = "user://teste_temporada.json"
 	Save.account_path = "user://teste_conta.json"
 	Save.delete_season()
-	Save.account["progresso"] = {}
+	for k in ["progresso", "partidas", "feitos", "classes", "xp_conta"]:
+		Save.account.erase(k)
+	Save.account["melhor_noite"] = 0
 	Save.account["oficio"] = "fundidor"
 	Save.account["mods_ativos"] = []
 	Save.account.erase("casa")
@@ -302,25 +304,6 @@ func _run() -> void:
 	check(main.preparo and main.phase_left == fase0, "preparação segura o tempo")
 	check(Game.START_STOCK.values().all(func(x): return int(x) == 0) and p.weapon_id == "maos", "começa sem recursos e de mãos nuas")
 	check(Musica.faixa == "vila", "música da vila na preparação")
-	# tutorial da Pipa no hub
-	if not bool(Save.account.get("tutorial", false)):
-		check(main.menu.is_open and main.menu.title_label.text == "Pipa Faísca", "Pipa oferece o tutorial na primeira vez")
-	main.menu.close()
-	main.tutorial.comecar()
-	check(main.tutorial.passo == 0 and main.hud.objetivo.visible, "tutorial mostra o objetivo")
-	Game.add("madeira", 1)
-	await wait(0.1)
-	check(main.tutorial.passo == 1, "tutorial: coletar")
-	main._talk(main.ivo)
-	main.menu.close()
-	check(main.tutorial.passo == 2, "tutorial: falar com Ivo")
-	Game.add("madeira", 10)  # o jogo começa sem nada: material para o muro
-	main.try_build("muro", Vector3(-5, 0, 11), Vector3.FORWARD, p)
-	await wait(0.1)
-	check(main.tutorial.passo == 3, "tutorial: erguer um muro")
-	main._open_bau()
-	main.menu.close()
-	check(main.tutorial.passo == 4, "tutorial: Baú da Partida")
 	main._talk(main.pipa)
 	check(main.menu.title_label.text == "Pipa Faísca", "falar com a Pipa")
 	main.menu.close()
@@ -369,7 +352,35 @@ func _run() -> void:
 	main.begin_season()
 	await wait(0.2)
 	check(not main.preparo and main.phase_left < main.DAY_LENGTH, "tocar o sino começa a temporada")
-	check(not main.tutorial.ativo() and bool(Save.account.get("tutorial", false)) and not main.hud.objetivo.visible, "tutorial termina ao tocar o sino")
+	# aula dos controles com a Pipa, já no Dia 1
+	Save.account["tutorial"] = false
+	main._oferecer_tutorial()
+	check(main.menu.is_open and main.menu.title_label.text == "Pipa Faísca", "Pipa oferece a aula na primeira vez")
+	main.menu.close()
+	var tut = main.tutorial
+	tut.comecar()
+	var fase_t: float = main.phase_left
+	check(tut.passo == 0 and main.hud.objetivo.visible and tut.alvo() != null, "aula mostra o objetivo e o alvo")
+	Game.coletar(p, "madeira", 1)
+	await wait(0.1)
+	check(tut.passo == 1 and tut.alvo() != null, "aula: pegar do chão")
+	Game.coletar(p, "pedra", 1)
+	await wait(0.1)
+	check(tut.passo == 2, "aula: golpear")
+	check(main.phase_left == fase_t, "o Dia 1 espera a aula")
+	Input.action_press("attack")
+	await wait(p.CARGA_MIN + 0.4)
+	Input.action_release("attack")
+	check(tut.passo == 3, "aula: golpe carregado")
+	await wait(0.5)
+	p.rolar(Vector3.FORWARD)
+	await wait(0.1)
+	check(tut.passo == 4, "aula: rolar")
+	Input.action_press("skill")
+	await wait(0.1)
+	Input.action_release("skill")
+	check(not tut.ativo() and bool(Save.account.get("tutorial", false)) and not main.hud.objetivo.visible, "a aula termina e fica na conta")
+	p.skill_cd = 0.0
 	await wait(0.1)
 	check(Musica.faixa == "dia", "música do dia")
 	# eventos aleatórios
@@ -739,6 +750,19 @@ func _run() -> void:
 	main._choose_oficio(p, "sineiro", false)
 	p._use_skill()
 	check(p.damage_mult() > 1.0, "Sineiro aumenta o dano")
+	# Baluarte: escudo no braço e Investida de Escudo (o resto da classe está em tests/classes_teste.tscn)
+	main._choose_oficio(p, "baluarte", false)
+	check(p.escudo_no != null and Game.OFICIOS["baluarte"]["arma"] == "espada_vigia", "Baluarte carrega o escudo")
+	p.skill_cd = 0.0
+	p.facing = Vector3(0, 0, 1)
+	var alvo_bal = main._make_enemy("bruto", p.global_position + Vector3(0, 0.3, 3))
+	alvo_bal.set_physics_process(false)
+	alvo_bal.max_health = 900.0
+	alvo_bal.health = 900.0
+	p._use_skill()
+	await wait(0.6)
+	check(alvo_bal.health < 900.0 and alvo_bal.stun_left > 0.0 and p.skill_cd > 0.0, "Investida de Escudo fere e atordoa")
+	alvo_bal.take_hit(9999.0, p)
 	# Bardo: canção para o grupo
 	main._choose_oficio(p, "bardo", false)
 	var dm_bardo: float = p.damage_mult()
@@ -876,6 +900,51 @@ func _run() -> void:
 	Game.stock["pedra"] = 15
 	await wait(0.7)
 	check(gui.etapa >= 1, "etapa da coleta cumprida avança a guiada")
+	# ordem que dá para cumprir, texto de cada etapa e o que ainda não estreou
+	var ids: Array = gui.ETAPAS.map(func(e): return e[0])
+	check(ids.find("noite") < ids.find("sino"), "guiada só pede o Sino nível 2 depois da primeira noite (a cinza-viva vem da Fenda)")
+	for i_g in gui.ETAPAS.size():
+		gui.etapa = i_g
+		check(String(gui.objetivo()[1]) != "" and not String(gui.objetivo()[1]).contains("%"), "guiada, etapa %s: %s" % [ids[i_g], gui.objetivo()[1]])
+	var dia_g: int = main.day
+	main.day = 2
+	check(["fenda", "pedido", "clima", "caravana", "resgate", "evento"].all(func(n): return gui.adiar(n)), "dia 2 da guiada sem novidades diárias")
+	main.day = 3
+	check(not gui.adiar("fenda") and gui.adiar("caravana"), "dia 3 da guiada: estreia a Fenda, a Caravana ainda não")
+	main.day = 5
+	check(not gui.adiar("evento") and not gui.adiar("resgate"), "dia 5 da guiada: tudo estreou")
+	main.day = dia_g
+	gui.etapa = 3
+	var etapa_salva: int = gui.foto()
+	gui.ativa = false
+	check(gui.foto() == -1 and not gui.adiar("evento"), "fora da guiada nada é adiado")
+	Save.account["guiada_feita"] = false
+	gui.retomar(etapa_salva)
+	check(gui.ativa and gui.etapa == 3, "a guiada continua na temporada salva")
+	gui.retomar(-1)
+	check(not gui.ativa, "salvamento sem guiada continua sem ela")
+	# HUD aos poucos e fila de mensagens
+	var hud = main.hud
+	hud._ja_vistos.clear()
+	hud.mostrar_aos_poucos(true, {hud.slot_r: false, hud.slot_traje: false})
+	check(not hud.slot_r.visible and not hud.slot_traje.visible, "quem começa não vê espaços que ainda não servem")
+	hud.mostrar_aos_poucos(true, {hud.slot_r: true, hud.slot_traje: false})
+	hud.mostrar_aos_poucos(true, {hud.slot_r: false, hud.slot_traje: false})
+	check(hud.slot_r.visible and not hud.slot_traje.visible, "o espaço aparece quando passa a servir e fica")
+	hud.mostrar_aos_poucos(false, {hud.slot_r: false, hud.slot_traje: false})
+	check(hud.slot_r.visible and hud.slot_traje.visible, "fora da guiada a HUD aparece inteira")
+	hud.show_message("", 0.01)
+	hud.show_message("Fenda", 6.0)
+	hud.show_message("Caravana", 6.0)
+	hud.show_message("Dia", 4.0, true)
+	var vistas := [hud.message.text]
+	for i_m in 60:
+		await wait(0.1)
+		if hud.message.text != "" and hud.message.text != vistas[-1]:
+			vistas.append(hud.message.text)
+	check(vistas == ["Dia", "Fenda", "Caravana"], "avisos que chegam juntos aparecem um de cada vez: %s" % str(vistas))
+	hud.show_message("", 0.01)
+	check(hud.message.text == "" and hud._fila.is_empty(), "limpar a mensagem limpa a fila")
 	gui.ativa = false
 	Game.stock["madeira"] = est_m
 	Game.stock["pedra"] = est_p
@@ -1192,9 +1261,9 @@ func _run() -> void:
 	P._dados(of_tx)["xp"] = 0
 	P._dados(of_tx)["arvore"] = []
 	pg.carregar(p)
-	check(p.nivel == 1 and p.arvore.is_empty(), "personagem novo começa no nível 1")
+	check(p.nivel == 1 and p.arvore.is_empty(), "sem XP na partida, nível 1")
 	pg.dar_xp(p, P.xp_total(4))
-	check(P.nivel(of_tx) == 4 and p.nivel == 4, "XP sobe o nível do ofício (%d)" % P.nivel(of_tx))
+	check(P.nivel(of_tx) == 4 and p.nivel == 4, "XP sobe o nível da classe (%d)" % P.nivel(of_tx))
 	var dm_tx: float = p.damage_mult()
 	var vida_tal: float = p.max_health
 	pg.abrir_arvore()
@@ -1211,14 +1280,14 @@ func _run() -> void:
 	pg._aprender("o1", Callable())
 	pg._aprender("o2", Callable())
 	pg._aprender("o3", Callable())
-	check(p.tem_q2(), "3º nó do galho do Ofício libera a segunda habilidade")
+	check(p.tem_q2(), "3º nó do galho da Classe libera a segunda habilidade")
 	var lista_q2 := []
 	for e0 in get_tree().get_nodes_in_group("enemies"):
 		lista_q2.append(e0)
 	p.skill2_cd = 0.0
 	p._use_skill2()
 	check(p.skill2_cd > 0.0, "segunda habilidade (R) funciona e entra em recarga")
-	check(Save.renome() >= 7, "renome soma os níveis ganhos (%d)" % Save.renome())
+	check(Save.renome() >= 6 and P.barra_renome().y > P.barra_renome().x, "o renome da conta sobe com o mesmo XP (%d)" % Save.renome())
 	pg._refazer(Callable())
 	check(p.arvore.is_empty() and not p.tem_q2(), "refazer a árvore devolve os pontos")
 	main.menu.close()
@@ -1606,10 +1675,10 @@ func _run() -> void:
 	tela_fim.fechar()
 	# tela do fim: XP, níveis, conquistas e liberados calculados pela foto da conta
 	var meu_fim := {"oficio": "fundidor", "xp_ini": 100, "xp_fim": main.ProgressaoScript.xp_total(3) + 50, "renome_ini": 3, "renome_fim": 5,
-		"titulo_ini": 1, "titulo_fim": 2, "lascas": 22, "conquistas": ["coleta"], "mascotes": []}
+		"titulo_ini": 1, "titulo_fim": 2, "lascas": 22, "conquistas": ["coleta"], "mascotes": [], "classes": ["bardo"]}
 	var lib_fim: Array = tela_fim.liberados(meu_fim)
 	var conq_fim: Array = tela_fim.conquistas_da_temporada({"colossos": 2, "jogadores": []}, meu_fim)
-	check(lib_fim.any(func(x): return String(x[1]).contains("Bardo")) and lib_fim.any(func(x): return String(x[1]).contains("ponto")) and lib_fim.any(func(x): return String(x[1]).begins_with("Próximo")), "o fim mostra o que liberou (Bardo, pontos da árvore) e o próximo desbloqueio")
+	check(lib_fim.any(func(x): return String(x[1]).contains("Classe nova: Bardo")) and lib_fim.any(func(x): return String(x[1]).begins_with("Próxima classe")) and lib_fim.any(func(x): return String(x[1]).begins_with("Próximo:")), "o fim mostra a classe que liberou e os próximos desbloqueios")
 	check(conq_fim.any(func(x): return String(x[1]).contains("Mão Calejada")) and conq_fim.any(func(x): return String(x[1]).contains("Carregador de Brasa")) and conq_fim.any(func(x): return String(x[1]).contains("22 Lascas")), "o fim mostra conquista nova, título de renome e Lascas")
 	var fontes_fim: Array = tela_fim.fontes_do_xp({"bonus_fim": 200, "venceu": false, "jogadores": []}, {"est": {"coleta": 100, "obras": 2, "salvos": 0}}, 600)
 	var soma_fim := 0
@@ -1817,10 +1886,10 @@ func _run() -> void:
 	main.menu.close()
 	# loja de cosméticos
 	var lj = main.loja
-	var lj_antes := {"lascas": Save.account.get("lascas", 0), "compras": Save.account.get("compras", []).duplicate(), "capa": Save.account.get("capa", ""), "pintura": Save.account.get("pintura", ""), "progresso": Save.account["progresso"].duplicate(true)}
+	var lj_antes := {"lascas": Save.account.get("lascas", 0), "compras": Save.account.get("compras", []).duplicate(), "capa": Save.account.get("capa", ""), "pintura": Save.account.get("pintura", ""), "xp_conta": Save.account.get("xp_conta", 0)}
 	Save.account["lascas"] = 0
 	Save.account["compras"] = []
-	Save.account["progresso"] = {}
+	Save.account["xp_conta"] = 0
 	var ganho_lj: int = lj.ganhar_da_temporada({"venceu": false, "noites": 6, "colossos": 1})
 	check(ganho_lj == 16 and lj.lascas() == 16, "a temporada rende Lascas de Sino")
 	check(not lj.comprar("capa_musgo"), "sem Lascas suficientes não compra")
@@ -1865,9 +1934,9 @@ func _run() -> void:
 	Save.account["conquistas"] = cq_antes
 	Save.account["titulo"] = tit_antes
 	check(tx_di.contains("Mais dano causado: Ana") and tx_di.contains("Mais material coletado: Beto") and tx_di.contains("Mais aliados levantados: Beto"), "o diário do coop mostra os destaques")
-	# lobby da preparação: Sala dos Ofícios e boneco de treino
+	# lobby da preparação: Sala das Classes e boneco de treino
 	var lb = main.lobby
-	check(lb.manequins.size() == Game.OFICIOS.size(), "um manequim para cada ofício")
+	check(lb.manequins.size() == Game.OFICIOS.size(), "um manequim para cada classe")
 	main.preparo = true
 	lb.mostrar(true)
 	await wait(0.1)
@@ -1880,7 +1949,7 @@ func _run() -> void:
 	var mq_lb = lb.manequins.filter(func(m_lb): return Save.is_unlocked(String(m_lb.get_meta("oficio"))) and String(m_lb.get_meta("oficio")) != of_lb)[0]
 	var id_lb: String = String(mq_lb.get_meta("oficio"))
 	lb.abrir(p, mq_lb)
-	check(main.menu.is_open and main.menu.title_label.text == "Sala dos Ofícios", "abrir o manequim mostra o ofício")
+	check(main.menu.is_open and main.menu.title_label.text == "Sala das Classes", "abrir o manequim mostra a classe")
 	lb.escolher(p, id_lb)
 	check(p.oficio == id_lb, "escolher o ofício no manequim")
 	var vida_bn: float = lb.boneco.health
@@ -2200,16 +2269,16 @@ func _run() -> void:
 	data["dia"] = 3
 	main._apply_save(data)
 	check(main.day == 3 and get_tree().get_nodes_in_group("structures").size() == n_struct * 2, "retomar temporada recria dia e construções")
-	check(not Save.is_unlocked("sineiro"), "Sineiro começa bloqueado")
+	check(not Save.is_unlocked("bardo"), "Bardo começa bloqueado (pede 8 pedidos do Quadro)")
 
 	# história: Mestra Ilda, Caravana do Sal, Voz do Poço e o Pavio
 	check(get_tree().get_nodes_in_group("npcs").filter(func(n): return not n.is_in_group("resgatados")).size() == 7, "sete personagens na vila (com a Pipa e o Quadro de Renome)")
-	check(Save.nivel_renome(0) == 1 and Save.nivel_renome(12) == 3 and Save.titulo_renome(999) == "Lenda da Névoa", "títulos de renome pela soma dos níveis")
+	check(Save.nivel_renome(0) == 1 and Save.nivel_renome(12) == 3 and Save.titulo_renome(999) == "Lenda da Névoa", "títulos de renome")
 	var nos0: int = main.get_child_count()
 	main._enfeitar_vila(5)
 	check(main.get_child_count() > nos0 + 20, "renome alto enfeita a vila")
 	main._talk(main.quadro)
-	check(main.menu.is_open and main.menu.title_label.text == "Renome e personagens", "Quadro de Renome abre o renome")
+	check(main.menu.is_open and main.menu.title_label.text == "Renome", "Quadro de Renome abre o renome")
 	main.menu.close()
 	main._talk_ilda()
 	check(main.menu.is_open and main.ilda_heard == Game.fragments, "Mestra Ilda conversa")
@@ -2241,10 +2310,13 @@ func _run() -> void:
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.set_physics_process(false)  # sem vigias, para ver o Pavio chegar na torre
 	var pav = main._make_enemy("pavio", torre.global_position * 0.85 + Vector3(0, 0.3, 0))
+	pav.health = 5000.0  # a própria torre atira nele: com 50 de vida, às vezes caía antes de chegar
 	var g2 := 0
 	while torre.extinguished_left <= 0.0 and g2 < 40 and is_instance_valid(pav):
 		await wait(0.2)
 		g2 += 1
+	if torre.extinguished_left <= 0.0:
+		print("Pavio não chegou: torre em %s, Pavio %s, jogador em %s" % [torre.global_position, "em %s atrás de %s" % [pav.global_position, pav.target] if is_instance_valid(pav) else "morreu", p.global_position])
 	check(torre.extinguished_left > 0.0, "Pavio apaga a torre")
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.set_physics_process(true)

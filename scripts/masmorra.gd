@@ -169,6 +169,8 @@ func sortear() -> void:
 	if aberta():
 		fechar()
 	# a primeira Fenda nunca passa do dia 3 (o Sino precisa da cinza-viva)
+	if main.guiada.adiar("fenda"):
+		return
 	if main.day >= 2 and (main.rng.randf() < CHANCE or (main.day >= 3 and vezes_aberta == 0)):
 		abrir()
 
@@ -275,7 +277,7 @@ func abrir_bau(who) -> void:
 	bau.visible = false
 	for k in RECOMPENSA:
 		Game.add(k, int(RECOMPENSA[k]))
-	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["fenda"])
+	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["fenda"], "fendas")
 	var txt := "Baú raro: +%s." % Game.cost_str(RECOMPENSA)
 	var arma := _arma_rara()
 	if arma != "":

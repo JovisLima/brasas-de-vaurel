@@ -20,14 +20,18 @@ func _ready() -> void:
 	Save.account["tutorial"] = true
 	P = load("res://scripts/progressao.gd")
 	PS = load("res://scripts/paisagem_sonora.gd")
-	# conta de exemplo: Fundidor nível 4 quase no 5 (renome 3: falta 1 para o Bardo)
-	Save.account["progresso"] = {"fundidor": {"xp": P.xp_total(4) + 300, "arvore": ["c1", "c2"]}}
+	# partida de exemplo: Fundidor nível 4 quase no 5; faltam 2 pedidos para liberar o Bardo
+	Save.account["classes"] = ["fundidor"]
+	Save.account["feitos"] = {"pedidos": 6}
+	Save.account["xp_conta"] = 900
 	Save.account["oficio"] = "fundidor"
 	Save.account["conquistas"] = []
 	Save.account["lascas"] = 10
 	Save.account.erase("ultimo_diario")
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
+	P.definir("fundidor", P.xp_total(4) + 300, ["c1", "c2"])
+	main.progressao.carregar(main.player)
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		pasta = args[0]
