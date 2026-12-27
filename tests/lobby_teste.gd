@@ -1,0 +1,214 @@
+## O caminho inteiro do lobby, como quem joga sozinho: conta nova, história, criar o personagem, escolher a classe e a
+## partida, JOGAR, a badalada, voltar ao lobby, continuar a temporada e começar outra com outra classe.
+## Uso: godot --headless --path . res://tests/lobby_teste.tscn   (uns 4 min: monta o mundo 3 vezes)
+## Com tela e uma pasta depois de "--", tira fotos do caminho.
+extends Node
+
+const VJ = preload("res://scripts/visual_jogador.gd")
+
+var falhas: PackedStringArray = []
+var pasta := ""
+var _piloto := false
+
+
+## A cena de teste só solta o piloto na raiz e abre o jogo como ele abre: daí em diante quem troca de cena é o jogo.
+func _ready() -> void:
+	if _piloto:
+		return
+	var p: Node = load("res://tests/lobby_teste.gd").new()
+	p._piloto = true
+	p.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().root.add_child.call_deferred(p)
+	p._rodar.call_deferred()
+
+
+func check(cond: bool, oque: String) -> void:
+	print("  ok   " if cond else "  FALHA ", oque)
+	if not cond:
+		falhas.append(oque)
+
+
+func espera(s: float) -> void:
+	await get_tree().create_timer(s, true, false, true).timeout
+
+
+func ate(cond: Callable, limite: float) -> bool:
+	var fim := Time.get_ticks_msec() + int(limite * 1000.0)
+	while not cond.call() and Time.get_ticks_msec() < fim:
+		await get_tree().process_frame
+	return cond.call()
+
+
+func foto(nome: String) -> void:
+	if pasta == "" or DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(pasta.path_join(nome + ".png"))
+
+
+func no_lobby() -> bool:
+	return Rede.no_lobby() and Rede.main.tela != null and Rede.main.tela.aba != ""
+
+
+func na_partida() -> bool:
+	return Rede.main != null and is_instance_valid(Rede.main) and not Rede.main.no_lobby() and not Rede.main.montando and not Rede.main.preparo
+
+
+func _rodar() -> void:
+	var a := OS.get_cmdline_user_args()
+	if a.size() > 0:
+		pasta = a[0]
+		DirAccess.make_dir_recursive_absolute(pasta)
+	Save.account_path = "user://conta_teste_lobby.json"
+	Save.season_path = "user://temporada_teste_lobby.json"
+	# uma conta como a de quem abre o jogo pela primeira vez
+	var nova: Node = Save.get_script().new()
+	Save.account = nova.account.duplicate(true)
+	nova.free()
+	Save.delete_season()
+	Game.settings["tudo_liberado"] = false
+	Game.settings["cenas"] = true
+	get_tree().create_timer(900.0, true, false, true).timeout.connect(func():
+		print("LOBBY FALHOU: tempo esgotado")
+		get_tree().quit(2))
+	# o jogo abre pela cena principal, que manda para o lobby
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	check(await ate(no_lobby, 60.0), "o jogo abre no lobby")
+	await _conta_nova()
+	await _primeira_partida()
+	await _continuar()
+	await _outra_classe()
+	for f in [Save.account_path, Save.season_path]:
+		DirAccess.remove_absolute(f)
+	print("LOBBY OK" if falhas.is_empty() else "LOBBY FALHOU: %s" % ", ".join(falhas))
+	get_tree().quit(0 if falhas.is_empty() else 1)
+
+
+func _conta_nova() -> void:
+	var cena = Rede.main
+	var tela = cena.tela
+	check(cena.cenas.em_historia(), "conta nova: a história de Vaurel passa antes")
+	await foto("1_historia")
+	cena.cenas.pular()
+	check(await ate(func(): return not cena.cenas.em_historia(), 10.0) and Save.account.get("viu_abertura", false), "a história pode ser pulada e fica marcada na conta")
+	await espera(0.5)
+	check(tela.criando and tela.aba == "personagem", "sem personagem, abre a criação")
+	tela.ir_para("lobby")
+	check(tela.aba == "personagem", "as outras abas esperam o personagem")
+	var ap = tela.paginas["personagem"]
+	ap._mudar("sexo", "f")
+	ap._mudar("cor", "ruivo")
+	ap.ir("cabelo")
+	ap._mudar("cabelo", "cabelo_08")
+	check(String(cena.palco.bonecos[1].personagem).begins_with("f;cabelo_08;ruivo"), "o personagem do palco muda junto")
+	await foto("2_criar")
+	ap.ir("nome")
+	ap._nome.text = "Aurora"
+	ap._nome.text_changed.emit("Aurora")
+	ap._criar_personagem()
+	await espera(0.3)
+	check(VJ.tem_personagem() and Save.account["nome"] == "Aurora" and not tela.criando and tela.aba == "classes", "criar guarda na conta e leva à escolha da classe")
+	var livres: Array = Save.Classes.ordem().filter(Save.is_unlocked)
+	livres.sort()
+	check(livres == ["armadilheiro", "baluarte", "batedor"], "3 classes liberadas no início: %s" % ", ".join(livres))
+	var ac = tela.paginas["classes"]
+	ac.focar("sineiro")
+	check(ac._escolher.disabled and cena.palco.bonecos[1].oficio == "sineiro", "classe trancada aparece no palco, mas não dá para escolher")
+	ac._confirmar()
+	check(cena.meu_cartao()["oficio"] != "sineiro", "confirmar uma trancada não faz nada")
+	ac.focar("batedor")
+	ac._confirmar()
+	check(Save.account["oficio"] == "batedor" and cena.meu_cartao()["oficio"] == "batedor", "escolher a classe")
+	await foto("3_classe")
+	tela.ir_para("lobby")
+	check(cena.tipos() == ["nova", "desafio"] and cena.tipo == "nova", "sem temporada salva não há Continuar")
+	cena.trocar_item("lenha")
+	cena.trocar_item("pedras")
+	cena.trocar_item("machado")
+	check(cena.itens == ["pedras", "machado"] and cena.palco.bonecos[1].weapon_id == "machado_pedra", "a bagagem respeita o limite e o personagem já aparece com o machado")
+	cena.escolher_dificuldade("brasa_fraca")
+	await foto("4_lobby")
+
+
+func _comecou(o_que: String) -> bool:
+	var ok := await ate(func(): return not Rede.no_lobby(), 30.0)
+	check(ok, "%s: sai do lobby" % o_que)
+	ok = await ate(func(): return Rede.main != null and is_instance_valid(Rede.main) and not Rede.main.montando, 240.0)
+	check(ok, "%s: o mundo monta" % o_que)
+	ok = await ate(na_partida, 60.0)
+	check(ok, "%s: a partida começa sozinha" % o_que)
+	return ok
+
+
+func _primeira_partida() -> void:
+	Rede.main.jogar()
+	if not await _comecou("temporada nova"):
+		return
+	var m = Rede.main
+	var semente: int = m.semente
+	check(m.cenas.visible, "a câmera vai para o sino na badalada")
+	await espera(1.6)
+	await foto("5_badalada")
+	check(await ate(func(): return not m.cenas.visible, 20.0), "a badalada termina sozinha")
+	await foto("6_dia_1")
+	check(m.day == 1 and m.state == "playing" and m.hud.visible, "Dia 1 com a tela do jogo")
+	check(m.dificuldade == "brasa_fraca", "a dificuldade escolhida vale")
+	check(m.player.oficio == "batedor" and m.player.nivel == 1 and m.player.arvore.is_empty(), "classe escolhida no nível 1, com a árvore vazia")
+	check(m.player.weapon_id == "machado_pedra" and Game.total("pedra") >= 10, "a bagagem veio junto")
+	check(m.player.personagem.begins_with("f;cabelo_08;ruivo"), "é o personagem criado")
+	check(not m.menu.is_open or m.menu.title_label.text == "Pipa Faísca", "nenhum menu antigo por cima (%s)" % m.menu.title_label.text)
+	m.menu.close()
+	# sobe de nível e salva no amanhecer do dia 2
+	m.ProgressaoScript.definir("batedor", m.ProgressaoScript.xp_total(4))
+	m.player.nivel = 4
+	m.day = 2
+	Save.save_season(m)
+	check(int(Save.load_season()["semente"]) == semente, "a temporada salva guarda o mundo")
+	set_meta("semente", semente)
+	Rede.voltar_ao_lobby()
+	check(await ate(no_lobby, 60.0), "voltar ao lobby")
+
+
+func _continuar() -> void:
+	var cena = Rede.main
+	await espera(0.5)
+	check(cena.tela.aba == "lobby" and not cena.tela.criando and not cena.cenas.visible, "na volta, direto na aba Lobby, sem repetir a história")
+	check(cena.tipo == "continuar" and cena.entrada() == {"oficio": "batedor", "nivel": 4, "volta": true}, "Continuar já vem escolhido, com a classe e o nível salvos (%s)" % cena.entrada())
+	check(cena.palco.cenario == "noite", "o cenário acompanha a partida escolhida")
+	await foto("7_continuar")
+	cena.jogar()
+	if not await _comecou("continuar"):
+		return
+	var m = Rede.main
+	check(m.day == 2 and m.semente == int(get_meta("semente")), "continua no mesmo dia e no mesmo mundo")
+	check(m.player.oficio == "batedor" and m.player.nivel == 4, "continua com a classe e o nível (%s %d)" % [m.player.oficio, m.player.nivel])
+	await ate(func(): return not m.cenas.visible, 20.0)
+	m.menu.close()
+	Rede.voltar_ao_lobby()
+	check(await ate(no_lobby, 60.0), "voltar ao lobby de novo")
+
+
+func _outra_classe() -> void:
+	var cena = Rede.main
+	await espera(0.5)
+	cena.tela.ir_para("classes")
+	var ac = cena.tela.paginas["classes"]
+	check(ac._aviso.visible, "a aba Classes avisa que a temporada salva tem outra classe")
+	ac.focar("baluarte")
+	ac._confirmar()
+	check(cena.tipo == "nova" and cena.entrada() == {"oficio": "baluarte", "nivel": 1, "volta": false}, "outra classe troca para Temporada nova, no nível 1")
+	cena.jogar()
+	check(cena.menu.is_open and not cena.comecando and Save.has_season(), "começar outra pergunta antes de apagar a salva")
+	for b in cena.menu.list.find_children("*", "Button", true, false):
+		if String(b.get_meta("rotulo", b.text)).contains("Começar do zero"):
+			b.pressed.emit()
+			break
+	if not await _comecou("outra classe"):
+		return
+	var m = Rede.main
+	check(m.player.oficio == "baluarte" and m.player.nivel == 1 and m.day == 1, "Baluarte no nível 1, no Dia 1")
+	check(m.player.weapon_id in ["espada_vigia", "machado_pedra"] and m.player.visual.find_child("Escudo", true, false) != null, "com o escudo no braço (%s)" % m.player.weapon_id)
+	check(not Save.has_season(), "a temporada antiga foi apagada")
+	await ate(func(): return not m.cenas.visible, 20.0)
+	await espera(0.5)
+	await foto("8_baluarte")
