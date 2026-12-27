@@ -1128,6 +1128,9 @@ msgstr "No Smokeborn in front of you."
 msgid "Frasco de Brasa vazio. Ele enche de novo perto do Sino-Brasa."
 msgstr "Ember Flask empty. It refills near the Emberbell."
 
+msgid "Sem o traje deste clima, o frasco não cura. Guarde a carga."
+msgstr "Without the outfit for this climate, the flask doesn't heal. Save the charge."
+
 msgid "Você já está com a vida cheia."
 msgstr "Your health is already full."
 
@@ -3258,6 +3261,9 @@ msgstr "Weekly Challenge: No Walls. Use towers and traps."
 msgid "Precisa de chão firme, longe da beira e da água."
 msgstr "Needs solid ground, away from the edge and the water."
 
+msgid "Aqui embaixo não dá para construir."
+msgstr "You can't build down here."
+
 msgid "Muito perto do Sino-Brasa."
 msgstr "Too close to the Emberbell."
 
@@ -3618,8 +3624,8 @@ msgstr "  (fallen section)"
 msgid "F: construir torre-brasa aqui (%s)"
 msgstr "F: build an ember tower here (%s)"
 
-msgid "F: trocar de classe"
-msgstr "F: change class"
+msgid "F: ver a árvore de habilidades"
+msgstr "F: view the skill tree"
 
 msgid "F: afinar o sino do Arauto"
 msgstr "F: tune the Herald's bell"
@@ -3728,6 +3734,9 @@ msgstr "End of the season"
 
 msgid "O Sino-Brasa se apagou. Aperte %s para começar outra."
 msgstr "The Emberbell went out. Press %s to start another."
+
+msgid "Espere o anfitrião começar outra partida."
+msgstr "Wait for the host to start another match."
 
 msgid "O Silêncio foi calado. Aperte %s para jogar de novo."
 msgstr "The Silence has been silenced. Press %s to play again."
@@ -6656,14 +6665,14 @@ msgstr "Passive · Black Ember: hits that land leave the target burning purple f
 msgid "Orbe Profano"
 msgstr "Profane Orb"
 
-msgid "um orbe de brasa negra voa 16 m à frente e explode no primeiro inimigo: dano ×2,2 em 4 m."
-msgstr "an orb of black ember flies 16 m ahead and explodes on the first enemy: damage ×2.2 in 4 m."
+msgid "um orbe de brasa negra voa 16 m à frente e explode no primeiro inimigo: dano ×2,2 em 3 m."
+msgstr "an orb of black ember flies 16 m ahead and explodes on the first enemy: damage ×2.2 in 3 m."
 
 msgid "Eclipse Profano"
 msgstr "Profane Eclipse"
 
-msgid "um orbe enorme voa à frente e explode: dano ×4,5 em 7 m. Quem morre se desfaz em cinza."
-msgstr "a huge orb flies ahead and explodes: damage ×4.5 in 7 m. Whoever dies crumbles into ash."
+msgid "um orbe enorme voa à frente e explode: dano ×4,5 em 4,5 m. Quem morre se desfaz em cinza."
+msgstr "a huge orb flies ahead and explodes: damage ×4.5 in 4.5 m. Whoever dies crumbles into ash."
 
 msgid "Toque o sino reforjado (F no Sino-Brasa) para romper o véu dele."
 msgstr "Ring the reforged bell (F at the Emberbell) to break its veil."

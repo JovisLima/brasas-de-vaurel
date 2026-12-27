@@ -74,6 +74,14 @@ func receber(pacote: Dictionary) -> void:
 	ultimo = pacote.duplicate(true)
 	Save.account["ultimo_diario"] = ultimo
 	Save.save_account()
+	if Rede.cliente():
+		# o anfitrião conta a temporada na conta dele (main.gd); aqui, na do convidado, sem apagar a partida solo dele
+		var venceu := bool(pacote.get("venceu", false))
+		var noites := int(pacote.get("noites", 0)) - (0 if venceu else 1)
+		if bool(pacote.get("sem_fim", false)) and not venceu:
+			Save.fim_sem_fim(noites, false)
+		else:
+			Save.end_season(venceu, noites, false)
 	if main != null and main.conquistas != null:
 		main.conquistas.conferir_temporada(ultimo, Rede.meu_id())
 	if main != null and main.loja != null:

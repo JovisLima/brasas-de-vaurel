@@ -92,6 +92,8 @@ func _tocar(n, d: Dictionary, anim: String) -> void:
 	if d["anim"] == anim and anim != "attack":
 		return
 	d["anim"] = anim
+	if anim == "attack":
+		d["golpes"] = int(d.get("golpes", 0)) + 1
 	Modelos.tocar(_modelo(n), anim, 0.05 if anim == "attack" else 0.15)
 
 
@@ -233,7 +235,7 @@ func foto() -> Array:
 	var l: Array = []
 	for n in lutadores():
 		var d := _dados(n)
-		l.append([n.global_position, n.rotation.y, d["anim"], n.health, n.max_health, n.get("caido") == true])
+		l.append([n.global_position, n.rotation.y, d["anim"], n.health, n.max_health, n.get("caido") == true, int(d.get("golpes", 0))])
 	return l
 
 
@@ -263,5 +265,9 @@ func aplicar_rede(dados: Array) -> void:
 				d["anim"] = ""
 			if bool(r[5]):
 				continue
-		if na_rua and String(r[2]) != "" and String(r[2]) != d["anim"]:
+		# batendo sem parar o nome da animação não muda: quem avisa cada golpe é a conta deles
+		var bateu: bool = r.size() > 6 and String(r[2]) == "attack" and int(r[6]) != int(d.get("golpes", 0))
+		if na_rua and String(r[2]) != "" and (String(r[2]) != d["anim"] or bateu):
 			_tocar(n, d, String(r[2]))
+			if r.size() > 6:
+				d["golpes"] = int(r[6])

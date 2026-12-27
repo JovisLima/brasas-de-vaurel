@@ -175,8 +175,12 @@ func delete_season() -> void:
 func save_season(main, meio: bool = false) -> void:
 	var structures: Array = []
 	for s in main.get_tree().get_nodes_in_group("structures"):
+		if main.masmorra.dentro(s.global_position):
+			continue  # torre de bolso posta na Fenda ou numa Arena: ao continuar ela apareceria no mapa
 		structures.append({"tipo": s.kind, "x": s.global_position.x, "z": s.global_position.z, "rot": s.rotation.y, "vida": s.health, "nivel": int(s.nivel_torre), "bonus": s.bonus_dono, "bolso": s.de_bolso})
 	for t in main.get_tree().get_nodes_in_group("traps"):
+		if main.masmorra.dentro(t.global_position):
+			continue
 		structures.append({"tipo": t.kind, "x": t.global_position.x, "z": t.global_position.z, "rot": t.rotation.y, "vida": 1.0, "bonus": t.bonus_dono})
 	var p = main.player
 	var data := {

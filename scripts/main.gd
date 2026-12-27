@@ -3281,7 +3281,11 @@ func _on_enemy_died(e) -> void:
 		var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! %s Aperte %s para jogar de novo.%s%s" % [_texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), _fim_desafio(true)]
 		diario.fechar(true, day, Game.fragments + 1)
 		cenas.tocar("final", func():
+			# com as cenas desligadas isto roda dentro do golpe do convidado: o texto é da tela do anfitrião
+			var desvio: Callable = hud.desvio
+			hud.desvio = Callable()
 			hud.show_message(texto_fim, 0.0)
+			hud.desvio = desvio
 			_oferecer_sem_fim.call_deferred())
 		return
 	vila_viva.colosso_caiu()
@@ -3290,7 +3294,7 @@ func _on_enemy_died(e) -> void:
 		sem_fim_chefes += 1
 		progressao.dar_xp_todos(ProgressaoScript.XP["colosso"], "colossos")
 		Game.add("brasa", 10 + 2 * noites_sem_fim())
-		hud.show_message("%s caiu! Noite %d do Modo Sem Fim.\n+%d brasa.%s A névoa manda o próximo em %d noites." % [e.boss_name(), day, 10 + 2 * noites_sem_fim(), material, SEM_FIM_CADA], 7.0)
+		aviso_para_todos("%s caiu! Noite %d do Modo Sem Fim.\n+%d brasa.%s A névoa manda o próximo em %d noites." % [e.boss_name(), day, 10 + 2 * noites_sem_fim(), material, SEM_FIM_CADA], true, 7.0)
 		votacao.abrir.call_deferred()
 		return
 	if guiada != null:
@@ -3315,7 +3319,7 @@ func _on_enemy_died(e) -> void:
 		else:
 			drop = "\nDeixou uma relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
 	var titulo_queda := ("%s caiu! Fragmento do Sino %d/4." % [e.boss_name(), Game.fragments]) if com_fragmento else ("%s caiu! Ele não guardava fragmento, mas deixou a pedra dele." % e.boss_name())
-	hud.show_message("%s\n%s%s%s" % [titulo_queda, reward[1], drop, ("\n" + material.strip_edges()) if material != "" else ""], 7.0)
+	aviso_para_todos("%s\n%s%s%s" % [titulo_queda, reward[1], drop, ("\n" + material.strip_edges()) if material != "" else ""], true, 7.0)
 	votacao.abrir.call_deferred()
 
 
@@ -3410,8 +3414,9 @@ func tem_bencao(id: String) -> bool:
 	return bencaos.has(id) or (pira != null and pira.tem(id))
 
 
-## Resultado da votação: guarda a bênção, aplica e avisa todos.
-func receber_bencao(id: String) -> void:
+## Resultado da votação (ou do Santuário): guarda a bênção, aplica e avisa todos. `faltam`: convidados que ficaram com o
+## menu da votação aberto sem votar.
+func receber_bencao(id: String, faltam: Array = []) -> void:
 	if bencaos.has(id) or not Game.BENCAOS.has(id):
 		return
 	bencaos.append(id)
@@ -3426,8 +3431,8 @@ func receber_bencao(id: String) -> void:
 	if Rede.host():
 		Rede.a_todos(&"aviso", [texto, true, 5.0])
 		# fecha o menu de votação de quem ainda não votou
-		for peer in remotos:
-			if menus_remotos.has(peer):
+		for peer in faltam:
+			if remotos.has(peer):
 				_como(peer, func(): menu.open(votacao.TITULO, texto, [_opt("Ok", true, Callable())], true))
 
 
@@ -3572,7 +3577,15 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	var produtora: bool = Game.PRODUTORAS.has(kind)
 	if produtora:
 		pos = PlantaVila.PRODUTORAS[kind]
-	pos.y = altura(pos)
+	# Fenda e Arenas ficam embaixo do mapa: as peças da classe vão no chão da caverna, obra paga não
+	var embaixo: bool = not produtora and masmorra.dentro(pos)
+	if embaixo and not is_free:
+		hud.toast("Aqui embaixo não dá para construir.")
+		return false
+	if embaixo:
+		pos.y = who.global_position.y if who != null else pos.y
+	else:
+		pos.y = altura(pos)
 	if kind == "muro" and desafio.tem("sem_muros"):
 		hud.toast("Desafio da Semana: Sem Muros. Use torres e armadilhas.")
 		return false
@@ -3580,8 +3593,7 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	if motivo != "":
 		hud.toast(motivo)
 		return false
-	var pl = plateau_at(pos)
-	if pl == null or Util.flat_dist(pos, Vector3.ZERO) > MAPA_RAIO - 2.0 or em_lago(pos, 1.0):
+	if not embaixo and (plateau_at(pos) == null or Util.flat_dist(pos, Vector3.ZERO) > MAPA_RAIO - 2.0 or em_lago(pos, 1.0)):
 		hud.toast("Precisa de chão firme, longe da beira e da água.")
 		return false
 	if Util.flat_dist(pos, bell.global_position) < bell.PATAMAR_RAIO + 2.2:
@@ -3589,7 +3601,7 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 		return false
 	for group in ["structures", "traps", "stations", "muralha"]:
 		for n in get_tree().get_nodes_in_group(group):
-			if n.is_in_group("bases_torre") or n == lotes.get(kind):
+			if n.is_in_group("bases_torre") or n == lotes.get(kind) or absf(n.global_position.y - pos.y) > 40.0:
 				continue
 			var no_terreno: bool = produtora or n.is_in_group("lotes") or Game.PRODUTORAS.has(String(n.get("kind") if n.get("kind") != null else ""))
 			var folga := 1.3 + (1.0 if group == "stations" and not no_terreno else 0.0) + (1.6 if no_terreno else 0.0)
@@ -4725,7 +4737,7 @@ func _update_hud() -> void:
 	elif st != null and st.is_in_group("lotes"):
 		hud.set_prompt(texto_lote(st.kind.trim_prefix("lote_")))
 	elif st == altar:
-		hud.set_prompt("F: trocar de classe")
+		hud.set_prompt("F: ver a árvore de habilidades")
 	elif st == bell and is_instance_valid(colossus) and colossus.kind == "arauto":
 		hud.set_prompt("F: afinar o sino do Arauto")
 	elif st == bell and is_instance_valid(colossus) and colossus.kind == "silencio" and colossus.shield > 0:
@@ -4862,6 +4874,8 @@ func _efeitos_do_jogador() -> Array:
 
 ## Objetivo da vez no HUD, quando nenhum outro (tutorial) foi pedido: [título, texto].
 func _objetivo_da_vez() -> Array:
+	if state in ["lost", "won"] and Rede.cliente():
+		return ["Fim da temporada" if state == "lost" else "Vitória!", "Espere o anfitrião começar outra partida."]
 	if state == "lost":
 		return ["Fim da temporada", "O Sino-Brasa se apagou. Aperte %s para começar outra." % Game.tecla("restart")]
 	if state == "won":
@@ -5578,16 +5592,16 @@ func portao_caiu(g) -> void:
 	Fx.shake(0.3)
 
 
-func aviso_para_todos(texto: String, grande: bool) -> void:
+func aviso_para_todos(texto: String, grande: bool, duracao: float = 6.0) -> void:
 	var d: Callable = hud.desvio
 	hud.desvio = Callable()
 	if grande:
-		hud.show_message(texto, 6.0)
+		hud.show_message(texto, duracao)
 	else:
 		hud.toast(texto)
 	hud.desvio = d
 	if Rede.host():
-		Rede.a_todos(&"aviso", [texto, grande, 6.0])
+		Rede.a_todos(&"aviso", [texto, grande, duracao])
 
 
 # ---------------------------------------------------------------- mochila, inventário e Baú da Vila
@@ -5619,29 +5633,25 @@ func operar_bau(who, op: String, k: String, qtd: int) -> void:
 	match op:
 		"guardar":
 			n = Game.guardar(who, k, qtd)
-			if n <= 0 and who == player:
+			if n <= 0 and int(Game.mochila(who).get(k, 0)) > 0:
 				hud.toast("O baú está cheio de tipos diferentes (%d quadradinhos)." % Game.BAU_ESPACOS)
 		"retirar":
 			n = Game.retirar(who, k, qtd)
-			if n <= 0 and who == player:
+			if n <= 0 and int(Game.stock.get(k, 0)) > 0:
 				hud.toast("A mochila não tem espaço para %s." % Game.NOMES_ESTOQUE.get(k, k))
 		"guardar_tudo":
 			n = Game.guardar_tudo(who)
-			if who == player:
-				hud.toast("Guardou %d no baú." % n if n > 0 else "A mochila já está vazia.")
+			hud.toast("Guardou %d no baú." % n if n > 0 else "A mochila já está vazia.")
 	if n > 0:
 		Fx.play_em("bau", bau_vila.global_position + Vector3(0, 0.8, 0), -10.0, 0.1)
-
-
-var _aviso_cheia_t := 0.0
 
 
 ## A mochila de `quem` encheu: o resto ficou no chão. Aviso só de vez em quando.
 func aviso_mochila_cheia(quem, kind: String) -> void:
 	var agora := Time.get_ticks_msec() / 1000.0
-	if agora - _aviso_cheia_t < 6.0:
+	if agora - float(quem.get_meta("aviso_cheia", -10.0)) < 6.0:
 		return
-	_aviso_cheia_t = agora
+	quem.set_meta("aviso_cheia", agora)
 	var texto := "Mochila cheia de %s: o resto ficou no chão. Guarde no Baú da Vila." % Game.NOMES_ESTOQUE.get(kind, kind)
 	if quem == player:
 		hud.toast(texto)
@@ -5786,7 +5796,7 @@ func _talk_voz() -> void:
 	var key := 5 if state == "won" else mini(Game.fragments, 4)
 	var text: String = "\"%s\"" % Dialogos.VOZ[key]
 	var options: Array = []
-	if blessing_day != day:
+	if ator().blessing_day != day:
 		options.append(_opt("Pedir a bênção do Eco (+25% de dano até o amanhecer)", true, _bless))
 	else:
 		text += "\n\nVocê já recebeu a bênção hoje."
@@ -6185,7 +6195,7 @@ func _dia_1() -> void:
 ## no meio) ele só toca, sem tirar a câmera de quem já está na luta. `depois` roda quando a cena acaba ou é pulada.
 func _badalar(depois: Callable = Callable()) -> void:
 	hud.visible = true
-	Rede.a_todos(&"badalada")
+	Rede.a_todos(&"badalada", [day, is_night])
 	if is_night:
 		bell.badalar()
 		if depois.is_valid():
@@ -6194,9 +6204,11 @@ func _badalar(depois: Callable = Callable()) -> void:
 	cenas.tocar("badalada", depois)
 
 
-## Convidado: o anfitrião tocou o sino.
-func receber_badalada() -> void:
+## Convidado: o anfitrião tocou o sino. O dia vem junto: a foto com ele ainda não chegou, e a partida pode ser retomada.
+func receber_badalada(dia: int, noite: bool) -> void:
 	preparo = false
+	day = dia
+	is_night = noite
 	if carregando != null:
 		carregando.concluir()
 	_badalar(_dia_1 if day == 1 else Callable())
@@ -6249,6 +6261,8 @@ func _process_convidado(delta: float) -> void:
 			Modelos.tocar_monstro(e.modelo, "andar" if andando else "parado")
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.seguir_rede(k)
+		if v.dead:  # só a conta que aparece no aviso; quem levanta o vigia é o anfitrião
+			v.levantar_left = maxf(0.0, v.levantar_left - delta)
 	_hud_da_vez(delta)
 
 
@@ -6277,6 +6291,11 @@ func criar_remoto(id: int) -> void:
 func remover_remoto(id: int) -> void:
 	if remotos.has(id):
 		var p = remotos[id]
+		# quem volta recebe outro número na rede: o que ele carregava vai para o baú, senão se perde para todos
+		var mochila: Dictionary = Game.mochilas.get(id, {})
+		for k in mochila:
+			Game.add(String(k), int(mochila[k]))
+		Game.mochilas.erase(id)
 		remotos.erase(id)
 		menus_remotos.erase(id)
 		casas.remover(id)
@@ -6287,7 +6306,11 @@ func remover_remoto(id: int) -> void:
 
 func mover_remoto(id: int, pos: Vector3, giro: float, frente: Vector3, anim: String) -> void:
 	var p = remotos.get(id)
-	if p == null or not is_instance_valid(p) or p.dead:
+	if p == null or not is_instance_valid(p):
+		return
+	if p.dead:
+		if pos.y < p.alvo_pos.y and Util.flat_dist(pos, p.alvo_pos) < 3.0:
+			p.alvo_pos = pos  # morreu no ar: na tela dele o corpo está caindo até o chão
 		return
 	p.alvo_pos = pos
 	p.visual.rotation.y = giro
@@ -6313,7 +6336,7 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			p.trocar_arma()
 		"rolar":
 			# o convidado rolou na tela dele: aqui só fica sem levar dano pelo mesmo tempo (com folga da rede)
-			p.esquiva_left = p.ROLL_TIME + 0.15
+			p.esquiva_left = maxf(p.esquiva_left, p.ROLL_TIME + 0.15)
 		"habilidade":
 			if not p.dead:
 				if args.size() > 0 and args[0] is Vector3:
@@ -6690,6 +6713,7 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 				remotos[int(id)] = p
 			p.alvo_pos = d[0]
 			p.visual.rotation.y = float(d[1])
+			p.facing = Vector3(-sin(float(d[1])), 0, -cos(float(d[1])))  # os efeitos dos golpes saem para onde ele olha
 			p.anim_rede = String(d[2])
 			if p.pele != String(d[9]) or p.cor != String(d[10]):
 				p.vestir(String(d[9]), String(d[10]))

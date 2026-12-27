@@ -146,7 +146,11 @@ func levantar() -> void:
 
 
 func _process(delta: float) -> void:
-	if not luta() or Rede.cliente():
+	if not luta():
+		return
+	if Rede.cliente():  # só a conta que aparece no aviso; quem levanta é o anfitrião
+		if caido:
+			levantar_left = maxf(0.0, levantar_left - delta)
 		return
 	if caido:
 		levantar_left -= delta

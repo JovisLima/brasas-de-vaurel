@@ -302,10 +302,15 @@ func _montar_laco() -> void:
 	body_mesh = Modelos.malha(laco)
 
 
+## Inimigos no mesmo andar que esta obra (a Fenda e as Arenas ficam 150 m embaixo do mapa).
+func _inimigos() -> Array:
+	return get_tree().get_nodes_in_group("enemies").filter(func(e): return absf(e.global_position.y - global_position.y) < 40.0)
+
+
 func _laco_process() -> void:
 	if health <= 0.0:
 		return
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in _inimigos():
 		var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
 		if d < LACO_RAIO - 0.3:
 			e.stun(LACO_PRESO + bonus("laco_tempo"), "laco")
@@ -325,7 +330,7 @@ func _trap_process(delta: float) -> void:
 	if fire_cd > 0.0:
 		return
 	var hit := false
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in _inimigos():
 		var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
 		if d < TRAP_RADIUS - 0.4:
 			hit = true
@@ -336,7 +341,7 @@ func _trap_process(delta: float) -> void:
 	var alcance := 3.0 if bonus("engenhocas") > 0.0 else TRAP_RADIUS - 0.4
 	if alcance > TRAP_RADIUS:
 		Util.ring(main, global_position, Color(0.75, 0.75, 0.78), alcance)
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in _inimigos():
 		if Util.flat_dist(e.global_position, global_position) - float(e.hit_radius) < alcance:
 			e.take_hit(TRAP_DAMAGE * (1.0 + bonus("espinho_dano")), null)
 			e.stun(TRAP_STUN + bonus("espinho_tonto"), "armadilha")
@@ -373,7 +378,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var alvos: Array = []
 	var longe := TOWER_RANGE * float(Game.TORRES[nivel() - 1]["alcance"])
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in _inimigos():
 		# Os Pavios andam encobertos de cinza: as torres não os enxergam.
 		if e.kind == "pavio":
 			continue

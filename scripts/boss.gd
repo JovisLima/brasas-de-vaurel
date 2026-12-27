@@ -584,7 +584,8 @@ func _physics_process(delta: float) -> void:
 			_silencio_process(delta)
 
 
-func burn(seconds: float) -> void:
+func burn(seconds: float, de = null) -> void:
+	super.burn(seconds, de)
 	if kind == "mae_lodo":
 		if dry_left <= 0.0:
 			_evento("seca")
@@ -791,12 +792,12 @@ func _crack_shell() -> void:
 	if is_instance_valid(shell):
 		shell.queue_free()
 	_visual_estado()
-	main.hud.toast("A concha do Carapaçu rachou! A carne está exposta.")
+	_avisar_todos("A concha do Carapaçu rachou! A carne está exposta.")
 
 
 ## As três bolhas saltam do corpo; cada uma vira um Lodinho onde cai.
 func _split(zonas: Array) -> void:
-	main.hud.toast("A Mãe-Lodo se dividiu! Use fogo (torres, Martelo-Brasa, sino) para secá-la.")
+	_avisar_todos("A Mãe-Lodo se dividiu! Use fogo (torres, Martelo-Brasa, sino) para secá-la.")
 	for z: PackedFloat32Array in zonas:
 		var onde := GolpesColossos.centro(z)
 		get_tree().create_timer(z[GolpesColossos.T], false, true).timeout.connect(func() -> void:
@@ -856,10 +857,14 @@ func _avisar_todos(texto: String) -> void:
 
 ## Arauto: o sino desafinado inverte os controles de quem está perto.
 func _toll() -> void:
+	var texto := "O sino desafinado confundiu você! Afine-o no Sino-Brasa (F)."
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.dead and Util.flat_dist(p.global_position, global_position) < 25.0:
 			p.confused_left = 3.0
-	main.hud.toast("O sino desafinado confundiu você! Afine-o no Sino-Brasa (F).")
+			if p == main.player:
+				main.hud.toast(texto)
+			elif p.remoto and Rede.host():
+				Rede.aviso.rpc_id(int(p.peer_id), texto, false, 0.0)
 
 
 ## Chamado quando um jogador usa o Sino-Brasa durante a luta.
@@ -964,9 +969,7 @@ func _ato_dois() -> void:
 
 ## Aviso grande no meio da tela para todos.
 func _anunciar(texto: String) -> void:
-	main.hud.show_message(texto, 6.0)
-	if Rede.host():
-		Rede.a_todos(&"aviso", [texto, true, 6.0])
+	main.aviso_para_todos(texto, true)
 
 
 func _soltar_sinos_mudos() -> void:

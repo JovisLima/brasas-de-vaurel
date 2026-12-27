@@ -100,7 +100,7 @@ static func usar(p, forte: bool) -> bool:
 				for e in p.get_tree().get_nodes_in_group("enemies"):
 					if Util.dist_linha(e.global_position, pos, fim) < CORTE_MEIA + float(e.hit_radius):
 						e.take_hit(dmg * 1.6, p)
-						e.burn(2.0)
+						e.burn(2.0, p)
 						visual(main, ["chama", e.global_position, 1.0, cor, 2.0], true)
 				visual(main, ["corte", pos, CORTE_ALCANCE, cor, 0.0, p.facing], true)
 		"tenaz_carapacu":
@@ -133,11 +133,11 @@ static func usar(p, forte: bool) -> bool:
 						if main.diario != null:
 							main.diario.anotar(p, "salvos", 1)
 				for q in aliados(p, 9.0):
-					q.health = minf(q.max_health, q.health + q.max_health * 0.6)
+					q.receber_cura(q.max_health * 0.6)
 				visual(main, ["tear", pos, 9.0, cor, 0.0], true)
 			else:
 				for q in aliados(p, 8.0):
-					q.health = minf(q.max_health, q.health + q.max_health * 0.25)
+					q.receber_cura(q.max_health * 0.25)
 				visual(main, ["fio_curador", pos, 8.0, cor, 0.0], true)
 		"badalo_arauto":
 			if forte:
@@ -156,7 +156,7 @@ static func usar(p, forte: bool) -> bool:
 				fonte(main, pos, 7.0, 10.0, 14.0, 0.3, p)
 			else:
 				for q in aliados(p, 9.0):
-					q.health = minf(q.max_health, q.health + q.max_health * 0.3)
+					q.receber_cura(q.max_health * 0.3)
 					q.slow_left = 0.0
 					q.confused_left = 0.0
 				visual(main, ["chuva", pos, 9.0, cor, 1.2], true)
@@ -264,7 +264,7 @@ static func _area_dano(p, centro: Vector3, raio: float, dano: float, atordoa: fl
 		if lento > 0.0:
 			e.lentidao(lento, 0.5)
 		if queima > 0.0:
-			e.burn(queima)
+			e.burn(queima, p)
 
 
 ## Fonte de cura no chão (passiva e Suprema da Maça). Vai para os convidados como visual.

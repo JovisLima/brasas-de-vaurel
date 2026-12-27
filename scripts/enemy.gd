@@ -414,6 +414,10 @@ func _physics_process(delta: float) -> void:
 		estados.passo(delta)
 		if health <= 0.0:
 			return
+	if queima_left > 0.0:
+		_queimar(delta)
+		if health <= 0.0:
+			return
 	if kind == "boneco":
 		# se recompõe sozinho depois de um tempo sem apanhar
 		retarget_cd -= delta
@@ -1096,8 +1100,33 @@ func lentidao(seconds: float, fator: float = 0.7) -> void:
 	lento_left = maxf(lento_left, seconds)
 
 
-func burn(_seconds: float) -> void:
-	pass
+## Vida por segundo do fogo que a arma, a torre ou o sino deixa. É pouco: a queimadura forte é a da medida de fogo
+## (estados_elementais.gd). Quem é de fogo não queima.
+const QUEIMA_PASSIVA := 3.0
+var queima_left := 0.0
+var _queima_tique := 0.0
+var _queima_de: WeakRef = null
+
+
+## `de`: o jogador que pôs fogo (o abate conta para ele).
+func burn(seconds: float, de = null) -> void:
+	if health <= 0.0 or elemento == "fogo":
+		return
+	if queima_left <= 0.0:
+		_queima_tique = 1.0
+	queima_left = maxf(queima_left, seconds)
+	_queima_de = weakref(de) if de != null else _queima_de
+
+
+func _queimar(delta: float) -> void:
+	queima_left -= delta
+	_queima_tique -= delta
+	if _queima_tique <= 0.0:
+		_queima_tique += 1.0
+		var de = _queima_de.get_ref() if _queima_de != null else null
+		take_hit(QUEIMA_PASSIVA, de if health <= QUEIMA_PASSIVA else null, Elementos.NEUTRO)
+	if queima_left <= 0.0:
+		_queima_de = null
 
 
 ## Atordoa o Enfumado (o colosso sofre só metade do tempo).
@@ -1154,7 +1183,7 @@ func _aplicar_combo(id: String, from: Node3D) -> float:
 		main.combos_feitos += 1
 	match id:
 		"sal_na_ferida":
-			from.health = minf(from.max_health, from.health + 12.0)
+			from.receber_cura(12.0)
 		"badalada":
 			Util.ring(main, global_position, Color(1.0, 0.75, 0.3), 4.0)
 			for e in get_tree().get_nodes_in_group("enemies"):
@@ -1165,7 +1194,7 @@ func _aplicar_combo(id: String, from: Node3D) -> float:
 		"contraponto":
 			for p in get_tree().get_nodes_in_group("players"):
 				if not p.dead and Util.flat_dist(p.global_position, from.global_position) < 6.0:
-					p.health = minf(p.max_health, p.health + 6.0)
+					p.receber_cura(6.0)
 	return float(c["mult"])
 
 

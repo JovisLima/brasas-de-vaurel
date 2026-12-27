@@ -226,7 +226,7 @@ func acertou(alvos: Array, dano: float) -> void:
 		danca = mini(DANCA_MAX, danca + 1)
 		danca_left = DANCA_TEMPO
 	if p.talento("roubo") > 0.0 and not p.main.sem_cura_clima(p):
-		p.health = minf(p.max_health, p.health + dano * mini(alvos.size(), 3) * p.talento("roubo"))
+		p.receber_cura(dano * mini(alvos.size(), 3) * p.talento("roubo"))
 
 
 # ---------------------------------------------------------------- a cada passo

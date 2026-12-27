@@ -241,9 +241,10 @@ func fechar() -> void:
 		if is_instance_valid(e):
 			e.queue_free()
 	inimigos = []
-	for d in main.get_tree().get_nodes_in_group("armas_caidas"):
-		if dentro(d.global_position):
-			d.queue_free()
+	for grupo in ["armas_caidas", "structures", "traps"]:
+		for d in main.get_tree().get_nodes_in_group(grupo):
+			if Util.flat_dist(d.global_position, CENTRO) < RAIO + 12.0 and d.global_position.y < CENTRO.y + 50.0:
+				d.queue_free()
 	estado = "fechada"
 	_aplicar_visual()
 	main.aviso_para_todos("A Fenda na Névoa se fechou.", false)
