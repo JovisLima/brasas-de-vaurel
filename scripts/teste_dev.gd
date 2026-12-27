@@ -74,7 +74,9 @@ func abrir() -> void:
 	o.append(_opt("Escolher noite: %d   (+)" % alvo, _mudar_alvo.bind(1)))
 	o.append(_opt("Ir para a noite %d%s" % [alvo, ("  ·  colosso: " + _nome_chefe(main.chefe_da_noite(alvo))) if main.chefe_da_noite(alvo) != "" else ""], _ir_para_noite))
 	o.append(_opt("Chamar um colosso agora  →", _menu_colossos))
-	o.append(_opt("Derrotar o colosso vivo" if is_instance_valid(main.colossus) else "Derrotar o colosso vivo (nenhum agora)", _derrotar_colosso, is_instance_valid(main.colossus)))
+	var vivo = main.colosso_da_vez()
+	o.append(_opt("Enfurecer o colosso vivo (metade da vida)", _enfurecer_colosso, vivo != null and vivo.fase < (3 if vivo.kind == "silencio" else 2)))
+	o.append(_opt("Derrotar o colosso vivo" if vivo != null else "Derrotar o colosso vivo (nenhum agora)", _derrotar_colosso, vivo != null))
 	o.append(_opt("Ir até a Ruína Andante (o andarilho raro)", _ruina_andante))
 	o.append(_opt("Ganhar um mascote  →", _menu_mascotes))
 	o.append(_opt("Limpar todos os monstros", _limpar_monstros))
@@ -244,10 +246,27 @@ func _mascote(id: String) -> void:
 
 
 ## Tira as defesas (carapaça, fios, escudo, divisões) e derruba: o colosso cai com todas as recompensas.
-func _derrotar_colosso() -> void:
-	var c = main.colossus
-	if not is_instance_valid(c):
+## Deixa a vida no ponto da virada: a fúria (ou o próximo ato do Silêncio) sem precisar bater até lá.
+func _enfurecer_colosso() -> void:
+	var c = main.colosso_da_vez()
+	if c == null:
 		return
+	_tirar_defesas(c)
+	var vira: float = (BossScript.SILENCIO_ATO2 if c.fase == 1 else BossScript.SILENCIO_ATO3) if c.kind == "silencio" else BossScript.FASE2_VIDA
+	c.health = minf(c.health, c.max_health * vira + 1.0)
+	c.take_hit(40.0, null)
+
+
+func _derrotar_colosso() -> void:
+	var c = main.colosso_da_vez()
+	if c == null:
+		return
+	_tirar_defesas(c)
+	c.splits_done = 3
+	c.take_hit(c.health * 4.0 + 99999.0, null)
+
+
+func _tirar_defesas(c) -> void:
 	if c.shell_hp > 0.0:
 		c.shell_hp = 0.0
 		c._crack_shell()
@@ -256,9 +275,7 @@ func _derrotar_colosso() -> void:
 			a.queue_free()
 	c.anchors.clear()
 	c.shield = 0
-	c.splits_done = 3
 	c.tuned_left = 1.0
-	c.take_hit(c.health * 4.0 + 99999.0, null)
 
 
 func _limpar_monstros() -> void:
