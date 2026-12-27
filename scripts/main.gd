@@ -6019,7 +6019,7 @@ func _set_muralha(n: int) -> void:
 	_niveis_nas_obras()
 
 
-## A luz do sino corre a muralha toda, a partir do lado do jogador: ela subiu de nível ou foi consertada.
+## A luz do sino corre a muralha toda e fecha a volta no trecho mais perto do jogador: ela subiu de nível ou foi consertada.
 func _luz_na_muralha(conserto: bool = false) -> void:
 	if Obra.em_jogo(self):
 		var p: Vector3 = player.global_position if is_instance_valid(player) else Vector3.BACK

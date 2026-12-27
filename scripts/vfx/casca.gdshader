@@ -39,7 +39,7 @@ void fragment() {
 	float f = abs(fract(v * linhas - t * 1.6 + (nuvem - 0.5) * 0.3) - 0.5);
 	float linha = (1.0 - smoothstep(0.03, 0.17 + w * linhas, f)) * smoothstep(0.2, 0.65, risco + 0.15);
 	float labio = 1.0 - smoothstep(0.02, 0.06 + w, v);
-	float luz = beira * (0.55 + 0.6 * risco) + linha * 0.42 + labio * (0.55 + 0.6 * risco);
+	float luz = beira * (0.55 + 0.6 * risco) + linha * 0.42 + labio * (0.4 + 0.6 * risco);
 	float vida = smoothstep(0.0, 0.1, v_k) * pow(1.0 - smoothstep(resta, 1.0, v_k), 1.3);
 	float frente = 0.0;
 	if (revela > 0.0) {
@@ -47,9 +47,9 @@ void fragment() {
 		vida *= smoothstep(0.0, 0.12, r);
 		frente = (1.0 - smoothstep(0.0, 0.16, abs(r - 0.08))) * step(v_k, revela * 1.1);
 	}
-	luz += frente * 0.9;
+	luz += frente * 0.7;
 	vec3 cor = mix(cor_borda, cor_luz, smoothstep(0.04, 0.5, luz));
-	float quente = smoothstep(0.7, 1.25, luz);
+	float quente = smoothstep(0.8, 1.5, luz) * 0.7;
 	cor = mix(cor, cor_miolo, quente);
 	float a = clamp(corpo * (0.3 + 0.8 * nuvem) + luz * 0.72, 0.0, 1.0) * vida;
 	ALBEDO = cor * a * (1.0 + brilho * (0.25 * luz + 0.7 * quente));

@@ -16,9 +16,9 @@ const SINO := {"nucleo": Color(1.0, 0.93, 0.74), "energia": Color(1.0, 0.6, 0.2)
 	"fumaca": Color(0.36, 0.3, 0.25), "acento": Color(1.0, 0.78, 0.36), "materia": "pedra"}
 ## Matéria das obras: a luz é a mesma, o corpo é o da coisa (escuro, claro e quina).
 const CORPOS := {
-	"madeira": {"materia": "pedra", "materia_a": Color(0.15, 0.085, 0.045), "materia_b": Color(0.5, 0.33, 0.19), "materia_c": Color(0.74, 0.55, 0.34),
+	"madeira": {"materia": "pedra", "materia_a": Color(0.18, 0.13, 0.09), "materia_b": Color(0.52, 0.4, 0.285), "materia_c": Color(0.76, 0.63, 0.46),
 		"fumaca": Color(0.42, 0.34, 0.26)},
-	"pedra": {"materia": "pedra", "materia_a": Color(0.17, 0.16, 0.15), "materia_b": Color(0.54, 0.5, 0.45), "materia_c": Color(0.72, 0.68, 0.6),
+	"pedra": {"materia": "pedra", "materia_a": Color(0.29, 0.275, 0.26), "materia_b": Color(0.68, 0.645, 0.585), "materia_c": Color(0.86, 0.82, 0.75),
 		"fumaca": Color(0.44, 0.41, 0.37)},
 	"ferro": {"materia": "bronze", "materia_a": Color(0.12, 0.12, 0.13), "materia_b": Color(0.42, 0.42, 0.45), "materia_c": Color(0.75, 0.75, 0.8)},
 	"bronze": {"materia": "bronze"},
@@ -59,14 +59,17 @@ static func ergue(raiz: Node, pos: Vector3, meio: Vector2, altura: float, giro: 
 	var cinta := clampf(altura * 0.075, 0.2, 0.4)
 	K.linhas(raiz, pos, [_planta(fora, giro)], SINO, {"largo": 0.09, "risca": 0.18, "segura": 0.55, "some": 0.45, "afina": 0.0, "segue": true, "ordem": -1.0})
 	# a cortina que levanta as paredes
-	K.linhas(raiz, pos, [_planta(fora, giro, cinta)], SINO, {"largo": cinta, "fita": 1.0, "risca": 0.12, "segura": 0.36, "some": 0.3, "afina": 0.0, "sobe": maxf(0.3, altura * 0.93 - cinta), "atraso": 0.06})
+	K.linhas(raiz, pos, [_planta(fora, giro, cinta)], SINO, {"largo": cinta, "fita": 1.0, "risca": 0.12, "segura": 0.36, "some": 0.3, "afina": 0.0, "sobe": maxf(0.3, altura * 0.86 - cinta), "atraso": 0.06})
 	var cantos: Array = []
 	for c: Vector2 in [Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1)]:
 		var p := b * Vector3(c.x * fora.x, 0.02, c.y * fora.y)
 		cantos.append([p, p + Vector3(0, altura * 0.5, 0), p + Vector3(0, altura * 0.98, 0)])
 	K.linhas(raiz, pos, cantos, SINO, {"largo": 0.05, "risca": 0.42, "segura": 0.08, "some": 0.3, "afina": 0.1, "intervalo": 0.04, "atraso": 0.08})
-	_chao_aceso(raiz, pos, raio * 1.9, 0.7, 1.8, altura * 0.5)
-	M.poeira(raiz, pos, raio * 1.5, pal, {"qtd": 14, "tam": 0.85 + raio * 0.35, "de": raio * 1.15, "anda": 0.8 + raio * 0.5, "sobe": 0.55, "dura": 0.95, "alfa": 0.85, "cor": po, "calor": 0.35})
+	_chao_da_obra(raiz, pos, meio, giro, 1.9, 0.7, 1.8, altura * 0.5)
+	var partes := _partes(meio, giro)
+	for q: Array in partes:
+		var r: float = q[1]
+		M.poeira(raiz, pos + q[0], r * 1.5, pal, {"qtd": 14 / partes.size() + 2, "tam": 0.85 + r * 0.35, "de": r * 1.15, "anda": 0.8 + r * 0.5, "sobe": 0.55, "dura": 0.95, "alfa": 0.85, "cor": po, "calor": 0.35})
 	# as peças vêm do chão em volta e encostam na obra; onde encostam, martela
 	var lista: Array = []
 	var qtd := C.n(clampi(int((meio.x + meio.y) * 1.8 + altura), 7, 16))
@@ -84,8 +87,9 @@ static func ergue(raiz: Node, pos: Vector3, meio: Vector2, altura: float, giro: 
 			_martela(raiz, pos + onde[0] + rumo * 0.3 + Vector3(0, alto + 0.15, 0), rumo, 1.2 + minf(raio, 3.0) * 0.2, quando + 0.17)
 	M.pecas(raiz, lista, pal, {"calor": 0.5, "esfria": 0.8})
 	# assenta: o baque empurra o pó rente ao chão e a cortina estala no alto
-	M.poeira(raiz, pos, raio * 1.6, pal, {"qtd": 14, "tam": 0.7 + raio * 0.4, "de": raio * 1.2, "anda": 1.0 + raio * 0.9, "sobe": 0.3, "dura": 0.9, "alfa": 0.9, "cor": po, "calor": 0.0, "atraso": 0.58})
-	M.onda(raiz, pos, Vector3.RIGHT, raio * 0.9, raio * 2.1 + 0.8, PI, pal, {"vel": 6.0 + raio, "altura": 0.55 + raio * 0.2, "fio": 0.3, "corpo": 0.75, "cor": po, "atraso": 0.58})
+	for q: Array in partes:
+		var r: float = q[1]
+		M.poeira(raiz, pos + q[0], r * 1.6, pal, {"qtd": 14 / partes.size() + 3, "tam": 0.7 + r * 0.4, "de": r * 1.2, "anda": 1.0 + r * 0.9, "sobe": 0.3, "dura": 0.9, "alfa": 0.9, "cor": po, "calor": 0.0, "atraso": 0.58})
 	var topo := pos + Vector3(0, altura * 0.95, 0)
 	_brilha(raiz, topo, 1.0 + raio * 0.35, {"dura": 0.34, "atraso": 0.58})
 	_fagulhas(raiz, topo, 11, 3.6, 0.09, 0.8, 0.58)
@@ -118,10 +122,14 @@ static func melhora(raiz: Node, pos: Vector3, meio: Vector2, altura: float, giro
 	var fora := meio + Vector2.ONE * 0.34
 	var volta := _planta(fora, giro, 0.3) if comprida else _volta(raio * 1.22, 0.3)
 	var cinta := clampf(altura * 0.055, 0.2, 0.42)
-	_chao_aceso(raiz, pos, raio * (1.6 if comprida else 2.3), 0.8, 2.2, altura * 0.6)
-	M.poeira(raiz, pos, raio * 1.3, _corpo("pedra"), {"qtd": 12, "tam": minf(raio, 2.4) * 0.75, "de": raio * 1.15, "anda": minf(raio, 2.4) * 0.8, "sobe": 0.4, "dura": 0.9, "alfa": 0.75, "calor": 0.7})
-	K.linhas(raiz, pos, [volta], SINO, {"largo": cinta, "fita": 1.0, "risca": 0.1, "segura": 0.46, "some": 0.24, "afina": 0.0, "sobe": altura - 0.2, "gira": 0.0 if comprida else 0.3, "corpo": 0.8})
-	K.linhas(raiz, pos, [volta], SINO, {"largo": 0.055, "risca": 0.1, "segura": 0.4, "some": 0.22, "afina": 0.0, "sobe": altura, "atraso": 0.12})
+	_chao_da_obra(raiz, pos, meio, giro, 2.3, 0.8, 2.2, altura * 0.6)
+	var partes := _partes(meio, giro)
+	for q: Array in partes:
+		var r: float = q[1]
+		M.poeira(raiz, pos + q[0], r * 1.3, _corpo("pedra"), {"qtd": 12 / partes.size() + 2, "tam": minf(r, 2.4) * 0.75, "de": r * 1.15, "anda": minf(r, 2.4) * 0.8, "sobe": 0.4, "dura": 0.9, "alfa": 0.75, "calor": 0.7})
+	var sobe := altura * 0.82 if comprida else altura
+	K.linhas(raiz, pos, [volta], SINO, {"largo": cinta, "fita": 1.0, "risca": 0.1, "segura": 0.46, "some": 0.24, "afina": 0.0, "sobe": sobe - 0.2, "gira": 0.0 if comprida else 0.3, "corpo": 0.8})
+	K.linhas(raiz, pos, [volta], SINO, {"largo": 0.055, "risca": 0.1, "segura": 0.4, "some": 0.22, "afina": 0.0, "sobe": sobe, "atraso": 0.12})
 	if not comprida:
 		K.circulo(raiz, pos, raio * 1.75, "sol", SINO, {"partes": 12, "abre": 0.2, "segura": 0.5, "some": 0.45, "enche": 0.22})
 		K.linhas(raiz, pos, [K.helice(raio * 1.4, raio * 0.95, altura * 1.12, 1.15, g), K.helice(raio * 1.4, raio * 0.95, altura * 1.12, 1.15, g + PI)], SINO,
@@ -186,7 +194,7 @@ static func trecho_refeito(raiz: Node, no: Node3D, meio: Vector2, altura: float,
 	var cam := no.get_viewport().get_camera_3d()
 	if cam != null and meio.x < 3.0 and not cam.is_position_in_frustum(pos + Vector3(0, altura * 0.5, 0)):
 		return
-	if not _cabe(no, 2000):
+	if not _cabe(no, 0):
 		return
 	if do_chao:
 		ergue(raiz, pos, meio, altura, no.global_rotation.y, materia)
@@ -206,11 +214,13 @@ static func apanha(raiz: Node, no: Node3D, de: Vector3, materia: String, raio: f
 	var p := pos + d * (raio + 0.15) + Vector3(0, alto * randf_range(0.8, 1.2), 0)
 	var pal := _corpo(materia)
 	var pau := materia == "madeira"
-	M.estilhacos(raiz, p, 0.5, pal, {"qtd": 8, "tam": 0.5 if pau else 0.3, "vel": 4.6, "dir": d, "alto": 0.85, "vida": 1.2, "chao": pos.y, "forma": "espinho" if pau else "lasca"})
-	M.poeira(raiz, p - Vector3(0, 0.3, 0), 0.8, pal, {"qtd": 6, "tam": 0.85, "de": 0.15, "anda": 1.1, "sobe": 0.35, "dura": 0.6, "alfa": 0.85, "cor": _po(materia), "arco": 1.3, "rumo": d, "calor": 0.0})
-	K.aro(raiz, K.de_frente(p + d * 0.1, d), 0.25, 0.95, _com(pal, {"energia": _po(materia), "nucleo": Color(1.0, 0.95, 0.85)}), {"largura": 0.42, "pontas": "agulha", "dentes": 1.6, "segura": 0.03, "some": 0.18, "brilho": 0.35, "corpo": 0.85})
+	var g := sqrt(forca)
+	M.estilhacos(raiz, p, 0.5 * g, pal, {"qtd": int(10 * g), "tam": (0.62 if pau else 0.56) * g, "vel": 5.2 * g, "dir": d, "alto": 0.9, "vida": 1.3, "chao": pos.y, "forma": "espinho" if pau else ("lasca" if materia == "ferro" else "caco")})
+	M.poeira(raiz, p - Vector3(0, 0.3, 0), 0.8 * g, pal, {"qtd": 7, "tam": 1.1 * g, "de": 0.15, "anda": 1.3 * g, "sobe": 0.4, "dura": 0.65, "alfa": 0.9, "cor": _po(materia), "arco": 1.3, "rumo": d, "calor": 0.0})
+	# o estalo da pancada, da cor do pó
+	K.estrela(raiz, _local(raiz, p + d * 0.2), 1.15 * g, _com(pal, {"energia": _po(materia), "nucleo": Color(1.0, 0.95, 0.85)}), {"dura": 0.15, "giro": randf() * PI})
 	if not pau:
-		M.faiscas(raiz, p, 0.5, SINO, {"qtd": 6, "vel": 4.6, "dir": d, "vida": 0.3, "largo": 0.045})
+		M.faiscas(raiz, p, 0.6 * g, SINO, {"qtd": int(8 * g), "vel": 5.4 * g, "dir": d, "vida": 0.34, "largo": 0.055})
 
 
 ## A construção cai para longe de quem deu o último golpe (`de`; Vector3.INF = para um lado qualquer): os esteios cedem um depois do
@@ -256,7 +266,7 @@ static func cai(raiz: Node, pos: Vector3, meio: Vector2, altura: float, giro: fl
 	C.depois(raiz, bate * 0.85, func() -> void:
 		B.nuvem(raiz, longe + Vector3(0, 0.5, 0), po, 20, 3.0, 0.5 + raio * 0.6, 1.7, 0.5, 0.88, Vector3(raio * 0.9, 0.3, raio * 0.9)))
 	M.jato(raiz, longe, raio * 1.5, altura * 0.34, pal, {"cor": po, "pontas": "chama", "curva": 1.15, "abre": 0.18, "dura": 0.9, "cai": 0.5, "calor": 0.0, "alfa": 0.9, "atraso": bate * 0.85})
-	M.onda(raiz, longe, para, raio * 0.7, raio * 2.4 + altura * 0.35, 1.9, pal, {"vel": 8.0 + raio, "altura": 0.8 + raio * 0.3, "fio": 0.1, "cor": po, "atraso": bate * 0.9})
+	M.poeira(raiz, longe, raio * 1.4, pal, {"qtd": 12, "tam": 0.8 + raio * 0.5, "de": raio * 0.8, "anda": raio * 1.6 + altura * 0.3, "sobe": 0.35, "dura": 1.1, "alfa": 0.85, "cor": po, "calor": 0.0, "arco": 1.9, "rumo": para, "atraso": bate * 0.9})
 	M.estilhacos(raiz, pos + Vector3(0, altura * 0.35, 0), raio, pal, {"qtd": 16, "tam": 0.42 if pau else 0.32, "vel": 5.5, "dir": para * 0.7, "vida": 1.8, "chao": pos.y, "forma": "espinho" if pau else "caco", "atraso": 0.06})
 	if brasas:
 		_brasas_no_chao(raiz, pos, para, raio, altura, bate)
@@ -296,7 +306,7 @@ static func portaria(raiz: Node, pos: Vector3, dir: Vector3, meia: float = 5.5, 
 		var k := (i - (1.0 if cheio else 0.5)) * meia * 0.62
 		B.nuvem(raiz, pos + caixa * Vector3(k, 1.6, 0), po, 12, 2.4, 1.35, 2.2, 0.45, 0.9, Vector3(1.6, 1.2, 1.0))
 	for s: float in [1.0, -1.0]:
-		M.onda(raiz, pos - d * s * meia * 0.5, d * s, meia * 0.8, meia * (1.8 + 0.6 * forca), 0.9, pal, {"vel": 12.0, "altura": 1.6 + forca, "dentes": 0.8, "fio": 0.05, "cor": po, "atraso": 0.06})
+		M.poeira(raiz, pos + d * s * 1.2, 3.0, pal, {"qtd": 14, "tam": 2.3 * forca, "de": 1.6, "anda": meia * (0.9 + 0.5 * forca), "sobe": 0.7, "dura": 1.7, "alfa": 0.85, "cor": po, "calor": 0.0, "arco": 1.15, "rumo": d * s, "atraso": 0.06})
 	if cheio:
 		for k: float in [-0.6, 0.55]:
 			_brasas_da_portaria(raiz, pos + lado * meia * k, d)
@@ -309,27 +319,33 @@ static func _brasas_da_portaria(raiz: Node, p: Vector3, d: Vector3) -> void:
 	M.estilhacos(raiz, alto, 0.7, _com(SINO, {"materia": "magma"}), {"qtd": 9, "tam": 0.34, "vel": 5.0, "dir": d * 0.5, "vida": 2.0, "chao": p.y, "forma": "lasca"})
 
 
-## A muralha inteira melhora ou é consertada: uma luz corre a volta toda por cima dos muros, nos dois sentidos, a partir de `de`
-## (ângulo). Um nó só, para os cinquenta trechos.
-static func volta_na_muralha(raiz: Node, centro: Vector3, raio: float, altura: float, de: float = 0.0, conserto: bool = false) -> void:
+## A muralha inteira melhora ou é consertada: duas luzes correm por cima dos muros, uma de cada lado, e se encontram em `ate` (ângulo do
+## trecho mais perto do jogador), onde batem. Um nó só, para os cinquenta trechos.
+static func volta_na_muralha(raiz: Node, centro: Vector3, raio: float, altura: float, ate: float = 0.0, conserto: bool = false) -> void:
 	if not _pode(raiz):
 		return
 	var t := K.Efeitos._terreno(raiz)
 	var pontos := [[], []]
+	var corre := 1.3
 	for s in 2:
 		for i in 49:
-			var a := de + PI * i / 48.0 * (1.0 if s == 0 else -1.0)
+			var a := ate + (PI - PI * i / 48.0) * (1.0 if s == 0 else -1.0)
 			var p := centro + Vector3(cos(a), 0, sin(a)) * raio
-			pontos[s].append(M._no_chao(t, p) - centro + Vector3(0, altura + 0.25, 0))
-	K.linhas(raiz, centro, pontos, SINO, {"largo": 0.34, "fita": 1.0, "risca": 1.5, "rabo": 0.24, "segura": 0.0, "some": 0.3, "afina": 0.02, "corpo": 0.85})
-	K.linhas(raiz, centro, pontos, SINO, {"largo": 0.07, "risca": 1.5, "segura": 0.15 if conserto else 0.5, "some": 0.7, "afina": 0.0})
-	for i in C.n(10):
-		var k := (i + 0.5) / C.n(10)
+			pontos[s].append(M._no_chao(t, p) - centro + Vector3(0, altura + 0.35, 0))
+	K.linhas(raiz, centro, pontos, SINO, {"largo": 0.75, "fita": 1.0, "risca": corre, "rabo": 0.2, "segura": 0.0, "some": 0.3, "afina": 0.02, "corpo": 1.0})
+	K.linhas(raiz, centro, pontos, SINO, {"largo": 0.24, "risca": corre, "rabo": 0.12, "segura": 0.0, "some": 0.2, "afina": 0.02, "brilho": 1.3})
+	K.linhas(raiz, centro, pontos, SINO, {"largo": 0.11, "risca": corre, "segura": 0.25 if conserto else 0.6, "some": 0.8, "afina": 0.0})
+	# as marteladas ficam no fim do caminho, que é o pedaço que o jogador vê
+	var qtd := C.n(6)
+	for i in qtd:
+		var k := lerpf(0.72, 0.97, (i + 0.5) / qtd)
 		for s in 2:
-			if (i + s) % 2 == 1:
-				continue
 			var p: Vector3 = centro + (pontos[s][int(k * 48.0)] as Vector3)
-			_martela(raiz, p, (p - centro).normalized() * Vector3(1, 0, 1), 1.3, k * 1.45)
+			_martela(raiz, p, Vector3(p.x - centro.x, 0, p.z - centro.z).normalized(), 2.2, k * corre)
+	var fim: Vector3 = centro + (pontos[0][48] as Vector3)
+	_brilha(raiz, fim, 2.6, {"dura": 0.45, "comprida": 1.4, "atraso": corre - 0.05})
+	_fagulhas(raiz, fim, 18, 5.0, 0.11, 1.1, corre - 0.05)
+	_chao_aceso(raiz, fim - Vector3(0, altura + 0.35, 0), 3.2, 0.7, 1.8, altura, corre - 0.05)
 
 
 # ---------------------------------------------------------------- Sino-Brasa
@@ -402,8 +418,8 @@ static func nivel_sino(raiz: Node, pos: Vector3, boca: float, alto: float, refor
 		K.junta(raiz, _local(raiz, meio), 6.0, 0.55, SINO, {"qtd": 26, "viagem": 0.36, "largo": 0.07})
 	K.circulo(raiz, pos, 8.6 if reforjado else 7.4, "sino", SINO, {"partes": 8, "traco": 0.075, "abre": 0.45, "segura": 1.5, "some": 0.9, "gira": 0.04, "enche": 0.2, "atraso": t0 * 0.4})
 	M.friso(raiz, pos, 13.0 if reforjado else 11.0, SINO, {"vel": 11.0, "dura": 2.4, "letra": 0.95, "faixas": Vector3(0.8, 0.94, 2.0), "atraso": t0})
-	M.coluna(raiz, pos, 3.0, alto * 2.1, SINO, {"dura": 1.15, "afina": 0.72, "corpo": 0.5, "brilho": 0.6, "riscos": Vector2(4.0, 0.12), "abre": 0.2, "atraso": t0})
-	M.coluna(raiz, pos, 1.7, alto * 2.7, SINO, {"dura": 0.85, "afina": 0.6, "corpo": 0.35, "brilho": 0.6, "abre": 0.14, "atraso": t0 + 0.08})
+	M.coluna(raiz, pos, 3.0, alto * 2.1, SINO, {"dura": 1.15, "afina": 0.72, "corpo": 0.5, "brilho": 0.42, "riscos": Vector2(4.0, 0.12), "abre": 0.2, "atraso": t0})
+	M.coluna(raiz, pos, 1.7, alto * 2.7, SINO, {"dura": 0.85, "afina": 0.6, "corpo": 0.28, "brilho": 0.35, "abre": 0.14, "atraso": t0 + 0.08})
 	K.linhas(raiz, pos, [K.helice(3.4, 1.5, alto * 1.35, 1.5, g), K.helice(3.4, 1.5, alto * 1.35, 1.5, g + TAU / 3.0), K.helice(3.4, 1.5, alto * 1.35, 1.5, g + TAU * 2.0 / 3.0)], SINO,
 			{"largo": 0.24, "fita": 1.0, "risca": 1.2, "rabo": 0.42, "segura": 0.0, "some": 0.3, "corpo": 0.8, "atraso": t0})
 	_chao_aceso(raiz, pos, 10.0, 1.6, 3.6, boca + 1.0, t0)
@@ -488,10 +504,12 @@ static func levanta(raiz: Node, alvo: Node3D) -> void:
 	if alvo == null or not is_instance_valid(alvo) or not _pode(raiz):
 		return
 	var pos := alvo.global_position
-	M.poeira(raiz, pos, 0.9, SINO, {"qtd": 8, "tam": 0.5, "de": 0.4, "anda": 0.8, "sobe": 0.4, "dura": 0.7, "alfa": 0.5, "calor": 0.7})
-	_chao_aceso(raiz, pos, 1.7, 0.5, 1.4, 0.8)
-	K.linhas(raiz, pos, [K.helice(0.95, 0.5, 2.1, 0.75, randf() * TAU)], SINO, {"largo": 0.12, "fita": 1.0, "risca": 0.4, "rabo": 0.6, "segura": 0.05, "some": 0.2})
-	M.faiscas(raiz, pos + Vector3(0, 1.0, 0), 0.6, SINO, {"qtd": 9, "vel": 3.4, "alto": 1.0, "vida": 0.5, "largo": 0.032, "atraso": 0.14})
+	M.poeira(raiz, pos, 0.9, _corpo("pedra"), {"qtd": 9, "tam": 0.7, "de": 0.5, "anda": 0.9, "sobe": 0.4, "dura": 0.8, "alfa": 0.85, "cor": PO_PEDRA, "calor": 0.3})
+	_chao_aceso(raiz, pos, 1.25, 0.5, 0.9, 0.8)
+	K.linhas(raiz, pos, [_volta(0.8, 0.12)], SINO, {"largo": 0.13, "fita": 1.0, "risca": 0.08, "segura": 0.4, "some": 0.2, "afina": 0.0, "sobe": 1.75, "gira": 0.5})
+	K.linhas(raiz, pos, [K.helice(0.95, 0.75, 2.0, 1.0, randf() * TAU)], SINO, {"largo": 0.06, "risca": 0.42, "rabo": 0.5, "segura": 0.0, "some": 0.2})
+	_brilha(raiz, pos + Vector3(0, 2.0, 0), 0.9, {"dura": 0.3, "atraso": 0.4})
+	_fagulhas(raiz, pos + Vector3(0, 1.7, 0), 8, 2.6, 0.08, 0.7, 0.4)
 
 
 # ---------------------------------------------------------------- por dentro
@@ -563,6 +581,22 @@ static func _po(materia: String) -> Color:
 ## O chão pega a cor do sino, sem clarear a tela: mais tinta do que luz.
 static func _chao_aceso(raiz: Node, pos: Vector3, raio: float, dura: float, luz: float, altura: float, atraso: float = 0.0) -> void:
 	M.clarao(raiz, pos, raio, SINO, {"dura": dura, "tinge": 0.4, "escurece": 0.22, "brilho": 0.45, "luz": luz, "altura": altura, "atraso": atraso})
+
+
+## Obra comprida (a portaria) vale por duas ou três em fila, senão o pó e a luz do chão fariam uma roda larga em volta dela: [centro, raio].
+static func _partes(meio: Vector2, giro: float) -> Array:
+	var maior := maxf(meio.x, meio.y)
+	var menor := maxf(minf(meio.x, meio.y), 1.1)
+	if maior < menor * 1.7:
+		return [[Vector3.ZERO, maior]]
+	var eixo := Basis(Vector3.UP, giro) * (Vector3.RIGHT if meio.x > meio.y else Vector3.BACK) * maior * 0.62
+	return [[-eixo, menor * 1.2], [Vector3.ZERO, menor * 1.2], [eixo, menor * 1.2]]
+
+
+static func _chao_da_obra(raiz: Node, pos: Vector3, meio: Vector2, giro: float, vezes: float, dura: float, luz: float, altura: float) -> void:
+	var partes := _partes(meio, giro)
+	for i in range(0, partes.size(), 2):
+		_chao_aceso(raiz, pos + partes[i][0], float(partes[i][1]) * vezes, dura, luz / (1.0 + 0.3 * (partes.size() - 1)), altura)
 
 
 ## Fagulhas de quatro pontas, as mesmas dos portais.
@@ -681,7 +715,10 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 			portaria(raiz, pos, Vector3.BACK)
 			C.depois(raiz, 0.9, portaria.bind(raiz, pos, Vector3.BACK, 6.5, 0.6))
 		"muralha_volta":
-			volta_na_muralha(raiz, pos, 9.0, 2.5, -PI * 0.5)
+			for i in 9:
+				var a := PI * 0.5 + (i - 4) * 0.156
+				_modelo(raiz, "vil_muro_n2", Vector3(2.8, 2.5, 1.0), pos + Vector3(cos(a), 0, sin(a)) * 17.0 - Vector3(0, 0, 17.0)).rotation.y = PI * 0.5 - a
+			volta_na_muralha(raiz, pos - Vector3(0, 0, 17.0), 17.0, 2.5, PI * 0.5)
 		"levanta":
 			levanta(raiz, _modelo(raiz, "npc_vigia_recruta", Vector3(0, 1.85, 0), pos))
 		_:
@@ -717,7 +754,7 @@ static func _modelo(raiz: Node, arquivo: String, tam: Vector3, pos: Vector3, nas
 	raiz.add_child(no)
 	no.global_position = pos
 	if arquivo.begins_with("npc_"):
-		no.add_child(load("res://assets/modelos/tripo/%s.glb" % arquivo).instantiate())
+		load("res://scripts/tripo.gd").personagem(no, arquivo, tam.y)
 	else:
 		load("res://scripts/tripo.gd").objeto(no, arquivo, tam)
 	if nasce:
