@@ -125,6 +125,8 @@ static func _material(pal: Dictionary, op: Dictionary, _raiz: Node) -> ShaderMat
 	m.set_shader_parameter("larg", float(op.get("larg", 0.16)))
 	m.set_shader_parameter("aceso", float(op.get("aceso", 1.0)))
 	m.set_shader_parameter("pulso", float(op.get("pulso", 7.0)))
+	# por cima dos desenhos do chão, que também são transparentes: o fio passa no ar, na frente deles
+	m.render_priority = 1
 	return m
 
 

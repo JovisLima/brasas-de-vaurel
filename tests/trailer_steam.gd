@@ -229,8 +229,6 @@ func _run() -> void:
 	if is_instance_valid(b.marco):
 		b.marco.queue_free()
 	b.global_position = canion + Vector3(0, 0.3, 0)
-	b.pedra_cd = 99.0
-	b.eco_cd = 99.0
 	p.global_position = canion + Vector3(1.0, 1, 7.0)
 	main.hud.visible = false
 	tomada(canion + Vector3(12, 13, 20), canion + Vector3(5, 10, 16), canion + Vector3(0, 2, 2), canion + Vector3(0, 2.5, 4), 3.4)
@@ -242,7 +240,7 @@ func _run() -> void:
 	jogo()
 	main.hud.visible = true
 	p.global_position = canion + Vector3(-0.5, 1, -4.0)
-	b.eco_carga_left = b.ECO_CARGA
+	b.luta.comecar("rugido", p, false)
 	await espera(1.3)
 	for i in 3:
 		p._attack()

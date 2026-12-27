@@ -31,22 +31,39 @@ const ARQUIVOS := {"acerto": 4, "agua": 1, "bruto": 3, "clique": 2, "colosso": 3
 	"el_terra": 1, "el_fogo": 1, "el_gelo": 1, "el_agua": 1, "el_raio": 1, "el_sombra": 1, "el_lodo": 1, "el_sino": 1, "carga": 1,
 	# habilidades das classes (HabArma.SONS)
 	"hab_onda_choque": 1, "hab_bigorna": 1, "hab_funda": 1, "hab_chuva_pedras": 1, "hab_circulo_sal": 1, "hab_socorro": 1, "hab_nevoa": 1,
-	"hab_reparo": 1, "hab_laco": 1, "hab_rede": 1, "hab_cancao": 1, "hab_refrao": 1, "hab_armar": 1, "hab_muralha_viva": 1}
+	"hab_reparo": 1, "hab_laco": 1, "hab_rede": 1, "hab_cancao": 1, "hab_refrao": 1, "hab_armar": 1, "hab_muralha_viva": 1,
+	# colossos (vfx_golpes/<colosso>.gd): voz do esforço, fúria, morte e o que é só de cada um; o passo e o braço no ar são de todos
+	"eco_voz": 3, "eco_furia": 1, "eco_morte": 1, "eco_puxa": 1, "eco_rocha": 2,
+	"sentinela_voz": 2, "sentinela_furia": 1, "sentinela_morte": 1, "sentinela_sino": 1, "sentinela_laje": 2,
+	"carapacu_voz": 3, "carapacu_furia": 1, "carapacu_morte": 1, "carapacu_gelo": 2, "carapacu_pinca": 1, "carapacu_desaba": 1,
+	"tecelao_voz": 3, "tecelao_furia": 1, "tecelao_morte": 1, "tecelao_fio": 2, "tecelao_queima": 1,
+	"arauto_voz": 4, "arauto_furia": 1, "arauto_morte": 1, "arauto_sino": 1, "arauto_martelo": 2,
+	"mae_lodo_voz": 3, "mae_lodo_furia": 1, "mae_lodo_morte": 1, "mae_lodo_jorro": 2, "mae_lodo_corpo": 1,
+	"silencio_voz": 3, "silencio_furia": 1, "silencio_morte": 1, "silencio_vazio": 1, "silencio_corte": 2, "silencio_baque": 1,
+	"colosso_passo": 3, "colosso_vento": 3}
 ## Camadas: tocar um som também toca este outro junto (nome, volume relativo, afinação).
 const CAMADAS := {"impacto": ["acerto", 0.0, 1.0], "sino": ["sino_gongo", -4.0, 0.5], "bau": ["moedas", -8.0, 1.0], "construir": ["madeira", -4.0, 0.8]}
 const VOZES_3D := 10
+## Colosso: vozes só dele (o combate em volta não corta o rugido no meio), que se ouvem de bem mais longe.
+const VOZES_COLOSSO := 12
 
 var sounds := {}
 ## nome -> Array de AudioStream (variações gravadas).
 var gravados := {}
+## nome -> a variação que tocou por último.
+var _ultima := {}
 var players: Array[AudioStreamPlayer] = []
 var players_3d: Array[AudioStreamPlayer3D] = []
 var next_3d := 0
+var players_colosso: Array[AudioStreamPlayer3D] = []
+var next_colosso := 0
 var next_voice := 0
 ## Quadro em que o som de clique tocou por último (scripts/movimento.gd não repete o clique da tela).
 var quadro_do_clique := -1
 var trauma := 0.0
 var shake_time := 0.0
+var _tranco := Vector2.ZERO
+var _lenta: Tween
 ## Nó 3D onde as partículas são criadas (a cena principal se registra aqui).
 var world: Node3D
 ## Vibração do controle e cursor (scripts/entrada.gd).
@@ -84,7 +101,12 @@ func _carregar_gravados() -> void:
 func _stream(nome: String) -> AudioStream:
 	if gravados.has(nome):
 		var l: Array = gravados[nome]
-		return l[randi() % l.size()]
+		# a mesma gravação não sai duas vezes seguidas
+		var i := randi() % l.size()
+		if l.size() > 1 and i == int(_ultima.get(nome, -1)):
+			i = (i + 1) % l.size()
+		_ultima[nome] = i
+		return l[i]
 	return sounds.get(nome)
 
 
@@ -232,21 +254,37 @@ func play(sound_name: String, volume_db: float = 0.0, pitch_var: float = 0.08, p
 
 ## Som no mundo: soa mais baixo longe da câmera e vem do lado certo (passos dos outros, portões, monstros).
 func play_em(sound_name: String, pos: Vector3, volume_db: float = 0.0, pitch_var: float = 0.08, pitch: float = 1.0) -> void:
+	next_3d = (next_3d + 1) % VOZES_3D
+	_tocar_em(players_3d, VOZES_3D, next_3d, 7.0, 55.0, sound_name, pos, volume_db, pitch_var, pitch)
+
+
+## Som de um colosso: o mesmo que play_em, com alcance de quem tem dez metros de altura (perto dele a câmera fica a uns 30 m).
+func play_colosso(sound_name: String, pos: Vector3, volume_db: float = 0.0, pitch_var: float = 0.05, pitch: float = 1.0) -> void:
+	next_colosso = (next_colosso + 1) % VOZES_COLOSSO
+	_tocar_em(players_colosso, VOZES_COLOSSO, next_colosso, 26.0, 170.0, sound_name, pos, volume_db, pitch_var, pitch)
+
+
+## Toca numa voz do grupo `vozes`, a partir da `qual`. `unidade`: distância (m) em que o som ainda está inteiro; `alcance`: onde ele some.
+func _tocar_em(vozes: Array[AudioStreamPlayer3D], quantas: int, qual: int, unidade: float, alcance: float, sound_name: String, pos: Vector3, volume_db: float, pitch_var: float, pitch: float) -> void:
 	var st := _stream(sound_name)
 	var root := _scene()
 	if st == null or root == null or not root is Node3D:
 		return
-	if players_3d.is_empty() or not is_instance_valid(players_3d[0]) or players_3d[0].get_parent() != root:
-		players_3d.clear()
-		for i in VOZES_3D:
+	if vozes.is_empty() or not is_instance_valid(vozes[0]) or vozes[0].get_parent() != root:
+		vozes.clear()
+		for i in quantas:
 			var a := AudioStreamPlayer3D.new()
-			a.unit_size = 7.0
-			a.max_distance = 55.0
+			a.unit_size = unidade
+			a.max_distance = alcance
 			a.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 			root.add_child(a)
-			players_3d.append(a)
-	var p := players_3d[next_3d]
-	next_3d = (next_3d + 1) % VOZES_3D
+			vozes.append(a)
+	# uma voz livre; só com todas ocupadas é que uma (a da vez) se cala para esta tocar
+	var p := vozes[qual]
+	for i in quantas:
+		if not vozes[(qual + i) % quantas].playing:
+			p = vozes[(qual + i) % quantas]
+			break
 	p.global_position = pos
 	p.stream = st
 	p.volume_db = volume_db
@@ -770,12 +808,32 @@ func shake(amount: float) -> void:
 	trauma = minf(1.0, trauma + amount)
 
 
+## Um tranco só da câmera, para o lado `para` do mundo (`forca` 0 a 1); volta sozinho em ~0,3 s.
+func tranco(para: Vector3, forca: float) -> void:
+	entrada.vibrar(forca * 0.6)
+	if bool(Game.settings["tremor"]):
+		_tranco = (_tranco + Vector2(para.x, -para.z) * 0.9 * forca).limit_length(1.2)
+
+
+## Câmera lenta curta: `dura` segundos de relógio parada em `escala` e outros tantos voltando. Só para quem joga
+## sozinho: em grupo o tempo é de todos.
+func camera_lenta(escala: float, dura: float) -> void:
+	if not Rede.solo() or (_lenta != null and _lenta.is_running()):
+		return
+	var normal := Engine.time_scale
+	Engine.time_scale = normal * escala
+	_lenta = create_tween().set_ignore_time_scale()
+	_lenta.tween_interval(dura)
+	_lenta.tween_method(func(k: float) -> void: Engine.time_scale = normal * k, escala, 1.0, dura)
+
+
 func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
 	trauma = maxf(0.0, trauma - delta * 1.8)
 	shake_time += delta * 40.0
+	_tranco *= exp(-9.0 * delta)
 	var power := trauma * trauma
-	cam.h_offset = sin(shake_time * 1.3) * 0.5 * power
-	cam.v_offset = cos(shake_time * 1.7) * 0.5 * power
+	cam.h_offset = sin(shake_time * 1.3) * 0.5 * power + _tranco.x
+	cam.v_offset = cos(shake_time * 1.7) * 0.5 * power + _tranco.y

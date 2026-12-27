@@ -256,6 +256,8 @@ var rng := RandomNumberGenerator.new()
 var player
 var bell
 var colossus  # o colosso vivo desta noite (se houver)
+var _queda_onde := Vector3.ZERO  # onde o último caiu e até quando (ms) a câmera olha
+var _queda_ate := 0
 ## Levas que ainda vão chegar nesta noite: [segundos restantes da noite quando chega, inimigos, traz o elite].
 var levas: Array = []
 var leva_atual := 0
@@ -4399,13 +4401,24 @@ func _upgrade_bell(reabrir: bool = true) -> void:
 
 # ---------------------------------------------------------------- câmera, luz, HUD
 
+## O colosso caiu em `onde` (vfx_colossos.gd, `morte`; em cada máquina): um instante de câmera lenta, e ela fica recuada
+## enquanto ele desaba.
+func colosso_caiu(onde: Vector3) -> void:
+	_queda_onde = onde
+	_queda_ate = Time.get_ticks_msec() + 7000
+	if player != null and Util.flat_dist(onde, player.global_position) < 40.0:
+		Fx.camera_lenta(0.3, 0.35)
+
+
 func _update_camera(delta: float) -> void:
 	if player == null or camera_cena or camera_foto:
 		return
 	var desejado := clampf(float(Game.settings.get("zoom", 1.0)), ZOOM_MIN, ZOOM_MAX)
-	# colosso perto: a câmera recua para ele caber na tela
-	if colossus != null and is_instance_valid(colossus) and colossus.health > 0.0 and Util.flat_dist(colossus.global_position, player.global_position) < 40.0:
-		desejado = maxf(desejado, ZOOM_COLOSSO)
+	# colosso perto: a câmera recua para ele caber na tela, e só volta depois de ele se desfazer
+	var caindo := Time.get_ticks_msec() < _queda_ate
+	if caindo or (is_instance_valid(colossus) and colossus.health > 0.0):
+		if Util.flat_dist(_queda_onde if caindo else colossus.global_position, player.global_position) < 40.0:
+			desejado = maxf(desejado, ZOOM_COLOSSO)
 	zoom_cam = lerpf(zoom_cam, desejado, clampf(delta * 8.0, 0.0, 1.0))
 	var off := CAMERA_OFFSET * zoom_cam
 	var goal: Vector3 = player.global_position + off + Vector3(0, 0.8, 0)

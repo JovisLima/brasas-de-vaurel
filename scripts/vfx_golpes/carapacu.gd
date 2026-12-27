@@ -3,6 +3,11 @@
 ## sino. (docs/vfx/colossos/conceito.md)
 extends "res://scripts/vfx_golpes/base.gd"
 
+## Voz e braço de cada golpe: [tom da voz do esforço, tom do vento do braço, chance da voz]; 0 = calado. Ver Cena.esforco.
+const ESFORCO := {"tesoura": [1.1, 1.3], "varredura": [1.0, 0.85], "geada": [0.86, 0.0, 0.9], "torre": [0.9, 0.0, 1.0], "blocos": [1.0, 0.0, 0.8], "furia": [0.0, 0.0]}
+## Cada passo dele no chão: [som, volume, tom, tom da pancada surda, força do tremor]. Ver passo().
+const PASSO := ["carapacu_pinca", -22.0, 0.6, 1.1, 0.24]
+
 ## Comprimento da pinça (do pulso à ponta), na escala do modelo.
 const PINCA := 0.2
 
@@ -97,8 +102,9 @@ static func _martelo(x: Cena) -> void:
 	x.lascas(p, r * 0.6, x.pal, {"qtd": 18, "tam": 0.3, "forma": "cristal", "alto": 1.3, "atraso": 0.03})
 	Malhas.poeira(x.mundo, p, r * 1.15, x.pal, {"qtd": 12, "cor": _nevoa(x), "sobe": 0.5, "dura": 1.3})
 	x.treme(p, 0.55)
-	x.som("impacto_pesado", p, 4.0, 0.75)
-	x.som("mg_gelo", p, 3.0, 0.8)
+	x.som("carapacu_pinca", p, 5.0, 0.72)
+	x.som("colosso_passo", p, 6.0, 1.05)
+	x.som("carapacu_gelo", p, 5.0)
 
 
 # ---------------------------------------------------------------- tesoura: dois cortes que se cruzam
@@ -134,7 +140,7 @@ static func _tesoura(x: Cena) -> void:
 	Malhas.onda(x.mundo, c, f, z[Golpes.CC], z[Golpes.A] + 1.0, ab, x.pal, {"vel": vel, "altura": 2.2, "corpo": 0.55, "fio": 0.7, "dentes": 1.0, "rabo": 2.2, "cor": _nevoa(x)})
 	x.lascas(x.no_chao(c + f * 6.0), 1.3, x.pal, {"qtd": 22, "tam": 0.27, "forma": "cristal", "dir": f * 1.4, "vel": 12.0, "alto": 0.5})
 	x.treme(p, 0.4)
-	x.som("golpe", p, 4.0, 0.55)
+	x.som("carapacu_pinca", p, 8.0)
 	x.som("mg_gelo", p, 1.0, 1.25)
 
 
@@ -176,8 +182,8 @@ static func _varredura(x: Cena) -> void:
 		Malhas.jato(x.mundo, x.no_chao(c + d * r), 1.8, 2.0, x.pal, {"cor": _nevoa(x), "pende": corre * 2.0 + d * 0.6, "duplo": false, "atraso": 0.06 * i, "calor": 0.2})
 		x.lascas(x.no_chao(c + d * r), 0.9, x.pal, {"qtd": 7, "tam": 0.24, "forma": "cristal", "dir": corre + d * 0.4, "vel": 8.0, "atraso": 0.06 * i})
 	x.treme(c + f * r, 0.4)
-	x.som("bruto", c + f * r, 1.0, 0.7)
-	x.som("mg_gelo", c + f * r, 3.0, 1.0)
+	x.som("carapacu_gelo", c + f * r, 4.0, 1.12)
+	x.som("mg_gelo", c + f * r, 0.0, 0.85)
 
 
 # ---------------------------------------------------------------- geada: a pinça enterrada e a fila que corre
@@ -231,11 +237,11 @@ static func _geada(x: Cena) -> void:
 			{"forma": "cristal", "atraso": comp / vel, "vida": 1.3, "sobe": 0.14, "fim": "esfarela", "esfria": 0.9})
 	Malhas.impacto(x.mundo, fim, 2.4, x.pal, {"atraso": comp / vel, "lajes": false, "petalas": false, "poeira": {"cor": _nevoa(x)}, "clarao": {"luz": 2.0}})
 	x.treme(p, 0.45)
-	x.som("impacto_pesado", p, 3.0, 0.9)
-	x.som("mg_gelo", p, 4.0, 0.7)
+	x.som("carapacu_pinca", p, 4.0, 0.62)
+	x.som("mg_gelo", p, 2.0, 0.7)
 	C.depois(x.mundo, comp / vel, func() -> void:
 		x.treme(fim, 0.35)
-		x.som("mg_gelo", fim, 3.0, 0.9))
+		x.som("carapacu_gelo", fim, 6.0, 0.88))
 
 
 # ---------------------------------------------------------------- torre: o lago que se parte
@@ -281,8 +287,8 @@ static func _torre(x: Cena) -> void:
 		Malhas.projetil(x.mundo, t + d * 1.4 + Vector3.UP * randf_range(-1, 1), onde, 0.6 + 0.12 * i, x.pal, _ameia({"forma": "bloco", "tam": randf_range(0.8, 1.2), "arco": 0.6, "calor": 0.0}))
 		Malhas.poeira(x.mundo, onde, 1.0, x.pal, {"qtd": 5, "atraso": 0.6 + 0.12 * i, "cor": _nevoa(x)})
 	x.treme(p, 0.75, 40.0)
-	x.som("estrondo", p, 4.0, 0.7)
-	x.som("mg_gelo", p, 3.0, 0.6)
+	x.som("colosso_passo", p, 11.0, 0.74)
+	x.som("carapacu_gelo", p, 7.0, 0.7)
 	x.som("sino_gongo", t, 0.0, 0.8)
 
 
@@ -316,7 +322,7 @@ static func _blocos(x: Cena) -> void:
 		no.queue_free()
 	var f := x.rumo()
 	x.som("sino_gongo", de, -3.0, 1.1)
-	x.som("bruto", de, 2.0, 0.7)
+	x.som("colosso_vento", de, 6.0, 0.95)
 	Malhas.poeira(x.mundo, de, 1.4, x.pal, {"qtd": 6, "cor": _nevoa(x), "sobe": 0.4})
 	for i in x.zonas.size():
 		var p := x.ponto(i)
@@ -334,7 +340,7 @@ static func _blocos(x: Cena) -> void:
 		C.depois(x.mundo, t, func() -> void:
 			x.treme(p, 0.32, 22.0)
 			x.som("impacto_pesado", p, 2.0, 0.95 + 0.07 * i)
-			x.som("mg_gelo", p, -2.0, 1.2))
+			x.som("carapacu_gelo", p, 0.0, 1.2 + 0.07 * i))
 
 
 # ---------------------------------------------------------------- fúria: as pedras voltam para a torre e o inverno sai dela
@@ -375,9 +381,9 @@ static func _furia(x: Cena) -> void:
 				s.explodir(15.0)
 				x.som("mg_gelo", c, 4.0, 1.15))
 	x.treme(c, 0.8, 44.0)
-	x.som("sino_gongo", t, 6.0, 0.72)
-	x.som("colosso", t, 5.0, 0.7)
-	x.som("mg_gelo", c, 4.0, 0.55)
+	x.som("sino_gongo", t, 3.0, 0.72)
+	x.voz("furia", 9.0)
+	x.som("carapacu_gelo", c, 5.0, 0.6)
 
 
 ## Em fúria a torre despeja frio, que escorre pelo casco e gela o chão em volta.
@@ -396,7 +402,7 @@ static func em_furia(x: Cena) -> void:
 
 static func morre(x: Cena) -> void:
 	var c := x.no_chao(x.onde())
-	x.som("colosso", c, 2.0, 0.65)
+	x.voz("morte", 7.0)
 	x.depois(x.quadro(22), func() -> void: _desaba(x, x.em_volta(PI * 0.5, 2.6), 2.0, 0.35))
 	x.depois(x.quadro(56), func() -> void:
 		_desaba(x, c, 4.4, 0.7)
@@ -422,17 +428,39 @@ static func morre(x: Cena) -> void:
 	x.quebra(t0, 1.5, {"de": Vector3(0, 5.0, 0), "corre": 24.0, "racha": 0.8, "acaso": 0.12, "vai": Vector3(5.2, 4.6, 4.6), "some": 3.8,
 			"calor": 0.8, "esfria": 0.6, "cor": x.pal["energia"], "dentro": Color(x.pal["nucleo"]).lerp(x.pal["energia"], 0.4).darkened(0.15), "miolo": {}})
 	x.depois(t0, func() -> void: x.som("mg_gelo", c, 5.0, 1.3))
-	x.depois(t0 + 0.35, func() -> void: x.som("mg_gelo", c, 5.0, 1.05))
+	x.depois(t0 + 0.35, func() -> void: x.som("carapacu_gelo", c, 6.0, 0.95))
 	x.depois(t0 + 0.86, func() -> void:
 		Malhas.clarao(x.mundo, c, 6.0, x.pal, {"luz": 4.0, "dura": 0.4, "brilho": 0.7})
 		x.lascas(c + Vector3(0, 3.0, 0), 4.0, x.pal, {"qtd": 34, "tam": 0.42, "forma": "cristal", "vel": 14.0, "alto": 1.3})
 		Malhas.onda(x.mundo, c, x.frente(), 3.0, 11.0, PI, x.pal, {"vel": 17.0, "altura": 1.5, "corpo": 0.6, "fio": 0.1, "rabo": 2.4, "cor": _nevoa(x)})
 		Malhas.poeira(x.mundo, c, 6.0, x.pal, {"qtd": 14, "tam": 6.0, "dura": 3.0, "sobe": 5.0, "anda": 3.5, "de": 2.0, "cor": _nevoa(x), "calor": 0.4, "alfa": 0.6})
 		x.treme(c, 0.8, 44.0)
-		x.som("mg_gelo", c, 7.0, 0.5)
-		x.som("impacto_pesado", c, 4.0, 0.8)
+		x.som("carapacu_desaba", c, 10.0)
+		x.som("colosso_passo", c, 6.0, 0.9)
 		x.som("sino_gongo", c, 1.0, 0.6))
 	C.depois(x.mundo, t0 + 7.0, x.chefe.queue_free)
+
+
+## A concha quebra: a torre racha, larga as ameias uma atrás da outra, e o frio que ela guardava desce pelo casco até o chão.
+static func acontece(x: Cena) -> void:
+	var c := x.no_chao(x.onde())
+	var topo := x.osso("torre_b").origin
+	x.voz("voz", 6.0, 1.15)
+	x.som("carapacu_desaba", topo, 8.0, 1.1)
+	x.som("carapacu_gelo", topo, 6.0)
+	x.treme(c, 0.6, 40.0)
+	for i in 4:
+		x.depois(0.08 * i, func() -> void:
+			var p := x.na_pele("torre_b", 2.3) + Vector3(0, [1.6, -1.2, 0.4, 2.2][i], 0)
+			x.lascas(p, 2.0, x.pal, _ameia({"qtd": 8, "tam": 1.3, "vel": 7.5, "alto": 0.8}))
+			x.lascas(p, 1.6, x.pal, {"qtd": 10, "tam": 0.75, "forma": "cristal", "vel": 10.0, "alto": 1.0}))
+	x.po("torre_b", 0.8, {"cor": _nevoa(x), "tam": 2.6, "qtd": 30, "vida": 1.3, "raio": 2.9, "casca": true, "cai": 5.0, "alfa": 0.6})
+	Malhas.clarao(x.mundo, c, 6.0, x.pal, {"luz": 2.5, "dura": 0.35, "brilho": 0.3})
+	for i in 4:
+		var q := x.em_volta([2.2, -1.5, 0.9, -2.6][i], [4.2, 5.0, 5.8, 3.8][i])
+		x.depois(0.36 + 0.13 * i, func() -> void: _desaba(x, q, 1.8 - 0.25 * (i % 2), 0.2))
+	x.depois(0.5, func() -> void:
+		Malhas.onda(x.mundo, c, x.frente(), 2.5, 9.5, PI, x.pal, {"vel": 13.0, "altura": 1.4, "corpo": 0.6, "fio": 0.1, "rabo": 2.4, "cor": _nevoa(x)}))
 
 
 static func _desaba(x: Cena, p: Vector3, r: float, forca: float) -> void:
@@ -440,5 +468,5 @@ static func _desaba(x: Cena, p: Vector3, r: float, forca: float) -> void:
 	Malhas.poeira(x.mundo, p, r * 1.2, x.pal, {"qtd": 8 + int(r * 1.5), "cor": _nevoa(x)})
 	x.lascas(x.osso("torre_a").origin, 1.4, x.pal, _ameia({"qtd": 6, "tam": 0.4, "vel": 3.0, "alto": 0.3}))
 	x.treme(p, forca)
-	x.som("impacto_pesado", p, 4.0, 0.6)
+	x.som("colosso_passo", p, 9.0, 0.85)
 	x.som("pedra", p, 2.0, 0.7)

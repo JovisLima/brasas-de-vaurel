@@ -3,6 +3,12 @@
 ## cai do alto, três fusos que amarram um triângulo. (docs/vfx/colossos/conceito.md)
 extends "res://scripts/vfx_golpes/base.gd"
 
+## Voz e braço de cada golpe: [tom da voz do esforço, tom do vento do braço, chance da voz]; 0 = calado. Ver Cena.esforco.
+const ESFORCO := {"chicote": [1.0, 1.3], "chicote_2": [0.0, 1.3], "costura": [1.05, 0.0], "varrer": [0.92, 1.2], "teia": [0.86, 0.0, 0.9], "fusos": [1.0, 1.1],
+	"invocar": [0.0, 0.0], "furia": [0.0, 0.0]}
+## Cada passo dele no chão: [som, volume, tom, tom da pancada surda, força do tremor]. Ver passo().
+const PASSO := ["madeira", -16.0, 0.55, 1.25, 0.18]
+
 const Fios = preload("res://scripts/vfx_fios.gd")
 
 ## Pontas dos fusos a partir do punho, na escala do modelo: os de cima são curtos embaixo, os de baixo são compridos.
@@ -137,7 +143,7 @@ static func _estalo(x: Cena, p: Vector3, f: Vector3) -> void:
 	Malhas.onda(x.mundo, p, f, 0.4, 3.6, PI, x.pal, {"vel": 22.0, "altura": 0.7, "corpo": 0.5, "rabo": 1.0, "cor": _cinza(x)})
 	Malhas.faiscas(x.mundo, p + Vector3(0, 0.4, 0), 1.6, x.pal, {"qtd": 20, "vel": 11.0, "dir": f * 0.7})
 	Malhas.clarao(x.mundo, p, 1.8, x.pal, {"luz": 2.4, "dura": 0.25, "brilho": 0.8})
-	x.som("portao_golpe", p, -4.0, 2.1)
+	x.som("tecelao_fio", p, 8.0, 1.1)
 	x.som("mg_chama", p, -3.0, 1.5)
 	x.treme(p, 0.3, 24.0)
 
@@ -214,7 +220,8 @@ static func _arrebenta(x: Cena) -> void:
 		Malhas.faiscas(x.mundo, m + Vector3(0, 0.3, 0), 1.4, x.pal, {"atraso": 0.05 * i, "qtd": 12, "dir": Vector3.UP * 0.8, "vel": 8.0})
 	var c := x.ponto(1).lerp(x.ponto(2), 0.5)
 	x.som("mg_chama", c, 0.0, 0.9)
-	x.som("pedra", c, -2.0, 0.8)
+	x.som("tecelao_fio", c, 6.0, 0.86)
+	x.som("pedra", c, -3.0, 0.8)
 	x.treme(c, 0.3, 26.0)
 
 
@@ -288,8 +295,8 @@ static func _varrer(x: Cena) -> void:
 	Malhas.jato(x.mundo, p, r * 0.98, 0.9, x.pal, {"boca": 0.86, "petalas": 6, "curva": 0.7, "dura": 0.5, "cor": _cinza(x).darkened(0.35), "duplo": false, "calor": 0.6, "alfa": 0.8})
 	Malhas.faiscas(x.mundo, p + Vector3(0, 0.6, 0), r * 0.5, x.pal, {"qtd": 30, "de": r * 0.95, "vel": 9.0, "alto": 0.35})
 	x.lascas(p, r * 0.8, x.pal, {"qtd": 12, "tam": 0.4, "materia": "pedra"})
-	x.som("mg_fio", p, 2.0, 0.8)
-	x.som("golpe", p, 0.0, 0.6)
+	x.som("tecelao_fio", p, 5.0, 0.72)
+	x.som("golpe", p, 2.0, 0.6)
 	x.treme(p, 0.34)
 
 
@@ -400,8 +407,8 @@ static func _triangulo(x: Cena) -> void:
 	Malhas.coluna(x.mundo, c, r * 0.6, 6.5, x.pal, {"dura": 0.5, "afina": 0.5})
 	Malhas.faiscas(x.mundo, c + Vector3(0, 0.6, 0), r, x.pal, {"qtd": 30, "vel": 10.0, "alto": 1.5})
 	Malhas.poeira(x.mundo, c, r * 1.1, x.pal, {"qtd": 12, "cor": _cinza(x), "calor": 1.0})
-	x.som("mg_chama", c, 4.0, 0.7)
-	x.som("estrondo", c, -3.0, 1.3)
+	x.som("tecelao_queima", c, 7.0, 1.15)
+	x.som("mg_chama", c, 1.0, 0.7)
 	x.treme(c, 0.4)
 
 
@@ -427,6 +434,7 @@ static func _invocar(x: Cena) -> void:
 	Fios.fios(x.mundo, lista, x.pal, {"tiro": 0.24, "dura": 0.45, "aceso": 1.0, "vibra": 0.6, "queima": 0.45, "da_ponta": false, "larg": 0.18})
 	Malhas.poeira(x.mundo, meio, 4.0, x.pal, {"qtd": 12, "cor": _cinza(x), "calor": 0.4})
 	x.som("mg_fio", meio + Vector3(0, 8, 0), 3.0, 0.65)
+	x.voz("voz", 6.0, 0.8)
 	x.som("sombra", meio, 0.0, 0.7)
 	x.treme(meio, 0.18)
 
@@ -468,7 +476,7 @@ static func _furia(x: Cena) -> void:
 	var t := x.guardado("teia")
 	if t != null:
 		t.set_meta("foi", true)
-	x.som("colosso", alto, 5.0, 0.95)
+	x.voz("furia", 10.0)
 	x.som("mg_chama", c, 3.0, 0.8)
 	x.treme(c, 0.4, 40.0)
 	# o fogo nasce nas pontas, corre para o meio e, quando chega nele, sobe
@@ -483,8 +491,8 @@ static func _furia(x: Cena) -> void:
 		Malhas.faiscas(x.mundo, k + Vector3(0, 2.0, 0), 4.0, x.pal, {"qtd": 46, "vel": 13.0, "alto": 2.0})
 		Malhas.poeira(x.mundo, k, 5.0, x.pal, {"qtd": 12, "tam": 4.4, "dura": 2.2, "sobe": 4.5, "anda": 3.0, "cor": _cinza(x).darkened(0.25), "calor": 1.0, "alfa": 0.55})
 		x.treme(k, 0.6, 44.0)
-		x.som("mg_chama", k, 6.0, 0.55)
-		x.som("estrondo", k, 1.0, 1.0))
+		x.som("tecelao_queima", k, 10.0, 0.86)
+		x.som("mg_chama", k, 3.0, 0.55))
 
 
 ## Em fúria os fios soltos das mãos queimam enquanto ele anda.
@@ -516,15 +524,15 @@ static func morre(x: Cena) -> void:
 		x.depois(fim, func() -> void:
 			var q := _ponta(x, b, true)
 			Malhas.faiscas(x.mundo, q, 0.6, x.pal, {"qtd": 12, "vel": 9.0, "dir": Vector3.UP * 0.8})
-			x.som("mg_fio", q, 4.0, 1.35 - 0.1 * float(b.ends_with("d")))
+			x.som("tecelao_fio", q, 6.0, 1.2 - 0.12 * float(b.ends_with("d")))
 			x.som("mg_tear", q, -4.0, 0.6)
 			x.treme(q, 0.16))
 	Fios.fios(x.mundo, lista, x.pal, {"tiro": 0.16, "aceso": 0.4, "vibra": 0.5, "queima": 0.5, "da_ponta": false, "larg": 0.15})
-	x.som("colosso", c + Vector3(0, 6, 0), 1.0, 1.05)
+	x.voz("morte", 9.0)
 	x.depois(x.quadro(71), func() -> void:
 		Malhas.poeira(x.mundo, c, 4.6, x.pal, {"qtd": 16, "tam": 3.2, "dura": 1.5, "sobe": 1.0, "anda": 4.0, "cor": _cinza(x), "calor": 0.3})
 		x.treme(c, 0.35)
-		x.som("bruto", c, 0.0, 0.6)
+		x.som("colosso_passo", c, 8.0, 1.05)
 		x.som("sombra", c, 0.0, 0.6))
 	# o fogo entra pela barra do manto e sobe
 	var arde := x.quadro(66)
@@ -537,7 +545,7 @@ static func morre(x: Cena) -> void:
 	x.pele_vai("apaga", 0.0, 1.0, 0.8, x.quadro(62))
 	x.depois(arde, func() -> void:
 		x.some_o_resto()
-		x.som("mg_chama", c, 4.0, 0.7)
+		x.som("tecelao_queima", c, 8.0, 0.8)
 		C.luz(x.mundo, c + Vector3(0, 3.5, 0), x.pal["energia"], 9.0, 20.0, dura)
 		Malhas.clarao(x.mundo, c, 4.6, x.pal, {"luz": 0.0, "dura": dura * 0.72, "brilho": 0.55, "escurece": 0.7})
 		Malhas.linguas(x.chefe, 2.7, 3.4, x.pal, {"qtd": 12, "tam": 3.0, "dura": 2.3, "ritmo": 0.7}))

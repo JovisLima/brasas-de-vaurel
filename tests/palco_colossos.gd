@@ -1,11 +1,12 @@
 ## Palco dos colossos: roda um golpe de cada vez, sem o mapa, e fotografa os instantes que importam (preparo, acerto,
 ## rescaldo). É o jeito rápido de conferir animação + efeito juntos: ~20 s por golpe com Vulkan por software.
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 --resolution 960x540 \
-##     res://tests/palco_colossos.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_lado|jogo_costas|cena|lado|lado2|perto|frente|tras|cima] [chao=vila] [qualidade=alta] \
+##     res://tests/palco_colossos.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_lado|jogo_costas|cena|lado|lado2|perto|frente|tras|cima|ancora] [chao=vila] [qualidade=alta] \
 ##     [plantado=1] [ancoras=1] [longe=5.4] [de_lado=1.2] [elemento=fogo] <colosso>:<golpe>[,<golpe>...] ...
 ## `golpe` é o nome no kit do colosso (scripts/golpes_colossos.gd) ou "fase", "morte", "parado", "andar",
 ## "enfurecido" (parado já na fase 2: o que escapa do corpo; também usa tempos=).
 ## "todos" no lugar do golpe = o kit inteiro. filme=1 grava todos os quadros (para virar vídeo com ffmpeg).
+## som=1 (com --headless e sem --fixed-fps: tempo real) grava o que se ouve de cada golpe em <colosso>_<golpe>.wav.
 ## Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
 extends Node3D
 
@@ -19,15 +20,8 @@ var tempos: Array = []
 
 
 class Chefe extends "res://scripts/boss.gd":
-	var forcado := ""
-	var bateu := 0
-
-	func _escolher_golpe(atras: bool) -> String:
-		return forcado if forcado != "" else super._escolher_golpe(atras)
-
-	func ao_bater(nome: String, zonas: Array = []) -> void:
-		bateu += 1
-		super.ao_bater(nome, zonas)
+	func super_ancoras(tipo: String) -> void:
+		super._spawn_anchors(tipo)
 
 	## As âncoras só com ancoras=1: os fios delas passam na frente de tudo.
 	func _spawn_anchors(tipo: String = "") -> void:
@@ -95,6 +89,8 @@ var noite := true
 var camera_de := "jogo"
 var chao_tex := "vila"
 var filme := false
+var gravador: AudioEffectRecord
+var _som_de := ""
 var qualidade := "alta"
 var plantado := false
 var longe := 5.4
@@ -137,6 +133,9 @@ func _ready() -> void:
 			elemento = a.substr(9)
 		elif a.begins_with("filme="):
 			filme = a.substr(6) == "1"
+		elif a == "som=1":
+			gravador = AudioEffectRecord.new()
+			AudioServer.add_bus_effect(0, gravador)
 		elif a.begins_with("depois="):
 			depois = Array(a.substr(7).split(",")).map(func(x): return float(x))
 		elif a.begins_with("tempos="):
@@ -323,24 +322,29 @@ func _passar(s: float) -> void:
 
 func _quieto() -> void:
 	c.attack_cd = 1e9
-	c._area_cd = 1e9
-	c._lancar_cd = 1e9
-	for k in ["pedra_cd", "eco_cd", "toll_cd", "chamar_cd", "mud_cd", "summon_cd"]:
+	for k in ["toll_cd", "chamar_cd", "mud_cd", "summon_cd"]:
 		if k in c:
 			c.set(k, 1e9)
 
 
 ## Dispara o golpe e devolve em quanto tempo ele acerta.
 func _disparar(golpe: String) -> float:
-	if c.luta.tem():
-		c.luta.comecar(golpe, quem, not plantado and c.luta._metros(c.luta.kit[golpe]) > 0.0)
-		c.attack_cd = 1e9
-		return c.windup_left
-	c.forcado = golpe
-	c.attack_cd = c.attack_interval
-	c.windup_left = c.windup_time
-	c._telegraph()
+	c.luta.comecar(golpe, quem, not plantado and c.luta._metros(c.luta.kit[golpe]) > 0.0)
+	c.attack_cd = 1e9
 	return c.windup_left
+
+
+## Guarda o som do golpe que acabou e começa a gravar o de `nome` ("" = só guarda).
+func _corta_som(nome: String) -> void:
+	if gravador == null:
+		return
+	if _som_de != "":
+		var ouvido := gravador.get_recording()
+		if ouvido != null:
+			ouvido.save_to_wav(pasta.path_join(_som_de + ".wav"))
+	_som_de = nome
+	gravador.set_recording_active(false)
+	gravador.set_recording_active(nome != "")
 
 
 func _rodar(pedidos: Array) -> void:
@@ -353,6 +357,7 @@ func _rodar(pedidos: Array) -> void:
 			golpes = load("res://scripts/golpes_colossos.gd").kit(kind).keys()
 		for g in golpes:
 			await _novo(kind)
+			_corta_som("%s_%s" % [kind, g])
 			_quieto()
 			await _passar(1.2)
 			# bem à frente do lugar em que ele vai estar na hora da pancada
@@ -373,17 +378,29 @@ func _rodar(pedidos: Array) -> void:
 					ja = t
 					await _foto("%s_%04d" % [nome, int(t * 1000)])
 				continue
-			if g in ["fase", "morte"]:  # fase = a virada como no jogo; só a animação da fúria: peça o golpe "furia"
-				if g == "fase":
+			if g in ["fase", "morte"] or not c.luta.kit.has(g):
+				if g == "fase":  # a virada como no jogo; só a animação da fúria: peça o golpe "furia"
 					c._enfurecer()
-				else:
+				elif g == "morte":
 					c.health = 0.0
 					c._remove()
+				elif g == "ancoras":  # as âncoras do Tecelão ou os Sinos Mudos; partem todas depois do segundo instante
+					c.super_ancoras("mudo" if kind == "silencio" else "")
+					if camera_de == "ancora":
+						var junto: Vector3 = c.anchors[0].global_position
+						cam.global_position = junto + Vector3(3.0, 5.5, 8.0)
+						cam.look_at(junto + Vector3(0, 2.0, 0))
+				else:  # momento da luta que não é golpe: concha, engasga, seca, afinado, toque, rompe
+					c._evento(g)
 				var t0 := 0.0
 				for t: float in (tempos if not tempos.is_empty() else [0.3, 1.0, 1.8, 2.6, 3.3, 4.0, 4.7, 5.5]):
 					await _passar(t - t0)
 					t0 = t
 					await _foto("%s_%04d" % [nome, int(t * 1000)])
+					if g == "ancoras" and t >= float(tempos[1]) and not c.anchors.is_empty():
+						for a in c.anchors:
+							a.take_hit(1e6, quem)
+						c.anchors.clear()
 				continue
 			var ate := _disparar(g)
 			var agora := 0.0
@@ -398,5 +415,6 @@ func _rodar(pedidos: Array) -> void:
 				agora = float(s)
 				await _foto("%s_d%04d" % [nome, int(float(s) * 1000)])
 			print("PALCO %s acertou=%.0f" % [nome, quem.levou])
+	_corta_som("")
 	print("PALCO FIM")
 	get_tree().quit()

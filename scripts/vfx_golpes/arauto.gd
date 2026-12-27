@@ -3,6 +3,11 @@
 ## (docs/vfx/colossos/conceito.md)
 extends "res://scripts/vfx_golpes/base.gd"
 
+## Voz e braço de cada golpe: [tom da voz do esforço, tom do vento do braço, chance da voz]; 0 = calado. Ver Cena.esforco.
+const ESFORCO := {"volteio": [1.0, 0.0], "pisao": [1.08, 0.0, 0.6], "dobre": [0.9, 0.0, 1.0], "pregao": [0.0, 0.0], "toll": [0.0, 0.0], "sinos": [0.95, 0.0, 1.0], "furia": [0.0, 0.0]}
+## Cada passo dele no chão: [som, volume, tom, tom da pancada surda, força do tremor]. Ver passo().
+const PASSO := ["arauto_martelo", -21.0, 1.2, 0.98, 0.28]
+
 const DANCA := 11     # desenhos do aviso (scripts/vfx/aviso.gdshader)
 const ELOS := 12
 const CHAPA := 13
@@ -106,8 +111,8 @@ static func _malho(x: Cena) -> void:
 	Malhas.faiscas(x.mundo, p + Vector3(0, 0.3, 0), r, x.pal, {"qtd": 16, "vel": 11.0})
 	Malhas.poeira(x.mundo, p, r, x.pal, {"qtd": 12, "cor": _po(x, 0.2), "atraso": 0.04})
 	x.treme(p, 0.55)
-	x.som("impacto_pesado", p, 3.0, 0.85)
-	x.som("mg_badalada", p, 3.0, 0.72)
+	x.som("arauto_martelo", p, 7.0, 0.86)
+	x.som("arauto_sino", p, 6.0)
 	x.depois(0.78 / 1.0, func() -> void:
 		x.som("pedra", p, -1.0, 1.7)
 		x.treme(p, 0.12, 16.0))
@@ -138,8 +143,8 @@ static func _volteio(x: Cena) -> void:
 	var f := x.rumo()
 	var ang := z[Golpes.B]
 	x.treme(c + f * 5.0, 0.4)
-	x.som("golpe", c + f * 5.0, 5.0, 0.55)
-	x.som("sino_gongo", c + f * 5.0, -5.0, 1.25)
+	x.som("colosso_vento", c + f * 5.0, 7.0, 1.1)
+	x.som("arauto_sino", c + f * 5.0, -2.0, 1.25)
 	# o que o sino arrasta: terra e ferrugem jogadas para a esquerda dele, em três lugares da volta
 	for i in 4:
 		var a := lerpf(ang * 0.75, -ang * 0.75, i / 3.0)
@@ -180,8 +185,8 @@ static func _pisao(x: Cena) -> void:
 	Malhas.faiscas(x.mundo, p + Vector3(0, 0.4, 0), r, x.pal, {"qtd": 14, "vel": 10.0})
 	Malhas.poeira(x.mundo, p, r, x.pal, {"qtd": 12, "cor": _po(x, 0.15), "atraso": 0.03})
 	x.treme(p, 0.6)
-	x.som("bruto", p, 5.0, 0.7)
-	x.som("portao_golpe", p, 3.0, 0.8)
+	x.som("arauto_martelo", p, 7.0)
+	x.som("portao_golpe", p, 2.0, 0.8)
 	for i in 3:
 		x.depois(0.62 + 0.13 * i, func() -> void:
 			var q := x.no_chao(p + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * r * 0.8)
@@ -208,8 +213,8 @@ static func _um_toque(x: Cena, i: int) -> void:
 	Malhas.vibra(x.mundo, c, z[Golpes.A], x.pal, {"vel": vel, "figura": [4.0, 5.0, 7.0][i], "dura": 1.05, "linha": 0.32, "corpo": 0.95})
 	Malhas.aneis(x.mundo, [{"pos": boca[0], "eixo": boca[1], "de": 1.2, "ate": 4.2, "vida": 0.55}, {"pos": boca[0], "eixo": boca[1], "de": 0.8, "ate": 2.8, "vida": 0.5, "atraso": 0.09}], x.pal, {"vel": 5.0, "cinta": 1.0, "cor": _po(x, 0.45)})
 	x.treme(c, 0.34, 34.0)
-	x.som("mg_dobre", boca[0], 6.0, [0.72, 0.8, 0.9][i])
-	x.som("estrondo", c, -6.0, 1.2)
+	x.som("mg_dobre", boca[0], 4.0, [0.72, 0.8, 0.9][i])
+	x.som("arauto_sino", boca[0], 4.0, [0.8, 0.9, 1.0][i])
 
 
 # ---------------------------------------------------------------- pregão: o som corre reto
@@ -249,7 +254,7 @@ static func _pregao(x: Cena) -> void:
 			Malhas.jato(x.mundo, q, 0.75 + 0.35 * k, 0.8 + 0.5 * k, x.pal, _ferro({"cor": _po(x, 0.3), "duplo": false, "pende": (direita * lado * 0.8 + f) * 0.8, "atraso": t, "calor": 0.0}))
 		Malhas.poeira(x.mundo, x.no_chao(c + f * comp * k), meia, x.pal, {"qtd": 4, "cor": _po(x, 0.35), "rumo": f, "arco": 1.2, "atraso": t + 0.03, "anda": 2.0})
 	x.treme(c + f * 6.0, 0.45)
-	x.som("sino_gongo", boca[0], 5.0, 0.62)
+	x.som("arauto_sino", boca[0], 7.0, 0.72)
 	x.som("mg_badalada", boca[0], 3.0, 0.5)
 
 
@@ -299,7 +304,7 @@ static func _sinos(x: Cena) -> void:
 			Malhas.poeira(x.mundo, p, r, x.pal, {"qtd": 10, "cor": _po(x, 0.2)})
 			x.treme(p, 0.4, 22.0)
 			x.som("impacto_pesado", p, 1.0, 1.0)
-			x.som("mg_badalada", p, 4.0, 1.0 + 0.08 * (i % 3)))
+			x.som("arauto_sino", p, 4.0, 1.15 + 0.09 * (i % 3)))
 		x.depois(cai + toca, func() -> void:
 			Malhas.aro(x.mundo, p, r * 0.95, x.pal, _bronze({"de": r * 0.66, "grosso": 0.3, "abre": 0.12, "pula": 0.7, "inclina": 0.4, "voltas": 2.0, "quebra": 0.34, "vida": 1.5}))
 			# o corpo do sino abre em cacos: um andar de baixo, largo, e um de cima
@@ -336,7 +341,7 @@ static func _choque(x: Cena, forca: float) -> void:
 	x.po("peito", 0.4, {"cor": _po(x), "tam": 1.5, "qtd": 18, "vida": 0.8, "raio": 1.4, "cai": 1.5})
 	x.treme(p, 0.5 * forca, 44.0)
 	# dois sinos rachados que não combinam: um quarto de tom de diferença
-	x.som("mg_badalada", p, 6.0 * forca, 0.86)
+	x.som("arauto_sino", p, 8.0 * forca, 0.86)
 	x.som("sino_gongo", p, 6.0 * forca, 0.92)
 
 
@@ -361,9 +366,9 @@ static func _furia(x: Cena) -> void:
 	for i in 5:
 		x.depois(0.75 + 0.13 * i, func() -> void: x.som("pedra", x.em_volta(randf() * TAU, 6.0), -1.0, randf_range(1.5, 2.0)))
 	x.treme(c, 0.8, 46.0)
-	x.som("colosso", peito, 5.0, 0.85)
-	x.som("mg_dobre", peito, 4.0, 0.8)
-	x.som("impacto_pesado", peito, 3.0, 0.75)
+	x.voz("furia", 7.0)
+	x.som("mg_dobre", peito, 0.0, 0.8)
+	x.som("arauto_martelo", peito, 3.0, 0.8)
 
 
 ## Em fúria a armadura se arrebenta andando: as juntas raspam e cospem faísca, e a ferrugem escorre.
@@ -376,18 +381,44 @@ static func em_furia(x: Cena) -> void:
 	Malhas.clarao(x.mundo, p, 1.6, x.pal, {"dura": 0.16, "luz": 1.5, "brilho": 0.5})
 
 
+# ---------------------------------------------------------------- afinado: o sino dele volta a soar certo
+
+## Os jogadores afinaram o sino: enquanto ele está vulnerável (6 s), o som sai redondo e claro, as letras acendem inteiras
+## no chão e a ferrugem se solta do bronze.
+static func acontece(x: Cena) -> void:
+	var ouro := C.paleta(Color(1.0, 0.76, 0.38))
+	for i in 4:
+		x.depois(1.45 * i, func() -> void:
+			if not is_instance_valid(x.chefe) or x.chefe.is_queued_for_deletion():
+				return
+			var c := x.no_chao(x.onde())
+			var boca := _boca(x)
+			var forca: float = [1.0, 0.7, 0.55, 0.45][i]
+			var lista: Array = []
+			for k in 3:
+				lista.append({"pos": boca[0], "eixo": boca[1], "de": 1.0, "ate": lerpf(2.5, 5.5, forca) - 0.6 * k, "vida": 0.75, "atraso": 0.13 * k})
+			Malhas.aneis(x.mundo, lista, ouro, {"vel": 2.4, "cinta": 0.75, "corpo": 0.35 + 0.35 * forca, "cor": _po(x, 0.9)})
+			Malhas.friso(x.mundo, c, 6.0 + 5.0 * forca, ouro, {"vel": 13.0, "dura": 1.3, "brilho": 0.5 + 0.4 * forca})
+			x.lascas(boca[0], 1.6, x.pal, _ferro({"qtd": int(16 * forca), "tam": 0.34, "vel": 3.5, "alto": 0.3}))
+			if i == 0:
+				Malhas.clarao(x.mundo, c, 6.0, ouro, {"luz": 3.0, "dura": 0.7, "brilho": 0.5})
+				x.treme(c, 0.3, 34.0)
+			x.som("sino", boca[0], 6.0 * forca, 1.0)
+			x.som("sino_gongo", boca[0], 3.0 * forca, 1.0))
+
+
 # ---------------------------------------------------------------- morte: a ferrugem toma tudo e a armadura vazia cai aos pedaços
 
 static func morre(x: Cena) -> void:
 	var c := x.no_chao(x.onde())
-	x.som("colosso", c, 0.0, 0.8)
+	x.voz("voz", 5.0, 0.85)
 	x.som("mg_dobre", c + Vector3(0, 6, 0), 0.0, 0.62)
 	x.depois(x.quadro(42), func() -> void:
 		var p := x.em_volta(0.0, 1.4)
 		Malhas.poeira(x.mundo, p, 3.4, x.pal, {"qtd": 14, "cor": _po(x), "sobe": 1.0})
 		x.lascas(p, 2.2, x.pal, _ferro({"qtd": 12, "tam": 0.3}))
 		x.treme(p, 0.45)
-		x.som("impacto_pesado", p, 3.0, 0.8)
+		x.som("arauto_martelo", p, 6.0, 0.9)
 		x.som("pedra", p, 1.0, 1.4))
 	# o sino da mão bate no chão: o último toque, desafinado
 	x.depois(x.quadro(62), func() -> void:
@@ -395,8 +426,8 @@ static func morre(x: Cena) -> void:
 		Malhas.vibra(x.mundo, p, 7.0, x.pal, {"figura": 4.0, "dura": 2.1, "vel": 12.0, "torto": 0.4, "linha": 0.22})
 		Malhas.poeira(x.mundo, p, 2.2, x.pal, {"qtd": 9, "cor": _po(x)})
 		x.treme(p, 0.3)
-		x.som("sino_gongo", p, 5.0, 0.7)
-		x.som("mg_badalada", p, 1.0, 0.64))
+		x.som("arauto_sino", p, 8.0, 0.66)
+		x.som("mg_badalada", p, 0.0, 0.64))
 	x.pele("toma_cor", Color(0.6, 0.33, 0.15))
 	x.pele("toma_cor2", Color(0.17, 0.08, 0.045))
 	x.pele("toma_alto", 8.0)
@@ -409,6 +440,7 @@ static func morre(x: Cena) -> void:
 	if ":" in x.kind_fx:
 		chapa = {"cor_a": Color(x.pal["borda"]).darkened(0.6), "cor_b": Color(x.pal["energia"]).lerp(Color(0.3, 0.3, 0.32), 0.5).darkened(0.35)}
 	x.depois(t0 + 0.4, func() -> void:
+		x.voz("morte", 7.0)
 		var lista: Array = []
 		for i in (14 if not C.baixa() else 8):
 			var a := TAU * i * 0.382
@@ -424,7 +456,6 @@ static func morre(x: Cena) -> void:
 			if i % 2 == 0:
 				x.lascas(q + Vector3(0, 1.0, 0), 0.8, x.pal, _ferro({"qtd": 4, "tam": 0.24}))
 			x.som("pedra", q, 1.0, randf_range(1.35, 1.95))
-			x.som("golpe", q, -5.0, randf_range(0.6, 0.8))
 			x.treme(q, 0.1, 24.0))
 	# o beiço do sino sai rodando como moeda e para
 	x.depois(t0 + 1.7, func() -> void:

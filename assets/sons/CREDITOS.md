@@ -119,3 +119,23 @@ Clima que muda o mapa: `amb_chuva`, `amb_fogo` e `amb_fervura` foram sintetizado
 | porta_abre_1 e 2, porta_fecha_1 e 2, bate_porta_1 e 2 | portas das casas na chuva | Mirelo, idem |
 
 **Antes de vender o jogo:** pelos termos do Mirelo de 25/12/2026 (itens 2.1, 2.2 e 7.5), o plano grátis só permite uso não comercial e pede crédito visível ao Mirelo; uso comercial exige plano pago ou créditos comprados. Para tirar estes sons, basta apagar os nomes deles de `Fx.ARQUIVOS`: voltam os feitos por código em `Fx._build_sounds`.
+
+## Colossos (vfx_golpes/<colosso>.gd)
+
+Gerados para o jogo no ElevenLabs (efeitos sonoros v3, conta do autor do jogo, 27/12/2026), cortados, equalizados e nivelados aqui.
+
+| Arquivos | Uso |
+|---|---|
+| eco_voz_1 a 3, sentinela_voz_1 e 2, carapacu_voz_1 a 3, tecelao_voz_1 a 3, arauto_voz_1 a 4, mae_lodo_voz_1 a 3, silencio_voz_1 a 3 | o esforço de cada um antes do golpe, e quando muda de alvo |
+| <colosso>_furia, <colosso>_morte | a virada para a segunda fase e a morte de cada um |
+| eco_rocha_1 e 2, eco_puxa | pedra bruta batendo no chão; o rugido do Eco ao contrário, enquanto ele puxa o ar |
+| sentinela_laje_1 e 2, sentinela_sino | cantaria batendo; o sino dentro do peito |
+| carapacu_pinca, carapacu_gelo_1 e 2, carapacu_desaba | pinça fechando, gelo que brota, a torre desmoronando |
+| tecelao_fio_1 e 2, tecelao_queima | fio esticado que arrebenta; a teia inteira pegando fogo |
+| arauto_martelo_1 e 2, arauto_sino | ferro no chão; o sino rachado |
+| mae_lodo_jorro_1 e 2, mae_lodo_corpo | lodo que jorra; o corpo batendo na lama |
+| silencio_corte_1 e 2, silencio_vazio | a garra rasgando; o ar sugado antes da onda muda |
+| silencio_baque, colosso_vento_1 a 3 | feitos na conta (nota grave que desce; ruído filtrado), sem gravação |
+| colosso_passo_1 a 3 | passo de colosso: nota grave feita na conta + terra de eco_rocha |
+
+**Antes de vender o jogo:** os termos de efeitos sonoros do ElevenLabs (elevenlabs.io/sound-effects-terms) só liberam uso comercial nos planos que o permitem; confirmar o plano da conta.

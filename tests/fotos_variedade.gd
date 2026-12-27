@@ -67,16 +67,15 @@ func _run() -> void:
 	b.set_physics_process(true)
 	main.impactos.cair(p.global_position + Vector3(-4.5, 0, 2.5), 2.8, 3.0, "pedra", 0.0, 0.0, b)
 	main.impactos.cair(p.global_position + Vector3(5.0, 0, 1.5), 2.8, 3.0, "pedra", 0.0, 0.0, b)
-	b.pedra_cd = 99.0
-	b.eco_cd = 99.0
 	await espera(1.6)
 	await foto("variedade_1_eco_pedregulhos")
 	# 2) Rugido-Eco carregando (anel no chão)
 	await espera(2.0)
-	b.eco_carga_left = b.ECO_CARGA * 0.9
+	b.luta.comecar("rugido", p, false)
 	await espera(1.2)
 	await foto("variedade_2_eco_rugido")
-	b.eco_carga_left = 0.0
+	b.luta.parar()
+	b.windup_left = 0.0
 	# 3) bestiário do Eco-de-Pedra
 	main.bestiario.contagem()["eco"] = 2
 	main.bestiario.abrir_pagina("eco")

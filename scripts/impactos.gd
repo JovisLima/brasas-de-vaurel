@@ -75,9 +75,9 @@ func _soltar_estrela() -> void:
 
 
 ## Marca o círculo e, depois do atraso, faz a coisa cair. Só o anfitrião (ou solo) chama.
-func cair(pos: Vector3, raio: float, atraso: float, tipo: String, dano_jogador: float, dano_inimigo: float, quem: Node3D = null, kind: String = "") -> void:
+func cair(pos: Vector3, raio: float, atraso: float, tipo: String, dano_jogador: float, dano_inimigo: float, quem: Node3D = null) -> void:
 	pos.y = 0.0
-	efeito("marca", pos, [tipo, raio, atraso, kind] if kind != "" else [tipo, raio, atraso])
+	efeito("marca", pos, [tipo, raio, atraso])
 	_caindo += 1
 	await get_tree().create_timer(atraso, false).timeout
 	_caindo -= 1
@@ -85,7 +85,7 @@ func cair(pos: Vector3, raio: float, atraso: float, tipo: String, dano_jogador: 
 		return
 	if not is_instance_valid(quem):
 		quem = null  # quem bateu morreu entre a marca e a queda: o golpe cai assim mesmo
-	efeito("impacto", pos, [tipo, raio, kind] if kind != "" else [tipo, raio])
+	efeito("impacto", pos, [tipo, raio])
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.dead and Util.flat_dist(p.global_position, pos) < raio + float(p.hit_radius):
 			p.take_damage(dano_jogador, quem)
@@ -139,10 +139,7 @@ var _nos_cristal := {}
 func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 	match tipo:
 		"marca":
-			_marca(pos, String(args[0]), float(args[1]), float(args[2]), String(args[3]) if args.size() > 3 else "")
-		"colosso":
-			# golpes dos colossos (boss.gd/enemy.gd): [acao, raio, kind]
-			VfxColossos.rede(main, pos, args)
+			_marca(pos, String(args[0]), float(args[1]), float(args[2]))
 		"elemento":
 			# ataques das variantes elementais (golpes_elementais.gd): o desenho e o empurrão da água
 			VfxElementos.mostrar(main, pos, args)
@@ -150,10 +147,6 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 		"impacto":
 			var estrela := String(args[0]) == "estrela"
 			var cor := Color(1.0, 0.55, 0.15) if estrela else Color(0.62, 0.55, 0.48)
-			if String(args[0]) in ["onda", "sombra"]:
-				cor = Color(0.5, 0.38, 0.85)
-			if args.size() > 2:
-				cor = VfxColossos.cor_aviso(String(args[2]))
 			Fx.burst(pos + Vector3(0, 0.6, 0), cor, 26, 7.0, 0.18, 0.7)
 			Fx.smoke(pos + Vector3(0, 0.5, 0), 1.6)
 			Util.ring(main, pos, cor, float(args[1]) * 1.2)
@@ -179,9 +172,11 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 		"colosso_fio":
 			# Enfumado puxado do chão por uma linha do Tecelão: [colosso com a variante]
 			preload("res://scripts/vfx_golpes/tecelao.gd").puxado(main, pos, VfxColossos.paleta(String(args[0])))
-		"eco_carga":
-			if Rede.cliente() and is_instance_valid(main.colossus) and main.colossus.kind == "eco":
-				main.colossus.eco_carga_left = main.colossus.ECO_CARGA
+		"colosso_evento":
+			# momento da luta que não é golpe, no convidado (boss._evento): [id, nome]
+			var ce = main.inimigos_rede.get(int(args[0]))
+			if ce != null and is_instance_valid(ce) and ce.is_colossus:
+				ce.VfxGolpes.evento(ce, String(args[1]))
 		"cristal":
 			_nos_cristal[int(args[0])] = _cristal(pos)
 		"cristal_some":
@@ -199,7 +194,7 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 
 
 ## Círculo vermelho no chão que se fecha até a hora da queda, e a pedra/estrela descendo do céu.
-func _marca(pos: Vector3, tipo: String, raio: float, atraso: float, kind: String = "") -> void:
+func _marca(pos: Vector3, tipo: String, raio: float, atraso: float) -> void:
 	var raiz := Node3D.new()
 	main.add_child(raiz)
 	if not main.masmorra.dentro(pos):
@@ -212,13 +207,6 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float, kind: String
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var cor_borda := Color(1.0, 0.85, 0.3) if estrela else Color(1.0, 0.35, 0.2)
-	if kind != "":
-		# golpe de colosso: borda na cor do elemento dele + chão aceso e energia puxada para o centro
-		cor_borda = VfxColossos.cor_aviso(kind)
-		VfxColossos.aviso(main, pos, raio, atraso, kind)
-	elif tipo in ["onda", "sombra"]:
-		cor_borda = Color(0.55, 0.4, 0.95)
-		VfxColossos.escuridao(main, pos, raio, atraso)
 	var fora := MeshInstance3D.new()
 	var toro := TorusMesh.new()
 	toro.inner_radius = raio - 0.11
@@ -235,17 +223,6 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float, kind: String
 	dentro.material_override = Util.mat(cor_borda, 2.5)
 	raiz.add_child(dentro)
 	dentro.scale = Vector3(0.05, 0.3, 0.05)
-	if tipo == "golpe" or tipo == "onda":
-		# golpe do colosso: o círculo é grande e pega encosta; as bordas aparecem por cima do chão
-		raiz.global_position += Vector3(0, 0.3, 0)
-		for anel in [fora, dentro]:
-			var ma := anel.material_override as StandardMaterial3D
-			ma.no_depth_test = true
-			ma.render_priority = 1
-	if kind != "":
-		# cor do colosso: menos emissão para a cor não estourar em branco de dia
-		for anel in [fora, dentro]:
-			(anel.material_override as StandardMaterial3D).emission_energy_multiplier = 0.35
 	for anel in [fora, dentro]:
 		var mt := anel.material_override as StandardMaterial3D
 		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -253,23 +230,16 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float, kind: String
 		mt.emission_energy_multiplier = minf(mt.emission_energy_multiplier, 0.9)
 	var tw := dentro.create_tween()
 	tw.tween_property(dentro, "scale", Vector3(raio, 0.3, raio), atraso)
-	# o que cai (o golpe do colosso só marca o chão)
+	# o que cai
 	var bola: MeshInstance3D
-	if tipo == "golpe" or tipo == "onda":
-		pass
-	elif tipo == "sombra":
-		bola = Util.mesh(raiz, Util.sphere(0.6), Color(0.18, 0.12, 0.3), Vector3(0, 30.0, 0), 1.2)
-	elif estrela:
+	if estrela:
 		bola = Util.mesh(raiz, Util.sphere(0.45), Color(1.0, 0.75, 0.3), Vector3(0, 40.0, 0), 6.0)
 		Fx.embers(bola, Vector3.ZERO, 0.4, 16)
 	else:
-		# o arremesso dos colossos vem na cor do que cada um atira (gelo, lodo, brasa, ferrugem)
-		var cor_bola := Color(0.5, 0.45, 0.4) if kind == "" else Color(VfxColossos.paleta(kind)["energia"]).darkened(0.25)
-		bola = Util.mesh(raiz, Util.sphere(0.9), cor_bola, Vector3(0, 30.0, 0))
+		bola = Util.mesh(raiz, Util.sphere(0.9), Color(0.5, 0.45, 0.4), Vector3(0, 30.0, 0))
 		bola.scale = Vector3(1.0, 0.8, 1.1)
-	if bola != null:
-		var tb := bola.create_tween()
-		tb.tween_property(bola, "position:y", 0.3, atraso).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	var tb := bola.create_tween()
+	tb.tween_property(bola, "position:y", 0.3, atraso).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	get_tree().create_timer(atraso + 0.05, false).timeout.connect(raiz.queue_free)
 
 

@@ -305,7 +305,20 @@ class Cena extends RefCounted:
 			Fx.shake(forca * (1.0 - 0.75 * d / alcance))
 
 	func som(nome: String, p: Vector3, db: float = 0.0, tom: float = 1.0) -> void:
-		Fx.play_em(nome, p, db, 0.05, tom)
+		Fx.play_colosso(nome, p, db - 3.0, 0.05, tom)
+
+	## A garganta dele: "voz" (o esforço de um golpe), "furia" ou "morte" (sons <colosso>_voz, <colosso>_furia...).
+	func voz(qual: String = "voz", db: float = 0.0, tom: float = 1.0) -> void:
+		som(String(chefe.kind).get_slice(":", 0) + "_" + qual, onde() + Vector3(0, altura() * 0.85, 0), db, tom)
+
+	## O corpo antes da pancada: a voz do esforço no começo e o braço cortando o ar perto do fim. `como`: a linha do golpe em
+	## ESFORCO, no módulo: [tom da voz, tom do vento, chance da voz]; tom 0 = calado.
+	func esforco(como: Array) -> void:
+		var chance: float = como[2] if como.size() > 2 else 0.7
+		if float(como[0]) > 0.0 and randf() < chance:
+			depois(tempo * 0.22, func() -> void: voz("voz", -1.0 if furia else -3.0, float(como[0]) * (1.06 if furia else 1.0)))
+		if float(como[1]) > 0.0:
+			depois(maxf(0.0, tempo - 0.42 / float(como[1])), func() -> void: som("colosso_vento", onde() + frente() * 3.0 + Vector3(0, altura() * 0.4, 0), 3.0, float(como[1])))
 
 	## Os avisos no chão de todas as zonas. `op`: opções de Malhas.aviso; "forcas": força de cada uma; "cada": Array com as
 	## opções só daquela zona.
@@ -401,6 +414,7 @@ static func preparar(chefe: Node3D, golpe: String, lado: float, ritmo: float, te
 	var m := _modulo(chefe.kind)
 	if m != null:
 		m.prepara(x)
+		x.esforco(m.ESFORCO.get(golpe, [1.0, 1.0]))
 	else:
 		x.avisos()
 	return x.preparo
@@ -414,6 +428,18 @@ static func cancela(preparo) -> void:
 	if resto != null and is_instance_valid(resto):
 		resto.queue_free()
 	preparo.queue_free()
+
+
+## Um pé dele encostou no chão (rastros.gd acha o quadro): a pancada surda, o som do que ele é feito e o chão que treme para
+## quem está perto. PASSO, no módulo: [som, volume, tom, tom da pancada, força do tremor].
+static func passo(chefe: Node3D, onde: Vector3) -> void:
+	var m := _modulo(chefe.kind)
+	if m == null or not C.ok(chefe.main):
+		return
+	var como: Array = m.PASSO
+	Fx.play_colosso("colosso_passo", onde, -8.0, 0.08, float(como[3]))
+	Fx.play_colosso(String(como[0]), onde, float(como[1]), 0.1, float(como[2]))
+	_cena(chefe, "passo", 1.0, 1.0, 0.0, []).treme(onde, float(como[4]), 24.0)
 
 
 ## A fúria que fica: de tempos em tempos escapa do corpo um pouco do que ele é (no módulo, `em_furia(x)`), até ele morrer.
@@ -436,6 +462,18 @@ static func aura(chefe: Node3D) -> Node:
 
 
 static func em_furia(_x: Cena) -> void:
+	pass
+
+
+## Um momento da luta que não é golpe (a concha quebra, o rugido volta para dentro, o véu se rompe), em cada máquina: o
+## desenho está no módulo do colosso, `acontece(x)`, com o nome dele em x.golpe.
+static func evento(chefe: Node3D, qual: String) -> void:
+	var m := _modulo(chefe.kind)
+	if m != null and is_instance_valid(chefe.main) and C.ok(chefe.main):
+		m.acontece(_cena(chefe, qual, 1.0, 1.0, 0.0, []))
+
+
+static func acontece(_x: Cena) -> void:
 	pass
 
 

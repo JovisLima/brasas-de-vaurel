@@ -142,8 +142,6 @@ func _run() -> void:
 	if is_instance_valid(b.marco):
 		b.marco.queue_free()
 	b.global_position = canion + Vector3(0, 0.3, 0)
-	b.pedra_cd = 99.0
-	b.eco_cd = 99.0
 	p.global_position = canion + Vector3(1.0, 1, 6.0)
 	await espera(3.0)
 	main.impactos.cair(p.global_position + Vector3(-4.5, 0, 2.5), 2.8, 3.0, "pedra", 0.0, 0.0, b)

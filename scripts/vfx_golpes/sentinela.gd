@@ -2,6 +2,12 @@
 ## sobem retos, em ordem, e caem em ordem; o bronze só aparece quando ele soa. (docs/vfx/colossos/conceito.md)
 extends "res://scripts/vfx_golpes/base.gd"
 
+## Voz e braço de cada golpe: [tom da voz do esforço, tom do vento do braço, chance da voz]; 0 = calado. Ver Cena.esforco.
+const ESFORCO := {"dois_punhos": [0.92, 0.9], "marcha": [1.0, 0.0, 0.5], "marcha_2": [0.0, 0.0], "marcha_3": [0.0, 0.0], "badalada": [0.0, 1.1],
+	"muralha": [0.86, 0.0, 1.0], "blocos": [1.0, 0.0, 0.8], "furia": [0.0, 0.0]}
+## Cada passo dele no chão: [som, volume, tom, tom da pancada surda, força do tremor]. Ver passo().
+const PASSO := ["sentinela_laje", -22.0, 0.9, 0.94, 0.3]
+
 
 static func prepara(x: Cena) -> void:
 	match x.golpe:
@@ -104,8 +110,8 @@ static func _gancho(x: Cena) -> void:
 	x.lascas(p, r * 0.6, x.pal, _pedra({"qtd": 18, "tam": 0.34, "alto": 1.7, "dir": f * 0.3}))
 	Malhas.poeira(x.mundo, p, r * 1.1, x.pal, {"qtd": 12, "atraso": 0.04, "cor": _po(x)})
 	x.treme(p, 0.5)
-	x.som("impacto_pesado", p, 4.0, 0.7)
-	x.som("mg_muralha", p, 2.0, 1.15)
+	x.som("sentinela_laje", p, 6.0)
+	x.som("mg_muralha", p, 0.0, 1.15)
 	x.depois(1.05, func() -> void:
 		var q := x.no_chao(p + tomba * 2.6)
 		Malhas.poeira(x.mundo, q, r, x.pal, {"qtd": 12, "sobe": 1.4, "cor": _po(x)})
@@ -150,10 +156,9 @@ static func _dois_punhos(x: Cena) -> void:
 		x.depois(d / vel, func() -> void: x.som("mg_muralha", q, -4.0, 1.2 + 0.12 * i))
 		x.depois(d / vel + 0.93, func() -> void:
 			x.treme(q, 0.2, 18.0)
-			x.som("pedra", q, 1.0, 0.75 + 0.07 * i))
+			x.som("sentinela_laje", q, -3.0, 1.12 + 0.07 * i))
 	x.treme(p, 0.55)
-	x.som("impacto_pesado", p, 5.0, 0.62)
-	x.som("estrondo", p, -2.0, 1.05)
+	x.som("sentinela_laje", p, 7.0, 0.84)
 
 
 # ---------------------------------------------------------------- marcha: cada pisada é um carimbo de bronze
@@ -178,7 +183,7 @@ static func _marcha(x: Cena) -> void:
 	Malhas.poeira(x.mundo, p, r * 0.75, x.pal, {"qtd": 10, "cor": _po(x), "sobe": 0.6})
 	x.lascas(p, r * 0.4, x.pal, _pedra({"qtd": 9, "tam": 0.2, "alto": 0.8}))
 	x.treme(p, 0.5 if ultima else 0.36)
-	x.som("impacto_pesado", p, 2.0, 0.66 if ultima else 0.76)
+	x.som("sentinela_laje", p, 5.0 if ultima else 3.0, 0.8 if ultima else 0.95)
 	x.som("sino_gongo", p, -9.0, [1.0, 1.12, 0.84][["marcha", "marcha_2", "marcha_3"].find(x.golpe)])
 
 
@@ -191,7 +196,7 @@ static func _enche_o_sino(x: Cena) -> void:
 	var no := Malhas.suspensas(x.mundo, c, 3.0, x.raio() * 0.9, x.pal, _pedra({"qtd": 22, "tam": 0.34, "alto": 0.7, "sobe": x.tempo * 0.7}))
 	x.guarda("cascalho", no)
 	x.ao_parar(no, func(n: Node) -> void: n.call(&"cair"))
-	x.som("colosso", c, -2.0, 0.8)
+	x.voz("voz", 1.0, 0.9)
 
 
 static func _badalada(x: Cena) -> void:
@@ -216,9 +221,9 @@ static func _badalada(x: Cena) -> void:
 		var d := f.rotated(Vector3.UP, a)
 		Malhas.poeira(x.mundo, x.no_chao(c + d * r * 0.62), 2.0, x.pal, {"qtd": 4, "atraso": r * 0.62 / vel, "rumo": d, "arco": 0.8, "anda": 3.6, "cor": _po(x)})
 	x.treme(c, 0.8, 36.0)
-	x.som("sino_gongo", peito, 7.0, 0.62)
-	x.som("mg_badalada", peito, 5.0, 0.7)
-	x.som("impacto_pesado", peito, 2.0, 0.6)
+	x.som("sentinela_sino", peito, 10.0)
+	x.som("mg_badalada", peito, 1.0, 0.7)
+	x.som("sentinela_laje", peito, 1.0, 0.8)
 
 
 # ---------------------------------------------------------------- muralha: pilares do meio para as pontas
@@ -276,8 +281,8 @@ static func _muralha(x: Cena) -> void:
 	Malhas.pecas(x.mundo, lista, x.pal, _pedra({"calor": 0.2, "esfria": 0.5}))
 	Malhas.fenda(x.mundo, x.no_chao(c - d * meia), x.no_chao(c + d * meia), 1.9, x.pal, {"abre": 0.05, "abertura": 0.7, "vida": 2.2, "esfria": 0.6, "brilho": 0.6})
 	x.treme(c, 0.6)
-	x.som("mg_muralha", c, 6.0, 0.75)
-	x.som("estrondo", c, 1.0, 0.95)
+	x.som("mg_muralha", c, 5.0, 0.75)
+	x.som("sentinela_laje", c, 4.0, 0.75)
 	x.depois(1.25, func() -> void:
 		x.treme(c, 0.3)
 		x.som("pedra", c, 4.0, 0.65))
@@ -323,7 +328,7 @@ static func _blocos(x: Cena) -> void:
 	var parte := x.atraso(0) * 0.42
 	var meio := de.lerp(alvo, 0.42) + Vector3(0, maxf(1.6, de.distance_to(alvo) * 0.09), 0)
 	Malhas.projetil(x.mundo, de, meio, parte, x.pal, _pedra({"forma": "bloco", "tam": BLOCO, "arco": 0.5, "giro": 0.45, "calor": 0.0}))
-	x.som("bruto", de, 1.0, 0.7)
+	x.som("colosso_vento", de, 6.0, 0.95)
 	x.depois(parte, func() -> void:
 		x.lascas(meio, 0.9, x.pal, _pedra({"qtd": 14, "tam": 0.26, "vel": 6.0}))
 		Malhas.poeira(x.mundo, meio, 1.1, x.pal, {"qtd": 7, "cor": _po(x), "sobe": 0.2})
@@ -344,8 +349,8 @@ static func _cai_bloco(x: Cena, p: Vector3, r: float) -> void:
 	x.lascas(p, r * 0.5, x.pal, _pedra({"qtd": 12, "tam": 0.28, "alto": 1.3}))
 	Malhas.poeira(x.mundo, p, r * 0.9, x.pal, {"qtd": 8, "cor": _po(x)})
 	x.treme(p, 0.35)
-	x.som("impacto_pesado", p, 2.0, 0.85)
-	x.som("pedra", p, 1.0, 0.8)
+	x.som("sentinela_laje", p, 4.0)
+	x.som("pedra", p, -1.0, 0.8)
 
 
 # ---------------------------------------------------------------- fúria: ele abre o próprio peito e o templo se ergue em volta
@@ -353,6 +358,7 @@ static func _cai_bloco(x: Cena, p: Vector3, r: float) -> void:
 const FORCA := [20.0, 27.0, 34.0, 41.0]  # quadros em que a rachadura do peito cede mais um pouco
 
 static func _abre_o_peito(x: Cena) -> void:
+	x.depois(maxf(0.0, x.quadro(FORCA[0]) - 0.1), func() -> void: x.som("sentinela_furia", x.osso("peito").origin, 4.0))
 	for i in FORCA.size():
 		x.depois(maxf(0.0, x.quadro(FORCA[i])), func() -> void:
 			var f := x.frente()
@@ -410,8 +416,8 @@ static func _furia(x: Cena) -> void:
 	Malhas.pecas(x.mundo, lista, x.pal, _pedra({"calor": 0.3, "esfria": 0.9}))
 	Malhas.poeira(x.mundo, c, 6.0, x.pal, {"qtd": 16, "cor": _po(x), "sobe": 1.0})
 	x.treme(c, 0.9, 46.0)
-	x.som("sino_gongo", peito, 8.0, 0.55)
-	x.som("colosso", peito, 5.0, 0.62)
+	x.som("sentinela_sino", peito, 10.0, 0.82)
+	x.voz("voz", 7.0, 0.78)
 	x.depois(0.12, func() -> void: x.som("mg_muralha", c, 5.0, 0.7))
 
 
@@ -430,7 +436,7 @@ const MORRE := 92.0  # quadro em que ele já não se mexe
 
 static func morre(x: Cena) -> void:
 	var c := x.no_chao(x.onde())
-	x.som("colosso", c, 1.0, 0.55)
+	x.voz("voz", 4.0, 0.8)
 	# ajoelha, tenta se erguer e cai de novo
 	for q: Array in [[30.0, 0.5, 0.75], [70.0, 0.7, 0.6]]:
 		x.depois(x.quadro(q[0]), func() -> void:
@@ -439,8 +445,8 @@ static func morre(x: Cena) -> void:
 			Malhas.jato(x.mundo, p, 2.6, 2.0, x.pal, _pedra({"cor": _po(x), "duplo": false, "calor": 0.0}))
 			Malhas.poeira(x.mundo, p, 3.2, x.pal, {"qtd": 11, "cor": _po(x)})
 			x.treme(p, q[1])
-			x.som("impacto_pesado", p, 4.0, q[2])
-			x.som("pedra", p, 2.0, 0.6))
+			x.som("sentinela_laje", p, 6.0, q[2])
+			x.som("pedra", p, 1.0, 0.6))
 	# o sino toca sozinho pela última vez; é o som que o racha
 	x.depois(x.quadro(MORRE), func() -> void:
 		var f := x.frente()
@@ -452,7 +458,7 @@ static func morre(x: Cena) -> void:
 		Malhas.friso(x.mundo, c, 11.0, x.pal, {"vel": 9.0, "dura": 2.2})
 		C.luz(x.mundo, peito, x.pal["energia"], 3.0, 14.0, 0.8)
 		x.treme(c, 0.35, 40.0)
-		x.som("sino_gongo", peito, 8.0, 0.46)
+		x.som("sentinela_sino", peito, 9.0, 0.72)
 		x.som("mg_dobre", peito, 2.0, 0.7))
 	x.pele_vai("apaga", 0.0, 1.0, 1.0, x.quadro(MORRE) + 0.4)
 	x.quebra(x.quadro(MORRE) + 0.35, 2.2, {"de": Vector3(0, 7.5, 0) + x.frente() * 1.5, "corre": 13.0, "racha": 1.15, "acaso": 0.14, "vai": Vector3(1.3, 0.5, 1.5), "tomba": x.frente() * 0.42, "some": 5.2,
@@ -461,13 +467,13 @@ static func morre(x: Cena) -> void:
 	x.depois(cai, func() -> void:
 		var p := x.em_volta(0.0, 3.4)
 		Malhas.poeira(x.mundo, p, 5.0, x.pal, {"qtd": 12, "tam": 5.4, "dura": 3.0, "sobe": 4.0, "anda": 3.0, "de": 3.0, "alfa": 0.7, "calor": 0.0, "cor": _po(x)})
-		x.som("mg_muralha", p, 6.0, 0.6)
-		x.som("estrondo", p, 3.0, 0.7)
+		x.voz("morte", 9.0)
+		x.som("estrondo", p, 1.0, 0.7)
 		x.treme(p, 0.8, 46.0))
 	x.depois(cai + 0.4, func() -> void:
 		var p := x.em_volta(0.0, 4.0)
 		Malhas.poeira(x.mundo, p, 6.0, x.pal, {"qtd": 20, "tam": 4.4, "dura": 2.2, "sobe": 0.7, "anda": 6.0, "de": 5.5, "alfa": 0.6, "calor": 0.0, "cor": _po(x)})
-		x.som("pedra", p, 5.0, 0.55)
+		x.som("pedra", p, 3.0, 0.55)
 		x.treme(p, 0.4, 40.0))
 	# o sino de bronze cai do peito, bate duas vezes e para
 	x.depois(x.quadro(MORRE) + 1.55, func() -> void:

@@ -1059,16 +1059,6 @@ func kind_fx() -> String:
 	return kind
 
 
-## Visual de golpe do colosso (VfxColossos.rede) aqui e nos convidados, pelo canal Rede.efeito ("colosso").
-func _vfx_colosso(acao: String, raio: float, onde: Vector3 = Vector3.INF) -> void:
-	if onde == Vector3.INF:
-		onde = global_position
-	if main != null and main.get("impactos") != null:
-		main.impactos.efeito("colosso", onde, [acao, raio, kind_fx()])
-	elif main != null:
-		VfxColossos.rede(main, onde, [acao, raio, kind_fx()])
-
-
 ## Cospe uma bola de brasa em arco; fere quem estiver perto do ponto de queda.
 func _spit(at: Vector3) -> void:
 	Fx.play("cuspe", -4.0)
@@ -1403,12 +1393,15 @@ func rugir() -> void:
 	if agora < _rugido_cd:
 		return
 	_rugido_cd = agora + randf_range(4.0, 7.0)
-	Fx.play_em(voz(), global_position + Vector3(0, 1, 0), 2.0 if is_colossus else -6.0, 0.12, 0.7 if is_colossus else 1.0)
+	if is_colossus:
+		Fx.play_colosso(voz(), global_position + Vector3(0, 9, 0), -2.0, 0.08, 0.85)
+	else:
+		Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -6.0, 0.12)
 
 
 func voz() -> String:
 	if is_colossus:
-		return "sombra" if kind == "silencio" else "colosso"
+		return kind + "_voz" if Fx.gravados.has(kind + "_voz") else "colosso"
 	match kind:
 		"bruto", "bruto_elite", "capitao", "escoria", "besouro_raiz", "escorinha", "armadura_oca", "bruto_pedra", \
 		"ente_gelo", "ente_brasa", "ente_musgo", "vulcao", "besouro_gelo", "besouro_brasa", "besouro_musgo", "casco_coral", \
@@ -1447,7 +1440,8 @@ func _interromper_preparo(from: Node3D, amount: float) -> void:
 
 
 func _die() -> void:
-	Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -2.0 if not is_colossus else 4.0, 0.1, 0.8)
+	if not is_colossus:  # o colosso tem a morte dele (vfx_golpes/<colosso>.gd, `morre`)
+		Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -2.0, 0.1, 0.8)
 	var no_chao: bool = main != null and main.drops != null and not Rede.cliente()
 	var drop: Dictionary = KINDS[kind].get("drop", {})
 	if not drop.is_empty():

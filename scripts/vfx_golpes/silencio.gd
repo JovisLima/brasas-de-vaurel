@@ -3,6 +3,12 @@
 ## mãos que sobem do chão, a cúpula muda, as lágrimas, o sopro e a noite aberta como cortina. (docs/vfx/colossos/conceito.md)
 extends "res://scripts/vfx_golpes/base.gd"
 
+## Voz e braço de cada golpe: [tom da voz do esforço, tom do vento do braço, chance da voz]; 0 = calado. Ver Cena.esforco.
+const ESFORCO := {"garras": [1.1, 0.0], "garras_2": [0.0, 0.0], "manto": [0.95, 0.0, 0.9], "maos": [0.85, 0.0, 0.8], "onda_muda": [0.0, 0.0], "lagrimas": [1.2, 0.0, 1.0], "sopro": [0.0, 0.0],
+	"invocar": [0.0, 0.0], "ato": [0.0, 0.0]}
+## Cada passo dele no chão: [som, volume, tom, tom da pancada surda, força do tremor]. Ver passo().
+const PASSO := ["sombra", -30.0, 0.6, 1.0, 0.0]  # flutua: não pisa
+
 const Tinta = preload("res://scripts/vfx_tinta.gd")
 
 const GOLES := 3  # mãos por jogador
@@ -94,9 +100,9 @@ static func _garras(x: Cena) -> void:
 			lista.append({"de": de + Vector3(0, 0.5, 0), "por": por + Vector3(0, 0.7, 0) + f * 0.4, "ate": ate - l * 0.8, "larg": 0.05, "claro": 1.0, "atraso": 0.03 + 0.03 * i})
 	Tinta.pinceladas(x.mundo, lista, x.pal, {"dura": 0.09, "espera": 0.2, "vida": 0.55, "estala": 0.13})
 	x.treme(pe, 0.16)
-	x.som("golpe", pe + f * 4.0 + Vector3(0, 4, 0), 0.0, 0.5)
+	x.som("silencio_corte", pe + f * 4.0 + Vector3(0, 4, 0), 8.0)
 	C.depois(x.mundo, 0.13, func() -> void:
-		x.som("sombra", pe + f * 4.0, 2.0, 1.25)
+		x.som("silencio_corte", pe + f * 4.0, 2.0, 1.25)
 		x.treme(pe, 0.3)
 		# as quatro unhas raspam o chão em arco, do lado do braço para o outro
 		for i in 4:
@@ -154,7 +160,7 @@ static func _manto(x: Cena) -> void:
 		var v := Vector3(cos(a - 0.6), 0, sin(a - 0.6))
 		Malhas.fenda(x.mundo, x.no_chao(p + u * (b + 0.6)), x.no_chao(p + v * (r - 0.4)), 0.5, x.pal, _fria(x, {"vida": 1.5, "abre": 0.12, "atraso": 0.04 * i}))
 	x.som("sombra", p + Vector3(0, 3, 0), 4.0, 0.8)
-	x.som("golpe", p, 2.0, 0.4)
+	x.som("silencio_corte", p, 8.0, 0.72)
 	x.treme(p, 0.4)
 
 
@@ -192,7 +198,7 @@ static func _maos(x: Cena) -> void:
 				var u := Vector3(cos(a), 0, sin(a))
 				lista.append({"de": onde + u * r * 0.5 + Vector3(0, 2.6, 0), "por": onde + u * r * 1.5 + Vector3(0, 3.6, 0), "ate": onde + u * r * 1.9 + Vector3(0, 0.6, 0), "larg": 0.28})
 			Tinta.pinceladas(x.mundo, lista, x.pal, {"dura": 0.1, "espera": 0.03, "vida": 0.4})
-			x.som("impacto_pesado", onde, -2.0, 0.75)
+			x.som("silencio_baque", onde, 3.0, 1.3)
 			x.som("sombra", onde, 1.0, 0.9)
 			x.treme(onde, 0.32, 16.0))
 
@@ -203,7 +209,7 @@ static func _maos(x: Cena) -> void:
 static func _puxa_o_som(x: Cena) -> void:
 	var p := x.no_chao(x.onde())
 	var r: float = x.raio()
-	x.som("sombra", p + Vector3(0, 6, 0), 0.0, 0.45)
+	x.som("silencio_vazio", p + Vector3(0, 6, 0), 10.0, 2.05 / maxf(0.5, x.tempo))  # suga até o instante em que ele solta
 	Tinta.escuro(x.mundo, p, r * 1.15, x.pal, {"sobe": x.tempo * 0.95, "fica": 0.25, "some": 0.9, "forca": 0.5, "tira": 1.0, "altura": 7.0})
 	Fx.abafar(p, x.tempo * 0.92, 0.45, 1.1)
 	var topo := p + Vector3(0, x.altura() * 1.16, 0)
@@ -265,7 +271,8 @@ static func _onda_muda(x: Cena) -> void:
 				"larg": 0.6 * tam, "atraso": randf() * 0.09, "torce": randf_range(-0.8, 0.8), "vida": randf_range(0.7, 1.2)})
 		Tinta.pinceladas(x.mundo, lista, x.pal, {"dura": 0.18, "espera": 0.02, "vida": 0.6, "fio": 0.7, "sobe": 1.6}))
 	x.treme(p, 0.75, 34.0)
-	# nada se ouve; meio segundo depois, um sino longe
+	# só o baque no peito de quem está perto; quando o som volta, um sino longe
+	x.som("silencio_baque", p, 13.0, 0.8)
 	C.depois(x.mundo, 0.75, func() -> void: x.som("sino_gongo", p + Vector3(0, 6, 0), -6.0, 0.5))
 
 
@@ -294,7 +301,7 @@ static func _lagrimas(x: Cena) -> void:
 static func _enche_o_vazio(x: Cena) -> void:
 	var p := x.onde()
 	var f := x.rumo()
-	x.som("sombra", p + Vector3(0, 9, 0), 0.0, 0.5)
+	x.som("silencio_vazio", p + Vector3(0, 9, 0), 8.0, 2.05 / maxf(0.5, x.tempo))
 	Tinta.escuro(x.mundo, x.no_chao(p + f * 5.0), 10.0, x.pal, {"sobe": x.tempo * 0.9, "fica": 0.8, "some": 0.7, "forca": 0.5, "tira": 1.5})
 	# o ar da faixa inteira é puxado para dentro do capuz
 	var boca := x.osso("cabeca").origin + Vector3(0, 1.2, 0) + f * 0.8
@@ -340,7 +347,8 @@ static func _sopro(x: Cena) -> void:
 	C.depois(x.mundo, corre * 0.9, func() -> void:
 		x.lascas(fim, 2.2, x.pal, {"forma": "gota", "qtd": 14, "tam": 0.34, "vel": 10.0, "dir": f * 1.4, "vida": 1.0}))
 	x.som("mg_mare_lodo", pe + f * 4.0, 2.0, 0.6)
-	x.som("sombra", boca, 3.0, 0.6)
+	x.voz("voz", 9.0, 0.7)
+	x.som("silencio_baque", pe + f * 5.0, 7.0, 1.1)
 	for i in 4:
 		C.depois(x.mundo, 0.2 * i, func() -> void: x.treme(pe + f * 5.0, 0.34 - 0.05 * i))
 
@@ -359,7 +367,8 @@ static func _finca_no_ar(x: Cena) -> void:
 
 
 static func _invocar(x: Cena) -> void:
-	x.som("sombra", x.onde() + Vector3(0, 6, 0), 3.0, 1.1)
+	x.voz("voz", 7.0, 0.86)
+	x.som("silencio_corte", x.onde() + Vector3(0, 6, 0), 5.0, 0.6)
 	for i in x.zonas.size():
 		var onde := x.ponto(i)
 		var mao := x.osso("dedos_d" if i % 2 == 0 else "dedos_e").origin
@@ -403,7 +412,8 @@ static func _ato(x: Cena) -> void:
 		var u := Vector3(cos(a), 0, sin(a))
 		Malhas.fenda(x.mundo, x.no_chao(p + u * 2.0), x.no_chao(p + u * randf_range(9.0, 14.0)), 0.9, x.pal, _fria(x, {"vida": 3.2, "abre": 0.25}))
 	Malhas.onda(x.mundo, p, Vector3.ZERO, 3.0, 15.0, PI, x.pal, {"cor": (x.pal["tinta_b"] as Color).lightened(0.1), "altura": 2.2, "vel": 18.0, "fio": 0.0, "corpo": 0.6})
-	x.som("estrondo", p, 2.0, 0.7)
+	x.som("silencio_baque", p, 14.0, 0.86)
+	x.voz("furia", 10.0)
 	x.som("sino_gongo", p + Vector3(0, 8, 0), 0.0, 0.6)
 	x.treme(p, 0.9, 45.0)
 
@@ -421,6 +431,31 @@ static func em_furia(x: Cena) -> void:
 	Tinta.pinceladas(x.mundo, lista, x.pal, {"dura": 0.55, "espera": 0.2, "vida": 1.2, "estala": 0.2, "sobe": 1.4})
 
 
+# ---------------------------------------------------------------- o sino reforjado rasga o véu
+
+## Cada toque do Sino-Brasa chega nele e arranca tiras do véu ("toque"); no último, o véu inteiro se rasga ("rompe").
+static func acontece(x: Cena) -> void:
+	var c := x.no_chao(x.onde())
+	var luz := C.paleta(Color(1.0, 0.7, 0.3))
+	var rompe := x.golpe == "rompe"
+	_toque(x, c, luz, 2 if rompe else 0)
+	x.voz("voz", 8.0 if rompe else 3.0, 0.9 if rompe else 1.1)
+	var tiras: Array = []
+	var n := C.n(14 if rompe else 7)
+	for i in n:
+		var a := TAU * i / n + randf_range(-0.2, 0.2)
+		var u := Vector3(cos(a), 0, sin(a))
+		var alto := randf_range(2.0, 8.5)
+		var de := c + u * randf_range(1.6, 2.6) + Vector3(0, alto, 0)
+		tiras.append({"de": de, "por": de + u * randf_range(1.4, 2.6) + Vector3(0, 1.2, 0), "ate": de + u.rotated(Vector3.UP, 0.7) * randf_range(3.0, 5.5) * (1.4 if rompe else 1.0) + Vector3(0, randf_range(-1.5, 2.5), 0),
+				"larg": randf_range(0.4, 0.95), "torce": randf_range(-1.4, 1.4), "claro": 0.3 if i % 3 == 0 else 0.0, "atraso": randf_range(0.0, 0.12), "vida": randf_range(0.7, 1.2)})
+	Tinta.pinceladas(x.mundo, tiras, Malhas._com(x.pal, {"aviso": luz["energia"], "nucleo": luz["nucleo"]}), {"dura": 0.16, "espera": 0.08, "vida": 0.9, "estala": 0.8, "sobe": -1.5})
+	Malhas.faiscas(x.mundo, c + Vector3(0, 5.0, 0), 3.0, luz, {"qtd": 30 if rompe else 12, "vel": 9.0, "alto": 0.8, "largo": 0.1, "vida": 0.8})
+	if rompe:
+		x.som("silencio_corte", c + Vector3(0, 5, 0), 8.0, 0.75)
+		Malhas.poeira(x.mundo, c, 6.0, x.pal, {"qtd": 16, "tam": 3.0, "dura": 1.5, "cor": Color(x.pal["tinta_b"]).darkened(0.3), "calor": 0.7, "alfa": 0.6})
+
+
 # ---------------------------------------------------------------- morte: o sino volta a soar, e cada toque arranca um pedaço dele
 
 ## Quadros em que o sino toca. No último o manto já está vazio no chão.
@@ -429,8 +464,8 @@ const TOQUES := [14.0, 44.0, 74.0, 106.0]
 static func morre(x: Cena) -> void:
 	var c := x.no_chao(x.onde())
 	var luz := C.paleta(Color(1.0, 0.7, 0.3))
-	x.som("sombra", c + Vector3(0, 6, 0), 5.0, 0.45)
-	x.som("colosso", c + Vector3(0, 6, 0), 0.0, 0.5)
+	x.voz("morte", 11.0)
+	x.som("sombra", c + Vector3(0, 6, 0), 1.0, 0.45)
 	x.pele("come_modo", 2)
 	x.pele("come_alto", 9.0)
 	x.pele("come_cor", luz["energia"])
