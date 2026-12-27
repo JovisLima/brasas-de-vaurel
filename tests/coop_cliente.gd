@@ -87,6 +87,8 @@ func _sala(lobby) -> void:
 func _de_volta(lobby) -> void:
 	check(await ate(func(): return Rede.cliente() and Rede.sala.membros.size() == 2, 30.0) and not lobby.pronto, "o convidado volta ao lobby na mesma sala")
 	lobby.jogar()
+	# só vai embora depois de o anfitrião responder: se ele ainda está montando o lobby, o "pronto" e a saída chegavam juntos
+	await ate(func(): return bool(Rede.sala.membros.get(Rede.meu_id(), {}).get("pronto", false)), 30.0)
 	await wait(2.0)
 	lobby.sair_da_sala()
 	check(Rede.solo() and lobby.palco.bonecos.size() == 1, "sair da sala deixa o convidado sozinho no próprio lobby")
