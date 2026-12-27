@@ -376,7 +376,8 @@ static func pilar(raiz: Node, pos: Vector3, alto: float = 3.5) -> void:
 	K.linhas(raiz, pos, [K.helice(1.0, 0.55, alto, 1.4), K.helice(1.0, 0.55, alto, 1.4, PI)], BRASA, {"largo": 0.07, "risca": 0.42, "rabo": 0.5, "segura": 0.0,
 			"some": 0.25, "afina": 0.4})
 	C.depois(raiz, 0.36, func():
-		M.petalas(raiz, topo, 0.7, 2.2, BRASA, {"pontas": "chama", "petalas": 2.0, "boca": 0.35, "curva": 1.7, "sobe": 1.0, "dura": 0.42, "corpo": 0.85})
+		M.petalas(raiz, topo, 0.7, 2.1, BRASA, {"pontas": "chama", "petalas": 1.0, "boca": 0.35, "curva": 1.6, "sobe": 1.0, "dura": 0.4, "corpo": 0.5, "liso": 1.0,
+				"riscos": Vector2(3.0, 0.2), "dupla": false, "cor_borda": Color(0.8, 0.26, 0.05)})
 		_labareda(raiz, topo, 0.5, 1.9, 1.2))
 	K.estrela(raiz, topo + CIMA * 0.4, 1.5, BRASA, {"dura": 0.35, "atraso": 0.36})
 	K.aro(raiz, _deitado(topo), 0.5, 3.6, BRASA, {"pontas": "chama", "largura": 0.9, "fundo": 0.6, "some": 0.5, "corpo": 0.6, "atraso": 0.38})
@@ -403,8 +404,8 @@ static func relicario(raiz: Node, pos: Vector3, cor: Color) -> void:
 		return
 	var p := pal(cor)
 	var boca := pos + CIMA * 0.75
-	M.petalas(raiz, boca, 1.7, 1.1, p, M._com(LISO, {"petalas": 1.0, "boca": 0.18, "curva": 2.0, "sobe": 0.6, "dura": 1.1, "abre": 0.28, "corpo": 0.7, "cor_miolo": p["nucleo"]}))
-	M.petalas(raiz, boca, 1.0, 1.7, p, M._com(LISO, {"petalas": 1.0, "boca": 0.18, "curva": 1.5, "sobe": 0.8, "dura": 0.95, "abre": 0.24, "corpo": 0.75, "torce": 0.6,
+	M.petalas(raiz, boca, 1.7, 1.1, p, M._com(LISO, {"petalas": 1.0, "boca": 0.18, "curva": 2.0, "sobe": 0.6, "dura": 0.72, "abre": 0.24, "corpo": 0.6, "dupla": false, "cor_miolo": p["nucleo"]}))
+	M.petalas(raiz, boca, 1.0, 1.7, p, M._com(LISO, {"petalas": 1.0, "boca": 0.18, "curva": 1.5, "sobe": 0.8, "dura": 0.66, "abre": 0.2, "corpo": 0.65, "torce": 0.6, "dupla": false,
 			"cor_miolo": p["nucleo"], "atraso": 0.1}))
 	var no := C.temporario(raiz, boca, "Tesouro", 1.25)
 	var orbe := OrbeVfx.criar(no, "lume", {"cor": cor, "pos": Vector3.ZERO, "escala": 1.15, "chao": false})
@@ -562,14 +563,13 @@ static func surge(raiz: Node, pos: Vector3, escala: float = 1.0) -> void:
 	M.poeira(raiz, pos, 0.8 * escala, NEVOA, {"qtd": 8, "tam": 0.85 * escala, "anda": 1.3, "sobe": 0.7, "dura": 0.9, "alfa": 0.45, "calor": 0.0, "cor": NEVOA["fumaca"]})
 
 
-## Oferta na pira ainda apagada: o material cai no braseiro e ele responde com três línguas curtas.
+## Oferta na pira ainda apagada: o material cai no braseiro e ele responde com línguas curtas.
 static func oferta(raiz: Node, pos: Vector3) -> void:
 	if not _pode(raiz):
 		return
-	for i in 3:
-		var a := TAU * i / 3.0 + randf()
-		M.petalas(raiz, pos + Vector3(sin(a) * 0.16, 0, cos(a) * 0.16), 0.5, 1.7 - 0.25 * i, BRASA, {"pontas": "chama", "petalas": 1.0, "boca": 0.5, "curva": 1.8, "sobe": 1.0, "dura": 0.5,
-				"corpo": 0.85, "torce": 0.5 * (i - 1), "atraso": 0.11 * i})
+	M.petalas(raiz, pos, 0.42, 1.3, BRASA, {"pontas": "chama", "petalas": 1.0, "boca": 0.5, "curva": 1.6, "sobe": 1.0, "dura": 0.34, "corpo": 0.5, "liso": 1.0,
+			"riscos": Vector2(3.0, 0.2), "dupla": false, "cor_borda": Color(0.8, 0.26, 0.05)})
+	_labareda(raiz, pos, 0.3, 1.25, 0.75)
 	K.estrela(raiz, pos + CIMA * 0.2, 1.0, BRASA, {"dura": 0.3})
 	M.clarao(raiz, pos - CIMA * 1.2, 2.0, BRASA, {"dura": 0.8, "tinge": 0.7, "escurece": 0.15, "brilho": 0.4, "luz": 1.6})
 	fagulhas(raiz, pos, BRASA["energia"], 14, {"vida": 1.2, "vel": 3.4, "sobe": -0.8, "leque": 35.0, "tam": 0.6})
@@ -583,10 +583,11 @@ static func pira(raiz: Node, pos: Vector3, alto: float = 1.4) -> void:
 	K.linhas(raiz, pos, [K.helice(1.5, 0.5, alto + 0.2, 0.9), K.helice(1.5, 0.5, alto + 0.2, 0.9, TAU / 3.0), K.helice(1.5, 0.5, alto + 0.2, 0.9, TAU / 1.5)], BRASA,
 			{"largo": 0.1, "risca": 0.38, "rabo": 0.6, "segura": 0.0, "some": 0.25, "afina": 0.45})
 	C.depois(raiz, 0.32, func():
-		M.petalas(raiz, topo, 1.0, 3.4, BRASA, {"pontas": "chama", "petalas": 2.0, "boca": 0.4, "curva": 1.9, "sobe": 1.0, "dura": 0.5, "corpo": 0.9})
+		M.petalas(raiz, topo, 1.0, 3.2, BRASA, {"pontas": "chama", "petalas": 1.0, "boca": 0.4, "curva": 1.7, "sobe": 1.0, "dura": 0.46, "corpo": 0.5, "liso": 1.0,
+				"riscos": Vector2(3.0, 0.2), "dupla": false, "cor_borda": Color(0.8, 0.26, 0.05)})
 		_labareda(raiz, topo, 0.75, 3.2, 1.5))
 	K.estrela(raiz, topo + CIMA * 0.6, 2.2, BRASA, {"dura": 0.4, "atraso": 0.32})
-	M.friso(raiz, pos, 7.0, BRASA, {"vel": 9.0, "dura": 1.3, "atraso": 0.34})
+	M.friso(raiz, pos, 7.0, BRASA, {"vel": 9.0, "dura": 1.3, "frente": 0.0, "atraso": 0.34})
 	K.aro(raiz, _deitado(pos + CIMA * 0.18), 0.8, 7.0, BRASA, {"pontas": "chama", "largura": 1.7, "fundo": 0.7, "some": 0.75, "corpo": 0.6, "atraso": 0.34})
 	M.clarao(raiz, pos, 7.0, BRASA, {"dura": 1.7, "tinge": 0.75, "escurece": 0.12, "brilho": 0.5, "luz": 3.0, "altura": alto, "atraso": 0.32})
 	fagulhas(raiz, topo, BRASA["energia"], 34, {"vida": 1.8, "vel": 4.6, "sobe": 0.2, "leque": 32.0, "raio": 0.4, "tam": 0.8, "atraso": 0.32})
@@ -730,7 +731,9 @@ static func desperta(raiz: Node, pos: Vector3, p: Dictionary, raio: float = 4.5)
 	var q := G.com_chao(p, raiz, pos)
 	M.lajes(raiz, pos, raio, q, {"vida": 2.6})
 	M.jato(raiz, pos, raio * 0.55, raio * 0.75, q, {"dura": 0.9, "boca": 0.8, "calor": 0.4, "alfa": 0.75})
-	M.petalas(raiz, pos, raio * 0.5, raio * 0.95, q, {"pontas": "lasca", "petalas": 2.0, "boca": 0.55, "curva": 1.4, "sobe": 0.95, "dura": 0.6, "corpo": 0.8})
+	# a luz que estava presa embaixo: feixes largos, sem contorno
+	M.petalas(raiz, pos, raio * 0.55, raio * 0.95, q, {"pontas": "onda", "petalas": 1.0, "boca": 0.5, "curva": 1.3, "sobe": 0.95, "dura": 0.55, "corpo": 0.2, "brilho": 0.8,
+			"liso": 1.0, "riscos": Vector2(4.0, 0.14), "corre": 0.6, "dupla": false, "cor_borda": q["energia"]})
 	M.onda(raiz, pos, Vector3.FORWARD, raio * 0.5, raio * 2.3, PI, q, {"vel": 15.0, "altura": 1.5, "corpo": 0.6, "fio": 0.3})
 	M.poeira(raiz, pos, raio * 0.8, q, {"qtd": 22, "tam": 1.7, "anda": 3.0, "sobe": 1.0, "dura": 1.5, "alfa": 0.5, "calor": 0.2})
 	M.estilhacos(raiz, pos, raio * 0.4, q, {"qtd": 14, "tam": 0.26, "vel": 7.5, "alto": 0.9, "vida": 1.7})

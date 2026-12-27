@@ -27,6 +27,20 @@ varying float v_r;
 varying float v_a;
 varying vec2 v_q;                // x: rabo (0 atrás, 1 no pé da parede), y: parede (0 pé, 1 crista)
 
+// Na volta inteira as duas pontas da fita se encontram atrás de `rumo`: ali o ruído de um lado passa para o do outro, senão a
+// emenda vira um degrau.
+float emenda(float a) {
+	return meio_ang > 3.1 ? 0.5 * smoothstep(2.3, 3.1416, abs(a)) : 0.0;
+}
+
+vec4 ruido_em_volta(vec2 uv, float volta_uv, float junta) {
+	vec4 r = texture(ruidos, uv);
+	if (junta > 0.0) {
+		r = mix(r, textureGrad(ruidos, uv - vec2(volta_uv, 0.0), dFdx(uv), dFdy(uv)), junta);
+	}
+	return r;
+}
+
 float caminho() {
 	return clamp(vel * t / max(abs(ate - de), 0.1), 0.0, 1.0);
 }
@@ -38,6 +52,7 @@ void vertex() {
 	float r = mix(de, ate, k);
 	float vai = sign(ate - de);
 	float falha = texture(ruidos, vec2(a * r * 0.045 + semente, 0.3)).b;
+	falha = mix(falha, texture(ruidos, vec2((a - 6.28318 * sign(a)) * r * 0.045 + semente, 0.3)).b, emenda(a));
 	float beira = meio_ang > 3.1 ? 1.0 : 1.0 - pow(abs(UV.x * 2.0 - 1.0), 4.0);
 	float h = altura * sai(t / 0.12) * mix(1.0, 0.6, k * k) * mix(1.0, 0.55 + 0.8 * falha, dentes) * (0.3 + 0.7 * beira);
 	v_q = vec2(clamp(UV.y / 0.4, 0.0, 1.0), clamp((UV.y - 0.4) / 0.6, 0.0, 1.0));
@@ -56,9 +71,11 @@ void fragment() {
 	float k = caminho();
 	float ao_longo = v_q.y * 0.3 - (1.0 - v_q.x) * 0.35;
 	float volta = v_a * v_r;
-	float risco = texture(ruidos, vec2(volta * 0.075 + semente, ao_longo * 0.7 - t * 0.35)).g;
-	float fino = texture(ruidos, vec2(volta * 0.2 + semente, ao_longo - t * 0.8)).r;
-	float nuvem = texture(ruidos, vec2(volta * 0.055 - t * 0.15, ao_longo * 1.1 + semente - t * 0.3)).b;
+	float junta = emenda(v_a);
+	float inteira = 6.28318 * sign(v_a) * v_r;
+	float risco = ruido_em_volta(vec2(volta * 0.075 + semente, ao_longo * 0.7 - t * 0.35), inteira * 0.075, junta).g;
+	float fino = ruido_em_volta(vec2(volta * 0.2 + semente, ao_longo - t * 0.8), inteira * 0.2, junta).r;
+	float nuvem = ruido_em_volta(vec2(volta * 0.055 - t * 0.15, ao_longo * 1.1 + semente - t * 0.3), inteira * 0.055, junta).b;
 	// a crista se rasga, o rabo esgarça em riscos; no fim do caminho tudo se abre em buracos
 	float topo = mix(1.0, 0.5 + 0.7 * risco, dentes * 0.8);
 	float parede = (1.0 - smoothstep(topo - 0.3, topo, v_q.y + (0.5 - fino) * 0.3)) * (1.0 - smoothstep(0.6, 1.0, v_q.y));
