@@ -149,6 +149,8 @@ var _presas: Array[MeshInstance3D] = []
 var _fitas: Array[MeshInstance3D] = []
 var _mats_fita: Array[ShaderMaterial] = []
 var _part: CPUParticles3D
+var _corrente: MultiMeshInstance3D   # só o Arauto tem (corrente_arauto.gd)
+var _ferro: Material
 var _morrendo := false
 
 
@@ -247,6 +249,16 @@ func _montar(kind: String, el: String, corpo: Node3D) -> void:
 		_mats.append(mf)
 		_mats_fita.append(mf)
 		_fitas.append(_malha_presa(m, mf, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF))
+	# a corrente do sino é desenhada fora do corpo: pega a cor e a luz do elemento, senão fica de ferro
+	_corrente = corpo.find_child("Corrente", true, false) as MultiMeshInstance3D
+	if _corrente != null:
+		_ferro = _corrente.material_override
+		var elo := _ferro.duplicate() as StandardMaterial3D
+		elo.albedo_color = (carne["a"] as Color).lerp(carne["b"], 0.6)
+		elo.emission_enabled = true
+		elo.emission = pal["energia"]
+		elo.emission_energy_multiplier = float(carne["calor"])
+		_corrente.material_override = elo
 	if not C.baixa():
 		_soltas(carne["part"], pal, corpo.altura)
 	# a placa de vídeo já prepara, escondido, o desenho da morte (senão ela trava bem na hora)
@@ -284,6 +296,8 @@ func _tirar() -> void:
 	for mi in _presas:
 		if is_instance_valid(mi):
 			mi.queue_free()
+	if is_instance_valid(_corrente):
+		_corrente.material_override = _ferro
 	queue_free()
 
 
