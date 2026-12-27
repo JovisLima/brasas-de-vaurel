@@ -846,6 +846,8 @@ func _physics_process(delta: float) -> void:
 	if refeicao == "torta":
 		spd *= 1.15
 	spd *= _passo_no_golpe()
+	if mirando:
+		spd *= 0.55  # antes de acelerar: na velocidade já reduzida, o desconto somava a cada quadro e sobravam 22%
 	# acelera e freia em vez de parar na hora (o rolamento continua seco)
 	var quer := Vector2(dir.x, dir.z) * spd
 	if corpo != null and corpo.acao in ["obra", "reergue_puxa", "pesca_puxa", "pesca_enguia", "pesca_recolhe"] and quer.length() > 0.1:
@@ -857,9 +859,6 @@ func _physics_process(delta: float) -> void:
 	atual = atual.move_toward(quer, (ACEL if quer.length() > 0.01 else FREIO) * delta)
 	velocity.x = atual.x
 	velocity.z = atual.y
-	if mirando:
-		velocity.x *= 0.55
-		velocity.z *= 0.55
 	# esquiva com rolamento (Shift); o gancho do Tecelão deixa o rolamento mais longo e frequente
 	esquiva_left -= delta
 	if livre and Input.is_action_just_pressed("montar"):
