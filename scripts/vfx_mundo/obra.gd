@@ -31,9 +31,9 @@ const MOSTRA := ["ergue", "ergue_muro", "ergue_serraria", "ergue_portaria", "arm
 	"apanha_sino", "levanta"]
 
 ## Golpes na vila: um por alvo a cada `ESPERA` ms e no máximo `JUNTOS` em 120 ms, porque a horda bate em vários muros ao mesmo tempo.
-const ESPERA := 240
-const JUNTOS := 4
-const LONGE := 75.0  # m da câmera: daí em diante a lasca não se vê
+const ESPERA := 300
+const JUNTOS := 3
+const LONGE := 60.0  # m da câmera: daí em diante a lasca não se vê
 static var _ultimo := {}
 static var _janela := Vector2i.ZERO  # início (ms) e quantos já saíram nela
 
@@ -194,7 +194,7 @@ static func trecho_refeito(raiz: Node, no: Node3D, meio: Vector2, altura: float,
 	var cam := no.get_viewport().get_camera_3d()
 	if cam != null and meio.x < 3.0 and not cam.is_position_in_frustum(pos + Vector3(0, altura * 0.5, 0)):
 		return
-	if not _cabe(no, 0):
+	if not _cabe(no, 0, 5):
 		return
 	if do_chao:
 		ergue(raiz, pos, meio, altura, no.global_rotation.y, materia)
@@ -519,7 +519,7 @@ static func _pode(raiz) -> bool:
 
 
 ## Este golpe aparece? (ver `ESPERA`)
-static func _cabe(no: Node3D, espera: int = ESPERA) -> bool:
+static func _cabe(no: Node3D, espera: int = ESPERA, juntos: int = JUNTOS) -> bool:
 	var agora := Time.get_ticks_msec()
 	var id := no.get_instance_id()
 	if agora - int(_ultimo.get(id, -100000)) < espera:
@@ -529,7 +529,7 @@ static func _cabe(no: Node3D, espera: int = ESPERA) -> bool:
 		return false
 	if agora - _janela.x > 120:
 		_janela = Vector2i(agora, 0)
-	if _janela.y >= JUNTOS:
+	if _janela.y >= juntos:
 		return false
 	_janela.y += 1
 	if _ultimo.size() > 200:
