@@ -34,6 +34,8 @@ var _tentativas: Array = []
 var _tentando_s := 0.0
 var _entrando := false
 var _publicar_s := 0.0
+## Os testes usam outra porta, para não esbarrar num jogo aberto.
+var porta: int = Rede.PORTA
 
 
 func _ready() -> void:
@@ -391,9 +393,9 @@ func abrir_sala() -> bool:
 		return true
 	if Rede.cliente():
 		return false
-	var err := Rede.hospedar()
+	var err := Rede.hospedar(porta)
 	if err != OK:
-		menu.open("Não deu para abrir a sala", tr("A porta %d já está em uso ou foi bloqueada (erro %d). Feche outra janela do jogo e tente de novo.") % [Rede.PORTA, err], [_opt("Voltar", true, Callable())])
+		menu.open("Não deu para abrir a sala", tr("A porta %d já está em uso ou foi bloqueada (erro %d). Feche outra janela do jogo e tente de novo.") % [porta, err], [_opt("Voltar", true, Callable())])
 		return false
 	Rede.abrir_porta()
 	pronto = false
@@ -449,7 +451,7 @@ func aceitar(enderecos: Array) -> void:
 func _proxima_tentativa() -> void:
 	var ip := String(_tentativas.pop_front())
 	_tentando_s = 0.0
-	if Rede.entrar(ip) != OK:
+	if Rede.entrar(ip, porta) != OK:
 		_nao_conectou("")
 		return
 	menu.open("Entrando na sala...", "Procurando o anfitrião.", [_opt("Cancelar", true, sair_da_sala)], false)

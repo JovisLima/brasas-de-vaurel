@@ -1,31 +1,81 @@
 ## Teste do coop, lado do anfitrião. Roda junto com tests/coop_cliente.tscn (ver tests/coop.sh).
+## Como no jogo: a sala abre no lobby, a partida começa dali e no fim os dois voltam para ele. A cada troca de cena esta
+## cena recarrega (Rede.ir_para), e `_ready` vê em que parte está.
 extends Node
 
 const PORTA := 24690
 
 var main
-var failures: PackedStringArray = []
+static var failures: PackedStringArray = []
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().create_timer(560.0, true, false, true).timeout.connect(func():
+		print("COOP HOST FALHOU: tempo esgotado")
+		get_tree().quit(2))
+	if not Game.partida.is_empty():
+		main = load("res://scenes/main.tscn").instantiate()
+		add_child(main)
+		_run.call_deferred()
+		return
+	var de_volta := Rede.host()
+	if not de_volta:
+		_conta()
+	var lobby = load("res://scenes/lobby.tscn").instantiate()
+	add_child(lobby)
+	if de_volta:
+		_de_volta.call_deferred(lobby)
+	else:
+		_sala.call_deferred(lobby)
+
+
+func _conta() -> void:
 	Save.season_path = "user://teste_coop_temporada.json"
 	Save.account_path = "user://teste_coop_conta_host.json"
 	Save.delete_season()
-	for k in ["progresso", "partidas", "feitos", "classes", "xp_conta"]:
+	for k in ["progresso", "partidas", "feitos", "xp_conta", "bagagem"]:
 		Save.account.erase(k)
+	Save.account["classes"] = ["fundidor"]
 	Save.account["oficio"] = "fundidor"
 	Save.account["mods_ativos"] = []
 	Save.account.erase("casa")
 	Save.account["personagem"] = {"sexo": "m", "cabelo": "cabelo_04", "cor": "preto", "pele": "pele3"}
 	Save.account.erase("resgatados")
 	Save.account.erase("bestiario")
-	get_tree().create_timer(560.0, true, false, true).timeout.connect(func():
-		print("COOP HOST FALHOU: tempo esgotado")
-		get_tree().quit(2))
-	main = load("res://scenes/main.tscn").instantiate()
-	add_child(main)
-	_run.call_deferred()
+
+
+## No lobby: abre a sala, o convidado aparece no palco, troca de capa, acena, fala e fica pronto. Daí o JOGAR.
+func _sala(lobby) -> void:
+	lobby.porta = PORTA
+	check(lobby.abrir_sala(), "anfitrião abre a sala")
+	print("HOST pronto")
+	var gestos: Array = []
+	var falas: Array = []
+	Rede.sala.acenou.connect(func(id, qual): gestos.append([id, qual]))
+	Rede.sala.recado.connect(func(texto, tipo): falas.append(tipo + "|" + texto))
+	check(await ate(func(): return Rede.sala.quantos() == 2, 120.0), "o convidado entra na sala")
+	if Rede.sala.quantos() < 2:
+		_fim()
+		return
+	var id: int = Rede.sala.membros.keys().filter(func(i): return i != 1)[0]
+	check(lobby.palco.bonecos.has(id) and lobby.palco.bonecos[id].personagem == "f;cabelo_09;loiro;pele4" and lobby.palco.bonecos[id].oficio == "batedor", "o personagem dele aparece no palco, com a classe")
+	check(Rede.sala.faltam() == [id], "a sala espera o convidado se preparar")
+	check(await ate(func(): return lobby.palco.bonecos[id].capa == "capa_vinho", 20.0), "a capa que o convidado veste aparece ao vivo")
+	check(await ate(func(): return [id, 1] in gestos and falas.has("fala|Convidado Teste: vamos!"), 20.0), "o gesto e a fala do convidado chegam")
+	lobby.escolher_dificuldade("chama_firme")
+	check(await ate(func(): return Rede.sala.faltam().is_empty(), 20.0), "o convidado avisa que está pronto")
+	lobby.jogar()
+	check(lobby.comecando, "com todos prontos, JOGAR começa sem perguntar")
+
+
+## A partida acabou para os dois: a sala continua inteira no lobby.
+func _de_volta(lobby) -> void:
+	check(lobby.no_lobby() and Rede.sala.quantos() == 2 and Rede.sala.faltam().size() == 1, "de volta ao lobby, a sala continua com os dois, e ninguém está pronto")
+	var id: int = Rede.sala.membros.keys().filter(func(i): return i != 1)[0]
+	check(await ate(func(): return bool(Rede.sala.membros.get(id, {}).get("pronto", false)), 60.0), "o convidado também voltou e responde")
+	check(await ate(func(): return Rede.sala.quantos() == 1 and lobby.palco.bonecos.size() == 1, 40.0), "o convidado sai da sala e o personagem dele some do palco")
+	_fim()
 
 
 func check(cond: bool, what: String) -> void:
@@ -48,19 +98,13 @@ func ate(cond: Callable, limite: float) -> bool:
 
 
 func _run() -> void:
-	# a sala abre com o mundo já montado, como no jogo (montar o mapa trava o anfitrião por um tempo)
-	var err := Rede.hospedar(PORTA)
-	check(err == OK, "anfitrião abre a porta")
-	await wait(0.3)
-	main.menu.close()
-	main._choose_oficio(main.player, "fundidor", true)
-	main.begin_season()
+	check(await ate(func(): return not main.preparo, 300.0) and not Rede.convidados().is_empty(), "o sino toca sozinho quando os dois montaram o mundo")
+	check(main.player.oficio == "fundidor" and main.player.nivel == 1 and main.day == 1, "o anfitrião começa com a classe do lobby, no nível 1")
 	main.menu.close()
 	main.phase_left = 999.0
 	for k in ["madeira", "pedra", "brasa", "sal"]:
 		Game.add(k, 30)
-	print("HOST pronto")
-	check(await ate(func(): return main.remotos.size() == 1, 300.0), "convidado entra e ganha um personagem")
+	check(await ate(func(): return main.remotos.size() == 1, 30.0), "convidado entra e ganha um personagem")
 	if main.remotos.is_empty():
 		_fim()
 		return
@@ -245,9 +289,9 @@ func _run() -> void:
 	check(main.diario.ultimo["jogadores"].all(func(j): return int(j.get("xp", 0)) > 0), "o fim da temporada leva o XP de cada jogador")
 	check(c.capa == "capa_vinho" and c.pintura == "pintura_cobre" and not c.capa_parts.is_empty(), "a capa e a pintura do convidado aparecem no anfitrião")
 	check(c.titulo == "Veterano de Vaurel" and c.nome_placa != null and c.nome_placa.text.contains("«Veterano de Vaurel»"), "o título do convidado aparece em cima dele no anfitrião")
-	# o convidado sai sozinho no fim do teste dele
-	check(await ate(func(): return main.remotos.is_empty(), 40.0), "convidado sai e o personagem dele some")
-	_fim()
+	# o convidado ainda confere o fim da temporada dele: avisa pelo gesto quando acabou
+	check(await ate(func(): return main.comunicacao.balao_de(c) != null and main.comunicacao.balao_de(c).text == "Valeu!", 60.0), "o convidado termina a parte dele")
+	Rede.voltar_ao_lobby()
 
 
 func _foto(nome: String) -> void:

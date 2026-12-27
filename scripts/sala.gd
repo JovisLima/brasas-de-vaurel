@@ -101,7 +101,8 @@ func faltam() -> Array:
 ## O cartão deste jogador mudou (classe, roupa, pronto...) ou o anfitrião trocou a partida: atualiza a sala.
 func publicar(cartao: Dictionary, partida: Dictionary = {}) -> void:
 	if Rede.cliente():
-		if cartao != _enviado:
+		# enquanto o anfitrião não aceitou, não há com quem falar: ele recebe o primeiro cartão na chegada
+		if membros.has(Rede.meu_id()) and cartao != _enviado:
 			_enviado = cartao.duplicate(true)
 			trocar.rpc_id(1, cartao)
 		return

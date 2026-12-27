@@ -456,6 +456,577 @@ msgstr "%s  ·  title \"%s\"%s"
 msgid "Voltar"
 msgstr "Back"
 
+# lobby em tela cheia
+msgid "%d de %d de XP para o renome %d"
+msgstr "%d of %d XP to renown %d"
+
+msgid "O renome sobe com todo o XP que você ganha, em qualquer partida e com qualquer classe. Ele nunca se perde."
+msgstr "Renown rises with all the XP you earn, in any match and with any class. It is never lost."
+
+msgid "Em todas as partidas"
+msgstr "Across all matches"
+
+msgid "Temporadas"
+msgstr "Seasons"
+
+msgid "Vitórias"
+msgstr "Victories"
+
+msgid "Melhor noite"
+msgstr "Best night"
+
+msgid "Colossos derrubados"
+msgstr "Colossi defeated"
+
+msgid "Inimigos derrubados"
+msgstr "Enemies defeated"
+
+msgid "Fendas vencidas"
+msgstr "Rifts cleared"
+
+msgid "Pedidos cumpridos"
+msgstr "Requests completed"
+
+msgid "Carreira"
+msgstr "Career"
+
+msgid "Classes"
+msgstr "Classes"
+
+msgid "%d de %d liberadas"
+msgstr "%d of %d unlocked"
+
+msgid "Renome e recompensas"
+msgstr "Renown and rewards"
+
+msgid "cores, itens da bagagem e modificadores"
+msgstr "colors, baggage items and modifiers"
+
+msgid "Conquistas e títulos"
+msgstr "Achievements and titles"
+
+msgid "%d de %d"
+msgstr "%d of %d"
+
+msgid "seu melhor: %d pontos"
+msgstr "your best: %d points"
+
+msgid "ainda sem pontos nesta semana"
+msgstr "no points yet this week"
+
+msgid "%d de %d páginas"
+msgstr "%d of %d pages"
+
+msgid "Diário da última partida"
+msgstr "Last match's journal"
+
+msgid "quem fez o quê"
+msgstr "who did what"
+
+msgid "nenhuma partida terminada ainda"
+msgstr "no finished match yet"
+
+msgid "Rever a abertura"
+msgstr "Watch the opening again"
+
+msgid "a história do Sino-Mãe"
+msgstr "the story of the Mother Bell"
+
+msgid "Escolher esta partida"
+msgstr "Choose this match"
+
+msgid "Escolha a sua classe"
+msgstr "Choose your class"
+
+msgid "Ela começa no nível 1 em toda partida e não muda depois que o sino toca."
+msgstr "It starts at level 1 in every match and doesn't change once the bell tolls."
+
+msgid "A temporada salva segue com %s. Escolher outra classe troca a partida para Temporada nova."
+msgstr "The saved season goes on with %s. Choosing another class switches the match to New season."
+
+msgid "Você já esteve nesta temporada com %s: é com essa classe que volta."
+msgstr "You were already in this season as %s: that is the class you come back with."
+
+msgid "Classe escolhida: %s."
+msgstr "Class chosen: %s."
+
+msgid "Habilidades"
+msgstr "Skills"
+
+msgid "%d s de recarga"
+msgstr "%d s cooldown"
+
+msgid "aprendida na árvore"
+msgstr "learned in the tree"
+
+msgid "Ver a árvore inteira"
+msgstr "See the whole tree"
+
+msgid "Começa com"
+msgstr "Starts with"
+
+msgid "ESCOLHER"
+msgstr "CHOOSE"
+
+msgid "ESCOLHIDA"
+msgstr "CHOSEN"
+
+msgid "TRANCADA"
+msgstr "LOCKED"
+
+msgid "NOVA"
+msgstr "NEW"
+
+msgid "voltar ao lobby"
+msgstr "back to the lobby"
+
+msgid "só em outra partida"
+msgstr "only in another match"
+
+msgid "Para liberar"
+msgstr "To unlock"
+
+msgid "Vale em qualquer partida, sozinho ou em grupo."
+msgstr "Counts in any match, alone or in a group."
+
+msgid "Velocidade"
+msgstr "Speed"
+
+msgid "Trocar de classe"
+msgstr "Change class"
+
+msgid "Renome %d"
+msgstr "Renown %d"
+
+msgid "Próximas classes"
+msgstr "Next classes"
+
+msgid "Sala de %s"
+msgstr "%s's room"
+
+msgid "Sair da sala"
+msgstr "Leave the room"
+
+msgid "Jogar com amigos"
+msgstr "Play with friends"
+
+msgid "Até 6 pessoas na mesma vila."
+msgstr "Up to 6 people in the same village."
+
+msgid "Convidar amigos"
+msgstr "Invite friends"
+
+msgid "Entrar com um convite"
+msgstr "Join with an invite"
+
+msgid "Sala de %s  ·  %d/6"
+msgstr "%s's room  ·  %d/6"
+
+msgid "Entrar"
+msgstr "Join"
+
+msgid "Sala aberta"
+msgstr "Room open"
+
+msgid "pela internet"
+msgstr "over the internet"
+
+msgid "só na mesma rede"
+msgstr "same network only"
+
+msgid "Copiar o convite"
+msgstr "Copy the invite"
+
+msgid "Preparando o convite..."
+msgstr "Preparing the invite..."
+
+msgid "Pela internet não vai dar: a sua operadora divide o endereço com outras casas. Use uma rede virtual grátis de jogos em LAN."
+msgstr "It won't work over the internet: your provider shares the address with other homes. Use a free virtual LAN gaming network."
+
+msgid "Para jogar pela internet, libere a porta %d UDP no roteador ou use uma rede virtual grátis de jogos em LAN."
+msgstr "To play over the internet, open port %d UDP on the router or use a free virtual LAN gaming network."
+
+msgid "Mande o convite para os amigos. Quando aceitarem, eles aparecem aqui do seu lado."
+msgstr "Send the invite to your friends. When they accept, they show up here by your side."
+
+msgid "%s está na sua rede"
+msgstr "%s is on your network"
+
+msgid "Convidar"
+msgstr "Invite"
+
+msgid "Convite enviado para %s."
+msgstr "Invite sent to %s."
+
+msgid "Quem convida é o anfitrião da sala."
+msgstr "Only the room's host can invite."
+
+msgid "Convite copiado. Cole na conversa com os seus amigos."
+msgstr "Invite copied. Paste it in the chat with your friends."
+
+msgid "Cole aqui o convite que você recebeu ou digite o código da sala (como K7PA-4XQM) ou o IP do anfitrião."
+msgstr "Paste the invite you received here, or type the room code (like K7PA-4XQM) or the host's IP."
+
+msgid "Convite não reconhecido"
+msgstr "Invite not recognized"
+
+msgid "O código tem 8 letras e números, como K7PA-4XQM. Confira se ele veio inteiro."
+msgstr "The code has 8 letters and numbers, like K7PA-4XQM. Check that you got all of it."
+
+msgid "Você copiou um convite para uma sala."
+msgstr "You copied an invite to a room."
+
+msgid "%s chamou você para a sala."
+msgstr "%s invited you to the room."
+
+msgid "Aceitar"
+msgstr "Accept"
+
+msgid "Recusar"
+msgstr "Decline"
+
+msgid "Trocar o tipo de partida"
+msgstr "Change the kind of match"
+
+msgid "%s escolhe a partida."
+msgstr "%s chooses the match."
+
+msgid "Dificuldade"
+msgstr "Difficulty"
+
+msgid "Outra dificuldade. As mais altas abrem com o renome."
+msgstr "Another difficulty. The higher ones open with renown."
+
+msgid "Bagagem"
+msgstr "Baggage"
+
+msgid "Escolher o que levar para a partida"
+msgstr "Choose what to bring to the match"
+
+msgid "Esperando %s."
+msgstr "Waiting for %s."
+
+msgid "PRONTO"
+msgstr "READY"
+
+msgid "ESTOU PRONTO"
+msgstr "I'M READY"
+
+msgid "clique para cancelar"
+msgstr "click to cancel"
+
+msgid "avisa o anfitrião"
+msgstr "tells the host"
+
+msgid "Esperando %s começar."
+msgstr "Waiting for %s to start."
+
+msgid "Falar com a sala (T)"
+msgstr "Talk to the room (T)"
+
+msgid "Capas e pinturas são só enfeite. Clique numa para ver em você."
+msgstr "Capes and paints are only for looks. Click one to see it on you."
+
+msgid "Toda partida rende Lascas de Sino, ganha ou perdida: 5, mais 1 por noite e 5 por colosso, e mais 20 na vitória."
+msgstr "Every match earns Bell Shards, won or lost: 5, plus 1 per night and 5 per colossus, and 20 more for a victory."
+
+msgid "Corpo"
+msgstr "Body"
+
+msgid "Roupa"
+msgstr "Clothes"
+
+msgid "Pintura"
+msgstr "Paint"
+
+msgid "Nome"
+msgstr "Name"
+
+msgid "e escolher a classe"
+msgstr "and choose the class"
+
+msgid "CRIAR"
+msgstr "CREATE"
+
+msgid "Crie o seu personagem"
+msgstr "Create your character"
+
+msgid "Arraste o personagem para girar."
+msgstr "Drag the character to turn it."
+
+msgid "Corte"
+msgstr "Haircut"
+
+msgid "Cor"
+msgstr "Color"
+
+msgid "Tom da roupa"
+msgstr "Clothing tone"
+
+msgid "Tons do renome"
+msgstr "Renown tones"
+
+msgid "Abre no renome %d."
+msgstr "Opens at renown %d."
+
+msgid "Abre no renome %d"
+msgstr "Opens at renown %d"
+
+msgid "Sem capa"
+msgstr "No cape"
+
+msgid "Sem pintura"
+msgstr "No paint"
+
+msgid "Ver as da Loja"
+msgstr "See the ones in the Shop"
+
+msgid "Comprar por %d Lascas"
+msgstr "Buy for %d Shards"
+
+msgid "Você tem %d Lascas de Sino."
+msgstr "You have %d Bell Shards."
+
+msgid "%d Lascas"
+msgstr "%d Shards"
+
+msgid "%s é sua!"
+msgstr "%s is yours!"
+
+msgid "Presente da %s, muito raramente."
+msgstr "A gift from the %s, very rarely."
+
+msgid "Cai do %s, muito raramente."
+msgstr "Drops from the %s, very rarely."
+
+msgid "Cada colosso que cai tem uma chance pequena de deixar um filhote. Ele segue você em toda partida."
+msgstr "Each colossus that falls has a small chance of leaving a young one behind. It follows you in every match."
+
+msgid "Sem mascote"
+msgstr "No pet"
+
+msgid "É como os amigos vão ver você no grupo. Dá para mudar depois."
+msgstr "This is how your friends will see you in the group. You can change it later."
+
+msgid "Título"
+msgstr "Title"
+
+msgid "Cada conquista libera um título, que aparece embaixo do seu nome."
+msgstr "Each achievement unlocks a title, shown under your name."
+
+msgid "Sem título"
+msgstr "No title"
+
+msgid "Arrumando a vila..."
+msgstr "Tidying up the village..."
+
+msgid "Chamando os viajantes..."
+msgstr "Calling the travelers..."
+
+msgid "É assim que ela começa em toda partida. Cada nível dá um ponto para gastar aqui."
+msgstr "This is how it starts in every match. Each level gives one point to spend here."
+
+msgid "Começar do zero?"
+msgstr "Start over?"
+
+msgid "Há uma temporada salva no dia %d, com %s. Ela será apagada quando o sino tocar na nova."
+msgstr "There is a saved season on day %d, as %s. It will be erased when the bell tolls in the new one."
+
+msgid "Começar do zero"
+msgstr "Start over"
+
+msgid "Começar sem esperar?"
+msgstr "Start without waiting?"
+
+msgid "Ainda se preparando: %s."
+msgstr "Still getting ready: %s."
+
+msgid "Começar assim mesmo"
+msgstr "Start anyway"
+
+msgid "Não deu para abrir a sala"
+msgstr "Couldn't open the room"
+
+msgid "A porta %d já está em uso ou foi bloqueada (erro %d). Feche outra janela do jogo e tente de novo."
+msgstr "Port %d is already in use or was blocked (error %d). Close any other game window and try again."
+
+msgid "Vem jogar Vaurel: The Last Bell comigo! Copie esta mensagem inteira e abra o jogo: o convite aparece no lobby."
+msgstr "Come play Vaurel: The Last Bell with me! Copy this whole message and open the game: the invite shows up in the lobby."
+
+msgid "Sala: %s"
+msgstr "Room: %s"
+
+msgid "Na mesma casa: %s"
+msgstr "In the same house: %s"
+
+msgid "Entrando na sala..."
+msgstr "Joining the room..."
+
+msgid "Procurando o anfitrião."
+msgstr "Looking for the host."
+
+msgid "Não deu para entrar na sala"
+msgstr "Couldn't join the room"
+
+msgid "Confira se o anfitrião está com a sala aberta e se o convite é o mais novo dele."
+msgstr "Check that the host's room is open and that this is their latest invite."
+
+msgid "Você não está mais na sala"
+msgstr "You are no longer in the room"
+
+msgid "O anfitrião fechou a sala."
+msgstr "The host closed the room."
+
+msgid "O Sino-Brasa toca. É o Dia %d."
+msgstr "The Emberbell tolls. It is Day %d."
+
+msgid "Volta à temporada salva no amanhecer em que ela parou, com o mesmo mapa, a mesma classe e o mesmo nível."
+msgstr "Back to the saved season, at the dawn where it stopped, with the same map, the same class and the same level."
+
+msgid "Temporada nova"
+msgstr "New season"
+
+msgid "Um mapa sorteado na hora, a vila no começo e a classe no nível 1. Aguente 20 noites e derrube o Silêncio."
+msgstr "A map drawn on the spot, the village at its beginning and the class at level 1. Hold out for 20 nights and bring down the Silence."
+
+msgid "O mesmo mapa e as mesmas regras para todo mundo nesta semana, valendo pontos. Não salva no meio."
+msgstr "The same map and the same rules for everyone this week, for points. It can't be saved midway."
+
+msgid "Dia %d"
+msgstr "Day %d"
+
+msgid "20 noites até o Silêncio"
+msgstr "20 nights until the Silence"
+
+msgid "Semana %d"
+msgstr "Week %d"
+
+msgid "volta ao Dia %d"
+msgstr "back to Day %d"
+
+msgid "%s no nível 1"
+msgstr "%s at level 1"
+
+msgid "Pronto"
+msgstr "Done"
+
+msgid "Escolha a partida"
+msgstr "Choose the match"
+
+msgid "Nenhuma temporada salva"
+msgstr "No saved season"
+
+msgid "Seu melhor: %d pontos"
+msgstr "Your best: %d points"
+
+msgid "A temporada salva é apagada quando esta começa."
+msgstr "The saved season is erased when this one starts."
+
+msgid "Dia %d  ·  %s  ·  %s"
+msgstr "Day %d  ·  %s  ·  %s"
+
+msgid "Bagagem: leve até %d"
+msgstr "Baggage: bring up to %d"
+
+msgid "Voltar ao lobby"
+msgstr "Back to the lobby"
+
+msgid "Acenar"
+msgstr "Wave"
+
+msgid "Olá!"
+msgstr "Hello!"
+
+msgid "Chamar"
+msgstr "Call"
+
+msgid "Agradecer"
+msgstr "Thank"
+
+msgid "Comemorar"
+msgstr "Cheer"
+
+msgid "Pelo Sino!"
+msgstr "For the Bell!"
+
+msgid "  (leva a sala junto)"
+msgstr "  (takes the room along)"
+
+msgid "Salvar e voltar ao lobby"
+msgstr "Save and go back to the lobby"
+
+msgid "Voltar ao lobby sem salvar"
+msgstr "Back to the lobby without saving"
+
+msgid "Temporada salva no dia %d. Para seguir, escolha \"Continuar\"."
+msgstr "Season saved on day %d. To go on, choose \"Continue\"."
+
+msgid "Esperando %s..."
+msgstr "Waiting for %s..."
+
+msgid "Enter: começar sem esperar. Quem faltar entra com a partida andando."
+msgstr "Enter: start without waiting. Anyone missing joins with the match under way."
+
+msgid "O anfitrião encerrou a partida."
+msgstr "The host ended the match."
+
+msgid "Esperando o sino tocar..."
+msgstr "Waiting for the bell to toll..."
+
+msgid "Você entrou na partida!\nO anfitrião cuida do mundo; você ajuda a defender o Sino-Brasa."
+msgstr "You joined the match!\nThe host looks after the world; you help defend the Emberbell."
+
+msgid "O anfitrião tirou você da sala."
+msgstr "The host removed you from the room."
+
+msgid "Vocês estão com versões diferentes do jogo. Instalem a mesma e tentem de novo."
+msgstr "You have different versions of the game. Install the same one and try again."
+
+msgid "Você entrou na sala de %s."
+msgstr "You joined %s's room."
+
+msgid "%s entrou na sala."
+msgstr "%s joined the room."
+
+msgid "%s está pronto."
+msgstr "%s is ready."
+
+msgid "%s ainda está se preparando."
+msgstr "%s is still getting ready."
+
+msgid "%s saiu da sala."
+msgstr "%s left the room."
+
+msgid "SE PREPARANDO"
+msgstr "GETTING READY"
+
+msgid "ANFITRIÃO"
+msgstr "HOST"
+
+msgid "Lobby"
+msgstr "Lobby"
+
+msgid "Lascas de Sino: a moeda da Loja, que toda partida rende"
+msgstr "Bell Shards: the Shop's currency, earned in every match"
+
+msgid "Jogadores na sala"
+msgstr "Players in the room"
+
+msgid "%s, renome %d."
+msgstr "%s, renown %d."
+
+msgid "Tirar da sala"
+msgstr "Remove from the room"
+
+msgid "Sair do jogo?"
+msgstr "Quit the game?"
+
+msgid "Tudo o que é da conta já está salvo."
+msgstr "Everything on your account is already saved."
+
+msgid "Bem-vindo a Vaurel, %s! Agora escolha a sua classe."
+msgstr "Welcome to Vaurel, %s! Now choose your class."
+
 msgid "Conquistas e Títulos"
 msgstr "Achievements and Titles"
 
