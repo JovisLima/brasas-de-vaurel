@@ -141,6 +141,62 @@ static func material_calcada(forma: int = 0, meia: float = 0.0) -> ShaderMateria
 	return m
 
 
+## Largo de pedra antiga para o meio do mapa (debaixo dos portais): deitado no relevo, com a beira de pedras
+## inteiras, umas mais para fora que as outras. `altura` = main.relevo.altura_malha (a do chão que se vê). O nó `n`
+## já tem de estar no lugar.
+static func largo_no_relevo(n: Node3D, raio: float, altura: Callable) -> MeshInstance3D:
+	const GOMO := 6  # pontos na beira de cada pedra
+	const PASSO := 0.3  # malha fina: o relevo tem quinas a cada 2 m, e elas furariam uma malha larga
+	const GROSSO := 0.035
+	const DENTRO := 0.84  # até onde as voltas são redondas (fração do raio)
+	var c := n.global_position
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector2i(int(c.x), int(c.z)))
+	var f1 := rng.randf() * TAU
+	var f2 := rng.randf() * TAU
+	# x = ângulo, y = raio da beira ali: gomos redondos de 35 a 70 cm em volta de um disco meio torto
+	var beira := PackedVector2Array()
+	var a := 0.0
+	while a < TAU - 0.001:
+		var larg := rng.randf_range(0.35, 0.7) / raio
+		if TAU - a - larg < 0.35 / raio:
+			larg = TAU - a
+		var m := a + larg * 0.5
+		var base := raio * (0.95 + 0.035 * sin(m * 2.0 + f1) + 0.025 * sin(m * 5.0 + f2)) + rng.randf_range(-0.16, 0.08)
+		for i in GOMO:
+			var u := (float(i) + 0.5) / float(GOMO)
+			beira.append(Vector2(a + larg * u, base + 0.13 * sqrt(sin(PI * u))))
+		a += larg
+	var nb := beira.size()
+	var voltas := ceili(raio * DENTRO / PASSO) + 1
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in voltas + 3:
+		for b in beira:
+			# de dentro para fora: as voltas redondas, uma no meio do caminho, a beira e a saia, que entra no chão
+			var r: float = raio * DENTRO * minf(float(k) / float(voltas - 1), 1.0)
+			if k >= voltas:
+				r = [lerpf(r, b.y, 0.5), b.y, b.y + 0.05][k - voltas]
+			var p := Vector3(cos(b.x) * r, 0, sin(b.x) * r)
+			p.y = float(altura.call(c + p)) - c.y + (GROSSO if k < voltas + 2 else -0.15)
+			st.add_vertex(p)
+	for k in voltas + 2:
+		for i in nb:
+			var de := k * nb + i
+			var ate := k * nb + (i + 1) % nb
+			for v in [de, de + nb, ate + nb, de, ate + nb, ate]:
+				st.add_index(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Largo"
+	mi.mesh = st.commit()
+	mi.material_override = material_calcada(2, raio)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(mi)
+	mi.global_rotation = Vector3.ZERO  # os vértices já estão no rumo do mundo
+	return mi
+
+
 ## O calçamento é só desenho: pisa-se no relevo (altura 0). Fica rente a ele, senão os pés aparecem
 ## enterrados na pedra (tests/pes_calcamento.tscn mede). Meio-fio, ruas e praça, um por cima do outro.
 const TOPO_MEIO_FIO := 0.012

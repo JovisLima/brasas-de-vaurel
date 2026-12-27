@@ -22,7 +22,9 @@ const ARQUIVOS := {"acerto": 4, "agua": 1, "bruto": 3, "clique": 2, "colosso": 3
 	"mg_corte_brasa": 1, "mg_explosao_brasa": 1, "mg_casco": 1, "mg_muralha": 1, "mg_afundar": 1, "mg_mare_lodo": 1,
 	"mg_fio_curador": 1, "mg_tear": 1, "mg_coragem": 1, "mg_dobre": 1, "mg_chuva": 1, "mg_fonte": 1,
 	"mg_profano_acumulo": 1, "mg_profano_orbe": 1, "mg_profano_explosao": 1, "mg_profano_morte": 1, "mg_chama_profana": 1,
-	"mg_chama": 1, "mg_gelo": 1, "mg_sal": 3, "mg_critico": 1, "mg_fio": 1, "mg_respingo": 3, "mg_badalada": 1, "mg_onda_sal": 1}
+	"mg_chama": 1, "mg_gelo": 1, "mg_sal": 3, "mg_critico": 1, "mg_fio": 1, "mg_respingo": 3, "mg_badalada": 1, "mg_onda_sal": 1,
+	# orbes pegas (drops.gd) e portais (portal_vfx.gd, portais.gd); o sininho da XP e os tinidos do cristal estão no mesmo dó
+	"orbe_xp": 1, "orbe_cristal": 3, "orbe_brasa": 3, "orbe_coisa": 3, "portal_abre": 2, "portal_fecha": 2, "portal_passa": 2, "portal_zumbido": 1}
 ## Camadas: tocar um som também toca este outro junto (nome, volume relativo, afinação).
 const CAMADAS := {"impacto": ["acerto", 0.0, 1.0], "sino": ["sino_gongo", -4.0, 0.5], "bau": ["moedas", -8.0, 1.0], "construir": ["madeira", -4.0, 0.8]}
 const VOZES_3D := 10
@@ -73,6 +75,16 @@ func _stream(nome: String) -> AudioStream:
 		var l: Array = gravados[nome]
 		return l[randi() % l.size()]
 	return sounds.get(nome)
+
+
+## O som gravado `nome` para tocar em laço (cópia: o original segue tocando uma vez só); null se não existe.
+func em_laco(nome: String) -> AudioStream:
+	if not gravados.has(nome):
+		return null
+	var st: AudioStream = gravados[nome][0].duplicate()
+	if "loop" in st:
+		st.loop = true
+	return st
 
 
 # ---------------------------------------------------------------- síntese

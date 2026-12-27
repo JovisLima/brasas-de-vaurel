@@ -65,6 +65,7 @@ const EstradaScript = preload("res://scripts/estrada.gd")
 const LajesScript = preload("res://scripts/lajes.gd")
 const PedrasScript = preload("res://scripts/pedras.gd")
 const DestaquesScript = preload("res://scripts/destaques.gd")
+const PortaisScript = preload("res://scripts/portais.gd")
 const AvisosObrasScript = preload("res://scripts/avisos_obras.gd")
 const AcampSolidoScript = preload("res://scripts/acampamento_solido.gd")
 ## Colisão das pedras e caminhos livres (contagens para os testes).
@@ -460,6 +461,8 @@ var travessia
 ## Pilares de Brasa, peças do artefato, Portais do Guardião, Arenas e acampamentos de cada terra.
 var exploracao
 var destaques
+## O que os portais fazem perto do jogador: acordar, zumbir e a travessia (portais.gd).
+var portais
 ## Setas e martelos em cima das construções que podem melhorar ou pedem conserto (avisos_obras.gd).
 var avisos_obras
 ## A construção ou formação grande de cada bioma, visível de longe (ver marcos.gd).
@@ -753,6 +756,11 @@ func _ready() -> void:
 	destaques.main = self
 	add_child(destaques)
 	destaques.montar()
+	portais = PortaisScript.new()
+	portais.name = "Portais"
+	portais.main = self
+	add_child(portais)
+	portais.abrir_vista()
 	avisos_obras = AvisosObrasScript.new()
 	avisos_obras.name = "AvisosObras"
 	avisos_obras.main = self
