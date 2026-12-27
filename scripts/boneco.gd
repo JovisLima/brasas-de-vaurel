@@ -1,8 +1,8 @@
 ## Personagem vestido fora do mapa: corpo, armadura, capa, arma e escudo, na pose parada do jogo. Serve à prévia 3D
 ## dos menus (previa_3d.gd) e aos personagens do lobby (boneco_lobby.gd). `v` é o Dictionary de main._visual_de:
 ## arma, armadura, pele, tinta (Color), pintura, capa, oficio e personagem (o código de visual_jogador.gd). Com
-## "escudo": false, a classe de escudo sai sem ele; com "nas_costas": true, arma e escudo vão nas costas e as mãos ficam
-## livres.
+## "escudo": false, sai sem a peça da classe (o escudo do Baluarte, a harpa do Bardo); com "nas_costas": true, arma e
+## escudo vão nas costas e as mãos ficam livres.
 extends RefCounted
 
 const Modelos = preload("res://scripts/modelos.gd")
@@ -12,6 +12,7 @@ const Tripo = preload("res://scripts/tripo.gd")
 const CorpoScript = preload("res://scripts/corpo.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 const Escudo = preload("res://scripts/escudo.gd")
+const Harpa = preload("res://scripts/camada_harpa.gd")
 
 const ALTURA := 1.85
 
@@ -60,6 +61,8 @@ static func montar(pivo: Node3D, v: Dictionary) -> Dictionary:
 		Equipamento.nas_costas(pose, arma_id, pintura, false, true)
 	if v.get("escudo", true):
 		Escudo.vestir(corpo, pose, oficio, arma_id, pintura, String(v.get("cinto", "")), guardada)
+		if oficio == "bardo" and pose != null:
+			Harpa.nas_costas(pose)
 	if pose != null:
 		pose.guarda = "vitrine"
 	return {"corpo": corpo, "pose": pose, "tripo": true}

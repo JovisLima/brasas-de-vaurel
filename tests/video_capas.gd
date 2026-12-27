@@ -102,6 +102,8 @@ func _ready() -> void:
 			c.set_arma(arma)
 		Equipamento.nas_costas(c, op["cinto"])
 		Escudo.vestir(m, c, op["classe"], arma, "", op["cinto"])
+		if c.harpa != null:
+			c.harpa.vestir(op["classe"] == "bardo")
 		var arm := armaduras[i % armaduras.size()]
 		if Game.ARMORS.has(arm):
 			Equipamento.armadura(m, arm)

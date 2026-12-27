@@ -434,9 +434,10 @@ static func nas_costas(corpo, id: String, pintura: String = "", espelha: bool = 
 			if n is CPUParticles3D or n is Light3D:
 				n.queue_free()
 	var tipo := String(corpo.TIPO_ARMA.get(id, "machado"))
+	var t: Array = ARMA_TRIPO.get(id, [1.0, 0.12, 0.0])
 	var lugar := COSTAS_CABO if tipo == "lamina" else COSTAS_CABECA
 	var recuo := COSTAS_PERTO + COSTAS_GROSSA * caixa(p).size.z * 0.5
-	if tipo == "lanca":
+	if tipo != "lamina" and float(t[0]) > 1.3:  # de haste: lança, cetro, cajado
 		lugar = COSTAS_HASTE
 		recuo = COSTAS_DA_HASTE.get(id, COSTAS_HASTES)
 	# na partida conta sempre com armadura e capa, que trocam sem mexer na arma
@@ -445,7 +446,6 @@ static func nas_costas(corpo, id: String, pintura: String = "", espelha: bool = 
 	if espelha:
 		for g in guardadas(sk):
 			recuo = maxf(recuo, float(g.get_meta("recuo")) + COSTAS_CRUZA)
-	var t: Array = ARMA_TRIPO.get(id, [1.0, 0.12, 0.0])
 	var lado := -1.0 if espelha == vitrine else 1.0  # -1 = ombro esquerdo
 	var y := Vector3.UP.rotated(Vector3.BACK, deg_to_rad(lugar[0]) * lado)
 	var z := Vector3(0, 0, 1 if tipo == "machado" and lado < 0.0 else -1)  # o fio do machado olha para fora
@@ -464,10 +464,22 @@ static func nas_costas(corpo, id: String, pintura: String = "", espelha: bool = 
 	return ba
 
 
-## As armas presas às costas deste esqueleto, da mais antiga para a mais nova: escudo.gd põe o escudo por cima da
-## primeira e capa_viva.gd prende o pano por baixo delas.
-static func guardadas(sk: Skeleton3D) -> Array:
-	return sk.get_children().filter(func(n): return n.has_meta("recuo") and not n.is_queued_for_deletion())
+## As armas presas às costas deste esqueleto, da mais antiga para a mais nova. Com `escondidas`, também a do Bardo, que
+## fica ali sem aparecer enquanto é a harpa que está guardada.
+static func guardadas(sk: Skeleton3D, escondidas: bool = false) -> Array:
+	return sk.get_children().filter(func(n): return n.has_meta("recuo") and (n.visible or escondidas) and not n.is_queued_for_deletion())
+
+
+## Lugar, nos eixos do tronco, de uma peça que vai nas costas por cima das armas guardadas (escudo, harpa): virada para
+## trás, a `onde` do cabo da primeira (m), tombada `giro` rad e do lado oposto ao dela, menos com um martelo na mão, que
+## descansa no ombro direito. Sem arma ali, fica em `sozinha`.
+static func sobre_a_arma(corpo, onde: Vector3, giro: float, sozinha: Transform3D) -> Transform3D:
+	var armas: Array = guardadas(corpo._sk) if corpo != null else []
+	if armas.is_empty():
+		return sozinha
+	var lado: float = 1.0 if corpo.tipo == "martelo" else armas[0].get_meta("lado")
+	var recuo: float = armas.map(func(g): return g.get_meta("recuo")).max()
+	return Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, giro * lado), onde * Vector3(lado, 1, 1) - Vector3(0, 0, recuo))
 
 
 ## Caixa das malhas de `no`, nos eixos dele.

@@ -126,7 +126,7 @@ var _giro := Vector3.ZERO
 var _peito_antes := Transform3D.IDENTITY
 var _caps_antes := PackedVector4Array()
 var _costas_no: Node3D  # onde ficam as peças das costas
-var _escudo: Node3D  # o do Baluarte, quando vai nas costas (escudo.gd), ou a aljava do vigia, por cima da capa
+var _escudo: Node3D  # o do Baluarte, quando vai nas costas (escudo.gd), a aljava do vigia ou a harpa do Bardo, por cima da capa
 var _guardadas: Array = []  # as armas nas costas (equipamento.nas_costas), por cima da capa
 var _apertam := PackedInt64Array([0])  # quem prende o pano contra as costas: o escudo (0 = sem ele) e as armas
 var _fase := Vector2.ZERO
@@ -411,14 +411,14 @@ func _ligar() -> void:
 
 
 ## O que ele leva junto com a capa: a armadura (malhas "Pele_*" do kit) engrossa o tronco, e por cima do pano, nas
-## costas, podem estar as armas guardadas e o escudo ou a aljava.
+## costas, podem estar as armas guardadas e o escudo, a aljava ou a harpa.
 func _ver_trajes() -> void:
 	_couro = 0.0
 	_escudo = null
-	for nome in ["Escudo", "Aljava"]:
+	for nome in ["Escudo", "Aljava", "Harpa"]:
 		if _escudo == null and is_instance_valid(_costas_no):
 			_escudo = _costas_no.get_node_or_null(nome)
-	_guardadas = Equipamento.guardadas(_sk) if is_instance_valid(_sk) else []
+	_guardadas = Equipamento.guardadas(_sk, true) if is_instance_valid(_sk) else []
 	if is_instance_valid(_sk):
 		for c in _sk.get_children():
 			if String(c.name).begins_with("Pele_"):
@@ -496,7 +496,9 @@ func _passo() -> void:
 		_comecou = false
 		return
 	var apertam := PackedInt64Array([_escudo.get_instance_id() if is_instance_valid(_escudo) and _escudo.visible else 0])
-	apertam.append_array(_guardadas.map(func(g): return g.get_instance_id()))
+	for g in _guardadas:
+		if g.visible:
+			apertam.append(g.get_instance_id())
 	if apertam != _apertam:
 		_apertam = apertam
 		RenderingServer.call_on_render_thread(_trocar_molde.bind(_gpu, _dados_do_molde()))
@@ -591,9 +593,11 @@ static var _fatias := {}  # de cada arma, medidas uma vez
 
 ## A arma por cima do pano, medida na malha em fatias ao longo do cabo: a altura da primeira e, de cada uma, de que lado
 ## a que lado ela vai e as duas faces dela (m, nos eixos dela).
-static func _fatiar(id: String, c: Node3D) -> Array:
+static func _fatiar(id: String) -> Array:
 	if _fatias.has(id):
 		return _fatias[id]
+	var c := Node3D.new()
+	Equipamento.arma(c, id)  # fora da árvore ela é só a peça: o orbe do cajado faz o brilho dele ao entrar
 	var caixa := Equipamento.caixa(c)
 	var fatias: Array = []
 	for i in int(caixa.size.y / FATIA) + 1:
@@ -609,6 +613,7 @@ static func _fatiar(id: String, c: Node3D) -> Array:
 				f[1] = maxf(f[1], v.x)
 				f[2] = minf(f[2], v.z)
 				f[3] = maxf(f[3], v.z)
+	c.free()
 	_fatias[id] = [caixa.position.y, fatias]
 	return _fatias[id]
 
@@ -623,9 +628,9 @@ func _dados_do_molde() -> PackedByteArray:
 	sob = sob.grow(-0.02)
 	var armas: Array = []  # de cada uma: do anexo das costas para ela, de que lado (+Z ou -Z) é a face de fora e as fatias
 	for g in _guardadas:
-		var c := g.get_child(0) as Node3D
-		var para_ela := c.transform.affine_inverse() * _pecas
-		armas.append([para_ela, -signf(para_ela.basis.z.z)] + _fatiar(String(g.get_meta("arma")), c))
+		if g.visible:
+			var para_ela := (g.get_child(0) as Node3D).transform.affine_inverse() * _pecas
+			armas.append([para_ela, -signf(para_ela.basis.z.z)] + _fatiar(String(g.get_meta("arma"))))
 	var p: Array = molde()[_corpo]["vestido"]
 	var pl: Array = molde()[_corpo]["plano"]
 	var fio := PackedFloat32Array()  # de cada ponto até a gola, pelo fio em pé

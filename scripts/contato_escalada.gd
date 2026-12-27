@@ -166,10 +166,11 @@ func _guardar_arma(sim: bool) -> void:
 		return
 	var na_mao: bool = corpo.acoes == null or corpo.acao == "" or String(corpo.acoes.ACOES[corpo.acao].get("usa", "arma")) == "arma"
 	(corpo.punho as Node3D).visible = not sim and na_mao and not corpo.morto
-	if not sim or corpo.punho.get_child_count() == 0:
-		return
-	var pintura = corpo.dono.get("pintura")
-	_nas_costas = Equipamento.nas_costas(corpo, corpo.arma_id, pintura if pintura is String else "", true)
+	if sim and corpo.punho.get_child_count() > 0:
+		var pintura = corpo.dono.get("pintura")
+		_nas_costas = Equipamento.nas_costas(corpo, corpo.arma_id, pintura if pintura is String else "", true)
+	if corpo.harpa != null:
+		corpo.harpa.assentar()
 
 
 ## Onde a mão ou o pé está agora: preso no apoio ou a caminho do próximo.
