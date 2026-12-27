@@ -5,7 +5,7 @@
 #   <braço>.dedo ................................ abre a pinça
 # As patas andam sozinhas até a pancada, cada uma cravada enquanto o corpo passa; as de `patas` obedecem ao que está
 # escrito, no espaço do corpo: {"pata1_d": [(sai, chega, (dx, dy)), ...]} ou, com o caminho no ar, (sai, chega, (dx, dy), [(quadro, (dx, dy, dz)), ...]).
-TRONCO_PATAS = ("corpo", "coluna", "peito", "cabeca", "torre_a", "torre_b", "tear", "sino")
+TRONCO_PATAS = ("corpo", "coluna", "peito", "cabeca", "torre_a", "torre_b", "tear", "roda_tear", "sino", "veu")
 
 
 class GolpePatas(Golpe):
@@ -30,6 +30,9 @@ class GolpePatas(Golpe):
             P.gira(o, Y, q(o + ".lado"))
             P.gira(o, X, q(o + ".frente") + (treme if o == "corpo" else 0.0))
             P.gira(o, Z, q(o + ".giro"))
+        if "veu" in self.ossos:  # o véu pende: desfaz a inclinação do tronco, mas não entra no peito quando ele se joga para trás
+            P.gira("veu", X, -0.85 * max(0.0, sum(q(o + ".frente") for o in ("corpo", "coluna", "peito", "cabeca"))))
+            P.gira("veu", Y, -0.7 * sum(q(o + ".lado") for o in ("corpo", "coluna", "peito", "cabeca")))
         for b in sorted({o[:-2] for o in self.ossos if o.endswith("_a") and o.startswith(("garra", "braco"))}):
             sg = 1 if b.endswith("_d") else -1
             P.gira(b + "_a", X, -q(b + ".frente"))

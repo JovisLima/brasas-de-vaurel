@@ -172,13 +172,17 @@ class Cena extends RefCounted:
 	func som(nome: String, p: Vector3, db: float = 0.0, tom: float = 1.0) -> void:
 		Fx.play_em(nome, p, db, 0.05, tom)
 
-	## Os avisos no chão de todas as zonas. `op`: opções de Malhas.aviso; "forcas": força de cada uma.
+	## Os avisos no chão de todas as zonas. `op`: opções de Malhas.aviso; "forcas": força de cada uma; "cada": Array com as
+	## opções só daquela zona.
 	func avisos(op: Dictionary = {}) -> void:
 		var forcas: Array = op.get("forcas", [])
+		var cada: Array = op.get("cada", [])
 		for i in zonas.size():
 			var z: PackedFloat32Array = zonas[i]
 			var o := op.duplicate()
 			o["forca"] = float(forcas[i]) if i < forcas.size() else 1.0
+			if i < cada.size():
+				o.merge(cada[i], true)
 			if z[Golpes.VEL] > 0.0:
 				o["corre"] = z[Golpes.VEL]
 			var p := Golpes.centro(z)
@@ -274,7 +278,7 @@ static func cancela(preparo) -> void:
 
 
 static func acertar(chefe: Node3D, golpe: String, lado: float, ritmo: float, zonas: Array) -> void:
-	if chefe.main == null or not is_instance_valid(chefe.main) or not C.ok(chefe.main) or zonas.is_empty():
+	if chefe.main == null or not is_instance_valid(chefe.main) or not C.ok(chefe.main):
 		return
 	var x := _cena(chefe, golpe, lado, ritmo, 0.0, zonas)
 	var m := _modulo(chefe.kind)

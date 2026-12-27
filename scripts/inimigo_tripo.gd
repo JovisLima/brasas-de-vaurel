@@ -9,6 +9,7 @@ extends Node3D
 const SHADER := preload("res://scripts/inimigo_tripo.gdshader")
 const GolpePorCima := preload("res://scripts/golpe_por_cima.gd")
 const AsasAbertas := preload("res://scripts/asas_abertas.gd")
+const CorrenteArauto := preload("res://scripts/corrente_arauto.gd")
 const Vista := preload("res://scripts/vista.gd")
 const Modelos := preload("res://scripts/modelos.gd")
 const PASTA := "res://assets/modelos/tripo/"
@@ -61,7 +62,7 @@ const TIPOS := {
 	"arauto": {"arquivo": "col_arauto", "marcha": Vector2(0.343, 0.0), "altura": 1.8, "alt_arq": 0.982, "modo": 0,
 		"braco_x0": 0.15, "braco_x1": 0.18, "braco_y": 0.1, "ombro": Vector2(0.17, 0.68),
 		"balanco_braco": 0.2, "quadril": 0.44, "passo": 0.3, "ritmo": 3.2, "olhos": 0, "forca_olhos": 2.5,
-		"pesado": true, "brasa": Vector3(0.0, 0.62, -0.14)},
+		"pesado": true, "brasa": Vector3(0.0, 0.62, -0.14), "corrente": true},
 	"mae_lodo": {"clarear": 0.8, "arquivo": "col_mae_lodo", "marcha": Vector2(0.245, 0.0), "altura": 1.9, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.19, "braco_x1": 0.23, "braco_y": 0.08, "ombro": Vector2(0.22, 0.6),
 		"balanco_braco": 0.3, "quadril": 0.18, "passo": 0.3, "ritmo": 2.8, "olhos": 1, "forca_olhos": 2.5,
@@ -333,6 +334,8 @@ func _montar() -> void:
 		malha.set_meta("shader_preparo", true)
 	if _d.get("fumaca", false):
 		_fumaca()
+	if _d.get("corrente", false) and malha != null and _ap != null:
+		CorrenteArauto.prender(_corpo, malha.get_node_or_null(malha.skeleton) as Skeleton3D)
 	if _d.has("brasa"):
 		# a brasa fica embaixo da torre, entre as patas: a luz dela acende o chão e as patas
 		# e mostra de longe onde bater pelas costas

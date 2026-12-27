@@ -22,6 +22,10 @@
 ##   rolantes(raiz, lista, pal, op)          matacões que rolam e param: [{pos, vel, tam, atraso}]
 ##   pecas(raiz, lista, pal, op)             blocos, lajes, pilares, sinos… um a um: brotam, balançam, tombam ou desabam
 ##   friso(raiz, pos, raio, pal, op)         letras de sino gravadas no chão, que acendem quando o som passa
+##   vibra(raiz, pos, raio, pal, op)         o chão soa: o pó dança e para em linhas (roda, ou faixa que alarga)
+##   aneis(raiz, lista, pal, op)             som que se vê: argolas de pó que saem da boca do sino
+##   aro(raiz, pos, raio, pal, op)           aro de bronze que salta, roda como moeda e se parte em gomos
+##   crescente(raiz, pos, rumo, raio, de, ate, pal, op)  pincelada larga atrás do que gira em volta do colosso
 ##   poeira / estilhacos / faiscas / clarao  rolos de poeira, pedaços, riscos, chão aceso + luz curta
 ##   aviso(raiz, zona, tempo, pal, op)       aviso de golpe no chão na forma do golpe (golpes_colossos.gd)
 ##   rastro(no, ...) / solta(...) / projetil(...)  fita presa a um osso, peça na mão, peça que voa em arco
@@ -565,7 +569,8 @@ static func clarao(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: D
 
 ## Aviso no chão na forma exata do golpe. `zona`: [forma (0 roda, 1 faixa, 2 fatia), x, z, ângulo, a, b, c, ...] de
 ## scripts/golpes_colossos.gd. `tempo`: s até a pancada. op: "y" (altura fixa fora do relevo), "varre" (fatia que enche de
-## um lado ao outro: 1 ou -1), "forca" (1; réplica 0,6), "corre" (m/s: some conforme a frente do golpe passa).
+## um lado ao outro: 1 ou -1), "forca" (1; réplica 0,6), "corre" (m/s: some conforme a frente do golpe passa), "desenho"
+## (o da matéria; 9 alvo de agulha, 10 alinhavo, 11 pó que dança, 12 corrente, 13 chapa rebitada), "beirada" (1; 0 = sem contorno).
 static func aviso(raiz: Node, zona: PackedFloat32Array, tempo: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -598,7 +603,8 @@ static func aviso(raiz: Node, zona: PackedFloat32Array, tempo: float, pal: Dicti
 	m.set_shader_parameter("dura", maxf(0.05, tempo))
 	m.set_shader_parameter("corre", corre)
 	m.set_shader_parameter("varre", float(op.get("varre", 0.0)))
-	m.set_shader_parameter("desenho", maxi(0, MATERIAS.find(materia_de(pal, op))))
+	m.set_shader_parameter("desenho", int(op.get("desenho", maxi(0, MATERIAS.find(materia_de(pal, op))))))
+	m.set_shader_parameter("beirada", float(op.get("beirada", 1.0)))
 	m.set_shader_parameter("forca", float(op.get("forca", 1.0)))
 	m.set_shader_parameter("rachado", _tex("vfx_fenda" if forma == 1 or (forma == 2 and b < 0.6) else "vfx_cratera"))
 	m.set_shader_parameter("semente", randf())
@@ -770,9 +776,10 @@ static func rolantes(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary =
 ## que caem. Poucas (até umas 40), contadas no processador. `lista`: Array de Dictionary com
 ##   "malha" ("bloco"; "placa", "tambor", "chapa", "sino", "fuso", "garra", "gota"…), "pos" (Vector3 no chão), "acima" (m: a que
 ##   altura do chão fica o pé da peça), "esc" (Vector3, m), "giro" (rad), "pende" (Vector3: inclinação, m por m de altura),
-##   "atraso" (s), "vem" (Vector3, m: de onde chega; padrão: de baixo do chão), "entra" (s; 0,13), "fica" (s; 0,8),
+##   "atraso" (s), "vem" (Vector3, m: de onde chega; padrão: de baixo do chão), "entra" (s; 0,13), "queda" (true: chega
+##   acelerando, como quem despenca), "fica" (s; 0,8),
 ##   "balanca" (Vector3: para onde vai entortando enquanto fica, m por m de altura, com o pé da coluna em "pos"),
-##   "fim": "afunda" (padrão) · "tomba" (cai inteira para "rumo", em "cai" s) · "solta" (voa com "vel" e para no chão) · "some"
+##   "fim": "afunda" (padrão) · "tomba" (cai inteira para "rumo", em "cai" s) · "solta" (voa com "vel" e para no chão) · "some" (encolhe em "cai" s; 0,03 = estoura)
 ## op: "calor" (0: esquenta os veios), "esfria" (0,8 s), "sombra" (true), "lisa" (false: sino, gota e garra são lisas).
 static func pecas(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary = {}) -> Pecas:
 	if not C.ok(raiz) or lista.is_empty():
@@ -812,7 +819,8 @@ static func pecas(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary = {}
 			var rumo: Vector3 = e.get("rumo", Vector3.RIGHT)
 			no.lista.append({"mm": mm, "i": i, "chao": chao, "p": chao + Vector3(0, acima, 0), "b": gira, "esc": esc, "atraso": float(e.get("atraso", 0.0)) + float(op.get("atraso", 0.0)),
 					"vem": e.get("vem", Vector3(0, -(acima + esc.y * 1.1 + 0.1), 0)), "entra": maxf(0.01, float(e.get("entra", 0.13))), "fica": float(e.get("fica", 0.8)),
-					"balanca": e.get("balanca", Vector3.ZERO), "fim": String(e.get("fim", "afunda")), "rumo": rumo.normalized(), "cai": float(e.get("cai", 0.45)),
+					"queda": bool(e.get("queda", false)),
+					"balanca": e.get("balanca", Vector3.ZERO), "fim": String(e.get("fim", "afunda")), "rumo": rumo.normalized(), "cai": float(e.get("cai", 0.35 if String(e.get("fim", "")) == "some" else 0.45)),
 					"v": e.get("vel", Vector3.ZERO), "meia": minf(esc.x, minf(esc.y, esc.z)) * 0.5, "eixo": Vector3(randf_range(-1, 1), randf_range(-0.4, 0.4), randf_range(-1, 1)).normalized(), "roda": randf_range(1.0, 3.2)})
 		var mi := _no_multi(no, mm, m, AABB(Vector3.ONE * -26.0, Vector3.ONE * 52.0))
 		if bool(op.get("sombra", true)) and not C.baixa():
@@ -846,6 +854,126 @@ static func friso(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Di
 	mi.custom_aabb = AABB(Vector3(-raio, -5.0, -raio) * 1.05, Vector3(raio * 2.1, 10.0, raio * 2.1))
 	mi.sorting_offset = -3.0
 	_relogio(mi, m, raio / vel + dura, op)
+	return mi
+
+
+## O chão soa: o pó dança e para em linhas (figuras de Chladni), que mudam a cada toque; a frente do som acende e corre.
+## op: "vel" (26 m/s), "dura" (1,4 s em cada ponto), "figura" (0 a 7, da mais grave à mais aguda; 8 e 9 tortas), "passo" (0: uma figura só; s
+##   entre uma e outra), "faixa" (Vector2: meia largura no começo e no fim; `raio` vira o comprimento, para "rumo"), "escala" (m de
+##   meia placa: raio), "linha" (m), "torto" (0; 1 = sino rachado), "corpo" (0,9), "luz" (1), "cor" (Color do pó).
+static func vibra(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var vel := float(op.get("vel", 26.0))
+	var dura := float(op.get("dura", 1.4))
+	var faixa: Vector2 = op.get("faixa", Vector2.ZERO)
+	var meio := Vector2(raio * 0.5, maxf(faixa.x, faixa.y)) if faixa.x > 0.0 else Vector2(raio, raio)
+	var m := _mat("vibra", pal, op)
+	m.set_shader_parameter("meio", meio)
+	m.set_shader_parameter("onde", Vector2(raio * 0.5, 0.0) if faixa.x > 0.0 else Vector2.ZERO)
+	m.set_shader_parameter("raio", raio)
+	m.set_shader_parameter("faixa", faixa)
+	m.set_shader_parameter("vel", vel)
+	m.set_shader_parameter("dura", dura)
+	m.set_shader_parameter("escala", float(op.get("escala", raio if faixa.x <= 0.0 else maxf(faixa.x, faixa.y) * 1.25)))
+	m.set_shader_parameter("linha", float(op.get("linha", clampf(raio * 0.04, 0.14, 0.34))))
+	for k in ["figura", "passo", "torto", "corpo", "luz"]:
+		if op.has(k):
+			m.set_shader_parameter(k, float(op[k]))
+	m.set_shader_parameter("cor_po", op.get("cor", cor_chao(raiz, pos).lerp(pal["fumaca"], 0.2).lerp(Color(0.93, 0.84, 0.68), 0.55)))
+	m.set_shader_parameter("semente", randf())
+	m.set_shader_parameter("segue", 1.0 if _segue(raiz, pos) else 0.0)
+	var mi := _peca(raiz, "Vibra", _grade(meio), m, pos, _rumo(op))
+	mi.custom_aabb = AABB(Vector3(-raio, -5.0, -raio) * 1.05, Vector3(raio * 2.1, 10.0, raio * 2.1))
+	mi.sorting_offset = -3.0
+	_relogio(mi, m, raio / vel + dura, op)
+	return mi
+
+
+## Som que se vê: argolas de pó com um fio aceso, que alargam e se partem. `lista`: Array de Dictionary com "pos" (Vector3), "eixo" (para onde
+## o anel anda e olha; padrão: cima), "de" e "ate" (m de raio), "vida" (0,5 s), "atraso" (s).
+## op: "vel" (0 m/s ao longo do eixo), "cinta" (1,1 m), "torto" (0; 1 = som desafinado), "corpo" (0,75), "cor" (Color do pó).
+static func aneis(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz) or lista.is_empty():
+		return null
+	var m := _mat("aneis", pal, op)
+	for k in ["vel", "cinta", "torto", "corpo"]:
+		if op.has(k):
+			m.set_shader_parameter(k, float(op[k]))
+	var pos: Vector3 = lista[0]["pos"]
+	m.set_shader_parameter("cor_po", op.get("cor", _terra(raiz, pos, pal)))
+	var mm := _multi(_cinta(), lista.size())
+	var fim := 0.0
+	var longe := 0.0
+	for i in lista.size():
+		var e: Dictionary = lista[i]
+		var cima: Vector3 = (e.get("eixo", Vector3.UP) as Vector3).normalized()
+		var b := Basis.IDENTITY if cima.y > 0.9999 else Basis(Vector3.UP.cross(cima).normalized() if absf(cima.y) < 0.9999 else Vector3.RIGHT, Vector3.UP.angle_to(cima))
+		var vida := float(e.get("vida", 0.5))
+		var at := float(e.get("atraso", 0.0))
+		mm.set_instance_transform(i, Transform3D(b, (e["pos"] as Vector3) - pos))
+		mm.set_instance_custom_data(i, Color(at, float(e.get("de", 0.5)), float(e.get("ate", 2.0)), vida))
+		fim = maxf(fim, at + vida)
+		longe = maxf(longe, ((e["pos"] as Vector3) - pos).length() + float(e.get("ate", 2.0)) * 1.3 + absf(float(op.get("vel", 0.0))) * vida)
+	var no := _peca(raiz, "Aneis", null, m, pos, 0.0)
+	_no_multi(no, mm, m, AABB(Vector3.ONE * -longe, Vector3.ONE * longe * 2.0))
+	_relogio(no, m, fim, op)
+	return no
+
+
+## O beiço do sino arrancado pela pancada: um aro de bronze que salta, alarga, roda como moeda caindo e se parte em gomos.
+## op: "de" (0,35 do raio), "abre" (0,3 s), "grosso" (0,12 do raio), "pula" (0,45 do raio), "inclina" (0,5 rad), "voltas" (1,4/s),
+##   "quebra" (0,8 s), "vida" (2 s), "calor" (0,8), "sombra" (true).
+static func aro(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var m := _mat("aro", pal, op)
+	_por_materia(m, pal, op, raiz, pos)
+	m.set_shader_parameter("de", float(op.get("de", raio * 0.35)))
+	m.set_shader_parameter("ate", raio)
+	m.set_shader_parameter("grosso", float(op.get("grosso", raio * 0.12)))
+	m.set_shader_parameter("pula", float(op.get("pula", raio * 0.45)))
+	var vida := float(op.get("vida", 2.0))
+	m.set_shader_parameter("vida", vida)
+	for k in ["abre", "inclina", "voltas", "quebra", "calor"]:
+		if op.has(k):
+			m.set_shader_parameter(k, float(op[k]))
+	m.set_shader_parameter("semente", randf())
+	var mi := _peca(raiz, "Aro", _malha("aro"), m, pos, randf() * TAU)
+	var r := raio + 6.0
+	mi.custom_aabb = AABB(Vector3(-r, -3.0, -r), Vector3(r * 2.0, raio + 9.0, r * 2.0))
+	if bool(op.get("sombra", true)) and not C.baixa():
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_relogio(mi, m, vida, op)
+	return mi
+
+
+## Pincelada larga que segue uma volta em torno de `pos` (sino na corrente, garra, braço): vai de `de_ang` a `ate_ang` (rad para a
+## direita de `rumo`; negativo = esquerda) em "dura" s e se desfaz atrás.
+## op: "dentro" (0,45 do raio), "alto" (Vector2: m do chão na beira de dentro e na de fora; 1 e 1), "curva" (0,35 m), "vida" (0,45 s),
+##   "corpo" (0,85), "cor" (Color do pó).
+static func crescente(raiz: Node, pos: Vector3, rumo: Vector3, raio: float, de_ang: float, ate_ang: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var dura := float(op.get("dura", 0.25))
+	var vida := float(op.get("vida", 0.45))
+	var m := _mat("crescente", pal, op)
+	m.set_shader_parameter("de_ang", de_ang)
+	m.set_shader_parameter("ate_ang", ate_ang)
+	m.set_shader_parameter("dura", dura)
+	m.set_shader_parameter("vida", vida)
+	m.set_shader_parameter("raio_de", float(op.get("dentro", raio * 0.45)))
+	m.set_shader_parameter("raio_ate", raio)
+	m.set_shader_parameter("alto", op.get("alto", Vector2.ONE))
+	for k in ["curva", "corpo"]:
+		if op.has(k):
+			m.set_shader_parameter(k, float(op[k]))
+	m.set_shader_parameter("cor_po", op.get("cor", _terra(raiz, pos, pal).darkened(0.25)))
+	m.set_shader_parameter("semente", randf())
+	m.set_shader_parameter("segue", 1.0 if _segue(raiz, pos) else 0.0)
+	var mi := _peca(raiz, "Crescente", _roda(), m, pos, -_angulo(rumo))
+	mi.custom_aabb = AABB(Vector3(-raio, -5.0, -raio) * 1.05, Vector3(raio * 2.1, 14.0, raio * 2.1))
+	_relogio(mi, m, dura + vida, op)
 	return mi
 
 
@@ -999,6 +1127,8 @@ static func _por_materia(m: ShaderMaterial, pal: Dictionary, op: Dictionary, rai
 	m.set_shader_parameter("cor_a", op.get("cor_a", pal.get("materia_a", a)))
 	m.set_shader_parameter("cor_b", op.get("cor_b", pal.get("materia_b", b)))
 	m.set_shader_parameter("cor_chao", op.get("cor_chao", chao))
+	if op.has("azinhavre"):
+		m.set_shader_parameter("azinhavre", float(op["azinhavre"]))
 	m.set_shader_parameter("segue", 1.0 if _segue(raiz, pos) else 0.0)
 
 
@@ -1138,6 +1268,31 @@ static func _roda() -> Mesh:
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		_cache["roda"] = m
 	return _cache["roda"]
+
+
+## Cinta fina de uma volta (UV.x volta, UV.y largura): a forma sai do shader dos anéis.
+static func _cinta() -> Mesh:
+	if not _cache.has("cinta"):
+		var voltas := 56
+		var v := PackedVector3Array()
+		var uv := PackedVector2Array()
+		var ix := PackedInt32Array()
+		for i in voltas + 1:
+			var a := TAU * i / voltas
+			for j in 2:
+				v.append(Vector3(cos(a), j, sin(a)))
+				uv.append(Vector2(float(i) / voltas, j))
+		for i in voltas:
+			ix.append_array([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2])
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_TEX_UV] = uv
+		a[Mesh.ARRAY_INDEX] = ix
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		_cache["cinta"] = m
+	return _cache["cinta"]
 
 
 class Rastro extends MeshInstance3D:
@@ -1334,7 +1489,7 @@ class Pecas extends Node3D:
 			elif tau < p["entra"]:
 				resta = true
 				var q: float = tau / p["entra"] - 1.0
-				x.origin += p["vem"] * -(2.4 * q * q * q + 1.4 * q * q)
+				x.origin += p["vem"] * (-q * (q + 2.0) if p["queda"] else -(2.4 * q * q * q + 1.4 * q * q))
 			else:
 				tau -= p["entra"]
 				var u: float = clampf(tau / maxf(0.01, p["fica"]), 0.0, 1.0)
@@ -1359,8 +1514,8 @@ class Pecas extends Node3D:
 							x = _solta(p, delta)
 							resta = resta or not p.has("parou") or _t - p["parou"] < 1.4
 						"some":
-							some = 1.0 - clampf(tau / 0.35, 0.0, 1.0)
-							resta = resta or tau < 0.35
+							some = 1.0 - clampf(tau / p["cai"], 0.0, 1.0)
+							resta = resta or tau < p["cai"]
 						_:
 							x.origin.y -= (p["esc"].y * 1.3 + p["p"].y - p["chao"].y) * pow(clampf(tau / 0.55, 0.0, 1.0), 1.6)
 							resta = resta or tau < 0.55

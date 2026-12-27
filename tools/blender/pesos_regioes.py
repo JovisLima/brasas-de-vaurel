@@ -6,19 +6,27 @@
 import heapq
 import math
 import bmesh
-from mathutils import Vector
+import numpy as np
+from mathutils import Quaternion, Vector
+from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 
-def _soldados(malha):
-    """Índice do ponto (vértices no mesmo lugar contam como um) e os pontos."""
-    ids, pts, de = {}, [], []
+def _soldados(malha, perto=2.5e-5):
+    """Índice do ponto (vértices no mesmo lugar contam como um) e os pontos. Por distância, não por arredondamento: dois
+    vizinhos de emenda que caíam em casas diferentes viravam um furo que não existe."""
+    kd = KDTree(len(malha.data.vertices))
     for v in malha.data.vertices:
-        c = (round(v.co.x, 5), round(v.co.y, 5), round(v.co.z, 5))
-        if c not in ids:
-            ids[c] = len(pts)
-            pts.append(v.co.copy())
-        de.append(ids[c])
+        kd.insert(v.co, v.index)
+    kd.balance()
+    de, pts = [-1] * len(malha.data.vertices), []
+    for v in malha.data.vertices:
+        if de[v.index] >= 0:
+            continue
+        for _, i, _ in kd.find_range(v.co, perto):
+            if de[i] < 0:
+                de[i] = len(pts)
+        pts.append(v.co.copy())
     return de, pts
 
 
@@ -86,10 +94,85 @@ def _area_uv(face, uv):
     return abs((b - a).cross(c - a))
 
 
-def descolar(malha, dono, soltar, folga=3e-4):
+class _Pano:
+    """A superfície de uma peça, para copiar a textura dela numa tampa: a tampa inteira é levada, sem girar, para um lugar
+    vizinho e de mesma direção da peça, e cada ponto pega a UV de onde caiu. Assim o corte parece continuação do pano ou
+    da pedra em volta, em vez de um remendo liso."""
+
+    def __init__(self, faces, uv):
+        self.tri = [([l.vert.co.copy() for l in f.loops[:3]], [l[uv].uv.copy() for l in f.loops[:3]]) for f in faces if _area_uv(f, uv) > 1e-9]
+        v = [p for t, _ in self.tri for p in t]
+        self.bvh = BVHTree.FromPolygons(v, [(i * 3, i * 3 + 1, i * 3 + 2) for i in range(len(self.tri))])
+        self.leva = Vector()
+
+    def acha_lugar(self, pontos, normal, largo, luz=None, tom=0.0):
+        """tom: claridade da pintura em volta do corte, para a cópia não sair mais clara nem mais escura."""
+        lado = normal.orthogonal().normalized()
+        custo = 1e9
+        for i in range(12):
+            d = Quaternion(normal, math.tau * i / 12) @ lado
+            for k in (1.1, 1.5, 2.0, 2.6):
+                t, c, claro = d * largo * k, 0.0, 0.0
+                for p in pontos:
+                    loc, n, i_, dist = self.bvh.find_nearest(p + t)
+                    c += dist / largo + 0.6 * (1.0 - n.dot(normal))
+                    claro += luz(self._em(i_, loc)) if luz else 0.0
+                c = c / len(pontos) + 0.05 * k + 5.0 * abs(claro / len(pontos) - tom)
+                if c < custo:
+                    custo, self.leva = c, t
+        return custo
+
+    def _em(self, i, p):
+        """UV do ponto p no plano do triângulo i (sem sair muito dele)."""
+        (a, b, c), us = self.tri[i]
+        u, v, w = b - a, c - a, p - a
+        uu, uvv, vv, wu, wv = u.dot(u), u.dot(v), v.dot(v), w.dot(u), w.dot(v)
+        det = uu * vv - uvv * uvv
+        if abs(det) < 1e-18:
+            return us[0]
+        s, t = (wu * vv - wv * uvv) / det, (wv * uu - wu * uvv) / det
+        s, t = max(-0.5, min(1.5, s)), max(-0.5, min(1.5, t))
+        return us[0] + (us[1] - us[0]) * s + (us[2] - us[0]) * t
+
+    def uvs(self, pontos):
+        """UV dos três cantos de um triângulo da tampa."""
+        qs = [p + self.leva for p in pontos]
+        cada = [self.bvh.find_nearest(q) for q in qs]
+        r = [self._em(i, loc) for loc, _, i, _ in cada]
+        loc, _, i, _ = self.bvh.find_nearest(sum(qs, Vector()) / 3)
+        (a, b, c), us = self.tri[i]
+        densidade = max((us[1] - us[0]).length / max((b - a).length, 1e-6), (us[2] - us[0]).length / max((c - a).length, 1e-6))
+        junto = max((r[k] - r[k - 1]).length for k in range(3)) < 3.0 * densidade * max((qs[k] - qs[k - 1]).length for k in range(3))
+        return r if junto else [self._em(i, q) for q in qs]  # caiu em duas ilhas da textura: fica com a do meio
+
+
+def _pintura(malha):
+    """(u, v) -> claridade da textura ali, de 0 a 1 (None sem textura)."""
+    img = next((n.image for mat in malha.data.materials if mat and mat.use_nodes for l in mat.node_tree.links
+                for n in [l.from_node] if l.to_socket.name == "Base Color" and n.type == "TEX_IMAGE" and n.image), None)
+    if img is None:
+        return None
+    w, h = img.size
+    px = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)[:, :, :3].mean(axis=2)
+    return lambda q: float(px[int(q.y * h) % h, int(q.x * w) % w])
+
+
+def _face_mais_escura(faces, uv, luz):
+    """A face grande de textura mais escura do modelo: é a cor de um oco (por baixo de um véu, dentro de uma boca)."""
+    def claro(f):
+        g = sum((l[uv].uv for l in f.loops), Vector((0, 0))) / len(f.loops)
+        return max(luz(q) for q in [g] + [g.lerp(l[uv].uv, 0.5) for l in f.loops])
+    grandes = sorted(faces, key=lambda f: -_area_uv(f, uv))[:max(200, len(faces) // 6)]
+    return min(grandes, key=claro)
+
+
+def descolar(malha, dono, soltar, folga=3e-4, escura=None):
     """Descola as peças em que soltar(a, b, meio da aresta) diz que sim e tampa os buracos dos dois lados. Onde o corte
     acaba no meio da malha (dali em diante as peças seguem presas), cada lábio é tampado até a mesma reta entre as pontas
-    do corte, e o vão não abre quando um deles se mexe. Devolve a peça de cada face."""
+    do corte, e o vão não abre quando um deles se mexe. escura(centro, peças) -> True: esta tampa é um oco, bem escura.
+    Devolve a peça de cada face."""
     de, pts = _soldados(malha)
     faces = [[de[i] for i in p.vertices] for p in malha.data.polygons]
     meio = [p.center.copy() for p in malha.data.polygons]
@@ -180,7 +263,9 @@ def descolar(malha, dono, soltar, folga=3e-4):
             v.co = onde[(v[sold], leque[(v[sold], v.link_faces[0][qual])])]
     uv = bm.loops.layers.uv.active
     velhas = list(bm.faces)
-    tampas = 0
+    luz = _pintura(malha) if uv else None
+    oco = _face_mais_escura(velhas, uv, luz) if luz and escura else None
+    tampas, panos = 0, {}
     for boca in bocas:
         if len(boca) < 3:
             continue
@@ -193,17 +278,44 @@ def descolar(malha, dono, soltar, folga=3e-4):
         if uv:  # a cor da tampa vem da maior face das peças dali: as do contorno são tiras sem área na textura
             quais = {nomes.index(dono[k]) for _, k in boca}
             perto = [f for f in velhas if f[camada] in quais and (f.calc_center_median() - centro).length < largo * 1.3]
-            pinta = _retalho(max(perto or [molde], key=lambda f: _area_uv(f, uv)), uv)
-        vs, c = [bm.verts.new(q) for q in p], bm.verts.new(centro)
-        for t, a in enumerate(vs):
-            f = bm.faces.new((a, vs[(t + 1) % len(vs)], c))
-            f[camada] = nomes.index(dono[boca[t][1]])
-            f.material_index, f.smooth = molde.material_index, molde.smooth
-            if uv:
-                for l in f.loops:
-                    d = (l.vert.co - centro) / largo
-                    l[uv].uv = pinta(d.dot(ex), d.dot(ey))
-            tampas += 1
+            pinta = _retalho(oco if oco and escura(centro, {nomes[q] for q in quais}) else max(perto or [molde], key=lambda f: _area_uv(f, uv)), uv)
+        normal = ex.cross(ey)
+        pano = None
+        if uv and largo > 0.006 and not (oco and escura(centro, {nomes[q] for q in quais})):
+            peca = nomes.index(dono[boca[0][1]])
+            if peca not in panos:
+                panos[peca] = _Pano([f for f in velhas if f[camada] == peca], uv)
+            pano = panos[peca]
+            volta = [f for f in velhas if f[camada] == peca and (f.calc_center_median() - centro).length < largo * 1.5]
+            tons = [luz(sum((l[uv].uv for l in f.loops), Vector((0, 0))) / len(f.loops)) for f in volta] if luz else []
+            pano.acha_lugar([centro] + [centro.lerp(q, 0.7) for q in p[::max(1, len(p) // 10)]], normal, largo, luz if tons else None, float(np.median(tons)) if tons else 0.0)
+        # anéis da beira para o meio, repuxados como uma película: a tampa grande fica lisa e aceita a textura copiada
+        voltas = max(1, min(9, round(largo / 0.012))) if pano else 1
+        aneis = [[bm.verts.new(q.lerp(centro, j / voltas)) for q in p] for j in range(voltas)]
+        c = bm.verts.new(centro)
+        for _ in range(12 if voltas > 1 else 0):
+            novo = [[(aneis[j - 1][t].co + (aneis[j + 1][t].co if j + 1 < voltas else c.co) + aneis[j][t - 1].co + aneis[j][(t + 1) % len(p)].co) / 4
+                     for t in range(len(p))] for j in range(1, voltas)]
+            for j, linha in enumerate(novo):
+                for v, q in zip(aneis[j + 1], linha):
+                    v.co = q
+            c.co = sum((v.co for v in aneis[-1]), Vector()) / len(p)
+        for j in range(voltas):
+            for t, a in enumerate(aneis[j]):
+                b = aneis[j][(t + 1) % len(p)]
+                cantos = [(a, b, c)] if j + 1 == voltas else [(a, b, aneis[j + 1][(t + 1) % len(p)]), (a, aneis[j + 1][(t + 1) % len(p)], aneis[j + 1][t])]
+                for vs in cantos:
+                    f = bm.faces.new(vs)
+                    f[camada] = nomes.index(dono[boca[t][1]])
+                    f.material_index, f.smooth = molde.material_index, True if pano else molde.smooth
+                    if pano:
+                        for l, q in zip(f.loops, pano.uvs([v.co for v in vs])):
+                            l[uv].uv = q
+                    elif uv:
+                        for l in f.loops:
+                            d = (l.vert.co - centro) / largo
+                            l[uv].uv = pinta(d.dot(ex), d.dot(ey))
+                    tampas += 1
     bm.normal_update()
     r = [nomes[f[camada]] for f in bm.faces]
     for camadas, nome in ((bm.faces.layers.int, "_peca"), (bm.faces.layers.int, "_face"), (bm.verts.layers.int, "_ponto")):
@@ -215,12 +327,12 @@ def descolar(malha, dono, soltar, folga=3e-4):
     return r
 
 
-def pesar_por_peca(malha, sementes, ossos, vinco=14.0, alisa=2, soltar=None):
+def pesar_por_peca(malha, sementes, ossos, vinco=14.0, alisa=2, soltar=None, escura=None):
     """ossos: {peça: regra}. A regra é uma lista de ossos permitidos (o peso automático, só com eles) ou uma função
     (ponto) -> {osso: peso}. alisa: voltas de alisamento, só perto das emendas entre peças."""
     dono = separar_regioes(malha, sementes, vinco)
     if soltar:
-        dono = descolar(malha, dono, soltar)
+        dono = descolar(malha, dono, soltar, escura=escura)
     de, pts = _soldados(malha)
     votos = [{} for _ in pts]
     for p, nome in zip(malha.data.polygons, dono):
@@ -328,3 +440,71 @@ def tirar_vao(malha, centro, raios):
         bm.to_mesh(malha.data)
         malha.data.update()
     bm.free()
+
+
+def fechar_furos(malha, ate=10):
+    """Tampa os furinhos que vieram do gerador (um quadradinho faltando aqui e ali): por eles se via o preto de dentro do
+    corpo. A cor continua a das faces vizinhas; onde elas vêm de partes diferentes da textura, a da maior delas."""
+    de, pts = _soldados(malha)
+    usos = {}
+    for p in malha.data.polygons:
+        vs = [de[i] for i in p.vertices]
+        for a, b in zip(vs, vs[1:] + vs[:1]):
+            if a != b:
+                usos.setdefault((min(a, b), max(a, b)), []).append((a, b, p.index))
+    prox = {}
+    for us in usos.values():
+        if len(us) == 1:
+            a, b, f = us[0]
+            prox.setdefault(b, []).append((a, f))  # o contorno do furo corre ao contrário das faces em volta
+    furos = []
+    while prox:
+        ini = i = next(iter(prox))
+        laco = []
+        while i in prox:
+            j, f = prox[i].pop()
+            if not prox[i]:
+                del prox[i]
+            laco.append((i, f))
+            i = j
+            if i == ini:
+                break
+        if i == ini and 3 <= len(laco) <= ate:
+            furos.append(laco)
+    if not furos:
+        return
+    bm = bmesh.new()
+    bm.from_mesh(malha.data)
+    bm.faces.ensure_lookup_table()
+    uv = bm.loops.layers.uv.active
+    velhas = {f: bm.faces[f] for laco in furos for _, f in laco}
+    feitas = 0
+    for laco in furos:
+        vs = [bm.verts.new(pts[i]) for i, _ in laco]
+        centro = sum((v.co for v in vs), Vector()) / len(vs)
+        # a cor de cada canto é a da face que termina ali
+        cor = []
+        for i, f in laco:
+            cor.append(min((l for l in velhas[f].loops), key=lambda l: (l.vert.co - pts[i]).length)[uv].uv.copy())
+        meio = sum(cor, Vector((0, 0))) / len(cor)
+        emenda = max((c - meio).length for c in cor) > 0.02  # os vizinhos vêm de ilhas diferentes da textura
+        maior = max((velhas[f] for _, f in laco), key=lambda f: _area_uv(f, uv))
+        pinta = _retalho(maior, uv) if emenda else None
+        largo = max((v.co - centro).length for v in vs) or 1.0
+        ex = (vs[0].co - centro).normalized()
+        ey = maior.normal.cross(ex)
+        c = bm.verts.new(centro)
+        for t, a in enumerate(vs):
+            b = vs[(t + 1) % len(vs)]
+            f = bm.faces.new((a, b, c))
+            f.material_index, f.smooth = maior.material_index, True
+            for l in f.loops:
+                k = t if l.vert is a else (t + 1) % len(vs)
+                d = (l.vert.co - centro) / largo
+                l[uv].uv = pinta(d.dot(ex), d.dot(ey)) if pinta else (meio if l.vert is c else cor[k])
+            feitas += 1
+    bm.normal_update()
+    bm.to_mesh(malha.data)
+    bm.free()
+    malha.data.update()
+    print("FUROS fechados %d (%d faces)" % (len(furos), feitas))

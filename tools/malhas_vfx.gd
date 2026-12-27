@@ -70,6 +70,7 @@ func _initialize() -> void:
 	_gravar("garra", _garra())
 	for i in 3:
 		_gravar("caco_%d" % i, _caco(i))
+	_gravar("aro", _aro())
 	quit()
 
 
@@ -464,3 +465,57 @@ func _garra() -> ArrayMesh:
 			mol.tri(a, b, c, Color(0, 0, 0, 0))
 			mol.tri(a, c, d, Color(0, 0, 0, 0))
 	return mol.malha(false)
+
+
+## Beiço de sino em 12 gomos, de raio 1. A forma sai do shader `aro`: UV = (volta, meio do gomo), UV2 = seção (fora, cima) em espessuras.
+## O corte de cada gomo é torto, e o do vizinho é o mesmo: inteiro, não se vê emenda.
+func _aro() -> ArrayMesh:
+	var secao: Array[Vector2] = [Vector2(-0.42, -0.5), Vector2(0.38, -0.5), Vector2(0.62, -0.24), Vector2(0.3, 0.12), Vector2(0.08, 0.62), Vector2(-0.2, 0.66), Vector2(-0.4, 0.1)]
+	var gomos := 12
+	var passos := 4
+	var corte: Array = []
+	for g in gomos:
+		var c: Array[float] = []
+		for k in secao.size():
+			c.append(rng.randf_range(-0.045, 0.045))
+		corte.append(c)
+	var v := PackedVector3Array()
+	var cor := PackedColorArray()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var poe := func(a: float, meio: float, q: Vector2, sorte: float, quina: float) -> void:
+		v.append(Vector3(cos(a) * (1.0 + q.x * 0.12), q.y * 0.12, sin(a) * (1.0 + q.x * 0.12)))
+		cor.append(Color(quina, sorte, clampf(q.y + 0.5, 0.0, 1.0), 0.3))
+		uv.append(Vector2(a / TAU, meio))
+		uv2.append(q)
+	for g in gomos:
+		var meio := (g + 0.5) / gomos
+		var sorte := rng.randf()
+		var ang := func(p: int, k: int) -> float:
+			var a := TAU * (g + float(p) / passos) / gomos
+			if p == 0:
+				a += corte[g][k]
+			elif p == passos:
+				a += corte[(g + 1) % gomos][k]
+			return a
+		for p in passos:
+			for k in secao.size():
+				var k2 := (k + 1) % secao.size()
+				var q := [[ang.call(p, k), secao[k]], [ang.call(p + 1, k), secao[k]], [ang.call(p + 1, k2), secao[k2]], [ang.call(p, k2), secao[k2]]]
+				for i: int in [0, 1, 2, 0, 2, 3]:
+					poe.call(q[i][0], meio, q[i][1], sorte, 0.0 if k in [1, 2] else 0.22)
+		for ponta in 2:
+			var p := ponta * passos
+			for k in range(1, secao.size() - 1):
+				var tr := [0, k, k + 1] if ponta == 1 else [0, k + 1, k]
+				for i: int in tr:
+					poe.call(ang.call(p, i), meio, secao[i], sorte, 0.1)
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_COLOR] = cor
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_TEX_UV2] = uv2
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
