@@ -14,6 +14,8 @@ var hit_radius := 0.8
 var visual: Node3D
 var placa: Label3D
 var extras: Node3D
+## O malho na mão do Ivo.
+var _malho: Node3D
 ## Vida: os mercadores da vila (Ivo, Nena e quem foi resgatado) lutam contra os Enfumados que entram
 ## na vila (defesa.gd), podem cair e levantam sozinhos depois de LEVANTAR s. O Tobias só é ferido na escolta.
 var health := 1.0
@@ -193,7 +195,7 @@ func _ready() -> void:
 			hit_radius = 1.0
 		"ivo":
 			var ivo := Tripo.personagem(visual, "npc_ivo", 2.15)  # modelo do Tripo (avental e braços já vêm no modelo)
-			_na_mao(ivo, "arm_malho_ivo", 0.75, 0.1)
+			_malho = _na_mao(ivo, "arm_malho_ivo", 0.75, 0.1)
 			placa = Util.sign_label(self, "Ivo Malho, ferreiro  (F)", Vector3(0, 2.5, 0))
 		"nena":
 			Tripo.personagem(visual, "npc_nena", 1.75)
@@ -289,8 +291,9 @@ func set_oficina(n: int) -> void:
 	ajustar_vida(n)
 	if kind == "ivo":
 		placa.text = "Ivo Malho, ferreiro  ·  forja nível %d  (F)" % n
-		if n >= 3:
-			Util.mesh(extras, Util.box(Vector3(0.2, 0.2, 0.25)), Color(1.0, 0.5, 0.15), Vector3(0.42, 0.95, -0.45), 3.0)  # malho em brasa
+		# forja de brasa viva: a cabeça do malho fica em brasa, na mão dele
+		if _malho != null:
+			Modelos.malha(_malho).material_overlay = _brasa_do_malho() if n >= 3 else null
 	else:
 		placa.text = "Nena Couraça, curtidora  ·  curtume nível %d  (F)" % n
 		# ao lado do curtume, as couraças que cada nível libera, vestidas em barris
@@ -308,11 +311,20 @@ func _mostruario(id: String, pos: Vector3) -> void:
 	Equipamento.peca_do_kit(extras, id, "peitoral", 0.62, pos + Vector3(0, 0.55, 0), PI)
 
 
+## Ferro em brasa por cima da cabeça do malho (malho_brasa.gdshader).
+func _brasa_do_malho() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/malho_brasa.gdshader")
+	m.set_shader_parameter("textura", (Modelos.malha(_malho).material_override as StandardMaterial3D).albedo_texture)
+	return m
+
+
 ## Objeto do Tripo na mão direita de um personagem com esqueleto (cabo para baixo no arquivo):
 ## `comp` metros de ponta a ponta, segurado a `pega` metros do pé do cabo.
-func _na_mao(modelo: Node3D, arquivo: String, comp: float, pega: float) -> void:
+func _na_mao(modelo: Node3D, arquivo: String, comp: float, pega: float) -> Node3D:
 	if Equipamento.anexo(modelo, "RightHand") == null:
-		return
-	var p := Equipamento.punho(modelo)
-	Tripo.objeto(p, arquivo, Vector3(0, comp, 0)).position.y -= pega
+		return null
+	var n := Tripo.objeto(Equipamento.punho(modelo), arquivo, Vector3(0, comp, 0))
+	n.position.y -= pega
 	Tripo.VidaNpc.armar(modelo)
+	return n
