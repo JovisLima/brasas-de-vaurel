@@ -81,7 +81,7 @@ func _run() -> void:
 	esc.queue_free()
 
 	# o tempo escolhe a variante
-	var esperado := {"chuva": "agua", "trovoada": "raio", "nevasca": "gelo", "chuva_cinzas": "fogo", "neblina": "sombra", "": ""}
+	var esperado := {"chuva": "agua", "trovoada": "raio", "nevasca": "gelo", "chuva_cinzas": "fogo", "neblina": "sombra", "vendaval": "terra", "": ""}
 	for t in esperado:
 		main.tempo.definir(t)
 		check(main.tempo.codigo() == t and Elementos.variante("carapacu", main.tempo) == esperado[t], "tempo '%s' traz '%s'" % [t, esperado[t]])
@@ -111,7 +111,7 @@ func _run() -> void:
 		main.tempo._ultimo = ""
 		main.tempo.sortear(4, rng)
 		conta[main.tempo.codigo()] = int(conta.get(main.tempo.codigo(), 0)) + 1
-	check(conta.size() == 6 and int(conta[""]) < 120, "dia de colosso: %s" % [conta])
+	check(conta.size() == 7 and int(conta[""]) < 120, "dia de colosso: %s" % [conta])
 	conta.clear()
 	for i in 200:
 		main.tempo.sortear(1, rng)

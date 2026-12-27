@@ -41,7 +41,7 @@ const NOME_VARIANTE := {
 	"sentinela": "Sentinela", "arauto": "Arauto",
 }
 ## Variante que cada tempo traz. A trovoada é uma chuva com raios (tempo.trovoada).
-const DO_TEMPO := {"nevasca": "gelo", "chuva_cinzas": "fogo", "chuva": "agua", "neblina": "sombra"}
+const DO_TEMPO := {"nevasca": "gelo", "chuva_cinzas": "fogo", "chuva": "agua", "neblina": "sombra", "vendaval": "terra"}
 
 ## Elemento dos monstros (quem não está aqui não tem: Enfumados, Rastejantes, Cuspidores, Pavios, animais...).
 const DOS_INIMIGOS := {

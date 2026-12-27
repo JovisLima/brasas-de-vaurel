@@ -7774,3 +7774,9 @@ msgstr "The rain is over. Let's light this again."
 
 msgid "Lenha molhada demora, mas pega."
 msgstr "Wet wood takes a while, but it catches."
+
+msgid "Vendaval de Poeira"
+msgstr "Dust Storm"
+
+msgid "O vento levanta a terra seca e descobre os veios: cada golpe de ferramenta numa pedra rende +1."
+msgstr "The wind lifts the dry earth and lays the veins bare: every tool hit on a rock gives +1."

@@ -6,7 +6,7 @@
 extends Node
 
 const Util = preload("res://scripts/util.gd")
-const TEMPO := {"fogo": "chuva_cinzas", "gelo": "nevasca", "agua": "chuva", "raio": "trovoada", "sombra": "neblina", "terra": ""}
+const TEMPO := {"fogo": "chuva_cinzas", "gelo": "nevasca", "agua": "chuva", "raio": "trovoada", "sombra": "neblina", "terra": "vendaval"}
 const ARMA := {"fogo": "machado_pedra", "gelo": "espada_vigia", "agua": "racha_nevoa", "raio": "espada_vigia", "terra": "espada_vigia", "sombra": "espada_vigia"}
 
 var main

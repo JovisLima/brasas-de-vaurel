@@ -17,7 +17,7 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 ## Elementos (`scripts/elementos.gd`, só tabelas e contas)
 - Seis: fogo, gelo, agua, raio, terra, sombra. `DADOS[el]["forte"]` = quem ele vence; ×`FORTE` (1,4) no alvo fraco, ×`FRACO` (0,75) em quem resiste (quem o vence, ou o mesmo elemento). Média geral ×1,0.
 - Quem tem: toda arma (`Game.WEAPONS[id]["elemento"]`), monstros da terra (`DOS_INIMIGOS`; Enfumados não têm) e colossos (`DOS_COLOSSOS`). Torre e Sino batem com "fogo". A arma na mão dá o elemento a tudo o que o jogador causa: habilidade com elemento próprio passa `el` no `take_hit`. Dano exato, sem elemento: `take_hit(x, p, "neutro")` (testes).
-- Variante do colosso: o tempo do dia escolhe (`Elementos.variante(kind, main.tempo)`: chuva = água, trovoada = raio, nevasca = gelo, chuva de cinzas = fogo, neblina = sombra; tempo limpo = o de sempre; O Silêncio não muda). `boss.variante` troca o `elemento` e o nome ("Carapaçu de Água").
+- Variante do colosso: o tempo do dia escolhe (`Elementos.variante(kind, main.tempo)`: chuva = água, trovoada = raio, nevasca = gelo, chuva de cinzas = fogo, neblina = sombra, vendaval de poeira = terra; tempo limpo = o de sempre; O Silêncio não muda). `boss.variante` troca o `elemento` e o nome ("Carapaçu de Água").
 - Efeitos: passar sempre `boss.kind_fx()` ("carapacu:fogo") no lugar de `kind` para VfxColossos e impactos; `VfxColossos.paleta()` entende os dois. Para olhar só o colosso: `kind.get_slice(":", 0)`.
 - Tela: selo do elemento na barra de vida do inimigo e no espaço da arma, número de dano na cor ("Eficaz!"/"Resistiu"), "Fraco contra" na barra do colosso, inventário e bestiário. Teste: `tests/elementos_teste.tscn`; fotos: `tests/fotos_elementos.tscn`.
 

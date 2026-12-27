@@ -1,4 +1,4 @@
-## Tempo do dia: às vezes o dia amanhece com nevasca, chuva de cinzas, chuva ou neblina densa, que vale até o
+## Tempo do dia: às vezes o dia amanhece com nevasca, chuva de cinzas, chuva, neblina densa ou vendaval, que vale até o
 ## próximo amanhecer. Dentro da muralha da vila fica todo mundo abrigado.
 ## O anfitrião sorteia; os convidados recebem o tempo pela foto do mundo.
 ## O tempo do dia dá o elemento do colosso da noite (scripts/elementos.gd): por isso, em dia de colosso ele quase
@@ -8,6 +8,7 @@ extends Node
 const Util = preload("res://scripts/util.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
 const Elementos = preload("res://scripts/elementos.gd")
+const Camadas = preload("res://scripts/vfx_camadas.gd")
 
 const TIPOS := {
 	"nevasca": {"nome": "Nevasca", "desde": 3, "clima": "frio",
@@ -22,6 +23,9 @@ const TIPOS := {
 	"neblina": {"nome": "Neblina Densa", "desde": 2, "clima": "",
 		"desc": "Quase não se vê nada, mas os Enfumados também enxergam pouco: dá para passar perto sem ser notado.",
 		"particula": Color(0, 0, 0, 0), "queda": 0.0, "neblina": 5.0, "ceu": Color(0.78, 0.8, 0.84)},
+	"vendaval": {"nome": "Vendaval de Poeira", "desde": 4, "clima": "",
+		"desc": "O vento levanta a terra seca e descobre os veios: cada golpe de ferramenta numa pedra rende +1.",
+		"particula": Color(0.78, 0.63, 0.43, 0.75), "queda": -0.4, "neblina": 2.6, "ceu": Color(0.88, 0.74, 0.55)},
 }
 const TROVOADA := {"nome": "Trovoada",
 	"desc": "Chuva com raios: apaga as queimadas e as chamas da vila, como qualquer chuva, mas o que sobe da névoa num dia assim vem carregado."}
@@ -34,6 +38,8 @@ const DANO := 1.5
 ## Riscos de chuva na qualidade Alta (Média 75%, Baixa 50%).
 const PINGOS := 3600
 const VEL_NEVASCA := 0.85
+## Para onde o vendaval sopra (m/s): leva os grãos e as nuvens de poeira.
+const VENTO := Vector3(12.0, -0.3, 4.0)
 const AGGRO_NEBLINA := 0.55
 
 var main
@@ -45,6 +51,7 @@ var _raio_em := 6.0
 var _clarao: DirectionalLight3D
 var _t := 0.0
 var _particulas: CPUParticles3D
+var _poeira: CPUParticles3D  # nuvens do vendaval
 var _chuva: MultiMeshInstance3D
 
 
@@ -72,6 +79,7 @@ func _ready() -> void:
 	_particulas.mesh = q
 	add_child(_particulas)
 	_montar_chuva()
+	_montar_poeira()
 	# clarão dos relâmpagos: apagado (e fora da conta de luz) entre um e outro
 	_clarao = DirectionalLight3D.new()
 	_clarao.light_color = Color(0.72, 0.8, 1.0)
@@ -82,6 +90,25 @@ func _ready() -> void:
 	# floco macio e redondo
 	m.albedo_texture = _floco()
 	q.size = Vector2(0.16, 0.16)
+
+
+## As nuvens de poeira do vendaval: poucas, grandes e fracas, a meia altura (perto do chão o corte delas apareceria).
+func _montar_poeira() -> void:
+	_poeira = Camadas.emissor(self, "fumaca", false, 6.5, 22, 3.4)
+	_poeira.one_shot = false
+	_poeira.explosiveness = 0.0
+	_poeira.local_coords = false
+	_poeira.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_poeira.emission_box_extents = Vector3(17, 1.2, 20)
+	_poeira.direction = VENTO.normalized()
+	_poeira.spread = 5.0
+	_poeira.gravity = Vector3.ZERO
+	_poeira.initial_velocity_min = VENTO.length() * 0.75
+	_poeira.initial_velocity_max = VENTO.length() * 1.2
+	_poeira.angular_velocity_min = -14.0
+	_poeira.angular_velocity_max = 14.0
+	_poeira.color_ramp = Camadas.rampa(1.0, true)
+	_poeira.color = Color(0.62, 0.49, 0.33, 0.2)
 
 
 ## A chuva: PINGOS riscos num desenho só, movidos pelo shader (chuva.gdshader).
@@ -199,6 +226,16 @@ func definir(id: String) -> void:
 	_particulas.emitting = cor.a > 0.0 and id != "chuva"
 	_particulas.color = cor
 	_particulas.gravity = Vector3(0, float(t.get("queda", -4.0)), 0)
+	# no vendaval os grãos correm de lado, em toda a altura; nos outros descem do alto
+	var venta := id == "vendaval"
+	_particulas.lifetime = 2.6 if venta else 4.0
+	_particulas.direction = VENTO.normalized() if venta else Vector3(0.3, -1, 0.1)
+	_particulas.spread = 6.0 if venta else 15.0
+	_particulas.initial_velocity_min = VENTO.length() * 0.8 if venta else 2.0
+	_particulas.initial_velocity_max = VENTO.length() * 1.5 if venta else 3.5
+	_particulas.emission_box_extents = Vector3(24, 7, 22) if venta else Vector3(22, 1, 18)
+	_poeira.amount = maxi(4, int(22 * float(Qualidade.DADOS[Qualidade.atual()]["particulas"])))
+	_poeira.emitting = venta
 
 
 ## Quanto a neblina engrossa (1 = normal).
@@ -222,6 +259,11 @@ func brasa_extra() -> int:
 	return 1 if atual == "chuva_cinzas" else 0
 
 
+## Pedra a mais por golpe de ferramenta numa rocha.
+func pedra_extra() -> int:
+	return 1 if atual == "vendaval" else 0
+
+
 ## O clima (frio/calor) que o tempo traz para este ponto: só fora da muralha da vila.
 func clima_em(pos: Vector3) -> String:
 	if not TIPOS.has(atual):
@@ -234,9 +276,12 @@ func clima_em(pos: Vector3) -> String:
 func _process(delta: float) -> void:
 	if main == null or main.player == null:
 		return
-	_particulas.global_position = main.player.global_position + Vector3(0, 9, -2)
+	var aqui: Vector3 = main.player.global_position
+	_particulas.global_position = aqui + (Vector3(0, 9, -2) if atual != "vendaval" else Vector3(0, 7.5, 0) - VENTO * 1.2)
+	_poeira.global_position = aqui + Vector3(0, 5.0, 0) - VENTO * 1.4
 	# a noite e a Fenda escondem a nevasca/cinza (a Fenda é coberta)
-	_particulas.visible = not main.masmorra.dentro(main.player.global_position)
+	_particulas.visible = not main.masmorra.dentro(aqui)
+	_poeira.visible = _particulas.visible
 	_chover()
 	_relampejar(delta)
 	if Rede.cliente() or main.state != "playing" or main.preparo or atual == "":
