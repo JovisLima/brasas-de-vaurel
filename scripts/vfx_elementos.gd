@@ -2,7 +2,7 @@
 ## SÓ VISUAL: roda em cada máquina a partir da mesma mensagem (impactos.efeito "elemento"), não mexe em vida nem em dano.
 ## As medidas são as mesmas que o anfitrião usa na conta: o que está pintado no chão é o que acerta.
 ##
-##   mostrar(main, pos, args)       args = [nome da peça, medidas...]; a lista fica em PECAS, no fim deste comentário
+##   mostrar(main, pos, args)       args = [nome da peça, medidas...] (os nomes estão no match de `mostrar`)
 ##
 ## Peças próprias daqui (o resto vem da caixa comum, vfx_malhas.gd), todas servem para outros efeitos:
 ##   aviso(raiz, pos, el, tempo, op)      onde vai bater: roda, anel, leque ou faixa (reta ou curva), com desenho do elemento
@@ -11,7 +11,8 @@
 ##   poca / faixa(raiz, ...)              o que fica no chão: brasa, geada, água, redemoinho, faísca, terra, tinta
 ##   fitas(raiz, pos, lista, pal, op)     labaredas, jatos d'água, névoa, arcos e fiapos de tinta, cada um com a sua hora
 ##   garras(raiz, lista, pal, op)         tentáculos que saem do chão e fecham
-##   Cometa, Lanca, Orbe, Pedrao, Mira    nós que se movem (e se apagam sozinhos)
+##   estado(main, alvo, el, dura, r, h)   o corpo em chamas, congelado, encharcado... (estados_elementais.gd)
+##   Cometa, Lanca, Orbe, Pedrao, Estado  nós que se movem (e se apagam sozinhos)
 ##
 ## Cores só por Elementos.paleta. Estilo e tempos: .claude/project-memory/VFX_ARCHITECTURE.md.
 extends RefCounted
@@ -32,9 +33,11 @@ const SH_FITA_ACESA := preload("res://scripts/vfx/colosso_fita_acesa.gdshader")
 
 ## Jeitos das fitas (colosso_fita.gdshaderinc).
 const CHAMA := 0
+const AGUA := 1
 const NEVOA := 2
 const ARCO := 3
 const TINTA := 4
+const AREIA := 5
 const JATO := 7
 const RESPINGOS := 90  # gotas que pulam da crista da onda
 
@@ -71,6 +74,9 @@ static func mostrar(main: Node, pos: Vector3, a: Array) -> void:
 		"eclipse": eclipse(main, pos, float(a[1]), a[2], float(a[3]), float(a[4]))
 		"almas": almas(main, pos, int(a[1]), int(a[2]), int(a[3]), float(a[4]), float(a[5]), float(a[6]))
 		"fim_orbe": fim_orbe(main, pos, int(a[1]), String(a[2]))
+		"estado": estado_no_inimigo(main, int(a[1]), String(a[2]), float(a[3]))
+		"estado_j": estado(main, jogador(main, int(a[1])), String(a[2]), float(a[3]), 0.42, 1.8)
+		"descarga": descarga(main, pos, a[1])
 
 
 # ---------------------------------------------------------------- fogo
@@ -785,61 +791,68 @@ static func fitas(raiz: Node, pos: Vector3, lista: Array, pal: Dictionary, op: D
 		return
 	var terreno := Efeitos._terreno(raiz)
 	for acesa in [true, false]:
-		var v := PackedVector3Array()
-		var n := PackedVector3Array()
-		var u := PackedVector2Array()
-		var c := PackedFloat32Array()
-		var cor := PackedColorArray()
-		var ix := PackedInt32Array()
-		var fim := 0.0
-		var caixa := AABB(Vector3.ZERO, Vector3.ZERO)
-		var maior := 0.0
-		for f in lista:
-			var j := int(f.get("j", CHAMA))
-			if (j in [CHAMA, ARCO, TINTA]) != acesa:
-				continue
-			var p: Vector3 = f["p"]
-			var solto := p.y
-			p = V._no_chao(terreno, pos + Vector3(p.x, 0, p.z)) - pos if solto < 1.2 else p
-			p.y += solto if solto < 1.2 else 0.0
-			var nn: Vector3 = f.get("n", Vector3.UP)
-			nn = nn.normalized()
-			var alvo: Vector3 = f.get("ate", p)
-			if j == ARCO:
-				nn = (alvo - p).normalized()
-			var segs: int = {CHAMA: 6, 1: 6, NEVOA: 4, ARCO: 12, TINTA: 7, 5: 5, 6: 26, JATO: 11}.get(j, 6)
-			var s := randf()
-			var de := v.size()
-			var at := float(f.get("at", 0.0))
-			var du := float(f.get("du", 1.0))
-			for i in segs + 1:
-				var k := float(i) / segs
-				for x in [-1.0, 1.0]:
-					v.append(p.lerp(alvo, k) if j == ARCO else p)
-					n.append(nn)
-					u.append(Vector2(x, k))
-					c.append_array(PackedFloat32Array([s, float(f["L"]), j, float(f["w"])]))
-					cor.append(Color(minf(at / 8.0, 1.0), minf(du / 8.0, 1.0), 0.0))
-			for i in segs:
-				var a := de + i * 2
-				ix.append_array(PackedInt32Array([a, a + 2, a + 1, a + 1, a + 2, a + 3]))
-			fim = maxf(fim, at + du)
-			maior = maxf(maior, float(f["L"]))
-			caixa = caixa.expand(p)
-		if v.is_empty():
+		var d := _malha_fitas(lista, acesa, func(p: Vector3) -> Vector3:
+			# as que saem do chão acompanham o relevo; as que já nascem no alto ficam onde estão
+			return V._no_chao(terreno, pos + Vector3(p.x, 0, p.z)) - pos + Vector3(0, p.y, 0) if p.y < 1.2 else p)
+		if d.is_empty():
 			continue
 		var m := _mat(SH_FITA_ACESA if acesa else SH_FITA, pal)
 		m.set_shader_parameter("cor_fumaca", pal["fumaca"])
 		m.set_shader_parameter("relogio", 1.0)
 		var mi := MeshInstance3D.new()
 		mi.name = "Fitas"
-		mi.mesh = _malha(v, u, c, ix, n, cor)
+		mi.mesh = d["malha"]
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.custom_aabb = caixa.grow(maior * 1.4)
+		mi.custom_aabb = d["caixa"]
 		raiz.add_child(mi)
 		mi.global_position = pos
-		V._relogio(mi, m, fim + 0.05, op)
+		V._relogio(mi, m, float(d["fim"]) + 0.05, op)
+
+
+## As fitas de `lista` que têm luz própria (`acesa`) ou as que não têm, numa malha: {"malha", "caixa", "fim"} ({} = nenhuma).
+static func _malha_fitas(lista: Array, acesa: bool, onde := Callable()) -> Dictionary:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var u := PackedVector2Array()
+	var c := PackedFloat32Array()
+	var cor := PackedColorArray()
+	var ix := PackedInt32Array()
+	var fim := 0.0
+	var caixa := AABB(Vector3.ZERO, Vector3.ZERO)
+	var maior := 0.0
+	for f in lista:
+		var j := int(f.get("j", CHAMA))
+		if (j in [CHAMA, ARCO, TINTA]) != acesa:
+			continue
+		var p: Vector3 = onde.call(f["p"]) if onde.is_valid() else f["p"]
+		var nn: Vector3 = f.get("n", Vector3.UP)
+		nn = nn.normalized()
+		var alvo: Vector3 = f.get("ate", p)
+		if j == ARCO:
+			nn = (alvo - p).normalized()
+		var segs: int = {CHAMA: 6, AGUA: 6, NEVOA: 4, ARCO: 12, TINTA: 7, AREIA: 5, 6: 26, JATO: 11}.get(j, 6)
+		var s := randf()
+		var de := v.size()
+		var at := float(f.get("at", 0.0))
+		var du := float(f.get("du", 1.0))
+		for i in segs + 1:
+			var k := float(i) / segs
+			for x in [-1.0, 1.0]:
+				v.append(p.lerp(alvo, k) if j == ARCO else p)
+				n.append(nn)
+				u.append(Vector2(x, k))
+				c.append_array(PackedFloat32Array([s, float(f["L"]), j, float(f["w"])]))
+				cor.append(Color(minf(at / 8.0, 1.0), minf(du / 8.0, 1.0), 0.0))
+		for i in segs:
+			var a := de + i * 2
+			ix.append_array(PackedInt32Array([a, a + 2, a + 1, a + 1, a + 2, a + 3]))
+		fim = maxf(fim, at + du)
+		maior = maxf(maior, float(f["L"]))
+		caixa = caixa.expand(p)
+	if v.is_empty():
+		return {}
+	return {"malha": _malha(v, u, c, ix, n, cor), "caixa": caixa.grow(maior * 1.4), "fim": fim}
 
 
 ## Tentáculos: `lista` de {"pos", "alt" (m), "gros" (fração da altura), "rumo" (Vector3, para fora), "aperta" (0–1), "atraso"}.
@@ -902,6 +915,106 @@ static func _malha_tentaculo() -> Mesh:
 	return _cache["tentaculo"]
 
 
+# ---------------------------------------------------------------- males (estados_elementais.gd)
+
+## Corpos com efeito ao mesmo tempo na tela (metade na Baixa); os outros ficam só com o nome subindo.
+const ESTADOS_MAX := 12
+const SOM_ESTADO := {
+	"fogo": ["fogo_brota", -13.0], "gelo": ["gelo_brota", -9.0], "agua": ["agua_jorro", -14.0],
+	"raio": ["raio_cai", -14.0], "terra": ["terra_brota", -12.0], "sombra": ["sombra_brota", -12.0],
+}
+static var _som_estado := 0
+
+
+## O inimigo de número `id` (o do anfitrião; no convidado, a cópia dele) fica com o efeito de `el` por `dura` s.
+static func estado_no_inimigo(main: Node, id: int, el: String, dura: float) -> void:
+	var e = main.inimigos_rede.get(id) if Rede.cliente() else instance_from_id(id)
+	if e == null or not is_instance_valid(e) or not e is Node3D:
+		return
+	if e.is_colossus:
+		estado(main, e, el, dura, float(e.hit_radius) * 0.95, 9.5)
+	else:
+		estado(main, e, el, dura, maxf(float(e.hit_radius) * 0.85, 0.35), 1.7 * float(e.KINDS[e.kind]["escala"]))
+
+
+## Fitas do elemento em volta de um corpo (raio `r`, altura `h`), que andam com ele. No gelo e na terra saem também
+## cristais ou pedras dos pés.
+static func estado(main: Node, alvo: Node3D, el: String, dura: float, r: float, h: float) -> void:
+	if not C.ok(main) or alvo == null or not is_instance_valid(alvo):
+		return
+	var pos := alvo.global_position
+	var agora := Time.get_ticks_msec()
+	if agora - _som_estado > 90:
+		_som_estado = agora
+		Fx.play_em(SOM_ESTADO[el][0], pos, SOM_ESTADO[el][1], 0.1)
+	var velho := alvo.get_node_or_null("Estado_" + el)
+	if velho == null and main.get_tree().get_nodes_in_group("vfx_estado").size() >= C.n(ESTADOS_MAX):
+		return
+	if velho != null:
+		velho.name = "Estado_velho"
+		velho.queue_free()
+	var pal := _gelo() if el == "gelo" else Elementos.paleta(el)
+	var grande := h > 5.0
+	match el:
+		"gelo":
+			var lista: Array = []
+			for i in C.n(9 if grande else 6):
+				var d := _dir(TAU * (i + randf() * 0.5) / (9.0 if grande else 6.0))
+				var alt := h * (randf_range(0.16, 0.3) if grande else randf_range(0.5, 0.85))
+				lista.append({"pos": pos + d * r * (1.0 if grande else 0.95), "altura": alt, "largura": alt * 0.42, "pende": d * randf_range(0.15, 0.45), "atraso": randf() * 0.08})
+			V.espinhos(main, lista, pal, {"vida": maxf(dura - 0.25, 0.4) if not grande else 1.4, "some": 0.35, "sombra": false})
+			V.poeira(main, pos, r * 1.5, pal, {"qtd": 6, "cor": PO_FRIO, "alfa": 0.3})
+		"terra":
+			V.impacto(main, pos, r * 1.6, pal, {"petalas": false, "lajes": {"ergue": r * 0.22, "vida": 0.9}, "poeira": {"qtd": 6}, "faiscas": false})
+		"raio":
+			V.faiscas(main, pos + Vector3(0, h * 0.55, 0), r * 1.6, pal, {"qtd": 12, "cor_luz": pal["acento"]})
+	Estado.vestir(alvo, el, dura, _malha_estado(el, r, h), pal)
+
+
+## A malha das fitas de cada elemento, guardada por tamanho (inimigos do mesmo porte usam a mesma).
+static func _malha_estado(el: String, r: float, h: float) -> Dictionary:
+	var k := "estado|%s|%d|%d" % [el, roundi(r * 5.0), roundi(h * 2.5)]
+	if _cache.has(k):
+		return _cache[k]
+	var lista: Array = []
+	var grande := h > 5.0
+	var qtd := {"fogo": 11, "gelo": 6, "agua": 9, "raio": 8, "terra": 7, "sombra": 9}[el] as int
+	for i in (qtd if not grande else qtd + 5):
+		var d := _dir(i * 2.4)
+		var y := (i + 0.5) / float(qtd + (5 if grande else 0))
+		var f := {"n": d, "du": 1.0}
+		match el:
+			"fogo":
+				f.merge({"p": d * r * (1.0 - 0.45 * y) + Vector3(0, h * 0.72 * y, 0), "L": h * lerpf(0.5, 0.75, fposmod(i * 0.37, 1.0)), "w": h * 0.085, "j": CHAMA})
+			"gelo":
+				f.merge({"p": d * r * 0.8 + Vector3(0, h * lerpf(0.45, 0.9, y), 0), "L": h * 0.6, "w": h * 0.13, "j": NEVOA})
+			"agua":
+				f.merge({"p": d * r * 0.75 + Vector3(0, h * lerpf(0.35, 0.95, y), 0), "L": h * 0.55, "w": h * 0.05, "j": AGUA})
+			"raio":
+				var q := _dir(i * 2.4 + 1.3)
+				f.merge({"p": d * r * 0.95 + Vector3(0, h * y, 0), "ate": q * r * 0.95 + Vector3(0, h * fposmod(y + 0.35, 1.0), 0), "L": h * 0.16, "w": h * 0.026, "j": ARCO})
+			"terra":
+				f.merge({"p": d * r * 0.8 + Vector3(0, h * lerpf(0.4, 0.95, y), 0), "L": h * 0.5, "w": h * 0.05, "j": AREIA})
+			"sombra":
+				f.merge({"p": d * r * 0.8 + Vector3(0, h * 0.7 * y, 0), "L": h * 0.62, "w": h * 0.07, "j": TINTA})
+		if grande:
+			# no colosso as fitas são menores que ele: o golpe que ele prepara tem de continuar visível
+			f["L"] *= 0.6
+			f["w"] *= 0.7
+		lista.append(f)
+	_cache[k] = _malha_fitas(lista, el in ["fogo", "raio", "sombra"])
+	return _cache[k]
+
+
+## Fagulha que pula de um eletrocutado para os vizinhos.
+static func descarga(main: Node, pos: Vector3, ate: Array) -> void:
+	var pal := Elementos.paleta("raio")
+	for q in ate:
+		var alvo := _chao(main, q) + Vector3(0, 1.0, 0)
+		raio(main, alvo, pal, {"de": pos + Vector3(0, 1.2, 0) - alvo, "largo": 0.32, "torto": 0.45, "ramos": 2, "dura": 0.3})
+		V.faiscas(main, alvo, 0.7, pal, {"qtd": 7, "cor_luz": pal["acento"]})
+
+
 # ---------------------------------------------------------------- ajudantes
 
 static func _mat(sh: Shader, pal: Dictionary) -> ShaderMaterial:
@@ -944,7 +1057,44 @@ static func jogador(main: Node, peer: int) -> Node3D:
 	return main.player if is_instance_valid(main.player) else null
 
 
-# ---------------------------------------------------------------- coisas que voam
+# ---------------------------------------------------------------- coisas que voam (ou que andam com alguém)
+
+## As fitas de um mal presas a um corpo: acendem, ficam e somem. O fogo do jogador apaga quando ele rola.
+class Estado extends MeshInstance3D:
+	var resta := 1.0
+	var _forca := 0.0
+
+	static func vestir(alvo: Node3D, el: String, dura: float, d: Dictionary, pal: Dictionary) -> void:
+		if d.is_empty():
+			return
+		var no := Estado.new()
+		no.name = "Estado_" + el
+		no.resta = dura
+		no.mesh = d["malha"]
+		var acesa: bool = el in ["fogo", "raio", "sombra"]
+		var m: ShaderMaterial = load(EU)._mat(SH_FITA_ACESA if acesa else SH_FITA, pal)
+		m.set_shader_parameter("cor_fumaca", pal["fumaca"])
+		m.set_shader_parameter("forca", 0.0)
+		no.material_override = m
+		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		no.custom_aabb = d["caixa"]
+		no.add_to_group("vfx_estado")
+		no.add_to_group("sem_realce")
+		alvo.add_child(no)
+
+	func _process(delta: float) -> void:
+		resta -= delta
+		var alvo := get_parent()
+		if name == "Estado_fogo" and "dash_left" in alvo and float(alvo.dash_left) > 0.0:
+			resta = minf(resta, 0.12)
+		if "health" in alvo and float(alvo.health) <= 0.0:
+			resta = minf(resta, 0.25)
+		_forca = move_toward(_forca, 1.0 if resta > 0.25 else 0.0, delta * (6.0 if resta > 0.25 else 4.5))
+		material_override.set_shader_parameter("forca", _forca)
+		if resta <= 0.0:
+			queue_free()
+
+
 
 ## Pedra em brasa que vem do céu com cauda de fogo.
 class Cometa extends Node3D:

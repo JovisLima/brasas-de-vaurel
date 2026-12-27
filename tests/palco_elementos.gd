@@ -3,6 +3,7 @@
 ## `el_<ataque>` dispara um ataque de scripts/golpes_elementais.gd (fendas, meteoros, erupcoes, convergir, lancas, coroa,
 ## mare, geisers, redemoinho, raios, rachas, orbes, leque, pancadas, rochedos, rastro, almas, eclipse).
 ## Nesses, `antes=` é fração do tempo até o primeiro acerto e `depois=` são segundos desde ele.
+## `mal_<elemento>` põe o efeito do elemento (estados_elementais.gd) no colosso, em três comuns e em quem joga.
 extends "res://tests/palco_colossos.gd"
 
 const ATE := {"fendas": 1.05, "meteoros": 1.5, "erupcoes": 1.4, "convergir": 1.45, "lancas": 1.15, "coroa": 1.45, "mare": 1.0,
@@ -40,6 +41,9 @@ func _quieto() -> void:
 
 
 func _disparar(golpe: String) -> float:
+	if golpe.begins_with("mal_"):
+		_mal(golpe.trim_prefix("mal_"))
+		return 0.05
 	if not golpe.begins_with("el_"):
 		return super._disparar(golpe)
 	var nome := golpe.trim_prefix("el_")
@@ -47,3 +51,27 @@ func _disparar(golpe: String) -> float:
 	c.elementais.usar(nome, quem)
 	c.elementais._cd = 1e9
 	return float(ATE[nome])
+
+
+var _comuns: Array = []
+
+
+func _mal(el: String) -> void:
+	for e in _comuns:
+		if is_instance_valid(e):
+			e.queue_free()
+	_comuns.clear()
+	quem.global_position = c.global_position + Vector3(1.2, 0, -7.0)
+	for d in [["rastejante", Vector3(-2.4, 0, -8.4)], ["bruto", Vector3(-0.6, 0, -10.0)], ["lobo_musgo", Vector3(3.4, 0, -9.0)]]:
+		var e = load("res://scripts/enemy.gd").new()
+		e.main = palco
+		e.kind = d[0]
+		palco.add_child(e)
+		e.global_position = c.global_position + d[1]
+		e.set_physics_process(false)
+		_comuns.append(e)
+	const Vfx = preload("res://scripts/vfx_elementos.gd")
+	for e in _comuns + [c]:
+		Vfx.estado_no_inimigo(palco, e.get_instance_id(), el, 4.0)
+	Vfx.estado(palco, quem, el, 4.0, 0.42, 1.8)
+	Vfx.descarga(palco, _comuns[1].global_position, [_comuns[0].global_position, _comuns[2].global_position]) if el == "raio" else null

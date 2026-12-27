@@ -16,6 +16,7 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Vfx = preload("res://scripts/vfx_elementos.gd")
+const Estados = preload("res://scripts/estados_elementais.gd")
 
 const KIT := {
 	"fogo": ["fendas", "meteoros", "erupcoes"],
@@ -46,6 +47,7 @@ var el := ""
 ## Último ataque usado (para não repetir) e quantos já saíram (testes).
 var ultimo := ""
 var usados := 0
+var desenho: Array = []  # o último desenho mandado: [nome, medidas...] (testes)
 
 var _t := 0.0
 var _cd := 4.0
@@ -194,10 +196,13 @@ func _lancas(alvo: Node3D, furia: bool) -> float:
 	var meio := _perto_de(alvo, 0.3, 0.0)
 	var g := randf() * TAU
 	for i in qtd:
-		var r := 1.2 + 8.0 * sqrt((i + 0.2) / qtd)
-		var pos := meio + Vfx._dir(g + i * 2.39996) * r
+		var r := 1.6 + 7.6 * sqrt((i + 0.2) / qtd)
+		var longe := meio + Vfx._dir(g + i * 2.39996) * r
 		var quando := 0.3 + 0.13 * i
 		_depois(quando, func() -> void:
+			# uma em cada quatro procura quem está jogando: ficar parado no meio não salva
+			var p := _um_jogador(alvo, i >> 2) if i % 4 == 0 else null
+			var pos := _perto_de(p, 0.3, 0.0) if p != null else longe
 			_ver(pos, ["lanca", 1.6, 0.85, 0.7 + 0.13 * (qtd - i)])
 			_na_hora(0.85, pos, 1.6, DANO["lanca"]))
 	return 0.13 * qtd + 0.8
@@ -416,7 +421,7 @@ func _eclipse(alvo: Node3D, _furia: bool) -> float:
 # ---------------------------------------------------------------- o que fere
 
 func _ferir(p, fator: float) -> void:
-	p.take_damage(float(boss.damage) * fator, boss)
+	Estados.ferir_jogador(p, el, float(boss.damage) * fator, boss)
 
 
 ## Uma vez só, em `quando` s, quem estiver na roda (ou no anel, com `ri`). `grupo`: quem já apanhou deste grupo escapa.
@@ -569,6 +574,7 @@ func _andar_orbes(delta: float) -> void:
 # ---------------------------------------------------------------- ajudantes
 
 func _ver(pos: Vector3, args: Array) -> void:
+	desenho = args
 	main.impactos.efeito("elemento", pos, args)
 
 
