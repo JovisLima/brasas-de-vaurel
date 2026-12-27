@@ -1,5 +1,6 @@
 ## Fotos do lobby: criação do personagem, cada aba, a escolha da partida e a sala com 6 pessoas.
 ## godot --path . --fixed-fps 60 --resolution 1600x900 res://tests/fotos_lobby.tscn -- <pasta> [partes do nome das fotos]
+## TEXTO=150 (tamanho do texto) IDIOMA=en
 extends Node
 
 const VJ = preload("res://scripts/visual_jogador.gd")
@@ -21,6 +22,11 @@ func _ready() -> void:
 			DirAccess.remove_absolute(f)
 	Game.settings["tudo_liberado"] = false
 	Game.settings["cenas"] = false
+	if OS.has_environment("TEXTO"):
+		Game.settings["texto"] = int(OS.get_environment("TEXTO"))
+	if OS.has_environment("IDIOMA"):
+		Game.settings["idioma"] = OS.get_environment("IDIOMA")
+	Game.apply_settings()
 	RenderingServer.render_loop_enabled = false
 	_rodar.call_deferred()
 

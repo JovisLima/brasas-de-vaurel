@@ -1698,6 +1698,9 @@ msgstr "White"
 msgid "Azul-névoa"
 msgstr "Mist blue"
 
+msgid "Ondulado"
+msgstr "Wavy"
+
 msgid "Sem barba"
 msgstr "No beard"
 
