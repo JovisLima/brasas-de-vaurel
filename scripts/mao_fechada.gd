@@ -17,7 +17,7 @@ const SOLTA_NO_GOLPE := 0.3
 var direita := false
 var esquerda := false
 ## Gesto em andamento (camada_acoes.gd), que manda nas mãos no lugar da arma: "duas", "direita", "esquerda" (só o
-## frasco: a direita segue com a arma), "abertas" ou "" (nenhum).
+## frasco: a direita segue com a arma), "harpa" (a esquerda segura, a direita toca), "abertas" ou "" (nenhum).
 var gesto := ""
 var _fecho := {"Right": 0.0, "Left": 0.0}
 ## lado -> lista de [osso, rotação de descanso, eixo local, graus]
@@ -121,6 +121,9 @@ func _process_modification_with_delta(delta: float) -> void:
 			quer_esq = gesto == "duas"
 		"esquerda":
 			quer_esq = true
+		"harpa":
+			quer_esq = true
+			quer_dir = false
 	for lado in _dedos:
 		var alvo := 1.0 if (punhos and gesto == "") or (quer_dir if lado == "Right" else quer_esq) else 0.0
 		if coreo and alvo == 0.0:

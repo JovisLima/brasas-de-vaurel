@@ -407,7 +407,8 @@ static func arma(p: Node3D, id: String) -> void:
 
 ## Arma do cinto, presa às costas de chapa contra elas e sem luz nem faíscas. As curtas ficam com o cabo no ombro
 ## direito e a cabeça no quadril esquerdo, onde a mão pega; as de haste, com a ponta para cima.
-static func nas_costas(corpo, id: String, pintura: String = "") -> Node3D:
+## `espelha` cruza com a que já estiver lá (a da mão, enquanto o Bardo toca harpa).
+static func nas_costas(corpo, id: String, pintura: String = "", espelha: bool = false) -> Node3D:
 	var sk: Skeleton3D = corpo._sk
 	if sk == null or corpo.punho == null or not Game.WEAPONS.has(id) or id == "maos":
 		return null
@@ -425,6 +426,8 @@ static func nas_costas(corpo, id: String, pintura: String = "") -> Node3D:
 	var t: Array = ARMA_TRIPO.get(id, [1.0, 0.12, 0.0])
 	var haste := float(t[0]) > 1.3
 	var y := Vector3(-0.42, 0.9, 0.0).normalized() if haste else Vector3(0.52, -0.85, 0.0).normalized()
+	if espelha:
+		y.x = -y.x
 	var z := Vector3(0, 0, -1)
 	var meio := Vector3(0.0, -0.04 if haste else -0.1, -0.2)
 	var no_modelo := Transform3D(Basis(y.cross(z), y, z), (corpo._p("Spine2") as Vector3) + meio - y * (float(t[0]) * 0.5 - float(t[1])))

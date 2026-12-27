@@ -1122,6 +1122,9 @@ msgstr "%s: ready in %d s."
 msgid "Habilidade recarregando: %ds."
 msgstr "Skill recharging: %ds."
 
+msgid "O acorde %s volta em %ds."
+msgstr "Chord %s is back in %ds."
+
 msgid "Nenhum Enfumado na sua frente."
 msgstr "No Smokeborn in front of you."
 
@@ -8765,6 +8768,57 @@ msgstr "Swap weapons"
 
 msgid "Isso! Cada arma guarda a própria recarga enquanto está no cinto."
 msgstr "That's it! Each weapon keeps its own cooldown while on your belt."
+
+msgid "Acorde da harpa (Bardo)"
+msgstr "Harp chord (Bard)"
+
+msgid "Acordes da Harpa"
+msgstr "Harp Chords"
+
+msgid "Acorde C da harpa"
+msgstr "Harp chord C"
+
+msgid "%s toca o acorde C e atira uma nota no inimigo; %s toca o D e %s toca o E. Três na ordem certa dão uma Harmonia ao grupo: C C E ataque, C C D cura, C D E defesa."
+msgstr "%s plays chord C and throws a note at an enemy; %s plays D and %s plays E. Three in the right order grant the group a Harmony: C C E attack, C C D healing, C D E defense."
+
+msgid "Toque os acordes C, C e E (%s, %s, %s): o grupo inteiro bate mais forte."
+msgstr "Play the chords C, C and E (%s, %s, %s): the whole group hits harder."
+
+msgid "Feche uma Harmonia"
+msgstr "Complete a Harmony"
+
+msgid "Que bonito! As outras duas estão em cima das suas habilidades: C C D cura e C D E defende."
+msgstr "Beautiful! The other two are shown above your abilities: C C D heals and C D E protects."
+
+msgid "Harmonia de Ataque"
+msgstr "Harmony of Attack"
+
+msgid "Harmonia de Cura"
+msgstr "Harmony of Healing"
+
+msgid "Harmonia de Defesa"
+msgstr "Harmony of Defense"
+
+msgid "Harmonia de Ataque!"
+msgstr "Harmony of Attack!"
+
+msgid "Harmonia de Cura!"
+msgstr "Harmony of Healing!"
+
+msgid "Harmonia de Defesa!"
+msgstr "Harmony of Defense!"
+
+msgid "Você leva %d%% menos dano. Soma com outras proteções."
+msgstr "You take %d%% less damage. Stacks with other protections."
+
+msgid "Esq."
+msgstr "Left"
+
+msgid "Dir."
+msgstr "Right"
+
+msgid "Meio"
+msgstr "Mid"
 
 # Mago, cajados e os poderes dele
 msgid "Mago"
