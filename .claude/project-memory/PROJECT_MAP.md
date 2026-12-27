@@ -13,7 +13,7 @@ _Base: main @ dff8108 (2026-12-20). Atualize só o trecho que mudar e registre n
 | `shaders/` | 2 shaders pictóricos (forte do acampamento, calçamento). |
 | `assets/efeitos/` | Texturas de VFX `fx_*.png` (ver ASSET_INDEX.md). |
 | `assets/modelos/` | ~380 MB de `.glb` (Kenney, Quaternius, Tripo, Meshy). Não inventariar de novo; ver ASSET_INDEX.md. |
-| `assets/sons/`, `assets/musica/` | Áudio CC0 (+ sons sintetizados em `scripts/fx.gd`). |
+| `assets/sons/`, `assets/musica/` | Áudio CC0 ou gerado no ElevenLabs, ver CREDITOS.md (+ sons sintetizados em `scripts/fx.gd`). |
 | `tests/` | Cenas de teste e de foto (`fotos_*.tscn`), `smoke_test.tscn` (CI), `desempenho.tscn`, `coop.sh`. |
 | `tools/` | Scripts Python de importação/limpeza; `tools/blender/` (rig/anim de criaturas, roda dentro do Blender). |
 | `docs/` | `arte_fosca.md` (estilo pictórico fosco). |

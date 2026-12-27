@@ -1124,9 +1124,7 @@ func pedir_retorno() -> void:
 	velocity = Vector3.ZERO
 	Fx.play("sino", -6.0, 0.0, 1.4)
 	main.hud.toast("Voltando para a vila... fique parado.")
-	if _retorno_fx == null or not is_instance_valid(_retorno_fx):
-		_retorno_fx = Fx.embers(self, Vector3(0, 0.4, 0), 0.9, 40)
-	Util.ring(main, global_position, Color(1.0, 0.6, 0.25), 1.6)
+	_retorno_fx = main.portais.partida(global_position, RETORNO_CANAL)
 
 
 ## Andar (tecla) ou levar dano cancela. Escorregar numa encosta ou ser empurrado para fora de uma rocha
@@ -1141,14 +1139,13 @@ func _canalizar_retorno(delta: float, input: Vector2) -> void:
 	retorno_left = 0.0
 	retorno_cd = RETORNO_RECARGA
 	_apagar_retorno_fx()
-	Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.3), 24, 5.0, 0.14, 0.6)
 	var destino: Vector3 = spawn_point
 	destino.y = main.altura(destino) + 0.5
 	global_position = destino
 	velocity = Vector3.ZERO
 	main.camera.global_position = global_position + main.CAMERA_OFFSET
+	main.portais.chegada(destino)
 	Fx.play("sino", -2.0, 0.0)
-	Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.3), 30, 5.0, 0.14, 0.7)
 	main.hud.toast("De volta à vila. Próximo retorno em %d min." % int(RETORNO_RECARGA / 60.0))
 
 
@@ -1159,9 +1156,7 @@ func _cancelar_retorno(aviso: String) -> void:
 
 
 func _apagar_retorno_fx() -> void:
-	if _retorno_fx != null and is_instance_valid(_retorno_fx):
-		_retorno_fx.emitting = false
-		_retorno_fx.get_tree().create_timer(2.5).timeout.connect(_retorno_fx.queue_free)
+	main.portais.encerrar(_retorno_fx)
 	_retorno_fx = null
 
 

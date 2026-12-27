@@ -34,6 +34,14 @@ jobs:
       - name: Importar o projeto
         run: ~/godot/godot --headless --path . --import || true
 
+      # rápido (uns 15 s): nenhuma arma pode aparecer de ponta-cabeça na mão do jogador
+      - name: Teste das armas na mão
+        run: |
+          set -o pipefail
+          timeout 180 ~/godot/godot --headless --path . --fixed-fps 30 res://tests/armas_na_mao.tscn 2>&1 | tee armas.txt
+          grep -q "ARMAS NA MÃO OK" armas.txt
+          if grep -q "SCRIPT ERROR" armas.txt; then echo "Erro de script encontrado"; exit 1; fi
+
       - name: Teste de fumaça
         run: |
           set -o pipefail
