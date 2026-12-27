@@ -5,6 +5,7 @@ extends "res://scripts/pose_oficio.gd"
 
 const Flecha = preload("res://scripts/flecha_fogo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
+const Vista = preload("res://scripts/vista.gd")
 ## Momentos de cada flechada (s): pano aceso, corda solta e fim.
 const ACENDE := 0.34
 const SOLTA := 1.1
@@ -148,6 +149,9 @@ func _pose() -> Dictionary:
 
 
 func _process_modification() -> void:
+	# fora da tela ninguém vê a pose (0,12 ms por vigia a cada quadro); a flecha sai de ponta(), que não depende dela
+	if not Vista.ve(quem):
+		return
 	super()
 	if not _ok or _arco == null:
 		return
