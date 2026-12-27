@@ -453,12 +453,17 @@ func pontos_ocupados() -> Array:
 
 ## Está numa das Arenas (debaixo do mapa)?
 func na_arena(pos: Vector3) -> bool:
+	return terra_da_arena(pos) != ""
+
+
+## A terra dona da Arena onde fica este ponto ("" fora delas).
+func terra_da_arena(pos: Vector3) -> String:
 	if pos.y > ARENA_Y + 50.0:
-		return false
+		return ""
 	for id in terras:
 		if terras[id].has("arena") and Util.flat_dist(pos, terras[id]["arena"]) < ARENA_RAIO + 12.0:
-			return true
-	return false
+			return id
+	return ""
 
 
 func estacoes() -> Array:

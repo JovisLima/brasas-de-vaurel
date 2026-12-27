@@ -3822,6 +3822,9 @@ msgstr "Defeat the guardian"
 msgid "%s: o portal está aberto. Desça à Arena e vença o chefe."
 msgstr "%s: the portal is open. Go down to the Arena and defeat the boss."
 
+msgid "%s guarda esta Arena. Para desistir, use a saída na beira dela (F)."
+msgstr "%s guards this Arena. To give up, use the exit at its edge (F)."
+
 msgid "Continuar temporada (dia %d, %s)"
 msgstr "Continue season (day %d, %s)"
 

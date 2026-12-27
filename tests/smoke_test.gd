@@ -2724,6 +2724,7 @@ func _run() -> void:
 	main._update_hud()
 	check(main.colosso_da_vez() == ch_a and main.hud.boss_box.visible and main.hud.boss_nome.text.begins_with("Carapaçu") and main.faixa_desejada() == "colosso_carapacu", "o guardião da Arena tem barra de vida e música de colosso")
 	check(main.zoom_cam > 1.3, "a câmera recua para o guardião caber na tela (%.2f)" % main.zoom_cam)
+	check(main.hud.area_label.text == "Arena · Ilha da Geleira" and main._objetivo_da_vez()[0] == "Vença o guardião", "na Arena, o painel mostra o nome dela e o objetivo é o guardião")
 	ch_a.shell_hp = 0.0
 	ch_a.take_hit(ch_a.health + 10.0, p, "neutro")
 	await wait(0.3)
