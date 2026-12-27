@@ -44,7 +44,7 @@ func pose() -> String:
 			or corpo.em_movimento() or corpo.acao != "":
 		return ""
 	if corpo.em_golpe():
-		if corpo.golpe in LIVRES or corpo.tipo == "soco" or corpo.CONJURAR.has(corpo.golpe):
+		if corpo.golpe in LIVRES or corpo.tipo == "soco":
 			return ""
 		return "golpe"
 	if POSES.has(corpo.guarda):
