@@ -163,6 +163,10 @@ func _process(delta: float) -> void:
 	Musica.querer(faixa_desejada())
 	for n in mascotes.nos.values():
 		n.visible = palco.mascotes_a_vista
+		if not n.has_meta("de_perto"):
+			n.set_meta("de_perto", true)
+			for p in n.find_children("*", "CPUParticles3D", true, false):
+				palco.virar_centelhas(p, 0.12, false)
 	_publicar_s -= delta
 	if _publicar_s <= 0.0:
 		_publicar_s = PUBLICAR_S
@@ -402,6 +406,13 @@ func abrir_sala() -> bool:
 	publicar()
 	tela.atualizar()
 	return true
+
+
+## O que muda nas Opções (o Modo de teste, por exemplo) aparece na hora na aba aberta.
+func _definir_opcao(valor, key: String) -> void:
+	super(valor, key)
+	if tela != null:
+		tela.atualizar()
 
 
 ## A mensagem que vai para os amigos: quem copia e abre o jogo já vê o convite no lobby.

@@ -1,5 +1,6 @@
 ## O caminho inteiro do lobby, como quem joga sozinho: conta nova, história, criar o personagem, escolher a classe e a
-## partida, JOGAR, a badalada, voltar ao lobby, continuar a temporada e começar outra com outra classe.
+## partida, JOGAR, a badalada, voltar ao lobby, continuar a temporada e começar outra com outra classe. No lobby, confere
+## também que dá para usar tudo só com o teclado, com o controle ou com o mouse.
 ## Uso: godot --headless --path . res://tests/lobby_teste.tscn   (uns 4 min: monta o mundo 3 vezes)
 ## Com tela e uma pasta depois de "--", tira fotos do caminho. Com PARTE=lobby para antes da primeira partida (15 s).
 extends Node
@@ -9,6 +10,7 @@ const VJ = preload("res://scripts/visual_jogador.gd")
 var falhas: PackedStringArray = []
 var pasta := ""
 var _piloto := false
+var _vistos := 0
 
 
 ## A cena de teste só solta o piloto na raiz e abre o jogo como ele abre: daí em diante quem troca de cena é o jogo.
@@ -76,6 +78,7 @@ func _rodar() -> void:
 	check(await ate(no_lobby, 60.0), "o jogo abre no lobby")
 	await _conta_nova()
 	await _so_teclado()
+	await _so_mouse()
 	if OS.get_environment("PARTE") != "lobby":
 		await _primeira_partida()
 		await _continuar()
@@ -118,6 +121,12 @@ func _conta_nova() -> void:
 	check(ac._escolher.disabled and cena.palco.bonecos[1].oficio == "sineiro", "classe trancada aparece no palco, mas não dá para escolher")
 	ac._confirmar()
 	check(cena.meu_cartao()["oficio"] != "sineiro", "confirmar uma trancada não faz nada")
+	Game.settings["tudo_liberado"] = true
+	ac.atualizar()
+	check(ac._aviso.visible and not ac._escolher.disabled, "com o Modo de teste ligado, a aba avisa por que tudo está aberto")
+	Game.settings["tudo_liberado"] = false
+	ac.atualizar()
+	check(not ac._aviso.visible and ac._escolher.disabled, "sem ele, os objetivos voltam a valer")
 	ac.focar("batedor")
 	ac._confirmar()
 	check(Save.account["oficio"] == "batedor" and cena.meu_cartao()["oficio"] == "batedor", "escolher a classe")
@@ -189,6 +198,88 @@ func _so_teclado() -> void:
 	check(_foco() == al._jogar, "fechar um menu devolve o foco ao botão de antes (%s)" % _texto_do_foco())
 
 
+## Leva o mouse até `onde` e, com `clica`, aperta e solta o botão esquerdo. Devolve quem está debaixo dele.
+func _mouse(onde: Vector2, clica := false) -> Control:
+	var vp := get_viewport()
+	var mov := InputEventMouseMotion.new()
+	mov.position = onde
+	mov.global_position = onde
+	vp.push_input(mov, true)
+	await get_tree().process_frame
+	var quem := vp.gui_get_hovered_control()
+	if clica:
+		for apertado in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = apertado
+			e.position = onde
+			e.global_position = onde
+			vp.push_input(e, true)
+			await get_tree().process_frame
+	return quem
+
+
+func _clicar(b: Control) -> void:
+	await _mouse(b.get_global_rect().get_center(), true)
+	await espera(0.5)
+
+
+## Botões à vista em `raiz` cujo meio o mouse não alcança: algo invisível por cima ou fora da tela.
+func _cobertos(raiz: Node, onde: String) -> PackedStringArray:
+	var ruins: PackedStringArray = []
+	var tela_toda := get_viewport().get_visible_rect()
+	for b in raiz.find_children("*", "BaseButton", true, false):
+		if not b.is_visible_in_tree() or b.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+			continue
+		var meio: Vector2 = b.get_global_rect().get_center()
+		# o que está rolado para fora de uma lista não conta
+		var rolado := false
+		var pai: Node = b.get_parent()
+		while pai is Control:
+			if (pai as Control).clip_contents and not (pai as Control).get_global_rect().has_point(meio):
+				rolado = true
+			pai = pai.get_parent()
+		if rolado:
+			continue
+		_vistos += 1
+		var quem: Control = await _mouse(meio)
+		if not tela_toda.has_point(meio) or quem == null or not (quem == b or b.is_ancestor_of(quem)):
+			ruins.append("%s: %s (em cima: %s)" % [onde, String(b.get("text")) if String(b.get("text")) != "" else String(b.name), "nada" if quem == null else String(quem.get_path()).right(60)])
+	return ruins
+
+
+## Só com o mouse: todo botão à vista recebe o clique, e o caminho até escolher outra classe funciona clicando.
+func _so_mouse() -> void:
+	var cena = Rede.main
+	var tela = cena.tela
+	var al = tela.paginas["lobby"]
+	var ruins: PackedStringArray = []
+	for aba in ["lobby", "classes", "personagem", "loja", "carreira"]:
+		tela.ir_para(aba)
+		await espera(0.7)
+		ruins.append_array(await _cobertos(tela, aba))
+	tela.ir_para("lobby")
+	await espera(0.7)
+	al._abrir_escolha()
+	await espera(0.5)
+	ruins.append_array(await _cobertos(al._escolher, "escolha da partida"))
+	al._abrir_bagagem()
+	await espera(0.5)
+	ruins.append_array(await _cobertos(al._escolher, "bagagem"))
+	al._escolher.visible = false
+	await espera(0.3)
+	check(ruins.is_empty(), "mouse: os %d botões à vista recebem o clique%s" % [_vistos, "" if ruins.is_empty() else " · " + " · ".join(ruins)])
+	var ac = tela.paginas["classes"]
+	for id in ["armadilheiro", "batedor"]:
+		await _clicar(tela._botoes["classes"])
+		await _clicar(ac._cartoes[id])
+		check(tela.aba == "classes" and ac.foco == id and cena.palco.bonecos[1].oficio == id, "mouse: clicar em %s mostra a classe no palco" % id)
+		await _clicar(ac._escolher)
+		check(Save.account["oficio"] == id, "mouse: clicar em ESCOLHER troca de classe")
+	await _clicar(tela._botoes["lobby"])
+	check(tela.aba == "lobby" and al._jogar.is_visible_in_tree() and not al._jogar.disabled, "mouse: de volta ao Lobby, com o JOGAR pronto")
+
+
 func _comecou(o_que: String) -> bool:
 	var ok := await ate(func(): return not Rede.no_lobby(), 30.0)
 	check(ok, "%s: sai do lobby" % o_que)
@@ -200,7 +291,7 @@ func _comecou(o_que: String) -> bool:
 
 
 func _primeira_partida() -> void:
-	Rede.main.jogar()
+	await _clicar(Rede.main.tela.paginas["lobby"]._jogar)
 	if not await _comecou("temporada nova"):
 		return
 	var m = Rede.main
