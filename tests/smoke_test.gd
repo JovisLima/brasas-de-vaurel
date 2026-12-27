@@ -2908,7 +2908,11 @@ func _run() -> void:
 				# (a Poça do Lodo, acampamento do Charco, também tem lodinhos: conta só os novos)
 				var lod0 := _count_kind("lodinho")
 				b.take_hit(b.max_health * 0.3, p, "neutro")
-				await wait(0.1)
+				# ela termina o golpe em curso, incha e solta as três bolhas: os Lodinhos nascem onde elas caem
+				for _i in 50:
+					await wait(0.2)
+					if _count_kind("lodinho") - lod0 >= 3:
+						break
 				check(_count_kind("lodinho") - lod0 == 3, "Mãe-Lodo se divide")
 				b.burn(5.0)
 				b.take_hit(b.max_health * 0.3, p, "neutro")
