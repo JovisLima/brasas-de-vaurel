@@ -1,6 +1,7 @@
 ## Mede a luta dos colossos: cada um anda na rota com um jogador grudado nele. Conta os golpes, confere que
 ## nenhum se repete em seguida, que o corpo não pula e que ele avança, e soma o dano por segundo.
 ## godot --headless --path . res://tests/colosso_golpes.tscn -- [segundos] [tipos...]
+## Um tipo pode levar o elemento da variante: carapacu+fogo.
 extends Node
 
 const TIPOS := ["eco", "carapacu", "mae_lodo", "tecelao", "arauto", "sentinela", "silencio"]
@@ -41,7 +42,7 @@ func _medir(main, tipo: String, tempo: float) -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
 	await get_tree().physics_frame
-	main._spawn_boss(tipo, 0)
+	main._spawn_boss(tipo.get_slice("+", 0), 0, tipo.get_slice("+", 1) if "+" in tipo else "")
 	var c = main.colossus
 	main.colossus = null
 	var p = main.player

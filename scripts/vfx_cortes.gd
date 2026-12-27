@@ -374,7 +374,7 @@ static func raios(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary = {}
 	if todos.is_empty():
 		return null
 	var dura := float(op.get("dura", 0.24))
-	var m := M._mat("raio", pal, op)
+	var m := M._mat("relampago", pal, op)
 	m.set_shader_parameter("dura", dura)
 	m.set_shader_parameter("calmo", float(op.get("calmo", 0.0)))
 	m.set_shader_parameter("corre", float(op.get("corre", 0.0)))
@@ -397,7 +397,7 @@ static func raios(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary = {}
 	return no
 
 
-## Fita de 28 gomos: UV.x do começo ao fim, UV.y de um lado ao outro (o raio.gdshader faz a forma).
+## Fita de 28 gomos: UV.x do começo ao fim, UV.y de um lado ao outro (o relampago.gdshader faz a forma).
 static func _fita_reta() -> Mesh:
 	if not _formas.has("fita"):
 		var g := _Malha.new()
@@ -627,7 +627,7 @@ static func gotas(raiz: Node, pos: Vector3, raio: float, altura: float, pal: Dic
 	no.name = "Gotas"
 	raiz.add_child(no)
 	no.global_position = pos
-	var m := M._mat("raio", pal, op)
+	var m := M._mat("relampago", pal, op)
 	m.set_shader_parameter("dura", queda)
 	m.set_shader_parameter("calmo", 1.0)
 	m.set_shader_parameter("corre", 0.0)
@@ -738,7 +738,10 @@ static func acesa(no: Node, pal: Dictionary, op: Dictionary = {}) -> Luz:
 ## Peça de efeito pendurada em alguém: a forma dela vem do shader, então luz por cima mostraria a malha crua.
 static func _de_efeito(mi: MeshInstance3D) -> bool:
 	var m := mi.material_override as ShaderMaterial
-	return m != null and m.shader != null and m.shader.resource_path.begins_with(M.DIR)
+	if m == null or m.shader == null:
+		return false
+	# a pele dos colossos elementais mora na mesma pasta, mas é corpo
+	return m.shader.resource_path.begins_with(M.DIR) and not m.shader.resource_path.contains("colosso_corpo")
 
 
 ## Quem foi acertado fica contornado de luz por `dura` s.

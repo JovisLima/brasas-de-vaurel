@@ -2920,6 +2920,7 @@ func _start_day() -> void:
 		tempo.definir("")
 	else:
 		tempo.sortear(day, rng)
+	_preparar_colosso()
 	missoes.sortear(0 if guiada.adiar("pedido") else day, rng)
 	_update_caravan()
 	if not desafio.ativo:
@@ -2950,6 +2951,16 @@ func previsao_do_colosso() -> String:
 	if kind == "":
 		return ""
 	return Elementos.previsao(kind, BossScript.NAMES[kind], Elementos.variante(kind, tempo))
+
+
+## A pele e os ataques do colosso desta noite ficam prontos já de manhã: montar tudo na hora em que ele sobe daria um
+## engasgo.
+func _preparar_colosso() -> void:
+	var kind := chefe_da_noite(day)
+	var el := Elementos.variante(kind, tempo) if kind != "" else ""
+	if el != "":
+		BossScript.PeleElemental.preparar(kind, el)
+		ImpactosScript.VfxElementos.aquecer(self, el)
 
 
 # ---- o ataque que continua de dia
@@ -4739,7 +4750,7 @@ func _update_hud() -> void:
 	if missoes.ativo():
 		chips.append(["Pedido: " + missoes.texto(), Color(1.0, 0.82, 0.5)])
 	if tempo.atual != "":
-		chips.append([tempo.nome(), Color(0.8, 0.88, 1.0) if tempo.atual != "chuva_cinzas" else Color(0.85, 0.6, 0.45)])
+		chips.append([tempo.nome(), {"chuva_cinzas": Color(0.85, 0.6, 0.45), "vendaval": Color(0.92, 0.78, 0.54)}.get(tempo.atual, Color(0.8, 0.88, 1.0))])
 	if state != "playing":
 		chips.clear()  # fim da temporada: nada de frio, clima ou pedido por trás da mensagem final
 	var livres: int = ProgressaoScript.pontos_do_nivel(player.nivel) - ProgressaoScript.gastos(player.arvore)
@@ -6786,6 +6797,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	var tp := String(f.get("tempo", ""))
 	if tp != tempo.codigo():
 		tempo.definir(tp)
+		_preparar_colosso()
 		if tp != "":
 			hud.toast(tempo.texto())
 	clima.aplicar_rede(f.get("clima", {}))

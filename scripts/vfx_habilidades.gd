@@ -865,6 +865,9 @@ static func _fogo_no_corpo(q, pal: Dictionary, dura: float) -> void:
 	if q == null or not C.ok(q):
 		return
 	_solta_no(q, "FogoNoCorpo")
+	# já em chamas (ou enfraquecido) pelo elemento: as labaredas do estado bastam
+	if q.has_node("Estado_fogo") or q.has_node("Estado_sombra"):
+		return
 	var r := clampf(float(q.get("hit_radius")) if q.get("hit_radius") != null else 0.6, 0.5, 2.6)
 	var no := M.linguas(q, r * 0.8, r * 2.3, pal, {"tam": 0.4 + r * 0.8, "dura": dura, "atraso": 0.12})
 	if no != null:

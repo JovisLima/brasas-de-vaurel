@@ -11,6 +11,8 @@ const Util = preload("res://scripts/util.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const VfxColossos = preload("res://scripts/vfx_colossos.gd")
+const VfxElementos = preload("res://scripts/vfx_elementos.gd")
+const GolpesElementais = preload("res://scripts/golpes_elementais.gd")
 const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
 
 const CHUVA_INTERVALO := Vector2(2.2, 3.6)
@@ -141,6 +143,10 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 		"colosso":
 			# golpes dos colossos (boss.gd/enemy.gd): [acao, raio, kind]
 			VfxColossos.rede(main, pos, args)
+		"elemento":
+			# ataques das variantes elementais (golpes_elementais.gd): o desenho e o empurrão da água
+			VfxElementos.mostrar(main, pos, args)
+			GolpesElementais.empurrar(main, pos, args)
 		"impacto":
 			var estrela := String(args[0]) == "estrela"
 			var cor := Color(1.0, 0.55, 0.15) if estrela else Color(0.62, 0.55, 0.48)

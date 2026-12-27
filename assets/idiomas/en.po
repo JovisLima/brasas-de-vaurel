@@ -8391,6 +8391,75 @@ msgstr "You only have one weapon. Ivo Malho forges another, and the one in your 
 msgid "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A da sua mão vai para o cinto.\"\nOficina: %s. %s troca as duas. Armas que você já teve voltam de graça."
 msgstr "\"Wood, stone and embers on the table, and I hammer the blade. The one in your hand goes to the belt.\"\nWorkshop: %s. %s swaps the two. Weapons you already owned come back for free."
 
+msgid "Golpes seguidos põem o alvo em chamas."
+msgstr "Repeated hits set the target on fire."
+
+msgid "Golpes seguidos congelam o alvo (o colosso fica mais lento)."
+msgstr "Repeated hits freeze the target (a colossus gets slower)."
+
+msgid "Golpes seguidos encharcam: o alvo fica lento, e raio e gelo pegam nele em dobro."
+msgstr "Repeated hits soak the target: it slows down, and lightning and ice build up on it twice as fast."
+
+msgid "Golpes seguidos eletrocutam: o alvo leva mais dano e a descarga pula para quem está perto."
+msgstr "Repeated hits electrocute: the target takes more damage and the discharge jumps to whoever is near."
+
+msgid "Golpes seguidos abalam: o alvo fica tonto (o colosso demora mais a bater)."
+msgstr "Repeated hits shake the target: it gets dazed (a colossus takes longer to strike)."
+
+msgid "Golpes seguidos enfraquecem: o alvo machuca menos."
+msgstr "Repeated hits weaken the target: it deals less damage."
+
+msgid "Em chamas!"
+msgstr "On fire!"
+
+msgid "Congelado!"
+msgstr "Frozen!"
+
+msgid "Resfriado!"
+msgstr "Chilled!"
+
+msgid "Encharcado!"
+msgstr "Soaked!"
+
+msgid "Eletrocutado!"
+msgstr "Electrocuted!"
+
+msgid "Abalado!"
+msgstr "Shaken!"
+
+msgid "Enfraquecido!"
+msgstr "Weakened!"
+
+msgid "Em chamas"
+msgstr "On fire"
+
+msgid "O fogo do colosso tira sua vida aos poucos. Role para apagar."
+msgstr "The colossus's fire drains your health bit by bit. Roll to put it out."
+
+msgid "Encharcado"
+msgstr "Soaked"
+
+msgid "Sua estamina volta na metade da velocidade."
+msgstr "Your stamina comes back at half speed."
+
+msgid "Eletrocutado"
+msgstr "Electrocuted"
+
+msgid "Você leva 20% mais dano."
+msgstr "You take 20% more damage."
+
+msgid "Abalado"
+msgstr "Shaken"
+
+msgid "Você causa 20% menos dano."
+msgstr "You deal 20% less damage."
+
+msgid "Enfraquecido"
+msgstr "Weakened"
+
+msgid "Toda cura vale a metade em você."
+msgstr "All healing on you is halved."
+
 msgid "A chuva passou. Os vigias reacendem as chamas da vila."
 msgstr "The rain is over. The guards are relighting the village flames."
 
@@ -8426,3 +8495,9 @@ msgstr "The rain is over. Let's light this again."
 
 msgid "Lenha molhada demora, mas pega."
 msgstr "Wet wood takes a while, but it catches."
+
+msgid "Vendaval de Poeira"
+msgstr "Dust Storm"
+
+msgid "O vento levanta a terra seca e descobre os veios: cada golpe de ferramenta numa pedra rende +1."
+msgstr "The wind lifts the dry earth and lays the veins bare: every tool hit on a rock gives +1."

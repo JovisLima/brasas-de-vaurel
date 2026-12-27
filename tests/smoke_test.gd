@@ -3282,7 +3282,7 @@ func _run() -> void:
 	var sf_e: int = main.sem_fim_chefes
 	var sem_fim_e: bool = main.sem_fim
 	main.sem_fim = false
-	main._spawn_boss("eco")
+	main._spawn_boss("eco", -1, "")  # o de sempre: no tempo ruim ele troca o pedregulho pelos ataques do elemento
 	await wait(0.1)
 	var b_e = main.colossus
 	p.global_position = b_e.global_position + Vector3(0, 1, 12)

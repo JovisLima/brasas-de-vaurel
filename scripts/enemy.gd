@@ -16,6 +16,7 @@ const MagiaProfana = preload("res://scripts/magia_profana.gd")
 const VfxColossos = preload("res://scripts/vfx_colossos.gd")
 const VfxImpacto = preload("res://scripts/vfx_impacto.gd")
 const VfxCortes = preload("res://scripts/vfx_cortes.gd")
+const EstadosElementais = preload("res://scripts/estados_elementais.gd")
 const PassoRelevo = preload("res://scripts/passo_relevo.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 
@@ -254,6 +255,8 @@ var no_sal_left := 0.0
 ## Lentidão (Lança de Sal-Cristal, Afundar do Malho): anda na metade/70% da velocidade.
 var lento_left := 0.0
 var lento_fator := 1.0
+## O que os elementos fizeram nele: queimar, congelar... (estados_elementais.gd; nulo até o primeiro golpe com elemento).
+var estados = null
 var visual: Node3D
 var body_mesh: MeshInstance3D
 var base_color := Color(0.2, 0.18, 0.23)
@@ -408,6 +411,10 @@ func _physics_process(delta: float) -> void:
 		if global_position.y < h_chao - 0.4:
 			global_position.y = h_chao + 0.1
 			velocity.y = 0.0
+	if estados != null:
+		estados.passo(delta)
+		if health <= 0.0:
+			return
 	if kind == "boneco":
 		# se recompõe sozinho depois de um tempo sem apanhar
 		retarget_cd -= delta
@@ -1098,8 +1105,8 @@ func _spit_land(ball: Node3D, land: Vector3, dmg: float, cor: Color = Color(1.0,
 
 ## Fogo (torres, pulso do sino, Martelo-Brasa). Só importa para alguns colossos.
 func lentidao(seconds: float, fator: float = 0.7) -> void:
-	lento_left = maxf(lento_left, seconds)
 	lento_fator = minf(fator, lento_fator) if lento_left > 0.0 else fator
+	lento_left = maxf(lento_left, seconds)
 
 
 func burn(_seconds: float) -> void:
@@ -1303,6 +1310,8 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 			amount *= _aplicar_combo(combo, from)
 	if mark_left > 0.0:
 		amount *= 1.5
+	if estados != null:
+		amount *= estados.leva()
 	# bestiário com a dica liberada: quem conhece o inimigo bate mais forte
 	if main != null and main.bestiario != null and from != null and is_instance_valid(from) and from.is_in_group("players"):
 		amount *= main.bestiario.bonus_dano(kind)
@@ -1312,6 +1321,7 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 		amount *= from.bonus_no_alvo(self)
 	if kind == "boneco":
 		health = maxf(1.0, health - amount)
+		EstadosElementais.bateu(self, el, amount, from)
 		retarget_cd = 3.0
 		Util.flash(body_mesh, base_color)
 		Fx.float_text(global_position + Vector3(0, 2.4, 0), "%d" % int(round(amount)), Elementos.cor(el) if el != "" else Color(1.0, 0.85, 0.5))
@@ -1346,6 +1356,8 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 				retarget_cd = 0.0
 	if health <= 0.0:
 		_die()
+	else:
+		EstadosElementais.bateu(self, el, amount, from)
 
 
 ## Jogador que está em "de" (quem bateu), para o impacto saber a arma. Nulo se foi torre, vigia ou magia.
