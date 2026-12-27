@@ -29,7 +29,7 @@ const DUAS_MAOS := ["martelo", "lanca"]
 ## Onde a mão esquerda segura, medido ao longo do cabo a partir da mão direita (negativo = mais perto do pé do cabo).
 const MAO_ESQ := {"martelo": -0.17, "lanca": 0.42}
 ## Lança parada no corpo do Meshy: direção do cabo e onde a mão esquerda segura (m à frente da direita).
-const LANCA_DIR_GENTE := Vector3(0.3, 0.5, 0.81)
+const LANCA_DIR_GENTE := Vector3(-0.17, 0.96, 0.12)
 const LANCA_MAO_ESQ_GENTE := 0.24
 ## Pulso de gente (ver _pulso_natural): torção máxima do antebraço e dobra máxima do pulso parado e no golpe.
 const TORCAO_MAX := deg_to_rad(100.0)
@@ -100,7 +100,7 @@ const LEVANTA_DUR := 1.0
 var modelo: Node3D
 var dono: Node3D
 var punho: Node3D
-## Pegada de fábrica do punho (a camada de golpes gira o machado meia volta na mão).
+## Pegada de fábrica do punho.
 var punho_base := Basis.IDENTITY
 ## Mão com dedos (corpo do Meshy): o punho fica na palma e o pulso dobra como o de gente (_pulso_natural).
 var _pulso_gente := false
@@ -215,12 +215,13 @@ static func montar(modelo_no: Node3D, quem: Node3D, punho_no: Node3D) -> Node:
 	sk.add_child(c)
 	if golpes_novos:
 		c.camada = load("res://scripts/camada_golpes.gd").prender(c, sk)
-		if c.camada != null:
-			c.coreo = load("res://scripts/coreografia.gd").prender(c, sk)
-			c.acoes = load("res://scripts/camada_acoes.gd").prender(c, sk)
-			c.suaviza = load("res://scripts/suaviza_corpo.gd").prender(c, sk)
-			load("res://scripts/pes_no_chao.gd").prender(c, sk)
-			load("res://scripts/contato_escalada.gd").prender(c, sk)
+	load("res://scripts/porte_arma.gd").prender(c, sk)
+	if c.camada != null:
+		c.coreo = load("res://scripts/coreografia.gd").prender(c, sk)
+		c.acoes = load("res://scripts/camada_acoes.gd").prender(c, sk)
+		c.suaviza = load("res://scripts/suaviza_corpo.gd").prender(c, sk)
+		load("res://scripts/pes_no_chao.gd").prender(c, sk)
+		load("res://scripts/contato_escalada.gd").prender(c, sk)
 	return c
 
 
@@ -310,9 +311,9 @@ func _rel(no: Node3D, ate: Node3D) -> Transform3D:
 	return t
 
 
-## Pegada normal da arma na mão direita, com a meia volta do machado.
+## Pegada normal da arma na mão direita.
 func pegada() -> Basis:
-	return punho_base * Basis(Vector3.UP, float(camada._giro_arma)) if camada != null else punho_base
+	return punho_base
 
 
 func duas_maos() -> bool:
@@ -484,8 +485,10 @@ func _process_modification() -> void:
 		preparo += dt
 	rolando -= dt
 	if clipes:
+		var valia := influence
 		_clipes(dt)
-		if influence <= 0.001:
+		# o motor mistura este quadro com a influência que valia antes: no fim da descida a pose ainda conta
+		if influence <= 0.001 and (valia <= 0.001 or valia > 0.5):
 			_rastro_do_golpe(_golpe_estado())
 			return
 	_rolar_p = move_toward(_rolar_p, 1.0 if rolando > 0.0 else 0.0, dt * 22.0)  # encolhe logo no começo da volta
@@ -737,7 +740,7 @@ func _pose(dt: float) -> void:
 	# mão um pouco para fora do quadril, arma em pé na frente do corpo (antes ficava deitada na cintura)
 	var r_alvo := ombro_r + Vector3(-0.15, -0.48 + 0.08 * corrida, 0.1 + 0.12 * corrida - amp * balanco * 0.6)
 	var arma_dir := Vector3(-0.22, 0.78, 0.58).normalized()  # cabo para cima, um pouco à frente e para fora
-	var fio := Vector3(0, 0.85, -0.55)
+	var fio := Vector3(0, -0.85, 0.55)
 	var l_alvo := ombro_l + Vector3(0.15, -0.46 + 0.08 * corrida + 0.06 * maxf(balanco, 0.0), 0.06 + 0.1 * corrida + amp * balanco)
 	if duas_maos():
 		if tipo == "lanca":
@@ -745,29 +748,33 @@ func _pose(dt: float) -> void:
 			# lança inclinada para cima, ao lado do corpo: o pé do cabo fica fora do tronco
 			r_alvo = ombro_r + Vector3(-0.16, -0.4 + 0.06 * corrida, 0.12 - 0.06 * balanco)
 			arma_dir = Vector3(-0.12, 0.62, 0.78).normalized()
-			fio = Vector3(0, 1, 0)
+			fio = Vector3(0, -1, 0)
 			if _pulso_gente:
-				# corpo do Meshy (braços mais curtos que os da Kenney): mão direita na frente da barriga e a lança
-				# cruzando para a esquerda, para a mão esquerda alcançar o cabo
-				r_alvo = ombro_r + Vector3(0.05, -0.44 + 0.06 * corrida, 0.17 - 0.06 * balanco)
+				# corpo do Meshy: em pé na frente do ombro direito, longe do rosto e ao alcance da mão esquerda
+				r_alvo = ombro_r + Vector3(-0.05, -0.42 + 0.06 * corrida, 0.2 - 0.06 * balanco)
+				if montado:
+					r_alvo += Vector3(-0.07, 0.2, 0.0)  # o cabo passa por fora da coxa
 				arma_dir = LANCA_DIR_GENTE.normalized()
 		else:
 			# martelo apoiado no ombro direito
 			r_alvo = ombro_r + Vector3(0.06, -0.3, 0.22)
-			arma_dir = Vector3(-0.1, 0.75, -0.65).normalized()
-			fio = Vector3(0, 0.6, 0.8)
-	# preparo do golpe carregado: arma atrás do ombro
+			arma_dir = Vector3(-0.1, 0.84, -0.52).normalized()
+			fio = Vector3(0, -0.6, -0.8)
+	# preparo do golpe carregado: arma erguida por cima do ombro (deitada atrás da cabeça, ela ficava de ponta-cabeça);
+	# a lança sobe menos, para a mão esquerda continuar no cabo
 	var ca := smoothstep(0.0, 1.0, carga) * (1.0 - peso_g)
 	if ca > 0.0:
-		r_alvo = r_alvo.lerp(ombro_r + Vector3(-0.12, 0.1, -0.22), ca)
-		arma_dir = arma_dir.slerp(Vector3(-0.35, 0.45, -0.82).normalized(), ca)
-		fio = fio.lerp(Vector3(0, 0, 1), ca)
+		var alto := Vector3(-0.16, 0.1, 0.05) if tipo != "lanca" else Vector3(-0.12, -0.25, 0.26)
+		var atras := Vector3(-0.2, 0.85, -0.5) if tipo != "lanca" else Vector3(-0.3, 0.9, -0.25)
+		r_alvo = r_alvo.lerp(ombro_r + alto, ca)
+		arma_dir = arma_dir.slerp(atras.normalized(), ca)
+		fio = fio.lerp(Vector3(0, 0, -1), ca)
 	# mirando: a arma recua ao lado do corpo e a mão esquerda aponta para onde o disparo vai
 	if mira and peso_g < 1.0:
 		var respira := 0.012 * sin(Time.get_ticks_msec() * 0.004)
 		r_alvo = ombro_r + Vector3(-0.14, -0.16 + respira, 0.08)
-		arma_dir = Vector3(-0.12, 0.62, 0.55).normalized()
-		fio = Vector3(0, 0.6, -0.8)
+		arma_dir = Vector3(-0.12, 0.8, 0.42).normalized()
+		fio = Vector3(0, -0.6, 0.8)
 		l_alvo = ombro_l + Vector3(-0.1, -0.06 - respira, 0.46)
 	# golpe
 	if peso_g > 0.0:
@@ -806,7 +813,7 @@ func _pose(dt: float) -> void:
 	_rastro_do_golpe(g)
 
 
-## Base da mão direita no espaço do modelo para a arma apontar `dir` (cabo) com o fio virado para `fio`.
+## Base da mão direita no espaço do modelo para a arma apontar `dir` (cabo) com o fio (lado dos dedos) para `fio`.
 func _base_da_mao(dir: Vector3, fio: Vector3) -> Basis:
 	var y := dir.normalized()
 	var f := fio - y * fio.dot(y)
@@ -814,8 +821,7 @@ func _base_da_mao(dir: Vector3, fio: Vector3) -> Basis:
 		f = Vector3(0, 0, 1) - y * y.z
 		if f.length() < 0.01:
 			f = Vector3(1, 0, 0)
-	f = f.normalized()
-	var x := -f
+	var x := f.normalized()
 	var z := x.cross(y)
 	var desejo := Basis(x, y, z)
 	var pl := punho_base.orthonormalized() if punho != null else Basis.IDENTITY
@@ -930,7 +936,7 @@ func _golpe_estado() -> Dictionary:
 			r["mao"] = tras.lerp(frente, p)
 			var mira := Vector3(0.06, -0.08 + alto * 0.3, 1.0) if golpe != "estocada_curta" else Vector3(0.05, 0.0, 1.0)
 			r["dir"] = mira.normalized()
-			r["fio"] = Vector3(0, 1, 0) if golpe != "estocada_curta" else Vector3(1, 0, 0)
+			r["fio"] = Vector3(0, -1, 0) if golpe != "estocada_curta" else Vector3(-1, 0, 0)
 			r["giro"] = lerpf(deg_to_rad(-35.0), deg_to_rad(15.0), p)
 			r["incl"] = lerpf(deg_to_rad(-4.0), deg_to_rad(12.0), p)
 			r["esq"] = Vector3(0.12, -0.38, lerpf(0.25, -0.12, p))
@@ -974,7 +980,7 @@ func _conjurar_estado(r: Dictionary) -> Dictionary:
 	var dir := dir_ac.normalized().slerp(dir_la.normalized(), est)
 	r["mao"] = mao
 	r["dir"] = dir
-	r["fio"] = Vector3(1, 0, 0)
+	r["fio"] = Vector3(-1, 0, 0)
 	r["giro"] = lerpf(deg_to_rad(-16.0 if not forte else -22.0), deg_to_rad(18.0 if not forte else 28.0), est) + tremor.x * 0.6
 	r["incl"] = lerpf(deg_to_rad(-6.0 if not forte else -10.0) * cresce, deg_to_rad(10.0 if not forte else 16.0), est)
 	# mão esquerda: aberta logo abaixo e ao lado do cristal; na estocada desce para junto do quadril
@@ -1137,15 +1143,7 @@ func _menos_torcido(lado: String, mao: Basis, quanto: float) -> Basis:
 		return mao
 	var neutro := _base(lado + "ForeArm") * _b(lado + "ForeArm").inverse() * _b(lado + "Hand")
 	var c := (mao * punho.transform.basis.orthonormalized().y).normalized()
-	var melhor := 0.0
-	var menor := INF
-	for k in 36:
-		var t := TAU * k / 36.0
-		var q := (neutro.inverse() * (Basis(c, t) * mao)).get_rotation_quaternion()
-		var ang := 2.0 * acos(clampf(absf(q.w), 0.0, 1.0))
-		if ang < menor:
-			menor = ang
-			melhor = t
-	if melhor > PI:
-		melhor -= TAU
+	# conta exata: de 10 em 10 graus, a mão parada tremia de um degrau para o outro
+	var q := (mao * neutro.inverse()).get_rotation_quaternion()
+	var melhor := -wrapf(2.0 * atan2(Vector3(q.x, q.y, q.z).dot(c), q.w), -PI, PI)
 	return Basis(c, melhor * quanto) * mao

@@ -96,7 +96,8 @@ static func _prefixo_tripo(sk: Skeleton3D) -> String:
 
 
 ## Empunhadura na mão direita: dentro dela, +Y corre pelo cabo (de onde a mão segura para a ponta)
-## e -X é o lado do fio/da cabeça da arma.
+## e +X é o lado dos nós dos dedos, para onde olha o fio do machado (-X é o lado do pulso). Nos corpos de reserva,
+## sem dedos, a frente é o -X.
 static func punho(modelo: Node3D) -> Node3D:
 	var mao := anexo(modelo, "RightHand")
 	var p := mao.get_node_or_null("Punho") as Node3D
@@ -149,8 +150,6 @@ static func _punho_na_palma(modelo: Node3D, sk: Skeleton3D, osso_mao: String) ->
 	cabo = (cabo - dedos * cabo.dot(dedos)).normalized()
 	cabo = (cabo - dedos * PEGADA_INCLINA).normalized()
 	var fio := (dedos - cabo * dedos.dot(cabo)).normalized()
-	# o corpo por código (corpo.gd) põe o fio da arma no -X do punho: aqui o -X fica para o lado do pulso,
-	# e assim a mão parada segura a arma em pé sem torcer o pulso
 	var x := fio
 	var desejo := Basis(x, cabo, x.cross(cabo))
 	var palmo := (meio - mao).length()
@@ -236,14 +235,14 @@ static func _aco(n: Node, cor: Color) -> void:
 
 
 ## Armas do Tripo (lote 7, assets/modelos/tripo/arm_<id>.glb): [comprimento total em metros, onde a mão
-## direita segura (metros a partir do pé do cabo), giro em Y para o fio/cabeça ficar em -X do punho, que é a
-## frente do golpe]. Tudo 18% menor que no lote 7 (pedido de 10/12: armas grandes demais na mão). Os de duas mãos seguram mais para baixo (a esquerda vai acima na lança e abaixo no martelo).
+## direita segura (metros a partir do pé do cabo), giro em Y para o fio ficar em +X do punho, o lado dos dedos: é ele
+## que olha para a frente com a arma em pé e que chega primeiro no golpe]. Tudo 18% menor que no lote 7 (pedido de 10/12: armas grandes demais na mão). Os de duas mãos seguram mais para baixo (a esquerda vai acima na lança e abaixo no martelo).
 const ARMA_TRIPO := {
-	"machado_madeira": [0.78, 0.10, PI],
-	"machado_pedra": [0.86, 0.10, PI],
+	"machado_madeira": [0.78, 0.10, 0.0],
+	"machado_pedra": [0.86, 0.10, 0.0],
 	"martelo_pedra": [1.11, 0.25, 0.0],
 	"lanca_sal": [1.64, 0.37, 0.0],
-	"racha_nevoa": [0.86, 0.10, PI],
+	"racha_nevoa": [0.86, 0.10, 0.0],
 	"lanca_mare": [1.80, 0.41, 0.0],
 	"lamina_sino": [1.07, 0.11, 0.0],
 	"espada_vigia": [0.95, 0.10, 0.0],  # tools/montar_espada_escudo.py
@@ -887,6 +886,14 @@ static func capa(modelo: Node3D, id: String) -> Array:
 	var costas := _grupo(modelo, "UpperChest", feitas)
 	var cor: Color = c["cor"]
 	var brilho := float(c["brilho"])
+	# capa de tecido que se mexe ao vivo (capa_viva.gd)
+	var viva: MeshInstance3D = load("res://scripts/capa_viva.gd").vestir(modelo, cor.lightened(0.1), brilho)
+	if viva != null:
+		feitas.append(viva)
+		viva.gola(costas)
+		if brilho > 0.0:
+			faiscas(costas, Vector3(0, CAPA_FECHO.y - CAPA_TAM.y * 0.8, CAPA_FECHO.z - 0.12), cor.lightened(0.2), 0.25, 8)
+		return feitas
 	if ResourceLoader.exists(Tripo.RAIZ + "tripo/cos_capa.glb"):
 		# modelo do Tripo, cinza-claro, tingido com a cor da capa
 		var pe := Node3D.new()

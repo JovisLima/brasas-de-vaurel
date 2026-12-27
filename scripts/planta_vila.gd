@@ -1,6 +1,6 @@
 ## Planta da vila: onde fica cada coisa dentro da muralha. No miolo (vila_arte.PRACA_RAIO) fica somente o
 ## Sino-Brasa; o resto se reparte nos quatro setores entre as ruas dos portões:
-##  - leste: forja, Ivo e Baú da Vila        - norte: fogueira da cozinha, curtume da Nena e estátua
+##  - leste: forja, Ivo e Baú da Vila        - norte: fogueira da cozinha e curtume da Nena
 ##  - oeste: altar, pira e Mestra Ilda       - sul: poço, quadros, Pipa, Serraria e Pedreira
 ## A Serraria e a Pedreira têm terreno certo: o jogador só as ativa com materiais (main.ativar_produtora).
 extends RefCounted
@@ -15,7 +15,6 @@ const PIRA := Vector3(-12.0, 0, -0.8)
 const ILDA := Vector3(-11.8, 0, -3.8)
 const NENA := Vector3(-3.4, 0, -11.0)
 const FOGUEIRA := Vector3(0.6, 0, -12.8)
-const ESTATUA := Vector3(3.6, 0, -11.4)
 const PIPA := Vector3(-5.4, 0, 11.3)
 const QUADRO_RENOME := Vector3(-3.2, 0, 11.2)
 const QUADRO_PEDIDOS := Vector3(3.4, 0, 11.8)
@@ -36,7 +35,7 @@ static func giro_produtora(kind: String) -> float:
 ## [posição, raio] de tudo o que tem lugar fixo, para o cenário e as obras desviarem.
 static func ocupados() -> Array:
 	var r: Array = [[FORJA, 1.9]]
-	for p in [IVO, BAU_VILA, ALTAR, PIRA, ILDA, NENA, FOGUEIRA, ESTATUA, PIPA, QUADRO_RENOME, QUADRO_PEDIDOS, BAU_PARTIDA, ESPELHO]:
+	for p in [IVO, BAU_VILA, ALTAR, PIRA, ILDA, NENA, FOGUEIRA, PIPA, QUADRO_RENOME, QUADRO_PEDIDOS, BAU_PARTIDA, ESPELHO]:
 		r.append([p, 1.0])
 	for k in PRODUTORAS:
 		r.append([PRODUTORAS[k], PRODUTORA_RAIO])

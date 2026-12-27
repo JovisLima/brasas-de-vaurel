@@ -653,7 +653,7 @@ Escolha no Sino-Brasa, na preparação: opção "Dificuldade". A escolha fica sa
   | 20 | Carregador de Brasa | bandeirolas em volta do sino |
   | 50 | Guardião da Vila | lanternas acesas no terreiro |
   | 90 | Sineiro de Vaurel | estandartes nos portões |
-  | 140 | Lenda da Névoa | estátua de brasa na vila |
+  | 140 | Lenda da Névoa | nenhum (a estátua de brasa saiu a pedido do usuário) |
 
 - Novo **Quadro de Renome** no hub, ao lado da Pipa. Ele mostra o título, o próximo título, tudo que as Memórias liberam e os modificadores e cores para ligar.
 - Novos desbloqueios:
@@ -886,6 +886,8 @@ Ainda não tem: coop online e música.
 
 `godot --path . res://tests/screenshot.tscn -- <pasta>` tira fotos da vila, da forja, das Salinas e da noite.
 
+`godot --headless --path . --fixed-fps 30 res://tests/armas_na_mao.tscn` confere que nenhuma arma aparece de ponta-cabeça na mão do jogador (uns 10 segundos). Rode depois de mexer em arma, pegada ou pose.
+
 ## Modelos do Tripo: Ivo
 - O Ivo Malho agora usa o primeiro modelo gerado no Tripo (`assets/modelos/tripo/npc_ivo.glb`, 18,8 mil triângulos, textura 1K).
 - `scripts/tripo.gd` coloca personagens do Tripo no jogo e reaproveita as animações que já existem (parado, andar, correr, atacar, soco, morrer): copia a rotação de cada osso do esqueleto da Kenney para o esqueleto "mixamorig" do Tripo e endireita braços e pernas, porque o Tripo vem em A-pose. Para um personagem novo do Tripo, basta `Tripo.personagem(no, "nome_do_arquivo", altura)`.
@@ -910,7 +912,7 @@ Ainda não tem: coop online e música.
   - `pai_pico_nevado` e `pai_vulcao`: em cima das chapadas distantes, além da Névoa, do lado da Geleira e das Cinzas. Para usar em outro lugar (relevo): `Tripo.objeto(no, "pai_vulcao", Vector3(largura, 0, 0))`.
   - `nat_musgo`: poste coberto de musgo, entre os enfeites grandes do Charco.
 - Segundo lote de construções do Tripo (texturas reduzidas para 2K): casas (barraca, cabana, casa pequena, casa comprida, casa dupla, torreta; `casas.gd` aceita peças `tripo/...` com altura em metros), forja, altar, espelho e baú da partida (`station.gd`), quadro de renome e quadro de pedidos, curtume atrás da Nena, banca de troca atrás da Dona Fia, barracas e moinho no acampamento da vila e nos acampamentos dos guardas, serraria e pedreira (produtoras) e a ponte de pedra na saída dos portões. Fotos: `... res://tests/fotos_tripo.tscn -- <pasta> vila2`.
-- Ofícios do jogador do Tripo (`ofc_<ofício>.glb`, 1,85 m): cada ofício tem o seu personagem, no jogador, nos convidados do coop e nos manequins da Sala dos Ofícios (1,7 m). Trocar de ofício refaz o modelo e põe de volta lenço, arma, armadura e capa (`player._montar_modelo`). O tom do Espelho d'Água só puxa um pouco a cor; a pele da Kenney não vale para os modelos do Tripo. A estátua de renome nível 5 é o Sineiro em cobre.
+- Ofícios do jogador do Tripo (`ofc_<ofício>.glb`, 1,85 m): cada ofício tem o seu personagem, no jogador, nos convidados do coop e nos manequins da Sala dos Ofícios (1,7 m). Trocar de ofício refaz o modelo e põe de volta lenço, arma, armadura e capa (`player._montar_modelo`). O tom do Espelho d'Água só puxa um pouco a cor; a pele da Kenney não vale para os modelos do Tripo.
 - `Equipamento.anexo` nos personagens do Tripo: ossos do tronco (quadril, peito, costas, pescoço, cabeça) usam os eixos do modelo (+X esquerda, +Y cima, +Z frente), mesmo com o esqueleto girado; as peças de armadura ficam menores (`ARMADURA_TRIPO`).
 - Capa cosmética do Tripo (`cos_capa.glb`), tingida com a cor de cada capa da loja e com brilho nas raras (`CAPA_TAM`, `CAPA_FECHO`). Fotos: `... res://tests/fotos_tripo.tscn -- <pasta> oficios`.
 - Textos na tela: nomes no mundo menores e só bem de perto (`PLACA_PERTO`/`PLACA_LONGE` no `main.gd`); o "(E)" aparece só na placa do que o E vai usar agora (`st_perto`). Falas dos moradores num balão pequeno com quebra de linha, uma por vez e só do morador mais perto.

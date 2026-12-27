@@ -473,7 +473,7 @@ func _pose(sk: Skeleton3D, c: Array, f: Dictionary, dt: float) -> void:
 			fio = gira * Vector3(0, 1, 0)
 		fio = Basis(dir.normalized(), deg_to_rad(_valor(c[G_ROLA], ta))) * fio.normalized()
 		# a mão que deixaria a arma onde o golpe pede, com a pegada normal
-		var mao := (corpo._base_da_mao(dir, -fio) as Basis).get_rotation_quaternion()
+		var mao := (corpo._base_da_mao(dir, fio) as Basis).get_rotation_quaternion()
 		if _peso < 1.0:
 			mao = _voltar("arma", guarda_d["mao"], mao, _peso)
 		if _falta > 0.0:
