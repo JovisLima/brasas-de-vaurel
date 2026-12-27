@@ -190,7 +190,7 @@ func _mostrar_sala() -> void:
 	if _igual("sala", [Rede.modo, cheio, Rede.sala.cheia(), Rede.sala.nome(1), Rede.upnp_estado, Rede.codigo_internet, Rede.codigo_rede, _nomes_de(salas), _nomes_de(sozinhos)]):
 		return
 	Pecas.esvaziar(_sala)
-	if Rede.cliente():
+	if Rede.cliente() and Rede.sala.membros.has(1):
 		_sala.add_child(_titulo_da_sala(tr("Sala de %s") % Rede.sala.nome(1), "Sair da sala"))
 		return
 	if Rede.host():

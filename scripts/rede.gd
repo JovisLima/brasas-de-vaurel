@@ -103,6 +103,7 @@ func entrar(ip: String, porta: int = PORTA) -> Error:
 	peer.host.compress(ENetConnection.COMPRESS_ZSTD)
 	multiplayer.multiplayer_peer = peer
 	modo = "cliente"
+	sala.esvaziar()  # até o anfitrião responder, não está em sala nenhuma
 	return OK
 
 
