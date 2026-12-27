@@ -3513,6 +3513,9 @@ msgstr "Equipment"
 msgid "%s já está no treino máximo"
 msgstr "%s is already at max training"
 
+msgid "%s está caído. Espere ele levantar para treinar."
+msgstr "%s is down. Wait for them to get up before training."
+
 msgid "Vigias da vila, %s"
 msgstr "Village guards, %s"
 
