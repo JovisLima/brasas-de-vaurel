@@ -22,9 +22,9 @@ class Chefe extends "res://scripts/boss.gd":
 	func _escolher_golpe(atras: bool) -> String:
 		return forcado if forcado != "" else super._escolher_golpe(atras)
 
-	func ao_bater(nome: String) -> void:
+	func ao_bater(nome: String, zonas: Array = []) -> void:
 		bateu += 1
-		super.ao_bater(nome)
+		super.ao_bater(nome, zonas)
 
 	## As âncoras só com ancoras=1: os fios delas passam na frente de tudo.
 	func _spawn_anchors(tipo: String = "") -> void:
@@ -320,7 +320,7 @@ func _quieto() -> void:
 	c.attack_cd = 1e9
 	c._area_cd = 1e9
 	c._lancar_cd = 1e9
-	for k in ["pedra_cd", "eco_cd", "toll_cd", "onda_cd", "lagrima_cd", "chamar_cd", "mud_cd", "summon_cd"]:
+	for k in ["pedra_cd", "eco_cd", "toll_cd", "chamar_cd", "mud_cd", "summon_cd"]:
 		if k in c:
 			c.set(k, 1e9)
 

@@ -339,11 +339,7 @@ def pesar_por_peca(malha, sementes, ossos, vinco=14.0, alisa=2, soltar=None, esc
         for i in p.vertices:
             votos[de[i]][nome] = votos[de[i]].get(nome, 0) + 1
     peca = [max(sorted(v), key=lambda n: v[n]) if v else None for v in votos]
-    nomes = {g.index: g.name for g in malha.vertex_groups}
-    auto = [{} for _ in pts]
-    for v in malha.data.vertices:
-        for g in v.groups:
-            auto[de[v.index]][nomes[g.group]] = max(auto[de[v.index]].get(nomes[g.group], 0.0), g.weight)
+    auto = _peso_automatico(malha, de, len(pts))
     peso = []
     for i, p in enumerate(pts):
         regra = ossos[peca[i]] if peca[i] else next(iter(ossos.values()))
@@ -361,10 +357,17 @@ def pesar_por_peca(malha, sementes, ossos, vinco=14.0, alisa=2, soltar=None, esc
         if a != b:
             viz[a].add(b)
             viz[b].add(a)
-    perto = {i for i in range(len(pts)) if any(peca[j] != peca[i] for j in viz[i])}
-    for _ in range(max(0, alisa - 1)):
+    _alisar_emendas(peso, viz, peca, alisa)
+    _gravar_pesos(malha, de, peso)
+    return peca
+
+
+def _alisar_emendas(peso, viz, peca, voltas):
+    """Mistura os pesos só em volta de onde uma peça encosta na outra."""
+    perto = {i for i in range(len(peso)) if any(peca[j] != peca[i] for j in viz[i])}
+    for _ in range(max(0, voltas - 1)):
         perto |= {j for i in perto for j in viz[i]}
-    for _ in range(alisa):
+    for _ in range(voltas):
         novo = {}
         for i in perto:
             m = {o: 0.5 * k for o, k in peso[i].items()}
@@ -374,6 +377,19 @@ def pesar_por_peca(malha, sementes, ossos, vinco=14.0, alisa=2, soltar=None, esc
             novo[i] = m
         for i, m in novo.items():
             peso[i] = m
+
+
+def _peso_automatico(malha, de, n):
+    """O peso que o esqueleto deu a cada ponto soldado: [{osso: peso}]."""
+    nomes = {g.index: g.name for g in malha.vertex_groups}
+    auto = [{} for _ in range(n)]
+    for v in malha.data.vertices:
+        for g in v.groups:
+            auto[de[v.index]][nomes[g.group]] = max(auto[de[v.index]].get(nomes[g.group], 0.0), g.weight)
+    return auto
+
+
+def _gravar_pesos(malha, de, peso):
     for g in malha.vertex_groups:
         g.remove(range(len(malha.data.vertices)))
     grupos = {g.name: g for g in malha.vertex_groups}
@@ -384,7 +400,49 @@ def pesar_por_peca(malha, sementes, ossos, vinco=14.0, alisa=2, soltar=None, esc
             if o not in grupos:
                 grupos[o] = malha.vertex_groups.new(name=o)
             grupos[o].add([v.index], k / t, 'REPLACE')
-    return peca
+
+
+def soltar_membros(malha, peca, ossos, ate, macio, alisa=9):
+    """Bicho de pele mole com o braço nascido colado no corpo: abaixo da altura `ate` corta a emenda e fecha os dois lados.
+    peca: (centro da face) -> nome da peça. ossos: {peça: osso -> é dela?}. Os ossos de fora somem do peso aos poucos, de
+    `macio` (alto) até `ate`; alisa: voltas de alisamento em volta da axila, onde braço e corpo seguem ligados."""
+    dono = descolar(malha, [peca(f.center) for f in malha.data.polygons], lambda a, b, p: a != b and p.z < ate)
+    de, pts = _soldados(malha)
+    votos = [{} for _ in pts]
+    viz = [set() for _ in pts]
+    for f, nome in zip(malha.data.polygons, dono):
+        vs = [de[i] for i in f.vertices]
+        for a, b in zip(vs, vs[1:] + vs[:1]):
+            votos[a][nome] = votos[a].get(nome, 0) + 1
+            if a != b:
+                viz[a].add(b)
+                viz[b].add(a)
+    peso, dono = [], [max(sorted(v), key=lambda n: v[n]) if v else next(iter(ossos)) for v in votos]
+    for p, auto, nome in zip(pts, _peso_automatico(malha, de, len(pts)), dono):
+        k = max(0.0, min(1.0, (p.z - ate) / (macio - ate)))
+        w = {o: x * (1.0 if ossos[nome](o) else k * k * (3 - 2 * k)) for o, x in auto.items()}
+        t = sum(w.values())
+        peso.append({o: x / t for o, x in w.items() if x > 0.0} if t > 0.02 else {})
+    vazios = [i for i, w in enumerate(peso) if not w]
+    while vazios:  # ponto de tampa, ou que só tinha osso de fora: fica com a média dos vizinhos já resolvidos
+        novo = {}
+        for i in vazios:
+            bons = [peso[j] for j in viz[i] if peso[j]]
+            if bons:
+                m = {}
+                for w in bons:
+                    for o, x in w.items():
+                        m[o] = m.get(o, 0.0) + x / len(bons)
+                novo[i] = m
+        if not novo:  # lasca solta: o ponto resolvido mais perto, da mesma peça
+            certos = {n: [i for i, w in enumerate(peso) if w and dono[i] == n] for n in ossos}
+            for i in vazios:
+                novo[i] = peso[min(certos[dono[i]], key=lambda j: (pts[j] - pts[i]).length_squared)]
+        for i, w in novo.items():
+            peso[i] = w
+        vazios = [i for i in vazios if i not in novo]
+    _alisar_emendas(peso, viz, dono, alisa)
+    _gravar_pesos(malha, de, peso)
 
 
 def encher_vao(malha, centro, raios, osso, cor_em, voltas=(14, 8)):

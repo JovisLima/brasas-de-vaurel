@@ -95,11 +95,16 @@ func _amarrar() -> void:
 		break
 	var osso := maxi(esq.find_bone("tear"), esq.find_bone("peito")) if esq != null else -1
 	var preso := {"em": dono.global_position + Vector3(0, 7, 0)}
+	# só os números deles: o fio pega fogo depois de o dono sumir, e uma espera que segura um nó já solto vira erro
+	var id_dono := dono.get_instance_id()
+	var id_esq := esq.get_instance_id() if esq != null else 0
 	var ate := func() -> Vector3:
-		if osso >= 0 and is_instance_valid(esq) and esq.is_inside_tree():
-			preso["em"] = esq.global_transform * esq.get_bone_global_pose(osso).origin
-		elif is_instance_valid(dono):
-			preso["em"] = dono.global_position + Vector3(0, 7, 0)
+		var e := instance_from_id(id_esq) as Skeleton3D if osso >= 0 else null
+		var d := instance_from_id(id_dono) as Node3D
+		if e != null and e.is_inside_tree():
+			preso["em"] = e.global_transform * e.get_bone_global_pose(osso).origin
+		elif d != null and d.is_inside_tree():
+			preso["em"] = d.global_position + Vector3(0, 7, 0)
 		return preso["em"]
 	var de := global_position + Vector3(0, 2.4, 0)
 	var sem := randf() * TAU

@@ -11,7 +11,7 @@ import sys
 _aqui = os.path.dirname(os.path.abspath(__file__))
 _nome, __name__ = __name__, "antigos"
 for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "pesos_regioes.py", "golpes_colossos.py", "golpes_sentinela.py",
-           "golpes_arauto.py", "golpes_patas.py", "golpes_carapacu.py", "golpes_tecelao.py"):
+           "golpes_arauto.py", "golpes_mae_lodo.py", "golpes_patas.py", "golpes_carapacu.py", "golpes_tecelao.py", "golpes_silencio.py"):
     exec(open(os.path.join(_aqui, _f), encoding="utf-8").read(), globals())
 __name__ = _nome
 
@@ -361,7 +361,7 @@ CRIATURAS["col_carapacu"]["anim"] = anim_gigante_patas("col_carapacu", anim_cara
     Mola(["olho_torre_e", "olho_torre_d"], 2.5, 0.25), Mola(["garra_e_b", "garra_e_c", "garra_d_b", "garra_d_c"], 2.5, 0.45, 0.8)], golpes_carapacu())
 CRIATURAS["col_tecelao"]["anim"] = anim_gigante_patas("col_tecelao", anim_tecelao, 3, (42, 0.62, 0.1, 0.04), [
     Mola([f"braco{i}_{l}_{s_}" for i in (1, 2) for l in "de" for s_ in "bc"], 3.0, 0.4, 0.9), Mola(["tear"], 1.6, 0.3), Mola(["cabeca"], 2.5, 0.5, 0.6)], golpes_tecelao())
-ANTIGOS = [*ANTIGOS_QUATRO, *ANTIGOS_DOIS, "ini_rastejante", "fen_escorpiao_sal", "ini_asa", "ini_vulto", *GIGANTES, "col_carapacu", "col_tecelao"]
+ANTIGOS = [*ANTIGOS_QUATRO, *ANTIGOS_DOIS, "ini_rastejante", "fen_escorpiao_sal", "ini_asa", "ini_vulto", *GIGANTES, "col_carapacu", "col_tecelao", "col_silencio"]
 
 
 def soltar_esqueleto(m):

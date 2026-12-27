@@ -40,7 +40,8 @@ static func paleta(kind: String) -> Dictionary:
 			return C.paleta(Color(0.55, 0.42, 0.22), {"nucleo": Color(1.0, 0.8, 0.5), "borda": Color(0.22, 0.15, 0.07),
 					"fumaca": Color(0.42, 0.36, 0.26), "acento": Color(1.0, 0.55, 0.18), "aviso": Color(0.9, 0.62, 0.25),
 					"queimado": Color(0.1, 0.07, 0.03), "detrito": "lodo", "detrito_cor": Color(1.0, 1.0, 1.0),
-					"aura_tex": "lodo", "aura_aditivo": false, "materia": "lodo"})
+					"aura_tex": "lodo", "aura_aditivo": false, "materia": "lodo", "materia_a": Color(0.15, 0.135, 0.2), "materia_b": Color(0.35, 0.335, 0.3),
+					"materia_c": Color(0.68, 0.64, 0.45)})
 		"tecelao": # brasa e fios sobre cinza
 			return C.paleta(Color(1.0, 0.48, 0.16), {"nucleo": Color(1.0, 0.88, 0.65), "borda": Color(0.34, 0.12, 0.04),
 					"fumaca": Color(0.3, 0.29, 0.31), "acento": Color(1.0, 0.8, 0.45), "aviso": Color(1.0, 0.55, 0.2),
@@ -65,7 +66,10 @@ static func paleta(kind: String) -> Dictionary:
 			return C.paleta(Color(0.6, 0.66, 0.74), {"nucleo": Color(0.9, 0.94, 1.0), "borda": Color(0.05, 0.05, 0.07),
 					"fumaca": Color(0.05, 0.05, 0.06), "acento": Color(1.0, 0.6, 0.25), "aviso": Color(0.5, 0.4, 0.9),
 					"queimado": Color(0.02, 0.02, 0.03), "detrito": "brasa", "detrito_cor": Color(0.12, 0.12, 0.14),
-					"aura_tex": "fumaca", "aura_aditivo": false, "materia": "sombra"})
+					"aura_tex": "fumaca", "aura_aditivo": false, "materia": "sombra",
+					# tinta: o preto, o que aparece entre as cerdas, e o lodo das poças (vfx_tinta.gd, lodo.gdshaderinc)
+					"tinta_a": Color(0.018, 0.014, 0.032), "tinta_b": Color(0.13, 0.1, 0.22),
+					"materia_a": Color(0.02, 0.018, 0.035), "materia_b": Color(0.07, 0.055, 0.12), "materia_c": Color(0.3, 0.24, 0.5)})
 	# colosso novo: brasa âmbar (assinatura do jogo)
 	return C.paleta(Color(1.0, 0.5, 0.2), {"aviso": Color(1.0, 0.35, 0.2), "queimado": Color(0.08, 0.05, 0.04),
 			"detrito": "brasa", "detrito_cor": Color(0.5, 0.42, 0.34), "aura_tex": "brasa", "aura_aditivo": true})

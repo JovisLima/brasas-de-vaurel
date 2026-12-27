@@ -256,13 +256,15 @@ func bater() -> void:
 	chefe.parado_left = maxf(chefe.parado_left, _segura(kit[nome]))
 	var juntos: Array = []
 	for z in _zonas:
+		if z[Golpes.DANO] <= 0.0:
+			continue
 		frentes.append({"z": z, "t": 0.0, "foi": juntos if bool(kit[nome].get("um_so", false)) else [], "golpe": nome})
 	var args := [nome, lado, ritmo, _zonas]
 	mostrar_acerto(args)
 	_mandar("acerta", args)
 	_frentes(0.0)
 	_na_vila()
-	chefe.ao_bater(nome)
+	chefe.ao_bater(nome, _zonas)
 	# no portão e no Sino não emenda: o cerco continua no passo de sempre
 	var segue := String(kit[nome].get("segue", ""))
 	if segue != "" and not _na_vila_agora and chefe.fase >= int(kit[nome].get("segue_fase", 1)):

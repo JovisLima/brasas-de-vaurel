@@ -563,98 +563,6 @@ def anim_tecelao(arm):
     amostrar(arm, "invocar", 54, invocar, laco=False)
 
 
-# ------------------------------------------------------------------ O SILÊNCIO
-# Manto vazio que flutua um palmo acima do chão. Nunca pisa: sobe e desce devagar, a barra do manto
-# ondula como fumaça e as mãos compridas pairam à frente. Ao avançar, inclina e o manto escorre
-# para trás.
-#   atacar : abre os braços e o manto como asas (o capuz sobe) e fecha num abraço à frente
-MANTO = ("f", "t", "e", "d")
-
-
-def manto(P, t, k=1.0, arrasto=0.0, vel=1):
-    # cada aba ondula com fase própria; "arrasto" puxa todas para trás (andando)
-    for i, n in enumerate(MANTO):
-        eixo = X if n in ("e", "d") else Y
-        sg = 1 if n in ("d", "f") else -1
-        for j, seg in enumerate("abc"):
-            f = vel * t + 0.25 * i + 0.15 * j
-            P.gira(f"manto_{n}_{seg}", eixo, 0.12 * k * math.sin(TAU * f) * (j + 1) / 2)
-            P.gira(f"manto_{n}_{seg}", Y if eixo is X else X, sg * 0.08 * k * math.cos(TAU * f))
-        P.gira(f"manto_{n}_a", X, -0.35 * arrasto)
-        P.gira(f"manto_{n}_b", X, -0.2 * arrasto)
-
-
-def anim_silencio(arm):
-    def mãos(P, t, frente=0.35, abre=0.1):
-        for lado, sg in LADOS:
-            braco(P, lado, sg, frente=frente + 0.06 * onda(t, 1, 0.3 if sg > 0 else 0.6), abre=abre, cotovelo=0.45 + 0.05 * onda(t))
-            P.gira(f"mao_{lado}", X, -0.2 * onda(t, 1, 0.1))
-
-    def parado(t):
-        P = Pose()
-        P.move("raiz", (0, 0, 0.012 * onda(t)))
-        manto(P, t, 1.0, 0.0, 1)
-        mãos(P, t)
-        P.gira("coluna", X, 0.05 + 0.02 * onda(t, 1, 0.2))
-        P.gira("cabeca", Z, 0.25 * onda(t, 0.5))
-        P.gira("cabeca", X, 0.1)
-        return P
-
-    def andar(t):
-        P = Pose()
-        P.move("raiz", (0, 0, 0.01 * onda(t, 2)))
-        manto(P, t, 1.3, 1.0, 2)
-        mãos(P, t, frente=0.15, abre=0.15)
-        P.gira("quadril", X, 0.15)
-        P.gira("coluna", X, 0.08)
-        P.gira("peito", Y, 0.04 * onda(t))
-        return P
-
-    def ataque(t):
-        P = Pose()
-        abre = curva(t, [(0, 0), (0.45, 1), (GOLPE, 1.05), (GOLPE + 0.08, -0.2), (0.85, -0.2), (1, 0)])
-        fecha = curva(t, [(0, 0), (GOLPE, 0), (GOLPE + 0.08, 1), (0.85, 1), (1, 0)])
-        manto(P, t, 1.0 + 2.0 * max(0, abre), -0.6 * max(0, abre) + 0.6 * fecha, 2)
-        for lado, sg in LADOS:
-            braco(P, lado, sg, frente=0.6 * max(0, abre) + 1.4 * fecha, abre=1.4 * max(0, abre) - 0.4 * fecha, cotovelo=0.2 + 0.4 * fecha)
-        P.gira("coluna", X, -0.2 * max(0, abre) + 0.35 * fecha)
-        P.gira("cabeca", X, -0.3 * max(0, abre) + 0.2 * fecha)
-        P.move("raiz", (0, -0.04 * fecha, 0.05 * max(0, abre)))
-        return P
-
-    def dano(t):
-        P = Pose()
-        k = curva(t, [(0, 0), (0.18, 1), (1, 0)])
-        manto(P, t, 1.0 + k, 0.5 * k)
-        P.gira("coluna", X, -0.25 * k)
-        P.gira("cabeca", X, -0.35 * k)
-        P.move("raiz", (0, 0.04 * k, 0.02 * k))
-        mãos(P, t, frente=0.35 + 0.4 * k, abre=0.1 + 0.4 * k)
-        return P
-
-    def morrer(t):
-        P = Pose()
-        k = curva(t, [(0, 0), (0.7, 1), (1, 1)])
-        # o manto se esvazia: desaba sobre si mesmo e as abas se espalham no chão
-        P.move("raiz", (0, 0, -0.25 * k))
-        for n in MANTO:
-            sg = 1 if n in ("d", "f") else -1
-            eixo = Y if n in ("e", "d") else X
-            P.gira(f"manto_{n}_a", eixo, (1 if n in ("e", "t") else -1) * 0.9 * k)
-        P.gira("coluna", X, 0.6 * k)
-        P.gira("peito", X, 0.4 * k)
-        P.gira("cabeca", X, 0.5 * k)
-        for lado, sg in LADOS:
-            braco(P, lado, sg, frente=0.2 * k, abre=0.6 * k, cotovelo=0.2)
-        return P
-
-    amostrar(arm, "parado", 90, parado)
-    amostrar(arm, "andar", 48, andar)
-    amostrar(arm, "atacar", 40, ataque, laco=False)
-    amostrar(arm, "dano", 16, dano, laco=False)
-    amostrar(arm, "morrer", 70, morrer, laco=False)
-
-
 # ------------------------------------------------------------------ MOBS BÍPEDES
 def golpe_marreta(t):
     """Dois punhos juntos por cima da cabeça e martela à frente (Bruto, Bruto Brasa-Negra)."""
@@ -1062,8 +970,6 @@ CRIATURAS = {
                    "fotos": {"andar": [0.25], "atacar": [0.45, 0.62], "badalar": [0.5]}},
     "col_tecelao": {"rig": rig_tecelao, "anim": anim_tecelao,
                     "fotos": {"parado": [0, 0.25], "andar": [0.25], "atacar": [0.45, 0.62], "invocar": [0.25]}},
-    "col_silencio": {"rig": rig_silencio, "anim": anim_silencio,
-                     "fotos": {"parado": [0.25], "andar": [0.25], "atacar": [0.45, 0.65], "morrer": [1.0]}},
     "col_mae_lodo": {"rig": rig_mae_lodo, "anim": anim_mae_lodo,
                      "fotos": {"andar": [0.25], "atacar": [0.45, 0.62], "dividir": [0.5]}},
 }

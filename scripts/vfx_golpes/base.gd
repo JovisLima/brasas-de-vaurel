@@ -67,11 +67,20 @@ class Cena extends RefCounted:
 		ba.add_child(no)
 		# o osso vem na escala do arquivo: aqui dentro 1 é 1 metro
 		no.scale = Vector3.ONE / maxf(0.001, esq.global_transform.basis.get_scale().x)
-		if do_preparo and is_instance_valid(preparo):
-			preparo.tree_exiting.connect(func() -> void:
-				if is_instance_valid(ba):
-					ba.queue_free())
+		if do_preparo:
+			ao_parar(ba, func(n: Node) -> void: n.queue_free())
 		return no
+
+	## Quando o preparo acaba (na pancada ou interrompido), roda `faz.call(no)`, se `no` ainda existir. Quem espera guarda só o
+	## número do nó: um nó já solto dentro da função faz a Godot reclamar.
+	func ao_parar(no: Node, faz: Callable) -> void:
+		if no == null or not is_instance_valid(preparo):
+			return
+		var id := no.get_instance_id()
+		preparo.tree_exiting.connect(func() -> void:
+			var n := instance_from_id(id) as Node
+			if n != null:
+				faz.call(n))
 
 	## Fita no caminho de um osso (braço que desce, garra que raspa), de `dentro` a `ponta` m ao longo dele. Para na pancada
 	## (ou `depois_dela` s mais tarde). Chame já perto da hora do golpe.
@@ -181,6 +190,8 @@ class Cena extends RefCounted:
 			var z: PackedFloat32Array = zonas[i]
 			var o := op.duplicate()
 			o["forca"] = float(forcas[i]) if i < forcas.size() else 1.0
+			if o["forca"] <= 0.0:
+				continue  # segunda passada no mesmo lugar: o aviso da primeira já mostra
 			if i < cada.size():
 				o.merge(cada[i], true)
 			if z[Golpes.VEL] > 0.0:

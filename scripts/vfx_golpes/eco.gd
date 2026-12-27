@@ -346,9 +346,7 @@ static func _solta_se_parar(x: Cena, nome: String, no: Node) -> void:
 	if no == null:
 		return
 	x.guarda(nome, no)
-	_ao_parar(x, func() -> void:
-		if is_instance_valid(no):
-			no.cair())
+	x.ao_parar(no, func(n: Node) -> void: n.call(&"cair"))
 
 
 ## Roda se o preparo for interrompido (e também no fim normal: quem chama confere se ainda há o que fazer).

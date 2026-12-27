@@ -92,9 +92,9 @@ static func _solta_o_fio(x: Cena) -> void:
 		x.guarda("chicote", c)
 		c.acende(1.0, 0.7 / x.ritmo)
 		c.queimar(3.5)  # se ele for interrompido, o fio acaba sozinho
-		x.preparo.tree_exiting.connect(func() -> void:
-			if is_instance_valid(c) and c._golpe < 0.0 and not c.has_meta("bateu"):
-				c.queimar(0.0, 0.35)))
+		x.ao_parar(c, func(n: Node) -> void:
+			if float(n.get(&"_golpe")) < 0.0 and not n.has_meta("bateu"):
+				n.call(&"queimar", 0.0, 0.35)))
 	x.som("mg_fio", x.chefe.global_position + Vector3(0, 7, 0), -6.0, 0.7)
 	_poeira_do_braco(x, b, x.tempo - 0.3, 0.32)
 
@@ -233,9 +233,9 @@ static func _estica_a_roda(x: Cena) -> void:
 		if no == null:
 			return
 		no.acende(1.0, antes)
-		x.preparo.tree_exiting.connect(func() -> void:
-			if is_instance_valid(no) and not (is_instance_valid(x.chefe) and x.chefe.has_meta("vfx_roda")):
-				no.queimar()))
+		x.ao_parar(no, func(n: Node) -> void:
+			if not (is_instance_valid(x.chefe) and x.chefe.has_meta("vfx_roda")):
+				n.call(&"queimar")))
 	for b: String in RODA_DE:
 		_poeira_do_braco(x, b, x.tempo - 0.3, 0.45)
 	x.som("mg_tear", x.chefe.global_position + Vector3(0, 6, 0), 0.0, 0.8)
@@ -315,9 +315,7 @@ static func _enrola_o_no(x: Cena) -> void:
 			bola.scale = Vector3.ONE * (0.05 + 0.85 * k)
 			bola.rotation = Vector3(k * 9.0, k * 14.0, 0), 0.0, 1.0, x.tempo)
 	tw.tween_callback(nos.queue_free)
-	x.preparo.tree_exiting.connect(func() -> void:
-		if is_instance_valid(nos):
-			nos.queue_free())
+	x.ao_parar(nos, func(n: Node) -> void: n.queue_free())
 	x.som("mg_tear", x.chefe.global_position + Vector3(0, 8, 0), 0.0, 1.0)
 
 

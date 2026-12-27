@@ -26,6 +26,9 @@
 ##   aneis(raiz, lista, pal, op)             som que se vê: argolas de pó que saem da boca do sino
 ##   aro(raiz, pos, raio, pal, op)           aro de bronze que salta, roda como moeda e se parte em gomos
 ##   crescente(raiz, pos, rumo, raio, de, ate, pal, op)  pincelada larga atrás do que gira em volta do colosso
+##   coroa / vagalhao / jorro                lodo em pé: respingo em coroa, onda grossa (reta, em arco ou em roda), coluna que sobe
+##   poca(raiz, pos, raio, pal, op)          mancha de lodo que se espalha, borbulha e seca
+##   bolha(raiz, pos, raio, pal, op) / bola  bolha que incha e estoura; bola de lodo que voa em arco e pinga
 ##   poeira / estilhacos / faiscas / clarao  rolos de poeira, pedaços, riscos, chão aceso + luz curta
 ##   aviso(raiz, zona, tempo, pal, op)       aviso de golpe no chão na forma do golpe (golpes_colossos.gd)
 ##   rastro(no, ...) / solta(...) / projetil(...)  fita presa a um osso, peça na mão, peça que voa em arco
@@ -462,7 +465,7 @@ static func poeira(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: D
 
 ## Pedaços da matéria do golpe: sobem rápido, freiam no ar, caem devagar, quicam e somem.
 ## op: "qtd" (14), "tam" (raio·0,13), "vel" (5,5·√raio m/s), "dir" (Vector3: puxa a chuva para um lado), "alto" (1: mais
-##   para cima), "vida" (1,8), "g_sobe" (26), "g_cai" (13), "forma" ("lasca").
+##   para cima), "vida" (1,8), "g_sobe" (26), "g_cai" (13), "forma" ("lasca"; "gota" para lodo e água).
 static func estilhacos(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -475,25 +478,26 @@ static func estilhacos(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, o
 	var gc := float(op.get("g_cai", 13.0))
 	var vida := float(op.get("vida", 1.8))
 	var terreno := Efeitos._terreno(raiz) if _segue(raiz, pos) else null
-	var m := _mat("estilhaco", pal, op)
+	var forma := String(op.get("forma", "lasca"))
+	var m := _mat("estilhaco" if forma == "lasca" else "pingo", pal, op)
 	_por_materia(m, pal, op, raiz, pos)
 	m.set_shader_parameter("vida", vida)
 	m.set_shader_parameter("g_sobe", gs)
 	m.set_shader_parameter("g_cai", gc)
 	m.set_shader_parameter("semente", randf() * 50.0)
 	var no := _peca(raiz, "Estilhacos", null, m, pos, 0.0)
-	for v in 3:
-		var n := (qtd + 2 - v) / 3
+	for v in 3 if forma == "lasca" else 1:
+		var n := (qtd + 2 - v) / 3 if forma == "lasca" else qtd
 		if n <= 0:
 			continue
-		var mm := _multi(_malha("lasca_%d" % v), n)
+		var mm := _multi(_malha("lasca_%d" % v if forma == "lasca" else forma), n)
 		for i in n:
 			var a := randf() * TAU
 			var d := Vector3(cos(a), 0, sin(a))
 			var p := d * raio * sqrt(randf()) * 0.6
 			var v0 := (d * randf_range(0.35, 1.0) + puxa * randf_range(0.3, 1.0)) * vel * 0.75
 			v0.y = vel * randf_range(0.6, 1.25) * alto
-			var e := tam * pow(randf_range(0.6, 1.25), 1.6)
+			var e := tam * (pow(randf_range(0.6, 1.25), 1.6) if forma == "lasca" else lerpf(0.4, 1.5, pow(randf(), 2.2)))
 			# segundos até o chão de onde ele cai
 			var anda := v0 * (1.0 - exp(-1.4 * 0.7)) / 1.4
 			var desce := 0.0
@@ -977,6 +981,162 @@ static func crescente(raiz: Node, pos: Vector3, rumo: Vector3, raio: float, de_a
 	return mi
 
 
+# ---------------------------------------------------------------- lodo em pé, poça e bolha
+
+## Respingo em coroa: o que bate no lodo levanta uma parede em roda, de lábio virado para fora e línguas desiguais, que murcha.
+## `raio`: até onde o pé da coroa abre. op: "de" (0,45 do raio), "alto" (raio·0,9 m), "abre" (0,35 s), "curva" (Vector2: quanto o lábio
+##   dobra, ao nascer e ao cair, 0 em pé e 1 enrolado; 0,15 e 0,7), "linguas" (0,7: alturas que elas esticam), "largura" (m entre uma e
+##   outra), "varia" (0,35), "cauda" (0,3), "sobe" (0,13 s), "cai" (0,24 s), "vida" (0,95 s), "calor" (0,5), "sombra" (true).
+static func coroa(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	return _parede(raiz, "Coroa", pos, Vector3.ZERO, pal, _com({"arco": PI, "de": raio * 0.45, "ate": raio, "alto": raio * 0.9, "abre": 0.35,
+			"curva": Vector2(0.15, 0.7), "linguas": 0.7, "largura": clampf(raio * 0.26, 0.4, 1.3), "varia": 0.35, "cauda": 0.3,
+			"sobe": 0.13, "cai": 0.24, "vida": 0.95, "calor": 0.5}, op))
+
+
+## Onda grossa que corre do ponto para `rumo` e dobra a crista. Reta ("arco" 0), em leque ("arco" rad para cada lado) ou em roda ("arco" PI).
+## op: "de" (0) e "ate" (10): m do ponto; "vel" (9 m/s; 0 = salta e freia em "abre" s), "largo" (Vector2: m de meia largura no começo e no
+##   fim, só na reta), "alto" (4 m), "curva" (Vector2, 0,2 e 1,05; negativa: dobra para trás), "linguas" (0,35), "largura" (1,2 m), "varia" (0,3),
+##   "cauda" (1,3: rampa de trás, em alturas), "recua" (1,5 m: quanto as beiras ficam para trás), "sobe" (0,25 s), "cai" e "vida" (s; senão,
+##   no fim do caminho).
+static func vagalhao(raiz: Node, pos: Vector3, rumo: Vector3, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	var vel := float(op.get("vel", 9.0))
+	var corre := absf(float(op.get("ate", 10.0)) - float(op.get("de", 0.0))) / vel if vel > 0.0 else float(op.get("abre", 0.4))
+	return _parede(raiz, "Vagalhao", pos, rumo, pal, _com({"arco": 0.0, "de": 0.0, "ate": 10.0, "vel": vel, "largo": Vector2(3.0, 4.0), "alto": 4.0,
+			"curva": Vector2(0.2, 1.05), "linguas": 0.35, "largura": 1.2, "varia": 0.3, "cauda": 1.3, "recua": 1.5, "sobe": 0.25,
+			"cai": maxf(0.1, corre - 0.2), "vida": corre + 0.45}, op))
+
+
+## Lodo que esguicha do chão: um tronco cabeçudo e três jatos menores que pendem para os lados, e tudo desaba em gotas.
+## `raio`: do tronco. op: "alto" (raio·6,5 m), "sobe" (0,16 s), "cai" (0,4 s), "vida" (1,05 s), "jatos" (3), "calor" (0,6).
+static func jorro(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	var alto := float(op.get("alto", raio * 6.5))
+	var base := _com({"em_pe": true, "sobe": 0.16, "cai": 0.4, "vida": 1.05, "calor": 0.6}, op)
+	var gira := randf() * TAU
+	var jatos := int(op.get("jatos", 3)) if not C.baixa() else 1
+	for i in jatos:
+		var a := gira + TAU * i / jatos + randf_range(-0.4, 0.4)
+		var k := randf_range(0.42, 0.72)
+		var fora := Vector2(cos(a), sin(a))
+		_parede(raiz, "Jato", pos + Vector3(fora.x, 0, fora.y) * raio * 0.5, Vector3.ZERO, pal, _com(base, {"de": raio * 0.52, "ate": raio, "alto": alto * k,
+				"tomba": fora * alto * k * randf_range(0.35, 0.6), "gira": 0.0, "atraso": float(op.get("atraso", 0.0)) + 0.03 + 0.05 * i, "cai": float(base["cai"]) * 0.8}))
+	return _parede(raiz, "Jorro", pos, Vector3.ZERO, pal, _com(base, {"de": raio, "ate": raio, "alto": alto, "tomba": Vector2.from_angle(gira) * alto * 0.08}))
+
+
+static func _parede(raiz: Node, nome: String, pos: Vector3, rumo: Vector3, pal: Dictionary, op: Dictionary) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var m := _mat("parede", pal, op)
+	_por_materia(m, pal, op, raiz, pos)
+	var vida := float(op["vida"])
+	m.set_shader_parameter("em_pe", bool(op.get("em_pe", false)))
+	m.set_shader_parameter("largo", op.get("largo", Vector2.ONE))
+	m.set_shader_parameter("curva", op.get("curva", Vector2.ZERO))
+	m.set_shader_parameter("tomba", op.get("tomba", Vector2.ZERO))
+	for k in ["arco", "de", "ate", "vel", "abre", "alto", "sobe", "cai", "vida", "linguas", "largura", "beira", "varia", "cauda", "recua", "calor"]:
+		if op.has(k):
+			m.set_shader_parameter(k, float(op[k]))
+	m.set_shader_parameter("semente", randf())
+	var mi := _peca(raiz, nome, _roda(224, 24) if not C.baixa() else _roda(96, 16), m, pos, -_angulo(rumo) if rumo != Vector3.ZERO else float(op.get("gira", randf() * TAU)))
+	var alto := float(op["alto"]) * 1.3
+	var largo: Vector2 = op.get("largo", Vector2.ONE)
+	var r := maxf(float(op["de"]), float(op["ate"])) * (2.4 if op.has("em_pe") else 1.0) + alto + maxf(largo.x, largo.y)
+	mi.custom_aabb = AABB(Vector3(-r, -6.0, -r), Vector3(r * 2.0, alto + 12.0, r * 2.0))
+	if bool(op.get("sombra", true)) and not C.baixa():
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_relogio(mi, m, vida, op)
+	return mi
+
+
+## Poça de lodo no chão. op: "vida" (5 s), "abre" (0,35 s), "seca" (1,4 s finais), "bolhas" (0,6: 0 a 1), "calor" (0,3).
+static func poca(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var m := _mat("poca_lodo", pal, op)
+	_por_materia(m, pal, op, raiz, pos)
+	var vida := float(op.get("vida", 5.0))
+	m.set_shader_parameter("raio", raio)
+	m.set_shader_parameter("vida", vida)
+	for k in ["abre", "seca", "bolhas", "calor"]:
+		if op.has(k):
+			m.set_shader_parameter(k, float(op[k]))
+	m.set_shader_parameter("semente", randf())
+	var mi := _peca(raiz, "Poca", _grade(Vector2(raio, raio)), m, pos, 0.0)
+	mi.custom_aabb = AABB(Vector3(-raio, -4.0, -raio) * 1.1, Vector3(raio * 2.2, 8.0, raio * 2.2))
+	# por baixo dos avisos de golpe, que também são colados no chão
+	mi.sorting_offset = -2.0
+	_relogio(mi, m, vida, op)
+	return mi
+
+
+## Bolha de lodo que incha em `raiz` (chão, osso, mão) e estoura. op: "sobe" (0,5 s), "estoura" (1 s), "treme" (0,08), "oca" (1; 0 = massa cheia),
+##   "calor" (0,5), "pingos" (true: gotas quando estoura), "mundo" (Node: dono das gotas, se a bolha está presa a um osso).
+static func bolha(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> MeshInstance3D:
+	if not C.ok(raiz):
+		return null
+	var m := _mat("bolha", pal, op)
+	_por_materia(m, pal, op, raiz, pos)
+	var estoura := float(op.get("estoura", 1.0))
+	for k in ["sobe", "estoura", "treme", "oca", "calor"]:
+		if op.has(k):
+			m.set_shader_parameter(k, float(op[k]))
+	m.set_shader_parameter("semente", randf())
+	if not _cache.has("bola"):
+		var e := SphereMesh.new()
+		e.radius = 1.0
+		e.height = 2.0
+		e.radial_segments = 28
+		e.rings = 14
+		_cache["bola"] = e
+	var mi := _peca(raiz, "Bolha", _cache["bola"], m, pos, 0.0)
+	mi.scale = Vector3.ONE * raio / maxf(0.001, (raiz as Node3D).global_transform.basis.get_scale().x if raiz is Node3D else 1.0)
+	mi.custom_aabb = AABB(Vector3.ONE * -2.0, Vector3.ONE * 4.0)
+	if not C.baixa() and raio > 0.5:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if bool(op.get("pingos", true)):
+		var quando := float(op.get("atraso", 0.0)) + estoura
+		var alvo: Node = op.get("mundo", raiz)
+		C.depois(mi, quando, func() -> void:
+			estilhacos(alvo, mi.global_position, raio * 0.6, pal, _com(op, {"atraso": 0.0, "forma": "gota", "qtd": 10, "tam": raio * 0.16, "alto": 0.7})))
+	_relogio(mi, m, estoura + 0.24, op)
+	return mi
+
+
+## Bola de lodo que voa em arco de `de` a `ate` em `tempo` s, bamboleando e pingando. Quem chama cuida do que ela faz ao cair.
+## op: "raio" (0,8 m), "arco" (m acima da reta; distância·0,28).
+static func bola(raiz: Node, de: Vector3, ate: Vector3, tempo: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var no := Projetil.new()
+	no.name = "Bola"
+	no.de = de
+	no.ate = ate
+	no.tempo = maxf(0.05, tempo)
+	no._t = -float(op.get("atraso", 0.0))
+	no.arco = float(op.get("arco", de.distance_to(ate) * 0.28))
+	no.giro = 2.5
+	no.eixo = Vector3(ate.z - de.z, 0.0, de.x - ate.x).normalized() if Vector2(ate.x - de.x, ate.z - de.z).length() > 0.1 else Vector3.RIGHT
+	raiz.add_child(no)
+	no.global_position = de
+	var raio := float(op.get("raio", 0.8))
+	no.peca = bolha(no, de, raio, pal, _com({"sobe": 0.12, "estoura": tempo + 2.0, "treme": 0.16, "oca": 0.0, "calor": 0.5}, _com(op, {"pingos": false, "atraso": 0.0})))
+	var p := C.emissor(no, "fumaca_4x4", false, raio * 0.7, C.n(14), 0.55, true)
+	p.one_shot = false
+	p.explosiveness = 0.0
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = raio * 0.5
+	p.gravity = Vector3(0, -11.0, 0)
+	p.scale_amount_curve = C.curva(1.0, 0.3)
+	p.color_ramp = C.rampa(0.9, true)
+	var cor: Color = (no.peca.material_override as ShaderMaterial).get_shader_parameter("cor_b")
+	p.color_initial_ramp = C.sorteio([cor.darkened(0.2), cor.darkened(0.55)], [0.5, 0.5])
+	p.anim_speed_min = 1.0
+	p.anim_speed_max = 1.0
+	p.emitting = true
+	no.trilha = p
+	return no
+
+
 # ---------------------------------------------------------------- receita pronta
 
 ## O impacto inteiro na ordem do estilo do jogo: clarão → pétalas → lajes + rachadura → estilhaços + faíscas → poeira.
@@ -1126,6 +1286,7 @@ static func _por_materia(m: ShaderMaterial, pal: Dictionary, op: Dictionary, rai
 	m.set_shader_parameter("materia", maxi(0, MATERIAS.find(nome)))
 	m.set_shader_parameter("cor_a", op.get("cor_a", pal.get("materia_a", a)))
 	m.set_shader_parameter("cor_b", op.get("cor_b", pal.get("materia_b", b)))
+	m.set_shader_parameter("cor_c", op.get("cor_c", pal.get("materia_c", (pal.get("materia_b", b) as Color).lightened(0.35))))
 	m.set_shader_parameter("cor_chao", op.get("cor_chao", chao))
 	if op.has("azinhavre"):
 		m.set_shader_parameter("azinhavre", float(op["azinhavre"]))
@@ -1243,11 +1404,10 @@ static func _quadro() -> Mesh:
 	return _cache["q"]
 
 
-## Grade volta × altura das pétalas (a forma sai do shader). UV.x volta, UV.y pé → ponta.
-static func _roda() -> Mesh:
-	if not _cache.has("roda"):
-		var voltas := 64
-		var alturas := 9
+## Grade volta × altura (a forma sai do shader). UV.x volta, UV.y pé → ponta.
+static func _roda(voltas: int = 64, alturas: int = 9) -> Mesh:
+	var chave := "roda|%d|%d" % [voltas, alturas]
+	if not _cache.has(chave):
 		var v := PackedVector3Array()
 		var uv := PackedVector2Array()
 		var ix := PackedInt32Array()
@@ -1267,8 +1427,8 @@ static func _roda() -> Mesh:
 		a[Mesh.ARRAY_INDEX] = ix
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		_cache["roda"] = m
-	return _cache["roda"]
+		_cache[chave] = m
+	return _cache[chave]
 
 
 ## Cinta fina de uma volta (UV.x volta, UV.y largura): a forma sai do shader dos anéis.

@@ -142,7 +142,14 @@ float miolo(vec2 p, float r, float ang, float f, vec4 n) {
 		float rebite = 1.0 - smoothstep(0.055, 0.1, length(vec2(min(e.x, e.y) - 0.23, (fract(max(e.x, e.y) / 0.5) - 0.5) * 0.5)));
 		return max(emenda * 0.8, rebite) * smoothstep(0.2, 0.45, n.b + 0.12);
 	}
-	return smoothstep(0.45, 0.75, texture(ruidos, p * 0.07 + vec2(t * 0.05, -t * 0.07) + semente).b);  // sombra: tinta
+	// sombra: tinta pingada na água, anéis finos e tortos que se fecham devagar para o começo do golpe
+	vec2 q = p + (texture(ruidos, p * 0.04 + semente).bg - 0.5) * vec2(5.5, 1.6);
+	float anel = length(forma == 1 ? q * vec2(0.4, 1.0) : q) * 1.1 + t * 0.8;
+	float grossa = 0.03 + 0.06 * smoothstep(0.35, 0.65, n.g);
+	// distância até a linha em metros, medida na tela: a espessura não muda onde os anéis se esticam
+	float metro = 0.5 * (length(dFdx(p)) + length(dFdy(p)));
+	float perto = abs(fract(anel) - 0.5) * metro / max(length(vec2(dFdx(anel), dFdy(anel))), 0.4 * metro);
+	return (1.0 - smoothstep(grossa, grossa + 0.03 + metro, perto)) * smoothstep(0.3, 0.5, n.b + 0.08);
 }
 
 void fragment() {

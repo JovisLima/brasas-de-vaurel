@@ -26,6 +26,8 @@ const CORPO := {
 	"carapacu": {"bater": "martelo", "cravar": "geada", "pisar": "martelo", "varrer": "varredura", "lancar": "blocos", "soltar": "torre", "chamar": "torre"},
 	"tecelao": {"bater": "costura", "cravar": "costura", "pisar": "costura", "varrer": "varrer", "lancar": "fusos", "soltar": "teia", "chamar": "invocar"},
 	"arauto": {"bater": "malho", "cravar": "malho", "pisar": "pisao", "varrer": "volteio", "lancar": "sinos", "soltar": "pregao", "chamar": "toll"},
+	"mae_lodo": {"bater": "tapa", "cravar": "tapa", "pisar": "tapa", "varrer": "abraco", "lancar": "cuspe", "soltar": "dividir", "chamar": "onda"},
+	"silencio": {"bater": "garras", "cravar": "maos", "pisar": "maos", "varrer": "manto", "lancar": "lagrimas", "soltar": "onda_muda", "chamar": "invocar"},
 }
 const SEM_KIT := {"bater": "atacar", "cravar": "atacar", "pisar": "pisar", "varrer": "varrer", "lancar": "lancar", "soltar": "lancar", "chamar": "atacar"}
 ## Quanto um golpe do kit pode ser esticado ou apressado para cair na hora do ataque, e quanto ele vira no preparo (rad/s).

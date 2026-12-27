@@ -12,6 +12,7 @@ const AsasAbertas := preload("res://scripts/asas_abertas.gd")
 const CorrenteArauto := preload("res://scripts/corrente_arauto.gd")
 const Vista := preload("res://scripts/vista.gd")
 const Modelos := preload("res://scripts/modelos.gd")
+const Camadas := preload("res://scripts/vfx_camadas.gd")
 const PASTA := "res://assets/modelos/tripo/"
 
 ## Por tipo de inimigo: arquivo, altura em metros (antes da escala do tipo), altura no arquivo
@@ -63,7 +64,7 @@ const TIPOS := {
 		"braco_x0": 0.15, "braco_x1": 0.18, "braco_y": 0.1, "ombro": Vector2(0.17, 0.68),
 		"balanco_braco": 0.2, "quadril": 0.44, "passo": 0.3, "ritmo": 3.2, "olhos": 0, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.62, -0.14), "corrente": true},
-	"mae_lodo": {"clarear": 0.8, "arquivo": "col_mae_lodo", "marcha": Vector2(0.245, 0.0), "altura": 1.9, "alt_arq": 0.981, "modo": 0,
+	"mae_lodo": {"clarear": 0.35, "tinta": Color(0.8, 0.68, 0.38, 0.9), "arquivo": "col_mae_lodo", "marcha": Vector2(0.245, 0.0), "altura": 1.9, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.19, "braco_x1": 0.23, "braco_y": 0.08, "ombro": Vector2(0.22, 0.6),
 		"balanco_braco": 0.3, "quadril": 0.18, "passo": 0.3, "ritmo": 2.8, "olhos": 1, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.5, -0.12)},
@@ -72,10 +73,10 @@ const TIPOS := {
 		"pata_y": 0.25, "casco": Vector2(0.1, 0.08), "passo": 0.7, "ritmo": 3.0,
 		"braco_x0": 0.14, "braco_x1": 0.18, "braco_y": 0.3, "ombro": Vector2(0.13, 0.62), "eixo_braco": 1,
 		"balanco_braco": 0.12, "olhos": 0, "forca_olhos": 3.0, "brasa": Vector3(0.0, 0.55, -0.03)},
-	# O Silêncio: manto que flutua um palmo acima do chão, desfiando fumaça (modo 3)
-	"silencio": {"arquivo": "col_silencio", "altura": 1.9, "alt_arq": 0.979, "modo": 3, "voa": 0.03,
+	# O Silêncio: manto que flutua, desfiando fumaça (modo 3); a altura do voo está nos clipes (golpes_silencio.py)
+	"silencio": {"arquivo": "col_silencio", "altura": 1.9, "alt_arq": 0.979, "modo": 3, "voa": 0.0,
 		"braco_x0": 0.13, "braco_x1": 0.17, "braco_y": 0.18, "ombro": Vector2(0.14, 0.7),
-		"balanco_braco": 0.2, "cauda_y": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 3.0, "fumaca": true,
+		"balanco_braco": 0.2, "cauda_y": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 3.0, "tinta": true,
 		"brasa": Vector3(0.0, 0.55, -0.08)},
 	# fauna (lote 11): quatro patas em diagonal (modo 7); o Urso Cinzento anda de pé
 	"carneiro": {"arquivo": "fau_carneiro", "marcha": Vector2(0.43, 1.353), "altura": 1.0, "alt_arq": 0.862, "modo": 7,
@@ -332,7 +333,9 @@ func _montar() -> void:
 		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		# o preparo do golpe (Combate.brilho_preparo) acende pelo parâmetro "preparo" do shader
 		malha.set_meta("shader_preparo", true)
-	if _d.get("fumaca", false):
+	if _d.get("tinta", false):
+		_desfiar()
+	elif _d.get("fumaca", false):
 		_fumaca()
 	if _d.get("corrente", false) and malha != null and _ap != null:
 		CorrenteArauto.prender(_corpo, malha.get_node_or_null(malha.skeleton) as Skeleton3D)
@@ -439,10 +442,42 @@ static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary, rig: bo
 	return mat
 
 
+## O Silêncio: a barra do manto se desfaz em tinta, que escorre dela e fica para trás quando ele desliza.
+func _desfiar() -> void:
+	var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D if malha != null and _ap != null else null
+	if esq == null or esq.find_bone("manto_t_c") < 0:
+		return
+	for osso in ["manto_t_c", "manto_f_c"]:
+		var p := Camadas.emissor(self, "fumaca_4x4", false, 0.17 * altura, Camadas.n(12), 1.3, true)
+		p.one_shot = false
+		p.explosiveness = 0.0
+		p.preprocess = p.lifetime
+		p.local_coords = false
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		p.emission_sphere_radius = 0.07 * altura
+		p.direction = Vector3.DOWN
+		p.spread = 35.0
+		p.initial_velocity_min = 0.03 * altura
+		p.initial_velocity_max = 0.12 * altura
+		p.gravity = Vector3(0, -0.05 * altura, 0)
+		p.scale_amount_curve = Camadas.curva(1.0, 0.45)
+		p.color_ramp = Camadas.rampa(0.5, true)
+		p.color_initial_ramp = Camadas.sorteio([Color(0.03, 0.025, 0.05), Color(0.1, 0.08, 0.17)], [0.7, 0.3])
+		p.emitting = true
+		var ba := BoneAttachment3D.new()
+		esq.add_child(ba)
+		ba.bone_name = osso
+		var leva := RemoteTransform3D.new()
+		leva.update_rotation = false
+		leva.update_scale = false
+		ba.add_child(leva)
+		leva.remote_path = leva.get_path_to(p)
+
+
 ## Fumaça que escorre do corpo e fica para trás quando ele anda (Vulto e Pavio).
 func _fumaca() -> void:
 	var p := CPUParticles3D.new()
-	var vulto := kind == "vulto" or kind == "silencio"
+	var vulto := kind == "vulto"
 	p.amount = 10 if vulto else 5
 	p.lifetime = 1.6
 	# já nasce com o ciclo cheio: a Godot desenha em preto os flocos que ainda não saíram (bola preta no pé)
@@ -802,6 +837,8 @@ func golpe_andando(nome: String, ate: float, giro: float = 0.0, golpe: float = G
 func golpe_inteiro(nome: String, vel: float, giro: float, ate: float, solta: float) -> bool:
 	if _ap == null or malha == null:
 		return false
+	if not _ap.has_animation(nome) and _ap.has_animation(nome.trim_suffix("_p")):
+		nome = nome.trim_suffix("_p")  # quem flutua faz o mesmo gesto parado ou andando
 	if not _ap.has_animation(nome):
 		return golpe_andando(nome.trim_suffix("_p"), ate, giro)
 	if _torcedor() != null:
