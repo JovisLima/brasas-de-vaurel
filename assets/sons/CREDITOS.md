@@ -81,3 +81,15 @@ Clima que muda o mapa: `amb_chuva`, `amb_fogo` e `amb_fervura` foram sintetizado
 | arquivo | uso | origem |
 |---|---|---|
 | trovao_1, trovao_2 | trovão que chega depois do relâmpago | gerados para o jogo no ElevenLabs (conta do autor do jogo, uso comercial liberado pelo plano pago), cortados e nivelados com ffmpeg |
+
+## Orbes e portais (drops.gd, impactos.gd, portal_vfx.gd, portais.gd)
+
+| arquivo | uso | origem |
+|---|---|---|
+| orbe_xp | orbe de XP pega (o tom sobe pegando várias seguidas) | gerados para o jogo no ElevenLabs (conta do autor do jogo, uso comercial liberado pelo plano pago), cortados, afinados e nivelados por código |
+| orbe_cristal_1..3 | gelo, sal, cristais, escama (afinados no mesmo dó do orbe_xp) | idem |
+| orbe_brasa_1..3 | brasa, enxofre, âmbar; cristal da Chuva de Brasas | idem |
+| orbe_coisa_1..3 | madeira, pedra, couro, comida e o resto | idem |
+| portal_abre_1..2, portal_fecha_1..2 | portal abrindo (1,25 s) e fechando (0,7 s) | idem |
+| portal_passa_1..2 | alguém atravessando | idem |
+| portal_zumbido | laço do portal aberto mais perto | idem |

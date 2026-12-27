@@ -19,13 +19,11 @@ const ARQUIVOS := {"acerto": 4, "agua": 1, "bruto": 3, "clique": 2, "colosso": 3
 	"mg_corte_brasa": 1, "mg_explosao_brasa": 1, "mg_casco": 1, "mg_muralha": 1, "mg_afundar": 1, "mg_mare_lodo": 1,
 	"mg_fio_curador": 1, "mg_tear": 1, "mg_coragem": 1, "mg_dobre": 1, "mg_chuva": 1, "mg_fonte": 1,
 	"mg_profano_acumulo": 1, "mg_profano_orbe": 1, "mg_profano_explosao": 1, "mg_profano_morte": 1, "mg_chama_profana": 1,
-	"mg_chama": 1, "mg_gelo": 1, "mg_sal": 3, "mg_critico": 1, "mg_fio": 1, "mg_respingo": 3, "mg_badalada": 1, "mg_onda_sal": 1}
+	"mg_chama": 1, "mg_gelo": 1, "mg_sal": 3, "mg_critico": 1, "mg_fio": 1, "mg_respingo": 3, "mg_badalada": 1, "mg_onda_sal": 1,
+	# orbes pegas (drops.gd) e portais (portal_vfx.gd, portais.gd); o sininho da XP e os tinidos do cristal estão no mesmo dó
+	"orbe_xp": 1, "orbe_cristal": 3, "orbe_brasa": 3, "orbe_coisa": 3, "portal_abre": 2, "portal_fecha": 2, "portal_passa": 2, "portal_zumbido": 1}
 ## Camadas: tocar um som também toca este outro junto (nome, volume relativo, afinação).
 const CAMADAS := {"impacto": ["acerto", 0.0, 1.0], "sino": ["sino_gongo", -4.0, 0.5], "bau": ["moedas", -8.0, 1.0], "construir": ["madeira", -4.0, 0.8]}
-## Sons sem arquivo próprio ainda: tocam este parente (nome, volume relativo, afinação). Chegando o arquivo e
-## entrando em ARQUIVOS, ele vale e a linha daqui sai.
-const PARENTES := {"orbe_xp": ["mg_sal", -3.0, 1.35], "orbe_cristal": ["mg_sal", -3.0, 0.9], "orbe_brasa": ["mg_chama", -6.0, 1.5], "orbe_coisa": ["pano", -8.0, 1.2],
-	"portal_abre": ["mg_profano_acumulo", -2.0, 0.8], "portal_fecha": ["mg_profano_orbe", -3.0, 0.7], "portal_passa": ["mg_onda_sal", -3.0, 0.85]}
 const VOZES_3D := 10
 
 var sounds := {}
@@ -184,10 +182,6 @@ func _build_sounds() -> void:
 func play(sound_name: String, volume_db: float = 0.0, pitch_var: float = 0.08, pitch: float = 1.0) -> void:
 	if sound_name == "clique":
 		quadro_do_clique = Engine.get_process_frames()
-	if PARENTES.has(sound_name):
-		var par: Array = PARENTES[sound_name]
-		play(String(par[0]), volume_db + float(par[1]), pitch_var, pitch * float(par[2]))
-		return
 	var st := _stream(sound_name)
 	if st == null:
 		return
@@ -204,10 +198,6 @@ func play(sound_name: String, volume_db: float = 0.0, pitch_var: float = 0.08, p
 
 ## Som no mundo: soa mais baixo longe da câmera e vem do lado certo (passos dos outros, portões, monstros).
 func play_em(sound_name: String, pos: Vector3, volume_db: float = 0.0, pitch_var: float = 0.08, pitch: float = 1.0) -> void:
-	if PARENTES.has(sound_name):
-		var par: Array = PARENTES[sound_name]
-		play_em(String(par[0]), pos, volume_db + float(par[1]), pitch_var, pitch * float(par[2]))
-		return
 	var st := _stream(sound_name)
 	var root := _scene()
 	if st == null or root == null or not root is Node3D:

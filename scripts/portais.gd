@@ -17,7 +17,7 @@ const TELA = preload("res://scripts/portal_tela.gdshader")
 const ACORDA := 46.0
 const DORME := 52.0
 const ZUMBIDO := 24.0
-const ZUMBIDO_DB := -13.0
+const ZUMBIDO_DB := -9.0
 ## Um passo maior que isto num quadro só é travessia, se o jogador chega a até PERTO m de um portal.
 const SALTO := 9.0
 const PERTO := 6.5
@@ -43,8 +43,9 @@ var _fecha := 0.0
 
 func _ready() -> void:
 	_som = AudioStreamPlayer3D.new()
-	_som.unit_size = 5.0
-	_som.max_distance = ZUMBIDO * 1.3
+	# quem ouve é a câmera, uns 18 m atrás do jogador
+	_som.unit_size = 10.0
+	_som.max_distance = ZUMBIDO + 22.0
 	_som.volume_db = -60.0
 	add_child(_som)
 

@@ -28,4 +28,5 @@ Ver lista em VFX_ARCHITECTURE.md. Materiais são criados por código (`Efeitos.m
 
 ## Áudio de combate
 `assets/sons/` + `Fx.ARQUIVOS`/`Fx.CAMADAS` em `scripts/fx.gd` ("golpe", "acerto", "habilidade", "sino", "estrondo"...).
+Sons das orbes pegas e dos portais: `assets/sons/orbe_*.ogg` e `portal_*.ogg` (ElevenLabs, mono, nivelados; o sininho da XP e os tinidos do cristal no mesmo dó).
 Sons das magias das armas: `assets/sons/mg_*.ogg` (CC0, créditos em `assets/sons/CREDITOS.md`). Ligados por tipo de efeito em `HabArma.SONS` (`scripts/hab_arma.gd`); `HabArma.visual` chama `som(a)`, então toca no anfitrião e nos convidados. Efeito novo = nova linha em `SONS` + arquivo em `Fx.ARQUIVOS`.

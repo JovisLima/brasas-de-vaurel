@@ -266,11 +266,11 @@ func abrir(sim: bool, festa: bool = true, dur: float = 0.0) -> void:
 		return
 	if sim:
 		visible = true
-		_som("portal_abre", -2.0)
+		_som("portal_abre", 3.0)
 		_jato(26, 1.0)
 		_pulsar(0.8)
 	else:
-		_som("portal_fecha", -4.0)
+		_som("portal_fecha", 1.0)
 	if dur <= 0.0:
 		dur = ABRE if sim else FECHA
 	_tw = create_tween()
@@ -285,7 +285,7 @@ func abrir(sim: bool, festa: bool = true, dur: float = 0.0) -> void:
 func atravessar() -> void:
 	if not visible:
 		return
-	_som("portal_passa", -3.0)
+	_som("portal_passa", 2.0)
 	_jato(30, 1.5)
 	_pulsar(0.75)
 
@@ -349,9 +349,7 @@ func _jato(qtd: int, forca: float) -> void:
 	f.scale_amount_max = 1.1
 	add_child(f)
 	f.emitting = true
-	get_tree().create_timer(1.6).timeout.connect(func():
-		if is_instance_valid(f):
-			f.queue_free())
+	f.create_tween().tween_callback(f.queue_free).set_delay(1.6)  # presa à fagulha: morre junto se o portal sumir antes
 
 
 func _som(nome: String, db: float) -> void:

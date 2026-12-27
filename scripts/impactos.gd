@@ -177,7 +177,7 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 						if quem == null or Util.flat_dist(p.global_position, pos) < Util.flat_dist(quem.global_position, pos):
 							quem = p
 					OrbeVfx.estourar(main, no.global_position + Vector3(0, 0.75, 0), "brasa", 2.3, quem)
-					Fx.play_em("orbe_brasa", pos, -2.0, 0.05, 0.8)
+					Fx.play_em("orbe_brasa", pos, 2.0, 0.05, 0.8)
 				no.queue_free()
 
 
