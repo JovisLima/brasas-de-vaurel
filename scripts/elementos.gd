@@ -111,7 +111,7 @@ static func paleta(el: String) -> Dictionary:
 
 ## Ícone do elemento (textura do tema).
 static func icone(el: String) -> String:
-	return "icones/elem_" + el if DADOS.has(el) else ""
+	return "elem_" + el if DADOS.has(el) else ""
 
 
 # ---------------------------------------------------------------- vantagens

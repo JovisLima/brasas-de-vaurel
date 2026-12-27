@@ -333,6 +333,8 @@ func _draw() -> void:
 		icone("perdido", main.resgates.perdido_pos, true, true)
 	if main.missoes.ativo() and main.missoes.atual["tipo"] == "visitar":
 		icone("quadro", main.missoes.atual["pos"], true, true)
+	if main.marca_guia != null:
+		main.marca_guia.desenhar(self)
 	for pg in main.comunicacao.pings:
 		icone("perigo" if pg["tipo"] == "perigo" else "aqui", pg["pos"], true, true)
 	var r := 7.0 if not inteiro() else 4.0

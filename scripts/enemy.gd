@@ -1073,7 +1073,7 @@ func combo_para(oficio: String) -> String:
 			"tonto_armadilha":
 				ok = stun_left > 0.0 and tonto_de in ["armadilha", "laco"]
 			"tonto":
-				ok = stun_left > 0.0 and tonto_de in ["fundidor", "sineiro"]
+				ok = stun_left > 0.0 and tonto_de in ["fundidor", "sineiro", "baluarte"]
 			"marcado":
 				ok = mark_left > 0.0
 			"sal":
@@ -1168,7 +1168,7 @@ func _mostrar_barra() -> void:
 		if elemento != "":
 			# o elemento dele, do lado da vida: diz que arma usar
 			_selo = Sprite3D.new()
-			_selo.texture = load("res://assets/interface/%s.png" % Elementos.icone(elemento))
+			_selo.texture = load("res://assets/interface/icones/%s.png" % Elementos.icone(elemento))
 			_selo.pixel_size = 0.3 / 64.0
 			_selo.offset = Vector2(-138, 0)
 			_selo.billboard = BaseMaterial3D.BILLBOARD_ENABLED

@@ -11,6 +11,7 @@ const CorpoScript = preload("res://scripts/corpo.gd")
 const EnfumadoVisual = preload("res://scripts/enfumado_visual.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
+const Escudo = preload("res://scripts/escudo.gd")
 
 ## Velocidade do giro (rad/s). 0 = parado.
 var giro := 0.45
@@ -131,7 +132,7 @@ func mostrar_personagem(v: Dictionary, de_costas: bool = false) -> void:
 	# o mesmo modelo do jogo: o personagem do Tripo do ofício (ofc_<ofício>), como ele está agora;
 	# sem o arquivo, o boneco da Kenney com a pele escolhida
 	var oficio := String(v.get("oficio", ""))
-	var arq := "ofc_" + oficio
+	var arq := "ofc_" + (String(Game.OFICIOS[oficio].get("modelo", oficio)) if Game.OFICIOS.has(oficio) else oficio)
 	var corpo: Node3D
 	# personagem criado (corpo, pele e cabelo da tela de criação), como no jogo
 	var criado: Dictionary = VisualJogador.de_codigo(String(v.get("personagem", ""))) if String(v.get("personagem", "")) != "" else {}
@@ -163,7 +164,8 @@ func mostrar_personagem(v: Dictionary, de_costas: bool = false) -> void:
 		Equipamento.armadura(corpo, armadura)
 	Equipamento.capa(corpo, String(v.get("capa", "")))
 	if de_tripo:
-		_de_pe(corpo, arma_id)
+		var pose = _de_pe(corpo, arma_id)
+		Escudo.vestir(corpo, pose, oficio, arma_id, String(v.get("pintura", "")))
 	var com_arma := String(v.get("item", "")) == "arma" and Game.WEAPONS.has(arma_id)
 	if com_arma:
 		# personagem à esquerda, a arma grande girando à direita
@@ -190,13 +192,14 @@ func mostrar_personagem(v: Dictionary, de_costas: bool = false) -> void:
 
 ## A pose parada do jogo (corpo.gd): de pé, ereto e olhando para a frente. Só com o clipe "idle" da Kenney
 ## ele ficava de joelhos dobrados e cabeça baixa.
-func _de_pe(corpo: Node3D, arma_id: String) -> void:
+func _de_pe(corpo: Node3D, arma_id: String):
 	var antes: bool = CorpoScript.golpes_novos
 	CorpoScript.golpes_novos = false  # sem a camada de golpes nem o pé no chão, que precisam do mapa
 	var c = CorpoScript.montar(corpo, pivo, Equipamento.punho(corpo))
 	CorpoScript.golpes_novos = antes
 	if c != null and Game.WEAPONS.has(arma_id):
 		c.set_arma(arma_id)
+	return c
 
 
 ## Criatura do bestiário no palco; `sombra`: só a silhueta (ainda não derrotada).

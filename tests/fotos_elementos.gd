@@ -29,10 +29,15 @@ func espera(s: float) -> void:
 	await get_tree().create_timer(s, true, false, true).timeout
 
 
+## Entre uma foto e outra o 3D fica desligado: no processador cada quadro custa quase um segundo.
 func foto(nome: String) -> void:
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(pasta.path_join("%02d_%s.png" % [n, nome]))
 	print("foto: %02d_%s" % [n, nome])
+	if DisplayServer.get_name() != "headless":
+		get_viewport().disable_3d = false
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(pasta.path_join("%02d_%s.png" % [n, nome]))
+		get_viewport().disable_3d = true
 	n += 1
 
 
@@ -45,6 +50,7 @@ func _limpar() -> void:
 func _run() -> void:
 	var p = main.player
 	Game.settings["tremor"] = false
+	get_viewport().disable_3d = true
 	await espera(0.4)
 	main._choose_oficio(p, "fundidor", true)
 	main.menu.close()
