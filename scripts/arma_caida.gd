@@ -24,5 +24,9 @@ func _ready() -> void:
 	var raridade := String(Game.WEAPONS[arma].get("raridade", "lendario"))
 	var cor: Color = Equipamento.COR_RARIDADE.get(raridade, Equipamento.COR_RARIDADE["lendario"])
 	# a posição no mapa vem logo depois de entrar na cena
-	(func(): Festa.facho(self, cor)).call_deferred()
+	_acender.call_deferred(cor)
 	Util.sign_label(self, "%s  (F)" % Game.WEAPONS[arma]["nome"], Vector3(0, 2.4, 0)).modulate = cor
+
+
+func _acender(cor: Color) -> void:
+	Festa.facho(self, cor)

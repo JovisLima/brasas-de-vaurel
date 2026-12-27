@@ -423,9 +423,10 @@ static func facho(pai: Node3D, cor: Color, altura: float = 6.5) -> Node3D:
 	no.name = "FachoAchado"
 	pai.add_child(no)
 	var passo := func():
-		if not no.is_visible_in_tree():
-			return
+		var cam := no.get_viewport().get_camera_3d()
 		var o := no.global_position
+		if not no.is_visible_in_tree() or (cam != null and cam.global_position.distance_to(o) > 75.0):
+			return
 		M.coluna(no, o, 0.32, altura, p, {"dura": 3.4, "corpo": 0.34, "afina": 0.7, "brilho": 0.25, "cor_miolo": p["acento"]})
 		M.clarao(no, o, 1.5, p, {"dura": 3.0, "tinge": 0.7, "escurece": 0.2, "brilho": 0.3, "luz": 0.0})
 		K.linhas(no, o, [K.helice(0.55, 0.1, altura * 0.8, 2.6, randf() * TAU)], p, {"largo": 0.035, "risca": 1.9, "rabo": 0.35, "segura": 0.0, "some": 0.5, "afina": 0.5})

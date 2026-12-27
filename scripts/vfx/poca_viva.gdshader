@@ -29,7 +29,8 @@ void vertex() {
 void fragment() {
 	float r = length(v_p) / raio;
 	vec4 g = texture(ruidos, v_m.xz * 0.21 + semente);
-	float beira = r + (g.b - 0.5) * 0.55;
+	float torta = lodo < 0.5 ? g.b : textureLod(ruidos, v_m.xz * 0.21 + semente, 3.5).b;
+	float beira = r + (torta - 0.5) * 0.55;
 	float dentro_ = smoothstep(1.02, 0.95, beira);
 	float volta = smoothstep(1.42, 0.98, beira) * (1.0 - dentro_);
 	vec3 c;
