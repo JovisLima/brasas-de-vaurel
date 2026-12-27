@@ -8,14 +8,11 @@
 ##  - O tempo também larga coisas: na nevasca brota gelo e na chuva de cinzas cai enxofre, fora da muralha,
 ##    perto de quem está lá fora. Enfumados da Geleira às vezes largam gelo; os do Campo de Cinzas, enxofre.
 ## Quem decide é o anfitrião (ou o jogo solo); o convidado só vê os drops pela fotografia rápida.
+## O visual é uma orbe de luz com o símbolo da coisa girando dentro (orbe_vfx.gd).
 extends Node
 
 const Util = preload("res://scripts/util.gd")
-const Tripo = preload("res://scripts/tripo.gd")
-const Modelos = preload("res://scripts/modelos.gd")
-## Materiais que caem como punhado de minério (pr_drop_minerio) ou lasca de cristal tingida (pr_drop_cristal).
-const MINERIO := ["pedra", "ferro", "obsidiana"]
-const CRISTAL := ["gelo", "sal", "brasa", "enxofre", "cristal_eco", "cristal_sal", "cinza", "ambar"]
+const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
 
 const IMA := 3.2
 const PEGAR := 0.9
@@ -24,10 +21,14 @@ const RAIO_XP := 18.0
 const JUNTAR := 1.6
 const VIDA := 150.0
 const PISCAR := 20.0
-## Cor de cada coisa no chão.
-const CORES := {"brasa": Color(1.0, 0.38, 0.05), "gelo": Color(0.35, 0.75, 1.0), "enxofre": Color(0.95, 0.8, 0.05), "xp": Color(0.15, 0.85, 1.0),
-	"carne": Color(0.75, 0.3, 0.25), "la": Color(0.92, 0.9, 0.8), "couro": Color(0.55, 0.35, 0.2),
-	"pele_neve": Color(0.85, 0.9, 0.95)}
+## No convidado: a orbe que sumiu a até isto de um jogador foi pega por ele (o resto se apagou sozinho).
+const PEGOU_PERTO := 2.4
+## Som de cada coisa ao ser pega; o que não está aqui usa o das coisas comuns.
+const SOM := {"xp": "orbe_xp", "brasa": "orbe_brasa", "enxofre": "orbe_brasa", "fio": "orbe_brasa", "ambar": "orbe_brasa", "gelo": "orbe_cristal", "sal": "orbe_cristal",
+	"cristal_sal": "orbe_cristal", "cristal_eco": "orbe_cristal", "obsidiana": "orbe_cristal", "cinza": "orbe_cristal", "escama": "orbe_cristal"}
+## Pegando uma atrás da outra o som sobe por esta escala; volta ao começo depois de NOTA_PAUSA s sem pegar nada.
+const NOTAS := [1.0, 1.122, 1.26, 1.498, 1.682, 2.0]
+const NOTA_PAUSA := 1.1
 ## O que o tempo do dia larga no chão e a cada quantos segundos.
 const DO_TEMPO := {"nevasca": "gelo", "chuva_cinzas": "enxofre"}
 const TEMPO_INTERVALO := 12.0
@@ -41,18 +42,20 @@ var main
 var drops := {}
 var _proximo := 1
 var _tempo_t := 0.0
+var _nota := 0
+var _nota_ms := 0
 
 
 class Drop extends Node3D:
 	var tipo := "brasa"
-	var _t := 0.0
+	var orbe: Node3D
+	## Convidado: para onde a fotografia diz que ela foi (INF = quem move é o anfitrião, direto).
+	var destino := Vector3.INF
 
 	func _process(delta: float) -> void:
-		_t += delta
-		var corpo := get_child(0) as Node3D
-		if corpo != null:
-			corpo.position.y = 0.45 + sin(_t * 3.0) * 0.12
-			corpo.rotation.y += delta * 2.0
+		if destino != Vector3.INF:
+			global_position = global_position.lerp(destino, 1.0 - exp(-14.0 * delta))
+		orbe.andou(delta)
 
 
 ## Anfitrião: um Enfumado caiu aqui. Larga a brasa e o orbe de XP.
@@ -76,6 +79,7 @@ func largar(tipo: String, qtd: int, pos: Vector3) -> void:
 			d["qtd"] = int(d["qtd"]) + qtd
 			d["vida"] = VIDA
 			_tamanho(d)
+			d["no"].orbe.crescer()
 			return
 	var id := _proximo
 	_proximo += 1
@@ -90,43 +94,28 @@ func _criar(tipo: String, pos: Vector3) -> Node3D:
 	main.add_child(n)
 	pos.y = main.altura(pos) if pos.y > -50.0 else pos.y
 	n.global_position = pos
-	var corpo := Node3D.new()
-	n.add_child(corpo)
-	var cor: Color = CORES.get(tipo, Color.WHITE)
-	if tipo in MINERIO:
-		Tripo.objeto(corpo, "pr_drop_minerio", Vector3(0, 0.38, 0), randf() * TAU, 400)
-	elif tipo in CRISTAL:
-		var lasca := Tripo.objeto(corpo, "pr_drop_cristal", Vector3(0, 0.42, 0), randf() * TAU, 400)
-		var mi := Modelos.malha(lasca)
-		if mi != null and mi.material_override is StandardMaterial3D:
-			var m := mi.material_override as StandardMaterial3D
-			m.albedo_color = cor.lightened(0.25)
-			m.emission_enabled = true
-			m.emission = cor
-			m.emission_energy_multiplier = 0.6 if tipo == "brasa" else 0.25
-	elif tipo == "gelo":
-		for i in 3:
-			var a := TAU * i / 3.0
-			var cristal := Util.mesh(corpo, Util.box(Vector3(0.12, 0.4, 0.12)), cor, Vector3(cos(a) * 0.1, 0.0, sin(a) * 0.1), 0.3)
-			cristal.rotation = Vector3(0.35 * cos(a), 0, 0.35 * sin(a))
-	elif tipo != "xp":
-		for i in 3:
-			var a := TAU * i / 3.0
-			Util.mesh(corpo, Util.box(Vector3(0.2, 0.2, 0.2)), cor, Vector3(cos(a) * 0.14, 0.0, sin(a) * 0.14), 0.6 if tipo == "brasa" else 0.25)
-	else:
-		Util.mesh(corpo, Util.sphere(0.2), cor, Vector3.ZERO, 0.7)
-	var luz := OmniLight3D.new()
-	luz.light_color = CORES.get(tipo, Color.WHITE)
-	luz.omni_range = 2.2
-	luz.light_energy = 0.7
-	luz.position = Vector3(0, 0.5, 0)
-	n.add_child(luz)
+	n.orbe = OrbeVfx.criar(n, tipo)
+	n.orbe.nascer()
 	return n
 
 
 func _tamanho(d: Dictionary) -> void:
 	var s := clampf(0.8 + 0.02 * float(d["qtd"]), 0.8, 1.6) if d["tipo"] == "xp" else clampf(0.8 + 0.06 * float(d["qtd"]), 0.8, 1.8)
 	d["no"].scale = Vector3.ONE * s
+
+
+## A bolha estoura em quem pegou, em todas as máquinas. Quem pega ouve o som inteiro, subindo de nota quando pega
+## várias seguidas; o dos outros vem de onde eles estão.
+func _mostrar_pega(tipo: String, pos: Vector3, escala: float, quem) -> void:
+	OrbeVfx.estourar(main, pos + Vector3(0, OrbeVfx.ALTO * escala, 0), tipo, escala, quem)
+	var som: String = SOM.get(tipo, "orbe_coisa")
+	if quem != main.player:
+		Fx.play_em(som, pos, -10.0, 0.06)
+		return
+	var agora := Time.get_ticks_msec()
+	_nota = _nota + 1 if agora - _nota_ms < int(NOTA_PAUSA * 1000.0) else 0
+	_nota_ms = agora
+	Fx.play(som, -8.0, 0.0, NOTAS[mini(_nota, NOTAS.size() - 1)])
 
 
 func _jogadores() -> Array:
@@ -167,7 +156,9 @@ func _process(delta: float) -> void:
 			continue
 		var para: Vector3 = alvo.global_position + Vector3(0, 0.6, 0) - n.global_position
 		if para.length() < PEGAR:
-			_pegar(d, alvo)
+			if _pegar(d, alvo):
+				_mostrar_pega(d["tipo"], n.global_position, n.scale.x, alvo)
+				d["pega"] = true
 			apagar.append(id)
 			continue
 		n.global_position += para.normalized() * minf(para.length(), VEL_IMA * delta)
@@ -175,24 +166,24 @@ func _process(delta: float) -> void:
 		_tirar(id)
 
 
-func _pegar(d: Dictionary, quem) -> void:
+## Devolve se alguma coisa entrou (mochila cheia não leva nada).
+func _pegar(d: Dictionary, quem) -> bool:
 	var qtd := int(d["qtd"])
 	if d["tipo"] != "xp":
 		var tipo: String = d["tipo"]
 		var entrou := Game.coletar(quem, tipo, qtd)
 		qtd = entrou
 		if qtd <= 0:
-			return
+			return false
 		main.diario.anotar(quem, "coleta", qtd)
-		Fx.float_text(quem.global_position + Vector3(0, 2.2, 0), "+%d %s" % [qtd, Game.NOMES_ESTOQUE.get(tipo, tipo)], Color(CORES.get(tipo, Color.WHITE)).lightened(0.2))
-		Fx.play("sal", -12.0, 0.2)
+		Fx.float_text(quem.global_position + Vector3(0, 2.2, 0), "+%d %s" % [qtd, Game.NOMES_ESTOQUE.get(tipo, tipo)], OrbeVfx.cor_de(tipo).lightened(0.2))
 	else:
 		var pos: Vector3 = d["no"].global_position
 		for p in main.get_tree().get_nodes_in_group("players"):
 			if Util.flat_dist(p.global_position, pos) <= RAIO_XP:
 				main.progressao.dar_xp(p, qtd)
 		Fx.float_text(quem.global_position + Vector3(0, 2.5, 0), "+%d XP" % qtd, Color(0.55, 0.95, 1.0))
-		Fx.play("clique", -10.0, 0.3)
+	return true
 
 
 ## Nevasca e chuva de cinzas: de tempos em tempos brota gelo ou cai enxofre perto de quem está fora da muralha.
@@ -226,8 +217,12 @@ func _largar_do_tempo(delta: float) -> void:
 func _tirar(id) -> void:
 	var d: Dictionary = drops.get(id, {})
 	drops.erase(id)
-	if not d.is_empty() and is_instance_valid(d["no"]):
+	if d.is_empty() or not is_instance_valid(d["no"]):
+		return
+	if d.get("pega", false):
 		d["no"].queue_free()
+	else:
+		d["no"].orbe.murchar(d["no"])
 
 
 ## Anfitrião, ao amanhecer: a brasa que ficou dentro da muralha vai para o estoque; o resto continua no chão.
@@ -277,10 +272,21 @@ func aplicar_rede(lista: Array) -> void:
 			var n := _criar(String(it[1]), it[2])
 			d = {"no": n, "tipo": String(it[1]), "qtd": int(it[3]), "vida": VIDA, "alvo": null}
 			drops[id] = d
-		else:
-			d["no"].global_position = d["no"].global_position.lerp(it[2], 0.5)
+		elif int(it[3]) > int(d["qtd"]):
+			d["no"].orbe.crescer()
+		d["no"].destino = it[2]
 		d["qtd"] = int(it[3])
 		_tamanho(d)
 	for id in drops.keys():
-		if not vistos.has(id):
-			_tirar(id)
+		if vistos.has(id):
+			continue
+		var d: Dictionary = drops[id]
+		if is_instance_valid(d["no"]):
+			# sumiu colada em alguém: foi pega
+			var onde: Vector3 = d["no"].destino
+			for p in _jogadores():
+				if onde.distance_to(p.global_position + Vector3(0, 0.6, 0)) < PEGOU_PERTO:
+					_mostrar_pega(d["tipo"], onde, d["no"].scale.x, p)
+					d["pega"] = true
+					break
+		_tirar(id)
