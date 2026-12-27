@@ -12,7 +12,8 @@ uniform vec2 onde = vec2(0.0, 0.0);  // centro da malha no espaço do golpe (m)
 uniform float dura = 1.0;            // s até a pancada
 uniform float corre = 0.0;           // m/s: depois da pancada, o aviso some conforme a frente passa
 uniform float varre = 0.0;           // fatia: 1 ou -1 enche de um lado ao outro, 0 enche do centro para fora
-uniform int desenho = 0;             // índice da matéria (vfx_malhas.MATERIAS)
+uniform int desenho = 0;             // índice da matéria (vfx_malhas.MATERIAS); 9 alvo de agulha, 10 alinhavo em zigue-zague
+uniform float beirada = 1.0;         // 0 = sem a beira desenhada (só o que há dentro)
 uniform float forca = 1.0;           // 1 = golpe principal; menos = réplica, golpe leve
 uniform sampler2D rachado : filter_linear_mipmap, repeat_enable;  // pedra e magma: vfx_cratera (roda, fatia) ou vfx_fenda (faixa)
 uniform float brilho = 1.0;
@@ -94,7 +95,7 @@ float miolo(vec2 p, float r, float ang, float f, vec4 n) {
 		return max(fios * 0.75, dentes) * 0.62 * smoothstep(0.25, 0.5, n.b + 0.12);
 	}
 	if (desenho == 5) {  // teia
-		float raios = 14.0;
+		float raios = floor(clamp(abc.x * 1.6 + 3.5, 6.0, 14.0));
 		float g = abs(fract(ang * raios / TAU + 0.5) - 0.5) * r * TAU / raios;
 		float corda = r * (1.0 + 0.045 * cos(ang * raios));
 		float h = abs(fract(corda * 0.62) - 0.5) / 0.62;
@@ -106,6 +107,15 @@ float miolo(vec2 p, float r, float ang, float f, vec4 n) {
 	if (desenho == 7) {  // raio: ziguezague que pisca
 		float z = abs(p.y + 0.5 * (texture(ruidos, vec2(p.x * 0.09, floor(t * 14.0) * 0.17 + semente)).r - 0.5) * 6.0);
 		return (1.0 - smoothstep(0.05, 0.16, fract(z * 0.4) * 2.5)) * 0.9;
+	}
+	if (desenho == 9) {  // alvo de agulha: o furo e os quatro pontos de linha em cruz
+		float cruz = (1.0 - smoothstep(0.035, 0.08, min(abs(p.x), abs(p.y)))) * step(0.5, r) * step(r, abc.x * 0.74);
+		return max(1.0 - smoothstep(0.045, 0.1, abs(r - 0.3)), cruz);
+	}
+	if (desenho == 10) {  // alinhavo: linha tracejada que passa pelos quatro furos da costura (golpes_colossos.gd)
+		float x = (p.x - 1.0) / 1.2;
+		float alvo = 1.5 - 3.0 * abs(mod(x, 2.0) - 1.0);
+		return (1.0 - smoothstep(0.05, 0.11, abs(p.y - alvo) / 2.69)) * step(fract(x * 4.0 + 0.2), 0.62) * step(0.0, x) * step(x, 3.0);
 	}
 	return smoothstep(0.45, 0.75, texture(ruidos, p * 0.07 + vec2(t * 0.05, -t * 0.07) + semente).b);  // sombra: tinta
 }
@@ -128,7 +138,7 @@ void fragment() {
 	// beira de pincel: mais grossa e mais fina ao longo da volta, com falhas
 	float larg = clamp(tam * 0.026, 0.085, 0.17) * (0.55 + 0.9 * n.g);
 	float beira = 1.0 - smoothstep(larg * 0.45, larg, abs(d + larg * 0.55));
-	beira *= 0.55 + 0.45 * smoothstep(0.3, 0.5, n.r);
+	beira *= (0.55 + 0.45 * smoothstep(0.3, 0.5, n.r)) * beirada;
 	float halo = (1.0 - smoothstep(0.0, 0.5, d)) * (1.0 - dentro);
 	float des = clamp(miolo(p, r, ang, f, n), 0.0, 1.0);
 	float aperto = smoothstep(dura - 0.16, dura, t);          // o último instante acende tudo

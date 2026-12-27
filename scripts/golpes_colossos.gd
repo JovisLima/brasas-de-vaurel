@@ -28,7 +28,7 @@ const FRENTE := 2.0
 ##     sai emendado, nunca no sorteio
 ##   zonas: onde pega, medido de onde ele vai estar na pancada. `frente` e `lado` em metros (lado + = direita dele, na
 ##     versão _d; na _e espelha), `ang` rad a mais, `t` s depois da pancada, `em`: "vitima" (a partir de onde ela está) ou
-##     "cada" (uma por jogador até `ate`). `um_so` (no golpe): cada jogador leva só uma das zonas. Dano: `dano` é fração do dano do colosso; `fixo`, o valor (na fúria × 1,25).
+##     "cada" (uma por jogador até `ate`). `no_ritmo` (no golpe): os `t` são do clipe e encurtam na fúria. `um_so` (no golpe): cada jogador leva só uma das zonas. Dano: `dano` é fração do dano do colosso; `fixo`, o valor (na fúria × 1,25).
 const KITS := {
 	"eco": {
 		# o chão devolve a pancada: a mesma cratera, menor, brota sozinha mais à frente
@@ -99,6 +99,30 @@ const KITS := {
 			"zonas": [{"forma": RODA, "em": "vitima", "a": 2.2, "t": 0.78, "dano": 1.15},
 				{"forma": RODA, "em": "vitima", "frente": -1.6, "lado": 3.4, "a": 2.2, "t": 0.9, "dano": 1.15},
 				{"forma": RODA, "em": "vitima", "frente": 3.4, "lado": -1.8, "a": 2.2, "t": 1.02, "dano": 1.15}]},
+	},
+	"tecelao": {
+		# o fio que pende do fuso se desenrola rente ao chão e estala na ponta; furioso, volta com a outra mão
+		"chicote": {"clipe": "chicote", "lados": true, "bate": 30, "quadros": 56, "solta": 45, "anda": 1.0, "de": 2.0, "ate": 11.0, "vila": true,
+			"segue": "chicote_2", "segue_fase": 2, "antecipa": 0.25, "zonas": [{"forma": LINHA, "frente": 1.5, "lado": -0.4, "a": 10.0, "b": 0.9, "vel": 30.0, "dano": 1.25}]},
+		"chicote_2": {"clipe": "chicote", "lados": true, "bate": 30, "quadros": 56, "solta": 45, "anda": 1.0, "de": 0.0, "ate": 12.0, "corrente": true,
+			"antecipa": 0.25, "zonas": [{"forma": LINHA, "frente": 1.5, "lado": -0.4, "a": 10.0, "b": 0.9, "vel": 30.0, "dano": 1.0}]},
+		# quatro agulhas, uma de cada mão, alinhavam a terra em zigue-zague; no fim ele puxa a linha e a costura arrebenta
+		"costura": {"clipe": "costura", "bate": 26, "quadros": 68, "solta": 53, "anda": 1.0, "de": 1.5, "ate": 8.6, "cd": 4.0, "vila": true, "antecipa": 0.2, "no_ritmo": true,
+			"zonas": [{"forma": RODA, "frente": 3.4, "lado": -1.5, "a": 1.5, "dano": 0.75}, {"forma": RODA, "frente": 4.6, "lado": 1.5, "a": 1.5, "t": 0.14, "dano": 0.75},
+				{"forma": RODA, "frente": 5.8, "lado": -1.5, "a": 1.5, "t": 0.28, "dano": 0.75}, {"forma": RODA, "frente": 7.0, "lado": 1.5, "a": 1.5, "t": 0.42, "dano": 0.75},
+				{"forma": LINHA, "frente": 2.4, "a": 5.8, "b": 1.7, "t": 0.83, "dano": 0.65}]},
+		# destorce o corpo com um fio esticado em cada ponta dos quatro fusos: uma roda de lâminas
+		"varrer": {"clipe": "varrer", "lados": true, "bate": 30, "quadros": 62, "solta": 48, "anda": 1.0, "de": 0.0, "ate": 7.4, "cd": 5.0, "vila": true,
+			"zonas": [{"forma": RODA, "a": 7.6, "b": 1.6, "dano": 1.2}]},
+		# enrola um nó de fio entre as mãos, joga para o alto e a rede cai aberta
+		"teia": {"clipe": "teia", "bate": 40, "quadros": 86, "solta": 66, "anda": 0.0, "de": 3.5, "ate": 18.0, "cd": 14.0, "peso": 1.5, "antecipa": 0.6,
+			"zonas": [{"forma": RODA, "em": "vitima", "a": 7.0, "t": 1.05, "dano": 1.3}]},
+		# três fusos do tear se cravam em volta de quem está longe; a linha fecha o triângulo e o meio pega fogo
+		"fusos": {"clipe": "lancar", "bate": 34, "quadros": 66, "solta": 50, "anda": 1.0, "de": 7.0, "ate": 26.0, "cd": 7.0, "troca": true, "antecipa": 0.9,
+			"zonas": [{"forma": RODA, "em": "vitima", "frente": -2.8, "lado": 0.0, "a": 1.7, "t": 0.8, "dano": 0.8}, {"forma": RODA, "em": "vitima", "frente": 1.6, "lado": 2.7, "a": 1.7, "t": 0.92, "dano": 0.8},
+				{"forma": RODA, "em": "vitima", "frente": 1.6, "lado": -2.7, "a": 1.7, "t": 1.04, "dano": 0.8}, {"forma": RODA, "em": "vitima", "a": 2.6, "t": 1.55, "dano": 1.0}]},
+		# puxa quatro linhas da névoa: em cada ponta vem um Enfumado (boss._pescar; não entra no sorteio)
+		"invocar": {"clipe": "invocar", "bate": 42, "quadros": 84, "solta": 62, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "zonas": []},
 	},
 }
 

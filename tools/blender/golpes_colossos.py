@@ -87,11 +87,14 @@ class Golpe:
             return [(p[0], -p[1], *p[2:]) for p in pts] if vira else pts
         def outro(l):
             return {"d": "e", "e": "d"}.get(l) or nome(l)
+
+        def vira(pts):
+            return [(p[0], (-p[1][0], p[1][1], p[1][2]), *p[2:]) for p in pts] if isinstance(pts, list) else pts
         g = type(self)(self.quadros, self.bate, {nome(n): troca(n, p) for n, p in self.trilhas.items()},
                   {outro(l): [(a, b, -x, y) for a, b, x, y in v] for l, v in self.pisadas.items()},
-                  {outro(l): ([(p[0], (-p[1][0], p[1][1], p[1][2]), *p[2:]) for p in alvo], peso) for l, (alvo, peso) in self.maos.items()},
+                  {outro(l): (vira(alvo), peso, *map(vira, resto)) for l, (alvo, peso, *resto) in self.maos.items()},
                   self.anda, self.sobe, False, None, self.olha, self.treme,
-                  {outro(l): [(p[0], (-p[1][0], p[1][1], p[1][2]), *p[2:]) for p in v] for l, v in self.voos.items()})
+                  {outro(l): vira(v) for l, v in self.voos.items()})
         if self.extra:
             g.extra = lambda P, f, sg=-1: self.extra(P, f, sg)
         return g
@@ -175,14 +178,22 @@ def alcancar_braco(esq, po, ossos, alvo, voltas=40):
 
 
 def prender_maos(esq, g, po, f):
-    for l, (alvos, pesos) in g.maos.items():
+    """maos: {braço: (alvos, pesos[, mira[, osso]])}. Sem `mira`, a ponta do último osso vai até o alvo; com ela, quem vai é o
+    punho, e o que ele segura aponta para `mira`. Com `osso`, alvo e mira andam junto com aquele osso do tronco."""
+    for l, (alvos, pesos, *mais) in g.maos.items():
         k = tr(f, pesos)
         if k <= 0.001:
             continue
         ossos = g.membro(l)
         solta = {o: po[o][0].copy() for o in ossos}
-        ombro = esq.fk(po)[ossos[0]].translation.copy() if VER_MAOS else None
-        falta = alcancar_braco(esq, po, ossos, tr3(f, alvos))
+        M = esq.fk(po)
+        ombro = M[ossos[0]].translation.copy() if VER_MAOS else None
+        leva = M[mais[1]] @ esq.rep[mais[1]].inverted() if len(mais) > 1 else Matrix()
+        falta = alcancar_braco(esq, po, ossos[:-1] if mais else ossos, leva @ tr3(f, alvos))
+        if mais:
+            M, punho = esq.fk(po), ossos[-1]
+            agora = (esq.ponta(M, getattr(g, "segura", {}).get(l, punho)) - M[punho].translation).normalized()
+            esq.gira_mundo(po, M, punho, agora.rotation_difference((leva.to_3x3() @ tr3(f, mais[0])).normalized()))
         if VER_MAOS and abs(f - round(f)) < 0.01:
             print("  mao_%s q%d ombro (%.2f %.2f %.2f) alvo (%.2f %.2f %.2f) falta %.3f peso %.2f" % (l, round(f), *ombro, *tr3(f, alvos), falta, k))
         if k > 0.98 and falta > 0.025 and falta > getattr(g, "falta", (0.0, 0))[0]:
@@ -190,6 +201,8 @@ def prender_maos(esq, g, po, f):
         if k < 0.999:
             for o in ossos:
                 po[o][0] = mistura_q(solta[o], po[o][0], k)
+    if hasattr(g, "depois"):
+        g.depois(esq, po, f)
 
 
 # ---------------------------------------------------------------- pés em passo
@@ -441,5 +454,5 @@ def gestos(peso=1.0):
     return {"rugido": rugido, "invocar": invocar}
 
 
-# {arquivo: (golpes, postura de guarda)}; cada colosso entra pelo arquivo dele (golpes_<nome>.py)
+# {arquivo: (golpes, postura de guarda[, molas dos golpes])}; cada colosso entra pelo arquivo dele (golpes_<nome>.py)
 GOLPES_NOVOS = {"col_eco": ({"invocar": gestos()["invocar"], **ECO}, BASE_ECO)}

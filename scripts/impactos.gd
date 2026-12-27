@@ -166,6 +166,9 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 			var cl = main.inimigos_rede.get(int(args[0]))
 			if cl != null and is_instance_valid(cl) and cl.is_colossus:
 				cl.luta.da_rede(String(args[1]), args[2])
+		"colosso_fio":
+			# Enfumado puxado do chão por uma linha do Tecelão: [colosso com a variante]
+			preload("res://scripts/vfx_golpes/tecelao.gd").puxado(main, pos, VfxColossos.paleta(String(args[0])))
 		"eco_carga":
 			if Rede.cliente() and is_instance_valid(main.colossus) and main.colossus.kind == "eco":
 				main.colossus.eco_carga_left = main.colossus.ECO_CARGA

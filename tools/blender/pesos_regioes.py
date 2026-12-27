@@ -6,19 +6,26 @@
 import heapq
 import math
 import bmesh
+import numpy as np
 from mathutils import Vector
 from mathutils.kdtree import KDTree
 
 
-def _soldados(malha):
-    """Índice do ponto (vértices no mesmo lugar contam como um) e os pontos."""
-    ids, pts, de = {}, [], []
+def _soldados(malha, perto=2.5e-5):
+    """Índice do ponto (vértices no mesmo lugar contam como um) e os pontos. Por distância, não por arredondamento: dois
+    vizinhos de emenda que caíam em casas diferentes viravam um furo que não existe."""
+    kd = KDTree(len(malha.data.vertices))
     for v in malha.data.vertices:
-        c = (round(v.co.x, 5), round(v.co.y, 5), round(v.co.z, 5))
-        if c not in ids:
-            ids[c] = len(pts)
-            pts.append(v.co.copy())
-        de.append(ids[c])
+        kd.insert(v.co, v.index)
+    kd.balance()
+    de, pts = [-1] * len(malha.data.vertices), []
+    for v in malha.data.vertices:
+        if de[v.index] >= 0:
+            continue
+        for _, i, _ in kd.find_range(v.co, perto):
+            if de[i] < 0:
+                de[i] = len(pts)
+        pts.append(v.co.copy())
     return de, pts
 
 
@@ -86,10 +93,30 @@ def _area_uv(face, uv):
     return abs((b - a).cross(c - a))
 
 
-def descolar(malha, dono, soltar, folga=3e-4):
+def _face_mais_escura(malha, faces, uv):
+    """A face grande de textura mais escura do modelo: é a cor de um oco (por baixo de um véu, dentro de uma boca)."""
+    img = next((n.image for mat in malha.data.materials if mat and mat.use_nodes for l in mat.node_tree.links
+                for n in [l.from_node] if l.to_socket.name == "Base Color" and n.type == "TEX_IMAGE" and n.image), None)
+    if img is None:
+        return None
+    w, h = img.size
+    px = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)[:, :, :3].mean(axis=2)
+
+    def claro(f):
+        g = sum((l[uv].uv for l in f.loops), Vector((0, 0))) / len(f.loops)
+        pts = [g] + [g.lerp(l[uv].uv, 0.5) for l in f.loops]
+        return max(float(px[int(q.y * h) % h, int(q.x * w) % w]) for q in pts)
+    grandes = sorted(faces, key=lambda f: -_area_uv(f, uv))[:max(200, len(faces) // 6)]
+    return min(grandes, key=claro)
+
+
+def descolar(malha, dono, soltar, folga=3e-4, escura=None):
     """Descola as peças em que soltar(a, b, meio da aresta) diz que sim e tampa os buracos dos dois lados. Onde o corte
     acaba no meio da malha (dali em diante as peças seguem presas), cada lábio é tampado até a mesma reta entre as pontas
-    do corte, e o vão não abre quando um deles se mexe. Devolve a peça de cada face."""
+    do corte, e o vão não abre quando um deles se mexe. escura(centro, peças) -> True: esta tampa é um oco, bem escura.
+    Devolve a peça de cada face."""
     de, pts = _soldados(malha)
     faces = [[de[i] for i in p.vertices] for p in malha.data.polygons]
     meio = [p.center.copy() for p in malha.data.polygons]
@@ -180,6 +207,7 @@ def descolar(malha, dono, soltar, folga=3e-4):
             v.co = onde[(v[sold], leque[(v[sold], v.link_faces[0][qual])])]
     uv = bm.loops.layers.uv.active
     velhas = list(bm.faces)
+    oco = _face_mais_escura(malha, velhas, uv) if uv and escura else None
     tampas = 0
     for boca in bocas:
         if len(boca) < 3:
@@ -193,7 +221,7 @@ def descolar(malha, dono, soltar, folga=3e-4):
         if uv:  # a cor da tampa vem da maior face das peças dali: as do contorno são tiras sem área na textura
             quais = {nomes.index(dono[k]) for _, k in boca}
             perto = [f for f in velhas if f[camada] in quais and (f.calc_center_median() - centro).length < largo * 1.3]
-            pinta = _retalho(max(perto or [molde], key=lambda f: _area_uv(f, uv)), uv)
+            pinta = _retalho(oco if oco and escura(centro, {nomes[q] for q in quais}) else max(perto or [molde], key=lambda f: _area_uv(f, uv)), uv)
         vs, c = [bm.verts.new(q) for q in p], bm.verts.new(centro)
         for t, a in enumerate(vs):
             f = bm.faces.new((a, vs[(t + 1) % len(vs)], c))
@@ -215,12 +243,12 @@ def descolar(malha, dono, soltar, folga=3e-4):
     return r
 
 
-def pesar_por_peca(malha, sementes, ossos, vinco=14.0, alisa=2, soltar=None):
+def pesar_por_peca(malha, sementes, ossos, vinco=14.0, alisa=2, soltar=None, escura=None):
     """ossos: {peça: regra}. A regra é uma lista de ossos permitidos (o peso automático, só com eles) ou uma função
     (ponto) -> {osso: peso}. alisa: voltas de alisamento, só perto das emendas entre peças."""
     dono = separar_regioes(malha, sementes, vinco)
     if soltar:
-        dono = descolar(malha, dono, soltar)
+        dono = descolar(malha, dono, soltar, escura=escura)
     de, pts = _soldados(malha)
     votos = [{} for _ in pts]
     for p, nome in zip(malha.data.polygons, dono):
@@ -328,3 +356,71 @@ def tirar_vao(malha, centro, raios):
         bm.to_mesh(malha.data)
         malha.data.update()
     bm.free()
+
+
+def fechar_furos(malha, ate=10):
+    """Tampa os furinhos que vieram do gerador (um quadradinho faltando aqui e ali): por eles se via o preto de dentro do
+    corpo. A cor continua a das faces vizinhas; onde elas vêm de partes diferentes da textura, a da maior delas."""
+    de, pts = _soldados(malha)
+    usos = {}
+    for p in malha.data.polygons:
+        vs = [de[i] for i in p.vertices]
+        for a, b in zip(vs, vs[1:] + vs[:1]):
+            if a != b:
+                usos.setdefault((min(a, b), max(a, b)), []).append((a, b, p.index))
+    prox = {}
+    for us in usos.values():
+        if len(us) == 1:
+            a, b, f = us[0]
+            prox.setdefault(b, []).append((a, f))  # o contorno do furo corre ao contrário das faces em volta
+    furos = []
+    while prox:
+        ini = i = next(iter(prox))
+        laco = []
+        while i in prox:
+            j, f = prox[i].pop()
+            if not prox[i]:
+                del prox[i]
+            laco.append((i, f))
+            i = j
+            if i == ini:
+                break
+        if i == ini and 3 <= len(laco) <= ate:
+            furos.append(laco)
+    if not furos:
+        return
+    bm = bmesh.new()
+    bm.from_mesh(malha.data)
+    bm.faces.ensure_lookup_table()
+    uv = bm.loops.layers.uv.active
+    velhas = {f: bm.faces[f] for laco in furos for _, f in laco}
+    feitas = 0
+    for laco in furos:
+        vs = [bm.verts.new(pts[i]) for i, _ in laco]
+        centro = sum((v.co for v in vs), Vector()) / len(vs)
+        # a cor de cada canto é a da face que termina ali
+        cor = []
+        for i, f in laco:
+            cor.append(min((l for l in velhas[f].loops), key=lambda l: (l.vert.co - pts[i]).length)[uv].uv.copy())
+        meio = sum(cor, Vector((0, 0))) / len(cor)
+        emenda = max((c - meio).length for c in cor) > 0.02  # os vizinhos vêm de ilhas diferentes da textura
+        maior = max((velhas[f] for _, f in laco), key=lambda f: _area_uv(f, uv))
+        pinta = _retalho(maior, uv) if emenda else None
+        largo = max((v.co - centro).length for v in vs) or 1.0
+        ex = (vs[0].co - centro).normalized()
+        ey = maior.normal.cross(ex)
+        c = bm.verts.new(centro)
+        for t, a in enumerate(vs):
+            b = vs[(t + 1) % len(vs)]
+            f = bm.faces.new((a, b, c))
+            f.material_index, f.smooth = maior.material_index, True
+            for l in f.loops:
+                k = t if l.vert is a else (t + 1) % len(vs)
+                d = (l.vert.co - centro) / largo
+                l[uv].uv = pinta(d.dot(ex), d.dot(ey)) if pinta else (meio if l.vert is c else cor[k])
+            feitas += 1
+    bm.normal_update()
+    bm.to_mesh(malha.data)
+    bm.free()
+    malha.data.update()
+    print("FUROS fechados %d (%d faces)" % (len(furos), feitas))

@@ -5,6 +5,7 @@
 #
 # clipe[:vistas][:quadros][:avanço por segundo:quadro da pancada]. O avanço empurra o corpo como no jogo, para ver se o
 # pé cravado escorrega. Metros por unidade: METROS=11.74 no ambiente (padrão 11.74); LADO=300 é o tamanho de cada quadro e COLUNAS=6 quantos por linha.
+# De perto: MEIO=x,y,z (o ponto no centro do quadro) e JANELA=0.3 (quanto cabe nele, em unidades do arquivo; o padrão é 1.5).
 import os
 import sys
 
@@ -16,6 +17,8 @@ from PIL import Image, ImageDraw
 LADO = int(os.environ.get("LADO", 300))
 COLUNAS = int(os.environ.get("COLUNAS", 6))
 METROS = float(os.environ.get("METROS", 11.74))
+MEIO = [float(v) for v in os.environ.get("MEIO", "0,-0.12,0.47").split(",")]
+JANELA = float(os.environ.get("JANELA", 1.5))
 VISTAS = {"lado": (1, 0, 0.1), "lado2": (-1, 0, 0.1), "frente": (0, -1, 0.12), "tras": (0, 1, 0.15), "jogo": (0.35, -1, 0.9), "cima": (0.001, -0.02, 1),
           "quina": (0.8, -1, 0.35)}
 
@@ -64,8 +67,8 @@ def desenhar(co, tri, cor, vista, desloca):
     cima = olho.cross(dire)
     O, D, C = (np.array(v) for v in (olho, dire, cima))
     co = co + np.array(desloca)
-    esc = LADO / 1.5
-    meio = np.array((0.0, -0.12, 0.47))
+    esc = LADO / JANELA
+    meio = np.array(MEIO)
     p = co - meio
     x, y, z = p @ D * esc + LADO / 2, LADO * 0.5 - p @ C * esc, p @ O
     a, b, c = co[tri[:, 0]], co[tri[:, 1]], co[tri[:, 2]]

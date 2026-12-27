@@ -333,6 +333,21 @@ func golpe_visual(nome: String, tempo: float) -> void:
 func ao_bater(nome: String) -> void:
 	if nome == "rugido":
 		eco_carga_left = 0.0
+	elif nome == "invocar" and kind == "tecelao":
+		_pescar()
+
+
+## O Tecelão puxa três Enfumados da névoa: cada um sobe do chão por uma linha.
+func _pescar() -> void:
+	for i in 3:
+		if has_meta("arena"):
+			var a := randf() * TAU
+			main._make_enemy("enfumado", global_position + Vector3(cos(a), 0.3, sin(a)) * 6.0)
+		else:
+			main._spawn_enemy(false)
+		var novo: Node3D = get_tree().get_nodes_in_group("enemies")[-1]
+		if novo != self and main.get("impactos") != null:
+			main.impactos.efeito("colosso_fio", novo.global_position, [kind_fx()])
 
 
 ## Anfitrião: o golpe `nome` pegou o jogador `p`.
@@ -691,15 +706,14 @@ func _physics_process(delta: float) -> void:
 		"tecelao":
 			_update_threads()
 			summon_cd -= delta
-			if summon_cd <= 0.0 and _anchors_alive() > 0:
-				summon_cd = 8.0
-				_especial("invocar")
-				for i in 2:
-					if has_meta("arena"):
-						var a := randf() * TAU
-						main._make_enemy("enfumado", global_position + Vector3(cos(a), 0.3, sin(a)) * 6.0)
-					else:
-						main._spawn_enemy(false)
+			if summon_cd <= 0.0 and _anchors_alive() > 0 and livre():
+				# três a cada 12 s: o mesmo tanto que dois a cada 8 s, com menos paradas
+				summon_cd = 12.0
+				if luta.tem():
+					luta.comecar("invocar", self, false)
+				else:
+					_especial("invocar")
+					_pescar()
 		"arauto":
 			toll_cd -= delta
 			if toll_cd <= 0.0:

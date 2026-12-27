@@ -9,6 +9,7 @@ extends Node3D
 const SHADER := preload("res://scripts/inimigo_tripo.gdshader")
 const GolpePorCima := preload("res://scripts/golpe_por_cima.gd")
 const AsasAbertas := preload("res://scripts/asas_abertas.gd")
+const CorrenteArauto := preload("res://scripts/corrente_arauto.gd")
 const PASTA := "res://assets/modelos/tripo/"
 
 ## Por tipo de inimigo: arquivo, altura em metros (antes da escala do tipo), altura no arquivo
@@ -47,19 +48,19 @@ const TIPOS := {
 	"lodinho": {"arquivo": "ini_lodinho", "altura": 1.0, "alt_arq": 0.774, "modo": 5,
 		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 4.0, "olhos": 1, "forca_olhos": 2.0},
 	# Sentinela do Sino Velho (chefe da Arena da Terra do Sino): armadura de pedra, passo pesado
-	"sentinela": {"clarear": 0.8, "arquivo": "che_sentinela", "marcha": Vector2(0.358, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+	"sentinela": {"clarear": 0.45, "tinta": Color(0.74, 0.7, 0.6, 0.35), "arquivo": "che_sentinela", "marcha": Vector2(0.358, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.22, 0.7),
 		"balanco_braco": 0.25, "quadril": 0.36, "passo": 0.3, "ritmo": 3.2, "olhos": 1, "forca_olhos": 3.0,
 		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.15)},
 	# colossos bípedes: mesmo corpo do Bruto, mais lento, com a brasa (ponto fraco) nas costas
-	"eco": {"clarear": 0.8, "arquivo": "col_eco", "marcha": Vector2(0.257, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+	"eco": {"clarear": 0.6, "tinta": Color(0.84, 0.62, 0.38, 0.8), "arquivo": "col_eco", "marcha": Vector2(0.257, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.2, 0.66),
 		"balanco_braco": 0.25, "quadril": 0.3, "passo": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.12)},
 	"arauto": {"arquivo": "col_arauto", "marcha": Vector2(0.343, 0.0), "altura": 1.8, "alt_arq": 0.982, "modo": 0,
 		"braco_x0": 0.15, "braco_x1": 0.18, "braco_y": 0.1, "ombro": Vector2(0.17, 0.68),
 		"balanco_braco": 0.2, "quadril": 0.44, "passo": 0.3, "ritmo": 3.2, "olhos": 0, "forca_olhos": 2.5,
-		"pesado": true, "brasa": Vector3(0.0, 0.62, -0.14)},
+		"pesado": true, "brasa": Vector3(0.0, 0.62, -0.14), "corrente": true},
 	"mae_lodo": {"clarear": 0.8, "arquivo": "col_mae_lodo", "marcha": Vector2(0.245, 0.0), "altura": 1.9, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.19, "braco_x1": 0.23, "braco_y": 0.08, "ombro": Vector2(0.22, 0.6),
 		"balanco_braco": 0.3, "quadril": 0.18, "passo": 0.3, "ritmo": 2.8, "olhos": 1, "forca_olhos": 2.5,
@@ -317,6 +318,8 @@ func _montar() -> void:
 		malha.set_meta("shader_preparo", true)
 	if _d.get("fumaca", false):
 		_fumaca()
+	if _d.get("corrente", false) and malha != null and _ap != null:
+		CorrenteArauto.prender(_corpo, malha.get_node_or_null(malha.skeleton) as Skeleton3D)
 	if _d.has("brasa"):
 		# a brasa fica embaixo da torre, entre as patas: a luz dela acende o chão e as patas
 		# e mostra de longe onde bater pelas costas
@@ -330,20 +333,28 @@ func _montar() -> void:
 		_luz.shadow_enabled = false
 		_prender(_luz)
 		if int(_d["modo"]) != 4:
-			# nos outros colossos a brasa não vem pintada: uma pedra acesa cravada nas costas
-			var bola := MeshInstance3D.new()
-			bola.position = onde
-			var esf := SphereMesh.new()
-			esf.radius = 0.035 * altura
-			esf.height = 0.05 * altura
-			bola.mesh = esf
-			var mb := StandardMaterial3D.new()
-			mb.albedo_color = Color(0.9, 0.3, 0.08)
-			mb.emission_enabled = true
-			mb.emission = Color(1.0, 0.38, 0.1)
-			mb.emission_energy_multiplier = 1.6
-			bola.material_override = mb
-			_prender(bola)
+			_brasa_cravada(onde)
+
+
+## O ponto fraco dos colossos que não trazem a brasa pintada: um caroço de magma cravado nas costas, com lascas acesas em
+## volta, no mesmo material das peças dos golpes (scripts/vfx_malhas.gd).
+func _brasa_cravada(onde: Vector3) -> void:
+	var caixa: Script = load("res://scripts/vfx_malhas.gd")
+	var pal := {"nucleo": Color(1.0, 0.86, 0.55), "energia": Color(1.0, 0.42, 0.1), "borda": Color(0.32, 0.09, 0.03),
+		"fumaca": Color(0.2, 0.15, 0.13), "acento": Color(1.0, 0.65, 0.2), "materia": "magma"}
+	var no := Node3D.new()
+	no.name = "Brasa"
+	no.position = onde
+	_prender(no)
+	var crosta := {"calor": 1.0, "cor_a": Color(0.27, 0.13, 0.08), "cor_b": Color(0.66, 0.33, 0.14)}
+	var miolo: MeshInstance3D = caixa.solta(no, "pedregulho", altura * 0.1, pal, crosta)
+	miolo.rotation = Vector3(0.4, 0.9, 0.2)
+	for i in 6:
+		var a := TAU * i / 6.0 + 0.35 * (i % 2)
+		var lasca: MeshInstance3D = caixa.solta(no, "espinho_%d" % (i % 4), altura * (0.078 if i % 2 == 0 else 0.056), pal, crosta)
+		var fora := Vector3(cos(a), sin(a), 0.75 if i % 2 == 0 else 1.1).normalized()  # as costas olham para +Z
+		lasca.transform = Transform3D(Basis(Quaternion(Vector3.UP, fora)).scaled_local(Vector3(0.55, 1.0, 0.55) * lasca.scale), Vector3(cos(a), sin(a), 0.0) * altura * 0.022)
+		lasca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Põe `no` (posição no espaço do corpo) preso ao peito, para a brasa ir junto quando o colosso se curva

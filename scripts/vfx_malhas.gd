@@ -532,7 +532,8 @@ static func clarao(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: D
 
 ## Aviso no chão na forma exata do golpe. `zona`: [forma (0 roda, 1 faixa, 2 fatia), x, z, ângulo, a, b, c, ...] de
 ## scripts/golpes_colossos.gd. `tempo`: s até a pancada. op: "y" (altura fixa fora do relevo), "varre" (fatia que enche de
-## um lado ao outro: 1 ou -1), "forca" (1; réplica 0,6), "corre" (m/s: some conforme a frente do golpe passa).
+## um lado ao outro: 1 ou -1), "forca" (1; réplica 0,6), "corre" (m/s: some conforme a frente do golpe passa), "desenho"
+## (o da matéria; 9 alvo de agulha, 10 alinhavo), "beirada" (1; 0 = sem contorno).
 static func aviso(raiz: Node, zona: PackedFloat32Array, tempo: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -565,7 +566,8 @@ static func aviso(raiz: Node, zona: PackedFloat32Array, tempo: float, pal: Dicti
 	m.set_shader_parameter("dura", maxf(0.05, tempo))
 	m.set_shader_parameter("corre", corre)
 	m.set_shader_parameter("varre", float(op.get("varre", 0.0)))
-	m.set_shader_parameter("desenho", maxi(0, MATERIAS.find(materia_de(pal, op))))
+	m.set_shader_parameter("desenho", int(op.get("desenho", maxi(0, MATERIAS.find(materia_de(pal, op))))))
+	m.set_shader_parameter("beirada", float(op.get("beirada", 1.0)))
 	m.set_shader_parameter("forca", float(op.get("forca", 1.0)))
 	m.set_shader_parameter("rachado", _tex("vfx_fenda" if forma == 1 or (forma == 2 and b < 0.6) else "vfx_cratera"))
 	m.set_shader_parameter("semente", randf())
