@@ -32,7 +32,7 @@ var _puxada := 0.5
 var _quando_solta := Callable()
 
 
-## `costas`: do osso do peito até onde a aljava encosta (m), que muda com a roupa de cada modelo.
+## `costas`: do osso do peito até onde a aljava encosta na roupa (m), que muda em cada modelo.
 static func dar(modelo: Node3D, dono: Node3D, alt: float, costas: float) -> SkeletonModifier3D:
 	var sk := Tripo._esqueleto(modelo)
 	if sk == null:
@@ -133,7 +133,7 @@ func _punho(sobe: float) -> Vector3:
 func _pose() -> Dictionary:
 	if _feita != "arco_tiro":
 		# andando: o arco na mão esquerda, ao lado do corpo
-		return {"e": _v(-0.16, 0.47, 0.07)}
+		return {"e": _v(-0.2, 0.5, 0.09)}
 	var sobe := _sobe()
 	var rumo := _rumo(sobe)
 	var punho := _punho(sobe)
@@ -166,8 +166,10 @@ func _process_modification() -> void:
 		_arco.transform = Transform3D(Basis(cima.cross(-rumo), cima, -rumo), punho)
 	else:
 		var mao := _pos(sk, "LeftHand")
-		var cima := Vector3(0, 0.75, -0.66).normalized()
-		_arco.transform = Transform3D(Basis(Vector3.RIGHT, cima, Vector3.RIGHT.cross(cima)), mao + Vector3(0, -0.05, 0))
+		# quase em pé e com o pé do arco para fora: deitado, ele atravessava a capa e as pernas
+		var cima := Vector3(0.2 * _lado, 0.95, -0.2).normalized()
+		var tras := Vector3.RIGHT.cross(cima).normalized()
+		_arco.transform = Transform3D(Basis(cima.cross(tras), cima, tras), mao + Vector3(0, -0.05, 0))
 	_dobrar(puxa)
 
 
@@ -230,19 +232,21 @@ func _dobrar(puxa: float) -> void:
 		_flecha.position = meio
 
 
-## Aljava de couro nas costas, com as penas para fora.
+## Aljava de couro nas costas, com as penas para fora. O nome avisa o manto do Guarda do Sino (capa_viva.gd), que fica
+## preso por baixo dela; para ele, o lado que encosta nas costas é z = 0 e +Z olha para trás.
 func _montar_aljava(modelo: Node3D, costas: float) -> void:
 	_aljava = Node3D.new()
+	_aljava.name = "Aljava"
 	_aljava.visible = false
 	Equipamento.anexo(modelo, "UpperChest").add_child(_aljava)
-	_aljava.position = Vector3(-0.05, 0.02, -costas)
-	_aljava.rotation = Vector3(0.12, 0, 0.42)
+	_aljava.transform = Transform3D(Basis.from_euler(Vector3(0.12, 0, 0.42)) * Basis(Vector3.UP, PI), Vector3(-0.05, 0.02, -costas))
 	var couro := Color(0.24, 0.15, 0.1)
-	Util.mesh(_aljava, Util.cyl(0.066, 0.052, 0.46, 9), couro, Vector3.ZERO)
-	Util.mesh(_aljava, Util.cyl(0.071, 0.071, 0.035, 9), couro.lightened(0.18), Vector3(0, 0.2, 0))
+	var meio := Vector3(0, 0, 0.066)
+	Util.mesh(_aljava, Util.cyl(0.066, 0.052, 0.46, 9), couro, meio)
+	Util.mesh(_aljava, Util.cyl(0.071, 0.071, 0.035, 9), couro.lightened(0.18), meio + Vector3(0, 0.2, 0))
 	for i in 5:
 		var a := TAU * i / 5.0
-		var h := Vector3(cos(a) * 0.032, 0.3 + 0.02 * (i % 2), sin(a) * 0.032)
+		var h := meio + Vector3(cos(a) * 0.032, 0.3 + 0.02 * (i % 2), sin(a) * 0.032)
 		Util.mesh(_aljava, Util.cyl(0.006, 0.006, 0.18, 5), Flecha.MADEIRA, h)
 		for r in 2:
 			var pena := Util.mesh(_aljava, Util.box(Vector3(0.003, 0.09, 0.034)), Color(0.66, 0.63, 0.58), h + Vector3(0, 0.05, 0))

@@ -96,7 +96,6 @@ func medir() -> void:
 		_redonda(planta.PRODUTORAS[k], planta.PRODUTORA_RAIO - 0.2)
 	_redonda(planta.FOGUEIRA, 0.8)
 	_redonda(planta.PIRA, 1.15)
-	_redonda(planta.ESTATUA, 1.2)
 	if main.missoes.quadro != null:
 		_caixa(main.missoes.quadro.global_transform, Vector2(2.1, 0.7))
 	if main.quadro != null:

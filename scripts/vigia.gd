@@ -262,6 +262,9 @@ func ensopar(quanto: float) -> void:
 	m.albedo_color = (seco[0] as Color) * Color.WHITE.lerp(Color(0.6, 0.64, 0.7), quanto)
 	m.roughness = lerpf(float(seco[1]), 0.34, quanto)
 	m.metallic_specular = lerpf(float(seco[2]), 0.6, quanto)
+	var capa := modelo.find_child("Capa", true, false)
+	if capa != null:
+		capa.molhar(quanto)  # o manto do Guarda do Sino é outra malha
 	if _pingos == null and quanto > 0.0:
 		_pingos = C.emissor(visual, "gota", false, 0.05, C.n(12), 0.5)
 		_pingos.one_shot = false
@@ -350,7 +353,7 @@ func flechada(para: Vector3, chegou: Callable, desiste: Callable) -> void:
 ## Troca a lança pelo arco: ela fica fincada ao lado do posto.
 func _pegar_arco() -> void:
 	if arco == null:
-		arco = ArcoVigia.dar(modelo, visual, 1.8, [0.22, 0.3, 0.38][clampi(nivel, 1, 3) - 1])
+		arco = ArcoVigia.dar(modelo, visual, 1.8, [0.155, 0.235, 0.27][clampi(nivel, 1, 3) - 1])
 	if arco.acao != "":
 		return
 	arco.levar(true)
@@ -472,9 +475,13 @@ func set_nivel(n: int) -> void:
 		body_mesh = Modelos.malha(modelo)
 		lanca = Equipamento.punho(modelo)
 		VidaNpc.armar(modelo)
+		if n >= 3:
+			load("res://scripts/capa_viva.gd").vestir_guarda(modelo)  # capa de tecido que se mexe
 	Equipamento.arma(lanca, "lanca_vigia_brasa" if n >= 3 else "lanca_vigia")
 	# a roupa de cada nível já vem no modelo do Tripo: sem peças de armadura por cima
 	for p in pecas:
 		if is_instance_valid(p):
 			p.queue_free()
 	pecas = []
+	if molhado > 0.0:
+		ensopar(molhado)  # subiu de nível no meio da chuva: o modelo novo também está molhado

@@ -251,8 +251,8 @@ func _juntar(n: Node3D, dono: Node3D, e_chama: bool) -> void:
 		minha = Chama.new()
 		minha.pos = p
 		minha.torre = dono if dono.is_in_group("structures") else null
-		# a torre nasce pequena e cresce; as tochas da ponte ficam do outro lado do muro; brasa sem chama (a da
-		# estátua) não é alvo de flecha
+		# a torre nasce pequena e cresce; as tochas da ponte ficam do outro lado do muro; brasa sem chama não é alvo
+		# de flecha
 		minha.alta = minha.torre != null or (e_chama and (p.y > NO_ALTO or Vector2(p.x, p.z).length() > main.MURO_RAIO))
 		if not minha.alta:
 			minha.qual = "fogueira" if dono == main.pesca.fogueira else ("pira" if dono == main.pira.no else ("forja" if dono == main.forge else ("panela" if dono == main.moradores._cenario else "")))
