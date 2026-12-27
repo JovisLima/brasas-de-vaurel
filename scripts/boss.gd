@@ -486,10 +486,11 @@ func _saltar(passo: float) -> void:
 
 
 ## Chegou na beira do mar: conjura uma ponte de magia até a outra terra; do outro lado, ela some.
-## Só onde ele pensa (anfitrião ou solo): o convidado recebe as pontas em aplicar_rede e monta a dele.
+## Só onde ele pensa (anfitrião ou solo): o convidado recebe as pontas em aplicar_rede e monta a dele. O guardião da Arena
+## fica fora: ela é debaixo do mapa, e o mar que há por cima não é caminho dele.
 func _ponte_no_mar(delta: float) -> void:
 	_ponte_cd -= delta
-	if _ponte_cd > 0.0 or main == null or main.relevo == null or main.relevo.ilhas.is_empty():
+	if _ponte_cd > 0.0 or has_meta("arena") or main == null or main.relevo == null or main.relevo.ilhas.is_empty():
 		return
 	_ponte_cd = 0.25
 	var relevo = main.relevo

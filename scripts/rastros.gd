@@ -298,7 +298,7 @@ func _vale(p: Pes) -> bool:
 
 ## A ponte de magia (ponte_magica.gd) em que este colosso está pisando em `pos`, ou null.
 func _ponte(p: Pes, pos: Vector3) -> Node3D:
-	var ponte = p.quem._ponte if p.colosso != "" else null
+	var ponte = p.quem.get("_ponte") if p.colosso != "" else null
 	return ponte if ponte != null and is_instance_valid(ponte) and ponte.altura_em(pos) > float(main.altura(pos)) else null
 
 
