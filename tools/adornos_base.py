@@ -140,16 +140,16 @@ class Pele:
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "modelos", "tripo")
 ## Marcos do rosto de cada corpo, medidos na malha e na pintura da pele. nariz: base do nariz; boca: meio da linha
 ## da boca; canto: canto da boca; queixo: ponta de baixo; olho: meio do olho; testa: altura das faixas; lobo: furo do
-## brinco; orelha_*: onde a haste dos óculos apoia; pescoco_*: eixo do pescoço e altura dos colares atrás e dos lados;
+## brinco; orelha_*: por onde a haste dos óculos passa, em cima da orelha; pescoco_*: eixo do pescoço e altura dos colares atrás e dos lados;
 ## colar: altura deles na frente.
 CORPOS = {
     "jog_base_masculino": {"nariz": 1.679, "asa": 0.028, "boca": 1.652, "canto": (0.050, 1.664), "queixo": 1.588,
-                           "olho": (0.048, 1.742), "testa": 1.800, "lobo": (0.108, 1.682, -0.008), "orelha_x": 0.108,
-                           "orelha_y": 1.768, "orelha_z": -0.004, "pescoco_z": -0.05, "pescoco_tras": 1.572,
+                           "olho": (0.048, 1.742), "testa": 1.800, "lobo": (0.108, 1.682, -0.008),
+                           "orelha_y": 1.7645, "orelha_z": -0.010, "pescoco_z": -0.05, "pescoco_tras": 1.572,
                            "pescoco_lado": 1.556, "colar": 1.497},
     "jog_base_feminino": {"nariz": 1.683, "asa": 0.023, "boca": 1.657, "canto": (0.045, 1.667), "queixo": 1.597,
-                          "olho": (0.0475, 1.745), "testa": 1.803, "lobo": (0.106, 1.690, -0.040), "orelha_x": 0.104,
-                          "orelha_y": 1.770, "orelha_z": -0.030, "pescoco_z": -0.055, "pescoco_tras": 1.566,
+                          "olho": (0.0475, 1.745), "testa": 1.803, "lobo": (0.106, 1.690, -0.040),
+                          "orelha_y": 1.7640, "orelha_z": -0.031, "pescoco_z": -0.055, "pescoco_tras": 1.566,
                           "pescoco_lado": 1.545, "colar": 1.488},
 }
 PECAS = {}
@@ -263,7 +263,7 @@ def tubo(eixo, fora, larg, gross, lados=8, arco=None, escala_uv=60.0, tampas=Fal
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(eixo, axis=0), axis=1))]
     uv = np.stack([np.broadcast_to(a / (2 * np.pi) * np.maximum(larg.max(), gross.max()) * 4 * escala_uv, (k, lados + 1)),
                    np.broadcast_to((s * escala_uv)[:, None], (k, lados + 1))], -1)
-    f = grade(k, lados + 1)[:, ::-1]
+    f = grade(k, lados + 1)
     v = v.reshape(-1, 3)
     uv = uv.reshape(-1, 2)
     if tampas:

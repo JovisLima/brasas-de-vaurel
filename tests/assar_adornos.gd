@@ -9,11 +9,15 @@ extends Node
 
 const VJ = preload("res://scripts/visual_jogador.gd")
 const Adornos = preload("res://scripts/adornos.gd")
+const AdornosCabelo = preload("res://scripts/adornos_cabelo.gd")
 const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 
-## Quanto o cabelo pode sair da pele e ainda contar como volume (m): o que passa disso é rabo, coque ou mecha solta.
-const VOLUME_MAX := 0.05
-const FOLGA_CABELO := 0.0015
+const W := AdornosCabelo.MAPA_W
+const H := AdornosCabelo.MAPA_H
+## Quanto o cabelo pode abrir para fora a cada metro longe da peça que o aperta.
+const ABRE := 1.0
+## Partes da peça mais longe da pele que isto (a ponta do chifre, a pena) não apertam o cabelo (m).
+const APERTA_ATE := 0.030
 ## Quanto a malha da partida pode mudar (m): menos de um pixel com a câmera a 11,8 m, o mais perto que ela chega.
 const ERRO_LEVE := 0.0065
 
@@ -34,19 +38,22 @@ func _ready() -> void:
 		var n := VJ.montar(p, VJ.normalizar({"sexo": sexo, "cabelo": ""}), 1.85)
 		var b: Dictionary = VJ.corpo_na_pele(n)
 		var d := ArmaduraPele.dados(b["mi"], b["para_corpo"])
+		var raio := _raio_da_cabeca(d)
+		if partes.is_empty() or "volume" in partes:
+			_gravar(Image.create_from_data(W, H, false, Image.FORMAT_RF, raio.to_byte_array()), corpo + "__cabeca")
 		if partes.is_empty() or "pecas" in partes:
 			for arq in DirAccess.get_files_at(pasta):
 				if not arq.begins_with(corpo + "__") or not arq.ends_with(".bin") or arq.ends_with("_leve.bin"):
 					continue
 				var id := arq.get_slice("__", 1).trim_suffix(".bin")
 				if so.is_empty() or Array(so).any(func(x): return id.begins_with(x)):
-					_peca(corpo, id, pasta.path_join(arq), d, b["para_corpo"])
+					_peca(corpo, id, pasta.path_join(arq), d, b["para_corpo"], raio)
 		if partes.is_empty() or "rosto" in partes:
 			_rosto(corpo, b["mi"], d, b["para_corpo"])
 		if partes.is_empty() or "volume" in partes:
 			for cab in VJ.CABELOS:
 				if cab != "":
-					_volume(corpo, cab, d, b["para_corpo"])
+					_volume(corpo, cab, b["para_corpo"], raio)
 		p.queue_free()
 	get_tree().quit()
 
@@ -60,11 +67,12 @@ func _gravar(r: Resource, nome: String) -> void:
 
 # ---------------------------------------------------------------- peças
 
-func _peca(corpo: String, id: String, arq: String, d: Dictionary, para_corpo: Transform3D) -> void:
+func _peca(corpo: String, id: String, arq: String, d: Dictionary, para_corpo: Transform3D, raio: PackedFloat32Array) -> void:
 	var cheia := _ler(arq, id, d, para_corpo)
 	var leve := arq.trim_suffix(".bin") + "_leve.bin"
-	var tris := _malha(cheia, "%s__%s" % [corpo, id])
-	var poucos := _malha(_ler(leve, id, d, para_corpo) if FileAccess.file_exists(leve) else cheia.map(_aliviar), "%s__%s_leve" % [corpo, id])
+	var encaixe := _encaixe(cheia, para_corpo, raio) if Array(Adornos.SOBRE_O_CABELO).any(func(c): return id.begins_with(c)) else {}
+	var tris := _malha(cheia, "%s__%s" % [corpo, id], encaixe)
+	var poucos := _malha(_ler(leve, id, d, para_corpo) if FileAccess.file_exists(leve) else cheia.map(_aliviar), "%s__%s_leve" % [corpo, id], encaixe)
 	print("peça ", corpo, " ", id, " ", tris, " triângulos, ", poucos, " na partida")
 
 
@@ -140,11 +148,13 @@ func _marcar_rigidas(ap: PackedFloat32Array) -> void:
 		i = fim
 
 
-func _malha(partes: Array, nome: String) -> int:
+func _malha(partes: Array, nome: String, dados: Dictionary) -> int:
 	var malha := ArrayMesh.new()
+	for k in dados:
+		malha.set_meta(k, dados[k])
 	var tris := 0
 	for p in partes:
-		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p[1], [], _de_longe(p[1]), Adornos.FORMATO)
+		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p[1], [], _de_longe(p[1]), AdornosCabelo.FORMATO)
 		malha.surface_set_name(malha.get_surface_count() - 1, p[0])
 		tris += (p[1][Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	_gravar(malha, nome)
@@ -187,7 +197,7 @@ func _aliviar(parte: Array) -> Array:
 ## As versões com menos triângulos que a Godot escolhe sozinha conforme a distância, como nos modelos importados.
 func _de_longe(arr: Array) -> Dictionary:
 	var im := ImporterMesh.new()
-	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, "", Adornos.FORMATO)
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, "", AdornosCabelo.FORMATO)
 	im.generate_lods(60.0, 25.0, [])
 	var r := {}
 	for i in im.get_surface_lod_count(0):
@@ -247,6 +257,10 @@ const OLHO_X := {"jog_base_masculino": 0.048, "jog_base_feminino": 0.0475}
 const OLHO_U := 0.15
 
 
+## Meio da cabeça: o ângulo da pintura é contado dele.
+const MEIO := {"jog_base_masculino": Vector3(0, 1.775, -0.01), "jog_base_feminino": Vector3(0, 1.775, -0.027)}
+
+
 ## A pele do rosto de novo, com UV de frente (a pintura é a mesma nos dois corpos: olhos, nariz, boca e queixo de cada
 ## um caem no mesmo lugar dela).
 func _rosto(corpo: String, mi: MeshInstance3D, d: Dictionary, para_corpo: Transform3D) -> void:
@@ -254,7 +268,7 @@ func _rosto(corpo: String, mi: MeshInstance3D, d: Dictionary, para_corpo: Transf
 	var dom: PackedStringArray = d["dom"]
 	var arr := mi.mesh.surface_get_arrays(0)
 	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-	var meio: Vector3 = Adornos.MEIO[corpo]
+	var meio: Vector3 = MEIO[corpo]
 	var alt: Array = ALTURAS[corpo]
 	var olho_z := 0.0
 	for p in pos:  # a pele na altura do olho
@@ -275,10 +289,8 @@ func _rosto(corpo: String, mi: MeshInstance3D, d: Dictionary, para_corpo: Transf
 	var fica := PackedInt32Array()
 	for t in ix.size() / 3:
 		var q := [ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]]
-		var ok := true
-		for i in q:
-			ok = ok and dom[i] in ["Head", "HeadTop_End", "Neck"] and uv[i].x > 0.0 and uv[i].x < 1.0 and uv[i].y > 0.0 and uv[i].y < 1.0
-		if not ok:
+		# o triângulo da beira entra inteiro: a pintura acaba antes dela (pintar_rosto.py) e a textura não se repete
+		if not q.all(func(i): return dom[i] in ["Head", "HeadTop_End", "Neck"]) or not q.any(func(i): return Rect2(0, 0, 1, 1).has_point(uv[i])):
 			continue
 		for i in q:
 			if not novo.has(i):
@@ -312,117 +324,229 @@ func _rosto(corpo: String, mi: MeshInstance3D, d: Dictionary, para_corpo: Transf
 	print("rosto ", corpo, " ", fica.size() / 3, " triângulos, olho a ", rad_to_deg(ang), " graus")
 
 
-# ---------------------------------------------------------------- volume dos cabelos
+# ---------------------------------------------------------------- mapas em volta da cabeça (adornos_cabelo.gd)
 
-## Raio de fora de uma malha em cada direção do mapa (0 onde não há nada). `teto`: ignora o que passa dele.
-func _raios(vs: PackedVector3Array, ix: PackedInt32Array, t: Transform3D, meio: Vector3, teto := PackedFloat32Array()) -> PackedFloat32Array:
+## Passa por cada ponto do mapa que um raio na horizontal, saindo do eixo da cabeça, vê através de cada triângulo:
+## `f(ponto do mapa, raio)`.
+func _varrer(vs: PackedVector3Array, ix: PackedInt32Array, f: Callable) -> void:
+	for t in range(0, ix.size(), 3):
+		var a := vs[ix[t]]
+		var b := vs[ix[t + 1]]
+		var c := vs[ix[t + 2]]
+		var y0 := maxi(int(ceil((minf(a.y, minf(b.y, c.y)) - AdornosCabelo.MAPA_Y) / AdornosCabelo.PASSO)), 0)
+		var y1 := mini(int(floor((maxf(a.y, maxf(b.y, c.y)) - AdornosCabelo.MAPA_Y) / AdornosCabelo.PASSO)), H - 1)
+		if y1 < y0:
+			continue
+		var g := atan2(a.x, a.z)
+		var gb := g + wrapf(atan2(b.x, b.z) - g, -PI, PI)
+		var gc := g + wrapf(atan2(c.x, c.z) - g, -PI, PI)
+		var x0 := int(ceil(minf(g, minf(gb, gc)) / TAU * W))
+		var x1 := int(floor(maxf(g, maxf(gb, gc)) / TAU * W))
+		if x1 - x0 > W / 3:
+			continue  # triângulo no topo da cabeça, em volta do eixo
+		for y in range(y0, y1 + 1):
+			for x in range(x0, x1 + 1):
+				var ang := float(x) / W * TAU
+				var de := Vector3(0.0, AdornosCabelo.MAPA_Y + y * AdornosCabelo.PASSO, 0.0)
+				var bate = Geometry3D.ray_intersects_triangle(de, Vector3(sin(ang), 0.0, cos(ang)), a, b, c)
+				if bate != null:
+					f.call(y * W + posmod(x, W), (bate as Vector3).distance_to(de))
+
+
+## Raio da pele em cada ponto do mapa, sem as orelhas (a faixa passa por fora delas).
+func _raio_da_cabeca(d: Dictionary) -> PackedFloat32Array:
+	var pos: PackedVector3Array = d["pos"]
+	var tri: PackedInt32Array = d["tri"]
+	var ix := PackedInt32Array()
+	for t in range(0, tri.size(), 3):
+		var c := (pos[tri[t]] + pos[tri[t + 1]] + pos[tri[t + 2]]) / 3.0
+		if c.y > 1.6 and not (absf(c.x) > 0.104 and c.y > 1.675 and c.y < 1.768 and c.z < 0.03):
+			ix.append_array([tri[t], tri[t + 1], tri[t + 2]])
 	var r := PackedFloat32Array()
-	r.resize(Adornos.MAPA_W * Adornos.MAPA_H)
-	for k in ix.size() / 3:
-		var a := t * vs[ix[k * 3]] - meio
-		var b := t * vs[ix[k * 3 + 1]] - meio
-		var c := t * vs[ix[k * 3 + 2]] - meio
-		var lado := maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a)))
-		var n := clampi(int(lado / 0.004), 1, 40)
-		for u in n + 1:
-			for v in n + 1 - u:
-				var p := a + (b - a) * (float(u) / n) + (c - a) * (float(v) / n)
-				var q := Adornos._no_mapa(p)
-				var o := (int(round(q.y)) * Adornos.MAPA_W) + int(round(q.x)) % Adornos.MAPA_W
-				var alto := p.length()
-				if (teto.is_empty() or alto < teto[o]) and alto > r[o]:
-					r[o] = alto
+	r.resize(W * H)
+	_varrer(pos, ix, func(i: int, q: float) -> void: r[i] = maxf(r[i], q))
+	# os buracos das orelhas, com a pele dos dois lados
+	for y in H:
+		for x in W:
+			if r[y * W + x] > 0.0:
+				continue
+			var e := 1
+			while e < W / 2 and r[y * W + posmod(x - e, W)] <= 0.0:
+				e += 1
+			var s := 1
+			while s < W / 2 and r[y * W + (x + s) % W] <= 0.0:
+				s += 1
+			r[y * W + x] = -lerpf(absf(r[y * W + posmod(x - e, W)]), absf(r[y * W + (x + s) % W]), float(e) / (e + s))
+	for i in r.size():
+		r[i] = absf(r[i])
 	return r
 
 
-func _volume(corpo: String, cab: String, d: Dictionary, para_corpo: Transform3D) -> void:
+func _do_raio(raio: PackedFloat32Array, p: Vector3) -> float:
+	var h := clampf((p.y - AdornosCabelo.MAPA_Y) / AdornosCabelo.PASSO, 0.0, H - 1.001)
+	var u := fposmod(atan2(p.x, p.z) / TAU, 1.0) * W
+	var x := int(u) % W
+	var x2 := (x + 1) % W
+	var y := int(h)
+	return lerpf(lerpf(raio[y * W + x], raio[y * W + x2], u - floorf(u)), lerpf(raio[(y + 1) * W + x], raio[(y + 1) * W + x2], u - floorf(u)), h - y)
+
+
+## O que o jogo precisa saber de uma peça que dá a volta na cabeça (metadados da malha, adornos_cabelo.gd). Vazio para as
+## que ficam só no rosto (óculos, monóculo).
+func _encaixe(partes: Array, para_corpo: Transform3D, raio: PackedFloat32Array) -> Dictionary:
+	var dentro := PackedFloat32Array()
+	dentro.resize(W * H)
+	dentro.fill(1.0)
+	var linha := PackedVector2Array()
+	linha.resize(W)
+	linha.fill(Vector2(INF, -INF))
+	var presa := PackedByteArray()
+	presa.resize(W)
+	var longe := []
+	for parte in partes:
+		var arr: Array = parte[1]
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var ap: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
+		var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		for i in vs.size():
+			var p := para_corpo * vs[i]
+			var x := int(round(fposmod(atan2(p.x, p.z) / TAU, 1.0) * W)) % W
+			if ap[i * 4 + 3] > 0.5:
+				if ap[i * 4 + 1] < 1.72 and p.z > 0.0:  # apoiado no nariz: o tapa-olho
+					presa[x] = 1
+				continue
+			linha[x] = Vector2(minf(linha[x].x, p.y), maxf(linha[x].y, p.y))
+			longe.append(Vector2(p.x, p.z).length() - _do_raio(raio, p))
+		for t in range(0, ix.size(), 3):
+			var a := para_corpo * vs[ix[t]]
+			var b := para_corpo * vs[ix[t + 1]]
+			var c := para_corpo * vs[ix[t + 2]]
+			var n := clampi(int(ceil(maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a))) / 0.0025)), 1, 24)
+			for u in n + 1:
+				for v in n + 1 - u:
+					var p := a + (b - a) * (float(u) / n) + (c - a) * (float(v) / n)
+					var y := int(round((p.y - AdornosCabelo.MAPA_Y) / AdornosCabelo.PASSO))
+					if y < 0 or y >= H:
+						continue
+					var fora := Vector2(p.x, p.z).length() - _do_raio(raio, p)
+					if fora < APERTA_ATE:
+						var i := y * W + int(round(fposmod(atan2(p.x, p.z) / TAU, 1.0) * W)) % W
+						dentro[i] = minf(dentro[i], maxf(fora - 0.0010, 0.0002))
+	var cheias := 0
+	for x in W:
+		cheias += int(linha[x].y >= linha[x].x)
+	if cheias < W * 0.7:
+		return {}
+	for x in W:  # colunas em que não caiu nenhum vértice
+		var e := 1
+		while linha[x].y < linha[x].x and e < 8:
+			linha[x] = linha[posmod(x - e, W)] if linha[posmod(x - e, W)].y >= linha[posmod(x - e, W)].x else linha[(x + e) % W]
+			e += 1
+	longe.sort()
+	return {
+		"aperto": Image.create_from_data(W, H, false, Image.FORMAT_RF, _abrir(dentro).to_byte_array()),
+		"linha": linha, "presa": presa, "grossura": float(longe[int(longe.size() * 0.9)]),
+	}
+
+
+## Longe da peça o cabelo pode ir abrindo (ABRE): o menor valor em volta, mais a distância até ele. Um ponto do mapa em
+## volta dela ainda fica apertado, senão os triângulos do cabelo atravessariam uma corrente fina.
+func _abrir(m: PackedFloat32Array) -> PackedFloat32Array:
+	var r := m.duplicate()
+	for i in W * H:
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				var y := i / W + dy
+				if y >= 0 and y < H:
+					r[i] = minf(r[i], m[y * W + posmod(i % W + dx, W)])
+	var passos := []
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			if dx != 0 or dy != 0:
+				passos.append([dx, dy, Vector2(dx * AdornosCabelo.ARCO, dy * AdornosCabelo.PASSO).length() * ABRE])
+	for vez in 3:
+		for ida in 2:
+			for k in W * H:
+				var i := k if ida == 0 else W * H - 1 - k
+				var x := i % W
+				var y := i / W
+				for q in passos:
+					var y2: int = y + q[1]
+					if y2 >= 0 and y2 < H:
+						r[i] = minf(r[i], r[y2 * W + posmod(x + q[0], W)] + q[2])
+	return r
+
+
+## Quanto o cabelo sai da pele em cada ponto do mapa (R) e, atrás do rabo de cavalo e da trança, a distância que separa o
+## cabelo da cabeça do que está solto por cima dele (G; 0 = nada solto).
+func _volume(corpo: String, cab: String, para_corpo: Transform3D, raio: PackedFloat32Array) -> void:
 	var malha := ArmaduraPele.malha_do_kit(corpo, cab)
 	if malha == null:
 		return
-	var w := Adornos.MAPA_W
-	var h := Adornos.MAPA_H
-	var meio: Vector3 = Adornos.MEIO[corpo]
-	if not d.has("raio_da_pele"):
-		d["raio_da_pele"] = _pele_em_volta(d, meio)
-	var pele: PackedFloat32Array = d["raio_da_pele"]
-	var teto := PackedFloat32Array()
-	for x in pele:
-		teto.append(x + VOLUME_MAX)
-	var fora := PackedFloat32Array()
-	fora.resize(w * h)
+	var rabo := String(VJ.CABELOS[cab].get("mechas", "")) == "rabo"
+	var alto := PackedFloat32Array()
+	var solto := PackedFloat32Array()
+	var touca := PackedByteArray()
+	alto.resize(W * H)
+	solto.resize(W * H)
+	touca.resize(W * H)
+	var camadas := []
+	camadas.resize(W * H)
 	for s in malha.get_surface_count():
-		if malha.surface_get_name(s) == "touca":
-			continue
 		var arr := malha.surface_get_arrays(s)
-		var r := _raios(arr[Mesh.ARRAY_VERTEX], arr[Mesh.ARRAY_INDEX], para_corpo, meio, teto)
-		for i in r.size():
-			if r[i] > 0.0:
-				fora[i] = maxf(fora[i], r[i] - pele[i] + FOLGA_CABELO)
-	fora = _sem_pontas(fora)
-	# a peça é dura: vale o maior volume em volta, e a passagem de um ponto ao outro é macia
-	fora = _dilatar(fora, 1)
-	for k in 2:
-		fora = _borrar(fora)
-	var img := Image.create(w, h, false, Image.FORMAT_RF)
-	var maior := 0.0
-	for i in fora.size():
-		img.set_pixel(i % w, i / w, Color(fora[i], 0, 0))
-		maior = maxf(maior, fora[i])
-	_gravar(img, "%s__volume_%s" % [corpo, cab])
-	print("volume ", corpo, " ", cab, " até ", snappedf(maior, 0.001), " m")
-
-
-## Raio da pele da cabeça em cada direção, sem as orelhas (a faixa passa por fora delas).
-func _pele_em_volta(d: Dictionary, meio: Vector3) -> PackedFloat32Array:
-	var pos: PackedVector3Array = d["pos"]
-	var mi_ix: PackedInt32Array = d["tri"]
-	var ix := PackedInt32Array()
-	for t in mi_ix.size() / 3:
-		var c := (pos[mi_ix[t * 3]] + pos[mi_ix[t * 3 + 1]] + pos[mi_ix[t * 3 + 2]]) / 3.0
-		if c.y > 1.45 and not (absf(c.x) > 0.104 and c.y > 1.675 and c.y < 1.768 and c.z < 0.03):
-			ix.append_array([mi_ix[t * 3], mi_ix[t * 3 + 1], mi_ix[t * 3 + 2]])
-	return _raios(pos, ix, Transform3D.IDENTITY, meio)
-
-
-## Uma ponta de cabelo sozinha não empurra a faixa inteira (ela fica por cima da faixa, como no cabelo de verdade).
-func _sem_pontas(m: PackedFloat32Array) -> PackedFloat32Array:
-	var w := Adornos.MAPA_W
-	var h := Adornos.MAPA_H
-	var r := m.duplicate()
-	for y in h:
-		for x in w:
+		var vs := PackedVector3Array()
+		for v in arr[Mesh.ARRAY_VERTEX]:
+			vs.append(para_corpo * v)
+		var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		if malha.surface_get_name(s) == "touca":
+			var cor: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+			var opaca := PackedInt32Array()
+			for t in range(0, ix.size(), 3):
+				if maxf(cor[ix[t]].a, maxf(cor[ix[t + 1]].a, cor[ix[t + 2]].a)) > 0.3:
+					opaca.append_array([ix[t], ix[t + 1], ix[t + 2]])
+			_varrer(vs, opaca, func(i: int, _q: float) -> void: touca[i] = 1)
+			continue
+		_varrer(vs, ix, func(i: int, q: float) -> void:
+			if q > raio[i]:
+				if camadas[i] == null:
+					camadas[i] = []
+				camadas[i].append(q - raio[i]))
+	for i in W * H:
+		if camadas[i] == null:
+			continue
+		var c: Array = camadas[i]
+		c.sort()
+		alto[i] = c[-1]
+		if rabo and absi(i % W - W / 2) < W / 5 and c.size() > 1:
+			for k in range(1, c.size()):
+				if c[k] - c[k - 1] > 0.002:
+					alto[i] = c[k - 1]
+					solto[i] = (c[k] + c[k - 1]) * 0.5
+					break
+	# os lados do rabo também são soltos
+	for vez in 4:
+		var antes := solto.duplicate()
+		for i in W * H:
+			if antes[i] > 0.0:
+				continue
 			var soma := 0.0
-			for dy in range(-1, 2):
-				for dx in range(-4, 5):
-					soma += m[clampi(y + dy, 0, h - 1) * w + posmod(x + dx, w)]
-			r[y * w + x] = minf(m[y * w + x], soma / 27.0 * 1.1 + 0.003)
-	return r
-
-
-func _dilatar(m: PackedFloat32Array, n: int) -> PackedFloat32Array:
-	var w := Adornos.MAPA_W
-	var h := Adornos.MAPA_H
-	var r := m.duplicate()
-	for y in h:
-		for x in w:
-			for dy in range(-n, n + 1):
-				for dx in range(-n, n + 1):
-					r[y * w + x] = maxf(r[y * w + x], m[clampi(y + dy, 0, h - 1) * w + posmod(x + dx, w)])
-	return r
-
-
-func _borrar(m: PackedFloat32Array) -> PackedFloat32Array:
-	var w := Adornos.MAPA_W
-	var h := Adornos.MAPA_H
-	var r := m.duplicate()
-	for y in h:
-		for x in w:
-			var s := 0.0
-			for dy in range(-1, 2):
-				for dx in range(-1, 2):
-					s += m[clampi(y + dy, 0, h - 1) * w + posmod(x + dx, w)]
-			r[y * w + x] = s / 9.0
-	return r
+			var n := 0
+			for q in [-1, 1, -W, W]:
+				var j: int = i + q if absi(q) == W else (i / W) * W + posmod(i % W + q, W)
+				if j >= 0 and j < W * H and antes[j] > 0.0:
+					soma += antes[j]
+					n += 1
+			if n > 0:
+				solto[i] = maxf(soma / n, alto[i] + 0.0015)
+	var maior := 0.0
+	var dados := PackedFloat32Array()
+	for i in W * H:
+		if touca[i]:
+			alto[i] = maxf(alto[i], AdornosCabelo.TOUCA)
+		maior = maxf(maior, alto[i])
+		dados.append_array([alto[i], solto[i]])
+	_gravar(Image.create_from_data(W, H, false, Image.FORMAT_RGF, dados.to_byte_array()), "%s__volume_%s" % [corpo, cab])
+	print("volume ", corpo, " ", cab, " até ", snappedf(maior, 0.001), " m")
 
 
 # ---------------------------------------------------------------- texturas

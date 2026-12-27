@@ -100,6 +100,12 @@ def olhos():
     return 1 - espelho(o)
 
 
+def beira():
+    """Some antes da beira da imagem: do lado de fora dela a pele repete o último pixel."""
+    x = np.minimum(X, 1 - X)
+    return suave(0.015, 0.07, x) * suave(0.002, 0.03, Y) * (1 - suave(0.965, 0.995, Y))
+
+
 def gasta(m, semente, falha=0.35, fio=(26, 5)):
     """Tinta passada com o dedo: falhas no sentido do traço e beira irregular."""
     n = ruido(semente, 10, 5)
@@ -114,7 +120,7 @@ def tinta(m, semente=1, falha=0.35, forca=0.92, com_olho=True):
         a = a * olhos()
     # mais grossa na beira, como tinta que secou
     v = 0.9 + 0.1 * ruido(semente + 7, 30, 3)
-    return np.dstack([v, v, v, a])
+    return np.dstack([v, v, v, a * beira()])
 
 
 # ---------------------------------------------------------------- pinturas
@@ -161,6 +167,9 @@ def meia_face():
     b = 0.503 + 0.012 * np.sin(Y * 23) + 0.02 * (ruido(3, 7, 4) - 0.5)
     m = suave(b - 0.006, b + 0.006, X)
     m *= suave(0.10, 0.16, Y + 0.05 * np.abs(X - 0.7)) * (1 - suave(0.855, 0.88, X + 0.09 * (ruido(5, 7, 5) - 0.5) + 0.05 * (ruido(6, 40, 3) - 0.5) + 0.10 * suave(0.62, 1.0, Y)))
+    # embaixo acaba na linha do queixo, sem descer para o pescoço
+    queixo = np.interp(X, [0.5, 0.60, 0.68, 0.76, 0.85, 1.0], [0.985, 0.975, 0.945, 0.895, 0.83, 0.74])
+    m *= 1 - suave(-0.012, 0.012, Y - queixo + 0.03 * (ruido(8, 12, 4) - 0.5))
     return tinta(m, 14, 0.5, 0.88)
 
 
@@ -223,7 +232,7 @@ def marca(altura, cor, alfa):
     c = np.stack([np.full((T, T), 0.8 * k) if np.ndim(k) == 0 else 0.8 * k for k in cor], -1)
     c = c * (1 + 0.55 * luz)[..., None]
     a = np.clip(alfa + np.abs(luz) * 0.8, 0, 1)
-    return np.dstack([np.clip(c, 0, 1), a])
+    return np.dstack([np.clip(c, 0, 1), a * beira()])
 
 
 def corte(pontos, largura, semente, pontos_de_costura=0, borda=2.6):
@@ -307,7 +316,7 @@ def queimadura():
     m = 1 - suave(0.62, 1.0, d + (n - 0.5) * 0.75)
     cordas = np.abs(ruido(33, 16, 3) - 0.5) * 2
     h = m * (0.35 + 0.65 * suave(0.05, 0.35, cordas))
-    cor = np.stack([1.02 + 0.12 * (f - 0.5) + 0.05 * h, 0.66 + 0.16 * h, 0.60 + 0.16 * h], -1)
+    cor = np.stack([1.00 + 0.10 * (f - 0.5) + 0.05 * h, 0.70 + 0.17 * h, 0.67 + 0.17 * h], -1)
     r = marca(h * 0.8, [cor[..., 0], cor[..., 1], cor[..., 2]], m * 0.78)
     r[..., 3] *= olhos() * suave(0.02, 0.10, m)
     return r

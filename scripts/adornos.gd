@@ -3,8 +3,8 @@
 ##
 ## As peças são feitas por código (tools/gerar_adornos.py), medidas na pele de cada corpo, e guardadas já com os ossos
 ## dele em assets/modelos/tripo/adornos/<corpo>__<peça>.res (tests/assar_adornos.tscn). Cada vértice guarda o ponto de
-## apoio dele na pele (CUSTOM0): os ossos vêm de lá e, com cabelo, a peça de cabeça sai o tanto que o cabelo tem de
-## volume naquele ponto (<corpo>__volume_<cabelo>.res), então a mesma tiara serve em todos os cortes.
+## apoio dele na pele (CUSTOM0): os ossos vêm de lá e, com cabelo, é por ele que a peça de cabeça sobe e aperta o cabelo
+## (adornos_cabelo.gd), então a mesma tiara serve em todos os cortes.
 ## As marcas são pinturas (<marca>.res, de tools/pintar_rosto.py) numa segunda pele do rosto (<corpo>__rosto.res).
 ## Cada peça tem duas malhas: a cheia, para o lobby, as prévias e o modo foto, e a leve (<corpo>__<peça>_leve.res, um
 ## décimo dos triângulos), para a partida, onde a câmera nunca chega a menos de 11 m e a diferença não passa de um pixel.
@@ -15,6 +15,7 @@ extends RefCounted
 
 const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 const ArteFosca = preload("res://scripts/arte_fosca.gd")
+const AdornosCabelo = preload("res://scripts/adornos_cabelo.gd")
 
 const PASTA := "res://assets/modelos/tripo/adornos/"
 ## Miniaturas da aba Personagem (tests/miniaturas_adornos.tscn): <sexo>_<peça>.res, e <sexo>_<campo>.res sem peça.
@@ -123,15 +124,10 @@ const COM_SOMBRA := ["barba", "cabeca"]
 ## Ossos que podem levar cada peça.
 const PELE_CABECA := ["Head", "HeadTop_End", "Neck"]
 const PELE_PESCOCO := ["Neck", "Spine2", "Spine1", "LeftShoulder", "RightShoulder", "LeftArm", "RightArm"]
-## Mapa do volume do cabelo: volta inteira (colunas) por alturas (linhas), visto do meio da cabeça.
-const MAPA_W := 72
-const MAPA_H := 36
-const MEIO := {"jog_base_masculino": Vector3(0, 1.775, -0.01), "jog_base_feminino": Vector3(0, 1.775, -0.027)}
 ## Quanto a pintura e as cicatrizes ficam para fora da pele (m).
 const FORA_MARCA := 0.0010
 const FORA_PINTURA := 0.0016
 
-static var _vestidas := {}
 static var _materiais := {}
 
 
@@ -183,22 +179,40 @@ static func vestir(n: Node3D, skel: Skeleton3D, corpo_mi: MeshInstance3D, para_c
 			var mi := _por(skel, corpo_mi, campo, load(PASTA + corpo + "__rosto.res"))
 			mi.material_override = _tinta(id, campo, cor_pele if campo == "marca" else Color(TINTAS[d["tinta"]]["cor"]))
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var justas := {}
 	for campo in PECAS:
-		var id := String(d.get(campo, ""))
-		var justa := _malha(corpo, id, leve)
-		if justa == null:
-			continue
-		var malha := justa
-		if campo in SOBRE_O_CABELO and String(d.get("cabelo", "")) != "":
-			malha = _sobre_o_cabelo(justa, corpo, String(d["cabelo"]), para_corpo)
+		var justa := _malha(corpo, String(d.get(campo, "")), leve)
+		if justa != null:
+			justas[campo] = justa
+	var vestidas := _no_cabelo(skel, corpo, String(d.get("cabelo", "")), justas, para_corpo, leve)
+	for campo in justas:
+		var malha: ArrayMesh = vestidas[campo]
 		var mi := _por(skel, corpo_mi, campo, malha)
-		mi.set_meta("malhas", [malha, justa])
+		mi.set_meta("malhas", [malha, justas[campo]])
 		if leve and campo not in COM_SOMBRA:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for s in malha.get_surface_count():
 			mi.set_surface_override_material(s, _material(malha.surface_get_name(s), cor_pelo, String(d["metal"]), String(d["tinta"])))
 	var tampa: Array = n.get_meta("tampa_adornos", [false, false])
 	com_armadura(n, tampa[0], tampa[1])
+
+
+## As peças que dão a volta na cabeça por cima do cabelo, e o cabelo apertado debaixo delas. Devolve as malhas a usar.
+static func _no_cabelo(skel: Skeleton3D, corpo: String, cabelo: String, justas: Dictionary, para_corpo: Transform3D, leve: bool) -> Dictionary:
+	var r := justas.duplicate()
+	var mecha := skel.get_node_or_null("Cabelo") as MeshInstance3D
+	if mecha == null:
+		return r
+	if not mecha.has_meta("solto"):
+		mecha.set_meta("solto", mecha.mesh)
+	var em_volta := {}
+	for campo in SOBRE_O_CABELO:
+		if justas.has(campo):
+			em_volta[campo] = justas[campo]
+	var feito := AdornosCabelo.ajustar(corpo, cabelo, em_volta, mecha.get_meta("solto"), para_corpo, leve)
+	mecha.mesh = feito["cabelo"]
+	r.merge(feito["pecas"], true)
+	return r
 
 
 static func _malha(corpo: String, id: String, leve: bool) -> ArrayMesh:
@@ -290,6 +304,7 @@ static func _tinta(id: String, campo: String, cor: Color) -> StandardMaterial3D:
 	ArteFosca.foscar(m, true)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.albedo_texture = load(PASTA + id + ".res")
+	m.texture_repeat = false
 	m.albedo_color = Color(cor, 1.0)
 	m.grow = true
 	m.grow_amount = FORA_MARCA if campo == "marca" else FORA_PINTURA
@@ -298,87 +313,3 @@ static func _tinta(id: String, campo: String, cor: Color) -> StandardMaterial3D:
 	m.render_priority = -2 if campo == "marca" else -1
 	_materiais[chave] = m
 	return m
-
-
-# ---------------------------------------------------------------- por cima do cabelo
-
-## Direção (a partir do meio da cabeça) -> coluna e linha do mapa.
-static func _no_mapa(v: Vector3) -> Vector2:
-	var u := fposmod(atan2(v.x, v.z) / TAU, 1.0) * MAPA_W
-	return Vector2(u, clampf(acos(clampf(v.normalized().y, -1.0, 1.0)) / PI, 0.0, 1.0) * (MAPA_H - 1))
-
-
-static func _ler_mapa(img: Image, v: Vector3) -> float:
-	var q := _no_mapa(v)
-	var x := int(q.x) % MAPA_W
-	var y := mini(int(q.y), MAPA_H - 2)
-	var f := q - Vector2(floorf(q.x), y)
-	var x2 := (x + 1) % MAPA_W
-	return lerpf(lerpf(img.get_pixel(x, y).r, img.get_pixel(x2, y).r, f.x), lerpf(img.get_pixel(x, y + 1).r, img.get_pixel(x2, y + 1).r, f.x), f.y)
-
-
-## O maior volume em volta do ponto (uns 5 graus para cada lado): a peça rígida não pode ficar atrás de uma mecha.
-static func _maior_do_mapa(img: Image, v: Vector3) -> float:
-	var q := _no_mapa(v)
-	var r := 0.0
-	for dx in [-1.0, 0.0, 1.0]:
-		for dy in [-1.0, 0.0, 1.0]:
-			var x := posmod(int(q.x + dx), MAPA_W)
-			var y := clampi(int(q.y + dy + 0.5), 0, MAPA_H - 1)
-			r = maxf(r, img.get_pixel(x, y).r)
-	return r
-
-
-## A peça com cada vértice afastado o volume que o cabelo tem no ponto em que ele se apoia. As partes rígidas (pedra,
-## chifre, lente: o quarto número do apoio é 1) saem inteiras, com o maior volume em volta.
-static func _sobre_o_cabelo(malha: ArrayMesh, corpo: String, cabelo: String, para_corpo: Transform3D) -> ArrayMesh:
-	var chave := "%s|%s" % [malha.resource_path, cabelo]
-	if _vestidas.has(chave):
-		return _vestidas[chave]
-	var arq := PASTA + "%s__volume_%s.res" % [corpo, cabelo]
-	if not ResourceLoader.exists(arq) or not MEIO.has(corpo):
-		return malha
-	var mapa: Image = load(arq)
-	var meio: Vector3 = MEIO[corpo]
-	var volta := para_corpo.basis.inverse()
-	var nova := ArrayMesh.new()
-	for s in malha.get_surface_count():
-		var arr := malha.surface_get_arrays(s)
-		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var ap: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
-		var antes := Vector4(INF, INF, INF, INF)
-		var move := Vector3.ZERO
-		for i in vs.size():
-			var p := Vector4(ap[i * 4], ap[i * 4 + 1], ap[i * 4 + 2], ap[i * 4 + 3])
-			if p != antes:
-				antes = p
-				var a := Vector3(p.x, p.y, p.z) - meio
-				move = volta * (a.normalized() * (_maior_do_mapa(mapa, a) if p.w > 0.5 else _ler_mapa(mapa, a)))
-			vs[i] += move
-		arr[Mesh.ARRAY_VERTEX] = vs
-		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], _niveis(malha, s), FORMATO)
-		nova.surface_set_name(s, malha.surface_get_name(s))
-	if _vestidas.size() > 24:
-		_vestidas.erase(_vestidas.keys()[0])
-	_vestidas[chave] = nova
-	return nova
-
-
-## Os níveis de detalhe gravados na malha, do jeito que add_surface_from_arrays os recebe.
-static func _niveis(malha: ArrayMesh, s: int) -> Dictionary:
-	var r := {}
-	var sup := RenderingServer.mesh_get_surface(malha.get_rid(), s)
-	for nivel in sup.get("lods", []):
-		var dados: PackedByteArray = nivel["index_data"]
-		var ix := PackedInt32Array()
-		if int(sup["vertex_count"]) > 65535:
-			ix = dados.to_int32_array()
-		else:
-			ix.resize(dados.size() / 2)
-			for i in ix.size():
-				ix[i] = dados.decode_u16(i * 2)
-		r[float(nivel["edge_length"])] = ix
-	return r
-
-
-const FORMATO := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
