@@ -10,6 +10,7 @@ extends Node
 const Util = preload("res://scripts/util.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Efeitos = preload("res://scripts/efeitos.gd")
 const VfxColossos = preload("res://scripts/vfx_colossos.gd")
 const VfxElementos = preload("res://scripts/vfx_elementos.gd")
 const GolpesElementais = preload("res://scripts/golpes_elementais.gd")
@@ -222,7 +223,7 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float) -> void:
 	var raiz := Node3D.new()
 	main.add_child(raiz)
 	if not main.masmorra.dentro(pos):
-		pos.y = main.altura(pos)
+		pos.y = Efeitos.altura_chao(main, pos)
 	raiz.global_position = pos + Vector3(0, 0.06, 0)
 	var estrela := tipo == "estrela"
 	# miolo escuro e borda clara que se fecha: lê bem em qualquer chão (cânion laranja, neve, cinzas)

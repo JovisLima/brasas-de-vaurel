@@ -42,7 +42,7 @@ var _desceu := 0
 var _passos := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
 var _vapor: CPUParticles3D
 var _beira := PackedVector3Array()  # por onde o vapor sai
-static var _no_mar: Node    # a ponte que está desenhada no mar agora
+var _em_cima: Array[WeakRef] = []   # materiais dos efeitos desenhados no tampo
 
 
 func _ready() -> void:
@@ -62,7 +62,7 @@ func _ready() -> void:
 	_montar_malha()
 	_montar_colisao()
 	_montar_vapor()
-	_no_mar = self
+	Malhas.Efeitos.ponte = self
 	_molhar()
 	if idade == 0.0:
 		Fx.play_colosso("sino_gongo", de, -4.0, 0.0, 0.55)
@@ -70,8 +70,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if _no_mar == self:
-		_no_mar = null
+	if Malhas.Efeitos.ponte == self:
+		Malhas.Efeitos.ponte = null
 		ChaoScript.material_mar().set_shader_parameter("ponte_medida", Vector4.ZERO)
 
 
@@ -165,7 +165,7 @@ func _montar_vapor() -> void:
 
 ## A faixa de mar em volta da ponte: espuma, água branca onde as lajes saem e a luz das letras.
 func _molhar() -> void:
-	if _no_mar != self:
+	if Malhas.Efeitos.ponte != self:
 		return
 	var m := ChaoScript.material_mar()
 	var frente := -global_basis.z
@@ -193,6 +193,10 @@ func _process(delta: float) -> void:
 	while _desceu < _filas.size() and _fim > _desceu * FILA / VEL_DESCE + 0.45:
 		_fila_mexe(_desceu, false)
 		_desceu += 1
+		# as poças e marcas que ainda estão nela vão junto, em vez de ficar no ar
+		_em_cima = _em_cima.filter(func(r: WeakRef) -> bool: return r.get_ref() != null)
+		for r in _em_cima:
+			_dizer_o_tampo(r.get_ref())
 
 
 ## Uma fila sai da água (ou volta para ela): espirro dos lados, pedra raspando e um tremor leve para quem está perto.
@@ -229,15 +233,36 @@ func _na_agua(meio: Vector3, s: float) -> Vector3:
 	return Vector3(p.x, RelevoScript.MAR_NIVEL + 0.02, p.z)
 
 
-## A altura do tampo em `p`, ou -INF fora dele: o relevo ali é a praia ou o fundo do mar.
+## De onde até onde (m do começo) o tampo está no lugar agora.
+func _de_pe() -> Vector2:
+	return Vector2(clampf(_fim * VEL_DESCE, 0.0, _comp), clampf((idade - LEVA) * VEL_SOBE, 0.0, _comp))
+
+
+## A altura do tampo em `p`, ou -INF fora dele (Efeitos.altura_chao).
 func altura_em(p: Vector3) -> float:
 	var frente := -global_basis.z
 	var plano := Vector2(frente.x, frente.z)
 	var q := Vector2(p.x - global_position.x, p.z - global_position.z)
 	var u := q.dot(plano) / plano.length_squared()
-	if u < 0.0 or u > _comp or absf(q.cross(plano)) > LARGURA * 0.5 * plano.length() or _fim > u / VEL_DESCE:
+	var faixa := _de_pe()
+	if u < faixa.x or u > faixa.y or absf(q.cross(plano)) > LARGURA * 0.5 * plano.length():
 		return -INF
 	return global_position.y + frente.y * u
+
+
+## O mesmo, para o material de um efeito que acompanha o chão (chao_em, em vfx/comum.gdshaderinc).
+func por_no_chao(m: ShaderMaterial) -> void:
+	_em_cima.append(weakref(m))
+	_dizer_o_tampo(m)
+
+
+func _dizer_o_tampo(m: ShaderMaterial) -> void:
+	var frente := -global_basis.z
+	var plano := Vector2(frente.x, frente.z)
+	var faixa := _de_pe()
+	var p := _em(faixa.x)
+	m.set_shader_parameter("ponte_de", Vector4(p.x, p.y, p.z, maxf(0.0, faixa.y - faixa.x) * plano.length()))
+	m.set_shader_parameter("ponte_rumo", Vector4(frente.x / plano.length(), frente.z / plano.length(), frente.y / plano.length(), LARGURA * 0.5))
 
 
 ## O pé do colosso em `p` (rastros.gd): as letras em volta acendem e uma onda de luz corre pelas frestas.
