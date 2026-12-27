@@ -130,8 +130,8 @@ func _gente_de_lugar_certo() -> Array:
 func _no_lugar(n: Node3D) -> Transform3D:
 	var id := String(n.kind)
 	if main.resgates.PESSOAS.has(id):
-		var p: Dictionary = main.resgates.PESSOAS[id]
-		return Transform3D(Basis(Vector3.UP, float(p["giro"])), p["pos"])
+		var pos: Vector3 = main.resgates.PESSOAS[id]["pos"]
+		return Transform3D(Basis(Vector3.UP, main.PlantaVila.giro_de_quem_atende(pos)), pos)
 	return n.global_transform
 
 

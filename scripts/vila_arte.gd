@@ -394,8 +394,8 @@ func _bancas() -> void:
 		var forma := BoxShape3D.new()
 		forma.size = Vector3(2.2, 1.2, 1.4)
 		Util.collider(n, forma, Vector3(0, 0.6, 0))
-		# toldo, balcão e mercadoria; a frente do modelo é o -Z
-		Tripo.objeto(n, "vil_banca", Vector3(0, 2.6, 0), PI, TRIS_BANCA)
+		# toldo, balcão e mercadoria do lado da praça (a frente do modelo é o +Z)
+		Tripo.objeto(n, "vil_banca", Vector3(0, 2.6, 0), 0.0, TRIS_BANCA)
 		casas.append({"pos": pos, "giro": n.rotation.y, "tipo": "banca"})
 
 

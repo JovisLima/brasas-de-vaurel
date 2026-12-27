@@ -31,6 +31,12 @@ static func giro_produtora(kind: String) -> float:
 	return Util.yaw_for(-(PRODUTORAS[kind] as Vector3).normalized())
 
 
+## Giro de quem atende na vila: de frente para quem chega pela praça, puxado um pouco para o sul, de onde a câmera
+## olha (sem isso quem fica no lado sul mostraria as costas).
+static func giro_de_quem_atende(p: Vector3) -> float:
+	return Util.yaw_for((-p.normalized() + Vector3(0, 0, 0.45)).normalized())
+
+
 ## Pontos do terreiro a noroeste do sino, que fica aberto: sem casa, árvore nem enfeite.
 static func terreiro() -> Array[Vector3]:
 	var r: Array[Vector3] = [Vector3(-15.0, 0, -4.5)]

@@ -197,8 +197,9 @@ func _ready() -> void:
 			placa = Util.sign_label(self, "Ivo Malho, ferreiro  (F)", Vector3(0, 2.5, 0))
 		"nena":
 			Tripo.personagem(visual, "npc_nena", 1.75)
-			# curtume do Tripo (vil_curtume.glb) atrás dela: varal de couros, tina e bancada
-			Tripo.objeto(visual, "vil_curtume", Vector3(0, 2.8, 0), PI).position += Vector3(0, 0, -2.2)
+			# curtume do Tripo (vil_curtume.glb) atrás dela, com a tina, o tear e a bancada abertos para a praça
+			# (a gente olha para -Z e os objetos do Tripo para +Z, por isso o meio giro)
+			Tripo.objeto(visual, "vil_curtume", Vector3(0, 2.8, 0), PI).position += Vector3(0, 0, 2.2)
 			placa = Util.sign_label(self, "Nena Couraça, curtidora  (F)", Vector3(0, 3.2, 0))
 		"quadro":
 			# quadro de madeira do Tripo (vil_quadro.glb) com os títulos de renome
@@ -206,8 +207,8 @@ func _ready() -> void:
 			Util.sign_label(self, "Quadro de Renome  (F)", Vector3(0, 2.9, 0))
 		"fia":
 			Tripo.personagem(visual, "npc_fia", 1.6)
-			# banca de troca do Tripo (vil_banca.glb) atrás dela, com toldo, sacos de sal e balança
-			Tripo.objeto(visual, "vil_banca", Vector3(0, 2.6, 0), PI).position += Vector3(0, 0, -1.6)
+			# banca de troca do Tripo (vil_banca.glb) atrás dela, com toldo, sacos de sal e balança para a praça
+			Tripo.objeto(visual, "vil_banca", Vector3(0, 2.6, 0), PI).position += Vector3(0, 0, 1.75)
 			placa = Util.sign_label(self, "Dona Fia  (F)", Vector3(0, 3.0, 0))
 		"quim":
 			Tripo.personagem(visual, "npc_quim", 1.85)
@@ -227,8 +228,8 @@ func _ready() -> void:
 			placa = Util.sign_label(self, "Bia  (F)", Vector3(0, 2.3, 0))
 		"pipa":
 			Tripo.personagem(visual, "npc_pipa", 1.45)
-			# a vara com lanterna fica fincada do lado dela
-			Tripo.peca(visual, "arm_vara_pipa", 1.7, Vector3(0.55, 0, 0.1), 0.4)
+			# a vara com lanterna fica fincada do lado de lá da câmera, sem tapar o corpo
+			Tripo.peca(visual, "arm_vara_pipa", 1.7, Vector3(-0.6, 0, 0.1), 0.4)
 			Util.sign_label(self, "Pipa Faísca, aprendiz  (F)", Vector3(0, 2.1, 0))
 		"voz":
 			# o poço de pedra (2,2 m de largura) e a criança de névoa flutuando sobre a água (modelos do Tripo)
