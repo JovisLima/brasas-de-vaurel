@@ -18,6 +18,7 @@ Nunca afirmar que a meta foi atingida sem medição real (`tests/desempenho.tscn
 - Reaproveitar material/textura em cache (`Efeitos.material`/`tex`), não criar `StandardMaterial3D` por partícula.
 - Aditivo só no núcleo/flash; fumaça em mistura alfa com pouco alfa.
 - Respeitar `Qualidade.atual()`: em "baixa" cortar partículas pela metade e tirar luz/distorção. GPUParticles e luzes pontuais já recebem `amount_ratio`, sombra e alcance da Qualidade ao entrar na cena (não sobrescrever `amount_ratio` depois do add_child).
+- Tecido (`capa_viva.gd`): um despacho de cálculo por capa e por quadro, ~600 subpassos por segundo (300 na Baixa); no processador, 0,07 ms por capa (medido na nuvem, não na RX 580). Fora da tela ou a mais de 45 m da câmera não calcula.
 - Coop: difundir só os parâmetros (tipo, posição, cor), nunca nós.
 - Medir com `tests/desempenho.tscn` (ms/quadro, draw calls) antes/depois em efeitos médios e completos.
 

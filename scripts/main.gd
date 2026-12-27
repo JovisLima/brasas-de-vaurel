@@ -3427,6 +3427,8 @@ func _texto_novo_titulo(nivel_antes: int) -> String:
 	if Save.nivel_renome() <= nivel_antes:
 		return ""
 	var r: Dictionary = Save.RENOME[Save.nivel_renome() - 1]
+	if r["enfeite"] == "":
+		return "\nNovo título de renome: %s!" % r["titulo"]
 	return "\nNovo título de renome: %s! Na vila: %s." % [r["titulo"], r["enfeite"]]
 
 
@@ -5439,7 +5441,10 @@ func _open_memories(voltar: Callable = _open_title) -> void:
 		ren, Save.titulo_renome(), int(acc["temporadas"]), int(acc["vitorias"]), int(acc["melhor_noite"])]
 	if nv < Save.RENOME.size():
 		var prox: Dictionary = Save.RENOME[nv]
-		text += "\nPróximo título: %s com renome %d (enfeite na vila: %s)." % [prox["titulo"], int(prox["renome"]), prox["enfeite"]]
+		if prox["enfeite"] == "":
+			text += "\nPróximo título: %s com renome %d." % [prox["titulo"], int(prox["renome"])]
+		else:
+			text += "\nPróximo título: %s com renome %d (enfeite na vila: %s)." % [prox["titulo"], int(prox["renome"]), prox["enfeite"]]
 	var b := ProgressaoScript.barra_renome()
 	text += "\nXP para o renome %d: %d de %d. O renome sobe com todo o XP que você ganha, em qualquer partida e com qualquer classe; nunca se perde." % [ren + 1, b.x, b.y]
 	var options: Array = []
@@ -5671,19 +5676,6 @@ func _enfeitar_vila(nivel: int) -> void:
 			for s in [-1.0, 1.0]:
 				var base: Vector3 = dir * (MURO_RAIO - 2.0) + lado * 7.3 * s
 				Tripo.peca(self, "pr_estandarte", 4.0, base, Util.yaw_for(dir))
-	if nivel >= 5:
-		var pos := PlantaVila.ESTATUA
-		Util.mesh(self, Util.cyl(1.0, 1.2, 0.8, 10), Color(0.5, 0.48, 0.45), pos + Vector3(0, 0.4, 0))
-		var estatua := Node3D.new()
-		add_child(estatua)
-		estatua.position = pos + Vector3(0, 0.8, 0)
-		# estátua de cobre: o Sineiro do Tripo tingido
-		var est_m := Tripo.personagem(estatua, "ofc_sineiro", 2.2)
-		var est_mat := Modelos.malha(est_m).material_override as StandardMaterial3D
-		est_mat.albedo_color = Color(1.0, 0.62, 0.32)
-		est_mat.metallic = 0.4
-		(est_m.get_node("Anim") as AnimationPlayer).pause()
-		Fx.embers(self, pos + Vector3(0, 2.6, 0), 0.6, 16)
 
 
 ## Começo do Dia 1 na primeira temporada da conta: a Pipa se oferece para mostrar os controles.

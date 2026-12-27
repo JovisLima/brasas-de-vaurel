@@ -118,7 +118,9 @@ func _run() -> void:
 	p.global_position += Vector3(3, 0, 0)
 	p.facing = Vector3(1, 0, 0)
 	p.visual.rotation.y = -PI / 2.0
-	check(await ate(func(): return _perto() != 0, 20.0), "Enfumado do anfitrião aparece no convidado")
+	# o anfitrião prepara um bocado de coisas antes de pôr o Enfumado: numa máquina lenta passa de 20 s, e o convidado
+	# seguia adiantado até o fim (o Enfumado nascia na frente dele já na prova da funda e levava o tiro)
+	check(await ate(func(): return _perto() != 0, 90.0), "Enfumado do anfitrião aparece no convidado")
 	var alvo_id: int = _perto()
 	var tentativas := 0
 	while main.inimigos_rede.has(alvo_id) and tentativas < 40:

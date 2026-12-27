@@ -55,9 +55,6 @@ const GOLPES := {
 const BASE_ABERTA := ["Sword_Attack", 0.47]
 ## Parado com arma de duas mãos os braços continuam os do corpo.gd (seguram o cabo); da guarda vêm só as pernas.
 const BRACOS_DO_CORPO := ["martelo", "lanca"]
-## Nos golpes capturados quem vai na frente é o lado dos dedos; no corpo.gd é o do pulso. Machado de um fio só gira
-## meia volta na mão quando quem manda é o clipe (ver _girar_arma).
-const GIRA_NA_MAO := ["machado"]
 ## Quanto dura a mistura (s) ao trocar de clipe: entrar no golpe, voltar e assentar na guarda.
 const MISTURA_GOLPE := 0.14
 ## O golpe tem de sair da mistura antes de acertar: ela usa no máximo esta parte do tempo até o acerto.
@@ -102,7 +99,6 @@ var _golpe := {}  # o golpe em andamento ou o que acabou de sair (GOLPES)
 var _peso_estoca := 0.0
 var _peso_base := 0.0
 var _mira_estoca := Vector3(0, 0, 1)
-var _giro_arma := 0.0
 var _mist_dur := 0.1
 var mistura_golpe := MISTURA_GOLPE
 var _ativa_ant := false
@@ -203,7 +199,6 @@ func _process_modification_with_delta(delta: float) -> void:
 	if corpo.ap != null:
 		dt *= corpo.ap.speed_scale  # a pausa do acerto vale para o golpe também
 	var ativa := _ativa()
-	_girar_arma(ativa, dt)
 	if not ativa and (corpo.suaviza != null or (_peso_tronco <= 0.0 and _peso_pernas <= 0.0)):
 		_ativa_ant = false
 		_peso_tronco = 0.0
@@ -354,7 +349,7 @@ func _estocada(dt: float) -> void:
 		_mira_estoca = Vector3(0.04, -0.06 + alto, 1.0).normalized()
 	var peito: Vector3 = corpo._pos("Spine2")
 	var mao := peito + Vector3(-0.2, -0.2 + alto * 0.6, -0.12).lerp(Vector3(-0.08, -0.06 + alto, 0.42), p)
-	var base: Basis = corpo._menos_torcido("Right", corpo._base_da_mao(_mira_estoca, Vector3(0, 1, 0)), 1.0)
+	var base: Basis = corpo._menos_torcido("Right", corpo._base_da_mao(_mira_estoca, Vector3(0, -1, 0)), 1.0)
 	var peso := _peso_estoca * _peso_tronco
 	var pulso: Vector3 = corpo._pos("RightHand").lerp(corpo._pulso(mao, base), peso)
 	corpo._braco("Right", pulso, Vector3(-0.5, -0.5, -0.8).normalized(), (corpo._base("RightHand") as Basis).slerp(base, peso))
@@ -389,14 +384,3 @@ func _cotovelo(lado: String) -> Vector3:
 	var reta := (c - a).normalized()
 	var fora := (b - a) - reta * (b - a).dot(reta)
 	return fora.normalized() if fora.length() > 0.02 else Vector3(0, -0.6, -0.8)
-
-
-func _girar_arma(ativa: bool, dt: float) -> void:
-	var p := corpo.punho as Node3D
-	if p == null:
-		return
-	var alvo := PI if corpo.tipo in GIRA_NA_MAO and (ativa or corpo.vel > VEL_ANDA) and corpo.carga <= 0.0 and corpo.golpe != "giro" else 0.0
-	if _giro_arma == alvo:
-		return
-	_giro_arma = move_toward(_giro_arma, alvo, dt * PI / 0.12)
-	p.basis = corpo.punho_base * Basis(Vector3.UP, _giro_arma)

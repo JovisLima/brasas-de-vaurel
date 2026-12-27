@@ -166,6 +166,8 @@ func mostrar_personagem(v: Dictionary, de_costas: bool = false) -> void:
 	if de_tripo:
 		var pose = _de_pe(corpo, arma_id)
 		Escudo.vestir(corpo, pose, oficio, arma_id, String(v.get("pintura", "")))
+	# a lança em pé passa da cabeça: a câmera recua e sobe um pouco para ela caber no quadro
+	var alta := 1.0 if CorpoScript.TIPO_ARMA.get(arma_id, "") == "lanca" else 0.0
 	var com_arma := String(v.get("item", "")) == "arma" and Game.WEAPONS.has(arma_id)
 	if com_arma:
 		# personagem à esquerda, a arma grande girando à direita
@@ -181,11 +183,11 @@ func mostrar_personagem(v: Dictionary, de_costas: bool = false) -> void:
 		Equipamento.arma(arma, arma_id)
 		Equipamento.pintar(arma, String(v.get("pintura", "")))
 		_centrar(arma, 1.25)
-		camera.position = Vector3(0.05, 1.2, 4.4 + recuo)
-		camera.look_at(Vector3(0.05, 0.98, 0))
+		camera.position = Vector3(0.05, 1.2, 4.4 + maxf(recuo, 0.6 * alta))
+		camera.look_at(Vector3(0.05, 0.98 + 0.12 * alta, 0))
 	else:
-		camera.position = Vector3(0, 1.25, 3.7)
-		camera.look_at(Vector3(0, 1.0, 0))
+		camera.position = Vector3(0, 1.25, 3.7 + alta)
+		camera.look_at(Vector3(0, 1.0 + 0.14 * alta, 0))
 	# o personagem do Tripo vem de costas para a câmera do palco: meia volta para começar de frente
 	pivo.rotation.y = 0.5 + (PI if de_tripo else 0.0) + (PI if de_costas else 0.0)
 

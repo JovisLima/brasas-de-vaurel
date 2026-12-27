@@ -205,6 +205,8 @@ func set_nivel(n: int) -> void:
 		body_mesh = Modelos.malha(modelo)
 		lanca = Equipamento.punho(modelo)
 		VidaNpc.armar(modelo)
+		if n >= 3:
+			load("res://scripts/capa_viva.gd").vestir_guarda(modelo)  # capa de tecido que se mexe
 	Equipamento.arma(lanca, "lanca_vigia_brasa" if n >= 3 else "lanca_vigia")
 	# a roupa de cada nível já vem no modelo do Tripo: sem peças de armadura por cima
 	for p in pecas:
