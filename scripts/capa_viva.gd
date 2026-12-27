@@ -123,6 +123,9 @@ var _caps_antes := PackedVector4Array()
 var _arma: Node3D  # a arma guardada nas costas (contato_escalada.gd), ao escalar
 var _arma_tam := PackedVector3Array()  # pontas e meia largura dela, no lugar em que está presa; vazio = medir
 var _arma_raio := 0.0
+var _costas_no: Node3D  # onde ficam as peças das costas
+var _escudo: Node3D  # o do Baluarte, quando vai nas costas (escudo.gd), por cima da capa
+var _apertado := false  # o pano está preso entre as costas e ele
 var _fase := Vector2.ZERO
 var _tempo := 0.0
 var _dados := PackedVector4Array()
@@ -342,6 +345,7 @@ func _medir_corpo(modelo: Node3D, costas: Node3D) -> bool:
 	if _costas < 0:
 		return false
 	_pecas = costas.transform
+	_costas_no = costas
 	# esqueleto -> modelo em metros (nada entre os dois se mexe)
 	var t := Transform3D.IDENTITY
 	var n: Node = _sk
@@ -386,16 +390,19 @@ func _usar(osso: int) -> int:
 func _ligar() -> void:
 	_sk.skeleton_updated.connect(_pose_pronta)
 	_sk.child_order_changed.connect(_ver_trajes)
+	_costas_no.child_order_changed.connect(_ver_trajes)
 	_ver_trajes()
 	_fase = Vector2(randf(), randf()) * TAU  # dois guardas lado a lado não balançam iguais
 	_criar_na_placa()
 
 
-## O que ele veste por baixo da capa: a armadura (malhas "Pele_*" do kit) engrossa o tronco, e a arma pode estar nas costas.
+## O que ele leva junto com a capa: a armadura (malhas "Pele_*" do kit) engrossa o tronco, e a arma (por baixo) ou o
+## escudo (por cima) podem estar nas costas.
 func _ver_trajes() -> void:
 	_couro = 0.0
 	_arma = null
 	_arma_tam.clear()
+	_escudo = _costas_no.get_node_or_null("Escudo") if is_instance_valid(_costas_no) else null
 	if is_instance_valid(_sk):
 		for c in _sk.get_children():
 			if String(c.name).begins_with("Pele_"):
@@ -462,7 +469,7 @@ func _capsulas_agora(cheio: float) -> PackedVector4Array:
 		caps.append(_v4(quadril + Vector3(0, -0.1, 0), 0.055 * cheio))
 		caps.append(_v4((poses[_pernas[0]].origin + poses[_pernas[1]].origin + (poses[_pernas[2]].origin + poses[_pernas[3]].origin) * 0.6) / 3.2, 0.055 * cheio))
 	caps.append(Vector4.ZERO)
-	if is_instance_valid(_arma) and _medir_arma():
+	if not _apertado and is_instance_valid(_arma) and _medir_arma():
 		var t := _sk_local * _arma.transform
 		caps.append(_v4(t * _arma_tam[0], _arma_raio * cheio))
 		caps.append(_v4(t * _arma_tam[1], _arma_raio * cheio))
@@ -470,13 +477,8 @@ func _capsulas_agora(cheio: float) -> PackedVector4Array:
 	return caps
 
 
-## A arma das costas vira uma placa do tamanho dela: +Y corre pelo cabo e a chapa fica encostada nas costas.
-func _medir_arma() -> bool:
-	if not _arma_tam.is_empty():
-		return true
-	if _arma.get_child_count() == 0:
-		return false
-	var c := _arma.get_child(0) as Node3D
+## O tamanho das malhas de `c`, no espaço dele.
+static func _caixa(c: Node3D) -> AABB:
 	var caixa := AABB()
 	for mi in c.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null or not mi.visible:
@@ -488,6 +490,17 @@ func _medir_arma() -> bool:
 			n = n.get_parent()
 		var a: AABB = t * (mi as MeshInstance3D).mesh.get_aabb()
 		caixa = a if caixa.size == Vector3.ZERO else caixa.merge(a)
+	return caixa
+
+
+## A arma das costas vira uma placa do tamanho dela: +Y corre pelo cabo e a chapa fica encostada nas costas.
+func _medir_arma() -> bool:
+	if not _arma_tam.is_empty():
+		return true
+	if _arma.get_child_count() == 0:
+		return false
+	var c := _arma.get_child(0) as Node3D
+	var caixa := _caixa(c)
 	# medidas em metros: o que está preso no osso vem na unidade do esqueleto
 	var k := (_sk_local * _arma.transform * c.transform).basis.get_scale().x
 	_arma_raio = clampf(caixa.size.z * 0.5 * k, 0.02, 0.07)
@@ -507,6 +520,10 @@ func _passo() -> void:
 	if not _a_vista():
 		_comecou = false
 		return
+	var aperta := is_instance_valid(_escudo) and _escudo.visible
+	if aperta != _apertado:
+		_apertado = aperta
+		RenderingServer.call_on_render_thread(_trocar_molde.bind(_gpu, _dados_do_molde()))
 	var t := global_transform
 	var volta := t.basis.orthonormalized().transposed()  # mundo -> eixos do modelo
 	var recomeca := not _comecou or t.origin.distance_to(_antes.origin) > PULO
@@ -593,8 +610,11 @@ func _criar_na_placa() -> void:
 	RenderingServer.call_on_render_thread(_montar_na_placa.bind(_gpu, _dados_do_molde()))
 
 
-## Repouso e molde num buffer só: vec4 repouso[], vec4 plano[] (ver capa_viva.glsl).
+## Repouso e molde num buffer só: vec4 repouso[], vec4 plano[] (ver capa_viva.glsl). Com o escudo nas costas, a parte do
+## pano que fica embaixo dele não sai do lugar.
 func _dados_do_molde() -> PackedByteArray:
+	var escudo := _escudo.transform if _apertado else Transform3D.IDENTITY
+	var sob := _caixa(_escudo).grow(-0.02) if _apertado else AABB()
 	var p: Array = molde()[_corpo]["vestido"]
 	var pl: Array = molde()[_corpo]["plano"]
 	var fio := PackedFloat32Array()  # de cada ponto até a gola, pelo fio em pé
@@ -604,7 +624,14 @@ func _dados_do_molde() -> PackedByteArray:
 		var folga: float = FOLGAS[j] if j < FOLGAS.size() else -1.0
 		for i in COLUNAS:
 			var k := (j * COLUNAS + i) * 3
-			a.append_array([p[k], p[k + 1], p[k + 2], folga])
+			var q := Vector3(p[k], p[k + 1], p[k + 2])
+			var preso := folga
+			if _apertado:
+				var e := escudo.affine_inverse() * q  # as costas do escudo ficam em z = 0
+				if e.x > sob.position.x and e.x < sob.end.x and e.y > sob.position.y and e.y < sob.end.y:
+					q = escudo * Vector3(e.x, e.y, minf(e.z, -0.005))
+					preso = 0.008
+			a.append_array([q.x, q.y, q.z, preso])
 	for j in LINHAS:
 		for i in COLUNAS:
 			var k := (j * COLUNAS + i) * 2
@@ -645,6 +672,11 @@ static func _montar_na_placa(g: Dictionary, dados: PackedByteArray) -> void:
 	(g["tp"] as Texture2DRD).texture_rd_rid = g["pos"]
 	(g["tn"] as Texture2DRD).texture_rd_rid = g["nor"]
 	g["pronta"] = true
+
+
+static func _trocar_molde(g: Dictionary, dados: PackedByteArray) -> void:
+	if g.get("pronta", false):
+		RenderingServer.get_rendering_device().buffer_update(g["molde"], 0, dados.size(), dados)
 
 
 static func _despachar(g: Dictionary, dados: PackedByteArray) -> void:

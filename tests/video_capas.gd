@@ -1,7 +1,7 @@
 ## Vídeo das capas em movimento: parado, corre, vira, para de repente, dispara, pula, rola e golpeia.
 ## godot --path . --resolution 1280x720 --fixed-fps 30 --write-movie <saida>.avi res://tests/video_capas.tscn -- [opções]
 ## opções (chave=valor): fotos=<pasta> cada=0.2 | vista=costas|lado|jogo|frente|perto|volta|caido|fila|fila_frente | de=<s> ate=<s> |
-##   capas=capa_vinho,capa_sal | sexos=m,f,guarda (o Guarda do Sino) | armaduras=nenhuma,couraca_pedra | arma=machado_madeira | cabelo=cabelo_03 |
+##   capas=capa_vinho,capa_sal | sexos=m,f,guarda (o Guarda do Sino) | armaduras=nenhuma,couraca_pedra | arma=machado_madeira | classe=baluarte (escudo no braço ou nas costas) | cabelo=cabelo_03 |
 ##   roteiro=2 (anda, golpe carregado, giro, cai, levanta, escala) | zoom=1.6 | parede=1 (tampa meio corpo) | qualidade=baixa | aj.inercia=0.4 (qualquer número de CapaViva.jeito) | capsulas=1 (mostra as cápsulas do corpo no lugar do pano; 2 = junto com o pano)
 ## Com "fotos" no lugar do vídeo, salva um quadro a cada `cada` segundos.
 extends Node3D
@@ -13,6 +13,7 @@ const Util = preload("res://scripts/util.gd")
 const CapaViva = preload("res://scripts/capa_viva.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Escudo = preload("res://scripts/escudo.gd")
 
 ## Roteiro: [segundos, velocidade (m/s), giro (rad/s), acontecimento]
 const ROTEIRO := [
@@ -48,7 +49,7 @@ const ACEL := 55.0
 const FREIO := 70.0
 
 var op := {"fotos": "", "cada": "0.2", "vista": "costas", "de": "0", "ate": "99", "capas": "capa_vinho,capa_sal", "sexos": "m,f",
-	"armaduras": "nenhuma", "arma": "machado_madeira", "cabelo": "cabelo_03,cabelo_08", "sombra": "1", "capsulas": "0", "zoom": "1", "roteiro": "1", "parede": "0", "qualidade": "alta"}
+	"armaduras": "nenhuma", "arma": "machado_madeira", "classe": "", "cabelo": "cabelo_03,cabelo_08", "sombra": "1", "capsulas": "0", "zoom": "1", "roteiro": "1", "parede": "0", "qualidade": "alta"}
 var cam := Camera3D.new()
 var atores: Array = []  # [raiz, visual, corpo]
 var t := 0.0
@@ -99,6 +100,7 @@ func _ready() -> void:
 		if arma != "maos":
 			Equipamento.arma(punho, arma)
 			c.set_arma(arma)
+		Escudo.vestir(m, c, op["classe"], arma)
 		var arm := armaduras[i % armaduras.size()]
 		if Game.ARMORS.has(arm):
 			Equipamento.armadura(m, arm)
