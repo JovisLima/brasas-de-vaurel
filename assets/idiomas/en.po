@@ -1128,6 +1128,9 @@ msgstr "No Smokeborn in front of you."
 msgid "Frasco de Brasa vazio. Ele enche de novo perto do Sino-Brasa."
 msgstr "Ember Flask empty. It refills near the Emberbell."
 
+msgid "Sem o traje deste clima, o frasco não cura. Guarde a carga."
+msgstr "Without the outfit for this climate, the flask doesn't heal. Save the charge."
+
 msgid "Você já está com a vida cheia."
 msgstr "Your health is already full."
 
@@ -2532,8 +2535,8 @@ msgstr "Unlocks rare weapons."
 msgid "Forja de brasa viva"
 msgstr "Living ember forge"
 
-msgid "Libera as lendárias: a Lâmina do Primeiro Sino e as relíquias dos colossos."
-msgstr "Unlocks the legendaries: the Blade of the First Bell and the colossus relics."
+msgid "Libera as lendárias: a Lâmina do Primeiro Sino, a Maça da Fonte Morna, o Cetro de Brasa Negra e as relíquias dos colossos."
+msgstr "Unlocks the legendaries: the Blade of the First Bell, the Warm Spring Mace, the Blackember Scepter and the colossus relics."
 
 msgid "Varal de couro"
 msgstr "Leather rack"
@@ -2541,14 +2544,14 @@ msgstr "Leather rack"
 msgid "Curtume"
 msgstr "Tannery"
 
-msgid "Libera o Manto de Sal."
-msgstr "Unlocks the Salt Mantle."
+msgid "Libera o Manto de Sal, a Couraça de Ferro e a Capa do Charco."
+msgstr "Unlocks the Salt Mantle, the Iron Cuirass and the Marsh Cloak."
 
 msgid "Tear de sal e brasa"
 msgstr "Salt and ember loom"
 
-msgid "Libera a Couraça Brasa-Viva."
-msgstr "Unlocks the Living Ember Cuirass."
+msgid "Libera a Armadura de Eco e a Couraça Brasa-Viva (esta com a receita da Caravana)."
+msgstr "Unlocks the Echo Armor and the Living Ember Cuirass (the latter needs the Caravan's recipe)."
 
 msgid "Brasa Fraca"
 msgstr "Faint Ember"
@@ -3219,8 +3222,14 @@ msgstr "Bell's Blessing: %s\n%s"
 msgid "Ok"
 msgstr "OK"
 
-msgid "Relíquia guardada: %s. O Ivo forja quando a forja dele chegar ao nível 3 (depois do 3º colosso)."
-msgstr "Relic stored: %s. Ivo forges it when his forge reaches level 3 (after the 3rd colossus)."
+msgid "Relíquia guardada: %s. O Ivo forja quando a forja dele chegar ao nível 3 (depois do 3º fragmento do Sino)."
+msgstr "Relic stored: %s. Ivo forges it when his forge reaches level 3 (after the 3rd Bell fragment)."
+
+msgid "Arma guardada: %s. O Ivo entrega quando a forja dele chegar ao nível %d."
+msgstr "Weapon stored: %s. Ivo hands it over when his forge reaches level %d."
+
+msgid "Você já tem: %s."
+msgstr "You already have: %s."
 
 msgid "Você pegou: %s. %s"
 msgstr "You got: %s. %s"
@@ -3257,6 +3266,9 @@ msgstr "Weekly Challenge: No Walls. Use towers and traps."
 
 msgid "Precisa de chão firme, longe da beira e da água."
 msgstr "Needs solid ground, away from the edge and the water."
+
+msgid "Aqui embaixo não dá para construir."
+msgstr "You can't build down here."
 
 msgid "Muito perto do Sino-Brasa."
 msgstr "Too close to the Emberbell."
@@ -3297,8 +3309,8 @@ msgstr "%s  ·  needs the recipe (comes with the Salt Caravan)"
 msgid "%s  ·  vida %d%s  ·  %s"
 msgstr "%s  ·  health %d%s  ·  %s"
 
-msgid "Melhorar a oficina: %s (nível %d)  ·  depois do %dº colosso\n      %s"
-msgstr "Upgrade the workshop: %s (level %d)  ·  after colossus #%d\n      %s"
+msgid "Melhorar a oficina: %s (nível %d)  ·  depois do %dº fragmento do Sino\n      %s"
+msgstr "Upgrade the workshop: %s (level %d)  ·  after Bell fragment #%d\n      %s"
 
 msgid "Melhorar a oficina: %s (nível %d)  ·  %s\n      %s"
 msgstr "Upgrade the workshop: %s (level %d)  ·  %s\n      %s"
@@ -3309,8 +3321,8 @@ msgstr "Upgrade: %s"
 msgid "nível %d"
 msgstr "level %d"
 
-msgid "após o %dº colosso"
-msgstr "after colossus #%d"
+msgid "após o %dº fragmento"
+msgstr "after fragment #%d"
 
 msgid "%s (nível %d de %d)"
 msgstr "%s (level %d of %d)"
@@ -3333,8 +3345,8 @@ msgstr "Unlocks"
 msgid "Libera "
 msgstr "Unlocks "
 
-msgid "Só depois do %dº colosso (falta%s %d)."
-msgstr "Only after colossus #{1} ({3} left)."
+msgid "Só depois do %dº fragmento do Sino (falta%s %d)."
+msgstr "Only after Bell fragment #{1} ({3} left)."
 
 msgid "Até mais, %s."
 msgstr "See you, %s."
@@ -3477,8 +3489,8 @@ msgstr "You took back: %s."
 msgid "Você comprou: %s."
 msgstr "You bought: %s."
 
-msgid "A oficina só sobe depois do %dº colosso."
-msgstr "The workshop only goes up after colossus #%d."
+msgid "A oficina só sobe depois do %dº fragmento do Sino."
+msgstr "The workshop only goes up after Bell fragment #%d."
 
 msgid "%s agora tem: %s."
 msgstr "%s now has: %s."
@@ -3500,6 +3512,9 @@ msgstr "Equipment"
 
 msgid "%s já está no treino máximo"
 msgstr "%s is already at max training"
+
+msgid "%s está caído. Espere ele levantar para treinar."
+msgstr "%s is down. Wait for them to get up before training."
 
 msgid "Vigias da vila, %s"
 msgstr "Village guards, %s"
@@ -3528,8 +3543,8 @@ msgstr "%s: max level (%d)"
 msgid "V: melhorar %s → %s (nível %d)"
 msgstr "V: upgrade %s → %s (level %d)"
 
-msgid "  ·  depois do %dº colosso"
-msgstr "  ·  after colossus #%d"
+msgid "  ·  depois do %dº fragmento do Sino"
+msgstr "  ·  after Bell fragment #%d"
 
 msgid "Chegue perto de uma torre, portão, vigia, do Ivo, da Nena ou do Sino e aperte V para melhorar."
 msgstr "Get close to a tower, gate, guard, Ivo, Nena or the Bell and press V to upgrade."
@@ -3537,8 +3552,8 @@ msgstr "Get close to a tower, gate, guard, Ivo, Nena or the Bell and press V to 
 msgid "Já está no nível máximo."
 msgstr "Already at max level."
 
-msgid "Só depois do %dº colosso."
-msgstr "Only after colossus #%d."
+msgid "Só depois do %dº fragmento do Sino."
+msgstr "Only after Bell fragment #%d."
 
 msgid "Esta torre agora é %s."
 msgstr "This tower is now %s."
@@ -3618,8 +3633,8 @@ msgstr "  (fallen section)"
 msgid "F: construir torre-brasa aqui (%s)"
 msgstr "F: build an ember tower here (%s)"
 
-msgid "F: trocar de classe"
-msgstr "F: change class"
+msgid "F: ver a árvore de habilidades"
+msgstr "F: view the skill tree"
 
 msgid "F: afinar o sino do Arauto"
 msgstr "F: tune the Herald's bell"
@@ -3728,6 +3743,9 @@ msgstr "End of the season"
 
 msgid "O Sino-Brasa se apagou. Aperte %s para começar outra."
 msgstr "The Emberbell went out. Press %s to start another."
+
+msgid "Espere o anfitrião começar outra partida."
+msgstr "Wait for the host to start another match."
 
 msgid "O Silêncio foi calado. Aperte %s para jogar de novo."
 msgstr "The Silence has been silenced. Press %s to play again."
@@ -4233,8 +4251,8 @@ msgstr "Deal closed: %s."
 msgid "%s: %s (nível máximo)"
 msgstr "%s: %s (max level)"
 
-msgid "%s: %s (nível %d)  ·  depois do %dº colosso\n      %s"
-msgstr "%s: %s (level %d)  ·  after colossus #%d\n      %s"
+msgid "%s: %s (nível %d)  ·  depois do %dº fragmento do Sino\n      %s"
+msgstr "%s: %s (level %d)  ·  after Bell fragment #%d\n      %s"
 
 msgid "%s: %s (nível %d)  ·  %s\n      %s"
 msgstr "%s: %s (level %d)  ·  %s\n      %s"
@@ -5114,8 +5132,8 @@ msgstr "Now the mist sleeps. Thank you for listening to me."
 msgid "Sal Antigo (+200 de vida ao Sino-Brasa)"
 msgstr "Ancient Salt (+200 health to the Emberbell)"
 
-msgid "A Caravana do Sal vem de %s, a %s.\nEscolte o Tobias até a vila: os Enfumados querem o sal dele!\nA carroça é pesada: vá montado (%s) que o bicho puxa e ela anda o dobro."
-msgstr "The Salt Caravan is coming from %s, to the %s.\nEscort Tobias to the village: the Smokeborn want his salt!\nThe cart is heavy: go mounted (%s) so your animal pulls and it moves twice as fast."
+msgid "A Caravana do Sal vem de %s, a %s.\nEscolte o Tobias até a vila: os Enfumados querem o sal dele!\nA carroça é pesada: vá montado (%s) que o bicho puxa e ela anda mais depressa."
+msgstr "The Salt Caravan is coming from %s, to the %s.\nEscort Tobias to the village: the Smokeborn want his salt!\nThe cart is heavy: go mounted (%s) so your animal pulls and it moves faster."
 
 msgid "Tobias largou a carga e fugiu de volta para a névoa.\nSem Caravana do Sal hoje."
 msgstr "Tobias dropped his load and fled back into the mist.\nNo Salt Caravan today."
@@ -6656,14 +6674,14 @@ msgstr "Passive · Black Ember: hits that land leave the target burning purple f
 msgid "Orbe Profano"
 msgstr "Profane Orb"
 
-msgid "um orbe de brasa negra voa 16 m à frente e explode no primeiro inimigo: dano ×2,2 em 4 m."
-msgstr "an orb of black ember flies 16 m ahead and explodes on the first enemy: damage ×2.2 in 4 m."
+msgid "um orbe de brasa negra voa 16 m à frente e explode no primeiro inimigo: dano ×2,2 em 3 m."
+msgstr "an orb of black ember flies 16 m ahead and explodes on the first enemy: damage ×2.2 in 3 m."
 
 msgid "Eclipse Profano"
 msgstr "Profane Eclipse"
 
-msgid "um orbe enorme voa à frente e explode: dano ×4,5 em 7 m. Quem morre se desfaz em cinza."
-msgstr "a huge orb flies ahead and explodes: damage ×4.5 in 7 m. Whoever dies crumbles into ash."
+msgid "um orbe enorme voa à frente e explode: dano ×4,5 em 4,5 m. Quem morre se desfaz em cinza."
+msgstr "a huge orb flies ahead and explodes: damage ×4.5 in 4.5 m. Whoever dies crumbles into ash."
 
 msgid "Toque o sino reforjado (F no Sino-Brasa) para romper o véu dele."
 msgstr "Ring the reforged bell (F at the Emberbell) to break its veil."

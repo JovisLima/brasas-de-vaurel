@@ -11,6 +11,8 @@ var main
 var opcoes: Array = []
 ## Votos por jogador (1 = anfitrião ou solo; os outros são os ids dos convidados).
 var votos := {}
+## Convidados que receberam o menu desta votação.
+var chamados: Array = []
 var resta := 0.0
 
 
@@ -31,6 +33,7 @@ func abrir() -> void:
 	votos = {}
 	resta = TEMPO
 	_menu_local()
+	chamados = main.remotos.keys()
 	for peer in main.remotos:
 		main._como(peer, _menu_de.bind(peer))
 
@@ -92,4 +95,4 @@ func _fechar() -> void:
 	opcoes = []
 	if main.menu.is_open and main.menu.title_label.text == TITULO:
 		main.menu.close()
-	main.receber_bencao(escolhida)
+	main.receber_bencao(escolhida, chamados.filter(func(peer): return not votos.has(peer)))

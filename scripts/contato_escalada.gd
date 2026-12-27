@@ -34,6 +34,7 @@ var _cima := Vector3.UP  # ao longo da parede, para cima
 var _ponto := Vector3.ZERO  # ponto da parede na altura do quadril, relativo ao jogador
 var _apoio := {}  # membro -> {"p", "n", "de", "de_n", "solto"}
 var _guardada := false  # a arma está nas costas
+var _arma_guardada := ""  # qual delas está lá (dá para trocar no meio da escalada)
 var _nas_costas: Node3D = null
 var _pedras: Array = []  # [TriangleMesh, Transform3D da pedra, inversa]
 var _corpos_pedra: Array[RID] = []
@@ -65,7 +66,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	if corpo == null or corpo.dono == null or not corpo.dono.is_inside_tree() or not corpo.clipes:
 		return
 	var sobe: bool = corpo.escalando and not corpo.morto and not corpo.em_golpe()
-	if sobe != _guardada:
+	if sobe != _guardada or (sobe and corpo.arma_id != _arma_guardada):
 		_guardar_arma(sobe)
 	if _peso <= 0.0 and not sobe:
 		return
@@ -152,6 +153,7 @@ func _process_modification_with_delta(delta: float) -> void:
 ## Escalar é com as duas mãos: a arma vai para as costas (uma cópia presa no peito) e volta à mão no fim.
 func _guardar_arma(sim: bool) -> void:
 	_guardada = sim
+	_arma_guardada = corpo.arma_id
 	var sk := get_skeleton()
 	if is_instance_valid(_nas_costas):
 		_nas_costas.queue_free()
