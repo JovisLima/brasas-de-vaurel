@@ -10,6 +10,7 @@ const PlayerScript_ref = preload("res://scripts/player.gd")
 
 const PilotoDoma = preload("res://tests/piloto_doma.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
+const PalcoLobby = preload("res://scripts/palco_lobby.gd")
 var main
 var failures: PackedStringArray = []
 var _dia_visto := 0
@@ -381,6 +382,11 @@ func _lobby() -> void:
 	ap.ir("mascote")
 	var txt_mc := textos_em(ap._corpo)
 	check(txt_mc.contains("Tecelãozinho") and txt_mc.contains("muito raramente"), "a aba Personagem mostra os mascotes ganhos e de onde vêm os que faltam")
+	cena.mascotes.escolher("tecelao")
+	cena.publicar()
+	await wait(0.2)
+	var no_lb: Node3D = cena.mascotes.nos.get(-1)
+	check(no_lb != null and no_lb.visible and absf(no_lb.global_position.y) < 0.01 and PalcoLobby.LUGARES.all(func(l): return PalcoLobby.MASCOTES.all(func(m): return Util.flat_dist(l, m) > 1.25)), "no lobby o mascote fica de pé no terraço, sem entrar em nenhum pedestal")
 	Save.account["conquistas"] = ["intocavel"]
 	cena.conquistas.escolher_titulo("intocavel")
 	cena.publicar()

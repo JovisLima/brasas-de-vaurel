@@ -12,19 +12,20 @@ const MascoteCorpo = preload("res://scripts/mascote_corpo.gd")
 const CHANCE := 0.03
 const CHANCE_SILENCIO := 0.015
 ## "voa": altura do voo em metros (sem isso, anda no chão); "deita": o corpo acompanha a ladeira (quatro patas ou mais);
-## "rastro": o que se solta dele (ver RASTROS em mascote_corpo.gd), na cor "brilho".
+## "rastro": o que se solta dele (ver RASTROS em mascote_corpo.gd), na cor "brilho"; "luz": cor da luz da noite, se não
+## for a do "brilho".
 const MASCOTES := {
 	"carapacu": {"nome": "Carapacinho", "desc": "Um caranguejo encouraçado de gelo, com uma torre em ruínas nas costas.",
 		"brilho": Color(0.72, 0.9, 1.0), "rastro": "geada", "deita": true},
 	"tecelao": {"nome": "Tecelãozinho", "desc": "Uma aranha de osso que fia a cinza do caminho enquanto anda ao seu lado.",
 		"brilho": Color(0.72, 0.62, 1.0), "rastro": "fio", "deita": true},
-	"mae_lodo": {"nome": "Lodinha", "desc": "Uma fera do charco, com galhada de raízes e musgo no lombo.",
-		"brilho": Color(0.72, 0.95, 0.4), "rastro": "luzes", "deita": true},
+	"mae_lodo": {"nome": "Lodinha", "desc": "Uma fera do charco, com galhada de raízes e seiva acesa entre o musgo.",
+		"brilho": Color(0.72, 0.95, 0.4), "luz": Color(1.0, 0.8, 0.45), "rastro": "luzes", "deita": true},
 	"eco": {"nome": "Ecozinho", "desc": "Um golem de arenito do cânion, com brasa viva nas rachaduras.",
 		"brilho": Color(1.0, 0.5, 0.18), "rastro": "brasas"},
 	"arauto": {"nome": "Badalinho", "desc": "Um cavaleiro de bronze. Os sinos dele tocam baixinho quando você corre.",
 		"brilho": Color(1.0, 0.76, 0.36), "rastro": "luzes"},
-	"ruina": {"nome": "Ruininha", "desc": "Uma casa em ruínas que resolveu andar. A lareira continua acesa e o sino rachado balança no peito.",
+	"ruina": {"nome": "Ruininha", "desc": "Uma casa em ruínas que anda, com a lareira acesa e o sino rachado no peito.",
 		"brilho": Color(1.0, 0.6, 0.25), "rastro": "brasas"},
 	"silencio": {"nome": "Silencinho", "desc": "Um dragão de sombra que voa ao seu lado. Quase ninguém tem.",
 		"brilho": Color(0.5, 0.44, 0.78), "rastro": "sombra", "voa": 1.35},

@@ -39,6 +39,7 @@ class Dono extends Node3D:
 
 var relevo := Chao.new()
 var masmorra := Fenda.new()
+var is_night := false
 var dono := Dono.new()
 var masc: Node3D
 var cam := Camera3D.new()
@@ -184,8 +185,11 @@ func _erro(id: String, texto: String) -> void:
 ## Com esqueleto e passo de verdade, sem flutuar nem afundar, perto do dono e sem tremer.
 func _conferir(id: String) -> void:
 	var voa: bool = float(Mascotes.MASCOTES[id].get("voa", 0.0)) > 0.0
-	var m := {"longe": 0.0, "fora": 0.0, "baixo": INF, "trocas": 0, "antes": "", "correu": false}
+	var m := {"longe": 0.0, "fora": 0.0, "baixo": INF, "trocas": 0, "antes": "", "correu": false, "luz_dia": false, "luz": 0.0}
 	await _passear(id, func(t: float):
+		m["luz_dia"] = m["luz_dia"] or (not is_night and masc._luz.visible)
+		is_night = t > 22.0
+		m["luz"] = masc._luz.light_energy
 		m["longe"] = maxf(m["longe"], Util.flat_dist(masc.global_position, dono.global_position))
 		var p := masc.global_position
 		var folga := p.y - chao(p)
@@ -201,11 +205,14 @@ func _conferir(id: String) -> void:
 			m["correu"] = m["correu"] or ap.current_animation == "correr"
 		if t > 14.6 and t < 14.7 and not voa and Util.flat_dist(p, dono.global_position) > 3.6:
 			m["longe"] = 99.0)
+	is_night = false
 	var d: Dictionary = InimigoTripo.dados("masc_" + id)
 	var tem_ap: bool = m["antes"] != ""
 	print("%-9s longe %.1f  fora do chão %.2f  voo mínimo %.2f  trocas %d  correu %s" % [id, m["longe"], m["fora"], m["baixo"] if voa else 0.0, m["trocas"], m["correu"]])
 	if not tem_ap:
 		_erro(id, "sem esqueleto")
+	if m["luz_dia"] or float(m["luz"]) < 0.5:
+		_erro(id, "luz da noite acesa de dia ou apagada à noite (%.2f)" % m["luz"])
 	if float(m["longe"]) > 6.0:
 		_erro(id, "ficou %.1f m para trás" % m["longe"])
 	if float(m["fora"]) > 0.25:

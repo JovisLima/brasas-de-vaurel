@@ -15,7 +15,7 @@ const SECOES := {
 	"roupa": ["Roupa", "inteiro"],
 	"capa": ["Capa", "costas"],
 	"pintura": ["Pintura", "inteiro"],
-	"mascote": ["Mascote", "inteiro"],
+	"mascote": ["Mascote", "mascote"],
 	"nome": ["Nome", "inteiro"],
 }
 
@@ -84,7 +84,6 @@ func ir(s: String) -> void:
 	secao = s
 	provando = ""
 	cena.palco.focar(SECOES[s][1], -0.17)
-	cena.palco.mascotes_a_vista = s == "mascote"
 	_mostrar_previa()
 	_refazer()
 	_rolagem.scroll_vertical = 0

@@ -5270,8 +5270,8 @@ msgstr "A bone spider that spins the ash of the road as it walks beside you."
 msgid "Lodinha"
 msgstr "Little Mudling"
 
-msgid "Uma fera do charco, com galhada de raízes e musgo no lombo."
-msgstr "A beast of the mire, with antlers of root and moss along its back."
+msgid "Uma fera do charco, com galhada de raízes e seiva acesa entre o musgo."
+msgstr "A beast of the mire, with antlers of root and glowing sap between the moss."
 
 msgid "Ecozinho"
 msgstr "Little Echo"
@@ -6915,8 +6915,8 @@ msgstr "Walking Ruin"
 msgid "Ruininha"
 msgstr "Little Ruin"
 
-msgid "Uma casa em ruínas que resolveu andar. A lareira continua acesa e o sino rachado balança no peito."
-msgstr "A ruined house that decided to walk. Its hearth still burns and the cracked bell sways in its chest."
+msgid "Uma casa em ruínas que anda, com a lareira acesa e o sino rachado no peito."
+msgstr "A walking ruined house, its hearth still lit and a cracked bell in its chest."
 
 msgid "???  ·  presente da %s, muito raramente"
 msgstr "???  ·  gift from the %s, very rarely"

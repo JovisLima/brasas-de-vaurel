@@ -9,6 +9,9 @@ import bpy
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from uv_cartas import abrir_uv, encher
+
 ap = argparse.ArgumentParser()
 ap.add_argument("obj"); ap.add_argument("textura"); ap.add_argument("saida")
 ap.add_argument("--tris", type=int, default=17000)
@@ -75,8 +78,8 @@ while baixa.data.uv_layers:
     baixa.data.uv_layers.remove(baixa.data.uv_layers[0])
 baixa.data.uv_layers.new(name="UVMap")
 editar(lambda: bpy.ops.mesh.delete_loose(), lambda: bpy.ops.mesh.dissolve_degenerate(threshold=1e-5),
-    lambda: bpy.ops.mesh.quads_convert_to_tris(),
-    lambda: bpy.ops.uv.smart_project(angle_limit=math.radians(58), island_margin=0.0025, area_weight=0.2, scale_to_bounds=False))
+    lambda: bpy.ops.mesh.quads_convert_to_tris())
+abrir_uv(baixa, a.cor)
 baixa.data.shade_smooth()
 
 passo("uv nova")
@@ -110,14 +113,16 @@ alta.select_set(True); baixa.select_set(True); bpy.context.view_layer.objects.ac
 
 
 def assar(tipo, lado, amostras, cor=True):
-    img = bpy.data.images.new("b_" + tipo, lado, lado, alpha=False, float_buffer=not cor)
+    img = bpy.data.images.new("b_" + tipo, lado, lado, alpha=True, float_buffer=not cor)
+    img.pixels.foreach_set(np.zeros(lado * lado * 4, np.float32))
     img.colorspace_settings.name = "sRGB" if cor else "Non-Color"
     alvo.image = img
     cena.cycles.samples = amostras
     bpy.ops.object.bake(type=tipo)
     passo("assou " + tipo)
     px = np.empty(lado * lado * 4, dtype=np.float32); img.pixels.foreach_get(px)
-    return px.reshape(lado, lado, 4)[::-1, :, :3]
+    px = px.reshape(lado, lado, 4)[::-1]
+    return encher(px[:, :, :3], px[:, :, 3] > 0.5)
 
 
 cor = assar("EMIT", a.cor, 1)
@@ -127,8 +132,7 @@ if a.fresta > 0:
         cena.world = bpy.data.worlds.new("w")
     cena.world.light_settings.distance = 0.12
     # a sombra da fresta é da própria malha leve: raio curto, sem o chão
-    ao = assar("AO", a.relevo // 2, 24, False)[:, :, 0]
-    ao = np.asarray(Image.fromarray((np.clip(ao, 0, 1) * 255).astype(np.uint8)).resize((a.cor, a.cor), Image.BICUBIC)) / 255.0
+    ao = assar("AO", a.cor, 24, False)[:, :, 0]
     cor = cor * (1.0 - a.fresta * (1.0 - np.clip(ao * 1.15, 0, 1)))[:, :, None]
 tmp = tempfile.mkdtemp()
 

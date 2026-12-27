@@ -1,7 +1,8 @@
 ## O corpo de um mascote no mundo: monta o modelo e segue o dono. Quem anda pisa no chão de verdade (ladeira, ponte,
-## Fenda, terraço do lobby), espera o dono se afastar, acelera e freia; as passadas saem da velocidade
+## Fenda), espera o dono se afastar, acelera e freia; as passadas saem da velocidade
 ## ("marcha" em inimigo_tripo.gd), então o pé não patina. Quem voa plana à altura do ombro do dono, faz curva inclinado
-## e, com o dono parado, dá uma volta em torno dele. Só enfeite: cada computador move os seus, nada vai pela rede.
+## e, com o dono parado, dá uma volta em torno dele. No lobby fica no lugar que o palco dá. Só enfeite: cada computador
+## move os seus, nada vai pela rede.
 extends Node3D
 
 const Modelos = preload("res://scripts/modelos.gd")
@@ -38,6 +39,10 @@ const FOLGA_PERTO := 0.85
 const RONDA_ESPERA := 7.0
 const RONDA_RAIO := 2.3
 const RONDA_VEL := 2.6
+## No escuro (noite, Fenda), uma luz fraca um palmo acima das costas mostra o corpo e o chão em volta: na cor "luz" dele
+## ou, sem ela, no "brilho".
+const LUZ_ALCANCE := 3.4
+const LUZ_FORCA := 0.5
 
 var main
 var id := ""
@@ -59,6 +64,7 @@ var _dono_ant := Vector3.INF
 var _dono_vel := 0.0
 var _giro_ronda := 0.0
 var _sino_s := 0.0
+var _luz: OmniLight3D
 
 
 static func criar(quem_manda, qual: String, dados: Dictionary, altura_reserva: float) -> Node3D:
@@ -84,6 +90,25 @@ func _montar(dados: Dictionary, altura_reserva: float) -> void:
 	set_meta("modelo", modelo)
 	if RASTROS.has(dados.get("rastro", "")):
 		_soltar(RASTROS[dados["rastro"]], dados["brilho"])
+	_por_luz(dados.get("luz", dados["brilho"]))
+
+
+func _por_luz(cor: Color) -> void:
+	_luz = OmniLight3D.new()
+	_luz.light_color = Color(cor / maxf(cor.r, maxf(cor.g, cor.b)), 1.0).lerp(Color.WHITE, 0.12)
+	_luz.omni_range = LUZ_ALCANCE
+	_luz.light_specular = 0.2
+	_luz.light_energy = 0.0
+	_luz.visible = false
+	var tipo := "masc_" + id
+	_luz.position = Vector3(0, (float(InimigoTripo.dados(tipo)["altura"]) if InimigoTripo.tem(tipo) else 0.8) + 0.3, 0)
+	add_child(_luz)
+
+
+func _iluminar(delta: float) -> void:
+	var escuro: bool = main.is_night or main.masmorra.dentro(global_position)
+	_luz.light_energy = move_toward(_luz.light_energy, LUZ_FORCA if escuro else 0.0, delta * 0.5)
+	_luz.visible = _luz.light_energy > 0.0
 
 
 ## O que se solta do corpo, miúdo e ralo, e fica no ar por onde ele passa.
@@ -116,6 +141,9 @@ func _soltar(r: Dictionary, cor: Color) -> void:
 
 ## Põe o mascote no lugar dele de uma vez (acabou de nascer ou ficou para trás).
 func aparecer(p) -> void:
+	if main.no_lobby():
+		_posar(p, INF)
+		return
 	_na_ponte = _no_alto_s > 0.9
 	global_position = _lugar(p)
 	global_position.y = _chao(p) + voa
@@ -127,6 +155,10 @@ func seguir(p, delta: float) -> void:
 	if delta <= 0.0:
 		return
 	_t += delta
+	if main.no_lobby():
+		_posar(p, delta)
+		return
+	_iluminar(delta)
 	var pos: Vector3 = p.global_position
 	if _dono_ant != Vector3.INF:
 		_dono_vel = lerpf(_dono_vel, minf(Util.flat_dist(pos, _dono_ant) / delta, 30.0), clampf(delta * 8.0, 0.0, 1.0))
@@ -144,15 +176,22 @@ func seguir(p, delta: float) -> void:
 		_andar(p, delta)
 
 
+## Lobby: parado no lugar dele, virado um pouco para o meio; gira junto quando se arrasta o personagem.
+func _posar(p, delta: float) -> void:
+	var lugar: Vector3 = main.palco.lugar_do_mascote(p, voa > 0.0)
+	if voa > 0.0:
+		lugar += Vector3(sin(_t * 0.6) * 0.1, sin(_t * 1.1) * 0.08, cos(_t * 0.43) * 0.1)
+	global_position = lugar
+	var olha: float = Util.yaw_for(p.facing) - signf(lugar.x) * main.palco.MASCOTE_GIRO
+	rotation.y = lerp_angle(rotation.y, olha, 1.0 - exp(-delta * 9.0))
+	Modelos.tocar_monstro(modelo, "parado")
+
+
 # ---------------------------------------------------------------- onde fica o chão e o lugar dele
 
-func _sem_mapa(pos: Vector3) -> bool:
-	return main.no_lobby() or main.masmorra.dentro(pos)
-
-
-## Altura do chão desenhado em `pos`; sem mapa (lobby e Fenda), a do dono.
+## Altura do chão desenhado em `pos`; na Fenda, que não tem mapa, a do dono.
 func _terreno(pos: Vector3, do_dono: float) -> float:
-	if _sem_mapa(pos) or main.relevo == null or not main.relevo.pronto:
+	if main.masmorra.dentro(pos) or main.relevo == null or not main.relevo.pronto:
 		return do_dono
 	return main.relevo.altura_malha(pos)
 
@@ -166,15 +205,12 @@ func _no_alto() -> bool:
 func _ver_ponte(p) -> void:
 	if _no_alto_s > 0.9:
 		_na_ponte = true
-	elif _na_ponte and (_sem_mapa(p.global_position) or global_position.y - voa - _terreno(global_position, p.global_position.y) < 0.6):
+	elif _na_ponte and (main.masmorra.dentro(p.global_position) or global_position.y - voa - _terreno(global_position, p.global_position.y) < 0.6):
 		_na_ponte = false
 
 
 func _chao(p) -> float:
 	var do_dono: float = p.global_position.y
-	if main.no_lobby():
-		# o dono está no pedestal; o mascote fica no terraço
-		return do_dono - float(main.palco.PEDESTAL) if main.get("palco") != null else do_dono
 	if _no_alto():
 		return do_dono
 	return _terreno(global_position, do_dono)
@@ -224,7 +260,7 @@ func _andar(p, delta: float) -> void:
 ## O corpo de quem tem quatro patas ou mais acompanha a inclinação do chão embaixo dele.
 func _deitar_na_ladeira(delta: float) -> void:
 	var alvo := Vector3.ZERO
-	if not _no_alto() and not _sem_mapa(global_position) and main.relevo != null and main.relevo.pronto:
+	if not _no_alto() and not main.masmorra.dentro(global_position) and main.relevo != null and main.relevo.pronto:
 		const R := 0.4
 		var f := -global_basis.z
 		var l := global_basis.x
@@ -238,7 +274,7 @@ func _deitar_na_ladeira(delta: float) -> void:
 ## Badalinho: o sino do peito toca baixinho, um pouco desafinado, quando ele corre.
 func _badalar(rapido: float, delta: float) -> void:
 	_sino_s -= delta
-	if rapido < 3.2 or _sino_s > 0.0 or main.no_lobby():
+	if rapido < 3.2 or _sino_s > 0.0:
 		return
 	_sino_s = randf_range(1.5, 2.6)
 	Fx.play_em("sino", global_position + Vector3(0, 0.6, 0), -20.0, 0.12, 2.3)
@@ -248,8 +284,7 @@ func _badalar(rapido: float, delta: float) -> void:
 
 func _voar(p, delta: float) -> void:
 	var alvo := _lugar(p)
-	var lobby: bool = main.no_lobby()
-	if _parado_s > RONDA_ESPERA and not lobby and not _no_alto():
+	if _parado_s > RONDA_ESPERA and not _no_alto():
 		# com o dono parado, uma volta inteira em torno dele e volta a pairar
 		if _ronda < 0.0:
 			var de: Vector3 = global_position - p.global_position
@@ -265,11 +300,10 @@ func _voar(p, delta: float) -> void:
 	else:
 		_ronda = -1.0
 		# parado no ar ninguém fica imóvel: passeia devagar em volta do lugar dele
-		var solto := 0.12 if lobby else 0.32
-		alvo += Vector3(sin(_t * 0.6), 0, cos(_t * 0.43)) * solto
+		alvo += Vector3(sin(_t * 0.6), 0, cos(_t * 0.43)) * 0.32
 	# olha um pouco adiante: morro à frente, já sobe
 	var chao := maxf(_chao(p), p.global_position.y - 0.4)
-	if not lobby and not _no_alto():
+	if not _no_alto():
 		chao = maxf(chao, _terreno(global_position + _vel * 0.35, chao))
 	var alto := chao + voa + sin(_t * 1.1) * 0.08
 	if _ronda >= 0.0:

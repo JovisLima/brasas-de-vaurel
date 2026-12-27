@@ -95,20 +95,20 @@ const TIPOS := {
 	# Brasalisco (companheiro): lagartixa de quatro patas com o rabo em chama
 	"brasalisco": {"arquivo": "bic_brasalisco", "marcha": Vector2(0.5, 1.204), "altura": 1.5, "alt_arq": 0.559, "modo": 7,
 		"pata_y": 0.18, "casco": Vector2(0.0, 0.05), "garra_z": 0.22, "passo": 1.0, "ritmo": 6.0, "olhos": 1, "forca_olhos": 0.5},
-	# Cogumelo andante (companheiro) e os mascotes dos colossos: pulinhos que amassam (modo 5)
-	"cogumelo": {"arquivo": "bic_cogumelo", "altura": 1.2, "alt_arq": 1.0, "modo": 5, "marcha": Vector2(0.234, 2.353), "olhos": 0, "forca_olhos": 1.1},
-	# Mascotes de colosso (mascote_corpo.gd): esqueleto de tools/blender/mascotes/, brilho de tools/blender/acender_mascote.py
+	# Cogumelo andante (companheiro, bicho.gd) e os mascotes dos colossos (mascote_corpo.gd): esqueleto de
+	# tools/blender/mascotes/, brilho de tools/blender/acender_mascote.py
+	"cogumelo": {"arquivo": "bic_cogumelo", "altura": 1.2, "alt_arq": 1.0, "modo": 5, "marcha": Vector2(0.234, 2.353), "olhos": 0, "forca_olhos": 1.7},
 	"masc_carapacu": {"arquivo": "masc_carapacinho", "altura": 0.85, "alt_arq": 0.655, "modo": 5, "marcha": Vector2(0.234, 1.389), "olhos": 0, "forca_olhos": 0.9},
 	"masc_tecelao": {"arquivo": "masc_tecelaozinho", "altura": 0.85, "alt_arq": 0.62, "modo": 5, "marcha": Vector2(0.242, 1.241), "olhos": 0, "forca_olhos": 1.0},
 	"masc_mae_lodo": {"arquivo": "masc_lodinha", "altura": 0.72, "alt_arq": 0.39, "modo": 5, "marcha": Vector2(0.306, 2.083), "olhos": 1, "forca_olhos": 1.5},
-	"masc_eco": {"arquivo": "masc_ecozinho", "altura": 1.15, "alt_arq": 0.9, "modo": 5, "marcha": Vector2(0.306, 2.206), "olhos": 1, "forca_olhos": 2.2},
+	"masc_eco": {"arquivo": "masc_ecozinho", "altura": 1.15, "alt_arq": 0.9, "modo": 5, "marcha": Vector2(0.306, 2.206), "olhos": 1, "forca_olhos": 3.0},
 	"masc_arauto": {"arquivo": "masc_badalinho", "altura": 1.2, "alt_arq": 1.0, "modo": 5, "marcha": Vector2(0.321, 2.7), "olhos": 1, "forca_olhos": 2.2},
-	"masc_silencio": {"arquivo": "masc_silencinho", "altura": 0.8, "alt_arq": 0.5, "modo": 5, "voa": 0.0, "olhos": 0, "forca_olhos": 1.4},
+	"masc_silencio": {"arquivo": "masc_silencinho", "altura": 0.8, "alt_arq": 0.5, "modo": 5, "voa": 0.0, "olhos": 0, "forca_olhos": 2.0},
 	# Ruína Andante (andarilha rara, ruina_andante.gd) e a miniatura dela: o mesmo arquivo nas duas
 	"ruina_andante": {"arquivo": "and_ruina", "chamine": Vector3(0.15, 0.96, -0.05), "marcha": Vector2(0.242, 0.0), "altura": 7.0, "alt_arq": 0.95, "modo": 0,
 		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
 		"balanco_braco": 0.2, "quadril": 0.3, "passo": 0.35, "ritmo": 2.2, "olhos": 1, "forca_olhos": 2.5, "pesado": true},
-	"masc_ruina": {"arquivo": "and_ruina", "chamine": Vector3(0.15, 0.96, -0.05), "marcha": Vector2(0.242, 2.031), "altura": 1.05, "alt_arq": 0.95, "modo": 0,
+	"masc_ruina": {"arquivo": "and_ruina", "chamine": Vector3(0.15, 0.96, -0.05), "marcha": Vector2(0.242, 2.031), "altura": 1.2, "alt_arq": 0.95, "modo": 0,
 		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
 		"balanco_braco": 0.3, "quadril": 0.3, "passo": 0.45, "ritmo": 6.0, "olhos": 1, "forca_olhos": 2.0},
 	# chefes da Fenda por terra (o Guardião segue na Terra do Sino)
@@ -502,7 +502,11 @@ func _chamine(boca: Vector3) -> void:
 	p.anim_speed_max = 1.0
 	p.color_ramp = Camadas.rampa(0.55, true)
 	p.color_initial_ramp = Camadas.sorteio([Color(0.62, 0.6, 0.58), Color(0.46, 0.45, 0.45)], [0.6, 0.4])
-	p.emitting = true
+	# espera o osso chegar no lugar: no primeiro quadro a baforada saía entre os pés
+	if is_inside_tree():
+		get_tree().create_timer(0.1).timeout.connect(p.set_emitting.bind(true))
+	else:
+		p.emitting = true
 	var leva := RemoteTransform3D.new()
 	leva.update_rotation = false
 	leva.update_scale = false

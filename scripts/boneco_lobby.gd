@@ -29,6 +29,8 @@ var facing := Vector3(0, 0, 1)
 var nivel := 1
 var arvore: Array = []
 
+## Qual dos lugares do palco é o dele (palco_lobby.LUGARES).
+var lugar := 0
 ## Giro pedido por quem arrasta o personagem (rad), somado à pose de frente.
 var giro := 0.0
 var visual: Node3D

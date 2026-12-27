@@ -161,8 +161,8 @@ func faixa_desejada() -> String:
 
 func _process(delta: float) -> void:
 	Musica.querer(faixa_desejada())
-	for n in mascotes.nos.values():
-		n.visible = palco.mascotes_a_vista
+	for k in mascotes.nos:
+		mascotes.nos[k].visible = palco.mascotes_a_vista and (palco.perto == "" or k == -1)  # -1 = o meu
 	_publicar_s -= delta
 	if _publicar_s <= 0.0:
 		_publicar_s = PUBLICAR_S

@@ -14,6 +14,11 @@ const MAX_JOGADORES := 6
 const LUGARES := [Vector3(0, 0, 0), Vector3(1.48, 0, -1.05), Vector3(-1.48, 0, -1.05), Vector3(2.8, 0, -2.2), Vector3(-2.8, 0, -2.2), Vector3(4.05, 0, -3.4)]
 const GIROS := [-0.12, -0.16, 0.12, -0.26, 0.22, -0.34]
 const PEDESTAL := 0.16
+## O mascote de cada lugar: no terraço, à frente dos pedestais e sem encostar em nenhum, virado para o meio (rad).
+const MASCOTES := [Vector3(-1.3, 0, 0.3), Vector3(1.3, 0, 0.3), Vector3(-2.7, 0, -0.55), Vector3(2.7, 0, -0.55), Vector3(-3.95, 0, -1.7), Vector3(3.95, 0, -1.7)]
+const MASCOTE_GIRO := 0.55
+## Quem voa paira atrás das pessoas, cada um num vão.
+const MASCOTES_NO_AR := [Vector3(-0.95, 1.38, -1.6), Vector3(0.74, 1.38, -1.35), Vector3(-2.14, 1.38, -2.4), Vector3(2.14, 1.38, -2.4), Vector3(-3.9, 1.38, -3.0), Vector3(3.42, 1.38, -3.6)]
 ## Raio do terraço.
 const RAIO := 7.4
 ## Câmera do lobby por número de jogadores: [centro x, altura, distância, altura para onde olha]. Com a sala enchendo,
@@ -30,6 +35,7 @@ const CAMPO := 28.0
 ## Quadros de perto (telas Classes e Personagem): [desvio x, altura, distância, altura para onde olha].
 const PERTO := {
 	"inteiro": [0.0, 1.5, 5.6, 1.12],
+	"mascote": [-0.6, 1.5, 5.6, 1.12],
 	"rosto": [0.0, 1.76, 2.3, 1.72],
 	"costas": [0.0, 1.6, 5.2, 1.16],
 }
@@ -69,7 +75,7 @@ var cenario := ""
 ## Quadro da câmera: "" (o lobby inteiro) ou um dos de PERTO, com o personagem deslocado para o lado livre da tela.
 var perto := ""
 var desvio := 0.0
-## De perto, o mascote tapa o que se quer ver; quem precisa dele à mostra (a escolha do mascote) liga de novo.
+## De perto, o mascote tapa o que se quer ver: só aparece no lobby inteiro e no quadro dele.
 var mascotes_a_vista := true
 var _pedestais: Array = []
 var _aneis: Array[StandardMaterial3D] = []
@@ -300,6 +306,7 @@ func mostrar(membros: Dictionary, meu: int) -> void:
 			Util.buraco(b, 0.46, SOMBRA_DO_PE, Vector3(0, 0.008, 0))
 			bonecos[id] = b
 		var bn = bonecos[id]
+		bn.lugar = i
 		bn.position = LUGARES[i] + Vector3(0, PEDESTAL, 0)
 		bn.rotation.y = GIROS[i]
 		var cor: Color = Game.OFICIOS.get(String(membros[id]["oficio"]), {"cor": Color.WHITE})["cor"]
@@ -340,13 +347,17 @@ static func vagas_a_vista(n: int) -> int:
 	return mini(2, MAX_JOGADORES - n)
 
 
-## Onde ficam os "+": o meio do pedestal vazio, na altura do peito.
+## Onde ficam os "+": o meio do pedestal vazio, na altura do peito (e acima da cabeça de um mascote que esteja na frente).
 func vagas() -> Array:
 	var r: Array = []
 	var n := bonecos.size()
 	for i in range(n, n + vagas_a_vista(n)):
-		r.append(LUGARES[i] + Vector3(0, PEDESTAL + 0.95, 0))
+		r.append(LUGARES[i] + Vector3(0, PEDESTAL + 1.25, 0))
 	return r
+
+
+func lugar_do_mascote(b: Node3D, voa: bool) -> Vector3:
+	return MASCOTES_NO_AR[b.lugar] if voa else MASCOTES[b.lugar]
 
 
 func _chegou(b: Node3D, cor: Color, novo: bool) -> void:
@@ -364,12 +375,12 @@ func acenar(id: int, qual: int) -> void:
 
 # ---------------------------------------------------------------- câmera
 
-## De perto no meu personagem ("inteiro", "rosto" ou "costas") ou, com "", no lobby inteiro. `lado` empurra o
-## personagem na tela: a fração da largura em que ele deve ficar, contada do meio.
+## De perto no meu personagem ("inteiro", "mascote", "rosto" ou "costas") ou, com "", no lobby inteiro. `lado` empurra
+## o personagem na tela: a fração da largura em que ele deve ficar, contada do meio.
 func focar(qual: String, lado: float = 0.0) -> void:
 	perto = qual
 	desvio = lado
-	mascotes_a_vista = qual == ""
+	mascotes_a_vista = qual in ["", "mascote"]
 	if bonecos.has(eu):
 		bonecos[eu].giro = PI - 0.35 if qual == "costas" else 0.0
 	_ver_so_o_meu()
@@ -398,7 +409,7 @@ func _mirar() -> void:
 	if perto != "":
 		# largura do que a câmera vê na distância do personagem
 		var tela := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1600, 900)
-		x = -desvio * 2.0 * float(c[2]) * tan(deg_to_rad(CAMPO) * 0.5) * tela.x / maxf(tela.y, 1.0)
+		x -= desvio * 2.0 * float(c[2]) * tan(deg_to_rad(CAMPO) * 0.5) * tela.x / maxf(tela.y, 1.0)
 	_alvo_cam = Vector3(x, float(c[1]), float(c[2]))
 	_alvo_olhar = Vector3(x, float(c[3]), 0.0)
 
