@@ -353,38 +353,55 @@ func embers(parent: Node3D, offset: Vector3, radius: float = 0.6, amount: int = 
 	var p := CPUParticles3D.new()
 	p.amount = amount
 	p.lifetime = 2.2
+	p.lifetime_randomness = 0.35
 	p.add_to_group("particulas_fixas")  # para quando está fora da tela (particulas_fixas.gd)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = radius
 	p.direction = Vector3.UP
 	p.spread = 25.0
 	p.initial_velocity_min = 0.6
-	p.initial_velocity_max = 1.4
-	p.gravity = Vector3(0, 0.3, 0)
-	# uma brasa tem uns 4 pixels na tela: com a malha padrão eram 4 mil triângulos em cada uma
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.04
-	mesh.height = 0.08
-	mesh.radial_segments = 8
-	mesh.rings = 4
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1.0, 0.55, 0.15)
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.5, 0.1)
-	m.emission_energy_multiplier = 4.0
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.vertex_color_use_as_albedo = true
-	mesh.material = m
-	p.mesh = mesh
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1, 1, 1, 1))
-	ramp.set_color(1, Color(1, 1, 1, 0))
-	p.color_ramp = ramp
+	p.initial_velocity_max = 1.5
+	p.gravity = Vector3(0, 0.35, 0)
+	# sobem em redemoinho: empurradas para o lado e puxadas de volta para o meio
+	p.tangential_accel_min = 0.4
+	p.tangential_accel_max = 1.5
+	p.radial_accel_min = -0.9
+	p.radial_accel_max = -0.2
+	p.particle_flag_align_y = true
+	p.mesh = malha_brasa()
+	p.scale_amount_min = 0.55
+	p.scale_amount_max = 1.25
+	p.scale_amount_curve = _curva_brasa
+	p.color_ramp = _rampa_brasa
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.position = offset
 	p.add_to_group("brasas_no_ar")  # as da vila se apagam na chuva (fogos_vila.gd)
 	parent.add_child(p)
 	return p
+
+
+var _malha_brasa: QuadMesh = null
+var _curva_brasa: Curve
+var _rampa_brasa: Gradient
+
+
+## A brasa no ar (brasa_ar.gdshader), a mesma malha e o mesmo material para todo emissor. Quem usa liga
+## `particle_flag_align_y`; a cor sai do shader (cor da partícula branca = fogo; outra cor = brasa daquela cor).
+func malha_brasa() -> QuadMesh:
+	if _malha_brasa == null:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://scripts/brasa_ar.gdshader")
+		m.set_shader_parameter("desenho", load("res://assets/efeitos/fx_centelha.png"))
+		_malha_brasa = QuadMesh.new()
+		_malha_brasa.size = Vector2(0.2, 0.52)
+		_malha_brasa.material = m
+		_curva_brasa = Curve.new()
+		for q in [Vector2(0.0, 0.2), Vector2(0.14, 1.0), Vector2(0.6, 0.8), Vector2(1.0, 0.15)]:
+			_curva_brasa.add_point(q)
+		_rampa_brasa = Gradient.new()
+		_rampa_brasa.offsets = PackedFloat32Array([0.0, 0.1, 0.72, 1.0])
+		_rampa_brasa.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0)])
+	return _malha_brasa
 
 
 var _mat_fogo: ShaderMaterial = null
@@ -396,36 +413,28 @@ var _mats_fogo_cor := {}
 ## Malha e material da chama, para quem monta muitas de uma vez (fogo_no_mapa.gd): [malha, material].
 func chama() -> Array:
 	if _mat_fogo == null:
-		var fn := FastNoiseLite.new()
-		fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-		fn.frequency = 0.022
-		fn.fractal_octaves = 3
-		var t := NoiseTexture2D.new()
-		t.width = 256
-		t.height = 256
-		t.seamless = true
-		t.generate_mipmaps = true
-		t.noise = fn
 		_mat_fogo = ShaderMaterial.new()
 		_mat_fogo.shader = load("res://scripts/fogo.gdshader")
-		_mat_fogo.set_shader_parameter("ruido", t)
+		_mat_fogo.set_shader_parameter("ruidos", _ruidos())
 		_malha_fogo = QuadMesh.new()
 		_malha_fogo.size = Vector2(1.0, 1.0)
 		_malha_fogo.center_offset = Vector3(0, 0.5, 0)
 	return [_malha_fogo, _mat_fogo]
 
 
-## Baforada macia virada para a câmera (fumaça de incêndio, vapor), com `tam` metros.
-func malha_fumaca(tam: float, cor: Color) -> QuadMesh:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = cor
-	m.albedo_texture = load("res://assets/efeitos/fx_fumaca.png") if ResourceLoader.exists("res://assets/efeitos/fx_fumaca.png") else _textura_macia()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.vertex_color_use_as_albedo = true
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.billboard_keep_scale = true  # sem isto a baforada não cresce e as que ainda não nasceram aparecem paradas
-	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+## Textura de cálculo dos efeitos (riscos e nuvem), com mipmap; a mesma das peças de vfx_malhas.gd.
+func _ruidos() -> Texture2D:
+	return load("res://scripts/vfx_malhas.gd")._tex("vfx_ruidos")
+
+
+## Rolo de fumaça virado para a câmera (chaminé, incêndio, vapor), com `tam` metros: recebe a luz da cena e se rasga com a
+## idade (fumaca_ar.gdshader). `brasa`: quanto o fogo de onde ele saiu o acende por baixo.
+func malha_fumaca(tam: float, cor: Color, brasa: float = 0.0) -> QuadMesh:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scripts/fumaca_ar.gdshader")
+	m.set_shader_parameter("ruidos", _ruidos())
+	m.set_shader_parameter("tinta", cor)
+	m.set_shader_parameter("brasa", brasa)
 	var q := QuadMesh.new()
 	q.size = Vector2(tam, tam)
 	q.material = m
@@ -461,7 +470,7 @@ func fogo(parent: Node3D, offset: Vector3, tam: float = 0.8, luz: bool = false, 
 		var chave := cor.to_html(false)
 		if not _mats_fogo_cor.has(chave):
 			var m2 := _mat_fogo.duplicate() as ShaderMaterial
-			m2.set_shader_parameter("tinta", Vector3(cor.r, cor.g, cor.b))
+			m2.set_shader_parameter("tinta", Color(cor, 1.0))
 			m2.set_shader_parameter("troca", 1.0)
 			_mats_fogo_cor[chave] = m2
 		mat = _mats_fogo_cor[chave]
