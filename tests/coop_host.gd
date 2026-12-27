@@ -191,9 +191,16 @@ func _run() -> void:
 	main.continuar_sem_fim()
 	check(main.sem_fim and main.day == 21, "anfitrião segue no Modo Sem Fim")
 	# HUD do colosso no convidado: o anfitrião chama um colosso por uns segundos e tira
-	main._spawn_boss("carapacu", 0)
+	main._spawn_boss("carapacu", 0, "fogo")
 	check(await ate(func(): return is_instance_valid(main.colossus) and main.hud.boss_box.visible, 5.0), "barra do colosso no topo do anfitrião")
-	await wait(5.0)
+	# os ataques da variante elemental saem daqui, aparecem no convidado e deixam nele o efeito do elemento
+	if c.dead:
+		c._respawn()
+	c.health = c.max_health
+	main.colossus.global_position = c.global_position + Vector3(0, 0.5, -9.0)
+	main.colossus.elementais.usar("erupcoes", c)
+	check(await ate(func(): return c.males.has("fogo"), 8.0), "o ataque do Carapaçu de Fogo põe o convidado em chamas")
+	await wait(2.5)
 	if is_instance_valid(main.colossus):
 		main.colossus.queue_free()
 	main.colossus = null

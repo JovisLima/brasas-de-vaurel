@@ -2862,11 +2862,14 @@ func previsao_do_colosso() -> String:
 	return Elementos.previsao(kind, BossScript.NAMES[kind], Elementos.variante(kind, tempo))
 
 
-## A pele do colosso desta noite fica pronta já de manhã: montar as malhas na hora em que ele sobe daria um engasgo.
+## A pele e os ataques do colosso desta noite ficam prontos já de manhã: montar tudo na hora em que ele sobe daria um
+## engasgo.
 func _preparar_colosso() -> void:
 	var kind := chefe_da_noite(day)
-	if kind != "":
-		BossScript.PeleElemental.preparar(kind, Elementos.variante(kind, tempo))
+	var el := Elementos.variante(kind, tempo) if kind != "" else ""
+	if el != "":
+		BossScript.PeleElemental.preparar(kind, el)
+		ImpactosScript.VfxElementos.aquecer(self, el)
 
 
 ## Ensaio de balanceamento: os Enfumados da noite que sobram ao amanhecer se desfazem com o sol

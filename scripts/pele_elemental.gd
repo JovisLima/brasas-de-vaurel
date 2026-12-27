@@ -142,6 +142,7 @@ static var _peles := {}
 var _corpo: Node3D        # inimigo_tripo.gd
 var _mat_corpo: ShaderMaterial
 var _mats: Array[ShaderMaterial] = []
+var _presas: Array[MeshInstance3D] = []
 var _fitas: Array[MeshInstance3D] = []
 var _mats_fita: Array[ShaderMaterial] = []
 var _part: CPUParticles3D
@@ -157,7 +158,7 @@ static func vestir(boss) -> void:
 	var velha: Node = corpo.get_node_or_null(NOME)
 	if velha != null:
 		velha.name = NOME + "Velha"
-		velha.queue_free()
+		velha._tirar()
 	var mat := corpo.malha.material_override as ShaderMaterial
 	if boss.variante == "":
 		if velha != null:
@@ -260,8 +261,17 @@ func _malha_presa(m: Mesh, mat: Material, sombra: int) -> MeshInstance3D:
 	malha.get_parent().add_child(mi)
 	mi.transform = malha.transform
 	mi.skeleton = mi.get_path_to(malha.get_node(malha.skeleton))
-	tree_exiting.connect(mi.queue_free)
+	_presas.append(mi)
 	return mi
+
+
+## Troca de variante: leva junto as malhas presas no corpo. (Não dá para soltar no tree_exiting: a morte tira o corpo do
+## colosso e o põe solto no mundo para se desfazer, e as peças vão com ele.)
+func _tirar() -> void:
+	for mi in _presas:
+		if is_instance_valid(mi):
+			mi.queue_free()
+	queue_free()
 
 
 ## Partículas soltas em volta do corpo (nenhuma na Qualidade baixa).

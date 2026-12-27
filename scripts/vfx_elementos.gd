@@ -79,6 +79,26 @@ static func mostrar(main: Node, pos: Vector3, a: Array) -> void:
 		"descarga": descarga(main, pos, a[1])
 
 
+## Abre malhas, texturas e shaders já de manhã (main._preparar_colosso), desenhando uma vez num canto escondido: no meio
+## da luta o primeiro ataque pararia o jogo por uns 60 ms.
+static func aquecer(main: Node, el: String) -> void:
+	if not C.ok(main) or not Elementos.existe(el):
+		return
+	var no := Node3D.new()
+	no.visible = false
+	main.add_child(no)
+	var pal := Elementos.paleta(el)
+	V.impacto(no, Vector3.ZERO, 2.0, pal)
+	aviso(no, Vector3.ZERO, el, 1.0, {"raio": 2.0})
+	poca(no, Vector3.ZERO, 2.0, el)
+	match el:
+		"gelo", "terra": V.espinhos(no, [{"pos": Vector3.ZERO, "altura": 1.0, "largura": 0.5}], pal)
+		"raio": raio(no, Vector3.ZERO, pal)
+		"agua": _malha_onda()
+		"sombra": _malha_tentaculo()
+	no.queue_free()
+
+
 # ---------------------------------------------------------------- fogo
 
 ## Fissuras de lava que correm dos pés dele em vários rumos e ficam queimando.
