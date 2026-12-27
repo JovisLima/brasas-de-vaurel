@@ -2,9 +2,16 @@
 ## primeira, menor, mais pálida e mais longe. Brasa só por dentro da rachadura. (docs/vfx/colossos/conceito.md)
 extends "res://scripts/vfx_golpes/base.gd"
 
+## Voz e braço de cada golpe: [tom da voz do esforço, tom do vento do braço, chance da voz]; 0 = calado. Ver Cena.esforco.
+const ESFORCO := {"rasteira": [1.0, 0.8], "fissura": [0.92, 0.0], "palmas": [0.85, 1.1, 1.0], "pedregulho": [0.9, 0.0, 1.0], "rugido": [0.0, 0.0], "furia": [0.0, 0.0]}
+## Cada passo dele no chão: [som, volume, tom, tom da pancada surda, força do tremor]. Ver passo().
+const PASSO := ["pedra", -18.0, 0.55, 1.0, 0.3]
+
 
 static func prepara(x: Cena) -> void:
 	match x.golpe:
+		"furia":
+			_bate_no_peito(x)
 		"soco":
 			x.avisos({"forcas": [1.0, 0.5]})
 			_rastro_de_po(x, "mao")
@@ -26,6 +33,8 @@ static func prepara(x: Cena) -> void:
 
 static func acerta(x: Cena) -> void:
 	match x.golpe:
+		"furia":
+			_furia(x)
 		"soco":
 			_soco(x)
 		"rasteira":
@@ -45,7 +54,7 @@ static func acerta(x: Cena) -> void:
 ## Pó que o braço (ou a perna) solta no ar ao descer.
 static func _rastro_de_po(x: Cena, osso: String, por: float = 0.26) -> void:
 	x.depois(maxf(0.0, x.tempo - 0.24), func() -> void:
-		x.po(x.de_lado(osso), por, {"cor": _po(x), "tam": 1.9, "qtd": 22, "vida": 0.5, "raio": 0.9}))
+		x.po(x.de_lado(osso), por, {"cor": _po(x), "tam": 2.2, "qtd": 26, "vida": 0.5, "raio": 1.2, "alfa": 0.5}))
 
 
 ## Luz de brasa para as rachaduras (só elas: o resto do colosso é pedra e pó).
@@ -67,11 +76,11 @@ static func _soco(x: Cena) -> void:
 	Malhas.cratera(x.mundo, p, r * 1.7, x.pal, _brasa(x, {"esfria": 0.8, "abre": 0.14}))
 	Malhas.lajes(x.mundo, p, r * 1.2, x.pal, _brasa(x, {"ergue": 1.1, "inclina": 0.95, "vida": 1.5}))
 	Malhas.jato(x.mundo, p, r * 1.5, 3.4, x.pal, _brasa(x))
-	Malhas.estilhacos(x.mundo, p, r * 0.6, x.pal, {"qtd": 22, "tam": 0.34, "alto": 1.45})
+	x.lascas(p, r * 0.6, x.pal, {"qtd": 22, "tam": 0.34, "alto": 1.45})
 	Malhas.poeira(x.mundo, p, r * 1.25, x.pal, {"qtd": 14, "atraso": 0.05})
 	x.treme(p, 0.55)
-	x.som("impacto_pesado", p, 5.0, 0.62)
-	x.som("pedra", p, 3.0, 0.7)
+	x.som("eco_rocha", p, 6.0)
+	x.som("pedra", p, 1.0, 0.7)
 	# o som corre pelo chão até onde vai bater de novo
 	var q := x.ponto(1)
 	var espera := x.atraso(1)
@@ -94,10 +103,10 @@ static func _eco(x: Cena, p: Vector3, r: float, pal: Dictionary, forca: float) -
 	Malhas.jato(x.mundo, p, r * 0.9, 3.2 * forca, pal, {"cor": _po(x), "pontas": "agulha", "curva": 1.0, "boca": 0.6, "dura": 0.55, "alfa": 0.75, "duplo": false})
 	Malhas.onda(x.mundo, p, Vector3.RIGHT, 0.3, r * 1.9, PI, pal, {"vel": 9.0, "altura": 1.6 * forca, "corpo": 0.8, "fio": 0.4, "faixas": 2.0, "dentes": 0.5})
 	Malhas.poeira(x.mundo, p, r * 0.8, pal, {"qtd": 9, "sobe": 1.8, "alfa": 0.5, "atraso": 0.04})
-	Malhas.estilhacos(x.mundo, p, r * 0.5, pal, {"qtd": 9, "tam": 0.17, "alto": 1.4})
+	x.lascas(p, r * 0.5, pal, {"qtd": 9, "tam": 0.17, "alto": 1.4})
 	x.treme(p, 0.22 * forca)
-	x.som("impacto_pesado", p, 0.0, 0.95)
-	x.som("pedra", p, -3.0, 0.95)
+	x.som("eco_rocha", p, -4.0, 1.3)
+	x.som("pedra", p, -5.0, 0.95)
 
 
 # ---------------------------------------------------------------- rasteira: ara a terra e leva os matacões
@@ -127,11 +136,11 @@ static func _rasteira(x: Cena) -> void:
 		var d := f * cos(a) + direita * sin(a)
 		var corre := (direita * cos(a) - f * sin(a)) * l
 		Malhas.jato(x.mundo, x.no_chao(c + d * r), 1.9, 2.3, x.pal, _brasa(x, {"pende": corre * 1.8 + d * 0.8, "duplo": false, "atraso": 0.05 * i, "calor": 0.3}))
-		Malhas.estilhacos(x.mundo, x.no_chao(c + d * r), 0.9, x.pal, {"qtd": 7, "tam": 0.26, "dir": corre + d * 0.4, "vel": 8.5, "atraso": 0.05 * i})
+		x.lascas(x.no_chao(c + d * r), 0.9, x.pal, {"qtd": 7, "tam": 0.26, "dir": corre + d * 0.4, "vel": 8.5, "atraso": 0.05 * i})
 	var fim := x.no_chao(c + (f * cos(ab * 0.5) + direita * sin(ab * 0.5) * l) * r)
 	Malhas.poeira(x.mundo, fim, 2.6, x.pal, {"qtd": 10, "atraso": 0.1, "rumo": direita * l + f * 0.6, "arco": 1.1, "anda": 3.4})
 	x.treme(c + f * r, 0.45)
-	x.som("bruto", c + f * r, 2.0, 0.6)
+	x.som("eco_rocha", c + f * r, 2.0, 0.86)
 	x.som("mg_muralha", c + f * r, 1.0, 0.8)
 
 
@@ -167,7 +176,7 @@ static func _fissura(x: Cena) -> void:
 		var d := comp * (0.2 + 0.26 * i)
 		var q := x.no_chao(p + f * d)
 		var at := d / vel
-		Malhas.estilhacos(x.mundo, q, 0.7, x.pal, {"qtd": 6, "tam": 0.24, "dir": f * 0.7, "vel": 7.5, "atraso": at})
+		x.lascas(q, 0.7, x.pal, {"qtd": 6, "tam": 0.24, "dir": f * 0.7, "vel": 7.5, "atraso": at})
 		Malhas.jato(x.mundo, q, 1.7 + 0.25 * i, 1.8 + 0.4 * i, x.pal, _brasa(x, {"pende": f * 1.4, "duplo": false, "atraso": at, "dura": 0.55}))
 		if i % 2 == 1:
 			Malhas.poeira(x.mundo, q, 2.0, x.pal, {"qtd": 7, "atraso": at + 0.03})
@@ -175,7 +184,7 @@ static func _fissura(x: Cena) -> void:
 			x.som("pedra", q, -1.0, 0.85 + 0.08 * i)
 			x.treme(q, 0.16, 14.0))
 	x.treme(p, 0.5)
-	x.som("estrondo", p, 1.0, 0.95)
+	x.som("eco_rocha", p, 4.0, 0.92)
 
 
 # ---------------------------------------------------------------- palmas: paredes de ar
@@ -206,13 +215,13 @@ static func _palmas(x: Cena) -> void:
 	for i in 4:
 		var d := 4.0 + 3.6 * i
 		var q := x.no_chao(c + f * d)
-		Malhas.estilhacos(x.mundo, q, 0.5 + d * 0.13, x.pal, {"qtd": 8, "tam": 0.22, "dir": f * 1.6, "vel": 8.0, "alto": 0.7, "atraso": d / vel})
+		x.lascas(q, 0.5 + d * 0.13, x.pal, {"qtd": 8, "tam": 0.22, "dir": f * 1.6, "vel": 8.0, "alto": 0.7, "atraso": d / vel})
 		if i > 0:
 			Malhas.poeira(x.mundo, q, 1.0 + d * 0.16, x.pal, {"qtd": 7, "rumo": f, "arco": 0.9, "anda": 4.5, "sobe": 0.6, "atraso": d / vel + 0.04})
 	x.treme(c + f * 5.0, 0.5, 34.0)
 	var maos := x.osso("mao_d").origin.lerp(x.osso("mao_e").origin, 0.5)
 	x.som("trovao", maos, 2.0, 1.45)
-	x.som("impacto_pesado", maos, 4.0, 0.5)
+	x.som("eco_rocha", maos, 3.0, 1.15)
 
 
 # ---------------------------------------------------------------- pedregulho: arranca, ergue e joga
@@ -235,7 +244,10 @@ static func _arranca(x: Cena) -> void:
 		pedra.rotation = Vector3(0.4, randf() * TAU, 0.3)
 		x.guarda("pedra", no)
 		Malhas.lajes(x.mundo, x.no_chao(no.global_position), 2.0, x.pal, {"ergue": 0.35, "inclina": 1.0, "falta": 0.5, "esfria": 0.3, "vida": 2.4})
-		var p := C.emissor(no, "fumaca_4x4", false, 1.3, C.n(16), 0.8, true)
+		var p := C.emissor(no, "brasa", false, 1.0, C.n(16), 0.8)
+		p.mesh = Malhas.tufo(1.5)
+		p.anim_speed_min = 1.0
+		p.anim_speed_max = 1.0
 		p.one_shot = false
 		p.explosiveness = 0.0
 		p.local_coords = false
@@ -266,7 +278,7 @@ static func _pedregulho(x: Cena) -> void:
 	var ate := x.ponto()
 	var voo := x.atraso()
 	Malhas.projetil(x.mundo, de, ate + Vector3(0, PEDRA * 0.2, 0), voo, x.pal, {"tam": PEDRA, "arco": maxf(1.5, de.distance_to(ate) * 0.1), "giro": 1.4, "calor": 0.0})
-	x.som("bruto", de, 1.0, 0.55)
+	x.som("colosso_vento", de, 6.0, 0.85)
 	x.treme(de, 0.2)
 	var rumo := ate - de
 	rumo.y = 0.0
@@ -285,12 +297,12 @@ static func _quebra(x: Cena, p: Vector3, r: float, rumo: Vector3) -> void:
 	Malhas.clarao(x.mundo, p, r * 0.7, x.pal, {"luz": 2.2, "dura": 0.3})
 	Malhas.cratera(x.mundo, p, r * 1.35, x.pal, _brasa(x, {"esfria": 0.5, "abertura": 1.3}))
 	Malhas.jato(x.mundo, p, r * 1.35, 4.4, x.pal, _brasa(x, {"pende": rumo * 1.6}))
-	Malhas.estilhacos(x.mundo, p, r * 0.6, x.pal, {"qtd": 24, "tam": 0.42, "alto": 1.45, "dir": rumo * 0.5})
+	x.lascas(p, r * 0.6, x.pal, {"qtd": 24, "tam": 0.42, "alto": 1.45, "dir": rumo * 0.5})
 	Malhas.onda(x.mundo, p, rumo, 0.6, r * 1.8, PI, x.pal, {"vel": 13.0, "altura": 2.2, "corpo": 0.9, "fio": 0.1})
 	Malhas.poeira(x.mundo, p, r, x.pal, {"qtd": 14, "sobe": 1.6})
 	x.treme(p, 0.7)
-	x.som("estrondo", p, 3.0, 0.8)
-	x.som("pedra", p, 4.0, 0.6)
+	x.som("eco_rocha", p, 7.0, 0.82)
+	x.som("pedra", p, 2.0, 0.6)
 
 
 # ---------------------------------------------------------------- rugido: o vale inteiro responde
@@ -304,7 +316,8 @@ static func _carrega(x: Cena) -> void:
 	var pal := _fantasma(x)
 	for i in 4:
 		Malhas.onda(x.preparo, c, Vector3.RIGHT, x.raio() * 0.95, 2.2, PI, pal, {"vel": 9.0 + 3.0 * i, "altura": 0.9 + 0.2 * i, "tomba": 0.9, "corpo": 0.4, "fio": 0.25, "dentes": 0.7, "atraso": x.tempo * [0.06, 0.32, 0.54, 0.72][i]})
-	x.som("colosso", c, 2.0, 0.55)
+	# o rugido ao contrário: enche até o instante em que ele solta (2,5 s de gravação)
+	x.som("eco_puxa", c + Vector3(0, 9, 0), 6.0, 2.5 / maxf(0.5, x.tempo))
 
 
 static func _rugido(x: Cena) -> void:
@@ -335,8 +348,8 @@ static func _rugido(x: Cena) -> void:
 		var q := x.no_chao(c + Vector3(cos(g), 0, sin(g)) * ate * 0.6)
 		Malhas.poeira(x.mundo, q, 2.6, x.pal, {"qtd": 5, "atraso": ate * 0.6 / vel, "rumo": Vector3(cos(g), 0, sin(g)), "arco": 0.8, "anda": 5.0})
 	x.treme(c, 0.95, 45.0)
-	x.som("colosso", c, 6.0, 0.8)
-	x.som("trovao", c, 3.0, 0.75)
+	x.voz("furia", 9.0, 1.12)
+	x.som("trovao", c, 1.0, 0.75)
 
 
 # ---------------------------------------------------------------- ajudantes
@@ -353,3 +366,155 @@ static func _solta_se_parar(x: Cena, nome: String, no: Node) -> void:
 static func _ao_parar(x: Cena, c: Callable) -> void:
 	if is_instance_valid(x.preparo):
 		x.preparo.tree_exiting.connect(c)
+
+
+# ---------------------------------------------------------------- fúria: três batidas no peito, e a serra responde
+
+const BATIDAS := [26.0, 35.0, 44.0]
+
+## Cada batida no peito solta pó e levanta mais um pouco as pedras do chão.
+static func _bate_no_peito(x: Cena) -> void:
+	var c := x.no_chao(x.onde())
+	var pedras: Array = []
+	for i in 3:
+		x.depois(x.quadro(BATIDAS[i]), func() -> void:
+			var t := x.osso("peito")
+			var p := t.origin + x.frente() * 1.7
+			x.lascas(p, 0.7, x.pal, {"qtd": 9, "tam": 0.26, "dir": x.frente() * 0.8, "vel": 7.0})
+			x.po("peito", 0.12, {"cor": _po(x), "tam": 2.2, "qtd": 12, "raio": 1.3, "vida": 0.6})
+			pedras.append(Malhas.suspensas(x.mundo, c, 4.0 + 2.6 * i, 6.5 + 2.6 * i, x.pal, {"qtd": 11, "tam": 0.75, "alto": 4.6 - 0.8 * i, "sobe": 0.45}))
+			Malhas.onda(x.mundo, c, Vector3.RIGHT, 1.6, 7.0 + 2.5 * i, PI, _fantasma(x), {"vel": 17.0, "altura": 0.8 + 0.25 * i, "corpo": 0.5, "fio": 0.2, "dentes": 0.6})
+			x.treme(c, 0.18 + 0.08 * i, 36.0)
+			x.som("colosso_passo", p, 7.0 + i, 1.35 - 0.12 * i)
+			x.som("impacto_pesado", p, 2.0 + i, 0.72 - 0.06 * i))
+	x.depois(x.tempo - 0.02, func() -> void:
+		for n in pedras:
+			if is_instance_valid(n):
+				n.explodir(13.0))
+
+
+## Os punhos no chão abrem o cânion em volta dele, e o eco levanta a beira mais duas vezes, cada vez mais longe e mais baixa.
+static func _furia(x: Cena) -> void:
+	var c := x.no_chao(x.onde())
+	var f := x.frente()
+	for l in [-1.0, 1.0]:
+		var p := x.em_volta(l * 0.36, 5.8)
+		Malhas.lajes(x.mundo, p, 2.4, x.pal, _brasa(x, {"ergue": 1.0, "inclina": 0.9, "vida": 1.5}))
+		Malhas.jato(x.mundo, p, 2.6, 3.0, x.pal, _brasa(x))
+	Malhas.clarao(x.mundo, c + f * 3.0, 5.0, x.pal, _brasa(x, {"luz": 3.0, "dura": 0.5, "brilho": 0.6}))
+	for i in 7:
+		var a := TAU * (i + 0.5) / 7.0 + randf_range(-0.18, 0.18)
+		Malhas.fenda(x.mundo, x.em_volta(a, 1.8), x.em_volta(a + randf_range(-0.12, 0.12), randf_range(10.0, 14.0)), 2.0, x.pal,
+				_brasa(x, {"abre": 0.32, "abertura": 1.3, "vida": 3.4, "esfria": 1.9, "fundura": 0.7}))
+	for volta in 3:
+		var r: float = [8.6, 12.2, 15.4][volta]
+		var alto: float = [4.4, 2.5, 1.2][volta]
+		var n := C.n([15, 20, 24][volta])
+		var espera: float = [0.05, 0.4, 0.72][volta]
+		var lista: Array = []
+		for i in n:
+			var a := TAU * (i + randf_range(-0.3, 0.3)) / n
+			var q := x.em_volta(a, r * randf_range(0.93, 1.07))
+			var fora := (q - c).normalized()
+			var h: float = alto * randf_range(0.55, 1.15)
+			lista.append({"pos": q, "altura": h, "largura": h * randf_range(0.42, 0.62), "pende": fora * randf_range(0.35, 0.75), "atraso": espera + randf_range(0.0, 0.08)})
+		Malhas.espinhos(x.mundo, lista, x.pal, {"vida": 1.5 - 0.35 * volta, "some": 0.6, "sobe": 0.13, "esfria": 0.5})
+		Malhas.onda(x.mundo, c, Vector3.RIGHT, r * 0.55, r + 1.5, PI, _fantasma(x), {"vel": 21.0, "altura": 2.8 - 0.8 * volta, "corpo": 0.8 - 0.18 * volta, "fio": 0.35, "dentes": 0.6, "atraso": maxf(0.0, espera - 0.12)})
+		x.depois(espera, func() -> void:
+			x.treme(c, [0.95, 0.5, 0.25][volta], 45.0)
+			x.som("eco_rocha", c, 7.0 - 4.0 * volta, 0.72 + 0.16 * volta)
+			if volta != 1:  # ruge, e o vale devolve
+				x.voz("furia", 8.0 - 6.0 * volta, 0.92 + 0.04 * volta))
+	Malhas.poeira(x.mundo, c, 8.0, x.pal, {"qtd": 20, "anda": 6.0, "tam": 3.2, "atraso": 0.06})
+
+
+## Em fúria a brasa não cabe nele: lascas quentes caem do corpo e o chão racha onde ele pisa.
+static func em_furia(x: Cena) -> void:
+	var p := x.na_pele(["peito", "peito", "braco_d_a", "braco_e_a"].pick_random(), 2.4)
+	x.lascas(p, 1.4, x.pal, {"qtd": 7, "tam": 0.5, "vel": 3.5, "alto": 0.3})
+	Malhas.faiscas(x.mundo, p, 1.4, x.pal, {"qtd": 16, "vel": 4.5, "alto": 0.8, "largo": 0.1, "vida": 0.9, "gravidade": 7.0})
+	x.po("peito", 0.6, {"cor": _po(x), "tam": 1.8, "qtd": 14, "vida": 1.1, "raio": 2.8, "casca": true, "cai": 3.5, "alfa": 0.5})
+	Malhas.cratera(x.mundo, x.no_chao(x.osso(x.de_lado("pe")).origin), 2.2, x.pal, {"vida": 1.6, "esfria": 0.7, "abertura": 0.8, "brilho": 0.7})
+
+
+# ---------------------------------------------------------------- engasga: o rugido volta para dentro
+
+## Golpe nas costas no meio da carga: o ar que ele puxava entra todo de uma vez, o peito estufa e estoura para trás.
+static func acontece(x: Cena) -> void:
+	var c := x.no_chao(x.onde())
+	var f := x.frente()
+	var peito := x.osso("peito").origin
+	x.som("eco_puxa", peito, 6.0, 2.2)
+	Malhas.aneis(x.mundo, [{"pos": peito + f * 5.5, "eixo": -f, "de": 4.4, "ate": 0.7, "vida": 0.3}, {"pos": peito + f * 6.5, "eixo": -f, "de": 5.4, "ate": 0.9, "vida": 0.34, "atraso": 0.05}],
+			x.pal, {"vel": 11.0, "cinta": 1.1, "corpo": 0.8, "cor": _po(x)})
+	x.depois(0.3, func() -> void:
+		var costas := x.osso("peito").origin - f * 2.4
+		x.lascas(costas, 2.0, x.pal, {"qtd": 24, "tam": 0.75, "vel": 10.0, "dir": -f, "alto": 0.7})
+		for i in 3:
+			var p := x.na_pele(["peito", "braco_d_a", "braco_e_a"][i], 2.4)
+			x.lascas(p, 1.8, x.pal, {"qtd": 9, "tam": 0.95, "vel": 7.0, "alto": 0.8})
+			Malhas.faiscas(x.mundo, p, 2.2, x.pal, {"qtd": 14, "vel": 11.0, "alto": 0.8, "largo": 0.13, "vida": 0.7})
+		x.po("cabeca", 0.6, {"cor": _po(x), "tam": 2.2, "qtd": 20, "vida": 1.2, "raio": 1.2, "cai": -2.0, "alfa": 0.6})
+		Malhas.clarao(x.mundo, c, 6.0, x.pal, _brasa(x, {"luz": 3.0, "dura": 0.4, "brilho": 0.4}))
+		x.po("peito", 0.7, {"cor": _po(x), "tam": 2.6, "qtd": 26, "vida": 1.2, "raio": 2.8, "casca": true, "cai": 2.0, "alfa": 0.6})
+		Malhas.cratera(x.mundo, c, 4.6, x.pal, _brasa(x, {"vida": 2.6, "esfria": 0.7, "abertura": 0.9, "brilho": 0.55}))
+		Malhas.poeira(x.mundo, c, 5.0, x.pal, {"qtd": 14, "tam": 2.8, "dura": 1.4, "sobe": 1.2, "cor": _po(x)})
+		x.voz("voz", 7.0, 1.3)
+		x.som("eco_rocha", costas, 8.0, 1.1)
+		x.treme(c, 0.6, 40.0))
+
+
+# ---------------------------------------------------------------- morte: volta a ser pedregulho, da cabeça para o chão
+
+const MORRE := 91.0  # quadro em que ele já não se mexe
+
+static func morre(x: Cena) -> void:
+	var c := x.no_chao(x.onde())
+	x.voz("voz", 4.0, 0.8)
+	x.depois(x.quadro(30), func() -> void: _tomba_pesado(x, x.em_volta(0.0, 1.6), 3.2, 0.6))
+	x.depois(x.quadro(46), func() -> void: _tomba_pesado(x, x.em_volta(0.36, 6.0), 1.7, 0.35))
+	x.depois(x.quadro(49), func() -> void: _tomba_pesado(x, x.em_volta(-0.38, 5.7), 1.7, 0.35))
+	# o último rugido, para o céu
+	x.depois(x.quadro(60), func() -> void:
+		x.voz("morte", 9.0)
+		x.depois(0.75, func() -> void: x.voz("morte", -3.0, 0.88))
+		x.treme(c, 0.3, 40.0))
+	x.pele_vai("apaga", 0.0, 1.0, 0.8, x.quadro(MORRE) + 0.6)
+	x.quebra(x.quadro(MORRE), 1.9, {"de": x.frente() * 5.2 + Vector3(0, 5.0, 0), "corre": 7.0, "racha": 0.75, "acaso": 0.22, "vai": Vector3(2.4, 1.6, 2.4), "some": 5.0,
+			"calor": 1.0, "esfria": 1.6, "cor": x.pal["acento"], "dentro": Color(x.pal["borda"]).lerp(Color(0.2, 0.17, 0.15), 0.6), "miolo": {}})
+	x.depois(x.quadro(MORRE), func() -> void: x.som("pedra", c + Vector3(0, 4, 0), 4.0, 0.6))
+	for i in 5:
+		x.depois(x.quadro(MORRE) + 0.85 + 0.24 * i, func() -> void:
+			var q := x.em_volta(randf_range(-0.9, 0.9), 5.0 - 1.1 * i)
+			Malhas.poeira(x.mundo, q, 2.8, x.pal, {"qtd": 7, "sobe": 1.4, "cor": _po(x)})
+			x.lascas(q + Vector3(0, 1.5, 0), 1.2, x.pal, {"qtd": 7, "tam": 0.42})
+			x.treme(q, 0.4 - 0.05 * i, 36.0)
+			x.som("pedra", q, 4.0, 0.62 + 0.05 * i)
+			if i % 2 == 0:
+				x.som("eco_rocha", q, 3.0, 0.78))
+	# a poeira da queda: sobe grossa no meio e corre rente ao chão para longe
+	var meio := x.em_volta(0.0, 2.2)
+	x.depois(x.quadro(MORRE) + 1.0, func() -> void:
+		Malhas.cratera(x.mundo, meio, 6.0, x.pal, {"vida": 7.0, "esfria": 2.4})
+		Malhas.poeira(x.mundo, meio, 5.0, x.pal, {"qtd": 12, "tam": 5.6, "dura": 3.0, "sobe": 4.5, "anda": 3.0, "de": 3.0, "alfa": 0.7, "calor": 0.9, "cor": _po(x)}))
+	x.depois(x.quadro(MORRE) + 1.45, func() -> void:
+		Malhas.poeira(x.mundo, meio, 6.0, x.pal, {"qtd": 20, "tam": 4.6, "dura": 2.2, "sobe": 0.7, "anda": 5.5, "de": 5.5, "alfa": 0.6, "calor": 0.0, "cor": _po(x)}))
+	# os maiores saem rolando
+	x.depois(x.quadro(MORRE) + 1.1, func() -> void:
+		var lista: Array = []
+		for i in 7:
+			var a := TAU * i / 7.0 + randf_range(-0.25, 0.25)
+			var q := x.em_volta(a, 2.2) + x.frente() * 2.0
+			lista.append({"pos": q, "vel": (q - c - x.frente() * 2.0).normalized() * randf_range(3.0, 6.0), "tam": randf_range(1.1, 2.0), "atraso": 0.09 * i})
+		Malhas.rolantes(x.mundo, lista, x.pal, {"vida": 2.4, "freio": 2.2}))
+	C.depois(x.mundo, x.quadro(MORRE) + 8.0, x.chefe.queue_free)
+
+
+## Joelho ou punho de pedra que cai de peso morto.
+static func _tomba_pesado(x: Cena, p: Vector3, r: float, forca: float) -> void:
+	Malhas.lajes(x.mundo, p, r, x.pal, {"ergue": 0.5 + 0.2 * r, "inclina": 0.6, "vida": 1.6, "calor": 0.0})
+	Malhas.jato(x.mundo, p, r * 1.2, r * 0.8, x.pal, {"duplo": false, "calor": 0.0})
+	Malhas.poeira(x.mundo, p, r * 1.3, x.pal, {"qtd": 9})
+	x.treme(p, forca)
+	x.som("eco_rocha", p, 5.0, 0.72)
+	x.som("pedra", p, 0.0, 0.65)

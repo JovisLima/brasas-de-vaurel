@@ -1,6 +1,8 @@
 // Morte dos colossos elementais: a pele e as peças somem em placas, seguindo os veios, com a beira acesa na cor do
 // elemento e a casca escura por dentro. Quem escreve as três medidas é magia_profana.desintegrar (os mesmos nomes do
 // vfx_dissolver). Precisa de cor_luz e cor_miolo em quem inclui. Só visual.
+// Partir em blocos e derreter vêm de quebra.gdshaderinc, como na pele comum (corpo_morte.gdshader).
+#include "res://scripts/vfx/quebra.gdshaderinc"
 instance uniform float progresso : hint_range(0.0, 1.0) = 0.0;
 instance uniform float altura_min = 0.0;
 instance uniform float altura_max = 2.0;

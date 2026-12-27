@@ -351,6 +351,14 @@ func mostrar_acerto(args: Array) -> void:
 	if chefe._tripo():
 		chefe.modelo.travar(0.09)
 	Visual.acertar(chefe, String(args[0]), float(args[1]), float(args[2]), args[3])
+	var j = chefe.main.get("player") if chefe.main != null else null
+	if is_instance_valid(j) and "empurrao" in j:
+		var t := Tranco.new()
+		t.jogador = j
+		t.zonas = args[3].filter(func(z: PackedFloat32Array) -> bool: return z[Golpes.DANO] > 0.0)
+		t.lado = float(args[1])
+		t.um_so = bool(kit.get(String(args[0]), {}).get("um_so", false))
+		chefe.main.add_child(t)
 
 
 func mostrar_parada() -> void:
@@ -358,3 +366,43 @@ func mostrar_parada() -> void:
 	_preparo = null
 	if chefe._tripo():
 		chefe.modelo.parar_golpe()
+
+
+## O tranco de quem leva o golpe: ele é jogado para onde a pancada ia, e a câmera vai junto. Quem manda na posição de um
+## jogador é a máquina dele, então cada uma cuida só do seu, com as mesmas zonas da mensagem. Rolar escapa.
+class Tranco extends Node:
+	## Velocidade (m/s) com que ele sai, da pancada fraca à mais forte: uns 0,4 a 1,4 m de chão (player.gd freia).
+	const JOGA := Vector2(4.5, 8.5)
+	var jogador: Node3D
+	var zonas: Array
+	var lado := 1.0
+	var um_so := false
+	var _t := 0.0
+
+	func _physics_process(delta: float) -> void:
+		var faltam: Array = []
+		for z in zonas:
+			if is_instance_valid(jogador) and not jogador.dead and Golpes.pega(z, jogador.global_position, float(jogador.hit_radius), _t):
+				if jogador.esquiva_left <= 0.0:
+					_joga(z)
+				if um_so:
+					faltam.clear()
+					break
+			elif _t <= Golpes.fim(z):
+				faltam.append(z)
+		zonas = faltam
+		_t += delta
+		if zonas.is_empty():
+			queue_free()
+
+	func _joga(z: PackedFloat32Array) -> void:
+		var para := Vector3(cos(z[Golpes.ANG]), 0, sin(z[Golpes.ANG]))
+		var fora: Vector3 = jogador.global_position - Golpes.centro(z)
+		fora.y = 0.0
+		if int(z[Golpes.FORMA]) != Golpes.LINHA and fora.length() > 0.3:
+			para = fora.normalized()
+			if int(z[Golpes.FORMA]) == Golpes.CONE and z[Golpes.VEL] <= 0.0:  # varrida: vai com o braço
+				para = (para * 0.5 + Vector3(-para.z, 0, para.x) * lado).normalized()
+		var forca := clampf(z[Golpes.DANO] / (float(jogador.max_health) * 0.3), 0.35, 1.0)
+		jogador.empurrao = para * lerpf(JOGA.x, JOGA.y, forca)
+		Fx.tranco(para, forca)

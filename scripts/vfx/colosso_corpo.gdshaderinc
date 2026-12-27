@@ -38,6 +38,9 @@ varying vec3 v_n;
 void vertex() {
 	v_p = CUSTOM0.xyz * metros;
 	v_n = CUSTOM1.xyz;
+#ifdef MORTE
+	FIM_VERTICE
+#endif
 }
 
 float acaso(float n) {
@@ -181,6 +184,9 @@ void fragment() {
 #ifdef MORTE
 	float altura = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
 	desfazer(altura, tri(v_p * 0.12 + 0.5, nb).b, veio, FRONT_FACING, alb, emi);
+	if (!rachar(FRONT_FACING, grao, alb, emi)) {
+		discard;
+	}
 #endif
 	ALBEDO = alb;
 	EMISSION = emi;

@@ -1,7 +1,8 @@
 ## Golpes dos colossos no mapa de verdade (relevo, luz, bioma, grama), em foto. O palco (palco_colossos.tscn) é o jeito
 ## rápido; este confere o que ele não mostra: cor do colosso na luz do jogo, efeito em ladeira e em cada terra.
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 \
-##     --resolution 1280x720 res://tests/mapa_colossos.tscn -- <pasta> [dia|tarde|noite] [onde=-30,-60] [perto=1] <colosso>:<golpe>[,...] ...
+##     --resolution 1280x720 res://tests/mapa_colossos.tscn -- <pasta> [dia|tarde|noite] [onde=-30,-60] [perto=1] [arena=1] <colosso>:<golpe>[,...] ...
+## arena=1: na Arena da terra dele (fora do relevo, a -150 m). "morte" no lugar do golpe: a queda dele.
 ## Não grava nada na conta do jogador: usa arquivos de salvamento próprios.
 extends Node
 
@@ -13,6 +14,7 @@ var main
 var pasta := "user://"
 var onde := Vector3(-30, 0, -60)
 var perto := false
+var arena := false
 var hora := "noite"
 var c
 
@@ -68,6 +70,8 @@ func _run() -> void:
 			onde = Vector3(float(a.substr(5).get_slice(",", 0)), 0, float(a.substr(5).get_slice(",", 1)))
 		elif a.begins_with("perto="):
 			perto = a.substr(6) == "1"
+		elif a == "arena=1":
+			arena = true
 		else:
 			pedidos.append(a)
 	var p = main.player
@@ -98,6 +102,10 @@ func _run() -> void:
 	print("MAPA pronto em ", Time.get_ticks_msec() / 1000, " s")
 	for pedido in pedidos:
 		var kind := String(pedido).get_slice(":", 0)
+		if arena:
+			for t in main.exploracao.terras.values():
+				if t["chefe"] == kind:
+					onde = t["arena"] + Vector3(0, 0.5, 6.0)
 		for g in String(pedido).get_slice(":", 1).split(","):
 			for e in get_tree().get_nodes_in_group("enemies"):
 				e.queue_free()
@@ -108,14 +116,22 @@ func _run() -> void:
 			main.add_child(c)
 			c.anchors.clear()
 			var de: Vector3 = onde + Vector3(-1.2, 0, -5.6 - (c.luta._metros(c.luta.kit[g]) if c.luta.kit.has(g) else 0.0))
-			de.y = main.altura(de) + 0.2
+			de.y = main.altura(de) + 0.2 if not arena else onde.y - 0.3
 			c.global_position = de
 			c.visual.rotation.y = Util.yaw_for(Vector3(0, 0, 1))
-			for k in ["attack_cd", "_area_cd", "_lancar_cd", "pedra_cd", "eco_cd", "toll_cd", "chamar_cd", "mud_cd", "summon_cd"]:
+			for k in ["attack_cd", "toll_cd", "chamar_cd", "mud_cd", "summon_cd"]:
 				if k in c:
 					c.set(k, 1e9)
 			await _passar(1.0)
 			_enquadrar(p)
+			if g == "morte":
+				c.health = 0.0
+				c._remove()
+				for s in [0.8, 2.4, 4.0]:
+					await _passar(s if s < 1.0 else 1.6)
+					await _foto("%s_morte_%d" % [kind, int(s * 10)])
+				await _passar(2.5)
+				continue
 			c.luta.comecar(g, p, c.luta._metros(c.luta.kit[g]) > 0.0)
 			c.attack_cd = 1e9
 			var ate: float = c.windup_left

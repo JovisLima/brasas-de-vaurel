@@ -11,7 +11,8 @@ import sys
 _aqui = os.path.dirname(os.path.abspath(__file__))
 _nome, __name__ = __name__, "antigos"
 for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "pesos_regioes.py", "golpes_colossos.py", "golpes_sentinela.py",
-           "golpes_arauto.py", "golpes_mae_lodo.py", "golpes_patas.py", "golpes_carapacu.py", "golpes_tecelao.py", "golpes_silencio.py"):
+           "golpes_arauto.py", "golpes_mae_lodo.py", "golpes_patas.py", "golpes_carapacu.py", "golpes_tecelao.py", "golpes_silencio.py",
+           "mortes_colossos.py"):
     exec(open(os.path.join(_aqui, _f), encoding="utf-8").read(), globals())
 __name__ = _nome
 

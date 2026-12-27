@@ -87,6 +87,8 @@ func _sala(lobby) -> void:
 func _de_volta(lobby) -> void:
 	check(await ate(func(): return Rede.cliente() and Rede.sala.membros.size() == 2, 30.0) and not lobby.pronto, "o convidado volta ao lobby na mesma sala")
 	lobby.jogar()
+	# só vai embora depois de o anfitrião responder: se ele ainda está montando o lobby, o "pronto" e a saída chegavam juntos
+	await ate(func(): return bool(Rede.sala.membros.get(Rede.meu_id(), {}).get("pronto", false)), 30.0)
 	await wait(2.0)
 	lobby.sair_da_sala()
 	check(Rede.solo() and lobby.palco.bonecos.size() == 1, "sair da sala deixa o convidado sozinho no próprio lobby")
@@ -408,7 +410,13 @@ func _run() -> void:
 	check(await ate(func(): return main.hud.boss_box.visible and main.hud.boss_nome.text == "Carapaçu de Fogo" and main.hud.boss_barra.max_value > 1.0, 10.0), "barra do colosso (nome e vida) aparece no convidado")
 	check(main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.is_colossus and e.variante == "fogo" and e.modelo.has_node("PeleElemental")), "o Carapaçu de Fogo chega ao convidado com a pele do elemento")
 	check(await ate(func(): return p.males.has("fogo") and p.has_node("Estado_fogo"), 12.0), "o ataque dele deixa o convidado em chamas também na tela dele")
+	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.is_colossus and e.fase == 2 and e.visual.has_node("AuraFase2")), 20.0), "a fúria do Carapaçu chega ao convidado")
+	check(await ate(func(): return main.has_node("ColossoCaido"), 15.0), "o convidado vê o Carapaçu morrer do jeito dele")
 	check(await ate(func(): return not main.vila_sob_ataque(), 15.0), "o fim do ataque chega ao convidado")
+	check(await ate(func(): return main.colosso_da_vez() != null and main.colosso_da_vez().kind == "sentinela" and main.hud.boss_box.visible and main.hud.boss_nome.text.begins_with("Sentinela"), 15.0), "na Arena, a barra de vida da Sentinela aparece no convidado")
+	check(await ate(func():
+		var s = main.colosso_da_vez()
+		return s != null and s.kind == "sentinela" and s.fase == 2 and s.visual.has_node("AuraFase2"), 15.0), "a fúria da Sentinela chega ao convidado")
 	check(await ate(func(): return main.hud.boss_nome.text == "O Silêncio" and main.hud.boss_fase.text == "ATO 2/3" and get_tree().get_nodes_in_group("anchors").filter(func(an): return an.tipo == "mudo").size() == 3, 20.0), "Silêncio no ato 2 e os três Sinos Mudos aparecem no convidado")
 	check(await ate(func(): return get_tree().get_nodes_in_group("players").any(func(j): return j != p and j.corpo != null and j.corpo.acao.begins_with("reergue")), 35.0), "o convidado vê o anfitrião ajoelhado reerguendo")
 	check(await ate(func(): return p.revivido_n == 1 and not p.dead, 35.0), "o anfitrião levanta o convidado e ele volta onde caiu")

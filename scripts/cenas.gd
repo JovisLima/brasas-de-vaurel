@@ -12,6 +12,8 @@ const FAIXA := 0.11  # altura de cada faixa preta (fração da tela)
 ## Quanto dura a tomada do sino e em que segundo dela o bronze começa a balançar.
 const BADALADA_S := 3.6
 const BADALADA_EM := 0.35
+## Quanto dura a tomada da morte do Silêncio (vfx_golpes/silencio.gd, `morre`).
+const QUEDA_S := 6.0
 
 var main
 var ativo := false
@@ -130,17 +132,35 @@ func tomadas(qual: String) -> Array:
 	var ninho: Vector3 = main.regioes[main.AREAS.size()]["centro"] if main.regioes.size() > main.AREAS.size() else Vector3(150, 0, 0)
 	var para_ninho := Vector3(ninho.x, 0, ninho.z).normalized()
 	if qual == "final":
-		return [
+		var lista := [
 			[sino + Vector3(7.5, 2.2, 8.5), sino + Vector3(6.0, 6.0, 7.0), sino + Vector3(0, 2.2, 0), sino + Vector3(0, 2.8, 0), 4.0, "O Silêncio foi calado."],
 			[sino + Vector3(-20, 14, 26), sino + Vector3(-50, 40, 70), sino, sino + para_ninho * 60.0, 5.0, "A névoa recua das chapadas de Vaurel."],
 			[pp + Vector3(0, 9, 10), pp + Vector3(0, 5.5, 6.5), pp + Vector3(0, 1.0, 0), pp + Vector3(0, 1.2, 0), 4.5, "O Sino-Brasa toca, e a vila dorme em paz.\nAté a próxima temporada."],
 		]
+		var caiu := _onde_caiu()
+		if caiu != Vector3.INF:
+			# antes do sino, o fim dele: a câmera de quem joga desce até perto e fica olhando o manto se desfazer
+			var de_onde: Vector3 = main.camera.global_position - caiu if main.camera != null else Vector3(0, 14, 18)
+			de_onde.y = 0.0
+			de_onde = de_onde.normalized() if de_onde.length() > 1.0 else Vector3(0, 0, 1)
+			lista.push_front([caiu + de_onde * 25.0 + Vector3(0, 17.0, 0), caiu + de_onde.rotated(Vector3.UP, 0.3) * 17.0 + Vector3(0, 9.0, 0), caiu + Vector3(0, 6.0, 0), caiu + Vector3(0, 2.6, 0), QUEDA_S, lista[0][5]])
+			lista[1][5] = ""
+		return lista
 	# badalada: de perto, de baixo para cima, e um voo até a câmera de quem joga
 	var meio := sino + Vector3(0, 3.7, 0)
 	return [
 		[sino + Vector3(4.6, 1.9, 9.6), sino + Vector3(3.4, 2.3, 8.8), meio, meio, BADALADA_S, tr("O Sino-Brasa toca. É o Dia %d.") % main.day],
 		[sino + Vector3(3.4, 2.3, 8.8), pp + main.CAMERA_OFFSET, meio, pp, 1.5, ""],
 	]
+
+
+## Onde o Silêncio acabou de cair (Vector3.INF se não foi agora).
+func _onde_caiu() -> Vector3:
+	var c = main.colossus
+	if is_instance_valid(c) and c.kind == "silencio" and c.health <= 0.0:
+		return c.global_position
+	var no: Node = main.get_node_or_null("ColossoCaido")
+	return no.global_position if no != null and no.kind == "silencio" else Vector3.INF
 
 
 func _mostrar_tomada() -> void:

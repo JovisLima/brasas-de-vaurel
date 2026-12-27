@@ -59,19 +59,23 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 | Impacto | instante `corpo.fracao_acerto()`; `enemy.reagir` → `VfxImpacto.golpe` (corpo a corpo, por arma) ou `Fx.faiscas` (torre/vigia), `Fx.pausa_acerto`, `HabArma.visual` |
 | Habilidade | `hab_arma.usar` → `visual` (novo `tipo`, desenhado em `vfx_habilidades.gd`) |
 | Morte do inimigo | `enemy._die` → `Combate.cadaver` (lugar da desintegração) |
-| Coop | sinal `fx_arma` (`comunicacao.gd`); colossos: `Rede.efeito` tipos "colosso_luta" (kits) e "colosso" (`enemy._vfx_colosso`) |
+| Coop | sinal `fx_arma` (`comunicacao.gd`); colossos: `Rede.efeito` tipos "colosso_luta" (kits) e "colosso_evento" (`boss._evento`) |
 
 ## Colossos — golpes e efeitos
 - **Com conjunto próprio** (`GolpesColossos.KITS`: os sete): `boss.luta` (`scripts/luta_colosso.gd`) sorteia pela distância, anda batendo, marca o chão, fere e solta. Dados em `scripts/golpes_colossos.gd` (zonas RODA/LINHA/CONE, descanso, corrente, fase, `vila`, `troca` = dá lugar ao golpe do elemento). Os números e o significado de cada campo estão no topo do arquivo.
 - **Visual por golpe**: `scripts/vfx_golpes/<colosso>.gd`, com `prepara(x)` e `acerta(x)`; `x` é a `Cena` de `vfx_golpes/base.gd` (osso, mãos, pontos no chão, aviso, poeira, tremor, som). O anfitrião manda `Rede.a_todos(&"efeito", ["colosso_luta", ...])` só com nome, lado, zonas e números; cada máquina desenha o seu.
+- **Fora dos golpes**, no mesmo módulo: `em_furia(x)` (o que escapa do corpo na fase 2), `morre(x)` (clipe "morrer" + o que o corpo vira: shaders `corpo_morte`/`corpo_miolo`, `x.quebra`) e `acontece(x)` (momento da luta que não é golpe: "concha", "engasga", "seca", "afinado", "toque", "rompe"; quem dispara é `boss._evento(nome)`, que manda `colosso_evento` aos convidados). A fúria é o golpe "furia" (no Silêncio, "ato").
+- **Som**: `x.som`, `x.voz` e `x.esforco` usam `Fx.play_colosso` (12 vozes, alcance 170 m). Cada módulo tem `ESFORCO` (tom da voz e do vento antes da pancada) e `PASSO` (som e tremor do passo, chamado por `rastros.gd`). Ouvir: `tests/palco_colossos.tscn -- <pasta> som=1 eco:todos`.
+- **Quem leva o golpe** é jogado para o lado da pancada e a câmera vai junto (`luta_colosso.Tranco`, em cada máquina, só no próprio jogador, com as zonas da mensagem; rolar escapa). A morte abre a câmera por 7 s e dá um instante de câmera lenta quando se joga sozinho (`main.colosso_caiu`, `Fx.camera_lenta`).
 - **Clipes** em `tools/blender/golpes_*.py` (o `bate` do clipe é o mesmo do kit), montados por `tools/blender/antigos.py` sempre a partir do `.glb` ORIGINAL (o do histórico do git, não o já processado: separar peça já separada deixa tampa velha no meio).
 - Regra que não é dano (Tecelão puxa Enfumados, Arauto confunde quem ouve) sai do golpe `corrente` do kit: `luta.comecar("invocar"|"toll", self, false)` → `boss.ao_bater(nome)` na pancada.
 - Arauto: o sino da maça é peça solta do `.glb` (ossos `maca` e `sino`); os elos entre os dois são `scripts/corrente_arauto.gd` (`"corrente": true` em `inimigo_tripo.TIPOS`), só visual, sem mensagem de rede.
 - Regra que não é dano (Mãe-Lodo se divide, O Silêncio troca de ato e chama Enfumados): mesmo caminho, golpes `corrente` `dividir`, `ato`, `invocar`. Troca de ato: `boss.ato_falta` → `_silencio_process` interrompe o golpe em curso e começa o `ato`.
 - Poça que fica depois do golpe: campo `poca` do kit (Vector2 raio, segundos) → `boss._por_poca` (lentidão, no anfitrião) e "colosso_poca" (desenho, em cada máquina).
-- O caminho antigo (`boss._telegraph` sorteando em GOLPES → `Combate.aviso_colosso` → `boss._strike` → `_vfx_colosso`) só atende quem não tem kit: hoje, ninguém dos sete.
-- Fase 2: `boss._enfurecer` e, no convidado, `boss.aplicar_rede` (fase 1→2) → `VfxColossos.fase(self)`.
+- Fase 2: `boss._enfurecer` e, no convidado, `boss.aplicar_rede` (fase 1→2) → `boss._virar_fase`: o golpe "furia" interrompe o que ele fazia e, na pancada dele, entra a `aura`.
 - Morte: `enemy._remove` (colosso) e `main._aplicar_inimigos` (convidado) → `VfxColossos.morte(visual, kind, main)` no lugar de `Combate.cadaver`. Drops/vitória iguais.
+- **Arenas** (a 150 m embaixo do mapa): `main.colosso_da_vez()` é o colosso com quem este jogador luta, o guardião da Arena ou o da noite; câmera, barra de vida e música perguntam a ele, não a `main.colossus`. O convidado recebe fase e concha dos guardiões em `"arenas"` da foto rápida. O relevo do mapa não vale lá: altura do chão só por `Malhas._no_chao` com o pé do colosso.
+- Efeito que dura mais que o colosso: na `Cena`, use `x.onde()`, `x.kind()`, `x.eixos()`; `x.chefe` pode já ter saído do mundo. Conferir com `tests/palco_colossos.tscn -- <pasta> sumindo=1 eco:todos` (`--headless --fixed-fps 30`): nenhum SCRIPT ERROR.
 - Conferir: `tests/palco_colossos.tscn -- <pasta> [dia|noite] cam=jogo eco:soco,rasteira` (foto de cada golpe) e `tests/colosso_golpes.tscn -- 60 eco` (dano por segundo, golpes por minuto, quanto andou).
 
 ## Cetro de Brasa Negra (magia profana) — integração

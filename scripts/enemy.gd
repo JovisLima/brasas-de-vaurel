@@ -1059,16 +1059,6 @@ func kind_fx() -> String:
 	return kind
 
 
-## Visual de golpe do colosso (VfxColossos.rede) aqui e nos convidados, pelo canal Rede.efeito ("colosso").
-func _vfx_colosso(acao: String, raio: float, onde: Vector3 = Vector3.INF) -> void:
-	if onde == Vector3.INF:
-		onde = global_position
-	if main != null and main.get("impactos") != null:
-		main.impactos.efeito("colosso", onde, [acao, raio, kind_fx()])
-	elif main != null:
-		VfxColossos.rede(main, onde, [acao, raio, kind_fx()])
-
-
 ## Cospe uma bola de brasa em arco; fere quem estiver perto do ponto de queda.
 func _spit(at: Vector3) -> void:
 	Fx.play("cuspe", -4.0)
@@ -1403,12 +1393,15 @@ func rugir() -> void:
 	if agora < _rugido_cd:
 		return
 	_rugido_cd = agora + randf_range(4.0, 7.0)
-	Fx.play_em(voz(), global_position + Vector3(0, 1, 0), 2.0 if is_colossus else -6.0, 0.12, 0.7 if is_colossus else 1.0)
+	if is_colossus:
+		Fx.play_colosso(voz(), global_position + Vector3(0, 9, 0), -2.0, 0.08, 0.85)
+	else:
+		Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -6.0, 0.12)
 
 
 func voz() -> String:
 	if is_colossus:
-		return "sombra" if kind == "silencio" else "colosso"
+		return kind + "_voz" if Fx.gravados.has(kind + "_voz") else "colosso"
 	match kind:
 		"bruto", "bruto_elite", "capitao", "escoria", "besouro_raiz", "escorinha", "armadura_oca", "bruto_pedra", \
 		"ente_gelo", "ente_brasa", "ente_musgo", "vulcao", "besouro_gelo", "besouro_brasa", "besouro_musgo", "casco_coral", \
@@ -1447,7 +1440,8 @@ func _interromper_preparo(from: Node3D, amount: float) -> void:
 
 
 func _die() -> void:
-	Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -2.0 if not is_colossus else 4.0, 0.1, 0.8)
+	if not is_colossus:  # o colosso tem a morte dele (vfx_golpes/<colosso>.gd, `morre`)
+		Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -2.0, 0.1, 0.8)
 	var no_chao: bool = main != null and main.drops != null and not Rede.cliente()
 	var drop: Dictionary = KINDS[kind].get("drop", {})
 	if not drop.is_empty():
@@ -1473,8 +1467,9 @@ func _die() -> void:
 	else:
 		Game.add("brasa", ember_drop)
 		Fx.float_text(global_position, "+%d brasa" % ember_drop, Color(1.0, 0.65, 0.3))
-	Fx.play("morte", 0.0 if not is_colossus else 4.0)
-	Fx.smoke(global_position + Vector3(0, 0.8, 0), 3.0 if is_colossus else 1.0)
+	if not is_colossus:  # o colosso tem o som e a poeira da morte dele (VfxColossos.morte)
+		Fx.play("morte")
+		Fx.smoke(global_position + Vector3(0, 0.8, 0), 1.0)
 	_remove()
 
 
@@ -1485,10 +1480,12 @@ func _remove() -> void:
 	remove_from_group("hittable")
 	died.emit(self)
 	if health <= 0.0 and kind != "boneco":
+		if Rede.host():
+			main.anotar_morte(get_instance_id())
 		if morte_profana > 0.0 and not is_colossus:
 			MagiaProfana.desintegrar(visual, morte_profana)
 		elif is_colossus:
-			# colosso: desintegra na cor dele + explosão final (o convidado faz o mesmo em main._aplicar_inimigos)
+			# colosso: cada um cai e se desfaz do seu jeito (o convidado faz o mesmo em main._aplicar_inimigos)
 			VfxColossos.morte(visual, kind_fx(), main)
 		else:
 			Combate.cadaver(visual, ultimo_golpe_de, is_colossus, main.altura(global_position) if main != null and voo > 0.0 else INF)

@@ -39,7 +39,7 @@ func _tabelas() -> void:
 			soma += Elementos.mult(el, alvo)
 		check(absf(soma / 6.0 - 1.0) < 0.04, "%s bate ×%.2f na média" % [Elementos.nome(el), soma / 6.0])
 		check(Tema.icone(Elementos.icone(el)) != null, "ícone de %s aparece na interface" % Elementos.nome(el))
-		for chave in ["nucleo", "energia", "borda", "fumaca", "acento", "aviso", "queimado", "detrito", "detrito_cor", "aura_tex", "aura_aditivo", "materia"]:
+		for chave in ["nucleo", "energia", "borda", "fumaca", "acento", "aviso", "queimado", "detrito", "detrito_cor", "materia"]:
 			if not Elementos.paleta(el).has(chave):
 				check(false, "paleta de %s sem %s" % [el, chave])
 	check(Elementos.mult("fogo", "gelo") == Elementos.FORTE and Elementos.mult("gelo", "fogo") == Elementos.FRACO and Elementos.mult("fogo", "agua") == Elementos.FRACO and Elementos.mult("fogo", "raio") == 1.0,

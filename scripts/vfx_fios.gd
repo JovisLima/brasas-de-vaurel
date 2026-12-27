@@ -60,7 +60,8 @@ static func fios(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary = {})
 
 ## Fio comprido preso a uma mão. `mao`: Callable que devolve a posição dela. Pende, arrasta e balança; chame `.bater(de,
 ## rumo, alcance, vel)` para estalar no chão, `.queimar(em)` para acabar.
-## op: "comp" (11 m), "larg" (0,26), "sai" (0,5 s até desenrolar), "aceso" (0,35), "peso" (16 m/s²).
+## op: "comp" (11 m), "larg" (0,26), "sai" (0,5 s até desenrolar), "aceso" (0,35), "peso" (16 m/s²), "pe" (altura em que o dono
+## pisa: fora do relevo, na Arena, é ela o chão).
 static func corda(raiz: Node, mao: Callable, pal: Dictionary, op: Dictionary = {}) -> Corda:
 	if not C.ok(raiz):
 		return null
@@ -71,6 +72,7 @@ static func corda(raiz: Node, mao: Callable, pal: Dictionary, op: Dictionary = {
 	no.sai = maxf(0.01, float(op.get("sai", 0.5)))
 	no.peso = float(op.get("peso", 16.0))
 	no.terreno = Efeitos._terreno(raiz)
+	no.pe = float(op.get("pe", 0.0))
 	no.m = _material(pal, Malhas._com({"larg": 0.26, "aceso": 0.35}, op), raiz)
 	no.m.set_shader_parameter("corda", true)
 	no.mesh = _tira(110)
@@ -125,6 +127,8 @@ static func _material(pal: Dictionary, op: Dictionary, _raiz: Node) -> ShaderMat
 	m.set_shader_parameter("larg", float(op.get("larg", 0.16)))
 	m.set_shader_parameter("aceso", float(op.get("aceso", 1.0)))
 	m.set_shader_parameter("pulso", float(op.get("pulso", 7.0)))
+	# por cima dos desenhos do chão, que também são transparentes: o fio passa no ar, na frente deles
+	m.render_priority = 1
 	return m
 
 
@@ -228,6 +232,7 @@ class Corda extends MeshInstance3D:
 	var _resto := 0.0
 	# golpe
 	var _golpe := -1.0
+	var pe := 0.0
 	var _de := Vector3.ZERO
 	var _rumo := Vector3.FORWARD
 	var _alcance := 10.0
@@ -292,7 +297,7 @@ class Corda extends MeshInstance3D:
 		m.set_shader_parameter("nos", p)
 
 	func _chao(q: Vector3) -> float:
-		return float(terreno.altura(q)) if terreno != null else _de.y
+		return Malhas._no_chao(terreno, Vector3(q.x, pe, q.z)).y
 
 	func _pende(h: Vector3, dt: float) -> void:
 		var gomo := comp * clampf(_t / sai, 0.02, 1.0) / (NOS - 1)

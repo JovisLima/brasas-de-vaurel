@@ -256,6 +256,8 @@ var rng := RandomNumberGenerator.new()
 var player
 var bell
 var colossus  # o colosso vivo desta noite (se houver)
+var _queda_onde := Vector3.ZERO  # onde o último caiu e até quando (ms) a câmera olha
+var _queda_ate := 0
 ## Levas que ainda vão chegar nesta noite: [segundos restantes da noite quando chega, inimigos, traz o elite].
 var levas: Array = []
 var leva_atual := 0
@@ -506,6 +508,9 @@ var pronto_na_rede := false
 var remotos := {}
 ## Só no convidado: cópias do que o anfitrião simula, pelo id que ele mandou.
 var inimigos_rede := {}
+## Quem morreu há pouco (id -> até quando, em ms). Vai na foto: a última vida que o convidado viu quase nunca é zero, e sem
+## isso o inimigo só sumia da tela dele, sem cair.
+var _mortos := {}
 var estruturas_rede := {}
 var armas_rede := {}
 var ancoras_rede := {}
@@ -3221,8 +3226,10 @@ func faixa_desejada() -> String:
 		return "vila"
 	if state != "playing":
 		return ""
-	if is_instance_valid(colossus):
-		return "colosso_" + String(colossus.kind)
+	var c = colosso_da_vez()
+	if c != null:
+		# a Sentinela não tem tema próprio: usa o do Arauto, o outro colosso de sino
+		return "colosso_arauto" if c.kind == "sentinela" else "colosso_" + String(c.kind)
 	return "noite" if is_night or vila_sob_ataque() else "dia"
 
 
@@ -3255,7 +3262,6 @@ func _on_enemy_died(e) -> void:
 	mascotes.colosso_caiu(String(e.kind), rng)
 	if e.kind == "silencio":
 		_silence(false)
-		_queda_do_silencio(e.global_position)
 		state = "won"
 		var nv0 := Save.nivel_renome()
 		guiada.terminar()
@@ -3304,16 +3310,6 @@ func _on_enemy_died(e) -> void:
 
 ## O Silêncio se desfaz: estouro de sombra e anéis de luz voltando sobre a vila.
 ## (anfitrião e solo; o convidado vê a cena final pela mudança de estado.)
-func _queda_do_silencio(pos: Vector3) -> void:
-	Fx.shake(1.2)
-	Fx.burst(pos + Vector3(0, 3.0, 0), Color(0.3, 0.22, 0.5), 60, 10.0, 0.35, 1.6)
-	Fx.burst(pos + Vector3(0, 3.0, 0), Color(1.0, 0.75, 0.35), 40, 12.0, 0.2, 1.2)
-	for i in 3:
-		Util.ring(self, pos, Color(1.0, 0.8, 0.4), 8.0 + 8.0 * i)
-	if impactos != null:
-		impactos.efeito("anel", pos, [24.0])
-
-
 ## O colosso de um elemento deixa o material do traje: 2 por jogador na partida. Devolve o aviso.
 func _material_do_chefe(kind: String) -> String:
 	if not MATERIAL_DO_CHEFE.has(kind):
@@ -4410,13 +4406,34 @@ func _upgrade_bell(reabrir: bool = true) -> void:
 
 # ---------------------------------------------------------------- câmera, luz, HUD
 
+## O colosso com quem este jogador luta: dentro de uma Arena, o guardião dela; fora, o da noite. Null se não há nenhum.
+func colosso_da_vez():
+	if player != null and exploracao != null and exploracao.na_arena(player.global_position):
+		for e in (inimigos_rede if Rede.cliente() else exploracao.chefes).values():
+			if is_instance_valid(e) and e.is_colossus and e.health > 0.0 and e.global_position.distance_to(player.global_position) < 60.0:
+				return e
+	return colossus if is_instance_valid(colossus) else null
+
+
+## O colosso caiu em `onde` (vfx_colossos.gd, `morte`; em cada máquina): um instante de câmera lenta, e ela fica recuada
+## enquanto ele desaba.
+func colosso_caiu(onde: Vector3) -> void:
+	_queda_onde = onde
+	_queda_ate = Time.get_ticks_msec() + 7000
+	if player != null and Util.flat_dist(onde, player.global_position) < 40.0:
+		Fx.camera_lenta(0.3, 0.35)
+
+
 func _update_camera(delta: float) -> void:
 	if player == null or camera_cena or camera_foto:
 		return
 	var desejado := clampf(float(Game.settings.get("zoom", 1.0)), ZOOM_MIN, ZOOM_MAX)
-	# colosso perto: a câmera recua para ele caber na tela
-	if colossus != null and is_instance_valid(colossus) and colossus.health > 0.0 and Util.flat_dist(colossus.global_position, player.global_position) < 40.0:
-		desejado = maxf(desejado, ZOOM_COLOSSO)
+	# colosso perto: a câmera recua para ele caber na tela, e só volta depois de ele se desfazer
+	var caindo := Time.get_ticks_msec() < _queda_ate
+	var c = colosso_da_vez()
+	if caindo or (c != null and c.health > 0.0):
+		if player.global_position.distance_to(_queda_onde if caindo else c.global_position) < 40.0:
+			desejado = maxf(desejado, ZOOM_COLOSSO)
 	zoom_cam = lerpf(zoom_cam, desejado, clampf(delta * 8.0, 0.0, 1.0))
 	var off := CAMERA_OFFSET * zoom_cam
 	var goal: Vector3 = player.global_position + off + Vector3(0, 0.8, 0)
@@ -4806,15 +4823,16 @@ func _update_hud() -> void:
 		"objetivo": _objetivo_da_vez(), "aos_poucos": guiada.novato(),
 		"oficio": "%s  ·  %s%s" % [Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"], ("  ·  " + String(Game.TRAJES[player.traje]["nome"])) if Game.TRAJES.has(player.traje) else ""],
 	})
-	if is_instance_valid(colossus) and state == "playing":
-		var info: Dictionary = (boss_info if Rede.cliente() else colossus.boss_info()).duplicate()
+	var colosso = colosso_da_vez()
+	if colosso != null and state == "playing":
+		var info: Dictionary = (colosso.boss_info() if not Rede.cliente() else boss_info if colosso == colossus else colosso.get_meta("info", {})).duplicate()
 		if info.is_empty():
 			hud.set_boss(boss_texto)
 		else:
 			# só a direção de onde ele vem: nada de posição exata nem distância
-			var d: Vector3 = colossus.global_position - player.global_position
+			var d: Vector3 = colosso.global_position - player.global_position
 			if Vector2(d.x, d.z).length() > 25.0:
-				info["onde"] = "vem do %s" % rumo(player.global_position, colossus.global_position)
+				info["onde"] = "vem do %s" % rumo(player.global_position, colosso.global_position)
 				info["angulo"] = atan2(d.z, d.x)
 			hud.set_colosso(info)
 	else:
@@ -6440,6 +6458,11 @@ func _foto_jogador(p) -> Array:
 const ALCANCE_FOTO := 90.0
 
 
+## Meio segundo de fotos: uma delas chega ao convidado mesmo que as outras se percam.
+func anotar_morte(id: int) -> void:
+	_mortos[id] = Time.get_ticks_msec() + 500
+
+
 func foto_rapida() -> Dictionary:
 	var jog := {1: _foto_jogador(player)}
 	for id in remotos:
@@ -6464,6 +6487,9 @@ func foto_rapida() -> Dictionary:
 		if e is BossScript and e.variante != "":
 			ei.append(e.variante)
 		ini.append(ei)
+	for id in _mortos.keys():
+		if int(_mortos[id]) < Time.get_ticks_msec():
+			_mortos.erase(id)
 	var col := 0
 	var coltx := ""
 	var colinfo := {}
@@ -6471,10 +6497,14 @@ func foto_rapida() -> Dictionary:
 		col = colossus.get_instance_id()
 		coltx = colossus.boss_status()
 		colinfo = colossus.boss_info()
+	var arenas := {}
+	for g in (exploracao.chefes.values() if exploracao != null else []):
+		if is_instance_valid(g):
+			arenas[g.get_instance_id()] = g.boss_info()
 	return {
 		"dia": day, "noite": is_night, "atq": ataque_de_dia, "fase": phase_left, "estado": state, "preparo": preparo,
 		"sino": [bell.health, bell.max_health, bell.level], "frag": Game.fragments, "est": Game.stock, "moch": Game.mochilas,
-		"jog": jog, "ini": ini, "col": col, "coltx": coltx, "colinfo": colinfo, "ninho": ninho_atual,
+		"jog": jog, "ini": ini, "mortos": _mortos.keys(), "arenas": arenas, "col": col, "coltx": coltx, "colinfo": colinfo, "ninho": ninho_atual,
 		"tob": [tobias.visible, tobias.global_position, tobias.rotation.y, caravana.vida, caravana.estado],
 		"ruina": ruina_andante.foto(),
 		"bichos": montarias.foto(),
@@ -6537,6 +6567,9 @@ func assinatura_mundo() -> String:
 func aplicar_foto_rapida(f: Dictionary) -> void:
 	var antes := _foto_anterior
 	_foto_anterior = f
+	for id in f.get("mortos", []):
+		if is_instance_valid(inimigos_rede.get(id)):
+			inimigos_rede[id].health = 0.0
 	var tob: Array = f.get("tob", [])
 	if tob.size() == 5:
 		tobias.visible = bool(tob[0])
@@ -6592,6 +6625,12 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 		Game.stock_changed.emit()
 	_aplicar_jogadores(f["jog"])
 	_aplicar_inimigos(f["ini"])
+	# fase, concha e barra de vida dos guardiões das Arenas (as do colosso da noite vêm em "colinfo")
+	var arenas: Dictionary = f.get("arenas", {})
+	for id in arenas:
+		if is_instance_valid(inimigos_rede.get(id)):
+			inimigos_rede[id].aplicar_rede(arenas[id])
+			inimigos_rede[id].set_meta("info", arenas[id])
 	montarias.aplicar_rede(f.get("bichos", []))
 	abrigo.aplicar_rede(f.get("abr", []))
 	defesa.aplicar_rede(f.get("vend", []))
@@ -6775,12 +6814,13 @@ func _aplicar_inimigos(ini: Array) -> void:
 			if is_instance_valid(e):
 				# saiu do alcance da foto (longe de todos): some sem fumaça
 				if e.health <= 0.5 or Util.flat_dist(e.global_position, player.global_position) < ALCANCE_FOTO - 20.0:
-					Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 3.0 if e.is_colossus else 1.0)
+					if not e.is_colossus:
+						Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 1.0)
 				if e.has_meta("morte_profana") and not e.is_colossus:
 					# morreu na magia profana (aviso "profano_morte" do anfitrião, hab_arma.gd): se desintegra
 					e.MagiaProfana.desintegrar(e.visual, float(e.get_meta("morte_profana")))
 				elif e.health <= 0.5 and e.is_colossus:
-					# colosso: desintegra na cor dele, como no anfitrião (enemy._remove)
+					# colosso: cai e se desfaz do jeito dele, como no anfitrião (enemy._remove)
 					e.VfxColossos.morte(e.visual, e.kind_fx(), self)
 				elif e.health <= 0.5:
 					e.Combate.cadaver(e.visual, player.global_position, e.is_colossus, altura(e.global_position) if e.voo > 0.0 else INF)

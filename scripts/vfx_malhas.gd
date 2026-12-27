@@ -465,7 +465,8 @@ static func poeira(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: D
 
 ## Pedaços da matéria do golpe: sobem rápido, freiam no ar, caem devagar, quicam e somem.
 ## op: "qtd" (14), "tam" (raio·0,13), "vel" (5,5·√raio m/s), "dir" (Vector3: puxa a chuva para um lado), "alto" (1: mais
-##   para cima), "vida" (1,8), "g_sobe" (26), "g_cai" (13), "forma" ("lasca"; "gota" para lodo e água).
+##   para cima), "vida" (1,8), "g_sobe" (26), "g_cai" (13), "forma" ("lasca", "cristal", "espinho", "caco"; "gota" para lodo e água),
+##   "chao" (y do chão, para o que se solta no alto; sem isso cai até `pos`).
 static func estilhacos(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -477,38 +478,41 @@ static func estilhacos(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, o
 	var gs := float(op.get("g_sobe", 26.0))
 	var gc := float(op.get("g_cai", 13.0))
 	var vida := float(op.get("vida", 1.8))
-	var terreno := Efeitos._terreno(raiz) if _segue(raiz, pos) else null
+	var terreno := Efeitos._terreno(raiz) if _segue(raiz, pos) or op.has("chao") else null
+	var piso := float(op.get("chao", pos.y))
 	var forma := String(op.get("forma", "lasca"))
-	var m := _mat("estilhaco" if forma == "lasca" else "pingo", pal, op)
+	var tres := forma in ["lasca", "cristal", "espinho", "caco"]  # as que têm três malhas
+	var m := _mat("pingo" if forma == "gota" else "estilhaco", pal, op)
 	_por_materia(m, pal, op, raiz, pos)
 	m.set_shader_parameter("vida", vida)
 	m.set_shader_parameter("g_sobe", gs)
 	m.set_shader_parameter("g_cai", gc)
 	m.set_shader_parameter("semente", randf() * 50.0)
 	var no := _peca(raiz, "Estilhacos", null, m, pos, 0.0)
-	for v in 3 if forma == "lasca" else 1:
-		var n := (qtd + 2 - v) / 3 if forma == "lasca" else qtd
+	for v in 3 if tres else 1:
+		var n := (qtd + 2 - v) / 3 if tres else qtd
 		if n <= 0:
 			continue
-		var mm := _multi(_malha("lasca_%d" % v if forma == "lasca" else forma), n)
+		var mm := _multi(_malha("%s_%d" % [forma, v] if tres else forma), n)
 		for i in n:
 			var a := randf() * TAU
 			var d := Vector3(cos(a), 0, sin(a))
 			var p := d * raio * sqrt(randf()) * 0.6
 			var v0 := (d * randf_range(0.35, 1.0) + puxa * randf_range(0.3, 1.0)) * vel * 0.75
 			v0.y = vel * randf_range(0.6, 1.25) * alto
-			var e := tam * (pow(randf_range(0.6, 1.25), 1.6) if forma == "lasca" else lerpf(0.4, 1.5, pow(randf(), 2.2)))
+			var e := tam * (pow(randf_range(0.6, 1.25), 1.6) if forma != "gota" else lerpf(0.4, 1.5, pow(randf(), 2.2)))
 			# segundos até o chão de onde ele cai
 			var anda := v0 * (1.0 - exp(-1.4 * 0.7)) / 1.4
 			var desce := 0.0
 			if terreno != null:
-				desce = float(terreno.altura(pos + p + Vector3(anda.x, 0, anda.z))) - pos.y
+				desce = _no_chao(terreno, Vector3(pos.x + p.x + anda.x, piso, pos.z + p.z + anda.z)).y - pos.y
 			var ts := v0.y / gs
 			var queda := maxf(0.0, 0.5 * v0.y * ts - desce + 0.05 * raio)
 			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * e), p + Vector3(0, 0.05 * raio, 0)))
 			mm.set_instance_custom_data(i, Color(v0.x, v0.y, v0.z, ts + sqrt(2.0 * queda / gc)))
 		var r := raio + vel * 1.2
-		_no_multi(no, mm, m, AABB(Vector3(-r, -5.0, -r), Vector3(r * 2.0, vel + 10.0, r * 2.0)))
+		var fundo := 5.0 + pos.y - piso
+		_no_multi(no, mm, m, AABB(Vector3(-r, -fundo, -r), Vector3(r * 2.0, vel + 5.0 + fundo, r * 2.0)))
 	_relogio(no, m, vida + 0.8, op)
 	return no
 
@@ -684,7 +688,8 @@ static func projetil(raiz: Node, de: Vector3, ate: Vector3, tempo: float, pal: D
 	var tam := float(op.get("tam", 1.6))
 	no.peca = solta(no, op.get("forma", "pedregulho"), tam, pal, _com({"calor": 0.35}, op))
 	if bool(op.get("trilha", true)):
-		var p := C.emissor(no, "fumaca_4x4", false, tam * 0.9, C.n(14), 0.6, true)
+		var p := C.emissor(no, "brasa", false, 1.0, C.n(14), 0.6)
+		p.mesh = tufo(tam)
 		p.one_shot = false
 		p.explosiveness = 0.0
 		p.local_coords = false
@@ -1119,7 +1124,8 @@ static func bola(raiz: Node, de: Vector3, ate: Vector3, tempo: float, pal: Dicti
 	no.global_position = de
 	var raio := float(op.get("raio", 0.8))
 	no.peca = bolha(no, de, raio, pal, _com({"sobe": 0.12, "estoura": tempo + 2.0, "treme": 0.16, "oca": 0.0, "calor": 0.5}, _com(op, {"pingos": false, "atraso": 0.0})))
-	var p := C.emissor(no, "fumaca_4x4", false, raio * 0.7, C.n(14), 0.55, true)
+	var p := C.emissor(no, "brasa", false, 1.0, C.n(14), 0.55)
+	p.mesh = tufo(raio * 0.8)
 	p.one_shot = false
 	p.explosiveness = 0.0
 	p.local_coords = false
@@ -1192,7 +1198,8 @@ static func impacto(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: 
 ## Cor do chão naquele ponto (main.cor_do_chao), para as placas, a poeira e a terra grudada combinarem com o bioma.
 static func cor_chao(raiz: Node, pos: Vector3) -> Color:
 	var t := Efeitos._terreno(raiz)
-	if t != null and t.has_method("cor_do_chao"):
+	# nas Arenas e na Fenda, 150 m abaixo do mapa, o chão é laje: a cor do bioma que está em cima não vale
+	if t != null and t.has_method("cor_do_chao") and absf(pos.y - float(t.altura(pos))) < 60.0:
 		return t.cor_do_chao(pos)
 	return Color(0.42, 0.4, 0.34)
 
@@ -1264,7 +1271,7 @@ static func _por_materia(m: ShaderMaterial, pal: Dictionary, op: Dictionary, rai
 			b = Color(0.24, 0.19, 0.17)
 		"lodo":
 			a = pal["borda"].darkened(0.35)
-			b = pal["energia"].lerp(pal["fumaca"], 0.35)
+			b = pal["energia"].lerp(pal["fumaca"], 0.3).darkened(0.14)
 		"bronze":
 			a = Color(0.2, 0.12, 0.05)
 			b = Color(0.66, 0.46, 0.2)
@@ -1402,6 +1409,22 @@ static func _quadro() -> Mesh:
 		q.size = Vector2.ONE
 		_cache["q"] = q
 	return _cache["q"]
+
+
+## Quadro de um tufo de pó solto (`tam` m) para CPUParticles3D com anim_speed 1: recebe a luz da cena (vfx/po_solto.gdshader).
+static func tufo(tam: float) -> Mesh:
+	var chave := "tufo|%.2f" % tam
+	if not _cache.has(chave):
+		if not _cache.has("mat_tufo"):
+			var m := ShaderMaterial.new()
+			m.shader = load("res://scripts/vfx/po_solto.gdshader")
+			m.set_shader_parameter("ruidos", _tex("vfx_ruidos"))
+			_cache["mat_tufo"] = m
+		var q := QuadMesh.new()
+		q.size = Vector2(tam, tam)
+		q.material = _cache["mat_tufo"]
+		_cache[chave] = q
+	return _cache[chave]
 
 
 ## Grade volta × altura (a forma sai do shader). UV.x volta, UV.y pé → ponta.

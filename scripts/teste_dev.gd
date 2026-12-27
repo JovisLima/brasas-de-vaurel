@@ -178,6 +178,7 @@ func _menu_colossos() -> void:
 		o.append(_opt(Elementos.nome_do_colosso(k, _nome_chefe(k), v), _chamar.bind(k), not is_instance_valid(main.colossus)))
 	if is_instance_valid(main.colossus):
 		o.append(_opt("Já há um colosso vivo: derrote-o primeiro.", Callable(), false))
+	o.append(_opt("%s, na Arena dela  (leva você até lá)" % _nome_chefe("sentinela"), _arena.bind("sino")))
 	o.append(_opt("Voltar", abrir))
 	main.menu.open("Chamar colosso", "Ele sai de um ninho e caminha até o Sino-Brasa, como numa noite de verdade.", o)
 
@@ -204,6 +205,14 @@ func _chamar(kind: String) -> void:
 		_tirar_colosso()
 	main._spawn_boss(kind, -1, _variante_de(kind))
 	main.hud.show_message("%s emergiu da névoa em %s." % [main.colossus.boss_name(), main.NINHOS[main.ninho_atual]["nome"]], 4.0)
+
+
+## A Sentinela não sai de ninho: espera na Arena da Terra do Sino. Abre o portal e entra, mesmo que ela já tenha caído.
+func _arena(id: String) -> void:
+	for k in 3:
+		Game.unlocks["encaixe:%s:%d" % [id, k]] = true
+	Game.unlocks.erase("arena:" + id)
+	main.exploracao.entrar(main.player, id)
 
 
 ## Chama a andarilha rara (se for noite, amanhece antes) e leva você para perto dela.

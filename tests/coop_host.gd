@@ -251,12 +251,49 @@ func _run() -> void:
 	main.colossus.global_position = c.global_position + Vector3(0, 0.5, -9.0)
 	main.colossus.elementais.usar("erupcoes", c)
 	check(await ate(func(): return c.males.has("fogo"), 8.0), "o ataque do Carapaçu de Fogo põe o convidado em chamas")
-	await wait(2.5)
+	# conjunto próprio: um golpe, a concha que quebra, a fúria e a morte acontecem aqui e chegam ao convidado
+	var car = main.colossus
+	await ate(func(): return car.livre(), 8.0)
+	car.luta.comecar("martelo", c, false)
+	await wait(0.5)
+	car.shell_hp = 1.0
+	car.take_hit(20.0, null)
+	check(car.shell_hp <= 0.0, "a concha do Carapaçu quebra")
+	car.take_hit(car.health - car.max_health * 0.45, null)
+	check(car.fase == 2 and car.shell_hp > 0.0, "com metade da vida o Carapaçu se enfurece e refaz meia concha")
+	check(await ate(func(): return car.visual.has_node("AuraFase2"), 8.0), "a fúria dele estoura e fica no corpo")
+	await wait(1.5)
+	for lig in car.died.get_connections():
+		car.died.disconnect(lig["callable"])  # sem prêmio nem votação: aqui só interessa ele cair
+	car.shell_hp = 0.0
+	car.health = 1.0
+	car.take_hit(50.0, null)
+	check(await ate(func(): return main.has_node("ColossoCaido"), 3.0), "o Carapaçu morre do jeito dele")
+	await wait(1.0)
 	if is_instance_valid(main.colossus):
 		main.colossus.queue_free()
 	main.colossus = null
 	for at in main.atacantes():
 		at.take_hit(99999.0, null)
+	# Arena: o convidado entra sozinho na da Sentinela; a barra de vida, a fase e a fúria do guardião chegam a ele
+	if c.dead:
+		c._respawn()
+		await wait(0.5)  # a volta dele chega primeiro ao convidado: senão ela desfaz a ida para a Arena
+	c.health = c.max_health
+	var fora_da_arena: Vector3 = c.global_position
+	for i_a in 3:
+		Game.unlocks["encaixe:sino:%d" % i_a] = true
+	Game.unlocks.erase("arena:sino")
+	main.exploracao.entrar(c, "sino")
+	var sen = main.exploracao.chefes.get("sino")
+	check(is_instance_valid(sen) and sen.kind == "sentinela" and main.colosso_da_vez() == null, "a Sentinela acorda para o convidado, e o anfitrião, lá fora, não a vê na barra")
+	await wait(2.5)
+	sen.take_hit(sen.health - sen.max_health * 0.45, null)
+	check(await ate(func(): return sen.fase == 2 and sen.visual.has_node("AuraFase2"), 8.0), "a Sentinela se enfurece na Arena")
+	await wait(1.5)
+	main.exploracao._teleportar(c, fora_da_arena)
+	main.exploracao.chefes.erase("sino")
+	sen.queue_free()
 	# chefe final no coop: o Silêncio ganha vida pelo convidado, e o ato 2 (Sinos Mudos) chega ao convidado
 	await wait(0.5)
 	main._spawn_boss("silencio", 0)

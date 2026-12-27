@@ -53,6 +53,8 @@ const KITS := {
 		# puxa o ar por 2,6 s e solta: golpe nas costas durante a carga devolve o rugido (boss.gd, _interromper_eco)
 		"rugido": {"clipe": "rugido", "bate": 78, "quadros": 112, "solta": 98, "anda": 0.0, "de": 0.0, "ate": 21.5, "cd": 19.0, "grande": true, "torce": 0.0,
 			"zonas": [{"forma": RODA, "a": 15.5, "b": 1.0, "vel": 34.0, "fixo": 36.0}]},
+		# fúria: bate no peito três vezes e crava os punhos no chão (boss._interromper)
+		"furia": {"clipe": "furia", "bate": 60, "quadros": 98, "solta": 82, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "zonas": []},
 	},
 	"sentinela": {
 		# de baixo para cima: uma coluna de cantaria brota onde o punho passou, balança e desaba
@@ -80,6 +82,8 @@ const KITS := {
 			"zonas": [{"forma": RODA, "em": "vitima", "a": 2.3, "t": 0.72, "dano": 1.2},
 				{"forma": RODA, "em": "vitima", "frente": 2.4, "lado": 3.3, "a": 2.3, "t": 0.84, "dano": 1.2},
 				{"forma": RODA, "em": "vitima", "frente": 2.4, "lado": -3.3, "a": 2.3, "t": 0.96, "dano": 1.2}]},
+		# fúria: rasga a fenda do peito e a ruína se ergue em volta (boss._interromper)
+		"furia": {"clipe": "furia", "bate": 48, "quadros": 100, "solta": 80, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "zonas": []},
 	},
 	"carapacu": {
 		# a pinça fechada desce como martelo e uma touceira de cristal brota da pancada
@@ -102,6 +106,8 @@ const KITS := {
 			"zonas": [{"forma": RODA, "em": "vitima", "a": 2.2, "t": 0.78, "dano": 1.15},
 				{"forma": RODA, "em": "vitima", "frente": -1.6, "lado": 3.4, "a": 2.2, "t": 0.9, "dano": 1.15},
 				{"forma": RODA, "em": "vitima", "frente": 3.4, "lado": -1.8, "a": 2.2, "t": 1.02, "dano": 1.15}]},
+		# fúria: chama as pedras de volta para a torre (boss._interromper)
+		"furia": {"clipe": "rugido", "bate": 32, "quadros": 80, "solta": 62, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "zonas": []},
 	},
 	"tecelao": {
 		# o fio que pende do fuso se desenrola rente ao chão e estala na ponta; furioso, volta com a outra mão
@@ -126,6 +132,8 @@ const KITS := {
 				{"forma": RODA, "em": "vitima", "frente": 1.6, "lado": -2.7, "a": 1.7, "t": 1.04, "dano": 0.85}, {"forma": RODA, "em": "vitima", "a": 2.6, "t": 1.55, "dano": 1.15}]},
 		# puxa quatro linhas da névoa: em cada ponta vem um Enfumado (boss._pescar; não entra no sorteio)
 		"invocar": {"clipe": "invocar", "bate": 42, "quadros": 84, "solta": 62, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "zonas": []},
+		# fúria: estica os fios até o chão e põe fogo neles (boss._interromper)
+		"furia": {"clipe": "rugido", "bate": 34, "quadros": 80, "solta": 62, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "zonas": []},
 	},
 	"arauto": {
 		# o sino vem de cima e bate de boca no chão: o beiço de bronze se solta; furioso, emenda numa pisada
@@ -149,6 +157,8 @@ const KITS := {
 		# furioso, aponta para cima e baixa a maça: um sino enferrujado despenca sobre cada um, toca uma vez e racha
 		"sinos": {"clipe": "invocar", "bate": 40, "quadros": 78, "solta": 56, "anda": 0.0, "de": 0.0, "ate": 24.0, "cd": 12.0, "peso": 1.6, "fase": 2,
 			"zonas": [{"forma": RODA, "em": "cada", "a": 2.4, "t": 0.9, "dano": 1.1}]},
+		# fúria: bate o sino da mão no sino do peito (boss._interromper)
+		"furia": {"clipe": "furia", "bate": 52, "quadros": 94, "solta": 78, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "zonas": []},
 	},
 	"mae_lodo": {
 		# a palma aberta estala no lodo: a coroa sobe em pontas e a poça fica; furiosa, emenda no abraço
@@ -175,6 +185,8 @@ const KITS := {
 		"dividir": {"clipe": "dividir", "bate": 37, "quadros": 76, "solta": 56, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0,
 			"zonas": [{"forma": RODA, "frente": 3.0, "lado": -4.2, "a": 1.2, "t": 0.6, "dano": 0.0}, {"forma": RODA, "frente": 3.0, "lado": 4.2, "a": 1.2, "t": 0.68, "dano": 0.0},
 				{"forma": RODA, "frente": 6.2, "lado": 0.0, "a": 1.2, "t": 0.76, "dano": 0.0}]},
+		# fúria: incha tremendo e estoura para cima (boss._interromper)
+		"furia": {"clipe": "furia", "bate": 48, "quadros": 100, "solta": 78, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "zonas": []},
 	},
 	"silencio": {
 		# a garra desce atravessada, do alto até rente ao chão do outro lado; do segundo ato em diante vem a outra mão atrás

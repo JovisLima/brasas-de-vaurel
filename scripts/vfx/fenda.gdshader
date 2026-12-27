@@ -74,7 +74,8 @@ void fragment() {
 	vec3 dentro = mix(parede, lava * mix(0.12, 1.0, calor), chao);
 	// sombra rente à boca e clarão em volta
 	float sombra = (1.0 - smoothstep(boca, boca + 1.1, q)) * 0.55 * ja * ponta;
-	float clarao = a.g * ja * ponta * calor * calor;
+	// na roda, a luz morre antes da beira: pequena, ela virava um disco claro no chão
+	float clarao = a.g * ja * ponta * calor * calor * (comprida ? 1.0 : (1.0 - longe) * (1.0 - longe * 0.4));
 	float some = fecha;
 	float alfa = max(buraco, sombra * (1.0 - buraco)) * some;
 	vec3 cor = mix(cor_fundo * 0.6, dentro * vec3(brilho), buraco) * alfa;

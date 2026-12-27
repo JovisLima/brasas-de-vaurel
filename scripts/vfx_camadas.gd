@@ -154,42 +154,6 @@ static func coluna(raiz: Node, pos: Vector3, alt: float, raio: float, pal: Dicti
 	return no
 
 
-## Aura presa num personagem por `dur`: partículas subindo em volta dos pés (segue quem anda). Devolve o emissor.
-## Opções: "tex" ("faisca"), "aditivo" (true), "tam" (0,14), "raio" (0,55), "subida" (1,6), "cores"/"pesos", "giro".
-static func aura(alvo: Node3D, pal: Dictionary, dur: float, qtd: int, op: Dictionary = {}) -> CPUParticles3D:
-	if not ok(alvo):
-		return null
-	var vida := 0.9
-	var p := emissor(alvo, op.get("tex", "faisca"), op.get("aditivo", true), float(op.get("tam", 0.14)), n(qtd), vida)
-	p.one_shot = false
-	p.explosiveness = 0.0
-	p.local_coords = false
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-	p.emission_ring_axis = Vector3.UP
-	var r := float(op.get("raio", 0.55))
-	p.emission_ring_radius = r
-	p.emission_ring_inner_radius = r * 0.7
-	p.emission_ring_height = 0.1
-	p.position = Vector3(0, 0.15, 0)
-	p.spread = 10.0
-	var sub := float(op.get("subida", 1.6))
-	p.initial_velocity_min = sub * 0.7
-	p.initial_velocity_max = sub * 1.2
-	p.gravity = Vector3.ZERO
-	p.tangential_accel_min = float(op.get("giro", 1.5))
-	p.tangential_accel_max = float(op.get("giro", 1.5)) * 1.5
-	p.color_ramp = rampa(float(op.get("alfa", 0.6)), true)
-	p.color_initial_ramp = sorteio(op.get("cores", [pal["nucleo"], pal["energia"]]), op.get("pesos", [0.4, 0.6]))
-	p.scale_amount_curve = curva(1.0, 0.3)
-	p.emitting = true
-	var tw := p.create_tween()
-	tw.tween_interval(maxf(0.1, dur))
-	tw.tween_callback(p.set.bind("emitting", false))
-	tw.tween_interval(vida + 0.2)
-	tw.tween_callback(p.queue_free)
-	return p
-
-
 # ---------------------------------------------------------------- camadas (emissores)
 
 ## Faíscas que irradiam no plano do chão e freiam (aditivas).

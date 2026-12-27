@@ -171,14 +171,6 @@ static func borda_de_dano(quem: Node, fracao: float) -> void:
 	tw.tween_property(rect, "modulate:a", 0.0, 0.45).set_ease(Tween.EASE_OUT)
 
 
-## Círculo no chão do golpe do colosso, que se fecha até a hora do impacto.
-## `kind` (opcional): borda na cor do colosso e a camada extra de VfxColossos.aviso (em todas as máquinas).
-static func aviso_colosso(main: Node3D, pos: Vector3, raio: float, tempo: float, kind: String = "") -> void:
-	if main == null or main.get("impactos") == null:
-		return
-	main.impactos.efeito("marca", pos, ["golpe", raio, tempo, kind] if kind != "" else ["golpe", raio, tempo])
-
-
 ## O corpo do monstro esquenta (brilho vermelho) enquanto prepara o golpe: é a hora de rolar.
 static func brilho_preparo(mi: MeshInstance3D, tempo: float, forca: float = 0.35, cor: Color = Color(1.0, 0.3, 0.08)) -> void:
 	if mi != null and is_instance_valid(mi) and mi.has_meta("shader_preparo"):
@@ -206,7 +198,7 @@ static func brilho_preparo(mi: MeshInstance3D, tempo: float, forca: float = 0.35
 ## Volta o corpo à cor normal (golpe saiu ou foi interrompido).
 static func apagar_preparo(mi: MeshInstance3D) -> void:
 	if mi != null and is_instance_valid(mi) and mi.has_meta("shader_preparo"):
-		var tp = mi.get_meta("tw_preparo", null)
+		var tp = mi.get_meta("tw_preparo") if mi.has_meta("tw_preparo") else null
 		if tp is Tween and tp.is_valid():
 			tp.kill()
 		(mi.material_override as ShaderMaterial).set_shader_parameter("preparo", 0.0)
@@ -214,7 +206,7 @@ static func apagar_preparo(mi: MeshInstance3D) -> void:
 	var m := _material(mi)
 	if m == null or not m.has_meta("brilho_base"):
 		return
-	var tw = mi.get_meta("tw_preparo", null)
+	var tw = mi.get_meta("tw_preparo") if mi.has_meta("tw_preparo") else null
 	if tw is Tween and tw.is_valid():
 		tw.kill()
 	m.emission = m.get_meta("cor_brilho")

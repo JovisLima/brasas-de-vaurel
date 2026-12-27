@@ -120,6 +120,26 @@ preta; o que a desenha é uma luz fria de um lado só. Ele flutua: a altura e o 
 | `invocar` (ato 3) | nenhum | planta; abre o ar como cortina | dois rasgos; de cada um sai um Enfumado |
 | `ato` (troca de ato) | nenhum | desaba e se ergue | a luz some num raio de 17 m e a tinta irrompe em flor |
 
+## Fúria, corpo enfurecido, morte e momentos da luta
+
+A fúria é um golpe do kit ("furia"; no Silêncio, "ato"), interrompe o que ele fazia e não fere ninguém. Na pancada dela o
+corpo cresce, a pele acende e entra o que escapa dele até o fim da luta (`em_furia`). A morte (`morre`) tem clipe próprio e o
+corpo vira a matéria de que ele é feito.
+
+| Colosso | Fúria | O que escapa do corpo depois | Morte | Momento que não é golpe |
+|---|---|---|---|---|
+| Eco-de-Pedra | três batidas no peito, e a serra responde: o chão se ergue em rodas | lascas quentes caem dele e o chão racha onde pisa | volta a ser pedregulho, da cabeça para o chão | `engasga`: o rugido volta para dentro e estoura nas costas |
+| Sentinela | abre o próprio peito e o templo se ergue em volta | o sino do peito aberto não para de zumbir | a última badalada, e a estátua vira ruína | |
+| Carapaçu | as pedras voltam para a torre e o inverno sai dela | a torre despeja frio, que escorre pelo casco e gela o chão | o próprio inverno o congela, e ele estilhaça | `concha`: a torre larga as ameias e o frio desce até o chão |
+| Tecelão | a teia inteira pega fogo e volta para ele | os fios soltos das mãos queimam enquanto ele anda | o boneco cujos fios arrebentam, e o fogo leva o pano | os fios-âncora se partem e queimam até ele (`anchor.gd`) |
+| Arauto | o sino da mão contra o do peito, até soltar lasca | as juntas cospem faísca e a ferrugem escorre | a ferrugem toma tudo e a armadura vazia cai aos pedaços | `afinado`: o som sai redondo e as letras acendem inteiras no chão |
+| Mãe-Lodo | o chão inteiro ferve com ela e estoura de dentro para fora | o lodo escorre dos braços e borbulha onde ela pisa | perde a forma e volta a ser poça | `seca`: vapor e cascas de barro |
+| O Silêncio | (`ato`) desaba em tinta e se ergue de novo | pinceladas sobem em volta do manto | o sino volta a soar, e cada toque arranca um pedaço dele | `toque` e `rompe`: o sino reforjado arranca tiras do véu; os Sinos Mudos se partem (`anchor.gd`) |
+
+**Som.** Cada um tem voz (sai antes de uns golpes, não de todos), vento antes da pancada, a pancada da sua matéria, fúria,
+morte e passo. O chão treme no passo conforme a distância. Quem leva o golpe é jogado para o lado da pancada, e a câmera vai
+junto.
+
 ## Ordem de trabalho
 
 Eco primeiro, como padrão de qualidade. Depois Sentinela e Carapaçu, Tecelão e Arauto, Mãe-Lodo e Silêncio. Cada leva: animação
