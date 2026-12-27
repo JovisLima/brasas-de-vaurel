@@ -11,7 +11,8 @@ void vertex() {
 	float f = INSTANCE_CUSTOM.x * 80.0;
 	float t = TIME * 0.6 + f;
 	vec3 onde = vec3(sin(t * 0.9) + 0.5 * sin(t * 2.1 + 1.0), 0.45 * sin(t * 1.3), cos(t * 0.7) + 0.5 * sin(t * 1.7)) * 0.9;
-	float pisca = smoothstep(-0.2, 0.7, sin(TIME * 1.7 + f * 1.9));
+	// cor preta = lugar sem luz (fora da mata): nada, nem sombra
+	float pisca = smoothstep(-0.2, 0.7, sin(TIME * 1.7 + f * 1.9)) * step(0.02, max(COLOR.r, max(COLOR.g, COLOR.b)));
 	cor = vec4(COLOR.rgb, pisca * forca);
 	vec3 c = (VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz + onde, 1.0)).xyz;
 	// o quadro é maior que o ponto: sobra lugar para o halo e as pontas

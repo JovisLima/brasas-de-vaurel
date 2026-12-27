@@ -12,7 +12,8 @@ vec4 ponto_vivo(vec2 uv, vec3 cor, float pisca) {
 	float abre = smoothstep(0.55, 1.0, pisca);
 	vec2 q = abs(p);
 	float pontas = max(exp(-q.x * 26.0) * smoothstep(0.95 * abre, 0.0, q.y), exp(-q.y * 26.0) * smoothstep(0.6 * abre, 0.0, q.x)) * abre;
-	vec3 clara = mix(cor, vec3(1.0), 0.72);
-	vec3 c = cor * (halo * 0.55 + corpo * 0.95 + pontas * 0.8) + clara * miolo * 1.2;
+	vec3 clara = mix(cor, vec3(1.0), 0.6);
+	vec3 viva = mix(cor, cor * cor, 0.75);
+	vec3 c = viva * (halo * 0.55 + corpo * 0.95 + pontas * 0.8) + clara * miolo * 1.2;
 	return vec4(c, clamp(corpo * 0.6 + halo * 0.25, 0.0, 1.0)) * fim;
 }

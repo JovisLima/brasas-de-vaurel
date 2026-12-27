@@ -90,13 +90,7 @@ func _vulcao(centro: Vector3) -> void:
 	var alto_modelo := float(v.get_meta("altura"))
 	topo.y = maxf(topo.y, casca.global_position.y + alto_modelo * 0.86)
 	# lago de lava na cratera
-	var lava := MeshInstance3D.new()
-	lava.mesh = Util.cyl(8.0, 8.0, 0.2, 28)
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://scripts/lava_lago.gdshader")
-	m.set_shader_parameter("ruidos", Fx._ruidos())
-	lava.material_override = m
-	lava.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lava := _lago_de_lava(8.0)
 	add_child(lava)
 	lava.global_position = topo + Vector3(0, 1.2, 0)
 	var luz := OmniLight3D.new()
@@ -114,22 +108,22 @@ func _vulcao(centro: Vector3) -> void:
 	brasas.scale_amount_max = 6.5
 	# coluna de fumaça escura, levada pelo vento: rolos que recebem a luz da cena e saem acesos da cratera
 	var p := CPUParticles3D.new()
-	p.amount = 34
+	p.amount = 40
 	p.lifetime = 14.0
 	p.preprocess = 14.0
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = 4.0
 	p.direction = Vector3.UP
 	p.spread = 9.0
-	p.initial_velocity_min = 2.5
-	p.initial_velocity_max = 3.5
-	p.gravity = Vector3(1.2, 0.3, 0.4)
+	p.initial_velocity_min = 3.4
+	p.initial_velocity_max = 4.6
+	p.gravity = Vector3(0.9, 0.3, 0.3)
 	p.angle_min = -180.0
 	p.angle_max = 180.0
 	p.scale_amount_min = 0.75
 	p.scale_amount_max = 1.25
 	p.scale_amount_curve = Fx.curva_cresce(0.55, 2.6)
-	p.mesh = Fx.malha_fumaca(13.0, Color(0.2, 0.18, 0.18), 0.9)
+	p.mesh = Fx.malha_fumaca(16.0, Color(0.2, 0.18, 0.18), 0.9)
 	var ramp := Gradient.new()
 	ramp.offsets = PackedFloat32Array([0.0, 0.06, 0.5, 1.0])
 	ramp.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.95), Color(1.5, 1.45, 1.42, 0.7), Color(2.0, 1.95, 1.9, 0)])
@@ -137,6 +131,18 @@ func _vulcao(centro: Vector3) -> void:
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(p)
 	p.global_position = topo + Vector3(0, 3, 0)
+
+
+func _lago_de_lava(raio: float) -> MeshInstance3D:
+	var lava := MeshInstance3D.new()
+	lava.mesh = Util.cyl(raio, raio, 0.2, 28)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/lava_lago.gdshader")
+	m.set_shader_parameter("ruidos", Fx._ruidos())
+	m.set_shader_parameter("raio", raio)
+	lava.material_override = m
+	lava.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return lava
 
 
 # ---------------------------------------------------------------- nuvens no vão
@@ -269,18 +275,11 @@ func _neve(centro: Vector3, raio: float) -> void:
 	p.scale_amount_max = 1.3
 	p.tangential_accel_min = -0.4
 	p.tangential_accel_max = 0.4
-	# floco macio que recebe a luz da cena: de noite é cinza azulado, e não um ponto branco aceso
 	var q := QuadMesh.new()
-	q.size = Vector2(0.19, 0.19)
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = Fx._textura_macia()
-	m.albedo_color = Color(0.95, 0.97, 1.0)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.billboard_keep_scale = true
-	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
-	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	m.roughness = 1.0
+	q.size = Vector2(0.17, 0.17)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/floco_ar.gdshader")
+	m.set_shader_parameter("ruidos", Fx._ruidos())
 	q.material = m
 	p.mesh = q
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

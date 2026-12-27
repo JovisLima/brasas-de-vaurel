@@ -3,7 +3,7 @@
 extends RefCounted
 
 const MOSTRA := ["tocha", "fogueira", "fogueira_azul", "fogueira_roxa", "forja", "brasas", "brasas_centelha", "incendio", "chamine",
-	"vapor", "pega", "vagalumes", "vulcao", "cinzas_voando", "neve", "folhas"]
+	"vapor", "pega", "vagalumes", "pontos_vivos", "lanterna", "vulcao", "lava", "cinzas_voando", "neve", "folhas"]
 
 
 static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
@@ -60,7 +60,35 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 			v.position = Vector3(0, 0.8, 0)
 			no.add_child(v)
 			lm.free()
-		"vulcao", "cinzas_voando", "neve", "folhas":
+		"pontos_vivos":
+			# os de fauna_viva.gd: mata, Charco e Geleira
+			var q := QuadMesh.new()
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.use_custom_data = true
+			mm.mesh = q
+			mm.instance_count = 24
+			var cores: Dictionary = load("res://scripts/fauna_viva.gd").CORES_LUZ
+			for i in 24:
+				mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3((i % 8) * 0.8 - 2.8, 0.7 + (i / 8) * 0.7, (i % 3) - 1.0)))
+				mm.set_instance_custom_data(i, Color(randf(), randf_range(0.16, 0.3), 0, 0))
+				mm.set_instance_color(i, cores.values()[(i / 3) % cores.size()] if i % 6 != 5 else Color(0, 0, 0))
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			var m := ShaderMaterial.new()
+			m.shader = load("res://scripts/vagalume.gdshader")
+			m.set_shader_parameter("forca", 1.5)
+			mi.material_override = m
+			no.add_child(mi)
+		"lanterna":
+			var ln := Node3D.new()
+			no.add_child(ln)
+			ln.position = Vector3(0, 2.4, 0)
+			load("res://scripts/forte_acampamento.gd")._lanterna(ln, "Luz")
+			_lenha(no)
+			load("res://scripts/forte_acampamento.gd")._faiscas(no, Vector3(0, 0.4, 0))
+		"vulcao", "lava", "cinzas_voando", "neve", "folhas":
 			var vm = load("res://scripts/vida_mapa.gd").new()
 			vm.main = raiz
 			no.add_child(vm)
@@ -68,6 +96,8 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 			match nome:
 				"vulcao":
 					vm._vulcao(pos)
+				"lava":
+					vm.add_child(vm._lago_de_lava(8.0))
 				"neve":
 					vm._neve(pos, 6.0)
 				"folhas":

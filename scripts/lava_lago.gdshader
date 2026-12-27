@@ -38,9 +38,9 @@ void fragment() {
 	float viva = 1.0 - smoothstep(0.03, mix(0.1, 0.42, clamp(quente, 0.0, 1.0)), fresta);
 	float pulso = 0.82 + 0.18 * sin(TIME * 0.9 + n * 9.0);
 	vec3 crosta = mix(vec3(0.03, 0.018, 0.016), vec3(0.11, 0.045, 0.03), n);
-	vec3 lava = mix(vec3(0.85, 0.09, 0.008), vec3(1.0, 0.46, 0.08), smoothstep(0.35, 1.0, viva)) * pulso;
-	vec3 c = mix(crosta, lava * 1.6, smoothstep(0.02, 0.4, viva));
-	c += vec3(0.5, 0.07, 0.01) * clamp(quente, 0.0, 1.0) * 0.35;
-	c = mix(c, vec3(1.0, 0.8, 0.42) * 1.7, smoothstep(0.82, 1.0, viva) * smoothstep(0.55, 0.95, quente));
+	vec3 lava = mix(vec3(0.8, 0.07, 0.006), vec3(1.0, 0.36, 0.04), smoothstep(0.35, 1.0, viva)) * pulso;
+	vec3 c = mix(crosta, lava * 1.4, smoothstep(0.02, 0.4, viva));
+	c += vec3(0.5, 0.07, 0.01) * clamp(quente, 0.0, 1.0) * 0.18;
+	c = mix(c, vec3(1.0, 0.66, 0.24) * 1.5, smoothstep(0.9, 1.0, viva) * smoothstep(0.65, 1.0, quente));
 	ALBEDO = c;
 }

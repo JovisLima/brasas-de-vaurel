@@ -517,7 +517,7 @@ func _rolos(no: Node3D, tam: float, cor: Color, qtd: int, vida: float, junto: fl
 ## que saltam da lenha molhada.
 func _vapor(p: Vector3) -> void:
 	var no := C.temporario(main, p, "VaporDaChuva", 3.4)
-	var claro := _rolos(no, 1.05, Color(0.84, 0.87, 0.88), 9, 1.5, 0.55, 0.75)
+	var claro := _rolos(no, 1.15, Color(0.6, 0.635, 0.65), 9, 1.5, 0.55, 0.62)
 	claro.spread = 28.0
 	claro.initial_velocity_min = 0.9
 	claro.initial_velocity_max = 2.0
@@ -525,7 +525,7 @@ func _vapor(p: Vector3) -> void:
 	claro.damping_min = 0.6
 	claro.damping_max = 1.2
 	claro.emitting = true
-	var fio := _rolos(no, 0.7, Color(0.2, 0.19, 0.19), 7, 2.6, 0.0, 0.7)
+	var fio := _rolos(no, 0.75, Color(0.33, 0.32, 0.315), 7, 2.6, 0.0, 0.6)
 	fio.spread = 7.0
 	fio.initial_velocity_min = 0.7
 	fio.initial_velocity_max = 1.1
@@ -540,7 +540,7 @@ func _labareda(p: Vector3) -> void:
 	var pal := C.paleta(Color(1.0, 0.5, 0.15))
 	var no := C.temporario(main, p, "FogoPegou", 2.0)
 	C.luz(no, Vector3(0, 0.5, 0), pal["energia"], 2.6, 5.0, 0.28)
-	var bafo := _rolos(no, 0.95, Color(0.1, 0.085, 0.08), 6, 0.95, 0.9, 0.8, 0.9)
+	var bafo := _rolos(no, 0.95, Color(0.2, 0.17, 0.155), 6, 0.95, 0.9, 0.6, 0.9)
 	bafo.spread = 40.0
 	bafo.initial_velocity_min = 0.8
 	bafo.initial_velocity_max = 1.8

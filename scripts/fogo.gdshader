@@ -78,7 +78,7 @@ void fragment() {
 	}
 	// o pé é redondo: sem isto ele acaba numa linha reta no chão
 	float xq = (UV.x - 0.5) * 2.0;
-	float a = smoothstep(0.0, 0.09, q) * smoothstep(0.0, 0.09, y - 0.2 * xq * xq + (n - 0.5) * 0.1) * smoothstep(1.0, 0.86, abs(xq));
+	float a = smoothstep(0.0, 0.09, q) * smoothstep(0.0, 0.09, y - 0.42 * xq * xq + (n - 0.5) * 0.1) * smoothstep(1.0, 0.86, abs(xq));
 	// degraus de tinta: vinho, laranja, âmbar e o miolo claro só embaixo, riscados por dentro
 	float k = q * (1.06 - 0.6 * y) + (0.5 - n) * 0.3 + (fio - 0.5) * 0.5;
 	vec3 borda = mix(vec3(0.17, 0.012, 0.004), tinta * tinta * 0.06, troca);
