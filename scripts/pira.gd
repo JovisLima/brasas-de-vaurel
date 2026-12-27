@@ -51,7 +51,7 @@ func _ready() -> void:
 	_luz.omni_range = 6.0
 	_luz.position = Vector3(0, 1.8, 0)
 	no.add_child(_luz)
-	_placa = Util.sign_label(no, "Pira de Oferenda  (E)", Vector3(0, 2.8, 0))
+	_placa = Util.sign_label(no, "Pira de Oferenda  (F)", Vector3(0, 2.8, 0))
 	_aplicar_visual()
 
 
@@ -68,7 +68,7 @@ func eh_estacao(n) -> bool:
 
 
 func texto_prompt(_n) -> String:
-	return "E: Pira de Oferenda (%d de %d)" % [pontos, meta()]
+	return "F: Pira de Oferenda (%d de %d)" % [pontos, meta()]
 
 
 ## Pontos para o próximo acendimento: cresce a cada vez e com o número de jogadores.

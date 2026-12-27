@@ -172,6 +172,8 @@ func take_hit(_amount: float, from: Node3D) -> void:
 			amount += 1
 		if from.main.desafio.tem("colheita_magra"):
 			amount = maxi(1, amount / 2)
+		if kind == "pedra":
+			amount += from.main.tempo.pedra_extra()
 	hits_left -= 1
 	var chip := Color(0.55, 0.38, 0.2) if kind == "madeira" else base_color
 	Fx.play(kind)

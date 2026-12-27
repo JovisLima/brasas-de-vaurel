@@ -1,4 +1,4 @@
-## Fotos do começo sem recursos: galhos e pedrinhas no chão (com o aviso "E: pegar"), soco numa árvore
+## Fotos do começo sem recursos: galhos e pedrinhas no chão (com o aviso "F: pegar"), soco numa árvore
 ## (1/3, 2/3, +1 madeira) e a forja do Ivo com o Machado de Madeira (5 madeira e 3 pedra).
 ## godot --path . --rendering-driver opengl3 --resolution 1600x900 res://tests/fotos_inicio.tscn -- <pasta>
 extends "res://tests/fotos_terras.gd"

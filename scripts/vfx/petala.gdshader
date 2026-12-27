@@ -23,6 +23,7 @@ uniform float semente = 0.0;
 uniform float brilho = 1.0;
 uniform float corpo = 0.75;      // o quanto cobre (alfa) fora do miolo
 uniform float arco = 1.0;        // fração da volta (leque < 1)
+uniform float liso = 0.0;        // 1 = riscos largos e beira mole (água, lodo) em vez de fiapos
 uniform vec3 cor_miolo : source_color = vec3(1.0, 0.93, 0.8);
 uniform vec3 cor_luz : source_color = vec3(1.0, 0.5, 0.16);
 uniform vec3 cor_borda : source_color = vec3(0.3, 0.1, 0.03);
@@ -50,6 +51,7 @@ void fragment() {
 	float ponta = dot(texture(pontas, vec2(UV.x * petalas + semente, 0.5)), qual);
 	float risco = texture(ruidos, vec2(UV.x * riscos.x * arco + semente, UV.y * riscos.y - t * corre)).r;
 	float largo = texture(ruidos, vec2(UV.x * riscos.x * 0.45 * arco + semente * 2.0, UV.y * riscos.y * 0.6 - t * corre * 0.7)).g;
+	risco = mix(risco, texture(ruidos, vec2(UV.x * riscos.x * 0.7 * arco + semente * 3.1, UV.y * riscos.y * 0.8 - t * corre * 0.85)).g, liso);
 	float v = UV.y / mix(0.42, 1.0, ponta);
 	float idade = clamp(t / dura, 0.0, 1.0);
 	// contorno em pontas, com fiapos

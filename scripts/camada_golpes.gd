@@ -155,7 +155,7 @@ static func _carregar(modelo: Node3D, sk: Skeleton3D) -> Dictionary:
 	return r
 
 
-## A camada cuida deste golpe? (os combos; giro carregado, habilidades e conjurar continuam no corpo.gd)
+## A camada cuida deste golpe? (os combos antigos; o resto continua no corpo.gd)
 func faz(tipo: String, nome: String) -> bool:
 	return GOLPES.has(tipo) and nome in corpo.COMBOS[tipo]
 
@@ -186,9 +186,9 @@ func _trocar(clipe: String, ini: float, fim: float, mistura: float) -> void:
 
 
 func _ativa() -> bool:
-	return GOLPES.has(corpo.tipo) and not corpo.montado and not corpo.morto and not corpo.escalando and corpo.carga <= 0.0 \
+	return GOLPES.has(corpo.tipo) and not corpo.montado and not corpo.morto and not corpo.escalando \
 		and corpo.rolando <= 0.0 and not corpo.em_movimento() and not corpo.esquivando() \
-		and (not corpo.em_golpe() or corpo.golpe_na_camada)
+		and (corpo.em_coreografia() or (corpo.carga <= 0.0 and (not corpo.em_golpe() or corpo.golpe_na_camada)))
 
 
 func _process_modification_with_delta(delta: float) -> void:
@@ -373,7 +373,7 @@ func _duas_maos() -> void:
 		pulso_d += puxa
 		corpo._braco("Right", pulso_d, _cotovelo("Right"), base)
 	pulso_e = corpo._pos("LeftHand").lerp(pulso_e, _peso_tronco)
-	corpo._braco("Left", pulso_e, Vector3(0.7, -0.7, -0.2).normalized(), (corpo._base("LeftHand") as Basis).slerp(mao_e, _peso_tronco), corpo.PULSO_CONJURAR)
+	corpo._braco("Left", pulso_e, Vector3(0.7, -0.7, -0.2).normalized(), (corpo._base("LeftHand") as Basis).slerp(mao_e, _peso_tronco), corpo.PULSO_SOLTO)
 
 
 ## Para onde o cotovelo dobra na pose atual.

@@ -19,14 +19,15 @@ const FRACO := 0.75
 ## Golpe sem elemento nenhum, mesmo saindo de uma arma: terceiro argumento de take_hit.
 const NEUTRO := "neutro"
 
-## "forte": quem ele vence. "motivo": por quê (fichas e bestiário). "cor": interface e números de dano.
+## "forte": quem ele vence. "motivo": por quê (fichas e bestiário). "golpes": o que o acúmulo faz no alvo
+## (scripts/estados_elementais.gd). "cor": interface e números de dano.
 const DADOS := {
-	"fogo": {"nome": "Fogo", "forte": ["gelo", "sombra"], "motivo": "O fogo derrete o gelo e acaba com a sombra.", "cor": Color(1.0, 0.45, 0.16)},
-	"gelo": {"nome": "Gelo", "forte": ["agua", "terra"], "motivo": "O gelo congela a água e racha a terra.", "cor": Color(0.6, 0.9, 1.0)},
-	"agua": {"nome": "Água", "forte": ["fogo", "sombra"], "motivo": "A água apaga o fogo e lava a sombra.", "cor": Color(0.26, 0.62, 1.0)},
-	"raio": {"nome": "Raio", "forte": ["agua", "gelo"], "motivo": "O raio corre pela água e estilhaça o gelo.", "cor": Color(1.0, 0.86, 0.3)},
-	"terra": {"nome": "Terra", "forte": ["raio", "fogo"], "motivo": "A terra engole o raio e abafa o fogo.", "cor": Color(0.8, 0.62, 0.36)},
-	"sombra": {"nome": "Sombra", "forte": ["terra", "raio"], "motivo": "A sombra apodrece a terra e apaga o raio.", "cor": Color(0.7, 0.48, 1.0)},
+	"fogo": {"nome": "Fogo", "forte": ["gelo", "sombra"], "motivo": "O fogo derrete o gelo e acaba com a sombra.", "golpes": "Golpes seguidos põem o alvo em chamas.", "cor": Color(1.0, 0.45, 0.16)},
+	"gelo": {"nome": "Gelo", "forte": ["agua", "terra"], "motivo": "O gelo congela a água e racha a terra.", "golpes": "Golpes seguidos congelam o alvo (o colosso fica mais lento).", "cor": Color(0.6, 0.9, 1.0)},
+	"agua": {"nome": "Água", "forte": ["fogo", "sombra"], "motivo": "A água apaga o fogo e lava a sombra.", "golpes": "Golpes seguidos encharcam: o alvo fica lento, e raio e gelo pegam nele em dobro.", "cor": Color(0.26, 0.62, 1.0)},
+	"raio": {"nome": "Raio", "forte": ["agua", "gelo"], "motivo": "O raio corre pela água e estilhaça o gelo.", "golpes": "Golpes seguidos eletrocutam: o alvo leva mais dano e a descarga pula para quem está perto.", "cor": Color(1.0, 0.86, 0.3)},
+	"terra": {"nome": "Terra", "forte": ["raio", "fogo"], "motivo": "A terra engole o raio e abafa o fogo.", "golpes": "Golpes seguidos abalam: o alvo fica tonto (o colosso demora mais a bater).", "cor": Color(0.8, 0.62, 0.36)},
+	"sombra": {"nome": "Sombra", "forte": ["terra", "raio"], "motivo": "A sombra apodrece a terra e apaga o raio.", "golpes": "Golpes seguidos enfraquecem: o alvo machuca menos.", "cor": Color(0.7, 0.48, 1.0)},
 }
 
 ## Elemento de nascença de cada colosso (tempo limpo).
@@ -40,7 +41,7 @@ const NOME_VARIANTE := {
 	"sentinela": "Sentinela", "arauto": "Arauto",
 }
 ## Variante que cada tempo traz. A trovoada é uma chuva com raios (tempo.trovoada).
-const DO_TEMPO := {"nevasca": "gelo", "chuva_cinzas": "fogo", "chuva": "agua", "neblina": "sombra"}
+const DO_TEMPO := {"nevasca": "gelo", "chuva_cinzas": "fogo", "chuva": "agua", "neblina": "sombra", "vendaval": "terra"}
 
 ## Elemento dos monstros (quem não está aqui não tem: Enfumados, Rastejantes, Cuspidores, Pavios, animais...).
 const DOS_INIMIGOS := {
@@ -155,8 +156,8 @@ static func resistem_a(el: String) -> Array:
 static func texto_arma(el: String) -> String:
 	if not DADOS.has(el):
 		return ""
-	return "+%d%% de dano em alvos de %s. −%d%% em alvos de %s." % [roundi((FORTE - 1.0) * 100.0), nomes(DADOS[el]["forte"]),
-		roundi((1.0 - FRACO) * 100.0), nomes(resistem_a(el))]
+	return ("+%d%% de dano em alvos de %s. −%d%% em alvos de %s." % [roundi((FORTE - 1.0) * 100.0), nomes(DADOS[el]["forte"]),
+		roundi((1.0 - FRACO) * 100.0), nomes(resistem_a(el))]) + "\n" + String(DADOS[el]["golpes"])
 
 
 ## Bestiário: "Elemento: Gelo. Fraqueza: Fogo e Raio. Resiste a Gelo, Água e Terra."

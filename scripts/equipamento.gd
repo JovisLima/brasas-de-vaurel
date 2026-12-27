@@ -400,6 +400,35 @@ static func arma(p: Node3D, id: String) -> void:
 			_cabo(p, 1.0)
 
 
+## Arma do cinto, presa às costas de chapa contra elas e sem luz nem faíscas. As curtas ficam com o cabo no ombro
+## direito e a cabeça no quadril esquerdo, onde a mão pega; as de haste, com a ponta para cima.
+static func nas_costas(corpo, id: String, pintura: String = "") -> Node3D:
+	var sk: Skeleton3D = corpo._sk
+	if sk == null or corpo.punho == null or not Game.WEAPONS.has(id) or id == "maos":
+		return null
+	var ba := BoneAttachment3D.new()
+	ba.name = "ArmaDoCinto"
+	ba.bone_name = sk.get_bone_name(corpo._o["Spine2"])
+	sk.add_child(ba)
+	var p := Node3D.new()
+	ba.add_child(p)
+	arma(p, id)
+	pintar(p, pintura)
+	for n in p.find_children("*", "", true, false):
+		if n is CPUParticles3D or n is Light3D:
+			n.queue_free()
+	var t: Array = ARMA_TRIPO.get(id, [1.0, 0.12, 0.0])
+	var haste := float(t[0]) > 1.3
+	var y := Vector3(-0.42, 0.9, 0.0).normalized() if haste else Vector3(0.52, -0.85, 0.0).normalized()
+	var z := Vector3(0, 0, -1)
+	var meio := Vector3(0.0, -0.04 if haste else -0.1, -0.2)
+	var no_modelo := Transform3D(Basis(y.cross(z), y, z), (corpo._p("Spine2") as Vector3) + meio - y * (float(t[0]) * 0.5 - float(t[1])))
+	var tr := Transform3D(corpo._b("Spine2"), corpo._p("Spine2")).affine_inverse() * no_modelo
+	# o osso está na unidade do esqueleto; o punho, em metros vezes a escala do modelo
+	p.transform = Transform3D(tr.basis * Basis.from_scale((corpo.punho as Node3D).basis.get_scale()), tr.origin / corpo._k)
+	return ba
+
+
 ## Peças de armadura. `modelo` é o personagem; devolve os nós criados (para limpar depois).
 static func armadura(modelo: Node3D, id: String) -> Array:
 	var feitas: Array = []

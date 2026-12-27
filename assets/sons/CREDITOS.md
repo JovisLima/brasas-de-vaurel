@@ -90,11 +90,24 @@ Clima que muda o mapa: `amb_chuva`, `amb_fogo` e `amb_fervura` foram sintetizado
 
 **Antes de vender o jogo** (vale também para o trovão, abaixo): a conta do ElevenLabs está no plano "pay as you go". A ajuda deles, lida em 27/12/2026, garante uso comercial para o que foi feito com assinatura paga e não fala desse plano. Confirmar com o ElevenLabs, ou assinar um plano pago e gerar de novo.
 
+## Golpes e habilidades das classes (sons_golpes.gd, HabArma.SONS)
+
+| arquivo | uso | origem |
+|---|---|---|
+| el_terra, el_fogo, el_gelo, el_agua, el_raio, el_sombra, el_lodo, el_sino | o elemento da arma no ataque pesado, no carregado e no último golpe do combo; el_sino também na Badalada do Sineiro e el_terra na queda do Andarilho | gerados para o jogo no Mirelo (conta do autor do jogo), cortados e nivelados por código |
+| carga | a energia subindo enquanto o ataque pesado é segurado | idem, tocado de trás para a frente |
+| hab_onda_choque, hab_bigorna, hab_funda, hab_chuva_pedras, hab_circulo_sal, hab_socorro, hab_nevoa, hab_laco, hab_rede, hab_cancao, hab_refrao, hab_armar | uma habilidade de classe cada | idem |
+| hab_muralha_viva | Muralha Viva e o golpe que a encerra (Baluarte) | idem |
+| hab_reparo | Dobre Protetor | montado com el_sino e os sons madeira e pedra deste jogo |
+
+**Antes de vender o jogo**: confirmar nos termos do Mirelo o uso comercial do que foi gerado nesta conta.
+
 ## Trovoada (tempo.gd)
 
 | arquivo | uso | origem |
 |---|---|---|
 | trovao_1, trovao_2 | trovão que chega depois do relâmpago | gerados para o jogo no ElevenLabs (conta do autor do jogo, uso comercial liberado pelo plano pago), cortados e nivelados com ffmpeg |
+| raio_cai_1/2, gelo_brota_1/2, fogo_brota_1/2, agua_onda_1/2, agua_jorro_1/2, terra_brota_1/2, sombra_brota_1/2 | ataques elementais dos colossos | gerados para o jogo no ElevenLabs (conta do autor do jogo, uso comercial liberado pelo plano pago), cortados e nivelados com ffmpeg |
 
 ## Chuva na vila (fogos_vila.gd, vigia.gd, abrigo.gd)
 

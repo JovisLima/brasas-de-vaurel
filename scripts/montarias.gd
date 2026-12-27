@@ -1,5 +1,5 @@
 ## Pets e montarias (bicho.ESPECIES): vivem nas regiões de fora.
-## Fale com um (E) e ofereça um petisco do estoque: companheiro já fica; montaria ainda tem de ser domada
+## Fale com um (F) e ofereça um petisco do estoque: companheiro já fica; montaria ainda tem de ser domada
 ## na sela (doma.gd). Cada jogador tem no máximo uma montaria e um companheiro; F monta e desmonta.
 ## O anfitrião decide; o convidado recebe a lista.
 extends Node
@@ -99,7 +99,7 @@ func debaixo_de(peer: int) -> Node3D:
 	return de(peer, true)
 
 
-## Tecla E perto de um bicho.
+## Tecla F perto de um bicho.
 func interagir(who, b) -> void:
 	var peer: int = who.peer_id
 	var info: Dictionary = BichoScript.ESPECIES[b.especie]
@@ -123,7 +123,7 @@ func interagir(who, b) -> void:
 	elif b.dono == peer:
 		var ops: Array = []
 		if b.e_montaria():
-			ops.append(main._opt("Desmontar" if b.montado else "Montar (F)", true, alternar.bind(who)))
+			ops.append(main._opt("Desmontar" if b.montado else "Montar (X)", true, alternar.bind(who)))
 		ops.append(main._opt("Soltar na natureza", true, soltar.bind(b)))
 		ops.append(main._opt("Fechar", true, Callable()))
 		main.menu.open(b.nome(), info["desc"], ops)

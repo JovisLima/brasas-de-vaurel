@@ -39,7 +39,7 @@ func _ready() -> void:
 	quadro.rotation.y = -0.15
 	# quadro de pedidos do Tripo (vil_quadro.glb): tábua com papéis pregados e telhadinho
 	Tripo.objeto(quadro, "vil_quadro", Vector3(0, 2.4, 0))
-	Util.sign_label(quadro, "Quadro de Pedidos  (E)", Vector3(0, 2.9, 0))
+	Util.sign_label(quadro, "Quadro de Pedidos  (F)", Vector3(0, 2.9, 0))
 
 
 func ativo() -> bool:

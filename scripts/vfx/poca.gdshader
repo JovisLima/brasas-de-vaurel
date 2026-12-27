@@ -1,100 +1,136 @@
-// Poça de lodo: a mancha se espalha, treme com o tombo do que caiu nela, borbulha e seca da beira para dentro.
-// Malha: _grade do vfx_malhas, colada no relevo. Só visual. Uso: vfx_malhas.poca.
+// O que o ataque elemental deixa no chão: brasa, geada, água (parada ou em redemoinho), piso eletrificado, terra revirada
+// ou tinta de sombra. Nasce do meio para fora (ou corre pela faixa), fica e some pela beira. Só visual.
+// Uso: vfx_elementos.poca / faixa.
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_back, diffuse_burley, specular_schlick_ggx;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 #include "res://scripts/vfx/comum.gdshaderinc"
-#include "res://scripts/vfx/lodo.gdshaderinc"
 
-uniform float raio = 2.0;
-uniform float abre = 0.35;    // s até o tamanho cheio
-uniform float vida = 5.0;     // s
-uniform float seca = 1.4;     // s finais em que ela some
-uniform float bolhas = 0.6;   // 0–1: quantas
-uniform float calor = 0.3;
+uniform vec2 meio = vec2(3.0);
+uniform int forma = 0;            // 0 roda · 1 faixa ao longo de +x
+uniform vec2 medida = vec2(0.0, 3.0);  // roda: x livre, raio · faixa: comprimento e meia largura
+uniform float curva = 0.0;        // faixa: barriga para o lado (m)
+uniform float nasce = 0.2;        // s para cobrir tudo
+uniform float vida = 2.5;         // s até começar a sumir
+uniform float some = 0.6;
+uniform int elemento = 0;
+uniform bool gira_agua = false;   // redemoinho
+uniform float forca = 1.0;
+uniform vec3 buraco_0 = vec3(0.0);   // rodas que ficam limpas: x e z do mundo, raio (0 = não tem)
+uniform vec3 buraco_1 = vec3(0.0);
+uniform vec3 buraco_2 = vec3(0.0);
+uniform vec3 buraco_3 = vec3(0.0);
 uniform float semente = 0.0;
+uniform float brilho = 1.0;
+uniform vec3 cor_miolo : source_color = vec3(1.0, 0.93, 0.8);
+uniform vec3 cor_luz : source_color = vec3(1.0, 0.5, 0.16);
+uniform vec3 cor_borda : source_color = vec3(0.3, 0.1, 0.03);
+uniform vec3 cor_fumaca : source_color = vec3(0.2, 0.16, 0.15);
 
-varying vec2 v_p;
-
-// inclinação do relevo de uma bolha que incha e estoura em cada célula; w = película (0 fora, 1 em cima)
-vec3 bolha(vec2 p) {
-	const float LADO = 1.15;
-	vec2 cel = floor(p / LADO);
-	vec3 r = vec3(0.0);
-	for (int i = -1; i <= 1; i++) {
-		for (int j = -1; j <= 1; j++) {
-			vec2 c = cel + vec2(float(i), float(j));
-			float a = acaso(c.x * 7.3 + c.y * 131.7 + semente * 13.0);
-			if (a > bolhas) {
-				continue;
-			}
-			float b = acaso(c.x * 31.1 + c.y * 17.9 + 4.0);
-			float hora = t * (0.35 + 0.4 * b) + b * 7.0;
-			float fase = fract(hora);
-			vec2 meio = (c + 0.5 + (vec2(acaso(floor(hora) + b * 40.0), acaso(floor(hora) + a * 90.0)) - 0.5) * 0.7) * LADO;
-			vec2 q = p - meio;
-			float d = length(q);
-			float cresce = smoothstep(0.0, 0.8, fase);
-			float rb = (0.14 + 0.34 * b) * cresce;
-			if (fase < 0.86) {
-				float x = d / max(rb, 0.01);
-				if (x < 1.0) {
-					r += vec3(q / max(d, 0.001) * x * 1.5, 1.0 - x * 0.6);
-				}
-			} else {
-				float anel = (fase - 0.86) / 0.14;
-				float x = (d - rb * (1.0 + 1.6 * anel)) / 0.07;
-				r.xy += q / max(d, 0.001) * sin(x * 2.2) * exp(-x * x) * (1.0 - anel) * 0.9;
-			}
-		}
-	}
-	return r;
-}
+varying vec3 v_m;
 
 void vertex() {
 	vec3 no = MODEL_MATRIX[3].xyz;
-	v_p = VERTEX.xz * raio;
-	VERTEX = vec3(v_p.x, 0.0, v_p.y);
-	vec2 m = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
-	VERTEX.y = chao_em(m, no.y) - no.y + 0.06;
-	NORMAL = vec3(0.0, 1.0, 0.0);
+	VERTEX = vec3(VERTEX.x * meio.x, 0.0, VERTEX.z * meio.y);
+	vec3 m = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX.y = chao_em(m.xz, no.y) - no.y + 0.06;
+	v_m = m;
+}
+
+float fora_da_roda(vec3 b) {
+	return b.z > 0.01 ? length(v_m.xz - b.xy) - b.z : 1e4;
 }
 
 void fragment() {
-	float d = length(v_p);
-	vec2 dir = v_p / max(d, 0.001);
-	float contorno = textureLod(ruidos, dir * 0.06 + semente, 2.0).b;
-	float miudo = texture(ruidos, v_p * 0.3 + semente * 3.0).b;
-	float cheia = raio * mix(0.72, 1.0, contorno) * mola(t / abre);
-	float some = smoothstep(vida - seca, vida, t);
-	cheia *= 1.0 - 0.35 * some;
-	float ate = cheia - d + (miudo - 0.5) * 0.22;      // m até a beira, por dentro
-	float a = smoothstep(0.0, 0.07, ate);
-	// seca em ilhas, com a crosta clara na frente
-	float crosta = texture(ruidos, v_p * 0.12 + semente * 5.0).b + 0.25 * (1.0 - clamp(ate / raio, 0.0, 1.0));
-	a *= 1.0 - smoothstep(0.0, 0.12, some * 1.45 - (1.0 - crosta));
-	if (a < 0.01) {
-		discard;
+	vec2 p = (UV * 2.0 - 1.0) * meio;
+	float grao = texture(ruidos, v_m.xz * 0.23 + semente).b;
+	float nuvem = texture(ruidos, v_m.xz * 0.08 + semente * 2.0).b;
+	float dentro;
+	float k;
+	if (forma == 0) {
+		float r = length(p);
+		dentro = medida.y - r;
+		k = r / medida.y;
+	} else {
+		float x = p.x + medida.x * 0.5;
+		float u = clamp(x / medida.x, 0.0, 1.0);
+		float y = p.y - curva * 4.0 * u * (1.0 - u);
+		dentro = min(medida.y - abs(y), min(x + 0.4, medida.x + 0.4 - x));
+		k = u;
 	}
-	vec3 alb;
-	vec3 emi;
-	// a mancha gira devagar em volta do meio: molhado parado, e não tábua
-	float giro = 1.6 / (1.0 + d) + 0.1 * t;
-	vec2 q = mat2(vec2(cos(giro), sin(giro)), vec2(-sin(giro), cos(giro))) * v_p;
-	float relevo = lodo(q * 1.4 + semente * 9.0, ABERTO, 0.0, calor * exp(-t * 1.6), alb, emi);
-	vec3 b = bolha(v_p) * smoothstep(0.1, 0.5, ate);
-	// lábio grosso na beira e ondas em roda do que caiu
-	float labio = smoothstep(0.45, 0.0, ate);
-	vec2 g = dir * labio * 2.2;
-	g += dir * cos(d * 5.0 - t * 11.0) * 0.55 * exp(-t * 1.5) * exp(-d * 0.18);
-	g -= b.xy;
-	vec3 n = normalize(vec3(g.x, 1.0, g.y));
-	alb *= 0.5 + 0.6 * labio * smoothstep(0.0, 0.16, ate);
-	alb = mix(alb, cor_b * 1.25, clamp(b.z, 0.0, 1.0) * 0.55);
-	alb = mix(alb, cor_b * 1.1, smoothstep(0.0, 0.5, some * 1.45 - (1.0 - crosta) + 0.35) * 0.6);
-	NORMAL = dobra(normalize(mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * n), VERTEX, relevo, 0.22);
-	ALBEDO = alb;
-	EMISSION = emi;
-	ROUGHNESS = 0.42;
-	SPECULAR = 0.3;
-	ALPHA = a * 0.96;
+	dentro = min(dentro, min(min(fora_da_roda(buraco_0), fora_da_roda(buraco_1)), min(fora_da_roda(buraco_2), fora_da_roda(buraco_3))));
+	float larg = medida.y;
+	float ir = clamp((t - vida) / some, 0.0, 1.0);
+	float cobre = smoothstep(0.0, 0.12, t / max(nasce, 0.01) * 1.12 - k);
+	// beira comida de ruído; no fim ela recua
+	float beira = dentro / min(larg, 4.0) + (grao - 0.5) * 0.42 + (nuvem - 0.5) * 0.26 - ir * 0.8;
+	float corpo = smoothstep(0.0, 0.26, beira) * cobre * (1.0 - smoothstep(0.25, 1.0, ir + (grao - 0.5) * 0.35));
+	vec3 cor = vec3(0.0);
+	float alfa = 0.0;
+	if (elemento == 0) {
+		float veio = texture(ruidos, v_m.xz * 0.16 + semente).a;
+		float ferve = texture(ruidos, v_m.xz * 0.12 + vec2(t * 0.05, -t * 0.08)).b;
+		float calor = exp(-max(t - vida * 0.55, 0.0) * 1.1);
+		float lava = smoothstep(0.66, 0.96, veio + (ferve - 0.5) * 0.35) * calor;
+		alfa = corpo * 0.82;
+		cor = cor_borda * 0.16 * alfa;
+		cor += (cor_luz * lava * 1.25 + cor_miolo * pow(lava, 5.0) * 0.8 + cor_luz * 0.12 * ferve * calor) * corpo;
+	} else if (elemento == 1) {
+		float v1 = texture(ruidos, v_m.xz * 0.19 + semente).a;
+		float v2 = texture(ruidos, v_m.zx * 0.41 + semente * 5.0).a;
+		float risco = max(smoothstep(0.8, 0.96, v1), smoothstep(0.84, 0.97, v2) * 0.6);
+		// geada: chapa azul escura e lisa, com rachas claras e a beira branca de neve
+		float neve = smoothstep(0.55, 0.85, grao * 0.6 + nuvem * 0.5) * 0.4;
+		float beirada = 1.0 - smoothstep(0.08, 0.5, beira);
+		float branco = clamp(neve + risco * 0.75 + beirada * 0.55, 0.0, 1.0);
+		alfa = corpo * mix(0.62, 0.86, branco);
+		cor = mix(mix(cor_borda, cor_luz, 0.22 + 0.3 * nuvem), mix(cor_luz, vec3(0.9, 0.97, 1.0), 0.72), branco) * alfa * 0.8;
+	} else if (elemento == 2) {
+		vec2 q = p;
+		float esp;
+		float fundo;
+		if (gira_agua) {
+			float r = length(p) / medida.y;
+			float a = atan(p.y, p.x) / 6.28318;
+			float volta = a * 3.0 + log(max(r, 0.04)) * 1.15 + t * 0.85;
+			float b1 = texture(ruidos, vec2(volta, r * 0.35 + t * 0.1)).g;
+			float b2 = texture(ruidos, vec2(volta * 2.0 + 0.4, r * 0.8 + t * 0.22)).r;
+			esp = smoothstep(0.52, 0.75, b1 * 0.65 + b2 * 0.5 - 0.06);
+			esp = max(esp, smoothstep(0.82, 0.95, r + (grao - 0.5) * 0.25) * 0.8);
+			fundo = smoothstep(0.42, 0.0, r);
+			esp *= 1.0 - fundo * 0.75;
+		} else {
+			float b1 = texture(ruidos, v_m.xz * 0.14 + vec2(t * 0.06, t * 0.04)).a;
+			esp = smoothstep(0.84, 0.97, b1) * 0.55 + (1.0 - smoothstep(0.05, 0.3, beira)) * 0.5;
+			fundo = 0.0;
+		}
+		alfa = corpo * (gira_agua ? 0.94 : 0.62);
+		vec3 agua = mix(mix(cor_luz, cor_borda, 0.35 + 0.35 * nuvem), cor_borda * 0.25, fundo);
+		cor = mix(agua, mix(cor_miolo, vec3(0.9, 0.97, 1.0), 0.5), clamp(esp, 0.0, 1.0) * 0.85) * alfa * 0.9;
+	} else if (elemento == 3) {
+		float passo_t = floor(t * 15.0);
+		vec2 pulo = vec2(passo_t * 0.43, passo_t * 0.29);
+		float v1 = texture(ruidos, v_m.xz * 0.15 + pulo).a;
+		float v2 = texture(ruidos, v_m.xz * 0.31 - pulo).a;
+		float vivo = 0.35 + 0.65 * step(0.4, acaso(passo_t + semente));
+		float fio = (smoothstep(0.88, 0.98, v1) + smoothstep(0.92, 0.99, v2) * 0.7) * vivo;
+		float halo = smoothstep(0.62, 0.95, v1) * vivo;
+		alfa = corpo * (0.55 + 0.2 * nuvem);
+		cor = cor_borda * 0.3 * alfa + (cor_miolo * fio * 1.3 + cor_luz * halo * 0.4) * corpo;
+	} else if (elemento == 4) {
+		float veio = texture(ruidos, v_m.xz * 0.2 + semente).a;
+		alfa = corpo * (0.5 + 0.35 * smoothstep(0.6, 0.9, veio));
+		cor = mix(cor_borda * 0.75, cor_fumaca * 0.7, grao * 0.7) * alfa;
+	} else {
+		// tinta: preta, com a beira roxa mexendo e fiapos que giram para dentro
+		float r = forma == 0 ? length(p) / medida.y : abs(p.y) / larg;
+		float a = atan(p.y, p.x) / 6.28318;
+		float g = forma == 0 ? texture(ruidos, vec2(a * 3.0 + r * 0.6 - t * 0.16, r * 0.5 + t * 0.12)).g : texture(ruidos, vec2(p.x * 0.09 - t * 0.25, p.y * 0.2)).g;
+		float fumo = texture(ruidos, v_m.xz * 0.11 + vec2(t * 0.05, -t * 0.06)).b;
+		alfa = corpo * (0.86 + 0.1 * fumo);
+		float anel = smoothstep(0.0, 0.09, beira) * (1.0 - smoothstep(0.09, 0.34, beira)) * cobre;
+		cor = cor_fumaca * 0.35 * alfa * (0.4 + fumo);
+		cor += cor_luz * (smoothstep(0.58, 0.82, g) * 0.24 * corpo + anel * (0.35 + 0.35 * fumo));
+	}
+	ALBEDO = cor * brilho * forca;
+	ALPHA = clamp(alfa * forca, 0.0, 1.0);
 }

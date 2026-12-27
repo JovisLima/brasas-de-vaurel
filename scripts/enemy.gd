@@ -15,6 +15,8 @@ const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const MagiaProfana = preload("res://scripts/magia_profana.gd")
 const VfxColossos = preload("res://scripts/vfx_colossos.gd")
 const VfxImpacto = preload("res://scripts/vfx_impacto.gd")
+const VfxCortes = preload("res://scripts/vfx_cortes.gd")
+const EstadosElementais = preload("res://scripts/estados_elementais.gd")
 const PassoRelevo = preload("res://scripts/passo_relevo.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 
@@ -253,6 +255,8 @@ var no_sal_left := 0.0
 ## Lentidão (Lança de Sal-Cristal, Afundar do Malho): anda na metade/70% da velocidade.
 var lento_left := 0.0
 var lento_fator := 1.0
+## O que os elementos fizeram nele: queimar, congelar... (estados_elementais.gd; nulo até o primeiro golpe com elemento).
+var estados = null
 var visual: Node3D
 var body_mesh: MeshInstance3D
 var base_color := Color(0.2, 0.18, 0.23)
@@ -407,6 +411,10 @@ func _physics_process(delta: float) -> void:
 		if global_position.y < h_chao - 0.4:
 			global_position.y = h_chao + 0.1
 			velocity.y = 0.0
+	if estados != null:
+		estados.passo(delta)
+		if health <= 0.0:
+			return
 	if kind == "boneco":
 		# se recompõe sozinho depois de um tempo sem apanhar
 		retarget_cd -= delta
@@ -1097,8 +1105,8 @@ func _spit_land(ball: Node3D, land: Vector3, dmg: float, cor: Color = Color(1.0,
 
 ## Fogo (torres, pulso do sino, Martelo-Brasa). Só importa para alguns colossos.
 func lentidao(seconds: float, fator: float = 0.7) -> void:
-	lento_left = maxf(lento_left, seconds)
 	lento_fator = minf(fator, lento_fator) if lento_left > 0.0 else fator
+	lento_left = maxf(lento_left, seconds)
 
 
 func burn(_seconds: float) -> void:
@@ -1203,17 +1211,27 @@ var _contornadas: Array = []
 var _clarao_tw: Tween
 
 
-## Clarão do acerto: um contorno quente em volta do corpo por um instante.
-func _clarao(forte: bool) -> void:
+## Clarão do acerto: 0,15 s de luz em volta do corpo, um quadro quase branco e depois a cor do elemento, afinando.
+func _clarao(forte: bool, el: String = "") -> void:
 	if _contorno == null:
 		return
 	if _clarao_tw != null and _clarao_tw.is_valid():
 		_clarao_tw.kill()
-	var base_esp := 0.05 if is_colossus else 0.022
-	_contorno.set_shader_parameter("espessura", base_esp * (2.6 if forte else 1.9))
+	var esp := (0.05 if is_colossus else 0.022) * (2.6 if forte else 1.9)
+	var quente := Color(1.0, 0.93, 0.75)
+	var viva := quente
 	_por_contorno(_contorno)
+	if el != "":
+		var pal := Elementos.paleta(el)
+		quente = pal["nucleo"]
+		viva = pal["energia"]
+		VfxCortes.contorno(visual, pal, 0.15, 1.0 if forte else 0.65)
+	_contorno.set_shader_parameter("cor", quente)
+	_contorno.set_shader_parameter("espessura", esp)
 	_clarao_tw = create_tween()
-	_clarao_tw.tween_interval(0.06 if forte else 0.04)
+	_clarao_tw.tween_interval(0.05 if forte else 0.035)
+	_clarao_tw.tween_callback(func(): _contorno.set_shader_parameter("cor", viva))
+	_clarao_tw.tween_method(func(k: float): _contorno.set_shader_parameter("espessura", k), esp, 0.004, 0.11)
 	_clarao_tw.tween_callback(_por_contorno.bind(null))
 
 
@@ -1292,6 +1310,8 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 			amount *= _aplicar_combo(combo, from)
 	if mark_left > 0.0:
 		amount *= 1.5
+	if estados != null:
+		amount *= estados.leva()
 	# bestiário com a dica liberada: quem conhece o inimigo bate mais forte
 	if main != null and main.bestiario != null and from != null and is_instance_valid(from) and from.is_in_group("players"):
 		amount *= main.bestiario.bonus_dano(kind)
@@ -1301,6 +1321,7 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 		amount *= from.bonus_no_alvo(self)
 	if kind == "boneco":
 		health = maxf(1.0, health - amount)
+		EstadosElementais.bateu(self, el, amount, from)
 		retarget_cd = 3.0
 		Util.flash(body_mesh, base_color)
 		Fx.float_text(global_position + Vector3(0, 2.4, 0), "%d" % int(round(amount)), Elementos.cor(el) if el != "" else Color(1.0, 0.85, 0.5))
@@ -1335,6 +1356,8 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 				retarget_cd = 0.0
 	if health <= 0.0:
 		_die()
+	else:
+		EstadosElementais.bateu(self, el, amount, from)
 
 
 ## Jogador que está em "de" (quem bateu), para o impacto saber a arma. Nulo se foi torre, vigia ou magia.
@@ -1363,14 +1386,14 @@ func reagir(dano: float, de: Vector3, forte: bool = false, el: String = "?") -> 
 		el = Elementos.do_golpe(quem)
 	var rel := Elementos.relacao(el, elemento)
 	Fx.numero(global_position + Vector3(0, alto, 0), dano, forte, rel, Elementos.cor(el), _nota_eficacia(rel))
-	if quem != null and String(quem.weapon_id) != "cetro_brasa_negra":
-		# impacto pela arma de quem bateu (vfx_impacto.gd): faíscas, lascas, poeira e marca no chão
+	if quem != null:
+		# impacto pela arma de quem bateu (vfx_impacto.gd): estrela, risco ou anel, faíscas, lascas e poeira
 		VfxImpacto.golpe(main if main != null else get_parent(), global_position + Vector3(0, 0.9 * alto, 0), de,
 				global_position, String(quem.weapon_id), forte, kind in Combate.PESADOS or is_colossus, 1.6 if is_colossus else 1.0)
 	else:
-		Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45), forte)
+		Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45) if el == "" else Elementos.paleta(el)["energia"], forte)
 	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
-	_clarao(forte)
+	_clarao(forte, el)
 	if is_colossus:
 		return
 	if _reacao_tw != null and _reacao_tw.is_valid():

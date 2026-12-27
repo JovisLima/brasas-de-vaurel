@@ -173,7 +173,7 @@ const WEAPONS := {
 	## Começo da partida: sem ferramenta. Bate fraco e, em árvore ou pedra, leva GOLPES_MAOS golpes para tirar 1 material.
 	## "oculta": não aparece na forja.
 	"maos": {"nome": "Mãos nuas", "dano": 8.0, "alcance": 1.7, "recarga": 0.42, "coleta": 0, "custo": {}, "cor": Color(0.85, 0.7, 0.55), "tamanho": 1.0, "oculta": true,
-		"habilidade": "Passiva · Sem ferramenta: 3 golpes numa árvore ou pedra para tirar 1 material. Pegue galhos e pedrinhas do chão (E)."},
+		"habilidade": "Passiva · Sem ferramenta: 3 golpes numa árvore ou pedra para tirar 1 material. Pegue galhos e pedrinhas do chão (F)."},
 	## Arma com que o Baluarte começa (Ivo refaz de graça para ele). Corta gente melhor do que lenha.
 	"espada_vigia": {"nome": "Espada de Vigia", "dano": 20.0, "alcance": 2.3, "recarga": 0.38, "coleta": 1, "custo": {"madeira": 4, "pedra": 8}, "cor": Color(0.72, 0.76, 0.82), "tamanho": 1.0, "elemento": "terra",
 		"habilidade": "Passiva · Fio de Vigia: 10% de chance de golpe crítico com o dobro do dano."},
@@ -431,14 +431,19 @@ const BELL_LEVELS := [
 	{"vida": 1300.0, "custo": {"pedra": 15, "sal": 8, "brasa": 15, "cinza": 3}, "desc": "Vida 1300, um pulso de brasa fere Enfumados perto do sino e o Frasco de Brasa ganha +1 carga."},
 ]
 
+## Teclas e botões do mouse de cada ação; o primeiro é o principal (o que aparece nos avisos e no menu Controles).
+## Número positivo = tecla física; negativo = botão do mouse (-MOUSE_BUTTON_RIGHT é o botão direito).
 const ACTIONS := {
 	"move_up": [KEY_W, KEY_UP],
 	"move_down": [KEY_S, KEY_DOWN],
 	"move_left": [KEY_A, KEY_LEFT],
 	"move_right": [KEY_D, KEY_RIGHT],
-	"attack": [KEY_SPACE, KEY_J],
-	"interact": [KEY_E],
-	"skill": [KEY_Q],
+	# combo da arma (segurar repete) e ataque pesado (segurar carrega)
+	"attack": [-MOUSE_BUTTON_RIGHT, KEY_SPACE, KEY_J],
+	"ataque_pesado": [-MOUSE_BUTTON_LEFT, KEY_U],
+	"trocar_arma": [KEY_TAB],
+	"interact": [KEY_F],
+	"skill": [KEY_E],
 	"skill2": [KEY_R],
 	"arvore": [KEY_K],
 	"frasco": [KEY_CTRL],
@@ -446,12 +451,12 @@ const ACTIONS := {
 	"build_tower": [KEY_T],
 	"build_trap": [KEY_G],
 	"dash": [KEY_SHIFT],
-	"montar": [KEY_F],
+	"montar": [KEY_X],
 	"emote_1": [KEY_1],
 	"emote_2": [KEY_2],
 	"emote_3": [KEY_3],
 	"emote_4": [KEY_4],
-	"ping": [KEY_N],
+	"ping": [KEY_N, -MOUSE_BUTTON_MIDDLE],
 	"melhorar": [KEY_V],
 	"inventario": [KEY_I],
 	"retorno": [KEY_Y],
@@ -459,10 +464,14 @@ const ACTIONS := {
 	"ajuda": [KEY_H],
 	"restart": [KEY_ENTER, KEY_KP_ENTER],
 	"mapa": [KEY_M],
-	"arma_especial": [KEY_C],
-	"arma_suprema": [KEY_TAB],
+	"arma_especial": [KEY_Q],
+	"arma_suprema": [KEY_C],
 	"modo_foto": [KEY_P],
 }
+## Muda quando o padrão das teclas muda de lugar: as trocas salvas antes disso são refeitas (_migrar_teclas).
+const VERSAO_CONTROLES := 2
+## Ações que mudaram de tecla na versão 2 (26/12: combo no botão direito, pesado no esquerdo, E e R, Tab troca a arma).
+const TECLAS_MUDADAS := ["attack", "ataque_pesado", "trocar_arma", "interact", "skill", "skill2", "montar", "arma_especial", "arma_suprema"]
 
 ## Controle de videogame: [ação, botão] e [ação, eixo, direção].
 const JOY_BUTTONS := [
@@ -472,6 +481,8 @@ const JOY_BUTTONS := [
 	["ping", JOY_BUTTON_DPAD_UP], ["frasco", JOY_BUTTON_DPAD_DOWN],
 	["arma_especial", JOY_BUTTON_DPAD_RIGHT], ["arma_suprema", JOY_BUTTON_DPAD_LEFT],
 	["restart", JOY_BUTTON_START], ["efeitos", JOY_BUTTON_RIGHT_STICK],
+	# no controle o ataque pesado é segurar o A (player.gd), como o golpe carregado de antes
+	["trocar_arma", JOY_BUTTON_LEFT_STICK],
 ]
 const JOY_AXES := [
 	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
@@ -485,7 +496,7 @@ const JOY_AXES := [
 ## Ações que dá para trocar de tecla no menu Controles, com o nome que aparece lá.
 const NOMES_ACOES := [
 	["move_up", "Andar para cima"], ["move_down", "Andar para baixo"], ["move_left", "Andar para a esquerda"], ["move_right", "Andar para a direita"],
-	["attack", "Atacar"], ["interact", "Falar e interagir"], ["skill", "Habilidade"], ["skill2", "Segunda habilidade"], ["frasco", "Frasco de Brasa (cura)"], ["arvore", "Árvore de habilidades"], ["dash", "Rolar"], ["montar", "Montar"],
+	["attack", "Combo da arma"], ["ataque_pesado", "Ataque pesado"], ["trocar_arma", "Trocar de arma"], ["interact", "Falar e interagir"], ["skill", "Habilidade"], ["skill2", "Segunda habilidade"], ["frasco", "Frasco de Brasa (cura)"], ["arvore", "Árvore de habilidades"], ["dash", "Rolar"], ["montar", "Montar"],
 	["build_wall", "Erguer muro"], ["build_tower", "Erguer torre-brasa"], ["build_trap", "Armadilha"],
 	["arma_especial", "Especial da arma lendária"], ["arma_suprema", "Suprema da arma lendária"],
 	["melhorar", "Melhorar (torre, portão, vigia, NPC)"], ["inventario", "Inventário"], ["retorno", "Voltar para a vila (emergência)"],
@@ -499,6 +510,9 @@ const JOY_NOMES := {
 	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
 	JOY_BUTTON_DPAD_UP: "↑", JOY_BUTTON_DPAD_DOWN: "↓", JOY_BUTTON_DPAD_LEFT: "←", JOY_BUTTON_DPAD_RIGHT: "→",
 }
+## Nome dos botões do mouse nos avisos e no menu Controles (os números são do MouseButton da Godot).
+const MOUSE_NOMES := {MOUSE_BUTTON_LEFT: "Botão esquerdo", MOUSE_BUTTON_RIGHT: "Botão direito", MOUSE_BUTTON_MIDDLE: "Botão do meio",
+	MOUSE_BUTTON_XBUTTON1: "Botão lateral 1", MOUSE_BUTTON_XBUTTON2: "Botão lateral 2"}
 ## Tamanhos do texto e da interface (%).
 const TAMANHOS_TEXTO := [100, 115, 130, 150]
 
@@ -511,7 +525,7 @@ var fragments := 0
 var unlocks := {}
 ## Opções do jogador, salvas em disco.
 var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "numeros": true, "tudo_liberado": false, "placas_sempre": false, "visual": true, "pos": true, "ultimo_ip": "127.0.0.1",
-	"texto": 100, "teclas": {}, "brilho": 100, "brilho_noite": 100,
+	"texto": 100, "teclas": {}, "controles_versao": 1, "brilho": 100, "brilho_noite": 100,
 	"qualidade": "", "fps_max": 0, "vsync": true, "mostrar_fps": false, "idioma": "pt"}
 ## Limites de FPS nas Opções > Gráficos (0 = sem limite). 30 ajuda PCs fracos a manter o ritmo estável.
 const LIMITES_FPS := [0, 30, 60, 90, 120, 144]
@@ -542,16 +556,8 @@ func _ready() -> void:
 	for action in ACTIONS:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
-		for key in ACTIONS[action]:
-			var ev := InputEventKey.new()
-			ev.physical_keycode = key
-			InputMap.action_add_event(action, ev)
-	var click := InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	InputMap.action_add_event("attack", click)
-	var meio := InputEventMouseButton.new()
-	meio.button_index = MOUSE_BUTTON_MIDDLE
-	InputMap.action_add_event("ping", meio)
+		for codigo in ACTIONS[action]:
+			InputMap.action_add_event(action, _evento(codigo))
 	if not InputMap.has_action("pause"):
 		InputMap.add_action("pause")
 	var esc := InputEventKey.new()
@@ -579,6 +585,7 @@ func _ready() -> void:
 		ja.axis_value = row[2]
 		InputMap.action_add_event(row[0], ja)
 	load_settings()
+	_migrar_teclas()
 	_aplicar_teclas()
 	apply_settings()
 	diagnostico = preload("res://scripts/diagnostico.gd").new()
@@ -586,11 +593,31 @@ func _ready() -> void:
 	add_child(diagnostico)
 
 
-## Tecla principal (física) de uma ação, ou 0.
+## Evento de um código de ACTIONS (tecla física ou, se negativo, botão do mouse).
+static func _evento(codigo: int) -> InputEvent:
+	if codigo < 0:
+		var b := InputEventMouseButton.new()
+		b.button_index = -codigo as MouseButton
+		return b
+	var k := InputEventKey.new()
+	k.physical_keycode = codigo as Key
+	return k
+
+
+## Código (o mesmo de ACTIONS) de um evento de teclado ou mouse; 0 para os outros.
+static func _codigo(ev: InputEvent) -> int:
+	if ev is InputEventKey:
+		return int(ev.physical_keycode)
+	if ev is InputEventMouseButton:
+		return -int(ev.button_index)
+	return 0
+
+
+## Tecla física (ou botão do mouse, negativo) principal de uma ação, ou 0.
 func tecla_principal(action: String) -> int:
 	for ev in InputMap.action_get_events(action):
-		if ev is InputEventKey:
-			return int(ev.physical_keycode)
+		if _codigo(ev) != 0:
+			return _codigo(ev)
 	return 0
 
 
@@ -602,6 +629,8 @@ func tecla(action: String) -> String:
 				return JOY_NOMES[ev.button_index]
 			if ev is InputEventJoypadMotion and ev.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
 				return "LT" if ev.axis == JOY_AXIS_TRIGGER_LEFT else "RT"
+		if action == "ataque_pesado":
+			return "Segurar %s" % tecla("attack")
 	var k := tecla_principal(action)
 	if k == 0:
 		return "?"
@@ -609,6 +638,8 @@ func tecla(action: String) -> String:
 
 
 static func nome_da_tecla(k: int) -> String:
+	if k < 0:
+		return MOUSE_NOMES.get(-k, "Botão %d do mouse" % -k)
 	var nomes := {KEY_SPACE: "Espaço", KEY_SHIFT: "Shift", KEY_UP: "↑", KEY_DOWN: "↓", KEY_LEFT: "←", KEY_RIGHT: "→", KEY_ESCAPE: "Esc", KEY_ENTER: "Enter", KEY_TAB: "Tab", KEY_CTRL: "Ctrl", KEY_ALT: "Alt"}
 	if nomes.has(k):
 		return nomes[k]
@@ -630,26 +661,37 @@ func remapear(action: String, nova: int, salvar: bool = true) -> void:
 		save_settings()
 
 
+## Põe `nova` como principal; as extras do padrão (setas, Espaço e J no combo) continuam, menos a que virou principal.
 func _trocar_principal(action: String, nova: int) -> void:
-	var eventos := InputMap.action_get_events(action)
-	var trocou := false
-	for ev in eventos:
-		if ev is InputEventKey:
-			InputMap.action_erase_event(action, ev)
-			if not trocou:
-				trocou = true
-				if nova != 0:
-					var novo := InputEventKey.new()
-					novo.physical_keycode = nova
-					InputMap.action_add_event(action, novo)
-			else:
-				# as teclas extras (setas) voltam depois da principal, se não forem a nova
-				if int(ev.physical_keycode) != nova:
-					InputMap.action_add_event(action, ev)
-	if not trocou and nova != 0:
-		var ev2 := InputEventKey.new()
-		ev2.physical_keycode = nova
-		InputMap.action_add_event(action, ev2)
+	var controle: Array = []
+	for ev in InputMap.action_get_events(action):
+		if _codigo(ev) == 0:
+			controle.append(ev)
+		InputMap.action_erase_event(action, ev)
+	if nova != 0:
+		InputMap.action_add_event(action, _evento(nova))
+	for i in range(1, (ACTIONS[action] as Array).size()):
+		if int(ACTIONS[action][i]) != nova:
+			InputMap.action_add_event(action, _evento(int(ACTIONS[action][i])))
+	for ev in controle:
+		InputMap.action_add_event(action, ev)
+
+
+## Trocas salvas antes dos controles novos: as das ações que mudaram de lugar caem, e também as que agora
+## ficariam com a mesma tecla de outra ação.
+func _migrar_teclas() -> void:
+	if int(settings.get("controles_versao", 1)) >= VERSAO_CONTROLES:
+		return
+	settings["controles_versao"] = VERSAO_CONTROLES
+	var t = settings.get("teclas", {})
+	var fica := {}
+	if t is Dictionary:
+		var usadas := TECLAS_MUDADAS.map(func(a): return int(ACTIONS[a][0]))
+		for action in t:
+			if ACTIONS.has(action) and not action in TECLAS_MUDADAS and not int(t[action]) in usadas:
+				fica[action] = int(t[action])
+	settings["teclas"] = fica
+	save_settings()
 
 
 func _aplicar_teclas() -> void:
@@ -670,7 +712,7 @@ func restaurar_teclas() -> void:
 	save_settings()
 
 
-## Espera a próxima tecla para `action` (Esc cancela) e chama `depois`.
+## Espera a próxima tecla ou botão do mouse para `action` (Esc cancela) e chama `depois`.
 func capturar(action: String, depois: Callable) -> void:
 	capturando = action
 	_depois_captura = depois
@@ -681,12 +723,14 @@ func _input(event: InputEvent) -> void:
 		usando_controle = true
 	elif event is InputEventKey or event is InputEventMouseButton:
 		usando_controle = false
-	if capturando != "" and event is InputEventKey and event.pressed and not event.echo:
+	if capturando == "" or not event.is_pressed() or event.is_echo():
+		return
+	if event is InputEventKey or (event is InputEventMouseButton and MOUSE_NOMES.has(event.button_index)):
 		get_viewport().set_input_as_handled()
 		var a := capturando
 		capturando = ""
-		if event.physical_keycode != KEY_ESCAPE:
-			remapear(a, int(event.physical_keycode))
+		if _codigo(event) != KEY_ESCAPE:
+			remapear(a, _codigo(event))
 		if _depois_captura.is_valid():
 			_depois_captura.call_deferred()
 
