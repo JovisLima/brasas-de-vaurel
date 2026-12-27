@@ -3,7 +3,7 @@
 extends RefCounted
 
 const MOSTRA := ["vila", "tocha", "fogueira", "fogueira_azul", "fogueira_roxa", "forja", "brasas", "brasas_cor", "brasas_centelha", "incendio", "chamine",
-	"vapor", "pega", "vagalumes", "pontos_vivos", "lanterna", "vulcao", "lava", "cinzas_voando", "neve", "folhas", "bau"]
+	"vapor", "pega", "apagando", "vagalumes", "pontos_vivos", "lanterna", "vulcao", "lava", "cinzas_voando", "neve", "folhas", "bau"]
 
 
 static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
@@ -79,6 +79,13 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 				Fx.fogo(no, Vector3(0, 0.1, 0), 1.0)
 				fv._labareda(pos + Vector3(0, 0.2, 0))
 			fv.free()
+		"apagando":
+			# a mesma chama a 100, 75, 50, 25 e 8 %, com a conta de fogos_vila._mostrar
+			var ks := [1.0, 0.75, 0.5, 0.25, 0.08]
+			for i in ks.size():
+				var k: float = ks[i]
+				var malha: MeshInstance3D = Fx.fogo(no, Vector3(i * 1.3 - 2.2, 0.0, 0.0), 0.9).get_child(0)
+				malha.scale *= Vector3(lerpf(0.45, 1.0, k), maxf(k * k, 0.001), 1.0)
 		"vagalumes":
 			var lm = load("res://scripts/luzes_mata.gd").new()
 			var v = lm._vaga_lumes()
