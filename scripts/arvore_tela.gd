@@ -48,9 +48,13 @@ static func icone(chave: String) -> Texture2D:
 	return Tema.icone("arvore/" + chave)
 
 
-## Ícone de uma das duas habilidades da classe, para a HUD e a ficha dela.
-static func icone_habilidade(oficio: String, segunda: bool) -> Texture2D:
-	return icone("%s_%s" % [oficio, "o3" if segunda else String(NO_DA_PRIMEIRA.get(oficio, "o1"))])
+## No Mago a primeira habilidade muda a cada uso: o nó que mostra o poder de cada elemento da Roda (mago.gd).
+const NO_DA_VEZ := {"fogo": "c2", "gelo": "o8", "raio": "c4"}
+
+
+## Ícone de uma das duas habilidades da classe, para a HUD e a ficha dela. `vez`: o elemento da vez, na HUD do Mago.
+static func icone_habilidade(oficio: String, segunda: bool, vez: String = "") -> Texture2D:
+	return icone("%s_%s" % [oficio, "o3" if segunda else String(NO_DA_VEZ.get(vez, NO_DA_PRIMEIRA.get(oficio, "o1")))])
 
 
 ## Emblema da classe (o do galho dela), para os cartões e telas de escolha.

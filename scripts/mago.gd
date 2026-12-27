@@ -45,6 +45,7 @@ const R_RAIO := 5.0
 const R_TEMPOS := [0.55, 1.25, 2.0]
 const R_DANO := [2.5, 1.0, 1.5]
 const R_PUXA := 0.3           # s antes do gelo
+const R_JOGA := 7.0           # o raio do fim joga para fora do círculo (m/s: 1 m)
 ## Galho Tormenta.
 const CHAO_TIQUE := 0.5
 const CHAO_DANO := 0.4        # do dano da arma, por segundo
@@ -208,7 +209,7 @@ func _queimar_chao(centro: Vector3, r: float, falta: float, dano: float) -> void
 	if not is_instance_valid(p) or not p.is_inside_tree():
 		return
 	for t in _em_volta(centro, r):
-		ferir(t, dano, "fogo", false)
+		ferir(t, dano, "fogo", false, false)
 	if falta - CHAO_TIQUE > 0.01:
 		p.get_tree().create_timer(CHAO_TIQUE, false).timeout.connect(_queimar_chao.bind(centro, r, falta - CHAO_TIQUE, dano))
 
@@ -228,7 +229,7 @@ func _correr_gelo(delta: float) -> void:
 			if t in l["ja"] or Util.dist_linha(t.global_position, l["de"], ate) > float(l["meia"]) + float(t.hit_radius):
 				continue
 			(l["ja"] as Array).append(t)
-			ferir(t, float(l["dano"]), "gelo")
+			ferir(t, float(l["dano"]), "gelo", true, false)
 		if float(l["t"]) * GELO_VEL >= GELO_ALCANCE:
 			_fileiras.erase(l)
 
@@ -266,8 +267,9 @@ func _cair(el: String, centro: Vector3, r: float, dano: float) -> void:
 	if not is_instance_valid(p) or not p.is_inside_tree():
 		return
 	for t in _em_volta(centro, r):
-		if ferir(t, dano, el) and el == "raio":
+		if ferir(t, dano, el, true, false) and el == "raio":
 			t.stun(RAIO_TONTO + p.talento("raio_tonto"), CLASSE)
+			Tiro.empurrar(t, centro, R_JOGA)
 
 
 ## Olho da Tormenta: antes do gelo, quem está no círculo é arrastado para o meio.
@@ -285,15 +287,19 @@ func _puxar(centro: Vector3, r: float) -> void:
 # ---------------------------------------------------------------- ferir
 
 ## Dano de um poder com o elemento dele e o efeito na hora. Devolve true se o alvo é inimigo e ficou de pé.
-func ferir(t, dano: float, el: String, efeito: bool = true) -> bool:
+## `empurra` false: o golpe não joga para longe do Mago (o gelo prende no lugar, e o chão em chamas não expulsa ninguém).
+func ferir(t, dano: float, el: String, efeito: bool = true, empurra: bool = true) -> bool:
 	if not is_instance_valid(t):
 		return false
 	if not t.is_in_group("enemies"):
 		t.take_hit(dano, p)
 		return false
+	var andava: Vector3 = t.knockback
 	t.take_hit(dano, p, el)
 	if not is_instance_valid(t) or t.health <= 0.0:
 		return false
+	if not empurra:
+		t.knockback = andava
 	if efeito:
 		Estados.por(t, el, p, p.talento("gelo_tempo") if el == "gelo" else 0.0)
 	return true

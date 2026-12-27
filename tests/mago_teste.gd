@@ -176,6 +176,7 @@ func _roda() -> void:
 	quase(perdeu(a), esperado(1.5, "gelo", a), "Fileira de Gelo: dano", 0.12)
 	check(perdeu(b) > 0.0 and perdeu(c) == 0.0, "o gelo pega a fila inteira e só a fila")
 	check(a.stun_left > 0.5 and a.estados.ativos.has("gelo"), "quem está na fila congela (%.1f s)" % a.stun_left)
+	check(a.knockback == Vector3.ZERO and b.knockback == Vector3.ZERO, "e o gelo prende no lugar, sem empurrar")
 	com([])
 	p.mago.proximo = 2
 	var fila: Array = []
@@ -216,9 +217,11 @@ func _conjuncao() -> void:
 	await espera(0.7)
 	var gelo := perdeu(a) - fogo
 	check(gelo > 0.0 and a.estados.ativos.has("gelo"), "vem o gelo e prende (%.1f)" % gelo)
+	check(b.knockback == Vector3.ZERO, "sem jogar ninguém para fora antes do raio")
 	await espera(0.8)
 	check(perdeu(a) > fogo + gelo and a.estados.ativos.has("raio"), "e os raios fecham (%.1f no total)" % perdeu(a))
 	check(perdeu(b) > 0.0 and perdeu(c) == 0.0, "pega o círculo de 5 m onde a mira manda")
+	check(b.knockback.dot(b.global_position - a.global_position) > 0.0, "o raio do fim joga do meio para fora")
 
 
 # ---------------------------------------------------------------- galhos
