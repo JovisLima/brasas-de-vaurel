@@ -465,7 +465,7 @@ static func poeira(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: D
 
 ## Pedaços da matéria do golpe: sobem rápido, freiam no ar, caem devagar, quicam e somem.
 ## op: "qtd" (14), "tam" (raio·0,13), "vel" (5,5·√raio m/s), "dir" (Vector3: puxa a chuva para um lado), "alto" (1: mais
-##   para cima), "vida" (1,8), "g_sobe" (26), "g_cai" (13), "forma" ("lasca"; "gota" para lodo e água),
+##   para cima), "vida" (1,8), "g_sobe" (26), "g_cai" (13), "forma" ("lasca", "cristal", "espinho", "caco"; "gota" para lodo e água),
 ##   "chao" (y do chão, para o que se solta no alto; sem isso cai até `pos`).
 static func estilhacos(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
@@ -481,25 +481,26 @@ static func estilhacos(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, o
 	var terreno := Efeitos._terreno(raiz) if _segue(raiz, pos) or op.has("chao") else null
 	var piso := float(op.get("chao", pos.y))
 	var forma := String(op.get("forma", "lasca"))
-	var m := _mat("estilhaco" if forma == "lasca" else "pingo", pal, op)
+	var tres := forma in ["lasca", "cristal", "espinho", "caco"]  # as que têm três malhas
+	var m := _mat("pingo" if forma == "gota" else "estilhaco", pal, op)
 	_por_materia(m, pal, op, raiz, pos)
 	m.set_shader_parameter("vida", vida)
 	m.set_shader_parameter("g_sobe", gs)
 	m.set_shader_parameter("g_cai", gc)
 	m.set_shader_parameter("semente", randf() * 50.0)
 	var no := _peca(raiz, "Estilhacos", null, m, pos, 0.0)
-	for v in 3 if forma == "lasca" else 1:
-		var n := (qtd + 2 - v) / 3 if forma == "lasca" else qtd
+	for v in 3 if tres else 1:
+		var n := (qtd + 2 - v) / 3 if tres else qtd
 		if n <= 0:
 			continue
-		var mm := _multi(_malha("lasca_%d" % v if forma == "lasca" else forma), n)
+		var mm := _multi(_malha("%s_%d" % [forma, v] if tres else forma), n)
 		for i in n:
 			var a := randf() * TAU
 			var d := Vector3(cos(a), 0, sin(a))
 			var p := d * raio * sqrt(randf()) * 0.6
 			var v0 := (d * randf_range(0.35, 1.0) + puxa * randf_range(0.3, 1.0)) * vel * 0.75
 			v0.y = vel * randf_range(0.6, 1.25) * alto
-			var e := tam * (pow(randf_range(0.6, 1.25), 1.6) if forma == "lasca" else lerpf(0.4, 1.5, pow(randf(), 2.2)))
+			var e := tam * (pow(randf_range(0.6, 1.25), 1.6) if forma != "gota" else lerpf(0.4, 1.5, pow(randf(), 2.2)))
 			# segundos até o chão de onde ele cai
 			var anda := v0 * (1.0 - exp(-1.4 * 0.7)) / 1.4
 			var desce := 0.0

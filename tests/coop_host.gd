@@ -251,7 +251,25 @@ func _run() -> void:
 	main.colossus.global_position = c.global_position + Vector3(0, 0.5, -9.0)
 	main.colossus.elementais.usar("erupcoes", c)
 	check(await ate(func(): return c.males.has("fogo"), 8.0), "o ataque do Carapaçu de Fogo põe o convidado em chamas")
-	await wait(2.5)
+	# conjunto próprio: um golpe, a concha que quebra, a fúria e a morte acontecem aqui e chegam ao convidado
+	var car = main.colossus
+	await ate(func(): return car.livre(), 8.0)
+	car.luta.comecar("martelo", c, false)
+	await wait(0.5)
+	car.shell_hp = 1.0
+	car.take_hit(20.0, null)
+	check(car.shell_hp <= 0.0, "a concha do Carapaçu quebra")
+	car.take_hit(car.health - car.max_health * 0.45, null)
+	check(car.fase == 2 and car.shell_hp > 0.0, "com metade da vida o Carapaçu se enfurece e refaz meia concha")
+	check(await ate(func(): return car.visual.has_node("AuraFase2"), 8.0), "a fúria dele estoura e fica no corpo")
+	await wait(1.5)
+	for lig in car.died.get_connections():
+		car.died.disconnect(lig["callable"])  # sem prêmio nem votação: aqui só interessa ele cair
+	car.shell_hp = 0.0
+	car.health = 1.0
+	car.take_hit(50.0, null)
+	check(await ate(func(): return main.has_node("ColossoCaido"), 3.0), "o Carapaçu morre do jeito dele")
+	await wait(1.0)
 	if is_instance_valid(main.colossus):
 		main.colossus.queue_free()
 	main.colossus = null

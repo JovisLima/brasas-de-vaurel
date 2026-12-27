@@ -72,7 +72,7 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - Arauto: o sino da maça é peça solta do `.glb` (ossos `maca` e `sino`); os elos entre os dois são `scripts/corrente_arauto.gd` (`"corrente": true` em `inimigo_tripo.TIPOS`), só visual, sem mensagem de rede.
 - Regra que não é dano (Mãe-Lodo se divide, O Silêncio troca de ato e chama Enfumados): mesmo caminho, golpes `corrente` `dividir`, `ato`, `invocar`. Troca de ato: `boss.ato_falta` → `_silencio_process` interrompe o golpe em curso e começa o `ato`.
 - Poça que fica depois do golpe: campo `poca` do kit (Vector2 raio, segundos) → `boss._por_poca` (lentidão, no anfitrião) e "colosso_poca" (desenho, em cada máquina).
-- Fase 2: `boss._enfurecer` e, no convidado, `boss.aplicar_rede` (fase 1→2) → `VfxColossos.fase(self)`.
+- Fase 2: `boss._enfurecer` e, no convidado, `boss.aplicar_rede` (fase 1→2) → `boss._virar_fase`: o golpe "furia" interrompe o que ele fazia e, na pancada dele, entra a `aura`.
 - Morte: `enemy._remove` (colosso) e `main._aplicar_inimigos` (convidado) → `VfxColossos.morte(visual, kind, main)` no lugar de `Combate.cadaver`. Drops/vitória iguais.
 - Conferir: `tests/palco_colossos.tscn -- <pasta> [dia|noite] cam=jogo eco:soco,rasteira` (foto de cada golpe) e `tests/colosso_golpes.tscn -- 60 eco` (dano por segundo, golpes por minuto, quanto andou).
 
