@@ -10,7 +10,7 @@ import sys
 
 _aqui = os.path.dirname(os.path.abspath(__file__))
 _nome, __name__ = __name__, "antigos"
-for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py"):
+for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "golpes_colossos.py", "golpes_sentinela.py"):
     exec(open(os.path.join(_aqui, _f), encoding="utf-8").read(), globals())
 __name__ = _nome
 
@@ -220,8 +220,14 @@ def anim_gigante(nome):
     def fn(arm):
         velhos = colher(antiga, arm)
         especiais = {n: v[:2] for n, v in velhos.items() if n not in ("parado", "andar", "atacar", "dano", "morrer")}
+        novos, base = GOLPES_NOVOS.get(nome, ({}, {}))
+        feitos = {n + l for n, g in novos.items() for l in (("_d", "_e", "") if g.lados else ("",))}
+        velhos_golpes = {n: v for n, v in {**especiais, **golpes}.items() if n not in feitos}
         anim_dois_fluida(nome, andar, CORRIDA.get(nome), velhos["atacar"][1], peso, curvado, bal, passo_golpe=0.06, molas=molas,
-                         tomba=1 if nome == "col_mae_lodo" else -1, especiais={**especiais, **golpes}, pedra=pedra, pisao=0.12)(arm)
+                         tomba=1 if nome == "col_mae_lodo" else -1, especiais=velhos_golpes, pedra=pedra, pisao=0.0 if "pisar" in feitos else 0.12)(arm)
+        if novos:
+            esq = Esqueleto(arm)
+            gravar_golpes(arm, esq, pernas_dois(esq), base, novos, molas)
     return fn
 
 
