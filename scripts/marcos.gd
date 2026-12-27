@@ -206,6 +206,13 @@ func pontos_ocupados() -> Array:
 	return r
 
 
+## Partida retomada: o que já estava descoberto no minimapa não é achado de novo.
+func retomar() -> void:
+	for b in marcos:
+		if main.hud.minimapa.visto(marcos[b]["pos"]):
+			marcos[b]["achado"] = true
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	if _t < 0.5:

@@ -193,6 +193,20 @@ func aparecer(id: String, area_i: int = -1, com_guardas: bool = true) -> void:
 	_avisar("Gritos de socorro vêm de %s!\n%s está no meio dos Enfumados. Limpe o lugar e aperte F para levar para a vila." % [regiao, PESSOAS[id]["nome"]])
 
 
+## Para o salvamento: quem está perdido hoje e em que região.
+func para_salvar() -> Dictionary:
+	return {"id": perdido, "regiao": regiao} if perdido != "" else {}
+
+
+func restaurar(d: Dictionary) -> void:
+	if main.is_night or d.is_empty():
+		return
+	for i in main.AREAS.size():
+		if String(main.regioes[i]["nome"]) == String(d.get("regiao", "")):
+			aparecer(String(d["id"]), i)
+			return
+
+
 ## A noite chegou (ou o dia virou) antes do resgate.
 func sumir() -> void:
 	if perdido == "":
@@ -200,6 +214,12 @@ func sumir() -> void:
 	var nome: String = PESSOAS[perdido]["nome"]
 	Fx.burst(perdido_pos + Vector3(0, 1.0, 0), Color(0.7, 0.75, 0.8), 14, 3.0, 0.1)
 	perdido = ""
+	# a névoa leva também quem a cercava: antes ficavam para sempre em volta de um lugar vazio
+	for g in guardas:
+		if is_instance_valid(g) and g.is_in_group("enemies"):
+			Fx.smoke(g.global_position + Vector3(0, 0.8, 0), 0.8)
+			g.queue_free()
+	guardas = []
 	_aplicar_visual()
 	_avisar("A névoa levou %s de volta. Talvez apareça outro dia." % nome, false)
 
@@ -262,7 +282,7 @@ func _aplicar_visual() -> void:
 		var perdido_aqui: bool = id == perdido
 		n.visible = em_casa or perdido_aqui
 		n.process_mode = Node.PROCESS_MODE_INHERIT if n.visible else Node.PROCESS_MODE_DISABLED
-		n.collision_layer = 1 if n.visible else 0
+		n.collision_layer = 16 if n.visible else 0  # como os outros moradores: os colossos passam
 		if perdido_aqui:
 			n.global_position = perdido_pos + Vector3(0, main.altura(perdido_pos), 0)
 			n.rotation.y = 0.0

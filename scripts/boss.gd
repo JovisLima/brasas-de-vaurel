@@ -163,7 +163,9 @@ func _ready() -> void:
 			_montar_concha()
 		"tecelao":
 			if not Rede.cliente():
-				_spawn_anchors.call_deferred()
+				(func():
+					if not _retomado:
+						_spawn_anchors()).call_deferred()
 		"arauto":
 			# o sino desafinado que ele carrega (o modelo do Tripo já tem)
 			if not _tripo():
@@ -310,7 +312,7 @@ func _pescar() -> void:
 	for i in 3:
 		if has_meta("arena"):
 			var a := randf() * TAU
-			main._make_enemy("enfumado", global_position + Vector3(cos(a), 0.3, sin(a)) * 6.0)
+			_da_arena(main._make_enemy("enfumado", global_position + Vector3(cos(a), 0.3, sin(a)) * 6.0))
 		else:
 			main._spawn_enemy(false)
 		var novo: Node3D = get_tree().get_nodes_in_group("enemies")[-1]
@@ -328,7 +330,7 @@ func ao_acertar(nome: String, p: Node3D) -> void:
 func _jogador_perto(raio: float, longe_de: float = 0.0) -> Node3D:
 	var melhor: Node3D = null
 	var dmin := raio
-	for p in get_tree().get_nodes_in_group("players"):
+	for p in Util.no_andar(global_position, get_tree().get_nodes_in_group("players")):
 		if p.dead:
 			continue
 		var d := Util.flat_dist(p.global_position, global_position) - float(p.hit_radius)
@@ -380,8 +382,11 @@ func stun(seconds: float, origem: String = "") -> void:
 	super.stun(seconds, origem)
 	eco_carga_left = 0.0
 	parado_left = 0.0
-	Combate.apagar_preparo(body_mesh)
 	luta.parar()
+	if elementais != null:
+		elementais.interromper()
+	if enfurecido() and not _virando and health > 0.0:
+		visual.scale = Vector3.ONE * 1.1  # o tamanho da fúria (a tontura dos outros volta ao normal)
 
 
 # ---------------------------------------------------------------- corpo sem trancos
@@ -584,7 +589,8 @@ func _physics_process(delta: float) -> void:
 			_silencio_process(delta)
 
 
-func burn(seconds: float) -> void:
+func burn(seconds: float, de = null) -> void:
+	super.burn(seconds, de)
 	if kind == "mae_lodo":
 		if dry_left <= 0.0:
 			_evento("seca")
@@ -645,6 +651,37 @@ func aplicar_rede(info: Dictionary) -> void:
 		_virar_fase()
 	shell_hp = shell_max if concha else 0.0
 	_visual_estado()
+
+
+## Para o salvamento: os fios-âncora (ou Sinos Mudos) que ainda estão de pé.
+func foto_ancoras() -> Array:
+	return anchors.filter(func(a): return is_instance_valid(a) and a.health > 0.0).map(func(a): return [a.global_position.x, a.global_position.z, a.health, a.tipo])
+
+
+## Temporada salva no meio da luta: a fase, a concha, as divisões e as âncoras voltam como estavam, sem refazer a
+## fúria nem o aviso dela. Salvamento antigo só tem a fase: o resto sai dela e da vida.
+var _retomado := false
+func retomar(d: Dictionary) -> void:
+	_retomado = true  # os fios do Tecelão nascem com atraso (_ready): os salvos valem no lugar deles
+	fase = maxi(1, int(d.get("fase", 1)))
+	shield = int(d.get("escudo", shield))
+	if enfurecido():
+		speed *= 1.25
+		damage *= 1.2
+		attack_interval *= 0.8
+		_virar_fase()
+	if kind == "carapacu":
+		shell_hp = float(d.get("concha", 0.0 if fase > 1 else shell_max))
+		if shell_hp <= 0.0 and is_instance_valid(shell):
+			shell.queue_free()
+		_visual_estado()
+	splits_done = int(d.get("divisoes", clampi(int((1.0 - health / maxf(max_health, 1.0)) / 0.25), 0, 3)))
+	if not d.has("ancoras"):
+		if kind == "tecelao" and fase == 1:
+			_retomado = false  # salvamento antigo na primeira fase: os três fios de sempre
+		return
+	for a in d["ancoras"]:
+		_por_ancora(Vector3(float(a[0]), 0, float(a[1])), String(a[3])).health = float(a[2])
 
 
 func _montar_concha() -> void:
@@ -791,17 +828,25 @@ func _crack_shell() -> void:
 	if is_instance_valid(shell):
 		shell.queue_free()
 	_visual_estado()
-	main.hud.toast("A concha do Carapaçu rachou! A carne está exposta.")
+	_avisar_todos("A concha do Carapaçu rachou! A carne está exposta.")
 
 
 ## As três bolhas saltam do corpo; cada uma vira um Lodinho onde cai.
 func _split(zonas: Array) -> void:
-	main.hud.toast("A Mãe-Lodo se dividiu! Use fogo (torres, Martelo-Brasa, sino) para secá-la.")
+	_avisar_todos("A Mãe-Lodo se dividiu! Use fogo (torres, Martelo-Brasa, sino) para secá-la.")
 	for z: PackedFloat32Array in zonas:
 		var onde := GolpesColossos.centro(z)
 		get_tree().create_timer(z[GolpesColossos.T], false, true).timeout.connect(func() -> void:
 			if is_inside_tree() and main != null:
-				main._make_enemy("lodinho", Vector3(onde.x, global_position.y + 0.3, onde.z)))
+				_da_arena(main._make_enemy("lodinho", Vector3(onde.x, global_position.y + 0.3, onde.z))))
+
+
+## Quem ele chama na Arena é de lá: não vai atrás da vila e some com ele (exploracao.gd).
+func _da_arena(e) -> void:
+	if has_meta("arena") and e != null:
+		e.is_guard = true
+		e.home = home
+		e.set_meta("da_arena", get_meta("arena"))
 
 
 func _spawn_anchors(tipo: String = "") -> void:
@@ -817,14 +862,18 @@ func _spawn_anchors(tipo: String = "") -> void:
 		var r := 12.0 if not has_meta("arena") else 9.0
 		if tipo == "mudo":
 			r = 14.5
-		var anchor = AnchorScript.new()
-		anchor.tipo = tipo
-		main.add_child(anchor)
-		var ap := centro + Vector3(cos(a) * r, 0, sin(a) * r)
-		if not has_meta("arena"):
-			ap.y = main.altura(ap)
-		anchor.global_position = ap
-		anchors.append(anchor)
+		_por_ancora(centro + Vector3(cos(a) * r, 0, sin(a) * r), tipo)
+
+
+func _por_ancora(onde: Vector3, tipo: String) -> Node3D:
+	var anchor = AnchorScript.new()
+	anchor.tipo = tipo
+	main.add_child(anchor)
+	if not has_meta("arena"):
+		onde.y = main.altura(onde)
+	anchor.global_position = onde
+	anchors.append(anchor)
+	return anchor
 
 
 func _anchors_alive() -> int:
@@ -856,10 +905,14 @@ func _avisar_todos(texto: String) -> void:
 
 ## Arauto: o sino desafinado inverte os controles de quem está perto.
 func _toll() -> void:
-	for p in get_tree().get_nodes_in_group("players"):
+	var texto := "O sino desafinado confundiu você! Afine-o no Sino-Brasa (F)."
+	for p in Util.no_andar(global_position, get_tree().get_nodes_in_group("players")):
 		if not p.dead and Util.flat_dist(p.global_position, global_position) < 25.0:
 			p.confused_left = 3.0
-	main.hud.toast("O sino desafinado confundiu você! Afine-o no Sino-Brasa (F).")
+			if p == main.player:
+				main.hud.toast(texto)
+			elif p.remoto and Rede.host():
+				Rede.aviso.rpc_id(int(p.peer_id), texto, false, 0.0)
 
 
 ## Chamado quando um jogador usa o Sino-Brasa durante a luta.
@@ -950,7 +1003,7 @@ func _abrir_a_noite(zonas: Array) -> void:
 				var pos := Vector3(onde.x, global_position.y + 0.3, onde.z)
 				if not has_meta("arena"):
 					pos.y = main.altura(pos) + 0.3
-				main._make_enemy("enfumado", pos))
+				_da_arena(main._make_enemy("enfumado", pos)))
 
 
 ## Ato 2: os Sinos Mudos brotam em volta do Silêncio.
@@ -964,9 +1017,7 @@ func _ato_dois() -> void:
 
 ## Aviso grande no meio da tela para todos.
 func _anunciar(texto: String) -> void:
-	main.hud.show_message(texto, 6.0)
-	if Rede.host():
-		Rede.a_todos(&"aviso", [texto, true, 6.0])
+	main.aviso_para_todos(texto, true)
 
 
 func _soltar_sinos_mudos() -> void:

@@ -569,8 +569,9 @@ func receber_feito(campo: String, n: int) -> void:
 ## Dificuldade e modificadores multiplicam o XP.
 func mult() -> float:
 	var m := float(main.dif().get("xp", 1.0)) if main.has_method("dif") else 1.0
+	var no_desafio: bool = main.get("desafio") != null and main.desafio.ativo  # lá os modificadores da conta não valem
 	for k in ["nevoa_densa", "sino_fragil"]:
-		if Save.mod_active(k):
+		if Save.mod_active(k) and not no_desafio:
 			m += 0.25
 	return m
 
@@ -674,7 +675,7 @@ func _sincronizar_convidado(p) -> void:
 	var sig := "%s|%d|%s" % [p.oficio, p.nivel, ",".join(p.arvore)]
 	if sig != _enviado:
 		_enviado = sig
-		Rede.acao.rpc_id(1, "progresso", [p.oficio, p.nivel, p.arvore])
+		Rede.acao.rpc_id(1, "progresso", [p.oficio, p.nivel, p.arvore, String(Save.account.get("id_conta", ""))])
 
 
 ## Põe no jogador deste computador o nível e a árvore que a classe dele tem nesta partida.
@@ -685,7 +686,7 @@ func carregar(p) -> void:
 
 
 ## Anfitrião: o convidado mandou ofício, nível e árvore. A classe só muda antes de o sino tocar.
-func receber_progresso(p, oficio: String, nv: int, arvore: Array) -> void:
+func receber_progresso(p, oficio: String, nv: int, arvore: Array, conta := "") -> void:
 	nv = clampi(nv, 1, NIVEL_MAX)
 	var chegou: bool = not p.has_meta("progresso_ok")
 	if Game.OFICIOS.has(oficio) and oficio != p.oficio and (main.preparo or chegou):
@@ -694,6 +695,10 @@ func receber_progresso(p, oficio: String, nv: int, arvore: Array) -> void:
 	if main.preparo or chegou:
 		main.arma_da_classe(p)
 	p.set_meta("progresso_ok", true)
+	if conta != "":
+		p.set_meta("id_conta", conta)
+	if chegou:
+		main.devolver_ao_convidado(p)
 	p.nivel = nv
 	p.arvore = limpar(p.oficio, arvore, nv)
 	p.apply_loadout()

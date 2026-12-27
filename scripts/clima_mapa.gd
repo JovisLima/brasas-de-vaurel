@@ -24,6 +24,8 @@ const QUEIMA_DESCE := 110.0
 ## Lado da textura de marcas (queimada, leito dos lagos, onde neva menos).
 const LADO := 512
 ## O gelo só aguenta gente acima de um valor e só abre abaixo de outro (não fica piscando no limite).
+## Quanto o que boia desce quando o calor seca o lago (m).
+const FUNDO := 0.95
 const GELO_FIRME := 0.85
 const GELO_ABRE := 0.6
 
@@ -148,6 +150,9 @@ func _derivar() -> void:
 	_mandar()
 	ArteFosca.neve_nos_objetos(neve > 0.01)
 	_acertar_lagos()
+	for no in main.boiando:
+		# o que boia desce com a água até o leito (a bacia tem perto de 1 m)
+		no.position.y = no.get_meta("nivel") - FUNDO * seca
 
 
 func _mandar() -> void:
