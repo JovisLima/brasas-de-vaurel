@@ -10,7 +10,8 @@ import sys
 
 _aqui = os.path.dirname(os.path.abspath(__file__))
 _nome, __name__ = __name__, "antigos"
-for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py"):
+for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "pesos_regioes.py", "golpes_colossos.py", "golpes_sentinela.py",
+           "golpes_patas.py", "golpes_carapacu.py"):
     exec(open(os.path.join(_aqui, _f), encoding="utf-8").read(), globals())
 __name__ = _nome
 
@@ -220,8 +221,14 @@ def anim_gigante(nome):
     def fn(arm):
         velhos = colher(antiga, arm)
         especiais = {n: v[:2] for n, v in velhos.items() if n not in ("parado", "andar", "atacar", "dano", "morrer")}
+        novos, base = GOLPES_NOVOS.get(nome, ({}, {}))
+        feitos = {n + l for n, g in novos.items() for l in (("_d", "_e", "") if g.lados else ("",))}
+        velhos_golpes = {n: v for n, v in {**especiais, **golpes}.items() if n not in feitos}
         anim_dois_fluida(nome, andar, CORRIDA.get(nome), velhos["atacar"][1], peso, curvado, bal, passo_golpe=0.06, molas=molas,
-                         tomba=1 if nome == "col_mae_lodo" else -1, especiais={**especiais, **golpes}, pedra=pedra, pisao=0.12)(arm)
+                         tomba=1 if nome == "col_mae_lodo" else -1, especiais=velhos_golpes, pedra=pedra, pisao=0.0 if "pisar" in feitos else 0.12)(arm)
+        if novos:
+            esq = Esqueleto(arm)
+            gravar_golpes(arm, esq, pernas_dois(esq), base, novos, molas)
     return fn
 
 
@@ -326,11 +333,14 @@ def golpes_tecelao():
 def anim_gigante_patas(nome, antiga, n, andar, molas, golpes):
     """Gigantes de muitas patas: poses de anim_criaturas.py com cada pata presa no chão."""
     def fn(arm):
-        velhos = {**colher(antiga, arm), **golpes}
         esq = Esqueleto(arm)
         P_ = pernas(arm, "pata", n=n)
         pn = pernas_volta(esq, P_, 3)
         m = Marcha(*andar, {p.ossos[0][:-2]: p.fase for p in P_})
+        fazer, base, molas_novas = PATAS_NOVOS.get(nome, (None, {}, []))
+        novos = fazer(m.fases) if fazer else {}
+        feitos = {k + l for k, g in novos.items() for l in (("_d", "_e", "") if g.lados else ("",))}
+        velhos = {k: v for k, v in {**colher(antiga, arm), **golpes}.items() if k not in feitos}
         for clipe, (q, pose, laco) in velhos.items():
             if clipe == "andar":
                 def firme(t, pose=pose):
@@ -341,6 +351,8 @@ def anim_gigante_patas(nome, antiga, n, andar, molas, golpes):
                 amostrar_fluido(arm, clipe, m.quadros, firme, True, pn, lambda t: ({k: m.pe(k, t)[0] for k in m.fases}, {}), molas, esq)
             else:
                 amostrar_fluido(arm, clipe, q, pose, laco, None if clipe == "morrer" else pn, None, molas, esq)
+        if novos:
+            gravar_golpes(arm, esq, pernas_dos_golpes(esq, P_), base, novos, molas_novas)
         guardar_velocidade(nome, m)
     return fn
 
@@ -378,6 +390,8 @@ def construir_antigo(nome, origem, destino, voxel=0.01):
     arm = CRIATURAS[nome]["rig"](m, g)
     info = pesar(m, arm, g)
     pesar_soltos(m)
+    if "pesos" in CRIATURAS[nome]:
+        CRIATURAS[nome]["pesos"](m, arm)
     if nome in QUATRO:
         apoiar_patas(m, arm)
     CRIATURAS[nome]["anim"](arm)

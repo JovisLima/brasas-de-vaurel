@@ -56,12 +56,16 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 | Impacto | instante `corpo.fracao_acerto()`; `enemy.reagir` → `VfxImpacto.golpe` (corpo a corpo, por arma) ou `Fx.faiscas` (torre/vigia), `Fx.pausa_acerto`, `HabArma.visual` |
 | Habilidade | `hab_arma.usar` → `visual` (novo `tipo`) |
 | Morte do inimigo | `enemy._die` → `Combate.cadaver` (lugar da desintegração) |
-| Coop | sinal `fx_arma` (`comunicacao.gd`); colossos: `Rede.efeito` tipo "colosso" (`enemy._vfx_colosso`) |
+| Coop | sinal `fx_arma` (`comunicacao.gd`); colossos: `Rede.efeito` tipos "colosso_luta" (kits) e "colosso" (`enemy._vfx_colosso`) |
 
-## Colossos — integração de VFX (`scripts/vfx_colossos.gd`)
-- Preparo: `boss._telegraph` (sorteia em GOLPES) → `Combate.aviso_colosso(main, pos, raio, tempo, kind)` (Sentinela também na badalada). Impacto: `boss._strike` → `_vfx_colosso("golpe" ou "varrida", raio, centro)`; animação nos dois lados: `boss._animar` (efeito "colosso_anim"); `boss._rugido_eco` "rugido", `_toll` "badalo", badalada da Sentinela "badalada"; `_crack_shell` → `VfxColossos.concha`. Dano/tempos não mudaram.
+## Colossos — golpes e efeitos
+- **Com conjunto próprio** (`GolpesColossos.KITS`: eco, sentinela, carapacu; os outros vêm depois): `boss.luta` (`scripts/luta_colosso.gd`) sorteia pela distância, anda batendo, marca o chão, fere e solta. Dados em `scripts/golpes_colossos.gd` (zonas RODA/LINHA/CONE, descanso, corrente, fase, `vila`, `troca` = dá lugar ao golpe do elemento). Os números e o significado de cada campo estão no topo do arquivo.
+- **Visual por golpe**: `scripts/vfx_golpes/<colosso>.gd`, com `prepara(x)` e `acerta(x)`; `x` é a `Cena` de `vfx_golpes/base.gd` (osso, mãos, pontos no chão, aviso, poeira, tremor, som). O anfitrião manda `Rede.a_todos(&"efeito", ["colosso_luta", ...])` só com nome, lado, zonas e números; cada máquina desenha o seu.
+- **Clipes** em `tools/blender/golpes_*.py` (o `bate` do clipe é o mesmo do kit), montados por `tools/blender/antigos.py` sempre a partir do `.glb` ORIGINAL (o do histórico do git, não o já processado: separar peça já separada deixa tampa velha no meio).
+- **Sem conjunto ainda** (mae_lodo, tecelao, arauto, silencio): caminho antigo: `boss._telegraph` (sorteia em GOLPES) → `Combate.aviso_colosso` → `boss._strike` → `_vfx_colosso`; `_toll` "badalo"; `_crack_shell` → `VfxColossos.concha`.
 - Fase 2: `boss._enfurecer` e, no convidado, `boss.aplicar_rede` (fase 1→2) → `VfxColossos.fase(self)`.
 - Morte: `enemy._remove` (colosso) e `main._aplicar_inimigos` (convidado) → `VfxColossos.morte(visual, kind, main)` no lugar de `Combate.cadaver`. Drops/vitória iguais.
+- Conferir: `tests/palco_colossos.tscn -- <pasta> [dia|noite] cam=jogo eco:soco,rasteira` (foto de cada golpe) e `tests/colosso_golpes.tscn -- 60 eco` (dano por segundo, golpes por minuto, quanto andou).
 
 ## Cetro de Brasa Negra (magia profana) — integração
 - Dados: `HabArma.PROFANO[0|1]` (acúmulo, alcance, vel, raio/dano, escala/raio do visual, desintegração). Lógica em `HabArma._orbe_profano` (anfitrião/solo): acúmulo → orbe anda por `process_frame` → 1º inimigo ou fim → `_area_profana`.

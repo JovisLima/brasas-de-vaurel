@@ -1,7 +1,8 @@
 ## Palco dos colossos: roda um golpe de cada vez, sem o mapa, e fotografa os instantes que importam (preparo, acerto,
 ## rescaldo). É o jeito rápido de conferir animação + efeito juntos: ~20 s por golpe com Vulkan por software.
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 --resolution 960x540 \
-##     res://tests/palco_colossos.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_lado|jogo_costas|lado|lado2|perto|frente|tras|cima] [chao=vila] [qualidade=alta] <colosso>:<golpe>[,<golpe>...] ...
+##     res://tests/palco_colossos.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_lado|jogo_costas|cena|lado|lado2|perto|frente|tras|cima] [chao=vila] [qualidade=alta] \
+##     [plantado=1] [ancoras=1] [longe=5.4] [de_lado=1.2] [elemento=fogo] <colosso>:<golpe>[,<golpe>...] ...
 ## `golpe` é o nome no kit do colosso (scripts/golpes_colossos.gd) ou "fase", "morte", "parado", "andar".
 ## "todos" no lugar do golpe = o kit inteiro. filme=1 grava todos os quadros (para virar vídeo com ffmpeg).
 ## Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
@@ -20,6 +21,15 @@ class Chefe extends "res://scripts/boss.gd":
 
 	func _escolher_golpe(atras: bool) -> String:
 		return forcado if forcado != "" else super._escolher_golpe(atras)
+
+	func ao_bater(nome: String) -> void:
+		bateu += 1
+		super.ao_bater(nome)
+
+	## As âncoras só com ancoras=1: os fios delas passam na frente de tudo.
+	func _spawn_anchors(tipo: String = "") -> void:
+		if "ancoras=1" in OS.get_cmdline_user_args():
+			super._spawn_anchors(tipo)
 
 
 class Palco extends Node3D:
@@ -83,6 +93,10 @@ var camera_de := "jogo"
 var chao_tex := "vila"
 var filme := false
 var qualidade := "alta"
+var plantado := false
+var longe := 5.4
+var de_lado := 1.2
+var elemento := ""
 var palco: Palco
 var c: Chefe
 var quem: Boneco
@@ -108,6 +122,16 @@ func _ready() -> void:
 			chao_tex = a.substr(5)
 		elif a.begins_with("qualidade="):
 			qualidade = a.substr(10)
+		elif a.begins_with("plantado="):
+			plantado = a.substr(9) == "1"
+		elif a.begins_with("ancoras="):
+			pass  # lido em Chefe._spawn_anchors
+		elif a.begins_with("longe="):
+			longe = float(a.substr(6))
+		elif a.begins_with("de_lado="):
+			de_lado = float(a.substr(8))
+		elif a.begins_with("elemento="):
+			elemento = a.substr(9)
 		elif a.begins_with("filme="):
 			filme = a.substr(6) == "1"
 		elif a.begins_with("depois="):
@@ -222,6 +246,11 @@ func _enquadrar() -> void:
 		"tras":
 			cam.global_position = meio + Vector3(-6.0, 4.0, 19.0)
 			cam.look_at(meio)
+		"cena":
+			# para vídeo: parada, em diagonal, com o corpo inteiro e o lugar do golpe no quadro
+			var alvo := quem.global_position + Vector3(0, 3.0, 3.0)
+			cam.global_position = alvo + Vector3(-13.5, 8.0, -14.0)
+			cam.look_at(alvo)
 		"perto":
 			cam.global_position = meio + Vector3(-9.0, 0.5, -12.0)
 			cam.look_at(meio + Vector3(0, -1.8, -4.0))
@@ -267,6 +296,8 @@ func _novo(kind: String) -> void:
 	c = Chefe.new()
 	c.main = palco
 	c.kind = kind
+	if elemento != "":
+		c.variante = elemento
 	palco.add_child(c)
 	palco.colossus = c
 	c.global_position = Vector3.ZERO
@@ -296,6 +327,10 @@ func _quieto() -> void:
 
 ## Dispara o golpe e devolve em quanto tempo ele acerta.
 func _disparar(golpe: String) -> float:
+	if c.luta.tem():
+		c.luta.comecar(golpe, quem, not plantado and c.luta._metros(c.luta.kit[golpe]) > 0.0)
+		c.attack_cd = 1e9
+		return c.windup_left
 	c.forcado = golpe
 	c.attack_cd = c.attack_interval
 	c.windup_left = c.windup_time
@@ -309,11 +344,14 @@ func _rodar(pedidos: Array) -> void:
 	for pedido in pedidos:
 		var kind := String(pedido).get_slice(":", 0)
 		var golpes: Array = Array(String(pedido).get_slice(":", 1).split(",")) if ":" in pedido else ["parado"]
+		if golpes == ["todos"]:
+			golpes = load("res://scripts/golpes_colossos.gd").kit(kind).keys()
 		for g in golpes:
 			await _novo(kind)
 			_quieto()
 			await _passar(1.2)
-			quem.global_position = c.global_position + Vector3(1.2, 0, -5.4 if g != "lancar" else -13.0)
+			# bem à frente do lugar em que ele vai estar na hora da pancada
+			quem.global_position = c.global_position + Vector3(de_lado, 0, -(longe if g != "lancar" else 13.0) - (c.luta._metros(c.luta.kit[g]) if c.luta.kit.has(g) and not plantado else 0.0))
 			var nome := "%s_%s" % [kind, g]
 			if g in ["parado", "andar"]:
 				await _foto(nome)

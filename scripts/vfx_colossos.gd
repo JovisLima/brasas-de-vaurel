@@ -25,7 +25,7 @@ const DETALHE_DO_ELEMENTO := {"gelo": "carapacu", "fogo": "tecelao", "raio": "ar
 # ---------------------------------------------------------------- paletas
 
 ## Paleta do colosso: chaves de vfx_camadas + "aviso" (borda do círculo de preparo), "queimado" (faixa da
-## desintegração), "detrito"/"detrito_cor" (o que salta do chão), "aura_tex"/"aura_aditivo".
+## desintegração), "detrito"/"detrito_cor" (o que salta do chão), "aura_tex"/"aura_aditivo", "materia" (peças 3D).
 ## `kind` pode trazer a variante elemental ("carapacu:fogo", boss.kind_fx): aí a cor é a do elemento.
 static func paleta(kind: String) -> Dictionary:
 	if ":" in kind:
@@ -35,37 +35,37 @@ static func paleta(kind: String) -> Dictionary:
 			return C.paleta(Color(0.34, 0.74, 0.72), {"nucleo": Color(0.86, 1.0, 0.98), "borda": Color(0.1, 0.3, 0.3),
 					"fumaca": Color(0.62, 0.7, 0.72), "acento": Color(0.82, 0.95, 1.0), "aviso": Color(0.25, 0.85, 0.8),
 					"queimado": Color(0.06, 0.12, 0.13), "detrito": "cristal_sal", "detrito_cor": Color(0.85, 0.97, 1.0),
-					"aura_tex": "floco_gelo", "aura_aditivo": true})
+					"aura_tex": "floco_gelo", "aura_aditivo": true, "materia": "gelo"})
 		"mae_lodo": # lodo seco com brasa por dentro
 			return C.paleta(Color(0.55, 0.42, 0.22), {"nucleo": Color(1.0, 0.8, 0.5), "borda": Color(0.22, 0.15, 0.07),
 					"fumaca": Color(0.42, 0.36, 0.26), "acento": Color(1.0, 0.55, 0.18), "aviso": Color(0.9, 0.62, 0.25),
 					"queimado": Color(0.1, 0.07, 0.03), "detrito": "lodo", "detrito_cor": Color(1.0, 1.0, 1.0),
-					"aura_tex": "lodo", "aura_aditivo": false})
+					"aura_tex": "lodo", "aura_aditivo": false, "materia": "lodo"})
 		"tecelao": # brasa e fios sobre cinza
 			return C.paleta(Color(1.0, 0.48, 0.16), {"nucleo": Color(1.0, 0.88, 0.65), "borda": Color(0.34, 0.12, 0.04),
 					"fumaca": Color(0.3, 0.29, 0.31), "acento": Color(1.0, 0.8, 0.45), "aviso": Color(1.0, 0.55, 0.2),
 					"queimado": Color(0.08, 0.06, 0.06), "detrito": "brasa", "detrito_cor": Color(0.5, 0.48, 0.5),
-					"aura_tex": "brasa", "aura_aditivo": true})
+					"aura_tex": "brasa", "aura_aditivo": true, "materia": "fio"})
 		"arauto": # sino dourado e ferrugem
 			return C.paleta(Color(0.96, 0.74, 0.3), {"nucleo": Color(1.0, 0.95, 0.75), "borda": Color(0.4, 0.22, 0.08),
 					"fumaca": Color(0.4, 0.3, 0.22), "acento": Color(0.9, 0.45, 0.2), "aviso": Color(1.0, 0.8, 0.35),
 					"queimado": Color(0.12, 0.07, 0.03), "detrito": "brasa", "detrito_cor": Color(0.6, 0.38, 0.22),
-					"aura_tex": "faisca", "aura_aditivo": true})
+					"aura_tex": "faisca", "aura_aditivo": true, "materia": "bronze"})
 		"eco": # pedra e poeira do cânion com veios de brasa
 			return C.paleta(Color(0.78, 0.62, 0.45), {"nucleo": Color(1.0, 0.86, 0.62), "borda": Color(0.3, 0.22, 0.15),
 					"fumaca": Color(0.58, 0.5, 0.4), "acento": Color(1.0, 0.5, 0.15), "aviso": Color(1.0, 0.62, 0.3),
 					"queimado": Color(0.1, 0.07, 0.05), "detrito": "brasa", "detrito_cor": Color(0.5, 0.42, 0.34),
-					"aura_tex": "brasa", "aura_aditivo": false})
+					"aura_tex": "brasa", "aura_aditivo": false, "materia": "pedra"})
 		"sentinela": # pedra do Sino Velho e badalo de bronze
 			return C.paleta(Color(0.86, 0.66, 0.36), {"nucleo": Color(1.0, 0.92, 0.7), "borda": Color(0.34, 0.27, 0.19),
 					"fumaca": Color(0.56, 0.52, 0.46), "acento": Color(1.0, 0.75, 0.35), "aviso": Color(1.0, 0.78, 0.4),
 					"queimado": Color(0.1, 0.08, 0.06), "detrito": "brasa", "detrito_cor": Color(0.6, 0.56, 0.5),
-					"aura_tex": "faisca", "aura_aditivo": true})
+					"aura_tex": "faisca", "aura_aditivo": true, "materia": "bronze"})
 		"silencio": # escuridão fria; a única brasa é o acento
 			return C.paleta(Color(0.6, 0.66, 0.74), {"nucleo": Color(0.9, 0.94, 1.0), "borda": Color(0.05, 0.05, 0.07),
 					"fumaca": Color(0.05, 0.05, 0.06), "acento": Color(1.0, 0.6, 0.25), "aviso": Color(0.5, 0.4, 0.9),
 					"queimado": Color(0.02, 0.02, 0.03), "detrito": "brasa", "detrito_cor": Color(0.12, 0.12, 0.14),
-					"aura_tex": "fumaca", "aura_aditivo": false})
+					"aura_tex": "fumaca", "aura_aditivo": false, "materia": "sombra"})
 	# colosso novo: brasa âmbar (assinatura do jogo)
 	return C.paleta(Color(1.0, 0.5, 0.2), {"aviso": Color(1.0, 0.35, 0.2), "queimado": Color(0.08, 0.05, 0.04),
 			"detrito": "brasa", "detrito_cor": Color(0.5, 0.42, 0.34), "aura_tex": "brasa", "aura_aditivo": true})

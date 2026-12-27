@@ -168,6 +168,11 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 			var c = main.inimigos_rede.get(int(args[0]))
 			if c != null and is_instance_valid(c) and c.is_colossus:
 				c.animar_golpe(String(args[1]), float(args[2]), float(args[3]), float(args[4]), bool(args[5]))
+		"colosso_luta":
+			# golpe do kit do colosso no convidado (luta_colosso.gd): [id, "prepara"/"acerta"/"para", números]
+			var cl = main.inimigos_rede.get(int(args[0]))
+			if cl != null and is_instance_valid(cl) and cl.is_colossus:
+				cl.luta.da_rede(String(args[1]), args[2])
 		"eco_carga":
 			if Rede.cliente() and is_instance_valid(main.colossus) and main.colossus.kind == "eco":
 				main.colossus.eco_carga_left = main.colossus.ECO_CARGA

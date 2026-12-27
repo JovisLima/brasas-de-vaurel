@@ -18,6 +18,18 @@ const Util = preload("res://scripts/util.gd")
 const Vfx = preload("res://scripts/vfx_elementos.gd")
 const Estados = preload("res://scripts/estados_elementais.gd")
 
+## Com que golpe do kit (golpes_colossos.gd) o corpo de cada um faz o gesto do ataque: parado, de corpo inteiro e virado
+## para o alvo. Quem ainda não tem kit usa os clipes de antes (SEM_KIT).
+const CORPO := {
+	"eco": {"bater": "soco", "cravar": "soco", "pisar": "fissura", "varrer": "rasteira", "lancar": "pedregulho", "soltar": "palmas", "chamar": "rugido"},
+	"sentinela": {"bater": "dois_punhos", "cravar": "dois_punhos", "pisar": "marcha", "varrer": "gancho", "lancar": "blocos", "soltar": "badalada", "chamar": "badalada"},
+	"carapacu": {"bater": "martelo", "cravar": "geada", "pisar": "martelo", "varrer": "varredura", "lancar": "blocos", "soltar": "torre", "chamar": "torre"},
+}
+const SEM_KIT := {"bater": "atacar", "cravar": "atacar", "pisar": "pisar", "varrer": "varrer", "lancar": "lancar", "soltar": "lancar", "chamar": "atacar"}
+## Quanto um golpe do kit pode ser esticado ou apressado para cair na hora do ataque, e quanto ele vira no preparo (rad/s).
+const RITMO := [0.72, 1.45]
+const VIRA := 1.5
+
 const KIT := {
 	"fogo": ["fendas", "meteoros", "erupcoes"],
 	"gelo": ["convergir", "lancas", "coroa"],
@@ -67,6 +79,8 @@ var _zonas: Array = []    # chão que fere aos poucos
 var _pisou := {}          # jogador -> quando o chão feriu por último
 var _levou := {}          # jogador -> [quando, fator] do último golpe
 var _soltos: Array = []   # orbes no ar
+var _giro := {}           # a virada para o alvo: de, quanto, t0, dura
+var _braco := 1.0         # lado do último golpe do kit
 
 
 func montar(b, elemento: String) -> void:
@@ -74,12 +88,15 @@ func montar(b, elemento: String) -> void:
 	main = b.main
 	el = elemento
 	_cd = randf_range(3.0, 5.0)
+	# o arremesso e a pancada grande do kit dão lugar aos ataques daqui
+	boss.luta.troca_elemental = true
 
 
 ## Um passo do colosso (chamado por boss._physics_process, só no anfitrião e com ele vivo).
 func passo(delta: float) -> void:
 	_t += delta
 	_andar_agenda()
+	_virar_corpo()
 	_andar_frentes()
 	_andar_ondas()
 	_andar_zonas()
@@ -136,7 +153,7 @@ func _fendas(alvo: Node3D, furia: bool) -> float:
 	var qtd := 7 if furia else 5
 	var pos := _centro()
 	var rumos := _roda(qtd, _rumo(pos, alvo.global_position))
-	_plantar("atacar", tempo)
+	_plantar("bater", tempo, alvo)
 	_ver(pos, ["fendas", rumos, 15.0, 1.15, tempo, corre, queima])
 	for g in rumos:
 		var d := Vfx._dir(g)
@@ -172,7 +189,7 @@ func _meteoros(alvo: Node3D, furia: bool) -> float:
 
 
 func _erupcoes(alvo: Node3D, furia: bool) -> float:
-	_gesto("atacar", 0.8, alvo)
+	_gesto("pisar", 0.8, alvo)
 	var qtd := 5 if furia else 4
 	for i in qtd:
 		_depois(0.5 + 0.7 * i, func() -> void:
@@ -187,7 +204,7 @@ func _erupcoes(alvo: Node3D, furia: bool) -> float:
 # ---------------------------------------------------------------- gelo
 
 func _convergir(alvo: Node3D, furia: bool) -> float:
-	_plantar("atacar", 0.95)
+	_plantar("cravar", 0.95, alvo)
 	for vez in 2 if furia else 1:
 		_depois(1.5 * vez, func() -> void:
 			var p := _um_jogador(alvo, vez)
@@ -224,11 +241,11 @@ func _lancas(alvo: Node3D, furia: bool) -> float:
 	return 0.13 * qtd + 0.8
 
 
-func _coroa(_alvo: Node3D, _furia: bool) -> float:
+func _coroa(alvo: Node3D, _furia: bool) -> float:
 	var tempo := 1.45
 	var pos := _centro()
 	var ri := float(boss.hit_radius) + 1.7
-	_plantar("atacar", tempo)
+	_plantar("soltar", tempo, alvo)
 	_ver(pos, ["coroa", ri, 12.5, tempo])
 	_na_hora(tempo, pos, 12.5, DANO["coroa"], "", ri)
 	return 1.5
@@ -238,7 +255,7 @@ func _coroa(_alvo: Node3D, _furia: bool) -> float:
 
 func _mare(alvo: Node3D, furia: bool) -> float:
 	var tempo := 1.0
-	_plantar("atacar", tempo)
+	_plantar("varrer", tempo, alvo)
 	var pos := _centro()
 	var g: float = _rumo(pos, alvo.global_position) + randf_range(0.5, 1.0) * (1.0 if randf() < 0.5 else -1.0)
 	for vez in 2 if furia else 1:
@@ -292,9 +309,9 @@ func _raios(alvo: Node3D, furia: bool) -> float:
 
 func _rachas(alvo: Node3D, furia: bool) -> float:
 	var tempo := 1.0
-	_plantar("atacar", tempo)
 	var pos := _centro()
 	var g := _rumo(pos, alvo.global_position)
+	_golpear("bater", tempo, 0.85, 3 if furia else 2, alvo)
 	for vez in 3 if furia else 2:
 		_depois(0.85 * vez, func() -> void:
 			var rumos := _roda(6, g + (TAU / 12.0 if vez % 2 == 1 else 0.0))
@@ -306,7 +323,7 @@ func _rachas(alvo: Node3D, furia: bool) -> float:
 
 
 func _orbes(alvo: Node3D, furia: bool) -> float:
-	_gesto("lancar", 0.6, alvo)
+	_gesto("soltar", 0.6, alvo)
 	var pos := _centro()
 	for vez in 2 if furia else 1:
 		_depois(0.6 + 1.4 * vez, func() -> void:
@@ -327,7 +344,7 @@ func _leque(alvo: Node3D, furia: bool) -> float:
 	var qtd := 5 if furia else 3
 	var pos := _centro()
 	var g := _rumo(pos, _perto_de(alvo, 0.4, 0.0))
-	_plantar("atacar", tempo)
+	_plantar("bater", tempo, alvo)
 	var rumos: Array = []
 	for i in qtd:
 		rumos.append(g + (i - (qtd - 1) * 0.5) * 0.42)
@@ -338,9 +355,9 @@ func _leque(alvo: Node3D, furia: bool) -> float:
 	return 0.6
 
 
-func _pancadas(_alvo: Node3D, furia: bool) -> float:
+func _pancadas(alvo: Node3D, furia: bool) -> float:
 	var tempo := 1.0
-	_plantar("atacar", tempo)
+	_golpear("pisar", tempo, 0.75, 3, alvo)
 	var pos := _centro()
 	var aneis := [[0.0, 5.8], [5.8, 10.6], [10.6, 15.4]]
 	if furia and randf() < 0.5:
@@ -396,7 +413,7 @@ func _rastro(alvo: Node3D, furia: bool) -> float:
 
 
 func _almas(alvo: Node3D, furia: bool) -> float:
-	_gesto("lancar", 0.6, alvo)
+	_gesto("soltar", 0.6, alvo)
 	var todos := _jogadores(3)
 	var cada := maxi(2, (6 if furia else 4) / maxi(1, todos.size()))
 	_depois(0.6, func() -> void:
@@ -416,7 +433,7 @@ func _eclipse(alvo: Node3D, _furia: bool) -> float:
 	var tempo := 2.5
 	var raio := 17.0
 	var pos := _centro()
-	_plantar("atacar", tempo)
+	_plantar("chamar", tempo, alvo)
 	var g := _rumo(pos, alvo.global_position)
 	var luzes: Array = []
 	var lado := 1.0 if randf() < 0.5 else -1.0
@@ -610,19 +627,81 @@ func _depois(s: float, faz: Callable) -> void:
 	_agenda.append([_t + s, faz])
 
 
-## Parado no lugar, o corpo todo no golpe, até `tempo`.
-func _plantar(clipe: String, tempo: float) -> void:
+## Parado no lugar, o corpo todo no golpe e virado para o alvo, com a pancada em `tempo` s.
+func _plantar(gesto: String, tempo: float, alvo: Node3D) -> void:
+	Fx.play_em("colosso", boss.global_position, 2.0, 0.05, 0.6)
+	if _do_kit(gesto, tempo, alvo):
+		return
 	boss.parado_left = maxf(boss.parado_left, tempo + 0.4)
 	boss.attack_cd = maxf(boss.attack_cd, tempo + 0.9)
-	Fx.play_em("colosso", boss.global_position, 2.0, 0.05, 0.6)
-	boss._animar(clipe, tempo, 0.0, 0.6, true)
+	_virar_para(alvo, tempo)
+	boss._animar("atacar", tempo, 0.0, 0.6, true)
 
 
-## Por cima da passada, virado para o alvo.
-func _gesto(clipe: String, tempo: float, alvo: Node3D) -> void:
-	boss.attack_cd = maxf(boss.attack_cd, tempo + 0.4)
+## Plantado, `vezes` pancadas seguidas: a primeira em `tempo` s e as outras a cada `passo` s, trocando de braço (ou de
+## pé). Quem não tem kit faz só a primeira.
+func _golpear(gesto: String, tempo: float, passo_s: float, vezes: int, alvo: Node3D) -> void:
+	_plantar(gesto, tempo, alvo)
+	if not _tem_kit():
+		return
+	for i in range(1, vezes):
+		_depois(tempo + passo_s * (i - 1) + 0.06, func() -> void: _do_kit(gesto, passo_s - 0.06, null))
+
+
+## O gesto de quem ataca de longe: por cima da passada e virado para o alvo; quem tem kit para e faz de corpo inteiro.
+func _gesto(gesto: String, tempo: float, alvo: Node3D) -> void:
 	Fx.play_em("colosso", boss.global_position, 0.0, 0.06, 0.8)
-	boss._animar(clipe, tempo, boss._giro_ate(alvo.global_position - boss.global_position), 0.6)
+	if _do_kit(gesto, tempo, alvo):
+		return
+	boss.attack_cd = maxf(boss.attack_cd, tempo + 0.4)
+	boss._animar(SEM_KIT[gesto], tempo, boss._giro_ate(alvo.global_position - boss.global_position), 0.6)
+
+
+func _tem_kit() -> bool:
+	return CORPO.has(boss.kind) and boss.luta.tem()
+
+
+## O golpe de corpo inteiro do kit, com a pancada em `tempo` s. Se sobra tempo ele demora a começar; se falta, a pancada
+## cai um pouco depois: um gigante apressado perde o peso.
+func _do_kit(gesto: String, tempo: float, alvo: Node3D) -> bool:
+	if not _tem_kit():
+		return false
+	var g: Dictionary = boss.luta.kit[CORPO[boss.kind][gesto]]
+	var bate := float(g["bate"]) / 30.0
+	var ate := clampf(tempo, bate / RITMO[1], bate / RITMO[0])
+	var clipe := String(g["clipe"])
+	if bool(g.get("lados", false)):
+		_braco = -_braco
+		clipe += "_d" if _braco > 0.0 else "_e"
+	if float(g.get("anda", 0.0)) > 0.0:
+		clipe += "_p"  # a versão sem sair do lugar
+	var espera := maxf(0.0, tempo - ate)
+	var momento := float(g["bate"]) / float(g["quadros"])
+	boss.parado_left = maxf(boss.parado_left, espera + ate / momento)
+	boss.attack_cd = maxf(boss.attack_cd, espera + ate / momento + 0.2)
+	if alvo != null:
+		_virar_para(alvo, espera + ate)
+	if espera > 0.0:
+		_depois(espera, func() -> void: boss._animar(clipe, ate, 0.0, momento, true))
+	else:
+		boss._animar(clipe, ate, 0.0, momento, true)
+	return true
+
+
+func _virar_para(alvo: Node3D, dura: float) -> void:
+	var de: float = boss.visual.rotation.y
+	var quer := Util.yaw_for((alvo.global_position - _centro()).normalized())
+	_giro = {"de": de, "quanto": clampf(wrapf(quer - de, -PI, PI), -VIRA * dura, VIRA * dura), "t0": _t, "dura": dura}
+
+
+## Enquanto prepara, o corpo vira para onde vai bater. Depois ele volta a olhar para onde anda (enemy.gd).
+func _virar_corpo() -> void:
+	if _giro.is_empty():
+		return
+	var k: float = (_t - float(_giro["t0"])) / float(_giro["dura"])
+	boss.visual.rotation.y = float(_giro["de"]) + float(_giro["quanto"]) * smoothstep(0.04, 0.75, k)
+	if k >= 1.0 or boss.stun_left > 0.0:
+		_giro = {}
 
 
 func _centro() -> Vector3:

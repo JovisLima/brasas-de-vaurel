@@ -9,6 +9,7 @@ uniform sampler2D desenho : filter_linear_mipmap, repeat_enable;
 uniform bool comprida = false;       // false: roda (cratera); true: risco ao longo de x
 uniform vec2 meio = vec2(3.0, 3.0);  // meio-tamanho da malha em x e z (m)
 uniform float ladrilho = 1.0;        // comprida: quantas vezes o desenho cabe no comprimento
+uniform float curva = 0.0;           // comprida: 1/raio (m) do arco em que ela se dobra, para o lado de +z
 uniform float semente = 0.0;
 uniform float abre = 0.18;           // s para chegar à ponta
 uniform float abertura = 1.0;        // largura da boca (1 = a do desenho)
@@ -26,6 +27,10 @@ varying vec3 v_m;
 void vertex() {
 	vec3 no = MODEL_MATRIX[3].xyz;
 	VERTEX = vec3(VERTEX.x * meio.x, 0.0, VERTEX.z * meio.y);
+	if (abs(curva) > 0.001) {
+		float raio = 1.0 / curva - VERTEX.z;
+		VERTEX = vec3(sin(VERTEX.x * curva) * raio, 0.0, 1.0 / curva - cos(VERTEX.x * curva) * raio);
+	}
 	vec3 m = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	VERTEX.y = chao_em(m.xz, no.y) - no.y + 0.07;
 	v_m = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

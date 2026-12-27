@@ -231,6 +231,8 @@ var knockback := Vector3.ZERO
 ## Passo atual (sem o empurrão): chega na velocidade pedida em 1/ARRANCADA s, em vez de sair e parar de uma vez.
 var _anda := Vector3.ZERO
 const ARRANCADA := 8.0
+## Rapidez com que o colosso volta a olhar para onde anda (1/s).
+const GIRO_COLOSSO := 2.6
 ## Depois do golpe o inimigo comum espera o corpo terminar; ao levar dano, freia (fração da velocidade que sobra).
 const GOLPE_FIM := 0.3
 const DANO_TEMPO := 0.45
@@ -487,11 +489,8 @@ func _physics_process(delta: float) -> void:
 		if windup_left <= 0.0:
 			_strike()
 		# o colosso não para para bater: segue andando (mais devagar) enquanto prepara o golpe
-		if is_colossus and _alive(target):
-			var rumo: Vector3 = target.global_position - global_position
-			rumo.y = 0.0
-			if rumo.length() > reach + float(target.hit_radius):
-				move = rumo.normalized() * speed * passo_preparo
+		if is_colossus:
+			move = _passo_no_preparo()
 	elif _alive(target):
 		var onde: Vector3 = target.global_position
 		var eh_portao: bool = "portao" in target and target.portao
@@ -519,7 +518,14 @@ func _physics_process(delta: float) -> void:
 			windup_left = windup_time
 			_telegraph()
 		if dist > 0.05:
-			visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(to.normalized()), 10.0 * delta)
+			var quer := Util.yaw_for(to.normalized())
+			if is_colossus:
+				# pesado: vira devagar e só anda para onde já está olhando, em vez de deslizar de lado
+				move *= smoothstep(-0.1, 0.75, cos(wrapf(quer - visual.rotation.y, -PI, PI)))
+				if parado_left <= 0.0:
+					visual.rotation.y = lerp_angle(visual.rotation.y, quer, 1.0 - exp(-GIRO_COLOSSO * delta))
+			else:
+				visual.rotation.y = lerp_angle(visual.rotation.y, quer, 10.0 * delta)
 	elif bicho != "" and _perigo() != Vector3.INF:
 		# foge de quem chega perto (ou, ferido, de quem o caça)
 		var fuga := global_position - _perigo()
@@ -987,6 +993,15 @@ func esperar_queda(tempo: float) -> void:
 
 
 ## Os colossos têm os golpes deles: ver _telegraph e _strike em boss.gd.
+## Quanto o colosso anda enquanto prepara o golpe.
+func _passo_no_preparo() -> Vector3:
+	if not _alive(target):
+		return Vector3.ZERO
+	var rumo: Vector3 = target.global_position - global_position
+	rumo.y = 0.0
+	return rumo.normalized() * speed * passo_preparo if rumo.length() > reach + float(target.hit_radius) else Vector3.ZERO
+
+
 func _telegraph() -> void:
 	Modelos.tocar_monstro(modelo, "atacar")
 	acao_left = windup_time + 0.4

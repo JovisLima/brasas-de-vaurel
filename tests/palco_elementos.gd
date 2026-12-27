@@ -14,24 +14,8 @@ const LONGE := {"coroa": 9.0, "convergir": 11.0, "leque": 9.0, "fendas": 8.0, "m
 
 
 func _novo(kind: String) -> void:
-	var el := kind.get_slice("+", 1) if "+" in kind else ""
+	elemento = kind.get_slice("+", 1) if "+" in kind else ""
 	await super._novo(kind.get_slice("+", 0))
-	if el != "":
-		# a variante entra antes da cena no jogo; aqui o colosso já nasceu, então troca e monta os ataques
-		c.variante = el
-		c.elementais = c.GolpesElementais.new()
-		c.add_child(c.elementais)
-		c.elementais.montar(c, el)
-
-
-## Câmera a mais: "cena" = baixa, ao lado de quem joga, com o colosso no fundo.
-func _enquadrar() -> void:
-	if camera_de != "cena":
-		super._enquadrar()
-		return
-	var de := quem.global_position
-	cam.global_position = de + Vector3(-9.0, 7.0, -9.5)
-	cam.look_at(de.lerp(c.global_position, 0.3) + Vector3(0, 1.8, 0))
 
 
 func _quieto() -> void:
