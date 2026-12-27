@@ -1,6 +1,6 @@
 ## Diário da temporada: o anfitrião (ou o jogo solo) anota o que cada jogador fez (dano, abates, coleta,
 ## obras, aliados levantados e quedas). No fim da temporada, ganha ou perdida, o diário aparece para todos
-## com os destaques ("Mais dano", "Mais coleta"...). O último fica na conta e dá para rever no menu principal.
+## com os destaques ("Mais dano", "Mais coleta"...). O último fica na conta e dá para rever no lobby, em Carreira.
 ## A tela que aparece no fim (XP, barra do nível, conquistas e o que liberou) fica em fim_temporada.gd.
 extends Node
 

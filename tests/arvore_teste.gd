@@ -75,8 +75,6 @@ func perdeu(e, obra: bool = false) -> float:
 func _run() -> void:
 	await espera(3.0)
 	main.menu.close()
-	if main.tela_principal:
-		main.tela_principal.esconder()
 	p = main.player
 	main._choose_oficio(p, "fundidor", true)
 	main.begin_season()

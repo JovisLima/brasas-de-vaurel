@@ -1,4 +1,4 @@
-## Fotos das cenas de abertura e final (uma por tomada). Precisa de tela ou xvfb:
+## Fotos da história de abertura, da badalada e do final (uma por tomada). Precisa de tela ou xvfb:
 ## godot --path . --rendering-driver opengl3 res://tests/fotos_cenas.tscn -- <pasta de saída>
 ## Não grava nada na conta do jogador: usa arquivos de salvamento próprios.
 extends Node
@@ -70,6 +70,7 @@ func _run() -> void:
 		main._update_lighting(3.0)
 		await espera(0.05)
 	await _cena("abertura")
+	await _cena("badalada")
 	main.phase_left = main.duracao_dia() * 0.25
 	for i in 4:
 		main._update_lighting(3.0)
