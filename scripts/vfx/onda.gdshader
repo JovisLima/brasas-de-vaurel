@@ -2,7 +2,7 @@
 // lado é uma onda do mar: um rabo de pó rente ao chão, a parede que sobe e a crista que tomba para a frente e se rasga. A poeira recebe a luz da cena; o fio aceso do pé e as faixas de som, não.
 // Só visual. Uso: vfx_malhas.onda.
 shader_type spatial;
-render_mode blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, diffuse_lambert_wrap, specular_disabled;
+render_mode blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, diffuse_lambert_wrap, specular_disabled, fog_disabled;
 #include "res://scripts/vfx/comum.gdshaderinc"
 
 uniform float de = 1.0;          // m: raio em que nasce

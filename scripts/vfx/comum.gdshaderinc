@@ -32,3 +32,20 @@ float acaso(float n) {
 vec3 gira(vec3 v, vec3 eixo, float ang) {
 	return v * cos(ang) + cross(eixo, v) * sin(ang) + eixo * dot(eixo, v) * (1.0 - cos(ang));
 }
+
+// Figura de Chladni: f(q) de uma placa que soa, e a inclinação dela. O pó para onde f = 0. `q`: -1 a 1 na placa (fora disso o
+// desenho se repete espelhado); `m`: os dois modos (quanto maiores, mais agudo e mais fino); `s`: 1 ou -1 (as duas figuras do par).
+vec3 placa(vec2 q, vec2 m, float s) {
+	vec2 u = (q + 1.0) * 1.570796;
+	vec4 c = cos(vec4(m.x * u.x, m.y * u.y, m.y * u.x, m.x * u.y));
+	vec4 z = sin(vec4(m.x * u.x, m.y * u.y, m.y * u.x, m.x * u.y));
+	return vec3(c.x * c.y + s * c.z * c.w, -m.x * z.x * c.y - s * m.y * z.z * c.w, -m.y * c.x * z.y - s * m.x * c.z * z.w) * vec3(1.0, 1.570796, 1.570796);
+}
+
+// Uma figura por toque, da mais grave (0) à mais aguda (7); 8 e 9 são tortas, de sino rachado.
+vec3 toque(vec2 q, float n) {
+	int k = clamp(int(n + 0.5), 0, 9);
+	return k == 0 ? placa(q, vec2(2.0, 4.0), 1.0) : k == 1 ? placa(q, vec2(3.0, 5.0), 1.0) : k == 2 ? placa(q, vec2(4.0, 6.0), 1.0)
+			: k == 3 ? placa(q, vec2(2.0, 6.0), 1.0) : k == 4 ? placa(q, vec2(3.0, 7.0), 1.0) : k == 5 ? placa(q, vec2(5.0, 7.0), 1.0)
+			: k == 6 ? placa(q, vec2(4.0, 8.0), 1.0) : k == 7 ? placa(q, vec2(6.0, 8.0), 1.0) : k == 8 ? placa(q, vec2(1.0, 4.0), -1.0) : placa(q, vec2(2.0, 5.0), 1.0);
+}

@@ -49,7 +49,6 @@ var dry_left := 0.0
 var splits_done := 0
 var mud_cd := 5.0
 var anchors: Array = []
-var threads: Array = []
 var summon_cd := 6.0
 ## Eco-de-Pedra: pedregulhos, Rugido-Eco (carga) e a janela em que fica exposto.
 const ECO_RAIO := 15.5
@@ -326,6 +325,23 @@ func golpe_visual(nome: String, tempo: float) -> void:
 func ao_bater(nome: String) -> void:
 	if nome == "rugido":
 		eco_carga_left = 0.0
+	elif nome == "invocar" and kind == "tecelao":
+		_pescar()
+	elif nome == "toll":
+		_toll()
+
+
+## O Tecelão puxa três Enfumados da névoa: cada um sobe do chão por uma linha.
+func _pescar() -> void:
+	for i in 3:
+		if has_meta("arena"):
+			var a := randf() * TAU
+			main._make_enemy("enfumado", global_position + Vector3(cos(a), 0.3, sin(a)) * 6.0)
+		else:
+			main._spawn_enemy(false)
+		var novo: Node3D = get_tree().get_nodes_in_group("enemies")[-1]
+		if novo != self and main.get("impactos") != null:
+			main.impactos.efeito("colosso_fio", novo.global_position, [kind_fx()])
 
 
 ## Anfitrião: o golpe `nome` pegou o jogador `p`.
@@ -678,22 +694,24 @@ func _physics_process(delta: float) -> void:
 				main.add_child(mud)
 				mud.global_position = Vector3(global_position.x, global_position.y + 0.03, global_position.z)
 		"tecelao":
-			_update_threads()
 			summon_cd -= delta
-			if summon_cd <= 0.0 and _anchors_alive() > 0:
-				summon_cd = 8.0
-				_especial("invocar")
-				for i in 2:
-					if has_meta("arena"):
-						var a := randf() * TAU
-						main._make_enemy("enfumado", global_position + Vector3(cos(a), 0.3, sin(a)) * 6.0)
-					else:
-						main._spawn_enemy(false)
+			if summon_cd <= 0.0 and _anchors_alive() > 0 and livre():
+				# três a cada 12 s: o mesmo tanto que dois a cada 8 s, com menos paradas
+				summon_cd = 12.0
+				if luta.tem():
+					luta.comecar("invocar", self, false)
+				else:
+					_especial("invocar")
+					_pescar()
 		"arauto":
 			toll_cd -= delta
-			if toll_cd <= 0.0:
+			if toll_cd <= 0.0 and livre():
 				toll_cd = 10.0 if fase == 1 else 6.0
-				_toll()
+				if luta.tem():
+					luta.comecar("toll", self, false)
+				else:
+					_especial("badalar")
+					_toll()
 		"eco":
 			_eco_process(delta)
 		"sentinela":
@@ -924,9 +942,6 @@ func _spawn_anchors(tipo: String = "") -> void:
 			ap.y = main.altura(ap)
 		anchor.global_position = ap
 		anchors.append(anchor)
-		var cor_fio := Color(0.6, 0.45, 0.95) if tipo == "mudo" else Color(0.85, 0.85, 0.9)
-		var line := Util.mesh(main, Util.cyl(0.06, 0.06, 1.0, 6), cor_fio, Vector3.ZERO, 1.5)
-		threads.append(line)
 
 
 func _anchors_alive() -> int:
@@ -935,27 +950,6 @@ func _anchors_alive() -> int:
 		if is_instance_valid(a):
 			n += 1
 	return n
-
-
-## Mantém os fios esticados entre o Tecelão e cada âncora.
-func _update_threads() -> void:
-	for i in anchors.size():
-		var line = threads[i]
-		if not is_instance_valid(line):
-			continue
-		if not is_instance_valid(anchors[i]):
-			line.queue_free()
-			continue
-		var from: Vector3 = anchors[i].global_position + Vector3(0, 1.5, 0)
-		var to: Vector3 = global_position + Vector3(0, 6.0, 0)
-		var mid := (from + to) / 2.0
-		var length := from.distance_to(to)
-		line.global_position = mid
-		var dir := (to - from).normalized()
-		if absf(dir.dot(Vector3.UP)) < 0.99:
-			line.look_at(to, Vector3.UP)
-			line.rotate_object_local(Vector3.RIGHT, PI / 2.0)
-		line.scale = Vector3(1, length, 1)
 
 
 ## Eco-de-Pedra: pedregulhos em quem está por perto e o Rugido-Eco.
@@ -1090,9 +1084,9 @@ func _avisar_todos(texto: String) -> void:
 
 ## Arauto: o sino desafinado inverte os controles de quem está perto.
 func _toll() -> void:
-	_especial("badalar")
-	Fx.play("sino", 4.0, 0.3)
-	_vfx_colosso("badalo", 20.0)
+	if not luta.tem():
+		Fx.play("sino", 4.0, 0.3)
+		_vfx_colosso("badalo", 20.0)
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.dead and Util.flat_dist(p.global_position, global_position) < 25.0:
 			p.confused_left = 3.0
@@ -1166,8 +1160,6 @@ func boss_info() -> Dictionary:
 func _silencio_process(delta: float) -> void:
 	if Rede.cliente():
 		return
-	if not anchors.is_empty():
-		_update_threads()
 	if _anchors_alive() > 0:
 		health = minf(max_health, health + max_health * SINO_MUDO_CURA * delta)
 	if stun_left > 0.0 or main.impactos == null:
@@ -1232,8 +1224,4 @@ func _soltar_sinos_mudos() -> void:
 	for a in anchors:
 		if is_instance_valid(a):
 			a.queue_free()
-	for t in threads:
-		if is_instance_valid(t):
-			t.queue_free()
 	anchors.clear()
-	threads.clear()

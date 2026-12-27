@@ -11,7 +11,7 @@ import sys
 _aqui = os.path.dirname(os.path.abspath(__file__))
 _nome, __name__ = __name__, "antigos"
 for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "pesos_regioes.py", "golpes_colossos.py", "golpes_sentinela.py",
-           "golpes_patas.py", "golpes_carapacu.py"):
+           "golpes_arauto.py", "golpes_patas.py", "golpes_carapacu.py", "golpes_tecelao.py"):
     exec(open(os.path.join(_aqui, _f), encoding="utf-8").read(), globals())
 __name__ = _nome
 
@@ -216,19 +216,19 @@ def anim_gigante(nome):
         golpes["varrer"] = (42, varrida_andando("e"))  # a maça está na mão esquerda
     molas = [Mola([f"braco_{l}_b", f"mao_{l}"], 2.0, 0.45, 0.7) for l in "de"] + [Mola(["cabeca"], 2.2, 0.5, 0.5)]
     if pedra:
-        molas = [Mola(["maca"], 1.5, 0.35, 0.8)]  # o sino-maça do Arauto é pendurado, esse balança
+        molas = [Mola(["mao_e"], 1.5, 0.35, 0.5)] if nome == "col_arauto" else []  # a maça do Arauto pesa no pulso
 
     def fn(arm):
         velhos = colher(antiga, arm)
         especiais = {n: v[:2] for n, v in velhos.items() if n not in ("parado", "andar", "atacar", "dano", "morrer")}
-        novos, base = GOLPES_NOVOS.get(nome, ({}, {}))
+        novos, base, *mais = GOLPES_NOVOS.get(nome, ({}, {}))
         feitos = {n + l for n, g in novos.items() for l in (("_d", "_e", "") if g.lados else ("",))}
         velhos_golpes = {n: v for n, v in {**especiais, **golpes}.items() if n not in feitos}
         anim_dois_fluida(nome, andar, CORRIDA.get(nome), velhos["atacar"][1], peso, curvado, bal, passo_golpe=0.06, molas=molas,
                          tomba=1 if nome == "col_mae_lodo" else -1, especiais=velhos_golpes, pedra=pedra, pisao=0.0 if "pisar" in feitos else 0.12)(arm)
         if novos:
             esq = Esqueleto(arm)
-            gravar_golpes(arm, esq, pernas_dois(esq), base, novos, molas)
+            gravar_golpes(arm, esq, pernas_dois(esq), base, novos, mais[0] if mais else molas)
     return fn
 
 
@@ -386,6 +386,8 @@ def construir_antigo(nome, origem, destino, voxel=0.01):
     soltar_esqueleto(m)
     if nome in ENDIREITAR and not ja_feito:
         endireitar(m, ENDIREITAR[nome])
+    if nome.startswith("col_") or nome.startswith("che_"):
+        fechar_furos(m)
     g = Grafo(m, voxel=voxel)
     arm = CRIATURAS[nome]["rig"](m, g)
     info = pesar(m, arm, g)

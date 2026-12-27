@@ -207,6 +207,11 @@ func comecar(nome: String, alvo: Node3D, anda: bool, do_lado: float = 0.0) -> vo
 	if alvos.is_empty():
 		alvos = [onde]
 	_zonas = Golpes.zonas(g, centro, rumo, lado, chefe.visual.scale.x, alvos, chefe.damage, 1.25 if chefe.enfurecido() else 1.0)
+	if bool(g.get("no_ritmo", false)):
+		for i in _zonas.size():
+			var z: PackedFloat32Array = _zonas[i]
+			z[Golpes.T] /= ritmo
+			_zonas[i] = z
 	_passou = 0.0
 	chefe.golpe = nome
 	chefe.windup_left = _tempo

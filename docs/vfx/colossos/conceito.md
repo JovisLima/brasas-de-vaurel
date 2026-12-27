@@ -69,24 +69,28 @@ Concha: rachar solta pedaços de torre de verdade; juntar a nova faz os pedaços
 
 | Golpe | Aviso | Corpo | Efeito principal |
 |---|---|---|---|
-| `chicote` | linha 10 m | anda; um braço chicoteia por cima | fio aceso estala no chão, a onda corre pelo fio, o risco fica queimando |
-| `quatro_fusos` | quatro rodas em ziguezague | anda; os quatro braços picam em sequência, como agulha de costura | cada picada deixa um ponto de linha; no fim a costura puxa e rasga |
-| `varrer` | anel em volta do corpo | anda; gira o tear | roda de fios esticados passa rente ao chão |
-| `teia` | roda 9 m | planta; ergue os braços e puxa para baixo | teia desce, aperta para o centro e pega fogo de fora para dentro |
-| `fusos` | três rodas em triângulo | anda; solta os fusos das costas | três fusos cravam, os fios ligam um no outro e o triângulo queima |
-| `invocar` | nenhum | anda; puxa um fio do chão | os Enfumados saem amarrados |
+| `chicote` | linha 10 m | anda; um braço chicoteia por cima (furioso, volta com o outro) | fio de cinza com alma de brasa se desenrola rente ao chão e estala na ponta |
+| `costura` | quatro rodas em ziguezague e a faixa entre elas | anda; os quatro braços picam em sequência, como agulha de costura | cada picada deixa um ponto de linha; no fim a costura puxa e rasga |
+| `varrer` | anel em volta do corpo | anda; destorce o corpo | roda de fios esticados nos quatro fusos passa rente ao chão, vergada para trás |
+| `teia` | roda 7 m | planta; enrola um nó e joga para o alto | rede de cinza cai aberta, aperta para o centro e pega fogo de fora para dentro |
+| `fusos` | três rodas em triângulo e o meio | anda; solta os fusos das costas | três fusos cravam, os fios ligam um no outro e o triângulo queima |
+| `invocar` | nenhum | planta; puxa quatro linhas da névoa | os Enfumados sobem do chão amarrados |
+
+Fios-âncora: corda de cinza e brasa da pedra ao tear dele; quando a âncora cai, o fogo corre pela corda.
 
 ## Arauto de Ferrugem (sino desafinado e ferro velho)
 
+O som dele se vê: o pó do chão para em figuras de sino (Chladni), mais agudas a cada toque.
+
 | Golpe | Aviso | Corpo | Efeito principal |
 |---|---|---|---|
-| `malho` | roda 2,7 m | anda; o sino vem de cima | o sino bate, o bronze canta: anel em pé e lascas de ferrugem |
-| `volteio` | cone 120°, 8 m | anda; gira o sino pela corrente | arco dourado largo que segue voando |
-| `pisao` | roda 3,2 m no pé | anda; pisa | chapas de ferro saltam do chão, presas por rebites |
-| `dobre` | três anéis que abrem até 13 m | planta; balança o sino três vezes | cada badalada é um anel de som que corre; rolar no tempo atravessa |
-| `pregao` | linha 18 m | planta; vira o sino como corneta | feixe de som em ondas, o chão vibra em desenhos |
-| `toll` | nenhum | anda | ondas tortas, dessincronizadas: controles invertidos |
-| `sinos` (fase 2) | roda 2,4 m por jogador | anda; aponta para cima | sinos enferrujados caem, tocam uma vez e racham |
+| `malho` | roda 2,7 m, figura de sino | anda; o sino vem de cima (furioso, emenda no pisão) | o beiço de bronze se solta, roda como moeda e se parte em gomos |
+| `volteio` | cone 120°, 8,4 m, elos de corrente | anda; o sino sai do cabo e gira pela corrente, da direita para a esquerda | pincelada larga de ferrugem e ouro atrás do sino |
+| `pisao` | roda 3,6 m no pé, chapa rebitada | anda; pisa | chapas de ferro enterradas se arrancam e caem uma sobre a outra |
+| `dobre` | roda 13 m, figura aguda | planta; balança o sino três vezes | cada toque corre rente ao chão e redesenha a figura; rolar no tempo atravessa |
+| `pregao` | linha 18 m | planta; vira o sino como corneta | argolas de pó saem da boca do sino e o chão guarda as notas |
+| `toll` | nenhum | anda; sacode o sino no alto | argolas tortas, fora do compasso, e figura rachada no chão: controles invertidos |
+| `sinos` (fase 2) | roda 2,4 m por jogador | planta; aponta para cima e baixa a maça | um sino enferrujado despenca em cada um, toca uma vez e abre em cacos |
 
 ## Mãe-Lodo (lodo, raiz e bolha)
 

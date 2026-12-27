@@ -145,9 +145,6 @@ func _colossos() -> void:
 				await _foto("col_tecelao_6_fios_de_cima")
 			for a in ancoras:
 				a.queue_free()
-		for t in e.threads:
-			t.queue_free()
-		e.threads.clear()
 		e._remove()
 		e.queue_free()
 		await _esperar(0.2)
