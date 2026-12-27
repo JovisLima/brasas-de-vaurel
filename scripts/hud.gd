@@ -5,7 +5,7 @@
 ## - em cima, à direita: dia da temporada, tempo, o Sino-Brasa (vida, nível, fragmentos) e o
 ##   mostrador do ciclo dia/noite;
 ## - embaixo, no meio: você (retrato do ofício, nome, nível, XP e vida); à esquerda, a arma e as
-##   habilidades (Q, R e o Frasco); à direita, o que está vestindo/comendo e a árvore (K);
+##   habilidades (E, R e o Frasco); à direita, o que está vestindo/comendo e a árvore (K);
 ## - logo acima do cartão: os ícones do que ajuda ou atrapalha o personagem (scripts/faixa_efeitos.gd);
 ## - acima deles: o que o E faz aqui e os avisos curtos. A lista de controles fica escondida (H).
 extends CanvasLayer
@@ -15,6 +15,7 @@ const Movimento = preload("res://scripts/movimento.gd")
 const Ganhos = preload("res://scripts/ganhos.gd")
 const FaixaEfeitos = preload("res://scripts/faixa_efeitos.gd")
 const Elementos = preload("res://scripts/elementos.gd")
+const ArvoreTela = preload("res://scripts/arvore_tela.gd")
 
 ## [id, nome, cor, ícone]
 const RECURSOS := [
@@ -46,12 +47,6 @@ const RECURSOS := [
 const COR_COLOSSO := {
 	"carapacu": Color(0.35, 0.7, 0.78), "mae_lodo": Color(0.5, 0.55, 0.3), "tecelao": Color(0.95, 0.4, 0.22),
 	"arauto": Color(0.72, 0.42, 0.25), "silencio": Color(0.7, 0.66, 0.9), "eco": Color(0.6, 0.6, 0.58),
-}
-
-## Ícone do retrato de cada ofício.
-const ICONE_OFICIO := {
-	"baluarte": "escudo", "fundidor": "machado", "batedor": "espada", "curandeira": "pocao", "andarilho": "mapa",
-	"sineiro": "sino", "armadilheiro": "escudo", "bardo": "coracao", "cacador": "carne",
 }
 
 const COBRE := Color(0.78, 0.45, 0.22)
@@ -583,6 +578,7 @@ func _montar_voce() -> void:
 	vb.add_child(estamina_barra)
 	retrato = Anel.new()
 	retrato.raio = 48.0
+	retrato.lado = 78.0  # o emblema da classe já é redondo: enche o miolo
 	retrato.size = Vector2(96, 96)
 	retrato.position = Vector2(396, 6)
 	bloco.add_child(retrato)
@@ -631,6 +627,13 @@ func _slot(pai: Node, icone: String, acao: String) -> Slot:
 	s.acao = acao
 	pai.add_child(s)
 	return s
+
+
+## Põe no espaço o desenho da habilidade da classe. Ele não tem aro, então ocupa o espaço quase todo.
+func _habilidade(s: Slot, ic: Texture2D) -> void:
+	if ic != null:
+		s.icone = ic
+		s.margem = 4.0
 
 
 func _pilula(fundo: Color, borda: Color) -> PanelContainer:
@@ -768,7 +771,7 @@ func set_estado(d: Dictionary) -> void:
 	var xp: Vector2i = d.get("xp", Vector2i.ZERO)
 	xp_barra.max_value = maxf(float(xp.y), 1.0)
 	xp_barra.value = float(xp.x) if xp.y > 0 else xp_barra.max_value
-	retrato.icone = Tema.icone(String(ICONE_OFICIO.get(of_id, "espada")))
+	retrato.icone = ArvoreTela.emblema(of_id)
 	retrato.cor = Tema.BRASA
 	retrato.texto = ""
 	retrato.queue_redraw()
@@ -785,6 +788,8 @@ func set_estado(d: Dictionary) -> void:
 		slot_arma.dica += "\nNo cinto: %s (%s troca)" % [d["arma_b"], Game.tecla("trocar_arma")]
 	slot_arma.acao = "arma_especial" if arma_cd >= 0.0 else ""
 	slot_arma.atualizar(maxf(arma_cd, 0.0), "", float(d.get("furia", -1.0)))
+	_habilidade(slot_q, ArvoreTela.icone_habilidade(of_id, false))
+	_habilidade(slot_r, ArvoreTela.icone_habilidade(of_id, true))
 	slot_q.atualizar(0.0 if d["skill_pronto"] else float(d["skill"]))
 	var s2 := float(d.get("skill2", -1.0))
 	slot_r.travado = s2 < 0.0
@@ -1018,6 +1023,8 @@ class Anel extends Control:
 	var so_aro := false
 	var cor := Color(0, 0, 0, 0)
 	var icone: Texture2D
+	## Tamanho do ícone (0 = pelo raio).
+	var lado := 0.0
 	var texto := ""
 	## Ângulo (radianos, na tela) da seta do colosso no aro; NAN esconde.
 	var seta := NAN
@@ -1038,8 +1045,8 @@ class Anel extends Control:
 				draw_circle(c, raio - 8.0, cor.darkened(0.55))
 				draw_circle(c + Vector2(0, -raio * 0.15), raio * 0.62, Color(cor.darkened(0.2), 0.75))
 			if icone != null:
-				var lado := raio * 1.15
-				draw_texture_rect(icone, Rect2(c - Vector2(lado, lado) / 2.0, Vector2(lado, lado)), false)
+				var l := lado if lado > 0.0 else raio * 1.15
+				draw_texture_rect(icone, Rect2(c - Vector2(l, l) / 2.0, Vector2(l, l)), false)
 			if texto != "":
 				var txt := tr(texto)
 				var fonte := get_theme_default_font()
@@ -1157,6 +1164,8 @@ class Slot extends Control:
 	var icone: Texture2D
 	var acao := ""
 	var dica := ""
+	## Folga entre a borda do espaço e o desenho.
+	var margem := 9.0
 	var travado := false
 	var destaque := false
 	var cd := 0.0
@@ -1195,7 +1204,7 @@ class Slot extends Control:
 		draw_rect(r.grow(-5.0), Color(COBRE_ESCURO, 0.35), false, 1.0)
 		if icone != null:
 			var cor := Color(0.45, 0.45, 0.45, 0.55) if travado else Color.WHITE
-			draw_texture_rect(icone, r.grow(-9.0), false, cor)
+			draw_texture_rect(icone, r.grow(-margem), false, cor)
 		if cd > 0.0:
 			var frac := clampf(cd / cd_max, 0.0, 1.0)
 			var alt := (size.y - 4.0) * frac

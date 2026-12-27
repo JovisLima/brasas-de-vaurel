@@ -69,3 +69,14 @@ func prender(c: Control, x: float, y: float, largura: float) -> void:
 	c.offset_top = -MARGEM if y > 0.5 else TOPO
 	c.offset_bottom = -MARGEM if y > 0.5 else TOPO
 	c.custom_minimum_size.x = largura
+
+
+## Encolhe o painel `p` (preso em cima) só o quanto faltar para ele acabar antes de `embaixo`, ou da borda da tela: com
+## o texto grande das Opções sobra menos espaço. Refaz a conta sempre que um deles muda de tamanho.
+func caber(p: Control, embaixo: Control = null) -> void:
+	var ajustar := func() -> void:
+		var chao := embaixo.position.y - 10.0 if embaixo != null else size.y - MARGEM
+		p.pivot_offset.x = p.size.x if p.anchor_left > 0.5 else 0.0
+		p.scale = Vector2.ONE * clampf((chao - p.position.y) / maxf(p.size.y, 1.0), 0.5, 1.0)
+	p.resized.connect(ajustar)
+	(embaixo if embaixo != null else self).item_rect_changed.connect(ajustar)
