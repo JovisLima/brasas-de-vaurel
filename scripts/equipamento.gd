@@ -630,13 +630,13 @@ static func guardadas(sk: Skeleton3D, escondidas: bool = false) -> Array:
 
 
 ## Lugar, nos eixos do tronco, de uma peça que vai nas costas por cima das armas guardadas (escudo, harpa): virada para
-## trás, a `onde` do cabo da primeira (m), tombada `giro` rad e do lado oposto ao dela, menos com um martelo na mão, que
-## descansa no ombro direito. Sem arma ali, fica em `sozinha`.
+## trás, a `onde` do cabo da primeira (m), tombada `giro` rad e do lado oposto ao dela, menos com um martelo, um espadão ou
+## a âncora na mão, que descansam no ombro direito. Sem arma ali, fica em `sozinha`.
 static func sobre_a_arma(corpo, onde: Vector3, giro: float, sozinha: Transform3D) -> Transform3D:
 	var armas: Array = guardadas(corpo._sk) if corpo != null else []
 	if armas.is_empty():
 		return sozinha
-	var lado: float = 1.0 if corpo.tipo == "martelo" else armas[0].get_meta("lado")
+	var lado: float = 1.0 if corpo.familia() == "martelo" else armas[0].get_meta("lado")
 	var recuo: float = armas.map(func(g): return g.get_meta("recuo")).max()
 	return Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, giro * lado), onde * Vector3(lado, 1, 1) - Vector3(0, 0, recuo))
 
