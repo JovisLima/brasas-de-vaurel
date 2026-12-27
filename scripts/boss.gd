@@ -43,6 +43,7 @@ var variante := "":
 		elemento = v if v != "" else Elementos.do_inimigo(kind)
 		if is_inside_tree():
 			PeleElemental.vestir(self)
+			_cor_do_facho()
 
 var shell_hp := 0.0
 var shell_max := 400.0
@@ -73,6 +74,7 @@ var rota: Array = []
 var _ponte: Node3D = null
 var _ponte_cd := 0.0
 var marco: Node3D
+var _facho: ShaderMaterial
 var quedas := 0
 ## Tempo parado sem conseguir avançar na rota.
 var _preso_t := 0.0
@@ -109,6 +111,12 @@ func kind_fx() -> String:
 	return Elementos.kind_fx(kind, variante)
 
 
+## O facho que se vê de longe já diz qual elemento vem.
+func _cor_do_facho() -> void:
+	if _facho != null:
+		_facho.set_shader_parameter("cor", Color(1.0, 0.42, 0.22) if variante == "" else Elementos.paleta(variante)["energia"])
+
+
 ## Enfurecido: fase 2 dos colossos comuns, ato 3 do Silêncio.
 func enfurecido() -> bool:
 	return fase == (3 if kind == "silencio" else 2)
@@ -134,9 +142,10 @@ func _ready() -> void:
 	# (começa acima da cabeça: em volta do corpo, o vermelho tingia o modelo inteiro)
 	var facho := Util.mesh(self, Util.cyl(0.8, 1.6, 70.0, 10), Color(1.0, 0.35, 0.2), Vector3(0, 35.0 + 2.2 * s, 0), 1.0)
 	# coluna macia que some nas pontas e se mexe como fumaça (scripts/facho.gdshader)
-	var fm := ShaderMaterial.new()
-	fm.shader = load("res://scripts/facho.gdshader")
-	facho.material_override = fm
+	_facho = ShaderMaterial.new()
+	_facho.shader = load("res://scripts/facho.gdshader")
+	facho.material_override = _facho
+	_cor_do_facho()
 	# sem tampas: de cima, o disco do pé aparecia como um corte reto
 	(facho.mesh as CylinderMesh).cap_top = false
 	(facho.mesh as CylinderMesh).cap_bottom = false

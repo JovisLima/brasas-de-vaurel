@@ -2829,6 +2829,7 @@ func _start_day() -> void:
 		tempo.definir("")
 	else:
 		tempo.sortear(day, rng)
+	_preparar_colosso()
 	missoes.sortear(0 if guiada.adiar("pedido") else day, rng)
 	_update_caravan()
 	if not desafio.ativo:
@@ -2859,6 +2860,13 @@ func previsao_do_colosso() -> String:
 	if kind == "":
 		return ""
 	return Elementos.previsao(kind, BossScript.NAMES[kind], Elementos.variante(kind, tempo))
+
+
+## A pele do colosso desta noite fica pronta já de manhã: montar as malhas na hora em que ele sobe daria um engasgo.
+func _preparar_colosso() -> void:
+	var kind := chefe_da_noite(day)
+	if kind != "":
+		BossScript.PeleElemental.preparar(kind, Elementos.variante(kind, tempo))
 
 
 ## Ensaio de balanceamento: os Enfumados da noite que sobram ao amanhecer se desfazem com o sol
@@ -6847,6 +6855,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	var tp := String(f.get("tempo", ""))
 	if tp != tempo.codigo():
 		tempo.definir(tp)
+		_preparar_colosso()
 		if tp != "":
 			hud.toast(tempo.texto())
 	clima.aplicar_rede(f.get("clima", {}))
