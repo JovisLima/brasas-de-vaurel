@@ -736,7 +736,7 @@ func _chefe_caiu(e, id: String) -> void:
 	var d: Dictionary = terras[id]
 	Fx.play("sino", 2.0, 0.0)
 	Fx.shake(0.8)
-	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["colosso"])
+	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["colosso"], "colossos")
 	var txt := "%s caiu na Arena (%s)!" % [e.boss_name(), d["nome"]]
 	if d["chefe"] == "sentinela":
 		for k in RECOMPENSA_SINO:
