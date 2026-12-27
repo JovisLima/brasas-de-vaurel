@@ -59,7 +59,8 @@ void pintar(vec3 p, vec3 n, vec3 olho, vec4 q, float calor, float hora, out vec3
 		float camada = texture(ruidos, uv.yx * vec2(0.5, 0.12) + q.g * 3.0).g;
 		float tom = 0.34 + 0.42 * (q.g - 0.35) + 0.34 * (nuvem - 0.3) + 0.3 * (grao - 0.5) + 0.24 * (camada - 0.5);
 		alb = mix(cor_a, cor_b, clamp(tom, 0.0, 1.0));
-		alb = mix(alb, cor_b * 1.5, quina * 0.75);
+		// a quina só clareia onde a pedra gastou: contorno inteiro em toda face vira bola de futebol
+		alb = mix(alb, cor_b * 1.45, quina * mix(0.12, 0.8, smoothstep(0.38, 0.66, nuvem + (q.g - 0.5) * 0.35)));
 		alb *= mix(0.45, 1.0, smoothstep(0.0, 0.3, q.b));
 		if (materia == 2) {
 			// magma: a crosta racha em placas e a lava aparece larga nas frestas

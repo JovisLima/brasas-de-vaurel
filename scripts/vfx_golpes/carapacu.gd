@@ -1,0 +1,333 @@
+## Carapaçu: gelo e casco, com uma torre de sino nas costas. O frio cresce do chão em formas diferentes: touceira,
+## leque de lascas, crista que segue a pinça, fila que corre, placas de lago partido; da torre só saem pedras e o toque do
+## sino. (docs/vfx/colossos/conceito.md)
+extends "res://scripts/vfx_golpes/base.gd"
+
+## Comprimento da pinça (do pulso à ponta), na escala do modelo.
+const PINCA := 0.2
+
+
+static func prepara(x: Cena) -> void:
+	match x.golpe:
+		"martelo":
+			x.avisos()
+			_frio(x, x.de_lado("garra"), 0.36)
+		"tesoura":
+			x.avisos()
+			_frio(x, "garra_d", 0.3)
+			_frio(x, "garra_e", 0.3)
+		"varredura":
+			x.avisos({"varre": x.lado})
+			_frio(x, x.de_lado("garra"), 0.45)
+			_raspa(x)
+		"geada":
+			x.avisos()
+			_junta_frio(x)
+		"torre":
+			x.avisos()
+			_ergue_a_torre(x)
+		"blocos":
+			_solta_as_pedras(x)
+		_:
+			x.avisos()
+
+
+static func acerta(x: Cena) -> void:
+	match x.golpe:
+		"martelo":
+			_martelo(x)
+		"tesoura":
+			_tesoura(x)
+		"varredura":
+			_varredura(x)
+		"geada":
+			_geada(x)
+		"torre":
+			_torre(x)
+		"blocos":
+			_blocos(x)
+		_:
+			Malhas.impacto(x.mundo, x.ponto(), x.raio(), x.pal)
+
+
+## Ponta da pinça no mundo.
+static func _ponta(x: Cena, garra: String) -> Vector3:
+	return x.osso(garra + "_c") * Vector3(0, PINCA, 0)
+
+
+## Névoa fria (na variante, a fumaça do elemento).
+static func _nevoa(x: Cena) -> Color:
+	return Color(x.pal["fumaca"]).lerp(x.pal["nucleo"], 0.45)
+
+
+## Pedra das ameias: cinza azulada com limo, coberta de geada.
+static func _ameia(op: Dictionary = {}) -> Dictionary:
+	return Malhas._com({"materia": "pedra", "cor_a": Color(0.17, 0.21, 0.21), "cor_b": Color(0.56, 0.63, 0.62)}, op)
+
+
+## Frio que escorre da pinça enquanto ela desce.
+static func _frio(x: Cena, garra: String, por: float) -> void:
+	x.depois(maxf(0.0, x.tempo - por + 0.04), func() -> void:
+		x.po(garra + "_c", por, {"cor": _nevoa(x), "tam": 1.7, "qtd": 20, "vida": 0.6, "raio": 1.0, "cai": 1.4, "alfa": 0.5}))
+
+
+# ---------------------------------------------------------------- martelo: touceira de cristal
+
+static func _martelo(x: Cena) -> void:
+	var p := x.ponto()
+	var f := x.rumo()
+	var r := x.raio()
+	Malhas.clarao(x.mundo, p, r, x.pal, {"luz": 3.0, "dura": 0.35, "brilho": 0.7})
+	# feixe de cristais altos, quase em pé, com os de fora deitando: nada de coroa
+	var lista: Array = [{"pos": p - f * 0.2, "altura": 4.6, "largura": 1.7, "pende": f * 0.16}]
+	var n := C.n(11)
+	for i in n:
+		var a := TAU * (i + randf_range(-0.25, 0.25)) / n
+		var d := Vector3(cos(a), 0, sin(a))
+		var fora := randf_range(0.25, 0.8)
+		var h := lerpf(3.4, 1.3, fora) * randf_range(0.8, 1.15)
+		lista.append({"pos": p + d * r * fora, "altura": h, "largura": h * 0.38, "pende": d * lerpf(0.2, 0.85, fora) + f * 0.12, "atraso": 0.09 * fora})
+	Malhas.espinhos(x.mundo, lista, x.pal, {"forma": "cristal", "vida": 1.15, "fim": "esfarela", "sobe": 0.11, "esfria": 0.7})
+	Malhas.cratera(x.mundo, p, r * 1.7, x.pal, {"abre": 0.14, "esfria": 0.7, "vida": 2.6, "brilho": 0.8, "fundura": 0.2})
+	Malhas.jato(x.mundo, p, r * 1.2, 2.6, x.pal, {"cor": _nevoa(x), "calor": 0.25, "curva": 0.9})
+	Malhas.estilhacos(x.mundo, p, r * 0.6, x.pal, {"qtd": 18, "tam": 0.3, "forma": "cristal", "alto": 1.3, "atraso": 0.03})
+	Malhas.poeira(x.mundo, p, r * 1.15, x.pal, {"qtd": 12, "cor": _nevoa(x), "sobe": 0.5, "dura": 1.3})
+	x.treme(p, 0.55)
+	x.som("impacto_pesado", p, 4.0, 0.75)
+	x.som("mg_gelo", p, 3.0, 0.8)
+
+
+# ---------------------------------------------------------------- tesoura: dois cortes que se cruzam
+
+static func _tesoura(x: Cena) -> void:
+	var c := x.ponto()
+	var f := x.rumo()
+	var direita := Vector3(-f.z, 0, f.x)
+	var z: PackedFloat32Array = x.zonas[0]
+	var ab := z[Golpes.B]
+	var vel := z[Golpes.VEL]
+	var cruz := (_ponta(x, "garra_d") + _ponta(x, "garra_e")) * 0.5
+	var p := x.no_chao(cruz)
+	# o estalo no ar, onde as pinças se encontram
+	Malhas.petalas(x.mundo, Vector3(p.x, cruz.y - 0.6, p.z), 2.2, 1.0, x.pal, {"pontas": "lasca", "curva": 0.6, "dura": 0.28, "brilho": 0.9, "dupla": false})
+	Malhas.faiscas(x.mundo, Vector3(p.x, cruz.y, p.z), 1.6, x.pal, {"qtd": 20, "dir": f, "vel": 15.0, "alto": 0.3})
+	# dois riscos no chão em X, cada um com as suas lâminas deitadas para a frente
+	for l: float in [-1.0, 1.0]:
+		var de := x.no_chao(c + f * 3.2 + direita * l * 3.4)
+		var ate := x.no_chao(c + f * 10.6 - direita * l * 2.3)
+		var d := (ate - de)
+		d.y = 0.0
+		var comp := d.length()
+		d = d.normalized()
+		Malhas.fenda(x.mundo, de, ate, 1.5, x.pal, {"abre": comp / vel, "esfria": 0.5, "vida": 1.9, "brilho": 0.9})
+		var lista: Array = []
+		var n := 7
+		for i in n:
+			var k := float(i) / (n - 1)
+			var h := lerpf(1.0, 2.5, sin(k * PI * 0.75))
+			lista.append({"pos": de + d * comp * lerpf(0.08, 0.96, k), "altura": h, "largura": h * 0.3, "pende": d * randf_range(1.5, 2.0) + direita * randf_range(-0.15, 0.15), "atraso": comp * k / vel})
+		Malhas.espinhos(x.mundo, lista, x.pal, {"forma": "cristal", "vida": 0.5, "some": 0.35, "sobe": 0.07, "fim": "esfarela", "esfria": 0.4})
+	Malhas.onda(x.mundo, c, f, z[Golpes.CC], z[Golpes.A] + 1.0, ab, x.pal, {"vel": vel, "altura": 2.2, "corpo": 0.55, "fio": 0.7, "dentes": 1.0, "rabo": 2.2, "cor": _nevoa(x)})
+	Malhas.estilhacos(x.mundo, x.no_chao(c + f * 6.0), 1.3, x.pal, {"qtd": 22, "tam": 0.27, "forma": "cristal", "dir": f * 1.4, "vel": 12.0, "alto": 0.5})
+	x.treme(p, 0.4)
+	x.som("golpe", p, 4.0, 0.55)
+	x.som("mg_gelo", p, 1.0, 1.25)
+
+
+# ---------------------------------------------------------------- varredura: a crista que nasce atrás da pinça
+
+## Riscos de faísca fria no chão enquanto a pinça rala.
+static func _raspa(x: Cena) -> void:
+	for k in 4:
+		x.depois(maxf(0.0, x.tempo - 0.2 + 0.055 * k), func() -> void:
+			var p := x.no_chao(_ponta(x, x.de_lado("garra")))
+			Malhas.faiscas(x.mundo, p, 0.7, x.pal, {"qtd": 7, "dir": x.rumo() + Vector3.UP * 0.5, "vel": 8.0}))
+
+
+static func _varredura(x: Cena) -> void:
+	var c := x.ponto()
+	var f := x.rumo()
+	var direita := Vector3(-f.z, 0, f.x)
+	var ab: float = x.zonas[0][Golpes.B]
+	var l := x.lado
+	var r := x.raio() * 0.74
+	Malhas.sulco(x.mundo, c, f, r, -ab * l, ab * l, 1.7, x.pal, {"abre": 0.2, "abertura": 1.0, "esfria": 0.7, "vida": 2.6, "brilho": 0.8})
+	# pente de lâminas que se inclina no sentido do golpe: uma onda parada no ar
+	var lista: Array = []
+	var n := 15
+	for i in n:
+		var k := (i + 0.5) / n
+		var a := lerpf(-ab, ab, k) * l
+		var d := f * cos(a) + direita * sin(a)
+		var corre := (direita * cos(a) - f * sin(a)) * l
+		var h := lerpf(1.3, 3.5, pow(k, 0.8)) * randf_range(0.88, 1.1)
+		lista.append({"pos": c + d * r * randf_range(0.95, 1.06), "altura": h, "largura": h * 0.42, "pende": corre * 0.75 + d * 0.35, "atraso": 0.2 * k, "dura": 0.12 * k})
+		if i % 2 == 0 and not C.baixa():
+			lista.append({"pos": c + d * r * randf_range(0.74, 0.82), "altura": h * 0.5, "largura": h * 0.24, "pende": corre * 0.9, "atraso": 0.2 * k + 0.03, "dura": 0.1 * k})
+	Malhas.espinhos(x.mundo, lista, x.pal, {"forma": "cristal", "vida": 0.85, "sobe": 0.1, "esfria": 0.6, "fim": "afunda"})
+	for i in 3:
+		var a := lerpf(-ab * 0.7, ab * 0.85, i / 2.0) * l
+		var d := f * cos(a) + direita * sin(a)
+		var corre := (direita * cos(a) - f * sin(a)) * l
+		Malhas.jato(x.mundo, x.no_chao(c + d * r), 1.8, 2.0, x.pal, {"cor": _nevoa(x), "pende": corre * 2.0 + d * 0.6, "duplo": false, "atraso": 0.06 * i, "calor": 0.2})
+		Malhas.estilhacos(x.mundo, x.no_chao(c + d * r), 0.9, x.pal, {"qtd": 7, "tam": 0.24, "forma": "cristal", "dir": corre + d * 0.4, "vel": 8.0, "atraso": 0.06 * i})
+	x.treme(c + f * r, 0.4)
+	x.som("bruto", c + f * r, 1.0, 0.7)
+	x.som("mg_gelo", c + f * r, 3.0, 1.0)
+
+
+# ---------------------------------------------------------------- geada: a pinça enterrada e a fila que corre
+
+## O frio se junta na pinça erguida e lascas de gelo giram em volta dela.
+static func _junta_frio(x: Cena) -> void:
+	var garra := x.de_lado("garra")
+	x.po(garra + "_c", maxf(0.1, x.tempo - 0.1), {"cor": _nevoa(x), "tam": 1.8, "qtd": 22, "vida": 0.7, "raio": 1.3, "cai": 2.2, "alfa": 0.45})
+	var p := x.ponto()
+	var s := Malhas.suspensas(x.mundo, p, 1.2, 3.4, x.pal, {"qtd": 12, "tam": 0.5, "alto": 2.4, "sobe": maxf(0.4, x.tempo * 0.8), "forma": "cristal"})
+	if s != null:
+		x.guarda("lascas", s)
+		x.preparo.tree_exiting.connect(func() -> void:
+			if is_instance_valid(s) and not s.has_meta("foi"):
+				s.cair())
+
+
+static func _geada(x: Cena) -> void:
+	var z: PackedFloat32Array = x.zonas[0]
+	var p := x.ponto()
+	var f := x.rumo()
+	var comp := z[Golpes.A]
+	var vel := z[Golpes.VEL]
+	var s = x.guardado("lascas")
+	if s != null:
+		s.set_meta("foi", true)
+		s.soprar(f, 16.0)
+	Malhas.clarao(x.mundo, p, 2.4, x.pal, {"luz": 3.0, "dura": 0.4, "brilho": 0.8})
+	Malhas.jato(x.mundo, p, 2.2, 3.4, x.pal, {"cor": _nevoa(x), "calor": 0.4, "pende": f * 0.8})
+	Malhas.estilhacos(x.mundo, p, 1.2, x.pal, {"qtd": 12, "tam": 0.3, "forma": "cristal"})
+	# os cristais saem aos pares e abrem para os lados, como um zíper: de cima e de frente a fila se lê inteira
+	var direita := Vector3(-f.z, 0, f.x)
+	var lista: Array = []
+	var n := 13 if not C.baixa() else 9
+	for i in n:
+		var k := (i + 0.4) / n
+		var h := lerpf(1.3, 3.7, pow(k, 1.1))
+		for l: float in [-1.0, 1.0]:
+			lista.append({"pos": p + f * (comp - 1.2) * (k + 0.018 * l + randf_range(-0.015, 0.015)) + direita * l * h * randf_range(0.06, 0.24), "altura": h * randf_range(0.62, 1.25),
+					"largura": h * randf_range(0.3, 0.42), "pende": direita * l * randf_range(0.3, 0.95) + f * randf_range(-0.1, 0.45), "atraso": comp * k / vel + 0.02 * l})
+	Malhas.espinhos(x.mundo, lista, x.pal, {"forma": "cristal", "vida": 0.95, "esfria": 0.7, "sobe": 0.1, "fim": "esfarela"})
+	Malhas.fenda(x.mundo, p, x.no_chao(p + f * (comp - 0.6)), 1.5, x.pal, {"abre": comp / vel, "vida": 2.6, "esfria": 0.8, "brilho": 0.85})
+	for i in 4:
+		var k := (i + 0.6) / 4.0
+		Malhas.estilhacos(x.mundo, x.no_chao(p + f * comp * k), 0.9, x.pal, {"qtd": 6, "tam": 0.26, "forma": "cristal", "dir": f, "vel": 7.0, "atraso": comp * k / vel})
+		Malhas.poeira(x.mundo, x.no_chao(p + f * comp * k), 1.0, x.pal, {"qtd": 4, "cor": _nevoa(x), "atraso": comp * k / vel})
+	# no fim da fila, o cristal grande que rasga a terra
+	var fim := x.no_chao(p + f * (comp - 0.8))
+	Malhas.espinhos(x.mundo, [{"pos": fim, "altura": 6.4, "largura": 2.5, "pende": f * 0.35}, {"pos": fim - f * 0.9 + Vector3(-f.z, 0, f.x) * 1.2, "altura": 3.6, "pende": f * 0.5 + Vector3(-f.z, 0, f.x) * 0.5},
+			{"pos": fim - f * 0.8 - Vector3(-f.z, 0, f.x) * 1.2, "altura": 3.9, "pende": f * 0.45 - Vector3(-f.z, 0, f.x) * 0.55}], x.pal,
+			{"forma": "cristal", "atraso": comp / vel, "vida": 1.3, "sobe": 0.14, "fim": "esfarela", "esfria": 0.9})
+	Malhas.impacto(x.mundo, fim, 2.4, x.pal, {"atraso": comp / vel, "lajes": false, "petalas": false, "poeira": {"cor": _nevoa(x)}, "clarao": {"luz": 2.0}})
+	x.treme(p, 0.45)
+	x.som("impacto_pesado", p, 3.0, 0.9)
+	x.som("mg_gelo", p, 4.0, 0.7)
+	C.depois(x.mundo, comp / vel, func() -> void:
+		x.treme(fim, 0.35)
+		x.som("mg_gelo", fim, 3.0, 0.9))
+
+
+# ---------------------------------------------------------------- torre: o lago que se parte
+
+## Enquanto ele sobe nas patas, a terra embaixo congela de fora para dentro e cai pedrisco da torre.
+static func _ergue_a_torre(x: Cena) -> void:
+	for k in 3:
+		x.depois(x.tempo * (0.3 + 0.2 * k), func() -> void:
+			var t := x.osso("torre_a").origin
+			Malhas.estilhacos(x.mundo, t, 1.6, x.pal, _ameia({"qtd": 6, "tam": 0.32, "vel": 2.0, "alto": 0.2}))
+			x.som("pedra", t, 0.0, 0.8 + 0.1 * k))
+
+
+static func _torre(x: Cena) -> void:
+	var p := x.ponto()
+	var r := x.raio()
+	var vel: float = x.zonas[0][Golpes.VEL]
+	Malhas.clarao(x.mundo, p, r * 0.6, x.pal, {"luz": 3.0, "dura": 0.45, "brilho": 0.6})
+	Malhas.cratera(x.mundo, p, r * 1.15, x.pal, {"abre": r / vel, "esfria": 0.8, "vida": 3.0, "abertura": 0.8})
+	# muralha de cacos de gelo: três voltas que se erguem uma depois da outra, a de fora mais deitada
+	var lista: Array = []
+	for a in 3:
+		var raio_do_anel: float = r * [0.42, 0.68, 0.93][a]
+		var n: int = [9, 13, 17][a] if not C.baixa() else [6, 8, 10][a]
+		var g := randf() * TAU
+		for i in n:
+			var ang := g + TAU * (i + randf_range(-0.15, 0.15)) / n
+			var d := Vector3(cos(ang), 0, sin(ang))
+			var larga := TAU * raio_do_anel / n * randf_range(0.75, 1.0)
+			var h: float = [3.2, 3.0, 2.6][a] * randf_range(0.65, 1.25)
+			lista.append({"malha": "caco_%d" % (randi() % 3), "pos": p + d * raio_do_anel, "acima": -0.3, "esc": Vector3(larga * randf_range(0.95, 1.25), h, randf_range(1.6, 2.6)),
+					"giro": atan2(d.x, d.z) + randf_range(-0.22, 0.22), "pende": d * ([0.12, 0.38, 0.75][a] + randf_range(-0.15, 0.2)), "atraso": raio_do_anel / vel, "entra": 0.1, "fica": 0.55 + 0.16 * a, "fim": "afunda"})
+	Malhas.pecas(x.mundo, lista, x.pal, {"calor": 0.35, "esfria": 0.7})
+	Malhas.onda(x.mundo, p, x.rumo(), 2.5, r + 1.5, PI, x.pal, {"vel": vel, "altura": 2.0, "corpo": 0.6, "fio": 0.25, "rabo": 2.0, "cor": _nevoa(x)})
+	Malhas.estilhacos(x.mundo, p, r * 0.5, x.pal, {"qtd": 24, "tam": 0.34, "forma": "cristal", "vel": 11.0})
+	Malhas.poeira(x.mundo, p, r * 0.8, x.pal, {"qtd": 16, "cor": _nevoa(x), "dura": 1.4})
+	# a torre sente o tranco: três pedras se soltam e o sino toca sozinho
+	var t := x.osso("torre_b").origin
+	for i in 3:
+		var a := TAU * (i + randf() * 0.5) / 3.0
+		var d := Vector3(cos(a), 0, sin(a))
+		var onde := x.no_chao(p + d * randf_range(3.6, 5.4))
+		Malhas.projetil(x.mundo, t + d * 1.4 + Vector3.UP * randf_range(-1, 1), onde, 0.6 + 0.12 * i, x.pal, _ameia({"forma": "bloco", "tam": randf_range(0.8, 1.2), "arco": 0.6, "calor": 0.0}))
+		Malhas.poeira(x.mundo, onde, 1.0, x.pal, {"qtd": 5, "atraso": 0.6 + 0.12 * i, "cor": _nevoa(x)})
+	x.treme(p, 0.75, 40.0)
+	x.som("estrondo", p, 4.0, 0.7)
+	x.som("mg_gelo", p, 3.0, 0.6)
+	x.som("sino_gongo", t, 0.0, 0.8)
+
+
+# ---------------------------------------------------------------- blocos: as ameias que ele joga
+
+static func _solta_as_pedras(x: Cena) -> void:
+	x.avisos()
+	var no := x.nas_maos("torre_b", "", x.altura() * 0.2)
+	x.guarda("ameias", no)
+	x.preparo.tree_exiting.connect(func() -> void:
+		if is_instance_valid(no) and not no.has_meta("foi"):
+			no.queue_free())
+	for i in 3:
+		var tam: float = [1.7, 1.35, 1.35][i]
+		var b := Malhas.solta(no, "bloco", tam, x.pal, _ameia({"calor": 0.2}))
+		var lugar: Vector3 = [Vector3(0, 1.6, 0), Vector3(1.7, 0.7, 0.4), Vector3(-1.7, 0.7, 0.4)][i]
+		b.position = Vector3(lugar.x, -1.2, lugar.z)
+		b.rotation = Vector3(randf_range(-0.2, 0.2), randf() * TAU, randf_range(-0.2, 0.2))
+		var tw := b.create_tween()
+		tw.tween_interval(x.tempo * (0.22 + 0.1 * i))
+		tw.tween_property(b, "position", lugar, x.tempo * 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	x.po("torre_b", x.tempo * 0.8, {"cor": _nevoa(x), "tam": 1.6, "qtd": 14, "vida": 0.7, "raio": 1.6, "cai": 3.0, "alfa": 0.4})
+	x.som("pedra", x.osso("torre_b").origin, 2.0, 0.65)
+
+
+static func _blocos(x: Cena) -> void:
+	var no = x.guardado("ameias")
+	var de: Vector3 = no.global_position if no != null else x.osso("torre_b").origin + Vector3.UP * 2.0
+	if no != null:
+		no.set_meta("foi", true)
+		no.queue_free()
+	var f := x.rumo()
+	x.som("sino_gongo", de, -3.0, 1.1)
+	x.som("bruto", de, 2.0, 0.7)
+	Malhas.poeira(x.mundo, de, 1.4, x.pal, {"qtd": 6, "cor": _nevoa(x), "sobe": 0.4})
+	for i in x.zonas.size():
+		var p := x.ponto(i)
+		var t := x.atraso(i)
+		var r := x.raio(i)
+		var tam: float = [1.7, 1.35, 1.35][i]
+		Malhas.projetil(x.mundo, de + Vector3(-f.z, 0, f.x) * [0.0, 1.6, -1.6][i], p, t, x.pal, _ameia({"forma": "bloco", "tam": tam, "arco": 3.0 + 1.0 * i, "calor": 0.15}))
+		# a pedra fica cravada, torta, e o gelo dela racha o chão em volta em cristais baixos
+		Malhas.pecas(x.mundo, [{"malha": "bloco", "pos": p, "acima": -tam * 0.45, "esc": Vector3.ONE * tam, "giro": randf() * TAU, "pende": f * 0.4 + Vector3(randf_range(-0.2, 0.2), 0, randf_range(-0.2, 0.2)),
+				"atraso": t, "entra": 0.02, "vem": Vector3(0, 0.3, 0), "fica": 1.3}], x.pal, _ameia())
+		Malhas.flor(x.mundo, p, r * 0.9, x.pal, {"forma": "cristal", "qtd": 9, "altura": 1.3, "vazio": 0.62, "aneis": 1, "centro": false, "pende": 1.2, "atraso": t, "vida": 0.9, "fim": "esfarela"})
+		Malhas.cratera(x.mundo, p, r * 1.4, x.pal, {"atraso": t, "esfria": 0.5, "brilho": 0.7})
+		Malhas.estilhacos(x.mundo, p, r * 0.5, x.pal, _ameia({"qtd": 10, "tam": 0.3, "atraso": t}))
+		Malhas.poeira(x.mundo, p, r, x.pal, {"qtd": 8, "atraso": t, "cor": _nevoa(x)})
+		C.depois(x.mundo, t, func() -> void:
+			x.treme(p, 0.32, 22.0)
+			x.som("impacto_pesado", p, 2.0, 0.95 + 0.07 * i)
+			x.som("mg_gelo", p, -2.0, 1.2))
