@@ -70,6 +70,16 @@ func acender() -> void:
 	chama.anim_offset_max = 0.5
 	chama.color_ramp = C.rampa(0.95)
 	chama.scale_amount_curve = C.curva(1.0, 0.35)
+	# esta fica presa no pano: a outra vai ficando no caminho
+	var presa := _emissor("chama_4x4", false, 0.26, C.n(6), 0.2, true)
+	presa.local_coords = true
+	presa.angle_min = -14.0
+	presa.angle_max = 14.0
+	presa.anim_speed_min = 1.0
+	presa.anim_speed_max = 1.0
+	presa.anim_offset_max = 0.5
+	presa.color_ramp = C.rampa(0.95)
+	presa.scale_amount_curve = C.curva(1.0, 0.5)
 	var brasas := _emissor("brasa", true, 0.055, C.n(12), 0.8)
 	brasas.initial_velocity_max = 0.9
 	brasas.gravity = Vector3(0, -1.6, 0)
