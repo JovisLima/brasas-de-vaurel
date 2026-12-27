@@ -52,6 +52,8 @@ const ESPECIES := {
 	},
 }
 const CURA_COGUMELO := 2.0
+## Na água, boia com estes metros do corpo de molho.
+const CALADO := 0.35
 ## Fiapo: altura do voo em metros, andando e parado.
 const VOO_ANDANDO := 0.85
 const VOO_PARADO := 0.55
@@ -319,7 +321,10 @@ func _ir(destino: Vector3, vel: float, delta: float) -> bool:
 		return true
 	var passo := para.normalized() * minf(vel * delta, para.length())
 	global_position += passo
-	global_position.y = lerpf(global_position.y, main.altura(global_position) if main != null and not main.masmorra.dentro(global_position) else destino.y, clampf(delta * 6.0, 0.0, 1.0))
+	var chao := destino.y
+	if main != null and not main.masmorra.dentro(global_position):
+		chao = main.natureza.pisar(global_position, main.altura(global_position), CALADO)
+	global_position.y = lerpf(global_position.y, chao, clampf(delta * 6.0, 0.0, 1.0))
 	visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(para.normalized()), clampf(delta * 8.0, 0.0, 1.0))
 	_andando = true
 	return false

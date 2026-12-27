@@ -35,6 +35,8 @@ const LONGE := 16.0
 ## Com o dono parado, só troca de lugar se ficou mais longe que isto dele (ou em cima dele).
 const FOLGA_LONGE := 3.4
 const FOLGA_PERTO := 0.85
+## Na água, quem anda boia com esta parte do corpo de molho.
+const CALADO := 0.32
 ## Quem voa: a cada tantos segundos com o dono parado, uma volta em torno dele.
 const RONDA_ESPERA := 7.0
 const RONDA_RAIO := 2.3
@@ -52,6 +54,7 @@ var voa := 0.0
 ## Muitas patas ou quatro: o corpo acompanha a ladeira. Bípede fica em pé.
 var deita := false
 var _pivo: Node3D
+var _altura := 0.8
 var _vel := Vector3.ZERO
 var _andando := false
 var _no_alto_s := 0.0
@@ -88,6 +91,8 @@ func _montar(dados: Dictionary, altura_reserva: float) -> void:
 		var md: Array = main.EnemyScript.MODELOS[id]
 		modelo = Modelos.monstro(_pivo, md[0], md[1], altura_reserva, float(md[3]), md[4])
 	set_meta("modelo", modelo)
+	if InimigoTripo.tem("masc_" + id):
+		_altura = float(InimigoTripo.dados("masc_" + id)["altura"])
 	if RASTROS.has(dados.get("rastro", "")):
 		_soltar(RASTROS[dados["rastro"]], dados["brilho"])
 	_por_luz(dados.get("luz", dados["brilho"]))
@@ -100,8 +105,7 @@ func _por_luz(cor: Color) -> void:
 	_luz.light_specular = 0.2
 	_luz.light_energy = 0.0
 	_luz.visible = false
-	var tipo := "masc_" + id
-	_luz.position = Vector3(0, (float(InimigoTripo.dados(tipo)["altura"]) if InimigoTripo.tem(tipo) else 0.8) + 0.3, 0)
+	_luz.position = Vector3(0, _altura + 0.3, 0)
 	add_child(_luz)
 
 
@@ -189,11 +193,17 @@ func _posar(p, delta: float) -> void:
 
 # ---------------------------------------------------------------- onde fica o chão e o lugar dele
 
-## Altura do chão desenhado em `pos`; na Fenda, que não tem mapa, a do dono.
-func _terreno(pos: Vector3, do_dono: float) -> float:
+## Altura do chão desenhado em `pos` (ou do gelo do lago); na Fenda, que não tem mapa, a do dono. Com `calado`, a água
+## também segura o mascote (natureza_viva.pisar).
+func _terreno(pos: Vector3, do_dono: float, calado := INF) -> float:
 	if main.masmorra.dentro(pos) or main.relevo == null or not main.relevo.pronto:
 		return do_dono
-	return main.relevo.altura_malha(pos)
+	return main.natureza.pisar(pos, main.relevo.altura_malha(pos), calado)
+
+
+## Quanto do corpo entra na água: quem voa passa por cima dela.
+func _calado() -> float:
+	return 0.0 if voa > 0.0 else _altura * CALADO
 
 
 ## O dono está em cima de alguma coisa (ponte, muralha)? Ao descer, o mascote ainda precisa sair dela: até pisar em
@@ -213,7 +223,7 @@ func _chao(p) -> float:
 	var do_dono: float = p.global_position.y
 	if _no_alto():
 		return do_dono
-	return _terreno(global_position, do_dono)
+	return _terreno(global_position, do_dono, _calado())
 
 
 func _lugar(p) -> Vector3:
@@ -260,13 +270,14 @@ func _andar(p, delta: float) -> void:
 ## O corpo de quem tem quatro patas ou mais acompanha a inclinação do chão embaixo dele.
 func _deitar_na_ladeira(delta: float) -> void:
 	var alvo := Vector3.ZERO
-	if not _no_alto() and not main.masmorra.dentro(global_position) and main.relevo != null and main.relevo.pronto:
+	if not _no_alto():
 		const R := 0.4
-		var f := -global_basis.z
-		var l := global_basis.x
+		var f := -global_basis.z * R
+		var l := global_basis.x * R
 		var q := global_position
-		var arfa := atan2(main.relevo.altura_malha(q + f * R) - main.relevo.altura_malha(q - f * R), 2.0 * R)
-		var tomba := atan2(main.relevo.altura_malha(q + l * R) - main.relevo.altura_malha(q - l * R), 2.0 * R)
+		var k := _calado()
+		var arfa := atan2(_terreno(q + f, q.y, k) - _terreno(q - f, q.y, k), 2.0 * R)
+		var tomba := atan2(_terreno(q + l, q.y, k) - _terreno(q - l, q.y, k), 2.0 * R)
 		alvo = Vector3(clampf(arfa, -0.7, 0.7), 0.0, clampf(tomba, -0.7, 0.7))
 	_pivo.rotation = _pivo.rotation.lerp(alvo, clampf(delta * 9.0, 0.0, 1.0))
 
@@ -304,7 +315,7 @@ func _voar(p, delta: float) -> void:
 	# olha um pouco adiante: morro à frente, já sobe
 	var chao := maxf(_chao(p), p.global_position.y - 0.4)
 	if not _no_alto():
-		chao = maxf(chao, _terreno(global_position + _vel * 0.35, chao))
+		chao = maxf(chao, _terreno(global_position + _vel * 0.35, chao, 0.0))
 	var alto := chao + voa + sin(_t * 1.1) * 0.08
 	if _ronda >= 0.0:
 		alto += 0.35 * sin(clampf(_ronda / TAU, 0.0, 1.0) * PI)

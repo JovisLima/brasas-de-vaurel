@@ -1939,6 +1939,18 @@ func _run() -> void:
 	mc.escolher("")
 	await wait(0.2)
 	check(mc.nos.is_empty(), "dá para não levar mascote")
+	var lago_antes: Array = [main.clima.estado_lago, main.clima.seca]
+	var meio_lg: Vector3 = main.lagos[0][0]
+	var leito_lg: float = main.relevo.altura_malha(meio_lg)
+	var agua_lg: float = main.relevo.nivel_lago(0)
+	var pisa_lg := {}
+	for est_lg in [["agua", 0.0], ["gelo", 0.0], ["seco", 1.0]]:
+		main.clima.estado_lago = est_lg[0]
+		main.clima.seca = est_lg[1]
+		pisa_lg[est_lg[0]] = main.natureza.pisar(meio_lg, leito_lg, 0.3)
+	main.clima.estado_lago = lago_antes[0]
+	main.clima.seca = lago_antes[1]
+	check(leito_lg < agua_lg - 0.6 and is_equal_approx(pisa_lg["agua"], agua_lg - 0.3) and is_equal_approx(pisa_lg["gelo"], agua_lg) and is_equal_approx(pisa_lg["seco"], leito_lg), "no lago o mascote boia; congelado, anda no gelo; seco, pisa no leito")
 	Save.account["mascotes"] = mascotes_antes
 	Save.account["mascote"] = mascote_antes
 	# Ruína Andante, a andarilha rara: atravessa o mapa, dá o presente uma vez e, com sorte, o mascote

@@ -8,6 +8,7 @@ extends Node3D
 const Mascotes = preload("res://scripts/mascotes.gd")
 const MascoteCorpo = preload("res://scripts/mascote_corpo.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
+const NaturezaViva = preload("res://scripts/natureza_viva.gd")
 const Util = preload("res://scripts/util.gd")
 
 ## Trecho: [segundos, velocidade, giro em rad/s]
@@ -15,14 +16,30 @@ const ROTEIRO := [[2.5, 0.0, 0.0], [3.0, 2.4, 0.0], [2.0, 5.5, 0.0], [2.5, 5.5, 
 const CURTO := [[1.0, 0.0, 0.0], [2.0, 2.4, 0.3], [3.0, 5.5, 0.35], [2.5, 0.0, 0.0]]
 const PONTE := Rect2(-3.0, -46.0, 6.0, 14.0)
 const PONTE_Y := 2.6
+## Lago (só na conferência): centro, raio e altura da água.
+const LAGO := Vector3(0, 0, 80)
+const LAGO_RAIO := 8.0
+const LAGO_NIVEL := -0.12
 
 
 class Chao:
 	var pronto := true
 
 	func altura_malha(p: Vector3) -> float:
+		var d := Util.flat_dist(p, LAGO)
+		if d < LAGO_RAIO + 10.0:
+			return -1.1 * (1.0 - smoothstep(LAGO_RAIO - 2.6, LAGO_RAIO, d))
 		var vale := -4.0 * smoothstep(-31.0, -34.0, p.z) * smoothstep(-47.0, -44.0, p.z)
 		return 1.3 * sin(p.x * 0.35) * cos(p.z * 0.28) + 2.6 * smoothstep(-14.0, -30.0, p.z) + vale
+
+	func nivel_lago(_i: int) -> float:
+		return LAGO_NIVEL
+
+
+class Clima:
+	var estado_lago := "agua"
+	var gelo := 0.0
+	var seca := 0.0
 
 
 class Fenda:
@@ -39,6 +56,9 @@ class Dono extends Node3D:
 
 var relevo := Chao.new()
 var masmorra := Fenda.new()
+var clima := Clima.new()
+var lagos := [[LAGO, LAGO_RAIO]]
+var natureza := NaturezaViva.new()
 var is_night := false
 var dono := Dono.new()
 var masc: Node3D
@@ -62,6 +82,7 @@ func chao(p: Vector3) -> float:
 
 func _ready() -> void:
 	Game.settings["qualidade"] = "alta"
+	natureza.main = self
 	var amb := WorldEnvironment.new()
 	amb.environment = Environment.new()
 	amb.environment.background_mode = Environment.BG_COLOR
@@ -127,6 +148,8 @@ func _rodar() -> void:
 	if a.has("conferir"):
 		for id in Mascotes.MASCOTES:
 			await _conferir(id)
+			await _conferir_lago(id)
+		natureza.free()
 		print("MASCOTES OK" if _erros.is_empty() else "MASCOTES COM ERRO: %s" % ", ".join(_erros))
 		get_tree().quit(0 if _erros.is_empty() else 1)
 		return
@@ -223,3 +246,43 @@ func _conferir(id: String) -> void:
 		_erro(id, "pisca entre animações (%d trocas)" % m["trocas"])
 	if tem_ap and not voa and not d.has("marcha"):
 		_erro(id, "sem a velocidade da passada")
+
+
+## Dono andando pela beira do lago, com o mascote do lado de dentro: na água ele boia, no gelo anda em cima, no leito seco pisa.
+func _conferir_lago(id: String) -> void:
+	var voa: bool = float(Mascotes.MASCOTES[id].get("voa", 0.0)) > 0.0
+	for estado in ["agua", "gelo", "seco"]:
+		clima.estado_lago = estado
+		clima.seca = 1.0 if estado == "seco" else 0.0
+		var a := 0.0
+		masc = MascoteCorpo.criar(self, id, Mascotes.MASCOTES[id], 0.75)
+		var baixo := INF
+		var alto := -INF
+		var dentro := 0.0
+		var t := 0.0
+		while t < 5.0:
+			await get_tree().process_frame
+			var delta := get_process_delta_time()
+			t += delta
+			a += 2.4 / 7.2 * delta
+			dono.position = LAGO + Vector3(cos(a), 0, sin(a)) * 7.2
+			dono.position.y = LAGO_NIVEL if estado == "gelo" else relevo.altura_malha(dono.position)
+			dono.facing = Vector3(-sin(a), 0, cos(a))
+			if t == delta:
+				masc.aparecer(dono)
+			masc.seguir(dono, delta)
+			if t > 2.0:
+				var piso: float = relevo.altura_malha(masc.global_position) if estado == "seco" else LAGO_NIVEL
+				dentro = maxf(dentro, LAGO_RAIO - Util.flat_dist(masc.global_position, LAGO))
+				baixo = minf(baixo, masc.global_position.y - piso)
+				alto = maxf(alto, masc.global_position.y - piso)
+		print("%-9s lago %s: de %.2f a %.2f m do piso, %.1f m para dentro" % [id, estado, baixo, alto, dentro])
+		if dentro < 1.5:
+			_erro(id, "não chegou a entrar no lago (%.1f m)" % dentro)
+		var fundo := -0.5 if estado == "agua" else -0.12
+		if voa and baixo < 0.9 or not voa and (baixo < fundo or alto > 0.12):
+			_erro(id, "no lago (%s) ficou de %.2f a %.2f m do piso" % [estado, baixo, alto])
+		masc.queue_free()
+		masc = null
+	clima.estado_lago = "agua"
+	clima.seca = 0.0
