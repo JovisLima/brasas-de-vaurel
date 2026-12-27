@@ -438,6 +438,23 @@ static func facho(pai: Node3D, cor: Color, altura: float = 6.5) -> Node3D:
 	return no
 
 
+## Poça que fica no chão de um acampamento, filha de `pai` (`pos` local): brasa rachada, ou lodo que borbulha.
+static func poca_viva(pai: Node3D, pos: Vector3, raio: float, lodo: bool = false) -> void:
+	if not _pode(pai):
+		return
+	var p := {"nucleo": Color(0.56, 0.6, 0.34), "energia": Color(0.25, 0.26, 0.13), "borda": Color(0.1, 0.1, 0.055)} if lodo \
+			else {"nucleo": Color(1.0, 0.86, 0.5), "energia": Color(1.0, 0.36, 0.06), "borda": Color(0.4, 0.05, 0.01)}
+	var m := M._mat("poca_viva", p, {})
+	m.set_shader_parameter("raio", raio)
+	m.set_shader_parameter("lodo", 1.0 if lodo else 0.0)
+	m.set_shader_parameter("semente", randf())
+	m.set_shader_parameter("segue", 1.0)
+	var mi := M._peca(pai, "PocaViva", M._grade(Vector2(raio, raio)), m, pai.global_transform * pos, 0.0)
+	mi.custom_aabb = AABB(Vector3(-raio, -3.0, -raio) * 1.5, Vector3(raio * 3.0, 9.0, raio * 3.0))
+	mi.visibility_range_end = 120.0
+	mi.sorting_offset = -3.0
+
+
 # ---------------------------------------------------------------- missões, resgates e fogos
 
 ## Missão cumprida: três arcos giram, fecham num selo com o sino no meio e o selo se desfaz subindo. `pos`: o meio do selo.
@@ -712,7 +729,8 @@ static func fenda(raiz: Node, pos: Vector3, abre: bool = true, raio: float = 2.4
 # ---------------------------------------------------------------- palco de testes
 
 const MOSTRA := ["nivel", "aprende", "treino", "bau", "artefato", "artefato_gelo", "artefato_cinzas", "encaixe", "pilar", "lume", "relicario", "lendaria", "facho", "missao",
-	"chegada", "resgate", "levado", "surge", "oferta", "pira", "cura", "caiu", "levanta", "rola", "tombo", "pisada", "carga", "pedras", "badalada", "desperta", "fenda"]
+	"chegada", "resgate", "levado", "surge", "oferta", "pira", "cura", "caiu", "levanta", "rola", "tombo", "pisada", "carga", "pedras", "badalada", "desperta", "fenda", "poca_brasa",
+	"poca_lodo"]
 
 
 ## Mostra um efeito no palco (tests/palco_mundo.tscn). `raiz` pode ter um boneco em "player".
@@ -784,3 +802,6 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 			desperta(raiz, pos, load("res://scripts/vfx_colossos.gd").paleta("eco"), 3.4)
 		"fenda":
 			fenda(raiz, pos)
+		"poca_brasa", "poca_lodo":
+			var no := C.temporario(raiz, pos, "Pocas", 4.0)
+			poca_viva(no, Vector3.ZERO, 1.6, nome == "poca_lodo")

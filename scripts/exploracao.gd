@@ -1143,9 +1143,8 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			for i in 1 + n_tam:
 				var a := TAU * i / float(1 + n_tam) + 0.4
 				var p := Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else 3.5)
-				Util.mesh(raiz, Util.cyl(1.0, 1.2, 0.2, 10), Color(0.15, 0.08, 0.05), p + Vector3(0, 0.05, 0))
-				var b := Util.mesh(raiz, Util.cyl(0.8, 0.9, 0.12, 10), Color(1.0, 0.42, 0.1), p + Vector3(0, 0.14, 0), 2.5)
-				b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				Festa.poca_viva(raiz, p, 1.25 if i == 0 else 1.0)
+				Fx.embers(raiz, p + Vector3(0, 0.3, 0), 0.7, 6)
 			_luz(raiz, Color(1.0, 0.45, 0.15), 2.2, 12.0)
 		"lodo":
 			# poça de lodo verde com troncos podres e cogumelos
@@ -1154,10 +1153,7 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 				var a := TAU * i / float(2 + n_tam) + rng.randf_range(-0.4, 0.4)
 				var r := rng.randf_range(1.2, 2.2)
 				var pp := Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else rng.randf_range(2.5, 4.5))
-				var poca := Util.mesh(raiz, Util.cyl(r, r + 0.3, 0.1, 14), Color(0.17, 0.22, 0.08), pp + Vector3(0, 0.03, 0))
-				poca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				var brilho := Util.mesh(raiz, Util.cyl(r * 0.6, r * 0.6, 0.02, 12), Color(0.45, 0.7, 0.2), pp + Vector3(0.2, 0.09, 0.1), 0.5)
-				brilho.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				Festa.poca_viva(raiz, pp, r, true)
 			for i in 3 + n_tam:
 				var a := rng.randf() * TAU
 				Tripo.objeto(raiz, "nat_tronco", Vector3(0, 0.9, 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(5.5, 8.0)
