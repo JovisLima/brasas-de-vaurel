@@ -465,7 +465,8 @@ static func poeira(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: D
 
 ## Pedaços da matéria do golpe: sobem rápido, freiam no ar, caem devagar, quicam e somem.
 ## op: "qtd" (14), "tam" (raio·0,13), "vel" (5,5·√raio m/s), "dir" (Vector3: puxa a chuva para um lado), "alto" (1: mais
-##   para cima), "vida" (1,8), "g_sobe" (26), "g_cai" (13), "forma" ("lasca"; "gota" para lodo e água).
+##   para cima), "vida" (1,8), "g_sobe" (26), "g_cai" (13), "forma" ("lasca"; "gota" para lodo e água),
+##   "chao" (y do chão, para o que se solta no alto; sem isso cai até `pos`).
 static func estilhacos(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -477,7 +478,8 @@ static func estilhacos(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, o
 	var gs := float(op.get("g_sobe", 26.0))
 	var gc := float(op.get("g_cai", 13.0))
 	var vida := float(op.get("vida", 1.8))
-	var terreno := Efeitos._terreno(raiz) if _segue(raiz, pos) else null
+	var terreno := Efeitos._terreno(raiz) if _segue(raiz, pos) or op.has("chao") else null
+	var piso := float(op.get("chao", pos.y))
 	var forma := String(op.get("forma", "lasca"))
 	var m := _mat("estilhaco" if forma == "lasca" else "pingo", pal, op)
 	_por_materia(m, pal, op, raiz, pos)
@@ -502,13 +504,14 @@ static func estilhacos(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, o
 			var anda := v0 * (1.0 - exp(-1.4 * 0.7)) / 1.4
 			var desce := 0.0
 			if terreno != null:
-				desce = float(terreno.altura(pos + p + Vector3(anda.x, 0, anda.z))) - pos.y
+				desce = _no_chao(terreno, Vector3(pos.x + p.x + anda.x, piso, pos.z + p.z + anda.z)).y - pos.y
 			var ts := v0.y / gs
 			var queda := maxf(0.0, 0.5 * v0.y * ts - desce + 0.05 * raio)
 			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * e), p + Vector3(0, 0.05 * raio, 0)))
 			mm.set_instance_custom_data(i, Color(v0.x, v0.y, v0.z, ts + sqrt(2.0 * queda / gc)))
 		var r := raio + vel * 1.2
-		_no_multi(no, mm, m, AABB(Vector3(-r, -5.0, -r), Vector3(r * 2.0, vel + 10.0, r * 2.0)))
+		var fundo := 5.0 + pos.y - piso
+		_no_multi(no, mm, m, AABB(Vector3(-r, -fundo, -r), Vector3(r * 2.0, vel + 5.0 + fundo, r * 2.0)))
 	_relogio(no, m, vida + 0.8, op)
 	return no
 
@@ -684,7 +687,8 @@ static func projetil(raiz: Node, de: Vector3, ate: Vector3, tempo: float, pal: D
 	var tam := float(op.get("tam", 1.6))
 	no.peca = solta(no, op.get("forma", "pedregulho"), tam, pal, _com({"calor": 0.35}, op))
 	if bool(op.get("trilha", true)):
-		var p := C.emissor(no, "fumaca_4x4", false, tam * 0.9, C.n(14), 0.6, true)
+		var p := C.emissor(no, "brasa", false, 1.0, C.n(14), 0.6)
+		p.mesh = tufo(tam)
 		p.one_shot = false
 		p.explosiveness = 0.0
 		p.local_coords = false
@@ -1119,7 +1123,8 @@ static func bola(raiz: Node, de: Vector3, ate: Vector3, tempo: float, pal: Dicti
 	no.global_position = de
 	var raio := float(op.get("raio", 0.8))
 	no.peca = bolha(no, de, raio, pal, _com({"sobe": 0.12, "estoura": tempo + 2.0, "treme": 0.16, "oca": 0.0, "calor": 0.5}, _com(op, {"pingos": false, "atraso": 0.0})))
-	var p := C.emissor(no, "fumaca_4x4", false, raio * 0.7, C.n(14), 0.55, true)
+	var p := C.emissor(no, "brasa", false, 1.0, C.n(14), 0.55)
+	p.mesh = tufo(raio * 0.8)
 	p.one_shot = false
 	p.explosiveness = 0.0
 	p.local_coords = false
@@ -1402,6 +1407,22 @@ static func _quadro() -> Mesh:
 		q.size = Vector2.ONE
 		_cache["q"] = q
 	return _cache["q"]
+
+
+## Quadro de um tufo de pó solto (`tam` m) para CPUParticles3D com anim_speed 1: recebe a luz da cena (vfx/po_solto.gdshader).
+static func tufo(tam: float) -> Mesh:
+	var chave := "tufo|%.2f" % tam
+	if not _cache.has(chave):
+		if not _cache.has("mat_tufo"):
+			var m := ShaderMaterial.new()
+			m.shader = load("res://scripts/vfx/po_solto.gdshader")
+			m.set_shader_parameter("ruidos", _tex("vfx_ruidos"))
+			_cache["mat_tufo"] = m
+		var q := QuadMesh.new()
+		q.size = Vector2(tam, tam)
+		q.material = _cache["mat_tufo"]
+		_cache[chave] = q
+	return _cache[chave]
 
 
 ## Grade volta × altura (a forma sai do shader). UV.x volta, UV.y pé → ponta.

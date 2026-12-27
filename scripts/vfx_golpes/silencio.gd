@@ -71,7 +71,7 @@ static func _pinga(x: Cena, osso: String, por: float, op: Dictionary = {}) -> vo
 # ---------------------------------------------------------------- garras
 
 static func _ergue_a_garra(x: Cena) -> void:
-	var p := x.chefe.global_position
+	var p := x.onde()
 	x.som("sombra", p + Vector3(0, 8, 0), -6.0, 0.7)
 	Tinta.escuro(x.mundo, x.no_chao(p + x.rumo() * 3.0), 8.5, x.pal, {"sobe": x.tempo * 0.9, "fica": 0.12, "some": 0.3, "forca": 0.4, "tira": 1.2})
 	_pinga(x, x.de_lado("dedos"), x.tempo)
@@ -102,13 +102,13 @@ static func _garras(x: Cena) -> void:
 		for i in 4:
 			var meio := 0.62 - 0.05 * absf(i - 1.5)
 			Malhas.sulco(x.mundo, pe, f, 4.2 + 0.85 * i, -meio * x.lado, (meio + 0.08) * x.lado, 0.42, x.pal, _fria(x, {"abre": 0.09, "vida": 1.8, "atraso": 0.02 * i}))
-		Malhas.estilhacos(x.mundo, x.no_chao(pe + f * 5.0 - l * 2.0) + Vector3(0, 0.6, 0), 2.4, x.pal, {"forma": "gota", "qtd": 14, "tam": 0.26, "vel": 9.0, "dir": -l * 1.2, "vida": 1.0}))
+		x.lascas(x.no_chao(pe + f * 5.0 - l * 2.0) + Vector3(0, 0.6, 0), 2.4, x.pal, {"forma": "gota", "qtd": 14, "tam": 0.26, "vel": 9.0, "dir": -l * 1.2, "vida": 1.0}))
 
 
 # ---------------------------------------------------------------- manto
 
 static func _fecha_o_manto(x: Cena) -> void:
-	var p := x.no_chao(x.chefe.global_position)
+	var p := x.no_chao(x.onde())
 	x.som("sombra", p + Vector3(0, 5, 0), -4.0, 0.55)
 	Tinta.escuro(x.mundo, p, 9.0, x.pal, {"sobe": x.tempo * 0.85, "fica": 0.2, "some": 0.4, "forca": 0.2, "tira": 1.4})
 	# o pano se enrola nele: fios que vêm da beira do aviso e dão a volta no corpo
@@ -126,7 +126,7 @@ static func _fecha_o_manto(x: Cena) -> void:
 
 ## A saia abre rodando: duas camadas de pinceladas saem da cintura, em leque, no mesmo giro do corpo.
 static func _manto(x: Cena) -> void:
-	var p := x.chefe.global_position
+	var p := x.onde()
 	var r: float = x.raio()
 	var b: float = x.zonas[0][Golpes.B]
 	var lista: Array = []
@@ -161,7 +161,7 @@ static func _manto(x: Cena) -> void:
 # ---------------------------------------------------------------- mãos
 
 static func _mergulha_as_maos(x: Cena) -> void:
-	var p := x.chefe.global_position
+	var p := x.onde()
 	x.som("sombra", p + Vector3(0, 6, 0), -4.0, 0.6)
 	var toca := x.quadro(24)
 	x.depois(toca, func() -> void:
@@ -185,7 +185,7 @@ static func _maos(x: Cena) -> void:
 		var onde := x.ponto(i)
 		C.depois(x.mundo, x.atraso(i), func() -> void:
 			var r := x.raio(i)
-			Malhas.estilhacos(x.mundo, onde + Vector3(0, 1.0, 0), r, x.pal, {"forma": "gota", "qtd": 10, "tam": 0.24, "vel": 7.0, "vida": 0.9})
+			x.lascas(onde + Vector3(0, 1.0, 0), r, x.pal, {"forma": "gota", "qtd": 10, "tam": 0.24, "vel": 7.0, "vida": 0.9})
 			var lista: Array = []
 			for j in 5:
 				var a := TAU * j / 5.0 + randf()
@@ -201,7 +201,7 @@ static func _maos(x: Cena) -> void:
 
 ## Rege: os fios de som saem da beira do círculo e sobem até as mãos dele; o mundo vai ficando abafado e escuro.
 static func _puxa_o_som(x: Cena) -> void:
-	var p := x.no_chao(x.chefe.global_position)
+	var p := x.no_chao(x.onde())
 	var r: float = x.raio()
 	x.som("sombra", p + Vector3(0, 6, 0), 0.0, 0.45)
 	Tinta.escuro(x.mundo, p, r * 1.15, x.pal, {"sobe": x.tempo * 0.95, "fica": 0.25, "some": 0.9, "forca": 0.5, "tira": 1.0, "altura": 7.0})
@@ -248,7 +248,7 @@ static func _puxa_o_som(x: Cena) -> void:
 
 
 static func _onda_muda(x: Cena) -> void:
-	var p := x.no_chao(x.chefe.global_position)
+	var p := x.no_chao(x.onde())
 	var r: float = x.raio()
 	Tinta.cupula(x.mundo, p, r, x.pal)
 	# na beira a tinta se solta em línguas que se deitam para fora
@@ -272,14 +272,14 @@ static func _onda_muda(x: Cena) -> void:
 # ---------------------------------------------------------------- lágrimas
 
 static func _chora(x: Cena) -> void:
-	var p := x.chefe.global_position
+	var p := x.onde()
 	x.som("sombra", p + Vector3(0, 9, 0), -5.0, 0.85)
 	_pinga(x, "cabeca", x.quadro(30), {"tex": "gota", "tam": 0.5, "qtd": 14, "cai": 11.0, "vida": 0.9, "raio": 0.5, "alfa": 0.95} if ResourceLoader.exists("res://assets/efeitos/gota.png") else {"cai": 9.0, "tam": 0.8})
 	Tinta.escuro(x.mundo, x.no_chao(p), 8.0, x.pal, {"sobe": x.tempo * 0.8, "fica": 0.3, "some": 0.6, "forca": 0.4, "tira": 1.0})
 
 
 static func _lagrimas(x: Cena) -> void:
-	x.som("sombra", x.chefe.global_position + Vector3(0, 11, 0), 0.0, 1.5)
+	x.som("sombra", x.onde() + Vector3(0, 11, 0), 0.0, 1.5)
 	for i in x.zonas.size():
 		var onde := x.ponto(i)
 		var bate := x.atraso(i)
@@ -292,7 +292,7 @@ static func _lagrimas(x: Cena) -> void:
 # ---------------------------------------------------------------- sopro
 
 static func _enche_o_vazio(x: Cena) -> void:
-	var p := x.chefe.global_position
+	var p := x.onde()
 	var f := x.rumo()
 	x.som("sombra", p + Vector3(0, 9, 0), 0.0, 0.5)
 	Tinta.escuro(x.mundo, x.no_chao(p + f * 5.0), 10.0, x.pal, {"sobe": x.tempo * 0.9, "fica": 0.8, "some": 0.7, "forca": 0.5, "tira": 1.5})
@@ -338,7 +338,7 @@ static func _sopro(x: Cena) -> void:
 			"larg": 0.42 * tam, "atraso": corre * k + randf() * 0.35, "torce": randf_range(-0.8, 0.8), "vida": randf_range(0.6, 1.1)})
 	Tinta.pinceladas(x.mundo, lista, x.pal, {"dura": 0.16, "espera": 0.03, "vida": 0.45, "fio": 0.5})
 	C.depois(x.mundo, corre * 0.9, func() -> void:
-		Malhas.estilhacos(x.mundo, fim, 2.2, x.pal, {"forma": "gota", "qtd": 14, "tam": 0.34, "vel": 10.0, "dir": f * 1.4, "vida": 1.0}))
+		x.lascas(fim, 2.2, x.pal, {"forma": "gota", "qtd": 14, "tam": 0.34, "vel": 10.0, "dir": f * 1.4, "vida": 1.0}))
 	x.som("mg_mare_lodo", pe + f * 4.0, 2.0, 0.6)
 	x.som("sombra", boca, 3.0, 0.6)
 	for i in 4:
@@ -348,7 +348,7 @@ static func _sopro(x: Cena) -> void:
 # ---------------------------------------------------------------- invocar
 
 static func _finca_no_ar(x: Cena) -> void:
-	var p := x.chefe.global_position
+	var p := x.onde()
 	x.som("sombra", p + Vector3(0, 8, 0), -2.0, 0.9)
 	Tinta.escuro(x.mundo, x.no_chao(p), 9.0, x.pal, {"sobe": x.tempo * 0.9, "fica": 0.5, "some": 0.6, "forca": 0.45, "tira": 1.2})
 	# o rasgo pequeno que as garras abrem entre elas, antes de puxar
@@ -359,7 +359,7 @@ static func _finca_no_ar(x: Cena) -> void:
 
 
 static func _invocar(x: Cena) -> void:
-	x.som("sombra", x.chefe.global_position + Vector3(0, 6, 0), 3.0, 1.1)
+	x.som("sombra", x.onde() + Vector3(0, 6, 0), 3.0, 1.1)
 	for i in x.zonas.size():
 		var onde := x.ponto(i)
 		var mao := x.osso("dedos_d" if i % 2 == 0 else "dedos_e").origin
@@ -368,13 +368,13 @@ static func _invocar(x: Cena) -> void:
 				{"de": mao, "por": mao.lerp(onde, 0.5) + Vector3(0, 1.0, 0), "ate": onde + Vector3(0, 1.4, 0), "larg": 0.3, "atraso": 0.03}], x.pal, {"dura": 0.12, "espera": 0.1, "vida": 0.4})
 		Malhas.poca(x.mundo, onde, 2.0, x.pal, {"vida": 2.4, "abre": 0.3, "seca": 1.0, "bolhas": 0.0, "calor": 0.0})
 		x.som("sombra", onde, 0.0, 1.35)
-	x.treme(x.chefe.global_position, 0.35)
+	x.treme(x.onde(), 0.35)
 
 
 # ---------------------------------------------------------------- troca de ato
 
 static func _desaba(x: Cena) -> void:
-	var p := x.no_chao(x.chefe.global_position)
+	var p := x.no_chao(x.onde())
 	x.som("sombra", p, 2.0, 0.4)
 	Fx.abafar(p, x.quadro(24), x.tempo - x.quadro(24), 0.5)
 	Tinta.escuro(x.mundo, p, 17.0, x.pal, {"sobe": x.quadro(26), "fica": x.tempo - x.quadro(26), "some": 0.5, "forca": 0.9, "tira": 3.0, "altura": 7.0})
@@ -385,7 +385,7 @@ static func _desaba(x: Cena) -> void:
 
 ## O manto se ergue de dentro da poça: pinceladas sobem em volta dele como uma flor preta e se deitam para fora.
 static func _ato(x: Cena) -> void:
-	var p := x.no_chao(x.chefe.global_position)
+	var p := x.no_chao(x.onde())
 	var lista: Array = []
 	for camada in 3:
 		var n := C.n([12, 16, 20][camada])
@@ -408,13 +408,26 @@ static func _ato(x: Cena) -> void:
 	x.treme(p, 0.9, 45.0)
 
 
+## Do segundo ato em diante a tinta não para de subir da barra do manto, enrolada nele.
+static func em_furia(x: Cena) -> void:
+	var lista: Array = []
+	var c := x.no_chao(x.onde())
+	var a := randf() * TAU
+	for i in 4:
+		a += TAU / 4.0 + randf_range(-0.3, 0.3)
+		var alto := randf_range(4.5, 7.5)
+		var ponto := func(ang: float, r: float, y: float) -> Vector3: return c + Vector3(cos(ang) * r, y, sin(ang) * r)
+		lista.append({"de": ponto.call(a, 3.2, 0.3), "por": ponto.call(a + 0.8, 5.0, alto * 0.4), "ate": ponto.call(a + 1.7, 2.8, alto), "larg": randf_range(0.28, 0.5), "torce": randf_range(-0.8, 0.8), "atraso": 0.14 * i})
+	Tinta.pinceladas(x.mundo, lista, x.pal, {"dura": 0.55, "espera": 0.2, "vida": 1.2, "estala": 0.2, "sobe": 1.4})
+
+
 # ---------------------------------------------------------------- morte: o sino volta a soar, e cada toque arranca um pedaço dele
 
 ## Quadros em que o sino toca. No último o manto já está vazio no chão.
 const TOQUES := [14.0, 44.0, 74.0, 106.0]
 
 static func morre(x: Cena) -> void:
-	var c := x.no_chao(x.chefe.global_position)
+	var c := x.no_chao(x.onde())
 	var luz := C.paleta(Color(1.0, 0.7, 0.3))
 	x.som("sombra", c + Vector3(0, 6, 0), 5.0, 0.45)
 	x.som("colosso", c + Vector3(0, 6, 0), 0.0, 0.5)

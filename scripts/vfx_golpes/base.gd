@@ -52,6 +52,15 @@ class Cena extends RefCounted:
 	var preparo: Node3D
 	var mundo: Node
 
+	var _onde := Vector3.ZERO
+	var _frente := Vector3.FORWARD
+
+	## Os pés dele, ou onde ele estava, se já se foi (o rescaldo de um golpe dura mais que um colosso que some).
+	func onde() -> Vector3:
+		if is_instance_valid(chefe):
+			_onde = chefe.global_position
+		return _onde
+
 	## Osso do colosso (posição e giro no mundo). Sem o osso, o meio do corpo.
 	func osso(nome: String) -> Transform3D:
 		var esq := esqueleto()
@@ -59,7 +68,7 @@ class Cena extends RefCounted:
 			var i := esq.find_bone(nome)
 			if i >= 0:
 				return esq.global_transform * esq.get_bone_global_pose(i)
-		return Transform3D(Basis.IDENTITY, chefe.global_position + Vector3(0, altura() * 0.5, 0)) if is_instance_valid(chefe) else Transform3D.IDENTITY
+		return Transform3D(Basis.IDENTITY, onde() + Vector3(0, altura() * 0.5, 0))
 
 	func esqueleto() -> Skeleton3D:
 		if not is_instance_valid(chefe) or chefe.modelo == null or chefe.modelo.get("malha") == null:
@@ -115,16 +124,21 @@ class Cena extends RefCounted:
 				ba.queue_free())
 
 	## Pó (ou neve, cinza, gotas…) que um osso deixa no ar por `por` s: braço que desce, pé que cai.
-	## op: "tam" (1,6 m), "qtd" (18), "vida" (0,55), "cor" (Color), "tex" ("fumaca_4x4"), "cai" (3 m/s²), "raio" (0,7).
+	## op: "tam" (1,6 m), "qtd" (18), "vida" (0,55), "cor" (Color), "tex" (sem isso, o tufo que recebe a luz da cena), "cai" (3 m/s²), "raio" (0,7),
+	##   "casca" (false; true = só da superfície da bola de `raio`: o que nasce dentro do corpo ninguém vê).
 	func po(osso_dele: String, por: float, op: Dictionary = {}) -> CPUParticles3D:
 		var no := nas_maos(osso_dele, "", 0.0)
-		var tex := String(op.get("tex", "fumaca_4x4"))
+		var tex := String(op.get("tex", "brasa"))
 		var vida := float(op.get("vida", 0.55))
-		var p := C.emissor(no, tex, bool(op.get("aditivo", false)), float(op.get("tam", 1.6)), C.n(int(op.get("qtd", 18))), vida, tex.ends_with("4x4"))
+		var p := C.emissor(no, tex, bool(op.get("aditivo", false)), float(op.get("tam", 1.6)), C.n(int(op.get("qtd", 18))), vida)
+		if not op.has("tex"):
+			p.mesh = Malhas.tufo(float(op.get("tam", 1.6)))
+			p.anim_speed_min = 1.0
+			p.anim_speed_max = 1.0
 		p.one_shot = false
 		p.explosiveness = 0.0
 		p.local_coords = false
-		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE_SURFACE if bool(op.get("casca", false)) else CPUParticles3D.EMISSION_SHAPE_SPHERE
 		p.emission_sphere_radius = float(op.get("raio", 0.7))
 		p.gravity = Vector3(0, -float(op.get("cai", 3.0)), 0)
 		p.initial_velocity_max = 0.8
@@ -133,13 +147,17 @@ class Cena extends RefCounted:
 		var cor: Color = op.get("cor", Malhas._terra(mundo, no.global_position, pal))
 		p.color_initial_ramp = C.sorteio([cor, cor.darkened(0.3)], [0.6, 0.4])
 		p.emitting = true
-		C.depois(mundo, por, func() -> void:
-			if is_instance_valid(p):
-				p.emitting = false)
-		C.depois(mundo, por + vida + 0.1, func() -> void:
-			if is_instance_valid(no):
-				no.queue_free())
+		C.depois(p, por, p.set.bind("emitting", false))
+		C.depois(no, por + vida + 0.1, no.queue_free)
 		return p
+
+	## Um ponto ao acaso na pele em volta do osso, a `raio` m dele, do lado que a câmera vê.
+	func na_pele(nome: String, raio: float) -> Vector3:
+		var o := osso(nome).origin
+		var cam := mundo.get_viewport().get_camera_3d()
+		var vista := (cam.global_position - o).normalized() if cam != null else frente()
+		var ao_lado := vista.cross(Vector3.UP).normalized()
+		return o + vista * raio * 0.75 + (ao_lado * randf_range(-1.0, 1.0) + ao_lado.cross(vista) * randf_range(-0.3, 1.0)) * raio * 0.7
 
 	## Quadro do clipe (a 30 por segundo) em segundos desde o começo do preparo.
 	func quadro(n: float) -> float:
@@ -181,16 +199,22 @@ class Cena extends RefCounted:
 
 	## Para onde ele olha.
 	func frente() -> Vector3:
-		return Vector3.FORWARD.rotated(Vector3.UP, chefe.visual.rotation.y) if is_instance_valid(chefe) else Vector3.FORWARD
+		if is_instance_valid(chefe):
+			_frente = Vector3.FORWARD.rotated(Vector3.UP, chefe.visual.rotation.y)
+		return _frente
 
 	## Ponto no chão em volta dele: `ang` rad para a direita da frente, a `r` m.
 	func em_volta(ang: float, r: float) -> Vector3:
-		return no_chao((chefe.global_position if is_instance_valid(chefe) else Vector3.ZERO) + frente().rotated(Vector3.UP, -ang) * r)
+		return no_chao(onde() + frente().rotated(Vector3.UP, -ang) * r)
 
 	## O ponto no chão do mapa (ou na altura do colosso, fora do relevo: ponte, Fenda).
 	func no_chao(p: Vector3) -> Vector3:
-		p.y = chefe.global_position.y if is_instance_valid(chefe) else 0.0
+		p.y = onde().y
 		return Malhas._no_chao(Efeitos._terreno(mundo), p)
+
+	## Malhas.estilhacos que saem do corpo dele (`p` pode ser no alto) e caem até o chão em que ele pisa.
+	func lascas(p: Vector3, raio: float, cores: Dictionary, op: Dictionary = {}) -> Node3D:
+		return Malhas.estilhacos(mundo, p, raio, cores, Malhas._com({"chao": no_chao(p).y}, op))
 
 	## Só na morte: os materiais do corpo, já com o shader do fim (scripts/vfx/corpo_morte.gdshader ou o da pele elemental),
 	## e o que não é corpo (corrente, fitas, marcas), que some quando ele se desfaz.
@@ -351,6 +375,8 @@ static func _cena(chefe: Node3D, golpe: String, lado: float, ritmo: float, tempo
 	x.tempo = tempo
 	x.zonas = zonas
 	x.furia = chefe.enfurecido()
+	x.frente()
+	x.onde()
 	return x
 
 
@@ -388,6 +414,29 @@ static func cancela(preparo) -> void:
 	if resto != null and is_instance_valid(resto):
 		resto.queue_free()
 	preparo.queue_free()
+
+
+## A fúria que fica: de tempos em tempos escapa do corpo um pouco do que ele é (no módulo, `em_furia(x)`), até ele morrer.
+## Roda em cada máquina; parado quando ele está longe da câmera, escondido ou calado.
+static func aura(chefe: Node3D) -> Node:
+	var m := _modulo(chefe.kind)
+	if m == null or not C.ok(chefe.main):
+		return null
+	var rel := Timer.new()
+	rel.wait_time = 1.9 if C.baixa() else 1.15
+	rel.autostart = true
+	rel.timeout.connect(func() -> void:
+		if chefe.is_queued_for_deletion() or not chefe.visual.is_visible_in_tree() or chefe.stun_left > 0.0:
+			return
+		var cam := chefe.get_viewport().get_camera_3d()
+		if cam != null and cam.global_position.distance_squared_to(chefe.global_position) > 70.0 * 70.0:
+			return
+		m.em_furia(_cena(chefe, "aura", 1.0 if randf() < 0.5 else -1.0, 1.0, 0.0, [])))
+	return rel
+
+
+static func em_furia(_x: Cena) -> void:
+	pass
 
 
 ## A morte. Solta o `visual` do colosso (o nó dele já pode sumir), congela no fim do clipe "morrer" e entrega a `morre(x)`

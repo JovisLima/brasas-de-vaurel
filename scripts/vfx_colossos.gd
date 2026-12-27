@@ -4,12 +4,11 @@
 ## - `aviso`: camada extra do círculo de preparo (impactos._marca "golpe" com o kind do colosso).
 ## - `golpe`, `rugido`, `badalo`, `concha`: impactos no instante do dano. O anfitrião chama por
 ##   impactos.efeito("colosso", pos, [acao, raio, kind]) (canal Rede.efeito), que chega a `rede()` nos convidados.
-## - `fase`: troca de fase (enfurecer) + aura leve presa ao visual. Anfitrião: boss._enfurecer; convidado:
-##   boss.aplicar_rede quando a fase vira 2.
-## - `morte`: desintegração na cor do colosso + explosão final. Anfitrião: enemy._remove; convidado:
+## - `aura`: o que escapa do corpo na fase 2. A virada em si é o golpe "furia" de cada um (boss._virar_fase).
+## - `morte`: solta o corpo e entrega ao `morre` de scripts/vfx_golpes/<colosso>.gd. Anfitrião: enemy._remove; convidado:
 ##   main._aplicar_inimigos.
-## Orçamento (Qualidade alta/média; "baixa" = metade das partículas e sem luz): golpe ≤ 80 partículas,
-## fase ≤ 150 (aura ≤ 24 incluída), morte ≤ 150, ≤ 2 luzes curtas sem sombra por efeito.
+## Orçamento (Qualidade alta/média; "baixa" = metade das partículas e sem luz): golpe ≤ 80 partículas, fúria e morte ≤ 150,
+## ≤ 2 luzes curtas sem sombra por efeito.
 extends RefCounted
 
 const Efeitos = preload("res://scripts/efeitos.gd")
@@ -25,7 +24,7 @@ const DETALHE_DO_ELEMENTO := {"gelo": "carapacu", "fogo": "tecelao", "raio": "ar
 # ---------------------------------------------------------------- paletas
 
 ## Paleta do colosso: chaves de vfx_camadas + "aviso" (borda do círculo de preparo), "queimado" (faixa da
-## desintegração), "detrito"/"detrito_cor" (o que salta do chão), "aura_tex"/"aura_aditivo", "materia" (peças 3D).
+## desintegração), "detrito"/"detrito_cor" (o que salta do chão), "materia" (peças 3D).
 ## `kind` pode trazer a variante elemental ("carapacu:fogo", boss.kind_fx): aí a cor é a do elemento.
 static func paleta(kind: String) -> Dictionary:
 	if ":" in kind:
@@ -35,44 +34,44 @@ static func paleta(kind: String) -> Dictionary:
 			return C.paleta(Color(0.34, 0.74, 0.72), {"nucleo": Color(0.86, 1.0, 0.98), "borda": Color(0.1, 0.3, 0.3),
 					"fumaca": Color(0.62, 0.7, 0.72), "acento": Color(0.82, 0.95, 1.0), "aviso": Color(0.25, 0.85, 0.8),
 					"queimado": Color(0.06, 0.12, 0.13), "detrito": "cristal_sal", "detrito_cor": Color(0.85, 0.97, 1.0),
-					"aura_tex": "floco_gelo", "aura_aditivo": true, "materia": "gelo"})
+					"materia": "gelo"})
 		"mae_lodo": # lodo seco com brasa por dentro
 			return C.paleta(Color(0.55, 0.42, 0.22), {"nucleo": Color(1.0, 0.8, 0.5), "borda": Color(0.22, 0.15, 0.07),
 					"fumaca": Color(0.42, 0.36, 0.26), "acento": Color(1.0, 0.55, 0.18), "aviso": Color(0.9, 0.62, 0.25),
 					"queimado": Color(0.1, 0.07, 0.03), "detrito": "lodo", "detrito_cor": Color(1.0, 1.0, 1.0),
-					"aura_tex": "lodo", "aura_aditivo": false, "materia": "lodo", "materia_a": Color(0.15, 0.135, 0.2), "materia_b": Color(0.35, 0.335, 0.3),
+					"materia": "lodo", "materia_a": Color(0.15, 0.135, 0.2), "materia_b": Color(0.35, 0.335, 0.3),
 					"materia_c": Color(0.68, 0.64, 0.45)})
 		"tecelao": # brasa e fios sobre cinza
 			return C.paleta(Color(1.0, 0.48, 0.16), {"nucleo": Color(1.0, 0.88, 0.65), "borda": Color(0.34, 0.12, 0.04),
 					"fumaca": Color(0.3, 0.29, 0.31), "acento": Color(1.0, 0.8, 0.45), "aviso": Color(1.0, 0.55, 0.2),
 					"queimado": Color(0.08, 0.06, 0.06), "detrito": "brasa", "detrito_cor": Color(0.5, 0.48, 0.5),
-					"aura_tex": "brasa", "aura_aditivo": true, "materia": "fio"})
+					"materia": "fio"})
 		"arauto": # sino dourado e ferrugem
 			return C.paleta(Color(0.96, 0.74, 0.3), {"nucleo": Color(1.0, 0.95, 0.75), "borda": Color(0.4, 0.22, 0.08),
 					"fumaca": Color(0.4, 0.3, 0.22), "acento": Color(0.9, 0.45, 0.2), "aviso": Color(1.0, 0.8, 0.35),
 					"queimado": Color(0.12, 0.07, 0.03), "detrito": "brasa", "detrito_cor": Color(0.6, 0.38, 0.22),
-					"aura_tex": "faisca", "aura_aditivo": true, "materia": "bronze"})
+					"materia": "bronze"})
 		"eco": # pedra e poeira do cânion com veios de brasa
 			return C.paleta(Color(0.78, 0.62, 0.45), {"nucleo": Color(1.0, 0.86, 0.62), "borda": Color(0.3, 0.22, 0.15),
 					"fumaca": Color(0.58, 0.5, 0.4), "acento": Color(1.0, 0.5, 0.15), "aviso": Color(1.0, 0.62, 0.3),
 					"queimado": Color(0.1, 0.07, 0.05), "detrito": "brasa", "detrito_cor": Color(0.5, 0.42, 0.34),
-					"aura_tex": "brasa", "aura_aditivo": false, "materia": "pedra"})
+					"materia": "pedra"})
 		"sentinela": # pedra do Sino Velho e badalo de bronze
 			return C.paleta(Color(0.86, 0.66, 0.36), {"nucleo": Color(1.0, 0.92, 0.7), "borda": Color(0.34, 0.27, 0.19),
 					"fumaca": Color(0.56, 0.52, 0.46), "acento": Color(1.0, 0.75, 0.35), "aviso": Color(1.0, 0.78, 0.4),
 					"queimado": Color(0.1, 0.08, 0.06), "detrito": "brasa", "detrito_cor": Color(0.6, 0.56, 0.5),
-					"aura_tex": "faisca", "aura_aditivo": true, "materia": "bronze"})
+					"materia": "bronze"})
 		"silencio": # escuridão fria; a única brasa é o acento
 			return C.paleta(Color(0.6, 0.66, 0.74), {"nucleo": Color(0.9, 0.94, 1.0), "borda": Color(0.05, 0.05, 0.07),
 					"fumaca": Color(0.05, 0.05, 0.06), "acento": Color(1.0, 0.6, 0.25), "aviso": Color(0.5, 0.4, 0.9),
 					"queimado": Color(0.02, 0.02, 0.03), "detrito": "brasa", "detrito_cor": Color(0.12, 0.12, 0.14),
-					"aura_tex": "fumaca", "aura_aditivo": false, "materia": "sombra",
+					"materia": "sombra",
 					# tinta: o preto, o que aparece entre as cerdas, e o lodo das poças (vfx_tinta.gd, lodo.gdshaderinc)
 					"tinta_a": Color(0.018, 0.014, 0.032), "tinta_b": Color(0.13, 0.1, 0.22),
 					"materia_a": Color(0.02, 0.018, 0.035), "materia_b": Color(0.07, 0.055, 0.12), "materia_c": Color(0.3, 0.24, 0.5)})
 	# colosso novo: brasa âmbar (assinatura do jogo)
 	return C.paleta(Color(1.0, 0.5, 0.2), {"aviso": Color(1.0, 0.35, 0.2), "queimado": Color(0.08, 0.05, 0.04),
-			"detrito": "brasa", "detrito_cor": Color(0.5, 0.42, 0.34), "aura_tex": "brasa", "aura_aditivo": true})
+			"detrito": "brasa", "detrito_cor": Color(0.5, 0.42, 0.34)})
 
 
 ## Cor da borda do círculo de preparo (impactos._marca).
@@ -311,24 +310,21 @@ static func concha(main: Node, pos: Vector3, kind: String = "carapacu") -> void:
 	C.faiscas_rasantes(no, Vector3.ZERO, 3.0, 0.16, C.n(16), 0.5, [pal["nucleo"], pal["acento"]], [0.5, 0.5])
 
 
-# ---------------------------------------------------------------- troca de fase
+# ---------------------------------------------------------------- fase 2
 
-## Aura da fase 2 (sem a explosão): também serve ao convidado que entra com o colosso já enfurecido.
+## O que fica no corpo depois da virada (a virada em si é o golpe "furia" de cada um): chamado por boss._virar_fase nas
+## duas máquinas, e serve ao convidado que entra com o colosso já enfurecido.
 static func aura(boss) -> void:
 	if boss == null or not is_instance_valid(boss):
 		return
 	var visual: Node3D = boss.visual
 	if visual == null or not C.ok(visual) or visual.has_node(AURA):
 		return
-	var pal := paleta(boss.kind_fx())
-	var s := float(boss.KINDS[boss.kind].get("escala", 3.0))
-	var aditivo: bool = pal["aura_aditivo"]
-	var sobe := 0.6 if String(pal["aura_tex"]) == "lodo" else 1.8
-	var a := C.aura(visual, pal, 1.0e6, 24, {"tex": pal["aura_tex"], "aditivo": aditivo, "tam": 0.12 * s,
-			"raio": 0.75 * s, "subida": sobe, "alfa": 0.55 if aditivo else 0.75, "giro": 1.0,
-			"cores": [pal["energia"], pal["acento"]] if aditivo else [pal["energia"], pal["fumaca"]], "pesos": [0.75, 0.25]})
-	if a != null:
-		a.name = AURA
+	# o que escapa do corpo dele daqui em diante (scripts/vfx_golpes/<colosso>.gd, `em_furia`)
+	var no: Node = load("res://scripts/vfx_golpes/base.gd").aura(boss)
+	if no != null:
+		no.name = AURA
+		visual.add_child(no)
 
 
 # ---------------------------------------------------------------- morte

@@ -64,7 +64,7 @@ static func _bruma(x: Cena) -> Color:
 
 
 static func _pingos(x: Cena, p: Vector3, raio: float, op: Dictionary = {}) -> void:
-	Malhas.estilhacos(x.mundo, p, raio, x.pal, Malhas._com({"forma": "gota", "qtd": 16, "tam": 0.42, "vel": 7.0, "g_sobe": 19.0, "g_cai": 17.0, "vida": 1.5}, op))
+	x.lascas(p, raio, x.pal, Malhas._com({"forma": "gota", "qtd": 16, "tam": 0.42, "vel": 7.0, "g_sobe": 19.0, "g_cai": 17.0, "vida": 1.5}, op))
 
 
 ## Lodo que escorre das mãos no fim do preparo.
@@ -134,7 +134,7 @@ static func _abraco(x: Cena) -> void:
 
 static func _salta(x: Cena) -> void:
 	x.depois(x.quadro(25.0), func() -> void:
-		var p := x.no_chao(x.chefe.global_position)
+		var p := x.no_chao(x.onde())
 		_pingos(x, p, 1.6, {"qtd": 10, "alto": 0.8})
 		x.som("lodo", p, 0.0, 0.55))
 
@@ -225,8 +225,8 @@ static func _geiser(x: Cena) -> void:
 		var m := x.no_chao(x.osso(l).origin)
 		Malhas.coroa(x.mundo, m, 1.5, x.pal, {"alto": 1.7, "vida": 0.8})
 		_pingos(x, m, 0.8, {"qtd": 8, "tam": 0.32})
-	x.treme(x.chefe.global_position, 0.4)
-	x.som("bruto", x.chefe.global_position, 3.0, 0.6)
+	x.treme(x.onde(), 0.4)
+	x.som("bruto", x.onde(), 3.0, 0.6)
 	# as três bombeadas do clipe, uma roda de lodo em volta dos braços a cada uma
 	for k in [1, 2]:
 		x.depois(k * 24.0 / 30.0 / x.ritmo, func() -> void:
@@ -234,8 +234,8 @@ static func _geiser(x: Cena) -> void:
 				return
 			for l in ["mao_d", "mao_e"]:
 				Malhas.coroa(x.mundo, x.no_chao(x.osso(l).origin), 1.3, x.pal, {"alto": 1.0, "vida": 0.7, "sombra": false})
-			x.treme(x.chefe.global_position, 0.25)
-			x.som("mg_afundar", x.chefe.global_position, 0.0, 0.9))
+			x.treme(x.onde(), 0.25)
+			x.som("mg_afundar", x.onde(), 0.0, 0.9))
 	for i in x.zonas.size():
 		x.depois(x.atraso(i), func() -> void: _um_jorro(x, i))
 
@@ -320,7 +320,7 @@ static func _incha(x: Cena) -> void:
 static func _dividir(x: Cena) -> void:
 	x.som("lodo", x.osso("coluna").origin, 5.0, 0.55)
 	x.som("mg_respingo", x.osso("coluna").origin, 3.0, 0.6)
-	x.treme(x.chefe.global_position, 0.35)
+	x.treme(x.onde(), 0.35)
 	for i in mini(3, x.zonas.size()):
 		var g := x.guardado("cria%d" % i)
 		if g != null:
@@ -340,7 +340,7 @@ static func _dividir(x: Cena) -> void:
 # ---------------------------------------------------------------- fúria: o chão inteiro ferve com ela e estoura de dentro para fora
 
 static func _ferve_tudo(x: Cena) -> void:
-	var c := x.no_chao(x.chefe.global_position)
+	var c := x.no_chao(x.onde())
 	Malhas.poca(x.mundo, c, 11.0, x.pal, {"vida": x.tempo + 5.0, "abre": x.tempo * 0.85, "seca": 2.6, "bolhas": 1.0, "calor": 0.7})
 	var n := 17 if not C.baixa() else 9
 	for i in n:
@@ -360,7 +360,7 @@ static func _ferve_tudo(x: Cena) -> void:
 
 
 static func _furia(x: Cena) -> void:
-	var c := x.no_chao(x.chefe.global_position)
+	var c := x.no_chao(x.onde())
 	Malhas.coroa(x.mundo, c, 5.6, x.pal, {"alto": 5.4, "de": 3.0, "abre": 0.4, "calor": 0.9, "vida": 1.1})
 	Malhas.vagalhao(x.mundo, c, x.frente(), x.pal, {"arco": PI, "de": 3.0, "ate": 11.5, "vel": 15.0, "alto": 2.4, "linguas": 0.6, "calor": 0.5})
 	_pingos(x, c + Vector3(0, 5.0, 0), 3.0, {"qtd": 30, "tam": 0.6, "vel": 13.0, "alto": 1.2})
@@ -376,10 +376,21 @@ static func _furia(x: Cena) -> void:
 	x.depois(0.3, func() -> void: x.som("mg_respingo", c, 4.0, 0.7))
 
 
+## Em fúria ela ferve: o lodo escorre dos braços e borbulha onde ela pisa.
+static func em_furia(x: Cena) -> void:
+	var osso: String = ["braco_d_b", "braco_e_b", "peito", "coluna"].pick_random()
+	x.lascas(x.na_pele(osso, 1.7), 1.3, x.pal, {"forma": "gota", "qtd": 10, "tam": 0.42, "vel": 2.6, "alto": 0.4})
+	x.po(osso, 0.6, {"cor": _bruma(x), "tam": 0.9, "qtd": 14, "vida": 0.6, "raio": 1.7, "casca": true, "cai": 12.0, "alfa": 0.85})
+	Malhas.poca(x.mundo, x.no_chao(x.onde() - x.frente()), randf_range(2.8, 3.4), x.pal, {"vida": 3.4, "abre": 0.4, "seca": 1.6, "bolhas": 0.8, "calor": 0.25})
+	var a := randf_range(-1.2, 1.2)
+	for i in 3:
+		Malhas.bolha(x.mundo, x.no_chao(x.em_volta(a + 0.35 * i, randf_range(2.6, 4.0))), randf_range(0.45, 0.9), x.pal, {"sobe": 0.45, "estoura": randf_range(0.7, 1.0), "calor": 0.6, "oca": 0.8, "atraso": 0.22 * i})
+
+
 # ---------------------------------------------------------------- morte: ela perde a forma e volta a ser poça
 
 static func morre(x: Cena) -> void:
-	var c := x.no_chao(x.chefe.global_position)
+	var c := x.no_chao(x.onde())
 	x.som("colosso", c + Vector3(0, 6, 0), 1.0, 0.5)
 	# a pele amolece: fica molhada e escorre, com bolhas estourando nela
 	x.pele("toma_cor", (x.pal["energia"] as Color).darkened(0.18))

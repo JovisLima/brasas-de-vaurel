@@ -3,7 +3,8 @@
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 --resolution 960x540 \
 ##     res://tests/palco_colossos.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_lado|jogo_costas|cena|lado|lado2|perto|frente|tras|cima] [chao=vila] [qualidade=alta] \
 ##     [plantado=1] [ancoras=1] [longe=5.4] [de_lado=1.2] [elemento=fogo] <colosso>:<golpe>[,<golpe>...] ...
-## `golpe` é o nome no kit do colosso (scripts/golpes_colossos.gd) ou "fase", "morte", "parado", "andar".
+## `golpe` é o nome no kit do colosso (scripts/golpes_colossos.gd) ou "fase", "morte", "parado", "andar",
+## "enfurecido" (parado já na fase 2: o que escapa do corpo; também usa tempos=).
 ## "todos" no lugar do golpe = o kit inteiro. filme=1 grava todos os quadros (para virar vídeo com ffmpeg).
 ## Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
 extends Node3D
@@ -359,6 +360,18 @@ func _rodar(pedidos: Array) -> void:
 			var nome := "%s_%s" % [kind, g]
 			if g in ["parado", "andar"]:
 				await _foto(nome)
+				continue
+			if g == "enfurecido":
+				c.fase = 2
+				c.visual.scale = Vector3.ONE * 1.1
+				c._furia_k = 1.0
+				c._visual_estado()
+				preload("res://scripts/vfx_colossos.gd").aura(c)
+				var ja := 0.0
+				for t: float in (tempos if not tempos.is_empty() else [1.25, 1.45, 1.75, 2.45]):
+					await _passar(t - ja)
+					ja = t
+					await _foto("%s_%04d" % [nome, int(t * 1000)])
 				continue
 			if g in ["fase", "morte"]:  # fase = a virada como no jogo; só a animação da fúria: peça o golpe "furia"
 				if g == "fase":

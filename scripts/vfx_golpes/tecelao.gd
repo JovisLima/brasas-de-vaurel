@@ -99,7 +99,7 @@ static func _solta_o_fio(x: Cena) -> void:
 		x.ao_parar(c, func(n: Node) -> void:
 			if float(n.get(&"_golpe")) < 0.0 and not n.has_meta("bateu"):
 				n.call(&"queimar", 0.0, 0.35)))
-	x.som("mg_fio", x.chefe.global_position + Vector3(0, 7, 0), -6.0, 0.7)
+	x.som("mg_fio", x.onde() + Vector3(0, 7, 0), -6.0, 0.7)
 	_poeira_do_braco(x, b, x.tempo - 0.3, 0.32)
 
 
@@ -124,7 +124,7 @@ static func _chicote(x: Cena) -> void:
 		Malhas.jato(x.mundo, p, 0.95 + 0.2 * k, 1.1 + 0.7 * k, x.pal, {"atraso": chega * k, "dura": 0.5, "pende": f * 1.1, "cor": _cinza(x).darkened(0.25), "duplo": false, "calor": 0.7})
 		if i % 2 == 1:
 			Malhas.faiscas(x.mundo, p + Vector3(0, 0.2, 0), 1.0, x.pal, {"atraso": chega * k, "qtd": 10, "dir": f * 0.8, "vel": 7.0})
-	x.som("mg_fio", x.chefe.global_position + Vector3(0, 6, 0), 2.0, 1.15)
+	x.som("mg_fio", x.onde() + Vector3(0, 6, 0), 2.0, 1.15)
 	# o estalo: a ponta passa a barreira do som e o ar racha num anel fino
 	var fim := x.no_chao(de + f * longe)
 	x.depois(chega, func() -> void:
@@ -184,7 +184,7 @@ static func _costura(x: Cena) -> void:
 			_crava(x, i, maxf(0.0, t - 0.09), puxa - t)
 		Malhas.jato(x.mundo, p, 1.25, 1.7, x.pal, {"atraso": t, "dura": 0.5, "cor": _cinza(x).darkened(0.3), "duplo": false, "calor": 0.6})
 		Malhas.cratera(x.mundo, p, 1.25, x.pal, {"atraso": t, "vida": 1.6, "esfria": 0.8})
-		Malhas.estilhacos(x.mundo, p, 1.1, x.pal, {"atraso": t, "qtd": 6, "materia": "pedra"})
+		x.lascas(p, 1.1, x.pal, {"atraso": t, "qtd": 6, "materia": "pedra"})
 		x.depois(t, func() -> void:
 			x.som("acerto", p, 0.0, 0.62)
 			x.som("mg_fio", p, -4.0, 1.0 + 0.12 * i)
@@ -242,7 +242,7 @@ static func _estica_a_roda(x: Cena) -> void:
 				n.call(&"queimar")))
 	for b: String in RODA_DE:
 		_poeira_do_braco(x, b, x.tempo - 0.3, 0.45)
-	x.som("mg_tear", x.chefe.global_position + Vector3(0, 6, 0), 0.0, 0.8)
+	x.som("mg_tear", x.onde() + Vector3(0, 6, 0), 0.0, 0.8)
 
 
 ## Fim do fio que sai deste fuso: para fora, rente ao chão, na beira do golpe.
@@ -287,7 +287,7 @@ static func _varrer(x: Cena) -> void:
 	Malhas.poeira(x.mundo, p, r * 0.9, x.pal, {"qtd": 20, "de": r * 0.75, "anda": r * 0.4, "tam": 2.2, "cor": _cinza(x), "calor": 0.5, "alfa": 0.5})
 	Malhas.jato(x.mundo, p, r * 0.98, 0.9, x.pal, {"boca": 0.86, "petalas": 6, "curva": 0.7, "dura": 0.5, "cor": _cinza(x).darkened(0.35), "duplo": false, "calor": 0.6, "alfa": 0.8})
 	Malhas.faiscas(x.mundo, p + Vector3(0, 0.6, 0), r * 0.5, x.pal, {"qtd": 30, "de": r * 0.95, "vel": 9.0, "alto": 0.35})
-	Malhas.estilhacos(x.mundo, p, r * 0.8, x.pal, {"qtd": 12, "tam": 0.4, "materia": "pedra"})
+	x.lascas(p, r * 0.8, x.pal, {"qtd": 12, "tam": 0.4, "materia": "pedra"})
 	x.som("mg_fio", p, 2.0, 0.8)
 	x.som("golpe", p, 0.0, 0.6)
 	x.treme(p, 0.34)
@@ -320,7 +320,7 @@ static func _enrola_o_no(x: Cena) -> void:
 			bola.rotation = Vector3(k * 9.0, k * 14.0, 0), 0.0, 1.0, x.tempo)
 	tw.tween_callback(nos.queue_free)
 	x.ao_parar(nos, func(n: Node) -> void: n.queue_free())
-	x.som("mg_tear", x.chefe.global_position + Vector3(0, 8, 0), 0.0, 1.0)
+	x.som("mg_tear", x.onde() + Vector3(0, 8, 0), 0.0, 1.0)
 
 
 static func _teia(x: Cena) -> void:
@@ -355,7 +355,7 @@ static func _esquenta_o_tear(x: Cena) -> void:
 	for i in 4:
 		lista.append({"de": func() -> Vector3: return x.osso("roda_tear").origin, "ate": _ponta_viva(x, RODA_DE[i]), "atraso": 0.08 * i, "larg": 0.8})
 	Fios.fios(x.preparo, lista, x.pal, {"dura": x.tempo, "aceso": 0.8, "tiro": 0.2, "vibra": 0.2, "queima": 0.15})
-	x.som("mg_tear", x.chefe.global_position + Vector3(0, 7, 0), 2.0, 1.25)
+	x.som("mg_tear", x.onde() + Vector3(0, 7, 0), 2.0, 1.25)
 
 
 static func _fusos(x: Cena) -> void:
@@ -371,7 +371,7 @@ static func _fusos(x: Cena) -> void:
 				"fica": fogo - t + 0.25, "fim": "afunda"}], x.pal, {"calor": 1.0, "esfria": 1.2})
 		Malhas.jato(x.mundo, p, 1.7, 2.6, x.pal, {"atraso": t, "dura": 0.55, "cor": _cinza(x).darkened(0.3), "calor": 0.8})
 		Malhas.cratera(x.mundo, p, 1.8, x.pal, {"atraso": t, "vida": 2.2, "esfria": 1.0})
-		Malhas.estilhacos(x.mundo, p, 1.6, x.pal, {"atraso": t, "qtd": 8, "materia": "pedra"})
+		x.lascas(p, 1.6, x.pal, {"atraso": t, "qtd": 8, "materia": "pedra"})
 		C.depois(x.mundo, t, func() -> void:
 			x.som("impacto_pesado", p, -1.0, 1.1)
 			x.treme(p, 0.24, 24.0))
@@ -412,13 +412,13 @@ static func _pesca(x: Cena) -> void:
 	for i in 4:
 		lista.append({"de": func() -> Vector3: return x.osso("roda_tear").origin, "ate": _ponta_viva(x, RODA_DE[i], true), "atraso": 0.1 * i, "larg": 0.8})
 	Fios.fios(x.preparo, lista, x.pal, {"dura": x.tempo, "aceso": 0.6, "tiro": 0.25, "vibra": 0.15, "queima": 0.15})
-	x.som("mg_tear", x.chefe.global_position + Vector3(0, 8, 0), 0.0, 0.7)
+	x.som("mg_tear", x.onde() + Vector3(0, 8, 0), 0.0, 0.7)
 
 
 ## As linhas sobem das quatro mãos e somem no alto; lá onde cada uma cai, sobe um Enfumado (boss.ao_bater).
 static func _invocar(x: Cena) -> void:
 	var lista: Array = []
-	var meio := x.chefe.global_position
+	var meio := x.onde()
 	for i in 4:
 		var b: String = RODA_DE[i]
 		var p := _ponta(x, b, true)
@@ -434,7 +434,7 @@ static func _invocar(x: Cena) -> void:
 # ---------------------------------------------------------------- fúria: a teia inteira pega fogo e volta para ele
 
 static func _tece_a_fogueira(x: Cena) -> void:
-	var c := x.no_chao(x.chefe.global_position)
+	var c := x.no_chao(x.onde())
 	var lista: Array = []
 	for i in 4:
 		for cima in ([false, true] if not C.baixa() else [false]):
@@ -460,7 +460,7 @@ static func _tece_a_fogueira(x: Cena) -> void:
 
 
 static func _furia(x: Cena) -> void:
-	var c := x.no_chao(x.chefe.global_position)
+	var c := x.no_chao(x.onde())
 	var alto := c + Vector3(0, 7.0, 0)
 	var fios := x.guardado("fios")
 	if fios != null:
@@ -477,7 +477,7 @@ static func _furia(x: Cena) -> void:
 		Malhas.faiscas(x.mundo, p, 0.8, x.pal, {"qtd": 5, "vel": 6.0, "alto": 1.6})
 	Malhas.poeira(x.mundo, c, 9.0, x.pal, {"qtd": 18, "tam": 3.4, "dura": 1.5, "sobe": 1.6, "anda": -5.0, "de": 9.5, "cor": _cinza(x), "calor": 1.0, "alfa": 0.5})
 	x.depois(0.78, func() -> void:
-		var k := x.no_chao(x.chefe.global_position)
+		var k := x.no_chao(x.onde())
 		Malhas.clarao(x.mundo, k, 8.0, x.pal, {"luz": 5.0, "dura": 0.5, "brilho": 0.9})
 		Malhas.petalas(x.mundo, k, 5.4, 9.0, x.pal, {"pontas": "chama", "petalas": 7, "curva": 1.3, "dura": 0.8, "torce": 0.7, "corpo": 0.8})
 		Malhas.faiscas(x.mundo, k + Vector3(0, 2.0, 0), 4.0, x.pal, {"qtd": 46, "vel": 13.0, "alto": 2.0})
@@ -487,13 +487,25 @@ static func _furia(x: Cena) -> void:
 		x.som("estrondo", k, 1.0, 1.0))
 
 
+## Em fúria os fios soltos das mãos queimam enquanto ele anda.
+static func em_furia(x: Cena) -> void:
+	var lista: Array = []
+	for i in 2:
+		var b: String = RODA_DE[(randi() % 2) * 2 + i]
+		var balanca := Vector3(randf_range(-1.2, 1.2), 0, randf_range(-1.2, 1.2))
+		lista.append({"de": _ponta_viva(x, b), "ate": func() -> Vector3: return _ponta(x, b) + balanca - Vector3(0, 3.4, 0), "atraso": 0.1 * i, "barriga": 0.5, "larg": 0.8})
+	Fios.fios(x.mundo, lista, x.pal, {"tiro": 0.22, "dura": 0.15, "aceso": 0.9, "vibra": 0.3, "queima": 0.5, "larg": 0.12})
+	Malhas.faiscas(x.mundo, x.osso("quadril").origin, 1.6, x.pal, {"qtd": 7, "vel": 3.0, "alto": 1.6})
+	x.po("quadril", 0.5, {"cor": _cinza(x), "tam": 1.4, "qtd": 9, "vida": 1.0, "raio": 1.4, "cai": -1.6, "alfa": 0.4})
+
+
 # ---------------------------------------------------------------- morte: o boneco cujos fios arrebentam, e o fogo leva o pano
 
 ## Quadro em que cada fio que o segura arrebenta (mortes_colossos.py).
 const ARREBENTA := {"braco2_e": 30.0, "braco1_d": 46.0, "braco1_e": 62.0, "braco2_d": 62.0}
 
 static func morre(x: Cena) -> void:
-	var c := x.no_chao(x.chefe.global_position)
+	var c := x.no_chao(x.onde())
 	var lista: Array = []
 	for b: String in ARREBENTA:
 		var p := _ponta(x, b, true)
