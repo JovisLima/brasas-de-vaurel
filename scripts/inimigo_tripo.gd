@@ -194,7 +194,8 @@ const VARIANTES := {
 	"sapinho": ["sapo_badalo", {"tinta": Color(0.5, 0.68, 0.4, 0.3), "ritmo": 4.5}],
 	"rastejante_geada": ["rastejante", {"tinta": Color(0.72, 0.9, 1.0, 0.8), "clarear": 0.7, "cor_brilho": Color(0.45, 0.8, 1.0)}],
 	"cuspidor_geada": ["cuspidor", {"tinta": Color(0.62, 0.8, 1.0, 0.55), "clarear": 0.45, "cor_brilho": Color(0.45, 0.8, 1.0)}],
-	"armadura_oca": ["sentinela", {"tinta": Color(0.74, 0.64, 0.5, 0.45), "clarear": 0.2, "ritmo": 3.8, "marcha": Vector2(0.358, 0.966)}],
+	# sem a brasa das costas: ela marca o ponto fraco da Sentinela, que a armadura não tem, e era uma luz por inimigo
+	"armadura_oca": ["sentinela", {"tinta": Color(0.74, 0.64, 0.5, 0.45), "clarear": 0.2, "ritmo": 3.8, "marcha": Vector2(0.358, 0.966), "brasa": null}],
 	"bruto_pedra": ["bruto", {"tinta": Color(0.58, 0.66, 0.4, 0.75), "cor_brilho": Color(0.75, 1.0, 0.55)}],
 }
 
@@ -379,7 +380,7 @@ func _montar() -> void:
 		_fumaca()
 	if _d.get("corrente", false) and malha != null and _ap != null:
 		CorrenteArauto.prender(_corpo, malha.get_node_or_null(malha.skeleton) as Skeleton3D)
-	if _d.has("brasa"):
+	if _d.get("brasa") != null:
 		# a brasa fica embaixo da torre, entre as patas: a luz dela acende o chão e as patas
 		# e mostra de longe onde bater pelas costas
 		_luz = OmniLight3D.new()
