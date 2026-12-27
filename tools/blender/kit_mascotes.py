@@ -107,7 +107,7 @@ def anim_ruina(arm):
             braco(P, l, sg, abre=0.12 + 0.3 * k, cotovelo=0.25 * k, frente=0.1 * k * onda(t, 5, 0.25))
             perna(P, l, joelho=0.12 * k, sg=sg)
         return P
-    anim_dois_fluida("masc_ruininha", (30, 0.62, 0.075, 0.045), (20, 0.52, 0.095, 0.06), golpe_marreta, 1.0, 0.03, 0.22, molas=molas, pedra=True,
+    anim_dois_fluida("masc_ruininha", (30, 0.62, 0.075, 0.045), (16, 0.24, 0.13, 0.08), golpe_marreta, 1.0, 0.03, 0.22, molas=molas, pedra=True, salto=0.032,
                      especiais={"gesto": (72, sacudir)})(arm)
 
 

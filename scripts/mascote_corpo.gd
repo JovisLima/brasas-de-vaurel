@@ -9,13 +9,14 @@ const Util = preload("res://scripts/util.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const Camadas = preload("res://scripts/vfx_camadas.gd")
 
-## O que se solta de cada mascote ("rastro" em mascotes.gd). lado = tamanho em metros; sobe = puxão para cima (ou baixo).
+## O que se solta de cada mascote ("rastro" em mascotes.gd). lado = tamanho em metros; sobe = puxão para cima (ou baixo);
+## cor = no lugar do "brilho" do mascote.
 const RASTROS := {
 	"geada": {"textura": "floco_gelo", "luz": false, "lado": 0.07, "quantos": 7, "vida": 2.0, "sobe": -0.12, "gira": 60.0, "forca": 0.8},
 	"fio": {"textura": "fio", "luz": true, "lado": 0.2, "quantos": 6, "vida": 1.8, "sobe": 0.06, "gira": 40.0, "forca": 0.6},
 	"luzes": {"textura": "brilho", "luz": true, "lado": 0.055, "quantos": 7, "vida": 2.4, "sobe": 0.05, "gira": 0.0, "forca": 0.9},
 	"brasas": {"textura": "brasa", "luz": true, "lado": 0.06, "quantos": 7, "vida": 1.5, "sobe": 0.35, "gira": 30.0, "forca": 1.0},
-	"sombra": {"textura": "fumaca_4x4", "luz": false, "lado": 0.3, "quantos": 14, "vida": 1.2, "sobe": -0.05, "gira": 20.0, "forca": 0.4},
+	"sombra": {"textura": "fumaca_4x4", "luz": false, "lado": 0.34, "quantos": 16, "vida": 0.9, "sobe": 0.05, "gira": 20.0, "forca": 0.3, "cor": Color(0.1, 0.08, 0.16)},
 }
 
 ## Lugar ao lado do dono (metros): para o lado e para trás. Na ponte ou na muralha, fica na fila atrás dele.
@@ -95,7 +96,7 @@ func _soltar(r: Dictionary, cor: Color) -> void:
 	p.local_coords = false
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = 0.34
-	p.position = Vector3(0, 0.0 if voa > 0.0 else 0.5, 0)
+	p.position = Vector3(0, 0.45, 0)
 	p.direction = Vector3.UP
 	p.spread = 60.0
 	p.initial_velocity_min = 0.05
@@ -108,7 +109,7 @@ func _soltar(r: Dictionary, cor: Color) -> void:
 	p.scale_amount_min = 0.5
 	p.scale_amount_max = 1.15
 	p.color_ramp = Camadas.rampa(r["forca"], true)
-	p.color = cor
+	p.color = r.get("cor", cor)
 	p.add_to_group("particulas_fixas")
 	p.emitting = true
 

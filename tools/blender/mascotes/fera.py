@@ -57,7 +57,7 @@ def anim_lodinha(arm):
         if acao == "correr":
             P.gira("rabo_a", X, -0.08)
     molas = [Mola([f"rabo_{s_}" for s_ in "abcde"], 1.7, 0.4, 0.9), Mola(["cabeca"], 2.8, 0.45, 0.6)]
-    anim_quatro_fluida("masc_lodinha", Marcha(26, 0.64, 0.085, 0.045, FASES_PASSO), Marcha(16, 0.44, 0.115, 0.06, FASES_TROTE), "mordida", False, 0.9, molas, cauda, 0.45, ("farejar", "uivar"))(arm)
+    anim_quatro_fluida("masc_lodinha", Marcha(26, 0.64, 0.085, 0.045, FASES_PASSO), Marcha(16, 0.27, 0.15, 0.07, FASES_GALOPE), "mordida", True, 0.6, molas, cauda, 0.45, ("farejar", "fucar"))(arm)
 
 
 MASCOTES["masc_lodinha"] = {"rig": rig_lodinha, "pesos": pesos_lodinha, "anim": anim_lodinha}

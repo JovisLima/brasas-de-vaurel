@@ -48,7 +48,7 @@ const ESPECIES := {
 	"fiapo": {
 		"nome": "Fiapo", "montaria": false,
 		"custo": {"sal": 4, "brasa": 3},
-		"desc": "Um tiquinho de névoa que resolveu ser feliz. Segue você, ilumina a noite e distrai os monstros por perto, que ficam lentos.",
+		"desc": "Um espírito da névoa, meio raposa, meio serpente, de galhada clara. Voa atrás de você, ilumina a noite e distrai os monstros por perto, que ficam lentos.",
 	},
 }
 const CURA_COGUMELO := 2.0

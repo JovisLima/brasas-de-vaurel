@@ -52,7 +52,7 @@ def anim_eco_mascote(arm):
             perna(P, l, joelho=0.12 * k, sg=sg)
         P.move("quadril", (0, 0, -0.01 * k))
         return P
-    anim_dois_fluida("masc_ecozinho", (30, 0.62, 0.095, 0.05), (20, 0.52, 0.125, 0.075), golpe_marreta, 1.0, 0.05, 0.26, molas=molas, pedra=True,
+    anim_dois_fluida("masc_ecozinho", (30, 0.62, 0.095, 0.05), (17, 0.24, 0.15, 0.09), golpe_marreta, 1.0, 0.05, 0.26, molas=molas, pedra=True, salto=0.034,
                      especiais={"gesto": (84, bater_no_peito)})(arm)
 
 
@@ -139,7 +139,7 @@ def anim_badalinho(arm):
         for l, sg in LADOS:
             perna(P, l, joelho=0.05, sg=sg)
         return P
-    anim_dois_fluida("masc_badalinho", (28, 0.6, 0.09, 0.06), (19, 0.5, 0.125, 0.09), golpe_soco("d"), 0.75, 0.03, 0.32, molas=molas, pedra=True,
+    anim_dois_fluida("masc_badalinho", (28, 0.6, 0.09, 0.06), (16, 0.25, 0.18, 0.12), golpe_soco("d"), 0.75, 0.03, 0.3, molas=molas, pedra=True, salto=0.04,
                      especiais={"gesto": (96, saudar)})(arm)
 
 
@@ -201,7 +201,7 @@ def anim_cogumelo_ente(arm):
             perna(P, l, coxa=0.05 * k, joelho=0.1 + 0.12 * k, sg=sg)
         P.move("quadril", (0, 0.03 * k, -0.015 * k))
         return P
-    anim_dois_fluida("bic_cogumelo", (32, 0.64, 0.08, 0.045), (20, 0.52, 0.12, 0.08), golpe_marreta, 0.7, 0.06, 0.28, molas=molas, especiais={"gesto": (96, reverencia)})(arm)
+    anim_dois_fluida("bic_cogumelo", (32, 0.64, 0.08, 0.045), (17, 0.24, 0.16, 0.1), golpe_marreta, 0.7, 0.06, 0.26, molas=molas, salto=0.038, especiais={"gesto": (96, reverencia)})(arm)
 
 
 MASCOTES["bic_cogumelo"] = {"rig": rig_cogumelo_ente, "pesos": pesos_cogumelo_ente, "ajuste": bracos_para_tras({"braco_e_a": 0.2, "braco_e_b": 0.4, "braco_d_a": 0.05, "braco_d_b": 0.25}),

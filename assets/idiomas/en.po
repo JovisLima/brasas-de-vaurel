@@ -7350,8 +7350,8 @@ msgstr "Curious hermit crab. It follows you and, from time to time, digs up a bi
 msgid "Fiapo"
 msgstr "Wisp"
 
-msgid "Um tiquinho de névoa que resolveu ser feliz. Segue você, ilumina a noite e distrai os monstros por perto, que ficam lentos."
-msgstr "A tiny bit of mist that decided to be happy. It follows you, lights up the night and distracts nearby monsters, which become slow."
+msgid "Um espírito da névoa, meio raposa, meio serpente, de galhada clara. Voa atrás de você, ilumina a noite e distrai os monstros por perto, que ficam lentos."
+msgstr "A spirit of the mist, half fox, half serpent, with pale antlers. It flies behind you, lights up the night and distracts nearby monsters, slowing them."
 
 msgid "%s agora segue você!"
 msgstr "%s now follows you!"

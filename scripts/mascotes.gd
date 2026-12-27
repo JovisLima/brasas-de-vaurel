@@ -27,7 +27,7 @@ const MASCOTES := {
 	"ruina": {"nome": "Ruininha", "desc": "Uma casa em ruínas que resolveu andar. A lareira continua acesa e o sino rachado balança no peito.",
 		"brilho": Color(1.0, 0.6, 0.25), "rastro": "brasas"},
 	"silencio": {"nome": "Silencinho", "desc": "Um dragão de sombra que voa ao seu lado. Quase ninguém tem.",
-		"brilho": Color(0.24, 0.2, 0.36), "rastro": "sombra", "voa": 1.35},
+		"brilho": Color(0.5, 0.44, 0.78), "rastro": "sombra", "voa": 1.35},
 }
 ## Altura em metros de um mascote sem modelo próprio em inimigo_tripo.gd (os outros têm a sua lá).
 const ALTURA := 0.75
