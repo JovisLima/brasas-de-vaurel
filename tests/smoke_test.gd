@@ -19,7 +19,7 @@ func _ready() -> void:
 	Save.season_path = "user://teste_temporada.json"
 	Save.account_path = "user://teste_conta.json"
 	Save.delete_season()
-	for k in ["progresso", "partidas", "feitos", "classes", "xp_conta"]:
+	for k in ["progresso", "partidas", "feitos", "classes", "xp_conta", "viu_abertura", "nome", "bagagem"]:
 		Save.account.erase(k)
 	Save.account["melhor_noite"] = 0
 	Save.account["oficio"] = "fundidor"
@@ -33,9 +33,14 @@ func _ready() -> void:
 	get_tree().create_timer(570.0, true, false, true).timeout.connect(func():
 		print("SMOKE FALHOU: tempo esgotado")
 		get_tree().quit(2))
+	_comecar.call_deferred()
+
+
+func _comecar() -> void:
+	await _lobby()
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
-	_run.call_deferred()
+	await _run()
 
 
 func check(cond: bool, what: String) -> void:
@@ -194,13 +199,23 @@ func _testar_mira(p, alvo) -> void:
 		grupo[i].queue_free()
 
 
-func _run() -> void:
-	# o nome do jogo mudou, mas a conta e os saves continuam na pasta de sempre
-	check(OS.get_user_data_dir().ends_with("app_userdata/Brasas de Vaurel"), "a pasta dos saves continua a mesma com o nome novo")
-	await wait(0.2)
-	var p = main.player
-	check(Fx.sounds.size() >= 14, "sons sintetizados")
-	var tela_p = main.tela_principal
+## Todo o texto que está dentro de `n`, para conferir o que uma tela mostra.
+func textos_em(n: Node) -> String:
+	var t := ""
+	for c in n.find_children("*", "", true, false):
+		if c is Label or c is Button:
+			t += String(c.get_meta("rotulo", c.text)) + "\n"
+	return t
+
+
+## O jogo abre no lobby: a criação do personagem, as abas, a sala com gente, o convite e a partida escolhida. O botão
+## JOGAR de verdade, com a troca de cena, é conferido em lobby_teste.tscn e no teste do coop.
+func _lobby() -> void:
+	var cena = load("res://scenes/lobby.tscn").instantiate()
+	add_child(cena)
+	await wait(0.3)
+	var tela = cena.tela
+	check(cena.no_lobby() and Musica.faixa == "vila", "o jogo abre no lobby, com a música da vila")
 	var CS = Rede.CodigoSala
 	var cod_casa: String = CS.codificar("192.168.0.12")
 	check(cod_casa.length() == 9 and cod_casa[4] == "-" and CS.decodificar(cod_casa) == "192.168.0.12" and CS.decodificar(cod_casa.to_lower().replace("-", " ")) == "192.168.0.12", "código da sala ida e volta (%s)" % cod_casa)
@@ -216,20 +231,152 @@ func _run() -> void:
 	check(recusados >= variantes - 2, "letra errada no código é recusada (%d de %d)" % [recusados, variantes])
 	check(Rede.endereco_de(CS.codificar("187.12.34.56").to_lower()) == "187.12.34.56" and Rede.endereco_de("10.0.0.5") == "10.0.0.5" and Rede.endereco_de("oi") == "", "entrar aceita código ou IP")
 	check(CS.privado("100.70.1.2") and CS.privado("192.168.1.1") and not CS.privado("187.12.34.56"), "reconhece IP de casa e CGNAT")
-	# conta sem personagem: a criação vem antes da tela principal
-	var cri = tela_p.criacao
-	check(tela_p.ativo and cri.visible and not tela_p.visible and main.camera_criacao and not main.hud.visible, "sem personagem, a criação de personagem abre no início")
-	cri._mudar("sexo", "f")
-	cri._girar_cabelo(1)
-	cri._mudar("cor", "ruivo")
-	cri._mudar("pele", "pele4")
-	check(p.modelo.has_meta("personagem") and String(p.modelo.get_meta("personagem")).begins_with("f;") and p.modelo.find_child("Cabelo", true, false) != null, "prévia 3D muda com sexo e cabelo")
-	cri.nome_edit.text = "Testadora"
-	cri._confirmar()
+	# conta sem personagem: a criação vem antes das outras abas
+	var ap = tela.paginas.get("personagem")
+	check(tela.criando and tela.aba == "personagem" and Save.account.get("viu_abertura", false), "sem personagem, a criação abre no início, depois da história")
+	tela.ir_para("classes")
+	check(tela.aba == "personagem", "as outras abas esperam o personagem")
+	ap._mudar("sexo", "f")
+	ap._mudar("cabelo", "cabelo_08")
+	ap._mudar("cor", "ruivo")
+	ap._mudar("pele", "pele4")
+	var eu = cena.palco.bonecos[1]
+	check(String(eu.personagem).begins_with("f;cabelo_08;ruivo") and eu.find_child("Cabelo", true, false) != null, "o personagem do palco muda com sexo, cabelo e cor")
+	ap.ir("nome")
+	ap._nome.text = "Testadora"
+	ap._nome.text_changed.emit("Testadora")
+	ap._criar_personagem()
 	await wait(0.1)
 	var pers: Dictionary = Save.account.get("personagem", {})
-	check(String(pers.get("sexo", "")) == "f" and String(pers.get("cor", "")) == "ruivo" and String(pers.get("pele", "")) == "pele4" and main.lobby.nome_da_conta() == "Testadora", "criar personagem salva na conta")
-	check(not cri.visible and not main.camera_criacao and p.personagem == VisualJogador.codigo_da_conta(), "depois de criar, vai para a tela principal com o personagem")
+	check(String(pers.get("sexo", "")) == "f" and String(pers.get("cor", "")) == "ruivo" and String(pers.get("pele", "")) == "pele4" and cena.lobby.nome_da_conta() == "Testadora", "criar personagem salva na conta")
+	check(not tela.criando and tela.aba == "classes", "depois de criar, vai escolher a classe")
+	# classes: três livres, as outras com objetivo
+	var ac = tela.paginas["classes"]
+	var presas: Array = Save.Classes.ordem().filter(func(c): return not Save.is_unlocked(c))
+	check(presas.size() == Game.OFICIOS.size() - 3, "3 classes liberadas no início")
+	ac.focar(presas[0])
+	ac._confirmar()
+	check(cena.meu_cartao()["oficio"] != presas[0] and ac._escolher.disabled, "classe trancada aparece, mas não dá para escolher")
+	ac.focar("batedor")
+	ac._confirmar()
+	check(cena.meu_cartao()["oficio"] == "batedor" and eu.oficio == "batedor", "escolher a classe muda o personagem do palco")
+	# as abas, e o Esc
+	for id in tela.ABAS:
+		tela.ir_para(id)
+		await wait(0.05)
+		check(tela.aba == id and tela.paginas[id].visible and textos_em(tela.paginas[id]).length() > 20, "aba %s" % tela.ABAS[id][0])
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	tela._unhandled_input(esc)
+	check(tela.aba == "lobby" and not cena.menu.is_open, "Esc volta para a aba Lobby")
+	tela._unhandled_input(esc)
+	check(cena.menu.is_open and cena.menu.title_label.text == "Sair do jogo?", "Esc na aba Lobby pergunta antes de sair")
+	cena.menu.close()
+	# loja: experimentar e comprar uma capa
+	Save.account["lascas"] = 25
+	Save.account["compras"] = []
+	tela.ir_para("loja")
+	var al = tela.paginas["loja"]
+	al.provando = "capa_la"
+	al._mostrar_previa()
+	check(eu.capa == "capa_la" and String(Save.account.get("capa", "")) == "", "dá para ver a capa no personagem antes de comprar")
+	al._comprar()
+	check(cena.loja.tem("capa_la") and Save.account["capa"] == "capa_la" and cena.loja.lascas() == 5, "comprar na Loja já veste e desconta as Lascas")
+	# mascotes e título
+	Save.account["mascotes"] = ["tecelao"]
+	tela.ir_para("personagem")
+	ap.ir("mascote")
+	var txt_mc := textos_em(ap._corpo)
+	check(txt_mc.contains("Tecelãozinho") and txt_mc.contains("muito raramente"), "a aba Personagem mostra os mascotes ganhos e de onde vêm os que faltam")
+	Save.account["conquistas"] = ["intocavel"]
+	cena.conquistas.escolher_titulo("intocavel")
+	cena.publicar()
+	tela.ir_para("lobby")
+	check(textos_em(tela._placas[1]).contains("Testadora") and textos_em(tela._placas[1]).contains("Intocável"), "o nome e o título aparecem em cima do personagem")
+	tela.ir_para("carreira")
+	tela.paginas["carreira"]._abrir_desafio()
+	check(cena.menu.is_open and cena.menu.title_label.text == "Desafio da Semana" and cena.menu.info.text.contains("Regras"), "a Carreira mostra o Desafio da Semana")
+	cena.menu.close()
+	# a história de abertura, revista pela Carreira
+	cena.rever_abertura()
+	var cine = cena.cenas.cinematica
+	check(cena.cenas.ativo and not tela.visible and cena.cenas.em_historia() and get_viewport().disable_3d, "a Carreira passa a história de novo, sem a tela e sem desenhar o 3D")
+	var falta_arte: PackedStringArray = []
+	for n in cine.CENAS.size():
+		for arte_cine in cine._artes(n):
+			for parte in ["_fundo", "_frente"]:
+				if not ResourceLoader.exists(cine.PASTA + arte_cine + parte + ".webp"):
+					falta_arte.append(arte_cine + parte)
+	check(falta_arte.is_empty(), "pinturas da cinemática %s" % str(falta_arte))
+	check(absf(load(cine.TRILHA).get_length() - cine.duracao()) < 3.0, "trilha da cinemática no tempo das cenas (%.1f s de som, %.1f s de cenas)" % [load(cine.TRILHA).get_length(), cine.duracao()])
+	for n in cine.CENAS.size():
+		check(cine.ativo and cine._i == n, "cinemática na cena %d" % (n + 1))
+		var ev_prox := InputEventAction.new()
+		ev_prox.action = "ui_accept"
+		ev_prox.pressed = true
+		Input.parse_input_event(ev_prox)
+		var limite := Time.get_ticks_msec() + 20000
+		while cine.ativo and cine._i == n and Time.get_ticks_msec() < limite:
+			await get_tree().process_frame
+	check(not cine.ativo and not cena.cenas.ativo and tela.visible and tela.aba == "carreira" and not get_viewport().disable_3d, "no fim da história, volta para o lobby")
+	# a partida: tipo, dificuldade e bagagem
+	tela.ir_para("lobby")
+	check(cena.tipos() == ["nova", "desafio"], "sem temporada salva não há Continuar")
+	var dif_antes: String = cena.dificuldade
+	cena.escolher_dificuldade("brasa_fraca")
+	cena.itens = []
+	for it in ["lenha", "machado", "pedras"]:
+		cena.trocar_item(it)
+	var esc_p: Dictionary = cena.escolha()
+	check(esc_p["tipo"] == "nova" and esc_p["dificuldade"] == "brasa_fraca" and Array(esc_p["itens"]).size() == cena.itens_permitidos(), "a partida escolhida leva a dificuldade e a bagagem, com o limite de itens")
+	check(eu.weapon_id == "machado_pedra", "o machado da bagagem já aparece na mão")
+	cena.escolher_dificuldade(dif_antes)
+	# o convite: a mensagem copiada leva aos dois endereços do anfitrião, nas duas línguas
+	Rede.codigo_internet = CS.codificar("187.12.34.56")
+	Rede.codigo_rede = CS.codificar("10.9.8.7")
+	var lingua := TranslationServer.get_locale()
+	for l in ["pt_BR", "en"]:
+		TranslationServer.set_locale(l)
+		check(cena.enderecos_de(cena.texto_do_convite()) == ["187.12.34.56", "10.9.8.7"], "a mensagem do convite leva ao anfitrião (%s)" % l)
+	TranslationServer.set_locale(lingua)
+	check(cena.enderecos_de("uma conversa qualquer copiada, sem convite") == [] and cena.enderecos_de("10.0.0.5", true) == ["10.0.0.5"], "texto qualquer não vira convite, e digitar o IP funciona")
+	Rede.codigo_internet = ""
+	Rede.codigo_rede = ""
+	# sala cheia: seis personagens no palco, cada um com o nome e o "pronto" dele
+	Rede.modo = "host"
+	for i in range(2, 7):
+		Rede.sala.membros[i] = Rede.sala.limpar({"nome": "Gente %d" % i, "oficio": Game.OFICIOS.keys()[i], "pronto": i > 2, "arma": "machado_pedra"})
+	Rede.sala.mudou.emit()
+	await wait(0.2)
+	check(cena.palco.bonecos.size() == 6 and tela._placas.size() == 6 and cena.palco.vagas().is_empty(), "seis na sala: seis personagens no palco")
+	check(textos_em(tela._placas[2]).contains("SE PREPARANDO") and textos_em(tela._placas[6]).contains("PRONTO") and Rede.sala.faltam() == [2], "o palco mostra quem está pronto")
+	Rede.sala.membros.erase(4)
+	Rede.sala.mudou.emit()
+	await wait(0.1)
+	check(cena.palco.bonecos.size() == 5 and cena.palco.vagas().size() == 1, "quem sai libera o lugar")
+	for i in range(2, 7):
+		Rede.sala.membros.erase(i)
+	Rede.modo = "solo"
+	Rede.sala.mudou.emit()
+	# a conta volta ao que o resto do teste espera
+	for k in ["compras", "capa", "mascotes", "mascote", "conquistas", "titulo", "bagagem"]:
+		Save.account.erase(k)
+	Save.account["lascas"] = 0
+	Save.account["oficio"] = "fundidor"
+	cena.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _run() -> void:
+	# o nome do jogo mudou, mas a conta e os saves continuam na pasta de sempre
+	check(OS.get_user_data_dir().ends_with("app_userdata/Brasas de Vaurel"), "a pasta dos saves continua a mesma com o nome novo")
+	await wait(0.2)
+	var p = main.player
+	check(Fx.sounds.size() >= 14, "sons sintetizados")
+	check(p.personagem == VisualJogador.codigo_da_conta() and String(p.personagem).begins_with("f;"), "a partida começa com o personagem criado no lobby")
+	check(main.carregando == null and not main.montando and main.hud.visible, "sem tela de carregamento quando a cena não é a principal")
 	# cabelo comprido: a mola roda depois dos outros modificadores
 	var dc := VisualJogador.dados_da_conta()
 	var antes_cabelo: String = p.personagem
@@ -248,31 +395,6 @@ func _run() -> void:
 	check(ponta >= 0 and depois.is_empty(), "cabelo comprido tem ossos com mola, por último no esqueleto")
 	p.personagem = antes_cabelo
 	await get_tree().process_frame
-	check(tela_p.ativo and tela_p.visible and main.camera_palco and not main.hud.visible, "tela principal abre no início, com a câmera no personagem")
-	check(Util_dist(p.global_position, tela_p.PALCO) < 1.0, "personagem posa no centro da tela principal")
-	var textos := func() -> Array: return tela_p._botoes.map(func(b): return b.text)
-	check(textos.call() == ["Jogar", "Personagem", "Coop", "Opções", "Sair do jogo"], "tela principal agrupada em Jogar, Personagem, Coop e Opções")
-	tela_p.abrir_pagina("personagem")
-	check(["Mascotes", "Loja", "Conquistas", "Bestiário", "Renome", "Diário", "Árvore de habilidades"].all(func(t): return t in textos.call()), "página Personagem leva às telas da conta")
-	tela_p.abrir_pagina("coop")
-	check(["Hospedar uma sala", "Entrar numa sala", "Seu nome"].all(func(t): return t in textos.call()), "página Coop")
-	var esc := InputEventAction.new()
-	esc.action = "ui_cancel"
-	esc.pressed = true
-	tela_p._unhandled_input(esc)
-	check(tela_p.pagina == "" and not main.menu.is_open, "Esc volta das páginas para os quatro caminhos")
-	tela_p.abrir_pagina("jogar")
-	check("Nova temporada" in textos.call(), "página Jogar")
-	check(main.carregando == null and not main.montando, "sem tela de carregamento quando a cena não é a principal")
-	var dif_tp: String = main.dificuldade
-	tela_p._ciclar_dificuldade()
-	check(tela_p.botao_dif.text.begins_with("Dificuldade:"), "dificuldade escolhida na tela principal")
-	main.dificuldade = dif_tp
-	tela_p._aba("loja")
-	check(main.menu.is_open and not tela_p.visible, "aba da loja abre por cima da tela principal")
-	main.menu.close()
-	await wait(0.1)
-	check(tela_p.visible and tela_p.pagina == "jogar", "fechar a loja volta para a tela principal, na mesma página")
 	var gan = main.hud.ganhos
 	gan.zerar({"escama": 2})
 	gan.observar({"arma:x": {"tipo": "Arma nova", "nome": "X", "icone": "machado"}}, 0.1)
@@ -282,13 +404,10 @@ func _run() -> void:
 	check(gan.coluna.get_child_count() == 1, "item novo mostra um cartão, uma vez só")
 	gan.zerar({})
 	var vol := int(Game.settings["volume"])
-	main._change_setting("volume", main._open_title)
+	main._change_setting("volume", main._open_pause)
 	check(int(Game.settings["volume"]) != vol, "opção de volume muda")
-	main._change_setting("volume", main._open_title)
-	main._change_setting("volume", main._open_title)
-	main._change_setting("volume", main._open_title)
-	main._change_setting("volume", main._open_title)
-	main._change_setting("volume", main._open_title)
+	for i in 5:
+		main._change_setting("volume", main._open_pause)
 	check(int(Game.settings["volume"]) == vol, "volume dá a volta")
 	main.menu.close()
 	main._open_pause()
@@ -298,12 +417,12 @@ func _run() -> void:
 	main._choose_oficio(p, "fundidor", true)
 	check(p.oficio == "fundidor" and p.max_health == 125.0, "Fundidor aplica +25% de vida")
 
-	# preparação (hub): tempo parado, Baú da Partida e Espelho d'Água
+	# o mundo pronto e o sino ainda calado: o tempo espera e a bagagem do lobby vai para o estoque e para a mão
+	main._enter_preparo()
 	var fase0: float = main.phase_left
 	await wait(0.3)
-	check(main.preparo and main.phase_left == fase0, "preparação segura o tempo")
+	check(main.preparo and main.phase_left == fase0, "antes de o sino tocar o tempo não corre")
 	check(Game.START_STOCK.values().all(func(x): return int(x) == 0) and p.weapon_id == "maos", "começa sem recursos e de mãos nuas")
-	check(Musica.faixa == "vila", "música da vila na preparação")
 	main._talk(main.pipa)
 	check(main.menu.title_label.text == "Pipa Faísca", "falar com a Pipa")
 	main.menu.close()
@@ -336,22 +455,20 @@ func _run() -> void:
 	main.escolher_item("lenha")
 	main.escolher_item("machado")
 	main.escolher_item("pedras")
-	main.menu.close()
-	check(Game.total("madeira") == mad0 + 12 and p.weapon_id == "machado_pedra", "Baú da Partida dá itens iniciais")
-	check(main.escolhidos.size() == main.itens_permitidos(), "Baú da Partida respeita o limite de itens")
-	main._set_visual("pele", "cyborg-feminine", "aparencia")
-	main.menu.close()
+	check(Game.total("madeira") == mad0 + 12 and p.weapon_id == "machado_pedra", "a bagagem dá os itens iniciais")
+	check(main.escolhidos.size() == main.itens_permitidos(), "a bagagem respeita o limite de itens")
+	Save.account["pele"] = "cyborg-feminine"
+	main._apply_cosmetic()
 	var mat := p.body_mesh.material_override as StandardMaterial3D
 	if p.modelo_tripo():
-		check(p.pele == "cyborg-feminine" and mat.albedo_texture != null, "Espelho d'Água guarda a aparência (o Tripo mantém a pintura do ofício)")
+		check(p.pele == "cyborg-feminine" and mat.albedo_texture != null, "a aparência da conta vai para o personagem (o Tripo mantém a pintura do ofício)")
 	else:
-		check(mat.albedo_texture.resource_path.contains("cyborg"), "Espelho d'Água troca a aparência")
-	main._set_visual("pele", "adventurer", "aparencia")
-	main._set_visual("cor", "", "cor")
-	main.menu.close()
+		check(mat.albedo_texture.resource_path.contains("cyborg"), "a aparência da conta vai para o personagem")
+	Save.account["pele"] = "adventurer"
+	main._apply_cosmetic()
 	main.begin_season()
 	await wait(0.2)
-	check(not main.preparo and main.phase_left < main.DAY_LENGTH, "tocar o sino começa a temporada")
+	check(not main.preparo and main.phase_left < main.DAY_LENGTH, "a badalada começa a temporada")
 	# aula dos controles com a Pipa, já no Dia 1
 	Save.account["tutorial"] = false
 	main._oferecer_tutorial()
@@ -1148,9 +1265,6 @@ func _run() -> void:
 	var DS = main.DesafioScript
 	check(DS.semana_de(int(Time.get_unix_time_from_datetime_string("2026-12-04T12:00:00"))) == "2026-S49" and DS.semana_de(int(Time.get_unix_time_from_datetime_string("2021-01-03T12:00:00"))) == "2020-S53" and DS.semana_de(int(Time.get_unix_time_from_datetime_string("2024-12-30T12:00:00"))) == "2025-S01", "semana ISO do desafio")
 	check(DS.regras_de("2026-S49") == DS.regras_de("2026-S49") and DS.regras_de("2026-S49").size() == 2 and DS.semente_de("2026-S49") == DS.semente_de("2026-S49") and DS.semente_de("2026-S49") != DS.semente_de("2026-S50"), "mesma semana, mesmas regras e mesmo mapa")
-	main._open_desafio(main._open_title)
-	check(main.menu.is_open and main.menu.title_label.text == "Desafio da Semana" and main.menu.info.text.contains("Regras"), "menu do Desafio da Semana")
-	main.menu.close()
 	var des = main.desafio
 	des.ativar("2026-S49")
 	des.regras = ["sem_muros", "enfumados_duros", "dias_curtos", "nevoa_apressada", "colheita_magra"]
@@ -1600,12 +1714,6 @@ func _run() -> void:
 	var no_mc = mc.nos.get(-1)
 	check(no_mc != null and is_instance_valid(no_mc) and no_mc.global_position.distance_to(p.global_position) < 4.0, "o mascote acompanha o jogador")
 	check(not mc.ganhar("tecelao"), "o mesmo mascote não cai duas vezes")
-	main._open_mascotes()
-	var txt_mc := ""
-	for b_mc in main.menu.list.get_children():
-		txt_mc += String(b_mc.get_meta("rotulo", b_mc.text)) + "\n"
-	main.menu.close()
-	check(txt_mc.contains("Tecelãozinho") and txt_mc.contains("???"), "menu de mascotes mostra os ganhos e os que faltam")
 	mc.escolher("")
 	await wait(0.2)
 	check(mc.nos.is_empty(), "dá para não levar mascote")
@@ -1902,12 +2010,6 @@ func _run() -> void:
 		if mi_lj.get_surface_override_material_count() > 0 and mi_lj.get_surface_override_material(0) != null or mi_lj.material_override != null:
 			pintada = true
 	check(pintada, "a arma ganha o material pintado")
-	lj.abrir(main._open_title)
-	check(main.menu.title_label.text == "Loja de Vaurel", "a Loja de Vaurel abre")
-	main.menu.close()
-	main._open_espelho("capa")
-	check(main.menu.title_label.text == "Espelho d'Água", "o Espelho tem a aba de capas")
-	main.menu.close()
 	for k_lj in lj_antes:
 		Save.account[k_lj] = lj_antes[k_lj]
 	main._apply_cosmetic()
@@ -1923,48 +2025,15 @@ func _run() -> void:
 	cq.escolher_titulo("intocavel")
 	await wait(0.1)
 	check(p.titulo == "Intocável", "o título escolhido vai para o personagem")
-	main.preparo = true
-	Rede.modo = "host"
-	check(main.lobby.texto().contains("«Intocável»"), "o título aparece no quadro do lobby")
-	Rede.modo = "solo"
-	main.preparo = false
 	cq.abrir(main._open_title)
 	check(main.menu.title_label.text == "Conquistas e Títulos" and main.menu.info.text.contains("Intocável"), "menu de conquistas mostra o título em uso")
 	main.menu.close()
 	Save.account["conquistas"] = cq_antes
 	Save.account["titulo"] = tit_antes
 	check(tx_di.contains("Mais dano causado: Ana") and tx_di.contains("Mais material coletado: Beto") and tx_di.contains("Mais aliados levantados: Beto"), "o diário do coop mostra os destaques")
-	# lobby da preparação: Sala das Classes e boneco de treino
 	var lb = main.lobby
-	check(lb.manequins.size() == Game.OFICIOS.size(), "um manequim para cada classe")
-	main.preparo = true
-	lb.mostrar(true)
-	await wait(0.1)
-	check(is_instance_valid(lb.boneco) and not lb.manequins[0].visible, "na preparação aparece o boneco; os ofícios ficam só na criação de personagem")
-	lb.vitrine(true, Vector3(0, 0, 8.5), p.oficio)
-	check(lb.manequins.all(func(m_v): return m_v.visible and absf(m_v.global_position.z - 5.1) < 1.5), "criação de personagem: ofícios lado a lado")
-	lb.vitrine(false, Vector3(0, 0, 8.5), p.oficio)
-	check(not lb.manequins[0].visible, "a vitrine some ao sair da criação")
-	var of_lb: String = p.oficio
-	var mq_lb = lb.manequins.filter(func(m_lb): return Save.is_unlocked(String(m_lb.get_meta("oficio"))) and String(m_lb.get_meta("oficio")) != of_lb)[0]
-	var id_lb: String = String(mq_lb.get_meta("oficio"))
-	lb.abrir(p, mq_lb)
-	check(main.menu.is_open and main.menu.title_label.text == "Sala das Classes", "abrir o manequim mostra a classe")
-	lb.escolher(p, id_lb)
-	check(p.oficio == id_lb, "escolher o ofício no manequim")
-	var vida_bn: float = lb.boneco.health
-	lb.boneco.take_hit(40.0, p)
-	check(lb.boneco.health < vida_bn and lb.boneco.health >= 1.0, "o boneco de treino apanha")
-	lb.boneco.take_hit(1e6, p)
-	check(is_instance_valid(lb.boneco) and lb.boneco.health >= 1.0, "o boneco nunca cai")
 	lb.definir_nome("Testador")
-	check(lb.nome_da_conta() == "Testador" and p.nome_lobby == "Testador", "nome no lobby fica na conta")
-	main._choose_oficio(p, of_lb, false)
-	main.menu.close()
-	lb.mostrar(false)
-	main.preparo = false
-	await wait(0.1)
-	check(not is_instance_valid(lb.boneco) and not lb.manequins[0].visible, "a Sala some quando a temporada começa")
+	check(lb.nome_da_conta() == "Testador" and p.nome_lobby == "Testador", "o nome fica na conta")
 	# pedidos dos moradores (Quadro de Pedidos)
 	var ms = main.missoes
 	var rng_ms := RandomNumberGenerator.new()
@@ -2952,42 +3021,23 @@ func _run() -> void:
 	await main.modo_foto.tirar_foto()
 	check(DisplayServer.get_name() == "headless" or FileAccess.file_exists(main.modo_foto.ultima), "modo foto salva a imagem")
 	main.modo_foto.fechar()
-	# cenas de abertura e final
+	# cenas: a badalada que abre a partida e o final
 	check(not main.cenas.deve_tocar(), "cenas pulam sozinhas nas cenas de teste")
 	main.cenas.forcar = true
 	var fim_cena := [false]
-	var cam_antes: Vector3 = main.camera.global_position
-	main.cenas.tocar("abertura", func(): fim_cena[0] = true)
-	var cine = main.cenas.cinematica
-	check(main.cenas.ativo and main.camera_cena and not main.hud.visible and main.cenas.em_historia() and get_viewport().disable_3d, "abertura começa pela cinemática, sem HUD e sem desenhar o 3D")
-	var falta_arte: PackedStringArray = []
-	for n in cine.CENAS.size():
-		for arte_cine in cine._artes(n):
-			for parte in ["_fundo", "_frente"]:
-				if not ResourceLoader.exists(cine.PASTA + arte_cine + parte + ".webp"):
-					falta_arte.append(arte_cine + parte)
-	check(falta_arte.is_empty(), "pinturas da cinemática %s" % str(falta_arte))
-	check(absf(load(cine.TRILHA).get_length() - cine.duracao()) < 3.0, "trilha da cinemática no tempo das cenas (%.1f s de som, %.1f s de cenas)" % [load(cine.TRILHA).get_length(), cine.duracao()])
 	var dia_antes: float = main.phase_left
-	for n in cine.CENAS.size():
-		check(cine.ativo and cine._i == n, "cinemática na cena %d" % (n + 1))
-		var ev_prox := InputEventAction.new()
-		ev_prox.action = "ui_accept"
-		ev_prox.pressed = true
-		Input.parse_input_event(ev_prox)
-		var limite := Time.get_ticks_msec() + 20000
-		while cine.ativo and cine._i == n and Time.get_ticks_msec() < limite:
-			await get_tree().process_frame
-	check(main.phase_left >= dia_antes, "a cinemática não gasta o dia")
-	check(not cine.ativo and main.cenas.ativo and main.cenas._tomadas.size() == 2 and not get_viewport().disable_3d, "depois da cinemática vêm as tomadas da vila")
+	main.cenas.tocar("badalada", func(): fim_cena[0] = true)
+	check(main.cenas.ativo and main.camera_cena and not main.hud.visible and not get_viewport().disable_3d, "a badalada leva a câmera para o sino, sem HUD")
 	await wait(0.6)
-	check(main.camera.global_position.distance_to(cam_antes) > 5.0 and not fim_cena[0], "câmera da abertura passeia pela vila")
+	check(main.camera.global_position.distance_to(main.bell.global_position + Vector3(0, 3.7, 0)) < 12.0 and not fim_cena[0], "a câmera olha o sino de perto")
+	check(main.phase_left >= dia_antes, "a badalada não gasta o tempo de ninguém")
 	var ev_pular := InputEventAction.new()
 	ev_pular.action = "pause"
 	ev_pular.pressed = true
 	Input.parse_input_event(ev_pular)
 	await wait(0.2)
 	check(not main.cenas.ativo and not main.camera_cena and main.hud.visible and fim_cena[0] and not main.menu.is_open, "Esc pula a cena sem abrir a pausa")
+	check(main.cenas._sino_tocou, "o sino toca mesmo se a cena for pulada")
 	main.cenas.tocar("final")
 	check(main.cenas._tomadas.size() == 3 and main.cenas._legenda.text.contains("Silêncio"), "cena final")
 	await wait(1.0)

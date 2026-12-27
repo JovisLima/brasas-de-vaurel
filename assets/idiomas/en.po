@@ -456,6 +456,50 @@ msgstr "%s  ·  title \"%s\"%s"
 msgid "Voltar"
 msgstr "Back"
 
+# aviso de melhoria com o custo
+msgid "V: melhorar %s → %s (nível %d)  ·  %s"
+msgstr "V: upgrade %s → %s (level %d)  ·  %s"
+
+# pira de oferenda e nomes de galho
+msgid "Classe (%s)"
+msgstr "Class (%s)"
+
+msgid "Pira de Oferenda"
+msgstr "Offering Pyre"
+
+msgid "Pira de Oferenda  (E)"
+msgstr "Offering Pyre  (E)"
+
+msgid "E: Pira de Oferenda (%d de %d)"
+msgstr "E: Offering Pyre (%d of %d)"
+
+msgid "Ofereça o que sobra. Quando a pira encher, a equipe toda ganha uma Bênção do Sino que ainda não tem, por dois dias e duas noites."
+msgstr "Offer what is left over. When the pyre fills up, the whole team gains a Bell Blessing it doesn't have yet, for two days and two nights."
+
+msgid "Pontos: %d de %d  ·  madeira, pedra e sal valem 1; brasa vale 2."
+msgstr "Points: %d of %d  ·  wood, stone and salt are worth 1; ember is worth 2."
+
+msgid "Acesa agora: %s."
+msgstr "Lit now: %s."
+
+msgid "até o próximo amanhecer"
+msgstr "until the next dawn"
+
+msgid "mais %d amanheceres"
+msgstr "%d more dawns"
+
+msgid "Já há %d bênçãos da pira. Ela guarda até uma pira cheia e acende sozinha quando uma acabar."
+msgstr "There are already %d pyre blessings. It holds up to one full pyre and lights by itself when one ends."
+
+msgid "Oferecer %d %s"
+msgstr "Offer %d %s"
+
+msgid "A pira está cheia. Espere uma bênção se apagar."
+msgstr "The pyre is full. Wait for a blessing to fade."
+
+msgid "A Pira de Oferenda acendeu!\n%s: %s (dois dias)"
+msgstr "The Offering Pyre is lit!\n%s: %s (two days)"
+
 # lobby em tela cheia
 msgid "%d de %d de XP para o renome %d"
 msgstr "%d of %d XP to renown %d"

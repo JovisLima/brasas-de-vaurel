@@ -7,6 +7,7 @@
 extends Node
 
 const IdiomaScript = preload("res://scripts/idioma.gd")
+const BotaoJogar = preload("res://scripts/botao_jogar.gd")
 
 var main
 var falhas: PackedStringArray = []
@@ -91,37 +92,18 @@ func _telas() -> void:
 	Save.delete_season()
 	Game.settings["idioma"] = "en"
 	Game.apply_settings()
+	await _lobby()
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	await _quadros(20)
 	_varre("início")
 	var p = main.player
-	var tela_p = main.tela_principal
-	if tela_p.criacao.visible:
-		_varre("criação de personagem")
-		tela_p.criacao.nome_edit.text = "Teste"
-		tela_p.criacao._confirmar()
-		await _quadros(5)
-	_varre("tela principal")
-	await _foto("tela_principal")
-	for pag in ["jogar", "personagem", "coop"]:
-		tela_p.abrir_pagina(pag)
-		await _quadros(3)
-		_varre("página " + pag)
 	for d in main.CarregandoScript.DICAS:
 		if tr(d) == d:
 			print("FALTA TRADUZIR (carregando): ", d)
-	for aba in ["loja", "conquistas", "bestiario", "memorias", "mascote", "aparencia"]:
-		tela_p._aba(aba)
-		await _quadros(3)
-		_varre("aba " + aba)
-		if aba == "loja":
-			await _foto("loja")
-		main.menu.close()
-		await _quadros(2)
 	main._choose_oficio(p, "fundidor", true)
 	await _quadros(5)
-	_varre("hub")
+	_varre("vila")
 	main.menu.close()
 	for npc in ["ivo", "pipa", "nena", "ilda"]:
 		if main.get(npc) != null:
@@ -132,10 +114,6 @@ func _telas() -> void:
 				await _foto("conversa_ivo")
 			main.menu.close()
 			await _quadros(2)
-	main._open_bau()
-	await _quadros(3)
-	_varre("baú da partida")
-	main.menu.close()
 	main._open_forge(p, "arma")
 	await _quadros(3)
 	_varre("forja arma")
@@ -201,6 +179,100 @@ func _telas() -> void:
 	Game.save_settings()
 
 
+## O lobby: a criação do personagem, as abas com a sala cheia e os menus que saem delas.
+func _lobby() -> void:
+	Save.account.erase("personagem")
+	main = load("res://scenes/lobby.tscn").instantiate()
+	add_child(main)
+	await _quadros(20)
+	var tela = main.tela
+	var ap = tela.paginas["personagem"]
+	for s in ap.secoes:
+		ap.ir(s)
+		await _quadros(3)
+		_varre("criação: " + s)
+	await _foto("criacao")
+	Save.account["nome"] = "Teste"
+	ap._criar_personagem()
+	await _quadros(5)
+	_varre("primeira classe")
+	Save.account["mascotes"] = ["carapacu"]
+	Save.account["conquistas"] = ["vitoria", "intocavel"]
+	Save.account["titulo"] = "vitoria"
+	for id in Save.Classes.ordem():
+		tela.paginas["classes"].focar(id)
+		await _quadros(2)
+		_varre("classe " + id)
+	await _foto("classes")
+	for id in tela.ABAS:
+		tela.ir_para(id)
+		await _quadros(3)
+		_varre("aba " + id)
+		for s in (tela.paginas[id].secoes if id in ["personagem", "loja"] else []):
+			tela.paginas[id].ir(s)
+			await _quadros(2)
+			_varre("aba %s: %s" % [id, s])
+		await _foto("aba_" + id)
+	# os menus da Carreira
+	var portas := func() -> Array: return tela.paginas["carreira"]._portas.find_children("*", "Button", true, false)
+	for i in portas.call().size():
+		if portas.call()[i].disabled:
+			continue
+		portas.call()[i].pressed.emit()
+		await _quadros(3)
+		_varre("porta da Carreira")
+		if main.menu.is_open:
+			main.menu.close()
+		main.cenas.pular()
+		tela.ir_para("carreira")
+		await _quadros(2)
+	# a partida e a sala
+	tela.ir_para("lobby")
+	var al = tela.paginas["lobby"]
+	al._abrir_escolha()
+	await _quadros(3)
+	_varre("escolher a partida")
+	al._abrir_bagagem()
+	await _quadros(3)
+	_varre("bagagem")
+	al._escolher.visible = false
+	al._digitar_convite()
+	await _quadros(3)
+	_varre("entrar com um convite")
+	main.menu.close()
+	al._mostrar_convite("Você copiou um convite para uma sala.", ["10.9.8.7"])
+	Rede.codigo_internet = "K7PA-4XQM"
+	Rede.codigo_rede = "2K7P-9XQM"
+	Rede.upnp_estado = "ok"
+	Rede.modo = "host"
+	for i in 3:
+		Rede.sala.membros[i + 2] = Rede.sala.limpar({"nome": "Ana%d" % i, "oficio": "bardo", "pronto": i == 0, "titulo": "Intocável"})
+		Rede.sala.recado.emit(tr("%s entrou na sala.") % "Ana", "entrou")
+	Rede.sala.mudou.emit()
+	await _quadros(5)
+	_varre("sala")
+	await _foto("sala")
+	for estado in ["falhou", "cgnat", "procurando"]:
+		Rede.upnp_estado = estado
+		tela.atualizar()
+		await _quadros(3)
+		_varre("sala, porta " + estado)
+	for i in 3:
+		Rede.sala.membros.erase(i + 2)
+	Rede.modo = "solo"
+	Rede.codigo_internet = ""
+	Rede.codigo_rede = ""
+	Rede.sala.mudou.emit()
+	tela._sair_do_jogo()
+	await _quadros(3)
+	_varre("sair do jogo")
+	main.menu.close()
+	for k in ["mascotes", "mascote", "conquistas", "titulo"]:
+		Save.account.erase(k)
+	main.queue_free()
+	await _quadros(3)
+
+
 ## Com uma pasta depois de "--" (e tela), salva um print da tela em inglês.
 func _foto(nome: String) -> void:
 	var args := OS.get_cmdline_user_args()
@@ -222,6 +294,12 @@ func _textos(no: Node, out: Array) -> void:
 	var t := ""
 	if no is Label or no is Button or no is RichTextLabel or no is Label3D:
 		t = String(no.text)
+	elif no is LineEdit:
+		t = String(no.placeholder_text)
+	if no is Control and no.tooltip_text != "":
+		out.append(no.atr(no.tooltip_text))
+	if no is BotaoJogar:
+		out.append_array([no.tr(no.rotulo), no.tr(no.sub)])
 	if t != "":
 		out.append(no.atr(t))
 		if OS.has_environment("IDIOMA_DEBUG") and _parece_pt(no.atr(t)):
