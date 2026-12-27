@@ -278,6 +278,7 @@ func _run() -> void:
 	# Arena: o convidado entra sozinho na da Sentinela; a barra de vida, a fase e a fúria do guardião chegam a ele
 	if c.dead:
 		c._respawn()
+		await wait(0.5)  # a volta dele chega primeiro ao convidado: senão ela desfaz a ida para a Arena
 	c.health = c.max_health
 	var fora_da_arena: Vector3 = c.global_position
 	for i_a in 3:
