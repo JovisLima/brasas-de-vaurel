@@ -68,7 +68,7 @@ void fragment() {
 	float some = smoothstep(vida - seca, vida, t);
 	cheia *= 1.0 - 0.35 * some;
 	float ate = cheia - d + (miudo - 0.5) * 0.22;      // m até a beira, por dentro
-	float a = smoothstep(0.0, 0.1, ate);
+	float a = smoothstep(0.0, 0.07, ate);
 	// seca em ilhas, com a crosta clara na frente
 	float crosta = texture(ruidos, v_p * 0.12 + semente * 5.0).b + 0.25 * (1.0 - clamp(ate / raio, 0.0, 1.0));
 	a *= 1.0 - smoothstep(0.0, 0.12, some * 1.45 - (1.0 - crosta));
@@ -80,21 +80,21 @@ void fragment() {
 	// a mancha gira devagar em volta do meio: molhado parado, e não tábua
 	float giro = 1.6 / (1.0 + d) + 0.1 * t;
 	vec2 q = mat2(vec2(cos(giro), sin(giro)), vec2(-sin(giro), cos(giro))) * v_p;
-	float relevo = lodo(q * 1.6 + semente * 9.0, 0.0, calor * exp(-t * 1.6), alb, emi);
+	float relevo = lodo(q * 1.4 + semente * 9.0, ABERTO, 0.0, calor * exp(-t * 1.6), alb, emi);
 	vec3 b = bolha(v_p) * smoothstep(0.1, 0.5, ate);
 	// lábio grosso na beira e ondas em roda do que caiu
 	float labio = smoothstep(0.45, 0.0, ate);
-	vec2 g = dir * labio * 1.1;
+	vec2 g = dir * labio * 2.2;
 	g += dir * cos(d * 5.0 - t * 11.0) * 0.55 * exp(-t * 1.5) * exp(-d * 0.18);
 	g -= b.xy;
 	vec3 n = normalize(vec3(g.x, 1.0, g.y));
-	alb *= 0.72 + 0.35 * labio;
+	alb *= 0.5 + 0.6 * labio * smoothstep(0.0, 0.16, ate);
 	alb = mix(alb, cor_b * 1.25, clamp(b.z, 0.0, 1.0) * 0.55);
 	alb = mix(alb, cor_b * 1.1, smoothstep(0.0, 0.5, some * 1.45 - (1.0 - crosta) + 0.35) * 0.6);
-	NORMAL = dobra(normalize(mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * n), VERTEX, relevo, 0.05);
+	NORMAL = dobra(normalize(mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * n), VERTEX, relevo, 0.22);
 	ALBEDO = alb;
 	EMISSION = emi;
-	ROUGHNESS = 0.6;
+	ROUGHNESS = 0.42;
 	SPECULAR = 0.3;
 	ALPHA = a * 0.96;
 }

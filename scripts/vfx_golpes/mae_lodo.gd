@@ -60,8 +60,7 @@ static func _bruma(x: Cena) -> Color:
 
 
 static func _pingos(x: Cena, p: Vector3, raio: float, op: Dictionary = {}) -> void:
-	Malhas.estilhacos(x.mundo, p, raio, x.pal, Malhas._com({"forma": "gota", "qtd": 16, "tam": 0.3, "vel": 6.5, "g_sobe": 20.0, "g_cai": 17.0, "vida": 1.3,
-			"cor_a": (x.pal.get("materia_b", x.pal["energia"]) as Color).darkened(0.55)}, op))
+	Malhas.estilhacos(x.mundo, p, raio, x.pal, Malhas._com({"forma": "gota", "qtd": 16, "tam": 0.42, "vel": 7.0, "g_sobe": 19.0, "g_cai": 17.0, "vida": 1.5}, op))
 
 
 ## Lodo que escorre das mãos no fim do preparo.
@@ -85,9 +84,9 @@ static func _boca(x: Cena) -> Vector3:
 static func _tapa(x: Cena) -> void:
 	var p := x.ponto()
 	var r := x.raio()
-	Malhas.coroa(x.mundo, p, r * 1.05, x.pal, {"alto": 3.1, "n": 14, "vida": 1.05})
-	Malhas.coroa(x.mundo, p, r * 0.5, x.pal, {"atraso": 0.1, "alto": 2.1, "n": 7, "vida": 0.85, "curva": Vector2(0.1, 0.5), "sombra": false})
-	_pingos(x, p, r * 0.8, {"qtd": 22, "alto": 1.35})
+	Malhas.coroa(x.mundo, p, r * 1.05, x.pal, {"alto": 3.1, "vida": 1.05})
+	Malhas.coroa(x.mundo, p, r * 0.5, x.pal, {"atraso": 0.1, "alto": 1.9, "vida": 0.85, "curva": Vector2(0.05, 0.4), "sombra": false})
+	_pingos(x, p, r * 0.8, {"qtd": 34, "alto": 1.35})
 	Malhas.clarao(x.mundo, p, r, x.pal, {"luz": 1.2, "dura": 0.22, "brilho": 0.22, "escurece": 0.3})
 	Malhas.poeira(x.mundo, p, r * 0.9, x.pal, {"qtd": 8, "cor": _bruma(x), "alfa": 0.45, "dura": 0.8})
 	x.treme(p, 0.5)
@@ -114,8 +113,8 @@ static func _abraco(x: Cena) -> void:
 	var z: PackedFloat32Array = x.zonas[0]
 	var c := x.no_chao(Golpes.centro(z))
 	var f := x.rumo()
-	Malhas.vagalhao(x.mundo, c, f, x.pal, {"arco": z[Golpes.B] * 1.12, "de": 3.0, "ate": z[Golpes.A] - 0.4, "vel": 0.0, "abre": 0.42, "alto": 3.6, "grosso": 0.75,
-			"curva": Vector2(0.35, 1.9), "dedos": 0.4, "n": 9, "cauda": 0.7, "recua": 0.9, "sobe": 0.12, "cai": 0.42, "vida": 1.0})
+	Malhas.vagalhao(x.mundo, c, f, x.pal, {"arco": z[Golpes.B] * 1.12, "de": 3.0, "ate": z[Golpes.A] - 0.4, "vel": 0.0, "abre": 0.42, "alto": 3.6, 
+			"curva": Vector2(0.25, 1.0), "cauda": 1.0, "recua": 0.9, "sobe": 0.12, "cai": 0.42, "vida": 1.0})
 	Malhas.clarao(x.mundo, c + f * 4.5, 2.6, x.pal, {"luz": 1.2, "dura": 0.22, "brilho": 0.2, "escurece": 0.3})
 	for i in 3:
 		var q := x.no_chao(c + f.rotated(Vector3.UP, 0.36 * (i - 1)) * 6.8)
@@ -140,13 +139,11 @@ static func _barrigada(x: Cena) -> void:
 	var p := x.ponto()
 	var r := x.raio()
 	var f := x.rumo()
-	Malhas.vagalhao(x.mundo, p, f, x.pal, {"arco": PI, "de": 2.6, "ate": r - 0.5, "vel": 0.0, "abre": 0.6, "alto": 3.4, "grosso": 0.85, "curva": Vector2(0.4, 2.3), "dedos": 0.4, "n": 24,
-			"cauda": 0.8, "sobe": 0.13, "cai": 0.5, "vida": 1.1, "calor": 0.7})
-	Malhas.coroa(x.mundo, p, 4.6, x.pal, {"de": 3.0, "alto": 4.6, "n": 19, "grosso": 0.28, "vida": 1.15, "cai": 0.3, "curva": Vector2(0.35, 0.9)})
+	Malhas.vagalhao(x.mundo, p, f, x.pal, {"arco": PI, "de": 2.6, "ate": r - 0.5, "vel": 0.0, "abre": 0.6, "alto": 3.4, "curva": Vector2(0.3, 1.05), "cauda": 0.9, "sobe": 0.13, "cai": 0.5, "vida": 1.1, "calor": 0.7})
+	Malhas.coroa(x.mundo, p, 4.6, x.pal, {"de": 3.0, "alto": 4.6, "vida": 1.15, "cai": 0.3, "curva": Vector2(0.25, 0.7)})
 	# bateu na beira e volta, baixo, dobrando para dentro
-	Malhas.vagalhao(x.mundo, p, f, x.pal, {"atraso": 0.85, "arco": PI, "de": r * 0.92, "ate": 3.2, "vel": 0.0, "abre": 0.9, "alto": 1.5, "grosso": 0.5, "curva": Vector2(-0.4, -1.9), "dedos": 0.25, "n": 18,
-			"cauda": -0.6, "sobe": 0.3, "cai": 0.45, "vida": 1.0, "calor": 0.0, "sombra": false})
-	_pingos(x, p, r * 0.7, {"qtd": 34, "tam": 0.27, "alto": 1.5})
+	Malhas.vagalhao(x.mundo, p, f, x.pal, {"atraso": 0.85, "arco": PI, "de": r * 0.92, "ate": 3.2, "vel": 0.0, "abre": 0.9, "alto": 1.5, "curva": Vector2(-0.3, -1.0), "cauda": 0.9, "sobe": 0.3, "cai": 0.45, "vida": 1.0, "calor": 0.0, "sombra": false})
+	_pingos(x, p, r * 0.7, {"qtd": 40, "tam": 0.6, "vel": 9.0, "alto": 1.5})
 	Malhas.clarao(x.mundo, p, r * 0.8, x.pal, {"luz": 2.0, "dura": 0.3, "brilho": 0.25, "escurece": 0.3})
 	Malhas.poeira(x.mundo, p, r * 0.8, x.pal, {"qtd": 14, "cor": _bruma(x), "alfa": 0.5, "dura": 1.1})
 	x.treme(p, 0.95)
@@ -192,11 +189,11 @@ static func _uma_bola(x: Cena, i: int, voo: float) -> void:
 	var p := x.ponto(i)
 	var r := x.raio(i)
 	Malhas.bola(x.mundo, de, p + Vector3(0, 0.4, 0), voo, x.pal, {"raio": 0.95, "arco": 3.4})
-	_pingos(x, de, 0.6, {"qtd": 7, "dir": (p - de).normalized() * 0.8, "tam": 0.17, "alto": 0.4})
+	_pingos(x, de, 0.6, {"qtd": 7, "dir": (p - de).normalized() * 0.8, "tam": 0.32, "alto": 0.4})
 	x.som("lodo", de, 2.0, 0.85 + 0.08 * i)
-	Malhas.coroa(x.mundo, p, r * 0.95, x.pal, {"atraso": voo, "alto": 2.4, "n": 10, "vida": 0.95})
+	Malhas.coroa(x.mundo, p, r * 0.85, x.pal, {"atraso": voo, "alto": 2.2, "vida": 0.95})
 	x.depois(voo, func() -> void:
-		_pingos(x, p, r * 0.7, {"qtd": 12, "tam": 0.17})
+		_pingos(x, p, r * 0.7, {"qtd": 12, "tam": 0.32})
 		Malhas.clarao(x.mundo, p, r * 0.9, x.pal, {"luz": 0.8, "dura": 0.18, "brilho": 0.18, "escurece": 0.3})
 		x.treme(p, 0.25, 18.0)
 		x.som("mg_respingo", p, 4.0, 0.8 + 0.07 * i)
@@ -222,8 +219,8 @@ static func _ferve(x: Cena) -> void:
 static func _geiser(x: Cena) -> void:
 	for l in ["mao_d", "mao_e"]:
 		var m := x.no_chao(x.osso(l).origin)
-		Malhas.coroa(x.mundo, m, 1.5, x.pal, {"alto": 1.7, "n": 9, "vida": 0.8})
-		_pingos(x, m, 0.8, {"qtd": 8, "tam": 0.17})
+		Malhas.coroa(x.mundo, m, 1.5, x.pal, {"alto": 1.7, "vida": 0.8})
+		_pingos(x, m, 0.8, {"qtd": 8, "tam": 0.32})
 	x.treme(x.chefe.global_position, 0.4)
 	x.som("bruto", x.chefe.global_position, 3.0, 0.6)
 	# as três bombeadas do clipe, uma roda de lodo em volta dos braços a cada uma
@@ -232,7 +229,7 @@ static func _geiser(x: Cena) -> void:
 			if not is_instance_valid(x.chefe) or x.chefe.health <= 0.0:
 				return
 			for l in ["mao_d", "mao_e"]:
-				Malhas.coroa(x.mundo, x.no_chao(x.osso(l).origin), 1.3, x.pal, {"alto": 1.0, "n": 8, "vida": 0.7, "sombra": false})
+				Malhas.coroa(x.mundo, x.no_chao(x.osso(l).origin), 1.3, x.pal, {"alto": 1.0, "vida": 0.7, "sombra": false})
 			x.treme(x.chefe.global_position, 0.25)
 			x.som("mg_afundar", x.chefe.global_position, 0.0, 0.9))
 	for i in x.zonas.size():
@@ -243,10 +240,10 @@ static func _um_jorro(x: Cena, i: int) -> void:
 	var p := x.ponto(i)
 	var r := x.raio(i)
 	var alto := randf_range(7.0, 8.4)
-	Malhas.jorro(x.mundo, p, r * 0.42, x.pal, {"alto": alto, "sobe": 0.18, "cai": 0.42, "vida": 1.15, "calor": 0.9})
-	Malhas.coroa(x.mundo, p, r, x.pal, {"alto": 1.6, "n": 12, "vida": 0.8, "curva": Vector2(0.5, 1.4)})
-	Malhas.coroa(x.mundo, p, r * 1.1, x.pal, {"atraso": 0.92, "de": r * 0.3, "alto": 1.5, "n": 10, "vida": 0.75, "sombra": false})  # o que subiu cai de volta
-	_pingos(x, p, r * 0.5, {"qtd": 12, "alto": 2.0, "tam": 0.2, "vida": 1.6})
+	Malhas.jorro(x.mundo, p, r * 0.48, x.pal, {"alto": alto, "sobe": 0.18, "cai": 0.42, "vida": 1.15, "calor": 0.9})
+	Malhas.coroa(x.mundo, p, r, x.pal, {"alto": 1.6, "vida": 0.8, "curva": Vector2(0.5, 1.0)})
+	Malhas.coroa(x.mundo, p, r * 1.1, x.pal, {"atraso": 0.92, "de": r * 0.3, "alto": 1.5, "vida": 0.75, "sombra": false})  # o que subiu cai de volta
+	_pingos(x, p, r * 0.5, {"qtd": 12, "alto": 2.0, "tam": 0.45, "vida": 1.6})
 	Malhas.clarao(x.mundo, p, r, x.pal, {"luz": 1.2, "dura": 0.22, "brilho": 0.25, "escurece": 0.3})
 	x.treme(p, 0.3, 20.0)
 	x.som("mg_respingo", p, 4.0, randf_range(0.6, 0.75))
@@ -260,13 +257,12 @@ static func _ergue_o_lodo(x: Cena) -> void:
 	var f := x.rumo()
 	x.depois(x.quadro(16.0), func() -> void:
 		for l in ["mao_d", "mao_e"]:
-			Malhas.coroa(x.mundo, x.no_chao(x.osso(l).origin), 1.4, x.pal, {"alto": 1.3, "n": 8, "vida": 0.8})
+			Malhas.coroa(x.mundo, x.no_chao(x.osso(l).origin), 1.4, x.pal, {"alto": 1.3, "vida": 0.8})
 		x.som("mg_afundar", c, 1.0, 0.8))
 	# o lodo sobe atrás das mãos, inclinado para ela, e fica pendurado até o golpe
 	x.depois(x.quadro(27.0), func() -> void:
 		var falta := x.tempo - x.quadro(27.0)
-		Malhas.vagalhao(x.mundo, c, f, x.pal, {"de": 0.3, "ate": 0.3, "vel": 0.0, "largo": Vector2(3.0, 4.0), "abre": falta, "alto": 5.0, "grosso": 1.0, "curva": Vector2(-0.7, -0.15), "dedos": 0.45, "n": 9,
-				"cauda": 0.5, "recua": 0.6, "sobe": falta * 1.1, "cai": falta, "vida": falta + 0.22, "calor": 0.5})
+		Malhas.vagalhao(x.mundo, c, f, x.pal, {"de": 0.3, "ate": 0.3, "vel": 0.0, "largo": Vector2(3.0, 4.0), "abre": falta, "alto": 5.0, "curva": Vector2(-0.6, -0.1), "cauda": 0.6, "recua": 0.6, "sobe": falta * 1.1, "cai": falta, "vida": falta + 0.22, "calor": 0.5})
 		x.som("mg_mare_lodo", c, -1.0, 0.7))
 
 
@@ -276,8 +272,7 @@ static func _onda(x: Cena) -> void:
 	var f := x.rumo()
 	var vel := z[Golpes.VEL]
 	# a frente do golpe é o meio da onda: a crista dobra um pouco à frente dela
-	Malhas.vagalhao(x.mundo, c, f, x.pal, {"de": -0.9, "ate": z[Golpes.A] - 0.9, "vel": vel, "largo": Vector2(z[Golpes.B], z[Golpes.CC]), "alto": 6.2, "grosso": 1.1, "curva": Vector2(0.5, 2.5), "dedos": 0.3, "n": 10,
-			"cauda": 0.9, "recua": 1.8, "sobe": 0.3, "cai": z[Golpes.A] / vel - 0.25, "vida": z[Golpes.A] / vel + 0.55, "calor": 0.6})
+	Malhas.vagalhao(x.mundo, c, f, x.pal, {"de": -0.9, "ate": z[Golpes.A] - 0.9, "vel": vel, "largo": Vector2(z[Golpes.B], z[Golpes.CC]), "alto": 6.2, "curva": Vector2(0.2, 1.1), "cauda": 1.4, "recua": 1.8, "sobe": 0.3, "cai": z[Golpes.A] / vel - 0.25, "vida": z[Golpes.A] / vel + 0.55, "calor": 0.6})
 	x.treme(c, 0.7)
 	x.som("bruto", c, 5.0, 0.55)
 	x.som("mg_mare_lodo", c + f * 5.0, 6.0, 0.8)
@@ -286,7 +281,7 @@ static func _onda(x: Cena) -> void:
 		x.depois(d / vel, func() -> void:
 			var q := x.no_chao(c + f * d)
 			for l in [-0.55, 0.5]:
-				_pingos(x, q + Vector3(-f.z, 0, f.x) * l * z[Golpes.B] * 1.2, 1.2, {"qtd": 8, "dir": f * 1.1, "alto": 1.3, "tam": 0.24})
+				_pingos(x, q + Vector3(-f.z, 0, f.x) * l * z[Golpes.B] * 1.2, 1.2, {"qtd": 8, "dir": f * 1.1, "alto": 1.3, "tam": 0.5})
 			x.treme(q, 0.35)
 			x.som("lodo", q, 2.0, 0.55 + 0.05 * k))
 
@@ -331,7 +326,7 @@ static func _dividir(x: Cena) -> void:
 		var voo := x.atraso(i)
 		_pingos(x, de, 0.9, {"qtd": 10, "dir": (p - de).normalized() * 0.5, "alto": 0.6})
 		Malhas.bola(x.mundo, de, p + Vector3(0, 0.5, 0), voo, x.pal, {"raio": 1.15, "arco": 2.6, "calor": 0.9})
-		Malhas.coroa(x.mundo, p, 1.7, x.pal, {"atraso": voo, "alto": 2.1, "n": 10, "vida": 0.9})
+		Malhas.coroa(x.mundo, p, 1.7, x.pal, {"atraso": voo, "alto": 2.1, "vida": 0.9})
 		Malhas.poca(x.mundo, p, 1.5, x.pal, {"atraso": voo + 0.05, "vida": 2.2, "seca": 1.0})
 		x.depois(voo, func() -> void:
 			_pingos(x, p, 1.2, {"qtd": 10})

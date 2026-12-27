@@ -186,10 +186,7 @@ static func _enche_o_sino(x: Cena) -> void:
 	# o cascalho em volta já vibra antes da pancada
 	var no := Malhas.suspensas(x.mundo, c, 3.0, x.raio() * 0.9, x.pal, _pedra({"qtd": 22, "tam": 0.34, "alto": 0.7, "sobe": x.tempo * 0.7}))
 	x.guarda("cascalho", no)
-	if no != null and is_instance_valid(x.preparo):
-		x.preparo.tree_exiting.connect(func() -> void:
-			if is_instance_valid(no):
-				no.cair())
+	x.ao_parar(no, func(n: Node) -> void: n.call(&"cair"))
 	x.som("colosso", c, -2.0, 0.8)
 
 

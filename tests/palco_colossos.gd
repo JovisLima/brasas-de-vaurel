@@ -24,7 +24,7 @@ class Chefe extends "res://scripts/boss.gd":
 
 	func ao_bater(nome: String, zonas: Array = []) -> void:
 		bateu += 1
-		super.ao_bater(nome)
+		super.ao_bater(nome, zonas)
 
 	## As âncoras só com ancoras=1: os fios delas passam na frente de tudo.
 	func _spawn_anchors(tipo: String = "") -> void:

@@ -433,9 +433,9 @@ func _gota() -> ArrayMesh:
 			var c: Array = pt.call(i + 1, j + 1)
 			var d: Array = pt.call(i, j + 1)
 			if j > 0:
-				mol.tri(a, b, c, Color(0, 0, 0, 0))
+				mol.tri(a, c, b, Color(0, 0, 0, 0))
 			if j < nv - 1:
-				mol.tri(a, c, d, Color(0, 0, 0, 0))
+				mol.tri(a, d, c, Color(0, 0, 0, 0))
 	return mol.malha(false)
 
 

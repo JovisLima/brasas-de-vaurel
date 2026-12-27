@@ -44,18 +44,18 @@ void fragment() {
 	vec3 alb;
 	vec3 emi;
 	float fora = 1.0 - abs(dot(normalize(NORMAL), VIEW));
-	vec2 uv = vec2(v_d.x + v_d.z * 0.7, v_d.y * 1.3) * v_raio + semente * 5.0;
-	float relevo = lodo(uv * 1.6, oca * (0.35 + 0.65 * fora), calor * (1.0 - oca * 0.6), alb, emi);
+	vec2 uv = vec2(v_d.x + v_d.z * 0.6, v_d.y * 1.9 + v_d.z * 0.9) * v_raio + semente * 5.0;
+	float relevo = lodo(uv * 1.3, ABERTO, oca * (0.35 + 0.65 * fora), calor * (1.0 - oca * 0.6), alb, emi);
 	float mais = max(0.0, t - estoura);
-	if (mais > 0.0 && texture(ruidos, uv * 0.35 + 0.2).b < mais * 5.0 + v_d.y * 0.25) {
+	if (mais > 0.0 && liso(uv * 1.6, ABERTO) < mais * 5.0 + v_d.y * 0.25) {
 		discard;
 	}
 	// a película estica e a brasa de dentro aparece no meio
 	emi += cor_luz * oca * calor * (1.0 - fora) * (1.0 - fora) * (0.12 + 0.4 * relevo) * brilho;
 	alb *= mix(1.0, 0.55 + 0.45 * smoothstep(-0.9, 0.2, v_d.y), 1.0);
-	NORMAL = dobra(normalize(NORMAL), VERTEX, relevo, 0.07 * v_raio);
+	NORMAL = dobra(normalize(NORMAL), VERTEX, relevo, 0.2 * v_raio);
 	ALBEDO = alb;
-	EMISSION = emi;
+	EMISSION = emi + borda_fria(NORMAL, VIEW);
 	ROUGHNESS = 0.66;
 	SPECULAR = 0.3;
 }

@@ -186,9 +186,9 @@ static func _junta_frio(x: Cena) -> void:
 	var s := Malhas.suspensas(x.mundo, p, 1.2, 3.4, x.pal, {"qtd": 12, "tam": 0.5, "alto": 2.4, "sobe": maxf(0.4, x.tempo * 0.8), "forma": "cristal"})
 	if s != null:
 		x.guarda("lascas", s)
-		x.preparo.tree_exiting.connect(func() -> void:
-			if is_instance_valid(s) and not s.has_meta("foi"):
-				s.cair())
+		x.ao_parar(s, func(n: Node) -> void:
+			if not n.has_meta("foi"):
+				n.call(&"cair"))
 
 
 static func _geada(x: Cena) -> void:
@@ -288,9 +288,9 @@ static func _solta_as_pedras(x: Cena) -> void:
 	x.avisos()
 	var no := x.nas_maos("torre_b", "", x.altura() * 0.2)
 	x.guarda("ameias", no)
-	x.preparo.tree_exiting.connect(func() -> void:
-		if is_instance_valid(no) and not no.has_meta("foi"):
-			no.queue_free())
+	x.ao_parar(no, func(n: Node) -> void:
+		if not n.has_meta("foi"):
+			n.queue_free())
 	for i in 3:
 		var tam: float = [1.7, 1.35, 1.35][i]
 		var b := Malhas.solta(no, "bloco", tam, x.pal, _ameia({"calor": 0.2}))
