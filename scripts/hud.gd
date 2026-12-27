@@ -17,6 +17,7 @@ const FaixaEfeitos = preload("res://scripts/faixa_efeitos.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 const ArvoreTela = preload("res://scripts/arvore_tela.gd")
 const Bardo = preload("res://scripts/bardo.gd")
+const Encaixe = preload("res://scripts/encaixe.gd")
 
 ## [id, nome, cor, ícone]
 const RECURSOS := [
@@ -55,8 +56,24 @@ const COBRE_ESCURO := Color(0.36, 0.19, 0.1)
 const PEDRA := Color(0.1, 0.09, 0.1, 0.86)
 ## Largura da barra de vida do colosso; o texto embaixo dela quebra de linha aí.
 const LARGURA_COLOSSO := 370.0
+## Largura com que os blocos do alto (mapa e estoque, colosso, dia) e os de baixo (espaços e cartão) cabem lado a lado.
+## Numa tela mais estreita (texto maior nas Opções) cada parte encolhe só o que falta.
+const LARGURA_CIMA := 1430.0
+const LARGURA_BAIXO := 1120.0
+## Onde acabam o minimapa e o bloco do dia, de cima para baixo, e quanto este ocupa na largura.
+const FIM_DO_MAPA := 196.0
+const FIM_DO_DIA := 150.0
+const LARGURA_DIA := 440.0
+## Lugar, no cartão do dia, para "Noite 34  ·  Sem Fim" e o tempo que falta.
+const LARGURA_FASE := 218.0
+## Altura, a partir do pé da tela, em que acabam os espaços e, acima deles, os avisos (de ação e curto).
+const ALTO_ESPACOS := 94.0
+const ALTO_AVISOS := 276.0
 
 var raiz: Control
+## As duas partes da tela, cada uma na sua escala (_caber).
+var cima: Control
+var baixo: Control
 var fase_label: Label
 var emblema: TextureRect
 var tempo_label: Label
@@ -74,16 +91,20 @@ var mochila_label: Label
 ## Aro do minimapa: a seta na borda aponta de que lado vem o colosso (sem posição exata).
 var aro_mapa: Anel
 var minimapa: Control
-## Quanto o mapa cresce na tela ao mostrar o mundo inteiro (tecla M).
+## Lado do minimapa e quanto ele cresce, no máximo, ao mostrar o mundo inteiro (tecla M).
+const MAPA_LADO := 184.0
 const MAPA_AMPLIADO := 3.0
 ## Mensagens grandes guardadas à espera da vez; passando disso, as mais velhas saem.
 const FILA_MAX := 4
 var _mapa_aro: Anel
 ## Estoque e objetivo, que dão lugar ao mapa ampliado.
-var _mapa_vizinhos: Array[Control] = []
+var _estoque: PanelContainer
+var _coluna: VBoxContainer
 var _legenda_box: PanelContainer
 var _legenda: GridContainer
 var _legenda_de := ""
+## Com o mapa aberto, de onde até onde os avisos podem ir para não cair em cima da legenda (x e y = esquerda e direita).
+var _vao_avisos := Vector2.ZERO
 ## Objetivo: `objetivo` é o texto pedido (tutorial e afins); sem ele, vale o objetivo da vez.
 var objetivo_box: PanelContainer
 var objetivo_titulo: Label
@@ -130,6 +151,8 @@ var toast_label: Label
 var toast_box: PanelContainer
 var prompt_label: Label
 var prompt_box: PanelContainer
+## Quadro da doma, quando há (doma.gd).
+var doma_box: PanelContainer
 ## Coop: avisos de uma ação de convidado vão para a tela dele (ver main.acao_remota).
 var desvio: Callable
 var message_left := 0.0
@@ -137,6 +160,7 @@ var toast_left := 0.0
 ## Mensagens grandes esperando a vez ([texto, duração]) e há quanto tempo a de agora está na tela.
 var _fila: Array = []
 var _message_ha := 0.0
+var _mensagem_espera := false
 ## Primeira temporada: espaços que ainda não servem para nada ficam escondidos (mostrar_aos_poucos).
 var aos_poucos := false
 var _ja_vistos := {}
@@ -151,11 +175,12 @@ func _ready() -> void:
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	raiz.theme = Tema.criar()
 	add_child(raiz)
+	cima = _parte()
+	baixo = _parte()
 	_montar_mapa()
 	_montar_dia()
 	_montar_colosso()
 	_montar_voce()
-
 
 	# mensagem grande: numa faixa escura no alto do centro, só quando há texto
 	message_box = PanelContainer.new()
@@ -165,11 +190,10 @@ func _ready() -> void:
 	# no alto, entre o cartão do minimapa e o do dia: não cobre o objetivo nem o meio da tela
 	message_box.offset_top = 22.0
 	message_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	raiz.add_child(message_box)
+	cima.add_child(message_box)
 	message = _label(22, message_box)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	message.custom_minimum_size = Vector2(600, 0)
 	message_box.visible = false
 
 	toast_box = _pilula(Color(0.1, 0.08, 0.06, 0.78), Tema.BRASA)
@@ -188,16 +212,43 @@ func _ready() -> void:
 	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	help.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	help.visible = false
-	raiz.add_child(help)
+	baixo.add_child(help)
 	atualizar_ajuda()
 
 	ganhos = Ganhos.new()
 	add_child(ganhos)
 	Game.stock_changed.connect(_refresh_stock)
 	_refresh_stock()
+	get_viewport().size_changed.connect(_caber)
+	_caber()
 
 
 # ---------------------------------------------------------------- montagem
+
+func _parte() -> Control:
+	var c := Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(c)
+	return c
+
+
+## A tela mudou de tamanho (janela, ou "Tamanho do texto e da interface" nas Opções): refaz as escalas e o que depende delas.
+func _caber() -> void:
+	var tela := raiz.get_viewport_rect().size
+	for par in [[cima, LARGURA_CIMA], [baixo, LARGURA_BAIXO]]:
+		var f := Encaixe.quanto(Vector2(par[1], 1.0), tela)
+		par[0].scale = Vector2(f, f)
+		par[0].size = tela / f
+	# numa tela estreita a dica dos controles não tem lugar ao lado dos espaços: fica em cima deles
+	help_dica.offset_bottom = -12.0 if baixo.size.x > LARGURA_BAIXO + 260.0 else -134.0
+	_legenda_de = ""
+	_por_mapa()
+	# os cartões de item ganho ficam entre o bloco do dia e a linha dos avisos
+	var alto := maxf((FIM_DO_DIA + 8.0) * cima.scale.y, tela.y / 2.0 - 190.0)
+	ganhos.coluna.offset_top = alto - tela.y / 2.0
+	ganhos.coluna.pivot_offset.x = ganhos.LARGURA
+	ganhos.coluna.scale = Vector2.ONE * minf(1.0, (tela.y - ALTO_AVISOS * baixo.scale.y - alto) / ganhos.ALTURA)
+
 
 ## Faixa escura de pedra com fio de cobre em cima e embaixo (fundo dos blocos do HUD).
 static func faixa(margem: Vector2 = Vector2(14, 8)) -> StyleBoxFlat:
@@ -216,9 +267,10 @@ func _montar_mapa() -> void:
 	var bloco := Control.new()
 	bloco.position = Vector2(14, 12)
 	bloco.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	raiz.add_child(bloco)
+	cima.add_child(bloco)
 	# painel do estoque, atrás do mapa
 	var est := PanelContainer.new()
+	_estoque = est
 	est.add_theme_stylebox_override("panel", faixa(Vector2(14, 8)))
 	est.position = Vector2(150, 20)
 	est.custom_minimum_size = Vector2(250, 0)
@@ -279,7 +331,7 @@ func _montar_mapa() -> void:
 	var aro := Anel.new()
 	aro.raio = 92.0
 	aro.position = Vector2(0, 0)
-	aro.size = Vector2(184, 184)
+	aro.size = Vector2(MAPA_LADO, MAPA_LADO)
 	bloco.add_child(aro)
 	var recorte := Recorte.new()
 	recorte.raio = 86.0
@@ -297,16 +349,13 @@ func _montar_mapa() -> void:
 	aro_mapa.size = aro.size
 	aro.add_child(aro_mapa)
 	_mapa_aro = aro
-	_mapa_vizinhos.append(est)
 	minimapa.ampliou.connect(_ampliar_mapa)
 	_legenda_box = PanelContainer.new()
 	_legenda_box.add_theme_stylebox_override("panel", faixa(Vector2(12, 8)))
-	_legenda_box.position = Vector2(0, 184.0 * MAPA_AMPLIADO + 10.0)
 	_legenda_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_legenda_box.visible = false
-	bloco.add_child(_legenda_box)
+	cima.add_child(_legenda_box)
 	_legenda = GridContainer.new()
-	_legenda.columns = 3
 	_legenda.add_theme_constant_override("h_separation", 16)
 	_legenda.add_theme_constant_override("v_separation", 2)
 	_legenda.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -317,7 +366,9 @@ func _montar_mapa() -> void:
 	coluna.add_theme_constant_override("separation", 6)
 	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bloco.add_child(coluna)
-	_mapa_vizinhos.append(coluna)
+	_coluna = coluna
+	# com muitos materiais o estoque passa da altura do mapa: o objetivo desce junto, em vez de ficar por baixo dele
+	est.resized.connect(func() -> void: coluna.position.y = maxf(196.0, est.position.y + est.size.y + 8.0))
 	objetivo_box = PanelContainer.new()
 	objetivo_box.add_theme_stylebox_override("panel", faixa(Vector2(12, 8)))
 	objetivo_box.custom_minimum_size = Vector2(400, 0)
@@ -354,11 +405,42 @@ func _montar_mapa() -> void:
 
 ## M: o mapa do mundo inteiro cresce por cima do estoque e do objetivo, com a legenda dos ícones embaixo.
 func _ampliar_mapa(sim: bool) -> void:
-	_mapa_aro.scale = Vector2.ONE * (MAPA_AMPLIADO if sim else 1.0)
-	for v in _mapa_vizinhos:
-		v.visible = not sim
+	_estoque.visible = not sim
 	_legenda_box.visible = false
 	_legenda_de = ""
+	_por_mapa()
+
+
+## Tamanho do mapa e lugar da legenda. Ela fica embaixo dele, ao lado da faixa de efeitos e acima dos espaços; se para isso
+## o mapa tivesse de ficar com menos da metade da altura da tela, vai para baixo do dia, do outro lado.
+func _por_mapa() -> void:
+	var vezes := 1.0
+	_vao_avisos = Vector2(0.0, baixo.size.x)
+	if minimapa.inteiro():
+		var canto: Vector2 = _mapa_aro.get_parent().position
+		var escala := baixo.scale.y / cima.scale.y
+		var linha_avisos := (baixo.size.y - ALTO_AVISOS) * escala
+		var leg := Vector2.ZERO
+		var embaixo := false
+		for colunas in [3, 2] if _legenda_box.visible else []:
+			_legenda.columns = colunas
+			leg = _legenda_box.get_combined_minimum_size()
+			vezes = minf(MAPA_AMPLIADO, ((baixo.size.y - ALTO_ESPACOS) * escala - canto.y - leg.y - 16.0) / MAPA_LADO)
+			var efeitos_x := (baixo.size.x - LARGURA_BAIXO) / 2.0 + faixa_efeitos.position.x
+			embaixo = canto.x + leg.x + 8.0 <= efeitos_x * escala and vezes * MAPA_LADO >= cima.size.y * 0.5
+			if embaixo:
+				_legenda_box.position = canto + Vector2(0, MAPA_LADO * vezes + 8.0)
+				_vao_avisos.x = (canto.x + maxf(leg.x, MAPA_LADO * vezes)) / escala + 12.0
+				break
+		if not embaixo:
+			vezes = minf(MAPA_AMPLIADO, (linha_avisos - canto.y) / MAPA_LADO)
+			_legenda_box.position = Vector2(cima.size.x - 14.0 - leg.x, FIM_DO_DIA + 8.0)
+			if _legenda_box.position.y + leg.y > linha_avisos:
+				_vao_avisos.y = _legenda_box.position.x / escala - 12.0
+		_legenda_box.reset_size()
+	_mapa_aro.scale = Vector2.ONE * vezes
+	# em cima dos espaços (tela estreita), a dica dos controles também dá lugar ao mapa
+	help_dica.visible = not minimapa.inteiro() or help_dica.offset_bottom > -ALTO_ESPACOS
 
 
 ## Só os ícones que estão no mapa agora.
@@ -388,20 +470,20 @@ func _atualizar_legenda() -> void:
 		var l := _label(15, linha, 3)
 		l.text = minimapa.ICONES[n]
 		_legenda.add_child(linha)
-	_legenda_box.reset_size()
 	_legenda_box.visible = not nomes.is_empty()
+	_por_mapa()
 
 
 ## Canto de cima, à direita: dia, tempo, Sino-Brasa e o mostrador do ciclo.
 func _montar_dia() -> void:
 	var bloco := Control.new()
 	bloco.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	bloco.offset_left = -440.0
+	bloco.offset_left = -LARGURA_DIA
 	bloco.offset_right = -14.0
 	bloco.offset_top = 12.0
-	bloco.offset_bottom = 150.0
+	bloco.offset_bottom = FIM_DO_DIA
 	bloco.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	raiz.add_child(bloco)
+	cima.add_child(bloco)
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", faixa(Vector2(14, 8)))
 	card.position = Vector2(0, 16)
@@ -474,7 +556,7 @@ func _montar_colosso() -> void:
 	boss_box.offset_top = 12.0
 	boss_box.offset_bottom = 110.0
 	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	raiz.add_child(boss_box)
+	cima.add_child(boss_box)
 	boss_card = PanelContainer.new()
 	boss_card.add_theme_stylebox_override("panel", faixa(Vector2(12, 6)))
 	boss_card.position = Vector2(48, 12)
@@ -532,12 +614,12 @@ func _montar_colosso() -> void:
 func _montar_voce() -> void:
 	var bloco := Control.new()
 	bloco.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	bloco.offset_left = -560.0
-	bloco.offset_right = 560.0
+	bloco.offset_left = -LARGURA_BAIXO / 2.0
+	bloco.offset_right = LARGURA_BAIXO / 2.0
 	bloco.offset_top = -118.0
 	bloco.offset_bottom = -10.0
 	bloco.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	raiz.add_child(bloco)
+	baixo.add_child(bloco)
 	# cartão do jogador
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", faixa(Vector2(12, 8)))
@@ -559,7 +641,6 @@ func _montar_voce() -> void:
 	oficio_label = _label(15, l1, 3)
 	oficio_label.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
 	oficio_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	oficio_label.clip_text = true
 	oficio_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var l2 := HBoxContainer.new()
 	l2.add_theme_constant_override("separation", 8)
@@ -629,10 +710,11 @@ func _montar_voce() -> void:
 	faixa_efeitos.position = Vector2(396, -56)
 	faixa_efeitos.size = Vector2(FaixaEfeitos.POR_LINHA * (FaixaEfeitos.LADO + FaixaEfeitos.VAO), FaixaEfeitos.LADO)
 	bloco.add_child(faixa_efeitos)
-	# dica dos controles, no canto
-	help_dica = _label(16, raiz, 4)
+	# dica dos controles, no canto, com um fundo leve: em cima da grama e da neve o texto sozinho sumia
+	help_dica = _label(16, baixo, 4)
 	help_dica.text = "%s: controles" % Game.tecla("ajuda")
-	help_dica.add_theme_color_override("font_color", Tema.TEXTO.lerp(Tema.TEXTO_APAGADO, 0.4))
+	help_dica.add_theme_color_override("font_color", Tema.TEXTO.lerp(Tema.TEXTO_APAGADO, 0.25))
+	help_dica.add_theme_stylebox_override("normal", Tema.caixa(Color(PEDRA, 0.6), Color.TRANSPARENT, 0, 6, Vector2(8, 2)))
 	help_dica.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
 	help_dica.grow_vertical = Control.GROW_DIRECTION_BEGIN
 
@@ -660,7 +742,7 @@ func _pilula(fundo: Color, borda: Color) -> PanelContainer:
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	raiz.add_child(p)
+	baixo.add_child(p)
 	return p
 
 
@@ -687,11 +769,25 @@ func _escrever(l: Label, texto: String, largura: float) -> void:
 		l.custom_minimum_size.x = largura
 
 
+## Põe no rótulo só os pedaços do começo ("classe  ·  arma  ·  traje") que cabem em `largura`, em vez de cortar no meio.
+func _ate_onde_cabe(l: Label, texto: String, largura: float) -> void:
+	if l.get_meta("de", "") == texto and float(l.get_meta("largura", 0.0)) == largura:
+		return
+	l.set_meta("de", texto)
+	l.set_meta("largura", largura)
+	var partes := texto.split("  ·  ")
+	l.text = texto
+	while not partes.is_empty() and l.get_minimum_size().x > largura:
+		partes.remove_at(partes.size() - 1)
+		l.text = "  ·  ".join(partes)
+
+
 # ---------------------------------------------------------------- atualização
 
 func _process(delta: float) -> void:
-	_message_ha += delta
-	if message_left > 0.0:
+	if not _mensagem_espera:
+		_message_ha += delta
+	if message_left > 0.0 and not _mensagem_espera:
 		message_left -= delta
 		if message_left <= 0.0:
 			message.text = ""
@@ -699,24 +795,59 @@ func _process(delta: float) -> void:
 			var prox: Array = _fila.pop_front()
 			_por_mensagem(prox[0], prox[1])
 	message_box.visible = message.text != ""
-	message_box.offset_top = boss_box.offset_top + boss_card.get_rect().end.y + 8.0 if boss_box.visible else 22.0
+	if message_box.visible:
+		_por_a_mensagem()
 	if toast_left > 0.0:
 		toast_left -= delta
 		if toast_left <= 0.0:
 			toast_label.text = ""
 	toast_box.visible = toast_label.text != ""
 	prompt_box.visible = prompt_label.text != ""
-	# os avisos ficam acima da faixa de efeitos
-	var acima := faixa_efeitos.altura()
-	prompt_box.offset_bottom = -124.0 - acima
-	# o aviso de ação tem duas linhas perto de quem vende e melhora: o aviso curto sobe para não cair em cima dele
-	toast_box.offset_bottom = prompt_box.offset_bottom - maxf(48.0, prompt_box.size.y + 8.0 if prompt_box.visible else 0.0)
-	# a lista de controles vem logo acima do que estiver à vista
-	help.offset_bottom = prompt_box.offset_bottom
+	_empilhar_avisos()
+	_atualizar_legenda()
+
+
+## Os avisos ficam acima da faixa de efeitos, um em cima do outro: a doma (doma.gd), o aviso de ação, o curto e a lista de
+## controles. Com o mapa aberto, vão para o lado o que for preciso para não cair em cima da legenda.
+func _empilhar_avisos() -> void:
+	var y := -130.0 - faixa_efeitos.altura()
+	if doma_box != null and doma_box.visible:
+		doma_box.offset_bottom = y
+		y -= doma_box.size.y + 8.0
+	prompt_box.offset_bottom = y
+	# o aviso de ação tem duas linhas perto de quem vende e melhora: o curto sobe para não cair em cima dele
+	toast_box.offset_bottom = y - maxf(48.0, prompt_box.size.y + 8.0 if prompt_box.visible else 0.0)
+	help.offset_bottom = y
 	for aviso in [prompt_box, toast_box]:
 		if aviso.visible:
 			help.offset_bottom = aviso.offset_bottom - aviso.size.y - 8.0
-	_atualizar_legenda()
+		var meia: float = aviso.size.x / 2.0
+		aviso.offset_left = minf(maxf(baixo.size.x / 2.0, _vao_avisos.x + meia), maxf(_vao_avisos.y - meia, meia)) - baixo.size.x / 2.0
+		aviso.offset_right = aviso.offset_left
+	# numa tela baixa (texto maior) a lista de controles não cabe em cima dos avisos: fica no lugar deles, e o objetivo, se
+	# ela chegar até ele, sai enquanto ela está aberta
+	var teto := maxf(FIM_DO_MAPA, message_box.get_rect().end.y if message_box.visible else 0.0) * cima.scale.y / baixo.scale.y
+	if help.visible and baixo.size.y + help.offset_bottom - help.size.y < teto + 8.0:
+		prompt_box.visible = false
+		toast_box.visible = false
+		help.offset_bottom = y
+	# nem assim: a mensagem do alto espera a lista fechar, e o tempo dela não corre
+	_mensagem_espera = message_box.visible and help.visible and help.get_global_rect().intersects(message_box.get_global_rect())
+	if _mensagem_espera:
+		message_box.visible = false
+	_coluna.visible = not minimapa.inteiro() and not (help.visible and help.get_global_rect().intersects(_coluna.get_global_rect()))
+
+
+## A mensagem grande ocupa o vão entre o estoque (ou o mapa aberto) e o dia, no meio da tela sempre que dá, e embaixo da
+## barra do colosso.
+func _por_a_mensagem() -> void:
+	var esq: float = _estoque.get_parent().position.x + (_estoque.get_rect().end.x if _estoque.visible else MAPA_LADO * _mapa_aro.scale.x) + 12.0
+	var dir := cima.size.x - LARGURA_DIA - 12.0
+	message.custom_minimum_size.x = minf(600.0, dir - esq - 56.0)
+	var meia := message_box.get_combined_minimum_size().x / 2.0
+	message_box.offset_left = clampf(cima.size.x / 2.0, esq + meia, maxf(esq + meia, dir - meia)) - cima.size.x / 2.0
+	message_box.offset_right = message_box.offset_left
+	message_box.offset_top = boss_box.offset_top + boss_card.get_rect().end.y + 8.0 if boss_box.visible else 22.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -766,10 +897,10 @@ func _pulsar(n: Control) -> void:
 ## armadura, traje, refeicao ([nome, segundos]), pontos (da árvore) e objetivo (o da vez).
 func set_estado(d: Dictionary) -> void:
 	var noite: bool = d["fase"] == "Noite"
-	fase_label.text = ("%s %d de %d" % [d["fase"], d["dia"], d["total"]]) if int(d["total"]) > 0 else "%s %d  ·  Sem Fim" % [d["fase"], d["dia"]]
+	tempo_label.text = String(d["tempo"])
+	_ate_onde_cabe(fase_label, ("%s %d de %d" % [d["fase"], d["dia"], d["total"]]) if int(d["total"]) > 0 else "%s %d  ·  Sem Fim" % [d["fase"], d["dia"]], LARGURA_FASE - tempo_label.get_minimum_size().x)
 	fase_label.add_theme_color_override("font_color", Tema.NOITE if noite else Tema.DIA)
 	emblema.modulate = Color(0.55, 0.65, 1.0) if noite else Color.WHITE
-	tempo_label.text = String(d["tempo"])
 	mostrador.noite = noite
 	mostrador.ciclo = float(d.get("ciclo", 0.75 if noite else 0.25))
 	mostrador.queue_redraw()
@@ -801,7 +932,8 @@ func set_estado(d: Dictionary) -> void:
 	var of_id := String(d.get("oficio_id", ""))
 	nome_label.text = String(d.get("nome", ""))
 	nome_label.visible = nome_label.text != ""
-	oficio_label.text = String(d["oficio"])
+	# o que não couber já está à vista: a arma e o traje nos espaços, a classe no retrato
+	_ate_onde_cabe(oficio_label, String(d["oficio"]), vida_barra.size.x - (nome_label.get_minimum_size().x + 8.0 if nome_label.visible else 0.0))
 	nivel_label.text = "Nv %d" % int(d.get("nivel", 1))
 	var xp: Vector2i = d.get("xp", Vector2i.ZERO)
 	xp_barra.max_value = maxf(float(xp.y), 1.0)
@@ -922,7 +1054,7 @@ func set_prompt(text: String) -> void:
 	var v := Game.tecla("melhorar")
 	if v != "V" and text != "":
 		text = text.replace("V:", v + ":")
-	prompt_label.text = text
+	_escrever(prompt_label, text, baixo.size.x - 60.0)
 
 
 ## Lista de controles (H), com as teclas atuais ou os botões do controle.
@@ -1062,7 +1194,7 @@ func toast(text: String, duration: float = 2.5) -> void:
 	if desvio.is_valid():
 		desvio.call(text, false, 0.0)
 		return
-	toast_label.text = text
+	_escrever(toast_label, text, baixo.size.x - 60.0)
 	toast_left = duration
 	if text != "" and not toast_box.visible:
 		Movimento.entrar(toast_box, 0.92)
@@ -1077,6 +1209,7 @@ class Ajuda extends PanelContainer:
 	const COLUNAS := 4
 	const LARGURA := 1060.0
 	const VAO := 20
+	const LETRA := 15
 
 	var text := "":
 		set(valor):
@@ -1090,24 +1223,35 @@ class Ajuda extends PanelContainer:
 		for c in get_children():
 			remove_child(c)
 			c.queue_free()
-		var teclas := PackedStringArray()
+		var coluna := (LARGURA - VAO * (COLUNAS - 1)) / COLUNAS
+		var fonte := get_theme_font("normal_font", "RichTextLabel")
+		var itens := []  # [texto, quantas linhas ocupa]
 		var frases := PackedStringArray()
+		var total := 0
 		for linha in tr(text).split("\n"):
 			for p in linha.split("  ·  "):
 				var i := p.find(": ")
 				if i > 0 and i < 40:
-					teclas.append("[color=#%s]%s[/color]  %s" % [Tema.BRASA_CLARA.to_html(false), p.left(i), p.substr(i + 2)])
+					var ocupa := ceili(fonte.get_string_size(p, HORIZONTAL_ALIGNMENT_LEFT, -1, LETRA).x / coluna)
+					itens.append(["[color=#%s]%s[/color]  %s" % [Tema.BRASA_CLARA.to_html(false), p.left(i), p.substr(i + 2)], ocupa])
+					total += ocupa
 				else:
 					frases.append(p)
 		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 8)
+		vb.add_theme_constant_override("separation", 6)
 		add_child(vb)
-		var linha_h := HBoxContainer.new()
-		linha_h.add_theme_constant_override("separation", VAO)
-		vb.add_child(linha_h)
-		var cada := ceili(teclas.size() / float(COLUNAS))
-		for k in COLUNAS:
-			_texto(linha_h, "\n".join(teclas.slice(k * cada, (k + 1) * cada)), (LARGURA - VAO * (COLUNAS - 1)) / COLUNAS)
+		var fila := HBoxContainer.new()
+		fila.add_theme_constant_override("separation", VAO)
+		vb.add_child(fila)
+		# colunas da mesma altura: passa para a próxima quando a da vez enche
+		var alto := ceili(total / float(COLUNAS))
+		while not itens.is_empty():
+			var linhas := PackedStringArray()
+			var n := 0
+			while not itens.is_empty() and (n + int(itens[0][1]) <= alto or linhas.is_empty() or fila.get_child_count() == COLUNAS - 1):
+				n += int(itens[0][1])
+				linhas.append(itens.pop_front()[0])
+			_texto(fila, "\n".join(linhas), coluna)
 		for f in frases:
 			_texto(vb, f, LARGURA)
 
@@ -1119,9 +1263,8 @@ class Ajuda extends PanelContainer:
 		r.scroll_active = false
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		r.custom_minimum_size.x = largura
-		r.add_theme_font_size_override("normal_font_size", 15)
+		r.add_theme_font_size_override("normal_font_size", LETRA)
 		r.add_theme_color_override("default_color", Tema.TEXTO)
-		r.add_theme_constant_override("line_separation", 3)
 		r.text = txt
 		pai.add_child(r)
 
