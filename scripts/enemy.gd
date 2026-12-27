@@ -1473,6 +1473,7 @@ func rugir() -> void:
 ## tools/gesto_nos_brutos.py). Só para o primeiro (visto, ou que acertou de longe), e nunca com ele já em cima. Os colossos
 ## têm o deles (boss.gd).
 const DESAFIO := 1.5
+const DESAFIO_FIRME := DESAFIO * 0.85  # até aqui os pés ficam plantados; daí ele já sai andando, com o fim do clipe ou não
 const DESAFIO_PERTO := 3.5
 var _desafiou := false
 ## Está parado por causa do rugido: a tontura corta (stun).
@@ -1486,7 +1487,7 @@ func _desafiar() -> bool:
 	if is_colossus or windup_left > 0.0 or stun_left > 0.0 or not mostrar_desafio(Util.flat_dist(target.global_position, global_position)):
 		return false
 	_rugindo = true
-	parado_left = maxf(parado_left, DESAFIO * 0.85)
+	parado_left = maxf(parado_left, DESAFIO_FIRME)
 	attack_cd = maxf(attack_cd, DESAFIO)
 	if main != null and Rede.host():
 		Rede.a_todos(&"efeito", ["chefe_ruge", global_position, [get_instance_id()]])
@@ -1495,7 +1496,7 @@ func _desafiar() -> bool:
 
 ## O gesto e a voz, aqui e nos convidados (impactos.gd). false se o modelo não tiver o clipe ou se o alvo estiver perto demais.
 func mostrar_desafio(dist: float = INF) -> bool:
-	if dist < DESAFIO_PERTO or modelo == null or not modelo.has_method("especial") or not modelo.especial("rugido", DESAFIO):
+	if dist < DESAFIO_PERTO or modelo == null or not modelo.has_method("especial") or not modelo.especial("rugido", DESAFIO, DESAFIO_FIRME):
 		return false
 	_rugido_cd = Time.get_ticks_msec() / 1000.0 + randf_range(4.0, 7.0)
 	var boca := global_position + Vector3(0, 1.6, 0)
