@@ -6,6 +6,7 @@ extends Node3D
 const Util = preload("res://scripts/util.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
 const Malhas = preload("res://scripts/vfx_malhas.gd")
+const VfxTiro = preload("res://scripts/vfx_tiro.gd")
 const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
 
 const COMPRIDA := 0.84
@@ -19,9 +20,11 @@ const ALTO_CASA := 6.4
 const MADEIRA := Color(0.5, 0.37, 0.23)
 
 ## Rastro do voo, para ficar largo na ponta e fino na cauda: [meia largura (m) para o lado e para cima, segundos].
-const RASTRO := [[Vector3(0.2, 0, 0), 0.15], [Vector3(0, 0.15, 0), 0.24], [Vector3(0.075, 0, 0), 0.42]]
+const RASTRO := [[Vector3(0.06, 0, 0), 0.3], [Vector3(0, 0.045, 0), 0.4]]
 
 var _pano: Node3D
+var _no_ar: CPUParticles3D  # a chama que fica no caminho; no voo, a do dardo toma o lugar dela
+var _dardo: MeshInstance3D
 var _emissores: Array = []
 var _luz: OmniLight3D
 var _fitas: Array = []
@@ -63,6 +66,7 @@ func acender() -> void:
 	escuro.color_ramp = C.rampa(0.4, true)
 	escuro.scale_amount_curve = C.curva(0.5, 1.5)
 	var chama := _emissor("chama_4x4", false, 0.34, C.n(12), 0.34, true)
+	_no_ar = chama
 	chama.gravity = Vector3(0, 2.4, 0)
 	chama.angle_min = -14.0
 	chama.angle_max = 14.0
@@ -109,6 +113,12 @@ func _riscar() -> void:
 		return
 	var pal := C.paleta(Color(1.0, 0.5, 0.15))
 	var meio := Vector3(0, 0, -COMPRIDA * 0.9)
+	if _no_ar != null:
+		_no_ar.emitting = false
+	# a labareda deita com o vento e lambe a haste inteira
+	_dardo = VfxTiro.dardo(_pano, "fogo", 0.15, 0.2, {"bola": 0.35, "ritmo": 1.7, "brilho": 1.1})
+	var mat := _dardo.material_override as ShaderMaterial
+	create_tween().tween_method(func(k: float) -> void: mat.set_shader_parameter("cauda", k), 0.2, 1.7, 0.14)
 	for r in RASTRO:
 		for lado in [-1.0, 1.0]:
 			_fitas.append(Malhas.rastro(get_parent(), self, meio + r[0] * lado, meio, pal, {"dura": r[1], "corpo": 0.7, "brilho": 1.25, "riscos": Vector2(1.6, 0.8)}))
@@ -121,6 +131,11 @@ func _acabar() -> void:
 			f.visible = false
 	for p in _emissores:
 		p.emitting = false
+	if _dardo != null:  # o estouro de quem chegou toma o lugar dela
+		var mat := _dardo.material_override as ShaderMaterial
+		create_tween().tween_method(func(k: float) -> void:
+			mat.set_shader_parameter("cauda", 1.7 * k)
+			mat.set_shader_parameter("forca", minf(1.0, k * 2.0)), 1.0, 0.0, 0.1)
 	for r in _fitas:
 		if is_instance_valid(r):
 			r.soltar()
