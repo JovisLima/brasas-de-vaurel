@@ -113,9 +113,10 @@ func _nome_chefe(kind: String) -> String:
 
 # ---------------------------------------------------------------- tempo
 
+## De noite para o dia: sai só o colosso. Os Enfumados ficam e continuam atacando, como no jogo.
 func _pular_fase() -> void:
 	if main.is_night:
-		_limpar_noite()
+		_tirar_colosso()
 		main._start_day()
 	else:
 		main._start_night()
@@ -137,14 +138,20 @@ func _ir_para_noite() -> void:
 	main.hud.toast("Pulou para a noite %d." % alvo)
 
 
+## Tira o colosso desta noite sem dar recompensa.
+func _tirar_colosso() -> void:
+	if not is_instance_valid(main.colossus):
+		return
+	if main.colossus.kind == "silencio":
+		main._silence(false)
+	main.colossus.queue_free()
+	main.colossus = null
+	main.hud.set_boss("")
+
+
 ## Tira os monstros e o colosso desta noite sem dar recompensa.
 func _limpar_noite() -> void:
-	if is_instance_valid(main.colossus):
-		if main.colossus.kind == "silencio":
-			main._silence(false)
-		main.colossus.queue_free()
-		main.colossus = null
-		main.hud.set_boss("")
+	_tirar_colosso()
 	main.levas.clear()
 	main.spawn_queue = 0
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -194,8 +201,7 @@ func _variante_de(kind: String) -> String:
 func _chamar(kind: String) -> void:
 	if not main.is_night:
 		main._start_night()
-		if is_instance_valid(main.colossus):
-			_limpar_colosso_sem_recompensa()
+		_tirar_colosso()
 	main._spawn_boss(kind, -1, _variante_de(kind))
 	main.hud.show_message("%s emergiu da névoa em %s." % [main.colossus.boss_name(), main.NINHOS[main.ninho_atual]["nome"]], 4.0)
 
@@ -226,13 +232,6 @@ func _mascote(id: String) -> void:
 		main.mascotes.escolher(id)
 	else:
 		main.mascotes.ganhar(id)
-
-
-func _limpar_colosso_sem_recompensa() -> void:
-	if main.colossus.kind == "silencio":
-		main._silence(false)
-	main.colossus.queue_free()
-	main.colossus = null
 
 
 ## Tira as defesas (carapaça, fios, escudo, divisões) e derruba: o colosso cai com todas as recompensas.

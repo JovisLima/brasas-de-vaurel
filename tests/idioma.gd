@@ -64,6 +64,11 @@ func _frases() -> void:
 	igual("Retorno à vila pronto em 3:05.", "Return to village ready in 3:05.")
 	igual("Noite 7\nCarapaçu emergiu da névoa em Geleira do Vento, a norte!\nVá ao encontro dele antes que chegue ao Sino-Brasa.",
 		"Night 7\nCarapaçu emerged from the mist in Wind Glacier, to the north!\nGo meet it before it reaches the Emberbell.")
+	igual("Dia 6\n12 Enfumados da noite ainda atacam a vila. Eles só param quando caírem.",
+		"Day 6\n12 Smokeborn from the night are still attacking the village. They only stop when they fall.")
+	igual("Portão do Bosque desabou! Ivo pega as armas.", "Grove Gate collapsed! Ivo takes up arms.")
+	igual("Portão das Salinas desabou! Ivo, Nena e Tito pegam as armas.", "Salt Flats Gate collapsed! Ivo, Nena and Tito take up arms.")
+	igual("Há monstros nos escombros: Portão da Ruína. Derrube-os antes de reerguer.", "There are monsters on the rubble: Ruin Gate. Bring them down before rebuilding.")
 	igual("Noite 4\nCarapaçu de Água emergiu da névoa em Geleira do Vento, a norte!\nVá ao encontro dele antes que chegue ao Sino-Brasa.",
 		"Night 4\nWater Carapaçu emerged from the mist in Wind Glacier, to the north!\nGo meet it before it reaches the Emberbell.")
 	igual("Esta noite vem algo grande. Carapaçu de Água vem aí: use Gelo ou Raio.", "Something big is coming tonight. Water Carapaçu is coming: use Ice or Lightning.")

@@ -232,6 +232,10 @@ const LONGE_MIUDO := 88.0
 ## sumia inteiro com pedrinhas ainda na tela, piscando de quem andava pela divisa.
 const BLOCO_MIUDO := 32.0
 const LONGE_GRANDE := 170.0
+## Rochas e peças pesadas também em blocos menores: num bloco de 64 m entravam na tela e na sombra dezenas de cópias
+## que ninguém via (a câmera do jogo vê uns 60 × 40 m).
+const BLOCO_PESADO := 32.0
+const PESADA_TRIS := 1500
 const MIUDOS := ["grass", "flower", "plant_", "mushroom", "lily", "path_stone", "rock_small", "stump", "log", "crop", "cactus_short",
 	"nat_grama", "nat_flores", "nat_margaridas", "nat_campainhas", "nat_botoes_ouro", "nat_capim", "nat_samambaia", "nat_cogumelos", "nat_pedrinha", "nat_pedra_trilha", "nat_musgo", "nat_toco", "nat_tronco", "nat_arbusto", "lg_arbusto", "nat_pinheirinho4",
 	"nat_galhos", "nat_capim", "nat_agave", "nat_seixos", "nat_praia_",
@@ -351,7 +355,8 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 	var tripo := caminho.begins_with("tripo/")
 	var miudo := eh_miudo(caminho)
 	var arvore := max_tris > 0 and caminho.get_file().begins_with("nat_arvore")
-	var bloco := ARVORE_BLOCO if arvore else (BLOCO_MIUDO if miudo else BLOCO)
+	var pesada := malhas.any(func(par): return _tris(leve(par[0], max_tris) if max_tris > 0 else par[0]) >= PESADA_TRIS)
+	var bloco := ARVORE_BLOCO if arvore else (BLOCO_MIUDO if miudo else (BLOCO_PESADO if pesada else BLOCO))
 	# separa as cópias em blocos pela posição
 	var blocos := {}
 	for k in transforms.size():

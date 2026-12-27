@@ -112,6 +112,10 @@ static func sphere(r: float) -> SphereMesh:
 	var s := SphereMesh.new()
 	s.radius = r
 	s.height = r * 2.0
+	# o padrão da Godot (64 × 32) dá 4 mil triângulos até numa bolinha de 4 cm. Aqui a borda erra no máximo 4 mm,
+	# um quarto de pixel no zoom mais perto: a mesma bola, com uma fração do peso
+	s.radial_segments = clampi(ceili(PI / acos(1.0 - 0.004 / maxf(r, 0.008))), 8, 64)
+	s.rings = maxi(s.radial_segments / 2, 4)
 	return s
 
 

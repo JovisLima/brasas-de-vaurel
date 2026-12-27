@@ -208,6 +208,9 @@ func save_season(main, meio: bool = false) -> void:
 		# cada portão e cada vigia tem o seu nível (na ordem em que a vila monta)
 		"portoes_niveis": main.get_tree().get_nodes_in_group("portoes").map(func(g): return int(g.level)),
 		"vigias_niveis": main.get_tree().get_nodes_in_group("vigias").map(func(v): return int(v.nivel)),
+		# vida de cada portão (fração; -1 = a portaria desabou) e os monstros da noite que ainda atacam a vila
+		"portoes_vida": main.get_tree().get_nodes_in_group("portoes").map(func(g): return -1.0 if g.desabado else g.health / g.max_health),
+		"inimigos": main.foto_atacantes(),
 		"mochila": Game.mochila(p),
 		"evento": main.evento,
 		"tempo": main.tempo.codigo(),
