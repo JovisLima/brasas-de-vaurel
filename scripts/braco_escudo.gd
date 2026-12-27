@@ -1,7 +1,7 @@
 ## Braço do escudo (Baluarte): depois de todas as animações, leva o braço esquerdo para onde fica o de quem segura
 ## um escudo: dobrado ao lado do corpo andando, à frente do peito no golpe, na Investida de Escudo e na Muralha
 ## Viva. O escudo já vai preso no antebraço (escudo.gd): aqui só se escreve a rotação do braço, do antebraço e da mão.
-## Quem manda na guarda é o player.gd, por `corpo.guarda` ("", "investida" ou "muralha").
+## Quem manda na guarda é o player.gd, por `corpo.guarda` ("", "investida" ou "muralha"), e o boneco.gd ("vitrine").
 extends SkeletonModifier3D
 
 ## pose -> [pulso a partir do ombro (m: + esquerda, + cima, + frente), para onde o cotovelo aponta, para onde a frente
@@ -13,6 +13,8 @@ const POSES := {
 	# aqui o antebraço vai deitado na frente do peito, para o escudo ficar em pé
 	"investida": [Vector3(-0.2, -0.2, 0.22), Vector3(0.75, -0.45, 0.47), Vector3(-0.05, 0.12, 1.0), 0.0],
 	"muralha": [Vector3(-0.23, -0.18, 0.22), Vector3(0.75, -0.45, 0.47), Vector3(0.0, 0.04, 1.0), 0.0],
+	# parado para ser visto (lobby e prévia dos menus): a frente do escudo virada para a câmera, sem tapar o peito
+	"vitrine": [Vector3(-0.14, -0.3, 0.22), Vector3(0.8, -0.6, 0.0), Vector3(0.35, 0.05, 0.93), 1.0],
 }
 ## Golpes em que a coreografia usa o braço do escudo: aqui o braço fica com a animação.
 const LIVRES := ["escudada", "investida_escudo", "muralha_viva"]

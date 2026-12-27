@@ -53,6 +53,8 @@ static func montar(pivo: Node3D, v: Dictionary) -> Dictionary:
 	var pose = _de_pe(pivo, corpo, arma_id)
 	if v.get("escudo", true):
 		Escudo.vestir(corpo, pose, oficio, arma_id, String(v.get("pintura", "")))
+	if pose != null:
+		pose.guarda = "vitrine"
 	return {"corpo": corpo, "pose": pose, "tripo": true}
 
 
