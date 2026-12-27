@@ -708,7 +708,8 @@ func _process(delta: float) -> void:
 	# os avisos ficam acima da faixa de efeitos
 	var acima := faixa_efeitos.altura()
 	prompt_box.offset_bottom = -124.0 - acima
-	toast_box.offset_bottom = -172.0 - acima
+	# o aviso de ação tem duas linhas perto de quem vende e melhora: o aviso curto sobe para não cair em cima dele
+	toast_box.offset_bottom = prompt_box.offset_bottom - maxf(48.0, prompt_box.size.y + 8.0 if prompt_box.visible else 0.0)
 	help.offset_bottom = -222.0 - acima
 	_atualizar_legenda()
 
