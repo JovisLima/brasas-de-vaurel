@@ -547,7 +547,7 @@ func _ready() -> void:
 	coleta.main = self
 	add_child(coleta)
 	_build_world()
-	_carregou(0.49, "Levantando a vila...")
+	_carregou(0.315, "Levantando a vila...")
 
 	dificuldade = String(Game.partida.get("dificuldade", Save.account.get("dificuldade", Game.DIFICULDADE_PADRAO)))
 	if not Game.DIFICULDADES.has(dificuldade) or not dificuldade_liberada(dificuldade) or desafio.ativo:
@@ -595,7 +595,7 @@ func _ready() -> void:
 	nena.rotation.y = -0.2  # de frente para o sino, com o curtume atrás
 	set_oficina("ivo", 1)
 	set_oficina("nena", 1)
-	_carregou(0.56)
+	_carregou(0.345)
 
 	ilda = NpcScript.new()
 	ilda.kind = "ilda"
@@ -655,15 +655,17 @@ func _ready() -> void:
 	travessia.main = self
 	add_child(travessia)
 	travessia.montar()
+	_carregou(0.37, "", 0.45)
 	exploracao = ExploracaoScript.new()
 	exploracao.main = self
 	add_child(exploracao)
 	exploracao.montar()
+	_carregou(0.455)
 	marcos = MarcosScript.new()
 	marcos.main = self
 	add_child(marcos)
 	marcos.montar()
-	_carregou(0.635, "Chamando os moradores...")
+	_carregou(0.485, "Chamando os moradores...")
 	lobby = LobbyScript.new()
 	lobby.main = self
 	add_child(lobby)
@@ -725,22 +727,22 @@ func _ready() -> void:
 	multidao = MultidaoScript.new()
 	multidao.main = self
 	add_child(multidao)
-	_carregou(0.68, "Erguendo a muralha...")
+	_carregou(0.5, "Erguendo a muralha...")
 	_build_walls()
 	vila_arte = VilaArteScript.new()
 	vila_arte.name = "VilaArte"
 	vila_arte.main = self
 	add_child(vila_arte)
 	vila_arte.montar()
-	_carregou(0.71, "Plantando o bosque...")
+	_carregou(0.53, "Plantando o bosque...")
 	_scatter_resources()
-	_carregou(0.745, "Espalhando pedras e flores...")
+	_carregou(0.56, "Espalhando pedras e flores...", 0.655)
 	natureza = NaturezaVivaScript.new()
 	natureza.main = self
 	add_child(natureza)
 	natureza.montar()
 	_decorate()
-	_carregou(0.865)
+	_carregou(0.66)
 	_assentar(self)
 	coleta.fixar_transforms()
 	cantos = CantosScript.new()
@@ -760,12 +762,13 @@ func _ready() -> void:
 	avisos_obras.name = "AvisosObras"
 	avisos_obras.main = self
 	add_child(avisos_obras)
+	_carregou(0.67, "", 0.81)
 	pedras = PedrasScript.new()
 	pedras.montar(self)
 	Modelos.acertar_trocas(get_tree())
 	acamp_solido = AcampSolidoScript.new()
 	acamp_solido.montar(self)
-	_carregou(0.866, "Soltando os bichos...")
+	_carregou(0.815, "Soltando os bichos...")
 	coleta_chao = ColetaChaoScript.new()
 	coleta_chao.name = "ColetaChao"
 	coleta_chao.main = self
@@ -798,7 +801,7 @@ func _ready() -> void:
 		var grama = load("res://scripts/grama.gd").new()
 		grama.main = self
 		add_child(grama)
-	_carregou(0.87, "Acendendo as fogueiras...")
+	_carregou(0.82, "Acendendo as fogueiras...")
 	bell.sombra_da_luz(self)
 	encontros = EncontrosScript.new()
 	encontros.main = self
@@ -827,6 +830,7 @@ func _ready() -> void:
 	fauna_viva.main = self
 	add_child(fauna_viva)
 	fauna_viva.montar()
+	_carregou(0.85, "", 0.935)
 	_populate_camps()
 	if Rede.cliente():
 		# no convidado, quem simula os Enfumados é o anfitrião
@@ -836,7 +840,7 @@ func _ready() -> void:
 			e.queue_free()
 		guards.clear()
 
-	_carregou(0.925, "Vestindo o viajante...")
+	_carregou(0.94, "Vestindo o viajante...")
 	player = PlayerScript.new()
 	player.main = self
 	player.personagem = VisualJogadorScript.codigo_da_conta()
@@ -855,7 +859,6 @@ func _ready() -> void:
 	camera.global_position = player.global_position + CAMERA_OFFSET
 	camera.look_at(player.global_position)
 
-	_carregou(0.93)
 	hud = HudScript.new()
 	add_child(hud)
 	doma = DomaScript.new()
@@ -869,7 +872,6 @@ func _ready() -> void:
 	inventario = InventarioScript.new()
 	inventario.main = self
 	add_child(inventario)
-	_carregou(0.94)
 	cenas = CenasScript.new()
 	cenas.main = self
 	add_child(cenas)
@@ -883,7 +885,6 @@ func _ready() -> void:
 	teste_dev.main = self
 	add_child(teste_dev)
 	Qualidade.aplicar(self)
-	_carregou(0.95)
 	Game.diagnostico.estado_do_jogo = _estado_para_relatorio
 	Game.diagnostico.avisar = _aviso_do_relatorio
 	if Rede.cliente():
@@ -924,10 +925,19 @@ func _semente_da_partida() -> int:
 	return guardada if guardada != 0 else randi()
 
 
-## Avança a tela de carregamento, quando há uma. As frações vieram de medir a montagem.
-func _carregou(fracao: float, texto: String = "") -> void:
+## Avança a tela de carregamento, quando há uma. As frações vieram de medir a montagem. `ate` é onde termina a etapa que
+## começa aqui: o que demora dentro dela diz quanto já fez com _andou(), para a barra nunca ficar parada.
+var _etapa := Vector2.ZERO
+func _carregou(fracao: float, texto: String = "", ate: float = 0.0) -> void:
+	_etapa = Vector2(fracao, maxf(ate, fracao))
 	if carregando != null:
 		carregando.passo(fracao, texto)
+
+
+## Quanto da etapa atual já foi (0 a 1).
+func _andou(parte: float) -> void:
+	if carregando != null:
+		carregando.passo(lerpf(_etapa.x, _etapa.y, parte))
 
 
 # ---------------------------------------------------------------- mundo
@@ -1189,6 +1199,7 @@ func _montar_chao() -> void:
 	# ~600 mil triângulos do mapa inteiro entravam em cada passada de todo quadro (cor, profundidade e sombra)
 	var mat_chao := ChaoScript.material()
 	for bz in range(0, lado - 1, CHAO_LADRILHO):
+		_andou(float(bz) / lado)
 		for bx in range(0, lado - 1, CHAO_LADRILHO):
 			var malha_chao := _ladrilho_do_chao(bx, bz, ruido)
 			if malha_chao == null:
@@ -1296,7 +1307,7 @@ func _peso_trilha(p: Vector3) -> float:
 		return 0.0
 	var q := Vector2(p.x, p.z)
 	var melhor := 0.0
-	for t in relevo._trilhas:
+	for t in relevo.trilhas_perto(q):
 		var pr: Vector3 = relevo.proj_trilha(t, q)
 		var s: float = pr.y
 		if s > LARGURA_TRILHA * 0.8:
@@ -1781,37 +1792,37 @@ func _build_world() -> void:
 				var a := rng.randf() * TAU
 				specs_lagos.append([center + Vector3(cos(a), 0, sin(a)) * rng.randf_range(20.0, 30.0), rng.randf_range(3.5, 5.0), true])
 	relevo = RelevoScript.new(self, semente)
-	_carregou(0.01, "Erguendo as chapadas...")
+	_carregou(0.01, "Erguendo as chapadas...", 0.115)
 	relevo.montar(trilhas, specs_lagos)
 	# texturas de altura e de bioma para o acabamento fosco (oclusão no pé, cobertura, rugosidade)
 	ArteFosca.assar_mapa(self)
-	_carregou(0.3)
+	_carregou(0.14, "", 0.205)
 	_montar_chao()
-	_carregou(0.39, "Enchendo o mar de névoa...")
+	_carregou(0.205, "Enchendo o mar de névoa...")
 	_montar_mar()
-	_carregou(0.4)
+	_carregou(0.215)
 	_no_relevo = Node3D.new()
 	_no_relevo.name = "Relevo"
 	_no_relevo.set_meta("relevo", true)
 	add_child(_no_relevo)
 	for i in trilhas.size():
 		_trilha(trilhas[i][0], trilhas[i][1], relevo._trilhas[i])
-	_carregou(0.405, "Abrindo as estradas...")
+	_carregou(0.22, "Abrindo as estradas...")
 	lagos.clear()
 	corpos_lagos.clear()
 	for l in specs_lagos:
 		_lago(l[0], l[1], l[2], l.size() > 3 and l[3])
 	# a estrada em 3D por cima da terra batida pintada (depois dos lagos, que cortam a estrada)
-	_carregou(0.42)
+	_carregou(0.23)
 	estradas = EstradaScript.new()
 	estradas.montar(self, _no_relevo)
-	_carregou(0.43)
+	_carregou(0.245)
 	_enfeitar_relevo()
-	_carregou(0.44)
+	_carregou(0.25)
 	paredoes = LajesScript.new()
 	paredoes.main = self
 	paredoes.montar(_no_relevo, semente)
-	_carregou(0.48)
+	_carregou(0.29)
 	for r in regioes:
 		var center: Vector3 = r["centro"]
 		var dir: Vector3 = r["dir"]
@@ -2144,7 +2155,7 @@ func _decorate() -> void:
 	var enfeites := int(area_total * 0.045)
 	for k in enfeites:
 		if k % 1000 == 0:
-			_carregou(lerpf(0.745, 0.8, float(k) / enfeites))
+			_andou(0.3 * k / enfeites)
 		var a := rng.randf() * TAU
 		var d := sqrt(rng.randf()) * (MAPA_RAIO - 3.0)
 		if d < PLATEAU_RADIUS + 8.0:
@@ -2220,7 +2231,10 @@ func _decorate() -> void:
 			_so_sorteio = false
 	# mais miudezas no chão (capim alto, flores, pedrinhas) para a terra não parecer lisa
 	if Visual.ligado:
-		for k in int(area_total * 0.03):
+		var miudezas := int(area_total * 0.03)
+		for k in miudezas:
+			if k % 1000 == 0:
+				_andou(lerpf(0.3, 0.6, float(k) / miudezas))
 			var a := rng.randf() * TAU
 			var d := sqrt(rng.randf()) * (MAPA_RAIO - 3.0)
 			if d < PLATEAU_RADIUS + 4.0:
@@ -2265,7 +2279,10 @@ func _decorate() -> void:
 		_rocha(por_modelo, tinta2, pos, rng.randf_range(2.6, 4.2), beira)
 	_enfeitar_praias(por_modelo)
 	_enfeitar_praias(por_modelo, PRAIA_VERDE, 193, 0.006)
+	var postos := 0
 	for chave in por_modelo:
+		_andou(lerpf(0.6, 1.0, float(postos) / por_modelo.size()))
+		postos += 1
 		var refs := Modelos.multi(self, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
 		coleta.ligar_copias(_ids_cen.get(chave, []), refs)
 		if FLORES.any(func(f): return String(chave[0]).contains(f)):

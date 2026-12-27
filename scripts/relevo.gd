@@ -86,6 +86,22 @@ var cache_passo := 0
 var _celula := -1
 ## terras + ilhotas (montado uma vez: somar os dois arrays a cada ponto custa caro).
 var _todas: Array = []
+## O que a grade pergunta em cada um dos seus 400 mil pontos, já pronto para a conta: as formas de todas as terras em
+## fila (as da terra i vão de _forma_ini[i] a _forma_ini[i + 1]), as regiões e as trilhas que passam perto de cada
+## quadrado de TRILHA_CELULA m (em quase todo o mapa, nenhuma).
+var _forma_ini := PackedInt32Array()
+var _forma_a := PackedVector2Array()
+var _forma_ab := PackedVector2Array()
+var _forma_comp2 := PackedFloat64Array()
+var _forma_r0 := PackedFloat64Array()
+var _forma_r1 := PackedFloat64Array()
+var _centros := PackedVector3Array()
+var _biomas := PackedStringArray()
+var _trilhas_perto := {}
+const NENHUMA := []
+## Última resposta de _beiras: a altura de um ponto pergunta duas vezes por ele.
+var _beiras_p := Vector3(INF, 0, 0)
+var _beiras_v := PackedVector2Array()
 var _semente := 0
 
 
@@ -160,6 +176,11 @@ func montar(trilhas: Array, lagos: Array) -> void:
 		vulcao = (cinzas["dir"] as Vector3) * (main.MAPA_RAIO - 34.0)
 	terras.clear()
 	ilhas.clear()
+	_centros.clear()
+	_biomas.clear()
+	for i in range(1, main.plateaus.size()):
+		_centros.append(main.plateaus[i]["centro"])
+		_biomas.append(String(main.plateaus[i]["bioma"]))
 	_montar_terras()
 	# altura de cada região no meio (o acampamento e o baú ficam num chão plano)
 	_regioes.clear()
@@ -186,8 +207,13 @@ func montar(trilhas: Array, lagos: Array) -> void:
 			rampas.append({"dir": dir, "topo": dir * (VILA_BORDA - 4.0), "pe": dir * (ate_r + 5.0)})
 	# atalhos e ramais (trilhas estreitas de terra): caminhos alternativos para os objetivos
 	_ramais(lagos)
+	_trilhas_perto.clear()
 	for t in _trilhas:
 		_perfil_natural(t)
+		for ch in t["grade"]:
+			if not _trilhas_perto.has(ch):
+				_trilhas_perto[ch] = []
+			_trilhas_perto[ch].append(t)
 	for l in lagos:
 		_lagos.append([l[0], float(l[1]), _sem_lagos(l[0])])
 	# ilhas (depois das trilhas: o mar corta a trilha, que vira um vau)
@@ -202,7 +228,7 @@ func montar(trilhas: Array, lagos: Array) -> void:
 	cache_praia.resize(lado * lado)
 	cache_praia.fill(0.0)
 	for iz in lado:
-		main._carregou(lerpf(0.02, 0.29, float(iz) / lado))
+		main._andou(float(iz) / lado)
 		for ix in lado:
 			var p := Vector3((ix - n) * PASSO, 0.0, (iz - n) * PASSO)
 			_celula = iz * lado + ix
@@ -270,6 +296,23 @@ func _montar_terras() -> void:
 		k += 1
 
 	_todas = terras + ilhotas
+	_forma_ini = PackedInt32Array([0])
+	_forma_a.clear()
+	_forma_ab.clear()
+	_forma_comp2.clear()
+	_forma_r0.clear()
+	_forma_r1.clear()
+	for t in _todas:
+		for f in t["formas"]:
+			var a := Vector2(f[0].x, f[0].z)
+			var ab := Vector2(f[1].x, f[1].z) - a
+			_forma_a.append(a)
+			_forma_ab.append(ab)
+			_forma_comp2.append(ab.length_squared())
+			_forma_r0.append(float(f[2]))
+			_forma_r1.append(float(f[3]))
+		_forma_ini.append(_forma_a.size())
+	_beiras_p = Vector3(INF, 0, 0)
 
 
 ## Ponta do braço de terra de uma ilha (girado a partir da direção do ninho).
@@ -307,8 +350,7 @@ func _costa_info(p: Vector3) -> Vector2:
 	var d1 := INF
 	var d2 := INF
 	var r1 := 60.0
-	for t in _todas:
-		var dr := _dist_raio(p, t)
+	for dr in _beiras(p):
 		if dr.x < d1:
 			d2 = d1
 			d1 = dr.x
@@ -345,15 +387,43 @@ func _dist_raio(p: Vector3, terra: Dictionary) -> Vector2:
 	return Vector2(d, raio)
 
 
+## _dist_raio de todas as terras e ilhotas de uma vez, na ordem de _todas.
+func _beiras(p: Vector3) -> PackedVector2Array:
+	if p.x == _beiras_p.x and p.z == _beiras_p.z:
+		return _beiras_v
+	var q := Vector2(p.x, p.z)
+	var v := PackedVector2Array()
+	v.resize(_todas.size())
+	for i in v.size():
+		var d := INF
+		var raio := 0.0
+		for k in range(_forma_ini[i], _forma_ini[i + 1]):
+			var a := _forma_a[k]
+			var ab := _forma_ab[k]
+			var u := 0.0
+			if _forma_comp2[k] > 0.01:
+				u = clampf((q - a).dot(ab) / _forma_comp2[k], 0.0, 1.0)
+			var r := lerpf(_forma_r0[k], _forma_r1[k], u)
+			var di := q.distance_to(a + ab * u) - r
+			if di < d:
+				d = di
+				raio = r
+		v[i] = Vector2(d, raio)
+	_beiras_p = p
+	_beiras_v = v
+	return v
+
+
 ## A terra mais perto do ponto (a do lado do mar em que ele está).
 func terra_de(p: Vector3) -> Dictionary:
 	var melhor := {}
 	var dmin := INF
-	for t in terras:
-		var d := _dist_formas(p, t)
+	var beiras := _beiras(p)
+	for i in terras.size():
+		var d := beiras[i].x
 		if d < dmin:
 			dmin = d
-			melhor = t
+			melhor = terras[i]
 	return melhor
 
 
@@ -363,9 +433,10 @@ func dists_biomas(p: Vector3) -> Array:
 	var pw := torcer(p)
 	var permitidas: Array = terra_de(p).get("regioes", []) if not terras.is_empty() else []
 	var r: Array = []
-	for i in range(1, main.plateaus.size()):
-		var d := Util.flat_dist(pw, main.plateaus[i]["centro"])
-		if not permitidas.is_empty() and not permitidas.has(i - 1):
+	for i in _centros.size():
+		var c := _centros[i]
+		var d := Vector2(pw.x - c.x, pw.z - c.z).length()
+		if not permitidas.is_empty() and not permitidas.has(i):
 			d += 400.0
 		r.append(d)
 	return r
@@ -570,7 +641,7 @@ func _bruta(p: Vector3) -> float:
 		var w := exp(-(float(dists[i]) - dmin) / 14.0)
 		if w < 0.02:
 			continue
-		h += _do_bioma(String(main.plateaus[i + 1]["bioma"]), p, r) * w
+		h += _do_bioma(_biomas[i], p, r) * w
 		total += w
 	h /= maxf(total, 0.0001)
 	# vulcão: cone largo, cratera no alto
@@ -595,7 +666,8 @@ func _bruta(p: Vector3) -> float:
 func _sem_trilha(p: Vector3) -> float:
 	var h := _bruta(p)
 	for rg in _regioes:
-		var d := Util.flat_dist(p, rg[0])
+		var c: Vector3 = rg[0]
+		var d := Vector2(p.x - c.x, p.z - c.z).length()
 		var raio: float = rg[1]
 		if d < raio * 0.75:
 			h = lerpf(h, float(rg[2]), 1.0 - smoothstep(raio * 0.35, raio * 0.75, d))
@@ -606,7 +678,7 @@ func _sem_trilha(p: Vector3) -> float:
 func _sem_lagos(p: Vector3) -> float:
 	var h := _sem_trilha(p)
 	var q := Vector2(p.x, p.z)
-	for t in _trilhas:
+	for t in trilhas_perto(q):
 		var pr := proj_trilha(t, q)
 		var s := pr.y
 		var meia: float = t["meia"]
@@ -832,10 +904,15 @@ func proj_trilha(t: Dictionary, q: Vector2) -> Vector3:
 	return melhor
 
 
+## As trilhas que passam perto de `q`, na ordem de _trilhas (das outras, proj_trilha só diz INF).
+func trilhas_perto(q: Vector2) -> Array:
+	return _trilhas_perto.get(Vector2i(floori(q.x / TRILHA_CELULA), floori(q.y / TRILHA_CELULA)), NENHUMA)
+
+
 ## Distância até a trilha mais perto (INF se nenhuma passa a menos de ~20 m).
 func dist_trilhas(q: Vector2) -> float:
 	var m := INF
-	for t in _trilhas:
+	for t in trilhas_perto(q):
 		m = minf(m, proj_trilha(t, q).y)
 	return m
 
@@ -924,7 +1001,8 @@ func _final(p: Vector3) -> float:
 	var h := _sem_lagos(p)
 	# ilhotas: um morrote baixo, sempre acima da água
 	for il in ilhotas:
-		var d := Util.flat_dist(p, il["centro"])
+		var c: Vector3 = il["centro"]
+		var d := Vector2(p.x - c.x, p.z - c.z).length()
 		var r: float = il["raio"]
 		if d < r + 30.0:
 			var alvo := MAR_NIVEL + 3.5 + 4.0 * (1.0 - smoothstep(0.0, r, d)) + 1.5 * _morros.get_noise_2d(p.x, p.z)
@@ -946,7 +1024,7 @@ func _final(p: Vector3) -> float:
 		# onde o personagem escorregava e não conseguia voltar). Só abaixa: corta a rampa no barranco.
 		var qv := Vector2(p.x, p.z)
 		var hr := MAR_NIVEL + 0.4 + maxf(-dc, 0.0) * 0.3
-		for t in _trilhas:
+		for t in trilhas_perto(qv):
 			if not _cruza_mar(t):
 				continue
 			var sv := proj_trilha(t, qv).y
@@ -961,14 +1039,15 @@ func _final(p: Vector3) -> float:
 			# na praia o fundo também desce devagar (água rasa e clara)
 			fundo = lerpf(fundo, maxf(MAR_FUNDO, MAR_NIVEL - 0.7 - maxf(dc, 0.0) * 0.32), pr)
 		var q := Vector2(p.x, p.z)
-		for t in _trilhas:
+		for t in trilhas_perto(q):
 			var s := proj_trilha(t, q).y
 			if s > main.LARGURA_TRILHA + 7.0:
 				continue
 			fundo = lerpf(fundo, MAR_NIVEL - 1.6, 1.0 - smoothstep(main.LARGURA_TRILHA, main.LARGURA_TRILHA + 7.0, s))
 		h = lerpf(h, minf(h, fundo), km)
 	for l in _lagos:
-		var d := Util.flat_dist(p, l[0])
+		var c: Vector3 = l[0]
+		var d := Vector2(p.x - c.x, p.z - c.z).length()
 		var raio: float = l[1]
 		if d > raio + 7.0:
 			continue
