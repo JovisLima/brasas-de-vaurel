@@ -269,6 +269,18 @@ static func _ler_mapa(img: Image, v: Vector3) -> float:
 	return lerpf(lerpf(img.get_pixel(x, y).r, img.get_pixel(x2, y).r, f.x), lerpf(img.get_pixel(x, y + 1).r, img.get_pixel(x2, y + 1).r, f.x), f.y)
 
 
+## O maior volume em volta do ponto (uns 5 graus para cada lado): a peça rígida não pode ficar atrás de uma mecha.
+static func _maior_do_mapa(img: Image, v: Vector3) -> float:
+	var q := _no_mapa(v)
+	var r := 0.0
+	for dx in [-1.0, 0.0, 1.0]:
+		for dy in [-1.0, 0.0, 1.0]:
+			var x := posmod(int(q.x + dx), MAPA_W)
+			var y := clampi(int(q.y + dy + 0.5), 0, MAPA_H - 1)
+			r = maxf(r, img.get_pixel(x, y).r)
+	return r
+
+
 ## A peça com cada vértice afastado o volume que o cabelo tem no ponto em que ele se apoia.
 static func _sobre_o_cabelo(malha: ArrayMesh, corpo: String, id: String, cabelo: String, para_corpo: Transform3D) -> ArrayMesh:
 	var chave := "%s|%s|%s" % [corpo, id, cabelo]
@@ -285,11 +297,19 @@ static func _sobre_o_cabelo(malha: ArrayMesh, corpo: String, id: String, cabelo:
 		var arr := malha.surface_get_arrays(s)
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var ap: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
-		for i in vs.size():
+		var i := 0
+		while i < vs.size():
+			# os vértices seguidos com o mesmo apoio são uma peça rígida (pedra, chifre, lente) e saem juntos
+			var fim := i + 1
+			while fim < vs.size() and ap[fim * 3] == ap[i * 3] and ap[fim * 3 + 1] == ap[i * 3 + 1] and ap[fim * 3 + 2] == ap[i * 3 + 2]:
+				fim += 1
 			var a := Vector3(ap[i * 3], ap[i * 3 + 1], ap[i * 3 + 2]) - meio
-			var fora := _ler_mapa(mapa, a)
+			var fora := _ler_mapa(mapa, a) if fim - i < 12 else _maior_do_mapa(mapa, a)
 			if fora > 0.0:
-				vs[i] += volta * (a.normalized() * fora)
+				var move := volta * (a.normalized() * fora)
+				for k in range(i, fim):
+					vs[k] += move
+			i = fim
 		arr[Mesh.ARRAY_VERTEX] = vs
 		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, FORMATO)
 		nova.surface_set_name(s, malha.surface_get_name(s))

@@ -279,6 +279,7 @@ func _volume(corpo: String, cab: String, d: Dictionary, para_corpo: Transform3D)
 		for i in r.size():
 			if r[i] > 0.0:
 				fora[i] = maxf(fora[i], r[i] - pele[i] + FOLGA_CABELO)
+	fora = _sem_pontas(fora)
 	# a peça é dura: vale o maior volume em volta, e a passagem de um ponto ao outro é macia
 	fora = _dilatar(fora, 1)
 	for k in 2:
@@ -302,6 +303,21 @@ func _pele_em_volta(d: Dictionary, meio: Vector3) -> PackedFloat32Array:
 		if c.y > 1.45 and not (absf(c.x) > 0.104 and c.y > 1.675 and c.y < 1.768 and c.z < 0.03):
 			ix.append_array([mi_ix[t * 3], mi_ix[t * 3 + 1], mi_ix[t * 3 + 2]])
 	return _raios(pos, ix, Transform3D.IDENTITY, meio)
+
+
+## Uma ponta de cabelo sozinha não empurra a faixa inteira (ela fica por cima da faixa, como no cabelo de verdade).
+func _sem_pontas(m: PackedFloat32Array) -> PackedFloat32Array:
+	var w := Adornos.MAPA_W
+	var h := Adornos.MAPA_H
+	var r := m.duplicate()
+	for y in h:
+		for x in w:
+			var soma := 0.0
+			for dy in range(-1, 2):
+				for dx in range(-4, 5):
+					soma += m[clampi(y + dy, 0, h - 1) * w + posmod(x + dx, w)]
+			r[y * w + x] = minf(m[y * w + x], soma / 27.0 * 1.1 + 0.003)
+	return r
 
 
 func _dilatar(m: PackedFloat32Array, n: int) -> PackedFloat32Array:

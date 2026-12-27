@@ -32,14 +32,14 @@ func _ready() -> void:
 	e.background_color = Color(0.36, 0.39, 0.44)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.75, 0.78, 0.85)
-	e.ambient_light_energy = 0.45
+	e.ambient_light_energy = 0.36
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.environment = e
 	_janela.add_child(env)
 	var l := DirectionalLight3D.new()
 	l.shadow_enabled = true
 	l.directional_shadow_max_distance = 6.0
-	l.light_energy = 0.7
+	l.light_energy = 0.42
 	l.light_color = Color(1.0, 0.95, 0.87)
 	_janela.add_child(l)
 	l.rotation_degrees = Vector3(-38, 150, 0)

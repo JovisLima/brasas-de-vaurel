@@ -121,11 +121,14 @@ def tinta(m, semente=1, falha=0.35, forca=0.92, com_olho=True):
 
 @desenho("rosto_01")
 def faixa_nos_olhos():
-    m = suave(0.405, 0.42, Y + 0.006 * np.sin(X * 37)) * (1 - suave(0.585, 0.605, Y + 0.02 * np.cos((X - 0.5) * 12) + 0.008 * np.sin(X * 51)))
+    # a faixa afina para os lados, em pinceladas, e acaba antes das orelhas
+    ponta = suave(0.27, 0.42, np.abs(X - 0.5)) ** 1.5
+    m = suave(0.405, 0.42, Y + 0.006 * np.sin(X * 37) - 0.055 * ponta) * (1 - suave(0.585, 0.605, Y + 0.02 * np.cos((X - 0.5) * 12) * (1 - ponta) + 0.008 * np.sin(X * 51) + 0.075 * ponta))
     # escorridos embaixo
-    for u, c, w in ((0.23, 0.10, 0.012), (0.31, 0.055, 0.009), (0.385, 0.085, 0.011), (0.44, 0.04, 0.008), (0.575, 0.06, 0.009), (0.655, 0.10, 0.012), (0.72, 0.05, 0.009), (0.79, 0.075, 0.011)):
+    for u, c, w in ((0.245, 0.10, 0.012), (0.31, 0.055, 0.009), (0.385, 0.085, 0.011), (0.61, 0.06, 0.009), (0.655, 0.10, 0.012), (0.72, 0.05, 0.009), (0.765, 0.075, 0.011)):
         m = np.maximum(m, linha([(u, 0.57), (u + 0.003, 0.57 + c)], [w * 1.3, w * 0.7]))
-    m *= suave(0.03, 0.09, X) * (1 - suave(0.91, 0.97, X))
+    fio = 0.022 * np.sin(Y * 190) + 0.012 * np.sin(Y * 420 + 1.0)
+    m *= 1 - suave(0.385, 0.405, np.abs(X - 0.5) + fio)
     return tinta(m, 11, 0.4)
 
 
@@ -157,7 +160,7 @@ def marca_do_sino():
 def meia_face():
     b = 0.503 + 0.012 * np.sin(Y * 23) + 0.02 * (ruido(3, 7, 4) - 0.5)
     m = suave(b - 0.006, b + 0.006, X)
-    m *= suave(0.10, 0.16, Y + 0.05 * np.abs(X - 0.7)) * (1 - suave(0.94, 1.0, X))
+    m *= suave(0.10, 0.16, Y + 0.05 * np.abs(X - 0.7)) * (1 - suave(0.855, 0.88, X + 0.09 * (ruido(5, 7, 5) - 0.5) + 0.05 * (ruido(6, 40, 3) - 0.5) + 0.10 * suave(0.62, 1.0, Y)))
     return tinta(m, 14, 0.5, 0.88)
 
 

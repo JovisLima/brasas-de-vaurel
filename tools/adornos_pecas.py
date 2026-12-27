@@ -504,7 +504,7 @@ def oculos_de_forja(r):
     for l in (1, -1):
         th = 24.0 * l
         b = vt.base(th)
-        ap = vt.ponto(0.0)
+        ap = vt.ponto(th)
         # as lentes olham quase para a frente, inclinadas como a testa
         z = unit(b[2] * 0.55 + vt.base(0.0)[2] * 0.6)
         y = unit(b[1] - z * (b[1] @ z))
@@ -571,7 +571,12 @@ def concha(r, lado, larg, alto, bojo, desce=0.0, n=40, k=9, forma=2.3, folga=0.0
     return P, np.tile(rho, (n + 1, 1)), a
 
 
-def placa(p, P, rho, lado, materia, cor, gross, apoio_beira=True, pinta=None, meio=None):
+def no_rosto(r):
+    """Apoio do que fica no rosto e não pode sair do lugar com o cabelo: a ponta do nariz, onde nenhum corte passa."""
+    return r.pele.frente([0.0], [r.m["nariz"] + 0.012], 0.01)[0][0]
+
+
+def placa(p, P, ap, materia, cor, gross, pinta=None):
     n, k = P.shape[:2]
     f = grade(n, k)
     V = P.reshape(-1, 3)
@@ -581,14 +586,12 @@ def placa(p, P, rho, lado, materia, cor, gross, apoio_beira=True, pinta=None, me
     c = np.tile(np.asarray(cor, float), (len(V), 1))
     if pinta is not None:
         c = np.clip(c * pinta.reshape(-1, 1), 0, 1)
-    ap = P[:, -1].mean(0)
     p.por(materia, V, f, V[:, :2] * 60, c, ap)
     # a beira, com grossura
     b = P[:, -1]
     T = tangentes(np.vstack([b[-2], b, b[1]]))[1:-1]
     v, fb, uv, tt, aa = tubo(b + [0, 0, gross * 0.3], np.array([0, 0, 1.0]), gross, gross, 7)
     p.por(materia, v, fb, uv, np.asarray(cor) * 0.85, ap)
-    return ap
 
 
 def tapa_olho_couro(r, lado):
@@ -597,7 +600,8 @@ def tapa_olho_couro(r, lado):
     P, rho, a = concha(r, lado, 0.0285, 0.0225, 0.0045, 0.002)
     A = np.tile(a[:, None], (1, rho.shape[1]))
     luz = 0.92 - 0.16 * (np.abs(rho - 0.86) < 0.06) + 0.06 * np.sin(A * 3 + rho * 5)
-    ap = placa(p, P, rho, lado, "fixo", COURO * 0.9, 0.0016, pinta=luz)
+    ap = no_rosto(r)
+    placa(p, P, ap, "fixo", COURO * 0.9, 0.0016, pinta=luz)
     # costura em volta
     for i in range(0, 40, 1):
         q0 = P[i, 7] * 0.6 + P[i, 6] * 0.4
@@ -624,7 +628,8 @@ def tapa_olho_de_metal(r):
     lado = 1
     tira_do_tapa_olho(r, p, lado)
     P, rho, a = concha(r, lado, 0.0300, 0.0255, 0.0050, 0.001, n=44, k=11, forma=2.8)
-    ap = placa(p, P, rho, lado, "metal", (0.86, 0.86, 0.86), 0.0017, pinta=np.where(np.abs(rho - 0.8) < 0.06, 0.55, 1.0))
+    ap = no_rosto(r)
+    placa(p, P, ap, "metal", (0.86, 0.86, 0.86), 0.0017, pinta=np.where(np.abs(rho - 0.8) < 0.06, 0.55, 1.0))
     c = P[:-1, 0].mean(0)
     # sol gravado: disco, raios em relevo e a fenda do meio
     e = np.eye(3)
@@ -657,9 +662,7 @@ def oculos_redondos(r):
     p = Peca()
     ox, oy = r.m["olho"]
     # descansam no nariz: a ponte encosta na pele e as lentes passam na frente dos cílios
-    nariz, _ = r.pele.frente([0.0], [oy - 0.012], 0.01)
-    ap = nariz[0]
-    olho, _ = r.pele.frente([ox, ox + 0.012, ox - 0.012, ox], [oy, oy, oy, oy + 0.022], 0.01)
+    ap = no_rosto(r)
     R = 0.0235
     beira = [r.pele.frente(ox * 1.04 + R * np.cos(a), oy - 0.003 + R * np.sin(a), 0.01)[0] for a in (np.linspace(0, 2 * np.pi, 16),)][0]
     for l in (1, -1):
@@ -675,7 +678,6 @@ def oculos_redondos(r):
         lente(p, c, e, R * 0.98, ap)
         # haste até a orelha, com a ponta curva atrás dela
         s0 = c + e[0] * R * l + e[1] * 0.004
-        orelha = r.pele.volta(np.array([0, 1.758, -0.004]), np.array([[l, 0, 0.0]]))[0]
         xo = r.m["orelha_x"] * l
         zo = r.m["orelha_z"]
         yo = r.m["orelha_y"]
@@ -691,7 +693,6 @@ def oculos_redondos(r):
     # ponte em arco por cima do nariz
     q1, q0 = cs
     a0, a1 = q0 + [R * 0.93, R * 0.36, 0.0008], q1 + [-R * 0.93, R * 0.36, 0.0008]
-    alto = nariz[0][2] + 0.0030
     topo = (a0 + a1) / 2
     topo[2] = max(topo[2] + 0.002, r.pele.frente([0.0], [topo[1] + 0.003], 0.01)[0][0, 2] + 0.0022)
     eixo = curva([a0, a0 * 0.6 + topo * 0.4 + [0, 0.003, 0.0005], topo + [0, 0.004, 0], a1 * 0.6 + topo * 0.4 + [0, 0.003, 0.0005], a1], 13)
@@ -736,7 +737,7 @@ def monoculo(r):
     c = np.array([ox * 1.03, oy - 0.003, 0.0])
     d = (beira - c) @ z
     c = c + [0, 0, (np.percentile(d, 85) + 0.0016) / z[2]]
-    ap = r.pele.frente([ox + 0.01], [oy - 0.024], 0.01)[0][0]
+    ap = no_rosto(r)
     toro(p, c, e, R, 0.0020, "metal", apoio=ap, nu=36, nv=8)
     toro(p, c - z * 0.0014, e, R * 0.98, 0.0014, "metal", (0.8, 0.8, 0.8), ap, 36, 6)
     lente(p, c, e, R * 0.98, ap)
@@ -867,28 +868,56 @@ def aneis_na_orelha(r):
 # ---------------------------------------------------------------- pescoço
 
 class Colar:
-    """Linha em volta do pescoço: a cada ângulo, a altura e a pele mais perto do meio do pescoço."""
+    """Linha em volta do pescoço, esticada como um cordão: presa na nuca (180) e na frente (0), ela procura o caminho
+    mais curto por fora da pele. `ponto(th)`: th = 0 a 360 ao longo dela, começando na frente para a esquerda."""
 
-    def __init__(self, r, pontos, fora):
-        self.y = por_angulo(pontos)
-        self.c = np.array([0, 0, r.m["pescoco_z"]])
+    def __init__(self, r, pontos, fora, estica=160):
+        y = por_angulo(pontos)
         self.th = np.arange(0, 360, 3.0)
         a = np.radians(self.th)
-        y = self.y(self.th)
-        t, _ = r.pele.raios(np.stack([0 * a, y, 0 * a], 1) + self.c, np.stack([np.sin(a), 0 * a, np.cos(a)], 1), False)
-        bom = ~np.isnan(t)
-        t = np.interp(self.th, self.th[bom], t[bom], period=360)
-        g = np.exp(-(np.arange(-5, 6) / 2.5) ** 2)
-        g /= g.sum()
-        liso = np.convolve(np.r_[t[-5:], t, t[:5]], g, "valid")
-        self.R = np.maximum(liso, t)
+        eixo = np.array([0, 0, r.m["pescoco_z"]])
         self.fora = fora
 
+        def pele(P):
+            """Quanto cada ponto está dentro da pele, medido na horizontal a partir do eixo do pescoço, e a normal."""
+            d = P - eixo
+            d[:, 1] = 0
+            raio = np.linalg.norm(d, axis=1)
+            d = d / raio[:, None]
+            t, _ = r.pele.raios(np.stack([0 * raio, P[:, 1], 0 * raio], 1) + eixo, d, False)
+            bom = ~np.isnan(t)
+            t = np.interp(self.th, self.th[bom], t[bom], period=360)
+            return t - raio, d
+
+        P = np.stack([np.sin(a), 0 * a, np.cos(a)], 1) * 0.05 + eixo
+        P[:, 1] = y(self.th)
+        falta, d = pele(P)
+        P += d * falta[:, None]
+        n = r.pele.normal(P, 0.010)
+        P += n * fora
+        presos = [0, len(P) // 2]
+        for i in range(estica):
+            Q = (np.roll(P, 1, 0) + np.roll(P, -1, 0)) * 0.5
+            Q[presos] = P[presos]
+            falta, d = pele(Q - 0.0)
+            n = r.pele.normal(Q, 0.010)
+            # distância até a pele no sentido da normal, com a folga do cordão
+            entra = falta * np.clip((n * d).sum(1), 0.15, 1) + fora
+            P = Q + n * np.maximum(entra, 0)[:, None]
+        self.P = P
+        self.n = r.pele.normal(P, 0.010)
+
+    def _no(self, tab, th):
+        th = np.asarray(th, float) % 360
+        x = np.r_[self.th, 360]
+        return np.stack([np.interp(th, x, np.r_[tab[:, k], tab[:1, k]]) for k in range(3)], -1)
+
     def ponto(self, th, fora=None):
-        th = np.asarray(th, float)
-        a = np.radians(th)
-        R = np.interp(th % 360, np.r_[self.th, 360], np.r_[self.R, self.R[0]]) + (self.fora if fora is None else fora)
-        return np.stack([np.sin(a) * R, self.y(th), np.cos(a) * R], -1) + self.c
+        P = self._no(self.P, th)
+        return P if fora is None else P + self._no(self.n, th) * (fora - self.fora)
+
+    def normal(self, th):
+        return unit(self._no(self.n, th))
 
     def por_comprimento(self, n, de=0.0, ate=360.0):
         """Ângulos de `n` pontos igualmente espaçados no comprimento."""
@@ -909,8 +938,7 @@ def deitado(r, c, comp, folga):
 def cordao(p, col, raio, cor, n=100, materia="fixo"):
     th = np.linspace(0, 360, n + 1)
     a = np.radians(th)
-    fora = np.stack([np.sin(a), 0 * a, np.cos(a)], 1)
-    v, f, uv, tt, aa = tubo(col.ponto(th), fora, raio, raio, 6)
+    v, f, uv, tt, aa = tubo(col.ponto(th), col.normal(th), raio, raio, 6)
     risco = 0.85 + 0.15 * np.sin(np.repeat(a * 60, 7) + aa * 2)
     p.por(materia, v, f, uv, np.outer(risco, cor), np.repeat(col.ponto(th, 0.0), 7, 0))
 
@@ -956,7 +984,7 @@ def colar_de_contas(r):
         else:
             tom = [MADEIRA * 1.25, MADEIRA * 0.85, np.array([0.70, 0.56, 0.38])][(i * 7) % 3]
             bola(p, c, g, "fixo", tom, ap, nu=9, nv=7)
-    cordao(p, Colar(r, alturas(r, r.m["colar"] + 0.002), 0.0052), 0.0009, COURO * 0.7, 72)
+    cordao(p, col, 0.0009, COURO * 0.7, 72)
     return p
 
 
@@ -981,21 +1009,19 @@ def colar_de_presas(r):
 def torque(r):
     p = Peca()
     m = r.m
-    col = Colar(r, [(0, m["colar"] + 0.022), (45, m["colar"] + 0.030), (90, m["pescoco_lado"] + 0.004), (180, m["pescoco_tras"] + 0.002), (270, m["pescoco_lado"] + 0.004), (315, m["colar"] + 0.030)], 0.0062)
+    col = Colar(r, [(0, m["colar"] + 0.022), (45, m["colar"] + 0.030), (90, m["pescoco_lado"] + 0.004), (180, m["pescoco_tras"] + 0.002), (270, m["pescoco_lado"] + 0.004), (315, m["colar"] + 0.030)], 0.0062, 60)
     th = np.linspace(17, 343, 60)
     ap = col.ponto(180.0, 0.0)
     eixo = col.ponto(th)
-    a = np.radians(th)
-    fora = np.stack([np.sin(a), 0 * a, np.cos(a)], 1)
     k = 150
     c = curva(eixo, k)
     T = tangentes(c)
     t = np.linspace(0, 1, k)
-    at = np.radians(np.interp(t, np.linspace(0, 1, 60), th))
-    N = np.stack([np.sin(at), 0 * at, np.cos(at)], 1)
+    at = np.interp(t, np.linspace(0, 1, 60), th)
+    N = col.normal(at)
     N = unit(N - T * (N * T).sum(1, keepdims=True))
     B = np.cross(T, N)
-    base = np.repeat(np.stack([col.ponto(x, 0.0) for x in np.degrees(at)]), 7, 0)
+    base = np.repeat(col.ponto(at, 0.0), 7, 0)
     for i in range(3):  # três fios grossos torcidos
         w = t * 2 * np.pi * 11 + i * 2 * np.pi / 3
         m3 = c + N * (np.cos(w) * 0.0027)[:, None] + B * (np.sin(w) * 0.0027)[:, None]
