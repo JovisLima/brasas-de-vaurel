@@ -48,6 +48,10 @@ func _run() -> void:
 	p.global_position = g.global_position - g.dir * 6.0 + Vector3(0, 0.5, 0)
 	await espera(1.5)
 	await foto("7_defesa")
+	Save.account["aula_troca"] = false
+	p.equipar("martelo_pedra")
+	await espera(1.0)
+	await foto("7b_troca_de_arma")
 	main.day = 2
 	main.is_night = true
 	main._start_day()

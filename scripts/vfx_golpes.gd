@@ -57,6 +57,8 @@ const LISO := {"liso": 1.0, "riscos": Vector2(1.6, 0.25), "pontas": "onda", "pet
 ## O corpo das peças 3D [fundo, claro]: mais fechado que o padrão, porque de dia o claro vira mancha branca na grama. A
 ## pedra é a do lugar (com_chao).
 const CORPOS := {"gelo": [Color(0.03, 0.13, 0.26), Color(0.2, 0.47, 0.66)], "lodo": [Color(0.06, 0.04, 0.022), Color(0.3, 0.21, 0.12)]}
+## Pó de sal e de gelo: mais claro que isto vira algodão no sol.
+const PO_SAL := Color(0.62, 0.76, 0.87)
 ## Socos dados com a mão esquerda.
 const CANHOTOS := ["jab", "gancho"]
 ## Quem bate não é a ponta da arma: o pé do cetro no chão, a face do escudo. A meia-lua dela sobraria solta no ar.
@@ -390,7 +392,7 @@ static func _lanca_sal(g: Golpe) -> void:
 			_acende(g, g.pe, g.alcance * 1.05)
 			K.aro(g.raiz, Transform3D(Basis.IDENTITY, g.pe + CIMA * 0.2), 0.6, g.alcance, g.pal, {"pontas": "agulha", "largura": 1.2, "some": 0.45})
 			M.flor(g.raiz, g.pe, g.alcance, g.pal, {"qtd": 22, "altura": 1.55, "vazio": 0.5, "aneis": 2, "onda": 0.2, "pende": 0.8, "brilho": 0.75})
-			M.poeira(g.raiz, g.pe, g.alcance * 0.7, g.pal, {"qtd": 12, "cor": Color(0.86, 0.92, 0.97), "alfa": 0.45, "atraso": 0.05})
+			M.poeira(g.raiz, g.pe, g.alcance * 0.7, g.pal, {"qtd": 18, "cor": PO_SAL, "alfa": 0.45, "atraso": 0.05, "tam": 1.0})
 			_estrela_na_ponta(g, 1.1, 0.26)
 
 
@@ -513,7 +515,7 @@ static func _tenaz(g: Golpe) -> void:
 			var o := g.cai()
 			_acende(g, o, 1.4)
 			M.flor(g.raiz, o, 1.05, g.pal, {"qtd": 9, "altura": 0.85, "pende": 1.0, "brilho": 0.7, "vida": 0.8})
-			M.poeira(g.raiz, o, 1.0, g.pal, {"qtd": 8, "cor": Color(0.86, 0.92, 0.97), "alfa": 0.45})
+			M.poeira(g.raiz, o, 1.0, g.pal, {"qtd": 8, "cor": PO_SAL, "alfa": 0.45})
 		_:
 			# a boca de gelo fecha: dentes dos dois lados tombados para o meio
 			var t := 1.55 if g.forte() else 1.1
@@ -531,7 +533,7 @@ static func _tenaz(g: Golpe) -> void:
 			M.estilhacos(g.raiz, o + CIMA * 0.5 * t, 0.7 * t, g.pal, {"qtd": 12, "tam": 0.13 * t, "vel": 5.0, "atraso": 0.08})
 			K.estrela(g.raiz, Vector3.ZERO, 0.95 * t, g.pal, {"dura": 0.22, "atraso": 0.07}).global_position = o + CIMA * 0.95 * t
 			K.aro(g.raiz, Transform3D(Basis.IDENTITY, o + CIMA * 0.2), 0.4, 1.8 * t, g.pal, {"pontas": "agulha", "atraso": 0.07, "largura": 0.6 * t})
-			M.poeira(g.raiz, o, 1.2 * t, g.pal, {"qtd": 10, "cor": Color(0.86, 0.92, 0.97), "alfa": 0.45, "atraso": 0.06})
+			M.poeira(g.raiz, o, 1.2 * t, g.pal, {"qtd": 10, "cor": PO_SAL, "alfa": 0.45, "atraso": 0.06})
 
 
 static func _malho_lodo(g: Golpe) -> void:

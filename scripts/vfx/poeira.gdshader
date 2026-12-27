@@ -44,9 +44,10 @@ void fragment() {
 	float n2 = texture(ruidos, uv * 2.3 + v_i.x * 0.12).b;
 	float d = length(v_uv) * 2.0;
 	float massa = 1.0 - smoothstep(0.25, 1.0, d + (n - 0.5) * 0.7 + (n2 - 0.5) * 0.25);
+	massa *= 1.0 - smoothstep(0.66, 0.96, d);  // a beira do quadrado nunca aparece
 	// some por dentro, em buracos, não por igual
-	float corte = mix(-0.1, 1.0, v_i.x * sqrt(v_i.x));
-	float a = smoothstep(corte, corte + 0.45, massa * (0.55 + 0.6 * n2));
+	float corte = mix(0.0, 1.0, v_i.x * sqrt(v_i.x));
+	float a = smoothstep(corte, corte + 0.75, massa * (0.45 + 0.75 * n2));
 	a *= smoothstep(0.0, 0.35, v_i.z) * alfa * smoothstep(0.0, 0.05, v_i.x);
 	float e = 0.03;
 	vec2 rel = vec2(n - texture(ruidos, uv + vec2(e, 0.0)).b, n - texture(ruidos, uv + vec2(0.0, e)).b) * 1.6;

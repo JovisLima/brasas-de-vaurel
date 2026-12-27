@@ -3,6 +3,8 @@
 ## (temporada_guiada.gd), que espera a aula acabar. O relógio do Dia 1 também espera (segura_o_dia).
 ## Roda só para o jogador desta tela. Na primeira temporada a Pipa se oferece sozinha; depois dá para
 ## repetir falando com ela. Controle novo: uma linha em PASSOS, o texto em _texto e a checagem em _feito.
+## A troca de arma tem a sua vez à parte: a dica aparece uma vez por conta, quando a primeira segunda arma
+## vai para o cinto (no Dia 1 quase todas as classes só têm uma).
 extends Node
 
 const Util = preload("res://scripts/util.gd")
@@ -17,12 +19,18 @@ const PASSOS := [
 ]
 ## O relógio do Dia 1 espera a aula por no máximo este tempo (segundos).
 const ESPERA := 150.0
+## A dica da troca de arma sai da tela depois deste tempo e volta na próxima partida, se ninguém trocou.
+const DICA_TROCA := 40.0
 
 var main
 ## Passo atual (-1 = aula parada).
 var passo := -1
 var _base_material := 0
 var _ha := 0.0
+## Segundos que faltam da dica da troca de arma (0 = fora da tela) e se ela já apareceu nesta partida.
+var _troca := 0.0
+var _troca_vista := false
+var _arma_antes := ""
 
 
 func ativo() -> bool:
@@ -32,6 +40,7 @@ func ativo() -> bool:
 func comecar() -> void:
 	passo = 0
 	_ha = 0.0
+	_troca = 0.0
 	_iniciar_passo()
 
 
@@ -52,19 +61,14 @@ func segura_o_dia() -> bool:
 
 ## O texto do passo, com as teclas de verdade (trocadas nas Opções ou as do controle).
 func _texto(id: String) -> String:
-	# com os combos por arma (ação "ataque_pesado"), cada golpe tem o seu botão; sem ela, o clique também ataca
-	var dois_golpes := InputMap.has_action("ataque_pesado")
-	var atacar := Game.tecla("attack") if Game.usando_controle or dois_golpes else "%s ou clique" % Game.tecla("attack")
 	match id:
 		"coletar":
 			var mover := "o analógico esquerdo" if Game.usando_controle else "%s %s %s %s" % [Game.tecla("move_up"), Game.tecla("move_left"), Game.tecla("move_down"), Game.tecla("move_right")]
 			return "Ande com %s até um galho ou pedrinha e pegue com %s." % [mover, Game.tecla("interact")]
 		"golpear":
-			return "Golpeie uma árvore ou pedra com %s. Sem machado, 3 golpes dão 1 material." % atacar
+			return "Golpeie uma árvore ou pedra (%s). Sem machado, 3 golpes dão 1 material." % Game.tecla("attack")
 		"pesado":
-			if dois_golpes:
-				return "Dê um ataque pesado com %s." % Game.tecla("ataque_pesado")
-			return "Segure %s até brilhar e solte: é o golpe carregado." % atacar
+			return "Dê um ataque pesado (%s). Segure para carregar e bater mais forte." % Game.tecla("ataque_pesado")
 		"rolar":
 			return "Aperte %s para rolar e escapar dos golpes." % Game.tecla("dash")
 	return "Use a habilidade da sua classe com %s. Ela volta sozinha depois de um tempo." % Game.tecla("skill")
@@ -116,9 +120,7 @@ func _feito(id: String) -> bool:
 			_base_material = mini(_base_material, tem)  # gastou no meio do passo
 			return tem > _base_material
 		"pesado":
-			if InputMap.has_action("ataque_pesado"):
-				return not main.menu.is_open and Input.is_action_pressed("ataque_pesado")
-			return main.player.carga >= main.PlayerScript.CARGA_MIN
+			return not main.menu.is_open and Input.is_action_pressed("ataque_pesado")
 		"rolar":
 			return main.player.dash_left > 0.0
 	return not main.menu.is_open and Input.is_action_pressed("skill")
@@ -134,8 +136,36 @@ func _avancar() -> void:
 		_iniciar_passo()
 
 
+## Primeira vez com duas armas: ensina a trocar. Some quando o jogador troca (e não volta mais) ou cansa de esperar.
+func _dica_da_troca(delta: float) -> void:
+	var p = main.player
+	if p == null or main.state != "playing" or main.preparo:
+		return
+	if _troca > 0.0:
+		_troca -= delta
+		var trocou: bool = p.weapon_id != _arma_antes and p.arma_b == _arma_antes
+		if trocou:
+			Save.account["aula_troca"] = true
+			Save.save_account()
+			Fx.play("bau")
+			main.hud.toast("Pipa: Isso! Cada arma guarda a própria recarga enquanto está no cinto.", 4.5)
+		if trocou or _troca <= 0.0 or p.arma_b == "":
+			_troca = 0.0
+			main.hud.set_objetivo("")
+		else:
+			_arma_antes = p.weapon_id
+			main.hud.set_objetivo("Aperte %s para trocar a arma da mão pela do cinto (%s)." % [Game.tecla("trocar_arma"), Game.WEAPONS[p.arma_b]["nome"]], "Troque de arma")
+	elif not _troca_vista and p.arma_b != "" and not main.menu.is_open and not main.cenas.ativo and not bool(Save.account.get("aula_troca", false)):
+		_troca_vista = true
+		_troca = DICA_TROCA
+		_arma_antes = p.weapon_id
+
+
 func _process(delta: float) -> void:
-	if not ativo() or main == null:
+	if main == null:
+		return
+	if not ativo():
+		_dica_da_troca(delta)
 		return
 	if main.state != "playing" or main.is_night:
 		concluir()

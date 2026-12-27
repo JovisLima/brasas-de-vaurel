@@ -39,7 +39,7 @@ A base comum dos efeitos novos (colossos, armas, elementos). Só visual, estáti
 - Fios que caem, esticam, puxam e queimam: `scripts/vfx_fios.gd` (`fios`, `corda` presa a uma mão, `teia`); usado pelo Tecelão e pelas âncoras (`anchor.gd`, cada máquina desenha o seu).
 - Material `blend_premul_alpha` leva sempre `fog_disabled`, também o que recebe luz: a névoa soma sem olhar o alfa e a peça vira vidro. Uniform não pode ter o nome de uma variável local dos includes (`dentro`, `uv`): o shader não compila e aparece a malha branca.
 - Paletas de sempre + chave **"materia"**: pedra, gelo, magma, lodo, bronze, fio, agua, raio, sombra (`scripts/vfx/materia.gdshaderinc`, função `pintar`).
-- Shaders em `scripts/vfx/`: cada peça é um nó com o relógio `t` (Tween) no material; forma, movimento e fim saem do shader. `comum.gdshaderinc` tem `chao_em` (relevo pela textura global `fosco_altura`), `mola`, `sai`.
+- Shaders em `scripts/vfx/`: cada peça é um nó com o relógio `t` (Tween) no material; forma, movimento e fim saem do shader. `comum.gdshaderinc` tem `chao_em` (relevo pela textura global `fosco_altura`, nos mesmos triângulos da malha do chão), `mola`, `sai`.
 - Malhas: `godot --headless --path . -s tools/malhas_vfx.gd`; texturas de cálculo: `python3 tools/texturas_vfx.py` (sempre o mesmo resultado).
 - Mostruário em foto: `tests/palco_pecas.tscn` (uma peça por vez, dia/noite, com boneco de escala). Colosso inteiro: `tests/palco_colossos.tscn`.
 

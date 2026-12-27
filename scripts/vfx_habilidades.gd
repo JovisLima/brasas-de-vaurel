@@ -128,7 +128,7 @@ const RECEITAS := {
 	"salto": "nevoa", "pouso": "nevoa", "badalada_classe": "ouro", "reparo": "ouro", "armar": "corda", "torre": "corda", "cancao": "verso", "refrao": "verso",
 	"laco": "corda", "rede": "corda", "brilho_cura": "cura", "milagre": "sal",
 	"anel": "ouro", "impacto": "ouro", "critico": "", "chama": "", "tonto": "ouro", "gelo": "", "sal": "", "marca": "", "respingo": "", "fio": "", "onda_sal": "",
-	"badalada": "", "cura": "cura", "estilhacos": "", "chama_profana": "",
+	"badalada": "", "cura": "cura", "estilhacos": "", "chama_profana": "", "alvo": "ouro",
 }
 
 
@@ -227,7 +227,7 @@ static func _escudo(e: Efeito) -> void:
 			var d := Vector3.FORWARD.rotated(CIMA, TAU * (i + 0.5) / n)
 			l.append({"pos": o + d * 0.98, "altura": 1.75 if i % 2 == 0 else 1.3, "largura": 0.72, "pende": -d * 0.3, "atraso": 0.1 + 0.02 * i})
 		M.espinhos(q, l, e.pal, {"forma": "cristal", "vida": 0.95, "some": 0.55, "brilho": 0.7, "esfria": 0.5, "fim": "esfarela", "sombra": false})
-		M.poeira(q, o, 0.8, e.pal, {"qtd": 6, "cor": Color(0.86, 0.92, 0.97), "alfa": 0.4, "tam": 0.5})
+		M.poeira(q, o, 0.8, e.pal, {"qtd": 6, "cor": G.PO_SAL, "alfa": 0.4, "tam": 0.5})
 		aura(q, "casco", e.pal, 6.0, 0.3)
 
 
@@ -248,7 +248,7 @@ static func _muralha(e: Efeito) -> void:
 	K.aro(e.main, _deitado(e.pos + CIMA * 0.35), e.raio + 2.5, 1.2, e.pal, {"pontas": "agulha", "largura": 1.4, "some": 0.55, "dentes": 4.0})
 	K.estrela(e.main, Vector3.ZERO, 1.7, e.pal, {"dura": 0.3}).global_position = e.pos + CIMA * 2.2
 	M.clarao(e.main, e.pos, e.raio * 0.7, e.pal, M._com(G.CHAO, {"dura": 0.8}))
-	M.poeira(e.main, e.pos, e.raio, e.pal, {"qtd": 22, "de": e.raio * 0.85, "anda": 1.4, "cor": Color(0.86, 0.92, 0.97), "alfa": 0.5, "tam": 1.3})
+	M.poeira(e.main, e.pos, e.raio, e.pal, {"qtd": 22, "de": e.raio * 0.85, "anda": 1.4, "cor": G.PO_SAL, "alfa": 0.5, "tam": 1.3})
 	for q in _aliados(e, e.raio):
 		aura(q, "casco", e.pal, maxf(1.0, e.dur), 0.55)
 
@@ -402,13 +402,14 @@ static func _chuva(e: Efeito) -> void:
 static func _onda_choque(e: Efeito) -> void:
 	for i in 3:
 		var l: Array = []
-		var n := C.n(9 + 5 * i)
+		var n := C.n(10 + 6 * i)
 		for j in n:
 			var d := Vector3.FORWARD.rotated(CIMA, TAU * (j + randf_range(-0.2, 0.2)) / n)
-			var h := (0.85 + 0.32 * i) * randf_range(0.8, 1.2)
-			l.append({"pos": _chao(e, e.pos + d * e.raio * (0.36 + 0.3 * i)), "altura": h, "largura": h * 1.15, "pende": d * 0.95, "atraso": 0.085 * i + randf() * 0.02})
-		M.espinhos(e.main, l, e.pal, {"vida": 0.6, "some": 0.35})
-	M.impacto(e.main, e.pos, 1.5, e.pal, {"clarao": M._com(G.CHAO, {"raio2": e.raio}), "peso": 0.9, "lajes": false, "cratera": {"vida": 2.2}, "petalas": {"pontas": "lasca"}})
+			var h := (0.95 + 0.4 * i) * randf_range(0.75, 1.25)
+			l.append({"pos": _chao(e, e.pos + d * e.raio * (0.36 + 0.3 * i)), "altura": h, "largura": h * 0.72, "pende": d * 0.85, "atraso": 0.085 * i + randf() * 0.02})
+		M.espinhos(e.main, l, e.pal, {"vida": 0.6, "some": 0.35, "brilho": 0.6, "esfria": 0.28})
+	M.clarao(e.main, e.pos, e.raio * 1.05, e.pal, G.CHAO)
+	M.impacto(e.main, e.pos, 1.5, e.pal, {"clarao": false, "peso": 0.9, "lajes": false, "cratera": {"vida": 2.2}, "petalas": {"pontas": "lasca"}})
 	K.aro(e.main, _deitado(e.pos + CIMA * 0.2), 0.5, e.raio, e.pal, {"pontas": "chama", "lambe": 0.6, "largura": 1.0, "some": 0.42, "corre": 2.0})
 	_atordoa(e, e.raio, e.dur)
 
@@ -611,9 +612,9 @@ static func calar(p: Node) -> void:
 static func _refrao(e: Efeito) -> void:
 	for i in 5:
 		var volta: Array = []
-		for j in 49:
-			var a := TAU * j / 48.0
-			volta.append(Vector3(sin(a), 0.0, cos(a)) * 0.8 + CIMA * (0.55 + 0.09 * i + 0.1 * sin(a * 6.0 + i * 0.5)))
+		for j in 97:
+			var a := TAU * j / 96.0
+			volta.append(Vector3(sin(a), 0.0, cos(a)) * 0.8 + CIMA * (0.55 + 0.09 * i + 0.045 * sin(a * 15.0 + i * 0.5)))
 		K.linhas(e.main, e.pos, [volta], e.pal, {"fita": 1.0, "largo": 0.13, "risca": 0.05, "segura": 0.35, "some": 0.45, "fecha": -(e.raio - 1.0 - 0.42 * i), "gira": 0.12, "atraso": 0.02 * i, "afina": 0.0, "brilho": 0.6})
 	M.clarao(e.main, e.pos, e.raio * 0.5, e.pal, G.CHAO)
 	K.estrela(e.main, Vector3.ZERO, 1.5, e.pal, {"dura": 0.3}).global_position = e.pos + CIMA * 1.6
@@ -711,7 +712,7 @@ static func _gelo(e: Efeito) -> void:
 		var d := Vector3.FORWARD.rotated(CIMA, TAU * i / 5.0 + randf() * 0.5)
 		l.append({"pos": e.pos + d * 0.55, "altura": randf_range(0.55, 1.0), "largura": 0.3, "pende": d * 0.45, "atraso": 0.015 * i})
 	M.espinhos(e.main, l, e.pal, {"forma": "cristal", "vida": clampf(e.dur, 0.6, 1.6), "some": 0.4, "brilho": 0.6, "esfria": 0.4, "sombra": false})
-	M.poeira(e.main, e.pos, 0.7, e.pal, {"qtd": 4, "cor": Color(0.86, 0.92, 0.97), "alfa": 0.4, "tam": 0.5})
+	M.poeira(e.main, e.pos, 0.7, e.pal, {"qtd": 4, "cor": G.PO_SAL, "alfa": 0.4, "tam": 0.5})
 	_tontura(_perto(e), maxf(0.6, e.dur))
 
 
@@ -741,6 +742,18 @@ static func _marca(e: Efeito) -> void:
 	var no := K.linhas(q, q.global_position + CIMA * (_cabeca(q) + 0.25), l, e.pal, {"largo": 0.07, "risca": 0.15, "segura": maxf(0.6, e.dur) - 0.4, "some": 0.3, "gira": 0.5, "afina": 0.35})
 	if no != null:
 		no.name = "MarcaDaTenaz"
+
+
+## Batedor e Caçador: quem está marcado anda com um alvo riscado nos pés, quatro pontas viradas para ele.
+static func _alvo(e: Efeito) -> void:
+	var q = _perto(e)
+	if q == null:
+		return
+	_solta_no(q, "Alvo")
+	var c := K.circulo(q, q.global_position, e.raio, "alvo", e.pal, {"partes": 4.0, "abre": 0.18, "segura": maxf(0.2, e.dur - 0.5), "some": 0.3, "gira": 0.12, "pulsa": 0.8, "enche": 0.04, "traco": 0.03})
+	if c != null:
+		c.name = "Alvo"
+	K.aro(e.main, _deitado(q.global_position + CIMA * 0.15), e.raio * 2.4, e.raio * 0.95, e.pal, {"pontas": "agulha", "largura": 0.4, "some": 0.25, "corpo": 0.6})
 
 
 static func _respingo(e: Efeito) -> void:

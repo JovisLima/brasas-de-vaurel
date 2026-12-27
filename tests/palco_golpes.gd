@@ -38,7 +38,7 @@ const EFEITOS := {
 ## Estes saem na frente do jogador, a tantos metros.
 const ADIANTE := {"armar": 1.8, "torre": 2.6, "laco": 1.8}
 ## As passivas que caem em cima do inimigo.
-const NO_ALVO := ["chama", "chama_profana", "tonto", "gelo", "sal", "marca", "critico", "impacto", "estilhacos", "respingo", "escudada"]
+const NO_ALVO := ["alvo", "chama", "chama_profana", "tonto", "gelo", "sal", "marca", "critico", "impacto", "estilhacos", "respingo", "escudada"]
 
 ## Segundos a partir do acerto.
 var instantes := [-0.12, -0.02, 0.03, 0.09, 0.2, 0.45, 0.9]

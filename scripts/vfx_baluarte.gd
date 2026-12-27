@@ -124,7 +124,8 @@ static func pancada(main: Node, pos: Vector3, raio: float, cor: Color) -> void:
 			var h := randf_range(0.55, 0.95) * (1.25 if j == 0 else 0.8)
 			l.append({"pos": M._no_chao(terreno, pos + d * raio * (0.62 + 0.28 * j)), "altura": h, "largura": h * 1.3, "pende": d * 0.95, "atraso": 0.05 * j + randf() * 0.03})
 	M.espinhos(main, l, chao, {"vida": 0.7, "some": 0.4, "brilho": 0.4})
-	M.impacto(main, pos, raio * 0.75, chao, {"peso": 1.1, "clarao": M._com(G.CHAO, {"raio2": raio}), "petalas": {"pontas": "lasca", "petalas": 0.8}, "lajes": {"brilho": 0.4}, "cratera": {"vida": 1.8},
+	M.clarao(main, pos, raio, chao, G.CHAO)
+	M.impacto(main, pos, raio * 0.75, chao, {"peso": 1.1, "clarao": false, "petalas": {"pontas": "lasca", "petalas": 0.8}, "lajes": {"brilho": 0.4}, "cratera": {"vida": 1.8},
 			"faiscas": false, "estilhacos": {"qtd": 16}, "poeira": {"alfa": 0.5}})
 	M.faiscas(main, pos + CIMA * 0.4, raio * 0.6, METAL, {"qtd": 20, "vida": 0.55})
 	for i in 2:

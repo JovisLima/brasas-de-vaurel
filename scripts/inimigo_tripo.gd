@@ -729,13 +729,18 @@ func _acao_animada(nome: String) -> void:
 
 
 ## Especiais dos colossos (rugido, arremessar, badalar, invocar...). Devolve false se não tiver.
-func especial(nome: String, duracao: float = 0.0) -> bool:
+func especial(nome: String, duracao: float = 0.0, solta: float = 0.0) -> bool:
 	if _ap == null or not _ap.has_animation(nome):
 		return false
 	var vel := 1.0
 	if duracao > 0.0:
 		vel = clampf(_ap.get_animation(nome).length / duracao, 0.4, 3.0)
 	_tocar_uma(nome, vel)
+	if solta > 0.0:
+		# golpe do kit: depois de `solta` s ele pode sair andando antes de o clipe acabar (_cuidar_do_golpe)
+		_inteiro = true
+		_solta_left = solta
+		_trava_left = 0.0
 	return true
 
 

@@ -591,6 +591,24 @@ func _run() -> void:
 	await wait(0.1)
 	Input.action_release("skill")
 	check(not tut.ativo() and bool(Save.account.get("tutorial", false)) and not main.hud.objetivo.visible, "a aula termina e fica na conta")
+	# a troca de arma tem a sua vez: a primeira segunda arma no cinto
+	var arma_tr: String = p.weapon_id
+	var cinto_tr: String = p.arma_b
+	p.weapon_id = "machado_madeira"
+	p.arma_b = "lanca_sal"
+	Save.account["aula_troca"] = false
+	tut._troca = 0.0
+	tut._troca_vista = false
+	await wait(0.1)
+	check(main.hud.objetivo.visible and main.hud.objetivo.text.contains(Game.tecla("trocar_arma")), "duas armas pela primeira vez: a dica ensina a trocar (%s)" % main.hud.objetivo.text)
+	p.trocar_arma()
+	while p._troca_t >= 0.0:
+		await wait(0.02)
+	await wait(0.1)
+	check(p.weapon_id == "lanca_sal" and bool(Save.account.get("aula_troca", false)) and not main.hud.objetivo.visible, "trocou: a dica sai e fica na conta")
+	p.weapon_id = arma_tr
+	p.arma_b = cinto_tr
+	p.apply_loadout()
 	p.skill_cd = 0.0
 	await wait(0.1)
 	check(Musica.faixa == "dia", "música do dia")

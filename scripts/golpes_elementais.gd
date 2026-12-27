@@ -24,9 +24,10 @@ const CORPO := {
 	"eco": {"bater": "soco", "cravar": "soco", "pisar": "fissura", "varrer": "rasteira", "lancar": "pedregulho", "soltar": "palmas", "chamar": "rugido"},
 	"sentinela": {"bater": "dois_punhos", "cravar": "dois_punhos", "pisar": "marcha", "varrer": "gancho", "lancar": "blocos", "soltar": "badalada", "chamar": "badalada"},
 	"carapacu": {"bater": "martelo", "cravar": "geada", "pisar": "martelo", "varrer": "varredura", "lancar": "blocos", "soltar": "torre", "chamar": "torre"},
-	"tecelao": {"bater": "chicote", "cravar": "costura", "pisar": "chicote", "varrer": "varrer", "lancar": "fusos", "soltar": "teia", "chamar": "invocar"},
-	"arauto": {"bater": "malho", "cravar": "malho", "pisar": "pisao", "varrer": "volteio", "lancar": "pregao", "soltar": "toll", "chamar": "sinos"},
+	"tecelao": {"bater": "costura", "cravar": "costura", "pisar": "costura", "varrer": "varrer", "lancar": "fusos", "soltar": "teia", "chamar": "invocar"},
+	"arauto": {"bater": "malho", "cravar": "malho", "pisar": "pisao", "varrer": "volteio", "lancar": "sinos", "soltar": "pregao", "chamar": "toll"},
 	"mae_lodo": {"bater": "tapa", "cravar": "tapa", "pisar": "tapa", "varrer": "abraco", "lancar": "cuspe", "soltar": "dividir", "chamar": "onda"},
+	"silencio": {"bater": "garras", "cravar": "maos", "pisar": "maos", "varrer": "manto", "lancar": "lagrimas", "soltar": "onda_muda", "chamar": "invocar"},
 }
 const SEM_KIT := {"bater": "atacar", "cravar": "atacar", "pisar": "pisar", "varrer": "varrer", "lancar": "lancar", "soltar": "lancar", "chamar": "atacar"}
 ## Quanto um golpe do kit pode ser esticado ou apressado para cair na hora do ataque, e quanto ele vira no preparo (rad/s).
@@ -680,14 +681,15 @@ func _do_kit(gesto: String, tempo: float, alvo: Node3D) -> bool:
 		clipe += "_p"  # a versão sem sair do lugar
 	var espera := maxf(0.0, tempo - ate)
 	var momento := float(g["bate"]) / float(g["quadros"])
-	boss.parado_left = maxf(boss.parado_left, espera + ate / momento)
+	var solta := ate * float(g["solta"]) / float(g["bate"])  # volta a andar no mesmo quadro que no golpe dele
+	boss.parado_left = maxf(boss.parado_left, espera + solta)
 	boss.attack_cd = maxf(boss.attack_cd, espera + ate / momento + 0.2)
 	if alvo != null:
 		_virar_para(alvo, espera + ate)
 	if espera > 0.0:
-		_depois(espera, func() -> void: boss._animar(clipe, ate, 0.0, momento, true))
+		_depois(espera, func() -> void: boss._animar(clipe, ate, 0.0, momento, true, solta))
 	else:
-		boss._animar(clipe, ate, 0.0, momento, true)
+		boss._animar(clipe, ate, 0.0, momento, true, solta)
 	return true
 
 
