@@ -189,8 +189,11 @@ static func do_inimigo(kind: String) -> String:
 static func do_golpe(de, dito: String = "") -> String:
 	if dito != "":
 		return dito
-	if de != null and is_instance_valid(de) and "weapon_id" in de:
-		return da_arma(String(de.weapon_id))
+	if de != null and is_instance_valid(de):
+		if de.has_method("elemento_da_mao"):
+			return String(de.elemento_da_mao())
+		if "weapon_id" in de:
+			return da_arma(String(de.weapon_id))
 	return ""
 
 

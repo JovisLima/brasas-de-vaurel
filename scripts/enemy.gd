@@ -1198,7 +1198,7 @@ func combo_para(oficio: String) -> String:
 			"tonto_armadilha":
 				ok = stun_left > 0.0 and tonto_de in ["armadilha", "laco"]
 			"tonto":
-				ok = stun_left > 0.0 and tonto_de in ["fundidor", "sineiro", "baluarte"]
+				ok = stun_left > 0.0 and tonto_de != oficio and tonto_de in ["fundidor", "sineiro", "baluarte", "mago"]
 			"marcado":
 				ok = mark_left > 0.0
 			"sal":
@@ -1368,7 +1368,7 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 			main.diario.anotar(from, "abates", 1)
 	health -= amount
 	if health <= 0.0 and de_jogador and bicho == "":
-		from.derrubou(self)
+		from.derrubou(self, el)
 	if from != null and is_instance_valid(from):
 		ultimo_golpe_de = from.global_position
 	Util.flash(body_mesh, base_color)
@@ -1425,7 +1425,7 @@ func reagir(dano: float, de: Vector3, forte: bool = false, el: String = "?") -> 
 	if quem != null:
 		# impacto pela arma de quem bateu (vfx_impacto.gd): estrela, risco ou anel, faíscas, lascas e poeira
 		VfxImpacto.golpe(main if main != null else get_parent(), global_position + Vector3(0, 0.9 * alto, 0), de,
-				global_position, String(quem.weapon_id), forte, kind in Combate.PESADOS or is_colossus, 1.6 if is_colossus else 1.0)
+				global_position, quem.arma_dos_golpes(), forte, kind in Combate.PESADOS or is_colossus, 1.6 if is_colossus else 1.0, el)
 	else:
 		Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45) if el == "" else Elementos.paleta(el)["energia"], forte)
 	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
