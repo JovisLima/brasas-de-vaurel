@@ -486,7 +486,7 @@ func _estrada(dir: Vector3, indice: int) -> void:
 			var alt := rng.randf_range(0.55, 0.75) if quebrado else rng.randf_range(0.95, 1.25)
 			var base: Vector3 = dir * meio + lado * s * (meia + 0.32)
 			# a face trabalhada do muro (+Z do modelo) para a estrada
-			_ruina(muros, "ruined_stone_wall", base, dir * -s, Vector3(comp + 0.25, alt, 0.72 * rng.randf_range(0.95, 1.1)))
+			_ruina(muros, "lev_ruined_stone_wall", base, dir * -s, Vector3(comp + 0.25, alt, 0.72 * rng.randf_range(0.95, 1.1)))
 			# tocha em cima do muro, alternando os lados
 			if n % 3 == (1 if s > 0 else 2) and not quebrado:
 				var poste := Node3D.new()
@@ -521,7 +521,7 @@ func _estrada(dir: Vector3, indice: int) -> void:
 		var p: Vector3 = dir * float(pc[0]) + lado * float(pc[1]) * (meia + 0.7 + e * 0.42)
 		p.y = -0.2
 		var frente := (-lado * float(pc[1])).rotated(Vector3.UP, rng.randf_range(-0.6, 0.6))
-		_ruina(colunas, "broken_columns_cluster", p, Vector3.UP.cross(frente).normalized(), Vector3(e, e * 0.85, e * 0.83))
+		_ruina(colunas, "lev_broken_columns_cluster", p, Vector3.UP.cross(frente).normalized(), Vector3(e, e * 0.85, e * 0.83))
 		_caixa_colisao(colisao, p, dir, Vector3(e * 0.7, 2.6, e * 0.6))
 
 
@@ -529,7 +529,7 @@ func _estrada(dir: Vector3, indice: int) -> void:
 ## de 3 m no meio); o alto passa bem acima da cabeça e abaixo da câmera do jogo.
 func _arco(ponte: Node3D, colisao: StaticBody3D, centro: Vector3, dir: Vector3, lado: Vector3) -> void:
 	var g := _grupo(ponte, "Arco")
-	_ruina(g, "ruined_stone_arch", centro + Vector3(0, -0.1, 0), lado, Vector3(ARCO_LARGURA, ARCO_ALTURA, 1.1))
+	_ruina(g, "lev_ruined_stone_arch", centro + Vector3(0, -0.1, 0), lado, Vector3(ARCO_LARGURA, ARCO_ALTURA, 1.1))
 	var vao := ARCO_LARGURA * ARCO_VAO / 2.0
 	var pe := ARCO_LARGURA / 2.0 - vao
 	for s in [-1.0, 1.0]:
@@ -554,7 +554,8 @@ func _caixa_colisao(corpo: StaticBody3D, base: Vector3, dir: Vector3, tam: Vecto
 	corpo.add_child(cs)
 
 
-## Põe uma peça de ruína do usuário (assets/modelos/tripo/<nome>.glb) com a base em `base`, o
+## Põe uma peça de ruína do usuário (assets/modelos/tripo/<nome>.glb; "lev_" = a versão leve dela, com o relevo e as
+## bordas na textura: tools/pedras_leves.py) com a base em `base`, o
 ## comprimento (x do modelo) ao longo de `eixo_x` e o tamanho `tam` em metros (x, altura, fundo).
 func _ruina(pai: Node3D, nome: String, base: Vector3, eixo_x: Vector3, tam: Vector3) -> Node3D:
 	var n := Modelos.add(pai, "tripo/" + nome)

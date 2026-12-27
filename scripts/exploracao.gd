@@ -1305,7 +1305,7 @@ func _ossos(raiz: Node3D, rng: RandomNumberGenerator, n: int, de: float, ate: fl
 		raiz.add_child(no)
 		no.position = Vector3(cos(a), 0, sin(a)) * rng.randf_range(de, ate)
 		# monte de ossos e terra (kit do Meshy)
-		Tripo.peca(no, "acp_ossos", rng.randf_range(0.3, 0.5), Vector3.ZERO, rng.randf() * TAU)
+		Tripo.peca(no, "lev_acp_ossos", rng.randf_range(0.3, 0.5), Vector3.ZERO, rng.randf() * TAU)
 
 
 func _pilar(id: String, i: int, pos: Vector3) -> Ponto:
