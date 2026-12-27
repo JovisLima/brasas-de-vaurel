@@ -8,6 +8,7 @@ uniform float sobe = 0.05;           // s até o auge
 uniform float dura = 0.5;            // s até apagar
 uniform float brilho = 1.0;
 uniform float escurece = 0.0;        // 0–1: queima o chão por baixo (deixa a cor ler de dia)
+uniform float tinge = 0.0;           // 0–1: pinta o chão em vez de somar luz (de dia a soma estoura em branco)
 uniform float semente = 0.0;
 uniform vec3 cor_miolo : source_color = vec3(1.0, 0.93, 0.8);
 uniform vec3 cor_luz : source_color = vec3(1.0, 0.5, 0.16);
@@ -36,6 +37,7 @@ void fragment() {
 	vec3 cor = mix(cor_luz, cor_miolo, quente);
 	float some = 1.0 - smoothstep(dura * 0.6, dura * 1.6, t);
 	float escuro = escurece * smoothstep(0.02, 0.5, cai + (risco - 0.5) * 0.4) * some * 0.7;
-	ALBEDO = cor * luz * auge * brilho * 0.8 + cor_borda * 0.35 * escuro;
-	ALPHA = clamp(escuro, 0.0, 1.0);
+	float pinta = min(tinge * luz * auge * 0.75, 0.8);
+	ALBEDO = cor * luz * auge * brilho * 0.8 * (1.0 - 0.75 * tinge) + cor_borda * 0.35 * escuro + cor_luz * pinta;
+	ALPHA = clamp(escuro + pinta, 0.0, 1.0);
 }

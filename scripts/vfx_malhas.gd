@@ -410,8 +410,8 @@ static func faiscas(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: 
 
 
 ## O chão acende na cor do golpe, num raio 2× o dele, e uma lâmpada curta sem sombra ajuda (não na Baixa).
-## op: "dura" (0,45), "escurece" (0,5: queima por baixo, para a cor ler de dia), "luz" (energia da lâmpada, 3; 0 = sem),
-##   "altura" (da lâmpada, raio·0,35), "raio2" e "rumo" (mancha comprida).
+## op: "dura" (0,45), "escurece" (0,5: queima por baixo, para a cor ler de dia), "tinge" (0: 1 pinta o chão em vez de
+##   somar luz), "luz" (energia da lâmpada, 3; 0 = sem), "altura" (da lâmpada, raio·0,35), "raio2" e "rumo" (mancha comprida).
 static func clarao(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -422,6 +422,7 @@ static func clarao(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: D
 	m.set_shader_parameter("dura", dura)
 	m.set_shader_parameter("sobe", float(op.get("sobe", 0.04)))
 	m.set_shader_parameter("escurece", float(op.get("escurece", 0.5)))
+	m.set_shader_parameter("tinge", float(op.get("tinge", 0.0)))
 	m.set_shader_parameter("semente", randf())
 	m.set_shader_parameter("segue", 1.0 if _segue(raiz, pos) else 0.0)
 	var mi := _peca(raiz, "Clarao", _grade(meio), m, pos, _rumo(op))

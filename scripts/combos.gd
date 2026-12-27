@@ -200,7 +200,7 @@ static func habilidade(acao: String, arma: String, oficio: String) -> String:
 
 ## Segundos até o próximo golpe poder sair.
 static func recarga(arma: String, golpe_nome: String, forte: bool = false) -> float:
-	return float(Game.WEAPONS[arma]["recarga"]) * float(golpe(golpe_nome, forte)["tempo"]) * (0.9 if arma == "machado_madeira" else 1.0)
+	return float(Game.WEAPONS.get(arma, {}).get("recarga", 0.45)) * float(golpe(golpe_nome, forte)["tempo"]) * (0.9 if arma == "machado_madeira" else 1.0)
 
 
 ## O golpe é desta arma? (o anfitrião confere o nome que o convidado manda)

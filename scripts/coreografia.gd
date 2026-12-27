@@ -86,6 +86,54 @@ static func feito(golpe: String) -> Dictionary:
 	return _feitos[golpe]
 
 
+## Parte rápida do golpe [começo, fim], em segundos do movimento: onde a ponta da arma passa de 38% da maior velocidade.
+## É nela que a meia-lua do corte nasce (vfx_cortes.gd). A chave "rastro" do movimento manda, se houver.
+static func janela(golpe: String) -> Array:
+	var f := feito(golpe)
+	if f.has("rastro"):
+		return f["rastro"]
+	const PASSO := 0.01
+	var acerto := float(f["acerto"])
+	var de := maxf(0.0, acerto - 0.3)
+	var ate := minf(float(f["dur"]), acerto + 0.16)
+	var antes: Vector3 = arma_em(golpe, de, 1.0)[1]
+	var vel := PackedFloat32Array([0.0])
+	var maior := 0.0
+	var t := de + PASSO
+	while t <= ate:
+		var p: Vector3 = arma_em(golpe, t, 1.0)[1]
+		vel.append(p.distance_to(antes) / PASSO)
+		if absf(t - acerto) < 0.09:
+			maior = maxf(maior, vel[-1])
+		antes = p
+		t += PASSO
+	var meio := clampi(int((acerto - de) / PASSO), 0, vel.size() - 1)
+	for i in meio + 1:
+		if vel[i] >= maior * 0.9:
+			meio = i if de + i * PASSO > acerto - 0.09 else meio
+	var a := meio
+	while a > 0 and vel[a - 1] > maior * 0.38:
+		a -= 1
+	var b := meio
+	while b < vel.size() - 1 and vel[b + 1] > maior * 0.38:
+		b += 1
+	f["rastro"] = [de + a * PASSO, maxf(de + b * PASSO, acerto + 0.02)]
+	return f["rastro"]
+
+
+## Avisos do movimento para os efeitos (player.evento_do_golpe → vfx_golpes.gd): [segundo, nome, ...]. Todo movimento
+## tem "comeca", "corte" (a arma entrou na parte rápida) e "acerto"; a chave "eventos" acrescenta outros. O ataque
+## pesado sendo segurado avisa "prepara".
+static func eventos(golpe: String) -> Array:
+	var f := feito(golpe)
+	if not f.has("avisos"):
+		var l: Array = [[0.0, "comeca"], [float(janela(golpe)[0]), "corte"], [float(f["acerto"]), "acerto"]]
+		l.append_array(f.get("eventos", []))
+		l.sort_custom(func(x, y) -> bool: return float(x[0]) < float(y[0]))
+		f["avisos"] = l
+	return f["avisos"]
+
+
 static func _compilar(mv: Dictionary) -> Dictionary:
 	var ts: Array = []
 	var vs: Array = []
@@ -222,9 +270,8 @@ func ativa() -> bool:
 
 ## A parte rápida do golpe (o rastro da arma só aparece nela).
 func no_rastro() -> bool:
-	var f := feito(corpo.golpe)
 	var t: float = corpo.golpe_t * ritmo + float(corpo.golpe_ini)
-	var r: Array = f.get("rastro", [float(f["acerto"]) - 0.075, float(f["acerto"]) + 0.06])
+	var r := janela(corpo.golpe)
 	return t >= float(r[0]) and t <= float(r[1])
 
 
@@ -261,6 +308,7 @@ func _process_modification_with_delta(delta: float) -> void:
 			_peso = 1.0
 			_peso_pernas = 0.0 if corpo.vel > VEL_ANDA * 2.0 else 1.0
 			_trocou(0.14)
+			_avisar([0.0, "prepara"])
 		_t = minf(corpo.preparo, float(feito(nome).get("segura", 0.3)))
 		_tremor = smoothstep(0.35, 0.9, corpo.preparo)
 	elif golpeando:
@@ -285,16 +333,20 @@ func _process_modification_with_delta(delta: float) -> void:
 	_peso_pernas = move_toward(_peso_pernas, 0.0 if andando else 1.0, dt * (PERNAS_SAI if andando else PERNAS_ENTRA))
 	_pose(sk, f["curvas"], f, dt)
 	if golpeando:
-		_soltar_eventos(f)
+		_soltar_eventos()
 
 
-func _soltar_eventos(f: Dictionary) -> void:
-	for ev in f.get("eventos", []):
-		var te := float(ev[0])
-		if te > _ult_evento and te <= _t:
-			if corpo.dono != null and corpo.dono.has_method("evento_do_golpe"):
-				corpo.dono.evento_do_golpe(nome, ev)
-	_ult_evento = maxf(_ult_evento, _t)
+func _soltar_eventos() -> void:
+	var antes := _ult_evento
+	_ult_evento = maxf(antes, _t)
+	for ev in eventos(nome):
+		if float(ev[0]) > antes and float(ev[0]) <= _t:
+			_avisar(ev)
+
+
+func _avisar(ev: Array) -> void:
+	if corpo.dono != null and corpo.dono.has_method("evento_do_golpe"):
+		corpo.dono.evento_do_golpe(nome, ev)
 
 
 # ---------------------------------------------------------------- pose

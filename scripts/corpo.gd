@@ -864,7 +864,7 @@ func _golpe_estado() -> Dictionary:
 	r["rapido"] = u > 0.24 and u < 0.56
 	if golpe_na_coreo:
 		r["peso"] = 0.0
-		r["rapido"] = coreo.no_rastro()
+		r["rapido"] = coreo.no_rastro() and not Combos.GOLPES.has(golpe)  # os golpes têm a meia-lua deles (vfx_golpes.gd)
 		return r
 	if golpe_na_camada:
 		# quem faz o golpe é a camada: daqui sai só o rastro
