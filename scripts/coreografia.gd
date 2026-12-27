@@ -238,6 +238,15 @@ static func arma_em(golpe: String, t: float, comprimento: float) -> Array:
 	return [r * mao, r * (mao + d * comprimento)]
 
 
+## Onde está a mão esquerda livre (o soco de esquerda) no segundo `t`, no espaço do personagem.
+static func livre_em(golpe: String, t: float) -> Vector3:
+	var c: Array = feito(golpe)["curvas"]
+	var incl := deg_to_rad(_valor(c[T_INCL], t))
+	var tronco := Basis(Vector3.UP, deg_to_rad(_valor(c[T_GIRO], t)))
+	var ombro := Vector3(_valor(c[QX], t), 0.918 + _valor(c[QY], t) + _valor(c[SALTO], t), _valor(c[QZ], t)) + tronco * Vector3(0.17, 0.52 * cos(incl), 0.5 * sin(incl))
+	return Basis(Vector3.UP, deg_to_rad(_valor(c[GIRO], t))) * (ombro + tronco * Vector3(_valor(c[E_X], t), _valor(c[E_Y], t), _valor(c[E_Z], t)))
+
+
 # ---------------------------------------------------------------- andamento
 
 ## Chamado pelo Corpo quando um golpe com coreografia começa. `inicio` = segundos do movimento já feitos (o preparo do

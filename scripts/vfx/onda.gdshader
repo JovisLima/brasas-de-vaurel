@@ -1,0 +1,60 @@
+// Onda que rola: parede curva de água ou lodo, com a crista tombada, a costa em rampa e espuma no alto. Sobe na saída e
+// desaba no fim. Só visual. UV.x ao longo da onda · UV.y pelo corte (0 pé de trás, 0,5 crista, 0,64 lábio, 1 pé da
+// frente) · UV2 altura e avanço do ponto, em alturas da onda. Uso: scripts/vfx_cortes.gd (vaga).
+shader_type spatial;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+#include "res://scripts/vfx/comum.gdshaderinc"
+
+uniform float metros = 3.0;    // m ao longo da onda
+uniform float largura = 1.5;   // m, metade da frente
+uniform float altura = 1.2;    // m
+uniform float tempo = 0.45;    // s rolando
+uniform float some = 0.32;     // s desabando
+uniform float espuma = 1.0;    // 0 lodo liso, 1 água com crista branca
+uniform float corpo = 1.0;
+uniform float brilho = 1.0;
+uniform float semente = 0.0;
+uniform vec3 cor_miolo : source_color = vec3(0.9, 1.0, 1.0);
+uniform vec3 cor_luz : source_color = vec3(0.1, 0.5, 0.9);
+uniform vec3 cor_borda : source_color = vec3(0.03, 0.15, 0.3);
+
+varying float v_m;
+varying float v_cai;
+
+void vertex() {
+	float u = UV.x;
+	v_m = u * metros;
+	v_cai = smoothstep(tempo * 0.85, tempo + some, t);
+	float n = textureLod(ruidos, vec2(v_m * 0.11 + semente, t * 0.2 + semente * 1.7), 0.0).b;
+	float h = altura * pow(max(0.0, sin(3.14159 * u)), 0.5) * (0.62 + 0.75 * n);
+	h *= mix(0.2, 1.0, sai(t / (tempo * 0.4))) * (1.0 - 0.72 * v_cai);
+	vec3 p = VERTEX * largura;
+	p.y = UV2.x * h;
+	p.z += UV2.y * h * (1.0 + 1.1 * v_cai * smoothstep(0.4, 0.6, UV.y));
+	VERTEX = p;
+}
+
+void fragment() {
+	float u = UV.x;
+	float v = UV.y;
+	vec2 rola = vec2(v_m * 0.36 + semente, v * 0.5 - t * 1.1);
+	float fino = texture(ruidos, rola * vec2(0.6, 0.55)).r;
+	float largo = texture(ruidos, rola * vec2(0.42, 0.5)).g;
+	float nuvem = texture(ruidos, vec2(v_m * 0.2 + semente * 3.0, v * 0.45 - t * 0.8)).b;
+	float topo = exp(-pow((v - 0.55) / 0.15, 2.0));
+	float branco = smoothstep(0.62, 0.96, topo * (0.3 + 0.95 * nuvem) + (fino - 0.5) * 0.4 + v_cai * 0.15);
+	// costa: rampa clara e riscada; frente: a barriga da onda, funda e escura
+	float barriga = smoothstep(0.62, 1.0, v);
+	float tom = v < 0.55 ? 0.3 + 0.75 * largo : mix(0.75, 0.12, barriga) + 0.3 * (largo - 0.4);
+	vec3 cor = mix(cor_borda, cor_luz, clamp(tom, 0.0, 1.0));
+	cor = mix(cor, cor_miolo, branco * mix(0.1, 1.0, espuma));
+	float cobre = smoothstep(0.0, 0.34, v + (nuvem - 0.5) * 0.3) * (1.0 - 0.45 * smoothstep(0.86, 1.0, v));
+	cobre *= mix(0.62 + 0.45 * fino, 1.0, max(branco, barriga * 0.6));
+	// some em rasgos: das pontas para o meio e de trás para a frente
+	float beira = smoothstep(0.0, 0.2, u) * smoothstep(1.0, 0.8, u);
+	float corte = (1.0 - beira) * 0.62 + v_cai * (1.25 - 0.3 * v);
+	float vivo = smoothstep(corte - 0.12, corte + 0.08, largo * 0.45 + nuvem * 0.6 + 0.08);
+	float a = clamp(cobre, 0.0, 1.0) * vivo * corpo;
+	ALBEDO = cor * a * (1.0 + 0.45 * brilho * branco * espuma);
+	ALPHA = clamp(a, 0.0, 1.0);
+}

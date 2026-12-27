@@ -16,14 +16,22 @@ uniform vec3 cor_borda : source_color = vec3(0.1, 0.1, 0.3);
 varying float v_k;
 varying float v_pisca;
 
-// Ziguezague: um sorteio por gomo, por cima de uma curva larga. O fio só tem a curva.
+vec2 sorte(float n) {
+	return vec2(acaso(n), acaso(n + 41.7)) - 0.5;
+}
+
+// Linha quebrada: retas entre sorteios, `n` gomos no comprimento.
+vec2 quebra(float u, float n, float s) {
+	float x = u * n;
+	return mix(sorte(floor(x) + s), sorte(floor(x) + 1.0 + s), fract(x));
+}
+
+// O raio soma três tamanhos de quebra; o fio só tem uma curva larga.
 vec2 desvio(float u, float s, float passo) {
-	vec2 larga = textureLod(ruidos, vec2(u * 0.35 + s, passo * 0.31 + s * 3.7), 0.0).ba - 0.5;
-	float n = floor(u * 28.0 + 0.5) + s * 97.0 + passo * 13.0;
-	vec2 quina = vec2(acaso(n), acaso(n + 41.7)) - 0.5;
-	float grande = floor(u * 7.0 + 0.5) + s * 53.0 + passo * 7.0;
-	vec2 dobra = vec2(acaso(grande), acaso(grande + 17.3)) - 0.5;
-	return (larga * 1.3 + (quina * 0.34 + dobra * 0.5) * (1.0 - calmo)) * sin(3.14159 * clamp(u, 0.0, 1.0));
+	vec2 larga = (textureLod(ruidos, vec2(u * 0.35 + s, passo * 0.31 + s * 3.7), 0.0).ba - 0.5) * 1.3;
+	float k = s * 97.0 + passo * 13.0;
+	vec2 torta = quebra(u, 4.0, k) * 0.85 + quebra(u, 10.0, k + 200.0) * 0.5 + quebra(u, 28.0, k + 500.0) * 0.2;
+	return mix(torta, larga, calmo) * sin(3.14159 * clamp(u, 0.0, 1.0));
 }
 
 void vertex() {
@@ -52,10 +60,11 @@ void vertex() {
 void fragment() {
 	float c = 1.0 - abs(UV.y * 2.0 - 1.0);
 	float vive = (1.0 - smoothstep(0.55, 1.0, v_k)) * v_pisca;
-	float m = smoothstep(0.74, 0.9, c);
-	float halo = c * c * c;
-	float escuro = smoothstep(0.1, 0.7, c) * 0.55;
-	vec3 cor = mix(mix(cor_borda, cor_luz, smoothstep(0.3, 0.7, c)), cor_miolo, m);
-	ALBEDO = cor * (escuro + (halo * 0.45 + m * 1.6) * brilho) * vive;
-	ALPHA = clamp(escuro * vive, 0.0, 1.0);
+	// fio branco fino, corpo colorido, halo largo e fraco; por baixo, uma sombra que segura a leitura de dia
+	float m = smoothstep(0.78, 0.92, c);
+	float meio = smoothstep(0.42, 0.8, c);
+	float escuro = smoothstep(0.1, 0.62, c) * 0.42;
+	vec3 cor = mix(mix(cor_borda, cor_luz, meio), cor_miolo, m);
+	ALBEDO = (cor * (escuro + meio * 0.5 * brilho + m * 1.5 * brilho) + cor_luz * c * c * 0.16 * brilho) * vive;
+	ALPHA = clamp((escuro + meio * 0.4) * vive, 0.0, 1.0);
 }

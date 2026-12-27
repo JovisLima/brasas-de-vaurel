@@ -32,7 +32,7 @@ void fragment() {
 	float grao = texture(ruidos, v_m.xz * 0.21).b;
 	float auge = clamp(t / sobe, 0.0, 1.0) * (1.0 - smoothstep(sobe, dura, t));
 	float cai = 1.0 - smoothstep(0.0, 1.0, d);
-	float luz = cai * cai * (0.55 + 0.7 * risco) * (0.75 + 0.5 * grao);
+	float luz = cai * cai * mix(0.55 + 0.7 * risco, 0.72 + 0.36 * risco, tinge) * (0.75 + 0.5 * grao);
 	float quente = smoothstep(0.55, 1.0, luz * auge * 1.15);
 	vec3 cor = mix(cor_luz, cor_miolo, quente);
 	float some = 1.0 - smoothstep(dura * 0.6, dura * 1.6, t);

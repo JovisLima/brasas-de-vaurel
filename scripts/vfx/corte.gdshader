@@ -62,7 +62,7 @@ void fragment() {
 		float dentro = 1.0 - grosso * larg * mix(1.0, 0.25 + 0.95 * pt, fundo);
 		// línguas de fora: nuvem que corre para trás, então a beira arde em vez de virar serra
 		float lam = texture(ruidos, vec2(v_metros * 0.085 + semente * 2.3 + (1.0 - v) * 0.12, (1.0 - v) * 0.2 - idade * 0.55)).b;
-		float beira = 1.0 - lambe * smoothstep(0.25, 0.95, 1.0 - lam) * 0.8 * larg;
+		float beira = 1.0 - lambe * larg * (0.4 * smoothstep(0.3, 0.9, 1.0 - lam) + 0.1 * lam);
 		k = (v - dentro) / max(beira - dentro, 0.001);
 		float fino = fwidth(v) * 1.5 + 0.01;
 		fora = 1.0 - smoothstep(beira - fino, beira, v);

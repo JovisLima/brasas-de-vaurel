@@ -248,7 +248,8 @@ static func _rachadura(raiz: Node, pos: Vector3, meio: Vector2, comprida: bool, 
 ## Estouro em pétalas: taça de luz com beira em pontas, que abre de repente e rasga do pé para fora.
 ## op: "pontas" ("chama", "lasca", "agulha", "onda"), "petalas" (voltas do recorte, 2), "boca" (0,25), "curva" (1,5; menor
 ##   que 1 = prato raso), "pende" (Vector3, m), "torce" (rad), "abre" (0,12), "dura" (0,45), "corpo" (0,75), "arco"
-##   (fração da volta), "rumo", "dupla" (true: uma segunda folha escura, maior e atrasada).
+##   (fração da volta), "rumo", "dupla" (true: uma segunda folha escura, maior e atrasada), "liso" (0; 1 = riscos largos
+##   e beira mole, para água e lodo).
 static func petalas(raiz: Node, pos: Vector3, raio: float, altura: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -278,6 +279,7 @@ static func petalas(raiz: Node, pos: Vector3, raio: float, altura: float, pal: D
 	m.set_shader_parameter("semente", 0.0 if op.has("arco") else randf() * TAU)
 	m.set_shader_parameter("corpo", float(op.get("corpo", 0.75)))
 	m.set_shader_parameter("arco", float(op.get("arco", 1.0)))
+	m.set_shader_parameter("liso", float(op.get("liso", 0.0)))
 	m.set_shader_parameter("segue", 1.0 if altura < raio and _segue(raiz, pos) else 0.0)
 	var mi := _peca(raiz, "Petalas", _roda(), m, pos, _rumo(op))
 	var r := raio * 1.15 + pende.length()

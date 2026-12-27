@@ -147,7 +147,7 @@ void vertex() { v_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
 void fragment() {
 	vec3 c = texture(tex, v_xz * 0.111).rgb;
 	c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.6);
-	ALBEDO = mix(vec3(0.16, 0.18, 0.066), c * 0.62, 0.42);
+	ALBEDO = mix(vec3(0.2, 0.225, 0.1), c * 0.8, 0.4);
 	ROUGHNESS = 1.0;
 }"""
 	var m := ShaderMaterial.new()

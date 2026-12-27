@@ -25,14 +25,14 @@ const PUNHO := {"nucleo": Color(1.0, 0.98, 0.9), "energia": Color(1.0, 0.8, 0.46
 	"acento": Color(1.0, 0.92, 0.7), "queimado": Color(0.09, 0.07, 0.05), "materia": "pedra"}
 
 ## "pal": paleta sem elemento. "puxa": [cor da paleta, quanto]: tinge a energia, para duas armas do mesmo elemento não
-## ficarem iguais. "materia": a pedra que sai do chão. "corte": op das meias-luas (vfx_cortes.gd).
+## ficarem iguais. "satura": a mesma cor, mais viva. "materia": a pedra que sai do chão. "corte": op das meias-luas (vfx_cortes.gd).
 const ARMAS := {
 	"maos": {"pal": PUNHO, "corte": {"pontas": "agulha", "dentes": 1.0, "grosso": 0.55, "fundo": 0.3, "corpo": 0.8, "estica": 1.35}},
 	"machado_madeira": {"corte": {"pontas": "lasca", "dentes": 0.9, "grosso": 0.7, "fundo": 0.35, "corpo": 1.0, "brilho": 1.2}},
 	"machado_pedra": {"puxa": ["borda", 0.12], "corte": {"pontas": "lasca", "dentes": 1.7, "grosso": 1.0, "fundo": 0.65, "corpo": 1.0, "inclina": 0.18}},
 	"martelo_pedra": {"materia": "pedra", "corte": {"pontas": "lasca", "dentes": 1.3, "grosso": 0.95, "fundo": 0.5, "corpo": 1.0, "riscos": Vector2(1.1, 0.12)}},
 	"lanca_sal": {"corte": {"pontas": "agulha", "dentes": 1.6, "grosso": 0.75, "fundo": 0.75, "corpo": 0.95}},
-	"racha_nevoa": {"puxa": ["borda", 0.2], "corte": {"pontas": "agulha", "dentes": 1.2, "grosso": 0.7, "fundo": 0.55, "treme": 0.2, "corre": 3.2, "some": 0.24, "corpo": 1.0, "brilho": 1.4}},
+	"racha_nevoa": {"satura": 1.7, "corte": {"pontas": "agulha", "dentes": 1.2, "grosso": 0.7, "fundo": 0.55, "treme": 0.2, "corre": 3.2, "some": 0.24, "corpo": 1.0, "brilho": 1.4}},
 	"lanca_mare": {"corte": {"pontas": "onda", "dentes": 2.2, "grosso": 0.85, "fundo": 0.6, "cai": 0.5, "corpo": 0.95, "riscos": Vector2(0.9, 0.1), "lambe": 0.25}},
 	"lamina_sino": {"puxa": ["acento", 0.3], "corte": {"pontas": "chama", "dentes": 1.4, "grosso": 0.75, "fundo": 0.5, "lambe": 0.5, "dupla": 1.0, "corpo": 0.95}},
 	"tenaz_carapacu": {"corte": {"garras": 3, "pontas": "agulha", "dentes": 0.8, "grosso": 0.4, "fundo": 0.3, "corpo": 1.0}},
@@ -50,9 +50,14 @@ const ARMAS := {
 const PONTA := {"jab": 0.2, "cruzado": 0.24, "sal_estocada": 0.24, "sal_alta": 0.24, "sal_cravo": 0.3, "sal_cravo_forte": 0.34, "mare_estocada": 0.42,
 	"sino_ponta": 0.36, "fuso_pica": 0.18, "fuso_pica_alto": 0.18, "fuso_broca": 0.36, "cetro_estocada": 0.4, "vigia_estocada": 0.22}
 ## Chão que acende: pinta em vez de somar luz, senão de dia vira mancha branca na grama.
-const CHAO := {"tinge": 0.65, "brilho": 0.55, "escurece": 0.35}
+const CHAO := {"tinge": 0.8, "brilho": 0.6, "escurece": 0.35}
 ## Água e lodo: riscos largos (os finos dos outros materiais viram pelo).
-const LISO := {"riscos": Vector2(1.7, 0.22), "pontas": "onda", "petalas": 1.0}
+const LISO := {"liso": 1.0, "riscos": Vector2(1.6, 0.25), "pontas": "onda", "petalas": 1.0}
+## O corpo das peças 3D [fundo, claro]: mais fechado que o padrão, porque de dia o claro vira mancha branca na grama. A
+## pedra é a do lugar (Golpe._init).
+const CORPOS := {"gelo": [Color(0.03, 0.13, 0.26), Color(0.2, 0.47, 0.66)], "lodo": [Color(0.045, 0.03, 0.017), Color(0.22, 0.15, 0.08)]}
+## Socos dados com a mão esquerda.
+const CANHOTOS := ["jab", "gancho"]
 
 
 ## Aviso da coreografia: ev = [segundo, nome, ...].
@@ -79,6 +84,9 @@ static func paleta(arma: String) -> Dictionary:
 	var pal: Dictionary = (e["pal"] if e.has("pal") else Elementos.paleta(Elementos.da_arma(arma))).duplicate()
 	if e.has("puxa"):
 		pal["energia"] = (pal["energia"] as Color).lerp(pal[e["puxa"][0]], float(e["puxa"][1]))
+	if e.has("satura"):
+		var c: Color = pal["energia"]
+		pal["energia"] = Color.from_hsv(c.h, minf(1.0, c.s * float(e["satura"])), c.v)
 	if e.has("materia"):
 		pal["materia"] = e["materia"]
 	return pal
@@ -113,10 +121,14 @@ class Golpe extends RefCounted:
 		base = Transform3D(Basis(lado, CIMA, frente), pe)
 		alcance = float(Game.WEAPONS.get(arma, {}).get("alcance", 2.6)) + float(Combos.golpe(golpe)["alcance"])
 		# a pedra que ele levanta é a do lugar, só que escura: clara, some na grama de dia
-		if M.materia_de(pal) == "pedra" and not pal.has("materia_b"):
+		var feita := M.materia_de(pal)
+		if feita == "pedra":
 			var chao := M.cor_chao(raiz, pe)
-			pal["materia_a"] = chao.darkened(0.8).lerp(Color(0.1, 0.085, 0.07), 0.5)
-			pal["materia_b"] = chao.lerp(Color(0.33, 0.29, 0.25), 0.68)
+			pal["materia_a"] = chao.darkened(0.85).lerp(Color(0.07, 0.06, 0.05), 0.5)
+			pal["materia_b"] = chao.darkened(0.3).lerp(Color(0.24, 0.21, 0.18), 0.6)
+		elif CORPOS.has(feita):
+			pal["materia_a"] = CORPOS[feita][0]
+			pal["materia_b"] = CORPOS[feita][1]
 
 	func forte() -> bool:
 		return nivel == 2
@@ -127,9 +139,10 @@ class Golpe extends RefCounted:
 
 	## Mão e ponta da arma no instante do acerto, no mundo. No soco: o ombro e a mão.
 	func arma_no_acerto(mais: float = 0.0) -> Array:
-		var a: Array = Coreografia.arma_em(nome, float(Coreografia.feito(nome)["acerto"]) + mais, comprimento())
+		var t := float(Coreografia.feito(nome)["acerto"]) + mais
+		var a: Array = Coreografia.arma_em(nome, t, comprimento())
 		if arma == "maos":
-			return [base * Vector3(0, 1.3, 0.1), base * (a[0] as Vector3)]
+			return [base * Vector3(0, 1.3, 0.1), base * (Coreografia.livre_em(nome, t) if nome in CANHOTOS else a[0])]
 		return [base * (a[0] as Vector3), base * (a[1] as Vector3)]
 
 	## Chão embaixo da ponta da arma no acerto, nunca em cima do próprio jogador.
@@ -161,6 +174,7 @@ static func _corte(g: Golpe) -> void:
 	else:
 		if g.nome.begins_with("cetro_foice"):
 			op["raio"] = g.alcance  # a foice tem o tamanho todo do golpe
+		op["esquerda"] = g.nome in CANHOTOS
 		K.do_golpe(g.raiz, g.base, g.nome, g.comprimento(), g.alcance, g.pal, op)
 	_acende(g, g.adiante(g.alcance * 0.45), 1.0 if g.nivel == 0 else 1.4, {"dura": 0.26, "luz": 0.0})
 
@@ -177,7 +191,8 @@ static func _impacto(g: Golpe, pos: Vector3, raio: float, op: Dictionary = {}) -
 
 ## Coroa de água ou lodo que espirra do chão.
 static func _coroa(g: Golpe, pos: Vector3, raio: float, altura: float, op: Dictionary = {}) -> void:
-	M.petalas(g.raiz, pos, raio, altura, g.pal, M._com(M._com(LISO, {"boca": 0.55, "curva": 1.25, "sobe": 0.55, "dura": 0.5, "corpo": 0.95, "dupla": false}), op))
+	var claro: Color = (g.pal["energia"] as Color).lerp(g.pal["nucleo"], 0.6)
+	M.petalas(g.raiz, pos, raio, altura, g.pal, M._com(M._com(LISO, {"cor_miolo": claro, "boca": 0.55, "curva": 1.25, "sobe": 0.55, "dura": 0.5, "corpo": 0.95, "dupla": false}), op))
 
 
 ## Golpe de ponta: a agulha sai da mão e fura até o fim do alcance, com a arma.
@@ -404,7 +419,7 @@ static func _racha_nevoa(g: Golpe) -> void:
 				for i in 4:
 					var q := g.adiante(lerpf(1.6, g.alcance, i / 3.0), randf_range(-0.4, 0.4))
 					l.append([q + Vector3(randf_range(-0.8, 0.8), 6.0, randf_range(-0.8, 0.8)), q])
-				K.raios(raiz, l, pal, {"dura": 0.2, "largo": 0.15, "galhos": 2, "intervalo": 0.09, "torto": 0.13})
+				K.raios(raiz, l, pal, {"dura": 0.2, "largo": 0.14, "galhos": 2, "intervalo": 0.09, "torto": 0.15})
 
 
 static func _lanca_mare(g: Golpe) -> void:
@@ -509,7 +524,7 @@ static func _tenaz(g: Golpe) -> void:
 
 
 static func _malho_lodo(g: Golpe) -> void:
-	var lama := {"corpo": 1.15, "brilho": 0.35}
+	var lama := {"corpo": 1.1, "brilho": 0.35, "espuma": 0.25}
 	match g.nome:
 		"lodo_pendulo", "lodo_volta":
 			_pedacos(g, 10, 0.13, {"alto": 1.1, "vel": 4.2})
@@ -589,8 +604,7 @@ static func _badalo(g: Golpe) -> void:
 			for i in (4 if forte else 3):
 				K.aro(g.raiz, Transform3D(Basis.IDENTITY, o + CIMA * (0.25 + 0.1 * i)), 0.4, g.alcance * (1.0 - 0.06 * i), g.pal,
 						{"pontas": "onda", "fundo": 0.2, "largura": 0.42, "atraso": 0.09 * i, "some": 0.45, "dupla": 1.0, "abaula": 0.2})
-			M.coluna(g.raiz, o, 0.5 if forte else 0.38, 4.2 if forte else 2.8, g.pal, {"dura": 0.55})
-			_acende(g, o, g.alcance, {"dura": 0.6})
+			_acende(g, o, g.alcance * 0.75, {"dura": 0.6})
 			M.lajes(g.raiz, o, 1.6 if forte else 1.1, g.pal, {"brilho": 0.6})
 			M.poeira(g.raiz, o, g.alcance * 0.6, g.pal, {"qtd": 14, "atraso": 0.05})
 			_estrela_na_ponta(g, 1.4 if forte else 1.0, 0.25)
@@ -598,7 +612,7 @@ static func _badalo(g: Golpe) -> void:
 			for i in (8 if forte else 5):
 				var q := g.no_chao(o + g.frente.rotated(CIMA, TAU * i / (8.0 if forte else 5.0) + 0.3) * g.alcance * randf_range(0.6, 0.9))
 				l.append([q + CIMA * 5.0 + Vector3(randf_range(-0.7, 0.7), 0, randf_range(-0.7, 0.7)), q] if forte else [o + CIMA * 0.5, q])
-			K.raios(g.raiz, l, M._com(g.pal, {"energia": Elementos.paleta("raio")["energia"]}), {"dura": 0.24, "largo": 0.11 if forte else 0.07, "galhos": 1, "intervalo": 0.03, "torto": 0.15})
+			K.raios(g.raiz, l, M._com(g.pal, {"energia": Elementos.paleta("raio")["energia"]}), {"dura": 0.24, "largo": 0.12 if forte else 0.08, "galhos": 1, "intervalo": 0.03, "torto": 0.16})
 
 
 static func _maca_fonte(g: Golpe) -> void:

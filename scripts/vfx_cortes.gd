@@ -43,11 +43,12 @@ static var _formas := {}
 
 ## `base`: pé do jogador, com +Z para a frente do golpe. `alcance`: até onde o golpe acerta (m). Chame quando a arma
 ## começa a parte rápida (`Coreografia.janela(golpe)[0]`); `ritmo` em op é a velocidade em que o movimento está tocando.
-## op a mais: "raio" (m, no lugar do alcance), "abre" (m entre as duas folhas), "folhas" (1 ou 2), "vezes" (0–1).
+## op a mais: "raio" (m, no lugar do alcance), "abre" (m entre as duas folhas), "folhas" (1 ou 2), "esquerda" (true: o
+## caminho é o da mão esquerda livre).
 static func do_golpe(raiz: Node, base: Transform3D, golpe: String, comprimento: float, alcance: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz) or not Movimentos.tem(golpe):
 		return null
-	var cam: Array = _caminho(golpe, comprimento)
+	var cam: Array = _caminho(golpe, comprimento, bool(op.get("esquerda", false)))
 	if cam.size() < 3:
 		return null
 	var ritmo := maxf(0.2, float(op.get("ritmo", 1.0)))
@@ -79,7 +80,7 @@ static func do_golpe(raiz: Node, base: Transform3D, golpe: String, comprimento: 
 
 
 ## Mão, ponta e hora (0–1 da janela) em FATIAS pontos igualmente espaçados pelo caminho da ponta.
-static func _caminho(golpe: String, comprimento: float) -> Array:
+static func _caminho(golpe: String, comprimento: float, esquerda: bool) -> Array:
 	var chave := "%s|%.2f" % [golpe, comprimento]
 	if _caminhos.has(chave):
 		return _caminhos[chave]
@@ -88,7 +89,10 @@ static func _caminho(golpe: String, comprimento: float) -> Array:
 	var andou := [0.0]
 	for i in 121:
 		var k := i / 120.0
-		var a: Array = Coreografia.arma_em(golpe, lerpf(j[0], j[1], k), comprimento)
+		var h := lerpf(j[0], j[1], k)
+		var a: Array = Coreografia.arma_em(golpe, h, comprimento)
+		if esquerda:
+			a = [a[0], Coreografia.livre_em(golpe, h)]
 		fino.append([a[0], a[1], k])
 		if i > 0:
 			andou.append(float(andou[-1]) + (a[1] as Vector3).distance_to(fino[i - 1][1]))
@@ -216,43 +220,74 @@ static func voa(raiz: Node, de: Vector3, rumo: Vector3, alcance: float, tempo: f
 	return no
 
 
-## Onda que rola para a frente: parede curva de água ou lodo, com a crista tombada, a costa em rampa e o meio na frente.
-## Cresce na saída e desaba no fim. op: "arco" (rad de cada lado, 0,95), "tomba" (0,5 da altura), "solta" e "passo" (como
-## em `voa`) e as das meias-luas.
+## Onda que rola para a frente: parede curva de água ou lodo, com a crista tombada. Sobe na saída e desaba no fim.
+## op: "arco" (rad de cada lado, 1,0), "espuma" (1; 0 = lodo liso), "some" (s desabando, 0,32), "corpo", "brilho",
+## "atraso", "solta" e "passo" (como em `voa`).
 static func vaga(raiz: Node, de: Vector3, rumo: Vector3, alcance: float, tempo: float, largura: float, altura: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
 	rumo = _plano(rumo)
-	var no := _corredor(raiz, de, rumo, alcance, tempo, _com({"altura": 0.02, "freia": 0.35}, op))
+	var arc := float(op.get("arco", 1.0))
+	var some := float(op.get("some", 0.32))
+	var no := _corredor(raiz, de, rumo, alcance, tempo, _com({"altura": 0.02, "freia": 0.4}, op))
 	no.name = "Vaga"
-	var arc := float(op.get("arco", 0.95))
-	var tomba := float(op.get("tomba", 0.5)) * altura
-	var g := _Malha.new()
-	for f in 2:
-		for i in FATIAS + 1:
-			var k := float(i) / FATIAS
-			var a := lerpf(-arc, arc, k)
-			var pe := Vector3(sin(a) * largura / sin(arc), 0, (cos(a) - 1.0) * largura * 0.8)
-			var h := altura * pow(maxf(0.0, sin(k * PI)), 0.7)
-			var crista := pe + Vector3(0, h, tomba * h / altura)
-			# a frente sobe do chão até a crista; a costa desce dela até bem atrás
-			g.par(pe if f == 0 else pe - Vector3(0, 0, h * 1.5), crista, CIMA, CIMA, k, 0.0, (a + arc) * largura)
-		g.fecha(FATIAS)
-	var m := _mat(pal, _com({"pontas": "onda", "dentes": 1.6, "fundo": 0.15, "grosso": 1.0, "segura": tempo * 0.75, "some": tempo * 0.5 + 0.12, "cresce": 0.0,
-			"cai": altura * 0.8, "corpo": 1.0, "riscos": Vector2(2.4, 0.12), "corre": 1.2, "dupla": 0.35}, op))
+	var m := M._mat("onda", pal, op)
+	m.set_shader_parameter("metros", largura * 2.0 * arc / sin(minf(arc, PI * 0.5)))
+	m.set_shader_parameter("largura", largura)
+	m.set_shader_parameter("altura", altura)
+	m.set_shader_parameter("tempo", tempo)
+	m.set_shader_parameter("some", some)
+	m.set_shader_parameter("espuma", float(op.get("espuma", 1.0)))
+	m.set_shader_parameter("corpo", float(op.get("corpo", 1.0)))
+	m.set_shader_parameter("semente", randf())
 	var mi := MeshInstance3D.new()
-	mi.mesh = g.malha()
+	mi.mesh = _parede(arc)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.custom_aabb = AABB(Vector3.ONE * -(largura * 1.5 + 1.0), Vector3.ONE * (largura * 1.5 + 1.0) * 2.0)
+	var r := largura * 1.4 + altura * 2.0
+	mi.custom_aabb = AABB(Vector3.ONE * -r, Vector3.ONE * r * 2.0)
+	mi.sorting_offset = 0.4
 	no.add_child(mi)
-	mi.scale = Vector3(0.45, 0.3, 0.6)
-	var tw := mi.create_tween()
-	if float(op.get("atraso", 0.0)) > 0.0:
-		tw.tween_interval(float(op["atraso"]))
-	tw.tween_property(mi, "scale", Vector3.ONE, tempo * 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_anda(no, m, tempo * 1.25 + 0.15, op)
+	_anda(no, m, tempo + some + 0.05, op)
 	return no
+
+
+## Malha da onda: o corte dela (pé de trás, costa, crista, lábio, barriga, pé da frente) corrido num arco de largura 1.
+static func _parede(arc: float) -> Mesh:
+	var chave := "onda|%.2f" % arc
+	if _formas.has(chave):
+		return _formas[chave]
+	# [v, altura, avanço]
+	var corte := [[0.0, 0.0, -1.5], [0.17, 0.2, -0.95], [0.34, 0.62, -0.42], [0.46, 0.93, -0.05], [0.55, 1.0, 0.2], [0.64, 0.86, 0.46], [0.72, 0.6, 0.42],
+			[0.85, 0.25, 0.22], [1.0, 0.0, 0.2]]
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var ix := PackedInt32Array()
+	var n := 26
+	for i in n + 1:
+		var k := float(i) / n
+		var a := lerpf(-arc, arc, k)
+		var pe := Vector3(sin(a), 0, (cos(a) - 1.0) * 0.85) / sin(minf(arc, PI * 0.5))
+		for c in corte:
+			v.append(pe)
+			uv.append(Vector2(k, c[0]))
+			uv2.append(Vector2(c[1], c[2]))
+	var q := corte.size()
+	for i in n:
+		for c in q - 1:
+			var a := i * q + c
+			ix.append_array([a, a + 1, a + q, a + 1, a + q + 1, a + q])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_TEX_UV2] = uv2
+	arr[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_formas[chave] = m
+	return m
 
 
 ## Roda dentada em pé que corre pelo chão. op: "voltas" (por segundo, 3,5), "folhas" (2 rodas lado a lado) e as do aro.
