@@ -255,13 +255,18 @@ func _criaturas(filtro: PackedStringArray) -> void:
 	await _fase("volta a andar", 1.2, false, func(_q):
 		for at in atores:
 			at.modelo.acao("andar"))
+	# como no jogo (Enemy.reagir): o colosso apanha sem parar de andar; os outros freiam, sentem e arrancam de novo
+	var colossos := atores.filter(func(at: Ator) -> bool: return EnemyScript.KINDS.get(at.nome, {}).has("chefe"))
+	await _fase("apanhando andando", 5.0, true, func(q):  # passos inteiros: em menos tempo o pé no ar conta como apoiado
+		for at in atores:
+			if at in colossos and q % 24 == 0:
+				at.modelo.acao("dano_andando")
+			at.modelo.acao("andar"))
 	for at in atores:
-		# como no jogo (Enemy.reagir): o colosso sente o golpe andando, os outros freiam
-		var colosso: bool = EnemyScript.KINDS.get(at.nome, {}).has("chefe")
-		at.modelo.acao("dano_andando" if colosso else "dano")
-		if not colosso:
+		if not at in colossos:
+			at.modelo.acao("dano")
 			at.vel *= EnemyScript.FREIO_DANO
-	await _fase("dano andando", 0.4, true, func(q):
+	await _fase("dano", EnemyScript.DANO_TEMPO, false, func(q):
 		for at in atores:
 			if q > 0:
 				at.modelo.acao("andar"))
