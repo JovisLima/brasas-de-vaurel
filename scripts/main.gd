@@ -5247,6 +5247,7 @@ func _apply_save(data: Dictionary) -> void:
 	if bool(data.get("meio", false)):
 		_aplicar_meio(data)
 	_voltar_atacantes(data.get("inimigos", []))
+	_contar_ataque()
 	hud.show_message("%s\nTemporada retomada%s." % [texto_dia(), " de onde parou" if bool(data.get("meio", false)) else ""], 4.0)
 
 

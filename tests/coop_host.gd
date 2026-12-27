@@ -203,8 +203,8 @@ func _run() -> void:
 	if is_instance_valid(main.colossus):
 		main.colossus.queue_free()
 	main.colossus = null
-	for e in main.atacantes():
-		e.take_hit(99999.0, null)
+	for at in main.atacantes():
+		at.take_hit(99999.0, null)
 	# chefe final no coop: o Silêncio ganha vida pelo convidado, e o ato 2 (Sinos Mudos) chega ao convidado
 	await wait(0.5)
 	main._spawn_boss("silencio", 0)
