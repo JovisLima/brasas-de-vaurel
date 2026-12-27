@@ -284,9 +284,12 @@ func _aplicar_visual() -> void:
 		n.visible = em_casa or perdido_aqui
 		n.process_mode = Node.PROCESS_MODE_INHERIT if n.visible else Node.PROCESS_MODE_DISABLED
 		n.collision_layer = 16 if n.visible else 0  # como os outros moradores: os colossos passam
+		# a banca e as ferramentas são da vila: na névoa a pessoa está sozinha
+		for i in range(1, n.visual.get_child_count()):
+			(n.visual.get_child(i) as Node3D).visible = em_casa
 		if perdido_aqui:
 			n.global_position = perdido_pos + Vector3(0, main.altura(perdido_pos), 0)
-			n.rotation.y = 0.0
+			n.rotation.y = PI  # de rosto para a câmera, que olha do sul
 			n.placa.text = "Socorro!  %s  (F)" % PESSOAS[id]["nome"]
 			n.placa.modulate = Color(1.0, 0.75, 0.55)
 		elif em_casa:
