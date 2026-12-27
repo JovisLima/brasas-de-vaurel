@@ -31,16 +31,21 @@ const RECARGA := [8.5, 6.2]
 ## De quão longe ele começa a usar.
 const ALCANCE := 24.0
 ## Dano de cada pedaço, como fração do dano do colosso. O arremesso que saiu dava 0,6 a cada 8 s e a pancada em área 1,5
-## a cada 15 s. Aqui, quem toma um pedaço perde parecido; quem fica parado o ataque inteiro perde de 1 a 2,5 vezes o
-## dano dele (os golpes em série são mais fracos cada um, e o chão que fere não soma com outro igual).
+## a cada 15 s. Aqui, quem toma um pedaço perde parecido; quem fica parado o ataque inteiro perde de 1 a 2 vezes o dano
+## dele (os golpes em série são mais fracos cada um, e o chão que fere não soma com outro igual). A soma foi medida com
+## tests/colosso_golpes.gd: quem luta grudado, sem nunca desviar, perde por segundo quase o mesmo que com o de sempre.
 const DANO := {
-	"fendas": 0.9, "queima": 0.1, "meteoro": 0.6, "erupcao": 0.5,
-	"fileira": 0.6, "macico": 1.05, "lanca": 0.45, "coroa": 1.2,
-	"mare": 0.8, "geiser": 0.36, "miolo": 0.12, "estouro": 1.0,
-	"raio": 0.32, "choque": 0.06, "racha": 0.75, "orbe": 0.5,
-	"leque": 0.95, "pancada": 0.85, "rochedo": 0.8,
-	"rastro": 0.3, "garras": 0.9, "alma": 0.42, "eclipse": 1.3,
+	"fendas": 0.7, "queima": 0.08, "meteoro": 0.4, "erupcao": 0.42,
+	"fileira": 0.5, "macico": 0.9, "lanca": 0.36, "coroa": 1.1,
+	"mare": 0.7, "geiser": 0.4, "miolo": 0.1, "estouro": 0.8,
+	"raio": 0.3, "choque": 0.04, "racha": 0.45, "orbe": 0.32,
+	"leque": 0.8, "pancada": 0.7, "rochedo": 0.7,
+	"rastro": 0.22, "garras": 0.65, "alma": 0.28, "eclipse": 1.1,
 }
+
+## Dois golpes seguidos no mesmo jogador, com menos de RESPIRO s entre eles, valem pelo maior: uma saraivada não mata
+## quem errou um passo.
+const RESPIRO := 0.5
 
 var boss
 var main
@@ -59,6 +64,7 @@ var _frentes: Array = []  # erupções que correm por uma faixa
 var _ondas: Array = []
 var _zonas: Array = []    # chão que fere aos poucos
 var _pisou := {}          # jogador -> quando o chão feriu por último
+var _levou := {}          # jogador -> [quando, fator] do último golpe
 var _soltos: Array = []   # orbes no ar
 
 
@@ -110,7 +116,10 @@ func usar(nome: String, alvo: Node3D) -> void:
 	ultimo = nome
 	usados += 1
 	var furia: bool = boss.fase >= 2
-	_cd = RECARGA[1 if furia else 0] * randf_range(0.9, 1.15) + call("_" + nome, alvo, furia)
+	var dura: float = call("_" + nome, alvo, furia)
+	_cd = RECARGA[1 if furia else 0] * randf_range(0.9, 1.15) + dura
+	# enquanto o ataque corre ele não bate de perto: quem luta tem uma coisa de cada vez para ler
+	boss.attack_cd = maxf(boss.attack_cd, dura)
 
 
 # ---------------------------------------------------------------- fogo
@@ -423,6 +432,16 @@ func _eclipse(alvo: Node3D, _furia: bool) -> float:
 # ---------------------------------------------------------------- o que fere
 
 func _ferir(p, fator: float) -> void:
+	if p.esquiva_left > 0.0:
+		return  # rolou através dele
+	var antes: Array = _levou.get(p, [-9.0, 0.0])
+	if _t - float(antes[0]) < RESPIRO:
+		if fator <= float(antes[1]):
+			return
+		_levou[p] = [_t, fator]
+		fator -= float(antes[1])
+	else:
+		_levou[p] = [_t, fator]
 	Estados.ferir_jogador(p, el, float(boss.damage) * fator, boss)
 
 
@@ -548,7 +567,7 @@ func _andar_zonas() -> void:
 			# duas poças no mesmo lugar ferem como uma
 			if dentro and _t - float(_pisou.get(p, -9.0)) > float(z["tique"]) * 0.9:
 				_pisou[p] = _t
-				_ferir(p, z["fator"])
+				Estados.ferir_jogador(p, el, float(boss.damage) * float(z["fator"]), boss)
 
 
 func _andar_orbes(delta: float) -> void:
