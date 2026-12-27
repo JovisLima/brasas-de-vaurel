@@ -1480,6 +1480,8 @@ func _remove() -> void:
 	remove_from_group("hittable")
 	died.emit(self)
 	if health <= 0.0 and kind != "boneco":
+		if Rede.host():
+			main.anotar_morte(get_instance_id())
 		if morte_profana > 0.0 and not is_colossus:
 			MagiaProfana.desintegrar(visual, morte_profana)
 		elif is_colossus:

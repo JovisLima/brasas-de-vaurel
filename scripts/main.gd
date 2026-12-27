@@ -508,6 +508,9 @@ var pronto_na_rede := false
 var remotos := {}
 ## Só no convidado: cópias do que o anfitrião simula, pelo id que ele mandou.
 var inimigos_rede := {}
+## Quem morreu há pouco (id -> até quando, em ms). Vai na foto: a última vida que o convidado viu quase nunca é zero, e sem
+## isso o inimigo só sumia da tela dele, sem cair.
+var _mortos := {}
 var estruturas_rede := {}
 var armas_rede := {}
 var ancoras_rede := {}
@@ -6442,6 +6445,11 @@ func _foto_jogador(p) -> Array:
 const ALCANCE_FOTO := 90.0
 
 
+## Meio segundo de fotos: uma delas chega ao convidado mesmo que as outras se percam.
+func anotar_morte(id: int) -> void:
+	_mortos[id] = Time.get_ticks_msec() + 500
+
+
 func foto_rapida() -> Dictionary:
 	var jog := {1: _foto_jogador(player)}
 	for id in remotos:
@@ -6466,6 +6474,9 @@ func foto_rapida() -> Dictionary:
 		if e is BossScript and e.variante != "":
 			ei.append(e.variante)
 		ini.append(ei)
+	for id in _mortos.keys():
+		if int(_mortos[id]) < Time.get_ticks_msec():
+			_mortos.erase(id)
 	var col := 0
 	var coltx := ""
 	var colinfo := {}
@@ -6476,7 +6487,7 @@ func foto_rapida() -> Dictionary:
 	return {
 		"dia": day, "noite": is_night, "atq": ataque_de_dia, "fase": phase_left, "estado": state, "preparo": preparo,
 		"sino": [bell.health, bell.max_health, bell.level], "frag": Game.fragments, "est": Game.stock, "moch": Game.mochilas,
-		"jog": jog, "ini": ini, "col": col, "coltx": coltx, "colinfo": colinfo, "ninho": ninho_atual,
+		"jog": jog, "ini": ini, "mortos": _mortos.keys(), "col": col, "coltx": coltx, "colinfo": colinfo, "ninho": ninho_atual,
 		"tob": [tobias.visible, tobias.global_position, tobias.rotation.y, caravana.vida, caravana.estado],
 		"ruina": ruina_andante.foto(),
 		"bichos": montarias.foto(),
@@ -6539,6 +6550,9 @@ func assinatura_mundo() -> String:
 func aplicar_foto_rapida(f: Dictionary) -> void:
 	var antes := _foto_anterior
 	_foto_anterior = f
+	for id in f.get("mortos", []):
+		if is_instance_valid(inimigos_rede.get(id)):
+			inimigos_rede[id].health = 0.0
 	var tob: Array = f.get("tob", [])
 	if tob.size() == 5:
 		tobias.visible = bool(tob[0])

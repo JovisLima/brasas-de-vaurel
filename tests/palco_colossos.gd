@@ -5,7 +5,8 @@
 ##     [plantado=1] [ancoras=1] [longe=5.4] [de_lado=1.2] [elemento=fogo] <colosso>:<golpe>[,<golpe>...] ...
 ## `golpe` é o nome no kit do colosso (scripts/golpes_colossos.gd) ou "fase", "morte", "parado", "andar",
 ## "enfurecido" (parado já na fase 2: o que escapa do corpo; também usa tempos=).
-## "todos" no lugar do golpe = o kit inteiro. filme=1 grava todos os quadros (para virar vídeo com ffmpeg).
+## "todos" no lugar do golpe = o kit inteiro. filme=1 grava todos os quadros (para virar vídeo com ffmpeg); com
+## --write-movie <arquivo.avi> a Godot grava imagem e som juntos, e a linha PALCO CENA diz em que quadro cada golpe começa.
 ## som=1 (com --headless e sem --fixed-fps: tempo real) grava o que se ouve de cada golpe em <colosso>_<golpe>.wav.
 ## Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
 extends Node3D
@@ -313,7 +314,7 @@ func _passar(s: float) -> void:
 	var t := 0.0
 	while t < s - 0.001:
 		await get_tree().process_frame
-		if filme:
+		if filme and not OS.has_feature("movie"):
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_jpg(pasta.path_join("f_%05d.jpg" % _q), 0.9)
 			_q += 1
@@ -359,6 +360,7 @@ func _rodar(pedidos: Array) -> void:
 			await _novo(kind)
 			_corta_som("%s_%s" % [kind, g])
 			_quieto()
+			print("PALCO CENA %d %s_%s" % [Engine.get_process_frames(), kind, g])
 			await _passar(1.2)
 			# bem à frente do lugar em que ele vai estar na hora da pancada
 			quem.global_position = c.global_position + Vector3(de_lado, 0, -(longe if g != "lancar" else 13.0) - (c.luta._metros(c.luta.kit[g]) if c.luta.kit.has(g) and not plantado else 0.0))
