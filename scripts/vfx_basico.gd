@@ -9,7 +9,7 @@
 ##                                  Até 0,6 é só o pó do chão (rolamento, tombo)
 ##   faiscas(raiz, pos, de, cor, forte)   acerto sem arma: riscos para longe de quem bateu, estrela e luz curta
 ##   cauda(bola, cor)               projétil dos monstros: cabeça e cauda de labareda, gelo, lodo ou sombra, pela cor
-##   anel(raiz, pos, cor, raio)     onda no chão que chega a `raio`: parede baixa de ar, chão aceso e fagulhas na beira
+##   anel(raiz, pos, cor, raio)     onda no chão que chega a `raio`: aro recortado que abre, chão tingido e pó empurrado
 ## Nada nasce a mais de LONGE m da câmera e, numa multidão, só LOTE efeitos por JANELA saem inteiros.
 extends RefCounted
 
@@ -23,7 +23,7 @@ const LONGE := 58.0
 const LOTE := 9
 const JANELA := 160  # ms
 ## A fumaça dos Enfumados: roxo-cinza escuro.
-const FUMO := Color(0.25, 0.23, 0.28)
+const FUMO := Color(0.37, 0.33, 0.43)
 const BRASA := Color(1.0, 0.45, 0.1)
 
 static var _cache := {}
@@ -72,20 +72,21 @@ static func gotas(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float, ta
 	var pal := C.paleta(agua, {"nucleo": Color(0.92, 0.98, 1.0), "borda": agua.darkened(0.55)})
 	pal["materia"] = "agua"
 	M.estilhacos(raiz, pos, 0.2 + tam, pal, {"forma": "gota", "qtd": int(qtd * 1.6) + 4, "tam": tam * 1.35, "vel": vel * 1.35, "alto": 1.3, "vida": maxf(0.4, vida * 1.2), "chao": chao,
-			"cor_a": agua.darkened(0.4), "cor_b": Color(0.82, 0.93, 1.0)})
+			"cor_a": agua.darkened(0.12), "cor_b": Color(0.93, 0.98, 1.0)})
 
 
-## Fagulhas de quatro pontas (as dos portais): saem de `pos` para cima e para os lados, freiam e se apagam.
-static func fagulhas(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float, tam: float, vida: float, grav: float, espalha: float = 78.0) -> CPUParticles3D:
+## Fagulhas de quatro pontas (as dos portais): saem de `pos` para cima e para os lados, freiam e se apagam. `brasa`:
+## laranja fundo que vira vermelho, no lugar de `cor`.
+static func fagulhas(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float, tam: float, vida: float, grav: float, espalha: float = 78.0, brasa: bool = false) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.name = "Fagulhas"
 	p.mesh = _quadro_fagulha()
-	p.material_override = PortalVfx.material_fagulha()
+	p.material_override = _mat_fagulha()
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.one_shot = true
 	p.emitting = false
 	p.amount = C.n(clampi(int(ceilf(qtd * 0.8)), 3, 26))
-	p.lifetime = maxf(0.35, vida * 1.2)
+	p.lifetime = maxf(0.45, vida * 1.2)
 	p.lifetime_randomness = 0.45
 	p.explosiveness = 0.94
 	p.local_coords = false
@@ -99,11 +100,14 @@ static func fagulhas(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float,
 	p.damping_min = vel * 0.5
 	p.damping_max = vel * 1.1
 	p.gravity = Vector3(0, grav * 0.35, 0)
-	var k := clampf(tam / 0.1, 0.6, 1.35)
-	p.scale_amount_min = 0.32 * k
-	p.scale_amount_max = 0.9 * k
-	p.scale_amount_curve = C.curva(1.0, 0.0)
+	var k := clampf(tam / 0.1, 0.95, 1.35)
+	p.scale_amount_min = 0.38 * k
+	p.scale_amount_max = 0.95 * k
+	p.scale_amount_curve = C.curva(1.0, 0.12)
 	p.color_ramp = _rampa_viva(cor)
+	if brasa:
+		p.color_ramp = _rampa_brasa()
+		p.material_override = _mat_fagulha(0.75)
 	raiz.add_child(p)
 	p.global_position = pos
 	p.emitting = true
@@ -117,7 +121,7 @@ static func fagulhas_sempre(cor: Color, qtd: int, raio: float, tam: float, sobe:
 	var p := CPUParticles3D.new()
 	p.name = "Fagulhas"
 	p.mesh = _quadro_fagulha()
-	p.material_override = PortalVfx.material_fagulha()
+	p.material_override = _mat_fagulha()
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.amount = C.n(maxi(2, qtd))
 	p.lifetime = vida
@@ -138,8 +142,9 @@ static func fagulhas_sempre(cor: Color, qtd: int, raio: float, tam: float, sobe:
 	return p
 
 
-## Tufos de fumaça ou pó com a luz da cena: abrem, escurecem e se rasgam por dentro. `alfa` 0 = o da cor.
-static func nuvem(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float, tam: float, vida: float, sobe: float, alfa: float = 0.0) -> CPUParticles3D:
+## Tufos de fumaça ou pó com a luz da cena: abrem, escurecem e se rasgam por dentro. `alfa` 0 = o da cor; `caixa`: meia
+## medida do corpo que some, de onde eles saem (zero = de um ponto).
+static func nuvem(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float, tam: float, vida: float, sobe: float, alfa: float = 0.0, caixa: Vector3 = Vector3.ZERO) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.name = "Nuvem"
 	p.mesh = M.tufo(snappedf(clampf(tam * 2.6, 0.3, 4.0), 0.1))
@@ -150,8 +155,12 @@ static func nuvem(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float, ta
 	p.lifetime = maxf(0.4, vida * 1.25)
 	p.lifetime_randomness = 0.35
 	p.explosiveness = 0.9
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = tam * 0.7
+	if caixa == Vector3.ZERO:
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		p.emission_sphere_radius = tam * 0.7
+	else:
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		p.emission_box_extents = caixa
 	p.direction = Vector3.UP
 	p.spread = 75.0
 	p.initial_velocity_min = vel * 0.4
@@ -163,9 +172,9 @@ static func nuvem(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float, ta
 	p.angle_max = 180.0
 	p.anim_speed_min = 1.0
 	p.anim_speed_max = 1.0
-	p.scale_amount_min = 0.7
+	p.scale_amount_min = 0.75
 	p.scale_amount_max = 1.35
-	p.scale_amount_curve = C.curva(0.45, 1.25)
+	p.scale_amount_curve = C.curva(0.55, 1.25)
 	var a := alfa if alfa > 0.0 else clampf(cor.a, 0.35, 0.9)
 	p.color_ramp = _rampa_nuvem(cor, a)
 	raiz.add_child(p)
@@ -226,16 +235,17 @@ static func fumaca(raiz: Node, pos: Vector3, escala: float = 1.0) -> void:
 	if s <= 0.6:
 		# tombo, rolamento, arranque: é o chão que levanta
 		if perto:
-			M.poeira(raiz, piso, 0.6 + 0.6 * s, pal, {"qtd": 9, "tam": 0.55 + 0.6 * s, "alfa": 0.85, "sobe": 0.35, "dura": 0.6, "calor": 0.0})
+			M.poeira(raiz, piso, 0.6 + 0.6 * s, pal, {"qtd": 10, "tam": 0.7 + 0.7 * s, "alfa": 0.95, "sobe": 0.55, "dura": 0.65, "calor": 0.0,
+					"cor": _po(raiz, piso)})
 		return
 	var cheio := _cabe()
 	if perto:
-		M.poeira(raiz, piso, 1.0 * s, pal, {"qtd": int(clampf(10.0 * s, 8.0, 20.0)), "tam": 0.85 * s, "alfa": 0.8, "sobe": 0.4, "dura": 0.9, "calor": 0.25,
-				"cor": M.cor_chao(raiz, piso).lerp(FUMO, 0.45).lerp(Color(0.8, 0.74, 0.66), 0.2)})
-	nuvem(raiz, pos, Color(FUMO, 0.92), int(clampf(12.0 * s, 8.0, 26.0)), 2.4 * sqrt(s), 0.55 * s, 1.0, 1.2)
-	cinzas(raiz, pos, FUMO.darkened(0.35), int(clampf(8.0 * s, 5.0, 22.0)), 0.4 * s, 1.3 + 0.15 * s)
+		M.poeira(raiz, piso, 1.0 * s, pal, {"qtd": int(clampf(10.0 * s, 8.0, 20.0)), "tam": 0.85 * s, "alfa": 0.85, "sobe": 0.45, "dura": 0.9, "calor": 0.08,
+				"cor": _po(raiz, piso).lerp(FUMO, 0.4)})
+	nuvem(raiz, pos, Color(FUMO, 0.92), int(clampf(13.0 * s, 9.0, 26.0)), 2.2 * sqrt(s), 0.6 * s if s < 1.6 else 0.32 + 0.4 * s, 1.0, 1.2, 0.0, Vector3(0.42, 0.6, 0.42) * s)
+	cinzas(raiz, pos, FUMO.darkened(0.35), int(clampf(9.0 * s, 6.0, 22.0)), 0.45 * s, 1.3 + 0.15 * s)
 	if cheio:
-		fagulhas(raiz, pos, BRASA, int(clampf(5.0 * s, 4.0, 14.0)), 2.2 + 0.7 * s, 0.075 + 0.02 * s, 0.85, 1.2, 60.0)
+		fagulhas(raiz, pos + Vector3(0, 0.25 * s, 0), BRASA, int(clampf(6.0 * s, 5.0, 14.0)), 2.4 + 0.7 * s, 0.07 + 0.02 * s, 0.95, 2.0, 60.0, true)
 
 
 # ---------------------------------------------------------------- acerto (Fx.faiscas)
@@ -322,14 +332,12 @@ static func anel(raiz: Node, pos: Vector3, cor: Color, raio: float) -> void:
 	if not vale(raiz, pos, raio):
 		return
 	var pal := viva_de(cor)
-	var alto := clampf(raio * 0.2, 0.4, 1.7)
-	var vel := maxf(6.0, raio / 0.42)
-	var po := M.cor_chao(raiz, pos).lerp(Color(cor, 1.0), 0.25).lightened(0.18)
-	M.clarao(raiz, pos, raio * 0.5, pal, {"dura": 0.42, "tinge": 0.9, "luz": 0.9, "escurece": 0.4, "brilho": 0.5})
-	M.onda(raiz, pos, Vector3.RIGHT, minf(0.35, raio * 0.15), raio, PI, pal, {"vel": vel, "altura": alto, "tomba": 0.75, "dentes": 0.9, "corpo": 0.95, "fio": 0.8, "rabo": 1.6, "cor": po})
+	var some := clampf(0.28 + raio * 0.025, 0.32, 0.65)
+	M.clarao(raiz, pos, raio * 0.42, pal, {"dura": 0.32, "tinge": 0.55, "luz": 0.45, "escurece": 0.4, "brilho": 0.2})
+	K.aro(raiz, _no_relevo(raiz, pos, raio), raio * 0.42, raio, pal, {"pontas": "lasca", "fundo": 0.45, "dentes": 3.0, "lambe": 0.25, "largura": clampf(raio * 0.32, 0.35, 2.0), "some": some})
 	if _cabe():
-		M.poeira(raiz, pos, raio * 0.8, pal, {"qtd": int(clampf(6.0 + raio * 2.0, 8.0, 20.0)), "de": raio * 0.55, "anda": raio * 0.45, "tam": clampf(raio * 0.36, 0.7, 1.7), "alfa": 0.7,
-				"sobe": 0.4, "dura": 0.75, "calor": 0.35, "cor": po, "atraso": 0.1})
+		M.poeira(raiz, pos, raio * 0.7, pal, {"qtd": int(clampf(9.0 + raio * 2.0, 12.0, 24.0)), "de": raio * 0.35, "anda": raio * 0.6, "tam": clampf(raio * 0.42, 0.85, 1.9), "alfa": 0.9,
+				"sobe": 0.5, "dura": some + 0.35, "calor": 0.25, "cor": _po(raiz, pos)})
 
 
 # ---------------------------------------------------------------- ajudantes
@@ -366,6 +374,25 @@ static func viva_de(cor: Color) -> Dictionary:
 	return C.paleta(v, {"nucleo": PortalVfx.clara(v), "borda": PortalVfx.media(v, 0.32), "acento": PortalVfx.clara(v).lerp(v, 0.5)})
 
 
+## Cor do pó que levanta daquele chão: a dele, clareada.
+static func _po(raiz: Node, pos: Vector3) -> Color:
+	return M.cor_chao(raiz, pos).lerp(Color(0.84, 0.76, 0.62), 0.6)
+
+
+## Um palmo acima do chão, deitado na ladeira que houver dentro de `raio`.
+static func _no_relevo(raiz: Node, pos: Vector3, raio: float) -> Transform3D:
+	var o := pos + Vector3(0, 0.16, 0)
+	var t := Efeitos._terreno(raiz) if M._segue(raiz, pos) else null
+	if t == null:
+		return Transform3D(Basis.IDENTITY, o)
+	var d := raio * 0.7
+	var x := Vector3(d * 2.0, float(t.altura(pos + Vector3(d, 0, 0))) - float(t.altura(pos - Vector3(d, 0, 0))), 0)
+	var z := Vector3(0, float(t.altura(pos + Vector3(0, 0, d))) - float(t.altura(pos - Vector3(0, 0, d))), d * 2.0)
+	x = x.normalized()
+	var y := z.normalized().cross(x).normalized()
+	return Transform3D(Basis(x, y, x.cross(y)), o)
+
+
 ## Altura do chão embaixo de `pos`: o relevo, ou o piso de onde o efeito costuma sair (1 m abaixo).
 static func _chao(raiz: Node, pos: Vector3) -> float:
 	var t := Efeitos._terreno(raiz)
@@ -378,6 +405,16 @@ static func _chao(raiz: Node, pos: Vector3) -> float:
 
 static func _solta_depois(no: Node, s: float) -> void:
 	no.get_tree().create_timer(s).timeout.connect(no.queue_free)
+
+
+## A fagulha dos portais, menos forte: aqui saem muitas juntas e, somadas, ficariam brancas.
+static func _mat_fagulha(forca: float = 1.3) -> ShaderMaterial:
+	var k := "mf|%.2f" % forca
+	if not _cache.has(k):
+		var m := PortalVfx.material_fagulha().duplicate() as ShaderMaterial
+		m.set_shader_parameter("forca", forca)
+		_cache[k] = m
+	return _cache[k]
 
 
 static func _quadro_fagulha() -> QuadMesh:
@@ -409,10 +446,16 @@ static func _floco() -> Mesh:
 		m.roughness = 1.0
 		m.metallic_specular = 0.1
 		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		f.material = m
 		_cache["floco"] = f
 	return _cache["floco"]
+
+
+## Os shaders das partículas usam COLOR como luz (linear), sem converter: sem isto toda cor sai lavada.
+static func _luz_de(c: Color, a: float) -> Color:
+	return Color(c.srgb_to_linear(), a)
 
 
 static func _rampa_viva(cor: Color) -> Gradient:
@@ -421,21 +464,33 @@ static func _rampa_viva(cor: Color) -> Gradient:
 		var pal := viva_de(cor)
 		var g := Gradient.new()
 		var en: Color = pal["energia"]
-		g.set_color(0, Color(en.lerp(pal["nucleo"], 0.3), 1.0))
-		g.set_color(1, Color(pal["borda"], 0.0))
-		g.add_point(0.07, Color(en, 1.0))
-		g.add_point(0.6, Color(en.lerp(pal["borda"], 0.4), 0.9))
+		g.set_color(0, _luz_de(en.lerp(pal["nucleo"], 0.45), 1.0))
+		g.set_color(1, _luz_de(pal["borda"], 0.0))
+		g.add_point(0.1, _luz_de(en, 1.0))
+		g.add_point(0.6, _luz_de(en.lerp(pal["borda"], 0.35), 0.95))
 		_cache[k] = g
 	return _cache[k]
+
+
+## Brasa que se solta da fumaça: laranja fundo que vira vermelho e apaga (a fagulha viva sairia quase branca).
+static func _rampa_brasa() -> Gradient:
+	if not _cache.has("brasa"):
+		var g := Gradient.new()
+		g.set_color(0, _luz_de(Color(1.0, 0.62, 0.25), 0.0))
+		g.set_color(1, _luz_de(Color(0.55, 0.14, 0.06), 0.0))
+		g.add_point(0.1, _luz_de(Color(1.0, 0.6, 0.22), 1.0))
+		g.add_point(0.55, _luz_de(Color(0.95, 0.38, 0.12), 0.95))
+		_cache["brasa"] = g
+	return _cache["brasa"]
 
 
 static func _rampa_nuvem(cor: Color, a: float) -> Gradient:
 	var k := "rn|%s|%.2f" % [cor.to_html(false), a]
 	if not _cache.has(k):
 		var g := Gradient.new()
-		g.set_color(0, Color(cor.lightened(0.08), 0.0))
-		g.set_color(1, Color(cor.darkened(0.45), 0.0))
-		g.add_point(0.08, Color(cor.lightened(0.08), a))
-		g.add_point(0.55, Color(cor.darkened(0.18), a * 0.85))
+		g.set_color(0, _luz_de(cor.lightened(0.12), 0.0))
+		g.set_color(1, _luz_de(cor.darkened(0.4), 0.0))
+		g.add_point(0.03, _luz_de(cor.lightened(0.12), a))
+		g.add_point(0.55, _luz_de(cor.darkened(0.12), a * 0.85))
 		_cache[k] = g
 	return _cache[k]

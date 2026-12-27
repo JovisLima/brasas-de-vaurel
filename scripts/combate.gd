@@ -121,7 +121,7 @@ static func borda_de_dano(quem: Node, fracao: float) -> void:
 		m.set_shader_parameter("semente", randf())
 	rect.visible = true
 	var tw := rect.create_tween()
-	tw.tween_property(m, "shader_parameter/forca", 0.0, 0.55).from(alvo).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+	tw.tween_method(func(f: float) -> void: m.set_shader_parameter("forca", f), alvo, 0.0, 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(rect.hide)
 	rect.set_meta("tw", tw)
 
