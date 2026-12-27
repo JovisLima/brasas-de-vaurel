@@ -42,6 +42,9 @@ void vertex() {
 		p += n * ondula * 2.0;
 	}
 	vec3 m = (MODEL_MATRIX * vec4(r * p, 1.0)).xyz;
+	if (segue > 0.5) {
+		m.y += chao_em(m.xz, MODEL_MATRIX[3].y) - MODEL_MATRIX[3].y;
+	}
 	vec3 d = normalize(mat3(MODEL_MATRIX) * (r * NORMAL));
 	vec3 lado = cross(d, CAMERA_POSITION_WORLD - m);
 	lado /= max(length(lado), 1e-4);

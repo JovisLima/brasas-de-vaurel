@@ -49,7 +49,10 @@ const SONS := {
 	"nevoa": ["hab_nevoa", 0.0, 1.0], "salto": ["hab_nevoa", 0.0, 1.35], "pouso": ["el_terra", 1.0, 0.9],
 	"badalada_classe": ["el_sino", 2.0, 1.0], "reparo": ["hab_reparo", 1.0, 1.0],
 	"armar": ["hab_armar", 0.0, 1.0], "laco": ["hab_laco", 0.0, 1.0], "rede": ["hab_rede", 1.0, 1.0],
-	"cancao": ["hab_cancao", -1.0, 1.0], "refrao": ["hab_refrao", 1.0, 1.0], "brilho_cura": ["mg_sal", -5.0, 1.2],
+	"cancao": ["hab_cancao", -1.0, 1.0], "refrao": ["hab_refrao", 1.0, 1.0],
+	"acorde_c": ["harpa_c", -2.0, 1.0], "acorde_d": ["harpa_d", -2.0, 1.0], "acorde_e": ["harpa_e", -1.0, 1.0],
+	"harmonia_ataque": ["harpa_ataque", 1.0, 1.0], "harmonia_cura": ["harpa_cura", 1.0, 1.0], "harmonia_defesa": ["harpa_defesa", 1.0, 1.0],
+	"brilho_cura": ["mg_sal", -5.0, 1.2],
 	"milagre": ["mg_fio_curador", 1.0, 1.0],
 }
 ## Último toque de cada som (ms), para vários alvos no mesmo golpe não empilharem o mesmo som.
@@ -97,17 +100,17 @@ static func usar(p, forte: bool) -> bool:
 				visual(main, ["explosao", pos, 6.0, cor, 0.0], true)
 			else:
 				var fim: Vector3 = pos + p.facing * CORTE_ALCANCE
-				for e in p.get_tree().get_nodes_in_group("enemies"):
+				for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 					if Util.dist_linha(e.global_position, pos, fim) < CORTE_MEIA + float(e.hit_radius):
 						e.take_hit(dmg * 1.6, p)
-						e.burn(2.0)
+						e.burn(2.0, p)
 						visual(main, ["chama", e.global_position, 1.0, cor, 2.0], true)
 				visual(main, ["corte", pos, CORTE_ALCANCE, cor, 0.0, p.facing], true)
 		"tenaz_carapacu":
 			if forte:
 				for q in aliados(p, 8.0):
 					q.esquiva_left = 3.0
-				for e in p.get_tree().get_nodes_in_group("enemies"):
+				for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 					if not e.is_colossus and Util.flat_dist(e.global_position, pos) < 10.0:
 						e.target = p
 						e.retarget_cd = 3.0
@@ -133,15 +136,15 @@ static func usar(p, forte: bool) -> bool:
 						if main.diario != null:
 							main.diario.anotar(p, "salvos", 1)
 				for q in aliados(p, 9.0):
-					q.health = minf(q.max_health, q.health + q.max_health * 0.6)
+					q.receber_cura(q.max_health * 0.6)
 				visual(main, ["tear", pos, 9.0, cor, 0.0], true)
 			else:
 				for q in aliados(p, 8.0):
-					q.health = minf(q.max_health, q.health + q.max_health * 0.25)
+					q.receber_cura(q.max_health * 0.25)
 				visual(main, ["fio_curador", pos, 8.0, cor, 0.0], true)
 		"badalo_arauto":
 			if forte:
-				for e in p.get_tree().get_nodes_in_group("enemies"):
+				for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 					if Util.flat_dist(e.global_position, pos) - float(e.hit_radius) < 10.0:
 						e.take_hit(dmg * 2.0, p)
 						if is_instance_valid(e):
@@ -156,7 +159,7 @@ static func usar(p, forte: bool) -> bool:
 				fonte(main, pos, 7.0, 10.0, 14.0, 0.3, p)
 			else:
 				for q in aliados(p, 9.0):
-					q.health = minf(q.max_health, q.health + q.max_health * 0.3)
+					q.receber_cura(q.max_health * 0.3)
 					q.slow_left = 0.0
 					q.confused_left = 0.0
 				visual(main, ["chuva", pos, 9.0, cor, 1.2], true)
@@ -199,11 +202,11 @@ static func _orbe_profano(p, forte: bool, dmg: float, cor: Color) -> void:
 			continue
 		t = minf(dur, t + main.get_process_delta_time())
 		aqui = de.lerp(ate, t / dur)
-		for e in tree.get_nodes_in_group("enemies"):
+		for e in Util.no_andar(aqui, tree.get_nodes_in_group("enemies")):
 			if Util.flat_dist(e.global_position, aqui) < float(e.hit_radius) + raio_orbe:
 				alvo = e
 				break
-	var centro: Vector3 = alvo.global_position if alvo != null else Vector3(aqui.x, main.altura(aqui) if main.has_method("altura") else aqui.y - 1.2, aqui.z)
+	var centro: Vector3 = alvo.global_position if alvo != null else Vector3(aqui.x, main.altura(aqui) if main.has_method("altura") and not main.masmorra.dentro(aqui) else aqui.y - 1.2, aqui.z)
 	visual(main, ["profano_explosao", centro, float(c["raio_fx"]), cor, 0.0, aqui, float(c["escala"]), float(c["tremor"])], true)
 	_area_profana(main, p if is_instance_valid(p) else null, centro, float(c["raio"]), dmg * float(c["dano"]), float(c["desintegra"]), cor)
 
@@ -211,7 +214,7 @@ static func _orbe_profano(p, forte: bool, dmg: float, cor: Color) -> void:
 ## Dano da explosão profana: marca o inimigo antes do golpe para, se morrer nele, se desintegrar (anfitrião/solo)
 ## e avisa os convidados ("profano_morte") para eles trocarem o tombo pela desintegração também.
 static func _area_profana(main, p, centro: Vector3, raio: float, dano: float, desintegra: float, cor: Color) -> void:
-	for e in main.get_tree().get_nodes_in_group("enemies"):
+	for e in Util.no_andar(centro, main.get_tree().get_nodes_in_group("enemies")):
 		if Util.flat_dist(e.global_position, centro) - float(e.hit_radius) > raio:
 			continue
 		var onde: Vector3 = e.global_position
@@ -246,14 +249,14 @@ static func ponta_cetro(p) -> Vector3:
 ## Você e os aliados vivos a até `raio`.
 static func aliados(p, raio: float) -> Array:
 	var r: Array = []
-	for q in p.get_tree().get_nodes_in_group("players"):
+	for q in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("players")):
 		if not q.dead and Util.flat_dist(q.global_position, p.global_position) < raio:
 			r.append(q)
 	return r
 
 
 static func _area_dano(p, centro: Vector3, raio: float, dano: float, atordoa: float, lento: float, queima: float) -> void:
-	for e in p.get_tree().get_nodes_in_group("enemies"):
+	for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 		if Util.flat_dist(e.global_position, centro) - float(e.hit_radius) > raio:
 			continue
 		e.take_hit(dano, p)
@@ -264,7 +267,7 @@ static func _area_dano(p, centro: Vector3, raio: float, dano: float, atordoa: fl
 		if lento > 0.0:
 			e.lentidao(lento, 0.5)
 		if queima > 0.0:
-			e.burn(queima)
+			e.burn(queima, p)
 
 
 ## Fonte de cura no chão (passiva e Suprema da Maça). Vai para os convidados como visual.
@@ -308,6 +311,11 @@ static func visual(main, a: Array, difundir: bool = false) -> void:
 			VfxBaluarte.muralha(main, _jogador_perto(main, pos), raio, cor, dur)
 		"pancada_escudo":
 			VfxBaluarte.pancada(main, pos, raio, cor)
+		# --- armas de tiro (scripts/tiro.gd) e Mago (scripts/mago.gd e vfx_mago.gd); carregados aqui, sem ciclo de preload ---
+		"tiro":
+			load("res://scripts/tiro.gd").visual(main, a)
+		"mago_vez", "mago_fileira", "mago_cadeia", "mago_conjuncao", "mago_chao", "mago_estouro", "centelha":
+			load("res://scripts/vfx_mago.gd").tocar(main, a)
 		# --- Cetro de Brasa Negra (magia profana, scripts/magia_profana.gd) ---
 		"profano_acumulo":
 			# preso em quem conjura (o jogador mais perto de `pos`), na ponta do cetro; raio = escala
@@ -382,7 +390,8 @@ static func som(a: Array) -> void:
 		vol -= 6.0
 	elif tipo == "profano_acumulo" and dur > 0.0:
 		tom = clampf(1.0 / dur, 0.9, 1.5)
-	Fx.play_em(String(s[0]), a[1], vol, 0.05, tom)
+	# a harpa soa sempre afinada: três acordes seguidos são uma cadência
+	Fx.play_em(String(s[0]), a[1], vol, 0.0 if String(s[0]).begins_with("harpa_") else 0.05, tom)
 
 
 ## O jogador mais perto de `pos` (quem conjurou), a até 2 m.

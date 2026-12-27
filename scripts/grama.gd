@@ -1,37 +1,38 @@
 ## Grama 3D estilizada só nas áreas verdes (pedido de 11/12): tufos de lâminas finas, fosca, que balança
-## com o vento e se abre na passagem do jogador. Fica num quadrado em volta do jogador e é refeita
-## quando ele anda (como um tapete que acompanha a câmera). Fora da Campina, do Bosque e da beira
-## verde da vila não nasce; trilha, lago, praia, encosta e ruas ficam limpos.
-extends MultiMeshInstance3D
+## com o vento e se abre na passagem do jogador. Fica num quadrado em volta do jogador, em blocos: quando ele
+## anda, só os blocos novos são calculados, uma fatia por quadro (refazer o tapete inteiro de uma vez travava o
+## jogo a cada 10 m). Fora da Campina, do Bosque e da beira verde da vila não nasce; trilha, lago, praia,
+## encosta e ruas ficam limpos.
+extends Node3D
 
 const BIOMAS_VERDES := ["campina", "bosque", "vila"]
-## Lado do quadrado coberto (metros) e espaço entre os tufos.
-const LADO := 64.0
+## Espaço entre os tufos (m), tufos por lado de um bloco e quantos blocos para cada lado do jogador.
 const PASSO := 0.62
-## Quanto o jogador anda antes de refazer.
-const REFAZER := 10.0
+const POR_BLOCO := 13
+const BLOCO := PASSO * POR_BLOCO
+const ALCANCE := 4
+## Tempo de conta por quadro (microssegundos) enquanto há bloco novo para fazer.
+const ORCAMENTO := 1200
 ## Quanto as lâminas se curvam: num dia qualquer e no vendaval (tempo.sopro).
 const VENTO := [0.12, 0.34]
 
 var main
-var _centro := Vector3(INF, 0, INF)
 var _mat: ShaderMaterial
+var _malha: ArrayMesh
+## Bloco (Vector2i) -> MultiMeshInstance3D pronto, ou null onde não nasce nada.
+var _blocos := {}
+## Blocos que faltam (o mais perto do jogador primeiro) e o que está sendo feito: [bloco, linha, tufos].
+var _fila: Array = []
+var _fazendo: Array = []
+var _aqui := Vector2i(999999, 999999)
 
 
 func _ready() -> void:
 	name = "Grama3D"
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://scripts/grama.gdshader")
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = _tufo()
-	mm.mesh.surface_set_material(0, _mat)
-	multimesh = mm
-	visibility_range_end = LADO * 0.55
-	visibility_range_end_margin = 6.0
-	visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	_malha = _tufo()
+	_malha.surface_set_material(0, _mat)
 
 
 ## Um tufo: 12 lâminas finas e baixas, espalhadas o bastante para emendar nos tufos vizinhos (de cima, os
@@ -71,35 +72,90 @@ func _process(_delta: float) -> void:
 	if main == null or main.player == null or not is_instance_valid(main.player):
 		return
 	var p: Vector3 = main.player.global_position
+	if p.y < -100.0:
+		return  # Fenda e Arenas ficam embaixo do mapa
 	_mat.set_shader_parameter("jogador", p)
 	if main.tempo != null:
 		_mat.set_shader_parameter("vento", lerpf(VENTO[0], VENTO[1], main.tempo.sopro))
-	if Vector2(p.x - _centro.x, p.z - _centro.z).length() > REFAZER:
-		_refazer(p)
+	var b := Vector2i(floori(p.x / BLOCO), floori(p.z / BLOCO))
+	if b != _aqui:
+		_mudou_de_bloco(b, p)
+	if not _fila.is_empty() or not _fazendo.is_empty():
+		_andar_conta(ORCAMENTO)
 
 
-func _refazer(p: Vector3) -> void:
-	_centro = Vector3(snappedf(p.x, PASSO), 0, snappedf(p.z, PASSO))
-	var lista: Array = []
+## O jogador entrou noutro bloco: solta os que ficaram longe e põe os novos na fila, do mais perto ao mais longe.
+func _mudou_de_bloco(b: Vector2i, p: Vector3) -> void:
+	var longe := maxi(absi(b.x - _aqui.x), absi(b.y - _aqui.y)) > ALCANCE
+	_aqui = b
+	for k in _blocos.keys():
+		if maxi(absi(k.x - b.x), absi(k.y - b.y)) > ALCANCE + 1:
+			if _blocos[k] != null:
+				_blocos[k].queue_free()
+			_blocos.erase(k)
+	if not _fazendo.is_empty() and maxi(absi(_fazendo[0].x - b.x), absi(_fazendo[0].y - b.y)) > ALCANCE:
+		_fazendo = []
+	_fila = []
+	for dz in range(-ALCANCE, ALCANCE + 1):
+		for dx in range(-ALCANCE, ALCANCE + 1):
+			var k := b + Vector2i(dx, dz)
+			if not _blocos.has(k) and (_fazendo.is_empty() or _fazendo[0] != k):
+				_fila.append(k)
+	var onde := Vector2(p.x, p.z) / BLOCO - Vector2(0.5, 0.5)
+	_fila.sort_custom(func(x: Vector2i, y: Vector2i): return Vector2(x).distance_squared_to(onde) < Vector2(y).distance_squared_to(onde))
+	if longe:
+		_andar_conta(1 << 30)  # começo da partida, portal ou retorno: a tela já troca toda, faz de uma vez
+
+
+## Avança a conta dos blocos por até `tempo` microssegundos, uma linha de tufos de cada vez.
+func _andar_conta(tempo: int) -> void:
+	var fim := Time.get_ticks_usec() + tempo
+	while Time.get_ticks_usec() < fim:
+		if _fazendo.is_empty():
+			if _fila.is_empty():
+				return
+			_fazendo = [_fila.pop_front(), 0, []]
+		_linha(_fazendo[0], int(_fazendo[1]), _fazendo[2])
+		_fazendo[1] = int(_fazendo[1]) + 1
+		if int(_fazendo[1]) >= POR_BLOCO:
+			_blocos[_fazendo[0]] = _montar(_fazendo[0], _fazendo[2])
+			_fazendo = []
+
+
+func _linha(b: Vector2i, iz: int, lista: Array) -> void:
 	var rng := RandomNumberGenerator.new()
-	var n := int(LADO / PASSO)
-	var meia := LADO * 0.5
-	for iz in n:
-		for ix in n:
-			var x: float = _centro.x - meia + ix * PASSO
-			var z: float = _centro.z - meia + iz * PASSO
-			rng.seed = hash(Vector2i(int(roundf(x / PASSO)), int(roundf(z / PASSO))))
-			var q := Vector3(x + rng.randf_range(-0.4, 0.4) * PASSO, 0, z + rng.randf_range(-0.4, 0.4) * PASSO)
-			if not _verde(q, rng):
-				continue
-			q.y = main.altura(q) - 0.02
-			var e := rng.randf_range(0.75, 1.35)
-			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(e, e * rng.randf_range(0.8, 1.25), e))
-			lista.append([Transform3D(b, q), Color(rng.randf(), rng.randf(), 0, 1)])
-	multimesh.instance_count = lista.size()
+	for ix in POR_BLOCO:
+		var n := Vector2i(b.x * POR_BLOCO + ix, b.y * POR_BLOCO + iz)
+		rng.seed = hash(n)
+		var q := Vector3((n.x + rng.randf_range(-0.4, 0.4)) * PASSO, 0, (n.y + rng.randf_range(-0.4, 0.4)) * PASSO)
+		if not _verde(q, rng):
+			continue
+		q.y = main.altura(q) - 0.02
+		var e := rng.randf_range(0.75, 1.35)
+		var giro := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(e, e * rng.randf_range(0.8, 1.25), e))
+		lista.append([Transform3D(giro, q), Color(rng.randf(), rng.randf(), 0, 1)])
+
+
+## Um bloco por malha: os que saem da tela não custam nada para a placa de vídeo.
+func _montar(b: Vector2i, lista: Array) -> MultiMeshInstance3D:
+	if lista.is_empty():
+		return null
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = _malha
+	mm.instance_count = lista.size()
+	var no := MultiMeshInstance3D.new()
+	no.multimesh = mm
+	no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(no)
+	no.position = Vector3((b.x + 0.5) * BLOCO, 0, (b.y + 0.5) * BLOCO)
 	for i in lista.size():
-		multimesh.set_instance_transform(i, lista[i][0])
-		multimesh.set_instance_color(i, lista[i][1])
+		var t: Transform3D = lista[i][0]
+		t.origin -= no.position
+		mm.set_instance_transform(i, t)
+		mm.set_instance_color(i, lista[i][1])
+	return no
 
 
 func _verde(q: Vector3, rng: RandomNumberGenerator) -> bool:

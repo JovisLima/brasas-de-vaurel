@@ -321,6 +321,7 @@ func aplicar_vida(h: float, ja: bool = false) -> void:
 	if portao and health > 0.0 and h <= 0.0 and not ja:
 		Fx.play("estrondo", -6.0)  # o aviso vem do anfitrião
 	health = h
+	_atualizar_trancas()  # desabar() acima ainda viu a vida antiga
 	_adiantar_queda()
 	var de_pe := h > 0.0
 	if visual.visible != (de_pe or tombado):

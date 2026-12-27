@@ -161,6 +161,13 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 			var c = main.inimigos_rede.get(int(args[0]))
 			if c != null and is_instance_valid(c) and c.is_colossus:
 				c.animar_golpe(String(args[1]), float(args[2]), float(args[3]), float(args[4]), bool(args[5]), float(args[6]))
+		"chefe_ruge":
+			# o chefe viu um jogador e rugiu (enemy._desafiar): [id]
+			var cr = main.inimigos_rede.get(int(args[0]))
+			if cr != null and is_instance_valid(cr):
+				cr.mostrar_desafio()
+			else:  # ele acabou de nascer e a primeira foto dele ainda não chegou: ruge quando chegar (main._aplicar_inimigos)
+				main.rugidos_rede[int(args[0])] = Time.get_ticks_msec()
 		"colosso_luta":
 			# golpe do kit do colosso no convidado (luta_colosso.gd): [id, "prepara"/"acerta"/"para", números]
 			var cl = main.inimigos_rede.get(int(args[0]))
@@ -177,6 +184,23 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 			var ce = main.inimigos_rede.get(int(args[0]))
 			if ce != null and is_instance_valid(ce) and ce.is_colossus:
 				ce.VfxGolpes.evento(ce, String(args[1]))
+		"cuspe":
+			# bola do cuspidor no convidado (enemy._spit): [onde cai, cor]
+			main.EnemyScript.desenhar_cuspe(main, pos, args[0], args[1])
+		"tiro_torre":
+			# tiro da torre-brasa no convidado (structure._shoot): [até onde, sem fogo]
+			preload("res://scripts/structure.gd").desenhar_tiro(main, pos, args[0], bool(args[1]))
+		"armadilha":
+			# espinhos que subiram, no convidado (structure._trap_process): [id, alcance]
+			var arm = main.estruturas_rede.get(int(args[0]))
+			if is_instance_valid(arm):
+				arm.mostrar_disparo(float(args[1]))
+		"pulso_sino":
+			# pulso do Sino de nível 3 (bell._physics_process): [raio]
+			Util.ring(main, pos, Color(1.0, 0.55, 0.2), float(args[0]))
+		"piscar":
+			# o Vulto some numa nuvem e reaparece noutra (enemy._piscar): [onde reaparece]
+			main.EnemyScript.desenhar_piscar(pos, args[0])
 		"cristal":
 			_nos_cristal[int(args[0])] = _cristal(pos)
 		"cristal_some":

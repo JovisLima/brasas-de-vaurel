@@ -165,6 +165,18 @@ const OFICIOS := {
 		"recarga": 7.0,
 		"cor": Color(0.55, 0.4, 0.25),
 	},
+	"mago": {
+		"nome": "Mago",
+		"papel": "Magia à distância",
+		"desc": "Fogo, gelo e raio fazem efeito 50% mais rápido.",
+		"habilidade": ["Roda dos Elementos", "Solta um poder por vez: Bola de Fogo, Fileira de Gelo e Relâmpago em Cadeia. O cajado atira no elemento do próximo; com outra arma na mão, os poderes saem mais fracos."],
+		"vida": 0.85,
+		"vel": 1.0,
+		"recarga": 6.0,
+		"cor": Color(0.5, 0.44, 0.88),
+		"arma": "cajado_aprendiz",
+		"modelo": "curandeira",
+	},
 }
 
 ## Armas feitas na forja. "coleta" é quanto material cada golpe tira de árvores e rochas. "elemento": o que a arma
@@ -192,7 +204,12 @@ const WEAPONS := {
 		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Maré: cada golpe que acerta solta uma onda de sal que fere tudo numa linha à frente."},
 	"espada_sal": {"nome": "Espada de Sal-Cristal", "dano": 46.0, "alcance": 2.6, "recarga": 0.38, "coleta": 3, "custo": {"madeira": 6, "pedra": 10, "sal": 10, "brasa": 8}, "cor": Color(0.72, 0.9, 1.0), "tamanho": 1.2, "elemento": "gelo",
 		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Corte de Sal: a cada 4 golpes que acertam, estilhaços de sal ferem e atrasam quem está em volta do alvo."},
-	# lendárias: só na forja nível 3 (depois do 3º colosso). Uma o Ivo faz; as outras vêm da relíquia que cada colosso deixa
+	# cajados: o golpe é um dardo do elemento (tiro.gd). Na mão do Mago, o elemento é o da vez da Roda (mago.gd)
+	"cajado_aprendiz": {"elemento": "fogo", "nome": "Cajado de Aprendiz", "dano": 15.0, "alcance": 11.0, "recarga": 0.5, "coleta": 1, "custo": {"madeira": 8, "pedra": 2}, "cor": Color(1.0, 0.55, 0.2), "tamanho": 1.3,
+		"habilidade": "Passiva · Dardo de magia: os golpes acertam a até 11 m. Na mão do Mago, eles mudam de elemento junto com a Roda."},
+	"cajado_triade": {"elemento": "raio", "nome": "Cajado da Tríade", "dano": 34.0, "alcance": 11.5, "recarga": 0.5, "coleta": 3, "custo": {"madeira": 12, "pedra": 4, "sal": 10, "brasa": 8}, "cor": Color(0.7, 0.82, 1.0), "tamanho": 1.4,
+		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Tríade: a cada 3 golpes que acertam, uma centelha pula para outro inimigo a até 6 m, com 60% do dano."},
+	# lendárias: só na forja nível 3 (depois do 3º fragmento do Sino). Uma o Ivo faz; as outras vêm da relíquia que cada colosso deixa
 	"lamina_sino": {"elemento": "fogo", "nome": "Lâmina do Primeiro Sino", "dano": 60.0, "alcance": 2.8, "recarga": 0.38, "coleta": 4, "custo": {"pedra": 16, "sal": 14, "brasa": 24}, "cor": Color(1.0, 0.55, 0.15), "tamanho": 1.4,
 		"raridade": "lendario", "oficina": 3, "habilidade": "Passiva · Brasa do Sino: 20% de chance de golpe crítico com o dobro do dano.", "tipo": "dano",
 		"especial": {"nome": "Corte do Sino", "desc": "um corte de brasa voa 8 m à frente e fere tudo na linha (dano ×1,6).", "recarga": 12.0},
@@ -222,8 +239,8 @@ const WEAPONS := {
 	"cetro_brasa_negra": {"elemento": "sombra", "nome": "Cetro de Brasa Negra", "dano": 54.0, "alcance": 3.2, "recarga": 0.4, "coleta": 3, "custo": {"pedra": 14, "sal": 16, "brasa": 26}, "cor": Color(0.6, 0.3, 0.88), "tamanho": 1.4,
 		"raridade": "lendario", "oficina": 3, "tipo": "dano",
 		"habilidade": "Passiva · Brasa Negra: golpes que acertam deixam o alvo queimando em roxo por 2 s.",
-		"especial": {"nome": "Orbe Profano", "desc": "um orbe de brasa negra voa 16 m à frente e explode no primeiro inimigo: dano ×2,2 em 4 m.", "recarga": 10.0},
-		"suprema": {"nome": "Eclipse Profano", "desc": "um orbe enorme voa à frente e explode: dano ×4,5 em 7 m. Quem morre se desfaz em cinza."}},
+		"especial": {"nome": "Orbe Profano", "desc": "um orbe de brasa negra voa 16 m à frente e explode no primeiro inimigo: dano ×2,2 em 3 m.", "recarga": 10.0},
+		"suprema": {"nome": "Eclipse Profano", "desc": "um orbe enorme voa à frente e explode: dano ×4,5 em 4,5 m. Quem morre se desfaz em cinza."}},
 }
 ## Golpes que enchem a Suprema das lendárias.
 const SUPREMA_GOLPES := 24
@@ -252,12 +269,12 @@ const OFICINAS := {
 	"ivo": [
 		{"nome": "Bigorna de campanha", "custo": {}},
 		{"nome": "Forja de pedra", "custo": {"madeira": 14, "pedra": 16, "brasa": 8}, "colossos": 1, "desc": "Libera as armas raras."},
-		{"nome": "Forja de brasa viva", "custo": {"pedra": 24, "sal": 12, "brasa": 24}, "colossos": 3, "desc": "Libera as lendárias: a Lâmina do Primeiro Sino e as relíquias dos colossos."},
+		{"nome": "Forja de brasa viva", "custo": {"pedra": 24, "sal": 12, "brasa": 24}, "colossos": 3, "desc": "Libera as lendárias: a Lâmina do Primeiro Sino, a Maça da Fonte Morna, o Cetro de Brasa Negra e as relíquias dos colossos."},
 	],
 	"nena": [
 		{"nome": "Varal de couro", "custo": {}},
-		{"nome": "Curtume", "custo": {"madeira": 14, "pedra": 6, "sal": 3}, "colossos": 1, "desc": "Libera o Manto de Sal."},
-		{"nome": "Tear de sal e brasa", "custo": {"pedra": 12, "sal": 10, "brasa": 12}, "colossos": 2, "desc": "Libera a Couraça Brasa-Viva."},
+		{"nome": "Curtume", "custo": {"madeira": 14, "pedra": 6, "sal": 3}, "colossos": 1, "desc": "Libera o Manto de Sal, a Couraça de Ferro e a Capa do Charco."},
+		{"nome": "Tear de sal e brasa", "custo": {"pedra": 12, "sal": 10, "brasa": 12}, "colossos": 2, "desc": "Libera a Armadura de Eco e a Couraça Brasa-Viva (esta com a receita da Caravana)."},
 	],
 }
 
@@ -298,7 +315,7 @@ const COMBOS := {
 	"sal_na_ferida": {"nome": "Sal na Ferida", "estado": "tonto_armadilha", "quem": "curandeira", "mult": 1.5,
 		"desc": "Armadilheiro ou Caçador prende, Curandeira bate: dano x1,5 e ela recupera 12 de vida."},
 	"tiro_certeiro": {"nome": "Tiro Certeiro", "estado": "tonto", "quem": "batedor", "mult": 2.0,
-		"desc": "Baluarte, Fundidor ou Sineiro atordoa, Batedor acerta: dano x2."},
+		"desc": "Baluarte, Fundidor, Sineiro ou Mago atordoa, Batedor acerta: dano x2."},
 	"badalada": {"nome": "Badalada", "estado": "marcado", "quem": "sineiro", "mult": 1.5,
 		"desc": "Batedor marca, Sineiro bate: dano x1,5 e o eco fere quem está em volta."},
 	"emboscada": {"nome": "Emboscada", "estado": "marcado", "quem": "armadilheiro", "mult": 1.75,
@@ -306,11 +323,13 @@ const COMBOS := {
 	"rasteira": {"nome": "Rasteira de Névoa", "estado": "sal", "quem": "andarilho", "mult": 1.75,
 		"desc": "Curandeira prende no sal, Andarilho bate: dano x1,75 e derruba (atordoa)."},
 	"contraponto": {"nome": "Contraponto", "estado": "tonto", "quem": "bardo", "mult": 1.5,
-		"desc": "Baluarte, Fundidor ou Sineiro atordoa, Bardo bate: dano x1,5 e cura 6 de vida de quem está perto."},
+		"desc": "Baluarte, Fundidor, Sineiro ou Mago atordoa, Bardo bate: dano x1,5 e cura 6 de vida de quem está perto."},
 	"quebra_guarda": {"nome": "Quebra-Guarda", "estado": "marcado", "quem": "baluarte", "mult": 1.5,
 		"desc": "Batedor ou Caçador marca, Baluarte bate: dano x1,5."},
 	"abate_certo": {"nome": "Abate Certo", "estado": "sal", "quem": "cacador", "mult": 1.5,
 		"desc": "Curandeira prende no sal, Caçador bate: dano x1,5 (e ainda soma o bônus de presa)."},
+	"para_raios": {"nome": "Para-Raios", "estado": "tonto", "quem": "mago", "mult": 1.5,
+		"desc": "Baluarte, Fundidor ou Sineiro atordoa, Mago acerta: dano x1,5."},
 }
 ## Brasa extra para o estoque a cada combo.
 const COMBO_BRASA := 1
@@ -466,6 +485,8 @@ const ACTIONS := {
 	"mapa": [KEY_M],
 	"arma_especial": [KEY_Q],
 	"arma_suprema": [KEY_C],
+	# só o Bardo: o acorde C da harpa (para as outras classes o botão do meio marca no mapa)
+	"acorde": [-MOUSE_BUTTON_MIDDLE],
 	"modo_foto": [KEY_P],
 }
 ## Muda quando o padrão das teclas muda de lugar: as trocas salvas antes disso são refeitas (_migrar_teclas).
@@ -477,7 +498,8 @@ const TECLAS_MUDADAS := ["attack", "ataque_pesado", "trocar_arma", "interact", "
 const JOY_BUTTONS := [
 	["attack", JOY_BUTTON_A], ["interact", JOY_BUTTON_X], ["skill", JOY_BUTTON_Y],
 	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
-	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["skill2", JOY_BUTTON_BACK],
+	# o B é a armadilha do Armadilheiro e o acorde do Bardo: cada um só vale para a própria classe
+	["build_trap", JOY_BUTTON_B], ["acorde", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["skill2", JOY_BUTTON_BACK],
 	["ping", JOY_BUTTON_DPAD_UP], ["frasco", JOY_BUTTON_DPAD_DOWN],
 	["arma_especial", JOY_BUTTON_DPAD_RIGHT], ["arma_suprema", JOY_BUTTON_DPAD_LEFT],
 	["restart", JOY_BUTTON_START], ["efeitos", JOY_BUTTON_RIGHT_STICK],
@@ -496,7 +518,7 @@ const JOY_AXES := [
 ## Ações que dá para trocar de tecla no menu Controles, com o nome que aparece lá.
 const NOMES_ACOES := [
 	["move_up", "Andar para cima"], ["move_down", "Andar para baixo"], ["move_left", "Andar para a esquerda"], ["move_right", "Andar para a direita"],
-	["attack", "Combo da arma"], ["ataque_pesado", "Ataque pesado"], ["trocar_arma", "Trocar de arma"], ["interact", "Falar e interagir"], ["skill", "Habilidade"], ["skill2", "Segunda habilidade"], ["frasco", "Frasco de Brasa (cura)"], ["arvore", "Árvore de habilidades"], ["dash", "Rolar"], ["montar", "Montar"],
+	["attack", "Combo da arma"], ["ataque_pesado", "Ataque pesado"], ["trocar_arma", "Trocar de arma"], ["interact", "Falar e interagir"], ["skill", "Habilidade"], ["skill2", "Segunda habilidade"], ["acorde", "Acorde da harpa (Bardo)"], ["frasco", "Frasco de Brasa (cura)"], ["arvore", "Árvore de habilidades"], ["dash", "Rolar"], ["montar", "Montar"],
 	["build_wall", "Erguer muro"], ["build_tower", "Erguer torre-brasa"], ["build_trap", "Armadilha"],
 	["arma_especial", "Especial da arma lendária"], ["arma_suprema", "Suprema da arma lendária"],
 	["melhorar", "Melhorar (torre, portão, vigia, NPC)"], ["inventario", "Inventário"], ["retorno", "Voltar para a vila (emergência)"],
@@ -513,6 +535,7 @@ const JOY_NOMES := {
 ## Nome dos botões do mouse nos avisos e no menu Controles (os números são do MouseButton da Godot).
 const MOUSE_NOMES := {MOUSE_BUTTON_LEFT: "Botão esquerdo", MOUSE_BUTTON_RIGHT: "Botão direito", MOUSE_BUTTON_MIDDLE: "Botão do meio",
 	MOUSE_BUTTON_XBUTTON1: "Botão lateral 1", MOUSE_BUTTON_XBUTTON2: "Botão lateral 2"}
+const MOUSE_CURTOS := {MOUSE_BUTTON_LEFT: "Esq.", MOUSE_BUTTON_RIGHT: "Dir.", MOUSE_BUTTON_MIDDLE: "Meio"}
 ## Tamanhos do texto e da interface (%).
 const TAMANHOS_TEXTO := [100, 115, 130, 150]
 
@@ -641,6 +664,15 @@ func tecla(action: String) -> String:
 	return nome_da_tecla(k)
 
 
+## O mesmo nome, curto, para os espaços das habilidades: "Meio" em vez de "Botão do meio".
+func tecla_curta(action: String) -> String:
+	if not usando_controle:
+		var k := tecla_principal(action)
+		if MOUSE_CURTOS.has(-k):
+			return MOUSE_CURTOS[-k]
+	return tecla(action)
+
+
 static func nome_da_tecla(k: int) -> String:
 	if k < 0:
 		return MOUSE_NOMES.get(-k, "Botão %d do mouse" % -k)
@@ -660,6 +692,7 @@ func remapear(action: String, nova: int, salvar: bool = true) -> void:
 			_trocar_principal(outra, antiga)
 			settings["teclas"][outra] = antiga
 	_trocar_principal(action, nova)
+	_acertar_extras()
 	settings["teclas"][action] = nova
 	if salvar:
 		save_settings()
@@ -675,10 +708,25 @@ func _trocar_principal(action: String, nova: int) -> void:
 	if nova != 0:
 		InputMap.action_add_event(action, _evento(nova))
 	for i in range(1, (ACTIONS[action] as Array).size()):
-		if int(ACTIONS[action][i]) != nova:
-			InputMap.action_add_event(action, _evento(int(ACTIONS[action][i])))
+		var extra := int(ACTIONS[action][i])
+		if extra != nova:
+			InputMap.action_add_event(action, _evento(extra))
 	for ev in controle:
 		InputMap.action_add_event(action, ev)
+
+
+## A tecla que virou principal de uma ação deixa de ser a extra de outra (Rolar no Espaço não pode atacar junto).
+func _acertar_extras() -> void:
+	var dona := {}
+	for action in ACTIONS:
+		_trocar_principal(action, tecla_principal(action))  # devolve as extras tiradas por uma troca antiga
+		dona[tecla_principal(action)] = action
+	for action in ACTIONS:
+		for ev in InputMap.action_get_events(action):
+			var outra := String(dona.get(_codigo(ev), action))
+			# o acorde é só do Bardo: nas outras classes o botão do meio segue marcando no mapa (comunicacao.gd)
+			if _codigo(ev) != 0 and outra != action and not (action == "ping" and outra == "acorde"):
+				InputMap.action_erase_event(action, ev)
 
 
 ## Trocas salvas antes dos controles novos: as das ações que mudaram de lugar caem, e também as que agora
@@ -706,6 +754,21 @@ func _aplicar_teclas() -> void:
 	for action in t:
 		if ACTIONS.has(action):
 			_trocar_principal(action, int(t[action]))
+	# quem já usava o botão do meio para outra ação antes de o acorde existir: ele fica com a tecla que ela largou
+	if not t.has("acorde"):
+		var usadas := {}
+		for action in ACTIONS:
+			if action != "acorde":
+				usadas[tecla_principal(action)] = action
+		var padrao := int(ACTIONS["acorde"][0])
+		if usadas.has(padrao):
+			for nova in [int(ACTIONS[usadas[padrao]][0]), KEY_Z, KEY_O, KEY_5, KEY_6]:
+				if not usadas.has(nova):
+					t["acorde"] = nova
+					_trocar_principal("acorde", nova)
+					save_settings()
+					break
+	_acertar_extras()
 
 
 ## Volta todas as teclas ao padrão.

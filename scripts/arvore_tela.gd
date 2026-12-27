@@ -38,7 +38,9 @@ const ICONE_EFEITO := {"q2": "sino", "dano": "espada", "vida": "coracao", "defes
 	"lacos": "fio", "rede_raio": "fio", "laco_tempo": "fio", "rede_dano": "espada", "presa": "espada",
 	"critico": "espada", "arco_cheio": "espada", "contragolpe": "escudo", "roubo": "coracao", "danca": "espada",
 	"bloqueio": "escudo", "investida_longe": "escudo", "muralha_raio": "escudo", "investida_provoca": "sino",
-	"espinhos": "escudo", "muralha_tempo": "escudo"}
+	"espinhos": "escudo", "muralha_tempo": "escudo", "bola_raio": "brasa", "atravessa": "espada", "raio_saltos": "elem_raio",
+	"chao_fogo": "elem_fogo", "estouro": "brasa", "eco": "brasa", "gelo_tempo": "elem_gelo", "empurra": "elem_fogo", "raio_tonto": "elem_raio",
+	"conj_raio": "brasa", "gelo_largo": "elem_gelo", "conj_puxa": "brasa"}
 
 
 ## Ícone pintado de uma chave da árvore (null se ela ainda não tem).
@@ -46,9 +48,13 @@ static func icone(chave: String) -> Texture2D:
 	return Tema.icone("arvore/" + chave)
 
 
-## Ícone de uma das duas habilidades da classe, para a HUD e a ficha dela.
-static func icone_habilidade(oficio: String, segunda: bool) -> Texture2D:
-	return icone("%s_%s" % [oficio, "o3" if segunda else String(NO_DA_PRIMEIRA.get(oficio, "o1"))])
+## No Mago a primeira habilidade muda a cada uso: o nó que mostra o poder de cada elemento da Roda (mago.gd).
+const NO_DA_VEZ := {"fogo": "c2", "gelo": "o8", "raio": "c4"}
+
+
+## Ícone de uma das duas habilidades da classe, para a HUD e a ficha dela. `vez`: o elemento da vez, na HUD do Mago.
+static func icone_habilidade(oficio: String, segunda: bool, vez: String = "") -> Texture2D:
+	return icone("%s_%s" % [oficio, "o3" if segunda else String(NO_DA_VEZ.get(vez, NO_DA_PRIMEIRA.get(oficio, "o1")))])
 
 
 ## Emblema da classe (o do galho dela), para os cartões e telas de escolha.

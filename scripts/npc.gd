@@ -25,6 +25,8 @@ const VIDA_PADRAO := 180.0
 const LEVANTAR := 45.0
 var caido := false
 var levantar_left := 0.0
+## Segundos que faltam da animação de se levantar do chão: até lá ninguém o faz andar.
+var levantando_left := 0.0
 var _rotulo := ""
 ## Onde ficou a banca quando a pessoa saiu dela (prender_banca).
 var _banca_em := Transform3D.IDENTITY
@@ -139,14 +141,21 @@ func levantar() -> void:
 	if m != null:
 		m.rotation.x = 0.0
 		var ap := m.get_node_or_null("Anim") as AnimationPlayer
-		Modelos.tocar(m, "levantar" if ap != null and ap.has_animation("levantar") else "idle", 0.2)
+		var tem: bool = ap != null and ap.has_animation("levantar")
+		Modelos.tocar(m, "levantar" if tem else "idle", 0.2)
+		levantando_left = ap.get_animation("levantar").length if tem else 0.0
 	if placa != null and _rotulo != "":
 		placa.text = _rotulo
 	Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.8, 0.45), 12, 3.0, 0.1, 0.5)
 
 
 func _process(delta: float) -> void:
-	if not luta() or Rede.cliente():
+	if not luta():
+		return
+	levantando_left = maxf(0.0, levantando_left - delta)
+	if Rede.cliente():  # só a conta que aparece no aviso; quem levanta é o anfitrião
+		if caido:
+			levantar_left = maxf(0.0, levantar_left - delta)
 		return
 	if caido:
 		levantar_left -= delta

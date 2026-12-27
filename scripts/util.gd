@@ -204,6 +204,20 @@ static func realcar(no: Node, contorno: Color, espessura: float, xray: Color = C
 
 
 ## Distância no plano horizontal (ignora altura).
+## Só quem está no mesmo andar que `onde`: a Fenda e as Arenas ficam 150 m embaixo do mapa, e `flat_dist` não olha a
+## altura. Quem procura alvo ou fere em volta de um ponto passa a lista por aqui, senão o golpe atravessa o chão.
+const ANDAR := 60.0
+## Inimigos que esta máquina vê: no convidado eles são só o desenho que chega do anfitrião e ficam fora do grupo.
+static func inimigos_a_vista(main) -> Array:
+	if Rede.cliente() and main.get("inimigos_rede") != null:
+		return main.inimigos_rede.values().filter(func(e): return is_instance_valid(e))
+	return main.get_tree().get_nodes_in_group("enemies")
+
+
+static func no_andar(onde: Vector3, lista: Array) -> Array:
+	return lista.filter(func(n): return absf(n.global_position.y - onde.y) < ANDAR)
+
+
 static func flat_dist(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 

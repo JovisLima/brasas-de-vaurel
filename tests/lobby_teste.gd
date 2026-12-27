@@ -131,6 +131,10 @@ func _conta_nova() -> void:
 	Game.settings["tudo_liberado"] = false
 	ac.atualizar()
 	check(not ac._aviso.visible and ac._escolher.disabled, "sem ele, os objetivos voltam a valer")
+	ac.focar("baluarte")
+	check(_nas_costas(cena.palco.bonecos[1], ["ArmaGuardada", "Escudo"]), "Baluarte no palco: a espada e o escudo vão nas costas, com as mãos livres")
+	ac.focar("bardo")
+	check(_nas_costas(cena.palco.bonecos[1], ["Harpa"]), "Bardo no palco: a harpa também")
 	ac.focar("batedor")
 	ac._confirmar()
 	check(Save.account["oficio"] == "batedor" and cena.meu_cartao()["oficio"] == "batedor", "escolher a classe")
@@ -141,8 +145,20 @@ func _conta_nova() -> void:
 	cena.trocar_item("pedras")
 	cena.trocar_item("machado")
 	check(cena.itens == ["pedras", "machado"] and cena.palco.bonecos[1].weapon_id == "machado_pedra", "a bagagem respeita o limite e o personagem já aparece com o machado")
+	check(_nas_costas(cena.palco.bonecos[1], ["ArmaGuardada"]), "o machado também vai nas costas")
 	cena.escolher_dificuldade("brasa_fraca")
 	await foto("4_lobby")
+
+
+## O personagem do palco leva nas costas `pecas`, e só elas, com as duas mãos vazias e abertas?
+func _nas_costas(boneco, pecas: Array) -> bool:
+	var sk: Skeleton3D = boneco.pose._sk
+	var achadas := []
+	for osso in sk.get_children().filter(func(n): return n is BoneAttachment3D and n.bone_name.ends_with("Spine2")):
+		achadas.append_array(["ArmaGuardada", "Escudo", "Harpa"].filter(func(p): return osso.name == p or osso.find_child(p, true, false) != null))
+	achadas.sort()
+	var maos := sk.get_node("MaoFechada")
+	return achadas == pecas and boneco.pose.punho.get_child_count() == 0 and not maos.direita and not maos.esquerda
 
 
 ## O que ainda apareceria com um ícone provisório na árvore, no emblema da classe ou nos espaços de habilidade.

@@ -302,10 +302,15 @@ func _montar_laco() -> void:
 	body_mesh = Modelos.malha(laco)
 
 
+## Inimigos no mesmo andar que esta obra (a Fenda e as Arenas ficam 150 m embaixo do mapa).
+func _inimigos() -> Array:
+	return get_tree().get_nodes_in_group("enemies").filter(func(e): return absf(e.global_position.y - global_position.y) < 40.0)
+
+
 func _laco_process() -> void:
 	if health <= 0.0:
 		return
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in _inimigos():
 		var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
 		if d < LACO_RAIO - 0.3:
 			e.stun(LACO_PRESO + bonus("laco_tempo"), "laco")
@@ -325,7 +330,7 @@ func _trap_process(delta: float) -> void:
 	if fire_cd > 0.0:
 		return
 	var hit := false
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in _inimigos():
 		var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
 		if d < TRAP_RADIUS - 0.4:
 			hit = true
@@ -334,19 +339,26 @@ func _trap_process(delta: float) -> void:
 		return
 	# Mestre das Engenhocas: os espinhos alcançam todos em volta
 	var alcance := 3.0 if bonus("engenhocas") > 0.0 else TRAP_RADIUS - 0.4
-	if alcance > TRAP_RADIUS:
-		Util.ring(main, global_position, Color(0.75, 0.75, 0.78), alcance)
-	for e in get_tree().get_nodes_in_group("enemies"):
+	mostrar_disparo(alcance)
+	if Rede.host():
+		Rede.a_todos(&"efeito", ["armadilha", global_position, [get_instance_id(), alcance]])
+	for e in _inimigos():
 		if Util.flat_dist(e.global_position, global_position) - float(e.hit_radius) < alcance:
 			e.take_hit(TRAP_DAMAGE * (1.0 + bonus("espinho_dano")), null)
 			e.stun(TRAP_STUN + bonus("espinho_tonto"), "armadilha")
 	charges -= 1
 	fire_cd = TRAP_REARM
+	if charges <= 0:
+		get_tree().create_timer(0.45, false).timeout.connect(queue_free)
+
+
+## Os espinhos sobem e descem (e o anel do Mestre das Engenhocas).
+func mostrar_disparo(alcance: float) -> void:
+	if alcance > TRAP_RADIUS:
+		Util.ring(main, global_position, Color(0.75, 0.75, 0.78), alcance)
 	var tw := spikes.create_tween()
 	tw.tween_property(spikes, "position:y", 0.0, 0.05)
 	tw.tween_property(spikes, "position:y", -0.3, 0.4)
-	if charges <= 0:
-		tw.tween_callback(queue_free)
 
 
 func _physics_process(delta: float) -> void:
@@ -365,15 +377,14 @@ func _physics_process(delta: float) -> void:
 	if extinguished_left > 0.0:
 		extinguished_left -= delta
 		if extinguished_left <= 0.0:
-			flame.visible = true
-			flame_light.visible = not brasa_fria
+			mostrar_apagada(false)
 		return
 	fire_cd -= delta
 	if fire_cd > 0.0:
 		return
 	var alvos: Array = []
 	var longe := TOWER_RANGE * float(Game.TORRES[nivel() - 1]["alcance"])
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in _inimigos():
 		# Os Pavios andam encobertos de cinza: as torres não os enxergam.
 		if e.kind == "pavio":
 			continue
@@ -390,14 +401,25 @@ func _physics_process(delta: float) -> void:
 
 
 func _shoot(target: Node3D) -> void:
-	var bolt := Util.mesh(main, Util.sphere(0.2), Color(1.0, 0.55, 0.2), Vector3.ZERO, 4.0) if not brasa_fria else Util.mesh(main, Util.sphere(0.15), Color(0.3, 0.27, 0.25))
-	bolt.global_position = global_position + Vector3(0, topo, 0)
+	var de := global_position + Vector3(0, topo, 0)
+	var ate := target.global_position + Vector3(0, 1.0, 0)
+	desenhar_tiro(main, de, ate, brasa_fria, _bolt_hit.bind(target))
+	if Rede.host():
+		Rede.a_todos(&"efeito", ["tiro_torre", de, [ate, brasa_fria]])
+
+
+## A bola de fogo da torre (convidado: só ela, sem dano). Some por conta própria: a torre pode cair no meio do voo.
+static func desenhar_tiro(raiz: Node, de: Vector3, ate: Vector3, fria: bool, ao_chegar := Callable()) -> void:
+	var bolt := Util.mesh(raiz, Util.sphere(0.15), Color(0.3, 0.27, 0.25)) if fria else Util.mesh(raiz, Util.sphere(0.2), Color(1.0, 0.55, 0.2), Vector3.ZERO, 4.0)
+	bolt.global_position = de
 	var tw := bolt.create_tween()
-	tw.tween_property(bolt, "global_position", target.global_position + Vector3(0, 1.0, 0), 0.18)
-	tw.tween_callback(_bolt_hit.bind(bolt, target))
+	tw.tween_property(bolt, "global_position", ate, 0.18)
+	if ao_chegar.is_valid():
+		tw.tween_callback(ao_chegar)
+	tw.tween_callback(bolt.queue_free)
 
 
-func _bolt_hit(bolt, target) -> void:
+func _bolt_hit(target) -> void:
 	if is_instance_valid(target):
 		var tn: Dictionary = Game.TORRES[nivel() - 1]
 		var dmg: float = TOWER_DAMAGE * float(tn["dano"]) * (1.4 if buff_left > 0.0 else 1.0) * (1.5 if Game.unlocks.has("resina") else 1.0) * (1.3 if main != null and main.tem_bencao("torres_ardentes") else 1.0) * (main.resgates.mult_torre() if main != null else 1.0) * (1.0 + (bonus("bolso_dano") if de_bolso else 0.0)) * (1.0 + (main.coracao_da_vila() if main != null else 0.0))
@@ -406,15 +428,21 @@ func _bolt_hit(bolt, target) -> void:
 		else:
 			target.burn(float(tn["queima"]))
 		target.take_hit(dmg, self, "" if brasa_fria else "fogo")
-	if is_instance_valid(bolt):
-		bolt.queue_free()
 
 
 func extinguish(seconds: float) -> void:
 	extinguished_left = seconds
-	flame.visible = false
-	flame_light.visible = false
-	Fx.smoke(global_position + Vector3(0, topo, 0), 0.6)
+	mostrar_apagada(true)
+
+
+## O Pavio apagou a chama (ou ela voltou). O convidado recebe na lista das construções.
+func mostrar_apagada(sim: bool) -> void:
+	if flame == null or flame.visible != sim:
+		return
+	flame.visible = not sim
+	flame_light.visible = not sim and not brasa_fria
+	if sim:
+		Fx.smoke(global_position + Vector3(0, topo, 0), 0.6)
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:

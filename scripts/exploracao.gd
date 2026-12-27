@@ -173,6 +173,8 @@ func montar() -> void:
 			var tipo: String = tipos[ci % tipos.size()]
 			var pos := _sortear(terra, rng, usados, 40.0)
 			if pos != Vector3.INF:
+				# a toca, a laje e as poças são planas: em ladeira, metade enterrava e metade pairava
+				pos = _no_plano(terra, pos, 5.0, 1.0, usados)
 				# quantos guardas: rng próprio, para não mudar o resto do sorteio do mundo
 				var rng_n := RandomNumberGenerator.new()
 				rng_n.seed = hash("%d:%s:guardas:%d" % [main.semente, id, ci])
@@ -741,6 +743,7 @@ func _chefe_caiu(e, id: String) -> void:
 	if e.health > 0.0 or arena_vencida(id):
 		return
 	Game.unlocks["arena:" + id] = true
+	_sumir_chamados.call_deferred(id, true)
 	var d: Dictionary = terras[id]
 	Fx.play("sino", 2.0, 0.0)
 	Fx.shake(0.8)
@@ -749,7 +752,7 @@ func _chefe_caiu(e, id: String) -> void:
 	if d["chefe"] == "sentinela":
 		for k in RECOMPENSA_SINO:
 			Game.add(k, int(RECOMPENSA_SINO[k]))
-		main.bell.max_health *= 1.25
+		main.bell.max_health = main.bell.vida_maxima()
 		main.bell.health = main.bell.max_health
 		txt += "\nA %s volta ao Sino-Brasa: o sino fica 25%% mais resistente. +%s." % [ARTEFATOS[id]["nome"], Game.cost_str(RECOMPENSA_SINO)]
 	else:
@@ -793,6 +796,17 @@ func _process(delta: float) -> void:
 		if _vazia[id] > ESQUECE:
 			chefes.erase(id)
 			e.queue_free()
+			_sumir_chamados(id, false)
+
+
+## Os Enfumados e Lodinhos que o chefe da Arena chamou não ficam lá depois dele (nem sobem para a vila).
+func _sumir_chamados(id: String, morrem: bool) -> void:
+	for n in main.get_tree().get_nodes_in_group("enemies"):
+		if String(n.get_meta("da_arena", "")) != id or n.health <= 0.0:
+			continue
+		if morrem:
+			Fx.smoke(n.global_position + Vector3(0, 0.8, 0), 1.0)
+		n.queue_free()
 
 
 ## Mostra o que mudou (pilar aceso, peça pega, encaixes, portal aberto). Lê só Game.unlocks,

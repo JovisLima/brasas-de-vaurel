@@ -8,6 +8,7 @@ const Tripo = preload("res://scripts/tripo.gd")
 const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 const MaoFechada = preload("res://scripts/mao_fechada.gd")
 const Roupas = preload("res://scripts/roupas.gd")
+const Adornos = preload("res://scripts/adornos.gd")
 ## Pegada nas mãos com dedos (ver _punho_na_palma): onde o cabo passa, entre o pulso (0) e o nó do dedo médio (1);
 ## quanto entra para o lado da palma (fração do comprimento da palma); quanto o cabo se inclina para o pulso.
 const PEGADA_AO_LONGO := 0.92
@@ -255,6 +256,8 @@ const ARMA_TRIPO := {
 	"fuso_cinza": [1.56, 0.37, 0.0],
 	"badalo_arauto": [0.82, 0.11, 0.0],
 	"maca_fonte": [0.82, 0.11, 0.0],
+	"cajado_aprendiz": [1.6, 0.77, 0.0],  # tools/separar_kit_cajados.py; a mão pega no couro, e o orbe da ponta é do jogo (vfx_mago.gd)
+	"cajado_triade": [1.68, 0.96, 0.0],
 	"lanca_vigia": [1.80, 0.49, 0.0],
 	"lanca_vigia_brasa": [1.80, 0.49, 0.0],
 	"cetro_brasa_negra": [1.56, 0.37, 0.0],  # malha própria (tools/gerar_cetro.gd); couro em 0,27–0,475 m do arquivo
@@ -291,12 +294,11 @@ static func arma(p: Node3D, id: String) -> void:
 			var mat := (mi as MeshInstance3D).material_override as StandardMaterial3D
 			if mat != null and mat.albedo_texture != null:
 				mat.emission_enabled = true
-				mat.emission = Color.WHITE
+				mat.emission = Color.BLACK  # esta cor se soma à da textura: branca, ela desbotava a arma inteira
 				mat.emission_texture = mat.albedo_texture
-				mat.emission_energy_multiplier = 0.05
+				mat.emission_energy_multiplier = 0.2
 				if mod != id:
 					mat.albedo_color = emp[1]
-					mat.emission = emp[1]
 		if BRILHO_TRIPO.has(id):
 			var cor: Color = BRILHO_TRIPO[id]
 			# a cabeça da arma fica no último quarto do comprimento
@@ -304,6 +306,8 @@ static func arma(p: Node3D, id: String) -> void:
 			faiscas(p, topo, cor, 0.12 + 0.1 * comp * 0.5, 10 if raridade == "lendario" else 6)
 			if raridade == "lendario":
 				_luz(p, cor, topo, 2.2, 0.7)
+		if id.begins_with("cajado_"):
+			load("res://scripts/vfx_mago.gd").orbe(p, id)
 		return
 	match id:
 		"machado_madeira":
@@ -400,33 +404,94 @@ static func arma(p: Node3D, id: String) -> void:
 			_cabo(p, 1.0)
 
 
-## Arma do cinto, presa às costas de chapa contra elas e sem luz nem faíscas. As curtas ficam com o cabo no ombro
-## direito e a cabeça no quadril esquerdo, onde a mão pega; as de haste, com a ponta para cima.
-static func nas_costas(corpo, id: String, pintura: String = "") -> Node3D:
+## Arma nas costas: para encostar na roupa sem entrar no corpo, o cabo fica COSTAS_PERTO atrás do osso do peito, mais
+## COSTAS_GROSSA da meia grossura dela, mais COSTAS_COBERTAS se houver armadura ou capa por baixo (m, medidos nas malhas).
+## As de haste são tortas e têm pontas soltas: a distância é COSTAS_HASTES, menos nas que têm a sua em COSTAS_DA_HASTE.
+const COSTAS_PERTO := 0.14
+const COSTAS_GROSSA := 0.8
+const COSTAS_COBERTAS := 0.04
+const COSTAS_HASTES := 0.2
+const COSTAS_DA_HASTE := {"cetro_brasa_negra": 0.135, "fuso_cinza": 0.23}
+## Lugar dela no plano das costas, no ombro direito: para onde a ponta vai (graus a partir do prumo, para o lado dele),
+## um ponto a partir do mesmo osso (m, +X esquerda, +Y cima) e que parte da arma fica nele (0 = pé do cabo, 1 = ponta).
+const COSTAS_CABO := [211.0, Vector2(-0.31, 0.35), 0.15]  # as espadas: o cabo por cima do ombro
+const COSTAS_CABECA := [35.0, Vector2(-0.3, 0.36), 0.85]  # as outras: a cabeça da arma por cima dele, longe do quadril
+const COSTAS_HASTE := [29.0, Vector2(-0.12, 0.03), 0.5]
+const COSTAS_CRUZA := 0.05  # o quanto a segunda fica por cima da primeira, para uma não atravessar a outra (m)
+
+
+## Arma presa às costas, de chapa contra elas: no lobby (`vitrine`), a única, no ombro direito e por cima da capa; na
+## partida, a do cinto, no esquerdo, porque o direito é da arma da mão, que passa por ele em quase todo golpe (e o
+## martelo descansa nele). `espelha`: no outro ombro, cruzando por cima da que já estiver ali (a da mão, na escalada).
+static func nas_costas(corpo, id: String, pintura: String = "", espelha: bool = false, vitrine: bool = false) -> Node3D:
 	var sk: Skeleton3D = corpo._sk
 	if sk == null or corpo.punho == null or not Game.WEAPONS.has(id) or id == "maos":
 		return null
-	var ba := BoneAttachment3D.new()
-	ba.name = "ArmaDoCinto"
-	ba.bone_name = sk.get_bone_name(corpo._o["Spine2"])
-	sk.add_child(ba)
 	var p := Node3D.new()
-	ba.add_child(p)
-	arma(p, id)
+	arma(p, id)  # antes de entrar no esqueleto: a mão direita não se fecha por causa dela
 	pintar(p, pintura)
-	for n in p.find_children("*", "", true, false):
-		if n is CPUParticles3D or n is Light3D:
-			n.queue_free()
+	if not vitrine:
+		for n in p.find_children("*", "", true, false):
+			if n is CPUParticles3D or n is Light3D:
+				n.queue_free()
+	var tipo := String(corpo.TIPO_ARMA.get(id, "machado"))
 	var t: Array = ARMA_TRIPO.get(id, [1.0, 0.12, 0.0])
-	var haste := float(t[0]) > 1.3
-	var y := Vector3(-0.42, 0.9, 0.0).normalized() if haste else Vector3(0.52, -0.85, 0.0).normalized()
-	var z := Vector3(0, 0, -1)
-	var meio := Vector3(0.0, -0.04 if haste else -0.1, -0.2)
-	var no_modelo := Transform3D(Basis(y.cross(z), y, z), (corpo._p("Spine2") as Vector3) + meio - y * (float(t[0]) * 0.5 - float(t[1])))
-	var tr := Transform3D(corpo._b("Spine2"), corpo._p("Spine2")).affine_inverse() * no_modelo
+	var lugar := COSTAS_CABO if tipo == "lamina" else COSTAS_CABECA
+	var recuo := COSTAS_PERTO + COSTAS_GROSSA * caixa(p).size.z * 0.5
+	if tipo != "lamina" and float(t[0]) > 1.3:  # de haste: lança, cetro, cajado
+		lugar = COSTAS_HASTE
+		recuo = COSTAS_DA_HASTE.get(id, COSTAS_HASTES)
+	# na partida conta sempre com armadura e capa, que trocam sem mexer na arma
+	if not vitrine or corpo.modelo.find_child("Capa", true, false) != null or not sk.find_children("Pele_*", "", false, false).is_empty():
+		recuo += COSTAS_COBERTAS
+	if espelha:
+		for g in guardadas(sk):
+			recuo = maxf(recuo, float(g.get_meta("recuo")) + COSTAS_CRUZA)
+	var lado := -1.0 if espelha == vitrine else 1.0  # -1 = ombro esquerdo
+	var y := Vector3.UP.rotated(Vector3.BACK, deg_to_rad(lugar[0]) * lado)
+	var z := Vector3(0, 0, 1 if tipo == "machado" and lado < 0.0 else -1)  # o fio do machado olha para fora
+	var ponto := Vector3(lugar[1].x * lado, lugar[1].y, -recuo) - y * (float(t[0]) * float(lugar[2]) - float(t[1]))
+	var tr := Transform3D(corpo._b("Spine2"), corpo._p("Spine2")).affine_inverse() * Transform3D(Basis(y.cross(z), y, z), (corpo._p("Spine2") as Vector3) + ponto)
 	# o osso está na unidade do esqueleto; o punho, em metros vezes a escala do modelo
 	p.transform = Transform3D(tr.basis * Basis.from_scale((corpo.punho as Node3D).basis.get_scale()), tr.origin / corpo._k)
+	var ba := BoneAttachment3D.new()
+	ba.name = "ArmaGuardada"
+	ba.set_meta("arma", id)
+	ba.set_meta("lado", lado)
+	ba.set_meta("recuo", recuo)
+	ba.bone_name = sk.get_bone_name(corpo._o["Spine2"])
+	ba.add_child(p)
+	sk.add_child(ba)
 	return ba
+
+
+## As armas presas às costas deste esqueleto, da mais antiga para a mais nova. Com `escondidas`, também a do Bardo, que
+## fica ali sem aparecer enquanto é a harpa que está guardada.
+static func guardadas(sk: Skeleton3D, escondidas: bool = false) -> Array:
+	return sk.get_children().filter(func(n): return n.has_meta("recuo") and (n.visible or escondidas) and not n.is_queued_for_deletion())
+
+
+## Lugar, nos eixos do tronco, de uma peça que vai nas costas por cima das armas guardadas (escudo, harpa): virada para
+## trás, a `onde` do cabo da primeira (m), tombada `giro` rad e do lado oposto ao dela, menos com um martelo na mão, que
+## descansa no ombro direito. Sem arma ali, fica em `sozinha`.
+static func sobre_a_arma(corpo, onde: Vector3, giro: float, sozinha: Transform3D) -> Transform3D:
+	var armas: Array = guardadas(corpo._sk) if corpo != null else []
+	if armas.is_empty():
+		return sozinha
+	var lado: float = 1.0 if corpo.tipo == "martelo" else armas[0].get_meta("lado")
+	var recuo: float = armas.map(func(g): return g.get_meta("recuo")).max()
+	return Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, giro * lado), onde * Vector3(lado, 1, 1) - Vector3(0, 0, recuo))
+
+
+## Caixa das malhas de `no`, nos eixos dele.
+static func caixa(no: Node3D) -> AABB:
+	var c := AABB()
+	for mi in no.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or not mi.visible:
+			continue
+		var a: AABB = Tripo._ate_raiz(mi, no) * (mi as MeshInstance3D).mesh.get_aabb()
+		c = a if c.size == Vector3.ZERO else c.merge(a)
+	return c
 
 
 ## Peças de armadura. `modelo` é o personagem; devolve os nós criados (para limpar depois).
@@ -435,6 +500,7 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 	Roupas.vestir(modelo, id)  # a roupa de baixo da armadura (ou a inicial)
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = true  # o elmo do kit na pele esconde de novo
+	Adornos.com_armadura(modelo, false, "")
 	var peito := _grupo(modelo, "Chest", feitas)
 	var costas := _grupo(modelo, "UpperChest", feitas)
 	var cabeca := _grupo(modelo, "Head", feitas)
@@ -682,7 +748,7 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	var sk: Skeleton3D = achados[0]
 	var corpo_mi: MeshInstance3D = null
 	for c in sk.get_children():
-		if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not (String(c.name).begins_with("Pele") or String(c.name).begins_with("Roupa")):
+		if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not (String(c.name).begins_with("Pele") or String(c.name).begins_with("Roupa") or String(c.name).begins_with("Adorno")):
 			corpo_mi = c
 			break
 	if corpo_mi == null:
@@ -693,6 +759,8 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	if malha == null:
 		malha = _fazer_kit_na_pele(modelo, sk, corpo_mi, id, kit)
 		ArmaduraPele.guardar(corpo + "|" + id, malha)
+	if Adornos.esconde_elmo(modelo):
+		malha = _sem_elmo(malha)
 	var mi := MeshInstance3D.new()
 	mi.name = "Pele_" + id
 	mi.mesh = malha
@@ -701,9 +769,11 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	mi.skin = corpo_mi.skin
 	mi.skeleton = mi.get_path_to(sk)
 	var tem_elmo := false
+	var tem_peitoral := false
 	for s in malha.get_surface_count():
 		var peca := malha.surface_get_name(s).get_slice("|", 0)
 		tem_elmo = tem_elmo or peca == "elmo"
+		tem_peitoral = tem_peitoral or peca == "peitoral"
 		var fonte := Modelos.malha(kit.find_child(peca, true, false))
 		var base_mat := fonte.get_active_material(0) if fonte != null else null
 		if base_mat is StandardMaterial3D:
@@ -715,7 +785,23 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	# cabelo some debaixo do elmo
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = not tem_elmo
+	Adornos.com_armadura(modelo, tem_elmo, id if tem_peitoral else "")
 	return true
+
+
+static var _sem_elmos := {}
+
+
+## A armadura sem o elmo, para quem prefere mostrar o rosto e os adornos (aba Personagem).
+static func _sem_elmo(malha: ArrayMesh) -> ArrayMesh:
+	var chave := malha.get_rid()
+	if not _sem_elmos.has(chave):
+		var nova := malha.duplicate() as ArrayMesh
+		for s in range(nova.get_surface_count() - 1, -1, -1):
+			if nova.surface_get_name(s).begins_with("elmo"):
+				nova.surface_remove(s)
+		_sem_elmos[chave] = nova
+	return _sem_elmos[chave]
 
 
 static func _fazer_kit_na_pele(modelo: Node3D, sk: Skeleton3D, corpo_mi: MeshInstance3D, id: String, kit: Node3D) -> ArrayMesh:
@@ -950,8 +1036,10 @@ static func _pintado(m: BaseMaterial3D, c: Dictionary) -> BaseMaterial3D:
 	nova.albedo_color = m.albedo_color.lerp(cor, 0.65)
 	if float(c["brilho"]) > 0.0:
 		nova.emission_enabled = true
-		nova.emission = cor
-		nova.emission_energy_multiplier = maxf(m.emission_energy_multiplier if m.emission_enabled else 0.0, float(c["brilho"]) * 0.5)
+		nova.emission = cor * cor  # mais viva: o brilho se soma ao que a luz mostra, e a cor clara desbotava a arma
+		nova.emission_texture = null
+		var ja := m.emission_energy_multiplier if m.emission_enabled and m.emission_texture == null else 0.0  # peça que já brilhava
+		nova.emission_energy_multiplier = maxf(ja, float(c["brilho"]) * 0.2)
 	return nova
 
 

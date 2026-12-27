@@ -1,9 +1,10 @@
-## Um jogador no palco do lobby: o personagem dele com a classe, a roupa, a arma e a capa que o cartão da sala diz
-## (sala.gd), em cima do pedestal. Tem os mesmos nomes de variável do player.gd que os mascotes e as telas da conta
+## Um jogador no palco do lobby: o personagem dele com a classe, a roupa, a arma (nas costas) e a capa que o cartão da
+## sala diz (sala.gd), em cima do pedestal. Tem os mesmos nomes de variável do player.gd que os mascotes e as telas da conta
 ## leem (oficio, weapon_id, facing, mascote...), para elas servirem aqui sem saber que estão no lobby.
 extends Node3D
 
 const Boneco = preload("res://scripts/boneco.gd")
+const VisualJogador = preload("res://scripts/visual_jogador.gd")
 const Gestos = preload("res://scripts/gestos_lobby.gd")
 
 ## O que muda o visual: só com uma destas diferente o personagem é montado de novo.
@@ -36,6 +37,7 @@ var corpo: Node3D
 var pose
 var gestos
 var _chave := ""
+var _chave_corpo := ""
 
 
 ## Atualiza com o cartão da sala. Devolve true quando o visual mudou (para o palco soltar as faíscas da troca).
@@ -55,11 +57,17 @@ func vestir(id: int, c: Dictionary) -> bool:
 	armor_id = String(c.get("armadura", "nenhuma"))
 	com_escudo = bool(c.get("escudo", true))
 	var chave := ""
+	var chave_corpo := ""
 	for k in VISUAL:
 		chave += "%s|" % c.get(k, "")
+		chave_corpo += "%s|" % (VisualJogador.codigo_do_corpo(personagem) if k == "personagem" else c.get(k, ""))
 	if chave == _chave:
 		return false
 	_chave = chave
+	if chave_corpo == _chave_corpo and corpo != null and corpo.has_meta("personagem"):
+		VisualJogador.por_adornos(corpo, VisualJogador.de_codigo(personagem))  # só a barba ou um adorno: troca na hora
+		return true
+	_chave_corpo = chave_corpo
 	_montar()
 	return true
 
@@ -72,7 +80,7 @@ func _montar() -> void:
 	add_child(visual)
 	var r := Boneco.montar(visual, {
 		"oficio": oficio, "personagem": personagem, "pele": pele, "tinta": main.tinta_de(cor), "capa": capa,
-		"pintura": pintura, "arma": weapon_id, "armadura": armor_id, "escudo": com_escudo,
+		"pintura": pintura, "arma": weapon_id, "armadura": armor_id, "escudo": com_escudo, "nas_costas": true,
 	})
 	corpo = r["corpo"]
 	pose = r["pose"]

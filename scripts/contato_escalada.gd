@@ -6,6 +6,8 @@
 ## Fica no fim da pilha de poses (depois de pes_no_chao.gd).
 extends SkeletonModifier3D
 
+const Equipamento = preload("res://scripts/equipamento.gd")
+
 ## Chão, construções, cenário e pedras (como no player.gd, sem os Enfumados).
 const MASCARA := 1 | 16 | 64 | 256
 const VOLTA := 1.0  # metros escalados por volta completa (cada mão e cada pé dá um passo)
@@ -16,7 +18,6 @@ const SOLA := 0.07
 const PONTA_PE := 0.13  # do tornozelo até a ponta que encosta
 const ERGUE := 0.1  # quanto a mão desencosta ao trocar de apoio
 const INCLINA := [deg_to_rad(-20.0), deg_to_rad(55.0)]  # o tronco acompanha a parede entre estes ângulos
-const COSTAS := Vector3(0, 0.02, -0.17)  # meio da arma guardada, a partir do osso do peito (m)
 const RAIO := 2.4  # pedras até aqui entram na conta
 
 ## [osso, lado (x do modelo: + é a esquerda do corpo), altura no corpo a partir do quadril, começo do passo na volta]
@@ -34,6 +35,7 @@ var _cima := Vector3.UP  # ao longo da parede, para cima
 var _ponto := Vector3.ZERO  # ponto da parede na altura do quadril, relativo ao jogador
 var _apoio := {}  # membro -> {"p", "n", "de", "de_n", "solto"}
 var _guardada := false  # a arma está nas costas
+var _arma_guardada := ""  # qual delas está lá (dá para trocar no meio da escalada)
 var _nas_costas: Node3D = null
 var _pedras: Array = []  # [TriangleMesh, Transform3D da pedra, inversa]
 var _corpos_pedra: Array[RID] = []
@@ -65,7 +67,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	if corpo == null or corpo.dono == null or not corpo.dono.is_inside_tree() or not corpo.clipes:
 		return
 	var sobe: bool = corpo.escalando and not corpo.morto and not corpo.em_golpe()
-	if sobe != _guardada:
+	if sobe != _guardada or (sobe and corpo.arma_id != _arma_guardada):
 		_guardar_arma(sobe)
 	if _peso <= 0.0 and not sobe:
 		return
@@ -149,9 +151,10 @@ func _process_modification_with_delta(delta: float) -> void:
 		final[m] = (corpo._pos(m) as Vector3).distance_to(alvo)
 
 
-## Escalar é com as duas mãos: a arma vai para as costas (uma cópia presa no peito) e volta à mão no fim.
+## Escalar é com as duas mãos: a arma vai para as costas, no ombro que a do cinto deixa livre, e volta à mão no fim.
 func _guardar_arma(sim: bool) -> void:
 	_guardada = sim
+	_arma_guardada = corpo.arma_id
 	var sk := get_skeleton()
 	if is_instance_valid(_nas_costas):
 		_nas_costas.queue_free()
@@ -163,24 +166,11 @@ func _guardar_arma(sim: bool) -> void:
 		return
 	var na_mao: bool = corpo.acoes == null or corpo.acao == "" or String(corpo.acoes.ACOES[corpo.acao].get("usa", "arma")) == "arma"
 	(corpo.punho as Node3D).visible = not sim and na_mao and not corpo.morto
-	if not sim or corpo.punho.get_child_count() == 0:
-		return
-	var ba := BoneAttachment3D.new()
-	ba.name = "ArmaNasCostas"
-	ba.bone_name = sk.get_bone_name(corpo._o["Spine2"])
-	sk.add_child(ba)
-	var c := (corpo.punho as Node3D).duplicate(0) as Node3D
-	c.visible = true
-	ba.add_child(c)
-	# atravessada nas costas, do quadril direito ao ombro esquerdo, de chapa contra elas; o machado, com a lâmina para fora
-	var y := Vector3(0.5, 0.86, 0.0).normalized()
-	var z := Vector3(0, 0, 1 if corpo.tipo == "machado" else -1)
-	var no_modelo := Transform3D(Basis(y.cross(z), y, z), (corpo._p("Spine2") as Vector3) + COSTAS - y * corpo.comprimento * 0.45)
-	var osso := Transform3D(corpo._b("Spine2"), corpo._p("Spine2"))
-	var t := osso.affine_inverse() * no_modelo
-	# o osso está na unidade do esqueleto; o punho, em metros vezes a escala do modelo
-	c.transform = Transform3D(t.basis * Basis.from_scale(corpo.punho.basis.get_scale()), t.origin / corpo._k)
-	_nas_costas = ba
+	if sim and corpo.punho.get_child_count() > 0:
+		var pintura = corpo.dono.get("pintura")
+		_nas_costas = Equipamento.nas_costas(corpo, corpo.arma_id, pintura if pintura is String else "", true)
+	if corpo.harpa != null:
+		corpo.harpa.assentar()
 
 
 ## Onde a mão ou o pé está agora: preso no apoio ou a caminho do próximo.

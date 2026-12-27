@@ -45,6 +45,7 @@ static func _tabela() -> Dictionary:
 		_laminas()
 		_macas()
 		_cetro()
+		_cajado()
 		_gestos()
 		Hab.registrar(_mov, G1, GM, GL)
 	return _t
@@ -60,6 +61,25 @@ static func _mov(nome: String, tempos: Dictionary, quadros: Array) -> void:
 	var r := tempos.duplicate()
 	r["quadros"] = qs
 	_t[nome] = r
+
+
+## Carregado que dá a volta inteira antes do corte: estica o golpe em `mais` segundos depois do quadro `de` e
+## espalha os 360 graus por aí. Em 0,1 s o corpo "piscava" de costas para de frente em vez de girar.
+static func _volta_inteira(tempos: Dictionary, quadros: Array, de: float, mais: float, gira: float) -> Array:
+	var t := tempos.duplicate()
+	for k in ["acerto", "prox", "volta", "dur"]:
+		t[k] = float(t[k]) + mais
+	if t.has("rastro"):
+		t["rastro"] = [float(t["rastro"][0]) + mais, float(t["rastro"][1]) + mais]
+	var qs: Array = []
+	for q in quadros:
+		var d: Dictionary = (q[1] as Dictionary).duplicate()
+		var quando := float(q[0])
+		if quando > de:
+			quando += mais
+			d["giro"] = gira * smoothstep(de, de + 0.22 + mais, quando)
+		qs.append([quando, d])
+	return [t, qs]
 
 
 # ------------------------------------------------------------------ peças usadas por vários golpes
@@ -497,15 +517,18 @@ static func _laminas() -> void:
 		[0.9, G1]])
 	for forte in [false, true]:
 		# pesado: lâmina guardada no quadril e o corte que solta a meia-lua
-		_mov("sino_meia_lua" + ("_forte" if forte else ""), {"acerto": 0.5, "segura": 0.32, "prox": 0.9, "volta": 0.84, "dur": 1.35, "anda": 0.0}, [
+		var tempos := {"acerto": 0.5, "segura": 0.32, "prox": 0.9, "volta": 0.84, "dur": 1.35, "anda": 0.0}
+		var quadros := [
 			[0.0, _com(G1, {"solta": 1.0, "cabo": -0.1})],
 			[0.32, {"q": [0.04, -0.26, -0.06], "qg": 34.0, "tg": 64.0, "ti": 20.0, "tl": 8.0, "cg": -6.0, "m": [84.0, -40.0, 0.4], "a": [168.0, -14.0], "e": [0.05, -0.42, 0.14], "giro": 0.0, "salto": 0.0, "pe": [0.08, -0.16, 0.0, 34.0], "pd": [-0.03, 0.22, 0.0, 0.0]}],
-			[0.43, {"tg": 30.0, "qg": 8.0, "m": [50.0, -28.0, 0.5], "a": [120.0, -10.0], "e": [0.24, -0.34, 0.0], "giro": -360.0 if forte else 0.0, "salto": 0.2 if forte else 0.0}],
-			[0.5, {"q": [-0.03, -0.24, 0.12], "qg": -22.0, "tg": -20.0, "ti": 16.0, "tl": -4.0, "m": [-12.0, -6.0, 0.68], "a": [-4.0, -2.0], "e": [0.36, -0.12, 0.04], "giro": -360.0 if forte else 0.0, "salto": 0.0, "pd": [-0.03, 0.34, 0.0, 0.0], "pe": [0.08, -0.26, 0.08, 20.0]}],
+			[0.43, {"tg": 30.0, "qg": 8.0, "m": [50.0, -28.0, 0.5], "a": [120.0, -10.0], "e": [0.24, -0.34, 0.0], "giro": 0.0, "salto": 0.2 if forte else 0.0}],
+			[0.5, {"q": [-0.03, -0.24, 0.12], "qg": -22.0, "tg": -20.0, "ti": 16.0, "tl": -4.0, "m": [-12.0, -6.0, 0.68], "a": [-4.0, -2.0], "e": [0.36, -0.12, 0.04], "giro": 0.0, "salto": 0.0, "pd": [-0.03, 0.34, 0.0, 0.0], "pe": [0.08, -0.26, 0.08, 20.0]}],
 			[0.57, {"qg": -38.0, "tg": -58.0, "m": [-70.0, 14.0, 0.68], "a": [-86.0, 20.0]}],
 			[0.68, {"q": [-0.04, -0.18, 0.08], "tg": -72.0, "ti": 4.0, "m": [-94.0, 28.0, 0.62], "a": [-122.0, 44.0], "e": [0.08, -0.1, 0.4]}],
 			[0.84, {"tg": -68.0, "m": [-92.0, 28.0, 0.6], "a": [-124.0, 46.0]}],
-			[1.35, _com(G1, {"giro": -360.0 if forte else 0.0, "solta": 1.0})]])
+			[1.35, _com(G1, {"solta": 1.0})]]
+		var r := _volta_inteira(tempos, quadros, 0.32, 0.12, -360.0) if forte else [tempos, quadros]
+		_mov("sino_meia_lua" + ("_forte" if forte else ""), r[0], r[1])
 
 	# espadas de quem leva escudo: o escudo à frente do corpo e a pancada dele no fim
 	var ge := _com(G1, {"tg": -26.0, "qg": -14.0, "e": [-0.04, -0.18, 0.34], "pe": [0.03, 0.14, 0.0, 4.0], "pd": [-0.04, -0.14, 0.0, -34.0]})
@@ -627,6 +650,45 @@ static func _macas() -> void:
 
 # ------------------------------------------------------------------ cetro de brasa negra (bastão)
 
+## Cajado, numa mão só: fica em pé ao lado do corpo e a ponta cai para a frente quando o dardo sai (tiro.gd). A mão
+## esquerda puxa o ar para dentro do orbe e empurra junto. O corpo não anda: só o tronco e o peso trocam de pé.
+static func _cajado() -> void:
+	var gc := _com(G1, Hab.CAJADO)
+	_mov("cajado_dir", {"acerto": 0.18, "prox": 0.42, "volta": 0.4, "dur": 0.86, "anda": 0.55, "eixo": Vector3(1, 0, 0)}, [
+		[0.0, gc],
+		[0.1, {"q": [-0.04, -0.07, -0.07], "qg": -24.0, "tg": -42.0, "ti": 0.0, "tl": -3.0, "m": [-88.0, 6.0, 0.42], "a": [-120.0, 72.0], "e": [-0.06, 0.02, 0.44], "pe": [0.03, 0.12, 0.0, 2.0], "pd": [-0.06, -0.18, 0.0, -40.0]}],
+		[0.18, {"q": [0.02, -0.11, 0.08], "qg": 8.0, "tg": 16.0, "ti": 13.0, "tl": 2.0, "m": [-20.0, 4.0, 0.64], "a": [0.0, 28.0], "e": [0.3, -0.16, 0.0], "pe": [0.04, 0.24, 0.0, 0.0], "pd": [-0.05, -0.2, 0.06, -24.0]}],
+		[0.23, {"tg": 20.0, "ti": 14.0, "m": [-18.0, 2.0, 0.66], "a": [2.0, 20.0]}],
+		[0.4, {"q": [0.0, -0.07, 0.03], "tg": 4.0, "m": [-32.0, -8.0, 0.54], "a": [-8.0, 48.0], "e": [0.2, -0.26, 0.12]}],
+		[0.86, gc]])
+	_mov("cajado_esq", {"acerto": 0.18, "prox": 0.42, "volta": 0.4, "dur": 0.86, "anda": 0.55, "eixo": Vector3(1, 0, 0)}, [
+		[0.0, gc],
+		[0.1, {"q": [0.04, -0.07, -0.05], "qg": 18.0, "tg": 34.0, "ti": 2.0, "tl": 4.0, "m": [14.0, 8.0, 0.38], "a": [104.0, 66.0], "e": [0.2, -0.3, 0.1], "pe": [0.05, 0.14, 0.04, 16.0], "pd": [-0.05, -0.12, 0.0, -18.0]}],
+		[0.18, {"q": [-0.02, -0.11, 0.08], "qg": -10.0, "tg": -14.0, "ti": 13.0, "tl": -2.0, "m": [-14.0, 6.0, 0.64], "a": [0.0, 28.0], "e": [0.02, -0.02, 0.48], "pe": [0.04, 0.22, 0.0, 0.0], "pd": [-0.05, -0.2, 0.05, -28.0]}],
+		[0.23, {"tg": -20.0, "m": [-16.0, 3.0, 0.66], "a": [-2.0, 20.0]}],
+		[0.4, {"q": [0.0, -0.07, 0.03], "tg": -14.0, "m": [-32.0, -6.0, 0.54], "a": [-8.0, 48.0], "e": [0.06, -0.16, 0.36]}],
+		[0.86, gc]])
+	# leque: a ponta varre da direita para a esquerda e larga três dardos no meio do caminho
+	_mov("cajado_leque", {"acerto": 0.24, "prox": 0.54, "volta": 0.52, "dur": 1.0, "anda": 0.4}, [
+		[0.0, gc],
+		[0.13, {"q": [-0.05, -0.1, -0.08], "qg": -34.0, "tg": -62.0, "ti": 4.0, "tl": -6.0, "cg": 12.0, "m": [-112.0, 14.0, 0.48], "a": [-138.0, 38.0], "e": [-0.14, 0.02, 0.46], "pe": [0.05, 0.16, 0.0, 0.0], "pd": [-0.08, -0.22, 0.0, -48.0]}],
+		[0.24, {"q": [0.02, -0.14, 0.08], "qg": 10.0, "tg": 8.0, "ti": 14.0, "tl": 2.0, "cg": 0.0, "m": [-24.0, 8.0, 0.66], "a": [-8.0, 24.0], "e": [0.32, -0.04, 0.12], "pe": [0.06, 0.28, 0.0, 4.0], "pd": [-0.07, -0.22, 0.06, -20.0]}],
+		[0.31, {"qg": 24.0, "tg": 40.0, "m": [16.0, 4.0, 0.62], "a": [54.0, 22.0], "e": [0.42, -0.1, -0.12]}],
+		[0.52, {"q": [0.02, -0.1, 0.04], "tg": 34.0, "m": [6.0, -4.0, 0.52], "a": [40.0, 44.0], "e": [0.36, -0.2, -0.06]}],
+		[1.0, gc]])
+	# orbe: o cajado sobe, a mão esquerda junta a energia na ponta, e os dois empurram
+	for forte in [false, true]:
+		_mov("cajado_orbe" + ("_forte" if forte else ""), {"acerto": 0.5, "segura": 0.32, "prox": 0.88, "volta": 0.82, "dur": 1.34, "anda": 0.0, "eixo": Vector3(1, 0, 0)}, [
+			[0.0, gc],
+			[0.16, {"q": [-0.02, -0.12, -0.05], "qg": -20.0, "tg": -34.0, "ti": 6.0, "m": [-52.0, 16.0, 0.46], "a": [-10.0, 88.0], "e": [-0.08, 0.12, 0.42], "salto": 0.0, "pe": [0.05, 0.14, 0.0, 2.0], "pd": [-0.08, -0.2, 0.0, -42.0]}],
+			[0.32, {"q": [-0.05, -0.16, -0.11], "qg": -30.0, "tg": -54.0, "ti": -4.0, "tl": -5.0, "cg": 8.0, "m": [-74.0, 34.0, 0.46], "a": [-24.0, 78.0], "e": [-0.18, 0.3, 0.42]}],
+			[0.42, {"q": [0.0, -0.06 if forte else -0.12, 0.0], "tg": -20.0, "qg": -6.0, "m": [-44.0, 34.0, 0.54], "a": [-10.0, 70.0], "e": [0.0, 0.18, 0.48], "salto": 0.14 if forte else 0.03}],
+			[0.5, {"q": [0.03, -0.2, 0.13], "qg": 14.0, "tg": 22.0, "ti": 20.0, "tl": 3.0, "cg": 0.0, "m": [-16.0, 6.0, 0.68], "a": [0.0, 14.0], "e": [0.16, 0.0, 0.5], "salto": 0.0, "pe": [0.06, 0.36, 0.0, 0.0], "pd": [-0.08, -0.28, 0.09, -18.0]}],
+			[0.57, {"tg": 27.0, "ti": 22.0, "m": [-13.0, 3.0, 0.69], "a": [2.0, 8.0]}],
+			[0.82, {"q": [0.02, -0.16, 0.09], "tg": 18.0, "ti": 14.0, "m": [-22.0, -4.0, 0.6], "a": [0.0, 26.0], "e": [0.24, -0.12, 0.32]}],
+			[1.34, gc]])
+
+
 static func _cetro() -> void:
 	_mov("cetro_estocada", {"acerto": 0.17, "prox": 0.38, "volta": 0.38, "dur": 0.8, "eixo": Vector3(1, 0, 0)}, _estocada({"acerto": 0.17, "mira": 2.0, "alt": -6.0, "fundo": 0.1, "dur": 0.8}))
 	_mov("cetro_varrida", {"acerto": 0.2, "prox": 0.42, "volta": 0.42, "dur": 0.88}, [
@@ -647,15 +709,18 @@ static func _cetro() -> void:
 		[1.0, GL]])
 	for forte in [false, true]:
 		# pesado: a foice de sombra, um giro largo com o bastão estendido
-		_mov("cetro_foice" + ("_forte" if forte else ""), {"acerto": 0.52, "segura": 0.32, "prox": 0.94, "volta": 0.88, "dur": 1.4, "anda": 0.0, "rastro": [0.4, 0.66]}, [
+		var tempos := {"acerto": 0.52, "segura": 0.32, "prox": 0.94, "volta": 0.88, "dur": 1.4, "anda": 0.0, "rastro": [0.4, 0.66]}
+		var quadros := [
 			[0.0, GL],
 			[0.32, {"q": [-0.08, -0.18, -0.08], "qg": -46.0, "tg": -84.0, "ti": 10.0, "tl": -8.0, "cg": 6.0, "m": [-126.0, 30.0, 0.5], "a": [-190.0, 34.0], "cabo": -0.3, "giro": 0.0, "salto": 0.0, "pe": [0.05, 0.12, 0.0, -4.0], "pd": [-0.1, -0.24, 0.0, -54.0]}],
-			[0.44, {"tg": -36.0, "qg": -6.0, "m": [-80.0, 14.0, 0.58], "a": [-118.0, 22.0], "giro": 360.0 if forte else 0.0, "salto": 0.16 if forte else 0.0}],
-			[0.52, {"q": [0.03, -0.26, 0.1], "qg": 26.0, "tg": 18.0, "ti": 22.0, "tl": 4.0, "m": [-14.0, -18.0, 0.66], "a": [-2.0, -8.0], "giro": 360.0 if forte else 0.0, "salto": 0.0, "pe": [0.08, 0.32, 0.0, 8.0], "pd": [-0.1, -0.28, 0.08, -10.0]}],
+			[0.44, {"tg": -36.0, "qg": -6.0, "m": [-80.0, 14.0, 0.58], "a": [-118.0, 22.0], "giro": 0.0, "salto": 0.16 if forte else 0.0}],
+			[0.52, {"q": [0.03, -0.26, 0.1], "qg": 26.0, "tg": 18.0, "ti": 22.0, "tl": 4.0, "m": [-14.0, -18.0, 0.66], "a": [-2.0, -8.0], "giro": 0.0, "salto": 0.0, "pe": [0.08, 0.32, 0.0, 8.0], "pd": [-0.1, -0.28, 0.08, -10.0]}],
 			[0.6, {"tg": 58.0, "qg": 42.0, "m": [42.0, -26.0, 0.56], "a": [84.0, -20.0]}],
 			[0.72, {"q": [0.05, -0.22, 0.06], "tg": 74.0, "ti": 14.0, "m": [62.0, -26.0, 0.48], "a": [124.0, -20.0]}],
 			[0.88, {"tg": 70.0, "a": [126.0, -18.0]}],
-			[1.4, _com(GL, {"giro": 360.0 if forte else 0.0})]])
+			[1.4, _com(GL, {})]]
+		var r := _volta_inteira(tempos, quadros, 0.32, 0.12, 360.0) if forte else [tempos, quadros]
+		_mov("cetro_foice" + ("_forte" if forte else ""), r[0], r[1])
 
 
 # ------------------------------------------------------------------ gestos que não são golpe
