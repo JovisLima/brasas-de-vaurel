@@ -2727,9 +2727,6 @@ msgstr "See you, %s."
 msgid "Ivo Malho, o ferreiro"
 msgstr "Ivo Malho, the blacksmith"
 
-msgid "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A velha fica guardada comigo.\"\nOficina: %s. Armas que você já teve voltam de graça."
-msgstr "\"Wood, stone and ember on the table, and I'll hammer the blade. The old one stays with me.\"\nWorkshop: %s. Weapons you've already had come back for free."
-
 msgid "Nena Couraça, a curtidora"
 msgstr "Nena Couraça, the tanner"
 
@@ -7681,3 +7678,24 @@ msgstr "Guide me this season, like the first time"
 
 msgid "Dê um ataque pesado com %s."
 msgstr "Make a heavy attack with %s."
+
+msgid "no cinto"
+msgstr "on the belt"
+
+msgid "%s  (no cinto): passar para a mão%s"
+msgstr "%s  (on the belt): move to hand%s"
+
+msgid "No cinto (%s)"
+msgstr "On the belt (%s)"
+
+msgid "No cinto: %s (%s troca)"
+msgstr "On the belt: %s (%s swaps)"
+
+msgid "É a sua outra arma: %s troca as duas a qualquer hora."
+msgstr "It is your other weapon: %s swaps the two at any time."
+
+msgid "Você só tem uma arma. O Ivo Malho forja outra, e a da mão vai para o cinto."
+msgstr "You only have one weapon. Ivo Malho forges another, and the one in your hand goes to the belt."
+
+msgid "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A da sua mão vai para o cinto.\"\nOficina: %s. %s troca as duas. Armas que você já teve voltam de graça."
+msgstr "\"Wood, stone and embers on the table, and I hammer the blade. The one in your hand goes to the belt.\"\nWorkshop: %s. %s swaps the two. Weapons you already owned come back for free."

@@ -3819,6 +3819,9 @@ func _ficha_arma(o: Dictionary, who, id: String, nivel: int) -> void:
 	if na_mao:
 		o["estado"] = "na mão"
 		f["nota"] = "É a arma que você está usando."
+	elif who.arma_b == id:
+		o["estado"] = "no cinto"
+		f["nota"] = "É a sua outra arma: %s troca as duas a qualquer hora." % Game.tecla("trocar_arma")
 	elif w.has("chefe") and Game.unlocks.has("arma:" + id) and nivel < 3:
 		o["estado"] = "forja nível 3"
 		f["aviso"] = "Relíquia guardada: o Ivo forja quando a forja chegar ao nível 3."

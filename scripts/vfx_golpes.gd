@@ -15,6 +15,7 @@ const Efeitos = preload("res://scripts/efeitos.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 const Combos = preload("res://scripts/combos.gd")
 const Coreografia = preload("res://scripts/coreografia.gd")
+const SonsGolpes = preload("res://scripts/sons_golpes.gd")
 
 const CIMA := Vector3.UP
 
@@ -705,6 +706,7 @@ static func _prepara(p) -> void:
 	c.position = Vector3(0, 0.05 if soco else p.corpo.comprimento * 0.86, 0)
 	if not soco:
 		c.luz = K.acesa(punho, c.pal, {"brilho": 1.6})
+	c.som = SonsGolpes.preparo(p, c)
 
 
 ## A arma acende aos poucos e riscos de luz caem para a ponta dela; quando enche, uma estrela avisa. Some sozinha quando
@@ -714,6 +716,7 @@ class Carga extends Node3D:
 	var corpo
 	var pal := {}
 	var luz
+	var som
 	var _t := 0.0
 	var _prox := 0.0
 	var _encheu := false
@@ -722,6 +725,8 @@ class Carga extends Node3D:
 		if corpo == null or not is_instance_valid(corpo) or float(corpo.preparo) < 0.0:
 			if luz != null and is_instance_valid(luz):
 				luz.apagar(0.18)
+			if som != null:
+				create_tween().tween_property(som, "volume_db", -50.0, 0.12)
 			set_process(false)
 			name = "CargaFim"
 			C.depois(self, 0.4, queue_free)

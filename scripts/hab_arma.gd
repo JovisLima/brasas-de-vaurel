@@ -41,15 +41,15 @@ const SONS := {
 	"badalada": ["mg_badalada", -3.0, 1.0], "onda_sal": ["mg_onda_sal", -4.0, 1.0], "estilhacos": ["mg_sal", -3.0, 0.9],
 	# Baluarte (escudo de bronze)
 	"aparo": ["metal", -7.0, 1.25], "investida": ["golpe", 0.0, 0.75], "escudada": ["impacto_pesado", -2.0, 1.1],
-	"muralha_viva": ["mg_casco", 0.0, 0.8], "pancada_escudo": ["mg_muralha", 0.0, 1.15],
+	"muralha_viva": ["hab_muralha_viva", 1.0, 1.0], "pancada_escudo": ["hab_muralha_viva", 2.0, 0.78],
 	# habilidades das classes
-	"onda_choque": ["habilidade", 2.0, 1.0], "pele_bigorna": ["habilidade", 2.0, 0.85],
-	"funda": ["golpe", 0.0, 1.0], "chuva_pedras": ["habilidade", 1.0, 1.1],
-	"circulo_sal": ["sal", 2.0, 1.0], "socorro": ["habilidade", 1.0, 1.15],
-	"nevoa": ["golpe", 0.0, 0.8], "salto": ["habilidade", 1.0, 1.2], "pouso": ["impacto", 0.0, 0.85],
-	"badalada_classe": ["sino", 2.0, 1.0], "reparo": ["sino", 1.0, 1.15],
-	"laco": ["pano", 0.0, 1.0], "rede": ["pano", 2.0, 0.8],
-	"cancao": ["sino", -4.0, 1.25], "refrao": ["sino", 0.0, 1.4], "brilho_cura": ["sal", -3.0, 1.0],
+	"onda_choque": ["hab_onda_choque", 2.0, 1.0], "pele_bigorna": ["hab_bigorna", 0.0, 1.0],
+	"funda": ["hab_funda", 0.0, 1.0], "chuva_pedras": ["hab_chuva_pedras", 2.0, 1.0],
+	"circulo_sal": ["hab_circulo_sal", 1.0, 1.0], "socorro": ["hab_socorro", 1.0, 1.0],
+	"nevoa": ["hab_nevoa", 0.0, 1.0], "salto": ["hab_nevoa", 0.0, 1.35], "pouso": ["el_terra", 1.0, 0.9],
+	"badalada_classe": ["el_sino", 2.0, 1.0], "reparo": ["hab_reparo", 1.0, 1.0],
+	"armar": ["hab_armar", 0.0, 1.0], "laco": ["hab_laco", 0.0, 1.0], "rede": ["hab_rede", 1.0, 1.0],
+	"cancao": ["hab_cancao", -1.0, 1.0], "refrao": ["hab_refrao", 1.0, 1.0], "brilho_cura": ["mg_sal", -5.0, 1.2],
 	"milagre": ["mg_fio_curador", 1.0, 1.0],
 }
 ## Último toque de cada som (ms), para vários alvos no mesmo golpe não empilharem o mesmo som.

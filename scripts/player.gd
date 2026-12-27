@@ -10,6 +10,7 @@ const Combate = preload("res://scripts/combate.gd")
 const Combos = preload("res://scripts/combos.gd")
 const VfxGolpes = preload("res://scripts/vfx_golpes.gd")
 const VfxHabilidades = preload("res://scripts/vfx_habilidades.gd")
+const SonsGolpes = preload("res://scripts/sons_golpes.gd")
 const MiraDisparo = preload("res://scripts/mira_disparo.gd")
 const Progressao = preload("res://scripts/progressao.gd")
 const Tripo = preload("res://scripts/tripo.gd")
@@ -1400,6 +1401,7 @@ func _carga_pronta(pronta: bool) -> void:
 
 ## Aviso da coreografia (coreografia.gd) na hora certa do movimento, em toda máquina que desenha este jogador.
 func evento_do_golpe(nome: String, ev: Array) -> void:
+	SonsGolpes.evento(self, nome, ev)
 	if Combos.GOLPES.has(nome):
 		VfxGolpes.evento(self, nome, ev)
 	else:
@@ -1540,7 +1542,8 @@ func golpear(forte: bool = false, carregado: bool = false, segurado: float = 0.0
 		nome = Combos.nome(weapon_id, 2 if carregado else 1) if forte else corpo.golpe_da_vez()
 	_mirar(float(Game.WEAPONS[weapon_id]["alcance"]) + float(Combos.golpe(nome, forte)["alcance"]))
 	_anim_golpe(forte, false, nome, segurado)
-	Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
+	if nome == "":  # os golpes com nome assobiam na hora do corte (sons_golpes.gd)
+		Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
 	var espera := tempo_do_acerto(forte)
 	attack_cd = _recarga_golpe(forte, nome)
 	if forte and nome != "":
@@ -1828,7 +1831,8 @@ func _attack(forte: bool = false, so_dano: bool = false, nome: String = "") -> v
 		# o convidado manda o golpe que fez pela rede (anim_atual); no anfitrião não precisa repetir
 		if not remoto or corpo == null:
 			_anim_golpe(forte)
-		Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
+		if nome == "":
+			Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
 	if corpo == null:
 		Combate.rastro(self, facing, reach_max, Combate.cor_da_arma(w, forte), forte)
 	if forte and nome == "":

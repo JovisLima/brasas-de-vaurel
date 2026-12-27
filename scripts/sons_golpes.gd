@@ -1,0 +1,82 @@
+## Sons dos golpes do jogador: o assobio na hora em que a arma corta, o elemento quando ela chega e a energia subindo
+## enquanto o ataque pesado é segurado. Saem dos avisos da coreografia (player.evento_do_golpe) em toda máquina que
+## desenha o jogador; o som de acertar alguém continua no player.gd e o das habilidades em HabArma.SONS.
+extends RefCounted
+
+const Combos = preload("res://scripts/combos.gd")
+
+## arma -> [afinação do assobio, volume dele (dB), som do elemento, afinação dele]. Quanto mais pesada, mais grave.
+const ARMAS := {
+	"maos": [1.5, -5.0, "el_terra", 1.25],
+	"machado_madeira": [1.0, 0.0, "el_terra", 1.1],
+	"machado_pedra": [0.92, 0.0, "el_terra", 0.96],
+	"martelo_pedra": [0.74, 2.0, "el_terra", 0.8],
+	"lanca_sal": [1.25, -1.0, "el_gelo", 1.1],
+	"racha_nevoa": [1.0, 0.0, "el_raio", 1.0],
+	"lanca_mare": [1.15, 0.0, "el_agua", 1.0],
+	"lamina_sino": [1.05, 0.0, "el_fogo", 1.0],
+	"tenaz_carapacu": [0.9, 0.0, "el_gelo", 0.82],
+	"malho_lodo": [0.68, 2.0, "el_lodo", 0.9],
+	"fuso_cinza": [1.3, -1.0, "el_sombra", 1.2],
+	"badalo_arauto": [0.82, 1.0, "el_sino", 0.8],
+	"maca_fonte": [0.88, 1.0, "el_agua", 1.2],
+	"cetro_brasa_negra": [1.1, 0.0, "el_sombra", 0.95],
+	"espada_vigia": [1.15, -1.0, "el_terra", 1.3],
+	"espada_sal": [1.2, -1.0, "el_gelo", 1.22],
+}
+## Volume pela força do golpe: combo, pesado, carregado.
+const ASSOBIO := [-6.0, -2.0, 0.0]
+const ELEMENTO := [-13.0, -8.0, -5.0]
+const GRAVE := [1.0, 0.92, 0.84]
+## Habilidades em que a arma também corta o ar -> afinação do assobio.
+const HABILIDADES := {"corte_do_sino": 0.95, "sino_rachado": 0.8, "casco_partilhado": 0.9, "afundar": 0.7, "mare_de_lodo": 0.65, "dobre_do_arauto": 0.75,
+	"orbe_profano": 0.95, "eclipse_profano": 0.75, "onda_de_choque": 0.75, "pele_de_bigorna": 0.85, "investida_escudo": 0.8, "rede": 0.85}
+## Quem está longe ouve pela distância (Fx.play_em); a câmera fica a uns 18 m, então o som sai mais forte de lá.
+const LONGE := 6.0
+
+
+## Aviso da coreografia: ev = [segundo, nome, ...].
+static func evento(p, nome: String, ev: Array) -> void:
+	var aviso := String(ev[1])
+	if not Combos.GOLPES.has(nome):
+		if aviso == "corte" and HABILIDADES.has(nome):
+			_tocar(p, "golpe", -4.0, 0.08, float(HABILIDADES[nome]))
+		return
+	var a: Array = ARMAS.get(String(p.weapon_id), ARMAS["maos"])
+	var n := Combos.nivel(nome)
+	if aviso == "corte":
+		_tocar(p, "golpe", ASSOBIO[n] + float(a[1]), 0.1, float(a[0]) * GRAVE[n])
+	elif aviso == "acerto" and (n > 0 or _fecha_combo(String(p.weapon_id), nome)):
+		_tocar(p, String(a[2]), ELEMENTO[n], 0.05, float(a[3]) * GRAVE[n])
+
+
+## A energia subindo na arma, dentro da `carga` (VfxGolpes.Carga): some junto com ela.
+static func preparo(p, carga: Node3D) -> Node:
+	if not Fx.gravados.has("carga"):
+		return null
+	var som: Node
+	if p.remoto:
+		som = AudioStreamPlayer3D.new()
+		som.unit_size = 7.0
+		som.max_distance = 55.0
+		som.volume_db = -10.0 + LONGE
+	else:
+		som = AudioStreamPlayer.new()
+		som.volume_db = -10.0
+	som.stream = Fx.gravados["carga"][0]
+	som.pitch_scale = clampf(sqrt(float(ARMAS.get(String(p.weapon_id), ARMAS["maos"])[0])), 0.85, 1.15)
+	carga.add_child(som)
+	som.play()
+	return som
+
+
+## O último golpe do combo fecha com um toque do elemento.
+static func _fecha_combo(arma: String, nome: String) -> bool:
+	return Combos.ARMAS.has(arma) and String((Combos.ARMAS[arma]["combo"] as Array).back()) == nome
+
+
+static func _tocar(p, som: String, volume: float, varia: float, tom: float) -> void:
+	if p.remoto:
+		Fx.play_em(som, p.global_position, volume + LONGE, varia, tom)
+	else:
+		Fx.play(som, volume, varia, tom)
