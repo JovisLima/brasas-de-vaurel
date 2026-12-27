@@ -396,7 +396,7 @@ func _bolt_hit(bolt, target) -> void:
 		var tn: Dictionary = Game.TORRES[nivel() - 1]
 		var dmg: float = TOWER_DAMAGE * float(tn["dano"]) * (1.4 if buff_left > 0.0 else 1.0) * (1.5 if Game.unlocks.has("resina") else 1.0) * (1.3 if main != null and main.tem_bencao("torres_ardentes") else 1.0) * (main.resgates.mult_torre() if main != null else 1.0) * (1.0 + (bonus("bolso_dano") if de_bolso else 0.0)) * (1.0 + (main.coracao_da_vila() if main != null else 0.0))
 		target.burn(float(tn["queima"]))
-		target.take_hit(dmg, self)
+		target.take_hit(dmg, self, "fogo")
 	if is_instance_valid(bolt):
 		bolt.queue_free()
 

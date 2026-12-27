@@ -20,6 +20,7 @@ const Tripo = preload("res://scripts/tripo.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const BossScript = preload("res://scripts/boss.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
+const Elementos = preload("res://scripts/elementos.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const PortalVfx = preload("res://scripts/portal_vfx.gd")
 const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
@@ -713,6 +714,7 @@ func _acordar(id: String) -> void:
 	var e = BossScript.new()
 	e.main = main
 	e.kind = d["chefe"]
+	e.variante = Elementos.variante(e.kind, main.tempo)
 	e.set_meta("arena", id)
 	e.is_guard = true
 	e.home = d["arena"] + Vector3(0, 0, -6.0)
