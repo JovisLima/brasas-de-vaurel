@@ -16,7 +16,8 @@ const UMA_MAO := [[Vector3(-0.18, -0.37, 0.24), Vector3(-0.38, 0.9, 0.2)], [Vect
 const PORTE := {
 	"machado": UMA_MAO, "lamina": UMA_MAO, "maca": UMA_MAO,
 	# em pé ao lado do corpo, como quem caminha com ele
-	"cajado": [[Vector3(-0.2, -0.36, 0.2), Vector3(-0.08, 0.99, 0.06)], [Vector3(-0.18, -0.36, 0.18), Vector3(-0.1, 0.98, 0.12)], [Vector3(-0.15, -0.31, 0.18), Vector3(-0.16, 0.97, 0.04)]],
+	"cajado": [[Vector3(-0.2, -0.36, 0.2), Vector3(-0.08, 0.99, 0.06)], [Vector3(-0.18, -0.36, 0.18), Vector3(-0.1, 0.98, 0.12)], [Vector3(-0.15, -0.31, 0.18), Vector3(-0.16, 0.97, 0.04)],
+		[Vector3(-0.28, -0.22, 0.1), Vector3(-0.08, 0.99, 0.1)]],
 	# no ombro direito, com o cabo por fora dele: a pedra do Malho de Lodo é larga como um barril e ficava dentro da cabeça
 	"martelo": [[], [Vector3(-0.13, -0.27, 0.22), Vector3(-0.28, 0.87, -0.36)], [Vector3(-0.13, -0.25, 0.22), Vector3(-0.28, 0.87, -0.36)],
 		[Vector3(-0.2, -0.16, 0.24), Vector3(-0.28, 0.91, -0.3)]],
