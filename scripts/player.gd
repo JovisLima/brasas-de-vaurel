@@ -1635,16 +1635,17 @@ func _recarga_golpe(forte: bool, nome: String = "") -> float:
 
 
 ## Para onde vai o golpe: o cursor do mouse (se mexeu há pouco), o analógico direito do controle,
-## ou o inimigo mais perto na frente (ajuda de mira, até 70° para cada lado). Com arma de tiro, quem ataca pelo mouse
-## mira sempre no cursor, e a ajuda prefere quem está mais na linha: de longe, o mais perto pode estar bem de lado.
-func _mirar(reach_max: float) -> void:
+## ou o inimigo mais perto na frente (ajuda de mira, até 70° para cada lado). Com arma de tiro (ou `tiro`: a nota do acorde
+## C do Bardo), quem ataca pelo mouse mira sempre no cursor, e a ajuda prefere quem está mais na linha: de longe, o mais
+## perto pode estar bem de lado.
+func _mirar(reach_max: float, tiro := false) -> void:
 	if remoto:
 		return
 	var joy := Input.get_vector("mira_esq", "mira_dir", "mira_cima", "mira_baixo") if InputMap.has_action("mira_esq") else Vector2.ZERO
 	if joy.length() > 0.3:
 		facing = Vector3(joy.x, 0, joy.y).normalized()
 		return
-	var tiro := Combos.de_tiro(arma_dos_golpes())
+	tiro = tiro or Combos.de_tiro(arma_dos_golpes())
 	var agora := Time.get_ticks_msec() / 1000.0
 	if Input.get_mouse_button_mask() != 0:
 		_clique_t = agora
@@ -1811,8 +1812,10 @@ func usar_habilidade(acao: String) -> void:
 		if escalando and nome.begins_with("acorde_"):
 			return
 		pronta = true
-		if nome in ["acorde_c", "acorde_e"]:
-			_mirar(bardo.NOTA_ALCANCE if nome == "acorde_c" else bardo.ONDA_ALCANCE)
+		if nome == "acorde_c":
+			_mirar(bardo.NOTA_ALCANCE, true)
+		elif nome == "acorde_e":
+			_mirar(bardo.ONDA_ALCANCE)
 	if nome == "" or not pronta or montado or escalando or corpo == null or corpo.coreo == null:
 		_soltar_habilidade(acao, nome)  # sem movimento próprio; ou ainda não pode, e quem solta diz por quê
 		return

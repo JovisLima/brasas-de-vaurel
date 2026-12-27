@@ -37,7 +37,7 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - Teste: `tests/classes_teste.tscn`; fotos: `tests/fotos_baluarte.tscn -- <pasta> [m|f] [guarda|efeitos]`.
 
 ## Bardo (harpa, acordes e Harmonias)
-- Regras e números em `scripts/bardo.gd` (um por jogador, em `player.bardo`; qualquer classe recebe os bônus): C no botão do meio, ou no B do controle (ação `acorde`), D junto de R (`skill2`, Refrão), E junto de E (`skill`, Canção). Com a habilidade grande em recarga, a tecla toca só o acorde. `somar(letra)` monta a sequência e `HARMONIAS` diz as três: C C E ataque, C C D cura, C D E defesa.
+- Regras e números em `scripts/bardo.gd` (um por jogador, em `player.bardo`; qualquer classe recebe os bônus): C no botão do meio, ou no B do controle (ação `acorde`; pelo mouse a nota vai sempre para o cursor), D junto de R (`skill2`, Refrão), E junto de E (`skill`, Canção). Com a habilidade grande em recarga, a tecla toca só o acorde. `somar(letra)` monta a sequência e `HARMONIAS` diz as três: C C E ataque, C C D cura, C D E defesa.
 - Quem decide dano, cura e bônus é o anfitrião; o convidado manda `acorde` [letra, direção], conta a própria sequência para a tela e recebe os bônus em `foto_efeitos` índice 15. O botão do meio é também a marca no mapa: com o Bardo ele só toca, e a marca fica no N. C C E depressa: o C que espera a recarga sai antes da habilidade apertada depois dele (`_depois_hab`). Acorde que o anfitrião recusa por recarga ainda conta na sequência, para os dois lados não divergirem.
 - Harpa: `scripts/camada_harpa.gd` (`corpo.harpa`, SkeletonModifier3D antes do suaviza_corpo.gd). Nas costas; ao tocar vai para a mão, a arma cruza as costas e volta sozinha depois de `FICA` s ou na hora em que ele ataca. `corpo.feito(nome)` dá os tempos do gesto, venha ele da harpa ou da coreografia.
 - Testes: `tests/bardo_teste.tscn` (sozinho) e `tests/bardo_coop.sh` (dois jogos ligados).
@@ -51,7 +51,7 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - O projétil acha o alvo pelo trecho andado no quadro, só no andar de onde saiu (`Tiro.feriveis`, `Util.no_andar`: a Fenda e as Arenas ficam embaixo do mapa), segue a altura do relevo e não bate em parede. Poder que voa mas não é golpe da arma passa `"ao_acertar"` e `"ao_estourar"` (a Bola de Fogo do Mago). De perto (2,4 m) a arma de tiro também colhe árvore e pedra.
 - Arma de tiro nova (arco, por exemplo): linha em `Combos.ARMAS` + golpes com `"forma": "tiro"` + movimentos + desenho em `vfx_tiro.gd` se não for o dardo do elemento.
 - Os projéteis de um golpe dividem `leva`: o segundo acerto não enche a Suprema outra vez (`op["segue"]`), e o que chega junto (90 ms) não repete tremor nem som (`op["quieto"]`).
-- Mira (`player._mirar`): com arma de tiro, o clique aponta sempre para o cursor, e a ajuda do controle prefere quem está na linha a quem está mais perto.
+- Mira (`player._mirar`): com arma de tiro, e na nota do acorde C do Bardo (`tiro`), o clique aponta sempre para o cursor, e a ajuda do controle prefere quem está na linha a quem está mais perto.
 
 ## Mago (cajado e três elementos)
 - Regras em `scripts/mago.gd` (um por jogador, em `player.mago`). E, Roda dos Elementos: um poder por vez, Bola de Fogo, Fileira de Gelo e Relâmpago em Cadeia; `proximo` diz de quem é a vez e viaja em `foto_efeitos` índice 16 e no tipo `mago_vez`. R, Conjunção (3º nó do Domínio): os três no mesmo círculo, em `R_TEMPOS`. O elemento dos dardos é o do próximo poder (`player.elemento_da_mao`).
