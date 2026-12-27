@@ -144,7 +144,9 @@ void fragment() {
 	float ponta = tem * smoothstep(0.22, 0.0, feito - braco) * step(feito, 1.12);
 	float morre = clamp((t - abre - segura) / some, 0.0, 1.0);
 	float corte = morre * 1.35 - 0.2;
-	float fica = smoothstep(corte - 0.12, corte + 0.1, grao * 0.7 + fino * 0.3);
+	// some em manchas: só com o grão miúdo, a repetição da textura aparece em fileiras
+	float mancha = texture(ruidos, v_m.xz * 0.13 + semente).b;
+	float fica = smoothstep(corte - 0.12, corte + 0.1, grao * 0.4 + fino * 0.15 + mancha * 0.45);
 	float vivo = fica * tem;
 	// a tinta vem do meio para a beira, macia; só o risco corre em volta
 	float cheio = fica * smoothstep(0.0, 0.45, sai(t / max(abre * 1.3, 0.001)) * 1.5 - r);
