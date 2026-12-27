@@ -88,6 +88,7 @@ const ModoFotoScript = preload("res://scripts/modo_foto.gd")
 const Visual = preload("res://scripts/visual.gd")
 const VilaArteScript = preload("res://scripts/vila_arte.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
+const AlcanceScript = preload("res://scripts/alcance_camera.gd")
 const ColetaScript = preload("res://scripts/coleta_cenario.gd")
 const GuiadaScript = preload("res://scripts/temporada_guiada.gd")
 const MarcaGuiaScript = preload("res://scripts/marca_guia.gd")
@@ -348,14 +349,26 @@ var tela_principal
 var carregando
 ## Entre o começo e o fim do _ready: o mundo ainda está pela metade.
 var montando := true
-var camera_palco := false
+var camera_palco := false:
+	set(v):
+		camera_palco = v
+		if v:
+			_abrir_vista()
 ## Criação de personagem: câmera mais perto, o personagem à direita do painel.
 var camera_criacao := false
 ## Uma cena (abertura/final) está com a câmera.
-var camera_cena := false
+var camera_cena := false:
+	set(v):
+		camera_cena = v
+		if v:
+			_abrir_vista()
 var cenas
 ## Modo foto com a câmera livre.
-var camera_foto := false
+var camera_foto := false:
+	set(v):
+		camera_foto = v
+		if v:
+			_abrir_vista()
 var modo_foto
 ## Menu de teste do desenvolvedor (F1). Ver teste_dev.gd.
 var teste_dev
@@ -756,6 +769,7 @@ func _ready() -> void:
 	add_child(avisos_obras)
 	pedras = PedrasScript.new()
 	pedras.montar(self)
+	Modelos.acertar_trocas(get_tree())
 	acamp_solido = AcampSolidoScript.new()
 	acamp_solido.montar(self)
 	_carregou(0.866, "Soltando os bichos...")
@@ -792,6 +806,7 @@ func _ready() -> void:
 		grama.main = self
 		add_child(grama)
 	_carregou(0.87, "Acendendo as fogueiras...")
+	bell.sombra_da_luz(self)
 	encontros = EncontrosScript.new()
 	encontros.main = self
 	add_child(encontros)
@@ -835,6 +850,8 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.fov = 50.0
 	add_child(camera)
+	alcance = AlcanceScript.new()
+	alcance.main = self
 	camera.global_position = player.global_position + CAMERA_OFFSET
 	camera.look_at(player.global_position)
 
@@ -1838,7 +1855,7 @@ func _build_world() -> void:
 			var arv := Node3D.new()
 			deco.add_child(arv)
 			arv.position = Vector3(cos(ta) * td, h / 2.0, sin(ta) * td)
-			Tripo.objeto(arv, "nat_arvore7b" if k % 2 == 0 else "nat_arvore7", Vector3(0, rng.randf_range(8.0, 12.0), 0), rng.randf() * TAU)
+			Tripo.objeto(arv, "lev_nat_arvore7b" if k % 2 == 0 else "lev_nat_arvore7", Vector3(0, rng.randf_range(8.0, 12.0), 0), rng.randf() * TAU)
 
 ## Rochedos no penhasco da vila e nas encostas mais íngremes (dão cara de paredão de pedra).
 func _enfeitar_relevo() -> void:
@@ -2726,7 +2743,7 @@ func _process(delta: float) -> void:
 	Musica.querer(faixa_desejada())
 	_placas_da_vez(delta)
 	_update_camera(delta)
-	_focar_sombra(delta)
+	_focar_vista(delta)
 	_update_lighting(delta)
 	if Rede.cliente():
 		_process_convidado(delta)
@@ -4402,46 +4419,34 @@ func _update_camera(delta: float) -> void:
 	camera.look_at(camera.global_position - off)
 
 
-## A que profundidade (m) está o chão mais longe que aparece na tela, acompanhada aos poucos; 0 = sombra larga.
+## Mede até onde há chão à vista (alcance_camera.gd).
+var alcance: AlcanceScript
+## A profundidade (m) que a sombra focada cobre, acompanhada aos poucos; 0 = sombra larga.
 var _fundo_da_vista := 0.0
 var _fundo_alvo := 0.0
-var _fundo_t := 0.0
 
 
-## Sombra do sol e da lua só até onde a câmera do jogo vê (Iluminacao.focar_sombra). Cenas, modo foto e telas com a
-## câmera baixa enxergam longe: ficam com a sombra larga, em faixas.
-func _focar_sombra(delta: float) -> void:
+## A câmera do jogo desenha, e o sol e a lua fazem sombra, só até o chão mais fundo que aparece na tela. Cenas, modo foto
+## e telas com a câmera baixa enxergam longe: ficam com o alcance livre e a sombra larga, em faixas.
+func _focar_vista(delta: float) -> void:
 	if player == null or camera_cena or camera_foto or camera_palco:
-		if _fundo_da_vista > 0.0:
-			_fundo_da_vista = 0.0
-			Iluminacao.abrir_sombra(sun, lua)
+		_abrir_vista()
 		return
-	_fundo_t -= delta
-	if _fundo_t <= 0.0 or _fundo_da_vista <= 0.0:
-		_fundo_t = 0.2
-		_fundo_alvo = _fundo_visto()
+	camera.far = alcance.medir(camera, player.global_position, delta)
+	# a sombra só muda de tamanho quando a diferença vale a pena: cada mudança mexe um pouco na borda dela
+	if _fundo_da_vista <= 0.0 or alcance.fundo_meio > _fundo_alvo or alcance.fundo_meio < _fundo_alvo - 4.0:
+		_fundo_alvo = alcance.fundo_meio
 	_fundo_da_vista = _fundo_alvo if _fundo_da_vista <= 0.0 else lerpf(_fundo_da_vista, _fundo_alvo, clampf(delta * 5.0, 0.0, 1.0))
 	Iluminacao.focar_sombra(sun, lua, _fundo_da_vista)
 
 
-## Profundidade do chão no alto da tela (o ponto mais longe): na altura do jogador e seguindo o relevo, porque da
-## beira da vila se vê o fundo do desfiladeiro.
-func _fundo_visto() -> float:
-	var origem := camera.global_position
-	var frente := -camera.global_basis.z
-	var tela := get_viewport().get_visible_rect().size
-	var na_fenda: bool = masmorra.dentro(player.global_position)
-	var fundo := 0.0
-	for lado in [0.0, 0.5, 1.0]:
-		var raio := camera.project_ray_normal(Vector2(tela.x * lado, 0.0))
-		if raio.y > -0.05:
-			return 200.0  # vê o horizonte: fica com o limite da qualidade
-		var y: float = player.global_position.y
-		for volta in (1 if na_fenda else 4):
-			var t := (y - origem.y) / raio.y
-			fundo = maxf(fundo, t * raio.dot(frente))
-			y = altura(origem + raio * t)
-	return fundo
+## Solta o alcance e a sombra no mesmo quadro em que uma cena, o modo foto ou a tela principal toma a câmera.
+func _abrir_vista() -> void:
+	if _fundo_da_vista <= 0.0:
+		return
+	_fundo_da_vista = 0.0
+	camera.far = AlcanceScript.LIVRE
+	Iluminacao.abrir_sombra(sun, lua)
 
 
 func _update_lighting(delta: float) -> void:

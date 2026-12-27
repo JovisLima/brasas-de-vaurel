@@ -13,6 +13,8 @@ const Equipamento = preload("res://scripts/equipamento.gd")
 const ArteFosca = preload("res://scripts/arte_fosca.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
+const Tripo = preload("res://scripts/tripo.gd")
+const Vista = preload("res://scripts/vista.gd")
 const PASTA := "res://assets/modelos/capa/"
 const COLUNAS := 29  # as mesmas de capa_viva.glsl
 const LINHAS := 31
@@ -179,7 +181,9 @@ static func vestir_guarda(modelo: Node3D) -> void:
 	if corpo == null or not ResourceLoader.exists(PASTA + "guarda_sem_capa.glb") or vestir(modelo, Color.WHITE, 0.0, "guarda") == null:
 		return
 	var sem: Node3D = load(PASTA + "guarda_sem_capa.glb").instantiate()
-	corpo.mesh = Modelos.malha(sem).mesh
+	# no mapa, a malha leve de quem mora na vila (como Tripo.personagem); na prévia da interface, a cheia
+	var malha: Mesh = Modelos.malha(sem).mesh
+	corpo.mesh = malha if Vista.em_previa(modelo) else Modelos.leve(malha, Tripo.TRIS_GENTE)
 	corpo.skin = Modelos.malha(sem).skin
 	sem.free()
 

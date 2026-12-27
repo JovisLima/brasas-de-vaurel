@@ -94,7 +94,7 @@ static func aplicar(main: Node) -> void:
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if sem_msaa else d["aa"]
 	vp.mesh_lod_threshold = float(d["lod"])
 	var luz: GDScript = load("res://scripts/iluminacao.gd")
-	# em faixas; com a câmera do jogo, main._focar_sombra troca logo depois pela sombra só no que aparece
+	# em faixas; com a câmera do jogo, main._focar_vista troca logo depois pela sombra só no que aparece
 	luz.abrir_sombra(main.get("sun"), main.get("lua"))
 	# penumbra do sol e da lua (nítida no pé, macia longe do chão) e o desfoque da borda
 	luz.aplicar(main.get("sun"), main.get("lua"))

@@ -42,6 +42,7 @@ var mexidas: Array = []
 
 static var _cascos := {}
 static var _pontos := {}
+static var _amostras := {}
 static var _faces := {}
 static var _malhas_tri := {}
 
@@ -116,6 +117,21 @@ static func pontos(malha: Mesh) -> PackedVector3Array:
 	return _pontos[malha]
 
 
+## Pontos da pedra para invade(): os vértices e, nas leves (Modelos.LEVES), também o meio de cada face. Elas têm poucos
+## vértices: só com eles, a ponta que entra na estrada passava despercebida.
+static func amostras(c: Dictionary) -> PackedVector3Array:
+	var malha: Mesh = c["malha"]
+	if not _amostras.has(malha):
+		var pts := pontos(malha)
+		var modelo := String(c["modelo"]).get_slice("#", 0)
+		if Modelos.leve_de(modelo) != modelo:
+			var f := malha.get_faces()
+			for i in range(0, f.size(), 3):
+				pts.append((f[i] + f[i + 1] + f[i + 2]) / 3.0)
+		_amostras[malha] = pts
+	return _amostras[malha]
+
+
 ## Retas por onde os colossos vêm: [[Vector2, Vector2], ...].
 static func rotas(main: Node) -> Array:
 	var r: Array = []
@@ -187,7 +203,7 @@ static func invade(main: Node, c: Dictionary, caminhos: Caminhos) -> float:
 	if not caminhos.perto(t * malha.get_aabb()):
 		return 0.0
 	var sai := 0.0
-	for v in pontos(malha):
+	for v in amostras(c):
 		var p := t * v
 		if not caminhos.tem(p):
 			continue

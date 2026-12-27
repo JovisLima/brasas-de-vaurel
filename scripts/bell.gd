@@ -90,6 +90,11 @@ func _ready() -> void:
 	_refresh_label()
 
 
+## Com o cenário pronto: na sombra da luz do Sino ficam só ele e quem anda (o alcance é o do Sino reforjado).
+func sombra_da_luz(cenario: Node) -> void:
+	Iluminacao.so_quem_se_mexe(glow, cenario, 18.0, suporte)
+
+
 ## Parte da vida máxima que cada golpe de colosso tira do Sino (nos jogadores o dano do colosso é o normal).
 const DANO_COLOSSO := 0.2
 

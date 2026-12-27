@@ -19,10 +19,10 @@ func _ready() -> void:
 		var m: Array = Lajes._malha(p)
 		var mi := MeshInstance3D.new()
 		mi.mesh = m[0]
-		var prop: Vector2 = m[4]
+		var prop: Vector2 = m[3]
 		# cada peça com 2 m de altura, na proporção natural, a face trabalhada para a câmera (+Z)
 		var esc := Vector3(prop.x * 2.0, 2.0, prop.y * 2.0)
-		var t: Transform3D = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * Transform3D(Basis.from_scale(esc), Vector3.ZERO) * (m[3] as Transform3D)
+		var t: Transform3D = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * Transform3D(Basis.from_scale(esc), Vector3.ZERO) * (m[2] as Transform3D)
 		mi.transform = Transform3D(t.basis, t.origin + Vector3(x, 0, -fila * 7.0))
 		add_child(mi)
 		print(p, " proporção ", prop)
