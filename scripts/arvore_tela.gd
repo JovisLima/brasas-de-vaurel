@@ -38,7 +38,9 @@ const ICONE_EFEITO := {"q2": "sino", "dano": "espada", "vida": "coracao", "defes
 	"lacos": "fio", "rede_raio": "fio", "laco_tempo": "fio", "rede_dano": "espada", "presa": "espada",
 	"critico": "espada", "arco_cheio": "espada", "contragolpe": "escudo", "roubo": "coracao", "danca": "espada",
 	"bloqueio": "escudo", "investida_longe": "escudo", "muralha_raio": "escudo", "investida_provoca": "sino",
-	"espinhos": "escudo", "muralha_tempo": "escudo"}
+	"espinhos": "escudo", "muralha_tempo": "escudo", "bola_raio": "brasa", "atravessa": "espada", "raio_saltos": "elem_raio",
+	"chao_fogo": "elem_fogo", "estouro": "brasa", "eco": "brasa", "gelo_tempo": "elem_gelo", "empurra": "elem_fogo", "raio_tonto": "elem_raio",
+	"conj_raio": "brasa", "gelo_largo": "elem_gelo", "conj_puxa": "brasa"}
 
 
 ## Ícone pintado de uma chave da árvore (null se ela ainda não tem).

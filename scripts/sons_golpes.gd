@@ -21,6 +21,8 @@ const ARMAS := {
 	"badalo_arauto": [0.82, 1.0, "el_sino", 0.8],
 	"maca_fonte": [0.88, 1.0, "el_agua", 1.2],
 	"cetro_brasa_negra": [1.1, 0.0, "el_sombra", 0.95],
+	"cajado_aprendiz": [1.4, -3.0, "el_fogo", 1.2],
+	"cajado_triade": [1.3, -3.0, "el_raio", 1.1],
 	"espada_vigia": [1.15, -1.0, "el_terra", 1.3],
 	"espada_sal": [1.2, -1.0, "el_gelo", 1.22],
 }

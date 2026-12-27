@@ -74,13 +74,27 @@ const COMBATE_PROPRIO := {
 		{"id": "c9", "nome": "Sede de Luta", "desc": "seus golpes devolvem 6% do dano que causam em vida", "mods": {"roubo": 0.06}},
 		{"id": "c10", "nome": "Dança de Aço", "desc": "cada golpe que acerta dá +4% de dano, até 8 vezes (+32%); acaba se você passar 3 s sem acertar", "mods": {"danca": 0.04}},
 	],
+	"mago": [
+		{"id": "c1", "nome": "Faísca Viva", "desc": "+8% de dano", "mods": {"dano": 0.08}},
+		{"id": "c2", "nome": "Bola Inchada", "desc": "a Bola de Fogo estoura num raio de 4 m em vez de 3 m", "mods": {"bola_raio": 1.0}},
+		{"id": "c3", "nome": "Dardo que Fura", "desc": "os dardos do cajado atravessam o primeiro inimigo e acertam o de trás", "mods": {"atravessa": 1}},
+		{"id": "c4", "nome": "Corrente Longa", "desc": "o Relâmpago em Cadeia pula 5 vezes em vez de 3", "mods": {"raio_saltos": 2}},
+		{"id": "c5", "nome": "Sangue Quente", "desc": "+10% de dano e +6% de vida", "mods": {"dano": 0.10, "vida": 0.06}},
+		{"id": "c6", "nome": "Orbe Carregado", "desc": "o golpe carregado causa 25% mais dano", "mods": {"carregado": 0.25}},
+		{"id": "c7", "nome": "Chão em Chamas", "desc": "onde a Bola de Fogo estoura, o chão queima por 3 s", "mods": {"chao_fogo": 3.0}},
+		{"id": "c8", "nome": "Mira no Colosso", "desc": "+12% de dano em colossos e chefes", "mods": {"dano_chefe": 0.12}},
+		{"id": "c9", "nome": "Última Centelha", "desc": "quem você derruba estoura e fere os inimigos a até 2,5 m, com metade do dano da arma", "mods": {"estouro": 1}},
+		{"id": "c10", "nome": "Tormenta", "desc": "cada poder da Roda dos Elementos puxa o seguinte, que sai logo atrás com metade da força", "mods": {"eco": 0.5}},
+	],
 }
 ## Nome e cor dos galhos dessas classes, no lugar de "Combate" e "Ofício (...)".
 const GALHO_PROPRIO := {
 	"baluarte": {"combate": "Lâmina (dano)", "oficio": "Muralha (tanque)"},
+	"mago": {"combate": "Tormenta (dano em área)", "oficio": "Domínio (controle)"},
 }
 const COR_PROPRIA := {
 	"baluarte": {"oficio": Color(0.52, 0.76, 0.95)},
+	"mago": {"oficio": Color(0.6, 0.86, 1.0)},
 }
 ## Galho do Ofício: o 3º nó ("q2") libera a segunda habilidade, na tecla R.
 const OFICIO := {
@@ -192,10 +206,22 @@ const OFICIO := {
 		{"id": "o9", "nome": "Rede de Espinhos", "desc": "a Rede de Caça também causa 30 de dano", "mods": {"rede_dano": 30}},
 		{"id": "o10", "nome": "Rei da Caçada", "desc": "o bônus de dano em inimigos presos ou tontos sobe de 30% para 60%, e cada um que você derruba adianta a Rede de Caça em 3 s", "mods": {"presa": 0.3, "rede_adianta": 3.0}},
 	]},
+	"mago": {"nome": "Domínio", "nos": [
+		{"id": "o1", "nome": "Roda Leve", "desc": "a Roda dos Elementos (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o2", "nome": "Gelo que Fica", "desc": "a Fileira de Gelo e a Conjunção congelam por 2 s em vez de 1,4 s", "mods": {"gelo_tempo": 0.6}},
+		{"id": "o3", "nome": "Conjunção", "desc": "libera R: num círculo de 5 m onde você mirar, cai um meteoro, o gelo prende quem estiver ali e os raios fecham", "mods": {}, "q2": true},
+		{"id": "o4", "nome": "Vento de Fogo", "desc": "a Bola de Fogo e o ataque pesado do cajado empurram os inimigos uns 3 m", "mods": {"empurra": 12.0}},
+		{"id": "o5", "nome": "Cabeça Fria", "desc": "a Conjunção volta 30% mais rápido e +8% de vida", "mods": {"recarga2": -0.30, "vida": 0.08}},
+		{"id": "o6", "nome": "Choque Pesado", "desc": "o raio dos seus poderes atordoa por 1 s em vez de 0,35 s", "mods": {"raio_tonto": 0.65}},
+		{"id": "o7", "nome": "Conjunção Larga", "desc": "a Conjunção cobre 6,5 m em vez de 5 m", "mods": {"conj_raio": 1.5}},
+		{"id": "o8", "nome": "Fileira Larga", "desc": "a Fileira de Gelo fica 60% mais larga", "mods": {"gelo_largo": 0.6}},
+		{"id": "o9", "nome": "Olho da Tormenta", "desc": "antes do gelo, a Conjunção arrasta os inimigos para o meio do círculo", "mods": {"conj_puxa": 1}},
+		{"id": "o10", "nome": "Senhor dos Três", "desc": "você causa 30% mais dano em inimigos congelados ou tontos, e cada um que derruba assim adianta a Conjunção em 2 s", "mods": {"dano_tonto": 0.3, "rede_adianta": 2.0}},
+	]},
 }
 ## Recarga da segunda habilidade (R) de cada ofício, em segundos.
-const RECARGA_Q2 := {"baluarte": 24.0, "fundidor": 22.0, "batedor": 14.0, "curandeira": 24.0, "andarilho": 12.0, "sineiro": 30.0, "armadilheiro": 35.0, "bardo": 26.0, "cacador": 20.0}
-const NOME_Q2 := {"baluarte": "Muralha Viva", "fundidor": "Pele de Bigorna", "batedor": "Chuva de Pedras", "curandeira": "Sal de Socorro", "andarilho": "Salto de Névoa", "sineiro": "Dobre de Reparo", "armadilheiro": "Torre de Bolso", "bardo": "Refrão de Coragem", "cacador": "Rede de Caça"}
+const RECARGA_Q2 := {"baluarte": 24.0, "fundidor": 22.0, "batedor": 14.0, "curandeira": 24.0, "andarilho": 12.0, "sineiro": 30.0, "armadilheiro": 35.0, "bardo": 26.0, "cacador": 20.0, "mago": 24.0}
+const NOME_Q2 := {"baluarte": "Muralha Viva", "fundidor": "Pele de Bigorna", "batedor": "Chuva de Pedras", "curandeira": "Sal de Socorro", "andarilho": "Salto de Névoa", "sineiro": "Dobre de Reparo", "armadilheiro": "Torre de Bolso", "bardo": "Refrão de Coragem", "cacador": "Rede de Caça", "mago": "Conjunção"}
 
 ## Quantas partidas a conta guarda (as mais velhas saem).
 const PARTIDAS_GUARDADAS := 4
