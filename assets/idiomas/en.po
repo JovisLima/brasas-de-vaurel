@@ -927,8 +927,8 @@ msgstr "The host closed the room."
 msgid "O Sino-Brasa toca. É o Dia %d."
 msgstr "The Emberbell tolls. It is Day %d."
 
-msgid "Volta à temporada salva no amanhecer em que ela parou, com o mesmo mapa, a mesma classe e o mesmo nível."
-msgstr "Back to the saved season, at the dawn where it stopped, with the same map, the same class and the same level."
+msgid "Volta à temporada salva de onde ela parou, com o mesmo mapa, a mesma classe e o mesmo nível."
+msgstr "Back to the saved season, right where it stopped, with the same map, the same class and the same level."
 
 msgid "Temporada nova"
 msgstr "New season"
@@ -1071,7 +1071,7 @@ msgstr "Quit the game?"
 msgid "Tudo o que é da conta já está salvo."
 msgstr "Everything on your account is already saved."
 
-msgid "Bem-vindo a Vaurel, %s! Agora escolha a sua classe."
+msgid "Boas-vindas a Vaurel, %s! Agora escolha a sua classe."
 msgstr "Welcome to Vaurel, %s! Now choose your class."
 
 msgid "Conquistas e Títulos"
@@ -3014,9 +3014,6 @@ msgstr "Save character"
 
 msgid "Criar personagem"
 msgstr "Create character"
-
-msgid "Personagem salvo. Bem-vindo a Vaurel, %s!"
-msgstr "Character saved. Welcome to Vaurel, %s!"
 
 msgid "%s ainda está bloqueado: abre com o renome."
 msgstr "%s is still locked: it opens with renown."

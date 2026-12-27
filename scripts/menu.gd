@@ -131,7 +131,7 @@ func _ready() -> void:
 	meio.add_theme_constant_override("separation", 18)
 	vb.add_child(meio)
 	vitrine = PanelContainer.new()
-	vitrine.custom_minimum_size = Vector2(330, 410)
+	vitrine.custom_minimum_size.x = 330.0
 	vitrine.visible = false
 	meio.add_child(vitrine)
 	meio.add_child(rolagem)
@@ -157,15 +157,24 @@ func _conversa_de(title: String) -> Array:
 	return []
 
 
-## A lista rola quando não cabe na tela.
-func _ajustar_altura() -> void:
+## A lista rola quando não cabe na tela. `parte` = quanto da altura da tela ela pode ocupar.
+func _ajustar_altura(parte: float = 0.62) -> void:
 	var alto := list.get_combined_minimum_size().y
-	var maximo := get_viewport().get_visible_rect().size.y * 0.62
+	var tela := raiz.size.y
 	if faixa_abas.visible:
 		alto = maxf(alto, ALTURA_ABAS)  # o painel não muda de tamanho ao trocar de aba
-	rolagem.custom_minimum_size.y = minf(alto, maximo)
+	rolagem.custom_minimum_size.y = minf(alto, tela * parte)
+	vitrine.custom_minimum_size.y = minf(410.0, tela * 0.5)
+	# a moldura também ocupa espaço, e com o texto grande a janela passaria da tela. A altura do texto do alto só
+	# fica certa no quadro seguinte, depois de quebrar as linhas
+	await get_tree().process_frame
+	var passa := painel.get_combined_minimum_size().y - (tela - centro.offset_top)
+	if passa > 0.0:
+		rolagem.custom_minimum_size.y = maxf(minf(alto, LISTA_MINIMA), rolagem.custom_minimum_size.y - passa)
 
 
+## Por mais texto que venha em cima, sobram pelo menos três botões à vista.
+const LISTA_MINIMA := 150.0
 const ALTURA_ABAS := 400.0
 var _abas: Array = []
 var _aba_atual := 0
