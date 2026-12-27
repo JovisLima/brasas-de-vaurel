@@ -110,6 +110,7 @@ func _run() -> void:
 	var n: int = main.atacantes().size()
 	var caidos: Array = portoes.map(func(g): return g.desabado)
 	var vidas: Array = portoes.map(func(g): return g.health)
+	main._conta_ataque = 5.0  # senão a contagem pode cair neste instante sem ninguém: o ataque acabaria e o Bento sairia
 	await limpar()
 	for g in portoes:
 		g.reerguer()
