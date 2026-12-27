@@ -5,7 +5,8 @@
 ## Com tela (ou xvfb) tira um recorte de cada versão, no meio da tela:
 ##   godot --path . --resolution 1920x1080 res://tests/malhas_leves.tscn -- <pasta>
 ## PECAS="vil_muro_n1:2.8,2.1,0.9 pen_laje#0:7,5,5" (arquivo:largura,altura,fundo em metros; 0 = proporcional),
-## TETOS="0,6000,3000" (0 = malha cheia), ZOOM=1.0.
+## TETOS="0,6000,lev,lev/600" (0 = malha cheia; número = nível de detalhe do arquivo; lev = o arquivo lev_<peça>.glb de
+## tools/pedras_leves.py, com /600 para um nível dele), ZOOM=1.0 (2.5 põe a câmera a uns 45 m, para ver de longe).
 extends Node3D
 
 const Modelos = preload("res://scripts/modelos.gd")
@@ -39,14 +40,12 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(pasta)
 	_cenario()
 	var zoom := float(_env("ZOOM", "1.0"))
-	var x := 0.0
 	for nome in pecas:
 		for teto in _env("TETOS", "0,6000,3000,1500").split(","):
-			x += 40.0
 			var pe := Node3D.new()
-			pe.position = Vector3(x, 0, 0)
+			pe.position = Vector3(40, 0, 0)  # todas no mesmo lugar: o tom das plantas muda com a posição
 			add_child(pe)
-			var tris := _por(pe, nome, pecas[nome], int(teto))
+			var tris := _por(pe, nome, pecas[nome], teto)
 			var chao := MeshInstance3D.new()
 			chao.mesh = PlaneMesh.new()
 			chao.mesh.size = Vector2(40, 40)
@@ -60,9 +59,10 @@ func _ready() -> void:
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			var img := get_viewport().get_texture().get_image()
-			img.save_png("%s/%s_%05d_%05d.png" % [pasta, nome.replace("#", "-"), int(teto), tris])
+			img.save_png("%s/%s_%s_%05d.png" % [pasta, nome.replace("#", "-"), teto.replace("/", "-"), tris])
 			print("FOTO ", nome, " teto ", teto, " = ", tris, " triângulos")
 			pe.queue_free()
+			await get_tree().process_frame
 	get_tree().quit()
 
 
@@ -91,37 +91,52 @@ func _cenario() -> void:
 	add_child(we)
 
 
-## Põe a peça em `pe` e devolve quantos triângulos ela tem.
-func _por(pe: Node3D, nome: String, tam: Vector3, teto: int) -> int:
+## Põe a peça em `pe`, com o acabamento que o jogo dá a ela, e devolve quantos triângulos ela tem.
+func _por(pe: Node3D, nome: String, tam: Vector3, teto: String) -> int:
+	var assada := not teto.get_slice("/", 0).is_valid_int()
+	var arquivo := (teto.get_slice("/", 0) + "_" if assada else "") + nome
+	var max_tris := (int(teto.get_slice("/", 1)) if "/" in teto else 0) if assada else int(teto)
+	if not Lajes.PECAS.has(nome) and not nome.begins_with("nat_"):
+		return Modelos._tris(Modelos.malha(Tripo.objeto(pe, arquivo, tam, 0.6, max_tris)).mesh)
+	var malha := _malha_do_arquivo(arquivo)
+	if max_tris > 0:
+		malha = Modelos.leve(malha, max_tris)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	var mmi := MultiMeshInstance3D.new()
 	if Lajes.PECAS.has(nome):
-		var m: Array = Lajes._malha(nome)
-		var malha: Mesh = _cheia(nome)[0]
-		if teto > 0:
-			malha = Modelos.leve(malha, teto)
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.use_custom_data = true
+		# paredão: o material da peça, com as texturas desta malha
+		var cores: Array = Lajes.CORES["vila"]
 		mm.mesh = malha
 		mm.instance_count = 1
-		mm.set_instance_transform(0, Transform3D(Basis(Vector3.UP, PI).scaled(tam), Vector3.ZERO) * (m[3] as Transform3D))
-		var cores: Array = Lajes.CORES["vila"]
+		mm.set_instance_transform(0, Transform3D(Basis(Vector3.UP, PI).scaled(tam), Vector3.ZERO) * (Lajes._malha(nome)[2] as Transform3D))
 		mm.set_instance_color(0, Color(cores[0].r, cores[0].g, cores[0].b, cores[2]))
 		mm.set_instance_custom_data(0, Color(cores[1].r, cores[1].g, cores[1].b, 1.0))
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.material_override = Lajes.material_de(nome)
-		pe.add_child(mmi)
-		return Modelos._tris(malha)
-	return Modelos._tris(Modelos.malha(Tripo.objeto(pe, nome, tam, 0.0, teto)).mesh)
+		var mat := Lajes.material_de(nome).duplicate() as ShaderMaterial
+		var base := malha.surface_get_material(0) as BaseMaterial3D
+		mat.set_shader_parameter("textura", base.albedo_texture)
+		mat.set_shader_parameter("relevo", base.normal_texture)
+		mat.set_shader_parameter("tem_relevo", base.normal_texture != null)
+		mmi.material_override = mat
+	else:
+		# planta: como Modelos.multi põe no mapa
+		var caixa := malha.get_aabb()
+		var esc := tam.y / caixa.size.y
+		mm.use_colors = false
+		mm.use_custom_data = false
+		mm.mesh = Modelos._acabada(malha, "tripo/" + nome, Color.WHITE, caixa, 0.0)
+		mm.instance_count = 1
+		mm.set_instance_transform(0, Transform3D(Basis(Vector3.UP, 0.6).scaled(Vector3.ONE * esc), Vector3(0, -caixa.position.y * esc, 0)))
+	mmi.multimesh = mm
+	pe.add_child(mmi)
+	return Modelos._tris(malha)
 
 
-func _cheia(nome: String) -> Array:
-	var tmp: Node3D = Modelos.cena("tripo/" + nome.get_slice("#", 0)).instantiate()
-	var lista: Array = []
-	Modelos._juntar_malhas(tmp, Transform3D.IDENTITY, lista)
-	tmp.free()
-	return lista[clampi(int(nome.get_slice("#", 1)) if "#" in nome else 0, 0, lista.size() - 1)]
+func _malha_do_arquivo(nome: String) -> Mesh:
+	var lista := Modelos._malhas_de("tripo/" + nome.get_slice("#", 0))
+	return lista[clampi(int(nome.get_slice("#", 1)) if "#" in nome else 0, 0, lista.size() - 1)][0]
 
 
 func _niveis(nome: String) -> void:
@@ -129,10 +144,7 @@ func _niveis(nome: String) -> void:
 	if not ResourceLoader.exists(Modelos.RAIZ + caminho + ".glb"):
 		print("NIVEIS ", nome, ": não achei")
 		return
-	var tmp: Node = Modelos.cena(caminho).instantiate()
-	var lista: Array = []
-	Modelos._juntar_malhas(tmp, Transform3D.IDENTITY, lista)
-	tmp.free()
+	var lista := Modelos._malhas_de(caminho)
 	for k in lista.size():
 		if "#" in nome and k != int(nome.get_slice("#", 1)):
 			continue
