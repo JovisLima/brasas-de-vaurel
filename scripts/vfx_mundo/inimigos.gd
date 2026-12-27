@@ -234,15 +234,28 @@ static func cai(raiz: Node, pos: Vector3, cor: Color, tam: float = 1.0) -> void:
 	if not vale(raiz, pos, 1.6 * tam):
 		return
 	var piso := _piso(raiz, pos)
-	var pal := C.paleta(cor)
-	M.poeira(raiz, piso, 0.95 * tam, pal, {"qtd": 10, "alfa": 0.55, "sobe": 0.45, "dura": 0.95, "calor": 0.0})
-	pelo(raiz, piso + CIMA * 0.6 * tam, cor, 9)
+	var terra := M.cor_chao(raiz, piso).lerp(Color(0.46, 0.36, 0.25), 0.65)
+	M.poeira(raiz, piso, 1.05 * tam, C.paleta(cor), {"qtd": 12, "alfa": 0.8, "sobe": 0.5, "dura": 1.0, "calor": 0.0, "cor": terra})
+	pelo(raiz, piso + CIMA * 0.6 * tam, cor, 10)
 
 
 ## Tufo de pelo que uma mordida ou um tombo arranca.
 static func pelo(raiz: Node, pos: Vector3, cor: Color, qtd: int = 7) -> void:
-	if vale(raiz, pos):
-		B.cinzas(raiz, pos, cor, qtd, 0.3, 0.95)
+	if not vale(raiz, pos):
+		return
+	var p := _tufos("Pelo", 0.42, qtd, 1.15)
+	p.emission_sphere_radius = 0.25
+	p.direction = CIMA
+	p.spread = 80.0
+	p.initial_velocity_min = 1.2
+	p.initial_velocity_max = 2.8
+	p.damping_min = 2.0
+	p.damping_max = 3.2
+	p.gravity = Vector3(0, -2.2, 0)
+	p.scale_amount_curve = C.curva(0.55, 0.8)
+	p.color_ramp = _rampa_nevoa(cor, 0.95)
+	_solta(raiz, p, pos)
+	B.cinzas(raiz, pos, cor.lightened(0.15), qtd, 0.35, 0.95)
 
 
 ## Saiu da vista de todos sem morrer: a névoa o leva.
@@ -264,7 +277,7 @@ static func prepara(e, tempo: float) -> void:
 	var cospe: bool = e.kind == "cuspidor" or e.KINDS[e.kind].has("cuspe")
 	var pal: Dictionary = B.viva_de(e.KINDS[e.kind].get("cuspe", Color(1.0, 0.45, 0.15))) if cospe else paleta(e.kind)
 	K.junta(e.visual, Vector3(0, 1.05 * s, -0.45 * s) if cospe else Vector3(0, 0.9 * s, -0.4 * s), (0.75 if cospe else 0.95) * sqrt(s), tempo, pal,
-			{"qtd": 10 if cospe else 8, "largo": 0.035 * sqrt(s), "viagem": minf(0.26, tempo * 0.6), "bola": cospe})
+			{"qtd": 12, "largo": 0.048 * sqrt(s), "viagem": minf(0.26, tempo * 0.6), "bola": cospe})
 
 
 ## O golpe passa no ar, na frente dele: três garras para quem tem garra, um risco grosso para quem bate com o corpo.
@@ -748,7 +761,7 @@ static func nevoa_do_corpo(cor: Color, raio: float, tam: float, qtd: int, alfa: 
 ## O chefinho da noite: brasas que sobem em roda e a névoa quente que ele arrasta.
 static func brasas_de_chefe(visual: Node3D, s: float) -> void:
 	Fx.embers(visual, Vector3(0, 1.4 * s, 0), 0.7 * s, 18)
-	var p := nevoa_do_corpo(Color(0.24, 0.1, 0.08), 0.45 * s, 0.85 * s, C.n(9), 0.7, 0.5)
+	var p := nevoa_do_corpo(Color(0.115, 0.05, 0.05), 0.45 * s, 0.85 * s, C.n(9), 0.8, 0.5)
 	p.position = Vector3(0, 0.25 * s, 0)
 	visual.add_child(p)
 
