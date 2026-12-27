@@ -30,7 +30,7 @@ void fragment() {
 	float cobre;
 	if (modo == 1) {
 		float disco = 0.46;
-		float fio = exp(-pow((r - disco) / 0.028, 2.0));
+		float fio = exp(-pow((r - disco) / 0.02, 2.0));
 		// a coroa são línguas longas presas no disco, mais altas em três pontos
 		float alto = 0.24 + 0.2 * texture(ruidos, vec2(a / 6.28318 * 2.0, TIME * 0.09)).b + 0.1 * pow(0.5 + 0.5 * cos(a * 3.0 + TIME * 0.5), 6.0);
 		float k = (r - disco) / alto;
@@ -39,7 +39,10 @@ void fragment() {
 		luz = fio * 1.5 + coroa * (1.1 - 0.55 * k);
 		float dentro = 1.0 - smoothstep(disco - px, disco + px, r);
 		cor = mix(mix(cor_borda, cor_luz, smoothstep(0.1, 0.7, luz)), cor_miolo, smoothstep(0.85, 1.3, luz));
-		cor = mix(cor, cor_borda * 0.12, dentro * (1.0 - fio));
+		// dentro do sol preto a sombra roda devagar e acende um pouco perto da beira
+		float funda = texture(ruidos, vec2(a / 6.28318 * 2.0 + r * 1.6 - TIME * 0.12, r * 0.8 + TIME * 0.05)).b;
+		float perto = smoothstep(0.12, disco, r);
+		cor = mix(cor, cor_borda * 0.12 + cor_luz * 0.55 * perto * smoothstep(0.3, 0.75, funda), dentro * (1.0 - fio));
 		cobre = clamp(dentro + coroa * 0.85 + fio, 0.0, 1.0);
 		luz *= 1.0 - dentro * (1.0 - fio);
 	} else {

@@ -482,7 +482,7 @@ static func solta(pai: Node, forma: String, tam: float, pal: Dictionary, op: Dic
 
 ## Peça que voa em arco de `de` até `ate` em `tempo` s, girando, com poeira atrás. Não estoura sozinha: junte com
 ## `impacto(..., {"atraso": tempo})`. op: "forma" ("pedregulho"), "tam" (1,6), "arco" (m acima da reta; distância·0,28),
-##   "giro" (voltas, 1,2), "calor" (0,35), "trilha" (true).
+##   "giro" (voltas, 1,2), "calor" (0,35), "trilha" (true), "fica" (0: s que a peça fica cravada onde caiu antes de afundar).
 static func projetil(raiz: Node, de: Vector3, ate: Vector3, tempo: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -493,6 +493,7 @@ static func projetil(raiz: Node, de: Vector3, ate: Vector3, tempo: float, pal: D
 	no.tempo = maxf(0.05, tempo)
 	no.arco = float(op.get("arco", de.distance_to(ate) * 0.28))
 	no.giro = float(op.get("giro", 1.2)) * TAU
+	no.fica = float(op.get("fica", 0.0))
 	no._t = -float(op.get("atraso", 0.0))
 	no.visible = no._t >= 0.0
 	no.eixo = Vector3(ate.z - de.z, 0.0, de.x - ate.x).normalized() if Vector2(ate.x - de.x, ate.z - de.z).length() > 0.1 else Vector3.RIGHT
@@ -577,6 +578,26 @@ static func cor_chao(raiz: Node, pos: Vector3) -> Color:
 	if t != null and t.has_method("cor_do_chao"):
 		return t.cor_do_chao(pos)
 	return Color(0.42, 0.4, 0.34)
+
+
+## Quanto a cena está clara agora: 0 noite de lua, 1 dia.
+static func claridade() -> float:
+	var arv := Engine.get_main_loop() as SceneTree
+	var mundo := arv.root.find_world_3d() if arv != null else null
+	if mundo == null or mundo.environment == null:
+		return 1.0
+	return clampf(inverse_lerp(0.24, 0.6, mundo.environment.ambient_light_energy), 0.0, 1.0)
+
+
+## A paleta na luz da hora, para matéria sem luz própria (lodo, corda) nos shaders que a cena não ilumina: sem isto ela
+## brilha de noite.
+static func na_luz(pal: Dictionary) -> Dictionary:
+	var k := lerpf(0.62, 1.0, claridade())
+	var r := pal.duplicate()
+	for c in ["nucleo", "energia", "borda"]:
+		var cor: Color = pal[c]
+		r[c] = Color(cor.r * k, cor.g * k, cor.b * k, cor.a)
+	return r
 
 
 static func materia_de(pal: Dictionary, op: Dictionary = {}) -> String:
@@ -848,6 +869,7 @@ class Projetil extends Node3D:
 	var eixo := Vector3.RIGHT
 	var peca: MeshInstance3D
 	var trilha: CPUParticles3D
+	var fica := 0.0
 	var _t := 0.0
 
 	func _process(delta: float) -> void:
@@ -861,9 +883,13 @@ class Projetil extends Node3D:
 			if peca != null:
 				peca.basis = Basis(eixo, giro * k).scaled(Vector3.ONE * peca.scale.x)
 		elif peca != null:
-			peca.queue_free()
-			peca = null
 			if trilha != null:
 				trilha.emitting = false
-		if _t > tempo + 0.8:
+			var afunda := (_t - tempo - fica) / 0.35 if fica > 0.0 else 1.0
+			if afunda >= 1.0:
+				peca.queue_free()
+				peca = null
+			else:
+				peca.position.y = -peca.scale.x * maxf(0.0, afunda)
+		if _t > tempo + fica + 0.8:
 			queue_free()

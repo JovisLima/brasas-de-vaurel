@@ -34,6 +34,8 @@ const EFEITOS := {
 }
 ## Estes saem na frente do jogador, a tantos metros.
 const ADIANTE := {"armar": 1.8, "torre": 2.6, "laco": 1.8}
+## As passivas que caem em cima do inimigo.
+const NO_ALVO := ["chama", "chama_profana", "tonto", "gelo", "sal", "marca", "critico", "impacto", "estilhacos", "respingo"]
 
 ## Segundos a partir do acerto.
 var instantes := [-0.12, -0.02, 0.03, 0.09, 0.2, 0.45, 0.9]
@@ -290,6 +292,8 @@ func _soltar(ef: Array) -> void:
 				return inimigos
 		return x)
 	var onde := p.global_position + p.facing * float(ADIANTE.get(ef[0], 0.0)) + Vector3(0, 1.3 if ef[0] == "funda" else 0.0, 0)
+	if ef[0] in NO_ALVO:
+		onde = alvo.global_position
 	HabArma.visual(palco, [ef[0], onde, float(ef[1]), Game.WEAPONS[p.weapon_id].get("cor", Color.WHITE), float(ef[2])] + extra)
 
 
@@ -372,7 +376,7 @@ func _rodar(pedidos: Array) -> void:
 					ef = []
 				await _passar(t - agora)
 				agora = maxf(agora, t)
-				await _foto("%s-%s_%02d" % [arma, g, i])
+				await _foto("%s-%s_%02d" % [arma, String(g).replace("/", " "), i])
 				i += 1
 			await _passar(0.5)
 			print("PALCO %s %s acerto=%.2f" % [arma, g, acerto])

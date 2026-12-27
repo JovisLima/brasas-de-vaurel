@@ -16,6 +16,7 @@ uniform float ondula = 0.0;    // m
 uniform float voltas = 0.0;    // por segundo em volta do eixo do nó
 uniform float fecha = 0.0;     // m que o caminho encolhe para o eixo do nó enquanto dura (aperta)
 uniform float sobe = 0.0;      // m que ele sobe enquanto dura
+uniform float fita = 0.0;      // 1 faixa de pano: a largura fica em pé em vez de virada para a câmera
 uniform float corpo = 0.9;
 uniform float brilho = 1.0;
 uniform float semente = 0.0;
@@ -44,6 +45,8 @@ void vertex() {
 	vec3 d = normalize(mat3(MODEL_MATRIX) * (r * NORMAL));
 	vec3 lado = cross(d, CAMERA_POSITION_WORLD - m);
 	lado /= max(length(lado), 1e-4);
+	vec3 pe = MODEL_MATRIX[1].xyz - d * dot(d, MODEL_MATRIX[1].xyz);
+	lado = mix(lado, pe / max(length(pe), 1e-4), fita);
 	float w = smoothstep(0.0, max(afina, 0.001), UV.x) * smoothstep(1.0, 1.0 - max(afina, 0.001), UV.x);
 	m += lado * (UV.y * 2.0 - 1.0) * largo * mix(1.0, 0.12 + 0.88 * w, step(0.001, afina));
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(m, 1.0);
@@ -71,6 +74,17 @@ void fragment() {
 		float a = (1.0 - smoothstep(0.82, 1.0, x)) * vivo;
 		ALBEDO = c * a;
 		ALPHA = a;
+	} else if (fita > 0.5) {
+		// pano de luz: fibras ao comprido, a bainha de cima acesa e o avesso na sombra
+		float fibra = texture(ruidos, vec2(v_m * 0.16 + semente, UV.y * 1.3 + semente)).r;
+		float bainha = smoothstep(0.35, 0.9, UV.y + (grao - 0.5) * 0.3) * (FRONT_FACING ? 1.0 : 0.25);
+		float claro = (0.3 + 0.75 * fibra) * (FRONT_FACING ? 1.0 : 0.5);
+		vec3 c = mix(cor_borda, cor_luz, clamp(claro, 0.0, 1.0));
+		float miolo = clamp(bainha * smoothstep(0.35, 0.75, fibra + 0.2) + ponta * 0.8, 0.0, 1.0);
+		c = mix(c, cor_miolo, miolo);
+		float a = (1.0 - smoothstep(0.62, 1.0, x + (grao - 0.5) * 0.55)) * vivo * corpo;
+		ALBEDO = c * a * (1.0 + brilho * 0.8 * miolo);
+		ALPHA = clamp(a, 0.0, 1.0);
 	} else {
 		float beira = 1.0 - smoothstep(0.55, 1.0, x);
 		float miolo = (1.0 - smoothstep(0.12, 0.5, x)) * (0.55 + 0.5 * fio);

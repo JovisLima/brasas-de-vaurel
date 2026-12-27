@@ -161,7 +161,7 @@ static func _pal(nome: String) -> Dictionary:
 		"verso":
 			return VERSO
 		"corda":
-			return CORDA
+			return M.na_luz(CORDA)
 		"pedra":
 			return G.PUNHO
 	return Elementos.paleta(nome) if nome in Elementos.ORDEM else G.paleta(nome)
@@ -301,8 +301,9 @@ static func _fio_curador(e: Efeito) -> void:
 				var k := j / 12.0
 				p.append(mao.lerp(ate, k) - e.pos + CIMA * sin(k * PI) * mao.distance_to(ate) * 0.22)
 			fios.append(p)
-		for s in 2:
-			K.linhas(q, q.global_position, [K.helice(0.85, 0.5, 1.95, 2.5, PI * s)], e.pal, {"largo": 0.07, "risca": 0.45, "segura": 0.35, "some": 0.4, "gira": 0.6, "atraso": 0.16, "sobe": 0.25})
+		# a seda dá volta e meia no corpo, de baixo para cima, e aperta
+		K.linhas(q, q.global_position, [K.helice(1.0, 0.6, 1.7, 1.6), K.helice(0.95, 0.55, 1.75, 1.6, PI)], e.pal, {"fita": 1.0, "largo": 0.17, "risca": 0.42, "segura": 0.3, "some": 0.45, "gira": 0.45,
+				"afina": 0.45, "fecha": 0.3, "atraso": 0.16, "sobe": 0.2})
 		_cura_em(e.main, q, 0.35)
 	if not fios.is_empty():
 		K.linhas(e.main, e.pos, fios, e.pal, {"largo": 0.06, "risca": 0.18, "segura": 0.4, "some": 0.35, "ondula": 0.12, "afina": 0.05})
@@ -322,17 +323,21 @@ static func _tear(e: Efeito) -> void:
 			var k := j / 8.0
 			p.append(d * gaiola * (1.0 - pow(k, 2.6) * 0.97) + CIMA * alto * k)
 		urdume.append(p)
-	K.linhas(e.main, e.pos, urdume, e.pal, {"largo": 0.045, "risca": 0.35, "segura": 0.75, "some": 0.5, "intervalo": 0.012, "gira": 0.02, "afina": 0.03})
+	K.linhas(e.main, e.pos, urdume, e.pal, {"largo": 0.065, "risca": 0.35, "segura": 0.75, "some": 0.5, "intervalo": 0.012, "gira": 0.02, "afina": 0.03})
+	# a trama: faixas de ouro que passam por dentro de um fio e por fora do outro
 	for i in 3:
 		var volta: Array = []
-		for j in 41:
-			var a := TAU * j / 40.0
-			volta.append(Vector3(sin(a) * gaiola, 0.3 + 0.12 * sin(a * 18.0), cos(a) * gaiola))
-		K.linhas(e.main, e.pos, [volta], OURO, {"largo": 0.06, "risca": 0.3, "segura": 0.5, "some": 0.4, "sobe": 3.1 - 0.75 * i, "fecha": 0.6 - 0.12 * i, "atraso": 0.18 + 0.14 * i, "afina": 0.0})
+		for j in 145:
+			var a := TAU * j / 144.0
+			volta.append(Vector3(sin(a), 0, cos(a)) * (gaiola + 0.16 * sin(a * 9.0)) + CIMA * 0.35)
+		K.linhas(e.main, e.pos, [volta], OURO, {"fita": 1.0, "largo": 0.24, "risca": 0.32, "segura": 0.5, "some": 0.4, "sobe": 3.1 - 0.85 * i, "fecha": 0.6 - 0.12 * i, "atraso": 0.18 + 0.14 * i, "afina": 0.0})
 	K.estrela(e.main, Vector3.ZERO, 2.0, e.pal, {"dura": 0.6, "abre": 0.3, "atraso": 0.35}).global_position = e.pos + CIMA * alto
 	M.clarao(e.main, e.pos, r * 0.6, e.pal, M._com(G.CHAO, {"dura": 1.2, "escurece": 0.6}))
 	for q in _aliados(e, r, false):
-		K.linhas(q, q.global_position, [K.helice(1.0, 0.35, 2.3, 3.0), K.helice(1.0, 0.35, 2.3, 3.0, PI)], OURO, {"largo": 0.06, "risca": 0.5, "segura": 0.4, "some": 0.45, "gira": 0.5, "atraso": 0.4})
+		# faixas de ouro que fecham em volta do corpo, uma por cima da outra
+		for i in 3:
+			K.linhas(q, q.global_position, [_roda_de(1.25, 0.35 + 0.55 * i)], OURO, {"fita": 1.0, "largo": 0.2, "risca": 0.16, "segura": 0.55, "some": 0.4, "gira": 0.4 if i % 2 == 0 else -0.4, "fecha": 0.75,
+					"afina": 0.0, "atraso": 0.35 + 0.12 * i})
 		_cura_em(e.main, q, 0.55, 1.4)
 
 
@@ -343,7 +348,7 @@ static func _coragem(e: Efeito) -> void:
 	K.estrela(e.main, Vector3.ZERO, 1.8, OURO, {"dura": 0.35}).global_position = e.pos + CIMA * 2.1
 	for q in _aliados(e, e.raio):
 		var o: Vector3 = q.global_position
-		M.petalas(q, o, 1.15, 1.9, OURO, {"pontas": "agulha", "petalas": 1.0, "boca": 0.62, "curva": 1.1, "sobe": 1.0, "dura": 0.75, "abre": 0.14, "atraso": 0.08, "dupla": false, "corpo": 0.9})
+		M.petalas(q, o, 1.15, 1.9, OURO, {"pontas": "agulha", "petalas": 1.0, "boca": 0.62, "curva": 1.1, "sobe": 1.0, "dura": 0.75, "abre": 0.14, "atraso": 0.08, "dupla": false, "corpo": 0.75, "brilho": 0.45, "cor_miolo": OURO["energia"]})
 		for i in 2:
 			K.linhas(q, o, [_roda_de(0.72, 0.15)], OURO, {"largo": 0.05, "risca": 0.12, "segura": 0.25, "some": 0.35, "sobe": 1.8, "atraso": 0.12 + 0.14 * i, "afina": 0.0})
 		aura(q, "coragem", OURO, 8.0, 0.28)
@@ -380,8 +385,8 @@ static func _dobre(e: Efeito) -> void:
 ## Chove morno só ali dentro: riscos caindo, rodelas no chão e água boa subindo em cada aliado.
 static func _chuva(e: Efeito) -> void:
 	var dura := maxf(1.0, e.dur)
-	K.gotas(e.main, e.pos, e.raio * 0.95, 7.0, e.pal, {"qtd": 60, "dura": dura, "queda": 0.38, "comprida": 1.3, "largo": 0.035})
-	K.circulo(e.main, e.pos, e.raio, "onda", e.pal, {"partes": 18.0, "abre": 0.3, "segura": dura * 0.8, "some": 0.5, "enche": 0.2, "traco": 0.035})
+	K.gotas(e.main, e.pos, e.raio * 0.95, 7.0, e.pal, {"qtd": 64, "dura": dura, "queda": 0.4, "repete": 0.55, "comprida": 1.5, "largo": 0.055})
+	K.circulo(e.main, e.pos, e.raio, "onda", e.pal, {"partes": 11.0, "abre": 0.3, "segura": dura * 0.8, "some": 0.5, "enche": 0.24, "traco": 0.05, "gira": 0.01})
 	for i in 14:
 		var a := randf() * TAU
 		var q := _chao(e, e.pos + Vector3(sin(a), 0, cos(a)) * e.raio * 0.92 * sqrt(randf()))
@@ -396,8 +401,13 @@ static func _chuva(e: Efeito) -> void:
 ## Fundidor: o chão ondula em três rodas de placas quentes, como chapa batida.
 static func _onda_choque(e: Efeito) -> void:
 	for i in 3:
-		var r := e.raio * (0.36 + 0.31 * i)
-		M.flor(e.main, e.pos, r, e.pal, {"qtd": 7 + 5 * i, "altura": 0.7 + 0.25 * i, "vazio": 0.86, "aneis": 1, "onda": 0.02, "centro": false, "pende": 0.55, "atraso": 0.085 * i, "vida": 0.45, "some": 0.3, "brilho": 0.6})
+		var l: Array = []
+		var n := C.n(9 + 5 * i)
+		for j in n:
+			var d := Vector3.FORWARD.rotated(CIMA, TAU * (j + randf_range(-0.2, 0.2)) / n)
+			var h := (0.85 + 0.32 * i) * randf_range(0.8, 1.2)
+			l.append({"pos": _chao(e, e.pos + d * e.raio * (0.36 + 0.3 * i)), "altura": h, "largura": h * 1.15, "pende": d * 0.95, "atraso": 0.085 * i + randf() * 0.02})
+		M.espinhos(e.main, l, e.pal, {"vida": 0.6, "some": 0.35})
 	M.impacto(e.main, e.pos, 1.5, e.pal, {"clarao": M._com(G.CHAO, {"raio2": e.raio}), "peso": 0.9, "lajes": false, "cratera": {"vida": 2.2}, "petalas": {"pontas": "lasca"}})
 	K.aro(e.main, _deitado(e.pos + CIMA * 0.2), 0.5, e.raio, e.pal, {"pontas": "chama", "lambe": 0.6, "largura": 1.0, "some": 0.42, "corre": 2.0})
 	_atordoa(e, e.raio, e.dur)
@@ -418,12 +428,18 @@ static func _pele_bigorna(e: Efeito) -> void:
 				aura(x, "bigorna", e.pal, 6.0, 0.3)
 
 
-## Batedor: a pedra da funda, com o risco dela no ar. extra: [até onde].
+## Batedor: a pedra da funda risca o ar e estilhaça no alvo. extra: [até onde].
 static func _funda(e: Efeito) -> void:
 	var ate: Vector3 = e.extra[0]
-	K.estocada(e.main, e.pos, ate, 0.09, e.pal, {"folhas": 2, "tempo": maxf(0.05, e.dur), "segura": 0.03, "some": 0.24})
-	M.projetil(e.main, e.pos, ate, maxf(0.05, e.dur), e.pal, {"tam": 0.32, "arco": 0.05})
-	K.aro(e.main, K.de_frente(e.pos + (ate - e.pos).normalized() * 0.5, ate - e.pos), 0.08, 0.45, e.pal, {"pontas": "agulha", "largura": 0.18, "some": 0.16})
+	var voo := maxf(0.05, e.dur)
+	var d := (ate - e.pos).normalized()
+	K.estocada(e.main, e.pos, ate, 0.17, e.pal, {"folhas": 2, "tempo": voo, "segura": 0.04, "some": 0.3})
+	M.projetil(e.main, e.pos, ate, voo, e.pal, {"tam": 0.5, "arco": 0.05, "trilha": false})
+	K.aro(e.main, K.de_frente(e.pos + d * 0.6, d), 0.1, 0.75, e.pal, {"pontas": "agulha", "largura": 0.3, "some": 0.2})
+	M.petalas(e.main, ate - d * 0.2, 0.6, 1.1, e.pal, {"pontas": "lasca", "petalas": 1.0, "boca": 0.15, "curva": 1.2, "pende": d * 0.9, "dura": 0.32, "dupla": false, "atraso": voo})
+	M.estilhacos(e.main, ate, 0.5, e.pal, {"qtd": 10, "tam": 0.15, "vel": 5.0, "dir": d, "atraso": voo})
+	K.estrela(e.main, Vector3.ZERO, 1.2, e.pal, {"dura": 0.22, "atraso": voo}).global_position = ate - d * 0.3
+	M.poeira(e.main, _chao(e, ate), 0.9, e.pal, {"qtd": 6, "tam": 0.6, "alfa": 0.45, "atraso": voo})
 
 
 ## Batedor: pedras caem do alto em `dur` s, uma em cada alvo e outras em volta. extra: [Array de pontos, para onde ele olha].
@@ -441,9 +457,10 @@ static func _chuva_pedras(e: Efeito) -> void:
 		var q: Vector3 = pontos[i]
 		var at := 0.0 if i < certos else randf_range(0.05, 0.3)
 		var de := q + Vector3(randf_range(-0.8, 0.8), 6.5, randf_range(-0.8, 0.8)) - e.rumo * 1.6
-		M.projetil(e.main, de, q + CIMA * 0.15, queda, e.pal, {"tam": 0.42 if i < certos else 0.3, "atraso": at, "arco": 0.0})
-		K.estocada(e.main, de, q, 0.11, e.pal, {"folhas": 2, "tempo": queda * 0.9, "segura": 0.02, "some": 0.22, "atraso": at})
-		M.impacto(e.main, q, 0.85 if i < certos else 0.6, e.pal, {"clarao": M._com(G.CHAO, {"luz": 0.0}), "atraso": at + queda * 0.95, "peso": 0.5, "lajes": false, "cratera": {"vida": 1.4}, "petalas": {"pontas": "lasca", "dupla": false}, "faiscas": false})
+		var certo := i < certos
+		M.projetil(e.main, de, q + CIMA * 0.1, queda, e.pal, {"tam": 0.85 if certo else 0.6, "atraso": at, "arco": 0.0, "trilha": false, "fica": randf_range(0.8, 1.2)})
+		K.estocada(e.main, de, q, 0.24 if certo else 0.16, e.pal, {"folhas": 2, "tempo": queda * 0.9, "segura": 0.02, "some": 0.24, "atraso": at, "brilho": 0.4})
+		M.impacto(e.main, q, 1.15 if certo else 0.8, e.pal, {"clarao": M._com(G.CHAO, {"luz": 0.0}), "atraso": at + queda * 0.95, "peso": 0.5, "lajes": false, "cratera": {"vida": 1.4, "brilho": 0.4}, "petalas": {"pontas": "lasca", "dupla": false}, "faiscas": false})
 
 
 ## Curandeira: o sal derramado em roda, com cristais em pé na beira, enquanto dura.
@@ -454,27 +471,29 @@ static func _circulo_sal(e: Efeito) -> void:
 	var n := C.n(20)
 	for i in n:
 		var d := Vector3.FORWARD.rotated(CIMA, TAU * i / n + randf_range(-0.08, 0.08))
-		l.append({"pos": _chao(e, e.pos + d * e.raio * randf_range(0.92, 0.98)), "altura": randf_range(0.22, 0.55), "pende": d * 0.35, "atraso": 0.5 * fposmod(float(i) * 3.0 / n, 1.0)})
+		l.append({"pos": _chao(e, e.pos + d * e.raio * randf_range(0.92, 0.98)), "altura": randf_range(0.35, 0.85), "pende": d * 0.35, "atraso": 0.5 * fposmod(float(i) * 3.0 / n, 1.0)})
 	M.espinhos(e.main, l, e.pal, {"forma": "cristal", "vida": dura - 0.6, "some": 0.6, "brilho": 0.6, "esfria": 0.5, "sombra": false})
 	K.gotas(e.main, e.pos, e.raio * 0.85, 1.6, e.pal, {"sobe": true, "qtd": int(9.0 * dura), "dura": dura - 0.6, "queda": 0.8, "comprida": 0.3, "largo": 0.022})
 	M.poeira(e.main, e.pos, e.raio * 0.8, e.pal, {"qtd": 10, "cor": Color(0.9, 0.93, 1.0), "alfa": 0.35, "tam": 0.8, "sobe": 0.4})
 
 
-## Curandeira: a maré vem mansa até o fim do alcance e volta, e uma espiral de água lava cada aliado.
+## Curandeira: a maré vem mansa até o fim do alcance; onde há um aliado, uma onda fecha nele e sobe em jorro.
 static func _socorro(e: Efeito) -> void:
 	K.mare(e.main, e.pos, 0.6, e.raio, 0.7, 0.75, e.pal, {"corpo": 0.85, "some": 0.5})
-	K.aro(e.main, _deitado(e.pos + CIMA * 0.12), e.raio, 1.0, e.pal, {"pontas": "onda", "largura": 1.6, "fundo": 0.5, "some": 0.7, "atraso": 0.62, "corpo": 0.6})
 	M.clarao(e.main, e.pos, e.raio * 0.55, e.pal, M._com(G.CHAO, {"dura": 0.8}))
 	for q in _aliados(e, e.raio):
-		K.linhas(q, q.global_position, [K.helice(0.95, 0.55, 2.1, 2.0), K.helice(0.95, 0.55, 2.1, 2.0, PI)], e.pal, {"largo": 0.13, "risca": 0.5, "rabo": 0.5, "segura": 0.0, "some": 0.25, "gira": 0.8, "afina": 0.4, "atraso": 0.15})
-		_cura_em(e.main, q, 0.35)
+		var o: Vector3 = q.global_position
+		var at := 0.05 + 0.45 * Vector2(o.x - e.pos.x, o.z - e.pos.z).length() / e.raio
+		K.mare(q, o, 2.1, 0.5, 0.34, 0.8, e.pal, {"some": 0.16, "atraso": at})
+		M.petalas(q, o, 0.68, 2.0, e.pal, M._com(G.LISO, {"boca": 0.62, "curva": 1.0, "sobe": 1.0, "dura": 0.6, "dupla": false, "cor_miolo": ESPUMA, "atraso": at + 0.3}))
+		_cura_em(e.main, q, at + 0.35)
 
 
 ## Andarilho: a névoa veste o corpo e fica para trás a cada passo.
 static func _nevoa(e: Efeito) -> void:
 	var q = _jogador(e)
-	M.poeira(e.main, e.pos, 1.2, e.pal, {"qtd": 12, "cor": e.pal["fumaca"], "alfa": 0.5, "tam": 0.9, "sobe": 0.7})
-	K.aro(e.main, _deitado(e.pos + CIMA * 0.5), 0.3, 1.8, e.pal, {"pontas": "agulha", "largura": 0.7, "some": 0.35})
+	M.poeira(e.main, e.pos, 1.5, e.pal, {"qtd": 10, "cor": e.pal["fumaca"], "alfa": 0.36, "tam": 1.8, "sobe": 0.5, "dura": 1.3, "calor": 0.0})
+	_veu(e.main, e.pos, e.pal, 2.0)
 	if q == null:
 		return
 	aura(q, "nevoa", e.pal, maxf(0.5, e.dur), 0.6, {"beira": 1.6})
@@ -487,6 +506,14 @@ static func _nevoa(e: Efeito) -> void:
 	e.main.add_child(n)
 
 
+## Três véus de névoa que saem enrolados do pé até `r` m.
+static func _veu(raiz: Node, pos: Vector3, pal: Dictionary, r: float) -> void:
+	var l: Array = []
+	for i in 3:
+		l.append(K.helice(0.35, r, 0.9, 0.85, TAU * i / 3.0, 0.35))
+	K.linhas(raiz, pos, l, pal, {"fita": 1.0, "largo": 0.32, "risca": 0.34, "rabo": 0.75, "segura": 0.0, "some": 0.4, "gira": 0.3, "afina": 0.5, "corpo": 0.7, "brilho": 0.3})
+
+
 ## Andarilho: o arranque do salto (nuvem que fica) e, no pouso, a névoa que arrebenta em roda.
 static func _salto(e: Efeito) -> void:
 	M.poeira(e.main, e.pos, 1.3, e.pal, {"qtd": 14, "cor": e.pal["fumaca"], "alfa": 0.55, "tam": 1.0, "sobe": 1.1})
@@ -495,10 +522,10 @@ static func _salto(e: Efeito) -> void:
 
 static func _pouso(e: Efeito) -> void:
 	var r := e.raio
-	M.petalas(e.main, e.pos, r * 0.85, 1.1, e.pal, M._com(G.LISO, {"boca": 0.3, "curva": 1.3, "sobe": 0.6, "dura": 0.6, "corpo": 0.8, "cor_miolo": e.pal["fumaca"]}))
+	M.petalas(e.main, e.pos, r * 0.85, 1.1, e.pal, M._com(G.LISO, {"boca": 0.3, "curva": 1.3, "sobe": 0.6, "dura": 0.6, "corpo": 0.7, "brilho": 0.4, "cor_miolo": e.pal["energia"]}))
 	for i in 2:
 		K.aro(e.main, _deitado(e.pos + CIMA * (0.25 + 0.35 * i)), 0.5, r * (1.0 - 0.25 * i), e.pal, {"pontas": "agulha", "largura": 0.9, "some": 0.4, "atraso": 0.05 * i})
-	M.poeira(e.main, e.pos, r * 0.8, e.pal, {"qtd": 20, "cor": e.pal["fumaca"], "alfa": 0.6, "tam": 1.3, "anda": 1.6, "sobe": 0.9})
+	M.poeira(e.main, e.pos, r * 0.8, e.pal, {"qtd": 18, "cor": e.pal["fumaca"], "alfa": 0.42, "tam": 1.7, "anda": 1.6, "sobe": 0.7, "dura": 1.2, "calor": 0.0})
 	M.clarao(e.main, e.pos, r * 0.6, e.pal, G.CHAO)
 	_atordoa(e, r, e.dur)
 
@@ -528,8 +555,7 @@ static func _reparo(e: Efeito) -> void:
 			var k := j / 10.0
 			p.append(mao.lerp(ate, k) - e.pos + CIMA * sin(k * PI) * mao.distance_to(ate) * 0.18)
 		fios.append(p)
-		for i in 3:
-			K.linhas(e.main, q, [_roda_de(1.9 - 0.2 * i, 0.15)], e.pal, {"largo": 0.07, "risca": 0.2, "segura": 0.35, "some": 0.4, "sobe": 2.6, "atraso": 0.2 + 0.12 * i, "afina": 0.0})
+		K.linhas(e.main, q, [_roda_de(2.0, 0.3)], e.pal, {"fita": 1.0, "largo": 0.26, "risca": 0.22, "segura": 0.4, "some": 0.4, "sobe": 2.6, "fecha": 0.35, "gira": 0.3, "atraso": 0.2, "afina": 0.0})
 		M.flor(e.main, q, 1.7, e.pal, {"qtd": 9, "altura": 0.9, "vazio": 0.85, "aneis": 1, "centro": false, "pende": -0.4, "atraso": 0.2, "vida": 0.6, "brilho": 0.5})
 		M.faiscas(e.main, q + CIMA * 1.0, 1.2, e.pal, {"qtd": 10, "vida": 0.9, "gravidade": -1.5, "vel": 2.0, "atraso": 0.25})
 	if not fios.is_empty():
@@ -540,10 +566,11 @@ static func _reparo(e: Efeito) -> void:
 
 ## Armadilheiro: a armadilha se crava, a terra salta e o aço dá um brilho.
 static func _armar(e: Efeito) -> void:
-	M.poeira(e.main, e.pos, 0.8, e.pal, {"qtd": 7, "tam": 0.5, "alfa": 0.5})
-	M.estilhacos(e.main, e.pos, 0.5, e.pal, {"qtd": 7, "tam": 0.09, "vel": 3.0})
-	K.aro(e.main, _deitado(e.pos + CIMA * 0.12), 1.25, 0.55, G.ACO, {"pontas": "lasca", "largura": 0.4, "some": 0.3, "dentes": 3.0})
-	K.estrela(e.main, Vector3.ZERO, 0.75, G.ACO, {"dura": 0.22, "atraso": 0.1}).global_position = e.pos + CIMA * 0.35
+	M.poeira(e.main, e.pos, 1.1, e.pal, {"qtd": 10, "tam": 0.75, "alfa": 0.5})
+	M.estilhacos(e.main, e.pos, 0.7, e.pal, {"qtd": 10, "tam": 0.12, "vel": 3.6})
+	M.petalas(e.main, e.pos, 0.95, 0.9, G.ACO, {"pontas": "lasca", "petalas": 1.0, "boca": 0.75, "curva": 1.0, "sobe": 1.0, "dura": 0.34, "dupla": false, "corpo": 0.7})
+	K.aro(e.main, _deitado(e.pos + CIMA * 0.15), 1.7, 0.6, G.ACO, {"pontas": "lasca", "largura": 0.6, "some": 0.36})
+	K.estrela(e.main, Vector3.ZERO, 1.1, G.ACO, {"dura": 0.26, "atraso": 0.1}).global_position = e.pos + CIMA * 0.4
 
 
 static func _torre(e: Efeito) -> void:
@@ -587,7 +614,7 @@ static func _refrao(e: Efeito) -> void:
 		for j in 49:
 			var a := TAU * j / 48.0
 			volta.append(Vector3(sin(a), 0.0, cos(a)) * 0.8 + CIMA * (0.55 + 0.09 * i + 0.1 * sin(a * 6.0 + i * 0.5)))
-		K.linhas(e.main, e.pos, [volta], e.pal, {"largo": 0.05, "risca": 0.05, "segura": 0.35, "some": 0.45, "fecha": -(e.raio - 1.0 - 0.32 * i), "atraso": 0.02 * i, "afina": 0.0})
+		K.linhas(e.main, e.pos, [volta], e.pal, {"fita": 1.0, "largo": 0.13, "risca": 0.05, "segura": 0.35, "some": 0.45, "fecha": -(e.raio - 1.0 - 0.42 * i), "gira": 0.12, "atraso": 0.02 * i, "afina": 0.0, "brilho": 0.6})
 	M.clarao(e.main, e.pos, e.raio * 0.5, e.pal, G.CHAO)
 	K.estrela(e.main, Vector3.ZERO, 1.5, e.pal, {"dura": 0.3}).global_position = e.pos + CIMA * 1.6
 	for q in _aliados(e, e.raio):
@@ -637,7 +664,7 @@ static func _milagre(e: Efeito) -> void:
 	var q = _jogador(e)
 	var onde: Node = q if q != null else e.main
 	M.petalas(onde, e.pos, 1.0, 2.3, e.pal, M._com(G.LISO, {"boca": 0.5, "curva": 1.0, "sobe": 1.0, "dura": 0.8, "corpo": 0.75, "cor_miolo": e.pal["nucleo"]}))
-	K.linhas(onde, e.pos, [K.helice(0.9, 0.3, 2.6, 2.0), K.helice(0.9, 0.3, 2.6, 2.0, PI)], OURO, {"largo": 0.07, "risca": 0.4, "segura": 0.4, "some": 0.4, "gira": 0.5})
+	K.linhas(onde, e.pos, [K.helice(1.15, 0.35, 2.7, 1.1), K.helice(1.15, 0.35, 2.7, 1.1, PI)], OURO, {"fita": 1.0, "largo": 0.2, "risca": 0.4, "rabo": 0.8, "segura": 0.0, "some": 0.45, "gira": 0.5, "afina": 0.5})
 	K.aro(e.main, _deitado(e.pos + CIMA * 0.2), 0.4, 3.0, e.pal, {"pontas": "onda", "fundo": 0.2, "largura": 0.7, "dupla": 1.0, "some": 0.5})
 	K.estrela(onde, CIMA * 1.4, 1.6, e.pal, {"dura": 0.4})
 	if q != null:
@@ -790,9 +817,9 @@ static func fonte(no: Node3D, raio: float, dura: float) -> void:
 		return
 	var pal := M._com(G.paleta("maca_fonte"), {"acento": CURA["acento"]})
 	var grande := raio > 5.0
-	K.circulo(no, no.global_position, raio, "onda", pal, {"partes": 16.0 if grande else 9.0, "abre": 0.4, "segura": maxf(0.2, dura - 1.0), "some": 0.6, "enche": 0.2, "gira": 0.03, "pulsa": 0.55, "traco": 0.035})
+	K.circulo(no, no.global_position, raio, "onda", pal, {"partes": 9.0 if grande else 7.0, "abre": 0.4, "segura": maxf(0.2, dura - 1.0), "some": 0.6, "enche": 0.24, "gira": 0.01, "traco": 0.045})
 	if grande:
-		M.coluna(no, no.global_position, 0.42, 2.7, pal, {"dura": dura, "corpo": 0.85, "abre": 0.02, "riscos": Vector2(2.0, 0.3)})
+		M.coluna(no, no.global_position, 0.42, 2.7, pal, {"dura": dura, "corpo": 0.8, "brilho": 0.35, "abre": 0.02, "riscos": Vector2(2.0, 0.3)})
 		M.petalas(no, no.global_position + CIMA * 2.3, 1.15, 0.55, pal, M._com(G.LISO, {"boca": 0.3, "curva": 0.6, "sobe": 1.0, "dura": dura, "abre": 0.02, "dupla": false, "cor_miolo": ESPUMA}))
 		K.mare(no, no.global_position, 0.5, raio * 0.95, 0.8, 1.0, pal, {"some": 0.5})
 		M.estilhacos(no, no.global_position, 1.2, pal, {"qtd": 16, "tam": 0.12, "vel": 6.0})

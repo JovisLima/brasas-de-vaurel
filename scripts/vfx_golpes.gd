@@ -89,7 +89,7 @@ static func paleta(arma: String) -> Dictionary:
 		pal["energia"] = Color.from_hsv(c.h, minf(1.0, c.s * float(e["satura"])), c.v)
 	if e.has("materia"):
 		pal["materia"] = e["materia"]
-	return pal
+	return M.na_luz(pal) if e.get("materia", "") == "lodo" else pal
 
 
 ## A paleta com o corpo das peças 3D: a pedra que sai do chão é a do lugar, só que escura (clara, some na grama de dia).

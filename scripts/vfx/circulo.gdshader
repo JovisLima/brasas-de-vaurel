@@ -50,10 +50,12 @@ float desenha(vec2 p, vec2 q, float r, float a, float par) {
 		d = min(d, length(q - vec2(0.0, 0.59)) - 0.012);
 		d = min(d, abs(r - 0.5));
 	} else if (desenho == 1) {
-		d = abs(r - (0.76 + 0.045 * sin(a * partes))) * 0.85;
-		d = min(d, abs(r - (0.63 + 0.045 * sin(a * partes + 2.1))) * 0.85);
-		d = min(d, length(q - vec2(0.0, 0.87)) - 0.014);
-		d = min(d, abs(r - 0.42));
+		// ondas baixas que andam do meio para a beira, como pedra jogada no lago
+		for (int i = 0; i < 4; i++) {
+			float k = fract((float(i) + t * 0.7) * 0.25);
+			float bamba = 0.014 * sin(a * partes + float(i) * 2.1) + 0.02 * sin(a * 3.0 + float(i) * 4.0 + t);
+			d = min(d, abs(r - 0.14 - 0.76 * k - bamba) + 0.03 * smoothstep(0.55, 1.0, abs(k * 2.0 - 1.0)));
+		}
 	} else if (desenho == 2) {
 		float corda = cos(3.14159 * 3.0 / partes) * 0.88;
 		if (r < 0.9) {
@@ -148,6 +150,12 @@ void fragment() {
 	float halo = exp(-d / (larg * 3.2)) * 0.5 * vivo;
 	float escuro = (1.0 - smoothstep(larg, larg * 4.0 + 0.08, d)) * 0.5 * vivo;
 	float tinta = enche * dentro * vivo * (0.35 + 0.65 * smoothstep(0.35, 1.0, r)) * (0.7 + 0.6 * grao) + onda * dentro * vivo * 0.45;
+	if (desenho == 1) {
+		// rede de luz no fundo da água
+		vec2 f = v_m.xz * 0.23;
+		float rede = abs(texture(ruidos, f + t * 0.03).b - texture(ruidos, f * 1.3 - t * 0.025 + 0.4).b);
+		tinta = enche * dentro * vivo * (0.75 + 1.9 * smoothstep(0.09, 0.0, rede)) + onda * dentro * vivo * 0.3;
+	}
 	vec3 cor = mix(cor_luz, cor_miolo, clamp(miolo * (0.45 + 0.4 * onda) + ponta, 0.0, 1.0));
 	float cobre = clamp(luz * 0.92, 0.0, 1.0);
 	float pinta = clamp(tinta + halo * 0.55, 0.0, 0.85);

@@ -9,6 +9,8 @@ uniform float dura = 0.24;
 uniform float calmo = 0.0;      // 0 raio, 1 fio
 uniform float corre = 0.0;      // >0: o risco sai do começo e chega ao fim (fração da duração)
 uniform float anda = 0.0;       // m que o risco inteiro corre na direção dele (chuva)
+uniform float repete = 0.0;     // > 0: o risco volta a sair a cada tantos segundos, até `ate`
+uniform float ate = 0.0;
 uniform float brilho = 1.0;
 uniform vec3 cor_miolo : source_color = vec3(1.0, 1.0, 1.0);
 uniform vec3 cor_luz : source_color = vec3(0.6, 0.7, 1.0);
@@ -37,6 +39,10 @@ vec2 desvio(float u, float s, float passo) {
 
 void vertex() {
 	float idade = t - INSTANCE_CUSTOM.x;
+	if (repete > 0.0 && idade > 0.0) {
+		float vez = min(floor(idade / repete), max(0.0, floor((ate - INSTANCE_CUSTOM.x) / repete)));
+		idade -= vez * repete;
+	}
 	float k = clamp(idade / dura, 0.0, 1.0);
 	v_k = idade < 0.0 ? 1.0 : k;
 	float passo = mix(floor(idade * 20.0), idade * 1.6, calmo);

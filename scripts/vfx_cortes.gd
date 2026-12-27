@@ -265,7 +265,7 @@ static func mare(raiz: Node, pos: Vector3, de_raio: float, ate_raio: float, temp
 		return null
 	var some := float(op.get("some", 0.4))
 	var m := M._mat("onda", pal, op)
-	m.set_shader_parameter("metros", ate_raio * 5.0)
+	m.set_shader_parameter("metros", maxf(de_raio, ate_raio) * 5.0)
 	m.set_shader_parameter("altura", altura)
 	m.set_shader_parameter("tempo", tempo)
 	m.set_shader_parameter("some", some)
@@ -275,7 +275,7 @@ static func mare(raiz: Node, pos: Vector3, de_raio: float, ate_raio: float, temp
 	m.set_shader_parameter("roda", Vector2(de_raio, ate_raio))
 	m.set_shader_parameter("segue", 1.0 if M._segue(raiz, pos) else 0.0)
 	var mi := M._peca(raiz, "Mare", _parede(0.0), m, pos, 0.0)
-	var r := ate_raio + altura * 2.0
+	var r := maxf(de_raio, ate_raio) + altura * 2.0
 	mi.custom_aabb = AABB(Vector3(-r, -4.0, -r), Vector3(r * 2.0, 8.0 + altura, r * 2.0))
 	mi.sorting_offset = 0.4
 	M._relogio(mi, m, tempo + some + 0.05, op)
@@ -437,7 +437,7 @@ static func linhas(raiz: Node, onde, lista: Array, pal: Dictionary, op: Dictiona
 			caixa = caixa.expand(p[i])
 		g.fecha(n)
 	var m := M._mat("linha", pal, op)
-	for k in ["largo", "rabo", "corda", "afina", "ondula", "gira", "fecha", "sobe", "corpo", "risca", "segura", "some"]:
+	for k in ["largo", "rabo", "corda", "fita", "afina", "ondula", "gira", "fecha", "sobe", "corpo", "risca", "segura", "some"]:
 		if op.has(k):
 			m.set_shader_parameter("voltas" if k == "gira" else k, float(op[k]))
 	m.set_shader_parameter("semente", randf())
@@ -586,6 +586,7 @@ static func gotas(raiz: Node, pos: Vector3, raio: float, altura: float, pal: Dic
 	var dura := float(op.get("dura", 1.0))
 	var queda := float(op.get("queda", 0.35))
 	var comp := float(op.get("comprida", 0.9))
+	var repete := float(op.get("repete", 0.0))
 	var tomba := Vector3(0.12, -1.0, 0.05).normalized() * (-1.0 if bool(op.get("sobe", false)) else 1.0)
 	var no := Node3D.new()
 	no.name = "Gotas"
@@ -596,6 +597,8 @@ static func gotas(raiz: Node, pos: Vector3, raio: float, altura: float, pal: Dic
 	m.set_shader_parameter("calmo", 1.0)
 	m.set_shader_parameter("corre", 0.0)
 	m.set_shader_parameter("anda", altura)
+	m.set_shader_parameter("repete", repete)
+	m.set_shader_parameter("ate", dura)
 	var mm := M._multi(_fita_reta(), qtd)
 	for i in qtd:
 		var a := randf() * TAU
@@ -604,7 +607,7 @@ static func gotas(raiz: Node, pos: Vector3, raio: float, altura: float, pal: Dic
 		var v := tomba * comp * randf_range(0.7, 1.2)
 		var x := v.cross(Vector3.RIGHT).normalized()
 		mm.set_instance_transform(i, Transform3D(Basis(x, v.cross(x).normalized(), v), de))
-		mm.set_instance_custom_data(i, Color(dura * float(i) / qtd, randf(), float(op.get("largo", 0.025)), 0.0))
+		mm.set_instance_custom_data(i, Color((dura if repete <= 0.0 else repete) * float(i) / qtd, randf(), float(op.get("largo", 0.025)), 0.0))
 	M._no_multi(no, mm, m, AABB(Vector3(-raio, -1.0, -raio), Vector3(raio * 2.0, altura + 2.0, raio * 2.0)).grow(1.0))
 	M._relogio(no, m, dura + queda + 0.05, op)
 	return no
