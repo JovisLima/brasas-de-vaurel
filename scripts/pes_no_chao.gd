@@ -19,6 +19,8 @@ const AFUNDA := 0.05  # até quanto (m) o pé que a pose põe dentro do chão so
 const SOLTA := 0.52
 ## Em quanto tempo o pé solto chega à pose: por metro que falta, no mínimo e no máximo (s).
 const EMENDA := [0.5, 0.14, 0.26]
+## Andando, a altura muda mais depressa (s): o pé que vai dar o passo sai logo do chão em vez de correr rente a ele.
+const SOBE_PE := 0.08
 ## Ao parar: quanto dura cada passinho (s), quando o segundo pé sai (parte do primeiro) e a altura (por metro andado, m no máximo).
 const PASSINHO := 0.17
 const SEGUNDO_PE := 0.7
@@ -30,6 +32,7 @@ var _antes_no: SkeletonModifier3D  # no de depois: quem guardou a rotação dos 
 var _alvos := {}  # lado -> Marker3D
 var _joelhos := {}
 var _dif := {"Left": 0.0, "Right": 0.0}
+var _ergue := {"Left": 0.0, "Right": 0.0}  # ver AFUNDA
 var _normal := {"Left": Vector3.UP, "Right": Vector3.UP}
 var _pe := {}  # lado -> rotação do pé no espaço do modelo
 var _quadril := 0.0
@@ -43,6 +46,7 @@ var _fase := NADA
 var _parou := 0.0
 var _primeiro := "Left"
 var _trocas := 0
+var _onde := Vector3.ZERO
 var _sola := {}  # lado -> do tornozelo à ponta do pé, no espaço do osso
 var _dedo := {}  # lado -> a ponta do pé que fica no chão quando o calcanhar sobe (espaço do modelo)
 
@@ -123,7 +127,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		_pe[lado] = corpo._base(lado + "Foot")
 		# na guarda das armas a mistura dos clipes deixa as duas botas 3 cm dentro do chão
 		var fundo: float = (corpo._p(lado + "ToeBase") as Vector3).y - ((pes[lado] as Vector3) + (_pe[lado] as Basis) * (_sola[lado] as Vector3)).y
-		pes[lado].y += clampf(fundo, 0.0, AFUNDA) * _peso
+		_ergue[lado] = lerpf(_ergue[lado], clampf(fundo, 0.0, AFUNDA), k)
+		pes[lado].y += float(_ergue[lado]) * _peso
 	if corpo.no_rumo != null:
 		_segurar_pes(mundo, pes, joelhos, delta)
 	for lado in ["Left", "Right"]:
@@ -157,6 +162,10 @@ func _process_modification_with_delta(delta: float) -> void:
 func _segurar_pes(mundo: Transform3D, pes: Dictionary, joelhos: Dictionary, delta: float) -> void:
 	var rumo = corpo.no_rumo
 	var giro := mundo.basis.orthonormalized()
+	if _onde.distance_to(mundo.origin) > 1.0:
+		_tela.clear()  # teletransporte: os pés não ficaram para trás
+		_fase = NADA
+	_onde = mundo.origin
 	var pontas := {}
 	var qs := {}
 	for lado in ["Left", "Right"]:
@@ -198,6 +207,7 @@ func _segurar_pes(mundo: Transform3D, pes: Dictionary, joelhos: Dictionary, delt
 				ponta.y = mundo.origin.y + float(rumo.alto[lado])  # na saída a pose ainda é quase a da guarda e o pé ia rente ao chão
 			if mudou:
 				e["falta"] = (e["ponta"] as Vector3) - ponta
+				e["alto"] = (e["ponta"] as Vector3).y - mundo.origin.y
 				e["vira"] = ((e["q"] as Quaternion) * q.inverse()).normalized()
 				e["t"] = 0.0
 				e["tv"] = 0.0
@@ -215,6 +225,9 @@ func _segurar_pes(mundo: Transform3D, pes: Dictionary, joelhos: Dictionary, delt
 			var h := 1.0 - smoothstep(0.0, 1.0, float(e["t"]) / float(e["dura"]))
 			var v := 1.0 - smoothstep(0.0, 1.0, float(e["tv"]) / float(e["dura"]))
 			e["ponta"] = ponta + Vector3(falta.x * h, falta.y * v, falta.z * h)
+			if rumo.andando:
+				var alto := lerpf(e["alto"], rumo.alto[lado], smoothstep(0.0, 1.0, float(e["tv"]) / SOBE_PE))
+				e["ponta"].y = mundo.origin.y + maxf(alto, (corpo._p(lado + "ToeBase") as Vector3).y)
 			e["q"] = Quaternion.IDENTITY.slerp(e["vira"], v) * q
 		else:
 			e["ponta"] = ponta
