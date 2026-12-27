@@ -269,10 +269,6 @@ func _na_vila() -> void:
 	for n in chefe.get_tree().get_nodes_in_group("village"):
 		if chefe._alive(n) and not chefe._so_muro(n) and Util.flat_dist(n.global_position, chefe.global_position) - float(n.hit_radius) < chefe.reach + 2.5:
 			n.take_damage(chefe.damage, chefe)
-	# folhas já no chão: a pancada derruba o resto da portaria
-	for g in chefe.get_tree().get_nodes_in_group("portoes"):
-		if g.caido() and not g.desabado and Util.flat_dist(g.ponto_de_ataque(chefe.global_position), chefe.global_position) < chefe.reach + 2.5:
-			g.take_damage(chefe.damage, chefe)
 
 
 ## A cada passo da física, no anfitrião.

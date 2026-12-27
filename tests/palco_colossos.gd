@@ -1,8 +1,8 @@
 ## Palco dos colossos: roda um golpe de cada vez, sem o mapa, e fotografa os instantes que importam (preparo, acerto,
 ## rescaldo). É o jeito rápido de conferir animação + efeito juntos: ~20 s por golpe com Vulkan por software.
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 --resolution 960x540 \
-##     res://tests/palco_colossos.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_lado|jogo_costas|lado|lado2|perto|frente|tras|cima] [chao=vila] [qualidade=alta] \
-##     [plantado=1] [longe=5.4] [de_lado=1.2] [elemento=fogo] <colosso>:<golpe>[,<golpe>...] ...
+##     res://tests/palco_colossos.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_lado|jogo_costas|cena|lado|lado2|perto|frente|tras|cima] [chao=vila] [qualidade=alta] \
+##     [plantado=1] [ancoras=1] [longe=5.4] [de_lado=1.2] [elemento=fogo] <colosso>:<golpe>[,<golpe>...] ...
 ## `golpe` é o nome no kit do colosso (scripts/golpes_colossos.gd) ou "fase", "morte", "parado", "andar".
 ## "todos" no lugar do golpe = o kit inteiro. filme=1 grava todos os quadros (para virar vídeo com ffmpeg).
 ## Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
@@ -25,6 +25,11 @@ class Chefe extends "res://scripts/boss.gd":
 	func ao_bater(nome: String) -> void:
 		bateu += 1
 		super.ao_bater(nome)
+
+	## As âncoras só com ancoras=1: os fios delas passam na frente de tudo.
+	func _spawn_anchors(tipo: String = "") -> void:
+		if "ancoras=1" in OS.get_cmdline_user_args():
+			super._spawn_anchors(tipo)
 
 
 class Palco extends Node3D:
@@ -119,6 +124,8 @@ func _ready() -> void:
 			qualidade = a.substr(10)
 		elif a.begins_with("plantado="):
 			plantado = a.substr(9) == "1"
+		elif a.begins_with("ancoras="):
+			pass  # lido em Chefe._spawn_anchors
 		elif a.begins_with("longe="):
 			longe = float(a.substr(6))
 		elif a.begins_with("de_lado="):
@@ -239,6 +246,11 @@ func _enquadrar() -> void:
 		"tras":
 			cam.global_position = meio + Vector3(-6.0, 4.0, 19.0)
 			cam.look_at(meio)
+		"cena":
+			# para vídeo: parada, em diagonal, com o corpo inteiro e o lugar do golpe no quadro
+			var alvo := quem.global_position + Vector3(0, 3.0, 3.0)
+			cam.global_position = alvo + Vector3(-13.5, 8.0, -14.0)
+			cam.look_at(alvo)
 		"perto":
 			cam.global_position = meio + Vector3(-9.0, 0.5, -12.0)
 			cam.look_at(meio + Vector3(0, -1.8, -4.0))
