@@ -637,7 +637,7 @@ func _voltar(chave: String, baixo: Quaternion, q: Quaternion, peso: float) -> Qu
 
 ## Rotação `q` do golpe com o que ainda falta para sair da que estava na tela.
 func _sair(chave: String, tela: Quaternion, q: Quaternion) -> Quaternion:
-	if _nova:
+	if _nova or not _dif.has(chave):  # trocar da luva para uma arma no meio da passagem traz juntas que ela não tinha
 		var d := (tela * q.inverse()).normalized()
 		_dif[chave] = d if d.w >= 0.0 else -d
 		if chave.begins_with("arma"):
