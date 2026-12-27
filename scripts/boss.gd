@@ -24,6 +24,8 @@ const MudScript = preload("res://scripts/mud.gd")
 const MarcoScript = preload("res://scripts/marco.gd")
 const PonteMagica = preload("res://scripts/ponte_magica.gd")
 const RelevoScriptBoss = preload("res://scripts/relevo.gd")
+const LutaColosso = preload("res://scripts/luta_colosso.gd")
+const VfxGolpes = preload("res://scripts/vfx_golpes/base.gd")
 
 const NAMES := {
 	"carapacu": "Carapaçu", "mae_lodo": "Mãe-Lodo", "tecelao": "O Tecelão de Cinza",
@@ -105,6 +107,10 @@ func kind_fx() -> String:
 	return Elementos.kind_fx(kind, variante)
 
 
+## Golpes próprios deste colosso (golpes_colossos.gd): escolha, tempo, dano e rede.
+var luta: LutaColosso
+
+
 ## Enfurecido: fase 2 dos colossos comuns, ato 3 do Silêncio.
 func enfurecido() -> bool:
 	return fase == (3 if kind == "silencio" else 2)
@@ -112,6 +118,7 @@ func enfurecido() -> bool:
 
 func _ready() -> void:
 	super._ready()
+	luta = LutaColosso.new(self)
 	# sobe as margens do vau quando atravessa o mar
 	floor_max_angle = deg_to_rad(65.0)
 	var s: float = KINDS[kind]["escala"]
@@ -241,6 +248,10 @@ func esperar_queda(tempo: float) -> void:
 
 ## Bate em quem estiver ao alcance enquanto anda, sem parar nem mudar de rumo.
 func _golpe_no_caminho() -> void:
+	if luta.tem():
+		if attack_cd <= 0.0 and livre() and not luta.tentar(false):
+			attack_cd = 0.2
+		return
 	if has_meta("arena") or windup_left > 0.0 or attack_cd > 0.0 or stun_left > 0.0:
 		return
 	for p in get_tree().get_nodes_in_group("players"):
@@ -293,6 +304,36 @@ func _ocupado() -> bool:
 	return parado_left > 0.0 or eco_carga_left > 0.0
 
 
+## Pode começar um golpe agora: nem preparando, nem se recompondo, nem tonto.
+func livre() -> bool:
+	return health > 0.0 and windup_left <= 0.0 and stun_left <= 0.0 and not _ocupado()
+
+
+## Passo durante o preparo: nos golpes de corpo inteiro, é o do clipe, para dentro do golpe.
+func _passo_no_preparo() -> Vector3:
+	return luta.andar() if luta.tem() else super._passo_no_preparo()
+
+
+## Todas as máquinas: começou o golpe `nome`, que bate daqui a `tempo` s.
+func golpe_visual(nome: String, tempo: float) -> void:
+	Combate.brilho_preparo(body_mesh, tempo, 0.3 if nome == "rugido" else 0.12, VfxColossos.paleta(kind_fx())["energia"])
+	if nome == "rugido" and not Rede.cliente():
+		eco_carga_left = tempo
+		_avisar_todos("O Eco-de-Pedra puxa o ar para o Rugido-Eco! Golpeie as costas dele para interromper, ou saia do círculo.")
+
+
+## Anfitrião: o golpe `nome` acabou de bater (o que ele faz além do dano).
+func ao_bater(nome: String) -> void:
+	if nome == "rugido":
+		eco_carga_left = 0.0
+
+
+## Anfitrião: o golpe `nome` pegou o jogador `p`.
+func ao_acertar(nome: String, p: Node3D) -> void:
+	if nome == "rugido":
+		p.slow_left = maxf(p.slow_left, 2.5)
+
+
 ## Jogador mais perto dentro de `raio`, ou null.
 func _jogador_perto(raio: float, longe_de: float = 0.0) -> Node3D:
 	var melhor: Node3D = null
@@ -337,6 +378,11 @@ func _telegraph() -> void:
 	if _ocupado():
 		windup_left = 0.0
 		attack_cd = 0.2
+		return
+	if luta.tem():
+		if not luta.tentar(true):
+			windup_left = 0.0
+			attack_cd = 0.3
 		return
 	var vitima := _jogador_perto(reach + 1.5)
 	var onde := global_position + Vector3.FORWARD.rotated(Vector3.UP, visual.rotation.y) * reach
@@ -384,6 +430,9 @@ func _telegraph() -> void:
 
 func _strike() -> void:
 	Combate.apagar_preparo(body_mesh)
+	if luta.tem():
+		luta.bater()
+		return
 	if golpe == "":
 		golpe = "area"
 		_golpe_em = global_position
@@ -405,7 +454,7 @@ func _strike() -> void:
 
 ## Ninguém ao alcance do braço, mas alguém por perto: arranca um pedaço do elemento dele e atira, andando.
 func _atirar_longe(delta: float) -> void:
-	if not kind in ATIRAM or Rede.cliente() or main.impactos == null:
+	if luta.tem() or not kind in ATIRAM or Rede.cliente() or main.impactos == null:
 		return
 	_lancar_cd -= delta
 	if _lancar_cd > 0.0 or windup_left > 0.0 or stun_left > 0.0 or _ocupado() or _jogador_perto(reach + 1.5) != null:
@@ -439,6 +488,12 @@ func animar_golpe(clipe: String, ate: float, giro: float, momento: float, corpo:
 
 func stun(seconds: float, origem: String = "") -> void:
 	super.stun(seconds, origem)
+	if luta.tem():
+		eco_carga_left = 0.0
+		parado_left = 0.0
+		Combate.apagar_preparo(body_mesh)
+		luta.parar()
+		return
 	golpe = ""
 	if _tripo():
 		modelo.parar_golpe()
@@ -508,6 +563,8 @@ func _seguir_rota() -> void:
 
 
 func _exit_tree() -> void:
+	if luta != null:
+		VfxGolpes.cancela(luta._preparo)
 	if _ponte != null and is_instance_valid(_ponte):
 		_ponte.desfazer()
 	if is_instance_valid(marco):
@@ -604,6 +661,7 @@ func _physics_process(delta: float) -> void:
 	if health <= 0.0:
 		return
 	_seguir_rota()
+	luta.processar(delta)
 	_golpe_no_caminho()
 	_area_cd -= delta
 	_atirar_longe(delta)
@@ -903,6 +961,9 @@ func _update_threads() -> void:
 ## Eco-de-Pedra: pedregulhos em quem está por perto e o Rugido-Eco.
 func _eco_process(delta: float) -> void:
 	exposto_left -= delta
+	if luta.tem():
+		eco_carga_left = windup_left if luta.golpe == "rugido" else 0.0
+		return
 	if is_instance_valid(_anel_eco):
 		_anel_eco.visible = eco_carga_left > 0.0
 		if _anel_eco.visible:

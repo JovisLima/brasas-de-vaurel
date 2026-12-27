@@ -238,7 +238,7 @@ static func vaga(raiz: Node, de: Vector3, rumo: Vector3, alcance: float, tempo: 
 	var some := float(op.get("some", 0.32))
 	var no := _corredor(raiz, de, rumo, alcance, tempo, _com({"altura": 0.02, "freia": 0.4}, op))
 	no.name = "Vaga"
-	var m := M._mat("onda", pal, op)
+	var m := M._mat("vaga", pal, op)
 	m.set_shader_parameter("metros", largura * 2.0 * arc / sin(minf(arc, PI * 0.5)))
 	m.set_shader_parameter("largura", largura)
 	m.set_shader_parameter("altura", altura)
@@ -264,7 +264,7 @@ static func mare(raiz: Node, pos: Vector3, de_raio: float, ate_raio: float, temp
 	if not C.ok(raiz):
 		return null
 	var some := float(op.get("some", 0.4))
-	var m := M._mat("onda", pal, op)
+	var m := M._mat("vaga", pal, op)
 	m.set_shader_parameter("metros", maxf(de_raio, ate_raio) * 5.0)
 	m.set_shader_parameter("altura", altura)
 	m.set_shader_parameter("tempo", tempo)

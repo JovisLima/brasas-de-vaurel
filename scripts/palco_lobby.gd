@@ -34,9 +34,11 @@ const PERTO := {
 	"costas": [0.0, 1.6, 5.2, 1.16],
 }
 ## O cenário de cada tipo de partida: pintura (assets/cinematica), névoa e luzes que combinam com ela.
+## O sol do entardecer é bem quente de propósito: as texturas de pele (peles/calmas) contam com a luz quente do jogo,
+## e com uma luz mais branca a pele clara vira porcelana.
 const CENARIOS := {
-	"entardecer": {"arte": "08_viajante_fundo", "nevoa": Color(0.83, 0.68, 0.66), "sol": Color(1.0, 0.88, 0.76), "forca": 0.86,
-		"contra": Color(1.0, 0.52, 0.28), "contra_forca": 1.2, "ambiente": Color(0.62, 0.6, 0.74), "ambiente_forca": 0.55},
+	"entardecer": {"arte": "08_viajante_fundo", "nevoa": Color(0.83, 0.68, 0.66), "sol": Color(1.0, 0.75, 0.57), "forca": 0.97,
+		"contra": Color(1.0, 0.52, 0.28), "contra_forca": 1.2, "ambiente": Color(0.68, 0.57, 0.61), "ambiente_forca": 0.55},
 	"noite": {"arte": "07_silencio_fundo", "nevoa": Color(0.42, 0.5, 0.66), "sol": Color(0.72, 0.82, 1.0), "forca": 0.8,
 		"contra": Color(0.55, 0.7, 1.0), "contra_forca": 1.2, "ambiente": Color(0.42, 0.48, 0.68), "ambiente_forca": 0.6},
 	"rachadura": {"arte": "02_rachadura_fundo", "nevoa": Color(0.62, 0.4, 0.38), "sol": Color(1.0, 0.72, 0.55), "forca": 0.9,
@@ -198,16 +200,44 @@ func _montar_terraco() -> void:
 	for lado in [-1.0, 1.0]:
 		var b := Tripo.peca(self, "est_braseiro", 1.75, Vector3(lado * 3.9 + 0.5, 0, -4.4), lado)
 		Fx.fogo(b, Vector3(0, 1.62, 0), 0.75, true, 7.0)
-		Fx.embers(b, Vector3(0, 1.8, 0), 0.25, 10)
+		virar_centelhas(Fx.embers(b, Vector3(0, 1.8, 0), 0.25, 10), 0.13)
 		Tripo.peca(self, "pr_estandarte", 3.3, Vector3(lado * 5.6 + 0.6, -0.1, -5.6), -lado * 0.25)
 		Tripo.peca(self, "nat_rocha_kit_monte", 2.6, Vector3(lado * 8.6 + 0.6, -0.6, -6.2), lado * 1.4)
 	# longe da câmera: de perto, uma brasa vira uma bola desfocada na frente de tudo
-	var voam := Fx.embers(self, Vector3(0, 0.4, -6.5), 4.5, 30)
+	var voam := Fx.embers(self, Vector3(0, 0.4, -6.5), 4.5, 34)
 	if voam != null:
 		voam.lifetime = 5.0
 		voam.preprocess = 5.0
-		(voam.mesh as SphereMesh).radius = 0.016
-		(voam.mesh as SphereMesh).height = 0.032
+		voam.gravity = Vector3(0.14, 0.2, 0)
+		virar_centelhas(voam, 0.15)
+
+
+## Troca as bolinhas de Fx.embers por pontos de luz que acendem e somem: aqui a câmera chega perto delas. `brasa` =
+## cor de brasa que esfria; sem ela, fica a cor que a partícula já tem (as dos mascotes).
+func virar_centelhas(p: CPUParticles3D, lado: float, brasa := true) -> void:
+	if p == null:
+		return
+	var q := QuadMesh.new()
+	q.size = Vector2(lado, lado)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_texture = preload("res://assets/efeitos/fx_brasa.png")
+	m.vertex_color_use_as_albedo = true
+	q.material = m
+	p.mesh = q
+	p.scale_amount_min = 0.45
+	p.scale_amount_max = 1.25
+	var r := Gradient.new()
+	r.offsets = PackedFloat32Array([0.0, 0.12, 0.45, 0.6, 0.75, 1.0])
+	r.colors = PackedColorArray([Color(1.0, 0.75, 0.35, 0.0), Color(1.6, 0.95, 0.4, 1.0), Color(1.5, 0.62, 0.2, 0.9),
+		Color(1.2, 0.42, 0.12, 0.45), Color(1.4, 0.5, 0.15, 0.8), Color(0.9, 0.22, 0.06, 0.0)])
+	if not brasa:
+		for i in r.colors.size():
+			r.set_color(i, Color(1.3, 1.3, 1.3, r.get_color(i).a))
+	p.color_ramp = r
 
 
 ## Troca a pintura e as luzes (o tipo de partida mudou). Aos poucos, menos na primeira vez.

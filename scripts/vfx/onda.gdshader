@@ -1,98 +1,87 @@
-// Onda que rola: parede curva de água ou lodo, com a crista tombada, a costa em rampa e espuma no alto. Sobe na saída e
-// desaba no fim. Só visual. UV.x ao longo da onda · UV.y pelo corte (0 pé de trás, 0,5 crista, 0,64 lábio, 1 pé da
-// frente) · UV2 altura e avanço do ponto, em alturas da onda. Uso: scripts/vfx_cortes.gd (vaga).
+// Parede de ar, poeira ou som que corre rente ao chão: um arco (ou a volta inteira) que se abre a partir do golpe. De
+// lado é uma onda do mar: um rabo de pó rente ao chão, a parede que sobe e a crista que tomba para a frente e se rasga. A poeira recebe a luz da cena; o fio aceso do pé e as faixas de som, não.
+// Só visual. Uso: vfx_malhas.onda.
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, diffuse_lambert_wrap, specular_disabled;
 #include "res://scripts/vfx/comum.gdshaderinc"
 
-uniform float metros = 3.0;    // m ao longo da onda
-uniform float largura = 1.5;   // m, metade da frente
-uniform float altura = 1.2;    // m
-uniform float tempo = 0.45;    // s rolando
-uniform float some = 0.32;     // s desabando
-uniform float espuma = 1.0;    // 0 lodo liso, 1 água com crista branca
-uniform float corpo = 1.0;
+uniform float de = 1.0;          // m: raio em que nasce
+uniform float ate = 12.0;        // m: raio em que morre
+uniform float vel = 24.0;        // m/s
+uniform float meio_ang = 3.1416; // rad para cada lado de +x
+uniform float altura = 2.4;
+uniform float tomba = 0.55;      // quanto a crista passa à frente do pé (fração da altura)
+uniform float dentes = 1.0;      // 0 = crista lisa (som), 1 = rasgada (poeira)
+uniform float faixas = 0.0;      // >0: faixas finas deitadas, como onda de som
+uniform float rabo = 1.5;        // comprimento do pó que fica para trás (vezes a altura)
+uniform float corpo = 0.85;      // opacidade
+uniform float fio = 1.0;         // força do risco claro no pé
 uniform float brilho = 1.0;
 uniform float semente = 0.0;
-uniform vec2 roda = vec2(0.0);  // > 0: a onda é um anel que abre (ou fecha) de roda.x a roda.y (m), VERTEX é a direção
-uniform vec3 cor_miolo : source_color = vec3(0.9, 1.0, 1.0);
-uniform vec3 cor_luz : source_color = vec3(0.1, 0.5, 0.9);
-uniform vec3 cor_borda : source_color = vec3(0.03, 0.15, 0.3);
+uniform vec3 cor_luz : source_color = vec3(1.0, 0.7, 0.4);
+uniform vec3 cor_miolo : source_color = vec3(1.0, 0.95, 0.85);
+uniform vec3 cor_borda : source_color = vec3(0.2, 0.15, 0.1);
+uniform vec3 cor_po : source_color = vec3(0.6, 0.54, 0.46);
 
-varying float v_m;
-varying float v_cai;
-varying float v_segue;
+varying float v_r;
+varying float v_a;
+varying vec2 v_q;                // x: rabo (0 atrás, 1 no pé da parede), y: parede (0 pé, 1 crista)
 
-// relevo do lodo: caroços grandes com outros menores em cima
-float caroco(vec2 q) {
-	return texture(ruidos, q, 1.5).b * 0.75 + texture(ruidos, q * 2.3 + 0.37, 1.5).b * 0.25;
+float caminho() {
+	return clamp(vel * t / max(abs(ate - de), 0.1), 0.0, 1.0);
 }
 
 void vertex() {
-	float lodo = 1.0 - smoothstep(0.35, 0.7, espuma);
-	float u = UV.x;
-	v_m = u * metros;
-	v_cai = smoothstep(tempo * 0.85, tempo + some, t);
-	float n = textureLod(ruidos, vec2(v_m * 0.11 + semente, t * 0.2 + semente * 1.7), 0.0).b;
-	float anel = step(0.001, roda.y);
-	// em roda, o sorteio também fecha a volta
-	n = mix(n, textureLod(ruidos, VERTEX.xz * 0.21 + semente + t * 0.05, 3.5).b, anel);
-	float h = altura * mix(pow(max(0.0, sin(3.14159 * u)), 0.5), 1.0, anel) * (0.62 + 0.75 * n);
-	h *= mix(0.2, 1.0, sai(t / (tempo * 0.4))) * (1.0 - mix(0.72, 0.95, lodo) * v_cai);
-	// a crista do lodo é rasgada em línguas grossas
-	h *= 1.0 + lodo * 0.8 * (textureLod(ruidos, vec2(v_m * 0.17 + semente * 2.0, 0.3 + t * 0.25), 3.0).b - 0.45) * smoothstep(0.3, 1.0, UV2.x);
-	float vai = UV2.y * h * (1.0 + 1.1 * v_cai * smoothstep(0.4, 0.6, UV.y));
-	vec3 p = VERTEX * largura;
-	p.z += vai;
-	if (anel > 0.5) {
-		float k = clamp(t / tempo, 0.0, 1.0);
-		vai *= mix(0.5, 1.0, step(0.0, UV2.y));  // a costa fica curta: atrás da onda se vê o chão
-		vai *= roda.x > roda.y ? -1.0 : 1.0;  // anel que fecha tomba para o meio
-		p = VERTEX * max(0.05, mix(roda.x, roda.y, 1.0 - (1.0 - k) * (1.0 - k)) + vai);
-	}
-	p.y = UV2.x * h;
 	vec3 no = MODEL_MATRIX[3].xyz;
-	p.y += (chao_em((MODEL_MATRIX * vec4(p, 1.0)).xz, no.y) - no.y) * anel;
-	v_segue = anel;
-	VERTEX = p;
+	float a = (UV.x * 2.0 - 1.0) * meio_ang;
+	float k = caminho();
+	float r = mix(de, ate, k);
+	float vai = sign(ate - de);
+	float falha = texture(ruidos, vec2(a * r * 0.045 + semente, 0.3)).b;
+	float beira = meio_ang > 3.1 ? 1.0 : 1.0 - pow(abs(UV.x * 2.0 - 1.0), 4.0);
+	float h = altura * sai(t / 0.12) * mix(1.0, 0.6, k * k) * mix(1.0, 0.55 + 0.8 * falha, dentes) * (0.3 + 0.7 * beira);
+	v_q = vec2(clamp(UV.y / 0.4, 0.0, 1.0), clamp((UV.y - 0.4) / 0.6, 0.0, 1.0));
+	float atras = min(altura * rabo, abs(r - de) * 0.8 + 0.2);
+	float rr = r + (h * tomba * v_q.y * v_q.y - atras * (1.0 - v_q.x)) * vai + (falha - 0.5) * 0.7 * dentes;
+	vec2 d = vec2(cos(a), sin(a));
+	VERTEX = vec3(d.x * rr, 0.0, d.y * rr);
+	vec3 m = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX.y = chao_em(m.xz, no.y) - no.y + 0.05 + h * (0.14 * v_q.x * v_q.x + 0.86 * v_q.y);
+	NORMAL = normalize(mix(vec3(0.0, 1.0, 0.0), vec3(d.x * vai, 0.7, d.y * vai), v_q.y));
+	v_r = r;
+	v_a = a;
 }
 
 void fragment() {
-	float u = UV.x;
-	float v = UV.y;
-	vec2 rola = vec2(v_m * 0.36 + semente, v * 0.5 - t * 1.1);
-	float fino = texture(ruidos, rola * vec2(0.6, 0.55)).r;
-	float largo = texture(ruidos, rola * vec2(0.42, 0.5)).g;
-	float nuvem = texture(ruidos, vec2(v_m * 0.2 + semente * 3.0, v * 0.45 - t * 0.8)).b;
-	// lodo: massa em caroços com luz de um lado e sombra do outro, não riscos
-	float lodo = 1.0 - smoothstep(0.35, 0.7, espuma);
-	vec2 onde = vec2(v_m * 0.12 + semente, v * 0.5 - t * 0.55);
-	float bolo = caroco(onde);
-	float relevo = clamp(0.45 + (caroco(onde + vec2(0.0, 0.05)) - bolo) * 1.5 + (caroco(onde + vec2(0.03, 0.0)) - bolo) * 0.9, 0.0, 1.0);
-	largo = mix(largo, bolo, lodo);
-	fino = mix(fino, bolo, lodo * 0.8);
-	float topo = exp(-pow((v - 0.55) / 0.15, 2.0));
-	// a espuma é renda: bolhas claras com o azul nos vãos, nunca uma mancha branca lisa
-	vec2 q = vec2(v_m * 0.5 + semente * 5.0, v * 1.5 - t * 0.9);
-	float renda = texture(ruidos, q).b * 0.6 + texture(ruidos, q * 2.1 + 0.31).b * 0.4;
-	float branco = smoothstep(0.55, 0.85, topo * (0.3 + 0.75 * nuvem) + (fino - 0.5) * 0.3 + (renda - 0.5) * 0.9 + v_cai * 0.1);
-	vec3 neve = mix(mix(cor_luz, cor_miolo, 0.35), cor_miolo, smoothstep(0.38, 0.72, renda)) * (0.72 + 0.28 * smoothstep(0.3, 0.7, renda));
-	// costa: rampa clara e riscada; frente: a barriga da onda, funda e escura
-	float barriga = smoothstep(0.62, 1.0, v);
-	float tom = v < 0.55 ? 0.02 + 1.15 * largo + 0.25 * (nuvem - 0.5) : mix(0.8, 0.08, barriga) + 0.45 * (largo - 0.4);
-	vec3 cor = mix(cor_borda, cor_luz, clamp(tom, 0.0, 1.0));
-	cor = mix(cor, cor_miolo, smoothstep(0.7, 1.0, fino) * smoothstep(0.1, 0.5, v) * (1.0 - barriga) * 0.22 * (1.0 - lodo));  // fios de luz na costa
-	cor = mix(cor, neve, branco * mix(0.1, 0.92, espuma) * (1.0 - lodo));
-	vec3 barro = mix(cor_borda, cor_luz, relevo * (0.35 + 0.65 * smoothstep(0.05, 0.5, v)) * (1.0 - 0.75 * barriga));
-	barro = mix(barro, cor_miolo, smoothstep(0.66, 0.95, relevo) * smoothstep(0.32, 0.55, v) * (1.0 - barriga) * 0.3);
-	cor = mix(cor, barro, lodo);
-	float cobre = smoothstep(0.0, 0.34, v + (nuvem - 0.5) * 0.3) * (1.0 - 0.45 * smoothstep(0.86, 1.0, v));
-	cobre *= mix(0.62 + 0.45 * fino, 1.0, max(branco, barriga * 0.6));
-	// some em rasgos: das pontas para o meio e de trás para a frente
-	float beira = mix(smoothstep(0.0, 0.2, u) * smoothstep(1.0, 0.8, u), 1.0, v_segue);
-	float corte = (1.0 - beira) * 0.62 + v_cai * (1.25 - 0.3 * v);
-	float vivo = smoothstep(corte - 0.12, corte + 0.08, largo * 0.45 + nuvem * 0.6 + 0.08);
-	float a = clamp(cobre, 0.0, 1.0) * vivo * corpo;
-	ALBEDO = cor * a * (1.0 + 0.12 * brilho * branco * espuma);
-	ALPHA = clamp(a, 0.0, 1.0);
+	float k = caminho();
+	float ao_longo = v_q.y * 0.3 - (1.0 - v_q.x) * 0.35;
+	float volta = v_a * v_r;
+	float risco = texture(ruidos, vec2(volta * 0.075 + semente, ao_longo * 0.7 - t * 0.35)).g;
+	float fino = texture(ruidos, vec2(volta * 0.2 + semente, ao_longo - t * 0.8)).r;
+	float nuvem = texture(ruidos, vec2(volta * 0.055 - t * 0.15, ao_longo * 1.1 + semente - t * 0.3)).b;
+	// a crista se rasga, o rabo esgarça em riscos; no fim do caminho tudo se abre em buracos
+	float topo = mix(1.0, 0.5 + 0.7 * risco, dentes * 0.8);
+	float parede = (1.0 - smoothstep(topo - 0.3, topo, v_q.y + (0.5 - fino) * 0.3)) * (1.0 - smoothstep(0.6, 1.0, v_q.y));
+	float arrasto = smoothstep(0.15, 1.0, v_q.x + (risco - 0.5) * 0.9) * smoothstep(0.0, 0.45, v_q.x) * 0.85;
+	float a = v_q.y > 0.0 ? parede : arrasto;
+	float corte = smoothstep(0.5, 1.0, k) * 1.2;
+	a *= smoothstep(corte - 0.25, corte + 0.2, nuvem * 0.6 + risco * 0.4 + 0.12 * (1.0 - v_q.y));
+	float beira = meio_ang > 3.1 ? 1.0 : 1.0 - smoothstep(0.72, 1.0, abs(UV.x * 2.0 - 1.0) + (nuvem - 0.5) * 0.25);
+	a *= beira * corpo * mix(1.0, 0.75, v_q.y);
+	float linha = 0.0;
+	if (faixas > 0.0) {
+		linha = pow(0.5 + 0.5 * sin(v_q.y * faixas * 6.2832 - t * 22.0 + nuvem * 1.5), 5.0) * (1.0 - v_q.y * 0.6) * step(0.001, v_q.y);
+	}
+	// escura no pé, onde a parede nasce do chão; clara na crista
+	float claro = clamp(risco * 0.45 + nuvem * 0.35 + mix(0.3 * (1.0 - v_q.x), v_q.y * 0.6 - 0.1, step(0.001, v_q.y)), 0.0, 1.0);
+	vec3 cor = mix(cor_borda, cor_po, smoothstep(0.15, 0.62, claro));
+	cor = mix(cor, cor_po * 1.4, smoothstep(0.62, 1.0, claro));
+	float some = 1.0 - smoothstep(0.8, 1.0, k);
+	float pe = (1.0 - smoothstep(0.0, 0.16, v_q.y)) * smoothstep(0.75, 1.0, v_q.x) * fio * beira * some;
+	float aceso = fino * 0.45 + risco * 0.55;
+	vec3 luz = mix(cor_luz, cor_miolo, smoothstep(0.35, 0.8, aceso)) * pe * (0.4 + 0.5 * aceso);
+	luz += cor_luz * linha * beira * some * 0.4 * (0.4 + 0.6 * a);
+	ALBEDO = cor * a;
+	EMISSION = luz * brilho + cor * a * 0.06;
+	ALPHA = clamp(a + (pe * 0.3 + linha * 0.25) * beira * some, 0.0, 0.97);
 }

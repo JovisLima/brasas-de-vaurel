@@ -585,6 +585,9 @@ msgstr "Choose your class"
 msgid "Ela começa no nível 1 em toda partida e não muda depois que o sino toca."
 msgstr "It starts at level 1 in every match and doesn't change once the bell tolls."
 
+msgid "Modo de teste ligado: todas as classes estão abertas. Para jogar com os objetivos, desligue em Opções, na aba Jogo."
+msgstr "Test mode is on: every class is open. To play with the goals, turn it off in Options, on the Game tab."
+
 msgid "A temporada salva segue com %s. Escolher outra classe troca a partida para Temporada nova."
 msgstr "The saved season goes on with %s. Choosing another class switches the match to New season."
 
