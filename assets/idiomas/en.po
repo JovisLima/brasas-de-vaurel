@@ -456,6 +456,621 @@ msgstr "%s  ·  title \"%s\"%s"
 msgid "Voltar"
 msgstr "Back"
 
+# aviso de melhoria com o custo
+msgid "V: melhorar %s → %s (nível %d)  ·  %s"
+msgstr "V: upgrade %s → %s (level %d)  ·  %s"
+
+# pira de oferenda e nomes de galho
+msgid "Classe (%s)"
+msgstr "Class (%s)"
+
+msgid "Pira de Oferenda"
+msgstr "Offering Pyre"
+
+msgid "Pira de Oferenda  (F)"
+msgstr "Offering Pyre  (F)"
+
+msgid "F: Pira de Oferenda (%d de %d)"
+msgstr "F: Offering Pyre (%d of %d)"
+
+msgid "Ofereça o que sobra. Quando a pira encher, a equipe toda ganha uma Bênção do Sino que ainda não tem, por dois dias e duas noites."
+msgstr "Offer what is left over. When the pyre fills up, the whole team gains a Bell Blessing it doesn't have yet, for two days and two nights."
+
+msgid "Pontos: %d de %d  ·  madeira, pedra e sal valem 1; brasa vale 2."
+msgstr "Points: %d of %d  ·  wood, stone and salt are worth 1; ember is worth 2."
+
+msgid "Acesa agora: %s."
+msgstr "Lit now: %s."
+
+msgid "até o próximo amanhecer"
+msgstr "until the next dawn"
+
+msgid "mais %d amanheceres"
+msgstr "%d more dawns"
+
+msgid "Já há %d bênçãos da pira. Ela guarda até uma pira cheia e acende sozinha quando uma acabar."
+msgstr "There are already %d pyre blessings. It holds up to one full pyre and lights by itself when one ends."
+
+msgid "Oferecer %d %s"
+msgstr "Offer %d %s"
+
+msgid "A pira está cheia. Espere uma bênção se apagar."
+msgstr "The pyre is full. Wait for a blessing to fade."
+
+msgid "A Pira de Oferenda acendeu!\n%s: %s (dois dias)"
+msgstr "The Offering Pyre is lit!\n%s: %s (two days)"
+
+# lobby em tela cheia
+msgid "%d de %d de XP para o renome %d"
+msgstr "%d of %d XP to renown %d"
+
+msgid "O renome sobe com todo o XP que você ganha, em qualquer partida e com qualquer classe. Ele nunca se perde."
+msgstr "Renown rises with all the XP you earn, in any match and with any class. It is never lost."
+
+msgid "Em todas as partidas"
+msgstr "Across all matches"
+
+msgid "Temporadas"
+msgstr "Seasons"
+
+msgid "Vitórias"
+msgstr "Victories"
+
+msgid "Melhor noite"
+msgstr "Best night"
+
+msgid "Colossos derrubados"
+msgstr "Colossi defeated"
+
+msgid "Inimigos derrubados"
+msgstr "Enemies defeated"
+
+msgid "Fendas vencidas"
+msgstr "Rifts cleared"
+
+msgid "Pedidos cumpridos"
+msgstr "Requests completed"
+
+msgid "Carreira"
+msgstr "Career"
+
+msgid "Classes"
+msgstr "Classes"
+
+msgid "%d de %d liberadas"
+msgstr "%d of %d unlocked"
+
+msgid "Renome e recompensas"
+msgstr "Renown and rewards"
+
+msgid "cores, itens da bagagem e modificadores"
+msgstr "colors, baggage items and modifiers"
+
+msgid "Conquistas e títulos"
+msgstr "Achievements and titles"
+
+msgid "%d de %d"
+msgstr "%d of %d"
+
+msgid "seu melhor: %d pontos"
+msgstr "your best: %d points"
+
+msgid "ainda sem pontos nesta semana"
+msgstr "no points yet this week"
+
+msgid "%d de %d páginas"
+msgstr "%d of %d pages"
+
+msgid "Diário da última partida"
+msgstr "Last match's journal"
+
+msgid "quem fez o quê"
+msgstr "who did what"
+
+msgid "nenhuma partida terminada ainda"
+msgstr "no finished match yet"
+
+msgid "Rever a abertura"
+msgstr "Watch the opening again"
+
+msgid "a história do Sino-Mãe"
+msgstr "the story of the Mother Bell"
+
+msgid "Escolher esta partida"
+msgstr "Choose this match"
+
+msgid "Escolha a sua classe"
+msgstr "Choose your class"
+
+msgid "Ela começa no nível 1 em toda partida e não muda depois que o sino toca."
+msgstr "It starts at level 1 in every match and doesn't change once the bell tolls."
+
+msgid "A temporada salva segue com %s. Escolher outra classe troca a partida para Temporada nova."
+msgstr "The saved season goes on with %s. Choosing another class switches the match to New season."
+
+msgid "Você já esteve nesta temporada com %s: é com essa classe que volta."
+msgstr "You were already in this season as %s: that is the class you come back with."
+
+msgid "Classe escolhida: %s."
+msgstr "Class chosen: %s."
+
+msgid "Habilidades"
+msgstr "Skills"
+
+msgid "%d s de recarga"
+msgstr "%d s cooldown"
+
+msgid "aprendida na árvore"
+msgstr "learned in the tree"
+
+msgid "Ver a árvore inteira"
+msgstr "See the whole tree"
+
+msgid "Começa com"
+msgstr "Starts with"
+
+msgid "ESCOLHER"
+msgstr "CHOOSE"
+
+msgid "ESCOLHIDA"
+msgstr "CHOSEN"
+
+msgid "TRANCADA"
+msgstr "LOCKED"
+
+msgid "NOVA"
+msgstr "NEW"
+
+msgid "voltar ao lobby"
+msgstr "back to the lobby"
+
+msgid "só em outra partida"
+msgstr "only in another match"
+
+msgid "Para liberar"
+msgstr "To unlock"
+
+msgid "Vale em qualquer partida, sozinho ou em grupo."
+msgstr "Counts in any match, alone or in a group."
+
+msgid "Velocidade"
+msgstr "Speed"
+
+msgid "Trocar de classe"
+msgstr "Change class"
+
+msgid "Renome %d"
+msgstr "Renown %d"
+
+msgid "Próximas classes"
+msgstr "Next classes"
+
+msgid "Sala de %s"
+msgstr "%s's room"
+
+msgid "Sair da sala"
+msgstr "Leave the room"
+
+msgid "Jogar com amigos"
+msgstr "Play with friends"
+
+msgid "Até 6 pessoas na mesma vila."
+msgstr "Up to 6 people in the same village."
+
+msgid "Convidar amigos"
+msgstr "Invite friends"
+
+msgid "Entrar com um convite"
+msgstr "Join with an invite"
+
+msgid "Sala de %s  ·  %d/6"
+msgstr "%s's room  ·  %d/6"
+
+msgid "Entrar"
+msgstr "Join"
+
+msgid "Sala aberta"
+msgstr "Room open"
+
+msgid "pela internet"
+msgstr "over the internet"
+
+msgid "só na mesma rede"
+msgstr "same network only"
+
+msgid "Copiar o convite"
+msgstr "Copy the invite"
+
+msgid "Preparando o convite..."
+msgstr "Preparing the invite..."
+
+msgid "Pela internet não vai dar: a sua operadora divide o endereço com outras casas. Use uma rede virtual grátis de jogos em LAN."
+msgstr "It won't work over the internet: your provider shares the address with other homes. Use a free virtual LAN gaming network."
+
+msgid "Para jogar pela internet, libere a porta %d UDP no roteador ou use uma rede virtual grátis de jogos em LAN."
+msgstr "To play over the internet, open port %d UDP on the router or use a free virtual LAN gaming network."
+
+msgid "Mande o convite para os amigos. Quando aceitarem, eles aparecem aqui do seu lado."
+msgstr "Send the invite to your friends. When they accept, they show up here by your side."
+
+msgid "%s está na sua rede"
+msgstr "%s is on your network"
+
+msgid "Convidar"
+msgstr "Invite"
+
+msgid "Convite enviado para %s."
+msgstr "Invite sent to %s."
+
+msgid "Quem convida é o anfitrião da sala."
+msgstr "Only the room's host can invite."
+
+msgid "Convite copiado. Cole na conversa com os seus amigos."
+msgstr "Invite copied. Paste it in the chat with your friends."
+
+msgid "Cole aqui o convite que você recebeu ou digite o código da sala (como K7PA-4XQM) ou o IP do anfitrião."
+msgstr "Paste the invite you received here, or type the room code (like K7PA-4XQM) or the host's IP."
+
+msgid "Convite não reconhecido"
+msgstr "Invite not recognized"
+
+msgid "O código tem 8 letras e números, como K7PA-4XQM. Confira se ele veio inteiro."
+msgstr "The code has 8 letters and numbers, like K7PA-4XQM. Check that you got all of it."
+
+msgid "Você copiou um convite para uma sala."
+msgstr "You copied an invite to a room."
+
+msgid "%s chamou você para a sala."
+msgstr "%s invited you to the room."
+
+msgid "Aceitar"
+msgstr "Accept"
+
+msgid "Recusar"
+msgstr "Decline"
+
+msgid "Trocar o tipo de partida"
+msgstr "Change the kind of match"
+
+msgid "%s escolhe a partida."
+msgstr "%s chooses the match."
+
+msgid "Dificuldade"
+msgstr "Difficulty"
+
+msgid "Outra dificuldade. As mais altas abrem com o renome."
+msgstr "Another difficulty. The higher ones open with renown."
+
+msgid "Bagagem"
+msgstr "Baggage"
+
+msgid "Escolher o que levar para a partida"
+msgstr "Choose what to bring to the match"
+
+msgid "Esperando %s."
+msgstr "Waiting for %s."
+
+msgid "PRONTO"
+msgstr "READY"
+
+msgid "ESTOU PRONTO"
+msgstr "I'M READY"
+
+msgid "clique para cancelar"
+msgstr "click to cancel"
+
+msgid "avisa o anfitrião"
+msgstr "tells the host"
+
+msgid "Esperando %s começar."
+msgstr "Waiting for %s to start."
+
+msgid "Falar com a sala (T)"
+msgstr "Talk to the room (T)"
+
+msgid "Capas e pinturas são só enfeite. Clique numa para ver em você."
+msgstr "Capes and paints are only for looks. Click one to see it on you."
+
+msgid "Toda partida rende Lascas de Sino, ganha ou perdida: 5, mais 1 por noite e 5 por colosso, e mais 20 na vitória."
+msgstr "Every match earns Bell Shards, won or lost: 5, plus 1 per night and 5 per colossus, and 20 more for a victory."
+
+msgid "Corpo"
+msgstr "Body"
+
+msgid "Roupa"
+msgstr "Clothes"
+
+msgid "Pintura"
+msgstr "Paint"
+
+msgid "Nome"
+msgstr "Name"
+
+msgid "e escolher a classe"
+msgstr "and choose the class"
+
+msgid "CRIAR"
+msgstr "CREATE"
+
+msgid "Crie o seu personagem"
+msgstr "Create your character"
+
+msgid "Arraste o personagem para girar."
+msgstr "Drag the character to turn it."
+
+msgid "Corte"
+msgstr "Haircut"
+
+msgid "Cor"
+msgstr "Color"
+
+msgid "Tom da roupa"
+msgstr "Clothing tone"
+
+msgid "Tons do renome"
+msgstr "Renown tones"
+
+msgid "Abre no renome %d."
+msgstr "Opens at renown %d."
+
+msgid "Abre no renome %d"
+msgstr "Opens at renown %d"
+
+msgid "Sem capa"
+msgstr "No cape"
+
+msgid "Sem pintura"
+msgstr "No paint"
+
+msgid "Ver as da Loja"
+msgstr "See the ones in the Shop"
+
+msgid "Comprar por %d Lascas"
+msgstr "Buy for %d Shards"
+
+msgid "Você tem %d Lascas de Sino."
+msgstr "You have %d Bell Shards."
+
+msgid "%d Lascas"
+msgstr "%d Shards"
+
+msgid "%s é sua!"
+msgstr "%s is yours!"
+
+msgid "Presente da %s, muito raramente."
+msgstr "A gift from the %s, very rarely."
+
+msgid "Cai do %s, muito raramente."
+msgstr "Drops from the %s, very rarely."
+
+msgid "Cada colosso que cai tem uma chance pequena de deixar um filhote. Ele segue você em toda partida."
+msgstr "Each colossus that falls has a small chance of leaving a young one behind. It follows you in every match."
+
+msgid "Sem mascote"
+msgstr "No pet"
+
+msgid "É como os amigos vão ver você no grupo. Dá para mudar depois."
+msgstr "This is how your friends will see you in the group. You can change it later."
+
+msgid "Título"
+msgstr "Title"
+
+msgid "Cada conquista libera um título, que aparece embaixo do seu nome."
+msgstr "Each achievement unlocks a title, shown under your name."
+
+msgid "Sem título"
+msgstr "No title"
+
+msgid "Arrumando a vila..."
+msgstr "Tidying up the village..."
+
+msgid "Chamando os viajantes..."
+msgstr "Calling the travelers..."
+
+msgid "É assim que ela começa em toda partida. Cada nível dá um ponto para gastar aqui."
+msgstr "This is how it starts in every match. Each level gives one point to spend here."
+
+msgid "Começar do zero?"
+msgstr "Start over?"
+
+msgid "Há uma temporada salva no dia %d, com %s. Ela será apagada quando o sino tocar na nova."
+msgstr "There is a saved season on day %d, as %s. It will be erased when the bell tolls in the new one."
+
+msgid "Começar do zero"
+msgstr "Start over"
+
+msgid "Começar sem esperar?"
+msgstr "Start without waiting?"
+
+msgid "Ainda se preparando: %s."
+msgstr "Still getting ready: %s."
+
+msgid "Começar assim mesmo"
+msgstr "Start anyway"
+
+msgid "Não deu para abrir a sala"
+msgstr "Couldn't open the room"
+
+msgid "A porta %d já está em uso ou foi bloqueada (erro %d). Feche outra janela do jogo e tente de novo."
+msgstr "Port %d is already in use or was blocked (error %d). Close any other game window and try again."
+
+msgid "Vem jogar Vaurel: The Last Bell comigo! Copie esta mensagem inteira e abra o jogo: o convite aparece no lobby."
+msgstr "Come play Vaurel: The Last Bell with me! Copy this whole message and open the game: the invite shows up in the lobby."
+
+msgid "Sala: %s"
+msgstr "Room: %s"
+
+msgid "Na mesma casa: %s"
+msgstr "In the same house: %s"
+
+msgid "Entrando na sala..."
+msgstr "Joining the room..."
+
+msgid "Procurando o anfitrião."
+msgstr "Looking for the host."
+
+msgid "Não deu para entrar na sala"
+msgstr "Couldn't join the room"
+
+msgid "Confira se o anfitrião está com a sala aberta e se o convite é o mais novo dele."
+msgstr "Check that the host's room is open and that this is their latest invite."
+
+msgid "Você não está mais na sala"
+msgstr "You are no longer in the room"
+
+msgid "O anfitrião fechou a sala."
+msgstr "The host closed the room."
+
+msgid "O Sino-Brasa toca. É o Dia %d."
+msgstr "The Emberbell tolls. It is Day %d."
+
+msgid "Volta à temporada salva no amanhecer em que ela parou, com o mesmo mapa, a mesma classe e o mesmo nível."
+msgstr "Back to the saved season, at the dawn where it stopped, with the same map, the same class and the same level."
+
+msgid "Temporada nova"
+msgstr "New season"
+
+msgid "Um mapa sorteado na hora, a vila no começo e a classe no nível 1. Aguente 20 noites e derrube o Silêncio."
+msgstr "A map drawn on the spot, the village at its beginning and the class at level 1. Hold out for 20 nights and bring down the Silence."
+
+msgid "O mesmo mapa e as mesmas regras para todo mundo nesta semana, valendo pontos. Não salva no meio."
+msgstr "The same map and the same rules for everyone this week, for points. It can't be saved midway."
+
+msgid "Dia %d"
+msgstr "Day %d"
+
+msgid "20 noites até o Silêncio"
+msgstr "20 nights until the Silence"
+
+msgid "Semana %d"
+msgstr "Week %d"
+
+msgid "volta ao Dia %d"
+msgstr "back to Day %d"
+
+msgid "%s no nível 1"
+msgstr "%s at level 1"
+
+msgid "Pronto"
+msgstr "Done"
+
+msgid "Escolha a partida"
+msgstr "Choose the match"
+
+msgid "Nenhuma temporada salva"
+msgstr "No saved season"
+
+msgid "Seu melhor: %d pontos"
+msgstr "Your best: %d points"
+
+msgid "A temporada salva é apagada quando esta começa."
+msgstr "The saved season is erased when this one starts."
+
+msgid "Dia %d  ·  %s  ·  %s"
+msgstr "Day %d  ·  %s  ·  %s"
+
+msgid "Bagagem: leve até %d"
+msgstr "Baggage: bring up to %d"
+
+msgid "Voltar ao lobby"
+msgstr "Back to the lobby"
+
+msgid "Acenar"
+msgstr "Wave"
+
+msgid "Olá!"
+msgstr "Hello!"
+
+msgid "Chamar"
+msgstr "Call"
+
+msgid "Agradecer"
+msgstr "Thank"
+
+msgid "Comemorar"
+msgstr "Cheer"
+
+msgid "Pelo Sino!"
+msgstr "For the Bell!"
+
+msgid "  (leva a sala junto)"
+msgstr "  (takes the room along)"
+
+msgid "Salvar e voltar ao lobby"
+msgstr "Save and go back to the lobby"
+
+msgid "Voltar ao lobby sem salvar"
+msgstr "Back to the lobby without saving"
+
+msgid "Temporada salva no dia %d. Para seguir, escolha \"Continuar\"."
+msgstr "Season saved on day %d. To go on, choose \"Continue\"."
+
+msgid "Esperando %s..."
+msgstr "Waiting for %s..."
+
+msgid "Enter: começar sem esperar. Quem faltar entra com a partida andando."
+msgstr "Enter: start without waiting. Anyone missing joins with the match under way."
+
+msgid "O anfitrião encerrou a partida."
+msgstr "The host ended the match."
+
+msgid "Esperando o sino tocar..."
+msgstr "Waiting for the bell to toll..."
+
+msgid "Você entrou na partida!\nO anfitrião cuida do mundo; você ajuda a defender o Sino-Brasa."
+msgstr "You joined the match!\nThe host looks after the world; you help defend the Emberbell."
+
+msgid "O anfitrião tirou você da sala."
+msgstr "The host removed you from the room."
+
+msgid "Vocês estão com versões diferentes do jogo. Instalem a mesma e tentem de novo."
+msgstr "You have different versions of the game. Install the same one and try again."
+
+msgid "Você entrou na sala de %s."
+msgstr "You joined %s's room."
+
+msgid "%s entrou na sala."
+msgstr "%s joined the room."
+
+msgid "%s está pronto."
+msgstr "%s is ready."
+
+msgid "%s ainda está se preparando."
+msgstr "%s is still getting ready."
+
+msgid "%s saiu da sala."
+msgstr "%s left the room."
+
+msgid "SE PREPARANDO"
+msgstr "GETTING READY"
+
+msgid "ANFITRIÃO"
+msgstr "HOST"
+
+msgid "Lobby"
+msgstr "Lobby"
+
+msgid "Lascas de Sino: a moeda da Loja, que toda partida rende"
+msgstr "Bell Shards: the Shop's currency, earned in every match"
+
+msgid "Jogadores na sala"
+msgstr "Players in the room"
+
+msgid "%s, renome %d."
+msgstr "%s, renown %d."
+
+msgid "Tirar da sala"
+msgstr "Remove from the room"
+
+msgid "Sair do jogo?"
+msgstr "Quit the game?"
+
+msgid "Tudo o que é da conta já está salvo."
+msgstr "Everything on your account is already saved."
+
+msgid "Bem-vindo a Vaurel, %s! Agora escolha a sua classe."
+msgstr "Welcome to Vaurel, %s! Now choose your class."
+
 msgid "Conquistas e Títulos"
 msgstr "Achievements and Titles"
 
@@ -1641,8 +2256,8 @@ msgstr "Smelter"
 msgid "Linha de frente"
 msgstr "Front line"
 
-msgid "Mais 25% de vida. Q: onda de choque que fere e atordoa Enfumados por perto."
-msgstr "25% more health. Q: shockwave that hurts and stuns nearby Smokeborn."
+msgid "Tem 25% mais vida."
+msgstr "Has 25% more health."
 
 msgid "Batedor"
 msgstr "Scout"
@@ -1650,8 +2265,8 @@ msgstr "Scout"
 msgid "Ataque à distância"
 msgstr "Ranged attack"
 
-msgid "Anda 15% mais rápido. Q: funda que acerta o Enfumado mais perto na sua frente e o marca (leva +50% de dano)."
-msgstr "Moves 15% faster. Q: sling that hits the nearest Smokeborn in front of you and marks it (takes +50% damage)."
+msgid "Anda 15% mais rápido."
+msgstr "Moves 15% faster."
 
 msgid "Curandeira-de-Sal"
 msgstr "Salt Healer"
@@ -1659,8 +2274,8 @@ msgstr "Salt Healer"
 msgid "Suporte"
 msgstr "Support"
 
-msgid "Recupera vida devagar. Q: círculo de sal que cura quem está dentro e fere e empurra Enfumados."
-msgstr "Slowly recovers health. Q: salt circle that heals those inside and hurts and pushes Smokeborn."
+msgid "Recupera vida devagar."
+msgstr "Slowly recovers health."
 
 msgid "Andarilho"
 msgstr "Wayfarer"
@@ -1668,8 +2283,8 @@ msgstr "Wayfarer"
 msgid "Exploração"
 msgstr "Exploration"
 
-msgid "Anda 20% mais rápido. Q: corre sobre a névoa por 3 segundos, sem cair, mais rápido."
-msgstr "Moves 20% faster. Q: runs over the mist for 3 seconds, without falling, faster."
+msgid "Anda 20% mais rápido."
+msgstr "Moves 20% faster."
 
 msgid "Sineiro"
 msgstr "Bellringer"
@@ -1677,8 +2292,8 @@ msgstr "Bellringer"
 msgid "Suporte ofensivo"
 msgstr "Offensive support"
 
-msgid "Q: toca o sino de mão. Você e as torres por perto causam +40% de dano por 8 s, e Enfumados perto ficam tontos."
-msgstr "Q: rings the hand bell. You and nearby towers deal +40% damage for 8 s, and nearby Smokeborn get dizzy."
+msgid "Dá força a quem luta por perto, inclusive às torres."
+msgstr "Lends strength to those fighting nearby, towers included."
 
 msgid "Armadilheiro"
 msgstr "Trapper"
@@ -1686,8 +2301,8 @@ msgstr "Trapper"
 msgid "Defesa da vila"
 msgstr "Village defense"
 
-msgid "Torres pela metade do custo e armadilhas de espinhos (G). Q: armadilha grátis na sua frente."
-msgstr "Towers at half cost and spike traps (G). Q: free trap in front of you."
+msgid "Ergue torres pela metade do custo e monta armadilhas de espinhos."
+msgstr "Raises towers at half cost and sets spike traps."
 
 msgid "Bardo"
 msgstr "Bard"
@@ -1695,8 +2310,8 @@ msgstr "Bard"
 msgid "Suporte do grupo"
 msgstr "Group support"
 
-msgid "Quem anda perto de você bate 10% mais forte. Q: Canção de Vaurel por 10 s: o grupo em volta corre 15% mais, leva 15% menos dano e recupera vida."
-msgstr "Anyone walking near you hits 10% harder. Q: Song of Vaurel for 10 s: the group around runs 15% faster, takes 15% less damage and recovers health."
+msgid "Quem anda perto de você bate 10% mais forte."
+msgstr "Anyone walking near you hits 10% harder."
 
 msgid "Caçador"
 msgstr "Hunter"
@@ -1704,8 +2319,8 @@ msgstr "Hunter"
 msgid "Armadilhas de caça"
 msgstr "Hunting traps"
 
-msgid "+30% de dano em Enfumados presos ou tontos. Q: arma um laço na sua frente (até 3): quem pisa fica preso e marcado."
-msgstr "+30% damage to snared or dizzy Smokeborn. Q: sets a lasso in front of you (up to 3): whoever steps on it is snared and marked."
+msgid "Causa 30% mais dano em Enfumados presos ou tontos."
+msgstr "Deals 30% more damage to snared or dizzy Smokeborn."
 
 msgid "Mãos nuas"
 msgstr "Bare hands"
@@ -3258,6 +3873,15 @@ msgstr "Bestiary (%d/%d)  ·  L"
 msgid "Reiniciar a partida"
 msgstr "Restart the match"
 
+msgid "Reiniciar a partida?"
+msgstr "Restart the match?"
+
+msgid "Esta temporada termina aqui e a salva é apagada. Outra começa do Dia 1, no nível 1 e num mapa novo."
+msgstr "This season ends here and the saved one is erased. Another starts from Day 1, at level 1 and on a new map."
+
+msgid "O desafio recomeça do Dia 1, no mesmo mapa."
+msgstr "The challenge starts over from Day 1, on the same map."
+
 msgid "Salvar e voltar ao menu principal"
 msgstr "Save and return to the main menu"
 
@@ -4054,8 +4678,57 @@ msgstr "Bulwark"
 msgid "Espada e escudo"
 msgstr "Sword and shield"
 
-msgid "Começa com espada e escudo e leva 20% menos dano pela frente. Habilidade: Investida de Escudo, que atropela e atordoa quem está no caminho. A árvore tem um caminho de dano e um de tanque."
-msgstr "Starts with a sword and shield and takes 20% less damage from the front. Skill: Shield Charge, which runs over and stuns whoever is in the way. The tree has a damage path and a tank path."
+# classes: passiva e habilidade (seleção de classes)
+msgid "Investida de Escudo"
+msgstr "Shield Charge"
+
+msgid "Avança com o escudo na frente, atropelando e atordoando quem estiver no caminho."
+msgstr "Charges behind the shield, running over and stunning whoever is in the way."
+
+msgid "Onda de Choque"
+msgstr "Shockwave"
+
+msgid "Golpeia o chão: fere e atordoa os Enfumados por perto."
+msgstr "Strikes the ground: hurts and stuns nearby Smokeborn."
+
+msgid "Pedra de Funda"
+msgstr "Sling Stone"
+
+msgid "Acerta o Enfumado mais perto à sua frente e o marca: ele leva 50% mais dano."
+msgstr "Hits the nearest Smokeborn in front of you and marks it: it takes 50% more damage."
+
+msgid "Cura quem está dentro dele e fere e empurra os Enfumados."
+msgstr "Heals those inside it and hurts and pushes Smokeborn."
+
+msgid "Corrida na Névoa"
+msgstr "Mist Run"
+
+msgid "Por 3 segundos corre ainda mais e passa por cima da névoa sem cair."
+msgstr "For 3 seconds, runs even faster and crosses over the mist without falling."
+
+msgid "Sino de Mão"
+msgstr "Hand Bell"
+
+msgid "Por 8 segundos você e as torres por perto causam 40% mais dano, e os Enfumados em volta ficam tontos."
+msgstr "For 8 seconds, you and nearby towers deal 40% more damage, and the Smokeborn around get dizzy."
+
+msgid "Armadilha Pronta"
+msgstr "Ready Trap"
+
+msgid "Põe uma armadilha de graça na sua frente."
+msgstr "Places a free trap in front of you."
+
+msgid "Por 10 segundos o grupo em volta corre 15% mais, leva 15% menos dano e recupera vida."
+msgstr "For 10 seconds, the group around you runs 15% faster, takes 15% less damage and recovers health."
+
+msgid "Laço"
+msgstr "Snare"
+
+msgid "Arma um laço na sua frente (até 3 ao mesmo tempo): quem pisa fica preso e marcado."
+msgstr "Sets a snare in front of you (up to 3 at once): whoever steps on it is held and marked."
+
+msgid "Leva 20% menos dano pela frente."
+msgstr "Takes 20% less damage from the front."
 
 msgid "Espada de Vigia"
 msgstr "Watch Sword"
@@ -6158,8 +6831,8 @@ msgstr "It spits from afar and the mud slows you. The Marsh Cloak ignores the sl
 msgid "Chuva"
 msgstr "Rain"
 
-msgid "O chão molha e junta poças. Não faz mal a ninguém e apaga as queimadas."
-msgstr "The ground gets wet and puddles form. It harms no one and puts out the wildfires."
+msgid "Apaga as queimadas e também as chamas da vila: as torres atiram sem fogo, com menos dano. Os moradores vão para casa e os vigias, molhados, atacam mais devagar."
+msgstr "It puts out the wildfires and the village flames too: towers shoot without fire, for less damage. The villagers go home, and the soaked guards attack more slowly."
 
 msgid "O enxofre pegou fogo na vila! Chegue perto e aperte F para apagar."
 msgstr "The sulfur set the village on fire! Get close and press F to put it out."
@@ -7559,8 +8232,8 @@ msgstr "Resisted"
 msgid "Trovoada"
 msgstr "Thunderstorm"
 
-msgid "Chuva com raios. Não faz mal a ninguém e apaga as queimadas, mas o que sobe da névoa num dia assim vem carregado."
-msgstr "Rain with lightning. It harms no one and puts out the wildfires, but whatever rises from the mist on a day like this comes charged."
+msgid "Chuva com raios: apaga as queimadas e as chamas da vila, como qualquer chuva, mas o que sobe da névoa num dia assim vem carregado."
+msgstr "Rain with lightning: like any rain it puts out the wildfires and the village flames, but whatever rises from the mist on a day like this comes charged."
 
 msgid "Elemento: %s  (mudar)"
 msgstr "Element: %s  (change)"
@@ -7714,3 +8387,39 @@ msgstr "You only have one weapon. Ivo Malho forges another, and the one in your 
 
 msgid "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A da sua mão vai para o cinto.\"\nOficina: %s. %s troca as duas. Armas que você já teve voltam de graça."
 msgstr "\"Wood, stone and embers on the table, and I hammer the blade. The one in your hand goes to the belt.\"\nWorkshop: %s. %s swaps the two. Weapons you already owned come back for free."
+
+msgid "A chuva passou. Os vigias reacendem as chamas da vila."
+msgstr "The rain is over. The guards are relighting the village flames."
+
+msgid "F: bater na porta  ·  %s"
+msgstr "F: knock on the door  ·  %s"
+
+msgid "F: chamar Ivo Malho (está em casa, na chuva)"
+msgstr "F: call Ivo Malho (at home, out of the rain)"
+
+msgid "F: falar com %s\nMolhado da chuva: ataca mais devagar até secar"
+msgstr "F: talk to %s\nSoaked by the rain: attacks more slowly until dry"
+
+msgid "Molhado da chuva: ataca mais devagar até secar."
+msgstr "Soaked by the rain: attacks more slowly until dry."
+
+msgid "molhado"
+msgstr "soaked"
+
+msgid "Corre, que a chuva apertou!"
+msgstr "Run, it's pouring!"
+
+msgid "Pra dentro, pra dentro! Lá se foi o fogo!"
+msgstr "Inside, inside! There goes the fire!"
+
+msgid "Vou acender a vela e esperar passar."
+msgstr "I'll light a candle and wait it out."
+
+msgid "Coitados dos vigias, vão ficar ensopados."
+msgstr "Poor guards, they'll be soaked."
+
+msgid "A chuva passou. Bora acender isso de novo."
+msgstr "The rain is over. Let's light this again."
+
+msgid "Lenha molhada demora, mas pega."
+msgstr "Wet wood takes a while, but it catches."

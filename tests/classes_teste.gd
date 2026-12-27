@@ -119,8 +119,6 @@ func leva(de) -> float:
 func _run() -> void:
 	await espera(2.0)
 	main.menu.close()
-	if main.tela_principal:
-		main.tela_principal.esconder()
 	p = main.player
 	# ---------- nível 1 em toda partida
 	main._choose_oficio(p, "baluarte", true)

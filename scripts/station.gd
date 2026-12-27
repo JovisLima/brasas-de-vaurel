@@ -31,18 +31,6 @@ func _ready() -> void:
 		Fx.embers(self, Vector3(-0.2, 1.2, 0), 0.5, 10)
 		# fogo da fornalha
 		Fx.fogo(self, Vector3(-0.2, 0.95, 0.55), 0.75)
-	elif kind == "bau_partida":
-		# Baú da Partida: só existe na preparação, antes do Dia 1
-		shape.size = Vector3(1.7, 1.3, 1.2)
-		Util.collider(self, shape, Vector3(0, 0.65, 0))
-		Tripo.objeto(self, "vil_bau_partida", Vector3(1.7, 0, 0))
-		var luz := OmniLight3D.new()
-		luz.light_color = Color(1.0, 0.8, 0.4)
-		luz.omni_range = 4.0
-		luz.position = Vector3(0, 1.4, 0)
-		add_child(luz)
-		Util.sign_label(self, "Baú da Partida  (F)", Vector3(0, 2.2, 0))
-		Fx.embers(self, Vector3(0, 0.8, 0), 0.4, 6)
 	elif kind == "bau_vila":
 		# Baú da Vila: o estoque da partida inteira, em quadradinhos (inventario.gd). No coop é de todos.
 		shape.size = Vector3(1.7, 1.3, 1.2)
@@ -56,12 +44,6 @@ func _ready() -> void:
 		add_child(luz_b)
 		Util.sign_label(self, "Baú da Vila  (F)", Vector3(0, 2.2, 0))
 		hit_radius = 1.0
-	elif kind == "espelho":
-		# Espelho d'Água: uma bacia de pedra com água parada, para personalizar o personagem
-		shape.size = Vector3(1.9, 1.0, 1.9)
-		Util.collider(self, shape, Vector3(0, 0.5, 0))
-		Tripo.objeto(self, "vil_espelho", Vector3(1.9, 0, 0))
-		Util.sign_label(self, "Espelho d'Água  (F)", Vector3(0, 2.1, 0))
 	elif kind.begins_with("lote_"):
 		# a construção já está no lugar, parada; ativada (main.ativar_produtora), a structure.gd toma o lugar dela
 		var qual := kind.trim_prefix("lote_")

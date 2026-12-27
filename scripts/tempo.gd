@@ -17,14 +17,14 @@ const TIPOS := {
 		"desc": "Cai cinza quente: fora da muralha, sem o Traje de Brasa, perde vida. Cada Enfumado deixa +1 brasa. Os lagos secam e o fogo pega no mato e na vila: apague com F.",
 		"particula": Color(0.3, 0.27, 0.27, 0.9), "queda": -2.0, "neblina": 1.8, "ceu": Color(0.75, 0.55, 0.45)},
 	"chuva": {"nome": "Chuva", "desde": 3, "clima": "",
-		"desc": "O chão molha e junta poças. Não faz mal a ninguém e apaga as queimadas.",
+		"desc": "Apaga as queimadas e também as chamas da vila: as torres atiram sem fogo, com menos dano. Os moradores vão para casa e os vigias, molhados, atacam mais devagar.",
 		"particula": Color(0.72, 0.8, 0.86, 0.5), "queda": -14.0, "neblina": 1.6, "ceu": Color(0.68, 0.73, 0.8)},
 	"neblina": {"nome": "Neblina Densa", "desde": 2, "clima": "",
 		"desc": "Quase não se vê nada, mas os Enfumados também enxergam pouco: dá para passar perto sem ser notado.",
 		"particula": Color(0, 0, 0, 0), "queda": 0.0, "neblina": 5.0, "ceu": Color(0.78, 0.8, 0.84)},
 }
 const TROVOADA := {"nome": "Trovoada",
-	"desc": "Chuva com raios. Não faz mal a ninguém e apaga as queimadas, mas o que sobe da névoa num dia assim vem carregado."}
+	"desc": "Chuva com raios: apaga as queimadas e as chamas da vila, como qualquer chuva, mas o que sobe da névoa num dia assim vem carregado."}
 const CHANCE := 0.4
 const CHANCE_COLOSSO := 0.8
 ## Segundos entre um relâmpago e outro na trovoada.

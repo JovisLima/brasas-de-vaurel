@@ -1,6 +1,6 @@
 ## Mascotes dos colossos: quando um colosso cai, cada jogador tem uma chance muito baixa de ganhar a
 ## versão mascote dele. O mascote fica na conta e acompanha o jogador em todas as temporadas seguintes
-## (escolha qual no menu principal, em "Mascotes"). Só enfeite: não luta e não dá bônus.
+## (escolha qual no lobby, em Personagem). Só enfeite: não luta e não dá bônus.
 ## A Ruininha é a exceção: vem da Ruína Andante, a andarilha rara (ruina_andante.gd).
 ## No coop, o anfitrião sorteia para cada jogador e avisa o sortudo; cada um guarda na própria conta.
 ## O mascote ativo de cada jogador vai na fotografia rápida e cada computador desenha o seu.

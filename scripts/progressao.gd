@@ -214,12 +214,10 @@ var _feitos_pendentes := {}
 var _envio_t := 0.0
 var _salvar_t := 0.0
 var _sujo := false
-## Convidado: o que já mandou ao anfitrião ("oficio|nivel|arvore") e se ele já aceitou o ofício.
+## Convidado: o que já mandou ao anfitrião ("oficio|nivel|arvore").
 var _enviado := ""
 ## XP do fim da temporada que cada jogador ganhou (noites, colossos e vitória), para a tela do fim.
 var bonus_fim := 0
-var _oficio_enviado := ""
-var _confirmado := false
 
 
 # ---------------------------------------------------------------- tabelas
@@ -408,6 +406,28 @@ static func retomar(salvo: Dictionary) -> void:
 	if d is Dictionary:
 		_dados(of)["xp"] = int(d.get("xp", 0))
 		_dados(of)["arvore"] = Array(d.get("arvore", [])).duplicate()
+
+
+## Nível com que a temporada salva continua, para mostrar no lobby.
+static func nivel_salvo(salvo: Dictionary) -> int:
+	var d = salvo.get("progresso")
+	if not d is Dictionary:
+		d = Dictionary(Save.account.get("progresso", {})).get(String(salvo.get("oficio", "")))
+	return nivel_de_xp(int(d.get("xp", 0))) if d is Dictionary else 1
+
+
+## Classe e nível que este jogador tinha numa partida em que já esteve ({} = nunca esteve nela, ou faz tempo).
+static func guardado(id: String) -> Dictionary:
+	var guardadas = Save.account.get("partidas")
+	if not guardadas is Dictionary or not guardadas.has(id) or not Game.OFICIOS.has(guardadas[id].get("oficio", "")):
+		return {}
+	var of := String(guardadas[id]["oficio"])
+	return {"oficio": of, "nivel": nivel_de_xp(int(Dictionary(guardadas[id]["progresso"].get(of, {})).get("xp", 0)))}
+
+
+## Nível em que começa quem entra pela primeira vez numa temporada que já anda.
+static func nivel_atrasado(xp_do_anfitriao: int) -> int:
+	return nivel_de_xp(int(xp_do_anfitriao * XP_ATRASADO))
 
 
 ## Testes e fotos: a classe com este XP e esta árvore na partida aberta.
@@ -642,26 +662,18 @@ func _process(delta: float) -> void:
 		p.nivel = nivel(p.oficio)
 
 
-## Convidado: o ofício, o nível e a árvore vão para o anfitrião quando mudam. Quem já esteve nesta partida volta com
-## a classe que tinha nela. Se o anfitrião trocou o ofício (na Sala dos Ofícios), a escolha passa a ser a da conta.
+## Convidado: a classe, o nível e a árvore vão para o anfitrião quando mudam. Quem já esteve nesta partida volta com
+## a classe que tinha nela.
 func _sincronizar_convidado(p) -> void:
 	if not main.pronto_na_rede:
 		return
-	if _confirmado and p.oficio != _oficio_enviado and Game.OFICIOS.has(p.oficio):
-		Save.account["oficio"] = p.oficio
-		travar_oficio(p.oficio)
-		_sujo = true
-		carregar(p)
-	elif not _confirmado and p.oficio == _oficio_enviado and _oficio_enviado != "":
-		_confirmado = true
-	if _oficio_enviado == "":
+	if _enviado == "":
 		p.oficio = oficio_da_partida() if Game.OFICIOS.has(oficio_da_partida()) else oficio_escolhido()
 		travar_oficio(p.oficio)
 		carregar(p)
 	var sig := "%s|%d|%s" % [p.oficio, p.nivel, ",".join(p.arvore)]
 	if sig != _enviado:
 		_enviado = sig
-		_oficio_enviado = p.oficio
 		Rede.acao.rpc_id(1, "progresso", [p.oficio, p.nivel, p.arvore])
 
 
@@ -681,14 +693,19 @@ func receber_progresso(p, oficio: String, nv: int, arvore: Array) -> void:
 		p.skill_cd = 0.0
 	if main.preparo or chegou:
 		main.arma_da_classe(p)
-	if chegou and nv == 1 and not main.preparo:
-		var n := int(xp_de(main.player.oficio) * XP_ATRASADO)
-		if n > 0:
-			Rede.sinal.rpc_id(p.peer_id, "xp", p.peer_id, [n, true])
 	p.set_meta("progresso_ok", true)
 	p.nivel = nv
 	p.arvore = limpar(p.oficio, arvore, nv)
 	p.apply_loadout()
+	if chegou and not main.preparo:
+		alcancar(p)
+
+
+## Anfitrião: quem chega no nível 1 com a temporada andando ganha de uma vez parte do XP do anfitrião.
+func alcancar(p) -> void:
+	var n := int(xp_de(main.player.oficio) * XP_ATRASADO)
+	if p.nivel == 1 and n > 0 and p.has_meta("progresso_ok"):
+		Rede.sinal.rpc_id(p.peer_id, "xp", p.peer_id, [n, true])
 
 
 # ---------------------------------------------------------------- menus
@@ -758,31 +775,3 @@ func _refazer(voltar: Callable) -> void:
 	carregar(p)
 	main.hud.toast("Árvore refeita. Os pontos voltaram.")
 	abrir_arvore(voltar)
-
-
-## Escolha da classe (tela principal): o que cada uma faz e o que falta para liberar as outras.
-func abrir_escolha(voltar: Callable) -> void:
-	var ops: Array = []
-	var atual := oficio_escolhido()
-	for id in Classes.ordem():
-		var of: Dictionary = Game.OFICIOS[id]
-		if not Save.is_unlocked(id):
-			ops.append(main._opt("%s  (%s)  ·  bloqueado\n    %s: %s" % [of["nome"], of["papel"], Classes.OBJETIVOS[id]["texto"], Classes.falta(id)], false, Callable()))
-			continue
-		var label := "%s  (%s)%s\n    %s\n    Segunda habilidade: %s (o 3º nó do galho da Classe libera)" % [of["nome"], of["papel"], "  ·  escolhido" if id == atual else "", of["desc"], NOME_Q2[id]]
-		ops.append(main._opt(label, id != atual, _escolher.bind(id, voltar), of["cor"]))
-	ops.append(main._opt("Voltar", true, voltar))
-	main.menu.open("Escolha sua classe", "A classe entra na partida no nível 1 e fica até o fim dela. As bloqueadas se ganham cumprindo o objetivo de cada uma, em qualquer partida.", ops, true)
-
-
-func _escolher(id: String, voltar: Callable) -> void:
-	Save.account["oficio"] = id
-	_salvar(true)
-	var p = main.player
-	p.oficio = id
-	p.skill_cd = 0.0
-	p.skill2_cd = 0.0
-	carregar(p)
-	p.apply_loadout(true)
-	Fx.play("clique")
-	abrir_escolha(voltar)

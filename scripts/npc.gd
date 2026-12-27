@@ -26,6 +26,9 @@ const LEVANTAR := 45.0
 var caido := false
 var levantar_left := 0.0
 var _rotulo := ""
+## Onde ficou a banca quando a pessoa saiu dela (prender_banca).
+var _banca_em := Transform3D.IDENTITY
+var _banca_presa := false
 
 
 func luta() -> bool:
@@ -52,6 +55,9 @@ func take_damage(amount: float, _from = null) -> void:
 		return
 	if not luta() or caido or Rede.cliente():
 		return
+	var casa = get_parent().get("abrigo")
+	if casa != null and casa.dentro(self):
+		return  # dentro de casa, na chuva
 	health -= amount
 	var m := Modelos.malha(_modelo())
 	if m != null:
@@ -71,6 +77,36 @@ func _modelo() -> Node3D:
 	if visual == null or visual.get_child_count() == 0:
 		return null
 	return visual.get_child(0)
+
+
+## A banca, o curtume e as peças da oficina ficam no lugar quando a pessoa sai dali para lutar ou se abrigar.
+## Tudo em `visual` menos o boneco (filho 0). Chamado enquanto ela está fora: peça nova da oficina também fica.
+func prender_banca() -> void:
+	if visual == null:
+		return
+	if not _banca_presa:
+		_banca_presa = true
+		_banca_em = visual.global_transform
+	for i in range(1, visual.get_child_count()):
+		var c := visual.get_child(i) as Node3D
+		if c != null and not c.top_level:
+			var local := c.transform
+			c.set_meta("na_banca", local)
+			c.top_level = true
+			c.global_transform = _banca_em * local
+
+
+## Voltou para o lugar: as peças andam de novo com a pessoa.
+func soltar_banca() -> void:
+	if not _banca_presa or visual == null:
+		return
+	_banca_presa = false
+	for i in range(1, visual.get_child_count()):
+		var c := visual.get_child(i) as Node3D
+		if c != null and c.has_meta("na_banca"):
+			c.top_level = false
+			c.transform = c.get_meta("na_banca")
+			c.remove_meta("na_banca")
 
 
 ## Cai no chão: não luta, não atende e levanta sozinho depois de LEVANTAR s.

@@ -525,9 +525,7 @@ func _vila2() -> void:
 	var p = main.player
 	main.hud.visible = false
 	main.camera_foto = true
-	main.bau_partida.visible = true
-	main.espelho.visible = true
-	# 1. centro da vila: forja com o Ivo, altar, quadro de renome, baú da partida e espelho
+	# 1. centro da vila: forja com o Ivo, altar e quadro de renome
 	p.global_position = Vector3(0, 1, 7.5)
 	cam(Vector3(2, 9, 19), Vector3(0, 1, 0))
 	await espera(1.2)
@@ -538,9 +536,6 @@ func _vila2() -> void:
 	cam(Vector3(-7.5, 3.6, 3.5), Vector3(-6.5, 1.2, -3.0))
 	await espera(0.4)
 	await foto("vila2_03_altar")
-	cam(Vector3(0, 3.2, 10.5), Vector3(0, 0.8, 4.5))
-	await espera(0.4)
-	await foto("vila2_04_bau_e_espelho")
 	var n: Node3D = main.nena
 	cam(n.global_position + Vector3(-6.0, 5.0, 7.0), n.global_position + Vector3(0, 1.2, 0))
 	await espera(0.4)
@@ -645,17 +640,6 @@ func _oficios() -> void:
 	await foto("ofc_01_camera_do_jogo")
 	main.hud.visible = false
 	main.camera_foto = true
-	# 2. manequins da Sala dos Ofícios (lobby)
-	var lb = main.lobby
-	var m0: Node3D = lb.manequins[0]
-	var m1: Node3D = lb.manequins[lb.manequins.size() - 1]
-	var meio: Vector3 = (m0.global_position + m1.global_position) * 0.5
-	cam(meio + Vector3(5.5, 3.0, 0.5), meio + Vector3(0, 1.0, 0))
-	await espera(0.5)
-	await foto("ofc_02_sala_dos_oficios")
-	cam(m0.global_position + Vector3(3.2, 2.0, 1.2), m0.global_position + Vector3(0, 1.1, 1.4))
-	await espera(0.3)
-	await foto("ofc_03_manequins_de_perto")
 	# 3. os 8 lado a lado, com a arma de cada um, de frente e de costas (com as 7 capas)
 	var base := Vector3(-30, 0, 50)
 	var ids: Array = Game.OFICIOS.keys()

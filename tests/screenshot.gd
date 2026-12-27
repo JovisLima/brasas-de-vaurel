@@ -26,19 +26,6 @@ func _run() -> void:
 	var out_dir: String = args[0] if args.size() > 0 else "user://"
 	await get_tree().create_timer(0.3).timeout
 	await _shot(out_dir, "0_menu_oficio")
-	# Desafio da Semana com um placar de exemplo (só na memória, não é salvo)
-	var sem: String = main.DesafioScript.semana_atual()
-	var conta_antes: Dictionary = Save.account.duplicate(true)
-	Save.account["desafios"] = {sem: [
-		{"pontos": 6400, "noites": 20, "colossos": 5, "venceu": true, "jogadores": 3, "quando": "04/12", "regras": []},
-		{"pontos": 1700, "noites": 12, "colossos": 1, "venceu": false, "jogadores": 1, "quando": "03/12", "regras": []},
-	]}
-	main._open_desafio(main._open_title)
-	await get_tree().create_timer(0.2).timeout
-	await _shot(out_dir, "0a_desafio")
-	Save.account = conta_antes
-	main.menu.close()
-	main.menu.close()
 	main._open_altar(main.player, true)
 	await get_tree().create_timer(0.2).timeout
 	await _shot(out_dir, "0b_altar")
@@ -52,10 +39,6 @@ func _run() -> void:
 	main.tutorial.comecar()
 	await get_tree().create_timer(1.0).timeout
 	await _shot(out_dir, "0c_preparo")
-	main._open_espelho()
-	await get_tree().create_timer(0.2).timeout
-	await _shot(out_dir, "0d_espelho")
-	main.menu.close()
 	main.begin_season()
 	await get_tree().create_timer(1.5).timeout
 	await _shot(out_dir, "1_vila_dia")
