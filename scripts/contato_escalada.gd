@@ -172,9 +172,9 @@ func _guardar_arma(sim: bool) -> void:
 	var c := (corpo.punho as Node3D).duplicate(0) as Node3D
 	c.visible = true
 	ba.add_child(c)
-	# atravessada nas costas, do quadril direito ao ombro esquerdo, de chapa contra elas
+	# atravessada nas costas, do quadril direito ao ombro esquerdo, de chapa contra elas; o machado, com a lâmina para fora
 	var y := Vector3(0.5, 0.86, 0.0).normalized()
-	var z := Vector3(0, 0, -1)
+	var z := Vector3(0, 0, 1 if corpo.tipo == "machado" else -1)
 	var no_modelo := Transform3D(Basis(y.cross(z), y, z), (corpo._p("Spine2") as Vector3) + COSTAS - y * corpo.comprimento * 0.45)
 	var osso := Transform3D(corpo._b("Spine2"), corpo._p("Spine2"))
 	var t := osso.affine_inverse() * no_modelo
