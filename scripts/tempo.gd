@@ -8,7 +8,6 @@ extends Node
 const Util = preload("res://scripts/util.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
 const Elementos = preload("res://scripts/elementos.gd")
-const Camadas = preload("res://scripts/vfx_camadas.gd")
 
 const TIPOS := {
 	"nevasca": {"nome": "Nevasca", "desde": 3, "clima": "frio",
@@ -25,7 +24,7 @@ const TIPOS := {
 		"particula": Color(0, 0, 0, 0), "queda": 0.0, "neblina": 5.0, "ceu": Color(0.78, 0.8, 0.84)},
 	"vendaval": {"nome": "Vendaval de Poeira", "desde": 4, "clima": "",
 		"desc": "O vento levanta a terra seca e descobre os veios: cada golpe de ferramenta numa pedra rende +1.",
-		"particula": Color(0.78, 0.63, 0.43, 0.75), "queda": -0.4, "neblina": 2.6, "ceu": Color(0.88, 0.74, 0.55)},
+		"particula": Color(0, 0, 0, 0), "queda": 0.0, "neblina": 3.4, "ceu": Color(1.14, 0.87, 0.53)},
 }
 const TROVOADA := {"nome": "Trovoada",
 	"desc": "Chuva com raios: apaga as queimadas e as chamas da vila, como qualquer chuva, mas o que sobe da névoa num dia assim vem carregado."}
@@ -37,9 +36,15 @@ const RELAMPAGOS := Vector2(8.0, 20.0)
 const DANO := 1.5
 ## Riscos de chuva na qualidade Alta (Média 75%, Baixa 50%).
 const PINGOS := 3600
+const COR_CHUVA := Color(0.72, 0.8, 0.88)
 const VEL_NEVASCA := 0.85
-## Para onde o vendaval sopra (m/s): leva os grãos e as nuvens de poeira.
-const VENTO := Vector3(12.0, -0.3, 4.0)
+## Para onde o vendaval sopra (m/s): o rumo do vento que já balança as árvores (fosco_corpo.gdshaderinc).
+const VENTO := Vector3(13.0, -0.6, 9.5)
+## Grãos de areia e lençóis de poeira do vendaval na qualidade Alta.
+const GRAOS := 1500
+const LENCOIS := 28
+const COR_POEIRA := Color(0.8, 0.63, 0.41)
+const COR_AREIA := Color(0.97, 0.84, 0.62)
 const AGGRO_NEBLINA := 0.55
 
 var main
@@ -51,8 +56,12 @@ var _raio_em := 6.0
 var _clarao: DirectionalLight3D
 var _t := 0.0
 var _particulas: CPUParticles3D
-var _poeira: CPUParticles3D  # nuvens do vendaval
 var _chuva: MultiMeshInstance3D
+var _areia: MultiMeshInstance3D
+var _lencois: MultiMeshInstance3D
+## Força do vendaval agora, de 0 a 1 (a grama também se curva por ela).
+var sopro := 0.0
+var _claro := 1.0
 
 
 func _ready() -> void:
@@ -92,54 +101,66 @@ func _ready() -> void:
 	q.size = Vector2(0.16, 0.16)
 
 
-## As nuvens de poeira do vendaval: poucas, grandes e fracas, a meia altura (perto do chão o corte delas apareceria).
-func _montar_poeira() -> void:
-	_poeira = Camadas.emissor(self, "fumaca", false, 6.5, 22, 3.4)
-	_poeira.one_shot = false
-	_poeira.explosiveness = 0.0
-	_poeira.local_coords = false
-	_poeira.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_poeira.emission_box_extents = Vector3(17, 1.2, 20)
-	_poeira.direction = VENTO.normalized()
-	_poeira.spread = 5.0
-	_poeira.gravity = Vector3.ZERO
-	_poeira.initial_velocity_min = VENTO.length() * 0.75
-	_poeira.initial_velocity_max = VENTO.length() * 1.2
-	_poeira.angular_velocity_min = -14.0
-	_poeira.angular_velocity_max = 14.0
-	_poeira.color_ramp = Camadas.rampa(1.0, true)
-	_poeira.color = Color(0.62, 0.49, 0.33, 0.2)
-
-
 ## A chuva: PINGOS riscos num desenho só, movidos pelo shader (chuva.gdshader).
 func _montar_chuva() -> void:
-	var risco := QuadMesh.new()
+	_chuva = _desenho("res://scripts/chuva.gdshader", PINGOS)
+
+
+## O vendaval: grãos que correm de lado (o desenho da chuva, deitado) e lençóis de poeira por cima do chão.
+func _montar_poeira() -> void:
+	_areia = _desenho("res://scripts/chuva.gdshader", GRAOS, {"queda": VENTO, "caixa": Vector3(46.0, 9.0, 38.0),
+		"grosso": 0.035, "tamanho": Vector2(0.3, 0.9), "opaco": 0.9})
+	_lencois = _desenho("res://scripts/poeira_vento.gdshader", LENCOIS, {"vento": VENTO,
+		"ruidos": load("res://assets/efeitos/vfx_ruidos.png")})
+
+
+## `qtd` cópias de uma folha num desenho só; quem as espalha e move é o shader, em volta de `centro`.
+func _desenho(shader: String, qtd: int, valores: Dictionary = {}) -> MultiMeshInstance3D:
+	var folha := QuadMesh.new()
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://scripts/chuva.gdshader")
-	risco.material = mat
+	mat.shader = load(shader)
+	for k in valores:
+		mat.set_shader_parameter(k, valores[k])
+	folha.material = mat
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = risco
-	mm.instance_count = PINGOS
-	_chuva = MultiMeshInstance3D.new()
-	_chuva.multimesh = mm
-	_chuva.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# o shader põe os pingos em volta do jogador: a caixa real não é a das cópias
-	_chuva.custom_aabb = AABB(Vector3(-5000, -500, -5000), Vector3(10000, 1000, 10000))
-	_chuva.visible = false
-	add_child(_chuva)
+	mm.mesh = folha
+	mm.instance_count = qtd
+	var d := MultiMeshInstance3D.new()
+	d.multimesh = mm
+	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# o shader põe as cópias em volta do jogador: a caixa real não é a delas
+	d.custom_aabb = AABB(Vector3(-5000, -500, -5000), Vector3(10000, 1000, 10000))
+	d.visible = false
+	add_child(d)
+	return d
+
+
+## Leva um desenho para `centro`, com `forca` de 0 a 1 (0 = escondido).
+func _levar(d: MultiMeshInstance3D, qtd: int, centro: Vector3, forca: float, cor: Color) -> void:
+	d.visible = forca > 0.01 and _particulas.visible
+	if not d.visible:
+		return
+	d.multimesh.visible_instance_count = int(qtd * float(Qualidade.DADOS[Qualidade.atual()]["particulas"]))
+	var mat := (d.multimesh.mesh as QuadMesh).material as ShaderMaterial
+	mat.set_shader_parameter("centro", centro)
+	mat.set_shader_parameter("forca", forca)
+	mat.set_shader_parameter("cor", cor)
 
 
 ## A chuva acompanha o jogador e engrossa junto com o clima do mapa.
 func _chover() -> void:
 	var f: float = main.clima.chuva if main.clima != null else (1.0 if atual == "chuva" else 0.0)
-	_chuva.visible = f > 0.01 and _particulas.visible
-	if not _chuva.visible:
-		return
-	_chuva.multimesh.visible_instance_count = int(PINGOS * float(Qualidade.DADOS[Qualidade.atual()]["particulas"]))
-	var mat := (_chuva.multimesh.mesh as QuadMesh).material as ShaderMaterial
-	mat.set_shader_parameter("centro", main.player.global_position + Vector3(0, 6.0, -1.0))
-	mat.set_shader_parameter("forca", f)
+	_levar(_chuva, PINGOS, main.player.global_position + Vector3(0, 6.0, -1.0), f, COR_CHUVA)
+
+
+## O vendaval chega e vai embora aos poucos, e a poeira escurece junto com a noite.
+func _ventar(delta: float) -> void:
+	sopro = move_toward(sopro, 1.0 if atual == "vendaval" else 0.0, delta * 0.35)
+	_claro = move_toward(_claro, 0.5 if main.is_night else 1.0, delta * 0.3)
+	var aqui: Vector3 = main.player.global_position
+	_levar(_areia, GRAOS, aqui + Vector3(0, 4.2, -1.0), sopro, COR_AREIA * _claro)
+	_levar(_lencois, LENCOIS, aqui, sopro, COR_POEIRA * _claro)
 
 
 ## Trovoada: de vez em quando o céu clareia (dois pulsos curtos e fracos) e o trovão chega depois. Só visual e som,
@@ -226,16 +247,6 @@ func definir(id: String) -> void:
 	_particulas.emitting = cor.a > 0.0 and id != "chuva"
 	_particulas.color = cor
 	_particulas.gravity = Vector3(0, float(t.get("queda", -4.0)), 0)
-	# no vendaval os grãos correm de lado, em toda a altura; nos outros descem do alto
-	var venta := id == "vendaval"
-	_particulas.lifetime = 2.6 if venta else 4.0
-	_particulas.direction = VENTO.normalized() if venta else Vector3(0.3, -1, 0.1)
-	_particulas.spread = 6.0 if venta else 15.0
-	_particulas.initial_velocity_min = VENTO.length() * 0.8 if venta else 2.0
-	_particulas.initial_velocity_max = VENTO.length() * 1.5 if venta else 3.5
-	_particulas.emission_box_extents = Vector3(24, 7, 22) if venta else Vector3(22, 1, 18)
-	_poeira.amount = maxi(4, int(22 * float(Qualidade.DADOS[Qualidade.atual()]["particulas"])))
-	_poeira.emitting = venta
 
 
 ## Quanto a neblina engrossa (1 = normal).
@@ -277,12 +288,11 @@ func _process(delta: float) -> void:
 	if main == null or main.player == null:
 		return
 	var aqui: Vector3 = main.player.global_position
-	_particulas.global_position = aqui + (Vector3(0, 9, -2) if atual != "vendaval" else Vector3(0, 7.5, 0) - VENTO * 1.2)
-	_poeira.global_position = aqui + Vector3(0, 5.0, 0) - VENTO * 1.4
+	_particulas.global_position = aqui + Vector3(0, 9, -2)
 	# a noite e a Fenda escondem a nevasca/cinza (a Fenda é coberta)
 	_particulas.visible = not main.masmorra.dentro(aqui)
-	_poeira.visible = _particulas.visible
 	_chover()
+	_ventar(delta)
 	_relampejar(delta)
 	if Rede.cliente() or main.state != "playing" or main.preparo or atual == "":
 		return
