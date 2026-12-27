@@ -80,12 +80,11 @@ static func tirar(modelo: Node3D) -> void:
 ## dela, menos com um martelo na mão, que descansa no ombro direito.
 static func _nas_costas(corpo) -> Transform3D:
 	var giro := Basis(Vector3.UP, PI)
-	if corpo != null:
-		for c in corpo._sk.get_children():
-			if c.has_meta("recuo") and not c.is_queued_for_deletion():
-				var lado: float = 1.0 if corpo.tipo == "martelo" else c.get_meta("lado")
-				return Transform3D(giro * Basis(Vector3.BACK, COSTAS_GIRO * lado), SOBRE_A_ARMA * Vector3(lado, 1, 1) - Vector3(0, 0, c.get_meta("recuo")))
-	return Transform3D(giro * Basis(Vector3.RIGHT, COSTAS_INCLINA) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS)
+	var armas: Array = Equipamento.guardadas(corpo._sk) if corpo != null else []
+	if armas.is_empty():
+		return Transform3D(giro * Basis(Vector3.RIGHT, COSTAS_INCLINA) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS)
+	var lado: float = 1.0 if corpo.tipo == "martelo" else armas[0].get_meta("lado")
+	return Transform3D(giro * Basis(Vector3.BACK, COSTAS_GIRO * lado), SOBRE_A_ARMA * Vector3(lado, 1, 1) - Vector3(0, 0, armas[0].get_meta("recuo")))
 
 
 ## Do osso do antebraço para o escudo: a frente dele olha para fora do braço e o topo acompanha quem segura com o

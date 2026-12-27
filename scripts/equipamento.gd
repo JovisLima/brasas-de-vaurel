@@ -412,11 +412,12 @@ const COSTAS_DA_HASTE := {"cetro_brasa_negra": 0.135, "fuso_cinza": 0.23}
 const COSTAS_CABO := [211.0, Vector2(-0.31, 0.35), 0.15]  # as espadas: o cabo por cima do ombro
 const COSTAS_CABECA := [35.0, Vector2(-0.3, 0.36), 0.85]  # as outras: a cabeça da arma por cima dele, longe do quadril
 const COSTAS_HASTE := [29.0, Vector2(-0.12, 0.03), 0.5]
+const COSTAS_CRUZA := 0.05  # o quanto a segunda fica por cima da primeira, para uma não atravessar a outra (m)
 
 
 ## Arma presa às costas, de chapa contra elas: no lobby (`vitrine`), a única, no ombro direito e por cima da capa; na
 ## partida, a do cinto, no esquerdo, porque o direito é da arma da mão, que passa por ele em quase todo golpe (e o
-## martelo descansa nele). `espelha`: no outro ombro, para cruzar com a que já estiver ali.
+## martelo descansa nele). `espelha`: no outro ombro, cruzando por cima da que já estiver ali (a da mão, na escalada).
 static func nas_costas(corpo, id: String, pintura: String = "", espelha: bool = false, vitrine: bool = false) -> Node3D:
 	var sk: Skeleton3D = corpo._sk
 	if sk == null or corpo.punho == null or not Game.WEAPONS.has(id) or id == "maos":
@@ -437,6 +438,9 @@ static func nas_costas(corpo, id: String, pintura: String = "", espelha: bool = 
 	# na partida conta sempre com armadura e capa, que trocam sem mexer na arma
 	if not vitrine or corpo.modelo.find_child("Capa", true, false) != null or not sk.find_children("Pele_*", "", false, false).is_empty():
 		recuo += COSTAS_COBERTAS
+	if espelha:
+		for g in guardadas(sk):
+			recuo = maxf(recuo, float(g.get_meta("recuo")) + COSTAS_CRUZA)
 	var t: Array = ARMA_TRIPO.get(id, [1.0, 0.12, 0.0])
 	var lado := -1.0 if espelha == vitrine else 1.0  # -1 = ombro esquerdo
 	var y := Vector3.UP.rotated(Vector3.BACK, deg_to_rad(lugar[0]) * lado)
@@ -449,11 +453,17 @@ static func nas_costas(corpo, id: String, pintura: String = "", espelha: bool = 
 	ba.name = "ArmaGuardada"
 	ba.set_meta("arma", id)
 	ba.set_meta("lado", lado)
-	ba.set_meta("recuo", recuo)  # por ele escudo.gd põe o escudo por cima dela e capa_viva.gd prende o pano por baixo
+	ba.set_meta("recuo", recuo)
 	ba.bone_name = sk.get_bone_name(corpo._o["Spine2"])
 	ba.add_child(p)
 	sk.add_child(ba)
 	return ba
+
+
+## As armas presas às costas deste esqueleto, da mais antiga para a mais nova: escudo.gd põe o escudo por cima da
+## primeira e capa_viva.gd prende o pano por baixo delas.
+static func guardadas(sk: Skeleton3D) -> Array:
+	return sk.get_children().filter(func(n): return n.has_meta("recuo") and not n.is_queued_for_deletion())
 
 
 ## Caixa das malhas de `no`, nos eixos dele.
