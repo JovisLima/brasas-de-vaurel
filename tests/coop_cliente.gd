@@ -17,7 +17,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Save.account_path = "user://teste_coop_conta_cliente.json"
 	Save.account["pele"] = "skater-feminine"
-	Save.account["personagem"] = {"sexo": "f", "cabelo": "cabelo_09", "cor": "loiro", "pele": "pele4"}
+	Save.account["personagem"] = {"sexo": "f", "cabelo": "cabelo_09", "cor": "loiro", "pele": "pele4", "barba": "barba_06", "bigode": "bigode_08", "marca": "marca_06",
+		"rosto": "rosto_08", "cabeca": "cabeca_07", "olhos": "olhos_05", "orelhas": "orelhas_06", "pescoco": "pescoco_04", "tinta": "ametista", "metal": "bronze"}
 	if Rede.semente == 0:
 		Save.account.erase("casa")
 		Save.account.erase("bestiario")
@@ -158,7 +159,7 @@ func _run() -> void:
 	check(await ate(func():
 		var pes_h = main.rastros._pes.get(main.remotos[1].get_instance_id())
 		return pes_h != null and pes_h.sk != null and pes_h.ossos.size() == 2, 5.0), "as pegadas do anfitrião saem também na tela do convidado")
-	check(p.personagem == "f;cabelo_09;loiro;pele4", "o convidado continua com o próprio personagem")
+	check(p.personagem == "f;cabelo_09;loiro;pele4;barba_06;bigode_08;marca_06;rosto_08;cabeca_07;olhos_05;orelhas_06;pescoco_04;ametista;bronze", "o convidado continua com o próprio personagem")
 	# anda um pouco para o anfitrião ver
 	p.global_position += Vector3(3, 0, 0)
 	p.facing = Vector3(1, 0, 0)

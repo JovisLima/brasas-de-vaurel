@@ -8,6 +8,7 @@ const Tripo = preload("res://scripts/tripo.gd")
 const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 const MaoFechada = preload("res://scripts/mao_fechada.gd")
 const Roupas = preload("res://scripts/roupas.gd")
+const Adornos = preload("res://scripts/adornos.gd")
 ## Pegada nas mãos com dedos (ver _punho_na_palma): onde o cabo passa, entre o pulso (0) e o nó do dedo médio (1);
 ## quanto entra para o lado da palma (fração do comprimento da palma); quanto o cabo se inclina para o pulso.
 const PEGADA_AO_LONGO := 0.92
@@ -499,6 +500,7 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 	Roupas.vestir(modelo, id)  # a roupa de baixo da armadura (ou a inicial)
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = true  # o elmo do kit na pele esconde de novo
+	Adornos.com_armadura(modelo, false, "")
 	var peito := _grupo(modelo, "Chest", feitas)
 	var costas := _grupo(modelo, "UpperChest", feitas)
 	var cabeca := _grupo(modelo, "Head", feitas)
@@ -746,7 +748,7 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	var sk: Skeleton3D = achados[0]
 	var corpo_mi: MeshInstance3D = null
 	for c in sk.get_children():
-		if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not (String(c.name).begins_with("Pele") or String(c.name).begins_with("Roupa")):
+		if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not (String(c.name).begins_with("Pele") or String(c.name).begins_with("Roupa") or String(c.name).begins_with("Adorno")):
 			corpo_mi = c
 			break
 	if corpo_mi == null:
@@ -757,6 +759,8 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	if malha == null:
 		malha = _fazer_kit_na_pele(modelo, sk, corpo_mi, id, kit)
 		ArmaduraPele.guardar(corpo + "|" + id, malha)
+	if Adornos.esconde_elmo(modelo):
+		malha = _sem_elmo(malha)
 	var mi := MeshInstance3D.new()
 	mi.name = "Pele_" + id
 	mi.mesh = malha
@@ -765,9 +769,11 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	mi.skin = corpo_mi.skin
 	mi.skeleton = mi.get_path_to(sk)
 	var tem_elmo := false
+	var tem_peitoral := false
 	for s in malha.get_surface_count():
 		var peca := malha.surface_get_name(s).get_slice("|", 0)
 		tem_elmo = tem_elmo or peca == "elmo"
+		tem_peitoral = tem_peitoral or peca == "peitoral"
 		var fonte := Modelos.malha(kit.find_child(peca, true, false))
 		var base_mat := fonte.get_active_material(0) if fonte != null else null
 		if base_mat is StandardMaterial3D:
@@ -779,7 +785,23 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	# cabelo some debaixo do elmo
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = not tem_elmo
+	Adornos.com_armadura(modelo, tem_elmo, id if tem_peitoral else "")
 	return true
+
+
+static var _sem_elmos := {}
+
+
+## A armadura sem o elmo, para quem prefere mostrar o rosto e os adornos (aba Personagem).
+static func _sem_elmo(malha: ArrayMesh) -> ArrayMesh:
+	var chave := malha.get_rid()
+	if not _sem_elmos.has(chave):
+		var nova := malha.duplicate() as ArrayMesh
+		for s in range(nova.get_surface_count() - 1, -1, -1):
+			if nova.surface_get_name(s).begins_with("elmo"):
+				nova.surface_remove(s)
+		_sem_elmos[chave] = nova
+	return _sem_elmos[chave]
 
 
 static func _fazer_kit_na_pele(modelo: Node3D, sk: Skeleton3D, corpo_mi: MeshInstance3D, id: String, kit: Node3D) -> ArrayMesh:

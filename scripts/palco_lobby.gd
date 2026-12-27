@@ -31,8 +31,12 @@ const CAMPO := 28.0
 const PERTO := {
 	"inteiro": [0.0, 1.5, 5.6, 1.12],
 	"rosto": [0.0, 1.76, 2.3, 1.72],
+	"orelha": [0.0, 1.76, 2.3, 1.72],
+	"pescoco": [0.0, 1.66, 2.3, 1.58],
 	"costas": [0.0, 1.6, 5.2, 1.16],
 }
+## Os quadros em que o personagem não fica de frente (rad).
+const GIRO_PERTO := {"costas": PI - 0.35, "orelha": 0.85}
 ## O cenário de cada tipo de partida: pintura (assets/cinematica), névoa e luzes que combinam com ela.
 ## O sol do entardecer é bem quente de propósito: as texturas de pele (peles/calmas) contam com a luz quente do jogo,
 ## e com uma luz mais branca a pele clara vira porcelana.
@@ -368,14 +372,14 @@ func acenar(id: int, qual: int) -> void:
 
 # ---------------------------------------------------------------- câmera
 
-## De perto no meu personagem ("inteiro", "rosto" ou "costas") ou, com "", no lobby inteiro. `lado` empurra o
+## De perto no meu personagem (um dos quadros de PERTO) ou, com "", no lobby inteiro. `lado` empurra o
 ## personagem na tela: a fração da largura em que ele deve ficar, contada do meio.
 func focar(qual: String, lado: float = 0.0) -> void:
 	perto = qual
 	desvio = lado
 	mascotes_a_vista = qual == ""
 	if bonecos.has(eu):
-		bonecos[eu].giro = PI - 0.35 if qual == "costas" else 0.0
+		bonecos[eu].giro = GIRO_PERTO.get(qual, 0.0)
 	_ver_so_o_meu()
 	_mirar()
 
