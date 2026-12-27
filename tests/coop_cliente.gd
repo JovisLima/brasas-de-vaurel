@@ -360,7 +360,8 @@ func _run() -> void:
 	check(await ate(func(): return main.sem_fim and main.day == 21 and main.state == "playing", 15.0), "Modo Sem Fim chega ao convidado")
 	check(main.texto_dia().contains("Sem Fim"), "convidado vê o Modo Sem Fim no topo")
 	check(await ate(func(): return main.vila_sob_ataque() and get_tree().get_nodes_in_group("portoes")[1].desabado, 10.0), "o ataque de dia e o portão desabado chegam ao convidado (%d)" % main.ataque_de_dia)
-	check(await ate(func(): return main.hud.boss_box.visible and main.hud.boss_nome.text == "Carapaçu" and main.hud.boss_barra.max_value > 1.0, 10.0), "barra do colosso (nome e vida) aparece no convidado")
+	# o tempo do dia é sorteado: pode ser "Carapaçu de Água", "de Gelo"...
+	check(await ate(func(): return main.hud.boss_box.visible and main.hud.boss_nome.text.begins_with("Carapaçu") and main.hud.boss_barra.max_value > 1.0, 10.0), "barra do colosso (nome e vida) aparece no convidado")
 	check(await ate(func(): return not main.vila_sob_ataque(), 15.0), "o fim do ataque chega ao convidado")
 	check(await ate(func(): return main.hud.boss_nome.text == "O Silêncio" and main.hud.boss_fase.text == "ATO 2/3" and get_tree().get_nodes_in_group("anchors").filter(func(an): return an.tipo == "mudo").size() == 3, 20.0), "Silêncio no ato 2 e os três Sinos Mudos aparecem no convidado")
 	check(await ate(func(): return get_tree().get_nodes_in_group("players").any(func(j): return j != p and j.corpo != null and j.corpo.acao.begins_with("reergue")), 35.0), "o convidado vê o anfitrião ajoelhado reerguendo")

@@ -12,6 +12,8 @@
 ##   brotam em volta dele; enquanto houver um de pé ele leva só 20% do dano e se refaz devagar, e
 ##   lágrimas de sombra caem sobre o grupo. Ato 3 (1/3 da vida), a Última Badalada: enfurece, o véu
 ##   volta (mais 2 toques do sino) e ele chama Enfumados. Mais vida no coop (+35% por jogador a mais).
+## No tempo de um elemento (chuva, trovoada, nevasca, cinzas, neblina) sobe a variante dele: "Carapaçu de Água"
+## (ver `variante` e scripts/elementos.gd).
 ## Os outros têm duas fases: com metade da vida eles se enfurecem (mais rápidos e fortes) e a defesa
 ## própria de cada um volta em parte. E todos têm um ponto fraco brilhando nas costas: golpes por trás
 ## dão +50% de dano, então vale cercar o colosso em vez de bater só de frente.
@@ -28,6 +30,15 @@ const NAMES := {
 	"arauto": "Arauto de Ferrugem", "silencio": "O Silêncio", "eco": "Eco-de-Pedra",
 	"sentinela": "Sentinela do Sino Velho",
 }
+
+## Variante elemental que o tempo do dia trouxe ("" = o colosso de sempre). Muda o nome, as fraquezas, as cores dos
+## efeitos (kind_fx) e a aparência. Quem cria o colosso põe antes do add_child; o convidado recebe em aplicar_rede.
+var variante := "":
+	set(v):
+		if v == variante or (v != "" and not Elementos.existe(v)):
+			return
+		variante = v
+		elemento = v if v != "" else Elementos.do_inimigo(kind)
 
 var shell_hp := 0.0
 var shell_max := 400.0
@@ -87,7 +98,11 @@ var _onda_avisada := false
 
 
 func boss_name() -> String:
-	return NAMES[kind]
+	return Elementos.nome_do_colosso(kind, NAMES[kind], variante)
+
+
+func kind_fx() -> String:
+	return Elementos.kind_fx(kind, variante)
 
 
 ## Enfurecido: fase 2 dos colossos comuns, ato 3 do Silêncio.
@@ -351,7 +366,7 @@ func _telegraph() -> void:
 	var giro := _giro_ate(para)
 	_golpe_em = centro + para.limit_length(braco)
 	Combate.brilho_preparo(body_mesh, windup_left, 0.3 if golpe == "area" else 0.16)
-	Combate.aviso_colosso(main, _golpe_em, _golpe_raio, windup_left, kind)
+	Combate.aviso_colosso(main, _golpe_em, _golpe_raio, windup_left, kind_fx())
 	match golpe:
 		"soco":
 			# bate com o braço do lado de quem apanha; de frente, alterna
@@ -402,7 +417,7 @@ func _atirar_longe(delta: float) -> void:
 	attack_cd = maxf(attack_cd, 1.0)
 	var para := p.global_position - global_position
 	_animar("lancar", 0.8, wrapf(Util.yaw_for(para) - visual.rotation.y, -PI, PI), 0.6)
-	main.impactos.cair(p.global_position + p.velocity * 0.6, 2.4, 1.7, "pedra", damage * LANCAR_DANO, 40.0, self, kind)
+	main.impactos.cair(p.global_position + p.velocity * 0.6, 2.4, 1.7, "pedra", damage * LANCAR_DANO, 40.0, self, kind_fx())
 
 
 ## Animação de golpe aqui e nos convidados. `corpo`: o corpo inteiro (ele está plantado); senão, por cima da
@@ -649,6 +664,7 @@ func _visual_estado() -> void:
 
 ## Convidado no coop: fase e concha vêm do anfitrião em boss_info().
 func aplicar_rede(info: Dictionary) -> void:
+	variante = String(info.get("variante", ""))
 	var f := int(info.get("fase", fase))
 	var concha := bool(info.get("concha", shell_hp > 0.0))
 	var rachou := kind == "carapacu" and shell_hp > 0.0 and not concha
@@ -663,7 +679,7 @@ func aplicar_rede(info: Dictionary) -> void:
 		_efeito_ato()
 	shell_hp = shell_max if concha else 0.0
 	if rachou:
-		VfxColossos.concha(main, global_position, kind)
+		VfxColossos.concha(main, global_position, kind_fx())
 	_visual_estado()
 
 
@@ -701,16 +717,20 @@ func pelas_costas(from: Node3D) -> bool:
 	return frente.dot(para_atacante.normalized()) < -0.35
 
 
-func take_hit(amount: float, from: Node3D) -> void:
+func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 	if health <= 0.0:
 		return
+	el = Elementos.do_golpe(from, el)
+	if el == "fogo":
+		burn(2.0)
 	if from != null and from.is_in_group("players") and pelas_costas(from):
 		amount *= MULT_PONTO_FRACO
 		Fx.float_text(global_position + Vector3(0, 2.0, 0), "Ponto fraco!", Color(1.0, 0.6, 0.2))
 	match kind:
 		"carapacu":
 			if shell_hp > 0.0:
-				shell_hp -= amount
+				# a concha é do mesmo elemento: a arma certa quebra mais rápido
+				shell_hp -= amount * Elementos.mult(el, elemento)
 				amount *= 0.25
 				if shell_hp <= 0.0:
 					_crack_shell()
@@ -733,7 +753,7 @@ func take_hit(amount: float, from: Node3D) -> void:
 			if _anchors_alive() > 0:
 				amount *= SINO_MUDO_REDUZ
 				_warn("Os Sinos Mudos protegem o Silêncio: quebre os sinos negros em volta dele!")
-	super.take_hit(amount, from)
+	super.take_hit(amount, from, el)
 	if kind == "silencio":
 		if health <= 0.0:
 			_soltar_sinos_mudos()
@@ -809,7 +829,7 @@ func _warn(text: String) -> void:
 func _crack_shell() -> void:
 	Fx.play("estrondo")
 	Fx.shake(0.5)
-	VfxColossos.concha(main, global_position, kind)
+	VfxColossos.concha(main, global_position, kind_fx())
 	if is_instance_valid(shell):
 		shell.queue_free()
 	_visual_estado()
@@ -930,7 +950,7 @@ func _sentinela_process(delta: float) -> void:
 	if toll_cd <= 0.0 and _alguem_perto(BADALADA_RAIO + 4.0):
 		toll_cd = 10.0 if fase == 1 else 6.5
 		# círculo de preparo na cor da Sentinela, fechando até a badalada (também nos convidados)
-		Combate.aviso_colosso(main, global_position, BADALADA_RAIO, 1.3, kind)
+		Combate.aviso_colosso(main, global_position, BADALADA_RAIO, 1.3, kind_fx())
 		Fx.play_em("sino", global_position, 0.0, 0.05, 0.7)
 		parado_left = 1.7
 		_animar("badalar", 1.3, 0.0, 0.72, true)  # os punhos batem no chão aos 72% da animação
@@ -1075,7 +1095,7 @@ func boss_status() -> String:
 func boss_info() -> Dictionary:
 	var st := boss_status()
 	var cab := "%s  %d / %d" % [boss_name(), int(health), int(max_health)]
-	return {"nome": boss_name(), "kind": kind, "vida": health, "max": max_health, "fase": fase, "fases": 3 if kind == "silencio" else 2, "concha": shell_hp > 0.0, "extra": st.substr(cab.length())}
+	return {"nome": boss_name(), "kind": kind, "elemento": elemento, "variante": variante, "vida": health, "max": max_health, "fase": fase, "fases": 3 if kind == "silencio" else 2, "concha": shell_hp > 0.0, "extra": st.substr(cab.length())}
 
 
 # ---------------------------------------------------------------- O Silêncio (chefe final)

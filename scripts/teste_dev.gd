@@ -5,6 +5,7 @@ extends Node
 ## No coop só o anfitrião usa (ele decide o mundo); os convidados recebem tudo pela rede normalmente.
 
 const BossScript = preload("res://scripts/boss.gd")
+const Elementos = preload("res://scripts/elementos.gd")
 const CHEFES := ["carapacu", "tecelao", "eco", "mae_lodo", "arauto", "silencio"]
 const VELOCIDADES := [1.0, 2.0, 4.0, 8.0]
 
@@ -16,6 +17,8 @@ var sino_imortal := false
 var sem_recarga := false
 ## Noite (ou dia) escolhida no menu para pular.
 var alvo := 2
+## Elemento do próximo colosso chamado ("?" = o do tempo de hoje, "" = o de sempre).
+var elemento := "?"
 var _vel := 0
 
 
@@ -169,20 +172,37 @@ func _exit_tree() -> void:
 # ---------------------------------------------------------------- colossos e monstros
 
 func _menu_colossos() -> void:
-	var o: Array = []
+	var o: Array = [_opt("Elemento: %s  (mudar)" % _nome_elemento(), _mudar_elemento)]
 	for k in CHEFES:
-		o.append(_opt(_nome_chefe(k), _chamar.bind(k), not is_instance_valid(main.colossus)))
+		var v: String = _variante_de(k)
+		o.append(_opt(Elementos.nome_do_colosso(k, _nome_chefe(k), v), _chamar.bind(k), not is_instance_valid(main.colossus)))
 	if is_instance_valid(main.colossus):
 		o.append(_opt("Já há um colosso vivo: derrote-o primeiro.", Callable(), false))
 	o.append(_opt("Voltar", abrir))
 	main.menu.open("Chamar colosso", "Ele sai de um ninho e caminha até o Sino-Brasa, como numa noite de verdade.", o)
 
 
+func _nome_elemento() -> String:
+	return "o do tempo de hoje" if elemento == "?" else "o de sempre" if elemento == "" else Elementos.nome(elemento)
+
+
+func _mudar_elemento() -> void:
+	var ordem: Array = ["?", ""] + Elementos.ORDEM
+	elemento = ordem[(ordem.find(elemento) + 1) % ordem.size()]
+	_menu_colossos()
+
+
+func _variante_de(kind: String) -> String:
+	if elemento == "?":
+		return Elementos.variante(kind, main.tempo)
+	return elemento if Elementos.NOME_VARIANTE.has(kind) else ""
+
+
 func _chamar(kind: String) -> void:
 	if not main.is_night:
 		main._start_night()
 		_tirar_colosso()
-	main._spawn_boss(kind)
+	main._spawn_boss(kind, -1, _variante_de(kind))
 	main.hud.show_message("%s emergiu da névoa em %s." % [main.colossus.boss_name(), main.NINHOS[main.ninho_atual]["nome"]], 4.0)
 
 
@@ -346,6 +366,7 @@ func _menu_tempo() -> void:
 	var o: Array = [_opt("Tempo normal", _tempo_do_dia.bind(""))]
 	for id in main.TempoScript.TIPOS:
 		o.append(_opt(String(main.TempoScript.TIPOS[id]["nome"]), _tempo_do_dia.bind(id)))
+	o.append(_opt(String(main.TempoScript.TROVOADA["nome"]), _tempo_do_dia.bind("trovoada")))
 	o.append(_opt("Terminar a mudança do mapa agora", main.clima.pular))
 	o.append(_opt("Voltar", abrir))
 	main.menu.open("Tempo do dia", "O mapa muda aos poucos (uns 40 s). A última opção pula direto para o fim.", o)

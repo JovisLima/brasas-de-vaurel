@@ -211,7 +211,7 @@ func save_season(main, meio: bool = false) -> void:
 		"inimigos": main.foto_atacantes(),
 		"mochila": Game.mochila(p),
 		"evento": main.evento,
-		"tempo": main.tempo.atual,
+		"tempo": main.tempo.codigo(),
 		"bencaos": main.bencaos,
 		"bichos": main.montarias.para_salvar(),
 		"pira": main.pira.foto() if main.pira != null else [],

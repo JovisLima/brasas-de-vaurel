@@ -69,6 +69,12 @@ func _frases() -> void:
 	igual("Portão do Bosque desabou! Ivo pega as armas.", "Grove Gate collapsed! Ivo takes up arms.")
 	igual("Portão das Salinas desabou! Ivo, Nena e Tito pegam as armas.", "Salt Flats Gate collapsed! Ivo, Nena and Tito take up arms.")
 	igual("Há monstros nos escombros: Portão da Ruína. Derrube-os antes de reerguer.", "There are monsters on the rubble: Ruin Gate. Bring them down before rebuilding.")
+	igual("Noite 4\nCarapaçu de Água emergiu da névoa em Geleira do Vento, a norte!\nVá ao encontro dele antes que chegue ao Sino-Brasa.",
+		"Night 4\nWater Carapaçu emerged from the mist in Wind Glacier, to the north!\nGo meet it before it reaches the Emberbell.")
+	igual("Esta noite vem algo grande. Carapaçu de Água vem aí: use Gelo ou Raio.", "Something big is coming tonight. Water Carapaçu is coming: use Ice or Lightning.")
+	igual("+40% de dano em alvos de Gelo e Sombra. −25% em alvos de Fogo, Água e Terra.", "+40% damage to Ice and Shadow targets. −25% to Fire, Water and Earth targets.")
+	igual("O Tecelão de Cinza", "The Ash Weaver")
+	igual("O Tecelão de Fogo", "Fire Weaver")
 	igual("Bestiário (3/12)  ·  L", "Bestiary (3/12)  ·  L")
 	igual("Bruto  ·  5 derrotados  ·  dica liberada", "Brute  ·  5 defeated  ·  tip unlocked")
 	igual("O Brasalisco agora é seu! Aperte F para montar e desmontar.", "The Embersaur is now yours! Press F to mount and dismount.")

@@ -2529,7 +2529,7 @@ func _run() -> void:
 	check(main.masmorra.dentro(p.global_position) and is_instance_valid(ch_a) and ch_a.kind == "carapacu", "a Arena da Geleira tem o Carapaçu")
 	check(main.altura(p.global_position) > p.global_position.y + 50.0, "a Arena fica debaixo do mapa, sem relevo")
 	ch_a.shell_hp = 0.0
-	ch_a.take_hit(ch_a.health + 10.0, p)
+	ch_a.take_hit(ch_a.health + 10.0, p, "neutro")
 	await wait(0.3)
 	check(ex.arena_vencida("gelo") and ex.chefe_vencido("carapacu"), "vencer na Arena marca o chefe como vencido")
 	ex.sair(p, "gelo")
@@ -2605,6 +2605,21 @@ func _run() -> void:
 	check(dfrente > 0.0 and is_equal_approx(dcostas, dfrente * cc.MULT_PONTO_FRACO), "ponto fraco nas costas do colosso")
 	cc.take_hit(cc.health - cc.max_health * 0.45, null)
 	check(cc.fase == 2 and cc.shell_hp > 0.0 and cc.boss_status().contains("enfurecido"), "colosso se enfurece na fase 2 e junta nova concha")
+	# elementos: toda arma tem um, a vantagem muda o dano e o tempo do dia troca o colosso (completo em elementos_teste)
+	check(Game.WEAPONS.keys().all(func(w): return w == "maos" or main.Elementos.existe(main.Elementos.da_arma(w))), "toda arma tem um elemento")
+	var lobo_el = main._make_enemy("lobo_gelo", Vector3(0, 0.3, -60))
+	lobo_el.health = 1000.0
+	lobo_el.take_hit(100.0, null, "fogo")
+	var de_fogo: float = 1000.0 - lobo_el.health
+	lobo_el.take_hit(100.0, null, "gelo")
+	check(is_equal_approx(de_fogo, 140.0) and is_equal_approx(1000.0 - lobo_el.health - de_fogo, 75.0), "fogo bate mais e gelo menos no Lobo de Gelo")
+	lobo_el.queue_free()
+	var tempo_el: String = main.tempo.codigo()
+	main.tempo.definir("chuva")
+	main._spawn_boss("carapacu", 0)
+	check(main.colossus.boss_name() == "Carapaçu de Água" and main.colossus.elemento == "agua", "na chuva sobe o Carapaçu de Água")
+	main.colossus.queue_free()
+	main.tempo.definir(tempo_el)
 	main.colossus = null
 	cc.queue_free()
 	p.global_position = Vector3(0, 1, 6)
@@ -2699,11 +2714,11 @@ func _run() -> void:
 			"mae_lodo":
 				# (a Poça do Lodo, acampamento do Charco, também tem lodinhos: conta só os novos)
 				var lod0 := _count_kind("lodinho")
-				b.take_hit(b.max_health * 0.3, p)
+				b.take_hit(b.max_health * 0.3, p, "neutro")
 				await wait(0.1)
 				check(_count_kind("lodinho") - lod0 == 3, "Mãe-Lodo se divide")
 				b.burn(5.0)
-				b.take_hit(b.max_health * 0.3, p)
+				b.take_hit(b.max_health * 0.3, p, "neutro")
 				await wait(0.1)
 				check(b.splits_done == 2 and _count_kind("lodinho") - lod0 <= 3, "fogo impede a divisão")
 			"tecelao":
@@ -2743,7 +2758,7 @@ func _run() -> void:
 				check(b.eco_carga_left <= 0.0 and b.exposto_left > 0.0 and b.stun_left > 0.0, "golpe nas costas interrompe o Rugido-Eco")
 				var hp_e2: float = b.health
 				p.global_position = b.global_position + frente_e * 4.0 + Vector3(0, 1, 0)
-				b.take_hit(20.0, p)
+				b.take_hit(20.0, p, "neutro")
 				check(hp_e2 - b.health >= 39.0, "Eco-de-Pedra exposto leva dano em dobro (%d)" % int(hp_e2 - b.health))
 				p.global_position = Vector3(0, 1, 4.5)
 			"silencio":

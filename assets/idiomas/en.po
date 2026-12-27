@@ -7451,6 +7451,96 @@ msgstr "Ends in %s"
 msgid "%s: ver o que está ajudando ou atrapalhando você"
 msgstr "%s: see what is helping or hindering you"
 
+msgid "Água"
+msgstr "Water"
+
+msgid "Raio"
+msgstr "Lightning"
+
+msgid "Terra"
+msgstr "Earth"
+
+msgid "Sombra"
+msgstr "Shadow"
+
+msgid "Elemento"
+msgstr "Element"
+
+msgid "Carapaçu de %s"
+msgstr "%s Carapaçu"
+
+msgid "O Tecelão de %s"
+msgstr "%s Weaver"
+
+msgid "Mãe-Lodo de %s"
+msgstr "%s Mudmother"
+
+msgid "Eco de %s"
+msgstr "%s Echo"
+
+msgid "Sentinela de %s"
+msgstr "%s Sentinel"
+
+msgid "Arauto de %s"
+msgstr "%s Herald"
+
+msgid "Elemento: %s"
+msgstr "Element: %s"
+
+msgid "+%d%% de dano em alvos de %s. −%d%% em alvos de %s."
+msgstr "+%d%% damage to %s targets. −%d%% to %s targets."
+
+msgid "Elemento: %s. Fraqueza: %s. Resiste a %s."
+msgstr "Element: %s. Weakness: %s. Resists %s."
+
+msgid "Sem elemento: todas as armas batem igual."
+msgstr "No element: every weapon hits the same."
+
+msgid "Elemento: o da terra em que vive (Terra no Bosque, Gelo na Geleira, Fogo nas Cinzas)."
+msgstr "Element: that of the land it lives in (Earth in the Woods, Ice on the Glacier, Fire in the Ashes)."
+
+msgid "O tempo do dia pode trocar o elemento dele: chuva traz Água, trovoada Raio, nevasca Gelo, chuva de cinzas Fogo e neblina Sombra."
+msgstr "The day's weather can change its element: rain brings Water, a thunderstorm Lightning, a blizzard Ice, ash rain Fire and fog Shadow."
+
+msgid "%s vem aí: use %s ou %s."
+msgstr "%s is coming: use %s or %s."
+
+msgid "%s é de %s: use %s ou %s."
+msgstr "%s belongs to %s: use %s or %s."
+
+msgid "Esta noite vem algo grande. %s"
+msgstr "Something big is coming tonight. %s"
+
+msgid "Ele sobe esta noite. %s Reforce portões e torres e encha o frasco."
+msgstr "It rises tonight. %s Reinforce gates and towers and fill the flask."
+
+msgid "Ele sobe amanhã à noite. Reforce portões e torres e encha o frasco."
+msgstr "It rises tomorrow night. Reinforce gates and towers and fill the flask."
+
+msgid "Fraco contra"
+msgstr "Weak to"
+
+msgid "Eficaz!"
+msgstr "Effective!"
+
+msgid "Resistiu"
+msgstr "Resisted"
+
+msgid "Trovoada"
+msgstr "Thunderstorm"
+
+msgid "Chuva com raios. Não faz mal a ninguém e apaga as queimadas, mas o que sobe da névoa num dia assim vem carregado."
+msgstr "Rain with lightning. It harms no one and puts out the wildfires, but whatever rises from the mist on a day like this comes charged."
+
+msgid "Elemento: %s  (mudar)"
+msgstr "Element: %s  (change)"
+
+msgid "o do tempo de hoje"
+msgstr "today's weather"
+
+msgid "o de sempre"
+msgstr "the usual one"
+
 msgid "Isso! O que você junta vai para a mochila, e o Ivo e a Nena usam direto dela."
 msgstr "That's it! What you gather goes into your backpack, and Ivo and Nena use it straight from there."
 
