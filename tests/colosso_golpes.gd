@@ -5,6 +5,7 @@
 ## Um tipo pode levar o elemento da variante: carapacu+fogo.
 extends Node
 
+const Estados = preload("res://scripts/estados_elementais.gd")
 const TIPOS := ["eco", "carapacu", "mae_lodo", "tecelao", "arauto", "sentinela", "silencio"]
 var falhas := 0
 
@@ -68,6 +69,7 @@ func _medir(main, tipo: String, tempo: float) -> void:
 		p.global_position = Vector3(onde.x, main.altura(onde) + 0.1, onde.z)
 		p.velocity = Vector3.ZERO
 		p.dead = false
+		Estados.passo_jogador(p, get_physics_process_delta_time())  # o choque e a queimadura também passam
 		maior = maxf(maior, absf(c.visual.position.y))
 		if novo:
 			if c.golpe != "" and antes == "":
