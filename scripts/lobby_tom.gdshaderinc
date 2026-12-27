@@ -10,10 +10,12 @@ const float FD = 0.2;
 const float FE = 0.01;
 const float FF = 0.3;
 
-// `cor` = a cor que se quer ver na tela; `srgb` = OUTPUT_IS_SRGB. Devolve o ALBEDO.
-vec3 cor_pintada(vec3 cor, bool srgb) {
-	cor = clamp(cor, 0.0, 1.0);
-	vec3 luz = mix(pow((cor + 0.055) / 1.055, vec3(2.4)), cor / 12.92, lessThan(cor, vec3(0.04045)));
+// `tinta` = a cor que se quer ver na tela; `srgb` = OUTPUT_IS_SRGB. Devolve o ALBEDO.
+// O nome não pode ser o de um uniform de quem inclui (`cor`, por exemplo): no Forward+ a Godot troca um pelo outro
+// e o shader não compila; no modo de compatibilidade não aparece erro nenhum.
+vec3 cor_pintada(vec3 tinta, bool srgb) {
+	vec3 vista = clamp(tinta, 0.0, 1.0);
+	vec3 luz = mix(pow((vista + 0.055) / 1.055, vec3(2.4)), vista / 12.92, lessThan(vista, vec3(0.04045)));
 	float topo = (BRANCO * (FA * BRANCO + FC * FB) + FD * FE) / (BRANCO * (FA * BRANCO + FB) + FD * FF) - FE / FF;
 	vec3 y = luz * topo + FE / FF;
 	vec3 a = FA * (1.0 - y);
