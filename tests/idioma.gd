@@ -31,6 +31,7 @@ func _ready() -> void:
 		print("  · ", String(s).replace("\n", " ⏎ "), "   [", sobras[s], "]")
 	if falhas.is_empty():
 		print("IDIOMA OK")
+		IdiomaScript.aplicar("en")  # fecha em inglês: a saída já travou assim (o código deixa de ser 0)
 		get_tree().quit(0)
 	else:
 		print("IDIOMA FALHOU: ", ", ".join(falhas))

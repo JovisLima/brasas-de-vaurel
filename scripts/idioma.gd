@@ -49,6 +49,14 @@ static func aplicar(codigo: String) -> void:
 		TranslationServer.set_locale("pt_BR")
 
 
+## Ao fechar o jogo: tira a tradução da Godot antes de ela desligar os scripts. Com o inglês ligado, a Godot ainda
+## guardava este objeto depois disso, e o jogo travava na saída.
+static func desligar() -> void:
+	if _ativa != null:
+		TranslationServer.remove_translation(_ativa)
+		_ativa = null
+
+
 static func atual() -> String:
 	return "en" if _ativa != null and TranslationServer.get_locale().begins_with("en") else "pt"
 
