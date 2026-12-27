@@ -38,8 +38,8 @@ const MARE_FUNDA := {"raio": 8.0, "dura": 2.5, "vezes": 5, "dano": 0.4, "fim": 2
 ## Passo do Eco: distância, velocidade, meia largura, dano, e quando e com quanto o eco repete.
 const PASSO := {"alcance": 7.0, "vel": 28.0, "meia": 1.2, "dano": 2.0, "eco": 0.45, "eco_dano": 1.0}
 const CORO := {"raio": 7.0, "vezes": 6, "cada": 0.22, "dano": 5.0}
-## Flecha da Sentinela: atravessa e estoura no fim (raio).
-const FLECHA := {"alcance": 16.0, "vel": 26.0, "meia": 1.0, "dano": 2.2, "tonto": 1.5, "raio": 3.0}
+## Flecha da Sentinela: atravessa, congela (estados_elementais.gd) e estoura no fim (raio).
+const FLECHA := {"alcance": 16.0, "vel": 26.0, "meia": 1.0, "dano": 2.2, "raio": 3.0}
 const CHUVA := {"raio": 6.0, "dura": 3.0, "vezes": 6, "dano": 4.5, "longe": 14.0, "adiante": 6.0}
 
 
@@ -93,16 +93,17 @@ static func depois(p, acertos: Array, dmg: float) -> void:
 					e.lentidao(2.0, 0.6)
 					puxar(e, p.global_position, 1.7)
 		"presas_eco":
-			if vivos.is_empty():
+			var centro = vivos[0] if not vivos.is_empty() else acertos[0]
+			if not is_instance_valid(centro):
 				return
-			var de: Vector3 = vivos[0].global_position
+			var de: Vector3 = centro.global_position
 			var perto := _em_volta(p, de, ECO_RAIO).filter(func(e): return not e in acertos)
 			perto.sort_custom(func(a, b): return Util.flat_dist(a.global_position, de) < Util.flat_dist(b.global_position, de))
 			perto = perto.slice(0, 2)
 			var ate: Array = perto.map(func(e): return e.global_position)
 			_visual(p, "eco", de, 1.0, 0.0, [p.global_position, ate])
-			if perto.is_empty():
-				vivos[0].take_hit(dmg * ECO_SOZINHO, p)
+			if perto.is_empty() and acertos.size() == 1 and not vivos.is_empty():
+				centro.take_hit(dmg * ECO_SOZINHO, p)
 			for e in perto:
 				e.take_hit(dmg * ECO_DANO, p)
 
@@ -139,7 +140,10 @@ static func mira_de(arma: String, forte: bool) -> Dictionary:
 	var c: Dictionary = {"ancora_mare": ARRASTAO, "presas_eco": PASSO, "arco_sentinela": FLECHA}.get(arma, {})
 	if c.is_empty():
 		return {}
-	return {"forma": "faixa", "alcance": c["alcance"], "meia": c["meia"], "cor": Game.WEAPONS[arma]["cor"]}
+	var d := {"forma": "faixa", "alcance": c["alcance"], "meia": c["meia"], "cor": Game.WEAPONS[arma]["cor"]}
+	if c.has("raio"):
+		d["estoura"] = c["raio"]
+	return d
 
 
 ## O jogador vai junto com a habilidade? No computador de quem joga (o convidado anda sozinho e o anfitrião só confere).
@@ -160,6 +164,8 @@ static func _arrastao(p, dmg: float) -> void:
 		if _vivo(e):
 			e.stun(float(ARRASTAO["tonto"])))
 	var ate: Vector3 = p.global_position if is_instance_valid(p) and p.is_inside_tree() else de
+	if ate.distance_to(de) > float(ARRASTAO["alcance"]):
+		ate = de  # foi levado para longe com a âncora no ar: ela puxa para onde ele estava
 	for e in pegos:
 		if _vivo(e):
 			puxar(e, ate, 1.8, 1.0, 0.85)
@@ -193,15 +199,20 @@ static func _passo_do_eco(p, dmg: float) -> void:
 	var main = p.main
 	var de: Vector3 = p.global_position
 	var dir := _rumo(p)
-	if not p.remoto:
-		levar(p, false)
 	var dura := float(PASSO["alcance"]) / float(PASSO["vel"])
+	if p.remoto:
+		p.esquiva_left = maxf(p.esquiva_left, dura + 0.15)  # ele já anda na tela dele; a folga é a da rede, como ao rolar
+	else:
+		levar(p, false)
 	_visual(p, "passo_eco", de, float(PASSO["alcance"]), dura, [dir])
-	await _varrer(p, de, dir, PASSO, func(e, el, quem): e.take_hit(dmg * float(PASSO["dano"]), quem, el))
+	await _varrer(p, de, dir, PASSO, func(e, el, quem): e.take_hit(dmg * float(PASSO["dano"]), quem, el), null, true)
+	var foi := _ate_onde_foi(p, de, dir, float(PASSO["alcance"]))
 	if not await _espera(main, float(PASSO["eco"]) - dura):
 		return
-	_visual_em(main, "raio", "passo_eco_volta", de, float(PASSO["alcance"]), dura, [dir])
-	await _varrer(p if is_instance_valid(p) else null, de, dir, PASSO, func(e, _el, quem): e.take_hit(dmg * float(PASSO["eco_dano"]), quem, "raio"), main)
+	var volta := PASSO.duplicate()
+	volta["alcance"] = foi
+	_visual_em(main, "raio", "passo_eco_volta", de, foi, dura, [dir])
+	await _varrer(p if is_instance_valid(p) else null, de, dir, volta, func(e, _el, quem): e.take_hit(dmg * float(PASSO["eco_dano"]), quem, "raio"), main)
 
 
 ## Seis ecos do jogador golpeiam em volta, um depois do outro; cada um fere todos os que estiverem no raio.
@@ -225,8 +236,7 @@ static func _flecha(p, dmg: float) -> void:
 	_visual(p, "flecha_sentinela", de, float(FLECHA["alcance"]), dura, [dir])
 	var feridos: Array = await _varrer(p, de, dir, FLECHA, func(e, el, quem):
 		e.take_hit(dmg * float(FLECHA["dano"]), quem, el)
-		if _vivo(e):
-			e.stun(float(FLECHA["tonto"]), "gelo"))
+		_mal(e, "gelo", quem))
 	if not is_instance_valid(main) or not main.is_inside_tree():
 		return
 	var fim := de + dir * float(FLECHA["alcance"])
@@ -234,8 +244,7 @@ static func _flecha(p, dmg: float) -> void:
 	for e in _no_raio(main, fim, float(FLECHA["raio"])):
 		if not e in feridos:
 			e.take_hit(dmg * float(FLECHA["dano"]), _quem(p), "gelo")
-			if _vivo(e):
-				e.stun(float(FLECHA["tonto"]), "gelo")
+			_mal(e, "gelo", _quem(p))
 
 
 static func _chuva(p, dmg: float) -> void:
@@ -280,13 +289,8 @@ static func puxar(e, ate: Vector3, sobra: float, quanto: float = 1.0, pesado: fl
 
 ## Põe o mal do elemento na hora, se ele ainda não o tem.
 static func _mal(e, el: String, p) -> void:
-	if not _vivo(e) or el == e.elemento:
-		return
-	if e.estados == null:
-		e.estados = EstadosElementais.new()
-		e.estados.dono = e
-	if not e.estados.ativos.has(el):
-		e.estados.disparar(el, p)
+	if _vivo(e) and (e.estados == null or not e.estados.ativos.has(el)):
+		EstadosElementais.por(e, el, p)
 
 
 static func _vivo(e) -> bool:
@@ -312,13 +316,24 @@ static func _no_raio(main, onde: Vector3, raio: float) -> Array:
 
 ## Espera no tempo do jogo (pausa junto). Devolve false se o mundo acabou no meio.
 static func _espera(main, segundos: float) -> bool:
+	if not is_instance_valid(main) or not main.is_inside_tree():
+		return false
 	if segundos > 0.0:
 		await main.get_tree().create_timer(segundos, false).timeout
 	return is_instance_valid(main) and main.is_inside_tree()
 
 
-## Corre de `de` na direção `dir` e chama `faz(inimigo, elemento, quem bateu)` uma vez em cada um que a frente alcança. Devolve quem pegou.
-static func _varrer(p, de: Vector3, dir: Vector3, c: Dictionary, faz: Callable, mundo = null) -> Array:
+## Quantos metros o corpo de `p` avançou de `de` na direção `dir`, com a folga do braço: numa parede ele para antes de `alcance`.
+## O convidado anda na máquina dele e a posição chega atrasada: vale o avanço inteiro.
+static func _ate_onde_foi(p, de: Vector3, dir: Vector3, alcance: float) -> float:
+	if not is_instance_valid(p) or p.remoto:
+		return alcance
+	return minf(alcance, maxf(0.0, (p.global_position - de).dot(dir)) + 0.6)
+
+
+## Corre de `de` na direção `dir` e chama `faz(inimigo, elemento, quem bateu)` uma vez em cada um que a frente alcança.
+## `com_corpo`: a frente não passa de onde o jogador chegou. Devolve quem pegou.
+static func _varrer(p, de: Vector3, dir: Vector3, c: Dictionary, faz: Callable, mundo = null, com_corpo := false) -> Array:
 	var main = mundo if mundo != null else p.main
 	var el := Elementos.da_arma(p.weapon_id) if p != null else ""
 	var tree: SceneTree = main.get_tree()
@@ -331,8 +346,9 @@ static func _varrer(p, de: Vector3, dir: Vector3, c: Dictionary, faz: Callable, 
 		if tree.paused:
 			continue
 		andou = minf(float(c["alcance"]), andou + float(c["vel"]) * main.get_physics_process_delta_time())
+		var ate := de + dir * (minf(andou, _ate_onde_foi(p, de, dir, andou)) if com_corpo else andou)
 		for e in Util.no_andar(de, tree.get_nodes_in_group("enemies")):
-			if not e in pegos and _vivo(e) and Util.dist_linha(e.global_position, de, de + dir * andou) < float(c["meia"]) + float(e.hit_radius):
+			if not e in pegos and _vivo(e) and Util.dist_linha(e.global_position, de, ate) < float(c["meia"]) + float(e.hit_radius):
 				pegos.append(e)
 				faz.call(e, el, _quem(p))
 	return pegos

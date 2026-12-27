@@ -46,7 +46,7 @@ const SONS := {
 	"mare_funda": ["mg_afundar", 2.0, 0.75], "mare_quebra": ["agua_onda", 4.0, 0.8], "eco": ["el_raio", -11.0, 1.4],
 	"passo_eco": ["raio_cai", -3.0, 1.35], "passo_eco_volta": ["raio_cai", -7.0, 1.6], "coro_trovoes": ["trovao", 0.0, 1.15],
 	"vigilia": ["mg_gelo", -7.0, 1.3], "flecha_sentinela": ["arco_solta", 3.0, 0.75], "flecha_estoura": ["gelo_brota", 2.0, 0.9],
-	"chuva_vigilia": ["gelo_brota", 0.0, 1.15],
+	"chuva_vigilia": ["arco_solta", 3.0, 0.85],
 	# Baluarte (escudo de bronze)
 	"aparo": ["metal", -7.0, 1.25], "investida": ["golpe", 0.0, 0.75], "escudada": ["impacto_pesado", -2.0, 1.1],
 	"muralha_viva": ["hab_muralha_viva", 1.0, 1.0], "pancada_escudo": ["hab_muralha_viva", 2.0, 0.78],

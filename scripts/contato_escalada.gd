@@ -169,7 +169,7 @@ func _guardar_arma(sim: bool) -> void:
 	var aparece: bool = not sim and na_mao and not corpo.morto
 	corpo.mostrar_armas(aparece, aparece and corpo.acao != "beber")
 	if sim and corpo.arma_na_esq():
-		_nas_costas = load("res://scripts/equipamento.gd").nas_costas(corpo, corpo.arma_id)
+		_nas_costas = load("res://scripts/equipamento.gd").nas_costas(corpo, corpo.arma_id, String(corpo.dono.pintura) if "pintura" in corpo.dono else "")
 		return
 	if not sim or corpo.punho.get_child_count() == 0:
 		return

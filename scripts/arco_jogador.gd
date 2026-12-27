@@ -8,30 +8,32 @@ const Equipamento = preload("res://scripts/equipamento.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Util = preload("res://scripts/util.gd")
 
-## Por arco: onde a corda prende em cima e embaixo, medido do punho (x, y), até onde ela fica para trás solta, cor da
-## corda e cor da flecha.
+## Por arco: onde a corda prende em cima e embaixo, medido do punho (x, y), até onde ela fica para trás solta, em que x
+## as duas metades dobram (o aro da frente: no punho, ele se partia em dois), cor da corda e cor da flecha.
 const ARCOS := {
-	"arco_sentinela": {"cima": Vector2(-0.005, 0.735), "baixo": Vector2(-0.005, -0.565), "solta": -0.085, "corda": Color(0.72, 0.93, 1.0), "luz": Color(0.45, 0.85, 1.0)},
+	"arco_sentinela": {"cima": Vector2(-0.005, 0.735), "baixo": Vector2(-0.005, -0.565), "solta": -0.085, "eixo": 0.21, "corda": Color(0.72, 0.93, 1.0), "luz": Color(0.45, 0.85, 1.0)},
 }
 ## Flechas encaixadas em cada golpe: [quantas, abertura entre elas (graus), quanto a flecha engrossa com a corda toda puxada].
 const NO_ARCO := {
 	"arco_leque": [3, 9.0, 1.2],
-	"arco_perfura": [1, 0.0, 2.2],
-	"arco_perfura_forte": [1, 0.0, 3.0],
-	"flecha_da_sentinela": [1, 0.0, 3.4],
-	"chuva_de_vigilia": [1, 0.0, 2.4],
+	"arco_perfura": [1, 0.0, 1.7],
+	"arco_perfura_forte": [1, 0.0, 2.2],
+	"flecha_da_sentinela": [1, 0.0, 2.4],
+	"chuva_de_vigilia": [1, 0.0, 1.8],
 }
 ## Quanto as duas metades do arco dobram para trás com a corda toda puxada.
 const DOBRA := deg_to_rad(8.0)
 ## Do punho até a mão que puxa, com a corda no queixo (m).
 const PUXADA := 0.62
+## A que altura do punho a flecha passa (m).
+const MIRA := 0.02
 
 var mao: Node3D
 var flecha: Node3D
 ## As flechas dentro de `flecha`: a do meio e as duas do leque.
 var _flechas: Array[Node3D] = []
 var _dados := {}
-## As duas metades do arco, cada uma dobrando em volta do punho.
+## As duas metades do arco, cada uma dobrando em volta do "eixo".
 var _laminas: Array[Node3D] = []
 static var _metades := {}
 var _cordas: Array[MeshInstance3D] = []
@@ -114,12 +116,12 @@ static func _partir(malha: Mesh, corte: float) -> Array:
 func _nova_flecha() -> Node3D:
 	var n := Node3D.new()
 	var luz: Color = _dados["luz"]
-	var haste := Util.mesh(n, Util.cyl(0.007, 0.007, 0.74, 6), Color(0.62, 0.8, 0.88), Vector3(0.37, 0, 0), 0.5)
+	var haste := Util.mesh(n, Util.cyl(0.007, 0.007, 0.74, 6), Color(0.5, 0.72, 0.84), Vector3(0.37, 0, 0), 0.25)
 	haste.rotation.z = -PI / 2.0
-	var bico := Util.mesh(n, Util.cyl(0.0, 0.026, 0.13, 5), luz, Vector3(0.79, 0, 0), 2.2)
+	var bico := Util.mesh(n, Util.cyl(0.0, 0.026, 0.13, 5), luz, Vector3(0.79, 0, 0), 1.0)
 	bico.rotation.z = -PI / 2.0
 	for k in 3:
-		var pena := Util.mesh(n, Util.box(Vector3(0.1, 0.045, 0.004)), Color(0.8, 0.92, 0.98), Vector3(0.06, 0, 0), 0.4)
+		var pena := Util.mesh(n, Util.box(Vector3(0.1, 0.045, 0.004)), Color(0.55, 0.8, 0.92), Vector3(0.06, 0, 0), 0.15)
 		pena.rotation.x = TAU * k / 3.0
 		pena.position += Basis(Vector3.RIGHT, TAU * k / 3.0) * Vector3(0, 0.022, 0)
 	for m in n.find_children("*", "MeshInstance3D", true, false):
@@ -127,8 +129,11 @@ func _nova_flecha() -> Node3D:
 	return n
 
 
-func _ponta(k: int, puxa: float) -> Vector2:
-	return (_dados["cima" if k == 0 else "baixo"] as Vector2).rotated(DOBRA * puxa * (1.0 if k == 0 else -1.0))
+## Quanto a metade `k` dobra com a corda puxada.
+func _dobra(k: int, puxa: float) -> Transform3D:
+	var eixo := Vector3(float(_dados["eixo"]), 0, 0)
+	var b := Basis(Vector3.BACK, DOBRA * puxa * (1.0 if k == 0 else -1.0))
+	return Transform3D(b, eixo - b * eixo)
 
 
 ## O corpo de quem segura (corpo.gd), para saber quando a mão está na corda.
@@ -151,13 +156,18 @@ func _process(delta: float) -> void:
 	var solto := Vector3(float(_dados["solta"]), 0, 0)
 	if corda > 0.0:
 		var m := global_transform.affine_inverse() * mao.global_position
-		m = solto.lerp(Vector3(minf(m.x, solto.x), m.y, m.z), smoothstep(0.0, 1.0, corda))
+		# a mão chega de lado: ela só leva a corda quando entra na linha da flecha, senão a flecha sai apontada para o chão
+		var fora := Vector2(m.y - MIRA, m.z)
+		var recua := maxf(solto.x - m.x, 0.0)
+		var pega := smoothstep(0.0, 1.0, corda) * (1.0 - smoothstep(0.4, 1.6, fora.length() / (recua + 0.1)))
+		fora = fora.limit_length(0.03 + 0.34 * recua)
+		m = solto.lerp(Vector3(solto.x - recua, MIRA + fora.x, fora.y), pega)
 		var quanto := clampf((solto.x - m.x) / (PUXADA + solto.x), 0.0, 1.0)
 		if quanto < _puxa - 0.4:
 			_treme = 1.0
 		_puxa = quanto
 		_esticar(m, quanto)
-		var d := (Vector3(0.0, 0.02, 0.0) - m).normalized()
+		var d := (Vector3(0.0, MIRA, 0.0) - m).normalized()
 		flecha.transform = Transform3D(Basis(Quaternion(Vector3.RIGHT, d)), m)
 		_encaixar(NO_ARCO.get(String(c.coreo.nome), [1, 0.0, 1.0]), quanto)
 	elif _puxa > 0.0 or _treme > 0.0:
@@ -182,9 +192,9 @@ func _encaixar(como: Array, puxa: float) -> void:
 ## A corda vai de uma ponta à outra passando por `meio`; as lâminas cedem com ela.
 func _esticar(meio: Vector3, puxa: float) -> void:
 	for k in 2:
-		var p2 := _ponta(k, puxa)
-		var ponta := Vector3(p2.x, p2.y, 0)
-		_laminas[k].rotation.z = DOBRA * puxa * (1.0 if k == 0 else -1.0)
+		_laminas[k].transform = _dobra(k, puxa)
+		var prende: Vector2 = _dados["cima" if k == 0 else "baixo"]
+		var ponta := _laminas[k].transform * Vector3(prende.x, prende.y, 0)
 		var d := ponta - meio
 		var y := d.normalized()
 		var x := Vector3.BACK.cross(y).normalized()

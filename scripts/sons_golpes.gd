@@ -41,6 +41,10 @@ const GRAVE := [1.0, 0.92, 0.84]
 const HABILIDADES := {"corte_do_sino": 0.95, "sino_rachado": 0.8, "casco_partilhado": 0.9, "afundar": 0.7, "mare_de_lodo": 0.65, "dobre_do_arauto": 0.75,
 	"orbe_profano": 0.95, "eclipse_profano": 0.75, "onda_de_choque": 0.75, "pele_de_bigorna": 0.85, "investida_escudo": 0.8, "rede": 0.85,
 	"arrastao": 0.7, "mare_funda": 0.65, "passo_do_eco": 1.35, "coro_de_trovoes": 1.2}
+## Arma de corda: no lugar do assobio, a corda estica enquanto o ataque pesado é segurado e estala no tiro -> afinação do estalo.
+const DE_CORDA := {"arco_sentinela": 1.05}
+## Habilidades com som já no começo do gesto: [som, volume, afinação].
+const NO_COMECO := {"flecha_da_sentinela": ["arco_puxa", -6.0, 1.7], "chuva_de_vigilia": ["arco_puxa", -6.0, 1.6]}
 ## Quem está longe ouve pela distância (Fx.play_em); a câmera fica a uns 18 m, então o som sai mais forte de lá.
 const LONGE := 6.0
 
@@ -51,12 +55,21 @@ static func evento(p, nome: String, ev: Array) -> void:
 	if not Combos.GOLPES.has(nome):
 		if aviso == "corte" and HABILIDADES.has(nome):
 			_tocar(p, "golpe", -4.0, 0.08, float(HABILIDADES[nome]))
+		elif aviso == "comeca" and NO_COMECO.has(nome):
+			var c: Array = NO_COMECO[nome]
+			_tocar(p, String(c[0]), float(c[1]), 0.05, float(c[2]))
 		return
 	var a: Array = ARMAS.get(String(p.weapon_id), ARMAS["maos"])
 	var n := Combos.nivel(nome)
-	if aviso == "corte":
+	var corda := float(DE_CORDA.get(String(p.weapon_id), 0.0))
+	if corda > 0.0:
+		if aviso == "prepara":
+			_tocar(p, "arco_puxa", -8.0, 0.05, 1.5)
+		elif aviso == "acerto":
+			_tocar(p, "arco_solta", ASSOBIO[n], 0.06, corda * GRAVE[n])
+	elif aviso == "corte":
 		_tocar(p, "golpe", ASSOBIO[n] + float(a[1]), 0.1, float(a[0]) * GRAVE[n])
-	elif aviso == "acerto" and (n > 0 or _fecha_combo(p.arma_dos_golpes() if p.has_method("arma_dos_golpes") else String(p.weapon_id), nome)):
+	if aviso == "acerto" and (n > 0 or _fecha_combo(p.arma_dos_golpes() if p.has_method("arma_dos_golpes") else String(p.weapon_id), nome)):
 		# o Mago solta o elemento da vez, que nem sempre é o da arma
 		var el: String = p.elemento_da_mao() if p.has_method("elemento_da_mao") else ""
 		_tocar(p, String(a[2]) if el in ["", Elementos.da_arma(String(p.weapon_id))] else "el_" + el, ELEMENTO[n], 0.05, float(a[3]) * GRAVE[n])

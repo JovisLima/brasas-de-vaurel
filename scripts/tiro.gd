@@ -223,6 +223,7 @@ func _ferir(alvos: Array, op: Dictionary = {}) -> void:
 	op["segue"] = bool(leva["acertou"])
 	op["quieto"] = agora - int(leva["quando"]) < JUNTOS
 	op["onde"] = global_position
+	op["arma"] = arma
 	var acertou: bool = false
 	if _tem("ao_acertar"):
 		acertou = (g["ao_acertar"] as Callable).call(alvos, dano, op)

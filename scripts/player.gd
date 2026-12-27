@@ -315,6 +315,7 @@ var arvore: Array = []
 var skill2_cd := 0.0
 ## No convidado, quanto tempo a fotografia do anfitrião ainda pode trazer a E pronta, de antes de ele saber que ela saiu.
 var skill_rede := 0.0
+var arma_rede := 0.0  # o mesmo para a Especial e a Suprema da arma
 ## Segundos que a R já foi adiantada por abates (vai na fotografia: o convidado desconta a diferença).
 var r_adiantada := 0.0
 ## Efeitos dos nós 6 a 10 da árvore, em segundos que faltam (quem conta é o anfitrião ou o jogo solo).
@@ -648,9 +649,10 @@ func _realcar_modelo() -> void:
 	Util.realcar(modelo, Color(0, 0, 0, 0), 0.0, cor_x)
 	# a arma fica fora da silhueta: no golpe ela passa por trás e por dentro do inimigo (ou do tronco) e piscava
 	# na cor do ofício por cima dele
-	if weapon != null:
-		for mi in weapon.find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).material_overlay = null
+	for mao in [weapon, corpo.punho_esq if corpo != null else null]:
+		if mao != null:
+			for mi in mao.find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_overlay = null
 
 
 ## O personagem é do Tripo (textura própria, sem troca de pele).
@@ -934,6 +936,7 @@ func _physics_process(delta: float) -> void:
 	skill_cd -= delta
 	skill2_cd -= delta
 	skill_rede -= delta
+	arma_rede -= delta
 	bardo.passo(delta)
 	frasco_cd -= delta
 
@@ -2041,6 +2044,11 @@ func _attack(forte: bool = false, so_dano: bool = false, nome: String = "") -> v
 ## agora mesmo (sem outro tremor e outro som), "extra" = já atravessou alguém, "fracao" = parte do dano, "onde" = onde
 ## bateu. Devolve true se acertou algum inimigo.
 func _acertar(alvos: Array, dmg: float, g: Dictionary, forte: bool, el: String = "", op: Dictionary = {}) -> bool:
+	# a flecha chega depois de trocar de arma: vale o elemento da que atirou, sem a passiva da que está na mão
+	var trocou: bool = op.has("arma") and String(op["arma"]) != arma_dos_golpes()
+	var na_mao := "" if trocou else weapon_id
+	if trocou and el == "":
+		el = Elementos.da_arma(String(op["arma"]))
 	var acertos: Array = []
 	for t in alvos:
 		if not is_instance_valid(t):
@@ -2051,19 +2059,19 @@ func _acertar(alvos: Array, dmg: float, g: Dictionary, forte: bool, el: String =
 		if inimigo and not forte and talento("arco_cheio") <= 0.0 and (not acertos.is_empty() or bool(op.get("extra", false))):
 			golpe *= DANO_EXTRA
 		if inimigo:
-			if weapon_id == "martelo_pedra":
+			if na_mao == "martelo_pedra":
 				t.burn(3.0, self)
 				HabArma.visual(main, ["chama", t.global_position, 1.0, Color(1.0, 0.5, 0.18), 3.0], true)
-			elif weapon_id == "machado_pedra" and randf() < 0.12:
+			elif na_mao == "machado_pedra" and randf() < 0.12:
 				t.stun(0.4)
 				HabArma.visual(main, ["tonto", t.global_position, 1.0, Color(0.8, 0.8, 0.85), 0.6], true)
-			elif weapon_id == "cetro_brasa_negra":
+			elif na_mao == "cetro_brasa_negra":
 				t.burn(2.0, self)
 				HabArma.visual(main, ["chama_profana", t.global_position, 1.0, Game.WEAPONS[weapon_id]["cor"], 2.0], true)
-			elif weapon_id == "lanca_sal":
+			elif na_mao == "lanca_sal":
 				t.lentidao(1.5, 0.7)
 				HabArma.visual(main, ["sal", t.global_position, 1.0, Color(0.95, 0.8, 0.88), 0.0], true)
-			golpe = _habilidade_antes(t, golpe) * _critico(t)
+			golpe = (golpe if trocou else _habilidade_antes(t, golpe)) * _critico(t)
 			acertos.append(t)
 		if inimigo and el != "":
 			t.take_hit(golpe, self, el)
@@ -2082,10 +2090,11 @@ func _acertar(alvos: Array, dmg: float, g: Dictionary, forte: bool, el: String =
 		PaisagemSonora.acerto(acertos, forte, onde, remoto)
 		if not remoto:
 			_sentir_golpe(forte)
-	if not bool(op.get("segue", false)):
+	var conta: bool = not trocou and not bool(op.get("segue", false))
+	if conta:
 		_habilidade_depois(acertos, dmg)
 	baluarte.acertou(acertos, dmg)
-	if Game.WEAPONS[weapon_id].has("suprema") and not bool(op.get("segue", false)):
+	if conta and Game.WEAPONS[weapon_id].has("suprema"):
 		furia = mini(Game.SUPREMA_GOLPES, furia + (2 if forte else 1))
 	return true
 
@@ -2119,7 +2128,7 @@ func elemento_da_mao() -> String:
 ## Os números do golpe de tiro `nome` (combos.gd), já com o que a classe e a árvore mudam. É sempre uma cópia.
 func dados_do_tiro(nome: String) -> Dictionary:
 	var g: Dictionary = Combos.golpe(nome).duplicate()
-	if mago.eh():
+	if mago.atira():
 		mago.no_tiro(g, nome)
 	return g
 
@@ -2481,6 +2490,12 @@ func usar_arma(forte: bool) -> void:
 		return
 	if Rede.cliente():
 		ArmasElementais.levar(self, forte)
+		# a conta de verdade é a do anfitrião e chega na foto lenta: até lá não dá para apertar de novo
+		if forte:
+			furia = 0
+		else:
+			arma_cd = float(w["especial"]["recarga"])
+		arma_rede = 0.6
 		Rede.acao.rpc_id(1, "arma_hab", [forte, facing])
 		return
 	HabArma.usar(self, forte)
@@ -3047,7 +3062,7 @@ func levantar() -> void:
 	respawn_left = 0.0
 	health = max_health * REVIVER_VIDA
 	visual.visible = true
-	weapon.visible = true
+	_mostrar_armas(true)
 	_mostrar_escudo(true)
 	if corpo != null and corpo.clipes:
 		corpo.levantar()
@@ -3081,7 +3096,7 @@ func cair_morto() -> void:
 	Modelos.tocar(modelo, "death", 0.05)
 	if corpo != null:
 		corpo.morto = true
-	weapon.visible = false
+	_mostrar_armas(false)
 	_mostrar_escudo(false)
 	collision_layer = 0
 	if not remoto:
@@ -3099,6 +3114,13 @@ func _corpo_cai(delta: float) -> void:
 	move_and_slide()
 
 
+## As duas mãos: o que está na esquerda (arco, segunda lâmina, luva) some e volta junto com a arma da direita.
+func _mostrar_armas(sim: bool) -> void:
+	weapon.visible = sim
+	if corpo != null:
+		corpo.mostrar_armas(sim, sim)
+
+
 ## O escudo some com a arma enquanto o jogador está caído.
 func _mostrar_escudo(sim: bool) -> void:
 	if is_instance_valid(escudo_no):
@@ -3109,7 +3131,7 @@ func _respawn() -> void:
 	dead = false
 	health = max_health
 	visual.visible = true
-	weapon.visible = true
+	_mostrar_armas(true)
 	_mostrar_escudo(true)
 	Modelos.tocar(modelo, "idle", 0.0)
 	if corpo != null:

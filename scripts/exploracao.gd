@@ -757,17 +757,18 @@ func _chefe_caiu(e, id: String) -> void:
 		txt += "\nA %s volta ao Sino-Brasa: o sino fica 25%% mais resistente. +%s." % [ARTEFATOS[id]["nome"], Game.cost_str(RECOMPENSA_SINO)]
 	else:
 		Game.add("brasa", 15)
-		var arma_id: String = main.arma_do_chefe(String(d["chefe"]))
-		if arma_id != "":
-			Game.unlocks["arma:" + arma_id] = true
-			if main.oficinas["ivo"] >= 3:
-				var a = ArmaCaidaScript.new()
-				a.arma = arma_id
-				main.add_child(a)
-				a.global_position = d["arena"] + Vector3(0, 0.2, 0)
-				txt += "\nDeixou cair uma arma lendária: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
-			else:
-				txt += "\nDeixou a relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
+	var arma_id: String = main.arma_do_chefe(String(d["chefe"]))
+	if arma_id != "":
+		Game.unlocks["arma:" + arma_id] = true
+		if main.oficinas["ivo"] >= 3:
+			var a = ArmaCaidaScript.new()
+			a.arma = arma_id
+			main.add_child(a)
+			a.global_position = d["arena"] + Vector3(0, 0.2, 0)
+			txt += "\nDeixou cair uma arma lendária: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
+		else:
+			txt += "\nDeixou a relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
+	if d["chefe"] != "sentinela":
 		var mat: String = main._material_do_chefe(String(d["chefe"]))
 		if mat != "":
 			txt += "\n" + mat.strip_edges()

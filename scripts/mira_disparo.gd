@@ -2,7 +2,8 @@
 ## para e quem ele acerta; soltar dispara (player._passo_da_mira). Só quem mira vê: nada disto vai para a rede.
 ## As medidas e a escolha dos alvos vêm das mesmas contas do dano, para o desenho nunca mentir.
 ## `dados` (HabArma.mira_de ou player.dados_da_mira):
-##   forma "faixa": alcance, meia (meia largura do acerto) e, se explode no primeiro inimigo, raio da explosão
+##   forma "faixa": alcance, meia (meia largura do acerto) e, se explode no primeiro inimigo, raio da explosão; se atravessa
+##                  todos e explode no fim, "estoura" (raio)
 ##   forma "leque": alcance, cos (meio ângulo) e max (quantos alvos no máximo); com "saltos" e "pulo" (m), dali ele
 ##                  passa para os vizinhos (cadeia)
 ##   forma "alvo":  um lugar no chão a "dist" metros, com "raio"; a mira escolhe também a distância (até "alcance")
@@ -45,7 +46,9 @@ static func prever(inimigos: Array, de: Vector3, dir: Vector3, dados: Dictionary
 		return r
 	var meia := float(dados["meia"])
 	if not dados.has("raio"):
-		r["alvos"] = vivos.filter(func(e): return Util.dist_linha(e.global_position, de, r["fim"]) < meia + float(e.hit_radius))
+		var estoura := float(dados.get("estoura", 0.0))
+		r["alvos"] = vivos.filter(func(e): return Util.dist_linha(e.global_position, de, r["fim"]) < meia + float(e.hit_radius) \
+				or (estoura > 0.0 and Util.flat_dist(e.global_position, r["fim"]) - float(e.hit_radius) < estoura))
 		return r
 	# explode no primeiro que tocar: distância andada até encostar no círculo do inimigo
 	var primeiro = null
@@ -109,7 +112,7 @@ func mostrar(p, dir: Vector3, dados: Dictionary, delta: float) -> Dictionary:
 	var leque := String(dados["forma"]) == "leque"
 	var alcance := float(dados["alcance"])
 	var meia := float(dados.get("meia", 0.0))
-	var raio := float(dados.get("raio", 0.0))
+	var raio := float(dados.get("raio", dados.get("estoura", 0.0)))
 	var fim := _plano(v["fim"] - de, lado, dir)
 	var area := Rect2(-meia, -meia, meia * 2.0, alcance + meia * 2.0)
 	if leque:

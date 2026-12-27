@@ -72,6 +72,7 @@ var _volta := {}
 
 
 static func prender(quem, sk: Skeleton3D) -> Node:
+	Movimentos.nomes()  # monta a tabela já no carregamento: ela lê os arquivos das armas e travaria o primeiro golpe
 	var c = load("res://scripts/coreografia.gd").new()
 	c.name = "Coreografia"
 	c.corpo = quem

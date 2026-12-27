@@ -252,7 +252,7 @@ const WEAPONS := {
 		"raridade": "lendario", "oficina": 3, "tipo": "dano",
 		"habilidade": "Passiva · Peso da Maré: a cada 4 golpes que acertam, a maré puxa para perto quem está a até 5 m e deixa mais lento por 2 s.",
 		"especial": {"nome": "Arrastão", "desc": "arremessa a âncora 10 m à frente e puxa de volta quem ela pegou: dano ×1,8 e atordoa por 1 s.", "recarga": 11.0},
-		"suprema": {"nome": "Maré Funda", "desc": "um redemoinho de 8 m prende e puxa por 2,5 s, e a onda quebra no fim: dano ×4,5 ao todo."}},
+		"suprema": {"nome": "Maré Funda", "desc": "um redemoinho de 8 m prende e puxa por 2,5 s; no fim a onda quebra e atordoa: dano ×4,5 ao todo."}},
 	"presas_eco": {"elemento": "raio", "nome": "Presas do Eco", "dano": 46.0, "alcance": 2.5, "recarga": 0.3, "coleta": 3, "custo": {}, "cor": Color(0.55, 0.75, 1.0), "tamanho": 1.2,
 		"raridade": "lendario", "chefe": "eco", "tipo": "dano",
 		"habilidade": "Passiva · Eco: cada golpe que acerta ecoa em raio e fere até 2 inimigos por perto com 35% do dano; sozinho, o alvo leva mais 20%.",
@@ -291,7 +291,7 @@ const OFICINAS := {
 	"ivo": [
 		{"nome": "Bigorna de campanha", "custo": {}},
 		{"nome": "Forja de pedra", "custo": {"madeira": 14, "pedra": 16, "brasa": 8}, "colossos": 1, "desc": "Libera as armas raras."},
-		{"nome": "Forja de brasa viva", "custo": {"pedra": 24, "sal": 12, "brasa": 24}, "colossos": 3, "desc": "Libera as lendárias: a Lâmina do Primeiro Sino, a Maça da Fonte Morna, o Cetro de Brasa Negra e as relíquias dos colossos."},
+		{"nome": "Forja de brasa viva", "custo": {"pedra": 24, "sal": 12, "brasa": 24}, "colossos": 3, "desc": "Libera as lendárias: a Lâmina do Primeiro Sino, a Maça da Fonte Morna, o Cetro de Brasa Negra, a Âncora da Maré Funda e as relíquias dos colossos."},
 	],
 	"nena": [
 		{"nome": "Varal de couro", "custo": {}},

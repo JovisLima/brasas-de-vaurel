@@ -4,25 +4,34 @@
 ## direita (movimentos() troca pelo "e" da coreografia). O que cada função recebe está em fichas.gd.
 extends RefCounted
 
-const G = preload("res://scripts/vfx_golpes.gd")
 const M = preload("res://scripts/vfx_malhas.gd")
 const K = preload("res://scripts/vfx_cortes.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
 const Coreografia = preload("res://scripts/coreografia.gd")
+const Util = preload("res://scripts/util.gd")
 
 const CIMA := Vector3.UP
 ## De que altura o raio cai (m): perto da altura da câmera, para a ponta de cima nunca aparecer na tela.
 const ALTO := 14.0
+## Em quantos lances ele cai: numa reta só, a quebra fica tão aberta que ele parece um tubo.
+const LANCES := 5
 ## Azul-elétrico com violeta fundo; o branco azulado fica só no miolo do raio.
-const RAIO := {"nucleo": Color(0.84, 0.93, 1.0), "energia": Color(0.16, 0.46, 1.0), "borda": Color(0.13, 0.03, 0.4), "fumaca": Color(0.2, 0.18, 0.34),
+const RAIO := {"nucleo": Color(0.84, 0.93, 1.0), "energia": Color(0.14, 0.4, 1.0), "borda": Color(0.13, 0.03, 0.4), "fumaca": Color(0.2, 0.18, 0.34),
 	"acento": Color(0.5, 0.28, 1.0), "queimado": Color(0.04, 0.03, 0.09), "materia": "raio"}
 ## O eco: o mesmo golpe, um instante atrasado, no violeta.
 const ECO := {"nucleo": Color(0.5, 0.66, 1.0), "energia": Color(0.32, 0.2, 1.0), "borda": Color(0.09, 0.015, 0.3), "fumaca": Color(0.16, 0.13, 0.3),
-	"acento": Color(0.16, 0.46, 1.0), "queimado": Color(0.04, 0.03, 0.09), "materia": "raio"}
-const VISUAL := {"pal": RAIO, "corte": {"pontas": "agulha", "dentes": 0.7, "grosso": 0.42, "fundo": 0.5, "dupla": 1.0, "corpo": 1.05, "brilho": 0.95,
-	"some": 0.22, "riscos": Vector2(2.4, 0.09), "cresce": 0.12}, "chao": {"tinge": 0.35, "brilho": 0.22, "escurece": 0.25, "dura": 0.18}}
+	"acento": Color(0.14, 0.4, 1.0), "queimado": Color(0.04, 0.03, 0.09), "materia": "raio"}
+## A beira do chão queimado: violeta escuro no lugar do preto, que parecia fuligem.
+const ROXO := Color(0.4, 0.14, 1.0)
+## "grosso": a meia-lua vai do fim do alcance até a ponta da lâmina (1,4 m do peito); mais fina, ela ficava solta no ar.
+const VISUAL := {"pal": RAIO, "corte": {"pontas": "lasca", "dentes": 1.3, "inclina": 0.35, "grosso": 0.9, "fundo": 0.85, "dupla": 1.5, "corpo": 0.8, "brilho": 1.2,
+	"cor_borda": Color(0.3, 0.1, 0.9), "corre": 2.6, "estica": 1.9, "some": 0.22, "riscos": Vector2(2.4, 0.09), "cresce": 0.12},
+	"chao": {"tinge": 0.14, "brilho": 0.08, "escurece": 0.2, "dura": 0.18}}
 ## A meia-lua do eco: um fio.
-const FINA := {"pontas": "agulha", "dentes": 0.5, "grosso": 0.26, "fundo": 0.35, "corpo": 1.0, "brilho": 0.7, "some": 0.2, "segura": 0.05, "cresce": 0.2}
+const FINA := {"pontas": "agulha", "dentes": 0.5, "inclina": 0.1, "grosso": 0.26, "fundo": 0.35, "dupla": 0.0, "corpo": 1.0, "brilho": 0.7, "estica": 1.9, "some": 0.2,
+	"segura": 0.05, "cresce": 0.2}
+## O chão aceso onde o raio bate. O escuro dura mais que a luz: forte, sobrava no gramado como mancha cinza.
+const CHAO := {"tinge": 0.8, "brilho": 0.6, "escurece": 0.4, "cor_borda": ROXO}
 
 
 ## O mergulho fura, não varre: as presas de luz dele saem em _mergulho.
@@ -35,32 +44,39 @@ static func movimentos(mov: Callable, g: Dictionary) -> void:
 	# guarda de assassino: corpo baixo, um pé na frente, a esquerda alta cruzando o peito e a direita baixa pronta
 	var gp := _com(g["g1"], {"q": [0.0, -0.16, 0.0], "qg": -16.0, "qi": 6.0, "tg": -22.0, "ti": 16.0, "ci": -6.0, "m": [-50.0, -30.0, 0.44], "a": [-24.0, 14.0],
 		"me": [4.0, -16.0, 0.42], "b": [-26.0, 50.0], "br": 0.0, "pe": [0.05, 0.2, 0.0, 4.0], "pd": [-0.07, -0.2, 0.05, -38.0]})
+	# onde os pés caem quando ele volta à guarda trocando a perna da frente
+	var volta_pes := {"salto": 0.0, "pe": [0.0, 0.32, 0.0, 6.0], "pd": [-0.05, -0.13, 0.0, -28.0]}
 	# direita em diagonal descendo: o pé direito passa à frente e a lâmina cai do ombro até o quadril do outro lado
-	var fim_dir := {"q": [0.06, -0.24, 0.08], "qg": 32.0, "tg": 48.0, "ti": 26.0, "tl": 6.0, "m": [44.0, -46.0, 0.48], "a": [104.0, -36.0], "me": [98.0, -36.0, 0.5], "b": [152.0, -14.0],
+	# (o "salto" pequeno tira os pés do chão enquanto trocam de lugar, na ida e na volta: sem ele, deslizavam)
+	var fim_dir := {"q": [0.065, -0.265, 0.07], "qg": 33.0, "tg": 48.0, "ti": 26.0, "tl": 6.0, "m": [44.0, -46.0, 0.48], "a": [104.0, -36.0], "me": [98.0, -36.0, 0.5], "b": [118.0, -8.0],
 		"pe": [0.07, -0.18, 0.07, 26.0], "pd": [-0.05, 0.26, 0.0, -2.0]}
 	mov.call("presas_dir", {"acerto": 0.13, "prox": 0.27, "volta": 0.26, "dur": 0.5}, _esq([
 		[0.0, gp],
-		[0.065, {"q": [-0.05, -0.12, -0.05], "qg": -30.0, "tg": -56.0, "ti": 6.0, "tl": -8.0, "cg": 10.0, "m": [-108.0, 40.0, 0.5], "a": [-146.0, 60.0], "me": [2.0, -10.0, 0.42], "b": [-44.0, 44.0],
+		[0.03, {"salto": 0.04}],
+		[0.065, {"q": [-0.05, -0.12, -0.05], "qg": -30.0, "tg": -56.0, "ti": 6.0, "tl": -8.0, "cg": 10.0, "m": [-108.0, 40.0, 0.5], "a": [-146.0, 60.0], "me": [2.0, -10.0, 0.42], "b": [-44.0, 44.0], "salto": 0.06,
 			"pe": [0.06, 0.2, 0.0, 10.0], "pd": [-0.08, -0.02, 0.1, -20.0]}],
-		[0.13, {"q": [0.03, -0.24, 0.12], "qg": 14.0, "tg": 16.0, "ti": 24.0, "tl": 2.0, "cg": 0.0, "m": [-8.0, -8.0, 0.64], "a": [10.0, -8.0], "me": [70.0, -30.0, 0.46], "b": [84.0, 16.0],
+		[0.13, {"q": [0.03, -0.24, 0.12], "qg": 14.0, "tg": 16.0, "ti": 24.0, "tl": 2.0, "cg": 0.0, "m": [-8.0, -8.0, 0.64], "a": [10.0, -8.0], "me": [70.0, -30.0, 0.46], "b": [84.0, 16.0], "salto": 0.0,
 			"pe": [0.07, -0.16, 0.05, 22.0], "pd": [-0.05, 0.28, 0.0, -4.0]}],
-		[0.18, _com(fim_dir, {"tg": 42.0, "m": [34.0, -40.0, 0.54], "a": [82.0, -34.0]})],
-		[0.27, fim_dir],
+		[0.18, _com(fim_dir, {"q": [0.05, -0.25, 0.095], "qg": 27.0, "tg": 42.0, "m": [34.0, -40.0, 0.54], "a": [82.0, -34.0]})],
+		[0.27, _com(fim_dir, {"salto": 0.0})],
+		[0.36, {"salto": 0.11, "pe": [0.0, 0.32, 0.1, 6.0], "pd": [-0.05, -0.13, 0.1, -28.0]}],
+		[0.46, volta_pes],
 		[0.5, gp]]))
 	# esquerda subindo, emendada: sai do quadril esquerdo e termina no alto do outro lado, com o outro pé na frente
-	var fim_esq := {"q": [-0.05, -0.1, 0.07], "qg": -28.0, "tg": -50.0, "ti": 0.0, "tl": -8.0, "cg": 8.0, "m": [-104.0, -26.0, 0.48], "a": [-128.0, 6.0], "me": [-40.0, 46.0, 0.5], "b": [-92.0, 56.0],
+	var fim_esq := {"q": [-0.055, -0.095, 0.06], "qg": -29.0, "tg": -50.0, "ti": 0.0, "tl": -8.0, "cg": 8.0, "m": [-104.0, -26.0, 0.48], "a": [-128.0, 6.0], "me": [-40.0, 46.0, 0.5], "b": [-92.0, 56.0],
 		"pe": [0.05, 0.28, 0.0, 6.0], "pd": [-0.08, -0.18, 0.06, -34.0]}
 	mov.call("presas_esq", {"acerto": 0.13, "prox": 0.27, "volta": 0.26, "dur": 0.5, "mao": "esq"}, _esq([
 		[0.0, _com(gp, fim_dir)],
-		[0.055, {"q": [0.07, -0.28, 0.0], "qg": 38.0, "tg": 56.0, "ti": 28.0, "tl": 8.0, "cg": -8.0, "m": [20.0, -44.0, 0.42], "a": [76.0, -30.0], "me": [106.0, -44.0, 0.54], "b": [150.0, -30.0],
+		[0.055, {"q": [0.07, -0.28, 0.0], "qg": 38.0, "tg": 56.0, "ti": 28.0, "tl": 8.0, "cg": -8.0, "m": [20.0, -44.0, 0.42], "a": [76.0, -30.0], "me": [106.0, -44.0, 0.54], "b": [150.0, -30.0], "salto": 0.03,
 			"pe": [0.07, 0.04, 0.1, 16.0], "pd": [-0.06, 0.2, 0.0, 0.0]}],
-		[0.13, {"q": [0.0, -0.18, 0.12], "qg": -10.0, "tg": -8.0, "ti": 14.0, "tl": 0.0, "cg": 0.0, "m": [-70.0, -34.0, 0.46], "a": [-70.0, 0.0], "me": [8.0, -4.0, 0.64], "b": [-4.0, 6.0],
+		[0.09, {"salto": 0.05}],
+		[0.13, {"q": [0.0, -0.18, 0.12], "salto": 0.0, "qg": -10.0, "tg": -8.0, "ti": 14.0, "tl": 0.0, "cg": 0.0, "m": [-70.0, -34.0, 0.46], "a": [-70.0, 0.0], "me": [8.0, -4.0, 0.64], "b": [-4.0, 6.0],
 			"pe": [0.05, 0.3, 0.0, 4.0], "pd": [-0.07, -0.16, 0.05, -26.0]}],
-		[0.18, _com(fim_esq, {"tg": -42.0, "me": [-28.0, 34.0, 0.56], "b": [-70.0, 42.0]})],
+		[0.18, _com(fim_esq, {"q": [-0.04, -0.12, 0.085], "qg": -23.0, "tg": -42.0, "me": [-28.0, 34.0, 0.56], "b": [-70.0, 42.0]})],
 		[0.27, fim_esq],
 		[0.5, gp]]))
 	# tesoura: abre os braços como asas, o corpo se lança e as duas descem cruzando em X na frente
-	var fim_tes := {"q": [0.0, -0.3, 0.14], "qg": 0.0, "tg": 2.0, "ti": 34.0, "ci": -8.0, "m": [24.0, -38.0, 0.48], "a": [62.0, -36.0], "me": [-22.0, -28.0, 0.5], "b": [-60.0, -30.0],
+	var fim_tes := {"q": [0.0, -0.31, 0.135], "qg": 0.0, "tg": 2.0, "ti": 34.0, "ci": -8.0, "m": [24.0, -38.0, 0.48], "a": [62.0, -36.0], "me": [-22.0, -28.0, 0.5], "b": [-60.0, -30.0],
 		"pe": [0.08, 0.34, 0.0, 6.0], "pd": [-0.1, -0.26, 0.1, -20.0]}
 	mov.call("presas_tesoura", {"acerto": 0.17, "prox": 0.34, "volta": 0.33, "dur": 0.62, "mao": "duas", "rastro": [0.122, 0.232]}, _esq([
 		[0.0, _com(gp, fim_esq)],
@@ -68,19 +84,21 @@ static func movimentos(mov: Callable, g: Dictionary) -> void:
 			"pe": [0.06, 0.22, 0.12, 4.0], "pd": [-0.08, -0.2, 0.0, -30.0]}],
 		[0.17, {"q": [0.0, -0.26, 0.16], "qi": 10.0, "tg": 0.0, "ti": 28.0, "m": [-14.0, -2.0, 0.64], "a": [4.0, 6.0], "me": [14.0, 8.0, 0.64], "b": [-4.0, 12.0],
 			"pe": [0.08, 0.38, 0.0, 6.0], "pd": [-0.1, -0.28, 0.1, -20.0]}],
-		[0.22, _com(fim_tes, {"m": [16.0, -28.0, 0.56], "a": [44.0, -34.0], "me": [-14.0, -18.0, 0.58], "b": [-42.0, -28.0]})],
+		[0.22, _com(fim_tes, {"q": [0.0, -0.285, 0.155], "m": [16.0, -28.0, 0.56], "a": [44.0, -34.0], "me": [-14.0, -18.0, 0.58], "b": [-42.0, -28.0]})],
 		[0.34, fim_tes],
 		[0.62, gp]]))
-	# giro: encolhe com os braços cruzados e dá a volta inteira baixo, as duas lâminas abertas uma de cada lado
+	# giro: encolhe com os braços cruzados e dá a volta inteira baixo, as duas lâminas abertas uma de cada lado; no acerto a
+	# esquerda cruza a frente e a direita as costas (o "rastro" é só esse trecho: duas meias-luas, e não um anel fechado)
 	# (o "r" vira a direita: o braço abre para um lado e o corpo roda para o outro, e sem ele a lâmina iria de costas)
-	mov.call("presas_giro", {"acerto": 0.19, "prox": 0.48, "volta": 0.46, "dur": 0.86, "mao": "duas", "rastro": [0.1, 0.225]}, _esq([
+	mov.call("presas_giro", {"acerto": 0.19, "prox": 0.48, "volta": 0.46, "dur": 0.86, "mao": "duas", "rastro": [0.152, 0.23]}, _esq([
 		[0.0, _com(gp, fim_tes)],
-		[0.07, {"q": [0.0, -0.3, 0.04], "qg": -22.0, "qi": 4.0, "tg": -34.0, "ti": 24.0, "ci": 0.0, "m": [6.0, -30.0, 0.42], "a": [44.0, -14.0], "r": 180.0, "me": [-26.0, -14.0, 0.44], "b": [-70.0, -6.0], "giro": 0.0,
+		[0.07, {"q": [0.0, -0.3, 0.04], "qg": -22.0, "qi": 4.0, "tg": -34.0, "ti": 24.0, "ci": 0.0, "m": [6.0, -30.0, 0.42], "a": [44.0, -14.0], "r": 180.0, "me": [-26.0, -14.0, 0.44], "b": [-70.0, -6.0], "giro": 8.0, "salto": 0.0,
 			"pe": [0.06, 0.16, 0.0, 0.0], "pd": [-0.1, -0.16, 0.06, -20.0]}],
-		[0.13, {"giro": 95.0, "tg": -14.0, "m": [-76.0, -18.0, 0.6], "a": [-82.0, -14.0], "me": [76.0, -14.0, 0.6], "b": [80.0, -10.0], "q": [0.0, -0.36, 0.02]}],
-		[0.19, {"giro": 205.0, "q": [0.0, -0.4, 0.0], "qg": 0.0, "tg": 0.0, "ti": 20.0, "tl": 0.0, "m": [-86.0, -14.0, 0.66], "a": [-92.0, -12.0], "me": [86.0, -12.0, 0.66], "b": [92.0, -10.0],
+		[0.13, {"giro": 115.0, "tg": -14.0, "m": [-76.0, -18.0, 0.6], "a": [-82.0, -14.0], "me": [76.0, -14.0, 0.6], "b": [80.0, -10.0], "q": [0.0, -0.36, 0.02], "salto": 0.07}],
+		[0.19, {"giro": 252.0, "q": [0.0, -0.4, 0.0], "qg": 0.0, "tg": 0.0, "ti": 20.0, "tl": 0.0, "m": [-84.0, -14.0, 0.66], "a": [-84.0, -12.0], "me": [96.0, -12.0, 0.66], "b": [108.0, -10.0], "salto": 0.09,
 			"pe": [0.1, 0.06, 0.0, 10.0], "pd": [-0.22, -0.04, 0.05, -30.0]}],
-		[0.32, {"giro": 360.0, "q": [0.0, -0.34, 0.05], "qg": 14.0, "tg": 24.0, "ti": 20.0, "m": [-64.0, -20.0, 0.6], "a": [-58.0, -8.0], "me": [100.0, -16.0, 0.6], "b": [116.0, -6.0],
+		[0.25, {"giro": 326.0}],
+		[0.32, {"giro": 360.0, "q": [0.0, -0.34, 0.05], "qg": 14.0, "tg": 24.0, "ti": 20.0, "m": [-64.0, -20.0, 0.6], "a": [-58.0, -8.0], "me": [100.0, -16.0, 0.6], "b": [116.0, -6.0], "salto": 0.0,
 			"pe": [0.1, 0.2, 0.0, 8.0], "pd": [-0.14, -0.18, 0.06, -30.0]}],
 		[0.48, {"q": [0.0, -0.28, 0.05], "tg": 22.0, "m": [-62.0, -24.0, 0.54], "a": [-52.0, 2.0], "me": [92.0, -22.0, 0.54], "b": [104.0, 6.0]}],
 		[0.86, _com(gp, {"giro": 360.0})]]))
@@ -95,12 +113,15 @@ static func movimentos(mov: Callable, g: Dictionary) -> void:
 			[0.4, {"q": [0.0, 0.08, 0.02], "qi": 0.0, "ti": 2.0, "ci": 0.0, "m": [-62.0, 58.0, 0.6], "a": [-86.0, 84.0], "me": [62.0, 58.0, 0.6], "b": [86.0, 84.0], "salto": 0.62 if forte else 0.3,
 				"pe": [0.08, 0.02, 0.26, 6.0], "pd": [-0.08, -0.26, 0.32, -10.0]}],
 			[0.46 if forte else 0.44, {"q": [0.0, 0.06, 0.05], "qi": 6.0, "ti": 6.0, "ci": 14.0, "m": [-22.0, 66.0, 0.58], "a": [-14.0, 70.0], "me": [22.0, 66.0, 0.58], "b": [14.0, 70.0], "salto": 0.66 if forte else 0.26}],
+			[0.5 if forte else 0.475, {"m": [-37.0, 22.0, 0.62], "a": [4.0, 14.0], "me": [37.0, 22.0, 0.62], "b": [-4.0, 14.0]}],
 			[0.54 if forte else 0.51, {"q": [0.0, -0.4, 0.17], "qi": 20.0, "ti": 52.0, "ci": 4.0, "m": [-13.0, -30.0, 0.6], "a": [3.0, -46.0], "me": [13.0, -30.0, 0.6], "b": [-3.0, -46.0], "salto": 0.0,
 				"pe": [0.12, 0.4, 0.0, 8.0], "pd": [-0.14, -0.34, 0.14, -14.0]}],
 			[0.6, {"q": [0.0, -0.46, 0.19], "ti": 58.0, "m": [-12.0, -40.0, 0.58], "a": [3.0, -54.0], "me": [12.0, -40.0, 0.58], "b": [-3.0, -54.0]}],
 			[0.88, {"q": [0.0, -0.44, 0.17], "ti": 54.0, "ci": -14.0}],
 			[1.4, gp]]))
 	# Passo do Eco: encolhe, dispara deitado para a frente com as lâminas atrás e corta no fim da corrida (0,25 s depois)
+	# (no fim a direita já volta um pouco: parada atrás do ombro, no golpe seguinte ela passava pela cabeça)
+	var fim_passo := {"q": [0.04, -0.36, 0.12], "tg": 60.0, "ti": 28.0, "m": [48.0, -22.0, 0.46], "a": [100.0, 16.0], "me": [130.0, 26.0, 0.58], "b": [140.0, 64.0]}
 	mov.call("passo_do_eco", {"acerto": 0.2, "prox": 0.86, "volta": 0.8, "dur": 1.3, "anda": 0.0, "rastro": [0.43, 0.56]}, _esq([
 		[0.0, gp],
 		[0.13, {"q": [0.0, -0.38, -0.1], "qg": -18.0, "qi": 18.0, "tg": -30.0, "ti": 40.0, "ci": -22.0, "m": [-118.0, -26.0, 0.56], "a": [-150.0, 2.0], "me": [96.0, -34.0, 0.5], "b": [160.0, 0.0],
@@ -111,14 +132,21 @@ static func movimentos(mov: Callable, g: Dictionary) -> void:
 		[0.5, {"q": [0.02, -0.36, 0.18], "qg": 14.0, "qi": 16.0, "tg": 16.0, "ti": 34.0, "tl": 6.0, "ci": -10.0, "m": [-8.0, -14.0, 0.66], "a": [0.0, -6.0], "me": [118.0, 6.0, 0.6], "b": [140.0, 30.0],
 			"pe": [0.1, -0.3, 0.12, 30.0], "pd": [-0.08, 0.42, 0.0, -4.0]}],
 		[0.57, {"q": [0.04, -0.4, 0.14], "qg": 34.0, "tg": 58.0, "tl": 10.0, "m": [58.0, -18.0, 0.52], "a": [112.0, -4.0], "me": [130.0, 24.0, 0.6], "b": [140.0, 60.0]}],
-		[0.8, {"q": [0.04, -0.36, 0.12], "tg": 60.0, "ti": 28.0, "m": [62.0, -18.0, 0.48], "a": [122.0, 0.0], "me": [130.0, 26.0, 0.58], "b": [140.0, 64.0]}],
+		[0.8, fim_passo],
+		# em 0,86 o próximo golpe já pode sair; sem ele, volta à guarda num pulinho, trocando os pés de lugar no ar
+		[0.86, _com(fim_passo, {"salto": 0.0, "pe": [0.1, -0.3, 0.12, 30.0], "pd": [-0.08, 0.42, 0.0, -4.0]})],
+		[0.92, {"salto": 0.09, "pe": [0.1, -0.22, 0.13, 26.0], "pd": [-0.08, 0.34, 0.08, -8.0]}],
+		[1.0, {"salto": 0.1, "pe": [0.0, 0.31, 0.08, 6.0], "pd": [-0.05, -0.12, 0.08, -28.0]}],
+		[1.1, volta_pes],
 		[1.3, gp]]))
 	# Coro de Trovões: encolhe, cruza as lâminas por cima da cabeça, elas acendem, e abre os braços: os ecos obedecem
 	mov.call("coro_de_trovoes", {"acerto": 0.62, "prox": 1.3, "volta": 1.24, "dur": 1.85, "anda": 0.0, "mao": "duas"}, _esq([
 		[0.0, gp],
+		# vindo de outro golpe, a direita passa por fora do peito antes de encolher
+		[0.09, {"m": [-26.0, -34.0, 0.6], "a": [0.0, -36.0]}],
 		[0.17, {"q": [0.0, -0.36, 0.0], "qg": 0.0, "qi": 12.0, "tg": 0.0, "ti": 34.0, "ci": 6.0, "m": [6.0, -52.0, 0.42], "a": [48.0, -30.0], "me": [-4.0, -44.0, 0.46], "b": [-48.0, -24.0],
 			"pe": [0.08, 0.1, 0.0, 14.0], "pd": [-0.1, -0.1, 0.0, -22.0]}],
-		[0.38, {"q": [0.0, 0.02, 0.0], "qi": -4.0, "ti": -14.0, "ci": -20.0, "m": [-14.0, 72.0, 0.5], "a": [58.0, 62.0], "me": [14.0, 76.0, 0.54], "b": [-58.0, 62.0], "pe": [0.06, 0.08, 0.08, 10.0], "pd": [-0.08, -0.08, 0.08, -16.0]}],
+		[0.38, {"q": [0.0, 0.02, 0.0], "qi": -4.0, "ti": -14.0, "ci": -20.0, "m": [-14.0, 72.0, 0.5], "a": [58.0, 62.0], "me": [14.0, 74.0, 0.58], "b": [-58.0, 62.0], "pe": [0.06, 0.08, 0.08, 10.0], "pd": [-0.08, -0.08, 0.08, -16.0]}],
 		[0.53, {"q": [0.0, 0.05, -0.02], "ti": -18.0, "ci": -24.0, "m": [-12.0, 76.0, 0.52], "a": [52.0, 66.0], "me": [12.0, 80.0, 0.56], "b": [-52.0, 66.0]}],
 		[0.62, {"q": [0.0, -0.22, 0.05], "qi": 4.0, "ti": -6.0, "ci": -6.0, "m": [-78.0, 6.0, 0.67], "a": [-74.0, 12.0], "me": [78.0, 6.0, 0.67], "b": [74.0, 12.0],
 			"pe": [0.18, 0.14, 0.0, 16.0], "pd": [-0.2, -0.14, 0.0, -24.0]}],
@@ -174,15 +202,19 @@ static func golpe(g) -> void:
 			_mergulho(g)
 
 
-## O mergulho: as duas presas de luz mordem o chão, um raio cai a prumo entre elas e as rachaduras correm em estrela.
+## O mergulho: as duas presas de luz se fecham em volta do alvo como uma mordida, um raio cai nele e as rachaduras correm
+## em estrela.
 static func _mergulho(g) -> void:
 	var forte: bool = g.forte()
 	var o: Vector3 = g.cai(0.05, 1.35)
 	var raiz: Node = g.raiz
+	# cada presa sai do lado do jogador, dá a volta por fora do alvo e fecha na frente dele, com os dentes para dentro
+	var boca: Vector3 = g.no_chao(g.pe + g.frente * 1.95) + CIMA * 0.12
 	for s: float in [-1.0, 1.0]:
-		K.estocada(raiz, o + CIMA * 2.5 + g.lado * s * 0.85 - g.frente * 0.75, o + g.lado * s * 0.07 + CIMA * 0.03, 0.3 if forte else 0.25, g.pal,
-				{"tempo": 0.03, "segura": 0.07, "some": 0.24, "folhas": 3, "corpo": 1.05, "brilho": 0.7})
-	_raio_do_ceu(raiz, o, g.pal, 0.24 if forte else 0.18, 0.02)
+		var fora: Vector3 = (g.lado * s * cos(0.5) + CIMA * sin(0.5)).normalized()
+		K.arco(raiz, Transform3D(Basis(g.frente, fora.cross(g.frente), fora), boca), 1.8 if forte else 1.6, -1.35, 1.35, g.pal,
+				_com(VISUAL["corte"], {"dentes": 1.8, "grosso": 0.65, "tempo": 0.035, "segura": 0.08, "some": 0.26, "cresce": -0.45}))
+	_raio_do_ceu(raiz, o, g.pal, 0.24 if forte else 0.18)
 	# a estrela enche a área do golpe: no pesado as pontas da frente vão até o fim do alcance
 	var fins: Array = []
 	var n := 9 if forte else 8
@@ -197,7 +229,7 @@ static func _mergulho(g) -> void:
 		fins.append(g.no_chao(g.pe + d * ate))
 	_estrela_no_chao(g, o, fins, 0.02)
 	M.lajes(raiz, o, 0.85 if forte else 0.7, g.pal, {"brilho": 0.3, "vida": 1.1, "cor_a": Color(0.03, 0.03, 0.06), "cor_b": Color(0.1, 0.1, 0.2), "cor_c": Color(0.16, 0.2, 0.42)})
-	M.clarao(raiz, o, 1.25 if forte else 1.05, g.pal, M._com(G.CHAO, {"luz": 2.6, "dura": 0.34, "escurece": 0.75}))
+	M.clarao(raiz, o, 1.25 if forte else 1.05, g.pal, _com(CHAO, {"luz": 2.6, "dura": 0.34}))
 	M.estilhacos(raiz, o, 0.5, g.pal, {"qtd": 12 if forte else 9, "tam": 0.1, "vel": 4.6, "vida": 0.9})
 	M.faiscas(raiz, o + CIMA * 0.15, 1.0, g.pal, {"qtd": 18, "vida": 0.5, "vel": 6.5, "largo": 0.04})
 	M.poeira(raiz, o, 0.9, g.pal, {"qtd": 8, "tam": 0.6, "alfa": 0.4, "calor": 0.3})
@@ -215,34 +247,54 @@ static func _roda_de_raios(g) -> void:
 	var liga: Array = []
 	for i in n:
 		var q: Vector3 = pontos[i]
-		caem.append([q + CIMA * ALTO + Vector3(randf_range(-0.9, 0.9), 0, randf_range(-0.9, 0.9)), q])
+		caem.append_array(_lances(q))
 		liga.append([q + CIMA * 0.2, (pontos[(i + 1) % n] as Vector3) + CIMA * 0.2])
-	K.raios(g.raiz, caem, ECO, {"dura": 0.3, "largo": 0.26, "torto": 0.045, "intervalo": 0.036, "atraso": 0.07, "brilho": 0.4})
-	K.raios(g.raiz, caem, g.pal, {"dura": 0.28, "largo": 0.13, "torto": 0.045, "intervalo": 0.036, "atraso": 0.07})
+	_tronco(g.raiz, caem, g.pal, 0.13, 0.036, 0.05)
 	K.raios(g.raiz, liga, ECO, {"dura": 0.36, "largo": 0.08, "torto": 0.12, "corre": 0.3, "intervalo": 0.036, "atraso": 0.09})
 	var raiz: Node = g.raiz
 	var pal: Dictionary = g.pal
 	for i in n:
 		var q: Vector3 = pontos[i]
 		C.depois(raiz, 0.08 + 0.036 * i, func() -> void:
-			M.clarao(raiz, q, 0.55, pal, M._com(G.CHAO, {"luz": 0.0, "dura": 0.3, "escurece": 0.8}))
-			M.faiscas(raiz, q + CIMA * 0.1, 0.5, pal, {"qtd": 5, "vida": 0.4, "largo": 0.035}))
+			M.clarao(raiz, q, 0.55, pal, _com(CHAO, {"luz": 0.0, "dura": 0.3, "escurece": 0.2}))
+			M.faiscas(raiz, q + CIMA * 0.1, 0.5, pal, {"qtd": 3, "vida": 0.4, "largo": 0.035}))
 
 
 # ---------------------------------------------------------------- peças do raio e do eco
 
-## O raio que cai: um tronco violeta largo, o risco azul por dentro e uns galhos no pé.
+## O raio que cai: um tronco violeta largo, o risco azul trançado nele e uns galhos no pé.
 static func _raio_do_ceu(raiz: Node, o: Vector3, pal: Dictionary, largo: float, atraso: float = 0.0) -> void:
-	var alto := o + CIMA * ALTO + Vector3(randf_range(-1.2, 1.2), 0, randf_range(-1.2, 1.2))
-	K.raios(raiz, [[alto, o]], ECO, {"dura": 0.36, "largo": largo * 2.0, "torto": 0.042, "atraso": atraso, "brilho": 0.4})
-	K.raios(raiz, [[alto, o]], pal, {"dura": 0.32, "largo": largo, "torto": 0.042, "atraso": atraso})
-	# galhos curtos e baixos: os da biblioteca crescem com o tronco e cairiam a metros do alvo
+	var l := _lances(o)
+	_tronco(raiz, l, pal, largo, 0.024, atraso)
+	# galhos curtos e baixos, abertos em volta do pé
 	var galhos: Array = []
 	for i in 4:
-		var de := o.lerp(alto, randf_range(0.05, 0.3))
+		var de := o.lerp(l[-1][0], randf_range(0.35, 1.0))
 		var a := TAU * (i + randf()) / 4.0
 		galhos.append([de, de + Vector3(cos(a), randf_range(-1.1, -0.4), sin(a)) * randf_range(0.6, 1.1)])
 	K.raios(raiz, galhos, pal, {"dura": 0.26, "largo": largo * 0.4, "torto": 0.14, "atraso": atraso + 0.02})
+
+
+## O caminho de um raio que cai em `o`, do alto para o chão, em lances cada vez mais curtos que quebram para um lado e outro.
+static func _lances(o: Vector3) -> Array:
+	var r: Array = []
+	var pende := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0))
+	var lado := 1.0 if randf() < 0.5 else -1.0
+	var ate := o
+	for i in LANCES:
+		var k := (i + 1.0) / LANCES
+		lado = -lado
+		var de := o + CIMA * ALTO * pow(k, 1.35) + pende * k + Vector3(lado * randf_range(0.3, 0.7), 0.0, randf_range(-0.4, 0.4))
+		r.push_front([de, ate])
+		ate = de
+	return r
+
+
+## Desenha os lances: cada raio desce em `cada` segundos, e o seguinte (se houver) começa quando ele chega.
+static func _tronco(raiz: Node, lances: Array, pal: Dictionary, largo: float, cada: float, atraso: float) -> void:
+	var passo := cada / LANCES
+	K.raios(raiz, lances, ECO, {"dura": 0.34, "largo": largo * 1.9, "torto": 0.07, "intervalo": passo, "atraso": atraso, "brilho": 0.4})
+	K.raios(raiz, lances, pal, {"dura": 0.3, "largo": largo, "torto": 0.11, "intervalo": passo, "atraso": atraso, "galhos": 1})
 
 
 ## Rachaduras de luz que correm de `o` até cada ponto: a corrente vai na frente e a fenda fina fica acesa atrás dela.
@@ -270,7 +322,7 @@ static func _fio_no_corte(g, lado: String, gomos: int = 6) -> void:
 		if antes != Vector3.INF:
 			l.append([antes, q])
 		antes = q
-	K.raios(g.raiz, l, g.pal, {"dura": 0.2, "largo": 0.05, "torto": 0.16, "intervalo": 0.012, "atraso": 0.02})
+	K.raios(g.raiz, l, g.pal, {"dura": 0.22, "largo": 0.08, "torto": 0.18, "intervalo": 0.012, "atraso": 0.02, "galhos": 1})
 
 
 ## O eco do golpe: a mesma meia-lua um instante depois, um fio violeta um pouco à frente da primeira.
@@ -281,7 +333,10 @@ static func _repete(g, lados: Array, atraso: float, adiante: float = 0.22) -> vo
 	var nome: String = g.nome
 	var comp: float = g.comprimento()
 	var alcance: float = g.alcance
-	var op := _com(FINA, {"ritmo": g.ritmo()})
+	# nasce quase inteiro (o ritmo é o de quem o desenha): crescendo, a cabeça dele aparecia cortada a prumo
+	var op := _com(FINA, {"ritmo": g.ritmo() * 2.5})
+	if g.nome == "presas_giro":
+		op["raio"] = alcance + 0.12
 	C.depois(raiz, atraso, func() -> void:
 		for lado in lados:
 			K.do_golpe(raiz, base, nome, comp, alcance, ECO, _com(op, {"lado": lado})))
@@ -332,9 +387,11 @@ void fragment() {
 	float corte = v_morre * 1.2 - 0.12;
 	float n = r.b * 0.65 + r.r * 0.35;
 	float rasga = smoothstep(corte + 0.16, corte + 0.02, n) * step(0.001, v_morre);
-	vec3 cor = mix(cor_borda, cor_luz, clamp(0.14 + luz, 0.0, 1.0));
-	cor = mix(cor, cor_miolo, clamp(0.8 * smoothstep(0.88, 1.12, f + 0.2 * r.r) + rasga * 0.5, 0.0, 1.0));
-	ALBEDO = cor * (1.0 + 0.45 * luz + 0.7 * rasga);
+	// a beira rasgada acende branca e morre azul: branca até o fim, sobrava um rabisco claro solto no chão
+	float acesa = rasga * (1.0 - smoothstep(0.2, 0.6, v_morre));
+	vec3 cor = mix(cor_borda, cor_luz, clamp(0.14 + luz + 0.5 * rasga, 0.0, 1.0));
+	cor = mix(cor, cor_miolo, clamp(0.8 * smoothstep(0.88, 1.12, f + 0.2 * r.r) * (1.0 - v_morre) + acesa * 0.5, 0.0, 1.0));
+	ALBEDO = cor * (1.0 + 0.45 * luz + 0.7 * acesa);
 	ALPHA = step(corte, n) * (0.62 + 0.38 * luz) * (1.0 - smoothstep(0.8, 1.0, v_morre));
 }"""
 
@@ -466,12 +523,12 @@ static func _eco(e) -> void:
 	var l: Array = []
 	for q: Vector3 in vizinhos:
 		l.append([de, q + CIMA * 1.0])
-		_corte_solto(e.main, q + CIMA * 0.95 - K._plano(q - e.pos) * 0.6, K._plano(q - e.pos), 1.05, randf_range(0.5, 0.8), 1.0 if randf() < 0.5 else -1.0, ECO, _com(FINA, {"some": 0.14, "tempo": 0.03, "atraso": 0.05}))
+		_corte_solto(e.main, q + CIMA * 0.95 - K._plano(q - e.pos) * 0.6, K._plano(q - e.pos), 1.05, randf_range(0.25, 0.5), 1.0 if randf() < 0.5 else -1.0, ECO, _com(FINA, {"some": 0.14, "tempo": 0.03, "atraso": 0.05}))
 	if vizinhos.is_empty():
 		var d := K._plano(e.pos - quem)
-		_corte_solto(e.main, de - d * 0.6, d, 1.05, randf_range(-0.8, -0.5), -1.0, ECO, _com(FINA, {"some": 0.14, "tempo": 0.03, "atraso": 0.05}))
+		_corte_solto(e.main, de - d * 0.6, d, 1.05, randf_range(-0.5, -0.25), -1.0, ECO, _com(FINA, {"some": 0.14, "tempo": 0.03, "atraso": 0.05}))
 	else:
-		K.raios(e.main, l, e.pal, {"dura": 0.2, "largo": 0.055, "torto": 0.14, "corre": 0.25})
+		K.raios(e.main, l, e.pal, {"dura": 0.2, "largo": 0.09, "torto": 0.14, "corre": 0.25})
 
 
 # ---------------------------------------------------------------- Especial: Passo do Eco
@@ -482,24 +539,25 @@ static func _passo_eco(e) -> void:
 	if p != null:
 		_guarda_pose(p, "passo")
 	var pose: Dictionary = _poses.get("passo", {})
-	_risco(e, 0.2, e.pal, 0.42, 1.0)
+	_risco(e, 0.16, e.pal, 0.42, 1.0)
 	var fim: Vector3 = _no_chao(e, e.pos + e.rumo * e.raio)
 	M.fenda(e.main, e.pos + e.rumo * 0.4, fim, 0.55, e.pal, {"abre": e.dur, "vida": 1.5, "esfria": 0.7, "abertura": 0.7, "brilho": 0.8})
-	M.clarao(e.main, _no_chao(e, e.pos + e.rumo * e.raio * 0.5), 0.6, ECO, M._com(G.CHAO, {"raio2": e.raio * 0.32, "rumo": e.rumo, "sobe": e.dur, "dura": e.dur + 0.3, "luz": 0.0, "tinge": 0.5, "escurece": 0.5}))
+	M.clarao(e.main, _no_chao(e, e.pos + e.rumo * e.raio * 0.5), 0.6, ECO, _com(CHAO, {"raio2": e.raio * 0.32, "rumo": e.rumo, "sobe": e.dur, "dura": e.dur + 0.3, "luz": 0.0, "tinge": 0.5, "escurece": 0.0}))
 	var main = e.main
 	var pal: Dictionary = e.pal
 	var rumo: Vector3 = e.rumo
 	var quem := _id(p)
 	for i in C.n(3):
-		var k: float = [0.12, 0.42, 0.72][i]
-		var q := _no_chao(e, e.pos + rumo * e.raio * k)
+		# do lado de lá do ziguezague: em cima dele o raio cobria os vultos
+		var k: float = [0.14, 0.46, 0.78][i]
+		var q := _no_chao(e, e.pos + rumo * e.raio * k + CIMA.cross(rumo) * 0.38)
 		C.depois(main, e.dur * k, func() -> void:
 			_vulto(main, quem, pose, q, rumo, pal if i > 0 else ECO, {"segura": 0.12 + 0.05 * i, "some": 0.34}))
 	# os cortes: dois no caminho e o X do fim
 	for c: Array in [[0.3, 0.55, 1.0, 1.35], [0.62, -0.55, -1.0, 1.45], [0.93, 0.4, 1.0, 1.95], [0.93, -0.4, -1.0, 1.95]]:
 		_corte_do_passo(e, c, pal, {})
 	C.depois(main, e.dur, func() -> void:
-		M.clarao(main, fim, 0.9, pal, M._com(G.CHAO, {"luz": 2.4, "dura": 0.32}))
+		M.clarao(main, fim, 0.9, pal, _com(CHAO, {"luz": 2.4, "dura": 0.32, "escurece": 0.12}))
 		M.faiscas(main, fim + CIMA * 0.9, 0.9, pal, {"qtd": 18, "dir": rumo * 1.1, "vida": 0.45, "largo": 0.04}))
 
 
@@ -560,8 +618,8 @@ static func _coro_trovoes(e) -> void:
 		var a := e.rumo.rotated(CIMA, TAU * i / n) as Vector3
 		var b := e.rumo.rotated(CIMA, TAU * (i + 1) / n) as Vector3
 		cerca.append([_no_chao(e, pos + a * raio) + CIMA * 0.14, _no_chao(e, pos + b * raio) + CIMA * 0.14])
-	K.raios(main, cerca, pal, {"dura": e.dur * 1.5, "largo": 0.07, "brilho": 0.75, "torto": 0.09, "corre": 0.08, "intervalo": 0.008})
-	M.clarao(main, pos, raio * 0.42, ECO, {"luz": 0.0, "dura": e.dur, "sobe": 0.25, "tinge": 0.12, "brilho": 0.1, "escurece": 0.6})
+	K.raios(main, cerca, pal, {"dura": e.dur * 1.5, "largo": 0.1, "brilho": 0.75, "torto": 0.09, "corre": 0.08, "intervalo": 0.008})
+	M.clarao(main, pos, raio * 0.52, ECO, {"luz": 0.0, "dura": e.dur, "sobe": 0.25, "tinge": 0.42, "brilho": 0.1, "escurece": 0.12, "cor_borda": ROXO})
 	var gestos := ["presas_dir", "presas_esq", "presas_tesoura"].filter(func(x): return _poses.has(x))
 	var antes := [pos + CIMA * 2.0]
 	for i in vezes:
@@ -582,11 +640,12 @@ static func _coro_trovoes(e) -> void:
 			var o: Vector3 = alvo[0]
 			var rumo: Vector3 = de_onde[0]
 			var s := 1.0 if i % 2 == 0 else -1.0
+			Fx.play_em("raio_cai" if ultimo else "el_raio", o, -1.0 if ultimo else -8.0, 0.08, 1.15 if ultimo else 1.3)
 			_corte_solto(main, o - rumo * 1.5 + CIMA * 1.1, rumo, 2.3, 0.45 * s, s, pal)
 			_raio_do_ceu(main, o, pal, 0.26 if ultimo else 0.17)
 			K.raios(main, [[antes[0], o + CIMA * 1.2]], ECO, {"dura": 0.24, "largo": 0.09, "torto": 0.13, "corre": 0.3})
 			antes[0] = o + CIMA * 1.2
-			M.clarao(main, o, 1.2 if ultimo else 0.85, pal, M._com(G.CHAO, {"luz": 2.6 if i == 0 or ultimo else 0.0, "dura": 0.32, "escurece": 0.75}))
+			M.clarao(main, o, 1.2 if ultimo else 0.85, pal, _com(CHAO, {"luz": 2.6 if i == 0 or ultimo else 0.0, "dura": 0.32}))
 			M.cratera(main, o, 1.3 if ultimo else 0.95, pal, {"vida": 1.2, "abre": 0.08, "esfria": 0.5, "abertura": 0.6})
 			M.faiscas(main, o + CIMA * 0.3, 0.9, pal, {"qtd": 11, "vida": 0.45, "vel": 6.0, "largo": 0.04}))
 
@@ -594,7 +653,7 @@ static func _coro_trovoes(e) -> void:
 ## Chão embaixo de cada inimigo na área agora (eles andam e caem enquanto o coro toca), até 8.
 static func _alvos(main, pos: Vector3, raio: float) -> Array:
 	var r: Array = []
-	for q in main.get_tree().get_nodes_in_group("enemies"):
+	for q in Util.no_andar(pos, Util.inimigos_a_vista(main)):
 		var d: Vector3 = (q.global_position - pos) * Vector3(1, 0, 1)
 		if r.size() < 8 and d.length() - float(q.hit_radius) < raio and q.get("dead") != true:
 			r.append(q.global_position)

@@ -310,6 +310,7 @@ func set_arma(id: String) -> void:
 				punho_esq.set_meta("base", punho_esq.basis)
 			punho_esq_base = punho_esq.get_meta("base")
 			punho_esq.basis = punho_esq_base
+			punho_esq.visible = punho.visible
 		if tipo != "gemeas":
 			comprimento = 0.16  # luva e flecha: a força sai da própria mão
 			return

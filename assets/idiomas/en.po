@@ -2769,8 +2769,8 @@ msgstr "Unlocks rare weapons."
 msgid "Forja de brasa viva"
 msgstr "Living ember forge"
 
-msgid "Libera as lendárias: a Lâmina do Primeiro Sino, a Maça da Fonte Morna, o Cetro de Brasa Negra e as relíquias dos colossos."
-msgstr "Unlocks the legendaries: the Blade of the First Bell, the Warm Spring Mace, the Blackember Scepter and the colossus relics."
+msgid "Libera as lendárias: a Lâmina do Primeiro Sino, a Maça da Fonte Morna, o Cetro de Brasa Negra, a Âncora da Maré Funda e as relíquias dos colossos."
+msgstr "Unlocks the legendaries: the Blade of the First Bell, the Warm Spring Mace, the Blackember Scepter, the Deep Tide Anchor and the colossus relics."
 
 msgid "Varal de couro"
 msgstr "Leather rack"
@@ -6950,8 +6950,8 @@ msgstr "hurls the anchor 10 m ahead and drags back whoever it caught: damage ×1
 msgid "Maré Funda"
 msgstr "Deep Tide"
 
-msgid "um redemoinho de 8 m prende e puxa por 2,5 s, e a onda quebra no fim: dano ×4,5 ao todo."
-msgstr "an 8 m whirlpool holds and pulls for 2.5 s, and the wave breaks at the end: damage ×4.5 in total."
+msgid "um redemoinho de 8 m prende e puxa por 2,5 s; no fim a onda quebra e atordoa: dano ×4,5 ao todo."
+msgstr "an 8 m whirlpool holds and pulls for 2.5 s; at the end the wave breaks and stuns: damage ×4.5 in total."
 
 msgid "Presas do Eco"
 msgstr "Echo Fangs"

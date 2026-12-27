@@ -393,9 +393,11 @@ static func _uma_arma(p: Node3D, id: String) -> void:
 			var cor: Color = BRILHO_TRIPO[id]
 			# a cabeça da arma fica no último quarto do comprimento
 			var topo := Vector3(0, comp * 0.82 - float(t[1]), 0)
-			faiscas(p, topo, cor, 0.12 + 0.1 * comp * 0.5, 10 if raridade == "lendario" else 6)
+			# uma em cada mão: metade para cada, e o par não brilha o dobro das outras
+			var meia := 0.5 if String(NA_ESQ.get(id, "")) in ["par", "luva"] else 1.0
+			faiscas(p, topo, cor, 0.12 + 0.1 * comp * 0.5, int((10 if raridade == "lendario" else 6) * meia))
 			if raridade == "lendario":
-				_luz(p, cor, topo, 2.2, 0.7)
+				_luz(p, cor, topo, 2.2, 0.7 * meia)
 		if id.begins_with("cajado_"):
 			load("res://scripts/vfx_mago.gd").orbe(p, id)
 		return
@@ -1096,8 +1098,12 @@ static func pintar(p: Node3D, id: String) -> void:
 	if not Game.PINTURAS.has(id):
 		return
 	var c: Dictionary = Game.PINTURAS[id]
-	var cor: Color = c["cor"]
-	for n in p.find_children("*", "MeshInstance3D", true, false):
+	var malhas := p.find_children("*", "MeshInstance3D", true, false)
+	# a arma da mão esquerda (NA_ESQ) fica noutro osso e leva a mesma pintura
+	if p.has_meta("modelo") and is_instance_valid(p.get_meta("modelo")):
+		for esq in (p.get_meta("modelo") as Node3D).find_children("PunhoEsq", "Node3D", true, false):
+			malhas.append_array(esq.find_children("*", "MeshInstance3D", true, false))
+	for n in malhas:
 		var mi := n as MeshInstance3D
 		if mi.material_override is StandardMaterial3D:
 			mi.material_override = _pintado(mi.material_override, c)

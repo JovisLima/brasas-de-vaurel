@@ -36,8 +36,28 @@ func _run() -> void:
 		print(("  ok   " if cond else "  FALHA ") + o_que)
 		if not cond:
 			falhas += 1)
+	_reliquias()
 	print("ARMAS ELEMENTAIS OK" if falhas == 0 else "ARMAS ELEMENTAIS FALHOU: %d" % falhas)
 	get_tree().quit(0 if falhas == 0 else 1)
+
+
+## Toda arma de chefe chega a quem o vence: as das Arenas são soltas de verdade, com a forja no nível 3.
+func _reliquias() -> void:
+	var ex = main.exploracao
+	main.oficinas["ivo"] = 3
+	for t in main.TERRAS:
+		var id := String(t["id"])
+		ex._acordar(id)
+		var e = ex.chefes[id]
+		e.health = 0.0
+		ex._chefe_caiu(e, id)
+		e.queue_free()
+		var arma: String = main.arma_do_chefe(String(t["chefe"]))
+		var no_chao: bool = get_tree().get_nodes_in_group("armas_caidas").any(func(a): return a.arma == arma)
+		var ok: bool = arma != "" and Game.unlocks.has("arma:" + arma) and no_chao
+		print(("  ok   " if ok else "  FALHA ") + "%s: quem vence a Arena leva %s" % [t["nome"], Game.WEAPONS[arma]["nome"] if arma != "" else "nada"])
+		if not ok:
+			falhas += 1
 
 
 ## `check(cond, texto)`. Deixa o jogador onde estava, com a arma que tinha.
@@ -126,6 +146,10 @@ static func conferir(mundo, p, check: Callable) -> void:
 	lado = _bruto(mundo, p, Vector3(0, 0, -5.0))
 	_bate(p)
 	check.call(lado.health < VIDA and (VIDA - lado.health) < (VIDA - alvo.health), "Eco: o golpe ecoa em quem está perto, mais fraco")
+	alvo.health = 1.0
+	lado.health = VIDA
+	_bate(p)
+	check.call(alvo.health <= 0.0 and lado.health < VIDA, "Eco: o golpe que derruba também ecoa")
 	await _limpa(mundo, [alvo, lado])
 	alvo = _bruto(mundo, p, Vector3(0.3, 0, -4.0))
 	var saiu: Vector3 = p.global_position
@@ -139,6 +163,32 @@ static func conferir(mundo, p, check: Callable) -> void:
 	check.call(andou > 6.0 and andou < 8.2, "Passo do Eco: atravessou %.1f m" % andou)
 	check.call(primeiro > 0.0 and segundo > primeiro * 0.3 and segundo < primeiro * 0.75, "Passo do Eco: o eco repete o corte com metade (%.0f e %.0f)" % [primeiro, segundo])
 	await _limpa(mundo, [alvo])
+	# uma parede no meio do caminho: ele para nela, e nem o corte nem o eco passam
+	await _arma(mundo, p, "presas_eco", chao)
+	var parede := _parede(mundo, p.global_position + Vector3(0, 0, -3.0))
+	alvo = _bruto(mundo, p, Vector3(0, 0, -6.0))
+	saiu = p.global_position
+	p.arma_cd = 0.0
+	p.usar_arma(false)
+	await _espera(mundo, 1.1)
+	andou = Vector2(p.global_position.x - saiu.x, p.global_position.z - saiu.z).length()
+	check.call(andou < 3.0 and alvo.health == VIDA, "Passo do Eco: para na parede (%.1f m) e não fere quem está atrás dela" % andou)
+	parede.queue_free()
+	await _limpa(mundo, [alvo])
+	# o convidado anda na máquina dele, mas é o anfitrião quem decide se o golpe pega
+	var visita = load("res://scripts/player.gd").new()
+	visita.main = mundo
+	visita.remoto = true
+	visita.peer_id = 77
+	mundo.add_child(visita)
+	visita.global_position = chao + Vector3(6, 0, 0)
+	visita.alvo_pos = visita.global_position
+	visita.weapon_id = "presas_eco"
+	visita.apply_loadout()
+	Armas.usar(visita, false, 1.0)
+	check.call(visita.esquiva_left > float(Armas.PASSO["alcance"]) / float(Armas.PASSO["vel"]), "Passo do Eco: o convidado também não leva golpe enquanto atravessa")
+	await _espera(mundo, 0.8)
+	visita.queue_free()
 	await _arma(mundo, p, "presas_eco", chao)
 	alvo = _bruto(mundo, p, Vector3(4.0, 0, -3.0))
 	await _suprema(p)
@@ -168,6 +218,19 @@ static func conferir(mundo, p, check: Callable) -> void:
 	p._attack(true, false, "arco_perfura")
 	await _espera(mundo, 0.6)
 	check.call(lado.health < VIDA and alvo.health < VIDA, "Arco: a lança de gelo atravessa o primeiro e acerta o segundo")
+	# troca de arma com a flecha no ar: ela fere com o gelo do arco, sem contar para a arma nova
+	lado.global_position = p.global_position + Vector3(6, 0, 0)
+	alvo.health = VIDA
+	alvo.estados = null
+	p.attack_cd = 0.0
+	p._attack()
+	p.weapon_id = "lamina_sino"
+	p.apply_loadout()
+	p.furia = 0
+	p.hit_count = 0
+	await _espera(mundo, 0.6)
+	check.call(alvo.health < VIDA and p.furia == 0 and p.hit_count == 0 and alvo.estados != null and (alvo.estados._enche.has("gelo") or alvo.estados.ativos.has("gelo")),
+		"Arco: a flecha que chega depois da troca de arma continua sendo do arco")
 	await _limpa(mundo, [alvo, lado])
 	# mais forte de longe; a Flecha atravessa e estoura; a Chuva cai em quem está na mira
 	await _arma(mundo, p, "arco_sentinela", chao)
@@ -211,6 +274,18 @@ static func _bruto(mundo, p, onde: Vector3, anda: bool = false):
 	if anda:
 		e.stun_left = 6.0  # parado, mas o puxão ainda mexe nele
 	return e
+
+
+static func _parede(mundo, onde: Vector3) -> StaticBody3D:
+	var corpo := StaticBody3D.new()
+	corpo.collision_layer = 16  # construções
+	var forma := CollisionShape3D.new()
+	forma.shape = BoxShape3D.new()
+	(forma.shape as BoxShape3D).size = Vector3(6, 6, 0.6)
+	corpo.add_child(forma)
+	mundo.add_child(corpo)
+	corpo.global_position = onde
+	return corpo
 
 
 static func _bate(p) -> void:
