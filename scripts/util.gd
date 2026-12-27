@@ -139,10 +139,11 @@ static func flash(mi: MeshInstance3D, base: Color) -> void:
 	if mi == null or not mi.is_inside_tree():
 		return
 	if mi.material_override is ShaderMaterial:
-		# modelos com shader próprio (inimigos do Tripo, cada um com a sua cópia) piscam pelo "brilho"
+		# modelos com shader próprio (inimigos do Tripo, cada um com a sua cópia) piscam pelo "brilho". Só clareia: o
+		# contorno na cor do elemento já diz que acertou, e com três no golpe o branco cheio apagava o efeito
 		var sm := mi.material_override as ShaderMaterial
 		var ts := mi.create_tween()
-		ts.tween_method(func(v: float): sm.set_shader_parameter("brilho", v), 0.8, 0.0, 0.15)
+		ts.tween_method(func(v: float): sm.set_shader_parameter("brilho", v), 0.45, 0.0, 0.15)
 		return
 	var m := mi.material_override as StandardMaterial3D
 	if m == null:

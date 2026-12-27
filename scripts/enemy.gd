@@ -247,7 +247,6 @@ var sidestep_left := 0.0
 var sidestep_sign := 1.0
 var stun_left := 0.0
 var mark_left := 0.0
-var mark_icon: MeshInstance3D
 ## Quem deixou o inimigo tonto ("fundidor", "sineiro", "armadilha"...), para os combos.
 var tonto_de := ""
 ## Tempo restante dentro de um círculo de sal da Curandeira.
@@ -451,8 +450,6 @@ func _physics_process(delta: float) -> void:
 
 	if mark_left > 0.0:
 		mark_left -= delta
-		if mark_left <= 0.0 and is_instance_valid(mark_icon):
-			mark_icon.visible = false
 
 	retarget_cd -= delta
 	bravo_left -= delta
@@ -1131,24 +1128,10 @@ func eh_chefe() -> bool:
 	return is_colossus or (kind != "boneco" and float(KINDS[kind]["vida"]) >= 400.0)
 
 
-## Batedor: marca o alvo; ele leva +50% de dano enquanto durar.
+## Batedor e Caçador: marca o alvo; ele leva +50% de dano enquanto durar. O alvo riscado nos pés aparece em toda a sala.
 func mark(seconds: float) -> void:
 	mark_left = seconds
-	if not is_instance_valid(mark_icon):
-		var s: float = KINDS[kind]["escala"]
-		if Efeitos.tex("marca_pinca") != null:
-			# marca pintada (pinça) girando devagar sobre a cabeça
-			var q := QuadMesh.new()
-			q.size = Vector2(1.0, 1.0)
-			mark_icon = MeshInstance3D.new()
-			mark_icon.mesh = q
-			mark_icon.material_override = Efeitos.material("marca_pinca", Color(1.0, 0.85, 0.3), true)
-			mark_icon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mark_icon.position = Vector3(0, 2.3 * s + 0.2, 0)
-			add_child(mark_icon)
-		else:
-			mark_icon = Util.mesh(self, Util.sphere(0.18), Color(1.0, 0.9, 0.3), Vector3(0, 2.1 * s, 0), 3.0)
-	mark_icon.visible = true
+	main.PlayerScript.HabArma.visual(main, ["alvo", global_position, maxf(1.0, hit_radius * 1.4), Color(1.0, 0.85, 0.3), seconds], true)
 
 
 ## Combo entre ofícios que o golpe de `oficio` dispara agora ("" = nenhum).

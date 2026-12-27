@@ -40,7 +40,7 @@ const LUZ_PADRAO := {"beira": 2.2, "veios": 1.0, "brilho": 1.4, "incha": 0.004}
 ## Onde começa a parte de dentro da malha, como fração do raio.
 const DENTRO := 0.42
 ## Desenhos do círculo no chão (a ordem é a do circulo.gdshader).
-const DESENHOS := ["sino", "onda", "fio", "casco", "sol", "lua", "pauta", "sal"]
+const DESENHOS := ["sino", "onda", "fio", "casco", "sol", "lua", "pauta", "sal", "alvo"]
 
 static var _caminhos := {}
 static var _formas := {}
@@ -446,7 +446,7 @@ static func linhas(raiz: Node, onde, lista: Array, pal: Dictionary, op: Dictiona
 	mi.mesh = g.malha()
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.custom_aabb = caixa.grow(1.0 + float(op.get("sobe", 0.0)) + caixa.size.length() * 0.2 * signf(float(op.get("gira", 0.0))))
+	mi.custom_aabb = caixa.grow(1.0 + float(op.get("sobe", 0.0)) + maxf(0.0, -float(op.get("fecha", 0.0))) + caixa.size.length() * 0.2 * signf(float(op.get("gira", 0.0))))
 	mi.sorting_offset = float(op.get("ordem", 0.6))
 	raiz.add_child(mi)
 	if onde is Transform3D:
