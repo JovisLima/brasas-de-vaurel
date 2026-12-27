@@ -1,0 +1,164 @@
+## Os golpes de cada colosso: o que ele faz, quando pode, onde pega, quanto dói e qual clipe toca.
+## Quem escolhe e executa é scripts/luta_colosso.gd; o visual de cada um fica em scripts/vfx_golpes/<colosso>.gd; os
+## clipes saem de tools/blender/golpes_colossos.py (o `bate` daqui é o mesmo de lá) e o desenho de cada golpe está em
+## docs/vfx/colossos/conceito.md. Para um golpe novo: clipe, linha aqui, e as funções prepara_/acerta_ no visual.
+extends RefCounted
+
+const Util = preload("res://scripts/util.gd")
+
+## Forma de uma zona de dano:
+##   RODA: círculo de raio `a` (`b` = raio livre no meio). Com `vel`, um anel que abre de `b` até `a`.
+##   LINHA: faixa de comprimento `a`, meia largura `b` no começo e `c` no fim (0 = igual). Com `vel`, a frente corre.
+##   CONE: fatia de raio `a`, meio ângulo `b` (rad), raio livre `c`. Com `vel`, a frente corre do centro para fora.
+enum { RODA, LINHA, CONE }
+## Lugar de cada número de uma zona pronta (PackedFloat32Array: é ela que viaja pela rede).
+enum { FORMA, X, Z, ANG, A, B, CC, T, VEL, DANO }
+## Grossura da frente que corre (m): quem estiver nesta faixa atrás dela leva o golpe.
+const FRENTE := 2.0
+
+## Cada golpe:
+##   clipe, lados (tem _d e _e), bate/quadros/solta (quadros a 30 por segundo: pancada, fim do clipe, quando volta a andar)
+##   anda: fração da velocidade enquanto prepara (0 = plantado; os que andam têm a versão _p, sem sair do lugar)
+##   de/ate: distância do alvo, da beira dele ao centro do colosso, na hora da pancada
+##   cd: descanso só deste golpe (s; na fúria × 0,68) · peso: chance no sorteio (1) · fase: só a partir desta
+##   grande: assim que pode, passa na frente do sorteio (com alguém entre de e ate)
+##   vila: serve contra portão, torre e Sino · torce: até quanto o tronco vira (rad) · antecipa: s de mira adiantada
+##   troca: nas variantes de elemento, dá lugar ao golpe do elemento (golpes_elementais.gd)
+##   segue: golpe que emenda neste, com o outro lado, assim que o corpo solta (de `segue_fase` em diante) · corrente: só
+##     sai emendado, nunca no sorteio
+##   zonas: onde pega, medido de onde ele vai estar na pancada. `frente` e `lado` em metros (lado + = direita dele, na
+##     versão _d; na _e espelha), `ang` rad a mais, `t` s depois da pancada, `em`: "vitima" (a partir de onde ela está) ou
+##     "cada" (uma por jogador até `ate`). `um_so` (no golpe): cada jogador leva só uma das zonas. Dano: `dano` é fração do dano do colosso; `fixo`, o valor (na fúria × 1,25).
+const KITS := {
+	"eco": {
+		# o chão devolve a pancada: a mesma cratera, menor, brota sozinha mais à frente
+		"soco": {"clipe": "soco", "lados": true, "bate": 30, "quadros": 52, "solta": 43, "anda": 1.0, "de": 2.6, "ate": 7.8, "vila": true,
+			"segue": "rasteira", "segue_fase": 2, "zonas": [{"forma": RODA, "frente": 5.2, "lado": -0.35, "a": 2.5, "dano": 1.4},
+				{"forma": RODA, "frente": 8.7, "lado": -0.35, "a": 1.8, "t": 0.7, "dano": 0.4}]},
+		# ara a terra de um lado ao outro
+		"rasteira": {"clipe": "varrer", "lados": true, "bate": 32, "quadros": 58, "solta": 45, "anda": 1.0, "de": 0.0, "ate": 7.4, "vila": true,
+			"zonas": [{"forma": CONE, "frente": 0.0, "a": 7.4, "b": 1.05, "c": 1.4, "dano": 1.2}]},
+		# o pisão manda uma fileira de lâminas de rocha pelo chão
+		"fissura": {"clipe": "pisar", "lados": true, "bate": 30, "quadros": 50, "solta": 41, "anda": 1.0, "de": 1.5, "ate": 13.0, "cd": 4.5, "vila": true,
+			"antecipa": 0.35, "zonas": [{"forma": LINHA, "frente": 2.2, "lado": 0.0, "a": 13.0, "b": 1.1, "c": 1.7, "vel": 20.0, "dano": 1.1}]},
+		# as palmas empurram três paredes de ar e poeira
+		"palmas": {"clipe": "palmas", "bate": 35, "quadros": 64, "solta": 50, "anda": 0.0, "de": 3.0, "ate": 16.0, "cd": 15.0, "peso": 1.4, "troca": true,
+			"antecipa": 0.4, "zonas": [{"forma": CONE, "frente": 1.0, "a": 17.0, "b": 0.3, "c": 2.5, "vel": 26.0, "dano": 1.0}]},
+		# arranca um bloco do chão e joga por cima da cabeça
+		"pedregulho": {"clipe": "arremessar", "bate": 47, "quadros": 82, "solta": 62, "anda": 0.0, "de": 9.0, "ate": 30.0, "cd": 8.0, "troca": true,
+			"antecipa": 1.1, "zonas": [{"forma": RODA, "em": "vitima", "a": 3.2, "t": 0.85, "fixo": 40.0}]},
+		# puxa o ar por 2,6 s e solta: golpe nas costas durante a carga devolve o rugido (boss.gd, _interromper_eco)
+		"rugido": {"clipe": "rugido", "bate": 78, "quadros": 112, "solta": 98, "anda": 0.0, "de": 0.0, "ate": 21.5, "cd": 19.0, "grande": true, "torce": 0.0,
+			"zonas": [{"forma": RODA, "a": 15.5, "b": 1.0, "vel": 34.0, "fixo": 36.0}]},
+	},
+	"sentinela": {
+		# de baixo para cima: uma coluna de cantaria brota onde o punho passou, balança e desaba
+		"gancho": {"clipe": "gancho", "lados": true, "bate": 27, "quadros": 54, "solta": 44, "anda": 1.0, "de": 2.2, "ate": 7.4, "vila": true,
+			"segue": "dois_punhos", "segue_fase": 2, "zonas": [{"forma": RODA, "frente": 4.8, "lado": -0.4, "a": 2.5, "dano": 1.3}]},
+		# os dois punhos levantam a calçada em fila, e as lajes tombam como dominó
+		"dois_punhos": {"clipe": "dois_punhos", "lados": true, "bate": 32, "quadros": 58, "solta": 46, "anda": 1.0, "de": 1.5, "ate": 10.0, "cd": 3.0, "vila": true,
+			"antecipa": 0.2, "zonas": [{"forma": LINHA, "frente": 3.4, "a": 7.4, "b": 1.35, "c": 1.6, "vel": 17.0, "dano": 1.35}]},
+		# três pisões de parada militar, um pé de cada vez
+		"marcha": {"clipe": "marcha", "lados": true, "bate": 22, "quadros": 40, "solta": 25, "anda": 1.0, "de": 0.0, "ate": 6.0, "cd": 7.0, "peso": 1.3, "vila": true,
+			"segue": "marcha_2", "zonas": [{"forma": RODA, "frente": 2.4, "lado": -0.25, "a": 3.7, "dano": 0.55}]},
+		"marcha_2": {"clipe": "marcha_segue", "lados": true, "bate": 20, "quadros": 38, "solta": 23, "anda": 1.0, "de": 0.0, "ate": 6.0, "corrente": true,
+			"segue": "marcha_3", "zonas": [{"forma": RODA, "frente": 2.4, "lado": -0.25, "a": 3.7, "dano": 0.55}]},
+		"marcha_3": {"clipe": "marcha_segue", "lados": true, "bate": 20, "quadros": 38, "solta": 30, "anda": 1.0, "de": 0.0, "ate": 6.0, "corrente": true,
+			"zonas": [{"forma": RODA, "frente": 2.4, "lado": -0.25, "a": 4.6, "dano": 0.7}]},
+		# bate no próprio peito, que é um sino: o som varre tudo, menos as costas dele
+		"badalada": {"clipe": "badalada", "bate": 40, "quadros": 88, "solta": 62, "anda": 0.0, "de": 0.0, "ate": 9.5, "cd": 13.0, "peso": 1.6,
+			"zonas": [{"forma": CONE, "a": 10.5, "b": 2.62, "c": 1.0, "vel": 24.0, "dano": 1.4}]},
+		# ergue com as mãos uma fileira de pilares, do meio para as pontas
+		"muralha": {"clipe": "muralha", "bate": 34, "quadros": 72, "solta": 50, "anda": 0.0, "de": 5.0, "ate": 15.0, "cd": 9.0, "peso": 1.3, "antecipa": 0.5, "um_so": true,
+			"zonas": [{"forma": LINHA, "em": "vitima", "ang": PI * 0.5, "a": 6.6, "b": 1.1, "vel": 26.0, "dano": 1.25},
+				{"forma": LINHA, "em": "vitima", "ang": -PI * 0.5, "a": 6.6, "b": 1.1, "vel": 26.0, "dano": 1.25}]},
+		# um bloco que se parte em três no ar
+		"blocos": {"clipe": "blocos", "lados": true, "bate": 40, "quadros": 64, "solta": 52, "anda": 1.0, "de": 7.0, "ate": 26.0, "cd": 6.5, "troca": true, "antecipa": 0.9, "um_so": true,
+			"zonas": [{"forma": RODA, "em": "vitima", "a": 2.3, "t": 0.72, "dano": 1.2},
+				{"forma": RODA, "em": "vitima", "frente": 2.4, "lado": 3.3, "a": 2.3, "t": 0.84, "dano": 1.2},
+				{"forma": RODA, "em": "vitima", "frente": 2.4, "lado": -3.3, "a": 2.3, "t": 0.96, "dano": 1.2}]},
+	},
+}
+
+
+## Kit do colosso (sem a variante de elemento), ou {} para quem ainda usa os golpes antigos.
+static func kit(kind: String) -> Dictionary:
+	return KITS.get(kind.get_slice(":", 0), {})
+
+
+## Fração do clipe em que ele acerta.
+static func momento(kind: String, clipe: String) -> float:
+	var k := kit(kind)
+	for n in k:
+		if clipe.begins_with(String(k[n]["clipe"])):
+			return float(k[n]["bate"]) / float(k[n]["quadros"])
+	return 0.55
+
+
+## Zonas prontas. `centro`: onde ele vai estar; `rumo`: para onde bate (sem altura); `lado`: 1 na versão _d, -1 na _e;
+## `alvos`: posições (Vector3) para as zonas presas a alguém; `dano_dele`: o dano do colosso agora; `furia`: quanto o
+## dano "fixo" cresce.
+static func zonas(g: Dictionary, onde: Vector3, para: Vector3, lado: float, escala: float, alvos: Array, dano_dele: float, furia: float) -> Array:
+	var r: Array = []
+	var direita := Vector3(-para.z, 0, para.x)
+	for z: Dictionary in g["zonas"]:
+		var pontos: Array = [onde + (para * float(z.get("frente", 0.0)) + direita * float(z.get("lado", 0.0)) * lado) * escala]
+		match String(z.get("em", "")):
+			"vitima":
+				pontos = [alvos[0] + pontos[0] - onde]
+			"cada":
+				pontos = alvos
+		var d := para.rotated(Vector3.UP, -float(z.get("ang", 0.0)) * lado)
+		var dano := float(z["fixo"]) * furia if z.has("fixo") else float(z.get("dano", 1.0)) * dano_dele
+		for p: Vector3 in pontos:
+			r.append(PackedFloat32Array([float(z["forma"]), p.x, p.z, atan2(d.z, d.x), float(z["a"]), float(z.get("b", 0.0)),
+					float(z.get("c", 0.0)), float(z.get("t", 0.0)), float(z.get("vel", 0.0)), dano]))
+	return r
+
+
+## A zona pega quem está em `p` (corpo de raio `folga`) neste instante? `t`: segundos desde a pancada.
+static func pega(z: PackedFloat32Array, p: Vector3, folga: float, t: float) -> bool:
+	var passou := t - z[T]
+	if passou < 0.0:
+		return false
+	var dx := p.x - z[X]
+	var dz := p.z - z[Z]
+	var frente := z[VEL] * passou
+	match int(z[FORMA]):
+		RODA:
+			var d := sqrt(dx * dx + dz * dz)
+			if z[VEL] > 0.0:
+				var r := minf(z[B] + frente, z[A])
+				return d - folga < r and d + folga > r - FRENTE
+			return d - folga < z[A] and d + folga > z[B]
+		LINHA:
+			var co := cos(z[ANG])
+			var se := sin(z[ANG])
+			var longe := dx * co + dz * se
+			var meia := lerpf(z[B], z[CC] if z[CC] > 0.0 else z[B], clampf(longe / z[A], 0.0, 1.0))
+			if longe < -folga or longe - folga > z[A] or absf(dz * co - dx * se) - folga > meia:
+				return false
+			return z[VEL] <= 0.0 or (longe - folga < frente and longe + folga > frente - FRENTE)
+		_:
+			var d := sqrt(dx * dx + dz * dz)
+			if d - folga > z[A] or d + folga < z[CC]:
+				return false
+			if d > folga and absf(wrapf(atan2(dz, dx) - z[ANG], -PI, PI)) > z[B] + asin(minf(1.0, folga / d)):
+				return false
+			return z[VEL] <= 0.0 or (d - folga < z[CC] + frente and d + folga > z[CC] + frente - FRENTE)
+
+
+## Quando a zona termina (segundos depois da pancada).
+static func fim(z: PackedFloat32Array) -> float:
+	if z[VEL] <= 0.0:
+		return z[T]
+	var de := z[B] if int(z[FORMA]) == RODA else z[CC] if int(z[FORMA]) == CONE else 0.0
+	return z[T] + (z[A] - de + FRENTE) / z[VEL]
+
+
+static func centro(z: PackedFloat32Array) -> Vector3:
+	return Vector3(z[X], 0, z[Z])
+
+
+static func rumo(z: PackedFloat32Array) -> Vector3:
+	return Vector3(cos(z[ANG]), 0, sin(z[ANG]))

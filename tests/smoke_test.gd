@@ -2678,11 +2678,11 @@ func _run() -> void:
 			"eco":
 				var yaw_e: float = b.visual.rotation.y
 				var frente_e := Vector3(-sin(yaw_e), 0, -cos(yaw_e))
-				b.eco_carga_left = b.ECO_CARGA
+				b.luta.comecar("rugido", p, false)
+				check(b.eco_carga_left > 0.0 and b.luta.golpe == "rugido", "Eco-de-Pedra carrega o Rugido-Eco")
 				p.global_position = b.global_position - frente_e * 4.0 + Vector3(0, 1, 0)
-				var hp_e: float = b.health
 				b.take_hit(20.0, p)
-				check(b.eco_carga_left <= 0.0 and b.exposto_left > 0.0 and b.stun_left > 0.0, "golpe nas costas interrompe o Rugido-Eco")
+				check(b.eco_carga_left <= 0.0 and b.luta.golpe == "" and b.exposto_left > 0.0 and b.stun_left > 0.0, "golpe nas costas interrompe o Rugido-Eco")
 				var hp_e2: float = b.health
 				p.global_position = b.global_position + frente_e * 4.0 + Vector3(0, 1, 0)
 				b.take_hit(20.0, p)
@@ -3039,14 +3039,15 @@ func _run() -> void:
 	main._spawn_boss("eco")
 	await wait(0.1)
 	var b_e = main.colossus
-	b_e.pedra_cd = 0.0
-	p.global_position = b_e.global_position + Vector3(0, 1, 10)
-	# se ele já começou um golpe, termina antes de arremessar (_eco_process): espera o arremesso, não um tempo fixo
-	for k in 40:
+	p.global_position = b_e.global_position + Vector3(0, 1, 12)
+	# só o arremesso liberado: se ele já começou outro golpe, termina antes
+	for n_e in b_e.luta.kit:
+		b_e.luta.cds[n_e] = 0.0 if n_e == "pedregulho" else 99.0
+	for k in 60:
 		await wait(0.05)
-		if main.impactos._marcas_vivas() > 0:
+		if b_e.luta.golpe == "pedregulho":
 			break
-	check(main.impactos._marcas_vivas() > 0, "Eco-de-Pedra arremessa pedregulhos com círculo no chão (golpe %.1f, tonto %.1f, jogador caído %s)" % [b_e.windup_left, b_e.stun_left, p.dead])
+	check(b_e.luta.golpe == "pedregulho", "Eco-de-Pedra arranca o pedregulho para quem está longe (golpe %.1f, tonto %.1f, jogador caído %s)" % [b_e.windup_left, b_e.stun_left, p.dead])
 	b_e.health = 0.0
 	main._on_enemy_died(b_e)
 	check(Game.fragments == frag_e and Game.unlocks.get("pedra_eco", false), "Eco-de-Pedra não dá fragmento, dá a Pedra-Eco")

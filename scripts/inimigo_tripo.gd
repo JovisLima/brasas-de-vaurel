@@ -235,6 +235,10 @@ var _ap: AnimationPlayer
 var _acao_rig := ""
 ## Golpes da cintura para cima, com as pernas andando (colossos). Criado no primeiro golpe.
 var _por_cima: SkeletonModifier3D
+## Golpe de corpo inteiro tocando (golpe_inteiro): quanto falta para ele poder sair andando e para destravar.
+var _inteiro := false
+var _solta_left := 0.0
+var _trava_left := 0.0
 ## Gestos de descanso que este bicho tem (farejar, uivar, fuçar, pastar) e quanto falta para o próximo.
 var _gestos: Array[String] = []
 var _gesto_t := 5.0
@@ -528,6 +532,8 @@ func _process(delta: float) -> void:
 			_luz.light_energy = 1.6 + _furia * (2.0 + 1.0 * sin(_t * 5.0)) + sin(_t * 2.3) * 0.25
 		if malha != null:
 			malha.material_override.set_shader_parameter("mov", Vector4(0.0, _golpe, 0.0, 1.0))
+		if _inteiro:
+			_cuidar_do_golpe(delta)
 		if _d.has("marcha"):
 			_acertar_passada(delta)
 		if not _gestos.is_empty():
@@ -723,25 +729,106 @@ func golpe_andando(nome: String, ate: float, giro: float = 0.0, golpe: float = G
 			if _acao_rig == "pisar":
 				_fim_acao(&"pisar"))
 		return true
-	if _por_cima == null:
-		var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D
-		if esq == null:
-			return false
-		_por_cima = GolpePorCima.new()
-		esq.add_child(_por_cima)
+	if _torcedor() == null:
+		return false
 	_por_cima.tocar(a, clampf(a.length * golpe / maxf(0.15, ate), 0.4, 2.5), giro, sem, varre)
 	return true
 
 
-## Interrompido (atordoado): o braço volta para a passada.
+## Golpe de corpo inteiro do colosso (tools/blender/golpes_colossos.py), no tempo do clipe × `vel`. O pé crava no chão
+## enquanto o corpo passa por cima, então quem chama anda na velocidade em que o clipe foi feito. `giro`: quanto o
+## tronco vira a mais (rad), chegando lá junto com a pancada, em `ate` s. Depois de `solta` s ele já pode sair andando.
+## Modelo sem o clipe: usa o golpe por cima da passada.
+func golpe_inteiro(nome: String, vel: float, giro: float, ate: float, solta: float) -> bool:
+	if _ap == null or malha == null:
+		return false
+	if not _ap.has_animation(nome):
+		return golpe_andando(nome.trim_suffix("_p"), ate, giro)
+	if _torcedor() != null:
+		_por_cima.parar()
+		_por_cima.torcer(giro, ate)
+	_acao_rig = nome
+	_inteiro = true
+	_solta_left = solta
+	_trava_left = 0.0
+	_ap.speed_scale = 1.0
+	_ap.play(nome, 0.22, vel)
+	_ap.seek(0.0, true)
+	return true
+
+
+func _torcedor() -> SkeletonModifier3D:
+	if _por_cima == null:
+		var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D
+		if esq != null:
+			_por_cima = GolpePorCima.new()
+			esq.add_child(_por_cima)
+	return _por_cima
+
+
+## Congela o corpo por um instante na pancada (o peso do golpe).
+func travar(tempo: float) -> void:
+	if _inteiro and _acao_rig != "":
+		_trava_left = tempo
+		_ap.speed_scale = 0.0
+
+
+## Fase da passada (0 a 1; 0 = o pé esquerdo dele, "d", acabou de pisar na frente). Parado: um lado ao acaso.
+func fase_da_passada() -> float:
+	if _ap != null and _ap.current_animation == "andar":
+		return _ap.current_animation_position / _ap.current_animation_length
+	return randf()
+
+
+## Golpes que terminam com o pé do mesmo lado na frente; nos outros é o pé contrário.
+const PE_DO_GOLPE := ["pisar"]
+
+
+func _cuidar_do_golpe(delta: float) -> void:
+	if _trava_left > 0.0:
+		_trava_left -= delta
+		if _trava_left <= 0.0:
+			_ap.speed_scale = 1.0
+		return
+	_solta_left -= delta
+	if _solta_left > 0.0 or _andar_alvo < 0.5:
+		return
+	# já pode andar e alguém mandou: emenda na passada com o pé certo na frente
+	var nome := _acao_rig
+	_largar_golpe(0.55)
+	if not _ap.has_animation("andar"):
+		return
+	var fase := 0.0 if PE_DO_GOLPE.any(func(p: String) -> bool: return nome.begins_with(p)) else 0.5
+	if "_e" in nome:
+		fase = fposmod(fase + 0.5, 1.0)
+	_ap.play("andar", 0.42)
+	_ap.seek(fase * _ap.current_animation_length, true)
+
+
+func _largar_golpe(volta: float) -> void:
+	_inteiro = false
+	_acao_rig = ""
+	_trava_left = 0.0
+	_ap.speed_scale = 1.0
+	if _por_cima != null:
+		_por_cima.torcer(0.0, volta)
+
+
+## Interrompido (atordoado): o braço volta para a passada; no golpe de corpo inteiro, ele leva o tranco.
 func parar_golpe() -> void:
 	if _por_cima != null:
 		_por_cima.parar()
+	if _inteiro:
+		_largar_golpe(0.3)
+		if _ap.has_animation("dano"):
+			_tocar_uma("dano", 1.0)
 	if _acao_rig == "pisar":
 		_fim_acao(&"pisar")
 
 
 func _tocar_uma(nome: String, vel: float) -> void:
+	if _inteiro:
+		_largar_golpe(0.3)
 	if _por_cima != null:
 		_por_cima.parar()  # a ação de corpo inteiro manda
 	_acao_rig = nome
@@ -754,6 +841,8 @@ func _tocar_uma(nome: String, vel: float) -> void:
 func _fim_acao(nome: StringName) -> void:
 	if String(nome) != _acao_rig or _acao_rig == "morrer":
 		return
+	if _inteiro:
+		_largar_golpe(0.55)
 	_acao_rig = ""
 	var volta := "andar" if _andar_alvo > 0.5 else "parado"
 	if not _ap.has_animation(volta):
