@@ -87,6 +87,25 @@ func surgir() -> bool:
 	return true
 
 
+## Para o salvamento: onde ela está, por onde segue e quem já tocou o sino.
+func para_salvar() -> Dictionary:
+	return {"pos": global_position, "rota": _rota, "alvo": _alvo, "vel": _vel, "tocaram": tocaram.duplicate(), "regiao": regiao} if ativa else {}
+
+
+func restaurar(d: Dictionary) -> void:
+	if main.is_night or d.is_empty() or PackedVector3Array(d["rota"]).size() < 2:
+		return
+	_rota = PackedVector3Array(d["rota"])
+	_alvo = clampi(int(d["alvo"]), 1, _rota.size() - 1)
+	_vel = float(d["vel"])
+	_pausa = 0.0
+	regiao = String(d["regiao"])
+	global_position = d["pos"]
+	rotation.y = Util.yaw_for((_rota[_alvo] - global_position).normalized())
+	_mostrar(true)
+	tocaram = Array(d["tocaram"]).filter(func(p): return int(p) == 1)  # convidado que volta recebe outro número
+
+
 ## Vem pela estrada `ida` até perto da vila, contorna e sai pela estrada `volta`.
 func _montar_rota(ida: Dictionary, volta: Dictionary) -> PackedVector3Array:
 	var melhor := PackedVector3Array()

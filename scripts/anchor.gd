@@ -91,7 +91,7 @@ func _process(delta: float) -> void:
 	if _procura > 0.0:
 		return
 	_procura = 0.4
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Util.inimigos_a_vista(get_parent()):  # quem cria a âncora põe no main
 		if e.is_colossus and String(e.kind).begins_with("silencio" if tipo == "mudo" else "tecelao"):
 			dono = e
 			_amarrar()
