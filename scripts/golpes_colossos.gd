@@ -28,7 +28,10 @@ const FRENTE := 2.0
 ##     sai emendado, nunca no sorteio
 ##   zonas: onde pega, medido de onde ele vai estar na pancada. `frente` e `lado` em metros (lado + = direita dele, na
 ##     versão _d; na _e espelha), `ang` rad a mais, `t` s depois da pancada, `em`: "vitima" (a partir de onde ela está) ou
-##     "cada" (uma por jogador até `ate`). `no_ritmo` (no golpe): os `t` são do clipe e encurtam na fúria. `um_so` (no golpe): cada jogador leva só uma das zonas. Dano: `dano` é fração do dano do colosso; `fixo`, o valor (na fúria × 1,25).
+##     "cada" (uma por jogador até `ate`; `frente` e `lado` a
+##     partir dele). `no_ritmo` (no golpe): os `t` são do clipe e encurtam na fúria. `um_so` (no golpe): cada jogador leva só uma das zonas. Dano: `dano` é fração do dano do colosso; `fixo`, o valor (na fúria × 1,25);
+##     0 = só marca um lugar, não pega ninguém.
+##   poca: Vector2(raio, segundos) da poça de lodo que cada zona deixa (atrasa quem pisa: mud.gd)
 const KITS := {
 	"eco": {
 		# o chão devolve a pancada: a mesma cratera, menor, brota sozinha mais à frente
@@ -147,6 +150,32 @@ const KITS := {
 		"sinos": {"clipe": "invocar", "bate": 40, "quadros": 78, "solta": 56, "anda": 0.0, "de": 0.0, "ate": 24.0, "cd": 12.0, "peso": 1.6, "fase": 2,
 			"zonas": [{"forma": RODA, "em": "cada", "a": 2.4, "t": 0.9, "dano": 1.1}]},
 	},
+	"mae_lodo": {
+		# a palma aberta estala no lodo: a coroa sobe em pontas e a poça fica; furiosa, emenda no abraço
+		"tapa": {"clipe": "tapa", "lados": true, "bate": 30, "quadros": 56, "solta": 44, "anda": 1.0, "de": 2.2, "ate": 7.8, "vila": true, "poca": Vector2(1.9, 5.0),
+			"segue": "abraco", "segue_fase": 2, "zonas": [{"forma": RODA, "frente": 5.0, "lado": -0.6, "a": 2.6, "dano": 1.4}]},
+		# abre os braços e fecha rente ao chão: o lodo que ela junta sai empurrado numa parede
+		"abraco": {"clipe": "abraco", "bate": 36, "quadros": 70, "solta": 54, "anda": 1.0, "de": 0.0, "ate": 7.8, "cd": 4.0, "vila": true,
+			"zonas": [{"forma": CONE, "a": 8.0, "b": 0.61, "c": 1.2, "vel": 15.0, "dano": 1.3}]},
+		# dá um pulinho e se joga de barriga: o anel de lodo abre, bate na beira e volta. Fica caída: é a hora de bater nela
+		"barrigada": {"clipe": "barrigada", "bate": 40, "quadros": 116, "solta": 100, "anda": 0.0, "de": 0.0, "ate": 10.5, "cd": 16.0, "peso": 1.3, "torce": 0.0, "poca": Vector2(4.4, 3.5),
+			"zonas": [{"forma": RODA, "frente": 5.6, "a": 6.6, "dano": 1.7}]},
+		# enche o peito e cospe três vezes, sem parar de andar: em cima, à direita e à esquerda de quem ela olha
+		"cuspe": {"clipe": "lancar", "bate": 32, "quadros": 82, "solta": 62, "anda": 1.0, "de": 7.0, "ate": 22.0, "cd": 8.0, "peso": 1.4, "troca": true, "antecipa": 0.5, "no_ritmo": true, "poca": Vector2(1.6, 5.0),
+			"zonas": [{"forma": RODA, "em": "vitima", "a": 2.0, "t": 0.85, "dano": 0.8}, {"forma": RODA, "em": "vitima", "frente": 1.0, "lado": 2.8, "a": 2.0, "t": 1.18, "dano": 0.8},
+				{"forma": RODA, "em": "vitima", "frente": -0.4, "lado": -2.8, "a": 2.0, "t": 1.52, "dano": 0.8}]},
+		# enfia os braços no chão e bombeia três vezes: o lodo esguicha debaixo dos pés de cada um
+		"geiser": {"clipe": "geiser", "bate": 34, "quadros": 126, "solta": 104, "anda": 0.0, "de": 0.0, "ate": 19.0, "cd": 14.0, "peso": 1.3, "no_ritmo": true, "antecipa": 0.25, "poca": Vector2(1.7, 4.0),
+			"zonas": [{"forma": RODA, "em": "cada", "a": 2.0, "dano": 0.9}, {"forma": RODA, "em": "cada", "frente": 2.6, "lado": 2.0, "a": 2.0, "t": 0.8, "dano": 0.9},
+				{"forma": RODA, "em": "cada", "frente": 0.4, "lado": -3.0, "a": 2.0, "t": 1.6, "dano": 0.9}]},
+		# ergue um peso enorme acima da cabeça e o derruba: a onda corre alta pelo chão
+		"onda": {"clipe": "onda", "bate": 54, "quadros": 104, "solta": 82, "anda": 0.0, "de": 3.0, "ate": 17.0, "cd": 12.0, "peso": 1.6, "fase": 2, "antecipa": 0.3, "poca": Vector2(3.1, 4.0),
+			"zonas": [{"forma": LINHA, "frente": 4.0, "a": 14.0, "b": 4.0, "c": 5.0, "vel": 9.0, "dano": 1.5}]},
+		# estremece até três bolhas saltarem do corpo: cada uma cai e vira um lodinho (boss._split; não entra no sorteio)
+		"dividir": {"clipe": "dividir", "bate": 37, "quadros": 76, "solta": 56, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0,
+			"zonas": [{"forma": RODA, "frente": 3.0, "lado": -4.2, "a": 1.2, "t": 0.6, "dano": 0.0}, {"forma": RODA, "frente": 3.0, "lado": 4.2, "a": 1.2, "t": 0.68, "dano": 0.0},
+				{"forma": RODA, "frente": 6.2, "lado": 0.0, "a": 1.2, "t": 0.76, "dano": 0.0}]},
+	},
 }
 
 
@@ -176,7 +205,7 @@ static func zonas(g: Dictionary, onde: Vector3, para: Vector3, lado: float, esca
 			"vitima":
 				pontos = [alvos[0] + pontos[0] - onde]
 			"cada":
-				pontos = alvos
+				pontos = alvos.map(func(a: Vector3) -> Vector3: return a + pontos[0] - onde)
 		var d := para.rotated(Vector3.UP, -float(z.get("ang", 0.0)) * lado)
 		var dano := float(z["fixo"]) * furia if z.has("fixo") else float(z.get("dano", 1.0)) * dano_dele
 		for p: Vector3 in pontos:
@@ -231,3 +260,23 @@ static func centro(z: PackedFloat32Array) -> Vector3:
 
 static func rumo(z: PackedFloat32Array) -> Vector3:
 	return Vector3(cos(z[ANG]), 0, sin(z[ANG]))
+
+
+## Poças que um golpe deixa (campo "poca"): [{pos, raio, vida, t}]. A lentidão (boss.gd) e o desenho saem daqui, iguais.
+static func pocas(g: Dictionary, lista: Array) -> Array:
+	var r: Array = []
+	if not g.has("poca"):
+		return r
+	var q: Vector2 = g["poca"]
+	for z: PackedFloat32Array in lista:
+		if int(z[FORMA]) != LINHA:
+			r.append({"pos": centro(z), "raio": q.x, "vida": q.y, "t": z[T]})
+			continue
+		# a frente que corre larga uma de cada lado, conforme passa
+		var d := rumo(z)
+		var n := maxi(1, int(z[A] / (q.x * 1.1)))
+		for i in n:
+			var longe := z[A] * (i + 0.6) / n
+			var ao_lado := Vector3(-d.z, 0, d.x) * z[B] * (0.45 if i % 2 == 0 else -0.45)
+			r.append({"pos": centro(z) + d * longe + ao_lado, "raio": q.x, "vida": q.y, "t": z[T] + longe / maxf(1.0, z[VEL])})
+	return r

@@ -21,6 +21,7 @@ extends "res://scripts/enemy.gd"
 
 const AnchorScript = preload("res://scripts/anchor.gd")
 const MudScript = preload("res://scripts/mud.gd")
+const GolpesColossos = preload("res://scripts/golpes_colossos.gd")
 const MarcoScript = preload("res://scripts/marco.gd")
 const PonteMagica = preload("res://scripts/ponte_magica.gd")
 const RelevoScriptBoss = preload("res://scripts/relevo.gd")
@@ -47,6 +48,7 @@ var shell_max := 400.0
 var shell: Node3D
 var dry_left := 0.0
 var splits_done := 0
+var divide_falta := false  # vai se dividir assim que acabar o golpe em curso
 var mud_cd := 5.0
 var anchors: Array = []
 var summon_cd := 6.0
@@ -146,11 +148,6 @@ func _ready() -> void:
 			# uma torre em ruínas servindo de concha
 			shell_hp = shell_max
 			_montar_concha()
-		"mae_lodo":
-			# poças de lama em volta
-			for i in 6:
-				var a := TAU * i / 6.0
-				Util.mesh(visual, Util.cyl(0.8, 0.9, 0.1, 10), base_color.lightened(0.1), Vector3(cos(a) * 4.4, 0.05, sin(a) * 4.4))
 		"tecelao":
 			if not Rede.cliente():
 				_spawn_anchors.call_deferred()
@@ -322,13 +319,27 @@ func golpe_visual(nome: String, tempo: float) -> void:
 
 
 ## Anfitrião: o golpe `nome` acabou de bater (o que ele faz além do dano).
-func ao_bater(nome: String) -> void:
+func ao_bater(nome: String, zonas: Array = []) -> void:
+	for q in GolpesColossos.pocas(luta.kit.get(nome, {}), zonas):
+		_por_poca(q["pos"], q["raio"], q["vida"], q["t"])
 	if nome == "rugido":
 		eco_carga_left = 0.0
 	elif nome == "invocar" and kind == "tecelao":
 		_pescar()
 	elif nome == "toll":
 		_toll()
+	elif nome == "dividir":
+		_split(zonas)
+
+
+## Lentidão da poça (o desenho é de cada máquina).
+func _por_poca(pos: Vector3, raio: float, vida: float, espera: float = 0.0) -> void:
+	var mud = MudScript.new()
+	mud.radius = raio
+	mud.left = vida
+	mud.espera = espera
+	main.add_child(mud)
+	mud.global_position = Vector3(pos.x, global_position.y, pos.z)
 
 
 ## O Tecelão puxa três Enfumados da névoa: cada um sobe do chão por uma linha.
@@ -689,10 +700,14 @@ func _physics_process(delta: float) -> void:
 		"mae_lodo":
 			mud_cd -= delta
 			if mud_cd <= 0.0:
-				mud_cd = 6.0 if fase == 1 else 3.0
-				var mud = MudScript.new()
-				main.add_child(mud)
-				mud.global_position = Vector3(global_position.x, global_position.y + 0.03, global_position.z)
+				# o lodo que pinga dela enquanto anda (os golpes deixam as poças deles: campo "poca" do kit)
+				mud_cd = 15.0 if fase == 1 else 7.0
+				_por_poca(global_position, 2.6, 14.0)
+				if main.get("impactos") != null:
+					main.impactos.efeito("colosso_poca", global_position, [kind_fx(), 2.6, 14.0])
+			if divide_falta and livre():
+				divide_falta = false
+				luta.comecar("dividir", self, false)
 		"tecelao":
 			summon_cd -= delta
 			if summon_cd <= 0.0 and _anchors_alive() > 0 and livre():
@@ -847,7 +862,7 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 			if dry_left > 0.0:
 				_warn("O fogo secou a Mãe-Lodo: ela não conseguiu se dividir.")
 			else:
-				_split()
+				divide_falta = true
 
 
 ## Fase 2: o colosso se enfurece e a defesa de cada um volta em parte.
@@ -912,13 +927,14 @@ func _crack_shell() -> void:
 	main.hud.toast("A concha do Carapaçu rachou! A carne está exposta.")
 
 
-func _split() -> void:
-	_especial("dividir")
-	Fx.play("morte", 2.0)
+## As três bolhas saltam do corpo; cada uma vira um Lodinho onde cai.
+func _split(zonas: Array) -> void:
 	main.hud.toast("A Mãe-Lodo se dividiu! Use fogo (torres, Martelo-Brasa, sino) para secá-la.")
-	for i in 3:
-		var a := TAU * i / 3.0 + randf()
-		main._make_enemy("lodinho", global_position + Vector3(cos(a) * 3.0, 0.3, sin(a) * 3.0))
+	for z: PackedFloat32Array in zonas:
+		var onde := GolpesColossos.centro(z)
+		get_tree().create_timer(z[GolpesColossos.T], false, true).timeout.connect(func() -> void:
+			if is_inside_tree() and main != null:
+				main._make_enemy("lodinho", Vector3(onde.x, global_position.y + 0.3, onde.z)))
 
 
 func _spawn_anchors(tipo: String = "") -> void:

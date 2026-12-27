@@ -22,7 +22,7 @@ class Chefe extends "res://scripts/boss.gd":
 	func _escolher_golpe(atras: bool) -> String:
 		return forcado if forcado != "" else super._escolher_golpe(atras)
 
-	func ao_bater(nome: String) -> void:
+	func ao_bater(nome: String, zonas: Array = []) -> void:
 		bateu += 1
 		super.ao_bater(nome)
 

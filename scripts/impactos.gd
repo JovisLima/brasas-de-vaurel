@@ -167,6 +167,9 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 			var cl = main.inimigos_rede.get(int(args[0]))
 			if cl != null and is_instance_valid(cl) and cl.is_colossus:
 				cl.luta.da_rede(String(args[1]), args[2])
+		"colosso_poca":
+			# lodo que pinga da Mãe-Lodo enquanto ela anda: [colosso com a variante, raio, segundos]
+			preload("res://scripts/vfx_malhas.gd").poca(main, pos, float(args[1]), VfxColossos.paleta(String(args[0])), {"vida": float(args[2]), "seca": 2.5, "bolhas": 0.45})
 		"colosso_fio":
 			# Enfumado puxado do chão por uma linha do Tecelão: [colosso com a variante]
 			preload("res://scripts/vfx_golpes/tecelao.gd").puxado(main, pos, VfxColossos.paleta(String(args[0])))

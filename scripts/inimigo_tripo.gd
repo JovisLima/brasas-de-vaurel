@@ -63,7 +63,7 @@ const TIPOS := {
 		"braco_x0": 0.15, "braco_x1": 0.18, "braco_y": 0.1, "ombro": Vector2(0.17, 0.68),
 		"balanco_braco": 0.2, "quadril": 0.44, "passo": 0.3, "ritmo": 3.2, "olhos": 0, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.62, -0.14), "corrente": true},
-	"mae_lodo": {"clarear": 0.8, "arquivo": "col_mae_lodo", "marcha": Vector2(0.245, 0.0), "altura": 1.9, "alt_arq": 0.981, "modo": 0,
+	"mae_lodo": {"clarear": 0.35, "tinta": Color(0.8, 0.68, 0.38, 0.9), "arquivo": "col_mae_lodo", "marcha": Vector2(0.245, 0.0), "altura": 1.9, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.19, "braco_x1": 0.23, "braco_y": 0.08, "ombro": Vector2(0.22, 0.6),
 		"balanco_braco": 0.3, "quadril": 0.18, "passo": 0.3, "ritmo": 2.8, "olhos": 1, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.5, -0.12)},

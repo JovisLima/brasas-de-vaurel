@@ -40,7 +40,7 @@ static func paleta(kind: String) -> Dictionary:
 			return C.paleta(Color(0.55, 0.42, 0.22), {"nucleo": Color(1.0, 0.8, 0.5), "borda": Color(0.22, 0.15, 0.07),
 					"fumaca": Color(0.42, 0.36, 0.26), "acento": Color(1.0, 0.55, 0.18), "aviso": Color(0.9, 0.62, 0.25),
 					"queimado": Color(0.1, 0.07, 0.03), "detrito": "lodo", "detrito_cor": Color(1.0, 1.0, 1.0),
-					"aura_tex": "lodo", "aura_aditivo": false, "materia": "lodo"})
+					"aura_tex": "lodo", "aura_aditivo": false, "materia": "lodo", "materia_a": Color(0.085, 0.066, 0.045), "materia_b": Color(0.41, 0.335, 0.225)})
 		"tecelao": # brasa e fios sobre cinza
 			return C.paleta(Color(1.0, 0.48, 0.16), {"nucleo": Color(1.0, 0.88, 0.65), "borda": Color(0.34, 0.12, 0.04),
 					"fumaca": Color(0.3, 0.29, 0.31), "acento": Color(1.0, 0.8, 0.45), "aviso": Color(1.0, 0.55, 0.2),
