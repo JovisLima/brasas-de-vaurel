@@ -2,7 +2,7 @@
 ## em cada terra. Não é usado no jogo; cada receita chama a mesma função que o jogo chama.
 extends RefCounted
 
-const MOSTRA := ["tocha", "fogueira", "fogueira_azul", "fogueira_roxa", "forja", "brasas", "brasas_centelha", "incendio", "chamine",
+const MOSTRA := ["vila", "tocha", "fogueira", "fogueira_azul", "fogueira_roxa", "forja", "brasas", "brasas_centelha", "incendio", "chamine",
 	"vapor", "pega", "vagalumes", "pontos_vivos", "lanterna", "vulcao", "lava", "cinzas_voando", "neve", "folhas"]
 
 
@@ -12,6 +12,26 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 	raiz.add_child(no)
 	no.global_position = pos
 	match nome:
+		"vila":
+			# os fogos da vila nos modelos deles: tocha da estrada, braseiro da muralha, fogueira da praia, pira e forja
+			var Tripo = load("res://scripts/tripo.gd")
+			var p := _ponto(no, Vector3(-4.2, 0, 0))
+			Tripo.objeto(p, "est_braseiro", Vector3(0, 1.35, 0), 0.4)
+			Fx.fogo(p, Vector3(0, 1.32, 0), 0.6)
+			Fx.embers(p, Vector3(0, 1.5, 0), 0.15, 5)
+			load("res://scripts/vila_arte.gd").braseiro(no, Vector3(-2.6, 0, 0), 1.0, true)
+			p = _ponto(no, Vector3(-0.6, 0, 0.4))
+			Tripo.peca(p, "pr_fogueira", 0.6, Vector3.ZERO, 0.5)
+			Fx.fogo(p, Vector3(0, 0.12, 0), 0.9)
+			Fx.embers(p, Vector3(0, 0.3, 0), 0.35, 12)
+			p = _ponto(no, Vector3(1.4, 0, 0))
+			Tripo.peca(p, "pr_fogareiro", 1.5, Vector3.ZERO, 0.4)
+			Fx.fogo(p, Vector3(0, 1.25, 0), 0.9)
+			Fx.embers(p, Vector3(0, 1.3, 0), 0.4, 8)
+			p = _ponto(no, Vector3(4.0, 0, -0.5))
+			Tripo.objeto(p, "vil_forja", Vector3(0, 3.2, 0))
+			Fx.embers(p, Vector3(-0.2, 1.2, 0), 0.5, 10)
+			Fx.fogo(p, Vector3(-0.2, 0.95, 0.55), 0.75)
 		"tocha":
 			_haste(no, 1.9, 0.07)
 			Fx.fogo(no, Vector3(0, 1.85, 0), 0.75)
@@ -108,6 +128,13 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 						if p != null:
 							p.global_position = pos + Vector3(0, 1.5, 0)
 							p.emitting = true
+
+
+static func _ponto(no: Node3D, onde: Vector3) -> Node3D:
+	var p := Node3D.new()
+	no.add_child(p)
+	p.position = onde
+	return p
 
 
 static func _haste(no: Node3D, alto: float, raio: float, onde := Vector3.ZERO) -> void:
