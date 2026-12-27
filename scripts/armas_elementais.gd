@@ -83,8 +83,8 @@ static func depois(p, acertos: Array, dmg: float) -> void:
 		"foice_nevoa":
 			for e in acertos:
 				if is_instance_valid(e) and float(e.health) <= 0.0:
-					p.health = minf(p.max_health, p.health + CEIFA_CURA)
-					_visual(p, "colheita", e.global_position, 1.0, 0.0, [p.global_position])
+					if p.receber_cura(CEIFA_CURA):
+						_visual(p, "colheita", e.global_position, 1.0, 0.0, [p.global_position])
 		"ancora_mare":
 			p.hit_count += 1
 			if p.hit_count % PESO_CADA == 0:
@@ -255,7 +255,7 @@ static func _alvo_da_chuva(p) -> Vector3:
 	var dir := _rumo(p)
 	var melhor: Vector3 = p.global_position + dir * float(CHUVA["adiante"])
 	var nota := 0.6
-	for e in p.get_tree().get_nodes_in_group("enemies"):
+	for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 		var ate: Vector3 = (e.global_position - p.global_position) * Vector3(1, 0, 1)
 		if not _vivo(e) or ate.length() > float(CHUVA["longe"]) + float(e.hit_radius) or ate.length() < 0.1:
 			continue
@@ -307,7 +307,7 @@ static func _em_volta(p, onde: Vector3, raio: float) -> Array:
 
 
 static func _no_raio(main, onde: Vector3, raio: float) -> Array:
-	return main.get_tree().get_nodes_in_group("enemies").filter(func(e): return _vivo(e) and Util.flat_dist(e.global_position, onde) - float(e.hit_radius) < raio)
+	return Util.no_andar(onde, main.get_tree().get_nodes_in_group("enemies")).filter(func(e): return _vivo(e) and Util.flat_dist(e.global_position, onde) - float(e.hit_radius) < raio)
 
 
 ## Espera no tempo do jogo (pausa junto). Devolve false se o mundo acabou no meio.
@@ -331,7 +331,7 @@ static func _varrer(p, de: Vector3, dir: Vector3, c: Dictionary, faz: Callable, 
 		if tree.paused:
 			continue
 		andou = minf(float(c["alcance"]), andou + float(c["vel"]) * main.get_physics_process_delta_time())
-		for e in tree.get_nodes_in_group("enemies"):
+		for e in Util.no_andar(de, tree.get_nodes_in_group("enemies")):
 			if not e in pegos and _vivo(e) and Util.dist_linha(e.global_position, de, de + dir * andou) < float(c["meia"]) + float(e.hit_radius):
 				pegos.append(e)
 				faz.call(e, el, _quem(p))

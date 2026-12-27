@@ -66,7 +66,8 @@ func conferir_conta() -> Array:
 		novas.append("veterano")
 	if Array(Save.account.get("mascotes", [])).size() > 0 and ganhar("mascote"):
 		novas.append("mascote")
-	if int(Save.account.get("recorde_sem_fim", 0)) >= 25 and ganhar("sem_fim"):
+	# o recorde guarda as noites vencidas: quem venceu a 24 chegou à 25
+	if int(Save.account.get("recorde_sem_fim", 0)) >= 24 and ganhar("sem_fim"):
 		novas.append("sem_fim")
 	return novas
 

@@ -162,7 +162,7 @@ static func _mostrar(main, pos: Vector3, a: Array) -> void:
 ## A descarga pula para até dois inimigos por perto.
 func _pular(dano: float) -> void:
 	var perto: Array = []
-	for e in dono.get_tree().get_nodes_in_group("enemies"):
+	for e in Util.no_andar(dono.global_position, dono.get_tree().get_nodes_in_group("enemies")):
 		if e != dono and float(e.health) > 0.0 and e.is_in_group("hittable"):
 			var d: float = Util.flat_dist(e.global_position, dono.global_position) - float(e.hit_radius) - float(dono.hit_radius)
 			if d < RAIO_PULA:

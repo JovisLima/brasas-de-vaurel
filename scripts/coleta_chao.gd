@@ -13,7 +13,8 @@ const PEDRINHAS := 20
 const VOLTA := 150.0
 ## [raio mínimo, raio máximo] onde nascem: um pouco dentro da vila, a maior parte logo fora da muralha.
 const DENTRO := Vector2(10.8, 17.5)
-const FORA := Vector2(23.0, 52.0)
+## A chapada da vila acaba perto dos 39 m e cai 14 m: nada nasce na encosta nem lá embaixo.
+const FORA := Vector2(23.0, 37.0)
 const NO_DENTRO := 0.3
 const TIPOS := {
 	"galho": {"nome": "galho", "recurso": "madeira", "cor": Color(0.55, 0.38, 0.2)},
@@ -46,6 +47,8 @@ func montar() -> void:
 			var d := rng.randf_range(faixa.x, faixa.y)
 			var pos := Vector3(cos(a) * d, 0, sin(a) * d)
 			if main.em_lago(pos, 1.0) or main.dist_trilha(pos) < 1.6 or not main._livre(pos, 1.4):
+				continue
+			if main.altura(pos) < -0.5 or main.relevo.inclinacao(pos) > 0.1 or absf(d - main.MURO_RAIO) < 1.2:
 				continue
 			if dentro and main.vila_arte != null and main.vila_arte.na_rua(pos, 1.6):
 				continue

@@ -189,7 +189,8 @@ func acender(id: String, i: int) -> void:
 func _acordar_guardas(id: String) -> void:
 	var d: Dictionary = ruinas[id]
 	var guardas: Array = RUINAS[id]["guardas"]
-	for k in guardas.size():
+	# quem sobrou da tentativa anterior continua valendo: só entram os que faltam
+	for k in range(mini(_guardas_vivos(id), guardas.size()), guardas.size()):
 		var a := TAU * k / guardas.size()
 		var pos: Vector3 = d["centro"] + Vector3(cos(a), 0, sin(a)) * 3.5
 		pos.y = 0.3
@@ -224,6 +225,7 @@ func abrir_relicario(id: String) -> void:
 	if d["estado"] != "vencida":
 		return
 	d["estado"] = "saqueada"
+	Game.unlocks["ruina:" + id] = true  # vai no salvamento: cada relicário é um por temporada
 	_aplicar_visual(id)
 	for k in RECOMPENSA:
 		Game.add(k, int(RECOMPENSA[k]))
@@ -242,6 +244,14 @@ func abrir_relicario(id: String) -> void:
 	Fx.play("bau")
 	Fx.burst(d["relicario"].global_position + Vector3(0, 1.0, 0), RUINAS[id]["cor"], 24, 4.0, 0.12, 0.7)
 	main.aviso_para_todos(txt, false)
+
+
+## Temporada salva: o relicário que já foi aberto continua vazio.
+func retomar() -> void:
+	for id in ruinas:
+		if Game.unlocks.has("ruina:" + id):
+			ruinas[id]["estado"] = "saqueada"
+			_aplicar_visual(id)
 
 
 func _process(delta: float) -> void:

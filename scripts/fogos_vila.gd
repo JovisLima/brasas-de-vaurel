@@ -392,7 +392,10 @@ func conduz(g: Dictionary, delta: float) -> bool:
 	var lugar: Vector3 = c.pos + (lado.normalized() if lado.length() > 0.1 else Vector3.BACK) * float(LONGE_DO_FOGO[c.qual])
 	lugar.y = 0.0
 	g["chegou"] = false
-	if lado.length() > float(LONGE_DO_FOGO[c.qual]) + 0.25 and not main.multidao.ocupado(g["corpo"], lugar):
+	var falta := lado.length() - float(LONGE_DO_FOGO[c.qual])
+	# alguém parado bem no lugar dele: acende dali mesmo, mas só se já estiver do lado do fogo
+	if falta > 0.25 and not (falta < 1.0 and main.multidao.ocupado(g["corpo"], lugar)):
+		c.tocha = 0.0
 		g["corpo"].firme = false
 		main.multidao.andar(g["corpo"], lugar, 2.1, delta)
 		var v: Vector2 = g["corpo"].vel

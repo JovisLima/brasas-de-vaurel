@@ -83,7 +83,7 @@ func iniciar() -> void:
 	tobias.global_position = ca + dir * (main.OUTER_RADIUS - 6.0)
 	tobias.global_position.y = main.altura(tobias.global_position)
 	_emboscada(tobias.global_position, 2 + main.day / 4)
-	main.aviso_para_todos("A Caravana do Sal vem de %s, a %s.\nEscolte o Tobias até a vila: os Enfumados querem o sal dele!\nA carroça é pesada: vá montado (%s) que o bicho puxa e ela anda o dobro." % [regiao, main.rumo(Vector3.ZERO, ca), Game.tecla("montar")], true)
+	main.aviso_para_todos("A Caravana do Sal vem de %s, a %s.\nEscolte o Tobias até a vila: os Enfumados querem o sal dele!\nA carroça é pesada: vá montado (%s) que o bicho puxa e ela anda mais depressa." % [regiao, main.rumo(Vector3.ZERO, ca), Game.tecla("montar")], true)
 
 
 ## Onde Tobias monta a banca na vila.
@@ -116,6 +116,31 @@ func _volta(dir: Vector3) -> Array:
 		raio = melhor
 		l.append(fora * raio)
 	return l
+
+
+## Para o salvamento: a viagem de hoje, para "Continuar" não recomeçar a escolta nem repor as ofertas.
+func para_salvar() -> Dictionary:
+	return {"estado": estado, "dia": dia_iniciado, "vida": vida, "regiao": regiao, "rota": rota.duplicate(),
+		"emboscada_em": _emboscada_em, "segunda_onda": _segunda_onda, "ofertas": ofertas.duplicate(true),
+		"pos": main.tobias.global_position, "contrato": main.contract_done}
+
+
+func restaurar(d: Dictionary) -> void:
+	estado = String(d.get("estado", "longe"))
+	dia_iniciado = int(d.get("dia", -1))
+	vida = float(d.get("vida", VIDA))
+	regiao = String(d.get("regiao", ""))
+	rota = Array(d.get("rota", []))
+	_emboscada_em = int(d.get("emboscada_em", 3))
+	_segunda_onda = bool(d.get("segunda_onda", false))
+	ofertas = Array(d.get("ofertas", []))
+	main.contract_done = bool(d.get("contrato", false))
+	var aqui: bool = estado in ["caminho", "chegou"]
+	main.tobias.health = vida
+	main.tobias.visible = aqui
+	main.tobias.get_child(0).disabled = not aqui
+	if aqui:
+		main.tobias.global_position = d.get("pos", destino())
 
 
 func parar() -> void:
@@ -158,7 +183,8 @@ func _chegar() -> void:
 	tobias.visible = true
 	tobias.get_child(0).disabled = false
 	tobias.global_position = destino()
-	var lista := RAROS.duplicate()
+	# arma que o grupo já tem não entra no sorteio
+	var lista := RAROS.filter(func(r): return r["tipo"] != "arma" or not Game.unlocks.has("arma:" + String(r["id"])))
 	lista.shuffle()
 	ofertas = lista.slice(0, 2)
 	# receita de uma rara que o grupo ainda não sabe fazer (só a Caravana traz)
@@ -207,7 +233,7 @@ func _process(delta: float) -> void:
 
 
 ## A carroça do Tobias é pesada: sem um bicho domado puxando (alguém montado perto dele), ela anda
-## na metade da velocidade e pode não chegar antes do anoitecer.
+## uns 25% mais devagar e pode não chegar antes do anoitecer.
 const PUXAR_RAIO := 10.0
 
 
@@ -226,6 +252,9 @@ func comprar(who, i: int) -> void:
 	if i < 0 or i >= ofertas.size():
 		return
 	var o: Dictionary = ofertas[i]
+	if _ja_tem(who, o):
+		main.hud.toast("Você já tem: %s." % nome_oferta(o))
+		return
 	if not Game.pay_cost(o["custo"]):
 		main.hud.toast("Falta material.")
 		return
@@ -245,6 +274,15 @@ func comprar(who, i: int) -> void:
 	Fx.play("forja")
 	main.hud.toast("Você comprou: %s." % nome_oferta(o))
 	main._open_caravan(false)
+
+
+func _ja_tem(who, o: Dictionary) -> bool:
+	match String(o["tipo"]):
+		"arma":
+			return who.weapon_id == o["id"] or who.arma_b == o["id"] or Game.unlocks.has("arma:" + String(o["id"]))
+		"armadura":
+			return who.armor_id == o["id"]
+	return false
 
 
 func nome_oferta(o: Dictionary) -> String:
