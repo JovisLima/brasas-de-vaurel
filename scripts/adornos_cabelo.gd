@@ -27,6 +27,12 @@ const RAMPA := 0.25
 const TOUCA := 0.0036
 ## O cabelo começa a ceder nesta fração do limite, e chega nele só no infinito.
 const CEDE := 0.55
+## Onde cabem menos que isto (m), como em volta do tapa-olho, o cabelo entra na pele em vez de virar uma folha encostada
+## nela, que cintilaria: MERGULHO é quanto ele afunda a mais para cada metro que falta.
+const RENTE := 0.003
+const MERGULHO := 1.4
+## Muito apertado, quem estava por baixo de outra mecha continua por baixo dela: a fração da distância entre as duas.
+const CAMADA := 0.35
 ## Encostados na peça, os triângulos do cabelo maiores que isto (m) são partidos, para ele dobrar rente a ela.
 const LADO := 0.0065
 ## A tira do tapa-olho passa por baixo da faixa: quanto a faixa sobe ali (m).
@@ -258,10 +264,13 @@ static func _apertar(malha: ArrayMesh, para_corpo: Transform3D, pele: PackedFloa
 					continue
 				var k := exp(-(q - CEDE) / (1.0 - CEDE))
 				var g := CEDE + (1.0 - CEDE) * (1.0 - k)
-				vs[i] = de_corpo * (radial * (da_pele + lim * g) + Vector3(0.0, p.y, 0.0))
+				var topo := maxf(lerpf(lerpf(volume[a * 2], volume[b * 2], fx), lerpf(volume[c * 2], volume[e * 2], fx), fy), alto)
+				var baixa := maxf(RENTE - lim, 0.0) * MERGULHO + (topo - alto) * CAMADA * smoothstep(0.45, 0.8, 1.0 - lim / topo)
+				vs[i] = de_corpo * (radial * (da_pele + lim * g - baixa * (1.0 - k)) + Vector3(0.0, p.y, 0.0))
 				# a normal acompanha a dobra (o quanto o limite e a pele mudam em volta do ponto)
-				var sobe := lerpf(limite[c] - limite[a], limite[e] - limite[b], fx) / PASSO * (g - q * k) + lerpf(pele[c] - pele[a], pele[e] - pele[b], fx) / PASSO * (1.0 - k)
-				var anda := lerpf(limite[b] - limite[a], limite[e] - limite[c], fy) / ARCO * (g - q * k) + lerpf(pele[b] - pele[a], pele[e] - pele[c], fy) / ARCO * (1.0 - k)
+				var pesa := g - q * k + (MERGULHO * (1.0 - k) if lim < RENTE else 0.0)
+				var sobe := lerpf(limite[c] - limite[a], limite[e] - limite[b], fx) / PASSO * pesa + lerpf(pele[c] - pele[a], pele[e] - pele[b], fx) / PASSO * (1.0 - k)
+				var anda := lerpf(limite[b] - limite[a], limite[e] - limite[c], fy) / ARCO * pesa + lerpf(pele[b] - pele[a], pele[e] - pele[c], fy) / ARCO * (1.0 - k)
 				var lado := Vector3(radial.z, 0.0, -radial.x)
 				var n := para_corpo.basis * ns[i]
 				var nr := n.dot(radial)
