@@ -9,9 +9,9 @@ render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shado
 uniform sampler2D desenho : repeat_disable, filter_linear_mipmap;  // fx_centelha.png
 uniform float forca = 1.35;
 
-varying vec3 v_cor;
-varying vec3 v_miolo;
-varying vec2 v_i;  // 1 = caco torto, sorteio
+varying flat vec3 v_cor;
+varying flat vec3 v_miolo;
+varying flat vec2 v_i;  // 1 = caco torto, sorteio
 
 float acaso(float n) {
 	return fract(sin(n * 91.345 + 47.853) * 43758.5453);
@@ -55,12 +55,22 @@ void vertex() {
 
 void fragment() {
 	float fina = texture(desenho, UV).a;
-	vec2 p = (UV - 0.5) * 2.0;
-	float ang = atan(p.y, p.x + 0.0001);
-	float r = length(p) * (1.0 + 0.3 * sin(ang * 3.0 + v_i.y * 20.0) + 0.15 * sin(ang * 5.0 + v_i.y * 51.0));
-	float torta = 1.0 - smoothstep(0.46, 0.74, r);
-	float a = mix(fina, torta, v_i.x) * COLOR.a;
-	float dentro = mix(fina * fina, 1.0 - smoothstep(0.0, 0.5, r), v_i.x);
-	ALBEDO = mix(v_cor, v_miolo, dentro * 0.75) * a * forca;
+	float a = fina;
+	vec3 c = mix(v_cor, v_miolo, fina * fina * 0.75);
+	if (v_i.x > 0.5) {
+		// lasca de carvão: cinco cortes retos em volta do meio, a beira acesa e o centro já escurecendo
+		vec2 p = (UV - 0.5) * 2.0;
+		float m = 1.0;
+		for (int i = 0; i < 5; i++) {
+			float s = acaso(v_i.y * 31.0 + float(i));
+			float g = float(i) * 1.2566 + s * 0.9;
+			m = min(m, mix(0.3, 0.72, s) - dot(p, vec2(cos(g), sin(g))));
+		}
+		a = smoothstep(0.0, 0.1, m);
+		c = mix(mix(v_cor, v_miolo, 0.45), v_cor, smoothstep(0.04, 0.2, m));
+		c = mix(c, v_cor * 0.38, smoothstep(0.16, 0.4, m) * 0.8);
+	}
+	a *= COLOR.a;
+	ALBEDO = c * a * forca;
 	ALPHA = clamp(a * 0.8, 0.0, 1.0);
 }
