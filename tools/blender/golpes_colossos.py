@@ -208,6 +208,9 @@ def prender_maos(esq, g, po, f):
 # ---------------------------------------------------------------- pés em passo
 
 def pes_do_golpe(g, pn):
+    if getattr(g, "pes_livres", None):  # quem cai de joelhos: o caminho e a sola de cada pé vêm escritos
+        return lambda t: ({l: tr3(t * g.quadros, g.pes_livres[l]) + pn.meio[l] for l in pn.pes}, {l: tr(t * g.quadros, g.solas.get(l, [(0, 0.0)])) for l in pn.pes})
+
     def pes(t):
         f = t * g.quadros
         r, so = {}, {}
@@ -244,8 +247,12 @@ def gravar_golpes(arm, esq, pn, base, golpes, molas=()):
             versoes += [(nome + "_d" + fim, v), (nome + "_e" + fim, v.espelho())] if g.lados else [(nome + fim, v)]
         for n, v in versoes:
             v.ossos = set(esq.ordem)
+            for t in [t for t in (arm.animation_data.nla_tracks if arm.animation_data else []) if t.name == n]:  # o clipe antigo de mesmo nome
+                velho = t.strips[0].action
+                arm.animation_data.nla_tracks.remove(t)
+                bpy.data.actions.remove(velho)
             amostrar_fluido(arm, n, v.quadros, lambda t, v=v: v.pose(base, t * v.quadros), False, pn,
-                            pes_do_golpe(v, pn) if pn is not None else None, molas, esq,
+                            pes_do_golpe(v, pn) if pn is not None else None, molas, esq, cai=False,
                             antes=lambda po, t, v=v: prender_maos(esq, v, po, t * v.quadros))
             print("GOLPE %s quadros %d bate %d momento %.3f%s" % (n, v.quadros, v.bate, v.bate / v.quadros,
                   "  MAO NAO ALCANCA por %.3f no quadro %d" % v.falta if getattr(v, "falta", 0) else ""))

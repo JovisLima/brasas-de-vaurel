@@ -98,7 +98,11 @@ const SINO_MUDO_CURA := 0.004  # fração da vida por segundo enquanto houver Si
 const SILENCIO_COOP := 0.35  # vida a mais por jogador além do primeiro
 const ATOS := {1: "Ato 1: o Véu", 2: "Ato 2: os Sinos Mudos", 3: "Ato 3: a Última Badalada"}
 var chamar_cd := 6.0
-var ato_falta := false  # mudou o ato: desaba e se ergue assim que puder
+## Golpe que passa na frente do que ele estiver fazendo: a fúria e a troca de ato não esperam.
+var interrompe := ""
+## Quanto a fúria já acendeu o corpo (0 a 1): sobe na hora em que a animação dela estoura, não no golpe que a provocou.
+var _furia_k := 0.0
+var _virando := false
 var _onda_avisada := false
 
 
@@ -721,6 +725,8 @@ func _physics_process(delta: float) -> void:
 	warn_cd -= delta
 	dry_left -= delta
 	tuned_left -= delta
+	if interrompe != "" and stun_left <= 0.0 and not Rede.cliente():
+		_interromper()
 	match kind:
 		"mae_lodo":
 			mud_cd -= delta
@@ -774,8 +780,33 @@ func _tripo() -> bool:
 
 ## Concha rachada e fase 2 no modelo do Tripo (anfitrião e convidados, ver aplicar_rede).
 func _visual_estado() -> void:
-	if _tripo():
-		modelo.estado(1.0 if enfurecido() else 0.0, 1.0 if kind == "carapacu" and shell_hp <= 0.0 else 0.0)
+	if _tripo() and not _virando:
+		modelo.estado(_furia_k, 1.0 if kind == "carapacu" and shell_hp <= 0.0 else 0.0)
+
+
+## O corpo cresce um pouco, acende e ganha a aura quando a animação da fúria (ou do ato) estoura. Anfitrião: _enfurecer;
+## convidado: aplicar_rede.
+func _virar_fase() -> void:
+	_virando = true
+	var g: Dictionary = luta.kit.get("ato" if kind == "silencio" else "furia", {})
+	var t := create_tween()
+	t.tween_interval(float(g.get("bate", 0.0)) / 30.0 / luta._ritmo_agora())
+	t.tween_callback(func() -> void:
+		_virando = false
+		VfxColossos.aura(self))
+	t.tween_property(visual, "scale", Vector3.ONE * 1.1, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_method(func(k: float) -> void:
+		_furia_k = k
+		_visual_estado(), 0.0, 1.0, 0.5)
+
+
+## Larga o golpe em curso e começa o que não pode esperar. Só no anfitrião (ou solo).
+func _interromper() -> void:
+	luta.parar()
+	windup_left = 0.0
+	parado_left = 0.0
+	luta.comecar(interrompe, self, false)
+	interrompe = ""
 
 
 ## Convidado no coop: fase e concha vêm do anfitrião em boss_info().
@@ -787,9 +818,7 @@ func aplicar_rede(info: Dictionary) -> void:
 	var enf_antes := enfurecido()
 	fase = f
 	if enfurecido() and not enf_antes:
-		visual.scale = Vector3.ONE * 1.1
-		# troca de fase no convidado: o mesmo rugido visual do anfitrião (_enfurecer)
-		VfxColossos.fase(self)
+		_virar_fase()
 	shell_hp = shell_max if concha else 0.0
 	if rachou:
 		VfxColossos.concha(main, global_position, kind_fx())
@@ -893,12 +922,9 @@ func _enfurecer() -> void:
 	speed *= 1.25
 	damage *= 1.2
 	attack_interval *= 0.8
-	Fx.play("estrondo")
-	Fx.shake(0.6)
-	# onda de choque, coluna e explosão na cor do colosso + aura leve da fase 2 (o convidado: aplicar_rede)
-	VfxColossos.fase(self)
-	visual.scale = Vector3.ONE * 1.1
-	_visual_estado()
+	# cada um se enfurece do seu jeito: é um golpe do kit, com animação, efeito e som próprios
+	interrompe = "ato" if kind == "silencio" else "furia"
+	_virar_fase()
 	var texto := "%s se enfureceu!" % boss_name()
 	match kind:
 		"carapacu":
@@ -919,7 +945,6 @@ func _enfurecer() -> void:
 		"silencio":
 			shield = 2
 			chamar_cd = 5.0
-			ato_falta = true
 			texto = "%s\nO Silêncio se enfureceu e o véu voltou: toque o sino reforjado mais 2 vezes.\nEle chama os Enfumados para perto." % ATOS[3]
 			_anunciar(texto)
 			return
@@ -1202,14 +1227,7 @@ func _silencio_process(delta: float) -> void:
 		health = minf(max_health, health + max_health * SINO_MUDO_CURA * delta)
 	if stun_left > 0.0 or health <= 0.0:
 		return
-	if ato_falta:
-		# interrompe o que estiver fazendo: a troca de ato não espera
-		ato_falta = false
-		luta.parar()
-		windup_left = 0.0
-		parado_left = 0.0
-		luta.comecar("ato", self, false)
-	elif fase == 3:
+	if fase == 3:
 		chamar_cd -= delta
 		if chamar_cd <= 0.0 and livre():
 			chamar_cd = 12.0
@@ -1231,7 +1249,7 @@ func _abrir_a_noite(zonas: Array) -> void:
 ## Ato 2: os Sinos Mudos brotam em volta do Silêncio.
 func _ato_dois() -> void:
 	fase = 2
-	ato_falta = true
+	interrompe = "ato"
 	if not Rede.cliente():
 		_spawn_anchors("mudo")
 	_anunciar("%s\nTrês sinos negros calam o Sino-Brasa. Enquanto houver um de pé, o Silêncio quase não sente dor e se refaz.\nQuebre os Sinos Mudos!" % ATOS[2])

@@ -13,6 +13,8 @@ const BossScript = preload("res://scripts/boss.gd")
 ## Instantes: fração do preparo (antes) e segundos depois do acerto.
 var antes := [0.35, 0.85]
 var depois := [0.04, 0.14, 0.3, 0.6, 1.1, 1.9]
+## Morte e troca de fase: segundos desde o começo (tempos=1.0,3.5).
+var tempos: Array = []
 
 
 class Chefe extends "res://scripts/boss.gd":
@@ -136,6 +138,8 @@ func _ready() -> void:
 			filme = a.substr(6) == "1"
 		elif a.begins_with("depois="):
 			depois = Array(a.substr(7).split(",")).map(func(x): return float(x))
+		elif a.begins_with("tempos="):
+			tempos = Array(a.substr(7).split(",")).map(func(x): return float(x))
 		elif a.begins_with("antes="):
 			antes = Array(a.substr(6).split(",")).map(func(x): return float(x))
 		else:
@@ -356,14 +360,14 @@ func _rodar(pedidos: Array) -> void:
 			if g in ["parado", "andar"]:
 				await _foto(nome)
 				continue
-			if g in ["fase", "morte"]:
+			if g in ["fase", "morte"]:  # fase = a virada como no jogo; só a animação da fúria: peça o golpe "furia"
 				if g == "fase":
 					c._enfurecer()
 				else:
 					c.health = 0.0
 					c._remove()
 				var t0 := 0.0
-				for t in ([0.15, 0.5, 1.0, 1.8] if g == "fase" else [0.3, 1.0, 1.8, 2.6, 3.1, 3.6]):
+				for t: float in (tempos if not tempos.is_empty() else [0.3, 1.0, 1.8, 2.6, 3.3, 4.0, 4.7, 5.5]):
 					await _passar(t - t0)
 					t0 = t
 					await _foto("%s_%04d" % [nome, int(t * 1000)])

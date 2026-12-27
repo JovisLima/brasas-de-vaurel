@@ -3255,7 +3255,6 @@ func _on_enemy_died(e) -> void:
 	mascotes.colosso_caiu(String(e.kind), rng)
 	if e.kind == "silencio":
 		_silence(false)
-		_queda_do_silencio(e.global_position)
 		state = "won"
 		var nv0 := Save.nivel_renome()
 		guiada.terminar()
@@ -3304,16 +3303,6 @@ func _on_enemy_died(e) -> void:
 
 ## O Silêncio se desfaz: estouro de sombra e anéis de luz voltando sobre a vila.
 ## (anfitrião e solo; o convidado vê a cena final pela mudança de estado.)
-func _queda_do_silencio(pos: Vector3) -> void:
-	Fx.shake(1.2)
-	Fx.burst(pos + Vector3(0, 3.0, 0), Color(0.3, 0.22, 0.5), 60, 10.0, 0.35, 1.6)
-	Fx.burst(pos + Vector3(0, 3.0, 0), Color(1.0, 0.75, 0.35), 40, 12.0, 0.2, 1.2)
-	for i in 3:
-		Util.ring(self, pos, Color(1.0, 0.8, 0.4), 8.0 + 8.0 * i)
-	if impactos != null:
-		impactos.efeito("anel", pos, [24.0])
-
-
 ## O colosso de um elemento deixa o material do traje: 2 por jogador na partida. Devolve o aviso.
 func _material_do_chefe(kind: String) -> String:
 	if not MATERIAL_DO_CHEFE.has(kind):
@@ -6775,12 +6764,13 @@ func _aplicar_inimigos(ini: Array) -> void:
 			if is_instance_valid(e):
 				# saiu do alcance da foto (longe de todos): some sem fumaça
 				if e.health <= 0.5 or Util.flat_dist(e.global_position, player.global_position) < ALCANCE_FOTO - 20.0:
-					Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 3.0 if e.is_colossus else 1.0)
+					if not e.is_colossus:
+						Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 1.0)
 				if e.has_meta("morte_profana") and not e.is_colossus:
 					# morreu na magia profana (aviso "profano_morte" do anfitrião, hab_arma.gd): se desintegra
 					e.MagiaProfana.desintegrar(e.visual, float(e.get_meta("morte_profana")))
 				elif e.health <= 0.5 and e.is_colossus:
-					# colosso: desintegra na cor dele, como no anfitrião (enemy._remove)
+					# colosso: cai e se desfaz do jeito dele, como no anfitrião (enemy._remove)
 					e.VfxColossos.morte(e.visual, e.kind_fx(), self)
 				elif e.health <= 0.5:
 					e.Combate.cadaver(e.visual, player.global_position, e.is_colossus, altura(e.global_position) if e.voo > 0.0 else INF)

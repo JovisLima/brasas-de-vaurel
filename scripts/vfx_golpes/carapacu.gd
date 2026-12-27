@@ -28,6 +28,8 @@ static func prepara(x: Cena) -> void:
 			_ergue_a_torre(x)
 		"blocos":
 			_solta_as_pedras(x)
+		"furia":
+			_refaz_a_torre(x)
 		_:
 			x.avisos()
 
@@ -46,6 +48,8 @@ static func acerta(x: Cena) -> void:
 			_torre(x)
 		"blocos":
 			_blocos(x)
+		"furia":
+			_furia(x)
 		_:
 			Malhas.impacto(x.mundo, x.ponto(), x.raio(), x.pal)
 
@@ -331,3 +335,98 @@ static func _blocos(x: Cena) -> void:
 			x.treme(p, 0.32, 22.0)
 			x.som("impacto_pesado", p, 2.0, 0.95 + 0.07 * i)
 			x.som("mg_gelo", p, -2.0, 1.2))
+
+
+# ---------------------------------------------------------------- fúria: as pedras voltam para a torre e o inverno sai dela
+
+static func _refaz_a_torre(x: Cena) -> void:
+	var n := 12
+	for i in n:
+		var a := TAU * (i * 0.382 + 0.08)
+		var de := x.em_volta(a, randf_range(4.5, 8.5))
+		Malhas.poeira(x.mundo, de, 1.1, x.pal, {"qtd": 4, "cor": _nevoa(x), "atraso": x.quadro(2.0 + 1.3 * i)})
+		x.depois(x.quadro(2.0 + 1.3 * i), func() -> void:
+			var t := x.osso("torre_a" if i % 2 == 0 else "torre_b").origin + Vector3(randf_range(-0.8, 0.8), randf_range(-0.6, 1.2), randf_range(-0.8, 0.8))
+			var voo := randf_range(0.36, 0.48)
+			Malhas.projetil(x.mundo, de - Vector3(0, 0.4, 0), t, voo, x.pal, _ameia({"forma": "bloco", "tam": randf_range(0.9, 1.6), "arco": 2.2, "calor": 0.0, "trilha": false}))
+			x.depois(voo, func() -> void:
+				Malhas.estilhacos(x.mundo, t, 0.6, x.pal, _ameia({"qtd": 3, "tam": 0.2, "vel": 3.0}))
+				x.som("pedra", t, -3.0 + 0.4 * i, 0.75 + 0.035 * i)))
+	x.som("sino", x.osso("torre_b").origin, -4.0, 0.8)
+
+
+static func _furia(x: Cena) -> void:
+	var c := x.no_chao(x.chefe.global_position)
+	var t := x.osso("torre_b").origin
+	var voltas: Array = []
+	for i in 3:
+		voltas.append({"pos": t + Vector3.UP * (0.5 + i), "eixo": Vector3.UP, "de": 1.2, "ate": 6.0 + 1.6 * i, "vida": 0.6, "atraso": 0.12 * i})
+	Malhas.aneis(x.mundo, voltas, x.pal, {"vel": -2.0, "cinta": 1.4, "cor": _nevoa(x)})
+	C.luz(x.mundo, t, x.pal["energia"], 5.0, 16.0, 0.35)
+	# o frio desce da torre e corre rente ao chão
+	Malhas.onda(x.mundo, c, x.frente(), 2.5, 14.0, PI, x.pal, {"vel": 19.0, "altura": 1.7, "corpo": 0.65, "fio": 0.15, "rabo": 2.6, "cor": _nevoa(x)})
+	Malhas.poeira(x.mundo, c, 7.0, x.pal, {"qtd": 20, "tam": 4.2, "dura": 2.0, "sobe": 0.8, "anda": 6.5, "de": 3.0, "cor": _nevoa(x), "calor": 0.3, "alfa": 0.5})
+	Malhas.flor(x.mundo, c, 6.4, x.pal, {"qtd": 22, "altura": 2.5, "pende": 0.75, "vazio": 0.62, "aneis": 2, "forma": "cristal", "vida": 1.6, "esfria": 0.9, "fim": "esfarela"})
+	# lascas de gelo que sobem, param no ar em volta dele e saem voando
+	var s := Malhas.suspensas(x.mundo, c, 4.5, 9.0, x.pal, {"qtd": 26, "tam": 0.75, "alto": 6.5, "sobe": 0.55, "forma": "cristal"})
+	if s != null:
+		C.depois(x.mundo, 1.15, func() -> void:
+			if is_instance_valid(s):
+				s.explodir(15.0)
+				x.som("mg_gelo", c, 4.0, 1.15))
+	x.treme(c, 0.8, 44.0)
+	x.som("sino_gongo", t, 6.0, 0.72)
+	x.som("colosso", t, 5.0, 0.7)
+	x.som("mg_gelo", c, 4.0, 0.55)
+
+
+# ---------------------------------------------------------------- morte: o próprio inverno o congela, e ele estilhaça
+
+static func morre(x: Cena) -> void:
+	var c := x.no_chao(x.chefe.global_position)
+	x.som("colosso", c, 2.0, 0.65)
+	x.depois(x.quadro(22), func() -> void: _desaba(x, x.em_volta(PI * 0.5, 2.6), 2.0, 0.35))
+	x.depois(x.quadro(56), func() -> void:
+		_desaba(x, c, 4.4, 0.7)
+		x.som("sino_gongo", c + Vector3(0, 6, 0), 3.0, 0.7))
+	# a geada sobe do chão pelo corpo, que vai parando
+	x.pele("toma_cor", Color(x.pal["nucleo"]).lerp(Color(0.86, 0.94, 1.0), 0.6))
+	x.pele("toma_cor2", Color(x.pal["energia"]).darkened(0.35))
+	x.pele("toma_liso", 0.35)
+	x.pele_vai("toma", 0.0, 1.0, 1.15, x.quadro(59))
+	x.congela(x.quadro(66), 0.75)
+	x.depois(x.quadro(59), func() -> void:
+		var lista: Array = []
+		for i in (22 if not C.baixa() else 12):
+			var a := TAU * i * 0.382
+			var k := (i + 0.5) / 22.0
+			var h := randf_range(0.9, 2.0) * (1.25 - 0.5 * k)
+			lista.append({"pos": x.em_volta(a, 3.2 + 3.4 * k), "altura": h, "largura": h * 0.4, "pende": (x.em_volta(a, 1.0) - x.em_volta(a, 0.0)) * randf_range(0.2, 0.7), "atraso": 0.75 * k})
+		Malhas.espinhos(x.mundo, lista, x.pal, {"forma": "cristal", "vida": 1.5, "esfria": 0.8, "sobe": 0.16, "fim": "esfarela"})
+		Malhas.poeira(x.mundo, c, 5.0, x.pal, {"qtd": 16, "tam": 3.6, "dura": 1.8, "sobe": 0.5, "anda": 3.0, "cor": _nevoa(x), "calor": 0.0, "alfa": 0.5})
+		x.som("mg_gelo", c, 3.0, 0.62))
+	var t0 := x.quadro(90)
+	x.pele_vai("apaga", 0.0, 1.0, 0.7, x.quadro(66))
+	x.quebra(t0, 1.5, {"de": Vector3(0, 5.0, 0), "corre": 24.0, "racha": 0.8, "acaso": 0.12, "vai": Vector3(5.2, 4.6, 4.6), "some": 3.8,
+			"calor": 0.8, "esfria": 0.6, "cor": x.pal["energia"], "dentro": Color(x.pal["nucleo"]).lerp(x.pal["energia"], 0.4).darkened(0.15), "miolo": {}})
+	x.depois(t0, func() -> void: x.som("mg_gelo", c, 5.0, 1.3))
+	x.depois(t0 + 0.35, func() -> void: x.som("mg_gelo", c, 5.0, 1.05))
+	x.depois(t0 + 0.86, func() -> void:
+		Malhas.clarao(x.mundo, c, 6.0, x.pal, {"luz": 4.0, "dura": 0.4, "brilho": 0.7})
+		Malhas.estilhacos(x.mundo, c + Vector3(0, 3.0, 0), 4.0, x.pal, {"qtd": 34, "tam": 0.42, "forma": "cristal", "vel": 14.0, "alto": 1.3})
+		Malhas.onda(x.mundo, c, x.frente(), 3.0, 11.0, PI, x.pal, {"vel": 17.0, "altura": 1.5, "corpo": 0.6, "fio": 0.1, "rabo": 2.4, "cor": _nevoa(x)})
+		Malhas.poeira(x.mundo, c, 6.0, x.pal, {"qtd": 14, "tam": 6.0, "dura": 3.0, "sobe": 5.0, "anda": 3.5, "de": 2.0, "cor": _nevoa(x), "calor": 0.4, "alfa": 0.6})
+		x.treme(c, 0.8, 44.0)
+		x.som("mg_gelo", c, 7.0, 0.5)
+		x.som("impacto_pesado", c, 4.0, 0.8)
+		x.som("sino_gongo", c, 1.0, 0.6))
+	C.depois(x.mundo, t0 + 7.0, x.chefe.queue_free)
+
+
+static func _desaba(x: Cena, p: Vector3, r: float, forca: float) -> void:
+	Malhas.lajes(x.mundo, p, r, x.pal, _ameia({"ergue": 0.5 + 0.12 * r, "inclina": 0.6, "vida": 1.7, "calor": 0.0}))
+	Malhas.poeira(x.mundo, p, r * 1.2, x.pal, {"qtd": 8 + int(r * 1.5), "cor": _nevoa(x)})
+	Malhas.estilhacos(x.mundo, x.osso("torre_a").origin, 1.4, x.pal, _ameia({"qtd": 6, "tam": 0.4, "vel": 3.0, "alto": 0.3}))
+	x.treme(p, forca)
+	x.som("impacto_pesado", p, 4.0, 0.6)
+	x.som("pedra", p, 2.0, 0.7)

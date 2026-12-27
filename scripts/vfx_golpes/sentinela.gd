@@ -21,6 +21,8 @@ static func prepara(x: Cena) -> void:
 			_forca_o_chao(x)
 		"blocos":
 			_pega_o_bloco(x)
+		"furia":
+			_abre_o_peito(x)
 		_:
 			x.avisos()
 
@@ -39,6 +41,8 @@ static func acerta(x: Cena) -> void:
 			_muralha(x)
 		"blocos":
 			_blocos(x)
+		"furia":
+			_furia(x)
 		_:
 			Malhas.impacto(x.mundo, x.ponto(), x.raio(), x.pal, {"materia": "pedra"})
 
@@ -342,3 +346,127 @@ static func _cai_bloco(x: Cena, p: Vector3, r: float) -> void:
 	x.treme(p, 0.35)
 	x.som("impacto_pesado", p, 2.0, 0.85)
 	x.som("pedra", p, 1.0, 0.8)
+
+
+# ---------------------------------------------------------------- fúria: ele abre o próprio peito e o templo se ergue em volta
+
+const FORCA := [20.0, 27.0, 34.0, 41.0]  # quadros em que a rachadura do peito cede mais um pouco
+
+static func _abre_o_peito(x: Cena) -> void:
+	for i in FORCA.size():
+		x.depois(maxf(0.0, x.quadro(FORCA[i])), func() -> void:
+			var f := x.frente()
+			var p := x.osso("peito").origin + f * 1.7
+			Malhas.estilhacos(x.mundo, p, 0.7, x.pal, _pedra({"qtd": 5 + 2 * i, "tam": 0.22 + 0.04 * i, "vel": 3.0 + i, "dir": f, "alto": 0.4}))
+			Malhas.aneis(x.mundo, [{"pos": p, "eixo": f, "de": 0.5, "ate": 1.8 + 0.7 * i, "vida": 0.34}], x.pal, {"vel": 5.0, "cinta": 0.6, "cor": _po(x)})
+			x.po("peito", 0.25, {"cor": _po(x), "tam": 1.3, "qtd": 10, "vida": 0.6, "raio": 0.9})
+			x.treme(p, 0.1 + 0.05 * i)
+			x.som("pedra", p, -2.0 + 1.5 * i, 0.9 - 0.08 * i)
+			x.som("sino", p, -10.0 + 2.5 * i, 0.55))
+
+
+static func _furia(x: Cena) -> void:
+	var c := x.no_chao(x.chefe.global_position)
+	var f := x.frente()
+	var peito := x.osso("peito").origin + f * 1.5
+	C.luz(x.mundo, peito + f * 1.5, x.pal["energia"], 6.0, 16.0, 0.35)
+	Malhas.faiscas(x.mundo, peito, 1.6, x.pal, {"qtd": 26, "vel": 13.0, "dir": f * 0.8})
+	Malhas.estilhacos(x.mundo, peito, 1.6, x.pal, _pedra({"qtd": 16, "tam": 0.5, "vel": 9.0, "dir": f * 1.4, "alto": 0.5}))
+	var voltas: Array = []
+	for i in 3:
+		voltas.append({"pos": peito, "eixo": f + Vector3.UP * 0.25, "de": 1.0, "ate": 5.0 + 1.5 * i, "vida": 0.55, "atraso": 0.13 * i})
+	Malhas.aneis(x.mundo, voltas, x.pal, {"vel": 9.0, "cinta": 1.3, "cor": _po(x)})
+	Malhas.friso(x.mundo, c, 13.0, x.pal, {"vel": 24.0, "dura": 1.8})
+	# o templo de que ele era guarda: oito colunas com vergas, que sobem da frente para trás e caem para fora, uma empurrando a outra
+	var lista: Array = []
+	var raio := 9.6
+	var gr := 1.3
+	var alt := 5.4
+	for i in 8:
+		var a := TAU * (i + 0.5) / 8.0
+		var lado := absf(wrapf(a, -PI, PI)) / PI
+		var p := x.em_volta(a, raio)
+		var fora := (p - c)
+		fora.y = 0.0
+		fora = fora.normalized()
+		var at := 0.1 + 0.32 * lado
+		var fica := 1.0 + 0.5 * lado
+		var comum := {"pos": p, "atraso": at, "vem": Vector3(0, -alt * 1.3, 0), "entra": 0.2, "fica": fica, "fim": "tomba", "rumo": fora, "cai": 0.62}
+		var g := randf() * TAU
+		lista.append(Malhas._com(comum, {"malha": "tambor", "acima": -0.2, "esc": Vector3(gr, alt * 0.45, gr), "giro": g}))
+		lista.append(Malhas._com(comum, {"malha": "tambor", "acima": alt * 0.45 - 0.2, "esc": Vector3(gr * 0.94, alt * 0.45, gr * 0.94), "giro": g + 0.5}))
+		lista.append(Malhas._com(comum, {"malha": "bloco", "acima": alt * 0.9 - 0.2, "esc": Vector3(gr * 1.4, alt * 0.12, gr * 1.4), "giro": _de_frente(fora)}))
+		if i % 2 == 0:
+			# a verga entre esta coluna e a próxima; quebra e cai antes delas
+			var q := x.em_volta(a + TAU / 16.0, raio * 0.925)
+			lista.append({"malha": "bloco", "pos": q, "acima": alt * 1.02 - 0.2, "esc": Vector3(7.6, 0.95, 1.25), "giro": _de_frente((q - c).normalized()), "atraso": at + 0.05, "vem": Vector3(0, -alt * 1.3, 0),
+					"entra": 0.2, "fica": fica - 0.2, "fim": "solta", "vel": (q - c).normalized() * 3.0 + Vector3.UP * 1.5})
+		Malhas.jato(x.mundo, p, 1.9, 2.6, x.pal, _pedra({"cor": _po(x), "duplo": false, "atraso": at, "calor": 0.1}))
+		var cai := x.no_chao(p + fora * alt * 0.7)
+		Malhas.poeira(x.mundo, cai, 2.6, x.pal, {"qtd": 7, "atraso": at + fica + 0.62, "cor": _po(x), "sobe": 1.2})
+		x.depois(at + fica + 0.62, func() -> void:
+			x.treme(cai, 0.3)
+			x.som("pedra", cai, 3.0, randf_range(0.6, 0.75)))
+	Malhas.pecas(x.mundo, lista, x.pal, _pedra({"calor": 0.3, "esfria": 0.9}))
+	Malhas.poeira(x.mundo, c, 6.0, x.pal, {"qtd": 16, "cor": _po(x), "sobe": 1.0})
+	x.treme(c, 0.9, 46.0)
+	x.som("sino_gongo", peito, 8.0, 0.55)
+	x.som("colosso", peito, 5.0, 0.62)
+	x.depois(0.12, func() -> void: x.som("mg_muralha", c, 5.0, 0.7))
+
+
+# ---------------------------------------------------------------- morte: a última badalada, e a estátua vira ruína
+
+const MORRE := 92.0  # quadro em que ele já não se mexe
+
+static func morre(x: Cena) -> void:
+	var c := x.no_chao(x.chefe.global_position)
+	x.som("colosso", c, 1.0, 0.55)
+	# ajoelha, tenta se erguer e cai de novo
+	for q: Array in [[30.0, 0.5, 0.75], [70.0, 0.7, 0.6]]:
+		x.depois(x.quadro(q[0]), func() -> void:
+			var p := x.em_volta(0.0, 1.9)
+			Malhas.lajes(x.mundo, p, 2.8, x.pal, _pedra({"ergue": 0.8, "inclina": 0.5, "vida": 2.0, "calor": 0.0}))
+			Malhas.jato(x.mundo, p, 2.6, 2.0, x.pal, _pedra({"cor": _po(x), "duplo": false, "calor": 0.0}))
+			Malhas.poeira(x.mundo, p, 3.2, x.pal, {"qtd": 11, "cor": _po(x)})
+			x.treme(p, q[1])
+			x.som("impacto_pesado", p, 4.0, q[2])
+			x.som("pedra", p, 2.0, 0.6))
+	# o sino toca sozinho pela última vez; é o som que o racha
+	x.depois(x.quadro(MORRE), func() -> void:
+		var f := x.frente()
+		var peito := x.osso("peito").origin + f * 1.2
+		var voltas: Array = []
+		for i in 4:
+			voltas.append({"pos": peito, "eixo": Vector3.UP, "de": 1.0, "ate": 7.0 + 1.5 * i, "vida": 1.1, "atraso": 0.2 * i})
+		Malhas.aneis(x.mundo, voltas, x.pal, {"vel": 0.6, "cinta": 1.2, "corpo": 0.6, "cor": _po(x)})
+		Malhas.friso(x.mundo, c, 11.0, x.pal, {"vel": 9.0, "dura": 2.2})
+		C.luz(x.mundo, peito, x.pal["energia"], 3.0, 14.0, 0.8)
+		x.treme(c, 0.35, 40.0)
+		x.som("sino_gongo", peito, 8.0, 0.46)
+		x.som("mg_dobre", peito, 2.0, 0.7))
+	x.pele_vai("apaga", 0.0, 1.0, 1.0, x.quadro(MORRE) + 0.4)
+	x.quebra(x.quadro(MORRE) + 0.35, 2.2, {"de": Vector3(0, 7.5, 0) + x.frente() * 1.5, "corre": 13.0, "racha": 1.15, "acaso": 0.14, "vai": Vector3(1.3, 0.5, 1.5), "tomba": x.frente() * 0.42, "some": 5.2,
+			"calor": 0.55, "esfria": 0.9, "cor": x.pal["energia"], "dentro": Color(0.24, 0.25, 0.23), "miolo": _pedra()})
+	var cai := x.quadro(MORRE) + 0.35 + 1.5
+	x.depois(cai, func() -> void:
+		var p := x.em_volta(0.0, 3.4)
+		Malhas.poeira(x.mundo, p, 5.0, x.pal, {"qtd": 12, "tam": 5.4, "dura": 3.0, "sobe": 4.0, "anda": 3.0, "de": 3.0, "alfa": 0.7, "calor": 0.0, "cor": _po(x)})
+		x.som("mg_muralha", p, 6.0, 0.6)
+		x.som("estrondo", p, 3.0, 0.7)
+		x.treme(p, 0.8, 46.0))
+	x.depois(cai + 0.4, func() -> void:
+		var p := x.em_volta(0.0, 4.0)
+		Malhas.poeira(x.mundo, p, 6.0, x.pal, {"qtd": 20, "tam": 4.4, "dura": 2.2, "sobe": 0.7, "anda": 6.0, "de": 5.5, "alfa": 0.6, "calor": 0.0, "cor": _po(x)})
+		x.som("pedra", p, 5.0, 0.55)
+		x.treme(p, 0.4, 40.0))
+	# o sino de bronze cai do peito, bate duas vezes e para
+	x.depois(x.quadro(MORRE) + 1.55, func() -> void:
+		var f := x.frente()
+		var peito := x.osso("peito").origin
+		var p := x.no_chao(peito + f * 1.8)
+		Malhas.pecas(x.mundo, [{"malha": "sino", "pos": p, "acima": peito.y - p.y - 1.0, "esc": Vector3(2.6, 3.0, 2.6), "vem": Vector3.ZERO, "fica": 0.05, "fim": "solta", "vel": f * 4.2 + Vector3.UP * 2.0}], x.pal,
+				{"materia": "bronze", "calor": 0.5, "esfria": 1.5})
+		for q: Array in [[0.85, 6.0, 0.72], [1.35, 0.0, 0.76], [1.65, -6.0, 0.78]]:
+			x.depois(q[0], func() -> void: x.som("sino", p + f * 4.0, q[1], q[2])))
+	C.depois(x.mundo, x.quadro(MORRE) + 8.4, x.chefe.queue_free)

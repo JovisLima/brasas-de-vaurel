@@ -1264,7 +1264,7 @@ static func _por_materia(m: ShaderMaterial, pal: Dictionary, op: Dictionary, rai
 			b = Color(0.24, 0.19, 0.17)
 		"lodo":
 			a = pal["borda"].darkened(0.35)
-			b = pal["energia"].lerp(pal["fumaca"], 0.35)
+			b = pal["energia"].lerp(pal["fumaca"], 0.3).darkened(0.14)
 		"bronze":
 			a = Color(0.2, 0.12, 0.05)
 			b = Color(0.66, 0.46, 0.2)

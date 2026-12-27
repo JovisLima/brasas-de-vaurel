@@ -406,3 +406,63 @@ static func _ato(x: Cena) -> void:
 	x.som("estrondo", p, 2.0, 0.7)
 	x.som("sino_gongo", p + Vector3(0, 8, 0), 0.0, 0.6)
 	x.treme(p, 0.9, 45.0)
+
+
+# ---------------------------------------------------------------- morte: o sino volta a soar, e cada toque arranca um pedaço dele
+
+## Quadros em que o sino toca. No último o manto já está vazio no chão.
+const TOQUES := [14.0, 44.0, 74.0, 106.0]
+
+static func morre(x: Cena) -> void:
+	var c := x.no_chao(x.chefe.global_position)
+	var luz := C.paleta(Color(1.0, 0.7, 0.3))
+	x.som("sombra", c + Vector3(0, 6, 0), 5.0, 0.45)
+	x.som("colosso", c + Vector3(0, 6, 0), 0.0, 0.5)
+	x.pele("come_modo", 2)
+	x.pele("come_alto", 9.0)
+	x.pele("come_cor", luz["energia"])
+	x.pele("come_fio", luz["nucleo"])
+	x.pele_vai("apaga", 0.0, 1.0, 1.0, x.quadro(40))
+	for i in TOQUES.size():
+		x.depois(x.quadro(TOQUES[i]), func() -> void: _toque(x, c, luz, i))
+	# a claridade entra por cima e desce até a barra do manto
+	var t0 := x.quadro(60)
+	x.pele_vai("come", 0.0, 1.0, 3.1, t0)
+	x.depois(t0, func() -> void: x.some_o_resto())
+	# o preto se solta em pinceladas que sobem e viram luz
+	for i in 13:
+		x.depois(t0 + 0.2 * i, func() -> void:
+			var lista: Array = []
+			var alto := lerpf(6.5, 0.6, minf(1.0, i / 7.0))
+			for k in (3 if not C.baixa() else 2):
+				var a := randf() * TAU
+				var u := Vector3(cos(a), 0, sin(a))
+				var de := c + x.frente() * 0.8 + u * randf_range(0.4, 2.4) + Vector3(0, alto * randf_range(0.6, 1.1), 0)
+				lista.append({"de": de, "por": de + u * randf_range(1.5, 3.0) + Vector3(0, 2.0, 0), "ate": de + u.rotated(Vector3.UP, 0.9) * randf_range(0.6, 2.2) + Vector3(0, randf_range(4.5, 8.0), 0),
+						"larg": randf_range(0.35, 0.75), "torce": randf_range(-1.2, 1.2), "claro": 0.35 if k == 0 else 0.0, "atraso": 0.05 * k, "vida": randf_range(0.9, 1.4)})
+			Tinta.pinceladas(x.mundo, lista, Malhas._com(x.pal, {"aviso": luz["energia"], "nucleo": luz["nucleo"]}), {"dura": 0.3, "espera": 0.1, "vida": 0.9, "estala": 0.7, "sobe": 4.0})
+			if i % 2 == 0:
+				Malhas.faiscas(x.mundo, c + x.frente() * 0.8 + Vector3(0, alto * 0.7, 0), 2.2, luz, {"qtd": 8, "vel": 3.5, "alto": 2.6}))
+	C.depois(x.mundo, t0 + 3.6, x.chefe.queue_free)
+
+
+static func _toque(x: Cena, c: Vector3, luz: Dictionary, i: int) -> void:
+	var forca: float = [0.35, 0.55, 0.75, 1.0][i]
+	var r: float = [7.0, 10.0, 14.0, 20.0][i]
+	Malhas.friso(x.mundo, c, r, luz, {"vel": 13.0, "dura": 1.6 + 0.3 * i, "brilho": 0.6 + 0.5 * forca})
+	Malhas.aneis(x.mundo, [{"pos": c + Vector3(0, 0.6, 0), "eixo": Vector3.UP, "de": 1.5, "ate": r * 0.9, "vida": 0.9}, {"pos": c + Vector3(0, 4.0, 0), "eixo": Vector3.UP, "de": 1.0, "ate": r * 0.6, "vida": 0.8, "atraso": 0.1}],
+			luz, {"vel": 1.0, "cinta": 1.0, "corpo": 0.35 + 0.3 * forca})
+	Malhas.clarao(x.mundo, c, r * 0.5, luz, {"luz": 3.0 + 3.0 * forca, "dura": 0.9, "brilho": 0.35 + 0.35 * forca, "escurece": 0.3})
+	x.som("sino", c + Vector3(0, 5, 0), -4.0 + 9.0 * forca, 0.92)
+	x.som("sino_gongo", c + Vector3(0, 5, 0), -8.0 + 12.0 * forca, 1.0)
+	x.treme(c, 0.5 * forca, 50.0)
+	if i == TOQUES.size() - 1:
+		Malhas.vibra(x.mundo, c, 16.0, luz, {"figura": 4.0, "passo": 0.5, "dura": 2.6, "vel": 13.0})
+		# a claridade escapa para o alto em riscos finos
+		var riscos: Array = []
+		for k in (18 if not C.baixa() else 9):
+			var a := TAU * k * 0.382
+			var de := c + x.frente() * 0.8 + Vector3(cos(a), 0, sin(a)) * randf_range(0.3, 3.2)
+			riscos.append({"de": de, "por": de + Vector3(randf_range(-0.6, 0.6), 9.0, randf_range(-0.6, 0.6)), "ate": de + Vector3(randf_range(-0.4, 0.4), randf_range(15.0, 28.0), randf_range(-0.4, 0.4)),
+					"larg": randf_range(0.14, 0.42), "claro": 1.0, "atraso": 0.05 * k, "vida": randf_range(0.8, 1.5)})
+		Tinta.pinceladas(x.mundo, riscos, Malhas._com(x.pal, {"aviso": luz["energia"], "nucleo": luz["nucleo"]}), {"dura": 0.45, "espera": 0.25, "vida": 1.0, "estala": 1.2, "sobe": 5.0})

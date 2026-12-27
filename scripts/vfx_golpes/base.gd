@@ -3,7 +3,9 @@
 ## mexe em vida nem em dano; som e tremor também saem daqui, para o convidado ouvir o mesmo golpe.
 ##
 ## Cada arquivo tem duas funções estáticas: `prepara(x)` (do aviso até a pancada; o que ela criar em `x.preparo` some
-## se o golpe for interrompido) e `acerta(x)` (da pancada em diante). Regras do desenho: docs/vfx/colossos/conceito.md.
+## se o golpe for interrompido) e `acerta(x)` (da pancada em diante). A troca de fase é o golpe "furia" do kit; a morte é
+## uma terceira, `morre(x)`: o corpo já não tem dono (Corpo) e `x.pele()` manda no que acontece com a malha dele.
+## Regras do desenho: docs/vfx/colossos/conceito.md.
 extends RefCounted
 
 const Golpes = preload("res://scripts/golpes_colossos.gd")
@@ -13,7 +15,23 @@ const Efeitos = preload("res://scripts/efeitos.gd")
 const VfxColossos = preload("res://scripts/vfx_colossos.gd")
 
 const PASTA := "res://scripts/vfx_golpes/"
+const SH_MORTE = preload("res://scripts/vfx/corpo_morte.gdshader")
+const Miolos = preload("res://scripts/vfx_golpes/miolos.gd")
 static var _modulos := {}
+
+
+## O que sobra do colosso depois de morto: só desenho, no lugar em que ele caiu. Faz as vezes do dono para a Cena.
+class Corpo extends Node3D:
+	var main: Node
+	var modelo: Node3D
+	var visual: Node3D
+	var kind := ""
+
+	func kind_fx() -> String:
+		return kind
+
+	func enfurecido() -> bool:
+		return true
 
 
 class Cena extends RefCounted:
@@ -161,10 +179,94 @@ class Cena extends RefCounted:
 	func atraso(i: int = 0) -> float:
 		return zonas[i][Golpes.T]
 
+	## Para onde ele olha.
+	func frente() -> Vector3:
+		return Vector3.FORWARD.rotated(Vector3.UP, chefe.visual.rotation.y) if is_instance_valid(chefe) else Vector3.FORWARD
+
+	## Ponto no chão em volta dele: `ang` rad para a direita da frente, a `r` m.
+	func em_volta(ang: float, r: float) -> Vector3:
+		return no_chao((chefe.global_position if is_instance_valid(chefe) else Vector3.ZERO) + frente().rotated(Vector3.UP, -ang) * r)
+
 	## O ponto no chão do mapa (ou na altura do colosso, fora do relevo: ponte, Fenda).
 	func no_chao(p: Vector3) -> Vector3:
 		p.y = chefe.global_position.y if is_instance_valid(chefe) else 0.0
 		return Malhas._no_chao(Efeitos._terreno(mundo), p)
+
+	## Só na morte: os materiais do corpo, já com o shader do fim (scripts/vfx/corpo_morte.gdshader ou o da pele elemental),
+	## e o que não é corpo (corrente, fitas, marcas), que some quando ele se desfaz.
+	var peles: Array[ShaderMaterial] = []
+	var soltos: Array[Node3D] = []
+
+	func pele(nome: String, valor: Variant) -> void:
+		for m in peles:
+			m.set_shader_parameter(nome, valor)
+
+	## Leva um valor da pele de `de` a `ate` em `dura` s, a partir de `atraso`.
+	func pele_vai(nome: String, de: float, ate: float, dura: float, atraso: float = 0.0, jeito: int = Tween.TRANS_LINEAR) -> void:
+		var t := chefe.create_tween()
+		if atraso > 0.0:
+			t.tween_interval(atraso)
+		t.tween_method(func(v: float) -> void: pele(nome, v), de, ate, dura).set_trans(jeito).set_ease(Tween.EASE_IN_OUT)
+
+	## O corpo racha a partir de `t` s e vira blocos de `tam` m. `op`: os uniforms quebra_* sem o prefixo ("de", "corre",
+	## "racha", "acaso", "vai", "tomba", "some", "calor", "esfria", "cor", "grosso"), "dentro" (Color do avesso da casca) e
+	## "miolo" (Dictionary: "cor_a"/"cor_b" das pedras de dentro, "materia"; {} = as da paleta). Sem "miolo", é oco.
+	func quebra(t: float, tam: float, op: Dictionary = {}) -> void:
+		if op.has("miolo"):
+			_miolos(t, op["miolo"])
+		for n in op:
+			if n != "miolo":
+				pele("dentro_cor" if n == "dentro" else "quebra_" + String(n), op[n])
+		var some := float(op.get("some", 3.2))
+		depois(t, func() -> void:
+			pele("quebra_tam", tam)
+			some_o_resto()
+			pele_vai("quebra_t", 0.0, some + 2.4, some + 2.4))
+
+	## As pedras de dentro (miolos.gd), cada uma no seu osso, prontas para cair com os blocos.
+	func _miolos(t: float, op: Dictionary) -> void:
+		var dado: Dictionary = Miolos.TUDO.get(String(chefe.kind).get_slice(":", 0), {})
+		if dado.is_empty():
+			return
+		var m := Malhas._mat("corpo_miolo", pal, op)
+		Malhas._por_materia(m, pal, op, mundo, chefe.global_position)
+		for nome in ["pe_mundo", "chao_plano"]:
+			m.set_shader_parameter(nome, peles[0].get_shader_parameter(nome) if not peles.is_empty() else chefe.global_position)
+		peles.append(m)
+		depois(t, func() -> void:
+			var esq := esqueleto()
+			if esq == null:
+				return
+			var pts: Array = dado["pontos"]
+			@warning_ignore("integer_division")
+			var n := pts.size() / 5
+			var mm := Malhas._multi(Malhas._malha("pedregulho"), maxi(40, n / 2) if C.baixa() else n)
+			var esc := esq.global_transform.basis.get_scale().x
+			for i in mm.instance_count:
+				var o := esq.find_bone(dado["ossos"][int(pts[i * 5])])
+				var p := esq.global_transform * esq.get_bone_global_pose(o) * Vector3(pts[i * 5 + 1], pts[i * 5 + 2], pts[i * 5 + 3])
+				var r := float(pts[i * 5 + 4]) * esc
+				var giro := Basis(Quaternion.from_euler(Vector3(randf() * TAU, randf() * TAU, randf() * TAU)))
+				mm.set_instance_transform(i, Transform3D(giro * Basis.from_scale(Vector3(randf_range(0.85, 1.2), randf_range(0.85, 1.1), randf_range(0.85, 1.2)) * r), p))
+				mm.set_instance_custom_data(i, Color(randf(), 0, 0))
+			var no := Malhas._no_multi(mundo, mm, m, AABB(chefe.global_position - Vector3(25, 10, 25), Vector3(50, 40, 50)))
+			no.name = "Miolos"
+			if not C.baixa():
+				no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+
+	## O corpo emperra (geada, ferrugem): de `t` s em diante a animação desacelera e, `dura` s depois, trava na pose em que estiver.
+	func congela(t: float, dura: float) -> void:
+		var toca := chefe.modelo.get("_ap") as AnimationPlayer if chefe.modelo != null else null
+		if toca == null:
+			return
+		var tw := chefe.create_tween()
+		tw.tween_interval(maxf(0.01, t))
+		tw.tween_property(toca, "speed_scale", 0.0, dura).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+
+	func some_o_resto() -> void:
+		for n in soltos:
+			if is_instance_valid(n):
+				n.visible = false
 
 	func depois(t: float, c: Callable) -> void:
 		C.depois(preparo if is_instance_valid(preparo) else mundo, t, c)
@@ -286,6 +388,65 @@ static func cancela(preparo) -> void:
 	if resto != null and is_instance_valid(resto):
 		resto.queue_free()
 	preparo.queue_free()
+
+
+## A morte. Solta o `visual` do colosso (o nó dele já pode sumir), congela no fim do clipe "morrer" e entrega a `morre(x)`
+## do módulo, com x.tempo = duração do clipe. Falso = este não tem morte própria.
+static func morrer(visual: Node3D, kind: String, main: Node) -> bool:
+	var m := _modulo(kind.get_slice(":", 0))
+	if m == null or visual.has_meta("desintegrando") or not C.ok(main):
+		return false
+	var dono := Corpo.new()
+	dono.name = "ColossoCaido"
+	dono.main = main
+	dono.kind = kind
+	main.add_child(dono)
+	dono.global_position = visual.global_position
+	visual.set_meta("desintegrando", true)
+	visual.reparent(dono, true)
+	dono.visual = visual
+	for n in visual.get_children():
+		if n.has_method("morrer"):
+			dono.modelo = n
+	var x := _cena(dono, "morte", 1.0, 1.0, 0.0, [])
+	_despir(visual, x)
+	if dono.modelo != null:
+		x.tempo = dono.modelo.morrer()
+	m.morre(x)
+	return true
+
+
+## Troca os materiais do corpo pelos do fim e separa o que não é corpo. Partículas param, luzes apagam.
+static func _despir(visual: Node3D, x: Cena) -> void:
+	var pe := x.chefe.global_position
+	# o chão em volta, como um plano: os pedaços param nele também na ladeira
+	var plano := Vector3.ZERO
+	var d := 6.0
+	var h := [x.no_chao(pe + Vector3(d, 0, 0)).y, x.no_chao(pe - Vector3(d, 0, 0)).y, x.no_chao(pe + Vector3(0, 0, d)).y, x.no_chao(pe - Vector3(0, 0, d)).y]
+	plano.x = clampf((h[0] - h[1]) / (2.0 * d), -0.5, 0.5)
+	plano.y = clampf((h[2] - h[3]) / (2.0 * d), -0.5, 0.5)
+	for n: Node in visual.find_children("*", "", true, false):
+		if n is CPUParticles3D or n is GPUParticles3D:
+			n.set("emitting", false)
+		elif n is Light3D:
+			n.create_tween().tween_property(n, "light_energy", 0.0, 1.2)
+		elif n is GeometryInstance3D:
+			var g := n as GeometryInstance3D
+			g.material_overlay = null
+			var src := g.material_override as ShaderMaterial
+			if not n is MeshInstance3D or src == null or not (src.has_meta("morte") or src.get_shader_parameter("relevo") != null):
+				x.soltos.append(g)
+				continue
+			var fim := src.duplicate() as ShaderMaterial
+			fim.shader = src.get_meta("morte") if src.has_meta("morte") else SH_MORTE
+			for par in [["ruidos", Malhas._tex("vfx_ruidos")], ["pe_mundo", pe], ["chao_plano", plano], ["brilho", 0.0], ["preparo", 0.0],
+					["derrete_alto", x.altura()], ["toma_alto", x.altura()], ["come_alto", x.altura()]]:
+				fim.set_shader_parameter(par[0], par[1])
+			g.material_override = fim
+			g.set_instance_shader_parameter("progresso", 0.0)
+			# os pedaços voam para fora da caixa da malha
+			(g as MeshInstance3D).extra_cull_margin = 10.0
+			x.peles.append(fim)
 
 
 static func acertar(chefe: Node3D, golpe: String, lado: float, ritmo: float, zonas: Array) -> void:

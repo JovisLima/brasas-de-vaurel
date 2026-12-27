@@ -26,10 +26,11 @@ float lodo(vec2 uv, float volta, float fino, float calor, out vec3 alb, out vec3
 	float relevo = liso(uv * vec2(0.5, 0.28), volta * 0.5) * 0.5 + liso(uv * vec2(1.0, 0.55) + vec2(0.0, 7.3), volta) * 0.33
 			+ liso(uv * vec2(2.0, 1.2) + vec2(0.0, 3.1), volta * 2.0) * 0.17;
 	alb = mix(cor_a, cor_b, smoothstep(0.28, 0.56, relevo));
-	// pinceladas de beira marcada no sentido em que ele escorre, claras em cima dos gomos e escuras nas dobras, como no corpo dela
+	// pinceladas no sentido em que ele escorre, claras em cima dos gomos e escuras nas dobras, como no corpo dela; de beira
+	// macia: marcada, a poça grande vira pano de camuflagem
 	float pincel = liso(vec2(uv.x * 2.0 + relevo * 2.0, uv.y * 0.8 + relevo * 5.0 + 11.7), volta * 2.0);
-	alb = mix(alb, cor_c, max(smoothstep(0.66, 0.72, pincel) * smoothstep(0.4, 0.5, relevo) * 0.5, fino * 0.35));
-	alb = mix(alb, cor_a, smoothstep(0.3, 0.24, pincel) * smoothstep(0.6, 0.5, relevo) * 0.28);
+	alb = mix(alb, cor_c, max(smoothstep(0.5, 0.95, pincel) * smoothstep(0.4, 0.62, relevo) * 0.42, fino * 0.35));
+	alb = mix(alb, cor_a, smoothstep(0.42, 0.1, pincel) * smoothstep(0.62, 0.45, relevo) * 0.32);
 	emi = cor_luz * smoothstep(0.52, 0.25, relevo) * calor * (1.0 - fino) * 0.7 * brilho;
 	return relevo;
 }

@@ -1473,8 +1473,9 @@ func _die() -> void:
 	else:
 		Game.add("brasa", ember_drop)
 		Fx.float_text(global_position, "+%d brasa" % ember_drop, Color(1.0, 0.65, 0.3))
-	Fx.play("morte", 0.0 if not is_colossus else 4.0)
-	Fx.smoke(global_position + Vector3(0, 0.8, 0), 3.0 if is_colossus else 1.0)
+	if not is_colossus:  # o colosso tem o som e a poeira da morte dele (VfxColossos.morte)
+		Fx.play("morte")
+		Fx.smoke(global_position + Vector3(0, 0.8, 0), 1.0)
 	_remove()
 
 
@@ -1488,7 +1489,7 @@ func _remove() -> void:
 		if morte_profana > 0.0 and not is_colossus:
 			MagiaProfana.desintegrar(visual, morte_profana)
 		elif is_colossus:
-			# colosso: desintegra na cor dele + explosão final (o convidado faz o mesmo em main._aplicar_inimigos)
+			# colosso: cada um cai e se desfaz do seu jeito (o convidado faz o mesmo em main._aplicar_inimigos)
 			VfxColossos.morte(visual, kind_fx(), main)
 		else:
 			Combate.cadaver(visual, ultimo_golpe_de, is_colossus, main.altura(global_position) if main != null and voo > 0.0 else INF)

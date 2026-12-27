@@ -36,6 +36,9 @@ void vertex() {
 		mexe = vec3(sin(TIME * 1.1 + s + UV2.x * 3.0), 0.6 * cos(TIME * 0.8 + s * 1.3 + UV2.x * 2.0), sin(TIME * 0.9 + s * 0.7 + UV2.x * 2.6)) * 0.03 * k;
 	}
 	VERTEX = VERTEX + mexe;
+#ifdef MORTE
+	FIM_VERTICE
+#endif
 }
 
 void fragment() {
@@ -79,6 +82,9 @@ void fragment() {
 	float altura = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
 	vec2 uv = uv_face(v_p, np);
 	desfazer(altura, texture(ruidos, uv * 0.12 + 0.5).b, texture(ruidos, uv * 0.17).a, FRONT_FACING, alb, emi);
+	if (!rachar(true, 0.5, alb, emi)) {
+		discard;
+	}
 #else
 	emi += (alb * 1.3 + vec3(0.08) + vec3(1.0, 0.93, 0.85) * beira * 0.8) * apanhou + cor_luz * preparo * beira * 0.7;
 #endif

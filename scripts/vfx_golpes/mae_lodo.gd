@@ -27,6 +27,8 @@ static func prepara(x: Cena) -> void:
 			_ergue_o_lodo(x)
 		"dividir":
 			_incha(x)
+		"furia":
+			_ferve_tudo(x)
 		_:
 			x.avisos()
 
@@ -47,6 +49,8 @@ static func acerta(x: Cena) -> void:
 			_onda(x)
 		"dividir":
 			_dividir(x)
+		"furia":
+			_furia(x)
 		_:
 			Malhas.impacto(x.mundo, x.ponto(), x.raio(), x.pal)
 	# as poças do golpe, no mesmo lugar e na mesma hora da lentidão (boss.ao_bater)
@@ -331,3 +335,89 @@ static func _dividir(x: Cena) -> void:
 		x.depois(voo, func() -> void:
 			_pingos(x, p, 1.2, {"qtd": 10})
 			x.som("mg_respingo", p, 2.0, 0.85))
+
+
+# ---------------------------------------------------------------- fúria: o chão inteiro ferve com ela e estoura de dentro para fora
+
+static func _ferve_tudo(x: Cena) -> void:
+	var c := x.no_chao(x.chefe.global_position)
+	Malhas.poca(x.mundo, c, 11.0, x.pal, {"vida": x.tempo + 5.0, "abre": x.tempo * 0.85, "seca": 2.6, "bolhas": 1.0, "calor": 0.7})
+	var n := 17 if not C.baixa() else 9
+	for i in n:
+		var k := (i + 0.6) / n
+		var a := TAU * i * 0.382
+		var p := x.em_volta(a, lerpf(3.6, 9.6, sqrt(k)))
+		var nasce := x.quadro(6.0) + randf_range(0.0, 0.35) + 0.25 * k
+		# a última a estourar é a de fora: a onda passa por elas
+		var fim := x.tempo + 0.05 + 0.3 * k
+		var b := Malhas.bolha(x.mundo, p + Vector3(0, 0.1, 0), randf_range(0.9, 1.9), x.pal, {"atraso": nasce, "sobe": maxf(0.3, (fim - nasce) * 0.9), "estoura": fim - nasce, "treme": 0.14, "oca": 0.35, "calor": 0.9})
+		if b != null:
+			x.ao_parar(b, func(no: Node) -> void: no.queue_free())
+	for i in 4:
+		x.depois(x.quadro(8.0 + 10.0 * i), func() -> void:
+			x.som("lodo", c, -2.0 + 1.6 * i, 0.55 + 0.09 * i)
+			x.treme(c, 0.08 + 0.05 * i))
+
+
+static func _furia(x: Cena) -> void:
+	var c := x.no_chao(x.chefe.global_position)
+	Malhas.coroa(x.mundo, c, 5.6, x.pal, {"alto": 5.4, "de": 3.0, "abre": 0.4, "calor": 0.9, "vida": 1.1})
+	Malhas.vagalhao(x.mundo, c, x.frente(), x.pal, {"arco": PI, "de": 3.0, "ate": 11.5, "vel": 15.0, "alto": 2.4, "linguas": 0.6, "calor": 0.5})
+	_pingos(x, c + Vector3(0, 5.0, 0), 3.0, {"qtd": 30, "tam": 0.6, "vel": 13.0, "alto": 1.2})
+	Malhas.clarao(x.mundo, c, 6.0, x.pal, {"luz": 4.0, "dura": 0.5, "brilho": 0.7})
+	for i in 5:
+		var p := x.em_volta(TAU * (i + 0.3) / 5.0, 7.4)
+		Malhas.jorro(x.mundo, p, 0.7, x.pal, {"alto": randf_range(4.0, 6.4), "atraso": 0.16 + 0.05 * i, "jatos": 1, "calor": 0.8})
+		_pingos(x, p + Vector3(0, 2.0, 0), 1.0, {"qtd": 6, "atraso": 0.3 + 0.05 * i})
+	x.treme(c, 0.85, 46.0)
+	x.som("colosso", c + Vector3(0, 6, 0), 5.0, 0.55)
+	x.som("mg_mare_lodo", c, 6.0, 0.7)
+	x.som("bruto", c, 4.0, 0.5)
+	x.depois(0.3, func() -> void: x.som("mg_respingo", c, 4.0, 0.7))
+
+
+# ---------------------------------------------------------------- morte: ela perde a forma e volta a ser poça
+
+static func morre(x: Cena) -> void:
+	var c := x.no_chao(x.chefe.global_position)
+	x.som("colosso", c + Vector3(0, 6, 0), 1.0, 0.5)
+	# a pele amolece: fica molhada e escorre, com bolhas estourando nela
+	x.pele("toma_cor", (x.pal["energia"] as Color).darkened(0.18))
+	x.pele("toma_cor2", (x.pal["borda"] as Color).darkened(0.2))
+	x.pele("toma_liso", 0.6)
+	x.pele_vai("toma", 0.0, 1.0, 1.7, x.quadro(8))
+	x.pele_vai("apaga", 0.0, 1.0, 1.4, x.quadro(20))
+	var ossos := ["braco_d_b", "coluna", "braco_e_a", "cabeca", "peito", "braco_e_b"]
+	for i in ossos.size():
+		x.depois(x.quadro(10.0 + 7.0 * i), func() -> void:
+			var p := x.osso(ossos[i]).origin + x.frente() * 0.8
+			Malhas.bolha(x.mundo, p, randf_range(0.8, 1.3), x.pal, {"sobe": 0.4, "estoura": 0.5, "calor": 0.8, "oca": 0.4})
+			x.som("lodo", p, -2.0, 0.8 + 0.06 * i))
+	x.po("coluna", 2.2, {"cor": _bruma(x), "tam": 1.1, "qtd": 34, "vida": 0.7, "raio": 2.2, "cai": 12.0, "alfa": 0.85})
+	var t0 := x.quadro(40)
+	x.pele_vai("derrete", 0.0, 1.0, 3.0, t0)
+	x.pele_vai("contraluz", 0.35, 0.0, 1.6, t0)
+	var meio := x.em_volta(0.0, 2.6)
+	x.depois(t0, func() -> void:
+		x.some_o_resto()
+		Malhas.poca(x.mundo, meio, 10.5, x.pal, {"vida": 8.4, "abre": 2.6, "seca": 2.6, "bolhas": 0.9, "calor": 0.5})
+		x.som("mg_afundar", c, 3.0, 0.7))
+	x.depois(x.quadro(68), func() -> void:
+		var p := x.em_volta(0.0, 1.5)
+		Malhas.coroa(x.mundo, p, 5.2, x.pal, {"alto": 1.9, "de": 3.2, "abre": 0.45, "calor": 0.3})
+		_pingos(x, p + Vector3(0, 1.0, 0), 3.4, {"qtd": 20, "tam": 0.5, "vel": 6.0})
+		x.treme(p, 0.45)
+		x.som("bruto", p, 2.0, 0.5)
+		x.som("mg_respingo", p, 4.0, 0.6))
+	x.depois(t0 + 1.6, func() -> void: x.som("mg_mare_lodo", c, 0.0, 0.5))
+	# a última bolha sobe devagar do meio da poça
+	x.depois(t0 + 3.2, func() -> void:
+		Malhas.bolha(x.mundo, meio + Vector3(0, 0.1, 0), 2.3, x.pal, {"sobe": 1.1, "estoura": 1.5, "treme": 0.13, "oca": 0.8, "calor": 0.9})
+		x.som("lodo", meio, 1.0, 0.45))
+	x.depois(t0 + 4.7, func() -> void:
+		Malhas.coroa(x.mundo, meio, 2.6, x.pal, {"alto": 1.6, "calor": 0.4})
+		x.som("mg_respingo", meio, 5.0, 0.8))
+	C.depois(x.mundo, t0 + 3.05, func() -> void:
+		if is_instance_valid(x.chefe):
+			x.chefe.visual.visible = false)
+	C.depois(x.mundo, t0 + 5.2, x.chefe.queue_free)

@@ -313,31 +313,6 @@ static func concha(main: Node, pos: Vector3, kind: String = "carapacu") -> void:
 
 # ---------------------------------------------------------------- troca de fase
 
-## Fase 2 (enfurecer): onda de choque grande no chão e no ar, coluna na cor do colosso e explosão em camadas
-## na base; deixa uma aura leve presa ao visual (1 emissor, ≤ 24 partículas) que some na morte.
-## ≤ 150 partículas no total, 2 luzes curtas.
-static func fase(boss) -> void:
-	if boss == null or not is_instance_valid(boss) or not C.ok(boss):
-		return
-	var main: Node = boss.main
-	if main == null or boss.visual == null:
-		return
-	var kind: String = boss.kind_fx()
-	var pal := paleta(kind)
-	var pos: Vector3 = boss.global_position
-	C.explosao_camadas(main, pos, 6.0, pal, 2.0, {"faiscas": 28, "fumaca": 22, "residuos": 24,
-			"residuo_tex": String(pal["detrito"]) if kind != "carapacu" else "floco_gelo",
-			"residuo_cores": [pal["energia"], pal["fumaca"], pal["acento"]], "residuo_grav": 0.8,
-			"altura": 2.5, "externa_tex": "fumaca_4x4", "externa_cor": Color(pal["fumaca"], 0.6)})
-	C.aneis(main, pos, 12.0, [Color(pal["energia"], 0.45), Color(pal["borda"], 0.7)], 3, 0.12, "anel_choque", 0.7, false, 0.6)
-	C.onda_ar(main, pos + Vector3(0, 3.5, 0), 9.0, Color(pal["nucleo"], 0.35), 0.6)
-	C.depois(main, 0.15, func() -> void:
-		C.onda_ar(main, pos + Vector3(0, 3.5, 0), 15.0, Color(pal["energia"], 0.3), 0.8))
-	C.coluna(main, pos, 10.0, 1.8, pal, 1.2, 30, {"cores": [pal["nucleo"], pal["energia"], pal["acento"]],
-			"pesos": [0.3, 0.6, 0.1], "feixe_alfa": 0.35, "tam": 0.2})
-	aura(boss)
-
-
 ## Aura da fase 2 (sem a explosão): também serve ao convidado que entra com o colosso já enfurecido.
 static func aura(boss) -> void:
 	if boss == null or not is_instance_valid(boss):
@@ -358,37 +333,20 @@ static func aura(boss) -> void:
 
 # ---------------------------------------------------------------- morte
 
-## Morte do colosso no lugar do tombo: desintegração na cor dele (MagiaProfana.desintegrar com paleta, ~3,5 s)
-## com onda e poeira no início e, perto do fim, a explosão final em camadas. Igual no anfitrião
-## (enemy._remove) e no convidado (main._aplicar_inimigos). ≤ 150 partículas, ≤ 2 luzes curtas.
-static func morte(visual: Node3D, kind: String, main: Node = null, dur: float = 3.5) -> void:
+## O fim de cada um, no lugar em que caiu, igual no anfitrião (enemy._remove) e no convidado (main._aplicar_inimigos):
+## a animação "morrer" e o que o corpo vira estão em scripts/vfx_golpes/<colosso>.gd, função `morre`.
+static func morte(visual: Node3D, kind: String, main: Node = null) -> void:
 	if visual == null or not is_instance_valid(visual) or not visual.is_inside_tree():
 		return
 	if main == null or not is_instance_valid(main):
 		main = visual.get_tree().current_scene
 	if main == null:
 		return
-	var pal := paleta(kind)
-	var pos := visual.global_position
 	var aura_no := visual.get_node_or_null(AURA)
 	if aura_no != null:
 		aura_no.queue_free()
-	MagiaProfana.desintegrar(visual, dur, {"nucleo": pal["nucleo"], "energia": pal["energia"], "borda": pal["borda"],
-			"fumaca": pal["fumaca"], "acento": pal["acento"], "queimado": pal["queimado"]})
-	# começo: o colosso afunda no chão (onda + poeira)
-	if not C.ok(main):
-		return
-	var no := C.temporario(main, pos, "MorteColosso", dur + 3.5)
-	C.luz(no, Vector3(0, 2.5, 0), pal["energia"], 2.0, 12.0, 0.5)
-	C.aneis(main, pos, 9.0, [Color(pal["energia"], 0.4), Color(pal["borda"], 0.65)], 2, 0.15, "anel_choque", 0.8, false, 0.6)
-	Efeitos.chao(main, pos, "rachadura", 5.0, dur + 1.5, Color(pal["borda"], 0.85), false, 0.3, 0.0, 0.3)
-	_poeira_rasante(no, 5.0, C.n(16), [Color(pal["fumaca"], 0.45), Color(pal["borda"], 0.35)])
-	# fim: explosão em camadas no peito, quando o corpo está quase todo desfeito
-	C.depois(no, dur * 0.82, func() -> void:
-		C.explosao_camadas(main, pos + Vector3(0, 0.1, 0), 6.5, pal, 1.5, {"faiscas": 26, "fumaca": 24, "residuos": 30,
-				"altura": 3.0, "residuo_tex": String(pal["detrito"]) if kind != "carapacu" else "floco_gelo",
-				"residuo_grav": 0.9, "externa_tex": "fumaca_4x4", "externa_cor": Color(pal["fumaca"], 0.6)})
-		C.onda_ar(main, pos + Vector3(0, 3.0, 0), 12.0, Color(pal["nucleo"], 0.35), 0.6))
+	if not load("res://scripts/vfx_golpes/base.gd").morrer(visual, kind, main):
+		MagiaProfana.desintegrar(visual, 3.5, paleta(kind))
 
 
 # ---------------------------------------------------------------- partes
