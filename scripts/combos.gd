@@ -2,7 +2,8 @@
 ## (segurar o botão esquerdo). Aqui ficam só os números de jogo; o movimento está em movimentos.gd e o efeito em
 ## vfx_golpes.gd, com os mesmos nomes. Um golpe sem linha em GOLPES usa os valores de PADRAO.
 ##   "dano"    vezes o dano da arma          "tempo"   vezes a recarga da arma até o próximo golpe
-##   "alcance" metros a mais (ou a menos)    "forma"   arco (cosseno em "arco"), linha ("largura" para cada lado) ou circulo
+##   "alcance" metros a mais (ou a menos)    "forma"   arco (cosseno em "arco"), linha ("largura" para cada lado), circulo
+##                                                     ou tiro (projétil: os números dele estão em tiro.gd)
 ##   "tonto"   segundos que o alvo fica zonzo "anda"   quanto o jogador anda enquanto golpeia (1 = normal)
 ## O combo tem média 1 de dano por segundo; o pesado e o carregado trocam rapidez por área e por deixar o alvo zonzo.
 extends RefCounted
@@ -15,6 +16,8 @@ const SEM_NOME_FORTE := {"dano": CARGA_DANO, "tempo": 1.5, "alcance": CARGA_ALCA
 const PADRAO := {"dano": 1.0, "tempo": 1.0, "alcance": 0.0, "forma": "arco", "arco": 0.3, "largura": 0.8, "tonto": 0.0, "anda": 0.55}
 const PADRAO_PESADO := {"dano": 1.9, "tempo": 1.75, "alcance": 0.35, "forma": "arco", "arco": 0.1, "largura": 1.1, "tonto": 0.35, "anda": 0.2}
 const PADRAO_CARREGADO := {"dano": 2.5, "tempo": 1.6, "alcance": 0.8, "forma": "arco", "arco": -0.3, "largura": 1.4, "tonto": 0.6, "anda": 0.15}
+## O que um golpe de tiro não diz (tiro.gd).
+const PADRAO_TIRO := {"vel": 24.0, "raio": 0.3, "atravessa": 0, "quantos": 1, "abre": 0.0, "explode": 0.0, "explode_dano": 0.6, "tonto": 0.0}
 
 const ARMAS := {
 	"maos": {"combo": ["jab", "cruzado", "gancho", "uppercut"], "pesado": "soco_chao", "carregado": "soco_chao_forte"},
@@ -39,6 +42,8 @@ const ARMAS := {
 	"ancora_mare": {"combo": ["ancora_dir", "ancora_giro", "ancora_queda"], "pesado": "ancora_cravo", "carregado": "ancora_cravo_forte"},
 	"presas_eco": {"combo": ["presas_dir", "presas_esq", "presas_tesoura", "presas_giro"], "pesado": "presas_mergulho", "carregado": "presas_mergulho_forte"},
 	"arco_sentinela": {"combo": ["arco_tiro", "arco_segundo", "arco_leque"], "pesado": "arco_perfura", "carregado": "arco_perfura_forte"},
+	"cajado_aprendiz": {"combo": ["cajado_dir", "cajado_esq", "cajado_leque"], "pesado": "cajado_orbe", "carregado": "cajado_orbe_forte"},
+	"cajado_triade": {"combo": ["cajado_dir", "cajado_esq", "cajado_leque"], "pesado": "cajado_orbe", "carregado": "cajado_orbe_forte"},
 }
 
 const GOLPES := {
@@ -168,12 +173,20 @@ const GOLPES := {
 	"presas_giro": {"dano": 1.35, "tempo": 1.44, "forma": "circulo", "alcance": 0.1},
 	"presas_mergulho": {"arco": 0.25, "alcance": 1.0},
 	"presas_mergulho_forte": {"forma": "circulo", "alcance": 1.6},
-	# arco da sentinela: atira de longe (o alcance da arma é o do corpo a corpo; a flecha soma o dela)
-	"arco_tiro": {"dano": 0.9, "tempo": 0.92, "forma": "linha", "largura": 0.45, "alcance": 10.0, "anda": 0.45},
-	"arco_segundo": {"dano": 0.9, "tempo": 0.88, "forma": "linha", "largura": 0.45, "alcance": 10.0, "anda": 0.45},
-	"arco_leque": {"dano": 1.2, "tempo": 1.2, "arco": 0.9, "alcance": 7.0, "anda": 0.25},
-	"arco_perfura": {"forma": "linha", "largura": 0.7, "alcance": 11.0},
-	"arco_perfura_forte": {"forma": "linha", "largura": 1.0, "alcance": 13.0},
+	# arco da sentinela: dois tiros, três em leque, e a lança de gelo que atravessa todo mundo no pesado
+	"arco_tiro": {"dano": 0.94, "tempo": 0.92, "forma": "tiro", "alcance": 9.5, "vel": 34.0, "raio": 0.3, "anda": 0.45},
+	"arco_segundo": {"dano": 0.94, "tempo": 0.88, "forma": "tiro", "alcance": 9.5, "vel": 34.0, "raio": 0.3, "anda": 0.45},
+	"arco_leque": {"dano": 0.54, "tempo": 1.2, "forma": "tiro", "alcance": 8.0, "vel": 32.0, "raio": 0.3, "quantos": 3, "abre": 10.0, "anda": 0.25},
+	"arco_perfura": {"forma": "tiro", "alcance": 11.0, "vel": 40.0, "raio": 0.55, "atravessa": 99, "tonto": 0.35},
+	"arco_perfura_forte": {"forma": "tiro", "alcance": 13.0, "vel": 40.0, "raio": 0.9, "atravessa": 99, "tonto": 0.6},
+	# cajados: dois dardos, três em leque, e um orbe que estoura no pesado
+	"cajado_dir": {"dano": 0.92, "tempo": 0.92, "forma": "tiro", "vel": 26.0, "raio": 0.35},
+	"cajado_esq": {"dano": 0.92, "tempo": 0.92, "forma": "tiro", "vel": 26.0, "raio": 0.35},
+	"cajado_leque": {"dano": 0.52, "tempo": 1.16, "forma": "tiro", "vel": 26.0, "raio": 0.3, "quantos": 3, "abre": 9.0},
+	"cajado_orbe": {"forma": "tiro", "alcance": 0.0, "vel": 17.0, "raio": 0.45, "explode": 2.0, "explode_dano": 0.6, "tonto": 0.35},
+	"cajado_orbe_forte": {"forma": "tiro", "alcance": 1.0, "vel": 17.0, "raio": 0.6, "explode": 3.0, "explode_dano": 0.7, "tonto": 0.6},
+	# Bola de Fogo do Mago: não é golpe de arma nenhuma, só usa o mesmo voo (mago.gd). "cabeca": tamanho dela no desenho (m)
+	"bola_de_fogo": {"forma": "tiro", "vel": 19.0, "raio": 0.5, "explode": 3.0, "explode_dano": 0.75, "cabeca": 0.62},
 }
 
 ## Movimento (movimentos_hab.gd) da Especial e da Suprema de cada lendária e das duas habilidades de cada classe.
@@ -200,6 +213,7 @@ const OFICIOS := {
 	"bardo": ["cancao", "refrao"],
 	"cacador": ["laco", "rede"],
 	"baluarte": ["investida_escudo", "muralha_viva"],
+	"mago": ["roda_dos_elementos", "conjuncao"],
 }
 
 static var _cache := {}
@@ -235,9 +249,22 @@ static func golpe(golpe_nome: String, forte: bool = false) -> Dictionary:
 		return SEM_NOME_FORTE if forte else SEM_NOME
 	if not _cache.has(golpe_nome):
 		var d: Dictionary = [PADRAO, PADRAO_PESADO, PADRAO_CARREGADO][nivel(golpe_nome)].duplicate()
+		if eh_tiro(golpe_nome):
+			d.merge(PADRAO_TIRO, true)
+			d["alcance"] = 0.0
 		d.merge(GOLPES.get(golpe_nome, {}), true)
 		_cache[golpe_nome] = d
 	return _cache[golpe_nome]
+
+
+## O golpe solta um projétil (tiro.gd)?
+static func eh_tiro(golpe_nome: String) -> bool:
+	return String((GOLPES.get(golpe_nome, {}) as Dictionary).get("forma", "")) == "tiro"
+
+
+## A arma bate de longe (o primeiro golpe do combo é um tiro)?
+static func de_tiro(arma: String) -> bool:
+	return eh_tiro(nome(arma, 0))
 
 
 ## Movimento da habilidade ligada a `acao` ("skill", "skill2", "arma_especial", "arma_suprema"); "" se não há um.
@@ -265,7 +292,7 @@ static func acerta(g: Dictionary, frente: Vector3, ate: Vector3, raio: float, al
 	match String(g["forma"]):
 		"circulo":
 			return true
-		"linha":
+		"linha", "tiro":
 			var z := frente.dot(ate)
 			return z > -raio * 0.5 and absf(frente.x * ate.z - frente.z * ate.x) <= float(g["largura"]) + raio
 	return d <= 0.3 or frente.dot(ate / maxf(d, 0.001)) >= float(g["arco"])

@@ -7,6 +7,10 @@ extends RefCounted
 ## Guarda com a mão esquerda livre: a arma fica com _livre.
 const GH := {"q": [0.0, -0.03, 0.0], "qg": -4.0, "qi": 2.0, "ql": 0.0, "tg": -8.0, "ti": 5.0, "tl": 0.0, "cg": 0.0, "ci": 2.0,
 	"e": [0.10, -0.34, 0.18], "pe": [0.02, 0.07, 0.0, 8.0], "pd": [-0.03, -0.09, 0.0, -18.0], "giro": 0.0, "salto": 0.0, "solta": 1.0}
+## Guarda do cajado: em pé na mão direita, a esquerda aberta na frente, livre para puxar o ar ("solta" vale para a arma
+## de duas mãos do Mago, o cetro).
+const CAJADO := {"tg": -14.0, "ti": 4.0, "m": [-54.0, -30.0, 0.46], "a": [-24.0, 80.0], "e": [0.08, -0.24, 0.3], "solta": 1.0,
+	"pe": [0.03, 0.1, 0.0, 6.0], "pd": [-0.05, -0.12, 0.0, -28.0]}
 const X := Vector3(1, 0, 0)
 const Z := Vector3(0, 0, 1)
 
@@ -16,6 +20,7 @@ static func registrar(mov: Callable, g1: Dictionary, gm: Dictionary, gl: Diction
 	_lendarias(mov, g1, gm, gl)
 	_oficios(mov)
 	_escudo(mov, g1)
+	_mago(mov, g1)
 
 
 static func _com(base: Dictionary, mais: Dictionary) -> Dictionary:
@@ -357,3 +362,28 @@ static func _escudo(mov: Callable, g1: Dictionary) -> void:
 		[0.38, {"q": [0.0, -0.4, 0.07], "ti": 24.0}],
 		[0.84, {"q": [0.0, -0.36, 0.06], "ti": 18.0, "ci": -8.0}],
 		[1.3, ge]])
+
+
+# ------------------------------------------------------------------ Mago
+
+static func _mago(mov: Callable, g1: Dictionary) -> void:
+	var gc := _com(g1, CAJADO)
+	# Roda dos Elementos: a mão esquerda passa por cima da ponta, o orbe vira, e o corpo inteiro empurra
+	mov.call("roda_dos_elementos", {"acerto": 0.34, "prox": 0.66, "volta": 0.62, "dur": 1.1, "anda": 0.3, "eixo": X}, [
+		[0.0, gc],
+		[0.12, {"q": [-0.02, -0.1, -0.05], "qg": -18.0, "tg": -32.0, "ti": 4.0, "m": [-50.0, 20.0, 0.44], "a": [-6.0, 90.0], "e": [-0.02, 0.3, 0.34], "pe": [0.04, 0.12, 0.0, 2.0], "pd": [-0.07, -0.18, 0.0, -36.0]}],
+		[0.24, {"q": [-0.05, -0.15, -0.1], "qg": -32.0, "tg": -58.0, "ti": -2.0, "tl": -5.0, "cg": 10.0, "m": [-96.0, 26.0, 0.46], "a": [-70.0, 66.0], "e": [-0.2, 0.16, 0.44]}],
+		[0.34, {"q": [0.03, -0.18, 0.12], "qg": 14.0, "tg": 24.0, "ti": 18.0, "tl": 3.0, "cg": 0.0, "m": [-16.0, 6.0, 0.68], "a": [0.0, 16.0], "e": [0.42, 0.0, -0.1], "pe": [0.06, 0.34, 0.0, 0.0], "pd": [-0.07, -0.26, 0.08, -20.0]}],
+		[0.41, {"tg": 30.0, "m": [-13.0, 4.0, 0.69], "a": [2.0, 10.0]}],
+		[0.62, {"q": [0.02, -0.13, 0.08], "tg": 18.0, "ti": 12.0, "m": [-24.0, -4.0, 0.58], "a": [-2.0, 32.0], "e": [0.32, -0.16, 0.02]}],
+		[1.1, gc]])
+	# Conjunção: ergue o cajado com os braços abertos, as três cores giram em volta dele, e o pé do cajado bate no chão
+	mov.call("conjuncao", {"acerto": 0.62, "prox": 1.2, "volta": 1.14, "dur": 1.7, "anda": 0.0, "eixo": X}, [
+		[0.0, gc],
+		[0.18, {"q": [0.0, -0.18, -0.02], "qg": -8.0, "tg": -14.0, "ti": 16.0, "ci": 10.0, "m": [-40.0, -14.0, 0.42], "a": [-10.0, 86.0], "e": [0.0, -0.3, 0.3], "salto": 0.0, "pe": [0.08, 0.1, 0.0, 10.0], "pd": [-0.1, -0.12, 0.0, -24.0]}],
+		[0.42, {"q": [0.0, 0.05, -0.03], "qi": -4.0, "qg": 0.0, "tg": -8.0, "ti": -16.0, "ci": -20.0, "m": [-48.0, 62.0, 0.58], "a": [-20.0, 92.0], "e": [0.42, 0.3, 0.1], "pe": [0.08, 0.08, 0.05, 12.0], "pd": [-0.1, -0.1, 0.04, -24.0]}],
+		[0.54, {"q": [0.0, 0.06, -0.03], "ti": -18.0, "m": [-46.0, 66.0, 0.6], "e": [0.38, 0.4, 0.14]}],
+		[0.62, {"q": [0.0, -0.14, 0.05], "qi": 4.0, "ti": 12.0, "ci": 0.0, "m": [-38.0, -10.0, 0.52], "a": [-14.0, 84.0], "e": [0.1, 0.06, 0.52], "pe": [0.09, 0.2, 0.0, 8.0], "pd": [-0.1, -0.16, 0.0, -26.0]}],
+		[0.7, {"q": [0.0, -0.17, 0.06], "ti": 14.0, "m": [-38.0, -13.0, 0.52]}],
+		[1.14, {"q": [0.0, -0.12, 0.04], "ti": 6.0, "ci": -6.0, "e": [0.14, 0.12, 0.48]}],
+		[1.7, gc]])

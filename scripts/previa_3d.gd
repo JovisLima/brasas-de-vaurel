@@ -128,8 +128,8 @@ func mostrar_personagem(v: Dictionary, de_costas: bool = false) -> void:
 	palco.add_child(pivo)
 	var arma_id := String(v.get("arma", ""))
 	var de_tripo: bool = Boneco.montar(pivo, v)["tripo"]
-	# a lança (ou a foice) em pé passa da cabeça: a câmera recua e sobe um pouco para ela caber no quadro
-	var alta := 1.0 if CorpoScript.TIPO_ARMA.get(arma_id, "") in ["lanca", "foice"] else 0.0
+	# a lança (a foice, o cajado) em pé passa da cabeça: a câmera recua e sobe um pouco para ela caber no quadro
+	var alta := 1.0 if CorpoScript.TIPO_ARMA.get(arma_id, "") in ["lanca", "foice", "cajado"] else 0.0
 	var com_arma := String(v.get("item", "")) == "arma" and Game.WEAPONS.has(arma_id)
 	if com_arma:
 		# personagem à esquerda, a arma grande girando à direita

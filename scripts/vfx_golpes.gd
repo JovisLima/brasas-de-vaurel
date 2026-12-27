@@ -44,6 +44,8 @@ const ARMAS := {
 	"badalo_arauto": {"puxa": ["acento", 1.0], "corte": {"pontas": "onda", "dentes": 1.1, "grosso": 0.8, "fundo": 0.25, "dupla": 1.0, "corpo": 1.0}},
 	"maca_fonte": {"puxa": ["acento", 0.6], "corte": {"pontas": "onda", "dentes": 1.7, "grosso": 0.8, "fundo": 0.55, "cai": 0.8, "corpo": 0.95, "lambe": 0.3}},
 	"cetro_brasa_negra": {"corte": {"pontas": "chama", "dentes": 1.9, "grosso": 1.0, "fundo": 0.75, "lambe": 0.8, "corpo": 1.0, "some": 0.36}},
+	"cajado_aprendiz": {},
+	"cajado_triade": {},
 	"espada_vigia": {"pal": ACO, "corte": {"pontas": "agulha", "dentes": 0.8, "grosso": 0.6, "fundo": 0.3, "corpo": 0.9}},
 	"espada_sal": {"corte": {"pontas": "agulha", "dentes": 1.2, "grosso": 0.62, "fundo": 0.45, "corpo": 0.95}},
 }
@@ -75,6 +77,8 @@ const SEM_CORTE := ["cetro_batida", "vigia_escudada"]
 static func evento(p, nome: String, ev: Array) -> void:
 	if not Combos.GOLPES.has(nome) or not C.ok(p.main) or p.corpo == null or not visivel():
 		return
+	if Combos.eh_tiro(nome) and String(ev[1]) != "prepara":
+		return  # quem se vê é o projétil (vfx_tiro.gd)
 	match String(ev[1]):
 		"prepara":
 			_prepara(p)
@@ -89,8 +93,10 @@ static func visivel() -> bool:
 	return DisplayServer.get_name() != "headless" or OS.has_environment("VFX_SEM_TELA")
 
 
-## Paleta da arma: a do elemento, puxada para o tom dela.
-static func paleta(arma: String) -> Dictionary:
+## Paleta da arma: a do elemento, puxada para o tom dela. `el`: elemento de quem a segura, se não for o dela (Mago).
+static func paleta(arma: String, el: String = "") -> Dictionary:
+	if el != "" and el != Elementos.da_arma(arma):
+		return Elementos.paleta(el).duplicate()
 	var e: Dictionary = visual(arma)
 	var pal: Dictionary = (e["pal"] if e.has("pal") else Elementos.paleta(Elementos.da_arma(arma))).duplicate()
 	if e.has("puxa"):
@@ -728,7 +734,7 @@ static func _prepara(p) -> void:
 	c.name = "Carga"
 	c.p = p
 	c.corpo = p.corpo
-	c.pal = paleta(String(p.weapon_id))
+	c.pal = paleta(String(p.weapon_id), p.elemento_da_mao())
 	c.pal_chao = com_chao(c.pal, p.main, p.global_position)
 	c.soco = p.corpo.pulso_reto()
 	punho.add_child(c)

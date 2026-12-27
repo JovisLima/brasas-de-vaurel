@@ -30,16 +30,16 @@ static func tipo(arma: String) -> String:
 
 ## Impacto completo. alvo_pos = centro do golpe (altura do peito), de = posição de quem bateu,
 ## chao_pos = pé do alvo, duro = alvo couraçado (mais faísca e lascas).
-static func golpe(raiz: Node, alvo_pos: Vector3, de: Vector3, chao_pos: Vector3, arma: String, forte: bool, duro: bool, escala: float = 1.0) -> void:
+static func golpe(raiz: Node, alvo_pos: Vector3, de: Vector3, chao_pos: Vector3, arma: String, forte: bool, duro: bool, escala: float = 1.0, el: String = "") -> void:
 	if not C.ok(raiz) or not VfxGolpes.visivel():
 		return
-	var pal := VfxGolpes.paleta(arma)
+	var pal := VfxGolpes.paleta(arma, el)
 	var dir := (alvo_pos - de) * Vector3(1, 0, 1)
 	dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
 	var perto := alvo_pos - dir * 0.35 * escala
 	M.faiscas(raiz, perto, 0.45 * escala, pal, {"qtd": (13 if forte else 7) + (5 if duro else 0), "dir": dir * 1.3, "alto": 0.6, "vida": 0.4})
-	if not _cabe():
-		return
+	if tipo(arma) == "cajado" or not _cabe():
+		return  # o projétil já desenha onde bateu (vfx_tiro.toque)
 	var tam := (1.3 if forte else 0.85) * escala
 	K.estrela(raiz, Vector3.ZERO, tam, pal, {"dura": 0.17 if forte else 0.12, "giro": randf() * PI}).global_position = perto
 	var t := tipo(arma)

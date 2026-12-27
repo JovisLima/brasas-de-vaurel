@@ -165,6 +165,18 @@ const OFICIOS := {
 		"recarga": 7.0,
 		"cor": Color(0.55, 0.4, 0.25),
 	},
+	"mago": {
+		"nome": "Mago",
+		"papel": "Magia à distância",
+		"desc": "Fogo, gelo e raio fazem efeito 50% mais rápido.",
+		"habilidade": ["Roda dos Elementos", "Solta um poder por vez: Bola de Fogo, Fileira de Gelo e Relâmpago em Cadeia. O cajado atira no elemento do próximo; com outra arma na mão, os poderes saem mais fracos."],
+		"vida": 0.85,
+		"vel": 1.0,
+		"recarga": 6.0,
+		"cor": Color(0.5, 0.44, 0.88),
+		"arma": "cajado_aprendiz",
+		"modelo": "curandeira",
+	},
 }
 
 ## Armas feitas na forja. "coleta" é quanto material cada golpe tira de árvores e rochas. "elemento": o que a arma
@@ -192,6 +204,11 @@ const WEAPONS := {
 		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Maré: cada golpe que acerta solta uma onda de sal que fere tudo numa linha à frente."},
 	"espada_sal": {"nome": "Espada de Sal-Cristal", "dano": 46.0, "alcance": 2.6, "recarga": 0.38, "coleta": 3, "custo": {"madeira": 6, "pedra": 10, "sal": 10, "brasa": 8}, "cor": Color(0.72, 0.9, 1.0), "tamanho": 1.2, "elemento": "gelo",
 		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Corte de Sal: a cada 4 golpes que acertam, estilhaços de sal ferem e atrasam quem está em volta do alvo."},
+	# cajados: o golpe é um dardo do elemento (tiro.gd). Na mão do Mago, o elemento é o da vez da Roda (mago.gd)
+	"cajado_aprendiz": {"elemento": "fogo", "nome": "Cajado de Aprendiz", "dano": 15.0, "alcance": 11.0, "recarga": 0.5, "coleta": 1, "custo": {"madeira": 8, "pedra": 2}, "cor": Color(1.0, 0.55, 0.2), "tamanho": 1.3,
+		"habilidade": "Atira dardos de magia a até 11 m. Na mão do Mago, o dardo muda de elemento junto com a Roda."},
+	"cajado_triade": {"elemento": "raio", "nome": "Cajado da Tríade", "dano": 34.0, "alcance": 11.5, "recarga": 0.5, "coleta": 3, "custo": {"madeira": 12, "pedra": 4, "sal": 10, "brasa": 8}, "cor": Color(0.7, 0.82, 1.0), "tamanho": 1.4,
+		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Tríade: a cada 3 golpes que acertam, uma centelha pula para outro inimigo a até 6 m, com 60% do dano."},
 	# lendárias: só na forja nível 3 (depois do 3º colosso). Uma o Ivo faz; as outras vêm da relíquia que cada colosso deixa
 	"lamina_sino": {"elemento": "fogo", "nome": "Lâmina do Primeiro Sino", "dano": 60.0, "alcance": 2.8, "recarga": 0.38, "coleta": 4, "custo": {"pedra": 16, "sal": 14, "brasa": 24}, "cor": Color(1.0, 0.55, 0.15), "tamanho": 1.4,
 		"raridade": "lendario", "oficina": 3, "habilidade": "Passiva · Brasa do Sino: 20% de chance de golpe crítico com o dobro do dano.", "tipo": "dano",
@@ -320,7 +337,7 @@ const COMBOS := {
 	"sal_na_ferida": {"nome": "Sal na Ferida", "estado": "tonto_armadilha", "quem": "curandeira", "mult": 1.5,
 		"desc": "Armadilheiro ou Caçador prende, Curandeira bate: dano x1,5 e ela recupera 12 de vida."},
 	"tiro_certeiro": {"nome": "Tiro Certeiro", "estado": "tonto", "quem": "batedor", "mult": 2.0,
-		"desc": "Baluarte, Fundidor ou Sineiro atordoa, Batedor acerta: dano x2."},
+		"desc": "Baluarte, Fundidor, Sineiro ou Mago atordoa, Batedor acerta: dano x2."},
 	"badalada": {"nome": "Badalada", "estado": "marcado", "quem": "sineiro", "mult": 1.5,
 		"desc": "Batedor marca, Sineiro bate: dano x1,5 e o eco fere quem está em volta."},
 	"emboscada": {"nome": "Emboscada", "estado": "marcado", "quem": "armadilheiro", "mult": 1.75,
@@ -328,11 +345,13 @@ const COMBOS := {
 	"rasteira": {"nome": "Rasteira de Névoa", "estado": "sal", "quem": "andarilho", "mult": 1.75,
 		"desc": "Curandeira prende no sal, Andarilho bate: dano x1,75 e derruba (atordoa)."},
 	"contraponto": {"nome": "Contraponto", "estado": "tonto", "quem": "bardo", "mult": 1.5,
-		"desc": "Baluarte, Fundidor ou Sineiro atordoa, Bardo bate: dano x1,5 e cura 6 de vida de quem está perto."},
+		"desc": "Baluarte, Fundidor, Sineiro ou Mago atordoa, Bardo bate: dano x1,5 e cura 6 de vida de quem está perto."},
 	"quebra_guarda": {"nome": "Quebra-Guarda", "estado": "marcado", "quem": "baluarte", "mult": 1.5,
 		"desc": "Batedor ou Caçador marca, Baluarte bate: dano x1,5."},
 	"abate_certo": {"nome": "Abate Certo", "estado": "sal", "quem": "cacador", "mult": 1.5,
 		"desc": "Curandeira prende no sal, Caçador bate: dano x1,5 (e ainda soma o bônus de presa)."},
+	"para_raios": {"nome": "Para-Raios", "estado": "tonto", "quem": "mago", "mult": 1.5,
+		"desc": "Baluarte, Fundidor ou Sineiro atordoa, Mago acerta: dano x1,5."},
 }
 ## Brasa extra para o estoque a cada combo.
 const COMBO_BRASA := 1
