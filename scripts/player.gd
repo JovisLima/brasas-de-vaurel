@@ -2373,8 +2373,8 @@ func bonus_no_alvo(e) -> float:
 	return m
 
 
-## Este jogador derrubou um monstro (chamado por enemy.take_hit, antes de ele sumir).
-func derrubou(e) -> void:
+## Este jogador derrubou um monstro com um golpe do elemento `el` (chamado por enemy.take_hit, antes de ele sumir).
+func derrubou(e, el: String = "") -> void:
 	if talento("furia_abate") > 0.0:
 		abates_seguidos = mini(ABATES_MAX, abates_seguidos + 1)
 		abates_left = ABATES_TEMPO
@@ -2385,7 +2385,7 @@ func derrubou(e) -> void:
 		adiantar_r(skill2_cd)
 	if e.stun_left > 0.0:
 		adiantar_r(talento("rede_adianta"))
-	mago.derrubou(e)
+	mago.derrubou(e, el)
 
 
 func adiantar_r(s: float) -> void:
