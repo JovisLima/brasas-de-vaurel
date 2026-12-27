@@ -17,7 +17,7 @@ const ESPECIES := {
 		"nome": "Brasalisco", "montaria": true,
 		"modelo": ["YellowDragon", "YellowDragon", 1.5, 1.65, Color(1.0, 1.0, 1.0)],
 		"custo": {"sal": 4, "brasa": 2}, "sela": 1.09, "sela_z": 0.17, "pernas": Vector3(0.34, 0.42, 0.1), "vel": 1.5,
-		"desc": "Lagarto-de-brasa com o rabo em chama. Montado (F), você corre bem mais rápido pelas trilhas.",
+		"desc": "Lagarto-de-brasa com o rabo em chama. Montado (X), você corre bem mais rápido pelas trilhas.",
 	},
 	"cogumelo": {
 		"nome": "Cogumelo-Lanterna", "montaria": false,
@@ -28,12 +28,12 @@ const ESPECIES := {
 	"corcel": {
 		"nome": "Corcel-Raiz", "montaria": true,
 		"custo": {"madeira": 12, "sal": 4}, "sela": 1.66, "sela_z": 0.1, "pernas": Vector3(0.3, 0.48, 0.12), "vel": 1.65,
-		"desc": "Cavalo de raízes trançadas que já veio com sela, sabe-se lá de quem. Montado (F), é dos mais rápidos em terra firme.",
+		"desc": "Cavalo de raízes trançadas que já veio com sela, sabe-se lá de quem. Montado (X), é dos mais rápidos em terra firme.",
 	},
 	"tartaruga": {
 		"nome": "Cascudo", "montaria": true,
 		"custo": {"madeira": 6, "sal": 3}, "sela": 1.42, "sela_z": -0.05, "pernas": Vector3(0.46, 0.3, 0.2), "vel": 1.3, "casco": 0.6,
-		"desc": "Tartaruga de carga, calma e teimosa. Montado (F), você anda mais devagar que nas outras montarias, mas o casco segura 40% do dano.",
+		"desc": "Tartaruga de carga, calma e teimosa. Montado (X), você anda mais devagar que nas outras montarias, mas o casco segura 40% do dano.",
 	},
 	"draco": {
 		"nome": "Draco-das-Chapadas", "montaria": true,

@@ -26,7 +26,12 @@ const ARQUIVOS := {"acerto": 4, "agua": 1, "bruto": 3, "clique": 2, "colosso": 3
 	"mg_profano_acumulo": 1, "mg_profano_orbe": 1, "mg_profano_explosao": 1, "mg_profano_morte": 1, "mg_chama_profana": 1,
 	"mg_chama": 1, "mg_gelo": 1, "mg_sal": 3, "mg_critico": 1, "mg_fio": 1, "mg_respingo": 3, "mg_badalada": 1, "mg_onda_sal": 1,
 	# orbes pegas (drops.gd) e portais (portal_vfx.gd, portais.gd); o sininho da XP e os tinidos do cristal estão no mesmo dó
-	"orbe_xp": 1, "orbe_cristal": 3, "orbe_brasa": 3, "orbe_coisa": 3, "portal_abre": 2, "portal_fecha": 2, "portal_passa": 2, "portal_zumbido": 1}
+	"orbe_xp": 1, "orbe_cristal": 3, "orbe_brasa": 3, "orbe_coisa": 3, "portal_abre": 2, "portal_fecha": 2, "portal_passa": 2, "portal_zumbido": 1,
+	# golpes do jogador (sons_golpes.gd): o elemento da arma no ataque pesado e a energia subindo enquanto ele é segurado
+	"el_terra": 1, "el_fogo": 1, "el_gelo": 1, "el_agua": 1, "el_raio": 1, "el_sombra": 1, "el_lodo": 1, "el_sino": 1, "carga": 1,
+	# habilidades das classes (HabArma.SONS)
+	"hab_onda_choque": 1, "hab_bigorna": 1, "hab_funda": 1, "hab_chuva_pedras": 1, "hab_circulo_sal": 1, "hab_socorro": 1, "hab_nevoa": 1,
+	"hab_reparo": 1, "hab_laco": 1, "hab_rede": 1, "hab_cancao": 1, "hab_refrao": 1, "hab_armar": 1, "hab_muralha_viva": 1}
 ## Camadas: tocar um som também toca este outro junto (nome, volume relativo, afinação).
 const CAMADAS := {"impacto": ["acerto", 0.0, 1.0], "sino": ["sino_gongo", -4.0, 0.5], "bau": ["moedas", -8.0, 1.0], "construir": ["madeira", -4.0, 0.8]}
 const VOZES_3D := 10
@@ -51,6 +56,10 @@ var entrada = preload("res://scripts/entrada.gd").new()
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(entrada)
+	# golpe, assobio, elemento e grito no mesmo instante passam do teto; sem isto o som sai rachado
+	var teto := AudioEffectHardLimiter.new()
+	teto.ceiling_db = -0.5
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), teto)
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Master"
@@ -593,6 +602,7 @@ func float_text(pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.6)) -
 	var tw := l.create_tween()
 	tw.tween_property(l, "global_position", l.global_position + Vector3(0, 1.4, 0), 0.9)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.9).set_delay(0.3)
+	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.8).set_delay(0.3)  # senão a letra some e fica o contorno
 	tw.tween_callback(l.queue_free)
 
 
@@ -648,11 +658,14 @@ func numero(pos: Vector3, valor: float, forte: bool = false, eficacia: int = 0, 
 		n.scale = Vector3.ONE
 		n.offset = Vector2(0, 40)
 		l.add_child(n)
-		n.create_tween().tween_property(n, "modulate:a", 0.0, 0.3).set_delay(0.4)
+		var tn := n.create_tween().set_parallel()
+		tn.tween_property(n, "modulate:a", 0.0, 0.3).set_delay(0.4)
+		tn.tween_property(n, "outline_modulate:a", 0.0, 0.25).set_delay(0.4)
 	var tw := l.create_tween()
 	tw.tween_property(l, "scale", Vector3.ONE, 0.12)
 	tw.parallel().tween_property(l, "global_position", l.global_position + Vector3(lado * 0.35, 0.9, 0), 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.3).set_delay(0.4)
+	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.25).set_delay(0.4)
 	tw.tween_callback(l.queue_free)
 
 

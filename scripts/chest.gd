@@ -1,4 +1,4 @@
-## Baú perdido pelo mapa. Abre com E e dá materiais; volta a se encher a cada amanhecer.
+## Baú perdido pelo mapa. Abre com F e dá materiais; volta a se encher a cada amanhecer.
 extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")

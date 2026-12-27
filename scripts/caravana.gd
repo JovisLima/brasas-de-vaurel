@@ -233,8 +233,7 @@ func comprar(who, i: int) -> void:
 		"arma":
 			Game.unlocks["arma:" + who.weapon_id] = true
 			Game.unlocks["arma:" + o["id"]] = true
-			who.weapon_id = o["id"]
-			who.apply_loadout()
+			who.equipar(o["id"])
 		"armadura":
 			who.armor_id = o["id"]
 			who.apply_loadout()

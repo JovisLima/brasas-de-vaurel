@@ -43,9 +43,9 @@ var _avisou := false
 
 func _ready() -> void:
 	_montar_caverna()
-	entrada = _portal("Fenda na Névoa  (E)", "entrada")
+	entrada = _portal("Fenda na Névoa  (F)", "entrada")
 	entrada.visible = false
-	saida = _portal("Saída da Fenda  (E)", "saida")
+	saida = _portal("Saída da Fenda  (F)", "saida")
 	saida.global_position = CENTRO + Vector3(0, 0, RAIO - 1.8)
 	bau = Ponto.new()
 	bau.set_meta("tipo", "bau")
@@ -58,7 +58,7 @@ func _ready() -> void:
 	brilho.omni_range = 6.0
 	brilho.position = Vector3(0, 1.5, 0)
 	bau.add_child(brilho)
-	Util.sign_label(bau, "Baú Raro da Fenda  (E)", Vector3(0, 2.0, 0)).modulate = Color(0.85, 0.7, 1.0)
+	Util.sign_label(bau, "Baú Raro da Fenda  (F)", Vector3(0, 2.0, 0)).modulate = Color(0.85, 0.7, 1.0)
 	bau.visible = false
 
 
@@ -73,7 +73,7 @@ func dentro(pos: Vector3) -> bool:
 	return Util.flat_dist(pos, CENTRO) < RAIO + 12.0 or (main != null and main.exploracao != null and main.exploracao.na_arena(pos))
 
 
-## Estações que o E alcança (entrada, saída e baú).
+## Estações que o F alcança (entrada, saída e baú).
 func estacoes() -> Array:
 	var l: Array = []
 	if aberta():
@@ -285,7 +285,7 @@ func abrir_bau(who) -> void:
 		d.arma = arma
 		main.add_child(d)
 		d.global_position = bau.global_position + Vector3(0, 0, 2.0)
-		txt += "\nE uma arma: %s! Pegue com E (ou depois com o Ivo)." % Game.WEAPONS[arma]["nome"]
+		txt += "\nE uma arma: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma]["nome"]
 	Fx.play("bau")
 	Fx.burst(bau.global_position + Vector3(0, 1.0, 0), Color(0.8, 0.6, 1.0), 24, 4.0, 0.12, 0.7)
 	main.aviso_para_todos(txt, false)

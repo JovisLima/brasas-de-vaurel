@@ -13,6 +13,13 @@ float chao_em(vec2 xz, float base) {
 	return mix(base, textureLod(fosco_altura, uv, 0.0).r, segue * fosco_area_altura.w * dentro.x * dentro.y);
 }
 
+// Ruído em volta de um ponto (u pelo ângulo, `rep.x` vezes por volta; `rep.y` vezes por raio); `passo` = fwidth(r). O
+// nível da textura sai do raio: pela derivada do ângulo, a emenda da volta vira um risco.
+vec4 em_volta(vec2 uv, float r, float passo, vec2 rep) {
+	float l = max(rep.x / (6.28318 * max(r, 0.03)), rep.y) * passo * 512.0;
+	return textureLod(ruidos, uv, clamp(log2(max(l, 1.0)), 0.0, 7.0));
+}
+
 // 0→1 rápido e freando.
 float sai(float k) {
 	float q = 1.0 - clamp(k, 0.0, 1.0);

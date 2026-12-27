@@ -96,9 +96,9 @@ func _registra(modelos: Array, k: String, en: String, partes: bool) -> void:
 		_add_modelo(modelos, k + "%s", en + ("%s" if not en.contains("{") else "{%d}" % (_conta(k) + 1)))
 	elif (k.begins_with(" ") or k.begins_with("\n")) and k.strip_edges().length() >= 8:
 		_add_modelo(modelos, "%s" + k, _desloca(en))
-	# placas no mundo mostram o nome sem o "(E)"
-	if k.ends_with("  (E)") and en.ends_with("  (E)"):
-		_registra(modelos, k.trim_suffix("  (E)"), en.trim_suffix("  (E)"), false)
+	# placas no mundo mostram o nome sem o "(F)"
+	if k.ends_with("  (F)") and en.ends_with("  (F)"):
+		_registra(modelos, k.trim_suffix("  (F)"), en.trim_suffix("  (F)"), false)
 	if not partes or en.contains("{"):
 		return
 	# telas que mostram a frase em partes (fala e detalhes, "Passiva" e a descrição)

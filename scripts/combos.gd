@@ -1,0 +1,224 @@
+## Golpes de cada arma do jogador: a sequência do combo (botão direito), o ataque pesado (botão esquerdo) e o carregado
+## (segurar o botão esquerdo). Aqui ficam só os números de jogo; o movimento está em movimentos.gd e o efeito em
+## vfx_golpes.gd, com os mesmos nomes. Um golpe sem linha em GOLPES usa os valores de PADRAO.
+##   "dano"    vezes o dano da arma          "tempo"   vezes a recarga da arma até o próximo golpe
+##   "alcance" metros a mais (ou a menos)    "forma"   arco (cosseno em "arco"), linha ("largura" para cada lado) ou circulo
+##   "tonto"   segundos que o alvo fica zonzo "anda"   quanto o jogador anda enquanto golpeia (1 = normal)
+## O combo tem média 1 de dano por segundo; o pesado e o carregado trocam rapidez por área e por deixar o alvo zonzo.
+extends RefCounted
+
+## Golpe sem nome (testes, robôs e o boneco sem esqueleto): o de sempre, e o carregado que varre em volta.
+const CARGA_DANO := 2.5
+const CARGA_ALCANCE := 0.8
+const SEM_NOME := {"dano": 1.0, "tempo": 1.0, "alcance": 0.0, "forma": "arco", "arco": 0.38, "largura": 0.8, "tonto": 0.0, "anda": 1.0}
+const SEM_NOME_FORTE := {"dano": CARGA_DANO, "tempo": 1.5, "alcance": CARGA_ALCANCE, "forma": "arco", "arco": -0.3, "largura": 0.8, "tonto": 0.6, "anda": 1.0}
+const PADRAO := {"dano": 1.0, "tempo": 1.0, "alcance": 0.0, "forma": "arco", "arco": 0.3, "largura": 0.8, "tonto": 0.0, "anda": 0.55}
+const PADRAO_PESADO := {"dano": 1.9, "tempo": 1.75, "alcance": 0.35, "forma": "arco", "arco": 0.1, "largura": 1.1, "tonto": 0.35, "anda": 0.2}
+const PADRAO_CARREGADO := {"dano": 2.5, "tempo": 1.6, "alcance": 0.8, "forma": "arco", "arco": -0.3, "largura": 1.4, "tonto": 0.6, "anda": 0.15}
+
+const ARMAS := {
+	"maos": {"combo": ["jab", "cruzado", "gancho", "uppercut"], "pesado": "soco_chao", "carregado": "soco_chao_forte"},
+	"machado_madeira": {"combo": ["lenha_dir", "lenha_esq", "lenha_cima"], "pesado": "racha_tora", "carregado": "racha_tora_forte"},
+	"machado_pedra": {"combo": ["talho_largo", "talho_reves", "talho_salto"], "pesado": "redemoinho", "carregado": "redemoinho_forte"},
+	"martelo_pedra": {"combo": ["marreta_dir", "marreta_esq", "marretada"], "pesado": "estaca", "carregado": "estaca_forte"},
+	"lanca_sal": {"combo": ["sal_estocada", "sal_alta", "sal_varrida"], "pesado": "sal_cravo", "carregado": "sal_cravo_forte"},
+	"racha_nevoa": {"combo": ["raio_dir", "raio_esq", "raio_giro"], "pesado": "raio_roda", "carregado": "raio_roda_forte"},
+	"lanca_mare": {"combo": ["mare_rasteira", "mare_molinete", "mare_estocada"], "pesado": "mare_onda", "carregado": "mare_onda_forte"},
+	"lamina_sino": {"combo": ["sino_corte", "sino_sobe", "sino_giro", "sino_ponta"], "pesado": "sino_meia_lua", "carregado": "sino_meia_lua_forte"},
+	"tenaz_carapacu": {"combo": ["tenaz_gancho", "tenaz_volta", "tenaz_esmaga"], "pesado": "tenaz_mordida", "carregado": "tenaz_mordida_forte"},
+	"malho_lodo": {"combo": ["lodo_pendulo", "lodo_volta", "lodo_queda"], "pesado": "lodo_onda", "carregado": "lodo_onda_forte"},
+	"fuso_cinza": {"combo": ["fuso_pica", "fuso_pica_alto", "fuso_roda", "fuso_broca"], "pesado": "fuso_trama", "carregado": "fuso_trama_forte"},
+	"badalo_arauto": {"combo": ["badalo_dir", "badalo_esq", "badalo_cima"], "pesado": "badalo_gongo", "carregado": "badalo_gongo_forte"},
+	"maca_fonte": {"combo": ["fonte_onda", "fonte_sobe", "fonte_cai"], "pesado": "fonte_jorro", "carregado": "fonte_jorro_forte"},
+	"cetro_brasa_negra": {"combo": ["cetro_estocada", "cetro_varrida", "cetro_batida"], "pesado": "cetro_foice", "carregado": "cetro_foice_forte"},
+	"espada_vigia": {"combo": ["vigia_corte", "vigia_reves", "vigia_escudada"], "pesado": "vigia_talho", "carregado": "vigia_talho_forte"},
+	"espada_sal": {"combo": ["vigia_corte", "vigia_estocada", "vigia_escudada"], "pesado": "vigia_talho", "carregado": "vigia_talho_forte"},
+}
+
+const GOLPES := {
+	# mãos nuas: dois socos rápidos, gancho e uppercut que abre a guarda
+	"jab": {"dano": 0.8, "tempo": 0.75, "arco": 0.5},
+	"cruzado": {"dano": 0.95, "tempo": 0.9, "arco": 0.5, "alcance": 0.1},
+	"gancho": {"dano": 1.0, "tempo": 1.0},
+	"uppercut": {"dano": 1.3, "tempo": 1.35, "tonto": 0.25},
+	"soco_chao": {"forma": "circulo", "alcance": 0.3},
+	"soco_chao_forte": {"forma": "circulo", "alcance": 0.9},
+	# machado de madeira: lenhador
+	"lenha_dir": {"dano": 0.95, "tempo": 0.95},
+	"lenha_esq": {"dano": 0.95, "tempo": 0.95},
+	"lenha_cima": {"dano": 1.15, "tempo": 1.15, "arco": 0.55},
+	"racha_tora": {"forma": "linha", "largura": 0.9, "alcance": 0.5},
+	"racha_tora_forte": {"forma": "linha", "largura": 1.2, "alcance": 1.4},
+	# machado de pedra: talhos largos
+	"talho_largo": {"dano": 0.95, "tempo": 0.95, "arco": 0.0},
+	"talho_reves": {"dano": 0.95, "tempo": 0.95, "arco": 0.1},
+	"talho_salto": {"dano": 1.2, "tempo": 1.2, "arco": 0.4, "tonto": 0.2, "anda": 0.35},
+	"redemoinho": {"forma": "circulo", "alcance": 0.4, "anda": 0.45},
+	"redemoinho_forte": {"forma": "circulo", "alcance": 0.9, "anda": 0.45},
+	# martelo de pedra: varre, volta e crava; o pesado levanta uma fila de rochas
+	"marreta_dir": {"dano": 0.9, "tempo": 0.9, "arco": 0.05, "anda": 0.45},
+	"marreta_esq": {"dano": 0.9, "tempo": 0.9, "arco": 0.05, "anda": 0.45},
+	"marretada": {"dano": 1.25, "tempo": 1.25, "arco": 0.35, "tonto": 0.3, "anda": 0.3},
+	"estaca": {"forma": "linha", "largura": 1.1, "alcance": 2.0},
+	"estaca_forte": {"forma": "arco", "arco": 0.42, "alcance": 3.4},
+	# lança de sal: ponta rápida e varrida
+	"sal_estocada": {"dano": 0.9, "tempo": 0.9, "forma": "linha", "largura": 0.7},
+	"sal_alta": {"dano": 0.9, "tempo": 0.9, "forma": "linha", "largura": 0.7},
+	"sal_varrida": {"dano": 1.2, "tempo": 1.25, "arco": -0.1, "alcance": -0.2},
+	"sal_cravo": {"forma": "linha", "largura": 1.0, "alcance": 1.2},
+	"sal_cravo_forte": {"forma": "circulo", "alcance": 0.6},
+	# racha-névoa: raio, três cortes de pressa
+	"raio_dir": {"dano": 0.85, "tempo": 0.82},
+	"raio_esq": {"dano": 0.85, "tempo": 0.82},
+	"raio_giro": {"dano": 1.35, "tempo": 1.35, "forma": "circulo", "alcance": 0.1},
+	"raio_roda": {"forma": "linha", "largura": 0.9, "alcance": 3.0},
+	"raio_roda_forte": {"forma": "linha", "largura": 1.3, "alcance": 4.5},
+	# lança da maré: rasteira, molinete e onda
+	"mare_rasteira": {"dano": 0.95, "tempo": 0.95, "arco": -0.05, "alcance": -0.2},
+	"mare_molinete": {"dano": 0.95, "tempo": 1.0, "forma": "circulo", "alcance": -0.7},
+	"mare_estocada": {"dano": 1.1, "tempo": 1.05, "forma": "linha", "largura": 0.8, "alcance": 0.3},
+	"mare_onda": {"forma": "linha", "largura": 1.4, "alcance": 1.6},
+	"mare_onda_forte": {"arco": 0.3, "alcance": 2.4},
+	# lâmina do sino quebrado: esgrima
+	"sino_corte": {"dano": 0.9, "tempo": 0.9},
+	"sino_sobe": {"dano": 0.9, "tempo": 0.9},
+	"sino_giro": {"dano": 1.05, "tempo": 1.05, "forma": "circulo"},
+	"sino_ponta": {"dano": 1.15, "tempo": 1.15, "forma": "linha", "largura": 0.7, "alcance": 0.7},
+	"sino_meia_lua": {"arco": 0.25, "alcance": 1.4},
+	"sino_meia_lua_forte": {"arco": 0.1, "alcance": 2.4},
+	# tenaz do carapaçu: engancha, puxa e esmaga
+	"tenaz_gancho": {"dano": 0.9, "tempo": 0.9},
+	"tenaz_volta": {"dano": 0.9, "tempo": 0.9},
+	"tenaz_esmaga": {"dano": 1.2, "tempo": 1.2, "arco": 0.45, "tonto": 0.3},
+	"tenaz_mordida": {"arco": 0.35, "alcance": 0.8, "tonto": 0.6},
+	"tenaz_mordida_forte": {"arco": 0.2, "alcance": 1.4, "tonto": 1.0},
+	# malho do lodo: pêndulo pesado
+	"lodo_pendulo": {"dano": 0.9, "tempo": 0.9, "arco": 0.1, "anda": 0.4},
+	"lodo_volta": {"dano": 0.9, "tempo": 0.9, "arco": 0.0, "anda": 0.4},
+	"lodo_queda": {"dano": 1.2, "tempo": 1.2, "forma": "circulo", "alcance": -0.2, "anda": 0.25},
+	"lodo_onda": {"forma": "linha", "largura": 1.5, "alcance": 1.4},
+	"lodo_onda_forte": {"forma": "circulo", "alcance": 1.6},
+	# fuso de cinza: picadas, roda e broca
+	"fuso_pica": {"dano": 0.7, "tempo": 0.68, "forma": "linha", "largura": 0.6},
+	"fuso_pica_alto": {"dano": 0.75, "tempo": 0.72, "forma": "linha", "largura": 0.6},
+	"fuso_roda": {"dano": 1.15, "tempo": 1.2, "arco": 0.2, "alcance": -0.2},
+	"fuso_broca": {"dano": 1.4, "tempo": 1.4, "forma": "linha", "largura": 0.75, "alcance": 0.5},
+	"fuso_trama": {"forma": "circulo", "alcance": 0.2},
+	"fuso_trama_forte": {"forma": "circulo", "alcance": 1.0},
+	# badalo do arauto: cada golpe é uma badalada
+	"badalo_dir": {"dano": 0.92, "tempo": 0.92},
+	"badalo_esq": {"dano": 0.92, "tempo": 0.92},
+	"badalo_cima": {"dano": 1.16, "tempo": 1.16, "arco": 0.3, "tonto": 0.25},
+	"badalo_gongo": {"forma": "circulo", "alcance": 0.6, "tonto": 0.6},
+	"badalo_gongo_forte": {"forma": "circulo", "alcance": 1.4, "tonto": 1.0},
+	# maça da fonte morna: arcos de água
+	"fonte_onda": {"dano": 0.92, "tempo": 0.92, "arco": 0.1},
+	"fonte_sobe": {"dano": 0.92, "tempo": 0.92},
+	"fonte_cai": {"dano": 1.16, "tempo": 1.16, "arco": 0.35},
+	"fonte_jorro": {"forma": "circulo", "alcance": 0.3},
+	"fonte_jorro_forte": {"forma": "circulo", "alcance": 1.0},
+	# cetro de brasa negra: bastão de combate
+	"cetro_estocada": {"dano": 0.9, "tempo": 0.9, "forma": "linha", "largura": 0.75},
+	"cetro_varrida": {"dano": 0.95, "tempo": 0.95, "arco": 0.0},
+	"cetro_batida": {"dano": 1.15, "tempo": 1.15, "forma": "circulo", "alcance": -0.6, "tonto": 0.2},
+	"cetro_foice": {"arco": 0.0, "alcance": 0.9},
+	"cetro_foice_forte": {"arco": -0.2, "alcance": 1.6},
+	# espadas de quem luta com escudo
+	"vigia_corte": {"dano": 0.92, "tempo": 0.92},
+	"vigia_reves": {"dano": 0.92, "tempo": 0.92},
+	"vigia_estocada": {"dano": 0.95, "tempo": 0.92, "forma": "linha", "largura": 0.7, "alcance": 0.3},
+	"vigia_escudada": {"dano": 1.15, "tempo": 1.16, "arco": 0.45, "alcance": -0.6, "tonto": 0.5},
+	"vigia_talho": {"arco": 0.35, "alcance": 0.4},
+	"vigia_talho_forte": {"arco": 0.1, "alcance": 1.0},
+}
+
+## Movimento (movimentos_hab.gd) da Especial e da Suprema de cada lendária e das duas habilidades de cada classe.
+## "" = o movimento não vem daqui (o salto do Andarilho é o corpo inteiro que voa: player._saltar).
+const LENDARIAS := {
+	"lamina_sino": ["corte_do_sino", "sino_rachado"],
+	"tenaz_carapacu": ["casco_partilhado", "muralha_carapaca"],
+	"malho_lodo": ["afundar", "mare_de_lodo"],
+	"fuso_cinza": ["fio_curador", "tear_da_vida"],
+	"badalo_arauto": ["toque_de_coragem", "dobre_do_arauto"],
+	"maca_fonte": ["chuva_morna", "nascente"],
+	"cetro_brasa_negra": ["orbe_profano", "eclipse_profano"],
+}
+const OFICIOS := {
+	"fundidor": ["onda_de_choque", "pele_de_bigorna"],
+	"batedor": ["funda", "chuva_de_pedras"],
+	"curandeira": ["circulo_de_sal", "socorro_da_mare"],
+	"andarilho": ["passo_de_nevoa", ""],
+	"sineiro": ["badalada", "dobre_protetor"],
+	"armadilheiro": ["armar", "erguer_torre"],
+	"bardo": ["cancao", "refrao"],
+	"cacador": ["laco", "rede"],
+	"baluarte": ["investida_escudo", "muralha_viva"],
+}
+
+static var _cache := {}
+
+
+## Nome do golpe da arma. forca: 0 = combo (na posição i), 1 = pesado, 2 = carregado. "" se a arma não tem tabela.
+static func nome(arma: String, forca: int, i: int = 0) -> String:
+	var a: Dictionary = ARMAS.get(arma, {})
+	if a.is_empty():
+		return ""
+	match forca:
+		1:
+			return a["pesado"]
+		2:
+			return a["carregado"]
+	var c: Array = a["combo"]
+	return c[posmod(i, c.size())]
+
+
+## 0 = golpe do combo, 1 = pesado, 2 = carregado.
+static func nivel(golpe_nome: String) -> int:
+	for arma in ARMAS:
+		if ARMAS[arma]["pesado"] == golpe_nome:
+			return 1
+		if ARMAS[arma]["carregado"] == golpe_nome:
+			return 2
+	return 0
+
+
+## Números do golpe, já com o padrão do nível dele. "" devolve o golpe sem nome.
+static func golpe(golpe_nome: String, forte: bool = false) -> Dictionary:
+	if golpe_nome == "":
+		return SEM_NOME_FORTE if forte else SEM_NOME
+	if not _cache.has(golpe_nome):
+		var d: Dictionary = [PADRAO, PADRAO_PESADO, PADRAO_CARREGADO][nivel(golpe_nome)].duplicate()
+		d.merge(GOLPES.get(golpe_nome, {}), true)
+		_cache[golpe_nome] = d
+	return _cache[golpe_nome]
+
+
+## Movimento da habilidade ligada a `acao` ("skill", "skill2", "arma_especial", "arma_suprema"); "" se não há um.
+static func habilidade(acao: String, arma: String, oficio: String) -> String:
+	var l: Array = LENDARIAS.get(arma, []) if acao.begins_with("arma_") else OFICIOS.get(oficio, [])
+	return "" if l.is_empty() else String(l[1 if acao in ["arma_suprema", "skill2"] else 0])
+
+
+## Segundos até o próximo golpe poder sair.
+static func recarga(arma: String, golpe_nome: String, forte: bool = false) -> float:
+	return float(Game.WEAPONS.get(arma, {}).get("recarga", 0.45)) * float(golpe(golpe_nome, forte)["tempo"]) * (0.9 if arma == "machado_madeira" else 1.0)
+
+
+## O golpe é desta arma? (o anfitrião confere o nome que o convidado manda)
+static func da_arma(arma: String, golpe_nome: String) -> bool:
+	var a: Dictionary = ARMAS.get(arma, {})
+	return not a.is_empty() and (golpe_nome in a["combo"] or golpe_nome == a["pesado"] or golpe_nome == a["carregado"])
+
+
+## O alvo (já no plano do chão, a partir de quem bate) está dentro do golpe? `raio` é o corpo do alvo.
+static func acerta(g: Dictionary, frente: Vector3, ate: Vector3, raio: float, alcance: float) -> bool:
+	var d := ate.length()
+	if d - raio > alcance:
+		return false
+	match String(g["forma"]):
+		"circulo":
+			return true
+		"linha":
+			var z := frente.dot(ate)
+			return z > -raio * 0.5 and absf(frente.x * ate.z - frente.z * ate.x) <= float(g["largura"]) + raio
+	return d <= 0.3 or frente.dot(ate / maxf(d, 0.001)) >= float(g["arco"])

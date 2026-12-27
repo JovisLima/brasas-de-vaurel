@@ -18,7 +18,7 @@ const DANO := 4.0
 ## Fração da vida máxima por segundo que o fogo tira da torre ou do portão, e onde ele para.
 const DANO_OBRA := 0.005
 const VIDA_MINIMA := 0.25
-## Quantas vezes apertar E para apagar um foco.
+## Quantas vezes apertar F para apagar um foco.
 const BALDES := 4.0
 ## Vila: quantos focos começam, quantos no máximo e de quanto em quanto tempo surge outro (só de dia).
 const VILA_INICIO := 3
@@ -185,7 +185,7 @@ func _cuidar_da_vila(delta: float, f: float) -> void:
 		while vila.size() < VILA_INICIO and _novo_foco("casa"):
 			pass
 		if not vila.is_empty():
-			main.aviso_para_todos("O enxofre pegou fogo na vila! Chegue perto e aperte E para apagar.", false)
+			main.aviso_para_todos("O enxofre pegou fogo na vila! Chegue perto e aperte F para apagar.", false)
 	if not main.is_night:
 		_nova_t -= delta
 		if _nova_t <= 0.0:
@@ -351,7 +351,7 @@ func eh_estacao(n) -> bool:
 func texto_prompt(n) -> String:
 	for q in vila:
 		if q["no"] == n:
-			return "E: apagar o fogo (%d%%)" % int(100.0 * (1.0 - float(q["vida"]) / BALDES))
+			return "F: apagar o fogo (%d%%)" % int(100.0 * (1.0 - float(q["vida"]) / BALDES))
 	return ""
 
 

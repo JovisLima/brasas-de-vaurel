@@ -2,6 +2,8 @@
 ## Uso: godot --headless --path . res://tests/smoke_test.tscn
 extends Node
 
+const Combos = preload("res://scripts/combos.gd")
+const Movimentos = preload("res://scripts/movimentos.gd")
 const Util = preload("res://scripts/util.gd")
 const Dialogos_ref = preload("res://scripts/dialogos.gd")
 const PlayerScript_ref = preload("res://scripts/player.gd")
@@ -70,7 +72,7 @@ func _count_kind(kind: String) -> int:
 	return n
 
 
-## Toca o sino reforjado (E no Sino-Brasa) contra o Silêncio, tirando o que estiver no caminho.
+## Toca o sino reforjado (F no Sino-Brasa) contra o Silêncio, tirando o que estiver no caminho.
 func _tocar_sino(p, vezes: int) -> void:
 	p.global_position = Vector3(0, 1, 4.5)
 	for i in vezes:
@@ -126,6 +128,85 @@ func _lado_livre(bicho: CharacterBody3D):
 		if not bicho.test_move(de, -lado * 3.0) and not bicho.test_move(de, lado * 2.5):
 			return lado
 	return null
+
+
+## Combo próprio de cada arma, ataque pesado que cancela com a esquiva e segunda arma no cinto.
+func _combos_e_troca(p) -> void:
+	var arma_b0: String = p.arma_b
+	p.arma_b = ""
+	p.weapon_id = "martelo_pedra"
+	p.apply_loadout()
+	var saco = p.main._make_enemy("bruto", p.global_position + p.facing * 1.9)
+	await wait(0.05)
+	saco.max_health = 1e6
+	saco.health = 1e6
+	var feitos: Array = []
+	var bateu := 0
+	for i in 4:
+		saco.stun(5.0)
+		saco.global_position = p.global_position + p.facing * 1.9
+		var h: float = saco.health
+		p.attack_cd = 0.0
+		p.golpear()
+		feitos.append(p.corpo.golpe)
+		while p._golpe_pendente:
+			await wait(0.02)
+		bateu += 1 if saco.health < h else 0
+	check(feitos == ["marreta_dir", "marreta_esq", "marretada", "marreta_dir"] and bateu == 4, "o combo do martelo passa pelos três golpes e recomeça (%s, %d acertos)" % [feitos, bateu])
+	while p._golpe_pendente:
+		await wait(0.02)
+	saco.stun(5.0)
+	saco.global_position = p.global_position + p.facing * 1.9
+	var h1: float = saco.health
+	p.attack_cd = 0.0
+	p.golpear(true)
+	check(p.corpo.golpe == "estaca", "o ataque pesado do martelo é a estaca")
+	await get_tree().physics_frame
+	p._cancelar_golpe()
+	await wait(0.5)
+	check(is_equal_approx(saco.health, h1) and p.corpo.golpe == "", "rolar no meio do preparo cancela o golpe e o dano")
+	saco.queue_free()
+	p.furia = 3
+	p.equipar("lanca_sal")
+	check(p.weapon_id == "lanca_sal" and p.arma_b == "martelo_pedra" and is_instance_valid(p._nas_costas), "arma nova na mão, a antiga vai para o cinto e aparece nas costas")
+	p.furia = 5
+	p.trocar_arma()
+	while p._troca_t >= 0.0:
+		await wait(0.02)
+	check(p.weapon_id == "martelo_pedra" and p.arma_b == "lanca_sal" and p.furia == 3 and p.furia_b == 5, "Tab troca a arma da mão com a do cinto, cada uma com a sua fúria (%s/%d, %s/%d)" % [p.weapon_id, p.furia, p.arma_b, p.furia_b])
+	p.trocar_arma()
+	while p._troca_t >= 0.0:
+		await wait(0.02)
+	check(p.weapon_id == "lanca_sal" and p.furia == 5, "e destroca")
+	p.equipar("machado_madeira")
+	check(p.weapon_id == "machado_madeira" and p.arma_b == "martelo_pedra", "o cinto fica com a mais forte das duas")
+	var so_uma: bool = p.arma_b != p.weapon_id
+	p.equipar("martelo_pedra")
+	check(so_uma and p.weapon_id == "martelo_pedra" and p.arma_b == "machado_madeira", "escolher a arma do cinto só troca as duas")
+	# habilidade: cada uma com o seu movimento; o efeito sai quando a arma chega, e rolar antes não gasta a recarga
+	p.weapon_id = "malho_lodo"
+	p.apply_loadout()
+	p.arma_cd = 0.0
+	p.usar_habilidade("arma_especial")
+	check(p.corpo.golpe == "afundar" and p.arma_cd <= 0.0, "Afundar tem movimento próprio e o efeito espera a pancada")
+	await wait(0.05)
+	p._cancelar_golpe()
+	await wait(0.4)
+	check(p.arma_cd <= 0.0 and p.corpo.golpe == "", "rolar antes da pancada não gasta a habilidade")
+	p.attack_cd = 0.0
+	p.usar_habilidade("arma_especial")
+	while p._golpe_pendente:
+		await wait(0.02)
+	check(p.arma_cd > 0.0, "Afundar sai no fim do movimento")
+	for acao in ["skill", "skill2", "arma_especial", "arma_suprema"]:
+		for x in (Combos.OFICIOS if acao.begins_with("skill") else Combos.LENDARIAS):
+			var mov := Combos.habilidade(acao, x, x)
+			check(mov == "" or Movimentos.tem(mov), "movimento da habilidade %s de %s" % [acao, x])
+	p.arma_cd = 0.0
+	p.furia = 0
+	p.furia_b = 0
+	p.arma_b = arma_b0
+	p.apply_loadout()
 
 
 func wait(seconds: float) -> void:
@@ -497,10 +578,11 @@ func _run() -> void:
 	await wait(0.1)
 	check(tut.passo == 2, "aula: golpear")
 	check(main.phase_left == fase_t, "o Dia 1 espera a aula")
-	Input.action_press("attack")
+	Input.action_press("ataque_pesado")
 	await wait(p.CARGA_MIN + 0.4)
-	Input.action_release("attack")
-	check(tut.passo == 3, "aula: golpe carregado")
+	check(p.carga >= p.CARGA_MIN, "segurar o ataque pesado carrega o golpe")
+	Input.action_release("ataque_pesado")
+	check(tut.passo == 3, "aula: ataque pesado")
 	await wait(0.5)
 	p.rolar(Vector3.FORWARD)
 	await wait(0.1)
@@ -1975,10 +2057,10 @@ func _run() -> void:
 	var ev_k := InputEventKey.new()
 	ev_k.physical_keycode = KEY_K
 	check(Game.tecla("interact") == "K" and InputMap.action_has_event("interact", ev_k), "trocar a tecla de interagir para K")
-	main.hud.set_prompt("E: falar com Ivo")
+	main.hud.set_prompt("F: falar com Ivo")
 	check(main.hud.prompt_label.text.begins_with("K:"), "os avisos mostram a tecla nova")
 	Game.remapear("skill", KEY_K, false)
-	check(Game.tecla("skill") == "K" and Game.tecla("interact") == "Q", "tecla repetida: as duas ações trocam")
+	check(Game.tecla("skill") == "K" and Game.tecla("interact") == "E", "tecla repetida: as duas ações trocam")
 	var cb_ok := [false]
 	Game.capturar("dash", func(): cb_ok[0] = true)
 	var ev_c := InputEventKey.new()
@@ -1987,11 +2069,22 @@ func _run() -> void:
 	Input.parse_input_event(ev_c)
 	await wait(0.2)
 	check(Game.tecla("dash") == "C" and cb_ok[0], "o menu Controles pega a próxima tecla apertada")
+	Game.capturar("ataque_pesado", func(): cb_ok[0] = true)
+	var ev_m := InputEventMouseButton.new()
+	ev_m.button_index = MOUSE_BUTTON_XBUTTON1
+	ev_m.pressed = true
+	Input.parse_input_event(ev_m)
+	await wait(0.2)
+	check(Game.tecla("ataque_pesado") == "Botão lateral 1", "o menu Controles pega um botão do mouse")
+	ev_m = ev_m.duplicate()
+	ev_m.pressed = false
+	Input.parse_input_event(ev_m)
 	Game.restaurar_teclas()
-	check(Game.tecla("interact") == "E" and Game.tecla("skill") == "Q" and Game.tecla("dash") == "Shift" and Game.settings["teclas"].is_empty(), "voltar às teclas padrão")
+	check(Game.tecla("interact") == "F" and Game.tecla("skill") == "E" and Game.tecla("skill2") == "R" and Game.tecla("dash") == "Shift" and Game.settings["teclas"].is_empty(), "voltar às teclas padrão")
+	check(Game.tecla("attack") == "Botão direito" and Game.tecla("ataque_pesado") == "Botão esquerdo" and Game.tecla("trocar_arma") == "Tab", "combo no botão direito, pesado no esquerdo, Tab troca a arma")
 	Game.usando_controle = true
 	check(Game.tecla("interact") == "X" and Game.tecla("dash") == "RT" and Game.tecla("skill2") == "Select" and Game.tecla("frasco") == "↓", "no controle os avisos mostram os botões")
-	main.hud.set_prompt("E: falar com Ivo")
+	main.hud.set_prompt("F: falar com Ivo")
 	check(main.hud.prompt_label.text.begins_with("X:"), "aviso de interagir com o botão do controle")
 	Game.usando_controle = false
 	main.hud.set_prompt("")
@@ -2217,7 +2310,7 @@ func _run() -> void:
 	main.melhorar(p)
 	Game.fragments = frag_ob
 	check(tor_n.nivel() == 3 and tor_n.max_health > vida_t1 * 2.0 and tor_n._nivel_visual == 3, "V sobe a torre até brasa-viva (mais vida e enfeites)")
-	# conserto da torre com material (E), só quando está ferida
+	# conserto da torre com material (F), só quando está ferida
 	check(main._nearest_station(p) != tor_n, "torre inteira não pede conserto")
 	tor_n.health = tor_n.max_health * 0.5
 	var custo_t: Dictionary = main.custo_conserto_torre(tor_n)
@@ -2300,6 +2393,7 @@ func _run() -> void:
 	await wait(0.2)
 	var andou := Vector2(p.global_position.x - pos_g.x, p.global_position.z - pos_g.z).length()
 	check(andou < 0.05, "golpear não faz o personagem avançar (%.2f m)" % andou)
+	await _combos_e_troca(p)
 	p.weapon_id = arma0
 	# combos entre ofícios
 	var of0: String = p.oficio
@@ -2839,7 +2933,7 @@ func _run() -> void:
 				check(b.eco_carga_left <= 0.0 and b.luta.golpe == "" and b.exposto_left > 0.0 and b.stun_left > 0.0, "golpe nas costas interrompe o Rugido-Eco")
 				var hp_e2: float = b.health
 				p.global_position = b.global_position + frente_e * 4.0 + Vector3(0, 1, 0)
-				b.take_hit(20.0, p, "neutro")
+				b.take_hit(20.0, p, "neutro")  # sem fraqueza nem resistência de elemento no meio da conta
 				check(hp_e2 - b.health >= 39.0, "Eco-de-Pedra exposto leva dano em dobro (%d)" % int(hp_e2 - b.health))
 				p.global_position = Vector3(0, 1, 4.5)
 			"silencio":
@@ -3370,7 +3464,7 @@ func _testes_vila_defesa(p) -> void:
 	await interagir(p, g)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	check(not g.aberto and not g.tranca_forma.disabled, "E de novo fecha o portão")
+	check(not g.aberto and not g.tranca_forma.disabled, "F de novo fecha o portão")
 	# colosso: 15% no portão, 20% no Sino; nos jogadores, dano normal
 	var col = main._make_enemy("enfumado", g.global_position + g.dir * 3.0)
 	col.is_colossus = true

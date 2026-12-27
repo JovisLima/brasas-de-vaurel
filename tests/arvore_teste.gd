@@ -219,6 +219,7 @@ func _run() -> void:
 	for i in 10:
 		bando.append(alvo(3.0 + i))
 	p._use_skill2()
+	await espera(0.3)  # as pedras levam um instante para cair
 	check(bando.filter(func(b): return perdeu(b) > 0.0).size() == 8, "Chuva Grossa acerta 8")
 	check(int(p.dados_da_mira("skill2")["max"]) == 8, "a mira mostra os 8 alvos da Chuva Grossa")
 	check(bando[0].lento_left > 2.5, "Pedras Pesadas")
@@ -234,7 +235,7 @@ func _run() -> void:
 	# ---------- Curandeira
 	com("curandeira", ["o6", "o8"])
 	p._use_skill()
-	var circ = main.get_children().filter(func(c): return c.get("ring_mesh") != null and c.get("duration") != null).back()
+	var circ = main.get_children().filter(func(c): return c.get("radius") != null and c.get("duration") != null).back()
 	check(is_equal_approx(circ.radius, 5.5) and is_equal_approx(circ.duration, 9.0), "Círculo Largo e Sal Demorado")
 	circ.free()
 	com("curandeira", ["o3", "o9", "o7"])

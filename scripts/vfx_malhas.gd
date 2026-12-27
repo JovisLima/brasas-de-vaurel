@@ -14,6 +14,7 @@
 ##   lajes(raiz, pos, raio, pal, op)         o chão quebra em placas que saltam e tombam
 ##   cratera / fenda                         rachadura quente em roda / em risco comprido
 ##   petalas / coluna                        estouro em pontas / riscos de luz em pé
+##   linguas(pai, raio, altura, pal, op)     fogo que pega num corpo e anda com ele
 ##   jato(raiz, pos, raio, altura, pal, op)  terra, neve, lodo… que salta em pontas (opaca, recebe a luz da cena)
 ##   onda(raiz, pos, rumo, de, ate, ang, pal, op)  parede de ar, poeira ou som que corre em arco ou em roda
 ##   sulco(raiz, centro, rumo, raio, ...)    rachadura quente dobrada em arco (mão que raspa o chão)
@@ -274,7 +275,8 @@ static func _rachadura(raiz: Node, pos: Vector3, meio: Vector2, comprida: bool, 
 ## Estouro em pétalas: taça de luz com beira em pontas, que abre de repente e rasga do pé para fora.
 ## op: "pontas" ("chama", "lasca", "agulha", "onda"), "petalas" (voltas do recorte, 2), "boca" (0,25), "curva" (1,5; menor
 ##   que 1 = prato raso), "pende" (Vector3, m), "torce" (rad), "abre" (0,12), "dura" (0,45), "corpo" (0,75), "arco"
-##   (fração da volta), "rumo", "dupla" (true: uma segunda folha escura, maior e atrasada).
+##   (fração da volta), "rumo", "dupla" (true: uma segunda folha escura, maior e atrasada), "liso" (0; 1 = riscos largos
+##   e beira mole, para água e lodo).
 static func petalas(raiz: Node, pos: Vector3, raio: float, altura: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -304,6 +306,7 @@ static func petalas(raiz: Node, pos: Vector3, raio: float, altura: float, pal: D
 	m.set_shader_parameter("semente", 0.0 if op.has("arco") else randf() * TAU)
 	m.set_shader_parameter("corpo", float(op.get("corpo", 0.75)))
 	m.set_shader_parameter("arco", float(op.get("arco", 1.0)))
+	m.set_shader_parameter("liso", float(op.get("liso", 0.0)))
 	m.set_shader_parameter("segue", 1.0 if altura < raio and _segue(raiz, pos) else 0.0)
 	var mi := _peca(raiz, "Petalas", _roda(), m, pos, _rumo(op))
 	var r := raio * 1.15 + pende.length()
@@ -317,6 +320,35 @@ static func coluna(raiz: Node, pos: Vector3, raio: float, altura: float, pal: Di
 	var topo := float(op.get("afina", 0.8))
 	return petalas(raiz, pos, raio * topo, altura, pal, _com({"pontas": "agulha", "petalas": 1.0, "curva": 1.0, "sobe": 1.0, "abre": 0.09,
 			"dura": 0.5, "corre": 1.1, "riscos": Vector2(3.0, 0.16), "corpo": 0.5, "dupla": false}, _com(op, {"boca": 1.0 / maxf(0.05, topo)})))
+
+
+## Fogo num corpo: línguas soltas presas a `pai` (vão com ele). `raio` e `altura` são os do corpo, em metros.
+## op: "qtd" (7), "tam" (altura de uma língua, m; altura·0,42), "dura" (2 s), "ritmo" (0,6 s cada vida), "corpo" (0,85).
+static func linguas(pai: Node3D, raio: float, altura: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(pai):
+		return null
+	var qtd := C.n(int(op.get("qtd", 7)))
+	var tam := float(op.get("tam", altura * 0.42))
+	var dura := float(op.get("dura", 2.0))
+	var ritmo := float(op.get("ritmo", 0.6))
+	var m := _mat("chama", pal, op)
+	m.set_shader_parameter("dura", dura)
+	m.set_shader_parameter("corpo", float(op.get("corpo", 0.85)))
+	m.set_shader_parameter("puxa", raio * 1.6)
+	var mm := _multi(_quadro(), qtd)
+	var giro := randf() * TAU
+	for i in qtd:
+		var a := giro + i * 2.399
+		var k := (i + 0.5) / qtd
+		# o corpo afina para cima
+		var r := raio * lerpf(1.0, 0.5, k)
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(sin(a) * r, altura * lerpf(0.06, 0.86, k), cos(a) * r)))
+		mm.set_instance_custom_data(i, Color(fposmod(i * 0.618, 1.0), randf(), tam * randf_range(0.8, 1.2), ritmo * randf_range(0.8, 1.25)))
+	var no := _peca(pai, "Linguas", null, m, pai.global_position, 0.0)
+	var l := raio + tam
+	_no_multi(no, mm, m, AABB(Vector3(-l, -0.5, -l), Vector3(l * 2.0, altura + tam * 2.5, l * 2.0)))
+	_relogio(no, m, dura, op)
+	return no
 
 
 ## Terra (areia, neve, cinza, lodo, água) que salta em pontas do lugar do golpe, sobe, tomba e se rasga. Opaca: recebe a
@@ -509,8 +541,8 @@ static func faiscas(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: 
 
 
 ## O chão acende na cor do golpe, num raio 2× o dele, e uma lâmpada curta sem sombra ajuda (não na Baixa).
-## op: "dura" (0,45), "escurece" (0,5: queima por baixo, para a cor ler de dia), "luz" (energia da lâmpada, 3; 0 = sem),
-##   "altura" (da lâmpada, raio·0,35), "raio2" e "rumo" (mancha comprida).
+## op: "dura" (0,45), "escurece" (0,5: queima por baixo, para a cor ler de dia), "tinge" (0: 1 pinta o chão em vez de
+##   somar luz), "luz" (energia da lâmpada, 3; 0 = sem), "altura" (da lâmpada, raio·0,35), "raio2" e "rumo" (mancha comprida).
 static func clarao(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -521,6 +553,7 @@ static func clarao(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: D
 	m.set_shader_parameter("dura", dura)
 	m.set_shader_parameter("sobe", float(op.get("sobe", 0.04)))
 	m.set_shader_parameter("escurece", float(op.get("escurece", 0.5)))
+	m.set_shader_parameter("tinge", float(op.get("tinge", 0.0)))
 	m.set_shader_parameter("semente", randf())
 	m.set_shader_parameter("segue", 1.0 if _segue(raiz, pos) else 0.0)
 	var mi := _peca(raiz, "Clarao", _grade(meio), m, pos, _rumo(op))
@@ -627,7 +660,7 @@ static func solta(pai: Node, forma: String, tam: float, pal: Dictionary, op: Dic
 
 ## Peça que voa em arco de `de` até `ate` em `tempo` s, girando, com poeira atrás. Não estoura sozinha: junte com
 ## `impacto(..., {"atraso": tempo})`. op: "forma" ("pedregulho"), "tam" (1,6), "arco" (m acima da reta; distância·0,28),
-##   "giro" (voltas, 1,2), "calor" (0,35), "trilha" (true).
+##   "giro" (voltas, 1,2), "calor" (0,35), "trilha" (true), "fica" (0: s que a peça fica cravada onde caiu antes de afundar).
 static func projetil(raiz: Node, de: Vector3, ate: Vector3, tempo: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -636,9 +669,11 @@ static func projetil(raiz: Node, de: Vector3, ate: Vector3, tempo: float, pal: D
 	no.de = de
 	no.ate = ate
 	no.tempo = maxf(0.05, tempo)
-	no._t = -float(op.get("atraso", 0.0))
 	no.arco = float(op.get("arco", de.distance_to(ate) * 0.28))
 	no.giro = float(op.get("giro", 1.2)) * TAU
+	no.fica = float(op.get("fica", 0.0))
+	no._t = -float(op.get("atraso", 0.0))
+	no.visible = no._t >= 0.0
 	no.eixo = Vector3(ate.z - de.z, 0.0, de.x - ate.x).normalized() if Vector2(ate.x - de.x, ate.z - de.z).length() > 0.1 else Vector3.RIGHT
 	raiz.add_child(no)
 	no.global_position = de
@@ -1000,6 +1035,26 @@ static func cor_chao(raiz: Node, pos: Vector3) -> Color:
 	if t != null and t.has_method("cor_do_chao"):
 		return t.cor_do_chao(pos)
 	return Color(0.42, 0.4, 0.34)
+
+
+## Quanto a cena está clara agora: 0 noite de lua, 1 dia.
+static func claridade() -> float:
+	var arv := Engine.get_main_loop() as SceneTree
+	var mundo := arv.root.find_world_3d() if arv != null else null
+	if mundo == null or mundo.environment == null:
+		return 1.0
+	return clampf(inverse_lerp(0.24, 0.6, mundo.environment.ambient_light_energy), 0.0, 1.0)
+
+
+## A paleta na luz da hora, para matéria sem luz própria (lodo, corda) nos shaders que a cena não ilumina: sem isto ela
+## brilha de noite.
+static func na_luz(pal: Dictionary) -> Dictionary:
+	var k := lerpf(0.82, 1.0, claridade())
+	var r := pal.duplicate()
+	for c in ["nucleo", "energia", "borda"]:
+		var cor: Color = pal[c]
+		r[c] = Color(cor.r * k, cor.g * k, cor.b * k, cor.a)
+	return r
 
 
 static func materia_de(pal: Dictionary, op: Dictionary = {}) -> String:
@@ -1517,6 +1572,7 @@ class Projetil extends Node3D:
 	var eixo := Vector3.RIGHT
 	var peca: MeshInstance3D
 	var trilha: CPUParticles3D
+	var fica := 0.0
 	var _t := 0.0
 
 	func _process(delta: float) -> void:
@@ -1530,9 +1586,13 @@ class Projetil extends Node3D:
 			if peca != null:
 				peca.basis = Basis(eixo, giro * k).scaled(Vector3.ONE * peca.scale.x)
 		elif peca != null:
-			peca.queue_free()
-			peca = null
 			if trilha != null:
 				trilha.emitting = false
-		if _t > tempo + 0.8:
+			var afunda := (_t - tempo - fica) / 0.35 if fica > 0.0 else 1.0
+			if afunda >= 1.0:
+				peca.queue_free()
+				peca = null
+			else:
+				peca.position.y = -peca.scale.x * maxf(0.0, afunda)
+		if _t > tempo + fica + 0.8:
 			queue_free()

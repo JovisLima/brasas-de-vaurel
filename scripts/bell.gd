@@ -15,7 +15,7 @@ const ALTURA_NIVEL := [5.0, 5.4, 5.8]
 var max_health := 600.0
 var health := 600.0
 var hit_radius := 4.4
-## Alcance do E: do pé da base (raio 4,5) até o alto dela. Menor que o raio de golpe, para não
+## Alcance do F: do pé da base (raio 4,5) até o alto dela. Menor que o raio de golpe, para não
 ## roubar a vez da forja e do Ivo, que ficam perto.
 var raio_interacao := 3.2
 var body_mesh: MeshInstance3D
@@ -125,7 +125,7 @@ func heal(amount: float) -> void:
 
 func _refresh_label() -> void:
 	var forged := "  ·  reforjado" if Game.fragments >= 4 else ""
-	level_label.text = "Sino-Brasa  nível %d%s  (E)" % [level, forged]
+	level_label.text = "Sino-Brasa  nível %d%s  (F)" % [level, forged]
 
 
 ## Com os 4 fragmentos o sino é reforjado: mais vida e uma luz mais forte.

@@ -1,6 +1,6 @@
 ## Encontros pelo caminho:
-## - viajantes que andam pelas trilhas de dia (E: conversar, e uma vez por dia ganhar uma lembrança);
-## - acampamentos abandonados da Companhia do Lume, cinco bilhetes que contam uma história (E: ler);
+## - viajantes que andam pelas trilhas de dia (F: conversar, e uma vez por dia ganhar uma lembrança);
+## - acampamentos abandonados da Companhia do Lume, cinco bilhetes que contam uma história (F: ler);
 ## - lobos rondando um rebanho (a caça em si está em enemy.gd: o lobo persegue, o carneiro foge).
 ## Viajantes e acampamentos saem da semente e da hora do dia, então são iguais para todos no coop. O que
 ## já foi pego fica em Game.unlocks ("companhia:<i>", "viajante:<dia>:<i>"), que já vai no salvamento e na rede.
@@ -219,7 +219,7 @@ func _pouso(i: int, pos: Vector3, giro: float, rng: RandomNumberGenerator) -> No
 	ponto.set_meta("companhia", i)
 	raiz.add_child(ponto)
 	ponto.position = Vector3(bx.x, alto, bx.z)
-	Util.sign_label(ponto, "Bilhete  (E)", Vector3(0, 0.75, 0)).pixel_size = 0.007
+	Util.sign_label(ponto, "Bilhete  (F)", Vector3(0, 0.75, 0)).pixel_size = 0.007
 	return ponto
 
 
@@ -365,8 +365,8 @@ func eh_estacao(n) -> bool:
 
 func texto_prompt(n) -> String:
 	if n.has_meta("companhia"):
-		return "E: ler o bilhete" if not Game.unlocks.has("companhia:%d" % int(n.get_meta("companhia"))) else "E: reler o bilhete"
-	return "E: falar com %s" % VIAJANTES[int(viajantes[int(n.get_meta("viajante"))]["quem"])][1]
+		return "F: ler o bilhete" if not Game.unlocks.has("companhia:%d" % int(n.get_meta("companhia"))) else "F: reler o bilhete"
+	return "F: falar com %s" % VIAJANTES[int(viajantes[int(n.get_meta("viajante"))]["quem"])][1]
 
 
 ## Anfitrião (ou solo): `who` apertou E.

@@ -1,4 +1,4 @@
-## Passagem suave entre as ações do corpo do jogador (corpo.gd): esquiva, golpe carregado, habilidade, conjurar,
+## Passagem suave entre as ações do corpo do jogador (corpo.gd): esquiva, golpe carregado, habilidade,
 ## salto, montar, levantar e cada golpe do combo. Fica no fim da pilha de poses, antes dos pés no terreno.
 ## Quando a ação muda, guarda quanto a pose nova está longe da que estava na tela e desfaz essa diferença aos
 ## poucos: o corpo parte sempre de onde estava. Por isso o Corpo e a camada de golpes trocam de uma vez nessas
@@ -7,7 +7,7 @@
 extends SkeletonModifier3D
 
 ## Quanto dura a passagem (s) ao entrar em cada ação; o que não está aqui usa PADRAO.
-const DURA := {"rola": 0.13, "golpe": 0.18, "conjura": 0.16, "carga": 0.16, "mira": 0.16, "mov": 0.16, "sela": 0.28, "morto": 0.12,
+const DURA := {"rola": 0.13, "golpe": 0.18, "carga": 0.16, "mira": 0.16, "mov": 0.16, "sela": 0.28, "morto": 0.12,
 	"beber": 0.16, "obra": 0.26, "reergue": 0.34, "reergue_puxa": 0.2, "levanta": 0.2, "pesca_lanca": 0.24, "pesca_espera": 0.3,
 	"pesca_fisgou": 0.12, "pesca_puxa": 0.14, "pesca_enguia": 0.14}
 ## Ao sair destas para qualquer outra a passagem dura pelo menos isto: levantar do joelho leva tempo.
@@ -84,8 +84,10 @@ func acao_agora() -> String:
 	if corpo.escalando:
 		return "escala"
 	if corpo.em_golpe():
-		return "%s:%d" % ["combo" if corpo.golpe_na_camada else ("conjura" if corpo.CONJURAR.has(corpo.golpe) else "golpe"), corpo.golpe_n]
-	if corpo.carga > 0.0:
+		if corpo.golpe_na_coreo:
+			return "coreo:%d" % corpo.golpe_n
+		return "%s:%d" % ["combo" if corpo.golpe_na_camada else "golpe", corpo.golpe_n]
+	if corpo.carga > 0.0 or corpo.preparo >= 0.0:
 		return "carga"
 	if corpo.mira:
 		return "mira"
@@ -106,6 +108,10 @@ func _process_modification_with_delta(delta: float) -> void:
 		_antes = _acao
 		_acao = acao
 		_medir_dif = 2
+		if corpo.em_coreografia():
+			# a coreografia já sai sozinha da pose que estava na tela
+			_medir_dif = 0
+			_t = _dur
 	if _medir_dif > 0:
 		# mede em dois quadros: o clipe que começou agora só aparece na pose do quadro seguinte
 		_medir_dif -= 1

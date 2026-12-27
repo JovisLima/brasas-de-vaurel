@@ -178,17 +178,17 @@ func texto_prompt(n) -> String:
 	var nome: String = ilhas[id]["nome"]
 	if ilhas[id].get("bote", false):
 		if not balsa_pronta(id):
-			return "E: consertar o bote (%s)" % Game.cost_str(CUSTO_BOTE)
-		return "E: remar até %s" % nome if String(n.get_meta("travessia")) == "cais_c" else "E: remar de volta"
+			return "F: consertar o bote (%s)" % Game.cost_str(CUSTO_BOTE)
+		return "F: remar até %s" % nome if String(n.get_meta("travessia")) == "cais_c" else "F: remar de volta"
 	match String(n.get_meta("travessia")):
 		"cais_c":
-			return "E: atravessar de balsa para %s" % nome if balsa_pronta(id) else "E: consertar a balsa (%s)" % Game.cost_str(CUSTO_BALSA)
+			return "F: atravessar de balsa para %s" % nome if balsa_pronta(id) else "F: consertar a balsa (%s)" % Game.cost_str(CUSTO_BALSA)
 		"cais_i":
-			return "E: voltar de balsa" if balsa_pronta(id) else "E: consertar a balsa (%s)" % Game.cost_str(CUSTO_BALSA)
+			return "F: voltar de balsa" if balsa_pronta(id) else "F: consertar a balsa (%s)" % Game.cost_str(CUSTO_BALSA)
 		"portal_ilha":
-			return "E: voltar à vila pela Pedra-Portal" if portal_aceso(id) else "E: acender a Pedra-Portal (%s)" % Game.cost_str(CUSTO_PORTAL)
+			return "F: voltar à vila pela Pedra-Portal" if portal_aceso(id) else "F: acender a Pedra-Portal (%s)" % Game.cost_str(CUSTO_PORTAL)
 		"portal_vila":
-			return "E: ir para %s pelo portal" % nome if portal_aceso(id) else "Portal apagado: acenda a pedra gêmea em %s" % nome
+			return "F: ir para %s pelo portal" % nome if portal_aceso(id) else "Portal apagado: acenda a pedra gêmea em %s" % nome
 	return ""
 
 
