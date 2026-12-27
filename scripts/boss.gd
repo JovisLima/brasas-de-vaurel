@@ -419,7 +419,7 @@ func _seguir_rota() -> void:
 		global_position = Vector3(volta.x, main.altura(volta) + 0.5, volta.z)
 		velocity = Vector3.ZERO
 		quedas += 1
-		Fx.smoke(global_position + Vector3(0, 2.0, 0), 3.0)
+		Inimigos.colosso_chega(main, global_position, VfxColossos.paleta(kind_fx()), 4.5)
 	if rota.is_empty():
 		return
 	# preso num buraco ou numa margem íngreme: mede o quanto avançou até o próximo ponto, não a velocidade (no

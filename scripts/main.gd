@@ -2954,7 +2954,7 @@ func _spawn_elite():
 		pos = -pos
 	pos.y = 0.3
 	var e = _make_enemy("bruto_elite", pos)
-	Fx.smoke(pos + Vector3(0, 1.0, 0), 2.0)
+	e.Inimigos.surge(e)
 	return e
 
 
@@ -3199,9 +3199,8 @@ func _spawn_enemy(as_colossus: bool) -> void:
 		_spawn_boss(chefe_da_noite(day) if chefe_da_noite(day) != "" else "carapacu")
 		return
 	var pos := _no_pe_da_rampa(relevo.rampas[rng.randi() % relevo.rampas.size()])
-	_make_enemy(_wave_kind(), pos)
-	if rng.randf() < 0.35:
-		Fx.smoke(pos + Vector3(0, 0.6, 0), 0.8)
+	var e = _make_enemy(_wave_kind(), pos)
+	e.Inimigos.surge(e)
 
 
 ## `variante`: elemento da variante ("" = o colosso de sempre); "?" = a que o tempo de hoje traz.
@@ -3234,7 +3233,7 @@ func _spawn_boss(kind: String, ninho: int = -1, variante: String = "?") -> void:
 		e.max_health *= fator_coop(ate3, COLOSSO_COOP_GRANDE)
 	e.health = e.max_health
 	colossus = e
-	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
+	e.Inimigos.colosso_chega(self, e.global_position, e.VfxColossos.paleta(e.kind_fx()))
 	if kind == "silencio":
 		_silence(true)
 
@@ -6974,6 +6973,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 				e.mostrar_preparo()
 			else:
 				e.Combate.apagar_preparo(e.body_mesh)
+				e.Inimigos.garra(e, true)
 				e.visual.create_tween().tween_property(e.visual, "scale", Vector3.ONE, 0.08)
 		e.set_meta("atacando", atacando)
 	for id in inimigos_rede.keys():
@@ -6984,7 +6984,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 				# saiu do alcance da foto (longe de todos): some sem fumaça
 				if e.health <= 0.5 or Util.flat_dist(e.global_position, player.global_position) < ALCANCE_FOTO - 20.0:
 					if not e.is_colossus:
-						Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 1.0)
+						e.Inimigos.fim(e)
 				if e.has_meta("morte_profana") and not e.is_colossus:
 					# morreu na magia profana (aviso "profano_morte" do anfitrião, hab_arma.gd): se desintegra
 					e.MagiaProfana.desintegrar(e.visual, float(e.get_meta("morte_profana")))
@@ -6993,6 +6993,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 					e.VfxColossos.morte(e.visual, e.kind_fx(), self)
 				elif e.health <= 0.5:
 					e.Combate.cadaver(e.visual, player.global_position, e.is_colossus, altura(e.global_position) if e.voo > 0.0 else INF)
+					e.Inimigos.desfaz(e)
 				e.queue_free()
 
 

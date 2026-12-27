@@ -6,6 +6,7 @@ extends Node3D
 const Util = preload("res://scripts/util.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
 const Malhas = preload("res://scripts/vfx_malhas.gd")
+const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
 
 const COMPRIDA := 0.84
 ## Peso (m/s²) e velocidade (m/s) que dão a curva do voo.
@@ -175,4 +176,6 @@ static func soltar(main, de: Vector3, para: Vector3, alto: float, dura: float) -
 	f._riscar()
 	var tw: Tween = f.create_tween()
 	tw.tween_method(voar, 0.0, 1.0, dura)
-	tw.tween_callback(f._acabar)
+	tw.tween_callback(func() -> void:
+		Inimigos.flecha_bate(main, para, -f.global_basis.z)
+		f._acabar())

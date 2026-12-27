@@ -14,6 +14,7 @@ const VfxColossos = preload("res://scripts/vfx_colossos.gd")
 const VfxElementos = preload("res://scripts/vfx_elementos.gd")
 const GolpesElementais = preload("res://scripts/golpes_elementais.gd")
 const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
+const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
 
 const CHUVA_INTERVALO := Vector2(2.2, 3.6)
 const CHUVA_RAIO := 3.2
@@ -145,11 +146,7 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 			VfxElementos.mostrar(main, pos, args)
 			GolpesElementais.empurrar(main, pos, args)
 		"impacto":
-			var estrela := String(args[0]) == "estrela"
-			var cor := Color(1.0, 0.55, 0.15) if estrela else Color(0.62, 0.55, 0.48)
-			Fx.burst(pos + Vector3(0, 0.6, 0), cor, 26, 7.0, 0.18, 0.7)
-			Fx.smoke(pos + Vector3(0, 0.5, 0), 1.6)
-			Util.ring(main, pos, cor, float(args[1]) * 1.2)
+			Inimigos.bate_queda(main, _no_chao(pos), String(args[0]), float(args[1]))
 			Fx.play_em("estrondo", pos, -4.0)
 			if is_instance_valid(main.player) and Util.flat_dist(main.player.global_position, pos) < 12.0:
 				Fx.shake(0.35)
@@ -217,63 +214,20 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 				no.queue_free()
 
 
-## Círculo vermelho no chão que se fecha até a hora da queda, e a pedra/estrela descendo do céu.
+## O aviso no chão, na medida do que fere, e a estrela (ou pedra) que desce até a hora da queda.
 func _marca(pos: Vector3, tipo: String, raio: float, atraso: float) -> void:
-	var raiz := Node3D.new()
-	main.add_child(raiz)
-	if not main.masmorra.dentro(pos):
-		pos.y = main.altura(pos)
-	raiz.global_position = pos + Vector3(0, 0.06, 0)
-	var estrela := tipo == "estrela"
-	# miolo escuro e borda clara que se fecha: lê bem em qualquer chão (cânion laranja, neve, cinzas)
-	var disco := Util.mesh(raiz, Util.cyl(raio, raio, 0.04, 28), Color(0.08, 0.03, 0.03, 0.5), Vector3.ZERO)
-	var m := disco.material_override as StandardMaterial3D
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var cor_borda := Color(1.0, 0.85, 0.3) if estrela else Color(1.0, 0.35, 0.2)
-	var fora := MeshInstance3D.new()
-	var toro := TorusMesh.new()
-	toro.inner_radius = raio - 0.11
-	toro.outer_radius = raio
-	fora.mesh = toro
-	fora.material_override = Util.mat(cor_borda, 2.0)
-	raiz.add_child(fora)
-	fora.scale = Vector3(1.0, 0.3, 1.0)
-	var dentro := MeshInstance3D.new()
-	var toro2 := TorusMesh.new()
-	toro2.inner_radius = 1.0 - clampf(0.12 / raio, 0.01, 0.12)
-	toro2.outer_radius = 1.0
-	dentro.mesh = toro2
-	dentro.material_override = Util.mat(cor_borda, 2.5)
-	raiz.add_child(dentro)
-	dentro.scale = Vector3(0.05, 0.3, 0.05)
-	for anel in [fora, dentro]:
-		var mt := anel.material_override as StandardMaterial3D
-		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mt.albedo_color.a = 0.8
-		mt.emission_energy_multiplier = minf(mt.emission_energy_multiplier, 0.9)
-	var tw := dentro.create_tween()
-	tw.tween_property(dentro, "scale", Vector3(raio, 0.3, raio), atraso)
-	# o que cai
-	var bola: MeshInstance3D
-	if estrela:
-		bola = Util.mesh(raiz, Util.sphere(0.45), Color(1.0, 0.75, 0.3), Vector3(0, 40.0, 0), 6.0)
-		Fx.embers(bola, Vector3.ZERO, 0.4, 16)
-	else:
-		bola = Util.mesh(raiz, Util.sphere(0.9), Color(0.5, 0.45, 0.4), Vector3(0, 30.0, 0))
-		bola.scale = Vector3(1.0, 0.8, 1.1)
-	var tb := bola.create_tween()
-	tb.tween_property(bola, "position:y", 0.3, atraso).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	get_tree().create_timer(atraso + 0.05, false).timeout.connect(raiz.queue_free)
+	Inimigos.marca_queda(main, _no_chao(pos), tipo, raio, atraso)
+
+
+func _no_chao(pos: Vector3) -> Vector3:
+	return pos if main.masmorra.dentro(pos) else Vector3(pos.x, main.altura(pos), pos.z)
 
 
 ## Cristal de brasa que a estrela deixa no chão.
 func _cristal(pos: Vector3) -> Node3D:
 	var raiz := Node3D.new()
 	main.add_child(raiz)
-	if not main.masmorra.dentro(pos):
-		pos.y = main.altura(pos)
-	raiz.global_position = pos
+	raiz.global_position = _no_chao(pos)
 	# cristal de brasa do Tripo (rec_cristal_brasa.glb), que brilha
 	var cr := Tripo.objeto(raiz, "rec_cristal_brasa", Vector3(0, 1.1, 0), 0.0, 1500)
 	var mi := Modelos.malha(cr)

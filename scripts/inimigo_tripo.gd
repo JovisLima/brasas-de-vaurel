@@ -13,6 +13,7 @@ const CorrenteArauto := preload("res://scripts/corrente_arauto.gd")
 const Vista := preload("res://scripts/vista.gd")
 const Modelos := preload("res://scripts/modelos.gd")
 const Camadas := preload("res://scripts/vfx_camadas.gd")
+const Inimigos := preload("res://scripts/vfx_mundo/inimigos.gd")
 const PASTA := "res://assets/modelos/tripo/"
 
 ## Por tipo de inimigo: arquivo, altura em metros (antes da escala do tipo), altura no arquivo
@@ -215,7 +216,6 @@ const TRIS := {
 }
 
 static var _materiais := {}
-static var _fumaca_tex: Texture2D = null
 
 var kind := ""
 var malha: MeshInstance3D
@@ -448,22 +448,13 @@ func _desfiar() -> void:
 	if esq == null or esq.find_bone("manto_t_c") < 0:
 		return
 	for osso in ["manto_t_c", "manto_f_c"]:
-		var p := Camadas.emissor(self, "fumaca_4x4", false, 0.17 * altura, Camadas.n(12), 1.3, true)
-		p.one_shot = false
-		p.explosiveness = 0.0
-		p.preprocess = p.lifetime
-		p.local_coords = false
-		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		p.emission_sphere_radius = 0.07 * altura
+		var p := Inimigos.nevoa_do_corpo(Color(0.045, 0.035, 0.08), 0.07 * altura, 0.2 * altura, Camadas.n(12), 0.8, -0.05 * altura)
+		p.lifetime = 1.3
 		p.direction = Vector3.DOWN
-		p.spread = 35.0
 		p.initial_velocity_min = 0.03 * altura
 		p.initial_velocity_max = 0.12 * altura
-		p.gravity = Vector3(0, -0.05 * altura, 0)
-		p.scale_amount_curve = Camadas.curva(1.0, 0.45)
-		p.color_ramp = Camadas.rampa(0.5, true)
-		p.color_initial_ramp = Camadas.sorteio([Color(0.03, 0.025, 0.05), Color(0.1, 0.08, 0.17)], [0.7, 0.3])
-		p.emitting = true
+		p.scale_amount_curve = Camadas.curva(1.15, 0.5)
+		add_child(p)
 		var ba := BoneAttachment3D.new()
 		esq.add_child(ba)
 		ba.bone_name = osso
@@ -474,69 +465,13 @@ func _desfiar() -> void:
 		leva.remote_path = leva.get_path_to(p)
 
 
-## Fumaça que escorre do corpo e fica para trás quando ele anda (Vulto e Pavio).
+## Fumaça que escorre do corpo e fica para trás quando ele anda (Vulto: roxa, na base; Pavio: o fiozinho que sobe do capuz).
 func _fumaca() -> void:
-	var p := CPUParticles3D.new()
 	var vulto := kind == "vulto"
-	p.amount = 10 if vulto else 5
-	p.lifetime = 1.6
-	# já nasce com o ciclo cheio: a Godot desenha em preto os flocos que ainda não saíram (bola preta no pé)
-	p.preprocess = p.lifetime
-	p.local_coords = false
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = (0.2 if vulto else 0.08) * altura
-	p.direction = Vector3.UP
-	p.spread = 35.0
-	p.initial_velocity_min = 0.15
-	p.initial_velocity_max = 0.45
-	p.gravity = Vector3(0, 0.25, 0)
-	p.scale_amount_min = 0.7
-	p.scale_amount_max = 1.2
-	var curva := Curve.new()
-	curva.add_point(Vector2(0, 0.5))
-	curva.add_point(Vector2(1, 1.6))
-	p.scale_amount_curve = curva
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE * (0.5 if vulto else 0.25) * altura
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	mat.vertex_color_use_as_albedo = true
-	mat.albedo_texture = _textura_fumaca()
-	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	q.material = mat
-	p.mesh = q
-	var ramp := Gradient.new()
-	if vulto:
-		# lilás claro e ralo, para o corpo aparecer
-		ramp.set_color(0, Color(0.6, 0.55, 0.76, 0.0))
-		ramp.add_point(0.25, Color(0.56, 0.51, 0.72, 0.2))
-		ramp.set_color(ramp.get_point_count() - 1, Color(0.46, 0.42, 0.6, 0.0))
-	else:
-		ramp.set_color(0, Color(0.6, 0.6, 0.6, 0.0))
-		ramp.add_point(0.25, Color(0.55, 0.55, 0.55, 0.4))
-		ramp.set_color(ramp.get_point_count() - 1, Color(0.5, 0.5, 0.5, 0.0))
-	p.color_ramp = ramp
-	# Vulto: fumaça na base; Pavio: fiozinho de fumaça subindo do capuz
+	var p := Inimigos.nevoa_do_corpo(Color(0.13, 0.09, 0.22), 0.2 * altura, 0.55 * altura, 10, 0.55) if vulto \
+			else Inimigos.nevoa_do_corpo(Color(0.22, 0.2, 0.19), 0.07 * altura, 0.26 * altura, 6, 0.65, 0.7)
 	p.position = Vector3(0, (0.12 if vulto else 0.95) * altura, 0)
 	add_child(p)
-
-
-static func _textura_fumaca() -> Texture2D:
-	if _fumaca_tex == null:
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 1))
-		g.set_color(1, Color(1, 1, 1, 0))
-		var t := GradientTexture2D.new()
-		t.gradient = g
-		t.fill = GradientTexture2D.FILL_RADIAL
-		t.fill_from = Vector2(0.5, 0.5)
-		t.fill_to = Vector2(0.5, 0.0)
-		t.width = 64
-		t.height = 64
-		_fumaca_tex = t
-	return _fumaca_tex
 
 
 ## Quanto o pé avança num meio ciclo (em unidades do arquivo) e quantas vezes a fase do shader gira

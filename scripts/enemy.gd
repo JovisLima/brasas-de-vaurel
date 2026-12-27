@@ -19,6 +19,7 @@ const VfxCortes = preload("res://scripts/vfx_cortes.gd")
 const EstadosElementais = preload("res://scripts/estados_elementais.gd")
 const PassoRelevo = preload("res://scripts/passo_relevo.gd")
 const Elementos = preload("res://scripts/elementos.gd")
+const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
 
 const GRAVITY := 22.0
 const LEASH := 16.0
@@ -339,7 +340,7 @@ func _ready() -> void:
 		modelo = InimigoTripo.criar(visual, kind, s, windup_time)
 		body_mesh = modelo.malha
 		if kind == "bruto_elite":
-			Fx.embers(visual, Vector3(0, 1.4 * s, 0), 0.7 * s, 18)
+			Inimigos.brasas_de_chefe(visual, s)
 		return
 	if MODELOS.has(kind):
 		var md: Array = MODELOS[kind]
@@ -348,7 +349,7 @@ func _ready() -> void:
 		if kind == "silencio":
 			modelo.position.y = 1.45 * float(md[2]) * s / float(md[3])  # o dragão tem os pés abaixo da origem
 		elif kind == "bruto_elite":
-			Fx.embers(visual, Vector3(0, 1.4 * s, 0), 0.7 * s, 18)
+			Inimigos.brasas_de_chefe(visual, s)
 		return
 	if kind == "boneco":
 		# boneco de palha num poste
@@ -691,7 +692,7 @@ func _saciar(tempo: float) -> void:
 func mordido(de: Node3D) -> void:
 	health = maxf(health - 8.0, max_health * 0.3)
 	Util.flash(body_mesh, base_color)
-	Fx.burst(global_position + Vector3(0, 0.8, 0), base_color, 7, 2.6, 0.08, 0.7, -4.0)
+	Inimigos.pelo(main, global_position + Vector3(0, 0.8, 0), base_color)
 	var sai := global_position - de.global_position
 	sai.y = 0.0
 	knockback = sai.normalized() * 6.0
@@ -811,8 +812,7 @@ func _piscar(delta: float) -> void:
 
 
 static func desenhar_piscar(de: Vector3, ate: Vector3) -> void:
-	Fx.smoke(de + Vector3(0, 1.0, 0), 0.9)
-	Fx.smoke(ate + Vector3(0, 1.0, 0), 0.9)
+	Inimigos.pisca(Fx._scene(), de, ate)
 	Fx.play_em("sombra", ate, -4.0)
 
 
@@ -1024,6 +1024,7 @@ var _tw_preparo: Tween
 func mostrar_preparo() -> void:
 	Modelos.tocar_monstro(modelo, "atacar")
 	Combate.brilho_preparo(body_mesh, windup_time, 0.35)
+	Inimigos.prepara(self, windup_time)
 	if not (modelo != null and modelo.has_method("animado") and modelo.animado()):
 		# só quem não tem animação de golpe se encolhe; pedra e casco não amassam
 		_tw_preparo = visual.create_tween()
@@ -1047,6 +1048,7 @@ func _strike() -> void:
 			bote_left = minf(ate.length() + 1.0, bote + 1.0) / BOTE_VEL
 			visual.rotation.y = Util.yaw_for(_bote_dir)
 			return
+	Inimigos.garra(self)
 	var lunge := visual.position + Vector3(0, 0, -0.4).rotated(Vector3.UP, visual.rotation.y)
 	tw.parallel().tween_property(visual, "position", lunge, 0.06)
 	tw.tween_property(visual, "position", Vector3.ZERO, 0.12)
@@ -1056,6 +1058,7 @@ func _strike() -> void:
 			onde = target.ponto_de_ataque(global_position)
 		var d: float = Util.flat_dist(onde, global_position) - float(target.hit_radius)
 		if d < reach + 0.6 and absf(onde.y - global_position.y) < Util.ANDAR:
+			Inimigos.pegou(self, onde, d)
 			if kind == "pavio" and "extinguished_left" in target and target.kind == "torre":
 				target.extinguish(15.0)
 				retarget_cd = 0.0
@@ -1094,18 +1097,7 @@ func _spit(at: Vector3) -> void:
 ## morrido. `ao_cair`: o dano (só no anfitrião).
 static func desenhar_cuspe(raiz: Node, from: Vector3, land: Vector3, cor: Color, ao_cair := Callable()) -> void:
 	Fx.play_em("cuspe", from, 0.0)
-	# caroço pequeno na cor da criatura, com halo e rastro (a esfera acesa estourava numa bola branca)
-	var ball := Util.mesh(raiz, Util.sphere(0.15), cor, Vector3.ZERO, 0.9)
-	Fx.rastro_cuspe(ball, cor)
-	ball.global_position = from
-	var peak := (from + land) / 2.0 + Vector3(0, 3.0, 0)
-	var tw := ball.create_tween()
-	tw.tween_property(ball, "global_position", peak, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	tw.tween_property(ball, "global_position", land, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tw.tween_callback(func() -> void: Util.ring(raiz, land, cor, 1.2))
-	if ao_cair.is_valid():
-		tw.tween_callback(ao_cair)
-	tw.tween_callback(ball.queue_free)
+	Inimigos.cuspe(raiz, from, land, cor, ao_cair)
 
 
 func _spit_land(land: Vector3, dmg: float, lento: float = 0.0) -> void:
@@ -1161,6 +1153,8 @@ func stun(seconds: float, origem: String = "") -> void:
 	bote_left = 0.0
 	var t := seconds * (0.5 if is_colossus else 1.0)
 	stun_left = maxf(stun_left, t)
+	if not is_colossus:
+		Inimigos.tonto(self, stun_left)
 	windup_left = 0.0
 	if _rugindo:
 		_rugindo = false
@@ -1381,7 +1375,7 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 		modelo.acao("dano")
 	if not is_colossus and dano_left < DANO_TEMPO - DANO_FOLGA:
 		dano_left = DANO_TEMPO
-	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Elementos.cor(el) if el != "" else Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)
+	Inimigos.fere(self, from.global_position if from != null and is_instance_valid(from) else global_position, el)
 	reagir(amount, from.global_position if from != null and is_instance_valid(from) else global_position, amount >= 60.0, el)
 	_interromper_preparo(from, amount)
 	if from != null and is_instance_valid(from) and not is_colossus:
@@ -1566,7 +1560,7 @@ func _die() -> void:
 			main.drops.largar("xp", 4, global_position)
 		elif no_chao and xp_brasa > 0:
 			main.drops.largar("xp", 4 + 2 * xp_brasa, global_position)
-		Fx.smoke(global_position + Vector3(0, 0.6, 0), 0.8)
+		Inimigos.fim(self)
 		_remove()
 		return
 	if not is_colossus and no_chao:
@@ -1577,7 +1571,7 @@ func _die() -> void:
 		Fx.float_text(global_position, "+%d brasa" % ember_drop, Color(1.0, 0.65, 0.3))
 	if not is_colossus:  # o colosso tem o som e a poeira da morte dele (VfxColossos.morte)
 		Fx.play("morte")
-		Fx.smoke(global_position + Vector3(0, 0.8, 0), 1.0)
+		Inimigos.fim(self)
 	_remove()
 
 
@@ -1597,4 +1591,5 @@ func _remove() -> void:
 			VfxColossos.morte(visual, kind_fx(), main)
 		else:
 			Combate.cadaver(visual, ultimo_golpe_de, is_colossus, main.altura(global_position) if main != null and voo > 0.0 else INF)
+			Inimigos.desfaz(self)
 	queue_free()

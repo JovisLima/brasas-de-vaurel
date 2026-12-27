@@ -1,8 +1,9 @@
 ## Os monstros comuns e quem atira neles, no estilo dos portais, das orbes e dos golpes. SÓ VISUAL: roda em cada máquina, nos
 ## lugares em que o jogo já desenhava. Os tempos são os de quem chama: o voo do cuspe e do tiro da torre leva o dano em
 ## `ao_cair` / `ao_chegar`, com ou sem tela.
-##   nasce     a terra escurece em roda, a névoa corre rente ao chão para dentro e sobe em parafuso com o corpo
-##   morre     o corpo se desfaz: cinza e fagulhas que sobem, cacos dele que caem e a mancha no chão
+##   nasce     um redemoinho escuro se abre no chão, a névoa corre para ele e o corpo sobe de dentro
+##   morre     o golpe final: cacos dele que voam, fagulhas que sobem e o que sobra no chão
+##   desfaz    o corpo caído vira cinza de baixo para cima, na cor dele (depois de Combate.cadaver)
 ##   cai       bicho sem brasa: pó do chão e pelo
 ##   prepara, garra, acertou    o golpe dele: a luz se junta, os três riscos no ar e o que fica em quem levou
 ##   cuspe     da boca ao estouro, em arco; pisca: o Vulto se dobra num ponto e abre em outro; tonto: estrelas em roda
@@ -22,13 +23,14 @@ const K = preload("res://scripts/vfx_cortes.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 const VfxTiro = preload("res://scripts/vfx_tiro.gd")
 const VfxElementos = preload("res://scripts/vfx_elementos.gd")
+const MagiaProfana = preload("res://scripts/magia_profana.gd")
 
 const CIMA := Vector3.UP
 const LOTE := 4
 const JANELA := 140  # ms
 
 ## Enfumado da noite: brasa por dentro, a fumaça roxa dele por fora.
-const NEVOA := {"nucleo": Color(1.0, 0.88, 0.64), "energia": Color(1.0, 0.42, 0.12), "borda": Color(0.2, 0.07, 0.09), "fumaca": Color(0.17, 0.15, 0.22),
+const NEVOA := {"nucleo": Color(1.0, 0.88, 0.64), "energia": Color(1.0, 0.42, 0.12), "borda": Color(0.2, 0.07, 0.09), "fumaca": Color(0.1, 0.085, 0.135),
 	"acento": Color(0.6, 0.42, 0.85), "queimado": Color(0.05, 0.04, 0.07), "materia": "sombra"}
 const LODO := {"nucleo": Color(0.94, 1.0, 0.7), "energia": Color(0.62, 0.72, 0.2), "borda": Color(0.13, 0.14, 0.05), "fumaca": Color(0.32, 0.3, 0.21),
 	"acento": Color(0.82, 0.92, 0.42), "queimado": Color(0.07, 0.06, 0.03), "materia": "lodo", "materia_a": Color(0.08, 0.07, 0.03), "materia_b": Color(0.36, 0.33, 0.15)}
@@ -54,41 +56,151 @@ static var _cache := {}
 
 # ---------------------------------------------------------------- nascer e morrer
 
-## Sai da névoa em `pos`. `tam`: 1 o comum, 2 o chefinho.
-static func nasce(raiz: Node, pos: Vector3, kind: String, tam: float = 1.0) -> void:
+## O monstro que o main acabou de pôr no mapa (noite, chefinho) sai da névoa.
+static func surge(e) -> void:
+	if C.ok(e):
+		nasce(_raiz(e), e.global_position, e.kind, _tam_de(e), e.visual if float(e.voo) <= 0.0 else null)
+
+
+## Acabou: bicho cai, monstro se desmancha, quem só saiu da vista de todos some na névoa. Vem de enemy._die e, no convidado,
+## de main._aplicar_inimigos. Quem morre pela magia profana tem a desintegração dela.
+static func fim(e) -> void:
+	if not C.ok(e) or e.has_meta("morte_profana") or float(e.morte_profana) > 0.0:
+		return
+	var onde: Vector3 = e.global_position + CIMA * float(e.voo)
+	if float(e.health) > 0.5:
+		some(_raiz(e), onde, e.kind, _tam_de(e))
+	elif e.bicho != "":
+		cai(_raiz(e), onde, e.base_color, _tam_de(e))
+	else:
+		morre(_raiz(e), onde, e.kind, _tam_de(e))
+
+## Sai da névoa em `pos`. `tam`: 1 o comum, 2 o chefinho. `corpo`: o visual dele, que sobe de dentro do redemoinho.
+static func nasce(raiz: Node, pos: Vector3, kind: String, tam: float = 1.0, corpo: Node3D = null) -> void:
 	if not vale(raiz, pos, 2.4 * tam):
 		return
 	var pal := paleta(kind)
+	var nevoa: Color = pal["nevoa"]
 	var piso := _piso(raiz, pos)
+	if corpo != null:
+		corpo.position.y = -1.5 * tam
+		corpo.create_tween().tween_property(corpo, "position:y", 0.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	K.redemoinho(raiz, piso, 1.25 * tam, M._com(pal, {"nucleo": pal["energia"], "energia": nevoa.lightened(0.12), "borda": nevoa.darkened(0.72)}),
+			{"abre": 0.16, "segura": 0.42, "some": 0.42, "voltas": 1.5, "torce": 1.9, "corpo": 0.92})
 	var inteiro := _cabe("nasce") or tam > 1.5
-	M.clarao(raiz, piso, 0.95 * tam, _escura(pal), {"dura": 0.8, "escurece": 0.95, "tinge": 1.0, "brilho": 0.5, "luz": 0.0})
-	_fecha(raiz, piso + CIMA * 0.3 * tam, 1.8 * tam, pal["fumaca"], 15 if inteiro else 8, 0.62)
+	_fecha(raiz, piso + CIMA * 0.3 * tam, 1.9 * tam, nevoa, 16 if inteiro else 8, 0.6)
 	if not inteiro:
 		return
-	var j := K.junta(raiz, Vector3.ZERO, 1.7 * tam, 0.5, pal, {"qtd": 11, "bola": false, "largo": 0.04 * sqrt(tam), "viagem": 0.32})
+	var j := K.junta(raiz, Vector3.ZERO, 1.7 * tam, 0.5, pal, {"qtd": 11, "bola": false, "largo": 0.045 * sqrt(tam), "viagem": 0.32})
 	if j != null:
-		j.global_position = piso + CIMA * 0.85 * tam
-	C.depois(raiz, 0.5, func() -> void:
-		# ele está de pé: a névoa que sobrou se abre no pé e solta as fagulhas
-		M.poeira(raiz, piso, 0.8 * tam, pal, {"qtd": 8, "alfa": 0.55, "sobe": 0.35, "dura": 0.8, "calor": 0.5, "cor": (pal["fumaca"] as Color).lightened(0.08)})
-		B.fagulhas(raiz, piso + CIMA * 0.7 * tam, pal["energia"], int(9 * tam), 2.4, 0.085 * sqrt(tam), 0.75, 1.6, 50.0))
+		j.global_position = piso + CIMA * 0.6 * tam
+	C.depois(raiz, 0.46, func() -> void:
+		# ele está de pé: a névoa que sobrou se abre no pé dele e solta as fagulhas
+		M.poeira(raiz, piso, 0.85 * tam, pal, {"qtd": 9, "alfa": 0.6, "sobe": 0.4, "dura": 0.85, "calor": 0.6, "cor": nevoa.lightened(0.1)})
+		_fagulhas(raiz, piso + CIMA * 0.75 * tam, Vector3(0.3, 0.55, 0.3) * tam, pal["energia"], int(11 * tam), 0.42 * sqrt(tam), 0.95, 2.1))
 
 
-## Desmancha onde caiu. O corpo tombando é de Combate.cadaver; aqui vai o que sai dele.
+## O golpe que acabou com ele: a estrela, os cacos do corpo e as fagulhas que escapam. O corpo caindo é de Combate.cadaver e o
+## fim dele, de `desfaz`.
 static func morre(raiz: Node, pos: Vector3, kind: String, tam: float = 1.0) -> void:
 	if not vale(raiz, pos, 2.0 * tam):
 		return
 	var pal := paleta(kind)
 	var piso := _piso(raiz, pos)
-	var peito := piso + CIMA * 0.8 * tam
+	var peito := Vector3(pos.x, maxf(piso.y, pos.y) + 0.8 * tam, pos.z)
 	var inteiro := _cabe("morre") or tam > 1.5
-	var corpo: Color = pal["corpo"]
-	_sobe(raiz, piso + CIMA * 0.3 * tam, 0.5 * tam, pal["fumaca"], 9 if inteiro else 5, 1.25)
-	B.cinzas(raiz, peito, corpo.lerp(pal["queimado"], 0.55), 16 if inteiro else 8, 0.42 * tam, 1.7)
-	B.fagulhas(raiz, peito, pal["energia"], 14 if inteiro else 7, 2.3, 0.095 * sqrt(tam), 1.15, 3.2, 34.0)
+	_fagulhas(raiz, peito, Vector3(0.28, 0.5, 0.28) * tam, pal["energia"], 15 if inteiro else 7, 0.48 * sqrt(tam), 1.05, 2.9)
+	B.cinzas(raiz, peito, (pal["corpo"] as Color).lerp(pal["queimado"], 0.5), 9 if inteiro else 5, 0.4 * tam, 1.3)
 	_resto(raiz, piso, pal, tam, inteiro)
 	if inteiro:
-		K.estrela(raiz, Vector3.ZERO, 0.95 * tam, pal, {"dura": 0.16, "giro": randf() * PI}).global_position = peito
+		_sobe(raiz, peito - CIMA * 0.3 * tam, 0.45 * tam, pal["nevoa"], 7, 0.95)
+		K.estrela(raiz, Vector3.ZERO, 0.8 * tam, pal, {"dura": 0.13, "giro": randf() * PI}).global_position = peito
+
+
+## Depois do tombo, o corpo se apaga de baixo para cima com a beira em brasa (vfx_dissolver.gdshader), e do corte saem a cinza,
+## a fumaça e as fagulhas dele. Chamar logo depois de Combate.cadaver: com ou sem isto, é ele que leva o nó embora.
+static func desfaz(e) -> void:
+	var visual: Node3D = e.visual
+	if e.bicho != "" or e.kind == "boneco" or visual == null or not is_instance_valid(visual) or not visual.is_inside_tree():
+		return
+	var kind: String = e.kind
+	var tam := _tam_de(e)
+	if not vale(visual, visual.global_position, 2.0 * tam):
+		return
+	var espera := 0.46  # o tombo de quem não tem esqueleto
+	for c in visual.get_children():
+		var ap = c.get("_ap")
+		if ap is AnimationPlayer and ap.has_animation("morrer"):
+			espera = maxf(espera, ap.get_animation("morrer").length * 0.8)
+	C.depois(visual, espera, func() -> void: _apaga(visual, kind, tam, 0.95))
+
+
+static func _apaga(visual: Node3D, kind: String, tam: float, dura: float) -> void:
+	var raiz: Node = visual.get_tree().current_scene
+	if raiz == null or visual.has_meta("desintegrando"):
+		return
+	visual.set_meta("desintegrando", true)
+	# solto de quem o afundaria no chão no meio do caminho
+	visual.reparent(raiz, true)
+	var pal := paleta(kind)
+	var malhas: Array[MeshInstance3D] = []
+	var extras: Array[Node] = []
+	MagiaProfana._coletar(visual, malhas, extras)
+	var caixa := AABB(visual.global_position - Vector3(0.4, 0, 0.4) * tam, Vector3(0.8, 0.7, 0.8) * tam)
+	var tem := false
+	for mi in malhas:
+		if mi.mesh == null:
+			continue
+		var b := MagiaProfana._caixa_ossos(mi)
+		if b.size == Vector3.ZERO:
+			b = mi.global_transform * mi.mesh.get_aabb()
+		caixa = caixa.merge(b) if tem else b
+		tem = true
+	var tw := visual.create_tween().set_parallel(true)
+	for mi in malhas:
+		if mi.mesh == null:
+			continue
+		if mi.material_override != null:
+			mi.material_override = MagiaProfana._dissolver_de(mi.material_override, pal)
+		else:
+			for i in mi.mesh.get_surface_count():
+				mi.set_surface_override_material(i, MagiaProfana._dissolver_de(mi.get_active_material(i), pal))
+		mi.material_overlay = null
+		mi.set_instance_shader_parameter("progresso", 0.0)
+		mi.set_instance_shader_parameter("altura_min", caixa.position.y - 0.02)
+		mi.set_instance_shader_parameter("altura_max", caixa.end.y + 0.02)
+		tw.tween_property(mi, "instance_shader_parameters/progresso", 1.0, dura).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for e in extras:
+		if e is CPUParticles3D or e is GPUParticles3D:
+			e.set("emitting", false)
+		elif e is Light3D:
+			tw.tween_property(e, "light_energy", 0.0, dura * 0.5)
+	tw.chain().tween_callback(visual.queue_free)
+	var inteiro := _cabe("desfaz") or tam > 1.5
+	var meio := Vector3(clampf(caixa.size.x, 0.4, 5.0), maxf(caixa.size.y, 0.3), clampf(caixa.size.z, 0.4, 5.0)) * 0.36
+	var c := caixa.get_center()
+	# a mancha fica quando ele já não está
+	M.clarao(raiz, _piso(raiz, c), clampf(maxf(meio.x, meio.z) * 0.9, 0.4, 2.2), pal, {"dura": 1.6, "sobe": dura * 0.8, "escurece": 0.65, "tinge": 0.0, "brilho": 0.12, "luz": 0.0})
+	var p := _tufos("CinzaSobe", clampf(meio.length() * 0.95, 0.4, 2.4), 9 if inteiro else 5, 1.15)
+	p.explosiveness = 0.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = meio
+	p.spread = 25.0
+	p.initial_velocity_min = 0.5
+	p.initial_velocity_max = 1.3
+	p.gravity = Vector3(0, 0.9, 0)
+	p.tangential_accel_min = -0.8
+	p.tangential_accel_max = 0.8
+	p.scale_amount_curve = C.curva(0.6, 1.4)
+	p.color_ramp = _rampa_nevoa(pal["nevoa"], 0.75)
+	_solta(raiz, p, c)
+	if inteiro:
+		var f := _fagulhas(raiz, c, meio, pal["energia"], int(15 * sqrt(tam)), 0.42 * sqrt(tam), 1.0, 1.8)
+		f.explosiveness = 0.0
+		var q := B.cinzas(raiz, c, (pal["corpo"] as Color).lerp(pal["queimado"], 0.6), int(14 * sqrt(tam)), 0.3, 1.5)
+		q.explosiveness = 0.0
+		q.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		q.emission_box_extents = meio
 
 
 ## O que sobra dele no chão, pela matéria.
@@ -99,10 +211,10 @@ static func _resto(raiz: Node, piso: Vector3, pal: Dictionary, tam: float, intei
 	match String(pal["resto"]):
 		"cristal":
 			M.estilhacos(raiz, piso + CIMA * 0.6 * tam, 0.4 * tam, pal, M._com(cacos, {"forma": "cristal", "materia": "gelo"}))
-			M.clarao(raiz, piso, 0.7 * tam, pal, {"dura": 1.1, "escurece": 0.35, "tinge": 0.9, "brilho": 0.5, "luz": 0.0})
+			M.clarao(raiz, piso, 0.55 * tam, pal, {"dura": 0.8, "escurece": 0.35, "tinge": 0.35, "brilho": 0.35, "luz": 0.0})
 		"pedra":
 			M.estilhacos(raiz, piso + CIMA * 0.6 * tam, 0.4 * tam, pal, M._com(cacos, {"materia": "pedra"}))
-			M.poeira(raiz, piso, 0.75 * tam, pal, {"qtd": 7, "alfa": 0.5, "sobe": 0.4, "dura": 0.9, "calor": 0.2})
+			M.poeira(raiz, piso, 0.75 * tam, pal, {"qtd": 7, "alfa": 0.45, "sobe": 0.3, "dura": 0.8, "calor": 0.2, "cor": pal["nevoa"]})
 		"lodo":
 			M.poca(raiz, piso, 0.85 * tam, LODO, {"vida": 2.6, "seca": 1.3, "bolhas": 0.4, "abre": 0.3})
 			M.estilhacos(raiz, piso + CIMA * 0.6 * tam, 0.4 * tam, LODO, M._com(cacos, {"forma": "gota", "materia": "lodo", "cor_a": corpo.darkened(0.65), "cor_b": corpo}))
@@ -111,10 +223,9 @@ static func _resto(raiz: Node, piso: Vector3, pal: Dictionary, tam: float, intei
 			M.estilhacos(raiz, piso + CIMA * 0.6 * tam, 0.4 * tam, pal, {"forma": "gota", "materia": "agua", "qtd": 9 if inteiro else 5, "tam": 0.1 * tam, "vel": 3.6, "vida": 1.1})
 		"brasa":
 			M.estilhacos(raiz, piso + CIMA * 0.6 * tam, 0.4 * tam, pal, M._com(cacos, {"materia": "magma"}))
-			M.cratera(raiz, piso, 0.85 * tam, pal, {"vida": 2.3, "brilho": 0.8})
+			M.clarao(raiz, piso, 0.5 * tam, pal, {"dura": 0.7, "escurece": 0.5, "tinge": 0.15, "brilho": 0.45, "luz": 0.0})
 		_:
-			# cinza: a mancha de onde ele se apagou
-			M.clarao(raiz, piso, 0.75 * tam, _escura(pal), {"dura": 1.5, "escurece": 0.9, "tinge": 1.0, "brilho": 0.6, "luz": 0.0})
+			M.poeira(raiz, piso, 0.7 * tam, pal, {"qtd": 6, "alfa": 0.5, "sobe": 0.3, "dura": 0.8, "calor": 0.5, "cor": pal["nevoa"]})
 
 
 ## Bicho da mata que caiu: o chão levanta e o pelo voa.
@@ -138,26 +249,28 @@ static func some(raiz: Node, pos: Vector3, kind: String, tam: float = 1.0) -> vo
 	if not vale(raiz, pos, 2.0 * tam):
 		return
 	var pal := paleta(kind)
-	_fecha(raiz, _piso(raiz, pos) + CIMA * 0.5 * tam, 1.2 * tam, pal["fumaca"], 10, 0.5)
+	_fecha(raiz, _piso(raiz, pos) + CIMA * 0.5 * tam, 1.2 * tam, pal["nevoa"], 10, 0.5)
 
 
 # ---------------------------------------------------------------- o golpe deles
 
 ## Vai bater (enemy.mostrar_preparo): a luz corre para a garra, o punho ou a boca, e chega nela na hora do golpe.
 static func prepara(e, tempo: float) -> void:
+	e.set_meta("preparo_em", Time.get_ticks_msec())
 	if tempo < 0.12 or not vale(e, e.global_position, 0.5) or _longe_da_camera(e, 30.0) or not _cabe("prepara", 3):
 		return
 	var s := _tam_de(e)
 	var cospe: bool = e.kind == "cuspidor" or e.KINDS[e.kind].has("cuspe")
 	var pal: Dictionary = B.viva_de(e.KINDS[e.kind].get("cuspe", Color(1.0, 0.45, 0.15))) if cospe else paleta(e.kind)
-	var j := K.junta(e.visual, Vector3(0, 1.05 * s, -0.45 * s) if cospe else Vector3(0, 0.9 * s, -0.4 * s), (0.75 if cospe else 0.95) * sqrt(s), tempo, pal,
-			{"qtd": 9 if cospe else 7, "largo": 0.03 * sqrt(s), "viagem": minf(0.26, tempo * 0.6), "bola": cospe})
-	if j == null:
-		return
+	K.junta(e.visual, Vector3(0, 1.05 * s, -0.45 * s) if cospe else Vector3(0, 0.9 * s, -0.4 * s), (0.75 if cospe else 0.95) * sqrt(s), tempo, pal,
+			{"qtd": 10 if cospe else 8, "largo": 0.035 * sqrt(s), "viagem": minf(0.26, tempo * 0.6), "bola": cospe})
 
 
 ## O golpe passa no ar, na frente dele: três garras para quem tem garra, um risco grosso para quem bate com o corpo.
-static func garra(e) -> void:
+## `confere` (convidado): só se o preparo chegou ao fim; atordoado no meio, ele não bateu.
+static func garra(e, confere: bool = false) -> void:
+	if confere and Time.get_ticks_msec() - int(e.get_meta("preparo_em", 0)) < float(e.windup_time) * 800.0:
+		return
 	if e.kind == "cuspidor" or e.KINDS[e.kind].has("cuspe") or float(e.damage) <= 0.0 or not vale(e, e.global_position, 0.5) or _longe_da_camera(e, 34.0) or not _cabe("garra"):
 		return
 	var s := _tam_de(e)
@@ -173,9 +286,47 @@ static func garra(e) -> void:
 	var plano := Transform3D(Basis(frente.cross(CIMA) * -1.0, CIMA, frente).orthonormalized(), onde.origin)
 	plano.basis = plano.basis * Basis(Vector3.FORWARD, lado * (0.5 if punho else 0.75))
 	var raio := (float(e.reach) + float(e.hit_radius) * 0.6) * 0.95
-	K.arco(e.main if e.main != null else e.get_parent(), plano, raio, -1.05 * lado, 1.05 * lado, pal,
+	K.arco(_raiz(e), plano, raio, -1.05 * lado, 1.05 * lado, pal,
 			{"garras": 1 if punho else 3, "pontas": "lasca" if punho else "agulha", "dentes": 1.1 if punho else 0.7, "grosso": 0.7 if punho else 0.42, "fundo": 0.45 if punho else 0.3,
 			"corpo": 1.0, "tempo": 0.07, "segura": 0.02, "some": 0.17, "brilho": 0.9})
+
+
+## O golpe dele (enemy._strike) alcançou o alvo em `onde`, a `d` m da pele: a marca sai onde os dois se encostam.
+static func pegou(e, onde: Vector3, d: float) -> void:
+	if not C.ok(e):
+		return
+	var dir: Vector3 = (onde - e.global_position) * Vector3(1, 0, 1)
+	dir = dir.normalized() if dir.length() > 0.05 else -e.visual.global_basis.z
+	var s := _tam_de(e)
+	acertou(_raiz(e), e.global_position + dir * maxf(d, 0.25) + CIMA * (clampf(1.05 * s, 0.7, 1.7) + float(e.voo)), dir, e.kind, s)
+
+
+## Levou um golpe: pula um pouco do que ele é feito. A luz do golpe é de quem bateu (enemy.reagir).
+static func fere(e, de: Vector3, _el: String = "") -> void:
+	if e.is_colossus or not C.ok(e) or not vale(e, e.global_position, 0.5) or not _cabe("fere", 5):
+		return
+	var s := _tam_de(e)
+	var pal := paleta(e.kind)
+	var corpo: Color = pal["corpo"]
+	var dir: Vector3 = (e.global_position - de) * Vector3(1, 0, 1)
+	dir = dir.normalized() if dir.length() > 0.05 else Vector3.ZERO
+	var o: Vector3 = e.global_position + CIMA * (0.95 * s + float(e.voo))
+	var cacos := {"qtd": 4, "tam": 0.085 * sqrt(s), "vel": 3.6, "dir": dir * 0.8, "vida": 0.9, "chao": e.global_position.y, "cor_a": corpo.darkened(0.6), "cor_b": corpo.lightened(0.14)}
+	match String(pal["resto"]):
+		"cristal":
+			M.estilhacos(_raiz(e), o, 0.25 * s, pal, M._com(cacos, {"forma": "cristal", "materia": "gelo"}))
+		"pedra":
+			M.estilhacos(_raiz(e), o, 0.25 * s, pal, M._com(cacos, {"forma": "lasca", "materia": "pedra"}))
+		"lodo", "agua":
+			M.estilhacos(_raiz(e), o, 0.25 * s, pal, M._com(cacos, {"forma": "gota", "materia": "lodo" if pal["resto"] == "lodo" else "agua", "qtd": 6}))
+		"brasa":
+			M.estilhacos(_raiz(e), o, 0.25 * s, pal, M._com(cacos, {"forma": "caco", "materia": "magma"}))
+		_:
+			if e.bicho != "":
+				B.cinzas(_raiz(e), o, corpo, 5, 0.25 * s, 0.8)
+			else:
+				B.cinzas(_raiz(e), o, corpo.darkened(0.3), 5, 0.25 * s, 0.9)
+				_fagulhas(_raiz(e), o, Vector3.ONE * 0.2 * s, pal["energia"], 4, 0.4, 0.6, 2.4)
 
 
 ## Pegou em alguém: `onde` é o ponto do corpo (ou da madeira) e `dir`, para onde foi o golpe.
@@ -192,13 +343,13 @@ static func acertou(raiz: Node, onde: Vector3, dir: Vector3, kind: String, tam: 
 		K.aro(raiz, K.de_frente(onde, dir), 0.12, 0.8 * s, pal, {"pontas": "lasca", "largura": 0.36 * s, "some": 0.22, "abaula": 0.15})
 		K.estrela(raiz, Vector3.ZERO, 0.8 * s, pal, {"dura": 0.13, "giro": randf() * PI}).global_position = onde
 		return
-	var a := randf_range(0.5, 0.95) * (1.0 if randf() < 0.5 else -1.0)
-	var lado := CIMA.cross(dir)
-	var eixo := lado * cos(a) + CIMA * sin(a)
-	var fora := CIMA * cos(a) - lado * sin(a)
-	for i in 3:
-		var o := onde + fora * (i - 1) * 0.17 * s - eixo * absf(i - 1.0) * 0.06
-		K.estocada(raiz, o + eixo * 0.5 * s, o - eixo * 0.5 * s, 0.062 * s, pal, {"folhas": 2, "tempo": 0.05, "segura": 0.05, "some": 0.2, "atraso": 0.018 * i})
+	# três riscos curvos que abraçam o corpo, de um ombro ao quadril do outro lado
+	var volta := randf_range(0.55, 0.95) * (1.0 if randf() < 0.5 else -1.0)
+	var plano := Transform3D(Basis(dir.cross(CIMA) * -1.0, CIMA, dir).orthonormalized(), onde - dir * 0.75 * s)
+	plano.basis = plano.basis * Basis(Vector3.BACK, volta)
+	var vira := signf(volta)
+	K.arco(raiz, plano, 0.95 * s, -0.95 * vira, 0.95 * vira, pal, {"garras": 3, "pontas": "agulha", "dentes": 0.6, "grosso": 0.6, "fundo": 0.35, "corpo": 1.0,
+			"tempo": 0.05, "segura": 0.04, "some": 0.2})
 
 
 ## Tonto: três estrelas dão a volta por cima da cabeça enquanto durar.
@@ -207,7 +358,7 @@ static func tonto(e, tempo: float) -> void:
 		return
 	var velho = e.get_node_or_null("Tonto")
 	if velho != null:
-		if not _cabe("tonto", 3):
+		if float(velho.resta) > tempo - 0.25:
 			return
 		velho.name = "TontoVelho"
 		velho.queue_free()
@@ -265,7 +416,7 @@ static func bate_cuspe(raiz: Node, onde: Vector3, cor: Color) -> void:
 	var pal := B.viva_de(cor)
 	var piso := _piso(raiz, onde)
 	var inteiro := _cabe("cuspe")
-	M.clarao(raiz, piso, 1.0, pal, {"dura": 0.5, "tinge": 0.85, "escurece": 0.55, "brilho": 0.7, "luz": 0.0})
+	M.clarao(raiz, piso, 0.85, pal, {"dura": 0.42, "tinge": 0.55, "escurece": 0.45, "brilho": 0.6, "luz": 0.0})
 	match B._elemento_da_cor(cor):
 		"gelo":
 			pal["materia"] = "gelo"
@@ -275,13 +426,13 @@ static func bate_cuspe(raiz: Node, onde: Vector3, cor: Color) -> void:
 				M.flor(raiz, piso, 0.8, pal, {"qtd": 8, "altura": 0.6, "vazio": 0.3, "vida": 1.0})
 				M.poeira(raiz, piso, 0.8, pal, {"qtd": 7, "alfa": 0.45, "sobe": 0.3, "cor": Color(0.6, 0.74, 0.86)})
 		"agua", "terra":
-			var lama := M._com(LODO, {"energia": cor, "materia_a": cor.darkened(0.78), "materia_b": cor.darkened(0.25)})
-			M.coroa(raiz, piso, 1.0, lama, {"alto": 0.85, "sombra": false})
+			var lama := M._com(LODO, {"energia": cor.darkened(0.1), "materia_a": cor.darkened(0.82), "materia_b": cor.darkened(0.42)})
+			M.coroa(raiz, piso, 0.72, lama, {"alto": 0.55, "sombra": false, "largura": 0.34})
 			M.estilhacos(raiz, piso + CIMA * 0.25, 0.4, lama, {"forma": "gota", "qtd": 8, "tam": 0.09, "vel": 3.8, "vida": 0.9, "chao": piso.y})
 			if inteiro:
 				M.poca(raiz, piso, 1.05, lama, {"vida": 2.8, "seca": 1.3, "bolhas": 0.6, "abre": 0.25})
 		_:
-			M.petalas(raiz, piso, 1.2, 1.1, pal, {"pontas": "chama", "dura": 0.44, "corpo": 0.95})
+			M.petalas(raiz, piso, 1.2, 1.1, pal, {"pontas": "chama", "dura": 0.44, "corpo": 0.95, "dupla": false})
 			M.estilhacos(raiz, piso + CIMA * 0.2, 0.35, pal, {"materia": "magma", "qtd": 6, "tam": 0.09, "vel": 3.4, "vida": 1.0, "chao": piso.y})
 			B.nuvem(raiz, piso + CIMA * 0.5, NEVOA["fumaca"], 5, 1.2, 0.3, 0.8, 1.2, 0.7)
 			if inteiro:
@@ -289,26 +440,28 @@ static func bate_cuspe(raiz: Node, onde: Vector3, cor: Color) -> void:
 	B.fagulhas(raiz, piso + CIMA * 0.3, cor, 8 if inteiro else 5, 3.0, 0.08, 0.55, -2.0, 62.0)
 
 
-## O Vulto se dobra num ponto em `de`, risca o ar e abre em `ate`.
+## O Vulto se dobra num buraco em `de`, risca o ar e abre em `ate`.
 static func pisca(raiz: Node, de: Vector3, ate: Vector3) -> void:
 	var pal := paleta("vulto")
+	var nevoa: Color = pal["nevoa"]
 	var a := vale(raiz, de)
 	var b := vale(raiz, ate)
 	if a:
 		var p := _piso(raiz, de + CIMA * 0.4)
-		_fecha(raiz, p + CIMA * 0.7, 1.25, pal["fumaca"], 12, 0.36)
-		var j := K.junta(raiz, Vector3.ZERO, 1.2, 0.26, pal, {"qtd": 10, "largo": 0.045, "viagem": 0.2, "bola": true})
+		K.redemoinho(raiz, p, 1.05, M._com(pal, {"nucleo": pal["energia"], "energia": nevoa.lightened(0.15), "borda": Color(0.05, 0.03, 0.09)}),
+				{"abre": 0.1, "segura": 0.16, "some": 0.34, "voltas": 2.2, "torce": 2.2, "corpo": 0.92})
+		_fecha(raiz, p + CIMA * 0.6, 1.25, nevoa, 12, 0.36)
+		var j := K.junta(raiz, Vector3.ZERO, 1.25, 0.26, pal, {"qtd": 11, "largo": 0.05, "viagem": 0.2, "bola": false})
 		if j != null:
-			j.global_position = p + CIMA * 1.0
-		M.clarao(raiz, p, 0.8, _escura(pal), {"dura": 0.6, "escurece": 0.9, "tinge": 1.0, "brilho": 0.5, "luz": 0.0})
+			j.global_position = p + CIMA * 0.9
 	if a or b:
-		K.estocada(raiz, de + CIMA * 1.0, ate + CIMA * 1.0, 0.2, pal, {"folhas": 2, "tempo": 0.1, "segura": 0.02, "some": 0.26, "brilho": 0.8})
+		K.estocada(raiz, de + CIMA * 1.0, ate + CIMA * 1.0, 0.24, pal, {"folhas": 2, "tempo": 0.1, "segura": 0.02, "some": 0.28})
 	if b:
 		var q := _piso(raiz, ate + CIMA * 0.4)
 		M.petalas(raiz, q, 0.95, 1.7, pal, {"pontas": "chama", "petalas": 1.0, "boca": 0.5, "curva": 1.1, "sobe": 1.0, "dura": 0.46, "corpo": 0.95})
-		B.nuvem(raiz, q + CIMA * 0.9, pal["fumaca"], 8, 1.9, 0.34, 0.8, 0.8, 0.85)
-		B.fagulhas(raiz, q + CIMA * 0.9, pal["energia"], 10, 3.0, 0.09, 0.7, 0.6, 80.0)
-		M.poeira(raiz, q, 0.8, pal, {"qtd": 7, "alfa": 0.6, "sobe": 0.35, "cor": (pal["fumaca"] as Color).lightened(0.06)})
+		B.nuvem(raiz, q + CIMA * 0.9, nevoa, 8, 1.9, 0.34, 0.8, 0.8, 0.85)
+		_fagulhas(raiz, q + CIMA * 0.9, Vector3(0.35, 0.6, 0.35), pal["energia"], 14, 0.45, 0.8, 1.9)
+		M.poeira(raiz, q, 0.8, pal, {"qtd": 7, "alfa": 0.6, "sobe": 0.35, "cor": nevoa.lightened(0.06)})
 
 
 # ---------------------------------------------------------------- quem defende a vila
@@ -527,6 +680,9 @@ static func nevoa_do_corpo(cor: Color, raio: float, tam: float, qtd: int, alfa: 
 	p.mesh = M.tufo(snappedf(tam, 0.05))
 	p.color_ramp = _rampa_nevoa(cor, alfa)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# liga no fim do quadro: quem cria o monstro só o põe no lugar depois de `add_child`, e o ciclo cheio nascia no meio da vila
+	p.emitting = false
+	p.ready.connect(func() -> void: p.set_deferred("emitting", true), CONNECT_ONE_SHOT)
 	return p
 
 
@@ -540,6 +696,10 @@ static func brasas_de_chefe(visual: Node3D, s: float) -> void:
 
 # ---------------------------------------------------------------- ajudantes
 
+static func _raiz(e) -> Node:
+	return e.main if e.main != null else e.get_parent()
+
+
 ## Cores de cada monstro: as do elemento dele ou as do Enfumado, com "corpo" (a cor da pele) e "resto" (o que ele deixa).
 static func paleta(kind: String) -> Dictionary:
 	if not _pals.has(kind):
@@ -549,6 +709,9 @@ static func paleta(kind: String) -> Dictionary:
 		var todos: Dictionary = load("res://scripts/enemy.gd").KINDS
 		p["corpo"] = todos[kind]["cor"] if todos.has(kind) else p["borda"]
 		p["resto"] = resto
+		# a fumaça clara dos elementos (gelo, terra, água) vira algodão no sol: aqui ela puxa para a borda escura
+		var f: Color = p["fumaca"]
+		p["nevoa"] = f.lerp(p["borda"], clampf(f.get_luminance() * 1.3 - 0.1, 0.0, 0.7)) if f.get_luminance() > 0.06 else f.lightened(0.04)
 		_pals[kind] = p
 	return _pals[kind]
 
@@ -639,6 +802,21 @@ static func _sobe(raiz: Node, pos: Vector3, raio: float, cor: Color, qtd: int, d
 	_solta(raiz, p, pos)
 
 
+## Fagulhas dos portais que saem do volume de um corpo e sobem se apagando.
+static func _fagulhas(raiz: Node, pos: Vector3, meio: Vector3, cor: Color, qtd: int, tam: float, vida: float, vel: float) -> CPUParticles3D:
+	var p := B.fagulhas_sempre(cor, qtd, 0.1, tam, vel, vida)
+	p.one_shot = true
+	p.explosiveness = 0.75
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = meio
+	p.spread = 32.0
+	p.damping_min = vel * 0.3
+	p.damping_max = vel * 0.7
+	p.emitting = false
+	_solta(raiz, p, pos)
+	return p
+
+
 static func _tufos(nome: String, tam: float, qtd: int, dura: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.name = nome
@@ -689,29 +867,17 @@ const MOSTRA := ["nasce", "nasce_gelo", "nasce_chefe", "morre", "morre_fogo", "m
 static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 	var peito := pos + CIMA
 	match nome:
-		"nasce":
-			_boneco(raiz, "enfumado", pos)
-			nasce(raiz, pos, "enfumado")
-		"nasce_gelo":
-			_boneco(raiz, "cuspidor_geada", pos)
-			nasce(raiz, pos, "cuspidor_geada")
-		"nasce_chefe":
-			_boneco(raiz, "bruto_elite", pos)
-			nasce(raiz, pos, "bruto_elite", 1.9)
-		"morre":
-			morre(raiz, pos, "enfumado")
-		"morre_fogo":
-			morre(raiz, pos, "lobo_brasa")
-		"morre_gelo":
-			morre(raiz, pos, "lobo_gelo")
-		"morre_lodo":
-			morre(raiz, pos, "lodinho")
-		"morre_pedra":
-			morre(raiz, pos, "bruto_pedra", 1.4)
-		"morre_agua":
-			morre(raiz, pos, "peixe_homem")
-		"morre_sombra":
-			morre(raiz, pos, "vulto")
+		"nasce", "nasce_gelo", "nasce_chefe":
+			var k: String = {"nasce": "enfumado", "nasce_gelo": "cuspidor_geada", "nasce_chefe": "bruto_elite"}[nome]
+			nasce(raiz, pos, k, 1.9 if nome == "nasce_chefe" else 1.0, _boneco(raiz, k, pos).visual)
+		"morre", "morre_fogo", "morre_gelo", "morre_lodo", "morre_pedra", "morre_agua", "morre_sombra":
+			var k: String = {"morre": "enfumado", "morre_fogo": "lobo_brasa", "morre_gelo": "lobo_gelo", "morre_lodo": "lodinho", "morre_pedra": "bruto_pedra",
+					"morre_agua": "peixe_homem", "morre_sombra": "vulto"}[nome]
+			var e = _boneco(raiz, k, pos)
+			morre(raiz, pos, k, _tam_de(e))
+			e.Combate.cadaver(e.visual, pos + Vector3(1.0, 0, 1.5), false)
+			desfaz(e)
+			e.queue_free()
 		"animal":
 			cai(raiz, pos, Color(0.5, 0.36, 0.26))
 		"prepara", "garra", "punho", "tonto":

@@ -7,6 +7,7 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
 
 const VELOCIDADE := 4.4
 const ALCANCE := 1.5
@@ -219,7 +220,7 @@ func _mover(n, d: Dictionary, delta: float) -> void:
 			d["cd"] = RECARGA
 			_tocar(n, d, "attack")
 			alvo.take_hit(dano_de(n), n)
-			Fx.burst(alvo.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.75, 0.4), 6, 4.0, 0.08, 0.3)
+			Inimigos.golpe_amigo(main, alvo.global_position + Vector3(0, 1.0, 0), n.global_position)
 	else:
 		# chegou de volta na banca
 		if d["fora"]:

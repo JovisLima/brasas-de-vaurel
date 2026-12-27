@@ -6,6 +6,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const MuralhaScript = preload("res://scripts/muralha.gd")
+const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
 
 const TOWER_RANGE := 13.0
 const TOWER_DAMAGE := 18.0
@@ -318,6 +319,7 @@ func _laco_process() -> void:
 			Fx.float_text(e.global_position + Vector3(0, 2.0, 0), "Preso!", Color(0.95, 0.8, 0.5))
 			health = 0.0
 			Fx.play("pano", 0.0, 0.1)
+			Inimigos.laco_aperta(main, global_position, LACO_RAIO)
 			remove_from_group("traps")
 			var tw := spikes.create_tween()
 			tw.tween_property(spikes, "scale", Vector3(0.3, 1.0, 0.3), 0.15)
@@ -354,8 +356,7 @@ func _trap_process(delta: float) -> void:
 
 ## Os espinhos sobem e descem (e o anel do Mestre das Engenhocas).
 func mostrar_disparo(alcance: float) -> void:
-	if alcance > TRAP_RADIUS:
-		Util.ring(main, global_position, Color(0.75, 0.75, 0.78), alcance)
+	Inimigos.espinhos_sobem(main, global_position, maxf(alcance, TRAP_RADIUS), alcance > TRAP_RADIUS)
 	var tw := spikes.create_tween()
 	tw.tween_property(spikes, "position:y", 0.0, 0.05)
 	tw.tween_property(spikes, "position:y", -0.3, 0.4)
@@ -410,13 +411,7 @@ func _shoot(target: Node3D) -> void:
 
 ## A bola de fogo da torre (convidado: só ela, sem dano). Some por conta própria: a torre pode cair no meio do voo.
 static func desenhar_tiro(raiz: Node, de: Vector3, ate: Vector3, fria: bool, ao_chegar := Callable()) -> void:
-	var bolt := Util.mesh(raiz, Util.sphere(0.15), Color(0.3, 0.27, 0.25)) if fria else Util.mesh(raiz, Util.sphere(0.2), Color(1.0, 0.55, 0.2), Vector3.ZERO, 4.0)
-	bolt.global_position = de
-	var tw := bolt.create_tween()
-	tw.tween_property(bolt, "global_position", ate, 0.18)
-	if ao_chegar.is_valid():
-		tw.tween_callback(ao_chegar)
-	tw.tween_callback(bolt.queue_free)
+	Inimigos.tiro_torre(raiz, de, ate, fria, ao_chegar)
 
 
 func _bolt_hit(target) -> void:
@@ -442,7 +437,7 @@ func mostrar_apagada(sim: bool) -> void:
 	flame.visible = not sim
 	flame_light.visible = not sim and not brasa_fria
 	if sim:
-		Fx.smoke(global_position + Vector3(0, topo, 0), 0.6)
+		Inimigos.torre_apaga(main, global_position + Vector3(0, topo, 0))
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:
