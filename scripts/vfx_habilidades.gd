@@ -687,7 +687,7 @@ static func _impacto(e: Efeito) -> void:
 
 static func _critico(e: Efeito) -> void:
 	K.estrela(e.main, Vector3.ZERO, 1.7, OURO, {"dura": 0.3, "giro": randf_range(-0.3, 0.3)}).global_position = e.pos + CIMA * 1.2
-	K.aro(e.main, _deitado(e.pos + CIMA * 1.1), 0.25, 1.5, OURO, {"pontas": "onda", "fundo": 0.2, "largura": 0.35, "dupla": 1.0, "some": 0.3})
+	K.aro(e.main, _deitado(e.pos + CIMA * 1.1), 0.2, 0.9, OURO, {"pontas": "onda", "fundo": 0.2, "largura": 0.28, "some": 0.22})
 	M.faiscas(e.main, e.pos + CIMA * 1.1, 0.6, e.pal, {"qtd": 10, "vel": 5.0})
 
 
@@ -858,18 +858,16 @@ static func _cura_em(main, q, atraso: float = 0.0, dura: float = 0.8) -> void:
 	K.estrela(q, CIMA * 1.25, 0.65, CURA, {"dura": 0.35, "atraso": atraso + 0.1})
 
 
-## Fogo que fica em quem está queimando.
+## Fogo que fica em quem está queimando. Espera o impacto passar para não brigar com o efeito do golpe.
 static func _fogo_no_corpo(q, pal: Dictionary, dura: float) -> void:
 	if q == null or not C.ok(q):
 		return
 	_solta_no(q, "FogoNoCorpo")
 	var r := clampf(float(q.get("hit_radius")) if q.get("hit_radius") != null else 0.6, 0.5, 2.6)
-	var o: Vector3 = (q as Node3D).global_position
-	var no := M.petalas(q, o, r * 1.15, r * 3.3, pal, {"pontas": "chama", "petalas": 1.0, "boca": 1.15, "curva": 1.0, "sobe": 1.0, "dura": dura, "abre": minf(0.1, 0.2 / dura), "corre": 2.2,
-			"dupla": false, "corpo": 0.55, "riscos": Vector2(2.0, 0.7)})
+	var no := M.linguas(q, r * 0.8, r * 2.3, pal, {"tam": 0.4 + r * 0.8, "dura": dura, "atraso": 0.12})
 	if no != null:
 		no.name = "FogoNoCorpo"
-	M.faiscas(q, o + CIMA * r * 1.4, r * 0.7, pal, {"qtd": 6, "vida": 0.8, "gravidade": -2.2, "vel": 1.8})
+	M.faiscas(q, (q as Node3D).global_position + CIMA * r * 1.4, r * 0.7, pal, {"qtd": 6, "vida": 0.8, "gravidade": -2.2, "vel": 1.8, "atraso": 0.12})
 
 
 ## Tontura: três estrelas correm em roda em cima da cabeça.

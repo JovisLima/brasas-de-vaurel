@@ -173,8 +173,8 @@ class Golpe extends RefCounted:
 static func _corte(g: Golpe) -> void:
 	var op: Dictionary = (ARMAS.get(g.arma, {}).get("corte", {}) as Dictionary).duplicate()
 	op["ritmo"] = g.ritmo()
-	if g.nivel > 0:
-		op["some"] = maxf(0.4, float(op.get("some", 0.0)))
+	op["segura"] = 0.09
+	op["some"] = maxf(0.42, float(op.get("some", 0.0))) if g.nivel > 0 else float(op.get("some", 0.34))
 	if PONTA.has(g.nome):
 		_estocada(g, float(PONTA[g.nome]), op)
 	else:
@@ -214,7 +214,7 @@ static func _estocada(g: Golpe, largura: float, op: Dictionary) -> void:
 		o2.erase(k)
 	var j := Coreografia.janela(g.nome)
 	o2["tempo"] = clampf((float(Coreografia.feito(g.nome)["acerto"]) - float(j[0])) * 0.8 / g.ritmo(), 0.02, 0.1)
-	o2["some"] = 0.22 if g.nivel == 0 else 0.34
+	o2["some"] = 0.27 if g.nivel == 0 else 0.36
 	K.estocada(g.raiz, mao - dir * 0.25, ate, largura, g.pal, o2)
 
 

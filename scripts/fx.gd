@@ -571,6 +571,7 @@ func float_text(pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.6)) -
 	var tw := l.create_tween()
 	tw.tween_property(l, "global_position", l.global_position + Vector3(0, 1.4, 0), 0.9)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.9).set_delay(0.3)
+	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.8).set_delay(0.3)  # senão a letra some e fica o contorno
 	tw.tween_callback(l.queue_free)
 
 
@@ -626,11 +627,14 @@ func numero(pos: Vector3, valor: float, forte: bool = false, eficacia: int = 0, 
 		n.scale = Vector3.ONE
 		n.offset = Vector2(0, 40)
 		l.add_child(n)
-		n.create_tween().tween_property(n, "modulate:a", 0.0, 0.3).set_delay(0.4)
+		var tn := n.create_tween().set_parallel()
+		tn.tween_property(n, "modulate:a", 0.0, 0.3).set_delay(0.4)
+		tn.tween_property(n, "outline_modulate:a", 0.0, 0.25).set_delay(0.4)
 	var tw := l.create_tween()
 	tw.tween_property(l, "scale", Vector3.ONE, 0.12)
 	tw.parallel().tween_property(l, "global_position", l.global_position + Vector3(lado * 0.35, 0.9, 0), 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.3).set_delay(0.4)
+	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.25).set_delay(0.4)
 	tw.tween_callback(l.queue_free)
 
 

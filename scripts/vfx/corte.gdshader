@@ -26,6 +26,7 @@ uniform float corpo = 0.72;
 uniform float forca = 1.0;
 uniform float brilho = 1.0;
 uniform float semente = 0.0;
+uniform float puxa = 0.0;        // m: desenha como se estivesse mais perto da câmera, para passar por cima de quem apanha
 uniform vec3 cor_miolo : source_color = vec3(1.0, 0.93, 0.8);
 uniform vec3 cor_luz : source_color = vec3(1.0, 0.5, 0.16);
 uniform vec3 cor_borda : source_color = vec3(0.3, 0.1, 0.03);
@@ -39,6 +40,8 @@ void vertex() {
 	float k = clamp(v_idade / (segura + some), 0.0, 1.0);
 	VERTEX += NORMAL * cresce * sai(k);
 	VERTEX.y -= cai * k * k;
+	vec3 v = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	POSITION = PROJECTION_MATRIX * vec4(v * (1.0 - puxa / max(length(v), puxa * 2.0 + 0.1)), 1.0);
 }
 
 void fragment() {

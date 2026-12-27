@@ -829,6 +829,8 @@ static func _mat(pal: Dictionary, op: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("qual", M.PONTAS.get(String(op.get("pontas", "chama")), M.PONTAS["chama"]))
 	m.set_shader_parameter("modo", int(op.get("modo", 0)))
 	m.set_shader_parameter("semente", float(op.get("semente", randf())))
+	# o corte passa por cima de quem ele acerta; o aro fica atrás dos corpos, que é o que dá a volta
+	m.set_shader_parameter("puxa", float(op.get("puxa", 0.0 if int(op.get("modo", 0)) == 2 else 0.9)))
 	for k in ["grosso", "dentes", "fundo", "inclina", "lambe", "treme", "segura", "some", "cresce", "cai", "corre", "riscos", "dupla", "corpo"]:
 		if op.has(k):
 			m.set_shader_parameter(k, op[k])

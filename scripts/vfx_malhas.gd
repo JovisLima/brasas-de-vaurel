@@ -14,6 +14,7 @@
 ##   lajes(raiz, pos, raio, pal, op)         o chão quebra em placas que saltam e tombam
 ##   cratera / fenda                         rachadura quente em roda / em risco comprido
 ##   petalas / coluna                        estouro em pontas / riscos de luz em pé
+##   linguas(pai, raio, altura, pal, op)     fogo que pega num corpo e anda com ele
 ##   poeira / estilhacos / faiscas / clarao  rolos de poeira, pedaços, riscos, chão aceso + luz curta
 ##   rastro(no, ...) / solta(...) / projetil(...)  fita presa a um osso, peça na mão, peça que voa em arco
 ##   impacto(raiz, pos, raio, pal, op)       a receita pronta: junta as de cima na ordem certa
@@ -293,6 +294,35 @@ static func coluna(raiz: Node, pos: Vector3, raio: float, altura: float, pal: Di
 	var topo := float(op.get("afina", 0.8))
 	return petalas(raiz, pos, raio * topo, altura, pal, _com({"pontas": "agulha", "petalas": 1.0, "curva": 1.0, "sobe": 1.0, "abre": 0.09,
 			"dura": 0.5, "corre": 1.1, "riscos": Vector2(3.0, 0.16), "corpo": 0.5, "dupla": false}, _com(op, {"boca": 1.0 / maxf(0.05, topo)})))
+
+
+## Fogo num corpo: línguas soltas presas a `pai` (vão com ele). `raio` e `altura` são os do corpo, em metros.
+## op: "qtd" (7), "tam" (altura de uma língua, m; altura·0,42), "dura" (2 s), "ritmo" (0,6 s cada vida), "corpo" (0,85).
+static func linguas(pai: Node3D, raio: float, altura: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(pai):
+		return null
+	var qtd := C.n(int(op.get("qtd", 7)))
+	var tam := float(op.get("tam", altura * 0.42))
+	var dura := float(op.get("dura", 2.0))
+	var ritmo := float(op.get("ritmo", 0.6))
+	var m := _mat("chama", pal, op)
+	m.set_shader_parameter("dura", dura)
+	m.set_shader_parameter("corpo", float(op.get("corpo", 0.85)))
+	m.set_shader_parameter("puxa", raio * 1.6)
+	var mm := _multi(_quadro(), qtd)
+	var giro := randf() * TAU
+	for i in qtd:
+		var a := giro + i * 2.399
+		var k := (i + 0.5) / qtd
+		# o corpo afina para cima
+		var r := raio * lerpf(1.0, 0.5, k)
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(sin(a) * r, altura * lerpf(0.06, 0.86, k), cos(a) * r)))
+		mm.set_instance_custom_data(i, Color(fposmod(i * 0.618, 1.0), randf(), tam * randf_range(0.8, 1.2), ritmo * randf_range(0.8, 1.25)))
+	var no := _peca(pai, "Linguas", null, m, pai.global_position, 0.0)
+	var l := raio + tam
+	_no_multi(no, mm, m, AABB(Vector3(-l, -0.5, -l), Vector3(l * 2.0, altura + tam * 2.5, l * 2.0)))
+	_relogio(no, m, dura, op)
+	return no
 
 
 ## Rolos de poeira empurrados para fora, rente ao chão, que recebem a luz da cena.

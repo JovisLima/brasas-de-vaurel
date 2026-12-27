@@ -2,15 +2,16 @@
 _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura por trecho._
 
 ## Fluxo do golpe do jogador (`scripts/player.gd`)
-1. `golpear(forte)` (~l.984): mira, `_anim_golpe`, som, espera `tempo_do_acerto(forte)`.
-2. `_attack(forte, so_dano)` (~l.1071): rastro (`Combate.rastro` se sem corpo), anel no carregado, acerto no arco. No convidado manda `Rede.acao.rpc_id(1, "atacar", ...)` e só faz o visual.
+1. **Controles** (`game.gd`, remapeáveis): botão direito = combo (segurar repete), botão esquerdo = ataque pesado (segurar carrega), E e R = habilidades da classe, Q e C = Especial e Suprema da arma lendária, Tab = troca de arma, F = interagir. Os dois botões passam por `player._passo_dos_golpes`; `golpear(forte, carregado, segurado)` escolhe o golpe em `combos.gd`, toca o corpo e espera `tempo_do_acerto`.
+2. `_attack(forte, so_dano, nome)`: dano, alcance e forma (arco, linha ou círculo) do golpe `nome` em `Combos.GOLPES`, conferidos por `Combos.acerta`. No convidado manda `Rede.acao.rpc_id(1, "atacar", ...)` com o nome do golpe e só faz o visual.
 3. Dano em inimigo: `enemy.gd: take_hit(amount, from, el = "")` (`el` = elemento do golpe, ver "Elementos") → `reagir(...)`, `_die()` → `Combate.cadaver`. Colosso: `boss.gd`. Inimigos do Tripo: `inimigo_tripo.gd` (`morrer()`).
 4. Dano em jogador: `player.gd: take_damage(amount, from)`. Estruturas/NPC/sino também têm `take_damage`.
 
 ## Armas e habilidades
 - Tabela: `Game.WEAPONS` (`scripts/game.gd` ~l.146): `dano`, `alcance`, `recarga`, `cor`, `habilidade` (texto da passiva), `especial`/`suprema` (7 lendárias).
 - Execução: `scripts/hab_arma.gd: usar(p, forte)` → efeitos de jogo (`_area_dano`, `aliados`, `fonte`) e `visual(main, [...], difundir)`.
-- Especial = tecla C (recarga); Suprema = Tab (enche com `Game.SUPREMA_GOLPES`).
+- Especial = tecla Q (recarga); Suprema = C (enche com `Game.SUPREMA_GOLPES`). Recarga e fúria são de cada arma.
+- Duas armas: `weapon_id` na mão e `arma_b` no cinto (com `arma_b_cd` e `furia_b`); `player.trocar_arma()` (Tab) troca as duas com o gesto de guardar e sacar, `player.equipar(id)` põe na mão e manda a antiga para o cinto. As duas vão no salvamento e na rede.
 - Status em inimigo: `lentidao`, `burn`, `stun`, `mark` (enemy.gd). Combos entre ofícios: `combo_para`, `_aplicar_combo`.
 - Comuns por bioma: `enemy.LOCAIS_DA_TERRA` + `do_bioma()` trocam os comuns nos acampamentos e na Fenda de cada terra; regiões e ruínas têm lista própria (`main.AREAS/NINHOS`, `ruinas.RUINAS`). `KINDS[k]["lento"]` = lentidão no jogador ao acertar; `"cuspe"` = cor da bola (atira de longe). Visual: `inimigo_tripo.VARIANTES` (modelo de outro tipo + `tinta`/`cor_brilho` no shader).
 
@@ -33,22 +34,24 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - Depois de disparar, `_trava_t` segura o corpo virado para o disparo; `corpo.passo_livre` faz as pernas andarem de lado ou de costas. Fotos e vídeo: `tests/fotos_mira.tscn`.
 
 ## Animação
-- `scripts/corpo.gd`: corpo do jogador por código/IK + clipes do Meshy. `golpear(forte, especial, nome)` devolve o nome do golpe; `fracao_acerto()` = fração do golpe em que o dano sai (**ponto de sincronia do VFX de impacto**); `em_golpe()`. Golpes: combos por tipo de arma, "giro" (carregado), "pancada" (habilidades), "conjurar"/"conjurar_forte" (cetro; pose por código, `Corpo.CONJURAR`).
-- `scripts/camada_golpes.gd`: combos das armas de mão com clipes CC0 (`GOLPES` por tipo, mesma ordem de `Corpo.COMBOS`; "t" = [início, fim, acerto]). Golpe não desloca o personagem (pedido do usuário). `Corpo.golpes_novos = false` volta aos golpes por código.
+- `scripts/corpo.gd`: corpo do jogador por código/IK + clipes do Meshy. `golpear(forte, especial, nome)` devolve o nome do golpe; `fracao_acerto()` = fração do golpe em que o dano sai (**ponto de sincronia do VFX de impacto**); `em_golpe()`, `em_coreografia()`, `preparar(nome)` (pose do pesado segurado).
+- **`scripts/coreografia.gd`** (SkeletonModifier3D depois de `porte_arma.gd`): os golpes de todas as armas e o gesto de todas as habilidades do jogador. Os movimentos são quadros-chave em texto: `movimentos.gd` (armas; formato explicado no topo) e `movimentos_hab.gd` (habilidades). Ele faz as curvas, atrasa a arma em relação ao corpo, alinha o fio ao corte, solta as pernas quando o jogador anda e avisa os momentos: "comeca", "corte", "acerto", os de "eventos" e "prepara" → `player.evento_do_golpe` → som e efeito.
+- **`scripts/combos.gd`**: `ARMAS` (combo, pesado e carregado de cada arma), `GOLPES` (dano, tempo, alcance, forma, atordoamento de cada golpe), `LENDARIAS` e `OFICIOS` (movimento de cada habilidade). **Arma nova**: linha em `Combos.ARMAS` + golpes em `GOLPES` + movimentos + receita em `vfx_golpes.gd` + som em `sons_golpes.gd`; conferir com `tests/palco_golpes.tscn` e `tests/fotos_combos.tscn` (mede velocidade da arma, pulso e chão).
+- `scripts/camada_golpes.gd`: clipes CC0 de golpe (`GOLPES` por tipo). Só para quem bate sem nome de golpe (testes, boneco antigo); o jogador usa a coreografia. Golpe não desloca o personagem (pedido do usuário).
 - `scripts/porte_arma.gd`: como a arma é levada fora da luta (parado, andando, correndo, montado, menus): sempre em pé, porque a câmera do jogo desce 53° e uma arma a mais de 37° do prumo já aparece caída. No punho (`Equipamento.punho`), +Y corre pelo cabo até a ponta e **+X é o lado dos dedos, para onde olha o fio** (o `fio` do `corpo.gd` é esse lado). Ação nova que ocupe o braço da arma entra em `_livre()`. Arma ou pose nova: rodar `tests/armas_na_mao.tscn`.
 - `scripts/camada_acoes.gd`: gestos fora do combate (`Corpo.agir(nome, ponto)`); a arma some enquanto a mão segura outra coisa. Golpe, esquiva e habilidade cortam o gesto (`Corpo.parar_acao`).
 - `scripts/suaviza_corpo.gd`: passagem entre ações do jogador; uma ação nova do corpo precisa aparecer em `acao_agora()` (e em `DURA`, se quiser tempo próprio), sem mistura própria.
 - Clipes do jogador: `.glb` do Meshy (13–14 animações) via `Tripo._clipes_proprios`; Kenney em `assets/modelos/personagens/animacoes/` (attack, death, idle, punch, run, walk).
-- **Não há** clipe de "conjurar magia". O gesto de conjurar é pose por código em `corpo.gd` (`CONJURAR` = [acúmulo, estocada, pausa, volta]; `_conjurar_estado`; mão esquerda livre via `esq_abs`), também no corpo com clipes (`_clipes` força código). Outra magia com preparo nas mãos: novo nome em `CONJURAR` ou clipe novo (3d-artist/Blender).
+- Conjurar não é um gesto só: cada habilidade tem o seu movimento em `movimentos_hab.gd`, e o efeito sai no "acerto" dele.
 - Monstros: `Modelos.tocar_monstro()` → `acao(nome)` no visual (ex.: `enfumado_visual.gd`).
 
 ## Pontos de integração com VFX
 | Momento | Onde ligar |
 |---|---|
 | Preparação / telegraph | `Combate.brilho_preparo`, `Combate.aviso_colosso`, `enemy._telegraph` |
-| Execução do golpe | `corpo.golpear` / `player._anim_golpe`; rastro `rastro_arma.gd` |
+| Execução do golpe | avisos da coreografia → `VfxGolpes.evento` / `VfxHabilidades.gesto` e `SonsGolpes.evento` (chamados por `player.evento_do_golpe` em cada máquina) |
 | Impacto | instante `corpo.fracao_acerto()`; `enemy.reagir` → `VfxImpacto.golpe` (corpo a corpo, por arma) ou `Fx.faiscas` (torre/vigia), `Fx.pausa_acerto`, `HabArma.visual` |
-| Habilidade | `hab_arma.usar` → `visual` (novo `tipo`) |
+| Habilidade | `hab_arma.usar` → `visual` (novo `tipo`, desenhado em `vfx_habilidades.gd`) |
 | Morte do inimigo | `enemy._die` → `Combate.cadaver` (lugar da desintegração) |
 | Coop | sinal `fx_arma` (`comunicacao.gd`); colossos: `Rede.efeito` tipo "colosso" (`enemy._vfx_colosso`) |
 
@@ -60,6 +63,6 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 ## Cetro de Brasa Negra (magia profana) — integração
 - Dados: `HabArma.PROFANO[0|1]` (acúmulo, alcance, vel, raio/dano, escala/raio do visual, desintegração). Lógica em `HabArma._orbe_profano` (anfitrião/solo): acúmulo → orbe anda por `process_frame` → 1º inimigo ou fim → `_area_profana`.
 - Tipos de `HabArma.visual`: `profano_acumulo`, `profano_orbe` (de, ate, vel), `profano_explosao` (apaga o orbe do grupo `orbe_profano` mais perto, shake/hit-stop locais), `profano_morte`, `chama_profana` (passiva).
-- Animação: `player._anim_conjurar(forte, acumulo)` toca o golpe "conjurar"/"conjurar_forte" já no clique; `corpo.tempo_pico(nome)` (= acúmulo + estocada) é igual a `PROFANO[i]["acumulo"]` (0,6 / 1,0 s), então o pico da estocada cai quando o orbe sai. No convidado chega por `anim_atual` ("golpe:conjurar:<n>"). Sem corpo: "attack" da Kenney atrasado para o fim do acúmulo.
+- Animação: movimentos `orbe_profano` e `eclipse_profano` (`movimentos_hab.gd`); o "acerto" deles é igual a `PROFANO[i]["acumulo"]` (0,6 / 1,0 s), então a estocada chega na ponta quando o orbe sai. No convidado chega por `anim_atual` ("golpe:<nome>:<n>").
 - Morte por magia: `enemy.morte_profana > 0` no golpe → `_remove` chama `MagiaProfana.desintegrar` (não em colossos). Convidado: `profano_morte` marca meta `morte_profana` no inimigo da foto → `main._aplicar_inimigos` desintegra em vez de `Combate.cadaver`.
 - Modelo emprestado: `Equipamento.MODELO_EMPRESTADO` (modelo de outra arma, tingido).
