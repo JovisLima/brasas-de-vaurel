@@ -128,7 +128,7 @@ const RECEITAS := {
 	"salto": "nevoa", "pouso": "nevoa", "badalada_classe": "ouro", "reparo": "ouro", "armar": "corda", "torre": "corda", "cancao": "verso", "refrao": "verso",
 	"laco": "corda", "rede": "corda", "brilho_cura": "cura", "milagre": "sal",
 	"anel": "ouro", "impacto": "ouro", "critico": "", "chama": "", "tonto": "ouro", "gelo": "", "sal": "", "marca": "", "respingo": "", "fio": "", "onda_sal": "",
-	"badalada": "", "cura": "cura", "estilhacos": "", "chama_profana": "",
+	"badalada": "", "cura": "cura", "estilhacos": "", "chama_profana": "", "alvo": "ouro",
 }
 
 
@@ -742,6 +742,18 @@ static func _marca(e: Efeito) -> void:
 	var no := K.linhas(q, q.global_position + CIMA * (_cabeca(q) + 0.25), l, e.pal, {"largo": 0.07, "risca": 0.15, "segura": maxf(0.6, e.dur) - 0.4, "some": 0.3, "gira": 0.5, "afina": 0.35})
 	if no != null:
 		no.name = "MarcaDaTenaz"
+
+
+## Batedor e Caçador: quem está marcado anda com um alvo riscado nos pés, quatro pontas viradas para ele.
+static func _alvo(e: Efeito) -> void:
+	var q = _perto(e)
+	if q == null:
+		return
+	_solta_no(q, "Alvo")
+	var c := K.circulo(q, q.global_position, e.raio, "alvo", e.pal, {"partes": 4.0, "abre": 0.18, "segura": maxf(0.2, e.dur - 0.5), "some": 0.3, "gira": 0.12, "pulsa": 0.8, "enche": 0.04, "traco": 0.03})
+	if c != null:
+		c.name = "Alvo"
+	K.aro(e.main, _deitado(q.global_position + CIMA * 0.15), e.raio * 2.4, e.raio * 0.95, e.pal, {"pontas": "agulha", "largura": 0.4, "some": 0.25, "corpo": 0.6})
 
 
 static func _respingo(e: Efeito) -> void:

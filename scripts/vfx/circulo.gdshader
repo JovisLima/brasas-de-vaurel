@@ -5,7 +5,7 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shado
 #include "res://scripts/vfx/comum.gdshaderinc"
 
 uniform float raio = 5.0;    // m
-uniform int desenho = 0;     // 0 sino, 1 onda, 2 fio, 3 casco, 4 sol, 5 lua, 6 pauta, 7 sal
+uniform int desenho = 0;     // 0 sino, 1 onda, 2 fio, 3 casco, 4 sol, 5 lua, 6 pauta, 7 sal, 8 alvo
 uniform float partes = 8.0;  // repetições em volta
 uniform float traco = 0.045; // m, metade da largura do risco
 uniform float abre = 0.28;   // s se riscando
@@ -98,6 +98,10 @@ float desenha(vec2 p, vec2 q, float r, float a, float par, float passo) {
 		vec2 n = q - vec2(0.0, alto);
 		d = min(d, length(n * vec2(0.8, 1.25)) - 0.026);
 		d = min(d, segmento(n, vec2(0.028, 0.0), vec2(0.028, 0.15)));
+	} else if (desenho == 8) {
+		// pontas cheias viradas para o meio
+		float y = q.y - 0.42;
+		d = max(abs(q.x) - 0.4 * y, y - 0.4);
 	} else {
 		float nuvem = em_volta(vec2(a / VOLTA * 9.0, r * 1.3 + semente), r, passo, vec2(9.0, 1.3)).b;
 		d = max(0.0, abs(r - 0.93) - 0.05 * nuvem);
