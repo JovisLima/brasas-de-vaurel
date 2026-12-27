@@ -801,7 +801,7 @@ func set_estado(d: Dictionary) -> void:
 		slot_arma.dica += "\nNo cinto: %s (%s troca)" % [d["arma_b"], Game.tecla("trocar_arma")]
 	slot_arma.acao = "arma_especial" if arma_cd >= 0.0 else ""
 	slot_arma.atualizar(maxf(arma_cd, 0.0), "", float(d.get("furia", -1.0)))
-	_habilidade(slot_q, ArvoreTela.icone_habilidade(of_id, false))
+	_habilidade(slot_q, ArvoreTela.icone_habilidade(of_id, false, String(d.get("skill_vez", ""))))
 	_habilidade(slot_r, ArvoreTela.icone_habilidade(of_id, true))
 	slot_q.atualizar(0.0 if d["skill_pronto"] else float(d["skill"]))
 	var s2 := float(d.get("skill2", -1.0))

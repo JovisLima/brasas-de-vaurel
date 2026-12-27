@@ -311,6 +311,11 @@ static func visual(main, a: Array, difundir: bool = false) -> void:
 			VfxBaluarte.muralha(main, _jogador_perto(main, pos), raio, cor, dur)
 		"pancada_escudo":
 			VfxBaluarte.pancada(main, pos, raio, cor)
+		# --- armas de tiro (scripts/tiro.gd) e Mago (scripts/mago.gd e vfx_mago.gd); carregados aqui, sem ciclo de preload ---
+		"tiro":
+			load("res://scripts/tiro.gd").visual(main, a)
+		"mago_vez", "mago_fileira", "mago_cadeia", "mago_conjuncao", "mago_chao", "mago_estouro", "centelha":
+			load("res://scripts/vfx_mago.gd").tocar(main, a)
 		# --- Cetro de Brasa Negra (magia profana, scripts/magia_profana.gd) ---
 		"profano_acumulo":
 			# preso em quem conjura (o jogador mais perto de `pos`), na ponta do cetro; raio = escala

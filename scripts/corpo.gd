@@ -23,6 +23,7 @@ const TIPO_ARMA := {
 	"cetro_brasa_negra": "lanca",
 	"lamina_sino": "lamina", "espada_vigia": "lamina", "espada_sal": "lamina",
 	"maca_fonte": "maca", "badalo_arauto": "maca", "tenaz_carapacu": "maca",
+	"cajado_aprendiz": "cajado", "cajado_triade": "cajado",
 	"maos": "soco",
 }
 const DUAS_MAOS := ["martelo", "lanca"]
@@ -43,6 +44,7 @@ const COMBOS := {
 	"lanca": ["estocada", "estocada_alta", "varrida"],
 	"lamina": ["diagonal", "subida", "estocada_curta"],
 	"maca": ["cima", "lado"],
+	"cajado": ["estocada_curta", "estocada_curta", "lado"],
 	## mãos nuas: dois socos retos e um de lado
 	"soco": ["estocada_curta", "estocada_curta", "lado"],
 }
@@ -67,7 +69,7 @@ const CLIPE_GOLPES := {
 	"soco": {"clipe": "Punch_Combo", "partes": [[0.3, 0.95, 0.65], [0.85, 1.6, 1.27]]},
 }
 ## Combo de cada tipo de arma (duas mãos no combo 2).
-const CLIPE_TIPO := {"machado": "arma1", "lamina": "arma1", "maca": "arma1", "martelo": "arma2", "lanca": "arma2", "soco": "soco"}
+const CLIPE_TIPO := {"machado": "arma1", "lamina": "arma1", "maca": "arma1", "cajado": "arma1", "martelo": "arma2", "lanca": "arma2", "soco": "soco"}
 ## Os golpes tocados pelo clipe duram um pouco mais que os do corpo por código (o clipe tem mais movimento).
 const CLIPE_DURACAO := 1.3
 ## Esquiva rolante: pedaço do clipe e quanto dura (o deslocamento é do player.gd, ROLL_TIME).
@@ -342,10 +344,10 @@ static func giro_cambalhota(u: float, tem_corpo: bool) -> Array:
 ## `nome` vazio escolhe o golpe da vez no combo da arma; `inicio` = quanto do preparo já foi feito (ataque pesado).
 func golpear(forte: bool = false, especial: bool = false, nome: String = "", inicio: float = 0.0) -> String:
 	if nome == "" and not especial and tem_combo():
-		nome = Combos.nome(arma_id, 2) if forte else golpe_da_vez()
-	if Combos.da_arma(arma_id, nome):
+		nome = Combos.nome(arma_dos_golpes(), 2) if forte else golpe_da_vez()
+	if Combos.da_arma(arma_dos_golpes(), nome):
 		# o pesado e o carregado recomeçam o combo
-		_combo_i = (Combos.ARMAS[arma_id]["combo"] as Array).find(nome) + 1
+		_combo_i = (Combos.ARMAS[arma_dos_golpes()]["combo"] as Array).find(nome) + 1
 	if nome == "":
 		if forte:
 			nome = "giro"
@@ -383,8 +385,8 @@ func golpear(forte: bool = false, especial: bool = false, nome: String = "", ini
 		var segura := float(f.get("segura", 0.0))
 		golpe_ini = clampf(inicio, 0.0, segura)
 		coreo.ritmo = 1.0
-		if Combos.da_arma(arma_id, nome):
-			coreo.ritmo = clampf((float(f.get("prox", f["dur"])) - segura) / Combos.recarga(arma_id, nome), 0.9, 1.6)
+		if Combos.da_arma(arma_dos_golpes(), nome):
+			coreo.ritmo = clampf((float(f.get("prox", f["dur"])) - segura) / Combos.recarga(arma_dos_golpes(), nome), 0.9, 1.6)
 		var ate := maxf(0.03, float(f["acerto"]) - golpe_ini)
 		golpe_dur = (float(f["dur"]) - golpe_ini) / coreo.ritmo
 		_golpe_acerto = (ate / coreo.ritmo) / golpe_dur
@@ -444,14 +446,19 @@ func em_coreografia() -> bool:
 
 ## A arma na mão tem golpes próprios (combos.gd) e este corpo sabe fazê-los.
 func tem_combo() -> bool:
-	return coreo != null and Combos.ARMAS.has(arma_id)
+	return coreo != null and Combos.ARMAS.has(arma_dos_golpes())
+
+
+## De que arma são os golpes: a da mão, a não ser que a classe use os de outra (player.arma_dos_golpes).
+func arma_dos_golpes() -> String:
+	return String(dono.arma_dos_golpes()) if dono != null and dono.has_method("arma_dos_golpes") else arma_id
 
 
 ## Próximo golpe do combo; depois de uma pausa ele volta ao primeiro.
 func golpe_da_vez() -> String:
 	if _desde_golpe > golpe_dur + COMBO_PAUSA:
 		_combo_i = 0
-	return Combos.nome(arma_id, 0, _combo_i)
+	return Combos.nome(arma_dos_golpes(), 0, _combo_i)
 
 
 ## O botão do ataque pesado foi apertado: o corpo faz o começo do golpe `nome` e espera nele até soltar (golpear).

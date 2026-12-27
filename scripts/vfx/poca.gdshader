@@ -9,6 +9,7 @@ uniform vec2 meio = vec2(3.0);
 uniform int forma = 0;            // 0 roda · 1 faixa ao longo de +x
 uniform vec2 medida = vec2(0.0, 3.0);  // roda: x livre, raio · faixa: comprimento e meia largura
 uniform float curva = 0.0;        // faixa: barriga para o lado (m)
+uniform bool afunila = false;     // faixa: começa estreita e acaba redonda, sem canto reto
 uniform float nasce = 0.2;        // s para cobrir tudo
 uniform float vida = 2.5;         // s até começar a sumir
 uniform float some = 0.6;
@@ -55,6 +56,10 @@ void fragment() {
 		float u = clamp(x / medida.x, 0.0, 1.0);
 		float y = p.y - curva * 4.0 * u * (1.0 - u);
 		dentro = min(medida.y - abs(y), min(x + 0.4, medida.x + 0.4 - x));
+		if (afunila) {
+			float ponta = x - (medida.x - medida.y);
+			dentro = ponta > 0.0 ? medida.y - length(vec2(ponta, y)) : min(medida.y * mix(0.35, 1.0, smoothstep(0.0, 0.5, u)) - abs(y), x + 0.2);
+		}
 		k = u;
 	}
 	dentro = min(dentro, min(min(fora_da_roda(buraco_0), fora_da_roda(buraco_1)), min(fora_da_roda(buraco_2), fora_da_roda(buraco_3))));

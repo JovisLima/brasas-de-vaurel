@@ -629,12 +629,15 @@ static func poca(raiz: Node, pos: Vector3, raio_m: float, el: String, op: Dictio
 	return _no_chao(raiz, "Poca", m, Vector2.ONE * raio_m * 1.12, pos, 0.0, float(op.get("vida", 2.5)) + float(op.get("some", 0.6)), op, -2.5)
 
 
-## O mesmo ao longo de uma faixa (reta ou curva), que nasce de `de` para `ate`.
+## O mesmo ao longo de uma faixa (reta ou curva), que nasce de `de` para `ate`. "afunila": começa estreita e acaba redonda.
 static func faixa(raiz: Node, de: Vector3, ate: Vector3, meia: float, el: String, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
 	var m := _mat_poca(el, op)
 	var r := _faixa(m, de, {"ate": ate, "meia": meia, "curva": op.get("curva", 0.0)})
+	if op.get("afunila", false):
+		m.set_shader_parameter("afunila", true)
+		r[0] += Vector2.ONE * meia * 0.36  # o ruído da beira passa da medida: o quadro não pode cortar
 	return _no_chao(raiz, "Faixa", m, r[0], r[1], r[2], float(op.get("vida", 2.5)) + float(op.get("some", 0.6)), op, -2.5)
 
 

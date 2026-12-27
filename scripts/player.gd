@@ -19,6 +19,9 @@ const VisualJogador = preload("res://scripts/visual_jogador.gd")
 const Escudo = preload("res://scripts/escudo.gd")
 const Baluarte = preload("res://scripts/baluarte.gd")
 const Bardo = preload("res://scripts/bardo.gd")
+const Tiro = preload("res://scripts/tiro.gd")
+const Mago = preload("res://scripts/mago.gd")
+const Elementos = preload("res://scripts/elementos.gd")
 const EstadosElementais = preload("res://scripts/estados_elementais.gd")
 const ALTURA := 1.85
 const PaisagemSonora = preload("res://scripts/paisagem_sonora.gd")
@@ -149,6 +152,7 @@ var oficio := "fundidor":
 		oficio = v
 		baluarte.parar()
 		bardo.parar()
+		mago.parar()
 		# cada ofício tem o seu personagem do Tripo
 		if is_node_ready():
 			_montar_modelo()
@@ -200,6 +204,8 @@ var escudo_no: Node3D
 var baluarte := Baluarte.new(self)
 ## Bardo: os acordes da harpa e as Harmonias que este jogador recebeu (bardo.gd).
 var bardo := Bardo.new(self)
+## Mago: a Roda dos Elementos e os poderes (mago.gd).
+var mago := Mago.new(self)
 var armor_parts: Array = []
 ## Golpes que acertaram (o Badalo do Arauto badala a cada 5).
 var hit_count := 0
@@ -245,6 +251,7 @@ var _aviso_esquiva := 0.0
 ## Mira: o mouse mexeu há pouco (golpe vai para o cursor); senão a mira ajuda a achar o inimigo da frente.
 var _mouse_t := -99.0
 var _mouse_ult := Vector2.ZERO
+var _clique_t := -99.0  # o último clique, para as armas de tiro
 ## Mira das habilidades de disparo: segurar a tecla mira, soltar dispara. `mira_acao` = tecla segurada ("" = não mira).
 var mira_acao := ""
 var _mira_no: MiraDisparo
@@ -263,6 +270,8 @@ const GIRO_VEL := 16.0
 const GIRO_GOLPE := 40.0
 ## Dano do golpe comum nos alvos além do primeiro.
 const DANO_EXTRA := 0.65
+## Arma de tiro (arco, cajado): até onde ela também colhe árvore e pedra, em metros.
+const TIRO_COLHE := 2.4
 ## Quanto tempo o ataque pesado está sendo segurado (-1 = não está preparando).
 var carga := -1.0
 ## Toques guardados (s que ainda valem), há quanto tempo o botão do combo está apertado e o "solte primeiro".
@@ -1021,10 +1030,10 @@ func foto_efeitos() -> Array:
 	var intocavel := esquiva_left if esquiva_left > ROLL_TIME + 0.05 else 0.0
 	if areas.is_empty() and maxf(maxf(maxf(protecao_left, revide_left), maxf(abates_left, pele_left)),
 			maxf(maxf(pouso_left, escudo_left), maxf(maxf(refrao_guerra_left, hino_left), maxf(intocavel, cancao_left)))) <= 0.0 \
-			and not baluarte.ativo() and not bardo.ativo() and males.is_empty():
+			and not baluarte.ativo() and not bardo.ativo() and males.is_empty() and not mago.ativo():
 		return []
 	return [protecao, protecao_left, revide_left, abates_left, abates_seguidos, pele_left, pouso_left, escudo_left,
-		refrao_guerra_left, hino_left, intocavel, cancao_cura, areas, baluarte.foto(), males, bardo.foto()]
+		refrao_guerra_left, hino_left, intocavel, cancao_cura, areas, baluarte.foto(), males, bardo.foto(), mago.foto()]
 
 
 ## Convidado: recebe foto_efeitos() do próprio personagem.
@@ -1047,6 +1056,7 @@ func aplicar_efeitos(f: Array) -> void:
 	baluarte.aplicar(f[13] if f.size() > 13 else [])
 	males = Dictionary(f[14]).duplicate() if f.size() > 14 else {}
 	bardo.aplicar(f[15] if f.size() > 15 else [])
+	mago.aplicar(f[16] if f.size() > 16 else [])
 
 
 ## Personagem de outro jogador: segue a posição que chega pela rede.
@@ -1490,7 +1500,7 @@ func _passo_dos_golpes(delta: float, pode: bool) -> void:
 			_quer_combo = 0.0
 			carga = 0.0
 			if corpo != null:
-				corpo.preparar(Combos.nome(weapon_id, 1))
+				corpo.preparar(Combos.nome(arma_dos_golpes(), 1))
 			_preparar_pesado(0.0, pesado or combo)
 		elif _quer_combo > 0.0:
 			_quer_combo = 0.0
@@ -1499,7 +1509,7 @@ func _passo_dos_golpes(delta: float, pode: bool) -> void:
 
 ## O ataque pesado está sendo preparado: segue a mira, avisa quando enche e bate quando o botão solta.
 func _preparar_pesado(delta: float, segura: bool) -> void:
-	_mirar(float(Game.WEAPONS[weapon_id]["alcance"]) + 1.0)
+	_mirar(alcance_da_mao() + 1.0)
 	_trava_t = maxf(_trava_t, 0.12)
 	var antes := carga
 	carga += delta
@@ -1592,8 +1602,8 @@ func golpear(forte: bool = false, carregado: bool = false, segurado: float = 0.0
 		return
 	var nome := ""
 	if corpo != null and corpo.tem_combo():
-		nome = Combos.nome(weapon_id, 2 if carregado else 1) if forte else corpo.golpe_da_vez()
-	_mirar(float(Game.WEAPONS[weapon_id]["alcance"]) + float(Combos.golpe(nome, forte)["alcance"]))
+		nome = Combos.nome(arma_dos_golpes(), 2 if carregado else 1) if forte else corpo.golpe_da_vez()
+	_mirar(alcance_da_mao() + float(Combos.golpe(nome, forte)["alcance"]))
 	_anim_golpe(forte, false, nome, segurado)
 	if nome == "":  # os golpes com nome assobiam na hora do corte (sons_golpes.gd)
 		Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
@@ -1621,11 +1631,12 @@ func tempo_do_acerto(forte: bool) -> float:
 
 
 func _recarga_golpe(forte: bool, nome: String = "") -> float:
-	return Combos.recarga(weapon_id, nome, forte)
+	return Combos.recarga(arma_dos_golpes(), nome, forte)
 
 
 ## Para onde vai o golpe: o cursor do mouse (se mexeu há pouco), o analógico direito do controle,
-## ou o inimigo mais perto na frente (ajuda de mira, até 70° para cada lado).
+## ou o inimigo mais perto na frente (ajuda de mira, até 70° para cada lado). Com arma de tiro, quem ataca pelo mouse
+## mira sempre no cursor, e a ajuda prefere quem está mais na linha: de longe, o mais perto pode estar bem de lado.
 func _mirar(reach_max: float) -> void:
 	if remoto:
 		return
@@ -1633,7 +1644,11 @@ func _mirar(reach_max: float) -> void:
 	if joy.length() > 0.3:
 		facing = Vector3(joy.x, 0, joy.y).normalized()
 		return
-	if Time.get_ticks_msec() / 1000.0 - _mouse_t < 3.0 and main != null and main.camera != null:
+	var tiro := Combos.de_tiro(arma_dos_golpes())
+	var agora := Time.get_ticks_msec() / 1000.0
+	if Input.get_mouse_button_mask() != 0:
+		_clique_t = agora
+	if (agora - _mouse_t < 3.0 or (tiro and agora - _clique_t < 3.0)) and main != null and main.camera != null:
 		var para := _para_o_cursor()
 		if para != Vector3.ZERO:
 			facing = para
@@ -1647,8 +1662,11 @@ func _mirar(reach_max: float) -> void:
 		var dist := to.length() - float(e.hit_radius)
 		if dist > reach_max + 1.5 or to.length() < 0.05:
 			continue
-		if facing.dot(to.normalized()) < 0.34:
+		var na_frente := facing.dot(to.normalized())
+		if na_frente < 0.34:
 			continue
+		if tiro:
+			dist *= 2.5 - 1.5 * na_frente
 		if dist < melhor_d:
 			melhor_d = dist
 			melhor = to
@@ -1656,11 +1674,9 @@ func _mirar(reach_max: float) -> void:
 		facing = melhor.normalized()
 
 
-## Inimigos que este jogo enxerga. No convidado eles são só o visual que chega do anfitrião e ficam fora do grupo.
+## Inimigos que este jogo enxerga no andar em que o jogador está (Util.no_andar).
 func inimigos() -> Array:
-	if Rede.cliente():
-		return main.inimigos_rede.values().filter(func(e): return is_instance_valid(e))
-	return get_tree().get_nodes_in_group("enemies")
+	return Util.no_andar(global_position, Util.inimigos_a_vista(main))
 
 
 ## Medidas da mira da habilidade ligada a `acao`; vazio = não é disparo (sai na hora, como sempre).
@@ -1671,9 +1687,13 @@ func dados_da_mira(acao: String) -> Dictionary:
 		"skill":
 			if oficio == "batedor":
 				return {"forma": "leque", "alcance": SLING_RANGE, "cos": SLING_COS, "max": 1, "cor": COR_FUNDA}
+			if mago.eh():
+				return mago.mira(acao)
 		"skill2":
 			if oficio == "batedor" and tem_q2():
 				return _dados_da_chuva()
+			if mago.eh() and tem_q2():
+				return mago.mira(acao)
 	return {}
 
 
@@ -1728,6 +1748,9 @@ func _passo_da_mira(delta: float, livre: bool, andar: Vector3) -> bool:
 		# B no controle também monta armadilha: neste quadro ele só cancela
 		return Input.is_action_just_pressed("build_trap")
 	facing = _direcao_da_mira(dados, andar, delta)
+	if String(dados["forma"]) == "alvo":
+		mago.mira_dist = _distancia_da_mira(dados, delta)
+		dados["dist"] = mago.mira_dist
 	if not is_instance_valid(_mira_no):
 		_mira_no = MiraDisparo.new()
 		main.add_child(_mira_no)
@@ -1858,7 +1881,7 @@ func _direcao_da_mira(dados: Dictionary, andar: Vector3, delta: float) -> Vector
 		var para_joy := Vector3(joy.x, 0, joy.y).normalized()
 		return _girar_para(para_joy, 18.0 * delta) if is_instance_valid(_mira_no) else para_joy
 	if _mira_mouse:
-		var para := _para_o_cursor()
+		var para := _para_o_cursor(String(dados["forma"]) == "alvo")
 		return para if para != Vector3.ZERO else facing
 	if not is_instance_valid(_mira_no):
 		_mira_no_analogico = false  # mira nova: a ajuda volta a valer
@@ -1876,6 +1899,23 @@ func _direcao_da_mira(dados: Dictionary, andar: Vector3, delta: float) -> Vector
 	return _girar_para(frente, 14.0 * delta) if is_instance_valid(_mira_no) else frente
 
 
+## A que distância a mira de lugar ("alvo") cai: no cursor do mouse, no tanto que o analógico direito inclina (sem pular
+## quando o dedo solta e ele volta ao meio) ou, no controle sem analógico, em cima do inimigo mais alinhado.
+func _distancia_da_mira(dados: Dictionary, delta: float) -> float:
+	var longe := float(dados["alcance"])
+	var joy := Input.get_vector("mira_esq", "mira_dir", "mira_cima", "mira_baixo") if InputMap.has_action("mira_esq") else Vector2.ZERO
+	if joy.length() > 0.3:
+		var quer := clampf(joy.length(), 0.0, 1.0) * longe
+		return move_toward(float(dados["dist"]), quer, 24.0 * delta) if is_instance_valid(_mira_no) else quer
+	if _mira_mouse:
+		return clampf(_ate_o_cursor(true).length(), 1.0, longe)
+	if _mira_no_analogico:
+		return float(dados["dist"])
+	var vivos: Array = inimigos().filter(func(e): return e.health > 0.0 and String(e.get("bicho")) != "foge")
+	var perto := MiraDisparo.no_leque(vivos, global_position, facing, longe + 2.0, 0.5, 1)
+	return minf(Util.flat_dist(perto[0].global_position, global_position), longe) if not perto.is_empty() else Mago.R_PERTO
+
+
 ## O analógico direito já apontou nesta mira.
 var _mira_no_analogico := false
 
@@ -1885,7 +1925,14 @@ func _girar_para(alvo: Vector3, passo: float) -> Vector3:
 
 
 ## Direção do jogador ao ponto do chão embaixo do cursor (zero se o cursor está em cima dele).
-func _para_o_cursor() -> Vector3:
+func _para_o_cursor(no_relevo: bool = false) -> Vector3:
+	var para := _ate_o_cursor(no_relevo)
+	return para.normalized() if para.length() > 0.3 else Vector3.ZERO
+
+
+## Do jogador ao ponto embaixo do cursor, na altura do peito (assim o cursor em cima de um inimigo aponta para ele). Para a
+## direção basta o plano dos pés de quem mira; `no_relevo` procura no chão de lá: na ladeira, a distância muda metros.
+func _ate_o_cursor(no_relevo: bool = false) -> Vector3:
 	if main == null or main.camera == null:
 		return Vector3.ZERO
 	var cam: Camera3D = main.camera
@@ -1894,8 +1941,11 @@ func _para_o_cursor() -> Vector3:
 	var d := cam.project_ray_normal(mp)
 	if absf(d.y) <= 0.01:
 		return Vector3.ZERO
-	var para := (o + d * ((global_position.y + 0.8 - o.y) / d.y) - global_position) * Vector3(1, 0, 1)
-	return para.normalized() if para.length() > 0.3 else Vector3.ZERO
+	var q := o + d * ((global_position.y + 0.8 - o.y) / d.y)
+	if no_relevo and absf(global_position.y - main.altura(global_position)) < 1.2:
+		for i in 3:
+			q = o + d * ((main.altura(q) + 0.8 - o.y) / d.y)
+	return (q - global_position) * Vector3(1, 0, 1)
 
 
 func _input(event: InputEvent) -> void:
@@ -1905,6 +1955,8 @@ func _input(event: InputEvent) -> void:
 		_mira_mouse = false
 	elif event is InputEventMouseMotion or event is InputEventMouseButton:
 		_mira_mouse = true
+		if event is InputEventMouseButton:
+			_clique_t = Time.get_ticks_msec() / 1000.0
 	if event is InputEventMouseMotion and event.position.distance_to(_mouse_ult) > 2.0:
 		_mouse_ult = event.position
 		_mouse_t = Time.get_ticks_msec() / 1000.0
@@ -1918,11 +1970,15 @@ func _virar_corpo(delta: float) -> void:
 
 
 ## O golpe chega: dano, efeitos da arma e coleta em quem está dentro dele. `nome` = golpe do combo da arma
-## (combos.gd); vazio é o golpe de sempre, e `forte` sem nome é o carregado que varre em volta.
+## (combos.gd); vazio é o golpe de sempre, e `forte` sem nome é o carregado que varre em volta. Nas armas de tiro
+## ("forma": "tiro") quem leva o golpe até o alvo é o projétil (tiro.gd), que chama _acertar quando chega.
 func _attack(forte: bool = false, so_dano: bool = false, nome: String = "") -> void:
+	if nome == "" and Combos.de_tiro(arma_dos_golpes()):
+		nome = Combos.nome(arma_dos_golpes(), 2 if forte else 0)
 	var w: Dictionary = Game.WEAPONS[weapon_id]
-	var g: Dictionary = Combos.golpe(nome, forte)
-	var reach_max := float(w["alcance"]) + float(g["alcance"])
+	var g: Dictionary = dados_do_tiro(nome) if Combos.eh_tiro(nome) else Combos.golpe(nome, forte)
+	var tiro: bool = String(g["forma"]) == "tiro"
+	var reach_max := alcance_da_mao() + float(g["alcance"])
 	if not so_dano:
 		# o golpe do convidado chega pela rede um pouco antes ou depois da hora: a diferença fica para o próximo
 		attack_cd = _recarga_golpe(forte, nome) + (maxf(attack_cd, 0.0) if remoto else 0.0)
@@ -1931,39 +1987,63 @@ func _attack(forte: bool = false, so_dano: bool = false, nome: String = "") -> v
 			_anim_golpe(forte)
 		if nome == "":
 			Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
-	if corpo == null:
+	if corpo == null and not tiro:
 		Combate.rastro(self, facing, reach_max, Combate.cor_da_arma(w, forte), forte)
 	if forte and nome == "":
 		Util.ring(main, global_position, Color(1.0, 0.6, 0.25), reach_max)
 	if Rede.cliente():
 		# o golpe é calculado pelo anfitrião; aqui só a animação, o som e a sensação do acerto
 		Rede.acao.rpc_id(1, "atacar", [facing, forte, nome])
+		if tiro:
+			Tiro.soltar(self, nome, g, reach_max, forte, 0.0)  # sem dano: só o desenho, na hora do clique
+			return
 		var alvos_cli := _alvos_no_arco(reach_max, g)
 		if not alvos_cli.is_empty():
 			_sentir_golpe(forte)
 			PaisagemSonora.acerto(alvos_cli, forte, global_position, false)
 		return
 
-	var hit_enemy := false
-	var dmg := float(w["dano"]) * damage_mult() * float(g["dano"]) * baluarte.contragolpe()
+	var dmg: float = mago.dano_da_arma() * damage_mult() * float(g["dano"]) * baluarte.contragolpe()
 	if forte and (nome == "" or Combos.nivel(nome) == 2):
 		dmg *= 1.0 + talento("carregado")
-	var acertos: Array = []
 	var coleta0 := gather
-	var colheu := false
 	if forte:
 		gather *= 2
+	if tiro:
+		Tiro.soltar(self, nome, g, reach_max, forte, dmg)
+		_colher_de_perto(minf(reach_max, TIRO_COLHE), forte)
+		gather = coleta0
+		return
+	var alvos: Array = []
 	for t in Util.no_andar(global_position, get_tree().get_nodes_in_group("hittable")):
 		var to: Vector3 = t.global_position - global_position
 		to.y = 0.0
-		if not Combos.acerta(g, facing, to, float(t.hit_radius), reach_max):
+		if Combos.acerta(g, facing, to, float(t.hit_radius), reach_max):
+			alvos.append(t)
+	var colheu := alvos.any(func(t): return t.is_in_group("recursos"))
+	var hit_enemy := _acertar(alvos, dmg, g, forte)
+	# árvores, pedras e sal do cenário (enfeites do mapa) também dão o recurso
+	if not colheu and not hit_enemy and main != null and main.coleta != null:
+		main.coleta.golpe(self, reach_max, forte)
+	gather = coleta0
+
+
+## Um golpe da arma chegou nestes `alvos`: dano, passiva da arma, Suprema e a sensação do acerto. É o mesmo caminho para
+## o corpo a corpo (_attack) e para o projétil (tiro.gd). Só no anfitrião ou solo. `el`: elemento, quando não é o da arma
+## na mão. `op`, do projétil: "segue" = o mesmo golpe já acertou antes (não enche a Suprema outra vez), "quieto" = foi
+## agora mesmo (sem outro tremor e outro som), "extra" = já atravessou alguém, "fracao" = parte do dano, "onde" = onde
+## bateu. Devolve true se acertou algum inimigo.
+func _acertar(alvos: Array, dmg: float, g: Dictionary, forte: bool, el: String = "", op: Dictionary = {}) -> bool:
+	var acertos: Array = []
+	for t in alvos:
+		if not is_instance_valid(t):
 			continue
-		var golpe := dmg
+		var golpe := dmg * float(op.get("fracao", 1.0))
+		var inimigo: bool = t.is_in_group("enemies")
 		# o golpe normal pega cheio no primeiro inimigo e mais fraco nos outros do arco
-		if not forte and t.is_in_group("enemies") and not acertos.is_empty() and talento("arco_cheio") <= 0.0:
+		if inimigo and not forte and talento("arco_cheio") <= 0.0 and (not acertos.is_empty() or bool(op.get("extra", false))):
 			golpe *= DANO_EXTRA
-		if t.is_in_group("enemies"):
-			hit_enemy = true
+		if inimigo:
 			if weapon_id == "martelo_pedra":
 				t.burn(3.0, self)
 				HabArma.visual(main, ["chama", t.global_position, 1.0, Color(1.0, 0.5, 0.18), 3.0], true)
@@ -1978,27 +2058,68 @@ func _attack(forte: bool = false, so_dano: bool = false, nome: String = "") -> v
 				HabArma.visual(main, ["sal", t.global_position, 1.0, Color(0.95, 0.8, 0.88), 0.0], true)
 			golpe = _habilidade_antes(t, golpe) * _critico(t)
 			acertos.append(t)
-		if t.is_in_group("recursos"):
-			colheu = true
-		t.take_hit(golpe, self)
-		if float(g["tonto"]) > 0.0 and is_instance_valid(t) and t.is_in_group("enemies"):
+		if inimigo and el != "":
+			t.take_hit(golpe, self, el)
+		else:
+			t.take_hit(golpe, self)
+		if float(g["tonto"]) > 0.0 and is_instance_valid(t) and inimigo:
 			t.stun(float(g["tonto"]))
-	# árvores, pedras e sal do cenário (enfeites do mapa) também dão o recurso
-	if not colheu and not hit_enemy and main != null and main.coleta != null:
-		main.coleta.golpe(self, reach_max, forte)
-	gather = coleta0
-	if hit_enemy:
+	if acertos.is_empty():
+		return false
+	if not bool(op.get("quieto", false)):
+		var onde: Vector3 = op.get("onde", global_position)
 		if remoto:
-			Fx.play_em("impacto", global_position, 0.0)
+			Fx.play_em("impacto", onde, 0.0)
 		else:
 			Fx.play("impacto", -3.0 if forte else -8.0)
-		PaisagemSonora.acerto(acertos, forte, global_position, remoto)
+		PaisagemSonora.acerto(acertos, forte, onde, remoto)
 		if not remoto:
 			_sentir_golpe(forte)
+	if not bool(op.get("segue", false)):
 		_habilidade_depois(acertos, dmg)
-		baluarte.acertou(acertos, dmg)
-		if Game.WEAPONS[weapon_id].has("suprema"):
-			furia = mini(Game.SUPREMA_GOLPES, furia + (2 if forte else 1))
+	baluarte.acertou(acertos, dmg)
+	if Game.WEAPONS[weapon_id].has("suprema") and not bool(op.get("segue", false)):
+		furia = mini(Game.SUPREMA_GOLPES, furia + (2 if forte else 1))
+	return true
+
+
+## Arma de tiro também junta material: o que estiver a até `alcance` metros na frente leva um golpe comum.
+func _colher_de_perto(alcance: float, forte: bool) -> void:
+	for t in Util.no_andar(global_position, get_tree().get_nodes_in_group("recursos")):
+		var to: Vector3 = (t.global_position - global_position) * Vector3(1, 0, 1)
+		if t.is_in_group("hittable") and Combos.acerta(Combos.SEM_NOME, facing, to, float(t.hit_radius), alcance):
+			t.take_hit(0.0, self)
+			return
+	if main != null and main.coleta != null:
+		main.coleta.golpe(self, alcance, forte)
+
+
+## De que arma são os golpes que o corpo faz: a da mão. Uma classe pode usar os de outra (o Mago com o cetro atira).
+func arma_dos_golpes() -> String:
+	return Mago.CETRO_COMO if weapon_id == Mago.CETRO and mago.eh() else weapon_id
+
+
+## Até onde vai o golpe comum do que está na mão (m).
+func alcance_da_mao() -> float:
+	return float(Game.WEAPONS[arma_dos_golpes()]["alcance"])
+
+
+## Elemento do que esta mão causa (Elementos.do_golpe): o da arma, ou o da vez para o Mago que atira.
+func elemento_da_mao() -> String:
+	return mago.elemento() if mago.atira() else Elementos.da_arma(weapon_id)
+
+
+## Os números do golpe de tiro `nome` (combos.gd), já com o que a classe e a árvore mudam. É sempre uma cópia.
+func dados_do_tiro(nome: String) -> Dictionary:
+	var g: Dictionary = Combos.golpe(nome).duplicate()
+	if mago.eh():
+		mago.no_tiro(g, nome)
+	return g
+
+
+## Mago: fogo, gelo e raio dele fazem efeito mais depressa (estados_elementais.gd).
+func forca_elemental(el: String) -> float:
+	return mago.forca_elemental(el)
 
 
 ## Inimigos no alcance e na frente do golpe (o convidado usa para sentir o acerto na hora).
@@ -2084,6 +2205,10 @@ func _habilidade_depois(acertos: Array, dmg: float) -> void:
 					if Util.flat_dist(e.global_position, onde) - float(e.hit_radius) < 3.0:
 						e.lentidao(2.0, 0.6)
 						e.take_hit(dmg * 0.5, self)
+		"cajado_triade":
+			hit_count += 1
+			if hit_count % TRIADE_GOLPES == 0 and is_instance_valid(acertos[0]):
+				_centelha(acertos[0], acertos, dmg * TRIADE_DANO)
 		"maca_fonte":
 			golpes_fonte += 1
 			if golpes_fonte >= 4 and not (minha_fonte != null and is_instance_valid(minha_fonte)):
@@ -2099,6 +2224,26 @@ func _habilidade_depois(acertos: Array, dmg: float) -> void:
 						if is_instance_valid(e):
 							e.stun(1.5)
 							HabArma.visual(main, ["tonto", e.global_position, 1.0, Color(1.0, 0.78, 0.3), 1.5], true)
+
+
+## Cajado da Tríade: a cada tantos golpes, uma centelha pula do primeiro alvo para o vizinho mais perto.
+const TRIADE_GOLPES := 3
+const TRIADE_PULO := 6.0
+const TRIADE_DANO := 0.6
+
+
+func _centelha(de: Node3D, ja_feridos: Array, dmg: float) -> void:
+	var melhor: Node3D = null
+	var md := TRIADE_PULO
+	for e in Util.no_andar(de.global_position, get_tree().get_nodes_in_group("enemies")):
+		var d: float = Util.flat_dist(e.global_position, de.global_position) - float(e.hit_radius)
+		if d < md and e.health > 0.0 and not e in ja_feridos:
+			md = d
+			melhor = e
+	if melhor == null:
+		return
+	HabArma.visual(main, ["centelha", de.global_position, 1.0, Elementos.cor(elemento_da_mao()), 0.0, melhor.global_position, elemento_da_mao()], true)
+	melhor.take_hit(dmg, self)
 
 
 ## Lança Maré-de-Sal: uma onda corre 7 m para a frente e fere quem estiver na linha.
@@ -2255,6 +2400,7 @@ func _tempo_da_arvore(delta: float) -> void:
 	hino_left -= delta
 	baluarte.contar(delta)
 	bardo.contar(delta)
+	mago.contar(delta)
 	if pele_left > 0.0:
 		pele_left -= delta
 		if pele_left <= 0.0 and talento("pele_onda") > 0.0:
@@ -2275,8 +2421,8 @@ func bonus_no_alvo(e) -> float:
 	return m
 
 
-## Este jogador derrubou um monstro (chamado por enemy.take_hit, antes de ele sumir).
-func derrubou(e) -> void:
+## Este jogador derrubou um monstro com um golpe do elemento `el` (chamado por enemy.take_hit, antes de ele sumir).
+func derrubou(e, el: String = "") -> void:
 	if talento("furia_abate") > 0.0:
 		abates_seguidos = mini(ABATES_MAX, abates_seguidos + 1)
 		abates_left = ABATES_TEMPO
@@ -2287,6 +2433,7 @@ func derrubou(e) -> void:
 		adiantar_r(skill2_cd)
 	if e.stun_left > 0.0:
 		adiantar_r(talento("rede_adianta"))
+	mago.derrubou(e, el)
 
 
 func adiantar_r(s: float) -> void:
@@ -2351,6 +2498,8 @@ func _use_skill() -> void:
 				return
 		if oficio == "baluarte":
 			baluarte.investir()
+		if mago.eh():
+			mago.lancar()
 		skill_cd = recarga_habilidade()
 		skill_rede = 0.6
 		Rede.acao.rpc_id(1, "habilidade", [facing])
@@ -2418,6 +2567,9 @@ func _use_skill() -> void:
 		if not remoto:
 			baluarte.investir()
 		baluarte.atropelar()
+	elif mago.eh():
+		skill_cd = recarga_habilidade()
+		mago.lancar()
 
 
 ## Fundidor: a onda de choque (Q, e o fim da Pele de Bigorna com Colosso de Ferro).
@@ -2548,7 +2700,7 @@ func _use_skill2() -> void:
 		if oficio == "andarilho":
 			_saltar()
 		skill2_cd = recarga_q2()
-		Rede.acao.rpc_id(1, "habilidade2", [facing])
+		Rede.acao.rpc_id(1, "habilidade2", [facing, mago.mira_dist] if mago.eh() else [facing])
 		if bardo.eh():
 			bardo.somar("d")
 		return
@@ -2634,6 +2786,8 @@ func efeito_q2() -> void:
 						e.take_hit(talento("rede_dano"), self)
 		"baluarte":
 			baluarte.erguer()
+		"mago":
+			mago.conjurar_r()
 
 
 ## Batedor: as pedras da chuva chegam ao chão.
@@ -2902,6 +3056,7 @@ func cair_morto() -> void:
 	abates_left = 0.0
 	baluarte.parar()
 	bardo.parar()
+	mago.parar()
 	# larga o que estava no meio: golpe, carga, mira e salto não podem continuar quando ele voltar
 	_cancelar_golpe()
 	_salto_t = 0.0

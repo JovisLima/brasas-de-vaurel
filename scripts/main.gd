@@ -4857,12 +4857,13 @@ func _update_hud() -> void:
 		"sino": bell.health, "sino_max": bell.max_health, "sino_nivel": bell.level,
 		"frag": Game.fragments, "chips": chips, "efeitos": _efeitos_do_jogador(),
 		"skill": ceil(player.skill_cd), "skill_pronto": player.skill_ready(),
+		"skill_vez": player.mago.elemento() if player.mago.eh() else "",
 		"skill2": maxf(0.0, ceil(player.skill2_cd)) if player.tem_q2() else -1.0,
 		"bardo": player.bardo.para_a_tela() if player.bardo.eh() else {},
 		"frasco": Vector2i(player.frasco, player.frasco_max()),
 		"arma": _texto_arma_hud() if lendaria else String(w.get("nome", "")),
 		"arma_icone": icone_arma(player.weapon_id),
-		"arma_elemento": Elementos.da_arma(player.weapon_id),
+		"arma_elemento": player.elemento_da_mao(),
 		"arma_b": String(Game.WEAPONS.get(player.arma_b, {}).get("nome", "")),
 		"arma_b_icone": icone_arma(player.arma_b) if player.arma_b != "" else "",
 		"arma_cd": player.arma_cd if lendaria else -1.0,
@@ -6446,7 +6447,7 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			if not p.dead and p.attack_cd <= 0.22:
 				p.facing = args[0]
 				var golpe := String(args[2]) if args.size() > 2 else ""
-				p._attack(args.size() > 1 and bool(args[1]), false, golpe if Combos.da_arma(p.weapon_id, golpe) else "")
+				p._attack(args.size() > 1 and bool(args[1]), false, golpe if Combos.da_arma(p.arma_dos_golpes(), golpe) else "")
 		"trocar_arma":
 			p.trocar_arma()
 		"rolar":
@@ -6466,6 +6467,8 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 		"habilidade2":
 			if not p.dead and p.tem_q2() and p.skill2_cd <= 0.5:
 				p.facing = args[0]
+				if args.size() > 1 and args[1] is float and is_finite(args[1]):
+					p.mago.mira_dist = args[1]  # onde a Conjunção do Mago cai; quem limita é ele
 				p.efeito_q2()
 		"progresso":
 			progressao.receber_progresso(p, String(args[0]), int(args[1]), Array(args[2]), String(args[3]).left(32) if args.size() > 3 else "")

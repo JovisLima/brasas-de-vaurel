@@ -14,6 +14,8 @@ const UMA_MAO := [[Vector3(-0.14, -0.41, 0.2), Vector3(-0.38, 0.9, 0.2)], [Vecto
 	[Vector3(-0.13, -0.34, 0.17), Vector3(-0.32, 0.94, 0.05)]]
 const PORTE := {
 	"machado": UMA_MAO, "lamina": UMA_MAO, "maca": UMA_MAO,
+	# em pé ao lado do corpo, como quem caminha com ele
+	"cajado": [[Vector3(-0.2, -0.36, 0.2), Vector3(-0.08, 0.99, 0.06)], [Vector3(-0.18, -0.36, 0.18), Vector3(-0.1, 0.98, 0.12)], [Vector3(-0.15, -0.31, 0.18), Vector3(-0.16, 0.97, 0.04)]],
 	# apoiado no ombro direito
 	"martelo": [[], [Vector3(0.0, -0.27, 0.23), Vector3(-0.12, 0.87, -0.46)], [Vector3(0.0, -0.25, 0.23), Vector3(-0.12, 0.87, -0.46)]],
 	# de pé ao lado do corpo

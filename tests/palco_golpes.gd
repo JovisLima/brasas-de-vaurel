@@ -59,6 +59,9 @@ class Palco extends Node3D:
 	func altura(_p) -> float:
 		return 0.0
 
+	func jogador_por_peer(_id: int) -> Node3D:
+		return player
+
 
 ## O que os efeitos precisam saber do jogador (player.gd de verdade tem o mesmo).
 class Dono extends CharacterBody3D:
@@ -263,12 +266,21 @@ func _mostrar(sim: bool) -> void:
 	get_viewport().disable_3d = not sim
 
 
+## As cenas que estendem o palco trocam quem golpeia e quem apanha.
+func _dono() -> Dono:
+	return Dono.new()
+
+
+func _alvo() -> Alvo:
+	return Alvo.new()
+
+
 func _novo(arma: String) -> void:
 	if p != null and is_instance_valid(p):
 		for c in palco.get_children():  # o que sobrou do golpe anterior também
 			c.queue_free()
 	await get_tree().process_frame
-	p = Dono.new()
+	p = _dono()
 	p.main = palco
 	p.weapon_id = arma
 	palco.add_child(p)
@@ -297,7 +309,7 @@ func _novo(arma: String) -> void:
 
 
 func _boneco(grupo: String, onde: Vector3) -> Alvo:
-	var r := Alvo.new()
+	var r := _alvo()
 	r.visible = com_alvo
 	r.add_to_group(grupo)
 	palco.add_child(r)

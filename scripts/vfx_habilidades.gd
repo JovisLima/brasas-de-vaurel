@@ -53,11 +53,17 @@ const CORTAM := ["corte_do_sino", "sino_rachado", "muralha_carapaca", "afundar",
 const DE_MAO := {"pele_de_bigorna": "fogo", "circulo_de_sal": "sal", "socorro_da_mare": "sal", "badalada": "ouro", "dobre_protetor": "ouro", "cancao": "verso", "refrao": "verso",
 	"acorde_c": "ouro", "acorde_d": "cura", "acorde_e": "verso"}
 
+## Os dois gestos do Mago têm desenho próprio, na ponta do cajado (vfx_mago.gd).
+const DO_MAGO := ["roda_dos_elementos", "conjuncao"]
+
 
 # ---------------------------------------------------------------- o corpo fazendo o gesto
 
 static func gesto(p, nome: String, ev: Array) -> void:
 	if not C.ok(p.main) or p.corpo == null or not G.visivel():
+		return
+	if nome in DO_MAGO:
+		load("res://scripts/vfx_mago.gd").gesto(p, nome, ev)
 		return
 	var da_arma: bool = nome in Combos.LENDARIAS.get(p.weapon_id, [])
 	match String(ev[1]):
