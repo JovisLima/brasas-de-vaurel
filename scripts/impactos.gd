@@ -164,10 +164,10 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 			Util.ring(main, pos, Color(0.95, 0.6, 0.3), float(args[0]))
 			Fx.play_em("estrondo", pos, 2.0)
 		"colosso_anim":
-			# animação de golpe do colosso no convidado (boss._animar): [id, clipe, até o golpe, giro, momento, corpo inteiro]
+			# animação de golpe do colosso no convidado (boss._animar): [id, clipe, até o golpe, giro, momento, corpo inteiro, solta]
 			var c = main.inimigos_rede.get(int(args[0]))
 			if c != null and is_instance_valid(c) and c.is_colossus:
-				c.animar_golpe(String(args[1]), float(args[2]), float(args[3]), float(args[4]), bool(args[5]))
+				c.animar_golpe(String(args[1]), float(args[2]), float(args[3]), float(args[4]), bool(args[5]), float(args[6]))
 		"colosso_luta":
 			# golpe do kit do colosso no convidado (luta_colosso.gd): [id, "prepara"/"acerta"/"para", números]
 			var cl = main.inimigos_rede.get(int(args[0]))

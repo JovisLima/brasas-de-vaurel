@@ -927,8 +927,8 @@ msgstr "The host closed the room."
 msgid "O Sino-Brasa toca. É o Dia %d."
 msgstr "The Emberbell tolls. It is Day %d."
 
-msgid "Volta à temporada salva no amanhecer em que ela parou, com o mesmo mapa, a mesma classe e o mesmo nível."
-msgstr "Back to the saved season, at the dawn where it stopped, with the same map, the same class and the same level."
+msgid "Volta à temporada salva de onde ela parou, com o mesmo mapa, a mesma classe e o mesmo nível."
+msgstr "Back to the saved season, right where it stopped, with the same map, the same class and the same level."
 
 msgid "Temporada nova"
 msgstr "New season"
@@ -1071,7 +1071,7 @@ msgstr "Quit the game?"
 msgid "Tudo o que é da conta já está salvo."
 msgstr "Everything on your account is already saved."
 
-msgid "Bem-vindo a Vaurel, %s! Agora escolha a sua classe."
+msgid "Boas-vindas a Vaurel, %s! Agora escolha a sua classe."
 msgstr "Welcome to Vaurel, %s! Now choose your class."
 
 msgid "Conquistas e Títulos"
@@ -3014,9 +3014,6 @@ msgstr "Save character"
 
 msgid "Criar personagem"
 msgstr "Create character"
-
-msgid "Personagem salvo. Bem-vindo a Vaurel, %s!"
-msgstr "Character saved. Welcome to Vaurel, %s!"
 
 msgid "%s ainda está bloqueado: abre com o renome."
 msgstr "%s is still locked: it opens with renown."
@@ -8271,9 +8268,6 @@ msgstr "the left stick"
 msgid "Ande com %s até um galho ou pedrinha e pegue com %s."
 msgstr "Move with %s to a twig or pebble and pick it up with %s."
 
-msgid "Golpeie uma árvore ou pedra com %s. Sem machado, 3 golpes dão 1 material."
-msgstr "Strike a tree or rock with %s. Without an axe, 3 hits yield 1 material."
-
 msgid "Segure %s até brilhar e solte: é o golpe carregado."
 msgstr "Hold %s until it glows, then release: that's the charged attack."
 
@@ -8366,9 +8360,6 @@ msgstr "Show me the controls"
 
 msgid "Me guie nesta temporada, como na primeira vez"
 msgstr "Guide me this season, like the first time"
-
-msgid "Dê um ataque pesado com %s."
-msgstr "Make a heavy attack with %s."
 
 msgid "no cinto"
 msgstr "on the belt"
@@ -8501,3 +8492,18 @@ msgstr "Dust Storm"
 
 msgid "O vento levanta a terra seca e descobre os veios: cada golpe de ferramenta numa pedra rende +1."
 msgstr "The wind lifts the dry earth and lays the veins bare: every tool hit on a rock gives +1."
+
+msgid "Golpeie uma árvore ou pedra (%s). Sem machado, 3 golpes dão 1 material."
+msgstr "Strike a tree or rock (%s). Without an axe, 3 hits yield 1 material."
+
+msgid "Dê um ataque pesado (%s). Segure para carregar e bater mais forte."
+msgstr "Make a heavy attack (%s). Hold to charge it and hit harder."
+
+msgid "Aperte %s para trocar a arma da mão pela do cinto (%s)."
+msgstr "Press %s to swap the weapon in your hand for the one on your belt (%s)."
+
+msgid "Troque de arma"
+msgstr "Swap weapons"
+
+msgid "Isso! Cada arma guarda a própria recarga enquanto está no cinto."
+msgstr "That's it! Each weapon keeps its own cooldown while on your belt."

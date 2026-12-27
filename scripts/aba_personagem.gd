@@ -59,6 +59,8 @@ func montar() -> void:
 	_criar.pressed.connect(_criar_personagem)
 	add_child(_criar)
 	resized.connect(_caber)
+	# na primeira vez a página é montada atrás da história: os textos só quebram as linhas, e encolhem, depois dela
+	_corpo.minimum_size_changed.connect(_caber)
 
 
 func abrir() -> void:

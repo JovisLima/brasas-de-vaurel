@@ -508,18 +508,18 @@ func _atirar_longe(delta: float) -> void:
 
 
 ## Animação de golpe aqui e nos convidados. `corpo`: o corpo inteiro (ele está plantado); senão, por cima da
-## passada. `ate`: segundos até acertar.
-func _animar(clipe: String, ate: float, giro: float = 0.0, momento: float = 0.55, corpo: bool = false) -> void:
-	animar_golpe(clipe, ate, giro, momento, corpo)
+## passada. `ate`: segundos até acertar. `solta`: nos golpes do kit, em quantos segundos ele já pode sair andando.
+func _animar(clipe: String, ate: float, giro: float = 0.0, momento: float = 0.55, corpo: bool = false, solta: float = 0.0) -> void:
+	animar_golpe(clipe, ate, giro, momento, corpo, solta)
 	if Rede.host():
-		Rede.a_todos(&"efeito", ["colosso_anim", global_position, [get_instance_id(), clipe, ate, giro, momento, corpo]])
+		Rede.a_todos(&"efeito", ["colosso_anim", global_position, [get_instance_id(), clipe, ate, giro, momento, corpo, solta]])
 
 
-func animar_golpe(clipe: String, ate: float, giro: float, momento: float, corpo: bool) -> void:
+func animar_golpe(clipe: String, ate: float, giro: float, momento: float, corpo: bool, solta: float) -> void:
 	if not _tripo():
 		Modelos.tocar_monstro(modelo, "atacar")
 	elif corpo:
-		modelo.especial(clipe, ate / momento)
+		modelo.especial(clipe, ate / momento, solta)
 	else:
 		modelo.golpe_andando(clipe, ate, giro, momento)
 

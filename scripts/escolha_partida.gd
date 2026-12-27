@@ -8,7 +8,7 @@ const Movimento = preload("res://scripts/movimento.gd")
 const DesafioScript = preload("res://scripts/desafio.gd")
 
 const TIPOS := {
-	"continuar": {"nome": "Continuar", "arte": "07_silencio_fundo", "desc": "Volta à temporada salva no amanhecer em que ela parou, com o mesmo mapa, a mesma classe e o mesmo nível."},
+	"continuar": {"nome": "Continuar", "arte": "07_silencio_fundo", "desc": "Volta à temporada salva de onde ela parou, com o mesmo mapa, a mesma classe e o mesmo nível."},
 	"nova": {"nome": "Temporada nova", "arte": "08_viajante_fundo", "desc": "Um mapa sorteado na hora, a vila no começo e a classe no nível 1. Aguente 20 noites e derrube o Silêncio."},
 	"desafio": {"nome": "Desafio da Semana", "arte": "02_rachadura_fundo", "desc": "O mesmo mapa e as mesmas regras para todo mundo nesta semana, valendo pontos. Não salva no meio."},
 }
