@@ -62,7 +62,7 @@ static func material() -> ShaderMaterial:
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://scripts/chao.gdshader")
 	for i in CAMADAS.size():
-		_material.set_shader_parameter("t%d" % i, _textura("res://assets/texturas/chao/%s.jpg" % CAMADAS[i]))
+		_material.set_shader_parameter("t%d" % i, com_mipmaps("res://assets/texturas/chao/%s.jpg" % CAMADAS[i]))
 	var ruido := NoiseTexture2D.new()
 	ruido.width = 256
 	ruido.height = 256
@@ -80,7 +80,7 @@ static func material_trilha() -> StandardMaterial3D:
 	if _trilha != null:
 		return _trilha
 	_trilha = StandardMaterial3D.new()
-	_trilha.albedo_texture = _textura("res://assets/texturas/chao/charco.jpg")
+	_trilha.albedo_texture = com_mipmaps("res://assets/texturas/chao/charco.jpg")
 	_trilha.albedo_color = Color(1.05, 0.92, 0.75)
 	_trilha.uv1_triplanar = true
 	_trilha.uv1_world_triplanar = true
@@ -119,7 +119,7 @@ static func material_paredao() -> StandardMaterial3D:
 	if _paredao != null:
 		return _paredao
 	_paredao = StandardMaterial3D.new()
-	_paredao.albedo_texture = _textura("res://assets/texturas/chao/pedreira.jpg")
+	_paredao.albedo_texture = com_mipmaps("res://assets/texturas/chao/pedreira.jpg")
 	_paredao.albedo_color = Color(0.78, 0.68, 0.6)
 	_paredao.uv1_triplanar = true
 	_paredao.uv1_world_triplanar = true
@@ -131,8 +131,8 @@ static func material_paredao() -> StandardMaterial3D:
 	return _paredao
 
 
-## Textura com mipmaps (o import padrão não gera), para não chiar de longe.
-static func _textura(caminho: String) -> Texture2D:
+## Textura com mipmaps (o import padrão não gera), para não chiar de longe. Serve também ao calçamento (vila_arte.gd).
+static func com_mipmaps(caminho: String) -> Texture2D:
 	var t: Texture2D = load(caminho)
 	if t == null:
 		return null
