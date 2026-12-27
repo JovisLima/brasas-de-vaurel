@@ -56,7 +56,10 @@ void fragment() {
 		float x = p.x + medida.x * 0.5;
 		float u = clamp(x / medida.x, 0.0, 1.0);
 		float y = p.y - curva * 4.0 * u * (1.0 - u);
-		dentro = min(medida.y - abs(y), min(x, medida.x - x));
+		// cantos redondos
+		float canto = medida.y * 0.8;
+		vec2 e = abs(vec2(x - medida.x * 0.5, y)) - vec2(medida.x * 0.5, medida.y) + canto;
+		dentro = canto - length(max(e, vec2(0.0))) - min(max(e.x, e.y), 0.0);
 		k = u;
 		q = vec2(x, y);
 	}
@@ -65,7 +68,7 @@ void fragment() {
 	float prog = clamp(t / tempo, 0.0, 1.0);
 	float cheio = smoothstep(-0.03, 0.03, prog * 1.04 - k);
 	float frente = exp(-abs(prog * 1.02 - k) * 16.0) * step(0.01, prog);
-	float fim = smoothstep(tempo - 0.16, tempo, t);
+	float fim = smoothstep(tempo - 0.16, tempo, t) * (1.0 - smoothstep(tempo + 0.05, tempo + 0.2, t));
 	float vida = smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(tempo, tempo + some, t));
 	// beira: um traço de ~12 cm, com respingo de cada elemento
 	float grao = texture(ruidos, v_m.xz * 0.35).b;
@@ -85,8 +88,8 @@ void fragment() {
 		base = 0.24;
 	} else if (elemento == 2) {
 		float r = forma == 0 ? length(p) : q.x;
-		float onda = sin(r * 5.0 + t * 7.0 + nuvem * 5.0);
-		des = smoothstep(0.72, 0.98, onda) * 0.8 * (0.5 + nuvem);
+		float onda = sin(r * 3.4 + t * 6.0 + nuvem * 2.4);
+		des = smoothstep(0.55, 1.0, onda) * 0.42 * (0.4 + nuvem);
 		base = 0.36;
 	} else if (elemento == 3) {
 		float passo_t = floor(t * 17.0);

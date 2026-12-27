@@ -23,6 +23,16 @@ func _novo(kind: String) -> void:
 		c.elementais.montar(c, el)
 
 
+## Câmera a mais: "cena" = baixa, ao lado de quem joga, com o colosso no fundo.
+func _enquadrar() -> void:
+	if camera_de != "cena":
+		super._enquadrar()
+		return
+	var de := quem.global_position
+	cam.global_position = de + Vector3(-9.0, 7.0, -9.5)
+	cam.look_at(de.lerp(c.global_position, 0.3) + Vector3(0, 1.8, 0))
+
+
 func _quieto() -> void:
 	super._quieto()
 	if c.elementais != null:

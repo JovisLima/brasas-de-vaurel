@@ -62,8 +62,8 @@ void fragment() {
 	float ir = clamp((t - vida) / some, 0.0, 1.0);
 	float cobre = smoothstep(0.0, 0.12, t / max(nasce, 0.01) * 1.12 - k);
 	// beira comida de ruído; no fim ela recua
-	float beira = dentro / min(larg, 5.0) + (grao - 0.5) * 0.55 + (nuvem - 0.5) * 0.3 - ir * 1.35;
-	float corpo = smoothstep(0.0, 0.22, beira) * cobre;
+	float beira = dentro / min(larg, 4.0) + (grao - 0.5) * 0.42 + (nuvem - 0.5) * 0.26 - ir * 0.8;
+	float corpo = smoothstep(0.0, 0.26, beira) * cobre * (1.0 - smoothstep(0.25, 1.0, ir + (grao - 0.5) * 0.35));
 	vec3 cor = vec3(0.0);
 	float alfa = 0.0;
 	if (elemento == 0) {
@@ -78,10 +78,12 @@ void fragment() {
 		float v1 = texture(ruidos, v_m.xz * 0.19 + semente).a;
 		float v2 = texture(ruidos, v_m.zx * 0.41 + semente * 5.0).a;
 		float risco = max(smoothstep(0.8, 0.96, v1), smoothstep(0.84, 0.97, v2) * 0.6);
-		float branco = clamp(0.28 + 0.55 * smoothstep(0.35, 0.75, grao) + risco * 0.5, 0.0, 1.0);
-		alfa = corpo * mix(0.55, 0.85, branco);
-		cor = mix(cor_borda * 1.2, mix(cor_luz, vec3(0.88, 0.96, 1.0), 0.7), branco) * alfa * 0.86;
-		cor += cor_luz * smoothstep(0.0, 0.1, beira) * (1.0 - smoothstep(0.1, 0.3, beira)) * cobre * 0.35;
+		// geada: chapa azul escura e lisa, com rachas claras e a beira branca de neve
+		float neve = smoothstep(0.55, 0.85, grao * 0.6 + nuvem * 0.5) * 0.4;
+		float beirada = 1.0 - smoothstep(0.08, 0.5, beira);
+		float branco = clamp(neve + risco * 0.75 + beirada * 0.55, 0.0, 1.0);
+		alfa = corpo * mix(0.62, 0.86, branco);
+		cor = mix(mix(cor_borda, cor_luz, 0.22 + 0.3 * nuvem), mix(cor_luz, vec3(0.9, 0.97, 1.0), 0.72), branco) * alfa * 0.8;
 	} else if (elemento == 2) {
 		vec2 q = p;
 		float esp;

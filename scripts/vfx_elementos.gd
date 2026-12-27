@@ -98,7 +98,12 @@ static func fendas(main: Node, pos: Vector3, rumos: Array, comp: float, meia: fl
 				var baixo := randf_range(0.8, 1.5)
 				chamas.append({"p": p2, "L": baixo, "w": baixo * 0.26, "at": tempo + corre * k + 0.25, "du": queima * randf_range(0.65, 1.0)})
 		V.estilhacos(main, de.lerp(ate, 0.35), 1.6, pal, {"atraso": tempo + corre * 0.35, "qtd": 7, "tam": 0.32, "vel": 8.0, "dir": d})
-		V.petalas(main, ate, 2.3, 3.0, pal, {"atraso": tempo + corre, "pende": d * 1.3, "dura": 0.55})
+		# a ponta da fenda estoura
+		for i in C.n(5):
+			var alto := randf_range(2.8, 4.4)
+			var q := _dir(TAU * i / 5.0)
+			chamas.append({"p": d * (r0 + comp) + q * 0.7, "L": alto, "w": alto * 0.17, "at": tempo + corre + randf() * 0.05, "du": randf_range(0.5, 0.75), "n": d * 0.7 + q * 0.5 + Vector3.UP})
+		V.faiscas(main, ate + Vector3(0, 0.4, 0), 2.2, pal, {"atraso": tempo + corre, "qtd": 9, "dir": d})
 	fitas(main, pos, chamas, pal)
 	V.impacto(main, pos, 3.4, pal, {"atraso": tempo, "peso": 1.2, "petalas": {"altura": 2.4}})
 	_ao_bater(main, pos, tempo, "fogo_brota", 2.0, 0.55)
@@ -125,8 +130,8 @@ static func erupcao(main: Node, pos: Vector3, raio: float, tempo: float, queima:
 		var a := TAU * (i + randf() * 0.7) / 16.0
 		var d := Vector3(cos(a), 0, sin(a))
 		var fora := 0.25 + 0.55 * randf()
-		var alto := lerpf(8.5, 3.6, fora) * randf_range(0.85, 1.15)
-		chamas.append({"p": d * raio * fora, "n": d * 0.55 + Vector3.UP, "L": alto, "w": alto * 0.13 + 0.12, "at": tempo + fora * 0.08, "du": randf_range(0.7, 1.0)})
+		var alto := lerpf(11.0, 3.8, fora) * randf_range(0.85, 1.15)
+		chamas.append({"p": d * raio * fora, "n": d * 0.4 + Vector3.UP, "L": alto, "w": alto * 0.12 + 0.2, "at": tempo + fora * 0.08, "du": randf_range(0.7, 1.0)})
 	fitas(main, pos, chamas, pal)
 	V.flor(main, pos, raio * 0.9, pal, {"atraso": tempo, "qtd": 11, "altura": raio * 0.62, "pende": 0.95, "vazio": 0.55, "aneis": 1, "centro": false, "vida": 1.5})
 	V.impacto(main, pos, raio, pal, {"atraso": tempo, "peso": 1.4, "cratera": false, "lajes": false, "petalas": {"altura": raio * 1.3, "dura": 0.6},
@@ -149,9 +154,20 @@ static func _fogo_no_chao(main: Node, pos: Vector3, raio: float, atraso: float, 
 
 # ---------------------------------------------------------------- gelo
 
+## Cristal azul fundo (o claro fica nas quinas) e pó de neve que não vira algodão.
+const GELO_FUNDO := {"materia_a": Color(0.02, 0.12, 0.27), "materia_b": Color(0.3, 0.62, 0.86)}
+const PO_FRIO := Color(0.6, 0.74, 0.86)
+
+
+static func _gelo() -> Dictionary:
+	var p := Elementos.paleta("gelo").duplicate()
+	p.merge(GELO_FUNDO)
+	return p
+
+
 ## Duas fileiras de cristais que saem dos lados dele, abrem em curva e se encontram no alvo, onde nasce o maciço.
 static func convergir(main: Node, pos: Vector3, alvo: Vector3, raio: float, tempo: float, corre: float, curva: float, meia: float) -> void:
-	var pal := Elementos.paleta("gelo")
+	var pal := _gelo()
 	var reta := alvo - pos
 	reta.y = 0.0
 	var d := reta.normalized()
@@ -192,13 +208,13 @@ static func convergir(main: Node, pos: Vector3, alvo: Vector3, raio: float, temp
 
 ## Lança de gelo que cai de pé, crava no chão e estilhaça depois de `fica` s.
 static func lanca(main: Node, pos: Vector3, raio: float, tempo: float, fica: float) -> void:
-	var pal := Elementos.paleta("gelo")
+	var pal := _gelo()
 	aviso(main, pos, "gelo", tempo, {"re": raio})
 	Lanca.cair(main, pos, tempo, fica, raio * 2.0, pal)
 	poca(main, pos, raio * 1.05, "gelo", {"atraso": tempo, "nasce": 0.12, "vida": fica + 0.5, "some": 0.7})
 	V.petalas(main, pos, raio * 1.1, raio * 0.85, pal, {"atraso": tempo, "pontas": "lasca", "dura": 0.4, "dupla": false})
 	V.flor(main, pos, raio * 0.75, pal, {"atraso": tempo, "qtd": 6, "aneis": 1, "vazio": 0.5, "centro": false, "altura": raio * 0.5, "pende": 0.9, "vida": fica - 0.2})
-	V.poeira(main, pos, raio * 0.9, pal, {"atraso": tempo, "qtd": 6, "cor": pal["fumaca"], "alfa": 0.5})
+	V.poeira(main, pos, raio * 0.9, pal, {"atraso": tempo, "qtd": 6, "cor": PO_FRIO, "alfa": 0.32})
 	V.estilhacos(main, pos, raio * 0.6, pal, {"atraso": tempo + fica, "qtd": 9, "tam": 0.26, "vel": 6.5})
 	_ao_bater(main, pos, tempo, "gelo_brota", -8.0, 0.14)
 	C.depois(main, tempo + fica, func() -> void: Fx.play_em("gelo_brota", pos, -12.0, 0.1, 1.5))
@@ -206,7 +222,7 @@ static func lanca(main: Node, pos: Vector3, raio: float, tempo: float, fica: flo
 
 ## Flor de cristais gigantes em volta dele. Quem está colado nos pés (dentro de `ri`) escapa.
 static func coroa(main: Node, pos: Vector3, ri: float, re: float, tempo: float) -> void:
-	var pal := Elementos.paleta("gelo")
+	var pal := _gelo()
 	aviso(main, pos, "gelo", tempo, {"ri": ri, "re": re})
 	var lista: Array = []
 	var g := randf() * TAU
@@ -232,14 +248,14 @@ static func coroa(main: Node, pos: Vector3, ri: float, re: float, tempo: float) 
 		nevoa.append({"p": d * randf_range(ri + 1.0, re) + Vector3.UP * randf_range(1.6, 2.8), "n": d, "L": 2.4, "w": 0.9, "j": NEVOA, "at": tempo + 0.1, "du": 2.0})
 	fitas(main, pos, nevoa, pal)
 	V.estilhacos(main, pos + _dir(randf() * TAU) * (ri + 2.0), re * 0.4, pal, {"atraso": tempo, "qtd": 16, "tam": 0.34, "vel": 11.0})
-	V.poeira(main, pos, re * 0.8, pal, {"atraso": tempo + 0.05, "qtd": 18, "cor": pal["fumaca"], "alfa": 0.55, "de": re * 0.7})
+	V.poeira(main, pos, re * 0.8, pal, {"atraso": tempo + 0.05, "qtd": 18, "cor": PO_FRIO, "alfa": 0.3, "de": re * 0.75, "tam": 2.6})
 	_quebra_o_gelo(main, pos, re * 0.75, tempo + 1.85, pal, 26)
 	_ao_bater(main, pos, tempo, "gelo_brota", 4.0, 0.6)
 
 
 static func _estouro_de_gelo(main: Node, pos: Vector3, raio: float, atraso: float, pal: Dictionary, peso: float) -> void:
 	V.impacto(main, pos, raio, pal, {"atraso": atraso, "peso": peso, "lajes": false, "cratera": {"vida": 2.0},
-			"petalas": {"pontas": "lasca", "petalas": 3.0, "altura": raio * 0.8}, "poeira": {"cor": pal["fumaca"], "alfa": 0.5}})
+			"petalas": {"pontas": "lasca", "petalas": 3.0, "altura": raio * 0.8}, "poeira": {"cor": PO_FRIO, "alfa": 0.32}})
 	poca(main, pos, raio * 1.15, "gelo", {"atraso": atraso, "nasce": 0.15, "vida": 2.0, "some": 0.8})
 
 
@@ -349,8 +365,8 @@ static func rachas(main: Node, pos: Vector3, rumos: Array, comp: float, meia: fl
 		var de := pos + d * r0
 		var ate := pos + d * (r0 + comp)
 		aviso(main, de, "raio", tempo, {"ate": ate, "meia": meia})
-		V.fenda(main, de, ate, meia * 1.8, pal, {"atraso": tempo, "abre": 0.08, "vida": 1.2, "esfria": 0.35})
-		faixa(main, de, ate, meia, "raio", {"atraso": tempo, "nasce": 0.06, "vida": 0.35, "some": 0.3})
+		V.fenda(main, de, ate, meia * 1.8, pal, {"atraso": tempo, "abre": 0.08, "vida": 1.5, "esfria": 0.3, "brilho": 0.7, "cor_miolo": pal["energia"]})
+		faixa(main, de, ate, meia, "raio", {"atraso": tempo, "nasce": 0.06, "vida": 0.45, "some": 0.3, "forca": 0.75})
 		for v in 1 if C.baixa() else 2:
 			raio(main, ate + Vector3(0, 0.35, 0), pal, {"atraso": tempo + 0.05 * v, "de": de - ate + Vector3(0, 0.9 + v * 0.8, 0), "largo": 0.8 - 0.25 * v, "torto": meia * 0.75, "dura": 0.4, "ramos": 4})
 		_estrela(main, ate, meia * 1.5, tempo + 0.03, pal)
@@ -379,7 +395,7 @@ static func leque(main: Node, pos: Vector3, rumos: Array, comp: float, meia: flo
 		var d := _dir(g)
 		var de := pos + d * r0
 		aviso(main, de, "terra", tempo, {"ate": de + d * comp, "meia": meia})
-		V.linha_espinhos(main, de, d, pal, {"atraso": tempo, "qtd": qtd, "passo": comp / (qtd + 0.2), "de_altura": 1.1, "ate_altura": 3.3, "intervalo": corre / qtd,
+		V.linha_espinhos(main, de, d, pal, {"atraso": tempo, "qtd": qtd, "passo": comp / (qtd + 0.2), "de_altura": 1.5, "ate_altura": 4.3, "intervalo": corre / qtd,
 				"pende": 0.6, "vida": 1.6, "torto": 0.14})
 		faixa(main, de, de + d * comp, meia * 1.05, "terra", {"atraso": tempo, "nasce": corre, "vida": corre + 1.8, "some": 0.9})
 	V.lajes(main, pos, 3.6, pal, {"atraso": tempo, "ergue": 0.9})
@@ -393,12 +409,12 @@ static func pancada(main: Node, pos: Vector3, ri: float, re: float, tempo: float
 	aviso(main, pos, "terra", tempo, {"ri": ri, "re": re})
 	var meio := (ri + re) * 0.5
 	var lista: Array = []
-	var qtd := C.n(int(clampf(meio * 4.2, 10.0, 46.0)))
+	var qtd := C.n(int(clampf(meio * 5.6, 14.0, 72.0)))
 	for i in qtd:
 		var a := TAU * (i + randf_range(-0.3, 0.3)) / qtd
 		var d := Vector3(cos(a), 0, sin(a))
 		var fila := 0.24 if i % 2 == 0 else 0.76
-		var h := (re - ri) * randf_range(0.34, 0.52)
+		var h := (re - ri) * randf_range(0.36, 0.66)
 		lista.append({"pos": pos + d * lerpf(ri, re, fila + randf_range(-0.12, 0.12)), "altura": h, "largura": h * randf_range(0.7, 1.05), "pende": d * randf_range(0.25, 0.7), "atraso": 0.05 * fila + randf() * 0.02})
 	V.espinhos(main, lista, pal, {"atraso": tempo, "vida": 0.55, "some": 0.45, "sobe": 0.11})
 	V.poeira(main, pos, meio, pal, {"atraso": tempo, "qtd": int(10 + meio * 1.1), "de": meio, "anda": (re - ri) * 0.7, "tam": (re - ri) * 0.5})
@@ -436,8 +452,8 @@ static func rastro(main: Node, pos: Vector3, ate: Vector3, meia: float, tempo: f
 	for i in n:
 		var u := (i + randf()) / n
 		var q := 1.0 if i % 2 == 0 else -1.0
-		dedos.append({"pos": pos + reta * u + lado * q * meia * randf_range(0.3, 0.9), "alt": randf_range(0.7, 1.4), "gros": 0.12, "rumo": (lado * q - d * 0.4).normalized(), "aperta": 0.8, "atraso": tempo * u})
-		fiapos.append({"p": reta * u + lado * randf_range(-0.6, 0.6) * meia, "L": randf_range(1.1, 2.0), "w": 0.4, "j": TINTA, "at": tempo * u, "du": 0.9})
+		dedos.append({"pos": pos + reta * u + lado * q * meia * randf_range(0.3, 0.9), "alt": randf_range(1.3, 2.6), "gros": 0.1, "rumo": (lado * q - d * 0.4).normalized(), "aperta": 0.8, "atraso": tempo * u})
+		fiapos.append({"p": reta * u + lado * randf_range(-0.6, 0.6) * meia, "L": randf_range(1.5, 3.0), "w": 0.5, "j": TINTA, "at": tempo * u, "du": 0.9})
 	garras(main, dedos, pal, {"vida": 0.55, "some": 0.35})
 	fitas(main, pos, fiapos, pal)
 
@@ -452,7 +468,7 @@ static func garras_fecham(main: Node, pos: Vector3, raio_m: float, tempo: float)
 	for i in n:
 		var a := TAU * (i + randf_range(-0.2, 0.2)) / n
 		var d := Vector3(cos(a), 0, sin(a))
-		var alt := raio_m * randf_range(1.15, 1.6)
+		var alt := raio_m * randf_range(1.5, 2.2)
 		lista.append({"pos": pos + d * raio_m * 0.86, "alt": alt, "gros": 0.13, "rumo": d, "aperta": randf_range(0.75, 1.0), "atraso": tempo - 0.16 + randf() * 0.05})
 	for i in C.n(6):
 		var a := TAU * (i + randf()) / 6.0
@@ -1108,7 +1124,7 @@ class Orbe extends Node3D:
 		o._m.set_shader_parameter("semente", randf())
 		q.material_override = o._m
 		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		q.scale = Vector3.ONE * raio_m * 3.4
+		q.scale = Vector3.ONE * raio_m * (4.4 if el_ == "raio" else 3.6)
 		o.add_child(q)
 		# a roda no chão diz onde ele encosta
 		o._sombra = eu.aviso(main, pos, el_, 1e6, {"re": raio_m})

@@ -75,10 +75,10 @@ void fragment() {
 	float corpo = 0.18 + 0.75 * fio * smoothstep(0.0, 0.5, v_i.z);
 	vec3 cor = mix(cor_borda, cor_luz, corpo);
 	// espuma: na crista, em fios pela barriga e no pé
-	float crista = smoothstep(0.42, 0.56, v) * (1.0 - smoothstep(0.62, 0.86, v));
-	float espuma = smoothstep(0.55, 0.8, crista * 0.75 + fino * 0.45 + n * 0.12);
-	espuma = max(espuma, smoothstep(0.84, 0.97, v + (n - 0.5) * 0.25));
-	espuma = max(espuma, smoothstep(0.66, 0.8, fio) * 0.4);
+	float crista = smoothstep(0.46, 0.57, v) * (1.0 - smoothstep(0.6, 0.78, v));
+	float espuma = smoothstep(0.6, 0.88, crista * 0.62 + fino * 0.5 + n * 0.14);
+	espuma = max(espuma, smoothstep(0.86, 1.0, v + (n - 0.5) * 0.3) * 0.9);
+	espuma = max(espuma, smoothstep(0.62, 0.82, fio) * 0.45);
 	espuma = max(espuma, v_i.w * smoothstep(0.35, 0.6, n + fino * 0.3));
 	cor = mix(cor, mix(cor_miolo, vec3(0.9, 0.97, 1.0), 0.6), espuma * 0.9);
 	float a = smoothstep(0.0, 0.3, v - (1.0 - n) * 0.2) * smoothstep(0.02, 0.5, v_a);

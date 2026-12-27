@@ -223,7 +223,7 @@ func _mare(alvo: Node3D, furia: bool) -> float:
 	for vez in 2 if furia else 1:
 		var vaos := [g + vez * 1.1, g + vez * 1.1 + PI * randf_range(0.85, 1.15)]
 		_depois(1.35 * vez, func() -> void:
-			_ver(pos, ["mare", 19.0, 8.5, tempo, vaos, 0.3, 2.8])
+			_ver(pos, ["mare", 19.0, 8.5, tempo, vaos, 0.3, 3.3])
 			_ondas.append({"pos": pos, "t0": _t + tempo, "r0": 2.6, "vel": 8.5, "ate": 19.0, "vaos": vaos, "meia": 0.3, "pegos": []}))
 	return 2.6 if furia else 1.5
 
@@ -369,8 +369,8 @@ func _rastro(alvo: Node3D, furia: bool) -> float:
 				estado["pos"] = ate
 				if d.length() < 0.8:
 					return
-				_ver(de, ["rastro", ate, 0.8, 0.5])
-				_frente(de, ate, 0.8, 0.0, 0.0, 0.5, DANO["rastro"], "rastro%d%d" % [q, i]))
+				_ver(de, ["rastro", ate, 1.0, 0.5])
+				_frente(de, ate, 1.0, 0.0, 0.0, 0.5, DANO["rastro"], "rastro%d%d" % [q, i]))
 	return 2.6
 
 

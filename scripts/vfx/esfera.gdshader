@@ -25,13 +25,18 @@ void fragment() {
 	if (elemento == 5) {
 		float n = texture(ruidos, vec2(a * 2.0 + semente, r * 0.45 - h * 0.45)).b;
 		float g = texture(ruidos, vec2(a * 3.0 - semente, r * 0.3 - h * 0.7)).g;
-		float bola = 1.0 - smoothstep(0.34, 0.4, r);
-		float chama = smoothstep(0.0, 0.25, 0.46 + n * 0.42 + g * 0.22 - r) * (1.0 - smoothstep(0.75, 1.0, r));
-		float beira = exp(-pow((r - 0.42) * 7.0, 2.0));
-		vec3 cor = cor_luz * (beira * 0.95 + chama * smoothstep(0.4, 0.55, r) * 0.45) + cor_acento * beira * smoothstep(0.5, 0.8, g) * 0.8;
-		cor += cor_miolo * exp(-dot(p - vec2(-0.1, -0.12), p - vec2(-0.1, -0.12)) * 90.0) * 0.5;
-		float cobre = max(bola, chama * 0.85);
-		ALBEDO = (cor * brilho + cor_borda * 0.25 * cobre) * forca;
+		// caveira de fumaça: miolo preto, língua de chama negra subindo e só a beira acesa
+		vec2 q = vec2(p.x, p.y + 0.1);
+		float rq = length(q * vec2(1.0, q.y < 0.0 ? 0.72 : 1.0));
+		float d = 0.44 + (n - 0.5) * 0.5 + (g - 0.5) * 0.35 - rq;
+		float chama = smoothstep(0.0, 0.16, d) * (1.0 - smoothstep(0.8, 1.0, r));
+		float beira = smoothstep(0.0, 0.07, d) * (1.0 - smoothstep(0.07, 0.24, d));
+		vec3 cor = mix(cor_luz, cor_acento, smoothstep(0.45, 0.75, g)) * beira * 0.85;
+		// dois olhos
+		float olhos = exp(-dot(p - vec2(-0.13, -0.03), p - vec2(-0.13, -0.03)) * 190.0) + exp(-dot(p - vec2(0.13, -0.03), p - vec2(0.13, -0.03)) * 190.0);
+		cor += mix(cor_acento, cor_miolo, 0.6) * olhos * 1.3;
+		float cobre = chama * 0.95;
+		ALBEDO = (cor * brilho + cor_borda * 0.3 * cobre * (0.4 + n)) * forca;
 		ALPHA = clamp(cobre * forca, 0.0, 1.0);
 	} else {
 		float passo_t = floor(h * 18.0);
@@ -39,9 +44,9 @@ void fragment() {
 		for (int i = 0; i < 3; i++) {
 			float fi = float(i);
 			float q = texture(ruidos, vec2(a + acaso(passo_t + fi * 7.0), r * 0.32 + acaso(passo_t * 1.7 + fi) )).a;
-			raios = max(raios, smoothstep(0.9, 0.99, q));
+			raios = max(raios, smoothstep(0.84, 0.97, q));
 		}
-		float miolo = 1.0 - smoothstep(0.1, 0.26, r + 0.03 * sin(h * 23.0));
+		float miolo = 1.0 - smoothstep(0.08, 0.2, r + 0.03 * sin(h * 23.0));
 		float bola = exp(-r * r * 9.0);
 		float dentro = 1.0 - smoothstep(0.55, 0.95, r);
 		vec3 cor = cor_miolo * miolo * 1.8 + cor_luz * bola * 0.9 + mix(cor_luz, cor_miolo, 0.6) * raios * dentro * 1.5;
