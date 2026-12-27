@@ -9,6 +9,7 @@ const K = preload("res://scripts/vfx_cortes.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
 const Coreografia = preload("res://scripts/coreografia.gd")
 const Util = preload("res://scripts/util.gd")
+const VULTO = preload("res://scripts/vfx/eco_vulto.gdshader")
 
 const CIMA := Vector3.UP
 ## De que altura o raio cai (m): perto da altura da câmera, para a ponta de cima nunca aparecer na tela.
@@ -352,48 +353,6 @@ static func _corte_solto(raiz: Node, onde: Vector3, rumo: Vector3, raio: float, 
 
 ## Poses do jogador nos golpes (nome -> giros dos ossos), guardadas quando ele os faz: os ecos do Coro as repetem.
 static var _poses := {}
-static var _tinta: Shader
-
-## Vulto de raio: miolo violeta, contorno azul aceso, fatias que escorregam para o lado e o corpo que se rasga ao sumir.
-const VULTO := """shader_type spatial;
-render_mode unshaded, blend_mix, depth_prepass_alpha, cull_back, shadows_disabled, fog_disabled;
-uniform sampler2D ruidos : filter_linear_mipmap, repeat_enable;
-uniform float t = 0.0;
-uniform float segura = 0.1;
-uniform float some = 0.3;
-uniform vec3 lado = vec3(1.0, 0.0, 0.0);
-uniform vec3 cor_miolo : source_color;
-uniform vec3 cor_luz : source_color;
-uniform vec3 cor_borda : source_color;
-varying vec3 v_m;
-varying float v_morre;
-float acaso(float n) {
-	return fract(sin(n * 91.345 + 47.853) * 43758.5453);
-}
-void vertex() {
-	vec3 m = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_m = m;
-	v_morre = clamp((t - segura) / some, 0.0, 1.0);
-	float vez = floor(t * 24.0);
-	float fatia = floor(m.y * 6.0 + vez * 0.41);
-	float pula = step(0.6 - 0.35 * v_morre, acaso(fatia * 3.1 + vez * 7.7)) * (acaso(fatia + vez * 17.0) - 0.5);
-	m += lado * pula * (0.09 + 0.7 * v_morre);
-	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(m, 1.0);
-}
-void fragment() {
-	float f = 1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
-	vec4 r = texture(ruidos, vec2((v_m.x + v_m.z) * 0.5, v_m.y * 0.45 - t * 0.9));
-	float luz = smoothstep(0.25, 0.85, f + 0.3 * (r.r - 0.4));
-	float corte = v_morre * 1.2 - 0.12;
-	float n = r.b * 0.65 + r.r * 0.35;
-	float rasga = smoothstep(corte + 0.16, corte + 0.02, n) * step(0.001, v_morre);
-	// a beira rasgada acende branca e morre azul: branca até o fim, sobrava um rabisco claro solto no chão
-	float acesa = rasga * (1.0 - smoothstep(0.2, 0.6, v_morre));
-	vec3 cor = mix(cor_borda, cor_luz, clamp(0.14 + luz + 0.5 * rasga, 0.0, 1.0));
-	cor = mix(cor, cor_miolo, clamp(0.8 * smoothstep(0.88, 1.12, f + 0.2 * r.r) * (1.0 - v_morre) + acesa * 0.5, 0.0, 1.0));
-	ALBEDO = cor * (1.0 + 0.45 * luz + 0.7 * acesa);
-	ALPHA = step(corte, n) * (0.62 + 0.38 * luz) * (1.0 - smoothstep(0.8, 1.0, v_morre));
-}"""
 
 
 static func _guarda_pose(p, nome: String) -> void:
@@ -438,11 +397,8 @@ static func _vulto(main, quem: int, pose: Dictionary, onde: Vector3, rumo: Vecto
 		pose = _pose_de(p)
 		if pose.is_empty() or (pose["giros"] as Array).size() != sk.get_bone_count():
 			return null
-	if _tinta == null:
-		_tinta = Shader.new()
-		_tinta.code = VULTO
 	var m := ShaderMaterial.new()
-	m.shader = _tinta
+	m.shader = VULTO
 	m.set_shader_parameter("ruidos", M._tex("vfx_ruidos"))
 	m.set_shader_parameter("cor_luz", pal["energia"])
 	m.set_shader_parameter("cor_miolo", pal["nucleo"])
