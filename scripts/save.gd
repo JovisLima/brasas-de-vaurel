@@ -1,29 +1,25 @@
-## Autoload "Save": salvamento da temporada em andamento e a conta (níveis dos ofícios, renome, cosméticos) entre temporadas.
+## Autoload "Save": salvamento da temporada em andamento e a conta (renome, classes liberadas, cosméticos) entre temporadas.
 extends Node
 
 const Progressao = preload("res://scripts/progressao.gd")
+const Classes = preload("res://scripts/classes.gd")
 
 ## Caminhos dos arquivos (o teste automático troca por arquivos próprios).
 var season_path := "user://temporada.json"
 var account_path := "user://conta.json"
 
-## O que o renome destrava ("custo" = renome, a soma dos níveis ganhos em todos os ofícios; ver progressao.gd).
-## Ofícios novos, modificadores e cores.
+## O que o renome destrava ("custo" = renome; sobe com todo o XP ganho em qualquer partida, ver progressao.gd):
+## modificadores e cores. As classes novas se ganham por objetivos (classes.gd).
 const UNLOCKS := [
-	{"id": "curandeira", "tipo": "oficio", "custo": 2, "nome": "Ofício: Curandeira-de-Sal"},
 	{"id": "cor_cobre", "tipo": "cor", "custo": 3, "nome": "Cor: Cobre", "cor": Color(0.75, 0.42, 0.2)},
-	{"id": "bardo", "tipo": "oficio", "custo": 4, "nome": "Ofício: Bardo"},
-	{"id": "andarilho", "tipo": "oficio", "custo": 6, "nome": "Ofício: Andarilho"},
-	{"id": "cacador", "tipo": "oficio", "custo": 9, "nome": "Ofício: Caçador"},
 	{"id": "nevoa_densa", "tipo": "mod", "custo": 10, "nome": "Modificador: Névoa Densa (+50% Enfumados, +25% de XP)"},
-	{"id": "sineiro", "tipo": "oficio", "custo": 12, "nome": "Ofício: Sineiro"},
 	{"id": "cor_cinza", "tipo": "cor", "custo": 15, "nome": "Cor: Cinza de Sino", "cor": Color(0.45, 0.45, 0.5)},
 	{"id": "sino_fragil", "tipo": "mod", "custo": 18, "nome": "Modificador: Sino Frágil (sino com metade da vida, +25% de XP)"},
 	{"id": "cor_brasa", "tipo": "cor", "custo": 22, "nome": "Cor: Brasa Viva", "cor": Color(0.85, 0.3, 0.12)},
 	{"id": "cor_nevoa", "tipo": "cor", "custo": 30, "nome": "Cor: Névoa Funda", "cor": Color(0.35, 0.4, 0.58)},
 ]
 
-## Renome: títulos pela soma dos níveis ganhos em todos os ofícios (nunca se perde). Cada título enfeita a vila no hub.
+## Renome: títulos pelo XP somado de todas as partidas (nunca se perde). Cada título enfeita a vila.
 const RENOME := [
 	{"renome": 0, "titulo": "Recém-chegado", "enfeite": "nenhum ainda"},
 	{"renome": 5, "titulo": "Carregador de Brasa", "enfeite": "bandeirolas em volta do sino"},
@@ -33,7 +29,7 @@ const RENOME := [
 ]
 
 
-## Renome da conta: soma dos níveis ganhos em todos os ofícios.
+## Renome da conta: o nível do jogador, que atravessa as partidas (o da classe recomeça no 1 em cada uma).
 func renome() -> int:
 	return Progressao.renome()
 
@@ -51,12 +47,9 @@ func nivel_renome(r: int = -1) -> int:
 
 func titulo_renome(r: int = -1) -> String:
 	return String(RENOME[nivel_renome(r) - 1]["titulo"])
-## Ofícios liberados desde o começo.
-const STARTING_OFICIOS := ["fundidor", "batedor", "armadilheiro"]
 
 var account := {
-	"progresso": {},
-	"oficio": "fundidor",
+	"oficio": Classes.PADRAO,
 	"temporadas": 0,
 	"vitorias": 0,
 	"melhor_noite": 0,
@@ -114,8 +107,8 @@ func save_account() -> void:
 func is_unlocked(id: String) -> bool:
 	if bool(Game.settings.get("tudo_liberado", false)):
 		return true
-	if id in STARTING_OFICIOS:
-		return true
+	if Game.OFICIOS.has(id):
+		return Classes.liberada(id)
 	for u in UNLOCKS:
 		if u["id"] == id:
 			return renome() >= int(u["custo"])
@@ -195,6 +188,10 @@ func save_season(main, meio: bool = false) -> void:
 		"sino_nivel": main.bell.level,
 		"sino_vida": main.bell.health,
 		"oficio": p.oficio,
+		# nível e árvore são desta partida (progressao.gd)
+		"partida": Progressao.partida_id,
+		"progresso": Progressao.xp_e_arvore(p.oficio),
+		"diario": p.diario,
 		"arma": p.weapon_id,
 		"arma_b": p.arma_b,
 		"armadura": p.armor_id,
@@ -218,6 +215,8 @@ func save_season(main, meio: bool = false) -> void:
 		"pira": main.pira.foto() if main.pira != null else [],
 		"dificuldade": main.dificuldade,
 		"sem_fim": main.sem_fim,
+		# etapa da primeira temporada guiada (-1 = não está valendo)
+		"guiada": main.guiada.foto(),
 		"sem_fim_chefes": main.sem_fim_chefes,
 		"explorado": main.hud.minimapa.salvar_nevoa(),
 	}

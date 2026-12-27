@@ -68,8 +68,21 @@ const PRODUTORAS := {
 	"pedreira": {"nome": "Pedreira", "recurso": "pedra", "qtd": 3, "intervalo": 25.0, "sino": 3},
 }
 
-## Ofícios (classes). "vida" multiplica a vida máxima; "recarga" é o tempo da habilidade Q.
+## Ofícios (classes). "vida" multiplica a vida máxima; "recarga" é o tempo da primeira habilidade.
+## "arma" (opcional): a arma com que a classe começa a partida (o resto começa de mãos nuas).
+## "modelo" (opcional): corpo emprestado de outra classe quando não há personagem criado.
 const OFICIOS := {
+	"baluarte": {
+		"nome": "Baluarte",
+		"papel": "Espada e escudo",
+		"desc": "Começa com espada e escudo e leva 20% menos dano pela frente. Habilidade: Investida de Escudo, que atropela e atordoa quem está no caminho. A árvore tem um caminho de dano e um de tanque.",
+		"vida": 1.15,
+		"vel": 1.0,
+		"recarga": 9.0,
+		"cor": Color(0.42, 0.6, 0.72),
+		"arma": "espada_vigia",
+		"modelo": "fundidor",
+	},
 	"fundidor": {
 		"nome": "Fundidor",
 		"papel": "Linha de frente",
@@ -151,6 +164,9 @@ const WEAPONS := {
 	## "oculta": não aparece na forja.
 	"maos": {"nome": "Mãos nuas", "dano": 8.0, "alcance": 1.7, "recarga": 0.42, "coleta": 0, "custo": {}, "cor": Color(0.85, 0.7, 0.55), "tamanho": 1.0, "oculta": true,
 		"habilidade": "Passiva · Sem ferramenta: 3 golpes numa árvore ou pedra para tirar 1 material. Pegue galhos e pedrinhas do chão (F)."},
+	## Arma com que o Baluarte começa (Ivo refaz de graça para ele). Corta gente melhor do que lenha.
+	"espada_vigia": {"nome": "Espada de Vigia", "dano": 20.0, "alcance": 2.3, "recarga": 0.38, "coleta": 1, "custo": {"madeira": 4, "pedra": 8}, "cor": Color(0.72, 0.76, 0.82), "tamanho": 1.0, "elemento": "terra",
+		"habilidade": "Passiva · Fio de Vigia: 10% de chance de golpe crítico com o dobro do dano."},
 	"machado_madeira": {"elemento": "terra", "nome": "Machado de Madeira", "dano": 20.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {"madeira": 5, "pedra": 3}, "cor": Color(0.6, 0.45, 0.3), "tamanho": 1.0,
 		"habilidade": "Passiva · Mão leve: golpes 10% mais rápidos."},
 	"machado_pedra": {"elemento": "terra", "nome": "Machado de Pedra", "dano": 28.0, "alcance": 2.4, "recarga": 0.4, "coleta": 3, "custo": {"madeira": 8, "pedra": 6}, "cor": Color(0.62, 0.63, 0.67), "tamanho": 1.15,
@@ -164,6 +180,8 @@ const WEAPONS := {
 		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Racha-Névoa: 25% de chance de atordoar quem leva o golpe."},
 	"lanca_mare": {"elemento": "agua", "nome": "Lança Maré-de-Sal", "dano": 44.0, "alcance": 3.8, "recarga": 0.4, "coleta": 4, "custo": {"madeira": 10, "sal": 12, "brasa": 8}, "cor": Color(0.45, 0.8, 1.0), "tamanho": 1.5,
 		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Maré: cada golpe que acerta solta uma onda de sal que fere tudo numa linha à frente."},
+	"espada_sal": {"nome": "Espada de Sal-Cristal", "dano": 46.0, "alcance": 2.6, "recarga": 0.38, "coleta": 3, "custo": {"madeira": 6, "pedra": 10, "sal": 10, "brasa": 8}, "cor": Color(0.72, 0.9, 1.0), "tamanho": 1.2, "elemento": "gelo",
+		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Corte de Sal: a cada 4 golpes que acertam, estilhaços de sal ferem e atrasam quem está em volta do alvo."},
 	# lendárias: só na forja nível 3 (depois do 3º colosso). Uma o Ivo faz; as outras vêm da relíquia que cada colosso deixa
 	"lamina_sino": {"elemento": "fogo", "nome": "Lâmina do Primeiro Sino", "dano": 60.0, "alcance": 2.8, "recarga": 0.38, "coleta": 4, "custo": {"pedra": 16, "sal": 14, "brasa": 24}, "cor": Color(1.0, 0.55, 0.15), "tamanho": 1.4,
 		"raridade": "lendario", "oficina": 3, "habilidade": "Passiva · Brasa do Sino: 20% de chance de golpe crítico com o dobro do dano.", "tipo": "dano",
@@ -270,7 +288,7 @@ const COMBOS := {
 	"sal_na_ferida": {"nome": "Sal na Ferida", "estado": "tonto_armadilha", "quem": "curandeira", "mult": 1.5,
 		"desc": "Armadilheiro ou Caçador prende, Curandeira bate: dano x1,5 e ela recupera 12 de vida."},
 	"tiro_certeiro": {"nome": "Tiro Certeiro", "estado": "tonto", "quem": "batedor", "mult": 2.0,
-		"desc": "Fundidor ou Sineiro atordoa, Batedor acerta: dano x2."},
+		"desc": "Baluarte, Fundidor ou Sineiro atordoa, Batedor acerta: dano x2."},
 	"badalada": {"nome": "Badalada", "estado": "marcado", "quem": "sineiro", "mult": 1.5,
 		"desc": "Batedor marca, Sineiro bate: dano x1,5 e o eco fere quem está em volta."},
 	"emboscada": {"nome": "Emboscada", "estado": "marcado", "quem": "armadilheiro", "mult": 1.75,
@@ -278,7 +296,9 @@ const COMBOS := {
 	"rasteira": {"nome": "Rasteira de Névoa", "estado": "sal", "quem": "andarilho", "mult": 1.75,
 		"desc": "Curandeira prende no sal, Andarilho bate: dano x1,75 e derruba (atordoa)."},
 	"contraponto": {"nome": "Contraponto", "estado": "tonto", "quem": "bardo", "mult": 1.5,
-		"desc": "Fundidor ou Sineiro atordoa, Bardo bate: dano x1,5 e cura 6 de vida de quem está perto."},
+		"desc": "Baluarte, Fundidor ou Sineiro atordoa, Bardo bate: dano x1,5 e cura 6 de vida de quem está perto."},
+	"quebra_guarda": {"nome": "Quebra-Guarda", "estado": "marcado", "quem": "baluarte", "mult": 1.5,
+		"desc": "Batedor ou Caçador marca, Baluarte bate: dano x1,5."},
 	"abate_certo": {"nome": "Abate Certo", "estado": "sal", "quem": "cacador", "mult": 1.5,
 		"desc": "Curandeira prende no sal, Caçador bate: dano x1,5 (e ainda soma o bônus de presa)."},
 }
@@ -831,6 +851,8 @@ func coletar(quem, kind: String, amount: int) -> int:
 	if entra > 0:
 		var m := mochila(quem)
 		m[kind] = int(m.get(kind, 0)) + entra
+		if kind == "sal" and main_ref != null and is_instance_valid(main_ref) and main_ref.get("progressao") != null:
+			main_ref.progressao.feito(quem, "sal", entra)
 	var sobra := amount - entra
 	if sobra > 0:
 		var drops = main_ref.get("drops") if main_ref != null and is_instance_valid(main_ref) else null

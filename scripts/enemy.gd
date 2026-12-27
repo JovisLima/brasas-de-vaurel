@@ -15,6 +15,7 @@ const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const MagiaProfana = preload("res://scripts/magia_profana.gd")
 const VfxColossos = preload("res://scripts/vfx_colossos.gd")
 const VfxImpacto = preload("res://scripts/vfx_impacto.gd")
+const VfxCortes = preload("res://scripts/vfx_cortes.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 
 const GRAVITY := 22.0
@@ -1058,7 +1059,7 @@ func combo_para(oficio: String) -> String:
 			"tonto_armadilha":
 				ok = stun_left > 0.0 and tonto_de in ["armadilha", "laco"]
 			"tonto":
-				ok = stun_left > 0.0 and tonto_de in ["fundidor", "sineiro"]
+				ok = stun_left > 0.0 and tonto_de in ["fundidor", "sineiro", "baluarte"]
 			"marcado":
 				ok = mark_left > 0.0
 			"sal":
@@ -1109,20 +1110,29 @@ var _clarao_tw: Tween
 
 
 ## Clarão do acerto: o contorno acende quente e mais grosso por um instante.
-func _clarao(forte: bool) -> void:
+## 0,15 s de luz em volta do corpo: um quadro quase branco e depois a cor do elemento, afinando.
+func _clarao(forte: bool, el: String = "") -> void:
 	if _contorno == null:
 		return
 	if _clarao_tw != null and _clarao_tw.is_valid():
 		_clarao_tw.kill()
-	var base_esp := 0.05 if is_colossus else 0.022
-	_contorno.set_shader_parameter("cor", Color(1.0, 0.93, 0.75))
-	_contorno.set_shader_parameter("espessura", base_esp * (2.6 if forte else 1.9))
+	var esp := (0.05 if is_colossus else 0.022) * (2.6 if forte else 1.9)
+	var quente := Color(1.0, 0.93, 0.75)
+	var viva := quente
+	if el != "":
+		var pal := Elementos.paleta(el)
+		quente = pal["nucleo"]
+		viva = pal["energia"]
+		VfxCortes.contorno(visual, pal, 0.15, 1.0 if forte else 0.65)
+	_contorno.set_shader_parameter("cor", quente)
+	_contorno.set_shader_parameter("espessura", esp)
 	_clarao_tw = create_tween()
-	_clarao_tw.tween_interval(0.06 if forte else 0.04)
+	_clarao_tw.tween_interval(0.05 if forte else 0.035)
+	_clarao_tw.tween_callback(func(): _contorno.set_shader_parameter("cor", viva))
+	_clarao_tw.tween_method(func(k: float): _contorno.set_shader_parameter("espessura", k), esp, 0.004, 0.11)
 	_clarao_tw.tween_callback(func():
-		if _contorno != null:
-			_contorno.set_shader_parameter("cor", _contorno_cor)
-			_contorno.set_shader_parameter("espessura", CONTORNO_REPOUSO))
+		_contorno.set_shader_parameter("cor", _contorno_cor)
+		_contorno.set_shader_parameter("espessura", CONTORNO_REPOUSO))
 
 
 func _realcar() -> void:
@@ -1262,14 +1272,14 @@ func reagir(dano: float, de: Vector3, forte: bool = false, el: String = "?") -> 
 		el = Elementos.do_golpe(quem)
 	var rel := Elementos.relacao(el, elemento)
 	Fx.numero(global_position + Vector3(0, alto, 0), dano, forte, rel, Elementos.cor(el), _nota_eficacia(rel))
-	if quem != null and String(quem.weapon_id) != "cetro_brasa_negra":
-		# impacto pela arma de quem bateu (vfx_impacto.gd): faíscas, lascas, poeira e marca no chão
+	if quem != null:
+		# impacto pela arma de quem bateu (vfx_impacto.gd): estrela, risco ou anel, faíscas, lascas e poeira
 		VfxImpacto.golpe(main if main != null else get_parent(), global_position + Vector3(0, 0.9 * alto, 0), de,
 				global_position, String(quem.weapon_id), forte, kind in Combate.PESADOS or is_colossus, 1.6 if is_colossus else 1.0)
 	else:
-		Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45), forte)
+		Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45) if el == "" else Elementos.paleta(el)["energia"], forte)
 	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
-	_clarao(forte)
+	_clarao(forte, el)
 	if is_colossus:
 		return
 	if _reacao_tw != null and _reacao_tw.is_valid():

@@ -45,8 +45,9 @@ func _ready() -> void:
 		Util.mesh(n, Util.cyl(0.55, 0.65, 0.25, 16), Color(0.35, 0.32, 0.3), Vector3(0, 0.12, 0))
 		Util.mesh(n, Util.cyl(0.5, 0.5, 0.04, 16), of["cor"], Vector3(0, 0.26, 0), 0.6)
 		var corpo: Node3D
-		if ResourceLoader.exists(Tripo.RAIZ + "tripo/ofc_" + id + ".glb"):
-			corpo = Tripo.personagem(n, "ofc_" + id, 1.7)
+		var arq := "ofc_" + String(Game.OFICIOS[id].get("modelo", id))
+		if ResourceLoader.exists(Tripo.RAIZ + "tripo/" + arq + ".glb"):
+			corpo = Tripo.personagem(n, arq, 1.7)
 		else:
 			corpo = Modelos.personagem(n, CORPOS[i % CORPOS.size()], PELES[i % PELES.size()], 1.7, of["cor"].lerp(Color.WHITE, 0.45))
 		corpo.position.y = 0.26
@@ -180,22 +181,22 @@ func eh_estacao(n) -> bool:
 
 
 func texto_prompt(n) -> String:
-	return "F: ver o ofício %s" % Game.OFICIOS[String(n.get_meta("oficio"))]["nome"]
+	return "F: ver a classe %s" % Game.OFICIOS[String(n.get_meta("oficio"))]["nome"]
 
 
 func abrir(who, n) -> void:
 	var id := String(n.get_meta("oficio"))
 	var of: Dictionary = Game.OFICIOS[id]
-	var txt := "%s  ·  %s  ·  seu nível: %d\n\n%s\n\nVida: %d%%  ·  Velocidade: %d%%  ·  Habilidade (E) a cada %d s." % [of["nome"], of["papel"], main.ProgressaoScript.nivel(id), of["desc"], int(round(float(of["vida"]) * 100.0)), int(round(float(of["vel"]) * 100.0)), int(of["recarga"])]
+	var txt := "%s  ·  %s\n\n%s\n\nVida: %d%%  ·  Velocidade: %d%%  ·  Habilidade (E) a cada %d s." % [of["nome"], of["papel"], of["desc"], int(round(float(of["vida"]) * 100.0)), int(round(float(of["vel"]) * 100.0)), int(of["recarga"])]
 	var ops: Array = []
 	if not Save.is_unlocked(id):
-		ops.append(main._opt("Bloqueado: precisa de renome %d" % main._unlock_cost(id), false, Callable()))
+		ops.append(main._opt("Bloqueado. %s: %s" % [Save.Classes.OBJETIVOS[id]["texto"], Save.Classes.falta(id)], false, Callable()))
 	elif who.oficio == id:
 		ops.append(main._opt("Você já é %s. Teste no boneco de treino!" % of["nome"], false, Callable()))
 	else:
 		ops.append(main._opt("Escolher %s e testar no boneco" % of["nome"], true, escolher.bind(who, id), of["cor"]))
 	ops.append(main._opt("Fechar", true, Callable()))
-	main.menu.open("Sala dos Ofícios", txt, ops)
+	main.menu.open("Sala das Classes", txt, ops)
 
 
 func escolher(who, id: String) -> void:

@@ -152,6 +152,7 @@ const OFICIOS := {
 	"armadilheiro": ["armar", "erguer_torre"],
 	"bardo": ["cancao", "refrao"],
 	"cacador": ["laco", "rede"],
+	"baluarte": ["investida_escudo", "muralha_viva"],
 }
 
 static var _cache := {}

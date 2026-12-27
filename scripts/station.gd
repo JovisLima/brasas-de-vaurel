@@ -107,7 +107,7 @@ func _ready() -> void:
 			var a := TAU * i / float(Game.OFICIOS.size())
 			Util.mesh(self, Util.box(Vector3(0.36, 0.12, 0.05)), c, Vector3(cos(a) * 0.85, 0.12, sin(a) * 0.85), 0.6).rotation.y = -a + PI / 2.0
 			i += 1
-		Util.sign_label(self, "Altar dos Ofícios  (F)", Vector3(0, 3.5, 0))
+		Util.sign_label(self, "Altar das Classes  (F)", Vector3(0, 3.5, 0))
 
 
 ## A forja ganha peças novas quando a oficina do Ivo sobe de nível.

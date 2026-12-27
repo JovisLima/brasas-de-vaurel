@@ -21,7 +21,7 @@ const TIPO_ARMA := {
 	"martelo_pedra": "martelo", "malho_lodo": "martelo",
 	"lanca_sal": "lanca", "lanca_mare": "lanca", "lanca_vigia": "lanca", "lanca_vigia_brasa": "lanca", "fuso_cinza": "lanca",
 	"cetro_brasa_negra": "lanca",
-	"lamina_sino": "lamina",
+	"lamina_sino": "lamina", "espada_vigia": "lamina", "espada_sal": "lamina",
 	"maca_fonte": "maca", "badalo_arauto": "maca", "tenaz_carapacu": "maca",
 	"maos": "soco",
 }
@@ -121,6 +121,10 @@ var morto := false
 var carga := 0.0
 ## Mirando uma habilidade de disparo: arma recuada, mão esquerda apontando para o alvo.
 var mira := false
+## Escudo no braço esquerdo (Baluarte): o modificador que leva o braço (braco_escudo.gd, null sem escudo) e a guarda
+## pedida pelo player.gd: "" (comum), "investida" ou "muralha".
+var braco_escudo = null
+var guarda := ""
 ## O corpo está preso numa direção (mirando ou disparando) e as pernas andam para o lado ou de costas.
 var passo_livre := false
 ## Para onde as pernas vão no espaço do modelo (x = lado, y = frente); (0, 1) no andar comum.

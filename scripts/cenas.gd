@@ -66,8 +66,12 @@ func deve_tocar() -> bool:
 		return true
 	if not bool(Game.settings.get("cenas", true)):
 		return false
+	return not em_teste()
+
+
+func em_teste() -> bool:
 	var cena := get_tree().current_scene
-	return not (cena != null and cena.scene_file_path.begins_with("res://tests/"))
+	return cena != null and cena.scene_file_path.begins_with("res://tests/")
 
 
 ## Começa uma cena ("abertura" ou "final"). `ao_fim` roda quando acaba ou é pulada.

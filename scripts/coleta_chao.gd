@@ -98,6 +98,20 @@ func estacoes() -> Array:
 	return r
 
 
+## O galho ou pedrinha mais perto (só do `tipo`, se vier um), ou null. Serve à seta do tutorial.
+func mais_perto(pos: Vector3, tipo: String = "") -> Node3D:
+	var melhor: Node3D = null
+	var perto := INF
+	for it in itens:
+		if float(it["volta"]) > 0.0 or (tipo != "" and it["tipo"] != tipo):
+			continue
+		var d := Util.flat_dist(it["no"].global_position, pos)
+		if d < perto:
+			perto = d
+			melhor = it["no"]
+	return melhor
+
+
 func eh_estacao(n) -> bool:
 	return n != null and n.has_meta("coleta_chao")
 

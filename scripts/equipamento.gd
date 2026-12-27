@@ -246,6 +246,8 @@ const ARMA_TRIPO := {
 	"racha_nevoa": [0.86, 0.10, PI],
 	"lanca_mare": [1.80, 0.41, 0.0],
 	"lamina_sino": [1.07, 0.11, 0.0],
+	"espada_vigia": [0.95, 0.10, 0.0],  # tools/montar_espada_escudo.py
+	"espada_sal": [1.02, 0.11, 0.0],
 	"tenaz_carapacu": [0.90, 0.11, 0.0],
 	"malho_lodo": [1.11, 0.25, 0.0],
 	"fuso_cinza": [1.56, 0.37, 0.0],
@@ -257,7 +259,7 @@ const ARMA_TRIPO := {
 }
 ## Cor do brilho das lendárias e raras do Tripo (faíscas e luz por cima do modelo, que já vem pintado).
 const BRILHO_TRIPO := {
-	"racha_nevoa": Color(0.55, 0.8, 1.0), "lanca_mare": Color(0.45, 0.8, 1.0),
+	"racha_nevoa": Color(0.55, 0.8, 1.0), "lanca_mare": Color(0.45, 0.8, 1.0), "espada_sal": Color(0.72, 0.9, 1.0),
 	"lamina_sino": Color(1.0, 0.55, 0.15), "tenaz_carapacu": Color(1.0, 0.6, 0.25), "malho_lodo": Color(1.0, 0.55, 0.15),
 	"fuso_cinza": Color(0.75, 0.55, 1.0), "badalo_arauto": Color(1.0, 0.85, 0.4), "maca_fonte": Color(0.45, 1.0, 0.8),
 	"lanca_vigia_brasa": Color(1.0, 0.6, 0.2), "cetro_brasa_negra": Color(0.6, 0.3, 0.88),

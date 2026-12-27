@@ -1,5 +1,6 @@
 ## Prints da árvore de habilidades (estilo MMORPG) e do brilho da noite/tela nas Opções.
-## Uso (precisa de tela ou xvfb): godot --path . res://tests/fotos_arvore.tscn -- <pasta>
+## Uso (precisa de tela ou xvfb): godot --path . res://tests/fotos_arvore.tscn -- <pasta> [arvore]
+## Com "arvore", só as árvores, sem as Opções e as fotos da noite.
 ## Não grava nada na conta do jogador: usa arquivos de salvamento próprios.
 extends Node
 
@@ -15,14 +16,15 @@ func _ready() -> void:
 	Save.account["tutorial"] = true
 	Save.account["guiada_feita"] = true
 	P = load("res://scripts/progressao.gd")
-	Save.account["progresso"] = {
-		"fundidor": {"xp": P.xp_total(9) + 260, "arvore": ["c1", "c2", "o1", "o2", "o3"]},
-		"batedor": {"xp": P.xp_total(30), "arvore": ["o1", "o2", "o3", "o4", "o5", "o6", "o7", "o8", "o9", "o10", "c1", "c2", "c4"]},
-		"curandeira": {"xp": P.xp_total(3), "arvore": []},
-	}
+	Save.account["classes"] = ["fundidor", "curandeira"]
 	Save.account["oficio"] = "fundidor"
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
+	P.definir("fundidor", P.xp_total(9) + 260, ["c1", "c2", "o1", "o2", "o3"])
+	P.definir("batedor", P.xp_total(30), ["o1", "o2", "o3", "o4", "o5", "o6", "o7", "o8", "o9", "o10", "c1", "c2", "c4"])
+	P.definir("curandeira", P.xp_total(3))
+	P.definir("baluarte", P.xp_total(16), ["c1", "c2", "c3", "c4", "o1", "o2", "o3", "o4"])
+	main.progressao.carregar(main.player)
 	_run.call_deferred()
 
 
@@ -64,9 +66,9 @@ func _achar(n: Node, id: String) -> Control:
 
 
 func _run() -> void:
-	var args := OS.get_cmdline_user_args()
-	if args.size() > 0:
-		pasta = args[args.size() - 1]
+	for a in OS.get_cmdline_user_args():
+		if a != "arvore":
+			pasta = a
 	DirAccess.make_dir_recursive_absolute(pasta)
 	await espera(3.0)
 	main.menu.close()
@@ -93,6 +95,16 @@ func _run() -> void:
 	await focar_no("o3")
 	await foto("arvore_03_curandeira")
 	main.menu.close()
+	# Baluarte: no lugar do galho de Combate, um de dano (Lâmina) e um de tanque (Muralha)
+	main.player.oficio = "baluarte"
+	main.progressao.carregar(main.player)
+	main.progressao.abrir_arvore(Callable())
+	await focar_no("o3")
+	await foto("arvore_04_baluarte")
+	main.menu.close()
+	if OS.get_cmdline_user_args().has("arvore"):  # só as árvores, sem as fotos da noite
+		get_tree().quit()
+		return
 	main.player.oficio = "fundidor"
 	main.progressao.carregar(main.player)
 	# opções

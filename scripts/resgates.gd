@@ -155,7 +155,7 @@ func trocar(i: int) -> void:
 func sortear() -> void:
 	if perdido != "":
 		sumir()
-	if main.day >= 2 and not pendentes().is_empty() and main.rng.randf() < CHANCE:
+	if main.day >= 2 and not main.guiada.adiar("resgate") and not pendentes().is_empty() and main.rng.randf() < CHANCE:
 		var p: Array = pendentes()
 		aparecer(p[main.rng.randi() % p.size()])
 

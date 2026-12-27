@@ -50,7 +50,7 @@ const COR_COLOSSO := {
 
 ## Ícone do retrato de cada ofício.
 const ICONE_OFICIO := {
-	"fundidor": "machado", "batedor": "espada", "curandeira": "pocao", "andarilho": "mapa",
+	"baluarte": "escudo", "fundidor": "machado", "batedor": "espada", "curandeira": "pocao", "andarilho": "mapa",
 	"sineiro": "sino", "armadilheiro": "escudo", "bardo": "coracao", "cacador": "carne",
 }
 
@@ -78,6 +78,8 @@ var aro_mapa: Anel
 var minimapa: Control
 ## Quanto o mapa cresce na tela ao mostrar o mundo inteiro (tecla M).
 const MAPA_AMPLIADO := 3.0
+## Mensagens grandes guardadas à espera da vez; passando disso, as mais velhas saem.
+const FILA_MAX := 4
 var _mapa_aro: Anel
 ## Estoque e objetivo, que dão lugar ao mapa ampliado.
 var _mapa_vizinhos: Array[Control] = []
@@ -133,6 +135,12 @@ var prompt_box: PanelContainer
 var desvio: Callable
 var message_left := 0.0
 var toast_left := 0.0
+## Mensagens grandes esperando a vez ([texto, duração]) e há quanto tempo a de agora está na tela.
+var _fila: Array = []
+var _message_ha := 0.0
+## Primeira temporada: espaços que ainda não servem para nada ficam escondidos (mostrar_aos_poucos).
+var aos_poucos := false
+var _ja_vistos := {}
 var _chips_txt := ""
 ## Cartões de item ganho (scripts/ganhos.gd).
 var ganhos
@@ -596,6 +604,9 @@ func _montar_voce() -> void:
 	esq.add_theme_constant_override("separation", 8)
 	esq.position = Vector2(108, 34)
 	esq.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# largura dos 4 espaços, encostados no cartão: com um escondido não fica buraco
+	esq.size = Vector2(4 * 64 + 3 * 8, 64)
+	esq.alignment = BoxContainer.ALIGNMENT_END
 	bloco.add_child(esq)
 	slot_arma = _slot(esq, "machado", "arma_especial")
 	slot_q = _slot(esq, "brasa", "skill")
@@ -659,10 +670,14 @@ func _label(size: int, pai: Node, contorno: int = 6) -> Label:
 # ---------------------------------------------------------------- atualização
 
 func _process(delta: float) -> void:
+	_message_ha += delta
 	if message_left > 0.0:
 		message_left -= delta
 		if message_left <= 0.0:
 			message.text = ""
+		if not _fila.is_empty() and (message_left <= 0.0 or _message_ha >= _tempo_de_leitura(message.text)):
+			var prox: Array = _fila.pop_front()
+			_por_mensagem(prox[0], prox[1])
 	message_box.visible = message.text != ""
 	message_box.offset_top = 128.0 if boss_box != null and boss_box.visible else 22.0
 	if toast_left > 0.0:
@@ -700,11 +715,14 @@ func _refresh_stock() -> void:
 			_pulsar(it[1])
 		it[1].text = str(n)
 		# peixe, enguia e os materiais dos colossos só aparecem quando há
-		it[0].visible = n > 0 or r[0] in ["madeira", "pedra", "sal", "brasa"]
+		var basico: bool = r[0] in ["madeira", "pedra", "sal", "brasa"]
+		if n > 0:
+			_ja_vistos[r[0]] = true
+		it[0].visible = n > 0 or basico and (not aos_poucos or r[0] in ["madeira", "pedra"] or _ja_vistos.has(r[0]))
 
 
 ## O número do estoque acende e cresce por um instante quando entra material.
-func _pulsar(n: Label) -> void:
+func _pulsar(n: Control) -> void:
 	if not visible or not Movimento.ligado():
 		return
 	n.pivot_offset = Vector2(8, n.size.y / 2.0)
@@ -806,10 +824,32 @@ func set_estado(d: Dictionary) -> void:
 	slot_arvore.dica = "Árvore de habilidades"
 	slot_arvore.destaque = pts > 0
 	slot_arvore.atualizar(0.0, "+%d" % pts if pts > 0 else "")
+	mostrar_aos_poucos(bool(d.get("aos_poucos", false)), {
+		slot_r: s2 >= 0.0, slot_armadura: slot_armadura.dica != "", slot_traje: traje != "", slot_comida: not ref.is_empty(),
+		slot_arvore: pts > 0 or int(d.get("nivel", 1)) > 1, frag_box: int(d["frag"]) > 0 or int(d["dia"]) >= 4,
+	})
 	# objetivo da vez (quando nenhum texto foi pedido)
 	var padrao: Array = d.get("objetivo", [])
 	objetivo_padrao.text = String(padrao[1]) if padrao.size() > 1 else ""
 	_atualizar_objetivo(String(padrao[0]) if padrao.size() > 0 else "")
+
+
+## Quem está aprendendo só vê cada espaço da HUD quando ele passa a servir para algo; o que já apareceu fica.
+## `serve`: {espaço: já serve?}. Com `sim` falso aparece tudo.
+func mostrar_aos_poucos(sim: bool, serve: Dictionary) -> void:
+	if sim != aos_poucos:
+		aos_poucos = sim
+		_refresh_stock()
+	for n in serve:
+		if serve[n]:
+			_ja_vistos[n] = true
+		var quer: bool = not sim or _ja_vistos.has(n)
+		if quer and not n.visible:
+			n.visible = true
+			if sim:
+				_pulsar(n)
+		elif not quer:
+			n.visible = false
 
 
 func _barra(b: ProgressBar, valor: float, maximo: float, fmt: String) -> void:
@@ -939,24 +979,50 @@ func set_boss(text: String) -> void:
 		boss_box.visible = true
 
 
-## Mensagem grande no centro. duration <= 0 deixa fixa.
-func show_message(text: String, duration: float = 4.0) -> void:
+## Mensagem grande no centro. duration <= 0 deixa fixa; texto vazio limpa tudo.
+## Mensagens que chegam juntas (o amanhecer anuncia o dia, a Fenda, a Caravana...) esperam a vez, para nenhuma
+## sumir sem ser lida. `na_frente`: aparece já, e a que estava na tela volta para o começo da fila.
+func show_message(text: String, duration: float = 4.0, na_frente: bool = false) -> void:
 	if desvio.is_valid():
 		desvio.call(text, true, duration)
 		return
+	if text == "" or duration <= 0.0:
+		_fila.clear()
+	elif message.text != "" and message_left > 0.0 and _message_ha < _tempo_de_leitura(message.text):
+		if text == message.text or _fila.any(func(m): return m[0] == text):
+			return
+		if not na_frente:
+			_fila.append([text, duration])
+			if _fila.size() > FILA_MAX:
+				_fila.pop_front()
+			return
+		_fila.push_front([message.text, message_left])
+	elif not _fila.is_empty() and not na_frente:
+		_fila.append([text, duration])
+		return
+	_por_mensagem(text, duration)
+
+
+## Quanto uma mensagem fica na tela, no mínimo, quando há outra esperando.
+static func _tempo_de_leitura(text: String) -> float:
+	return clampf(text.length() / 28.0, 2.0, 5.0)
+
+
+func _por_mensagem(text: String, duration: float) -> void:
 	message.text = text
 	message_left = duration
+	_message_ha = 0.0
 	if text != "" and not message_box.visible:
 		Movimento.entrar(message_box, 0.92)
 	message_box.visible = text != ""
 
 
-func toast(text: String) -> void:
+func toast(text: String, duration: float = 2.5) -> void:
 	if desvio.is_valid():
 		desvio.call(text, false, 0.0)
 		return
 	toast_label.text = text
-	toast_left = 2.5
+	toast_left = duration
 	if text != "" and not toast_box.visible:
 		Movimento.entrar(toast_box, 0.92)
 	toast_box.visible = text != ""

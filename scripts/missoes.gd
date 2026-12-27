@@ -167,7 +167,7 @@ func _concluir() -> void:
 	var rec := recompensa()
 	for k in rec:
 		Game.add(k, int(rec[k]))
-	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["pedido"])
+	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["pedido"], "pedidos")
 	Fx.play("forja")
 	Fx.burst(quadro.global_position + Vector3(0, 1.6, 0), Color(1.0, 0.8, 0.4), 20, 3.0, 0.1)
 	main.aviso_para_todos("Pedido de %s cumprido!\n+%s." % [atual["quem"], Game.cost_str(rec)], false)
