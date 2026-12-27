@@ -20,6 +20,7 @@ Malhas facetadas de ~1 m (espinho_0–3, cristal_0–2, lasca_0–2, pedregulho,
 - `bic_*.glb` (7 bichos pequenos: galinhas, cachorro, gato, corvo) gerados por `tools/gerar_bichos.py`; andar e bicar no shader `scripts/bicho_vila.gdshader`.
 - Personagem do jogador: `.glb` do Meshy com clipes (ver COMBAT_SYSTEM.md).
 - `tripo/roupas/`: roupa do jogador por corpo e armadura (`<corpo>__<id>.webp`, camada sobre o tom de pele), textura (`saia__<id>.webp`) e malha (`<corpo>__saia.res`; `__saia_cinto.res` nas armaduras) da barra da túnica. Pintura: `tools/pintar_roupas.py`; malha: `tests/assar_roupas.tscn`; uso: `scripts/roupas.gd`. Armadura nova precisa de um item em `ROUPAS` (sem ele, fica a roupa inicial por baixo).
+- `capa/`: capa de tecido, feita por `python3 tools/blender/capa_tecido.py` (módulo bpy) a partir de `tripo/cos_capa.glb` e do Guarda do Sino (os originais ficam). `capa_molde.json` = pano aberto e vestido em cada corpo (m, f, guarda), `capa_gola.glb` = gola com o broche, `capa_pano_cor.jpg` e `capa_guarda_cor.jpg` = pinturas desenroladas, `capa_pano_rugas.png` = rugas miúdas, `guarda_sem_capa.glb` = o guarda com as costas fechadas.
 - Nenhuma malha de VFX (anéis, cones, esferas estilizadas) ainda — Godot gera `QuadMesh`/`SphereMesh`/`ArrayMesh` por código (`Combate._arco`).
 
 ## Shaders e materiais
