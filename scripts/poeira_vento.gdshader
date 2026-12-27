@@ -48,5 +48,5 @@ void fragment() {
 	float borda = smoothstep(0.0, 0.4, UV.x) * smoothstep(1.0, 0.6, UV.x) * smoothstep(0.0, 0.3, UV.y) * smoothstep(1.0, 0.5, UV.y);
 	float cheio = tufo * 0.42 + largos * 0.36 + finos * 0.22;
 	ALBEDO = cor * mix(0.86, 1.12, tufo);
-	ALPHA = claro * borda * smoothstep(0.22, 0.86, cheio) * 0.6;
+	ALPHA = claro * borda * smoothstep(0.22, 0.86, cheio) * 0.72;
 }

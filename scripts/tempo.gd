@@ -44,7 +44,7 @@ const VENTO := Vector3(13.0, -0.6, 9.5)
 const GRAOS := 1500
 const LENCOIS := 28
 const COR_POEIRA := Color(0.8, 0.63, 0.41)
-const COR_AREIA := Color(0.97, 0.84, 0.62)
+const COR_AREIA := Color(0.95, 0.79, 0.54)
 const AGGRO_NEBLINA := 0.55
 
 var main
