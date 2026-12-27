@@ -190,7 +190,7 @@ func ficar_com(who, b) -> void:
 	Fx.play("bau")
 	Fx.burst(b.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.5), 16, 3.0, 0.1)
 	if b.e_montaria():
-		main.hud.toast("O %s agora é seu! Aperte F para montar e desmontar." % b.nome())
+		main.hud.toast("O %s agora é seu! Aperte %s para montar e desmontar." % [b.nome(), Game.tecla("montar")])
 	else:
 		main.hud.toast("O %s agora segue você e cura quem cuida dele." % b.nome() if b.especie == "cogumelo" else "%s agora segue você!" % b.nome())
 

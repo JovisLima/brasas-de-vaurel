@@ -3910,7 +3910,7 @@ func _open_forge(who, modo: String = "arma") -> void:
 
 ## Como `who` está vestido agora, para a prévia 3D. `troca` muda uma peça (arma, armadura, item...).
 func _visual_de(who, troca: Dictionary = {}) -> Dictionary:
-	var v := {"arma": who.weapon_id, "armadura": who.armor_id, "pele": who.pele, "tinta": tinta_de(who.cor), "pintura": who.pintura, "capa": who.capa, "oficio": who.oficio, "personagem": String(who.get("personagem")) if who.get("personagem") != null else ""}
+	var v := {"arma": who.weapon_id, "cinto": who.arma_b, "armadura": who.armor_id, "pele": who.pele, "tinta": tinta_de(who.cor), "pintura": who.pintura, "capa": who.capa, "oficio": who.oficio, "personagem": String(who.get("personagem")) if who.get("personagem") != null else ""}
 	v.merge(troca, true)
 	return v
 
@@ -5668,7 +5668,7 @@ const DICAS_PIPA := [
 	"No coop, misture classes: uma prepara o Enfumado e outra aproveita. Pergunte pelos combos!",
 	"Na beira dos lagos há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!",
 	"A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes.",
-	"Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Dê um petisco e aguente firme na sela até ele confiar em você; depois, é só montar com F!",
+	"Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Dê um petisco e aguente firme na sela até ele confiar em você; depois, é só montar com X!",
 ]
 
 
