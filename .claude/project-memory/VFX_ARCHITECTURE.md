@@ -31,7 +31,8 @@ _Base: main @ dff8108 (2026-12-20)._
 
 ## Caixa de peças 3D (2026-12-26) — `scripts/vfx_malhas.gd`
 A base comum dos efeitos novos (colossos, armas, elementos). Só visual, estáticas, 1º argumento `raiz`; opções e padrões no topo do arquivo.
-- `espinhos`, `linha_espinhos` (fila/leque), `flor` · `lajes`, `cratera`, `fenda` · `petalas`, `coluna`, `poeira`, `estilhacos`, `faiscas`, `clarao` · `rastro`, `solta`, `projetil` · `impacto` (receita pronta, cada camada liga/desliga).
+- `espinhos`, `linha_espinhos` (fila/leque), `flor` · `lajes`, `cratera`, `fenda`, `sulco` (rachadura em arco), `friso` (letras de sino no chão) · `petalas`, `coluna`, `jato` (terra/neve/lodo que salta), `onda` (parede de ar ou poeira que corre), `poeira`, `estilhacos`, `faiscas`, `clarao` · `pecas` (blocos, lajes, sinos, cacos que brotam, tombam ou desabam), `suspensas` (pedras tremendo no ar), `rolantes` (matacões) · `aviso` (telegraph na forma da zona) · `rastro`, `solta`, `projetil` · `impacto` (receita pronta, cada camada liga/desliga).
+- Golpes de colosso: `scripts/vfx_golpes/` (ver COMBAT_SYSTEM.md). Lições: fita em braço gigante e lento parece vidro, use `x.po()`; onda precisa de pé escuro e beira solta; cristal inclinado para a câmera vira bola, abra para os lados; placa regular vira azulejo, use `caco_*`.
 - Paletas de sempre + chave **"materia"**: pedra, gelo, magma, lodo, bronze, fio, agua, raio, sombra (`scripts/vfx/materia.gdshaderinc`, função `pintar`).
 - Shaders em `scripts/vfx/`: cada peça é um nó com o relógio `t` (Tween) no material; forma, movimento e fim saem do shader. `comum.gdshaderinc` tem `chao_em` (relevo pela textura global `fosco_altura`), `mola`, `sai`.
 - Malhas: `godot --headless --path . -s tools/malhas_vfx.gd`; texturas de cálculo: `python3 tools/texturas_vfx.py` (sempre o mesmo resultado).

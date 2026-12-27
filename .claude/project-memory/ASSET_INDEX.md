@@ -10,7 +10,7 @@ Geradas pelo usuário numa IA de imagem, limpas (alfa pelo brilho). Tamanho em p
 - **Faltam** para magia sombria: máscara de erosão/ruído, textura de distorção, flipbook de energia escura. Tons roxo/negro podem tingir `brilho`, `faisca`, `fumaca_4x4`, `impacto_4x4`, `anel_choque`, `rachadura`.
 
 ## Peças de VFX 3D (2026-12-26) — `assets/efeitos/malhas/*.res` e `assets/efeitos/vfx_*.png`
-Malhas facetadas de ~1 m (espinho_0–3, cristal_0–2, lasca_0–2, pedregulho, bloco, lajes): COLOR = quina, sorteio da face, altura, sorteio da peça. Texturas de cálculo, não de cor: `vfx_ruidos` (R riscos finos, G largos, B nuvem, A veios), `vfx_petalas` (recorte das pontas), `vfx_fenda` e `vfx_cratera` (R boca, G calor, B ramo). Use por `vfx_malhas.gd`.
+Malhas facetadas de ~1 m (espinho_0–3, cristal_0–2, lasca_0–2, caco_0–2, pedregulho, bloco, placa, tambor, chapa, sino, fuso, gota, garra, lajes): COLOR = quina, sorteio da face, altura, sorteio da peça. Texturas de cálculo, não de cor: `vfx_ruidos` (R riscos finos, G largos, B nuvem, A veios), `vfx_petalas` (recorte das pontas), `vfx_fenda` e `vfx_cratera` (R boca, G calor, B ramo). Use por `vfx_malhas.gd`.
 
 ## Modelos — `assets/modelos/`
 - `personagens/` (Kenney + `animacoes/` + `peles/`), `monstros/` (Quaternius), `castelo/`, `natureza/`, `sobrevivencia/` (Kenney), `tripo/` (~376 arquivos: `ini_*` inimigos, `col_*` colossos, `vil_*` vila, `pele/` armaduras assadas, armas, etc.).
