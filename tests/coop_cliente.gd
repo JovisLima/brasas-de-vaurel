@@ -1,12 +1,16 @@
 ## Teste do coop, lado do convidado. Conecta no anfitrião de tests/coop_host.tscn (ver tests/coop.sh).
-## O anfitrião manda a semente e o jogo recarrega esta cena: a segunda vez já é dentro do mundo.
+## Começa no lobby; quando o anfitrião aperta JOGAR, a semente chega e o jogo recarrega esta cena já dentro do mundo.
+## No fim, a partida volta para o lobby e a cena recarrega de novo.
 extends Node
 
 const PORTA := 24690
+## Emote que avisa o anfitrião que o convidado já conferiu tudo.
+const FIM_DA_PARTE := 3
 
 const PilotoDoma = preload("res://tests/piloto_doma.gd")
 var main
-var failures: PackedStringArray = []
+static var failures: PackedStringArray = []
+static var jogou := false
 
 
 func _ready() -> void:
@@ -32,22 +36,61 @@ func _ready() -> void:
 		print("COOP CLIENTE FALHOU: tempo esgotado")
 		get_tree().quit(2))
 	if Rede.semente == 0:
-		# primeira vez: conecta e espera o anfitrião mandar a semente (a cena recarrega)
-		await get_tree().create_timer(2.0, true, false, true).timeout
-		# entra pelo código da sala, como o jogador faria
-		var codigo: String = Rede.CodigoSala.codificar("127.0.0.1")
-		var err := Rede.entrar(Rede.endereco_de(codigo.to_lower()), PORTA)
-		print("CLIENTE conectando: ", err)
-		# o anfitrião pode estar montando o mapa ainda (fica sem responder): tenta de novo
-		while is_inside_tree() and Rede.semente == 0:
-			await get_tree().create_timer(3.0, true, false, true).timeout
-			if is_inside_tree() and Rede.semente == 0 and Rede.modo != "cliente":
-				print("CLIENTE tentando de novo")
-				Rede.entrar(Rede.endereco_de(codigo.to_lower()), PORTA)
+		if not jogou:
+			Save.account["capa"] = ""
+			Save.account["nome"] = "Convidado Teste"
+		var lobby = load("res://scenes/lobby.tscn").instantiate()
+		add_child(lobby)
+		if jogou:
+			_de_volta.call_deferred(lobby)
+		else:
+			_sala.call_deferred(lobby)
 		return
+	jogou = true
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	_run.call_deferred()
+
+
+## No lobby: aceita o convite, vê o anfitrião no palco, troca de capa, acena, fala e fica pronto. O anfitrião começa.
+func _sala(lobby) -> void:
+	lobby.porta = PORTA
+	await wait(1.0)
+	# o convite chega como mensagem; o código vira o endereço do anfitrião
+	var onde: Array = lobby.enderecos_de("Vem jogar Vaurel: The Last Bell comigo!\nSala: %s" % Rede.CodigoSala.codificar("127.0.0.1").to_lower())
+	check(onde == ["127.0.0.1"], "o código do convite vira o endereço do anfitrião")
+	for i in 8:
+		lobby.aceitar(onde)
+		if await ate(func(): return Rede.sala.membros.size() == 2, 15.0):
+			break
+	var eu := Rede.meu_id()
+	check(Rede.sala.membros.size() == 2 and eu != 1, "entrar na sala pelo convite")
+	if eu == 1:
+		_fim()
+		return
+	await wait(0.3)
+	var palco = lobby.palco
+	check(palco.bonecos.size() == 2 and palco.bonecos[1].personagem == "m;cabelo_04;preto;pele3" and palco.bonecos[1].oficio == "fundidor", "o convidado vê o anfitrião no palco")
+	check(palco.bonecos[eu].position.x == 0.0 and not lobby.menu.is_open, "cada um se vê no meio do próprio palco")
+	check(not lobby.mando() and String(lobby.escolha().get("tipo", "")) == "nova", "quem escolhe a partida é o anfitrião")
+	Save.account["capa"] = "capa_vinho"
+	lobby._apply_cosmetic()
+	Rede.sala.pedir_aceno(1)
+	Rede.sala.pedir_fala("vamos!")
+	check(await ate(func(): return Rede.sala.membros[eu]["capa"] == "capa_vinho", 10.0), "a sala inteira recebe a capa nova")
+	check(await ate(func(): return String(lobby.escolha().get("dificuldade", "")) == "chama_firme", 10.0), "a dificuldade escolhida aparece para o convidado")
+	lobby.jogar()
+	check(lobby.pronto and not lobby.comecando, "no convidado, o botão grande avisa que ele está pronto")
+
+
+## A partida acabou: a sala está de pé e o convidado vai embora dela.
+func _de_volta(lobby) -> void:
+	check(await ate(func(): return Rede.cliente() and Rede.sala.membros.size() == 2, 30.0) and not lobby.pronto, "o convidado volta ao lobby na mesma sala")
+	lobby.jogar()
+	await wait(2.0)
+	lobby.sair_da_sala()
+	check(Rede.solo() and lobby.palco.bonecos.size() == 1, "sair da sala deixa o convidado sozinho no próprio lobby")
+	_fim()
 
 
 func check(cond: bool, what: String) -> void:
@@ -384,6 +427,11 @@ func _run() -> void:
 	check(await ate(func(): return get_tree().get_nodes_in_group("fontes").size() > 0 or p.weapon_id == "maca_fonte", 15.0), "a fonte da Nascente (ou a Maça) aparece no convidado")
 	check(int(Save.account.get("lascas", 0)) >= main.loja.lascas_da_temporada(main.diario.ultimo), "o convidado ganha Lascas de Sino no fim da temporada")
 	check(main.conquistas.tem("vitoria") and main.conquistas.tem("colossos3") and not main.conquistas.tem("intocavel"), "o convidado ganha as conquistas da vitória (e não a de nunca cair)")
+	main.comunicacao._espera = 0.0
+	main.comunicacao.pedir_emote(FIM_DA_PARTE)
+
+
+func _fim() -> void:
 	print("")
 	Rede.sair()
 	if failures.is_empty():

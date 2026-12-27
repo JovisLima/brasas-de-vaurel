@@ -149,7 +149,7 @@ func _atravessou(p, de: Vector3, para: Vector3) -> void:
 
 ## O vórtice na tela, na cor do portal, e a câmera já no lugar.
 func _cobrir(v) -> void:
-	if main.camera_foto or main.camera_cena or main.camera_palco:
+	if main.camera_foto or main.camera_cena:
 		return
 	main.camera.global_position = main.player.global_position + main.CAMERA_OFFSET * main.zoom_cam + Vector3(0, 0.8, 0)
 	if _camada == null:

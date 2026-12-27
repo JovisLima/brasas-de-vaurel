@@ -66,18 +66,11 @@ func menu_foto(nome: String) -> void:
 func _run() -> void:
 	var p = main.player
 	await espera(1.0)
-	# tela principal: personagem com nível e árvore, antes da temporada
-	main._open_title()
-	await espera(1.5)
-	await foto("01_tela_principal_personagem")
-	main.tela_principal.esconder()
-	main.progressao.abrir_escolha(Callable())
-	await menu_foto("02_escolha_do_personagem")
+	main._choose_oficio(p, "fundidor", true)
 	main.progressao.abrir_arvore(Callable())
 	await menu_foto("03_arvore_de_habilidades")
 	main._open_memories(Callable())
 	await menu_foto("04_renome_e_personagens")
-	main.tela_principal.sair()
 	main.hud.visible = true
 	main._new_season()
 	main.menu.close()

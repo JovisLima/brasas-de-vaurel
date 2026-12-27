@@ -50,8 +50,6 @@ func _run() -> void:
 	await espera(3.0)
 	await foto("01_tela_inicial")
 	main.menu.close()
-	if main.tela_principal:
-		main.tela_principal.esconder()
 	main._choose_oficio(main.player, "fundidor", true)
 	main.menu.close()
 	main.begin_season()

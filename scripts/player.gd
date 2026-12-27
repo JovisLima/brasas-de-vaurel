@@ -300,7 +300,7 @@ var blessing_day := -1
 ## Ele não lê o teclado: a posição chega pela rede.
 var remoto := false
 var peer_id := 1
-## Nome no lobby e se o convidado marcou "pronto" na preparação.
+## Nome no coop.
 var nome_lobby := "Viajante"
 ## Título da conta (conquistas), mostrado no lobby e em cima do personagem.
 var titulo := ""
@@ -696,7 +696,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var livre: bool = (main.menu == null or not main.menu.is_open) and not main.camera_palco and not main.camera_cena and not main.camera_foto \
+	var livre: bool = (main.menu == null or not main.menu.is_open) and not main.camera_cena and not main.camera_foto \
 		and (main.inventario == null or not main.inventario.aberto) and not main.doma.ativa()
 	retorno_cd -= delta
 	if retorno_left > 0.0:
@@ -983,12 +983,9 @@ func _processo_remoto(delta: float) -> void:
 		_tempo_de_status(delta)
 	if dead:
 		return
-	var destino: Vector3 = get_meta("palco") if has_meta("palco") and main.camera_palco else alvo_pos
-	global_position = global_position.lerp(destino, clampf(delta * 12.0, 0.0, 1.0))
-	if global_position.distance_to(destino) > 6.0:
-		global_position = destino
-	if has_meta("palco") and main.camera_palco:
-		visual.rotation.y = Util.yaw_for(Vector3(0, 0, 1))
+	global_position = global_position.lerp(alvo_pos, clampf(delta * 12.0, 0.0, 1.0))
+	if global_position.distance_to(alvo_pos) > 6.0:
+		global_position = alvo_pos
 	_passos()
 	acao_left -= delta
 	_anim_da_rede()
@@ -1109,11 +1106,6 @@ func _interagir() -> void:
 	if main.casas.quer_interagir(self):
 		return
 	if Rede.cliente():
-		# o Espelho d'Água é da conta de cada um: abre aqui mesmo
-		if main.preparo and is_instance_valid(main.espelho) and Util.flat_dist(global_position, main.espelho.global_position) < 2.6 + 1.2:
-			if not main.menu.just_closed():
-				main._open_espelho()
-			return
 		if not main.menu.just_closed():
 			Rede.acao.rpc_id(1, "interagir", [global_position])
 		return

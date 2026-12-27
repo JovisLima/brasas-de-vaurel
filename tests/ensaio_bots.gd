@@ -76,17 +76,13 @@ func _wait(s: float) -> void:
 func _iniciar() -> void:
 	await _wait(0.3)
 	var p = main.player
-	var tp = main.tela_principal
-	if tp != null and tp.criacao != null and tp.criacao.visible:
-		tp.criacao.nome_edit.text = "Bot"
-		tp.criacao._confirmar()
-		await _wait(0.1)
 	main.dificuldade = String(args.get("dificuldade", Game.DIFICULDADE_PADRAO))
 	main._choose_oficio(p, OFICIOS_BOT[0], true)
 	await _wait(0.2)
 	if main.menu.is_open:
 		main.menu.close()
-	# itens do Baú da Partida de uma conta nova: o machado e a lenha
+	# a bagagem de uma conta nova, escolhida no lobby: o machado e a lenha
+	main._enter_preparo()
 	main.escolher_item("machado")
 	main.escolher_item("lenha")
 	if main.menu.is_open:
@@ -102,7 +98,7 @@ func _iniciar() -> void:
 		main.criar_remoto(id)
 		var rp = main.remotos[id]
 		main._choose_oficio(rp, OFICIOS_BOT[i % OFICIOS_BOT.size()], false)
-		rp.weapon_id = "machado_pedra"  # o Baú da Partida de cada um
+		rp.weapon_id = "machado_pedra"  # a bagagem de cada um
 		rp.apply_loadout(true)
 		bots.append(_novo_bot(rp, i))
 	bots.push_front(lider)
