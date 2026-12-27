@@ -26,6 +26,7 @@ func _ready() -> void:
 	Game.settings["tudo_liberado"] = false
 	Game.settings["cenas"] = false
 	Game.settings["tremor"] = false
+	Game.settings["qualidade"] = "alta"  # sem placa de vídeo o jogo escolheria a baixa, com a imagem a 67% e sem brilho
 	Save.account.merge({
 		"nome": "Nilo", "oficio": "baluarte", "tutorial": true, "guiada_feita": true, "viu_abertura": true, "xp_conta": 5200, "melhor_noite": 9,
 		"personagem": {"sexo": "m", "cabelo": "cabelo_03", "cor": "castanho", "pele": "pele2", "barba": "barba_01"},
@@ -105,6 +106,8 @@ func _jogo() -> void:
 	main.menu.close()
 	main.teste_dev.imortal = true
 	main.phase_left = 9999.0
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED  # como na RX 580 (Qualidade.evitar_msaa)
+	RenderingServer.directional_shadow_atlas_set_size(4096, true)
 	var P = main.ProgressaoScript
 	P.definir("mago", P.xp_total(17) + 300, ["o1", "o2", "o3", "o4", "c1", "c2", "c3", "c4", "c5"])
 	main.progressao.carregar(p)
@@ -124,7 +127,7 @@ func _jogo() -> void:
 	await _poder("20_fogo", "skill", 0, [0.42, 0.62, 0.72])
 	await _poder("21_gelo", "skill", 1, [0.5, 0.75])
 	await _poder("22_raio", "skill", 2, [0.45, 0.55])
-	await _poder("23_conjuncao", "skill2", 0, [0.95, 1.7, 2.45])
+	await _poder("23_conjuncao", "skill2", 0, [0.95, 1.7, 2.45, 2.72])
 	if quer("30_costas"):
 		p.arma_b = "cajado_triade"
 		p.weapon_id = "machado_pedra"

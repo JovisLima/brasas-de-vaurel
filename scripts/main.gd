@@ -4816,7 +4816,7 @@ func _update_hud() -> void:
 		"frag": Game.fragments, "chips": chips, "efeitos": _efeitos_do_jogador(),
 		"skill": ceil(player.skill_cd), "skill_pronto": player.skill_ready(),
 		"skill_vez": player.mago.elemento() if player.mago.eh() else "",
-		"skill2": ceil(player.skill2_cd) if player.tem_q2() else -1.0,
+		"skill2": maxf(0.0, ceil(player.skill2_cd)) if player.tem_q2() else -1.0,
 		"frasco": Vector2i(player.frasco, player.frasco_max()),
 		"arma": _texto_arma_hud() if lendaria else String(w.get("nome", "")),
 		"arma_icone": icone_arma(player.weapon_id),

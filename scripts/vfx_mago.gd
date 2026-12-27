@@ -269,7 +269,7 @@ static func conjuncao(main: Node, pos: Vector3, r: float, de_quem: Vector3, temp
 		riscos.append(l)
 	var pals := [fogo, gelo, raio]
 	for i in 3:
-		K.linhas(main, pos, [riscos[i]], pals[i], {"largo": 0.09, "risca": 0.22, "segura": t2 - 0.2, "some": 0.3, "gira": 0.34, "afina": 0.3, "corda": 0.0})
+		K.linhas(main, pos, [riscos[i]], pals[i], {"largo": 0.09, "risca": 0.22, "segura": t2 - 0.2, "some": 0.3, "gira": 0.34, "afina": 0.3, "segue": true})
 	# --- fogo: cai de trás de quem conjurou, para se ver a queda inteira
 	var vem := (de_quem - pos) * Vector3(1, 0, 1)
 	vem = vem.normalized() if vem.length() > 0.5 else Vector3(-0.6, 0, 0.8)
