@@ -432,7 +432,7 @@ func _eclipse(alvo: Node3D, _furia: bool) -> float:
 # ---------------------------------------------------------------- o que fere
 
 func _ferir(p, fator: float) -> void:
-	if p.esquiva_left > 0.0:
+	if "esquiva_left" in p and p.esquiva_left > 0.0:
 		return  # rolou através dele
 	var antes: Array = _levou.get(p, [-9.0, 0.0])
 	if _t - float(antes[0]) < RESPIRO:

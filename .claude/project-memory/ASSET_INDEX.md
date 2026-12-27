@@ -28,3 +28,4 @@ Ver lista em VFX_ARCHITECTURE.md. Materiais são criados por código (`Efeitos.m
 ## Áudio de combate
 `assets/sons/` + `Fx.ARQUIVOS`/`Fx.CAMADAS` em `scripts/fx.gd` ("golpe", "acerto", "habilidade", "sino", "estrondo"...).
 Sons das magias das armas: `assets/sons/mg_*.ogg` (CC0, créditos em `assets/sons/CREDITOS.md`). Ligados por tipo de efeito em `HabArma.SONS` (`scripts/hab_arma.gd`); `HabArma.visual` chama `som(a)`, então toca no anfitrião e nos convidados. Efeito novo = nova linha em `SONS` + arquivo em `Fx.ARQUIVOS`.
+Elementos (duas versões de cada, ElevenLabs): `raio_cai`, `gelo_brota`, `fogo_brota`, `agua_onda`, `agua_jorro`, `terra_brota`, `sombra_brota`; servem para qualquer efeito novo do elemento (`Fx.play_em(nome, pos, volume, variação, tom)`).

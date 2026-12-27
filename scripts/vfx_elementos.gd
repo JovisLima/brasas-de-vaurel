@@ -1118,12 +1118,13 @@ class Estado extends MeshInstance3D:
 
 ## Pedra em brasa que vem do céu com cauda de fogo.
 class Cometa extends Node3D:
+	const APAGA := 0.16
 	var de: Vector3
 	var ate: Vector3
 	var espera := 0.0
 	var tempo := 0.6
 	var peca: MeshInstance3D
-	var caudas: Array = []
+	var fogo: MeshInstance3D
 	var _t := 0.0
 	var _eixo := Vector3.RIGHT
 
@@ -1138,31 +1139,44 @@ class Cometa extends Node3D:
 		no.global_position = de_
 		no.visible = false
 		no.peca = V.solta(no, "pedregulho", tam, pal, {"calor": 1.0, "brilho": 1.3})
-		var d := (ate_ - de_).normalized()
-		var lado := d.cross(Vector3.UP).normalized()
-		var cima := lado.cross(d)
-		no._eixo = lado
-		for l in ([lado] if C.baixa() else [lado, cima]):
-			no.caudas.append({"l": l, "tam": tam, "pal": pal})
+		no._eixo = (ate_ - de_).cross(Vector3.UP).normalized()
+		no._acender(tam, pal)
+
+	## As chamas nascem em volta da pedra e correm para trás dela; as do meio são as mais compridas, e a cauda afina.
+	func _acender(tam: float, pal: Dictionary) -> void:
+		var tras := (de - ate).normalized()
+		var lista: Array = []
+		var qtd := C.n(13)
+		for i in qtd:
+			var fora := sqrt((i + 0.5) / qtd)
+			var d := Vector3(cos(i * 2.4), 0.0, sin(i * 2.4)) * fora
+			var alto := tam * lerpf(3.6, 1.5, fora) * randf_range(0.85, 1.15)
+			lista.append({"p": (d + tras * (0.35 - 0.75 * fora)) * tam * 0.5, "n": Vector3(tras.x, 0.0, tras.z), "L": alto, "w": tam * lerpf(0.34, 0.2, fora)})
+		var d: Dictionary = load(EU)._malha_fitas(lista, true)
+		var m: ShaderMaterial = load(EU)._mat(SH_FITA_ACESA, pal)
+		m.set_shader_parameter("cor_fumaca", pal["fumaca"])
+		fogo = MeshInstance3D.new()
+		fogo.mesh = d["malha"]
+		fogo.material_override = m
+		fogo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fogo.custom_aabb = d["caixa"]
+		add_child(fogo)
 
 	func _process(delta: float) -> void:
 		_t += delta
 		if _t < espera:
 			return
-		if not visible:
-			visible = true
-			for i in caudas.size():
-				var q: Dictionary = caudas[i]
-				var l: Vector3 = q["l"] * float(q["tam"]) * 0.95
-				caudas[i] = V.rastro(get_parent(), self, -l, l, q["pal"], {"dura": 0.26, "corpo": 0.9, "riscos": Vector2(1.6, 1.4)})
+		visible = true
 		var k := (_t - espera) / tempo
 		global_position = de.lerp(ate, minf(k, 1.0))
-		if peca != null:
+		if k < 1.0:
 			peca.rotate(_eixo, delta * 7.0)
-		if k >= 1.0:
-			for r in caudas:
-				if is_instance_valid(r):
-					r.soltar()
+			return
+		# a pedra se parte na batida; a cauda ainda apaga por um instante
+		peca.visible = false
+		var resta := 1.0 - (k - 1.0) * tempo / APAGA
+		fogo.material_override.set_shader_parameter("forca", maxf(resta, 0.0))
+		if resta <= 0.0:
 			queue_free()
 
 
