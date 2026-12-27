@@ -537,7 +537,7 @@ func _montar_voce() -> void:
 	# cartão do jogador
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", faixa(Vector2(12, 8)))
-	card.position = Vector2(440, 26)
+	card.position = Vector2(440, 4)
 	card.custom_minimum_size = Vector2(330, 0)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bloco.add_child(card)
