@@ -10,6 +10,8 @@ const MuralhaScript = preload("res://scripts/muralha.gd")
 const TOWER_RANGE := 13.0
 const TOWER_DAMAGE := 18.0
 const TOWER_INTERVAL := 0.9
+## Sem ninguém ao alcance, a torre olha de novo depois disto (varrer os monstros do mapa a cada passo pesava).
+const OLHAR := 0.1
 const TRAP_DAMAGE := 25.0
 const TRAP_STUN := 1.0
 const TRAP_RADIUS := 1.1
@@ -376,6 +378,7 @@ func _physics_process(delta: float) -> void:
 		if d < longe:
 			alvos.append([d, e])
 	if alvos.is_empty():
+		fire_cd = OLHAR
 		return
 	fire_cd = TOWER_INTERVAL
 	alvos.sort_custom(func(a, b): return a[0] < b[0])

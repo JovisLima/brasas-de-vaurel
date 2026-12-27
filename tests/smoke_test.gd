@@ -567,8 +567,8 @@ func _run() -> void:
 	var g0 = portoes[0]
 	# casa do Ivo é a banca (pode estar fora dela, lutando com algo de um teste anterior)
 	var casa_ivo: Vector3 = main.defesa._estado[main.ivo]["casa"] if main.defesa._estado.has(main.ivo) else main.ivo.global_position
-	g0.take_damage(99999.0)
-	check(g0.caido(), "portão cai")
+	g0.take_damage(99999.0, fora)
+	check(g0.caido() and g0.desabado and not g0.portaria.visible, "sem vida, a portaria inteira desaba também com monstro comum")
 	var invasor = main._make_enemy("enfumado", casa_ivo + Vector3(4.0, 0.3, 0.0))
 	invasor.stun(60.0)
 	var saiu := false
@@ -2357,12 +2357,13 @@ func _run() -> void:
 	check(main.relevo.ilha_de(p.global_position) == null and main.altura(p.global_position) > main.RelevoScript.MAR_NIVEL - 0.6, "ninguém entra andando no mar (chão a %.1f)" % main.altura(p.global_position))
 	Game.unlocks.erase("balsa:gelo")
 	Game.unlocks.erase("portal:gelo")
+	trv.atravessar(p, "gelo", true)
+	await wait(0.1)
+	# sem espera entre encher o baú e pagar: a Serraria e a Pedreira da vila poderiam render no meio da conta
 	Game.mochila(p).clear()  # o teste confere o baú: a mochila fica vazia
 	Game.stock["madeira"] = 100
 	Game.stock["pedra"] = 100
 	Game.stock["brasa"] = 100
-	trv.atravessar(p, "gelo", true)
-	await wait(0.1)
 	trv.consertar("gelo")
 	check(trv.balsa_pronta("gelo") and Game.stock["madeira"] == 75 and Game.stock["pedra"] == 90, "consertar a balsa custa madeira e pedra")
 	p.set_montado(false)
@@ -2829,8 +2830,26 @@ func _run() -> void:
 	main.phase_left = 0.01
 	await wait(0.5)
 	check(main.is_night and main.colossus == null, "noite 22 sem colosso")
+	# ao amanhecer, quem ataca a vila continua até cair, e ninguém novo chega
+	for e_am in main.atacantes():
+		e_am._remove()
+	var sobra: Array = []
+	for i_am in 3:
+		sobra.append(main._make_enemy("enfumado", Vector3(40.0 + i_am * 2.0, 0.3, 40.0)))
 	main._start_day()
 	main.menu.close()
+	check(main.spawn_queue == 0 and main.levas.is_empty() and main.ataque_de_dia == 3 and main.atacantes().size() == 3 and sobra.all(func(e): return e in main.atacantes()), "de dia o ataque da noite continua, sem ninguém novo (%d)" % main.ataque_de_dia)
+	check(main.vila_sob_ataque() and main._objetivo_da_vez()[0] == "Defenda a vila" and main.faixa_desejada() == "noite", "objetivo e música do ataque de dia")
+	var salvo_am = Save.load_season()
+	check(salvo_am is Dictionary and salvo_am["inimigos"].size() == 3 and salvo_am["portoes_vida"].size() == 4, "o salvamento do amanhecer guarda quem ainda ataca e a vida dos portões")
+	for e_am in sobra:
+		e_am.take_hit(99999.0, null)
+	# a contagem é de meio em meio segundo do jogo, que sem tela anda mais devagar que o relógio
+	for _i in 30:
+		await wait(0.1)
+		if not main.vila_sob_ataque():
+			break
+	check(not main.vila_sob_ataque() and main.faixa_desejada() == "dia", "o ataque acaba quando o último cai")
 	main._start_night()
 	await wait(0.1)
 	check(main.day == 23 and main.is_night and is_instance_valid(main.colossus) and main.colossus.kind == "carapacu", "noite 23 traz um colosso do rodízio")
@@ -2842,9 +2861,7 @@ func _run() -> void:
 	main.phase_left = 42.0
 	var vida_meio: float = main.colossus.health * 0.6
 	main.colossus.health = vida_meio
-	var contar_meio := func() -> int:
-		return get_tree().get_nodes_in_group("enemies").filter(func(e): return is_instance_valid(e) and not e.is_queued_for_deletion() and e != main.colossus and not e.is_guard and e.kind != "boneco" and not main.masmorra.dentro(e.global_position)).size()
-	var n_meio: int = contar_meio.call()
+	var n_meio: int = main.atacantes().size()
 	check(main._salvar_meio_se_der(), "salva no meio da noite")
 	var meio = Save.load_season()
 	check(meio is Dictionary and bool(meio.get("meio", false)) and meio["inimigos"].size() == n_meio and not meio["colosso"].is_empty(), "salvamento do meio guarda inimigos e colosso")
@@ -2860,9 +2877,10 @@ func _run() -> void:
 	main.phase_left = 10.0
 	main.is_night = false
 	main._aplicar_meio(meio)
+	main._voltar_atacantes(meio["inimigos"])
 	check(main.is_night and absf(main.phase_left - 42.0) < 0.5 and Util_dist(p.global_position, Vector3(7, 0, 9)) < 0.5, "continuar volta à mesma hora da noite e ao mesmo lugar")
 	check(is_instance_valid(main.colossus) and main.colossus.kind == "carapacu" and absf(main.colossus.health - vida_meio) < 1.0, "colosso volta com a vida que tinha")
-	check(contar_meio.call() == n_meio, "Enfumados vivos voltam (%d → %d)" % [n_meio, contar_meio.call()])
+	check(main.atacantes().size() == n_meio, "Enfumados vivos voltam (%d → %d)" % [n_meio, main.atacantes().size()])
 	check(var_to_str(main.missoes.foto()) == String(meio["missao"]), "pedido do dia volta igual (com posições)")
 	# minimapa com névoa de guerra
 	var mm = main.hud.minimapa

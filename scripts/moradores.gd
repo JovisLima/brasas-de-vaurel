@@ -321,7 +321,9 @@ func _rota_do_dia(g: Dictionary) -> void:
 	var viva = main.vila_viva
 	var festa: bool = viva != null and viva.festa_hoje()
 	var portao: int = viva.conserto if viva != null and String(g["nome"]) == "Bento Cardo" else -1
-	var chave := "%d:%s:%d" % [int(main.day), festa, portao]
+	# conserto que só pôde começar no meio do dia (a vila estava sob ataque)
+	var desde: float = viva.conserto_desde if portao >= 0 else 0.0
+	var chave := "%d:%s:%d:%d" % [int(main.day), festa, portao, int(desde)]
 	if chave == String(g["chave"]):
 		return
 	g["chave"] = chave
@@ -333,8 +335,27 @@ func _rota_do_dia(g: Dictionary) -> void:
 		var anda := _comprimento(caminho(de, p)) / float(passo_de(g, true)["vel"])
 		antes.append([p, maxf(FESTA_ATE * main.duracao_dia() - anda, 5.0), true, "dancar" if int(g["indice"]) % 3 != 1 else "palmas"])
 	if portao >= 0 and portao < (postos["conserto"] as Array).size():
+		if desde > 0.0:
+			antes = _ate(g, antes + (g["rota"] as Array), maxf(desde, FESTA_ATE * main.duracao_dia() if festa else 0.0))
 		antes.append([postos["conserto"][portao], 70.0, false, "consertar"])
 	g["rota_dia"] = antes + (g["rota"] as Array)
+
+
+## O que a pessoa faz até `fim` (s do dia): o passo dessa hora acaba ali mesmo e, se ela está andando, chega antes.
+func _ate(g: Dictionary, passos: Array, fim: float) -> Array:
+	var r: Array = []
+	var de := int(g["casa_i"])
+	var t := 0.0
+	for passo in passos:
+		if t >= fim:
+			break
+		t += _comprimento(caminho(de, int(passo[0]))) / float(passo_de(g, passo.size() > 2 and bool(passo[2]))["vel"])
+		var p: Array = passo.duplicate()
+		p[1] = clampf(fim - t, 0.0, float(passo[1]))
+		t += float(p[1])
+		r.append(p)
+		de = int(passo[0])
+	return r
 
 
 ## Está fazendo o quê, e onde (para os bichos, o som e os testes).

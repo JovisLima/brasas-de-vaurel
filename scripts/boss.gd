@@ -222,8 +222,8 @@ func _pick_target() -> Node3D:
 	return super._pick_target()
 
 
-## O portão fica no caminho dele e a portaria é menor que ele: chegando à muralha, para e bate até ela desabar
-## (mesmo aberta, ou só com as folhas quebradas pelos Enfumados). Depois passa pelo vão, por cima do entulho.
+## O portão fica no caminho dele e a portaria é menor que ele: chegando à muralha, para e bate até ela desabar,
+## mesmo com as folhas abertas. Depois passa pelo vão, por cima do entulho.
 func _portao_na_frente() -> Node3D:
 	if rota.size() > 1 or main.masmorra.dentro(global_position):
 		return null
@@ -231,14 +231,7 @@ func _portao_na_frente() -> Node3D:
 	if raio < main.MURO_RAIO or raio > main.MURO_RAIO + 40.0:
 		return null
 	var g = _portao_perto()
-	return g if g != null and not g.desabado else null
-
-
-## Portão: vale como alvo enquanto a portaria estiver de pé, mesmo com as folhas no chão.
-func _alive(t) -> bool:
-	if t != null and is_instance_valid(t) and "desabado" in t and t.portao:
-		return not t.desabado
-	return super._alive(t)
+	return g if g != null and not g.caido() else null
 
 
 ## Raio do corpo sólido (m).
@@ -456,10 +449,6 @@ func _strike() -> void:
 	for n in get_tree().get_nodes_in_group("village"):
 		if _alive(n) and not _so_muro(n) and Util.flat_dist(n.global_position, global_position) - float(n.hit_radius) < reach + 2.5:
 			n.take_damage(damage, self)
-	# folhas já no chão: a pancada derruba o resto da portaria
-	for g in get_tree().get_nodes_in_group("portoes"):
-		if g.caido() and not g.desabado and Util.flat_dist(g.ponto_de_ataque(global_position), global_position) < reach + 2.5:
-			g.take_damage(damage, self)
 	golpe = ""
 
 

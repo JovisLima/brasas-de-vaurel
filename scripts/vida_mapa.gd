@@ -50,6 +50,8 @@ func montar() -> void:
 	_nuvens_do_vao()
 	for l in main.lagos:
 		_vaga_lume(l[0], float(l[1]) + 3.0)
+	for p in find_children("*", "CPUParticles3D", true, false):
+		p.add_to_group("particulas_fixas")  # as de fora da tela param (particulas_fixas.gd)
 
 
 func _process(delta: float) -> void:
