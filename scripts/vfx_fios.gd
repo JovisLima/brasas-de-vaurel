@@ -24,7 +24,8 @@ static func _cor_fio(pal: Dictionary) -> Color:
 ##   "dura" (s inteiro depois de esticar; op "dura"), "larg" (× a largura), "barriga" (quanto ele se curva no meio: m para
 ##   baixo, ou um Vector3 em metros, ou um Callable que devolve o Vector3).
 ## op: "larg" (0,16 m de meia largura), "tiro" (0,12 s), "frouxo" (1), "vibra" (0,3 m), "dura" (1), "queima" (0,4 s),
-##   "da_ponta" (true: queima de "ate" para "de"), "aceso" (1; 0 = fio de cinza), "pulso" (7 m/s).
+##   "da_ponta" (true: queima de "ate" para "de"), "aceso" (1; 0 = fio de cinza), "pulso" (7 m/s), "esvai" (0; 1 = some
+##   aos poucos perto de "ate", para o fio que vai para o céu).
 ## Devolve o nó: `queimar()` antecipa o fim, `acende(a, em)` muda o calor.
 static func fios(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary = {}) -> Fios:
 	if not C.ok(raiz) or lista.is_empty():
@@ -40,6 +41,7 @@ static func fios(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary = {})
 	no.m.set_shader_parameter("frouxo", float(op.get("frouxo", 1.0)))
 	no.m.set_shader_parameter("vibra", float(op.get("vibra", 0.3)))
 	no.m.set_shader_parameter("da_ponta", bool(op.get("da_ponta", true)))
+	no.m.set_shader_parameter("esvai", float(op.get("esvai", 0.0)))
 	var meio := Vector3.ZERO
 	for i in lista.size():
 		meio += _ponta(lista[i]["de"]) / lista.size()
