@@ -216,15 +216,18 @@ func _ready() -> void:
 			placa = Util.sign_label(self, "Quim  (F)", Vector3(0, 2.4, 0))
 		"tito":
 			Tripo.personagem(visual, "npc_tito", 1.6)
-			Util.mesh(visual, Util.box(Vector3(0.8, 0.5, 0.5)), Color(0.4, 0.28, 0.18), Vector3(0.95, 0.25, 0))  # banco
-			for i in 2:
-				Util.mesh(visual, Util.box(Vector3(0.14, 0.12, 0.3)), Color(0.3, 0.2, 0.12), Vector3(0.8 + 0.3 * i, 0.56, 0))  # botas
+			# bancada de sapateiro atrás dele e os pares prontos no chão (as botas das armaduras do jogo)
+			Tripo.peca(visual, "pr_bancada", 0.8, Vector3(-0.5, 0, 1.15), 0.25)
+			for par in [["gibao_la", 0.8, 0.05], ["gibao_casca", 1.1, 0.6]]:
+				for i in 2:
+					Equipamento.peca_do_kit(visual, par[0], "bota", 0.38, Vector3(par[1] + 0.24 * i, 0, par[2] + 0.05 * i), PI + 0.35 - 0.3 * i)
 			placa = Util.sign_label(self, "Tito  (F)", Vector3(0, 2.2, 0))
 		"bia":
 			Tripo.personagem(visual, "npc_bia", 1.7)
-			Tripo.peca(visual, "lg_arbusto", 0.9, Vector3(0.9, 0, 0.3))
-			Util.mesh(visual, Util.cyl(0.18, 0.14, 0.3, 10), Color(0.55, 0.4, 0.3), Vector3(-0.8, 0.15, 0.2))  # chaleira
-			Util.mesh(visual, Util.sphere(0.12), Color(0.5, 0.85, 0.5), Vector3(-0.8, 0.4, 0.2), 1.2)
+			# caldeirão do chá e as ervas em vaso
+			Tripo.peca(visual, "acp_caldeirao", 0.95, Vector3(0.9, 0, -0.65), 0.6)
+			Tripo.peca(visual, "pr_vaso", 0.5, Vector3(0.55, 0, 0.85), 0.0)
+			Tripo.peca(visual, "pr_vaso", 0.4, Vector3(-0.05, 0, 1.05), 2.1)
 			placa = Util.sign_label(self, "Bia  (F)", Vector3(0, 2.3, 0))
 		"pipa":
 			Tripo.personagem(visual, "npc_pipa", 1.45)
@@ -290,17 +293,19 @@ func set_oficina(n: int) -> void:
 			Util.mesh(extras, Util.box(Vector3(0.2, 0.2, 0.25)), Color(1.0, 0.5, 0.15), Vector3(0.42, 0.95, -0.45), 3.0)  # malho em brasa
 	else:
 		placa.text = "Nena Couraça, curtidora  ·  curtume nível %d  (F)" % n
+		# ao lado do curtume, as couraças que cada nível libera, vestidas em barris
 		if n >= 2:
-			# varal com couros secando
-			Modelos.add(extras, "sobrevivencia/fence", 3.0, Vector3(1.8, 0, -0.6), 1.3)
-			for i in 2:
-				Util.mesh(extras, Util.box(Vector3(0.6, 0.7, 0.04)), Color(0.55, 0.38, 0.22), Vector3(1.75, 0.9, -0.95 + 0.7 * i)).rotation.y = 1.3
+			_mostruario("couraca_ferro", Vector3(1.95, 0, 1.5))
+			_mostruario("manto_sal", Vector3(2.75, 0, 1.75))
 		if n >= 3:
-			# tear com fios de sal e brasa
-			for side in [-1.0, 1.0]:
-				Util.mesh(extras, Util.box(Vector3(0.1, 1.5, 0.1)), Color(0.45, 0.32, 0.2), Vector3(-1.9, 0.75, 0.3 * side - 0.8))
-			for i in 5:
-				Util.mesh(extras, Util.box(Vector3(0.03, 1.2, 0.03)), Color(1.0, 0.55, 0.2) if i % 2 == 0 else Color(0.95, 0.8, 0.88), Vector3(-1.9, 0.8, -1.05 + 0.12 * i), 2.0)
+			_mostruario("armadura_eco", Vector3(2.3, 0, 0.6))
+			Tripo.peca(extras, "pr_saco_sal", 0.6, Vector3(3.05, 0, 0.8), 2.6, 1200)
+
+
+## Um barril com o peitoral de uma armadura em cima, virado para a praça.
+func _mostruario(id: String, pos: Vector3) -> void:
+	Tripo.peca(extras, "pr_barril", 0.62, pos, pos.x * 2.0 + pos.z, 1200)
+	Equipamento.peca_do_kit(extras, id, "peitoral", 0.62, pos + Vector3(0, 0.55, 0), PI)
 
 
 ## Objeto do Tripo na mão direita de um personagem com esqueleto (cabo para baixo no arquivo):
