@@ -19,7 +19,9 @@ func _ready() -> void:
 	Save.season_path = "user://teste_temporada.json"
 	Save.account_path = "user://teste_conta.json"
 	Save.delete_season()
-	Save.account["progresso"] = {}
+	for k in ["progresso", "partidas", "feitos", "classes", "xp_conta"]:
+		Save.account.erase(k)
+	Save.account["melhor_noite"] = 0
 	Save.account["oficio"] = "fundidor"
 	Save.account["mods_ativos"] = []
 	Save.account.erase("casa")
@@ -748,6 +750,19 @@ func _run() -> void:
 	main._choose_oficio(p, "sineiro", false)
 	p._use_skill()
 	check(p.damage_mult() > 1.0, "Sineiro aumenta o dano")
+	# Baluarte: escudo no braço e Investida de Escudo (o resto da classe está em tests/classes_teste.tscn)
+	main._choose_oficio(p, "baluarte", false)
+	check(p.escudo_no != null and Game.OFICIOS["baluarte"]["arma"] == "espada_vigia", "Baluarte carrega o escudo")
+	p.skill_cd = 0.0
+	p.facing = Vector3(0, 0, 1)
+	var alvo_bal = main._make_enemy("bruto", p.global_position + Vector3(0, 0.3, 3))
+	alvo_bal.set_physics_process(false)
+	alvo_bal.max_health = 900.0
+	alvo_bal.health = 900.0
+	p._use_skill()
+	await wait(0.6)
+	check(alvo_bal.health < 900.0 and alvo_bal.stun_left > 0.0 and p.skill_cd > 0.0, "Investida de Escudo fere e atordoa")
+	alvo_bal.take_hit(9999.0, p)
 	# Bardo: canção para o grupo
 	main._choose_oficio(p, "bardo", false)
 	var dm_bardo: float = p.damage_mult()
@@ -1246,9 +1261,9 @@ func _run() -> void:
 	P._dados(of_tx)["xp"] = 0
 	P._dados(of_tx)["arvore"] = []
 	pg.carregar(p)
-	check(p.nivel == 1 and p.arvore.is_empty(), "personagem novo começa no nível 1")
+	check(p.nivel == 1 and p.arvore.is_empty(), "sem XP na partida, nível 1")
 	pg.dar_xp(p, P.xp_total(4))
-	check(P.nivel(of_tx) == 4 and p.nivel == 4, "XP sobe o nível do ofício (%d)" % P.nivel(of_tx))
+	check(P.nivel(of_tx) == 4 and p.nivel == 4, "XP sobe o nível da classe (%d)" % P.nivel(of_tx))
 	var dm_tx: float = p.damage_mult()
 	var vida_tal: float = p.max_health
 	pg.abrir_arvore()
@@ -1265,14 +1280,14 @@ func _run() -> void:
 	pg._aprender("o1", Callable())
 	pg._aprender("o2", Callable())
 	pg._aprender("o3", Callable())
-	check(p.tem_q2(), "3º nó do galho do Ofício libera a segunda habilidade")
+	check(p.tem_q2(), "3º nó do galho da Classe libera a segunda habilidade")
 	var lista_q2 := []
 	for e0 in get_tree().get_nodes_in_group("enemies"):
 		lista_q2.append(e0)
 	p.skill2_cd = 0.0
 	p._use_skill2()
 	check(p.skill2_cd > 0.0, "segunda habilidade (R) funciona e entra em recarga")
-	check(Save.renome() >= 7, "renome soma os níveis ganhos (%d)" % Save.renome())
+	check(Save.renome() >= 6 and P.barra_renome().y > P.barra_renome().x, "o renome da conta sobe com o mesmo XP (%d)" % Save.renome())
 	pg._refazer(Callable())
 	check(p.arvore.is_empty() and not p.tem_q2(), "refazer a árvore devolve os pontos")
 	main.menu.close()
@@ -1660,10 +1675,10 @@ func _run() -> void:
 	tela_fim.fechar()
 	# tela do fim: XP, níveis, conquistas e liberados calculados pela foto da conta
 	var meu_fim := {"oficio": "fundidor", "xp_ini": 100, "xp_fim": main.ProgressaoScript.xp_total(3) + 50, "renome_ini": 3, "renome_fim": 5,
-		"titulo_ini": 1, "titulo_fim": 2, "lascas": 22, "conquistas": ["coleta"], "mascotes": []}
+		"titulo_ini": 1, "titulo_fim": 2, "lascas": 22, "conquistas": ["coleta"], "mascotes": [], "classes": ["bardo"]}
 	var lib_fim: Array = tela_fim.liberados(meu_fim)
 	var conq_fim: Array = tela_fim.conquistas_da_temporada({"colossos": 2, "jogadores": []}, meu_fim)
-	check(lib_fim.any(func(x): return String(x[1]).contains("Bardo")) and lib_fim.any(func(x): return String(x[1]).contains("ponto")) and lib_fim.any(func(x): return String(x[1]).begins_with("Próximo")), "o fim mostra o que liberou (Bardo, pontos da árvore) e o próximo desbloqueio")
+	check(lib_fim.any(func(x): return String(x[1]).contains("Classe nova: Bardo")) and lib_fim.any(func(x): return String(x[1]).begins_with("Próxima classe")) and lib_fim.any(func(x): return String(x[1]).begins_with("Próximo:")), "o fim mostra a classe que liberou e os próximos desbloqueios")
 	check(conq_fim.any(func(x): return String(x[1]).contains("Mão Calejada")) and conq_fim.any(func(x): return String(x[1]).contains("Carregador de Brasa")) and conq_fim.any(func(x): return String(x[1]).contains("22 Lascas")), "o fim mostra conquista nova, título de renome e Lascas")
 	var fontes_fim: Array = tela_fim.fontes_do_xp({"bonus_fim": 200, "venceu": false, "jogadores": []}, {"est": {"coleta": 100, "obras": 2, "salvos": 0}}, 600)
 	var soma_fim := 0
@@ -1871,10 +1886,10 @@ func _run() -> void:
 	main.menu.close()
 	# loja de cosméticos
 	var lj = main.loja
-	var lj_antes := {"lascas": Save.account.get("lascas", 0), "compras": Save.account.get("compras", []).duplicate(), "capa": Save.account.get("capa", ""), "pintura": Save.account.get("pintura", ""), "progresso": Save.account["progresso"].duplicate(true)}
+	var lj_antes := {"lascas": Save.account.get("lascas", 0), "compras": Save.account.get("compras", []).duplicate(), "capa": Save.account.get("capa", ""), "pintura": Save.account.get("pintura", ""), "xp_conta": Save.account.get("xp_conta", 0)}
 	Save.account["lascas"] = 0
 	Save.account["compras"] = []
-	Save.account["progresso"] = {}
+	Save.account["xp_conta"] = 0
 	var ganho_lj: int = lj.ganhar_da_temporada({"venceu": false, "noites": 6, "colossos": 1})
 	check(ganho_lj == 16 and lj.lascas() == 16, "a temporada rende Lascas de Sino")
 	check(not lj.comprar("capa_musgo"), "sem Lascas suficientes não compra")
@@ -1919,9 +1934,9 @@ func _run() -> void:
 	Save.account["conquistas"] = cq_antes
 	Save.account["titulo"] = tit_antes
 	check(tx_di.contains("Mais dano causado: Ana") and tx_di.contains("Mais material coletado: Beto") and tx_di.contains("Mais aliados levantados: Beto"), "o diário do coop mostra os destaques")
-	# lobby da preparação: Sala dos Ofícios e boneco de treino
+	# lobby da preparação: Sala das Classes e boneco de treino
 	var lb = main.lobby
-	check(lb.manequins.size() == Game.OFICIOS.size(), "um manequim para cada ofício")
+	check(lb.manequins.size() == Game.OFICIOS.size(), "um manequim para cada classe")
 	main.preparo = true
 	lb.mostrar(true)
 	await wait(0.1)
@@ -1934,7 +1949,7 @@ func _run() -> void:
 	var mq_lb = lb.manequins.filter(func(m_lb): return Save.is_unlocked(String(m_lb.get_meta("oficio"))) and String(m_lb.get_meta("oficio")) != of_lb)[0]
 	var id_lb: String = String(mq_lb.get_meta("oficio"))
 	lb.abrir(p, mq_lb)
-	check(main.menu.is_open and main.menu.title_label.text == "Sala dos Ofícios", "abrir o manequim mostra o ofício")
+	check(main.menu.is_open and main.menu.title_label.text == "Sala das Classes", "abrir o manequim mostra a classe")
 	lb.escolher(p, id_lb)
 	check(p.oficio == id_lb, "escolher o ofício no manequim")
 	var vida_bn: float = lb.boneco.health
@@ -2254,16 +2269,16 @@ func _run() -> void:
 	data["dia"] = 3
 	main._apply_save(data)
 	check(main.day == 3 and get_tree().get_nodes_in_group("structures").size() == n_struct * 2, "retomar temporada recria dia e construções")
-	check(not Save.is_unlocked("sineiro"), "Sineiro começa bloqueado")
+	check(not Save.is_unlocked("bardo"), "Bardo começa bloqueado (pede 8 pedidos do Quadro)")
 
 	# história: Mestra Ilda, Caravana do Sal, Voz do Poço e o Pavio
 	check(get_tree().get_nodes_in_group("npcs").filter(func(n): return not n.is_in_group("resgatados")).size() == 7, "sete personagens na vila (com a Pipa e o Quadro de Renome)")
-	check(Save.nivel_renome(0) == 1 and Save.nivel_renome(12) == 3 and Save.titulo_renome(999) == "Lenda da Névoa", "títulos de renome pela soma dos níveis")
+	check(Save.nivel_renome(0) == 1 and Save.nivel_renome(12) == 3 and Save.titulo_renome(999) == "Lenda da Névoa", "títulos de renome")
 	var nos0: int = main.get_child_count()
 	main._enfeitar_vila(5)
 	check(main.get_child_count() > nos0 + 20, "renome alto enfeita a vila")
 	main._talk(main.quadro)
-	check(main.menu.is_open and main.menu.title_label.text == "Renome e personagens", "Quadro de Renome abre o renome")
+	check(main.menu.is_open and main.menu.title_label.text == "Renome", "Quadro de Renome abre o renome")
 	main.menu.close()
 	main._talk_ilda()
 	check(main.menu.is_open and main.ilda_heard == Game.fragments, "Mestra Ilda conversa")
@@ -2295,10 +2310,13 @@ func _run() -> void:
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.set_physics_process(false)  # sem vigias, para ver o Pavio chegar na torre
 	var pav = main._make_enemy("pavio", torre.global_position * 0.85 + Vector3(0, 0.3, 0))
+	pav.health = 5000.0  # a própria torre atira nele: com 50 de vida, às vezes caía antes de chegar
 	var g2 := 0
 	while torre.extinguished_left <= 0.0 and g2 < 40 and is_instance_valid(pav):
 		await wait(0.2)
 		g2 += 1
+	if torre.extinguished_left <= 0.0:
+		print("Pavio não chegou: torre em %s, Pavio %s, jogador em %s" % [torre.global_position, "em %s atrás de %s" % [pav.global_position, pav.target] if is_instance_valid(pav) else "morreu", p.global_position])
 	check(torre.extinguished_left > 0.0, "Pavio apaga a torre")
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.set_physics_process(true)
@@ -2510,7 +2528,7 @@ func _run() -> void:
 	check(main.masmorra.dentro(p.global_position) and is_instance_valid(ch_a) and ch_a.kind == "carapacu", "a Arena da Geleira tem o Carapaçu")
 	check(main.altura(p.global_position) > p.global_position.y + 50.0, "a Arena fica debaixo do mapa, sem relevo")
 	ch_a.shell_hp = 0.0
-	ch_a.take_hit(ch_a.health + 10.0, p)
+	ch_a.take_hit(ch_a.health + 10.0, p, "neutro")
 	await wait(0.3)
 	check(ex.arena_vencida("gelo") and ex.chefe_vencido("carapacu"), "vencer na Arena marca o chefe como vencido")
 	ex.sair(p, "gelo")
@@ -2586,6 +2604,21 @@ func _run() -> void:
 	check(dfrente > 0.0 and is_equal_approx(dcostas, dfrente * cc.MULT_PONTO_FRACO), "ponto fraco nas costas do colosso")
 	cc.take_hit(cc.health - cc.max_health * 0.45, null)
 	check(cc.fase == 2 and cc.shell_hp > 0.0 and cc.boss_status().contains("enfurecido"), "colosso se enfurece na fase 2 e junta nova concha")
+	# elementos: toda arma tem um, a vantagem muda o dano e o tempo do dia troca o colosso (completo em elementos_teste)
+	check(Game.WEAPONS.keys().all(func(w): return w == "maos" or main.Elementos.existe(main.Elementos.da_arma(w))), "toda arma tem um elemento")
+	var lobo_el = main._make_enemy("lobo_gelo", Vector3(0, 0.3, -60))
+	lobo_el.health = 1000.0
+	lobo_el.take_hit(100.0, null, "fogo")
+	var de_fogo: float = 1000.0 - lobo_el.health
+	lobo_el.take_hit(100.0, null, "gelo")
+	check(is_equal_approx(de_fogo, 140.0) and is_equal_approx(1000.0 - lobo_el.health - de_fogo, 75.0), "fogo bate mais e gelo menos no Lobo de Gelo")
+	lobo_el.queue_free()
+	var tempo_el: String = main.tempo.codigo()
+	main.tempo.definir("chuva")
+	main._spawn_boss("carapacu", 0)
+	check(main.colossus.boss_name() == "Carapaçu de Água" and main.colossus.elemento == "agua", "na chuva sobe o Carapaçu de Água")
+	main.colossus.queue_free()
+	main.tempo.definir(tempo_el)
 	main.colossus = null
 	cc.queue_free()
 	p.global_position = Vector3(0, 1, 6)
@@ -2680,11 +2713,11 @@ func _run() -> void:
 			"mae_lodo":
 				# (a Poça do Lodo, acampamento do Charco, também tem lodinhos: conta só os novos)
 				var lod0 := _count_kind("lodinho")
-				b.take_hit(b.max_health * 0.3, p)
+				b.take_hit(b.max_health * 0.3, p, "neutro")
 				await wait(0.1)
 				check(_count_kind("lodinho") - lod0 == 3, "Mãe-Lodo se divide")
 				b.burn(5.0)
-				b.take_hit(b.max_health * 0.3, p)
+				b.take_hit(b.max_health * 0.3, p, "neutro")
 				await wait(0.1)
 				check(b.splits_done == 2 and _count_kind("lodinho") - lod0 <= 3, "fogo impede a divisão")
 			"tecelao":
@@ -2724,7 +2757,7 @@ func _run() -> void:
 				check(b.eco_carga_left <= 0.0 and b.exposto_left > 0.0 and b.stun_left > 0.0, "golpe nas costas interrompe o Rugido-Eco")
 				var hp_e2: float = b.health
 				p.global_position = b.global_position + frente_e * 4.0 + Vector3(0, 1, 0)
-				b.take_hit(20.0, p)
+				b.take_hit(20.0, p, "neutro")
 				check(hp_e2 - b.health >= 39.0, "Eco-de-Pedra exposto leva dano em dobro (%d)" % int(hp_e2 - b.health))
 				p.global_position = Vector3(0, 1, 4.5)
 			"silencio":

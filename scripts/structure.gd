@@ -402,7 +402,7 @@ func _bolt_hit(bolt, target) -> void:
 			dmg *= DANO_FRIO
 		else:
 			target.burn(float(tn["queima"]))
-		target.take_hit(dmg, self)
+		target.take_hit(dmg, self, "" if brasa_fria else "fogo")
 	if is_instance_valid(bolt):
 		bolt.queue_free()
 

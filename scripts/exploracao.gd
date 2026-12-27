@@ -20,6 +20,7 @@ const Tripo = preload("res://scripts/tripo.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const BossScript = preload("res://scripts/boss.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
+const Elementos = preload("res://scripts/elementos.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 
 const ARTEFATOS := {
@@ -709,6 +710,7 @@ func _acordar(id: String) -> void:
 	var e = BossScript.new()
 	e.main = main
 	e.kind = d["chefe"]
+	e.variante = Elementos.variante(e.kind, main.tempo)
 	e.set_meta("arena", id)
 	e.is_guard = true
 	e.home = d["arena"] + Vector3(0, 0, -6.0)
@@ -732,7 +734,7 @@ func _chefe_caiu(e, id: String) -> void:
 	var d: Dictionary = terras[id]
 	Fx.play("sino", 2.0, 0.0)
 	Fx.shake(0.8)
-	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["colosso"])
+	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["colosso"], "colossos")
 	var txt := "%s caiu na Arena (%s)!" % [e.boss_name(), d["nome"]]
 	if d["chefe"] == "sentinela":
 		for k in RECOMPENSA_SINO:

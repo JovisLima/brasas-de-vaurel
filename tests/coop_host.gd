@@ -12,7 +12,8 @@ func _ready() -> void:
 	Save.season_path = "user://teste_coop_temporada.json"
 	Save.account_path = "user://teste_coop_conta_host.json"
 	Save.delete_season()
-	Save.account["progresso"] = {}
+	for k in ["progresso", "partidas", "feitos", "classes", "xp_conta"]:
+		Save.account.erase(k)
 	Save.account["oficio"] = "fundidor"
 	Save.account["mods_ativos"] = []
 	Save.account.erase("casa")

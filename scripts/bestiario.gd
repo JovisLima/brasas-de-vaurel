@@ -3,6 +3,8 @@
 ## No coop, o anfitrião avisa cada convidado de cada inimigo que caiu (todos aprendem juntos).
 extends Node
 
+const Elementos = preload("res://scripts/elementos.gd")
+
 ## Ordem das páginas: [id, nome, lore, dica, derrotas para liberar a dica].
 const PAGINAS := [
 	["enfumado", "Enfumado",
@@ -277,7 +279,7 @@ func abrir(voltar: Callable = Callable()) -> void:
 func abrir_pagina(id: String, voltar: Callable = Callable()) -> void:
 	var p := pagina(id)
 	var n := derrotas(id)
-	var texto := "%s\n\nDerrotados: %d" % [p[2], n]
+	var texto := "%s\n\n%s\n\nDerrotados: %d" % [p[2], _elemento(id), n]
 	if n >= int(p[4]):
 		texto += "\n\nDica: %s" % p[3]
 	else:
@@ -285,6 +287,16 @@ func abrir_pagina(id: String, voltar: Callable = Callable()) -> void:
 	var volta: Dictionary = main._opt("Voltar ao bestiário", true, abrir.bind(voltar))
 	volta["previa"] = {"criatura": _modelo(id)}
 	main.menu.open(p[1], texto, [volta], true)
+
+
+## Linha do elemento: o que funciona contra ele. As famílias mudam com a terra, e os colossos com o tempo do dia.
+static func _elemento(id: String) -> String:
+	if id.ends_with("_fera") or id == "ente":
+		return "Elemento: o da terra em que vive (Terra no Bosque, Gelo na Geleira, Fogo nas Cinzas)."
+	var t := Elementos.texto_alvo(Elementos.do_inimigo(id))
+	if Elementos.NOME_VARIANTE.has(id):
+		t += "\nO tempo do dia pode trocar o elemento dele: chuva traz Água, trovoada Raio, nevasca Gelo, chuva de cinzas Fogo e neblina Sombra."
+	return t
 
 
 ## A criatura que aparece no quadro ao lado (as famílias mostram a do Bosque).
