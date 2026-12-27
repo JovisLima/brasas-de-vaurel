@@ -6,6 +6,7 @@ uniform vec3 cor_b : source_color = vec3(0.5, 0.46, 0.42);    // lado claro, qui
 uniform vec3 cor_luz : source_color = vec3(1.0, 0.5, 0.16);   // energia dos veios
 uniform vec3 cor_miolo : source_color = vec3(1.0, 0.9, 0.7);  // o ponto mais quente
 uniform float brilho = 1.0;
+uniform float azinhavre = 0.65;  // bronze: quanto o verde cobre
 
 // Cada faceta tem uma normal só: basta ler a textura pelo eixo dela.
 vec2 uv_face(vec3 p, vec3 n) {
@@ -79,7 +80,7 @@ void pintar(vec3 p, vec3 n, vec3 olho, vec4 q, float calor, float hora, out vec3
 		} else if (materia == 4) {
 			// bronze velho: azinhavre nas frestas, quina gasta
 			float verde = smoothstep(0.5, 0.85, nuvem + (grao - 0.5) * 0.5) * (1.0 - quina);
-			alb = mix(alb, vec3(0.16, 0.3, 0.26), verde * 0.65);
+			alb = mix(alb, vec3(0.16, 0.3, 0.26), verde * azinhavre);
 			emi = mix(cor_luz, cor_miolo, pe) * calor * (pe * 0.9 + quina * 0.25);
 			rug = 0.55;
 			esp = 0.5;

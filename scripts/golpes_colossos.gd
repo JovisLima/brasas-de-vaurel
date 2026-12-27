@@ -124,6 +124,29 @@ const KITS := {
 		# puxa quatro linhas da névoa: em cada ponta vem um Enfumado (boss._pescar; não entra no sorteio)
 		"invocar": {"clipe": "invocar", "bate": 42, "quadros": 84, "solta": 62, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "zonas": []},
 	},
+	"arauto": {
+		# o sino vem de cima e bate de boca no chão: o beiço de bronze se solta; furioso, emenda numa pisada
+		"malho": {"clipe": "malho", "bate": 30, "quadros": 56, "solta": 45, "anda": 1.0, "de": 2.6, "ate": 8.2, "vila": true,
+			"segue": "pisao", "segue_fase": 2, "zonas": [{"forma": RODA, "frente": 5.7, "lado": 0.9, "a": 2.7, "dano": 1.5}]},
+		# solta o sino do cabo e o roda pela corrente, da direita para a esquerda, à altura do joelho
+		"volteio": {"clipe": "varrer", "bate": 34, "quadros": 70, "solta": 52, "anda": 1.0, "de": 0.0, "ate": 8.5, "cd": 4.0, "vila": true,
+			"zonas": [{"forma": CONE, "a": 8.4, "b": 1.05, "c": 1.6, "dano": 1.3}]},
+		# pisa na sucata enterrada: as chapas em volta do pé se arrancam do chão e caem uma sobre a outra
+		"pisao": {"clipe": "pisar", "lados": true, "bate": 25, "quadros": 50, "solta": 38, "anda": 1.0, "de": 0.0, "ate": 6.2, "cd": 3.0, "vila": true,
+			"zonas": [{"forma": RODA, "frente": 2.6, "lado": -1.8, "a": 3.6, "dano": 1.1}]},
+		# planta os pés e balança o sino três vezes: cada toque é uma roda de som que se atravessa rolando
+		"dobre": {"clipe": "dobre", "bate": 42, "quadros": 136, "solta": 112, "anda": 0.0, "de": 0.0, "ate": 11.0, "cd": 22.0, "peso": 1.4, "no_ritmo": true,
+			"zonas": [{"forma": RODA, "a": 13.0, "b": 1.5, "vel": 9.5, "dano": 0.5}, {"forma": RODA, "a": 13.0, "b": 1.5, "vel": 9.5, "t": 1.0, "dano": 0.5},
+				{"forma": RODA, "a": 13.0, "b": 1.5, "vel": 9.5, "t": 2.0, "dano": 0.5}]},
+		# leva a boca do sino ao rosto e grita por ele: o som corre reto e o chão desenha as notas
+		"pregao": {"clipe": "pregao", "bate": 40, "quadros": 92, "solta": 72, "anda": 0.0, "de": 5.0, "ate": 20.0, "cd": 9.0, "peso": 1.5, "troca": true, "antecipa": 0.4,
+			"zonas": [{"forma": LINHA, "frente": 3.5, "a": 18.0, "b": 1.1, "c": 2.0, "vel": 28.0, "dano": 1.3}]},
+		# ergue o sino e o sacode fora do compasso: quem ouve de perto perde o rumo (boss._toll; não entra no sorteio)
+		"toll": {"clipe": "badalar", "bate": 30, "quadros": 68, "solta": 48, "anda": 1.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "zonas": []},
+		# furioso, aponta para cima e baixa a maça: um sino enferrujado despenca sobre cada um, toca uma vez e racha
+		"sinos": {"clipe": "invocar", "bate": 40, "quadros": 78, "solta": 56, "anda": 0.0, "de": 0.0, "ate": 24.0, "cd": 12.0, "peso": 1.6, "fase": 2,
+			"zonas": [{"forma": RODA, "em": "cada", "a": 2.4, "t": 0.9, "dano": 1.1}]},
+	},
 }
 
 

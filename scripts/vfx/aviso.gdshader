@@ -12,7 +12,7 @@ uniform vec2 onde = vec2(0.0, 0.0);  // centro da malha no espaço do golpe (m)
 uniform float dura = 1.0;            // s até a pancada
 uniform float corre = 0.0;           // m/s: depois da pancada, o aviso some conforme a frente passa
 uniform float varre = 0.0;           // fatia: 1 ou -1 enche de um lado ao outro, 0 enche do centro para fora
-uniform int desenho = 0;             // índice da matéria (vfx_malhas.MATERIAS); 9 alvo de agulha, 10 alinhavo em zigue-zague
+uniform int desenho = 0;             // índice da matéria (vfx_malhas.MATERIAS); 9 alvo de agulha, 10 alinhavo em zigue-zague, 11 pó que dança, 12 corrente, 13 chapa rebitada
 uniform float beirada = 1.0;         // 0 = sem a beira desenhada (só o que há dentro)
 uniform float forca = 1.0;           // 1 = golpe principal; menos = réplica, golpe leve
 uniform sampler2D rachado : filter_linear_mipmap, repeat_enable;  // pedra e magma: vfx_cratera (roda, fatia) ou vfx_fenda (faixa)
@@ -116,6 +116,31 @@ float miolo(vec2 p, float r, float ang, float f, vec4 n) {
 		float x = (p.x - 1.0) / 1.2;
 		float alvo = 1.5 - 3.0 * abs(mod(x, 2.0) - 1.0);
 		return (1.0 - smoothstep(0.05, 0.11, abs(p.y - alvo) / 2.69)) * step(fract(x * 4.0 + 0.2), 0.62) * step(0.0, x) * step(x, 3.0);
+	}
+	if (desenho == 11) {  // o pó já dança: figura de sino que muda três vezes, cada vez mais aguda
+		float chapa = forma == 1 ? max(abc.y, abc.z) * 1.3 : abc.x;
+		float vez = min(t / dura * 3.0, 2.99);
+		vec3 c = toque((p + (n.rg - 0.5) * 0.14 + 0.012 * sin(t * vec2(150.0, 131.0))) / chapa, floor(vez) + (abc.x > 8.0 && forma == 0 ? 4.0 : 0.0));
+		float fina = 0.03 + 0.007 * min(chapa, 10.0);
+		float x = abs(c.x) / max(length(c.yz), 0.5) * chapa;
+		return (1.0 - smoothstep(fina, fina + 0.05 + fwidth(r), x)) * smoothstep(0.0, 0.25, fract(vez)) * (0.45 + 0.55 * smoothstep(0.25, 0.5, n.b + 0.1));
+	}
+	if (desenho == 12) {  // elos de corrente deitados na volta
+		float x = r / 2.1 + 0.15;
+		float faixa_r = (floor(x) + 0.35) * 2.1;
+		vec2 e = vec2(fract(ang * faixa_r / 0.62) - 0.5, (fract(x) - 0.5) * 2.1);
+		float deitado = step(0.5, fract(floor(ang * faixa_r / 0.62) * 0.5));
+		float elo = abs(length(vec2(e.x * 0.62 / 0.42, e.y / 0.24)) - 1.0) * 0.26;
+		float barra = max(abs(e.y) - 0.05, abs(e.x * 0.62) - 0.26);
+		return 1.0 - smoothstep(0.03, 0.085, mix(max(barra, 0.0), elo, deitado));
+	}
+	if (desenho == 13) {  // chapa rebitada: emendas em fiada e um rebite de cada lado delas
+		vec2 c = p / 1.7 + vec2(0.0, 0.5);
+		c.x += 0.5 * floor(mod(c.y, 2.0));
+		vec2 e = (0.5 - abs(fract(c) - 0.5)) * 1.7;
+		float emenda = 1.0 - smoothstep(0.02, 0.06, min(e.x, e.y));
+		float rebite = 1.0 - smoothstep(0.055, 0.1, length(vec2(min(e.x, e.y) - 0.23, (fract(max(e.x, e.y) / 0.5) - 0.5) * 0.5)));
+		return max(emenda * 0.8, rebite) * smoothstep(0.2, 0.45, n.b + 0.12);
 	}
 	return smoothstep(0.45, 0.75, texture(ruidos, p * 0.07 + vec2(t * 0.05, -t * 0.07) + semente).b);  // sombra: tinta
 }

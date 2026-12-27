@@ -327,6 +327,8 @@ func ao_bater(nome: String) -> void:
 		eco_carga_left = 0.0
 	elif nome == "invocar" and kind == "tecelao":
 		_pescar()
+	elif nome == "toll":
+		_toll()
 
 
 ## O Tecelão puxa três Enfumados da névoa: cada um sobe do chão por uma linha.
@@ -703,9 +705,13 @@ func _physics_process(delta: float) -> void:
 					_pescar()
 		"arauto":
 			toll_cd -= delta
-			if toll_cd <= 0.0:
+			if toll_cd <= 0.0 and livre():
 				toll_cd = 10.0 if fase == 1 else 6.0
-				_toll()
+				if luta.tem():
+					luta.comecar("toll", self, false)
+				else:
+					_especial("badalar")
+					_toll()
 		"eco":
 			_eco_process(delta)
 		"sentinela":
@@ -1078,9 +1084,9 @@ func _avisar_todos(texto: String) -> void:
 
 ## Arauto: o sino desafinado inverte os controles de quem está perto.
 func _toll() -> void:
-	_especial("badalar")
-	Fx.play("sino", 4.0, 0.3)
-	_vfx_colosso("badalo", 20.0)
+	if not luta.tem():
+		Fx.play("sino", 4.0, 0.3)
+		_vfx_colosso("badalo", 20.0)
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.dead and Util.flat_dist(p.global_position, global_position) < 25.0:
 			p.confused_left = 3.0
