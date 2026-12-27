@@ -14,6 +14,7 @@ const Tema = preload("res://scripts/tema.gd")
 const Movimento = preload("res://scripts/movimento.gd")
 const Ganhos = preload("res://scripts/ganhos.gd")
 const FaixaEfeitos = preload("res://scripts/faixa_efeitos.gd")
+const Elementos = preload("res://scripts/elementos.gd")
 
 ## [id, nome, cor, ícone]
 const RECURSOS := [
@@ -98,6 +99,7 @@ var boss_nome: Label
 var boss_fase: Label
 var boss_barra: ProgressBar
 var boss_extra: Label
+var boss_fraco: HBoxContainer
 ## Texto antigo do colosso (ainda usado como reserva e pelos testes).
 var boss_label: Label
 # você
@@ -511,8 +513,20 @@ func _montar_colosso() -> void:
 	boss_barra.custom_minimum_size = Vector2(360, 22)
 	(boss_barra.get_node("Texto") as Label).add_theme_font_size_override("font_size", 15)
 	vb.add_child(boss_barra)
-	boss_extra = _label(15, vb, 3)
+	var pe := HBoxContainer.new()
+	pe.add_theme_constant_override("separation", 6)
+	pe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(pe)
+	boss_extra = _label(15, pe, 3)
 	boss_extra.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+	boss_extra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boss_extra.clip_text = true
+	# o que funciona contra ele: os dois elementos que batem mais forte
+	boss_fraco = HBoxContainer.new()
+	boss_fraco.add_theme_constant_override("separation", 3)
+	boss_fraco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pe.add_child(boss_fraco)
+	_label(15, boss_fraco, 3).text = "Fraco contra"
 	boss_retrato = Anel.new()
 	boss_retrato.raio = 44.0
 	boss_retrato.size = Vector2(88, 88)
@@ -722,7 +736,7 @@ func _pulsar(n: Control) -> void:
 ## Estado do HUD. d: fase ("Dia"/"Noite"), dia, total (0 = Modo Sem Fim), tempo,
 ## vida, vida_max, sino, sino_max, sino_nivel, frag, chips ([[texto, cor]]), skill, skill_pronto, oficio.
 ## Opcionais: ciclo (0–1: dia na metade de cima do mostrador, noite na de baixo), skill2, frasco,
-## arma, arma_icone, arma_cd, furia, nome, oficio_id, nivel, xp (Vector2i dentro do nível),
+## arma, arma_icone, arma_elemento, arma_cd, furia, nome, oficio_id, nivel, xp (Vector2i dentro do nível),
 ## efeitos (de efeitos_ativos.gd),
 ## armadura, traje, refeicao ([nome, segundos]), pontos (da árvore) e objetivo (o da vez).
 func set_estado(d: Dictionary) -> void:
@@ -775,6 +789,10 @@ func set_estado(d: Dictionary) -> void:
 	var arma_cd := float(d.get("arma_cd", -1.0))
 	slot_arma.icone = Tema.icone(String(d.get("arma_icone", "machado")))
 	slot_arma.dica = String(d.get("arma", ""))
+	var arma_el := String(d.get("arma_elemento", ""))
+	slot_arma.selo = Tema.icone(Elementos.icone(arma_el))
+	if arma_el != "":
+		slot_arma.dica += "\n%s · %s" % [Elementos.nome(arma_el), Elementos.texto_arma(arma_el)]
 	slot_arma.acao = "arma_especial" if arma_cd >= 0.0 else ""
 	slot_arma.atualizar(maxf(arma_cd, 0.0), "", float(d.get("furia", -1.0)))
 	slot_q.atualizar(0.0 if d["skill_pronto"] else float(d["skill"]))
@@ -910,13 +928,37 @@ func set_colosso(info: Dictionary) -> void:
 		if t != "":
 			partes.append(t)
 	boss_extra.text = "  ·  ".join(partes)
-	boss_extra.visible = boss_extra.text != ""
 	var kind := String(info.get("kind", ""))
-	boss_retrato.cor = COR_COLOSSO.get(kind, Color(0.8, 0.4, 0.3))
-	boss_retrato.texto = boss_nome.text.trim_prefix("O ").substr(0, 1)
-	boss_retrato.icone = null
+	var el := String(info.get("elemento", ""))
+	_mostrar_fraquezas(el)
+	(boss_extra.get_parent() as Control).visible = boss_extra.text != "" or el != ""
+	boss_retrato.cor = COR_COLOSSO.get(kind, Color(0.8, 0.4, 0.3)) if String(info.get("variante", "")) == "" else Elementos.cor(el)
+	boss_retrato.icone = Tema.icone(Elementos.icone(el))
+	boss_retrato.texto = boss_nome.text.trim_prefix("O ").substr(0, 1) if boss_retrato.icone == null else ""
 	boss_retrato.queue_redraw()
 	boss_box.visible = true
+
+
+## Os dois elementos que batem mais forte em `el`, com ícone e nome, no pé da barra do colosso.
+var _fraco_de := "?"
+func _mostrar_fraquezas(el: String) -> void:
+	boss_fraco.visible = el != ""
+	if el == _fraco_de:
+		return
+	_fraco_de = el
+	for c in boss_fraco.get_children().slice(1):
+		c.queue_free()
+	for f in Elementos.fraquezas(el):
+		var ic := TextureRect.new()
+		ic.texture = Tema.icone(Elementos.icone(f))
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size = Vector2(22, 22)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		boss_fraco.add_child(ic)
+		var l := _label(15, boss_fraco, 3)
+		l.text = Elementos.nome(f)
+		l.add_theme_color_override("font_color", Elementos.cor(f).lightened(0.2))
 
 
 ## Reserva em texto (sem os dados do colosso): mostra só o nome e o estado.
@@ -930,7 +972,7 @@ func set_boss(text: String) -> void:
 		return
 	if not boss_box.visible:
 		boss_nome.text = text
-		boss_extra.visible = false
+		(boss_extra.get_parent() as Control).visible = false
 		boss_box.visible = true
 
 
@@ -1136,6 +1178,8 @@ class Slot extends Control:
 	var cd := 0.0
 	var cd_max := 1.0
 	var canto := ""
+	## Ícone pequeno no canto de cima (o elemento da arma).
+	var selo: Texture2D
 	## 0–1: barrinha embaixo (fúria da arma lendária); < 0 esconde.
 	var barra := -1.0
 
@@ -1174,6 +1218,8 @@ class Slot extends Control:
 		if barra >= 0.0:
 			draw_rect(Rect2(Vector2(5, size.y - 8.0), Vector2(size.x - 10.0, 4.0)), Color(0, 0, 0, 0.7))
 			draw_rect(Rect2(Vector2(5, size.y - 8.0), Vector2((size.x - 10.0) * clampf(barra, 0.0, 1.0), 4.0)), Color(1.0, 0.85, 0.3) if barra >= 1.0 else Color(1.0, 0.5, 0.2))
+		if selo != null:
+			draw_texture_rect(selo, Rect2(Vector2(size.x - 23.0, 1.0), Vector2(22, 22)), false)
 		if canto != "":
 			_texto(canto, Vector2(size.x - 4.0, size.y - 6.0), 14, Tema.BRASA_CLARA if destaque else Color(0.96, 0.91, 0.83), true)
 		if acao != "":
