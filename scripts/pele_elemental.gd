@@ -34,8 +34,9 @@ const CARNE := {
 		"part": {"tex": "gota", "aditivo": false, "tam": 0.17, "vida": 1.1, "sobe": 0.8, "grav": -7.0}},
 	"raio": {"a": Color(0.03, 0.03, 0.06), "b": Color(0.27, 0.27, 0.36), "calor": 0.7,
 		"part": {"tex": "faisca", "aditivo": true, "tam": 0.24, "vida": 0.5, "sobe": 2.5, "grav": -2.0}},
-	"terra": {"a": Color(0.11, 0.075, 0.045), "b": Color(0.56, 0.43, 0.28), "calor": 0.0,
-		"part": {"tex": "fumaca", "aditivo": false, "tam": 0.9, "vida": 2.2, "sobe": -0.3, "grav": -0.4}},
+	"terra": {"a": Color(0.15, 0.1, 0.055), "b": Color(0.72, 0.52, 0.31), "calor": 0.22,
+		"part": {"tex": "fumaca", "aditivo": false, "tam": 1.7, "vida": 2.6, "sobe": -0.4, "grav": -0.3,
+			"cores": [Color(0.55, 0.42, 0.27, 0.5), Color(0.38, 0.29, 0.2, 0.5)]}},
 	"sombra": {"a": Color(0.014, 0.01, 0.022), "b": Color(0.12, 0.09, 0.17), "calor": 0.35,
 		"part": {"tex": "brasa", "aditivo": false, "tam": 0.2, "vida": 2.6, "sobe": 1.2, "grav": 0.5}},
 }
@@ -217,8 +218,8 @@ func _montar(kind: String, el: String, corpo: Node3D) -> void:
 	if el == "terra":
 		# a rocha do corpo não puxa a cor do chão do lugar: é a mesma em todo bioma
 		mp.set_shader_parameter("cor_a", carne["a"])
-		mp.set_shader_parameter("cor_b", carne["b"].lightened(0.12))
-		mp.set_shader_parameter("musgo", 1.0)
+		mp.set_shader_parameter("cor_b", carne["b"])
+		mp.set_shader_parameter("musgo", 0.35)
 		mp.set_shader_parameter("cor_musgo", pal["acento"] * Color(0.34, 0.42, 0.24))
 	elif el == "agua":
 		mp.set_shader_parameter("cor_ponta", pal["acento"])
@@ -303,7 +304,10 @@ func _soltas(q: Dictionary, pal: Dictionary, alt: float) -> void:
 	p.initial_velocity_max = absf(sobe)
 	p.gravity = Vector3(0, float(q["grav"]), 0)
 	p.color_ramp = C.rampa(0.85 if q["aditivo"] else 0.55, true)
-	p.color_initial_ramp = C.sorteio([pal["energia"], pal["nucleo"], pal["fumaca"] if not q["aditivo"] else pal["acento"]], [0.6, 0.2, 0.2])
+	if q.has("cores"):
+		p.color_initial_ramp = C.sorteio(q["cores"], [0.6, 0.4])
+	else:
+		p.color_initial_ramp = C.sorteio([pal["energia"], pal["nucleo"], pal["fumaca"] if not q["aditivo"] else pal["acento"]], [0.6, 0.2, 0.2])
 	p.emitting = true
 
 

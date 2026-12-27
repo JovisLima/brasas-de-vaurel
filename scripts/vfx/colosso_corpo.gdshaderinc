@@ -130,13 +130,15 @@ void fragment() {
 		rug = 0.55;
 		esp = 0.4;
 	} else if (elemento == 4) {
-		// terra: barro seco partido em placas, musgo onde a chuva para, terra acesa só na fúria
+		// terra: barro seco partido em placas, poeira clara por cima, um resto de musgo e luz de âmbar no fundo das frestas
 		float fresta = smoothstep(0.72, 0.9, veio);
 		alb *= mix(1.0, 0.22, fresta);
 		alb = mix(alb, alb * vec3(1.25, 0.95, 0.72), smoothstep(0.45, 0.7, nuvem) * 0.6);
-		float musgo = smoothstep(0.42, 0.62, cima * 0.75 + (nuvem - 0.5) * 1.1 + (grao - 0.5) * 0.4);
-		alb = mix(alb, cor_acento * vec3(0.34, 0.42, 0.24) * (0.5 + 1.1 * grao), musgo * (1.0 - fresta) * 0.9);
-		emi = cor_luz * smoothstep(0.86, 0.97, veio) * longe * (0.1 + 1.2 * furia + 1.5 * preparo);
+		float po = smoothstep(0.35, 0.7, cima * 0.8 + (grao - 0.5) * 0.7);
+		alb = mix(alb, vec3(0.8, 0.56, 0.3) * (0.6 + 0.6 * grao), po * (1.0 - fresta) * 0.75);
+		float musgo = smoothstep(0.88, 1.05, cima * 0.75 + (nuvem - 0.5) * 1.3 + (grao - 0.5) * 0.4);
+		alb = mix(alb, cor_acento * vec3(0.34, 0.42, 0.24) * (0.5 + 1.1 * grao), musgo * (1.0 - fresta) * 0.8);
+		emi = cor_luz * smoothstep(0.84, 0.97, veio) * longe * (0.45 + 0.2 * sin(TIME * 0.8 + nuvem * 11.0) + 0.95 * furia + 1.5 * preparo);
 		rug = 1.0;
 		esp = 0.05;
 	} else {
