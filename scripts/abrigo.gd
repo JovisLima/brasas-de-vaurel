@@ -486,7 +486,7 @@ func _mexer_portas(delta: float) -> void:
 
 func _som(qual: String, c: Casa) -> void:
 	if main.player != null and Util.flat_dist(main.player.global_position, c.dentro) < 24.0:
-		Fx.play_em(qual, c.dentro + Vector3(0, 0.8, 0), -9.0, 0.1)
+		Fx.play_em(qual, c.dentro + Vector3(0, 0.8, 0), -4.0, 0.1)
 
 
 ## Luz acesa por causa da chuva (0 a 1) na casa `i` (vila_viva.gd soma com a do fim do dia).

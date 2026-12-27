@@ -304,7 +304,7 @@ func _apagar(c: Chama) -> void:
 	_vapor(p + Vector3(0, 0.15, 0))
 	if _som <= 0.0 and Util.flat_dist(main.player.global_position, p) < 26.0:
 		_som = 0.35
-		Fx.play_em("chiado", p, -7.0, 0.14)
+		Fx.play_em("chiado", p, 2.0, 0.14)  # quem ouve é a câmera, a 18 m, com o barulho da chuva por cima
 
 
 ## Pega fogo de novo. `sopro`: com fagulhas e som (flecha, tocha).
@@ -316,7 +316,7 @@ func acender(c: Chama, sopro: bool = true) -> void:
 	var p := onde(c)
 	if not sopro or not _visto(c, p):
 		return
-	Fx.play_em("acende", p, -5.0, 0.1)
+	Fx.play_em("acende", p, -2.0, 0.1)
 	_labareda(p)
 
 
