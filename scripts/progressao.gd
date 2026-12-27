@@ -758,31 +758,3 @@ func _refazer(voltar: Callable) -> void:
 	carregar(p)
 	main.hud.toast("Árvore refeita. Os pontos voltaram.")
 	abrir_arvore(voltar)
-
-
-## Escolha da classe (tela principal): o que cada uma faz e o que falta para liberar as outras.
-func abrir_escolha(voltar: Callable) -> void:
-	var ops: Array = []
-	var atual := oficio_escolhido()
-	for id in Classes.ordem():
-		var of: Dictionary = Game.OFICIOS[id]
-		if not Save.is_unlocked(id):
-			ops.append(main._opt("%s  (%s)  ·  bloqueado\n    %s: %s" % [of["nome"], of["papel"], Classes.OBJETIVOS[id]["texto"], Classes.falta(id)], false, Callable()))
-			continue
-		var label := "%s  (%s)%s\n    %s\n    Segunda habilidade: %s (o 3º nó do galho da Classe libera)" % [of["nome"], of["papel"], "  ·  escolhido" if id == atual else "", of["desc"], NOME_Q2[id]]
-		ops.append(main._opt(label, id != atual, _escolher.bind(id, voltar), of["cor"]))
-	ops.append(main._opt("Voltar", true, voltar))
-	main.menu.open("Escolha sua classe", "A classe entra na partida no nível 1 e fica até o fim dela. As bloqueadas se ganham cumprindo o objetivo de cada uma, em qualquer partida.", ops, true)
-
-
-func _escolher(id: String, voltar: Callable) -> void:
-	Save.account["oficio"] = id
-	_salvar(true)
-	var p = main.player
-	p.oficio = id
-	p.skill_cd = 0.0
-	p.skill2_cd = 0.0
-	carregar(p)
-	p.apply_loadout(true)
-	Fx.play("clique")
-	abrir_escolha(voltar)

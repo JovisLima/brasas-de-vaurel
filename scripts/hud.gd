@@ -118,9 +118,6 @@ var faixa_efeitos: FaixaEfeitos
 ## Ofício e arma em texto (dica ao passar o mouse e testes).
 var oficio_label: Label
 var skill_label: Label
-## Quadro do lobby (coop, na preparação).
-var lobby_box: PanelContainer
-var lobby_label: Label
 var help: Label
 var help_dica: Label
 var message: Label
@@ -155,16 +152,6 @@ func _ready() -> void:
 	_montar_colosso()
 	_montar_voce()
 
-	lobby_box = PanelContainer.new()
-	lobby_box.add_theme_stylebox_override("panel", Tema.painel_hud())
-	lobby_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE)
-	lobby_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	lobby_box.grow_vertical = Control.GROW_DIRECTION_BOTH
-	lobby_box.offset_right = -16.0
-	lobby_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	raiz.add_child(lobby_box)
-	lobby_label = _label(15, lobby_box, 4)
-	lobby_box.visible = false
 
 	# mensagem grande: numa faixa escura no alto do centro, só quando há texto
 	message_box = PanelContainer.new()
@@ -881,12 +868,6 @@ func set_objetivo(text: String, titulo: String = "") -> void:
 
 func set_area(text: String) -> void:
 	area_label.text = text
-
-
-func set_lobby(text: String) -> void:
-	if lobby_label.text != text:
-		lobby_label.text = text
-	lobby_box.visible = text != ""
 
 
 ## Colosso no topo. info: nome, kind, vida, max, fase, extra (estado), onde (distância e rumo).

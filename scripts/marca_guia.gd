@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 	if _tempo <= 0.0:
 		_tempo = INTERVALO
 		alvo = _escolher()
-	if alvo == null or not is_instance_valid(alvo) or main.camera_cena or main.camera_palco or main.camera_foto:
+	if alvo == null or not is_instance_valid(alvo) or main.camera_cena or main.camera_foto:
 		visible = false
 		return
 	visible = Util.flat_dist(alvo.global_position, main.player.global_position) > PERTO

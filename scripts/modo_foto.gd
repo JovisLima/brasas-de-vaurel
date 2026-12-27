@@ -57,7 +57,7 @@ func _ready() -> void:
 
 func pode_abrir() -> bool:
 	return main != null and main.player != null and main.state == "playing" and not ativo and not main.menu.is_open \
-		and not main.camera_palco and not main.camera_cena and main.hud.visible
+		and not main.preparo and not main.camera_cena and main.hud.visible
 
 
 func abrir() -> void:

@@ -463,7 +463,7 @@ func _montar_obstaculos() -> void:
 			obstaculos.append([Vector3(c["pos"].x, 0, c["pos"].z), r])
 	if main.vila_arte != null and main.vila_arte.poco != null:
 		obstaculos.append([main.vila_arte.poco.position, 1.9])
-	for n in [main.forge, main.altar, main.ilda, main.voz, main.tobias, main.pipa, main.quadro, main.bau_partida, main.espelho, main.bau_vila, main.missoes.quadro, main.pira.no] + main.chests:
+	for n in [main.forge, main.altar, main.ilda, main.voz, main.tobias, main.pipa, main.quadro, main.bau_vila, main.missoes.quadro, main.pira.no] + main.chests:
 		if n != null and is_instance_valid(n) and n is Node3D and Util.flat_dist(n.global_position, Vector3.ZERO) < main.MURO_RAIO:
 			obstaculos.append([Vector3(n.global_position.x, 0, n.global_position.z), 1.6])
 	for k in main.PlantaVila.PRODUTORAS:
@@ -649,10 +649,6 @@ func _process(delta: float) -> void:
 		var correndo: bool = r[3]
 		var acao := String(r[5])
 		no.global_position = no.global_position.lerp(pos, clampf(delta * 8.0, 0.0, 1.0)) if no.global_position.distance_to(pos) < 3.0 else pos
-		# tela principal: ninguém passa na frente do personagem posando para a câmera
-		if main.camera_palco and main.player != null and Util.flat_dist(no.global_position, main.player.global_position) < 4.5:
-			no.visible = false
-			continue
 		if andando and dir.length() > 0.1:
 			no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(dir), 8.0 * delta)
 		elif not andando and olhar_para.has(int(r[4])):

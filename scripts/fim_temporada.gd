@@ -7,7 +7,7 @@
 ## 5. o que ficou liberado para a próxima (classes, cores, modificadores, dificuldades, peças da loja) e quais são os
 ##    próximos desbloqueios. O nível e a árvore são da partida: a próxima começa do nível 1.
 ## Para isso guarda uma "foto" da conta quando a temporada começa (renome, Lascas, conquistas, mascotes, classes) e
-## compara no fim. O resumo vai junto do diário na conta, para rever pelo menu principal.
+## compara no fim. O resumo vai junto do diário na conta, para rever pelo lobby (Carreira).
 extends CanvasLayer
 
 const Tema = preload("res://scripts/tema.gd")
@@ -171,6 +171,11 @@ func _jogar_de_novo() -> void:
 	main._restart()
 
 
+func _ao_lobby() -> void:
+	fechar()
+	main._ao_lobby()
+
+
 func _diario_completo() -> void:
 	raiz.visible = false
 	aberta = false
@@ -272,6 +277,8 @@ func _preencher() -> void:
 	else:
 		if not Rede.cliente() and main.state != "playing":
 			_botao("Jogar de novo", _jogar_de_novo)
+		if main.state != "playing":
+			_botao("Voltar ao lobby", _ao_lobby)
 		_botao("Diário completo", _diario_completo)
 		_botao("Fechar", fechar)
 

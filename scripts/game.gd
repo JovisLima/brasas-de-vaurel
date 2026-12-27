@@ -251,7 +251,7 @@ const OFICINAS := {
 }
 
 ## Treino dos vigias (todos juntos). Índice 0 = nível 1.
-## Modos de dificuldade (escolhidos no sino, na preparação). "xp": multiplica o XP do personagem;
+## Modos de dificuldade (escolhidos no lobby). "xp": multiplica o XP do personagem;
 ## "brasa": brasa extra por Enfumado. "libera": renome (soma dos níveis dos ofícios) para destravar.
 const DIFICULDADES := {
 	"brasa_fraca": {"nome": "Brasa Fraca", "vida": 0.7, "dano": 0.7, "quantidade": 0.75, "xp": 0.75, "brasa": 0, "libera": 0,
@@ -327,7 +327,7 @@ const TREINO_VIGIAS := [
 	{"nome": "Guarda do Sino", "vida": 320.0, "dano": 32.0, "custo": {"pedra": 6, "sal": 3, "brasa": 5}, "desc": "Lança de brasa e capa vermelha; cura mais rápido no posto."},
 ]
 
-## Itens do Baú da Partida (escolhidos na preparação, antes do Dia 1).
+## Bagagem: o que dá para levar para a partida (o anfitrião escolhe no lobby).
 ## "renome": renome (soma dos níveis dos ofícios) para o item aparecer.
 const ITENS_INICIAIS := {
 	"lenha": {"nome": "Feixe de lenha", "desc": "+12 madeira", "estoque": {"madeira": 12}, "renome": 0},
@@ -514,8 +514,15 @@ var usando_controle := false
 ## Ação esperando a tecla nova no menu Controles ("" = nenhuma) e o que fazer depois.
 var capturando := ""
 var _depois_captura: Callable = Callable()
-## Quando true, o próximo carregamento da cena pula o menu principal (usado ao reiniciar).
-var skip_title := false
+## O jogo tem duas cenas: o lobby (a tela de antes da partida) e a partida (scripts/main.gd).
+const CENA_LOBBY := "res://scenes/lobby.tscn"
+const CENA_PARTIDA := "res://scenes/main.tscn"
+## A partida que o lobby mandou montar ({} = nenhuma, e a cena da partida volta para o lobby): "tipo" ("nova",
+## "continuar", "desafio" ou "convidado"), "id", "semente", "dificuldade", "itens" (a Bagagem) e "dados" (o
+## salvamento, para continuar).
+var partida := {}
+## Recado para mostrar assim que o lobby abrir (a sala fechou, a partida foi salva...).
+var recado_lobby := ""
 ## Semana do Desafio que a próxima temporada vai jogar ("" = temporada normal). Sobrevive ao recarregar a cena.
 var desafio_semana := ""
 
