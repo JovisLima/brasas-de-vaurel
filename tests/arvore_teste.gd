@@ -1,4 +1,5 @@
 ## Teste dos nós 6 a 10 da árvore de habilidades (os 50 da expansão): cada um muda o que promete.
+## Os 20 do Baluarte (galhos Lâmina e Muralha) estão em tests/classes_teste.tscn; aqui só as regras gerais deles.
 ## Uso: godot --headless --path . res://tests/arvore_teste.tscn   (termina com "ARVORE OK" ou a lista de falhas)
 extends Node
 
@@ -83,9 +84,9 @@ func _run() -> void:
 	main.cenas.pular()
 	main.menu.close()
 	main.phase_left = 99999.0
-	# regras: 8 ofícios, 10 nós por galho, 23 pontos, todo efeito é usado em algum lugar
+	# regras: 9 classes, 10 nós por galho, 23 pontos, todo efeito é usado em algum lugar
 	var codigo := ""
-	for a in ["player", "enemy", "structure", "main"]:
+	for a in ["player", "enemy", "structure", "main", "baluarte"]:
 		codigo += FileAccess.get_file_as_string("res://scripts/%s.gd" % a)
 	for of in P.OFICIO:
 		var gs: Dictionary = P.galhos(of)

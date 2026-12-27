@@ -23,8 +23,10 @@ signal falhou(motivo: String)
 
 var modo := "solo"  # solo, host, cliente
 var main
-## Semente do mundo recebida do anfitrião (0 = sortear).
+## Semente do mundo recebida do anfitrião (0 = sortear) e o id da partida dele: quem volta para a mesma partida
+## retoma a classe e o nível que tinha nela (progressao.gd).
 var semente := 0
+var partida := ""
 ## Fotografia completa recebida ao entrar (o main aplica depois de montar o mundo).
 var foto_inicial: Dictionary = {}
 ## Aparência de cada convidado (pele e tom), guardada pelo anfitrião.
@@ -101,6 +103,7 @@ func sair() -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	modo = "solo"
 	semente = 0
+	partida = ""
 	foto_inicial = {}
 	aparencias = {}
 	prontos = {}
@@ -227,7 +230,7 @@ func mandar_semente(id: int, semente_mundo: int) -> void:
 	prontos.erase(id)
 	# montar o mapa trava o convidado; num computador lento passa de um minuto
 	_tolerante(id, ESPERA_MAPA)
-	bem_vindo.rpc_id(id, semente_mundo)
+	bem_vindo.rpc_id(id, semente_mundo, String(main.ProgressaoScript.partida_id))
 
 
 ## Chama `metodo` (um RPC deste nó) em cada convidado já dentro do mundo, no lugar de .rpc().
@@ -346,10 +349,11 @@ func acao(nome: String, args: Array) -> void:
 
 # ---------------------------------------------------------------- anfitrião → convidados
 
-## Resposta à apresentação: a semente do mundo. O convidado monta o mesmo mundo e avisa pronto().
+## Resposta à apresentação: a semente do mundo e o id da partida. O convidado monta o mesmo mundo e avisa pronto().
 @rpc("authority", "reliable")
-func bem_vindo(semente_mundo: int) -> void:
+func bem_vindo(semente_mundo: int, id_partida: String) -> void:
 	semente = semente_mundo
+	partida = id_partida
 	# este lado também espera: ao voltar da montagem, não dá o anfitrião como caído
 	_tolerante(1, ESPERA_MAPA)
 	Game.skip_title = true
