@@ -227,7 +227,8 @@ func _ready() -> void:
 		"bia":
 			Tripo.personagem(visual, "npc_bia", 1.7)
 			# caldeirão do chá e as ervas em vaso
-			Tripo.peca(visual, "acp_caldeirao", 0.95, Vector3(0.9, 0, -0.65), 0.6)
+			var cha := Tripo.peca(visual, "acp_caldeirao", 0.95, Vector3(0.9, 0, -0.65), 0.6)
+			Util.buraco(cha, 0.235, Color(0.36, 0.42, 0.16), Vector3(0, 0.61, 0))
 			Tripo.peca(visual, "pr_vaso", 0.5, Vector3(0.55, 0, 0.85), 0.0)
 			Tripo.peca(visual, "pr_vaso", 0.4, Vector3(-0.05, 0, 1.05), 2.1)
 			placa = Util.sign_label(self, "Bia  (F)", Vector3(0, 2.3, 0))
