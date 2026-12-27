@@ -2,8 +2,8 @@
 ## Os clipes de andar e correr são de mãos vazias e a guarda parada foi feita para ser vista de lado: a arma ia para
 ## onde o pulso apontasse e, da câmera do jogo, que olha de cima, aparecia de ponta-cabeça.
 ## Roda logo depois da camada de golpes e só escreve o braço direito: parado, andando, correndo, montado e nas prévias
-## dos menus. Em golpe, carga, esquiva, salto, escalada, queda ou gesto ele larga o braço na hora; a passagem de uma ação
-## para a outra é do suaviza_corpo.gd.
+## dos menus. Na carga, esquiva, salto, escalada, queda ou gesto ele larga o braço na hora; a passagem de uma ação para
+## a outra é do suaviza_corpo.gd. O golpe da coreografia vem por cima e, no fim, volta para este porte.
 extends SkeletonModifier3D
 
 ## Por tipo de arma, [parado, andando, correndo, montado]: onde a mão segura o cabo, a partir do ombro direito, e para
@@ -53,8 +53,10 @@ static func prender(quem, sk: Skeleton3D) -> Node:
 
 
 ## O braço da arma não está ocupado com golpe, carga, esquiva, salto, escalada nem gesto (beber é com o esquerdo).
+## No golpe da coreografia ele continua escrito: no clipe de andar a mão é vazia, e a arma passava por dentro do corpo
+## na volta à guarda.
 func _livre() -> bool:
-	return not (corpo.morto or corpo.escalando or corpo.carga > 0.0 or corpo.em_golpe() or corpo.em_coreografia() or corpo.rolando > 0.0
+	return not (corpo.morto or corpo.escalando or corpo.carga > 0.0 or (corpo.em_golpe() and not corpo.golpe_na_coreo) or corpo.rolando > 0.0
 		or corpo.esquivando() or corpo.em_movimento() or not corpo.acao in ["", "beber"] or (corpo.harpa != null and corpo.harpa.estado != 0))
 
 
