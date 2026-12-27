@@ -59,6 +59,15 @@ static func _de_frente(raiz: Node, pos: Vector3) -> Transform3D:
 	return Transform3D(Basis(b.x, b.z, -b.y), pos)
 
 
+## Giro em Y que vira um plano em pé de frente para a câmera, sem o deitar.
+static func _para_camera(raiz: Node, pos: Vector3) -> float:
+	var cam := raiz.get_viewport().get_camera_3d()
+	if cam == null:
+		return 0.0
+	var d := cam.global_position - pos
+	return atan2(d.x, d.z)
+
+
 static func _roda(r: float, y: float = 0.0, de: float = 0.0, ate: float = TAU) -> Array:
 	var p: Array = []
 	var n := maxi(6, int(ceilf(absf(ate - de) / TAU * 40.0)))
@@ -256,8 +265,15 @@ static func bau(raiz: Node, pos: Vector3, op: Dictionary = {}) -> void:
 	var fresta := pos + CIMA * float(op.get("alto", 0.55))
 	# a fresta: um risco deitado de luz, que vira leque
 	K.estrela(raiz, Vector3.ZERO, 1.35, p, {"dura": 0.3, "comprida": 1.9}).global_position = fresta
-	M.petalas(raiz, fresta, 0.85, 2.5, p, {"pontas": "agulha", "petalas": 3.0, "boca": 0.42, "curva": 0.75, "sobe": 1.0, "dura": 0.75, "corpo": 0.4,
-			"brilho": 0.9, "atraso": 0.06})
+	var luz := M._com(p, {"borda": p["energia"]})  # luz pura: sem o contorno escuro, que viraria cabelo
+	M.petalas(raiz, fresta, 1.05, 2.3, luz, {"pontas": "onda", "petalas": 1.0, "boca": 0.4, "curva": 1.15, "sobe": 1.0, "dura": 0.8, "corpo": 0.16,
+			"brilho": 0.75, "liso": 1.0, "riscos": Vector2(4.0, 0.12), "corre": 0.5, "dupla": false, "atraso": 0.06})
+	var raios: Array = []
+	for i in 7:
+		var a := lerpf(-1.05, 1.05, (i + randf_range(-0.25, 0.25)) / 6.0)
+		var ate := Vector3(sin(a), cos(a), 0.0) * randf_range(1.5, 2.5) * (1.0 - 0.25 * absf(a))
+		raios.append([ate * 0.16, ate * 0.6, ate])
+	K.linhas(raiz, Transform3D(Basis(CIMA, _para_camera(raiz, fresta)), fresta), raios, luz, {"largo": 0.075, "risca": 0.16, "segura": 0.12, "some": 0.4, "afina": 0.8, "intervalo": 0.018, "atraso": 0.07})
 	M.clarao(raiz, pos, 2.3, p, {"dura": 0.8, "tinge": 0.8, "escurece": 0.2, "brilho": 0.6, "luz": 1.8, "atraso": 0.06})
 	M.poeira(raiz, pos, 0.9, G.com_chao(p, raiz, pos), {"qtd": 9, "tam": 0.55, "anda": 0.9, "sobe": 0.35, "dura": 0.8, "alfa": 0.45, "calor": 0.25})
 	fagulhas(raiz, fresta, cor, 20, {"vida": 0.95, "vel": 4.6, "sobe": -6.5, "leque": 48.0, "tam": 0.6, "atraso": 0.07})
