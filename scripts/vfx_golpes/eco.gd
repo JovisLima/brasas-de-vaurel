@@ -362,10 +362,11 @@ static func _solta_se_parar(x: Cena, nome: String, no: Node) -> void:
 	x.ao_parar(no, func(n: Node) -> void: n.call(&"cair"))
 
 
-## Roda se o preparo for interrompido (e também no fim normal: quem chama confere se ainda há o que fazer).
+## Roda se o preparo for interrompido (e também no fim normal: quem chama confere se ainda há o que fazer). Adiado: na hora
+## em que o preparo sai, o mundo não aceita peça nova, e a pedra que devia cair da mão sumia.
 static func _ao_parar(x: Cena, c: Callable) -> void:
 	if is_instance_valid(x.preparo):
-		x.preparo.tree_exiting.connect(c)
+		x.preparo.tree_exiting.connect(c, CONNECT_DEFERRED)
 
 
 # ---------------------------------------------------------------- fúria: três batidas no peito, e a serra responde
