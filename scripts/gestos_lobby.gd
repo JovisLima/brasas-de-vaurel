@@ -62,11 +62,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	match qual:
 		0:
 			_tronco(-0.04, 0.0, 0.05)
-			# com o arco acena a direita, que está livre; com uma lâmina em cada mão, a da esquerda fica de pé
-			var s := -1.0 if corpo.tipo == "arco" else 1.0
-			var lado := "Right" if s < 0.0 else "Left"
-			var de_pe = corpo._base_da_mao_esq(Vector3(0.3, 0.95, 0.0), Vector3(0, 0, 1)) if corpo.tipo == "gemeas" else null
-			_mao(lado, Vector3(s * (0.2 + 0.13 * sin(_t * TAU * 1.9)), 0.36, 0.14), Vector3(s * 0.8, -0.5, -0.2), de_pe)
+			_mao("Left", Vector3(0.2 + 0.13 * sin(_t * TAU * 1.9), 0.36, 0.14), Vector3(0.8, -0.5, -0.2))
 		1:
 			var soco := absf(sin(_t * TAU * 0.9))
 			_tronco(-0.1 * soco, -0.12, 0.0)
@@ -98,5 +94,5 @@ func _tronco(frente: float, lado: float, tomba: float) -> void:
 		corpo._por_base(par[0], Basis(Vector3.RIGHT, frente * q) * Basis(Vector3.UP, lado * q) * Basis(Vector3.BACK, tomba * q) * (antes[par[0]] as Basis))
 
 
-func _mao(lado: String, pulso: Vector3, cotovelo: Vector3, mao = null) -> void:
-	corpo._braco(lado, corpo._pos(lado + "Arm") + pulso, cotovelo.normalized(), mao)
+func _mao(lado: String, pulso: Vector3, cotovelo: Vector3) -> void:
+	corpo._braco(lado, corpo._pos(lado + "Arm") + pulso, cotovelo.normalized(), null)

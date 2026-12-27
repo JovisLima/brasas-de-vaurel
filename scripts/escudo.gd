@@ -22,6 +22,9 @@ const MEIO := 0.62
 const COSTAS := Vector3(0.06, -0.1, -0.27)
 const COSTAS_GIRO := 0.35
 const COSTAS_INCLINA := -0.16
+## Com uma arma no ombro direito, ele vai por cima dela, a esta distância do cabo, e mais alto: de frente, a beira dele
+## aparece num ombro e o cabo da espada no outro. Com a arma no esquerdo, o espelho disto.
+const SOBRE_A_ARMA := Vector3(0.12, -0.05, -0.1)
 
 
 ## A classe carrega escudo? (no braço ou nas costas)
@@ -43,10 +46,10 @@ static func modelo_com(armas: Array) -> String:
 
 
 ## Veste (ou tira) o escudo de `modelo`. `corpo` é o Corpo dele (null: o escudo vai nas costas) e `cinto`, a segunda
-## arma. Devolve o nó do escudo ou null.
-static func vestir(modelo: Node3D, corpo, oficio: String, arma: String, pintura: String = "", cinto: String = "") -> Node3D:
+## arma. `guardado`: nas costas com qualquer arma, como no lobby. Devolve o nó do escudo ou null.
+static func vestir(modelo: Node3D, corpo, oficio: String, arma: String, pintura: String = "", cinto: String = "", guardado: bool = false) -> Node3D:
 	tirar(modelo)
-	var braco: bool = corpo != null and usa(oficio) and no_braco(oficio, arma)
+	var braco: bool = corpo != null and usa(oficio) and no_braco(oficio, arma) and not guardado
 	if corpo != null:
 		_mao(corpo, braco)
 	if not usa(oficio):
@@ -62,7 +65,8 @@ static func vestir(modelo: Node3D, corpo, oficio: String, arma: String, pintura:
 	if braco:
 		no.transform = _encaixe(corpo)
 	else:
-		no.transform = Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, COSTAS_INCLINA) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS)
+		no.transform = Equipamento.sobre_a_arma(corpo, SOBRE_A_ARMA, COSTAS_GIRO,
+				Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, COSTAS_INCLINA) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS))
 	Equipamento.pintar(no, pintura)
 	return no
 
