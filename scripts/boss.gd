@@ -24,6 +24,8 @@ const MudScript = preload("res://scripts/mud.gd")
 const MarcoScript = preload("res://scripts/marco.gd")
 const PonteMagica = preload("res://scripts/ponte_magica.gd")
 const RelevoScriptBoss = preload("res://scripts/relevo.gd")
+const PeleElemental = preload("res://scripts/pele_elemental.gd")
+const GolpesElementais = preload("res://scripts/golpes_elementais.gd")
 const LutaColosso = preload("res://scripts/luta_colosso.gd")
 const VfxGolpes = preload("res://scripts/vfx_golpes/base.gd")
 
@@ -41,6 +43,9 @@ var variante := "":
 			return
 		variante = v
 		elemento = v if v != "" else Elementos.do_inimigo(kind)
+		if is_inside_tree():
+			PeleElemental.vestir(self)
+			_cor_do_facho()
 
 var shell_hp := 0.0
 var shell_max := 400.0
@@ -70,6 +75,7 @@ var rota: Array = []
 var _ponte: Node3D = null
 var _ponte_cd := 0.0
 var marco: Node3D
+var _facho: ShaderMaterial
 var quedas := 0
 ## Tempo parado sem conseguir avançar na rota.
 var _preso_t := 0.0
@@ -106,6 +112,12 @@ func kind_fx() -> String:
 	return Elementos.kind_fx(kind, variante)
 
 
+## O facho que se vê de longe já diz qual elemento vem.
+func _cor_do_facho() -> void:
+	if _facho != null:
+		_facho.set_shader_parameter("cor", Color(1.0, 0.42, 0.22) if variante == "" else Elementos.paleta(variante)["energia"])
+
+
 ## Golpes próprios deste colosso (golpes_colossos.gd): escolha, tempo, dano e rede.
 var luta: LutaColosso
 
@@ -118,6 +130,12 @@ func enfurecido() -> bool:
 func _ready() -> void:
 	super._ready()
 	luta = LutaColosso.new(self)
+	PeleElemental.vestir(self)
+	if variante != "" and not Rede.cliente():
+		elementais = GolpesElementais.new()
+		elementais.name = "GolpesElementais"
+		add_child(elementais)
+		elementais.montar(self, variante)
 	# sobe as margens do vau quando atravessa o mar
 	floor_max_angle = deg_to_rad(65.0)
 	var s: float = KINDS[kind]["escala"]
@@ -130,9 +148,10 @@ func _ready() -> void:
 	# (começa acima da cabeça: em volta do corpo, o vermelho tingia o modelo inteiro)
 	var facho := Util.mesh(self, Util.cyl(0.8, 1.6, 70.0, 10), Color(1.0, 0.35, 0.2), Vector3(0, 35.0 + 2.2 * s, 0), 1.0)
 	# coluna macia que some nas pontas e se mexe como fumaça (scripts/facho.gdshader)
-	var fm := ShaderMaterial.new()
-	fm.shader = load("res://scripts/facho.gdshader")
-	facho.material_override = fm
+	_facho = ShaderMaterial.new()
+	_facho.shader = load("res://scripts/facho.gdshader")
+	facho.material_override = _facho
+	_cor_do_facho()
 	# sem tampas: de cima, o disco do pé aparecia como um corte reto
 	(facho.mesh as CylinderMesh).cap_top = false
 	(facho.mesh as CylinderMesh).cap_bottom = false
@@ -296,6 +315,9 @@ var _golpe_em := Vector3.ZERO
 var _golpe_raio := 0.0
 var _area_cd := 7.0
 var _lancar_cd := 4.0
+## Ataques da variante elemental (golpes_elementais.gd), no lugar do arremesso e da pancada em área. Null no colosso de
+## sempre e nos convidados.
+var elementais: Node
 
 
 ## No meio de um golpe grande (parado): não emenda outro.
@@ -366,7 +388,7 @@ func _jogador_perto(raio: float, longe_de: float = 0.0) -> Node3D:
 
 ## Sorteia o próximo golpe, sem repetir o último. `atras`: o alvo está nas costas dele (o soco não chega).
 func _escolher_golpe(atras: bool) -> String:
-	if _area_cd <= 0.0 and not kind in AREA_PROPRIA:
+	if _area_cd <= 0.0 and not kind in AREA_PROPRIA and elementais == null:
 		_area_cd = AREA_CD * (1.0 if fase == 1 else 0.7)
 		return "area"
 	var pode: Array = ["varrida", "pisao"] if atras else ["soco", "varrida", "pisao"]
@@ -470,7 +492,7 @@ func _strike() -> void:
 
 ## Ninguém ao alcance do braço, mas alguém por perto: arranca um pedaço do elemento dele e atira, andando.
 func _atirar_longe(delta: float) -> void:
-	if luta.tem() or not kind in ATIRAM or Rede.cliente() or main.impactos == null:
+	if luta.tem() or not kind in ATIRAM or Rede.cliente() or main.impactos == null or elementais != null:
 		return
 	_lancar_cd -= delta
 	if _lancar_cd > 0.0 or windup_left > 0.0 or stun_left > 0.0 or _ocupado() or _jogador_perto(reach + 1.5) != null:
@@ -681,6 +703,8 @@ func _physics_process(delta: float) -> void:
 	_golpe_no_caminho()
 	_area_cd -= delta
 	_atirar_longe(delta)
+	if elementais != null:
+		elementais.passo(delta)
 	_firmar_visual(delta)
 	warn_cd -= delta
 	dry_left -= delta
@@ -1031,7 +1055,7 @@ func _alguem_perto(raio: float) -> bool:
 
 ## Um pedregulho em cada jogador por perto (até 30 m), com o círculo no chão antes de cair.
 func _arremessar() -> void:
-	if main.impactos == null:
+	if main.impactos == null or elementais != null:
 		return
 	var n := 0
 	for p in get_tree().get_nodes_in_group("players"):

@@ -10,6 +10,8 @@ const LADO := 64.0
 const PASSO := 0.62
 ## Quanto o jogador anda antes de refazer.
 const REFAZER := 10.0
+## Quanto as lâminas se curvam: num dia qualquer e no vendaval (tempo.sopro).
+const VENTO := [0.12, 0.34]
 
 var main
 var _centro := Vector3(INF, 0, INF)
@@ -70,6 +72,8 @@ func _process(_delta: float) -> void:
 		return
 	var p: Vector3 = main.player.global_position
 	_mat.set_shader_parameter("jogador", p)
+	if main.tempo != null:
+		_mat.set_shader_parameter("vento", lerpf(VENTO[0], VENTO[1], main.tempo.sopro))
 	if Vector2(p.x - _centro.x, p.z - _centro.z).length() > REFAZER:
 		_refazer(p)
 

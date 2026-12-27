@@ -14,6 +14,7 @@ const Corpo = preload("res://scripts/corpo.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 const Escudo = preload("res://scripts/escudo.gd")
 const Baluarte = preload("res://scripts/baluarte.gd")
+const EstadosElementais = preload("res://scripts/estados_elementais.gd")
 const ALTURA := 1.85
 const PaisagemSonora = preload("res://scripts/paisagem_sonora.gd")
 
@@ -210,6 +211,13 @@ var mist_left := 0.0
 var mist_trail: CPUParticles3D
 var confused_left := 0.0
 var slow_left := 0.0
+## Empurrão de fora, em m/s (a maré e o redemoinho dos colossos elementais; cada máquina cuida do próprio jogador).
+var empurrao := Vector3.ZERO
+## Males dos ataques elementais dos colossos: elemento → segundos que faltam (estados_elementais.gd). O anfitrião conta.
+var males := {}
+var queima := 0.0    # vida por segundo do fogo
+var queima_t := 0.0
+var _empurrado := Vector2.ZERO  # o que entrou na velocidade do passo anterior
 ## Armadura de Eco: espera até poder deixar tonto de novo.
 var eco_cd := 0.0
 var dash_cd := 0.0
@@ -506,7 +514,7 @@ func _tempo_estamina(delta: float) -> void:
 	elif not escalando or pendurado:
 		_estamina_pausa -= delta
 		if _estamina_pausa <= 0.0:
-			estamina = minf(ESTAMINA_MAX, estamina + ESTAMINA_VOLTA * delta)
+			estamina = minf(ESTAMINA_MAX, estamina + ESTAMINA_VOLTA * (EstadosElementais.JOGADOR_ESTAMINA if males.has("agua") else 1.0) * delta)
 	if estamina <= 0.0:
 		_esgotado = true
 	elif _esgotado and estamina >= ESTAMINA_MAX * 0.25:
@@ -735,7 +743,7 @@ func _physics_process(delta: float) -> void:
 	if reerguendo():
 		var falta: Vector3 = (lado_de(reviver_alvo) - global_position) * 7.0
 		quer = Vector2(falta.x, falta.z).limit_length(3.2) if reviver_t < 0.7 else Vector2.ZERO
-	var atual := Vector2(velocity.x, velocity.z)
+	var atual := Vector2(velocity.x, velocity.z) - (Vector2.ZERO if is_on_wall() else _empurrado)
 	atual = atual.move_toward(quer, (ACEL if quer.length() > 0.01 else FREIO) * delta)
 	velocity.x = atual.x
 	velocity.z = atual.y
@@ -758,6 +766,13 @@ func _physics_process(delta: float) -> void:
 		velocity.x = dash_dir.x * rs
 		velocity.z = dash_dir.z * rs
 	baluarte.passo()
+	_empurrado = Vector2.ZERO
+	if empurrao != Vector3.ZERO:
+		if esquiva_left <= 0.0 and not escalando:
+			_empurrado = Vector2(empurrao.x, empurrao.z)
+			velocity.x += empurrao.x
+			velocity.z += empurrao.z
+		empurrao = empurrao.move_toward(Vector3.ZERO, 26.0 * delta)
 	# balanço ao andar
 	acao_left -= delta
 	if acao_left <= 0.0 and corpo == null:
@@ -904,8 +919,12 @@ func _tempo_de_status(delta: float) -> void:
 	if not main.is_night and is_instance_valid(main.bell):
 		if Util.flat_dist(global_position, main.bell.global_position) < 9.5:
 			health = minf(max_health, health + SINO_CURA * delta)
-	if health > antes and main.sem_cura_clima(self):
-		health = antes
+	if health > antes:
+		if main.sem_cura_clima(self):
+			health = antes
+		elif males.has("sombra"):
+			health = lerpf(antes, health, EstadosElementais.JOGADOR_CURA)
+	EstadosElementais.passo_jogador(self, delta)
 
 
 ## Uma área de cura avisa, a cada passo, que este jogador está dentro dela (só para mostrar no HUD).
@@ -918,10 +937,10 @@ func foto_efeitos() -> Array:
 	var intocavel := esquiva_left if esquiva_left > ROLL_TIME + 0.05 else 0.0
 	if areas.is_empty() and maxf(maxf(maxf(protecao_left, revide_left), maxf(abates_left, pele_left)),
 			maxf(maxf(pouso_left, escudo_left), maxf(maxf(refrao_guerra_left, hino_left), maxf(intocavel, cancao_left)))) <= 0.0 \
-			and not baluarte.ativo():
+			and not baluarte.ativo() and males.is_empty():
 		return []
 	return [protecao, protecao_left, revide_left, abates_left, abates_seguidos, pele_left, pouso_left, escudo_left,
-		refrao_guerra_left, hino_left, intocavel, cancao_cura, areas, baluarte.foto()]
+		refrao_guerra_left, hino_left, intocavel, cancao_cura, areas, baluarte.foto(), males]
 
 
 ## Convidado: recebe foto_efeitos() do próprio personagem.
@@ -942,6 +961,7 @@ func aplicar_efeitos(f: Array) -> void:
 	cancao_cura = float(f[11]) if tem else CANCAO_CURA
 	areas = Dictionary(f[12]).duplicate(true) if tem else {}
 	baluarte.aplicar(f[13] if f.size() > 13 else [])
+	males = Dictionary(f[14]).duplicate() if f.size() > 14 else {}
 
 
 ## Personagem de outro jogador: segue a posição que chega pela rede.
@@ -1933,6 +1953,8 @@ func bonus_no_alvo(e) -> float:
 		m *= 1.0 + talento("dano_marcado")
 	if e.stun_left > 0.0:
 		m *= 1.0 + talento("dano_tonto") + ((0.3 + talento("presa")) if oficio == "cacador" else 0.0)
+	if males.has("terra"):
+		m *= EstadosElementais.JOGADOR_CAUSA
 	return m
 
 
@@ -2118,6 +2140,8 @@ func _onda_de_choque() -> void:
 
 ## Cura uma fração da vida máxima na hora (no frio/calor sem traje ninguém se cura).
 func curar(fracao: float) -> void:
+	if males.has("sombra"):
+		fracao *= EstadosElementais.JOGADOR_CURA
 	if not main.sem_cura_clima(self):
 		health = minf(max_health, health + max_health * fracao)
 
@@ -2402,6 +2426,10 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 		return
 	if main != null and main.get("teste_dev") != null and main.teste_dev.imortal:
 		return
+	if males.has("raio"):
+		amount *= EstadosElementais.JOGADOR_LEVA
+	if from != null and is_instance_valid(from) and from.get("estados") != null:
+		amount *= from.estados.machuca()
 	amount = baluarte.aparar(amount, from)
 	var escudo := maxf(protecao if protecao_left > 0.0 else 0.0, ESCUDO_ALIADO if escudo_left > 0.0 else 0.0)
 	amount *= 1.0 - escudo
@@ -2593,6 +2621,8 @@ func _respawn() -> void:
 			corpo.suaviza.cortar()
 	collision_layer = 0 if remoto else 1
 	mist_left = 0.0
+	males.clear()
+	empurrao = Vector3.ZERO
 	global_position = spawn_point
 	alvo_pos = spawn_point
 	velocity = Vector3.ZERO

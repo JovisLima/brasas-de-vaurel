@@ -57,7 +57,7 @@ func alvos() -> Dictionary:
 		vento += 0.3
 	if noite:
 		vento += 0.15
-	if main.tempo != null and main.tempo.atual == "nevasca":
+	if main.tempo != null and main.tempo.atual in ["nevasca", "vendaval"]:
 		vento += 0.5
 	a["amb_vento"] = clampf(vento, 0.0, 1.0)
 	if main.clima != null:

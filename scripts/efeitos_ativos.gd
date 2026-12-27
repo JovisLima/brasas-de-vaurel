@@ -5,6 +5,7 @@
 extends RefCounted
 
 const Util = preload("res://scripts/util.gd")
+const Elementos = preload("res://scripts/elementos.gd")
 
 ## Ícone de cada refeição (as outras usam a tigela).
 const ICONE_COMIDA := {"espeto": "icones/carne", "torta": "icones/peixe", "refresco": "icones/gelo"}
@@ -14,6 +15,13 @@ const ICONE_BENCAO := {
 	"lamina_benta": "icones/arvore/combate_c6", "coleta_rapida": "icones/arvore/vila_v1", "brasa_farta": "icones/brasa",
 }
 const PERTO_DO_SINO := 9.5
+const MAL_DO_ELEMENTO := {
+	"fogo": ["Em chamas", "O fogo do colosso tira sua vida aos poucos. Role para apagar."],
+	"agua": ["Encharcado", "Sua estamina volta na metade da velocidade."],
+	"raio": ["Eletrocutado", "Você leva 20% mais dano."],
+	"terra": ["Abalado", "Você causa 20% menos dano."],
+	"sombra": ["Enfraquecido", "Toda cura vale a metade em você."],
+}
 
 
 ## Cada efeito: id, nome, desc, icone (textura do tema), bom, resta (segundos; -1 = sem contagem),
@@ -48,6 +56,11 @@ static func _males(l: Array, main, p) -> void:
 		_por(l, "confuso", false, "Desorientado", "O sino desafinado troca os lados: você anda para o contrário.", "icones/arvore/sineiro_o6", p.confused_left)
 	if p.slow_left > 0.0 and p.armor_id != "capa_charco":
 		_por(l, "lento", false, "Lentidão", "Você anda 50% mais devagar.", "icones/arvore/batedor_o9", p.slow_left)
+	# o que os ataques dos colossos elementais deixam (estados_elementais.gd)
+	for el in p.males:
+		var texto: Array = MAL_DO_ELEMENTO.get(el, [])
+		if not texto.is_empty():
+			_por(l, "mal_" + String(el), false, String(texto[0]), String(texto[1]), "icones/" + Elementos.icone(el), float(p.males[el]))
 	# a corrida na névoa livra do frio, do calor, do fogo e da névoa
 	if p.mist_left <= 0.0:
 		var clima: String = main.clima_em(pos)

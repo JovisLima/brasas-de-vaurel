@@ -125,6 +125,8 @@ func golpe(quem: Node3D, alcance: float, forte: bool) -> bool:
 			qtd += 1
 		if main.desafio.tem("colheita_magra"):
 			qtd = maxi(1, qtd / 2)
+		if tipo == "pedra":
+			qtd += main.tempo.pedra_extra()
 	it["golpes"] = int(it["golpes"]) - 1
 	var pos: Vector3 = it["pos"]
 	pos.y = main.altura(pos)

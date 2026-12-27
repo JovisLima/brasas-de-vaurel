@@ -397,6 +397,11 @@ static func _coletar(n: Node, malhas: Array[MeshInstance3D], extras: Array[Node]
 ## Material de dissolução que imita `src` (StandardMaterial3D ou ShaderMaterial com "textura"/"albedo...").
 ## Em cache por textura+cor: inimigos iguais dividem o mesmo material (progresso/alturas são por instância).
 static func _dissolver_de(src: Material, pal: Dictionary = {}) -> ShaderMaterial:
+	if src is ShaderMaterial and src.has_meta("morte"):
+		# pele que sabe se desfazer (colossos elementais): continua a mesma, com o shader da morte dela
+		var pele := src.duplicate() as ShaderMaterial
+		pele.shader = src.get_meta("morte")
+		return pele
 	var tex: Texture2D = null
 	var cor := Color.WHITE
 	var vc := false
