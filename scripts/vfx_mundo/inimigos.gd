@@ -114,7 +114,7 @@ static func morre(raiz: Node, pos: Vector3, kind: String, tam: float = 1.0) -> v
 	_resto(raiz, piso, pal, tam, inteiro)
 	if inteiro:
 		_sobe(raiz, peito - CIMA * 0.3 * tam, 0.45 * tam, pal["nevoa"], 7, 0.95)
-		K.estrela(raiz, Vector3.ZERO, 0.8 * tam, pal, {"dura": 0.13, "giro": randf() * PI}).global_position = peito
+		_estrela(raiz, peito, 0.8 * tam, pal, 0.13)
 
 
 ## Depois do tombo, o corpo se apaga de baixo para cima com a beira em brasa (vfx_dissolver.gdshader), e do corte saem a cinza,
@@ -180,7 +180,7 @@ static func _apaga(visual: Node3D, kind: String, tam: float, dura: float) -> voi
 	var meio := Vector3(clampf(caixa.size.x, 0.4, 5.0), maxf(caixa.size.y, 0.3), clampf(caixa.size.z, 0.4, 5.0)) * 0.36
 	var c := caixa.get_center()
 	# a mancha fica quando ele já não está
-	M.clarao(raiz, _piso(raiz, c), clampf(maxf(meio.x, meio.z) * 0.9, 0.4, 2.2), pal, {"dura": 1.6, "sobe": dura * 0.8, "escurece": 0.65, "tinge": 0.0, "brilho": 0.12, "luz": 0.0})
+	M.clarao(raiz, _piso(raiz, c), clampf(maxf(meio.x, meio.z) * 0.9, 0.4, 2.2), M._com(pal, {"nucleo": pal["queimado"], "energia": pal["queimado"], "borda": pal["queimado"]}), {"dura": 1.6, "sobe": dura * 0.8, "escurece": 0.6, "tinge": 0.0, "brilho": 0.0, "luz": 0.0})
 	var p := _tufos("CinzaSobe", clampf(meio.length() * 0.95, 0.4, 2.4), 9 if inteiro else 5, 1.15)
 	p.explosiveness = 0.0
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -286,9 +286,41 @@ static func garra(e, confere: bool = false) -> void:
 	var plano := Transform3D(Basis(frente.cross(CIMA) * -1.0, CIMA, frente).orthonormalized(), onde.origin)
 	plano.basis = plano.basis * Basis(Vector3.FORWARD, lado * (0.5 if punho else 0.75))
 	var raio := (float(e.reach) + float(e.hit_radius) * 0.6) * 0.95
-	K.arco(_raiz(e), plano, raio, -1.05 * lado, 1.05 * lado, pal,
-			{"garras": 1 if punho else 3, "pontas": "lasca" if punho else "agulha", "dentes": 1.1 if punho else 0.7, "grosso": 0.7 if punho else 0.42, "fundo": 0.45 if punho else 0.3,
-			"corpo": 1.0, "tempo": 0.07, "segura": 0.02, "some": 0.17, "brilho": 0.9})
+	if punho:
+		K.arco(_raiz(e), plano, raio, -1.05 * lado, 1.05 * lado, pal, {"pontas": "lasca", "dentes": 1.1, "grosso": 0.75, "fundo": 0.45, "corpo": 1.0, "tempo": 0.07, "segura": 0.03, "some": 0.18})
+	else:
+		_garras(_raiz(e), plano, raio, 1.05 * lado, 0.24 * sqrt(s), pal)
+
+
+## Pétalas viradas para `eixo` (o normal é para cima), com a folha escura por trás.
+static func _leque(raiz: Node, onde: Vector3, eixo: Vector3, raio: float, altura: float, pal: Dictionary, op: Dictionary = {}) -> void:
+	eixo = eixo.normalized() if eixo.length() > 0.01 else CIMA
+	var gira := Basis(Quaternion(CIMA, eixo)) if eixo.dot(CIMA) > -0.999 else Basis(Vector3.RIGHT, PI)
+	op = M._com({"petalas": 1.0, "dupla": false}, op)
+	if not C.baixa():
+		var escura := M._com(pal, {"nucleo": pal["energia"], "energia": pal["borda"], "borda": (pal.get("fumaca", pal["borda"]) as Color).darkened(0.35)})
+		var fora := M.petalas(raiz, onde, raio * 1.16, altura * 0.85, escura, M._com(op, {"brilho": 0.35, "corpo": 0.85, "atraso": 0.03, "dura": float(op.get("dura", 0.45)) * 1.15}))
+		if fora != null:
+			fora.global_basis = gira
+	var no := M.petalas(raiz, onde, raio, altura, pal, op)
+	if no != null:
+		no.global_basis = gira
+
+
+static func _estrela(raiz: Node, onde: Vector3, tam: float, pal: Dictionary, dura: float) -> void:
+	var no := K.estrela(raiz, Vector3.ZERO, tam, pal, {"dura": dura, "giro": randf() * PI})
+	if no != null:
+		no.global_position = onde
+
+
+## Três riscos finos lado a lado, o do meio maior.
+static func _garras(raiz: Node, plano: Transform3D, raio: float, meia_volta: float, vao: float, pal: Dictionary) -> void:
+	for i in 3:
+		var fora := i - 1
+		var t := plano
+		t.origin += plano.basis.y * vao * fora
+		K.arco(raiz, t, raio * (1.0 if fora == 0 else 0.9), -meia_volta * (1.0 if fora == 0 else 0.82), meia_volta * (1.0 if fora == 0 else 0.82), pal,
+				{"pontas": "agulha", "dentes": 0.5, "grosso": 0.46, "fundo": 0.3, "corpo": 1.0, "tempo": 0.06, "segura": 0.05, "some": 0.22, "atraso": 0.012 * i})
 
 
 ## O golpe dele (enemy._strike) alcançou o alvo em `onde`, a `d` m da pele: a marca sai onde os dois se encostam.
@@ -340,16 +372,16 @@ static func acertou(raiz: Node, onde: Vector3, dir: Vector3, kind: String, tam: 
 	if not _cabe("acertou"):
 		return
 	if kind in PUNHO:
-		K.aro(raiz, K.de_frente(onde, dir), 0.12, 0.8 * s, pal, {"pontas": "lasca", "largura": 0.36 * s, "some": 0.22, "abaula": 0.15})
-		K.estrela(raiz, Vector3.ZERO, 0.8 * s, pal, {"dura": 0.13, "giro": randf() * PI}).global_position = onde
+		# o soco abre o ar para o lado de lá do corpo
+		_leque(raiz, onde - dir * 0.1, dir + CIMA * 0.5, 0.95 * s, 0.42 * s, pal, {"pontas": "lasca", "boca": 0.2, "dura": 0.3, "corpo": 1.0})
+		_estrela(raiz, onde, 0.9 * s, pal, 0.13)
 		return
 	# três riscos curvos que abraçam o corpo, de um ombro ao quadril do outro lado
 	var volta := randf_range(0.55, 0.95) * (1.0 if randf() < 0.5 else -1.0)
 	var plano := Transform3D(Basis(dir.cross(CIMA) * -1.0, CIMA, dir).orthonormalized(), onde - dir * 0.75 * s)
 	plano.basis = plano.basis * Basis(Vector3.BACK, volta)
 	var vira := signf(volta)
-	K.arco(raiz, plano, 0.95 * s, -0.95 * vira, 0.95 * vira, pal, {"garras": 3, "pontas": "agulha", "dentes": 0.6, "grosso": 0.6, "fundo": 0.35, "corpo": 1.0,
-			"tempo": 0.05, "segura": 0.04, "some": 0.2})
+	_garras(raiz, plano, 1.05 * s, 0.9 * vira, 0.22 * s, pal)
 
 
 ## Tonto: três estrelas dão a volta por cima da cabeça enquanto durar.
@@ -397,7 +429,7 @@ static func cuspe(raiz: Node, de: Vector3, ate: Vector3, cor: Color, ao_cair := 
 		B.cauda(no, cor, 0.25)
 		var pal := B.viva_de(cor)
 		var rumo := (ate - de) * Vector3(1, 0, 1)
-		K.estrela(raiz, Vector3.ZERO, 0.7, pal, {"dura": 0.14, "giro": randf() * PI}).global_position = de
+		_estrela(raiz, de, 0.7, pal, 0.14)
 		M.faiscas(raiz, de, 0.25, pal, {"qtd": 6, "dir": (rumo.normalized() + CIMA * 0.8) * 0.9, "vida": 0.3})
 	# 0,35 s até o alto e 0,35 s até o chão, na curva de uma bola de verdade
 	var alto := 3.0
@@ -416,8 +448,10 @@ static func bate_cuspe(raiz: Node, onde: Vector3, cor: Color) -> void:
 	var pal := B.viva_de(cor)
 	var piso := _piso(raiz, onde)
 	var inteiro := _cabe("cuspe")
-	M.clarao(raiz, piso, 0.85, pal, {"dura": 0.42, "tinge": 0.55, "escurece": 0.45, "brilho": 0.6, "luz": 0.0})
-	match B._elemento_da_cor(cor):
+	var el := B._elemento_da_cor(cor)
+	if not el in ["agua", "terra"]:
+		M.clarao(raiz, piso, 0.85, pal, {"dura": 0.42, "tinge": 0.55, "escurece": 0.45, "brilho": 0.6, "luz": 0.0})
+	match el:
 		"gelo":
 			pal["materia"] = "gelo"
 			M.petalas(raiz, piso, 1.15, 0.7, pal, {"pontas": "agulha", "dura": 0.34, "dupla": false, "corpo": 0.6})
@@ -426,9 +460,11 @@ static func bate_cuspe(raiz: Node, onde: Vector3, cor: Color) -> void:
 				M.flor(raiz, piso, 0.8, pal, {"qtd": 8, "altura": 0.6, "vazio": 0.3, "vida": 1.0})
 				M.poeira(raiz, piso, 0.8, pal, {"qtd": 7, "alfa": 0.45, "sobe": 0.3, "cor": Color(0.6, 0.74, 0.86)})
 		"agua", "terra":
-			var lama := M._com(LODO, {"energia": cor.darkened(0.1), "materia_a": cor.darkened(0.82), "materia_b": cor.darkened(0.42)})
-			M.coroa(raiz, piso, 0.72, lama, {"alto": 0.55, "sombra": false, "largura": 0.34})
-			M.estilhacos(raiz, piso + CIMA * 0.25, 0.4, lama, {"forma": "gota", "qtd": 8, "tam": 0.09, "vel": 3.8, "vida": 0.9, "chao": piso.y})
+			# lama: a língua é baixa, escura e lisa, e só o fio de cima pega a cor viva
+			var lama := M._com(LODO, {"nucleo": cor.lightened(0.12), "energia": cor.darkened(0.38), "borda": cor.darkened(0.86),
+					"materia_a": cor.darkened(0.82), "materia_b": cor.darkened(0.42)})
+			M.petalas(raiz, piso, 0.8, 0.62, lama, {"pontas": "onda", "petalas": 1.0, "liso": 1.0, "riscos": Vector2(1.6, 0.25), "curva": 1.3, "dura": 0.4, "corpo": 1.0, "brilho": 0.25, "dupla": false})
+			M.estilhacos(raiz, piso + CIMA * 0.25, 0.4, lama, {"forma": "gota", "qtd": 9, "tam": 0.11, "vel": 3.8, "vida": 0.9, "chao": piso.y})
 			if inteiro:
 				M.poca(raiz, piso, 1.05, lama, {"vida": 2.8, "seca": 1.3, "bolhas": 0.6, "abre": 0.25})
 		_:
@@ -437,7 +473,8 @@ static func bate_cuspe(raiz: Node, onde: Vector3, cor: Color) -> void:
 			B.nuvem(raiz, piso + CIMA * 0.5, NEVOA["fumaca"], 5, 1.2, 0.3, 0.8, 1.2, 0.7)
 			if inteiro:
 				M.cratera(raiz, piso, 0.95, pal, {"vida": 2.0, "brilho": 0.8})
-	B.fagulhas(raiz, piso + CIMA * 0.3, cor, 8 if inteiro else 5, 3.0, 0.08, 0.55, -2.0, 62.0)
+	if not el in ["agua", "terra"]:
+		B.fagulhas(raiz, piso + CIMA * 0.3, cor, 8 if inteiro else 5, 3.0, 0.08, 0.55, -2.0, 62.0)
 
 
 ## O Vulto se dobra num buraco em `de`, risca o ar e abre em `ate`.
@@ -480,7 +517,8 @@ static func tiro_torre(raiz: Node, de: Vector3, ate: Vector3, fria: bool, ao_che
 	var ve := vale(raiz, de.lerp(ate, 0.5), vai.length() * 0.5 + 2.0)
 	if ve and fria:
 		M.solta(no, "pedregulho", 0.24, pal, {"materia": "pedra"})
-		K.estocada(raiz, de, ate, 0.05, ACO, {"folhas": 2, "tempo": 0.17, "segura": 0.0, "some": 0.14, "brilho": 0.45})
+		K.estocada(raiz, de, ate, 0.05, M._com(ACO, {"nucleo": Color(0.62, 0.57, 0.5), "energia": Color(0.4, 0.36, 0.31), "borda": Color(0.16, 0.14, 0.13)}),
+				{"folhas": 2, "tempo": 0.17, "segura": 0.0, "some": 0.14, "brilho": 0.12})
 		B.nuvem(raiz, de, pal["fumaca"], 3, 0.9, 0.22, 0.6, 0.8, 0.6)
 	elif ve:
 		var cauda := minf(2.6, vai.length() * 0.6)
@@ -489,7 +527,8 @@ static func tiro_torre(raiz: Node, de: Vector3, ate: Vector3, fria: bool, ao_che
 		no.create_tween().tween_method(func(k: float) -> void: mat.set_shader_parameter("cauda", minf(cauda, vai.length() * k)), 0.02, 1.0, 0.18)
 		K.estocada(raiz, de, ate, 0.075, pal, {"folhas": 2, "tempo": 0.17, "segura": 0.0, "some": 0.2, "brilho": 0.75})
 		if _cabe("torre", 6):
-			K.estrela(raiz, Vector3.ZERO, 1.0, pal, {"dura": 0.14, "giro": randf() * PI}).global_position = de + dir * 0.35
+			_estrela(raiz, de + dir * 0.35, 1.0, pal, 0.14)
+			_leque(raiz, de, dir, 0.45, 0.95, pal, {"pontas": "chama", "boca": 0.4, "curva": 1.1, "dura": 0.26, "corpo": 0.9})
 			M.faiscas(raiz, de + dir * 0.3, 0.3, pal, {"qtd": 8, "dir": dir * 1.2, "alto": 0.4, "vida": 0.35})
 	var tw := no.create_tween()
 	tw.tween_property(no, "global_position", ate, 0.18)
@@ -508,7 +547,8 @@ static func _bate_tiro(raiz: Node, onde: Vector3, dir: Vector3, fria: bool) -> v
 		M.estilhacos(raiz, o, 0.3, pal, {"materia": "pedra", "qtd": 7, "tam": 0.09, "vel": 3.6, "dir": dir * -0.4, "vida": 0.9, "chao": onde.y - 1.0})
 		B.nuvem(raiz, o, Color(0.5, 0.46, 0.4), 4, 1.3, 0.26, 0.6, 0.5, 0.6)
 		return
-	K.aro(raiz, K.de_frente(o, dir), 0.1, 0.95, pal, {"pontas": "chama", "largura": 0.5, "some": 0.27, "abaula": 0.3, "lambe": 0.8})
+	_leque(raiz, o, CIMA * 0.55 - dir, 1.0, 0.72, pal, {"pontas": "chama", "boca": 0.35, "dura": 0.4, "corpo": 0.95})
+	_estrela(raiz, o, 1.0, pal, 0.12)
 	M.faiscas(raiz, o, 0.4, pal, {"qtd": 9, "dir": dir * 0.8, "vida": 0.4})
 	if _cabe("bate_torre"):
 		B.nuvem(raiz, o + CIMA * 0.2, pal["fumaca"], 4, 1.1, 0.28, 0.8, 1.3, 0.7)
@@ -533,8 +573,8 @@ static func flecha_sai(raiz: Node, onde: Vector3, dir: Vector3) -> void:
 		return
 	var pal := Elementos.paleta("fogo")
 	dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
-	K.estrela(raiz, Vector3.ZERO, 0.6, pal, {"dura": 0.12, "giro": randf() * PI}).global_position = onde
-	K.aro(raiz, K.de_frente(onde + dir * 0.25, dir), 0.05, 0.42, pal, {"pontas": "chama", "largura": 0.2, "some": 0.2, "lambe": 0.6})
+	_estrela(raiz, onde, 0.75, pal, 0.12)
+	_leque(raiz, onde, dir, 0.3, 0.62, pal, {"pontas": "chama", "boca": 0.4, "curva": 1.1, "dura": 0.24, "corpo": 0.9})
 	M.faiscas(raiz, onde, 0.2, pal, {"qtd": 7, "dir": dir * 1.3, "alto": 0.3, "vida": 0.35})
 
 
@@ -544,8 +584,8 @@ static func flecha_bate(raiz: Node, onde: Vector3, dir: Vector3) -> void:
 		return
 	var pal := Elementos.paleta("fogo")
 	dir = dir.normalized() if dir.length() > 0.01 else Vector3.DOWN
-	K.estrela(raiz, Vector3.ZERO, 0.85, pal, {"dura": 0.16, "giro": randf() * PI}).global_position = onde
-	M.petalas(raiz, onde - CIMA * 0.1, 0.6, 0.95, pal, {"pontas": "chama", "petalas": 1.0, "boca": 0.45, "sobe": 1.0, "dura": 0.45, "corpo": 0.95})
+	_estrela(raiz, onde, 0.85, pal, 0.14)
+	_leque(raiz, onde - CIMA * 0.1, CIMA - dir * 0.45, 0.62, 0.9, pal, {"pontas": "chama", "boca": 0.42, "sobe": 1.0, "dura": 0.45, "corpo": 0.95})
 	M.faiscas(raiz, onde, 0.4, pal, {"qtd": 11, "dir": -dir * 0.5 + CIMA * 0.6, "vida": 0.5})
 	M.estilhacos(raiz, onde, 0.2, pal, {"materia": "pedra", "forma": "lasca", "qtd": 5, "tam": 0.07, "vel": 3.0, "vida": 0.9, "chao": onde.y - 0.9,
 			"cor_a": Color(0.17, 0.11, 0.06), "cor_b": Color(0.52, 0.38, 0.23)})
@@ -561,7 +601,8 @@ static func golpe_amigo(raiz: Node, onde: Vector3, de: Vector3) -> void:
 	var a := randf_range(-0.7, 0.7)
 	var eixo := (CIMA.cross(dir) * cos(a) + CIMA * sin(a)) * (0.7 if randf() < 0.5 else -0.7)
 	var o := onde - dir * 0.3
-	K.estocada(raiz, o - eixo, o + eixo, 0.075, pal, {"folhas": 2, "tempo": 0.03, "segura": 0.03, "some": 0.17})
+	K.estocada(raiz, o - eixo, o + eixo, 0.085, pal, {"folhas": 2, "tempo": 0.03, "segura": 0.03, "some": 0.17})
+	_leque(raiz, o, dir + CIMA * 0.4, 0.5, 0.26, pal, {"pontas": "lasca", "boca": 0.2, "dura": 0.24, "corpo": 0.95})
 	M.faiscas(raiz, o, 0.3, pal, {"qtd": 6, "dir": dir, "vida": 0.32})
 
 
@@ -624,7 +665,7 @@ static func bate_queda(raiz: Node, pos: Vector3, tipo: String, raio: float) -> v
 	var pal := Elementos.paleta("fogo" if estrela else "terra")
 	M.impacto(raiz, pos, raio, pal, {"peso": 1.15, "clarao": {"luz": 0.0, "tinge": 0.8, "escurece": 0.5}, "petalas": {"altura": raio * 0.95, "pontas": "chama" if estrela else "lasca", "corpo": 0.95},
 			"lajes": {"ergue": raio * 0.15, "vida": 1.3}, "estilhacos": {"qtd": 18, "tam": 0.22, "vel": 9.0, "alto": 1.3}, "poeira": {"qtd": 11}, "cratera": {"vida": 3.0}})
-	K.estrela(raiz, Vector3.ZERO, raio * 0.75, pal, {"dura": 0.2, "giro": randf() * PI}).global_position = pos + CIMA * 0.8
+	_estrela(raiz, pos + CIMA * 0.8, raio * 0.75, pal, 0.2)
 	B.fagulhas(raiz, pos + CIMA * 0.6, pal["energia"], 24, 6.0, 0.13, 1.1, 1.0, 62.0)
 	B.nuvem(raiz, pos + CIMA * 0.8, pal["fumaca"], 9, 2.2, 0.6, 1.2, 1.6, 0.8)
 
