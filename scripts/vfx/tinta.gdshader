@@ -53,7 +53,10 @@ void vertex() {
 	// quem se desfaz ondula e sobe, a ponta seca primeiro
 	float leve = v_solto * v_solto;
 	p += vec3(sin(v_m * 0.9 + v_sem * 17.0 + t * 1.6), 0.0, cos(v_m * 0.7 + v_sem * 11.0 + t * 1.3)) * 0.35 * leve;
-	p.y += sobe * leve * (0.5 + 0.9 * acaso(v_sem + floor(u * 6.0)));
+	// cada trecho sobe no seu passo, sem degrau entre um e outro (com `sobe` grande a fita rasgava em blocos)
+	float trecho = u * 6.0;
+	float passo = mix(acaso(v_sem + floor(trecho)), acaso(v_sem + floor(trecho) + 1.0), smoothstep(0.0, 1.0, fract(trecho)));
+	p.y += sobe * leve * (0.5 + 0.9 * passo);
 	vec3 olho = normalize(CAMERA_POSITION_WORLD - p);
 	vec3 lado = normalize(cross(tg, olho) + vec3(1e-4, 0.0, 0.0));
 	lado = gira(lado, tg, feitio.y * (u - 0.4));
