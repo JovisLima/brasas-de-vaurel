@@ -35,8 +35,8 @@ const CARNE := {
 	"raio": {"a": Color(0.03, 0.03, 0.06), "b": Color(0.27, 0.27, 0.36), "calor": 0.7,
 		"part": {"tex": "faisca", "aditivo": true, "tam": 0.24, "vida": 0.5, "sobe": 2.5, "grav": -2.0}},
 	"terra": {"a": Color(0.15, 0.1, 0.055), "b": Color(0.72, 0.52, 0.31), "calor": 0.22,
-		"part": {"tex": "fumaca", "aditivo": false, "tam": 1.7, "vida": 2.6, "sobe": -0.4, "grav": -0.3,
-			"cores": [Color(0.55, 0.42, 0.27, 0.5), Color(0.38, 0.29, 0.2, 0.5)]}},
+		"part": {"tex": "brasa", "aditivo": false, "tam": 0.3, "vida": 1.5, "sobe": -0.6, "grav": -5.0,
+			"cores": [Color(0.86, 0.66, 0.4), Color(0.5, 0.36, 0.22)]}},
 	"sombra": {"a": Color(0.014, 0.01, 0.022), "b": Color(0.12, 0.09, 0.17), "calor": 0.35,
 		"part": {"tex": "brasa", "aditivo": false, "tam": 0.2, "vida": 2.6, "sobe": 1.2, "grav": 0.5}},
 }
