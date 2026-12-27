@@ -258,7 +258,7 @@ const WEAPONS := {
 		"habilidade": "Passiva · Eco: cada golpe que acerta ecoa em raio e fere até 2 inimigos por perto com 35% do dano; sozinho, o alvo leva mais 20%.",
 		"especial": {"nome": "Passo do Eco", "desc": "atravessa 7 m num relâmpago e corta tudo no caminho: dano ×2. O eco repete o corte logo depois, com metade.", "recarga": 9.0},
 		"suprema": {"nome": "Coro de Trovões", "desc": "seis ecos seus golpeiam em 7 m à volta: dano ×5 ao todo."}},
-	"arco_sentinela": {"elemento": "gelo", "nome": "Arco da Sentinela", "dano": 50.0, "alcance": 2.0, "recarga": 0.52, "coleta": 3, "custo": {}, "cor": Color(0.5, 0.85, 1.0), "tamanho": 1.4,
+	"arco_sentinela": {"elemento": "gelo", "nome": "Arco da Sentinela", "dano": 50.0, "alcance": 11.5, "recarga": 0.52, "coleta": 3, "custo": {}, "cor": Color(0.5, 0.85, 1.0), "tamanho": 1.4,
 		"raridade": "lendario", "chefe": "sentinela", "tipo": "dano",
 		"habilidade": "Passiva · Vigília: a flecha fere mais quanto mais longe o alvo (até +40% a 12 m) e deixa mais lento por 1 s.",
 		"especial": {"nome": "Flecha da Sentinela", "desc": "uma flecha enorme de gelo atravessa 16 m e estoura no fim: dano ×2,2, congela por 1,5 s.", "recarga": 11.0},

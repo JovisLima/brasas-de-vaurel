@@ -147,7 +147,29 @@ static func conferir(mundo, p, check: Callable) -> void:
 	check.call(todo > 4.2 and todo < 6.0, "Coro de Trovões: ×%.1f ao todo" % todo)
 	await _limpa(mundo, [alvo])
 
-	# Arco: mais forte de longe; a Flecha atravessa e estoura; a Chuva cai em quem está na mira
+	# Arco: a flecha voa de verdade, o leque solta três e a lança atravessa a fila
+	await _arma(mundo, p, "arco_sentinela", chao)
+	alvo = _bruto(mundo, p, Vector3(0, 0, -10.5))
+	p.attack_cd = 0.0
+	p._attack()
+	var na_hora: bool = alvo.health == VIDA
+	await _espera(mundo, 0.6)
+	check.call(na_hora and alvo.health < VIDA, "Arco: a flecha leva um instante para chegar e acerta a 10,5 m")
+	lado = _bruto(mundo, p, Vector3(1.55, 0, -8.8))
+	alvo.health = VIDA
+	p.attack_cd = 0.0
+	p._attack(false, false, "arco_leque")
+	await _espera(mundo, 0.6)
+	check.call(lado.health < VIDA, "Arco: o terceiro tiro abre em leque e pega quem está ao lado")
+	lado.global_position = p.global_position + Vector3(0, 0, -5.0)
+	alvo.health = VIDA
+	lado.health = VIDA
+	p.attack_cd = 0.0
+	p._attack(true, false, "arco_perfura")
+	await _espera(mundo, 0.6)
+	check.call(lado.health < VIDA and alvo.health < VIDA, "Arco: a lança de gelo atravessa o primeiro e acerta o segundo")
+	await _limpa(mundo, [alvo, lado])
+	# mais forte de longe; a Flecha atravessa e estoura; a Chuva cai em quem está na mira
 	await _arma(mundo, p, "arco_sentinela", chao)
 	alvo = _bruto(mundo, p, Vector3(0, 0, -12.0))
 	lado = _bruto(mundo, p, Vector3(0, 0, -2.0))

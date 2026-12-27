@@ -20,7 +20,7 @@ const RAIO := {"nucleo": Color(0.84, 0.93, 1.0), "energia": Color(0.16, 0.46, 1.
 const ECO := {"nucleo": Color(0.5, 0.66, 1.0), "energia": Color(0.32, 0.2, 1.0), "borda": Color(0.09, 0.015, 0.3), "fumaca": Color(0.16, 0.13, 0.3),
 	"acento": Color(0.16, 0.46, 1.0), "queimado": Color(0.04, 0.03, 0.09), "materia": "raio"}
 const VISUAL := {"pal": RAIO, "corte": {"pontas": "agulha", "dentes": 0.7, "grosso": 0.42, "fundo": 0.5, "dupla": 1.0, "corpo": 1.05, "brilho": 0.95,
-	"some": 0.22, "riscos": Vector2(2.4, 0.09), "cresce": 0.12}}
+	"some": 0.22, "riscos": Vector2(2.4, 0.09), "cresce": 0.12}, "chao": {"tinge": 0.35, "brilho": 0.22, "escurece": 0.25, "dura": 0.18}}
 ## A meia-lua do eco: um fio.
 const FINA := {"pontas": "agulha", "dentes": 0.5, "grosso": 0.26, "fundo": 0.35, "corpo": 1.0, "brilho": 0.7, "some": 0.2, "segura": 0.05, "cresce": 0.2}
 

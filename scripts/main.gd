@@ -3850,7 +3850,11 @@ func _open_forge(who, modo: String = "arma") -> void:
 	var nivel: int = oficinas[dono]
 	var options: Array = []
 	if modo == "arma":
-		for id in Game.WEAPONS:
+		# comuns, raras e lendárias, nesta ordem
+		var armas: Array = []
+		for rar in ["comum", "raro", "lendario"]:
+			armas += Game.WEAPONS.keys().filter(func(k): return String(Game.WEAPONS[k].get("raridade", "comum")) == rar)
+		for id in armas:
 			if Game.WEAPONS[id].get("oculta", false):
 				continue
 			var o_a := _opcao_arma(who, id, nivel)

@@ -7,6 +7,12 @@
 ##   movimentos(mov, g)      registra os movimentos: mov.call(nome, tempos, quadros); g = guardas {"g1", "gm", "gl"}
 ##   golpe(g)                o efeito do acerto de cada golpe (g = VfxGolpes.Golpe)
 ##   _<tipo>(e)              o efeito de cada tipo de HabArma.visual que é dela (e = VfxHabilidades.Efeito)
+## Arma de tiro (golpe com "forma": "tiro" em combos.gd) que desenha a própria flecha declara `const ATIRA := true` e tem,
+## no lugar de golpe(g) (t = tiro.gd, pal = as cores dela; quem chama é vfx_tiro.gd):
+##   saida(p)                de onde o tiro sai, no mundo
+##   voo(t, pal)             ele saiu: prende o desenho em t e ele anda junto
+##   chegou(t, alvo, pal)    bateu em `alvo` (null: acabou o alcance)
+##   fim(t, pal)             o tiro acabou: solta o que ainda está aceso
 extends RefCounted
 
 const IDS := ["montante_caldeira", "punhos_rocha", "foice_nevoa", "ancora_mare", "presas_eco", "arco_sentinela"]

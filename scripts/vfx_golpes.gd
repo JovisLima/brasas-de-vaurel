@@ -207,7 +207,7 @@ static func _corte(g: Golpe) -> void:
 		K.do_golpe(g.raiz, g.base, g.nome, g.comprimento(), g.alcance, g.pal, op)
 		if String(Coreografia.feito(g.nome).get("mao", "")) == "duas":
 			K.do_golpe(g.raiz, g.base, g.nome, g.comprimento(), g.alcance, g.pal, M._com(op, {"lado": "esq"}))
-	_acende(g, g.adiante(g.alcance * 0.45), 1.0 if g.nivel == 0 else 1.4, {"dura": 0.26, "luz": 0.0})
+	_acende(g, g.adiante(g.alcance * 0.45), 1.0 if g.nivel == 0 else 1.4, M._com({"dura": 0.26, "luz": 0.0}, visual(g.arma).get("chao", {})))
 
 
 ## O chão acende debaixo do golpe, no dobro de `raio`.

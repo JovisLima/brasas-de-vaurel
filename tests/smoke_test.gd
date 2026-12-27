@@ -2069,6 +2069,8 @@ func _run() -> void:
 	p.weapon_id = arma_antes
 	p.apply_loadout()
 	p.global_position = Vector3(0, 1, 6)
+	# as seis armas elementais: passivas, Especiais, Supremas e a flecha do arco
+	await load("res://tests/armas_elementais_teste.gd").conferir(main, p, check)
 	# acessibilidade: teclas, controle e tamanho do texto
 	Game.restaurar_teclas()
 	Game.remapear("interact", KEY_K, false)

@@ -174,11 +174,11 @@ const GOLPES := {
 	"presas_mergulho": {"arco": 0.25, "alcance": 1.0},
 	"presas_mergulho_forte": {"forma": "circulo", "alcance": 1.6},
 	# arco da sentinela: dois tiros, três em leque, e a lança de gelo que atravessa todo mundo no pesado
-	"arco_tiro": {"dano": 0.94, "tempo": 0.92, "forma": "tiro", "alcance": 9.5, "vel": 34.0, "raio": 0.3, "anda": 0.45},
-	"arco_segundo": {"dano": 0.94, "tempo": 0.88, "forma": "tiro", "alcance": 9.5, "vel": 34.0, "raio": 0.3, "anda": 0.45},
-	"arco_leque": {"dano": 0.54, "tempo": 1.2, "forma": "tiro", "alcance": 8.0, "vel": 32.0, "raio": 0.3, "quantos": 3, "abre": 10.0, "anda": 0.25},
-	"arco_perfura": {"forma": "tiro", "alcance": 11.0, "vel": 40.0, "raio": 0.55, "atravessa": 99, "tonto": 0.35},
-	"arco_perfura_forte": {"forma": "tiro", "alcance": 13.0, "vel": 40.0, "raio": 0.9, "atravessa": 99, "tonto": 0.6},
+	"arco_tiro": {"dano": 0.94, "tempo": 0.92, "forma": "tiro", "vel": 34.0, "raio": 0.3, "anda": 0.45},
+	"arco_segundo": {"dano": 0.94, "tempo": 0.88, "forma": "tiro", "vel": 34.0, "raio": 0.3, "anda": 0.45},
+	"arco_leque": {"dano": 0.54, "tempo": 1.2, "forma": "tiro", "alcance": -1.5, "vel": 32.0, "raio": 0.3, "quantos": 3, "abre": 10.0, "anda": 0.25},
+	"arco_perfura": {"forma": "tiro", "alcance": 1.5, "vel": 40.0, "raio": 0.55, "atravessa": 99, "tonto": 0.35},
+	"arco_perfura_forte": {"forma": "tiro", "alcance": 3.5, "vel": 40.0, "raio": 0.9, "atravessa": 99, "tonto": 0.6},
 	# cajados: dois dardos, três em leque, e um orbe que estoura no pesado
 	"cajado_dir": {"dano": 0.92, "tempo": 0.92, "forma": "tiro", "vel": 26.0, "raio": 0.35},
 	"cajado_esq": {"dano": 0.92, "tempo": 0.92, "forma": "tiro", "vel": 26.0, "raio": 0.35},

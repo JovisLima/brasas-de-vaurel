@@ -383,7 +383,7 @@ static func _disco(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, giro:
 	var mi := M._peca(raiz, "Eclipse", M._grade(Vector2(raio, raio)), m, pos, giro)
 	var r := raio * 1.35
 	mi.custom_aabb = AABB(Vector3(-r, -4.0, -r), Vector3(r * 2.0, 8.0, r * 2.0))
-	mi.sorting_offset = -1.5
+	mi.sorting_offset = -5.0  # por baixo do aviso dos ataques no chão (-4, vfx_malhas.aviso)
 	M._relogio(mi, m, 0.13 + 0.3 + 0.42, {})
 
 
