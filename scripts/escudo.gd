@@ -22,6 +22,9 @@ const MEIO := 0.62
 const COSTAS := Vector3(0.06, -0.1, -0.27)
 const COSTAS_GIRO := 0.35
 const COSTAS_INCLINA := -0.16
+## Com uma arma no ombro direito, ele vai por cima dela, a esta distância do cabo, e mais alto: de frente, a beira dele
+## aparece num ombro e o cabo da espada no outro. Com a arma no esquerdo, o espelho disto.
+const SOBRE_A_ARMA := Vector3(0.12, -0.05, -0.1)
 
 
 ## A classe carrega escudo? (no braço ou nas costas)
@@ -43,10 +46,10 @@ static func modelo_com(armas: Array) -> String:
 
 
 ## Veste (ou tira) o escudo de `modelo`. `corpo` é o Corpo dele (null: o escudo vai nas costas) e `cinto`, a segunda
-## arma. Devolve o nó do escudo ou null.
-static func vestir(modelo: Node3D, corpo, oficio: String, arma: String, pintura: String = "", cinto: String = "") -> Node3D:
+## arma. `guardado`: nas costas com qualquer arma, como no lobby. Devolve o nó do escudo ou null.
+static func vestir(modelo: Node3D, corpo, oficio: String, arma: String, pintura: String = "", cinto: String = "", guardado: bool = false) -> Node3D:
 	tirar(modelo)
-	var braco: bool = corpo != null and usa(oficio) and no_braco(oficio, arma)
+	var braco: bool = corpo != null and usa(oficio) and no_braco(oficio, arma) and not guardado
 	if corpo != null:
 		_mao(corpo, braco)
 	if not usa(oficio):
@@ -62,7 +65,7 @@ static func vestir(modelo: Node3D, corpo, oficio: String, arma: String, pintura:
 	if braco:
 		no.transform = _encaixe(corpo)
 	else:
-		no.transform = Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, COSTAS_INCLINA) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS)
+		no.transform = _nas_costas(corpo)
 	Equipamento.pintar(no, pintura)
 	return no
 
@@ -71,6 +74,18 @@ static func tirar(modelo: Node3D) -> void:
 	for e in modelo.find_children("Escudo", "Node3D", true, false):
 		e.get_parent().remove_child(e)
 		e.queue_free()
+
+
+## Lugar do escudo nas costas: por cima da arma que já estiver ali (equipamento.nas_costas) e para o lado oposto ao
+## dela, menos com um martelo na mão, que descansa no ombro direito.
+static func _nas_costas(corpo) -> Transform3D:
+	var giro := Basis(Vector3.UP, PI)
+	if corpo != null:
+		for c in corpo._sk.get_children():
+			if c.has_meta("recuo") and not c.is_queued_for_deletion():
+				var lado: float = 1.0 if corpo.tipo == "martelo" else c.get_meta("lado")
+				return Transform3D(giro * Basis(Vector3.BACK, COSTAS_GIRO * lado), SOBRE_A_ARMA * Vector3(lado, 1, 1) - Vector3(0, 0, c.get_meta("recuo")))
+	return Transform3D(giro * Basis(Vector3.RIGHT, COSTAS_INCLINA) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS)
 
 
 ## Do osso do antebraço para o escudo: a frente dele olha para fora do braço e o topo acompanha quem segura com o
