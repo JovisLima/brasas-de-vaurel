@@ -772,9 +772,9 @@ func _pose(dt: float) -> void:
 					r_alvo += Vector3(-0.07, 0.2, 0.0)  # o cabo passa por fora da coxa
 				arma_dir = LANCA_DIR_GENTE.normalized()
 		else:
-			# martelo apoiado no ombro direito
-			r_alvo = ombro_r + Vector3(0.06, -0.3, 0.22)
-			arma_dir = Vector3(-0.1, 0.84, -0.52).normalized()
+			# martelo em pé diante do ombro direito: a pedra do Malho de Lodo, larga como um barril, passa ao lado da cabeça
+			r_alvo = ombro_r + Vector3(-0.04, -0.3, 0.24)
+			arma_dir = Vector3(-0.36, 0.87, -0.2).normalized()
 			fio = Vector3(0, -0.6, -0.8)
 	# preparo do golpe carregado: arma erguida por cima do ombro (deitada atrás da cabeça, ela ficava de ponta-cabeça);
 	# a lança sobe menos, para a mão esquerda continuar no cabo

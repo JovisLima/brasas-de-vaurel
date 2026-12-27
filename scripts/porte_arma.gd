@@ -10,16 +10,16 @@ extends SkeletonModifier3D
 ## arma aponta (espaço do modelo: +X esquerda, +Y cima, +Z frente; metros). Duas mãos paradas: [] = quem segura é o
 ## corpo.gd. A câmera do jogo desce 53 graus: a arma a mais de 37 graus do prumo já aparece deitada ou caída em algum
 ## dos lados para onde o jogador vira.
-const UMA_MAO := [[Vector3(-0.14, -0.41, 0.2), Vector3(-0.38, 0.9, 0.2)], [Vector3(-0.14, -0.4, 0.16), Vector3(-0.34, 0.93, 0.14)],
-	[Vector3(-0.13, -0.34, 0.17), Vector3(-0.32, 0.94, 0.05)]]
+const UMA_MAO := [[Vector3(-0.18, -0.37, 0.24), Vector3(-0.38, 0.9, 0.2)], [Vector3(-0.18, -0.4, 0.16), Vector3(-0.34, 0.93, 0.14)],
+	[Vector3(-0.13, -0.34, 0.21), Vector3(-0.32, 0.94, 0.05)]]
 const PORTE := {
 	"machado": UMA_MAO, "lamina": UMA_MAO, "maca": UMA_MAO,
 	# em pé ao lado do corpo, como quem caminha com ele
 	"cajado": [[Vector3(-0.2, -0.36, 0.2), Vector3(-0.08, 0.99, 0.06)], [Vector3(-0.18, -0.36, 0.18), Vector3(-0.1, 0.98, 0.12)], [Vector3(-0.15, -0.31, 0.18), Vector3(-0.16, 0.97, 0.04)]],
-	# apoiado no ombro direito
-	"martelo": [[], [Vector3(0.0, -0.27, 0.23), Vector3(-0.12, 0.87, -0.46)], [Vector3(0.0, -0.25, 0.23), Vector3(-0.12, 0.87, -0.46)]],
+	# no ombro direito, com o cabo por fora dele: a pedra do Malho de Lodo é larga como um barril e ficava dentro da cabeça
+	"martelo": [[], [Vector3(-0.13, -0.27, 0.22), Vector3(-0.28, 0.87, -0.36)], [Vector3(-0.13, -0.25, 0.22), Vector3(-0.28, 0.87, -0.36)]],
 	# de pé ao lado do corpo
-	"lanca": [[], [Vector3(-0.12, -0.36, 0.16), Vector3(-0.14, 0.96, 0.14)], [Vector3(-0.11, -0.32, 0.17), Vector3(-0.16, 0.97, 0.04)]],
+	"lanca": [[], [Vector3(-0.2, -0.38, 0.14), Vector3(-0.1, 0.96, 0.14)], [Vector3(-0.15, -0.3, 0.2), Vector3(-0.16, 0.97, 0.04)]],
 }
 const COTOVELO := Vector3(-0.55, -0.45, -0.7)
 ## Meio do balanço da mão nos clipes, a partir do ombro, e quanto dele sobra na mão que leva a arma. A cabeça da arma
