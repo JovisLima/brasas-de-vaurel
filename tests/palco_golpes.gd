@@ -1,7 +1,7 @@
 ## Palco dos golpes do jogador: o corpo de verdade faz cada golpe ou habilidade com o efeito dele, sem o mapa, e o teste
 ## fotografa os instantes que importam. É o jeito rápido de conferir animação + efeito juntos.
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 60 --resolution 640x480 \
-##     res://tests/palco_golpes.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_costas|lado|frente|tras|perto|cima] [zoom=0.56] \
+##     res://tests/palco_golpes.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_costas|lado|frente|tras|perto|corpo|cima] [zoom=0.56] \
 ##     [chao=vila] [qualidade=alta] [segura=0.9] [depois=0.0,0.08,...] <arma>:<golpe>[,<golpe>...] ...
 ## `golpe` é um nome de combos.gd ou de movimentos_hab.gd; "combo", "pesado", "carregado", "todos", "habilidades" (as da
 ## arma) e "classes" valem no lugar dele, e "=tipo/raio/duração" solta só um efeito de HabArma.visual, sem gesto.
@@ -215,6 +215,11 @@ func _enquadrar() -> void:
 		"perto":
 			cam.global_position = o + Vector3(-3.4, 2.0, -3.6)
 			cam.look_at(o + Vector3(0, 1.0, 0.8))
+		"corpo":
+			# só o personagem, de três quartos: pegada, pulso e arma contra o corpo
+			cam.fov = 24.0
+			cam.global_position = p.global_position + p.facing * 5.0 + Vector3(-3.0, 2.6, 0)
+			cam.look_at(p.global_position + Vector3(0, 1.1, 0))
 		"cima":
 			cam.global_position = o + Vector3(0, 13.0, 0.5)
 			cam.look_at(o)

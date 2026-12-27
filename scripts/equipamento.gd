@@ -282,13 +282,13 @@ const ARMA_TRIPO := {
 	"lanca_vigia": [1.80, 0.49, 0.0],
 	"lanca_vigia_brasa": [1.80, 0.49, 0.0],
 	"cetro_brasa_negra": [1.56, 0.37, 0.0],  # malha própria (tools/gerar_cetro.gd); couro em 0,27–0,475 m do arquivo
-	# elementais novas
-	"montante_caldeira": [1.62, 0.31, 0.0],
-	"foice_nevoa": [1.78, 0.52, 0.0],
-	"ancora_mare": [1.36, 0.33, 0.0],
-	"presas_eco": [0.86, 0.11, 0.0],
-	"punhos_rocha": [0.44, 0.3, 0.0],
-	"arco_sentinela": [1.42, 0.71, 0.0],
+	# elementais (tools/separar_kits_elementais.py); o quarto número é onde o cabo está, em x, a partir do meio da peça (m)
+	"montante_caldeira": [1.62, 0.31, 0.0, 0.0],
+	"foice_nevoa": [1.78, 0.52, 0.0, -0.064],
+	"ancora_mare": [1.5, 0.6, 0.0, 0.0],
+	"presas_eco": [0.86, 0.11, 0.0, -0.02],
+	"punhos_rocha": [0.36, 0.24, 0.0, 0.0],
+	"arco_sentinela": [1.42, 0.625, 0.0, -0.115],
 }
 ## Cor do brilho das lendárias e raras do Tripo (faíscas e luz por cima do modelo, que já vem pintado).
 const BRILHO_TRIPO := {
@@ -372,6 +372,8 @@ static func _uma_arma(p: Node3D, id: String) -> void:
 		var comp: float = t[0]
 		var m := Tripo.objeto(p, "arm_" + mod, Vector3(0, comp, 0), float(t[2]))
 		m.position.y -= float(t[1])
+		if t.size() > 3:
+			m.position.x -= float(t[3])
 		# na mão, a arma fica quase sempre de lado para a luz e escurecia: um pouco da própria cor acesa
 		# deixa a pintura legível de cima, sem brilhar
 		for mi in m.find_children("*", "MeshInstance3D", true, false):
