@@ -682,7 +682,7 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	var sk: Skeleton3D = achados[0]
 	var corpo_mi: MeshInstance3D = null
 	for c in sk.get_children():
-		if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not (String(c.name).begins_with("Pele") or String(c.name).begins_with("Roupa")):
+		if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not (String(c.name).begins_with("Pele") or String(c.name).begins_with("Roupa") or String(c.name).begins_with("Adorno")):
 			corpo_mi = c
 			break
 	if corpo_mi == null:

@@ -2,7 +2,8 @@
 ## roupa simples), tom de pele, cabelo do kit e cor do cabelo. Fica salvo na conta em Save.account["personagem"].
 ## O ofício continua sendo escolhido à parte (ele aparece no lenço, na arma e na armadura).
 ##
-## Código curto (para o coop e para comparar): "sexo;cabelo;cor;pele[;barba]", ex. "m;cabelo_03;castanho;pele2;barba_01".
+## Código curto (para o coop e para comparar): "sexo;cabelo;cor;pele[;barba[;adornos...]]", ex.
+## "m;cabelo_03;castanho;pele2;barba_01". Bigode, cicatrizes, pintura e adornos: scripts/adornos.gd (Adornos.CAMPOS).
 ## Corpos: assets/modelos/tripo/jog_base_<masculino|feminino>.glb, com o esqueleto copiado do batedor
 ## (tools/rig_por_copia.py) e uma textura por tom de pele (tools/pele_jogador.py e
 ## tools/acalmar_peles.py, peles/calmas/jog_base_<x>_pele<N>.jpg).
@@ -16,15 +17,14 @@ const Equipamento = preload("res://scripts/equipamento.gd")
 const CabeloVivo = preload("res://scripts/cabelo_vivo.gd")
 const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 const Roupas = preload("res://scripts/roupas.gd")
+const Adornos = preload("res://scripts/adornos.gd")
 
-## Cabelo e barba na pele (corpo animado do Meshy), como as armaduras (ver armadura_pele.gd): a peça vai para o
-## mesmo lugar do encaixe abaixo, cada vértice copia os pesos da pele mais perto (ossos de PELE_CABELO /
-## PELE_BARBA) e o que entrar na cabeça é empurrado para fora (FOLGA_CABELO). Assim o cabelo comprido acompanha o
+## Cabelo na pele (corpo animado do Meshy), como as armaduras (ver armadura_pele.gd): a peça vai para o
+## mesmo lugar do encaixe abaixo, cada vértice copia os pesos da pele mais perto (ossos de PELE_CABELO) e o que entrar na cabeça é empurrado para fora (FOLGA_CABELO). Assim o cabelo comprido acompanha o
 ## pescoço e as costas e a cabeça careca não fura o cabelo nas animações. As malhas ficam assadas em
-## assets/modelos/tripo/pele/<corpo>__<cabelo|barba>.res: rodar tests/assar_cabelos.tscn ao mudar um corpo,
-## um cabelo, uma barba ou o encaixe (SEXOS, CABELOS, BARBAS e as constantes de posição).
+## assets/modelos/tripo/pele/<corpo>__<cabelo>.res: rodar tests/assar_cabelos.tscn ao mudar um corpo,
+## um cabelo ou o encaixe (SEXOS, CABELOS e as constantes de posição).
 const PELE_CABELO := ["Head", "HeadTop_End", "Neck", "Spine2", "Spine1", "LeftShoulder", "RightShoulder"]
-const PELE_BARBA := ["Head", "Neck"]
 const FOLGA_CABELO := 0.006
 ## Até que distância da pele o cabelo é empurrado para fora (pega o cabelo que entrava fundo no crânio).
 const ALCANCE_CABELO := 0.12
@@ -116,21 +116,18 @@ const CORES_CABELO := {
 	"nevoa": {"nome": "Azul-névoa", "cor": Color(0.55, 0.8, 1.2)},
 	"brasa": {"nome": "Brasa", "cor": Color(1.3, 0.4, 0.15)},
 }
-## Barbas do kit. "kit": maior medida da peça no kit (unidades do kit; todas na mesma escala); "topo": quanto o
-## alto da peça fica abaixo da altura dos olhos (m, personagem de 1,85 m); "dz": ajuste para a frente (m).
+## Barbas, feitas por código na pele de cada corpo, como os bigodes (ver adornos.gd). "bigode": o que vem junto quando
+## o jogador escolhe a barba (e o que recebem as contas de antes de o bigode ser uma escolha à parte).
 const BARBAS := {
 	"": {"nome": "Sem barba"},
-	"barba_01": {"nome": "Barba curta", "kit": 0.227, "topo": 0.04, "dz": 0.0},
-	"barba_02": {"nome": "Barba longa", "kit": 0.318, "topo": 0.04, "dz": 0.0},
-	"barba_03": {"nome": "Cavanhaque", "kit": 0.2, "topo": 0.075, "dz": 0.03},
-	"barba_04": {"nome": "Bigode", "kit": 0.259, "topo": 0.072, "dz": 0.0},
-	"barba_05": {"nome": "Barba trançada", "kit": 0.325, "topo": 0.04, "dz": 0.0},
-	"barba_06": {"nome": "Costeletas", "kit": 0.279, "topo": 0.035, "dz": 0.0},
+	"barba_01": {"nome": "Barba curta", "bigode": "bigode_02"},
+	"barba_02": {"nome": "Barba longa", "bigode": "bigode_02"},
+	"barba_03": {"nome": "Cavanhaque", "bigode": "bigode_02"},
+	"barba_05": {"nome": "Barba trançada", "bigode": "bigode_02"},
+	"barba_06": {"nome": "Costeletas", "bigode": "bigode_02"},
 }
-## Metros por unidade do kit de barbas (personagem de 1,85 m) e quanto a frente do rosto fica à frente do
-## osso da cabeça (m).
-const BARBA_ESC := 0.64
-const BARBA_FRENTE := 0.095
+## A "barba_04" era um bigode.
+const BARBA_ERA_BIGODE := {"barba_04": "bigode_03"}
 const PADRAO := {"sexo": "m", "cabelo": "cabelo_03", "cor": "castanho", "pele": "pele2", "barba": ""}
 
 
@@ -153,8 +150,13 @@ static func normalizar(d: Dictionary) -> Dictionary:
 		r["cor"] = String(d["cor"])
 	if PELES.has(String(d.get("pele", ""))):
 		r["pele"] = String(d["pele"])
-	if BARBAS.has(String(d.get("barba", "-"))):
-		r["barba"] = String(d["barba"])
+	var barba := String(d.get("barba", ""))
+	r["barba"] = barba if BARBAS.has(barba) else ""
+	Adornos.normalizar(d, r)
+	if BARBA_ERA_BIGODE.has(barba):
+		r["bigode"] = BARBA_ERA_BIGODE[barba]
+	elif not d.has("bigode"):
+		r["bigode"] = String(BARBAS[r["barba"]].get("bigode", ""))
 	return r
 
 
@@ -162,15 +164,17 @@ static func codigo(d: Dictionary) -> String:
 	if d.is_empty():
 		return ""
 	var n := normalizar(d)
-	var c := "%s;%s;%s;%s" % [n["sexo"], n["cabelo"], n["cor"], n["pele"]]
-	return c + (";" + String(n["barba"]) if n["barba"] != "" else "")
+	var c := "%s;%s;%s;%s;%s" % [n["sexo"], n["cabelo"], n["cor"], n["pele"], n["barba"]]
+	return (c + Adornos.codigo(n)).rstrip(";")
 
 
 static func de_codigo(c: String) -> Dictionary:
 	var p := c.split(";")
 	if p.size() < 4:
 		return {}
-	return normalizar({"sexo": p[0], "cabelo": p[1], "cor": p[2], "pele": p[3], "barba": p[4] if p.size() > 4 else ""})
+	var d := {"sexo": p[0], "cabelo": p[1], "cor": p[2], "pele": p[3], "barba": p[4] if p.size() > 4 else ""}
+	Adornos.de_codigo(p, 5, d)
+	return normalizar(d)
 
 
 static func codigo_da_conta() -> String:
@@ -203,10 +207,28 @@ static func montar(parent: Node3D, d: Dictionary, altura: float) -> Node3D:
 	var cab := String(d["cabelo"])
 	if cab != "" and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + cab + ".glb"):
 		_por_cabelo(n, parent, cab, CORES_CABELO[d["cor"]]["cor"], alto, sx)
-	var barba := String(d.get("barba", ""))
-	if barba != "" and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + barba + ".glb"):
-		_por_barba(n, parent, barba, CORES_CABELO[d["cor"]]["cor"], alto, sx)
+	var c := corpo_na_pele(n)
+	if not c.is_empty():
+		Adornos.vestir(n, c["skel"], c["mi"], c["para_corpo"], d, CORES_CABELO[d["cor"]]["cor"], PELES[d["pele"]]["cor"])
 	return n
+
+
+## Corpo animado do Meshy: {"skel", "mi" (a malha do corpo), "para_corpo" (dela para o espaço do corpo, o mesmo das
+## armaduras: eixos do modelo, unidade do arquivo)}. Vazio nos outros modelos.
+static func corpo_na_pele(n: Node3D) -> Dictionary:
+	if not Tripo.tem_clipes(n):
+		return {}
+	for s in n.find_children("*", "Skeleton3D", true, false):
+		for c in s.get_children():
+			if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not e_peca(c.name):
+				var skel := s as Skeleton3D
+				return {"skel": skel, "mi": c, "para_corpo": Transform3D(Equipamento._giro_esqueleto(n, skel), Vector3.ZERO) * (c as MeshInstance3D).transform}
+	return {}
+
+
+## O nó é uma peça vestida no esqueleto (armadura, roupa, cabelo ou adorno), e não o corpo.
+static func e_peca(nome: String) -> bool:
+	return nome.begins_with("Pele") or nome.begins_with("Roupa") or nome.begins_with("Adorno") or nome == "Cabelo"
 
 
 static func _malha(n: Node) -> MeshInstance3D:
@@ -271,75 +293,21 @@ static func _por_cabelo(n: Node3D, parent: Node3D, cab: String, cor: Color, alto
 	h.transform = glob_osso.affine_inverse() * desejado
 
 
-## Prende a barba no osso da cabeça, na frente do rosto: o alto da peça fica na altura dos olhos menos
-## "topo", encostada na frente do rosto (BARBA_FRENTE). Segue a cabeça nas animações como o cabelo.
-static func _por_barba(n: Node3D, parent: Node3D, barba: String, cor: Color, alto: float, sx: Dictionary) -> void:
-	var skel: Skeleton3D = null
-	for s in n.find_children("*", "Skeleton3D", true, false):
-		skel = s
-		break
-	if skel == null or skel.find_bone("mixamorig_Head") < 0:
-		return
-	var osso := skel.find_bone("mixamorig_Head")
-	var c: Dictionary = BARBAS[barba]
-	var k := alto / 1.85
-	var tam := float(c["kit"]) * BARBA_ESC * k
-	var h := Node3D.new()
-	h.name = "Barba"
-	# a peça vem com a maior medida = 1 e centrada (tools/separar_barbas.py)
-	var obj: Node3D = load(Tripo.RAIZ + "tripo/" + barba + ".glb").instantiate()
-	h.add_child(obj)
-	obj.scale = Vector3.ONE * tam
-	for mi in obj.find_children("*", "MeshInstance3D", true, false):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.8, 0.77, 0.72) * cor
-		m.albedo_color.a = 1.0
-		m.metallic = 0.0
-		m.roughness = 0.85
-		(mi as MeshInstance3D).material_override = m
-	var mi0 := _malha(obj)
-	var caixa := mi0.get_aabb() if mi0 != null else AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
-	var glob_osso := skel.global_transform * skel.get_bone_global_rest(osso)
-	var frente := n.global_transform.basis.z
-	frente.y = 0.0
-	frente = frente.normalized() if frente.length() > 0.01 else Vector3.BACK
-	var esc_y := parent.global_transform.basis.get_scale().y
-	var olhos_y := parent.global_position.y + alto * float(sx.get("olhos", OLHOS)) * esc_y
-	var topo_peca := (caixa.position.y + caixa.size.y) * tam
-	var fundo_peca := caixa.position.z * tam  # o lado de trás da peça encosta no rosto
-	var centro := glob_osso.origin
-	var pos := Vector3(centro.x, olhos_y - (float(c["topo"]) * k) - topo_peca, centro.z) \
-		+ frente * ((BARBA_FRENTE + float(c["dz"])) * k - fundo_peca)
-	var desejado := Transform3D(Basis(Vector3.UP, atan2(frente.x, frente.z)), pos)
-	if _na_pele(n, skel, h, obj, desejado, barba, PELE_BARBA):
-		return
-	var anexo := BoneAttachment3D.new()
-	anexo.bone_name = "mixamorig_Head"
-	skel.add_child(anexo)
-	anexo.add_child(h)
-	h.transform = glob_osso.affine_inverse() * desejado
-
-
 static func _altura_peca(obj: Node3D) -> float:
 	var mi := _malha(obj)
 	return mi.get_aabb().size.y if mi != null else 1.0
 
 
 ## Veste `obj` (dentro de `h`, que iria para `desejado` no mundo) na pele do corpo animado: uma MeshInstance3D
-## chamada como `h` ("Cabelo"/"Barba") no esqueleto, com a skin do corpo. Sem corpo animado, devolve false e a
+## chamada como `h` ("Cabelo") no esqueleto, com a skin do corpo. Sem corpo animado, devolve false e a
 ## peça fica presa no osso da cabeça como antes.
 ## `medir`: encaixe medido no crânio (_cobrir_cranio); `manequim`: a peça traz uma cabeça de manequim dentro;
 ## `touca`: põe a touca por baixo (_por_touca).
 static func _na_pele(n: Node3D, skel: Skeleton3D, h: Node3D, obj: Node3D, desejado: Transform3D, id: String, pele: Array, medir := false, manequim := false, touca := false, rente := false, aba := -1.0, testa := 0.0, mechas := "", cola := 1.0) -> bool:
-	if not Tripo.tem_clipes(n):
+	var c := corpo_na_pele(n)
+	if c.is_empty():
 		return false
-	var corpo_mi: MeshInstance3D = null
-	for c in skel.get_children():
-		if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not (String(c.name).begins_with("Pele") or String(c.name).begins_with("Roupa") or c.name in ["Cabelo", "Barba"]):
-			corpo_mi = c
-			break
-	if corpo_mi == null:
-		return false
+	var corpo_mi: MeshInstance3D = c["mi"]
 	var fontes: Array[MeshInstance3D] = []
 	for mi in obj.find_children("*", "MeshInstance3D", true, false):
 		if (mi as MeshInstance3D).mesh != null:
@@ -349,9 +317,7 @@ static func _na_pele(n: Node3D, skel: Skeleton3D, h: Node3D, obj: Node3D, deseja
 	var corpo := String(n.get_meta("corpo", "corpo%d" % corpo_mi.mesh.get_rid().get_id()))
 	var malha := ArmaduraPele.malha_do_kit(corpo, id)
 	if malha == null:
-		var giro_sk := Equipamento._giro_esqueleto(n, skel)
-		# espaço do corpo (o mesmo das armaduras): eixos do modelo, unidade do arquivo
-		var para_corpo := Transform3D(giro_sk, Vector3.ZERO) * corpo_mi.transform
+		var para_corpo: Transform3D = c["para_corpo"]
 		var do_mundo := para_corpo * corpo_mi.global_transform.affine_inverse()
 		var d := ArmaduraPele.dados(corpo_mi, para_corpo)
 		malha = ArrayMesh.new()
