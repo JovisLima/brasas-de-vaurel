@@ -158,11 +158,11 @@ func _cavernas() -> void:
 		_confere(ate >= fundo, "caverna em %s: alcance %.1f m, precisa de %.1f m" % [p, ate, fundo])
 
 
-## Cena, modo foto e tela principal soltam o alcance no mesmo quadro em que tomam a câmera.
+## Cena e modo foto soltam o alcance no mesmo quadro em que tomam a câmera.
 func _cenas() -> void:
-	for modo in ["camera_cena", "camera_foto", "camera_palco"]:
-		for outro in ["camera_cena", "camera_foto", "camera_palco"]:
-			main.set(outro, false)
+	main.camera_cena = false
+	main.camera_foto = false
+	for modo in ["camera_cena", "camera_foto"]:
 		_por_camera(Vector3(0, main.relevo.altura(Vector3(0, 0, 12)), 12), 1.0)
 		main._focar_vista(0.016)
 		_confere(main.camera.far < 100.0, "no jogo o alcance é curto (%.0f m)" % main.camera.far)

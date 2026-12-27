@@ -14,7 +14,7 @@ extends RefCounted
 
 const RelevoScript = preload("res://scripts/relevo.gd")
 
-## Alcance de quem olha para longe: cenas, modo foto, tela principal (o padrão da Godot).
+## Alcance de quem olha para longe: cenas e modo foto (o padrão da Godot).
 const LIVRE := 4000.0
 const HORIZONTE := 200.0
 ## Quanto a tela da conta é maior que a de verdade, para cima e para os lados.

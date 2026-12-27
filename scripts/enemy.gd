@@ -62,7 +62,7 @@ const KINDS := {
 	"bruto": {"vida": 170.0, "vel": Vector2(2.2, 2.6), "dano": 20.0, "alcance": 1.6, "raio": 0.9, "intervalo": 1.6, "preparo": 0.45, "aggro": 7.0, "escala": 1.5, "cor": Color(0.16, 0.15, 0.15), "brasa": 3},
 	# chefinho da última leva da noite: um Bruto com brasa por dentro
 	"bruto_elite": {"vida": 520.0, "vel": Vector2(2.4, 2.8), "dano": 30.0, "alcance": 1.9, "raio": 1.1, "intervalo": 1.5, "preparo": 0.5, "aggro": 9.0, "escala": 1.9, "cor": Color(0.3, 0.12, 0.08), "brasa": 10},
-	# boneco de treino da Sala dos Ofícios (só na preparação): não anda, não bate e não cai
+	# boneco de treino (cenas de teste): não anda, não bate e não cai
 	"boneco": {"vida": 1000.0, "vel": Vector2(0.0, 0.0), "dano": 0.0, "alcance": 0.0, "raio": 0.5, "intervalo": 99.0, "preparo": 0.0, "aggro": 0.0, "escala": 1.0, "cor": Color(0.8, 0.68, 0.38), "brasa": 0},
 	"pavio": {"vida": 50.0, "vel": Vector2(3.6, 4.0), "dano": 6.0, "alcance": 1.2, "raio": 0.5, "intervalo": 1.2, "preparo": 0.3, "aggro": 5.0, "escala": 0.95, "cor": Color(0.55, 0.5, 0.45), "brasa": 2},
 	# Vulto: some na névoa e reaparece atrás de quem ele caça (a partir da noite 5)
@@ -744,7 +744,7 @@ func _pick_target() -> Node3D:
 	if kind == "pavio":
 		best_d = INF
 		for s in get_tree().get_nodes_in_group("structures"):
-			if s.kind == "torre" and s.extinguished_left <= 0.0:
+			if s.kind == "torre" and s.extinguished_left <= 0.0 and not s.brasa_fria:
 				var d: float = Util.flat_dist(s.global_position, global_position)
 				if d < best_d:
 					best_d = d

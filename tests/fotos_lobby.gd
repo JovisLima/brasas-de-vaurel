@@ -1,0 +1,161 @@
+## Fotos do lobby: criação do personagem, cada aba, a escolha da partida e a sala com 6 pessoas.
+## godot --path . --fixed-fps 60 --resolution 1600x900 res://tests/fotos_lobby.tscn -- <pasta> [partes do nome das fotos]
+extends Node
+
+const VJ = preload("res://scripts/visual_jogador.gd")
+
+var pasta := ""
+var quais: PackedStringArray = []
+var cena
+
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	pasta = a[0] if a.size() > 0 else "user://fotos"
+	quais = a.slice(1)
+	DirAccess.make_dir_recursive_absolute(pasta)
+	Save.account_path = "user://conta_fotos_lobby.json"
+	Save.season_path = "user://temporada_fotos_lobby.json"
+	for f in [Save.account_path, Save.season_path]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
+	Game.settings["tudo_liberado"] = false
+	Game.settings["cenas"] = false
+	RenderingServer.render_loop_enabled = false
+	_rodar.call_deferred()
+
+
+func _abrir(conta: Dictionary, temporada: Dictionary = {}) -> void:
+	if cena != null:
+		cena.queue_free()
+		await get_tree().process_frame
+	Rede.sair()
+	for k in ["personagem", "feitos", "classes", "classes_vistas", "lascas", "compras", "capa", "pintura", "cor", "mascotes", "mascote", "conquistas", "titulo", "nome", "xp_conta", "bagagem"]:
+		Save.account.erase(k)
+	Save.account.merge(conta, true)
+	Save.save_account()
+	Save.delete_season()
+	if not temporada.is_empty():
+		Save._write_json(Save.season_path, temporada)
+	cena = load("res://scenes/lobby.tscn").instantiate()
+	add_child(cena)
+	await espera(1.2)
+
+
+func espera(seg: float) -> void:
+	for i in int(seg * 60.0):
+		await get_tree().process_frame
+
+
+func foto(nome: String) -> void:
+	if not quais.is_empty() and not Array(quais).any(func(q): return nome.contains(q)):
+		return
+	RenderingServer.render_loop_enabled = true
+	for i in 4:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(pasta.path_join(nome + ".png"))
+	RenderingServer.render_loop_enabled = false
+	print("foto ", nome)
+
+
+func conta_pronta() -> Dictionary:
+	return {
+		"nome": "Nilo", "oficio": "baluarte", "xp_conta": 5200, "lascas": 64, "melhor_noite": 9, "temporadas": 4, "vitorias": 1,
+		"personagem": {"sexo": "m", "cabelo": "cabelo_03", "cor": "castanho", "pele": "pele2", "barba": "barba_01"},
+		"feitos": {"colossos": 1, "sal": 86, "abates": 214, "fendas": 1, "pedidos": 5, "noites": 9}, "classes": ["fundidor"],
+		"compras": ["capa_la"], "capa": "capa_la", "mascotes": ["carapacu"], "mascote": "carapacu", "conquistas": ["vitoria", "noite10"], "titulo": "vitoria",
+	}
+
+
+func amigos(n: int) -> void:
+	var lista := [
+		["Aurora", "batedor", {"sexo": "f", "cabelo": "cabelo_08", "cor": "ruivo", "pele": "pele1"}, "machado_pedra", "gibao_casca", true, "Intocável"],
+		["Beto Ferreira", "armadilheiro", {"sexo": "m", "cabelo": "cabelo_05", "cor": "loiro", "pele": "pele3", "barba": "barba_04"}, "maos", "nenhuma", false, ""],
+		["Dandara", "curandeira", {"sexo": "f", "cabelo": "cabelo_11", "cor": "preto", "pele": "pele5"}, "lanca_sal", "manto_sal", true, ""],
+		["Caio", "fundidor", {"sexo": "m", "cabelo": "cabelo_04", "cor": "preto", "pele": "pele4", "barba": "barba_02"}, "martelo_pedra", "nenhuma", true, "Veterano de Vaurel"],
+		["Lia", "bardo", {"sexo": "f", "cabelo": "cabelo_06", "cor": "castanho", "pele": "pele2"}, "maos", "nenhuma", false, ""],
+	]
+	Rede.modo = "host" if n > 0 else "solo"
+	for i in 5:
+		if i < n:
+			var l: Array = lista[i]
+			Rede.sala.membros[i + 2] = Rede.sala.limpar({"nome": l[0], "oficio": l[1], "personagem": VJ.codigo(l[2]), "arma": l[3], "armadura": l[4], "pronto": l[5], "titulo": l[6], "renome": 6 + i})
+			Rede.sala.recado.emit(tr("%s entrou na sala.") % l[0], "entrou")
+		else:
+			Rede.sala.membros.erase(i + 2)
+	Rede.codigo_rede = "2K7P-9XQM"
+	Rede.codigo_internet = "K7PA-4XQM"
+	Rede.upnp_estado = "ok"
+	Rede.sala.mudou.emit()
+
+
+func _rodar() -> void:
+	await _abrir({"viu_abertura": true})
+	await espera(0.6)
+	await foto("01_criar_corpo")
+	cena.tela.paginas["personagem"].escolha.merge({"sexo": "f", "cabelo": "cabelo_11", "cor": "ruivo", "pele": "pele1"}, true)
+	cena.tela.paginas["personagem"].ir("cabelo")
+	await espera(1.2)
+	await foto("02_criar_cabelo")
+	Save.account["nome"] = "Aurora"
+	cena.tela.paginas["personagem"]._criar_personagem()
+	await espera(1.4)
+	await foto("03_primeira_classe")
+	await _abrir(conta_pronta())
+	await espera(1.0)
+	await foto("04_lobby_sozinho")
+	cena.tela.paginas["lobby"]._abrir_escolha()
+	await espera(0.5)
+	await foto("05_escolher_partida")
+	cena.tela.paginas["lobby"]._abrir_bagagem()
+	await espera(0.5)
+	await foto("06_bagagem")
+	cena.tela.paginas["lobby"]._escolher.visible = false
+	cena.trocar_item("gibao")
+	cena.trocar_item("lenha")
+	amigos(2)
+	await espera(2.0)
+	await foto("07_sala_3")
+	amigos(5)
+	Rede.sala.recado.emit("Aurora: vamos de Chama Firme?", "fala")
+	await espera(2.0)
+	await foto("08_sala_6")
+	amigos(0)
+	cena.tela.ir_para("classes")
+	await espera(1.4)
+	await foto("09_classes")
+	cena.tela.paginas["classes"].focar("curandeira")
+	await espera(1.0)
+	await foto("10_classe_trancada")
+	cena.tela.ir_para("personagem")
+	await espera(1.4)
+	await foto("11_personagem")
+	for s in ["cabelo", "roupa", "mascote", "nome"]:
+		cena.tela.paginas["personagem"].ir(s)
+		await espera(1.2)
+		await foto("12_personagem_" + s)
+	cena.tela.ir_para("loja")
+	cena.tela.paginas["loja"].provando = "capa_musgo"
+	cena.tela.paginas["loja"]._mostrar_previa()
+	cena.tela.paginas["loja"]._refazer()
+	await espera(1.4)
+	await foto("13_loja_capa")
+	cena.tela.paginas["loja"].ir("pintura")
+	await espera(1.2)
+	await foto("14_loja_arma")
+	cena.tela.ir_para("carreira")
+	await espera(1.2)
+	await foto("15_carreira")
+	cena._open_options(func(): pass)
+	await espera(0.6)
+	await foto("16_opcoes")
+	cena.menu.close()
+	await _abrir(conta_pronta(), {"dia": 7, "oficio": "baluarte", "arma": "espada_vigia", "armadura": "couraca_pedra", "dificuldade": "chama_firme", "progresso": {"xp": 2600, "arvore": []}, "partida": "x"})
+	await espera(1.0)
+	await foto("17_continuar")
+	cena.ver_arvore("baluarte", func(): cena.menu.close())
+	await espera(0.6)
+	await foto("18_arvore")
+	print("FOTOS OK")
+	get_tree().quit()

@@ -105,7 +105,7 @@ func _muros(pode: bool) -> void:
 
 func _mostrar() -> void:
 	var n := 0
-	if not (main.camera_cena or main.camera_foto or main.camera_palco):
+	if not (main.camera_cena or main.camera_foto):
 		for a in lista:
 			if not is_instance_valid(a["no"]) or Util.flat_dist(a["no"].global_position, main.player.global_position) > LONGE:
 				continue

@@ -82,7 +82,7 @@ func aplicar_rede(n: int) -> void:
 		etapa = n
 
 
-## Quem está aprendendo: a preparação e a temporada guiada de uma conta que ainda não a terminou.
+## Quem está aprendendo: a temporada guiada de uma conta que ainda não a terminou, já antes de o sino tocar.
 func novato() -> bool:
 	return ativa or (main.preparo and _pode())
 

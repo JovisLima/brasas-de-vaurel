@@ -107,7 +107,7 @@ static func focar_sombra(sol: DirectionalLight3D, lua: DirectionalLight3D, fundo
 			l.directional_shadow_max_distance = ate
 
 
-## Sombra larga, em faixas (cenas, modo foto, tela principal): a câmera baixa vê longe e de perto ao mesmo tempo.
+## Sombra larga, em faixas (cenas, modo foto): a câmera baixa vê longe e de perto ao mesmo tempo.
 static func abrir_sombra(sol: DirectionalLight3D, lua: DirectionalLight3D) -> void:
 	var d: Dictionary = Qualidade.DADOS[Qualidade.atual()]
 	for l in [sol, lua]:

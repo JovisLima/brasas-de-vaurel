@@ -3,7 +3,7 @@
 ## casas de pedra e reboco com telhado de terracota em volta da praça, torres de pedra com braseiro na
 ## muralha e, no portão principal, uma estrada calçada com mureta, tochas e névoa rasteira.
 ## É tudo cenário: não muda regra nenhuma. As casas desviam sozinhas de tudo o que já tem lugar
-## (forja, altar, mercadores, moradores resgatados, Sala dos Ofícios, bases de torre...).
+## (forja, altar, mercadores, moradores resgatados, bases de torre...).
 extends Node3D
 
 const Util = preload("res://scripts/util.gd")
@@ -297,7 +297,7 @@ func _caminho(de: Vector3, ate: Vector3, largura: float) -> MeshInstance3D:
 ## Lugares fixos que as casas não podem cobrir: [posição, folga].
 func _proibidos() -> Array:
 	var r: Array = []
-	for n in [main.forge, main.altar, main.ivo, main.nena, main.ilda, main.pipa, main.quadro, main.bau_partida, main.espelho, main.bau_vila]:
+	for n in [main.forge, main.altar, main.ivo, main.nena, main.ilda, main.pipa, main.quadro, main.bau_vila]:
 		r.append([n.global_position, 4.6])
 	r.append([PlantaVila.QUADRO_PEDIDOS, 4.0])
 	r.append([PlantaVila.FOGUEIRA, 4.0])
@@ -306,9 +306,10 @@ func _proibidos() -> Array:
 	if Casas.ATIVO:
 		r.append([Casas.PRANCHETA_POS, 3.8])
 	r.append([PocoVila.POS, 4.2])
-	r.append([main.lobby.BONECO_POS, 4.0])
-	for p in main.lobby.pontos_ocupados():
-		r.append([p, 3.6])
+	for p in PlantaVila.CANTOS_ABERTOS:
+		r.append([p, 4.6])
+	for p in PlantaVila.terreiro():
+		r.append([p, 3.8])
 	for k in main.resgates.PESSOAS:
 		r.append([main.resgates.PESSOAS[k]["pos"], 4.2])
 	for b in get_tree().get_nodes_in_group("bases_torre"):

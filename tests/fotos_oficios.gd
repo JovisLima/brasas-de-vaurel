@@ -45,19 +45,6 @@ func _run() -> void:
 	await espera(0.3)
 	main.menu.close()
 	main.hud.show_message("", 0.01)
-	# Sala dos Ofícios: os dois manequins novos
-	var mans: Array = main.lobby.manequins.filter(func(n): return String(n.get_meta("oficio")) in ["bardo", "cacador"])
-	var meio: Vector3 = (mans[0].global_position + mans[1].global_position) / 2.0
-	p.global_position = meio + Vector3(8.0, 1, 4.0)
-	await espera(1.0)
-	main.camera_cena = true
-	main.moradores.set_process(false)
-	for g in main.moradores.gente:
-		g["no"].visible = false
-	main.camera.global_position = meio + Vector3(7.5, 3.0, 0.3)
-	main.camera.look_at(meio + Vector3(0, 1.2, 0))
-	await espera(0.3)
-	await foto("oficios_1_sala")
 	main.camera_cena = false
 	main.moradores.set_process(true)
 	main.begin_season()
