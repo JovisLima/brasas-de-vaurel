@@ -55,23 +55,24 @@ static func estouro(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float, 
 		return
 	lascas(raiz, pos, cor, qtd, vel, tam, vida, chao)
 	if qtd >= 7 and cheio:
-		nuvem(raiz, pos, cor.lerp(Color(0.72, 0.66, 0.56), 0.5), 4, vel * 0.32, clampf(tam * 4.0, 0.3, 0.7), 0.55, 0.4, 0.42)
+		nuvem(raiz, pos, cor.lerp(Color(0.62, 0.56, 0.47), 0.5), 5, vel * 0.32, clampf(tam * 4.5, 0.32, 0.8), 0.6, 0.4, 0.5)
 
 
 ## Pedaços facetados da matéria de cor `cor`: sobem depressa, freiam, tombam e quicam.
 static func lascas(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float, tam: float, vida: float, chao: float) -> void:
 	var pal := C.paleta(Color(cor, 1.0))
 	pal["materia"] = "pedra"
-	M.estilhacos(raiz, pos, 0.28 + tam, pal, {"qtd": qtd, "tam": tam * 1.15, "vel": vel * 1.15, "alto": 1.05, "vida": maxf(0.55, vida * 1.4), "chao": chao,
+	M.estilhacos(raiz, pos, 0.28 + tam, pal, {"qtd": int(qtd * 1.3) + 1, "tam": tam * 1.75, "vel": vel * 1.15, "alto": 1.05, "vida": maxf(0.55, vida * 1.4), "chao": chao,
 			"forma": "lasca" if randf() < 0.6 else "caco", "cor_a": cor.darkened(0.62), "cor_b": Color(cor, 1.0).lightened(0.1), "cor_chao": Color(cor, 1.0).darkened(0.2)})
 
 
 ## Gotas de água que sobem em arco e caem.
 static func gotas(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float, tam: float, vida: float, chao: float) -> void:
-	var agua := Color(cor.r * 0.42, cor.g * 0.62, cor.b * 0.74)
+	var agua := Color(cor.r * 0.6, cor.g * 0.78, cor.b * 0.84)
 	var pal := C.paleta(agua, {"nucleo": Color(0.92, 0.98, 1.0), "borda": agua.darkened(0.55)})
 	pal["materia"] = "agua"
-	M.estilhacos(raiz, pos, 0.2 + tam, pal, {"forma": "gota", "qtd": qtd + 3, "tam": tam * 1.05, "vel": vel * 1.35, "alto": 1.25, "vida": maxf(0.4, vida * 1.2), "chao": chao})
+	M.estilhacos(raiz, pos, 0.2 + tam, pal, {"forma": "gota", "qtd": int(qtd * 1.6) + 4, "tam": tam * 1.35, "vel": vel * 1.35, "alto": 1.3, "vida": maxf(0.4, vida * 1.2), "chao": chao,
+			"cor_a": agua.darkened(0.4), "cor_b": Color(0.82, 0.93, 1.0)})
 
 
 ## Fagulhas de quatro pontas (as dos portais): saem de `pos` para cima e para os lados, freiam e se apagam.
@@ -98,9 +99,9 @@ static func fagulhas(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float,
 	p.damping_min = vel * 0.5
 	p.damping_max = vel * 1.1
 	p.gravity = Vector3(0, grav * 0.35, 0)
-	var k := clampf(tam / 0.1, 0.55, 2.2)
-	p.scale_amount_min = 0.3 * k
-	p.scale_amount_max = 0.85 * k
+	var k := clampf(tam / 0.1, 0.6, 1.35)
+	p.scale_amount_min = 0.32 * k
+	p.scale_amount_max = 0.9 * k
 	p.scale_amount_curve = C.curva(1.0, 0.0)
 	p.color_ramp = _rampa_viva(cor)
 	raiz.add_child(p)
@@ -225,13 +226,13 @@ static func fumaca(raiz: Node, pos: Vector3, escala: float = 1.0) -> void:
 	if s <= 0.6:
 		# tombo, rolamento, arranque: é o chão que levanta
 		if perto:
-			M.poeira(raiz, piso, 0.55 + 0.6 * s, pal, {"qtd": 7, "alfa": 0.5, "sobe": 0.3, "dura": 0.6, "calor": 0.0})
+			M.poeira(raiz, piso, 0.6 + 0.6 * s, pal, {"qtd": 9, "tam": 0.55 + 0.6 * s, "alfa": 0.85, "sobe": 0.35, "dura": 0.6, "calor": 0.0})
 		return
 	var cheio := _cabe()
 	if perto:
-		M.poeira(raiz, piso, 0.85 * s, pal, {"qtd": int(clampf(7.0 * s, 6.0, 18.0)), "alfa": 0.5, "sobe": 0.35, "dura": 0.85, "calor": 0.25,
+		M.poeira(raiz, piso, 1.0 * s, pal, {"qtd": int(clampf(10.0 * s, 8.0, 20.0)), "tam": 0.85 * s, "alfa": 0.8, "sobe": 0.4, "dura": 0.9, "calor": 0.25,
 				"cor": M.cor_chao(raiz, piso).lerp(FUMO, 0.45).lerp(Color(0.8, 0.74, 0.66), 0.2)})
-	nuvem(raiz, pos, Color(FUMO, 0.85), int(clampf(9.0 * s, 6.0, 24.0)), 1.9 * sqrt(s), 0.32 * s, 0.85, 1.1)
+	nuvem(raiz, pos, Color(FUMO, 0.92), int(clampf(12.0 * s, 8.0, 26.0)), 2.4 * sqrt(s), 0.55 * s, 1.0, 1.2)
 	cinzas(raiz, pos, FUMO.darkened(0.35), int(clampf(8.0 * s, 5.0, 22.0)), 0.4 * s, 1.3 + 0.15 * s)
 	if cheio:
 		fagulhas(raiz, pos, BRASA, int(clampf(5.0 * s, 4.0, 14.0)), 2.2 + 0.7 * s, 0.075 + 0.02 * s, 0.85, 1.2, 60.0)
@@ -321,25 +322,21 @@ static func anel(raiz: Node, pos: Vector3, cor: Color, raio: float) -> void:
 	if not vale(raiz, pos, raio):
 		return
 	var pal := viva_de(cor)
-	var alto := clampf(raio * 0.16, 0.35, 1.5)
+	var alto := clampf(raio * 0.2, 0.4, 1.7)
 	var vel := maxf(6.0, raio / 0.42)
-	M.clarao(raiz, pos, raio * 0.85, pal, {"dura": 0.5, "tinge": 0.8, "luz": 1.2, "escurece": 0.35})
-	M.onda(raiz, pos, Vector3.RIGHT, minf(0.4, raio * 0.2), raio, PI, pal, {"vel": vel, "altura": alto, "tomba": 0.7, "dentes": 0.65, "corpo": 0.55, "fio": 0.55, "rabo": 1.2,
-			"cor": M.cor_chao(raiz, pos).lerp(Color(cor, 1.0), 0.35).lightened(0.12)})
+	var po := M.cor_chao(raiz, pos).lerp(Color(cor, 1.0), 0.25).lightened(0.18)
+	M.clarao(raiz, pos, raio * 0.5, pal, {"dura": 0.42, "tinge": 0.9, "luz": 0.9, "escurece": 0.4, "brilho": 0.5})
+	M.onda(raiz, pos, Vector3.RIGHT, minf(0.35, raio * 0.15), raio, PI, pal, {"vel": vel, "altura": alto, "tomba": 0.75, "dentes": 0.9, "corpo": 0.95, "fio": 0.8, "rabo": 1.6, "cor": po})
 	if _cabe():
-		var p := fagulhas(raiz, pos + Vector3(0, 0.25, 0), cor, int(clampf(6.0 + raio * 1.6, 8.0, 22.0)), raio * 1.5, 0.1, 0.55, -1.0, 90.0)
-		p.direction = Vector3.RIGHT
-		p.spread = 180.0
-		p.flatness = 0.9
-		p.damping_min = raio * 1.2
-		p.damping_max = raio * 2.2
+		M.poeira(raiz, pos, raio * 0.8, pal, {"qtd": int(clampf(6.0 + raio * 2.0, 8.0, 20.0)), "de": raio * 0.55, "anda": raio * 0.45, "tam": clampf(raio * 0.36, 0.7, 1.7), "alfa": 0.7,
+				"sobe": 0.4, "dura": 0.75, "calor": 0.35, "cor": po, "atraso": 0.1})
 
 
 # ---------------------------------------------------------------- ajudantes
 
 ## Vale desenhar ali? (cena aberta, com tela, e a menos de LONGE m da câmera)
 static func vale(raiz: Node, pos: Vector3, raio: float = 0.0) -> bool:
-	if not C.ok(raiz) or (DisplayServer.get_name() == "headless" and not OS.has_environment("VFX_SEM_TELA")):
+	if not C.ok(raiz) or not raiz is Node3D or (DisplayServer.get_name() == "headless" and not OS.has_environment("VFX_SEM_TELA")):
 		return false
 	var cam := raiz.get_viewport().get_camera_3d()
 	return cam == null or cam.global_position.distance_to(pos) < LONGE + raio
@@ -376,7 +373,7 @@ static func _chao(raiz: Node, pos: Vector3) -> float:
 		var h := float(t.altura(pos))
 		if absf(pos.y - h) < 6.0:
 			return h
-	return pos.y - 0.9
+	return pos.y - 0.75
 
 
 static func _solta_depois(no: Node, s: float) -> void:
@@ -423,10 +420,11 @@ static func _rampa_viva(cor: Color) -> Gradient:
 	if not _cache.has(k):
 		var pal := viva_de(cor)
 		var g := Gradient.new()
-		g.set_color(0, Color(pal["nucleo"], 1.0))
+		var en: Color = pal["energia"]
+		g.set_color(0, Color(en.lerp(pal["nucleo"], 0.3), 1.0))
 		g.set_color(1, Color(pal["borda"], 0.0))
-		g.add_point(0.35, Color(pal["energia"], 1.0))
-		g.add_point(0.75, Color((pal["energia"] as Color).lerp(pal["borda"], 0.45), 0.85))
+		g.add_point(0.07, Color(en, 1.0))
+		g.add_point(0.6, Color(en.lerp(pal["borda"], 0.4), 0.9))
 		_cache[k] = g
 	return _cache[k]
 

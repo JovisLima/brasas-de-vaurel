@@ -90,7 +90,7 @@ static func cadaver(visual: Node3D, de: Vector3, colosso: bool, altura_chao: flo
 	tw.tween_callback(pivo.queue_free)
 
 
-## Borda vermelha na tela do jogador que apanhou (mais forte quanto maior o golpe).
+## Tinta vermelha que entra pelas beiras da tela de quem apanhou (mais fundo quanto maior o golpe) e recua.
 static func borda_de_dano(quem: Node, fracao: float) -> void:
 	if quem == null or not quem.is_inside_tree():
 		return
@@ -100,31 +100,30 @@ static func borda_de_dano(quem: Node, fracao: float) -> void:
 		camada = CanvasLayer.new()
 		camada.name = "BordaDano"
 		camada.layer = 5
-		var r := TextureRect.new()
+		var r := ColorRect.new()
 		r.name = "R"
 		r.set_anchors_preset(Control.PRESET_FULL_RECT)
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		r.stretch_mode = TextureRect.STRETCH_SCALE
-		var g := Gradient.new()
-		g.set_color(0, Color(0.6, 0.0, 0.0, 0.0))
-		g.add_point(0.45, Color(0.6, 0.0, 0.0, 0.0))
-		g.set_color(g.get_point_count() - 1, Color(0.65, 0.02, 0.0, 0.85))
-		var gt := GradientTexture2D.new()
-		gt.gradient = g
-		gt.fill = GradientTexture2D.FILL_RADIAL
-		gt.fill_from = Vector2(0.5, 0.5)
-		gt.fill_to = Vector2(1.0, 1.0)
-		gt.width = 256
-		gt.height = 256
-		r.texture = gt
-		r.modulate.a = 0.0
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://scripts/vfx/borda_dano.gdshader")
+		sm.set_shader_parameter("ruidos", load("res://scripts/vfx_malhas.gd")._tex("vfx_ruidos"))
+		r.material = sm
 		camada.add_child(r)
 		tree.root.add_child(camada)
-	var rect: TextureRect = camada.get_node("R")
-	var alvo := clampf(0.35 + fracao * 2.5, 0.35, 1.0)
-	rect.modulate.a = maxf(rect.modulate.a, alvo)
+	var rect: ColorRect = camada.get_node("R")
+	var m := rect.material as ShaderMaterial
+	var antes = m.get_shader_parameter("forca")
+	var alvo := maxf(float(antes) if antes != null else 0.0, clampf(0.35 + fracao * 2.5, 0.35, 1.0))
+	if rect.has_meta("tw") and (rect.get_meta("tw") as Tween).is_valid():
+		(rect.get_meta("tw") as Tween).kill()
+	# apanhando sem parar (frio, veneno), a mancha é a mesma: só muda depois de sumir
+	if antes == null or float(antes) < 0.03:
+		m.set_shader_parameter("semente", randf())
+	rect.visible = true
 	var tw := rect.create_tween()
-	tw.tween_property(rect, "modulate:a", 0.0, 0.45).set_ease(Tween.EASE_OUT)
+	tw.tween_property(m, "shader_parameter/forca", 0.0, 0.55).from(alvo).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(rect.hide)
+	rect.set_meta("tw", tw)
 
 
 ## O corpo do monstro esquenta (brilho vermelho) enquanto prepara o golpe: é a hora de rolar.
