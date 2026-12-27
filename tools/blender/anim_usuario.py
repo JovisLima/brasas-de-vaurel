@@ -1,6 +1,6 @@
 """Adapta ao jogo as animações que o usuário fez para o boneco dele: corta o trecho que interessa, acerta o ritmo, põe os pés
-no chão (dois dos clipes da harpa são no ar) e tira o avanço, porque no jogo quem anda é o personagem. No conjunto "bardo"
-faz também a espera com a harpa na mão, que não existia como clipe em laço.
+no chão (dois dos clipes da harpa são no ar) e tira o avanço, porque no jogo quem anda é o personagem. Em ESPERAS faz também
+as poses que respiram em laço, que não existiam como clipe: com a harpa na mão e firme atrás do escudo.
 
 Uso: python3 tools/blender/anim_usuario.py -- <conjunto> <pasta com os clipes .glb> <saida.glb>
 Depois: python3 tools/separar_animacoes.py <saida.glb> assets/modelos/personagens/golpes/<conjunto>.glb <clipes>
@@ -31,8 +31,10 @@ CONJUNTOS = {"bardo": {
 }, "feiticos": {
     "feitico_segura": {"de": "feitico_posicao", "ritmo": [[0, 0], [0.8333, 0.8333]], "laco": True},
     "feitico_solta": {"de": "feitico_correndo", "ritmo": [[0, 0], [1.5333, 1.5333]]},
-}}
-ESPERA = 3.2  # segundos do laço de respirar com a harpa na mão
+}, "escudo": {}}
+## conjunto: [clipe do laço, clipe de origem, segundo da pose]. No bardo é também a pose em que os pés ficam plantados.
+ESPERAS = {"bardo": ["harpa_espera", "harpa_feitico", 0.0], "escudo": ["escudo_firme", "escudo_bloqueio", 0.9]}
+ESPERA = 3.2  # segundos do laço de respirar
 
 
 def importar(arquivo):
@@ -171,7 +173,7 @@ def gravar(arm, nome, quadros):
 
 
 def espera(corpo, base):
-    """Respira, balança o peso, e a mão da harpa sobe e desce um pouco."""
+    """Respira, balança o peso, e as mãos sobem e descem um pouco."""
     quadros = []
     n = round(ESPERA * FPS)
     for i in range(n + 1):
@@ -199,10 +201,11 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS
     fontes = {}
-    for f in sorted({c["de"] for c in clipes.values()}):
+    laco = ESPERAS.get(conjunto)
+    for f in sorted({c["de"] for c in clipes.values()} | ({laco[1]} if laco else set())):
         fontes[f], _ = importar("%s/%s.glb" % (pasta, f))
-    alvo = fontes["harpa_feitico" if conjunto == "bardo" else sorted(fontes)[0]]
-    base = ler(alvo, 0.0)  # no bardo: em pé, harpa na cintura (a espera)
+    alvo = fontes[laco[1] if laco else sorted(fontes)[0]]
+    base = ler(alvo, laco[2] if laco else 0.0)
     corpo = Corpo(alvo)
     feitos = {}
     for nome, c in clipes.items():
@@ -220,8 +223,8 @@ def main():
         if c.get("laco"):
             quadros[-1] = {k: m.copy() for k, m in quadros[0].items()}
         feitos[nome] = quadros
-    if conjunto == "bardo":
-        feitos["harpa_espera"] = espera(corpo, base)
+    if laco:
+        feitos[laco[0]] = espera(corpo, base)
 
     velhas = list(bpy.data.actions)
     for nome, quadros in feitos.items():

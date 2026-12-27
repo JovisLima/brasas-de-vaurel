@@ -21,6 +21,7 @@ const PASSOS := [
 const ESPERA := 150.0
 ## A dica da troca de arma sai da tela depois deste tempo e volta na próxima partida, se ninguém trocou.
 const DICA_TROCA := 40.0
+const DICA_BARDO := 60.0
 
 var main
 ## Passo atual (-1 = aula parada).
@@ -30,6 +31,8 @@ var _ha := 0.0
 ## Segundos que faltam da dica da troca de arma (0 = fora da tela) e se ela já apareceu nesta partida.
 var _troca := 0.0
 var _troca_vista := false
+var _bardo := 0.0
+var _bardo_visto := false
 var _arma_antes := ""
 
 
@@ -161,11 +164,35 @@ func _dica_da_troca(delta: float) -> void:
 		_arma_antes = p.weapon_id
 
 
+## Primeira vez de Bardo: ensina a fechar uma Harmonia. Some quando ele fecha a primeira ou cansa de esperar.
+func _dica_do_bardo(delta: float) -> void:
+	var p = main.player
+	if p == null or main.state != "playing" or main.preparo or _troca > 0.0:
+		return
+	if _bardo > 0.0:
+		_bardo -= delta
+		var fechou: bool = p.bardo.fechou_n > 0
+		if fechou:
+			Save.account["aula_bardo"] = true
+			Save.save_account()
+			Fx.play("bau")
+			main.hud.toast("Pipa: Que bonito! As outras duas estão em cima das suas habilidades: C C D cura e C D E defende.", 6.0)
+		if fechou or _bardo <= 0.0 or not p.bardo.eh():
+			_bardo = 0.0
+			main.hud.set_objetivo("")
+		else:
+			main.hud.set_objetivo("Toque os acordes C, C e E (%s, %s, %s): o grupo inteiro bate mais forte." % [Game.tecla("acorde"), Game.tecla("acorde"), Game.tecla("skill")], "Feche uma Harmonia")
+	elif not _bardo_visto and p.bardo.eh() and not main.menu.is_open and not main.cenas.ativo and not bool(Save.account.get("aula_bardo", false)):
+		_bardo_visto = true
+		_bardo = DICA_BARDO
+
+
 func _process(delta: float) -> void:
 	if main == null:
 		return
 	if not ativo():
 		_dica_da_troca(delta)
+		_dica_do_bardo(delta)
 		return
 	if main.state != "playing" or main.is_night:
 		concluir()

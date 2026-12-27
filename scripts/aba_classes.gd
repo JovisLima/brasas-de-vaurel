@@ -5,6 +5,7 @@ extends "res://scripts/aba.gd"
 const BotaoJogar = preload("res://scripts/botao_jogar.gd")
 const ProgressaoScript = preload("res://scripts/progressao.gd")
 const ArvoreTela = preload("res://scripts/arvore_tela.gd")
+const Bardo = preload("res://scripts/bardo.gd")
 
 const CARTAO := Vector2(156, 164)
 const LARGURA_FICHA := 436.0
@@ -162,6 +163,8 @@ func _mostrar_ficha() -> void:
 	_ficha.add_child(Pecas.secao("Habilidades"))
 	_ficha.add_child(_habilidade("skill", ArvoreTela.icone_habilidade(foco, false), tr(d["habilidade"][0]), tr(d["habilidade"][1]), tr("%d s de recarga") % int(d["recarga"])))
 	_ficha.add_child(_habilidade("skill2", ArvoreTela.icone_habilidade(foco, true), tr(ProgressaoScript.NOME_Q2[foco]), _texto_q2(foco), "aprendida na árvore"))
+	if foco == Bardo.CLASSE:
+		_ficha.add_child(_habilidade("acorde", ArvoreTela.icone("bardo_o10"), tr("Acordes da Harpa"), Bardo.explica(), ""))
 	_ficha.add_child(Pecas.secao("Árvore de habilidades"))
 	var galhos := HFlowContainer.new()
 	galhos.add_theme_constant_override("h_separation", 6)
@@ -205,7 +208,7 @@ func _habilidade(acao: String, desenho: Texture2D, nome: String, oque: String, q
 	var h := Pecas.linha(10)
 	var lado := Pecas.coluna(3)
 	lado.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var t := Pecas.tecla(Game.tecla(acao))
+	var t := Pecas.tecla(Game.tecla_curta(acao))
 	t.custom_minimum_size.x = 34
 	lado.add_child(t)
 	lado.add_child(Pecas.imagem(desenho, Vector2(40, 40)))

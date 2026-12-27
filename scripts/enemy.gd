@@ -458,7 +458,7 @@ func _physics_process(delta: float) -> void:
 		_perto_de_alguem = _ha_jogador_perto()
 		var antes = target
 		target = _pick_target()
-		if target != antes and target != null and target.is_in_group("players"):
+		if target != antes and target != null and target.is_in_group("players") and not _desafiar():
 			rugir()
 
 	attack_cd -= delta
@@ -1397,6 +1397,40 @@ func rugir() -> void:
 		Fx.play_colosso(voz(), global_position + Vector3(0, 9, 0), -2.0, 0.08, 0.85)
 	else:
 		Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -6.0, 0.12)
+
+
+## Chefe humanoide que vê o primeiro jogador: planta os pés e ruge para ele antes de vir (clipe "rugido" no modelo:
+## tools/gesto_nos_brutos.py). Uma vez só, e nunca com alguém já em cima dele. Os colossos têm o deles (boss.gd).
+const DESAFIO := 1.5
+const DESAFIO_PERTO := 3.5
+var _desafiou := false
+
+
+func _desafiar() -> bool:
+	if _desafiou or is_colossus or windup_left > 0.0 or stun_left > 0.0 or not mostrar_desafio(Util.flat_dist(target.global_position, global_position)):
+		return false
+	_desafiou = true
+	parado_left = maxf(parado_left, DESAFIO * 0.85)
+	attack_cd = maxf(attack_cd, DESAFIO)
+	if main != null and Rede.host():
+		Rede.a_todos(&"efeito", ["chefe_ruge", global_position, [get_instance_id()]])
+	return true
+
+
+## O gesto e a voz, aqui e nos convidados (impactos.gd). false se o modelo não tiver o clipe ou se o alvo estiver perto demais.
+func mostrar_desafio(dist: float = INF) -> bool:
+	if dist < DESAFIO_PERTO or modelo == null or not modelo.has_method("especial") or not modelo.especial("rugido", DESAFIO):
+		return false
+	_rugido_cd = Time.get_ticks_msec() / 1000.0 + randf_range(4.0, 7.0)
+	var boca := global_position + Vector3(0, 1.6, 0)
+	var tw := create_tween()  # a boca abre um instante depois de ele recolher os braços
+	tw.tween_interval(DESAFIO * 0.17)
+	tw.tween_callback(func() -> void:
+		Fx.play_em(voz(), boca, 3.0, 0.05, 0.62)
+		Fx.play_em(voz(), boca, -3.0, 0.05, 0.45)
+		if main != null and is_instance_valid(main.player) and Util.flat_dist(main.player.global_position, boca) < 14.0:
+			Fx.shake(0.22))
+	return true
 
 
 func voz() -> String:

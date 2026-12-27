@@ -6,7 +6,8 @@
 ## `golpe` é um nome de combos.gd ou de movimentos_hab.gd; "combo", "pesado", "carregado", "todos", "habilidades" (as da
 ## arma) e "classes" valem no lugar dele, e "=tipo/raio/duração" solta só um efeito de HabArma.visual, sem gesto.
 ## `segura` prende o ataque pesado por tantos segundos antes de soltar (a luz do carregado); `depois` negativo pega o preparo.
-## classe=bardo veste a harpa; cinto=<arma> e capa=<id> enchem as costas; anda=<m/s> faz o golpe andando.
+## classe=bardo veste a harpa; cinto=<arma> e capa=<id> enchem as costas; anda=<m/s> faz o golpe andando;
+## guarda=muralha prende o Baluarte atrás do escudo.
 ## filme=1 grava todos os quadros. Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
 extends Node3D
 
@@ -92,6 +93,7 @@ var sexo := "m"
 var classe := ""  # "bardo" veste a harpa
 var cinto := ""
 var capa := ""
+var guarda := ""  # guarda do escudo (corpo.guarda)
 var anda := 0.0  # m/s: o jogador anda para a frente enquanto faz o golpe
 var com_alvo := true
 var segura := 0.0
@@ -130,6 +132,8 @@ func _ready() -> void:
 			capa = a.substr(5)
 		elif a.begins_with("anda="):
 			anda = float(a.substr(5))
+		elif a.begins_with("guarda="):
+			guarda = a.substr(7)
 		elif a.begins_with("alvo="):
 			com_alvo = a.substr(5) == "1"
 		elif a.begins_with("segura="):
@@ -279,6 +283,7 @@ func _novo(arma: String) -> void:
 	p.weapon = punho
 	p.corpo = Corpo.montar(p.modelo, p, punho)
 	p.corpo.set_arma(arma)
+	p.corpo.guarda = guarda
 	if arma.begins_with("espada_"):
 		Escudo.vestir(p.modelo, p.corpo, "baluarte", arma)
 	if cinto != "":

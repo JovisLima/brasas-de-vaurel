@@ -6321,7 +6321,7 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 					p.facing = args[0]
 				p._use_skill()
 		"acorde":
-			if not p.dead and p.bardo.eh():
+			if not p.dead and p.bardo.eh() and args.size() > 1 and args[1] is Vector3:
 				p.facing = args[1]
 				p.bardo.tocar(String(args[0]))
 		"frasco":

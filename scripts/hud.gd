@@ -912,6 +912,8 @@ func atualizar_ajuda() -> void:
 		t.call("melhorar"), t.call("inventario"), t.call("retorno"),
 		t.call("montar"), t.call("emote_1"), t.call("emote_2"), t.call("emote_3"), t.call("emote_4"), t.call("ping"), t.call("bestiario"), t.call("modo_foto"), "Start" if Game.usando_controle else "Esc",
 		t.call("build_wall"), Game.cost_text("muro"), t.call("build_tower"), Game.cost_text("torre"), t.call("build_trap"), Game.cost_text("armadilha")]
+	if slot_acorde != null and slot_acorde.visible:
+		help.text += "\n" + Bardo.explica()
 	if Game.usando_controle:
 		help.text += "\n%s: ver o que está ajudando ou atrapalhando você" % t.call("efeitos")
 

@@ -67,6 +67,12 @@ func eh() -> bool:
 	return p.oficio == CLASSE
 
 
+## Como os acordes funcionam, com as teclas de agora (ficha da classe e menu de controles).
+static func explica() -> String:
+	return TranslationServer.translate("%s toca o acorde C e atira uma nota no inimigo; %s toca o D e %s toca o E. Três na ordem certa dão uma Harmonia ao grupo: C C E ataque, C C D cura, C D E defesa.") % [
+		Game.tecla("acorde"), Game.tecla("skill2"), Game.tecla("skill")]
+
+
 # ---------------------------------------------------------------- tocar
 
 ## O movimento que `acao` faz agora: a habilidade grande, se `grande_pronta`, ou só o acorde ("" = nada pronto).

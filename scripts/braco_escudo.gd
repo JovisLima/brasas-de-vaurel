@@ -31,9 +31,9 @@ const NAS_HABILIDADES := {
 const RITMO := 14.0
 const ENTRA := 7.0
 const SAI := 14.0
-## Investida: o tronco se joga para a frente e o ombro do escudo vai adiante.
-const INVESTIDA_INCL := deg_to_rad(20.0)
-const INVESTIDA_GIRO := deg_to_rad(-30.0)
+## O tronco se joga para a frente e o ombro do escudo vai adiante: [inclinação, giro]. Na Muralha Viva é para quem anda
+## com ela erguida, encolhido atrás da chapa; parado o corpo inteiro vem do clipe "escudo_firme" (camada_golpes.gd).
+const TRONCO := {"investida": [deg_to_rad(20.0), deg_to_rad(-30.0)], "muralha": [deg_to_rad(17.0), deg_to_rad(-40.0)]}
 
 var corpo
 var _peso := 0.0
@@ -42,6 +42,8 @@ var _cotovelo := Vector3(0.55, -0.8, -0.35)
 var _frente := Vector3(0.62, 0.05, 0.78)
 var _segue := 1.0
 var _tronco := 0.0
+var _incl := 0.0
+var _giro := 0.0
 
 
 ## Lado de fora do antebraço que vai em `d`, com a referência do cotovelo em `ref` (a mesma conta de Corpo._apontar).
@@ -75,7 +77,11 @@ func _process_modification_with_delta(delta: float) -> void:
 		return
 	var nome := pose()
 	_peso = move_toward(_peso, 0.0 if nome == "" else 1.0, delta * (SAI if nome == "" else ENTRA))
-	var quer_tronco := 1.0 if nome == "investida" and not corpo.em_golpe() else 0.0
+	var quer_tronco := 1.0 if not corpo.em_golpe() and (nome == "investida" or (nome == "muralha" and corpo.vel > 0.6)) else 0.0
+	if quer_tronco > 0.0:
+		var ja := 1.0 - exp(-RITMO * delta) if _tronco > 0.0 else 1.0
+		_incl = lerpf(_incl, TRONCO[nome][0], ja)
+		_giro = lerpf(_giro, TRONCO[nome][1], ja)
 	_tronco = move_toward(_tronco, quer_tronco, delta * 9.0)
 	if nome != "":
 		var alvo: Array = POSES[nome]
@@ -98,7 +104,7 @@ func _jogar_tronco() -> void:
 		antes[o] = corpo._base(o)
 	for par in [["Spine", 0.4], ["Spine1", 0.75], ["Spine2", 1.0], ["Neck", 0.5]]:
 		var q := float(par[1]) * t
-		var giro := Basis(Vector3.RIGHT, INVESTIDA_INCL * q) * Basis(Vector3.UP, INVESTIDA_GIRO * q)
+		var giro := Basis(Vector3.RIGHT, _incl * q) * Basis(Vector3.UP, _giro * q)
 		corpo._por_base(par[0], giro * (antes[par[0]] as Basis))
 	# a cabeça continua olhando para onde ele corre
 	corpo._por_base("Head", (antes["Head"] as Basis).slerp(corpo._b("Head"), 0.85 * t))
