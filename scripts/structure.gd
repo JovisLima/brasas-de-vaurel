@@ -47,7 +47,7 @@ var prod_t := 0.0
 var placa: Label3D
 ## Nível em que os enfeites foram montados (para não repetir).
 var _nivel_visual := 0
-var _desde := Time.get_ticks_msec()  # quando nasceu
+var _desde := Time.get_ticks_msec()  # quando nasceu ou mudou de nível
 ## Nível desta torre (cada torre sobe sozinha, com V perto dela).
 var nivel_torre := 1
 ## Torre-brasa do Tripo por nível (vil_torre_n1..n3.glb): largura e altura em metros (fundo segue a largura).
@@ -152,13 +152,14 @@ func _mostrar_obra() -> void:
 func _mostrar_melhora() -> void:
 	if Time.get_ticks_msec() - _desde < 1000 or not Obra.em_jogo(main):
 		return
+	_desde = Time.get_ticks_msec()
 	var m := _medidas()
 	Obra.melhora(main, global_position, m[0], m[1], global_rotation.y)
 
 
 ## Vida que voltou (main._consertar_torre; no convidado, pela lista das construções).
 func mostrar_conserto() -> void:
-	if Obra.em_jogo(main):
+	if Time.get_ticks_msec() - _desde > 1000 and Obra.em_jogo(main):
 		var m := _medidas()
 		Obra.conserta(main, global_position, m[0], m[1], global_rotation.y, m[2])
 
@@ -166,6 +167,8 @@ func mostrar_conserto() -> void:
 ## Levou um golpe de `de` (null no convidado, que só vê a vida cair).
 func mostrar_golpe(de = null) -> void:
 	Util.flash(body_mesh, base_color)
+	if not Obra.em_jogo(main):
+		return
 	var m := _medidas()
 	var onde: Vector3 = (de as Node3D).global_position if de != null and is_instance_valid(de) else Vector3.INF
 	Obra.apanha(main, self, onde, m[2], minf(m[0].x, m[0].y), minf(1.2, m[1] * 0.4))

@@ -123,6 +123,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 ## O bronze levou um golpe de `de` (null no convidado, que só vê a vida cair). `quanto`: o dano, para o tamanho.
 func mostrar_golpe(de = null, quanto: float = 20.0) -> void:
 	piscar()
+	if not Obra.em_jogo(get_parent()):
+		return
 	var onde: Vector3 = (de as Node3D).global_position if de != null and is_instance_valid(de) else Vector3.INF
 	Obra.apanha_sino(get_parent(), self, onde, 0.7 + quanto / 60.0)
 

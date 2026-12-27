@@ -36,7 +36,6 @@ const JUNTOS := 4
 const LONGE := 75.0  # m da câmera: daí em diante a lasca não se vê
 static var _ultimo := {}
 static var _janela := Vector2i.ZERO  # início (ms) e quantos já saíram nela
-static var _volta_em := -100000  # quando a luz correu a muralha pela última vez (ms)
 
 
 ## A partida está correndo e a tela de carregar já saiu? O salvamento e o convidado que chega montam a vila inteira de uma vez, e
@@ -178,31 +177,32 @@ static func conserta(raiz: Node, pos: Vector3, meio: Vector2, altura: float, gir
 	_fagulhas(raiz, pos + Vector3(0, altura * 0.95, 0), 9, 3.4, 0.09, 0.8, 0.7)
 
 
-## Um trecho da muralha volta à vida cheia: a luz corre a volta toda uma vez (de onde ele está) e os primeiros trechos se refazem à
-## vista. São uns cinquenta de uma vez: o resto fica só com a luz. `caido`: estava no chão.
-static func trecho_refeito(raiz: Node, no: Node3D, meio: Vector2, altura: float, materia: String, caido: bool) -> void:
+## Um trecho da muralha (ou um portão) volta à vida cheia, ou se refaz ao subir de nível. São uns cinquenta de uma vez: só uns poucos,
+## dos que estão na tela, se mostram; o resto fica com a luz que corre a volta toda (`volta_na_muralha`). `do_chao`: tinha caído.
+static func trecho_refeito(raiz: Node, no: Node3D, meio: Vector2, altura: float, materia: String, do_chao: bool) -> void:
 	if not _pode(raiz):
 		return
-	var agora := Time.get_ticks_msec()
 	var pos := no.global_position
-	if agora - _volta_em > 2500:
-		volta_na_muralha(raiz, Vector3(0, pos.y, 0), Vector2(pos.x, pos.z).length(), altura, atan2(pos.z, pos.x), true)
+	var cam := no.get_viewport().get_camera_3d()
+	if cam != null and meio.x < 3.0 and not cam.is_position_in_frustum(pos + Vector3(0, altura * 0.5, 0)):
+		return
 	if not _cabe(no, 2000):
 		return
-	if caido:
+	if do_chao:
 		ergue(raiz, pos, meio, altura, no.global_rotation.y, materia)
 	else:
 		conserta(raiz, pos, meio, altura, no.global_rotation.y, materia)
 
 
 ## A construção leva um golpe: lascas do que ela é feita saltam de volta para quem bateu, com um tapa de pó. `raio`: do meio dela à parede.
-## `pos`: Vector3.INF = o próprio nó. `de`: Vector3.INF = o monstro mais perto (o convidado só sabe que a vida caiu).
-static func apanha(raiz: Node, no: Node3D, de: Vector3, materia: String, raio: float = 0.8, alto: float = 1.0, pos: Vector3 = Vector3.INF) -> void:
+## `pos`: Vector3.INF = o próprio nó. `de`: Vector3.INF = o monstro mais perto (o convidado só sabe que a vida caiu). `forca`: 1 = garra de
+## Enfumado, perto de 2 = colosso.
+static func apanha(raiz: Node, no: Node3D, de: Vector3, materia: String, raio: float = 0.8, alto: float = 1.0, pos: Vector3 = Vector3.INF, forca: float = 1.0) -> void:
 	if no == null or not is_instance_valid(no) or not _pode(raiz) or not _cabe(no):
 		return
 	if pos == Vector3.INF:
 		pos = no.global_position
-	var d := _plano((de if de != Vector3.INF else _quem_bate(no, pos)) - pos)
+	var d := _plano((de if de != Vector3.INF else quem_bate(no, pos)) - pos)
 	var p := pos + d * (raio + 0.15) + Vector3(0, alto * randf_range(0.8, 1.2), 0)
 	var pal := _corpo(materia)
 	var pau := materia == "madeira"
@@ -314,7 +314,6 @@ static func _brasas_da_portaria(raiz: Node, p: Vector3, d: Vector3) -> void:
 static func volta_na_muralha(raiz: Node, centro: Vector3, raio: float, altura: float, de: float = 0.0, conserto: bool = false) -> void:
 	if not _pode(raiz):
 		return
-	_volta_em = Time.get_ticks_msec()
 	var t := K.Efeitos._terreno(raiz)
 	var pontos := [[], []]
 	for s in 2:
@@ -472,7 +471,7 @@ static func apanha_sino(raiz: Node, no: Node3D, de: Vector3, forca: float = 1.0)
 	if no == null or not is_instance_valid(no) or not _pode(raiz) or not _cabe(no, 200):
 		return
 	var pos := no.global_position
-	var d := _plano((de if de != Vector3.INF else _quem_bate(no, pos)) - pos)
+	var d := _plano((de if de != Vector3.INF else quem_bate(no, pos)) - pos)
 	var p := pos + d * 1.9 + Vector3(0, 2.6, 0)
 	var peso := clampf(forca, 0.6, 2.2)
 	M.aneis(raiz, [{"pos": p, "eixo": d + Vector3(0, 0.35, 0), "de": 0.4, "ate": 2.6 * peso, "vida": 0.5}, {"pos": p, "eixo": d + Vector3(0, 0.35, 0), "de": 0.3, "ate": 1.6 * peso, "vida": 0.5, "atraso": 0.09}],
@@ -522,7 +521,7 @@ static func _cabe(no: Node3D, espera: int = ESPERA) -> bool:
 
 
 ## O monstro mais perto de `pos` (até 9 m), ou um ponto para o lado da câmera.
-static func _quem_bate(no: Node3D, pos: Vector3) -> Vector3:
+static func quem_bate(no: Node3D, pos: Vector3) -> Vector3:
 	var melhor := pos + Vector3(randf_range(-0.6, 0.6), 0, 1.0)
 	var perto := 81.0
 	for e in no.get_tree().get_nodes_in_group("enemies"):

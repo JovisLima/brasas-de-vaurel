@@ -105,6 +105,7 @@ const CantosScript = preload("res://scripts/cantos.gd")
 const TesteDevScript = preload("res://scripts/teste_dev.gd")
 const ImpactosScript = preload("res://scripts/impactos.gd")
 const Festa = preload("res://scripts/vfx_mundo/festa.gd")
+const Obra = preload("res://scripts/vfx_mundo/obra.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
 const InventarioScript = preload("res://scripts/inventario.gd")
 const CarregandoScript = preload("res://scripts/carregando.gd")
@@ -3442,6 +3443,7 @@ func receber_bencao(id: String, faltam: Array = []) -> void:
 	var b: Dictionary = Game.BENCAOS[id]
 	var texto := "Bênção do Sino: %s\n%s" % [b["nome"], b["desc"]]
 	Fx.play("sino", 0.0, 0.0)
+	bell.mostrar_bencao()
 	var d: Callable = hud.desvio
 	hud.desvio = Callable()
 	hud.show_message(texto, 5.0)
@@ -3648,7 +3650,6 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	s.global_position = pos
 	s.rotation.y = PlantaVila.giro_produtora(kind) if produtora else Util.yaw_for(facing)
 	Fx.play("construir")
-	Fx.burst(pos + Vector3(0, 0.3, 0), Color(0.6, 0.5, 0.35), 10, 3.0)
 	if not is_free:
 		diario.anotar(who, "obras", 1)
 	return true
@@ -4186,11 +4187,16 @@ func _melhorar_oficina(who, dono: String, reabrir: bool = true) -> void:
 
 
 func set_oficina(dono: String, n: int) -> void:
-	oficinas[dono] = clampi(n, 1, Game.OFICINAS[dono].size())
+	n = clampi(n, 1, Game.OFICINAS[dono].size())
+	var subiu: bool = n > int(oficinas[dono])
+	oficinas[dono] = n
 	var npc = ivo if dono == "ivo" else nena
 	npc.set_oficina(oficinas[dono])
 	if dono == "ivo":
 		forge.set_oficina(oficinas[dono])
+	if subiu and Obra.em_jogo(self):
+		var obra: Node3D = forge if dono == "ivo" else nena
+		Obra.melhora(self, obra.global_position, Vector2(2.1, 1.7), 3.2 if dono == "ivo" else 2.2, obra.global_rotation.y)
 
 
 # ---------------------------------------------------------------- treino dos vigias
@@ -4370,7 +4376,6 @@ func melhorar(who) -> void:
 		hud.toast("Esta torre agora é %s." % prox["nome"])
 	Fx.play("construir")
 	Fx.shake(0.15)
-	Fx.burst(n.global_position + Vector3(0, 2.0, 0), Color(1.0, 0.75, 0.4), 22, 4.5, 0.14, 0.6)
 
 
 ## Altar dos Ofícios: a classe se escolhe no lobby e não muda durante a partida. Aqui se vê o nível e se abre a
@@ -6002,12 +6007,23 @@ func lugar_base_torre(dir: Vector3, sinal: float) -> Vector3:
 
 ## Trechos da muralha (os portões sobem cada um sozinho, com V).
 func _set_muralha(n: int) -> void:
-	muralha_nivel = clampi(n, 1, Game.MURALHA.size())
+	n = clampi(n, 1, Game.MURALHA.size())
+	var subiu := n > muralha_nivel
+	muralha_nivel = n
+	if subiu:
+		_luz_na_muralha()
 	for m in get_tree().get_nodes_in_group("muralha"):
 		if not m.portao:
 			# o trecho que tombou com a portaria só volta de pé junto com ela
 			m.set_level(muralha_nivel, not m.tombado)
 	_niveis_nas_obras()
+
+
+## A luz do sino corre a muralha toda, a partir do lado do jogador: ela subiu de nível ou foi consertada.
+func _luz_na_muralha(conserto: bool = false) -> void:
+	if Obra.em_jogo(self):
+		var p: Vector3 = player.global_position if is_instance_valid(player) else Vector3.BACK
+		Obra.volta_na_muralha(self, Vector3.ZERO, MURO_RAIO, MuralhaScript.MURO_TAM[muralha_nivel - 1].y, atan2(p.z, p.x), conserto)
 
 
 ## Põe todas as torres no nível `n` (testes e salvamentos antigos). No jogo, cada torre sobe com V.
@@ -6126,7 +6142,7 @@ func _consertar_torre(s) -> void:
 		return
 	s.health = s.max_health
 	Fx.play("construir")
-	Fx.burst(s.global_position + Vector3(0, 1.6, 0), Color(1.0, 0.75, 0.4), 16, 3.5, 0.12, 0.5)
+	s.mostrar_conserto()
 	hud.toast("Torre consertada.")
 
 
@@ -6145,6 +6161,7 @@ func _repair_muralha() -> void:
 		return
 	for m in get_tree().get_nodes_in_group("muralha"):
 		m.reerguer()
+	_luz_na_muralha(true)
 	Fx.play("construir")
 	hud.toast("Muralha consertada.")
 
@@ -6765,7 +6782,9 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 			hud.show_message("Você entrou na partida!\nO anfitrião cuida do mundo; você ajuda a defender o Sino-Brasa.", 5.0)
 	var sino: Array = f["sino"]
 	if float(sino[0]) < bell.health:
-		Util.flash(bell.body_mesh, bell.base_color)
+		bell.mostrar_golpe(null, bell.health - float(sino[0]))
+	elif float(sino[0]) > bell.health + 40.0 and int(sino[2]) == bell.level:
+		bell.mostrar_cura()
 	bell.health = float(sino[0])
 	bell.max_health = float(sino[1])
 	if int(sino[2]) != bell.level or int(f["frag"]) != Game.fragments:
@@ -7020,6 +7039,8 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 			hud.toast("A névoa subiu e engoliu: %s." % ", ".join(eng))
 	var bc: Array = f.get("bencaos", [])
 	if bc != bencaos:
+		if bc.size() > bencaos.size():
+			bell.mostrar_bencao()
 		bencaos = bc.duplicate()
 		player.apply_loadout()
 	var tp := String(f.get("tempo", ""))
@@ -7051,8 +7072,14 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 		set_produtoras(int(f.get("prd_n", 1)))
 	var trechos := get_tree().get_nodes_in_group("muralha")
 	var mur: Array = f["mur"]
+	var ferida := false  # havia trecho estragado antes desta foto, e agora nenhum: o anfitrião consertou tudo
+	var inteira := true
 	for i in mini(trechos.size(), mur.size()):
+		ferida = ferida or trechos[i].health < trechos[i].max_health * 0.98
 		trechos[i].aplicar_vida(float(mur[i]), primeira)
+		inteira = inteira and trechos[i].health >= trechos[i].max_health * 0.98
+	if ferida and inteira:
+		_luz_na_muralha(true)
 	var vigias := get_tree().get_nodes_in_group("vigias")
 	var vig: Array = f["vig"]
 	for i in mini(vigias.size(), vig.size()):
@@ -7084,7 +7111,12 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 			n.max_health = float(d[6])
 		if d.size() > 7 and n.kind == "torre":
 			n.mostrar_apagada(bool(d[7]))
-		n.health = float(d[4]))
+		var vida := float(d[4])
+		if vida < n.health - 0.5:
+			n.mostrar_golpe()
+		elif n.kind == "torre" and vida > n.health + 20.0:
+			n.mostrar_conserto()
+		n.health = vida)
 	var recs := get_tree().get_nodes_in_group("recursos")
 	var rec: Array = f["rec"]
 	for i in mini(recs.size(), rec.size()):
@@ -7144,5 +7176,7 @@ func _aplicar_lista(tabela: Dictionary, lista: Array, criar: Callable, atualizar
 	for id in tabela.keys():
 		if not vistos.has(id):
 			if is_instance_valid(tabela[id]):
+				if tabela[id].has_method("mostrar_queda"):
+					tabela[id].mostrar_queda()
 				tabela[id].queue_free()
 			tabela.erase(id)
