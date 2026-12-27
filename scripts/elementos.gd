@@ -157,7 +157,7 @@ static func texto_arma(el: String) -> String:
 	if not DADOS.has(el):
 		return ""
 	return ("+%d%% de dano em alvos de %s. −%d%% em alvos de %s." % [roundi((FORTE - 1.0) * 100.0), nomes(DADOS[el]["forte"]),
-		roundi((1.0 - FRACO) * 100.0), nomes(resistem_a(el))]) + " " + String(DADOS[el]["golpes"])
+		roundi((1.0 - FRACO) * 100.0), nomes(resistem_a(el))]) + "\n" + String(DADOS[el]["golpes"])
 
 
 ## Bestiário: "Elemento: Gelo. Fraqueza: Fogo e Raio. Resiste a Gelo, Água e Terra."
