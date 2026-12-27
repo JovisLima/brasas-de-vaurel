@@ -122,7 +122,7 @@ var faixa_efeitos: FaixaEfeitos
 ## Ofício e arma em texto (dica ao passar o mouse e testes).
 var oficio_label: Label
 var skill_label: Label
-var help: Label
+var help: Ajuda
 var help_dica: Label
 var message: Label
 var message_box: PanelContainer
@@ -182,13 +182,14 @@ func _ready() -> void:
 	prompt_label.add_theme_color_override("font_color", Color(0.82, 0.95, 1.0))
 	prompt_box.visible = false
 
-	help = _label(15, raiz)
-	atualizar_ajuda()
-	help.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 16)
+	help = Ajuda.new()
+	help.add_theme_stylebox_override("panel", faixa(Vector2(18, 12)))
+	help.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	help.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	help.visible = false
+	raiz.add_child(help)
+	atualizar_ajuda()
 
 	ganhos = Ganhos.new()
 	add_child(ganhos)
@@ -710,7 +711,11 @@ func _process(delta: float) -> void:
 	prompt_box.offset_bottom = -124.0 - acima
 	# o aviso de ação tem duas linhas perto de quem vende e melhora: o aviso curto sobe para não cair em cima dele
 	toast_box.offset_bottom = prompt_box.offset_bottom - maxf(48.0, prompt_box.size.y + 8.0 if prompt_box.visible else 0.0)
-	help.offset_bottom = -222.0 - acima
+	# a lista de controles vem logo acima do que estiver à vista
+	help.offset_bottom = prompt_box.offset_bottom
+	for aviso in [prompt_box, toast_box]:
+		if aviso.visible:
+			help.offset_bottom = aviso.offset_bottom - aviso.size.y - 8.0
 	_atualizar_legenda()
 
 
@@ -1065,6 +1070,61 @@ func toast(text: String, duration: float = 2.5) -> void:
 
 
 # ---------------------------------------------------------------- peças desenhadas
+
+## Lista de controles (H), numa placa como as outras: cada "tecla: ação" de `text` começa uma linha, com a tecla em
+## destaque, e as linhas se dividem em colunas. A frase que não é de uma tecla só (os acordes do Bardo) vai inteira embaixo.
+class Ajuda extends PanelContainer:
+	const COLUNAS := 4
+	const LARGURA := 1060.0
+	const VAO := 20
+
+	var text := "":
+		set(valor):
+			text = valor
+			_montar()
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _montar() -> void:
+		for c in get_children():
+			remove_child(c)
+			c.queue_free()
+		var teclas := PackedStringArray()
+		var frases := PackedStringArray()
+		for linha in tr(text).split("\n"):
+			for p in linha.split("  ·  "):
+				var i := p.find(": ")
+				if i > 0 and i < 40:
+					teclas.append("[color=#%s]%s[/color]  %s" % [Tema.BRASA_CLARA.to_html(false), p.left(i), p.substr(i + 2)])
+				else:
+					frases.append(p)
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 8)
+		add_child(vb)
+		var linha_h := HBoxContainer.new()
+		linha_h.add_theme_constant_override("separation", VAO)
+		vb.add_child(linha_h)
+		var cada := ceili(teclas.size() / float(COLUNAS))
+		for k in COLUNAS:
+			_texto(linha_h, "\n".join(teclas.slice(k * cada, (k + 1) * cada)), (LARGURA - VAO * (COLUNAS - 1)) / COLUNAS)
+		for f in frases:
+			_texto(vb, f, LARGURA)
+
+	func _texto(pai: Node, txt: String, largura: float) -> void:
+		var r := RichTextLabel.new()
+		r.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # já veio traduzido
+		r.bbcode_enabled = true
+		r.fit_content = true
+		r.scroll_active = false
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r.custom_minimum_size.x = largura
+		r.add_theme_font_size_override("normal_font_size", 15)
+		r.add_theme_color_override("default_color", Tema.TEXTO)
+		r.add_theme_constant_override("line_separation", 3)
+		r.text = txt
+		pai.add_child(r)
+
 
 ## Moldura redonda de cobre com miolo de pedra (retratos e o aro do minimapa).
 ## Com ícone, desenha o ícone no meio; com texto, a letra grande; `cor` tinge o miolo.
