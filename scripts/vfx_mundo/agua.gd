@@ -26,7 +26,7 @@ const ANEL = preload("res://scripts/vfx/ondinha.gdshader")
 
 const PAL := {"nucleo": Color(0.92, 0.97, 0.97), "energia": Color(0.42, 0.64, 0.7), "borda": Color(0.07, 0.17, 0.21),
 	"fumaca": Color(0.74, 0.8, 0.82), "acento": Color(0.8, 0.95, 0.95), "materia": "agua",
-	"materia_a": Color(0.13, 0.3, 0.32), "materia_b": Color(0.46, 0.67, 0.69), "materia_c": Color(0.94, 0.98, 0.98)}
+	"materia_a": Color(0.18, 0.37, 0.39), "materia_b": Color(0.54, 0.74, 0.75), "materia_c": Color(0.94, 0.98, 0.98)}
 ## As gotas soltas são mais claras que a folha: contra a água escura, a gota na sombra virava pedrinha.
 const PINGOS := {"nucleo": Color(0.92, 0.97, 0.97), "energia": Color(0.42, 0.64, 0.7), "borda": Color(0.3, 0.45, 0.48),
 	"fumaca": Color(0.74, 0.8, 0.82), "acento": Color(0.8, 0.95, 0.95), "materia": "agua",
@@ -58,8 +58,8 @@ static func respingo(raiz: Node, pos: Vector3, forca: float = 1.0, op: Dictionar
 			"alto": 1.15, "dir": pende * 0.5, "g_sobe": 13.0, "g_cai": 11.0, "vida": 0.95, "sombra": false})
 	if not inteiro:
 		return
-	coroa(raiz, pos, {"de": 0.05 + 0.1 * f, "ate": 0.12 + 0.24 * f, "alto": 0.2 + 0.44 * f, "abre": 0.1 + 0.24 * f, "dura": 0.34 + 0.13 * f,
-			"linguas": 5.0 + roundf(2.5 * f), "pende": Vector2(pende.x, pende.z) * 0.25 * f})
+	coroa(raiz, pos, {"de": 0.05 + 0.1 * f, "ate": 0.12 + 0.24 * f, "alto": 0.24 + 0.42 * f, "abre": 0.08 + 0.17 * f, "dura": 0.36 + 0.13 * f,
+			"linguas": 8.0 + roundf(2.5 * f), "pende": Vector2(pende.x, pende.z) * 0.25 * f})
 	if f >= 1.6:
 		# mergulho: o miolo volta mais alto e mais tarde, e sobra o borrifo no ar
 		coroa(raiz, pos, {"de": 0.1, "ate": 0.08 * f, "alto": 0.72 * f, "abre": 0.1 * f, "dura": 0.62, "linguas": 5.0, "atraso": 0.12, "sobe": 0.17})
@@ -190,21 +190,22 @@ static func baleia(raiz: Node, pos: Vector3) -> void:
 	var rumos: Array = []
 	for i in n:
 		rumos.append(Basis(Vector3(cos(TAU * i / n), 0, sin(TAU * i / n)), randf_range(0.05, 0.3)))
-	_laminas(raiz, pos, Vector3(0, 8.2, 0), 1.35, 0.4, rumos, Vector2(0.16, 0.34), 7.0)
+	_laminas(raiz, pos, Vector3(0, 8.2, 0), 1.35, 0.4, rumos, Vector2(0.3, 0.6), 7.0, 1.0)
 	M.estilhacos(raiz, pos + Vector3(0, 0.4, 0), 0.25, PINGOS, {"forma": "gota", "plano": true, "qtd": 16, "tam": 0.09, "vel": 6.4, "alto": 1.3, "g_sobe": 10.0, "g_cai": 9.0, "vida": 1.8})
 	vapor(raiz, pos + Vector3(0, 2.4, 0), 0.9, 1.6, {"qtd": 11, "vida": 1.8, "alfa": 0.4, "junto": 0.55, "cor": Color(0.82, 0.88, 0.89), "sobe": -0.3})
 	aneis(raiz, pos, 1.9, 2)
 
 
 ## Folhas de água jogadas, uma por giro em `rumos`, que saem com `v0` (m/s) durante `jorra` s e voam `voo` s.
-static func _laminas(raiz: Node, pos: Vector3, v0: Vector3, voo: float, jorra: float, rumos: Array, larga: Vector2, cai: float = 9.8) -> void:
+static func _laminas(raiz: Node, pos: Vector3, v0: Vector3, voo: float, jorra: float, rumos: Array, larga: Vector2, cai: float = 9.8, rasga: float = 0.0) -> void:
 	var m := _mat(LAMINA)
 	m.set_shader_parameter("sai_com", v0)
 	m.set_shader_parameter("voo", voo)
 	m.set_shader_parameter("jorra", jorra)
 	m.set_shader_parameter("cai", cai)
+	m.set_shader_parameter("rasga", rasga)
 	m.set_shader_parameter("semente", randf())
-	_cores(m, PAL)
+	_cores(m, PINGOS if rasga > 0.5 else PAL)
 	var n := rumos.size()
 	var mm := M._multi(K._fita_reta(), n)
 	for i in n:

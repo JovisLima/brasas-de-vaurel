@@ -8,23 +8,27 @@ extends Node
 const Util = preload("res://scripts/util.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
 const Elementos = preload("res://scripts/elementos.gd")
+const RelevoScript = preload("res://scripts/relevo.gd")
+const VfxElementos = preload("res://scripts/vfx_elementos.gd")
+const M = preload("res://scripts/vfx_malhas.gd")
+const Agua = preload("res://scripts/vfx_mundo/agua.gd")
 
 const TIPOS := {
 	"nevasca": {"nome": "Nevasca", "desde": 3, "clima": "frio",
 		"desc": "Fora da muralha faz frio (sem o Traje de Geada, perde vida) e todos andam 15% mais devagar. A neve cobre o mapa e os lagos congelam: dá para andar em cima.",
-		"particula": Color(0.95, 0.97, 1.0, 0.9), "queda": -4.0, "neblina": 2.2, "ceu": Color(0.8, 0.84, 0.9)},
+		"neblina": 2.2, "ceu": Color(0.8, 0.84, 0.9)},
 	"chuva_cinzas": {"nome": "Chuva de Cinzas", "desde": 6, "clima": "calor",
 		"desc": "Cai cinza quente: fora da muralha, sem o Traje de Brasa, perde vida. Cada Enfumado deixa +1 brasa. Os lagos secam e o fogo pega no mato e na vila: apague com F.",
-		"particula": Color(0.3, 0.27, 0.27, 0.9), "queda": -2.0, "neblina": 1.8, "ceu": Color(0.75, 0.55, 0.45)},
+		"neblina": 1.8, "ceu": Color(0.75, 0.55, 0.45)},
 	"chuva": {"nome": "Chuva", "desde": 3, "clima": "",
 		"desc": "Apaga as queimadas e também as chamas da vila: as torres atiram sem fogo, com menos dano. Os moradores vão para casa e os vigias, molhados, atacam mais devagar.",
-		"particula": Color(0.72, 0.8, 0.86, 0.5), "queda": -14.0, "neblina": 1.6, "ceu": Color(0.68, 0.73, 0.8)},
+		"neblina": 1.6, "ceu": Color(0.68, 0.73, 0.8)},
 	"neblina": {"nome": "Neblina Densa", "desde": 2, "clima": "",
 		"desc": "Quase não se vê nada, mas os Enfumados também enxergam pouco: dá para passar perto sem ser notado.",
-		"particula": Color(0, 0, 0, 0), "queda": 0.0, "neblina": 5.0, "ceu": Color(0.78, 0.8, 0.84)},
+		"neblina": 5.0, "ceu": Color(0.78, 0.8, 0.84)},
 	"vendaval": {"nome": "Vendaval de Poeira", "desde": 4, "clima": "",
 		"desc": "O vento levanta a terra seca e descobre os veios: cada golpe de ferramenta numa pedra rende +1.",
-		"particula": Color(0, 0, 0, 0), "queda": 0.0, "neblina": 3.4, "ceu": Color(1.14, 0.87, 0.53)},
+		"neblina": 3.4, "ceu": Color(1.14, 0.87, 0.53)},
 }
 const TROVOADA := {"nome": "Trovoada",
 	"desc": "Chuva com raios: apaga as queimadas e as chamas da vila, como qualquer chuva, mas o que sobe da névoa num dia assim vem carregado."}
@@ -45,6 +49,17 @@ const GRAOS := 1500
 const LENCOIS := 28
 const COR_POEIRA := Color(0.8, 0.63, 0.41)
 const COR_AREIA := Color(0.95, 0.79, 0.54)
+const FLOCOS := 3000
+## O que cai em cada tempo (parâmetros do flocos.gdshader). A neve corre com o vento; a cinza desce devagar, com brasa na beira.
+const QUEDAS := {
+	"nevasca": {"cor": Color(0.93, 0.96, 1.0), "vento": Vector3(5.0, -3.1, 2.4), "tamanho": Vector2(0.08, 0.19), "balanca": 0.5, "cinza": 0.0},
+	"chuva_cinzas": {"cor": Color(0.27, 0.245, 0.24), "vento": Vector3(0.9, -1.15, 0.5), "tamanho": Vector2(0.08, 0.2), "balanca": 0.7, "cinza": 1.0},
+}
+const BANCOS := 16
+const COR_BRUMA := Color(0.8, 0.82, 0.85)
+const COR_BRUMA_NOITE := Color(0.23, 0.26, 0.36)
+## Fração dos relâmpagos que cai à vista.
+const RAIO_PERTO := 0.45
 const AGGRO_NEBLINA := 0.55
 
 var main
@@ -55,7 +70,15 @@ var _ultimo := ""
 var _raio_em := 6.0
 var _clarao: DirectionalLight3D
 var _t := 0.0
-var _particulas: CPUParticles3D
+## Neve ou cinza que cai (flocos.gdshader) e os bancos de bruma da neblina densa.
+var _flocos: MultiMeshInstance3D
+var _nevando := 0.0
+var _qual_floco := ""
+var _bruma: MultiMeshInstance3D
+var _enevoa := 0.0
+var _qual_bruma := ""
+## Falso na Fenda, que é coberta: lá dentro não cai nada.
+var _aberto := true
 var _chuva: MultiMeshInstance3D
 var _areia: MultiMeshInstance3D
 var _lencois: MultiMeshInstance3D
@@ -65,30 +88,11 @@ var _claro := 1.0
 
 
 func _ready() -> void:
-	_particulas = CPUParticles3D.new()
-	_particulas.amount = 260
-	_particulas.lifetime = 4.0
-	_particulas.emitting = false
-	_particulas.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_particulas.emission_box_extents = Vector3(22, 1, 18)
-	_particulas.direction = Vector3(0.3, -1, 0.1)
-	_particulas.spread = 15.0
-	_particulas.initial_velocity_min = 2.0
-	_particulas.initial_velocity_max = 3.5
-	_particulas.local_coords = false
-	var q := QuadMesh.new()
-	q.size = Vector2(0.12, 0.12)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.billboard_keep_scale = true
-	m.vertex_color_use_as_albedo = true
-	q.material = m
-	_particulas.mesh = q
-	add_child(_particulas)
 	_montar_chuva()
 	_montar_poeira()
+	_flocos = _desenho("res://scripts/flocos.gdshader", FLOCOS, {"ruidos": load("res://assets/efeitos/vfx_ruidos.png")})
+	_bruma = _desenho("res://scripts/poeira_vento.gdshader", BANCOS, {"vento": Vector3(1.0, 0.0, 0.6), "corre": 0.12,
+		"caixa": Vector3(64.0, 1.5, 52.0), "ruidos": load("res://assets/efeitos/vfx_ruidos.png")})
 	# clarão dos relâmpagos: apagado (e fora da conta de luz) entre um e outro
 	_clarao = DirectionalLight3D.new()
 	_clarao.light_color = Color(0.72, 0.8, 1.0)
@@ -96,9 +100,6 @@ func _ready() -> void:
 	_clarao.shadow_enabled = false
 	_clarao.visible = false
 	add_child(_clarao)
-	# floco macio e redondo
-	m.albedo_texture = _floco()
-	q.size = Vector2(0.16, 0.16)
 
 
 ## A chuva: PINGOS riscos num desenho só, movidos pelo shader (chuva.gdshader).
@@ -138,7 +139,7 @@ func _desenho(shader: String, qtd: int, valores: Dictionary = {}) -> MultiMeshIn
 
 ## Leva um desenho para `centro`, com `forca` de 0 a 1 (0 = escondido).
 func _levar(d: MultiMeshInstance3D, qtd: int, centro: Vector3, forca: float, cor: Color) -> void:
-	d.visible = forca > 0.01 and _particulas.visible
+	d.visible = forca > 0.01 and _aberto
 	if not d.visible:
 		return
 	d.multimesh.visible_instance_count = int(qtd * float(Qualidade.DADOS[Qualidade.atual()]["particulas"]))
@@ -146,6 +147,30 @@ func _levar(d: MultiMeshInstance3D, qtd: int, centro: Vector3, forca: float, cor
 	mat.set_shader_parameter("centro", centro)
 	mat.set_shader_parameter("forca", forca)
 	mat.set_shader_parameter("cor", cor)
+
+
+## Neve e cinza chegam e vão embora aos poucos; a que está caindo termina de cair antes da outra.
+func _nevar(delta: float) -> void:
+	var quer := atual if QUEDAS.has(atual) else ""
+	if quer != "" and quer != _qual_floco and _nevando <= 0.01:
+		_qual_floco = quer
+		var mat := (_flocos.multimesh.mesh as QuadMesh).material as ShaderMaterial
+		for k in QUEDAS[quer]:
+			mat.set_shader_parameter(k, QUEDAS[quer][k])
+	_nevando = move_toward(_nevando, 1.0 if quer != "" and quer == _qual_floco else 0.0, delta * 0.5)
+	if _qual_floco != "":
+		_levar(_flocos, FLOCOS, main.player.global_position + Vector3(0, 5.5, -1.0), _nevando, QUEDAS[_qual_floco]["cor"])
+
+
+## Na neblina densa, bancos de bruma rasteira passam devagar; na nevasca, a neve solta corre rente ao chão com o vento.
+func _enevoar(delta: float) -> void:
+	_enevoa = move_toward(_enevoa, 0.75 if atual == "neblina" else 0.5 if atual == "nevasca" else 0.0, delta * 0.2)
+	if atual != "" and atual != _qual_bruma and _enevoa < 0.05:
+		_qual_bruma = atual
+		var mat := (_bruma.multimesh.mesh as QuadMesh).material as ShaderMaterial
+		mat.set_shader_parameter("vento", QUEDAS["nevasca"]["vento"] if atual == "nevasca" else Vector3(1.0, 0.0, 0.6))
+		mat.set_shader_parameter("corre", 0.55 if atual == "nevasca" else 0.12)
+	_levar(_bruma, BANCOS, main.player.global_position + Vector3(0, -0.2, 0), _enevoa, COR_BRUMA_NOITE.lerp(COR_BRUMA, _claro * 2.0 - 1.0))
 
 
 ## A chuva acompanha o jogador e engrossa junto com o clima do mapa.
@@ -163,8 +188,8 @@ func _ventar(delta: float) -> void:
 	_levar(_lencois, LENCOIS, aqui, sopro, COR_POEIRA * _claro)
 
 
-## Trovoada: de vez em quando o céu clareia (dois pulsos curtos e fracos) e o trovão chega depois. Só visual e som,
-## cada computador com o seu.
+## Trovoada: de vez em quando o céu clareia (dois pulsos curtos e fracos) e o trovão chega depois. Às vezes o raio cai ali
+## perto, à vista, e o trovão vem quase junto. Só visual e som, cada computador com o seu.
 func _relampejar(delta: float) -> void:
 	if not trovoada or not _chuva.visible or main.montando:
 		return
@@ -179,22 +204,30 @@ func _relampejar(delta: float) -> void:
 	tw.tween_property(_clarao, "light_energy", 0.65, 0.05)
 	tw.tween_property(_clarao, "light_energy", 0.0, 0.5)
 	tw.tween_callback(_clarao.hide)
-	get_tree().create_timer(randf_range(0.5, 2.0), false).timeout.connect(func(): Fx.play("trovao", -7.0, 0.12))
+	var perto := randf() < RAIO_PERTO and _raio_cai()
+	get_tree().create_timer(randf_range(0.1, 0.25) if perto else randf_range(0.5, 2.0), false).timeout.connect(func(): Fx.play("trovao", -4.0 if perto else -7.0, 0.12))
 
 
-func _floco() -> GradientTexture2D:
-	var g := Gradient.new()
-	g.set_color(0, Color.WHITE)
-	g.add_point(0.55, Color(1, 1, 1, 0.9))
-	g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.width = 32
-	t.height = 32
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(1.0, 0.5)
-	return t
+## Um raio que cai à vista do jogador, fora da vila e longe dele o bastante para não parecer golpe. Falso: não achou lugar.
+func _raio_cai() -> bool:
+	var eu: Vector3 = main.player.global_position
+	for i in 6:
+		var a := randf_range(-1.0, 1.0)
+		var p := eu + Vector3(sin(a), 0, -cos(a)) * randf_range(8.5, 14.0)
+		if Util.flat_dist(p, Vector3.ZERO) < main.MURO_RAIO + 3.0:
+			continue
+		var chao: float = main.altura(p)
+		p.y = maxf(chao, RelevoScript.MAR_NIVEL)
+		var pal := Elementos.paleta("raio")
+		VfxElementos.raio(main, p, pal, {"de": Vector3(randf_range(-5.0, 5.0), 18.0, randf_range(-7.0, -1.0)), "largo": 0.85, "torto": 1.7, "dura": 0.42})
+		if p.y > chao + 0.05:
+			Agua.respingo(main, p, 2.4)
+		else:
+			M.clarao(main, p, 2.0, pal, {"luz": 0.0, "tinge": 0.75, "dura": 0.55})
+			M.faiscas(main, p + Vector3(0, 0.3, 0), 1.6, pal, {"qtd": 14, "cor_luz": pal["acento"]})
+			M.poeira(main, p, 1.4, pal, {"qtd": 8, "atraso": 0.05})
+		return true
+	return false
 
 
 func nome() -> String:
@@ -240,13 +273,6 @@ func definir(id: String) -> void:
 	atual = id
 	if id != "":
 		_ultimo = id
-	var t: Dictionary = TIPOS.get(id, {})
-	var cor: Color = t.get("particula", Color(0, 0, 0, 0))
-	# a neve e a cinza são flocos que descem devagar; a chuva tem o seu próprio desenho (_chuva)
-	_particulas.amount = int(420 * float(Qualidade.DADOS[Qualidade.atual()]["particulas"]))
-	_particulas.emitting = cor.a > 0.0 and id != "chuva"
-	_particulas.color = cor
-	_particulas.gravity = Vector3(0, float(t.get("queda", -4.0)), 0)
 
 
 ## Quanto a neblina engrossa (1 = normal).
@@ -288,11 +314,11 @@ func _process(delta: float) -> void:
 	if main == null or main.player == null:
 		return
 	var aqui: Vector3 = main.player.global_position
-	_particulas.global_position = aqui + Vector3(0, 9, -2)
-	# a noite e a Fenda escondem a nevasca/cinza (a Fenda é coberta)
-	_particulas.visible = not main.masmorra.dentro(aqui)
+	_aberto = not main.masmorra.dentro(aqui)
 	_chover()
 	_ventar(delta)
+	_nevar(delta)
+	_enevoar(delta)
 	_relampejar(delta)
 	if Rede.cliente() or main.state != "playing" or main.preparo or atual == "":
 		return
