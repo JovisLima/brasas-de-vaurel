@@ -6,6 +6,8 @@
 extends Node
 
 const VJ = preload("res://scripts/visual_jogador.gd")
+const Tema = preload("res://scripts/tema.gd")
+const Progressao = preload("res://scripts/progressao.gd")
 
 var falhas: PackedStringArray = []
 var pasta := ""
@@ -116,6 +118,8 @@ func _conta_nova() -> void:
 	var livres: Array = Save.Classes.ordem().filter(Save.is_unlocked)
 	livres.sort()
 	check(livres == ["armadilheiro", "baluarte", "batedor"], "3 classes liberadas no início: %s" % ", ".join(livres))
+	var sem := _sem_desenho()
+	check(sem.is_empty(), "cada classe, habilidade e arma inicial tem o seu desenho" + (": falta " + ", ".join(sem) if not sem.is_empty() else ""))
 	var ac = tela.paginas["classes"]
 	ac.focar("sineiro")
 	check(ac._escolher.disabled and cena.palco.bonecos[1].oficio == "sineiro", "classe trancada aparece no palco, mas não dá para escolher")
@@ -139,6 +143,27 @@ func _conta_nova() -> void:
 	check(cena.itens == ["pedras", "machado"] and cena.palco.bonecos[1].weapon_id == "machado_pedra", "a bagagem respeita o limite e o personagem já aparece com o machado")
 	cena.escolher_dificuldade("brasa_fraca")
 	await foto("4_lobby")
+
+
+## O que ainda apareceria com um ícone provisório na árvore, no emblema da classe ou nos espaços de habilidade.
+func _sem_desenho() -> PackedStringArray:
+	var A := Progressao.ArvoreTela
+	var r := PackedStringArray()
+	for of in Game.OFICIOS:
+		var gs := Progressao.galhos(of)
+		for g in gs:
+			for no in gs[g]:
+				if A.icone_no(of, g, no, g == "combate" and Progressao.COMBATE_PROPRIO.has(of))[1]:
+					r.append("%s %s" % [of, no["nome"]])
+		if A.emblema(of) == null:
+			r.append("emblema de " + of)
+		for segunda in [false, true]:
+			if A.icone_habilidade(of, segunda) == null:
+				r.append("habilidade de " + of)
+		var arma := String(Game.OFICIOS[of].get("arma", ""))
+		if arma != "" and Tema.icone("arma_" + arma) == null:
+			r.append(arma)
+	return r
 
 
 func _aperta(ev: InputEvent) -> void:
