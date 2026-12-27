@@ -15,6 +15,7 @@ const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const MagiaProfana = preload("res://scripts/magia_profana.gd")
 const VfxColossos = preload("res://scripts/vfx_colossos.gd")
 const VfxImpacto = preload("res://scripts/vfx_impacto.gd")
+const PassoRelevo = preload("res://scripts/passo_relevo.gd")
 
 const GRAVITY := 22.0
 const LEASH := 16.0
@@ -273,6 +274,8 @@ func _ready() -> void:
 	voo = ASA_ALTURA if kind == "asa" else float(k.get("voa", 0.0))
 	bote = float(k.get("bote", 0.0))
 	bote_cd = randf_range(0.0, BOTE_DESCANSO)
+	_passo = PassoRelevo.new(self, 2 if is_colossus else 1)
+	_vez_longe = get_instance_id() % PASSO_LONGE
 	add_to_group("enemies")
 	add_to_group("hittable")
 	max_health = k["vida"]
@@ -293,6 +296,7 @@ func _ready() -> void:
 		# Enfumados ficam na camada 32: os colossos passam por eles e por cima do cenário
 		collision_layer = 32
 		collision_mask = 1 | 16 | 32 | 64 | 128  # 128: portões (só os Enfumados batem neles)
+		max_slides = 3  # chega para um canto; no aperto do portão, os 6 de fábrica só repetem a conta
 		if voo > 0.0:
 			collision_mask = 0  # voa: passa por cima de muros, portões, árvores e pedras
 			_asa_t = randf() * TAU
@@ -379,6 +383,14 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# longe de todos ninguém vê o passo: anda um em cada PASSO_LONGE, com o tempo somado
+	if not _perto_de_alguem:
+		_tempo_longe += delta
+		_vez_longe = (_vez_longe + 1) % PASSO_LONGE
+		if _vez_longe != 0:
+			return
+		delta = _tempo_longe
+	_tempo_longe = 0.0
 	if main != null and main.relevo != null and not main.masmorra.dentro(global_position) and Vector2(global_position.x, global_position.z).length() < main.MAPA_RAIO - 0.5:
 		var h_chao: float = main.altura(global_position)
 		if global_position.y < h_chao - 0.4:
@@ -395,6 +407,8 @@ func _physics_process(delta: float) -> void:
 	if voo > 0.0:
 		_asa_t += delta
 		velocity.y = (_chao() + voo + sin(_asa_t * 3.0) * 0.3 - global_position.y) * 4.0
+	elif _passo.pisando:
+		velocity.y = 0.0
 	elif is_on_floor():
 		velocity.y = -0.5
 	else:
@@ -411,7 +425,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = knockback.x
 		velocity.z = knockback.z
 		knockback = knockback.move_toward(Vector3.ZERO, 25.0 * delta)
-		move_and_slide()
+		_mover(delta)
 		if stun_left <= 0.0:
 			visual.rotation.z = 0.0
 		return
@@ -441,7 +455,7 @@ func _physics_process(delta: float) -> void:
 		# guarda longe nunca dormia
 		if em_casa.length() <= 1.5 and ronda != Vector3.INF and _perto_de_alguem and randf() < delta * 0.22:
 			_novo_ponto_da_ronda()
-		elif em_casa.length() <= 1.5 and (is_on_floor() or not _perto_de_alguem):
+		elif em_casa.length() <= 1.5 and (_passo.no_chao() or not _perto_de_alguem):
 			if not _dormindo:
 				_dormindo = true
 				Modelos.tocar_monstro(modelo, "parado")
@@ -785,6 +799,11 @@ func _chao() -> float:
 ## move_and_slide no chão de relevo custa caro, e bichos e guardas longe não precisam dele.
 const LONGE_SEM_FISICA := 70.0
 var _perto_de_alguem := true
+const PASSO_LONGE := 4
+var _vez_longe := 0
+var _tempo_longe := 0.0
+## Perto dos jogadores e da vila: física com o chão lido da grade (scripts/passo_relevo.gd).
+var _passo: PassoRelevo
 
 
 func _ha_jogador_perto() -> bool:
@@ -803,7 +822,10 @@ func _ha_jogador_perto() -> bool:
 
 func _mover(delta: float) -> void:
 	if _perto_de_alguem or main == null or main.relevo == null:
-		move_and_slide()
+		if voo > 0.0:
+			move_and_slide()
+		else:
+			_passo.andar(main)
 		return
 	var passo := Vector3(velocity.x, 0.0, velocity.z) * delta
 	var novo := global_position + passo
@@ -1088,38 +1110,43 @@ var _barra: MeshInstance3D
 var _barra_t := 0.0
 
 
-## Casco do clarão do acerto (os colossos têm casco mais grosso). Parado, espessura CONTORNO_REPOUSO
-## (zero: o estilo pictórico não usa contorno de desenho animado).
-const CONTORNO_REPOUSO := 0.0
+## Casco do clarão do acerto (os colossos têm casco mais grosso) e as malhas que o recebem. Parado não há contorno: o
+## estilo pictórico não usa linha de desenho animado.
 var _contorno: ShaderMaterial
-var _contorno_cor := Color.BLACK
+var _contornadas: Array = []
 var _clarao_tw: Tween
 
 
-## Clarão do acerto: o contorno acende quente e mais grosso por um instante.
+## Clarão do acerto: um contorno quente em volta do corpo por um instante.
 func _clarao(forte: bool) -> void:
 	if _contorno == null:
 		return
 	if _clarao_tw != null and _clarao_tw.is_valid():
 		_clarao_tw.kill()
 	var base_esp := 0.05 if is_colossus else 0.022
-	_contorno.set_shader_parameter("cor", Color(1.0, 0.93, 0.75))
 	_contorno.set_shader_parameter("espessura", base_esp * (2.6 if forte else 1.9))
+	_por_contorno(_contorno)
 	_clarao_tw = create_tween()
 	_clarao_tw.tween_interval(0.06 if forte else 0.04)
-	_clarao_tw.tween_callback(func():
-		if _contorno != null:
-			_contorno.set_shader_parameter("cor", _contorno_cor)
-			_contorno.set_shader_parameter("espessura", CONTORNO_REPOUSO))
+	_clarao_tw.tween_callback(_por_contorno.bind(null))
+
+
+## O contorno só fica nas malhas enquanto o clarão aparece. Parado ele tinha espessura zero, não se via, e mesmo assim
+## fazia cada inimigo ser desenhado duas vezes, na tela e na sombra.
+func _por_contorno(material: ShaderMaterial) -> void:
+	for mi in _contornadas:
+		if is_instance_valid(mi) and (mi.material_overlay == null or mi.material_overlay == _contorno):
+			mi.material_overlay = material
 
 
 func _realcar() -> void:
-	if not is_inside_tree() or kind == "boneco":
+	if visual == null or not is_inside_tree() or kind == "boneco":
 		return
-	var cor := Color(0.06, 0.03, 0.05) if bicho == "" else Color(0.12, 0.1, 0.08)
-	# estilo pictórico: sem linha escura em volta parado; o casco só aparece no clarão do acerto
-	_contorno = Util.realcar(visual, cor, CONTORNO_REPOUSO)
-	_contorno_cor = cor
+	_contorno = Util.realcar(visual, Color(1.0, 0.93, 0.75), 0.0)
+	for mi in visual.find_children("*", "MeshInstance3D", true, false):
+		if mi.material_overlay == _contorno:
+			_contornadas.append(mi)
+	_por_contorno(null)
 
 
 func _mostrar_barra() -> void:

@@ -720,7 +720,7 @@ func set_estado(d: Dictionary) -> void:
 	if d.has("estamina") and estamina_barra != null:
 		estamina_barra.value = float(d["estamina"])
 		var quer := 0.0 if float(d["estamina"]) >= 99.9 else 1.0
-		estamina_barra.modulate.a = move_toward(estamina_barra.modulate.a, quer, 0.08)
+		estamina_barra.modulate.a = move_toward(estamina_barra.modulate.a, quer, 0.24)  # umas 20 vezes por segundo
 	_barra(sino_barra, float(d["sino"]), float(d["sino_max"]), "%d / %d" + "  ·  nível %d" % int(d["sino_nivel"]))
 	for i in 4:
 		var f: Panel = frag_box.get_child(i)

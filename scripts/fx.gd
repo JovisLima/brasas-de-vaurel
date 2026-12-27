@@ -381,6 +381,7 @@ func embers(parent: Node3D, offset: Vector3, radius: float = 0.6, amount: int = 
 	var p := CPUParticles3D.new()
 	p.amount = amount
 	p.lifetime = 2.2
+	p.add_to_group("particulas_fixas")  # para quando está fora da tela (particulas_fixas.gd)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = radius
 	p.direction = Vector3.UP
@@ -388,9 +389,12 @@ func embers(parent: Node3D, offset: Vector3, radius: float = 0.6, amount: int = 
 	p.initial_velocity_min = 0.6
 	p.initial_velocity_max = 1.4
 	p.gravity = Vector3(0, 0.3, 0)
+	# uma brasa tem uns 4 pixels na tela: com a malha padrão eram 4 mil triângulos em cada uma
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.04
 	mesh.height = 0.08
+	mesh.radial_segments = 8
+	mesh.rings = 4
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(1.0, 0.55, 0.15)
 	m.emission_enabled = true

@@ -6,8 +6,12 @@ extends Node3D
 
 const ARQUIVO := "res://assets/modelos/tripo/ini_enfumado.glb"
 const SHADER := preload("res://scripts/enfumado.gdshader")
+const Vista := preload("res://scripts/vista.gd")
+const Modelos := preload("res://scripts/modelos.gd")
 ## Altura do modelo no arquivo, em metros.
 const ALTURA_ARQUIVO := 0.918
+## Vem às dezenas no ataque: um quarto dos triângulos do arquivo, igual na câmera do jogo (ver TRIS em inimigo_tripo.gd).
+const TRIS := 4950
 
 static var _material: ShaderMaterial = null
 static var _fumaca_tex: Texture2D = null
@@ -20,6 +24,8 @@ var _fase := 0.0
 var _andar := 0.0
 var _andar_alvo := 0.0
 var _golpe := 0.0
+var _na_tela := true  # fora da tela não balança (conferido 5 vezes por segundo)
+var _olhar_left := 0.0
 var _tw: Tween
 
 
@@ -43,6 +49,8 @@ func _montar(tinta: Color) -> void:
 	_corpo.add_child(m)
 	malha = _achar_malha(m)
 	if malha != null:
+		if not Vista.em_previa(self):
+			malha.mesh = Modelos.leve(malha.mesh, TRIS)
 		malha.material_override = _material_para(malha, tinta)
 		malha.material_override.set_shader_parameter("mov", Vector3(_andar, _golpe, _fase))
 		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -133,6 +141,12 @@ static func _textura_fumaca() -> Texture2D:
 
 
 func _process(delta: float) -> void:
+	_olhar_left -= delta
+	if _olhar_left <= 0.0:
+		_olhar_left = 0.2
+		_na_tela = Vista.ve(self)
+	if not _na_tela:
+		return
 	_t += delta
 	_andar = move_toward(_andar, _andar_alvo, delta * 3.0)
 	# flutua um palmo acima do chão, balançando

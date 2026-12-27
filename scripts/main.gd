@@ -89,6 +89,7 @@ const RelevoScript = preload("res://scripts/relevo.gd")
 const ColetaScript = preload("res://scripts/coleta_cenario.gd")
 const GuiadaScript = preload("res://scripts/temporada_guiada.gd")
 const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
+const ParticulasFixasScript = preload("res://scripts/particulas_fixas.gd")
 const LuzesMataScript = preload("res://scripts/luzes_mata.gd")
 const TravessiaScript = preload("res://scripts/travessia.gd")
 const ExploracaoScript = preload("res://scripts/exploracao.gd")
@@ -751,6 +752,7 @@ func _ready() -> void:
 	vida_mapa.main = self
 	add_child(vida_mapa)
 	vida_mapa.montar()
+	add_child(ParticulasFixasScript.new())
 	var luzes_mata := LuzesMataScript.new()
 	luzes_mata.main = self
 	add_child(luzes_mata)
@@ -1105,10 +1107,16 @@ func _sufocar(delta: float) -> void:
 			Rede.aviso.rpc_id(p.peer_id, aviso, false, 0.0)
 
 
+## Lado (em quadrados de relevo.PASSO m) de cada ladrilho das malhas do chão e do mar: 24 = 48 m.
+const CHAO_LADRILHO := 24
+
+
 ## Chão contínuo com relevo: colisor de altura (HeightMapShape3D) e uma malha em grade pintada pelo
 ## bioma de cada ponto, com rocha nas encostas íngremes. Na beira, um paredão desce até a névoa.
+var corpo_chao: StaticBody3D  # o colisor do relevo, que passo_relevo.gd tira da conta no chão manso
 func _montar_chao() -> void:
 	var chao := StaticBody3D.new()
+	corpo_chao = chao
 	chao.name = "Chao"
 	chao.set_meta("relevo", true)
 	chao.set_meta("escalavel", true)  # encosta íngreme demais para andar: sobe escalando (player._escalar)
@@ -1132,59 +1140,18 @@ func _montar_chao() -> void:
 	var ruido := FastNoiseLite.new()
 	ruido.seed = semente
 	ruido.frequency = 0.03
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
-	st.set_custom_format(1, SurfaceTool.CUSTOM_RGBA_FLOAT)
-	var alt: PackedFloat32Array = relevo.alturas
-	for iz in lado:
-		for ix in lado:
-			var p := Vector3((ix - n) * passo, 0, (iz - n) * passo)
-			var cel := iz * lado + ix
-			if Vector2(p.x, p.z).length() > MAPA_RAIO:
-				p = p.normalized() * MAPA_RAIO
-				# fora do círculo: usa a célula da grade mais perto da beira
-				cel = clampi(roundi(p.z / passo) + n, 0, lado - 1) * lado + clampi(roundi(p.x / passo) + n, 0, lado - 1)
-			var i := iz * lado + ix
-			p.y = alt[i]
-			var hx: float = alt[mini(i + 1, iz * lado + lado - 1)] - alt[maxi(i - 1, iz * lado)]
-			var hz: float = alt[mini(i + lado, lado * lado - 1)] - alt[maxi(i - lado, 0)]
-			var nrm := Vector3(-hx, 2.0 * passo, -hz).normalized()
-			st.set_normal(nrm)
-			# pesos das texturas dos biomas + manchas de brilho + terra seca perto da beira + encosta
-			var w := ChaoScript.pesos(self, p, cel)
-			st.set_color(Color(w[0], w[1], w[2], w[3]))
-			st.set_custom(0, Color(w[4], w[5], w[6], w[7]))
-			var brilho := 0.9 + 0.2 * (ruido.get_noise_2d(p.x, p.z) * 0.5 + 0.5)
-			var seca := clampf((Vector2(p.x, p.z).length() - (MAPA_RAIO - 7.0)) / 7.0, 0.0, 1.0)
-			# praia: vai no mesmo canal da terra seca, negativo (chao.gdshader pinta a areia)
-			var praia: float = relevo.cache_praia[cel] if cel < relevo.cache_praia.size() else 0.0
-			if praia > seca:
-				seca = -praia
-			var encosta := smoothstep(0.22, 0.5, 1.0 - nrm.y)
-			st.set_custom(1, Color(brilho, seca, encosta, _peso_trilha(p)))
-			st.add_vertex(p)
-	for iz in range(0, lado - 1):
-		for ix in range(0, lado - 1):
-			var x0 := (ix - n) * passo
-			var z0 := (iz - n) * passo
-			# quadrado da grade com algum canto dentro do mapa
-			var dentro := false
-			for c in [Vector2(x0, z0), Vector2(x0 + passo, z0), Vector2(x0, z0 + passo), Vector2(x0 + passo, z0 + passo)]:
-				if c.length() <= MAPA_RAIO:
-					dentro = true
-			if not dentro:
+	# a malha vai em ladrilhos: a placa de vídeo só desenha os que a câmera e a sombra alcançam. Numa peça só, os
+	# ~600 mil triângulos do mapa inteiro entravam em cada passada de todo quadro (cor, profundidade e sombra)
+	var mat_chao := ChaoScript.material()
+	for bz in range(0, lado - 1, CHAO_LADRILHO):
+		for bx in range(0, lado - 1, CHAO_LADRILHO):
+			var malha_chao := _ladrilho_do_chao(bx, bz, ruido)
+			if malha_chao == null:
 				continue
-			var a := iz * lado + ix
-			var b := a + 1
-			var c2 := a + lado
-			var d := c2 + 1
-			for k in [a, b, c2, b, d, c2]:
-				st.add_index(k)
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = ChaoScript.material()
-	chao.add_child(mi)
+			var mi := MeshInstance3D.new()
+			mi.mesh = malha_chao
+			mi.material_override = mat_chao
+			chao.add_child(mi)
 	# paredão da beira: da altura do chão até sumir no mar de névoa
 	var pa := SurfaceTool.new()
 	pa.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1210,6 +1177,71 @@ func _montar_chao() -> void:
 	parede.mesh = pa.commit()
 	parede.material_override = ChaoScript.material_paredao()
 	chao.add_child(parede)
+
+
+## Um ladrilho da malha do chão (CHAO_LADRILHO × CHAO_LADRILHO quadrados da grade a partir de bx, bz), pintado pelo
+## bioma de cada ponto. Devolve null quando o ladrilho inteiro cai fora do mapa.
+func _ladrilho_do_chao(bx: int, bz: int, ruido: FastNoiseLite) -> ArrayMesh:
+	var passo: float = relevo.PASSO
+	var n: int = relevo.n
+	var lado: int = relevo.lado
+	var fim_x := mini(bx + CHAO_LADRILHO, lado - 1)
+	var fim_z := mini(bz + CHAO_LADRILHO, lado - 1)
+	var largura := fim_x - bx + 1
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	st.set_custom_format(1, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	var tem := false
+	for iz in range(bz, fim_z):
+		for ix in range(bx, fim_x):
+			var x0 := (ix - n) * passo
+			var z0 := (iz - n) * passo
+			# quadrado da grade com algum canto dentro do mapa
+			var dentro := false
+			for c in [Vector2(x0, z0), Vector2(x0 + passo, z0), Vector2(x0, z0 + passo), Vector2(x0 + passo, z0 + passo)]:
+				if c.length() <= MAPA_RAIO:
+					dentro = true
+			if not dentro:
+				continue
+			tem = true
+			var a := (iz - bz) * largura + (ix - bx)
+			var b := a + 1
+			var c2 := a + largura
+			var d := c2 + 1
+			for k in [a, b, c2, b, d, c2]:
+				st.add_index(k)
+	if not tem:
+		return null
+	var alt: PackedFloat32Array = relevo.alturas
+	for iz in range(bz, fim_z + 1):
+		for ix in range(bx, fim_x + 1):
+			var p := Vector3((ix - n) * passo, 0, (iz - n) * passo)
+			var cel := iz * lado + ix
+			if Vector2(p.x, p.z).length() > MAPA_RAIO:
+				p = p.normalized() * MAPA_RAIO
+				# fora do círculo: usa a célula da grade mais perto da beira
+				cel = clampi(roundi(p.z / passo) + n, 0, lado - 1) * lado + clampi(roundi(p.x / passo) + n, 0, lado - 1)
+			var i := iz * lado + ix
+			p.y = alt[i]
+			var hx: float = alt[mini(i + 1, iz * lado + lado - 1)] - alt[maxi(i - 1, iz * lado)]
+			var hz: float = alt[mini(i + lado, lado * lado - 1)] - alt[maxi(i - lado, 0)]
+			var nrm := Vector3(-hx, 2.0 * passo, -hz).normalized()
+			st.set_normal(nrm)
+			# pesos das texturas dos biomas + manchas de brilho + terra seca perto da beira + encosta
+			var w := ChaoScript.pesos(self, p, cel)
+			st.set_color(Color(w[0], w[1], w[2], w[3]))
+			st.set_custom(0, Color(w[4], w[5], w[6], w[7]))
+			var brilho := 0.9 + 0.2 * (ruido.get_noise_2d(p.x, p.z) * 0.5 + 0.5)
+			var seca := clampf((Vector2(p.x, p.z).length() - (MAPA_RAIO - 7.0)) / 7.0, 0.0, 1.0)
+			# praia: vai no mesmo canal da terra seca, negativo (chao.gdshader pinta a areia)
+			var praia: float = relevo.cache_praia[cel] if cel < relevo.cache_praia.size() else 0.0
+			if praia > seca:
+				seca = -praia
+			var encosta := smoothstep(0.22, 0.5, 1.0 - nrm.y)
+			st.set_custom(1, Color(brilho, seca, encosta, _peso_trilha(p)))
+			st.add_vertex(p)
+	return st.commit()
 
 
 ## Quanto um ponto do chão é trilha de terra batida (1 no meio, 0 fora). As estradas da vila são
@@ -1326,36 +1358,39 @@ func _montar_mar() -> void:
 		var cs := CollisionShape3D.new()
 		cs.shape = parede
 		no.add_child(cs)
-	# água: só os quadrados da grade com algum canto molhado, um pouco além da costa
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var cont := 0
-	for iz in range(0, lado - 1):
-		for ix in range(0, lado - 1):
-			var i := iz * lado + ix
-			if agua[i] + agua[i + 1] + agua[i + lado] + agua[i + lado + 1] == 0:
+	# água: só os quadrados da grade com algum canto molhado, um pouco além da costa, em ladrilhos como os do chão
+	var mat_mar := ChaoScript.material_mar()
+	for bz in range(0, lado - 1, CHAO_LADRILHO):
+		for bx in range(0, lado - 1, CHAO_LADRILHO):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var tem := false
+			for iz in range(bz, mini(bz + CHAO_LADRILHO, lado - 1)):
+				for ix in range(bx, mini(bx + CHAO_LADRILHO, lado - 1)):
+					var i := iz * lado + ix
+					if agua[i] + agua[i + 1] + agua[i + lado] + agua[i + lado + 1] == 0:
+						continue
+					var x0 := (ix - n) * passo
+					var z0 := (iz - n) * passo
+					if Vector2(x0 + passo * 0.5, z0 + passo * 0.5).length() > MAPA_RAIO - 1.0:
+						continue  # a água não passa da beira do mapa
+					# profundidade em cada canto (o mar pintado usa para as faixas de cor e a espuma da costa)
+					var cantos := [i, i + 1, i + lado, i + 1, i + lado + 1, i + lado]
+					var vs := [Vector2(x0, z0), Vector2(x0 + passo, z0), Vector2(x0, z0 + passo), Vector2(x0 + passo, z0), Vector2(x0 + passo, z0 + passo), Vector2(x0, z0 + passo)]
+					for k in 6:
+						var c: Vector2 = vs[k]
+						var prof: float = nivel - float(relevo.alturas[cantos[k]])
+						st.set_color(Color(clampf((prof + 1.0) / 10.0, 0.0, 1.0), clampf(float(costa[cantos[k]]) * passo / 60.0, 0.0, 1.0), 0))
+						st.set_normal(Vector3.UP)
+						st.add_vertex(Vector3(c.x, nivel, c.y))
+					tem = true
+			if not tem:
 				continue
-			var x0 := (ix - n) * passo
-			var z0 := (iz - n) * passo
-			if Vector2(x0 + passo * 0.5, z0 + passo * 0.5).length() > MAPA_RAIO - 1.0:
-				continue  # a água não passa da beira do mapa
-			# profundidade em cada canto (o mar pintado usa para as faixas de cor e a espuma da costa)
-			var cantos := [i, i + 1, i + lado, i + 1, i + lado + 1, i + lado]
-			var vs := [Vector2(x0, z0), Vector2(x0 + passo, z0), Vector2(x0, z0 + passo), Vector2(x0 + passo, z0), Vector2(x0 + passo, z0 + passo), Vector2(x0, z0 + passo)]
-			for k in 6:
-				var c: Vector2 = vs[k]
-				var prof: float = nivel - float(relevo.alturas[cantos[k]])
-				st.set_color(Color(clampf((prof + 1.0) / 10.0, 0.0, 1.0), clampf(float(costa[cantos[k]]) * passo / 60.0, 0.0, 1.0), 0))
-				st.set_normal(Vector3.UP)
-				st.add_vertex(Vector3(c.x, nivel, c.y))
-			cont += 1
-	if cont == 0:
-		return
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = ChaoScript.material_mar()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	no.add_child(mi)
+			var mi := MeshInstance3D.new()
+			mi.mesh = st.commit()
+			mi.material_override = mat_mar
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			no.add_child(mi)
 
 
 ## Cor de um ponto do chão: mistura suave dos biomas vizinhos, com manchas de ruído.
@@ -1820,7 +1855,7 @@ func _enfeitar_relevo() -> void:
 			rochas[m].append(t)
 			ids[m].append(coleta.registrar(m, pos, 0.4 * e + 0.3))
 	for m in rochas:
-		coleta.ligar_copias(ids[m], Modelos.multi(_no_relevo, m, rochas[m], Color.WHITE, 9000))
+		coleta.ligar_copias(ids[m], Modelos.multi(_no_relevo, m, rochas[m], Color.WHITE, 4500))
 
 
 ## Põe na altura do chão tudo que foi montado no plano (y = 0): cenário, recursos, baús, placas,
@@ -2646,10 +2681,36 @@ func dists_biomas(p: Vector3) -> Array:
 
 # ---------------------------------------------------------------- ciclo
 
+## A HUD e as placas do mundo se refazem umas 20 vezes por segundo: textos, caixas e "quem está ao alcance do E" a cada
+## quadro custavam uns 3 ms, e na tela não dá para ver a diferença.
+const HUD_CADA := 0.05
+var _hud_left := 0.0
+var _placas_left := 0.0
+var _placas_modo := false
+
+
+func _hud_da_vez(delta: float) -> void:
+	_hud_left -= delta
+	if _hud_left <= 0.0:
+		_hud_left = HUD_CADA
+		_update_hud()
+
+
+func _placas_da_vez(delta: float) -> void:
+	_placas_left -= delta
+	# entrar numa cena, conversa ou foto esconde as placas no mesmo quadro
+	var modo: bool = camera_palco or camera_cena or camera_foto or menu.is_open
+	if _placas_left <= 0.0 or modo != _placas_modo:
+		_placas_left = HUD_CADA
+		_placas_modo = modo
+		_atualizar_placas()
+
+
 func _process(delta: float) -> void:
 	Musica.querer(faixa_desejada())
-	_atualizar_placas()
+	_placas_da_vez(delta)
 	_update_camera(delta)
+	_focar_sombra(delta)
 	_update_lighting(delta)
 	if Rede.cliente():
 		_process_convidado(delta)
@@ -2661,7 +2722,7 @@ func _process(delta: float) -> void:
 		return
 	_adormecer_guardas(delta)
 	if preparo:
-		_update_hud()
+		_hud_da_vez(delta)
 		return
 
 	if tem_bencao("sino_vivo"):
@@ -2698,7 +2759,7 @@ func _process(delta: float) -> void:
 		_auto_salvar = 90.0
 		_salvar_meio_se_der()
 
-	_update_hud()
+	_hud_da_vez(delta)
 
 
 func _start_night() -> void:
@@ -4246,6 +4307,48 @@ func _update_camera(delta: float) -> void:
 	var goal: Vector3 = player.global_position + off + Vector3(0, 0.8, 0)
 	camera.global_position = camera.global_position.lerp(goal, clampf(delta * 5.0, 0.0, 1.0))
 	camera.look_at(camera.global_position - off)
+
+
+## A que profundidade (m) está o chão mais longe que aparece na tela, acompanhada aos poucos; 0 = sombra larga.
+var _fundo_da_vista := 0.0
+var _fundo_alvo := 0.0
+var _fundo_t := 0.0
+
+
+## Sombra do sol e da lua só até onde a câmera do jogo vê (Iluminacao.focar_sombra). Cenas, modo foto e telas com a
+## câmera baixa enxergam longe: ficam com a sombra larga, em faixas.
+func _focar_sombra(delta: float) -> void:
+	if player == null or camera_cena or camera_foto or camera_palco:
+		if _fundo_da_vista > 0.0:
+			_fundo_da_vista = 0.0
+			Iluminacao.abrir_sombra(sun, lua)
+		return
+	_fundo_t -= delta
+	if _fundo_t <= 0.0 or _fundo_da_vista <= 0.0:
+		_fundo_t = 0.2
+		_fundo_alvo = _fundo_visto()
+	_fundo_da_vista = _fundo_alvo if _fundo_da_vista <= 0.0 else lerpf(_fundo_da_vista, _fundo_alvo, clampf(delta * 5.0, 0.0, 1.0))
+	Iluminacao.focar_sombra(sun, lua, _fundo_da_vista)
+
+
+## Profundidade do chão no alto da tela (o ponto mais longe): na altura do jogador e seguindo o relevo, porque da
+## beira da vila se vê o fundo do desfiladeiro.
+func _fundo_visto() -> float:
+	var origem := camera.global_position
+	var frente := -camera.global_basis.z
+	var tela := get_viewport().get_visible_rect().size
+	var na_fenda: bool = masmorra.dentro(player.global_position)
+	var fundo := 0.0
+	for lado in [0.0, 0.5, 1.0]:
+		var raio := camera.project_ray_normal(Vector2(tela.x * lado, 0.0))
+		if raio.y > -0.05:
+			return 200.0  # vê o horizonte: fica com o limite da qualidade
+		var y: float = player.global_position.y
+		for volta in (1 if na_fenda else 4):
+			var t := (y - origem.y) / raio.y
+			fundo = maxf(fundo, t * raio.dot(frente))
+			y = altura(origem + raio * t)
+	return fundo
 
 
 func _update_lighting(delta: float) -> void:
@@ -6221,7 +6324,7 @@ func _process_convidado(delta: float) -> void:
 		if v.has_meta("alvo"):
 			v.global_position = v.global_position.lerp(v.get_meta("alvo"), k)
 			v.visual.rotation.y = lerp_angle(v.visual.rotation.y, float(v.get_meta("giro")), k)
-	_update_hud()
+	_hud_da_vez(delta)
 
 
 # ---- anfitrião: convidados

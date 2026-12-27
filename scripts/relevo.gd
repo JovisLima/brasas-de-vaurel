@@ -424,6 +424,36 @@ func altura_malha(p: Vector3) -> float:
 	return d + (c - d) * (1.0 - fx) + (b - d) * (1.0 - fz)
 
 
+## Desnível máximo entre dois pontos vizinhos da grade (PASSO m) para o chão contar como manso: uns 37°.
+const MANSO := 1.5
+var _mansos := {}  # margem -> um byte por quadrado: 0 = ainda não visto, 1 = manso, 2 = íngreme
+
+
+## O chão é manso no quadrado de `p` e em `margem` quadrados em volta? Aí quem anda pode ler a altura da grade em vez de
+## esbarrar no colisor do relevo (passo_relevo.gd). Cada quadrado é medido uma vez só: a grade não muda na partida.
+func manso(p: Vector3, margem: int = 1) -> bool:
+	if not pronto:
+		return false
+	var x := floori(p.x / PASSO) + n
+	var z := floori(p.z / PASSO) + n
+	if x < margem or z < margem or x >= lado - 1 - margem or z >= lado - 1 - margem:
+		return false
+	if not _mansos.has(margem):
+		var vazio := PackedByteArray()
+		vazio.resize(lado * lado)
+		_mansos[margem] = vazio
+	var i := z * lado + x
+	if _mansos[margem][i] == 0:
+		var r := 1
+		for iz in range(z - margem, z + margem + 2):
+			for ix in range(x - margem, x + margem + 2):
+				var h := alturas[iz * lado + ix]
+				if (ix <= x + margem and absf(alturas[iz * lado + ix + 1] - h) > MANSO) or (iz <= z + margem and absf(alturas[(iz + 1) * lado + ix] - h) > MANSO):
+					r = 2
+		_mansos[margem][i] = r
+	return _mansos[margem][i] == 1
+
+
 ## Inclinação do chão (0 = plano, 1 = parede).
 func inclinacao(p: Vector3) -> float:
 	var nrm := normal(p)
@@ -474,7 +504,17 @@ func areia(p: Vector3) -> float:
 
 ## Está na água do mar (com folga em metros para fora da linha da costa)?
 func no_mar(p: Vector3, folga: float = 0.0) -> bool:
-	return not terras.is_empty() and dist_costa(p) > -1.0 - folga
+	if terras.is_empty():
+		return false
+	# terra adentro a grade já responde (mar 0,02 = uns 7 m da costa); medir a costa de verdade custa caro
+	if pronto and folga <= 3.0:
+		var x := floori(p.x / PASSO) + n
+		var z := floori(p.z / PASSO) + n
+		if x >= 0 and z >= 0 and x < lado - 1 and z < lado - 1:
+			var i := z * lado + x
+			if cache_mar[i] < 0.02 and cache_mar[i + 1] < 0.02 and cache_mar[i + lado] < 0.02 and cache_mar[i + lado + 1] < 0.02:
+				return false
+	return dist_costa(p) > -1.0 - folga
 
 
 ## Ilha de que lado do mar fica o ponto (ou null se é a Terra do Sino).

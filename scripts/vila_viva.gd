@@ -233,6 +233,7 @@ func _fumaca(pai: Node3D, pos: Vector3) -> CPUParticles3D:
 	f.mesh = q
 	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	f.visibility_range_end = 70.0
+	f.add_to_group("particulas_fixas")
 	pai.add_child(f)
 	return f
 
@@ -253,10 +254,17 @@ func acesa(ordem: float) -> float:
 	return clampf((h - ACENDE - ordem * 0.08) * 14.0, 0.0, 1.0)
 
 
+var _casas_left := 0.0
 func _mudar_casas(delta: float) -> void:
 	var h: float = main.moradores.hora() if main.moradores != null else 0.3
 	var tranca: bool = main.state == "playing" and medo_hoje() and (main.is_night or h > main.moradores.MEDO + 0.08)
+	var fechava := _fecha
 	_fecha = move_toward(_fecha, 1.0 if tranca else 0.0, delta * 0.7)
+	# com as folhas paradas, só as luzes mudam, e devagar: 10 vezes por segundo bastam
+	_casas_left -= delta
+	if _fecha == fechava and _casas_left > 0.0:
+		return
+	_casas_left = 0.1
 	for c in casas:
 		var a := acesa(float(c["ordem"]))
 		var f := clampf(_fecha * 1.6 - float(c["ordem"]) * 0.6, 0.0, 1.0)
