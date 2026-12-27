@@ -55,19 +55,6 @@ static func mesh(parent: Node3D, m: Mesh, color: Color, pos: Vector3 = Vector3.Z
 	return mi
 
 
-## Véu de portal em redemoinho (scripts/portal.gdshader), de pé e virado para +Z. `tam` = largura e altura.
-static func veu_portal(parent: Node3D, tam: Vector2, cor: Color, pos: Vector3) -> MeshInstance3D:
-	var q := QuadMesh.new()
-	q.size = tam
-	var mi := mesh(parent, q, cor, pos)
-	var m := ShaderMaterial.new()
-	m.shader = load("res://scripts/portal.gdshader")
-	m.set_shader_parameter("cor", cor)
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
-
-
 ## Buraco/mancha escura no chão que se desfaz na borda (sem o disco liso de borda dura): um quadrado
 ## deitado com um degradê redondo, fosco. `raio` = até onde a mancha some.
 static var _mats_buraco := {}

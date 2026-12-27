@@ -188,6 +188,9 @@ var elemento := ""
 var _eficacia_em := 0
 var is_colossus := false
 var is_guard := false
+## Nasceu de dia (emboscada da Caravana, guardião das ruínas): até anoitecer fica por onde apareceu e não vai
+## atacar a vila. De dia só ataca quem já vinha da noite (pedido de 23/12).
+var emboscada := false
 ## Meia largura dos portões da vila (igual à do main; o raio da muralha é main.MURO_RAIO).
 const MURO_PORTAO_MEIO := 3.4
 var home := Vector3.ZERO
@@ -532,6 +535,8 @@ func _physics_process(delta: float) -> void:
 		elif health < max_health:
 			health = minf(max_health, health + 10.0 * delta)
 
+	if not is_guard and bicho == "" and not is_colossus and voo <= 0.0:
+		_soltar_preso(delta, move != Vector3.ZERO)
 	if sidestep_left > 0.0:
 		sidestep_left -= delta
 		move = move.rotated(Vector3.UP, sidestep_sign * 1.2)
@@ -731,7 +736,9 @@ func _pick_target() -> Node3D:
 		return best
 	if best != null and not is_guard:
 		return _portao_no_caminho(best.global_position, best)
-	if best != null or is_guard:
+	if emboscada and main != null and main.is_night:
+		emboscada = false  # anoiteceu: vai com os outros
+	if best != null or is_guard or emboscada:
 		return best
 	# Ordem do Pavio Apagado: vai direto apagar as torres
 	if kind == "pavio":
@@ -827,7 +834,7 @@ func _ha_jogador_perto() -> bool:
 
 
 func _mover(delta: float) -> void:
-	if _perto_de_alguem or main == null or main.relevo == null:
+	if (_perto_de_alguem and _solto_left <= 0.0) or main == null or main.relevo == null:
 		if voo > 0.0:
 			move_and_slide()
 		else:
@@ -841,6 +848,45 @@ func _mover(delta: float) -> void:
 		return
 	novo.y = main.altura(novo) + 0.05 + voo
 	global_position = novo
+
+
+## Preso num barranco, na beira de um lago ou do lado de fora do muro da passarela: quem anda PRESO_TEMPO segundos
+## seguidos e quase não sai do lugar anda mais PRESO_SOLTO sem física, seguindo o relevo; e, se não há jogador por
+## perto para ver, volta ao pé da rampa. Sem isso um ou dois de cada noite nunca chegavam, e agora o ataque só
+## acaba quando o último cai.
+const PRESO_TEMPO := 5.0
+const PRESO_ANDOU := 2.5
+const PRESO_SOLTO := 1.6
+## Na frente do portão, até esta distância (m além da muralha) e entre os muros da passarela (meia largura dela),
+## quem está parado está na fila para bater.
+const FILA_LONGE := 18.0
+const FILA_LADO := 2.8
+var _solto_left := 0.0
+var _marca := Vector3.INF
+var _marca_t := 0.0
+
+
+func _soltar_preso(delta: float, andando: bool) -> void:
+	_solto_left -= delta
+	_marca_t += delta
+	if andando and _marca_t < PRESO_TEMPO:
+		return
+	var parou := andando and Util.flat_dist(global_position, _marca) < PRESO_ANDOU
+	_marca_t = 0.0
+	_marca = global_position
+	if not parou or target.is_in_group("players") or _na_fila() or main == null or main.relevo == null:
+		return
+	if _perto_de_alguem:
+		_solto_left = PRESO_SOLTO
+	else:
+		global_position = main.pe_de_rampa(global_position)
+
+
+func _na_fila() -> bool:
+	if not ("portao" in target and target.portao):
+		return false
+	var d: Vector3 = global_position - target.global_position
+	return d.dot(target.dir) < FILA_LONGE and absf(d.dot(target.dir.cross(Vector3.UP))) < FILA_LADO
 
 
 func _subida(dest: Vector3) -> Vector3:
@@ -858,9 +904,12 @@ func _subida(dest: Vector3) -> Vector3:
 		var b := Vector2(r["pe"].x, r["pe"].z)
 		var q := Vector2(global_position.x, global_position.z)
 		var ab := b - a
-		var u := clampf((q - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
-		if q.distance_to(a + ab * u) < 3.0:
-			return r["topo"] if not eu_alto else r["pe"]
+		var meio := a + ab * clampf((q - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		if q.distance_to(meio) < 3.0:
+			# a passarela tem 6 m de largura e barranco dos lados: segue pelo meio dela, porque quem ia rente
+			# à beira enroscava no degrau e não subia mais
+			var p := meio + ((b if eu_alto else a) - meio).limit_length(5.0) + (q - meio).limit_length(1.4)
+			return Vector3(p.x, dest.y, p.y)
 		d += Util.flat_dist(dest, r["topo"] if not eu_alto else r["pe"]) * 0.5
 		if d < melhor_d:
 			melhor_d = d
@@ -914,10 +963,20 @@ func _rota(dest: Vector3) -> Vector3:
 	var lateral := absf(global_position.dot(lado))
 	var radial := Vector2(global_position.x, global_position.z).length()
 	var sinal := -1.0 if eu_dentro else 1.0
-	# alinhado com o vão e perto da muralha: atravessa
-	if lateral < MURO_PORTAO_MEIO * 0.7 and absf(radial - main.MURO_RAIO) < 4.0 and global_position.dot(dir) > 0.0:
+	# alinhado com o vão (na portaria desabada ele é bem mais largo) e perto da muralha: atravessa
+	var meio: float = g.LIVRE - 1.2 if g.desabado else MURO_PORTAO_MEIO * 0.7
+	if lateral < meio and absf(radial - main.MURO_RAIO) < 4.0 and global_position.dot(dir) > 0.0:
 		return dir * (main.MURO_RAIO - 3.0 * sinal)
 	return dir * (main.MURO_RAIO + 3.0 * sinal)
+
+
+## A portaria desabou na minha frente: espero o entulho assentar antes de entrar. Cada um no seu tempo, para o
+## bando não sair todo junto.
+func esperar_queda(tempo: float) -> void:
+	parado_left = maxf(parado_left, tempo * randf_range(0.75, 1.2))
+	retarget_cd = 0.0
+	if randf() < 0.4:
+		rugir()
 
 
 ## Os colossos têm os golpes deles: ver _telegraph e _strike em boss.gd.

@@ -190,6 +190,16 @@ func _mostrar(it: Dictionary, de_pe: bool) -> void:
 		col.set_deferred("disabled", not de_pe)
 
 
+## Tira um enfeite do mapa de vez: some, não dá recurso nem volta (o id dele continua valendo).
+func tirar(it: Dictionary) -> void:
+	_mostrar(it, false)
+	it["golpes"] = 0
+	it["refs"] = []
+	if it["col"] != null and is_instance_valid(it["col"]):
+		it["col"].queue_free()
+	it["col"] = null
+
+
 ## Guarda o transform já assentado no relevo de cada cópia (chamado depois do _assentar).
 func fixar_transforms() -> void:
 	for it in itens:

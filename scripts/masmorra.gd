@@ -9,6 +9,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
+const PortalVfx = preload("res://scripts/portal_vfx.gd")
 
 ## A caverna fica bem abaixo do mar de névoa, entre a vila e as regiões do norte (ninguém chega andando).
 const CENTRO := Vector3(0, -150, -70)
@@ -20,6 +21,9 @@ const CHANCE := 0.55
 const SERVOS := ["enfumado", "enfumado", "cuspidor", "rastejante"]
 ## A cinza-viva só vem daqui (e de alguns pedidos dos moradores): o Sino-Brasa pede ela para subir de nível.
 const RECOMPENSA := {"brasa": 10, "sal": 8, "pedra": 8, "cinza": 3}
+const COR_VEU := Color(0.62, 0.32, 1.0)
+## Quanto a boca pode virar para os lados (radianos): a câmera olha do sul e a pedra alta tem de ficar atrás.
+const GIRO := 0.55
 
 var main
 ## fechada, aberta (com o Guardião vivo) ou vencida (baú raro à mostra).
@@ -95,20 +99,15 @@ func _portal(texto: String, tipo: String) -> Node3D:
 	n.set_meta("tipo", tipo)
 	main.add_child(n)
 	if tipo == "entrada":
-		# lá fora: a boca da Fenda (buraco de pedra com cristais), o véu deitado sobre o buraco
-		Tripo.objeto(n, "ru_entrada_fenda", Vector3(4.6, 0, 0), 0.0, 6000)
-		var boca := Util.veu_portal(n, Vector2(2.9, 2.6), Color(0.45, 0.25, 0.75), Vector3(0, 0.6, 0))
-		boca.rotation.x = -PI / 2.0
+		# lá fora: a boca da Fenda (buraco de pedra com cristais), o vazio deitado sobre o buraco
+		var boca := Tripo.objeto(n, "ru_entrada_fenda", Vector3(4.6, 0, 0), 0.0, 6000)
+		boca.name = "Boca"
+		boca.set_meta("y", boca.position.y)
+		PortalVfx.criar(n, {"forma": PortalVfx.VAZIO, "deitado": true, "meio": Vector2(1.12, 1.12), "cor": COR_VEU, "pos": Vector3(-0.36, 0.62, 0), "piso": -0.62, "alcance": 4.0}).fechou.connect(func(): n.visible = aberta())
 	else:
 		for lado in [-1.0, 1.0]:
 			Tripo.objeto(n, "ru_rocha_caverna", Vector3(0, 2.8, 0), lado * 0.6 + (PI if lado < 0.0 else 0.0), 4000).position += Vector3(1.8 * lado, 0, 0)
-		Util.veu_portal(n, Vector2(2.7, 4.0), Color(0.45, 0.25, 0.75), Vector3(0, 1.7, 0))
-	var luz := OmniLight3D.new()
-	luz.light_color = Color(0.7, 0.45, 1.0)
-	luz.light_energy = 2.5
-	luz.omni_range = 7.0
-	luz.position = Vector3(0, 1.6, 1.0)
-	n.add_child(luz)
+		PortalVfx.criar(n, {"forma": PortalVfx.VAZIO, "meio": Vector2(1.25, 1.75), "cor": COR_VEU, "pos": Vector3(0, 1.85, 0.2), "piso": -1.85, "tras": 1.0})
 	Util.sign_label(n, texto, Vector3(0, 3.4, 0)).modulate = Color(0.85, 0.7, 1.0)
 	return n
 
@@ -350,13 +349,33 @@ func _process(delta: float) -> void:
 
 
 func _aplicar_visual() -> void:
-	entrada.visible = aberta()
-	var y: float = main.altura(entrada_pos) if entrada_pos != Vector3.ZERO else 0.0
-	entrada.global_position = entrada_pos + Vector3(0, y, 0)
-	if entrada_pos != Vector3.ZERO:
-		entrada.look_at(Vector3(0, y, 0), Vector3.UP)
+	var veu = entrada.get_node("Veu")
+	var mudou: bool = veu.aberto != aberta()
+	if aberta():
+		entrada.global_position = entrada_pos + Vector3(0, main.altura(entrada_pos), 0)
+		entrada.rotation.y = clampf(wrapf(Util.yaw_for((-entrada_pos).normalized()), -PI, PI), -GIRO, GIRO)
+	veu.abrir(aberta())
+	# com alguém perto o vazio fecha aos poucos e as pedras afundam com ele; só então a boca some
+	entrada.visible = aberta() or veu.visible
+	if mudou and veu.acordado():
+		_mexer_boca(aberta())
 	saida.visible = aberta()
+	saida.get_node("Veu").abrir(aberta(), false)
 	bau.visible = estado == "vencida" and not bau_aberto
+
+
+## As pedras da boca sobem do chão quando a Fenda abre e afundam quando ela fecha.
+func _mexer_boca(sobe: bool) -> void:
+	var boca: Node3D = entrada.get_node("Boca")
+	var y: float = boca.get_meta("y")
+	if sobe:
+		boca.position.y = y - 1.4
+	Fx.play_em("pedra", entrada.global_position, -2.0, 0.05, 0.6)
+	Fx.smoke(entrada.global_position + Vector3(0, 0.4, 0), 1.6)
+	var tw := boca.create_tween()
+	tw.tween_property(boca, "position:y", y if sobe else y - 1.6, 0.8 if sobe else 0.7).set_trans(Tween.TRANS_BACK if sobe else Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT if sobe else Tween.EASE_IN)
+	if not sobe:
+		tw.tween_callback(func(): boca.position.y = y)
 
 
 # ---------------------------------------------------------------- rede

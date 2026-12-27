@@ -65,6 +65,7 @@ const EstradaScript = preload("res://scripts/estrada.gd")
 const LajesScript = preload("res://scripts/lajes.gd")
 const PedrasScript = preload("res://scripts/pedras.gd")
 const DestaquesScript = preload("res://scripts/destaques.gd")
+const PortaisScript = preload("res://scripts/portais.gd")
 const AvisosObrasScript = preload("res://scripts/avisos_obras.gd")
 const AcampSolidoScript = preload("res://scripts/acampamento_solido.gd")
 ## Colisão das pedras e caminhos livres (contagens para os testes).
@@ -452,6 +453,8 @@ var travessia
 ## Pilares de Brasa, peças do artefato, Portais do Guardião, Arenas e acampamentos de cada terra.
 var exploracao
 var destaques
+## O que os portais fazem perto do jogador: acordar, zumbir e a travessia (portais.gd).
+var portais
 ## Setas e martelos em cima das construções que podem melhorar ou pedem conserto (avisos_obras.gd).
 var avisos_obras
 ## A construção ou formação grande de cada bioma, visível de longe (ver marcos.gd).
@@ -742,6 +745,11 @@ func _ready() -> void:
 	destaques.main = self
 	add_child(destaques)
 	destaques.montar()
+	portais = PortaisScript.new()
+	portais.name = "Portais"
+	portais.main = self
+	add_child(portais)
+	portais.abrir_vista()
 	avisos_obras = AvisosObrasScript.new()
 	avisos_obras.name = "AvisosObras"
 	avisos_obras.main = self
@@ -2767,6 +2775,9 @@ func _process(delta: float) -> void:
 		_auto_salvar = 90.0
 		_salvar_meio_se_der()
 
+	_conta_ataque -= delta
+	if _conta_ataque <= 0.0:
+		_contar_ataque()
 	_hud_da_vez(delta)
 
 
@@ -2867,9 +2878,11 @@ func _spawn_elite():
 
 func _start_day() -> void:
 	is_night = false
+	# de dia ninguém novo vem atacar a vila; quem já estava atacando continua até cair (pedido de 23/12)
 	levas.clear()
-	_sobras_ao_sol()
+	spawn_queue = 0
 	day += 1
+	_contar_ataque()
 	if not Rede.cliente():
 		pira.amanhecer()
 	phase_left = duracao_dia()
@@ -2894,7 +2907,7 @@ func _start_day() -> void:
 	_update_caravan()
 	if not desafio.ativo:
 		Save.save_season(self)  # o desafio é numa sentada só: sem salvamento
-	var extra := "Reforce a vila."
+	var extra := texto_ataque_de_dia() if vila_sob_ataque() else "Reforce a vila."
 	if chefe_da_noite(day) != "":
 		extra = "Esta noite vem algo grande. " + previsao_do_colosso()
 	elif chefe_da_noite(day + 1) != "":
@@ -2922,19 +2935,40 @@ func previsao_do_colosso() -> String:
 	return Elementos.previsao(kind, BossScript.NAMES[kind], Elementos.variante(kind, tempo))
 
 
-## Ensaio de balanceamento: os Enfumados da noite que sobram ao amanhecer se desfazem com o sol
-## (antes ficavam 30–60 batendo nos portões de dia, com o grupo fora colhendo). Guardas, bichos e colossos ficam.
-func _sobras_ao_sol() -> void:
-	if Rede.cliente():
-		return
-	for e in get_tree().get_nodes_in_group("enemies"):
-		if not is_instance_valid(e) or e.is_colossus or e.is_guard or e.bicho != "" or e.health <= 0.0:
-			continue
-		if masmorra != null and masmorra.dentro(e.global_position):
-			continue
-		if rng.randf() < 0.3:
-			Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 0.8)
-		e.queue_free()
+# ---- o ataque que continua de dia
+
+## Quantos monstros da noite ainda atacam a vila de dia (0 à noite). O anfitrião conta de meio em meio segundo;
+## o convidado recebe na fotografia rápida.
+var ataque_de_dia := 0
+var _conta_ataque := 0.0
+
+
+## A noite acabou, mas ainda há monstro dela atacando a vila? (vale também no convidado)
+func vila_sob_ataque() -> bool:
+	return ataque_de_dia > 0 and not is_night
+
+
+## Os monstros que atacam a vila, vivos (anfitrião). Não contam: o colosso, guardas, animais, as emboscadas do
+## dia e quem está na Fenda ou numa Arena.
+func atacantes() -> Array:
+	return get_tree().get_nodes_in_group("enemies").filter(func(e) -> bool:
+		return not (e.is_guard or e.is_colossus or e.emboscada or e.bicho != "" or e.kind == "boneco" \
+			or e.health <= 0.0 or e.is_queued_for_deletion() or masmorra.dentro(e.global_position)))
+
+
+func _contar_ataque() -> void:
+	_conta_ataque = 0.5
+	var antes := ataque_de_dia
+	ataque_de_dia = 0 if is_night else atacantes().size()
+	if antes > 0 and ataque_de_dia == 0 and not is_night:
+		Fx.play("sino", -4.0, 0.0)
+		aviso_para_todos("O último atacante caiu. A vila está em paz até o anoitecer.", false)
+
+
+func texto_ataque_de_dia() -> String:
+	if ataque_de_dia == 1:
+		return "Um Enfumado da noite ainda ataca a vila. Ele só para quando cair."
+	return "%d Enfumados da noite ainda atacam a vila. Eles só param quando caírem." % ataque_de_dia
 
 
 ## Sorteia (ou não) o evento da fase que começa. Nunca repete o anterior; noite de colosso fica sem evento.
@@ -3045,20 +3079,33 @@ static func rumo(de: Vector3, para: Vector3) -> String:
 	return nomes[posmod(int(round(ang / (PI / 4.0))), 8)]
 
 
+## Ponto sorteado no pé de uma rampa ou da passarela (a vila fica no alto do penhasco), fora dos lagos.
+func _no_pe_da_rampa(rampa: Dictionary) -> Vector3:
+	var dir: Vector3 = rampa["dir"]
+	var pos := Vector3.ZERO
+	for i in 12:
+		pos = rampa["pe"] + dir * rng.randf_range(0.0, 14.0) + Vector3(-dir.z, 0, dir.x) * rng.randf_range(-9.0, 9.0)
+		if not em_lago(pos, 1.5):
+			break
+	pos.y = altura(pos) + 0.3
+	return pos
+
+
+## O pé de rampa mais perto de `de` (para o monstro que ficou preso no meio do mapa).
+func pe_de_rampa(de: Vector3) -> Vector3:
+	var melhor: Dictionary = relevo.rampas[0]
+	for r in relevo.rampas:
+		if Util.flat_dist(de, r["pe"]) < Util.flat_dist(de, melhor["pe"]):
+			melhor = r
+	return _no_pe_da_rampa(melhor)
+
+
 ## As ondas sobem de fendas de névoa no chão, num anel em volta da vila (fora dos lagos).
 func _spawn_enemy(as_colossus: bool) -> void:
 	if as_colossus:
 		_spawn_boss(chefe_da_noite(day) if chefe_da_noite(day) != "" else "carapacu")
 		return
-	# sobem pelo pé das rampas e da passarela (a vila fica no alto do penhasco)
-	var pos := Vector3.ZERO
-	for i in 12:
-		var rampa: Dictionary = relevo.rampas[rng.randi() % relevo.rampas.size()]
-		var dir: Vector3 = rampa["dir"]
-		pos = rampa["pe"] + dir * rng.randf_range(0.0, 14.0) + Vector3(-dir.z, 0, dir.x) * rng.randf_range(-9.0, 9.0)
-		if not em_lago(pos, 1.5):
-			break
-	pos.y = altura(pos) + 0.3
+	var pos := _no_pe_da_rampa(relevo.rampas[rng.randi() % relevo.rampas.size()])
 	_make_enemy(_wave_kind(), pos)
 	if rng.randf() < 0.35:
 		Fx.smoke(pos + Vector3(0, 0.6, 0), 0.8)
@@ -3118,7 +3165,7 @@ func faixa_desejada() -> String:
 		return ""
 	if is_instance_valid(colossus):
 		return "colosso_" + String(colossus.kind)
-	return "noite" if is_night else "dia"
+	return "noite" if is_night or vila_sob_ataque() else "dia"
 
 
 func _silence(on: bool) -> void:
@@ -4706,6 +4753,8 @@ func _update_hud() -> void:
 		chips.append([String(dif()["nome"]), Color(0.8, 0.7, 0.6)])
 	elif evento != "" and Game.EVENTOS.has(evento):
 		chips.append([String(Game.EVENTOS[evento]["nome"]), Color(0.75, 0.6, 1.0)])
+	if vila_sob_ataque():
+		chips.append(["Vila sob ataque: %d" % ataque_de_dia, Color(1.0, 0.5, 0.4)])
 	if caravana.a_caminho():
 		chips.append(["Caravana %d%%%s" % [int(100.0 * caravana.vida / caravana.VIDA), "" if caravana.puxada() else "  ·  devagar (sem bicho puxando)"], Color(0.95, 0.85, 0.4)])
 	if masmorra.aberta():
@@ -4793,7 +4842,9 @@ func _objetivo_da_vez() -> Array:
 		# na guiada, a etapa "sobreviva à primeira noite" continua na tela
 		if not guia.is_empty() and String(guiada.ETAPAS[guiada.etapa][0]) == "noite":
 			return guia
-		return ["Defenda a vila", "Segure os portões e as torres até o amanhecer."]
+		return ["Defenda a vila", "Segure os portões e as torres até o amanhecer. Quem sobrar continua atacando de dia."]
+	if vila_sob_ataque():
+		return ["Defenda a vila", texto_ataque_de_dia()]
 	if not guia.is_empty():
 		return guia
 	return _objetivo_normal()
@@ -5315,6 +5366,9 @@ func _apply_save(data: Dictionary) -> void:
 		var nv: int = int(pn[i]) if i < pn.size() else int(data.get("muralha", 1))
 		if nv != int(gs[i].level):
 			gs[i].set_level(clampi(nv, 1, Game.PORTOES.size()), true)
+	var pv: Array = data.get("portoes_vida", [])
+	for i in mini(gs.size(), pv.size()):
+		gs[i].restaurar(float(pv[i]))
 	var vn: Array = data.get("vigias_niveis", [])
 	var vs := get_tree().get_nodes_in_group("vigias")
 	for i in mini(vs.size(), vn.size()):
@@ -5339,22 +5393,33 @@ func _apply_save(data: Dictionary) -> void:
 			s.health = minf(float(c["vida"]), s.max_health)
 	if bool(data.get("meio", false)):
 		_aplicar_meio(data)
+	_voltar_atacantes(data.get("inimigos", []))
+	_contar_ataque()
 	hud.show_message("%s\nTemporada retomada%s." % [texto_dia(), " de onde parou" if bool(data.get("meio", false)) else ""], 4.0)
 
 
 # ---------------------------------------------------------------- salvar no meio da temporada
 
+## Os monstros que atacam a vila, para o salvamento: [tipo, x, z, vida].
+func foto_atacantes() -> Array:
+	return atacantes().map(func(e) -> Array: return [e.kind, e.global_position.x, e.global_position.z, e.health])
+
+
+func _voltar_atacantes(lista: Array) -> void:
+	for d in lista:
+		if not (d is Array) or d.size() < 4:
+			continue
+		var e = _make_enemy(String(d[0]), Vector3(float(d[1]), 0.3, float(d[2])))
+		if e != null:
+			e.health = minf(float(d[3]), e.max_health)
+
+
 ## O momento exato da temporada, para continuar de onde parou (vai junto do salvamento normal).
 func foto_do_meio() -> Dictionary:
-	var ini: Array = []
 	var col := {}
-	for e in get_tree().get_nodes_in_group("enemies"):
-		if not is_instance_valid(e) or e.is_guard or e.kind == "boneco" or masmorra.dentro(e.global_position):
-			continue
-		if e == colossus:
-			col = {"tipo": e.kind, "variante": e.variante, "vida": e.health, "x": e.global_position.x, "z": e.global_position.z, "fase": int(e.fase), "escudo": int(e.shield), "ninho": ninho_atual}
-			continue
-		ini.append([e.kind, e.global_position.x, e.global_position.z, e.health])
+	if is_instance_valid(colossus) and colossus.health > 0.0:
+		var e = colossus
+		col = {"tipo": e.kind, "variante": e.variante, "vida": e.health, "x": e.global_position.x, "z": e.global_position.z, "fase": int(e.fase), "escudo": int(e.shield), "ninho": ninho_atual}
 	return {
 		"meio": true,
 		"fase": phase_left,
@@ -5363,7 +5428,6 @@ func foto_do_meio() -> Dictionary:
 		"levas": levas.duplicate(true),
 		"leva_atual": leva_atual,
 		"fila": spawn_queue,
-		"inimigos": ini,
 		"colosso": col,
 		# o pedido tem Vector3 dentro, que o JSON viraria texto: vai como var_to_str
 		"missao": var_to_str(missoes.foto()),
@@ -5390,12 +5454,6 @@ func _aplicar_meio(data: Dictionary) -> void:
 	leva_atual = int(data.get("leva_atual", 0))
 	spawn_queue = int(data.get("fila", 0))
 	spawn_timer = 1.0
-	for d in data.get("inimigos", []):
-		if not (d is Array) or d.size() < 4:
-			continue
-		var e = _make_enemy(String(d[0]), Vector3(float(d[1]), 0.3, float(d[2])))
-		if e != null:
-			e.health = minf(float(d[3]), e.max_health)
 	var col: Dictionary = data.get("colosso", {})
 	if not col.is_empty():
 		_spawn_boss(String(col["tipo"]), int(col.get("ninho", -1)), String(col.get("variante", "?")))
@@ -5507,7 +5565,7 @@ func portao_caiu(g) -> void:
 	var quem: Array = []
 	for n in defesa.lutadores():
 		quem.append(n.npc_name().split(" ")[0])
-	var texto := ("%s desabou!" if g.desabado else "%s caiu!") % g.nome
+	var texto := "%s desabou!" % g.nome
 	if not quem.is_empty():
 		if quem.size() == 1:
 			texto += " %s pega as armas." % quem[0]
@@ -5612,6 +5670,7 @@ func _talk(npc) -> void:
 const DICAS_PIPA := [
 	"De dia, junte madeira, pedra e sal-cristal pelos biomas em volta da vila. Baús espalhados guardam surpresas.",
 	"À noite os Enfumados sobem da névoa. Muros e torres-brasa perto dos portões ajudam muito.",
+	"Portão sem vida desaba inteiro, com o muro do lado. E os Enfumados que sobram da noite continuam atacando de dia, até o último cair!",
 	"Quando um colosso surge num ninho, o minimapa mostra onde. Dá para enfrentá-lo no caminho, antes que chegue ao sino.",
 	"Colossos derrubados soltam fragmentos do Sino-Mãe e, às vezes, armas lendárias.",
 	"A sua classe vale para a partida inteira, e toda partida começa no nível 1. Suba de nível e escolha as habilidades na árvore.",
@@ -5869,7 +5928,8 @@ func _set_muralha(n: int) -> void:
 	muralha_nivel = clampi(n, 1, Game.MURALHA.size())
 	for m in get_tree().get_nodes_in_group("muralha"):
 		if not m.portao:
-			m.set_level(muralha_nivel, true)
+			# o trecho que tombou com a portaria só volta de pé junto com ela
+			m.set_level(muralha_nivel, not m.tombado)
 	_niveis_nas_obras()
 
 
@@ -5994,12 +6054,15 @@ func _consertar_torre(s) -> void:
 
 
 func _repair_muralha() -> void:
-	# com o colosso em cima da ruína não dá para erguer a portaria em volta dele
-	if is_instance_valid(colossus) and colossus.health > 0.0:
-		for g in get_tree().get_nodes_in_group("portoes"):
-			if g.desabado and Util.flat_dist(g.global_position, colossus.global_position) < 14.0:
+	# com monstro em cima da ruína não dá para erguer a portaria em volta dele
+	for g in get_tree().get_nodes_in_group("portoes"):
+		var quem = g.em_cima()
+		if quem != null:
+			if quem.is_colossus:
 				hud.toast("O colosso está em cima do portão. Afaste-o ou derrube-o antes de reerguer.")
-				return
+			else:
+				hud.toast("Há monstros nos escombros: %s. Derrube-os antes de reerguer." % g.nome)
+			return
 	if not Game.pay_cost(custo_conserto()):
 		hud.toast("Falta material.")
 		return
@@ -6623,7 +6686,7 @@ func foto_rapida() -> Dictionary:
 		coltx = colossus.boss_status()
 		colinfo = colossus.boss_info()
 	return {
-		"dia": day, "noite": is_night, "fase": phase_left, "estado": state, "preparo": preparo,
+		"dia": day, "noite": is_night, "atq": ataque_de_dia, "fase": phase_left, "estado": state, "preparo": preparo,
 		"sino": [bell.health, bell.max_health, bell.level], "frag": Game.fragments, "est": Game.stock, "moch": Game.mochilas,
 		"jog": jog, "ini": ini, "col": col, "coltx": coltx, "colinfo": colinfo, "ninho": ninho_atual,
 		"tob": [tobias.visible, tobias.global_position, tobias.rotation.y, caravana.vida, caravana.estado],
@@ -6699,9 +6762,16 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	day = int(f["dia"])
 	phase_left = float(f["fase"])
 	var noite: bool = f["noite"]
+	var atq := int(f.get("atq", 0))
+	if vila_sob_ataque() and atq == 0 and not noite:
+		Fx.play("sino", -4.0, 0.0)  # o último atacante caiu (o aviso vem do anfitrião)
+	ataque_de_dia = atq
 	if not antes.is_empty() and noite != is_night:
 		Fx.play("noite" if noite else "sino", -2.0, 0.0)
-		hud.show_message(("Noite %d\nOs Enfumados sobem da névoa!" if noite else "Dia %d\nReforce a vila.") % day, 4.0)
+		if not noite and atq > 0:
+			hud.show_message("Dia %d\n%s" % [day, texto_ataque_de_dia()], 4.0)
+		else:
+			hud.show_message(("Noite %d\nOs Enfumados sobem da névoa!" if noite else "Dia %d\nReforce a vila.") % day, 4.0)
 	is_night = noite
 	if f["estado"] != state:
 		state = f["estado"]
@@ -6916,6 +6986,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 
 
 func aplicar_foto_lenta(f: Dictionary) -> void:
+	var primeira := ultima_foto_lenta.is_empty()
 	ultima_foto_lenta = f
 	masmorra.aplicar_rede(f.get("fenda", []))
 	resgates.aplicar_rede(f.get("resgates", []))
@@ -6967,7 +7038,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	var trechos := get_tree().get_nodes_in_group("muralha")
 	var mur: Array = f["mur"]
 	for i in mini(trechos.size(), mur.size()):
-		trechos[i].aplicar_vida(float(mur[i]))
+		trechos[i].aplicar_vida(float(mur[i]), primeira)
 	var vigias := get_tree().get_nodes_in_group("vigias")
 	var vig: Array = f["vig"]
 	for i in mini(vigias.size(), vig.size()):
