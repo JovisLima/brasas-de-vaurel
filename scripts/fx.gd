@@ -429,7 +429,11 @@ func _ruidos() -> Texture2D:
 
 ## Rolo de fumaça virado para a câmera (chaminé, incêndio, vapor), com `tam` metros: recebe a luz da cena e se rasga com a
 ## idade (fumaca_ar.gdshader). `brasa`: quanto o fogo de onde ele saiu o acende por baixo.
+## Quem pede igual recebe a mesma malha e o mesmo material.
 func malha_fumaca(tam: float, cor: Color, brasa: float = 0.0) -> QuadMesh:
+	var chave := "%.2f|%s|%.2f" % [tam, cor.to_html(), brasa]
+	if _malhas_fumaca.has(chave):
+		return _malhas_fumaca[chave]
 	var m := ShaderMaterial.new()
 	m.shader = load("res://scripts/fumaca_ar.gdshader")
 	m.set_shader_parameter("ruidos", _ruidos())
@@ -438,7 +442,11 @@ func malha_fumaca(tam: float, cor: Color, brasa: float = 0.0) -> QuadMesh:
 	var q := QuadMesh.new()
 	q.size = Vector2(tam, tam)
 	q.material = m
+	_malhas_fumaca[chave] = q
 	return q
+
+
+var _malhas_fumaca := {}
 
 
 func curva_cresce(de: float, ate: float) -> Curve:

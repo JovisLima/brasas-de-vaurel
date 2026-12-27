@@ -5,6 +5,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Festa = preload("res://scripts/vfx_mundo/festa.gd")
+const Basico = preload("res://scripts/vfx_basico.gd")
 
 ## Faixas de loot [mínimo, máximo] por material.
 var loot := {"madeira": Vector2i(4, 10), "pedra": Vector2i(3, 8), "brasa": Vector2i(2, 5)}
@@ -12,6 +13,8 @@ var hit_radius := 0.8
 var opened := false
 var lid: Node3D
 var glow: OmniLight3D
+## Fagulhas douradas que escapam da tampa enquanto ele está cheio.
+var brilho: CPUParticles3D
 
 
 func _ready() -> void:
@@ -27,6 +30,15 @@ func _ready() -> void:
 	glow.light_energy = 0.8
 	glow.position = Vector3(0, 1.0, 0)
 	add_child(glow)
+	brilho = Basico.fagulhas_sempre(Color(1.0, 0.76, 0.3), 5, 0.42, 0.75, 0.4, 1.7)
+	brilho.position = Vector3(0, 0.7, 0)
+	brilho.add_to_group("particulas_fixas")  # para quando está fora da tela
+	add_child(brilho)
+
+
+func _cheio(sim: bool) -> void:
+	glow.visible = sim
+	brilho.emitting = sim
 
 
 ## Abre e devolve o texto do que foi encontrado (vazio se já estava aberto).
@@ -34,7 +46,7 @@ func open_chest(quem = null) -> String:
 	if opened:
 		return ""
 	opened = true
-	glow.visible = false
+	_cheio(false)
 	var t := create_tween()
 	t.tween_property(lid, "position:y", 0.4, 0.12)
 	t.tween_property(lid, "position:y", 0.0, 0.15)
@@ -60,7 +72,7 @@ func _festa(quem = null) -> void:
 
 func refill() -> void:
 	opened = false
-	glow.visible = true
+	_cheio(true)
 	Modelos.tingir(lid, Color.WHITE)
 
 
@@ -69,7 +81,7 @@ func set_aberto(aberto: bool) -> void:
 	if aberto == opened:
 		return
 	opened = aberto
-	glow.visible = not aberto
+	_cheio(not aberto)
 	if aberto:
 		_festa()
 	Modelos.tingir(lid, Color(0.6, 0.6, 0.6) if aberto else Color.WHITE)

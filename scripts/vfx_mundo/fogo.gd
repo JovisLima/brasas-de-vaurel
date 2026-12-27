@@ -3,7 +3,7 @@
 extends RefCounted
 
 const MOSTRA := ["vila", "tocha", "fogueira", "fogueira_azul", "fogueira_roxa", "forja", "brasas", "brasas_centelha", "incendio", "chamine",
-	"vapor", "pega", "vagalumes", "pontos_vivos", "lanterna", "vulcao", "lava", "cinzas_voando", "neve", "folhas"]
+	"vapor", "pega", "vagalumes", "pontos_vivos", "lanterna", "vulcao", "lava", "cinzas_voando", "neve", "folhas", "bau"]
 
 
 static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
@@ -108,6 +108,8 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 			load("res://scripts/forte_acampamento.gd")._lanterna(ln, "Luz")
 			_lenha(no)
 			load("res://scripts/forte_acampamento.gd")._faiscas(no, Vector3(0, 0.4, 0))
+		"bau":
+			no.add_child(load("res://scripts/chest.gd").new())
 		"vulcao", "lava", "cinzas_voando", "neve", "folhas":
 			var vm = load("res://scripts/vida_mapa.gd").new()
 			vm.main = raiz

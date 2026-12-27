@@ -108,7 +108,7 @@ func _vulcao(centro: Vector3) -> void:
 	brasas.scale_amount_max = 6.5
 	# coluna de fumaça escura, levada pelo vento: rolos que recebem a luz da cena e saem acesos da cratera
 	var p := CPUParticles3D.new()
-	p.amount = 40
+	p.amount = 32
 	p.lifetime = 14.0
 	p.preprocess = 14.0
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -122,7 +122,7 @@ func _vulcao(centro: Vector3) -> void:
 	p.angle_max = 180.0
 	p.scale_amount_min = 0.75
 	p.scale_amount_max = 1.25
-	p.scale_amount_curve = Fx.curva_cresce(0.55, 2.6)
+	p.scale_amount_curve = Fx.curva_cresce(0.55, 2.2)
 	p.mesh = Fx.malha_fumaca(16.0, Color(0.2, 0.18, 0.18), 0.9)
 	var ramp := Gradient.new()
 	ramp.offsets = PackedFloat32Array([0.0, 0.06, 0.5, 1.0])

@@ -26,9 +26,11 @@ void vertex() {
 	float sx = length(MODEL_MATRIX[0].xyz);
 	float sy = length(MODEL_MATRIX[1].xyz);
 	// chama pequena é ligeira, chama grande sobe mais devagar
-	ritmo = 1.15 / sqrt(max(sy, 0.3));
+	// (em degraus: enquanto ela cresce ou murcha, o ritmo mudando a cada quadro faria o desenho pular)
+	float porte = exp2(round(log2(max(sy, 0.25))));
+	ritmo = 1.15 / sqrt(max(porte, 0.3));
 	// e tem mais desenho dentro, para não virar um borrão liso
-	miudo = clamp(sqrt(sy), 0.75, 1.9);
+	miudo = clamp(sqrt(porte), 0.75, 1.9);
 	// em pé (eixo Y do mundo) e de frente para a câmera
 	vec3 para_cam = INV_VIEW_MATRIX[3].xyz - centro;
 	para_cam.y = 0.0;

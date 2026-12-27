@@ -85,7 +85,6 @@ var _relogio := 0.0
 var _som := 0.0
 ## Convidado: chamas diferentes das do anfitrião na última foto.
 var _diferente := {}
-var _malhas_rolo := {}
 
 
 func _exit_tree() -> void:
@@ -491,11 +490,8 @@ func aplicar_rede(apagadas: Array) -> void:
 
 ## Rolos que sobem uma vez e se rasgam (Fx.malha_fumaca): a luz da cena bate neles. `junto` 1 = saem todos de uma vez.
 func _rolos(no: Node3D, tam: float, cor: Color, qtd: int, vida: float, junto: float, alfa: float, brasa: float = 0.0) -> CPUParticles3D:
-	var chave := "%.2f|%s|%.2f" % [tam, cor.to_html(false), brasa]
-	if not _malhas_rolo.has(chave):
-		_malhas_rolo[chave] = Fx.malha_fumaca(tam, cor, brasa)
 	var r := CPUParticles3D.new()
-	r.mesh = _malhas_rolo[chave]
+	r.mesh = Fx.malha_fumaca(tam, cor, brasa)
 	r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	r.one_shot = true
 	r.emitting = false
