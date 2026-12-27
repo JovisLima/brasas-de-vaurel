@@ -188,7 +188,7 @@ static func nivel(raiz: Node, quem: Node3D) -> void:
 	for i in fatias:
 		var a := TAU * i / fatias
 		M.friso(raiz, o, 3.3, OURO, {"vel": 9.0, "dura": 1.15, "meio_ang": PI / fatias, "rumo": Vector3(sin(a), 0, cos(a)), "atraso": 0.07 * i,
-				"letra": 0.5, "faixas": Vector3(0.62, 0.9, 1.2)})
+				"letra": 0.5, "faixas": Vector3(0.62, 0.9, 1.2), "frente": 0.0})
 	K.circulo(raiz, o, 1.75, "sino", OURO, {"partes": 8, "abre": 0.4, "segura": 0.65, "some": 0.55, "gira": 0.08, "enche": 0.1, "traco": 0.035})
 	M.clarao(raiz, o, 3.4, OURO, {"dura": 1.4, "tinge": 0.85, "escurece": 0.3, "brilho": 0.3, "luz": 1.8, "atraso": 0.26})
 	M.coluna(quem, o, 0.8, 4.4, OURO, {"dura": 1.1, "corpo": 0.2, "afina": 0.3, "brilho": 0.3, "atraso": 0.28})

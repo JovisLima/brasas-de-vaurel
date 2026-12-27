@@ -841,7 +841,7 @@ static func pecas(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary = {}
 
 ## Letras de sino gravadas no chão em faixas, até `raio` m: acendem quando o som passa por elas e esfriam.
 ## op: "vel" (20 m/s), "dura" (1,2 s), "rumo" + "meio_ang" (só uma fatia), "letra" (0,09 do raio, até 1 m), "torto" (0; 1 = sino
-##   rachado), "faixas" (Vector3, frações do raio).
+##   rachado), "faixas" (Vector3, frações do raio), "frente" (1; 0 = sem a onda clara que corre, só as letras).
 static func friso(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -856,6 +856,7 @@ static func friso(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Di
 	m.set_shader_parameter("meio_ang", float(op.get("meio_ang", PI)))
 	m.set_shader_parameter("letra", float(op.get("letra", clampf(raio * 0.1, 0.35, 1.05))))
 	m.set_shader_parameter("torto", float(op.get("torto", 0.0)))
+	m.set_shader_parameter("luz_frente", float(op.get("frente", 1.0)))
 	if op.has("faixas"):
 		m.set_shader_parameter("faixas", op["faixas"])
 	m.set_shader_parameter("semente", randf())
