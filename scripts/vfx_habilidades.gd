@@ -402,13 +402,14 @@ static func _chuva(e: Efeito) -> void:
 static func _onda_choque(e: Efeito) -> void:
 	for i in 3:
 		var l: Array = []
-		var n := C.n(9 + 5 * i)
+		var n := C.n(10 + 6 * i)
 		for j in n:
 			var d := Vector3.FORWARD.rotated(CIMA, TAU * (j + randf_range(-0.2, 0.2)) / n)
-			var h := (0.85 + 0.32 * i) * randf_range(0.8, 1.2)
-			l.append({"pos": _chao(e, e.pos + d * e.raio * (0.36 + 0.3 * i)), "altura": h, "largura": h * 1.15, "pende": d * 0.95, "atraso": 0.085 * i + randf() * 0.02})
-		M.espinhos(e.main, l, e.pal, {"vida": 0.6, "some": 0.35})
-	M.impacto(e.main, e.pos, 1.5, e.pal, {"clarao": M._com(G.CHAO, {"raio2": e.raio}), "peso": 0.9, "lajes": false, "cratera": {"vida": 2.2}, "petalas": {"pontas": "lasca"}})
+			var h := (0.95 + 0.4 * i) * randf_range(0.75, 1.25)
+			l.append({"pos": _chao(e, e.pos + d * e.raio * (0.36 + 0.3 * i)), "altura": h, "largura": h * 0.72, "pende": d * 0.85, "atraso": 0.085 * i + randf() * 0.02})
+		M.espinhos(e.main, l, e.pal, {"vida": 0.6, "some": 0.35, "brilho": 0.6, "esfria": 0.28})
+	M.clarao(e.main, e.pos, e.raio * 1.05, e.pal, G.CHAO)
+	M.impacto(e.main, e.pos, 1.5, e.pal, {"clarao": false, "peso": 0.9, "lajes": false, "cratera": {"vida": 2.2}, "petalas": {"pontas": "lasca"}})
 	K.aro(e.main, _deitado(e.pos + CIMA * 0.2), 0.5, e.raio, e.pal, {"pontas": "chama", "lambe": 0.6, "largura": 1.0, "some": 0.42, "corre": 2.0})
 	_atordoa(e, e.raio, e.dur)
 
