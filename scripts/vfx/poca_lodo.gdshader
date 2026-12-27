@@ -1,5 +1,5 @@
 // Poça de lodo: a mancha se espalha, treme com o tombo do que caiu nela, borbulha e seca da beira para dentro.
-// Malha: _grade do vfx_malhas, colada no relevo. Só visual. Uso: vfx_malhas.poca.
+// Malha: _grade do vfx_malhas, colada no relevo. Só visual. Uso: vfx_malhas.poca; vfx_mundo/festa.poca_viva (a que não seca).
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back, diffuse_burley, specular_schlick_ggx;
 #include "res://scripts/vfx/comum.gdshaderinc"
@@ -12,8 +12,13 @@ uniform float seca = 1.4;     // s finais em que ela some
 uniform float bolhas = 0.6;   // 0–1: quantas
 uniform float calor = 0.3;
 uniform float semente = 0.0;
+uniform float viva = 0.0;     // 1 = poça do mapa: já nasce aberta, anda pelo TIME e não seca
 
 varying vec2 v_p;
+
+float hora() {
+	return viva > 0.5 ? 30.0 + TIME : t;
+}
 
 // inclinação do relevo de uma bolha que incha e estoura em cada célula; w = película (0 fora, 1 em cima)
 vec3 bolha(vec2 p) {
@@ -28,9 +33,9 @@ vec3 bolha(vec2 p) {
 				continue;
 			}
 			float b = acaso(c.x * 31.1 + c.y * 17.9 + 4.0);
-			float hora = t * (0.35 + 0.4 * b) + b * 7.0;
-			float fase = fract(hora);
-			vec2 meio = (c + 0.5 + (vec2(acaso(floor(hora) + b * 40.0), acaso(floor(hora) + a * 90.0)) - 0.5) * 0.7) * LADO;
+			float vez = hora() * (0.35 + 0.4 * b) + b * 7.0;
+			float fase = fract(vez);
+			vec2 meio = (c + 0.5 + (vec2(acaso(floor(vez) + b * 40.0), acaso(floor(vez) + a * 90.0)) - 0.5) * 0.7) * LADO;
 			vec2 q = p - meio;
 			float d = length(q);
 			float cresce = smoothstep(0.0, 0.8, fase);
@@ -64,8 +69,9 @@ void fragment() {
 	vec2 dir = v_p / max(d, 0.001);
 	float contorno = textureLod(ruidos, dir * 0.06 + semente, 2.0).b;
 	float miudo = texture(ruidos, v_p * 0.3 + semente * 3.0).b;
-	float cheia = raio * mix(0.72, 1.0, contorno) * mola(t / abre);
-	float some = smoothstep(vida - seca, vida, t);
+	float h = hora();
+	float cheia = raio * mix(0.72, 1.0, contorno) * mola(h / abre);
+	float some = smoothstep(vida - seca, vida, h) * (1.0 - viva);
 	cheia *= 1.0 - 0.35 * some;
 	float ate = cheia - d + (miudo - 0.5) * 0.22;      // m até a beira, por dentro
 	float a = smoothstep(0.0, 0.07, ate);
@@ -78,14 +84,14 @@ void fragment() {
 	vec3 alb;
 	vec3 emi;
 	// a mancha gira devagar em volta do meio: molhado parado, e não tábua
-	float giro = 1.6 / (1.0 + d) + 0.1 * t;
+	float giro = 1.6 / (1.0 + d) + 0.1 * h;
 	vec2 q = mat2(vec2(cos(giro), sin(giro)), vec2(-sin(giro), cos(giro))) * v_p;
-	float relevo = lodo(q * 1.4 + semente * 9.0, ABERTO, 0.0, calor * exp(-t * 1.6), alb, emi);
+	float relevo = lodo(q * 1.4 + semente * 9.0, ABERTO, 0.0, calor * exp(-h * 1.6), alb, emi);
 	vec3 b = bolha(v_p) * smoothstep(0.1, 0.5, ate);
 	// lábio grosso na beira e ondas em roda do que caiu
 	float labio = smoothstep(0.45, 0.0, ate);
 	vec2 g = dir * labio * 2.2;
-	g += dir * cos(d * 5.0 - t * 11.0) * 0.55 * exp(-t * 1.5) * exp(-d * 0.18);
+	g += dir * cos(d * 5.0 - h * 11.0) * 0.55 * exp(-h * 1.5) * exp(-d * 0.18);
 	g -= b.xy;
 	vec3 n = normalize(vec3(g.x, 1.0, g.y));
 	alb *= 0.5 + 0.6 * labio * smoothstep(0.0, 0.16, ate);

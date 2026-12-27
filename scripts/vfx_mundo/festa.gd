@@ -20,6 +20,8 @@ const Tripo = preload("res://scripts/tripo.gd")
 const CIMA := Vector3.UP
 const OURO := {"nucleo": Color(1.0, 0.96, 0.84), "energia": Color(1.0, 0.64, 0.18), "borda": Color(0.34, 0.15, 0.04), "fumaca": Color(0.5, 0.42, 0.32),
 	"acento": Color(1.0, 0.86, 0.5), "queimado": Color(0.09, 0.05, 0.02), "materia": "bronze"}
+const LODO := {"nucleo": Color(0.56, 0.6, 0.34), "energia": Color(0.25, 0.26, 0.13), "borda": Color(0.1, 0.1, 0.055), "cor_a": Color(0.18, 0.18, 0.125),
+	"cor_b": Color(0.39, 0.39, 0.255), "cor_c": Color(0.63, 0.66, 0.42)}
 const BRASA := {"nucleo": Color(1.0, 0.93, 0.7), "energia": Color(1.0, 0.46, 0.1), "borda": Color(0.36, 0.09, 0.03), "fumaca": Color(0.4, 0.33, 0.29),
 	"acento": Color(1.0, 0.78, 0.32), "queimado": Color(0.08, 0.04, 0.02), "materia": "magma"}
 const VIDA := {"nucleo": Color(1.0, 1.0, 0.88), "energia": Color(0.3, 0.86, 0.68), "borda": Color(0.03, 0.24, 0.2), "fumaca": Color(0.66, 0.82, 0.76),
@@ -459,11 +461,18 @@ static func facho(pai: Node3D, cor: Color, altura: float = 6.5) -> Node3D:
 static func poca_viva(pai: Node3D, pos: Vector3, raio: float, lodo: bool = false) -> void:
 	if not _pode(pai):
 		return
-	var p := {"nucleo": Color(0.56, 0.6, 0.34), "energia": Color(0.25, 0.26, 0.13), "borda": Color(0.1, 0.1, 0.055)} if lodo \
-			else {"nucleo": Color(1.0, 0.86, 0.5), "energia": Color(1.0, 0.36, 0.06), "borda": Color(0.4, 0.05, 0.01)}
-	var m := M._mat("poca_viva", p, {})
+	var m: ShaderMaterial
+	if lodo:
+		# o mesmo lodo da Mãe-Lodo (vfx/poca_lodo.gdshader), puxado para o verde do charco
+		m = M._mat("poca_lodo", LODO, {})
+		for k in ["cor_a", "cor_b", "cor_c"]:
+			m.set_shader_parameter(k, LODO[k])
+		m.set_shader_parameter("viva", 1.0)
+		m.set_shader_parameter("bolhas", 0.75)
+		m.set_shader_parameter("calor", 0.0)
+	else:
+		m = M._mat("poca_viva", {"nucleo": Color(1.0, 0.86, 0.5), "energia": Color(1.0, 0.36, 0.06), "borda": Color(0.4, 0.05, 0.01)}, {})
 	m.set_shader_parameter("raio", raio)
-	m.set_shader_parameter("lodo", 1.0 if lodo else 0.0)
 	m.set_shader_parameter("semente", randf())
 	m.set_shader_parameter("segue", 1.0)
 	var mi := M._peca(pai, "PocaViva", M._grade(Vector2(raio, raio)), m, pai.global_transform * pos, 0.0)
