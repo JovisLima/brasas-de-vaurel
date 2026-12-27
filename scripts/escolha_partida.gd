@@ -118,6 +118,14 @@ func _ready() -> void:
 	_rodape = Pecas.linha(12)
 	_rodape.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(_rodape)
+	visibility_changed.connect(_isolar)
+
+
+## Aberta, as setas e o controle não escapam para os botões que ficaram atrás.
+func _isolar() -> void:
+	for c in get_parent().get_children():
+		if c != self and c is Control:
+			c.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if visible else Control.FOCUS_BEHAVIOR_INHERITED
 
 
 func mostrar() -> void:

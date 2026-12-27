@@ -45,6 +45,14 @@ var _vagas: Array = []
 var _avisos: VBoxContainer
 var _preto: ColorRect
 var _arrasto := 0.0
+## Desenhos das teclas que trocam de aba: [tecla, nome no teclado, nome no controle].
+var _dicas: Array = []
+var _no_controle := false
+## Último botão com o foco nesta tela, onde ele estava e há quantos quadros ninguém tem o foco (ver _cuidar_do_foco).
+var _em_foco: Control
+var _onde := Vector2.INF
+var _sem_foco := 0
+var _com_teclas := false
 
 
 func _init() -> void:
@@ -104,7 +112,7 @@ func _montar_barra() -> void:
 	var logo := Pecas.imagem(load("res://assets/marca/logo.png"), Vector2(92, BARRA - 6.0))
 	h.add_child(logo)
 	h.add_child(_espaco(10))
-	h.add_child(Pecas.tecla("Q"))
+	h.add_child(_dica("Q", "LB"))
 	_linha_abas = Pecas.linha(4)
 	h.add_child(_linha_abas)
 	for id in ABAS:
@@ -118,7 +126,7 @@ func _montar_barra() -> void:
 		b.pressed.connect(ir_para.bind(id))
 		_linha_abas.add_child(b)
 		_botoes[id] = b
-	h.add_child(Pecas.tecla("E"))
+	h.add_child(_dica("E", "RB"))
 	h.add_child(_espaco(0, true))
 	var chip := Pecas.selo("0", Pecas.DOURADO, 18)
 	chip.tooltip_text = "Lascas de Sino: a moeda da Loja, que toda partida rende"
@@ -131,13 +139,19 @@ func _montar_barra() -> void:
 	_gente.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_gente.custom_minimum_size.x = 88
 	h.add_child(_gente)
-	h.add_child(_botao_da_barra("engrenagem", "Opções", func(): if not cena.comecando: cena._open_options(func(): pass)))
+	h.add_child(_botao_da_barra("engrenagem", "Opções", _abrir_opcoes))
 	h.add_child(_botao_da_barra("sair", "Sair do jogo", _sair_do_jogo))
 	_avisos = Pecas.coluna(6)
 	_avisos.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_avisos.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_avisos.offset_top = BARRA + 12.0
 	_topo.add_child(_avisos)
+
+
+func _dica(teclado: String, controle: String) -> Control:
+	var t := Pecas.tecla(teclado)
+	_dicas.append([t.get_child(0), teclado, controle])
+	return t
 
 
 func _espaco(largura: float, estica := false) -> Control:
@@ -202,6 +216,8 @@ func ir_para(id: String) -> void:
 		paginas[aba].fechar()
 		paginas[aba].visible = false
 	aba = ""  # desfazer a prévia redesenha a aba atual, e agora não há nenhuma
+	_em_foco = null
+	_onde = Vector2.INF
 	cena.experimentar({})
 	aba = id
 	if not paginas.has(id):
@@ -285,7 +301,14 @@ func _placa(id: int, quantos: int) -> Control:
 
 ## Os nomes seguem as cabeças e os "+" os pedestais vazios.
 func _process(_delta: float) -> void:
-	if raiz == null or not _nomes.visible:
+	if raiz == null:
+		return
+	_cuidar_do_foco()
+	if _no_controle != Game.usando_controle:
+		_no_controle = Game.usando_controle
+		for d in _dicas:
+			d[0].text = d[2] if _no_controle else d[1]
+	if not _nomes.visible:
 		return
 	for id in _placas:
 		if cena.palco.bonecos.has(id):
@@ -336,6 +359,50 @@ func _menu_de(id: int) -> void:
 
 # ---------------------------------------------------------------- teclado e controle
 
+func _input(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton:
+		_com_teclas = false
+	elif ev is InputEventKey or ev is InputEventJoypadButton or (ev is InputEventJoypadMotion and absf(ev.axis_value) > 0.5):
+		_com_teclas = true
+
+
+## Quem navega por teclado ou controle nunca fica sem um botão aceso: refazer uma página apaga o botão, e trocar de
+## aba ou fechar um menu tira o foco dele. Volta para o mesmo botão ou, se ele sumiu, para o mais perto dali.
+func _cuidar_do_foco() -> void:
+	var dono := get_viewport().gui_get_focus_owner()
+	if dono != null:
+		_sem_foco = 0
+		if raiz.is_ancestor_of(dono):
+			_em_foco = dono
+			_onde = dono.get_global_rect().get_center()
+		return
+	_sem_foco += 1
+	# dois quadros de folga: uma página refeita ainda está se arrumando
+	if _sem_foco < 3 or not _com_teclas or not visible or aba == "" or cena.menu.is_open or cena.comecando:
+		return
+	var melhor: Control = _em_foco if is_instance_valid(_em_foco) and _pega_foco(_em_foco) else null
+	if melhor == null:
+		for c in paginas[aba].find_children("*", "Control", true, false):
+			if _pega_foco(c) and (melhor == null or _longe(c) < _longe(melhor)):
+				melhor = c
+	if melhor != null:
+		melhor.grab_focus()
+
+
+static func _pega_foco(c: Control) -> bool:
+	return (c is LineEdit or (c is BaseButton and not c.disabled)) and c.is_inside_tree() and c.is_visible_in_tree() \
+		and c.get_focus_mode_with_override() == Control.FOCUS_ALL
+
+
+func _longe(c: Control) -> float:
+	return 0.0 if _onde == Vector2.INF else c.get_global_rect().get_center().distance_to(_onde)
+
+
+func _abrir_opcoes() -> void:
+	if not cena.comecando:
+		cena._open_options(func(): pass)
+
+
 func _unhandled_input(ev: InputEvent) -> void:
 	if not visible or cena.comecando or cena.cenas.em_historia() or cena.menu.is_open or cena.menu.just_closed() or not ev.is_pressed() or ev.is_echo():
 		return
@@ -349,6 +416,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		ir_para(ids[posmod(ids.find(aba) + passo, ids.size())])
 	elif paginas[aba].tecla(ev):
 		pass
+	elif ev is InputEventJoypadButton and ev.button_index == JOY_BUTTON_START:
+		_abrir_opcoes()
 	elif ev.is_action_pressed("ui_cancel"):
 		if aba == "lobby" or criando:
 			_sair_do_jogo()

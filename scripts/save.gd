@@ -131,23 +131,26 @@ func toggle_mod(id: String) -> void:
 
 ## Fim de temporada (vitória ou derrota): guarda as marcas da conta. O XP do personagem é dado
 ## pela progressão (main.progressao.fim_de_temporada), para cada jogador na própria conta.
-func end_season(won: bool, nights: int) -> void:
+## No Desafio da Semana, a temporada salva é outra e fica onde está: `apagar` é false.
+func end_season(won: bool, nights: int, apagar := true) -> void:
 	account["temporadas"] = int(account["temporadas"]) + 1
 	if won:
 		account["vitorias"] = int(account["vitorias"]) + 1
 	account["melhor_noite"] = maxi(int(account["melhor_noite"]), nights)
 	save_account()
-	delete_season()
+	if apagar:
+		delete_season()
 
 
 ## Fim do Modo Sem Fim: guarda o recorde. Devolve se bateu o recorde.
-func fim_sem_fim(noite: int) -> bool:
+func fim_sem_fim(noite: int, apagar := true) -> bool:
 	var recorde := noite > int(account.get("recorde_sem_fim", 0))
 	if recorde:
 		account["recorde_sem_fim"] = noite
 	account["melhor_noite"] = maxi(int(account.get("melhor_noite", 0)), noite)
 	save_account()
-	delete_season()
+	if apagar:
+		delete_season()
 	return recorde
 
 

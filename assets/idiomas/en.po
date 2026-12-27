@@ -3876,6 +3876,15 @@ msgstr "Bestiary (%d/%d)  ·  L"
 msgid "Reiniciar a partida"
 msgstr "Restart the match"
 
+msgid "Reiniciar a partida?"
+msgstr "Restart the match?"
+
+msgid "Esta temporada termina aqui e a salva é apagada. Outra começa do Dia 1, no nível 1 e num mapa novo."
+msgstr "This season ends here and the saved one is erased. Another starts from Day 1, at level 1 and on a new map."
+
+msgid "O desafio recomeça do Dia 1, no mesmo mapa."
+msgstr "The challenge starts over from Day 1, on the same map."
+
 msgid "Salvar e voltar ao menu principal"
 msgstr "Save and return to the main menu"
 

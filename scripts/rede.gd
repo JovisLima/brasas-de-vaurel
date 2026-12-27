@@ -243,6 +243,11 @@ func no_lobby() -> bool:
 	return main != null and is_instance_valid(main) and main.no_lobby()
 
 
+## Há uma partida no ar neste computador? Entre uma cena e outra, não.
+func no_mundo() -> bool:
+	return main != null and is_instance_valid(main) and main.is_inside_tree() and not main.no_lobby()
+
+
 ## Começa a partida `p` (ver Game.partida), sozinho ou com a sala: sorteia o mundo, avisa todos e troca de cena.
 func iniciar(p: Dictionary) -> void:
 	p["id"] = "%08x%08x" % [randi(), randi()]
@@ -319,7 +324,7 @@ func a_todos(metodo: StringName, args: Array = []) -> void:
 
 
 func _process(delta: float) -> void:
-	if main == null or not is_instance_valid(main) or not main.is_inside_tree() or main.no_lobby():
+	if not no_mundo():
 		return
 	if modo == "host" and not convidados().is_empty():
 		_tempo -= delta
@@ -396,11 +401,12 @@ func _servidor_caiu() -> void:
 
 
 # ---------------------------------------------------------------- convidado → anfitrião
+# Na volta ao lobby ainda chegam recados da partida que acabou: só valem com o mundo no ar (no_mundo).
 
 ## O convidado montou o mundo e já pode entrar nele.
 @rpc("any_peer", "reliable")
 func pronto() -> void:
-	if modo == "host" and not no_lobby():  # no lobby: é de uma partida que o anfitrião já deixou
+	if modo == "host" and no_mundo():
 		prontos[multiplayer.get_remote_sender_id()] = true
 		fim_da_espera(multiplayer.get_remote_sender_id())
 		main.criar_remoto(multiplayer.get_remote_sender_id())
@@ -408,7 +414,7 @@ func pronto() -> void:
 
 @rpc("any_peer", "unreliable_ordered")
 func mover(pos: Vector3, giro: float, frente: Vector3, anim: String) -> void:
-	if modo == "host":
+	if modo == "host" and no_mundo():
 		main.mover_remoto(multiplayer.get_remote_sender_id(), pos, giro, frente, anim)
 
 
@@ -416,7 +422,7 @@ func mover(pos: Vector3, giro: float, frente: Vector3, anim: String) -> void:
 ## "opcao" (escolheu uma opção do menu), "aparencia".
 @rpc("any_peer", "reliable")
 func acao(nome: String, args: Array) -> void:
-	if modo == "host":
+	if modo == "host" and no_mundo():
 		main.acao_remota(multiplayer.get_remote_sender_id(), nome, args)
 
 

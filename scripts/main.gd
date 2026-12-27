@@ -3218,7 +3218,7 @@ func _on_enemy_died(e) -> void:
 		var nv0 := Save.nivel_renome()
 		guiada.terminar()
 		progressao.fim_de_temporada(true, day, Game.fragments + 1)
-		Save.end_season(true, day)
+		Save.end_season(true, day, not desafio.ativo)
 		var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! %s Aperte %s para jogar de novo.%s%s" % [_texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), _fim_desafio(true)]
 		diario.fechar(true, day, Game.fragments + 1)
 		cenas.tocar("final", func():
@@ -3442,14 +3442,14 @@ func _on_bell_destroyed() -> void:
 	if sem_fim:
 		guiada.terminar()
 		progressao.fim_de_temporada(false, maxi(0, day - 21), sem_fim_chefes)
-		var recorde: bool = Save.fim_sem_fim(day - 1)
+		var recorde: bool = Save.fim_sem_fim(day - 1, not desafio.ativo)
 		diario.fechar(false, day, 4 + sem_fim_chefes)
 		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s %s\nAperte %s para uma nova temporada." % [day, _texto_xp_fim(), "Novo recorde!" if recorde else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0)), Game.tecla("restart")], 0.0)
 		return
 	var nv0 := Save.nivel_renome()
 	guiada.terminar()
 	progressao.fim_de_temporada(false, day - 1, Game.fragments)
-	Save.end_season(false, day - 1)
+	Save.end_season(false, day - 1, not desafio.ativo)
 	hud.show_message("O Sino-Brasa se apagou na noite %d...\n%s Aperte %s para uma nova temporada.%s%s" % [day, _texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), _fim_desafio(false)], 0.0)
 	diario.fechar(false, day, Game.fragments)
 
@@ -4915,6 +4915,13 @@ func _atualizar_placas() -> void:
 		l.visible = a > 0.01
 
 
+## Recomeçar joga fora a partida inteira: um clique sem querer no menu de pausa não basta.
+func _perguntar_restart() -> void:
+	var texto := "O desafio recomeça do Dia 1, no mesmo mapa." if desafio.ativo \
+		else "Esta temporada termina aqui e a salva é apagada. Outra começa do Dia 1, no nível 1 e num mapa novo."
+	menu.open("Reiniciar a partida?", texto, [_opt("Reiniciar a partida", true, _restart), _opt("Voltar", true, _open_pause)])
+
+
 ## Outra partida igual a esta (mesma dificuldade e Bagagem), num mundo novo e do nível 1. A sala vai junto.
 func _restart() -> void:
 	if Rede.cliente():
@@ -4955,7 +4962,7 @@ func _open_pause() -> void:
 		_opt("Gráficos (qualidade %s)" % Qualidade.nome(), true, _open_graficos.bind(_open_pause)),
 	]
 	if not Rede.cliente():
-		options.append(_opt("Reiniciar a partida", true, _restart))
+		options.append(_opt("Reiniciar a partida", true, _perguntar_restart))
 	if Rede.cliente():
 		options.append(_opt("Sair da partida coop", true, _ao_lobby))
 	else:

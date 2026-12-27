@@ -1,7 +1,7 @@
 ## O caminho inteiro do lobby, como quem joga sozinho: conta nova, história, criar o personagem, escolher a classe e a
 ## partida, JOGAR, a badalada, voltar ao lobby, continuar a temporada e começar outra com outra classe.
 ## Uso: godot --headless --path . res://tests/lobby_teste.tscn   (uns 4 min: monta o mundo 3 vezes)
-## Com tela e uma pasta depois de "--", tira fotos do caminho.
+## Com tela e uma pasta depois de "--", tira fotos do caminho. Com PARTE=lobby para antes da primeira partida (15 s).
 extends Node
 
 const VJ = preload("res://scripts/visual_jogador.gd")
@@ -75,9 +75,11 @@ func _rodar() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 	check(await ate(no_lobby, 60.0), "o jogo abre no lobby")
 	await _conta_nova()
-	await _primeira_partida()
-	await _continuar()
-	await _outra_classe()
+	await _so_teclado()
+	if OS.get_environment("PARTE") != "lobby":
+		await _primeira_partida()
+		await _continuar()
+		await _outra_classe()
 	for f in [Save.account_path, Save.season_path]:
 		DirAccess.remove_absolute(f)
 	print("LOBBY OK" if falhas.is_empty() else "LOBBY FALHOU: %s" % ", ".join(falhas))
@@ -128,6 +130,63 @@ func _conta_nova() -> void:
 	check(cena.itens == ["pedras", "machado"] and cena.palco.bonecos[1].weapon_id == "machado_pedra", "a bagagem respeita o limite e o personagem já aparece com o machado")
 	cena.escolher_dificuldade("brasa_fraca")
 	await foto("4_lobby")
+
+
+func _aperta(ev: InputEvent) -> void:
+	for apertado in [true, false]:
+		var e: InputEvent = ev.duplicate()
+		e.pressed = apertado
+		get_viewport().push_input(e)
+	for i in 6:
+		await get_tree().process_frame
+
+
+func _tecla(k: Key) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = k
+	ev.physical_keycode = k
+	await _aperta(ev)
+
+
+func _foco() -> Control:
+	return get_viewport().gui_get_focus_owner()
+
+
+## O que está escrito no botão com o foco.
+func _texto_do_foco() -> String:
+	var f := _foco()
+	return "nada" if f == null else String(f.get("rotulo") if f.get("rotulo") != null else f.get("text"))
+
+
+## Sem mouse: refazer uma página, trocar de aba ou fechar um menu não pode deixar ninguém sem botão aceso.
+func _so_teclado() -> void:
+	var cena = Rede.main
+	var tela = cena.tela
+	var al = tela.paginas["lobby"]
+	await _tecla(KEY_E)
+	check(tela.aba == "classes" and _texto_do_foco() == "ESCOLHIDA", "teclado: E passa para Classes, no botão grande (%s)" % _texto_do_foco())
+	await _tecla(KEY_E)
+	check(tela.aba == "personagem" and _texto_do_foco() == "Corpo", "teclado: E passa para Personagem, na primeira seção (%s)" % _texto_do_foco())
+	await _tecla(KEY_RIGHT)
+	await _tecla(KEY_ENTER)
+	check(tela.paginas["personagem"].secao == "cabelo" and _texto_do_foco() == "Cabelo", "teclado: escolher uma seção refaz a página e o foco fica nela (%s)" % _texto_do_foco())
+	await _tecla(KEY_ESCAPE)
+	check(tela.aba == "lobby" and _foco() == al._jogar, "teclado: Esc volta ao Lobby, no JOGAR")
+	al._abrir_escolha()
+	var escapou := false
+	for k in [KEY_LEFT, KEY_LEFT, KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_UP, KEY_UP]:
+		await _tecla(k)
+		escapou = escapou or _foco() == null or not al._escolher.is_ancestor_of(_foco())
+	check(not escapou, "teclado: com a escolha da partida aberta, as setas não saem dela")
+	await _tecla(KEY_ESCAPE)
+	check(not al._escolher.visible and _foco() == al._jogar, "teclado: Esc fecha a escolha e volta ao JOGAR")
+	var start := InputEventJoypadButton.new()
+	start.button_index = JOY_BUTTON_START
+	await _aperta(start)
+	check(cena.menu.is_open, "controle: Start abre as Opções")
+	cena.menu.close()
+	await espera(0.4)
+	check(_foco() == al._jogar, "fechar um menu devolve o foco ao botão de antes (%s)" % _texto_do_foco())
 
 
 func _comecou(o_que: String) -> bool:
@@ -212,3 +271,12 @@ func _outra_classe() -> void:
 	await ate(func(): return not m.cenas.visible, 20.0)
 	await espera(0.5)
 	await foto("8_baluarte")
+	# o Desafio da Semana é outra partida: perder nele não leva embora a temporada salva
+	Save.save_season(m)
+	m.desafio.ativo = true
+	m._on_bell_destroyed()
+	check(m.state == "lost" and Save.has_season(), "o fim do Desafio da Semana não apaga a temporada salva")
+	m.desafio.ativo = false
+	m.state = "playing"
+	m._on_bell_destroyed()
+	check(not Save.has_season(), "o fim da própria temporada apaga")

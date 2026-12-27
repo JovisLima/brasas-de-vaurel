@@ -187,7 +187,7 @@ func entrar(protocolo: int, cartao: Dictionary) -> void:
 	membros[id] = limpar(cartao)
 	Rede.aparencias[id] = membros[id]
 	_espalhar(antes)
-	if not Rede.no_lobby():
+	if Rede.no_mundo():
 		# a partida já começou: ele monta o mesmo mundo e entra no meio
 		Rede.chamar(id, Rede.main.semente, Progressao.partida_id)
 

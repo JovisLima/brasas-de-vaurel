@@ -70,6 +70,8 @@ func atualizar() -> void:
 	_mostrar_partida()
 	_mostrar_jogar()
 	_conversa.get_parent().visible = not Rede.solo()
+	if not Rede.solo() and is_instance_valid(_convite):
+		_convite.queue_free()  # já está numa sala: o convite que sobrou na tela não vale mais
 	if _escolher.visible:
 		_escolher.mostrar()
 
@@ -304,7 +306,8 @@ func _notification(o_que: int) -> void:
 		_ver_area_de_transferencia()
 
 
-var _convites_vistos := {}
+## Vale enquanto o jogo estiver aberto: na volta de uma partida, o convite antigo não aparece de novo.
+static var _convites_vistos := {}
 
 ## Um convite copiado vira um aviso com Aceitar e Recusar. Cada convite aparece uma vez só.
 func _ver_area_de_transferencia() -> void:
@@ -317,6 +320,7 @@ func _ver_area_de_transferencia() -> void:
 	if onde.is_empty():
 		return
 	_convites_vistos[t] = true
+	tela.ir_para("lobby")
 	_mostrar_convite("Você copiou um convite para uma sala.", onde)
 
 
@@ -395,7 +399,7 @@ func _mostrar_partida() -> void:
 		return
 	_partida.add_child(_dificuldade(String(e.get("dificuldade", Game.DIFICULDADE_PADRAO)), cena.mando() and tipo == "nova"))
 	if tipo == "nova":
-		_partida.add_child(_bagagem(e.get("itens", [])))
+		_partida.add_child(_bagagem(Array(e.get("itens", [])).filter(func(i): return Game.ITENS_INICIAIS.has(i))))
 
 
 func _dificuldade(id: String, pode: bool) -> Control:
