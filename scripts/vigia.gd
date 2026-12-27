@@ -492,3 +492,10 @@ func set_nivel(n: int) -> void:
 	pecas = []
 	if molhado > 0.0:
 		ensopar(molhado)  # subiu de nível no meio da chuva: o modelo novo também está molhado
+	if dead:
+		# caído, o modelo novo também nasce deitado e sem a lança
+		lanca.visible = false
+		Modelos.tocar(modelo, "death", 0.0)
+		var ap := modelo.get_node_or_null("Anim") as AnimationPlayer
+		if ap != null and ap.current_animation != "":
+			ap.advance(ap.current_animation_length)

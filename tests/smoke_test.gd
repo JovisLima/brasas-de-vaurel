@@ -863,7 +863,7 @@ func _run() -> void:
 	for b_of in main.menu.list.get_children():
 		txt_of += String(b_of.get_meta("rotulo", b_of.text)) + "\n"
 	main.menu.close()
-	check(txt_of.contains("depois do 1º colosso"), "Ivo avisa que a forja espera o 1º colosso")
+	check(txt_of.contains("fragmento"), "Ivo avisa que a forja espera o 1º fragmento do Sino")
 	Game.fragments = 3
 	main._melhorar_oficina(p, "ivo")
 	main.menu.close()
@@ -1653,7 +1653,7 @@ func _run() -> void:
 	check(ES.do_bioma("cuspidor", "gelo") == "cuspidor_geada" and ES.do_bioma("cuspidor", "") == "cuspidor", "terra troca os comuns pelos do bioma")
 	var cg = main._make_enemy("sapinho", main.player.global_position + Vector3(4, 0.3, 0))
 	main.player.slow_left = 0.0
-	cg._spit_land(Util.mesh(main, Util.sphere(0.2), Color.GREEN, main.player.global_position), main.player.global_position, 1.0, Color.GREEN, 1.5)
+	cg._spit_land(main.player.global_position, 1.0, 1.5)
 	check(main.player.slow_left > 1.0, "cuspe de lodo do Sapinho deixa lento")
 	main.player.slow_left = 0.0
 	cg._remove()

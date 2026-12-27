@@ -230,7 +230,7 @@ func comecar(nome: String, alvo: Node3D, anda: bool, do_lado: float = 0.0) -> vo
 ## Onde cada jogador ao alcance vai estar (no máximo 6), o mais perto primeiro.
 func _de_cada_um(g: Dictionary) -> Array:
 	var r: Array = []
-	for p in chefe.get_tree().get_nodes_in_group("players"):
+	for p in Util.no_andar(chefe.global_position, chefe.get_tree().get_nodes_in_group("players")):
 		if not p.dead and Util.flat_dist(p.global_position, chefe.global_position) < float(g["ate"]):
 			r.append(p.global_position + p.velocity * float(g.get("antecipa", 0.0)))
 	return r.slice(0, 6)
@@ -294,7 +294,7 @@ func _frentes(delta: float) -> void:
 	if frentes.is_empty():
 		return
 	var vivos: Array = []
-	for p in chefe.get_tree().get_nodes_in_group("players"):
+	for p in Util.no_andar(chefe.global_position, chefe.get_tree().get_nodes_in_group("players")):
 		if chefe._alive(p):
 			vivos.append(p)
 	for f in frentes:

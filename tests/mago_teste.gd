@@ -1,5 +1,6 @@
 ## Teste do Mago: o golpe à distância do cajado, a Roda dos Elementos (Bola de Fogo, Fileira de Gelo, Relâmpago em Cadeia),
-## a Conjunção, os galhos Tormenta e Domínio, a passiva do Cajado da Tríade e o cetro na mão dele.
+## a Conjunção, os galhos Tormenta e Domínio, a passiva do Cajado da Tríade, o cetro na mão dele, a Fenda (embaixo do mapa)
+## e quem sai da partida com o poder no ar.
 ## Uso: godot --headless --path . res://tests/mago_teste.tscn   (termina com "MAGO OK" ou a lista de falhas)
 extends Node
 
@@ -111,6 +112,9 @@ func _run() -> void:
 	await _tormenta()
 	await _dominio()
 	await _armas()
+	await _andares()
+	await _mira()
+	await _quem_sai()
 	if falhas.is_empty():
 		print("MAGO OK")
 	else:
@@ -338,3 +342,79 @@ func _armas() -> void:
 	p.weapon_id = "cajado_aprendiz"
 	p.apply_loadout(true)
 	check(p.elemento_da_mao() != "" and not p.mago.atira() and p.mago.proximo == 0, "fora do Mago o cajado tem o elemento dele")
+
+
+# ---------------------------------------------------------------- a Fenda, a mira e quem sai
+
+## A Fenda e as Arenas ficam 150 m embaixo do mapa, quase no mesmo lugar em planta: nada do Mago atravessa o chão.
+func _andares() -> void:
+	com(["o3", "c7", "c9"])
+	p.set_physics_process(false)
+	p.global_position = main.masmorra.CENTRO + Vector3(0, 0.5, 0)
+	var em_cima: Array = []
+	for d in [2.0, 5.0, 7.0]:
+		var e = alvo(d)
+		e.global_position.y = main.altura(e.global_position)
+		em_cima.append(e)
+	var aqui = alvo(6.0)
+	check(p.inimigos() == [aqui], "na Fenda a mira só enxerga quem está lá")
+	atirar(Combos.ARMAS["cajado_aprendiz"]["combo"][0])
+	await espera(0.6)
+	check(perdeu(aqui) > 0.0, "o dardo acerta na Fenda")
+	for i in 3:
+		var antes := perdeu(aqui)
+		p.skill_cd = 0.0
+		p._use_skill()
+		await espera(0.8)
+		check(perdeu(aqui) > antes, "%s acerta na Fenda" % ["a Bola de Fogo", "a Fileira de Gelo", "o Relâmpago"][i])
+	p.mago.mira_dist = 6.0
+	var antes_r := perdeu(aqui)
+	p._use_skill2()
+	await espera(2.3)
+	check(perdeu(aqui) > antes_r, "a Conjunção acerta na Fenda")
+	check(em_cima.all(func(e): return perdeu(e) == 0.0), "e ninguém do mapa, 150 m acima, leva nada")
+	p.set_physics_process(true)
+
+
+## Sem mouse e sem analógico: de longe, a ajuda escolhe quem está na linha, e não quem está perto e bem de lado.
+func _mira() -> void:
+	com([])
+	p._mouse_t = -99.0
+	p._clique_t = -99.0
+	var reto = alvo(8.0, 0.3)
+	var de_lado = alvo(2.6, 4.8)
+	p._mirar(p.alcance_da_mao())
+	check(p.facing.dot((reto.global_position - p.global_position).normalized()) > 0.98, "a ajuda de mira do cajado prefere quem está na linha")
+	p.facing = Vector3(0, 0, 1)
+	p.weapon_id = "espada_vigia"
+	p._mirar(8.0)
+	check(p.facing.dot((de_lado.global_position - p.global_position).normalized()) > 0.98, "com a espada continua sendo o mais perto")
+	com(["o3"])
+	alvo(9.0)
+	p._mira_mouse = false
+	p._mira_no_analogico = false
+	quase(p._distancia_da_mira(p.dados_da_mira("skill2"), 0.016), 9.0, "no controle a Conjunção mira em cima do inimigo", 0.05)
+
+
+## Quem sai da partida com tudo no ar leva os poderes junto, sem erro no registro.
+func _quem_sai() -> void:
+	com([])
+	main.criar_remoto(77)
+	var q = main.remotos[77]
+	q.oficio = "mago"
+	q.nivel = 30
+	q.arvore = ["o3", "o9", "c7", "c10"]
+	q.weapon_id = "cajado_aprendiz"
+	q.apply_loadout(true)
+	q.global_position = p.global_position
+	q.facing = p.facing
+	var a = alvo(9.0)
+	q.mago.mira_dist = 9.0
+	q._use_skill()
+	q._use_skill2()
+	q._attack(false, false, Combos.ARMAS["cajado_aprendiz"]["combo"][0])
+	await get_tree().process_frame
+	main.remover_remoto(77)
+	await espera(2.6)
+	check(perdeu(a) == 0.0 and not is_instance_valid(q), "quem sai da partida leva os poderes que estavam no ar")
+	check(main.get_children().filter(func(n): return n.name.begins_with("Tiro")).is_empty(), "e nenhum projétil fica para trás")

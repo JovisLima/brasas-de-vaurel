@@ -460,7 +460,7 @@ var lagos: Array = []
 var corpos_lagos: Array = []
 ## Relevo do chão (morros, penhascos, rampas). Ver relevo.gd.
 var relevo
-## Movimento no mapa (vulcão, cachoeira, folhas, vaga-lumes, pássaros). Ver vida_mapa.gd.
+## Movimento no mapa (vulcão, folhas, vaga-lumes, pássaros). Ver vida_mapa.gd.
 var vida_mapa
 ## Balsas e Pedras-Portal para as ilhas do outro lado do mar. Ver travessia.gd.
 var travessia
@@ -560,12 +560,8 @@ func _ready() -> void:
 	bell = BellScript.new()
 	add_child(bell)
 	bell.destroyed.connect(_on_bell_destroyed)
-	if Save.mod_active("sino_fragil") and not desafio.ativo:
-		bell.max_health *= 0.5
-		bell.health = bell.max_health
-	if desafio.tem("sino_trincado"):
-		bell.max_health *= 0.5
-		bell.health = bell.max_health
+	bell.max_health = bell.vida_maxima()
+	bell.health = bell.max_health
 
 	forge = StationScript.new()
 	forge.kind = "forja"
@@ -1578,11 +1574,24 @@ func _lago(centro: Vector3, raio: float, com_folhas := false, kit_lagoa := false
 		for i in int(raio):
 			var a := rng.randf() * TAU
 			var pos := centro + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.5, raio - 1.0)
-			pos.y = nivel + 0.04
+			pos.y = 0.04
 			folhas.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.1, 1.8)), pos))
 		# vitória-régia do Tripo (folha redonda com flor)
-		Modelos.multi(_no_relevo, "tripo/nat_vitoria_regia", folhas, Color.WHITE, 800)
+		Modelos.multi(_boiando(nivel), "tripo/nat_vitoria_regia", folhas, Color.WHITE, 800)
 	lagos.append([centro, raio])
+
+
+## Nó do que boia num lago, na altura da água: quando o calor seca o lago, desce junto (clima_mapa._derivar).
+var boiando: Array = []
+
+func _boiando(nivel: float) -> Node3D:
+	var no := Node3D.new()
+	no.name = "Boiando"
+	_no_relevo.add_child(no)
+	no.position.y = nivel
+	no.set_meta("nivel", nivel)
+	boiando.append(no)
+	return no
 
 
 ## Lago da Ruína do Sino Velho com as peças do kit lagoa.fbx (lg_*): píer de tábuas entrando na água,
@@ -1620,12 +1629,13 @@ func _lagoa_sino(centro: Vector3, raio: float, nivel: float) -> void:
 			continue
 		na_margem.call(a, raio + rng.randf_range(-0.6, 0.8), "lg_juncos", Vector3(0, rng.randf_range(1.4, 2.0), 0), rng.randf() * TAU, 0.2)
 	# vitórias-régias boiando
+	var agua := _boiando(nivel)
 	for i in 4:
 		var a := rng.randf() * TAU
 		var pos := centro + Vector3(cos(a), 0, sin(a)) * rng.randf_range(1.5, raio - 1.5)
 		var no := Node3D.new()
-		raiz.add_child(no)
-		no.position = Vector3(pos.x, nivel + 0.02, pos.z)
+		agua.add_child(no)
+		no.position = Vector3(pos.x, 0.02, pos.z)
 		Tripo.objeto(no, "lg_vitorias", Vector3(rng.randf_range(2.2, 3.2), 0, 0), rng.randf() * TAU, 0)
 	# colunas em ruína, uma rocha grande e arbustos floridos em volta
 	for i in 3:
@@ -1793,8 +1803,13 @@ func _build_world() -> void:
 			var do_sino := regioes.find(r) == 3
 			specs_lagos.append([center + lado * 30.0 - dir * 6.0, (6.5 if r["bioma"] != "salinas" else 5.0) + (1.5 if do_sino else 0.0), do_sino, do_sino])
 		if r["bioma"] == "charco":
+			# um em cada terço da volta: sorteados soltos, às vezes nasciam um dentro do outro
+			var a0 := 0.0
 			for k in 3:
-				var a := rng.randf() * TAU
+				var s := rng.randf()
+				if k == 0:
+					a0 = s * TAU
+				var a := a0 + TAU / 3.0 * k + (0.0 if k == 0 else lerpf(-0.4, 0.4, s))
 				specs_lagos.append([center + Vector3(cos(a), 0, sin(a)) * rng.randf_range(20.0, 30.0), rng.randf_range(3.5, 5.0), true])
 	relevo = RelevoScript.new(self, semente)
 	_carregou(0.01, "Erguendo as chapadas...", 0.115)
@@ -1815,6 +1830,7 @@ func _build_world() -> void:
 	_carregou(0.22, "Abrindo as estradas...")
 	lagos.clear()
 	corpos_lagos.clear()
+	boiando.clear()
 	for l in specs_lagos:
 		_lago(l[0], l[1], l[2], l.size() > 3 and l[3])
 	# a estrada em 3D por cima da terra batida pintada (depois dos lagos, que cortam a estrada)
@@ -2848,7 +2864,7 @@ func _start_night() -> void:
 	is_night = true
 	phase_left = NIGHT_LENGTH
 	spawn_queue = 3 + day * 3
-	if Save.mod_active("nevoa_densa"):
+	if Save.mod_active("nevoa_densa") and not desafio.ativo:  # o Desafio é igual para todos
 		spawn_queue = int(spawn_queue * 1.5)
 	spawn_queue = maxi(1, int(round(spawn_queue * float(dif()["quantidade"]) * MULT_INIMIGOS
 		* fator_coop(ENFUMADOS_COOP_SEM_FIM if dificuldade == "noite_sem_fim" else ENFUMADOS_COOP,
@@ -3276,12 +3292,16 @@ func _on_enemy_died(e) -> void:
 		state = "won"
 		var nv0 := Save.nivel_renome()
 		guiada.terminar()
-		progressao.fim_de_temporada(true, day, Game.fragments + 1)
+		progressao.fim_de_temporada(true, day, colossos_caidos() + 1)
 		Save.end_season(true, day, not desafio.ativo)
 		var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! %s Aperte %s para jogar de novo.%s%s" % [_texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), _fim_desafio(true)]
-		diario.fechar(true, day, Game.fragments + 1)
+		diario.fechar(true, day, colossos_caidos() + 1)
 		cenas.tocar("final", func():
+			# com as cenas desligadas isto roda dentro do golpe do convidado: o texto é da tela do anfitrião
+			var desvio: Callable = hud.desvio
+			hud.desvio = Callable()
 			hud.show_message(texto_fim, 0.0)
+			hud.desvio = desvio
 			_oferecer_sem_fim.call_deferred())
 		return
 	vila_viva.colosso_caiu()
@@ -3290,7 +3310,7 @@ func _on_enemy_died(e) -> void:
 		sem_fim_chefes += 1
 		progressao.dar_xp_todos(ProgressaoScript.XP["colosso"], "colossos")
 		Game.add("brasa", 10 + 2 * noites_sem_fim())
-		hud.show_message("%s caiu! Noite %d do Modo Sem Fim.\n+%d brasa.%s A névoa manda o próximo em %d noites." % [e.boss_name(), day, 10 + 2 * noites_sem_fim(), material, SEM_FIM_CADA], 7.0)
+		aviso_para_todos("%s caiu! Noite %d do Modo Sem Fim.\n+%d brasa.%s A névoa manda o próximo em %d noites." % [e.boss_name(), day, 10 + 2 * noites_sem_fim(), material, SEM_FIM_CADA], true, 7.0)
 		votacao.abrir.call_deferred()
 		return
 	if guiada != null:
@@ -3315,7 +3335,7 @@ func _on_enemy_died(e) -> void:
 		else:
 			drop = "\nDeixou uma relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
 	var titulo_queda := ("%s caiu! Fragmento do Sino %d/4." % [e.boss_name(), Game.fragments]) if com_fragmento else ("%s caiu! Ele não guardava fragmento, mas deixou a pedra dele." % e.boss_name())
-	hud.show_message("%s\n%s%s%s" % [titulo_queda, reward[1], drop, ("\n" + material.strip_edges()) if material != "" else ""], 7.0)
+	aviso_para_todos("%s\n%s%s%s" % [titulo_queda, reward[1], drop, ("\n" + material.strip_edges()) if material != "" else ""], true, 7.0)
 	votacao.abrir.call_deferred()
 
 
@@ -3410,8 +3430,9 @@ func tem_bencao(id: String) -> bool:
 	return bencaos.has(id) or (pira != null and pira.tem(id))
 
 
-## Resultado da votação: guarda a bênção, aplica e avisa todos.
-func receber_bencao(id: String) -> void:
+## Resultado da votação (ou do Santuário): guarda a bênção, aplica e avisa todos. `faltam`: convidados que ficaram com o
+## menu da votação aberto sem votar.
+func receber_bencao(id: String, faltam: Array = []) -> void:
 	if bencaos.has(id) or not Game.BENCAOS.has(id):
 		return
 	bencaos.append(id)
@@ -3426,8 +3447,8 @@ func receber_bencao(id: String) -> void:
 	if Rede.host():
 		Rede.a_todos(&"aviso", [texto, true, 5.0])
 		# fecha o menu de votação de quem ainda não votou
-		for peer in remotos:
-			if menus_remotos.has(peer):
+		for peer in faltam:
+			if remotos.has(peer):
 				_como(peer, func(): menu.open(votacao.TITULO, texto, [_opt("Ok", true, Callable())], true))
 
 
@@ -3464,10 +3485,14 @@ func _soltar_arma(id: String, onde: Vector3) -> Node3D:
 func _pegar_arma(who, d) -> void:
 	var id: String = d.arma
 	Game.unlocks["arma:" + id] = true
-	if oficinas["ivo"] < 3:
-		# relíquia: o Ivo só consegue forjar a lendária na forja de brasa viva
+	var w: Dictionary = Game.WEAPONS[id]
+	var precisa := 3 if w.has("chefe") else int(w.get("oficina", 1))
+	if precisa > int(oficinas["ivo"]):
+		# relíquia: o Ivo só consegue forjar a lendária na forja de brasa viva (e a rara, na forja de pedra)
 		Fx.play("forja")
-		var aviso := "Relíquia guardada: %s. O Ivo forja quando a forja dele chegar ao nível 3 (depois do 3º colosso)." % Game.WEAPONS[id]["nome"]
+		var aviso := "Relíquia guardada: %s. O Ivo forja quando a forja dele chegar ao nível 3 (depois do 3º fragmento do Sino)." % w["nome"]
+		if not w.has("chefe"):
+			aviso = "Arma guardada: %s. O Ivo entrega quando a forja dele chegar ao nível %d." % [w["nome"], precisa]
 		if who == player:
 			hud.toast(aviso)
 		elif Rede.host():
@@ -3481,6 +3506,11 @@ func _pegar_arma(who, d) -> void:
 	d.queue_free()
 
 
+## Colossos da temporada que já caíram, sem O Silêncio. O Eco-de-Pedra não deixa fragmento, mas deixa a pedra dele.
+func colossos_caidos() -> int:
+	return Game.fragments + (1 if Game.unlocks.has("pedra_eco") else 0)
+
+
 func _on_bell_destroyed() -> void:
 	if state != "playing":
 		return
@@ -3491,15 +3521,15 @@ func _on_bell_destroyed() -> void:
 		guiada.terminar()
 		progressao.fim_de_temporada(false, maxi(0, day - 21), sem_fim_chefes)
 		var recorde: bool = Save.fim_sem_fim(day - 1, not desafio.ativo)
-		diario.fechar(false, day, 4 + sem_fim_chefes)
+		diario.fechar(false, day, colossos_caidos() + 1 + sem_fim_chefes)
 		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s %s\nAperte %s para uma nova temporada." % [day, _texto_xp_fim(), "Novo recorde!" if recorde else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0)), Game.tecla("restart")], 0.0)
 		return
 	var nv0 := Save.nivel_renome()
 	guiada.terminar()
-	progressao.fim_de_temporada(false, day - 1, Game.fragments)
+	progressao.fim_de_temporada(false, day - 1, colossos_caidos())
 	Save.end_season(false, day - 1, not desafio.ativo)
 	hud.show_message("O Sino-Brasa se apagou na noite %d...\n%s Aperte %s para uma nova temporada.%s%s" % [day, _texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), _fim_desafio(false)], 0.0)
-	diario.fechar(false, day, Game.fragments)
+	diario.fechar(false, day, colossos_caidos())
 
 
 ## Fim de temporada no Desafio da Semana: guarda no placar local e devolve a linha para o aviso.
@@ -3507,7 +3537,7 @@ func _fim_desafio(venceu: bool) -> String:
 	if not desafio.ativo:
 		return ""
 	var noites := day if venceu else day - 1
-	var colossos: int = Game.fragments + (1 if venceu else 0)
+	var colossos: int = colossos_caidos() + (1 if venceu else 0)
 	var r: Array = desafio.registrar(venceu, noites, colossos, bell.health / maxf(bell.max_health, 1.0), 1 + remotos.size())
 	return "\nDesafio da Semana: %d pontos (%dº no seu placar)." % [r[0], r[1]]
 
@@ -3572,7 +3602,15 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	var produtora: bool = Game.PRODUTORAS.has(kind)
 	if produtora:
 		pos = PlantaVila.PRODUTORAS[kind]
-	pos.y = altura(pos)
+	# Fenda e Arenas ficam embaixo do mapa: as peças da classe vão no chão da caverna, obra paga não
+	var embaixo: bool = not produtora and masmorra.dentro(pos)
+	if embaixo and not is_free:
+		hud.toast("Aqui embaixo não dá para construir.")
+		return false
+	if embaixo:
+		pos.y = who.global_position.y if who != null else pos.y
+	else:
+		pos.y = altura(pos)
 	if kind == "muro" and desafio.tem("sem_muros"):
 		hud.toast("Desafio da Semana: Sem Muros. Use torres e armadilhas.")
 		return false
@@ -3580,8 +3618,7 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	if motivo != "":
 		hud.toast(motivo)
 		return false
-	var pl = plateau_at(pos)
-	if pl == null or Util.flat_dist(pos, Vector3.ZERO) > MAPA_RAIO - 2.0 or em_lago(pos, 1.0):
+	if not embaixo and (plateau_at(pos) == null or Util.flat_dist(pos, Vector3.ZERO) > MAPA_RAIO - 2.0 or em_lago(pos, 1.0)):
 		hud.toast("Precisa de chão firme, longe da beira e da água.")
 		return false
 	if Util.flat_dist(pos, bell.global_position) < bell.PATAMAR_RAIO + 2.2:
@@ -3589,7 +3626,7 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 		return false
 	for group in ["structures", "traps", "stations", "muralha"]:
 		for n in get_tree().get_nodes_in_group(group):
-			if n.is_in_group("bases_torre") or n == lotes.get(kind):
+			if n.is_in_group("bases_torre") or n == lotes.get(kind) or absf(n.global_position.y - pos.y) > 40.0:
 				continue
 			var no_terreno: bool = produtora or n.is_in_group("lotes") or Game.PRODUTORAS.has(String(n.get("kind") if n.get("kind") != null else ""))
 			var folga := 1.3 + (1.0 if group == "stations" and not no_terreno else 0.0) + (1.6 if no_terreno else 0.0)
@@ -3893,19 +3930,19 @@ func _open_forge(who, modo: String = "arma") -> void:
 		var falta := colossos_para_oficina(prox)
 		var o_of: Dictionary
 		if falta > 0:
-			o_of = _opt("Melhorar a oficina: %s (nível %d)  ·  depois do %dº colosso\n      %s" % [prox["nome"], nivel + 1, int(prox["colossos"]), prox["desc"]], false, Callable())
+			o_of = _opt("Melhorar a oficina: %s (nível %d)  ·  depois do %dº fragmento do Sino\n      %s" % [prox["nome"], nivel + 1, int(prox["colossos"]), prox["desc"]], false, Callable())
 		else:
 			o_of = _opt("Melhorar a oficina: %s (nível %d)  ·  %s\n      %s" % [prox["nome"], nivel + 1, Game.cost_str(custo_vila(prox["custo"])), prox["desc"]], Game.can_pay(custo_vila(prox["custo"])), _melhorar_oficina.bind(who, dono))
 		o_of["nome"] = "Melhorar: %s" % prox["nome"]
 		o_of["icone"] = "sino"
 		o_of["cor"] = Tema.BRASA_CLARA
-		o_of["estado"] = "nível %d" % (nivel + 1) if falta <= 0 else "após o %dº colosso" % int(prox["colossos"])
+		o_of["estado"] = "nível %d" % (nivel + 1) if falta <= 0 else "após o %dº fragmento" % int(prox["colossos"])
 		if falta <= 0:
 			o_of["custo"] = custo_vila(prox["custo"])
 		o_of["ficha"] = {"titulo": "%s (nível %d de %d)" % [prox["nome"], nivel + 1, niveis.size()], "tipo": "Melhoria da oficina de %s" % ("Ivo" if dono == "ivo" else "Nena"),
 			"stats": [["Nível da oficina", nivel + 1, nivel, false, ""]],
 			"texto": [["Libera", String(prox["desc"]).trim_prefix("Libera ").trim_suffix(".")]],
-			"aviso": "Só depois do %dº colosso (falta%s %d)." % [int(prox["colossos"]), "m" if falta > 1 else "", falta] if falta > 0 else ""}
+			"aviso": "Só depois do %dº fragmento do Sino (falta%s %d)." % [int(prox["colossos"]), "m" if falta > 1 else "", falta] if falta > 0 else ""}
 		options.append(o_of)
 	var o_fechar := _opt("Fechar", true, Callable())
 	o_fechar["nome"] = "Até mais, %s." % ("Ivo" if dono == "ivo" else "Nena")
@@ -4134,7 +4171,7 @@ func colossos_para_oficina(prox: Dictionary) -> int:
 func _melhorar_oficina(who, dono: String, reabrir: bool = true) -> void:
 	var prox: Dictionary = Game.OFICINAS[dono][oficinas[dono]]
 	if colossos_para_oficina(prox) > 0:
-		hud.toast("A oficina só sobe depois do %dº colosso." % int(prox["colossos"]))
+		hud.toast("A oficina só sobe depois do %dº fragmento do Sino." % int(prox["colossos"]))
 		return
 	if not Game.pay_cost(custo_vila(prox["custo"])):
 		hud.toast("Falta material.")
@@ -4188,6 +4225,9 @@ func _open_vigias(v = null) -> void:
 
 func _treinar_vigia(v) -> void:
 	if v == null or not is_instance_valid(v) or int(v.nivel) >= Game.TREINO_VIGIAS.size():
+		return
+	if v.dead:
+		hud.toast("%s está caído. Espere ele levantar para treinar." % v.nome)
 		return
 	var prox: Dictionary = Game.TREINO_VIGIAS[int(v.nivel)]
 	if not Game.pay_cost(custo_vila(prox["custo"])):
@@ -4285,7 +4325,7 @@ func texto_melhoria(who) -> String:
 	var falta := colossos_para_oficina(prox)
 	var rot := "V: melhorar %s → %s (nível %d)" % [inf["nome"], prox.get("nome", "nível %d" % (int(inf["nivel"]) + 1)), int(inf["nivel"]) + 1]
 	if falta > 0:
-		return rot + "  ·  depois do %dº colosso" % int(prox["colossos"])
+		return rot + "  ·  depois do %dº fragmento do Sino" % int(prox["colossos"])
 	return rot + "  ·  " + Game.cost_str(prox["custo"])
 
 
@@ -4303,7 +4343,7 @@ func melhorar(who) -> void:
 		hud.toast("Já está no nível máximo.")
 		return
 	if colossos_para_oficina(prox) > 0:
-		hud.toast("Só depois do %dº colosso." % int(prox["colossos"]))
+		hud.toast("Só depois do %dº fragmento do Sino." % int(prox["colossos"]))
 		return
 	if n == bell:
 		_upgrade_bell(false)
@@ -4725,7 +4765,7 @@ func _update_hud() -> void:
 	elif st != null and st.is_in_group("lotes"):
 		hud.set_prompt(texto_lote(st.kind.trim_prefix("lote_")))
 	elif st == altar:
-		hud.set_prompt("F: trocar de classe")
+		hud.set_prompt("F: ver a árvore de habilidades")
 	elif st == bell and is_instance_valid(colossus) and colossus.kind == "arauto":
 		hud.set_prompt("F: afinar o sino do Arauto")
 	elif st == bell and is_instance_valid(colossus) and colossus.kind == "silencio" and colossus.shield > 0:
@@ -4863,6 +4903,8 @@ func _efeitos_do_jogador() -> Array:
 
 ## Objetivo da vez no HUD, quando nenhum outro (tutorial) foi pedido: [título, texto].
 func _objetivo_da_vez() -> Array:
+	if state in ["lost", "won"] and Rede.cliente():
+		return ["Fim da temporada" if state == "lost" else "Vitória!", "Espere o anfitrião começar outra partida."]
 	if state == "lost":
 		return ["Fim da temporada", "O Sino-Brasa se apagou. Aperte %s para começar outra." % Game.tecla("restart")]
 	if state == "won":
@@ -5249,9 +5291,8 @@ func _definir_opcao(valor, key: String) -> void:
 	Game.settings[key] = valor
 	Game.apply_settings()
 	Game.save_settings()
-	if key == "pos":
-		_aplicar_pos()
 	if key == "pos" or key == "qualidade":
+		_aplicar_pos()  # religa sombra de contato e brilho; a qualidade desliga o que não couber nela
 		Qualidade.aplicar(self)
 	if key == "vibracao" and bool(valor):
 		Fx.entrada.amostra()
@@ -5314,9 +5355,7 @@ func _apply_save(data: Dictionary) -> void:
 	hud.ganhos.zerar(Game.stock)
 	bell.level = int(data.get("sino_nivel", 1))
 	bell.mostrar_nivel()
-	bell.max_health = float(Game.BELL_LEVELS[bell.level - 1]["vida"])
-	if Save.mod_active("sino_fragil"):
-		bell.max_health *= 0.5
+	bell.max_health = bell.vida_maxima()
 	if Game.fragments >= 4:
 		bell.reforge()
 	bell.health = minf(float(data.get("sino_vida", bell.max_health)), bell.max_health)
@@ -5342,11 +5381,14 @@ func _apply_save(data: Dictionary) -> void:
 	_set_muralha(int(data.get("muralha", 1)))
 	set_torres(int(data.get("torres", 1)))
 	set_produtoras(int(data.get("produtoras", 1)))
-	definir_evento(String(data.get("evento", "")))
+	guiada.retomar(int(data.get("guiada", -1)))
+	# sem definir_evento: ele começaria a Caravana de hoje outra vez (quem decide é o fim desta função)
+	evento = String(data.get("evento", ""))
+	if evento != "":
+		_ultimo_evento = evento
 	tempo.definir(String(data.get("tempo", "")))
 	clima.pular()
-	missoes.sortear(day, rng)
-	guiada.retomar(int(data.get("guiada", -1)))
+	missoes.sortear(0 if guiada.adiar("pedido") else day, rng)
 	avancar_nevoa(raio_nevoa_no_dia(day))
 	dificuldade = String(data.get("dificuldade", dificuldade))
 	if not Game.DIFICULDADES.has(dificuldade):
@@ -5358,6 +5400,7 @@ func _apply_save(data: Dictionary) -> void:
 	sem_fim = bool(data.get("sem_fim", false))
 	sem_fim_chefes = int(data.get("sem_fim_chefes", 0))
 	hud.minimapa.carregar_nevoa(String(data.get("explorado", "")))
+	marcos.retomar()
 	var of: Dictionary = data.get("oficinas", {})
 	set_oficina("ivo", int(of.get("ivo", 1)))
 	set_oficina("nena", int(of.get("nena", 1)))
@@ -5394,8 +5437,21 @@ func _apply_save(data: Dictionary) -> void:
 		s.rotation.y = float(c["rot"])
 		if not c["tipo"] in ["armadilha", "laco"]:
 			s.health = minf(float(c["vida"]), s.max_health)
+	ruinas.retomar()
+	var bs: Array = data.get("baus", [])
+	for i in mini(chests.size(), bs.size()):
+		chests[i].set_aberto(bool(bs[i]))
+	convidados_guardados = Dictionary(data.get("convidados", {}))
 	if bool(data.get("meio", false)):
 		_aplicar_meio(data)
+	var do_dia = str_to_var(String(data.get("do_dia", "{}")))
+	if do_dia is Dictionary:
+		if do_dia.has("caravana"):
+			caravana.restaurar(do_dia["caravana"])
+		masmorra.restaurar(Dictionary(do_dia.get("fenda", {})))
+		resgates.restaurar(Dictionary(do_dia.get("perdido", {})))
+		ruina_andante.restaurar(Dictionary(do_dia.get("ruina_andante", {})))
+	_update_caravan()
 	_voltar_atacantes(data.get("inimigos", []))
 	_contar_ataque()
 	fogos.pular()
@@ -5423,12 +5479,13 @@ func foto_do_meio() -> Dictionary:
 	var col := {}
 	if is_instance_valid(colossus) and colossus.health > 0.0:
 		var e = colossus
-		col = {"tipo": e.kind, "variante": e.variante, "vida": e.health, "x": e.global_position.x, "z": e.global_position.z, "fase": int(e.fase), "escudo": int(e.shield), "ninho": ninho_atual}
+		col = {"tipo": e.kind, "variante": e.variante, "vida": e.health, "x": e.global_position.x, "z": e.global_position.z, "fase": int(e.fase), "escudo": int(e.shield), "ninho": ninho_atual,
+			"concha": e.shell_hp, "divisoes": int(e.splits_done), "ancoras": e.foto_ancoras()}
 	return {
 		"meio": true,
 		"fase": phase_left,
 		"noite": is_night,
-		"pos": [player.global_position.x, player.global_position.z],
+		"pos": _lugar_para_salvar(),
 		"levas": levas.duplicate(true),
 		"leva_atual": leva_atual,
 		"fila": spawn_queue,
@@ -5438,6 +5495,19 @@ func foto_do_meio() -> Dictionary:
 	}
 
 
+## Onde o jogador volta ao continuar. Quem salva dentro da Fenda ou de uma Arena (que ficam embaixo do mapa) volta na porta dela.
+func _lugar_para_salvar() -> Array:
+	var p: Vector3 = player.global_position
+	if masmorra.dentro(p):
+		var terra: String = exploracao.terra_da_arena(p)
+		if terra != "" and exploracao.terras[terra].has("portal"):
+			var portal: Node3D = exploracao.terras[terra]["portal"]
+			p = portal.global_position + portal.global_transform.basis.z * 3.0
+		else:
+			p = masmorra.entrada_pos + (Vector3.ZERO - masmorra.entrada_pos).normalized() * 2.5
+	return [p.x, p.z]
+
+
 func _aplicar_meio(data: Dictionary) -> void:
 	is_night = bool(data.get("noite", false))
 	phase_left = float(data.get("fase", phase_left))
@@ -5445,6 +5515,10 @@ func _aplicar_meio(data: Dictionary) -> void:
 	if pos.size() == 2:
 		player.global_position = Vector3(float(pos[0]), 1.0, float(pos[1]))
 		camera.global_position = player.global_position + CAMERA_OFFSET
+	# continua com a vida que tinha (quem salvou caído volta de pé e inteiro, como num renascimento)
+	var v := float(data.get("vida", 0.0))
+	if v > 0.0:
+		player.health = minf(v, player.max_health)
 	var m = data.get("missao", {})
 	if m is String:
 		m = str_to_var(m)
@@ -5465,7 +5539,7 @@ func _aplicar_meio(data: Dictionary) -> void:
 		var onde := Vector3(float(col["x"]), 0.3, float(col["z"]))
 		b.global_position = onde
 		b.health = minf(float(col["vida"]), b.max_health)
-		b.shield = int(col.get("escudo", b.shield))
+		b.retomar(col)
 		# pula os pontos do caminho que ele já passou
 		while b.rota.size() > 1 and Util.flat_dist(b.rota[0], bell.global_position) > Util.flat_dist(onde, bell.global_position):
 			b.rota.pop_front()
@@ -5579,16 +5653,16 @@ func portao_caiu(g) -> void:
 	Fx.shake(0.3)
 
 
-func aviso_para_todos(texto: String, grande: bool) -> void:
+func aviso_para_todos(texto: String, grande: bool, duracao: float = 6.0) -> void:
 	var d: Callable = hud.desvio
 	hud.desvio = Callable()
 	if grande:
-		hud.show_message(texto, 6.0)
+		hud.show_message(texto, duracao)
 	else:
 		hud.toast(texto)
 	hud.desvio = d
 	if Rede.host():
-		Rede.a_todos(&"aviso", [texto, grande, 6.0])
+		Rede.a_todos(&"aviso", [texto, grande, duracao])
 
 
 # ---------------------------------------------------------------- mochila, inventário e Baú da Vila
@@ -5620,29 +5694,25 @@ func operar_bau(who, op: String, k: String, qtd: int) -> void:
 	match op:
 		"guardar":
 			n = Game.guardar(who, k, qtd)
-			if n <= 0 and who == player:
+			if n <= 0 and int(Game.mochila(who).get(k, 0)) > 0:
 				hud.toast("O baú está cheio de tipos diferentes (%d quadradinhos)." % Game.BAU_ESPACOS)
 		"retirar":
 			n = Game.retirar(who, k, qtd)
-			if n <= 0 and who == player:
+			if n <= 0 and int(Game.stock.get(k, 0)) > 0:
 				hud.toast("A mochila não tem espaço para %s." % Game.NOMES_ESTOQUE.get(k, k))
 		"guardar_tudo":
 			n = Game.guardar_tudo(who)
-			if who == player:
-				hud.toast("Guardou %d no baú." % n if n > 0 else "A mochila já está vazia.")
+			hud.toast("Guardou %d no baú." % n if n > 0 else "A mochila já está vazia.")
 	if n > 0:
 		Fx.play_em("bau", bau_vila.global_position + Vector3(0, 0.8, 0), -10.0, 0.1)
-
-
-var _aviso_cheia_t := 0.0
 
 
 ## A mochila de `quem` encheu: o resto ficou no chão. Aviso só de vez em quando.
 func aviso_mochila_cheia(quem, kind: String) -> void:
 	var agora := Time.get_ticks_msec() / 1000.0
-	if agora - _aviso_cheia_t < 6.0:
+	if agora - float(quem.get_meta("aviso_cheia", -10.0)) < 6.0:
 		return
-	_aviso_cheia_t = agora
+	quem.set_meta("aviso_cheia", agora)
 	var texto := "Mochila cheia de %s: o resto ficou no chão. Guarde no Baú da Vila." % Game.NOMES_ESTOQUE.get(kind, kind)
 	if quem == player:
 		hud.toast(texto)
@@ -5787,7 +5857,7 @@ func _talk_voz() -> void:
 	var key := 5 if state == "won" else mini(Game.fragments, 4)
 	var text: String = "\"%s\"" % Dialogos.VOZ[key]
 	var options: Array = []
-	if blessing_day != day:
+	if ator().blessing_day != day:
 		options.append(_opt("Pedir a bênção do Eco (+25% de dano até o amanhecer)", true, _bless))
 	else:
 		text += "\n\nVocê já recebeu a bênção hoje."
@@ -5882,8 +5952,9 @@ func _build_walls() -> void:
 			pil.rotation.y = Util.yaw_for(dp)
 			pil.set_meta("fogo_vila", true)
 			Tripo.objeto(pil, "vil_muro_pilar", Vector3(1.9, 3.6, 1.5), PI)
-			Fx.embers(pil, Vector3(0, 3.7, 0), 0.25, 5)
-			Fx.fogo(pil, Vector3(0, 3.55, 0), 0.6)
+			# o cesto de ferro fica num dos ombros do pilar, não no meio (medido na malha)
+			Fx.embers(pil, Vector3(0.55, 3.6, 0.03), 0.25, 5)
+			Fx.fogo(pil, Vector3(0.55, 3.32, 0.03), 0.75)
 		if not no_portao:
 			var m = MuralhaScript.new()
 			m.main = self
@@ -5971,7 +6042,7 @@ func _opcao_obra(titulo: String, niveis: Array, atual: int, acao: Callable) -> D
 	var prox: Dictionary = niveis[atual]
 	var falta := colossos_para_oficina(prox)
 	if falta > 0:
-		return _opt("%s: %s (nível %d)  ·  depois do %dº colosso\n      %s" % [titulo, prox["nome"], atual + 1, int(prox["colossos"]), prox["desc"]], false, Callable())
+		return _opt("%s: %s (nível %d)  ·  depois do %dº fragmento do Sino\n      %s" % [titulo, prox["nome"], atual + 1, int(prox["colossos"]), prox["desc"]], false, Callable())
 	return _opt("%s: %s (nível %d)  ·  %s\n      %s" % [titulo, prox["nome"], atual + 1, Game.cost_str(custo_vila(prox["custo"])), prox["desc"]], Game.can_pay(custo_vila(prox["custo"])), acao, Color(1.0, 0.85, 0.6), icone_de(custo_vila(prox["custo"])))
 
 
@@ -6186,7 +6257,7 @@ func _dia_1() -> void:
 ## no meio) ele só toca, sem tirar a câmera de quem já está na luta. `depois` roda quando a cena acaba ou é pulada.
 func _badalar(depois: Callable = Callable()) -> void:
 	hud.visible = true
-	Rede.a_todos(&"badalada")
+	Rede.a_todos(&"badalada", [day, is_night])
 	if is_night:
 		bell.badalar()
 		if depois.is_valid():
@@ -6195,9 +6266,11 @@ func _badalar(depois: Callable = Callable()) -> void:
 	cenas.tocar("badalada", depois)
 
 
-## Convidado: o anfitrião tocou o sino.
-func receber_badalada() -> void:
+## Convidado: o anfitrião tocou o sino. O dia vem junto: a foto com ele ainda não chegou, e a partida pode ser retomada.
+func receber_badalada(dia: int, noite: bool) -> void:
 	preparo = false
+	day = dia
+	is_night = noite
 	if carregando != null:
 		carregando.concluir()
 	_badalar(_dia_1 if day == 1 else Callable())
@@ -6250,6 +6323,8 @@ func _process_convidado(delta: float) -> void:
 			Modelos.tocar_monstro(e.modelo, "andar" if andando else "parado")
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.seguir_rede(k)
+		if v.dead:  # só a conta que aparece no aviso; quem levanta o vigia é o anfitrião
+			v.levantar_left = maxf(0.0, v.levantar_left - delta)
 	_hud_da_vez(delta)
 
 
@@ -6278,6 +6353,19 @@ func criar_remoto(id: int) -> void:
 func remover_remoto(id: int) -> void:
 	if remotos.has(id):
 		var p = remotos[id]
+		# quem volta recebe outro número na rede: o que ele levava fica guardado pela conta dele (devolver_ao_convidado).
+		# Sem a conta, a mochila vai para o baú, senão se perde para todos
+		var conta := String(p.get_meta("id_conta", "")) if is_instance_valid(p) else ""
+		if conta != "":
+			convidados_guardados[conta] = _bagagem_do_convidado(p)
+		else:
+			var mochila: Dictionary = Game.mochilas.get(id, {})
+			for k in mochila:
+				Game.add(String(k), int(mochila[k]))
+		Game.mochilas.erase(id)
+		for b in montarias.lista():
+			if b.dono == id:
+				montarias.soltar(b, false)
 		remotos.erase(id)
 		menus_remotos.erase(id)
 		casas.remover(id)
@@ -6286,9 +6374,56 @@ func remover_remoto(id: int) -> void:
 		hud.toast("Um jogador saiu da partida.")
 
 
+## O que cada convidado que saiu levava: {conta dele: bagagem}. Vai no salvamento, com quem está na partida.
+var convidados_guardados := {}
+
+
+func _bagagem_do_convidado(p) -> Dictionary:
+	return {"arma": p.weapon_id, "arma_b": p.arma_b, "armadura": p.armor_id, "traje": p.traje, "trajes": p.trajes.duplicate(),
+		"mochila": Game.mochila(p).duplicate(), "bichos": montarias.lista().filter(func(b): return b.dono == p.peer_id).map(func(b): return b.especie)}
+
+
+func convidados_para_salvar() -> Dictionary:
+	var r := convidados_guardados.duplicate(true)
+	for id in remotos:
+		var p = remotos[id]
+		if is_instance_valid(p) and String(p.get_meta("id_conta", "")) != "":
+			r[String(p.get_meta("id_conta"))] = _bagagem_do_convidado(p)
+	return r
+
+
+## Anfitrião: chegou um convidado que já esteve nesta partida (caiu, ou é outro dia da mesma temporada).
+func devolver_ao_convidado(p) -> void:
+	var conta := String(p.get_meta("id_conta", ""))
+	if conta == "" or not convidados_guardados.has(conta):
+		return
+	var d: Dictionary = convidados_guardados[conta]
+	convidados_guardados.erase(conta)
+	if Game.WEAPONS.has(String(d.get("arma", ""))):
+		p.weapon_id = String(d["arma"])
+		p.arma_b = String(d.get("arma_b", ""))
+		if not Game.WEAPONS.has(p.arma_b) or p.arma_b in ["maos", p.weapon_id]:
+			p.arma_b = ""
+	if Game.ARMORS.has(String(d.get("armadura", ""))):
+		p.armor_id = String(d["armadura"])
+	p.trajes = Array(d.get("trajes", [])).filter(func(t): return Game.TRAJES.has(String(t)))
+	p.traje = String(d.get("traje", "")) if p.trajes.has(String(d.get("traje", ""))) else ""
+	var m := Game.mochila(p)
+	var guardada: Dictionary = d.get("mochila", {})
+	for k in guardada:
+		if int(guardada[k]) > 0:
+			m[String(k)] = int(m.get(String(k), 0)) + int(guardada[k])
+	montarias.carregar_salvos(d.get("bichos", []), p)
+	p.apply_loadout(true)
+
+
 func mover_remoto(id: int, pos: Vector3, giro: float, frente: Vector3, anim: String) -> void:
 	var p = remotos.get(id)
-	if p == null or not is_instance_valid(p) or p.dead:
+	if p == null or not is_instance_valid(p):
+		return
+	if p.dead:
+		if pos.y < p.alvo_pos.y and Util.flat_dist(pos, p.alvo_pos) < 3.0:
+			p.alvo_pos = pos  # morreu no ar: na tela dele o corpo está caindo até o chão
 		return
 	p.alvo_pos = pos
 	p.visual.rotation.y = giro
@@ -6314,7 +6449,7 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			p.trocar_arma()
 		"rolar":
 			# o convidado rolou na tela dele: aqui só fica sem levar dano pelo mesmo tempo (com folga da rede)
-			p.esquiva_left = p.ROLL_TIME + 0.15
+			p.esquiva_left = maxf(p.esquiva_left, p.ROLL_TIME + 0.15)
 		"habilidade":
 			if not p.dead:
 				if args.size() > 0 and args[0] is Vector3:
@@ -6329,7 +6464,7 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 					p.mago.mira_dist = args[1]  # onde a Conjunção do Mago cai; quem limita é ele
 				p.efeito_q2()
 		"progresso":
-			progressao.receber_progresso(p, String(args[0]), int(args[1]), Array(args[2]))
+			progressao.receber_progresso(p, String(args[0]), int(args[1]), Array(args[2]), String(args[3]).left(32) if args.size() > 3 else "")
 		"interagir":
 			if not p.dead:
 				# a posição vem junto: a foto de movimento é sem garantia e pode chegar depois do pedido
@@ -6543,7 +6678,7 @@ func foto_lenta() -> Dictionary:
 		port.append([g.level, g.aberto])
 	var est: Array = []
 	for s in get_tree().get_nodes_in_group("structures") + get_tree().get_nodes_in_group("traps"):
-		est.append([s.get_instance_id(), s.kind, s.global_position, s.rotation.y, s.health, int(s.get("nivel_torre")) if s.get("nivel_torre") != null else 1, s.max_health])
+		est.append([s.get_instance_id(), s.kind, s.global_position, s.rotation.y, s.health, int(s.get("nivel_torre")) if s.get("nivel_torre") != null else 1, s.max_health, float(s.get("extinguished_left") if s.get("extinguished_left") != null else 0.0) > 0.0])
 	var rec: Array = []
 	for r in get_tree().get_nodes_in_group("recursos"):
 		rec.append(r.hits_left)
@@ -6693,6 +6828,7 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 				remotos[int(id)] = p
 			p.alvo_pos = d[0]
 			p.visual.rotation.y = float(d[1])
+			p.facing = Vector3(-sin(float(d[1])), 0, -cos(float(d[1])))  # os efeitos dos golpes saem para onde ele olha
 			p.anim_rede = String(d[2])
 			if p.pele != String(d[9]) or p.cor != String(d[10]):
 				p.vestir(String(d[9]), String(d[10]))
@@ -6810,6 +6946,9 @@ func _aplicar_inimigos(ini: Array) -> void:
 			e.remove_from_group("enemies")
 			e.remove_from_group("hittable")
 			e.collision_layer = 0
+			# entra na vista já com a vida que tem: senão a primeira foto parecia um golpe que ninguém deu
+			e.max_health = float(d[5])
+			e.health = float(d[4])
 			inimigos_rede[id] = e
 		e.set_meta("alvo", d[2])
 		e.set_meta("giro", float(d[3]))
@@ -6820,8 +6959,12 @@ func _aplicar_inimigos(ini: Array) -> void:
 		e.health = float(d[4])
 		e.max_health = float(d[5])
 		var atacando: bool = d[6]
-		if atacando and not e.is_colossus and not e.get_meta("atacando", false):
-			Modelos.tocar_monstro(e.modelo, "atacar")
+		if not e.is_colossus and atacando != bool(e.get_meta("atacando", false)):
+			if atacando:
+				e.mostrar_preparo()
+			else:
+				e.Combate.apagar_preparo(e.body_mesh)
+				e.visual.create_tween().tween_property(e.visual, "scale", Vector3.ONE, 0.08)
 		e.set_meta("atacando", atacando)
 	for id in inimigos_rede.keys():
 		if not vistos.has(id):
@@ -6928,6 +7071,8 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 			n.set_nivel_torre(int(d[5]))
 		if d.size() > 6:
 			n.max_health = float(d[6])
+		if d.size() > 7 and n.kind == "torre":
+			n.mostrar_apagada(bool(d[7]))
 		n.health = float(d[4]))
 	var recs := get_tree().get_nodes_in_group("recursos")
 	var rec: Array = f["rec"]

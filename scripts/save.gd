@@ -65,6 +65,9 @@ func _ready() -> void:
 		for k in data:
 			account[k] = data[k]
 	_migrar_memorias()
+	if String(account.get("id_conta", "")) == "":
+		# um número qualquer desta instalação: no coop, o anfitrião reconhece quem caiu e voltou
+		account["id_conta"] = "%08x%08x" % [randi(), randi()]
 
 
 ## Contas antigas: as Memórias juntadas viram XP do ofício escolhido (40 XP cada).
@@ -84,19 +87,47 @@ func _migrar_memorias() -> void:
 	save_account()
 
 
+## Lê o arquivo; se ele sumiu ou está cortado (o PC desligou bem na hora de gravar), lê a cópia anterior.
 func _read_json(path: String):
-	if not FileAccess.file_exists(path):
-		return null
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return null
-	return JSON.parse_string(f.get_as_text())
+	for p in [path, path + COPIA]:
+		if not FileAccess.file_exists(p):
+			continue
+		var f := FileAccess.open(p, FileAccess.READ)
+		if f == null:
+			continue
+		var leitor := JSON.new()
+		if leitor.parse(f.get_as_text()) == OK and leitor.data is Dictionary:
+			return leitor.data
+		push_warning("Salvamento ilegível, tentando a cópia: %s" % p)
+	return null
 
 
+const COPIA := ".bak"
+
+## Nunca grava por cima da única cópia: escreve ao lado, guarda o anterior como cópia e só então troca os nomes.
 func _write_json(path: String, data) -> void:
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(data, "  "))
+	var novo := path + ".tmp"
+	var f := FileAccess.open(novo, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(data, "  "))
+	var erro := f.get_error()
+	f.close()
+	if erro != OK:
+		return  # disco cheio, por exemplo: o arquivo antigo continua valendo
+	var final_abs := ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(path) and _legivel(path):
+		DirAccess.rename_absolute(final_abs, final_abs + COPIA)
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(novo), final_abs)
+
+
+## O arquivo termina como um salvamento inteiro? (um cortado não pode virar a cópia de segurança)
+func _legivel(path: String) -> bool:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null or f.get_length() < 2:
+		return false
+	f.seek(f.get_length() - 1)
+	return f.get_8() == 125  # "}"
 
 
 # ---------------------------------------------------------------- conta
@@ -157,7 +188,7 @@ func fim_sem_fim(noite: int, apagar := true) -> bool:
 # ---------------------------------------------------------------- temporada
 
 func has_season() -> bool:
-	return FileAccess.file_exists(season_path)
+	return FileAccess.file_exists(season_path) or FileAccess.file_exists(season_path + COPIA)
 
 
 func load_season():
@@ -165,8 +196,9 @@ func load_season():
 
 
 func delete_season() -> void:
-	if has_season():
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(season_path))
+	for p in [season_path, season_path + COPIA, season_path + ".tmp"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 
 ## Salva a temporada: dia, estoque, recompensas, sino, jogador e construções.
@@ -175,8 +207,12 @@ func delete_season() -> void:
 func save_season(main, meio: bool = false) -> void:
 	var structures: Array = []
 	for s in main.get_tree().get_nodes_in_group("structures"):
+		if main.masmorra.dentro(s.global_position):
+			continue  # torre de bolso posta na Fenda ou numa Arena: ao continuar ela apareceria no mapa
 		structures.append({"tipo": s.kind, "x": s.global_position.x, "z": s.global_position.z, "rot": s.rotation.y, "vida": s.health, "nivel": int(s.nivel_torre), "bonus": s.bonus_dono, "bolso": s.de_bolso})
 	for t in main.get_tree().get_nodes_in_group("traps"):
+		if main.masmorra.dentro(t.global_position):
+			continue
 		structures.append({"tipo": t.kind, "x": t.global_position.x, "z": t.global_position.z, "rot": t.rotation.y, "vida": 1.0, "bonus": t.bonus_dono})
 	var p = main.player
 	var data := {
@@ -228,6 +264,12 @@ func save_season(main, meio: bool = false) -> void:
 		"guiada": main.guiada.foto(),
 		"sem_fim_chefes": main.sem_fim_chefes,
 		"explorado": main.hud.minimapa.salvar_nevoa(),
+		"baus": main.chests.map(func(c): return bool(c.opened)),
+		# o que os convidados levavam: quem voltar à partida recebe de volta (main.guardar_convidado)
+		"convidados": main.convidados_para_salvar(),
+		# tem Vector3 dentro, que o JSON viraria texto: vai como var_to_str
+		"do_dia": var_to_str({"caravana": main.caravana.para_salvar(), "fenda": main.masmorra.para_salvar(),
+			"perdido": main.resgates.para_salvar(), "ruina_andante": main.ruina_andante.para_salvar()}),
 	}
 	if meio:
 		data["versao"] = 2

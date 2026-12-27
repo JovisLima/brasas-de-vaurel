@@ -273,11 +273,12 @@ func para_salvar() -> Array:
 	return lista().filter(func(b): return b.dono == 1).map(func(b): return b.especie)
 
 
-func carregar_salvos(especies: Array) -> void:
+func carregar_salvos(especies: Array, p = null) -> void:
+	if p == null:
+		p = main.player
 	for esp in especies:
 		if not BichoScript.ESPECIES.has(esp):
 			continue
-		var p = main.player
 		# um dos selvagens vira o dele, para o mapa não ganhar bicho a mais
 		var livres := lista().filter(func(b): return b.especie == esp and b.selvagem())
 		var b = livres[0] if not livres.is_empty() else criar(esp, p.global_position)

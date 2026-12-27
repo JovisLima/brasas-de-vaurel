@@ -281,6 +281,8 @@ func _physics_process(delta: float) -> void:
 		var h := _do_vendedor(n)
 		if n.get("caido") == true:
 			continue  # caído na rua: vai para casa quando levantar
+		if float(n.get("levantando_left")) > 0.0:
+			continue
 		var antes := h.fase
 		var quer := _quer(h)
 		if antes == "fora" and quer:
@@ -532,5 +534,5 @@ func aplicar_rede(l: Array) -> void:
 			_na_porta(h, f if fase == "entrando" else 1.0 - f, 0.0)
 		n.rotation.y = float(r[2])
 		n.prender_banca()
-		if h.anim != "":
+		if h.anim != "" and n.get("caido") != true and float(n.get("levantando_left")) <= 0.0:
 			_tocar(h)

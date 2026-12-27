@@ -31,6 +31,9 @@ func campo_de(id: String) -> String:
 
 ## Lascas que a temporada rende: 5 + 1 por noite + 5 por colosso (+20 se venceu).
 static func lascas_da_temporada(pacote: Dictionary) -> int:
+	if bool(pacote.get("sem_fim", false)):
+		# as 20 noites e os colossos da temporada já foram pagos na vitória: aqui só o que veio depois dela (como o XP)
+		return maxi(0, int(pacote.get("noites", 0)) - 21) + 5 * int(pacote.get("chefes_sem_fim", 0))
 	return 5 + int(pacote.get("noites", 0)) + 5 * int(pacote.get("colossos", 0)) + (20 if bool(pacote.get("venceu", false)) else 0)
 
 
@@ -38,7 +41,7 @@ func ganhar_da_temporada(pacote: Dictionary) -> int:
 	var n := lascas_da_temporada(pacote)
 	Save.account["lascas"] = lascas() + n
 	Save.save_account()
-	if main != null and main.hud != null:
+	if n > 0 and main != null and main.hud != null:
 		main.hud.toast("+%d Lascas de Sino para a Loja de Vaurel." % n)
 	return n
 

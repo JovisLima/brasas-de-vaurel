@@ -190,7 +190,7 @@ func _bola(f: float, eco: bool = false) -> void:
 func _queimou(alvos: Array, dano: float, op: Dictionary) -> bool:
 	for t in alvos:
 		ferir(t, dano * float(op.get("fracao", 1.0)), "fogo")
-	if not p.remoto:
+	if not p.remoto and not bool(op.get("quieto", false)):
 		p._sentir_golpe(true)
 	return not alvos.is_empty()
 
@@ -225,7 +225,7 @@ func _correr_gelo(delta: float) -> void:
 	for l in _fileiras.duplicate():
 		l["t"] += delta
 		var ate: Vector3 = l["de"] + l["dir"] * minf(float(l["t"]) * GELO_VEL, GELO_ALCANCE)
-		for t in Tiro.feriveis(p.get_tree()):
+		for t in Tiro.feriveis(p.get_tree(), l["de"]):
 			if t in l["ja"] or Util.dist_linha(t.global_position, l["de"], ate) > float(l["meia"]) + float(t.hit_radius):
 				continue
 			(l["ja"] as Array).append(t)
@@ -306,7 +306,7 @@ func ferir(t, dano: float, el: String, efeito: bool = true, empurra: bool = true
 
 
 func _em_volta(centro: Vector3, r: float) -> Array:
-	return Tiro.feriveis(p.get_tree()).filter(func(t): return Util.flat_dist(t.global_position, centro) - float(t.hit_radius) <= r)
+	return Tiro.feriveis(p.get_tree(), centro).filter(func(t): return Util.flat_dist(t.global_position, centro) - float(t.hit_radius) <= r)
 
 
 ## Quanto o dano de `el` conta para o efeito do elemento (estados_elementais._somar).
