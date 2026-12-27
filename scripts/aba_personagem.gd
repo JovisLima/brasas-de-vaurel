@@ -25,11 +25,17 @@ const SECOES := {
 
 ## As seções com miniaturas têm partes: campo do personagem -> [nome, quadro da câmera].
 const PARTES := {
-	"rosto": {"bigode": ["Bigode", "rosto"], "barba": ["Barba", "rosto"], "marca": ["Cicatrizes", "rosto"], "rosto": ["Pintura", "rosto"]},
+	"rosto": {"bigode": ["Bigode", "rosto"], "barba": ["Barba", "rosto"], "marca": ["Cicatrizes", "rosto"], "rosto": ["Tinta", "rosto"]},
 	"adornos": {"cabeca": ["Cabeça", "rosto"], "olhos": ["Olhos", "rosto"], "orelhas": ["Orelhas", "orelha"], "pescoco": ["Pescoço", "pescoco"]},
 }
 ## Cortes que descem por cima das orelhas.
 const COBREM_AS_ORELHAS := ["cabelo_06", "cabelo_07"]
+## As cores que mudam cada matéria das peças (adornos.gd): matéria -> [nome, tabela, campo do personagem].
+const CORES := {
+	"pelo": ["Cor do cabelo e da barba", VJ.CORES_CABELO, "cor"],
+	"pano": ["Cor do pano", Adornos.TINTAS, "tinta"],
+	"metal": ["Metal", Adornos.METAIS, "metal"],
+}
 
 var secoes: Array = SECOES.keys()
 var secao := ""
@@ -41,6 +47,8 @@ var escolha := {}
 var provando := ""
 ## Mostra também os enfeites à venda.
 var vendendo := false
+## O bigode de agora veio com a barba, e não de quem está escolhendo: sai junto com ela.
+var _bigode_da_barba := false
 var _titulo: Label
 var _faixa: HFlowContainer
 var _rolagem: ScrollContainer
@@ -79,6 +87,7 @@ func montar() -> void:
 
 func abrir() -> void:
 	provando = ""
+	_bigode_da_barba = false
 	escolha = VJ.dados_da_conta() if VJ.tem_personagem() else VJ.normalizar({})
 	if not vendendo:
 		secoes = ["corpo", "cabelo", "rosto", "adornos", "nome"] if tela.criando else SECOES.keys()
@@ -161,9 +170,15 @@ func _caber() -> void:
 # ---------------------------------------------------------------- corpo, cabelo, rosto e adornos
 
 func _mudar(campo: String, valor: String) -> void:
-	# a barba traz o bigode dela, a não ser que já haja outro escolhido
-	if campo == "barba" and escolha["bigode"] in ["", VJ.BARBAS[escolha["barba"]].get("bigode", "")]:
+	if campo == "bigode":
+		_bigode_da_barba = false
+	elif campo == "barba" and valor != "" and escolha["barba"] == "" and escolha["bigode"] == "":
+		# a primeira barba traz o bigode dela para quem está sem nenhum; daí em diante vale o que for escolhido
 		escolha["bigode"] = VJ.BARBAS[valor].get("bigode", "")
+		_bigode_da_barba = true
+	elif campo == "barba" and valor == "" and _bigode_da_barba:
+		escolha["bigode"] = ""
+		_bigode_da_barba = false
 	escolha[campo] = valor
 	escolha = VJ.normalizar(escolha)
 	if tela.criando:
@@ -247,15 +262,20 @@ func _secao_partes() -> void:
 		_corpo.add_child(Pecas.paragrafo("Este corte de cabelo cobre as orelhas.", 15, Tema.BRASA_CLARA))
 	elif campo == "pescoco" and String(Save.account.get("capa", "")) != "":
 		_corpo.add_child(Pecas.paragrafo("A sua capa cobre o pescoço.", 15, Tema.BRASA_CLARA))
-	if campo in ["bigode", "barba"]:
-		_corpo.add_child(Pecas.secao("Cor do cabelo e da barba"))
-		_cores(VJ.CORES_CABELO, "cor")
-	elif campo in ["rosto", "cabeca"]:
-		_corpo.add_child(Pecas.secao("Cor da tinta e dos panos"))
+	elif campo == "pescoco":
+		_corpo.add_child(Pecas.paragrafo("O peitoral das armaduras cobre esta peça.", 15))
+	# só as cores que mudam a peça escolhida
+	if campo == "rosto" and escolha[campo] != "":
+		_corpo.add_child(Pecas.secao("Cor da tinta"))
 		_cores(Adornos.TINTAS, "tinta")
-	if secao == "adornos":
-		_corpo.add_child(Pecas.secao("Metal"))
-		_cores(Adornos.METAIS, "metal")
+	for m in Adornos.materias(VJ.arquivo(escolha), escolha[campo]):
+		if CORES.has(m):
+			_corpo.add_child(Pecas.secao(CORES[m][0]))
+			_cores(CORES[m][1], CORES[m][2])
+	if campo in Adornos.SOB_O_ELMO:
+		_corpo.add_child(Pecas.secao("Elmo das armaduras"))
+		_opcoes(Adornos.ELMO, "elmo")
+		_corpo.add_child(Pecas.paragrafo("Com o elmo à mostra, o cabelo, a peça da cabeça e os brincos ficam debaixo dele." if escolha["elmo"] == "" else "As armaduras deixam a sua cabeça à mostra. A proteção é a mesma.", 15))
 
 
 func _cartao_peca(campo: String, id: String, nome: String) -> Button:

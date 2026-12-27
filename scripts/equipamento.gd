@@ -695,6 +695,8 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	if malha == null:
 		malha = _fazer_kit_na_pele(modelo, sk, corpo_mi, id, kit)
 		ArmaduraPele.guardar(corpo + "|" + id, malha)
+	if Adornos.esconde_elmo(modelo):
+		malha = _sem_elmo(malha)
 	var mi := MeshInstance3D.new()
 	mi.name = "Pele_" + id
 	mi.mesh = malha
@@ -721,6 +723,21 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 		(c as Node3D).visible = not tem_elmo
 	Adornos.com_armadura(modelo, tem_elmo, tem_peitoral)
 	return true
+
+
+static var _sem_elmos := {}
+
+
+## A armadura sem o elmo, para quem prefere mostrar o rosto e os adornos (aba Personagem).
+static func _sem_elmo(malha: ArrayMesh) -> ArrayMesh:
+	var chave := malha.get_rid()
+	if not _sem_elmos.has(chave):
+		var nova := malha.duplicate() as ArrayMesh
+		for s in range(nova.get_surface_count() - 1, -1, -1):
+			if nova.surface_get_name(s).begins_with("elmo"):
+				nova.surface_remove(s)
+		_sem_elmos[chave] = nova
+	return _sem_elmos[chave]
 
 
 static func _fazer_kit_na_pele(modelo: Node3D, sk: Skeleton3D, corpo_mi: MeshInstance3D, id: String, kit: Node3D) -> ArrayMesh:

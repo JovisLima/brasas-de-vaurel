@@ -587,7 +587,7 @@ func _montar_modelo(refazer: bool = true) -> void:
 	var arq := "ofc_" + String(Game.OFICIOS[oficio].get("modelo", oficio))
 	var criado := VisualJogador.de_codigo(personagem) if personagem != "" else {}
 	if VisualJogador.disponivel(criado):
-		modelo = VisualJogador.montar(visual, criado, ALTURA)
+		modelo = VisualJogador.montar(visual, criado, ALTURA, true)
 		arq = VisualJogador.arquivo(criado)
 	elif ResourceLoader.exists(Tripo.RAIZ + "tripo/" + arq + ".glb"):
 		modelo = Tripo.personagem(visual, arq, ALTURA)
@@ -611,6 +611,12 @@ func _montar_modelo(refazer: bool = true) -> void:
 			vestir(pele, cor)
 	Modelos.tocar(modelo, anim, 0.0)
 	_realcar_modelo.call_deferred()
+
+
+## Barba e adornos com a malha cheia, para o modo foto, ou de volta com a leve da partida.
+func adornos_de_perto(sim: bool) -> void:
+	if modelo != null and modelo.has_meta("personagem"):
+		VisualJogador.por_adornos(modelo, VisualJogador.de_codigo(personagem), not sim)
 
 
 ## Contorno escuro e silhueta clara quando algo fica entre a câmera e o jogador.

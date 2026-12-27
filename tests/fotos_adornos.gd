@@ -2,7 +2,8 @@
 ## LISTA="cabelo=cabelo_03,bigode=bigode_01;cabeca=cabeca_01,cabelo=*" (um grupo por ponto e vírgula; "*" = todos os
 ## daquele campo) SEXO=m,f VISTAS=f,q,l,c FOCO=rosto|cabeca|pescoco|corpo COLUNAS=2 LINHAS=4 LADO=260
 ## De perto: ALVO=x,y,z (m, contado do osso da cabeça; x = esquerda do personagem, z = frente) QUADRO=0.12
-## Na LISTA também valem armadura=couraca_ferro, capa=capa_la (ou *) e clipe=run@0.3+attack@0.2.
+## Na LISTA também valem armadura=couraca_ferro, capa=capa_la (ou *), clipe=run@0.3+attack@0.2 e leve=0+1 (1 = as malhas
+## da partida). Como na partida, com o zoom todo: INCLINA=53 FOCO=corpo LADO=210 (o tamanho em pixels numa tela de 1080).
 ## godot --path . --rendering-driver opengl3 --resolution 1600x1000 res://tests/fotos_adornos.tscn -- <pasta> <nome>
 extends Node
 
@@ -87,6 +88,7 @@ func _run() -> void:
 	var grupos := _grupos()
 	_janela.size = Vector2i(lado, alto)
 	_cam.size = foco[1]
+	_cam.rotation = Vector3(-deg_to_rad(float(_amb("INCLINA", "0"))), PI, 0)
 	for sexo in _amb("SEXO", "m,f").split(","):
 		var folha: Image = null
 		for i in grupos.size():
@@ -98,7 +100,7 @@ func _run() -> void:
 			d["sexo"] = sexo
 			var p := Node3D.new()
 			_janela.add_child(p)
-			var n := VJ.montar(p, VJ.normalizar(d), 1.85)
+			var n := VJ.montar(p, VJ.normalizar(d), 1.85, String(d.get("leve", "0")) == "1")
 			if grupos[i].has("armadura"):
 				Equipamento.armadura(n, grupos[i]["armadura"])
 			if grupos[i].has("capa"):
@@ -122,7 +124,7 @@ func _run() -> void:
 					alvo += p.global_basis * Vector3(-float(perto[0]), float(perto[1]), -float(perto[2])) - Vector3(0, foco[0], 0)
 				else:
 					alvo += p.global_basis * Vector3(0, 0, -float(foco[1]) * 0.12)
-				_cam.position = Vector3(alvo.x, alvo.y + (float(foco[0]) if foco[1] < 1.0 else 0.0), -6)
+				_cam.position = alvo + Vector3(0, float(foco[0]) if foco[1] < 1.0 else 0.0, 0) + _cam.basis.z * 6.0
 				for q in 3:
 					await get_tree().process_frame
 				await RenderingServer.frame_post_draw

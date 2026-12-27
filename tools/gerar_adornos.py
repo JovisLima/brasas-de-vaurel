@@ -6,6 +6,8 @@ Depois: ADORNOS=<pasta> godot --headless --path . res://tests/assar_adornos.tscn
 corpo em assets/modelos/tripo/adornos/). Peça nova: uma função com @peca("id") em tools/adornos_pelos.py (pelos) ou
 tools/adornos_pecas.py (o resto) e uma linha em scripts/adornos.gd.
 
+Cada bigode e barba sai em duas versões: a cheia, para o lobby e as prévias, e a "_leve", para a partida.
+
 Matérias (os materiais estão em scripts/adornos.gd): "pelo" (cor do cabelo), "metal" (cor do metal escolhido),
 "pano" (cor da tinta escolhida), "fixo" (cor do próprio vértice), "gema" (âmbar com brilho) e "vidro" (lentes).
 """
@@ -28,7 +30,12 @@ def main():
             if so and not any(id_.startswith(s) for s in so):
                 continue
             tris = f(r).gravar(os.path.join(saida, "%s__%s.bin" % (nome, id_)))
-            print(nome, id_, tris, "triângulos", flush=True)
+            leve = ""
+            if id_.startswith(("bigode", "barba")):  # as outras peças, o assar_adornos simplifica
+                adornos_pelos.LEVE[0] = True
+                leve = ", leve %d" % f(r).gravar(os.path.join(saida, "%s__%s_leve.bin" % (nome, id_)))
+                adornos_pelos.LEVE[0] = False
+            print(nome, id_, tris, "triângulos" + leve, flush=True)
 
 
 if __name__ == "__main__":

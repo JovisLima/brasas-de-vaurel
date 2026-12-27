@@ -3,6 +3,10 @@ import numpy as np
 
 from adornos_base import *  # noqa: F403
 
+## Versão leve, para a partida (tools/gerar_adornos.py liga): a câmera fica a mais de 11 m e uma mecha tem menos de um
+## pixel. Menos mechas, mais grossas e com menos lados, no mesmo contorno.
+LEVE = [False]
+
 # ---------------------------------------------------------------- bigodes
 
 def bigode(r, caminho, larg, gross, n=26, camadas=3, corre=0.5, desce=0.5, solto=None, base=0.8, ponta=0.35, semente=1,
@@ -14,6 +18,12 @@ def bigode(r, caminho, larg, gross, n=26, camadas=3, corre=0.5, desce=0.5, solto
     `livre`: daqui em diante (0 a 1) o caminho não segue mais a pele, cai reto, `avanco` metros mais à frente no fim."""
     p = Peca()
     rng = np.random.default_rng(semente)
+    alturas = [0.5 + 0.5 * cam / max(camadas - 1, 1) for cam in range(camadas)]
+    aberta, fechada, miolo = 4, 6, (16, 8)
+    if LEVE[0]:
+        alturas, passos, n = [1.0], 5, int(n * 0.45)
+        mecha = (mecha[0] * 2.1, mecha[1] * 1.3)
+        aberta, fechada, miolo = 3, 4, (8, 6)
     K = 60
     c = curva(np.array(caminho, float), K)
     t = np.linspace(0, 1, K)
@@ -47,14 +57,13 @@ def bigode(r, caminho, larg, gross, n=26, camadas=3, corre=0.5, desce=0.5, solto
             return q + nn * h[:, None], nn, q
 
         # miolo: fecha os vãos entre as mechas
-        s = np.linspace(0, 0.97, 16)
+        s = np.linspace(0, 0.97, miolo[0])
         eixo, nn, q = lugar(s, np.zeros_like(s), 0.4)
         fim = np.clip((1 - s) / 0.3, 0.05, 1) ** 0.6
-        v, f, uv, tt, aa = tubo(eixo, nn, np.interp(s, t, larg) * base * fim, np.interp(s, t, gross) * 0.42 * fim, 8)
-        p.por("pelo", v, f, uv, np.full((len(v), 3), 0.5), np.repeat(q, 9, 0))
-        for cam in range(camadas):
-            alt = 0.5 + 0.5 * cam / max(camadas - 1, 1)
-            nk = n if cam < camadas - 1 else int(n * 0.75)
+        v, f, uv, tt, aa = tubo(eixo, nn, np.interp(s, t, larg) * base * fim, np.interp(s, t, gross) * 0.42 * fim, miolo[1])
+        p.por("pelo", v, f, uv, np.full((len(v), 3), 0.5), np.repeat(q, miolo[1] + 1, 0))
+        for cam, alt in enumerate(alturas):
+            nk = n if cam < len(alturas) - 1 else int(n * 0.75)
             centro = 5 if cam > 0 else 3
             for i in range(nk + centro):
                 if i < nk:
@@ -77,8 +86,8 @@ def bigode(r, caminho, larg, gross, n=26, camadas=3, corre=0.5, desce=0.5, solto
                 g = mecha[1] * rng.uniform(0.8, 1.2)
                 # só a casca de fora: por baixo a mecha encosta nas outras (as pontas no ar são fechadas)
                 no_ar = np.interp(s1, t, solto) > 0.002 or (livre is not None and s1 > livre)
-                v, f, uv, tt, aa = tubo(eixo, nn, w * forma, g * forma, 6 if no_ar else 4, None if no_ar else (-0.35, np.pi + 0.35))
-                tom = rng.uniform(0.66, 0.98) * (0.82 + 0.18 * cam / max(camadas - 1, 1))
+                v, f, uv, tt, aa = tubo(eixo, nn, w * forma, g * forma, fechada if no_ar else aberta, None if no_ar else (-0.35, np.pi + 0.35))
+                tom = rng.uniform(0.66, 0.98) * (0.64 + 0.36 * alt)
                 luz = 0.76 + 0.24 * np.clip(np.sin(aa), -0.6, 1)
                 raiz = 0.8 + 0.2 * suave(0, 0.35, tt)
                 cor = np.repeat((tom * luz * raiz)[:, None], 3, 1)
@@ -136,6 +145,9 @@ def imperial(r):
 
 def tranca(p, eixo, fora, raio, voltas, cor=(0.86, 0.86, 0.86), apoio=None, passos=8, fim=0.7, materia="pelo"):
     """Trança de três mechas ao longo de `eixo` (k, 3)."""
+    lados = 6
+    if LEVE[0]:
+        lados, passos = 4, 5
     n = int(voltas * passos) + 1
     c = curva(eixo, n)
     T = tangentes(c)
@@ -146,8 +158,8 @@ def tranca(p, eixo, fora, raio, voltas, cor=(0.86, 0.86, 0.86), apoio=None, pass
     for i in range(3):
         a = 2 * np.pi * (t * voltas + i / 3.0)
         m = c + B * (np.sin(a) * r * 0.62)[:, None] + fora * (np.sin(2 * a) * r * 0.42)[:, None]
-        v, f, uv, tt, aa = tubo(m, fora, r * 0.56, r * 0.5, 6)
-        luz = 0.62 + 0.38 * np.clip(0.5 + 0.6 * np.repeat(np.sin(2 * a), 7) + 0.3 * np.sin(aa), 0, 1)
+        v, f, uv, tt, aa = tubo(m, fora, r * 0.56, r * 0.5, lados)
+        luz = 0.62 + 0.38 * np.clip(0.5 + 0.6 * np.repeat(np.sin(2 * a), lados + 1) + 0.3 * np.sin(aa), 0, 1)
         p.por(materia, v, f, uv + i * 0.31, np.outer(luz, cor), apoio)
     return c
 
@@ -156,6 +168,8 @@ def anel(p, c, eixo, raio, alto, materia="metal", cor=(1, 1, 1), apoio=None, lad
     """Anel de metal largo (para prender tranças), com um friso em cada beira."""
     h = alto / 2
     perfil = [(raio * 0.8, -h), (raio * 1.1, -h), (raio * 1.16, -h * 0.72), (raio, -h * 0.5), (raio, h * 0.5), (raio * 1.16, h * 0.72), (raio * 1.1, h), (raio * 0.8, h)]
+    if LEVE[0]:
+        frisos, lados = False, 7
     v, f, uv = torno(perfil if frisos else [perfil[0], perfil[1], perfil[-2], perfil[-1]], c, base_de(eixo), lados)
     p.por(materia, v, f, uv, cor, apoio)
 
@@ -174,12 +188,14 @@ def trancado(r):
         anel(p, c[-4], d, 0.0062, 0.010, apoio=q[1])
         # tufo depois do anel
         rng = np.random.default_rng(80)
-        for i in range(7):
-            a = i * 2 * np.pi / 7
+        fios, lados, cheio = (4, 3, 1.5) if LEVE[0] else (7, 5, 1.0)
+        for i in range(fios):
+            a = i * 2 * np.pi / fios
             desv = np.array([np.cos(a), 0, np.sin(a)])
             e = np.linspace(0, 1, 5)[:, None]
             m = fim - d * 0.006 + d * e * rng.uniform(0.018, 0.024) + desv * (0.0022 + 0.0022 * np.sin(e * np.pi))
-            v, f, uv, tt, aa = tubo(m, desv, 0.0027 * (1 - tt_(5) ** 2 * 0.95), 0.0022 * (1 - tt_(5) ** 2 * 0.95), 5)
+            g = cheio * (1 - tt_(5) ** 2 * 0.95)
+            v, f, uv, tt, aa = tubo(m, desv, 0.0027 * g, 0.0022 * g, lados)
             p.por("pelo", v, f, uv, np.repeat((0.6 + 0.3 * np.clip(np.sin(aa), 0, 1))[:, None], 3, 1), q[1])
     return p
 
@@ -225,6 +241,13 @@ def barba(r, alto, baixo, gross, cair=((0, 0.0), (90, 0.0)), fecha=0.0, n=230, c
     para o meio e indo `frente` metros à frente; `de`: ângulo em que começa (costeletas); `comp`: tamanho das mechas."""
     p = Peca()
     rng = np.random.default_rng(semente)
+    por_camada = n // camadas
+    alturas = [0.55 + 0.45 * cam / max(camadas - 1, 1) for cam in range(camadas)]
+    aberta, fechada, folha = 4, 6, (22, 48, 12, 7)
+    if LEVE[0]:
+        alturas, passos, por_camada = [1.0], 5, int(por_camada * 0.62)
+        mecha = (mecha[0] * 1.8, mecha[1] * 1.3)
+        aberta, fechada, folha = 3, 4, (10, 22, 6, 4)
     qx = Queixo(r)
     ate = max(a for a, _ in alto)
     tab = lambda pares, th: np.interp(np.abs(th), [a for a, _ in pares], [b for _, b in pares])
@@ -252,8 +275,8 @@ def barba(r, alto, baixo, gross, cair=((0, 0.0), (90, 0.0)), fecha=0.0, n=230, c
 
     # miolo: uma folha por baixo das mechas, para a pele não aparecer entre elas
     for lado in ((1, -1) if de > 0 else (0,)):
-        th = np.linspace(de + 3, ate - 2, 22) * lado if lado else np.linspace(-ate + 2, ate - 2, 48)
-        w = np.r_[np.linspace(0.03, 1, 12), np.linspace(1.12, 1.86, 7)]
+        th = np.linspace(de + 3, ate - 2, folha[0]) * lado if lado else np.linspace(-ate + 2, ate - 2, folha[1])
+        w = np.r_[np.linspace(0.03, 1, folha[2]), np.linspace(1.12, 1.86, folha[3])]
         A, W = np.meshgrid(th, w, indexing="ij")
         pos, fora, q = lugar(A, W, 0.55)
         f = grade(len(th), len(w))
@@ -264,10 +287,8 @@ def barba(r, alto, baixo, gross, cair=((0, 0.0), (90, 0.0)), fecha=0.0, n=230, c
             f = f[:, ::-1]
         p.por("pelo", v, f, np.stack([A.ravel() * 0.09, W.ravel() * 3], 1), np.full((len(v), 3), 0.6), q.reshape(-1, 3), nn)
     larg = ate - de
-    for cam in range(camadas):
-        alt = 0.55 + 0.45 * cam / max(camadas - 1, 1)
-        nk = n // camadas
-        for i in range(nk):
+    for cam, alt in enumerate(alturas):
+        for i in range(por_camada):
             # espalhadas por igual (sequência de baixa discrepância), com um pouco de sorteio
             a = (i * 0.754877666 + rng.uniform(0, 0.06) + cam * 0.37) % 1.0
             b = (i * 0.569840291 + rng.uniform(0, 0.06) + cam * 0.61) % 1.0
@@ -291,8 +312,8 @@ def barba(r, alto, baixo, gross, cair=((0, 0.0), (90, 0.0)), fecha=0.0, n=230, c
             forma = (suave(0, 0.2, k) * 0.5 + 0.5) * np.clip((1 - k) / 0.68, 0.05, 1) ** 0.75
             pende = w1 > 1.05
             esc = rng.uniform(0.8, 1.25) * (1.25 if pende else 1.0)
-            v, f, uv, tt, aa = tubo(eixo, nn, mecha[0] * esc * forma, mecha[1] * esc * forma, 6 if pende else 4, None if pende else (-0.35, np.pi + 0.35))
-            tom = rng.uniform(0.72, 1.0) * (0.84 + 0.16 * cam / max(camadas - 1, 1))
+            v, f, uv, tt, aa = tubo(eixo, nn, mecha[0] * esc * forma, mecha[1] * esc * forma, fechada if pende else aberta, None if pende else (-0.35, np.pi + 0.35))
+            tom = rng.uniform(0.72, 1.0) * (0.84 + 0.16 * (alt - 0.55) / 0.45)
             luz = 0.76 + 0.24 * np.clip(np.sin(aa), -0.6, 1)
             raiz = 0.8 + 0.2 * suave(0, 0.35, tt)
             p.por("pelo", v, f, uv + rng.uniform(0, 1, 2), np.clip(np.repeat((tom * luz * raiz)[:, None], 3, 1), 0, 1), np.repeat(q, len(v) // passos, 0))
@@ -347,13 +368,14 @@ def ponta(p, c, raio, apoio, comp, semente):
     fim, d = c[-1], unit(c[-1] - c[-3])
     anel(p, c[-4], d, raio, raio * 1.7, apoio=apoio)
     rng = np.random.default_rng(semente)
-    for i in range(9):
-        a = i * 2 * np.pi / 9
+    fios, passos, lados, cheio = (5, 4, 3, 0.62) if LEVE[0] else (9, 6, 5, 0.44)
+    for i in range(fios):
+        a = i * 2 * np.pi / fios
         desv = np.array([np.cos(a), 0, np.sin(a)])
-        e = np.linspace(0, 1, 6)[:, None]
+        e = np.linspace(0, 1, passos)[:, None]
         m = fim - d * raio + d * e * comp * rng.uniform(0.75, 1.05) + desv * raio * (0.32 + 0.42 * np.sin(e * np.pi * 0.85))
-        g = raio * 0.44 * (1 - tt_(6) ** 2 * 0.95)
-        v, f, uv, tt, aa = tubo(m, desv, g, g * 0.8, 5)
+        g = raio * cheio * (1 - tt_(passos) ** 2 * 0.95)
+        v, f, uv, tt, aa = tubo(m, desv, g, g * 0.8, lados)
         p.por("pelo", v, f, uv, np.repeat((0.6 + 0.3 * np.clip(np.sin(aa), 0, 1))[:, None], 3, 1), apoio)
 
 

@@ -164,8 +164,10 @@ static func codigo(d: Dictionary) -> String:
 	if d.is_empty():
 		return ""
 	var n := normalizar(d)
-	var c := "%s;%s;%s;%s;%s" % [n["sexo"], n["cabelo"], n["cor"], n["pele"], n["barba"]]
-	return (c + Adornos.codigo(n)).rstrip(";")
+	var c := ("%s;%s;%s;%s;%s" % [n["sexo"], n["cabelo"], n["cor"], n["pele"], n["barba"]] + Adornos.codigo(n)).rstrip(";")
+	# barba sem mais nada: o ";" diz que é sem bigode, porque o código que acaba na barba é o das versões em que o
+	# bigode vinha nela
+	return c + ";" if n["barba"] != "" and c.count(";") == 4 else c
 
 
 static func de_codigo(c: String) -> Dictionary:
@@ -191,11 +193,11 @@ static func arquivo(d: Dictionary) -> String:
 
 
 ## Monta o personagem em `parent` (que já precisa estar na árvore) com `altura` metros (para o masculino).
-static func montar(parent: Node3D, d: Dictionary, altura: float) -> Node3D:
+## `leve`: a barba e os adornos com as malhas da partida (adornos.gd).
+static func montar(parent: Node3D, d: Dictionary, altura: float, leve := false) -> Node3D:
 	var sx: Dictionary = SEXOS[d["sexo"]]
 	var alto := altura * float(sx["altura"])
 	var n := Tripo.personagem(parent, String(sx["arquivo"]), alto)
-	n.set_meta("personagem", codigo(d))
 	n.set_meta("corpo", String(sx["arquivo"]))
 	var mi := _malha(n)
 	if mi != null:
@@ -207,10 +209,23 @@ static func montar(parent: Node3D, d: Dictionary, altura: float) -> Node3D:
 	var cab := String(d["cabelo"])
 	if cab != "" and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + cab + ".glb"):
 		_por_cabelo(n, parent, cab, CORES_CABELO[d["cor"]]["cor"], alto, sx)
+	por_adornos(n, d, leve)
+	return n
+
+
+## Veste (ou troca, sem montar o personagem de novo) a barba, o bigode e os adornos de `d`.
+static func por_adornos(n: Node3D, d: Dictionary, leve := false) -> void:
+	n.set_meta("personagem", codigo(d))
+	n.set_meta("esconde_elmo", d["elmo"] != "")
 	var c := corpo_na_pele(n)
 	if not c.is_empty():
-		Adornos.vestir(n, c["skel"], c["mi"], c["para_corpo"], d, CORES_CABELO[d["cor"]]["cor"], PELES[d["pele"]]["cor"])
-	return n
+		Adornos.vestir(n, c["skel"], c["mi"], c["para_corpo"], d, CORES_CABELO[d["cor"]]["cor"], PELES[d["pele"]]["cor"], leve)
+
+
+## O que obriga a montar o personagem de novo (a barba, o bigode e os adornos, por_adornos troca): sexo, cabelo, cor, pele
+## e o elmo escondido, que muda a armadura.
+static func codigo_do_corpo(c: String) -> String:
+	return ";".join(c.split(";").slice(0, 4)) + ";" + String(de_codigo(c).get("elmo", ""))
 
 
 ## Corpo animado do Meshy: {"skel", "mi" (a malha do corpo), "para_corpo" (dela para o espaço do corpo, o mesmo das

@@ -1755,11 +1755,35 @@ msgstr "This haircut covers the ears."
 msgid "A sua capa cobre o pescoço."
 msgstr "Your cape covers the neck."
 
+msgid "Elmo das armaduras"
+msgstr "Armor helmets"
+
+msgid "Mostrar"
+msgstr "Show"
+
+msgid "Esconder"
+msgstr "Hide"
+
+msgid "Com o elmo à mostra, o cabelo, a peça da cabeça e os brincos ficam debaixo dele."
+msgstr "With the helmet shown, your hair, head piece and earrings stay under it."
+
+msgid "As armaduras deixam a sua cabeça à mostra. A proteção é a mesma."
+msgstr "Armor leaves your head uncovered. Protection stays the same."
+
+msgid "O peitoral das armaduras cobre esta peça."
+msgstr "Armor chest plates cover this piece."
+
+msgid "Tinta"
+msgstr "Face paint"
+
 msgid "Cor do cabelo e da barba"
 msgstr "Hair and beard color"
 
-msgid "Cor da tinta e dos panos"
-msgstr "Paint and cloth color"
+msgid "Cor da tinta"
+msgstr "Paint color"
+
+msgid "Cor do pano"
+msgstr "Cloth color"
 
 msgid "Metal"
 msgstr "Metal"

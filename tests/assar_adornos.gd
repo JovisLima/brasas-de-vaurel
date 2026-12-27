@@ -1,6 +1,7 @@
 ## Assa os bigodes e adornos do personagem: lê as peças de tools/gerar_adornos.py e as pinturas de
 ## tools/pintar_rosto.py (as duas na mesma pasta) e grava em assets/modelos/tripo/adornos/ as malhas com os ossos do
 ## corpo, a segunda pele do rosto, o volume de cada cabelo e as texturas com mipmaps.
+## Cada peça sai em duas malhas, a cheia e a "_leve" da partida (o que não traz a versão leve pronta é simplificado aqui).
 ## ADORNOS=<pasta> [PECAS=bigode,cabeca_03] [PARTES=pecas,rosto,volume,texturas] \
 ##   godot --headless --path . res://tests/assar_adornos.tscn
 ## "volume": refazer quando mudar um corpo, um cabelo ou o encaixe dele (depois de tests/assar_cabelos.tscn).
@@ -13,6 +14,8 @@ const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 ## Quanto o cabelo pode sair da pele e ainda contar como volume (m): o que passa disso é rabo, coque ou mecha solta.
 const VOLUME_MAX := 0.05
 const FOLGA_CABELO := 0.0015
+## Quanto a malha da partida pode mudar (m): menos de um pixel com a câmera a 11,8 m, o mais perto que ela chega.
+const ERRO_LEVE := 0.0065
 
 var pasta := ""
 
@@ -33,7 +36,7 @@ func _ready() -> void:
 		var d := ArmaduraPele.dados(b["mi"], b["para_corpo"])
 		if partes.is_empty() or "pecas" in partes:
 			for arq in DirAccess.get_files_at(pasta):
-				if not arq.begins_with(corpo + "__") or not arq.ends_with(".bin"):
+				if not arq.begins_with(corpo + "__") or not arq.ends_with(".bin") or arq.ends_with("_leve.bin"):
 					continue
 				var id := arq.get_slice("__", 1).trim_suffix(".bin")
 				if so.is_empty() or Array(so).any(func(x): return id.begins_with(x)):
@@ -58,6 +61,15 @@ func _gravar(r: Resource, nome: String) -> void:
 # ---------------------------------------------------------------- peças
 
 func _peca(corpo: String, id: String, arq: String, d: Dictionary, para_corpo: Transform3D) -> void:
+	var cheia := _ler(arq, id, d, para_corpo)
+	var leve := arq.trim_suffix(".bin") + "_leve.bin"
+	var tris := _malha(cheia, "%s__%s" % [corpo, id])
+	var poucos := _malha(_ler(leve, id, d, para_corpo) if FileAccess.file_exists(leve) else cheia.map(_aliviar), "%s__%s_leve" % [corpo, id])
+	print("peça ", corpo, " ", id, " ", tris, " triângulos, ", poucos, " na partida")
+
+
+## As partes de um arquivo do gerar_adornos.py, já com os ossos: [[matéria, arrays], ...].
+func _ler(arq: String, id: String, d: Dictionary, para_corpo: Transform3D) -> Array:
 	var f := FileAccess.open(arq, FileAccess.READ)
 	var cab: Array = JSON.parse_string(f.get_buffer(f.get_32()).get_string_from_utf8())
 	var de_corpo := para_corpo.affine_inverse()
@@ -65,9 +77,7 @@ func _peca(corpo: String, id: String, arq: String, d: Dictionary, para_corpo: Tr
 	var idx := ArmaduraPele.regiao(d, pele)
 	var grade := ArmaduraPele._grade(d, ",".join(pele), idx)
 	var permitidos := _binds(d, pele)
-	var malha := ArrayMesh.new()
-	var tris := 0
-	var longe := 0
+	var partes := []
 	for c in cab:
 		var nv := int(c["v"])
 		var pos := f.get_buffer(nv * 12).to_float32_array()
@@ -80,6 +90,7 @@ func _peca(corpo: String, id: String, arq: String, d: Dictionary, para_corpo: Tr
 		var ns := PackedVector3Array()
 		var uv := PackedVector2Array()
 		var co := PackedColorArray()
+		var ap := PackedFloat32Array()
 		var ossos := PackedInt32Array()
 		var pesos := PackedFloat32Array()
 		var feitos := {}
@@ -89,12 +100,14 @@ func _peca(corpo: String, id: String, arq: String, d: Dictionary, para_corpo: Tr
 			uv.append(Vector2(uvs[i * 2], uvs[i * 2 + 1]))
 			co.append(Color(cor[i * 4], cor[i * 4 + 1], cor[i * 4 + 2], cor[i * 4 + 3]))
 			var a := Vector3(apoio[i * 3], apoio[i * 3 + 1], apoio[i * 3 + 2])
+			ap.append_array([a.x, a.y, a.z, 0.0])
 			var k := Vector3i((a * 2000.0).round())
 			if not feitos.has(k):
 				feitos[k] = _pesos(d, grade, idx, a, permitidos)
 			for q in 4:
 				ossos.append(feitos[k][0][q])
 				pesos.append(feitos[k][1][q])
+		_marcar_rigidas(ap)
 		# a Godot usa a ordem contrária da do glTF
 		for t in ix.size() / 3:
 			var x := ix[t * 3 + 1]
@@ -106,17 +119,69 @@ func _peca(corpo: String, id: String, arq: String, d: Dictionary, para_corpo: Tr
 		arr[Mesh.ARRAY_NORMAL] = ns
 		arr[Mesh.ARRAY_TEX_UV] = uv
 		arr[Mesh.ARRAY_COLOR] = co
-		arr[Mesh.ARRAY_CUSTOM0] = apoio
+		arr[Mesh.ARRAY_CUSTOM0] = ap
 		arr[Mesh.ARRAY_BONES] = ossos
 		arr[Mesh.ARRAY_WEIGHTS] = pesos
 		arr[Mesh.ARRAY_INDEX] = ix
-		var lods := _de_longe(arr)
-		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods, Adornos.FORMATO)
-		malha.surface_set_name(malha.get_surface_count() - 1, String(c["materia"]))
-		tris += ix.size() / 3
-		longe += (lods[lods.keys()[-1]].size() if not lods.is_empty() else ix.size()) / 3
-	_gravar(malha, "%s__%s" % [corpo, id])
-	print("peça ", corpo, " ", id, " ", tris, " triângulos, ", longe, " de longe")
+		partes.append([String(c["materia"]), arr])
+	return partes
+
+
+## Os vértices seguidos com o mesmo apoio são uma parte rígida (pedra, chifre, lente): 1 no quarto número do apoio.
+func _marcar_rigidas(ap: PackedFloat32Array) -> void:
+	var i := 0
+	while i < ap.size():
+		var fim := i + 4
+		while fim < ap.size() and ap[fim] == ap[i] and ap[fim + 1] == ap[i + 1] and ap[fim + 2] == ap[i + 2]:
+			fim += 4
+		if fim - i >= 12 * 4:
+			for k in range(i, fim, 4):
+				ap[k + 3] = 1.0
+		i = fim
+
+
+func _malha(partes: Array, nome: String) -> int:
+	var malha := ArrayMesh.new()
+	var tris := 0
+	for p in partes:
+		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p[1], [], _de_longe(p[1]), Adornos.FORMATO)
+		malha.surface_set_name(malha.get_surface_count() - 1, p[0])
+		tris += (p[1][Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	_gravar(malha, nome)
+	return tris
+
+
+## A parte para a partida: o nível mais leve que muda menos de ERRO_LEVE, só com os vértices que ele usa.
+func _aliviar(parte: Array) -> Array:
+	var arr: Array = parte[1]
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var niveis := _de_longe(arr)
+	for erro in niveis:
+		if erro <= ERRO_LEVE and (niveis[erro] as PackedInt32Array).size() < ix.size():
+			ix = niveis[erro]
+	var usados := {}
+	for i in ix:
+		usados[i] = true
+	var fica := usados.keys()
+	fica.sort()
+	var novo := {}
+	for i in fica:
+		novo[i] = novo.size()
+	var sai := []
+	sai.resize(Mesh.ARRAY_MAX)
+	for canal in [[Mesh.ARRAY_VERTEX, 1], [Mesh.ARRAY_NORMAL, 1], [Mesh.ARRAY_TEX_UV, 1], [Mesh.ARRAY_COLOR, 1], [Mesh.ARRAY_CUSTOM0, 4], [Mesh.ARRAY_BONES, 4], [Mesh.ARRAY_WEIGHTS, 4]]:
+		var de = arr[canal[0]]
+		var para = de.duplicate()
+		para.resize(fica.size() * int(canal[1]))
+		for i in fica.size():
+			for k in int(canal[1]):
+				para[i * int(canal[1]) + k] = de[int(fica[i]) * int(canal[1]) + k]
+		sai[canal[0]] = para
+	var ordem := PackedInt32Array()
+	for i in ix:
+		ordem.append(novo[i])
+	sai[Mesh.ARRAY_INDEX] = ordem
+	return [parte[0], sai]
 
 
 ## As versões com menos triângulos que a Godot escolhe sozinha conforme a distância, como nos modelos importados.

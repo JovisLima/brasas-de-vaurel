@@ -483,9 +483,10 @@ func _adornos(cena, ap) -> void:
 	ap._mudar("bigode", "bigode_07")
 	ap._mudar("barba", "barba_01")
 	check(ap.escolha["bigode"] == "bigode_07", "trocar a barba não troca o bigode escolhido")
+	var corpo_eu: Node = cena.palco.bonecos[1].corpo
 	for p in [["marca", "marca_02"], ["rosto", "rosto_03"], ["cabeca", "cabeca_06"], ["olhos", "olhos_01"], ["orelhas", "orelhas_02"], ["pescoco", "pescoco_01"], ["tinta", "ocre"], ["metal", "prata"]]:
 		ap._mudar(p[0], p[1])
-	var corpo_eu: Node = cena.palco.bonecos[1].corpo
+	check(cena.palco.bonecos[1].corpo == corpo_eu, "trocar um adorno não monta o personagem de novo")
 	var postas := corpo_eu.find_children("Adorno_*", "MeshInstance3D", true, false)
 	check(postas.size() == 8 and postas.all(func(m): return m.visible and m.mesh != null and m.skin != null), "as 8 peças aparecem no personagem do palco (%d)" % postas.size())
 	var cod := VisualJogador.codigo(ap.escolha)
