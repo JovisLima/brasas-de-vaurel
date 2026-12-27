@@ -61,6 +61,9 @@ class Palco extends Node3D:
 	func _make_enemy(_k, _p):
 		return null
 
+	func aviso_para_todos(_texto: String, _grande := false) -> void:
+		pass
+
 	func _spawn_enemy(_x):
 		return null
 

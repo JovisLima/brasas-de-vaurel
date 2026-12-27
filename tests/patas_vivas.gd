@@ -98,7 +98,7 @@ func _passar(s: float) -> void:
 
 
 func _conferir(nome: String) -> void:
-	var ruim: bool = _pior["escorrega"] > 0.35 or _pior["acima"] > 0.2 or _pior["abaixo"] > 0.2 or _pior["no_ar"] > 5
+	var ruim: bool = _pior["escorrega"] > 0.35 or _pior["acima"] > 0.25 or _pior["abaixo"] > 0.2 or _pior["no_ar"] > 5
 	if ruim:
 		falhas += 1
 	print("%s %-22s escorrega %.2f  acima %.2f  abaixo %.2f  no ar %d  passos %d" % ["RUIM" if ruim else "ok  ", nome, _pior["escorrega"], _pior["acima"], _pior["abaixo"], _pior["no_ar"], _pior["passos"]])

@@ -158,7 +158,7 @@ const PAGINAS := [
 		"Todo acampamento da névoa tem um. Usa uma panela amassada como elmo e uma porta de casa amarrada no peito, restos de vilas que caíram.",
 		"Derrube os guardas primeiro e lute com ele em grupo. Derrubá-lo rende muita brasa.", 3],
 	["carapacu", "Carapaçu",
-		"Primeiro colosso da temporada, uma tartaruga de rocha que desce da Geleira com gelo nas costas. Dizem que a concha dele já foi o telhado de uma vila.",
+		"Primeiro colosso da temporada, um caranguejo do tamanho de um morro que desce da Geleira com um castelo em ruínas nas costas. O sino da torre ainda balança a cada passo. Dizem que era de uma vila que não o tocou a tempo.",
 		"A concha absorve o dano até rachar. Golpes pesados racham mais rápido, e o ponto fraco brilha nas costas (+50% de dano). Deixa Escamas de Geada para o traje do Ivo.", 2],
 	["eco", "Eco-de-Pedra",
 		"Gigante de rocha da Garganta dos Ecos. Os paredões do cânion repetem tudo, e ele aprendeu a gritar de volta: cada rugido dele ainda ecoa nas pedras dias depois.",

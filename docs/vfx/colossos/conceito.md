@@ -63,7 +63,13 @@ Ideia: arquitetura. Blocos lavrados, retos, que sobem e caem em ordem.
 | `torre` | roda 7,5 m | planta; ergue o corpo nas patas e solta a torre no chão | flor de cristal em três anéis que abrem para fora |
 | `blocos` | três rodas em triângulo | anda; a torre sacode | três pedras da torre, com gelo, em arco alto |
 
-Concha: rachar solta pedaços de torre de verdade; juntar a nova faz os pedaços voltarem.
+Corpo (27/12/2026): caranguejo no estilo dos mascotes novos, com castelo em ruínas, campanário e sino de bronze nas costas.
+Casco, castelo e placas são rígidos; só as juntas dobram, e o sino balança. Ele não torce o tronco: vira o corpo inteiro, com as
+seis patas presas ao chão (`scripts/patas_vivas.gd`). O ponto fraco é um rombo na muralha de trás, com brasas dentro: é a única
+luz quente dele em qualquer elemento, e o sino é de bronze em todos.
+
+Concha: a pedra do castelo racha em brasa e solta pedaços de muralha de verdade (`assets/efeitos/malhas/ameia_*.res`); juntar a
+nova faz os pedaços voltarem. Na morte o sino se solta da torre e rola pelo chão.
 
 ## Tecelão de Cinza (fio, brasa e agulha)
 

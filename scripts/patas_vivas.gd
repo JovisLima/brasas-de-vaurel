@@ -240,7 +240,7 @@ func _escolher(delta: float) -> void:
 			continue
 		p.torta = p.torta + delta if d > 0.22 and p.vel.length_squared() < 0.6 else 0.0
 		p.falta = d / _folga(p)
-		if d > 0.2 and (p.torta > 0.35 or p.esticada > 0.965):  # já parou tudo: endireita; perna no fim: solta
+		if (d > 0.2 or p.esticada > 1.0) and (p.torta > 0.35 or p.esticada > 0.965):  # já parou tudo: endireita; perna no fim: solta
 			p.falta = maxf(p.falta, 1.01) + maxf(0.0, p.esticada - 0.965) * 20.0
 		if p.falta > 1.0 and (vai == null or p.falta > vai.falta) and _pode(p):
 			vai = p
@@ -254,7 +254,7 @@ func _escolher(delta: float) -> void:
 
 
 func _pode(p: Pata) -> bool:
-	if p.falta > 2.2:
+	if p.falta > 2.2 or p.esticada > 1.0:  # não alcança mais o lugar em que pisou: dá o passo em vez de escorregar
 		return true
 	for o in p.vizinhas:
 		if o.no_clipe or o.passo >= 0.0 and o.passo < (0.88 if _trote else 0.7):
