@@ -3,7 +3,7 @@
 extends RefCounted
 
 const MOSTRA := ["tocha", "fogueira", "fogueira_azul", "fogueira_roxa", "forja", "brasas", "brasas_centelha", "incendio", "chamine",
-	"vapor", "pega", "vagalumes", "vulcao", "cinzas_voando", "neve", "folhas", "bau"]
+	"vapor", "pega", "vagalumes", "vulcao", "cinzas_voando", "neve", "folhas"]
 
 
 static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
@@ -33,7 +33,9 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 			Fx.embers(no, Vector3(0, 0.3, 0), 0.6, 14)
 		"brasas_centelha":
 			var p: CPUParticles3D = Fx.embers(no, Vector3(0, 0.3, 0), 0.8, 14)
-			load("res://scripts/palco_lobby.gd").virar_centelhas(p)
+			var lobby = load("res://scripts/palco_lobby.gd").new()
+			lobby.virar_centelhas(p, 0.13)
+			lobby.free()
 		"incendio":
 			var f = load("res://scripts/fogo_no_mapa.gd").new()
 			no.add_child(f)
@@ -76,9 +78,6 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 						if p != null:
 							p.global_position = pos + Vector3(0, 1.5, 0)
 							p.emitting = true
-		"bau":
-			var b = load("res://scripts/chest.gd").new()
-			no.add_child(b)
 
 
 static func _haste(no: Node3D, alto: float, raio: float, onde := Vector3.ZERO) -> void:

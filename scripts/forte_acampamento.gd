@@ -326,22 +326,9 @@ static func _fogo(raiz: Node3D, peca: Node3D, ofs: Vector3, tam: float, luz: Arr
 	peca.add_child(l)
 
 
+## O lume dentro da lanterna: a chama do jogo, pequena, com a luz dela.
 static func _lanterna(no: Node3D, nome: String) -> void:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1.0, 0.75, 0.4)
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.62, 0.25)
-	m.emission_energy_multiplier = 3.0
-	var mi := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = 0.14
-	s.height = 0.3
-	s.radial_segments = 16
-	s.rings = 8
-	mi.mesh = s
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	no.add_child(mi)
+	Fx.fogo(no, Vector3(0, -0.13, 0), 0.24)
 	var l := OmniLight3D.new()
 	l.name = nome
 	l.light_color = LUZ_LANTERNA[0]
@@ -357,8 +344,9 @@ static func _faiscas(peca: Node3D, ofs: Vector3) -> void:
 	var p := CPUParticles3D.new()
 	p.name = "Faiscas"
 	p.add_to_group("particulas_fixas")
-	p.amount = 22
-	p.lifetime = 1.8
+	p.amount = 16
+	p.lifetime = 1.9
+	p.lifetime_randomness = 0.35
 	p.position = ofs
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = 0.35
@@ -369,35 +357,17 @@ static func _faiscas(peca: Node3D, ofs: Vector3) -> void:
 	p.gravity = Vector3(0, 0.4, 0)
 	p.damping_min = 0.4
 	p.damping_max = 0.8
+	p.tangential_accel_min = 0.4
+	p.tangential_accel_max = 1.4
+	p.radial_accel_min = -0.8
+	p.radial_accel_max = -0.2
+	p.particle_flag_align_y = true
+	p.mesh = Fx.malha_brasa()
 	p.scale_amount_min = 0.5
-	p.scale_amount_max = 1.0
-	var q := QuadMesh.new()
-	q.size = Vector2(0.06, 0.06)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	m.albedo_color = Color(1.0, 0.65, 0.25)
-	# ponto redondo e macio (sem textura sai um quadradinho)
-	var gt := GradientTexture2D.new()
-	gt.width = 32
-	gt.height = 32
-	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.5, 0.5)
-	gt.fill_to = Vector2(1.0, 0.5)
-	var gr := Gradient.new()
-	gr.set_color(0, Color(1, 1, 1, 1))
-	gr.set_color(1, Color(1, 1, 1, 0))
-	gt.gradient = gr
-	m.albedo_texture = gt
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	q.material = m
-	p.mesh = q
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1.0, 0.8, 0.4, 1.0))
-	ramp.set_color(1, Color(1.0, 0.3, 0.05, 0.0))
-	p.color_ramp = ramp
+	p.scale_amount_max = 1.15
+	p.scale_amount_curve = Fx._curva_brasa
+	p.color_ramp = Fx._rampa_brasa
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.visibility_range_end = LONGE_MIUDO
 	peca.add_child(p)
 

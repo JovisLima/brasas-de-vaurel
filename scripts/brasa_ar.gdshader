@@ -7,7 +7,7 @@ shader_type spatial;
 render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform sampler2D desenho : repeat_disable, filter_linear_mipmap;  // fx_centelha.png
-uniform float forca = 1.5;
+uniform float forca = 1.35;
 
 varying vec3 v_cor;
 varying vec3 v_miolo;
@@ -30,7 +30,7 @@ void vertex() {
 	float outra = smoothstep(0.02, 0.12, max(COLOR.r, max(COLOR.g, COLOR.b)) - min(COLOR.r, min(COLOR.g, COLOR.b)));
 	vec3 dele = COLOR.rgb * COLOR.rgb * mix(1.25, 0.3, smoothstep(0.4, 1.0, k));
 	v_cor = mix(c, dele, outra);
-	v_miolo = mix(v_cor, mix(vec3(1.0, 0.86, 0.56), COLOR.rgb * 0.5 + 0.5, outra), 1.0 - smoothstep(0.12, 0.62, k));
+	v_miolo = mix(v_cor, mix(vec3(1.0, 0.76, 0.38), COLOR.rgb * 0.5 + 0.5, outra), 1.0 - smoothstep(0.08, 0.5, k));
 	// pisca: o caco acende e escurece conforme vira
 	float giro = TIME * mix(1.2, 5.5, caco) * (0.6 + s) + s * 40.0;
 	v_cor *= mix(0.86 + 0.14 * sin(giro * 6.0), 0.62 + 0.38 * sin(giro), caco);

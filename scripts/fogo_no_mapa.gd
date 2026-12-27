@@ -32,9 +32,12 @@ func montar(pontos: Array, raio: float, com_luz: bool) -> void:
 	mmi.extra_cull_margin = 3.0
 	add_child(mmi)
 	var meio := Vector3.ZERO
+	var alto := 0.0
 	for q in pontos:
 		meio += q[0]
+		alto += float(q[1])
 	meio /= maxi(1, pontos.size())
+	alto /= maxi(1, pontos.size())
 	_fumaca = CPUParticles3D.new()
 	_fumaca.amount = maxi(12, int(40 * fr))
 	_fumaca.lifetime = 5.0
@@ -46,12 +49,12 @@ func montar(pontos: Array, raio: float, com_luz: bool) -> void:
 	_fumaca.initial_velocity_min = 0.8
 	_fumaca.initial_velocity_max = 1.5
 	_fumaca.gravity = Vector3(0.28, 0.12, 0.1)
-	_fumaca.mesh = Fx.malha_fumaca(2.6, Color.WHITE)
+	_fumaca.mesh = Fx.malha_fumaca(2.6, Color.WHITE, 0.85)
 	_fumaca.scale_amount_curve = Fx.curva_cresce(0.35, 1.5)
 	_fumaca.angle_min = 0.0
 	_fumaca.angle_max = 360.0
 	_fumaca.color_ramp = _rampa_fumaca()
-	_fumaca.position = meio + Vector3(0, 0.9, 0)
+	_fumaca.position = meio + Vector3(0, 0.6 + alto * 0.55, 0)  # nasce na ponta das chamas, e não na frente delas
 	add_child(_fumaca)
 	_brasas = Fx.embers(self, meio + Vector3(0, 0.5, 0), raio * 0.7, maxi(5, int(16 * fr)))
 	_brasas.emitting = false
@@ -94,7 +97,7 @@ func definir(f: float) -> void:
 		# cada chama pega em um momento, não todas juntas
 		var k := clampf(f * 1.6 - 0.6 * float(i) / maxi(1, _mm.instance_count), 0.0, 1.0)
 		var h: float = maxf(float(q[1]) * k, 0.001)
-		_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(h * 0.85, h, 1.0)), q[0] - Vector3(0, h * 0.12, 0)))
+		_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(h * 0.85, h, 1.0)), q[0] - Vector3(0, h * 0.03, 0)))
 
 
 func _process(_delta: float) -> void:
@@ -103,9 +106,9 @@ func _process(_delta: float) -> void:
 		_luz.light_energy = 2.0 * forca * (0.86 + 0.1 * sin(t * 7.3) + 0.06 * sin(t * 13.1))
 
 
-# Nasce escura junto da chama e clareia ao subir: numa cor só ela some contra o chão da vila.
+# Nasce escura junto da chama e clareia ao subir: numa cor só ela some contra o chão da vila. A luz da cena faz o resto.
 static func _rampa_fumaca() -> Gradient:
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.15, 0.5, 1.0])
-	g.colors = PackedColorArray([Color(0.05, 0.046, 0.043, 0.0), Color(0.05, 0.046, 0.043, 0.9), Color(0.35, 0.33, 0.315, 0.65), Color(0.6, 0.6, 0.6, 0.0)])
+	g.colors = PackedColorArray([Color(0.06, 0.05, 0.047, 0.0), Color(0.06, 0.05, 0.047, 0.95), Color(0.24, 0.215, 0.2, 0.85), Color(0.5, 0.48, 0.46, 0.0)])
 	return g
