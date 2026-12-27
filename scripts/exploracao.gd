@@ -1386,18 +1386,20 @@ func _montar_arena(id: String, d: Dictionary) -> void:
 	forma.radius = ARENA_RAIO + 2.0
 	forma.height = 30.0
 	Util.collider(chao, forma, Vector3(0, -15, 0))
-	Util.mesh(chao, Util.cyl(ARENA_RAIO + 2.0, (ARENA_RAIO + 2.0) * 0.6, 30.0, 48), Color(0.22, 0.19, 0.2), Vector3(0, -15.05, 0))
-	Util.mesh(chao, Util.cyl(ARENA_RAIO + 2.0, ARENA_RAIO + 2.0, 0.1, 48), Color(0.36, 0.32, 0.3), Vector3(0, -0.05, 0))
+	Util.mesh(chao, Util.cyl(ARENA_RAIO + 2.0, (ARENA_RAIO + 2.0) * 0.6, 30.0, 48), Color(0.22, 0.19, 0.2), Vector3(0, -15.15, 0))
+	Util.mesh(chao, Util.cyl(ARENA_RAIO + 2.0, ARENA_RAIO + 2.0, 0.1, 48), Color(0.36, 0.32, 0.3), Vector3(0, -0.15, 0))
 	var cor: Color = ARTEFATOS[id]["cor"]
 	# runa no meio, no tom do artefato
 	# chão da Arena do Tripo (laje redonda com a runa no meio), tingido de leve pela cor do artefato
 	var piso := Tripo.objeto(chao, "are_piso", Vector3(ARENA_RAIO * 2.0 + 1.0, 0.12, ARENA_RAIO * 2.0 + 1.0))
-	piso.position.y += 0.01  # um pouco acima dos discos do chão, senão eles aparecem pelas frestas
+	# a face das lajes fica na altura em que se pisa (o modelo tem 0,09 m até ela): mais alta, escondia os pés e tudo o que
+	# os golpes desenham no chão; e um pouco acima dos discos, senão eles aparecem pelas frestas
+	piso.position.y -= 0.09
 	Modelos.tingir(piso, Color.WHITE.lerp(cor, 0.18))
 	# colunas em volta, tochas e uma parede invisível
 	for i in 16:
 		var a := TAU * i / 16.0
-		var pos := Vector3(cos(a), 0, sin(a)) * (ARENA_RAIO + 0.8)
+		var pos := Vector3(cos(a), 0, sin(a)) * (ARENA_RAIO + 0.8) - Vector3(0, 0.1, 0)
 		if i == 4:
 			continue  # a saída, ao sul
 		Tripo.peca(chao, "are_coluna" if i % 2 == 0 else "ru_pilar", 4.2 if i % 2 == 0 else 2.6, pos, -a + PI / 2.0)

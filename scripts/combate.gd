@@ -198,7 +198,7 @@ static func brilho_preparo(mi: MeshInstance3D, tempo: float, forca: float = 0.35
 ## Volta o corpo à cor normal (golpe saiu ou foi interrompido).
 static func apagar_preparo(mi: MeshInstance3D) -> void:
 	if mi != null and is_instance_valid(mi) and mi.has_meta("shader_preparo"):
-		var tp = mi.get_meta("tw_preparo", null)
+		var tp = mi.get_meta("tw_preparo") if mi.has_meta("tw_preparo") else null
 		if tp is Tween and tp.is_valid():
 			tp.kill()
 		(mi.material_override as ShaderMaterial).set_shader_parameter("preparo", 0.0)
@@ -206,7 +206,7 @@ static func apagar_preparo(mi: MeshInstance3D) -> void:
 	var m := _material(mi)
 	if m == null or not m.has_meta("brilho_base"):
 		return
-	var tw = mi.get_meta("tw_preparo", null)
+	var tw = mi.get_meta("tw_preparo") if mi.has_meta("tw_preparo") else null
 	if tw is Tween and tw.is_valid():
 		tw.kill()
 	m.emission = m.get_meta("cor_brilho")

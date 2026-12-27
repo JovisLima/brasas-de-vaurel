@@ -7,6 +7,8 @@ const ESFORCO := {"dois_punhos": [0.92, 0.9], "marcha": [1.0, 0.0, 0.5], "marcha
 	"muralha": [0.86, 0.0, 1.0], "blocos": [1.0, 0.0, 0.8], "furia": [0.0, 0.0]}
 ## Cada passo dele no chão: [som, volume, tom, tom da pancada surda, força do tremor]. Ver passo().
 const PASSO := ["sentinela_laje", -22.0, 0.9, 0.94, 0.3]
+## A onda que sai do sino é de bronze: escura o bastante para se ler na laje clara da Arena, onde ela sempre luta.
+const BRONZE := {"cor": Color(0.6, 0.4, 0.15), "escura": Color(0.13, 0.07, 0.03)}
 
 
 static func prepara(x: Cena) -> void:
@@ -169,7 +171,7 @@ static func _marcha(x: Cena) -> void:
 	var r := x.raio()
 	var ultima := x.golpe == "marcha_3"
 	Malhas.friso(x.mundo, p, r, x.pal, {"vel": 15.0, "dura": 0.9, "faixas": Vector3(0.0, 0.44, 0.85), "letra": 0.62})
-	Malhas.onda(x.mundo, p, f, 0.8, r + 0.3, PI, x.pal, {"vel": 15.0, "altura": 1.5 if ultima else 1.1, "dentes": 0.35, "faixas": 2.0, "corpo": 0.8, "fio": 0.7, "cor": _po(x)})
+	Malhas.onda(x.mundo, p, f, 0.8, r + 0.3, PI, x.pal, Malhas._com({"vel": 15.0, "altura": 1.7 if ultima else 1.25, "dentes": 0.3, "faixas": 2.0, "corpo": 0.95, "fio": 0.7}, BRONZE))
 	# as pedras da calçada pulam em volta do pé, em quadrado
 	var lista: Array = []
 	var n := 12 if ultima else 8
@@ -214,8 +216,8 @@ static func _badalada(x: Cena) -> void:
 	C.luz(x.mundo, peito + f * 0.6, x.pal["energia"], 5.0, 13.0, 0.3)
 	Malhas.friso(x.mundo, c, r, x.pal, {"vel": vel, "dura": 1.5, "rumo": f, "meio_ang": ab})
 	for i in 3:
-		Malhas.onda(x.mundo, c, f, 1.2, r + 0.4 - 0.5 * i, ab, x.pal, {"vel": vel * (1.0 - 0.1 * i), "altura": 3.4 - 0.8 * i, "tomba": 0.35, "dentes": 0.12, "faixas": 4.0, "corpo": 0.6 - 0.1 * i, "fio": 0.9,
-				"rabo": 0.8, "atraso": 0.17 * i, "cor": _po(x)})
+		Malhas.onda(x.mundo, c, f, 1.2, r + 0.4 - 0.5 * i, ab, x.pal, Malhas._com({"vel": vel * (1.0 - 0.1 * i), "altura": 3.6 - 0.7 * i, "tomba": 0.35, "dentes": 0.12, "faixas": 4.0,
+				"corpo": 0.96 - 0.08 * i, "fio": 0.9, "rabo": 0.6, "atraso": 0.17 * i}, BRONZE))
 	for i in 7:
 		var a := lerpf(-ab * 0.9, ab * 0.9, i / 6.0)
 		var d := f.rotated(Vector3.UP, a)

@@ -55,6 +55,10 @@ class Cena extends RefCounted:
 	var _onde := Vector3.ZERO
 	var _frente := Vector3.FORWARD
 
+	## "eco", também na variante elemental.
+	func kind() -> String:
+		return kind_fx.get_slice(":", 0)
+
 	## Os pés dele, ou onde ele estava, se já se foi (o rescaldo de um golpe dura mais que um colosso que some).
 	func onde() -> Vector3:
 		if is_instance_valid(chefe):
@@ -165,7 +169,8 @@ class Cena extends RefCounted:
 
 	## Guarda no colosso uma peça que nasce no preparo e é usada na pancada (a pedra na mão, por exemplo).
 	func guarda(nome: String, no: Node) -> void:
-		chefe.set_meta("vfx_" + nome, no)
+		if is_instance_valid(chefe):
+			chefe.set_meta("vfx_" + nome, no)
 
 	func guardado(nome: String) -> Node:
 		var no = chefe.get_meta("vfx_" + nome) if is_instance_valid(chefe) and chefe.has_meta("vfx_" + nome) else null
@@ -203,6 +208,10 @@ class Cena extends RefCounted:
 			_frente = Vector3.FORWARD.rotated(Vector3.UP, chefe.visual.rotation.y)
 		return _frente
 
+	## Os eixos do corpo dele: x é o ombro direito, -z a barriga.
+	func eixos() -> Basis:
+		return (chefe.visual as Node3D).global_transform.basis if is_instance_valid(chefe) else Basis.looking_at(_frente)
+
 	## Ponto no chão em volta dele: `ang` rad para a direita da frente, a `r` m.
 	func em_volta(ang: float, r: float) -> Vector3:
 		return no_chao(onde() + frente().rotated(Vector3.UP, -ang) * r)
@@ -227,6 +236,8 @@ class Cena extends RefCounted:
 
 	## Leva um valor da pele de `de` a `ate` em `dura` s, a partir de `atraso`.
 	func pele_vai(nome: String, de: float, ate: float, dura: float, atraso: float = 0.0, jeito: int = Tween.TRANS_LINEAR) -> void:
+		if not is_instance_valid(chefe):
+			return
 		var t := chefe.create_tween()
 		if atraso > 0.0:
 			t.tween_interval(atraso)
@@ -249,7 +260,7 @@ class Cena extends RefCounted:
 
 	## As pedras de dentro (miolos.gd), cada uma no seu osso, prontas para cair com os blocos.
 	func _miolos(t: float, op: Dictionary) -> void:
-		var dado: Dictionary = Miolos.TUDO.get(String(chefe.kind).get_slice(":", 0), {})
+		var dado: Dictionary = Miolos.TUDO.get(kind(), {})
 		if dado.is_empty():
 			return
 		var m := Malhas._mat("corpo_miolo", pal, op)
@@ -297,7 +308,10 @@ class Cena extends RefCounted:
 
 	## Tremor da câmera que cai com a distância até quem está nesta máquina.
 	func treme(p: Vector3, forca: float, alcance: float = 30.0) -> void:
-		var j = main.get("player")
+		treme_em(main, p, forca, alcance)
+
+	static func treme_em(onde_estou: Node, p: Vector3, forca: float, alcance: float) -> void:
+		var j = onde_estou.get("player")
 		if j == null or not is_instance_valid(j):
 			return
 		var d: float = Vector2(j.global_position.x - p.x, j.global_position.z - p.z).length()
@@ -309,7 +323,7 @@ class Cena extends RefCounted:
 
 	## A garganta dele: "voz" (o esforço de um golpe), "furia" ou "morte" (sons <colosso>_voz, <colosso>_furia...).
 	func voz(qual: String = "voz", db: float = 0.0, tom: float = 1.0) -> void:
-		som(String(chefe.kind).get_slice(":", 0) + "_" + qual, onde() + Vector3(0, altura() * 0.85, 0), db, tom)
+		som(kind() + "_" + qual, onde() + Vector3(0, altura() * 0.85, 0), db, tom)
 
 	## O corpo antes da pancada: a voz do esforço no começo e o braço cortando o ar perto do fim. `como`: a linha do golpe em
 	## ESFORCO, no módulo: [tom da voz, tom do vento, chance da voz]; tom 0 = calado.
@@ -430,16 +444,16 @@ static func cancela(preparo) -> void:
 	preparo.queue_free()
 
 
-## Um pé dele encostou no chão (rastros.gd acha o quadro): a pancada surda, o som do que ele é feito e o chão que treme para
-## quem está perto. PASSO, no módulo: [som, volume, tom, tom da pancada, força do tremor].
-static func passo(chefe: Node3D, onde: Vector3) -> void:
-	var m := _modulo(chefe.kind)
-	if m == null or not C.ok(chefe.main):
+## Um pé do colosso `kind` encostou no chão (rastros.gd acha o quadro): a pancada surda, o som do que ele é feito e o chão
+## que treme para quem está perto. PASSO, no módulo: [som, volume, tom, tom da pancada, força do tremor].
+static func passo(main: Node, kind: String, onde: Vector3) -> void:
+	var m := _modulo(kind)
+	if m == null or not C.ok(main):
 		return
 	var como: Array = m.PASSO
 	Fx.play_colosso("colosso_passo", onde, -8.0, 0.08, float(como[3]))
 	Fx.play_colosso(String(como[0]), onde, float(como[1]), 0.1, float(como[2]))
-	_cena(chefe, "passo", 1.0, 1.0, 0.0, []).treme(onde, float(como[4]), 24.0)
+	Cena.treme_em(main, onde, float(como[4]), 24.0)
 
 
 ## A fúria que fica: de tempos em tempos escapa do corpo um pouco do que ele é (no módulo, `em_furia(x)`), até ele morrer.

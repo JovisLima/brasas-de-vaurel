@@ -275,6 +275,24 @@ func _run() -> void:
 	main.colossus = null
 	for at in main.atacantes():
 		at.take_hit(99999.0, null)
+	# Arena: o convidado entra sozinho na da Sentinela; a barra de vida, a fase e a fúria do guardião chegam a ele
+	if c.dead:
+		c._respawn()
+	c.health = c.max_health
+	var fora_da_arena: Vector3 = c.global_position
+	for i_a in 3:
+		Game.unlocks["encaixe:sino:%d" % i_a] = true
+	Game.unlocks.erase("arena:sino")
+	main.exploracao.entrar(c, "sino")
+	var sen = main.exploracao.chefes.get("sino")
+	check(is_instance_valid(sen) and sen.kind == "sentinela" and main.colosso_da_vez() == null, "a Sentinela acorda para o convidado, e o anfitrião, lá fora, não a vê na barra")
+	await wait(2.5)
+	sen.take_hit(sen.health - sen.max_health * 0.45, null)
+	check(await ate(func(): return sen.fase == 2 and sen.visual.has_node("AuraFase2"), 8.0), "a Sentinela se enfurece na Arena")
+	await wait(1.5)
+	main.exploracao._teleportar(c, fora_da_arena)
+	main.exploracao.chefes.erase("sino")
+	sen.queue_free()
 	# chefe final no coop: o Silêncio ganha vida pelo convidado, e o ato 2 (Sinos Mudos) chega ao convidado
 	await wait(0.5)
 	main._spawn_boss("silencio", 0)

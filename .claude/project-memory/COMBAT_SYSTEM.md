@@ -74,6 +74,8 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - Poça que fica depois do golpe: campo `poca` do kit (Vector2 raio, segundos) → `boss._por_poca` (lentidão, no anfitrião) e "colosso_poca" (desenho, em cada máquina).
 - Fase 2: `boss._enfurecer` e, no convidado, `boss.aplicar_rede` (fase 1→2) → `boss._virar_fase`: o golpe "furia" interrompe o que ele fazia e, na pancada dele, entra a `aura`.
 - Morte: `enemy._remove` (colosso) e `main._aplicar_inimigos` (convidado) → `VfxColossos.morte(visual, kind, main)` no lugar de `Combate.cadaver`. Drops/vitória iguais.
+- **Arenas** (a 150 m embaixo do mapa): `main.colosso_da_vez()` é o colosso com quem este jogador luta, o guardião da Arena ou o da noite; câmera, barra de vida e música perguntam a ele, não a `main.colossus`. O convidado recebe fase e concha dos guardiões em `"arenas"` da foto rápida. O relevo do mapa não vale lá: altura do chão só por `Malhas._no_chao` com o pé do colosso.
+- Efeito que dura mais que o colosso: na `Cena`, use `x.onde()`, `x.kind()`, `x.eixos()`; `x.chefe` pode já ter saído do mundo. Conferir com `tests/palco_colossos.tscn -- <pasta> sumindo=1 eco:todos` (`--headless --fixed-fps 30`): nenhum SCRIPT ERROR.
 - Conferir: `tests/palco_colossos.tscn -- <pasta> [dia|noite] cam=jogo eco:soco,rasteira` (foto de cada golpe) e `tests/colosso_golpes.tscn -- 60 eco` (dano por segundo, golpes por minuto, quanto andou).
 
 ## Cetro de Brasa Negra (magia profana) — integração

@@ -96,7 +96,7 @@ static func _solta_o_fio(x: Cena) -> void:
 	var b := _braco(x, "braco1_d")
 	# o fio desce do fuso assim que o braço sobe, pende atrás dele e esquenta até o estalo
 	x.depois(maxf(0.0, x.tempo - 0.86 / x.ritmo), func() -> void:
-		var c := Fios.corda(x.mundo, _ponta_viva(x, b), x.pal, {"comp": 9.5, "sai": 0.4 / x.ritmo, "aceso": 0.15, "larg": 0.27})
+		var c := Fios.corda(x.mundo, _ponta_viva(x, b), x.pal, {"comp": 9.5, "pe": x.onde().y, "sai": 0.4 / x.ritmo, "aceso": 0.15, "larg": 0.27})
 		if c == null:
 			return
 		x.guarda("chicote", c)
@@ -117,7 +117,7 @@ static func _chicote(x: Cena) -> void:
 	var chega := longe / vel
 	var c = x.guardado("chicote")
 	if c == null:
-		c = Fios.corda(x.mundo, _ponta_viva(x, _braco(x, "braco1_d")), x.pal, {"comp": 9.5, "sai": 0.02, "aceso": 1.0, "larg": 0.27})
+		c = Fios.corda(x.mundo, _ponta_viva(x, _braco(x, "braco1_d")), x.pal, {"comp": 9.5, "pe": x.onde().y, "sai": 0.02, "aceso": 1.0, "larg": 0.27})
 	if c != null:
 		c.set_meta("bateu", true)
 		c.bater(de, f, longe, vel, 0.34, 0.9 * x.lado)
@@ -548,9 +548,11 @@ static func morre(x: Cena) -> void:
 		x.som("tecelao_queima", c, 8.0, 0.8)
 		C.luz(x.mundo, c + Vector3(0, 3.5, 0), x.pal["energia"], 9.0, 20.0, dura)
 		Malhas.clarao(x.mundo, c, 4.6, x.pal, {"luz": 0.0, "dura": dura * 0.72, "brilho": 0.55, "escurece": 0.7})
-		Malhas.linguas(x.chefe, 2.7, 3.4, x.pal, {"qtd": 12, "tam": 3.0, "dura": 2.3, "ritmo": 0.7}))
+		if is_instance_valid(x.chefe):
+			Malhas.linguas(x.chefe, 2.7, 3.4, x.pal, {"qtd": 12, "tam": 3.0, "dura": 2.3, "ritmo": 0.7}))
 	x.depois(arde + 1.1, func() -> void:
-		Malhas.linguas(x.chefe, 1.3, 3.8, x.pal, {"qtd": 9, "tam": 3.0, "dura": 1.8, "ritmo": 0.75})
+		if is_instance_valid(x.chefe):
+			Malhas.linguas(x.chefe, 1.3, 3.8, x.pal, {"qtd": 9, "tam": 3.0, "dura": 1.8, "ritmo": 0.75})
 		# o que sobra: chão chamuscado
 		var carvao := {"nucleo": Color(0.1, 0.09, 0.09), "energia": Color(0.055, 0.05, 0.05), "borda": Color(0.02, 0.02, 0.02), "fumaca": x.pal["fumaca"], "acento": x.pal["energia"]}
 		Malhas.clarao(x.mundo, c, 2.6, carvao, {"tinge": 1.0, "luz": 0.0, "dura": 5.0, "escurece": 0.9, "sobe": 0.03})

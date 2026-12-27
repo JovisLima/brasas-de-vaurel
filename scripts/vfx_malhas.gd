@@ -1198,7 +1198,8 @@ static func impacto(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: 
 ## Cor do chão naquele ponto (main.cor_do_chao), para as placas, a poeira e a terra grudada combinarem com o bioma.
 static func cor_chao(raiz: Node, pos: Vector3) -> Color:
 	var t := Efeitos._terreno(raiz)
-	if t != null and t.has_method("cor_do_chao"):
+	# nas Arenas e na Fenda, 150 m abaixo do mapa, o chão é laje: a cor do bioma que está em cima não vale
+	if t != null and t.has_method("cor_do_chao") and absf(pos.y - float(t.altura(pos))) < 60.0:
 		return t.cor_do_chao(pos)
 	return Color(0.42, 0.4, 0.34)
 

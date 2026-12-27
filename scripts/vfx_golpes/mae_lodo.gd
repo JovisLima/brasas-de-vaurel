@@ -84,7 +84,7 @@ static func _pinga(x: Cena, ossos: Array, antes: float) -> void:
 static func _boca(x: Cena) -> Vector3:
 	var c := x.osso("cabeca")
 	var cima := c.basis.y.normalized()
-	var frente: Vector3 = -(x.chefe.visual as Node3D).global_transform.basis.z.normalized()
+	var frente := -x.eixos().z.normalized()
 	frente = (frente - cima * frente.dot(cima)).normalized()
 	return c.origin + cima * 0.4 + frente * 2.3
 
@@ -305,7 +305,7 @@ const NASCE := [["braco_d_a", 1.3], ["braco_e_a", 1.3], ["coluna", 1.55]]
 ## Onde a bolha `i` sai do corpo: dos dois ombros e da barriga.
 static func _saida(x: Cena, i: int) -> Vector3:
 	var o := x.osso(NASCE[i][0])
-	var v := (x.chefe.visual as Node3D).global_transform.basis
+	var v := x.eixos()
 	var fora: Vector3 = [-v.x, v.x, -v.z][i]
 	return o.origin + fora.normalized() * [1.2, 1.2, 2.3][i] + Vector3(0, [0.5, 0.5, 0.6][i], 0)
 

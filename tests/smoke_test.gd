@@ -2721,6 +2721,9 @@ func _run() -> void:
 	var ch_a = ex.chefes.get("gelo")
 	check(main.masmorra.dentro(p.global_position) and is_instance_valid(ch_a) and ch_a.kind == "carapacu", "a Arena da Geleira tem o Carapaçu")
 	check(main.altura(p.global_position) > p.global_position.y + 50.0, "a Arena fica debaixo do mapa, sem relevo")
+	main._update_hud()
+	check(main.colosso_da_vez() == ch_a and main.hud.boss_box.visible and main.hud.boss_nome.text.begins_with("Carapaçu") and main.faixa_desejada() == "colosso_carapacu", "o guardião da Arena tem barra de vida e música de colosso")
+	check(main.zoom_cam > 1.3, "a câmera recua para o guardião caber na tela (%.2f)" % main.zoom_cam)
 	ch_a.shell_hp = 0.0
 	ch_a.take_hit(ch_a.health + 10.0, p, "neutro")
 	await wait(0.3)
@@ -2731,6 +2734,14 @@ func _run() -> void:
 			d_a.queue_free()
 	await wait(0.2)
 	check(not main.masmorra.dentro(p.global_position) and Util_dist(p.global_position, dg["portal"].global_position) < 6.0, "a saída da Arena volta ao portal")
+	main.teste_dev._arena("sino")
+	await wait(0.2)
+	check(is_instance_valid(ex.chefes.get("sino")) and main.colosso_da_vez() == ex.chefes["sino"] and ex.chefes["sino"].kind == "sentinela", "o menu de teste leva até a Sentinela")
+	ex.sair(p, "sino")
+	ex.chefes["sino"].queue_free()
+	ex.chefes.erase("sino")
+	for i_l in 3:
+		Game.unlocks.erase("encaixe:sino:%d" % i_l)
 	# animais: o carneiro foge, deixa lã
 	# (o mapa é sorteado: vale o primeiro com 3 m livres para correr; árvore ou pedra logo atrás segura a fuga)
 	var carneiro = null

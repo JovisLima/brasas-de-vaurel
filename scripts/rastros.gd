@@ -411,7 +411,7 @@ func tipo_em(pos: Vector3, colosso: bool = false) -> int:
 func _marcar(p: Pes, pos: Vector3, frente: Vector3, lado: int, desenho: int) -> void:
 	var colosso := p.colosso != ""
 	if colosso:
-		VfxGolpes.passo(p.quem, pos)
+		VfxGolpes.passo(main, p.colosso, pos)
 	var tipo := tipo_em(pos, colosso)
 	if tipo < 0:
 		return
