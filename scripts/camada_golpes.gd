@@ -74,6 +74,11 @@ const NOMES_1 := {"Hips": "DEF-hips", "Spine": "DEF-spine.001", "Chest": "DEF-sp
 const LADO_1 := {"Shoulder": "DEF-shoulder", "Arm": "DEF-upper_arm", "ForeArm": "DEF-forearm", "Hand": "DEF-hand", "HandIndex1": "DEF-f_index.01",
 	"UpLeg": "DEF-thigh", "Leg": "DEF-shin", "Foot": "DEF-foot", "Toes": "DEF-toe"}
 
+## Boneco dos clipes do usuário (bardo.glb).
+const NOMES_B := {"Hips": "cadera", "Spine": "columna", "Chest": "columna2", "UpperChest": "pecho", "Neck": "cuello", "Head": "cabeza"}
+const LADO_B := {"Shoulder": "clavicula", "Arm": "brazo", "ForeArm": "antebrazo", "Hand": "mano", "HandIndex1": "indice1",
+	"UpLeg": "muslo", "Leg": "pierna", "Foot": "pie", "Toes": "dedos_pie"}
+
 const PERNAS := ["LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]
 const TRONCO := ["Spine1", "Spine2", "Neck", "Head", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand",
 	"RightShoulder", "RightArm", "RightForeArm", "RightHand"]
@@ -135,7 +140,8 @@ static func _carregar(modelo: Node3D, sk: Skeleton3D) -> Dictionary:
 		return _guardados[chave]
 	var r := {}
 	for par in [["ual2", _nomes(NOMES_2, LADO_2, "_l", "_r")], ["ual1", _nomes(NOMES_1, LADO_1, ".L", ".R")],
-			["acoes2", _nomes(NOMES_2, LADO_2, "_l", "_r")], ["acoes1", _nomes(NOMES_1, LADO_1, ".L", ".R")]]:
+			["acoes2", _nomes(NOMES_2, LADO_2, "_l", "_r")], ["acoes1", _nomes(NOMES_1, LADO_1, ".L", ".R")],
+			["bardo", _nomes(NOMES_B, LADO_B, ".L", ".R")]]:
 		if not ResourceLoader.exists(PASTA + String(par[0]) + ".glb"):
 			continue
 		var tmp: Node = load(PASTA + String(par[0]) + ".glb").instantiate()

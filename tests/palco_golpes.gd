@@ -1,11 +1,12 @@
 ## Palco dos golpes do jogador: o corpo de verdade faz cada golpe ou habilidade com o efeito dele, sem o mapa, e o teste
 ## fotografa os instantes que importam. É o jeito rápido de conferir animação + efeito juntos.
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 60 --resolution 640x480 \
-##     res://tests/palco_golpes.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_costas|lado|frente|tras|perto|cima] [zoom=0.56] \
+##     res://tests/palco_golpes.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_costas|lado|frente|tras|perto|cima|corpo|corpo_tras|corpo_esq|corpo_dir] [zoom=0.56] \
 ##     [chao=vila] [qualidade=alta] [segura=0.9] [depois=0.0,0.08,...] <arma>:<golpe>[,<golpe>...] ...
 ## `golpe` é um nome de combos.gd ou de movimentos_hab.gd; "combo", "pesado", "carregado", "todos", "habilidades" (as da
 ## arma) e "classes" valem no lugar dele, e "=tipo/raio/duração" solta só um efeito de HabArma.visual, sem gesto.
 ## `segura` prende o ataque pesado por tantos segundos antes de soltar (a luz do carregado); `depois` negativo pega o preparo.
+## classe=bardo veste a harpa; cinto=<arma> e capa=<id> enchem as costas; anda=<m/s> faz o golpe andando.
 ## filme=1 grava todos os quadros. Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
 extends Node3D
 
@@ -16,6 +17,7 @@ const Combos = preload("res://scripts/combos.gd")
 const Movimentos = preload("res://scripts/movimentos.gd")
 const VfxGolpes = preload("res://scripts/vfx_golpes.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
+const Harpa = preload("res://scripts/camada_harpa.gd")
 const Escudo = preload("res://scripts/escudo.gd")
 
 ## O efeito que o jogo solta no acerto de cada habilidade: [tipo, raio, duração, extra...] (hab_arma.gd e player.gd).
@@ -86,6 +88,10 @@ var chao_tex := "vila"
 var filme := false
 var qualidade := "alta"
 var sexo := "m"
+var classe := ""  # "bardo" veste a harpa
+var cinto := ""
+var capa := ""
+var anda := 0.0  # m/s: o jogador anda para a frente enquanto faz o golpe
 var com_alvo := true
 var segura := 0.0
 var palco: Palco
@@ -115,6 +121,14 @@ func _ready() -> void:
 			qualidade = a.substr(10)
 		elif a.begins_with("sexo="):
 			sexo = a.substr(5)
+		elif a.begins_with("classe="):
+			classe = a.substr(7)
+		elif a.begins_with("cinto="):
+			cinto = a.substr(6)
+		elif a.begins_with("capa="):
+			capa = a.substr(5)
+		elif a.begins_with("anda="):
+			anda = float(a.substr(5))
 		elif a.begins_with("alvo="):
 			com_alvo = a.substr(5) == "1"
 		elif a.begins_with("segura="):
@@ -192,6 +206,11 @@ void fragment() {
 	add_child(chao)
 
 
+func _process(delta: float) -> void:
+	if anda > 0.0 and is_instance_valid(p):
+		p.global_position += p.facing * anda * delta
+
+
 func _enquadrar() -> void:
 	var o := p.global_position + p.facing * 1.4
 	match camera_de:
@@ -212,6 +231,10 @@ func _enquadrar() -> void:
 		"perto":
 			cam.global_position = o + Vector3(-3.4, 2.0, -3.6)
 			cam.look_at(o + Vector3(0, 1.0, 0.8))
+		"corpo", "corpo_tras", "corpo_esq", "corpo_dir":  # só o personagem, enchendo a foto
+			var de: Vector3 = {"corpo": Vector3(0.9, 0.5, -3.0), "corpo_tras": Vector3(0.9, 0.7, 3.0), "corpo_esq": Vector3(-3.0, 0.5, -0.6), "corpo_dir": Vector3(3.0, 0.5, -0.6)}[camera_de]
+			cam.global_position = p.global_position + Vector3(0, 1.0, 0) + de
+			cam.look_at(p.global_position + Vector3(0, 0.95, 0))
 		"cima":
 			cam.global_position = o + Vector3(0, 13.0, 0.5)
 			cam.look_at(o)
@@ -257,6 +280,12 @@ func _novo(arma: String) -> void:
 	p.corpo.set_arma(arma)
 	if arma.begins_with("espada_"):
 		Escudo.vestir(p.modelo, p.corpo, "baluarte", arma)
+	if cinto != "":
+		Equipamento.nas_costas(p.corpo, cinto)
+	if capa != "":
+		Equipamento.capa(p.modelo, capa)
+	if p.corpo.harpa != null:
+		p.corpo.harpa.vestir(classe == "bardo")
 	alvo = _boneco("enemies", p.facing * 2.3 + Vector3(0.35, 0, 0))
 	_enquadrar()
 
@@ -360,7 +389,7 @@ func _rodar(pedidos: Array) -> void:
 		var arma := String(pedido).get_slice(":", 0)
 		for g in _golpes(arma, String(pedido).get_slice(":", 1) if ":" in pedido else "todos"):
 			var so_efeito := String(g).begins_with("=")
-			if not so_efeito and not Movimentos.tem(g):
+			if not so_efeito and not Movimentos.tem(g) and not g in Harpa.TOQUES:
 				print("PALCO sem movimento: ", g)
 				continue
 			await _novo(arma)

@@ -717,6 +717,8 @@ func _build_weapon() -> void:
 		corpo.set_arma(weapon_id)
 		corpo.cor_rastro = Combate.cor_da_arma(Game.WEAPONS[weapon_id], false)
 	escudo_no = Escudo.vestir(modelo, corpo, oficio, weapon_id, pintura, arma_b)
+	if corpo != null and corpo.harpa != null:
+		corpo.harpa.vestir(oficio == "bardo", pintura)
 	_realcar_modelo.call_deferred()
 
 
@@ -1545,6 +1547,8 @@ func _passo_no_golpe() -> float:
 		return 1.0
 	if corpo != null and corpo.em_golpe() and corpo.golpe_na_coreo and attack_cd > 0.0:
 		return corpo.coreo.anda()
+	if corpo != null and corpo.em_golpe() and corpo.golpe_na_harpa and attack_cd > 0.0:
+		return float(corpo.feito(corpo.golpe)["anda"])
 	return 1.0
 
 
@@ -1722,7 +1726,7 @@ func usar_habilidade(acao: String) -> void:
 		_soltar_habilidade(acao)  # sem movimento próprio; ou ainda não pode, e quem solta diz por quê
 		return
 	_anim_golpe(false, true, nome)
-	var f: Dictionary = corpo.coreo.feito(nome)
+	var f: Dictionary = corpo.feito(nome)
 	attack_cd = maxf(attack_cd, float(f["prox"]))
 	_trava_t = maxf(_trava_t, float(f["acerto"]) + 0.1)
 	if acao.begins_with("arma_") and weapon_id == HabArma.CETRO:
