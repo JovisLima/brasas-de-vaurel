@@ -124,24 +124,28 @@ def rig_tecelao(m, g):
 
 
 def rig_silencio(m, g):
-    # manto vazio que flutua: em vez de pernas, quatro abas do manto que ondulam
+    # manto vazio que flutua: as botas pendem soltas embaixo dele, uma tira do manto cai na frente e outra atrás, e a mão
+    # é uma garra que abre e fecha (o feixe de dedos tem osso próprio)
     ossos = [
         {"nome": "raiz", "cabeca": (0, 0, 0), "cauda": (0, 0.1, 0), "deforma": False},
-        {"nome": "quadril", "cabeca": ponto(m, 0, 0.28), "cauda": ponto(m, 0, 0.42), "pai": "raiz"},
-        {"nome": "coluna", "cabeca": ponto(m, 0, 0.42), "cauda": ponto(m, 0, 0.6), "pai": "quadril", "liga": True},
+        {"nome": "quadril", "cabeca": ponto(m, 0, 0.32), "cauda": ponto(m, 0, 0.44), "pai": "raiz"},
+        {"nome": "coluna", "cabeca": ponto(m, 0, 0.44), "cauda": ponto(m, 0, 0.6), "pai": "quadril", "liga": True},
         {"nome": "peito", "cabeca": ponto(m, 0, 0.6), "cauda": ponto(m, 0, 0.76), "pai": "coluna", "liga": True},
         {"nome": "cabeca", "cabeca": ponto(m, 0, 0.76), "cauda": ponto(m, 0, 0.97), "pai": "peito", "liga": True},
     ]
-    for nome, x, y in (("f", 0, -0.07), ("t", 0, 0.08), ("e", -0.1, 0.0), ("d", 0.1, 0.0)):
-        pts = [Vector((x * 0.8, y * 0.8, 0.34)), Vector((x, y, 0.2)), Vector((x * 1.1, y * 1.1, 0.09)), Vector((x * 1.2, y * 1.2, 0.0))]
-        ossos += cadeia(f"manto_{nome}", pts, "quadril")
+    for nome, y in (("f", -0.055), ("t", 0.075)):
+        ossos += cadeia(f"manto_{nome}", [Vector((0, y * 0.8, 0.34)), Vector((0, y, 0.25)), Vector((0, y * 1.05, 0.17)), Vector((0, y * 1.1, 0.09))], "quadril")
     for lado, sg in (("d", 1), ("e", -1)):
-        pts = [ponto(m, sg * 0.03, 0.64), ponto(m, sg * 0.15, 0.66), ponto(m, sg * 0.2, 0.48),
-               ponto(m, sg * 0.21, 0.36), ponto(m, sg * 0.21, 0.21)]
+        quadril, joelho, tornozelo = Vector((sg * 0.05, 0.01, 0.33)), Vector((sg * 0.068, 0.002, 0.185)), Vector((sg * 0.082, 0.015, 0.06))
+        ossos += [{"nome": f"perna_{lado}_a", "cabeca": quadril, "cauda": joelho, "pai": "quadril"},
+                  {"nome": f"perna_{lado}_b", "cabeca": joelho, "cauda": tornozelo, "pai": f"perna_{lado}_a", "liga": True},
+                  {"nome": f"pe_{lado}", "cabeca": tornozelo, "cauda": Vector((sg * 0.095, -0.075, 0.015)), "pai": f"perna_{lado}_b", "liga": True}]
+        pts = [ponto(m, sg * 0.03, 0.64), ponto(m, sg * 0.15, 0.66), ponto(m, sg * 0.2, 0.48), ponto(m, sg * 0.21, 0.36),
+               Vector((sg * 0.212, -0.045, 0.283)), Vector((sg * 0.184, -0.034, 0.19))]
         ossos.append({"nome": f"clavicula_{lado}", "cabeca": pts[0], "cauda": pts[1], "pai": "peito"})
-        ossos += [{"nome": f"braco_{lado}_a", "cabeca": pts[1], "cauda": pts[2], "pai": f"clavicula_{lado}", "liga": True},
-                  {"nome": f"braco_{lado}_b", "cabeca": pts[2], "cauda": pts[3], "pai": f"braco_{lado}_a", "liga": True},
-                  {"nome": f"mao_{lado}", "cabeca": pts[3], "cauda": pts[4], "pai": f"braco_{lado}_b", "liga": True}]
+        for n, pai, k in ((f"braco_{lado}_a", f"clavicula_{lado}", 1), (f"braco_{lado}_b", f"braco_{lado}_a", 2), (f"mao_{lado}", f"braco_{lado}_b", 3),
+                          (f"dedos_{lado}", f"mao_{lado}", 4)):
+            ossos.append({"nome": n, "cabeca": pts[k], "cauda": pts[k + 1], "pai": pai, "liga": True})
     return criar_armadura(ossos)
 
 

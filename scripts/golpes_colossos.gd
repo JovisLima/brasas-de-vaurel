@@ -118,7 +118,7 @@ const KITS := {
 		"varrer": {"clipe": "varrer", "lados": true, "bate": 30, "quadros": 62, "solta": 48, "anda": 1.0, "de": 0.0, "ate": 7.4, "cd": 5.0, "vila": true,
 			"zonas": [{"forma": RODA, "a": 7.6, "b": 1.6, "dano": 1.5}]},
 		# enrola um nó de fio entre as mãos, joga para o alto e a rede cai aberta
-		"teia": {"clipe": "teia", "bate": 40, "quadros": 86, "solta": 66, "anda": 0.0, "de": 3.5, "ate": 18.0, "cd": 14.0, "peso": 1.5, "antecipa": 0.6,
+		"teia": {"clipe": "teia", "bate": 40, "quadros": 86, "solta": 66, "anda": 0.0, "de": 3.5, "ate": 18.0, "cd": 14.0, "peso": 1.5, "troca": true, "antecipa": 0.6,
 			"zonas": [{"forma": RODA, "em": "vitima", "a": 7.0, "t": 1.05, "dano": 1.7}]},
 		# três fusos do tear se cravam em volta de quem está longe; a linha fecha o triângulo e o meio pega fogo
 		"fusos": {"clipe": "lancar", "bate": 34, "quadros": 66, "solta": 50, "anda": 1.0, "de": 7.0, "ate": 26.0, "cd": 7.0, "troca": true, "antecipa": 0.9,
@@ -138,7 +138,7 @@ const KITS := {
 		"pisao": {"clipe": "pisar", "lados": true, "bate": 25, "quadros": 50, "solta": 38, "anda": 1.0, "de": 0.0, "ate": 6.2, "cd": 3.0, "vila": true,
 			"zonas": [{"forma": RODA, "frente": 2.6, "lado": -1.8, "a": 3.6, "dano": 1.1}]},
 		# planta os pés e balança o sino três vezes: cada toque é uma roda de som que se atravessa rolando
-		"dobre": {"clipe": "dobre", "bate": 42, "quadros": 136, "solta": 112, "anda": 0.0, "de": 0.0, "ate": 11.0, "cd": 22.0, "peso": 1.4, "no_ritmo": true,
+		"dobre": {"clipe": "dobre", "bate": 42, "quadros": 136, "solta": 112, "anda": 0.0, "de": 0.0, "ate": 11.0, "cd": 22.0, "peso": 1.4, "troca": true, "no_ritmo": true,
 			"zonas": [{"forma": RODA, "a": 13.0, "b": 1.5, "vel": 9.5, "dano": 0.5}, {"forma": RODA, "a": 13.0, "b": 1.5, "vel": 9.5, "t": 1.0, "dano": 0.5},
 				{"forma": RODA, "a": 13.0, "b": 1.5, "vel": 9.5, "t": 2.0, "dano": 0.5}]},
 		# leva a boca do sino ao rosto e grita por ele: o som corre reto e o chão desenha as notas
@@ -153,10 +153,10 @@ const KITS := {
 	"mae_lodo": {
 		# a palma aberta estala no lodo: a coroa sobe em pontas e a poça fica; furiosa, emenda no abraço
 		"tapa": {"clipe": "tapa", "lados": true, "bate": 30, "quadros": 56, "solta": 44, "anda": 1.0, "de": 2.2, "ate": 7.8, "vila": true, "poca": Vector2(1.9, 5.0),
-			"segue": "abraco", "segue_fase": 2, "zonas": [{"forma": RODA, "frente": 5.0, "lado": -0.6, "a": 2.6, "dano": 1.4}]},
+			"segue": "abraco", "segue_fase": 2, "zonas": [{"forma": RODA, "frente": 5.0, "lado": -0.6, "a": 2.6, "dano": 1.3}]},
 		# abre os braços e fecha rente ao chão: o lodo que ela junta sai empurrado numa parede
-		"abraco": {"clipe": "abraco", "bate": 36, "quadros": 70, "solta": 54, "anda": 1.0, "de": 0.0, "ate": 7.8, "cd": 4.0, "vila": true,
-			"zonas": [{"forma": CONE, "a": 8.0, "b": 0.61, "c": 1.2, "vel": 15.0, "dano": 1.3}]},
+		"abraco": {"clipe": "abraco", "bate": 36, "quadros": 70, "solta": 54, "anda": 1.0, "de": 0.0, "ate": 7.8, "cd": 3.0, "vila": true,
+			"zonas": [{"forma": CONE, "a": 8.0, "b": 0.61, "c": 1.2, "vel": 15.0, "dano": 1.2}]},
 		# dá um pulinho e se joga de barriga: o anel de lodo abre, bate na beira e volta. Fica caída: é a hora de bater nela
 		"barrigada": {"clipe": "barrigada", "bate": 40, "quadros": 116, "solta": 100, "anda": 0.0, "de": 0.0, "ate": 10.5, "cd": 16.0, "peso": 1.3, "torce": 0.0, "poca": Vector2(4.4, 3.5),
 			"zonas": [{"forma": RODA, "frente": 5.6, "a": 6.6, "dano": 1.7}]},
@@ -165,7 +165,7 @@ const KITS := {
 			"zonas": [{"forma": RODA, "em": "vitima", "a": 2.0, "t": 0.85, "dano": 0.8}, {"forma": RODA, "em": "vitima", "frente": 1.0, "lado": 2.8, "a": 2.0, "t": 1.18, "dano": 0.8},
 				{"forma": RODA, "em": "vitima", "frente": -0.4, "lado": -2.8, "a": 2.0, "t": 1.52, "dano": 0.8}]},
 		# enfia os braços no chão e bombeia três vezes: o lodo esguicha debaixo dos pés de cada um
-		"geiser": {"clipe": "geiser", "bate": 34, "quadros": 126, "solta": 104, "anda": 0.0, "de": 0.0, "ate": 19.0, "cd": 14.0, "peso": 1.3, "no_ritmo": true, "antecipa": 0.25, "poca": Vector2(1.7, 4.0),
+		"geiser": {"clipe": "geiser", "bate": 34, "quadros": 126, "solta": 104, "anda": 0.0, "de": 0.0, "ate": 19.0, "cd": 14.0, "peso": 1.3, "troca": true, "no_ritmo": true, "antecipa": 0.25, "poca": Vector2(1.7, 4.0),
 			"zonas": [{"forma": RODA, "em": "cada", "a": 2.0, "dano": 0.9}, {"forma": RODA, "em": "cada", "frente": 2.6, "lado": 2.0, "a": 2.0, "t": 0.8, "dano": 0.9},
 				{"forma": RODA, "em": "cada", "frente": 0.4, "lado": -3.0, "a": 2.0, "t": 1.6, "dano": 0.9}]},
 		# ergue um peso enorme acima da cabeça e o derruba: a onda corre alta pelo chão

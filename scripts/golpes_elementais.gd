@@ -24,6 +24,9 @@ const CORPO := {
 	"eco": {"bater": "soco", "cravar": "soco", "pisar": "fissura", "varrer": "rasteira", "lancar": "pedregulho", "soltar": "palmas", "chamar": "rugido"},
 	"sentinela": {"bater": "dois_punhos", "cravar": "dois_punhos", "pisar": "marcha", "varrer": "gancho", "lancar": "blocos", "soltar": "badalada", "chamar": "badalada"},
 	"carapacu": {"bater": "martelo", "cravar": "geada", "pisar": "martelo", "varrer": "varredura", "lancar": "blocos", "soltar": "torre", "chamar": "torre"},
+	"tecelao": {"bater": "chicote", "cravar": "costura", "pisar": "chicote", "varrer": "varrer", "lancar": "fusos", "soltar": "teia", "chamar": "invocar"},
+	"arauto": {"bater": "malho", "cravar": "malho", "pisar": "pisao", "varrer": "volteio", "lancar": "pregao", "soltar": "toll", "chamar": "sinos"},
+	"mae_lodo": {"bater": "tapa", "cravar": "tapa", "pisar": "tapa", "varrer": "abraco", "lancar": "cuspe", "soltar": "dividir", "chamar": "onda"},
 }
 const SEM_KIT := {"bater": "atacar", "cravar": "atacar", "pisar": "pisar", "varrer": "varrer", "lancar": "lancar", "soltar": "lancar", "chamar": "atacar"}
 ## Quanto um golpe do kit pode ser esticado ou apressado para cair na hora do ataque, e quanto ele vira no preparo (rad/s).
