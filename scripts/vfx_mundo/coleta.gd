@@ -4,12 +4,14 @@
 ##
 ## `modelo` é o arquivo do enfeite ("tripo/rec_veio_ferro", "nat_arvore_betula"): dele saem a matéria (MATERIAS) e a copa
 ## (COPAS). `tipo` é o recurso ("madeira", "pedra", "sal") e vale quando o nome não diz nada. `pe` é a base, no chão.
-##   batida(raiz, pe, modelo, tipo, op)    um golpe; op: "de" (quem bateu), "raio" (do eixo à casca), "alto" (m), "altura"
-##                                         (da peça), "forca" (0,5 soco · 1 golpe · 1,4 pesado), "quem" (para onde vai o ganho)
+##   golpe / acaba / renasce(dono, raiz, pe, modelo, tipo, op, poe)   o momento inteiro: a matéria e o corpo do enfeite
+##   batida(raiz, pe, modelo, tipo, op)    só a matéria de um golpe. op: "de" (Vector3 de quem bateu), "raio" (do eixo à
+##                                         casca), "altura" e "copa" (altura e meia largura da peça, m), "alto" (onde pegou),
+##                                         "forca" (0,55 soco · 1 golpe · 1,3 pesado), "quem" (para quem corre o ganho)
 ##   quebra(raiz, pe, modelo, tipo, op)    acabou: pedaços grandes, anel de poeira, chão marcado
 ##   volta(raiz, pe, modelo, tipo, op)     brotou de novo
 ##   apanha(raiz, pos, modelo, tipo, quem) pego do chão com a mão
-##   balanca / tomba / brota               o corpo do enfeite: sente a batida, cai para longe de quem bateu, sai do chão
+##   balanca / tomba / brota               só o corpo: sente a batida, cai para longe de quem bateu, sai do chão
 ##   folhas / tufos / centelhas / ganho    peças soltas
 ##   martelada / vapor                     martelo de quem constrói e panela no fogo
 extends RefCounted
@@ -55,6 +57,8 @@ const MATERIAS := {
 	"cristal_sal": {"tipo": "cristal", "a": Color("8a4a52"), "b": Color("f3d8d6"), "po": Color("f0dcda"), "luz": Color(1.0, 0.6, 0.62), "orbe": "cristal_sal"},
 	"sal": {"tipo": "cristal", "a": Color("8f3b34"), "b": Color("f3b6b4"), "po": Color("f2d9d6"), "luz": Color(1.0, 0.58, 0.56), "orbe": "cristal_sal"},
 }
+## O estalo do machado na madeira: luz creme, sem fogo.
+const ESTALO := {"nucleo": Color(1.0, 0.96, 0.84), "energia": Color(1.0, 0.76, 0.44), "borda": Color(0.3, 0.17, 0.08), "fumaca": Color(0.6, 0.48, 0.34), "acento": Color(1.0, 0.86, 0.6)}
 const DO_TIPO := {"madeira": "madeira", "pedra": "pedra", "sal": "sal"}
 ## Pedaço do nome do modelo → matéria (vale o primeiro que casar).
 const POR_NOME := [["veio_ferro", "ferro"], ["enxofre", "enxofre"], ["obsidiana", "obsidiana"], ["bloco_gelo", "gelo"], ["cristal_eco", "cristal_eco"],
@@ -67,14 +71,14 @@ const MADEIRAS := [["queimad", "queimada"], ["cinza", "queimada"], ["arvore1", "
 const COPAS := [["flor_rosa", "petala", Color("a4696d"), Color("f0b6c0"), 1.4], ["macieira", "folha", Color("3a3d1d"), Color("8c9a4a"), 1.0],
 	["queimad", "cinza", Color("1b1b1c"), Color("5a5552"), 0.8], ["cinza", "cinza", Color("2a2726"), Color("6a645e"), 0.8], ["arvore1", "cinza", Color("1b1b1c"), Color("5a5552"), 0.8],
 	["brasa", "cinza", Color("1b1716"), Color("57504a"), 1.0], ["arvore_gelo", "petala", Color("6d9cc4"), Color("e6f4f7"), 1.0], ["arvore6", "", Color.WHITE, Color.WHITE, 0.0],
-	["abeto", "agulha", Color("1b2b14"), Color("4c6233"), 1.0], ["pinh", "agulha", Color("1e2c15"), Color("52663a"), 1.0], ["arvore2", "agulha", Color("333a33"), Color("6d7a6c"), 0.8],
+	["abeto", "agulha", Color("263a1c"), Color("66803f"), 1.0], ["pinh", "agulha", Color("263a1c"), Color("66803f"), 1.0], ["arvore2", "agulha", Color("333a33"), Color("6d7a6c"), 0.8],
 	["arvore4", "agulha", Color("20301b"), Color("53683d"), 1.0], ["rec_arvore_a", "agulha", Color("26331a"), Color("5b6a35"), 1.0],
 	["folha_outono", "folha", Color("7d3f1f"), Color("d98a35"), 1.3], ["outono", "folha", Color("8f4a20"), Color("ec9434"), 1.3], ["ambar", "folha", Color("3a4a1c"), Color("b59a35"), 1.0],
-	["betula", "folha", Color("46592c"), Color("9caa4e"), 1.2], ["acacia", "folha", Color("5c5a1e"), Color("b6c23a"), 0.7], ["zimbro", "agulha", Color("3a4426"), Color("878b6a"), 0.6],
+	["betula", "folha", Color("4f6a2c"), Color("b4c25a"), 1.2], ["acacia", "folha", Color("5c5a1e"), Color("b6c23a"), 0.7], ["zimbro", "agulha", Color("3a4426"), Color("878b6a"), 0.6],
 	["seca", "folha", Color("5a4c30"), Color("a08a58"), 0.35], ["oliveira", "folha", Color("4c5a4a"), Color("93a690"), 0.9], ["arvore_sal", "petala", Color("a39da2"), Color("ece6e4"), 0.9],
 	["palmeira", "agulha", Color("4a4c29"), Color("8a8d55"), 0.6], ["brejo", "folha", Color("3c492d"), Color("7f965f"), 1.0], ["salgueiro", "folha", Color("2f431d"), Color("86a53b"), 1.1],
 	["mangue", "folha", Color("2f3614"), Color("7a8f2a"), 1.0], ["escura", "folha", Color("0e2c23"), Color("2f6b4c"), 1.0], ["campina", "folha", Color("4a5c22"), Color("c2cc62"), 1.1],
-	["", "folha", Color("35431f"), Color("7c9445"), 1.0]]
+	["", "folha", Color("3d4d22"), Color("a3b552"), 1.1]]
 
 static var _dados := {}
 static var _cache := {}
@@ -110,12 +114,19 @@ static func dados(modelo: String, tipo: String) -> Dictionary:
 	var arq := modelo.get_file()
 	if d["tipo"] == "madeira" and not (arq.contains("toco") or arq.contains("tronco") or arq == "galho" or arq == ""):
 		for c in COPAS:
-			if arq.contains(c[0]):
+			if c[0] == "" or arq.contains(c[0]):  # ("abc".contains("") é falso)
 				if c[1] != "":
 					d["copa"] = c
 				break
 	_dados[k] = d
 	return d
+
+
+## Altura e copa (meia largura) da peça para `op`, pela caixa dela em metros do mundo.
+static func medidas(caixa: AABB, op: Dictionary) -> Dictionary:
+	op["altura"] = caixa.size.y
+	op["copa"] = (caixa.size.x + caixa.size.z) * 0.25
+	return op
 
 
 ## Vale a pena desenhar em `pos`?
@@ -137,6 +148,8 @@ static func _cabe() -> bool:
 
 ## Do enfeite para quem bateu, no plano do chão (um lado qualquer se ninguém souber quem foi).
 static func _para(pe: Vector3, op: Dictionary) -> Vector3:
+	if op.has("para"):
+		return op["para"]
 	var de = op.get("de")
 	if de is Vector3:
 		var r := ((de as Vector3) - pe) * Vector3(1, 0, 1)
@@ -145,7 +158,51 @@ static func _para(pe: Vector3, op: Dictionary) -> Vector3:
 	return Vector3.BACK.rotated(Vector3.UP, randf_range(-1.2, 1.2))
 
 
-# ---------------------------------------------------------------- os três momentos
+## Convidado do coop: a rede só diz que bateram; foi o jogador mais perto, se houver um a esse alcance.
+static func quem_bateu(raiz: Node, pe: Vector3, alcance: float = 5.0) -> Node3D:
+	var perto: Node3D = null
+	for p in raiz.get_tree().get_nodes_in_group("players"):
+		var d := ((p as Node3D).global_position - pe).length()
+		if d < alcance:
+			alcance = d
+			perto = p
+	return perto
+
+
+# ---------------------------------------------------------------- o momento inteiro
+# `dono`: nó em que o movimento vive. `poe`: Callable(Transform3D em volta do pé, em eixos do mundo) que mexe o corpo.
+# Devolvem o Tween do corpo: quem chama mata o anterior antes do próximo.
+
+static func golpe(dono: Node, raiz: Node, pe: Vector3, modelo: String, tipo: String, op: Dictionary, poe: Callable) -> Tween:
+	if not ve(raiz, pe):
+		return null
+	op["para"] = _para(pe, op)
+	batida(raiz, pe, modelo, tipo, op)
+	return balanca(dono, op["para"], tipo, float(op.get("forca", 1.0)), poe)
+
+
+## Acabou: árvore em pé tomba; toco, pedra e cristal se partem na hora. `fim` esconde o corpo (e é chamado já, se ninguém vê).
+static func acaba(dono: Node, raiz: Node, pe: Vector3, modelo: String, tipo: String, op: Dictionary, poe: Callable, fim: Callable) -> Tween:
+	if not ve(raiz, pe):
+		fim.call()
+		return null
+	var altura := float(op.get("altura", 1.8))
+	var arq := modelo.get_file()
+	if tipo == "madeira" and altura > 1.6 and not arq.contains("toco") and not arq.contains("tronco"):
+		return tomba(dono, raiz, pe, _para(pe, op), altura, float(op.get("copa", altura * 0.3)), modelo, poe, fim)
+	quebra(raiz, pe, modelo, tipo, op)
+	fim.call()
+	return null
+
+
+static func renasce(dono: Node, raiz: Node, pe: Vector3, modelo: String, tipo: String, op: Dictionary, poe: Callable) -> Tween:
+	if not ve(raiz, pe):
+		return null
+	volta(raiz, pe, modelo, tipo, op)
+	return brota(dono, poe)
+
+
+# ---------------------------------------------------------------- só a matéria
 
 static func batida(raiz: Node, pe: Vector3, modelo: String, tipo: String, op: Dictionary = {}) -> void:
 	if not ve(raiz, pe):
@@ -157,7 +214,11 @@ static func batida(raiz: Node, pe: Vector3, modelo: String, tipo: String, op: Di
 	var para := _para(pe, op)
 	# em árvore e pedra alta a ferramenta pega na altura do peito; em coisa baixa, no meio dela
 	var alto := float(op.get("alto", clampf(altura * 0.55, 0.3, 1.05)))
-	var onde := pe + para * float(op.get("raio", 0.35)) + Vector3(0, alto, 0)
+	# o ponto fica entre quem bateu e a peça: dentro dela (ou debaixo da copa) a câmera do alto não vê nada
+	var fora := float(op.get("raio", 0.35)) + 0.25
+	if op.get("de") is Vector3:
+		fora = clampf(Vector2(op["de"].x - pe.x, op["de"].z - pe.z).length() - 0.8, 0.35, fora)
+	var onde := pe + para * fora + Vector3(0, alto, 0)
 	var lado := para.cross(Vector3.UP) * (1.0 if randf() < 0.5 else -1.0)
 	var sai := (para * 0.75 + lado * 0.55).normalized()
 	var cheia := _cabe()
@@ -165,21 +226,22 @@ static func batida(raiz: Node, pe: Vector3, modelo: String, tipo: String, op: Di
 	match String(d["tipo"]):
 		"madeira":
 			_farpas(raiz, onde, pal, d, forca, chao)
+			_faisca(raiz, onde, ESTALO, sai, 0, 0.7 * forca)
 			if cheia:
-				tufos(raiz, onde, d["po"], {"qtd": 4, "tam": 0.8 * sqrt(forca), "dir": sai, "vel": 1.5, "cai": 0.9, "alfa": 0.6})
+				tufos(raiz, onde, d["po"], {"qtd": 4, "tam": 1.3 * sqrt(forca), "dir": sai, "vel": 1.8, "cai": 0.6, "alfa": 0.75})
 				_cai_da_copa(raiz, pe, altura, d, 0.6 * forca, float(op.get("copa", altura * 0.3)))
 		"cristal":
 			_cacos(raiz, onde, pal, d, forca, chao)
 			_faisca(raiz, onde, d["pal"], sai, 5, 0.85 * forca)
 			if cheia:
 				centelhas(raiz, onde, d["luz"], 4, sai)
-				tufos(raiz, onde, d["po"], {"qtd": 3, "tam": 0.7, "dir": sai, "vel": 1.2, "cai": 0.6, "alfa": 0.45})
+				tufos(raiz, onde, d["po"], {"qtd": 3, "tam": 1.1, "dir": sai, "vel": 1.5, "cai": 0.4, "alfa": 0.6})
 		_:
 			_cacos(raiz, onde, pal, d, forca, chao)
 			_faisca(raiz, onde, d["faisca"], sai, int(d.get("faiscas", 4)), (1.2 if d["nome"] == "ferro" else 0.75) * forca)
 			if cheia:
 				var grosso: bool = d.get("nuvem", false)
-				tufos(raiz, onde, d["po"], {"qtd": 5 if grosso else 3, "tam": (1.15 if grosso else 0.85) * sqrt(forca), "dir": sai, "vel": 1.4, "cai": 0.5, "alfa": 0.6})
+				tufos(raiz, onde, d["po"], {"qtd": 5 if grosso else 3, "tam": (1.7 if grosso else 1.3) * sqrt(forca), "dir": sai, "vel": 1.7, "cai": 0.4, "alfa": 0.75})
 				if d.get("neve", false):
 					_neve(raiz, pe, altura, 0.5, float(op.get("raio", 0.7)))
 				if d.get("musgo", false):
@@ -190,33 +252,39 @@ static func batida(raiz: Node, pe: Vector3, modelo: String, tipo: String, op: Di
 		ganho(raiz, onde, d["orbe"], op["quem"], 3)
 
 
-## O último golpe. Árvore em pé não passa por aqui: quem cai é `tomba`.
+## O último golpe. Árvore em pé não passa por aqui: quem cai é `tomba`. A nuvem de pó cobre o instante em que o corpo some.
 static func quebra(raiz: Node, pe: Vector3, modelo: String, tipo: String, op: Dictionary = {}) -> void:
 	if not ve(raiz, pe):
 		return
 	var d := dados(modelo, tipo)
 	var pal: Dictionary = d["pal"]
 	var altura := float(op.get("altura", 1.8))
-	var raio := clampf(float(op.get("raio", 0.8)), 0.45, 2.2)
-	var meio := pe + Vector3(0, minf(altura * 0.4, 1.1), 0)
+	var raio := clampf(float(op.get("copa", op.get("raio", 0.8))), 0.45, 2.4)
 	var cristal: bool = d["tipo"] == "cristal"
-	var brilha := 1.0 if cristal else 0.0
 	var forma: String = d["forma"]
-	M.estilhacos(raiz, meio, raio * 0.75, pal, {"forma": forma, "qtd": 9, "tam": (0.55 if forma == "farpa" else 0.34) * sqrt(raio), "vel": 4.4, "alto": 1.0, "vida": 1.5, "chao": pe.y, "brilho": brilha})
-	M.estilhacos(raiz, meio, raio * 0.8, pal, {"forma": "lasca" if forma == "farpa" else forma, "qtd": 9, "tam": 0.13 * sqrt(raio), "vel": 5.6, "vida": 1.1, "chao": pe.y, "brilho": brilha})
-	M.poeira(raiz, pe, raio * 1.15, pal, {"qtd": 9, "cor": d["po"], "alfa": 0.62, "calor": 0.0, "sobe": 0.9, "dura": 1.0})
-	tufos(raiz, meio, d["po"], {"qtd": 4, "tam": raio * 0.95, "vel": 0.9, "cai": -0.25, "vida": 1.1, "alfa": 0.5, "raio": raio * 0.35})
-	M.cratera(raiz, pe, raio * 1.2, pal, {"vida": 2.4, "brilho": 0.35 if cristal else 0.0, "esfria": 0.4, "abertura": 0.6, "fundura": raio * 0.06})
+	var luz := 1.0 if cristal else 0.0
+	var grande := (0.95 if forma == "farpa" else 0.62) * sqrt(raio)
+	var baixo := pe + Vector3(0, minf(altura * 0.25, 0.8), 0)
+	var cima := pe + Vector3(0, minf(altura * 0.6, 1.6), 0)
+	# o corpo se parte: pedaços grandes de baixo, médios de cima, miudeza em volta
+	M.estilhacos(raiz, baixo, raio * 1.1, pal, {"forma": forma, "qtd": 6, "tam": grande, "vel": 3.2, "alto": 1.0, "vida": 1.5, "chao": pe.y, "brilho": luz})
+	M.estilhacos(raiz, cima, raio * 0.8, pal, {"forma": forma, "qtd": 7, "tam": grande * 0.6, "vel": 4.4, "alto": 0.8, "vida": 1.3, "chao": pe.y, "brilho": luz})
+	M.estilhacos(raiz, baixo, raio, pal, {"forma": "lasca" if forma == "farpa" else forma, "qtd": 10, "tam": 0.17 * sqrt(raio), "vel": 5.8, "vida": 1.0, "chao": pe.y, "brilho": luz})
+	tufos(raiz, baixo + Vector3(0, 0.2, 0), d["po"], {"qtd": 7, "tam": raio * 2.3, "vel": 1.3, "cai": -0.2, "vida": 0.95, "alfa": 0.85, "raio": raio * 0.6})
+	M.poeira(raiz, pe, raio, pal, {"qtd": 12, "tam": raio * 0.85, "de": raio * 0.7, "anda": raio * 1.1, "cor": d["po"], "alfa": 0.8, "calor": 0.0, "sobe": 0.7, "dura": 1.1})
+	# o buraco que ela deixa: terra remexida, da cor do lugar
+	var terra := M.cor_chao(raiz, pe)
+	M.cratera(raiz, pe, raio * 1.35, M._com(pal, {"queimado": terra.darkened(0.62)}), {"vida": 2.2, "brilho": 0.25 if cristal else 0.0, "esfria": 0.35, "abertura": 0.32, "fundura": raio * 0.05})
 	if cristal:
-		_faisca(raiz, meio, pal, Vector3.UP, 9, 1.1 * raio)
-		centelhas(raiz, meio, d["luz"], 9, Vector3.UP, 1.3)
-		M.clarao(raiz, pe, raio * 1.7, pal, {"tinge": 0.75, "luz": 1.3, "dura": 0.4, "escurece": 0.35})
+		_faisca(raiz, cima, pal, Vector3.UP, 10, 1.5 * sqrt(raio))
+		centelhas(raiz, cima, d["luz"], 10, Vector3.UP, 1.3)
+		M.clarao(raiz, pe, raio * 0.95, pal, {"tinge": 0.45, "brilho": 0.7, "luz": 1.2, "dura": 0.32, "escurece": 0.3})
 	elif d["tipo"] == "pedra":
-		_faisca(raiz, meio, d["faisca"], Vector3.UP, int(d.get("faiscas", 4)) + 3, 0.8)
+		_faisca(raiz, cima, d["faisca"], Vector3.UP, int(d.get("faiscas", 4)) + 3, 1.0)
 	if d.get("neve", false):
 		_neve(raiz, pe, altura, 1.0, raio)
 	if d.has("brasas"):
-		_brasas(raiz, meio, d, Vector3.UP, 12)
+		_brasas(raiz, baixo, d, Vector3.UP, 12)
 
 
 ## Voltou a crescer. O corpo sobe com `brota`; aqui é a terra que se abre e a luz na cor dele.
@@ -268,12 +336,12 @@ static func balanca(dono: Node, para: Vector3, tipo: String, forca: float, poe: 
 
 
 ## A árvore cai para longe de quem bateu: estala, acelera, bate, quica de leve e afunda no chão. `fim` esconde de vez.
-static func tomba(dono: Node, raiz: Node, pe: Vector3, para: Vector3, altura: float, modelo: String, poe: Callable, fim: Callable) -> Tween:
+static func tomba(dono: Node, raiz: Node, pe: Vector3, para: Vector3, altura: float, copa: float, modelo: String, poe: Callable, fim: Callable) -> Tween:
 	var rumo := -para
 	var eixo := Vector3.UP.cross(rumo).normalized()
 	var d := dados(modelo, "madeira")
-	# deita no chão que existe daquele lado
-	var cai := PI * 0.5
+	# deita no chão que existe daquele lado; a copa larga segura o tronco no ar
+	var cai := PI * 0.5 - clampf(0.42 * copa / altura, 0.0, 0.3)
 	var terreno := Efeitos._terreno(raiz)
 	if terreno != null:
 		var la := pe + rumo * altura * 0.7
@@ -282,45 +350,49 @@ static func tomba(dono: Node, raiz: Node, pe: Vector3, para: Vector3, altura: fl
 	var tw := dono.create_tween()
 	tw.tween_method(func(k: float) -> void:
 		poe.call(Transform3D(Basis(eixo, cai * (0.05 * k + 0.95 * pow(k, 3.1))), Vector3.ZERO)), 0.0, 1.0, tempo)
-	tw.tween_callback(_caiu.bind(raiz, pe, rumo, altura, d))
+	tw.tween_callback(_caiu.bind(raiz, pe, rumo, altura, copa, d))
 	tw.tween_method(func(s: float) -> void:
 		poe.call(Transform3D(Basis(eixo, cai - 0.075 * absf(sin(s * PI * 2.0)) * (1.0 - s)), Vector3.ZERO)), 0.0, 1.0, 0.42)
 	tw.tween_interval(0.35)
 	tw.tween_method(func(k: float) -> void:
-		poe.call(Transform3D(Basis(eixo, cai).scaled(Vector3.ONE * (1.0 - 0.25 * k)), Vector3(0, -k * altura * 0.2, 0))), 0.0, 1.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		poe.call(Transform3D(Basis(eixo, cai).scaled(Vector3.ONE * (1.0 - 0.3 * k)), Vector3(0, -k * (copa * 1.5 + 0.4), 0))), 0.0, 1.0, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(fim)
 	return tw
 
 
-## A copa bate no chão: poeira ao longo do tronco, folha para todo lado e o baque.
-static func _caiu(raiz: Node, pe: Vector3, rumo: Vector3, altura: float, d: Dictionary) -> void:
+## A copa bate no chão: poeira que sai de baixo dela e do tronco, folha para todo lado, lascas e o baque.
+static func _caiu(raiz: Node, pe: Vector3, rumo: Vector3, altura: float, copa: float, d: Dictionary) -> void:
 	if not ve(raiz, pe):
 		return
 	var terreno := Efeitos._terreno(raiz)
-	var terra := M.cor_chao(raiz, pe).lerp(Color(0.8, 0.74, 0.62), 0.35)
-	for i in 3:
-		var p: Vector3 = pe + rumo * altura * float([0.28, 0.55, 0.82][i])
-		if terreno != null:
-			p.y = float(terreno.altura(p))
-		var r := altura * float([0.1, 0.17, 0.2][i])
-		M.poeira(raiz, p, r, d["pal"], {"qtd": 6, "cor": terra, "alfa": 0.6, "calor": 0.0, "sobe": 0.9, "dura": 1.1, "atraso": 0.02 * i})
-		if i == 1:
-			M.estilhacos(raiz, p, r, d["pal"], {"forma": "farpa", "qtd": 7, "tam": 0.42, "vel": 4.2, "vida": 1.2, "brilho": 0.0})
-			if d.get("neve", false):
-				tufos(raiz, p + Vector3(0, 0.4, 0), Color(0.93, 0.96, 1.0), {"qtd": 7, "tam": altura * 0.22, "vel": 2.2, "cai": 1.0, "vida": 1.1, "alfa": 0.7, "raio": r})
-		elif i == 2 and d.has("copa"):
-			var c: Array = d["copa"]
-			folhas(raiz, p + Vector3(0, 0.3, 0), c[1], c[2], c[3], {"qtd": int(16 * float(c[4])), "raio": altura * 0.2, "vel": 3.4, "chao": p.y, "acesa": float(d.get("brasas", 0.0))})
+	var meio := pe + rumo * altura * 0.68
+	var tronco := pe + rumo * altura * 0.25
+	if terreno != null:
+		meio.y = float(terreno.altura(meio))
+		tronco.y = float(terreno.altura(tronco))
+	var terra := M.cor_chao(raiz, meio).lerp(Color(0.84, 0.76, 0.62), 0.5)
+	copa = clampf(copa, 0.6, 2.4)
+	M.poeira(raiz, meio, copa, d["pal"], {"qtd": 14, "tam": copa * 0.85, "de": copa * 0.75, "anda": copa * 1.1, "cor": terra, "alfa": 0.85, "calor": 0.0, "sobe": 0.9, "dura": 1.2})
+	M.poeira(raiz, tronco, 0.6, d["pal"], {"qtd": 6, "tam": 0.8, "anda": 0.9, "cor": terra, "alfa": 0.8, "calor": 0.0, "sobe": 0.5, "dura": 0.9})
+	M.estilhacos(raiz, tronco + Vector3(0, 0.3, 0), 0.5, d["pal"], {"forma": "farpa", "qtd": 8, "tam": 0.5, "vel": 4.4, "vida": 1.2, "brilho": 0.0, "chao": tronco.y,
+			"cor_a": (d["b"] as Color).darkened(0.42), "cor_b": (d["b"] as Color).lightened(0.12)})
+	if d.get("neve", false):
+		tufos(raiz, meio + Vector3(0, 0.6, 0), Color(0.88, 0.93, 1.0), {"qtd": 8, "tam": copa * 1.1, "vel": 3.0, "cai": 1.2, "vida": 1.2, "alfa": 0.85, "raio": copa * 0.7})
+	if d.has("copa"):
+		var c: Array = d["copa"]
+		folhas(raiz, meio + Vector3(0, copa * 0.5, 0), c[1], c[2], c[3], {"qtd": int(20 * minf(1.2, float(c[4]))), "casca": Vector3(copa, copa * 0.6, copa), "vel": 3.2, "chao": meio.y, "vida": 2.4, "acesa": float(d.get("brasas", 0.0))})
 	if d.has("brasas"):
-		_brasas(raiz, pe + rumo * altura * 0.6 + Vector3(0, 0.3, 0), d, Vector3.UP, 12)
-	Fx.play_em("impacto_pesado", pe + rumo * altura * 0.5, 0.0, 0.1, 0.8)
+		_brasas(raiz, meio + Vector3(0, 0.3, 0), d, Vector3.UP, 12)
+	Fx.play_em("impacto_pesado", meio, -4.0, 0.1, 0.8)
 
 
 ## Sai do chão: cresce, passa um pouco do tamanho e assenta.
 static func brota(dono: Node, poe: Callable, dura: float = 0.55) -> Tween:
+	var cresce := func(k: float) -> void:
+		poe.call(Transform3D(Basis.from_scale(Vector3(lerpf(0.45, 1.0, k), k, lerpf(0.45, 1.0, k)).max(Vector3.ONE * 0.01)), Vector3.ZERO))
+	cresce.call(0.04)
 	var tw := dono.create_tween()
-	tw.tween_method(func(k: float) -> void:
-		poe.call(Transform3D(Basis.from_scale(Vector3(lerpf(0.45, 1.0, k), k, lerpf(0.45, 1.0, k)).max(Vector3.ONE * 0.01)), Vector3.ZERO)), 0.04, 1.0, dura).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_method(cresce, 0.04, 1.0, dura).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(poe.bind(Transform3D.IDENTITY))
 	return tw
 
@@ -332,7 +404,7 @@ static func _farpas(raiz: Node, onde: Vector3, pal: Dictionary, d: Dictionary, f
 	_malha_farpa()
 	var sai: Vector3 = chao["dir"]
 	var miolo: Color = d["b"]
-	M.estilhacos(raiz, onde, 0.16, pal, {"forma": "farpa", "qtd": int(ceilf(6.0 * forca)), "tam": 0.56 * sqrt(forca), "vel": 4.3 * sqrt(forca), "alto": 0.85, "dir": sai * 0.8,
+	M.estilhacos(raiz, onde, 0.16, pal, {"forma": "farpa", "qtd": int(ceilf(8.0 * forca)), "tam": 0.6 * sqrt(forca), "vel": 4.5 * sqrt(forca), "alto": 0.85, "dir": sai * 0.8,
 			"vida": 0.95, "chao": chao["chao"], "cor_a": miolo.darkened(0.42), "cor_b": miolo.lightened(0.12), "brilho": 0.0})
 	M.estilhacos(raiz, onde, 0.14, pal, {"qtd": int(ceilf(4.0 * forca)), "tam": 0.17, "vel": 3.6, "alto": 0.8, "dir": sai * 0.75, "vida": 0.8, "chao": chao["chao"],
 			"cor_a": (d["a"] as Color).darkened(0.3), "cor_b": (d["a"] as Color).lightened(0.12), "brilho": 0.0})
@@ -384,7 +456,7 @@ static func _cai_da_copa(raiz: Node, pe: Vector3, altura: float, d: Dictionary, 
 	if not d.has("copa"):
 		return
 	var c: Array = d["copa"]
-	var qtd := int(round(11.0 * quanta * float(c[4])))
+	var qtd := int(round(16.0 * quanta * float(c[4])))
 	if qtd > 0:
 		folhas(raiz, pe + Vector3(0, altura * 0.66, 0), c[1], c[2], c[3], {"qtd": qtd, "casca": Vector3(copa, altura * 0.24, copa), "vel": 1.3, "chao": pe.y, "vida": 1.9, "acesa": float(d.get("brasas", 0.0))})
 
@@ -482,7 +554,7 @@ static func tufos(raiz: Node, pos: Vector3, cor: Color, op: Dictionary = {}) -> 
 	p.scale_amount_max = 1.2
 	p.scale_amount_curve = C.curva(0.55, 1.6)
 	p.color_ramp = C.rampa(float(op.get("alfa", 0.55)), true)
-	p.color = cor
+	p.color = cor.srgb_to_linear()  # o shader do pó lê a cor do vértice como veio
 	no.add_child(p)
 	C.depois(p, atraso, p.set.bind("emitting", true))
 	return p
@@ -541,7 +613,7 @@ static func vapor(pai: Node3D, onde: Vector3, tam: float = 0.45, qtd: int = 5, c
 	p.gravity = Vector3(0.12, 0.05, 0.0)
 	p.scale_amount_curve = C.curva(0.5, 1.7)
 	p.color_ramp = C.rampa(0.34, true)
-	p.color = cor
+	p.color = cor.srgb_to_linear()
 	p.position = onde
 	p.add_to_group("particulas_fixas")
 	pai.add_child(p)
@@ -615,21 +687,16 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 			var no := C.temporario(raiz, pos, "Amostra", 6.0)
 			var visual := Node3D.new()
 			no.add_child(visual)
-			(load("res://scripts/tripo.gd") as GDScript).objeto(visual, am[0], Vector3(0, alt, 0), 0.0, 4500)
+			var obj: Node3D = (load("res://scripts/tripo.gd") as GDScript).objeto(visual, am[0], Vector3(0, alt, 0), 0.0, 4500)
+			var malha := obj.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 			var poe := func(t: Transform3D) -> void:
 				if is_instance_valid(visual):
 					visual.transform = t
-			var para := (de - pos).normalized()
-			var op := {"de": de, "altura": alt, "raio": 0.35 if tipo == "madeira" else 0.75}
-			if nome.begins_with("tomba"):
+			var op := medidas(malha.global_transform * malha.get_aabb(), {"de": de, "raio": 0.45 if tipo == "madeira" else 0.8})
+			if nome.begins_with("volta"):
+				renasce(no, raiz, pos, am[0], tipo, op, poe)
+			elif nome.begins_with("tomba") or nome.ends_with("_quebra"):
 				batida(raiz, pos, am[0], tipo, op)
-				tomba(no, raiz, pos, para, alt, am[0], poe, visual.hide)
-			elif nome.begins_with("volta"):
-				volta(raiz, pos, am[0], tipo, op)
-				brota(no, poe)
-			elif nome.ends_with("_quebra"):
-				visual.hide()
-				quebra(raiz, pos, am[0], tipo, op)
+				acaba(no, raiz, pos, am[0], tipo, op, poe, visual.hide)
 			else:
-				batida(raiz, pos, am[0], tipo, op)
-				balanca(no, para, tipo, 1.0, poe)
+				golpe(no, raiz, pos, am[0], tipo, op, poe)
