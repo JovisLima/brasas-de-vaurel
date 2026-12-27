@@ -374,7 +374,7 @@ func _cuidar_do_foco() -> void:
 	var dono := get_viewport().gui_get_focus_owner()
 	if dono != null:
 		_sem_foco = 0
-		if raiz.is_ancestor_of(dono):
+		if raiz.is_ancestor_of(dono) and dono.is_visible_in_tree():
 			_em_foco = dono
 			_onde = dono.get_global_rect().get_center()
 		return
