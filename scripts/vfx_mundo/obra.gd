@@ -476,9 +476,9 @@ static func bencao(raiz: Node, pos: Vector3, alto: float) -> void:
 static func pulso(raiz: Node, pos: Vector3, raio: float) -> void:
 	if not _pode(raiz):
 		return
-	M.petalas(raiz, pos, raio, 1.05, SINO, {"pontas": "chama", "boca": 0.5, "curva": 0.9, "petalas": 3.0, "abre": 0.28, "dura": 0.7, "corpo": 0.75, "dupla": false})
-	K.aro(raiz, Transform3D(Basis.IDENTITY, pos + Vector3(0, 0.12, 0)), raio * 0.5, raio, SINO, {"largura": raio * 0.16, "pontas": "chama", "dentes": 5.0, "segura": 0.06, "some": 0.4})
-	_chao_aceso(raiz, pos, raio * 0.85, 0.6, 1.4, 1.2)
+	M.petalas(raiz, pos, raio, 0.8, SINO, {"pontas": "chama", "boca": 0.76, "curva": 0.9, "petalas": 1.6, "abre": 0.3, "dura": 0.62, "corpo": 0.55, "brilho": 0.8, "dupla": false})
+	K.aro(raiz, Transform3D(Basis.IDENTITY, pos + Vector3(0, 0.12, 0)), raio * 0.5, raio, SINO, {"largura": raio * 0.16, "pontas": "chama", "dentes": 5.0, "segura": 0.06, "some": 0.4, "corpo": 0.8})
+	_chao_aceso(raiz, pos, raio * 0.85, 0.6, 1.0, 1.2)
 	_fagulhas(raiz, pos + Vector3(0, 0.6, 0), 14, 6.5, 0.1, 0.9)
 
 
@@ -491,7 +491,7 @@ static func apanha_sino(raiz: Node, no: Node3D, de: Vector3, forca: float = 1.0)
 	var p := pos + d * 1.9 + Vector3(0, 2.6, 0)
 	var peso := clampf(forca, 0.6, 2.2)
 	M.aneis(raiz, [{"pos": p, "eixo": d + Vector3(0, 0.35, 0), "de": 0.4, "ate": 2.6 * peso, "vida": 0.5}, {"pos": p, "eixo": d + Vector3(0, 0.35, 0), "de": 0.3, "ate": 1.6 * peso, "vida": 0.5, "atraso": 0.09}],
-			SINO, {"torto": 0.7, "cinta": 0.85, "vel": 2.6, "corpo": 0.8, "cor": Color(0.95, 0.66, 0.34)})
+			SINO, {"torto": 0.7, "cinta": 1.0, "vel": 2.6, "corpo": 0.95, "cor": Color(0.98, 0.52, 0.16)})
 	_brilha(raiz, p, 1.25 * peso, {"dura": 0.18, "giro": randf() * PI})
 	M.faiscas(raiz, p, 0.8 * peso, SINO, {"qtd": int(10 * peso), "vel": 6.5, "dir": d * 0.9, "vida": 0.45, "largo": 0.06})
 	M.estilhacos(raiz, p, 0.6 * peso, _corpo("bronze"), {"qtd": 6, "tam": 0.24 * peso, "vel": 4.6, "dir": d * 0.9, "vida": 1.3, "chao": pos.y})
