@@ -217,6 +217,7 @@ func _rodar(pedidos: Array) -> void:
 			_item = "%02d-%s-%s" % [n, quem, acao]
 			_golpe_n = p.corpo.golpe_n
 			var de := Engine.get_process_frames()
+			var obras := get_tree().get_nodes_in_group("structures")
 			get_viewport().disable_3d = not filme
 			if filme:
 				await espera(0.3)
@@ -234,7 +235,10 @@ func _rodar(pedidos: Array) -> void:
 			_fotos.clear()
 			get_viewport().disable_3d = true
 			print("FILME ", quem, " ", acao, " ", de, " ", Engine.get_process_frames())
-			# o que ficou no chão (fonte, pauta, cristais) some antes do próximo
+			# o que ficou no chão (fonte, pauta, cristais) some antes do próximo; a torre e o laço que ele armou também
+			for s in get_tree().get_nodes_in_group("structures"):
+				if not obras.has(s):
+					s.queue_free()
 			Engine.time_scale = 6.0
 			await espera(9.0)
 			Engine.time_scale = 1.0

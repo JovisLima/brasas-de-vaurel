@@ -6,11 +6,21 @@ uniform float t = 0.0;      // segundos desde que a peça nasceu (Tween do vfx_m
 uniform float segue = 0.0;  // 1 = a malha acompanha o relevo; 0 = fica na altura em que nasceu
 uniform sampler2D ruidos : filter_linear_mipmap, repeat_enable;  // R riscos finos, G riscos largos, B nuvem, A veios
 
-// Altura do chão em (x, z) do mundo; fora do mapa, ou sem `segue`, devolve `base`.
+// Altura do chão em (x, z) do mundo, nos mesmos dois triângulos por quadrado da malha desenhada (relevo.altura_malha): pela
+// média do quadrado inteiro o efeito afunda nas dobras do terreno. Fora do mapa, ou sem `segue`, devolve `base`.
 float chao_em(vec2 xz, float base) {
 	vec2 uv = (xz - fosco_area_altura.xy) * fosco_area_altura.z;
 	vec2 dentro = step(vec2(0.0), uv) * step(uv, vec2(1.0));
-	return mix(base, textureLod(fosco_altura, uv, 0.0).r, segue * fosco_area_altura.w * dentro.x * dentro.y);
+	ivec2 lado = textureSize(fosco_altura, 0);
+	vec2 g = uv * vec2(lado) - 0.5;
+	ivec2 i = clamp(ivec2(floor(g)), ivec2(0), max(lado - 2, ivec2(0)));
+	vec2 f = clamp(g - vec2(i), 0.0, 1.0);
+	float metade = step(1.0, f.x + f.y);
+	vec2 k = mix(f, 1.0 - f.yx, metade);
+	float a = texelFetch(fosco_altura, i + ivec2(int(metade)), 0).r;
+	float b = texelFetch(fosco_altura, i + ivec2(1, 0), 0).r;
+	float c = texelFetch(fosco_altura, i + ivec2(0, 1), 0).r;
+	return mix(base, a + (b - a) * k.x + (c - a) * k.y, segue * fosco_area_altura.w * dentro.x * dentro.y);
 }
 
 // Ruído em volta de um ponto (u pelo ângulo, `rep.x` vezes por volta; `rep.y` vezes por raio); `passo` = fwidth(r). O

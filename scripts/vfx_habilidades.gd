@@ -612,9 +612,9 @@ static func calar(p: Node) -> void:
 static func _refrao(e: Efeito) -> void:
 	for i in 5:
 		var volta: Array = []
-		for j in 49:
-			var a := TAU * j / 48.0
-			volta.append(Vector3(sin(a), 0.0, cos(a)) * 0.8 + CIMA * (0.55 + 0.09 * i + 0.1 * sin(a * 6.0 + i * 0.5)))
+		for j in 97:
+			var a := TAU * j / 96.0
+			volta.append(Vector3(sin(a), 0.0, cos(a)) * 0.8 + CIMA * (0.55 + 0.09 * i + 0.045 * sin(a * 15.0 + i * 0.5)))
 		K.linhas(e.main, e.pos, [volta], e.pal, {"fita": 1.0, "largo": 0.13, "risca": 0.05, "segura": 0.35, "some": 0.45, "fecha": -(e.raio - 1.0 - 0.42 * i), "gira": 0.12, "atraso": 0.02 * i, "afina": 0.0, "brilho": 0.6})
 	M.clarao(e.main, e.pos, e.raio * 0.5, e.pal, G.CHAO)
 	K.estrela(e.main, Vector3.ZERO, 1.5, e.pal, {"dura": 0.3}).global_position = e.pos + CIMA * 1.6
