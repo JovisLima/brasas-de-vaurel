@@ -1,7 +1,7 @@
 ## Combate no mapa de verdade: o jogador bate em inimigos parados com cada golpe pedido, pelos mesmos botões do jogo, e o
 ## teste fotografa (ou filma) o corpo, o efeito, o impacto e o contorno de luz juntos. Precisa de tela ou xvfb.
-##   xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 30 --resolution 1280x720 \
-##     res://tests/filme_combate.tscn -- <pasta> [dia|noite] [hora=0.4] [zoom=0.65] [lugar=x,z] [rumo=70] \
+##   xvfb-run -a godot --path . --rendering-driver vulkan --rendering-method forward_plus --fixed-fps 30 \
+##     --resolution 1280x720 res://tests/filme_combate.tscn -- <pasta> [dia|noite] [hora=0.4] [zoom=0.65] [lugar=x,z] [rumo=70] \
 ##     [inimigos=4] [oficio=fundidor] [depois=0.05,0.16] <arma>:<acao>[,<acao>...] ...
 ## `hora` vai de 0 (amanhecer) a 1 (entardecer); `rumo` é para onde ele bate, em graus (0 = de costas para a câmera, 90 =
 ## para a direita). As opções valem para os golpes escritos depois delas, então uma corrida só faz dia e noite (o mapa leva
@@ -191,7 +191,8 @@ func _rodar(pedidos: Array) -> void:
 			p.arvore = ["o1", "o2", "o3"]  # a segunda habilidade da classe é um nó da árvore
 			await espera(0.5)
 			n += 1
-			_item = "%02d-%s-%s" % [n, arma if arma != "" else oficio, acao]
+			var quem := oficio if acao.begins_with("skill") else arma
+			_item = "%02d-%s-%s" % [n, quem, acao]
 			_golpe_n = p.corpo.golpe_n
 			var de := Engine.get_process_frames()
 			get_viewport().disable_3d = not filme
@@ -210,7 +211,7 @@ func _rodar(pedidos: Array) -> void:
 			_item = ""
 			_fotos.clear()
 			get_viewport().disable_3d = true
-			print("FILME ", arma if arma != "" else oficio, " ", acao, " ", de, " ", Engine.get_process_frames())
+			print("FILME ", quem, " ", acao, " ", de, " ", Engine.get_process_frames())
 			# o que ficou no chão (fonte, pauta, cristais) some antes do próximo
 			Engine.time_scale = 6.0
 			await espera(9.0)
