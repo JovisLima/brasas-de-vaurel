@@ -895,7 +895,7 @@ static func _tontura(q, dura: float) -> void:
 			var b := a - 1.45 * (1.0 - j / 9.0)
 			p.append(Vector3(sin(b), 0, cos(b)) * r)
 		rastros.append(p)
-	K.linhas(no, no.global_position, rastros, OURO, {"largo": r * 0.055, "risca": 0.15, "segura": maxf(0.1, dura - 0.45), "some": 0.3, "afina": 0.7, "brilho": 0.3, "corpo": 0.75})
+	K.linhas(no, no.global_transform, rastros, OURO, {"largo": r * 0.055, "risca": 0.15, "segura": maxf(0.1, dura - 0.45), "some": 0.3, "afina": 0.7, "brilho": 0.3, "corpo": 0.75})
 	var tw := no.create_tween()
 	tw.tween_property(no, "rotation:y", dura * 6.5, dura)
 	tw.tween_callback(no.queue_free)
