@@ -2,7 +2,7 @@
 ## teste fotografa (ou filma) o corpo, o efeito, o impacto e o contorno de luz juntos. Precisa de tela ou xvfb.
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --rendering-method forward_plus --fixed-fps 30 \
 ##     --resolution 1280x720 res://tests/filme_combate.tscn -- <pasta> [dia|noite] [hora=0.4] [zoom=0.65] [lugar=x,z] [rumo=70] \
-##     [olhar=2] [inimigos=4] [oficio=fundidor] [depois=0.05,0.16] <arma>:<acao>[,<acao>...] ...
+##     [olhar=2] [qualidade=alta] [inimigos=4] [perto=2.5] [oficio=fundidor] [depois=0.05,0.16] <arma>:<acao>[,<acao>...] ...
 ## `hora` vai de 0 (amanhecer) a 1 (entardecer); `rumo` é para onde ele bate, em graus (0 = de costas para a câmera, 90 =
 ## para a direita). As opções valem para os golpes escritos depois delas, então uma corrida só faz dia e noite (o mapa leva
 ## um minuto para carregar). `acao`: combo, pesado, carregado, arma_especial, arma_suprema, skill, skill2; sem arma
@@ -24,6 +24,7 @@ var olhar := 0.0  # metros à frente dele em que a câmera mira: o golpe que vai
 var lugar := Vector3(-75, 0, 90)  # campo aberto e plano, sem árvore por perto
 var rumo := 0.0
 var quantos := 4
+var perto := 2.5  # a quantos metros dele os inimigos ficam (punho: 1.5)
 var oficio := "fundidor"
 var _tem := ""  # o ofício que ele já tem
 var depois := [0.05, 0.16]
@@ -48,6 +49,12 @@ func _ready() -> void:
 	if not pedidos.is_empty():
 		pasta = pedidos.pop_front()
 	DirAccess.make_dir_recursive_absolute(pasta)
+	# sem isto o jogo olha a placa de vídeo, vê que é software e escolhe a Baixa: metade das partículas e sem brilho
+	Game.settings["qualidade"] = "alta"
+	for a in pedidos:
+		if a.begins_with("qualidade="):
+			Game.settings["qualidade"] = a.get_slice("=", 1)
+	pedidos = pedidos.filter(func(a): return not a.begins_with("qualidade="))
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	_rodar.call_deferred(pedidos)
@@ -76,6 +83,8 @@ func _opcao(a: String) -> bool:
 			olhar = float(v)
 		"inimigos":
 			quantos = int(v)
+		"perto":
+			perto = float(v)
 		"oficio":
 			oficio = v
 		"lugar":
@@ -134,7 +143,7 @@ func _inimigos(centro: Vector3) -> void:
 	_alvos.clear()
 	for i in quantos:
 		var a := rumo + (i - (quantos - 1) * 0.5) * 0.62
-		var q := centro + Vector3(sin(a), 0, -cos(a)) * (2.5 + 0.35 * (i % 2))
+		var q := centro + Vector3(sin(a), 0, -cos(a)) * (perto + 0.35 * (i % 2))
 		q.y = main.altura(q)
 		var e = main._make_enemy(["enfumado", "bruto"][1 if i == quantos / 2 and quantos > 2 else 0], q)
 		e.set_physics_process(false)
@@ -170,6 +179,9 @@ func _rodar(pedidos: Array) -> void:
 	main.hud.visible = false
 	main.teste_dev.imortal = true
 	Game.settings["tremor"] = false
+	# como na RX 580: sem MSAA (Qualidade.evitar_msaa). A sombra do sol pela metade não se nota neste tamanho e poupa tempo
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+	RenderingServer.directional_shadow_atlas_set_size(4096, true)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Musica"), true)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()

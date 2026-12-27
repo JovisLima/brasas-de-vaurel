@@ -227,7 +227,7 @@ static func _escudo(e: Efeito) -> void:
 			var d := Vector3.FORWARD.rotated(CIMA, TAU * (i + 0.5) / n)
 			l.append({"pos": o + d * 0.98, "altura": 1.75 if i % 2 == 0 else 1.3, "largura": 0.72, "pende": -d * 0.3, "atraso": 0.1 + 0.02 * i})
 		M.espinhos(q, l, e.pal, {"forma": "cristal", "vida": 0.95, "some": 0.55, "brilho": 0.7, "esfria": 0.5, "fim": "esfarela", "sombra": false})
-		M.poeira(q, o, 0.8, e.pal, {"qtd": 6, "cor": Color(0.86, 0.92, 0.97), "alfa": 0.4, "tam": 0.5})
+		M.poeira(q, o, 0.8, e.pal, {"qtd": 6, "cor": G.PO_SAL, "alfa": 0.4, "tam": 0.5})
 		aura(q, "casco", e.pal, 6.0, 0.3)
 
 
@@ -248,7 +248,7 @@ static func _muralha(e: Efeito) -> void:
 	K.aro(e.main, _deitado(e.pos + CIMA * 0.35), e.raio + 2.5, 1.2, e.pal, {"pontas": "agulha", "largura": 1.4, "some": 0.55, "dentes": 4.0})
 	K.estrela(e.main, Vector3.ZERO, 1.7, e.pal, {"dura": 0.3}).global_position = e.pos + CIMA * 2.2
 	M.clarao(e.main, e.pos, e.raio * 0.7, e.pal, M._com(G.CHAO, {"dura": 0.8}))
-	M.poeira(e.main, e.pos, e.raio, e.pal, {"qtd": 22, "de": e.raio * 0.85, "anda": 1.4, "cor": Color(0.86, 0.92, 0.97), "alfa": 0.5, "tam": 1.3})
+	M.poeira(e.main, e.pos, e.raio, e.pal, {"qtd": 22, "de": e.raio * 0.85, "anda": 1.4, "cor": G.PO_SAL, "alfa": 0.5, "tam": 1.3})
 	for q in _aliados(e, e.raio):
 		aura(q, "casco", e.pal, maxf(1.0, e.dur), 0.55)
 
@@ -711,7 +711,7 @@ static func _gelo(e: Efeito) -> void:
 		var d := Vector3.FORWARD.rotated(CIMA, TAU * i / 5.0 + randf() * 0.5)
 		l.append({"pos": e.pos + d * 0.55, "altura": randf_range(0.55, 1.0), "largura": 0.3, "pende": d * 0.45, "atraso": 0.015 * i})
 	M.espinhos(e.main, l, e.pal, {"forma": "cristal", "vida": clampf(e.dur, 0.6, 1.6), "some": 0.4, "brilho": 0.6, "esfria": 0.4, "sombra": false})
-	M.poeira(e.main, e.pos, 0.7, e.pal, {"qtd": 4, "cor": Color(0.86, 0.92, 0.97), "alfa": 0.4, "tam": 0.5})
+	M.poeira(e.main, e.pos, 0.7, e.pal, {"qtd": 4, "cor": G.PO_SAL, "alfa": 0.4, "tam": 0.5})
 	_tontura(_perto(e), maxf(0.6, e.dur))
 
 
