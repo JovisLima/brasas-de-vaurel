@@ -36,6 +36,7 @@ var _textura: Texture2D
 var _fracao := 0.0
 var _texto := ""
 var _dica := ""
+var _espera := ""
 var _ultimo_ms := 0
 var _pronto := false
 var _quadros := 0
@@ -96,11 +97,30 @@ func passo(fracao: float, texto: String = "") -> void:
 	RenderingServer.force_draw()
 
 
-## O mundo está de pé: cobre os primeiros quadros e some.
+## O mundo está de pé, mas falta alguém da sala: a tela continua, com quem falta e o que dá para fazer.
+func esperar(texto: String, dica: String = "") -> void:
+	if _pronto or texto + dica == _espera:
+		return
+	_espera = texto + dica
+	_fracao = 0.97
+	_texto = texto
+	if dica != "":
+		_dica = tr(dica)
+	_desenhar()
+
+
+## O mundo está de pé: cobre os primeiros quadros e some. Chamar de novo não faz nada.
 func concluir() -> void:
+	if _pronto:
+		return
 	passo(0.97, "Tocando o sino...")
 	get_viewport().disable_3d = false
 	_pronto = true
+
+
+## Já dá para ver o mundo por baixo dela?
+func saindo() -> bool:
+	return _sumindo > 0.0
 
 
 func _process(delta: float) -> void:

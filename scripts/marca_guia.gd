@@ -35,7 +35,7 @@ func _ready() -> void:
 func _escolher() -> Node3D:
 	if main.state != "playing" or main.player == null or main.player.dead:
 		return null
-	var n = main.tutorial.alvo() if main.tutorial.ativo() else (null if main.preparo or main.is_night else main.guiada.alvo())
+	var n = main.tutorial.alvo() if main.tutorial.ativo() else (null if main.preparo or main.is_night or main.vila_sob_ataque() else main.guiada.alvo())
 	return n if n != null and is_instance_valid(n) else null
 
 
@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 	if _tempo <= 0.0:
 		_tempo = INTERVALO
 		alvo = _escolher()
-	if alvo == null or not is_instance_valid(alvo) or main.camera_cena or main.camera_palco or main.camera_foto:
+	if alvo == null or not is_instance_valid(alvo) or main.camera_cena or main.camera_foto:
 		visible = false
 		return
 	visible = Util.flat_dist(alvo.global_position, main.player.global_position) > PERTO

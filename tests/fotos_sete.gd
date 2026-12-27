@@ -1,7 +1,7 @@
-## Fotos das melhorias de 22/12: capim e flores, beira das estradas, loja com prévia 3D, costas da Bia e do
+## Fotos das melhorias de 22/12: capim e flores, beira das estradas, costas da Bia e do
 ## Tobias. Precisa de tela ou xvfb:
 ## godot --path . --rendering-driver vulkan res://tests/fotos_sete.tscn -- <pasta de saída> [filtro]
-## `filtro`: campo, estrada, loja, npc (separados por vírgula; sem ele, tudo). Usa salvamentos próprios.
+## `filtro`: campo, estrada, npc (separados por vírgula; sem ele, tudo). Usa salvamentos próprios.
 extends Node
 
 const Previa3D = preload("res://scripts/previa_3d.gd")
@@ -65,20 +65,9 @@ func _npcs() -> void:
 
 func _mundo() -> void:
 	await espera(1.0)
-	if quer("loja"):
-		main.tela_principal.esconder()
-		for aba in ["capa", "pintura"]:
-			main.loja.abrir(Callable(), aba)
-			await espera(0.6)
-			await foto("loja_" + aba)
-			main.menu.list.get_child(5).mouse_entered.emit()
-			await espera(0.6)
-			await foto("loja_%s_outra" % aba)
-			main.menu.close()
 	if not quer("campo") and not quer("estrada"):
 		return
 	main.menu.close()
-	main.tela_principal.esconder()
 	main._choose_oficio(main.player, "fundidor", true)
 	main.menu.close()
 	main.begin_season()

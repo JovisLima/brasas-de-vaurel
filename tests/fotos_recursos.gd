@@ -44,16 +44,6 @@ func ir(pos: Vector3, s: float = 1.2) -> void:
 func _run() -> void:
 	var p = main.player
 	await espera(0.4)
-	# Desafio da Semana (placar de exemplo só na memória)
-	var sem: String = main.DesafioScript.semana_atual()
-	Save.account["desafios"] = {sem: [
-		{"pontos": 6400, "noites": 20, "colossos": 5, "venceu": true, "jogadores": 3, "quando": "04/12", "regras": []},
-		{"pontos": 1700, "noites": 12, "colossos": 1, "venceu": false, "jogadores": 1, "quando": "03/12", "regras": []},
-	]}
-	main._open_desafio(main._open_title)
-	await espera(0.3)
-	await foto("pr31_desafio_da_semana")
-	main.menu.close()
 	main._choose_oficio(p, "fundidor", true)
 	main.menu.close()
 	await espera(0.3)
@@ -65,11 +55,6 @@ func _run() -> void:
 	main._open_memories(Callable())
 	await espera(0.3)
 	await foto("pr26_renome_quadro")
-	main.menu.close()
-	# Dificuldade, no sino
-	main._open_start()
-	await espera(0.3)
-	await foto("pr27_dificuldade")
 	main.menu.close()
 	main.begin_season()
 	await espera(6.5)

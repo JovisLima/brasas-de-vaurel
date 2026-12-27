@@ -40,8 +40,6 @@ func _rodar() -> void:
 		await get_tree().physics_frame
 	pl = main.player
 	main.menu.close()
-	if main.tela_principal:
-		main.tela_principal.esconder()
 	main._choose_oficio(pl, "fundidor", true)
 	main.menu.close()
 	main.begin_season()

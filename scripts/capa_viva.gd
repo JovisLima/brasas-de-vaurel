@@ -124,7 +124,7 @@ var _arma: Node3D  # a arma guardada nas costas (contato_escalada.gd), ao escala
 var _arma_tam := PackedVector3Array()  # pontas e meia largura dela, no lugar em que está presa; vazio = medir
 var _arma_raio := 0.0
 var _costas_no: Node3D  # onde ficam as peças das costas
-var _escudo: Node3D  # o do Baluarte, quando vai nas costas (escudo.gd), por cima da capa
+var _escudo: Node3D  # o do Baluarte, quando vai nas costas (escudo.gd), ou a aljava do vigia, por cima da capa
 var _apertado := false  # o pano está preso entre as costas e ele
 var _fase := Vector2.ZERO
 var _tempo := 0.0
@@ -318,6 +318,15 @@ func _pintar() -> void:
 	material_override = m
 
 
+## Pano encharcado de chuva, de 0 a 1: mais escuro e com brilho de água.
+func molhar(quanto: float) -> void:
+	var m := material_override as ShaderMaterial
+	var a = ArteFosca.atual()
+	m.set_shader_parameter("cor", _cor * Color.WHITE.lerp(Color(0.6, 0.64, 0.7), quanto))
+	m.set_shader_parameter("rugosidade", lerpf(a.rugosidade_personagens, 0.42, quanto))
+	m.set_shader_parameter("especular", lerpf(a.especular_personagens, 0.45, quanto))
+
+
 ## Silhueta da cor `cor` onde algo tampa o jogador (Util.realcar chama no lugar da comum, que não anda com o pano).
 func silhueta(cor: Color) -> void:
 	if cor.a <= 0.0:
@@ -397,12 +406,15 @@ func _ligar() -> void:
 
 
 ## O que ele leva junto com a capa: a armadura (malhas "Pele_*" do kit) engrossa o tronco, e a arma (por baixo) ou o
-## escudo (por cima) podem estar nas costas.
+## escudo e a aljava (por cima) podem estar nas costas.
 func _ver_trajes() -> void:
 	_couro = 0.0
 	_arma = null
 	_arma_tam.clear()
-	_escudo = _costas_no.get_node_or_null("Escudo") if is_instance_valid(_costas_no) else null
+	_escudo = null
+	for nome in ["Escudo", "Aljava"]:
+		if _escudo == null and is_instance_valid(_costas_no):
+			_escudo = _costas_no.get_node_or_null(nome)
 	if is_instance_valid(_sk):
 		for c in _sk.get_children():
 			if String(c.name).begins_with("Pele_"):

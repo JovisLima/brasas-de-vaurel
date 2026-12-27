@@ -54,7 +54,7 @@ func _run() -> void:
 	check(bases.size() == 8 and bases.all(func(b): return do_eixo(b.global_position) > 8.4), "bases de torre a 8,5 m do eixo")
 	# no centro, somente o sino
 	var fixos: Array = [main.forge, main.bau_vila, main.altar, main.ivo, main.nena, main.ilda, main.pipa, main.quadro, main.missoes.quadro,
-		main.pesca.fogueira, main.pira.no, main.bau_partida, main.espelho, main.lotes["serraria"], main.lotes["pedreira"]]
+		main.pesca.fogueira, main.pira.no, main.lotes["serraria"], main.lotes["pedreira"]]
 	for n in fixos:
 		check(Util.flat_dist(n.global_position, Vector3.ZERO) > va.PRACA_RAIO + 1.0, "fora da praça do sino: %s" % n.kind if n.get("kind") != null else "fora da praça do sino: %s" % n.name)
 	var pontos: Array = fixos.map(func(n): return n.global_position) + main.resgates.PESSOAS.values().map(func(d): return d["pos"])

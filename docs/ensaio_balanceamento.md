@@ -133,6 +133,8 @@ lendárias), e o baú da Fenda só sortear lendárias depois do 3º colosso.
   sino, de dia (dias 15 e 19).
 
 Sugestão: os Enfumados que sobram se desfazem com o sol (dano por segundo de dia) ou recuam para a névoa.
+Foi aplicada e depois desfeita, a pedido do usuário (23/12): quem sobra da noite continua atacando de dia até
+cair, e ninguém novo aparece para atacar a vila antes do anoitecer.
 
 ### 8. Pequenos
 
@@ -176,7 +178,8 @@ O que resolveu:
 - **Pico da noite 8 na Noite sem Fim** sumiu: o Tecelão cai antes de chegar à vila (o Sino não perde vida).
 - **Sino Rachado** agora aperta: o Sino cai a 79% e 41% nas noites fortes. Chama Firme segue tranquila, o que
   combina com ser a dificuldade normal.
-- **Sobras ao amanhecer**: de até 50–59 Enfumados para 0 (somem ao sol).
+- **Sobras ao amanhecer**: de até 50–59 Enfumados para 0 (somem ao sol). Desde 26/12 eles ficam e continuam
+  atacando (pedido do usuário); os números deste relatório são de antes disso.
 - **Coop escala**: colossos com +35% por jogador e Enfumados chegando em número certo com 6 jogadores.
 - **Brasa**: 40–45% menos no fim da temporada solo.
 - **Fenda**: a primeira lendária só aparece depois do 3º colosso.

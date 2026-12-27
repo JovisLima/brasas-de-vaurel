@@ -76,8 +76,33 @@ Clima que muda o mapa: `amb_chuva`, `amb_fogo` e `amb_fervura` foram sintetizado
 | cao_1, cao_2 | Caramelo, o cachorro | "dog barking (mono)" (haeldb), OGA-BY 3.0 ou CC0 (usado como CC0) — https://opengameart.org/content/dog-barking-mono |
 | carneiro | carneiro com medo do lobo | "sheep baa" (antumdeluge), CC0 — https://opengameart.org/content/sheep-baa |
 
+## Orbes e portais (drops.gd, impactos.gd, portal_vfx.gd, portais.gd)
+
+| arquivo | uso | origem |
+|---|---|---|
+| orbe_xp | orbe de XP pega (o tom sobe pegando várias seguidas) | gerados para o jogo no ElevenLabs (conta do autor do jogo), cortados, afinados e nivelados por código |
+| orbe_cristal_1..3 | gelo, sal, cristais, escama (afinados no mesmo dó do orbe_xp) | idem |
+| orbe_brasa_1..3 | brasa, enxofre, âmbar; cristal da Chuva de Brasas | idem |
+| orbe_coisa_1..3 | madeira, pedra, couro, comida e o resto | idem |
+| portal_abre_1..2, portal_fecha_1..2 | portal abrindo (1,25 s) e fechando (0,7 s) | idem |
+| portal_passa_1..2 | alguém atravessando | idem |
+| portal_zumbido | laço do portal aberto mais perto | idem |
+
+**Antes de vender o jogo** (vale também para o trovão, abaixo): a conta do ElevenLabs está no plano "pay as you go". A ajuda deles, lida em 27/12/2026, garante uso comercial para o que foi feito com assinatura paga e não fala desse plano. Confirmar com o ElevenLabs, ou assinar um plano pago e gerar de novo.
+
 ## Trovoada (tempo.gd)
 
 | arquivo | uso | origem |
 |---|---|---|
 | trovao_1, trovao_2 | trovão que chega depois do relâmpago | gerados para o jogo no ElevenLabs (conta do autor do jogo, uso comercial liberado pelo plano pago), cortados e nivelados com ffmpeg |
+
+## Chuva na vila (fogos_vila.gd, vigia.gd, abrigo.gd)
+
+| arquivo | uso | origem |
+|---|---|---|
+| chiado_1 a 3 | chama que a chuva apaga | gerados para o jogo no Mirelo (mirelo.ai), cortados e nivelados |
+| acende_1 a 3 | braseiro que pega fogo com a flecha ou a tocha | Mirelo, idem |
+| arco_puxa_1 e 2, arco_solta_1 e 2, flecha_fogo_1 e 2 | arco dos vigias e a flecha acesa passando | Mirelo, idem |
+| porta_abre_1 e 2, porta_fecha_1 e 2, bate_porta_1 e 2 | portas das casas na chuva | Mirelo, idem |
+
+**Antes de vender o jogo:** pelos termos do Mirelo de 25/12/2026 (itens 2.1, 2.2 e 7.5), o plano grátis só permite uso não comercial e pede crédito visível ao Mirelo; uso comercial exige plano pago ou créditos comprados. Para tirar estes sons, basta apagar os nomes deles de `Fx.ARQUIVOS`: voltam os feitos por código em `Fx._build_sounds`.
