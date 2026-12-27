@@ -4,6 +4,8 @@ shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 #include "res://scripts/vfx/comum.gdshaderinc"
 
+const float FOLGA = 1.12;           // ao abrir, a fresta passa da largura e volta: o quadro tem sobra para não a cortar
+
 uniform vec2 tam = vec2(4.0, 7.0);  // m
 uniform float abre = 0.22;
 uniform float dura = 1.1;
@@ -19,13 +21,13 @@ void vertex() {
 	vec3 no = MODEL_MATRIX[3].xyz;
 	vec3 olho = CAMERA_POSITION_WORLD - no;
 	vec3 lado = normalize(vec3(olho.z, 0.0, -olho.x));
-	vec3 p = no + lado * (UV.x - 0.5) * tam.x + vec3(0.0, (1.0 - UV.y) * tam.y, 0.0);
+	vec3 p = no + lado * (UV.x - 0.5) * tam.x * FOLGA + vec3(0.0, (1.0 - UV.y) * tam.y, 0.0);
 	VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
 	MODELVIEW_MATRIX = mat4(1.0);
 }
 
 void fragment() {
-	vec2 q = vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y);
+	vec2 q = vec2((UV.x * 2.0 - 1.0) * FOLGA, 1.0 - UV.y);
 	float vao = mola(t / abre) * (1.0 - smoothstep(dura, dura + fecha, t));
 	// amêndoa torta, de pontas finas, mais larga embaixo
 	float eixo = 0.2 * sin(q.y * 3.4 + semente * 6.0) + 0.05 * sin(q.y * 9.0 + semente * 9.0);

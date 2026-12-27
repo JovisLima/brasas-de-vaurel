@@ -5978,6 +5978,12 @@ msgstr "  ·  colossus: "
 msgid "Chamar um colosso agora  →"
 msgstr "Summon a colossus now  →"
 
+msgid "Enfurecer o colosso vivo (metade da vida)"
+msgstr "Enrage the living colossus (half health)"
+
+msgid "%s, na Arena dela  (leva você até lá)"
+msgstr "%s, in her Arena  (takes you there)"
+
 msgid "Derrotar o colosso vivo"
 msgstr "Defeat the living colossus"
 

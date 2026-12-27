@@ -67,6 +67,11 @@ static func _po(x: Cena) -> Color:
 	return Color(x.pal["fumaca"]).lerp(x.pal["nucleo"], 0.4)
 
 
+## A rocha de cânion do corpo dele, no que se solta do corpo. O que sai do chão fica na cor da pedra do chão.
+static func _rocha(op: Dictionary = {}) -> Dictionary:
+	return Malhas._com({"materia": "pedra", "cor_a": Color(0.26, 0.165, 0.105), "cor_b": Color(0.78, 0.6, 0.42)}, op)
+
+
 # ---------------------------------------------------------------- soco e o eco dele
 
 static func _soco(x: Cena) -> void:
@@ -381,7 +386,7 @@ static func _bate_no_peito(x: Cena) -> void:
 		x.depois(x.quadro(BATIDAS[i]), func() -> void:
 			var t := x.osso("peito")
 			var p := t.origin + x.frente() * 1.7
-			x.lascas(p, 0.7, x.pal, {"qtd": 9, "tam": 0.26, "dir": x.frente() * 0.8, "vel": 7.0})
+			x.lascas(p, 0.7, x.pal, _rocha({"qtd": 9, "tam": 0.26, "dir": x.frente() * 0.8, "vel": 7.0}))
 			x.po("peito", 0.12, {"cor": _po(x), "tam": 2.2, "qtd": 12, "raio": 1.3, "vida": 0.6})
 			pedras.append(Malhas.suspensas(x.mundo, c, 4.0 + 2.6 * i, 6.5 + 2.6 * i, x.pal, {"qtd": 11, "tam": 0.75, "alto": 4.6 - 0.8 * i, "sobe": 0.45}))
 			Malhas.onda(x.mundo, c, Vector3.RIGHT, 1.6, 7.0 + 2.5 * i, PI, _fantasma(x), {"vel": 17.0, "altura": 0.8 + 0.25 * i, "corpo": 0.5, "fio": 0.2, "dentes": 0.6})
@@ -432,7 +437,7 @@ static func _furia(x: Cena) -> void:
 ## Em fúria a brasa não cabe nele: lascas quentes caem do corpo e o chão racha onde ele pisa.
 static func em_furia(x: Cena) -> void:
 	var p := x.na_pele(["peito", "peito", "braco_d_a", "braco_e_a"].pick_random(), 2.4)
-	x.lascas(p, 1.4, x.pal, {"qtd": 7, "tam": 0.5, "vel": 3.5, "alto": 0.3})
+	x.lascas(p, 1.4, x.pal, _rocha({"qtd": 7, "tam": 0.5, "vel": 3.5, "alto": 0.3}))
 	Malhas.faiscas(x.mundo, p, 1.4, x.pal, {"qtd": 16, "vel": 4.5, "alto": 0.8, "largo": 0.1, "vida": 0.9, "gravidade": 7.0})
 	x.po("peito", 0.6, {"cor": _po(x), "tam": 1.8, "qtd": 14, "vida": 1.1, "raio": 2.8, "casca": true, "cai": 3.5, "alfa": 0.5})
 	Malhas.cratera(x.mundo, x.no_chao(x.osso(x.de_lado("pe")).origin), 2.2, x.pal, {"vida": 1.6, "esfria": 0.7, "abertura": 0.8, "brilho": 0.7})
@@ -450,10 +455,10 @@ static func acontece(x: Cena) -> void:
 			x.pal, {"vel": 11.0, "cinta": 1.1, "corpo": 0.8, "cor": _po(x)})
 	x.depois(0.3, func() -> void:
 		var costas := x.osso("peito").origin - f * 2.4
-		x.lascas(costas, 2.0, x.pal, {"qtd": 24, "tam": 0.75, "vel": 10.0, "dir": -f, "alto": 0.7})
+		x.lascas(costas, 2.0, x.pal, _rocha({"qtd": 24, "tam": 0.75, "vel": 10.0, "dir": -f, "alto": 0.7}))
 		for i in 3:
 			var p := x.na_pele(["peito", "braco_d_a", "braco_e_a"][i], 2.4)
-			x.lascas(p, 1.8, x.pal, {"qtd": 9, "tam": 0.95, "vel": 7.0, "alto": 0.8})
+			x.lascas(p, 1.8, x.pal, _rocha({"qtd": 9, "tam": 0.95, "vel": 7.0, "alto": 0.8}))
 			Malhas.faiscas(x.mundo, p, 2.2, x.pal, {"qtd": 14, "vel": 11.0, "alto": 0.8, "largo": 0.13, "vida": 0.7})
 		x.po("cabeca", 0.6, {"cor": _po(x), "tam": 2.2, "qtd": 20, "vida": 1.2, "raio": 1.2, "cai": -2.0, "alfa": 0.6})
 		Malhas.clarao(x.mundo, c, 6.0, x.pal, _brasa(x, {"luz": 3.0, "dura": 0.4, "brilho": 0.4}))
@@ -482,13 +487,13 @@ static func morre(x: Cena) -> void:
 		x.treme(c, 0.3, 40.0))
 	x.pele_vai("apaga", 0.0, 1.0, 0.8, x.quadro(MORRE) + 0.6)
 	x.quebra(x.quadro(MORRE), 1.9, {"de": x.frente() * 5.2 + Vector3(0, 5.0, 0), "corre": 7.0, "racha": 0.75, "acaso": 0.22, "vai": Vector3(2.4, 1.6, 2.4), "some": 5.0,
-			"calor": 1.0, "esfria": 1.6, "cor": x.pal["acento"], "dentro": Color(x.pal["borda"]).lerp(Color(0.2, 0.17, 0.15), 0.6), "miolo": {}})
+			"calor": 1.0, "esfria": 1.6, "cor": x.pal["acento"], "dentro": Color(x.pal["borda"]).lerp(Color(0.2, 0.17, 0.15), 0.6), "miolo": {"cor_a": Color(0.2, 0.125, 0.08), "cor_b": Color(0.6, 0.45, 0.31)}})
 	x.depois(x.quadro(MORRE), func() -> void: x.som("pedra", c + Vector3(0, 4, 0), 4.0, 0.6))
 	for i in 5:
 		x.depois(x.quadro(MORRE) + 0.85 + 0.24 * i, func() -> void:
 			var q := x.em_volta(randf_range(-0.9, 0.9), 5.0 - 1.1 * i)
 			Malhas.poeira(x.mundo, q, 2.8, x.pal, {"qtd": 7, "sobe": 1.4, "cor": _po(x)})
-			x.lascas(q + Vector3(0, 1.5, 0), 1.2, x.pal, {"qtd": 7, "tam": 0.42})
+			x.lascas(q + Vector3(0, 1.5, 0), 1.2, x.pal, _rocha({"qtd": 7, "tam": 0.42}))
 			x.treme(q, 0.4 - 0.05 * i, 36.0)
 			x.som("pedra", q, 4.0, 0.62 + 0.05 * i)
 			if i % 2 == 0:
@@ -507,7 +512,7 @@ static func morre(x: Cena) -> void:
 			var a := TAU * i / 7.0 + randf_range(-0.25, 0.25)
 			var q := x.em_volta(a, 2.2) + x.frente() * 2.0
 			lista.append({"pos": q, "vel": (q - c - x.frente() * 2.0).normalized() * randf_range(3.0, 6.0), "tam": randf_range(1.1, 2.0), "atraso": 0.09 * i})
-		Malhas.rolantes(x.mundo, lista, x.pal, {"vida": 2.4, "freio": 2.2}))
+		Malhas.rolantes(x.mundo, lista, x.pal, _rocha({"vida": 2.4, "freio": 2.2})))
 	C.depois(x.mundo, x.quadro(MORRE) + 8.0, x.chefe.queue_free)
 
 

@@ -22,6 +22,7 @@ uniform float corda_queima = 1e5;  // corda: hora de queimar (s)
 uniform float aceso = 1.0;       // 0 = fio de cinza, 1 = em brasa
 uniform float pulso = 7.0;       // m/s das ondas de calor que correm no fio
 uniform float brilho = 1.0;
+uniform float esvai = 0.0;       // 1 = some aos poucos perto de B (fio que vai para o céu e não prende em nada)
 uniform vec3 cor_fio : source_color = vec3(0.5, 0.47, 0.44);
 uniform vec3 cor_miolo : source_color = vec3(1.0, 0.93, 0.8);
 uniform vec3 cor_luz : source_color = vec3(1.0, 0.5, 0.16);
@@ -32,6 +33,8 @@ varying float v_u;       // 0 em A, 1 em B
 varying float v_queima;  // 0 inteiro, 1 queimado
 varying float v_sem;
 varying float v_larg;    // meia largura já com o mínimo de pontos na tela (m)
+varying float v_l;       // comprimento à mostra (m)
+varying float v_voa;     // 1 enquanto a ponta ainda não chegou em B
 
 vec3 na_corda(float u) {
 	float x = clamp(u, 0.0, 1.0) * float(NOS - 1);
@@ -70,6 +73,8 @@ void vertex() {
 		p = na_corda(u);
 		tg = na_corda(u + 0.012) - na_corda(u - 0.012);
 		l = comprido;
+		v_l = l;
+		v_voa = 0.0;
 		v_queima = clamp((t - corda_queima) / queima, 0.0, 1.0);
 		v_sem = 0.37;
 		w *= 1.0 - ponta * u * u * 0.85;
@@ -82,6 +87,8 @@ void vertex() {
 		float vai = clamp(ti / tiro, 0.0, 1.0);
 		v_queima = clamp((t - INSTANCE_CUSTOM.y) / queima, 0.0, 1.0);
 		l = length(d);
+		v_l = l * vai;
+		v_voa = 1.0 - smoothstep(0.85, 1.0, vai);
 		u *= vai;
 		p = no_fio(a, d, barriga, u, ti, sem);
 		tg = no_fio(a, d, barriga, u + 0.015, ti, sem) - no_fio(a, d, barriga, u - 0.015, ti, sem);
@@ -107,13 +114,16 @@ void fragment() {
 	float m = v_uv.x;
 	float v = v_uv.y;
 	vec4 n = texture(ruidos, vec2(m * 0.21 + v_sem, v * 0.13 + v_sem * 3.0));
-	// a frente de brasa come o fio
-	float d = da_ponta ? 1.0 - v_u : v_u;
-	float comido = v_queima * 1.12 - 0.06 + (n.r - 0.5) * 0.05;
-	if (v_queima > 0.0 && d < comido) {
+	// a frente de brasa come o fio por uma ponta, que afina como pavio (em metros: igual no fio curto e no comprido)
+	float comido = v_queima * (v_l + 1.0) - 0.25 + (n.r - 0.5) * 0.4;
+	float resta = v_queima > 0.0 ? (da_ponta ? v_l - m : m) - comido : 1e4;
+	if (resta < 0.0) {
 		discard;
 	}
-	float arde = v_queima > 0.0 ? 1.0 - smoothstep(0.0, 0.16, d - comido) : 0.0;
+	float arde = 1.0 - smoothstep(0.0, 1.5, resta);
+	float afina = min(smoothstep(-0.1, 1.5, resta), mix(1.0, smoothstep(-0.1, 1.2, v_l - m), v_voa));
+	afina = min(afina, smoothstep(-0.35, 0.6, min(m, v_l - m)));  // nas duas pontas ele fecha, não acaba cortado
+	v /= max(0.12, sqrt(afina));
 	// três pernas torcidas de cinza; a brasa aparece nas frestas entre elas. De longe viram uma só
 	float passo = m * 1.05 / max(v_larg, 0.03);
 	float nitido = 1.0 - smoothstep(0.7, 2.2, fwidth(passo));
@@ -123,19 +133,25 @@ void fragment() {
 		float dd = abs(v - sin(f) * 0.32);
 		pernas = max(pernas, (1.0 - smoothstep(0.08, 0.27, dd)) * (0.6 + 0.4 * cos(f)));
 	}
-	float dentro = 1.0 - smoothstep(0.4, 0.6, abs(v) + (n.r - 0.5) * 0.2);
+	// a beira ondula com a torção: corda, não fita
+	float dentro = 1.0 - smoothstep(0.4, 0.6, abs(v) + (n.r - 0.5) * 0.2 + 0.1 * nitido * sin(passo * 1.5 + (v > 0.0 ? 0.0 : PI)));
 	float corpo = mix(0.62, pernas, nitido);
 	float onda = 0.5 + 0.5 * sin(m * 1.7 - t * pulso * 1.7 + n.b * 4.0);
 	float calor = clamp(aceso * (0.42 + 0.4 * n.g + 0.5 * onda * onda) + arde * 1.4, 0.0, 1.7);
 	// a perna: cinza fosca que vai ficando em brasa por manchas
-	vec3 perna = mix(cor_fio * (0.3 + 0.8 * corpo), cor_luz * (0.35 + 0.75 * corpo), smoothstep(0.35, 0.95, calor * (0.55 + 0.75 * n.g)));
+	vec3 perna = mix(cor_fio * (0.3 + 0.8 * corpo), cor_luz * (0.1 + 0.62 * corpo * corpo), smoothstep(0.35, 0.95, calor * (0.55 + 0.75 * n.g)));
 	// a fresta: o miolo quente
-	vec3 fresta = mix(cor_borda * 0.4, mix(cor_luz, cor_miolo, smoothstep(0.45, 1.05, calor)) * 1.25, smoothstep(0.05, 0.5, calor));
+	vec3 fresta = mix(cor_borda * 0.4, mix(cor_luz, cor_miolo, smoothstep(0.6, 1.3, calor)) * 1.2, smoothstep(0.05, 0.5, calor));
 	vec3 cor = mix(fresta, perna, smoothstep(0.12, 0.5, corpo) * (1.0 - 0.35 * smoothstep(0.9, 1.4, calor))) * mix(1.0, brilho, clamp(calor, 0.0, 1.0));
+	// a alma do fio: um risco claro e fino, só onde o calor passa
+	cor += mix(cor_luz, cor_miolo, 0.55) * (1.0 - smoothstep(0.02, 0.2, abs(v))) * smoothstep(0.7, 1.25, calor) * 0.7 * brilho;
 	// contorno queimado (segura a leitura em cima do capim claro) e um halo curto da brasa
 	float fora = 1.0 - smoothstep(0.42, 1.0, abs(v));
 	float escuro = fora * 0.7;
 	float cobre = max(dentro, escuro);
-	ALBEDO = mix(cor_borda * 0.2 * escuro, cor, dentro) + cor_luz * fora * (1.0 - dentro) * 0.5 * clamp(calor, 0.0, 1.2) * brilho;
+	ALBEDO = mix(cor_borda * 0.2 * escuro, cor, dentro) + cor_luz * fora * fora * (1.0 - dentro) * 0.32 * clamp(calor, 0.0, 1.2) * brilho;
 	ALPHA = cobre;
+	float some = 1.0 - esvai * smoothstep(0.45, 0.95, v_u);
+	ALBEDO *= some;
+	ALPHA *= some;
 }

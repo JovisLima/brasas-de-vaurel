@@ -42,7 +42,22 @@ func _cena(qual: String) -> void:
 	if so != "" and so != qual:
 		return
 	main.cenas.forcar = true
-	main.cenas.tocar(qual)
+	if qual == "final":
+		# como no fim da temporada: ele cai de noite, perto do sino, e o jogo começa a cena sozinho
+		main.is_night = true
+		for i in 4:
+			main._update_lighting(3.0)
+			await espera(0.05)
+		main._spawn_boss("silencio", 0)
+		var sil = main.colossus
+		sil.global_position = Vector3(9.0, main.altura(Vector3(9, 0, 15)) + 0.3, 15.0)
+		main._update_camera(5.0)
+		await espera(0.6)
+		sil.shield = 0
+		sil.fase = 3
+		sil.take_hit(sil.health + 10.0, null)
+	else:
+		main.cenas.tocar(qual)
 	var cine = main.cenas.cinematica
 	if cine.ativo:
 		# as pinturas têm fotos próprias (tests/video_cinematica.tscn): aqui só a passagem para a vila
@@ -87,13 +102,5 @@ func _run() -> void:
 	for i in 4:
 		main._update_lighting(3.0)
 		await espera(0.05)
-	if so in ["", "final"]:
-		main._spawn_boss("silencio", 0)
-		var sil = main.colossus
-		sil.global_position = Vector3(9.0, main.altura(Vector3(9, 0, 15)) + 0.3, 15.0)
-		main._update_camera(5.0)
-		await espera(0.6)
-		sil.health = 0.0
-		sil._remove()
 	await _cena("final")
 	get_tree().quit()

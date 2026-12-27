@@ -1066,7 +1066,7 @@ static func poca(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dic
 			m.set_shader_parameter(k, float(op[k]))
 	m.set_shader_parameter("semente", randf())
 	var mi := _peca(raiz, "Poca", _grade(Vector2(raio, raio)), m, pos, 0.0)
-	mi.custom_aabb = AABB(Vector3(-raio, -4.0, -raio) * 1.1, Vector3(raio * 2.2, 8.0, raio * 2.2))
+	mi.custom_aabb = AABB(Vector3(-raio, -4.0, -raio) * 1.35, Vector3(raio * 2.7, 8.0, raio * 2.7))
 	# por baixo dos avisos de golpe, que também são colados no chão
 	mi.sorting_offset = -2.0
 	_relogio(mi, m, vida, op)

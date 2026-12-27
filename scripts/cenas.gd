@@ -143,7 +143,7 @@ func tomadas(qual: String) -> Array:
 			var de_onde: Vector3 = main.camera.global_position - caiu if main.camera != null else Vector3(0, 14, 18)
 			de_onde.y = 0.0
 			de_onde = de_onde.normalized() if de_onde.length() > 1.0 else Vector3(0, 0, 1)
-			lista.push_front([caiu + de_onde * 25.0 + Vector3(0, 17.0, 0), caiu + de_onde.rotated(Vector3.UP, 0.3) * 17.0 + Vector3(0, 9.0, 0), caiu + Vector3(0, 6.0, 0), caiu + Vector3(0, 2.6, 0), QUEDA_S, lista[0][5]])
+			lista.push_front([caiu + de_onde * 29.0 + Vector3(0, 15.0, 0), caiu + de_onde.rotated(Vector3.UP, 0.3) * 19.0 + Vector3(0, 8.5, 0), caiu + Vector3(0, 8.0, 0), caiu + Vector3(0, 4.5, 0), QUEDA_S, lista[0][5]])
 			lista[1][5] = ""
 		return lista
 	# badalada: de perto, de baixo para cima, e um voo até a câmera de quem joga

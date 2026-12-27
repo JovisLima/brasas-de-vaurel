@@ -388,8 +388,8 @@ static func _fusos(x: Cena) -> void:
 		var a := x.ponto(i) + Vector3(0, 3.0, 0)
 		var b := x.ponto((i + 1) % 3) + Vector3(0, 3.0, 0)
 		var pronto := maxf(x.atraso(i), x.atraso((i + 1) % 3))
-		linha.append({"de": a, "ate": b, "atraso": pronto, "dura": fogo - pronto - 0.12, "barriga": 0.25, "larg": 1.2})
-		linha.append({"de": a - Vector3(0, 1.9, 0), "ate": b - Vector3(0, 1.9, 0), "atraso": pronto + 0.05, "dura": fogo - pronto - 0.17, "barriga": 0.15, "larg": 0.8})
+		linha.append({"de": a, "ate": b, "atraso": pronto, "dura": fogo - pronto - 0.12, "barriga": 0.25, "larg": 0.8})
+		linha.append({"de": a - Vector3(0, 1.9, 0), "ate": b - Vector3(0, 1.9, 0), "atraso": pronto + 0.05, "dura": fogo - pronto - 0.17, "barriga": 0.15, "larg": 0.6})
 	Fios.fios(x.mundo, linha, x.pal, {"tiro": 0.1, "aceso": 0.9, "vibra": 0.4, "queima": 0.3, "da_ponta": false})
 	C.depois(x.mundo, fogo, func() -> void:
 		_triangulo(x))
@@ -431,7 +431,7 @@ static func _invocar(x: Cena) -> void:
 		var p := _ponta(x, b, true)
 		var fora := Vector3(p.x - meio.x, 0, p.z - meio.z).normalized()
 		lista.append({"de": _ponta_viva(x, b, true), "ate": p + fora * 9.0 + Vector3(0, 26.0, 0), "atraso": 0.04 * i, "larg": 1.2})
-	Fios.fios(x.mundo, lista, x.pal, {"tiro": 0.24, "dura": 0.45, "aceso": 1.0, "vibra": 0.6, "queima": 0.45, "da_ponta": false, "larg": 0.18})
+	Fios.fios(x.mundo, lista, x.pal, {"tiro": 0.24, "dura": 0.45, "aceso": 1.0, "vibra": 0.6, "queima": 0.45, "da_ponta": false, "larg": 0.13, "esvai": 1.0})
 	Malhas.poeira(x.mundo, meio, 4.0, x.pal, {"qtd": 12, "cor": _cinza(x), "calor": 0.4})
 	x.som("mg_fio", meio + Vector3(0, 8, 0), 3.0, 0.65)
 	x.voz("voz", 6.0, 0.8)
@@ -451,7 +451,7 @@ static func _tece_a_fogueira(x: Cena) -> void:
 			var ang: float = {"braco1": 0.55, "braco2": 1.75}[b.get_slice("_", 0)] + (0.62 if cima else 0.0)
 			var ate := x.em_volta(ang * (1.0 if b.ends_with("d") else -1.0), 10.6)
 			lista.append({"de": _ponta_viva(x, b, cima), "ate": ate + Vector3(0, 0.1, 0), "atraso": x.quadro(6.0) + 0.05 * lista.size(), "dura": x.tempo + 0.25 - x.quadro(6.0) - 0.05 * lista.size(), "larg": 0.9})
-	var no := Fios.fios(x.mundo, lista, x.pal, {"tiro": 0.18, "aceso": 0.12, "vibra": 0.25, "queima": 0.45, "da_ponta": true})
+	var no := Fios.fios(x.mundo, lista, x.pal, {"tiro": 0.18, "aceso": 0.12, "vibra": 0.25, "queima": 0.45, "da_ponta": true, "larg": 0.13})
 	if no != null:
 		x.guarda("fios", no)
 		x.ao_parar(no, func(n: Node) -> void: n.call(&"queimar"))
@@ -527,7 +527,7 @@ static func morre(x: Cena) -> void:
 			x.som("tecelao_fio", q, 6.0, 1.2 - 0.12 * float(b.ends_with("d")))
 			x.som("mg_tear", q, -4.0, 0.6)
 			x.treme(q, 0.16))
-	Fios.fios(x.mundo, lista, x.pal, {"tiro": 0.16, "aceso": 0.4, "vibra": 0.5, "queima": 0.5, "da_ponta": false, "larg": 0.15})
+	Fios.fios(x.mundo, lista, x.pal, {"tiro": 0.16, "aceso": 0.4, "vibra": 0.5, "queima": 0.5, "da_ponta": false, "larg": 0.15, "esvai": 1.0})
 	x.voz("morte", 9.0)
 	x.depois(x.quadro(71), func() -> void:
 		Malhas.poeira(x.mundo, c, 4.6, x.pal, {"qtd": 16, "tam": 3.2, "dura": 1.5, "sobe": 1.0, "anda": 4.0, "cor": _cinza(x), "calor": 0.3})
@@ -578,5 +578,5 @@ static func morre(x: Cena) -> void:
 
 ## Um Enfumado puxado do chão por uma linha que desce do céu (em qualquer lugar do mapa).
 static func puxado(main: Node, p: Vector3, pal: Dictionary) -> void:
-	Fios.fios(main, [{"de": p + Vector3(0, 0.6, 0), "ate": p + Vector3(randf_range(-3, 3), 22.0, randf_range(-3, 3))}], pal, {"tiro": 0.1, "dura": 0.35, "queima": 0.4, "vibra": 0.5})
+	Fios.fios(main, [{"de": p + Vector3(0, 0.6, 0), "ate": p + Vector3(randf_range(-3, 3), 22.0, randf_range(-3, 3))}], pal, {"tiro": 0.1, "dura": 0.35, "queima": 0.4, "vibra": 0.5, "esvai": 1.0})
 	Malhas.jato(main, p, 1.0, 1.9, pal, {"dura": 0.6, "cor": Color(pal["fumaca"]).darkened(0.1), "calor": 0.5})

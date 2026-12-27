@@ -2,7 +2,7 @@
 ## rescaldo). É o jeito rápido de conferir animação + efeito juntos: ~20 s por golpe com Vulkan por software.
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 --resolution 960x540 \
 ##     res://tests/palco_colossos.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_lado|jogo_costas|cena|lado|lado2|perto|frente|tras|cima|ancora] [chao=vila|arena] [qualidade=alta] \
-##     [plantado=1] [ancoras=1] [longe=5.4] [de_lado=1.2] [elemento=fogo] <colosso>:<golpe>[,<golpe>...] ...
+##     [plantado=1] [ancoras=1] [longe=5.4] [de_lado=1.2] [recuo=1.0] [elemento=fogo] <colosso>:<golpe>[,<golpe>...] ...
 ## `golpe` é o nome no kit do colosso (scripts/golpes_colossos.gd) ou "fase", "morte", "parado", "andar",
 ## "enfurecido" (parado já na fase 2: o que escapa do corpo; também usa tempos=).
 ## "todos" no lugar do golpe = o kit inteiro. filme=1 grava todos os quadros (para virar vídeo com ffmpeg); com
@@ -101,6 +101,8 @@ var qualidade := "alta"
 var plantado := false
 var longe := 5.4
 var de_lado := 1.2
+## cam=cena mais longe (e mirando mais alto), para o colosso alto caber no quadro.
+var recuo := 1.0
 var elemento := ""
 var palco: Palco
 var c: Chefe
@@ -135,6 +137,8 @@ func _ready() -> void:
 			longe = float(a.substr(6))
 		elif a.begins_with("de_lado="):
 			de_lado = float(a.substr(8))
+		elif a.begins_with("recuo="):
+			recuo = float(a.substr(6))
 		elif a.begins_with("elemento="):
 			elemento = a.substr(9)
 		elif a.begins_with("filme="):
@@ -284,8 +288,8 @@ func _enquadrar() -> void:
 			cam.look_at(meio)
 		"cena":
 			# para vídeo: parada, em diagonal, com o corpo inteiro e o lugar do golpe no quadro
-			var alvo := quem.global_position + Vector3(0, 3.0, 3.0)
-			cam.global_position = alvo + Vector3(-13.5, 8.0, -14.0)
+			var alvo := quem.global_position + Vector3(0, 3.0 + 6.0 * (recuo - 1.0), 3.0)
+			cam.global_position = alvo + Vector3(-13.5, 8.0, -14.0) * recuo
 			cam.look_at(alvo)
 		"perto":
 			cam.global_position = meio + Vector3(-9.0, 0.5, -12.0)
@@ -458,7 +462,7 @@ func _rodar(pedidos: Array) -> void:
 					await _passar(t - t0)
 					t0 = t
 					await _foto("%s_%04d" % [nome, int(t * 1000)])
-					if g == "ancoras" and t >= float(tempos[1]) and not c.anchors.is_empty():
+					if g == "ancoras" and t >= float(tempos[mini(1, tempos.size() - 1)]) and not c.anchors.is_empty():
 						for a in c.anchors:
 							a.take_hit(1e6, quem)
 						c.anchors.clear()

@@ -52,7 +52,7 @@ vec3 bolha(vec2 p) {
 
 void vertex() {
 	vec3 no = MODEL_MATRIX[3].xyz;
-	v_p = VERTEX.xz * raio;
+	v_p = VERTEX.xz * (raio * 1.16 + 0.15);  // folga: ao se abrir a mancha passa do raio e volta
 	VERTEX = vec3(v_p.x, 0.0, v_p.y);
 	vec2 m = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	VERTEX.y = chao_em(m, no.y) - no.y + 0.06;
