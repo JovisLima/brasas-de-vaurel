@@ -58,6 +58,11 @@ static func acerta(x: Cena) -> void:
 			Malhas.impacto(x.mundo, x.ponto(), x.raio(), x.pal)
 
 
+## Rachadura fria: preta, com um resto de luz roxa no fundo; nunca chega ao branco.
+static func _fria(x: Cena, op: Dictionary) -> Dictionary:
+	return Malhas._com({"cor_miolo": (x.pal["aviso"] as Color).lightened(0.25), "cor_luz": (x.pal["aviso"] as Color).darkened(0.25), "cor_borda": x.pal["tinta_a"], "brilho": 0.5}, op)
+
+
 ## Tinta que escorre de uma parte dele por `por` s.
 static func _pinga(x: Cena, osso: String, por: float, op: Dictionary = {}) -> void:
 	x.po(osso, por, Malhas._com({"cor": x.pal.get("tinta_a", Color.BLACK), "tam": 1.5, "qtd": 16, "vida": 0.8, "raio": 0.45, "cai": 1.2, "alfa": 0.75}, op))
@@ -93,10 +98,10 @@ static func _garras(x: Cena) -> void:
 	C.depois(x.mundo, 0.13, func() -> void:
 		x.som("sombra", pe + f * 4.0, 2.0, 1.25)
 		x.treme(pe, 0.3)
+		# as quatro unhas raspam o chão em arco, do lado do braço para o outro
 		for i in 4:
-			var c := x.no_chao(pe + f * (4.1 + 0.95 * i))
-			var meia := l * (2.6 - 0.35 * absf(i - 1.5)) + f * 0.8
-			Malhas.fenda(x.mundo, x.no_chao(c + meia), x.no_chao(c - meia), 0.55, x.pal, {"dura": 1.6, "cor_luz": x.pal["aviso"], "abre": 0.08})
+			var meio := 0.62 - 0.05 * absf(i - 1.5)
+			Malhas.sulco(x.mundo, pe, f, 4.2 + 0.85 * i, -meio * x.lado, (meio + 0.08) * x.lado, 0.42, x.pal, _fria(x, {"abre": 0.09, "vida": 1.8, "atraso": 0.02 * i}))
 		Malhas.estilhacos(x.mundo, x.no_chao(pe + f * 5.0 - l * 2.0) + Vector3(0, 0.6, 0), 2.4, x.pal, {"forma": "gota", "qtd": 14, "tam": 0.26, "vel": 9.0, "dir": -l * 1.2, "vida": 1.0}))
 
 
@@ -105,7 +110,7 @@ static func _garras(x: Cena) -> void:
 static func _fecha_o_manto(x: Cena) -> void:
 	var p := x.no_chao(x.chefe.global_position)
 	x.som("sombra", p + Vector3(0, 5, 0), -4.0, 0.55)
-	Tinta.escuro(x.mundo, p, 9.0, x.pal, {"sobe": x.tempo * 0.85, "fica": 0.2, "some": 0.4, "forca": 0.5, "tira": 1.4})
+	Tinta.escuro(x.mundo, p, 9.0, x.pal, {"sobe": x.tempo * 0.85, "fica": 0.2, "some": 0.4, "forca": 0.2, "tira": 1.4})
 	# o pano se enrola nele: fios que vêm da beira do aviso e dão a volta no corpo
 	var lista: Array = []
 	var r: float = x.raio()
@@ -115,7 +120,7 @@ static func _fecha_o_manto(x: Cena) -> void:
 		var de := p + Vector3(cos(a), 0, sin(a)) * r * 0.95 + Vector3(0, 0.4, 0)
 		var por := p + Vector3(cos(a + 1.1), 0, sin(a + 1.1)) * r * 0.75 + Vector3(0, 1.2, 0)
 		var ate := p + Vector3(cos(a + 2.1), 0, sin(a + 2.1)) * 1.4 + Vector3(0, 2.4 + 2.6 * (i % 3), 0)
-		lista.append({"de": de, "por": por, "ate": ate, "larg": 0.3, "atraso": fecha * 0.055 * i, "claro": 0.0 if i % 3 else 0.7})
+		lista.append({"de": de, "por": por, "ate": ate, "larg": 0.34 if i % 3 else 0.07, "atraso": fecha * 0.055 * i, "claro": 0.0 if i % 3 else 1.0})
 	Tinta.pinceladas(x.preparo, lista, x.pal, {"dura": fecha * 0.45, "espera": 0.05, "vida": 0.3, "fio": 0.7, "sobe": 0.4})
 
 
@@ -141,13 +146,13 @@ static func _manto(x: Cena) -> void:
 				"larg": (1.15 if camada == 0 else 0.8) * randf_range(0.85, 1.15), "atraso": 0.1 * k + 0.03 * camada, "torce": 0.7, "vida": randf_range(0.8, 1.2)})
 	Tinta.pinceladas(x.mundo, lista, x.pal, {"dura": 0.14, "espera": 0.06, "vida": 0.5, "estala": 0.12, "fio": 0.75, "sobe": 1.3})
 	var chao := x.no_chao(p)
-	Malhas.onda(x.mundo, chao, Vector3.ZERO, b, r + 1.0, PI, x.pal, {"cor": (x.pal["tinta_b"] as Color).lightened(0.12), "alto": 1.3, "dura": 0.45})
+	Malhas.onda(x.mundo, chao, Vector3.ZERO, b, r + 1.0, PI, x.pal, {"cor": (x.pal["tinta_b"] as Color).lightened(0.12), "altura": 1.3, "vel": 22.0, "fio": 0.0, "corpo": 0.55})
 	# riscos curvos no chão, onde a barra do manto passou
 	for i in 5:
 		var a := giro + TAU * i / 5.0
 		var u := Vector3(cos(a), 0, sin(a))
 		var v := Vector3(cos(a - 0.6), 0, sin(a - 0.6))
-		Malhas.fenda(x.mundo, x.no_chao(p + u * (b + 0.6)), x.no_chao(p + v * (r - 0.4)), 0.5, x.pal, {"dura": 1.4, "cor_luz": x.pal["aviso"], "abre": 0.12, "atraso": 0.04 * i})
+		Malhas.fenda(x.mundo, x.no_chao(p + u * (b + 0.6)), x.no_chao(p + v * (r - 0.4)), 0.5, x.pal, _fria(x, {"vida": 1.5, "abre": 0.12, "atraso": 0.04 * i}))
 	x.som("sombra", p + Vector3(0, 3, 0), 4.0, 0.8)
 	x.som("golpe", p, 2.0, 0.4)
 	x.treme(p, 0.4)
@@ -199,7 +204,7 @@ static func _puxa_o_som(x: Cena) -> void:
 	var p := x.no_chao(x.chefe.global_position)
 	var r: float = x.raio()
 	x.som("sombra", p + Vector3(0, 6, 0), 0.0, 0.45)
-	Tinta.escuro(x.mundo, p, r * 1.15, x.pal, {"sobe": x.tempo * 0.95, "fica": 0.25, "some": 0.9, "forca": 0.75, "tira": 2.2, "altura": 6.0})
+	Tinta.escuro(x.mundo, p, r * 1.15, x.pal, {"sobe": x.tempo * 0.95, "fica": 0.25, "some": 0.9, "forca": 0.5, "tira": 1.0, "altura": 7.0})
 	Fx.abafar(p, x.tempo * 0.92, 0.45, 1.1)
 	var topo := p + Vector3(0, x.altura() * 1.16, 0)
 	var lista: Array = []
@@ -249,15 +254,16 @@ static func _onda_muda(x: Cena) -> void:
 	# na beira a tinta se solta em línguas que se deitam para fora
 	C.depois(x.mundo, 0.17, func() -> void:
 		var lista: Array = []
-		var n := C.n(26)
+		var n := C.n(20)
 		for i in n:
-			var a := TAU * i / n + randf_range(-0.07, 0.07)
+			var a := TAU * (i + randf_range(-0.42, 0.42)) / n
 			var u := Vector3(cos(a), 0, sin(a))
-			var pe := x.no_chao(p + u * r * 0.93)
-			var tam := randf_range(0.8, 1.5)
-			lista.append({"de": pe + Vector3(0, 0.2, 0), "por": pe + u * 0.6 * tam + Vector3(0, 3.0 * tam, 0), "ate": pe + u * 3.4 * tam + Vector3(-u.z, 0, u.x) * randf_range(-1.0, 1.0) + Vector3(0, 0.5, 0),
-				"larg": 0.55 * tam, "atraso": randf() * 0.06, "torce": randf_range(-0.8, 0.8)})
-		Tinta.pinceladas(x.mundo, lista, x.pal, {"dura": 0.16, "espera": 0.02, "vida": 0.55, "fio": 0.8, "estala": 0.05, "sobe": 1.4}))
+			var volta := Vector3(-u.z, 0, u.x)
+			var pe := x.no_chao(p + u * r * 0.95)
+			var tam := lerpf(0.5, 2.1, pow(randf(), 1.8))
+			lista.append({"de": pe + Vector3(0, 0.1, 0), "por": pe + u * 0.8 * tam + volta * 0.7 * tam + Vector3(0, 2.7 * tam, 0), "ate": pe + u * 2.9 * tam + volta * 2.6 * tam + Vector3(0, 0.6 * tam, 0),
+				"larg": 0.6 * tam, "atraso": randf() * 0.09, "torce": randf_range(-0.8, 0.8), "vida": randf_range(0.7, 1.2)})
+		Tinta.pinceladas(x.mundo, lista, x.pal, {"dura": 0.18, "espera": 0.02, "vida": 0.6, "fio": 0.7, "sobe": 1.6}))
 	x.treme(p, 0.75, 34.0)
 	# nada se ouve; meio segundo depois, um sino longe
 	C.depois(x.mundo, 0.75, func() -> void: x.som("sino_gongo", p + Vector3(0, 6, 0), -6.0, 0.5))
@@ -311,19 +317,28 @@ static func _sopro(x: Cena) -> void:
 	var bate := x.no_chao(pe + f * 1.5)
 	var fim := x.no_chao(pe + f * (comp + 0.6)) + Vector3(0, 0.8, 0)
 	var corre := comp / maxf(1.0, z[Golpes.VEL])
-	Tinta.sopro(x.mundo, boca, bate + Vector3(0, 0.2, 0), fim, x.pal, {"corre": corre, "dura": 0.85, "grosso": Vector2(0.75, 2.1)})
-	Malhas.fenda(x.mundo, x.no_chao(pe + f * 0.5), x.no_chao(pe + f * comp), 1.3, x.pal, {"dura": 2.4, "cor_luz": x.pal["aviso"], "abre": corre})
-	# de cada lado a tinta se abre em línguas, conforme a frente passa
+	Tinta.sopro(x.mundo, boca, bate + Vector3(0, 0.2, 0), fim, x.pal, {"corre": corre, "dura": 0.85, "grosso": Vector2(0.65, 1.5)})
+	Malhas.fenda(x.mundo, x.no_chao(pe + f * 0.5), x.no_chao(pe + f * comp), 1.3, x.pal, _fria(x, {"vida": 2.6, "abre": corre}))
+	# o jato é um feixe: pinceladas compridas correm com ele, cada uma por um caminho, e respingos soltos saltam das beiras
+	var ao_lado := Vector3(-f.z, 0, f.x)
 	var lista: Array = []
-	var n := C.n(18)
-	for i in n:
-		var k := (i + 0.5) / n
-		var lado := Vector3(-f.z, 0, f.x) * (1.0 if i % 2 else -1.0)
-		var de := x.no_chao(pe + f * comp * k) + Vector3(0, 0.3, 0)
-		var tam := lerpf(0.8, 1.45, k) * randf_range(0.85, 1.2)
-		lista.append({"de": de + lado * 0.8, "por": de + lado * 2.2 * tam + f * 1.2 + Vector3(0, 3.2 * tam, 0), "ate": de + lado * 3.6 * tam + f * 2.6 + Vector3(0, 0.2, 0),
-			"larg": 0.5 * tam, "atraso": corre * k + 0.04, "torce": 0.6})
-	Tinta.pinceladas(x.mundo, lista, x.pal, {"dura": 0.17, "espera": 0.08, "vida": 0.5, "fio": 0.7})
+	for i in 9:
+		var k := randf_range(-1.0, 1.0)
+		var longe := comp * randf_range(0.72, 1.06)
+		lista.append({"de": boca + ao_lado * k * 0.4, "por": bate + ao_lado * k * randf_range(0.2, 1.8) + Vector3(0, randf_range(-0.6, 1.4), 0),
+			"ate": x.no_chao(pe + f * longe + ao_lado * k * 2.6) + Vector3(0, randf_range(0.2, 1.3), 0), "larg": randf_range(0.35, 0.85), "torce": randf_range(-0.9, 0.9), "atraso": randf() * 0.12, "vida": randf_range(0.7, 1.2)})
+	Tinta.pinceladas(x.mundo, lista, x.pal, {"dura": corre * 1.1, "espera": 0.42, "vida": 0.5, "fio": 0.7, "sobe": 1.2})
+	lista = []
+	for i in C.n(16):
+		var k := randf_range(0.12, 1.0)
+		var lado := ao_lado * (1.0 if randf() < 0.5 else -1.0)
+		var de := x.no_chao(pe + f * comp * k) + lado * randf_range(0.4, 1.2) + Vector3(0, 0.3, 0)
+		var tam := randf_range(0.35, 1.25)
+		lista.append({"de": de, "por": de + lado * 1.1 * tam + f * 1.5 * tam + Vector3(0, 2.3 * tam, 0), "ate": de + lado * randf_range(1.2, 2.6) * tam + f * 3.6 * tam + Vector3(0, 0.4 * tam, 0),
+			"larg": 0.42 * tam, "atraso": corre * k + randf() * 0.35, "torce": randf_range(-0.8, 0.8), "vida": randf_range(0.6, 1.1)})
+	Tinta.pinceladas(x.mundo, lista, x.pal, {"dura": 0.16, "espera": 0.03, "vida": 0.45, "fio": 0.5})
+	C.depois(x.mundo, corre * 0.9, func() -> void:
+		Malhas.estilhacos(x.mundo, fim, 2.2, x.pal, {"forma": "gota", "qtd": 14, "tam": 0.34, "vel": 10.0, "dir": f * 1.4, "vida": 1.0}))
 	x.som("mg_mare_lodo", pe + f * 4.0, 2.0, 0.6)
 	x.som("sombra", boca, 3.0, 0.6)
 	for i in 4:
@@ -340,7 +355,7 @@ static func _finca_no_ar(x: Cena) -> void:
 	x.depois(x.quadro(14), func() -> void:
 		var no := x.nas_maos("dedos_d", "dedos_e", -2.2)
 		x.ao_parar(no, func(n: Node) -> void: n.queue_free())
-		Tinta.rasgo(no, no.global_position, x.pal, {"tam": Vector2(2.4, 4.6), "abre": x.quadro(20), "dura": 9.0}))
+		Tinta.rasgo(no, no.global_position, x.pal, {"tam": Vector2(2.4, 4.6), "abre": x.quadro(20), "dura": 9.0, "beira": false}))
 
 
 static func _invocar(x: Cena) -> void:
@@ -348,7 +363,7 @@ static func _invocar(x: Cena) -> void:
 	for i in x.zonas.size():
 		var onde := x.ponto(i)
 		var mao := x.osso("dedos_d" if i % 2 == 0 else "dedos_e").origin
-		Tinta.rasgo(x.mundo, onde, x.pal, {"tam": Vector2(5.0, 6.6), "abre": 0.28, "dura": 1.5, "fecha": 0.45})
+		Tinta.rasgo(x.mundo, onde, x.pal, {"tam": Vector2(3.6, 8.4), "abre": 0.28, "dura": 1.5, "fecha": 0.45})
 		Tinta.pinceladas(x.mundo, [{"de": mao, "por": mao.lerp(onde, 0.5) + Vector3(0, 3.0, 0), "ate": onde + Vector3(0, 3.4, 0), "larg": 0.5},
 				{"de": mao, "por": mao.lerp(onde, 0.5) + Vector3(0, 1.0, 0), "ate": onde + Vector3(0, 1.4, 0), "larg": 0.3, "atraso": 0.03}], x.pal, {"dura": 0.12, "espera": 0.1, "vida": 0.4})
 		Malhas.poca(x.mundo, onde, 2.0, x.pal, {"vida": 2.4, "abre": 0.3, "seca": 1.0, "bolhas": 0.0, "calor": 0.0})
@@ -386,8 +401,8 @@ static func _ato(x: Cena) -> void:
 	for i in 7:
 		var a := TAU * i / 7.0 + randf_range(-0.2, 0.2)
 		var u := Vector3(cos(a), 0, sin(a))
-		Malhas.fenda(x.mundo, x.no_chao(p + u * 2.0), x.no_chao(p + u * randf_range(9.0, 14.0)), 0.9, x.pal, {"dura": 3.0, "cor_luz": x.pal["aviso"], "abre": 0.25})
-	Malhas.onda(x.mundo, p, Vector3.ZERO, 3.0, 15.0, PI, x.pal, {"cor": (x.pal["tinta_b"] as Color).lightened(0.1), "alto": 2.4, "dura": 0.7})
+		Malhas.fenda(x.mundo, x.no_chao(p + u * 2.0), x.no_chao(p + u * randf_range(9.0, 14.0)), 0.9, x.pal, _fria(x, {"vida": 3.2, "abre": 0.25}))
+	Malhas.onda(x.mundo, p, Vector3.ZERO, 3.0, 15.0, PI, x.pal, {"cor": (x.pal["tinta_b"] as Color).lightened(0.1), "altura": 2.2, "vel": 18.0, "fio": 0.0, "corpo": 0.6})
 	x.som("estrondo", p, 2.0, 0.7)
 	x.som("sino_gongo", p + Vector3(0, 8, 0), 0.0, 0.6)
 	x.treme(p, 0.9, 45.0)

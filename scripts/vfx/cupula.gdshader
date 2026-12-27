@@ -54,10 +54,13 @@ void fragment() {
 	float rasgo = a * (1.0 - smoothstep(corta + m, corta + m + 0.09, grao)) * step(0.01, solto);
 	float raso = 1.0 - abs(normalize(v_n).z);
 	float pele = pow(raso, 2.5);
-	float chao = smoothstep(0.955, 0.985, v_v) * (1.0 - smoothstep(0.992, 1.0, v_v));
+	// o fio que corre no chão: de pincel, falhado, some antes da tinta
+	float chao = smoothstep(0.96, 0.985, v_v) * (1.0 - smoothstep(0.99, 1.0, v_v)) * smoothstep(0.3, 0.55, feixe) * (1.0 - solto) * (1.0 - solto);
 	float novo = exp(-t * 5.0);
+	// seda: a luz fria corre nas cerdas, mais de um lado do que do outro
+	float seda = smoothstep(0.52, 0.86, cerda * 0.55 + feixe * 0.45) * (0.45 + 0.55 * sin(v_a * TAU + 2.4)) * smoothstep(0.02, 0.3, v_v);
 	vec3 cor = mix(cor_borda, cor_media, smoothstep(0.45, 0.85, feixe * 0.6 + cerda * 0.4) * 0.6 + pele * 0.4);
 	float cobre = a * corpo * mix(0.82, 1.0, pele);
-	ALBEDO = cor * cobre + (cor_luz * (pele * 0.35 * (0.4 + novo) + rasgo * 0.6 * (1.0 - solto)) + mix(cor_luz, cor_miolo, 0.6) * chao * (0.35 + novo) * 1.3) * a * brilho;
+	ALBEDO = cor * cobre + (cor_luz * (pele * (0.25 + 0.75 * cerda) * 0.4 * (0.35 + novo) + seda * 0.34 + rasgo * 0.5 * (1.0 - solto)) + mix(cor_luz, cor_miolo, 0.3 + 0.4 * novo) * chao * (0.4 + novo)) * a * brilho;
 	ALPHA = cobre;
 }

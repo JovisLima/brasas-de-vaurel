@@ -190,6 +190,8 @@ class Cena extends RefCounted:
 			var z: PackedFloat32Array = zonas[i]
 			var o := op.duplicate()
 			o["forca"] = float(forcas[i]) if i < forcas.size() else 1.0
+			if o["forca"] <= 0.0:
+				continue  # segunda passada no mesmo lugar: o aviso da primeira já mostra
 			if i < cada.size():
 				o.merge(cada[i], true)
 			if z[Golpes.VEL] > 0.0:

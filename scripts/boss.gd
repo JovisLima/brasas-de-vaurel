@@ -93,16 +93,12 @@ const FASE2_VIDA := 0.5
 ## O Silêncio: vida em que começam os atos 2 e 3, e o que acontece neles.
 const SILENCIO_ATO2 := 0.66
 const SILENCIO_ATO3 := 0.33
-const ONDA_RAIO := 12.5
-const ONDA_DANO := 34.0
-const LAGRIMA_DANO := 24.0
 const SINO_MUDO_REDUZ := 0.2
 const SINO_MUDO_CURA := 0.004  # fração da vida por segundo enquanto houver Sino Mudo de pé
 const SILENCIO_COOP := 0.35  # vida a mais por jogador além do primeiro
 const ATOS := {1: "Ato 1: o Véu", 2: "Ato 2: os Sinos Mudos", 3: "Ato 3: a Última Badalada"}
-var onda_cd := 8.0
-var lagrima_cd := 5.0
 var chamar_cd := 6.0
+var ato_falta := false  # mudou o ato: desaba e se ergue assim que puder
 var _onda_avisada := false
 
 
@@ -338,6 +334,9 @@ func golpe_visual(nome: String, tempo: float) -> void:
 	if nome == "rugido" and not Rede.cliente():
 		eco_carga_left = tempo
 		_avisar_todos("O Eco-de-Pedra puxa o ar para o Rugido-Eco! Golpeie as costas dele para interromper, ou saia do círculo.")
+	elif nome == "onda_muda" and not _onda_avisada and not Rede.cliente():
+		_onda_avisada = true
+		_avisar_todos("O Silêncio puxa o som do mundo: saia do círculo antes da Onda Muda!")
 
 
 ## Anfitrião: o golpe `nome` acabou de bater (o que ele faz além do dano).
@@ -348,6 +347,8 @@ func ao_bater(nome: String, zonas: Array = []) -> void:
 		eco_carga_left = 0.0
 	elif nome == "invocar" and kind == "tecelao":
 		_pescar()
+	elif nome == "invocar" and kind == "silencio":
+		_abrir_a_noite(zonas)
 	elif nome == "toll":
 		_toll()
 	elif nome == "dividir":
@@ -784,14 +785,11 @@ func aplicar_rede(info: Dictionary) -> void:
 	var concha := bool(info.get("concha", shell_hp > 0.0))
 	var rachou := kind == "carapacu" and shell_hp > 0.0 and not concha
 	var enf_antes := enfurecido()
-	var f_antes := fase
 	fase = f
 	if enfurecido() and not enf_antes:
 		visual.scale = Vector3.ONE * 1.1
 		# troca de fase no convidado: o mesmo rugido visual do anfitrião (_enfurecer)
 		VfxColossos.fase(self)
-	if kind == "silencio" and f > f_antes:
-		_efeito_ato()
 	shell_hp = shell_max if concha else 0.0
 	if rachou:
 		VfxColossos.concha(main, global_position, kind_fx())
@@ -920,8 +918,8 @@ func _enfurecer() -> void:
 			texto += " Os pedregulhos caem mais rápido e o rugido vem mais vezes."
 		"silencio":
 			shield = 2
-			chamar_cd = 2.0
-			_efeito_ato()
+			chamar_cd = 5.0
+			ato_falta = true
 			texto = "%s\nO Silêncio se enfureceu e o véu voltou: toque o sino reforjado mais 2 vezes.\nEle chama os Enfumados para perto." % ATOS[3]
 			_anunciar(texto)
 			return
@@ -1202,55 +1200,41 @@ func _silencio_process(delta: float) -> void:
 		return
 	if _anchors_alive() > 0:
 		health = minf(max_health, health + max_health * SINO_MUDO_CURA * delta)
-	if stun_left > 0.0 or main.impactos == null:
+	if stun_left > 0.0 or health <= 0.0:
 		return
-	var forte := 1.25 if enfurecido() else 1.0
-	onda_cd -= delta
-	if onda_cd <= 0.0 and _alguem_perto(ONDA_RAIO + 6.0):
-		onda_cd = 12.0 if fase < 3 else 8.0
-		_especial("badalar")
-		main.impactos.cair(global_position, ONDA_RAIO, 2.2, "onda", ONDA_DANO * forte, 0.0, self)
-		if not _onda_avisada:
-			_onda_avisada = true
-			_avisar_todos("O Silêncio puxa o som do mundo: saia do círculo antes da Onda Muda!")
-	if fase >= 2:
-		lagrima_cd -= delta
-		if lagrima_cd <= 0.0:
-			lagrima_cd = 7.0 if fase == 2 else 4.5
-			for p in get_tree().get_nodes_in_group("players"):
-				if p.dead or Util.flat_dist(p.global_position, global_position) > 35.0:
-					continue
-				main.impactos.cair(p.global_position + p.velocity * 0.5, 2.6, 1.6, "sombra", LAGRIMA_DANO * forte, 40.0, self)
-	if fase == 3:
+	if ato_falta:
+		# interrompe o que estiver fazendo: a troca de ato não espera
+		ato_falta = false
+		luta.parar()
+		windup_left = 0.0
+		parado_left = 0.0
+		luta.comecar("ato", self, false)
+	elif fase == 3:
 		chamar_cd -= delta
-		if chamar_cd <= 0.0:
+		if chamar_cd <= 0.0 and livre():
 			chamar_cd = 12.0
-			_especial("invocar")
-			for i in 2:
-				var a := randf() * TAU
-				var pos := global_position + Vector3(cos(a), 0, sin(a)) * 7.0
+			luta.comecar("invocar", self, false)
+
+
+## Ato 3: um Enfumado sai de cada rasgo que ele abriu no ar.
+func _abrir_a_noite(zonas: Array) -> void:
+	for z: PackedFloat32Array in zonas:
+		var onde := GolpesColossos.centro(z)
+		get_tree().create_timer(0.55, false, true).timeout.connect(func() -> void:
+			if is_inside_tree() and main != null:
+				var pos := Vector3(onde.x, global_position.y + 0.3, onde.z)
 				if not has_meta("arena"):
 					pos.y = main.altura(pos) + 0.3
-				main._make_enemy("enfumado", pos)
+				main._make_enemy("enfumado", pos))
 
 
 ## Ato 2: os Sinos Mudos brotam em volta do Silêncio.
 func _ato_dois() -> void:
 	fase = 2
-	lagrima_cd = 2.5
-	_efeito_ato()
+	ato_falta = true
 	if not Rede.cliente():
 		_spawn_anchors("mudo")
 	_anunciar("%s\nTrês sinos negros calam o Sino-Brasa. Enquanto houver um de pé, o Silêncio quase não sente dor e se refaz.\nQuebre os Sinos Mudos!" % ATOS[2])
-
-
-## Estrondo, badalada e anel lilás quando muda o ato (anfitrião e convidados).
-func _efeito_ato() -> void:
-	Fx.play_em("estrondo", global_position, 4.0)
-	Fx.play("sino", -4.0, 0.0)
-	Fx.shake(0.7)
-	Util.ring(main, global_position, Color(0.6, 0.45, 0.95), 16.0)
-	Fx.burst(global_position + Vector3(0, 3.0, 0), Color(0.35, 0.25, 0.55), 40, 8.0, 0.3, 1.2)
 
 
 ## Aviso grande no meio da tela para todos.

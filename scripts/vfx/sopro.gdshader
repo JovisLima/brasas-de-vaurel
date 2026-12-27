@@ -1,5 +1,5 @@
 // Jorro de tinta que sai do capuz, bate no chão e corre em frente: um tubo sobre uma curva (A, controle, fim), que engorda,
-// com cerdas correndo ao longo e rachas claras por dentro. Só visual. Uso: vfx_tinta.sopro (_roda: u volta, v ao longo).
+// com cerdas de seda correndo ao longo. Só visual. Uso: vfx_tinta.sopro (_roda: u volta, v ao longo).
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 #include "res://scripts/vfx/comum.gdshaderinc"
@@ -42,8 +42,8 @@ void vertex() {
 	float gomo = sin(u * metros * 0.9 - t * 21.0) * 0.12 + sin(u * metros * 0.37 - t * 13.0 + 1.0) * 0.14;
 	float nervo = textureLod(ruidos, vec2(UV.x * 1.0, u * metros * 0.03 - t * 0.9) + semente, 2.0).g;
 	float r = mix(grosso.x, grosso.y, pow(u, 0.8)) * (0.86 + gomo + 0.5 * (nervo - 0.4));
-	// a cabeça do jato é uma língua, e a cauda afina
-	r *= sqrt(clamp((1.0 - UV.y) / 0.1, 0.0, 1.0)) * mix(1.0, sqrt(clamp(UV.y / 0.12, 0.0, 1.0)), step(0.001, cauda));
+	// a cabeça do jato é uma língua comprida, a cauda afina, e no fim o que sobra murcha
+	r *= pow(clamp((1.0 - UV.y) / 0.3, 0.0, 1.0), 0.62) * mix(1.0, sqrt(clamp(UV.y / 0.25, 0.0, 1.0)), step(0.001, cauda)) * pow(1.0 - cauda, 0.45);
 	vec3 fora = l * cos(a) + c * sin(a);
 	p += fora * r;
 	// rente ao chão ele se espalha
@@ -58,20 +58,20 @@ void vertex() {
 
 void fragment() {
 	float m = v_u * metros;
-	float cerda = texture(ruidos, vec2(v_a * 2.0 + semente, m * 0.03 - t * 0.85)).r;
-	float feixe = texture(ruidos, vec2(v_a * 1.0 + semente * 2.0, m * 0.018 - t * 0.6)).g;
-	float veio = texture(ruidos, vec2(v_a * 1.0 + 0.3, m * 0.05 - t * 1.1) + semente).a;
-	float some = clamp((t - dura) / (corre + vida), 0.0, 1.0);
+	float torce = v_a + m * 0.012;
+	float cerda = texture(ruidos, vec2(torce * 3.0 + semente, m * 0.016 - t * 0.75)).r;
+	float feixe = texture(ruidos, vec2(torce * 2.0 + semente * 2.0, m * 0.011 - t * 0.55)).g;
+	float some = clamp((t - dura) / (corre * 0.7 + vida), 0.0, 1.0);
 	float raso = 1.0 - abs(normalize(v_n).z);
-	float grao = cerda * 0.6 + feixe * 0.5 - 0.42 * pow(raso, 3.0);
-	float corta = 0.12 + some * 1.05;
+	float grao = cerda * 0.55 + feixe * 0.45;
+	// a beira do tubo é de cerdas soltas, e o fim o desfia inteiro
+	float corta = 0.12 + some * 0.95 + 0.62 * pow(raso, 2.2);
 	float w = fwidth(grao) + 0.03;
 	float a = smoothstep(corta, corta + w, grao);
-	float beira = a * (1.0 - smoothstep(corta + w, corta + w + 0.12, grao));
-	float pulso = 0.6 + 0.4 * sin(m * 0.8 - t * 24.0);
-	float racha = smoothstep(0.62, 0.8, veio + 0.12 * pulso) * (1.0 - 0.7 * raso) * (1.0 - some);
-	vec3 cor = mix(cor_borda, cor_media, smoothstep(0.4, 0.85, feixe * 0.6 + cerda * 0.4) * 0.8);
+	float seda = smoothstep(0.55, 0.88, grao);
+	float fio = smoothstep(0.74, 0.86, feixe) * (0.6 + 0.4 * sin(m * 0.8 - t * 24.0)) * (1.0 - some);
+	vec3 cor = mix(cor_borda, cor_media, smoothstep(0.4, 0.8, feixe) * 0.8);
 	float cobre = a * corpo;
-	ALBEDO = cor * cobre * (1.0 - 0.8 * racha) + (mix(cor_luz, cor_miolo, 0.5 * pulso) * racha * 1.5 + cor_luz * (beira * 0.4 + pow(raso, 3.0) * 0.2)) * a * brilho;
+	ALBEDO = cor * cobre + (cor_luz * (seda * (0.2 + 0.34 * raso) + fio * 0.5) + cor_miolo * fio * fio * 0.18) * a * brilho * (1.0 - 0.6 * some) * smoothstep(0.1, 0.6, t / corre);
 	ALPHA = cobre;
 }

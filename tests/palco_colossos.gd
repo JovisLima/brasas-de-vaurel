@@ -320,7 +320,7 @@ func _quieto() -> void:
 	c.attack_cd = 1e9
 	c._area_cd = 1e9
 	c._lancar_cd = 1e9
-	for k in ["pedra_cd", "eco_cd", "toll_cd", "onda_cd", "lagrima_cd", "chamar_cd", "mud_cd", "summon_cd"]:
+	for k in ["pedra_cd", "eco_cd", "toll_cd", "chamar_cd", "mud_cd", "summon_cd"]:
 		if k in c:
 			c.set(k, 1e9)
 

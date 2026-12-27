@@ -176,6 +176,35 @@ const KITS := {
 			"zonas": [{"forma": RODA, "frente": 3.0, "lado": -4.2, "a": 1.2, "t": 0.6, "dano": 0.0}, {"forma": RODA, "frente": 3.0, "lado": 4.2, "a": 1.2, "t": 0.68, "dano": 0.0},
 				{"forma": RODA, "frente": 6.2, "lado": 0.0, "a": 1.2, "t": 0.76, "dano": 0.0}]},
 	},
+	"silencio": {
+		# a garra desce atravessada, do alto até rente ao chão do outro lado; do segundo ato em diante vem a outra mão atrás
+		"garras": {"clipe": "garras", "lados": true, "bate": 28, "quadros": 56, "solta": 43, "anda": 1.0, "de": 1.5, "ate": 8.0, "vila": true, "segue": "garras_2", "segue_fase": 2,
+			"zonas": [{"forma": CONE, "a": 7.4, "b": 0.78, "c": 1.0, "dano": 1.4}]},
+		"garras_2": {"clipe": "garras", "lados": true, "bate": 28, "quadros": 56, "solta": 43, "anda": 1.0, "de": 1.5, "ate": 8.0, "corrente": true,
+			"zonas": [{"forma": CONE, "a": 7.4, "b": 0.78, "c": 1.0, "dano": 1.2}]},
+		# enrola o manto no corpo e abre a saia rodando: colado nele, por baixo do pano, não pega
+		"manto": {"clipe": "manto", "bate": 36, "quadros": 82, "solta": 60, "anda": 0.0, "de": 4.0, "ate": 9.6, "cd": 6.0, "torce": 0.0,
+			"zonas": [{"forma": RODA, "a": 9.4, "b": 4.9, "dano": 1.5}]},
+		# mergulha os braços na própria sombra e puxa três vezes: a mão sobe do chão em volta de cada um e se fecha
+		"maos": {"clipe": "maos", "bate": 36, "quadros": 104, "solta": 80, "anda": 0.0, "de": 0.0, "ate": 19.0, "cd": 10.0, "peso": 1.3, "troca": true, "antecipa": 0.25, "no_ritmo": true,
+			"zonas": [{"forma": RODA, "em": "cada", "a": 1.9, "dano": 0.8}, {"forma": RODA, "em": "cada", "lado": -2.9, "a": 1.9, "t": 0.5, "dano": 0.8},
+				{"forma": RODA, "em": "cada", "lado": 2.9, "a": 1.9, "t": 1.0, "dano": 0.8}]},
+		# rege: puxa o som do mundo para as mãos por dois segundos e corta. A Onda Muda (saia do círculo)
+		"onda_muda": {"clipe": "onda_muda", "bate": 66, "quadros": 114, "solta": 88, "anda": 0.0, "de": 0.0, "ate": 18.0, "cd": 14.0, "grande": true, "troca": true, "torce": 0.0,
+			"zonas": [{"forma": RODA, "a": 12.5, "fixo": 34.0}]},
+		# segundo ato: chora com as mãos no rosto, sem parar de deslizar; as lágrimas caem em volta de cada um
+		"lagrimas": {"clipe": "lagrimas", "bate": 40, "quadros": 86, "solta": 62, "anda": 1.0, "de": 0.0, "ate": 26.0, "cd": 9.0, "peso": 1.4, "fase": 2, "antecipa": 0.5,
+			"zonas": [{"forma": RODA, "em": "cada", "a": 2.6, "t": 0.6, "fixo": 24.0}, {"forma": RODA, "em": "cada", "frente": 3.4, "lado": 1.2, "a": 2.6, "t": 1.0, "fixo": 24.0},
+				{"forma": RODA, "em": "cada", "frente": -1.6, "lado": -3.0, "a": 2.6, "t": 1.4, "fixo": 24.0}]},
+		# terceiro ato: enche o vazio do capuz e despeja a noite no chão, reto à frente
+		"sopro": {"clipe": "sopro", "bate": 44, "quadros": 106, "solta": 80, "anda": 0.0, "de": 3.0, "ate": 18.0, "cd": 11.0, "peso": 1.6, "fase": 3, "um_so": true,
+			"zonas": [{"forma": LINHA, "frente": 3.0, "a": 16.0, "b": 1.2, "c": 2.4, "vel": 26.0, "dano": 1.5}, {"forma": LINHA, "frente": 3.0, "a": 16.0, "b": 1.2, "c": 2.4, "t": 0.5, "vel": 40.0, "dano": 1.5}]},
+		# abre o ar como uma cortina: um Enfumado sai de cada rasgo (boss._abrir_a_noite; não entra no sorteio)
+		"invocar": {"clipe": "invocar", "bate": 38, "quadros": 82, "solta": 58, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0,
+			"zonas": [{"forma": RODA, "frente": 4.5, "lado": -5.0, "a": 1.6, "dano": 0.0}, {"forma": RODA, "frente": 4.5, "lado": 5.0, "a": 1.6, "dano": 0.0}]},
+		# muda o ato: desaba na própria sombra e se ergue dela (boss._silencio_process)
+		"ato": {"clipe": "rugido", "bate": 42, "quadros": 92, "solta": 70, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "zonas": []},
+	},
 }
 
 

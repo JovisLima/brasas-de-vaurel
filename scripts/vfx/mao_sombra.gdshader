@@ -36,6 +36,9 @@ void vertex() {
 	float impulso = smoothstep(fecha - 0.22, fecha - 0.04, ti) * (1.0 - step(fecha, ti)) * 0.25;
 	float treme = 0.03 * sin(ti * 41.0 + v_sem * 20.0) * aperto * exp(-max(0.0, ti - fecha) * 5.0);
 	float ang = mix(-aberta - impulso, fechada + INSTANCE_CUSTOM.z, aperto) + treme;
+	// as juntas do dedo
+	float junta = exp(-pow((k - 0.36) / 0.08, 2.0)) + 0.8 * exp(-pow((k - 0.68) / 0.07, 2.0));
+	VERTEX.z *= 0.86 + 0.34 * junta;
 	// dobra mais na ponta do que no pé
 	float dobra = ang * (0.25 + 0.75 * k);
 	float s = sin(dobra);
@@ -54,6 +57,8 @@ void fragment() {
 	ALBEDO = mix(cor_borda, cor_media, smoothstep(0.4, 0.85, cerda * 0.5 + feixe * 0.5) * 0.9);
 	ROUGHNESS = 0.72;
 	SPECULAR = 0.3;
-	float racha = smoothstep(0.66, 0.8, texture(ruidos, vec2(a * 0.16 + v_sem, v_k * 0.5)).a) * v_acende;
-	EMISSION = cor_luz * raso * (0.28 + 0.9 * v_acende) * brilho + mix(cor_luz, cor_miolo, v_acende) * racha * 1.2 * brilho;
+	float racha = smoothstep(0.8, 0.9, texture(ruidos, vec2(a * 0.16 + v_sem, v_k * 0.35)).a) * v_acende;
+	// a luz fria só pega nas costas do dedo, e some para o pé
+	float alto_ = smoothstep(0.05, 0.6, v_k);
+	EMISSION = cor_luz * raso * smoothstep(0.25, 0.7, cerda * 0.4 + feixe * 0.6) * alto_ * (0.3 + 0.35 * v_acende) * brilho + mix(cor_luz, cor_miolo, 0.5 * v_acende) * racha * 0.7 * brilho;
 }

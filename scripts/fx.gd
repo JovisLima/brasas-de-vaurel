@@ -734,6 +734,34 @@ func pausa_acerto(nos: Array, segundos: float) -> void:
 
 # ---------------------------------------------------------------- câmera
 
+var _abafador: AudioEffectLowPassFilter
+var _abafando: Tween
+
+
+## O mundo inteiro fica abafado, como debaixo d'água, para quem está a menos de `alcance` m de `pos`: fecha em `sobe` s,
+## segura `fica` s e abre em `some` s.
+func abafar(pos: Vector3, sobe: float, fica: float, some: float, alcance: float = 34.0) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam != null and cam.global_position.distance_to(pos) > alcance + 14.0:
+		return
+	var bus := AudioServer.get_bus_index("Master")
+	if _abafador == null:
+		_abafador = AudioEffectLowPassFilter.new()
+		_abafador.cutoff_hz = 18000.0
+		_abafador.resonance = 0.35
+		AudioServer.add_bus_effect(bus, _abafador, 0)
+	AudioServer.set_bus_effect_enabled(bus, 0, true)
+	if _abafando != null:
+		_abafando.kill()
+	_abafando = create_tween()
+	# em oitavas: assim o ouvido sente fechar por igual
+	var oitava := func(k: float) -> void: _abafador.cutoff_hz = pow(2.0, k)
+	_abafando.tween_method(oitava, log(_abafador.cutoff_hz) / log(2.0), 8.2, maxf(0.05, sobe)).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	_abafando.tween_interval(fica)
+	_abafando.tween_method(oitava, 8.2, 14.1, maxf(0.05, some)).set_ease(Tween.EASE_IN)
+	_abafando.tween_callback(func() -> void: AudioServer.set_bus_effect_enabled(bus, 0, false))
+
+
 ## Tremor de câmera (e vibração do controle): 0.2 leve, 0.5 forte, 1.0 máximo.
 func shake(amount: float) -> void:
 	entrada.vibrar(amount)

@@ -111,7 +111,7 @@ func _run() -> void:
 			de.y = main.altura(de) + 0.2
 			c.global_position = de
 			c.visual.rotation.y = Util.yaw_for(Vector3(0, 0, 1))
-			for k in ["attack_cd", "_area_cd", "_lancar_cd", "pedra_cd", "eco_cd", "toll_cd", "onda_cd", "lagrima_cd", "chamar_cd", "mud_cd", "summon_cd"]:
+			for k in ["attack_cd", "_area_cd", "_lancar_cd", "pedra_cd", "eco_cd", "toll_cd", "chamar_cd", "mud_cd", "summon_cd"]:
 				if k in c:
 					c.set(k, 1e9)
 			await _passar(1.0)

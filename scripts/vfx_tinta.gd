@@ -136,7 +136,8 @@ static func sopro(raiz: Node, de: Vector3, meio: Vector3, fim: Vector3, pal: Dic
 	return mi
 
 
-## Fresta em pé no ar, preta por dentro. op: "tam" (Vector2 em m, 4 × 7), "abre" (0,22 s), "dura" (1,1 s aberta), "fecha" (0,35 s), "atraso".
+## Fresta em pé no ar, preta por dentro, com pinceladas que lhe fazem a beira. op: "tam" (Vector2 em m, 4 × 7), "abre" (0,22 s),
+## "dura" (1,1 s aberta), "fecha" (0,35 s), "beira" (true), "atraso".
 static func rasgo(raiz: Node, pos: Vector3, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -152,6 +153,17 @@ static func rasgo(raiz: Node, pos: Vector3, pal: Dictionary, op: Dictionary = {}
 	var mi := Malhas._peca(raiz, "Rasgo", Malhas._quadro(), m, pos, 0.0)
 	mi.custom_aabb = AABB(Vector3(-tam.x, -1.0, -tam.x), Vector3(tam.x * 2.0, tam.y + 2.0, tam.x * 2.0))
 	Malhas._relogio(mi, m, dura + fecha, op)
+	var cam := raiz.get_viewport().get_camera_3d()
+	if bool(op.get("beira", true)) and cam != null:
+		var olho := cam.global_position - pos
+		var lado := Vector3(olho.z, 0, -olho.x).normalized()
+		var lista: Array = []
+		for i in 6:
+			var s := 1.0 if i % 2 else -1.0
+			var k := 1.0 + 0.22 * (i / 2)
+			lista.append({"de": pos + Vector3(0, tam.y * randf_range(0.0, 0.12), 0) + lado * s * tam.x * 0.08, "ate": pos + Vector3(0, tam.y * randf_range(0.92, 1.2), 0) + lado * s * tam.x * randf_range(-0.05, 0.2),
+				"por": pos + Vector3(0, tam.y * randf_range(0.4, 0.6), 0) + lado * s * tam.x * 0.66 * k, "larg": 0.36 / k, "atraso": 0.03 * i, "torce": 0.4})
+		pinceladas(raiz, lista, pal, {"dura": float(op.get("abre", 0.22)), "espera": dura * 0.8, "vida": 0.6, "sobe": 1.4, "fio": 0.8, "ordem": 3.0, "atraso": float(op.get("atraso", 0.0))})
 	return mi
 
 

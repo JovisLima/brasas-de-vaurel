@@ -26,6 +26,7 @@ varying float v_sem;
 varying float v_passou; // s desde que o pincel passou por aqui
 varying float v_solto;  // 0 inteira, 1 desfeita
 varying float v_claro;
+varying float v_cima;   // que lado da fita está para cima: é nele que a luz fria pega
 
 vec3 na_curva(vec3 b, vec3 c, float u) {
 	return 2.0 * u * (1.0 - u) * b + u * u * c;
@@ -56,6 +57,7 @@ void vertex() {
 	vec3 olho = normalize(CAMERA_POSITION_WORLD - p);
 	vec3 lado = normalize(cross(tg, olho) + vec3(1e-4, 0.0, 0.0));
 	lado = gira(lado, tg, feitio.y * (u - 0.4));
+	v_cima = clamp(lado.y * 1.6, -1.0, 1.0);
 	// gorda depois do começo, fina nas pontas; a cabeça do pincel é redonda
 	float forma = pow(max(0.0, sin(PI * (0.04 + 0.94 * pow(u, 0.78)))), 0.6);
 	float cabeca = sqrt(clamp(v_passou / (corre * 0.12 + 0.004), 0.0, 1.0));
@@ -78,23 +80,26 @@ void fragment() {
 	float corta = mix(0.1, 0.42, enxuto) + v_solto * (1.25 + 0.4 * nuvem);
 	float mole = fwidth(cheio) + 0.03;
 	float a = smoothstep(corta, corta + mole, cheio);
-	float beira = a * (1.0 - smoothstep(corta + mole, corta + mole + 0.16, cheio));
+	// a tinta é preta; o que a desenha é a luz fria raspando no lado de cima, falhada, mais larga onde o pincel apertou
+	float cimo = smoothstep(-0.15, 0.75, v * v_cima);
+	float beira = a * exp(-max(0.0, cheio - corta - mole) * 7.0) * cimo * smoothstep(0.32, 0.62, nuvem * 0.6 + feixe * 0.45);
 	// o fio do meio: torto, falhado, aceso de uma vez na pancada
 	float estalo = step(estala, t) * exp(-max(0.0, t - estala) * 7.0);
 	float meio = v + (feixe - 0.5) * 0.7 + sin(v_m * 1.1 + v_sem * 20.0) * 0.08;
-	float grosso = mix(0.05, 0.17, estalo) * (0.5 + nuvem);
+	float grosso = mix(0.04, 0.1, estalo) * (0.45 + 0.9 * nuvem);
 	float racha = (1.0 - smoothstep(grosso * 0.45, grosso, abs(meio))) * smoothstep(0.3, 0.5, nuvem + 0.35 * estalo) * smoothstep(0.02, 0.12, u) * (1.0 - smoothstep(0.86, 0.98, u));
 	float fresca = exp(-max(0.0, v_passou) * 16.0);
 	float acende = fio * (0.18 + 0.95 * estalo + 0.5 * fresca) * (1.0 - v_solto);
 	vec3 cor = mix(cor_borda, cor_media, smoothstep(0.42, 0.85, feixe * 0.55 + cerda * 0.45) * 0.75);
 	float cobre = a * corpo;
-	vec3 luz = mix(cor_luz, cor_miolo, clamp(estalo * 0.9 + 0.25 * fresca, 0.0, 1.0));
-	ALBEDO = cor * cobre * (1.0 - racha * min(1.0, acende)) + luz * racha * a * acende * 1.35 * brilho + cor_luz * beira * (0.3 + 0.5 * estalo + 0.4 * fresca) * fio * brilho * (1.0 - 0.7 * v_solto);
+	// só o eixo do fio chega ao branco
+	vec3 luz = mix(cor_luz, cor_miolo, clamp(estalo * 0.95 + 0.2 * fresca, 0.0, 1.0) * (1.0 - smoothstep(0.1, 0.75, abs(meio) / grosso)));
+	ALBEDO = cor * cobre * (1.0 - racha * min(1.0, acende)) + luz * racha * a * acende * 1.25 * brilho + cor_luz * beira * (0.42 + 0.4 * estalo + 0.3 * fresca) * fio * brilho * (1.0 - 0.6 * v_solto);
 	ALPHA = cobre;
 	if (v_claro > 0.0) {
 		// só o fio: risco fino e frio, sem corpo
 		float so = smoothstep(0.0, 0.7, dentro_) * (1.0 - v_solto) * smoothstep(0.25, 0.5, nuvem + 0.3 * fresca);
-		ALBEDO = mix(ALBEDO, mix(cor_luz, cor_miolo, 0.35 + 0.65 * fresca) * so * brilho, v_claro);
+		ALBEDO = mix(ALBEDO, mix(cor_luz, cor_miolo, 0.12 + 0.6 * fresca) * so * brilho * 0.85, v_claro);
 		ALPHA = mix(ALPHA, so * 0.35, v_claro);
 	}
 }
