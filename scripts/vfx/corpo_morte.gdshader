@@ -30,6 +30,7 @@ uniform vec3 come_fio : source_color = vec3(1.0, 0.85, 0.5);
 uniform vec3 come_cor : source_color = vec3(1.0, 0.35, 0.05);
 
 #include "res://scripts/vfx/quebra.gdshaderinc"
+#include "res://scripts/pintura_acesa.gdshaderinc"
 
 void vertex() {
 	if (come_modo == 1 && come > 0.0) {
@@ -54,8 +55,7 @@ void fragment() {
 	nb /= nb.x + nb.y + nb.z;
 	vec4 r1 = texture(ruidos, p.zy * 0.16) * nb.x + texture(ruidos, p.xz * 0.16) * nb.y + texture(ruidos, p.xy * 0.16) * nb.z;
 	float fino = texture(ruidos, (p.xy + p.zx) * 0.45).b;
-	float luz = max(cor.r, max(cor.g, cor.b));
-	float acesa = olhos == 0 ? step(cor.r + 0.12, cor.b) * smoothstep(0.55, 0.8, luz) : smoothstep(0.25, 0.45, cor.r - cor.b) * smoothstep(0.5, 0.8, luz);
+	float acesa = pintura_acesa(cor.rgb, olhos);
 	alb = max(alb, vec3(0.035, 0.032, 0.05));
 	vec3 emi = cor.rgb * cor_brilho * acesa * forca_olhos * (1.0 - apaga);
 	float rug = 0.9;

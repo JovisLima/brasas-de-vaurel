@@ -31,6 +31,8 @@ uniform vec3 cor_contraluz : source_color = vec3(0.62, 0.68, 0.9);
 varying vec3 v_p;
 varying vec3 v_n;
 
+#include "res://scripts/pintura_acesa.gdshaderinc"
+
 #ifdef MORTE
 #include "res://scripts/vfx/colosso_desfaz.gdshaderinc"
 #endif
@@ -160,12 +162,7 @@ void fragment() {
 
 	// olhos e o que já brilhava no modelo: a mesma máscara do inimigo_tripo, na cor do elemento
 	float luz = max(cor.r, max(cor.g, cor.b));
-	float acesa;
-	if (olhos == 0) {
-		acesa = step(cor.r + 0.12, cor.b) * smoothstep(0.55, 0.8, luz);
-	} else {
-		acesa = smoothstep(0.25, 0.45, cor.r - cor.b) * smoothstep(0.5, 0.8, luz);
-	}
+	float acesa = pintura_acesa(cor.rgb, olhos);
 	vec3 cor_olho = mix(mix(cor_luz, cor_miolo, 0.45), cor.rgb, 1.0 - longe);
 	emi += cor_olho * luz * acesa * forca_olhos * vivo;
 	if (modo == 4 && est.z > 0.01) {

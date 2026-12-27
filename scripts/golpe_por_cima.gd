@@ -81,11 +81,9 @@ func _de_cima(anim: Animation) -> Array:
 	return r
 
 
+## Quem não tem cintura (o Carapaçu, um casco só) não vira o tronco: vira o corpo inteiro (`torce` 0 no kit).
 func _achar_osso_do_giro() -> void:
-	_osso_giro = -1
-	for nome in ["coluna", "torre_a"]:
-		if _osso_giro < 0:
-			_osso_giro = get_skeleton().find_bone(nome)
+	_osso_giro = get_skeleton().find_bone("coluna")
 
 
 func _process(delta: float) -> void:

@@ -1,8 +1,8 @@
 ## Palco dos colossos: roda um golpe de cada vez, sem o mapa, e fotografa os instantes que importam (preparo, acerto,
 ## rescaldo). É o jeito rápido de conferir animação + efeito juntos: ~20 s por golpe com Vulkan por software.
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 --resolution 960x540 \
-##     res://tests/palco_colossos.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_lado|jogo_costas|cena|lado|lado2|perto|frente|tras|cima|ancora] [chao=vila|arena] [qualidade=alta] \
-##     [plantado=1] [ancoras=1] [longe=5.4] [de_lado=1.2] [recuo=1.0] [elemento=fogo] <colosso>:<golpe>[,<golpe>...] ...
+##     res://tests/palco_colossos.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_lado|jogo_costas|cena|lado|lado2|perto|frente|tras|cima|ancora|x,y,z,ax,ay,az] [chao=vila|arena] [qualidade=alta] \
+##     [plantado=1] [ancoras=1] [ladeira=12] [longe=5.4] [de_lado=1.2] [recuo=1.0] [elemento=fogo] <colosso>:<golpe>[,<golpe>...] ...
 ## `golpe` é o nome no kit do colosso (scripts/golpes_colossos.gd) ou "fase", "morte", "parado", "andar",
 ## "enfurecido" (parado já na fase 2: o que escapa do corpo; também usa tempos=).
 ## "todos" no lugar do golpe = o kit inteiro. filme=1 grava todos os quadros (para virar vídeo com ffmpeg); com
@@ -49,9 +49,14 @@ class Palco extends Node3D:
 	var preparo := false
 	const MURO_RAIO := 25.0
 	const MAPA_RAIO := 9999.0
+	## ladeira=12: chão inclinado (graus), com ondulação; 0 = plano.
+	static var ladeira := 0.0
 
-	func altura(_p) -> float:
-		return 0.0
+	func altura(p) -> float:
+		return morro(p)
+
+	static func morro(p: Vector3) -> float:
+		return 0.0 if ladeira == 0.0 else tan(deg_to_rad(ladeira)) * (p.x * 0.8 + p.z * 0.6) + 0.35 * sin(p.x * 0.45) * cos(p.z * 0.38)
 
 	func _make_enemy(_k, _p):
 		return null
@@ -141,6 +146,8 @@ func _ready() -> void:
 			recuo = float(a.substr(6))
 		elif a.begins_with("elemento="):
 			elemento = a.substr(9)
+		elif a.begins_with("ladeira="):
+			Palco.ladeira = float(a.substr(8))
 		elif a.begins_with("filme="):
 			filme = a.substr(6) == "1"
 		elif a == "sumindo=1":
@@ -171,7 +178,7 @@ func _ready() -> void:
 	Fx.world = palco
 	var piso := StaticBody3D.new()
 	var forma := CollisionShape3D.new()
-	forma.shape = WorldBoundaryShape3D.new()
+	forma.shape = WorldBoundaryShape3D.new() if Palco.ladeira == 0.0 else malha_do_morro().create_trimesh_shape()
 	piso.add_child(forma)
 	add_child(piso)
 	add_child(cam)
@@ -224,7 +231,7 @@ func _ambiente() -> void:
 	plano.size = Vector2(300, 300)
 	plano.subdivide_depth = 8
 	plano.subdivide_width = 8
-	chao.mesh = plano
+	chao.mesh = plano if Palco.ladeira == 0.0 else malha_do_morro()
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load("res://assets/texturas/chao/%s.jpg" % chao_tex)
 	m.uv1_triplanar = true
@@ -235,6 +242,28 @@ func _ambiente() -> void:
 	m.metallic_specular = 0.1
 	chao.material_override = m
 	add_child(chao)
+
+
+static func no_morro(p: Vector3) -> Vector3:
+	return Vector3(p.x, Palco.morro(p), p.z)
+
+
+static func malha_do_morro() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 120
+	for j in n + 1:
+		for i in n + 1:
+			var p := Vector3(i - n * 0.5, 0, j - n * 0.5)
+			p.y = Palco.morro(p)
+			st.add_vertex(p)
+	for j in n:
+		for i in n:
+			var k := j * (n + 1) + i
+			for v in [k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1]:
+				st.add_index(v)
+	st.generate_normals()
+	return st.commit()
 
 
 ## O chão e a luz das Arenas (exploracao._montar_arena), onde cada terra tem o seu chefe e a Sentinela sempre luta: a laje é
@@ -297,6 +326,12 @@ func _enquadrar() -> void:
 		"cima":
 			cam.global_position = p + Vector3(0, 26.0, 6.0)
 			cam.look_at(p + Vector3(0, 0, -4.0))
+		_:
+			# cam=x,y,z,ax,ay,az: de onde e para onde olha, em metros a partir dos pés dele (ele olha para -z)
+			var n := camera_de.split_floats(",")
+			if n.size() == 6:
+				cam.global_position = p + Vector3(n[0], n[1], n[2])
+				cam.look_at(p + Vector3(n[3], n[4], n[5]))
 
 
 func _foto(nome: String) -> void:
@@ -391,7 +426,7 @@ func _sumir(kind: String, golpes: Array) -> void:
 			await _novo(kind)
 			_quieto()
 			await _passar(0.2)
-			quem.global_position = c.global_position + Vector3(de_lado, 0, -longe)
+			quem.global_position = no_morro(c.global_position + Vector3(de_lado, 0, -longe))
 			if c.luta.kit.has(g):
 				await _passar(_disparar(g) * (absf(quando) if quando < 0.0 else 1.0))
 			elif g == "fase":
@@ -411,7 +446,7 @@ func _sumir(kind: String, golpes: Array) -> void:
 			await _novo(kind)
 			_quieto()
 			await _passar(0.2)
-			quem.global_position = c.global_position + Vector3(de_lado, 0, -longe)
+			quem.global_position = no_morro(c.global_position + Vector3(de_lado, 0, -longe))
 			await _passar(_disparar(g) * quando)
 			c.stun(4.0)
 			await _passar(1.6)
@@ -436,7 +471,7 @@ func _rodar(pedidos: Array) -> void:
 			print("PALCO CENA %d %s_%s" % [Engine.get_process_frames(), kind, g])
 			await _passar(1.2)
 			# bem à frente do lugar em que ele vai estar na hora da pancada
-			quem.global_position = c.global_position + Vector3(de_lado, 0, -(longe if g != "lancar" else 13.0) - (c.luta._metros(c.luta.kit[g]) if c.luta.kit.has(g) and not plantado else 0.0))
+			quem.global_position = no_morro(c.global_position + Vector3(de_lado, 0, -(longe if g != "lancar" else 13.0) - (c.luta._metros(c.luta.kit[g]) if c.luta.kit.has(g) and not plantado else 0.0)))
 			var nome := "%s_%s" % [kind, g]
 			if g in ["parado", "andar"]:
 				await _foto(nome)
@@ -466,6 +501,9 @@ func _rodar(pedidos: Array) -> void:
 						cam.global_position = junto + Vector3(3.0, 5.5, 8.0)
 						cam.look_at(junto + Vector3(0, 2.0, 0))
 				else:  # momento da luta que não é golpe: concha, engasga, seca, afinado, toque, rompe
+					if g == "concha":
+						c.shell_hp = 0.0
+						c._visual_estado()
 					c._evento(g)
 				var t0 := 0.0
 				for t: float in (tempos if not tempos.is_empty() else [0.3, 1.0, 1.8, 2.6, 3.3, 4.0, 4.7, 5.5]):

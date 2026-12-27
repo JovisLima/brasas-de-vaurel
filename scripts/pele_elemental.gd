@@ -197,6 +197,7 @@ func _montar(kind: String, el: String, corpo: Node3D) -> void:
 	var metros: float = corpo.altura / float(corpo._d["alt_arq"])
 	var pal := Elementos.paleta(el)
 	var carne: Dictionary = CARNE[el]
+	corpo.cor_furia = pal["energia"]
 	# o corpo: mesma cópia do material (quem pisca e prepara o golpe guarda a referência), outro shader
 	malha.mesh = d["malha"]
 	_mat_corpo = malha.material_override

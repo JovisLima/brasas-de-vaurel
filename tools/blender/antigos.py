@@ -11,7 +11,7 @@ import sys
 _aqui = os.path.dirname(os.path.abspath(__file__))
 _nome, __name__ = __name__, "antigos"
 for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "pesos_regioes.py", "golpes_colossos.py", "golpes_sentinela.py",
-           "golpes_arauto.py", "golpes_mae_lodo.py", "golpes_patas.py", "golpes_carapacu.py", "golpes_tecelao.py", "golpes_silencio.py",
+           "golpes_arauto.py", "golpes_mae_lodo.py", "golpes_patas.py", "chefes/rig_carapacu.py", "golpes_carapacu.py", "golpes_tecelao.py", "golpes_silencio.py",
            "mortes_colossos.py"):
     exec(open(os.path.join(_aqui, _f), encoding="utf-8").read(), globals())
 __name__ = _nome
@@ -237,52 +237,6 @@ for _n in GIGANTES:
     CRIATURAS[_n]["anim"] = anim_gigante(_n)
 
 
-def golpes_carapacu():
-    """Pinças: uma belisca à frente, uma varre de lado, as duas jogam gelo por cima da torre."""
-    def pinca(lado_, sgs):
-        def fn(t):
-            P = Pose()
-            arma = curva(t, [(0, 0), (0.36, 1), (0.48, 1.05), (GOLPE, 0), (1, 0)])
-            vai = curva(t, [(0, 0), (0.48, 0), (GOLPE, 1), (0.7, 1), (1, 0)])
-            for l, sg in LADOS:
-                k = 1.0 if sg == sgs else 0.25
-                P.gira(f"garra_{l}_a", X, -0.35 - 0.7 * arma * k + 0.45 * vai * k)
-                P.gira(f"garra_{l}_a", Y, sg * 0.3 * arma * k)
-                P.gira(f"garra_{l}_a", Z, sg * (0.35 * arma - 0.25 * vai) * k)
-                P.gira(f"garra_{l}_b", X, -0.25 - 0.5 * arma * k + 0.3 * vai * k)
-                P.gira(f"garra_{l}_c", Z, sg * (0.5 * arma - 0.15 * vai) * k)
-            P.gira("torre_a", X, -0.05 * arma + 0.08 * vai)
-            P.gira("torre_a", Y, sgs * (0.05 * arma - 0.05 * vai))
-            P.gira("cabeca", X, -0.1 * arma + 0.12 * vai)
-            return P
-        return fn
-
-    def varrer(t):
-        P = Pose()
-        arma = curva(t, [(0, 0), (0.38, 1), (0.46, 1), (0.66, -1), (0.8, -0.9), (1, 0)])
-        P.gira("garra_d_a", X, -0.35 - 0.2 * abs(arma))
-        P.gira("garra_d_a", Z, 0.85 * arma)
-        P.gira("garra_d_b", Z, 0.3 * arma)
-        P.gira("garra_d_c", Z, 0.4 * max(0, arma))
-        P.gira("garra_e_a", X, -0.35)
-        P.gira("garra_e_a", Z, 0.2 * arma)
-        P.gira("garra_e_b", X, -0.25)
-        P.gira("torre_a", Z, 0.12 * arma)
-        P.gira("torre_a", Y, 0.05 * arma)
-        return P
-
-    def lancar(t):
-        P = Pose()
-        arma = curva(t, [(0, 0), (0.3, -0.5), (0.5, -0.5), (0.62, 1), (0.75, 0.9), (1, 0)])
-        for l, sg in LADOS:
-            P.gira(f"garra_{l}_a", X, -0.35 - 0.95 * max(0, arma) + 0.4 * max(0, -arma))
-            P.gira(f"garra_{l}_b", X, -0.25 - 0.55 * max(0, arma))
-            P.gira(f"garra_{l}_c", Z, sg * 0.45 * max(0, arma))
-        P.gira("torre_a", X, 0.1 * max(0, -arma) - 0.07 * max(0, arma))
-        return P
-    return {"soco_d": (38, pinca("d", 1), False), "soco_e": (38, pinca("e", -1), False), "varrer": (42, varrer, False), "lancar": (44, lancar, False)}
-
-
 def golpes_tecelao():
     """Quatro braços: os dois de um lado chicoteiam, os quatro varrem, os de cima jogam a brasa."""
     def braco4(P, l, sg, i, sobe, frente, abre):
@@ -358,8 +312,7 @@ def anim_gigante_patas(nome, antiga, n, andar, molas, golpes):
     return fn
 
 
-CRIATURAS["col_carapacu"]["anim"] = anim_gigante_patas("col_carapacu", anim_carapacu, 4, (38, 0.64, 0.12, 0.05), [
-    Mola(["olho_torre_e", "olho_torre_d"], 2.5, 0.25), Mola(["garra_e_b", "garra_e_c", "garra_d_b", "garra_d_c"], 2.5, 0.45, 0.8)], golpes_carapacu())
+CRIATURAS["col_carapacu"]["anim"] = anim_gigante_patas("col_carapacu", anim_carapacu_novo, 3, (44, 0.64, 0.1, 0.06), MOLAS_CARA, socos_carapacu())
 CRIATURAS["col_tecelao"]["anim"] = anim_gigante_patas("col_tecelao", anim_tecelao, 3, (42, 0.62, 0.1, 0.04), [
     Mola([f"braco{i}_{l}_{s_}" for i in (1, 2) for l in "de" for s_ in "bc"], 3.0, 0.4, 0.9), Mola(["tear"], 1.6, 0.3), Mola(["cabeca"], 2.5, 0.5, 0.6)], golpes_tecelao())
 ANTIGOS = [*ANTIGOS_QUATRO, *ANTIGOS_DOIS, "ini_rastejante", "fen_escorpiao_sal", "ini_asa", "ini_vulto", *GIGANTES, "col_carapacu", "col_tecelao", "col_silencio"]

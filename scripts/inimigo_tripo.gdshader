@@ -5,7 +5,7 @@
 //   modo 2 = alado: asas batem (giram em volta do eixo da frente), patinhas balançam;
 //   modo 3 = fumaça: sem pernas, a base ondula e os braços balançam (igual ao Enfumado);
 //   modo 4 = caranguejo-ermitão (Carapaçu): oito patas em onda, duas garras na frente e a torre-concha
-//            que balança por cima. "rachada" acende veios na torre;
+//            que balança por cima. "rachada" abre fendas em brasa na torre;
 //   modo 5 = bolha que pula (Lodinho): o corpo amassa e estica no script, aqui só os bracinhos;
 //   modo 6 = Tecelão: patas de aranha embaixo (como o modo 1) e braços em cima;
 //   modo 7 = quatro patas (fauna, Brasalisco): pares em diagonal, cabeça que balança e rabo que abana.
@@ -34,7 +34,7 @@ uniform vec2 casco = vec2(0.36, 0.3);
 // fumaça: altura até onde a base ondula
 uniform float cauda_y = 0.35;
 uniform float ritmo = 5.0;
-// cor do brilho dos olhos/veios: 0 = lilás, 1 = brasa
+// cor do brilho dos olhos/veios: 0 = lilás, 1 = brasa, 2 = azul de gelo (pintura_acesa.gdshaderinc)
 uniform int olhos = 0;
 uniform float forca_olhos = 2.5;
 // caranguejo-ermitão: garras na frente (z acima de garra_z, entre o chão e garra_y), torre acima de torre_y
@@ -42,6 +42,8 @@ uniform float garra_z = 0.14;
 uniform float garra_y = 0.36;
 uniform float garra_x = 0.1;
 uniform float torre_y = 0.42;
+// peça que não racha com a concha (o sino, de bronze): x e z do meio dela, raio e de que altura para cima, em repouso
+uniform vec4 inteira = vec4(0.0);
 // 1 = pinta as regiões (garra vermelho, pata verde, torre azul) para ajustar os números
 uniform int ver_mascara = 0;
 // modelos de textura muito escura: clareia os tons baixos e acende a borda (não viram silhuetas pretas)
@@ -67,6 +69,8 @@ uniform vec3 est = vec3(0.0);
 uniform float brilho = 0.0;
 uniform float preparo = 0.0;
 uniform vec3 cor_preparo = vec3(1.0, 0.3, 0.08);
+// as fendas da torre andam com a pedra: da pose de agora para a de repouso (inimigo_tripo.gd, só com ela rachada)
+uniform mat4 repouso = mat4(1.0);
 #define andar mov.x
 #define golpe mov.y
 #define ciclo mov.z
@@ -77,6 +81,8 @@ uniform vec3 cor_preparo = vec3(1.0, 0.3, 0.08);
 
 varying vec3 pos_obj;
 varying vec3 mascara;
+
+#include "res://scripts/pintura_acesa.gdshaderinc"
 
 vec3 girar_x(vec3 p, float a) {
 	float c = cos(a);
@@ -210,9 +216,13 @@ float _h(vec3 p) {
 	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
 }
 
-// veios de rachadura: bordas de células (Voronoi) no espaço do modelo
-float veios(vec3 p) {
-	p *= 8.0;
+vec3 _dente(vec3 x) {
+	return abs(fract(x) - 0.5) * 2.0 - 0.5;
+}
+
+// fenda em pedra: distância até a beira de células (Voronoi) em zigue-zague
+float fendas(vec3 p) {
+	p += _dente(p.yzx * 1.7) * 0.2 + _dente(p.zxy * 4.3 + 0.3) * 0.07;
 	vec3 i = floor(p);
 	vec3 f = fract(p);
 	float d1 = 8.0;
@@ -222,12 +232,11 @@ float veios(vec3 p) {
 			for (int z = -1; z <= 1; z++) {
 				vec3 o = vec3(float(x), float(y), float(z));
 				vec3 c = i + o;
-				vec3 hv = vec3(_h(c), _h(c + 17.0), _h(c + 41.0));
-				float d = length(o + hv - f);
 				// só parte das células racha: as rachaduras ficam esparsas, não uma rede inteira
-				if (_h(c + 7.0) < 0.35) {
+				if (_h(c + 7.0) < 0.3) {
 					continue;
 				}
+				float d = length(o + vec3(_h(c), _h(c + 17.0), _h(c + 41.0)) - f);
 				if (d < d1) {
 					d2 = d1;
 					d1 = d;
@@ -237,7 +246,12 @@ float veios(vec3 p) {
 			}
 		}
 	}
-	return 1.0 - smoothstep(0.0, 0.05, d2 - d1);
+	return d2 - d1;
+}
+
+// distância medida em cima da parede: sem isto, onde a fenda corre rente a ela vira uma mancha larga
+float no_plano(float d, vec3 p) {
+	return d / clamp(length(vec2(dFdx(d), dFdy(d))) / max(length(vec2(length(dFdx(p)), length(dFdy(p)))) * 0.8, 1e-5), 0.05, 2.0);
 }
 
 void fragment() {
@@ -253,28 +267,37 @@ void fragment() {
 	ROUGHNESS = 0.9;
 	METALLIC = 0.0;
 	float luz = max(cor.r, max(cor.g, cor.b));
-	float acesa;
-	if (olhos == 0) {
-		acesa = step(cor.r + 0.12, cor.b) * smoothstep(0.55, 0.8, luz);
-	} else {
-		// brasa: laranja forte (muito vermelho, pouco azul)
-		acesa = smoothstep(0.25, 0.45, cor.r - cor.b) * smoothstep(0.5, 0.8, luz);
-	}
+	float acesa = pintura_acesa(cor.rgb, olhos);
 	float forca = forca_olhos;
 	vec3 extra = vec3(0.0);
 	// colossos na fase 2: o que brilha pulsa mais forte e acende um pouco mais em volta
 	forca *= 1.0 + furia * (1.2 + 0.6 * sin(TIME * 5.0));
 	if (olhos == 1) {
 		acesa = max(acesa, furia * smoothstep(0.12, 0.3, cor.r - cor.b) * smoothstep(0.35, 0.6, luz) * 0.6);
+	} else if (olhos == 2) {
+		// o gelo pendurado e o que resta de vidro nas janelas
+		acesa = max(acesa, furia * smoothstep(0.17, 0.3, cor.b - cor.r) * smoothstep(0.25, 0.45, cor.b) * 0.45);
 	} else {
 		acesa = max(acesa, furia * step(cor.r + 0.06, cor.b) * smoothstep(0.4, 0.65, luz) * 0.6);
 	}
-	if (modo == 4) {
-		if (rachada > 0.01) {
-			float t = smoothstep(torre_y, torre_y + 0.1, pos_obj.y);
-			extra = vec3(1.0, 0.42, 0.12) * veios(pos_obj) * t * rachada * (2.6 + 0.8 * sin(TIME * 3.0));
-			ALBEDO *= 1.0 - 0.15 * rachada * t;
-		}
+	if (modo == 4 && rachada > 0.01) {
+		// a concha partida: fendas tortas de largura desigual, com ramos finos saindo delas; a beira é pedra lascada e
+		// escura, e a brasa que ele guarda aparece no fundo
+		vec3 p = (repouso * vec4(pos_obj, 1.0)).xyz;
+		// só o castelo e a borda do casco em volta dele: os joelhos das patas chegam à mesma altura
+		float abre = smoothstep(torre_y - 0.02, torre_y + 0.07, p.y) * (1.0 - smoothstep(0.24, 0.3, length(p.xz + vec2(0.0, 0.05)))) * min(rachada, 1.0);
+		abre *= 1.0 - step(length(p.xz - inteira.xy), inteira.z) * step(inteira.w, p.y);
+		float onde = 0.5 + 0.5 * sin(p.x * 19.0 + 1.7 * sin(p.y * 14.0)) * sin(p.z * 17.0 + p.y * 11.0 + 0.8);
+		float d = no_plano(fendas(p * 5.2), p * 5.2);
+		float ramo = no_plano(fendas(p * 13.0 + 3.7), p * 13.0);
+		float larga = mix(0.01, 0.085, onde * onde) * abre + 0.0001;
+		float fina = mix(0.015, 0.06, onde) * abre * exp(-d * 6.0) + 0.0001;
+		float fenda = max(1.0 - smoothstep(larga * 0.6, larga, d), 0.8 - 0.8 * smoothstep(fina * 0.4, fina, ramo));
+		// o que ainda é pedra por cima da brasa segue o desenho da parede: a fenda larga não vira uma tira lisa
+		float fundo = (1.0 - smoothstep(0.0, larga * 0.7, d)) * smoothstep(0.03, 0.3, luz);
+		float beira = max(1.0 - smoothstep(larga, larga * 3.0 + 0.02, d), 0.7 - 0.7 * smoothstep(fina, fina * 2.5, ramo));
+		ALBEDO *= 1.0 - 0.82 * beira * abre;
+		extra = mix(vec3(0.8, 0.09, 0.01), vec3(1.0, 0.4, 0.09), fundo) * fenda * abre * rachada * (0.6 + 0.9 * fundo) * (1.0 + 0.3 * sin(TIME * 2.6 + p.y * 16.0));
 	}
 	if (ver_mascara == 1) {
 		ALBEDO = mascara;

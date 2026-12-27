@@ -252,23 +252,78 @@ def _fora(l, dx, dy=0.0):
     return (dx if l == "d" else -dx, dy)
 
 
-_com_morte("col_carapacu", lambda fases: golpe_patas(fases, 104, 56, {
-    "raiz.z": [(0, 0), (8, 0.02, 'f'), (22, -0.075, 'b'), (26, -0.065, 'f'), (44, -0.05), (56, -0.2, 'b'), (59, -0.19, 'f'), (63, -0.2, 'b'), (104, -0.2)],
-    "raiz.y": [(0, 0), (8, 0.045, 'f'), (22, 0.03), (56, -0.02, 'b'), (104, -0.02)],
-    "raiz.x": [(0, 0), (22, 0.035, 'b'), (44, 0.02), (56, 0.0), (104, 0)],
-    "corpo.lado": [(0, 0), (8, -0.05), (22, 0.24, 'b'), (30, 0.2), (44, 0.12), (56, -0.06, 'b'), (64, 0.0), (104, 0.0)],
-    "corpo.frente": [(0, 0), (8, -0.18, 'f'), (22, 0.02), (44, -0.08), (56, 0.08, 'b'), (104, 0.08)],
-    "torre_a.lado": [(0, 0), (22, -0.04), (30, 0.1), (44, 0.02), (56, 0.0), (62, -0.12, 'f'), (72, 0.05), (84, 0.02), (104, 0.02)],
-    "torre_a.frente": [(0, 0), (56, 0), (61, 0.08, 'f'), (72, -0.02), (104, 0.0)],
-    "cabeca.frente": [(0, 0), (8, -0.2, 'f'), (22, 0.1), (44, -0.25), (56, 0.2, 'b'), (80, 0.25), (104, 0.25)],
-    "cabeca.y": [(0, 0), (44, -0.03), (70, 0.04), (104, 0.05)],
-    "garra_d.dedo": [(0, 0), (8, 0.7, 'f'), (22, 0.2), (44, 0.4), (58, 0.9, 'b'), (72, 0.6), (80, 0.75), (90, 0.55), (104, 0.55)],
-    "garra_e.dedo": [(0, 0), (8, 0.8, 'f'), (22, 0.3), (44, 0.3), (58, 0.8, 'b'), (76, 0.5), (84, 0.62), (96, 0.45), (104, 0.45)],
-}, {"garra_d": ([(4, (0.14, -0.33, 0.24)), (9, (0.3, -0.26, 0.5), 'f'), (22, (0.3, -0.38, 0.03), 'b'), (44, (0.3, -0.38, 0.03)), (57, (0.44, -0.34, 0.03), 'b'), (104, (0.44, -0.34, 0.03))], [(1, 0), (8, 1), (104, 1)]),
-    "garra_e": ([(4, (-0.14, -0.33, 0.24)), (9, (-0.3, -0.24, 0.55), 'f'), (26, (-0.24, -0.4, 0.03), 'b'), (44, (-0.24, -0.4, 0.03)), (57, (-0.42, -0.36, 0.03), 'b'), (104, (-0.42, -0.36, 0.03))], [(1, 0), (8, 1), (104, 1)])},
-    extra=lambda P, f, sg=1: P.gira("corpo", X, 0.014 * tr(f, [(28, 0), (52, 1, 'l'), (56, 0)]) * math.sin(f * 2.9)),
-    patas={**{f"pata{i}_d": [(12 + i, 22, _fora("d", 0.05)), (47, 56, _fora("d", 0.1, 0.0))] for i in range(1, 5)},
-           **{f"pata{i}_e": [(46 + i, 57, _fora("e", 0.09))] for i in range(1, 5)}}))
+# Carapaçu: o tranco joga o castelo para um lado, o sino arrebenta da trave e sai voando por cima da cabeça dele; o lado de lá
+# ainda tenta erguer a pedra, perde, e ele tomba com a torre torta e as patas de cima encolhidas. O sino bate no chão à frente.
+SINO_SOLTA, SINO_CHAO = 23, 59
+
+
+def _sino_cai(g):
+    """Depois de `SINO_SOLTA` o sino não é mais da torre: voa, bate no chão no `SINO_CHAO`, quica e deita de lado."""
+    malha = next(o for o in bpy.data.objects if o.type == 'MESH' and "sino" in o.vertex_groups)
+    gi = malha.vertex_groups["sino"].index
+    pele = [v.co.copy() for v in malha.data.vertices if any(x.group == gi and x.weight > 0.5 for x in v.groups)]
+
+    def depois(esq, po, f):
+        M = esq.fk(po)
+        if f <= SINO_SOLTA:
+            g.sino_de = M["sino"].copy()
+            return
+        locais = [esq.rep["sino"].inverted() @ v for v in pele]
+        meio = sum(locais, Vector()) / len(locais)
+        q0, c0 = g.sino_de.to_quaternion(), g.sino_de @ meio
+        c1 = Vector((0.06, -0.62, 0.0))
+        # deitado: a boca (ponta do osso) para o lado e um pouco para a frente
+        deita = Vector((0, 1, 0)).rotation_difference(Vector((0.85, -0.5, -0.12)))
+        d = deita @ q0.inverted()
+        eixo, ang = d.to_axis_angle()
+        if eixo.x < 0:  # a volta que tomba para a frente
+            eixo, ang = -eixo, TAU - ang
+        u = min(1.0, (f - SINO_SOLTA) / (SINO_CHAO - SINO_SOLTA))
+        q = Quaternion(eixo, ang * u) @ q0
+        s_ = f - SINO_CHAO
+        if s_ > 0:  # chocalha até parar
+            q = Quaternion((0.85, -0.5, 0.0), 0.3 * math.exp(-s_ / 6.0) * math.sin(s_ * 0.75)) @ q
+        anda = u + (0.09 * (1 - math.exp(-s_ / 5.0)) if s_ > 0 else 0.0)
+        c = Vector((c0.x + (c1.x - c0.x) * anda, c0.y + (c1.y - c0.y) * anda, 0.0))
+        baixo = min((q @ (v - meio)).z for v in locais)
+        if u < 1.0:
+            sobe = 0.13
+            chao = c1.z - baixo
+            c.z = c0.z + sobe * u + (chao - c0.z - sobe) * u * u
+            c.z = max(c.z, -baixo)
+        else:
+            c.z = -baixo + (0.055 * math.sin(math.pi * s_ / 9.0) if s_ < 9 else 0.012 * math.sin(math.pi * (s_ - 9) / 5.0) if s_ < 14 else 0.0)
+        W = Matrix.Translation(c - q @ meio) @ q.to_matrix().to_4x4()
+        base = (M[esq.pai["sino"]] @ esq.loc["sino"]).inverted() @ W
+        po["sino"] = [base.to_quaternion(), base.to_translation()]
+    return depois
+
+
+def _morte_carapacu(fases):
+    g = golpe_patas(fases, 104, 56, {
+        "raiz.z": [(0, 0), (8, 0.035, 'f'), (22, -0.095, 'b'), (26, -0.08, 'f'), (44, -0.04), (56, -0.123, 'b'), (60, -0.108, 'f'), (65, -0.122, 'b'), (104, -0.122)],
+        "raiz.y": [(0, 0), (8, 0.05, 'f'), (22, 0.0, 'b'), (44, 0.02), (56, -0.01, 'b'), (104, -0.01)],
+        "raiz.x": [(0, 0), (8, -0.015), (22, 0.045, 'b'), (44, 0.015), (56, 0.05, 'b'), (104, 0.05)],
+        "corpo.lado": [(0, 0), (8, -0.06), (22, 0.25, 'b'), (27, 0.21, 'f'), (44, 0.05), (48, 0.06), (56, 0.36, 'b'), (61, 0.31, 'f'), (66, 0.34, 'b'), (104, 0.34)],
+        "corpo.frente": [(0, 0), (8, -0.16, 'f'), (22, 0.09, 'b'), (44, -0.08), (56, 0.09, 'b'), (104, 0.09)],
+        "corpo.giro": [(0, 0), (8, -0.05), (22, 0.05), (44, 0.0), (56, 0.09), (104, 0.09)],
+        "cabeca.frente": [(0, 0), (8, -0.12, 'f'), (22, 0.06), (44, -0.12), (56, 0.1, 'b'), (104, 0.1)],
+        "garra_d.dedo": [(0, 0), (8, 0.7, 'f'), (22, 0.2), (44, 0.4), (58, 0.9, 'b'), (68, 0.55), (104, 0.55)],
+        "garra_e.dedo": [(0, 0), (8, 0.8, 'f'), (22, 0.3), (44, 0.3), (58, 0.8, 'b'), (69, 0.45), (104, 0.45)],
+    }, {"garra_d": ([(4, _GD), (9, (0.3, -0.36, 0.42), 'f'), (22, (0.27, -0.42, 0.02), 'b'), (44, (0.27, -0.42, 0.02)), (57, (0.4, -0.36, 0.02), 'b'), (104, (0.4, -0.36, 0.02))], [(1, 0), (8, 1), (104, 1)]),
+        "garra_e": ([(4, _GE), (9, (-0.34, -0.38, 0.46), 'f'), (22, (-0.32, -0.44, 0.24)), (30, (-0.24, -0.45, 0.02), 'b'), (46, (-0.24, -0.45, 0.02)), (52, (-0.28, -0.42, 0.26)), (62, (-0.27, -0.44, 0.02), 'b'), (104, (-0.27, -0.44, 0.02))], [(1, 0), (8, 1), (104, 1)])},
+        extra=lambda P, f, sg=1: (P.gira("corpo", X, 0.012 * tr(f, [(28, 0), (46, 1, 'l'), (52, 0)]) * math.sin(f * 2.9)),
+                                  [P.gira(f"olho_{l}", X, tr(f, [(0, 0), (54, 0), (70, 1.0), (104, 1.0)])) for l in "de"]),
+        patas={**{f"pata{i}_d": [(12 + i, 22, _fora("d", 0.035)), (48, 56, _fora("d", 0.06, 0.0))] for i in range(1, 4)},
+               "pata1_e": [(50, 74, (0.07, 0.06, 0.13), [(57, (-0.02, -0.03, 0.17)), (64, (0.05, 0.05, 0.1))])],
+               "pata2_e": [(51, 76, (0.09, 0.0, 0.17), [(58, (-0.03, 0.0, 0.2)), (66, (0.06, 0.0, 0.13))])],
+               "pata3_e": [(52, 78, (0.05, -0.08, 0.12), [(59, (-0.02, 0.0, 0.15)), (67, (0.04, -0.06, 0.09))])]})
+    g.depois = _sino_cai(g)
+    g.molas = [MOLAS_CARA[0]]
+    return g
+
+
+_com_morte("col_carapacu", _morte_carapacu)
 
 
 # ---------------------------------------------------------------- Tecelão: pendurado nos próprios fios, que arrebentam um a um

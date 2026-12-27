@@ -71,8 +71,13 @@ class Cena extends RefCounted:
 		if esq != null:
 			var i := esq.find_bone(nome)
 			if i >= 0:
-				return esq.global_transform * esq.get_bone_global_pose(i)
+				return esq.global_transform * _postura() * esq.get_bone_global_pose(i)
 		return Transform3D(Basis.IDENTITY, onde() + Vector3(0, altura() * 0.5, 0))
+
+	## Quanto o corpo está deitado na ladeira (patas_vivas.gd): fora do modificador, o esqueleto só conta a pose do clipe.
+	func _postura() -> Transform3D:
+		var patas = chefe.modelo.get("patas")
+		return patas.postura if patas != null else Transform3D.IDENTITY
 
 	func esqueleto() -> Skeleton3D:
 		if not is_instance_valid(chefe) or chefe.modelo == null or chefe.modelo.get("malha") == null:
@@ -129,9 +134,12 @@ class Cena extends RefCounted:
 
 	## Pó (ou neve, cinza, gotas…) que um osso deixa no ar por `por` s: braço que desce, pé que cai.
 	## op: "tam" (1,6 m), "qtd" (18), "vida" (0,55), "cor" (Color), "tex" (sem isso, o tufo que recebe a luz da cena), "cai" (3 m/s²), "raio" (0,7),
-	##   "casca" (false; true = só da superfície da bola de `raio`: o que nasce dentro do corpo ninguém vê).
+	##   "casca" (false; true = só da superfície da bola de `raio`: o que nasce dentro do corpo ninguém vê), "ao_longo" (0; quanto
+	##   anda pelo osso, na medida do modelo: o meio da pinça em vez do pulso).
 	func po(osso_dele: String, por: float, op: Dictionary = {}) -> CPUParticles3D:
 		var no := nas_maos(osso_dele, "", 0.0)
+		no.ao_longo = float(op.get("ao_longo", 0.0))
+		no.segue()
 		var tex := String(op.get("tex", "brasa"))
 		var vida := float(op.get("vida", 0.55))
 		var p := C.emissor(no, tex, bool(op.get("aditivo", false)), float(op.get("tam", 1.6)), C.n(int(op.get("qtd", 18))), vida)
@@ -368,6 +376,7 @@ class EntreMaos extends Node3D:
 	var um := ""
 	var outro := ""
 	var acima := 0.0
+	var ao_longo := 0.0
 
 	func _process(_delta: float) -> void:
 		segue()
@@ -377,7 +386,7 @@ class EntreMaos extends Node3D:
 			queue_free()
 			return
 		var a := cena.osso(um)
-		var p := a.origin if outro == "" else (a.origin + cena.osso(outro).origin) * 0.5
+		var p := a.origin + a.basis.y * ao_longo if outro == "" else (a.origin + cena.osso(outro).origin) * 0.5
 		global_position = p + Vector3(0, acima, 0)
 		rotation.y = cena.chefe.visual.rotation.y
 
@@ -454,6 +463,13 @@ static func passo(main: Node, kind: String, onde: Vector3) -> void:
 	Fx.play_colosso("colosso_passo", onde, -8.0, 0.08, float(como[3]))
 	Fx.play_colosso(String(como[0]), onde, float(como[1]), 0.1, float(como[2]))
 	Cena.treme_em(main, onde, float(como[4]), 24.0)
+
+
+## Um toque leve entre uma pancada e outra, de quem anda com muitas patas (rastros.gd).
+static func toque(main: Node, kind: String, onde: Vector3) -> void:
+	var m := _modulo(kind)
+	if m != null and C.ok(main):
+		Fx.play_colosso(String(m.PASSO[0]), onde, float(m.PASSO[1]) - 2.0, 0.14, float(m.PASSO[2]) * 1.3)
 
 
 ## A fúria que fica: de tempos em tempos escapa do corpo um pouco do que ele é (no módulo, `em_furia(x)`), até ele morrer.

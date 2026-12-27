@@ -252,7 +252,7 @@ def gravar_golpes(arm, esq, pn, base, golpes, molas=()):
                 arm.animation_data.nla_tracks.remove(t)
                 bpy.data.actions.remove(velho)
             amostrar_fluido(arm, n, v.quadros, lambda t, v=v: v.pose(base, t * v.quadros), False, pn,
-                            pes_do_golpe(v, pn) if pn is not None else None, molas, esq, cai=False,
+                            pes_do_golpe(v, pn) if pn is not None else None, getattr(v, "molas", molas), esq, cai=False,
                             antes=lambda po, t, v=v: prender_maos(esq, v, po, t * v.quadros))
             print("GOLPE %s quadros %d bate %d momento %.3f%s" % (n, v.quadros, v.bate, v.bate / v.quadros,
                   "  MAO NAO ALCANCA por %.3f no quadro %d" % v.falta if getattr(v, "falta", 0) else ""))
