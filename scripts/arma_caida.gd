@@ -1,4 +1,4 @@
-## Arma lendária que um colosso deixou cair: gira num facho de luz até alguém pegar (E).
+## Arma lendária que um colosso deixou cair: gira num facho de luz até alguém pegar (F).
 extends Node3D
 
 const Util = preload("res://scripts/util.gd")
@@ -26,4 +26,4 @@ func _ready() -> void:
 	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fm.albedo_color.a = 0.25
 	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	Util.sign_label(self, "%s  (E)" % Game.WEAPONS[arma]["nome"], Vector3(0, 2.4, 0)).modulate = cor
+	Util.sign_label(self, "%s  (F)" % Game.WEAPONS[arma]["nome"], Vector3(0, 2.4, 0)).modulate = cor

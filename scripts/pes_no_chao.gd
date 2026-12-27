@@ -60,7 +60,7 @@ static func prender(quem, sk: Skeleton3D) -> Node:
 
 func _ligado() -> bool:
 	return corpo.dono != null and not corpo.montado and not corpo.morto and not corpo.escalando \
-		and corpo.rolando <= 0.0 and not corpo.em_movimento() and not corpo.esquivando()
+		and corpo.rolando <= 0.0 and not corpo.em_movimento() and not corpo.esquivando() and not corpo.no_ar
 
 
 func _process_modification_with_delta(delta: float) -> void:

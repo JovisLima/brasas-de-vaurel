@@ -199,6 +199,7 @@ func save_season(main, meio: bool = false) -> void:
 		"progresso": Progressao.xp_e_arvore(p.oficio),
 		"diario": p.diario,
 		"arma": p.weapon_id,
+		"arma_b": p.arma_b,
 		"armadura": p.armor_id,
 		"traje": p.traje,
 		"trajes": p.trajes,

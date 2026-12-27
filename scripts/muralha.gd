@@ -1,7 +1,7 @@
 ## Um trecho da muralha que cerca a vila. Os trechos sobem de nível juntos (paliçada → pedra → pedra-brasa)
 ## e podem ser consertados; trechos derrubados voltam no conserto.
 ## Os portões são à parte: cada um sobe de nível sozinho (tecla V perto dele) e fica fechado até alguém
-## abrir (E abre, E de novo fecha). Fechado, ninguém atravessa: nem jogador, nem monstro (que bate nele).
+## abrir (F abre, F de novo fecha). Fechado, ninguém atravessa: nem jogador, nem monstro (que bate nele).
 ## Aberto, passa quem quiser, Enfumados também. O colosso tira 15% da vida máxima do portão a cada golpe.
 ## Quando a vida do portão acaba, seja quem for que bateu, a portaria inteira desaba: os pedaços caem, o muro
 ## dos dois lados tomba junto e fica uma ruína com o meio livre (LIVRE) até alguém consertar.
@@ -209,7 +209,7 @@ func _montar_portao() -> void:
 func _process(delta: float) -> void:
 	if not portao or folhas.is_empty():
 		return
-	# só abre quando alguém abre (E); o som toca no começo do movimento
+	# só abre quando alguém abre (F); o som toca no começo do movimento
 	var quer := 1.0 if aberto and health > 0.0 else 0.0
 	if quer > 0.0 and _abre <= 0.0 or quer <= 0.0 and _abre >= 1.0:
 		Fx.play_em("portao_abre", global_position + Vector3(0, 1.2, 0), -8.0, 0.1, 0.8 if quer > 0.0 else 0.7)
@@ -227,7 +227,7 @@ func alternar(_quem = null) -> String:
 	if caido():
 		return "%s está no chão. Conserte a muralha para reerguer." % nome
 	definir_aberto(not aberto)
-	return "%s aberto. E de novo fecha." % nome if aberto else "%s fechado." % nome
+	return "%s aberto. F de novo fecha." % nome if aberto else "%s fechado." % nome
 
 
 ## Abre ou fecha (também usado pelo convidado com o que o anfitrião mandou).

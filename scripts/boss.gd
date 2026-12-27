@@ -2,12 +2,12 @@
 ## - Carapaçu: a concha absorve o dano até rachar; depois a carne fica exposta.
 ## - Mãe-Lodo: se divide em filhotes ao perder vida, a menos que esteja seca pelo fogo; deixa lama que atrasa.
 ## - Tecelão de Cinza: invulnerável enquanto houver fios-âncora; puxa Enfumados de qualquer lado.
-## - Arauto de Ferrugem: o sino desafinado inverte os controles; afinar no Sino-Brasa (E) o deixa vulnerável.
+## - Arauto de Ferrugem: o sino desafinado inverte os controles; afinar no Sino-Brasa (F) o deixa vulnerável.
 ## - Eco-de-Pedra: gigante da Garganta dos Ecos. Arremessa pedregulhos (círculo no chão antes de cair)
 ##   e carrega o Rugido-Eco; um golpe pelas costas durante a carga o deixa atordoado e exposto (dano em dobro).
 ##   Se ninguém interromper, a onda fere e atrasa todo mundo em volta.
 ## - O Silêncio (chefe final, noite 20): apaga as luzes e o som e luta em três atos.
-##   Ato 1, o Véu: só pode ser ferido depois de tocar o sino reforjado 4 vezes (E); a Onda Muda
+##   Ato 1, o Véu: só pode ser ferido depois de tocar o sino reforjado 4 vezes (F); a Onda Muda
 ##   (círculo no chão) fere quem fica perto. Ato 2 (2/3 da vida), os Sinos Mudos: três sinos negros
 ##   brotam em volta dele; enquanto houver um de pé ele leva só 20% do dano e se refaz devagar, e
 ##   lágrimas de sombra caem sobre o grupo. Ato 3 (1/3 da vida), a Última Badalada: enfurece, o véu
@@ -848,7 +848,7 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 				amount *= 2.0
 		"silencio":
 			if shield > 0:
-				_warn("Toque o sino reforjado (E no Sino-Brasa) para romper o Silêncio!")
+				_warn("Toque o sino reforjado (F no Sino-Brasa) para romper o Silêncio!")
 				return
 			if _anchors_alive() > 0:
 				amount *= SINO_MUDO_REDUZ
@@ -1114,7 +1114,7 @@ func _toll() -> void:
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.dead and Util.flat_dist(p.global_position, global_position) < 25.0:
 			p.confused_left = 3.0
-	main.hud.toast("O sino desafinado confundiu você! Afine-o no Sino-Brasa (E).")
+	main.hud.toast("O sino desafinado confundiu você! Afine-o no Sino-Brasa (F).")
 
 
 ## Chamado quando um jogador usa o Sino-Brasa durante a luta.

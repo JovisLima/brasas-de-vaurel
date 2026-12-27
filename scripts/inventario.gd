@@ -1,7 +1,7 @@
 ## Inventário (tecla I) e Baú da Vila.
 ## - Inventário: o personagem em 3D como ele está agora (ofício, arma, armadura, capa), o que está
 ##   equipado e a mochila em quadradinhos (um por material, até Game.MOCHILA_PILHA de cada).
-## - Baú da Vila (E no baú ao lado da forja): os quadradinhos do baú à esquerda e os da mochila à direita.
+## - Baú da Vila (F no baú ao lado da forja): os quadradinhos do baú à esquerda e os da mochila à direita.
 ##   Clique num quadradinho da mochila para guardar tudo daquele material; no do baú, para pegar o quanto
 ##   couber. Botão direito move de 10 em 10. "Guardar tudo" esvazia a mochila no baú.
 ##   O baú é um só para a partida: no coop, todos veem e usam o mesmo.
@@ -158,11 +158,11 @@ func abrir(qual: String) -> void:
 		previa.giro = 0.35
 		previa.mostrar_personagem(main._visual_de(p))
 		_montar_equip()
-		dica.text = "I, E ou Esc fecham  ·  Guarde o que colheu no Baú da Vila, ao lado da forja"
+		dica.text = "I, F ou Esc fecham  ·  Guarde o que colheu no Baú da Vila, ao lado da forja"
 	else:
 		titulo.text = "Baú da Vila"
 		sub.text = "um só para a partida inteira" + ("  ·  compartilhado com o grupo" if not Rede.solo() else "")
-		dica.text = "Clique: mover tudo  ·  Botão direito: mover 10  ·  E ou Esc fecham"
+		dica.text = "Clique: mover tudo  ·  Botão direito: mover 10  ·  F ou Esc fecham"
 	_atualizar()
 	get_tree().paused = Rede.solo()
 	Fx.play("bau" if modo == "bau" else "clique", -8.0, 0.05)
@@ -204,6 +204,8 @@ func _montar_equip() -> void:
 		["Traje", String(Game.TRAJES[p.traje]["nome"]) if Game.TRAJES.has(p.traje) else "nenhum", "escama"],
 		["Vida", "%d / %d" % [int(p.health), int(p.max_health)], "coracao"],
 	]
+	if p.arma_b != "":
+		linhas.insert(2, ["No cinto (%s)" % Game.tecla("trocar_arma"), String(Game.WEAPONS[p.arma_b]["nome"]), main.icone_arma(p.arma_b) if main.has_method("icone_arma") else "espada"])
 	for l in linhas:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 8)

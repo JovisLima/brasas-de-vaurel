@@ -281,7 +281,7 @@ func estacoes() -> Array:
 
 
 func texto_prompt() -> String:
-	return "O sino rachado ainda vibra" if tocaram.has(Rede.meu_id()) else "E: tocar o sino rachado"
+	return "O sino rachado ainda vibra" if tocaram.has(Rede.meu_id()) else "F: tocar o sino rachado"
 
 
 func foto() -> Array:

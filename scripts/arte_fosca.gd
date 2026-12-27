@@ -374,6 +374,16 @@ static func vegetacao(m: Material, caminho: String, caixa: AABB) -> void:
 static func camada(m: BaseMaterial3D, caminho: String) -> void:
 	if m == null or m.next_pass != null or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 		return
+	# neve por cima (só no passe da nevasca): armas, roupas e bichos ficam de fora
+	var nome := caminho.get_file().get_basename()
+	var sem_neve := nome.begins_with("arm_") or nome.begins_with("cos_") or nome.begins_with("bic_")
+	# No OpenGL (placa sem Vulkan) o brilho da tela guarda a cena a um quarto da luz, e um passe que
+	# multiplica sai quatro vezes mais escuro: a arma na mão ficava preta. Lá vale só o material.
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		if not sem_neve and not m.has_meta(&"neve"):
+			m.set_meta(&"neve", true)
+			_guardar_neve(m)
+		return
 	if _camada == null:
 		_camada = load("res://scripts/fosco_camada.gdshader")
 	var s := ShaderMaterial.new()
@@ -387,11 +397,8 @@ static func camada(m: BaseMaterial3D, caminho: String) -> void:
 		s.set_shader_parameter("some_de", m.distance_fade_min_distance)
 		s.set_shader_parameter("some_ate", m.distance_fade_max_distance)
 	m.next_pass = s
-	# neve por cima (só no passe da nevasca): armas, roupas e bichos ficam de fora
-	var nome := caminho.get_file().get_basename()
-	if nome.begins_with("arm_") or nome.begins_with("cos_") or nome.begins_with("bic_"):
-		return
-	_guardar_neve(s)
+	if not sem_neve:
+		_guardar_neve(s)
 
 
 static func _guardar_neve(m: Material) -> void:

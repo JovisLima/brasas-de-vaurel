@@ -161,6 +161,6 @@ static func acerto(alvos: Array, forte: bool, pos: Vector3, remoto: bool) -> voi
 	if remoto:
 		Fx.play_em(som, pos, -2.0, 0.12)
 		return
-	Fx.play(som, -3.0 if not forte else 0.0, 0.12)
+	Fx.play(som, -8.0 if not forte else -4.0, 0.12)
 	if derrubou:
 		Fx.play("impacto_pesado", -4.0, 0.05, 0.7)

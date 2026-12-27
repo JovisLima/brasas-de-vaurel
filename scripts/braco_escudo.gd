@@ -17,7 +17,7 @@ const POSES := {
 	"vitrine": [Vector3(-0.14, -0.3, 0.22), Vector3(0.8, -0.6, 0.0), Vector3(0.35, 0.05, 0.93), 1.0],
 }
 ## Golpes em que a coreografia usa o braço do escudo: aqui o braço fica com a animação.
-const LIVRES := ["escudada", "investida_escudo", "muralha_viva"]
+const LIVRES := ["escudada", "vigia_escudada", "investida_escudo", "muralha_viva"]
 ## Rapidez (1/s) com que o braço passa de uma pose para outra e com que entra e sai do controle.
 const RITMO := 14.0
 const ENTRA := 7.0
@@ -46,7 +46,7 @@ func pose() -> String:
 			or corpo.em_movimento() or corpo.acao != "":
 		return ""
 	if corpo.em_golpe():
-		if corpo.golpe in LIVRES or corpo.tipo == "soco" or corpo.CONJURAR.has(corpo.golpe):
+		if corpo.golpe in LIVRES or corpo.tipo == "soco":
 			return ""
 		return "golpe"
 	if POSES.has(corpo.guarda):

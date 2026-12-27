@@ -311,7 +311,7 @@ func abrir(cv: Array, title: String, text: String, options: Array, closable: boo
 	regra.text = fr[1]
 	regra_caixa.visible = fr[1] != ""
 	fechar.visible = closable and fechar.texture_normal != null
-	dica.text = "Setas ou mouse para escolher  ·  Enter confirma" + ("  ·  Esc ou E fecha" if closable else "")
+	dica.text = "Setas ou mouse para escolher  ·  Enter confirma" + ("  ·  Esc ou F fecha" if closable else "")
 	# sem ficha nem detalhe em nenhuma opção: só a lista, mais larga
 	compacta = true
 	for opt in options:

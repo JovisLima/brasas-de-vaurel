@@ -778,8 +778,11 @@ func set_estado(d: Dictionary) -> void:
 	slot_arma.dica = String(d.get("arma", ""))
 	var arma_el := String(d.get("arma_elemento", ""))
 	slot_arma.selo = Tema.icone(Elementos.icone(arma_el))
+	slot_arma.reserva = Tema.icone(String(d.get("arma_b_icone", ""))) if String(d.get("arma_b", "")) != "" else null
 	if arma_el != "":
 		slot_arma.dica += "\n%s · %s" % [Elementos.nome(arma_el), Elementos.texto_arma(arma_el)]
+	if String(d.get("arma_b", "")) != "":
+		slot_arma.dica += "\nNo cinto: %s (%s troca)" % [d["arma_b"], Game.tecla("trocar_arma")]
 	slot_arma.acao = "arma_especial" if arma_cd >= 0.0 else ""
 	slot_arma.atualizar(maxf(arma_cd, 0.0), "", float(d.get("furia", -1.0)))
 	slot_q.atualizar(0.0 if d["skill_pronto"] else float(d["skill"]))
@@ -855,9 +858,9 @@ func _atualizar_objetivo(titulo_padrao: String = "") -> void:
 
 func set_prompt(text: String) -> void:
 	# as teclas podem ter sido trocadas (ou o jogador está no controle): mostra a de verdade
-	var e := Game.tecla("interact")
-	if e != "E" and text != "":
-		text = text.replace("E:", e + ":").replace("Segure E", "Segure " + e)
+	var f := Game.tecla("interact")
+	if f != "F" and text != "":
+		text = text.replace("F:", f + ":").replace("Segure F", "Segure " + f)
 	var v := Game.tecla("melhorar")
 	if v != "V" and text != "":
 		text = text.replace("V:", v + ":")
@@ -868,8 +871,8 @@ func set_prompt(text: String) -> void:
 func atualizar_ajuda() -> void:
 	var t := func(a: String) -> String: return Game.tecla(a)
 	var mover := "Analógico esquerdo" if Game.usando_controle else "%s%s%s%s" % [t.call("move_up"), t.call("move_left"), t.call("move_down"), t.call("move_right")]
-	help.text = "%s: mover  ·  %s: atacar (segure: golpe carregado)  ·  %s: rolar (segure: correr; contra uma rocha: escalar)  ·  %s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)" % [
-		mover, t.call("attack"), t.call("dash"), t.call("skill"), t.call("skill2"), t.call("frasco"), t.call("arvore"), t.call("interact"),
+	help.text = "%s: mover  ·  %s: combo da arma  ·  %s: ataque pesado (segure: golpe carregado)  ·  %s: trocar de arma  ·  %s: rolar (segure: correr; contra uma rocha: escalar)\n%s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)" % [
+		mover, t.call("attack"), t.call("ataque_pesado"), t.call("trocar_arma"), t.call("dash"), t.call("skill"), t.call("skill2"), t.call("frasco"), t.call("arvore"), t.call("interact"),
 		t.call("melhorar"), t.call("inventario"), t.call("retorno"),
 		t.call("montar"), t.call("emote_1"), t.call("emote_2"), t.call("emote_3"), t.call("emote_4"), t.call("ping"), t.call("bestiario"), t.call("modo_foto"), "Start" if Game.usando_controle else "Esc",
 		t.call("build_wall"), Game.cost_text("muro"), t.call("build_tower"), Game.cost_text("torre"), t.call("build_trap"), Game.cost_text("armadilha")]
@@ -1161,6 +1164,8 @@ class Slot extends Control:
 	var canto := ""
 	## Ícone pequeno no canto de cima (o elemento da arma).
 	var selo: Texture2D
+	## Arma do cinto, pequena no canto de baixo, com a tecla que troca as duas.
+	var reserva: Texture2D
 	## 0–1: barrinha embaixo (fúria da arma lendária); < 0 esconde.
 	var barra := -1.0
 
@@ -1199,6 +1204,16 @@ class Slot extends Control:
 		if barra >= 0.0:
 			draw_rect(Rect2(Vector2(5, size.y - 8.0), Vector2(size.x - 10.0, 4.0)), Color(0, 0, 0, 0.7))
 			draw_rect(Rect2(Vector2(5, size.y - 8.0), Vector2((size.x - 10.0) * clampf(barra, 0.0, 1.0), 4.0)), Color(1.0, 0.85, 0.3) if barra >= 1.0 else Color(1.0, 0.5, 0.2))
+		if reserva != null:
+			var rb := Rect2(Vector2(-7.0, size.y - 25.0), Vector2(30, 30))
+			var fb := StyleBoxFlat.new()
+			fb.bg_color = Color(0.13, 0.11, 0.11, 0.96)
+			fb.border_color = COBRE
+			fb.set_border_width_all(1)
+			fb.set_corner_radius_all(5)
+			draw_style_box(fb, rb)
+			draw_texture_rect(reserva, rb.grow(-3.0), false, Color(1, 1, 1, 0.92))
+			_texto(tr(Game.tecla("trocar_arma")).left(5), Vector2(8.0, size.y + 17.0), 11, Color(0.96, 0.91, 0.83))
 		if selo != null:
 			draw_texture_rect(selo, Rect2(Vector2(size.x - 23.0, 1.0), Vector2(22, 22)), false)
 		if canto != "":

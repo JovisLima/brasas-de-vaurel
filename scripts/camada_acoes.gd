@@ -266,13 +266,13 @@ func _direita(p: Vector3, dir: Vector3, fio: Vector3) -> void:
 	corpo._braco("Right", p, cot, null)
 	# gira o cabo na mão até o pulso ficar o mais reto possível
 	var mao: Basis = corpo._menos_torcido("Right", corpo._base_da_mao(dir, fio), 1.0)
-	corpo._braco("Right", corpo._pulso(p, mao), cot, mao, corpo.PULSO_CONJURAR)
+	corpo._braco("Right", corpo._pulso(p, mao), cot, mao, corpo.PULSO_SOLTO)
 
 
 ## A mão esquerda fecha no ponto `p`, com o polegar para `dir`.
 func _esquerda(p: Vector3, dir: Vector3, cot := Vector3(0.6, -0.65, -0.45)) -> void:
 	var mao: Basis = corpo._mao_esq_base(dir)
-	corpo._braco("Left", p - mao * corpo._palma_esq, cot.normalized(), mao, corpo.PULSO_CONJURAR)
+	corpo._braco("Left", p - mao * corpo._palma_esq, cot.normalized(), mao, corpo.PULSO_SOLTO)
 
 
 # ---------------------------------------------------------------- gestos

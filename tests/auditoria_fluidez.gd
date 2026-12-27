@@ -407,7 +407,7 @@ func _jogador(filtro: PackedStringArray) -> void:
 	await _fase("habilidade", 0.8)
 	await _fase("volta da habilidade", 0.8)
 	for at in atores:
-		at.modelo.golpear(false, true, "conjurar")
+		at.modelo.golpear(false, false, "orbe_profano")
 	await _fase("conjurar", 0.95)
 	await _fase("volta do conjurar", 0.8)
 	for at in atores:

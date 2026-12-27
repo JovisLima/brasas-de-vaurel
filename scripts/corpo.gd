@@ -10,6 +10,7 @@
 extends SkeletonModifier3D
 
 const RastroArma = preload("res://scripts/rastro_arma.gd")
+const Combos = preload("res://scripts/combos.gd")
 
 ## Golpes capturados por cima do andar (camada_golpes.gd) e pés no terreno pelo IK
 ## da Godot (pes_no_chao.gd). false volta aos golpes de antes, para comparar.
@@ -34,7 +35,7 @@ const LANCA_MAO_ESQ_GENTE := 0.24
 const TORCAO_MAX := deg_to_rad(100.0)
 const PULSO_PARADO := deg_to_rad(55.0)
 const PULSO_GOLPE := deg_to_rad(70.0)
-const PULSO_CONJURAR := deg_to_rad(88.0)
+const PULSO_SOLTO := deg_to_rad(88.0)
 ## Sequência de golpes de cada tipo: o combo avança a cada golpe e volta ao começo depois de uma pausa.
 const COMBOS := {
 	"machado": ["lado", "volta", "cima"],
@@ -49,10 +50,6 @@ const COMBOS := {
 const DURACAO := {"lado": 0.42, "volta": 0.42, "cima": 0.46, "cima2": 0.58, "lado2": 0.56, "estocada": 0.36, "estocada_alta": 0.36,
 	"varrida": 0.5, "diagonal": 0.42, "subida": 0.42, "estocada_curta": 0.34, "giro": 0.62, "pancada": 0.55}
 const COMBO_PAUSA := 0.9
-## Gesto de conjurar do Cetro de Brasa Negra (pose por código, também no corpo com clipes): [acúmulo, estocada até
-## o pico, pausa no pico, volta à guarda] em segundos. O pico (acúmulo + estocada) é quando o orbe sai da ponta:
-## igual a HabArma.PROFANO[i]["acumulo"] (0,6 s Especial "conjurar", 1,0 s Suprema "conjurar_forte").
-const CONJURAR := {"conjurar": [0.45, 0.15, 0.06, 0.3], "conjurar_forte": [0.85, 0.15, 0.08, 0.36]}
 ## Raio da bola que o corpo vira na cambalhota (metros, para um personagem de 1,85 m).
 const BOLA_RAIO := 0.42
 ## Altura do quadril do personagem sentado, medida do chão do visual (1,85 m de altura).
@@ -162,6 +159,16 @@ var _golpe_clipe := false  # o golpe atual vem do clipe
 ## Camada dos golpes capturados (null: corpo sem animações próprias ou golpes_novos desligada) e se o golpe atual é dela.
 var camada = null
 var golpe_na_camada := false
+## Coreografia (coreografia.gd): o movimento próprio de cada golpe das armas do jogador (combos.gd) e das habilidades.
+var coreo = null
+var golpe_na_coreo := false
+## Segundos do movimento que já tinham passado quando o golpe saiu (o preparo do ataque pesado).
+var golpe_ini := 0.0
+## Segurando o ataque pesado: segundos (-1 = não está) e o golpe que ele prepara.
+var preparo := -1.0
+var preparo_nome := ""
+## Os dois pés fora do chão no meio de um golpe com salto (pes_no_chao.gd solta os pés).
+var no_ar := false
 var _golpe_acerto := 0.36  # fração do golpe em que a arma chega
 var _rola_clipe := 0.0
 var _rolando_ant := 0.0
@@ -206,6 +213,7 @@ static func montar(modelo_no: Node3D, quem: Node3D, punho_no: Node3D) -> Node:
 		c.camada = load("res://scripts/camada_golpes.gd").prender(c, sk)
 	load("res://scripts/porte_arma.gd").prender(c, sk)
 	if c.camada != null:
+		c.coreo = load("res://scripts/coreografia.gd").prender(c, sk)
 		c.acoes = load("res://scripts/camada_acoes.gd").prender(c, sk)
 		c.suaviza = load("res://scripts/suaviza_corpo.gd").prender(c, sk)
 		load("res://scripts/pes_no_chao.gd").prender(c, sk)
@@ -299,6 +307,11 @@ func _rel(no: Node3D, ate: Node3D) -> Transform3D:
 	return t
 
 
+## Pegada normal da arma na mão direita.
+func pegada() -> Basis:
+	return punho_base
+
+
 func duas_maos() -> bool:
 	return tipo in DUAS_MAOS
 
@@ -322,7 +335,13 @@ static func giro_cambalhota(u: float, tem_corpo: bool) -> Array:
 	return [ang, Vector3(0, pulo, 0) + centro - giro * centro]
 
 
-func golpear(forte: bool = false, especial: bool = false, nome: String = "") -> String:
+## `nome` vazio escolhe o golpe da vez no combo da arma; `inicio` = quanto do preparo já foi feito (ataque pesado).
+func golpear(forte: bool = false, especial: bool = false, nome: String = "", inicio: float = 0.0) -> String:
+	if nome == "" and not especial and tem_combo():
+		nome = Combos.nome(arma_id, 2) if forte else golpe_da_vez()
+	if Combos.da_arma(arma_id, nome):
+		# o pesado e o carregado recomeçam o combo
+		_combo_i = (Combos.ARMAS[arma_id]["combo"] as Array).find(nome) + 1
 	if nome == "":
 		if forte:
 			nome = "giro"
@@ -335,18 +354,29 @@ func golpear(forte: bool = false, especial: bool = false, nome: String = "") -> 
 			nome = lista[_combo_i % lista.size()]
 			_combo_i += 1
 	parar_acao()
+	preparo = -1.0
 	golpe = nome
 	golpe_t = 0.0
 	golpe_dur = float(DURACAO.get(nome, 0.45))
 	golpe_n += 1
 	_desde_golpe = 0.0
 	_golpe_clipe = false
-	golpe_na_camada = camada != null and camada.faz(tipo, nome)
+	golpe_na_coreo = coreo != null and coreo.tem(nome)
+	golpe_na_camada = not golpe_na_coreo and camada != null and camada.faz(tipo, nome)
+	golpe_ini = 0.0
 	_golpe_acerto = 0.36
-	if CONJURAR.has(nome):
-		var c: Array = CONJURAR[nome]
-		golpe_dur = float(c[0]) + float(c[1]) + float(c[2]) + float(c[3])
-		_golpe_acerto = tempo_pico(nome) / golpe_dur
+	if golpe_na_coreo:
+		# o movimento toca no ritmo que faz o ponto de emendar cair junto com o fim da recarga da arma
+		var f: Dictionary = coreo.feito(nome)
+		var segura := float(f.get("segura", 0.0))
+		golpe_ini = clampf(inicio, 0.0, segura)
+		coreo.ritmo = 1.0
+		if Combos.da_arma(arma_id, nome):
+			coreo.ritmo = clampf((float(f.get("prox", f["dur"])) - segura) / Combos.recarga(arma_id, nome), 0.9, 1.6)
+		var ate := maxf(0.03, float(f["acerto"]) - golpe_ini)
+		golpe_dur = (float(f["dur"]) - golpe_ini) / coreo.ritmo
+		_golpe_acerto = (ate / coreo.ritmo) / golpe_dur
+		coreo.comecar(nome, golpe_ini)
 	elif golpe_na_camada:
 		var r: Array = camada.golpear(tipo, golpe_n - 1 if tipo == "soco" else (COMBOS[tipo] as Array).find(nome))
 		golpe_dur = r[0]
@@ -383,15 +413,45 @@ func fracao_acerto() -> float:
 	return _golpe_acerto
 
 
-## Segundos do começo do gesto de conjurar (`nome` em CONJURAR) até o pico da estocada, quando o orbe sai.
-## Serve para começar o gesto e o pico cair no fim do acúmulo do orbe (player._anim_conjurar).
-static func tempo_pico(nome: String) -> float:
-	var c: Array = CONJURAR.get(nome, CONJURAR["conjurar"])
-	return float(c[0]) + float(c[1])
-
-
 func em_golpe() -> bool:
 	return golpe != "" and golpe_t < golpe_dur
+
+
+## A coreografia manda no corpo (golpe ou preparo do ataque pesado): as poses de baixo continuam como se o jogador
+## estivesse parado ou andando, porque é para elas que o golpe volta.
+func em_coreografia() -> bool:
+	return coreo != null and ((em_golpe() and golpe_na_coreo) or (preparo >= 0.0 and preparo_nome != ""))
+
+
+## A arma na mão tem golpes próprios (combos.gd) e este corpo sabe fazê-los.
+func tem_combo() -> bool:
+	return coreo != null and Combos.ARMAS.has(arma_id)
+
+
+## Próximo golpe do combo; depois de uma pausa ele volta ao primeiro.
+func golpe_da_vez() -> String:
+	if _desde_golpe > golpe_dur + COMBO_PAUSA:
+		_combo_i = 0
+	return Combos.nome(arma_id, 0, _combo_i)
+
+
+## O botão do ataque pesado foi apertado: o corpo faz o começo do golpe `nome` e espera nele até soltar (golpear).
+func preparar(nome: String) -> void:
+	if coreo == null or not coreo.tem(nome):
+		return
+	parar_acao()
+	golpe = ""
+	preparo = 0.0
+	preparo_nome = nome
+
+
+## Rolar, montar ou desistir no meio do golpe: larga o movimento na hora.
+func cancelar_golpe() -> void:
+	if golpe_na_coreo:
+		golpe = ""
+	golpe_na_coreo = false
+	preparo = -1.0
+	no_ar = false
 
 
 func _process_modification() -> void:
@@ -406,6 +466,8 @@ func _process_modification() -> void:
 		golpe_t += dt
 		if golpe_t >= golpe_dur:
 			golpe = ""
+	if preparo >= 0.0:
+		preparo += dt
 	rolando -= dt
 	if clipes:
 		var valia := influence
@@ -426,7 +488,7 @@ func _clipes(dt: float) -> void:
 		ap.play_section("Roll_Dodge_1", CLIPE_ROLA[0], CLIPE_ROLA[1], 0.06 if suaviza == null else 0.0, (CLIPE_ROLA[1] - CLIPE_ROLA[0]) / CLIPE_ROLA_DUR)
 	_rolando_ant = rolando
 	_rola_clipe -= dt
-	var codigo := montado or carga > 0.0 or mira or golpe == "giro" or (em_golpe() and CONJURAR.has(golpe))
+	var codigo := montado or carga > 0.0 or mira or golpe == "giro"
 	var clipe_golpe := em_golpe() and _golpe_clipe
 	_mov_clipe = 0.0 if escalando else _mov_clipe - dt  # voltou à parede: larga o clipe de subir no alto
 	if _levantando and (vel > 0.6 or _mov_clipe <= 0.0):
@@ -506,7 +568,7 @@ func agir(nome: String, ponto := Vector3.ZERO) -> bool:
 
 ## Lutar, rolar, montar, escalar e cair vêm antes de qualquer gesto.
 func pode_agir() -> bool:
-	return not (morto or montado or escalando or mira or carga > 0.0 or em_golpe() or rolando > 0.0 or esquivando() or em_movimento())
+	return not (morto or montado or escalando or mira or carga > 0.0 or preparo >= 0.0 or em_golpe() or rolando > 0.0 or esquivando() or em_movimento())
 
 
 ## Para o gesto (só se o nome começa com `prefixo`).
@@ -710,20 +772,8 @@ func _pose(dt: float) -> void:
 	r_alvo = r_alvo.lerp(Vector3(-0.2, 0.45 + 0.42 + quadril_y, 0.35), _rolar_p)
 	l_alvo = l_alvo.lerp(Vector3(0.2, 0.45 + 0.42 + quadril_y, 0.35), _rolar_p)
 	var mao_r := _menos_torcido("Right", _base_da_mao(arma_dir, fio), 1.0 - peso_g * 0.7)
-	# conjurar: o pulso dobra mais na estocada para o cetro apontar à frente (com 70° ele ficava em pé)
-	var pulso_max := PULSO_GOLPE if not g.has("esq_abs") else PULSO_CONJURAR
-	_braco("Right", _pulso(r_alvo, mao_r), Vector3(-0.4, -0.3, -1.0).normalized(), mao_r, lerpf(PULSO_PARADO, pulso_max, peso_g))
-	if g.has("esq_abs") and _rolar_p < 0.5:
-		# conjurar: a mão esquerda larga o cabo e vai aberta para junto do cristal (depois desce ao lado do quadril)
-		var parada0 := float(MAO_ESQ.get(tipo, 0.3)) if not (_pulso_gente and tipo == "lanca") else LANCA_MAO_ESQ_GENTE
-		var segura0 := r_alvo + arma_dir.normalized() * parada0
-		var alvo_l: Vector3 = segura0.lerp(g["esq_abs"], smoothstep(0.0, 0.6, peso_g))
-		if duas_maos() and peso_g < 0.3:
-			var mao_l0 := _mao_esq_base(arma_dir)
-			_braco("Left", alvo_l - mao_l0 * _palma_esq, Vector3(0.8, -0.6, -0.3).normalized(), mao_l0)
-		else:
-			_braco("Left", alvo_l, Vector3(0.7, -0.5, -0.5).normalized(), null)
-	elif duas_maos() and not mira and _rolar_p < 0.5:
+	_braco("Right", _pulso(r_alvo, mao_r), Vector3(-0.4, -0.3, -1.0).normalized(), mao_r, lerpf(PULSO_PARADO, PULSO_GOLPE, peso_g))
+	if duas_maos() and not mira and _rolar_p < 0.5:
 		var parada := float(MAO_ESQ[tipo]) if not (_pulso_gente and tipo == "lanca") else LANCA_MAO_ESQ_GENTE
 		var segura := r_alvo + arma_dir.normalized() * lerpf(parada, float(g["cabo"]), peso_g)
 		var cot := Vector3(0.8, -0.6, -0.3).normalized()
@@ -781,8 +831,6 @@ func _golpe_estado() -> Dictionary:
 		"esq": Vector3(0.1, -0.44, 0.1), "rapido": false, "cabo": float(MAO_ESQ.get(tipo, 0.0))}
 	if not em_golpe():
 		return r
-	if CONJURAR.has(golpe):
-		return _conjurar_estado(r)
 	var u := golpe_t / golpe_dur
 	r["peso"] = smoothstep(0.0, 0.16, u) * (1.0 - smoothstep(0.72, 1.0, u))
 	# progresso do movimento: preparo (parado no começo do arco), golpe rápido, segue um pouco
@@ -795,6 +843,10 @@ func _golpe_estado() -> Dictionary:
 	else:
 		prog = 1.0 + 0.08 * smoothstep(0.5, 0.75, u)
 	r["rapido"] = u > 0.24 and u < 0.56
+	if golpe_na_coreo:
+		r["peso"] = 0.0
+		r["rapido"] = false  # golpes e habilidades têm a meia-lua deles (vfx_golpes.gd, vfx_habilidades.gd)
+		return r
 	if golpe_na_camada:
 		# quem faz o golpe é a camada: daqui sai só o rastro
 		r["peso"] = 0.0
@@ -871,46 +923,6 @@ func _golpe_estado() -> Dictionary:
 	return r
 
 
-## Gesto de conjurar (CONJURAR): no acúmulo o corpo recua, o cetro sobe na diagonal à frente do peito (cabeça do
-## cetro acima do ombro; na Suprema acima da cabeça), a mão esquerda aberta junto ao cristal e um tremor que
-## cresce; na estocada o cetro vai para a frente (+Z = `facing`) com o tronco girando e chega ao pico quando o orbe
-## sai; depois volta à guarda. Tudo no espaço do modelo, como os outros golpes.
-func _conjurar_estado(r: Dictionary) -> Dictionary:
-	var c: Array = CONJURAR[golpe]
-	var forte := golpe == "conjurar_forte"
-	var t := golpe_t
-	var a := float(c[0])
-	var l := float(c[1])
-	var pico := a + l + float(c[2])
-	r["peso"] = smoothstep(0.0, 0.14 if not forte else 0.22, t) * (1.0 - smoothstep(pico, pico + float(c[3]), t))
-	# 0 acumulando .. 1 no pico (a estocada acelera no começo e assenta no fim)
-	var est := 0.0
-	if t > a:
-		est = 1.0 - pow(1.0 - clampf((t - a) / l, 0.0, 1.0), 3.0)
-	var cresce := clampf(t / a, 0.0, 1.0)
-	var mao_ac := Vector3(-0.13, 1.1, 0.3) if not forte else Vector3(-0.1, 1.42, 0.24)
-	var dir_ac := Vector3(0.22, 0.9, 0.32) if not forte else Vector3(0.1, 1.0, 0.16)
-	var mao_la := Vector3(-0.18, 1.2, 0.52) if not forte else Vector3(-0.15, 1.26, 0.6)
-	var dir_la := Vector3(-0.1, 0.2, 1.0) if not forte else Vector3(-0.1, 0.14, 1.0)
-	# o cetro ainda sobe um pouco durante o acúmulo; tremor que cresce até a estocada
-	var tremor := Vector3(sin(t * 41.0), sin(t * 33.0 + 1.3), sin(t * 27.0 + 2.1)) * (0.012 if not forte else 0.02) * cresce * cresce * (1.0 - est)
-	mao_ac += Vector3(0, 0.05 * cresce, -0.03 * cresce)
-	var mao := mao_ac.lerp(mao_la, est) + tremor
-	var dir := dir_ac.normalized().slerp(dir_la.normalized(), est)
-	r["mao"] = mao
-	r["dir"] = dir
-	r["fio"] = Vector3(-1, 0, 0)
-	r["giro"] = lerpf(deg_to_rad(-16.0 if not forte else -22.0), deg_to_rad(18.0 if not forte else 28.0), est) + tremor.x * 0.6
-	r["incl"] = lerpf(deg_to_rad(-6.0 if not forte else -10.0) * cresce, deg_to_rad(10.0 if not forte else 16.0), est)
-	# mão esquerda: aberta logo abaixo e ao lado do cristal; na estocada desce para junto do quadril
-	var ponta := mao + dir * comprimento * 0.88
-	var esq_ac := ponta + (Vector3(0.13, -0.2, -0.06) if not forte else Vector3(0.16, -0.32, 0.0))
-	r["esq_abs"] = esq_ac.lerp(Vector3(0.28, 0.98, 0.02), est)
-	r["cabo"] = float(MAO_ESQ.get(tipo, 0.3))
-	r["rapido"] = false
-	return r
-
-
 ## Mão num arco: gira `ini` em volta de `eixo` (no ponto `piv`) do ângulo a0 ao a1 conforme `prog`.
 ## O cabo aponta para fora do arco (um pouco à frente) e o fio vai na direção do movimento.
 func _arco(r: Dictionary, piv: Vector3, eixo: Vector3, ini: Vector3, a0: float, a1: float, prog: float, raio: float) -> void:
@@ -931,7 +943,7 @@ func _rastro_do_golpe(g: Dictionary) -> void:
 		_rastro.ponta = comprimento
 		_rastro.base = comprimento * 0.4
 		_rastro.cor = cor_rastro
-		_rastro.pedacos = 8 if golpe_na_camada else 1
+		_rastro.pedacos = 8 if golpe_na_camada or golpe_na_coreo else 1
 		var mundo := dono.get_parent() if dono != null else modelo
 		mundo.add_child(_rastro)
 	if is_instance_valid(_rastro):
