@@ -241,7 +241,7 @@ const DANO_FOLGA := 0.9  # apanhando sem parar, freia só de novo depois disso
 const FREIO_DANO := 0.15
 var golpe_fim_left := 0.0
 var _preparava := false
-var dano_left := 0.0
+var dano_left := 0.0  # sentindo o golpe (reagir); no convidado quem desconta é main._process_convidado
 var stuck_time := 0.0
 var sidestep_left := 0.0
 var sidestep_sign := 1.0
@@ -1377,10 +1377,6 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 	if from != null and is_instance_valid(from):
 		ultimo_golpe_de = from.global_position
 	Util.flash(body_mesh, base_color)
-	if modelo != null and modelo.has_method("acao"):
-		modelo.acao("dano")
-	if not is_colossus and dano_left < DANO_TEMPO - DANO_FOLGA:
-		dano_left = DANO_TEMPO
 	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Elementos.cor(el) if el != "" else Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)
 	reagir(amount, from.global_position if from != null and is_instance_valid(from) else global_position, amount >= 60.0, el)
 	_interromper_preparo(from, amount)
@@ -1435,10 +1431,14 @@ func reagir(dano: float, de: Vector3, forte: bool = false, el: String = "?") -> 
 				global_position, quem.arma_dos_golpes(), forte, kind in Combate.PESADOS or is_colossus, 1.6 if is_colossus else 1.0, el)
 	else:
 		Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45) if el == "" else Elementos.paleta(el)["energia"], forte)
-	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
+	if not is_colossus and dano_left < DANO_TEMPO - DANO_FOLGA:
+		dano_left = DANO_TEMPO
+	if modelo != null and modelo.has_method("acao"):
+		modelo.acao("dano" if dano_left > 0.0 else "dano_andando")
 	_clarao(forte, el)
 	if is_colossus:
-		return
+		return  # sem a pausa do acerto: ela prendia as pernas e atrasava o golpe dele em relação ao dano
+	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
 	if _reacao_tw != null and _reacao_tw.is_valid():
 		_reacao_tw.kill()
 	visual.rotation.x = 0.0

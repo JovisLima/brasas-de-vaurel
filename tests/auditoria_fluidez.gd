@@ -256,11 +256,17 @@ func _criaturas(filtro: PackedStringArray) -> void:
 		for at in atores:
 			at.modelo.acao("andar"))
 	for at in atores:
-		at.modelo.acao("dano")
-	await _fase("dano andando", 0.5, true, func(q):
+		# como no jogo (Enemy.reagir): o colosso sente o golpe andando, os outros freiam
+		var colosso: bool = EnemyScript.KINDS.get(at.nome, {}).has("chefe")
+		at.modelo.acao("dano_andando" if colosso else "dano")
+		if not colosso:
+			at.vel *= EnemyScript.FREIO_DANO
+	await _fase("dano andando", 0.4, true, func(q):
 		for at in atores:
 			if q > 0:
 				at.modelo.acao("andar"))
+	for at in atores:
+		at.vel = (at.get_meta("vel") as Vector2).y
 	await _fase("volta do dano", 1.0, false, func(_q):
 		for at in atores:
 			at.modelo.acao("andar"))
