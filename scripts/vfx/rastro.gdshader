@@ -17,8 +17,9 @@ void fragment() {
 	float r = texture(ruidos, vec2(UV.y * riscos.y + semente, UV.x * riscos.x * 0.4 - TIME * 0.35)).r;
 	float g = texture(ruidos, vec2(UV.y * riscos.y * 0.6 + semente * 3.0, UV.x * riscos.x * 0.25 - TIME * 0.2)).g;
 	float idade = UV.x;
-	float lado = smoothstep(0.0, 0.25, UV.y) * (1.0 - smoothstep(0.9, 1.0, UV.y));
-	float vivo = smoothstep(idade * 1.15 - 0.2, idade * 1.15 + 0.12, r * 0.6 + g * 0.4);
+	// as duas beiras se desfazem em fiapos: de lado, a fita nunca é uma tira reta
+	float lado = smoothstep(0.0, 0.5, UV.y + (r - 0.5) * 0.45) * (1.0 - smoothstep(0.72, 1.0, UV.y + (0.5 - g) * 0.4));
+	float vivo = smoothstep(idade * 1.1 - 0.1, idade * 1.1 + 0.25, r * 0.6 + g * 0.4);
 	float a = lado * vivo * (1.0 - smoothstep(0.7, 1.0, idade)) * smoothstep(0.0, 0.04, idade) * forca;
 	float quente = (0.35 + 0.65 * UV.y) * (1.0 - idade) * (0.6 + 0.6 * r);
 	float m = smoothstep(0.7, 1.05, quente);
