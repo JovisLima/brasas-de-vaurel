@@ -2125,7 +2125,7 @@ func forca_elemental(el: String) -> float:
 ## Inimigos no alcance e na frente do golpe (o convidado usa para sentir o acerto na hora).
 func _alvos_no_arco(reach_max: float, g: Dictionary) -> Array:
 	var l: Array = []
-	for t in inimigos():
+	for t in Util.no_andar(global_position, inimigos()):
 		var to: Vector3 = t.global_position - global_position
 		to.y = 0.0
 		if Combos.acerta(g, facing, to, float(t.hit_radius), reach_max):
