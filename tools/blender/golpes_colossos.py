@@ -66,10 +66,17 @@ class Golpe:
     def plantado(self):
         """O mesmo golpe sem avançar."""
         pis, voos = self.firme
-        return Golpe(self.quadros, self.bate, self.trilhas, pis, self.maos, 0.0, self.sobe, self.lados, self.extra, self.olha, self.treme, voos)
+        return type(self)(self.quadros, self.bate, self.trilhas, pis, self.maos, 0.0, self.sobe, self.lados, self.extra, self.olha, self.treme, voos)
+
+    def membro(self, l):
+        """Ossos do braço, do ombro à mão."""
+        return [f"braco_{l}_a", f"braco_{l}_b", f"mao_{l}"]
 
     def avanco(self, f):
         return self.anda * min(f, self.bate) / 30.0
+
+    def pose(self, base, f):
+        return pose_do_golpe(self, base, f)
 
     def espelho(self):
         def nome(n):
@@ -78,12 +85,13 @@ class Golpe:
         def troca(n, pts):
             vira = n.split(".")[1] in ("x", "lado", "giro") and "_d" not in n and "_e" not in n
             return [(p[0], -p[1], *p[2:]) for p in pts] if vira else pts
-        outro = {"d": "e", "e": "d"}
-        g = Golpe(self.quadros, self.bate, {nome(n): troca(n, p) for n, p in self.trilhas.items()},
-                  {outro[l]: [(a, b, -x, y) for a, b, x, y in v] for l, v in self.pisadas.items()},
-                  {outro[l]: ([(p[0], (-p[1][0], p[1][1], p[1][2]), *p[2:]) for p in alvo], peso) for l, (alvo, peso) in self.maos.items()},
+        def outro(l):
+            return {"d": "e", "e": "d"}.get(l) or nome(l)
+        g = type(self)(self.quadros, self.bate, {nome(n): troca(n, p) for n, p in self.trilhas.items()},
+                  {outro(l): [(a, b, -x, y) for a, b, x, y in v] for l, v in self.pisadas.items()},
+                  {outro(l): ([(p[0], (-p[1][0], p[1][1], p[1][2]), *p[2:]) for p in alvo], peso) for l, (alvo, peso) in self.maos.items()},
                   self.anda, self.sobe, False, None, self.olha, self.treme,
-                  {outro[l]: [(p[0], (-p[1][0], p[1][1], p[1][2]), *p[2:]) for p in v] for l, v in self.voos.items()})
+                  {outro(l): [(p[0], (-p[1][0], p[1][1], p[1][2]), *p[2:]) for p in v] for l, v in self.voos.items()})
         if self.extra:
             g.extra = lambda P, f, sg=-1: self.extra(P, f, sg)
         return g
@@ -171,7 +179,7 @@ def prender_maos(esq, g, po, f):
         k = tr(f, pesos)
         if k <= 0.001:
             continue
-        ossos = [f"braco_{l}_a", f"braco_{l}_b", f"mao_{l}"]
+        ossos = g.membro(l)
         solta = {o: po[o][0].copy() for o in ossos}
         ombro = esq.fk(po)[ossos[0]].translation.copy() if VER_MAOS else None
         falta = alcancar_braco(esq, po, ossos, tr3(f, alvos))
@@ -223,7 +231,7 @@ def gravar_golpes(arm, esq, pn, base, golpes, molas=()):
             versoes += [(nome + "_d" + fim, v), (nome + "_e" + fim, v.espelho())] if g.lados else [(nome + fim, v)]
         for n, v in versoes:
             v.ossos = set(esq.ordem)
-            amostrar_fluido(arm, n, v.quadros, lambda t, v=v: pose_do_golpe(v, base, t * v.quadros), False, pn,
+            amostrar_fluido(arm, n, v.quadros, lambda t, v=v: v.pose(base, t * v.quadros), False, pn,
                             pes_do_golpe(v, pn) if pn is not None else None, molas, esq,
                             antes=lambda po, t, v=v: prender_maos(esq, v, po, t * v.quadros))
             print("GOLPE %s quadros %d bate %d momento %.3f%s" % (n, v.quadros, v.bate, v.bate / v.quadros,
