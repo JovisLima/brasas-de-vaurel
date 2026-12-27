@@ -58,6 +58,7 @@ var desenho: Array = []  # o último desenho mandado: [nome, medidas...] (testes
 var _t := 0.0
 var _cd := 4.0
 var _na_furia := false
+var _saco: Array = []  # os ataques que ainda faltam nesta rodada (o do fim sai primeiro)
 var _id := 1
 var _agenda: Array = []   # [quando, Callable]
 var _frentes: Array = []  # erupções que correm por uma faixa
@@ -85,9 +86,12 @@ func passo(delta: float) -> void:
 	_andar_orbes(delta)
 	_cd -= delta
 	if boss.fase >= 2 and not _na_furia:
+		# abre a fúria com o maior de todos; depois vem o que não acabou de sair
 		_na_furia = true
-		_cd = 2.2  # abre a fúria com o maior de todos
-		ultimo = "furia"
+		_cd = 2.2
+		var kit: Array = KIT[el]
+		var outro := 1 if ultimo == kit[0] else 0
+		_saco = [kit[1 - outro], kit[outro], kit[2]]
 	if _cd > 0.0 or not _livre():
 		return
 	var alvo = boss._jogador_perto(ALCANCE)
@@ -102,13 +106,14 @@ func _livre() -> bool:
 	return boss.windup_left <= 0.0 and boss.stun_left <= 0.0 and not boss._ocupado()
 
 
+## Sorteia por rodada: todos os ataques que ele já tem saem uma vez antes de algum voltar, e nunca o mesmo duas seguidas.
 func _escolher() -> String:
-	var kit: Array = KIT[el]
-	if ultimo == "furia":
-		return kit[2]
-	var pode: Array = kit.slice(0, 2 if boss.fase == 1 else 3)
-	pode.erase(ultimo)
-	return pode.pick_random()
+	if _saco.is_empty():
+		_saco = KIT[el].slice(0, 2 if boss.fase == 1 else 3)
+		_saco.shuffle()
+		if _saco.back() == ultimo:
+			_saco.push_front(_saco.pop_back())
+	return _saco.pop_back()
 
 
 ## Dispara um ataque pelo nome, mirando em `alvo` (os testes e o palco também chamam por aqui).

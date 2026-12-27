@@ -2,6 +2,7 @@
 ## volta. Confere que cada variação usa os ataques dela (o maior na fúria), que o empurrão funciona, que a morte no meio
 ## de um ataque não deixa nada para trás.
 ## godot --headless --path . res://tests/luta_elemental.tscn -- [segundos] [tipo+elemento...]
+## `segundos` é cada metade da luta (calmo, na fúria); com menos de 13 não dá tempo de ele usar os três ataques.
 extends Node
 
 const Util = preload("res://scripts/util.gd")
@@ -70,7 +71,6 @@ func _luta(kind: String, el: String, tempo: float) -> void:
 	var g = c.elementais
 	var usou := {}
 	var quedas := 0
-	var empurrou := false
 	var males := {}
 	var antes := false
 	_t = 0.0
@@ -85,9 +85,8 @@ func _luta(kind: String, el: String, tempo: float) -> void:
 			c.health = c.max_health * 0.45  # metade da luta na fúria
 			c.take_hit(1.0, p)
 		_pilotar(p, c)
-		if g.ultimo != "" and g.ultimo != "furia":
+		if g.ultimo != "":
 			usou[g.ultimo] = true
-		empurrou = empurrou or p.empurrao.length() > 0.5
 		for m in p.males:
 			males[m] = true
 		if p.dead and not antes:
@@ -100,7 +99,8 @@ func _luta(kind: String, el: String, tempo: float) -> void:
 	check(is_instance_valid(c) and c.fase == 2, "entrou na fúria")
 	check(c.global_position.distance_to(ini) > tempo * 0.5, "seguiu a rota lutando (%d m)" % int(c.global_position.distance_to(ini)))
 	if el == "agua":
-		check(empurrou, "a água empurrou e puxou quem joga")
+		for nome in ["mare", "redemoinho"]:
+			check(await _empurra(g, nome, p, c), "%s leva quem está no caminho" % nome)
 	if el != "gelo":
 		check(males.has(el), "deixou o mal do elemento em quem joga")
 	# cai no meio do maior ataque: nada pode sobrar
@@ -123,6 +123,21 @@ func _luta(kind: String, el: String, tempo: float) -> void:
 	check(sobra.is_empty(), "nada ficou para trás %s" % [sobra])
 	check(p.health >= vida or p.dead == false, "o ataque dele acabou junto")
 	main.colossus = null
+
+
+## Com o jogador de pé e parado perto do colosso, o ataque de água `nome` mexe com ele?
+func _empurra(g, nome: String, p, c) -> bool:
+	if p.dead:
+		p._respawn()
+	p.health = p.max_health
+	p.empurrao = Vector3.ZERO
+	p.global_position = c.global_position + (c.global_basis.z * Vector3(1, 0, 1)).normalized() * 7.0 + Vector3(0, 0.5, 0)
+	g.usar(nome, p)
+	for i in 240:
+		await get_tree().physics_frame
+		if p.empurrao.length() > 0.5:
+			return true
+	return false
 
 
 ## O que apareceu no mundo durante a luta e ainda está lá, menos o que o colosso deixa cair (tem script próprio).

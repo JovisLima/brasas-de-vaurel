@@ -16,6 +16,8 @@ const Efeitos = preload("res://scripts/efeitos.gd")
 const V = preload("res://scripts/vfx_malhas.gd")
 const SH_CORPO := preload("res://scripts/vfx/colosso_corpo.gdshader")
 const SH_PECA := preload("res://scripts/vfx/colosso_peca.gdshader")
+const SH_CORPO_MORTE := preload("res://scripts/vfx/colosso_corpo_morte.gdshader")
+const SH_PECA_MORTE := preload("res://scripts/vfx/colosso_peca_morte.gdshader")
 const SH_FITA := preload("res://scripts/vfx/colosso_fita.gdshader")
 const SH_FITA_ACESA := preload("res://scripts/vfx/colosso_fita_acesa.gdshader")
 
@@ -163,6 +165,7 @@ static func vestir(boss) -> void:
 	if boss.variante == "":
 		if velha != null:
 			mat.shader = load("res://scripts/inimigo_tripo.gdshader")
+			mat.remove_meta("morte")
 		return
 	var p := new()
 	p.name = NOME
@@ -195,6 +198,7 @@ func _montar(kind: String, el: String, corpo: Node3D) -> void:
 	malha.mesh = d["malha"]
 	_mat_corpo = malha.material_override
 	_mat_corpo.shader = SH_CORPO
+	_mat_corpo.set_meta("morte", SH_CORPO_MORTE)
 	var valores := {"ruidos": V._tex("vfx_ruidos"), "elemento": ORDEM.find(el), "cor_a": carne["a"], "cor_b": carne["b"],
 			"cor_luz": pal["energia"], "cor_miolo": pal["nucleo"], "cor_acento": pal["acento"],
 			"claro": float(CORPOS[kind]["claro"]), "metros": metros, "fraco": d["fraco"]}
@@ -223,8 +227,7 @@ func _montar(kind: String, el: String, corpo: Node3D) -> void:
 	elif el == "raio":
 		mp.set_shader_parameter("cor_ponta", pal["energia"])
 		mp.set_shader_parameter("ponta", 1.6)
-	# a cor do que sobra na morte (MagiaProfana desfaz as malhas por este nome)
-	mp.set_shader_parameter("cor_base", carne["b"])
+	mp.set_meta("morte", SH_PECA_MORTE)
 	_mats.append(mp)
 	_malha_presa(pele["pecas"], mp, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 	# as fitas
@@ -245,6 +248,15 @@ func _montar(kind: String, el: String, corpo: Node3D) -> void:
 		_fitas.append(_malha_presa(m, mf, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF))
 	if not C.baixa():
 		_soltas(carne["part"], pal, corpo.altura)
+	# a placa de vídeo já prepara, escondido, o desenho da morte (senão ela trava bem na hora)
+	for par in [[malha.mesh, _mat_corpo], [pele["pecas"], mp]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = par[0]
+		mi.material_override = par[1].duplicate()
+		mi.material_override.shader = par[1].get_meta("morte")
+		mi.visible = false
+		add_child(mi)
+		get_tree().create_timer(2.0).timeout.connect(mi.queue_free)
 
 
 func _malha_presa(m: Mesh, mat: Material, sombra: int) -> MeshInstance3D:
