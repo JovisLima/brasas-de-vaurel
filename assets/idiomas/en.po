@@ -1254,8 +1254,8 @@ msgstr "unlocks R: for 6 s take 40% less damage and hit 40% harder"
 msgid "Fornalha Acesa"
 msgstr "Lit Furnace"
 
-msgid "Q volta 15% mais rápido"
-msgstr "Q recharges 15% faster"
+msgid "E volta 15% mais rápido"
+msgstr "E recharges 15% faster"
 
 msgid "Coração de Forja"
 msgstr "Forge Heart"
@@ -4125,8 +4125,8 @@ msgstr "At the edge of the lakes there are fishing spots. Mist fish becomes a fe
 msgid "A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes."
 msgstr "The Wind Glacier freezes and the Ash Fields burn: without a suit, you lose health there. The Carapaçu drops scales and the Weaver drops threads, and Ivo forges the suits."
 
-msgid "Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Dê um petisco e aguente firme na sela até ele confiar em você; depois, é só montar com F!"
-msgstr "Mounts (Embersaur, Rootsteed, Shellback and Drake) and companions live in the outer regions. Offer a treat and hold on in the saddle until it trusts you; after that, just press F to ride!"
+msgid "Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Dê um petisco e aguente firme na sela até ele confiar em você; depois, é só montar com X!"
+msgstr "Mounts (Embersaur, Rootsteed, Shellback and Drake) and companions live in the outer regions. Offer a treat and hold on in the saddle until it trusts you; after that, just press X to ride!"
 
 msgid "\"Oi! Sou a Pipa, aprendiz da Mestra Ilda.\"\n\nDica: %s"
 msgstr "\"Hi! I'm Pipa, Master Ilda's apprentice.\"\n\nTip: %s"
@@ -5603,8 +5603,8 @@ msgstr "Release into the wild"
 msgid "Falta material para o petisco."
 msgstr "Not enough material for the treat."
 
-msgid "O %s agora é seu! Aperte F para montar e desmontar."
-msgstr "The %s is now yours! Press F to mount and dismount."
+msgid "O %s agora é seu! Aperte %s para montar e desmontar."
+msgstr "The %s is now yours! Press %s to mount and dismount."
 
 msgid "O %s agora segue você e cura quem cuida dele."
 msgstr "The %s now follows you and heals whoever takes care of it."
@@ -7599,8 +7599,8 @@ msgstr "Pocket Tower has 50% more health and deals 25% more damage"
 msgid "Armadilha Dupla"
 msgstr "Double Trap"
 
-msgid "a habilidade Q arma duas armadilhas lado a lado"
-msgstr "Q sets two traps side by side"
+msgid "a habilidade E arma duas armadilhas lado a lado"
+msgstr "E sets two traps side by side"
 
 msgid "Mola Travada"
 msgstr "Locked Spring"

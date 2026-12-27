@@ -78,7 +78,7 @@ func _frases() -> void:
 	igual("O Tecelão de Fogo", "Fire Weaver")
 	igual("Bestiário (3/12)  ·  L", "Bestiary (3/12)  ·  L")
 	igual("Bruto  ·  5 derrotados  ·  dica liberada", "Brute  ·  5 defeated  ·  tip unlocked")
-	igual("O Brasalisco agora é seu! Aperte F para montar e desmontar.", "The Embersaur is now yours! Press F to mount and dismount.")
+	igual("O Brasalisco agora é seu! Aperte X para montar e desmontar.", "The Embersaur is now yours! Press X to mount and dismount.")
 	igual("Libera Machado de Pedra", "Unlocks Stone Axe")
 	igual("Fundidor chegou ao nível 4!\n2 pontos para a árvore de habilidades (K).", "Smelter reached level 4!\n2 points for the skill tree (K).")
 	igual("  ·  reforjado", "  ·  reforged")
