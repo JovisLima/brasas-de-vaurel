@@ -77,11 +77,11 @@ static func _pintura(corpo: String, id: String) -> String:
 	return PASTA + "%s__%s.webp" % [corpo, id]
 
 
-## A malha do corpo (sem as armaduras, o cabelo, a barba e a própria roupa, que ficam no mesmo esqueleto).
+## A malha do corpo (sem as armaduras, o cabelo, a barba, os adornos e a própria roupa, que ficam no mesmo esqueleto).
 static func malha_do_corpo(modelo: Node3D) -> MeshInstance3D:
 	for c in modelo.find_children("*", "MeshInstance3D", true, false):
 		var nome := String(c.name)
-		if (c as MeshInstance3D).skin != null and not (nome.begins_with("Pele") or nome.begins_with("Roupa") or nome in ["Cabelo", "Barba"]):
+		if (c as MeshInstance3D).skin != null and not (nome.begins_with("Pele") or nome.begins_with("Roupa") or nome.begins_with("Adorno") or nome in ["Cabelo", "Barba"]):
 			return c
 	return null
 

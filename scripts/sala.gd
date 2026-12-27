@@ -9,7 +9,7 @@ const Progressao = preload("res://scripts/progressao.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 
 ## Muda quando os recados entre os computadores mudam: versões diferentes do jogo não se entendem.
-const PROTOCOLO := 3
+const PROTOCOLO := 4
 const NOME_PADRAO := "Viajante"
 const MAX_NOME := 18
 const MAX_FALA := 120
@@ -125,7 +125,7 @@ static func limpar(c: Dictionary) -> Dictionary:
 		"titulo": String(c.get("titulo", "")).substr(0, 32),
 		"renome": clampi(int(c.get("renome", 0)), 0, 999),
 		"oficio": oficio if Game.OFICIOS.has(oficio) else Classes.PADRAO,
-		"personagem": String(c.get("personagem", "")).substr(0, 80),
+		"personagem": String(c.get("personagem", "")).substr(0, 200),
 		"pele": String(c.get("pele", "adventurer")).substr(0, 32),
 		"cor": String(c.get("cor", "")).substr(0, 32),
 		"capa": String(c.get("capa", "")).substr(0, 32),

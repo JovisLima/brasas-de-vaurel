@@ -19,6 +19,7 @@ const Corpo = preload("res://scripts/corpo.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 const Escudo = preload("res://scripts/escudo.gd")
 const Baluarte = preload("res://scripts/baluarte.gd")
+const Bardo = preload("res://scripts/bardo.gd")
 const Tiro = preload("res://scripts/tiro.gd")
 const Mago = preload("res://scripts/mago.gd")
 const Elementos = preload("res://scripts/elementos.gd")
@@ -151,6 +152,7 @@ var oficio := "fundidor":
 			return
 		oficio = v
 		baluarte.parar()
+		bardo.parar()
 		mago.parar()
 		# cada ofício tem o seu personagem do Tripo
 		if is_node_ready():
@@ -201,6 +203,8 @@ var weapon: Node3D
 ## Baluarte: o escudo no corpo (null nas outras classes) e as regras da classe (baluarte.gd).
 var escudo_no: Node3D
 var baluarte := Baluarte.new(self)
+## Bardo: os acordes da harpa e as Harmonias que este jogador recebeu (bardo.gd).
+var bardo := Bardo.new(self)
 ## Mago: a Roda dos Elementos e os poderes (mago.gd).
 var mago := Mago.new(self)
 var armor_parts: Array = []
@@ -282,6 +286,8 @@ const HAB_BUFFER := 0.45
 const HAB_ADIANTA_REDE := 0.06
 var _quer_hab := ""
 var _quer_hab_t := 0.0
+## Bardo: a habilidade apertada enquanto um C ainda espera a recarga. Sai logo depois dele, na ordem em que foi tocada.
+var _depois_hab := ""
 ## Número do golpe em andamento: rolar soma um e o dano que estava para sair não sai mais.
 var _golpe_id := 0
 ## Troca de arma: o gesto dura TROCA_DUR e a arma muda no meio dele, com a mão nas costas.
@@ -307,6 +313,8 @@ var nivel := 1
 var arvore: Array = []
 ## Segunda habilidade do ofício (R), liberada no 3º nó do galho do Ofício.
 var skill2_cd := 0.0
+## No convidado, quanto tempo a fotografia do anfitrião ainda pode trazer a E pronta, de antes de ele saber que ela saiu.
+var skill_rede := 0.0
 ## Segundos que a R já foi adiantada por abates (vai na fotografia: o convidado desconta a diferença).
 var r_adiantada := 0.0
 ## Efeitos dos nós 6 a 10 da árvore, em segundos que faltam (quem conta é o anfitrião ou o jogo solo).
@@ -597,7 +605,7 @@ func _montar_modelo(refazer: bool = true) -> void:
 	var arq := "ofc_" + String(Game.OFICIOS[oficio].get("modelo", oficio))
 	var criado := VisualJogador.de_codigo(personagem) if personagem != "" else {}
 	if VisualJogador.disponivel(criado):
-		modelo = VisualJogador.montar(visual, criado, ALTURA)
+		modelo = VisualJogador.montar(visual, criado, ALTURA, true)
 		arq = VisualJogador.arquivo(criado)
 	elif ResourceLoader.exists(Tripo.RAIZ + "tripo/" + arq + ".glb"):
 		modelo = Tripo.personagem(visual, arq, ALTURA)
@@ -621,6 +629,12 @@ func _montar_modelo(refazer: bool = true) -> void:
 			vestir(pele, cor)
 	Modelos.tocar(modelo, anim, 0.0)
 	_realcar_modelo.call_deferred()
+
+
+## Barba e adornos com a malha cheia, para o modo foto, ou de volta com a leve da partida.
+func adornos_de_perto(sim: bool) -> void:
+	if modelo != null and modelo.has_meta("personagem"):
+		VisualJogador.por_adornos(modelo, VisualJogador.de_codigo(personagem), not sim)
 
 
 ## Contorno escuro e silhueta clara quando algo fica entre a câmera e o jogador.
@@ -727,6 +741,8 @@ func _build_weapon() -> void:
 		corpo.set_arma(weapon_id)
 		corpo.cor_rastro = Combate.cor_da_arma(Game.WEAPONS[weapon_id], false)
 	escudo_no = Escudo.vestir(modelo, corpo, oficio, weapon_id, pintura, arma_b)
+	if corpo != null and corpo.harpa != null:
+		corpo.harpa.vestir(oficio == "bardo", pintura)
 	_realcar_modelo.call_deferred()
 
 
@@ -850,7 +866,8 @@ func _physics_process(delta: float) -> void:
 	if livre and Input.is_action_just_pressed("montar"):
 		_pedir_montaria("montar")
 	elif livre and montado and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("ataque_pesado") or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("skill")
-			or (Input.is_action_just_pressed("skill2") and tem_q2())
+			or (Input.is_action_just_pressed("skill2") and (tem_q2() or bardo.eh()))
+			or (bardo.eh() and Input.is_action_just_pressed("acorde"))
 			or ((Input.is_action_just_pressed("arma_especial") or Input.is_action_just_pressed("arma_suprema")) and Game.WEAPONS[weapon_id].has("especial"))
 			or Input.is_action_just_pressed("build_wall") or Input.is_action_just_pressed("build_tower") or Input.is_action_just_pressed("build_trap")):
 		# lutar, rolar ou construir: desce da montaria primeiro
@@ -875,9 +892,7 @@ func _physics_process(delta: float) -> void:
 	if acao_left <= 0.0 and corpo == null:
 		Modelos.tocar(modelo, "run" if dir.length() > 0.01 and not montado else "idle")
 	if corpo != null:
-		corpo.montado = montado
-		if montado and main != null:
-			corpo.pernas_sela = main.montarias.pernas_na_sela(peer_id)
+		_sela_no_corpo()
 		corpo.carga = clampf((carga - 0.2) / (CARGA_MIN - 0.2), 0.0, 1.0) if carga > 0.0 and not corpo.tem_combo() else 0.0
 		corpo.mira = mirando
 		corpo.guarda = baluarte.guarda()
@@ -918,6 +933,8 @@ func _physics_process(delta: float) -> void:
 	attack_cd -= delta
 	skill_cd -= delta
 	skill2_cd -= delta
+	skill_rede -= delta
+	bardo.passo(delta)
 	frasco_cd -= delta
 
 	_passo_da_troca(delta)
@@ -928,6 +945,8 @@ func _physics_process(delta: float) -> void:
 		for acao in ["skill", "skill2", "arma_especial", "arma_suprema"]:
 			if Input.is_action_just_pressed(acao) and dados_da_mira(acao).is_empty():
 				usar_habilidade(acao)
+		if bardo.eh() and Input.is_action_just_pressed("acorde"):
+			usar_habilidade("acorde")
 		if Input.is_action_just_pressed("frasco"):
 			usar_frasco()
 		if Input.is_action_just_pressed("trocar_arma"):
@@ -950,7 +969,7 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed("build_trap"):
 			if oficio == "armadilheiro":
 				_construir("armadilha", ahead)
-			else:
+			elif not (bardo.eh() and Input.is_action_just_pressed("acorde")):  # no controle, o B do Bardo é o acorde
 				main.hud.toast("Só o Armadilheiro monta armadilhas.")
 
 	# caiu da beira do mapa na névoa
@@ -1018,10 +1037,10 @@ func foto_efeitos() -> Array:
 	var intocavel := esquiva_left if esquiva_left > ROLL_TIME + 0.05 else 0.0
 	if areas.is_empty() and maxf(maxf(maxf(protecao_left, revide_left), maxf(abates_left, pele_left)),
 			maxf(maxf(pouso_left, escudo_left), maxf(maxf(refrao_guerra_left, hino_left), maxf(intocavel, cancao_left)))) <= 0.0 \
-			and not baluarte.ativo() and males.is_empty() and not mago.ativo():
+			and not baluarte.ativo() and not bardo.ativo() and males.is_empty() and not mago.ativo():
 		return []
 	return [protecao, protecao_left, revide_left, abates_left, abates_seguidos, pele_left, pouso_left, escudo_left,
-		refrao_guerra_left, hino_left, intocavel, cancao_cura, areas, baluarte.foto(), males, mago.foto()]
+		refrao_guerra_left, hino_left, intocavel, cancao_cura, areas, baluarte.foto(), males, bardo.foto(), mago.foto()]
 
 
 ## Convidado: recebe foto_efeitos() do próprio personagem.
@@ -1043,7 +1062,8 @@ func aplicar_efeitos(f: Array) -> void:
 	areas = Dictionary(f[12]).duplicate(true) if tem else {}
 	baluarte.aplicar(f[13] if f.size() > 13 else [])
 	males = Dictionary(f[14]).duplicate() if f.size() > 14 else {}
-	mago.aplicar(f[15] if f.size() > 15 else [])
+	bardo.aplicar(f[15] if f.size() > 15 else [])
+	mago.aplicar(f[16] if f.size() > 16 else [])
 
 
 ## Personagem de outro jogador: segue a posição que chega pela rede.
@@ -1052,6 +1072,7 @@ func _processo_remoto(delta: float) -> void:
 		attack_cd -= delta
 		skill_cd -= delta
 		skill2_cd -= delta
+		bardo.passo(delta)
 		esquiva_left -= delta
 		confused_left -= delta
 		slow_left -= delta
@@ -1077,6 +1098,13 @@ func _processo_remoto(delta: float) -> void:
 	_cambalhota(delta)
 	if acao_left <= 0.0 and corpo == null:
 		Modelos.tocar(modelo, anim_rede)
+
+
+## O corpo sabe se está sentado na sela, e em que bicho.
+func _sela_no_corpo() -> void:
+	corpo.montado = montado
+	if montado and main != null:
+		corpo.pernas_sela = main.montarias.pernas_na_sela(peer_id)
 
 
 ## Passos: um a cada ~1,7 m andados no chão. O som depende do chão (neve, areia, folhas, madeira... ver paisagem_sonora.gd).
@@ -1119,9 +1147,7 @@ func _anim_da_rede() -> void:
 	elif partes[0] in ["salto", "topo", "queda"] and anim_rede != _rede_mov:
 		_rede_mov = anim_rede
 		_tocar_mov(partes[0])
-	corpo.montado = montado
-	if montado and main != null:
-		corpo.pernas_sela = main.montarias.pernas_na_sela(peer_id)
+	_sela_no_corpo()
 	corpo.escalando = anim_rede == "climbing_up_wall"
 	corpo.mira = anim_rede == "mira"
 	corpo.guarda = partes[1] if partes[0] == "guarda" else ""
@@ -1518,6 +1544,7 @@ func _cancelar_golpe() -> void:
 	_quer_combo = 0.0
 	_quer_pesado = 0.0
 	_quer_hab = ""
+	_depois_hab = ""
 	_quer_mira = ""
 	_trava_t = 0.0
 	_largar_carga()
@@ -1569,6 +1596,8 @@ func _passo_no_golpe() -> float:
 		return 1.0
 	if corpo != null and corpo.em_golpe() and corpo.golpe_na_coreo and attack_cd > 0.0:
 		return corpo.coreo.anda()
+	if corpo != null and corpo.em_golpe() and corpo.golpe_na_harpa and attack_cd > 0.0:
+		return float(corpo.feito(corpo.golpe)["anda"])
 	return 1.0
 
 
@@ -1765,17 +1794,37 @@ func _disparar(acao: String) -> void:
 func usar_habilidade(acao: String) -> void:
 	if dead:
 		return
+	if _quer_hab == "acorde" and acao in ["skill", "skill2"]:
+		_depois_hab = acao  # C C E depressa: o segundo C ainda espera a vez dele, e o E sai em seguida
+		return
 	if _golpe_pendente or _troca_t >= 0.0 or carga >= 0.0:
 		_quer_hab = acao
 		_quer_hab_t = HAB_BUFFER
 		return
 	_quer_hab = ""
 	var nome := Combos.habilidade(acao, weapon_id, oficio)
-	if nome == "" or not _habilidade_pronta(acao) or montado or escalando or corpo == null or corpo.coreo == null:
-		_soltar_habilidade(acao)  # sem movimento próprio; ou ainda não pode, e quem solta diz por quê
+	var pronta := _habilidade_pronta(acao)
+	if bardo.eh() and bardo.ACAO.has(acao):
+		nome = bardo.golpe(acao, pronta)
+		var falta := bardo.falta(acao)
+		if nome == "" and falta > HAB_BUFFER and acao != "acorde":
+			main.hud.toast("O acorde %s volta em %ds." % [String(bardo.ACAO[acao]).to_upper(), int(ceil(falta))])
+			return
+		if nome == "" or (montado and nome.begins_with("acorde_")):
+			_quer_hab = acao  # recarga curta, ou ainda descendo da montaria: o acorde sai assim que puder
+			if not montado or _quer_hab_t <= 0.0:
+				_quer_hab_t = HAB_BUFFER
+			return
+		if escalando and nome.begins_with("acorde_"):
+			return
+		pronta = true
+		if nome in ["acorde_c", "acorde_e"]:
+			_mirar(bardo.NOTA_ALCANCE if nome == "acorde_c" else bardo.ONDA_ALCANCE)
+	if nome == "" or not pronta or montado or escalando or corpo == null or corpo.coreo == null:
+		_soltar_habilidade(acao, nome)  # sem movimento próprio; ou ainda não pode, e quem solta diz por quê
 		return
 	_anim_golpe(false, true, nome)
-	var f: Dictionary = corpo.coreo.feito(nome)
+	var f: Dictionary = corpo.feito(nome)
 	attack_cd = maxf(attack_cd, float(f["prox"]))
 	_trava_t = maxf(_trava_t, float(f["acerto"]) + 0.1)
 	if acao.begins_with("arma_") and weapon_id == HabArma.CETRO:
@@ -1789,10 +1838,14 @@ func usar_habilidade(acao: String) -> void:
 		return
 	_golpe_pendente = false
 	if not dead:
-		_soltar_habilidade(acao)
+		_soltar_habilidade(acao, nome)
 
 
-func _soltar_habilidade(acao: String) -> void:
+## `nome` é o movimento que foi feito: o Bardo pode ter tocado só o acorde, sem a habilidade grande.
+func _soltar_habilidade(acao: String, nome: String = "") -> void:
+	if nome.begins_with("acorde_"):
+		bardo.tocar(nome.right(1))
+		return
 	match acao:
 		"arma_especial", "arma_suprema":
 			usar_arma(acao == "arma_suprema")
@@ -1816,8 +1869,13 @@ func _passo_da_habilidade(delta: float, pode: bool) -> void:
 	_quer_hab_t -= delta
 	if _quer_hab_t <= 0.0 or not pode:
 		_quer_hab = ""
+		_depois_hab = ""
 	elif _quer_hab != "" and not _golpe_pendente and _troca_t < 0.0 and carga < 0.0:
 		usar_habilidade(_quer_hab)
+		if _quer_hab == "" and _depois_hab != "":
+			_quer_hab = _depois_hab
+			_quer_hab_t = HAB_BUFFER
+			_depois_hab = ""
 
 
 ## Para onde a mira aponta: analógico direito (parado, fica na última direção), cursor do mouse ou, no controle sem
@@ -2241,7 +2299,7 @@ func damage_mult() -> float:
 		m *= 1.15
 	if hino_left > 0.0:
 		m *= 1.2
-	m *= baluarte.forca()
+	m *= baluarte.forca() * bardo.forca()
 	if talento("defensor") > 0.0 and dentro_da_vila():
 		m *= 1.0 + talento("defensor")
 	if perto_de_bardo():
@@ -2352,6 +2410,7 @@ func _tempo_da_arvore(delta: float) -> void:
 	refrao_guerra_left -= delta
 	hino_left -= delta
 	baluarte.contar(delta)
+	bardo.contar(delta)
 	mago.contar(delta)
 	if pele_left > 0.0:
 		pele_left -= delta
@@ -2454,7 +2513,10 @@ func _use_skill() -> void:
 		if mago.eh():
 			mago.lancar()
 		skill_cd = recarga_habilidade()
+		skill_rede = 0.6
 		Rede.acao.rpc_id(1, "habilidade", [facing])
+		if bardo.eh():
+			bardo.somar("e")
 		return
 	if oficio == "fundidor":
 		skill_cd = recarga_habilidade()
@@ -2477,6 +2539,7 @@ func _use_skill() -> void:
 		cantando_left = CANCAO_TEMPO
 		_cancao_tick = 0.0
 		mostrar_notas(true)
+		bardo.somar("e")
 	elif oficio == "batedor":
 		_sling()
 	elif oficio == "curandeira":
@@ -2650,6 +2713,8 @@ func _use_skill2() -> void:
 			_saltar()
 		skill2_cd = recarga_q2()
 		Rede.acao.rpc_id(1, "habilidade2", [facing, mago.mira_dist] if mago.eh() else [facing])
+		if bardo.eh():
+			bardo.somar("d")
 		return
 	efeito_q2()
 
@@ -2721,6 +2786,7 @@ func efeito_q2() -> void:
 						p.refrao_guerra_left = 6.0 + talento("refrao_tempo")
 					p.slow_left = 0.0
 					p.confused_left = 0.0
+			bardo.somar("d")
 		"cacador":
 			var rede := 7.0 + talento("rede_raio")
 			_efeito("rede", global_position, rede, 2.0)
@@ -2835,7 +2901,7 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 		amount *= from.estados.machuca()
 	amount = baluarte.aparar(amount, from)
 	var escudo := maxf(protecao if protecao_left > 0.0 else 0.0, ESCUDO_ALIADO if escudo_left > 0.0 else 0.0)
-	amount *= 1.0 - escudo
+	amount *= (1.0 - escudo) * bardo.passa()
 	if mist_left > 0.0:
 		amount *= 1.0 - talento("manto")
 	if talento("defensor") > 0.0 and dentro_da_vila():
@@ -3001,6 +3067,7 @@ func cair_morto() -> void:
 	pele_left = 0.0
 	abates_left = 0.0
 	baluarte.parar()
+	bardo.parar()
 	mago.parar()
 	# larga o que estava no meio: golpe, carga, mira e salto não podem continuar quando ele voltar
 	_cancelar_golpe()

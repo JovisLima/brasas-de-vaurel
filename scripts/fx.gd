@@ -32,6 +32,8 @@ const ARQUIVOS := {"acerto": 4, "agua": 1, "bruto": 3, "clique": 2, "colosso": 3
 	# habilidades das classes (HabArma.SONS)
 	"hab_onda_choque": 1, "hab_bigorna": 1, "hab_funda": 1, "hab_chuva_pedras": 1, "hab_circulo_sal": 1, "hab_socorro": 1, "hab_nevoa": 1,
 	"hab_reparo": 1, "hab_laco": 1, "hab_rede": 1, "hab_cancao": 1, "hab_refrao": 1, "hab_armar": 1, "hab_muralha_viva": 1,
+	# harpa do Bardo (bardo.gd): os três acordes e as três Harmonias, feitos por tools/gerar_sons_harpa.py
+	"harpa_c": 2, "harpa_d": 2, "harpa_e": 2, "harpa_ataque": 1, "harpa_cura": 1, "harpa_defesa": 1,
 	# colossos (vfx_golpes/<colosso>.gd): voz do esforço, fúria, morte e o que é só de cada um; o passo e o braço no ar são de todos
 	"eco_voz": 3, "eco_furia": 1, "eco_morte": 1, "eco_puxa": 1, "eco_rocha": 2,
 	"sentinela_voz": 2, "sentinela_furia": 1, "sentinela_morte": 1, "sentinela_sino": 1, "sentinela_laje": 2,

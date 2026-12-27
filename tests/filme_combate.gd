@@ -7,7 +7,8 @@
 ## `hora` vai de 0 (amanhecer) a 1 (entardecer); `rumo` é para onde ele bate, em graus (0 = de costas para a câmera, 90 =
 ## para a direita); `soltos` deixa os inimigos serem empurrados e puxados; `fica` são os segundos filmados depois de uma
 ## habilidade. As opções valem para os golpes escritos depois delas, então uma corrida só faz dia e noite (o mapa leva
-## um minuto para carregar). `acao`: combo, pesado, carregado, arma_especial, arma_suprema, skill, skill2; sem arma
+## um minuto para carregar). `hud=1` mostra a tela e `aliados=2` põe mais jogadores em volta. `acao`: combo, pesado,
+## carregado, arma_especial, arma_suprema, skill, skill2, acorde ou, com oficio=bardo, a sequência ("cce"); sem arma
 ## (":skill,skill2") ele usa a que tem na mão. Cada golpe vira uma foto por instante de `depois` (segundos a partir do
 ## acerto). Com `--write-movie <saida>.avi` antes da cena ele filma, com som e sem música: o registro diz de que quadro a
 ## que quadro vai cada golpe, e o resto do filme é para cortar. Não grava nada na conta do jogador.
@@ -30,6 +31,8 @@ var perto := 2.5  # a quantos metros dele os inimigos ficam (punho: 1.5)
 var soltos := false
 var fica := 2.1
 var oficio := "fundidor"
+var hud := false
+var aliados := 0
 var _tem := ""  # o ofício que ele já tem
 var depois := [0.05, 0.16]
 var _alvos: Array = []
@@ -95,6 +98,10 @@ func _opcao(a: String) -> bool:
 			fica = float(v)
 		"oficio":
 			oficio = v
+		"hud":
+			hud = v == "1"
+		"aliados":
+			aliados = int(v)
 		"lugar":
 			lugar = Vector3(float(v.get_slice(",", 0)), 0, float(v.get_slice(",", 1)))
 		"depois":
@@ -109,7 +116,8 @@ func _arruma() -> void:
 	if oficio != _tem:
 		_tem = oficio
 		main._choose_oficio(p, oficio, false)
-		main.hud.visible = false
+	main.hud.visible = hud
+	_ponha_aliados()
 	main.is_night = noite
 	main.phase_left = main.duracao_dia() * (1.0 - hora)
 	lugar.y = main.altura(lugar)
@@ -168,6 +176,43 @@ func _inimigos(centro: Vector3) -> void:
 		_alvos.append(e)
 
 
+## Jogadores de mentira em volta dele, para o que vale para o grupo.
+func _ponha_aliados() -> void:
+	for i in aliados:
+		var id := 900 + i
+		if not main.remotos.has(id):
+			main.criar_remoto(id)
+			var q = main.remotos[id]
+			q.personagem = ["f;cabelo_09;loiro;pele4", "m;cabelo_04;preto;pele3"][i % 2]
+			q.oficio = ["curandeira", "fundidor"][i % 2]
+			q.weapon_id = ["maca_fonte", "martelo_pedra"][i % 2]
+			q.apply_loadout(true)
+		var a := rumo + PI + (i - (aliados - 1) * 0.5) * 1.5
+		var onde := lugar + Vector3(sin(a), 0, -cos(a)) * 3.0
+		onde.y = main.altura(onde)
+		main.remotos[id].global_position = onde
+		main.remotos[id].alvo_pos = onde
+		main.remotos[id].facing = Vector3(sin(rumo), 0, -cos(rumo))
+
+
+## Bardo: os acordes um atrás do outro, no ritmo mais rápido que o jogo deixa.
+func _toca(acordes: String) -> void:
+	p.bardo.parar()
+	p.skill_cd = 10.0
+	p.skill2_cd = 10.0
+	for l in p.bardo.cd:
+		p.bardo.cd[l] = 0.0
+	var item := _item
+	for i in acordes.length():
+		_item = "%s-%d" % [item, i + 1]
+		var antes: Array = [p.bardo.tocados, p.bardo.fechou_n]
+		while p.bardo.cd[acordes[i]] > 0.0:
+			await espera(0.02)
+		p.usar_habilidade({"c": "acorde", "d": "skill2", "e": "skill"}[acordes[i]])
+		while [p.bardo.tocados, p.bardo.fechou_n] == antes:
+			await espera(0.02)
+
+
 func _segura(acao: String, s: float) -> void:
 	Input.action_press(acao)
 	await espera(s)
@@ -189,7 +234,7 @@ func _rodar(pedidos: Array) -> void:
 	await espera(0.4)
 	main.cenas.pular()
 	main.menu.close()
-	main.hud.visible = false
+	main.hud.visible = hud
 	main.teste_dev.imortal = true
 	Game.settings["tremor"] = false
 	# como na RX 580: sem MSAA (Qualidade.evitar_msaa). A sombra do sol pela metade não se nota neste tamanho e poupa tempo
@@ -242,7 +287,10 @@ func _rodar(pedidos: Array) -> void:
 				"carregado":
 					await _segura("ataque_pesado", 1.15)
 				_:
-					p.usar_habilidade(acao)
+					if oficio == "bardo" and acao.length() == 3:
+						await _toca(acao)
+					else:
+						p.usar_habilidade(acao)
 			await espera(float({"combo": 0.8, "pesado": 1.5, "carregado": 1.5}.get(acao, fica)) if filme else 1.6)
 			_item = ""
 			_fotos.clear()

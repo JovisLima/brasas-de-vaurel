@@ -65,7 +65,7 @@ static func prender(quem, sk: Skeleton3D) -> Node:
 ## O braço da arma não está ocupado com golpe, carga, esquiva, salto, escalada nem gesto (beber é com o esquerdo).
 func _livre() -> bool:
 	return not (corpo.morto or corpo.escalando or corpo.carga > 0.0 or corpo.em_golpe() or corpo.em_coreografia() or corpo.rolando > 0.0
-		or corpo.esquivando() or corpo.em_movimento() or not corpo.acao in ["", "beber"])
+		or corpo.esquivando() or corpo.em_movimento() or not corpo.acao in ["", "beber"] or (corpo.harpa != null and corpo.harpa.estado != 0))
 
 
 func _process_modification_with_delta(delta: float) -> void:
