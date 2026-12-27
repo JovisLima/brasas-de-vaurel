@@ -1,6 +1,7 @@
 // Corpo dos shaders foscos dos enfeites (fosco.gdshader e fosco_duplo.gdshader): troca o
 // StandardMaterial3D do modelo do Tripo, com a mesma textura e cor, pelo acabamento de arte_fosca.gd.
 #include "res://scripts/fosco.gdshaderinc"
+#include "res://scripts/fosco_troca.gdshaderinc"
 
 uniform sampler2D textura : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool tem_textura = false;
@@ -70,6 +71,10 @@ vec3 fosco_empurrao(vec4 corpo, vec3 pe, float porte) {
 void vertex() {
 	v_obj = VERTEX;
 	v_inst = MODEL_MATRIX[3].xyz;
+	// quanto desta cópia aparece nesta distância (as árvores guardam no custom onde fica o meio do bloco delas)
+	vec3 camera = MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
+	v_troca = troca_parte(v_inst + INSTANCE_CUSTOM.xyz, camera);
+	float fica = troca_vale(v_troca) * ralo_escala(v_inst, camera);
 	float alt = max(topo - pe_y, 0.01);
 	v_alt = clamp((VERTEX.y - pe_y) / alt, 0.0, 1.0);
 	if (arvore > 0.0 && copa_macia > 0.0) {
@@ -101,11 +106,17 @@ void vertex() {
 		}
 		VERTEX += (inverse(mat3(MODEL_MATRIX)) * desloca);
 	}
+	if (fica < 1.0) {
+		VERTEX = mix(vec3(0.0, pe_y, 0.0), VERTEX, fica);
+	}
 }
 
 void fragment() {
 	// no mapa de sombra só o recorte (folha, borda da copa) muda alguma coisa: o resto não gasta textura nem conta
 	bool na_sombra = IN_SHADOW_PASS;
+	if (troca_apaga(v_troca, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec4 t = vec4(1.0);
 	if (tem_textura && (!na_sombra || corte_alfa > 0.0)) {
 		t = texture(textura, UV);
