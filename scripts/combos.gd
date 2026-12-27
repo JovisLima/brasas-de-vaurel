@@ -38,6 +38,7 @@ const ARMAS := {
 	"foice_nevoa": {"combo": ["foice_ceifa", "foice_volta", "foice_giro"], "pesado": "foice_guilhotina", "carregado": "foice_guilhotina_forte"},
 	"ancora_mare": {"combo": ["ancora_dir", "ancora_giro", "ancora_queda"], "pesado": "ancora_cravo", "carregado": "ancora_cravo_forte"},
 	"presas_eco": {"combo": ["presas_dir", "presas_esq", "presas_tesoura", "presas_giro"], "pesado": "presas_mergulho", "carregado": "presas_mergulho_forte"},
+	"arco_sentinela": {"combo": ["arco_tiro", "arco_segundo", "arco_leque"], "pesado": "arco_perfura", "carregado": "arco_perfura_forte"},
 }
 
 const GOLPES := {
@@ -167,6 +168,12 @@ const GOLPES := {
 	"presas_giro": {"dano": 1.35, "tempo": 1.44, "forma": "circulo", "alcance": 0.1},
 	"presas_mergulho": {"arco": 0.25, "alcance": 1.0},
 	"presas_mergulho_forte": {"forma": "circulo", "alcance": 1.6},
+	# arco da sentinela: atira de longe (o alcance da arma é o do corpo a corpo; a flecha soma o dela)
+	"arco_tiro": {"dano": 0.9, "tempo": 0.92, "forma": "linha", "largura": 0.45, "alcance": 10.0, "anda": 0.45},
+	"arco_segundo": {"dano": 0.9, "tempo": 0.88, "forma": "linha", "largura": 0.45, "alcance": 10.0, "anda": 0.45},
+	"arco_leque": {"dano": 1.2, "tempo": 1.2, "arco": 0.9, "alcance": 7.0, "anda": 0.25},
+	"arco_perfura": {"forma": "linha", "largura": 0.7, "alcance": 11.0},
+	"arco_perfura_forte": {"forma": "linha", "largura": 1.0, "alcance": 13.0},
 }
 
 ## Movimento (movimentos_hab.gd) da Especial e da Suprema de cada lendária e das duas habilidades de cada classe.
