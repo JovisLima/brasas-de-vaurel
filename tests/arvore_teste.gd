@@ -82,9 +82,9 @@ func _run() -> void:
 	main.cenas.pular()
 	main.menu.close()
 	main.phase_left = 99999.0
-	# regras: 9 classes, 10 nós por galho, 23 pontos, todo efeito é usado em algum lugar
+	# regras: 10 classes, 10 nós por galho, 23 pontos, todo efeito é usado em algum lugar
 	var codigo := ""
-	for a in ["player", "enemy", "structure", "main", "baluarte"]:
+	for a in ["player", "enemy", "structure", "main", "baluarte", "mago"]:
 		codigo += FileAccess.get_file_as_string("res://scripts/%s.gd" % a)
 	for of in P.OFICIO:
 		var gs: Dictionary = P.galhos(of)

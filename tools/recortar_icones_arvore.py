@@ -5,7 +5,7 @@ Uso: python3 tools/recortar_icones_arvore.py <pasta das folhas> [raiz do projeto
 Gera assets/interface/icones/arvore/<chave>.png (nós e emblemas dos galhos) e, da 12ª posição das
 folhas dos ofícios, um material do estoque ou uma arma em assets/interface/icones/<nome>.png, com o
 medalhão de cobre dos outros ícones (assets/interface/originais/icones.png). Com `classe`, só as dela.
-As folhas ficam em /mnt/project-files/arte-interface/icones-arvore: 01 a 10 do Dreamina, 11 e 12 do
+As folhas ficam em /mnt/project-files/arte-interface/icones-arvore: 01 a 10 do Dreamina, 11 a 14 do
 Seedream (ElevenLabs), com o pedido de cada uma ao lado.
 """
 import os
@@ -22,7 +22,8 @@ FOLHAS = [("01_combate", "combate", "c", None), ("02_vila", "vila", "v", None),
           ("07_sineiro", "sineiro", "o", "ambar"), ("08_armadilheiro", "armadilheiro", "o", "enxofre"),
           ("09_bardo", "bardo", "o", "cinza"), ("10_cacador", "cacador", "o", "obsidiana"),
           ("11_baluarte_lamina", "baluarte", "c", "arma_espada_vigia"),
-          ("12_baluarte_muralha", "baluarte", "o", "arma_espada_sal")]
+          ("12_baluarte_muralha", "baluarte", "o", "arma_espada_sal"),
+          ("13_mago_tormenta", "mago", "c", None), ("14_mago_dominio", "mago", "o", None)]
 
 
 # desenho comprido demais para caber inteiro no círculo: (folga, quanto o centro anda para a direita)

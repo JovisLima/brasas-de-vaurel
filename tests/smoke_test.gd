@@ -998,6 +998,32 @@ func _run() -> void:
 	await wait(0.6)
 	check(alvo_bal.health < 900.0 and alvo_bal.stun_left > 0.0 and p.skill_cd > 0.0, "Investida de Escudo fere e atordoa")
 	alvo_bal.take_hit(9999.0, p)
+	# Mago: o dardo do cajado voa até o alvo e a Roda dos Elementos vira a cada poder (o resto está em tests/mago_teste.tscn)
+	main._choose_oficio(p, "mago", false)
+	var arma_do_teste: String = p.weapon_id
+	var lugar_do_teste: Vector3 = p.global_position
+	p.weapon_id = Game.OFICIOS["mago"]["arma"]
+	p.apply_loadout()
+	p.global_position = Vector3(-30, 1, 30)  # longe do Bruto da funda, que levaria o dardo
+	p.skill_cd = 0.0
+	p.attack_cd = 0.0
+	p.facing = Vector3(0, 0, 1)
+	var alvo_mago = main._make_enemy("bruto", p.global_position + Vector3(0, 0.3, 6))
+	alvo_mago.set_physics_process(false)
+	alvo_mago.max_health = 900.0
+	alvo_mago.health = 900.0
+	p._attack()
+	await wait(0.8)
+	var vida_dardo: float = alvo_mago.health
+	check(vida_dardo < 900.0, "o cajado do Mago fere de longe")
+	p.facing = Vector3(0, 0, 1)
+	p._use_skill()
+	await wait(0.9)
+	check(alvo_mago.health < vida_dardo and p.mago.elemento() == "gelo" and p.skill_cd > 0.0, "a Bola de Fogo fere e a Roda dos Elementos vira para o gelo")
+	alvo_mago.take_hit(9999.0, p)
+	p.weapon_id = arma_do_teste
+	p.apply_loadout()
+	p.global_position = lugar_do_teste
 	# Bardo: canção para o grupo
 	main._choose_oficio(p, "bardo", false)
 	var dm_bardo: float = p.damage_mult()

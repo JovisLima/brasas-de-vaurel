@@ -8,7 +8,7 @@ extends RefCounted
 ##   Corte do Sino proa de fogo · Sino Rachado estrela de rachaduras e pilar · Casco Partilhado cristais que se fecham em
 ##   cada aliado · Muralha roda de blocos de gelo · Afundar redemoinho · Maré de Lodo onda em roda · Fio Curador fio e
 ##   hélice · Tear da Vida gaiola de fios · Toque de Coragem sol no chão · Dobre sino gigante · Chuva Morna chuva ·
-##   Nascente jorro · Orbe núcleo com três línguas · Eclipse sol preto
+##   Nascente jorro · Harmonias do Bardo harpa de cordas de luz · Orbe núcleo com três línguas · Eclipse sol preto
 
 const M = preload("res://scripts/vfx_malhas.gd")
 const K = preload("res://scripts/vfx_cortes.gd")
@@ -50,7 +50,11 @@ const DA_ARMA := {"corte": "lamina_sino", "explosao": "lamina_sino", "escudo": "
 ## Habilidades em que a arma corta o ar: ganham a meia-lua dela.
 const CORTAM := ["corte_do_sino", "sino_rachado", "muralha_carapaca", "afundar", "mare_de_lodo", "dobre_do_arauto", "onda_de_choque"]
 ## Gestos de mão ou voz: a luz se junta no peito, não na arma.
-const DE_MAO := {"pele_de_bigorna": "fogo", "circulo_de_sal": "sal", "socorro_da_mare": "sal", "badalada": "ouro", "dobre_protetor": "ouro", "cancao": "verso", "refrao": "verso"}
+const DE_MAO := {"pele_de_bigorna": "fogo", "circulo_de_sal": "sal", "socorro_da_mare": "sal", "badalada": "ouro", "dobre_protetor": "ouro", "cancao": "verso", "refrao": "verso",
+	"acorde_c": "ouro", "acorde_d": "cura", "acorde_e": "verso"}
+
+## Os dois gestos do Mago têm desenho próprio, na ponta do cajado (vfx_mago.gd).
+const DO_MAGO := ["roda_dos_elementos", "conjuncao"]
 
 
 # ---------------------------------------------------------------- o corpo fazendo o gesto
@@ -58,10 +62,13 @@ const DE_MAO := {"pele_de_bigorna": "fogo", "circulo_de_sal": "sal", "socorro_da
 static func gesto(p, nome: String, ev: Array) -> void:
 	if not C.ok(p.main) or p.corpo == null or not G.visivel():
 		return
+	if nome in DO_MAGO:
+		load("res://scripts/vfx_mago.gd").gesto(p, nome, ev)
+		return
 	var da_arma: bool = nome in Combos.LENDARIAS.get(p.weapon_id, [])
 	match String(ev[1]):
 		"comeca":
-			var acerto := float(Coreografia.feito(nome)["acerto"])
+			var acerto := float(p.corpo.feito(nome)["acerto"])
 			if da_arma:
 				_acende_arma(p, acerto)
 			elif DE_MAO.has(nome):
@@ -127,6 +134,7 @@ const RECEITAS := {
 	"corte": "", "explosao": "", "escudo": "", "muralha": "", "afundar": "", "mare_lodo": "", "fio_curador": "", "tear": "", "coragem": "", "dobre": "", "chuva": "",
 	"onda_choque": "fogo", "pele_bigorna": "fogo", "funda": "pedra", "chuva_pedras": "pedra", "circulo_sal": "sal", "socorro": "agua", "nevoa": "nevoa",
 	"salto": "nevoa", "pouso": "nevoa", "badalada_classe": "ouro", "reparo": "ouro", "armar": "corda", "torre": "corda", "cancao": "verso", "refrao": "verso",
+	"acorde_c": "ouro", "acorde_d": "cura", "acorde_e": "verso", "harmonia_ataque": "fogo", "harmonia_cura": "cura", "harmonia_defesa": "sal",
 	"laco": "corda", "rede": "corda", "brilho_cura": "cura", "milagre": "sal",
 	"anel": "ouro", "impacto": "ouro", "critico": "", "chama": "", "tonto": "ouro", "gelo": "", "sal": "", "respingo": "", "fio": "", "onda_sal": "",
 	"badalada": "", "cura": "cura", "estilhacos": "", "chama_profana": "", "alvo": "ouro",
@@ -625,6 +633,126 @@ static func _refrao(e: Efeito) -> void:
 		aura(q, "refrao", e.pal, maxf(1.0, e.dur), 0.3)
 
 
+## Bardo, acorde C: a nota sai da mão, voa com as linhas da pauta atrás e estoura no inimigo. extra: [para onde ele
+## olha, onde ela chega, se acertou alguém].
+static func _acorde_c(e: Efeito) -> void:
+	if e.extra.size() < 3:
+		return
+	var ate: Vector3 = e.extra[1]
+	var de := e.pos + CIMA * 1.35 + e.rumo * 0.75
+	var d := (ate - de).normalized()
+	var voo := maxf(0.05, e.dur)
+	NotaVoa.solta(e.main, de, ate, voo, e.pal, 0.85)
+	K.linhas(e.main, de, _pauta(ate - de, 0.7, 5), e.pal, {"largo": 0.03, "risca": voo, "segura": 0.05, "some": 0.3, "afina": 0.1, "intervalo": 0.012})
+	K.estrela(e.main, Vector3.ZERO, 0.7, e.pal, {"dura": 0.18}).global_position = de
+	if not bool(e.extra[2]):
+		return
+	K.aro(e.main, K.de_frente(ate - d * 0.35, d), 0.15, 1.25, e.pal, {"pontas": "onda", "fundo": 0.2, "largura": 0.32, "dupla": 1.0, "some": 0.32, "atraso": voo})
+	K.estrela(e.main, Vector3.ZERO, 1.1, e.pal, {"dura": 0.22, "atraso": voo}).global_position = ate - d * 0.4
+	M.faiscas(e.main, ate - d * 0.3, 0.6, e.pal, {"qtd": 12, "vel": 4.0, "vida": 0.5, "atraso": voo})
+
+
+## Bardo, acorde D: um anel manso e luz subindo em quem está perto.
+static func _acorde_d(e: Efeito) -> void:
+	for i in 2:
+		K.aro(e.main, _deitado(e.pos + CIMA * (0.2 + 0.55 * i)), 0.4, e.raio * (1.0 - 0.35 * i), e.pal, {"pontas": "onda", "fundo": 0.25, "largura": 0.45, "dupla": 1.0, "some": 0.55, "atraso": 0.09 * i, "corpo": 0.6})
+	for i in 3:
+		nota(e.main, _local(e.main, e.pos) + Vector3(sin(i * 2.1), 0, cos(i * 2.1)) * 0.75 + CIMA * 1.1, e.pal, 0.06 * i, 0.42)
+	for q in _aliados(e, e.raio):
+		_cura_em(e.main, q, 0.12, 0.7)
+
+
+## Bardo, acorde E: a pauta inteira se abre à frente em leque, com uma nota na ponta de cada raio.
+static func _acorde_e(e: Efeito) -> void:
+	var meio := atan2(e.rumo.x, e.rumo.z)
+	var abre := deg_to_rad(58.0)
+	for i in 5:
+		var arco: Array = []
+		for j in 41:
+			var a := meio + lerpf(-abre, abre, j / 40.0)
+			arco.append(Vector3(sin(a), 0.0, cos(a)) * 0.9 + CIMA * (0.45 + 0.17 * i + 0.05 * sin(j * 0.55 + i * 0.6)))
+		K.linhas(e.main, e.pos, [arco], e.pal, {"fita": 1.0, "largo": 0.11, "risca": 0.04, "segura": 0.16, "some": 0.36, "fecha": -(e.raio - 1.1 - 0.22 * i), "atraso": 0.018 * i, "afina": 0.12, "brilho": 0.7})
+	for i in 5:
+		var a := meio + lerpf(-abre, abre, (i + 0.5) / 5.0)
+		var d := Vector3(sin(a), 0.0, cos(a))
+		var de := e.pos + d * 0.9 + CIMA * 1.05
+		NotaVoa.solta(e.main, de, _chao(e, e.pos + d * (e.raio - 0.2)) + CIMA * 1.0, 0.34, e.pal, 0.62 if i % 2 == 0 else 0.5, 0.02 * absf(i - 2.0))
+	M.clarao(e.main, _chao(e, e.pos + e.rumo * e.raio * 0.45), 1.4, e.pal, M._com(G.CHAO, {"raio2": e.raio * 0.5, "rumo": e.rumo, "dura": 0.5}))
+	K.estrela(e.main, Vector3.ZERO, 1.0, e.pal, {"dura": 0.22}).global_position = e.pos + CIMA * 1.25 + e.rumo * 0.7
+
+
+static func _harmonia_ataque(e: Efeito) -> void:
+	_harmonia(e, "ataque")
+
+
+static func _harmonia_cura(e: Efeito) -> void:
+	_harmonia(e, "cura")
+
+
+static func _harmonia_defesa(e: Efeito) -> void:
+	_harmonia(e, "defesa")
+
+
+## Bardo, a Harmonia dos três acordes: uma harpa de luz sobe em volta dele, as cordas de cada uma na curva do instrumento,
+## e outra menor em volta de cada aliado, que fica aceso enquanto o bônus dura.
+static func _harmonia(e: Efeito, nome: String) -> void:
+	K.linhas(e.main, e.pos, _cordas(1.5, 1.4, 3.6, 20), e.pal, {"largo": 0.04, "risca": 0.22, "segura": 0.55, "some": 0.5, "ondula": 0.035, "gira": 0.1, "afina": 0.05, "intervalo": 0.008})
+	K.linhas(e.main, e.pos, [_braco(1.5, 1.4, 3.6)], e.pal, {"fita": 1.0, "largo": 0.13, "risca": 0.3, "segura": 0.55, "some": 0.45, "gira": 0.1, "afina": 0.0, "atraso": 0.12})
+	K.aro(e.main, _deitado(e.pos + CIMA * 0.25), 0.8, e.raio, e.pal, {"pontas": "onda", "fundo": 0.2, "largura": 0.7, "dupla": 1.0, "some": 0.6})
+	K.aro(e.main, _deitado(e.pos + CIMA * 1.5), 0.4, 2.6, e.pal, {"pontas": "agulha", "largura": 0.4, "some": 0.45, "atraso": 0.08})
+	M.clarao(e.main, e.pos, e.raio * 0.5, e.pal, M._com(G.CHAO, {"dura": 0.8}))
+	K.estrela(e.main, Vector3.ZERO, 1.7, e.pal, {"dura": 0.3}).global_position = e.pos + CIMA * 1.7
+	for q in _aliados(e, e.raio):
+		var o: Vector3 = q.global_position
+		var at := 0.12 + 0.3 * Vector2(o.x - e.pos.x, o.z - e.pos.z).length() / e.raio
+		K.linhas(q, o, _cordas(0.75, 0.9, 2.3, 9), e.pal, {"largo": 0.035, "risca": 0.18, "segura": 0.5, "some": 0.45, "ondula": 0.03, "gira": 0.1, "afina": 0.05, "atraso": at})
+		K.linhas(q, o, [_braco(0.75, 0.9, 2.3)], e.pal, {"fita": 1.0, "largo": 0.08, "risca": 0.24, "segura": 0.45, "some": 0.45, "gira": 0.1, "afina": 0.0, "atraso": at + 0.08})
+		for i in 3:
+			nota(q, Vector3(sin(i * 2.1), 0, cos(i * 2.1)) * 0.7 + CIMA * 1.3, e.pal, at + 0.08 * i, 0.4)
+		if nome == "cura":
+			_cura_em(e.main, q, at)
+		else:
+			aura(q, "harmonia_" + nome, e.pal, maxf(1.0, e.dur), 0.26)
+
+
+## Cordas em pé numa roda de raio `r`: cada uma mais alta que a outra, de `baixa` a `alta`, na curva do braço da harpa.
+static func _cordas(r: float, baixa: float, alta: float, n: int) -> Array:
+	var l: Array = []
+	for i in n:
+		var a := TAU * i / n
+		var pe := Vector3(sin(a), 0.0, cos(a)) * r
+		var p: Array = []
+		for j in 7:
+			p.append(pe + CIMA * (0.05 + _alto(a, baixa, alta) * j / 6.0))
+		l.append(p)
+	return l
+
+
+static func _alto(a: float, baixa: float, alta: float) -> float:
+	return lerpf(baixa, alta, 0.5 - 0.5 * cos(a)) + 0.12 * (alta - baixa) * sin(a * 2.0)
+
+
+## O braço da harpa: a linha que passa pelas pontas das cordas.
+static func _braco(r: float, baixa: float, alta: float) -> Array:
+	var p: Array = []
+	for i in 49:
+		var a := TAU * i / 48.0
+		p.append(Vector3(sin(a) * r, 0.05 + _alto(a, baixa, alta), cos(a) * r))
+	return p
+
+
+## As linhas da pauta ao longo de `v`, ondulando juntas.
+static func _pauta(v: Vector3, altura: float, n: int) -> Array:
+	var l: Array = []
+	for i in n:
+		var p: Array = []
+		for j in 17:
+			var k := j / 16.0
+			p.append(v * k + CIMA * (altura * (float(i) / (n - 1) - 0.5) * (1.0 - 0.45 * k) + 0.1 * sin(k * 9.0) * sin(k * PI)))
+		l.append(p)
+	return l
+
+
 ## Caçador: o laço de corda aperta no chão.
 static func _laco(e: Efeito) -> void:
 	K.linhas(e.main, e.pos, [_roda_de(1.45, 0.14, 0.05), _roda_de(1.3, 0.5, 0.08), _roda_de(1.38, 0.9, 0.06)], e.pal, {"corda": 1.0, "largo": 0.065, "risca": 0.16, "segura": 0.6, "some": 0.3, "fecha": 0.72,
@@ -837,7 +965,7 @@ static func aura(q, chave: String, pal: Dictionary, dura: float, forca: float, o
 
 
 ## Nota de música que sobe e some (local de `pai`).
-static func nota(pai: Node, pos: Vector3, pal: Dictionary, atraso: float = 0.0, tam: float = 0.3) -> void:
+static func nota(pai: Node, pos: Vector3, pal: Dictionary, atraso: float = 0.0, tam: float = 0.3, op: Dictionary = {}) -> void:
 	if not pai is Node3D or not C.ok(pai):
 		return
 	var cabeca: Array = []
@@ -849,7 +977,8 @@ static func nota(pai: Node, pos: Vector3, pal: Dictionary, atraso: float = 0.0, 
 	var cam := pai.get_viewport().get_camera_3d()
 	if cam != null:
 		olha = cam.global_basis.orthonormalized()
-	K.linhas(pai, Transform3D(olha, (pai as Node3D).global_position + pos), [cabeca, haste], pal, {"largo": 0.11 * tam, "risca": 0.1, "segura": 0.5, "some": 0.4, "sobe": 0.9, "atraso": atraso, "afina": 0.0})
+	K.linhas(pai, Transform3D(olha, (pai as Node3D).global_position + pos), [cabeca, haste], pal,
+		M._com({"largo": 0.11 * tam, "risca": 0.1, "segura": 0.5, "some": 0.4, "sobe": 0.9, "atraso": atraso, "afina": 0.0}, op))
 
 
 static func _cura_em(main, q, atraso: float = 0.0, dura: float = 0.8) -> void:
@@ -953,7 +1082,7 @@ static func _chao(e: Efeito, v: Vector3) -> Vector3:
 
 static func _aliados(e: Efeito, raio: float, vivos: bool = true) -> Array:
 	var r: Array = []
-	for q in e.main.get_tree().get_nodes_in_group("players"):
+	for q in Util.no_andar(e.pos, e.main.get_tree().get_nodes_in_group("players")):
 		if (not vivos or not q.dead) and Util.flat_dist(q.global_position, e.pos) < raio and r.size() < ALIADOS:
 			r.append(q)
 	return r
@@ -1036,3 +1165,31 @@ class Notas extends Node3D:
 			_i += 1
 			var a := _i * 2.4
 			(load("res://scripts/vfx_habilidades.gd") as GDScript).call("nota", self, Vector3(sin(a) * 0.85, 0.9 + 0.25 * (_i % 3), cos(a) * 0.85), pal, 0.0, 0.42)
+
+
+## Bardo: uma nota de música que voa de um ponto a outro, sempre de frente para a câmera.
+class NotaVoa extends Node3D:
+	var de := Vector3.ZERO
+	var ate := Vector3.ZERO
+	var tempo := 0.2
+	var t := 0.0
+
+	static func solta(raiz: Node, a: Vector3, b: Vector3, dura: float, pal: Dictionary, tam: float, atraso: float = 0.0) -> void:
+		if not C.ok(raiz):
+			return
+		var no := NotaVoa.new()
+		no.name = "NotaVoa"
+		no.de = a
+		no.ate = b
+		no.tempo = maxf(0.05, dura)
+		no.t = -atraso
+		raiz.add_child(no)
+		no.global_position = a
+		(load("res://scripts/vfx_habilidades.gd") as GDScript).call("nota", no, Vector3(-0.12, -0.35, 0.0) * tam, pal, atraso, tam, {"largo": 0.13 * tam, "risca": 0.03, "segura": dura, "some": 0.16, "sobe": 0.0})
+
+	func _process(delta: float) -> void:
+		t += delta
+		var k := clampf(t / tempo, 0.0, 1.0)
+		global_position = de.lerp(ate, k) + Vector3.UP * 0.35 * sin(k * PI)
+		if t > tempo + 0.5:
+			queue_free()

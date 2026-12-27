@@ -115,6 +115,10 @@ static func _ajudas(l: Array, main, p) -> void:
 		_por(l, "hino", true, "Hino de Vaurel", "Você causa %d%% mais dano." % 20, "icones/arvore/bardo_o10", _resta_da_cancao(p))
 	if p.refrao_guerra_left > 0.0:
 		_por(l, "refrao", true, "Refrão de Guerra", "Você causa %d%% mais dano." % 15, "icones/arvore/bardo_o9", p.refrao_guerra_left)
+	if p.bardo.ataque_left > 0.0:
+		_por(l, "harmonia_ataque", true, "Harmonia de Ataque", "Você causa %d%% mais dano." % _pct(p.bardo.ATAQUE), "icones/espada", p.bardo.ataque_left)
+	if p.bardo.defesa_left > 0.0:
+		_por(l, "harmonia_defesa", true, "Harmonia de Defesa", "Você leva %d%% menos dano. Soma com outras proteções." % _pct(p.bardo.DEFESA), "icones/escudo", p.bardo.defesa_left)
 	if p.revide_left > 0.0 and p.talento("revide") > 0.0:
 		_por(l, "revide", true, "Rolar e Revidar", "Você causa %d%% mais dano." % _pct(p.talento("revide")), "icones/arvore/baluarte_c7" if p.oficio == "baluarte" else "icones/arvore/combate_c7", p.revide_left)
 	if p.baluarte.contra_left > 0.0:

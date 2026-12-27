@@ -977,6 +977,12 @@ func _tocar_uma(nome: String, vel: float) -> void:
 	_fora_ms = Time.get_ticks_msec()  # começou agora: se estiver fora da tela, não pula o tempo de antes
 
 
+## Corta no meio o gesto `nome` (de especial), se ainda é o que está tocando.
+func largar_gesto(nome: String) -> void:
+	if _acao_rig == nome:
+		_fim_acao(nome)
+
+
 func _fim_acao(nome: StringName) -> void:
 	if String(nome) != _acao_rig or _acao_rig == "morrer":
 		return

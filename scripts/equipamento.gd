@@ -255,6 +255,8 @@ const ARMA_TRIPO := {
 	"fuso_cinza": [1.56, 0.37, 0.0],
 	"badalo_arauto": [0.82, 0.11, 0.0],
 	"maca_fonte": [0.82, 0.11, 0.0],
+	"cajado_aprendiz": [1.6, 0.77, 0.0],  # tools/separar_kit_cajados.py; a mão pega no couro, e o orbe da ponta é do jogo (vfx_mago.gd)
+	"cajado_triade": [1.68, 0.96, 0.0],
 	"lanca_vigia": [1.80, 0.49, 0.0],
 	"lanca_vigia_brasa": [1.80, 0.49, 0.0],
 	"cetro_brasa_negra": [1.56, 0.37, 0.0],  # malha própria (tools/gerar_cetro.gd); couro em 0,27–0,475 m do arquivo
@@ -304,6 +306,8 @@ static func arma(p: Node3D, id: String) -> void:
 			faiscas(p, topo, cor, 0.12 + 0.1 * comp * 0.5, 10 if raridade == "lendario" else 6)
 			if raridade == "lendario":
 				_luz(p, cor, topo, 2.2, 0.7)
+		if id.begins_with("cajado_"):
+			load("res://scripts/vfx_mago.gd").orbe(p, id)
 		return
 	match id:
 		"machado_madeira":
@@ -402,7 +406,8 @@ static func arma(p: Node3D, id: String) -> void:
 
 ## Arma do cinto, presa às costas de chapa contra elas e sem luz nem faíscas. As curtas ficam com o cabo no ombro
 ## direito e a cabeça no quadril esquerdo, onde a mão pega; as de haste, com a ponta para cima.
-static func nas_costas(corpo, id: String, pintura: String = "") -> Node3D:
+## `espelha` cruza com a que já estiver lá (a da mão, enquanto o Bardo toca harpa).
+static func nas_costas(corpo, id: String, pintura: String = "", espelha: bool = false) -> Node3D:
 	var sk: Skeleton3D = corpo._sk
 	if sk == null or corpo.punho == null or not Game.WEAPONS.has(id) or id == "maos":
 		return null
@@ -420,6 +425,8 @@ static func nas_costas(corpo, id: String, pintura: String = "") -> Node3D:
 	var t: Array = ARMA_TRIPO.get(id, [1.0, 0.12, 0.0])
 	var haste := float(t[0]) > 1.3
 	var y := Vector3(-0.42, 0.9, 0.0).normalized() if haste else Vector3(0.52, -0.85, 0.0).normalized()
+	if espelha:
+		y.x = -y.x
 	var z := Vector3(0, 0, -1)
 	var meio := Vector3(0.0, -0.04 if haste else -0.1, -0.2)
 	var no_modelo := Transform3D(Basis(y.cross(z), y, z), (corpo._p("Spine2") as Vector3) + meio - y * (float(t[0]) * 0.5 - float(t[1])))

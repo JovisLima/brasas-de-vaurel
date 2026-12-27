@@ -161,6 +161,13 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 			var c = main.inimigos_rede.get(int(args[0]))
 			if c != null and is_instance_valid(c) and c.is_colossus:
 				c.animar_golpe(String(args[1]), float(args[2]), float(args[3]), float(args[4]), bool(args[5]), float(args[6]))
+		"chefe_ruge":
+			# o chefe viu um jogador e rugiu (enemy._desafiar): [id]
+			var cr = main.inimigos_rede.get(int(args[0]))
+			if cr != null and is_instance_valid(cr):
+				cr.mostrar_desafio()
+			else:  # ele acabou de nascer e a primeira foto dele ainda não chegou: ruge quando chegar (main._aplicar_inimigos)
+				main.rugidos_rede[int(args[0])] = Time.get_ticks_msec()
 		"colosso_luta":
 			# golpe do kit do colosso no convidado (luta_colosso.gd): [id, "prepara"/"acerta"/"para", números]
 			var cl = main.inimigos_rede.get(int(args[0]))

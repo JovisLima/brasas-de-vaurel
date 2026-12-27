@@ -1122,6 +1122,9 @@ msgstr "%s: ready in %d s."
 msgid "Habilidade recarregando: %ds."
 msgstr "Skill recharging: %ds."
 
+msgid "O acorde %s volta em %ds."
+msgstr "Chord %s is back in %ds."
+
 msgid "Nenhum Enfumado na sua frente."
 msgstr "No Smokeborn in front of you."
 
@@ -4763,11 +4766,11 @@ msgstr "Salt Crystal Sword"
 msgid "Passiva · Corte de Sal: a cada 4 golpes que acertam, estilhaços de sal ferem e atrasam quem está em volta do alvo."
 msgstr "Passive · Salt Cut: every 4 hits that land, salt shards hurt and slow whoever is around the target."
 
-msgid "Baluarte, Fundidor ou Sineiro atordoa, Batedor acerta: dano x2."
-msgstr "Bulwark, Smelter or Bellringer stuns, Scout hits: x2 damage."
+msgid "Baluarte, Fundidor, Sineiro ou Mago atordoa, Batedor acerta: dano x2."
+msgstr "Bulwark, Smelter, Bellringer or Mage stuns, Scout hits: x2 damage."
 
-msgid "Baluarte, Fundidor ou Sineiro atordoa, Bardo bate: dano x1,5 e cura 6 de vida de quem está perto."
-msgstr "Bulwark, Smelter or Bellringer stuns, Bard hits: x1.5 damage and heals 6 health for those nearby."
+msgid "Baluarte, Fundidor, Sineiro ou Mago atordoa, Bardo bate: dano x1,5 e cura 6 de vida de quem está perto."
+msgstr "Bulwark, Smelter, Bellringer or Mage stuns, Bard hits: x1.5 damage and heals 6 health for those nearby."
 
 msgid "Quebra-Guarda"
 msgstr "Guard Breaker"
@@ -8534,3 +8537,217 @@ msgstr "Swap weapons"
 
 msgid "Isso! Cada arma guarda a própria recarga enquanto está no cinto."
 msgstr "That's it! Each weapon keeps its own cooldown while on your belt."
+
+msgid "Acorde da harpa (Bardo)"
+msgstr "Harp chord (Bard)"
+
+msgid "Acordes da Harpa"
+msgstr "Harp Chords"
+
+msgid "Acorde C da harpa"
+msgstr "Harp chord C"
+
+msgid "%s toca o acorde C e atira uma nota no inimigo; %s toca o D e %s toca o E. Três na ordem certa dão uma Harmonia ao grupo: C C E ataque, C C D cura, C D E defesa."
+msgstr "%s plays chord C and throws a note at an enemy; %s plays D and %s plays E. Three in the right order grant the group a Harmony: C C E attack, C C D healing, C D E defense."
+
+msgid "Toque os acordes C, C e E (%s, %s, %s): o grupo inteiro bate mais forte."
+msgstr "Play the chords C, C and E (%s, %s, %s): the whole group hits harder."
+
+msgid "Feche uma Harmonia"
+msgstr "Complete a Harmony"
+
+msgid "Que bonito! As outras duas estão em cima das suas habilidades: C C D cura e C D E defende."
+msgstr "Beautiful! The other two are shown above your abilities: C C D heals and C D E protects."
+
+msgid "Harmonia de Ataque"
+msgstr "Harmony of Attack"
+
+msgid "Harmonia de Cura"
+msgstr "Harmony of Healing"
+
+msgid "Harmonia de Defesa"
+msgstr "Harmony of Defense"
+
+msgid "Harmonia de Ataque!"
+msgstr "Harmony of Attack!"
+
+msgid "Harmonia de Cura!"
+msgstr "Harmony of Healing!"
+
+msgid "Harmonia de Defesa!"
+msgstr "Harmony of Defense!"
+
+msgid "Você leva %d%% menos dano. Soma com outras proteções."
+msgstr "You take %d%% less damage. Stacks with other protections."
+
+msgid "Esq."
+msgstr "Left"
+
+msgid "Dir."
+msgstr "Right"
+
+msgid "Meio"
+msgstr "Mid"
+
+# Mago, cajados e os poderes dele
+msgid "Mago"
+msgstr "Mage"
+
+msgid "Magia à distância"
+msgstr "Ranged magic"
+
+msgid "Fogo, gelo e raio fazem efeito 50% mais rápido."
+msgstr "Fire, ice and lightning take effect 50% faster."
+
+msgid "Roda dos Elementos"
+msgstr "Wheel of Elements"
+
+msgid "Solta um poder por vez: Bola de Fogo, Fileira de Gelo e Relâmpago em Cadeia. O cajado atira no elemento do próximo; com outra arma na mão, os poderes saem mais fracos."
+msgstr "Casts one power at a time: Fireball, Ice Line and Chain Lightning. The staff shoots with the element of the next one; with another weapon in hand, the powers are weaker."
+
+msgid "Cajado de Aprendiz"
+msgstr "Apprentice Staff"
+
+msgid "Cajado da Tríade"
+msgstr "Triad Staff"
+
+msgid "Passiva · Dardo de magia: os golpes acertam a até 11 m. Na mão do Mago, eles mudam de elemento junto com a Roda."
+msgstr "Passive · Magic Dart: hits land up to 11 m away. In the Mage's hands, they change element along with the Wheel."
+
+msgid "Passiva · Tríade: a cada 3 golpes que acertam, uma centelha pula para outro inimigo a até 6 m, com 60% do dano."
+msgstr "Passive · Triad: every 3 hits, a spark jumps to another enemy up to 6 m away for 60% of the damage."
+
+msgid "Para-Raios"
+msgstr "Lightning Rod"
+
+msgid "Baluarte, Fundidor ou Sineiro atordoa, Mago acerta: dano x1,5."
+msgstr "Bulwark, Smelter or Bellringer stuns, Mage hits: x1.5 damage."
+
+msgid "Derrube 4 colossos"
+msgstr "Bring down 4 colossi"
+
+msgid "Tormenta (dano em área)"
+msgstr "Tempest (area damage)"
+
+msgid "Domínio (controle)"
+msgstr "Dominion (control)"
+
+msgid "Tormenta"
+msgstr "Tempest"
+
+msgid "Domínio"
+msgstr "Dominion"
+
+msgid "Conjunção"
+msgstr "Conjunction"
+
+msgid "Bola de Fogo"
+msgstr "Fireball"
+
+msgid "Fileira de Gelo"
+msgstr "Ice Line"
+
+msgid "Relâmpago em Cadeia"
+msgstr "Chain Lightning"
+
+msgid "Faísca Viva"
+msgstr "Living Spark"
+
+msgid "Bola Inchada"
+msgstr "Swollen Fireball"
+
+msgid "a Bola de Fogo estoura num raio de 4 m em vez de 3 m"
+msgstr "the Fireball bursts in a 4 m radius instead of 3 m"
+
+msgid "Dardo que Fura"
+msgstr "Piercing Dart"
+
+msgid "os dardos do cajado atravessam o primeiro inimigo e acertam o de trás"
+msgstr "the staff's darts pierce the first enemy and hit the one behind"
+
+msgid "Corrente Longa"
+msgstr "Long Chain"
+
+msgid "o Relâmpago em Cadeia pula 5 vezes em vez de 3"
+msgstr "Chain Lightning jumps 5 times instead of 3"
+
+msgid "Sangue Quente"
+msgstr "Hot Blood"
+
+msgid "Orbe Carregado"
+msgstr "Charged Orb"
+
+msgid "Chão em Chamas"
+msgstr "Burning Ground"
+
+msgid "onde a Bola de Fogo estoura, o chão queima por 3 s"
+msgstr "where the Fireball bursts, the ground burns for 3 s"
+
+msgid "Mira no Colosso"
+msgstr "Colossus Sights"
+
+msgid "Última Centelha"
+msgstr "Last Spark"
+
+msgid "quem você derruba estoura e fere os inimigos a até 2,5 m, com metade do dano da arma"
+msgstr "enemies you bring down burst and hurt others up to 2.5 m away for half the weapon's damage"
+
+msgid "cada poder da Roda dos Elementos puxa o seguinte, que sai logo atrás com metade da força"
+msgstr "each power of the Wheel of Elements pulls the next one along, cast right after at half strength"
+
+msgid "Roda Leve"
+msgstr "Light Wheel"
+
+msgid "a Roda dos Elementos (E) volta 10% mais rápido"
+msgstr "Wheel of Elements (E) recharges 10% faster"
+
+msgid "Gelo que Fica"
+msgstr "Lingering Ice"
+
+msgid "a Fileira de Gelo e a Conjunção congelam por 2 s em vez de 1,4 s"
+msgstr "Ice Line and Conjunction freeze for 2 s instead of 1.4 s"
+
+msgid "libera R: num círculo de 5 m onde você mirar, cai um meteoro, o gelo prende quem estiver ali e os raios fecham"
+msgstr "unlocks R: in a 5 m circle where you aim, a meteor falls, ice traps whoever is there and lightning finishes it"
+
+msgid "Vento de Fogo"
+msgstr "Fire Wind"
+
+msgid "a Bola de Fogo e o ataque pesado do cajado empurram os inimigos uns 3 m"
+msgstr "the Fireball and the staff's heavy attack push enemies about 3 m"
+
+msgid "Cabeça Fria"
+msgstr "Cool Head"
+
+msgid "a Conjunção volta 30% mais rápido e +8% de vida"
+msgstr "Conjunction recharges 30% faster and +8% health"
+
+msgid "Choque Pesado"
+msgstr "Heavy Shock"
+
+msgid "o raio dos seus poderes atordoa por 1 s em vez de 0,35 s"
+msgstr "lightning from your powers stuns for 1 s instead of 0.35 s"
+
+msgid "Conjunção Larga"
+msgstr "Wide Conjunction"
+
+msgid "a Conjunção cobre 6,5 m em vez de 5 m"
+msgstr "Conjunction covers 6.5 m instead of 5 m"
+
+msgid "Fileira Larga"
+msgstr "Wide Line"
+
+msgid "a Fileira de Gelo fica 60% mais larga"
+msgstr "the Ice Line is 60% wider"
+
+msgid "Olho da Tormenta"
+msgstr "Eye of the Tempest"
+
+msgid "antes do gelo, a Conjunção arrasta os inimigos para o meio do círculo"
+msgstr "before the ice, Conjunction drags enemies to the middle of the circle"
+
+msgid "Senhor dos Três"
+msgstr "Lord of the Three"
+
+msgid "você causa 30% mais dano em inimigos congelados ou tontos, e cada um que derruba assim adianta a Conjunção em 2 s"
+msgstr "you deal 30% more damage to frozen or stunned enemies, and each one you bring down this way speeds up Conjunction by 2 s"

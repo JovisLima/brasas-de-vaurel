@@ -49,7 +49,10 @@ const SONS := {
 	"nevoa": ["hab_nevoa", 0.0, 1.0], "salto": ["hab_nevoa", 0.0, 1.35], "pouso": ["el_terra", 1.0, 0.9],
 	"badalada_classe": ["el_sino", 2.0, 1.0], "reparo": ["hab_reparo", 1.0, 1.0],
 	"armar": ["hab_armar", 0.0, 1.0], "laco": ["hab_laco", 0.0, 1.0], "rede": ["hab_rede", 1.0, 1.0],
-	"cancao": ["hab_cancao", -1.0, 1.0], "refrao": ["hab_refrao", 1.0, 1.0], "brilho_cura": ["mg_sal", -5.0, 1.2],
+	"cancao": ["hab_cancao", -1.0, 1.0], "refrao": ["hab_refrao", 1.0, 1.0],
+	"acorde_c": ["harpa_c", -2.0, 1.0], "acorde_d": ["harpa_d", -2.0, 1.0], "acorde_e": ["harpa_e", -1.0, 1.0],
+	"harmonia_ataque": ["harpa_ataque", 1.0, 1.0], "harmonia_cura": ["harpa_cura", 1.0, 1.0], "harmonia_defesa": ["harpa_defesa", 1.0, 1.0],
+	"brilho_cura": ["mg_sal", -5.0, 1.2],
 	"milagre": ["mg_fio_curador", 1.0, 1.0],
 }
 ## Último toque de cada som (ms), para vários alvos no mesmo golpe não empilharem o mesmo som.
@@ -308,6 +311,11 @@ static func visual(main, a: Array, difundir: bool = false) -> void:
 			VfxBaluarte.muralha(main, _jogador_perto(main, pos), raio, cor, dur)
 		"pancada_escudo":
 			VfxBaluarte.pancada(main, pos, raio, cor)
+		# --- armas de tiro (scripts/tiro.gd) e Mago (scripts/mago.gd e vfx_mago.gd); carregados aqui, sem ciclo de preload ---
+		"tiro":
+			load("res://scripts/tiro.gd").visual(main, a)
+		"mago_vez", "mago_fileira", "mago_cadeia", "mago_conjuncao", "mago_chao", "mago_estouro", "centelha":
+			load("res://scripts/vfx_mago.gd").tocar(main, a)
 		# --- Cetro de Brasa Negra (magia profana, scripts/magia_profana.gd) ---
 		"profano_acumulo":
 			# preso em quem conjura (o jogador mais perto de `pos`), na ponta do cetro; raio = escala
@@ -382,7 +390,8 @@ static func som(a: Array) -> void:
 		vol -= 6.0
 	elif tipo == "profano_acumulo" and dur > 0.0:
 		tom = clampf(1.0 / dur, 0.9, 1.5)
-	Fx.play_em(String(s[0]), a[1], vol, 0.05, tom)
+	# a harpa soa sempre afinada: três acordes seguidos são uma cadência
+	Fx.play_em(String(s[0]), a[1], vol, 0.0 if String(s[0]).begins_with("harpa_") else 0.05, tom)
 
 
 ## O jogador mais perto de `pos` (quem conjurou), a até 2 m.

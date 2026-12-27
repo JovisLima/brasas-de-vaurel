@@ -74,10 +74,21 @@ static func bateu(e, el: String, dano: float, de) -> void:
 		return
 	if de == null or not is_instance_valid(de) or not de.is_in_group("players"):
 		return
+	_de_quem(e)._somar(el, dano * (float(de.forca_elemental(el)) if de.has_method("forca_elemental") else 1.0), de)
+
+
+## Põe o efeito de `el` em `e` agora, sem encher a medida (os poderes do Mago). `mais`: segundos além do normal. O raio
+## posto assim não pula: quem lançou já escolheu os alvos.
+static func por(e, el: String, de = null, mais: float = 0.0) -> void:
+	if Elementos.existe(el) and el != e.elemento and e.health > 0.0:
+		_de_quem(e).disparar(el, de, mais, false)
+
+
+static func _de_quem(e):
 	if e.estados == null:
 		e.estados = load("res://scripts/estados_elementais.gd").new()
 		e.estados.dono = e
-	e.estados._somar(el, dano, de)
+	return e.estados
 
 
 func _medida(el: String) -> float:
@@ -97,11 +108,11 @@ func _somar(el: String, dano: float, de) -> void:
 		disparar(el, de)
 
 
-## Põe o efeito agora (os testes e o palco também chamam por aqui).
-func disparar(el: String, de = null) -> void:
+## Põe o efeito agora (os testes e o palco também chamam por aqui). `mais`: segundos além do normal.
+func disparar(el: String, de = null, mais: float = 0.0, pula: bool = true) -> void:
 	var medida := _medida(el)
 	var chefe: bool = dono.is_colossus
-	var dura := float((DURA_COLOSSO if chefe else DURA)[el])
+	var dura := float((DURA_COLOSSO if chefe else DURA)[el]) + mais
 	ativos[el] = dura
 	_vezes[el] = float(_vezes.get(el, 1.0)) * float(CRESCE.get(el, 1.0))
 	match el:
@@ -117,15 +128,30 @@ func disparar(el: String, de = null) -> void:
 		"agua":
 			dono.lentidao(dura, AGUA_VEL)
 		"raio":
-			_pular(medida * RAIO_PULO_DANO)
+			if pula:
+				_pular(medida * RAIO_PULO_DANO)
 		"terra":
 			if chefe:
 				dono.attack_cd = maxf(dono.attack_cd, 0.0) + TERRA_ATRASA
 			else:
 				dono.stun(dura, "terra")
 	var alto: float = 3.4 if chefe else 1.9
-	Fx.float_text(dono.global_position + Vector3(0, alto, 0), "Resfriado!" if el == "gelo" and chefe else String(NOMES[el]), Elementos.cor(el))
+	if pula or _nome_livre(el):
+		Fx.float_text(dono.global_position + Vector3(0, alto, 0), "Resfriado!" if el == "gelo" and chefe else String(NOMES[el]), Elementos.cor(el))
 	_mostrar(dono.main, dono.global_position, ["estado", dono.get_instance_id(), el, dura])
+
+
+## Um poder em área põe o efeito em muitos de uma vez: o nome dele aparece em um só.
+const NOME_ESPERA := 500  # ms
+static var _nome_ms := {}
+
+
+static func _nome_livre(el: String) -> bool:
+	var agora := Time.get_ticks_msec()
+	if agora - int(_nome_ms.get(el, -NOME_ESPERA)) < NOME_ESPERA:
+		return false
+	_nome_ms[el] = agora
+	return true
 
 
 static func _mostrar(main, pos: Vector3, a: Array) -> void:

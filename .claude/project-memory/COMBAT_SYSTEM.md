@@ -33,11 +33,36 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - Regras em `scripts/baluarte.gd` (um por jogador, em `player.baluarte`): aparar (`player.take_damage`), Investida de Escudo (E) e Muralha Viva (R), Contragolpe, Dança de Aço e Sede de Luta. Dano, tontura e provocação só no anfitrião; o convidado anda a própria investida e recebe o resto por `foto()`/`aplicar()`.
 - Escudo: `scripts/escudo.gd` veste (no braço com arma de uma mão, nas costas com arma de duas; mesma função no jogador e na prévia) e `scripts/braco_escudo.gd` (último SkeletonModifier3D) leva o braço esquerdo à pose. Quem manda na guarda é `corpo.guarda` ("", "investida", "muralha"). Golpe novo que use o braço do escudo entra em `BracoEscudo.LIVRES`. `player.tem_escudo()` = escudo no braço agora.
 - Armas: `espada_vigia` (a inicial, dada por `main.arma_da_classe`) e `espada_sal`. Os dois escudos e onde cada um aparece: `scripts/escudo.gd`; para onde o braço leva o escudo em cada momento, inclusive nas duas habilidades: `scripts/braco_escudo.gd` (`POSES`, `NAS_HABILIDADES`). Visual: `scripts/vfx_baluarte.gd` (tipos `aparo`, `investida`, `escudada`, `muralha_viva` e `pancada_escudo` de `HabArma.visual`).
+- Muralha Viva: parado, o corpo inteiro vem do clipe `escudo_firme` (camada_golpes.gd, `PARADO_MURALHA`); andando, `BracoEscudo.TRONCO` põe o ombro na frente.
 - Teste: `tests/classes_teste.tscn`; fotos: `tests/fotos_baluarte.tscn -- <pasta> [m|f] [guarda|efeitos]`.
+
+## Bardo (harpa, acordes e Harmonias)
+- Regras e números em `scripts/bardo.gd` (um por jogador, em `player.bardo`; qualquer classe recebe os bônus): C no botão do meio, ou no B do controle (ação `acorde`), D junto de R (`skill2`, Refrão), E junto de E (`skill`, Canção). Com a habilidade grande em recarga, a tecla toca só o acorde. `somar(letra)` monta a sequência e `HARMONIAS` diz as três: C C E ataque, C C D cura, C D E defesa.
+- Quem decide dano, cura e bônus é o anfitrião; o convidado manda `acorde` [letra, direção], conta a própria sequência para a tela e recebe os bônus em `foto_efeitos` índice 15. O botão do meio é também a marca no mapa: com o Bardo ele só toca, e a marca fica no N. C C E depressa: o C que espera a recarga sai antes da habilidade apertada depois dele (`_depois_hab`). Acorde que o anfitrião recusa por recarga ainda conta na sequência, para os dois lados não divergirem.
+- Harpa: `scripts/camada_harpa.gd` (`corpo.harpa`, SkeletonModifier3D antes do suaviza_corpo.gd). Nas costas; ao tocar vai para a mão, a arma cruza as costas e volta sozinha depois de `FICA` s ou na hora em que ele ataca. `corpo.feito(nome)` dá os tempos do gesto, venha ele da harpa ou da coreografia.
+- Testes: `tests/bardo_teste.tscn` (sozinho) e `tests/bardo_coop.sh` (dois jogos ligados).
+
+## Rugido dos chefes humanoides
+- `enemy._desafiar`: no primeiro jogador que vê, ou que acerta de longe, a mais de `DESAFIO_PERTO` m, planta os pés e ruge (clipe `rugido`), uma vez só; a tontura corta. No convidado chega como `chefe_ruge` (impactos.gd) e, se a primeira foto do chefe ainda não chegou, espera por ela (`main.rugidos_rede`). Quem não tem o clipe só grunhe. Chefe novo com o esqueleto de 18 ossos: `tools/gesto_nos_brutos.py <clipe.glb> rugido <modelo.glb>`.
+
+## Armas de tiro (`scripts/tiro.gd`)
+- Golpe com `"forma": "tiro"` em `combos.gd` não fere em arco: solta um projétil. Os números (velocidade, raio, quantos, quantos atravessa, estouro, empurrão) e o que falta (`PADRAO_TIRO`) estão no topo de `tiro.gd`; quem muda isso por classe ou árvore é `player.dados_do_tiro`. O corpo toca o golpe como qualquer outro e, na hora do acerto, `player._attack` chama `Tiro.soltar`.
+- Cada computador voa o seu, com os mesmos números: no anfitrião ele fere (`player._acertar`, o mesmo caminho do corpo a corpo, com passiva, crítico e Suprema), no convidado é só desenho e sai na hora do clique. Os outros recebem um `HabArma.visual` do tipo `"tiro"` por golpe.
+- O projétil acha o alvo pelo trecho andado no quadro, só no andar de onde saiu (`Tiro.feriveis`, `Util.no_andar`: a Fenda e as Arenas ficam embaixo do mapa), segue a altura do relevo e não bate em parede. Poder que voa mas não é golpe da arma passa `"ao_acertar"` e `"ao_estourar"` (a Bola de Fogo do Mago). De perto (2,4 m) a arma de tiro também colhe árvore e pedra.
+- Arma de tiro nova (arco, por exemplo): linha em `Combos.ARMAS` + golpes com `"forma": "tiro"` + movimentos + desenho em `vfx_tiro.gd` se não for o dardo do elemento.
+- Os projéteis de um golpe dividem `leva`: o segundo acerto não enche a Suprema outra vez (`op["segue"]`), e o que chega junto (90 ms) não repete tremor nem som (`op["quieto"]`).
+- Mira (`player._mirar`): com arma de tiro, o clique aponta sempre para o cursor, e a ajuda do controle prefere quem está na linha a quem está mais perto.
+
+## Mago (cajado e três elementos)
+- Regras em `scripts/mago.gd` (um por jogador, em `player.mago`). E, Roda dos Elementos: um poder por vez, Bola de Fogo, Fileira de Gelo e Relâmpago em Cadeia; `proximo` diz de quem é a vez e viaja em `foto_efeitos` índice 16 e no tipo `mago_vez`. R, Conjunção (3º nó do Domínio): os três no mesmo círculo, em `R_TEMPOS`. O elemento dos dardos é o do próximo poder (`player.elemento_da_mao`).
+- Dano só no anfitrião; o convidado vira a própria Roda e solta o desenho da Bola na hora. `Estados.por` põe o efeito do elemento sem encher medida; a passiva da classe enche 1,5× (`player.forca_elemental`). Gelo e chão em chamas não empurram (`ferir(..., empurra)`); o raio do fim da Conjunção joga do meio para fora.
+- Sem cajado nem cetro os poderes saem com `SEM_CAJADO`. Com o Cetro de Brasa Negra o Mago atira com os golpes do Cajado da Tríade (`player.arma_dos_golpes`), e Q e C seguem os do cetro.
+- Armas: `cajado_aprendiz` (a inicial) e `cajado_triade` (rara). Mira de lugar: forma `"alvo"` de `mira_disparo.gd`; mira do raio: `"leque"` com `"saltos"` e `"pulo"`.
+- Testes: `tests/mago_teste.tscn` (regras), `tests/mago_coop.sh` (um Mago em cada lado da rede). Fotos: `tests/palco_mago.tscn` (sem mapa) e `tests/fotos_mago.tscn` (lobby e partida).
 
 ## Mira das habilidades de disparo (`scripts/mira_disparo.gd` + `mira_chao.gdshader`)
 - Segurar a tecla mira, soltar dispara (`player._passo_da_mira`); Rolar, Atacar, botão direito ou B cancelam sem gastar recarga. Só local: nada da mira vai para a rede, fora a pose ("mira" em `anim_atual`).
-- Habilidade nova que seja disparo: devolver as medidas em `HabArma.mira_de` (arma) ou `player.dados_da_mira` (ofício): "faixa" (alcance, meia, raio se explode no primeiro) ou "leque" (alcance, cos, max). O dano deve usar as mesmas medidas (`MiraDisparo.prever`).
+- Habilidade nova que seja disparo: devolver as medidas em `HabArma.mira_de` (arma) ou `player.dados_da_mira` (ofício): "faixa" (alcance, meia, raio se explode no primeiro), "leque" (alcance, cos, max; com "saltos" e "pulo" vira cadeia) ou "alvo" (um lugar no chão a "dist" metros, com raio). O dano deve usar as mesmas medidas (`MiraDisparo.prever`).
 - Depois de disparar, `_trava_t` segura o corpo virado para o disparo; `corpo.passo_livre` faz as pernas andarem de lado ou de costas. Fotos e vídeo: `tests/fotos_mira.tscn`.
 
 ## Animação

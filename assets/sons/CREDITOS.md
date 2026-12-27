@@ -21,6 +21,10 @@ Os passos foram cortados um a um e igualados no volume; a areia foi recortada de
 
 O sino grande do Sino-Brasa e alguns sons de magia continuam sintetizados no código (scripts/fx.gd).
 
+## Harpa do Bardo (harpa_*)
+
+Síntese própria (cordas dedilhadas por código, `tools/gerar_sons_harpa.py`): acordes de dó, ré e mi maior e as três Harmonias. Sem material de terceiros.
+
 ## Sons das magias e das armas (mg_*)
 
 Montados aqui a partir de sons CC0 (camadas misturadas, afinação mudada, cortados e com volume igualado). Tocam no lugar do efeito, em todos os jogadores do coop (scripts/hab_arma.gd, `SONS`).

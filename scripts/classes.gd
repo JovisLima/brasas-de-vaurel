@@ -15,6 +15,7 @@ const OBJETIVOS := {
 	"cacador": {"feito": "abates", "meta": 300, "texto": "Derrube 300 inimigos", "falta": "%d de %d inimigos", "icone": "carne"},
 	"andarilho": {"feito": "fendas", "meta": 3, "texto": "Vença 3 Fendas na Névoa", "falta": "%d de %d Fendas", "icone": "mapa"},
 	"bardo": {"feito": "pedidos", "meta": 8, "texto": "Cumpra 8 pedidos do Quadro da vila", "falta": "%d de %d pedidos", "icone": "coracao"},
+	"mago": {"feito": "colossos", "meta": 4, "texto": "Derrube 4 colossos", "falta": "%d de %d colossos", "icone": "brasa"},
 	"sineiro": {"feito": "noites", "meta": 12, "texto": "Sobreviva a 12 noites na mesma partida", "falta": "%d de %d noites", "icone": "sino"},
 }
 ## Feitos que guardam o melhor valor; os outros somam.
