@@ -14,23 +14,37 @@ uniform float espuma = 1.0;    // 0 lodo liso, 1 água com crista branca
 uniform float corpo = 1.0;
 uniform float brilho = 1.0;
 uniform float semente = 0.0;
+uniform vec2 roda = vec2(0.0);  // > 0: a onda é um anel que abre de roda.x a roda.y (m), VERTEX é a direção
 uniform vec3 cor_miolo : source_color = vec3(0.9, 1.0, 1.0);
 uniform vec3 cor_luz : source_color = vec3(0.1, 0.5, 0.9);
 uniform vec3 cor_borda : source_color = vec3(0.03, 0.15, 0.3);
 
 varying float v_m;
 varying float v_cai;
+varying float v_segue;
 
 void vertex() {
 	float u = UV.x;
 	v_m = u * metros;
 	v_cai = smoothstep(tempo * 0.85, tempo + some, t);
 	float n = textureLod(ruidos, vec2(v_m * 0.11 + semente, t * 0.2 + semente * 1.7), 0.0).b;
-	float h = altura * pow(max(0.0, sin(3.14159 * u)), 0.5) * (0.62 + 0.75 * n);
+	float anel = step(0.001, roda.y);
+	// em roda, o sorteio também fecha a volta
+	n = mix(n, textureLod(ruidos, VERTEX.xz * 0.21 + semente + t * 0.05, 3.5).b, anel);
+	float h = altura * mix(pow(max(0.0, sin(3.14159 * u)), 0.5), 1.0, anel) * (0.62 + 0.75 * n);
 	h *= mix(0.2, 1.0, sai(t / (tempo * 0.4))) * (1.0 - 0.72 * v_cai);
+	float vai = UV2.y * h * (1.0 + 1.1 * v_cai * smoothstep(0.4, 0.6, UV.y));
 	vec3 p = VERTEX * largura;
+	p.z += vai;
+	if (anel > 0.5) {
+		float k = clamp(t / tempo, 0.0, 1.0);
+		vai *= mix(0.5, 1.0, step(0.0, UV2.y));  // a costa fica curta: atrás da onda se vê o chão
+		p = VERTEX * max(0.05, mix(roda.x, roda.y, 1.0 - (1.0 - k) * (1.0 - k)) + vai);
+	}
 	p.y = UV2.x * h;
-	p.z += UV2.y * h * (1.0 + 1.1 * v_cai * smoothstep(0.4, 0.6, UV.y));
+	vec3 no = MODEL_MATRIX[3].xyz;
+	p.y += (chao_em((MODEL_MATRIX * vec4(p, 1.0)).xz, no.y) - no.y) * anel;
+	v_segue = anel;
 	VERTEX = p;
 }
 
@@ -41,17 +55,24 @@ void fragment() {
 	float fino = texture(ruidos, rola * vec2(0.6, 0.55)).r;
 	float largo = texture(ruidos, rola * vec2(0.42, 0.5)).g;
 	float nuvem = texture(ruidos, vec2(v_m * 0.2 + semente * 3.0, v * 0.45 - t * 0.8)).b;
+	// lodo: massa em bolos, não em riscos
+	float lodo = 1.0 - smoothstep(0.35, 0.7, espuma);
+	float bolo = texture(ruidos, vec2(v_m * 0.16 + semente, v * 0.42 - t * 0.7)).b;
+	largo = mix(largo, bolo, lodo);
+	fino = mix(fino, bolo, lodo * 0.8);
 	float topo = exp(-pow((v - 0.55) / 0.15, 2.0));
 	float branco = smoothstep(0.62, 0.96, topo * (0.3 + 0.95 * nuvem) + (fino - 0.5) * 0.4 + v_cai * 0.15);
 	// costa: rampa clara e riscada; frente: a barriga da onda, funda e escura
 	float barriga = smoothstep(0.62, 1.0, v);
 	float tom = v < 0.55 ? 0.3 + 0.75 * largo : mix(0.75, 0.12, barriga) + 0.3 * (largo - 0.4);
 	vec3 cor = mix(cor_borda, cor_luz, clamp(tom, 0.0, 1.0));
-	cor = mix(cor, cor_miolo, branco * mix(0.1, 1.0, espuma));
+	cor = mix(cor, cor_miolo, branco * mix(0.1, 1.0, espuma) * (1.0 - lodo));
+	float molhado = smoothstep(0.6, 0.72, bolo) * (1.0 - smoothstep(0.76, 0.9, bolo)) * smoothstep(0.3, 0.55, v) * (1.0 - barriga);
+	cor = mix(cor, mix(cor_luz, cor_miolo, 0.55), molhado * lodo * 0.7);
 	float cobre = smoothstep(0.0, 0.34, v + (nuvem - 0.5) * 0.3) * (1.0 - 0.45 * smoothstep(0.86, 1.0, v));
 	cobre *= mix(0.62 + 0.45 * fino, 1.0, max(branco, barriga * 0.6));
 	// some em rasgos: das pontas para o meio e de trás para a frente
-	float beira = smoothstep(0.0, 0.2, u) * smoothstep(1.0, 0.8, u);
+	float beira = mix(smoothstep(0.0, 0.2, u) * smoothstep(1.0, 0.8, u), 1.0, v_segue);
 	float corte = (1.0 - beira) * 0.62 + v_cai * (1.25 - 0.3 * v);
 	float vivo = smoothstep(corte - 0.12, corte + 0.08, largo * 0.45 + nuvem * 0.6 + 0.08);
 	float a = clamp(cobre, 0.0, 1.0) * vivo * corpo;

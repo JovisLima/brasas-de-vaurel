@@ -493,6 +493,8 @@ static func projetil(raiz: Node, de: Vector3, ate: Vector3, tempo: float, pal: D
 	no.tempo = maxf(0.05, tempo)
 	no.arco = float(op.get("arco", de.distance_to(ate) * 0.28))
 	no.giro = float(op.get("giro", 1.2)) * TAU
+	no._t = -float(op.get("atraso", 0.0))
+	no.visible = no._t >= 0.0
 	no.eixo = Vector3(ate.z - de.z, 0.0, de.x - ate.x).normalized() if Vector2(ate.x - de.x, ate.z - de.z).length() > 0.1 else Vector3.RIGHT
 	raiz.add_child(no)
 	no.global_position = de
@@ -850,6 +852,9 @@ class Projetil extends Node3D:
 
 	func _process(delta: float) -> void:
 		_t += delta
+		if _t < 0.0:
+			return
+		visible = true
 		var k := minf(1.0, _t / tempo)
 		if _t <= tempo:
 			global_position = de.lerp(ate, k) + Vector3(0, 4.0 * arco * k * (1.0 - k), 0)

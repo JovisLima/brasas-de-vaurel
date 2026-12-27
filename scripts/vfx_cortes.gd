@@ -8,8 +8,13 @@
 ##   aro(raiz, onde, de_raio, ate_raio, pal, op)  anel que abre num plano qualquer (onda de choque, roda, badalada)
 ##   voa(raiz, de, rumo, alcance, tempo, raio, pal, op)   meia-lua que voa rente ao chão
 ##   vaga(raiz, de, rumo, alcance, tempo, largura, altura, pal, op)  onda de água ou lodo que rola e desaba
+##   mare(raiz, pos, de_raio, ate_raio, tempo, altura, pal, op)  a mesma onda em roda, para todos os lados
 ##   roda(raiz, de, rumo, alcance, tempo, raio, pal, op)  roda dentada que corre em pé pelo chão
 ##   raios(raiz, [[de, ate], ...], pal, op)       riscos quebrados entre dois pontos (raio), ou fios ("calmo")
+##   linhas(raiz, onde, [[pontos], ...], pal, op) fios de luz ou corda por caminhos quaisquer (helice, espiral dão os pontos)
+##   circulo(raiz, pos, raio, desenho, pal, op)   círculo riscado no chão, com o desenho da habilidade em volta
+##   sino(pai, pos, altura, pal, op)              sino de luz (casco com a beira acesa)
+##   gotas(raiz, pos, raio, altura, pal, op)      chuva fina dentro de um círculo
 ##   estrela(pai, pos, tam, pal, op)              clarão de quatro pontas (na ponta da arma ou no acerto)
 ##   junta(pai, pos, raio, dura, pal, op)         luz que se junta num ponto antes do golpe
 ##   acesa(no, pal, op) -> Luz                    a arma (ou o corpo) acesa por cima; `.forca(x)`, `.apagar()`
@@ -34,6 +39,8 @@ const FATIAS := 34
 const LUZ_PADRAO := {"beira": 2.2, "veios": 1.0, "brilho": 1.4, "incha": 0.004}
 ## Onde começa a parte de dentro da malha, como fração do raio.
 const DENTRO := 0.42
+## Desenhos do círculo no chão (a ordem é a do circulo.gdshader).
+const DESENHOS := ["sino", "onda", "fio", "casco", "sol", "lua", "pauta", "sal"]
 
 static var _caminhos := {}
 static var _formas := {}
@@ -252,7 +259,31 @@ static func vaga(raiz: Node, de: Vector3, rumo: Vector3, alcance: float, tempo: 
 	return no
 
 
-## Malha da onda: o corte dela (pé de trás, costa, crista, lábio, barriga, pé da frente) corrido num arco de largura 1.
+## A onda da `vaga` em roda: uma parede só, de água ou lodo, que abre de `de_raio` a `ate_raio`. op: as da `vaga`.
+static func mare(raiz: Node, pos: Vector3, de_raio: float, ate_raio: float, tempo: float, altura: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var some := float(op.get("some", 0.4))
+	var m := M._mat("onda", pal, op)
+	m.set_shader_parameter("metros", ate_raio * 5.0)
+	m.set_shader_parameter("altura", altura)
+	m.set_shader_parameter("tempo", tempo)
+	m.set_shader_parameter("some", some)
+	m.set_shader_parameter("espuma", float(op.get("espuma", 1.0)))
+	m.set_shader_parameter("corpo", float(op.get("corpo", 1.0)))
+	m.set_shader_parameter("semente", randf())
+	m.set_shader_parameter("roda", Vector2(de_raio, ate_raio))
+	m.set_shader_parameter("segue", 1.0 if M._segue(raiz, pos) else 0.0)
+	var mi := M._peca(raiz, "Mare", _parede(0.0), m, pos, 0.0)
+	var r := ate_raio + altura * 2.0
+	mi.custom_aabb = AABB(Vector3(-r, -4.0, -r), Vector3(r * 2.0, 8.0 + altura, r * 2.0))
+	mi.sorting_offset = 0.4
+	M._relogio(mi, m, tempo + some + 0.05, op)
+	return mi
+
+
+## Malha da onda: o corte dela (pé de trás, costa, crista, lábio, barriga, pé da frente) corrido num arco de largura 1,
+## ou numa volta inteira de raio 1 (`arc` 0).
 static func _parede(arc: float) -> Mesh:
 	var chave := "onda|%.2f" % arc
 	if _formas.has(chave):
@@ -264,11 +295,13 @@ static func _parede(arc: float) -> Mesh:
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
 	var ix := PackedInt32Array()
-	var n := 26
+	var n := 26 if arc > 0.0 else 96
 	for i in n + 1:
 		var k := float(i) / n
-		var a := lerpf(-arc, arc, k)
-		var pe := Vector3(sin(a), 0, (cos(a) - 1.0) * 0.85) / sin(minf(arc, PI * 0.5))
+		var a := lerpf(-arc, arc, k) if arc > 0.0 else k * TAU + PI
+		var pe := Vector3(sin(a), 0, cos(a))
+		if arc > 0.0:
+			pe = Vector3(pe.x, 0, (pe.z - 1.0) * 0.85) / sin(minf(arc, PI * 0.5))
 		for c in corte:
 			v.append(pe)
 			uv.append(Vector2(k, c[0]))
@@ -374,6 +407,207 @@ static func _fita_reta() -> Mesh:
 		g.fecha(28)
 		_formas["fita"] = g.malha()
 	return _formas["fita"]
+
+
+## Linhas por caminhos quaisquer, todas num nó só e viradas para a câmera. `onde`: origem dos pontos (Transform3D ou
+## Vector3). `lista`: um Array de Vector3 por linha. op: "largo" (0,05 m de meia largura), "risca" (0,3 s do começo ao
+## fim), "segura" (0,4), "some" (0,35), "rabo" (0; > 0: só um trecho corre por ela), "corda" (1: corda fosca), "afina"
+## (0,16), "ondula" (m), "gira" (voltas/s em volta do nó), "fecha" (m para o meio), "sobe" (m), "intervalo" (s entre uma e
+## outra). Para andar com alguém, `raiz` é ele.
+static func linhas(raiz: Node, onde, lista: Array, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz) or lista.is_empty():
+		return null
+	var g := _Malha.new()
+	var caixa := AABB()
+	var intervalo := float(op.get("intervalo", 0.0))
+	for j in lista.size():
+		var p: Array = lista[j]
+		var n := p.size() - 1
+		if n < 1:
+			continue
+		var total := 0.0
+		for i in n:
+			total += (p[i] as Vector3).distance_to(p[i + 1])
+		var metros := 0.0
+		for i in n + 1:
+			var d: Vector3 = ((p[mini(i + 1, n)] as Vector3) - (p[maxi(i - 1, 0)] as Vector3)).normalized()
+			if i > 0:
+				metros += (p[i] as Vector3).distance_to(p[i - 1])
+			g.linha(p[i], d, metros / maxf(total, 0.001), metros, intervalo * j)
+			caixa = caixa.expand(p[i])
+		g.fecha(n)
+	var m := M._mat("linha", pal, op)
+	for k in ["largo", "rabo", "corda", "afina", "ondula", "gira", "fecha", "sobe", "corpo", "risca", "segura", "some"]:
+		if op.has(k):
+			m.set_shader_parameter("voltas" if k == "gira" else k, float(op[k]))
+	m.set_shader_parameter("semente", randf())
+	var mi := MeshInstance3D.new()
+	mi.name = "Linhas"
+	mi.mesh = g.malha()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = caixa.grow(1.0 + float(op.get("sobe", 0.0)) + caixa.size.length() * 0.2 * signf(float(op.get("gira", 0.0))))
+	mi.sorting_offset = float(op.get("ordem", 0.6))
+	raiz.add_child(mi)
+	if onde is Transform3D:
+		mi.global_transform = onde
+	else:
+		mi.global_transform = Transform3D(Basis.IDENTITY, onde)
+	M._relogio(mi, m, float(op.get("risca", 0.3)) + float(op.get("segura", 0.4)) + float(op.get("some", 0.35)) + intervalo * (lista.size() - 1) + 0.05, op)
+	return mi
+
+
+## Pontos de uma hélice em pé: sobe `altura` m em `voltas`, com raio de `r0` a `r1`, a partir do ângulo `a0`.
+static func helice(r0: float, r1: float, altura: float, voltas: float, a0: float = 0.0, y0: float = 0.05) -> Array:
+	var r: Array = []
+	var n := int(ceilf(absf(voltas) * 16.0)) + 2
+	for i in n + 1:
+		var k := float(i) / n
+		var a := a0 + voltas * TAU * k
+		r.append(Vector3(sin(a) * lerpf(r0, r1, k), y0 + altura * k, cos(a) * lerpf(r0, r1, k)))
+	return r
+
+
+## Círculo riscado no chão. `desenho`: um de DESENHOS. op: "partes" (8), "traco" (0,045 m), "abre" (0,28 s), "segura"
+## (0,6), "some" (0,45), "gira" (0,05 voltas/s), "pulsa" (batidas/s), "enche" (0,16). Para andar com alguém, `raiz` é ele.
+static func circulo(raiz: Node, pos: Vector3, raio: float, desenho: String, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var m := M._mat("circulo", pal, op)
+	m.set_shader_parameter("raio", raio)
+	m.set_shader_parameter("desenho", maxi(0, DESENHOS.find(desenho)))
+	for k in ["partes", "traco", "abre", "segura", "some", "gira", "pulsa", "enche"]:
+		if op.has(k):
+			m.set_shader_parameter("voltas" if k == "gira" else k, float(op[k]))
+	m.set_shader_parameter("semente", randf())
+	m.set_shader_parameter("segue", 1.0 if M._segue(raiz, pos) else 0.0)
+	var mi := M._peca(raiz, "Circulo", M._grade(Vector2(raio, raio)), m, pos, 0.0)
+	var r := raio * 1.2
+	mi.custom_aabb = AABB(Vector3(-r, -4.0, -r), Vector3(r * 2.0, 8.0, r * 2.0))
+	mi.sorting_offset = -1.5
+	M._relogio(mi, m, float(op.get("abre", 0.28)) + float(op.get("segura", 0.6)) + float(op.get("some", 0.45)), op)
+	return mi
+
+
+## Redemoinho no chão que abre da beira para o meio, roda e some no buraco. op: "abre" (0,25 s), "segura" (0,7), "some" (0,4),
+## "bracos" (4, par), "voltas" (0,9 por s), "torce" (1,7).
+static func redemoinho(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var m := M._mat("redemoinho", pal, op)
+	m.set_shader_parameter("raio", raio)
+	for k in ["abre", "segura", "some", "bracos", "voltas", "torce", "corpo"]:
+		if op.has(k):
+			m.set_shader_parameter(k, float(op[k]))
+	m.set_shader_parameter("semente", randf())
+	m.set_shader_parameter("segue", 1.0 if M._segue(raiz, pos) else 0.0)
+	var mi := M._peca(raiz, "Redemoinho", M._grade(Vector2(raio, raio)), m, pos, 0.0)
+	var r := raio * 1.2
+	mi.custom_aabb = AABB(Vector3(-r, -4.0, -r), Vector3(r * 2.0, 8.0, r * 2.0))
+	mi.sorting_offset = -1.4
+	M._relogio(mi, m, float(op.get("abre", 0.25)) + float(op.get("segura", 0.7)) + float(op.get("some", 0.4)), op)
+	return mi
+
+
+## Sino de luz, com a boca em `pos` (local de `pai`). op: "nasce" (0,18), "segura" (0,8), "some" (0,5), "corpo" (0,55),
+## "balanca" (rad para cada lado, 0) e "toques" (quantas batidas: a cada uma ele acende e volta).
+static func sino(pai: Node, pos: Vector3, altura: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(pai):
+		return null
+	var m := M._mat("espectro", pal, op)
+	for k in ["nasce", "segura", "some", "corpo"]:
+		if op.has(k):
+			m.set_shader_parameter(k, float(op[k]))
+	m.set_shader_parameter("semente", randf())
+	var no := Node3D.new()
+	no.name = "SinoDeLuz"
+	pai.add_child(no)
+	no.position = pos + Vector3(0, altura * 1.12, 0)  # balança pela coroa
+	var mi := MeshInstance3D.new()
+	mi.mesh = _malha_sino()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.scale = Vector3.ONE * altura
+	mi.position.y = -altura * 1.12
+	mi.sorting_offset = 0.8
+	no.add_child(mi)
+	var dura := float(op.get("nasce", 0.18)) + float(op.get("segura", 0.8)) + float(op.get("some", 0.5))
+	var toques := int(op.get("toques", 0))
+	if toques > 0:
+		var lado := float(op.get("balanca", 0.3))
+		var nasce := float(op.get("nasce", 0.18))
+		var passo := (dura - nasce - float(op.get("some", 0.5)) * 0.5) / toques
+		var bate := func(t: float) -> void:
+			var k := maxf(0.0, t - nasce) / passo
+			no.rotation.z = lado * cos(k * PI) * minf(1.0, t / nasce)
+			m.set_shader_parameter("bate", exp(-fposmod(k, 1.0) * passo / 0.16) if t >= nasce and k < toques else 0.0)
+		var tw := no.create_tween()
+		if op.has("atraso"):
+			tw.tween_interval(float(op["atraso"]))
+		tw.tween_method(bate, 0.0, dura, dura)
+	M._relogio(no, m, dura + 0.05, op)
+	return no
+
+
+## Casco do sino, altura 1, boca em y = 0: perfil torneado, com a coroa no alto e o badalo por dentro.
+static func _malha_sino() -> Mesh:
+	if _formas.has("sino"):
+		return _formas["sino"]
+	var perfil := [Vector2(0.56, 0.0), Vector2(0.5, 0.05), Vector2(0.43, 0.15), Vector2(0.375, 0.3), Vector2(0.345, 0.5), Vector2(0.325, 0.68),
+			Vector2(0.28, 0.82), Vector2(0.19, 0.92), Vector2(0.08, 0.96), Vector2(0.075, 1.05), Vector2(0.12, 1.1), Vector2(0.06, 1.16)]
+	var badalo := [Vector2(0.005, -0.12), Vector2(0.085, -0.07), Vector2(0.1, 0.0), Vector2(0.07, 0.07), Vector2(0.025, 0.12), Vector2(0.02, 0.6)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var base := 0
+	for p: Array in [perfil, badalo]:
+		var n := 32 if p == perfil else 12
+		for j in p.size():
+			for i in n + 1:
+				var a := TAU * i / n
+				st.set_uv(Vector2(float(i) / n, clampf(p[j].y, 0.0, 1.0)))
+				st.add_vertex(Vector3(cos(a) * p[j].x, p[j].y, sin(a) * p[j].x))
+		for j in p.size() - 1:
+			for i in n:
+				var a := base + j * (n + 1) + i
+				for x in [a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2]:
+					st.add_index(x)
+		base += p.size() * (n + 1)
+	st.generate_normals()
+	_formas["sino"] = st.commit()
+	return _formas["sino"]
+
+
+## Chuva fina: riscos que caem inclinados dentro de `raio`, por "dura" s. op: "qtd" (40), "queda" (0,35 s cada um),
+## "comprida" (0,9 m), "largo" (0,025 m), "sobe" (true: sobem do chão em vez de cair).
+static func gotas(raiz: Node, pos: Vector3, raio: float, altura: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var qtd := C.n(int(op.get("qtd", 40)))
+	var dura := float(op.get("dura", 1.0))
+	var queda := float(op.get("queda", 0.35))
+	var comp := float(op.get("comprida", 0.9))
+	var tomba := Vector3(0.12, -1.0, 0.05).normalized() * (-1.0 if bool(op.get("sobe", false)) else 1.0)
+	var no := Node3D.new()
+	no.name = "Gotas"
+	raiz.add_child(no)
+	no.global_position = pos
+	var m := M._mat("raio", pal, op)
+	m.set_shader_parameter("dura", queda)
+	m.set_shader_parameter("calmo", 1.0)
+	m.set_shader_parameter("corre", 0.0)
+	m.set_shader_parameter("anda", altura)
+	var mm := M._multi(_fita_reta(), qtd)
+	for i in qtd:
+		var a := randf() * TAU
+		var r := raio * sqrt(randf())
+		var de := Vector3(sin(a) * r, 0, cos(a) * r) - tomba * (altura if tomba.y < 0.0 else 0.0)
+		var v := tomba * comp * randf_range(0.7, 1.2)
+		var x := v.cross(Vector3.RIGHT).normalized()
+		mm.set_instance_transform(i, Transform3D(Basis(x, v.cross(x).normalized(), v), de))
+		mm.set_instance_custom_data(i, Color(dura * float(i) / qtd, randf(), float(op.get("largo", 0.025)), 0.0))
+	M._no_multi(no, mm, m, AABB(Vector3(-raio, -1.0, -raio), Vector3(raio * 2.0, altura + 2.0, raio * 2.0)).grow(1.0))
+	M._relogio(no, m, dura + queda + 0.05, op)
+	return no
 
 
 ## Transform de um aro virado de frente para `rumo` (o plano dele fica atravessado no caminho).
@@ -527,7 +761,8 @@ class Luz extends Node:
 			if is_instance_valid(x[0]):
 				(x[0] as MeshInstance3D).material_overlay = x[1]
 		for f in _filas:
-			(f as Material).next_pass = null
+			if is_instance_valid(f) and (f as Material).next_pass == m:
+				(f as Material).next_pass = m.next_pass
 		_malhas.clear()
 		_filas.clear()
 		name = "Apagada"
@@ -699,6 +934,14 @@ class _Malha extends RefCounted:
 		_uv.append(Vector2(u, 1.0))
 		_uv2.append(Vector2(nasce, metros))
 		_uv2.append(Vector2(nasce, metros))
+
+	## Ponto de uma linha que o shader engrossa: os dois lados no mesmo lugar, a direção no lugar da normal.
+	func linha(p: Vector3, dir: Vector3, u: float, metros: float, nasce: float) -> void:
+		for s in 2:
+			_v.append(p)
+			_n.append(dir)
+			_uv.append(Vector2(u, s))
+			_uv2.append(Vector2(metros, nasce))
 
 	## Fecha a fita com os últimos `n` + 1 pares.
 	func fecha(n: int) -> void:

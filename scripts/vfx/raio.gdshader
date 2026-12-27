@@ -8,6 +8,7 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shado
 uniform float dura = 0.24;
 uniform float calmo = 0.0;      // 0 raio, 1 fio
 uniform float corre = 0.0;      // >0: o risco sai do começo e chega ao fim (fração da duração)
+uniform float anda = 0.0;       // m que o risco inteiro corre na direção dele (chuva)
 uniform float brilho = 1.0;
 uniform vec3 cor_miolo : source_color = vec3(1.0, 1.0, 1.0);
 uniform vec3 cor_luz : source_color = vec3(0.6, 0.7, 1.0);
@@ -46,7 +47,7 @@ void vertex() {
 	vec3 b = cross(eixo, a);
 	float u = UV.x;
 	vec2 d = desvio(u, INSTANCE_CUSTOM.y, passo) * INSTANCE_CUSTOM.w * 2.0;
-	vec3 p = MODEL_MATRIX[3].xyz + todo * u + a * d.x + b * d.y;
+	vec3 p = MODEL_MATRIX[3].xyz + todo * u + a * d.x + b * d.y + eixo * anda * k;
 	vec3 lado = normalize(cross(eixo, CAMERA_POSITION_WORLD - p));
 	float larg = INSTANCE_CUSTOM.z * (0.5 + 0.5 * sin(3.14159 * clamp(u * 0.92 + 0.08, 0.0, 1.0)));
 	larg *= 1.0 - 0.6 * k;

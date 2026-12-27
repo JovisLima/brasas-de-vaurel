@@ -1,13 +1,12 @@
-## Habilidades das armas lendárias: cada uma tem uma Especial (tecla C, com recarga) e uma Suprema
-## (tecla Tab), que enche com os golpes (Game.SUPREMA_GOLPES). Umas são de dano, outras de suporte.
+## Habilidades das armas lendárias: cada uma tem uma Especial (com recarga) e uma Suprema, que enche com os golpes
+## (Game.SUPREMA_GOLPES). Umas são de dano, outras de suporte.
 ## Quem calcula é o anfitrião (ou o jogo solo); o visual vai para os convidados pelo sinal "fx_arma".
 extends RefCounted
 
 const Util = preload("res://scripts/util.gd")
 const FonteScript = preload("res://scripts/fonte_cura.gd")
-const Efeitos = preload("res://scripts/efeitos.gd")
 const MagiaProfana = preload("res://scripts/magia_profana.gd")
-const VfxLendarias = preload("res://scripts/vfx_lendarias.gd")
+const VfxHabilidades = preload("res://scripts/vfx_habilidades.gd")
 const VfxBaluarte = preload("res://scripts/vfx_baluarte.gd")
 
 ## Cetro de Brasa Negra (magia profana). [0] = Especial "Orbe Profano", [1] = Suprema "Eclipse Profano".
@@ -43,6 +42,15 @@ const SONS := {
 	# Baluarte (escudo de bronze)
 	"aparo": ["metal", -7.0, 1.25], "investida": ["golpe", 0.0, 0.75], "escudada": ["impacto_pesado", -2.0, 1.1],
 	"muralha_viva": ["mg_casco", 0.0, 0.8], "pancada_escudo": ["mg_muralha", 0.0, 1.15],
+	# habilidades das classes
+	"onda_choque": ["habilidade", 2.0, 1.0], "pele_bigorna": ["habilidade", 2.0, 0.85],
+	"funda": ["golpe", 0.0, 1.0], "chuva_pedras": ["habilidade", 1.0, 1.1],
+	"circulo_sal": ["sal", 2.0, 1.0], "socorro": ["habilidade", 1.0, 1.15],
+	"nevoa": ["golpe", 0.0, 0.8], "salto": ["habilidade", 1.0, 1.2], "pouso": ["impacto", 0.0, 0.85],
+	"badalada_classe": ["sino", 2.0, 1.0], "reparo": ["sino", 1.0, 1.15],
+	"laco": ["pano", 0.0, 1.0], "rede": ["pano", 2.0, 0.8],
+	"cancao": ["sino", -4.0, 1.25], "refrao": ["sino", 0.0, 1.4], "brilho_cura": ["sal", -3.0, 1.0],
+	"milagre": ["mg_fio_curador", 1.0, 1.0],
 }
 ## Último toque de cada som (ms), para vários alvos no mesmo golpe não empilharem o mesmo som.
 static var _som_ms := {}
@@ -82,8 +90,6 @@ static func usar(p, forte: bool) -> bool:
 	var cor: Color = w["cor"]
 	var nome: String = w["suprema" if forte else "especial"]["nome"]
 	Fx.float_text(pos + Vector3(0, 2.6, 0), nome + "!", cor.lightened(0.3))
-	if not p.remoto and p.weapon_id != CETRO:
-		Fx.shake(0.5 if forte else 0.25)
 	match p.weapon_id:
 		"lamina_sino":
 			if forte:
@@ -277,109 +283,20 @@ static func fonte(main, pos: Vector3, raio: float, dur: float, cura: float, prot
 	return f
 
 
-## Efeitos visuais: [tipo, pos, raio, cor, duração, (direção ou ponto)]. `difundir`: o anfitrião manda para os convidados.
-## As texturas pintadas ficam em assets/efeitos (scripts/efeitos.gd); a cor de cada arma tinge as brancas.
+## Efeitos visuais: [tipo, pos, raio, cor, duração, extra...]. `difundir`: o anfitrião manda para os convidados. As
+## receitas das habilidades e das passivas estão em vfx_habilidades.gd; aqui ficam as que mexem em nós de outros sistemas.
 static func visual(main, a: Array, difundir: bool = false) -> void:
 	if difundir and Rede.host():
 		Rede.a_todos(&"sinal", ["fx_arma", 1, [a]])
+	som(a)
+	if VfxHabilidades.tocar(main, a):
+		return
 	var tipo := String(a[0])
 	var pos: Vector3 = a[1]
 	var raio := float(a[2])
 	var cor: Color = a[3]
 	var dur := float(a[4]) if a.size() > 4 else 0.0
-	var claro := cor.lightened(0.35)
-	som(a)
 	match tipo:
-		# --- genéricos ---
-		"anel":
-			Efeitos.chao(main, pos, "anel_choque", raio, 0.55, claro, true, 0.15)
-			Efeitos.particulas(main, pos + Vector3(0, 0.6, 0), "faisca", claro, int(10 + raio * 3), 2.5 + raio * 0.8, 0.35, 0.6, -6.0, true)
-		"impacto":
-			Efeitos.folha(main, pos + Vector3(0, 1.0, 0), "impacto_4x4", raio * 2.2, 0.32, claro, true)
-			Efeitos.particulas(main, pos + Vector3(0, 1.0, 0), "faisca", claro, 8, 5.0, 0.3, 0.35, -10.0, true)
-		"critico":
-			Efeitos.folha(main, pos + Vector3(0, 1.1, 0), "impacto_4x4", 2.6, 0.3, Color(1.0, 0.8, 0.35), true)
-			Efeitos.imagem(main, pos + Vector3(0, 1.3, 0), "estrela", 2.4, 0.4, Color(1.0, 0.75, 0.3), true, 0.3)
-			Efeitos.particulas(main, pos + Vector3(0, 1.0, 0), "faisca", Color(1.0, 0.65, 0.2), 14, 6.0, 0.35, 0.45, -10.0, true)
-		"chama":
-			var alvo = _perto(main, pos)
-			if alvo != null:
-				Efeitos.presa(alvo, "chama_4x4", 1.0, 1.8, maxf(1.0, dur), Color.WHITE, false, 0.0, true, "fx_chama")
-			Efeitos.particulas(main, pos + Vector3(0, 1.0, 0), "brasa", Color(1.0, 0.6, 0.2), 6, 2.0, 0.25, 0.8, 1.5, true, 0.4)
-		"tonto":
-			var alvo2 = _perto(main, pos)
-			if alvo2 != null:
-				Efeitos.presa(alvo2, "tontura", _cabeca(alvo2), 1.3, maxf(0.6, dur), claro, true, 1.2, false, "fx_tonto")
-		"gelo":
-			Efeitos.imagem(main, pos + Vector3(0, 1.1, 0), "floco_gelo", 1.6, 0.45, claro, true, 0.2)
-			Efeitos.particulas(main, pos + Vector3(0, 1.0, 0), "floco_gelo", claro, 8, 4.0, 0.3, 0.5, -6.0)
-			Efeitos.particulas(main, pos + Vector3(0, 0.6, 0), "fumaca", Color(0.8, 0.9, 1.0, 0.6), 4, 1.2, 1.0, 0.8, 0.5)
-			visual(main, ["tonto", pos, 1.0, cor, dur])
-		"sal":
-			Efeitos.particulas(main, pos + Vector3(0, 1.0, 0), "cristal_sal", claro, 7, 3.5, 0.35, 0.6, -9.0)
-			Efeitos.chao(main, pos, "anel_choque", 1.2, 0.35, claro, true, 0.3)
-		"marca":
-			var alvo3 = _perto(main, pos)
-			if alvo3 != null:
-				Efeitos.presa(alvo3, "marca_pinca", _cabeca(alvo3) + 0.5, 1.1, maxf(1.0, dur), claro, true, 0.0, false, "fx_marca")
-		"respingo":
-			Efeitos.folha(main, pos + Vector3(0, 0.9, 0), "respingo_lodo_4x4", raio * 1.3, 0.5)
-			Efeitos.chao(main, pos, "lodo", raio, 0.9, Color(1, 1, 1, 0.9), false, 0.3)
-			Efeitos.particulas(main, pos + Vector3(0, 0.5, 0), "lodo", Color.WHITE, 8, 4.0, 0.35, 0.55, -12.0)
-		"fio":
-			var ate: Vector3 = a[5]
-			Efeitos.fio(main, pos, ate, claro, 0.5)
-			Efeitos.imagem(main, ate + Vector3(0, 1.3, 0), "brilho", 1.2, 0.4, claro, true)
-		"onda_sal":
-			var dir: Vector3 = a[5]
-			Efeitos.faixa(main, pos - dir * 0.5, dir, raio, "onda_sal", 1.6, 2.4, 0.4, Color(1, 1, 1, 0.95), false, 0.6)
-			Efeitos.particulas(main, pos + dir * raio * 0.5 + Vector3(0, 0.6, 0), "gota", claro, 10, 3.0, 0.25, 0.5, -10.0, false, 1.2)
-		"badalada":
-			Efeitos.chao(main, pos, "onda_sino", raio, 0.6, Color(claro, 0.6), true, 0.2)
-			Efeitos.chao(main, pos, "anel_choque", raio, 0.45, claro, true, 0.1)
-		# --- Especiais e Supremas ---
-		# Especiais/Supremas das 6 lendárias: camadas em scripts/vfx_lendarias.gd (mesmos arrays de sempre)
-		"corte":
-			VfxLendarias.corte(main, pos, a[5], raio, cor)
-		"explosao":
-			VfxLendarias.sino_rachado(main, pos, raio, cor)
-			for e in main.get_tree().get_nodes_in_group("enemies"):
-				if Util.flat_dist(e.global_position, pos) < raio:
-					Efeitos.presa(e, "chama_4x4", 1.0, 1.8, 3.0, Color.WHITE, false, 0.0, true, "fx_chama")
-		"escudo":
-			VfxLendarias.escudo(main, pos, raio, cor, dur)
-		"muralha":
-			VfxLendarias.muralha(main, pos, raio, cor, dur)
-		"afundar":
-			VfxLendarias.afundar(main, pos, raio, cor)
-		"mare_lodo":
-			VfxLendarias.mare_lodo(main, pos, raio, cor)
-			for e in main.get_tree().get_nodes_in_group("enemies"):
-				if Util.flat_dist(e.global_position, pos) < raio:
-					visual(main, ["tonto", e.global_position, 1.0, Color(0.9, 0.75, 0.5), dur])
-		"fio_curador":
-			VfxLendarias.fio_curador(main, pos, raio, cor)
-		"tear":
-			VfxLendarias.tear(main, pos, raio, cor)
-		"chuva":
-			VfxLendarias.chuva(main, pos, raio, cor, dur)
-		"cura":
-			Efeitos.chao(main, pos, "cura_borda", raio, 1.2, Color(claro, 0.45), true, 0.3, 0.1)
-			Efeitos.chao(main, pos, "ondinhas", raio * 0.7, 1.0, Color(claro, 0.4), true, 0.2)
-			for q in main.get_tree().get_nodes_in_group("players"):
-				if not q.dead and Util.flat_dist(q.global_position, pos) < raio:
-					Efeitos.particulas(main, q.global_position + Vector3(0, 1.0, 0), "estrela", claro, 8, 2.0, 0.3, 0.8, 1.5, true, 0.5)
-		"coragem":
-			VfxLendarias.coragem(main, pos, raio, cor)
-		"dobre":
-			VfxLendarias.dobre(main, pos, raio, cor)
-			for e in main.get_tree().get_nodes_in_group("enemies"):
-				if Util.flat_dist(e.global_position, pos) - float(e.hit_radius) < raio:
-					Efeitos.folha(main, e.global_position + Vector3(0, 1.0, 0), "impacto_4x4", 2.0, 0.3, Color(claro, 0.6), true)
-					visual(main, ["tonto", e.global_position, 1.0, cor, dur])
-		"estilhacos":
-			Efeitos.particulas(main, pos + Vector3(0, 0.8, 0), "cristal_sal", claro, 14, 6.0, 0.4, 0.55, -10.0)
-			Efeitos.chao(main, pos, "anel_choque", raio, 0.45, Color(claro, 0.55), true, 0.2, 0.0, 0.7)
 		# --- Baluarte (scripts/baluarte.gd e vfx_baluarte.gd) ---
 		"aparo":
 			VfxBaluarte.aparo(main, pos, a[5])
@@ -392,11 +309,6 @@ static func visual(main, a: Array, difundir: bool = false) -> void:
 		"pancada_escudo":
 			VfxBaluarte.pancada(main, pos, raio, cor)
 		# --- Cetro de Brasa Negra (magia profana, scripts/magia_profana.gd) ---
-		"chama_profana":
-			var alvo4 = _perto(main, pos)
-			if alvo4 != null:
-				Efeitos.presa(alvo4, "chama_4x4", 1.0, 1.6, maxf(1.0, dur), Color(0.85, 0.62, 1.0, 1.0), true, 0.0, true, "fx_chama_profana")
-			Efeitos.particulas(main, pos + Vector3(0, 1.0, 0), "faisca", MagiaProfana.ENERGIA, 5, 2.0, 0.2, 0.6, 1.5, true, 0.4)
 		"profano_acumulo":
 			# preso em quem conjura (o jogador mais perto de `pos`), na ponta do cetro; raio = escala
 			var q = _jogador_perto(main, pos)
@@ -473,18 +385,6 @@ static func som(a: Array) -> void:
 	Fx.play_em(String(s[0]), a[1], vol, 0.05, tom)
 
 
-## O inimigo mais perto de `pos` (para prender chama, tontura e marca nele, também no convidado).
-static func _perto(main, pos: Vector3):
-	var melhor = null
-	var md := 1.6
-	for e in main.get_tree().get_nodes_in_group("enemies"):
-		var d := Util.flat_dist(e.global_position, pos)
-		if d < md:
-			md = d
-			melhor = e
-	return melhor
-
-
 ## O jogador mais perto de `pos` (quem conjurou), a até 2 m.
 static func _jogador_perto(main, pos: Vector3):
 	var melhor = null
@@ -495,8 +395,3 @@ static func _jogador_perto(main, pos: Vector3):
 			md = d
 			melhor = q
 	return melhor
-
-
-## Altura do topo da cabeça do inimigo (pela grossura dele: o Enfumado tem raio 0,6).
-static func _cabeca(e) -> float:
-	return clampf(float(e.get("hit_radius")) / 0.6, 0.6, 5.0) * 2.0 + 0.3

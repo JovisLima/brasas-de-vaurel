@@ -1,10 +1,11 @@
 ## Palco dos golpes do jogador: o corpo de verdade faz cada golpe ou habilidade com o efeito dele, sem o mapa, e o teste
-## fotografa os instantes que importam. É o jeito rápido de conferir animação + efeito juntos (Vulkan por software).
-##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 60 --resolution 640x480 \
-##     res://tests/palco_golpes.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_costas|lado|frente|tras|perto|cima] [chao=vila] \
-##     [qualidade=alta] [depois=0.0,0.08,...] <arma>:<golpe>[,<golpe>...] ...
-## `golpe` é um nome de combos.gd ou de movimentos_hab.gd; "combo", "pesado", "carregado", "todos" e "habilidades" valem
-## no lugar dele. filme=1 grava todos os quadros. Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
+## fotografa os instantes que importam. É o jeito rápido de conferir animação + efeito juntos.
+##   xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 60 --resolution 640x480 \
+##     res://tests/palco_golpes.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_costas|lado|frente|tras|perto|cima] [zoom=0.56] \
+##     [chao=vila] [qualidade=alta] [depois=0.0,0.08,...] <arma>:<golpe>[,<golpe>...] ...
+## `golpe` é um nome de combos.gd ou de movimentos_hab.gd; "combo", "pesado", "carregado", "todos", "habilidades" (as da
+## arma) e "classes" valem no lugar dele, e "=tipo/raio/duração" solta só um efeito de HabArma.visual, sem gesto.
+## filme=1 grava todos os quadros. Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
 extends Node3D
 
 const VJ = preload("res://scripts/visual_jogador.gd")
@@ -15,8 +16,28 @@ const Movimentos = preload("res://scripts/movimentos.gd")
 const VfxGolpes = preload("res://scripts/vfx_golpes.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
 
+## O efeito que o jogo solta no acerto de cada habilidade: [tipo, raio, duração, extra...] (hab_arma.gd e player.gd).
+## "frente", "alvo" e "alvos" viram a direção, o primeiro inimigo e a lista deles.
+const EFEITOS := {
+	"corte_do_sino": ["corte", 8.0, 0.0, "frente"], "sino_rachado": ["explosao", 6.0, 0.0],
+	"casco_partilhado": ["escudo", 7.0, 1.2], "muralha_carapaca": ["muralha", 8.0, 3.0],
+	"afundar": ["afundar", 4.5, 0.0], "mare_de_lodo": ["mare_lodo", 8.0, 2.0],
+	"fio_curador": ["fio_curador", 8.0, 0.0], "tear_da_vida": ["tear", 9.0, 0.0],
+	"toque_de_coragem": ["coragem", 9.0, 0.0], "dobre_do_arauto": ["dobre", 10.0, 3.0],
+	"chuva_morna": ["chuva", 9.0, 1.2], "nascente": ["fonte", 7.0, 10.0],
+	"onda_de_choque": ["onda_choque", 4.5, 2.0], "pele_de_bigorna": ["pele_bigorna", 1.8, 6.0],
+	"funda": ["funda", 1.0, 0.15, "alvo"], "chuva_de_pedras": ["chuva_pedras", 1.0, 0.19, "alvos", "frente"],
+	"circulo_de_sal": ["circulo_sal", 4.0, 6.0], "socorro_da_mare": ["socorro", 9.0, 0.0],
+	"passo_de_nevoa": ["nevoa", 1.0, 3.0], "badalada": ["badalada_classe", 9.0, 8.0],
+	"dobre_protetor": ["reparo", 10.0, 0.0, "alvos"], "armar": ["armar", 1.0, 0.0], "erguer_torre": ["torre", 2.0, 0.0],
+	"cancao": ["cancao", 9.0, 10.0], "refrao": ["refrao", 9.0, 6.0], "laco": ["laco", 1.0, 0.0], "rede": ["rede", 7.0, 2.0],
+}
+## Estes saem na frente do jogador, a tantos metros.
+const ADIANTE := {"armar": 1.8, "torre": 2.6, "laco": 1.8}
+
 ## Segundos a partir do acerto.
 var instantes := [-0.12, -0.02, 0.03, 0.09, 0.2, 0.45, 0.9]
+var zoom := 0.56
 
 
 class Palco extends Node3D:
@@ -35,6 +56,8 @@ class Dono extends CharacterBody3D:
 	var main: Node3D
 	var corpo
 	var modelo: Node3D
+	var visual: Node3D
+	var weapon: Node3D
 	var weapon_id := "martelo_pedra"
 	var class_id := ""
 	var facing := Vector3(0, 0, -1)
@@ -47,6 +70,8 @@ class Dono extends CharacterBody3D:
 
 class Alvo extends Node3D:
 	var hit_radius := 0.5
+	var dead := false
+	var is_colossus := false
 
 
 var pasta := "/tmp/palco"
@@ -76,6 +101,8 @@ func _ready() -> void:
 			noite = a == "noite"
 		elif a.begins_with("cam="):
 			camera_de = a.substr(4)
+		elif a.begins_with("zoom="):
+			zoom = float(a.substr(5))
 		elif a.begins_with("chao="):
 			chao_tex = a.substr(5)
 		elif a.begins_with("qualidade="):
@@ -163,7 +190,7 @@ func _enquadrar() -> void:
 		"jogo", "jogo_costas", "jogo_lado":
 			# a do jogo (main._update_camera): 14,5 de alto por 11 de fundo, mais perto para ver o desenho
 			var gira: float = {"jogo": PI * 0.82, "jogo_costas": 0.12, "jogo_lado": PI * 0.5}[camera_de]
-			cam.global_position = o + (Vector3(0, 14.5, 11.0) * 0.56).rotated(Vector3.UP, gira)
+			cam.global_position = o + (Vector3(0, 14.5, 11.0) * zoom).rotated(Vector3.UP, gira)
 			cam.look_at(o + Vector3(0, 0.7, 0))
 		"lado":
 			cam.global_position = o + Vector3(-7.5, 2.2, 0.6)
@@ -210,16 +237,25 @@ func _novo(arma: String) -> void:
 	p.weapon_id = arma
 	palco.add_child(p)
 	palco.player = p
+	p.add_to_group("players")
 	var visual := Node3D.new()
 	p.add_child(visual)
+	p.visual = visual
 	p.modelo = VJ.montar(visual, VJ.normalizar({"sexo": sexo, "cabelo": "cabelo_03" if sexo == "m" else "cabelo_08", "cor": "castanho", "pele": "pele2"}), 1.85)
 	var punho := Equipamento.punho(p.modelo)
 	Equipamento.arma(punho, arma)
+	p.weapon = punho
 	p.corpo = Corpo.montar(p.modelo, p, punho)
 	p.corpo.set_arma(arma)
-	alvo = Alvo.new()
-	alvo.visible = com_alvo
-	palco.add_child(alvo)
+	alvo = _boneco("enemies", p.facing * 2.3 + Vector3(0.35, 0, 0))
+	_enquadrar()
+
+
+func _boneco(grupo: String, onde: Vector3) -> Alvo:
+	var r := Alvo.new()
+	r.visible = com_alvo
+	r.add_to_group(grupo)
+	palco.add_child(r)
 	var mi := MeshInstance3D.new()
 	var c := CapsuleMesh.new()
 	c.radius = 0.42
@@ -227,11 +263,48 @@ func _novo(arma: String) -> void:
 	mi.mesh = c
 	mi.position.y = 0.85
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.3, 0.26, 0.22)
+	m.albedo_color = Color(0.3, 0.26, 0.22) if grupo == "enemies" else Color(0.32, 0.4, 0.52)
 	mi.material_override = m
-	alvo.add_child(mi)
-	alvo.global_position = p.facing * 2.3 + Vector3(0.35, 0, 0)
-	_enquadrar()
+	r.add_child(mi)
+	r.global_position = onde
+	return r
+
+
+## Dois aliados e mais três inimigos em volta, para as habilidades de área.
+func _roda_de_gente() -> void:
+	for v in [Vector3(-3.2, 0, 1.2), Vector3(3.0, 0, 2.2)]:
+		_boneco("players", v)
+	for v in [Vector3(-2.6, 0, -3.4), Vector3(4.2, 0, -1.6), Vector3(-0.8, 0, -5.4)]:
+		_boneco("enemies", v)
+
+
+func _soltar(ef: Array) -> void:
+	var inimigos := get_tree().get_nodes_in_group("enemies").map(func(e): return e.global_position)
+	var extra: Array = ef.slice(3).map(func(x):
+		match x:
+			"frente":
+				return p.facing
+			"alvo":
+				return alvo.global_position + Vector3(0, 1.0, 0)
+			"alvos":
+				return inimigos
+		return x)
+	var onde := p.global_position + p.facing * float(ADIANTE.get(ef[0], 0.0)) + Vector3(0, 1.3 if ef[0] == "funda" else 0.0, 0)
+	HabArma.visual(palco, [ef[0], onde, float(ef[1]), Game.WEAPONS[p.weapon_id].get("cor", Color.WHITE), float(ef[2])] + extra)
+
+
+## O orbe do cetro: junta no começo do gesto, voa no acerto e estoura a 5 m (HabArma._orbe_profano sem dano).
+func _orbe(forte: bool) -> void:
+	var c: Dictionary = HabArma.PROFANO[1 if forte else 0]
+	var cor: Color = Game.WEAPONS[p.weapon_id]["cor"]
+	HabArma.visual(palco, ["profano_acumulo", p.global_position, float(c["escala"]), cor, float(c["acumulo"])])
+	await get_tree().create_timer(float(c["acumulo"]), false).timeout
+	var de := HabArma.ponta_cetro(p)
+	var ate := p.global_position + p.facing * float(c["alcance"]) + Vector3(0, de.y, 0)
+	HabArma.visual(palco, ["profano_orbe", de, float(c["escala"]), cor, 0.0, ate, float(c["vel"])])
+	await get_tree().create_timer(5.0 / float(c["vel"]), false).timeout
+	var la := p.global_position + p.facing * 5.0
+	HabArma.visual(palco, ["profano_explosao", la, float(c["raio_fx"]), cor, 0.0, la + Vector3(0, de.y, 0), float(c["escala"]), 0.0])
 
 
 ## Espera `s` segundos de jogo (quadro fixo), gravando se for filme.
@@ -260,6 +333,8 @@ func _golpes(arma: String, pedido: String) -> Array:
 				r.append_array([a["pesado"], a["carregado"]])
 			"habilidades":
 				r.append_array(Combos.LENDARIAS.get(arma, []))
+			"classes":
+				r.append_array(EFEITOS.keys().slice(12))
 			_:
 				r.append(g)
 	return r
@@ -271,17 +346,30 @@ func _rodar(pedidos: Array) -> void:
 	for pedido in pedidos:
 		var arma := String(pedido).get_slice(":", 0)
 		for g in _golpes(arma, String(pedido).get_slice(":", 1) if ":" in pedido else "todos"):
-			if not Movimentos.tem(g):
+			var so_efeito := String(g).begins_with("=")
+			if not so_efeito and not Movimentos.tem(g):
 				print("PALCO sem movimento: ", g)
 				continue
 			await _novo(arma)
+			var ef: Array = Array(String(g).substr(1).split("/")) if so_efeito else EFEITOS.get(g, [])
+			if not ef.is_empty() or g in ["orbe_profano", "eclipse_profano"]:
+				_roda_de_gente()
 			await _passar(0.35)
-			p.corpo.golpear(false, false, g)
-			var acerto: float = p.corpo.golpe_dur * p.corpo.fracao_acerto()
+			var acerto := 0.1
+			if not so_efeito:
+				p.corpo.golpear(false, false, g)
+				acerto = p.corpo.golpe_dur * p.corpo.fracao_acerto()
+			if g in ["orbe_profano", "eclipse_profano"]:
+				_orbe(g == "eclipse_profano")
 			var agora := 0.0
 			var i := 0
 			for s in instantes:
 				var t := maxf(0.0, acerto + float(s))
+				if not ef.is_empty() and t >= acerto:
+					await _passar(acerto - agora)
+					agora = maxf(agora, acerto)
+					_soltar(ef)
+					ef = []
 				await _passar(t - agora)
 				agora = maxf(agora, t)
 				await _foto("%s-%s_%02d" % [arma, g, i])

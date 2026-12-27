@@ -36,7 +36,7 @@ const ARMAS := {
 	"lanca_mare": {"corte": {"pontas": "onda", "dentes": 2.2, "grosso": 0.85, "fundo": 0.6, "cai": 0.5, "corpo": 0.95, "riscos": Vector2(0.9, 0.1), "lambe": 0.25}},
 	"lamina_sino": {"puxa": ["acento", 0.3], "corte": {"pontas": "chama", "dentes": 1.4, "grosso": 0.75, "fundo": 0.5, "lambe": 0.5, "dupla": 1.0, "corpo": 0.95}},
 	"tenaz_carapacu": {"corte": {"garras": 3, "pontas": "agulha", "dentes": 0.8, "grosso": 0.4, "fundo": 0.3, "corpo": 1.0}},
-	"malho_lodo": {"materia": "lodo", "puxa": ["borda", 0.5], "corte": {"pontas": "onda", "dentes": 2.0, "grosso": 1.0, "fundo": 0.75, "cai": 0.9, "corpo": 1.25,
+	"malho_lodo": {"materia": "lodo", "puxa": ["borda", 0.66], "corte": {"pontas": "onda", "dentes": 2.0, "grosso": 1.0, "fundo": 0.75, "cai": 0.9, "corpo": 1.25,
 		"brilho": 0.35, "some": 0.42, "riscos": Vector2(0.7, 0.1), "lambe": 0.7}},
 	"fuso_cinza": {"puxa": ["acento", 0.6], "corte": {"pontas": "agulha", "dentes": 2.6, "grosso": 0.65, "fundo": 0.7, "dupla": 0.8, "corpo": 0.95}},
 	"badalo_arauto": {"puxa": ["acento", 1.0], "corte": {"pontas": "onda", "dentes": 1.1, "grosso": 0.8, "fundo": 0.25, "dupla": 1.0, "corpo": 1.0}},
@@ -54,8 +54,8 @@ const CHAO := {"tinge": 0.8, "brilho": 0.6, "escurece": 0.35}
 ## Água e lodo: riscos largos (os finos dos outros materiais viram pelo).
 const LISO := {"liso": 1.0, "riscos": Vector2(1.6, 0.25), "pontas": "onda", "petalas": 1.0}
 ## O corpo das peças 3D [fundo, claro]: mais fechado que o padrão, porque de dia o claro vira mancha branca na grama. A
-## pedra é a do lugar (Golpe._init).
-const CORPOS := {"gelo": [Color(0.03, 0.13, 0.26), Color(0.2, 0.47, 0.66)], "lodo": [Color(0.045, 0.03, 0.017), Color(0.22, 0.15, 0.08)]}
+## pedra é a do lugar (com_chao).
+const CORPOS := {"gelo": [Color(0.03, 0.13, 0.26), Color(0.2, 0.47, 0.66)], "lodo": [Color(0.06, 0.04, 0.022), Color(0.3, 0.21, 0.12)]}
 ## Socos dados com a mão esquerda.
 const CANHOTOS := ["jab", "gancho"]
 
@@ -68,9 +68,9 @@ static func evento(p, nome: String, ev: Array) -> void:
 		"prepara":
 			_prepara(p)
 		"corte":
-			_corte(Golpe.new(p, nome, paleta(String(p.weapon_id))))
+			_corte(Golpe.new(p, nome, com_chao(paleta(String(p.weapon_id)), p.main, p.global_position)))
 		"acerto":
-			_acerto(Golpe.new(p, nome, paleta(String(p.weapon_id))))
+			_acerto(Golpe.new(p, nome, com_chao(paleta(String(p.weapon_id)), p.main, p.global_position)))
 
 
 ## Sem tela não há o que desenhar; os testes que contam nós ligam com VFX_SEM_TELA.
@@ -90,6 +90,20 @@ static func paleta(arma: String) -> Dictionary:
 	if e.has("materia"):
 		pal["materia"] = e["materia"]
 	return pal
+
+
+## A paleta com o corpo das peças 3D: a pedra que sai do chão é a do lugar, só que escura (clara, some na grama de dia).
+static func com_chao(pal: Dictionary, raiz: Node, pos: Vector3) -> Dictionary:
+	var r := pal.duplicate()
+	var feita := M.materia_de(r)
+	if feita == "pedra":
+		var chao := M.cor_chao(raiz, pos)
+		r["materia_a"] = chao.darkened(0.85).lerp(Color(0.07, 0.06, 0.05), 0.5)
+		r["materia_b"] = chao.darkened(0.3).lerp(Color(0.24, 0.21, 0.18), 0.6)
+	elif CORPOS.has(feita):
+		r["materia_a"] = CORPOS[feita][0]
+		r["materia_b"] = CORPOS[feita][1]
+	return r
 
 
 ## Tudo o que as receitas perguntam sobre o golpe em andamento.
@@ -120,15 +134,6 @@ class Golpe extends RefCounted:
 		pe = quem.global_position
 		base = Transform3D(Basis(lado, CIMA, frente), pe)
 		alcance = float(Game.WEAPONS.get(arma, {}).get("alcance", 2.6)) + float(Combos.golpe(golpe)["alcance"])
-		# a pedra que ele levanta é a do lugar, só que escura: clara, some na grama de dia
-		var feita := M.materia_de(pal)
-		if feita == "pedra":
-			var chao := M.cor_chao(raiz, pe)
-			pal["materia_a"] = chao.darkened(0.85).lerp(Color(0.07, 0.06, 0.05), 0.5)
-			pal["materia_b"] = chao.darkened(0.3).lerp(Color(0.24, 0.21, 0.18), 0.6)
-		elif CORPOS.has(feita):
-			pal["materia_a"] = CORPOS[feita][0]
-			pal["materia_b"] = CORPOS[feita][1]
 
 	func forte() -> bool:
 		return nivel == 2
