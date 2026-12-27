@@ -4,6 +4,9 @@
 ## direto para casa, correndo. Na manhã depois de um colosso vencido tem festa em volta do sino.
 ## Tudo sai da hora do dia (que o coop já sincroniza) e da semente do mundo, então cada jogador vê
 ## os moradores no mesmo lugar sem mandar nada pela rede.
+## A hora do dia diz onde cada um devia estar (onde()); quem anda até lá é o corpo, com as contas de
+## multidao.gd: ninguém atravessa construção nem passa por dentro de outra pessoa. De noite e na chuva eles
+## ficam dentro das casas (abrigo.gd).
 extends Node
 
 const Util = preload("res://scripts/util.gd")
@@ -24,6 +27,17 @@ const LEVANTAR := 0.81
 const FESTA_ATE := 0.34
 ## Em dia de colosso ninguém senta: correm para casa a partir daqui.
 const MEDO := 0.72
+## De manhã saem de casa um depois do outro (s entre eles).
+const SAEM := 2.2
+## Nos pontos soltos da vila cada um fica no seu canto, a esta distância do meio (m).
+const RODA := 0.85
+## Chegou quando está a menos de CHEGA do lugar; só anda de novo se o lugar mudar mais que SAI (m).
+const CHEGA := 0.12
+const SAI := 0.35
+## O dia pulou mais que isto (s): aparece no lugar certo em vez de atravessar a vila correndo.
+const SALTO := 2.5
+## Mais longe que isto do sino (m) o jogador não vê a vila: o corpo vai direto para onde a hora manda.
+const LONGE_DA_VILA := 75.0
 
 ## [nome, pele antiga, altura, tinta antiga, arquivo do Tripo, jeito de andar (PERFIS)]
 const GENTE := [
@@ -34,6 +48,9 @@ const GENTE := [
 	["Rosa Sal", "cyborg-feminine", 1.7, Color(0.95, 0.92, 0.85), "npc_rosa", "apressada"],
 	["Joca", "adventurer", 1.25, Color(0.9, 0.95, 0.8), "npc_joca", "crianca"],
 ]
+
+## Meia largura do corpo de cada um (m), na ordem de GENTE.
+const CORPO := [0.33, 0.34, 0.34, 0.38, 0.34, 0.27]
 
 ## Jeito de andar: velocidade (m/s), ritmo da animação, quanto tempo fica parado (× PARADA) e,
 ## para as crianças, a chance de cada trecho ser uma corrida (com a velocidade e o ritmo da corrida).
@@ -55,6 +72,8 @@ const FALAS := {
 	"festa": ["O colosso caiu! Hoje ninguém trabalha antes do almoço!", "Dança, que essa noite a gente ganhou!", "Eu vi da janela! Vi o bicho tombar!", "Viva o Sino-Brasa! Viva vocês!"],
 	"fogo": ["Senta um pouco. O fogo é de todos.", "Meu avô dizia que a névoa tem medo de história bem contada.", "Escuta... hoje dá pra ouvir os grilos.", "Quando isso tudo acabar, vou plantar macieiras lá fora."],
 	"medo": ["Corre, corre! Ele vem hoje!", "Tranca a porta! Tranca tudo!", "Não quero nem olhar pra fora."],
+	"chuva": ["Corre, que a chuva apertou!", "Pra dentro, pra dentro! Lá se foi o fogo!", "Vou acender a vela e esperar passar.", "Coitados dos vigias, vão ficar ensopados."],
+	"tocha": ["A chuva passou. Bora acender isso de novo.", "Lenha molhada demora, mas pega."],
 	"lenha": ["Lenha seca, fogo bom. Lenha molhada, só fumaça.", "Mais uma pilha e a noite passa quente."],
 	"conserto": ["Esse portão aguentou por pouco. Deixa comigo.", "Uma cunha aqui, um prego ali... fica de pé."],
 	"panela": ["Hoje tem caldo. Se sobrar, é seu.", "Falta sal. Sempre falta sal."],
@@ -72,11 +91,13 @@ var postos := {}
 ## Onde as galinhas ciscam (bichos_vila.gd). INF se não coube.
 var canteiro_galinhas := Vector3.INF
 var _cenario: Node3D
-var _relogio_preparo := 0.0
-## Obstáculos que ninguém atravessa: [centro, raio] (o sino com a base, casas, bancas, oficinas, baús).
+var _relogio_preparo := 40.0
+## Onde não se monta cenário: [centro, raio] (o sino com a base, casas, bancas, oficinas, baús).
 var obstaculos: Array = []
-## Caminho já calculado entre dois pontos (chave i * 1000 + j): lista de Vector3 desviando dos obstáculos.
+## Caminho já calculado de cada pessoa entre dois pontos: lista de Vector3 desviando das construções.
 var _caminhos := {}
+## Quantos pontos do começo de `pontos` são soltos (o resto são postos de trabalho, bancos e portas).
+var _soltos := 0
 var gente: Array = []  # [{no, nome, casa, rota, fala_cd, balao, balao_t}]
 ## Quem está com o balão de fala aberto (um por vez).
 var falando: Node3D = null
@@ -89,9 +110,9 @@ func montar() -> void:
 	gente.clear()
 	pontos.clear()
 	_caminhos.clear()
-	_livre_grade = PackedByteArray()
 	_montar_obstaculos()
 	_montar_postos()
+	main.multidao.medir()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(main.semente) + 7771
 	var tentativas := 0
@@ -100,12 +121,13 @@ func montar() -> void:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(6.0, main.MURO_RAIO - 4.0)
 		var p := Vector3(cos(a) * r, 0, sin(a) * r)
-		if main._livre(p, 2.2) and _longe_dos_pontos(p, 3.5) and _fora_dos_obstaculos(p, 0.4):
+		if main._livre(p, 2.2) and _longe_dos_pontos(p, 3.5) and _fora_dos_obstaculos(p, 0.4) and _cabem_todos(p):
 			pontos.append(p)
 	if pontos.size() < 3:
 		return
 	# os sorteados vêm primeiro; os postos entram no fim da lista
 	var livres := pontos.size()
+	_soltos = livres
 	_ligar_postos()
 	for i in GENTE.size():
 		var d: Array = GENTE[i]
@@ -147,11 +169,22 @@ func montar() -> void:
 				rota.append_array(servico)
 				if k % 2 == 1:
 					rota.append(solto)
-		var casa_i := r2.randi() % livres
+		# a casa é a porta por onde a pessoa sai de manhã
+		var casa_i: int = postos["soleira"][i]
 		var casa: Vector3 = pontos[casa_i]
-		gente.append({"no": no, "modelo": modelo, "nome": String(d[0]), "casa": casa, "casa_i": casa_i, "rota": rota, "fala_cd": rng.randf_range(2.0, 6.0), "balao": balao, "balao_t": 0.0, "anim": "", "perfil": String(d[5]),
-			"indice": i, "pose": PoseOficio.criar(modelo, no, float(d[2])), "acao": "", "batidas": 0, "chave": "", "rota_dia": rota, "fim": {}})
 		no.global_position = casa
+		gente.append({"no": no, "modelo": modelo, "nome": String(d[0]), "casa": casa, "casa_i": casa_i, "rota": rota, "fala_cd": rng.randf_range(2.0, 6.0), "balao": balao, "balao_t": 0.0, "anim": "", "perfil": String(d[5]),
+			"indice": i, "pose": PoseOficio.criar(modelo, no, float(d[2])), "acao": "", "batidas": 0, "chave": "", "rota_dia": rota, "fim": {},
+			"corpo": main.multidao.entrar(no, float(CORPO[i])), "t_ant": -1000.0, "chegou": true, "anda": Vector2.ZERO, "levando": ""})
+
+
+## Os seis lugares em volta de um ponto solto estão livres de construções?
+func _cabem_todos(p: Vector3) -> bool:
+	for k in GENTE.size():
+		var a := TAU * k / GENTE.size()
+		if not main.multidao.livre(p + Vector3(cos(a), 0, sin(a)) * RODA, 0.45):
+			return false
+	return main.multidao.livre(p, 0.45)
 
 
 # ---------------------------------------------------------------- postos de trabalho
@@ -216,7 +249,9 @@ func _montar_postos() -> void:
 		var tronco := Node3D.new()
 		_cenario.add_child(tronco)
 		tronco.position = p
-		Tripo.objeto(tronco, "acf_banco", Vector3(1.75, 0.42, 0.5), Util.yaw_for(-dir))
+		tronco.rotation.y = Util.yaw_for(-dir)
+		tronco.set_meta("banco", Vector2(1.75, 0.5))
+		Tripo.objeto(tronco, "acf_banco", Vector3(1.75, 0.42, 0.5))
 		obstaculos.append([p + dir * 0.25, 0.5])
 		var ao_lado := dir.cross(Vector3.UP).normalized()
 		for s in [-0.45, 0.45]:
@@ -280,6 +315,12 @@ func _montar_postos() -> void:
 		var p := Vector3(cos(a), 0, sin(a)) * rr
 		roda.append([p, p * 1.6])
 	postos["festa"] = roda
+	# a porta da casa de cada um
+	var soleiras: Array = []
+	for d in GENTE:
+		var s: Array = main.abrigo.soleira(String(d[0]))
+		soleiras.append([s[0], s[0] + s[1]])
+	postos["soleira"] = soleiras
 
 
 ## Põe os postos no fim da lista de pontos (a rota usa o índice).
@@ -330,15 +371,17 @@ func _rota_do_dia(g: Dictionary) -> void:
 	g["fim"] = {}
 	var antes: Array = []
 	var de := int(g["casa_i"])
+	# saem de casa um depois do outro
+	var saida := [de, 0.5 + SAEM * int(g["indice"]), false, "casa"]
 	if festa:
 		var p: int = postos["festa"][int(g["indice"])]
-		var anda := _comprimento(caminho(de, p)) / float(passo_de(g, true)["vel"])
+		var anda := _comprimento(caminho(de, p, int(g["indice"]))) / float(passo_de(g, true)["vel"]) + float(saida[1])
 		antes.append([p, maxf(FESTA_ATE * main.duracao_dia() - anda, 5.0), true, "dancar" if int(g["indice"]) % 3 != 1 else "palmas"])
 	if portao >= 0 and portao < (postos["conserto"] as Array).size():
 		if desde > 0.0:
 			antes = _ate(g, antes + (g["rota"] as Array), maxf(desde, FESTA_ATE * main.duracao_dia() if festa else 0.0))
 		antes.append([postos["conserto"][portao], 70.0, false, "consertar"])
-	g["rota_dia"] = antes + (g["rota"] as Array)
+	g["rota_dia"] = [saida] + antes + (g["rota"] as Array)
 
 
 ## O que a pessoa faz até `fim` (s do dia): o passo dessa hora acaba ali mesmo e, se ela está andando, chega antes.
@@ -402,11 +445,12 @@ func hora() -> float:
 ## [posição, andando, direção, correndo, índice do último ponto alcançado, ação]
 func onde(g: Dictionary, t_dia: float) -> Array:
 	var de_i := int(g.get("casa_i", 0))
+	var quem := int(g["indice"])
 	var t := 0.0
 	for passo in g.get("rota_dia", g["rota"]):
 		var alvo_i := int(passo[0])
 		var corre: bool = passo.size() > 2 and bool(passo[2])
-		var trilha := caminho(de_i, alvo_i)
+		var trilha := caminho(de_i, alvo_i, quem)
 		var comp := _comprimento(trilha)
 		var anda := comp / float(passo_de(g, corre)["vel"])
 		if t_dia < t + anda:
@@ -415,9 +459,25 @@ func onde(g: Dictionary, t_dia: float) -> Array:
 		t += anda
 		de_i = alvo_i
 		if t_dia < t + float(passo[1]):
-			return [pontos[de_i], false, Vector3.ZERO, false, de_i, String(passo[3]) if passo.size() > 3 else ""]
+			return [lugar_de(de_i, quem), false, Vector3.ZERO, false, de_i, String(passo[3]) if passo.size() > 3 else ""]
 		t += float(passo[1])
-	return [pontos[de_i], false, Vector3.ZERO, false, de_i, ""]
+	return [lugar_de(de_i, quem), false, Vector3.ZERO, false, de_i, ""]
+
+
+## Onde a pessoa `quem` fica no ponto `i`. Nos pontos soltos cabem os seis, cada um no seu canto em volta do meio;
+## posto de trabalho, banco e porta têm lugar certo.
+func lugar_de(i: int, quem: int) -> Vector3:
+	if i >= _soltos:
+		return pontos[i]
+	var a := TAU * quem / GENTE.size()
+	return pontos[i] + Vector3(cos(a), 0, sin(a)) * RODA
+
+
+## As obras dos jogadores mudaram (multidao.gd): os caminhos são refeitos na próxima vez que alguém precisar.
+func esquecer_caminhos() -> void:
+	_caminhos.clear()
+	for g in gente:
+		g["fim"] = {}
 
 
 ## O fim do dia de cada um, calculado uma vez: onde estava na hora de parar, o caminho até o banco da
@@ -498,108 +558,24 @@ func _fora_dos_obstaculos(p: Vector3, folga: float) -> bool:
 	return true
 
 
-## Caminho de um ponto a outro, desviando dos obstáculos: A* numa grade de meio metro dentro da muralha,
-## depois esticado (corta os cantos onde a linha reta está livre). Fica guardado por par de pontos.
-const GRADE := 0.5
-var _livre_grade := PackedByteArray()
-var _gn := 0
-var _astar: AStarGrid2D
-
-
-func caminho(i: int, j: int) -> Array:
-	var chave := i * 1000 + j
+## Caminho de um ponto a outro em volta das construções (multidao.gd). Fica guardado por pessoa e par de pontos;
+## sem dizer quem, vai de meio a meio dos pontos.
+func caminho(i: int, j: int, quem: int = -1) -> Array:
+	var chave := (quem + 1) * 1000000 + i * 1000 + j
 	if not _caminhos.has(chave):
-		_caminhos[chave] = _a_estrela(pontos[i], pontos[j])
+		_caminhos[chave] = _a_estrela(pontos[i] if quem < 0 else lugar_de(i, quem), pontos[j] if quem < 0 else lugar_de(j, quem))
 	return _caminhos[chave]
 
 
-func _montar_grade() -> void:
-	_gn = int(ceil(main.MURO_RAIO / GRADE)) * 2 + 1
-	_livre_grade.resize(_gn * _gn)
-	_astar = AStarGrid2D.new()
-	_astar.region = Rect2i(0, 0, _gn, _gn)
-	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_astar.update()
-	for iz in _gn:
-		for ix in _gn:
-			var p := _ponto_da_celula(ix, iz)
-			var livre: bool = Vector2(p.x, p.z).length() < main.MURO_RAIO - 1.5 and _fora_dos_obstaculos(p, 0.0)
-			_livre_grade[iz * _gn + ix] = 1 if livre else 0
-			_astar.set_point_solid(Vector2i(ix, iz), not livre)
-
-
-func _celula(p: Vector3) -> Vector2i:
-	var m := (_gn - 1) / 2
-	return Vector2i(clampi(roundi(p.x / GRADE) + m, 0, _gn - 1), clampi(roundi(p.z / GRADE) + m, 0, _gn - 1))
-
-
-func _ponto_da_celula(ix: int, iz: int) -> Vector3:
-	var m := (_gn - 1) / 2
-	return Vector3((ix - m) * GRADE, 0, (iz - m) * GRADE)
-
-
-func _livre_c(c: Vector2i) -> bool:
-	return c.x >= 0 and c.y >= 0 and c.x < _gn and c.y < _gn and _livre_grade[c.y * _gn + c.x] == 1
-
-
-## A célula livre mais perto de `c` (ela mesma, se estiver livre).
-func _celula_livre(c: Vector2i) -> Vector2i:
-	if _livre_c(c):
-		return c
-	var melhor := c
-	var dist := INF
-	for r in range(1, 13):
-		for dz in range(-r, r + 1):
-			for dx in range(-r, r + 1):
-				var q := c + Vector2i(dx, dz)
-				var d := Vector2(dx, dz).length()
-				if d < dist and _livre_c(q):
-					dist = d
-					melhor = q
-		if dist <= r:
-			break
-	return melhor
-
-
-## A* da Godot (AStarGrid2D, rápido) na grade; depois estica o caminho.
 func _a_estrela(a: Vector3, b: Vector3) -> Array:
-	if _livre_grade.is_empty():
-		_montar_grade()
-	var ca := _celula(a)
-	var cb := _celula(b)
-	if _reta_livre(a, b):
-		return [a, b]
-	# ponta encostada num obstáculo (porta, bancada): o caminho começa ou acaba na célula livre mais
-	# próxima; antes virava uma linha reta, que em alguns mapas passava por cima da base do sino
-	var ids := _astar.get_id_path(_celula_livre(ca), _celula_livre(cb), true)
-	if ids.is_empty():
-		return [a, b]
-	var bruto: Array = [a]
-	for k in range(0 if ids[0] != ca else 1, ids.size() if ids[-1] != cb else ids.size() - 1):
-		bruto.append(_ponto_da_celula(ids[k].x, ids[k].y))
-	bruto.append(b)
-	# esticar: de cada ponto, pula para o mais longe que se vê em linha reta
-	var liso: Array = [a]
-	var at := 0
-	while at < bruto.size() - 1:
-		var prox := at + 1
-		for q in range(bruto.size() - 1, at, -1):
-			if _reta_livre(bruto[at], bruto[q]):
-				prox = q
-				break
-		liso.append(bruto[prox])
-		at = prox
-	return liso
+	var l: Array = []
+	for q in main.multidao.caminho(Vector2(a.x, a.z), Vector2(b.x, b.z)):
+		l.append(Vector3(q.x, 0, q.y))
+	return l
 
 
 func _reta_livre(a: Vector3, b: Vector3) -> bool:
-	var l := Util.flat_dist(a, b)
-	var n := maxi(1, int(l / (GRADE * 0.5)))
-	for k in n + 1:
-		var p := a.lerp(b, float(k) / n)
-		if not _fora_dos_obstaculos(p, 0.0):
-			return false
-	return true
+	return main.multidao.ve(Vector2(a.x, a.z), Vector2(b.x, b.z))
 
 
 func _comprimento(trilha: Array) -> float:
@@ -637,63 +613,127 @@ func _process(delta: float) -> void:
 	var dur: float = main.duracao_dia() if main != null else 240.0
 	if main.preparo:
 		_relogio_preparo += delta
+	# na Fenda ninguém vê a vila, mas a vida dela continua (o Bento, por exemplo, conserta o portão)
+	var some: bool = main.masmorra != null and main.player != null and main.masmorra.dentro(main.player.global_position)
+	var perto: bool = main.player != null and Util.flat_dist(main.player.global_position, Vector3.ZERO) < LONGE_DA_VILA and not some
 	for g in gente:
 		var no: Node3D = g["no"]
 		if not is_instance_valid(no):
 			continue
-		if h < 0.0 or (main.masmorra != null and main.player != null and main.masmorra.dentro(main.player.global_position)):
-			no.visible = false
-			continue
-		no.visible = true
-		# fogo na vila: larga a rotina e vai ajudar a apagar (brigada.gd)
-		if main.brigada != null and main.brigada.conduz(g, delta):
-			_agir(g, main.brigada.acao(g), delta)
-			_falar(g, h, delta)
-			continue
-		_rota_do_dia(g)
-		var t := h * dur
+		var t := (h if h >= 0.0 else 1.0) * dur
 		if main.preparo:
 			# antes da partida o dia não anda: a rotina roda num relógio próprio
 			t = fmod(_relogio_preparo, (SENTAR - 0.02) * dur)
-		var r: Array
+		# o dia pulou (partida carregada, menu de teste, noite que virou dia): todo mundo já no lugar
+		var pulou: bool = absf(t - float(g["t_ant"]) - delta) > SALTO
+		g["t_ant"] = t
+		_um_dia(g, t, h, dur, pulou, perto, delta)
+		# tela principal: ninguém passa na frente do personagem posando para a câmera
+		if some or (main.camera_palco and main.player != null and Util.flat_dist(no.global_position, main.player.global_position) < 4.5):
+			no.visible = false
+
+
+## A vez de uma pessoa: apagar fogo, entrar em casa ou seguir a rotina.
+func _um_dia(g: Dictionary, t: float, h: float, dur: float, pulou: bool, perto: bool, delta: float) -> void:
+	var no: Node3D = g["no"]
+	if main.state != "playing":
+		no.visible = false
+		return
+	# fogo na vila: larga a rotina e vai ajudar a apagar (brigada.gd)
+	if h >= 0.0 and main.brigada != null and not main.abrigo.dentro(no) and main.brigada.conduz(g, delta):
+		no.visible = true
+		_agir(g, main.brigada.acao(g), delta)
+		_falar(g, h, delta)
+		return
+	var r: Array = []
+	if h >= 0.0:
+		_rota_do_dia(g)
 		if t >= (MEDO if main.vila_viva != null and main.vila_viva.medo_hoje() else SENTAR) * dur:
 			r = _tardinha(g, t, dur) if h < RECOLHER else []
-			if r.is_empty():
-				no.visible = false
-				_agir(g, "", delta)
-				continue
 		else:
 			r = onde(g, t)
-		var pos: Vector3 = r[0]
-		var andando: bool = r[1]
-		var dir: Vector3 = r[2]
-		var correndo: bool = r[3]
-		var acao := String(r[5])
-		no.global_position = no.global_position.lerp(pos, clampf(delta * 8.0, 0.0, 1.0)) if no.global_position.distance_to(pos) < 3.0 else pos
-		# tela principal: ninguém passa na frente do personagem posando para a câmera
-		if main.camera_palco and main.player != null and Util.flat_dist(no.global_position, main.player.global_position) < 4.5:
-			no.visible = false
-			continue
-		if andando and dir.length() > 0.1:
-			no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(dir), 8.0 * delta)
-		elif not andando and olhar_para.has(int(r[4])):
-			var olha: Vector3 = olhar_para[int(r[4])] - pos
-			olha.y = 0.0
-			if olha.length() > 0.05:
-				no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(olha.normalized()), 6.0 * delta)
-		# dança de verdade (clipe do modelo) no lugar da pose feita por conta
-		var danca: bool = acao == "dancar" and not andando and (g["modelo"] as Node).has_meta("npc_clipes")
-		_agir(g, "" if danca else acao, delta)
-		var ps := passo_de(g, correndo)
-		var anim: String = String(ps["anim"]) if andando else ("dancar" if danca else "idle")
-		if anim != g["anim"]:
-			g["anim"] = anim
-			Modelos.tocar(g["modelo"], anim)
-			var ap := (g["modelo"] as Node).get_node_or_null("Anim") as AnimationPlayer
-			if ap != null:
-				# a idosa respira devagar até parada; a criança não para quieta
-				ap.speed_scale = float(ps["ritmo"]) if andando else clampf(float(ps["ritmo"]), 0.8, 1.2)
+	# de noite, antes de sair de manhã, na chuva e com a vila sob ataque: dentro de casa
+	var em_casa: bool = r.is_empty() or String(r[5]) == "casa"
+	if main.abrigo.conduz(g, em_casa, pulou or not perto, delta):
+		_agir(g, main.abrigo.acao(g), delta)
 		_falar(g, h, delta)
+		return
+	no.visible = true
+	# a chuva apagou o fogo de que ela cuida: antes de tudo, vai acender (fogos_vila.gd)
+	if perto and not pulou and main.fogos.conduz(g, delta):
+		_agir(g, main.fogos.acao(g), delta)
+	else:
+		_seguir(g, r, pulou, perto, delta)
+	_falar(g, h, delta)
+
+
+## Leva o corpo até onde a hora do dia manda. Sozinho no caminho ele acompanha o ponto certo; se precisou esperar
+## ou dar a volta em alguém, aperta o passo até alcançar.
+func _seguir(g: Dictionary, r: Array, pulou: bool, perto: bool, delta: float) -> void:
+	var no: Node3D = g["no"]
+	var corpo = g["corpo"]
+	var pos: Vector3 = r[0]
+	var ps := passo_de(g, r[3])
+	var antes := no.global_position
+	var falta := Util.flat_dist(antes, pos)
+	if pulou or not perto:
+		main.multidao.largar(corpo, pos)
+		g["chegou"] = not r[1]
+		if r[1]:
+			no.rotation.y = Util.yaw_for(r[2])
+	else:
+		if r[1]:
+			g["chegou"] = false
+		elif falta < CHEGA or (falta < 0.9 and main.multidao.ocupado(corpo, pos)):
+			g["chegou"] = true
+		elif falta > SAI:
+			g["chegou"] = false
+		corpo.firme = g["chegou"]
+		if not g["chegou"]:
+			main.multidao.andar(corpo, pos, float(ps["vel"]) * (1.0 if falta < 0.6 else (1.35 if falta < 2.0 else 1.8)), delta)
+	corpo.firme = g["chegou"]
+	var d := (no.global_position - antes) / maxf(delta, 0.001)
+	var anda := (g["anda"] as Vector2).lerp(Vector2(d.x, d.z) if not pulou else Vector2.ZERO, clampf(delta * 9.0, 0.0, 1.0))
+	g["anda"] = anda
+	var andando: bool = not g["chegou"] and (anda.length() > (0.15 if g["anim"] in ["walk", "run"] else 0.3) or (pulou and r[1]))
+	if andando:
+		if anda.length() > 0.2:
+			no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(Vector3(anda.x, 0, anda.y).normalized()), clampf(8.0 * delta, 0.0, 1.0))
+	elif g["chegou"]:
+		_virar(g, int(r[4]), delta)
+	# o que faz com as mãos: no posto, o ofício; no caminho, o que está levando
+	if r[1]:
+		g["levando"] = String(r[5])
+	var acao := String(r[5]) if g["chegou"] or r[1] else String(g["levando"])
+	# dança de verdade (clipe do modelo) no lugar da pose feita por conta
+	var danca: bool = acao == "dancar" and not andando and (g["modelo"] as Node).has_meta("npc_clipes")
+	_agir(g, "" if danca else acao, delta)
+	g["acao"] = acao
+	animar(g, String(ps["anim"]) if andando else ("dancar" if danca else "idle"), float(ps["ritmo"]))
+
+
+## Quem chegou olha para o trabalho; nos pontos soltos, para quem está junto.
+func _virar(g: Dictionary, i: int, delta: float) -> void:
+	var no: Node3D = g["no"]
+	var olha := Vector3.ZERO
+	if olhar_para.has(i):
+		olha = olhar_para[i] - no.global_position
+	elif i < _soltos and gente.any(func(o): return o != g and o["chegou"] and o["no"].visible and Util.flat_dist(o["no"].global_position, pontos[i]) < RODA + 0.4):
+		olha = pontos[i] - no.global_position
+	olha.y = 0.0
+	if olha.length() > 0.05:
+		no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(olha.normalized()), clampf(6.0 * delta, 0.0, 1.0))
+
+
+func animar(g: Dictionary, anim: String, ritmo: float = 1.0) -> void:
+	if anim == g["anim"]:
+		return
+	g["anim"] = anim
+	Modelos.tocar(g["modelo"], anim)
+	var ap := (g["modelo"] as Node).get_node_or_null("Anim") as AnimationPlayer
+	if ap != null:
+		# a idosa respira devagar até parada; a criança não para quieta
+		ap.speed_scale = ritmo if anim in ["walk", "run"] else clampf(ritmo, 0.8, 1.2)
 
 
 ## Põe a pose do ofício e o som/lascas de cada batida (só para quem está perto).
@@ -731,7 +771,7 @@ func _falar(g: Dictionary, h: float, delta: float) -> void:
 			if falando == g["no"]:
 				falando = null
 	g["fala_cd"] -= delta
-	if g["fala_cd"] > 0.0 or main.player == null or not main.hud.visible:
+	if g["fala_cd"] > 0.0 or main.player == null or not main.hud.visible or (h < 0.0 and not String(g["acao"]) in ["medo", "chuva"]):
 		return
 	# uma fala por vez, e só de quem está mais perto do jogador
 	if falando != null and is_instance_valid(falando):
@@ -768,8 +808,8 @@ func _mais_perto() -> Dictionary:
 ## Uma fala que combina com a hora e com o que está acontecendo na vila.
 func fala(h: float, acao: String = "") -> String:
 	var do_oficio: String = {"rachar": "lenha", "carregar": "lenha", "consertar": "conserto", "mexer": "panela", "milho": "galinhas",
-		"varrer": "vassoura", "sentar": "fogo", "medo": "medo", "dancar": "festa", "palmas": "festa"}.get(acao, "")
-	if do_oficio != "" and (do_oficio in ["medo", "festa", "conserto"] or randf() < 0.6):
+		"varrer": "vassoura", "sentar": "fogo", "medo": "medo", "chuva": "chuva", "tocha": "tocha", "acender": "tocha", "dancar": "festa", "palmas": "festa"}.get(acao, "")
+	if do_oficio != "" and (do_oficio in ["medo", "chuva", "tocha", "festa", "conserto"] or randf() < 0.6):
 		var lo: Array = FALAS[do_oficio]
 		return String(lo[randi() % lo.size()])
 	var grupo := "tarde"

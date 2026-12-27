@@ -76,6 +76,9 @@ var paredoes
 var estradas  # estrada.gd: a faixa 3D das trilhas
 const AmbienteScript = preload("res://scripts/ambiente.gd")
 const MoradoresScript = preload("res://scripts/moradores.gd")
+const MultidaoScript = preload("res://scripts/multidao.gd")
+const AbrigoScript = preload("res://scripts/abrigo.gd")
+const FogosVilaScript = preload("res://scripts/fogos_vila.gd")
 const VilaVivaScript = preload("res://scripts/vila_viva.gd")
 const NaturezaVivaScript = preload("res://scripts/natureza_viva.gd")
 const EncontrosScript = preload("res://scripts/encontros.gd")
@@ -281,6 +284,9 @@ var tempo
 var clima
 var incendios
 var brigada
+## A chuva apaga as chamas da vila e os vigias as reacendem (fogos_vila.gd); quem mora nela corre para casa (abrigo.gd).
+var fogos
+var abrigo
 var peixes
 ## Pedidos dos moradores (Quadro de Pedidos).
 var missoes
@@ -332,6 +338,8 @@ var defesa
 var ambiente
 ## Moradores comuns que andam pela vila de dia.
 var moradores
+## Ninguém da vila atravessa construção nem passa por dentro de outra pessoa (multidao.gd).
+var multidao
 ## Mundo mais vivo: festa/medo/conserto na vila, arbustos e água que reagem, encontros no caminho e bichos pequenos.
 var vila_viva
 var natureza
@@ -719,6 +727,9 @@ func _ready() -> void:
 	comunicacao.main = self
 	add_child(comunicacao)
 
+	multidao = MultidaoScript.new()
+	multidao.main = self
+	add_child(multidao)
 	_carregou(0.68, "Erguendo a muralha...")
 	_build_walls()
 	vila_arte = VilaArteScript.new()
@@ -796,6 +807,13 @@ func _ready() -> void:
 	encontros.main = self
 	add_child(encontros)
 	encontros.montar()
+	fogos = FogosVilaScript.new()
+	fogos.main = self
+	add_child(fogos)
+	abrigo = AbrigoScript.new()
+	abrigo.main = self
+	add_child(abrigo)
+	abrigo.montar()
 	moradores = MoradoresScript.new()
 	moradores.main = self
 	add_child(moradores)
@@ -3711,6 +3729,8 @@ func interact(who) -> void:
 	if st == bau_vila:
 		abrir_bau_vila(who)
 		return
+	if st != null and abrigo.dentro(st):
+		Fx.play_em("bate_porta", st.global_position + Vector3(0, 1.0, 0), -3.0, 0.05)
 	if torre_ferida(st):
 		_consertar_torre(st)
 		return
@@ -4123,6 +4143,8 @@ func _open_vigias(v = null) -> void:
 	var n: int = int(v.nivel)
 	var info: Dictionary = Game.TREINO_VIGIAS[n - 1]
 	var text := "\"Às ordens. Cuido deste portão.\"\n%s: %s (nível %d de %d)  ·  vida %d/%d  ·  dano %d. Cada vigia treina sozinho; caído, levanta em %d s." % [v.nome, info["nome"], n, Game.TREINO_VIGIAS.size(), int(v.health), int(v.max_health), int(v.dano), int(VigiaScript.LEVANTAR)]
+	if v.ensopado():
+		text += "\nMolhado da chuva: ataca mais devagar até secar."
 	var options: Array = []
 	if n < Game.TREINO_VIGIAS.size():
 		var prox: Dictionary = Game.TREINO_VIGIAS[n]
@@ -4661,10 +4683,12 @@ func _update_hud() -> void:
 		hud.set_prompt("%s está caído  ·  levanta em %d s" % [st.npc_name().split(",")[0], int(ceil(float(st.levantar_left)))])
 	elif st != null and incendios.eh_estacao(st):
 		hud.set_prompt(incendios.texto_prompt(st))
+	elif st != null and abrigo.dentro(st):
+		hud.set_prompt("E: bater na porta  ·  %s" % st.npc_name())
 	elif st == bau_vila:
 		hud.set_prompt("E: abrir o Baú da Vila (guardar e pegar)")
 	elif st == forge:
-		hud.set_prompt("E: comprar armas com Ivo Malho")
+		hud.set_prompt("E: chamar Ivo Malho (está em casa, na chuva)" if abrigo.dentro(ivo) else "E: comprar armas com Ivo Malho")
 	elif st == bau_partida:
 		hud.set_prompt("E: escolher itens para levar")
 	elif st == espelho:
@@ -4700,6 +4724,8 @@ func _update_hud() -> void:
 		hud.set_prompt("E: pegar %s" % Game.WEAPONS[st.arma]["nome"])
 	elif st != null and st.is_in_group("vigias"):
 		hud.set_prompt("E: falar com %s" % st.nome if not st.dead else "%s caído  ·  levanta em %d s" % [st.nome, int(ceil(st.levantar_left))])
+		if st.ensopado() and not st.dead:
+			hud.set_prompt("E: falar com %s\nMolhado da chuva: ataca mais devagar até secar" % st.nome)
 	elif resgates.eh_estacao(st):
 		hud.set_prompt(resgates.texto_prompt(st))
 	elif st != null and st == ruina_andante:
@@ -5395,6 +5421,8 @@ func _apply_save(data: Dictionary) -> void:
 		_aplicar_meio(data)
 	_voltar_atacantes(data.get("inimigos", []))
 	_contar_ataque()
+	fogos.pular()
+	abrigo.pular()
 	hud.show_message("%s\nTemporada retomada%s." % [texto_dia(), " de onde parou" if bool(data.get("meio", false)) else ""], 4.0)
 
 
@@ -5876,6 +5904,7 @@ func _build_walls() -> void:
 			var dp := Vector3(cos(meio), 0, sin(meio))
 			pil.global_position = dp * MURO_RAIO
 			pil.rotation.y = Util.yaw_for(dp)
+			pil.set_meta("fogo_vila", true)
 			Tripo.objeto(pil, "vil_muro_pilar", Vector3(1.9, 3.6, 1.5), PI)
 			Fx.embers(pil, Vector3(0, 3.7, 0), 0.25, 5)
 			Fx.fogo(pil, Vector3(0, 3.55, 0), 0.6)
@@ -6432,9 +6461,7 @@ func _process_convidado(delta: float) -> void:
 			var andando: bool = antes.distance_to(alvo) > 0.05
 			Modelos.tocar_monstro(e.modelo, "andar" if andando else "parado")
 	for v in get_tree().get_nodes_in_group("vigias"):
-		if v.has_meta("alvo"):
-			v.global_position = v.global_position.lerp(v.get_meta("alvo"), k)
-			v.visual.rotation.y = lerp_angle(v.visual.rotation.y, float(v.get_meta("giro")), k)
+		v.seguir_rede(k)
 	_hud_da_vez(delta)
 
 
@@ -6692,7 +6719,8 @@ func foto_rapida() -> Dictionary:
 		"tob": [tobias.visible, tobias.global_position, tobias.rotation.y, caravana.vida, caravana.estado],
 		"ruina": ruina_andante.foto(),
 		"bichos": montarias.foto(),
-		"vend": defesa.foto(),
+		"vend": defesa.foto(), "abr": abrigo.foto(),
+		"vigr": get_tree().get_nodes_in_group("vigias").map(func(v): return v.foto()),
 		"drops": drops.foto(),
 		"guia": guiada.foto(),
 	}
@@ -6727,7 +6755,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel, "tor_n": torres_nivel, "prd_n": produtoras_nivel,
 		"mur": mur, "vig": vig, "port": port, "est": est, "rec": rec, "cen": coleta.foto(), "chao": coleta_chao.foto(), "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible, "esc": escolhidos,
-		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "ruinas": ruinas.foto(), "pira": pira.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.codigo(), "clima": clima.foto(), "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
+		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "ruinas": ruinas.foto(), "pira": pira.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.codigo(), "clima": clima.foto(), "fogos": fogos.foto(), "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
 
 
@@ -6807,7 +6835,12 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	_aplicar_jogadores(f["jog"])
 	_aplicar_inimigos(f["ini"])
 	montarias.aplicar_rede(f.get("bichos", []))
+	abrigo.aplicar_rede(f.get("abr", []))
 	defesa.aplicar_rede(f.get("vend", []))
+	var vigr: Array = f.get("vigr", [])
+	var vigias := get_tree().get_nodes_in_group("vigias")
+	for i in mini(vigias.size(), vigr.size()):
+		vigias[i].aplicar_foto(vigr[i])
 	drops.aplicar_rede(f.get("drops", []))
 	guiada.aplicar_rede(int(f.get("guia", -1)))
 	var col = inimigos_rede.get(int(f["col"]))
@@ -7016,6 +7049,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 		if tp != "":
 			hud.toast(tempo.texto())
 	clima.aplicar_rede(f.get("clima", {}))
+	fogos.aplicar_rede(f.get("fogos", []))
 	var ev := String(f.get("evento", ""))
 	if ev != evento:
 		evento = ev

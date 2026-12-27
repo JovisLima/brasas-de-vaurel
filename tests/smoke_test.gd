@@ -10,6 +10,7 @@ const PilotoDoma = preload("res://tests/piloto_doma.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 var main
 var failures: PackedStringArray = []
+var _dia_visto := 0
 
 
 func _ready() -> void:
@@ -36,6 +37,16 @@ func _ready() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	_run.call_deferred()
+
+
+## A chuva sorteada ao amanhecer não entra neste teste: ela muda a vila inteira (todos em casa, torres sem fogo) e tem
+## o teste dela (multidao_teste.tscn, PARTE=chuva).
+func _process(_delta: float) -> void:
+	if main == null or main.tempo == null or main.day == _dia_visto:
+		return
+	_dia_visto = main.day
+	if main.tempo.atual == "chuva":
+		main.tempo.definir("")
 
 
 func check(cond: bool, what: String) -> void:

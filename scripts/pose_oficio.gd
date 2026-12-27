@@ -11,12 +11,12 @@ const BALDE_ALTO := 0.36
 const OSSOS := ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand",
 	"LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]
 ## Ações que só mexem nos braços: as pernas continuam na animação de andar.
-const SO_BRACOS := ["carregar", "medo", "balde_vazio", "balde_cheio"]
+const SO_BRACOS := ["carregar", "medo", "chuva", "tocha", "arco_leva", "balde_vazio", "balde_cheio"]
 ## Ações de uma vez só: começam do início, para casar com o que acontece no jogo (brigada.gd).
-const UMA_VEZ := ["encher", "jogar"]
+const UMA_VEZ := ["encher", "jogar", "acender"]
 ## Ferramenta de cada ação.
 const FERRAMENTA := {"varrer": "vassoura", "martelar": "martelo", "consertar": "martelo", "rachar": "machado", "mexer": "colher", "milho": "tigela", "carregar": "lenha",
-	"balde_vazio": "balde", "encher": "balde", "balde_cheio": "balde", "jogar": "balde"}
+	"balde_vazio": "balde", "encher": "balde", "balde_cheio": "balde", "jogar": "balde", "tocha": "tocha", "acender": "tocha"}
 
 var quem: Node3D
 var altura := 1.7
@@ -204,9 +204,19 @@ func _pose() -> Dictionary:
 			var mao := _v(0.03, 0.5, 0.24) + _v(0.14, -0.05, -0.12) * tras + _v(0.0, 0.2, 0.14) * sobe
 			var fundo := _v(0.0, -0.2, 0.0).lerp(_v(0.05, -0.17, -0.12), tras).lerp(_v(0.0, 0.02, -0.2), sobe)
 			return {"d": mao + _v(0.05, 0.0, 0.0), "e": mao + _v(-0.05, -0.02, 0.02), "giro": -0.45 * tras + 0.15 * sobe, "incl": 0.2 + 0.1 * tras - 0.08 * sobe, "cabeca": 0.05, "quadril": _v(0.0, -0.03 * tras, 0.03 * sobe), "linha": [mao, mao + fundo]}
-		"medo":
+		"medo", "chuva":
+			# as mãos na cabeça: de susto, ou para se cobrir da chuva
 			var s := sin(t * 11.0) * 0.012
 			return {"d": _v(0.11, 0.97 + s, 0.05), "e": _v(-0.11, 0.97 - s, 0.05)}
+		"tocha":
+			var mao := _v(0.17, 0.66 * _ombro + 0.006 * sin(t * 6.0), 0.22)
+			return {"d": mao, "linha": [mao + _v(0.02, 0.2, 0.05), mao]}
+		"acender":
+			# debruça e encosta a tocha no pé do fogo
+			var k := smoothstep(0.0, 0.5, t)
+			var mao := _v(0.17, 0.66 * _ombro, 0.22).lerp(_v(0.09, 0.47, 0.32), k)
+			return {"d": mao, "e": _v(-0.17, 0.42, 0.12), "giro": 0.12 * k, "incl": 0.38 * k, "cabeca": 0.2 * k, "quadril": _v(0.0, -0.05 * k, -0.04 * k),
+				"linha": [mao + _v(0.02, 0.2, 0.05).lerp(_v(-0.03, -0.06, 0.2), k), mao]}
 	return {}
 
 
@@ -275,8 +285,10 @@ func _posar(sk: Skeleton3D, p: Dictionary) -> void:
 		# a coluna leva o giro e a inclinação aos poucos (inclinar para a frente = girar em -X)
 		for par in [["Spine", 0.5, 0.35], ["Spine1", 0.75, 0.7], ["Spine2", 1.0, 1.0]]:
 			_por(sk, par[0], Basis(Vector3.UP, giro * float(par[1])) * Basis(Vector3.RIGHT, -incl * float(par[2])) * _rb[par[0]])
-		var cab := Basis(Vector3.UP, giro * 0.5) * Basis(Vector3.RIGHT, -incl * 0.5 - float(p.get("cabeca", 0.0)))
-		_por(sk, "Neck", Basis(Vector3.UP, giro * 0.7) * Basis(Vector3.RIGHT, -incl * 0.7 - float(p.get("cabeca", 0.0)) * 0.5) * _rb["Neck"])
+		# "rosto": a cabeça olha para lá mesmo com o tronco virado (mirar o arco)
+		var olha := float(p["rosto"]) * _lado if p.has("rosto") else giro * 0.5
+		var cab := Basis(Vector3.UP, olha) * Basis(Vector3.RIGHT, -incl * 0.5 - float(p.get("cabeca", 0.0)))
+		_por(sk, "Neck", Basis(Vector3.UP, giro * 0.7 if not p.has("rosto") else lerpf(giro, olha, 0.55)) * Basis(Vector3.RIGHT, -incl * 0.7 - float(p.get("cabeca", 0.0)) * 0.5) * _rb["Neck"])
 		_por(sk, "Head", cab * _rb["Head"])
 		# pés: no lugar do descanso ou onde a ação pede (sentar, dançar)
 		var pes: Array = p.get("pes", [])
@@ -361,6 +373,10 @@ func _criar_ferramenta(f: String) -> Node3D:
 			Tripo.peca(n, "pr_balde", BALDE_ALTO, Vector3(0, -BALDE_ALTO, 0), 0.0, 900)
 			var agua := Util.mesh(n, Util.cyl(0.13, 0.13, 0.02, 14), Color(0.42, 0.62, 0.72), Vector3(0, -BALDE_ALTO * 0.3, 0))
 			agua.name = "Agua"
+		"tocha":
+			Util.mesh(n, Util.cyl(0.022, 0.017, altura * 0.24, 7), mad, Vector3(0, -altura * 0.12, 0))
+			Util.mesh(n, Util.cyl(0.04, 0.03, 0.09, 8), Color(0.2, 0.13, 0.09), Vector3(0, -0.03, 0))
+			Fx.fogo(n, Vector3(0, -0.02, 0), 0.32, true, 4.0)
 		"lenha":
 			var c := altura * 0.4
 			for q in [[-0.05, 0.0], [0.05, 0.0], [0.0, 0.08], [0.1, 0.075], [-0.09, 0.07]]:

@@ -47,6 +47,8 @@ var modelo: Node3D
 var arquivo := ""
 var altura := 1.7
 var armado := false
+## Quantas vezes mais devagar sai o golpe (vigia molhado da chuva).
+var golpe_lento := 1.0
 var _espera := 0.0
 var _gesto_left := 0.0
 var _antes := Vector3.INF
@@ -129,7 +131,7 @@ func _ritmo() -> void:
 		if base > 0.0:
 			ap.speed_scale = clampf(_vel / base, 0.45, 2.1)
 	elif not PASSO.get(arquivo, {}).is_empty():
-		ap.speed_scale = 1.0
+		ap.speed_scale = 1.0 / golpe_lento if clipe == "attack" else 1.0
 
 
 ## Rápido demais para andar (criança, susto, pressa para casa): passa ao trote, e volta a andar quando desacelera.
