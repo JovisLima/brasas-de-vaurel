@@ -37,6 +37,7 @@ const VERSO := {"nucleo": Color(1.0, 0.94, 1.0), "energia": Color(0.76, 0.42, 1.
 	"acento": Color(1.0, 0.62, 0.88), "queimado": Color(0.07, 0.03, 0.1), "materia": "sombra"}
 const CORDA := {"nucleo": Color(0.96, 0.9, 0.72), "energia": Color(0.68, 0.5, 0.29), "borda": Color(0.17, 0.11, 0.06), "fumaca": Color(0.58, 0.52, 0.42),
 	"acento": Color(0.62, 0.86, 0.36), "queimado": Color(0.08, 0.06, 0.04), "materia": "pedra"}
+const GIZ := Color(0.93, 0.74, 0.38)
 const LENHA := {"materia_a": Color(0.2, 0.12, 0.06), "materia_b": Color(0.72, 0.5, 0.28)}
 const ESPUMA := Color(0.84, 0.94, 0.96)
 
@@ -44,7 +45,7 @@ const ESPUMA := Color(0.84, 0.94, 0.96)
 const DA_ARMA := {"corte": "lamina_sino", "explosao": "lamina_sino", "escudo": "tenaz_carapacu", "muralha": "tenaz_carapacu", "afundar": "malho_lodo",
 	"mare_lodo": "malho_lodo", "respingo": "malho_lodo", "fio_curador": "fuso_cinza", "tear": "fuso_cinza", "fio": "fuso_cinza", "coragem": "badalo_arauto",
 	"dobre": "badalo_arauto", "badalada": "badalo_arauto", "chuva": "maca_fonte", "onda_sal": "lanca_mare", "critico": "lamina_sino", "chama": "lamina_sino",
-	"gelo": "tenaz_carapacu", "sal": "lanca_sal", "estilhacos": "lanca_sal", "chama_profana": "cetro_brasa_negra", "marca": "tenaz_carapacu"}
+	"gelo": "tenaz_carapacu", "sal": "lanca_sal", "estilhacos": "lanca_sal", "chama_profana": "cetro_brasa_negra"}
 
 ## Habilidades em que a arma corta o ar: ganham a meia-lua dela.
 const CORTAM := ["corte_do_sino", "sino_rachado", "muralha_carapaca", "afundar", "mare_de_lodo", "dobre_do_arauto", "onda_de_choque"]
@@ -127,7 +128,7 @@ const RECEITAS := {
 	"onda_choque": "fogo", "pele_bigorna": "fogo", "funda": "pedra", "chuva_pedras": "pedra", "circulo_sal": "sal", "socorro": "agua", "nevoa": "nevoa",
 	"salto": "nevoa", "pouso": "nevoa", "badalada_classe": "ouro", "reparo": "ouro", "armar": "corda", "torre": "corda", "cancao": "verso", "refrao": "verso",
 	"laco": "corda", "rede": "corda", "brilho_cura": "cura", "milagre": "sal",
-	"anel": "ouro", "impacto": "ouro", "critico": "", "chama": "", "tonto": "ouro", "gelo": "", "sal": "", "marca": "", "respingo": "", "fio": "", "onda_sal": "",
+	"anel": "ouro", "impacto": "ouro", "critico": "", "chama": "", "tonto": "ouro", "gelo": "", "sal": "", "respingo": "", "fio": "", "onda_sal": "",
 	"badalada": "", "cura": "cura", "estilhacos": "", "chama_profana": "", "alvo": "ouro",
 }
 
@@ -726,34 +727,21 @@ static func _estilhacos(e: Efeito) -> void:
 	K.aro(e.main, _deitado(e.pos + CIMA * 0.15), 0.3, e.raio, e.pal, {"pontas": "agulha", "largura": e.raio * 0.35, "some": 0.32})
 
 
-## Tenaz: a pinça marca quem apanhou. Duas garras rodam em cima da cabeça.
-static func _marca(e: Efeito) -> void:
-	var q = _perto(e)
-	if q == null:
-		return
-	_solta_no(q, "MarcaDaTenaz")
-	var l: Array = []
-	for s in 2:
-		var p: Array = []
-		for j in 9:
-			var a := PI * s + lerpf(-1.05, 1.05, j / 8.0)
-			p.append(Vector3(sin(a) * 0.5, 0.18 * cos((j / 8.0 - 0.5) * PI), cos(a) * 0.5))
-		l.append(p)
-	var no := K.linhas(q, q.global_position + CIMA * (_cabeca(q) + 0.25), l, e.pal, {"largo": 0.07, "risca": 0.15, "segura": maxf(0.6, e.dur) - 0.4, "some": 0.3, "gira": 0.5, "afina": 0.35})
-	if no != null:
-		no.name = "MarcaDaTenaz"
-
-
-## Batedor e Caçador: quem está marcado anda com um alvo riscado nos pés, quatro pontas viradas para ele.
+## Quem está marcado (Batedor, Caçador, Tenaz) anda com um alvo riscado nos pés, quatro pontas viradas para ele. Fica
+## muitos segundos no chão: giz de ouro, sem luz própria, para não passar por fogo à noite.
 static func _alvo(e: Efeito) -> void:
 	var q = _perto(e)
 	if q == null:
 		return
+	var velho: Node3D = q.get_node_or_null("Alvo")
+	if velho != null and K.prolonga(velho, e.dur):
+		return  # a Tenaz marca a cada golpe: não risca de novo, só dura mais
 	_solta_no(q, "Alvo")
-	var c := K.circulo(q, q.global_position, e.raio, "alvo", e.pal, {"partes": 4.0, "abre": 0.18, "segura": maxf(0.2, e.dur - 0.5), "some": 0.3, "gira": 0.12, "pulsa": 0.8, "enche": 0.04, "traco": 0.03})
+	var c := K.circulo(q, q.global_position, e.raio, "alvo", e.pal, {"partes": 4.0, "abre": 0.18, "segura": maxf(0.2, e.dur - 0.5), "some": 0.3, "gira": 0.12, "pulsa": 0.8, "enche": 0.04, "traco": 0.022,
+			"brilho": 0.0, "cor_miolo": GIZ, "cor_luz": GIZ.darkened(0.3)})
 	if c != null:
 		c.name = "Alvo"
-	K.aro(e.main, _deitado(q.global_position + CIMA * 0.15), e.raio * 2.4, e.raio * 0.95, e.pal, {"pontas": "agulha", "largura": 0.4, "some": 0.25, "corpo": 0.6})
+	K.aro(e.main, _deitado(q.global_position + CIMA * 0.15), e.raio * 1.7, e.raio * 0.95, e.pal, {"pontas": "agulha", "largura": 0.16, "some": 0.22, "corpo": 0.6, "brilho": 0.3})
 
 
 static func _respingo(e: Efeito) -> void:
@@ -900,7 +888,7 @@ static func _tontura(q, dura: float) -> void:
 	var r := clampf(_cabeca(q) * 0.19, 0.34, 1.6)
 	for i in 3:
 		var a := TAU * i / 3.0
-		K.estrela(no, Vector3(sin(a), 0, cos(a)) * r, r * 1.25, OURO, {"dura": dura, "abre": 0.12, "giro": randf()})
+		K.estrela(no, Vector3(sin(a), 0, cos(a)) * r, r * 0.75, OURO, {"dura": dura, "abre": 0.12, "giro": randf() * 0.6, "cheia": true})
 	var tw := no.create_tween()
 	tw.tween_property(no, "rotation:y", dura * 6.5, dura)
 	tw.tween_callback(no.queue_free)

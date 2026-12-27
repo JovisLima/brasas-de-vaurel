@@ -485,8 +485,24 @@ static func circulo(raiz: Node, pos: Vector3, raio: float, desenho: String, pal:
 	var r := raio * 1.2
 	mi.custom_aabb = AABB(Vector3(-r, -4.0, -r), Vector3(r * 2.0, 8.0, r * 2.0))
 	mi.sorting_offset = -1.5
-	M._relogio(mi, m, float(op.get("abre", 0.28)) + float(op.get("segura", 0.6)) + float(op.get("some", 0.45)), op)
+	mi.set_meta("relogio", M._relogio(mi, m, float(op.get("abre", 0.28)) + float(op.get("segura", 0.6)) + float(op.get("some", 0.45)), op))
 	return mi
+
+
+## O círculo já riscado passa a durar `dura` s a partir de agora, sem se riscar outra vez. false: ele já está sumindo.
+static func prolonga(no: Node3D, dura: float) -> bool:
+	var m: ShaderMaterial = (no as MeshInstance3D).material_override
+	var t := float(m.get_shader_parameter("t"))
+	var abre := float(m.get_shader_parameter("abre"))
+	if t > abre + float(m.get_shader_parameter("segura")):
+		return false
+	m.set_shader_parameter("segura", maxf(0.0, t + dura - abre - float(m.get_shader_parameter("some"))))
+	(no.get_meta("relogio") as Tween).kill()
+	var tw := no.create_tween()
+	tw.tween_property(m, "shader_parameter/t", t + dura, dura)
+	tw.tween_callback(no.queue_free)
+	no.set_meta("relogio", tw)
+	return true
 
 
 ## Redemoinho no chão que abre da beira para o meio, roda e some no buraco. op: "abre" (0,25 s), "segura" (0,7), "some" (0,4),
@@ -658,7 +674,7 @@ static func de_frente(pos: Vector3, rumo: Vector3) -> Transform3D:
 # ---------------------------------------------------------------- luz na arma e no alvo
 
 ## Clarão de quatro pontas em `pos` (local de `pai`, e anda junto com ele). op: "dura" (0,2), "abre" (0,05), "comprida"
-## (1), "giro" (rad), "brilho", "atraso".
+## (1), "giro" (rad), "brilho", "atraso", "cheia" (true: estrela pintada, sem luz, para o que dura segundos).
 static func estrela(pai: Node, pos: Vector3, tam: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(pai):
 		return null
@@ -669,6 +685,7 @@ static func estrela(pai: Node, pos: Vector3, tam: float, pal: Dictionary, op: Di
 	m.set_shader_parameter("abre", float(op.get("abre", minf(0.05, dura * 0.3))))
 	m.set_shader_parameter("comprida", float(op.get("comprida", 1.0)))
 	m.set_shader_parameter("giro", float(op.get("giro", 0.0)))
+	m.set_shader_parameter("cheia", bool(op.get("cheia", false)))
 	var mi := MeshInstance3D.new()
 	mi.name = "Estrela"
 	mi.mesh = M._quadro()
