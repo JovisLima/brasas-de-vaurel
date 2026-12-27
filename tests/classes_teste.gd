@@ -249,8 +249,8 @@ func _run() -> void:
 	await passos(25)
 	check(not p.baluarte.investindo, "contra uma parede ela para")
 	muro.free()
-	# as duas espadas: elemento e passiva escritos
-	for id in ["espada_vigia", "espada_sal"]:
+	# as duas espadas e o cajado da Tríade: elemento e passiva escritos
+	for id in ["espada_vigia", "espada_sal", "cajado_triade"]:
 		check(Game.WEAPONS[id].has("elemento") and String(Game.WEAPONS[id].get("habilidade", "")).begins_with("Passiva"), "%s tem elemento e passiva" % id)
 	if falhas.is_empty():
 		print("CLASSES OK")

@@ -462,7 +462,7 @@ func _physics_process(delta: float) -> void:
 		_perto_de_alguem = _ha_jogador_perto()
 		var antes = target
 		target = _pick_target()
-		if target != antes and target != null and target.is_in_group("players"):
+		if target != antes and target != null and target.is_in_group("players") and not _desafiar():
 			rugir()
 
 	attack_cd -= delta
@@ -558,6 +558,7 @@ func _physics_process(delta: float) -> void:
 
 	if parado_left > 0.0:
 		parado_left -= delta
+		_rugindo = _rugindo and parado_left > 0.0
 		move = Vector3.ZERO
 	# freia enquanto o golpe termina e enquanto sente o dano: sem isso o corpo deslizava no meio da animação
 	dano_left -= delta
@@ -1161,6 +1162,10 @@ func stun(seconds: float, origem: String = "") -> void:
 	var t := seconds * (0.5 if is_colossus else 1.0)
 	stun_left = maxf(stun_left, t)
 	windup_left = 0.0
+	if _rugindo:
+		_rugindo = false
+		parado_left = 0.0
+		modelo.largar_gesto("rugido")
 	visual.position = Vector3.ZERO
 	_fim_do_preparo()
 
@@ -1198,7 +1203,7 @@ func combo_para(oficio: String) -> String:
 			"tonto_armadilha":
 				ok = stun_left > 0.0 and tonto_de in ["armadilha", "laco"]
 			"tonto":
-				ok = stun_left > 0.0 and tonto_de in ["fundidor", "sineiro", "baluarte"]
+				ok = stun_left > 0.0 and tonto_de != oficio and tonto_de in ["fundidor", "sineiro", "baluarte", "mago"]
 			"marcado":
 				ok = mark_left > 0.0
 			"sal":
@@ -1368,7 +1373,7 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 			main.diario.anotar(from, "abates", 1)
 	health -= amount
 	if health <= 0.0 and de_jogador and bicho == "":
-		from.derrubou(self)
+		from.derrubou(self, el)
 	if from != null and is_instance_valid(from):
 		ultimo_golpe_de = from.global_position
 	Util.flash(body_mesh, base_color)
@@ -1386,6 +1391,8 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 			knockback = away.normalized() * (4.0 if kind in Combate.PESADOS else 8.0)
 		if "health" in from and not (is_guard and from.is_in_group("village")):
 			target = from
+			if not _desafiou and health > 0.0 and from.is_in_group("players"):
+				_desafiar()  # puxado de longe antes de ver alguém: ruge agora, e não no meio da luta
 			retarget_cd = 1.5
 			if bicho == "revida" or bicho == "lobo":
 				bravo_left = 8.0
@@ -1425,7 +1432,7 @@ func reagir(dano: float, de: Vector3, forte: bool = false, el: String = "?") -> 
 	if quem != null:
 		# impacto pela arma de quem bateu (vfx_impacto.gd): estrela, risco ou anel, faíscas, lascas e poeira
 		VfxImpacto.golpe(main if main != null else get_parent(), global_position + Vector3(0, 0.9 * alto, 0), de,
-				global_position, String(quem.weapon_id), forte, kind in Combate.PESADOS or is_colossus, 1.6 if is_colossus else 1.0)
+				global_position, quem.arma_dos_golpes(), forte, kind in Combate.PESADOS or is_colossus, 1.6 if is_colossus else 1.0, el)
 	else:
 		Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45) if el == "" else Elementos.paleta(el)["energia"], forte)
 	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
@@ -1460,6 +1467,46 @@ func rugir() -> void:
 		Fx.play_colosso(voz(), global_position + Vector3(0, 9, 0), -2.0, 0.08, 0.85)
 	else:
 		Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -6.0, 0.12)
+
+
+## Chefe humanoide que vê o primeiro jogador: planta os pés e ruge para ele antes de vir (clipe "rugido" no modelo:
+## tools/gesto_nos_brutos.py). Só para o primeiro (visto, ou que acertou de longe), e nunca com ele já em cima. Os colossos
+## têm o deles (boss.gd).
+const DESAFIO := 1.5
+const DESAFIO_PERTO := 3.5
+var _desafiou := false
+## Está parado por causa do rugido: a tontura corta (stun).
+var _rugindo := false
+
+
+func _desafiar() -> bool:
+	if _desafiou:
+		return false
+	_desafiou = true
+	if is_colossus or windup_left > 0.0 or stun_left > 0.0 or not mostrar_desafio(Util.flat_dist(target.global_position, global_position)):
+		return false
+	_rugindo = true
+	parado_left = maxf(parado_left, DESAFIO * 0.85)
+	attack_cd = maxf(attack_cd, DESAFIO)
+	if main != null and Rede.host():
+		Rede.a_todos(&"efeito", ["chefe_ruge", global_position, [get_instance_id()]])
+	return true
+
+
+## O gesto e a voz, aqui e nos convidados (impactos.gd). false se o modelo não tiver o clipe ou se o alvo estiver perto demais.
+func mostrar_desafio(dist: float = INF) -> bool:
+	if dist < DESAFIO_PERTO or modelo == null or not modelo.has_method("especial") or not modelo.especial("rugido", DESAFIO):
+		return false
+	_rugido_cd = Time.get_ticks_msec() / 1000.0 + randf_range(4.0, 7.0)
+	var boca := global_position + Vector3(0, 1.6, 0)
+	var tw := create_tween()  # a boca abre um instante depois de ele recolher os braços
+	tw.tween_interval(DESAFIO * 0.17)
+	tw.tween_callback(func() -> void:
+		Fx.play_em(voz(), boca, 3.0, 0.05, 0.62)
+		Fx.play_em(voz(), boca, -3.0, 0.05, 0.45)
+		if main != null and is_instance_valid(main.player) and Util.flat_dist(main.player.global_position, boca) < 14.0:
+			Fx.shake(0.22))
+	return true
 
 
 func voz() -> String:

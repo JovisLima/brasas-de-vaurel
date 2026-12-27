@@ -508,6 +508,8 @@ var pronto_na_rede := false
 var remotos := {}
 ## Só no convidado: cópias do que o anfitrião simula, pelo id que ele mandou.
 var inimigos_rede := {}
+## Rugidos que chegaram antes da primeira foto do chefe (impactos.gd): {id: quando, em ms}.
+var rugidos_rede := {}
 ## Quem morreu há pouco (id -> até quando, em ms). Vai na foto: a última vida que o convidado viu quase nunca é zero, e sem
 ## isso o inimigo só sumia da tela dele, sem cair.
 var _mortos := {}
@@ -4855,11 +4857,13 @@ func _update_hud() -> void:
 		"sino": bell.health, "sino_max": bell.max_health, "sino_nivel": bell.level,
 		"frag": Game.fragments, "chips": chips, "efeitos": _efeitos_do_jogador(),
 		"skill": ceil(player.skill_cd), "skill_pronto": player.skill_ready(),
-		"skill2": ceil(player.skill2_cd) if player.tem_q2() else -1.0,
+		"skill_vez": player.mago.elemento() if player.mago.eh() else "",
+		"skill2": maxf(0.0, ceil(player.skill2_cd)) if player.tem_q2() else -1.0,
+		"bardo": player.bardo.para_a_tela() if player.bardo.eh() else {},
 		"frasco": Vector2i(player.frasco, player.frasco_max()),
 		"arma": _texto_arma_hud() if lendaria else String(w.get("nome", "")),
 		"arma_icone": icone_arma(player.weapon_id),
-		"arma_elemento": Elementos.da_arma(player.weapon_id),
+		"arma_elemento": player.elemento_da_mao(),
 		"arma_b": String(Game.WEAPONS.get(player.arma_b, {}).get("nome", "")),
 		"arma_b_icone": icone_arma(player.arma_b) if player.arma_b != "" else "",
 		"arma_cd": player.arma_cd if lendaria else -1.0,
@@ -6443,7 +6447,7 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			if not p.dead and p.attack_cd <= 0.22:
 				p.facing = args[0]
 				var golpe := String(args[2]) if args.size() > 2 else ""
-				p._attack(args.size() > 1 and bool(args[1]), false, golpe if Combos.da_arma(p.weapon_id, golpe) else "")
+				p._attack(args.size() > 1 and bool(args[1]), false, golpe if Combos.da_arma(p.arma_dos_golpes(), golpe) else "")
 		"trocar_arma":
 			p.trocar_arma()
 		"rolar":
@@ -6454,11 +6458,17 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 				if args.size() > 0 and args[0] is Vector3:
 					p.facing = args[0]
 				p._use_skill()
+		"acorde":
+			if not p.dead and p.bardo.eh() and args.size() > 1 and args[1] is Vector3:
+				p.facing = args[1]
+				p.bardo.tocar(String(args[0]))
 		"frasco":
 			p.beber_frasco()
 		"habilidade2":
 			if not p.dead and p.tem_q2() and p.skill2_cd <= 0.5:
 				p.facing = args[0]
+				if args.size() > 1 and args[1] is float and is_finite(args[1]):
+					p.mago.mira_dist = args[1]  # onde a Conjunção do Mago cai; quem limita é ele
 				p.efeito_q2()
 		"progresso":
 			progressao.receber_progresso(p, String(args[0]), int(args[1]), Array(args[2]), String(args[3]).left(32) if args.size() > 3 else "")
@@ -6879,7 +6889,8 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 		p.slow_left = float(d[13])
 		p.blessing_day = int(d[14])
 		if p == player:
-			p.skill_cd = float(d[15])
+			if p.skill_rede <= 0.0 or float(d[15]) > 0.0:
+				p.skill_cd = float(d[15])
 			if d.size() > 35:
 				p.skill2_cd -= maxf(0.0, float(d[35]) - p.r_adiantada)
 				p.r_adiantada = float(d[35])
@@ -6947,6 +6958,9 @@ func _aplicar_inimigos(ini: Array) -> void:
 			e.max_health = float(d[5])
 			e.health = float(d[4])
 			inimigos_rede[id] = e
+			if Time.get_ticks_msec() - int(rugidos_rede.get(id, -9999)) < 1000:
+				e.mostrar_desafio()
+			rugidos_rede.erase(id)
 		e.set_meta("alvo", d[2])
 		e.set_meta("giro", float(d[3]))
 		if float(d[4]) < e.health - 0.5:

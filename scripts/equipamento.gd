@@ -255,6 +255,8 @@ const ARMA_TRIPO := {
 	"fuso_cinza": [1.56, 0.37, 0.0],
 	"badalo_arauto": [0.82, 0.11, 0.0],
 	"maca_fonte": [0.82, 0.11, 0.0],
+	"cajado_aprendiz": [1.6, 0.77, 0.0],  # tools/separar_kit_cajados.py; a mão pega no couro, e o orbe da ponta é do jogo (vfx_mago.gd)
+	"cajado_triade": [1.68, 0.96, 0.0],
 	"lanca_vigia": [1.80, 0.49, 0.0],
 	"lanca_vigia_brasa": [1.80, 0.49, 0.0],
 	"cetro_brasa_negra": [1.56, 0.37, 0.0],  # malha própria (tools/gerar_cetro.gd); couro em 0,27–0,475 m do arquivo
@@ -303,6 +305,8 @@ static func arma(p: Node3D, id: String) -> void:
 			faiscas(p, topo, cor, 0.12 + 0.1 * comp * 0.5, 10 if raridade == "lendario" else 6)
 			if raridade == "lendario":
 				_luz(p, cor, topo, 2.2, 0.7)
+		if id.begins_with("cajado_"):
+			load("res://scripts/vfx_mago.gd").orbe(p, id)
 		return
 	match id:
 		"machado_madeira":

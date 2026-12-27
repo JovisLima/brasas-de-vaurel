@@ -3,7 +3,9 @@
 ## As medidas e a escolha dos alvos vêm das mesmas contas do dano, para o desenho nunca mentir.
 ## `dados` (HabArma.mira_de ou player.dados_da_mira):
 ##   forma "faixa": alcance, meia (meia largura do acerto) e, se explode no primeiro inimigo, raio da explosão
-##   forma "leque": alcance, cos (meio ângulo) e max (quantos alvos no máximo)
+##   forma "leque": alcance, cos (meio ângulo) e max (quantos alvos no máximo); com "saltos" e "pulo" (m), dali ele
+##                  passa para os vizinhos (cadeia)
+##   forma "alvo":  um lugar no chão a "dist" metros, com "raio"; a mira escolhe também a distância (até "alcance")
 extends MeshInstance3D
 
 const Util = preload("res://scripts/util.gd")
@@ -34,7 +36,12 @@ static func prever(inimigos: Array, de: Vector3, dir: Vector3, dados: Dictionary
 	var r := {"alvos": [], "fim": de + dir * alcance, "comp": alcance, "parou": false}
 	var vivos: Array = inimigos.filter(func(e): return e.health > 0.0)
 	if String(dados["forma"]) == "leque":
-		r["alvos"] = no_leque(vivos, de, dir, alcance, float(dados["cos"]), int(dados["max"]))
+		r["alvos"] = cadeia(vivos, de, dir, dados) if dados.has("saltos") else no_leque(vivos, de, dir, alcance, float(dados["cos"]), int(dados["max"]))
+		return r
+	if String(dados["forma"]) == "alvo":
+		var centro := de + dir * float(dados["dist"])
+		r.merge({"fim": centro, "comp": float(dados["dist"]), "parou": true}, true)
+		r["alvos"] = vivos.filter(func(e): return Util.flat_dist(e.global_position, centro) - float(e.hit_radius) <= float(dados["raio"]))
 		return r
 	var meia := float(dados["meia"])
 	if not dados.has("raio"):
@@ -72,6 +79,25 @@ static func no_leque(inimigos: Array, de: Vector3, dir: Vector3, alcance: float,
 			lista.append([d + 1.5 * (para - dir * para.dot(dir)).length(), e])
 	lista.sort_custom(func(a, b): return a[0] < b[0])
 	return lista.slice(0, maximo).map(func(par): return par[1])
+
+
+## O mais alinhado do leque e, dele, até "saltos" vizinhos: sempre o mais perto que ainda não levou, a até "pulo" metros.
+static func cadeia(inimigos: Array, de: Vector3, dir: Vector3, dados: Dictionary) -> Array:
+	var vivos: Array = inimigos.filter(func(e): return is_instance_valid(e) and e.health > 0.0)
+	var r := no_leque(vivos, de, dir, float(dados["alcance"]), float(dados["cos"]), 1)
+	while not r.is_empty() and r.size() <= int(dados["saltos"]):
+		var de_quem = r[-1]
+		var melhor = null
+		var md := INF
+		for e in vivos:
+			var d: float = Util.flat_dist(e.global_position, de_quem.global_position) - float(e.hit_radius) - float(de_quem.hit_radius)
+			if d < minf(md, float(dados["pulo"])) and not e in r:
+				md = d
+				melhor = e
+		if melhor == null:
+			break
+		r.append(melhor)
+	return r
 
 
 ## Redesenha para a posição e a direção de agora. Devolve o que `prever` calculou.
