@@ -197,6 +197,7 @@ static func _corte(g: Golpe) -> void:
 	op["ritmo"] = g.ritmo()
 	op["segura"] = 0.09
 	op["some"] = maxf(0.42, float(op.get("some", 0.0))) if g.nivel > 0 else float(op.get("some", 0.34))
+	op.merge(Fichas.dado(g.arma, "CORTES", {}).get(g.nome, {}), true)  # o que é só deste golpe
 	var ponta := float(PONTA.get(g.nome, Fichas.dado(g.arma, "PONTA", {}).get(g.nome, 0.0)))
 	if ponta > 0.0:
 		_estocada(g, ponta, op)

@@ -57,6 +57,7 @@ class Palco extends Node3D:
 	var colossus = null
 	var coleta = null
 	var camera: Camera3D
+	var relevo = null  # com altura(): é por estes dois que as lascas acham o chão (Efeitos._terreno)
 
 	func altura(_p) -> float:
 		return 0.0

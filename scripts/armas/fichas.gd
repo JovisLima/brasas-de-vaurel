@@ -3,6 +3,7 @@
 ## O arquivo de uma arma tem:
 ##   const VISUAL            a linha dela na tabela VfxGolpes.ARMAS (cor e desenho do corte)
 ##   const PONTA             golpes de ponta -> meia largura da agulha (opcional)
+##   const CORTES            golpe -> o que muda na meia-lua só nele, por cima de VISUAL["corte"] (opcional)
 ##   const SEM_CORTE         golpes sem meia-lua (opcional)
 ##   movimentos(mov, g)      registra os movimentos: mov.call(nome, tempos, quadros); g = guardas {"g1", "gm", "gl"}
 ##   golpe(g)                o efeito do acerto de cada golpe (g = VfxGolpes.Golpe)
