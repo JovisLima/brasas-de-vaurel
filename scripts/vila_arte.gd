@@ -217,9 +217,12 @@ const QUINA := 1.0
 const PISO_CELULA := 0.5
 const PISO_BEIRA := 1.25
 const PISO_FORA := 1.4
+## Terreiro de terra batida debaixo da Serraria e da Pedreira.
+const TERREIRO_RAIO := 2.5
 
 
-## Praça, ruas dos portões, caminho e largo do poço numa peça só: a beira corre contínua de um para o outro.
+## Praça, ruas dos portões, caminho e largo do poço numa peça só: a beira corre contínua de um para o outro. Leva
+## também a terra batida das produtoras, que se desfaz na grama do mesmo jeito.
 func _calcamento() -> void:
 	var trechos: Array = [[PocoVila.POS.normalized(), CAMINHO_MEIA, PocoVila.POS.length()]]  # [direção, meia largura, até onde]
 	for ar in main.AREAS:
@@ -228,10 +231,14 @@ func _calcamento() -> void:
 	var meio := ceili((main.MURO_RAIO + 1.0 + PISO_FORA) / PISO_CELULA)
 	var lado := meio * 2 + 1
 	var dentro := PackedFloat32Array()
+	var terra := PackedFloat32Array()
 	dentro.resize(lado * lado)
+	terra.resize(lado * lado)
 	for j in lado:
 		for i in lado:
-			dentro[j * lado + i] = _no_piso(Vector3(i - meio, 0, j - meio) * PISO_CELULA, trechos)
+			var p := Vector3(i - meio, 0, j - meio) * PISO_CELULA
+			dentro[j * lado + i] = _no_piso(p, trechos)
+			terra[j * lado + i] = TERREIRO_RAIO - minf(Util.flat_dist(p, PlantaVila.PRODUTORAS["serraria"]), Util.flat_dist(p, PlantaVila.PRODUTORAS["pedreira"]))
 	var malha := ArrayMesh.new()
 	for beira in [false, true]:
 		var st := SurfaceTool.new()
@@ -242,13 +249,14 @@ func _calcamento() -> void:
 				var k := j * lado + i
 				var menor := minf(minf(dentro[k], dentro[k + 1]), minf(dentro[k + lado], dentro[k + lado + 1]))
 				var maior := maxf(maxf(dentro[k], dentro[k + 1]), maxf(dentro[k + lado], dentro[k + lado + 1]))
-				if maior < -PISO_FORA or (menor < PISO_BEIRA) != beira:
+				var barro := maxf(maxf(terra[k], terra[k + 1]), maxf(terra[k + lado], terra[k + lado + 1]))
+				if maxf(maior, barro) < -PISO_FORA or (menor < PISO_BEIRA) != beira:
 					continue
 				for q in [k, k + 1, k + lado, k + 1, k + lado + 1, k + lado]:
 					if not feitos.has(q):
 						feitos[q] = feitos.size()
 						st.set_normal(Vector3.UP)
-						st.set_uv(Vector2(dentro[q], 0.0))
+						st.set_uv(Vector2(dentro[q], terra[q]))
 						st.set_uv2(Vector2(dentro[q + 1] - dentro[q - 1], dentro[q + lado] - dentro[q - lado]) / (2.0 * PISO_CELULA))
 						st.add_vertex(Vector3((q % lado - meio) * PISO_CELULA, TOPO_PISO, (q / lado - meio) * PISO_CELULA))
 					st.add_index(feitos[q])

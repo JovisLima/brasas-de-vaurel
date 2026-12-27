@@ -27,7 +27,8 @@ uniform float variacao_tom : hint_range(0.0, 0.5) = 0.16;
 uniform float rugosidade : hint_range(0.0, 1.0) = 0.9;
 uniform float especular : hint_range(0.0, 0.5) = 0.12;
 // borda: 0 = nenhuma, 1 = faixa (muretas nos dois lados, em z local), 2 = disco (meio-fio no raio),
-// 3 = medida na malha (vila_arte._calcamento): UV.x = metros para dentro da beira, UV2 = para que lado ela cresce
+// 3 = medida na malha (vila_arte._calcamento): UV.x = metros para dentro da beira, UV2 = para que lado ela cresce,
+// UV.y = metros para dentro de um terreiro de terra batida
 uniform int forma_borda = 0;
 uniform float meia_largura = 2.4;
 // metros, a partir da borda, em que o chão escurece (contato com mureta/parede) e o musgo aparece
@@ -43,12 +44,12 @@ uniform vec4 cor_terra_beira : source_color = vec4(0.45, 0.44, 0.29, 1.0);
 
 varying vec3 pos_mundo;
 varying vec3 pos_local;
-varying vec3 beira;
+varying vec4 beira;
 
 void vertex() {
 	pos_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	pos_local = VERTEX;
-	beira = vec3(UV.x, UV2);
+	beira = vec4(UV.x, UV2, UV.y);
 }
 
 float h21(vec2 p) {
@@ -132,25 +133,26 @@ vec3 hex_tiling(vec2 uv, out float fica) {
 // a terra que aparece onde a pedra saiu: manchas de tom, tufos rasos e pedrisco. Devolve em `cobre` quanto dela ainda há
 // aqui: inteira entre as pedras e, para fora, em línguas que ora entram na grama, ora deixam ela encostar na pedra
 vec3 terra_da_beira(vec2 xz, out float cobre) {
+	float dentro = max(beira.x, beira.w);
 	float larga = fbm(xz * 0.55 + 2.9);
 	float media = fbm(xz * 1.7 + 5.5);
 	float grao = fbm(xz * 4.3 + 8.1);
 	vec3 cor = cor_terra_beira.rgb * mix(0.7, 1.05, smoothstep(0.25, 0.7, grao * 0.6 + larga * 0.4));
-	// mais verde quanto mais perto da grama
-	float verde = smoothstep(0.42, 0.62, media + 0.22 * smoothstep(0.1, -0.7, beira.x));
-	cor = mix(cor, cor_musgo.rgb * (0.7 + 0.5 * grao), verde * 0.6);
-	// pedrisco de 8 a 16 cm: um por quadrado, de tamanho e tom sorteados, com a sombra embaixo
+	// mais verde quanto mais perto da grama, menos no terreiro, que é pisado
+	float verde = smoothstep(0.42, 0.62, media + 0.22 * smoothstep(0.1, -0.7, dentro));
+	cor = mix(cor, cor_musgo.rgb * (0.7 + 0.5 * grao), verde * (0.6 - 0.35 * smoothstep(0.0, 1.0, beira.w)));
+	// pedrisco de 6 a 16 cm, em punhados: um por quadrado, de tamanho e tom sorteados, com a sombra embaixo
 	vec2 q = xz * 2.8;
 	vec2 cel = floor(q);
 	vec2 r = h22(cel + 3.0);
-	float raio = 0.11 + 0.11 * r.x;
+	float raio = 0.09 + 0.13 * r.x;
 	vec2 d = fract(q) - 0.3 - 0.4 * r;
 	float torta = 0.75 + 0.5 * ruido(xz * 13.0);
-	float pedra = step(0.68, h21(cel + 31.0));
+	float pedra = step(mix(0.95, 0.4, smoothstep(0.4, 0.62, fbm(cel * 0.21 + 1.7))), h21(cel + 31.0));
 	cor *= 1.0 - 0.3 * pedra * (1.0 - smoothstep(raio * 0.8, raio * 1.5, length(d - vec2(0.03, 0.05)) * torta));
 	cor = mix(cor, mix(cor_pedra.rgb, cor_terra.rgb, 0.4) * (0.9 + 0.45 * r.y), pedra * (1.0 - smoothstep(raio * 0.7, raio, length(d) * torta)));
 	float ate = (larga - 0.32) * 3.0 + (media - 0.5) * 0.9;
-	cobre = smoothstep(0.0, 0.7, (beira.x + ate) / 0.8 - (grao - 0.45) * 1.1 + 0.25);
+	cobre = smoothstep(0.0, 0.7, (dentro + ate) / 0.8 - (grao - 0.45) * 1.1 + 0.25);
 	return cor;
 }
 #endif

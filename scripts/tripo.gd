@@ -97,6 +97,9 @@ const TRIS := {
 }
 ## O mesmo para moradores e vigias (npc_*), que vêm com 29 mil. O personagem do jogador (ofc_*) fica com a malha cheia.
 const TRIS_GENTE := 9900
+## Modelos que vieram com um recorte de chão colado embaixo (grama escura, calçada, terra), que em cima do gramado
+## parece papelão: a fração da altura que entra na terra, o bastante para o recorte sumir.
+const ENTERRA := {"vil_casa_pequena": 0.022, "vil_casa_dupla": 0.031, "vil_serraria": 0.038}
 
 
 ## assets/modelos/tripo/peles/limpas/<arquivo>.jpg com mipmaps (as opções de importação não vão para o Git, e
@@ -145,7 +148,7 @@ static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 
 	n.scale = esc
 	n.rotation.y = giro
 	var meio := caixa.get_center() * esc
-	n.position = Vector3(-meio.x, -caixa.position.y * esc.y, -meio.z).rotated(Vector3.UP, giro)
+	n.position = Vector3(-meio.x, -(caixa.position.y + t.y * float(ENTERRA.get(arquivo, 0.0))) * esc.y, -meio.z).rotated(Vector3.UP, giro)
 	n.set_meta("altura", t.y * esc.y)
 	if mi != null and Modelos.eh_pedra_avulsa(arquivo):
 		n.set_meta("modelo", "tripo/" + arquivo)
