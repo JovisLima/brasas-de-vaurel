@@ -3,16 +3,17 @@
 ## retrato, fala, regra da oficina, opções com custo e a ficha do item com prévia 3D.
 extends CanvasLayer
 
-## Quem tem tela de conversa: início do título do menu → [NPC (kind do npc.gd), nome na placa].
+## Quem tem tela de conversa: início do título do menu → [NPC (kind do npc.gd), nome na placa]. A placa é pequena: até uns
+## 14 caracteres, que o nome inteiro já está ao lado, em letra grande.
 ## O retrato é a arte assets/interface/retrato_<kind>.png; sem ela, o busto 3D do próprio NPC.
 const CONVERSAS := {
 	"Ivo Malho": ["ivo", "Ivo Malho"],
 	"Nena Couraça": ["nena", "Nena Couraça"],
-	"Tobias Quatro-Pés": ["tobias", "Tobias Quatro-Pés"],
-	"Caravana do Sal": ["tobias", "Tobias Quatro-Pés"],
+	"Tobias Quatro-Pés": ["tobias", "Tobias"],
+	"Caravana do Sal": ["tobias", "Tobias"],
 	"Mestra Ilda Ferroa": ["ilda", "Mestra Ilda"],
 	"Pipa Faísca": ["pipa", "Pipa Faísca"],
-	"A Voz do Poço": ["voz", "A Voz do Poço"],
+	"A Voz do Poço": ["voz", "A Voz"],
 	"Vigias da vila": ["vigias", "Vigias da vila"],
 	"Dona Fia Balança": ["fia", "Dona Fia"],
 	"Quim Roldana": ["quim", "Quim Roldana"],
