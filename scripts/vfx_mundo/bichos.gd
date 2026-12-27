@@ -62,7 +62,7 @@ static func _da_terra(raiz: Node, pos: Vector3) -> Dictionary:
 
 # ---------------------------------------------------------------- folhas e penas
 
-## op: "cor_a"/"cor_b" (escura e clara, sorteadas entre as duas), "tam" (0,16 m), "alto" (m do chão até `pos`; 1,2), "espalha" (m/s, 2,2),
+## op: "cor_a"/"cor_b" (escura e clara, sorteadas entre as duas), "tam" (0,25 m), "alto" (m do chão até `pos`; 1,2), "espalha" (m/s, 2,2),
 ## "vida" (2,4 s), "forma" (0 folha, 1 pena, 2 pétala), "cai" (m/s, 0,9), "dir".
 static func folhas(raiz: Node, pos: Vector3, qtd: int = 5, op: Dictionary = {}) -> void:
 	if not Agua.perto(raiz, pos, 34.0):
@@ -71,7 +71,7 @@ static func folhas(raiz: Node, pos: Vector3, qtd: int = 5, op: Dictionary = {}) 
 	if n <= 0:
 		return
 	var vida := float(op.get("vida", 2.6))
-	var tam := float(op.get("tam", 0.17))
+	var tam := float(op.get("tam", 0.25))
 	var alto := float(op.get("alto", 1.2))
 	var forma := int(op.get("forma", 0))
 	var solta := float(op.get("espalha", 2.2))
@@ -81,8 +81,8 @@ static func folhas(raiz: Node, pos: Vector3, qtd: int = 5, op: Dictionary = {}) 
 	m.set_shader_parameter("cai", float(op.get("cai", 0.9)))
 	m.set_shader_parameter("chao", alto)
 	m.set_shader_parameter("vida", vida)
-	m.set_shader_parameter("cor_a", op.get("cor_a", Color(0.2, 0.24, 0.09)))
-	m.set_shader_parameter("cor_b", op.get("cor_b", Color(0.52, 0.52, 0.2)))
+	m.set_shader_parameter("cor_a", op.get("cor_a", Color(0.27, 0.34, 0.11)))
+	m.set_shader_parameter("cor_b", op.get("cor_b", Color(0.66, 0.64, 0.24)))
 	var mm := M._multi(_folha(), n)
 	for i in n:
 		var a := TAU * (i + randf()) / n
@@ -97,7 +97,7 @@ static func folhas(raiz: Node, pos: Vector3, qtd: int = 5, op: Dictionary = {}) 
 
 
 static func penas(raiz: Node, pos: Vector3, qtd: int = 6, cor: Color = Color(0.86, 0.8, 0.7), alto: float = 0.9) -> void:
-	folhas(raiz, pos, qtd, {"forma": 1, "cor_a": cor.darkened(0.45), "cor_b": cor, "tam": 0.2, "cai": 0.62, "espalha": 2.6, "vida": 2.8, "alto": alto})
+	folhas(raiz, pos, qtd, {"forma": 1, "cor_a": cor.darkened(0.3), "cor_b": cor.lightened(0.25), "tam": 0.32, "cai": 0.62, "espalha": 2.6, "vida": 2.8, "alto": alto})
 
 
 ## Grade de 1 m deitada, com gomos para a folha entortar.
@@ -261,7 +261,7 @@ static func fiapo(raiz: Node, pos: Vector3, raio: float = 6.0) -> void:
 		return
 	var pal := C.paleta(CORES["fiapo"])
 	K.aro(raiz, Transform3D(Basis.IDENTITY, pos + Vector3(0, 0.25, 0)), 0.6, raio, pal, {"largura": 0.8, "some": 0.5, "segura": 0.12, "pontas": "onda"})
-	M.poeira(raiz, pos, 1.6, pal, {"qtd": 18, "tam": 2.1, "de": 1.0, "anda": raio * 0.5, "sobe": 0.35, "dura": 1.0, "alfa": 0.3, "cor": Color(0.7, 0.82, 0.9), "calor": 0.25})
+	M.poeira(raiz, pos, 1.6, pal, {"qtd": 18, "tam": 2.6, "de": 1.0, "anda": raio * 0.5, "sobe": 0.35, "dura": 1.0, "alfa": 0.17, "cor": Color(0.7, 0.82, 0.9), "calor": 0.25})
 	var no := C.temporario(raiz, pos, "Fiapo", 1.4)
 	fagulhas(no, CORES["fiapo"], 0.5, 9, 1.4)
 

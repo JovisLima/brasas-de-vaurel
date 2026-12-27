@@ -213,7 +213,7 @@ func _raio_cai() -> bool:
 	var eu: Vector3 = main.player.global_position
 	for i in 6:
 		var a := randf_range(-1.0, 1.0)
-		var p := eu + Vector3(sin(a), 0, -cos(a)) * randf_range(8.5, 14.0)
+		var p := eu + Vector3(sin(a), 0, -cos(a)) * randf_range(7.5, 11.0)
 		if Util.flat_dist(p, Vector3.ZERO) < main.MURO_RAIO + 3.0:
 			continue
 		var chao: float = main.altura(p)

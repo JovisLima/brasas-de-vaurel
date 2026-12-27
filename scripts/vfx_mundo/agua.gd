@@ -177,7 +177,7 @@ static func fisgou(raiz: Node, pos: Vector3) -> void:
 		return
 	var pal := C.paleta(Color(1.0, 0.74, 0.3))
 	var no := C.temporario(raiz, pos, "Fisgou", 1.3)
-	K.estrela(no, Vector3(0, 0.45, 0), 0.95, pal, {"dura": 0.34, "abre": 0.06})
+	K.estrela(no, Vector3(0, 0.45, 0), 0.78, pal, {"dura": 0.3, "abre": 0.06})
 	K.aro(raiz, Transform3D(Basis.IDENTITY, pos + Vector3(0, 0.1, 0)), 0.18, 0.95, pal, {"largura": 0.26, "some": 0.4, "segura": 0.06, "pontas": "agulha"})
 	no.add_child(OrbeVfx._centelhas(Color(1.0, 0.72, 0.25), C.n(9), Vector3.UP))
 
@@ -257,18 +257,18 @@ static func banquete(raiz: Node, pos: Vector3) -> void:
 	M.faiscas(raiz, pos, 0.8, Elementos.paleta("fogo"), {"qtd": 16, "vel": 3.6, "alto": 1.6, "vida": 0.75, "gravidade": 5.0})
 	K.aro(raiz, Transform3D(Basis.IDENTITY, pos), 0.4, 1.7, pal, {"largura": 0.34, "some": 0.45, "pontas": "agulha"})
 	var no := C.temporario(raiz, pos, "Banquete", 1.6)
-	K.estrela(no, Vector3(0, 0.35, 0), 1.25, pal, {"dura": 0.36, "abre": 0.05})
+	K.estrela(no, Vector3(0, 0.35, 0), 0.8, pal, {"dura": 0.28, "abre": 0.05})
 	no.add_child(OrbeVfx._centelhas(Color(1.0, 0.72, 0.25), C.n(14), Vector3.UP))
 
 
-## Baforada que recebe a luz da cena, sobe, incha e se desfaz. op: "qtd" (9), "vida" (1,5 s), "alfa" (0,6), "junto" (0,7: 1 sai toda de
+## Baforada que recebe a luz da cena, sobe, incha e se desfaz. op: "qtd" (9), "vida" (1,5 s), "alfa" (0,48), "junto" (0,7: 1 sai toda de
 ## uma vez), "cor", "sobe" (m/s² que a leva para cima, 0,4).
 static func vapor(raiz: Node, pos: Vector3, raio: float, alto: float, op: Dictionary = {}) -> CPUParticles3D:
 	if not perto(raiz, pos):
 		return null
 	var vida := float(op.get("vida", 1.5))
 	var p := C.emissor(raiz, "brilho", false, 1.0, C.n(int(op.get("qtd", 9))), vida)
-	_de_vapor(p, raio * 1.7, float(op.get("alfa", 0.6)), op.get("cor", VAPOR))
+	_de_vapor(p, raio * 1.7, float(op.get("alfa", 0.48)), op.get("cor", VAPOR))
 	p.explosiveness = float(op.get("junto", 0.7))
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = raio * 0.5
