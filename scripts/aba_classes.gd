@@ -50,9 +50,13 @@ func _atual() -> String:
 func atualizar() -> void:
 	_mostrar_cartoes()
 	_mostrar_ficha()
-	_aviso.visible = cena.entrada()["volta"]
-	if _aviso.visible:
-		_aviso.text = tr("A temporada salva segue com %s. Escolher outra classe troca a partida para Temporada nova." if cena.mando() else "Você já esteve nesta temporada com %s: é com essa classe que volta.") % tr(Game.OFICIOS[_atual()]["nome"])
+	var avisos: PackedStringArray = []
+	if cena.entrada()["volta"]:
+		avisos.append(tr("A temporada salva segue com %s. Escolher outra classe troca a partida para Temporada nova." if cena.mando() else "Você já esteve nesta temporada com %s: é com essa classe que volta.") % tr(Game.OFICIOS[_atual()]["nome"]))
+	if bool(Game.settings.get("tudo_liberado", false)):
+		avisos.append(tr("Modo de teste ligado: todas as classes estão abertas. Para jogar com os objetivos, desligue em Opções, na aba Jogo."))
+	_aviso.visible = not avisos.is_empty()
+	_aviso.text = "\n".join(avisos)
 
 
 ## Mostra a classe `id` no palco e na ficha.
