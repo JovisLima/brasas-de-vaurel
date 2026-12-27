@@ -1,6 +1,7 @@
 ## Os mercadores da vila (Ivo, Nena e quem foi resgatado) pegam as armas quando veem um Enfumado dentro
 ## da vila (ou quando um portão cai): saem da banca, batem nele e voltam para o lugar quando a vila fica limpa.
 ## Eles têm vida (npc.gd): os Enfumados revidam, e quem cai levanta sozinho depois de um tempo.
+## Na chuva ninguém deles luta: estão em casa (abrigo.gd) e quem defende são os vigias.
 ## Só o anfitrião decide; o convidado recebe a posição, a vida e quem está caído pela foto rápida.
 extends Node
 
@@ -94,17 +95,28 @@ func _tocar(n, d: Dictionary, anim: String) -> void:
 	Modelos.tocar(_modelo(n), anim, 0.05 if anim == "attack" else 0.15)
 
 
+## Tem Enfumado dentro da muralha? Conferido umas 7 vezes por segundo: passa por todos os monstros do mapa.
+var _invadida := false
+var _olhar_left := 0.0
+
+
 func _physics_process(delta: float) -> void:
-	if main == null or Rede.cliente():
+	if main == null or main.abrigo == null or Rede.cliente():
 		return
 	# só lutam quando o Enfumado já passou do portão para dentro (pedido de 10/12); portão caído sozinho não basta
-	var caido: bool = inimigo_na_vila() and main.state == "playing" and not main.preparo
+	_olhar_left -= delta
+	if _olhar_left <= 0.0:
+		_olhar_left = 0.15
+		_invadida = inimigo_na_vila()
+	var caido: bool = _invadida and main.state == "playing" and not main.preparo and not main.fogos.chove()
 	if caido:
 		_guarda_left = GUARDA_DEPOIS
 	else:
-		_guarda_left = maxf(0.0, _guarda_left - delta)
+		_guarda_left = maxf(0.0, _guarda_left - delta) if not main.fogos.chove() else 0.0
 	ativa = caido or _guarda_left > 0.0
 	for n in lutadores():
+		if main.abrigo.cuida(n):
+			continue  # indo para casa, dentro dela ou voltando
 		var d := _dados(n)
 		if n.get("caido") == true:
 			# caído: fica onde caiu até levantar (npc.gd)
@@ -126,12 +138,15 @@ func recolher() -> void:
 		var d := _dados(n)
 		d["alvo"] = null
 		if d["fora"]:
-			n.global_position = d["casa"]
-			n.rotation.y = float(d["giro"])
-			d["fora"] = false
-			_segurar_banca(n, d)
-			d.erase("banca")
-			_tocar(n, d, "idle")
+			_na_banca(n, d)
+
+
+func _na_banca(n, d: Dictionary) -> void:
+	n.global_position = d["casa"]
+	n.rotation.y = float(d["giro"])
+	d["fora"] = false
+	n.soltar_banca()
+	_tocar(n, d, "idle")
 
 
 func _vivo(e) -> bool:
@@ -173,24 +188,26 @@ func _mover(n, d: Dictionary, delta: float) -> void:
 	if alvo != null:
 		dist -= float(alvo.hit_radius)
 	var parado: bool = alvo != null and dist <= ALCANCE
+	var corpo = main.multidao.entrar(n)
+	corpo.firme = parado or (alvo == null and not d["fora"])
 	if not parado and dist > 0.15:
-		var passo := minf(VELOCIDADE * delta, dist)
-		var pos: Vector3 = n.global_position + to.normalized() * passo
-		pos.y = float(d["casa"].y)
 		# nunca passam da muralha
-		var r := Vector2(pos.x, pos.z).length()
+		destino.y = float(d["casa"].y)
 		var lim: float = main.MURO_RAIO - 2.5
-		if r > lim:
-			pos.x *= lim / r
-			pos.z *= lim / r
-		_prender_banca(n, d)
-		n.global_position = pos
+		if Vector2(destino.x, destino.z).length() > lim:
+			destino = destino.normalized() * lim
+		n.prender_banca()
 		d["fora"] = true
-		n.rotation.y = lerp_angle(n.rotation.y, Util.yaw_for(to.normalized()), 10.0 * delta)
-		_tocar(n, d, "run")
+		# em volta das casas e uns dos outros (multidao.gd); quem não acha lugar em volta do monstro espera olhando
+		main.multidao.andar(corpo, destino, VELOCIDADE, delta)
+		var v: Vector2 = corpo.vel
+		var anda := v.length() > 0.6
+		var olha: Vector3 = Vector3(v.x, 0, v.y) if anda else to
+		n.rotation.y = lerp_angle(n.rotation.y, Util.yaw_for(olha.normalized()), minf(10.0 * delta, 1.0))
+		_tocar(n, d, "run" if anda else "idle")
 	elif alvo != null:
 		if to.length() > 0.05:
-			_prender_banca(n, d)
+			n.prender_banca()
 			n.rotation.y = lerp_angle(n.rotation.y, Util.yaw_for(to.normalized()), 10.0 * delta)
 		if float(d["cd"]) <= 0.0:
 			d["cd"] = RECARGA
@@ -200,39 +217,13 @@ func _mover(n, d: Dictionary, delta: float) -> void:
 	else:
 		# chegou de volta na banca
 		if d["fora"]:
-			n.global_position = d["casa"]
-			n.rotation.y = float(d["giro"])
-			d["fora"] = false
-			_segurar_banca(n, d)
-			d.erase("banca")
-			_tocar(n, d, "idle")
-			return
-	_segurar_banca(n, d)
-
-
-## A banca, o curtume e as peças da oficina ficam no lugar quando o mercador sai para lutar
-## (antes iam junto com ele, pendurados no corpo). Tudo em `visual` menos o boneco (filho 0).
-func _prender_banca(n, d: Dictionary) -> void:
-	if d.has("banca") or n.visual == null:
-		return
-	var l: Array = []
-	for i in range(1, n.visual.get_child_count()):
-		var c = n.visual.get_child(i)
-		if c is Node3D:
-			l.append([c, c.global_transform])
-	d["banca"] = l
-
-
-func _segurar_banca(n, d: Dictionary) -> void:
-	for par in d.get("banca", []):
-		if is_instance_valid(par[0]):
-			par[0].global_transform = par[1]
+			_na_banca(n, d)
 
 
 ## Algum mercador está fora da banca, lutando ou voltando.
 func em_combate() -> bool:
 	for n in _estado:
-		if is_instance_valid(n) and (_estado[n]["alvo"] != null or _estado[n]["fora"]):
+		if is_instance_valid(n) and not main.abrigo.cuida(n) and (_estado[n]["alvo"] != null or _estado[n]["fora"]):
 			return true
 	return false
 
@@ -252,10 +243,15 @@ func aplicar_rede(dados: Array) -> void:
 		var n = l[i]
 		var d := _dados(n)
 		var r: Array = dados[i]
-		_prender_banca(n, d)
-		n.global_position = r[0]
-		n.rotation.y = float(r[1])
-		_segurar_banca(n, d)
+		# indo para casa ou dentro dela: a posição vem da foto do abrigo
+		var na_rua: bool = not main.abrigo.cuida(n)
+		if na_rua:
+			if Util.flat_dist(r[0], d["casa"]) > 0.3:
+				n.prender_banca()
+			else:
+				n.soltar_banca()
+			n.global_position = r[0]
+			n.rotation.y = float(r[1])
 		if r.size() >= 6:
 			n.max_health = float(r[4])
 			n.health = float(r[3])
@@ -267,5 +263,5 @@ func aplicar_rede(dados: Array) -> void:
 				d["anim"] = ""
 			if bool(r[5]):
 				continue
-		if String(r[2]) != "" and String(r[2]) != d["anim"]:
+		if na_rua and String(r[2]) != "" and String(r[2]) != d["anim"]:
 			_tocar(n, d, String(r[2]))

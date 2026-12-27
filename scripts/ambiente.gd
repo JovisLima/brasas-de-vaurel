@@ -101,7 +101,7 @@ func _forja(delta: float) -> void:
 	if _martelo > 0.0 or main == null or main.ivo == null or main.is_night:
 		return
 	_martelo = randf_range(2.5, 5.0)
-	if main.defesa != null and main.defesa.em_combate():
+	if main.defesa != null and (main.defesa.em_combate() or main.abrigo.cuida(main.ivo)):
 		return
 	if Util.flat_dist(main.player.global_position, main.ivo.global_position) < 25.0:
 		for i in 2:

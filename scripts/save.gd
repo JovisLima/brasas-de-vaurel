@@ -19,13 +19,14 @@ const UNLOCKS := [
 	{"id": "cor_nevoa", "tipo": "cor", "custo": 30, "nome": "Cor: Névoa Funda", "cor": Color(0.35, 0.4, 0.58)},
 ]
 
-## Renome: títulos pelo XP somado de todas as partidas (nunca se perde). Cada título enfeita a vila.
+## Renome: títulos pelo XP somado de todas as partidas (nunca se perde). Os títulos enfeitam a vila; o último
+## ("enfeite" vazio) não põe nada nela, só libera as peças mais caras da loja (Game.CAPAS, Game.PINTURAS).
 const RENOME := [
 	{"renome": 0, "titulo": "Recém-chegado", "enfeite": "nenhum ainda"},
 	{"renome": 5, "titulo": "Carregador de Brasa", "enfeite": "bandeirolas em volta do sino"},
 	{"renome": 12, "titulo": "Guardião da Vila", "enfeite": "lanternas acesas no terreiro"},
 	{"renome": 22, "titulo": "Sineiro de Vaurel", "enfeite": "estandartes nos portões"},
-	{"renome": 35, "titulo": "Lenda da Névoa", "enfeite": "uma estátua de brasa na vila"},
+	{"renome": 35, "titulo": "Lenda da Névoa", "enfeite": ""},
 ]
 
 
@@ -206,6 +207,9 @@ func save_season(main, meio: bool = false) -> void:
 		# cada portão e cada vigia tem o seu nível (na ordem em que a vila monta)
 		"portoes_niveis": main.get_tree().get_nodes_in_group("portoes").map(func(g): return int(g.level)),
 		"vigias_niveis": main.get_tree().get_nodes_in_group("vigias").map(func(v): return int(v.nivel)),
+		# vida de cada portão (fração; -1 = a portaria desabou) e os monstros da noite que ainda atacam a vila
+		"portoes_vida": main.get_tree().get_nodes_in_group("portoes").map(func(g): return -1.0 if g.desabado else g.health / g.max_health),
+		"inimigos": main.foto_atacantes(),
 		"mochila": Game.mochila(p),
 		"evento": main.evento,
 		"tempo": main.tempo.codigo(),

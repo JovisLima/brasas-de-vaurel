@@ -10,6 +10,8 @@ const MuralhaScript = preload("res://scripts/muralha.gd")
 const TOWER_RANGE := 13.0
 const TOWER_DAMAGE := 18.0
 const TOWER_INTERVAL := 0.9
+## Sem ninguém ao alcance, a torre olha de novo depois disto (varrer os monstros do mapa a cada passo pesava).
+const OLHAR := 0.1
 const TRAP_DAMAGE := 25.0
 const TRAP_STUN := 1.0
 const TRAP_RADIUS := 1.1
@@ -32,6 +34,9 @@ var charges := 4
 var buff_left := 0.0
 ## Ordem do Pavio Apagado: torre apagada não atira.
 var extinguished_left := 0.0
+## A chuva apagou o braseiro (fogos_vila.gd): atira, mas sem fogo. O dano cai a DANO_FRIO e não queima.
+var brasa_fria := false
+const DANO_FRIO := 0.6
 var flame: Node3D
 var flame_light: OmniLight3D
 var spikes: Node3D
@@ -361,7 +366,7 @@ func _physics_process(delta: float) -> void:
 		extinguished_left -= delta
 		if extinguished_left <= 0.0:
 			flame.visible = true
-			flame_light.visible = true
+			flame_light.visible = not brasa_fria
 		return
 	fire_cd -= delta
 	if fire_cd > 0.0:
@@ -376,6 +381,7 @@ func _physics_process(delta: float) -> void:
 		if d < longe:
 			alvos.append([d, e])
 	if alvos.is_empty():
+		fire_cd = OLHAR
 		return
 	fire_cd = TOWER_INTERVAL
 	alvos.sort_custom(func(a, b): return a[0] < b[0])
@@ -384,7 +390,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _shoot(target: Node3D) -> void:
-	var bolt := Util.mesh(main, Util.sphere(0.2), Color(1.0, 0.55, 0.2), Vector3.ZERO, 4.0)
+	var bolt := Util.mesh(main, Util.sphere(0.2), Color(1.0, 0.55, 0.2), Vector3.ZERO, 4.0) if not brasa_fria else Util.mesh(main, Util.sphere(0.15), Color(0.3, 0.27, 0.25))
 	bolt.global_position = global_position + Vector3(0, topo, 0)
 	var tw := bolt.create_tween()
 	tw.tween_property(bolt, "global_position", target.global_position + Vector3(0, 1.0, 0), 0.18)
@@ -395,8 +401,11 @@ func _bolt_hit(bolt, target) -> void:
 	if is_instance_valid(target):
 		var tn: Dictionary = Game.TORRES[nivel() - 1]
 		var dmg: float = TOWER_DAMAGE * float(tn["dano"]) * (1.4 if buff_left > 0.0 else 1.0) * (1.5 if Game.unlocks.has("resina") else 1.0) * (1.3 if main != null and main.tem_bencao("torres_ardentes") else 1.0) * (main.resgates.mult_torre() if main != null else 1.0) * (1.0 + (bonus("bolso_dano") if de_bolso else 0.0)) * (1.0 + (main.coracao_da_vila() if main != null else 0.0))
-		target.burn(float(tn["queima"]))
-		target.take_hit(dmg, self, "fogo")
+		if brasa_fria:
+			dmg *= DANO_FRIO
+		else:
+			target.burn(float(tn["queima"]))
+		target.take_hit(dmg, self, "" if brasa_fria else "fogo")
 	if is_instance_valid(bolt):
 		bolt.queue_free()
 

@@ -6,6 +6,7 @@ Geradas pelo usuário numa IA de imagem, limpas (alfa pelo brilho). Tamanho em p
 - 1024: `anel_choque`, `casco`, `circulo_cura`, `onda_sino`, `ondinhas`, `rachadura`, `rastro`; com o meio vazio, para áreas grandes não taparem o chão (`tools/gerar_circulos_fx.py`): `cura_borda`, `sino_borda`, `tear_chao`, `chuva_chao`; folhas 4×4: `chama_4x4`, `explosao_brasa_4x4`, `fumaca_4x4`, `impacto_4x4`, `jorro_agua_4x4`, `respingo_lodo_4x4`.
 - 512: `corte_arco`, `feixe_luz`, `onda_sal`.
 - 256: `bolha`, `brasa`, `brilho`, `cristal_sal`, `estrela`, `faisca`, `fio`, `floco_gelo`, `fumaca`, `gota`, `lodo`, `marca_pinca`, `tontura`.
+- Feitas por código (`tools/gerar_texturas_energia.py`, método do guia de texturas do usuário: desenhar, achar as beiras, borrar, somar): `energia` (sem emenda; R nuvem, G fios, B raios; ler por `PortalVfx.energia()`, que cria os níveis de detalhe) e `centelha` (fagulha de quatro pontas).
 - Originais e prompts (fora do repo, pasta do projeto): `arte-efeitos/originais/`, `arte-efeitos/prompts-efeitos.md`.
 - **Faltam** para magia sombria: máscara de erosão/ruído, textura de distorção, flipbook de energia escura. Tons roxo/negro podem tingir `brilho`, `faisca`, `fumaca_4x4`, `impacto_4x4`, `anel_choque`, `rachadura`.
 
@@ -20,6 +21,7 @@ Malhas facetadas de ~1 m (espinho_0–3, cristal_0–2, lasca_0–2, pedregulho,
 - `bic_*.glb` (7 bichos pequenos: galinhas, cachorro, gato, corvo) gerados por `tools/gerar_bichos.py`; andar e bicar no shader `scripts/bicho_vila.gdshader`.
 - Personagem do jogador: `.glb` do Meshy com clipes (ver COMBAT_SYSTEM.md).
 - `tripo/roupas/`: roupa do jogador por corpo e armadura (`<corpo>__<id>.webp`, camada sobre o tom de pele), textura (`saia__<id>.webp`) e malha (`<corpo>__saia.res`; `__saia_cinto.res` nas armaduras) da barra da túnica. Pintura: `tools/pintar_roupas.py`; malha: `tests/assar_roupas.tscn`; uso: `scripts/roupas.gd`. Armadura nova precisa de um item em `ROUPAS` (sem ele, fica a roupa inicial por baixo).
+- `capa/`: capa de tecido, feita por `python3 tools/blender/capa_tecido.py` (módulo bpy) a partir de `tripo/cos_capa.glb` e do Guarda do Sino (os originais ficam). `capa_molde.json` = pano aberto e vestido em cada corpo (m, f, guarda), `capa_gola.glb` = gola com o broche, `capa_pano_cor.jpg` e `capa_guarda_cor.jpg` = pinturas desenroladas, `capa_pano_rugas.png` = rugas miúdas, `guarda_sem_capa.glb` = o guarda com as costas fechadas.
 - Nenhuma malha de VFX (anéis, cones, esferas estilizadas) ainda — Godot gera `QuadMesh`/`SphereMesh`/`ArrayMesh` por código (`Combate._arco`).
 
 ## Shaders e materiais
@@ -27,5 +29,6 @@ Ver lista em VFX_ARCHITECTURE.md. Materiais são criados por código (`Efeitos.m
 
 ## Áudio de combate
 `assets/sons/` + `Fx.ARQUIVOS`/`Fx.CAMADAS` em `scripts/fx.gd` ("golpe", "acerto", "habilidade", "sino", "estrondo"...).
+Sons das orbes pegas e dos portais: `assets/sons/orbe_*.ogg` e `portal_*.ogg` (ElevenLabs, mono, nivelados; o sininho da XP e os tinidos do cristal no mesmo dó).
 Sons das magias das armas: `assets/sons/mg_*.ogg` (CC0, créditos em `assets/sons/CREDITOS.md`). Ligados por tipo de efeito em `HabArma.SONS` (`scripts/hab_arma.gd`); `HabArma.visual` chama `som(a)`, então toca no anfitrião e nos convidados. Efeito novo = nova linha em `SONS` + arquivo em `Fx.ARQUIVOS`.
 Elementos (duas versões de cada, ElevenLabs): `raio_cai`, `gelo_brota`, `fogo_brota`, `agua_onda`, `agua_jorro`, `terra_brota`, `sombra_brota`; servem para qualquer efeito novo do elemento (`Fx.play_em(nome, pos, volume, variação, tom)`).

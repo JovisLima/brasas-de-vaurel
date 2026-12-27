@@ -118,7 +118,9 @@ func _run() -> void:
 	p.global_position += Vector3(3, 0, 0)
 	p.facing = Vector3(1, 0, 0)
 	p.visual.rotation.y = -PI / 2.0
-	check(await ate(func(): return _perto() != 0, 20.0), "Enfumado do anfitrião aparece no convidado")
+	# o anfitrião prepara um bocado de coisas antes de pôr o Enfumado: numa máquina lenta passa de 20 s, e o convidado
+	# seguia adiantado até o fim (o Enfumado nascia na frente dele já na prova da funda e levava o tiro)
+	check(await ate(func(): return _perto() != 0, 90.0), "Enfumado do anfitrião aparece no convidado")
 	var alvo_id: int = _perto()
 	var tentativas := 0
 	while main.inimigos_rede.has(alvo_id) and tentativas < 40:
@@ -359,9 +361,11 @@ func _run() -> void:
 	check(await ate(func(): return main.bencaos.size() == 1, 15.0), "bênção escolhida chega ao convidado")
 	check(await ate(func(): return main.sem_fim and main.day == 21 and main.state == "playing", 15.0), "Modo Sem Fim chega ao convidado")
 	check(main.texto_dia().contains("Sem Fim"), "convidado vê o Modo Sem Fim no topo")
+	check(await ate(func(): return main.vila_sob_ataque() and get_tree().get_nodes_in_group("portoes")[1].desabado, 10.0), "o ataque de dia e o portão desabado chegam ao convidado (%d)" % main.ataque_de_dia)
 	check(await ate(func(): return main.hud.boss_box.visible and main.hud.boss_nome.text == "Carapaçu de Fogo" and main.hud.boss_barra.max_value > 1.0, 10.0), "barra do colosso (nome e vida) aparece no convidado")
 	check(main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.is_colossus and e.variante == "fogo" and e.modelo.has_node("PeleElemental")), "o Carapaçu de Fogo chega ao convidado com a pele do elemento")
 	check(await ate(func(): return p.males.has("fogo") and p.has_node("Estado_fogo"), 12.0), "o ataque dele deixa o convidado em chamas também na tela dele")
+	check(await ate(func(): return not main.vila_sob_ataque(), 15.0), "o fim do ataque chega ao convidado")
 	check(await ate(func(): return main.hud.boss_nome.text == "O Silêncio" and main.hud.boss_fase.text == "ATO 2/3" and get_tree().get_nodes_in_group("anchors").filter(func(an): return an.tipo == "mudo").size() == 3, 20.0), "Silêncio no ato 2 e os três Sinos Mudos aparecem no convidado")
 	check(await ate(func(): return get_tree().get_nodes_in_group("players").any(func(j): return j != p and j.corpo != null and j.corpo.acao.begins_with("reergue")), 35.0), "o convidado vê o anfitrião ajoelhado reerguendo")
 	check(await ate(func(): return p.revivido_n == 1 and not p.dead, 35.0), "o anfitrião levanta o convidado e ele volta onde caiu")

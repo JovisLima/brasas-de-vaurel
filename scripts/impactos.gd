@@ -13,6 +13,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const VfxColossos = preload("res://scripts/vfx_colossos.gd")
 const VfxElementos = preload("res://scripts/vfx_elementos.gd")
 const GolpesElementais = preload("res://scripts/golpes_elementais.gd")
+const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
 
 const CHUVA_INTERVALO := Vector2(2.2, 3.6)
 const CHUVA_RAIO := 3.2
@@ -177,8 +178,12 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 			_nos_cristal.erase(int(args[0]))
 			if is_instance_valid(no):
 				if bool(args[1]):
-					Fx.burst(pos + Vector3(0, 0.6, 0), Color(1.0, 0.7, 0.25), 14, 4.0, 0.1, 0.5)
-					Fx.play_em("moedas", pos, -6.0)
+					var quem = null
+					for p in get_tree().get_nodes_in_group("players"):
+						if quem == null or Util.flat_dist(p.global_position, pos) < Util.flat_dist(quem.global_position, pos):
+							quem = p
+					OrbeVfx.estourar(main, no.global_position + Vector3(0, 0.75, 0), "brasa", 2.3, quem)
+					Fx.play_em("orbe_brasa", pos, 2.0, 0.05, 0.8)
 				no.queue_free()
 
 
@@ -273,12 +278,8 @@ func _cristal(pos: Vector3) -> Node3D:
 		m.emission_texture = m.albedo_texture
 		m.emission = Color(1.0, 0.55, 0.25)
 		m.emission_energy_multiplier = 0.8
-	var luz := OmniLight3D.new()
-	luz.light_color = Color(1.0, 0.6, 0.25)
-	luz.light_energy = 1.6
-	luz.omni_range = 4.0
-	luz.position = Vector3(0, 0.8, 0)
-	raiz.add_child(luz)
+	# dentro da bolha das orbes, maior que a das que caem dos inimigos: este vale mais
+	OrbeVfx.criar(raiz, "brasa", {"pos": Vector3(0, 0.75, 0), "escala": 2.3, "miolo": false})
 	var tw := raiz.create_tween().set_loops()
 	tw.tween_property(raiz, "rotation:y", TAU, 3.0).from(0.0)
 	return raiz
