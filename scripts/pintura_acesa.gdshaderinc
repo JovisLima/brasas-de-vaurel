@@ -12,3 +12,8 @@ float pintura_acesa(vec3 c, int qual) {
 	}
 	return max(smoothstep(0.26, 0.4, c.b - c.r) * smoothstep(0.3, 0.45, c.b), smoothstep(0.85, 0.95, c.g) * smoothstep(0.12, 0.3, c.b - c.r));
 }
+
+// A brasa pintada no corpo de quem acende em azul (o rombo nas costas do Carapaçu): queima na própria cor.
+float pintura_brasa(vec3 c, int qual) {
+	return qual == 2 ? smoothstep(0.28, 0.5, c.r - c.b) * smoothstep(0.3, 0.55, c.r) : 0.0;
+}

@@ -1,7 +1,7 @@
 # Corpo do Carapaçu (chefe) a partir do modelo em alta do Carapacinho: castelo mais alto, campanário em ruína com um sino de
 # bronze no alto da torre, e tudo assado numa malha leve (cor + relevo + sombra de fresta).
 # Sai sem esqueleto, frente em +Z do jogo, pés em y = 0, largura das patas = 1 (a altura passa de 0,9).
-# Uso: python3 tools/blender/chefes/corpo_carapacu.py modelo.obj textura.jpg saida.glb [--tris 52000] [--cor 4096] [--relevo 2048]
+# Uso: python3 tools/blender/chefes/corpo_carapacu.py modelo.obj textura.jpg saida.glb [--tris 56000] [--cor 4096] [--relevo 2048]
 # Depois: tools/blender/antigos.py com esse .glb no lugar de col_carapacu.glb (esqueleto e animações).
 # Precisa do módulo bpy (pip) e do Pillow; ~40 s de CPU.
 import argparse, math, os, sys, tempfile, time
@@ -18,7 +18,7 @@ RAIZ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 MOD = os.path.join(RAIZ, "assets", "modelos", "tripo")
 ap = argparse.ArgumentParser()
 ap.add_argument("obj"); ap.add_argument("textura"); ap.add_argument("saida")
-ap.add_argument("--tris", type=int, default=52000)
+ap.add_argument("--tris", type=int, default=56000)
 ap.add_argument("--cor", type=int, default=4096)
 ap.add_argument("--relevo", type=int, default=2048, help="lado do relevo no arquivo (é assado no dobro e reduzido)")
 ap.add_argument("--fresta", type=float, default=0.5)
@@ -231,7 +231,16 @@ def acaso(*ns):
     return s - np.floor(s)
 
 
-def abrir_rombo(o):
+def claridade(o, img):  # quanto a textura é clara em cada ponto da malha (a neve passa de 0,5)
+    w, h = img.size
+    px = np.empty(w * h * 4, dtype=np.float32); img.pixels.foreach_get(px); px = px.reshape(h, w, 4)[:, :, :3].mean(2)
+    uv = np.empty(len(o.data.loops) * 2); o.data.uv_layers.active.data.foreach_get("uv", uv); uv = uv.reshape(-1, 2) % 1.0
+    v = np.empty(len(o.data.loops), int); o.data.loops.foreach_get("vertex_index", v)
+    c = px[np.minimum((uv[:, 1] * h).astype(int), h - 1), np.minimum((uv[:, 0] * w).astype(int), w - 1)]
+    return np.bincount(v, c, len(o.data.vertices)) / np.maximum(1, np.bincount(v, minlength=len(o.data.vertices)))
+
+
+def abrir_rombo(o, img):
     """Arranca os blocos da muralha em volta de ROMBO, afunda o buraco, entorta os que ficaram na beira e pinta a fuligem e o
     fogo que escapa pelas juntas."""
     x0, y0, z0 = ROMBO
@@ -248,39 +257,47 @@ def abrir_rombo(o):
     normal_y = np.array([v.normal.y for v in bm.verts])
     bm.to_mesh(o.data); bm.free()
     p = coords(o)
+    clara = claridade(o, img)
     aqui = np.flatnonzero((np.abs(p[:, 0] - x0) < 0.1) & (np.abs(p[:, 2] - z0) < 0.13) & (p[:, 1] > 0.15) & (normal_y > -0.2))
     q = p[aqui]
     torto = np.stack([ruido(q, 70, 3.0), ruido(q, 70, 9.0)], 1) * 0.0045 + np.stack([ruido(q, 260, 5.0), ruido(q, 260, 2.0)], 1) * 0.0012
     u, w = q[:, 0] - x0 + torto[:, 0], q[:, 2] - z0 + torto[:, 1]
     larg, alt = 0.034, 0.0195   # um bloco da muralha
-    fila = np.floor(w / alt)
-    passo_u = u + larg * 0.5 * (fila % 2) + larg * 0.3 * acaso(fila)
-    col = np.floor(passo_u / larg)
-    du, dw = passo_u - (col + 0.5) * larg, w - (fila + 0.5) * alt
-    r = [acaso(fila, col, k) for k in range(5)]
-    uc, wc = u - du, w - dw
-    longe = np.hypot(uc / ROMBO_R[0], wc / ROMBO_R[1]) + (r[0] - 0.5) * 0.34     # do bloco
-    perto = np.hypot(u / ROMBO_R[0], w / ROMBO_R[1])                               # do ponto
-    saiu = longe < 1.0
+
+    def bloco(u, w):  # em que bloco cai, onde dentro dele, e se ele se soltou
+        fila = np.floor(w / alt)
+        puxa = larg * 0.5 * (fila % 2) + larg * 0.3 * acaso(fila)
+        col = np.floor((u + puxa) / larg)
+        du, dw = u + puxa - (col + 0.5) * larg, w - (fila + 0.5) * alt
+        longe = np.hypot((u - du) / ROMBO_R[0], (w - dw) / ROMBO_R[1]) + (acaso(fila, col, 0) - 0.5) * 0.34
+        return fila, col, du, dw, longe < 1.0
+    fila, col, du, dw, saiu = bloco(u, w)
+    dos_lados = larg / 2 - np.abs(du) < alt / 2 - np.abs(dw)
+    vizinho = bloco(np.where(dos_lados, u + np.sign(du) * larg * 0.6, u), np.where(dos_lados, w, w + np.sign(dw) * alt * 0.6))[4]
+    perto = np.hypot(u / ROMBO_R[0], w / ROMBO_R[1])
+    # só na pedra do vão: nem na neve, nem na torre redonda do lado, nem no casco embaixo, nem na torre alta
+    pedra = (1 - suave(clara[aqui], 0.42, 0.56)) * (1 - suave(q[:, 1], 0.236, 0.247)) * suave(q[:, 2], 0.241, 0.250) * (1 - suave(q[:, 2], 0.402, 0.425))
+    some = (1.0 - suave(perto, 1.7, 2.3)) * pedra
+    saiu &= pedra > 0.3
     beira = np.minimum(larg / 2 - np.abs(du), alt / 2 - np.abs(dw))
-    some = 1.0 - suave(perto, 1.7, 2.3)
-    junta = (1.0 - suave(beira, 0.0005, 0.0024)) * some
+    junta = 1.0 - suave(beira, 0.0005, 0.0024)
+    r = [acaso(fila, col, k) for k in (1, 2, 3)]
     y = np.where(saiu, -0.046 + 0.02 * ruido(q, 45, 1.0) + 0.006 * ruido(q, 160, 4.0),
-                 ((r[1] - 0.62) * 0.011 + du * (r[2] - 0.5) * 0.4 + dw * (r[3] - 0.5) * 0.5) * some - junta * 0.0042 + ruido(q, 150, 6.0) * 0.0012 * some)
-    # o que se abriu sai de uma face de parede só: o relevo antigo do lugar some
-    liso = y0 + 0.004
-    p[aqui, 1] = np.where(saiu, liso + y, q[:, 1] + y)
+                 ((r[0] - 0.62) * 0.011 + du * (r[1] - 0.5) * 0.4 + dw * (r[2] - 0.5) * 0.5 - junta * 0.0042 + ruido(q, 150, 6.0) * 0.0012) * some)
+    p[aqui, 1] = np.where(saiu, y0 + 0.004, q[:, 1]) + y   # o fundo sai de uma face só: o relevo que havia ali some
     por_coords(o, p)
     cor, cobre = np.zeros((len(p), 3)), np.zeros(len(p))
-    calor = np.clip(1.25 - (perto - 0.9) / 1.05 + ruido(q, 38, 8.0) * 0.75, 0, 1)
-    acende = suave(junta * calor, 0.34, 0.62) * (~saiu)
-    fuligem = np.clip(1.0 - suave(perto, 0.95, 2.1), 0, 1) * (0.62 + 0.3 * ruido(q, 60, 7.0))
+    calor = np.clip(1.35 - (perto - 0.9) / 1.05 + ruido(q, 38, 8.0) * 0.8, 0, 1) * some
+    acende = suave(junta * calor, 0.36, 0.66) * (~saiu) * (~vizinho)
+    fuligem = np.clip(1.0 - suave(perto, 0.95, 2.1), 0, 1) * (0.62 + 0.3 * ruido(q, 60, 7.0)) * pedra
     fogo = np.array([0.95, 0.33, 0.05]) + np.clip(junta * calor * 1.3 - 0.75, 0, 1)[:, None] * np.array([0.05, 0.42, 0.32])
     fundo = np.array([0.075, 0.045, 0.04]) + np.clip(0.55 - perto * 0.4 + ruido(q, 80, 2.0) * 0.3, 0, 1)[:, None] * np.array([0.34, 0.075, 0.015])
-    preto = np.array([0.055, 0.045, 0.045])
-    c = np.where(saiu[:, None], fundo, preto)
+    # a quina que dá para o buraco recebe a luz de dentro
+    morna = junta * vizinho * (~saiu)
+    c = np.where(saiu[:, None], fundo, np.array([0.055, 0.045, 0.045]))
+    c = c * (1 - morna[:, None]) + np.array([0.30, 0.10, 0.04]) * morna[:, None]
     c = c * (1 - acende[:, None]) + fogo * acende[:, None]
-    cor[aqui], cobre[aqui] = c, np.where(saiu, 1.0, np.maximum(np.clip(fuligem, 0, 0.9), acende))
+    cor[aqui], cobre[aqui] = c, np.where(saiu, 1.0, np.maximum(np.maximum(np.clip(fuligem, 0, 0.9), morna), acende))
     pintar(o, cor, cobre)
 
 
@@ -292,11 +309,11 @@ def carvao(centro, raio, semente, quente=1.0):
     forma = 1.0 + 0.30 * ruido(n, 1.1, s) + 0.16 * ruido(n, 2.4, s + 1)
     placa = np.zeros(len(n)); tom = np.zeros(len(n))
     for i, v in enumerate(n):
-        q = Vector(v) * 1.9 + Vector((s, -s, s * 0.5)) + noise.noise_vector(Vector(v) * 3.1 + Vector((s, s, s))) * 0.22
+        q = Vector(v) * 1.45 + Vector((s, -s, s * 0.5)) + noise.noise_vector(Vector(v) * 3.1 + Vector((s, s, s))) * 0.22
         d, onde = noise.voronoi(q)
         placa[i] = d[1] - d[0]
         tom[i] = acaso(*[round(k, 3) for k in onde[0]])
-    fresta = 1.0 - suave(placa, 0.02, 0.17)
+    fresta = 1.0 - suave(placa, 0.015, 0.05 + 0.13 * np.clip(0.5 + ruido(n, 1.3, s + 8) * 1.3, 0, 1))
     forma *= 1.0 + (tom - 0.5) * 0.10 - fresta * 0.10 + ruido(n, 9.0, s) * 0.018
     for v, f in zip(bm.verts, forma):
         v.co = v.co * f * raio
@@ -305,7 +322,7 @@ def carvao(centro, raio, semente, quente=1.0):
     md = bpy.data.meshes.new("carvao"); bm.to_mesh(md); bm.free()
     md.uv_layers.new(name="UVMap")
     o = bpy.data.objects.new("carvao", md); cena.collection.objects.link(o)
-    calor = np.clip(quente * (0.72 + 0.6 * ruido(n, 1.7, s + 5)), 0, 1)
+    calor = np.clip(quente * (0.70 + 0.9 * ruido(n, 1.5, s + 5)), 0, 1)
     vivo = suave(fresta * (0.55 + 0.6 * calor), 0.30, 0.62)
     miolo = suave(fresta * (0.5 + 0.65 * calor), 0.62, 1.0)
     crosta = np.array([0.085, 0.055, 0.05]) + np.clip(tom * 0.7 + ruido(n, 14, s) * 0.5 - 0.15, 0, 1)[:, None] * np.array([0.20, 0.17, 0.16])
@@ -317,12 +334,12 @@ def carvao(centro, raio, semente, quente=1.0):
     return o
 
 
-abrir_rombo(corpo)
+abrir_rombo(corpo, corpo_img)
 luz_propria(corpo, corpo_img, por_cima=True)
 brasas = [carvao(Vector((ROMBO[0] + x, ROMBO[1] + y, ROMBO[2] + z)), r, s, q) for x, y, z, r, s, q in (
-    (0.000, -0.016, 0.002, 0.0330, 1, 1.0), (-0.017, -0.012, -0.040, 0.0200, 2, 0.8), (0.016, -0.014, -0.046, 0.0185, 3, 0.9),
-    (0.015, -0.016, 0.040, 0.0190, 4, 0.8), (-0.016, -0.020, 0.036, 0.0165, 5, 0.7), (0.001, -0.022, 0.058, 0.0140, 6, 0.6),
-    (0.000, -0.012, -0.064, 0.0130, 7, 0.6))]
+    (0.000, -0.018, 0.004, 0.0350, 1, 1.0), (-0.017, -0.014, -0.038, 0.0210, 2, 0.75), (0.016, -0.014, -0.046, 0.0190, 3, 0.95),
+    (0.015, -0.020, 0.042, 0.0200, 4, 0.7), (-0.016, -0.022, 0.039, 0.0165, 5, 0.9), (0.001, -0.022, 0.060, 0.0145, 6, 0.6),
+    (0.002, -0.020, -0.052, 0.0120, 7, 0.7))]
 passo("rombo aberto")
 TX, TY = TORRE[0] * 1.06, 0.08 + (TORRE[1] - 0.08) * 1.06
 TOPO = CASTELO_Z + (topo_antes - CASTELO_Z) * CASTELO_ALTO

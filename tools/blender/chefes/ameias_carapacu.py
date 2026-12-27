@@ -10,7 +10,7 @@ from mathutils import Matrix, Vector
 
 METROS = 12.5
 # em metros do jogo (x à direita dele, y para cima, z para trás): meio da peça, para onde corre a parede (graus), meio
-# comprimento, meia grossura, topo da busca, quanto o pé quebra torto e a semente da quebra (destas, a peça sai fechada)
+# comprimento, meia grossura, topo da busca, quanto o pé quebra torto e a semente da quebra
 PEDACOS = [
     {"meio": (-0.15, 8.76, 0.80), "rumo": 45, "comp": 0.36, "gros": 0.25, "topo": 9.7, "torto": 14, "semente": 22},
     {"meio": (0.79, 6.28, -0.54), "rumo": 0, "comp": 0.42, "gros": 0.27, "topo": 7.6, "torto": -18, "semente": 10},
@@ -25,13 +25,16 @@ corpo.data.transform(corpo.matrix_world)
 corpo.data.transform(Matrix(((-METROS, 0, 0, 0), (0, 0, METROS, 0), (0, METROS, 0, 0), (0, 0, 0, 1))))
 
 
-def corta(bm, ponto, normal, quebra=None):  # joga fora o lado da normal; com a camada, tampa o corte
-    r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=ponto, plane_no=normal, clear_outer=True)
-    bordas = [e for e in r["geom_cut"] if isinstance(e, bmesh.types.BMEdge) and len(e.link_faces) < 2]
-    if quebra is not None and bordas:
-        for f in bmesh.ops.triangle_fill(bm, edges=bordas, use_beauty=True, use_dissolve=False, normal=normal)["geom"]:
-            if isinstance(f, bmesh.types.BMFace):
-                f[quebra] = 1
+def cunha(planos, meio):  # o bloco fechado que os planos deixam: é a forma da quebra
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=4.0, matrix=Matrix.Translation(meio))
+    for ponto, normal in planos:
+        r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=ponto, plane_no=normal, clear_outer=True)
+        bordas = [e for e in r["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+        if bordas:
+            bmesh.ops.contextual_create(bm, geom=bordas)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return bm
 
 
 def so_o_maior(bm):
@@ -54,38 +57,45 @@ def so_o_maior(bm):
 
 
 saida = []
-inteiro = bmesh.new(); inteiro.from_mesh(corpo.data)
-bmesh.ops.triangulate(inteiro, faces=inteiro.faces[:])
-bmesh.ops.remove_doubles(inteiro, verts=inteiro.verts[:], dist=2e-4)
+quebrada = bpy.data.materials.new("quebra")
+bm = bmesh.new(); bm.from_mesh(corpo.data)
+bmesh.ops.triangulate(bm, faces=bm.faces[:])
+bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=2e-4)
+bm.to_mesh(corpo.data); bm.free()
 for k, p in enumerate(PEDACOS):
-    bm = inteiro.copy()
     rng = np.random.default_rng(p["semente"])
-    quebra = bm.faces.layers.int.new("quebra")
     m = Vector(p["meio"])
     a = math.radians(p["rumo"])
     ao_longo = Vector((math.cos(a), 0, math.sin(a)))
     cima = Vector((0, 1, 0))
     fora = ao_longo.cross(cima)
-    corta(bm, Vector((0, p["topo"], 0)), cima)
-    corta(bm, m - cima * 0.35, -cima)
+    planos = [(Vector((m.x, p["topo"], m.z)), cima)]
     for s in (-1, 1):   # rente à parede: tira o piso e o que mais encosta nela
-        corta(bm, m + fora * s * p["gros"], (fora * s).normalized(), quebra)
+        planos.append((m + fora * s * p["gros"], (fora * s).normalized()))
     # a quebra: em cada ponta, dois planos tortos que se encontram a meia altura; embaixo, outros dois
     alto = m + cima * 0.32
     for s in (-1, 1):
         for t in (-1, 1):
             n = ao_longo * s + cima * t * math.tan(math.radians(6 + rng.uniform(0, 13))) + fora * rng.uniform(-0.22, 0.22)
-            corta(bm, alto + ao_longo * s * p["comp"], n.normalized(), quebra)
+            planos.append((alto + ao_longo * s * p["comp"], n.normalized()))
     for t in (-1, 1):
         n = -cima + ao_longo * t * math.tan(math.radians(abs(p["torto"]) + rng.uniform(-4, 4))) + fora * rng.uniform(-0.2, 0.2)
-        corta(bm, m + ao_longo * 0.12 * math.copysign(1, p["torto"]), n.normalized(), quebra)
+        planos.append((m + ao_longo * 0.12 * math.copysign(1, p["torto"]), n.normalized()))
+    bc = cunha(planos, m)
+    me = bpy.data.meshes.new("cunha"); bc.to_mesh(me); bc.free()
+    me.materials.append(quebrada)
+    oc = bpy.data.objects.new("cunha", me); bpy.context.scene.collection.objects.link(oc)
+    corpo.modifiers.clear()
+    b = corpo.modifiers.new("b", "BOOLEAN")
+    b.operation = "INTERSECT"; b.object = oc; b.solver = "EXACT"; b.use_self = True; b.use_hole_tolerant = True; b.material_mode = "TRANSFER"
+    pronto = bpy.data.meshes.new_from_object(corpo.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bm = bmesh.new(); bm.from_mesh(pronto)
+    quebra = bm.faces.layers.int.new("quebra")
+    for f in bm.faces:
+        f[quebra] = int(pronto.materials[f.material_index] == quebrada)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=2e-4)
     so_o_maior(bm)
-    abertas = [e for e in bm.edges if len(e.link_faces) == 1]
-    if abertas:
-        for f in bmesh.ops.holes_fill(bm, edges=abertas, sides=0)["faces"]:
-            f[quebra] = 1
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bm.normal_update()
     restam = sum(1 for e in bm.edges if len(e.link_faces) != 2)
     base = Matrix((ao_longo, cima, fora))

@@ -129,9 +129,10 @@ const FITAS := {
 const ACESAS := [0, 3, 4]
 
 ## Ajuste por colosso: "claro" = luminância das partes claras da pintura; "tam" encolhe as peças onde o corpo é fino;
-## "volta" = raio do corpo (fração da altura), para o que gira em volta.
+## "volta" = raio do corpo (fração da altura), para o que gira em volta. "ruidos" = a textura dos veios, se não for a de
+## todos; "teto" = de que altura (fração) para cima nada cresce; "flocos" = espuma da água partida em flocos.
 const CORPOS := {
-	"carapacu": {"claro": 0.12, "tam": 0.9, "volta": 0.3},
+	"carapacu": {"claro": 0.26, "tam": 0.62, "volta": 0.3, "ruidos": "vfx_ruidos_rocha", "teto": 0.84, "flocos": 1.0},
 	"tecelao": {"claro": 0.1, "tam": 0.75, "volta": 0.2},
 	"mae_lodo": {"claro": 0.085, "tam": 1.0, "volta": 0.32},
 	"eco": {"claro": 0.17, "tam": 1.0, "volta": 0.33},
@@ -203,16 +204,17 @@ func _montar(kind: String, el: String, corpo: Node3D) -> void:
 	_mat_corpo = malha.material_override
 	_mat_corpo.shader = SH_CORPO
 	_mat_corpo.set_meta("morte", SH_CORPO_MORTE)
-	var valores := {"ruidos": V._tex("vfx_ruidos"), "elemento": ORDEM.find(el), "cor_a": carne["a"], "cor_b": carne["b"],
+	var ruidos: Texture2D = V._tex(CORPOS[kind].get("ruidos", "vfx_ruidos"))
+	var valores := {"ruidos": ruidos, "elemento": ORDEM.find(el), "cor_a": carne["a"], "cor_b": carne["b"],
 			"cor_luz": pal["energia"], "cor_miolo": pal["nucleo"], "cor_acento": pal["acento"],
-			"claro": float(CORPOS[kind]["claro"]), "metros": metros, "fraco": d["fraco"]}
+			"claro": float(CORPOS[kind]["claro"]), "flocos": float(CORPOS[kind].get("flocos", 0.0)), "metros": metros, "fraco": d["fraco"]}
 	for nome in valores:
 		_mat_corpo.set_shader_parameter(nome, valores[nome])
 	var pele: Dictionary = _pele(kind, el)
 	# as peças
 	var mp := ShaderMaterial.new()
 	mp.shader = SH_PECA
-	mp.set_shader_parameter("ruidos", V._tex("vfx_ruidos"))
+	mp.set_shader_parameter("ruidos", ruidos)
 	mp.set_shader_parameter("cor_luz", pal["energia"])
 	mp.set_shader_parameter("cor_miolo", pal["nucleo"])
 	V._por_materia(mp, pal, {}, self, Vector3.INF)
@@ -380,6 +382,7 @@ static func _dados(kind: String, malha: MeshInstance3D, d: Dictionary) -> Dictio
 			nome = esq.get_bone_name(pele.get_bind_bone(i))
 		ossos.append(nome)
 	var alt := float(d["alt_arq"])
+	var teto := float(CORPOS[kind].get("teto", 9.0)) * alt
 	var fraco: Vector3 = d.get("brasa", Vector3(0, -9, 0))
 	var reg := {"alto": PackedInt32Array(), "costas": PackedInt32Array(), "braco": PackedInt32Array(), "cabeca": PackedInt32Array(),
 		"baixo": PackedInt32Array(), "perna": PackedInt32Array(), "pele": PackedInt32Array()}
@@ -402,7 +405,7 @@ static func _dados(kind: String, malha: MeshInstance3D, d: Dictionary) -> Dictio
 	for i in v.size():
 		var p := v[i]
 		var ate_fraco := p.distance_squared_to(fraco)
-		if ate_fraco < 0.011:
+		if ate_fraco < 0.011 or p.y > teto:
 			continue  # a brasa das costas fica livre: é onde se bate
 		var maior := 0
 		for j in range(1, 4):

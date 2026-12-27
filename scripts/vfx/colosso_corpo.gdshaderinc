@@ -15,11 +15,13 @@ uniform vec3 cor_miolo : source_color = vec3(1.0, 0.9, 0.6);
 uniform vec3 cor_acento : source_color = vec3(1.0, 0.7, 0.25);
 uniform float claro = 0.13;    // luminância das partes claras da pintura (cada modelo tem a sua)
 uniform float metros = 12.0;   // tamanho do modelo: o desenho tem a mesma escala em todos
+uniform float flocos = 0.0;    // 1 = a espuma da água se parte em flocos em vez de riscar o corpo (corpos de pintura nítida)
 uniform vec3 fraco = vec3(0.0, -9.0, 0.0);  // a brasa das costas (ponto fraco), na pose de repouso: ali o elemento recua
 
 // iguais aos do inimigo_tripo.gdshader (quem escreve não sabe qual dos dois está em uso)
 uniform int modo = 0;
 uniform float torre_y = 0.42;
+uniform vec4 inteira = vec4(0.0);  // o que segue como era em qualquer elemento (o sino): x e z do meio, raio, altura mínima
 uniform int olhos = 0;
 uniform float forca_olhos = 2.5;
 uniform vec3 est = vec3(0.0);   // fase, fúria, rachada
@@ -113,6 +115,9 @@ void fragment() {
 		float lencol = smoothstep(0.5, 0.78, desce + (nuvem - 0.5) * 0.7) * (1.0 - cima * 0.6);
 		alb = mix(alb, cor_b * 1.25, lencol * 0.55);
 		float espuma = lencol * smoothstep(0.55, 0.85, fino);
+		// os flocos descem com a água, mais devagar que ela, e juntam onde a pedra faz degrau
+		float solto = tri(v_p * vec3(0.5, 0.34, 0.5) + vec3(0.0, TIME * 0.12, 0.0), nb).b;
+		espuma *= mix(1.0, smoothstep(0.46, 0.74, solto + clamp(cima, 0.0, 1.0) * 0.12), flocos);
 		alb = mix(alb, vec3(0.78, 0.92, 0.95), clamp(espuma, 0.0, 1.0) * 0.8);
 		// luz de bicho do fundo do mar, que acende e apaga nos veios
 		float fio = smoothstep(0.86, 0.97, veio) * longe;
@@ -160,11 +165,20 @@ void fragment() {
 	}
 	emi *= vivo;
 
+	if (inteira.z > 0.0) {
+		// o sino segue de bronze, só com a luz do elemento batendo nele
+		vec3 q = v_p / metros;
+		float sino = step(length(q.xz - inteira.xy), inteira.z) * step(inteira.w, q.y);
+		alb = mix(alb, cor.rgb * mix(vec3(1.0), cor_luz, 0.25) * 1.3, sino);
+		emi = mix(emi, cor_luz * pow(fres, 3.0) * 0.4, sino);
+		rug = mix(rug, 0.5, sino);
+	}
+
 	// olhos e o que já brilhava no modelo: a mesma máscara do inimigo_tripo, na cor do elemento
 	float luz = max(cor.r, max(cor.g, cor.b));
 	float acesa = pintura_acesa(cor.rgb, olhos);
 	vec3 cor_olho = mix(mix(cor_luz, cor_miolo, 0.45), cor.rgb, 1.0 - longe);
-	emi += cor_olho * luz * acesa * forca_olhos * vivo;
+	emi += (cor_olho * luz * acesa + cor.rgb * pintura_brasa(cor.rgb, olhos)) * forca_olhos * vivo;
 	if (modo == 4 && est.z > 0.01) {
 		// a torre do Carapaçu rachada: a luz do elemento vaza
 		float t = smoothstep(torre_y, torre_y + 0.1, v_p.y / metros);

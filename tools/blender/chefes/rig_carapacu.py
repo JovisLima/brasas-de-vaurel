@@ -194,7 +194,7 @@ def pesos_carapacu(m, arm):
                 return (p - h).length > 0.045
         return True
     def miolo(centro, pecas):  # entre as placas das pinças aparece a carne escura das juntas
-        return (0.0, 1.0 - MIOLO_CARA, 1.0, 0.998) if any(n.startswith("garra") for n in pecas) else None
+        return (0.0, 1.0 - MIOLO_CARA + 0.004, 1.0, 0.998) if any(n.startswith("garra") for n in pecas) else None
     pesar_por_peca(m, s, ossos, vinco=18.0, alisa=1, soltar=soltar, acerta=acertar_pecas, miolo=miolo)
 
 

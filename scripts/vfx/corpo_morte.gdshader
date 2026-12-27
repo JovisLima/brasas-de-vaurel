@@ -57,7 +57,7 @@ void fragment() {
 	float fino = texture(ruidos, (p.xy + p.zx) * 0.45).b;
 	float acesa = pintura_acesa(cor.rgb, olhos);
 	alb = max(alb, vec3(0.035, 0.032, 0.05));
-	vec3 emi = cor.rgb * cor_brilho * acesa * forca_olhos * (1.0 - apaga);
+	vec3 emi = cor.rgb * (cor_brilho * acesa + vec3(pintura_brasa(cor.rgb, olhos))) * forca_olhos * (1.0 - apaga);
 	float rug = 0.9;
 	float esp = 0.3;
 

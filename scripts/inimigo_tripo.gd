@@ -43,7 +43,7 @@ const TIPOS := {
 	# clipes de tools/blender/chefes (corpo_carapacu.py, rig_carapacu.py) e golpes_carapacu.py.
 	"carapacu": {"arquivo": "col_carapacu", "marcha": Vector2(0.213, 0.0), "altura": 1.8, "alt_arq": 0.864, "modo": 4,
 		"pata_y": 0.36, "passo": 1.0, "ritmo": 2.4, "olhos": 2, "forca_olhos": 3.0, "cor_brilho": Color(0.42, 0.78, 1.0), "torre_y": 0.345, "inteira": Vector4(0.068, -0.11, 0.054, 0.745), "contraluz": 0.12,
-		"brasa": Vector3(0.0, 0.265, -0.25), "luz_furia": Vector3(0.0, 0.48, -0.004), "patas": [["pata1_d", "pata2_e", "pata3_d"], ["pata1_e", "pata2_d", "pata3_e"]]},
+		"brasa": Vector3(0.05, 0.312, -0.215), "brasa_pintada": true, "luz_furia": Vector3(0.0, 0.48, -0.004), "patas": [["pata1_d", "pata2_e", "pata3_d"], ["pata1_e", "pata2_d", "pata3_e"]]},
 	# Cuspidor: sapo de pé, boca acesa; os bracinhos curtos balançam e as perninhas andam
 	"cuspidor": {"arquivo": "ini_cuspidor", "marcha": Vector2(0.333, 0.839), "altura": 1.7, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.19, "ombro": Vector2(0.19, 0.42),
@@ -362,8 +362,12 @@ func _montar() -> void:
 		_luz.omni_range = altura * 0.55
 		_luz.light_energy = 1.6
 		_luz.shadow_enabled = false
+		if _d.get("brasa_pintada", false):
+			_luz.position.z += altura * 0.035  # um palmo para fora do rombo, para pegar as pedras da beira
+			_fagulhas(onde)
+		else:
+			_brasa_cravada(onde)
 		_prender(_luz)
-		_brasa_cravada(onde)
 
 
 ## O ponto fraco dos colossos: um caroço de magma cravado nas costas, com lascas acesas em
@@ -385,6 +389,32 @@ func _brasa_cravada(onde: Vector3) -> void:
 		var fora := Vector3(cos(a), sin(a), 0.75 if i % 2 == 0 else 1.1).normalized()  # as costas olham para +Z
 		lasca.transform = Transform3D(Basis(Quaternion(Vector3.UP, fora)).scaled_local(Vector3(0.55, 1.0, 0.55) * lasca.scale), Vector3(cos(a), sin(a), 0.0) * altura * 0.022)
 		lasca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Quando a brasa já vem no corpo (um rombo na muralha, com o fogo pintado: pintura_brasa no shader), aqui só sobem as
+## fagulhas dela. Nenhuma na Qualidade baixa.
+func _fagulhas(onde: Vector3) -> void:
+	var camadas: Script = load("res://scripts/vfx_camadas.gd")
+	if camadas.baixa():
+		return
+	var no := Node3D.new()
+	no.name = "Brasa"
+	no.position = onde
+	var p: CPUParticles3D = camadas.emissor(no, "brasa", true, altura * 0.012, 12, 2.0)
+	p.one_shot = false
+	p.explosiveness = 0.0
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(0.035, 0.07, 0.01) * altura
+	p.direction = Vector3(0.0, 0.8, 0.6)
+	p.spread = 24.0
+	p.initial_velocity_min = altura * 0.04
+	p.initial_velocity_max = altura * 0.13
+	p.gravity = Vector3(0.0, altura * 0.08, 0.0)
+	p.color_ramp = camadas.rampa(0.9, true)
+	p.color_initial_ramp = camadas.sorteio([Color(1.0, 0.45, 0.1), Color(1.0, 0.75, 0.35)], [0.7, 0.3])
+	p.ready.connect(p.set_emitting.bind(true), CONNECT_ONE_SHOT)  # o corpo ainda não está na cena
+	_prender(no)
 
 
 ## Põe `no` (posição no espaço do corpo) preso ao peito, para a brasa ir junto quando o colosso se curva
