@@ -18,9 +18,12 @@ const GIRO := -0.639
 const PEGA := Vector3(-0.24, 0.47, 0.0)
 const EM_PE := Vector3(0.12, 0.98, -0.1)
 const ABRE := Vector3(-0.8, 0.0, 0.6)
-## Nas costas, nos eixos do tronco.
-const COSTAS := Vector3(0.1, -0.16, -0.24)
+## Nas costas, nos eixos do tronco: onde fica o meio da harpa e quanto ela tomba. Com armas guardadas, vai por cima
+## delas, a esta distância do cabo.
+const MEIO := Vector3(0.147, 0.02, 0.0)
+const COSTAS := Vector3(-0.02, -0.07, -0.24)
 const COSTAS_GIRO := 0.5
+const SOBRE_A_ARMA := Vector3(0.06, -0.07, -0.13)
 
 ## Um toque por habilidade, em segundos: "acerto" (o efeito sai), "prox" (já dá para emendar outro golpe), "dur";
 ## "anda" = quanto o jogador anda enquanto toca (coreografia.gd usa os mesmos nomes).
@@ -88,13 +91,26 @@ func vestir(sim: bool, com_pintura: String = "") -> void:
 		_harpa_costas = null
 		return
 	usa = true
-	if _harpa_costas == null:
-		_harpa_costas = _harpa(Equipamento.anexo(corpo.modelo, "UpperChest"))
-		_harpa_costas.transform = Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS)
 	_por(estado)
 
 
-func _harpa(osso: Node3D) -> Node3D:
+## A harpa guardada vai para o lugar dela, por cima das armas que estiverem nas costas agora.
+func assentar() -> void:
+	if usa:
+		_harpa_costas = nas_costas(corpo, _harpa_costas)
+
+
+## O mesmo para quem não tem esta camada (o personagem do lobby): põe a harpa nas costas de `quem` (corpo.gd) ou, se ela
+## já existe, só a assenta.
+static func nas_costas(quem, no: Node3D = null) -> Node3D:
+	if no == null:
+		no = _harpa(Equipamento.anexo(quem.modelo, "UpperChest"))
+	no.transform = Equipamento.sobre_a_arma(quem, SOBRE_A_ARMA, COSTAS_GIRO,
+			Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS)).translated_local(-MEIO)
+	return no
+
+
+static func _harpa(osso: Node3D) -> Node3D:
 	var no := Node3D.new()
 	no.name = "Harpa"
 	osso.add_child(no)
@@ -138,8 +154,9 @@ func _por(novo: int) -> void:
 		_harpa_mao.transform = _pegada()
 	if _harpa_mao != null:
 		_harpa_mao.visible = mao
-	_harpa_costas.visible = not mao
 	_arma(estado != COSTAS_)
+	assentar()
+	_harpa_costas.visible = not mao
 
 
 ## Enquanto a harpa está na mão, a arma espera nas costas.

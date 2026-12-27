@@ -26,6 +26,7 @@ func _ready() -> void:
 	Save.account_path = "user://escalada_conta_%d.json" % OS.get_process_id()
 	Save.account["tutorial"] = true
 	Save.account["guiada_feita"] = true
+	Save.account["personagem"] = {"sexo": "m", "cabelo": "cabelo_03", "cor": "castanho", "pele": "pele2"}  # sem o personagem criado não há contato para medir
 	_rodar.call_deferred()
 
 
