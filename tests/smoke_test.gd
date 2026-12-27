@@ -2280,6 +2280,8 @@ func _run() -> void:
 	var bra_ms := Game.total("brasa")
 	p.global_position = ms.QUADRO_POS + Vector3(1.2, 0.5, 0)
 	await wait(0.1)
+	while main.menu.just_closed():  # conta quadros: numa máquina lenta 0,1 s são só um ou dois
+		await get_tree().process_frame
 	check(main._nearest_station(p) == ms.quadro, "o Quadro de Pedidos fica na vila")
 	p._interagir()
 	check(main.menu.is_open and main.menu.title_label.text == "Quadro de Pedidos", "abrir o Quadro de Pedidos")
