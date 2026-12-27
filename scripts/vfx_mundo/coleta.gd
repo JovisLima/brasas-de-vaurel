@@ -110,6 +110,8 @@ static func dados(modelo: String, tipo: String) -> Dictionary:
 	d["pal"] = C.paleta(luz, {"fumaca": d["po"], "queimado": (d["a"] as Color).darkened(0.35), "materia": d.get("materia", "gelo" if cristal else "pedra"),
 			"materia_a": d["a"], "materia_b": d["b"]})
 	d["faisca"] = C.paleta(luz)
+	if d["tipo"] == "madeira":
+		_malha_farpa()
 	d["forma"] = d.get("forma", "farpa" if d["tipo"] == "madeira" else ("cristal" if cristal else "lasca"))
 	var arq := modelo.get_file()
 	if d["tipo"] == "madeira" and not (arq.contains("toco") or arq.contains("tronco") or arq == "galho" or arq == ""):
@@ -243,7 +245,7 @@ static func batida(raiz: Node, pe: Vector3, modelo: String, tipo: String, op: Di
 			_faisca(raiz, onde, d["faisca"], sai, int(d.get("faiscas", 4)), (1.2 if d["nome"] == "ferro" else 0.75) * forca)
 			if cheia:
 				var grosso: bool = d.get("nuvem", false)
-				tufos(raiz, onde, d["po"], {"qtd": 5 if grosso else 3, "tam": (1.7 if grosso else 1.3) * sqrt(forca), "dir": sai, "vel": 1.7, "cai": 0.4, "alfa": 0.75})
+				tufos(raiz, onde, d["po"], {"qtd": 6 if grosso else 3, "tam": (1.7 if grosso else 1.3) * sqrt(forca), "dir": sai, "vel": 2.8 if grosso else 1.7, "cai": 0.4, "alfa": 0.85 if grosso else 0.75})
 				if d.get("neve", false):
 					_neve(raiz, pe, altura, 0.5, float(op.get("raio", 0.7)))
 				if d.get("musgo", false):
@@ -295,14 +297,16 @@ static func volta(raiz: Node, pe: Vector3, modelo: String, tipo: String, op: Dic
 	if not ve(raiz, pe):
 		return
 	var d := dados(modelo, tipo)
-	var raio := clampf(float(op.get("raio", 0.8)), 0.5, 1.8)
+	var raio := clampf(float(op.get("raio", 0.8)), 0.6, 1.8)
+	if d["tipo"] != "madeira":
+		raio = clampf(float(op.get("copa", raio)) * 0.95, 0.6, 1.8)
 	var terra := M.cor_chao(raiz, pe)
-	M.poeira(raiz, pe, raio, d["pal"], {"qtd": 7, "cor": terra.lerp(Color(0.8, 0.74, 0.62), 0.3), "alfa": 0.5, "calor": 0.0, "dura": 0.8})
-	M.estilhacos(raiz, pe, raio * 0.6, d["pal"], {"qtd": 7, "tam": 0.13, "vel": 3.4, "vida": 0.9, "cor_a": terra.darkened(0.55), "cor_b": terra, "brilho": 0.0})
+	M.poeira(raiz, pe, raio, d["pal"], {"qtd": 11, "tam": raio * 0.95, "de": raio * 0.6, "anda": raio * 0.8, "cor": terra.lerp(Color(0.66, 0.53, 0.38), 0.75), "alfa": 0.85, "calor": 0.0, "sobe": 0.6, "dura": 1.0})
+	M.estilhacos(raiz, pe, raio, d["pal"], {"qtd": 10, "tam": 0.2, "vel": 4.2, "alto": 1.1, "vida": 0.9, "cor_a": terra.lerp(Color(0.2, 0.13, 0.08), 0.7), "cor_b": terra.lerp(Color(0.52, 0.38, 0.25), 0.7), "brilho": 0.0})
 	if d.has("copa"):
 		var altura := float(op.get("altura", 5.0))
 		var c: Array = d["copa"]
-		folhas(raiz, pe + Vector3(0, altura * 0.45, 0), c[1], c[2], c[3], {"qtd": 8, "raio": altura * 0.16, "vel": 2.6, "chao": pe.y, "atraso": 0.18})
+		folhas(raiz, pe + Vector3(0, altura * 0.6, 0), c[1], c[2], c[3], {"qtd": 11, "casca": Vector3.ONE * float(op.get("copa", altura * 0.3)), "vel": 2.0, "chao": pe.y, "vida": 2.0, "atraso": 0.22})
 	else:
 		centelhas(raiz, pe + Vector3(0, 0.5, 0), OrbeVfx.cor_de(d["orbe"]), 6, Vector3.UP, 1.1)
 
@@ -313,8 +317,8 @@ static func apanha(raiz: Node, pos: Vector3, modelo: String, tipo: String, quem:
 		return
 	var d := dados(modelo, tipo)
 	var onde := pos + Vector3(0, 0.18, 0)
-	M.estilhacos(raiz, onde, 0.2, d["pal"], {"forma": d["forma"], "qtd": 4, "tam": 0.22 if d["forma"] == "farpa" else 0.08, "vel": 2.3, "vida": 0.7, "chao": pos.y, "brilho": 0.0})
-	tufos(raiz, onde, M.cor_chao(raiz, pos).lerp(d["po"], 0.5), {"qtd": 3, "tam": 0.4, "vel": 0.7, "cai": 0.2, "alfa": 0.45})
+	M.estilhacos(raiz, onde, 0.2, d["pal"], {"forma": d["forma"], "qtd": 4, "tam": 0.3 if d["forma"] == "farpa" else 0.11, "vel": 2.6, "vida": 0.7, "chao": pos.y, "brilho": 0.0})
+	tufos(raiz, onde, M.cor_chao(raiz, pos).lerp(d["po"], 0.5), {"qtd": 3, "tam": 0.85, "vel": 0.9, "cai": 0.2, "alfa": 0.6})
 	if d["tipo"] == "madeira":
 		folhas(raiz, onde, "folha", Color("4a5c22"), Color("93a850"), {"qtd": 2, "tam": 0.13, "vel": 1.8, "chao": pos.y, "vida": 1.4})
 	OrbeVfx.estourar(raiz, onde + Vector3(0, 0.12, 0), d["orbe"], 0.62, quem)
@@ -404,7 +408,6 @@ static func brota(dono: Node, poe: Callable, dura: float = 0.55) -> Tween:
 
 ## Lascas compridas de madeira clara e um pouco de casca escura.
 static func _farpas(raiz: Node, onde: Vector3, pal: Dictionary, d: Dictionary, forca: float, chao: Dictionary) -> void:
-	_malha_farpa()
 	var sai: Vector3 = chao["dir"]
 	var miolo: Color = d["b"]
 	M.estilhacos(raiz, onde, 0.16, pal, {"forma": "farpa", "qtd": int(ceilf(8.0 * forca)), "tam": 0.6 * sqrt(forca), "vel": 4.5 * sqrt(forca), "alto": 0.85, "dir": sai * 0.8,
@@ -588,14 +591,14 @@ static func martelada(raiz: Node, pos: Vector3, forca: float = 1.0) -> void:
 	if not ve(raiz, pos):
 		return
 	var d := dados("", "madeira")
-	_malha_farpa()
 	_faisca(raiz, pos, d["faisca"], Vector3.UP, 4, 0.34 * forca)
-	M.estilhacos(raiz, pos, 0.1, d["pal"], {"forma": "farpa", "qtd": 3, "tam": 0.17, "vel": 2.4, "vida": 0.5, "chao": pos.y - 0.5, "brilho": 0.0})
-	tufos(raiz, pos, d["po"], {"qtd": 2, "tam": 0.35, "vel": 0.8, "cai": 0.4, "vida": 0.6, "alfa": 0.45})
+	M.estilhacos(raiz, pos, 0.1, d["pal"], {"forma": "farpa", "qtd": 4, "tam": 0.26, "vel": 2.6, "vida": 0.5, "chao": pos.y - 0.5, "brilho": 0.0,
+			"cor_a": (d["b"] as Color).darkened(0.42), "cor_b": (d["b"] as Color).lightened(0.12)})
+	tufos(raiz, pos, d["po"], {"qtd": 3, "tam": 0.75, "vel": 1.1, "cai": 0.3, "vida": 0.6, "alfa": 0.6})
 
 
 ## Vapor que sai de uma panela no fogo, sem parar (presa em `pai`; dorme fora da tela).
-static func vapor(pai: Node3D, onde: Vector3, tam: float = 0.45, qtd: int = 5, cor: Color = Color(0.86, 0.85, 0.82)) -> CPUParticles3D:
+static func vapor(pai: Node3D, onde: Vector3, tam: float = 1.1, qtd: int = 7, cor: Color = Color(0.86, 0.85, 0.82)) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.name = "Vapor"
 	p.amount = qtd
@@ -611,11 +614,11 @@ static func vapor(pai: Node3D, onde: Vector3, tam: float = 0.45, qtd: int = 5, c
 	p.emission_sphere_radius = 0.12
 	p.direction = Vector3.UP
 	p.spread = 14.0
-	p.initial_velocity_min = 0.35
-	p.initial_velocity_max = 0.6
+	p.initial_velocity_min = 0.4
+	p.initial_velocity_max = 0.75
 	p.gravity = Vector3(0.12, 0.05, 0.0)
 	p.scale_amount_curve = C.curva(0.5, 1.7)
-	p.color_ramp = C.rampa(0.34, true)
+	p.color_ramp = C.rampa(0.55, true)
 	p.color = cor.srgb_to_linear()
 	p.position = onde
 	p.add_to_group("particulas_fixas")
