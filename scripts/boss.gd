@@ -533,14 +533,13 @@ func _ponte_no_mar(delta: float) -> void:
 	inicio.y = main.altura(inicio)
 	fim.y = main.altura(fim)
 	var base := RelevoScriptBoss.MAR_NIVEL + 0.9
-	inicio.y = maxf(inicio.y, base) - PonteMagica.ESPESSURA * 0.5
-	fim.y = maxf(fim.y, base) - PonteMagica.ESPESSURA * 0.5
-	var p = PonteMagica.new()
-	p.de = inicio
-	p.ate = fim
-	p.cor = Color(KINDS[kind].get("cor", Color(1.0, 0.5, 0.2))).lerp(Color(1.0, 0.55, 0.2), 0.5)
-	main.add_child(p)
-	_ponte = p
+	inicio.y = maxf(inicio.y, base)
+	fim.y = maxf(fim.y, base)
+	_ponte = PonteMagica.new()
+	_ponte.de = inicio
+	_ponte.ate = fim
+	_ponte.pal = VfxColossos.paleta(kind_fx())
+	main.add_child(_ponte)
 
 
 func _physics_process(delta: float) -> void:

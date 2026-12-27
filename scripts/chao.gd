@@ -109,6 +109,8 @@ static func material_mar() -> ShaderMaterial:
 	# mar pintado à mão, como a arte do Tripo (faixas de cor, espuma na costa, ondinhas e brilhos)
 	_mar = ShaderMaterial.new()
 	_mar.shader = load("res://scripts/mar.gdshader")
+	# ele é transparente e grava profundidade: desenhado depois de um efeito que está na frente dele, apagava o efeito
+	_mar.render_priority = -30
 	return _mar
 
 
