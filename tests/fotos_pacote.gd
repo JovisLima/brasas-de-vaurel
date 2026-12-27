@@ -63,14 +63,6 @@ func _run() -> void:
 	await espera(0.3)
 	await foto("loja_01b_arma_pintada_de_frente")
 	main.camera.fov = fov0
-	main.loja.abrir(main._open_title)
-	await espera(0.4)
-	await foto("loja_02_loja_de_vaurel")
-	main.menu.close()
-	main._open_espelho("pintura")
-	await espera(0.4)
-	await foto("loja_03_espelho_pinturas")
-	main.menu.close()
 	# levantar aliado (um aliado de mentira caído ao lado)
 	Rede.modo = "host"
 	var q = main.PlayerScript.new()

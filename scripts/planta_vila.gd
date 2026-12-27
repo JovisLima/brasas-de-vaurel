@@ -18,9 +18,8 @@ const FOGUEIRA := Vector3(0.6, 0, -12.8)
 const PIPA := Vector3(-5.4, 0, 11.3)
 const QUADRO_RENOME := Vector3(-3.2, 0, 11.2)
 const QUADRO_PEDIDOS := Vector3(3.4, 0, 11.8)
-## Só na preparação.
-const BAU_PARTIDA := Vector3(5.7, 0, 10.9)
-const ESPELHO := Vector3(-7.6, 0, 12.0)
+## Cantos abertos perto do portão sul, sem casa por cima.
+const CANTOS_ABERTOS := [Vector3(5.7, 0, 10.9), Vector3(-7.6, 0, 12.0)]
 ## Terreno de cada produtora: um de cada lado do poço.
 const PRODUTORAS := {"serraria": Vector3(-5.5, 0, 16.8), "pedreira": Vector3(5.5, 0, 16.8)}
 ## Meia largura do terreno de uma produtora (com a folga de quem passa).
@@ -32,10 +31,20 @@ static func giro_produtora(kind: String) -> float:
 	return Util.yaw_for(-(PRODUTORAS[kind] as Vector3).normalized())
 
 
+## Pontos do terreiro a noroeste do sino, que fica aberto: sem casa, árvore nem enfeite.
+static func terreiro() -> Array[Vector3]:
+	var r: Array[Vector3] = [Vector3(-15.0, 0, -4.5)]
+	for i in 9:
+		var p := Vector3(-10.5, 0, lerpf(-11.0, -4.5, i / 8.0))
+		r.append(p)
+		r.append(p + Vector3(1.5, 0, 0))
+	return r
+
+
 ## [posição, raio] de tudo o que tem lugar fixo, para o cenário e as obras desviarem.
 static func ocupados() -> Array:
 	var r: Array = [[FORJA, 1.9]]
-	for p in [IVO, BAU_VILA, ALTAR, PIRA, ILDA, NENA, FOGUEIRA, PIPA, QUADRO_RENOME, QUADRO_PEDIDOS, BAU_PARTIDA, ESPELHO]:
+	for p in [IVO, BAU_VILA, ALTAR, PIRA, ILDA, NENA, FOGUEIRA, PIPA, QUADRO_RENOME, QUADRO_PEDIDOS]:
 		r.append([p, 1.0])
 	for k in PRODUTORAS:
 		r.append([PRODUTORAS[k], PRODUTORA_RAIO])

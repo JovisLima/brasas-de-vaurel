@@ -126,6 +126,9 @@ func _consertar(delta: float) -> void:
 	# só conta depois que ele chega (a posição vem da hora do dia, mesmo com o jogador na Fenda)
 	if _feito <= 0.0 and Util.flat_dist(no.global_position, g.global_position) > 4.0:
 		return
+	# chovendo ele está em casa, e continua de onde parou quando a chuva passar
+	if main.abrigo.cuida(no):
+		return
 	if g.em_cima() != null:
 		return  # monstro nos escombros: espera ele sair
 	_feito += delta
@@ -274,8 +277,10 @@ func _mudar_casas(delta: float) -> void:
 	if _fecha == fechava and _casas_left > 0.0:
 		return
 	_casas_left = 0.1
-	for c in casas:
-		var a := acesa(float(c["ordem"]))
+	for i in casas.size():
+		var c: Dictionary = casas[i]
+		# na chuva quem entrou acende a luz lá dentro, a qualquer hora (abrigo.gd)
+		var a := maxf(acesa(float(c["ordem"])), main.abrigo.luz_da_casa(i))
 		var f := clampf(_fecha * 1.6 - float(c["ordem"]) * 0.6, 0.0, 1.0)
 		for j in c["janelas"]:
 			j["mi"].visible = a > 0.01
@@ -286,7 +291,7 @@ func _mudar_casas(delta: float) -> void:
 		c["tranca"].visible = f >= 1.0
 		var l: OmniLight3D = c["luz"]
 		l.visible = a > 0.01
-		l.light_energy = 1.1 * a
+		l.light_energy = 1.1 * a * (1.0 - 0.75 * f)
 		if c["fumaca"] != null:
 			c["fumaca"].emitting = not tranca
 			((c["fumaca"].mesh as QuadMesh).material as StandardMaterial3D).albedo_color = Color.WHITE.lerp(FUMACA_NOITE, main._noite_luz)

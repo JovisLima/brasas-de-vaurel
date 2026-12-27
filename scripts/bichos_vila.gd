@@ -49,7 +49,7 @@ func montar() -> void:
 # ---------------------------------------------------------------- lugares
 
 func _livre(p: Vector3) -> bool:
-	return Vector2(p.x, p.z).length() < main.MURO_RAIO - 1.8 and main.moradores._fora_dos_obstaculos(p, 0.1)
+	return Vector2(p.x, p.z).length() < main.MURO_RAIO - 1.8 and main.multidao.vao(p) > 0.12
 
 
 func _montar_galinheiro(rng: RandomNumberGenerator) -> void:
@@ -153,6 +153,9 @@ func _ir(d: Dictionary, alvo: Vector3, vel: float, delta: float, chega: float = 
 	if not _livre(p) and _livre(n.position):
 		d["vel"] = 0.0
 		return true
+	if is_same(d, cao) or is_same(d, gato):
+		# cachorro e gato passam ao lado das pessoas, não por dentro
+		p = main.multidao.fora_das_pessoas(p, 0.22)
 	n.position = p
 	n.rotation.y = lerp_angle(n.rotation.y, Util.yaw_for(dir), clampf(delta * 9.0, 0.0, 1.0))
 	d["vel"] = vel
@@ -238,7 +241,7 @@ var _visto := Vector3.INF
 var _visto_left := 0.0
 
 func _cachorro(delta: float, h: float) -> void:
-	if cao.is_empty():
+	if cao.is_empty() or _abrigar(cao, "Joca", delta):
 		return
 	var n: Node3D = cao["no"]
 	cao["t"] = float(cao["t"]) - delta
@@ -308,6 +311,46 @@ func _cachorro(delta: float, h: float) -> void:
 	n.mexer(delta, float(cao["vel"]))
 
 
+## Na chuva o cachorro e o gato também correm para casa, a de `quem`, e saem quando ela passa. true = é o que
+## ele está fazendo agora.
+func _abrigar(d: Dictionary, quem: String, delta: float) -> bool:
+	var n: Node3D = d["no"]
+	var quer: bool = main.fogos.chove()
+	var fase := String(d.get("abrigo", ""))
+	if fase == "" and not quer:
+		return false
+	var porta: Vector3 = main.abrigo.soleira(quem)[0]
+	d["vel"] = 0.0
+	match fase:
+		"":
+			d["trilha"] = []
+			fase = "indo"
+		"indo":
+			if not quer:
+				fase = ""
+			elif _seguir(d, porta, 3.8, delta, 0.45):
+				fase = "entra"
+		"entra", "sai":
+			if main.abrigo.abrir(quem):
+				var para: Vector3 = (main.abrigo.la_dentro(quem) if fase == "entra" else porta) - n.position
+				para.y = 0.0
+				d["vel"] = 1.4
+				n.position += para.limit_length(1.4 * delta)
+				if para.length() > 0.08:
+					n.rotation.y = lerp_angle(n.rotation.y, Util.yaw_for(para.normalized()), clampf(delta * 9.0, 0.0, 1.0))
+				else:
+					fase = "dentro" if fase == "entra" else ""
+		"dentro":
+			if not quer:
+				fase = "sai"
+	d["abrigo"] = fase
+	n.visible = fase != "dentro"
+	n.agitar = 0.0
+	n.abaixar = 0.0
+	n.mexer(delta, float(d["vel"]))
+	return true
+
+
 ## Vai até o alvo desviando das casas (o mesmo caminho dos moradores); refaz o caminho de vez em quando.
 func _seguir(d: Dictionary, alvo: Vector3, vel: float, delta: float, chega: float) -> bool:
 	var n: Node3D = d["no"]
@@ -357,6 +400,8 @@ func _gato(delta: float) -> void:
 	var s: Node3D = gato["sentado"]
 	gato["t"] = float(gato["t"]) - delta
 	gato["miou"] = float(gato["miou"]) - delta
+	if String(gato["estado"]) != "sentado" and _abrigar(gato, "Rosa Sal", delta):
+		return
 	if String(gato["estado"]) == "sentado":
 		s.mexer(delta, 0.0)
 		var perto := _mais_perto(s.position)
@@ -364,7 +409,7 @@ func _gato(delta: float) -> void:
 			gato["miou"] = randf_range(14.0, 30.0)
 			Fx.play_em("gato", s.position + Vector3(0, 0.4, 0), -9.0, 0.08)
 		var corre := _mais_perto(s.position, true)
-		if float(gato["t"]) <= 0.0 or float(corre[2]) < 1.0:
+		if float(gato["t"]) <= 0.0 or float(corre[2]) < 1.0 or main.fogos.chove():
 			gato["estado"] = "anda"
 			gato["pressa"] = float(corre[2]) < 1.0
 			gato["alvo"] = lugares_gato[randi() % lugares_gato.size()]
