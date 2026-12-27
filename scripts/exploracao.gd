@@ -146,6 +146,7 @@ class Ponto extends Node3D:
 func montar() -> void:
 	var k := 0
 	for t in main.TERRAS:
+		main._andou(float(k) / main.TERRAS.size())
 		var id := String(t["id"])
 		var terra: Dictionary = {}
 		for rt in main.relevo.terras:
@@ -878,7 +879,10 @@ func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 			e.is_guard = true
 			e.home = pos
 			main.guards.append({"area": chave_n, "tipo": GUARDAS_NINHO[j], "no": e})
+	var feitas := 0
 	for id in terras:
+		main._andou(float(feitas) / terras.size())
+		feitas += 1
 		var d: Dictionary = terras[id]
 		for fi in d["fauna"].size():
 			var f: Dictionary = d["fauna"][fi]
