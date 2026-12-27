@@ -70,6 +70,7 @@ var rota: Array = []
 ## Ponte de magia sobre o mar (ponte_magica.gd) que ele está atravessando agora, e quando olhar de novo.
 var _ponte: Node3D = null
 var _ponte_cd := 0.0
+var _olhou_o_mar := false
 var marco: Node3D
 var _facho: ShaderMaterial
 var quedas := 0
@@ -456,7 +457,7 @@ func _exit_tree() -> void:
 	if luta != null:
 		VfxGolpes.cancela(luta._preparo)
 	if _ponte != null and is_instance_valid(_ponte):
-		_ponte.desfazer()
+		_ponte.desfazer(8.0 if health <= 0.5 else 0.0)  # morto, o corpo dele ainda se desfaz em cima dela
 	if is_instance_valid(marco):
 		marco.queue_free()
 	if kind == "silencio":
@@ -502,7 +503,10 @@ func _ponte_no_mar(delta: float) -> void:
 			_ponte.desfazer()
 			_ponte = null
 		return
-	if relevo.no_mar(global_position):
+	# partida retomada no meio da travessia: ele nasce em cima do mar, e a ponte já está de pé
+	var no_meio: bool = relevo.no_mar(global_position) and not _olhou_o_mar
+	_olhou_o_mar = true
+	if relevo.no_mar(global_position) and not no_meio:
 		return
 	# para onde ele vai: o próximo ponto da rota, ou o Sino
 	var alvo_r: Vector3 = rota[0] if not rota.is_empty() else main.bell.global_position
@@ -513,29 +517,35 @@ func _ponte_no_mar(delta: float) -> void:
 	dir = dir.normalized()
 	var s: float = KINDS[kind]["escala"]
 	var olhar := 2.5 + 1.2 * s
-	if not relevo.no_mar(global_position + dir * olhar):
+	if not no_meio and not relevo.no_mar(global_position + dir * olhar):
 		return
-	# acha onde a terra volta (três metros seguidos fora do mar)
-	var inicio := global_position + dir * maxf(0.5, olhar - 2.5)
-	var t := olhar
-	var seco := 0
-	while t < 320.0:
-		if relevo.no_mar(global_position + dir * t):
-			seco = 0
-		else:
-			seco += 1
-			if seco >= 3:
-				break
-		t += 1.0
-	if t >= 320.0:
+	var t := _terra_firme(dir, 0.0 if no_meio else olhar)
+	var atras := _terra_firme(-dir, 0.0) + 0.5 if no_meio else -maxf(0.5, olhar - 2.5)
+	if t < 0.0 or (no_meio and atras < 0.5):
 		return
+	var inicio := global_position - dir * atras
 	var fim := global_position + dir * (t + 2.0)
 	inicio.y = main.altura(inicio)
 	fim.y = main.altura(fim)
 	var base := RelevoScriptBoss.MAR_NIVEL + 0.9
 	inicio.y = maxf(inicio.y, base)
 	fim.y = maxf(fim.y, base)
-	_conjurar_ponte(inicio, fim, 0.0)
+	_conjurar_ponte(inicio, fim, 60.0 if no_meio else 0.0)
+	if no_meio:
+		global_position.y = _ponte.altura_em(global_position) + 0.1
+		velocity = Vector3.ZERO
+
+
+## A quantos metros dele, para `dir`, a terra volta (três metros seguidos fora do mar); -1 se não volta. Olha a partir de `de`.
+func _terra_firme(dir: Vector3, de: float) -> float:
+	var t := de
+	var seco := 0
+	while t < 320.0:
+		seco = 0 if main.relevo.no_mar(global_position + dir * t) else seco + 1
+		if seco >= 3:
+			return t
+		t += 1.0
+	return -1.0
 
 
 ## `idade`: segundos que ela já tem (0 = sobe agora).
