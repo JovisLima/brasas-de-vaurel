@@ -50,6 +50,7 @@ A base comum dos efeitos novos (colossos, armas, elementos). Só visual, estáti
 - `portal_arco`, `portal_solto`, `portal_vazio`, `portal_chao`, `portal_tela` (includes `portal_comum`, `portal_vortice`), `orbe`, `orbe_miolo`, `orbe_chao`, `orbe_rastro`, `centelha`: ver `portal_vfx.gd` e `orbe_vfx.gd` acima. `portal_chao` e `orbe_chao` pintam o chão lendo a profundidade da cena (seguem barranco e degrau sem malha própria).
 - Ruído procedural sem asset: `MagiaProfana.ruido()` (FastNoiseLite sem emenda 128², em cache).
 - **Ainda não existe**: distorção (refração em tela).
+- **Shader novo ou mexido: conferir no Forward+** com `tests/shaders_teste.tscn` (o comando, também sem placa de vídeo, está no topo do `.gd`). Os testes sem tela e as fotos no modo de compatibilidade não acusam erro nele. Armadilha já vista: variável de `.gdshaderinc` com o nome de um `uniform` de quem inclui.
 
 ## Partículas
 - Hoje tudo é `CPUParticles3D` criado por código (one-shot, `queue_free` por timer). Não há cenas `.tscn` de VFX nem `GPUParticles3D`.
