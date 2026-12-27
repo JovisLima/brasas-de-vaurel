@@ -18,24 +18,45 @@ uniform vec3 mov = vec3(0.0);
 #define fase mov.z
 uniform float brilho = 0.0;
 
-vec3 girar_x(vec3 p, float a) {
+mat3 giro_x(float a) {
 	float c = cos(a);
 	float s = sin(a);
-	return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
+	return mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, c, s), vec3(0.0, -s, c));
+}
+
+mat3 giro_y(float a) {
+	float c = cos(a);
+	float s = sin(a);
+	return mat3(vec3(c, 0.0, -s), vec3(0.0, 1.0, 0.0), vec3(s, 0.0, c));
 }
 
 void vertex() {
 	vec3 v = VERTEX;
 	float h = clamp(v.y / altura, 0.0, 1.0);
 	float t = TIME + fase;
-	// braços: tudo que está bem para o lado do tronco gira em volta do ombro
-	float braco = smoothstep(0.13, 0.25, abs(v.x)) * smoothstep(0.0, 0.08, h);
 	float lado = v.x < 0.0 ? -1.0 : 1.0;
-	float ang = golpe * 1.25 + andar * sin(t * 5.0) * 0.32 * lado + sin(t * 1.7) * 0.05;
+	// braço: vai do ombro à ponta das garras, inteiro. No ombro ele sai do pano aos poucos; para baixo passa rente à fumaça
+	// da cauda e o corte é curto. A cauda que se abre no chão, atrás das garras, fica de fora (presa ao braço, virava um lençol).
+	float no_ombro = smoothstep(0.55, 0.68, v.y);
+	float braco = smoothstep(mix(0.165, 0.1, no_ombro), mix(0.2, 0.3, no_ombro), abs(v.x));
+	if (v.y < 0.32 && v.z < -0.137) {
+		braco = 0.0;
+	}
+	float bate = max(golpe, 0.0);
+	float recua = max(-golpe, 0.0);
+	float vaivem = andar * sin(t * 5.0) * lado;
+	// o antebraço dobra no cotovelo (mais no preparo) e o braço gira no ombro; no golpe as duas garras se fecham para o meio
+	mat3 antebraco = giro_x(-(recua * 0.75 + bate * 0.15 + andar * 0.12 + vaivem * 0.12) * braco * (1.0 - smoothstep(0.36, 0.52, v.y)));
+	mat3 ombro = giro_y(-lado * bate * 0.35 * braco)
+		* giro_x(-(bate * 1.1 - recua * 1.25 + vaivem * 0.32 + sin(t * 1.7) * 0.05) * braco);
+	vec3 cotovelo = vec3(0.0, 0.44, 0.0);
 	vec3 piv = vec3(lado * ombro_x, ombro_y, 0.0);
-	vec3 girado = girar_x(v - piv, -ang * braco) + piv;
-	NORMAL = mix(NORMAL, girar_x(NORMAL, -ang), braco);
-	v = girado;
+	v = antebraco * (v - cotovelo) + cotovelo;
+	v = ombro * (v - piv) + piv;
+	mat3 giro = ombro * antebraco;
+	NORMAL = giro * NORMAL;
+	TANGENT = giro * TANGENT;
+	BINORMAL = giro * BINORMAL;
 	// fumaça de baixo: ondula mais quanto mais perto do chão
 	float cauda = (1.0 - smoothstep(0.0, 0.6, h)) * (1.0 - braco);
 	v.x += sin(t * 3.1 + v.y * 14.0) * 0.045 * cauda;
