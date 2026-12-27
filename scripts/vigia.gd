@@ -21,6 +21,9 @@ const RAIO_POSTO := 10.0
 const VELOCIDADE := 4.2
 ## Fração da velocidade na volta ao posto (andando, em passo firme).
 const PASSO_POSTO := 0.45
+## Correndo, a mão sobe e o cabo, preso no ângulo dela, entrava no ombro e na cabeça: a lança passa a apontar para cá
+## (a frente do corpo é -Z).
+const LANCA_CORRENDO := Vector3(-0.15, 0.7, -0.7)
 const GRAVITY := 22.0
 ## Segundos de chuva até ficar ensopado, segundos até secar e quantas vezes mais devagar ele ataca molhado.
 const MOLHA := 4.0
@@ -69,6 +72,9 @@ var _desiste := Callable()
 var _na_rua := false
 ## Golpes dados: o convidado repete a animação quando este número muda.
 var golpes := 0
+## Como o Punho fica na mão (equipamento.gd) e quanto do jeito de correr com a lança já entrou (0 a 1).
+var _na_mao := Transform3D.IDENTITY
+var _corre := 0.0
 var _passo: PassoRelevo  # anda com o chão lido da grade (scripts/passo_relevo.gd)
 
 
@@ -94,6 +100,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_mudar_pegada(delta)
 	if main == null or main.get("fogos") == null:
 		return
 	var chove: bool = main.fogos.chove()
@@ -180,6 +187,31 @@ func _physics_process(delta: float) -> void:
 		var ap := modelo.get_node_or_null("Anim") as AnimationPlayer
 		if ap != null:
 			ap.speed_scale = 1.15 if anim == "walk" else 1.0
+
+
+## Entra e sai do jeito de correr com a lança, na mesma mistura do braço (mais depressa, ela voltava ao ângulo da mão
+## com o braço ainda alto e pegava no rosto). Vale o clipe que está tocando de verdade: quem anda depressa demais
+## também corre (vida_npc.gd), e no convidado o clipe vem pela rede.
+func _mudar_pegada(delta: float) -> void:
+	var ap := modelo.get_node_or_null("Anim") as AnimationPlayer
+	if ap == null:
+		return
+	var antes := _corre
+	_corre = move_toward(_corre, 1.0 if ap.current_animation == "run" else 0.0, delta * ap.speed_scale / VidaNpc.MISTURA)
+	if _corre <= 0.0 and antes > 0.0:
+		lanca.transform = _na_mao
+
+
+## Depois que o clipe põe a mão no lugar do quadro: correndo, o cabo gira dentro dela para apontar para a frente.
+func _lanca_correndo() -> void:
+	if _corre <= 0.0:
+		return
+	lanca.transform = _na_mao
+	var solta := lanca.global_basis.orthonormalized()
+	var cabo := (visual.global_basis * LANCA_CORRENDO).normalized()
+	var fio := (solta.x - cabo * solta.x.dot(cabo)).normalized()
+	var certa := Basis(fio, cabo, fio.cross(cabo))
+	lanca.global_basis = Basis(solta.get_rotation_quaternion().slerp(certa.get_rotation_quaternion(), _corre))
 
 
 func _vivo(t) -> bool:
@@ -481,6 +513,8 @@ func set_nivel(n: int) -> void:
 		modelo.set_meta("arquivo", arquivo)
 		body_mesh = Modelos.malha(modelo)
 		lanca = Equipamento.punho(modelo)
+		_na_mao = lanca.transform
+		Tripo._esqueleto(modelo).skeleton_updated.connect(_lanca_correndo)
 		VidaNpc.armar(modelo)
 		if n >= 3:
 			load("res://scripts/capa_viva.gd").vestir_guarda(modelo)  # capa de tecido que se mexe
