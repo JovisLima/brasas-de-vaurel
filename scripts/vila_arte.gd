@@ -292,10 +292,11 @@ func _pedras_soltas(trechos: Array) -> void:
 				continue
 			lugares.append(q)
 			var e := tam * (1.0 - 0.2 * i)
-			var base := Basis(Vector3(cos(giro), 0, sin(giro)), 0.07) * Basis(Vector3.UP, giro + i).scaled_local(Vector3(e, 1.0, e))
-			postas["ab"[(k + i) % 2]].append(Transform3D(base, q + Vector3.DOWN * 0.03))
+			var base := Basis(Vector3(cos(giro), 0, sin(giro)), 0.04) * Basis(Vector3.UP, giro + i).scaled_local(Vector3(e, 1.0, e))
+			postas["ab"[(k + i) % 2]].append(Transform3D(base, q + Vector3.DOWN * 0.01))
 	for m in postas:
-		Modelos.multi(self, "tripo/est_calcamento_" + m, postas[m], Color(0.77, 0.77, 0.76))
+		# pedra tão baixa fica inteira no escuro que o acabamento fosco dá ao pé das coisas: a cor já desconta isso
+		Modelos.multi(self, "tripo/est_calcamento_" + m, postas[m], Color(0.82, 0.90, 0.84), 250)
 
 
 ## Quantos metros o ponto está para dentro da beira do calçamento (negativo = fora).
