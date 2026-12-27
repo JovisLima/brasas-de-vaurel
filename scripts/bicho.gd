@@ -322,7 +322,11 @@ func _ir(destino: Vector3, vel: float, delta: float) -> bool:
 	var passo := para.normalized() * minf(vel * delta, para.length())
 	global_position += passo
 	var chao := destino.y
-	if main != null and not main.masmorra.dentro(global_position):
+	if main != null and main.masmorra.dentro(global_position):
+		# lá embaixo não tem relevo: vale o piso, e não a altura do dono, que pula
+		var piso := Util.piso(self, global_position, destino.y + 1.3, destino.y - 8.0)
+		chao = piso if piso > -INF else destino.y
+	elif main != null:
 		chao = main.natureza.pisar(global_position, main.altura(global_position), CALADO)
 	global_position.y = lerpf(global_position.y, chao, clampf(delta * 6.0, 0.0, 1.0))
 	visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(para.normalized()), clampf(delta * 8.0, 0.0, 1.0))

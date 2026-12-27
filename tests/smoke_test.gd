@@ -1936,6 +1936,24 @@ func _run() -> void:
 	var no_mc = mc.nos.get(-1)
 	check(no_mc != null and is_instance_valid(no_mc) and no_mc.global_position.distance_to(p.global_position) < 4.0, "o mascote acompanha o jogador")
 	check(not mc.ganhar("tecelao"), "o mesmo mascote não cai duas vezes")
+	# dono em cima de um poste e, depois, de um palanque largo, os dois a 3 m do chão
+	var antes_mc: Vector3 = p.global_position
+	var alto_mc := {}
+	for largo_mc in [1.0, 9.0]:
+		var palco_mc := StaticBody3D.new()
+		palco_mc.collision_layer = 64
+		var forma_mc := BoxShape3D.new()
+		forma_mc.size = Vector3(largo_mc, 0.4, largo_mc)
+		Util.collider(palco_mc, forma_mc)
+		main.add_child(palco_mc)
+		palco_mc.global_position = antes_mc + Vector3(0, 2.8, 0)
+		p.global_position = antes_mc + Vector3(0, 3.02, 0)
+		p.velocity = Vector3.ZERO
+		await wait(1.8)
+		alto_mc[largo_mc] = [p.global_position.y - antes_mc.y, no_mc.global_position.y - antes_mc.y]
+		palco_mc.queue_free()
+	p.global_position = antes_mc
+	check(absf(alto_mc[1.0][0] - 3.0) < 0.2 and alto_mc[1.0][1] < 1.6 and absf(alto_mc[9.0][0] - 3.0) < 0.2 and absf(alto_mc[9.0][1] - 3.0) < 0.2, "o mascote só sobe com o dono onde tem lugar para pisar; senão, espera no chão %s" % [alto_mc])
 	mc.escolher("")
 	await wait(0.2)
 	check(mc.nos.is_empty(), "dá para não levar mascote")

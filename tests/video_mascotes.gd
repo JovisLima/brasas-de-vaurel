@@ -20,6 +20,10 @@ const PONTE_Y := 2.6
 const LAGO := Vector3(0, 0, 80)
 const LAGO_RAIO := 8.0
 const LAGO_NIVEL := -0.12
+## Na terra plana em volta do lago (só na conferência): uma pedra de 1 m e um muro alto e estreito.
+const PEDRA := Vector3(12.0, 1.1, 80.0)
+const MURO := Rect2(-4.0, 92.2, 8.0, 1.6)
+const MURO_Y := 5.0
 
 
 class Chao:
@@ -43,8 +47,10 @@ class Clima:
 
 
 class Fenda:
+	var la := false
+
 	func dentro(_p: Vector3) -> bool:
-		return false
+		return la
 
 
 class Dono extends Node3D:
@@ -121,12 +127,13 @@ func _ready() -> void:
 func _montar_chao() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for iz in range(-120, 60):
-		for ix in range(-60, 60):
-			for d in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
-				var p := Vector3((ix + d[0]) * 0.5, 0, (iz + d[1]) * 0.5)
-				p.y = relevo.altura_malha(p)
-				st.add_vertex(p)
+	for area in [Rect2i(-60, -120, 120, 180), Rect2i(-36, 124, 72, 72)]:
+		for iz in range(area.position.y, area.end.y):
+			for ix in range(area.position.x, area.end.x):
+				for d in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
+					var p := Vector3((ix + d[0]) * 0.5, 0, (iz + d[1]) * 0.5)
+					p.y = relevo.altura_malha(p)
+					st.add_vertex(p)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -135,20 +142,32 @@ func _montar_chao() -> void:
 	mi.material_override = ShaderMaterial.new()
 	mi.material_override.shader = sh
 	add_child(mi)
-	var tab := MeshInstance3D.new()
+	mi.create_trimesh_collision()
+	_bloco(Vector3(PONTE.get_center().x, PONTE_Y, PONTE.get_center().y), Vector3(PONTE.size.x, 0.2, PONTE.size.y))
+	_bloco(PEDRA, Vector3(1.0, PEDRA.y, 1.0))
+	_bloco(Vector3(MURO.get_center().x, MURO_Y, MURO.get_center().y), Vector3(MURO.size.x, MURO_Y, MURO.size.y))
+
+
+## Caixa que segura quem anda, com o tampo em `topo`.
+func _bloco(topo: Vector3, tamanho: Vector3) -> void:
+	var mi := MeshInstance3D.new()
 	var bx := BoxMesh.new()
-	bx.size = Vector3(PONTE.size.x, 0.2, PONTE.size.y)
-	tab.mesh = bx
-	tab.position = Vector3(PONTE.get_center().x, PONTE_Y - 0.1, PONTE.get_center().y)
-	add_child(tab)
+	bx.size = tamanho
+	mi.mesh = bx
+	mi.position = topo - Vector3(0, tamanho.y * 0.5, 0)
+	add_child(mi)
+	mi.create_convex_collision()
 
 
 func _rodar() -> void:
 	var a := OS.get_cmdline_user_args()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	if a.has("conferir"):
 		for id in Mascotes.MASCOTES:
 			await _conferir(id)
 			await _conferir_lago(id)
+			await _conferir_alto(id)
 		natureza.free()
 		print("MASCOTES OK" if _erros.is_empty() else "MASCOTES COM ERRO: %s" % ", ".join(_erros))
 		get_tree().quit(0 if _erros.is_empty() else 1)
@@ -218,7 +237,7 @@ func _conferir(id: String) -> void:
 		var folga := p.y - chao(p)
 		if voa:
 			m["baixo"] = minf(m["baixo"], folga)
-		elif not PONTE.grow(1.5).has_point(Vector2(p.x, p.z)):
+		elif PONTE.grow(-1.0).has_point(Vector2(p.x, p.z)) or not PONTE.grow(1.5).has_point(Vector2(p.x, p.z)):
 			m["fora"] = maxf(m["fora"], absf(folga))
 		var ap: AnimationPlayer = masc.modelo._ap if masc.modelo is InimigoTripo else null
 		if ap != null:
@@ -286,3 +305,51 @@ func _conferir_lago(id: String) -> void:
 		masc = null
 	clima.estado_lago = "agua"
 	clima.seca = 0.0
+
+
+## Dono em cima de uma pedra (o mascote espera no chão) e de um muro alto e estreito, virando para fora no meio (o mascote fica
+## em cima dele). Na Fenda, com o dono pulando, o mascote não pula junto.
+func _conferir_alto(id: String) -> void:
+	if float(Mascotes.MASCOTES[id].get("voa", 0.0)) > 0.0:
+		return
+	var saiu := {"pedra": 0.0, "muro": 0.0, "fenda": 0.0}
+	for onde in saiu:
+		masc = MascoteCorpo.criar(self, id, Mascotes.MASCOTES[id], 0.75)
+		dono.position = {"pedra": PEDRA + Vector3(3, 0, 0), "muro": Vector3(MURO.position.x + 1.0, 0.0, MURO.end.y + 2.0), "fenda": Vector3(12, 0, 80)}[onde]
+		dono.position.y = 0.0
+		dono.facing = Vector3(-1, 0, 0) if onde == "pedra" else Vector3(1, 0, 0)
+		masc.aparecer(dono)
+		masmorra.la = onde == "fenda"
+		var t := 0.0
+		while t < 8.0:
+			await get_tree().process_frame
+			var delta := get_process_delta_time()
+			t += delta
+			var piso := 0.0
+			match onde:
+				"pedra":
+					if t > 1.0:
+						dono.position = PEDRA
+				"muro":
+					piso = MURO_Y
+					if t > 1.0:
+						dono.position = Vector3(minf(MURO.position.x + 1.0 + (t - 1.0) * 2.0, 1.0), MURO_Y, MURO.get_center().y)
+					if t > 4.5:
+						dono.facing = Vector3(0, 0, 1 if t < 6.5 else -1)
+				"fenda":
+					dono.position.y = 1.2 * absf(sin(t * 3.0))
+			masc.seguir(dono, delta)
+			if t > 3.0:
+				var q := masc.global_position
+				saiu[onde] = maxf(saiu[onde], absf(q.y - piso))
+				if onde == "muro":
+					# o corpo também tem de estar sobre o tampo, e não no ar ao lado dele
+					var perto_dele := Vector2(q.x, q.z).clamp(MURO.position, MURO.end)
+					saiu[onde] = maxf(saiu[onde], perto_dele.distance_to(Vector2(q.x, q.z)))
+		masc.queue_free()
+		masc = null
+		masmorra.la = false
+	print("%-9s fora do piso: pedra %.2f  muro %.2f  fenda %.2f" % [id, saiu["pedra"], saiu["muro"], saiu["fenda"]])
+	for onde in saiu:
+		if saiu[onde] > 0.1:
+			_erro(id, "%s: %.2f m fora do piso" % [onde, saiu[onde]])

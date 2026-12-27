@@ -20,10 +20,16 @@ const RASTROS := {
 	"sombra": {"textura": "fumaca_4x4", "luz": false, "lado": 0.34, "quantos": 16, "vida": 0.9, "sobe": 0.05, "gira": 20.0, "forca": 0.3, "cor": Color(0.1, 0.08, 0.16)},
 }
 
-## Lugar ao lado do dono (metros): para o lado e para trás. Na ponte ou na muralha, fica na fila atrás dele.
+## Lugar ao lado do dono (metros): para o lado e para trás. Com o dono em cima de alguma coisa (ponte, muralha, telhado,
+## pedra), vale o mais perto destes que tenha onde pisar na altura dele; sem nenhum, fica embaixo, no chão atrás dele.
 const LADO := 1.35
 const ATRAS := 1.0
 const FILA := 1.7
+const NO_ALTO := [Vector2(0, FILA), Vector2(LADO, 0.4), Vector2(-LADO, 0.4), Vector2(0, 1.0)]
+const DEGRAU := 1.3
+const DEGRAU_SOBE := 0.7
+## Velocidade máxima de subida e descida de quem anda (m/s): subir num muro vira um pulo.
+const PULO := 14.0
 ## Anda quando o lugar dele fica a mais de COMECA metros e para a PARA: com um limite só, piscava entre andar e parar.
 const COMECA := 0.95
 const PARA := 0.22
@@ -59,6 +65,11 @@ var _vel := Vector3.ZERO
 var _andando := false
 var _no_alto_s := 0.0
 var _na_ponte := false
+## Dono no alto: altura do piso no lugar escolhido (-INF = nenhum), e se o mascote está em cima de algo que não é o relevo.
+var _piso_lugar := -INF
+var _na_laje := false
+var _no_ar := false
+var _fora: Array[RID] = []
 var _t := randf() * 20.0
 var _parado_s := 0.0
 var _ronda := -1.0
@@ -149,6 +160,7 @@ func aparecer(p) -> void:
 		_posar(p, INF)
 		return
 	_na_ponte = _no_alto_s > 0.9
+	_ignorar(p)
 	global_position = _lugar(p)
 	global_position.y = _chao(p) + voa
 	rotation.y = Util.yaw_for(p.facing)
@@ -168,10 +180,11 @@ func seguir(p, delta: float) -> void:
 		_dono_vel = lerpf(_dono_vel, minf(Util.flat_dist(pos, _dono_ant) / delta, 30.0), clampf(delta * 8.0, 0.0, 1.0))
 	_dono_ant = pos
 	_parado_s = _parado_s + delta if _dono_vel < 0.4 else 0.0
+	_ignorar(p)
 	# pulo dura menos de um segundo; ponte, muralha e telhado seguram o dono no alto
-	_no_alto_s = _no_alto_s + delta if pos.y - _terreno(pos, pos.y) > 0.7 else 0.0
+	_no_alto_s = _no_alto_s + delta if not main.masmorra.dentro(pos) and pos.y - _terreno(pos, pos.y) > 0.7 else 0.0
 	_ver_ponte(p)
-	if global_position.distance_to(pos) > LONGE:
+	if Util.flat_dist(global_position, pos) > LONGE or absf(global_position.y - pos.y) > LONGE * 2.0:
 		aparecer(p)
 		return
 	if voa > 0.0:
@@ -193,11 +206,18 @@ func _posar(p, delta: float) -> void:
 
 # ---------------------------------------------------------------- onde fica o chão e o lugar dele
 
-## Altura do chão desenhado em `pos` (ou do gelo do lago); na Fenda, que não tem mapa, a do dono. Com `calado`, a água
-## também segura o mascote (natureza_viva.pisar).
+## O corpo do dono não conta como piso.
+func _ignorar(p) -> void:
+	if p is CollisionObject3D and (_fora.is_empty() or _fora[0] != p.get_rid()):
+		_fora = [p.get_rid()]
+
+
+## Altura do chão desenhado em `pos` (ou do gelo do lago). A Fenda não tem mapa: vale o piso que segura o dono. Com
+## `calado`, a água também segura o mascote (natureza_viva.pisar).
 func _terreno(pos: Vector3, do_dono: float, calado := INF) -> float:
 	if main.masmorra.dentro(pos) or main.relevo == null or not main.relevo.pronto:
-		return do_dono
+		var h := Util.piso(self, pos, do_dono + DEGRAU, do_dono - 8.0, _fora)
+		return h if h > -INF else do_dono
 	return main.natureza.pisar(pos, main.relevo.altura_malha(pos), calado)
 
 
@@ -206,8 +226,8 @@ func _calado() -> float:
 	return 0.0 if voa > 0.0 else _altura * CALADO
 
 
-## O dono está em cima de alguma coisa (ponte, muralha)? Ao descer, o mascote ainda precisa sair dela: até pisar em
-## terra, continua na altura do dono.
+## O dono está em cima de alguma coisa (ponte, muralha, pedra)? Depois que ele desce, continua valendo até o mascote
+## também pisar na terra.
 func _no_alto() -> bool:
 	return _na_ponte
 
@@ -215,24 +235,51 @@ func _no_alto() -> bool:
 func _ver_ponte(p) -> void:
 	if _no_alto_s > 0.9:
 		_na_ponte = true
-	elif _na_ponte and (main.masmorra.dentro(p.global_position) or global_position.y - voa - _terreno(global_position, p.global_position.y) < 0.6):
+	elif _na_ponte and (main.masmorra.dentro(p.global_position) or global_position.y - voa - _terreno(global_position, p.global_position.y, _calado()) < 0.6):
 		_na_ponte = false
 
 
 func _chao(p) -> float:
 	var do_dono: float = p.global_position.y
-	if _no_alto():
+	_na_laje = false
+	_no_ar = false
+	if not _no_alto():
+		return _terreno(global_position, do_dono, _calado())
+	if voa > 0.0:
 		return do_dono
-	return _terreno(global_position, do_dono, _calado())
+	var terra := _terreno(global_position, do_dono, _calado())
+	var chao := maxf(terra, Util.piso(self, global_position, maxf(do_dono, global_position.y) + DEGRAU, terra + 0.1, _fora))
+	_na_laje = chao > terra
+	# subindo com o dono, ou cortando por fora da beira: vai pelo ar até o lugar que tem piso
+	if _piso_lugar - chao > DEGRAU_SOBE:
+		_na_laje = true
+		_no_ar = true
+		return _piso_lugar
+	return chao
 
 
 func _lugar(p) -> Vector3:
 	var frente: Vector3 = p.facing
 	var lado := Vector3(-frente.z, 0, frente.x)
 	var longe := 1.35 if p.get("montado") == true else 1.0
-	if _no_alto():
-		return p.global_position - frente * FILA * longe
-	return p.global_position + (lado * LADO - frente * ATRAS) * longe
+	if not _no_alto():
+		return p.global_position + (lado * LADO - frente * ATRAS) * longe
+	var melhor: Vector3 = p.global_position - frente * FILA * longe
+	if voa > 0.0:
+		return melhor
+	_piso_lugar = -INF
+	var menos := INF
+	for v in NO_ALTO:
+		var q: Vector3 = p.global_position + (lado * v.x - frente * v.y) * longe
+		var d := Util.flat_dist(q, global_position)
+		if d >= menos:
+			continue
+		var h := Util.piso(self, q, q.y + DEGRAU, q.y - DEGRAU, _fora)
+		if h > -INF and h < q.y + DEGRAU_SOBE:
+			menos = d
+			melhor = q
+			_piso_lugar = h if h > _terreno(q, h) + 0.15 else -INF
+	return melhor
 
 
 # ---------------------------------------------------------------- quem anda
@@ -242,7 +289,7 @@ func _andar(p, delta: float) -> void:
 	var para := (alvo - global_position) * Vector3(1, 0, 1)
 	var d := para.length()
 	var do_dono := Util.flat_dist(global_position, p.global_position)
-	if _andando:
+	if _andando or _no_ar:
 		_andando = d > PARA
 	elif _dono_vel > 0.6 or do_dono > FOLGA_LONGE or do_dono < FOLGA_PERTO or (_no_alto() and d > COMECA):
 		_andando = d > COMECA
@@ -256,7 +303,7 @@ func _andar(p, delta: float) -> void:
 			quer = (quer - n * quer.dot(n)) + n * 0.8
 	_vel = _vel.move_toward(quer, ACEL * delta)
 	global_position += _vel * delta
-	global_position.y = lerpf(global_position.y, _chao(p), clampf(delta * 16.0, 0.0, 1.0))
+	global_position.y += clampf((_chao(p) - global_position.y) * clampf(delta * 16.0, 0.0, 1.0), -PULO * delta, PULO * delta)
 	var rapido := _vel.length()
 	if rapido > 0.25:
 		rotation.y = lerp_angle(rotation.y, Util.yaw_for(_vel / rapido), clampf(delta * 7.0, 0.0, 1.0))
@@ -270,7 +317,7 @@ func _andar(p, delta: float) -> void:
 ## O corpo de quem tem quatro patas ou mais acompanha a inclinação do chão embaixo dele.
 func _deitar_na_ladeira(delta: float) -> void:
 	var alvo := Vector3.ZERO
-	if not _no_alto():
+	if not _na_laje and not main.masmorra.dentro(global_position):
 		const R := 0.4
 		var f := -global_basis.z * R
 		var l := global_basis.x * R
