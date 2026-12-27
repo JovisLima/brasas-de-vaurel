@@ -96,27 +96,29 @@ O som dele se vê: o pó do chão para em figuras de sino (Chladni), mais agudas
 
 | Golpe | Aviso | Corpo | Efeito principal |
 |---|---|---|---|
-| `tapa` | roda 2,6 m | anda; palma aberta mole | coroa de lodo sobe em pontas e cai; poça fica |
+| `tapa` | roda 2,6 m | anda; palma aberta mole | coroa de lodo sobe em pontas e cai; a poça fica |
 | `abraco` | cone 70°, 8 m | anda; os dois braços fecham em concha | parede de lodo empurrada para a frente |
-| `barrigada` | roda 7 m à frente | planta; sobe e se joga de barriga | anel de lodo grosso abre e volta |
-| `cuspe` | três rodas | anda; o peito enche e a cabeça lança | três bolas de lodo em arco que deixam poça |
-| `geiser` | três rodas por jogador, em sequência | planta; enfia os braços no chão | jorros sobem sob os pés |
+| `barrigada` | roda 6,6 m à frente | planta; pula e se joga de barriga | anel de lodo abre, bate na beira e volta; ela fica caída |
+| `cuspe` | três rodas de 2 m | anda; o peito enche e a cabeça lança | três bolas de lodo em arco que deixam poça |
+| `geiser` | três rodas por jogador, em sequência | planta; enfia os braços no chão e bombeia | jorros sobem sob os pés |
 | `onda` (fase 2) | linha 14 × 10 m | planta; ergue os braços | onda de lodo alta corre pelo chão |
-| `dividir` | nenhum | anda | três bolhas incham no corpo e pulam |
+| `dividir` | nenhum | planta; estremece | três bolhas saltam do corpo e viram lodinhos |
 
 ## O Silêncio (o final: sombra, sino mudo, a única brasa)
 
-Ideia: os outros acendem, ele apaga. Cada golpe tira luz e som antes de bater.
+Ideia: os outros acendem, ele apaga. Cada golpe tira luz (mancha no chão e uma lâmpada que subtrai) e som antes de bater. A tinta é
+preta; o que a desenha é uma luz fria de um lado só. Ele flutua: a altura e o deslizar estão nos clipes.
 
 | Golpe | Aviso | Corpo | Efeito principal |
 |---|---|---|---|
-| `garras` | cone 90°, 7 m | anda; rasga de cima para baixo | quatro cortes de tinta negra com fio violeta |
-| `manto` | anel em volta do corpo | anda; gira o manto | saia de sombra se abre em pinceladas |
-| `maos` | roda 1,8 m por jogador | anda; fecha a mão devagar | mãos de sombra sobem do chão e fecham |
-| `onda_muda` | roda 12,5 m | planta; leva o dedo ao rosto, abre os braços | luz e som somem, cúpula preta incha e estoura sem barulho |
-| `lagrimas` | roda 2,6 m por jogador | anda; cabeça para cima | gotas negras caem com fio de tinta |
-| `sopro` (ato 3) | linha 16 m | planta; inclina e sopra | jorro de tinta com rachadura violeta |
-| `invocar` | nenhum | anda | rasgos no ar soltam os Enfumados |
+| `garras` (do ato 2 em diante, as duas mãos) | cone 90°, 7,4 m | desliza; rasga de cima para baixo, atravessado | quatro cortes de tinta ficam parados no ar e estalam; quatro riscos em arco no chão |
+| `manto` | anel de 4,9 a 9,4 m (colado nele não pega) | planta; enrola o pano e abre girando | saia de pinceladas no sentido do giro |
+| `maos` | três rodas de 1,9 m por jogador, em sequência | planta; mergulha os braços na própria sombra e puxa três vezes | a mão sobe do chão em volta de cada um e se fecha |
+| `onda_muda` | roda 12,5 m | planta; rege, puxando o som com as mãos, e corta | fios sobem da beira até as mãos, o mundo fica abafado e a cúpula de seda preta estoura sem barulho |
+| `lagrimas` (ato 2) | três rodas de 2,6 m por jogador | desliza; mãos no rosto | gota preta cai por um fio e abre em coroa |
+| `sopro` (ato 3) | linha 16 m | planta; enche o capuz e despeja | feixe de pinceladas corre do capuz ao fim da faixa |
+| `invocar` (ato 3) | nenhum | planta; abre o ar como cortina | dois rasgos; de cada um sai um Enfumado |
+| `ato` (troca de ato) | nenhum | desaba e se ergue | a luz some num raio de 17 m e a tinta irrompe em flor |
 
 ## Ordem de trabalho
 

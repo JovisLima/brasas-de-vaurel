@@ -179,14 +179,14 @@ const KITS := {
 	"silencio": {
 		# a garra desce atravessada, do alto até rente ao chão do outro lado; do segundo ato em diante vem a outra mão atrás
 		"garras": {"clipe": "garras", "lados": true, "bate": 28, "quadros": 56, "solta": 43, "anda": 1.0, "de": 1.5, "ate": 8.0, "vila": true, "segue": "garras_2", "segue_fase": 2,
-			"zonas": [{"forma": CONE, "a": 7.4, "b": 0.78, "c": 1.0, "dano": 1.4}]},
+			"zonas": [{"forma": CONE, "a": 7.4, "b": 0.78, "c": 1.0, "dano": 1.3}]},
 		"garras_2": {"clipe": "garras", "lados": true, "bate": 28, "quadros": 56, "solta": 43, "anda": 1.0, "de": 1.5, "ate": 8.0, "corrente": true,
 			"zonas": [{"forma": CONE, "a": 7.4, "b": 0.78, "c": 1.0, "dano": 1.2}]},
 		# enrola o manto no corpo e abre a saia rodando: colado nele, por baixo do pano, não pega
-		"manto": {"clipe": "manto", "bate": 36, "quadros": 82, "solta": 60, "anda": 0.0, "de": 4.0, "ate": 9.6, "cd": 6.0, "torce": 0.0,
-			"zonas": [{"forma": RODA, "a": 9.4, "b": 4.9, "dano": 1.5}]},
+		"manto": {"clipe": "manto", "bate": 36, "quadros": 82, "solta": 60, "anda": 0.0, "de": 3.0, "ate": 9.6, "cd": 5.0, "torce": 0.0,
+			"zonas": [{"forma": RODA, "a": 9.4, "b": 4.9, "dano": 1.4}]},
 		# mergulha os braços na própria sombra e puxa três vezes: a mão sobe do chão em volta de cada um e se fecha
-		"maos": {"clipe": "maos", "bate": 36, "quadros": 104, "solta": 80, "anda": 0.0, "de": 0.0, "ate": 19.0, "cd": 10.0, "peso": 1.3, "troca": true, "antecipa": 0.25, "no_ritmo": true,
+		"maos": {"clipe": "maos", "bate": 36, "quadros": 104, "solta": 80, "anda": 0.0, "de": 0.0, "ate": 19.0, "cd": 9.0, "peso": 1.3, "troca": true, "antecipa": 0.25, "no_ritmo": true,
 			"zonas": [{"forma": RODA, "em": "cada", "a": 1.9, "dano": 0.8}, {"forma": RODA, "em": "cada", "lado": -2.9, "a": 1.9, "t": 0.5, "dano": 0.8},
 				{"forma": RODA, "em": "cada", "lado": 2.9, "a": 1.9, "t": 1.0, "dano": 0.8}]},
 		# rege: puxa o som do mundo para as mãos por dois segundos e corta. A Onda Muda (saia do círculo)
