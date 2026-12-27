@@ -466,6 +466,8 @@ const ACTIONS := {
 	"mapa": [KEY_M],
 	"arma_especial": [KEY_Q],
 	"arma_suprema": [KEY_C],
+	# só o Bardo: o acorde C da harpa (para as outras classes o botão do meio marca no mapa)
+	"acorde": [-MOUSE_BUTTON_MIDDLE],
 	"modo_foto": [KEY_P],
 }
 ## Muda quando o padrão das teclas muda de lugar: as trocas salvas antes disso são refeitas (_migrar_teclas).
@@ -478,7 +480,7 @@ const JOY_BUTTONS := [
 	["attack", JOY_BUTTON_A], ["interact", JOY_BUTTON_X], ["skill", JOY_BUTTON_Y],
 	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
 	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["skill2", JOY_BUTTON_BACK],
-	["ping", JOY_BUTTON_DPAD_UP], ["frasco", JOY_BUTTON_DPAD_DOWN],
+	["ping", JOY_BUTTON_DPAD_UP], ["acorde", JOY_BUTTON_DPAD_UP], ["frasco", JOY_BUTTON_DPAD_DOWN],
 	["arma_especial", JOY_BUTTON_DPAD_RIGHT], ["arma_suprema", JOY_BUTTON_DPAD_LEFT],
 	["restart", JOY_BUTTON_START], ["efeitos", JOY_BUTTON_RIGHT_STICK],
 	# no controle o ataque pesado é segurar o A (player.gd), como o golpe carregado de antes
@@ -496,7 +498,7 @@ const JOY_AXES := [
 ## Ações que dá para trocar de tecla no menu Controles, com o nome que aparece lá.
 const NOMES_ACOES := [
 	["move_up", "Andar para cima"], ["move_down", "Andar para baixo"], ["move_left", "Andar para a esquerda"], ["move_right", "Andar para a direita"],
-	["attack", "Combo da arma"], ["ataque_pesado", "Ataque pesado"], ["trocar_arma", "Trocar de arma"], ["interact", "Falar e interagir"], ["skill", "Habilidade"], ["skill2", "Segunda habilidade"], ["frasco", "Frasco de Brasa (cura)"], ["arvore", "Árvore de habilidades"], ["dash", "Rolar"], ["montar", "Montar"],
+	["attack", "Combo da arma"], ["ataque_pesado", "Ataque pesado"], ["trocar_arma", "Trocar de arma"], ["interact", "Falar e interagir"], ["skill", "Habilidade"], ["skill2", "Segunda habilidade"], ["acorde", "Acorde da harpa (Bardo)"], ["frasco", "Frasco de Brasa (cura)"], ["arvore", "Árvore de habilidades"], ["dash", "Rolar"], ["montar", "Montar"],
 	["build_wall", "Erguer muro"], ["build_tower", "Erguer torre-brasa"], ["build_trap", "Armadilha"],
 	["arma_especial", "Especial da arma lendária"], ["arma_suprema", "Suprema da arma lendária"],
 	["melhorar", "Melhorar (torre, portão, vigia, NPC)"], ["inventario", "Inventário"], ["retorno", "Voltar para a vila (emergência)"],
@@ -513,6 +515,7 @@ const JOY_NOMES := {
 ## Nome dos botões do mouse nos avisos e no menu Controles (os números são do MouseButton da Godot).
 const MOUSE_NOMES := {MOUSE_BUTTON_LEFT: "Botão esquerdo", MOUSE_BUTTON_RIGHT: "Botão direito", MOUSE_BUTTON_MIDDLE: "Botão do meio",
 	MOUSE_BUTTON_XBUTTON1: "Botão lateral 1", MOUSE_BUTTON_XBUTTON2: "Botão lateral 2"}
+const MOUSE_CURTOS := {MOUSE_BUTTON_LEFT: "Esq.", MOUSE_BUTTON_RIGHT: "Dir.", MOUSE_BUTTON_MIDDLE: "Meio"}
 ## Tamanhos do texto e da interface (%).
 const TAMANHOS_TEXTO := [100, 115, 130, 150]
 
@@ -639,6 +642,15 @@ func tecla(action: String) -> String:
 	if k == 0:
 		return "?"
 	return nome_da_tecla(k)
+
+
+## O mesmo nome, curto, para os espaços das habilidades: "Meio" em vez de "Botão do meio".
+func tecla_curta(action: String) -> String:
+	if not usando_controle:
+		var k := tecla_principal(action)
+		if MOUSE_CURTOS.has(-k):
+			return MOUSE_CURTOS[-k]
+	return tecla(action)
 
 
 static func nome_da_tecla(k: int) -> String:

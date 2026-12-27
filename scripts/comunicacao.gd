@@ -46,7 +46,8 @@ func _process(delta: float) -> void:
 	for i in EMOTES.size():
 		if Input.is_action_just_pressed("emote_%d" % (i + 1)):
 			pedir_emote(i)
-	if Input.is_action_just_pressed("ping"):
+	# o botão do meio (e o direcional para cima) do Bardo é o acorde C: a marca dele fica na outra tecla
+	if Input.is_action_just_pressed("ping") and not (main.player.bardo.eh() and Input.is_action_just_pressed("acorde")):
 		pedir_ping(ponto_do_cursor())
 
 

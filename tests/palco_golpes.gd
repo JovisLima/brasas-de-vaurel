@@ -21,7 +21,7 @@ const Harpa = preload("res://scripts/camada_harpa.gd")
 const Escudo = preload("res://scripts/escudo.gd")
 
 ## O efeito que o jogo solta no acerto de cada habilidade: [tipo, raio, duração, extra...] (hab_arma.gd e player.gd).
-## "frente", "alvo" e "alvos" viram a direção, o primeiro inimigo e a lista deles.
+## "frente", "alvo", "longe" e "alvos" viram a direção, o primeiro inimigo, o último e a lista deles.
 const EFEITOS := {
 	"corte_do_sino": ["corte", 8.0, 0.0, "frente"], "sino_rachado": ["explosao", 6.0, 0.0],
 	"casco_partilhado": ["escudo", 7.0, 1.2], "muralha_carapaca": ["muralha", 8.0, 3.0],
@@ -34,6 +34,7 @@ const EFEITOS := {
 	"circulo_de_sal": ["circulo_sal", 4.0, 6.0], "socorro_da_mare": ["socorro", 9.0, 0.0],
 	"passo_de_nevoa": ["nevoa", 1.0, 3.0], "badalada": ["badalada_classe", 9.0, 8.0],
 	"dobre_protetor": ["reparo", 10.0, 0.0, "alvos"], "armar": ["armar", 1.0, 0.0], "erguer_torre": ["torre", 2.0, 0.0],
+	"acorde_c": ["acorde_c", 1.0, 0.2, "frente", "longe", true], "acorde_d": ["acorde_d", 7.0, 0.0, "frente"], "acorde_e": ["acorde_e", 6.5, 0.0, "frente"],
 	"cancao": ["cancao", 9.0, 10.0], "refrao": ["refrao", 9.0, 6.0], "laco": ["laco", 1.0, 0.0], "rede": ["rede", 7.0, 2.0],
 	"investida_escudo": ["investida", 5.5, 0.37, "frente"], "muralha_viva": ["muralha_viva", 6.0, 3.0],
 }
@@ -325,6 +326,8 @@ func _soltar(ef: Array) -> void:
 				return p.facing
 			"alvo":
 				return alvo.global_position + Vector3(0, 1.0, 0)
+			"longe":
+				return inimigos[-1] + Vector3(0, 1.0, 0)
 			"alvos":
 				return inimigos
 		return x)
@@ -376,7 +379,7 @@ func _golpes(arma: String, pedido: String) -> Array:
 			"habilidades":
 				r.append_array(Combos.LENDARIAS.get(arma, []))
 			"classes":
-				r.append_array(EFEITOS.keys().slice(12, 27))
+				r.append_array(EFEITOS.keys().slice(12, 30))
 			_:
 				r.append(g)
 	return r

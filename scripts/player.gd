@@ -18,6 +18,7 @@ const Corpo = preload("res://scripts/corpo.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 const Escudo = preload("res://scripts/escudo.gd")
 const Baluarte = preload("res://scripts/baluarte.gd")
+const Bardo = preload("res://scripts/bardo.gd")
 const EstadosElementais = preload("res://scripts/estados_elementais.gd")
 const ALTURA := 1.85
 const PaisagemSonora = preload("res://scripts/paisagem_sonora.gd")
@@ -147,6 +148,7 @@ var oficio := "fundidor":
 			return
 		oficio = v
 		baluarte.parar()
+		bardo.parar()
 		# cada ofício tem o seu personagem do Tripo
 		if is_node_ready():
 			_montar_modelo()
@@ -196,6 +198,8 @@ var weapon: Node3D
 ## Baluarte: o escudo no corpo (null nas outras classes) e as regras da classe (baluarte.gd).
 var escudo_no: Node3D
 var baluarte := Baluarte.new(self)
+## Bardo: os acordes da harpa e as Harmonias que este jogador recebeu (bardo.gd).
+var bardo := Bardo.new(self)
 var armor_parts: Array = []
 ## Golpes que acertaram (o Badalo do Arauto badala a cada 5).
 var hit_count := 0
@@ -903,6 +907,7 @@ func _physics_process(delta: float) -> void:
 	attack_cd -= delta
 	skill_cd -= delta
 	skill2_cd -= delta
+	bardo.passo(delta)
 	frasco_cd -= delta
 
 	_passo_da_troca(delta)
@@ -913,6 +918,8 @@ func _physics_process(delta: float) -> void:
 		for acao in ["skill", "skill2", "arma_especial", "arma_suprema"]:
 			if Input.is_action_just_pressed(acao) and dados_da_mira(acao).is_empty():
 				usar_habilidade(acao)
+		if bardo.eh() and Input.is_action_just_pressed("acorde"):
+			usar_habilidade("acorde")
 		if Input.is_action_just_pressed("frasco"):
 			usar_frasco()
 		if Input.is_action_just_pressed("trocar_arma"):
@@ -1003,10 +1010,10 @@ func foto_efeitos() -> Array:
 	var intocavel := esquiva_left if esquiva_left > ROLL_TIME + 0.05 else 0.0
 	if areas.is_empty() and maxf(maxf(maxf(protecao_left, revide_left), maxf(abates_left, pele_left)),
 			maxf(maxf(pouso_left, escudo_left), maxf(maxf(refrao_guerra_left, hino_left), maxf(intocavel, cancao_left)))) <= 0.0 \
-			and not baluarte.ativo() and males.is_empty():
+			and not baluarte.ativo() and not bardo.ativo() and males.is_empty():
 		return []
 	return [protecao, protecao_left, revide_left, abates_left, abates_seguidos, pele_left, pouso_left, escudo_left,
-		refrao_guerra_left, hino_left, intocavel, cancao_cura, areas, baluarte.foto(), males]
+		refrao_guerra_left, hino_left, intocavel, cancao_cura, areas, baluarte.foto(), males, bardo.foto()]
 
 
 ## Convidado: recebe foto_efeitos() do próprio personagem.
@@ -1028,6 +1035,7 @@ func aplicar_efeitos(f: Array) -> void:
 	areas = Dictionary(f[12]).duplicate(true) if tem else {}
 	baluarte.aplicar(f[13] if f.size() > 13 else [])
 	males = Dictionary(f[14]).duplicate() if f.size() > 14 else {}
+	bardo.aplicar(f[15] if f.size() > 15 else [])
 
 
 ## Personagem de outro jogador: segue a posição que chega pela rede.
@@ -1036,6 +1044,7 @@ func _processo_remoto(delta: float) -> void:
 		attack_cd -= delta
 		skill_cd -= delta
 		skill2_cd -= delta
+		bardo.passo(delta)
 		esquiva_left -= delta
 		confused_left -= delta
 		slow_left -= delta
@@ -1722,8 +1731,18 @@ func usar_habilidade(acao: String) -> void:
 		return
 	_quer_hab = ""
 	var nome := Combos.habilidade(acao, weapon_id, oficio)
-	if nome == "" or not _habilidade_pronta(acao) or montado or escalando or corpo == null or corpo.coreo == null:
-		_soltar_habilidade(acao)  # sem movimento próprio; ou ainda não pode, e quem solta diz por quê
+	var pronta := _habilidade_pronta(acao)
+	if bardo.eh() and bardo.ACAO.has(acao):
+		nome = bardo.golpe(acao, pronta)
+		if nome == "" and acao == "acorde":
+			_quer_hab = acao  # recarga curta: o acorde sai assim que puder
+			_quer_hab_t = HAB_BUFFER
+			return
+		pronta = nome != ""
+		if nome in ["acorde_c", "acorde_e"]:
+			_mirar(bardo.NOTA_ALCANCE if nome == "acorde_c" else bardo.ONDA_ALCANCE)
+	if nome == "" or not pronta or montado or escalando or corpo == null or corpo.coreo == null:
+		_soltar_habilidade(acao, nome)  # sem movimento próprio; ou ainda não pode, e quem solta diz por quê
 		return
 	_anim_golpe(false, true, nome)
 	var f: Dictionary = corpo.feito(nome)
@@ -1740,10 +1759,14 @@ func usar_habilidade(acao: String) -> void:
 		return
 	_golpe_pendente = false
 	if not dead:
-		_soltar_habilidade(acao)
+		_soltar_habilidade(acao, nome)
 
 
-func _soltar_habilidade(acao: String) -> void:
+## `nome` é o movimento que foi feito: o Bardo pode ter tocado só o acorde, sem a habilidade grande.
+func _soltar_habilidade(acao: String, nome: String = "") -> void:
+	if nome.begins_with("acorde_"):
+		bardo.tocar(nome.right(1))
+		return
 	match acao:
 		"arma_especial", "arma_suprema":
 			usar_arma(acao == "arma_suprema")
@@ -2066,7 +2089,7 @@ func damage_mult() -> float:
 		m *= 1.15
 	if hino_left > 0.0:
 		m *= 1.2
-	m *= baluarte.forca()
+	m *= baluarte.forca() * bardo.forca()
 	if talento("defensor") > 0.0 and dentro_da_vila():
 		m *= 1.0 + talento("defensor")
 	if perto_de_bardo():
@@ -2177,6 +2200,7 @@ func _tempo_da_arvore(delta: float) -> void:
 	refrao_guerra_left -= delta
 	hino_left -= delta
 	baluarte.contar(delta)
+	bardo.contar(delta)
 	if pele_left > 0.0:
 		pele_left -= delta
 		if pele_left <= 0.0 and talento("pele_onda") > 0.0:
@@ -2275,6 +2299,8 @@ func _use_skill() -> void:
 			baluarte.investir()
 		skill_cd = recarga_habilidade()
 		Rede.acao.rpc_id(1, "habilidade", [facing])
+		if bardo.eh():
+			bardo.somar("e")
 		return
 	if oficio == "fundidor":
 		skill_cd = recarga_habilidade()
@@ -2297,6 +2323,7 @@ func _use_skill() -> void:
 		cantando_left = CANCAO_TEMPO
 		_cancao_tick = 0.0
 		mostrar_notas(true)
+		bardo.somar("e")
 	elif oficio == "batedor":
 		_sling()
 	elif oficio == "curandeira":
@@ -2460,6 +2487,8 @@ func _use_skill2() -> void:
 			_saltar()
 		skill2_cd = recarga_q2()
 		Rede.acao.rpc_id(1, "habilidade2", [facing])
+		if bardo.eh():
+			bardo.somar("d")
 		return
 	efeito_q2()
 
@@ -2529,6 +2558,7 @@ func efeito_q2() -> void:
 						p.refrao_guerra_left = 6.0 + talento("refrao_tempo")
 					p.slow_left = 0.0
 					p.confused_left = 0.0
+			bardo.somar("d")
 		"cacador":
 			var rede := 7.0 + talento("rede_raio")
 			_efeito("rede", global_position, rede, 2.0)
@@ -2627,7 +2657,7 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 		amount *= from.estados.machuca()
 	amount = baluarte.aparar(amount, from)
 	var escudo := maxf(protecao if protecao_left > 0.0 else 0.0, ESCUDO_ALIADO if escudo_left > 0.0 else 0.0)
-	amount *= 1.0 - escudo
+	amount *= (1.0 - escudo) * bardo.passa()
 	if mist_left > 0.0:
 		amount *= 1.0 - talento("manto")
 	if talento("defensor") > 0.0 and dentro_da_vila():
@@ -2784,6 +2814,7 @@ func cair_morto() -> void:
 	pele_left = 0.0
 	abates_left = 0.0
 	baluarte.parar()
+	bardo.parar()
 	Modelos.tocar(modelo, "death", 0.05)
 	if corpo != null:
 		corpo.morto = true

@@ -4816,6 +4816,7 @@ func _update_hud() -> void:
 		"frag": Game.fragments, "chips": chips, "efeitos": _efeitos_do_jogador(),
 		"skill": ceil(player.skill_cd), "skill_pronto": player.skill_ready(),
 		"skill2": ceil(player.skill2_cd) if player.tem_q2() else -1.0,
+		"bardo": player.bardo.para_a_tela() if player.bardo.eh() else {},
 		"frasco": Vector2i(player.frasco, player.frasco_max()),
 		"arma": _texto_arma_hud() if lendaria else String(w.get("nome", "")),
 		"arma_icone": icone_arma(player.weapon_id),
@@ -6319,6 +6320,10 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 				if args.size() > 0 and args[0] is Vector3:
 					p.facing = args[0]
 				p._use_skill()
+		"acorde":
+			if not p.dead and p.bardo.eh():
+				p.facing = args[1]
+				p.bardo.tocar(String(args[0]))
 		"frasco":
 			p.beber_frasco()
 		"habilidade2":

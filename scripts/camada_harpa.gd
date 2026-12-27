@@ -1,6 +1,6 @@
 ## A harpa do Bardo no corpo do jogador (corpo.gd): os acordes, a Canção, o Refrão, andar com ela na mão e guardá-la.
 ## É um SkeletonModifier3D depois dos gestos (camada_acoes.gd) e antes do suaviza_corpo.gd, que faz as passagens. Os
-## movimentos são os clipes do usuário, cortados e assentados no chão por tools/blender/anim_bardo.py (golpes/bardo.glb).
+## movimentos são os clipes do usuário, cortados e assentados no chão por tools/blender/anim_usuario.py (golpes/bardo.glb).
 ## A harpa mora nas costas. Tocar a traz para a mão esquerda e manda a arma para as costas; ela fica na mão FICA segundos
 ## depois do último acorde e volta com o gesto de guardar. Atacar, montar, escalar ou beber devolvem a arma na hora.
 ## Só visual: quem conta acordes e bônus é o bardo.gd. No coop os toques chegam como golpe ("golpe:acorde_c:n").
@@ -111,6 +111,8 @@ func na_mao() -> bool:
 func tocar() -> void:
 	_fica = FICA
 	_por(MAO)
+	if corpo.dono != null and corpo.dono.has_method("evento_do_golpe"):
+		corpo.dono.evento_do_golpe(corpo.golpe, [0.0, "comeca"])
 
 
 ## A mão precisa da arma já (ataque, sela, gesto): a harpa volta às costas sem gesto.

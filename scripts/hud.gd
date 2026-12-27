@@ -16,6 +16,7 @@ const Ganhos = preload("res://scripts/ganhos.gd")
 const FaixaEfeitos = preload("res://scripts/faixa_efeitos.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 const ArvoreTela = preload("res://scripts/arvore_tela.gd")
+const Bardo = preload("res://scripts/bardo.gd")
 
 ## [id, nome, cor, ícone]
 const RECURSOS := [
@@ -106,6 +107,9 @@ var slot_arma: Slot
 var slot_q: Slot
 var slot_r: Slot
 var slot_frasco: Slot
+## Bardo: o espaço do botão do meio e as três Harmonias em cima dos espaços (escondidos nas outras classes).
+var slot_acorde: Slot
+var harmonias: Harmonias
 var slot_armadura: Slot
 var slot_traje: Slot
 var slot_comida: Slot
@@ -585,13 +589,22 @@ func _montar_voce() -> void:
 	# arma e habilidades, à esquerda
 	var esq := HBoxContainer.new()
 	esq.add_theme_constant_override("separation", 8)
-	esq.position = Vector2(108, 34)
+	esq.position = Vector2(36, 34)
 	esq.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# largura dos 4 espaços, encostados no cartão: com um escondido não fica buraco
-	esq.size = Vector2(4 * 64 + 3 * 8, 64)
+	# largura dos 5 espaços, encostados no cartão: com um escondido não fica buraco
+	esq.size = Vector2(5 * 64 + 4 * 8, 64)
 	esq.alignment = BoxContainer.ALIGNMENT_END
 	bloco.add_child(esq)
 	slot_arma = _slot(esq, "machado", "arma_especial")
+	# só o Bardo: o acorde do botão do meio e, em cima dos espaços, as Harmonias que os acordes fecham
+	slot_acorde = _slot(esq, "sino", "acorde")
+	_habilidade(slot_acorde, ArvoreTela.icone("bardo_o10"))
+	slot_acorde.visible = false
+	harmonias = Harmonias.new()
+	harmonias.position = Vector2(36, -12)
+	harmonias.size = Vector2(5 * 64 + 4 * 8, 30)
+	harmonias.visible = false
+	bloco.add_child(harmonias)
 	slot_q = _slot(esq, "brasa", "skill")
 	slot_r = _slot(esq, "fio", "skill2")
 	slot_frasco = _slot(esq, "pocao", "frasco")
@@ -794,6 +807,7 @@ func set_estado(d: Dictionary) -> void:
 	var s2 := float(d.get("skill2", -1.0))
 	slot_r.travado = s2 < 0.0
 	slot_r.atualizar(maxf(s2, 0.0))
+	_acordes(d.get("bardo", {}))
 	if d.has("frasco"):
 		var fr: Vector2i = d["frasco"]
 		slot_frasco.travado = fr.x <= 0
@@ -817,13 +831,30 @@ func set_estado(d: Dictionary) -> void:
 	slot_arvore.destaque = pts > 0
 	slot_arvore.atualizar(0.0, "+%d" % pts if pts > 0 else "")
 	mostrar_aos_poucos(bool(d.get("aos_poucos", false)), {
-		slot_r: s2 >= 0.0, slot_armadura: slot_armadura.dica != "", slot_traje: traje != "", slot_comida: not ref.is_empty(),
+		slot_r: s2 >= 0.0 or slot_acorde.visible, slot_armadura: slot_armadura.dica != "", slot_traje: traje != "", slot_comida: not ref.is_empty(),
 		slot_arvore: pts > 0 or int(d.get("nivel", 1)) > 1, frag_box: int(d["frag"]) > 0 or int(d["dia"]) >= 4,
 	})
 	# objetivo da vez (quando nenhum texto foi pedido)
 	var padrao: Array = d.get("objetivo", [])
 	objetivo_padrao.text = String(padrao[1]) if padrao.size() > 1 else ""
 	_atualizar_objetivo(String(padrao[0]) if padrao.size() > 0 else "")
+
+
+## Acordes do Bardo (bardo.gd): {"tocados", "cd", "fechou", "fechou_n"}; vazio nas outras classes.
+func _acordes(b: Dictionary) -> void:
+	var eh := not b.is_empty()
+	slot_acorde.visible = eh
+	harmonias.visible = eh
+	for par in [[slot_acorde, "c"], [slot_r, "d"], [slot_q, "e"]]:
+		par[0].nota = par[1] if eh else ""
+		par[0].nota_pronta = eh and float(b["cd"][par[1]]) <= 0.0
+		par[0].queue_redraw()
+	if not eh:
+		return
+	slot_r.travado = false  # sem o Refrão, a tecla ainda soa o acorde
+	slot_acorde.dica = "Acorde C da harpa"
+	slot_acorde.atualizar(0.0)
+	harmonias.mostrar(b)
 
 
 ## Quem está aprendendo só vê cada espaço da HUD quando ele passa a servir para algo; o que já apareceu fica.
@@ -1177,6 +1208,9 @@ class Slot extends Control:
 	var reserva: Texture2D
 	## 0–1: barrinha embaixo (fúria da arma lendária); < 0 esconde.
 	var barra := -1.0
+	## Bardo: o acorde que esta tecla soa ("c", "d", "e") e se ele já pode soar.
+	var nota := ""
+	var nota_pronta := false
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1227,8 +1261,10 @@ class Slot extends Control:
 			draw_texture_rect(selo, Rect2(Vector2(size.x - 23.0, 1.0), Vector2(22, 22)), false)
 		if canto != "":
 			_texto(canto, Vector2(size.x - 4.0, size.y - 6.0), 14, Tema.BRASA_CLARA if destaque else Color(0.96, 0.91, 0.83), true)
+		if nota != "":
+			Harmonias.desenhar_nota(self, Vector2(size.x - 9.0, size.y - 9.0), 10.0, nota, 1.0 if nota_pronta else 0.0)
 		if acao != "":
-			var tecla := tr(Game.tecla(acao))
+			var tecla := tr(Game.tecla_curta(acao))
 			if tecla.length() > 5:
 				tecla = tecla.substr(0, 5)
 			var fonte := get_theme_default_font()
@@ -1249,3 +1285,68 @@ class Slot extends Control:
 		var p := pos - Vector2(w if direita else w / 2.0, 0)
 		draw_string_outline(fonte, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 5, Color(0, 0, 0, 0.9))
 		draw_string(fonte, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
+
+
+## As três Harmonias do Bardo, com os acordes de cada uma: os já soados acendem e as que não dá mais para fechar apagam.
+class Harmonias extends Control:
+	const ICONES := {"ataque": "espada", "cura": "coracao", "defesa": "escudo"}
+	const RAIO := 9.0
+	const PASSO := 21.0
+	const LARGO := 3 * PASSO + 26.0
+	const VAO := 14.0
+	const BRILHO := 0.9
+	var estado := {}
+	var _n := 0
+	var _brilho := 0.0
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func mostrar(b: Dictionary) -> void:
+		estado = b
+		if int(b["fechou_n"]) != _n:
+			_n = int(b["fechou_n"])
+			_brilho = BRILHO
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if _brilho > 0.0:
+			_brilho -= delta
+			queue_redraw()
+
+	func _draw() -> void:
+		if estado.is_empty():
+			return
+		var tocados := String(estado["tocados"])
+		var total := 3 * LARGO + 2 * VAO
+		var fundo := StyleBoxFlat.new()
+		fundo.bg_color = Color(0.07, 0.06, 0.07, 0.72)
+		fundo.set_corner_radius_all(15)
+		fundo.anti_aliasing = true
+		draw_style_box(fundo, Rect2(Vector2(size.x - total - 20.0, 0.0), Vector2(total + 20.0, size.y)))
+		var x := size.x - total - 10.0
+		for nome in Bardo.HARMONIAS:
+			var acordes := String(Bardo.HARMONIAS[nome])
+			var serve := acordes.begins_with(tocados)
+			var acesa: float = clampf(_brilho / BRILHO, 0.0, 1.0) if nome == String(estado["fechou"]) else 0.0
+			var forte := 1.0 if serve or acesa > 0.0 else 0.3
+			for i in acordes.length():
+				var toca := 1.0 if acesa > 0.0 or (serve and i < tocados.length()) else 0.0
+				desenhar_nota(self, Vector2(x + RAIO + 1.0 + i * PASSO, size.y / 2.0), RAIO + acesa * 1.5, acordes[i], toca, forte)
+			var lado := 24.0 + acesa * 6.0
+			var c := Vector2(x + 3 * PASSO + 12.0, size.y / 2.0)
+			draw_texture_rect(Tema.icone(ICONES[nome]), Rect2(c - Vector2(lado, lado) / 2.0, Vector2(lado, lado)), false, Color(1.0, 1.0, 1.0, forte if tocados != "" or acesa > 0.0 else 0.8))
+			x += LARGO + VAO
+
+	## Bolinha com a letra do acorde: cheia e clara se já soou (ou está pronta), só o aro se não.
+	static func desenhar_nota(em: Control, c: Vector2, raio: float, letra: String, cheia: float, forte: float = 1.0) -> void:
+		var cor: Color = Bardo.CORES[letra]
+		em.draw_circle(c, raio + 1.0, Color(0.05, 0.04, 0.05, 0.9 * forte), true, -1.0, true)
+		em.draw_circle(c, raio - 1.0, Color(cor.lerp(Color(0.12, 0.1, 0.12), 0.0 if cheia > 0.5 else 0.72), forte), true, -1.0, true)
+		em.draw_arc(c, raio - 0.5, 0.0, TAU, 24, Color(cor, forte), 1.5, true)
+		var fonte := em.get_theme_default_font()
+		var tam := int(raio * 1.45)
+		var t := letra.to_upper()
+		var w := fonte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+		var tinta := Color(0.1, 0.07, 0.05) if cheia > 0.5 else cor.lightened(0.45)
+		em.draw_string(fonte, c + Vector2(-w / 2.0, tam * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(tinta, forte))
