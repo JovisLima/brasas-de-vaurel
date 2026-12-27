@@ -60,14 +60,14 @@ func _texto(id: String) -> String:
 			var mover := "o analógico esquerdo" if Game.usando_controle else "%s %s %s %s" % [Game.tecla("move_up"), Game.tecla("move_left"), Game.tecla("move_down"), Game.tecla("move_right")]
 			return "Ande com %s até um galho ou pedrinha e pegue com %s." % [mover, Game.tecla("interact")]
 		"golpear":
-			return "Golpeie uma árvore ou pedra com %s. De mãos nuas, 3 golpes dão 1 material." % atacar
+			return "Golpeie uma árvore ou pedra com %s. Sem machado, 3 golpes dão 1 material." % atacar
 		"pesado":
 			if dois_golpes:
 				return "Dê um ataque pesado com %s." % Game.tecla("ataque_pesado")
 			return "Segure %s até brilhar e solte: é o golpe carregado." % atacar
 		"rolar":
 			return "Aperte %s para rolar e escapar dos golpes." % Game.tecla("dash")
-	return "Use a habilidade do seu ofício com %s. Ela volta sozinha depois de um tempo." % Game.tecla("skill")
+	return "Use a habilidade da sua classe com %s. Ela volta sozinha depois de um tempo." % Game.tecla("skill")
 
 
 func texto_atual() -> String:

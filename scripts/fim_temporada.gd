@@ -1,12 +1,12 @@
 ## Tela do fim da temporada (ganha ou perdida, solo e coop; cada computador mostra a sua).
 ## Abre por cima do jogo alguns segundos depois do fim, com animação que dá para pular (clique ou tecla):
 ## 1. o título (Vitória / O Sino se apagou), a noite e os colossos;
-## 2. o XP ganho contando e a barra do nível do seu ofício subindo, com o sino a cada nível novo;
+## 2. o XP da partida contando e a barra do nível da sua classe subindo desde o 1, com o sino a cada nível novo;
 ## 3. de onde veio o XP (coleta, obras, aliados, fim da temporada e o resto);
 ## 4. o que foi conquistado (conquistas, mascote, título de renome, Lascas de Sino, destaques do grupo);
-## 5. o que ficou liberado para a próxima (ofícios, cores, modificadores, dificuldades, peças da loja, pontos da árvore)
-##    e qual é o próximo desbloqueio.
-## Para isso guarda uma "foto" da conta quando a temporada começa (XP, renome, Lascas, conquistas, mascotes) e
+## 5. o que ficou liberado para a próxima (classes, cores, modificadores, dificuldades, peças da loja) e quais são os
+##    próximos desbloqueios. O nível e a árvore são da partida: a próxima começa do nível 1.
+## Para isso guarda uma "foto" da conta quando a temporada começa (renome, Lascas, conquistas, mascotes, classes) e
 ## compara no fim. O resumo vai junto do diário na conta, para rever pelo menu principal.
 extends CanvasLayer
 
@@ -74,29 +74,30 @@ func _process(delta: float) -> void:
 
 ## Guarda como a conta estava no começo da temporada.
 func tirar_foto() -> void:
-	var xps := {}
-	for o in Game.OFICIOS:
-		xps[o] = Progressao.xp_de(o)
 	inicio = {
-		"xps": xps, "renome": Save.renome(), "titulo": Save.nivel_renome(),
+		"renome": Save.renome(), "titulo": Save.nivel_renome(),
 		"lascas": int(Save.account.get("lascas", 0)),
 		"conquistas": Array(Save.account.get("conquistas", [])).duplicate(),
 		"mascotes": Array(Save.account.get("mascotes", [])).duplicate(),
+		"classes": Array(Save.account.get("classes", [])).duplicate(),
 	}
 
 
 ## Compara a foto com a conta agora e monta o resumo deste computador.
 func resumo_agora() -> Dictionary:
-	# o ofício é o que está jogando agora (no convidado ele chega do anfitrião depois do começo)
+	# a classe é a que está jogando agora (no convidado ela chega do anfitrião depois do começo)
 	var of := String(main.player.oficio) if main != null and main.player != null else Progressao.oficio_escolhido()
 	var r := {
 		"oficio": of,
-		"xp_ini": int(Dictionary(inicio.get("xps", {})).get(of, Progressao.xp_de(of))), "xp_fim": Progressao.xp_de(of),
+		"xp_ini": 0, "xp_fim": Progressao.xp_de(of),
 		"renome_ini": int(inicio.get("renome", Save.renome())), "renome_fim": Save.renome(),
 		"titulo_ini": int(inicio.get("titulo", Save.nivel_renome())), "titulo_fim": Save.nivel_renome(),
 		"lascas": int(Save.account.get("lascas", 0)) - int(inicio.get("lascas", Save.account.get("lascas", 0))),
-		"conquistas": [], "mascotes": [],
+		"conquistas": [], "mascotes": [], "classes": [],
 	}
+	for c in Save.account.get("classes", []):
+		if not Array(inicio.get("classes", [])).has(c):
+			r["classes"].append(String(c))
 	for c in Save.account.get("conquistas", []):
 		if not Array(inicio.get("conquistas", [])).has(c):
 			r["conquistas"].append(String(c))
@@ -204,7 +205,7 @@ func _preencher() -> void:
 
 	# personagem
 	var meu_j := _meu_jogador()
-	var of := String(_meu.get("oficio", meu_j.get("oficio", "fundidor")))
+	var of := String(_meu.get("oficio", meu_j.get("oficio", Save.Classes.PADRAO)))
 	oficio_l.text = String(Game.OFICIOS.get(of, {"nome": of})["nome"])
 	if _meu.is_empty():
 		var xp_agora := Progressao.xp_de(of)
@@ -235,7 +236,7 @@ func _preencher() -> void:
 	_limpar(grupo)
 	grupo_caixa.visible = jog.size() > 1
 	if jog.size() > 1:
-		for txt in ["Jogador", "Ofício", "XP", "Abates", "Dano", "Coleta"]:
+		for txt in ["Jogador", "Classe", "XP", "Abates", "Dano", "Coleta"]:
 			grupo.add_child(_rotulo(txt, 14, Tema.TEXTO_APAGADO))
 		for j in jog:
 			var e: Dictionary = j.get("est", {})
@@ -345,6 +346,9 @@ static func liberados(meu: Dictionary) -> Array:
 	var r: Array = []
 	var ri := int(meu.get("renome_ini", 0))
 	var rf := int(meu.get("renome_fim", ri))
+	for id in meu.get("classes", []):
+		if Game.OFICIOS.has(id):
+			r.append(["escudo", "Classe nova: %s (%s)" % [Game.OFICIOS[id]["nome"], Game.OFICIOS[id]["papel"]], Tema.BRASA_CLARA])
 	for u in Save.UNLOCKS:
 		var c := int(u["custo"])
 		if c > ri and c <= rf:
@@ -361,14 +365,10 @@ static func liberados(meu: Dictionary) -> Array:
 				var tr := int(d[id]["renome"])
 				if tr > ti and tr <= tf:
 					r.append(["armadura", "Na loja: %s" % d[id]["nome"], Tema.TEXTO])
-	var of := String(meu.get("oficio", ""))
-	if Game.OFICIOS.has(of):
-		var ni := Progressao.nivel_de_xp(int(meu.get("xp_ini", 0)))
-		var nf := Progressao.nivel_de_xp(int(meu.get("xp_fim", 0)))
-		var pts := Progressao.pontos_do_nivel(nf) - Progressao.pontos_do_nivel(ni)
-		if pts > 0:
-			r.append(["pocao", "+%d ponto%s na árvore do %s (%s na tela principal)" % [pts, "" if pts == 1 else "s", Game.OFICIOS[of]["nome"], Game.tecla("arvore")], Tema.BRASA_CLARA])
-	# próximo desbloqueio
+	# próximos desbloqueios: a classe mais perto de sair e a próxima recompensa do renome
+	var classe: String = Save.Classes.proxima()
+	if classe != "":
+		r.append([String(Save.Classes.OBJETIVOS[classe]["icone"]), "Próxima classe: %s (%s)" % [Game.OFICIOS[classe]["nome"], Save.Classes.falta(classe)], Tema.TEXTO_SUAVE])
 	var prox := {}
 	for u in Save.UNLOCKS:
 		if int(u["custo"]) > rf:

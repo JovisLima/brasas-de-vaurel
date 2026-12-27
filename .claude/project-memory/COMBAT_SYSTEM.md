@@ -14,6 +14,12 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - Status em inimigo: `lentidao`, `burn`, `stun`, `mark` (enemy.gd). Combos entre ofícios: `combo_para`, `_aplicar_combo`.
 - Comuns por bioma: `enemy.LOCAIS_DA_TERRA` + `do_bioma()` trocam os comuns nos acampamentos e na Fenda de cada terra; regiões e ruínas têm lista própria (`main.AREAS/NINHOS`, `ruinas.RUINAS`). `KINDS[k]["lento"]` = lentidão no jogador ao acertar; `"cuspe"` = cor da bola (atira de longe). Visual: `inimigo_tripo.VARIANTES` (modelo de outro tipo + `tinta`/`cor_brilho` no shader).
 
+## Baluarte (espada e escudo)
+- Regras em `scripts/baluarte.gd` (um por jogador, em `player.baluarte`): aparar (`player.take_damage`), Investida de Escudo (E) e Muralha Viva (R), Contragolpe, Dança de Aço e Sede de Luta. Dano, tontura e provocação só no anfitrião; o convidado anda a própria investida e recebe o resto por `foto()`/`aplicar()`.
+- Escudo: `scripts/escudo.gd` veste (no braço com arma de uma mão, nas costas com arma de duas; mesma função no jogador e na prévia) e `scripts/braco_escudo.gd` (último SkeletonModifier3D) leva o braço esquerdo à pose. Quem manda na guarda é `corpo.guarda` ("", "investida", "muralha"). Golpe novo que use o braço do escudo entra em `BracoEscudo.LIVRES`. `player.tem_escudo()` = escudo no braço agora.
+- Armas: `espada_vigia` (a inicial, dada por `main.arma_da_classe`) e `espada_sal`. Modelos montados com `tools/montar_espada_escudo.py`. Visual: `scripts/vfx_baluarte.gd` (tipos `aparo`, `investida`, `escudada`, `muralha_viva` e `pancada_escudo` de `HabArma.visual`).
+- Teste: `tests/classes_teste.tscn`; fotos: `tests/fotos_baluarte.tscn -- <pasta> [m|f] [guarda|efeitos]`.
+
 ## Mira das habilidades de disparo (`scripts/mira_disparo.gd` + `mira_chao.gdshader`)
 - Segurar a tecla mira, soltar dispara (`player._passo_da_mira`); Rolar, Atacar, botão direito ou B cancelam sem gastar recarga. Só local: nada da mira vai para a rede, fora a pose ("mira" em `anim_atual`).
 - Habilidade nova que seja disparo: devolver as medidas em `HabArma.mira_de` (arma) ou `player.dados_da_mira` (ofício): "faixa" (alcance, meia, raio se explode no primeiro) ou "leque" (alcance, cos, max). O dano deve usar as mesmas medidas (`MiraDisparo.prever`).
