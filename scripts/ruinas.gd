@@ -194,6 +194,8 @@ func _acordar_guardas(id: String) -> void:
 		var pos: Vector3 = d["centro"] + Vector3(cos(a), 0, sin(a)) * 3.5
 		pos.y = 0.3
 		var e = main._make_enemy(guardas[k], pos)
+		e.is_guard = true  # guardam a ruína: não vão atrás da vila
+		e.home = pos
 		e.max_health *= 1.5
 		e.health = e.max_health
 		Fx.smoke(pos + Vector3(0, 0.8, 0), 1.0)

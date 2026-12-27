@@ -84,6 +84,37 @@ static func _sombra(l: DirectionalLight3D) -> void:
 	l.directional_shadow_fade_start = 0.85
 
 
+## Quanto a sombra passa do ponto mais longe que aparece na tela: o fim dela some aos poucos fora da vista.
+const FOLGA_FOCO := 1.1
+
+
+## Sombra só no que a câmera do jogo vê. `fundo` = profundidade (m) do chão mais longe na tela. É um mapa só, do
+## tamanho da vista, no lugar das faixas até 70 m: cada coisa é desenhada na sombra uma vez (antes até quatro) e o
+## mapa inteiro cai no que aparece, então a sombra perto do personagem e dos colossos sai mais nítida, não menos.
+static func focar_sombra(sol: DirectionalLight3D, lua: DirectionalLight3D, fundo: float) -> void:
+	# de 2 em 2 m: mudar o tamanho do mapa a cada passo faria a borda das sombras tremer em morro
+	var ate := minf(ceilf(fundo * FOLGA_FOCO * 0.5) * 2.0, float(Qualidade.DADOS[Qualidade.atual()]["sombra"]))
+	for l in [sol, lua]:
+		if l == null:
+			continue
+		if l.directional_shadow_mode != DirectionalLight3D.SHADOW_ORTHOGONAL:
+			l.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+			l.directional_shadow_fade_start = 0.92
+		if absf(l.directional_shadow_max_distance - ate) > 0.1:
+			l.directional_shadow_max_distance = ate
+
+
+## Sombra larga, em faixas (cenas, modo foto, tela principal): a câmera baixa vê longe e de perto ao mesmo tempo.
+static func abrir_sombra(sol: DirectionalLight3D, lua: DirectionalLight3D) -> void:
+	var d: Dictionary = Qualidade.DADOS[Qualidade.atual()]
+	for l in [sol, lua]:
+		if l == null:
+			continue
+		l.directional_shadow_max_distance = float(d["sombra"])
+		l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if int(d["faixas"]) == 4 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		l.directional_shadow_fade_start = 0.85
+
+
 ## Reaplica a penumbra (troca de qualidade).
 static func aplicar(sol: DirectionalLight3D, lua: DirectionalLight3D) -> void:
 	if sol != null:

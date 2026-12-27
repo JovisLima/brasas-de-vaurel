@@ -10,6 +10,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 const ArteFosca = preload("res://scripts/arte_fosca.gd")
 const VidaNpc = preload("res://scripts/vida_npc.gd")
+const Vista = preload("res://scripts/vista.gd")
 const ANIMACOES := ["idle", "walk", "run", "attack", "death", "punch"]
 const QUADROS_POR_S := 30.0
 ## O Tripo usa "mixamorig:Hips"; a Godot troca o ":" por "_" ao importar. O prefixo é achado pelo osso do quadril.
@@ -36,6 +37,8 @@ static func personagem(parent: Node3D, arquivo: String, altura: float) -> Node3D
 	var mi := _malha(n)
 	var alto := 1.0
 	if mi != null:
+		if arquivo.begins_with("npc_") and not Vista.em_previa(n):
+			mi.mesh = Modelos.leve(mi.mesh, TRIS_GENTE)
 		alto = maxf(mi.get_aabb().size.y, 0.01)
 		# material próprio (para piscar e tingir) e fosco: a cor pintada do Tripo já traz luz e sombra
 		var base := mi.get_active_material(0) as StandardMaterial3D
@@ -81,6 +84,20 @@ static func personagem(parent: Node3D, arquivo: String, altura: float) -> Node3D
 
 static var _limpas := {}
 
+## Limite de triângulos de cada arquivo quando quem chama não escolhe um. As peças vêm com 19 a 24 mil, que na câmera do
+## jogo ficam menores que um pixel: pesam na tela e na sombra e ainda cintilam. Os limites saíram de fotos lado a lado com
+## a malha cheia (tests/malhas_leves.tscn): na distância do jogo não dá para ver a diferença. Quem não está aqui usa a
+## malha cheia. Ficam de fora de propósito: a praça do sino (vil_praca: qualquer versão mais leve borra as lajes) e o
+## portão (vil_portao: some a cumeeira do telhado).
+const TRIS := {
+	"vil_muro_n1": 4950, "vil_muro_n2": 4950, "vil_muro_n3": 4950, "vil_muro_pilar": 4950,
+	"vil_torre_n1": 9900, "vil_torre_n2": 9900, "vil_torre_n3": 9900, "vil_base_torre": 4950,
+	"vil_forja": 6500, "vil_serraria": 6500, "vil_pedreira": 6500, "vil_curtume": 6500, "vil_altar": 6500, "vil_banca": 6500,
+	"vil_quadro": 6500, "vil_bau_partida": 6500, "vil_poco": 6500, "vil_espelho": 6500, "vil_barraca": 6500,
+}
+## O mesmo para moradores e vigias (npc_*), que vêm com 29 mil. O personagem do jogador (ofc_*) fica com a malha cheia.
+const TRIS_GENTE := 9900
+
 
 ## assets/modelos/tripo/peles/limpas/<arquivo>.jpg com mipmaps (as opções de importação não vão para o Git, e
 ## sem mipmap a roupa cintila de longe), ou null.
@@ -99,7 +116,8 @@ static func _textura_limpa(arquivo: String) -> Texture2D:
 ## `tam` é o tamanho final em metros (largura, altura, fundo); um eixo com 0 segue a escala da altura.
 ## `giro` gira em volta de Y (o Tripo entrega a frente do objeto virada para +Z).
 ## Guarda a altura final em meta "altura", para pôr chamas e luzes no topo.
-## `max_tris` > 0 troca a malha por uma versão mais leve (para objetos repetidos, como recursos).
+## `max_tris` > 0 troca a malha por uma versão mais leve (para objetos repetidos, como recursos); 0 usa o limite do
+## arquivo (TRIS), se houver.
 static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 0.0, max_tris: int = 0) -> Node3D:
 	var n: Node3D = load(RAIZ + "tripo/" + arquivo + ".glb").instantiate()
 	parent.add_child(n)
@@ -107,6 +125,8 @@ static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 
 	var caixa := AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE)
 	if mi != null:
 		caixa = mi.get_aabb()
+		if max_tris <= 0:
+			max_tris = int(TRIS.get(arquivo, 0))
 		if max_tris > 0:
 			mi.mesh = Modelos.leve(mi.mesh, max_tris)
 		var base := mi.get_active_material(0) as StandardMaterial3D

@@ -17,7 +17,8 @@ const NOMES := {"alta": "Alta", "media": "Média", "baixa": "Baixa"}
 
 ## escala 3D, distância da sombra do sol, distância das miudezas, sombra de contato, brilho, antisserrilhado
 ## "aa" = antisserrilhado de tela (SMAA é mais nítido que o FXAA), "lod" = limite de troca de malha (px; 0 = sempre cheia),
-## "faixas" = faixas da sombra do sol (4 = sombra perto mais nítida).
+## "faixas" = faixas da sombra do sol nas cenas e no modo foto (4 = sombra perto mais nítida). No jogo a sombra é um
+## mapa só, do tamanho do que a câmera vê (iluminacao.focar_sombra); "sombra" é o limite dela.
 ## "mapa_sol" = lado do mapa de sombra do sol/lua (px), "mapa_luz" = atlas das sombras das luzes pontuais,
 ## "luz_longe" = distância em que as luzes pontuais somem (0 = nunca), "luz_sombra" = luzes pontuais com sombra,
 ## "miudos" = distância (do meio de um bloco de 32 m) em que capim e pedrinhas somem: tem de passar do que a câmera
@@ -92,13 +93,11 @@ static func aplicar(main: Node) -> void:
 	# sem o MSAA, o SMAA (mais nítido) cuida das bordas em todos os níveis
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if sem_msaa else d["aa"]
 	vp.mesh_lod_threshold = float(d["lod"])
-	for nome_luz in ["sun", "lua"]:
-		var l = main.get(nome_luz)
-		if l is DirectionalLight3D:
-			l.directional_shadow_max_distance = float(d["sombra"])
-			l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if int(d["faixas"]) == 4 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	var luz: GDScript = load("res://scripts/iluminacao.gd")
+	# em faixas; com a câmera do jogo, main._focar_sombra troca logo depois pela sombra só no que aparece
+	luz.abrir_sombra(main.get("sun"), main.get("lua"))
 	# penumbra do sol e da lua (nítida no pé, macia longe do chão) e o desfoque da borda
-	load("res://scripts/iluminacao.gd").aplicar(main.get("sun"), main.get("lua"))
+	luz.aplicar(main.get("sun"), main.get("lua"))
 	var env = main.get("env")
 	if env is Environment and bool(Game.settings.get("pos", true)):
 		if not bool(d["ssao"]):
