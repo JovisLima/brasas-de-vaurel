@@ -1,13 +1,14 @@
 ## Combate no mapa de verdade: o jogador bate em inimigos parados com cada golpe pedido, pelos mesmos botões do jogo, e o
 ## teste fotografa (ou filma) o corpo, o efeito, o impacto e o contorno de luz juntos. Precisa de tela ou xvfb.
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 30 --resolution 1280x720 \
-##     res://tests/filme_combate.tscn -- <pasta> [dia|noite] [hora=0.4] [filme=1] [zoom=0.65] [lugar=x,z] [rumo=70] \
+##     res://tests/filme_combate.tscn -- <pasta> [dia|noite] [hora=0.4] [zoom=0.65] [lugar=x,z] [rumo=70] \
 ##     [inimigos=4] [oficio=fundidor] [depois=0.05,0.16] <arma>:<acao>[,<acao>...] ...
 ## `hora` vai de 0 (amanhecer) a 1 (entardecer); `rumo` é para onde ele bate, em graus (0 = de costas para a câmera, 90 =
 ## para a direita). As opções valem para os golpes escritos depois delas, então uma corrida só faz dia e noite (o mapa leva
 ## um minuto para carregar). `acao`: combo, pesado, carregado, arma_especial, arma_suprema, skill, skill2; sem arma
-## (":skill,skill2") ele usa a que tem na mão. Sem filme, cada golpe vira uma foto por instante de `depois` (segundos a
-## partir do acerto). Não grava nada na conta do jogador.
+## (":skill,skill2") ele usa a que tem na mão. Cada golpe vira uma foto por instante de `depois` (segundos a partir do
+## acerto). Com `--write-movie <saida>.avi` antes da cena ele filma, com som e sem música: o registro diz de que quadro a
+## que quadro vai cada golpe, e o resto do filme é para cortar. Não grava nada na conta do jogador.
 extends Node
 
 const Combos = preload("res://scripts/combos.gd")
@@ -17,7 +18,7 @@ var p
 var pasta := "/tmp/filme"
 var noite := false
 var hora := 0.4  # sol alto, sombra curta
-var filme := false
+var filme := OS.has_feature("movie")
 var zoom := 0.65  # main.ZOOM_MIN é o mais perto; 1 é o padrão do jogo
 var lugar := Vector3(-75, 0, 90)  # campo aberto e plano, sem árvore por perto
 var rumo := 0.0
@@ -25,7 +26,6 @@ var quantos := 4
 var oficio := "fundidor"
 var _tem := ""  # o ofício que ele já tem
 var depois := [0.05, 0.16]
-var _q := 0
 var _alvos: Array = []
 var _fotos: Array = []  # [hora, nome]
 var _agora := 0.0
@@ -40,6 +40,8 @@ func _ready() -> void:
 	Save.season_path = "user://fotos_temporada.json"
 	Save.account_path = "user://fotos_conta.json"
 	Save.account["tutorial"] = true
+	# os golpes novos são do personagem criado; sem um, o jogo mostra o boneco antigo da classe
+	Save.account["personagem"] = {"sexo": "m", "cabelo": "cabelo_03", "cor": "castanho", "pele": "pele2", "barba": "barba_01"}
 	var pedidos := Array(OS.get_cmdline_user_args())
 	if not pedidos.is_empty():
 		pasta = pedidos.pop_front()
@@ -59,8 +61,6 @@ func _opcao(a: String) -> bool:
 			noite = false
 		"hora":
 			hora = float(v)
-		"filme":
-			filme = v == "1"
 		"zoom":
 			zoom = float(v)
 		"rumo":
@@ -103,12 +103,9 @@ func espera(s: float) -> void:
 			_golpe_n = p.corpo.golpe_n
 			if p.corpo.golpe != "" and p.corpo.golpe_t <= 0.12:
 				var falta: float = p.corpo.golpe_dur * p.corpo.fracao_acerto() - p.corpo.golpe_t
-				for d in depois:
+				for d in depois if not filme else []:
 					_fotos.append([_agora + maxf(0.0, falta + float(d)), "%s-%s_%.2f" % [_item, p.corpo.golpe, float(d)]])
 				_fotos.sort_custom(func(a, b): return a[0] < b[0])
-		if filme and _item != "":
-			await _imagem("f_%05d" % _q)
-			_q += 1
 		while not _fotos.is_empty() and _agora >= float(_fotos[0][0]):
 			await _imagem(String(_fotos.pop_front()[1]))
 
@@ -117,7 +114,7 @@ func _imagem(nome: String) -> void:
 	get_viewport().disable_3d = false
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg(pasta.path_join(nome + ".jpg"), 0.92)
-	get_viewport().disable_3d = not (filme and _item != "")
+	get_viewport().disable_3d = not filme or _item == ""
 
 
 func _inimigos(centro: Vector3) -> void:
@@ -163,6 +160,7 @@ func _rodar(pedidos: Array) -> void:
 	main.hud.visible = false
 	main.teste_dev.imortal = true
 	Game.settings["tremor"] = false
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Musica"), true)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
 	await _arruma()
@@ -188,13 +186,17 @@ func _rodar(pedidos: Array) -> void:
 			_inimigos(lugar)
 			p.skill_cd = 0.0
 			p.skill2_cd = 0.0
-			for k in ["especial_cd", "suprema_cd"]:
-				if k in p:
-					p.set(k, 0.0)
+			p.arma_cd = 0.0
+			p.furia = Game.SUPREMA_GOLPES
+			p.arvore = ["o1", "o2", "o3"]  # a segunda habilidade da classe é um nó da árvore
 			await espera(0.5)
 			n += 1
 			_item = "%02d-%s-%s" % [n, arma if arma != "" else oficio, acao]
 			_golpe_n = p.corpo.golpe_n
+			var de := Engine.get_process_frames()
+			get_viewport().disable_3d = not filme
+			if filme:
+				await espera(0.3)
 			match acao:
 				"combo":
 					await _segura("attack", 0.42 * (Combos.ARMAS[arma]["combo"] as Array).size() + 0.1)
@@ -207,7 +209,11 @@ func _rodar(pedidos: Array) -> void:
 			await espera(float({"combo": 0.8, "pesado": 1.5, "carregado": 1.5}.get(acao, 2.1)) if filme else 1.6)
 			_item = ""
 			_fotos.clear()
-			print("FILME ", arma if arma != "" else oficio, " ", acao, " até o quadro ", _q)
-			await espera(0.4)
-	print("FILME FIM")
+			get_viewport().disable_3d = true
+			print("FILME ", arma if arma != "" else oficio, " ", acao, " ", de, " ", Engine.get_process_frames())
+			# o que ficou no chão (fonte, pauta, cristais) some antes do próximo
+			Engine.time_scale = 6.0
+			await espera(9.0)
+			Engine.time_scale = 1.0
+	print("FILME FIM ", Engine.get_process_frames())
 	get_tree().quit()

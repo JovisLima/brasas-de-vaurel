@@ -1885,7 +1885,7 @@ func _attack(forte: bool = false, so_dano: bool = false, nome: String = "") -> v
 		if remoto:
 			Fx.play_em("impacto", global_position, 0.0)
 		else:
-			Fx.play("impacto", 3.0 if forte else 0.0)
+			Fx.play("impacto", -3.0 if forte else -8.0)
 		PaisagemSonora.acerto(acertos, forte, global_position, remoto)
 		if not remoto:
 			_sentir_golpe(forte)
@@ -1911,7 +1911,7 @@ func _sentir_golpe(forte: bool) -> void:
 	Fx.shake(0.4 if forte else 0.15)
 	Fx.pausa_acerto([modelo], 0.11 if forte else 0.06)
 	if Rede.cliente():
-		Fx.play("impacto", 3.0 if forte else 0.0)
+		Fx.play("impacto", -3.0 if forte else -8.0)
 	if main != null and main.camera != null:
 		var cam: Camera3D = main.camera
 		var ativo = cam.get_meta("fov_tw") if cam.has_meta("fov_tw") else null

@@ -54,6 +54,10 @@ var entrada = preload("res://scripts/entrada.gd").new()
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(entrada)
+	# golpe, assobio, elemento e grito no mesmo instante passam do teto; sem isto o som sai rachado
+	var teto := AudioEffectHardLimiter.new()
+	teto.ceiling_db = -0.5
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), teto)
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Master"

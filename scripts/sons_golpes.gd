@@ -25,7 +25,7 @@ const ARMAS := {
 	"espada_sal": [1.2, -1.0, "el_gelo", 1.22],
 }
 ## Volume pela força do golpe: combo, pesado, carregado.
-const ASSOBIO := [-6.0, -2.0, 0.0]
+const ASSOBIO := [-7.0, -4.0, -2.0]
 const ELEMENTO := [-13.0, -8.0, -5.0]
 const GRAVE := [1.0, 0.92, 0.84]
 ## Habilidades em que a arma também corta o ar -> afinação do assobio.
