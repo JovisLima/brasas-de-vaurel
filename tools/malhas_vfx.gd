@@ -59,6 +59,17 @@ func _initialize() -> void:
 	_gravar("pedregulho", _pedregulho())
 	_gravar("bloco", _bloco())
 	_gravar("lajes", _lajes())
+	_gravar("tambor", _tambor())
+	_gravar("placa", _placa())
+	_gravar("chapa", _chapa())
+	_gravar("sino", _torno([Vector2(0.0, 0.99), Vector2(0.13, 0.985), Vector2(0.2, 0.94), Vector2(0.225, 0.86), Vector2(0.22, 0.66), Vector2(0.245, 0.48), Vector2(0.3, 0.3),
+			Vector2(0.385, 0.14), Vector2(0.47, 0.03), Vector2(0.5, 0.0), Vector2(0.455, -0.02), Vector2(0.36, 0.1), Vector2(0.27, 0.28), Vector2(0.2, 0.6), Vector2(0.0, 0.8)], 22, [6, 9]))
+	_gravar("fuso", _torno([Vector2(0.0, 0.0), Vector2(0.03, 0.09), Vector2(0.062, 0.22), Vector2(0.1, 0.36), Vector2(0.13, 0.42), Vector2(0.118, 0.45), Vector2(0.14, 0.49), Vector2(0.125, 0.52),
+			Vector2(0.142, 0.56), Vector2(0.12, 0.59), Vector2(0.128, 0.63), Vector2(0.075, 0.7), Vector2(0.038, 0.8), Vector2(0.034, 0.93), Vector2(0.06, 0.96), Vector2(0.045, 1.0), Vector2(0.0, 1.01)], 12, [4, 6, 8, 10, 14]))
+	_gravar("gota", _gota())
+	_gravar("garra", _garra())
+	for i in 3:
+		_gravar("caco_%d" % i, _caco(i))
 	quit()
 
 
@@ -199,16 +210,27 @@ func _lasca(tipo: int) -> ArrayMesh:
 	return mol.malha(false)
 
 
-## Pedregulho para arremessar: 1 m de raio, bem facetado.
+## Pedregulho para arremessar e rolar: ~1 m de raio, poucas faces grandes e tortas e muitas lascas pequenas (faces do
+## mesmo tamanho viram bola de futebol).
 func _pedregulho() -> ArrayMesh:
 	var mol := Molde.new()
+	var r := RandomNumberGenerator.new()
+	r.seed = 77
 	var pl: Array[Plane] = []
-	for i in 34:
-		var y := 1.0 - 2.0 * (i + 0.5) / 34.0
-		var a := i * 2.39996 + rng.randf_range(-0.35, 0.35)
+	var grandes: Array[Vector3] = []
+	while grandes.size() < 9:
+		var nn := Vector3(r.randfn(), r.randfn(), r.randfn()).normalized()
+		var longe := true
+		for g in grandes:
+			longe = longe and nn.angle_to(g) > 0.62
+		if longe:
+			grandes.append(nn)
+			pl.append(Plane(nn, r.randf_range(0.6, 0.88)))
+	for i in 60:
+		var y := 1.0 - 2.0 * (i + 0.5) / 60.0
+		var a := i * 2.39996 + r.randf_range(-0.5, 0.5)
 		var q := sqrt(maxf(0.0, 1.0 - y * y))
-		var nn := Vector3(q * cos(a), y + rng.randf_range(-0.1, 0.1), q * sin(a)).normalized()
-		pl.append(Plane(nn, rng.randf_range(0.78, 0.98)))
+		pl.append(Plane(Vector3(q * cos(a), y, q * sin(a)).normalized(), r.randf_range(0.93, 1.14)))
 	_poliedro(mol, pl, -1.0, 1.0)
 	return mol.malha(false)
 
@@ -257,3 +279,188 @@ func _lajes() -> ArrayMesh:
 			pl.append(Plane(nn, p3.dot(nn) - 0.006))
 		_poliedro(mol, pl, -1.0, 0.0, Vector3(c.x, 0.0, c.y), Color(c.x, 0.0, c.y, rng.randf()), rng.randf())
 	return mol.malha(true)
+
+
+## Gomo de coluna (cantaria): dez lados, quinas chanfradas e uma lasca faltando. Pé em y = 0, 1 m de altura e de grossura.
+func _tambor() -> ArrayMesh:
+	var mol := Molde.new()
+	var pl: Array[Plane] = [Plane(Vector3.UP, 1.0), Plane(Vector3.DOWN, 0.0)]
+	for i in 10:
+		var a := TAU * i / 10.0
+		var d := Vector3(cos(a), 0, sin(a))
+		pl.append(Plane(d, 0.5 * rng.randf_range(0.97, 1.0)))
+		for y: float in [1.0, -1.0]:
+			var nn := (d + Vector3.UP * y).normalized()
+			pl.append(Plane(nn, (d * 0.5 + Vector3.UP * maxf(0.0, y)).dot(nn) - rng.randf_range(0.03, 0.06)))
+	for i in 2:
+		var a := rng.randf() * TAU
+		var nn := (Vector3(cos(a), 0, sin(a)) + Vector3.UP * rng.randf_range(0.5, 1.1)).normalized()
+		pl.append(Plane(nn, (Vector3(cos(a), 0, sin(a)) * 0.5 + Vector3.UP).dot(nn) - rng.randf_range(0.14, 0.24)))
+	_poliedro(mol, pl, 0.0, 1.0)
+	return mol.malha(false)
+
+
+## Laje lavrada em pé: 1,25 de largura (x), 1 de altura (pé em y = 0) e 0,24 de grossura (z), um canto quebrado.
+func _placa() -> ArrayMesh:
+	var mol := Molde.new()
+	var m := Vector3(0.625, 0.5, 0.12)
+	var pl: Array[Plane] = []
+	for e: Vector3 in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
+		for sg: float in [1.0, -1.0]:
+			pl.append(Plane(e * sg, (e * m).length() + (e.y * 0.5 * sg)))
+	for x: float in [-1.0, 0.0, 1.0]:
+		for y: float in [-1.0, 0.0, 1.0]:
+			for z: float in [-1.0, 0.0, 1.0]:
+				if absf(x) + absf(y) + absf(z) < 2.0:
+					continue
+				var nn := Vector3(x, y, z).normalized()
+				var canto := (Vector3(x, y, z) * m + Vector3(0, 0.5, 0)).dot(nn)
+				pl.append(Plane(nn, canto - rng.randf_range(0.015, 0.035)))
+	var q := Vector3(0.7, 1.0, 0.0).normalized()
+	pl.append(Plane(q, Vector3(0.625, 1.0, 0.0).dot(q) - 0.13))
+	_poliedro(mol, pl, 0.0, 1.0)
+	return mol.malha(false)
+
+
+## Caco em pé: 1 de largura (x), 1 de altura (pé em y = 0), fino em cima e com a ponta fora do meio. Feito para muros de gelo.
+func _caco(i: int) -> ArrayMesh:
+	var mol := Molde.new()
+	var pl: Array[Plane] = [Plane(Vector3.DOWN, 0.0)]
+	for sg: float in [1.0, -1.0]:
+		var lado := Vector3(sg, [0.1, 0.16, 0.06][i], 0.0).normalized()
+		pl.append(Plane(lado, lado.dot(Vector3(0.5 * sg, 0.12, 0.0))))
+		var cara := Vector3([0.1, -0.14, 0.05][i] * sg, 0.11, sg).normalized()
+		pl.append(Plane(cara, cara.dot(Vector3(0.0, 0.0, 0.14 * sg))))
+		# chanfro das quinas em pé: a face não sai lisa de ponta a ponta
+		for x: float in [-1.0, 1.0]:
+			var q := Vector3(0.62 * x, 0.1, sg).normalized()
+			pl.append(Plane(q, q.dot(Vector3(0.3 * x, 0.2, 0.125 * sg)) - rng.randf_range(0.0, 0.012)))
+	var ponta := Vector3([0.14, -0.2, 0.05][i], 1.0, 0.0)
+	for c: Vector3 in [Vector3(0.92, 0.6, 0.12), Vector3(-0.72, 0.8, -0.1), Vector3(0.3, 0.8, 0.55), Vector3(-0.2, 0.8, -0.6)]:
+		var nn := Vector3(c.x * (1.0 if i != 1 else -1.0), c.y, c.z).normalized()
+		pl.append(Plane(nn, nn.dot(ponta)))
+	_poliedro(mol, pl, 0.0, 1.0)
+	return mol.malha(false)
+
+
+## Chapa de ferro torta, 1 × 1 m (x, y com o pé em 0), com rebites nos cantos.
+func _chapa() -> ArrayMesh:
+	var mol := Molde.new()
+	var n := 4
+	var pt := func(i: int, j: int, z: float) -> Vector3:
+		var x := float(i) / n - 0.5
+		var y := float(j) / n
+		var torto: float = 0.0 if j < n else [0.05, -0.09, 0.03, -0.05, 0.07][i]
+		return Vector3(x, y + torto, z + 0.16 * (y - 0.5) * (y - 0.5) - 0.1 * x * x + 0.05 * sin(x * 9.0 + y * 5.0))
+	for lado: float in [1.0, -1.0]:
+		for i in n:
+			for j in n:
+				var a: Vector3 = pt.call(i, j, 0.03 * lado)
+				var b: Vector3 = pt.call(i + 1, j, 0.03 * lado)
+				var c: Vector3 = pt.call(i + 1, j + 1, 0.03 * lado)
+				var d: Vector3 = pt.call(i, j + 1, 0.03 * lado)
+				for tr in [[a, b, c], [a, c, d]]:
+					var nn: Vector3 = ((tr[1] - tr[0]) as Vector3).cross(tr[2] - tr[0]).normalized() * lado
+					var ks: Array = []
+					for p: Vector3 in tr:
+						ks.append([p, nn, Color(minf(0.5 - absf(p.x), minf(p.y, 1.0 - p.y)) * 1.2, 0.5, clampf(p.y, 0, 1), 0.4)])
+					if lado > 0.0:
+						mol.tri(ks[0], ks[2], ks[1], Color(0, 0, 0, 0))
+					else:
+						mol.tri(ks[0], ks[1], ks[2], Color(0, 0, 0, 0))
+	for x: float in [-0.36, 0.36]:
+		for y: float in [0.16, 0.5, 0.84]:
+			var pl: Array[Plane] = []
+			for e: Vector3 in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
+				pl.append(Plane(e, 0.055))
+				pl.append(Plane(-e, 0.055))
+			for sx: float in [-1.0, 1.0]:
+				for sy: float in [-1.0, 1.0]:
+					var nn := Vector3(sx, sy, 0).normalized()
+					pl.append(Plane(nn, 0.06))
+			_poliedro(mol, pl, -0.05, 0.05, Vector3(x, y, 0.16 * (y - 0.5) * (y - 0.5) - 0.1 * x * x))
+	return mol.malha(false)
+
+
+## Peça de torno (sino, fuso): `perfil` de (raio, altura) girado em `lados`. `aros`: pontos do perfil que são quina gasta.
+func _torno(perfil: Array, lados: int, aros: Array) -> ArrayMesh:
+	var mol := Molde.new()
+	var fora: Array[Vector2] = []
+	for i in perfil.size():
+		var a: Vector2 = perfil[maxi(0, i - 1)]
+		var b: Vector2 = perfil[mini(perfil.size() - 1, i + 1)]
+		fora.append(Vector2(a.y - b.y, b.x - a.x).normalized())
+	var pt := func(i: int, k: int) -> Array:
+		var an := TAU * k / lados
+		var p: Vector2 = perfil[i]
+		var nn := fora[i]
+		return [Vector3(cos(an) * p.x, p.y, sin(an) * p.x), Vector3(cos(an) * nn.x, nn.y, sin(an) * nn.x).normalized(), Color(0.0 if i in aros else 0.2, 0.5, clampf(p.y, 0.0, 1.0), 0.3)]
+	for i in perfil.size() - 1:
+		for k in lados:
+			var a: Array = pt.call(i, k)
+			var b: Array = pt.call(i, k + 1)
+			var c: Array = pt.call(i + 1, k + 1)
+			var d: Array = pt.call(i + 1, k)
+			# o perfil do sino desce e o do fuso sobe: a face olha sempre para fora
+			var frente := ((b[0] - a[0]) as Vector3).cross(c[0] - a[0]) if perfil[i].x > 0.001 else ((c[0] - a[0]) as Vector3).cross(d[0] - a[0])
+			var vira := frente.dot(a[1] + c[1]) > 0.0
+			for tr in [[a, b, c], [a, c, d]]:
+				if ((tr[1][0] - tr[0][0]) as Vector3).cross(tr[2][0] - tr[0][0]).length() < 1e-7:
+					continue
+				if vira:
+					mol.tri(tr[0], tr[2], tr[1], Color(0, 0, 0, 0))
+				else:
+					mol.tri(tr[0], tr[1], tr[2], Color(0, 0, 0, 0))
+	return mol.malha(false)
+
+
+## Bola mole (lodo, tinta): 1 m de diâmetro, amassada, normais lisas.
+func _gota() -> ArrayMesh:
+	var mol := Molde.new()
+	var nu := 16
+	var nv := 10
+	var pt := func(i: int, j: int) -> Array:
+		var a := TAU * i / nu
+		var b := PI * j / nv
+		var d := Vector3(sin(b) * cos(a), cos(b), sin(b) * sin(a))
+		var r := 0.5 * (1.0 + 0.09 * sin(d.x * 5.0 + 1.0) * cos(d.z * 4.0) + 0.07 * sin(d.y * 6.0 + d.x * 3.0))
+		return [d * r, d, Color(0.3, 0.5, 0.5 + 0.5 * d.y, 0.4)]
+	for j in nv:
+		for i in nu:
+			var a: Array = pt.call(i, j)
+			var b: Array = pt.call(i + 1, j)
+			var c: Array = pt.call(i + 1, j + 1)
+			var d: Array = pt.call(i, j + 1)
+			if j > 0:
+				mol.tri(a, b, c, Color(0, 0, 0, 0))
+			if j < nv - 1:
+				mol.tri(a, c, d, Color(0, 0, 0, 0))
+	return mol.malha(false)
+
+
+## Garra curva (dedos das mãos de sombra): sobe 1 m do chão e verga para +x, grossa no pé e em ponta em cima.
+func _garra() -> ArrayMesh:
+	var mol := Molde.new()
+	var n := 10
+	var lados := 7
+	var eixo := func(k: float) -> Vector3:
+		return Vector3(-0.16 * sin(k * PI) + 0.42 * pow(k, 2.4), k * (1.0 - 0.12 * k), 0.0)
+	var pt := func(i: int, l: int) -> Array:
+		var k := float(i) / n
+		var p: Vector3 = eixo.call(k)
+		var t: Vector3 = ((eixo.call(minf(1.0, k + 0.02)) as Vector3) - (eixo.call(maxf(0.0, k - 0.02)) as Vector3)).normalized()
+		var lado := Vector3.BACK
+		var cima := lado.cross(t).normalized()
+		var a := TAU * l / lados
+		var d := cima * cos(a) + lado * sin(a)
+		var junta := 1.0 + 0.16 * (exp(-pow((k - 0.38) * 14.0, 2.0)) + exp(-pow((k - 0.68) * 16.0, 2.0)))
+		return [p + d * (0.1 * pow(1.0 - k, 0.75) + 0.002) * junta, d, Color(0.02 if l % 2 == 0 else 0.2, 0.5, k, 0.3)]
+	for i in n:
+		for l in lados:
+			var a: Array = pt.call(i, l)
+			var b: Array = pt.call(i, l + 1)
+			var c: Array = pt.call(i + 1, l + 1)
+			var d: Array = pt.call(i + 1, l)
+			mol.tri(a, b, c, Color(0, 0, 0, 0))
+			mol.tri(a, c, d, Color(0, 0, 0, 0))
+	return mol.malha(false)
