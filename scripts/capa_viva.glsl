@@ -42,6 +42,7 @@ layout(set = 0, binding = 2, std430) restrict readonly buffer Quadro {
 	vec4 chao;         // plano do chão: normal e distância
 	vec4 fio;          // folgas (1/rigidez) do fio esticado, do enviesado e da dobra; w = atrito
 	vec4 lim;          // x = velocidade máxima (m/s), y = seno do teto (até onde a capa sobe nas costas), z = grossura (m)
+	vec4 alto;         // x = até que velocidade o pano sobe em relação à gola (m/s), y = peso a mais por metro acima dela (1/s²)
 	// por cápsula: a, b (w = raio) e a meia largura (0 = cápsula; senão, uma placa de cantos redondos), no quadro
 	// passado e agora
 	vec4 cap[CAPS * 6];
@@ -162,6 +163,10 @@ void main() {
 	float dt = q.anda[3].w;
 	int passos = int(q.peso.w);
 	int ncap = int(q.fase.z);
+	// golpe pesado e tombo derrubam a gola num instante, e o braço que arma o golpe levanta o pano: sem estes dois
+	// limites a capa fica em pé no ar por cima da cabeça e cai para a frente
+	vec3 gola = (q.peito_agora[3].xyz - q.peito_antes[3].xyz) / (dt * float(passos));
+	float sobe = q.alto.x + dot(gola, q.chao.xyz) + max(dot(q.junto.xyz, q.chao.xyz), 0.0);
 	for (int s = 0; s < passos; s++) {
 		float k = float(s + 1) / float(passos);
 		mat4 peito = q.peito_antes * (1.0 - k) + q.peito_agora * k;
@@ -186,7 +191,9 @@ void main() {
 			vec3 r = q.vento.xyz + n * (onda * q.vento.w) - v;
 			float rn = dot(r, n);
 			vec3 a = q.peso.xyz + n * (rn * min(abs(rn) * q.ar.x, 0.3 / dt)) + r * q.ar.y + (q.junto.xyz - v) * q.junto.w;
+			a -= q.chao.xyz * q.alto.y * max(dot(p - P[x].xyz, q.chao.xyz) - 0.08, 0.0);
 			v += a * dt;
+			v -= q.chao.xyz * max(dot(v, q.chao.xyz) - sobe, 0.0);
 			float rapido = length(v);
 			if (rapido > q.lim.x) {
 				v *= q.lim.x / rapido;

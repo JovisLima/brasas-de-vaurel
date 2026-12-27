@@ -38,15 +38,19 @@ static var jeito := {
 	"turbulencia": 0.16,
 	"vento": 1.5,
 	"ritmo": 600.0,  # subpassos por segundo; na qualidade baixa, a metade
+	"sobe": 2.2,  # m/s: o mais depressa que o pano sobe em relação à gola
+	"assenta": 45.0,  # peso a mais por metro acima da gola (1/s²): o que subiu volta logo para as costas
 	"teto": 0.25,  # seno de quanto a capa pode subir acima da linha dos ombros, para trás
 }
+## O manto do Guarda do Sino é mais pesado: a corrida dele balança muito o tronco e jogava o pano leve de um lado para o outro.
+const JEITO_GUARDA := {"peso": 14.0, "arrasto": 0.1, "parado": 1.2, "junto": 3.0, "sobe": 1.0}
 const VEL_MAX := 14.0
 const ACEL_MAX := 45.0
 const GIRO_MAX := 12.0
 const GROSSO := 0.012  # distância do pano às cápsulas (m)
 const COURO := 0.02  # a mais nas cápsulas do tronco com armadura (m)
 const PULO := 2.0  # andou mais que isso num quadro (teleporte): recomeça vestida
-const TAMANHO := 4 * 3 + 8 + CAPSULAS * 6  # vec4 do buffer Quadro
+const TAMANHO := 4 * 3 + 9 + CAPSULAS * 6  # vec4 do buffer Quadro
 const LONGE := 45.0  # da câmera (m): dali em diante não se vê o pano mexer
 
 ## Corpo em que o pano esbarra: osso e deslocamento de cada ponta (m, eixos do modelo), os dois raios, a meia largura
@@ -105,6 +109,7 @@ var _larguras := PackedVector3Array()  # meia largura de cada cápsula, no espa�
 var _pernas := PackedInt32Array()  # joelhos, pés e quadril
 var _couro := 0.0
 var _corpo := "m"
+var _jeito := jeito
 var _esbarra: Array = DO_JOGADOR
 var _gpu: Dictionary = {}
 var _dt := 0.0
@@ -141,7 +146,9 @@ static func vestir(modelo: Node3D, cor: Color, brilho: float, corpo: String = ""
 	var c: MeshInstance3D = (load("res://scripts/capa_viva.gd") as GDScript).new()
 	c.name = "Capa"
 	c._corpo = corpo
-	c._esbarra = DO_GUARDA if corpo == "guarda" else DO_JOGADOR
+	if corpo == "guarda":
+		c._esbarra = DO_GUARDA
+		c._jeito = jeito.merged(JEITO_GUARDA, true)
 	c._cor = cor
 	c._brilho = brilho
 	c.mesh = _malha_do_pano(c._corpo)
@@ -514,28 +521,28 @@ func _passo() -> void:
 		_vel = Vector3.ZERO
 		_giro = Vector3.ZERO
 	# velocidade e giro do corpo, amaciados
-	var macio: float = 1.0 - exp(-dt / float(jeito["suave"]))
+	var macio: float = 1.0 - exp(-dt / float(_jeito["suave"]))
 	_vel += (((t.origin - _antes.origin) / dt - _vel) * macio).limit_length(ACEL_MAX * dt)
 	var q := (volta * _antes.basis.orthonormalized()).get_rotation_quaternion()
 	if q.w < 0.0:
 		q = -q
 	var w := q.get_axis() * q.get_angle() / dt if q.get_angle() > 1e-5 else Vector3.ZERO
 	_giro += (w.limit_length(GIRO_MAX) - _giro) * macio
-	var n := clampi(ceili(dt * float(jeito["ritmo"]) * (0.5 if Qualidade.atual() == "baixa" else 1.0)), 4, 16)
+	var n := clampi(ceili(dt * float(_jeito["ritmo"]) * (0.5 if Qualidade.atual() == "baixa" else 1.0)), 4, 16)
 	var h := dt / n
 	var vl := volta * _vel
-	var inercia: float = jeito["inercia"]
-	var g := _giro * float(jeito["inercia_giro"]) * h
+	var inercia: float = _jeito["inercia"]
+	var g := _giro * float(_jeito["inercia_giro"]) * h
 	var gira := Basis(g.normalized(), g.length()) if g.length() > 1e-7 else Basis.IDENTITY
 	var ds := vl * inercia * h
 	_tempo += dt
 	# o mesmo vento das árvores (fosco_corpo.gdshaderinc)
 	var sopro := 0.6 + 0.4 * sin(_tempo * 0.35 + t.origin.x * 0.02 + t.origin.z * 0.015)
-	var vento := volta * (Vector3(0.8, 0.0, 0.6) * float(jeito["vento"]) * sopro)
+	var vento := volta * (Vector3(0.8, 0.0, 0.6) * float(_jeito["vento"]) * sopro)
 	var corre := (vento - vl).length()
 	vento -= vl * (1.0 - inercia)  # o vento da corrida vem inteiro, mesmo com a inércia pela metade
 	_fase += Vector2(1.4 + 1.5 * corre, 2.1 + 2.4 * corre) * dt
-	var peso := volta * Vector3(0, -float(jeito["peso"]), 0)
+	var peso := volta * Vector3(0, -float(_jeito["peso"]), 0)
 	# na ordem do bloco Quadro de capa_viva.glsl
 	var d := _dados
 	_mat(d, 0, _peito_antes)
@@ -545,15 +552,16 @@ func _passo() -> void:
 	d[10] = _v4(gira.z, 0.0)
 	d[11] = _v4(ds, h)
 	d[12] = _v4(peso, n)
-	d[13] = _v4(vento, 0.2 + float(jeito["turbulencia"]) * corre)
-	d[14] = Vector4(jeito["arrasto"], jeito["parado"], jeito["alisa"], 1.0 if recomeca else 0.0)
-	d[15] = _v4(vl * inercia, jeito["junto"])
+	d[13] = _v4(vento, 0.2 + float(_jeito["turbulencia"]) * corre)
+	d[14] = Vector4(_jeito["arrasto"], _jeito["parado"], _jeito["alisa"], 1.0 if recomeca else 0.0)
+	d[15] = _v4(vl * inercia, _jeito["junto"])
 	d[16] = Vector4(_fase.x, _fase.y, caps.size() / 3, 1.0)
 	d[17] = _v4(cima, 0.0)
-	d[18] = Vector4(0.0, jeito["enviesado"], jeito["dobra"], jeito["atrito"])
-	d[19] = Vector4(VEL_MAX, jeito["teto"], GROSSO, 0.0)
+	d[18] = Vector4(0.0, _jeito["enviesado"], _jeito["dobra"], _jeito["atrito"])
+	d[19] = Vector4(VEL_MAX, _jeito["teto"], GROSSO, 0.0)
+	d[20] = Vector4(_jeito["sobe"], _jeito["assenta"], 0.0, 0.0)
 	for i in caps.size():
-		var k := 20 + i / 3 * 6 + i % 3
+		var k := 21 + i / 3 * 6 + i % 3
 		d[k] = _caps_antes[i] if i < _caps_antes.size() else caps[i]
 		d[k + 3] = caps[i]
 	RenderingServer.call_on_render_thread(_despachar.bind(_gpu, d.to_byte_array()))
