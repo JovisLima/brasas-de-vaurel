@@ -47,6 +47,10 @@ const DESNIVEL := 1.5
 const CELULA := 4.0
 ## Tamanho dos blocos de malha (para o motor não desenhar o que está fora da tela).
 const BLOCO := 32.0
+## No plano de cima a rocha aparece só até esta distância (m) da queda; dali para dentro fica ENTERRA m debaixo do chão.
+const BEIRA := 3.0
+const ENTERRA := 0.12
+const GIRO_MAX := 0.12
 
 ## Por bioma: [tom dos lados, tom do alto, quanto tingir (0 = cor da textura: cinza com musgo)].
 const CORES := {
@@ -72,6 +76,7 @@ static var _mats := {}
 ## Por peça: [malha, malha de longe, transform que leva a malha para uma caixa de 1 m com a base no chão, proporção
 ## natural (largura e fundo sobre a altura)]
 static var _malhas := {}
+static var _altos := {}
 
 
 ## Monta os paredões debaixo de `pai`. Devolve quantas peças foram postas.
@@ -299,6 +304,7 @@ func _coluna(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, p
 		# a de cima quase de prumo (senão a ponta da rocha sai para fora da beira)
 		var incl := Vector2(rng.randf_range(-0.1, 0.1), rng.randf_range(-0.12, 0.06)) * (0.35 if ultima else 1.0)
 		_por(copias, peca, base, sobe.rotated(Vector3.UP, giro), Vector3(comp, alt, fundo), lado, cima_base, tinge, 1.0 if ultima else 0.45, incl)
+		_enterrar(copias[peca].back(), peca, alto, sobe, desnivel, GIRO_MAX)
 		contagem += 1
 		# degrau entre esta camada e a de cima: um patamar de rocha baixa encaixado na frente da próxima
 		if not ultima and rng.randf() < 0.45:
@@ -317,9 +323,61 @@ func _coluna(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, p
 		var c := clampf(h * prop.x * rng.randf_range(0.9, 1.3), h * 1.2, h * 2.4)
 		var q := baixo.lerp(alto, 0.5) + sobe * (c * 0.35) + ao_longo * rng.randf_range(-1.8, 1.8)
 		q.y = pe + desnivel * rng.randf_range(0.05, 0.2)
-		_por(copias, peca, q, sobe.rotated(Vector3.UP, rng.randf_range(-0.6, 0.6)), Vector3(c, h, h * 0.9), lado_base.darkened(rng.randf_range(0.15, 0.3)), cima_base, tinge, 0.6, Vector2.ZERO)
+		# o alto dele nunca passa do chão de cima: ele tem até 40 m de largura e entrava no gramado da vila
+		var alto_h := minf(h, topo - 0.3 - q.y)
+		_por(copias, peca, q, sobe.rotated(Vector3.UP, rng.randf_range(-0.6, 0.6)), Vector3(c, alto_h, h * 0.9), lado_base.darkened(rng.randf_range(0.15, 0.3)), cima_base, tinge, 0.6, Vector2.ZERO)
+		_enterrar(copias[peca].back(), peca, alto, sobe, desnivel, 0.0)
 		contagem += 1
 	_pe_solto(copias, baixo, sobe, ao_longo, lado_base, cima_base, tinge, rng, desnivel > 3.0)
+
+
+## A rocha do alto é larga e funda (até uns 30 m no desfiladeiro da vila). O que passa da beira para dentro do plano
+## tem de ficar debaixo do chão: senão aparece no gramado como uma laje gigante, até dentro da muralha. Ela gira em
+## volta da beira (até `giro_max`), que assim continua com a pedra à mostra; o que ainda sobrar, baixa a rocha.
+func _enterrar(copia: Array, peca: String, alto: Vector3, sobe: Vector3, desnivel: float, giro_max: float) -> void:
+	var t: Transform3D = copia[0]
+	var tam := t.basis.get_scale()
+	if maxf(tam.x, tam.z) < BEIRA * 2.0:
+		return
+	var relevo = main.relevo
+	var topo: float = relevo.altura(alto)
+	if t.origin.y + tam.y + maxf(tam.x, tam.z) * 0.1 < topo:
+		return  # camada de baixo: nem chega ao plano
+	var giro := 0.0
+	var fica := 1.0
+	for passada in (2 if giro_max > 0.0 else 1):
+		if passada == 1:
+			if giro <= 0.0:
+				return
+			var beira := Vector3(alto.x, topo, alto.z)
+			var b := Basis(Vector3.UP.cross(sobe), minf(giro, giro_max))
+			t = Transform3D(b, beira - b * beira) * t
+			fica = 1.0
+		for p in t * _alto_de(peca):
+			if p.y < topo - 1.5:
+				continue
+			var chao: float = relevo.altura(p)
+			var sai := p.y - chao + ENTERRA
+			# no chão de baixo e na própria encosta (a até BEIRA m da queda) a rocha é para aparecer
+			if sai <= 0.0 or chao < topo - desnivel * 0.5 or relevo.altura(p - sobe * BEIRA) < chao - BEIRA * INCLINACAO * 0.7:
+				continue
+			giro = maxf(giro, sai / maxf((p - alto).dot(sobe), BEIRA))
+			fica = minf(fica, 1.0 - sai / maxf(p.y - t.origin.y, sai))
+	t.basis.y *= maxf(fica, 0.2)
+	copia[0] = t
+
+
+## O alto da peça na caixa de 1 m: o ponto mais alto em cada quadradinho de uma grade de 10 × 10.
+static func _alto_de(peca: String) -> PackedVector3Array:
+	if not _altos.has(peca):
+		var m: Array = _malha(peca)
+		var cel := {}
+		for v in (m[2] as Transform3D) * (m[0] as Mesh).get_faces():
+			var k := Vector2i(floori(v.x * 10.0), floori(v.z * 10.0))
+			if not cel.has(k) or v.y > cel[k].y:
+				cel[k] = v
+		_altos[peca] = PackedVector3Array(cel.values())
+	return _altos[peca]
 
 
 ## Tom de uma rocha: mais clara ou mais escura e puxando um pouco para o quente ou o frio.
