@@ -21,61 +21,17 @@ const PESADOS := ["bruto", "bruto_elite", "guardiao", "capitao", "besouro_raiz",
 ## Preparo mínimo do golpe do colosso (s), para dar tempo de ler o círculo e rolar para fora.
 const PREPARO_COLOSSO := 1.0
 
-static var _arco_cache := {}
-
-
-## Arco plano (leque) de `graus` de abertura, de raio interno ri a externo re, voltado para -Z.
-static func _arco(graus: float, ri: float, re: float) -> ArrayMesh:
-	var chave := "%d_%.2f_%.2f" % [int(graus), ri, re]
-	if _arco_cache.has(chave):
-		return _arco_cache[chave]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var passos := maxi(6, int(graus / 10.0))
-	var a0 := deg_to_rad(-graus * 0.5)
-	var da := deg_to_rad(graus) / passos
-	for i in passos:
-		var a := a0 + da * i
-		var b := a + da
-		# a ponta do arco (o fim do movimento) fica mais forte
-		var ka := float(i) / passos
-		var kb := float(i + 1) / passos
-		var p1 := Vector3(sin(a) * ri, 0, -cos(a) * ri)
-		var p2 := Vector3(sin(a) * re, 0, -cos(a) * re)
-		var p3 := Vector3(sin(b) * re, 0, -cos(b) * re)
-		var p4 := Vector3(sin(b) * ri, 0, -cos(b) * ri)
-		for par in [[p1, ka * 0.3], [p2, ka], [p3, kb], [p1, ka * 0.3], [p3, kb], [p4, kb * 0.3]]:
-			st.set_color(Color(1, 1, 1, par[1]))
-			st.add_vertex(par[0])
-	var m := st.commit()
-	_arco_cache[chave] = m
-	return m
-
-
-## Rastro do golpe do jogador. `alcance` em metros; `forte` = golpe carregado (varre em volta).
+## Meia-lua do golpe para quem não tem o corpo com esqueleto (o corpo novo solta a dele em vfx_golpes.gd). `alcance` em
+## metros; `forte` = golpe carregado (varre em volta).
 static func rastro(quem: Node3D, facing: Vector3, alcance: float, cor: Color, forte: bool) -> void:
 	if quem == null or not quem.is_inside_tree():
 		return
-	var mi := MeshInstance3D.new()
-	mi.mesh = _arco(320.0 if forte else 130.0, maxf(0.3, alcance * 0.35), alcance + 0.25)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.vertex_color_use_as_albedo = true
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.albedo_color = cor
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	quem.get_parent().add_child(mi)
-	mi.global_position = quem.global_position + Vector3(0, 0.7 if not forte else 0.5, 0)
-	mi.rotation.y = Util.yaw_for(facing)
-	# o arco "corre" de um lado para o outro: gira um pouco enquanto some
-	mi.rotation.y += deg_to_rad(25.0)
-	var tw := mi.create_tween().set_parallel(true)
-	tw.tween_property(mi, "rotation:y", mi.rotation.y - deg_to_rad(50.0 if not forte else 90.0), 0.16)
-	tw.tween_property(m, "albedo_color:a", 0.0, 0.2).set_delay(0.08)
-	tw.chain().tween_callback(mi.queue_free)
+	var pal: Dictionary = load("res://scripts/vfx_basico.gd").viva_de(cor)
+	var cortes: GDScript = load("res://scripts/vfx_cortes.gd")
+	var onde := Transform3D(cortes.virado(facing), quem.global_position + Vector3(0, 0.95 if not forte else 0.7, 0))
+	var meio := 2.75 if forte else 1.15
+	cortes.arco(quem.get_parent(), onde, alcance + 0.25, meio, -meio, pal,
+			{"tempo": 0.1 if forte else 0.06, "segura": 0.06, "some": 0.34 if forte else 0.24, "dupla": forte, "pontas": "chama"})
 
 
 ## Cor do rastro pela raridade da arma.

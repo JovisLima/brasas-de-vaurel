@@ -21,13 +21,13 @@ func _ready() -> void:
 	global_transform = Transform3D.IDENTITY
 	mesh = _malha
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.vertex_color_use_as_albedo = true
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material_override = m
+	# a mesma fita em fiapos das garras e das mãos dos colossos: beira escura por baixo, miolo aceso só na ponta nova
+	var pal: Dictionary = load("res://scripts/vfx_basico.gd").viva_de(cor)
+	material_override = load("res://scripts/vfx_malhas.gd")._mat("rastro", pal, {"brilho": clampf(cor.a * 1.1, 0.3, 1.0)})
+	var m := material_override as ShaderMaterial
+	m.set_shader_parameter("corpo", 0.5)
+	m.set_shader_parameter("riscos", Vector2(0.8, 1.2))
+	m.set_shader_parameter("semente", randf())
 
 
 func _process(delta: float) -> void:
@@ -44,10 +44,10 @@ func _process(delta: float) -> void:
 	if _pontos.size() >= 2:
 		_malha.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		for p in _lisos():
-			var k := 1.0 - (_t - float(p[0])) / VIDA
-			_malha.surface_set_color(Color(cor.r, cor.g, cor.b, cor.a * k * 0.18))
+			var idade := (_t - float(p[0])) / VIDA
+			_malha.surface_set_uv(Vector2(idade, 0.0))
 			_malha.surface_add_vertex(p[1])
-			_malha.surface_set_color(Color(cor.r, cor.g, cor.b, cor.a * k * 0.7))
+			_malha.surface_set_uv(Vector2(idade, 1.0))
 			_malha.surface_add_vertex(p[2])
 		_malha.surface_end()
 	if not gravando and _pontos.is_empty():

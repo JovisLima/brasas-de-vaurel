@@ -234,13 +234,9 @@ static func yaw_for(dir: Vector3) -> float:
 	return atan2(-dir.x, -dir.z)
 
 
-## Anel que se expande no chão (onda de choque, pulso do sino).
+## Onda que corre pelo chão até `radius` (onda de choque, pulso do sino): vfx_basico.gd.
 static func ring(parent: Node3D, pos: Vector3, color: Color, radius: float) -> void:
-	# onda pintada que segue o chão (fx_anel_choque), no lugar da rosca lisa que estourava em branco. O anel
-	# da imagem fica a ~75% da borda: `radius` continua sendo onde a onda chega
-	var Efeitos = load("res://scripts/efeitos.gd")
-	Efeitos.chao(parent, pos, "anel_choque", radius / 0.75, 0.5, Color(color, 0.7), false, 0.12, 0.0, 0.65)
-	Efeitos.chao(parent, pos, "brilho", radius, 0.35, Color(color, 0.22), true, 0.2, 0.0, 0.7)
+	load("res://scripts/vfx_basico.gd").anel(parent, pos, color, radius)
 
 
 ## Placa de texto flutuante que sempre olha para a câmera.

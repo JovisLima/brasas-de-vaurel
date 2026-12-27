@@ -178,35 +178,9 @@ static func _brilho(parent: Node3D, m: Mesh, cor: Color, pos: Vector3, forca: fl
 	return Util.mesh(parent, m, cor, pos, forca)
 
 
-## Faíscas da cor da raridade, girando em volta da arma.
+## Fagulhas da cor da raridade, subindo devagar em volta da arma (as de quatro pontas, dos portais e das orbes).
 static func faiscas(parent: Node3D, pos: Vector3, cor: Color, raio: float = 0.25, qtd: int = 10) -> CPUParticles3D:
-	var p := CPUParticles3D.new()
-	p.amount = qtd
-	p.lifetime = 1.2
-	p.local_coords = false
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # faísca acesa não faz sombra
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = raio
-	p.direction = Vector3.UP
-	p.spread = 40.0
-	p.initial_velocity_min = 0.2
-	p.initial_velocity_max = 0.6
-	p.gravity = Vector3(0, 0.4, 0)
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.2
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.025
-	mesh.height = 0.05
-	mesh.radial_segments = 8
-	mesh.rings = 4
-	var m := StandardMaterial3D.new()
-	m.albedo_color = cor
-	m.emission_enabled = true
-	m.emission = cor
-	m.emission_energy_multiplier = 4.0
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mesh.material = m
-	p.mesh = mesh
+	var p: CPUParticles3D = load("res://scripts/vfx_basico.gd").fagulhas_sempre(cor, qtd, raio, 0.32)
 	p.position = pos
 	parent.add_child(p)
 	return p
