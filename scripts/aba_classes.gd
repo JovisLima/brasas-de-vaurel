@@ -4,6 +4,7 @@ extends "res://scripts/aba.gd"
 
 const BotaoJogar = preload("res://scripts/botao_jogar.gd")
 const ProgressaoScript = preload("res://scripts/progressao.gd")
+const ArvoreTela = preload("res://scripts/arvore_tela.gd")
 
 const CARTAO := Vector2(156, 164)
 const LARGURA_FICHA := 436.0
@@ -18,7 +19,9 @@ var _escolher: Button
 
 
 func montar() -> void:
-	var lista: VBoxContainer = canto(0.0, 0.0, CARTAO.x * 3 + 20.0 + 36.0, 10)[1]
+	var esquerda := canto(0.0, 0.0, CARTAO.x * 3 + 20.0 + 36.0, 10)
+	caber(esquerda[0])
+	var lista: VBoxContainer = esquerda[1]
 	lista.add_child(Pecas.texto("Escolha a sua classe", 27, Tema.BRASA_CLARA, true, 700))
 	lista.add_child(Pecas.paragrafo("Ela começa no nível 1 em toda partida e não muda depois que o sino toca.", 16))
 	_grade = GridContainer.new()
@@ -28,12 +31,14 @@ func montar() -> void:
 	lista.add_child(_grade)
 	_aviso = Pecas.paragrafo("", 16, Tema.BRASA_CLARA)
 	lista.add_child(_aviso)
-	_ficha = canto(1.0, 0.0, LARGURA_FICHA, 7, Vector2(20, 16))[1]
+	var direita := canto(1.0, 0.0, LARGURA_FICHA, 7, Vector2(20, 16))
+	_ficha = direita[1]
 	_escolher = BotaoJogar.new()
 	prender(_escolher, 1.0, 1.0, LARGURA_FICHA)
 	_escolher.custom_minimum_size.y = 92
 	_escolher.pressed.connect(_confirmar)
 	add_child(_escolher)
+	caber(direita[0], _escolher)
 
 
 func abrir() -> void:
@@ -155,8 +160,8 @@ func _mostrar_ficha() -> void:
 	_ficha.add_child(Pecas.secao("Passiva"))
 	_ficha.add_child(Pecas.paragrafo(d["desc"], 17, Tema.TEXTO))
 	_ficha.add_child(Pecas.secao("Habilidades"))
-	_ficha.add_child(_habilidade("skill", tr(d["habilidade"][0]), tr(d["habilidade"][1]), tr("%d s de recarga") % int(d["recarga"])))
-	_ficha.add_child(_habilidade("skill2", tr(ProgressaoScript.NOME_Q2[foco]), _texto_q2(foco), "aprendida na árvore"))
+	_ficha.add_child(_habilidade("skill", ArvoreTela.icone_habilidade(foco, false), tr(d["habilidade"][0]), tr(d["habilidade"][1]), tr("%d s de recarga") % int(d["recarga"])))
+	_ficha.add_child(_habilidade("skill2", ArvoreTela.icone_habilidade(foco, true), tr(ProgressaoScript.NOME_Q2[foco]), _texto_q2(foco), "aprendida na árvore"))
 	_ficha.add_child(Pecas.secao("Árvore de habilidades"))
 	var galhos := HFlowContainer.new()
 	galhos.add_theme_constant_override("h_separation", 6)
@@ -196,12 +201,15 @@ func _atributos(d: Dictionary) -> Control:
 	return g
 
 
-func _habilidade(acao: String, nome: String, oque: String, quando: String) -> Control:
+func _habilidade(acao: String, desenho: Texture2D, nome: String, oque: String, quando: String) -> Control:
 	var h := Pecas.linha(10)
+	var lado := Pecas.coluna(3)
+	lado.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var t := Pecas.tecla(Game.tecla(acao))
-	t.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	t.custom_minimum_size.x = 34
-	h.add_child(t)
+	lado.add_child(t)
+	lado.add_child(Pecas.imagem(desenho, Vector2(40, 40)))
+	h.add_child(lado)
 	var v := Pecas.coluna(0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var topo := Pecas.linha(8)

@@ -4,9 +4,9 @@
 ##
 ## Ícones: assets/interface/icones/arvore/<chave>.png, com <chave> = combate_c1..c10, vila_v1..v10,
 ## <classe>_o1..o10 (ex. fundidor_o3) ou <classe>_c1..c10 nas classes com galho de luta próprio (baluarte). Quem ainda
-## não tem o seu usa o de outra habilidade parecida (EMPRESTA); sem nem isso, um ícone da interface que lembra o
-## efeito (espada = dano, coração = vida, escudo = defesa...). Emblema do galho: arvore/galho_combate,
-## arvore/galho_vila, arvore/galho_<classe> e, no galho de luta próprio, arvore/galho_<classe>_combate.
+## não tem o seu usa um ícone da interface que lembra o efeito (espada = dano, coração = vida, escudo = defesa...).
+## Emblema do galho: arvore/galho_combate, arvore/galho_vila, arvore/galho_<classe> e, no galho de luta próprio,
+## arvore/galho_<classe>_combate. Os arquivos saem das folhas com tools/recortar_icones_arvore.py.
 extends RefCounted
 
 const Tema = preload("res://scripts/tema.gd")
@@ -21,15 +21,8 @@ const ALT_LINHA := 92.0
 const ALT_LINHA_GRANDE := 82.0
 const RAIO := 31.0
 const RAIO_GRANDE := 37.0
-## Ícones que a classe pega de outra habilidade. Para trocar um, basta gravar o arquivo com a chave dela.
-const EMPRESTA := {
-	"baluarte_c1": "combate_c6", "baluarte_c2": "batedor_o8", "baluarte_c3": "combate_c1", "baluarte_c4": "combate_c7",
-	"baluarte_c5": "combate_c5", "baluarte_c6": "combate_c3", "baluarte_c7": "andarilho_o9", "baluarte_c8": "combate_c8",
-	"baluarte_c9": "combate_c9", "baluarte_c10": "andarilho_o10", "baluarte_o1": "andarilho_o7", "baluarte_o2": "sineiro_o2",
-	"baluarte_o3": "sineiro_o9", "baluarte_o4": "vila_v9", "baluarte_o5": "batedor_o9", "baluarte_o6": "fundidor_o1",
-	"baluarte_o7": "fundidor_o9", "baluarte_o8": "bardo_o6", "baluarte_o9": "cacador_o9", "baluarte_o10": "fundidor_o10",
-	"galho_baluarte": "galho_combate", "galho_baluarte_combate": "combate_c6",
-}
+## O nó cujo desenho mostra a primeira habilidade da classe (E); nas outras é o 1º. A segunda (R) é a do 3º, que a libera.
+const NO_DA_PRIMEIRA := {"baluarte": "o6", "curandeira": "o6", "sineiro": "o6", "armadilheiro": "o6"}
 ## Ícone provisório por efeito (o primeiro efeito do nó que tiver ícone).
 const ICONE_EFEITO := {"q2": "sino", "dano": "espada", "vida": "coracao", "defesa": "escudo", "vel": "mapa",
 	"coleta": "madeira", "obra": "pedra", "clima": "brasa", "refeicao": "carne", "recarga": "pocao", "recarga2": "pocao",
@@ -48,10 +41,14 @@ const ICONE_EFEITO := {"q2": "sino", "dano": "espada", "vida": "coracao", "defes
 	"espinhos": "escudo", "muralha_tempo": "escudo"}
 
 
-## Ícone pintado de uma chave da árvore: o próprio, o emprestado ou null.
+## Ícone pintado de uma chave da árvore (null se ela ainda não tem).
 static func icone(chave: String) -> Texture2D:
-	var t := Tema.icone("arvore/" + chave)
-	return t if t != null or not EMPRESTA.has(chave) else Tema.icone("arvore/" + String(EMPRESTA[chave]))
+	return Tema.icone("arvore/" + chave)
+
+
+## Ícone de uma das duas habilidades da classe, para a HUD e a ficha dela.
+static func icone_habilidade(oficio: String, segunda: bool) -> Texture2D:
+	return icone("%s_%s" % [oficio, "o3" if segunda else String(NO_DA_PRIMEIRA.get(oficio, "o1"))])
 
 
 ## Emblema da classe (o do galho dela), para os cartões e telas de escolha.
