@@ -69,6 +69,7 @@ func abrir() -> void:
 	_hud_antes = main.hud.visible
 	main.hud.visible = false
 	main.camera_foto = true
+	get_tree().call_group("players", "adornos_de_perto", true)
 	var off: Vector3 = main.camera.global_position - _alvo()
 	giro = atan2(off.x, off.z)
 	dist = clampf(off.length(), DIST_MIN, DIST_MAX)
@@ -99,6 +100,7 @@ func fechar() -> void:
 	congelado = false
 	_aplicar_congelar()
 	main.camera_foto = false
+	get_tree().call_group("players", "adornos_de_perto", false)
 	main.hud.visible = _hud_antes
 	main._atualizar_placas()
 

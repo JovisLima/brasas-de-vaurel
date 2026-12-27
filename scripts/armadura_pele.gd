@@ -50,7 +50,7 @@ static func dados(mi: MeshInstance3D, para_corpo: Transform3D) -> Dictionary:
 				melhor = k
 		var b := bs[i * por + melhor]
 		dom[i] = String(nomes[b]) if b < nomes.size() else ""
-	var d := {"pos": pos, "nor": nor, "ossos": bs, "pesos": ws, "por": por, "dom": dom, "grades": {}}
+	var d := {"pos": pos, "nor": nor, "ossos": bs, "pesos": ws, "por": por, "dom": dom, "tri": arr[Mesh.ARRAY_INDEX], "grades": {}}
 	_corpos[chave] = d
 	return d
 
