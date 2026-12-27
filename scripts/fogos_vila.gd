@@ -9,6 +9,7 @@ extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
+const BRASA_FRIA = preload("res://scripts/brasa_fria.gdshader")
 
 ## Até onde (m do sino) a chama é da vila: a muralha e as tochas das pontes.
 const ALCANCE := 62.0
@@ -42,6 +43,8 @@ class Chama:
 	var malhas: Array = []
 	var brasas: Array = []
 	var luzes: Array = []
+	## O modelo do braseiro, se tem brasa pintada na textura: esfria junto (brasa_fria.gdshader).
+	var peca: Pintada = null
 	var pos := Vector3.ZERO
 	var alta := false
 	## Torre do jogador (structure.gd), se for a dela.
@@ -60,8 +63,17 @@ class Chama:
 	var na_mira := false
 
 
+class Pintada:
+	extends RefCounted
+	var malha: MeshInstance3D
+	var passe: ShaderMaterial
+	## As chamas que moram nesta peça (a portaria tem duas).
+	var chamas: Array = []
+
+
 var main
 var chamas: Array[Chama] = []
+var _pintadas: Array[Pintada] = []
 ## Segundos de chuva, e segundos desde que a chuva passou (as chamas ainda não voltaram todas).
 var molha := 0.0
 var seco := 0.0
@@ -71,6 +83,11 @@ var _relogio := 0.0
 var _som := 0.0
 ## Convidado: chamas diferentes das do anfitrião na última foto.
 var _diferente := {}
+
+
+func _exit_tree() -> void:
+	for c in chamas:
+		c.peca = null
 
 
 ## A chuva está caindo de verdade (a do clima do mapa: engrossa e some junto com ela).
@@ -130,6 +147,9 @@ func pular() -> void:
 ## Junta em cada Chama o fogo, as brasas e a luz do mesmo braseiro. Peça nova (torre erguida, portão melhorado)
 ## entra sozinha.
 func _procurar() -> void:
+	for c in chamas:
+		if not _viva(c):
+			c.peca = null  # um aponta para o outro: sem isto os dois nunca saem da memória
 	chamas = chamas.filter(func(c): return _viva(c))
 	if _vistos.size() > 2000:
 		for id in _vistos.keys():
@@ -145,6 +165,56 @@ func _procurar() -> void:
 			if dono == null:
 				continue
 			_juntar(n, dono, grupo == "chamas")
+
+
+## O modelo em volta da chama `n`: a primeira malha do Tripo que a envolve, subindo do braseiro até `dono`.
+func _pintar(c: Chama, n: Node3D, dono: Node3D) -> void:
+	c.peca = null
+	var p := n.global_position
+	var de: Node = n.get_parent()
+	while de != null and de != dono.get_parent():
+		for m in de.find_children("*", "MeshInstance3D", true, false):
+			var mat := m.material_override as StandardMaterial3D
+			if mat == null or mat.albedo_texture == null or not (m.global_transform * m.get_aabb()).grow(0.4).has_point(p):
+				continue
+			for q in _pintadas:
+				if is_same(q.malha, m):
+					c.peca = q
+			if c.peca == null:
+				c.peca = Pintada.new()
+				c.peca.malha = m
+				c.peca.passe = ShaderMaterial.new()
+				c.peca.passe.shader = BRASA_FRIA
+				c.peca.passe.set_shader_parameter("textura", mat.albedo_texture)
+				_pintadas.append(c.peca)
+			c.peca.chamas.append(c)
+			return
+		de = de.get_parent()
+
+
+## Esfria (ou esquenta) a brasa pintada do modelo onde esta chama está.
+func _esfriar(c: Chama) -> void:
+	if c.peca == null or not is_instance_valid(c.peca.malha):
+		if c.forca >= 1.0 or c.malhas.is_empty() or not is_instance_valid(c.malhas[0][0]) or DisplayServer.get_name() == "headless":
+			return
+		_pintadas = _pintadas.filter(func(q): return is_instance_valid(q.malha))
+		var chama := (c.malhas[0][0] as Node3D).get_parent() as Node3D
+		var dono := _dono(chama)
+		if dono != null:
+			_pintar(c, chama, dono)  # a primeira vez, ou a torre melhorou e trocou de modelo
+		if c.peca == null:
+			return
+	var lista := PackedVector4Array()
+	for k in 4:
+		var o: Chama = c.peca.chamas[k] if k < c.peca.chamas.size() else null
+		var p := onde(o) if o != null else Vector3.ZERO
+		lista.append(Vector4(p.x, p.y, p.z, clampf(1.0 - o.forca, 0.0, 1.0) if o != null else 0.0))
+	c.peca.passe.set_shader_parameter("chamas", lista)
+	var frio: bool = c.peca.chamas.any(func(o): return o.forca < 1.0)
+	if frio and c.peca.malha.material_overlay == null:
+		c.peca.malha.material_overlay = c.peca.passe
+	elif not frio and c.peca.malha.material_overlay == c.peca.passe:
+		c.peca.malha.material_overlay = null
 
 
 func _viva(c: Chama) -> bool:
@@ -283,6 +353,7 @@ func _mostrar(c: Chama) -> void:
 			l.visible = k > 0.3 and not (c.torre != null and is_instance_valid(c.torre) and c.torre.extinguished_left > 0.0)
 	if c.torre != null and is_instance_valid(c.torre):
 		c.torre.brasa_fria = not c.acesa
+	_esfriar(c)
 
 
 ## As chamas ao alcance da mão que não têm dono, ou cujo dono não apareceu, pegam sozinhas.

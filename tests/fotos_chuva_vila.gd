@@ -22,6 +22,17 @@ func passar(seg: float) -> void:
 	await quadros(2)
 
 
+## Deixa passar até `cond` valer (no máximo `limite` s), também sem desenhar.
+func passar_ate(cond: Callable, limite: float, depois: int = 2) -> void:
+	get_viewport().disable_3d = true
+	var t := 0.0
+	while t < limite and not cond.call():
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	get_viewport().disable_3d = false
+	await quadros(depois)
+
+
 ## Esconde o que não chega perto da vila.
 func _so_a_vila() -> void:
 	for g in main.find_children("*", "GeometryInstance3D", true, false):
@@ -80,10 +91,15 @@ func _run() -> void:
 	await passar(2.0)
 	await cena("1_antes")
 	main.tempo.definir("chuva")
-	await passar(7.5)
+	# meio segundo depois de a fogueira se apagar: o vapor ainda está subindo
+	var fogueira = main.fogos.chamas.filter(func(c): return c.qual == "fogueira")[0]
+	await passar_ate(func(): return not fogueira.acesa, 20.0)
+	await quadros(9)
 	await cena("2_apaga")
-	await passar(4.0)
+	# alguém passando pela porta de uma das duas casas do norte
 	de_jogo(Vector3(0.0, 0, -17.0), 0.55)
+	await passar_ate(func(): return main.abrigo._hospedes.values().any(func(h):
+		return h.fase == "entrando" and h.t > h.dura * 0.35 and Util2.flat_dist(h.soleira, Vector3(0, 0, -17)) < 8.0), 20.0)
 	await cena("3_porta")
 	await passar(20.0)
 	de_jogo(FOGO, 0.85)
@@ -107,17 +123,17 @@ func _run() -> void:
 	if _quer("flechas") or _quer("depois"):
 		main.tempo.definir("")
 		# até ele puxar a corda da primeira flecha
-		get_viewport().disable_3d = true
-		var t := 0.0
-		while t < 40.0 and (vigia.arco == null or not vigia.arco.atirando() or vigia.arco.t < 0.9):
-			await get_tree().process_frame
-			t += get_process_delta_time()
-		get_viewport().disable_3d = false
+		await passar_ate(func(): return vigia.arco != null and vigia.arco.atirando() and vigia.arco.t > 0.9, 40.0)
 		de_jogo(rua, 0.62)
 		await cena("6_flechas_puxa")
-		await quadros(6)
+		# as flechas da portaria, com os dois braseiros na foto: uma no ar e outra pegando
+		var altas: Array = main.fogos.chamas.filter(func(c): return c.alta and Util2.flat_dist(c.pos, portao.global_position) < 5.0)
+		de_jogo(portao.dir * (main.MURO_RAIO - 4.5) + Vector3(0, 2.0, 0), 0.78)
+		await passar_ate(func(): return altas.any(func(c): return c.na_mira) and vigia.arco.t > 1.1, 40.0)
+		await quadros(8)
 		await cena("6_flechas_voa")
-		await quadros(14)
+		await passar_ate(func(): return altas.any(func(c): return c.acesa), 20.0, 0)
+		await quadros(4)
 		await cena("6_flechas_pega")
 		await passar(26.0)
 		de_jogo(rua, 0.8)

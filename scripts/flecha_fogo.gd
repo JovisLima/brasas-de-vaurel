@@ -5,6 +5,7 @@ extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
+const Malhas = preload("res://scripts/vfx_malhas.gd")
 
 const COMPRIDA := 0.84
 ## Peso (m/s²) e velocidade (m/s) que dão a curva do voo.
@@ -16,9 +17,13 @@ const ALTO_PORTARIA := 8.4
 const ALTO_CASA := 6.4
 const MADEIRA := Color(0.5, 0.37, 0.23)
 
+## Rastro do voo, para ficar largo na ponta e fino na cauda: [meia largura (m) para o lado e para cima, segundos].
+const RASTRO := [[Vector3(0.2, 0, 0), 0.15], [Vector3(0, 0.15, 0), 0.24], [Vector3(0.075, 0, 0), 0.42]]
+
 var _pano: Node3D
 var _emissores: Array = []
 var _luz: OmniLight3D
+var _fitas: Array = []
 
 
 func _init() -> void:
@@ -86,6 +91,18 @@ func _emissor(tex: String, aditivo: bool, tam: float, qtd: int, vida: float, fol
 	return p
 
 
+## O rastro: fitas de fogo encostadas duas a duas pelo miolo quente, deitadas e em pé, para aparecer de qualquer
+## lado (a câmera do jogo olha de cima, e as partículas sozinhas, a 17 m/s, viram pontos soltos).
+func _riscar() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var pal := C.paleta(Color(1.0, 0.5, 0.15))
+	var meio := Vector3(0, 0, -COMPRIDA * 0.9)
+	for r in RASTRO:
+		for lado in [-1.0, 1.0]:
+			_fitas.append(Malhas.rastro(get_parent(), self, meio + r[0] * lado, meio, pal, {"dura": r[1], "corpo": 0.7, "brilho": 1.25, "riscos": Vector2(1.6, 0.8)}))
+
+
 ## A chama solta no ar termina de sumir, e a flecha vai junto.
 func _acabar() -> void:
 	for f in get_children():
@@ -93,6 +110,9 @@ func _acabar() -> void:
 			f.visible = false
 	for p in _emissores:
 		p.emitting = false
+	for r in _fitas:
+		if is_instance_valid(r):
+			r.soltar()
 	if _luz != null:
 		_luz.queue_free()
 	var tw := create_tween()
@@ -142,6 +162,7 @@ static func soltar(main, de: Vector3, para: Vector3, alto: float, dura: float) -
 		var dir: Vector3 = onde.call(minf(s + 0.02, 1.02)) - p
 		f.global_transform = Transform3D(Basis.looking_at(dir, Vector3.UP if absf(dir.normalized().y) < 0.98 else Vector3.BACK), p - dir.normalized() * COMPRIDA)
 	voar.call(0.0)
+	f._riscar()
 	var tw: Tween = f.create_tween()
 	tw.tween_method(voar, 0.0, 1.0, dura)
 	tw.tween_callback(f._acabar)
