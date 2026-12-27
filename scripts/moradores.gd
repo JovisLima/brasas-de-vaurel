@@ -13,6 +13,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const PoseOficio = preload("res://scripts/pose_oficio.gd")
+const VfxColeta = preload("res://scripts/vfx_mundo/coleta.gd")
 
 const PARADA := Vector2(4.0, 9.0)
 const RAIO_FALA := 5.5
@@ -278,7 +279,8 @@ func _montar_postos() -> void:
 		var n := _peca("pr_fogareiro", 0.62, c, rng.randf() * TAU, 0.35)
 		Util.mesh(n, Util.cyl(0.3, 0.2, 0.3, 14), Color(0.2, 0.19, 0.2), Vector3(0, 0.62, 0))
 		Util.mesh(n, Util.cyl(0.27, 0.27, 0.02, 14), Color(0.62, 0.42, 0.2), Vector3(0, 0.74, 0))
-		Fx.embers(n, Vector3(0, 0.8, 0), 0.12, 4)
+		Fx.embers(n, Vector3(0, 0.45, 0), 0.24, 4)
+		VfxColeta.vapor(n, Vector3(0, 0.8, 0))
 		postos["panela"] = [[c + d * 0.72, c]]
 	# canteiro das galinhas
 	c = lugar(rng, 2.0, 11.0, LONGE - 0.5)
@@ -753,9 +755,10 @@ func _agir(g: Dictionary, acao: String, delta: float) -> void:
 	match acao:
 		"rachar":
 			Fx.play_em("madeira", frente + Vector3(0, 0.5, 0), -8.0, 0.12, 0.85)
-			Fx.burst(frente + Vector3(0, 0.5, 0), Color(0.62, 0.46, 0.28), 5, 2.2, 0.05, 0.5)
+			VfxColeta.batida(main, frente, "tronco", "madeira", {"alto": 0.5, "raio": -0.2, "forca": 0.6, "para": no.global_transform.basis.z})
 		"martelar", "consertar":
 			Fx.play_em("madeira", frente + Vector3(0, 0.9, 0), -13.0, 0.1, 1.35)
+			VfxColeta.martelada(main, frente + Vector3(0, 0.9, 0), 0.8)
 
 
 func _falar(g: Dictionary, h: float, delta: float) -> void:
