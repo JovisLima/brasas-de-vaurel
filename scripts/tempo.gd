@@ -24,7 +24,7 @@ const TIPOS := {
 		"particula": Color(0, 0, 0, 0), "queda": 0.0, "neblina": 5.0, "ceu": Color(0.78, 0.8, 0.84)},
 }
 const TROVOADA := {"nome": "Trovoada",
-	"desc": "Chuva com raios. Não faz mal a ninguém e apaga as queimadas, mas o que sobe da névoa num dia assim vem carregado."}
+	"desc": "Chuva com raios: apaga as queimadas e as chamas da vila, como qualquer chuva, mas o que sobe da névoa num dia assim vem carregado."}
 const CHANCE := 0.4
 const CHANCE_COLOSSO := 0.8
 ## Segundos entre um relâmpago e outro na trovoada.

@@ -7514,8 +7514,8 @@ msgstr "Resisted"
 msgid "Trovoada"
 msgstr "Thunderstorm"
 
-msgid "Chuva com raios. Não faz mal a ninguém e apaga as queimadas, mas o que sobe da névoa num dia assim vem carregado."
-msgstr "Rain with lightning. It harms no one and puts out the wildfires, but whatever rises from the mist on a day like this comes charged."
+msgid "Chuva com raios: apaga as queimadas e as chamas da vila, como qualquer chuva, mas o que sobe da névoa num dia assim vem carregado."
+msgstr "Rain with lightning: like any rain it puts out the wildfires and the village flames, but whatever rises from the mist on a day like this comes charged."
 
 msgid "Elemento: %s  (mudar)"
 msgstr "Element: %s  (change)"

@@ -340,11 +340,11 @@ func flechada(para: Vector3, chegou: Callable, desiste: Callable) -> void:
 	arco.atirar(Flecha.mira(ombro, para, v[0], v[1]), func(de: Vector3) -> void:
 		_desiste = Callable()
 		Fx.play_em("arco_solta", de, -6.0, 0.08)
-		Fx.play_em("flecha_fogo", de.lerp(para, 0.4), -9.0, 0.08)
+		Fx.play_em("flecha_fogo", de.lerp(para, 0.4), -7.0, 0.08)
 		if DisplayServer.get_name() != "headless":
 			Flecha.soltar(main, de, para, v[0], v[1])
 		C.depois(main.fogos, v[1], chegou))
-	Fx.play_em("arco_puxa", ombro, -12.0, 0.08)
+	Fx.play_em("arco_puxa", ombro, -6.0, 0.08)
 
 
 ## Troca a lança pelo arco: ela fica fincada ao lado do posto.
