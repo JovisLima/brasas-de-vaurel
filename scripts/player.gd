@@ -716,7 +716,7 @@ func _build_weapon() -> void:
 	if corpo != null:
 		corpo.set_arma(weapon_id)
 		corpo.cor_rastro = Combate.cor_da_arma(Game.WEAPONS[weapon_id], false)
-	escudo_no = Escudo.vestir(modelo, corpo, oficio, weapon_id, pintura)
+	escudo_no = Escudo.vestir(modelo, corpo, oficio, weapon_id, pintura, arma_b)
 	_realcar_modelo.call_deferred()
 
 

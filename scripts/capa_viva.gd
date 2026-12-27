@@ -630,7 +630,9 @@ func _criar_na_placa() -> void:
 ## pano que fica embaixo dele não sai do lugar.
 func _dados_do_molde() -> PackedByteArray:
 	var escudo := _escudo.transform if _apertado else Transform3D.IDENTITY
-	var sob := _caixa(_escudo).grow(-0.02) if _apertado else AABB()
+	var sob := _caixa(_escudo) if _apertado else AABB()
+	var fundo := sob.position.z * 0.75 - 0.005  # as beiras do escudo curvam para as costas de quem o leva
+	sob = sob.grow(-0.02)
 	var p: Array = molde()[_corpo]["vestido"]
 	var pl: Array = molde()[_corpo]["plano"]
 	var fio := PackedFloat32Array()  # de cada ponto até a gola, pelo fio em pé
@@ -643,9 +645,9 @@ func _dados_do_molde() -> PackedByteArray:
 			var q := Vector3(p[k], p[k + 1], p[k + 2])
 			var preso := folga
 			if _apertado:
-				var e := escudo.affine_inverse() * q  # as costas do escudo ficam em z = 0
+				var e := escudo.affine_inverse() * q
 				if e.x > sob.position.x and e.x < sob.end.x and e.y > sob.position.y and e.y < sob.end.y:
-					q = escudo * Vector3(e.x, e.y, minf(e.z, -0.005))
+					q = escudo * Vector3(e.x, e.y, minf(e.z, fundo))
 					preso = 0.008
 			a.append_array([q.x, q.y, q.z, preso])
 	for j in LINHAS:

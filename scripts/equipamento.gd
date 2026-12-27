@@ -248,8 +248,8 @@ const ARMA_TRIPO := {
 	"racha_nevoa": [0.86, 0.10, 0.0],
 	"lanca_mare": [1.80, 0.41, 0.0],
 	"lamina_sino": [1.07, 0.11, 0.0],
-	"espada_vigia": [0.95, 0.10, 0.0],  # tools/montar_espada_escudo.py
-	"espada_sal": [1.02, 0.11, 0.0],
+	"espada_vigia": [1.0, 0.16, 0.0],  # tools/separar_kit_baluarte.py
+	"espada_sal": [1.07, 0.165, 0.0],
 	"tenaz_carapacu": [0.90, 0.11, 0.0],
 	"malho_lodo": [1.11, 0.25, 0.0],
 	"fuso_cinza": [1.56, 0.37, 0.0],

@@ -1,6 +1,6 @@
 ## Visual das habilidades do Baluarte (espada e escudo). SÓ VISUAL: chamado pelos tipos de HabArma.visual, no
 ## anfitrião e nos convidados; quem decide dano, atordoar e proteção é o baluarte.gd.
-## Leitura: o escudo é meio sino de bronze. Aparar solta faísca de metal; a Investida leva um meio sino de luz na frente;
+## Leitura: o escudo tem um sino no meio. Aparar solta faísca de metal; a Investida leva um meio sino de luz na frente;
 ## a Muralha Viva põe sete deles em roda, que tocam uma vez por segundo (a onda no chão mostra até onde protegem) e no
 ## fim tombam para fora e racham o chão. Peças de vfx_malhas.gd (M) e vfx_cortes.gd (K).
 extends RefCounted
