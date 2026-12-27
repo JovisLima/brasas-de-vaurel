@@ -37,9 +37,12 @@ var campo_texto: LineEdit
 const Tema = preload("res://scripts/tema.gd")
 const Previa3D = preload("res://scripts/previa_3d.gd")
 const Movimento = preload("res://scripts/movimento.gd")
+const Encaixe = preload("res://scripts/encaixe.gd")
 
 var raiz: Control
 var rolagem: ScrollContainer
+## Mantém a janela dentro da tela, com qualquer tamanho de texto (encaixe.gd).
+var encaixe: Encaixe
 ## Faixa de abas (Opções): preenchida por `abas` depois do `open`.
 var faixa_abas: HBoxContainer
 var painel: PanelContainer
@@ -146,6 +149,8 @@ func _ready() -> void:
 	hint.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	vb.add_child(hint)
+	encaixe = Encaixe.new(self, raiz, painel, rolagem)
+	encaixe.ao_lado = vitrine
 	conversa = Conversa.new(self)
 	raiz.add_child(conversa)
 	visible = false
@@ -160,22 +165,11 @@ func _conversa_de(title: String) -> Array:
 
 ## A lista rola quando não cabe na tela. `parte` = quanto da altura da tela ela pode ocupar.
 func _ajustar_altura(parte: float = 0.62) -> void:
-	var alto := list.get_combined_minimum_size().y
-	var tela := raiz.size.y
-	if faixa_abas.visible:
-		alto = maxf(alto, ALTURA_ABAS)  # o painel não muda de tamanho ao trocar de aba
-	rolagem.custom_minimum_size.y = minf(alto, tela * parte)
-	vitrine.custom_minimum_size.y = minf(410.0, tela * 0.5)
-	# a moldura também ocupa espaço, e com o texto grande a janela passaria da tela. A altura do texto do alto só
-	# fica certa no quadro seguinte, depois de quebrar as linhas
-	await get_tree().process_frame
-	var passa := painel.get_combined_minimum_size().y - (tela - centro.offset_top)
-	if passa > 0.0:
-		rolagem.custom_minimum_size.y = maxf(minf(alto, LISTA_MINIMA), rolagem.custom_minimum_size.y - passa)
+	encaixe.parte = parte
+	encaixe.piso = ALTURA_ABAS if faixa_abas.visible else 0.0  # o painel não muda de tamanho ao trocar de aba
+	encaixe.ajustar()
 
 
-## Por mais texto que venha em cima, sobram pelo menos três botões à vista.
-const LISTA_MINIMA := 150.0
 const ALTURA_ABAS := 400.0
 var _abas: Array = []
 var _aba_atual := 0

@@ -83,10 +83,9 @@ func _caber() -> void:
 	for c in [raiz, _topo]:
 		c.scale = Vector2(f, f)
 		c.size = tam / f
-	# os menus emprestados seguem o mesmo tamanho e ficam no meio do que sobra embaixo da barra
-	cena.menu.scale = Vector2(f, f)
-	cena.menu.raiz.size = tam / f
-	cena.menu.centro.offset_top = BARRA
+	# os menus emprestados se encaixam sozinhos (encaixe.gd), no meio do que sobra embaixo da barra
+	cena.menu.encaixe.topo = BARRA * f
+	cena.menu.encaixe.ajustar()
 
 
 # ---------------------------------------------------------------- barra de cima
