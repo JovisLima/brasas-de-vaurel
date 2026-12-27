@@ -462,7 +462,7 @@ func _rodar(pedidos: Array) -> void:
 					await _passar(t - t0)
 					t0 = t
 					await _foto("%s_%04d" % [nome, int(t * 1000)])
-					if g == "ancoras" and t >= float(tempos[1]) and not c.anchors.is_empty():
+					if g == "ancoras" and t >= float(tempos[mini(1, tempos.size() - 1)]) and not c.anchors.is_empty():
 						for a in c.anchors:
 							a.take_hit(1e6, quem)
 						c.anchors.clear()
