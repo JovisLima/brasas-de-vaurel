@@ -132,7 +132,8 @@ func _emboscada(perto: Vector3, n: int) -> void:
 		if main.plateau_at(pos) == null:
 			pos = perto + Vector3(cos(a), 0, sin(a)) * 3.0
 		pos.y = 0.3
-		main._make_enemy(main._wave_kind(), pos)
+		# querem a carga do Tobias, não a vila: de dia ninguém novo vai atacar os portões
+		main._make_enemy(main._wave_kind(), pos).emboscada = true
 
 
 func ferir(dano: float) -> void:

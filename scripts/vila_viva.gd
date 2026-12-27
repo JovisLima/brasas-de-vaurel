@@ -3,7 +3,7 @@
 ## - dia de colosso: ao entardecer fecham as janelas e trancam as portas (e os moradores correm para casa);
 ## - noite comum: as janelas acendem e vão apagando uma a uma;
 ## - portão estragado na noite: o Bento conserta um por dia, um pouco (o conserto pago continua valendo).
-## O que precisa ser igual para todos fica em Game.unlocks ("festa:<dia>", "conserto:<dia>:<portão>"),
+## O que precisa ser igual para todos fica em Game.unlocks ("festa:<dia>", "conserto:<dia>:<portão>:<hora>"),
 ## que já vai no salvamento e na rede. O resto sai da hora do dia.
 extends Node3D
 
@@ -27,8 +27,9 @@ const CORES_FESTA := [Color(0.72, 0.24, 0.18), Color(0.9, 0.66, 0.26), Color(0.3
 const MADEIRA := Color(0.31, 0.21, 0.13)
 
 var main
-## Portão que o Bento conserta hoje (índice no grupo "portoes"); -1 nenhum.
+## Portão que o Bento conserta hoje (índice no grupo "portoes"; -1 nenhum) e a partir de quando (s do dia).
 var conserto := -1
+var conserto_desde := 0.0
 var casas: Array = []  # [{janelas: [{mat, folha}], tranca, luz, fumaca, ordem}]
 var _feito := 0.0
 var _dia_visto := -1
@@ -64,7 +65,8 @@ func colosso_caiu() -> void:
 	Game.unlocks["festa:%d" % (int(main.day) + (1 if main.is_night else 0))] = true
 
 
-## Anfitrião, ao amanhecer: escolhe o portão mais estragado para o Bento.
+## Anfitrião, ao amanhecer: escolhe o portão mais estragado para o Bento. Se a vila ainda está sob ataque, só
+## quando o último atacante cai, e a rota dele muda dali em diante (3 s de folga para chegar aos convidados).
 func _escolher_conserto() -> void:
 	for k in Game.unlocks.keys():
 		if String(k).begins_with("conserto:"):
@@ -78,20 +80,25 @@ func _escolher_conserto() -> void:
 			pior = f
 			qual = i
 	if qual >= 0:
-		Game.unlocks["conserto:%d:%d" % [int(main.day), qual]] = true
+		var agora: float = main.duracao_dia() - main.phase_left
+		Game.unlocks["conserto:%d:%d:%d" % [int(main.day), qual, 0 if agora < 3.0 else int(agora) + 3]] = true
 
 
 func _ler_conserto() -> int:
-	for i in 4:
-		if Game.unlocks.has("conserto:%d:%d" % [int(main.day), i]):
-			return i
+	for k in Game.unlocks:
+		if String(k).begins_with("conserto:"):
+			var p := String(k).split(":")
+			if int(p[1]) == int(main.day):
+				conserto_desde = float(p[3]) if p.size() > 3 else 0.0
+				return int(p[2])
 	return -1
 
 
 func _process(delta: float) -> void:
 	if main == null or main.bell == null:
 		return
-	if not Rede.cliente() and main.state == "playing" and not main.preparo and not main.is_night and _dia_visto != int(main.day):
+	if not Rede.cliente() and main.state == "playing" and not main.preparo and not main.is_night and not main.vila_sob_ataque() \
+			and _dia_visto != int(main.day):
 		_dia_visto = int(main.day)
 		_feito = 0.0
 		_escolher_conserto()
@@ -122,6 +129,8 @@ func _consertar(delta: float) -> void:
 	# chovendo ele está em casa, e continua de onde parou quando a chuva passar
 	if main.abrigo.cuida(no):
 		return
+	if g.em_cima() != null:
+		return  # monstro nos escombros: espera ele sair
 	_feito += delta
 	if g.caido():
 		if _feito >= CONSERTO_TEMPO:
@@ -236,6 +245,7 @@ func _fumaca(pai: Node3D, pos: Vector3) -> CPUParticles3D:
 	f.mesh = q
 	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	f.visibility_range_end = 70.0
+	f.add_to_group("particulas_fixas")
 	pai.add_child(f)
 	return f
 
@@ -256,10 +266,17 @@ func acesa(ordem: float) -> float:
 	return clampf((h - ACENDE - ordem * 0.08) * 14.0, 0.0, 1.0)
 
 
+var _casas_left := 0.0
 func _mudar_casas(delta: float) -> void:
 	var h: float = main.moradores.hora() if main.moradores != null else 0.3
 	var tranca: bool = main.state == "playing" and medo_hoje() and (main.is_night or h > main.moradores.MEDO + 0.08)
+	var fechava := _fecha
 	_fecha = move_toward(_fecha, 1.0 if tranca else 0.0, delta * 0.7)
+	# com as folhas paradas, só as luzes mudam, e devagar: 10 vezes por segundo bastam
+	_casas_left -= delta
+	if _fecha == fechava and _casas_left > 0.0:
+		return
+	_casas_left = 0.1
 	for i in casas.size():
 		var c: Dictionary = casas[i]
 		# na chuva quem entrou acende a luz lá dentro, a qualquer hora (abrigo.gd)

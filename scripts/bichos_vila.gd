@@ -236,6 +236,10 @@ func _tocar(som: String, pos: Vector3, vol: float, espera: float) -> void:
 
 ## O Caramelo anda atrás do Joca, recebe quem chega na vila abanando o rabo, late para inimigo
 ## dentro da muralha e, à noite, fica ao lado do fogo.
+## Enfumado que o cachorro está vendo (conferido umas 7 vezes por segundo: passa por todos os monstros do mapa).
+var _visto := Vector3.INF
+var _visto_left := 0.0
+
 func _cachorro(delta: float, h: float) -> void:
 	if cao.is_empty() or _abrigar(cao, "Joca", delta):
 		return
@@ -247,7 +251,11 @@ func _cachorro(delta: float, h: float) -> void:
 	var vel := 1.9
 	n.agitar = 0.25
 	n.abaixar = 0.0
-	var inimigo := _inimigo_na_vila(n.position)
+	_visto_left -= delta
+	if _visto_left <= 0.0:
+		_visto_left = 0.15
+		_visto = _inimigo_na_vila(n.position)
+	var inimigo := _visto
 	var gente := _mais_perto(n.position)
 	var olhar := Vector3.INF
 	if inimigo != Vector3.INF:

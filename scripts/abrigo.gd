@@ -210,11 +210,6 @@ func cuida(no: Node3D) -> bool:
 	return _hospedes.has(no) and _hospedes[no].fase != "fora"
 
 
-## Moradores também ficam em casa quando a vila está sendo atacada de dia.
-func _sob_ataque() -> bool:
-	return main.has_method("vila_sob_ataque") and main.vila_sob_ataque()
-
-
 ## A chuva já apertou (ou ainda não passou) para esta pessoa?
 func _quer(h: Hospede) -> bool:
 	if _chuva >= 0.0:
@@ -240,7 +235,7 @@ func _process(delta: float) -> void:
 	if chove != (_chuva >= 0.0):
 		_chuva = 0.0 if chove else -0.001
 	_chuva += delta if chove else -delta
-	_ataque = _ataque + delta if _sob_ataque() else 0.0
+	_ataque = _ataque + delta if main.vila_sob_ataque() else 0.0  # os monstros da noite que continuam de dia
 	_mexer_portas(delta)
 
 
