@@ -15,6 +15,7 @@ const Combos = preload("res://scripts/combos.gd")
 const Movimentos = preload("res://scripts/movimentos.gd")
 const VfxGolpes = preload("res://scripts/vfx_golpes.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
+const Escudo = preload("res://scripts/escudo.gd")
 
 ## O efeito que o jogo solta no acerto de cada habilidade: [tipo, raio, duração, extra...] (hab_arma.gd e player.gd).
 ## "frente", "alvo" e "alvos" viram a direção, o primeiro inimigo e a lista deles.
@@ -31,11 +32,12 @@ const EFEITOS := {
 	"passo_de_nevoa": ["nevoa", 1.0, 3.0], "badalada": ["badalada_classe", 9.0, 8.0],
 	"dobre_protetor": ["reparo", 10.0, 0.0, "alvos"], "armar": ["armar", 1.0, 0.0], "erguer_torre": ["torre", 2.0, 0.0],
 	"cancao": ["cancao", 9.0, 10.0], "refrao": ["refrao", 9.0, 6.0], "laco": ["laco", 1.0, 0.0], "rede": ["rede", 7.0, 2.0],
+	"investida_escudo": ["investida", 5.5, 0.37, "frente"], "muralha_viva": ["muralha_viva", 6.0, 3.0],
 }
 ## Estes saem na frente do jogador, a tantos metros.
 const ADIANTE := {"armar": 1.8, "torre": 2.6, "laco": 1.8}
 ## As passivas que caem em cima do inimigo.
-const NO_ALVO := ["chama", "chama_profana", "tonto", "gelo", "sal", "marca", "critico", "impacto", "estilhacos", "respingo"]
+const NO_ALVO := ["chama", "chama_profana", "tonto", "gelo", "sal", "marca", "critico", "impacto", "estilhacos", "respingo", "escudada"]
 
 ## Segundos a partir do acerto.
 var instantes := [-0.12, -0.02, 0.03, 0.09, 0.2, 0.45, 0.9]
@@ -249,6 +251,8 @@ func _novo(arma: String) -> void:
 	p.weapon = punho
 	p.corpo = Corpo.montar(p.modelo, p, punho)
 	p.corpo.set_arma(arma)
+	if arma.begins_with("espada_"):
+		Escudo.vestir(p.modelo, p.corpo, "baluarte", arma)
 	alvo = _boneco("enemies", p.facing * 2.3 + Vector3(0.35, 0, 0))
 	_enquadrar()
 
@@ -294,7 +298,8 @@ func _soltar(ef: Array) -> void:
 	var onde := p.global_position + p.facing * float(ADIANTE.get(ef[0], 0.0)) + Vector3(0, 1.3 if ef[0] == "funda" else 0.0, 0)
 	if ef[0] in NO_ALVO:
 		onde = alvo.global_position
-	HabArma.visual(palco, [ef[0], onde, float(ef[1]), Game.WEAPONS[p.weapon_id].get("cor", Color.WHITE), float(ef[2])] + extra)
+	var cor: Color = Game.OFICIOS["baluarte"]["cor"] if p.weapon_id.begins_with("espada_") else Game.WEAPONS[p.weapon_id].get("cor", Color.WHITE)
+	HabArma.visual(palco, [ef[0], onde, float(ef[1]), cor, float(ef[2])] + extra)
 
 
 ## O orbe do cetro: junta no começo do gesto, voa no acerto e estoura a 5 m (HabArma._orbe_profano sem dano).
@@ -338,7 +343,7 @@ func _golpes(arma: String, pedido: String) -> Array:
 			"habilidades":
 				r.append_array(Combos.LENDARIAS.get(arma, []))
 			"classes":
-				r.append_array(EFEITOS.keys().slice(12))
+				r.append_array(EFEITOS.keys().slice(12, 27))
 			_:
 				r.append(g)
 	return r

@@ -549,21 +549,56 @@ static func sino(pai: Node, pos: Vector3, altura: float, pal: Dictionary, op: Di
 	return no
 
 
-## Casco do sino, altura 1, boca em y = 0: perfil torneado, com a coroa no alto e o badalo por dentro.
-static func _malha_sino() -> Mesh:
-	if _formas.has("sino"):
-		return _formas["sino"]
+## Escudo de luz: meio sino em pé, com o pé em `onde` (local de `pai`) e a frente para +Z. op: as do `sino`, mais
+## "sobe" (s saindo do chão, 0,16). Quem chama pode mexer no nó (girar, tombar) e na batida (parâmetro "bate").
+static func escudo(pai: Node, onde: Transform3D, altura: float, pal: Dictionary, op: Dictionary = {}) -> MeshInstance3D:
+	if not C.ok(pai):
+		return null
+	var m: ShaderMaterial = op["material"] if op.has("material") else material_escudo(pal, op)
+	var mi := MeshInstance3D.new()
+	mi.name = "EscudoDeLuz"
+	mi.mesh = _malha_sino(true)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.sorting_offset = 0.6
+	pai.add_child(mi)
+	mi.transform = onde.scaled_local(Vector3(1.0, 0.02, 1.0) * altura)
+	var tw := mi.create_tween()
+	if op.has("atraso"):
+		mi.visible = false
+		tw.tween_interval(float(op["atraso"]))
+		tw.tween_callback(mi.show)
+	tw.tween_property(mi, "scale", Vector3.ONE * altura, float(op.get("sobe", 0.16))).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return mi
+
+
+## Material do escudo de luz, para vários em roda usarem o mesmo (e baterem juntos).
+static func material_escudo(pal: Dictionary, op: Dictionary = {}) -> ShaderMaterial:
+	var m := M._mat("espectro", pal, op)
+	for k in ["nasce", "segura", "some", "corpo"]:
+		if op.has(k):
+			m.set_shader_parameter(k, float(op[k]))
+	m.set_shader_parameter("semente", randf())
+	return m
+
+
+## Casco do sino, altura 1, boca em y = 0: perfil torneado, com a coroa no alto e o badalo por dentro. `meio`: só a
+## metade da frente (+Z), sem badalo.
+static func _malha_sino(meio: bool = false) -> Mesh:
+	var chave := "meio_sino" if meio else "sino"
+	if _formas.has(chave):
+		return _formas[chave]
 	var perfil := [Vector2(0.56, 0.0), Vector2(0.5, 0.05), Vector2(0.43, 0.15), Vector2(0.375, 0.3), Vector2(0.345, 0.5), Vector2(0.325, 0.68),
 			Vector2(0.28, 0.82), Vector2(0.19, 0.92), Vector2(0.08, 0.96), Vector2(0.075, 1.05), Vector2(0.12, 1.1), Vector2(0.06, 1.16)]
 	var badalo := [Vector2(0.005, -0.12), Vector2(0.085, -0.07), Vector2(0.1, 0.0), Vector2(0.07, 0.07), Vector2(0.025, 0.12), Vector2(0.02, 0.6)]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var base := 0
-	for p: Array in [perfil, badalo]:
-		var n := 32 if p == perfil else 12
+	for p: Array in ([perfil] if meio else [perfil, badalo]):
+		var n := 12 if p == badalo else (18 if meio else 32)
 		for j in p.size():
 			for i in n + 1:
-				var a := TAU * i / n
+				var a := (PI if meio else TAU) * i / n
 				st.set_uv(Vector2(float(i) / n, clampf(p[j].y, 0.0, 1.0)))
 				st.add_vertex(Vector3(cos(a) * p[j].x, p[j].y, sin(a) * p[j].x))
 		for j in p.size() - 1:
@@ -573,8 +608,8 @@ static func _malha_sino() -> Mesh:
 					st.add_index(x)
 		base += p.size() * (n + 1)
 	st.generate_normals()
-	_formas["sino"] = st.commit()
-	return _formas["sino"]
+	_formas[chave] = st.commit()
+	return _formas[chave]
 
 
 ## Chuva fina: riscos que caem inclinados dentro de `raio`, por "dura" s. op: "qtd" (40), "queda" (0,35 s cada um),
