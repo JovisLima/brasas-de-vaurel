@@ -485,7 +485,7 @@ func _saltar(passo: float) -> void:
 
 
 ## Chegou na beira do mar: conjura uma ponte de magia até a outra terra; do outro lado, ela some.
-## Roda no anfitrião e nos convidados (só depende da posição do colosso).
+## Só onde ele pensa (anfitrião ou solo): o convidado recebe as pontas em aplicar_rede e monta a dele.
 func _ponte_no_mar(delta: float) -> void:
 	_ponte_cd -= delta
 	if _ponte_cd > 0.0 or main == null or main.relevo == null or main.relevo.ilhas.is_empty():
@@ -535,10 +535,16 @@ func _ponte_no_mar(delta: float) -> void:
 	var base := RelevoScriptBoss.MAR_NIVEL + 0.9
 	inicio.y = maxf(inicio.y, base)
 	fim.y = maxf(fim.y, base)
+	_conjurar_ponte(inicio, fim, 0.0)
+
+
+## `idade`: segundos que ela já tem (0 = sobe agora).
+func _conjurar_ponte(de: Vector3, ate: Vector3, idade: float) -> void:
 	_ponte = PonteMagica.new()
-	_ponte.de = inicio
-	_ponte.ate = fim
+	_ponte.de = de
+	_ponte.ate = ate
 	_ponte.pal = VfxColossos.paleta(kind_fx())
+	_ponte.idade = idade
 	main.add_child(_ponte)
 
 
@@ -650,6 +656,13 @@ func aplicar_rede(info: Dictionary) -> void:
 		_virar_fase()
 	shell_hp = shell_max if concha else 0.0
 	_visual_estado()
+	# a ponte sobre o mar: as mesmas pontas; quem entrou no meio da travessia já a encontra de pé
+	var pontas: Array = info.get("ponte", [])
+	if _ponte != null and (pontas.is_empty() or not (pontas[0] as Vector3).is_equal_approx(_ponte.de)):
+		_ponte.desfazer()
+		_ponte = null
+	if _ponte == null and not pontas.is_empty():
+		_conjurar_ponte(pontas[0], pontas[1], pontas[2] if float(pontas[2]) > 1.5 else 0.0)
 
 
 ## Para o salvamento: os fios-âncora (ou Sinos Mudos) que ainda estão de pé.
@@ -972,7 +985,10 @@ func boss_status() -> String:
 func boss_info() -> Dictionary:
 	var st := boss_status()
 	var cab := "%s  %d / %d" % [boss_name(), int(health), int(max_health)]
-	return {"nome": boss_name(), "kind": kind, "elemento": elemento, "variante": variante, "vida": health, "max": max_health, "fase": fase, "fases": 3 if kind == "silencio" else 2, "concha": shell_hp > 0.0, "extra": st.substr(cab.length())}
+	var info := {"nome": boss_name(), "kind": kind, "elemento": elemento, "variante": variante, "vida": health, "max": max_health, "fase": fase, "fases": 3 if kind == "silencio" else 2, "concha": shell_hp > 0.0, "extra": st.substr(cab.length())}
+	if _ponte != null:
+		info["ponte"] = [_ponte.de, _ponte.ate, _ponte.idade]
+	return info
 
 
 # ---------------------------------------------------------------- O Silêncio (chefe final)
