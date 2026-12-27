@@ -76,12 +76,6 @@ Clima que muda o mapa: `amb_chuva`, `amb_fogo` e `amb_fervura` foram sintetizado
 | cao_1, cao_2 | Caramelo, o cachorro | "dog barking (mono)" (haeldb), OGA-BY 3.0 ou CC0 (usado como CC0) — https://opengameart.org/content/dog-barking-mono |
 | carneiro | carneiro com medo do lobo | "sheep baa" (antumdeluge), CC0 — https://opengameart.org/content/sheep-baa |
 
-## Trovoada (tempo.gd)
-
-| arquivo | uso | origem |
-|---|---|---|
-| trovao_1, trovao_2 | trovão que chega depois do relâmpago | gerados para o jogo no ElevenLabs (conta do autor do jogo, uso comercial liberado pelo plano pago), cortados e nivelados com ffmpeg |
-
 ## Orbes e portais (drops.gd, impactos.gd, portal_vfx.gd, portais.gd)
 
 | arquivo | uso | origem |
@@ -93,3 +87,9 @@ Clima que muda o mapa: `amb_chuva`, `amb_fogo` e `amb_fervura` foram sintetizado
 | portal_abre_1..2, portal_fecha_1..2 | portal abrindo (1,25 s) e fechando (0,7 s) | idem |
 | portal_passa_1..2 | alguém atravessando | idem |
 | portal_zumbido | laço do portal aberto mais perto | idem |
+
+## Trovoada (tempo.gd)
+
+| arquivo | uso | origem |
+|---|---|---|
+| trovao_1, trovao_2 | trovão que chega depois do relâmpago | gerados para o jogo no ElevenLabs (conta do autor do jogo, uso comercial liberado pelo plano pago), cortados e nivelados com ffmpeg |

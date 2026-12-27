@@ -858,6 +858,14 @@ static func capa(modelo: Node3D, id: String) -> Array:
 	var costas := _grupo(modelo, "UpperChest", feitas)
 	var cor: Color = c["cor"]
 	var brilho := float(c["brilho"])
+	# capa de tecido que se mexe ao vivo (capa_viva.gd)
+	var viva: MeshInstance3D = load("res://scripts/capa_viva.gd").vestir(modelo, cor.lightened(0.1), brilho)
+	if viva != null:
+		feitas.append(viva)
+		viva.gola(costas)
+		if brilho > 0.0:
+			faiscas(costas, Vector3(0, CAPA_FECHO.y - CAPA_TAM.y * 0.8, CAPA_FECHO.z - 0.12), cor.lightened(0.2), 0.25, 8)
+		return feitas
 	if ResourceLoader.exists(Tripo.RAIZ + "tripo/cos_capa.glb"):
 		# modelo do Tripo, cinza-claro, tingido com a cor da capa
 		var pe := Node3D.new()

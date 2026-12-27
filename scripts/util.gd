@@ -191,6 +191,9 @@ static func realcar(no: Node, contorno: Color, espessura: float, xray: Color = C
 	for mi in no.find_children("*", "MeshInstance3D", true, false):
 		if mi.is_in_group("sem_realce") or (mi as MeshInstance3D).mesh == null:
 			continue
+		if mi.has_method("silhueta"):
+			mi.silhueta(xray)  # a capa de tecido tem a sua, que anda com o pano
+			continue
 		(mi as MeshInstance3D).material_overlay = sobre
 	return c
 
