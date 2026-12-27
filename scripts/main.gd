@@ -76,6 +76,9 @@ var paredoes
 var estradas  # estrada.gd: a faixa 3D das trilhas
 const AmbienteScript = preload("res://scripts/ambiente.gd")
 const MoradoresScript = preload("res://scripts/moradores.gd")
+const MultidaoScript = preload("res://scripts/multidao.gd")
+const AbrigoScript = preload("res://scripts/abrigo.gd")
+const FogosVilaScript = preload("res://scripts/fogos_vila.gd")
 const VilaVivaScript = preload("res://scripts/vila_viva.gd")
 const NaturezaVivaScript = preload("res://scripts/natureza_viva.gd")
 const EncontrosScript = preload("res://scripts/encontros.gd")
@@ -91,6 +94,7 @@ const ColetaScript = preload("res://scripts/coleta_cenario.gd")
 const GuiadaScript = preload("res://scripts/temporada_guiada.gd")
 const MarcaGuiaScript = preload("res://scripts/marca_guia.gd")
 const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
+const ParticulasFixasScript = preload("res://scripts/particulas_fixas.gd")
 const LuzesMataScript = preload("res://scripts/luzes_mata.gd")
 const TravessiaScript = preload("res://scripts/travessia.gd")
 const ExploracaoScript = preload("res://scripts/exploracao.gd")
@@ -279,6 +283,9 @@ var tempo
 var clima
 var incendios
 var brigada
+## A chuva apaga as chamas da vila e os vigias as reacendem (fogos_vila.gd); quem mora nela corre para casa (abrigo.gd).
+var fogos
+var abrigo
 var peixes
 ## Pedidos dos moradores (Quadro de Pedidos).
 var missoes
@@ -330,6 +337,8 @@ var defesa
 var ambiente
 ## Moradores comuns que andam pela vila de dia.
 var moradores
+## Ninguém da vila atravessa construção nem passa por dentro de outra pessoa (multidao.gd).
+var multidao
 ## Mundo mais vivo: festa/medo/conserto na vila, arbustos e água que reagem, encontros no caminho e bichos pequenos.
 var vila_viva
 var natureza
@@ -703,6 +712,9 @@ func _ready() -> void:
 	comunicacao.main = self
 	add_child(comunicacao)
 
+	multidao = MultidaoScript.new()
+	multidao.main = self
+	add_child(multidao)
 	_carregou(0.68, "Erguendo a muralha...")
 	_build_walls()
 	vila_arte = VilaArteScript.new()
@@ -752,6 +764,7 @@ func _ready() -> void:
 	vida_mapa.main = self
 	add_child(vida_mapa)
 	vida_mapa.montar()
+	add_child(ParticulasFixasScript.new())
 	var luzes_mata := LuzesMataScript.new()
 	luzes_mata.main = self
 	add_child(luzes_mata)
@@ -779,6 +792,13 @@ func _ready() -> void:
 	encontros.main = self
 	add_child(encontros)
 	encontros.montar()
+	fogos = FogosVilaScript.new()
+	fogos.main = self
+	add_child(fogos)
+	abrigo = AbrigoScript.new()
+	abrigo.main = self
+	add_child(abrigo)
+	abrigo.montar()
 	moradores = MoradoresScript.new()
 	moradores.main = self
 	add_child(moradores)
@@ -1118,10 +1138,16 @@ func _sufocar(delta: float) -> void:
 			Rede.aviso.rpc_id(p.peer_id, aviso, false, 0.0)
 
 
+## Lado (em quadrados de relevo.PASSO m) de cada ladrilho das malhas do chão e do mar: 24 = 48 m.
+const CHAO_LADRILHO := 24
+
+
 ## Chão contínuo com relevo: colisor de altura (HeightMapShape3D) e uma malha em grade pintada pelo
 ## bioma de cada ponto, com rocha nas encostas íngremes. Na beira, um paredão desce até a névoa.
+var corpo_chao: StaticBody3D  # o colisor do relevo, que passo_relevo.gd tira da conta no chão manso
 func _montar_chao() -> void:
 	var chao := StaticBody3D.new()
+	corpo_chao = chao
 	chao.name = "Chao"
 	chao.set_meta("relevo", true)
 	chao.set_meta("escalavel", true)  # encosta íngreme demais para andar: sobe escalando (player._escalar)
@@ -1145,59 +1171,18 @@ func _montar_chao() -> void:
 	var ruido := FastNoiseLite.new()
 	ruido.seed = semente
 	ruido.frequency = 0.03
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
-	st.set_custom_format(1, SurfaceTool.CUSTOM_RGBA_FLOAT)
-	var alt: PackedFloat32Array = relevo.alturas
-	for iz in lado:
-		for ix in lado:
-			var p := Vector3((ix - n) * passo, 0, (iz - n) * passo)
-			var cel := iz * lado + ix
-			if Vector2(p.x, p.z).length() > MAPA_RAIO:
-				p = p.normalized() * MAPA_RAIO
-				# fora do círculo: usa a célula da grade mais perto da beira
-				cel = clampi(roundi(p.z / passo) + n, 0, lado - 1) * lado + clampi(roundi(p.x / passo) + n, 0, lado - 1)
-			var i := iz * lado + ix
-			p.y = alt[i]
-			var hx: float = alt[mini(i + 1, iz * lado + lado - 1)] - alt[maxi(i - 1, iz * lado)]
-			var hz: float = alt[mini(i + lado, lado * lado - 1)] - alt[maxi(i - lado, 0)]
-			var nrm := Vector3(-hx, 2.0 * passo, -hz).normalized()
-			st.set_normal(nrm)
-			# pesos das texturas dos biomas + manchas de brilho + terra seca perto da beira + encosta
-			var w := ChaoScript.pesos(self, p, cel)
-			st.set_color(Color(w[0], w[1], w[2], w[3]))
-			st.set_custom(0, Color(w[4], w[5], w[6], w[7]))
-			var brilho := 0.9 + 0.2 * (ruido.get_noise_2d(p.x, p.z) * 0.5 + 0.5)
-			var seca := clampf((Vector2(p.x, p.z).length() - (MAPA_RAIO - 7.0)) / 7.0, 0.0, 1.0)
-			# praia: vai no mesmo canal da terra seca, negativo (chao.gdshader pinta a areia)
-			var praia: float = relevo.cache_praia[cel] if cel < relevo.cache_praia.size() else 0.0
-			if praia > seca:
-				seca = -praia
-			var encosta := smoothstep(0.22, 0.5, 1.0 - nrm.y)
-			st.set_custom(1, Color(brilho, seca, encosta, _peso_trilha(p)))
-			st.add_vertex(p)
-	for iz in range(0, lado - 1):
-		for ix in range(0, lado - 1):
-			var x0 := (ix - n) * passo
-			var z0 := (iz - n) * passo
-			# quadrado da grade com algum canto dentro do mapa
-			var dentro := false
-			for c in [Vector2(x0, z0), Vector2(x0 + passo, z0), Vector2(x0, z0 + passo), Vector2(x0 + passo, z0 + passo)]:
-				if c.length() <= MAPA_RAIO:
-					dentro = true
-			if not dentro:
+	# a malha vai em ladrilhos: a placa de vídeo só desenha os que a câmera e a sombra alcançam. Numa peça só, os
+	# ~600 mil triângulos do mapa inteiro entravam em cada passada de todo quadro (cor, profundidade e sombra)
+	var mat_chao := ChaoScript.material()
+	for bz in range(0, lado - 1, CHAO_LADRILHO):
+		for bx in range(0, lado - 1, CHAO_LADRILHO):
+			var malha_chao := _ladrilho_do_chao(bx, bz, ruido)
+			if malha_chao == null:
 				continue
-			var a := iz * lado + ix
-			var b := a + 1
-			var c2 := a + lado
-			var d := c2 + 1
-			for k in [a, b, c2, b, d, c2]:
-				st.add_index(k)
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = ChaoScript.material()
-	chao.add_child(mi)
+			var mi := MeshInstance3D.new()
+			mi.mesh = malha_chao
+			mi.material_override = mat_chao
+			chao.add_child(mi)
 	# paredão da beira: da altura do chão até sumir no mar de névoa
 	var pa := SurfaceTool.new()
 	pa.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1223,6 +1208,71 @@ func _montar_chao() -> void:
 	parede.mesh = pa.commit()
 	parede.material_override = ChaoScript.material_paredao()
 	chao.add_child(parede)
+
+
+## Um ladrilho da malha do chão (CHAO_LADRILHO × CHAO_LADRILHO quadrados da grade a partir de bx, bz), pintado pelo
+## bioma de cada ponto. Devolve null quando o ladrilho inteiro cai fora do mapa.
+func _ladrilho_do_chao(bx: int, bz: int, ruido: FastNoiseLite) -> ArrayMesh:
+	var passo: float = relevo.PASSO
+	var n: int = relevo.n
+	var lado: int = relevo.lado
+	var fim_x := mini(bx + CHAO_LADRILHO, lado - 1)
+	var fim_z := mini(bz + CHAO_LADRILHO, lado - 1)
+	var largura := fim_x - bx + 1
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	st.set_custom_format(1, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	var tem := false
+	for iz in range(bz, fim_z):
+		for ix in range(bx, fim_x):
+			var x0 := (ix - n) * passo
+			var z0 := (iz - n) * passo
+			# quadrado da grade com algum canto dentro do mapa
+			var dentro := false
+			for c in [Vector2(x0, z0), Vector2(x0 + passo, z0), Vector2(x0, z0 + passo), Vector2(x0 + passo, z0 + passo)]:
+				if c.length() <= MAPA_RAIO:
+					dentro = true
+			if not dentro:
+				continue
+			tem = true
+			var a := (iz - bz) * largura + (ix - bx)
+			var b := a + 1
+			var c2 := a + largura
+			var d := c2 + 1
+			for k in [a, b, c2, b, d, c2]:
+				st.add_index(k)
+	if not tem:
+		return null
+	var alt: PackedFloat32Array = relevo.alturas
+	for iz in range(bz, fim_z + 1):
+		for ix in range(bx, fim_x + 1):
+			var p := Vector3((ix - n) * passo, 0, (iz - n) * passo)
+			var cel := iz * lado + ix
+			if Vector2(p.x, p.z).length() > MAPA_RAIO:
+				p = p.normalized() * MAPA_RAIO
+				# fora do círculo: usa a célula da grade mais perto da beira
+				cel = clampi(roundi(p.z / passo) + n, 0, lado - 1) * lado + clampi(roundi(p.x / passo) + n, 0, lado - 1)
+			var i := iz * lado + ix
+			p.y = alt[i]
+			var hx: float = alt[mini(i + 1, iz * lado + lado - 1)] - alt[maxi(i - 1, iz * lado)]
+			var hz: float = alt[mini(i + lado, lado * lado - 1)] - alt[maxi(i - lado, 0)]
+			var nrm := Vector3(-hx, 2.0 * passo, -hz).normalized()
+			st.set_normal(nrm)
+			# pesos das texturas dos biomas + manchas de brilho + terra seca perto da beira + encosta
+			var w := ChaoScript.pesos(self, p, cel)
+			st.set_color(Color(w[0], w[1], w[2], w[3]))
+			st.set_custom(0, Color(w[4], w[5], w[6], w[7]))
+			var brilho := 0.9 + 0.2 * (ruido.get_noise_2d(p.x, p.z) * 0.5 + 0.5)
+			var seca := clampf((Vector2(p.x, p.z).length() - (MAPA_RAIO - 7.0)) / 7.0, 0.0, 1.0)
+			# praia: vai no mesmo canal da terra seca, negativo (chao.gdshader pinta a areia)
+			var praia: float = relevo.cache_praia[cel] if cel < relevo.cache_praia.size() else 0.0
+			if praia > seca:
+				seca = -praia
+			var encosta := smoothstep(0.22, 0.5, 1.0 - nrm.y)
+			st.set_custom(1, Color(brilho, seca, encosta, _peso_trilha(p)))
+			st.add_vertex(p)
+	return st.commit()
 
 
 ## Quanto um ponto do chão é trilha de terra batida (1 no meio, 0 fora). As estradas da vila são
@@ -1339,36 +1389,39 @@ func _montar_mar() -> void:
 		var cs := CollisionShape3D.new()
 		cs.shape = parede
 		no.add_child(cs)
-	# água: só os quadrados da grade com algum canto molhado, um pouco além da costa
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var cont := 0
-	for iz in range(0, lado - 1):
-		for ix in range(0, lado - 1):
-			var i := iz * lado + ix
-			if agua[i] + agua[i + 1] + agua[i + lado] + agua[i + lado + 1] == 0:
+	# água: só os quadrados da grade com algum canto molhado, um pouco além da costa, em ladrilhos como os do chão
+	var mat_mar := ChaoScript.material_mar()
+	for bz in range(0, lado - 1, CHAO_LADRILHO):
+		for bx in range(0, lado - 1, CHAO_LADRILHO):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var tem := false
+			for iz in range(bz, mini(bz + CHAO_LADRILHO, lado - 1)):
+				for ix in range(bx, mini(bx + CHAO_LADRILHO, lado - 1)):
+					var i := iz * lado + ix
+					if agua[i] + agua[i + 1] + agua[i + lado] + agua[i + lado + 1] == 0:
+						continue
+					var x0 := (ix - n) * passo
+					var z0 := (iz - n) * passo
+					if Vector2(x0 + passo * 0.5, z0 + passo * 0.5).length() > MAPA_RAIO - 1.0:
+						continue  # a água não passa da beira do mapa
+					# profundidade em cada canto (o mar pintado usa para as faixas de cor e a espuma da costa)
+					var cantos := [i, i + 1, i + lado, i + 1, i + lado + 1, i + lado]
+					var vs := [Vector2(x0, z0), Vector2(x0 + passo, z0), Vector2(x0, z0 + passo), Vector2(x0 + passo, z0), Vector2(x0 + passo, z0 + passo), Vector2(x0, z0 + passo)]
+					for k in 6:
+						var c: Vector2 = vs[k]
+						var prof: float = nivel - float(relevo.alturas[cantos[k]])
+						st.set_color(Color(clampf((prof + 1.0) / 10.0, 0.0, 1.0), clampf(float(costa[cantos[k]]) * passo / 60.0, 0.0, 1.0), 0))
+						st.set_normal(Vector3.UP)
+						st.add_vertex(Vector3(c.x, nivel, c.y))
+					tem = true
+			if not tem:
 				continue
-			var x0 := (ix - n) * passo
-			var z0 := (iz - n) * passo
-			if Vector2(x0 + passo * 0.5, z0 + passo * 0.5).length() > MAPA_RAIO - 1.0:
-				continue  # a água não passa da beira do mapa
-			# profundidade em cada canto (o mar pintado usa para as faixas de cor e a espuma da costa)
-			var cantos := [i, i + 1, i + lado, i + 1, i + lado + 1, i + lado]
-			var vs := [Vector2(x0, z0), Vector2(x0 + passo, z0), Vector2(x0, z0 + passo), Vector2(x0 + passo, z0), Vector2(x0 + passo, z0 + passo), Vector2(x0, z0 + passo)]
-			for k in 6:
-				var c: Vector2 = vs[k]
-				var prof: float = nivel - float(relevo.alturas[cantos[k]])
-				st.set_color(Color(clampf((prof + 1.0) / 10.0, 0.0, 1.0), clampf(float(costa[cantos[k]]) * passo / 60.0, 0.0, 1.0), 0))
-				st.set_normal(Vector3.UP)
-				st.add_vertex(Vector3(c.x, nivel, c.y))
-			cont += 1
-	if cont == 0:
-		return
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = ChaoScript.material_mar()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	no.add_child(mi)
+			var mi := MeshInstance3D.new()
+			mi.mesh = st.commit()
+			mi.material_override = mat_mar
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			no.add_child(mi)
 
 
 ## Cor de um ponto do chão: mistura suave dos biomas vizinhos, com manchas de ruído.
@@ -1833,7 +1886,7 @@ func _enfeitar_relevo() -> void:
 			rochas[m].append(t)
 			ids[m].append(coleta.registrar(m, pos, 0.4 * e + 0.3))
 	for m in rochas:
-		coleta.ligar_copias(ids[m], Modelos.multi(_no_relevo, m, rochas[m], Color.WHITE, 9000))
+		coleta.ligar_copias(ids[m], Modelos.multi(_no_relevo, m, rochas[m], Color.WHITE, 4500))
 
 
 ## Põe na altura do chão tudo que foi montado no plano (y = 0): cenário, recursos, baús, placas,
@@ -2659,10 +2712,36 @@ func dists_biomas(p: Vector3) -> Array:
 
 # ---------------------------------------------------------------- ciclo
 
+## A HUD e as placas do mundo se refazem umas 20 vezes por segundo: textos, caixas e "quem está ao alcance do E" a cada
+## quadro custavam uns 3 ms, e na tela não dá para ver a diferença.
+const HUD_CADA := 0.05
+var _hud_left := 0.0
+var _placas_left := 0.0
+var _placas_modo := false
+
+
+func _hud_da_vez(delta: float) -> void:
+	_hud_left -= delta
+	if _hud_left <= 0.0:
+		_hud_left = HUD_CADA
+		_update_hud()
+
+
+func _placas_da_vez(delta: float) -> void:
+	_placas_left -= delta
+	# entrar numa cena, conversa ou foto esconde as placas no mesmo quadro
+	var modo: bool = camera_cena or camera_foto or menu.is_open
+	if _placas_left <= 0.0 or modo != _placas_modo:
+		_placas_left = HUD_CADA
+		_placas_modo = modo
+		_atualizar_placas()
+
+
 func _process(delta: float) -> void:
 	Musica.querer(faixa_desejada())
-	_atualizar_placas()
+	_placas_da_vez(delta)
 	_update_camera(delta)
+	_focar_sombra(delta)
 	_update_lighting(delta)
 	if Rede.cliente():
 		_process_convidado(delta)
@@ -2674,7 +2753,7 @@ func _process(delta: float) -> void:
 		return
 	_adormecer_guardas(delta)
 	if preparo:
-		_update_hud()
+		_hud_da_vez(delta)
 		_esperar_sala(delta)
 		return
 
@@ -2712,7 +2791,10 @@ func _process(delta: float) -> void:
 		_auto_salvar = 90.0
 		_salvar_meio_se_der()
 
-	_update_hud()
+	_conta_ataque -= delta
+	if _conta_ataque <= 0.0:
+		_contar_ataque()
+	_hud_da_vez(delta)
 
 
 func _start_night() -> void:
@@ -2812,9 +2894,11 @@ func _spawn_elite():
 
 func _start_day() -> void:
 	is_night = false
+	# de dia ninguém novo vem atacar a vila; quem já estava atacando continua até cair (pedido de 23/12)
 	levas.clear()
-	_sobras_ao_sol()
+	spawn_queue = 0
 	day += 1
+	_contar_ataque()
 	if not Rede.cliente():
 		pira.amanhecer()
 	phase_left = duracao_dia()
@@ -2839,7 +2923,7 @@ func _start_day() -> void:
 	_update_caravan()
 	if not desafio.ativo:
 		Save.save_season(self)  # o desafio é numa sentada só: sem salvamento
-	var extra := "Reforce a vila."
+	var extra := texto_ataque_de_dia() if vila_sob_ataque() else "Reforce a vila."
 	if chefe_da_noite(day) != "":
 		extra = "Esta noite vem algo grande. " + previsao_do_colosso()
 	elif chefe_da_noite(day + 1) != "":
@@ -2867,19 +2951,40 @@ func previsao_do_colosso() -> String:
 	return Elementos.previsao(kind, BossScript.NAMES[kind], Elementos.variante(kind, tempo))
 
 
-## Ensaio de balanceamento: os Enfumados da noite que sobram ao amanhecer se desfazem com o sol
-## (antes ficavam 30–60 batendo nos portões de dia, com o grupo fora colhendo). Guardas, bichos e colossos ficam.
-func _sobras_ao_sol() -> void:
-	if Rede.cliente():
-		return
-	for e in get_tree().get_nodes_in_group("enemies"):
-		if not is_instance_valid(e) or e.is_colossus or e.is_guard or e.bicho != "" or e.health <= 0.0:
-			continue
-		if masmorra != null and masmorra.dentro(e.global_position):
-			continue
-		if rng.randf() < 0.3:
-			Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 0.8)
-		e.queue_free()
+# ---- o ataque que continua de dia
+
+## Quantos monstros da noite ainda atacam a vila de dia (0 à noite). O anfitrião conta de meio em meio segundo;
+## o convidado recebe na fotografia rápida.
+var ataque_de_dia := 0
+var _conta_ataque := 0.0
+
+
+## A noite acabou, mas ainda há monstro dela atacando a vila? (vale também no convidado)
+func vila_sob_ataque() -> bool:
+	return ataque_de_dia > 0 and not is_night
+
+
+## Os monstros que atacam a vila, vivos (anfitrião). Não contam: o colosso, guardas, animais, as emboscadas do
+## dia e quem está na Fenda ou numa Arena.
+func atacantes() -> Array:
+	return get_tree().get_nodes_in_group("enemies").filter(func(e) -> bool:
+		return not (e.is_guard or e.is_colossus or e.emboscada or e.bicho != "" or e.kind == "boneco" \
+			or e.health <= 0.0 or e.is_queued_for_deletion() or masmorra.dentro(e.global_position)))
+
+
+func _contar_ataque() -> void:
+	_conta_ataque = 0.5
+	var antes := ataque_de_dia
+	ataque_de_dia = 0 if is_night else atacantes().size()
+	if antes > 0 and ataque_de_dia == 0 and not is_night:
+		Fx.play("sino", -4.0, 0.0)
+		aviso_para_todos("O último atacante caiu. A vila está em paz até o anoitecer.", false)
+
+
+func texto_ataque_de_dia() -> String:
+	if ataque_de_dia == 1:
+		return "Um Enfumado da noite ainda ataca a vila. Ele só para quando cair."
+	return "%d Enfumados da noite ainda atacam a vila. Eles só param quando caírem." % ataque_de_dia
 
 
 ## Sorteia (ou não) o evento da fase que começa. Nunca repete o anterior; noite de colosso fica sem evento.
@@ -2990,20 +3095,33 @@ static func rumo(de: Vector3, para: Vector3) -> String:
 	return nomes[posmod(int(round(ang / (PI / 4.0))), 8)]
 
 
+## Ponto sorteado no pé de uma rampa ou da passarela (a vila fica no alto do penhasco), fora dos lagos.
+func _no_pe_da_rampa(rampa: Dictionary) -> Vector3:
+	var dir: Vector3 = rampa["dir"]
+	var pos := Vector3.ZERO
+	for i in 12:
+		pos = rampa["pe"] + dir * rng.randf_range(0.0, 14.0) + Vector3(-dir.z, 0, dir.x) * rng.randf_range(-9.0, 9.0)
+		if not em_lago(pos, 1.5):
+			break
+	pos.y = altura(pos) + 0.3
+	return pos
+
+
+## O pé de rampa mais perto de `de` (para o monstro que ficou preso no meio do mapa).
+func pe_de_rampa(de: Vector3) -> Vector3:
+	var melhor: Dictionary = relevo.rampas[0]
+	for r in relevo.rampas:
+		if Util.flat_dist(de, r["pe"]) < Util.flat_dist(de, melhor["pe"]):
+			melhor = r
+	return _no_pe_da_rampa(melhor)
+
+
 ## As ondas sobem de fendas de névoa no chão, num anel em volta da vila (fora dos lagos).
 func _spawn_enemy(as_colossus: bool) -> void:
 	if as_colossus:
 		_spawn_boss(chefe_da_noite(day) if chefe_da_noite(day) != "" else "carapacu")
 		return
-	# sobem pelo pé das rampas e da passarela (a vila fica no alto do penhasco)
-	var pos := Vector3.ZERO
-	for i in 12:
-		var rampa: Dictionary = relevo.rampas[rng.randi() % relevo.rampas.size()]
-		var dir: Vector3 = rampa["dir"]
-		pos = rampa["pe"] + dir * rng.randf_range(0.0, 14.0) + Vector3(-dir.z, 0, dir.x) * rng.randf_range(-9.0, 9.0)
-		if not em_lago(pos, 1.5):
-			break
-	pos.y = altura(pos) + 0.3
+	var pos := _no_pe_da_rampa(relevo.rampas[rng.randi() % relevo.rampas.size()])
 	_make_enemy(_wave_kind(), pos)
 	if rng.randf() < 0.35:
 		Fx.smoke(pos + Vector3(0, 0.6, 0), 0.8)
@@ -3063,7 +3181,7 @@ func faixa_desejada() -> String:
 		return ""
 	if is_instance_valid(colossus):
 		return "colosso_" + String(colossus.kind)
-	return "noite" if is_night else "dia"
+	return "noite" if is_night or vila_sob_ataque() else "dia"
 
 
 func _silence(on: bool) -> void:
@@ -3590,6 +3708,8 @@ func interact(who) -> void:
 	if st == bau_vila:
 		abrir_bau_vila(who)
 		return
+	if st != null and abrigo.dentro(st):
+		Fx.play_em("bate_porta", st.global_position + Vector3(0, 1.0, 0), -3.0, 0.05)
 	if torre_ferida(st):
 		_consertar_torre(st)
 		return
@@ -3994,6 +4114,8 @@ func _open_vigias(v = null) -> void:
 	var n: int = int(v.nivel)
 	var info: Dictionary = Game.TREINO_VIGIAS[n - 1]
 	var text := "\"Às ordens. Cuido deste portão.\"\n%s: %s (nível %d de %d)  ·  vida %d/%d  ·  dano %d. Cada vigia treina sozinho; caído, levanta em %d s." % [v.nome, info["nome"], n, Game.TREINO_VIGIAS.size(), int(v.health), int(v.max_health), int(v.dano), int(VigiaScript.LEVANTAR)]
+	if v.ensopado():
+		text += "\nMolhado da chuva: ataca mais devagar até secar."
 	var options: Array = []
 	if n < Game.TREINO_VIGIAS.size():
 		var prox: Dictionary = Game.TREINO_VIGIAS[n]
@@ -4256,6 +4378,48 @@ func _update_camera(delta: float) -> void:
 	camera.look_at(camera.global_position - off)
 
 
+## A que profundidade (m) está o chão mais longe que aparece na tela, acompanhada aos poucos; 0 = sombra larga.
+var _fundo_da_vista := 0.0
+var _fundo_alvo := 0.0
+var _fundo_t := 0.0
+
+
+## Sombra do sol e da lua só até onde a câmera do jogo vê (Iluminacao.focar_sombra). Cenas e modo foto enxergam longe:
+## ficam com a sombra larga, em faixas.
+func _focar_sombra(delta: float) -> void:
+	if player == null or camera_cena or camera_foto:
+		if _fundo_da_vista > 0.0:
+			_fundo_da_vista = 0.0
+			Iluminacao.abrir_sombra(sun, lua)
+		return
+	_fundo_t -= delta
+	if _fundo_t <= 0.0 or _fundo_da_vista <= 0.0:
+		_fundo_t = 0.2
+		_fundo_alvo = _fundo_visto()
+	_fundo_da_vista = _fundo_alvo if _fundo_da_vista <= 0.0 else lerpf(_fundo_da_vista, _fundo_alvo, clampf(delta * 5.0, 0.0, 1.0))
+	Iluminacao.focar_sombra(sun, lua, _fundo_da_vista)
+
+
+## Profundidade do chão no alto da tela (o ponto mais longe): na altura do jogador e seguindo o relevo, porque da
+## beira da vila se vê o fundo do desfiladeiro.
+func _fundo_visto() -> float:
+	var origem := camera.global_position
+	var frente := -camera.global_basis.z
+	var tela := get_viewport().get_visible_rect().size
+	var na_fenda: bool = masmorra.dentro(player.global_position)
+	var fundo := 0.0
+	for lado in [0.0, 0.5, 1.0]:
+		var raio := camera.project_ray_normal(Vector2(tela.x * lado, 0.0))
+		if raio.y > -0.05:
+			return 200.0  # vê o horizonte: fica com o limite da qualidade
+		var y: float = player.global_position.y
+		for volta in (1 if na_fenda else 4):
+			var t := (y - origem.y) / raio.y
+			fundo = maxf(fundo, t * raio.dot(frente))
+			y = altura(origem + raio * t)
+	return fundo
+
+
 func _update_lighting(delta: float) -> void:
 	var k := clampf(delta * 0.7, 0.0, 1.0)
 	var n := 1.0 if is_night else 0.0
@@ -4473,10 +4637,12 @@ func _update_hud() -> void:
 		hud.set_prompt("%s está caído  ·  levanta em %d s" % [st.npc_name().split(",")[0], int(ceil(float(st.levantar_left)))])
 	elif st != null and incendios.eh_estacao(st):
 		hud.set_prompt(incendios.texto_prompt(st))
+	elif st != null and abrigo.dentro(st):
+		hud.set_prompt("E: bater na porta  ·  %s" % st.npc_name())
 	elif st == bau_vila:
 		hud.set_prompt("E: abrir o Baú da Vila (guardar e pegar)")
 	elif st == forge:
-		hud.set_prompt("E: comprar armas com Ivo Malho")
+		hud.set_prompt("E: chamar Ivo Malho (está em casa, na chuva)" if abrigo.dentro(ivo) else "E: comprar armas com Ivo Malho")
 	elif torre_ferida(st):
 		hud.set_prompt("E: consertar a torre (%s)" % Game.cost_str(custo_conserto_torre(st)) + "  (%d%%)" % int(100.0 * st.health / st.max_health))
 	elif st != null and st.is_in_group("muralha"):
@@ -4506,6 +4672,8 @@ func _update_hud() -> void:
 		hud.set_prompt("E: pegar %s" % Game.WEAPONS[st.arma]["nome"])
 	elif st != null and st.is_in_group("vigias"):
 		hud.set_prompt("E: falar com %s" % st.nome if not st.dead else "%s caído  ·  levanta em %d s" % [st.nome, int(ceil(st.levantar_left))])
+		if st.ensopado() and not st.dead:
+			hud.set_prompt("E: falar com %s\nMolhado da chuva: ataca mais devagar até secar" % st.nome)
 	elif resgates.eh_estacao(st):
 		hud.set_prompt(resgates.texto_prompt(st))
 	elif st != null and st == ruina_andante:
@@ -4553,6 +4721,8 @@ func _update_hud() -> void:
 	var chips: Array = []
 	if evento != "" and Game.EVENTOS.has(evento):
 		chips.append([String(Game.EVENTOS[evento]["nome"]), Color(0.75, 0.6, 1.0)])
+	if vila_sob_ataque():
+		chips.append(["Vila sob ataque: %d" % ataque_de_dia, Color(1.0, 0.5, 0.4)])
 	if caravana.a_caminho():
 		chips.append(["Caravana %d%%%s" % [int(100.0 * caravana.vida / caravana.VIDA), "" if caravana.puxada() else "  ·  devagar (sem bicho puxando)"], Color(0.95, 0.85, 0.4)])
 	if masmorra.aberta():
@@ -4637,7 +4807,9 @@ func _objetivo_da_vez() -> Array:
 		# na guiada, a etapa "sobreviva à primeira noite" continua na tela
 		if not guia.is_empty() and String(guiada.ETAPAS[guiada.etapa][0]) == "noite":
 			return guia
-		return ["Defenda a vila", "Segure os portões e as torres até o amanhecer."]
+		return ["Defenda a vila", "Segure os portões e as torres até o amanhecer. Quem sobrar continua atacando de dia."]
+	if vila_sob_ataque():
+		return ["Defenda a vila", texto_ataque_de_dia()]
 	if not guia.is_empty():
 		return guia
 	return _objetivo_normal()
@@ -5117,6 +5289,9 @@ func _apply_save(data: Dictionary) -> void:
 		var nv: int = int(pn[i]) if i < pn.size() else int(data.get("muralha", 1))
 		if nv != int(gs[i].level):
 			gs[i].set_level(clampi(nv, 1, Game.PORTOES.size()), true)
+	var pv: Array = data.get("portoes_vida", [])
+	for i in mini(gs.size(), pv.size()):
+		gs[i].restaurar(float(pv[i]))
 	var vn: Array = data.get("vigias_niveis", [])
 	var vs := get_tree().get_nodes_in_group("vigias")
 	for i in mini(vs.size(), vn.size()):
@@ -5141,21 +5316,34 @@ func _apply_save(data: Dictionary) -> void:
 			s.health = minf(float(c["vida"]), s.max_health)
 	if bool(data.get("meio", false)):
 		_aplicar_meio(data)
+	_voltar_atacantes(data.get("inimigos", []))
+	_contar_ataque()
+	fogos.pular()
+	abrigo.pular()
 
 
 # ---------------------------------------------------------------- salvar no meio da temporada
 
+## Os monstros que atacam a vila, para o salvamento: [tipo, x, z, vida].
+func foto_atacantes() -> Array:
+	return atacantes().map(func(e) -> Array: return [e.kind, e.global_position.x, e.global_position.z, e.health])
+
+
+func _voltar_atacantes(lista: Array) -> void:
+	for d in lista:
+		if not (d is Array) or d.size() < 4:
+			continue
+		var e = _make_enemy(String(d[0]), Vector3(float(d[1]), 0.3, float(d[2])))
+		if e != null:
+			e.health = minf(float(d[3]), e.max_health)
+
+
 ## O momento exato da temporada, para continuar de onde parou (vai junto do salvamento normal).
 func foto_do_meio() -> Dictionary:
-	var ini: Array = []
 	var col := {}
-	for e in get_tree().get_nodes_in_group("enemies"):
-		if not is_instance_valid(e) or e.is_guard or e.kind == "boneco" or masmorra.dentro(e.global_position):
-			continue
-		if e == colossus:
-			col = {"tipo": e.kind, "variante": e.variante, "vida": e.health, "x": e.global_position.x, "z": e.global_position.z, "fase": int(e.fase), "escudo": int(e.shield), "ninho": ninho_atual}
-			continue
-		ini.append([e.kind, e.global_position.x, e.global_position.z, e.health])
+	if is_instance_valid(colossus) and colossus.health > 0.0:
+		var e = colossus
+		col = {"tipo": e.kind, "variante": e.variante, "vida": e.health, "x": e.global_position.x, "z": e.global_position.z, "fase": int(e.fase), "escudo": int(e.shield), "ninho": ninho_atual}
 	return {
 		"meio": true,
 		"fase": phase_left,
@@ -5164,7 +5352,6 @@ func foto_do_meio() -> Dictionary:
 		"levas": levas.duplicate(true),
 		"leva_atual": leva_atual,
 		"fila": spawn_queue,
-		"inimigos": ini,
 		"colosso": col,
 		# o pedido tem Vector3 dentro, que o JSON viraria texto: vai como var_to_str
 		"missao": var_to_str(missoes.foto()),
@@ -5191,12 +5378,6 @@ func _aplicar_meio(data: Dictionary) -> void:
 	leva_atual = int(data.get("leva_atual", 0))
 	spawn_queue = int(data.get("fila", 0))
 	spawn_timer = 1.0
-	for d in data.get("inimigos", []):
-		if not (d is Array) or d.size() < 4:
-			continue
-		var e = _make_enemy(String(d[0]), Vector3(float(d[1]), 0.3, float(d[2])))
-		if e != null:
-			e.health = minf(float(d[3]), e.max_health)
 	var col: Dictionary = data.get("colosso", {})
 	if not col.is_empty():
 		_spawn_boss(String(col["tipo"]), int(col.get("ninho", -1)), String(col.get("variante", "?")))
@@ -5308,7 +5489,7 @@ func portao_caiu(g) -> void:
 	var quem: Array = []
 	for n in defesa.lutadores():
 		quem.append(n.npc_name().split(" ")[0])
-	var texto := ("%s desabou!" if g.desabado else "%s caiu!") % g.nome
+	var texto := "%s desabou!" % g.nome
 	if not quem.is_empty():
 		if quem.size() == 1:
 			texto += " %s pega as armas." % quem[0]
@@ -5413,6 +5594,7 @@ func _talk(npc) -> void:
 const DICAS_PIPA := [
 	"De dia, junte madeira, pedra e sal-cristal pelos biomas em volta da vila. Baús espalhados guardam surpresas.",
 	"À noite os Enfumados sobem da névoa. Muros e torres-brasa perto dos portões ajudam muito.",
+	"Portão sem vida desaba inteiro, com o muro do lado. E os Enfumados que sobram da noite continuam atacando de dia, até o último cair!",
 	"Quando um colosso surge num ninho, o minimapa mostra onde. Dá para enfrentá-lo no caminho, antes que chegue ao sino.",
 	"Colossos derrubados soltam fragmentos do Sino-Mãe e, às vezes, armas lendárias.",
 	"A sua classe vale para a partida inteira, e toda partida começa no nível 1. Suba de nível e escolha as habilidades na árvore.",
@@ -5618,6 +5800,7 @@ func _build_walls() -> void:
 			var dp := Vector3(cos(meio), 0, sin(meio))
 			pil.global_position = dp * MURO_RAIO
 			pil.rotation.y = Util.yaw_for(dp)
+			pil.set_meta("fogo_vila", true)
 			Tripo.objeto(pil, "vil_muro_pilar", Vector3(1.9, 3.6, 1.5), PI)
 			Fx.embers(pil, Vector3(0, 3.7, 0), 0.25, 5)
 			Fx.fogo(pil, Vector3(0, 3.55, 0), 0.6)
@@ -5670,7 +5853,8 @@ func _set_muralha(n: int) -> void:
 	muralha_nivel = clampi(n, 1, Game.MURALHA.size())
 	for m in get_tree().get_nodes_in_group("muralha"):
 		if not m.portao:
-			m.set_level(muralha_nivel, true)
+			# o trecho que tombou com a portaria só volta de pé junto com ela
+			m.set_level(muralha_nivel, not m.tombado)
 	_niveis_nas_obras()
 
 
@@ -5795,12 +5979,15 @@ func _consertar_torre(s) -> void:
 
 
 func _repair_muralha() -> void:
-	# com o colosso em cima da ruína não dá para erguer a portaria em volta dele
-	if is_instance_valid(colossus) and colossus.health > 0.0:
-		for g in get_tree().get_nodes_in_group("portoes"):
-			if g.desabado and Util.flat_dist(g.global_position, colossus.global_position) < 14.0:
+	# com monstro em cima da ruína não dá para erguer a portaria em volta dele
+	for g in get_tree().get_nodes_in_group("portoes"):
+		var quem = g.em_cima()
+		if quem != null:
+			if quem.is_colossus:
 				hud.toast("O colosso está em cima do portão. Afaste-o ou derrube-o antes de reerguer.")
-				return
+			else:
+				hud.toast("Há monstros nos escombros: %s. Derrube-os antes de reerguer." % g.nome)
+			return
 	if not Game.pay_cost(custo_conserto()):
 		hud.toast("Falta material.")
 		return
@@ -5983,10 +6170,8 @@ func _process_convidado(delta: float) -> void:
 			var andando: bool = antes.distance_to(alvo) > 0.05
 			Modelos.tocar_monstro(e.modelo, "andar" if andando else "parado")
 	for v in get_tree().get_nodes_in_group("vigias"):
-		if v.has_meta("alvo"):
-			v.global_position = v.global_position.lerp(v.get_meta("alvo"), k)
-			v.visual.rotation.y = lerp_angle(v.visual.rotation.y, float(v.get_meta("giro")), k)
-	_update_hud()
+		v.seguir_rede(k)
+	_hud_da_vez(delta)
 
 
 # ---- anfitrião: convidados
@@ -6237,13 +6422,14 @@ func foto_rapida() -> Dictionary:
 		coltx = colossus.boss_status()
 		colinfo = colossus.boss_info()
 	return {
-		"dia": day, "noite": is_night, "fase": phase_left, "estado": state, "preparo": preparo,
+		"dia": day, "noite": is_night, "atq": ataque_de_dia, "fase": phase_left, "estado": state, "preparo": preparo,
 		"sino": [bell.health, bell.max_health, bell.level], "frag": Game.fragments, "est": Game.stock, "moch": Game.mochilas,
 		"jog": jog, "ini": ini, "col": col, "coltx": coltx, "colinfo": colinfo, "ninho": ninho_atual,
 		"tob": [tobias.visible, tobias.global_position, tobias.rotation.y, caravana.vida, caravana.estado],
 		"ruina": ruina_andante.foto(),
 		"bichos": montarias.foto(),
-		"vend": defesa.foto(),
+		"vend": defesa.foto(), "abr": abrigo.foto(),
+		"vigr": get_tree().get_nodes_in_group("vigias").map(func(v): return v.foto()),
 		"drops": drops.foto(),
 		"guia": guiada.foto(),
 	}
@@ -6278,7 +6464,7 @@ func foto_lenta() -> Dictionary:
 		"unl": Game.unlocks.keys(), "of": oficinas, "vig_n": vigias_nivel, "mur_n": muralha_nivel, "tor_n": torres_nivel, "prd_n": produtoras_nivel,
 		"mur": mur, "vig": vig, "port": port, "est": est, "rec": rec, "cen": coleta.foto(), "chao": coleta_chao.foto(), "baus": baus, "armas": armas, "anc": anc,
 		"contrato": contract_done, "bencao": blessing_day, "tobias": tobias.visible,
-		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "ruinas": ruinas.foto(), "pira": pira.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.codigo(), "clima": clima.foto(), "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
+		"mundo": assinatura_mundo(), "fenda": masmorra.foto(), "desafio": desafio.semana, "casas": casas.foto(), "resgates": resgates.foto(), "missao": missoes.foto(), "ruinas": ruinas.foto(), "pira": pira.foto(), "sem_fim": [sem_fim, sem_fim_chefes], "evento": evento, "tempo": tempo.codigo(), "clima": clima.foto(), "fogos": fogos.foto(), "bencaos": bencaos, "nevoa": raio_nevoa, "dif": dificuldade,
 	}
 
 
@@ -6313,9 +6499,16 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	day = int(f["dia"])
 	phase_left = float(f["fase"])
 	var noite: bool = f["noite"]
+	var atq := int(f.get("atq", 0))
+	if vila_sob_ataque() and atq == 0 and not noite:
+		Fx.play("sino", -4.0, 0.0)  # o último atacante caiu (o aviso vem do anfitrião)
+	ataque_de_dia = atq
 	if not antes.is_empty() and noite != is_night:
 		Fx.play("noite" if noite else "sino", -2.0, 0.0)
-		hud.show_message(("Noite %d\nOs Enfumados sobem da névoa!" if noite else "Dia %d\nReforce a vila.") % day, 4.0)
+		if not noite and atq > 0:
+			hud.show_message("Dia %d\n%s" % [day, texto_ataque_de_dia()], 4.0)
+		else:
+			hud.show_message(("Noite %d\nOs Enfumados sobem da névoa!" if noite else "Dia %d\nReforce a vila.") % day, 4.0)
 	is_night = noite
 	if f["estado"] != state:
 		state = f["estado"]
@@ -6350,7 +6543,12 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	_aplicar_jogadores(f["jog"])
 	_aplicar_inimigos(f["ini"])
 	montarias.aplicar_rede(f.get("bichos", []))
+	abrigo.aplicar_rede(f.get("abr", []))
 	defesa.aplicar_rede(f.get("vend", []))
+	var vigr: Array = f.get("vigr", [])
+	var vigias := get_tree().get_nodes_in_group("vigias")
+	for i in mini(vigias.size(), vigr.size()):
+		vigias[i].aplicar_foto(vigr[i])
 	drops.aplicar_rede(f.get("drops", []))
 	guiada.aplicar_rede(int(f.get("guia", -1)))
 	var col = inimigos_rede.get(int(f["col"]))
@@ -6531,6 +6729,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 
 
 func aplicar_foto_lenta(f: Dictionary) -> void:
+	var primeira := ultima_foto_lenta.is_empty()
 	ultima_foto_lenta = f
 	masmorra.aplicar_rede(f.get("fenda", []))
 	resgates.aplicar_rede(f.get("resgates", []))
@@ -6560,6 +6759,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 		if tp != "":
 			hud.toast(tempo.texto())
 	clima.aplicar_rede(f.get("clima", {}))
+	fogos.aplicar_rede(f.get("fogos", []))
 	var ev := String(f.get("evento", ""))
 	if ev != evento:
 		evento = ev
@@ -6582,7 +6782,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	var trechos := get_tree().get_nodes_in_group("muralha")
 	var mur: Array = f["mur"]
 	for i in mini(trechos.size(), mur.size()):
-		trechos[i].aplicar_vida(float(mur[i]))
+		trechos[i].aplicar_vida(float(mur[i]), primeira)
 	var vigias := get_tree().get_nodes_in_group("vigias")
 	var vig: Array = f["vig"]
 	for i in mini(vigias.size(), vig.size()):

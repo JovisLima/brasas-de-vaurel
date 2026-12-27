@@ -60,6 +60,8 @@ func _ready() -> void:
 	var q := SphereMesh.new()
 	q.radius = 0.06
 	q.height = 0.12
+	q.radial_segments = 8
+	q.rings = 4
 	var mq := StandardMaterial3D.new()
 	mq.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mq.albedo_color = COR.lightened(0.3)

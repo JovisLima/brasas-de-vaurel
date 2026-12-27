@@ -1834,6 +1834,8 @@ func mostrar_notas(ligar: bool) -> void:
 		var bolinha := SphereMesh.new()
 		bolinha.radius = 0.09
 		bolinha.height = 0.18
+		bolinha.radial_segments = 12
+		bolinha.rings = 6
 		var mn := StandardMaterial3D.new()
 		mn.albedo_color = Color(0.85, 0.65, 1.0)
 		mn.emission_enabled = true

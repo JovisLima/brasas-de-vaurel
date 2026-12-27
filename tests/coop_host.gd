@@ -230,10 +230,17 @@ func _run() -> void:
 	check(await ate(func(): return main.bencaos.size() == 1, 20.0), "votação termina com os dois votos")
 	check(main.bencaos.size() == 1 and main.bencaos[0] in [ops[0], ops[1]], "bênção vencedora é uma das votadas")
 	# Modo Sem Fim: o anfitrião segue depois da vitória (estado forçado só para o teste)
+	# três monstros da noite sobram: de dia continuam atacando, e derrubam um portão
+	var pt = get_tree().get_nodes_in_group("portoes")[1]
+	for i in 3:
+		main._make_enemy("enfumado", pt.global_position + pt.dir * (4.0 + i))
 	main.state = "won"
 	main.day = 20
 	main.continuar_sem_fim()
 	check(main.sem_fim and main.day == 21, "anfitrião segue no Modo Sem Fim")
+	check(main.vila_sob_ataque() and main.spawn_queue == 0, "quem sobrou da noite continua atacando de dia (%d)" % main.ataque_de_dia)
+	pt.take_damage(99999.0, main.atacantes()[0])
+	check(pt.desabado, "portão sem vida desaba inteiro com monstro comum")
 	# HUD do colosso no convidado: o anfitrião chama um colosso por uns segundos e tira
 	main._spawn_boss("carapacu", 0)
 	check(await ate(func(): return is_instance_valid(main.colossus) and main.hud.boss_box.visible, 5.0), "barra do colosso no topo do anfitrião")
@@ -241,6 +248,8 @@ func _run() -> void:
 	if is_instance_valid(main.colossus):
 		main.colossus.queue_free()
 	main.colossus = null
+	for at in main.atacantes():
+		at.take_hit(99999.0, null)
 	# chefe final no coop: o Silêncio ganha vida pelo convidado, e o ato 2 (Sinos Mudos) chega ao convidado
 	await wait(0.5)
 	main._spawn_boss("silencio", 0)

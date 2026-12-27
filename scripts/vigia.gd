@@ -1,5 +1,6 @@
 ## Vigia da vila: fica no posto ao lado de um portão e enfrenta os Enfumados que chegam perto.
-## Se cair, levanta no próximo amanhecer.
+## Se cair, levanta no próximo amanhecer. Na chuva ele continua no posto e fica ensopado: ataca mais devagar até
+## secar. Quando ela passa, finca a lança, pega o arco e reacende com flechas de fogo as chamas do alto (fogos_vila.gd).
 extends CharacterBody3D
 
 const Util = preload("res://scripts/util.gd")
@@ -7,6 +8,10 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const VidaNpc = preload("res://scripts/vida_npc.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const ArcoVigia = preload("res://scripts/arco_vigia.gd")
+const Flecha = preload("res://scripts/flecha_fogo.gd")
+const C = preload("res://scripts/vfx_camadas.gd")
+const PassoRelevo = preload("res://scripts/passo_relevo.gd")
 
 const VIDA := 140.0
 const DANO := 14.0
@@ -17,6 +22,12 @@ const VELOCIDADE := 4.2
 ## Fração da velocidade na volta ao posto (andando, em passo firme).
 const PASSO_POSTO := 0.45
 const GRAVITY := 22.0
+## Segundos de chuva até ficar ensopado, segundos até secar e quantas vezes mais devagar ele ataca molhado.
+const MOLHA := 4.0
+const SECA := 25.0
+const LENTO := 1.5
+## De onde ele atira as flechas de fogo: o meio da rua do portão, a esta distância (m) da muralha.
+const RUA := 8.5
 
 var main
 var post := Vector3.ZERO
@@ -38,13 +49,31 @@ var alvo: Node3D
 var ataque_cd := 0.0
 var acao_left := 0.0
 var procura_cd := 0.0
+var _com_alvo := false
 ## Caído: segundos até levantar sozinho (e ao amanhecer levanta de qualquer jeito).
 const LEVANTAR := 40.0
 var levantar_left := 0.0
 var placa: Label3D
+## Lugar dele entre as pessoas da vila (multidao.gd), o portão que ele guarda e o número desse portão.
+var corpo
+var _portao
+var _setor := 0
+## 0 seco, 1 ensopado.
+var molhado := 0.0
+var _pingos: CPUParticles3D
+## Arco na mão (arco_vigia.gd), a lança que ficou fincada no posto, para onde atira e o que fazer se desistir.
+var arco
+var _fincada: Node3D
+var _para := Vector3.ZERO
+var _desiste := Callable()
+var _na_rua := false
+## Golpes dados: o convidado repete a animação quando este número muda.
+var golpes := 0
+var _passo: PassoRelevo  # anda com o chão lido da grade (scripts/passo_relevo.gd)
 
 
 func _ready() -> void:
+	_passo = PassoRelevo.new(self)
 	add_to_group("vigias")
 	add_to_group("village")
 	var shape := CapsuleShape3D.new()
@@ -60,17 +89,42 @@ func _ready() -> void:
 	placa.pixel_size = 0.007
 	set_nivel(nivel)
 	placa.modulate = Color(0.9, 0.9, 0.8, 0.8)
+	if main != null and main.get("multidao") != null:
+		corpo = main.multidao.entrar(self, 0.38)
+
+
+func _process(delta: float) -> void:
+	if main == null or main.get("fogos") == null:
+		return
+	var chove: bool = main.fogos.chove()
+	var alvo_m := 1.0 if chove and not main.preparo else 0.0
+	if molhado != alvo_m:
+		ensopar(move_toward(molhado, alvo_m, delta / (MOLHA if chove else SECA)))
+	if Rede.cliente():
+		acao_left -= delta
+	if arco != null:
+		arco.passar(delta)
+		if arco.atirando():
+			var para := _para - global_position
+			para.y = 0.0
+			visual.rotation.y = lerp_angle(visual.rotation.y, _giro_do_arco(para), clampf(10.0 * delta, 0.0, 1.0))
 
 
 func _physics_process(delta: float) -> void:
-	if not is_on_floor():
+	if corpo == null or main.fogos == null:
+		return
+	if _passo.pisando:
+		velocity.y = 0.0
+	elif not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	else:
 		velocity.y = -0.5
 	if dead:
+		corpo.fora = false
+		corpo.firme = true
 		velocity.x = 0.0
 		velocity.z = 0.0
-		move_and_slide()
+		_passo.andar(main)
 		if not Rede.cliente():
 			levantar_left -= delta
 			if levantar_left <= 0.0:
@@ -79,32 +133,43 @@ func _physics_process(delta: float) -> void:
 	ataque_cd -= delta
 	acao_left -= delta
 	procura_cd -= delta
-	if procura_cd <= 0.0 or not _vivo(alvo):
-		procura_cd = 0.4
+	if procura_cd <= 0.0 or (_com_alvo and not _vivo(alvo)):
 		alvo = _procurar()
+		_com_alvo = alvo != null
+		procura_cd = 0.4 if _com_alvo else 0.15  # sem ninguém por perto, não varre os monstros do mapa a cada passo
 	var move := Vector3.ZERO
+	corpo.pos = Vector2(global_position.x, global_position.z)
+	corpo.firme = true
 	if _vivo(alvo):
+		guardar_arco()
 		var to: Vector3 = alvo.global_position - global_position
 		to.y = 0.0
 		var dist := to.length() - float(alvo.hit_radius)
 		if dist > ALCANCE:
-			move = to.normalized() * VELOCIDADE
+			corpo.firme = false
+			move = _rumo(alvo.global_position, VELOCIDADE, delta)
 		elif ataque_cd <= 0.0:
 			_atacar()
 		if to.length() > 0.05:
 			visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(to.normalized()), 10.0 * delta)
+	elif _reacende():
+		move = _reacender(delta)
 	else:
 		var back := post - global_position
 		back.y = 0.0
 		if back.length() > 0.8:
 			# volta ao posto em passo firme, sem correr
-			move = back.normalized() * VELOCIDADE * PASSO_POSTO
-			visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(back.normalized()), 6.0 * delta)
-		elif health < max_health:
-			health = minf(max_health, health + (12.0 if nivel >= 3 else 6.0) * delta)
+			corpo.firme = false
+			move = _rumo(post, VELOCIDADE * PASSO_POSTO, delta)
+			if move.length() > 0.1:
+				visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(move.normalized()), 6.0 * delta)
+		else:
+			guardar_arco()
+			if health < max_health:
+				health = minf(max_health, health + (12.0 if nivel >= 3 else 6.0) * delta)
 	velocity.x = move.x
 	velocity.z = move.z
-	move_and_slide()
+	_passo.andar(main)
 	if acao_left <= 0.0:
 		var anim := "idle"
 		if move.length() > VELOCIDADE * (PASSO_POSTO + 0.1):
@@ -119,6 +184,39 @@ func _physics_process(delta: float) -> void:
 
 func _vivo(t) -> bool:
 	return t != null and is_instance_valid(t) and float(t.health) > 0.0 and t.is_in_group("enemies")
+
+
+## Velocidade para chegar a `pos` sem entrar em ninguém nem nas construções. Do outro lado da muralha, passa pelo
+## vão do portão dele (se estiver aberto ou caído; fechado, encosta nele e bate através das folhas).
+func _rumo(pos: Vector3, vel: float, delta: float) -> Vector3:
+	var lim: float = main.MURO_RAIO - main.multidao.DENTRO
+	var aqui_dentro := Util.flat_dist(global_position, Vector3.ZERO) < lim
+	var la_dentro := Util.flat_dist(pos, Vector3.ZERO) < lim
+	var ir := pos
+	if aqui_dentro != la_dentro and _passagem_livre():
+		# primeiro se alinha com o vão, depois atravessa
+		var meio: Vector3 = _portao.to_global(Vector3(_portao.ARCO_X, 0, 0))
+		var fora: Vector3 = _portao.dir
+		var lado := fora.cross(Vector3.UP).normalized()
+		var torto := absf((global_position - meio).dot(lado))
+		if torto > 0.7 or absf((global_position - meio).dot(fora)) < 2.4:
+			ir = meio + fora * 2.4 * ((-1.0 if aqui_dentro else 1.0) if torto > 0.7 else (1.0 if aqui_dentro else -1.0))
+	var v: Vector2 = main.multidao.rumo(corpo, ir, vel, delta, not (aqui_dentro and la_dentro))
+	return Vector3(v.x, 0, v.y)
+
+
+func _passagem_livre() -> bool:
+	return _achar_portao() and (_portao.aberto or _portao.caido())
+
+
+func _achar_portao() -> bool:
+	if _portao == null:
+		var portoes := get_tree().get_nodes_in_group("portoes")
+		for i in portoes.size():
+			if _portao == null or Util.flat_dist(portoes[i].global_position, post) < Util.flat_dist(_portao.global_position, post):
+				_portao = portoes[i]
+				_setor = i
+	return _portao != null
 
 
 ## Inimigo mais próximo do posto (não vai longe da vila atrás de ninguém).
@@ -136,10 +234,194 @@ func _procurar() -> Node3D:
 
 
 func _atacar() -> void:
-	ataque_cd = RECARGA
-	acao_left = 0.8 if modelo.has_meta("npc_clipes") else 0.45  # o golpe inteiro, sem cortar no meio
-	Modelos.tocar(modelo, "attack", 0.05)
+	ataque_cd = RECARGA * (LENTO if ensopado() else 1.0)
+	_golpear()
 	alvo.take_hit(dano, self)
+
+
+func _golpear() -> void:
+	golpes += 1
+	var lento := LENTO if ensopado() else 1.0
+	acao_left = (0.8 if modelo.has_meta("npc_clipes") else 0.45) * lento  # o golpe inteiro, sem cortar no meio
+	for v in modelo.find_children("Vida", "SkeletonModifier3D", true, false):
+		v.golpe_lento = lento
+	Modelos.tocar(modelo, "attack", 0.05)
+
+
+# ---------------------------------------------------------------- chuva
+
+func ensopado() -> bool:
+	return molhado > 0.3
+
+
+## Roupa e metal encharcados: mais escuros e com brilho de água, pingando.
+func ensopar(quanto: float) -> void:
+	var antes := ensopado()
+	molhado = quanto
+	if antes != ensopado():
+		_rotular()
+	var m := body_mesh.material_override as StandardMaterial3D if body_mesh != null else null
+	if m == null or DisplayServer.get_name() == "headless":
+		return
+	if not m.has_meta("seco"):
+		m.set_meta("seco", [m.albedo_color, m.roughness, m.metallic_specular])
+	var seco: Array = m.get_meta("seco")
+	m.albedo_color = (seco[0] as Color) * Color.WHITE.lerp(Color(0.6, 0.64, 0.7), quanto)
+	m.roughness = lerpf(float(seco[1]), 0.34, quanto)
+	m.metallic_specular = lerpf(float(seco[2]), 0.6, quanto)
+	var capa := modelo.find_child("Capa", true, false)
+	if capa != null:
+		capa.molhar(quanto)  # o manto do Guarda do Sino é outra malha
+	if _pingos == null and quanto > 0.0:
+		_pingos = C.emissor(visual, "gota", false, 0.05, C.n(12), 0.5)
+		_pingos.one_shot = false
+		_pingos.explosiveness = 0.0
+		_pingos.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		_pingos.emission_box_extents = Vector3(0.3, 0.45, 0.22)
+		_pingos.position.y = 1.0
+		_pingos.direction = Vector3.DOWN
+		_pingos.spread = 8.0
+		_pingos.angle_min = 0.0
+		_pingos.angle_max = 0.0
+		_pingos.initial_velocity_min = 0.1
+		_pingos.initial_velocity_max = 0.4
+		_pingos.gravity = Vector3(0, -8.0, 0)
+		_pingos.color = Color(0.72, 0.82, 0.92, 0.85)
+		_pingos.color_ramp = C.rampa(0.9)
+	if _pingos != null:
+		_pingos.emitting = quanto > 0.12
+
+
+func _rotular() -> void:
+	if placa != null:
+		placa.text = "%s  ·  %s" % [nome, Game.TREINO_VIGIAS[nivel - 1]["nome"]] + ("  ·  molhado" if ensopado() else "")
+
+
+# ---------------------------------------------------------------- flechas de fogo
+
+## Depois da chuva, sem monstro por perto: ainda há chama do alto para ele acender?
+func _reacende() -> bool:
+	if main.preparo or not main.fogos.falta_acender() or not _achar_portao():
+		return false
+	return (arco != null and arco.atirando()) or main.fogos.proxima(_setor, global_position) != null
+
+
+## Vai até o meio da rua do portão e acende uma chama por flecha.
+func _reacender(delta: float) -> Vector3:
+	_pegar_arco()
+	if arco.atirando():
+		return Vector3.ZERO
+	var rua: Vector3 = _portao.dir * (main.MURO_RAIO - RUA)
+	var falta := Util.flat_dist(global_position, rua)
+	if falta < 0.4 or (falta < 1.5 and main.multidao.ocupado(corpo, rua)):
+		_na_rua = true
+	elif falta > 1.6:
+		_na_rua = false
+	if not _na_rua:
+		corpo.firme = false
+		var move := _rumo(rua, VELOCIDADE * 0.72, delta)
+		if move.length() > 0.1:
+			visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(move.normalized()), 8.0 * delta)
+		return move
+	var c = main.fogos.proxima(_setor, global_position)
+	if c == null:
+		return Vector3.ZERO
+	var para: Vector3 = main.fogos.onde(c) - global_position
+	para.y = 0.0
+	var giro := _giro_do_arco(para)
+	visual.rotation.y = lerp_angle(visual.rotation.y, giro, clampf(9.0 * delta, 0.0, 1.0))
+	if absf(angle_difference(visual.rotation.y, giro)) < 0.35:
+		main.fogos.atirar(self, c)
+	return Vector3.ZERO
+
+
+## Quem atira fica de lado, com o ombro esquerdo para o alvo.
+func _giro_do_arco(para: Vector3) -> float:
+	return Util.yaw_for(para.normalized()) - ArcoVigia.DE_LADO
+
+
+## Puxa o arco e solta a flecha em `para`. `chegou` roda quando ela chega; `desiste`, se ele larga o arco antes.
+func flechada(para: Vector3, chegou: Callable, desiste: Callable) -> void:
+	_pegar_arco()
+	_para = para
+	_desiste = desiste
+	var ombro := global_position + Vector3(0, 1.5, 0)
+	var v := Flecha.voo(main, ombro, para)
+	arco.atirar(Flecha.mira(ombro, para, v[0], v[1]), func(de: Vector3) -> void:
+		_desiste = Callable()
+		Fx.play_em("arco_solta", de, -3.0, 0.08)
+		Fx.play_em("flecha_fogo", de.lerp(para, 0.4), -4.0, 0.08)
+		if DisplayServer.get_name() != "headless":
+			Flecha.soltar(main, de, para, v[0], v[1])
+		C.depois(main.fogos, v[1], chegou))
+	Fx.play_em("arco_puxa", ombro, -1.0, 0.08)
+
+
+## Troca a lança pelo arco: ela fica fincada ao lado do posto.
+func _pegar_arco() -> void:
+	if arco == null:
+		arco = ArcoVigia.dar(modelo, visual, 1.8, [0.155, 0.235, 0.27][clampi(nivel, 1, 3) - 1])
+	if arco.acao != "":
+		return
+	arco.levar(true)
+	_na_rua = false
+	lanca.visible = false
+	if _fincada == null:
+		_fincada = Node3D.new()
+		main.add_child(_fincada)
+		_fincada.global_position = Vector3(post.x, 0.42, post.z)
+		_fincada.rotation = Vector3(0.07, post.x, -0.05)
+		Equipamento.arma(_fincada, "lanca_vigia_brasa" if nivel >= 3 else "lanca_vigia")
+	_fincada.visible = true
+
+
+func guardar_arco() -> void:
+	if arco == null or arco.acao == "":
+		return
+	arco.levar(false)
+	lanca.visible = not dead
+	if _fincada != null:
+		_fincada.queue_free()
+		_fincada = null
+	if _desiste.is_valid():
+		_desiste.call()
+	_desiste = Callable()
+
+
+# ---------------------------------------------------------------- coop
+
+## Foto rápida: só de quem está fora do descanso.
+func foto() -> Array:
+	if not dead and (_vivo(alvo) or (arco != null and arco.acao != "") or Vector2(velocity.x, velocity.z).length() > 0.1):
+		return [global_position, visual.rotation.y, golpes, arco != null and arco.acao != ""]
+	return []
+
+
+func aplicar_foto(f: Array) -> void:
+	if f.is_empty():
+		guardar_arco()
+		return
+	set_meta("alvo", f[0])
+	set_meta("giro", float(f[1]))
+	if int(f[2]) != golpes:
+		_golpear()
+		golpes = int(f[2])
+	if bool(f[3]):
+		_pegar_arco()
+	else:
+		guardar_arco()
+
+
+## Convidado: segue a posição que veio do anfitrião, com o passo que combina.
+func seguir_rede(k: float) -> void:
+	if not has_meta("alvo"):
+		return
+	var falta := Util.flat_dist(global_position, get_meta("alvo"))
+	global_position = global_position.lerp(get_meta("alvo"), k)
+	if arco == null or not arco.atirando():
+		visual.rotation.y = lerp_angle(visual.rotation.y, float(get_meta("giro")), k)
+	if not dead and acao_left <= 0.0:
+		Modelos.tocar(modelo, "run" if falta > 0.24 else ("walk" if falta > 0.05 else "idle"))
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:
@@ -154,6 +436,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		dead = true
 		levantar_left = LEVANTAR
 		remove_from_group("village")
+		guardar_arco()
 		Modelos.tocar(modelo, "death", 0.05)
 		lanca.visible = false
 		if main != null and not Rede.cliente():
@@ -182,8 +465,7 @@ func set_nivel(n: int) -> void:
 	var antes := max_health
 	nivel = n
 	var info: Dictionary = Game.TREINO_VIGIAS[n - 1]
-	if placa != null:
-		placa.text = "%s  ·  %s" % [nome, info["nome"]]
+	_rotular()
 	var forca := 1.5 if main != null and main.tem_bencao("vigias_fortes") else 1.0
 	max_health = float(info["vida"]) * forca
 	dano = float(info["dano"]) * forca
@@ -192,6 +474,8 @@ func set_nivel(n: int) -> void:
 	var arquivo: String = ["npc_vigia_recruta", "npc_vigia_veterano", "npc_vigia_guarda_sino"][clampi(n, 1, 3) - 1]
 	if modelo == null or String(modelo.get_meta("arquivo", "")) != arquivo:
 		if modelo != null:
+			guardar_arco()
+			arco = null
 			modelo.queue_free()
 		modelo = Tripo.personagem(visual, arquivo, 1.8)
 		modelo.set_meta("arquivo", arquivo)
@@ -206,3 +490,5 @@ func set_nivel(n: int) -> void:
 		if is_instance_valid(p):
 			p.queue_free()
 	pecas = []
+	if molhado > 0.0:
+		ensopar(molhado)  # subiu de nível no meio da chuva: o modelo novo também está molhado

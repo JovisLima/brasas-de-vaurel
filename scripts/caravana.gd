@@ -38,6 +38,8 @@ var regiao := ""
 var dia_iniciado := -1
 var ofertas: Array = []
 var _segunda_onda := false
+## Quantos pontos faltam na rota quando vem a segunda emboscada (na trilha, saindo da região).
+var _emboscada_em := 3
 
 
 func a_caminho() -> bool:
@@ -70,9 +72,8 @@ func iniciar() -> void:
 		ca,
 		ca - dir * (main.OUTER_RADIUS - 3.0),
 		dir * (main.PLATEAU_RADIUS - 3.0),
-		dir * (main.MURO_RAIO - 4.0),
-		destino(),
-	]
+	] + _volta(dir) + [destino()]
+	_emboscada_em = rota.size() - 2
 	estado = "caminho"
 	vida = VIDA
 	tobias.health = vida
@@ -91,6 +92,32 @@ func destino() -> Vector3:
 	return Vector3(cos(a), 0, sin(a)) * (main.PLATEAU_RADIUS - 6.0) + Vector3(2.5, 0, -2.5)
 
 
+## Do portão por onde ele vem até o lugar da banca, por fora da muralha, pelo lado mais curto e longe das árvores
+## (antes ele cortava caminho pelo meio da vila, através do portão, das casas e do sino).
+func _volta(dir: Vector3) -> Array:
+	var fim := destino()
+	var de := atan2(dir.z, dir.x)
+	var falta := angle_difference(de, atan2(fim.z, fim.x))
+	var arvores: Array = main.get_tree().get_nodes_in_group("recursos").filter(func(r): return Util.flat_dist(r.global_position, Vector3.ZERO) < main.PLATEAU_RADIUS)
+	var l: Array = []
+	var raio: float = main.PLATEAU_RADIUS - 5.0
+	var n := int(absf(falta) / deg_to_rad(9.0))
+	for k in range(1, n):
+		var fora := Vector3(cos(de + falta * k / n), 0, sin(de + falta * k / n))
+		var nota := -INF
+		var melhor := raio
+		for r in [main.MURO_RAIO + 4.5, main.MURO_RAIO + 6.0, main.MURO_RAIO + 7.5, main.MURO_RAIO + 9.0]:
+			var folga := 2.5
+			for t in arvores:
+				folga = minf(folga, Util.flat_dist(t.global_position, fora * r))
+			if folga - absf(r - raio) * 0.2 > nota:
+				nota = folga - absf(r - raio) * 0.2
+				melhor = r
+		raio = melhor
+		l.append(fora * raio)
+	return l
+
+
 func parar() -> void:
 	estado = "longe"
 	rota = []
@@ -105,7 +132,8 @@ func _emboscada(perto: Vector3, n: int) -> void:
 		if main.plateau_at(pos) == null:
 			pos = perto + Vector3(cos(a), 0, sin(a)) * 3.0
 		pos.y = 0.3
-		main._make_enemy(main._wave_kind(), pos)
+		# querem a carga do Tobias, não a vila: de dia ninguém novo vai atacar os portões
+		main._make_enemy(main._wave_kind(), pos).emboscada = true
 
 
 func ferir(dano: float) -> void:
@@ -165,12 +193,14 @@ func _process(delta: float) -> void:
 	para.y = 0.0
 	if para.length() < 0.6:
 		rota.pop_front()
-		if rota.size() == 3 and not _segunda_onda:
+		if rota.size() == _emboscada_em and not _segunda_onda:
 			# segunda emboscada na trilha
 			_segunda_onda = true
 			_emboscada(tobias.global_position + para.normalized() * 12.0, 1 + main.day / 5)
 		return
-	var passo: Vector3 = para.normalized() * minf(VELOCIDADE * fator_carga() * delta, para.length())
+	# em volta da muralha ele aperta o passo: já está à vista dos vigias
+	var pressa := 1.6 if Util.flat_dist(tobias.global_position, Vector3.ZERO) < main.PLATEAU_RADIUS - 2.5 else 1.0
+	var passo: Vector3 = para.normalized() * minf(VELOCIDADE * fator_carga() * pressa * delta, para.length())
 	tobias.global_position += passo
 	tobias.global_position.y = main.altura(tobias.global_position)
 	tobias.rotation.y = Util.yaw_for(para.normalized())

@@ -34,6 +34,7 @@ var _balanco: Tween
 var _malha_inteira: Mesh
 
 const PULSE_INTERVAL := 3.0
+const OLHAR := 0.1  # sem ninguém ao alcance, procura de novo depois disto (não a cada passo)
 const PULSE_RADIUS := 8.5
 ## Base do sino (vil_praca do Tripo): diâmetro, altura do degrau de cima e raio do alto plano.
 const BASE_DIAMETRO := 9.0
@@ -323,6 +324,7 @@ func _physics_process(delta: float) -> void:
 		if Util.flat_dist(e.global_position, global_position) < PULSE_RADIUS:
 			targets.append(e)
 	if targets.is_empty():
+		pulse_cd = OLHAR
 		return
 	pulse_cd = PULSE_INTERVAL
 	Util.ring(get_parent(), global_position, Color(1.0, 0.55, 0.2), PULSE_RADIUS)
