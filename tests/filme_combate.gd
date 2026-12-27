@@ -2,7 +2,7 @@
 ## teste fotografa (ou filma) o corpo, o efeito, o impacto e o contorno de luz juntos. Precisa de tela ou xvfb.
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --rendering-method forward_plus --fixed-fps 30 \
 ##     --resolution 1280x720 res://tests/filme_combate.tscn -- <pasta> [dia|noite] [hora=0.4] [zoom=0.65] [lugar=x,z] [rumo=70] \
-##     [inimigos=4] [oficio=fundidor] [depois=0.05,0.16] <arma>:<acao>[,<acao>...] ...
+##     [olhar=2] [inimigos=4] [oficio=fundidor] [depois=0.05,0.16] <arma>:<acao>[,<acao>...] ...
 ## `hora` vai de 0 (amanhecer) a 1 (entardecer); `rumo` é para onde ele bate, em graus (0 = de costas para a câmera, 90 =
 ## para a direita). As opções valem para os golpes escritos depois delas, então uma corrida só faz dia e noite (o mapa leva
 ## um minuto para carregar). `acao`: combo, pesado, carregado, arma_especial, arma_suprema, skill, skill2; sem arma
@@ -19,7 +19,8 @@ var pasta := "/tmp/filme"
 var noite := false
 var hora := 0.4  # sol alto, sombra curta
 var filme := OS.has_feature("movie")
-var zoom := 0.65  # main.ZOOM_MIN é o mais perto; 1 é o padrão do jogo
+var zoom := 0.65  # main.ZOOM_MIN é o mais perto no jogo e 1 o padrão; abaixo do mínimo fecha a lente
+var olhar := 0.0  # metros à frente dele em que a câmera mira: o golpe que vai longe fica no quadro
 var lugar := Vector3(-75, 0, 90)  # campo aberto e plano, sem árvore por perto
 var rumo := 0.0
 var quantos := 4
@@ -35,6 +36,7 @@ var _item := ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_priority = 1000  # depois da câmera do jogo
 	get_viewport().disable_3d = true
 	seed(7)
 	Save.season_path = "user://fotos_temporada.json"
@@ -51,6 +53,11 @@ func _ready() -> void:
 	_rodar.call_deferred(pedidos)
 
 
+func _process(_delta: float) -> void:
+	if olhar > 0.0 and p != null:
+		main.camera.global_position = lugar + Vector3(sin(rumo), 0, -cos(rumo)) * olhar + main.CAMERA_OFFSET * main.zoom_cam + Vector3(0, 0.8, 0)
+
+
 ## As opções valem para os golpes que vêm depois delas. Falso = `a` não é opção, é golpe.
 func _opcao(a: String) -> bool:
 	var v := a.get_slice("=", 1)
@@ -65,6 +72,8 @@ func _opcao(a: String) -> bool:
 			zoom = float(v)
 		"rumo":
 			rumo = deg_to_rad(float(v))
+		"olhar":
+			olhar = float(v)
 		"inimigos":
 			quantos = int(v)
 		"oficio":
@@ -88,6 +97,7 @@ func _arruma() -> void:
 	main.phase_left = main.duracao_dia() * (1.0 - hora)
 	lugar.y = main.altura(lugar)
 	Game.settings["zoom"] = zoom
+	main.camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(25.0)) * minf(1.0, zoom / main.ZOOM_MIN)))
 	p.global_position = lugar + Vector3(0, 0.6, 0)
 	p.velocity = Vector3.ZERO
 	await espera(4.0)
