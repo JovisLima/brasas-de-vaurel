@@ -736,13 +736,8 @@ func abrir_arvore(voltar: Callable = Callable(), foco: String = "") -> void:
 		func(id): _aprender(id, voltar),
 		_refazer.bind(voltar), pode_refazer(), voltar, fechar, foco)
 	main.menu.list.add_child(tela[0])
-	main.menu.call_deferred("_ajustar_altura")
 	# a árvore inteira cabe sem rolar (o menu comum para em 62% da altura da tela)
-	var cabe := func():
-		if is_instance_valid(tela[0]):
-			var alto: float = (tela[0] as Control).get_combined_minimum_size().y
-			main.menu.rolagem.custom_minimum_size.y = minf(alto, main.menu.get_viewport().get_visible_rect().size.y * 0.8)
-	cabe.call_deferred()
+	main.menu.call_deferred("_ajustar_altura", 0.8)
 	if tela[1] != null:
 		(tela[1] as Control).call_deferred("grab_focus")
 

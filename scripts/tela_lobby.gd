@@ -83,8 +83,10 @@ func _caber() -> void:
 	for c in [raiz, _topo]:
 		c.scale = Vector2(f, f)
 		c.size = tam / f
-	# os menus emprestados ficam no meio do que sobra embaixo da barra
-	cena.menu.centro.offset_top = BARRA * f
+	# os menus emprestados seguem o mesmo tamanho e ficam no meio do que sobra embaixo da barra
+	cena.menu.scale = Vector2(f, f)
+	cena.menu.raiz.size = tam / f
+	cena.menu.centro.offset_top = BARRA
 
 
 # ---------------------------------------------------------------- barra de cima
@@ -523,4 +525,4 @@ func criar_personagem() -> void:
 func personagem_criado() -> void:
 	criando = false
 	ir_para("classes")
-	show_message(tr("Bem-vindo a Vaurel, %s! Agora escolha a sua classe.") % cena.lobby.nome_da_conta())
+	show_message(tr("Boas-vindas a Vaurel, %s! Agora escolha a sua classe.") % cena.lobby.nome_da_conta())

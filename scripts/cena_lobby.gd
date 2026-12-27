@@ -301,12 +301,10 @@ func escolher_classe(id: String) -> void:
 
 func ver_arvore(id: String, voltar: Callable) -> void:
 	menu.open("Árvore de habilidades", "É assim que ela começa em toda partida. Cada nível dá um ponto para gastar aqui.", [], true)
-	var t: Array = progressao.ArvoreTela.criar(ProgressaoScript, id, [], 1, 0, func(_no): pass, func(): pass, false, voltar, voltar)
+	var t: Array = progressao.ArvoreTela.criar(ProgressaoScript, id, [], 1, 0, func(_no): pass, Callable(), false, voltar, voltar)
 	menu.list.add_child(t[0])
-	var caber := func():
-		if is_instance_valid(t[0]):
-			menu.rolagem.custom_minimum_size.y = minf((t[0] as Control).get_combined_minimum_size().y, get_viewport().get_visible_rect().size.y * 0.72)
-	caber.call_deferred()
+	(t[1] as Control).call_deferred("grab_focus")
+	menu.call_deferred("_ajustar_altura", 1.0)
 
 
 ## O botão grande: começa a partida ou, no convidado, avisa que está pronto.

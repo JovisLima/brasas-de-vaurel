@@ -77,7 +77,8 @@ static func icone_no(oficio: String, galho: String, no: Dictionary, proprio: boo
 
 
 ## Monta a tela. Devolve [o Control com tudo, o botão que deve ganhar o foco].
-## `aprender(id)` é chamado ao clicar num nó que dá para aprender; `refazer` e `voltar` nos botões de baixo.
+## `aprender(id)` é chamado ao clicar num nó que dá para aprender; `refazer` e `voltar` nos botões de baixo. Sem
+## `refazer` (Callable()), a árvore é só para ver, como na seleção de classes.
 static func criar(P, oficio: String, arv: Array, nv: int, xp: int, aprender: Callable, refazer: Callable,
 		pode_refazer: bool, voltar: Callable, fechar: Callable, foco: String = "") -> Array:
 	var raiz := VBoxContainer.new()
@@ -187,6 +188,11 @@ static func criar(P, oficio: String, arv: Array, nv: int, xp: int, aprender: Cal
 				var acesa := 2 if (de.estado == "aprendido" and para.estado == "aprendido") else (1 if de.estado == "aprendido" else 0)
 				col.linhas.append([col.centro(GRADE[r]), col.centro(GRADE[k]), de.raio, para.raio, acesa])
 	area.add_child(dica)
+	if not refazer.is_valid():
+		# só para ver: sem XP, pontos nem botões. O foco vai para o primeiro nó, que já mostra o que faz
+		xpbar.hide()
+		chip.hide()
+		return [raiz, area.get_child(0).get_child(0)]
 	# legenda e botões de baixo
 	var baixo := HBoxContainer.new()
 	baixo.add_theme_constant_override("separation", 12)
