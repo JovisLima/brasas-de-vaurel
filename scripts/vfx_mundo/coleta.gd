@@ -50,12 +50,12 @@ const MATERIAS := {
 	"nevada": {"tipo": "pedra", "a": Color("3c3f45"), "b": Color("bcc3c9"), "po": Color("dfe5ea"), "faiscas": 3, "neve": true, "orbe": "pedra"},
 	"ferro": {"tipo": "pedra", "a": Color("16110f"), "b": Color("6e5a4b"), "po": Color("5f4d40"), "faiscas": 12, "luz": Color(1.0, 0.56, 0.16), "orbe": "ferro"},
 	"enxofre": {"tipo": "pedra", "a": Color("574f1d"), "b": Color("e2c41e"), "po": Color("dcc22c"), "faiscas": 2, "nuvem": true, "luz": Color(0.98, 0.82, 0.05), "orbe": "enxofre"},
-	"obsidiana": {"tipo": "cristal", "forma": "caco", "a": Color("08060b"), "b": Color("4a3d57"), "po": Color("37303f"), "luz": Color(0.5, 0.26, 0.95), "orbe": "obsidiana"},
-	"gelo": {"tipo": "cristal", "a": Color("22405d"), "b": Color("c5e4fb"), "po": Color("d6e8f4"), "luz": Color(0.45, 0.72, 1.0), "neve": true, "orbe": "gelo"},
+	"obsidiana": {"tipo": "cristal", "forma": "caco", "materia": "pedra", "a": Color("08060b"), "b": Color("4a3d57"), "po": Color("37303f"), "luz": Color(0.5, 0.26, 0.95), "orbe": "obsidiana"},
+	"gelo": {"tipo": "cristal", "a": Color("22405d"), "b": Color("c5e4fb"), "po": Color("bcd6e8"), "luz": Color(0.45, 0.72, 1.0), "neve": true, "orbe": "gelo"},
 	"cristal_eco": {"tipo": "cristal", "a": Color("34244f"), "b": Color("b18be2"), "po": Color("9c86b0"), "luz": Color(0.66, 0.42, 1.0), "orbe": "cristal_eco"},
 	"cristal_brasa": {"tipo": "cristal", "a": Color("4c0c07"), "b": Color("f0562c"), "po": Color("7c4a3e"), "luz": Color(1.0, 0.3, 0.08), "orbe": "brasa"},
-	"cristal_sal": {"tipo": "cristal", "a": Color("8a4a52"), "b": Color("f3d8d6"), "po": Color("f0dcda"), "luz": Color(1.0, 0.6, 0.62), "orbe": "cristal_sal"},
-	"sal": {"tipo": "cristal", "a": Color("8f3b34"), "b": Color("f3b6b4"), "po": Color("f2d9d6"), "luz": Color(1.0, 0.58, 0.56), "orbe": "cristal_sal"},
+	"cristal_sal": {"tipo": "cristal", "a": Color("8a4a52"), "b": Color("f3d8d6"), "po": Color("e3c2c2"), "luz": Color(1.0, 0.6, 0.62), "orbe": "cristal_sal"},
+	"sal": {"tipo": "cristal", "a": Color("8f3b34"), "b": Color("f3b6b4"), "po": Color("e3bfbb"), "luz": Color(1.0, 0.58, 0.56), "orbe": "cristal_sal"},
 }
 ## O estalo do machado na madeira: luz creme, sem fogo.
 const ESTALO := {"nucleo": Color(1.0, 0.96, 0.84), "energia": Color(1.0, 0.76, 0.44), "borda": Color(0.3, 0.17, 0.08), "fumaca": Color(0.6, 0.48, 0.34), "acento": Color(1.0, 0.86, 0.6)}
@@ -107,7 +107,7 @@ static func dados(modelo: String, tipo: String) -> Dictionary:
 	d["nome"] = nome
 	var luz: Color = d.get("luz", Color(1.0, 0.6, 0.22))
 	var cristal: bool = d["tipo"] == "cristal"
-	d["pal"] = C.paleta(luz, {"fumaca": d["po"], "queimado": (d["a"] as Color).darkened(0.35), "materia": "gelo" if cristal else "pedra",
+	d["pal"] = C.paleta(luz, {"fumaca": d["po"], "queimado": (d["a"] as Color).darkened(0.35), "materia": d.get("materia", "gelo" if cristal else "pedra"),
 			"materia_a": d["a"], "materia_b": d["b"]})
 	d["faisca"] = C.paleta(luz)
 	d["forma"] = d.get("forma", "farpa" if d["tipo"] == "madeira" else ("cristal" if cristal else "lasca"))
@@ -216,8 +216,10 @@ static func batida(raiz: Node, pe: Vector3, modelo: String, tipo: String, op: Di
 	var alto := float(op.get("alto", clampf(altura * 0.55, 0.3, 1.05)))
 	# o ponto fica entre quem bateu e a peça: dentro dela (ou debaixo da copa) a câmera do alto não vê nada
 	var fora := float(op.get("raio", 0.35)) + 0.25
+	if d["tipo"] != "madeira":
+		fora = maxf(fora, float(op.get("copa", 0.0)) * 0.85)
 	if op.get("de") is Vector3:
-		fora = clampf(Vector2(op["de"].x - pe.x, op["de"].z - pe.z).length() - 0.8, 0.35, fora)
+		fora = clampf(Vector2(op["de"].x - pe.x, op["de"].z - pe.z).length() - 0.7, 0.35, fora)
 	var onde := pe + para * fora + Vector3(0, alto, 0)
 	var lado := para.cross(Vector3.UP) * (1.0 if randf() < 0.5 else -1.0)
 	var sai := (para * 0.75 + lado * 0.55).normalized()
@@ -270,11 +272,12 @@ static func quebra(raiz: Node, pe: Vector3, modelo: String, tipo: String, op: Di
 	M.estilhacos(raiz, baixo, raio * 1.1, pal, {"forma": forma, "qtd": 6, "tam": grande, "vel": 3.2, "alto": 1.0, "vida": 1.5, "chao": pe.y, "brilho": luz})
 	M.estilhacos(raiz, cima, raio * 0.8, pal, {"forma": forma, "qtd": 7, "tam": grande * 0.6, "vel": 4.4, "alto": 0.8, "vida": 1.3, "chao": pe.y, "brilho": luz})
 	M.estilhacos(raiz, baixo, raio, pal, {"forma": "lasca" if forma == "farpa" else forma, "qtd": 10, "tam": 0.17 * sqrt(raio), "vel": 5.8, "vida": 1.0, "chao": pe.y, "brilho": luz})
-	tufos(raiz, baixo + Vector3(0, 0.2, 0), d["po"], {"qtd": 7, "tam": raio * 2.3, "vel": 1.3, "cai": -0.2, "vida": 0.95, "alfa": 0.85, "raio": raio * 0.6})
-	M.poeira(raiz, pe, raio, pal, {"qtd": 12, "tam": raio * 0.85, "de": raio * 0.7, "anda": raio * 1.1, "cor": d["po"], "alfa": 0.8, "calor": 0.0, "sobe": 0.7, "dura": 1.1})
+	# cristal quase não levanta pó: vira estilhaço
+	tufos(raiz, baixo + Vector3(0, 0.2, 0), d["po"], {"qtd": 4 if cristal else 7, "tam": minf(raio, 1.5) * 2.2, "vel": 1.3, "cai": -0.2, "vida": 0.95, "alfa": 0.45 if cristal else 0.85, "raio": raio * 0.6})
+	M.poeira(raiz, pe, raio, pal, {"qtd": 12, "tam": minf(raio, 1.4) * 0.85, "de": raio * 0.7, "anda": minf(raio, 1.4) * 1.1, "cor": d["po"], "alfa": 0.5 if cristal else 0.8, "calor": 0.0, "sobe": 0.6, "dura": 1.1})
 	# o buraco que ela deixa: terra remexida, da cor do lugar
 	var terra := M.cor_chao(raiz, pe)
-	M.cratera(raiz, pe, raio * 1.35, M._com(pal, {"queimado": terra.darkened(0.62)}), {"vida": 2.2, "brilho": 0.25 if cristal else 0.0, "esfria": 0.35, "abertura": 0.32, "fundura": raio * 0.05})
+	M.cratera(raiz, pe, minf(raio, 1.5) * 1.2, M._com(pal, {"queimado": terra.darkened(0.48)}), {"vida": 1.9, "brilho": 0.25 if cristal else 0.0, "esfria": 0.35, "abertura": 0.26, "fundura": raio * 0.03})
 	if cristal:
 		_faisca(raiz, cima, pal, Vector3.UP, 10, 1.5 * sqrt(raio))
 		centelhas(raiz, cima, d["luz"], 10, Vector3.UP, 1.3)

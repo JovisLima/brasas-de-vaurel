@@ -85,6 +85,8 @@ void fragment() {
 	cor = mix(cor, cor_a * 0.7, smoothstep(0.75, 1.0, y) * (forma == 1 ? 0.8 : 0.25));
 	cor *= FRONT_FACING ? 1.0 : 0.86;
 	ALBEDO = cor;
-	EMISSION = cor * 0.07 + vec3(1.0, 0.3, 0.05) * acesa * smoothstep(larga - 0.3, larga, x) * exp(-v_i.z * 1.3) * 2.2;
+	// só um pedaço da beira ainda queima, e em metade dos flocos
+	float brasa = smoothstep(larga - 0.34, larga, x) * smoothstep(0.35, 0.7, y + (v_i.x - 0.5) * 0.5) * step(0.45, v_i.y);
+	EMISSION = cor * 0.07 + vec3(1.0, 0.2, 0.02) * acesa * brasa * exp(-v_i.z * 1.5) * 1.5;
 	ROUGHNESS = 1.0;
 }
