@@ -729,10 +729,16 @@ static func acesa(no: Node, pal: Dictionary, op: Dictionary = {}) -> Luz:
 	l.junto = bool(op.get("junto", false))
 	no.add_child(l)
 	for mi in no.find_children("*", "MeshInstance3D", true, false):
-		if (mi as MeshInstance3D).mesh == null or mi.is_in_group("sem_realce") or mi.name.begins_with("Estrela"):
+		if (mi as MeshInstance3D).mesh == null or mi.is_in_group("sem_realce") or _de_efeito(mi):
 			continue
 		l.vestir(mi)
 	return l
+
+
+## Peça de efeito pendurada em alguém: a forma dela vem do shader, então luz por cima mostraria a malha crua.
+static func _de_efeito(mi: MeshInstance3D) -> bool:
+	var m := mi.material_override as ShaderMaterial
+	return m != null and m.shader != null and m.shader.resource_path.begins_with(M.DIR)
 
 
 ## Quem foi acertado fica contornado de luz por `dura` s.
@@ -838,9 +844,10 @@ static func _mat(pal: Dictionary, op: Dictionary) -> ShaderMaterial:
 
 
 static func _meia_lua(raiz: Node, origem: Vector3, amostras: Array, pal: Dictionary, op: Dictionary) -> Node3D:
-	var n := amostras.size() - 1
-	if n < 2:
+	if amostras.size() < 3:
 		return null
+	amostras = _alisa(amostras)
+	var n := amostras.size() - 1
 	# plano médio do corte: a folha em pé vista de cima viraria um risco, então ela abre em duas
 	var normal := _normal(amostras)
 	var em_pe := 1.0 - absf(normal.y)
@@ -862,6 +869,31 @@ static func _meia_lua(raiz: Node, origem: Vector3, amostras: Array, pal: Diction
 			alcance = maxf(alcance, (p - origem).length())
 		g.fecha(n)
 	return _solta(raiz, "MeiaLua", g.malha(), origem, _mat(pal, op), alcance + 0.6, op)
+
+
+## Volta comprida em poucos pontos mostra as retas: a curva ganha pontos no meio até a dobra não aparecer.
+static func _alisa(amostras: Array) -> Array:
+	var dobra := 0.0
+	for i in range(1, amostras.size() - 1):
+		var antes: Vector3 = (amostras[i][1] as Vector3) - (amostras[i - 1][1] as Vector3)
+		var depois: Vector3 = (amostras[i + 1][1] as Vector3) - (amostras[i][1] as Vector3)
+		if antes.length_squared() > 0.0001 and depois.length_squared() > 0.0001:
+			dobra = maxf(dobra, antes.angle_to(depois))
+	var cada := clampi(ceili(dobra / 0.07), 1, 5)
+	if cada == 1:
+		return amostras
+	var r: Array = []
+	var fim := amostras.size() - 1
+	for i in fim:
+		var a: Array = amostras[maxi(0, i - 1)]
+		var b: Array = amostras[i]
+		var c: Array = amostras[i + 1]
+		var d: Array = amostras[mini(fim, i + 2)]
+		for q in cada:
+			var k := float(q) / cada
+			r.append([(b[0] as Vector3).lerp(c[0], k), (b[1] as Vector3).cubic_interpolate(c[1], a[1], d[1], k), lerpf(b[2], c[2], k)])
+	r.append(amostras[fim])
+	return r
 
 
 ## Normal do plano médio de um corte.

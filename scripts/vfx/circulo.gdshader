@@ -1,5 +1,5 @@
 // Círculo riscado no chão: dois aros, um de dentro e o desenho próprio de cada habilidade repetido em volta. Risca-se
-// em três braços, segura e some como giz. Acompanha o relevo. Só visual. UV 0–1 na grade. Uso: vfx_cortes.circulo.
+// a partir de três pontos, segura e some como giz. Acompanha o relevo. Só visual. UV 0–1 na grade. Uso: vfx_cortes.circulo.
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 #include "res://scripts/vfx/comum.gdshaderinc"
@@ -38,7 +38,7 @@ float segmento(vec2 p, vec2 a, vec2 b) {
 }
 
 // Distância (m) ao risco mais perto. p em raios do círculo, q na célula (q.y para fora).
-float desenha(vec2 p, vec2 q, float r, float a, float par) {
+float desenha(vec2 p, vec2 q, float r, float a, float par, float passo) {
 	float d = 9.0;
 	if (desenho == 0) {
 		float y = (q.y - 0.62) / 0.2;
@@ -99,7 +99,7 @@ float desenha(vec2 p, vec2 q, float r, float a, float par) {
 		d = min(d, length(n * vec2(0.8, 1.25)) - 0.026);
 		d = min(d, segmento(n, vec2(0.028, 0.0), vec2(0.028, 0.15)));
 	} else {
-		float nuvem = texture(ruidos, vec2(a * 1.4, r * 1.3 + semente)).b;
+		float nuvem = em_volta(vec2(a / VOLTA * 9.0, r * 1.3 + semente), r, passo, vec2(9.0, 1.3)).b;
 		d = max(0.0, abs(r - 0.93) - 0.05 * nuvem);
 	}
 	return d;
@@ -118,28 +118,32 @@ void fragment() {
 	float ac = mod(a + cel * 0.5, cel) - cel * 0.5;
 	float par = mod(floor((a + cel * 0.5) / cel), 2.0);
 	vec2 q = vec2(sin(ac), cos(ac)) * r;
-	float d = desenha(p, q, r, mod(a, VOLTA), par);
+	float passo = fwidth(r);
+	float d = desenha(p, q, r, mod(a, VOLTA), par, passo);
 	if (desenho != 7) {
 		d = min(d, min(abs(r - 0.985) - 0.004, abs(r - 0.93) + 0.004));
 	}
 	d = max(d, 0.0) * raio;
-	float px = fwidth(r) * raio;
+	float px = passo * raio;
 	float larg = max(traco, px * 0.75);
 	// giz: o risco falha onde o grão do chão é fundo
 	float grao = texture(ruidos, v_m.xz * 0.8).b;
-	float fino = texture(ruidos, vec2(a * 0.6, r * 1.5)).r;
+	float fino = em_volta(vec2(a / VOLTA * 4.0, r * 1.5), r, passo, vec2(4.0, 1.5)).r;
 	float giz = smoothstep(0.16, 0.5, grao) * (0.75 + 0.35 * fino);
 	larg *= 0.55 + 0.95 * grao;
 	float linha = 1.0 - smoothstep(larg, larg + max(px, 0.03), d);
 	float miolo = (1.0 - smoothstep(larg * 0.1, larg * 0.8, d)) * smoothstep(0.42, 0.62, grao);
-	// risca-se em três braços, com a ponta acesa
-	float braco = fract(volta0 / VOLTA * 3.0 + 0.5);
+	// risca-se a partir de três pontos, para os dois lados, com as pontas acesas
+	float braco = abs(fract(volta0 / VOLTA * 3.0 + semente) * 2.0 - 1.0);
 	float feito = t / max(abre, 0.001) * 1.12;
 	float tem = smoothstep(feito, feito - 0.1, braco);
 	float ponta = tem * smoothstep(0.22, 0.0, feito - braco) * step(feito, 1.12);
 	float morre = clamp((t - abre - segura) / some, 0.0, 1.0);
 	float corte = morre * 1.35 - 0.2;
-	float vivo = smoothstep(corte - 0.12, corte + 0.1, grao * 0.7 + fino * 0.3) * tem;
+	float fica = smoothstep(corte - 0.12, corte + 0.1, grao * 0.7 + fino * 0.3);
+	float vivo = fica * tem;
+	// a tinta vem do meio para a beira, macia; só o risco corre em volta
+	float cheio = fica * smoothstep(0.0, 0.45, sai(t / max(abre * 1.3, 0.001)) * 1.5 - r);
 	float onda = 0.0;
 	if (pulsa > 0.0) {
 		float f = fract(t * pulsa);
@@ -149,17 +153,22 @@ void fragment() {
 	float luz = linha * giz * vivo;
 	float halo = exp(-d / (larg * 3.2)) * 0.5 * vivo;
 	float escuro = (1.0 - smoothstep(larg, larg * 4.0 + 0.08, d)) * 0.5 * vivo;
-	float tinta = enche * dentro * vivo * (0.35 + 0.65 * smoothstep(0.35, 1.0, r)) * (0.7 + 0.6 * grao) + onda * dentro * vivo * 0.45;
+	float tinta = enche * dentro * cheio * (0.35 + 0.65 * smoothstep(0.35, 1.0, r)) * (0.7 + 0.6 * grao) + onda * dentro * cheio * 0.45;
 	if (desenho == 1) {
 		// rede de luz no fundo da água
 		vec2 f = v_m.xz * 0.23;
 		float rede = abs(texture(ruidos, f + t * 0.03).b - texture(ruidos, f * 1.3 - t * 0.025 + 0.4).b);
-		tinta = enche * dentro * vivo * (0.75 + 1.9 * smoothstep(0.09, 0.0, rede)) + onda * dentro * vivo * 0.3;
+		tinta = enche * dentro * cheio * (0.75 + 1.9 * smoothstep(0.09, 0.0, rede)) + onda * dentro * cheio * 0.3;
 	}
 	vec3 cor = mix(cor_luz, cor_miolo, clamp(miolo * (0.45 + 0.4 * onda) + ponta, 0.0, 1.0));
+	if (desenho == 7) {
+		// sal grosso: monte de grãos com sombra entre eles, não uma faixa branca
+		float gr = texture(ruidos, v_m.xz * 1.9).b * 0.55 + texture(ruidos, v_m.xz * 4.3 + 0.3).b * 0.45;
+		cor = mix(cor_luz * 0.5, cor_miolo * 0.9, clamp(smoothstep(0.32, 0.66, gr) + ponta, 0.0, 1.0));
+	}
 	float cobre = clamp(luz * 0.92, 0.0, 1.0);
 	float pinta = clamp(tinta + halo * 0.55, 0.0, 0.85);
 	float resto = 1.0 - cobre;
-	ALBEDO = cor * (cobre + luz * brilho * (0.55 * miolo + 0.9 * onda + 1.6 * ponta)) + resto * (cor_luz * pinta + cor_borda * 0.3 * escuro * (1.0 - pinta));
+	ALBEDO = cor * (cobre + luz * brilho * ((desenho == 7 ? 0.05 : 0.55) * miolo + 0.9 * onda + 1.6 * ponta)) + resto * (cor_luz * pinta + cor_borda * 0.3 * escuro * (1.0 - pinta));
 	ALPHA = clamp(cobre + resto * (pinta + escuro * (1.0 - pinta)), 0.0, 1.0);
 }

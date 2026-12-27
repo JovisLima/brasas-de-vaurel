@@ -256,7 +256,7 @@ static func _muralha(e: Efeito) -> void:
 ## O chão vira redemoinho de lama: a beirada quebra e tomba para dentro, e o buraco engole tudo.
 static func _afundar(e: Efeito) -> void:
 	var r := e.raio
-	K.redemoinho(e.main, e.pos, r * 1.05, e.pal, {"abre": 0.2, "segura": 1.5, "some": 0.55, "voltas": 0.85})
+	K.redemoinho(e.main, e.pos, r * 1.05, e.pal, {"abre": 0.2, "segura": 1.5, "some": 0.55, "voltas": 0.85, "cor_luz": (e.pal["energia"] as Color).darkened(0.22)})
 	K.aro(e.main, _deitado(e.pos + CIMA * 0.25), r * 1.35, 0.7, e.pal, {"pontas": "onda", "largura": 1.5, "some": 0.5, "segura": 0.15, "corpo": 1.1, "brilho": 0.2, "riscos": Vector2(0.8, 0.5)})
 	# a terra em volta do buraco: torrões deitados para o meio
 	var l: Array = []
@@ -625,8 +625,10 @@ static func _refrao(e: Efeito) -> void:
 
 ## Caçador: o laço de corda aperta no chão.
 static func _laco(e: Efeito) -> void:
-	K.linhas(e.main, e.pos, [_roda_de(1.25, 0.12, 0.05)], e.pal, {"corda": 1.0, "largo": 0.05, "risca": 0.18, "segura": 0.4, "some": 0.3, "fecha": 0.45, "gira": 0.4, "afina": 0.0})
-	M.poeira(e.main, e.pos, 0.7, e.pal, {"qtd": 6, "tam": 0.45, "alfa": 0.45})
+	K.linhas(e.main, e.pos, [_roda_de(1.45, 0.14, 0.05), _roda_de(1.3, 0.5, 0.08), _roda_de(1.38, 0.9, 0.06)], e.pal, {"corda": 1.0, "largo": 0.065, "risca": 0.16, "segura": 0.6, "some": 0.3, "fecha": 0.72,
+			"gira": 0.5, "afina": 0.0, "intervalo": 0.05})
+	K.aro(e.main, _deitado(e.pos + CIMA * 0.15), 1.9, 0.6, e.pal, {"pontas": "agulha", "largura": 0.7, "some": 0.3, "corpo": 0.7})
+	M.poeira(e.main, e.pos, 0.9, e.pal, {"qtd": 9, "tam": 0.55, "alfa": 0.5})
 	K.estrela(e.main, Vector3.ZERO, 0.6, M._com(e.pal, {"energia": e.pal["acento"]}), {"dura": 0.2, "atraso": 0.15}).global_position = e.pos + CIMA * 0.3
 
 

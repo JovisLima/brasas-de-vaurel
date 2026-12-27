@@ -38,7 +38,7 @@ void vertex() {
 	p.xz *= 1.0 - fecha * sai(vida) / max(fora, 0.01) * step(0.01, fora);
 	p.y += sobe * sai(vida);
 	if (ondula > 0.0) {
-		vec3 n = textureLod(ruidos, vec2(v_m * 0.09 + semente, t * 0.35 + semente * 2.0), 0.0).rgb - 0.5;
+		vec3 n = textureLod(ruidos, vec2(v_m * 0.09 + semente, t * 0.35 + semente * 2.0), 3.0).rgb - 0.5;
 		p += n * ondula * 2.0;
 	}
 	vec3 m = (MODEL_MATRIX * vec4(r * p, 1.0)).xyz;
@@ -77,13 +77,13 @@ void fragment() {
 	} else if (fita > 0.5) {
 		// pano de luz: fibras ao comprido, a bainha de cima acesa e o avesso na sombra
 		float fibra = texture(ruidos, vec2(v_m * 0.16 + semente, UV.y * 1.3 + semente)).r;
-		float bainha = smoothstep(0.35, 0.9, UV.y + (grao - 0.5) * 0.3) * (FRONT_FACING ? 1.0 : 0.25);
+		float bainha = smoothstep(0.62, 1.0, UV.y + (grao - 0.5) * 0.3) * (FRONT_FACING ? 1.0 : 0.25);
 		float claro = (0.3 + 0.75 * fibra) * (FRONT_FACING ? 1.0 : 0.5);
 		vec3 c = mix(cor_borda, cor_luz, clamp(claro, 0.0, 1.0));
 		float miolo = clamp(bainha * smoothstep(0.35, 0.75, fibra + 0.2) + ponta * 0.8, 0.0, 1.0);
 		c = mix(c, cor_miolo, miolo);
 		float a = (1.0 - smoothstep(0.62, 1.0, x + (grao - 0.5) * 0.55)) * vivo * corpo;
-		ALBEDO = c * a * (1.0 + brilho * 0.8 * miolo);
+		ALBEDO = c * a * (1.0 + brilho * 0.35 * miolo);
 		ALPHA = clamp(a, 0.0, 1.0);
 	} else {
 		float beira = 1.0 - smoothstep(0.55, 1.0, x);

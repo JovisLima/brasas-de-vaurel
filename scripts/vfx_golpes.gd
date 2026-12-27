@@ -59,6 +59,8 @@ const LISO := {"liso": 1.0, "riscos": Vector2(1.6, 0.25), "pontas": "onda", "pet
 const CORPOS := {"gelo": [Color(0.03, 0.13, 0.26), Color(0.2, 0.47, 0.66)], "lodo": [Color(0.06, 0.04, 0.022), Color(0.3, 0.21, 0.12)]}
 ## Socos dados com a mão esquerda.
 const CANHOTOS := ["jab", "gancho"]
+## Quem bate não é a ponta da arma: o pé do cetro no chão, a face do escudo. A meia-lua dela sobraria solta no ar.
+const SEM_CORTE := ["cetro_batida", "vigia_escudada"]
 
 
 ## Aviso da coreografia: ev = [segundo, nome, ...].
@@ -90,7 +92,10 @@ static func paleta(arma: String) -> Dictionary:
 		pal["energia"] = Color.from_hsv(c.h, minf(1.0, c.s * float(e["satura"])), c.v)
 	if e.has("materia"):
 		pal["materia"] = e["materia"]
-	return M.na_luz(pal) if e.get("materia", "") == "lodo" else pal
+	if e.get("materia", "") == "lodo":
+		pal["nucleo"] = (pal["energia"] as Color).lerp(pal["nucleo"], 0.35)  # barro molhado: o claro é só o brilho dele
+		return M.na_luz(pal)
+	return pal
 
 
 ## A paleta com o corpo das peças 3D: a pedra que sai do chão é a do lugar, só que escura (clara, some na grama de dia).
@@ -177,7 +182,7 @@ static func _corte(g: Golpe) -> void:
 	op["some"] = maxf(0.42, float(op.get("some", 0.0))) if g.nivel > 0 else float(op.get("some", 0.34))
 	if PONTA.has(g.nome):
 		_estocada(g, float(PONTA[g.nome]), op)
-	else:
+	elif not g.nome in SEM_CORTE:
 		if g.nome.begins_with("cetro_foice"):
 			op["raio"] = g.alcance  # a foice tem o tamanho todo do golpe
 		op["esquerda"] = g.nome in CANHOTOS
@@ -538,7 +543,7 @@ static func _malho_lodo(g: Golpe) -> void:
 		"lodo_queda":
 			var o := g.cai(0.0, 1.5)
 			_coroa(g, o, 1.65, 1.35, M._com(lama, {"dura": 0.62, "dupla": true}))
-			M.cratera(g.raiz, o, 1.8, g.pal, {"vida": 2.0, "brilho": 0.5})
+			M.cratera(g.raiz, o, 1.8, g.pal, {"vida": 2.0, "brilho": 0.3})
 			M.estilhacos(g.raiz, o, 0.9, g.pal, {"qtd": 15, "tam": 0.18, "vel": 5.4})
 			M.poeira(g.raiz, o, 1.2, g.pal, {"qtd": 8, "cor": (g.pal["borda"] as Color).lightened(0.15), "alfa": 0.5, "sobe": 0.4})
 		_:
@@ -547,7 +552,7 @@ static func _malho_lodo(g: Golpe) -> void:
 				for i in 6:
 					var r := g.frente.rotated(CIMA, TAU * i / 6.0)
 					K.vaga(g.raiz, g.no_chao(g.pe + r * 0.7), r, g.alcance - 1.3, 0.5, 1.75, 1.35, g.pal, M._com(lama, {"arco": 0.7}))
-				M.cratera(g.raiz, g.pe, g.alcance * 0.8, g.pal, {"vida": 2.4, "brilho": 0.4})
+				M.cratera(g.raiz, g.pe, g.alcance * 0.8, g.pal, {"vida": 2.4, "brilho": 0.3})
 				M.lajes(g.raiz, g.pe, g.alcance * 0.75, g.pal, {"brilho": 0.3})
 				M.estilhacos(g.raiz, g.pe, g.alcance * 0.6, g.pal, {"qtd": 20, "tam": 0.2, "vel": 6.5})
 				M.flor(g.raiz, g.pe, g.alcance, g.pal, {"qtd": 12, "altura": 1.1, "vazio": 0.7, "aneis": 1, "onda": 0.1, "atraso": 0.22, "brilho": 0.3})
@@ -555,7 +560,7 @@ static func _malho_lodo(g: Golpe) -> void:
 			else:
 				var o := g.cai()
 				_onda(g, o, g.frente, g.alcance - 1.8, 1.7, 1.25, 0.46, 0.0, lama)
-				M.fenda(g.raiz, o, g.adiante(g.alcance), 1.3, g.pal, {"abre": 0.35, "vida": 2.4, "brilho": 0.5})
+				M.fenda(g.raiz, o, g.adiante(g.alcance), 1.3, g.pal, {"abre": 0.35, "vida": 2.4, "brilho": 0.3})
 
 
 static func _fuso(g: Golpe) -> void:
@@ -657,8 +662,12 @@ static func _cetro(g: Golpe) -> void:
 		"cetro_varrida":
 			M.poeira(g.raiz, g.adiante(0.8), g.alcance * 0.45, g.pal, {"qtd": 6, "arco": 1.4, "rumo": g.frente, "cor": g.pal["fumaca"], "alfa": 0.5, "tam": 0.7})
 		"cetro_batida":
-			var o := g.cai()
-			_impacto(g, o, 1.35, {"peso": 0.7, "lajes": false, "petalas": {"pontas": "chama", "corpo": 0.95}, "cratera": {"vida": 1.7}, "poeira": {"cor": g.pal["fumaca"]}})
+			# o pé do cetro crava: um risco desce com ele e o chão responde em roda
+			var mao: Vector3 = g.arma_no_acerto()[0]
+			var o := g.adiante(maxf(0.9, (mao - g.pe).dot(g.frente)), (mao - g.pe).dot(g.lado))
+			K.estocada(g.raiz, o + CIMA * 2.7, o + CIMA * 0.05, 0.55, g.pal, {"tempo": 0.03, "segura": 0.06, "some": 0.24, "pontas": "chama"})
+			_impacto(g, o, 1.45, {"peso": 0.7, "lajes": false, "petalas": {"pontas": "chama", "corpo": 0.95}, "cratera": {"vida": 1.7}, "poeira": {"cor": g.pal["fumaca"]}})
+			K.aro(g.raiz, Transform3D(Basis.IDENTITY, o + CIMA * 0.12), 0.6, g.alcance, g.pal, {"pontas": "chama", "largura": 0.7, "some": 0.3, "atraso": 0.05})
 		_:
 			# a foice volta: um segundo corte escuro, maior, atrás do primeiro
 			var op: Dictionary = (ARMAS[g.arma]["corte"] as Dictionary).duplicate()

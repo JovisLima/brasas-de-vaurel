@@ -72,12 +72,17 @@ void fragment() {
 	largo = mix(largo, bolo, lodo);
 	fino = mix(fino, bolo, lodo * 0.8);
 	float topo = exp(-pow((v - 0.55) / 0.15, 2.0));
-	float branco = smoothstep(0.62, 0.96, topo * (0.3 + 0.95 * nuvem) + (fino - 0.5) * 0.4 + v_cai * 0.15);
+	// a espuma é renda: bolhas claras com o azul nos vãos, nunca uma mancha branca lisa
+	vec2 q = vec2(v_m * 0.5 + semente * 5.0, v * 1.5 - t * 0.9);
+	float renda = texture(ruidos, q).b * 0.6 + texture(ruidos, q * 2.1 + 0.31).b * 0.4;
+	float branco = smoothstep(0.55, 0.85, topo * (0.3 + 0.75 * nuvem) + (fino - 0.5) * 0.3 + (renda - 0.5) * 0.9 + v_cai * 0.1);
+	vec3 neve = mix(mix(cor_luz, cor_miolo, 0.35), cor_miolo, smoothstep(0.38, 0.72, renda)) * (0.72 + 0.28 * smoothstep(0.3, 0.7, renda));
 	// costa: rampa clara e riscada; frente: a barriga da onda, funda e escura
 	float barriga = smoothstep(0.62, 1.0, v);
-	float tom = v < 0.55 ? 0.3 + 0.75 * largo : mix(0.75, 0.12, barriga) + 0.3 * (largo - 0.4);
+	float tom = v < 0.55 ? 0.02 + 1.15 * largo + 0.25 * (nuvem - 0.5) : mix(0.8, 0.08, barriga) + 0.45 * (largo - 0.4);
 	vec3 cor = mix(cor_borda, cor_luz, clamp(tom, 0.0, 1.0));
-	cor = mix(cor, cor_miolo, branco * mix(0.1, 1.0, espuma) * (1.0 - lodo));
+	cor = mix(cor, cor_miolo, smoothstep(0.7, 1.0, fino) * smoothstep(0.1, 0.5, v) * (1.0 - barriga) * 0.22 * (1.0 - lodo));  // fios de luz na costa
+	cor = mix(cor, neve, branco * mix(0.1, 0.92, espuma) * (1.0 - lodo));
 	vec3 barro = mix(cor_borda, cor_luz, relevo * (0.35 + 0.65 * smoothstep(0.05, 0.5, v)) * (1.0 - 0.75 * barriga));
 	barro = mix(barro, cor_miolo, smoothstep(0.66, 0.95, relevo) * smoothstep(0.32, 0.55, v) * (1.0 - barriga) * 0.3);
 	cor = mix(cor, barro, lodo);
@@ -88,6 +93,6 @@ void fragment() {
 	float corte = (1.0 - beira) * 0.62 + v_cai * (1.25 - 0.3 * v);
 	float vivo = smoothstep(corte - 0.12, corte + 0.08, largo * 0.45 + nuvem * 0.6 + 0.08);
 	float a = clamp(cobre, 0.0, 1.0) * vivo * corpo;
-	ALBEDO = cor * a * (1.0 + 0.45 * brilho * branco * espuma);
+	ALBEDO = cor * a * (1.0 + 0.12 * brilho * branco * espuma);
 	ALPHA = clamp(a, 0.0, 1.0);
 }

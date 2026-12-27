@@ -28,7 +28,7 @@ void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float d = length(p);
 	float volta = atan(p.y, p.x) / 6.28318;
-	float risco = texture(ruidos, vec2(volta * 4.0 + semente, d * 0.35 - t * 0.5)).g;
+	float risco = em_volta(vec2(volta * 4.0 + semente, d * 0.35 - t * 0.5), d, fwidth(d), vec2(4.0, 0.35)).g;
 	float grao = texture(ruidos, v_m.xz * 0.21).b;
 	float auge = clamp(t / sobe, 0.0, 1.0) * (1.0 - smoothstep(sobe, dura, t));
 	float cai = 1.0 - smoothstep(0.0, 1.0, d);

@@ -622,7 +622,7 @@ static func claridade() -> float:
 ## A paleta na luz da hora, para matéria sem luz própria (lodo, corda) nos shaders que a cena não ilumina: sem isto ela
 ## brilha de noite.
 static func na_luz(pal: Dictionary) -> Dictionary:
-	var k := lerpf(0.62, 1.0, claridade())
+	var k := lerpf(0.82, 1.0, claridade())
 	var r := pal.duplicate()
 	for c in ["nucleo", "energia", "borda"]:
 		var cor: Color = pal[c]

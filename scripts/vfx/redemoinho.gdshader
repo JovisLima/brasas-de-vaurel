@@ -28,10 +28,10 @@ void vertex() {
 	VERTEX.y = chao_em(m.xz, no.y) - no.y + 0.08;
 }
 
-float alto(vec2 p) {
+float alto(vec2 p, float passo) {
 	float r = length(p);
 	float s = atan(p.x, p.y) / VOLTA * bracos + torce * log(r + 0.07) + t * voltas * bracos * 0.5;
-	float n = texture(ruidos, vec2(s * 0.5, log(r + 0.07) * 0.55 + semente - t * 0.25)).b;
+	float n = em_volta(vec2(s * 0.5, log(r + 0.07) * 0.55 + semente - t * 0.25), r, passo, vec2(bracos * 0.5, 1.0)).b;
 	float onda = 0.5 + 0.5 * cos(s * VOLTA + n * 2.4);
 	return (0.7 * onda * onda + 0.75 * n) * smoothstep(0.04, 0.55, r) + r * 0.9;
 }
@@ -39,8 +39,9 @@ float alto(vec2 p) {
 void fragment() {
 	vec2 p = (UV * 2.0 - 1.0) * 1.12;
 	float r = length(p);
-	float h = alto(p);
-	vec2 inclina = vec2(alto(p + vec2(0.035, 0.0)) - h, alto(p + vec2(0.0, 0.035)) - h) / 0.035;
+	float passo = fwidth(r);
+	float h = alto(p, passo);
+	vec2 inclina = vec2(alto(p + vec2(0.035, 0.0), passo) - h, alto(p + vec2(0.0, 0.035), passo) - h) / 0.035;
 	float luz = clamp(0.5 - dot(inclina, vec2(0.45, 0.62)) * 0.085, 0.12, 1.0);
 	float grao = texture(ruidos, p * 0.55 + semente).b;
 	// a beira é irregular; ele abre da beira para dentro e fecha engolido
