@@ -18,7 +18,7 @@ const SECOES := {
 	"adornos": ["Adornos", "rosto"],
 	"roupa": ["Roupa", "inteiro"],
 	"capa": ["Capa", "costas"],
-	"pintura": ["Pintura", "inteiro"],
+	"pintura": ["Pintura", "costas"],
 	"mascote": ["Mascote", "mascote"],
 	"nome": ["Nome", "inteiro"],
 }
@@ -126,6 +126,8 @@ func _mostrar_previa() -> void:
 		p.merge({"arma": "maos", "armadura": "nenhuma", "escudo": false})  # elmo e escudo tapariam o que se escolhe
 		if secao == "adornos" and parte[secao] == "pescoco":
 			p["capa"] = ""  # a gola da capa taparia o colar
+	elif secao == "capa":
+		p.merge({"arma": "maos", "escudo": false})  # nas costas, tapariam a capa
 	elif secao == "pintura" and String(cena.meu_cartao()["arma"]) == "maos":
 		p["arma"] = "machado_pedra"  # de mãos vazias não dá para ver a pintura
 	cena.experimentar(p)

@@ -1,5 +1,5 @@
-## Um jogador no palco do lobby: o personagem dele com a classe, a roupa, a arma e a capa que o cartão da sala diz
-## (sala.gd), em cima do pedestal. Tem os mesmos nomes de variável do player.gd que os mascotes e as telas da conta
+## Um jogador no palco do lobby: o personagem dele com a classe, a roupa, a arma (nas costas) e a capa que o cartão da
+## sala diz (sala.gd), em cima do pedestal. Tem os mesmos nomes de variável do player.gd que os mascotes e as telas da conta
 ## leem (oficio, weapon_id, facing, mascote...), para elas servirem aqui sem saber que estão no lobby.
 extends Node3D
 
@@ -82,7 +82,7 @@ func _montar() -> void:
 	add_child(visual)
 	var r := Boneco.montar(visual, {
 		"oficio": oficio, "personagem": personagem, "pele": pele, "tinta": main.tinta_de(cor), "capa": capa,
-		"pintura": pintura, "arma": weapon_id, "armadura": armor_id, "escudo": com_escudo,
+		"pintura": pintura, "arma": weapon_id, "armadura": armor_id, "escudo": com_escudo, "nas_costas": true,
 	})
 	corpo = r["corpo"]
 	pose = r["pose"]
