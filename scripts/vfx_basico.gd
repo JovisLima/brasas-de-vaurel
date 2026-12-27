@@ -112,7 +112,7 @@ static func fagulhas(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float,
 	p.damping_min = vel * 0.5
 	p.damping_max = vel * 1.1
 	p.gravity = Vector3(0, grav * 0.35, 0)
-	var k := clampf(tam / 0.1, 0.95, 1.35)
+	var k := clampf(tam / 0.1, 0.95 if qtd >= 10 else 1.25, 1.35)  # poucas: maiores, para se ver do alto
 	p.scale_amount_min = 0.38 * k
 	p.scale_amount_max = 0.95 * k
 	p.scale_amount_curve = C.curva(1.0, 0.12)
@@ -154,16 +154,27 @@ static func fagulhas_sempre(cor: Color, qtd: int, raio: float, tam: float, sobe:
 ## Tufos de fumaça ou pó com a luz da cena: abrem, escurecem e se rasgam por dentro. `alfa` 0 = o da cor; `caixa`: meia
 ## medida do corpo que some, de onde eles saem (zero = de um ponto).
 static func nuvem(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float, tam: float, vida: float, sobe: float, alfa: float = 0.0, caixa: Vector3 = Vector3.ZERO) -> CPUParticles3D:
+	var p := nuvem_sempre(cor, qtd, vel, tam, vida, sobe, alfa, caixa)
+	p.one_shot = true
+	p.emitting = false
+	p.explosiveness = 0.9
+	raiz.add_child(p)
+	p.global_position = pos
+	p.emitting = true
+	_solta_depois(p, p.lifetime + 0.3)
+	return p
+
+
+## Os mesmos tufos, sem parar. Quem chama põe o nó na cena.
+static func nuvem_sempre(cor: Color, qtd: int, vel: float, tam: float, vida: float, sobe: float, alfa: float = 0.0, caixa: Vector3 = Vector3.ZERO) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.name = "Nuvem"
 	p.mesh = M.tufo(snappedf(clampf(tam * 2.6, 0.3, 4.0), 0.1))
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	p.one_shot = true
-	p.emitting = false
 	p.amount = C.n(clampi(qtd, 2, 26))
 	p.lifetime = maxf(0.4, vida * 1.25)
 	p.lifetime_randomness = 0.35
-	p.explosiveness = 0.9
+	p.local_coords = false
 	if caixa == Vector3.ZERO:
 		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 		p.emission_sphere_radius = tam * 0.7
@@ -179,17 +190,12 @@ static func nuvem(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float, ta
 	p.gravity = Vector3(0, clampf(sobe, -4.0, 2.0), 0)
 	p.angle_min = -180.0
 	p.angle_max = 180.0
-	p.anim_speed_min = 1.0
+	p.anim_speed_min = 1.0  # o shader lê a idade daqui
 	p.anim_speed_max = 1.0
 	p.scale_amount_min = 0.75
 	p.scale_amount_max = 1.35
 	p.scale_amount_curve = C.curva(0.55, 1.25)
-	var a := alfa if alfa > 0.0 else clampf(cor.a, 0.35, 0.9)
-	p.color_ramp = _rampa_nuvem(cor, a)
-	raiz.add_child(p)
-	p.global_position = pos
-	p.emitting = true
-	_solta_depois(p, p.lifetime + 0.3)
+	p.color_ramp = _rampa_nuvem(cor, alfa if alfa > 0.0 else clampf(cor.a, 0.35, 0.9))
 	return p
 
 
@@ -246,6 +252,8 @@ static func fumaca(raiz: Node, pos: Vector3, escala: float = 1.0) -> void:
 		if perto:
 			M.poeira(raiz, piso, 0.6 + 0.6 * s, pal, {"qtd": 10, "tam": 0.7 + 0.7 * s, "alfa": 0.95, "sobe": 0.55, "dura": 0.65, "calor": 0.0,
 					"cor": _po(raiz, piso)})
+		else:
+			nuvem(raiz, pos, Color(FUMO, 0.85), 6, 1.2, 0.5 * s + 0.12, 0.9, 1.0)
 		return
 	var cheio := _cabe()
 	if perto:

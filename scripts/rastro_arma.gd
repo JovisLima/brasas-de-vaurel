@@ -26,6 +26,7 @@ func _ready() -> void:
 	material_override = load("res://scripts/vfx_malhas.gd")._mat("rastro", pal, {"brilho": clampf(cor.a * 1.1, 0.3, 1.0)})
 	var m := material_override as ShaderMaterial
 	m.set_shader_parameter("corpo", 0.5)
+	m.set_shader_parameter("forca", clampf(cor.a * 1.6, 0.5, 1.0))  # a arma comum, sem cor, risca mais leve
 	m.set_shader_parameter("riscos", Vector2(0.8, 1.2))
 	m.set_shader_parameter("semente", randf())
 
