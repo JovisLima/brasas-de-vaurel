@@ -113,7 +113,7 @@ static func borda_de_dano(quem: Node, fracao: float) -> void:
 	var rect: ColorRect = camada.get_node("R")
 	var m := rect.material as ShaderMaterial
 	var antes = m.get_shader_parameter("forca")
-	var alvo := maxf(float(antes) if antes != null else 0.0, clampf(0.35 + fracao * 2.5, 0.35, 1.0))
+	var alvo := maxf(float(antes) if antes != null else 0.0, clampf(0.2 + fracao * 2.4, 0.2, 1.0))
 	if rect.has_meta("tw") and (rect.get_meta("tw") as Tween).is_valid():
 		(rect.get_meta("tw") as Tween).kill()
 	# apanhando sem parar (frio, veneno), a mancha é a mesma: só muda depois de sumir

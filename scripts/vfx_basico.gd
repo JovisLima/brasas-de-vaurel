@@ -1,10 +1,11 @@
 ## O desenho por trás de Fx.burst, Fx.smoke, Fx.faiscas, Fx.rastro_cuspe e Util.ring: os efeitos curtos que o jogo
 ## inteiro chama, no mesmo estilo dos golpes, dos portais e das orbes. SÓ VISUAL: roda em cada máquina.
 ##   estouro(raiz, pos, cor, qtd, vel, tam, vida, grav)  o que sai depende do que se pede:
-##       tam >= 0,2           nuvem de tufos que recebe a luz da cena e escurece ao sumir
 ##       cor viva e clara     fagulhas de quatro pontas que abrem e freiam no ar, com uma estrela no meio
-##       cor clara e pálida   gotas (azulada) ou lascas claras
-##       o resto              lascas facetadas da matéria, que sobem, tombam e quicam no chão
+##       tam >= 0,2 e leve    nuvem de tufos que recebe a luz da cena e escurece ao sumir
+##       cor pálida           gotas (azulada) ou, com 14 ou mais, um sopro (alguém que some)
+##       grav > -5            penas e pelos que descem balançando
+##       o resto              lascas facetadas da matéria, que sobem, tombam e quicam no chão, com um pouco de pó
 ##   fumaca(raiz, pos, escala)      coisa ou monstro que some ou aparece: pó em anel, tufos, cinza que sobe e brasas.
 ##                                  Até 0,6 é só o pó do chão (rolamento, tombo)
 ##   faiscas(raiz, pos, de, cor, forte)   acerto sem arma: riscos para longe de quem bateu, estrela e luz curta
@@ -37,21 +38,32 @@ static func estouro(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float, 
 	if not vale(raiz, pos):
 		return
 	var cheio := _cabe()
-	if tam >= 0.2:
-		if _viva(cor, qtd):
-			fagulhas(raiz, pos, cor, qtd, vel * 0.8, clampf(tam * 0.7, 0.1, 0.24), vida, grav)
-			nuvem(raiz, pos, C.paleta(cor)["fumaca"], maxi(3, qtd / 4), vel * 0.45, tam * 1.4, vida * 1.2, 0.6, 0.5)
-		else:
-			nuvem(raiz, pos, cor, qtd, vel, tam, vida, grav)
+	var viva := _viva(cor, qtd)
+	var claro := maxf(cor.r, maxf(cor.g, cor.b))
+	if viva and tam >= 0.2:
+		fagulhas(raiz, pos, cor, qtd, vel * 0.8, clampf(tam * 0.7, 0.1, 0.24), vida, grav)
+		nuvem(raiz, pos, C.paleta(cor)["fumaca"], maxi(3, qtd / 4), vel * 0.45, tam * 1.4, vida * 1.2, 0.6, 0.5)
 		return
-	if _viva(cor, qtd):
+	if viva:
 		fagulhas(raiz, pos, cor, qtd, vel, tam, vida, grav)
 		if qtd >= 14 and cheio:
 			K.estrela(raiz, Vector3.ZERO, clampf(0.35 + 0.03 * qtd + vel * 0.05, 0.6, 1.5), viva_de(cor), {"dura": 0.2, "giro": randf() * PI}).global_position = pos
 		return
+	if tam >= 0.2 and grav > -6.0:
+		nuvem(raiz, pos, cor, qtd, vel, tam, vida, grav)
+		return
+	if qtd >= 14 and claro > 0.7:
+		# alguém que some da cena: um sopro da cor pálida, com poucas fagulhas
+		nuvem(raiz, pos, cor, 10, vel * 0.7, 0.5, vida * 1.2, 0.5, 0.6, Vector3(0.3, 0.6, 0.3))
+		fagulhas(raiz, pos, cor, qtd / 2, vel, tam, vida, grav)
+		return
 	var chao := _chao(raiz, pos)
-	if maxf(cor.r, maxf(cor.g, cor.b)) > 0.8 and cor.b >= cor.r and grav < -5.0:
+	if claro > 0.8 and cor.b >= cor.r and grav < -5.0:
 		gotas(raiz, pos, cor, qtd, vel, tam, vida, chao)
+		return
+	if grav > -5.0:
+		# leve: pelo e pena de bicho, que descem balançando
+		load("res://scripts/vfx_mundo/bichos.gd").penas(raiz, pos, qtd, cor, maxf(0.2, pos.y - chao))
 		return
 	lascas(raiz, pos, cor, qtd, vel, tam, vida, chao)
 	if qtd >= 7 and cheio:
@@ -81,13 +93,13 @@ static func fagulhas(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float,
 	var p := CPUParticles3D.new()
 	p.name = "Fagulhas"
 	p.mesh = _quadro_fagulha()
-	p.material_override = _mat_fagulha()
+	p.material_override = _mat_fagulha(brasa)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.one_shot = true
 	p.emitting = false
-	p.amount = C.n(clampi(int(ceilf(qtd * 0.8)), 3, 26))
-	p.lifetime = maxf(0.45, vida * 1.2)
-	p.lifetime_randomness = 0.45
+	p.amount = C.n(clampi(int(ceilf(qtd * (1.0 if qtd < 10 else 0.8))), 3, 26))
+	p.lifetime = maxf(0.5, vida * 1.2)
+	p.lifetime_randomness = 0.35
 	p.explosiveness = 0.94
 	p.local_coords = false
 	p.particle_flag_align_y = true
@@ -104,10 +116,7 @@ static func fagulhas(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float,
 	p.scale_amount_min = 0.38 * k
 	p.scale_amount_max = 0.95 * k
 	p.scale_amount_curve = C.curva(1.0, 0.12)
-	p.color_ramp = _rampa_viva(cor)
-	if brasa:
-		p.color_ramp = _rampa_brasa()
-		p.material_override = _mat_fagulha(0.75)
+	p.color_ramp = _rampa_brasa() if brasa else _rampa_viva(cor)
 	raiz.add_child(p)
 	p.global_position = pos
 	p.emitting = true
@@ -334,7 +343,7 @@ static func anel(raiz: Node, pos: Vector3, cor: Color, raio: float) -> void:
 	var pal := viva_de(cor)
 	var some := clampf(0.28 + raio * 0.025, 0.32, 0.65)
 	M.clarao(raiz, pos, raio * 0.42, pal, {"dura": 0.32, "tinge": 0.55, "luz": 0.45, "escurece": 0.4, "brilho": 0.2})
-	K.aro(raiz, _no_relevo(raiz, pos, raio), raio * 0.42, raio, pal, {"pontas": "lasca", "fundo": 0.45, "dentes": 3.0, "lambe": 0.25, "largura": clampf(raio * 0.32, 0.35, 2.0), "some": some})
+	K.aro(raiz, _no_relevo(raiz, pos, raio), raio * 0.42, raio, pal, {"pontas": "lasca", "fundo": 0.45, "dentes": 3.0, "largura": clampf(raio * 0.32, 0.35, 2.0), "some": some})
 	if _cabe():
 		M.poeira(raiz, pos, raio * 0.7, pal, {"qtd": int(clampf(9.0 + raio * 2.0, 12.0, 24.0)), "de": raio * 0.35, "anda": raio * 0.6, "tam": clampf(raio * 0.42, 0.85, 1.9), "alfa": 0.9,
 				"sobe": 0.5, "dura": some + 0.35, "calor": 0.25, "cor": _po(raiz, pos)})
@@ -360,9 +369,11 @@ static func _cabe() -> bool:
 	return _lote <= LOTE
 
 
-## Cor que acende (brasa, cristal, magia), e não a de uma matéria clara (madeira, pena, palha).
+## Cor que acende (brasa, cristal, magia), e não a de uma matéria clara (madeira, pena, palha). Estouro de 14 para cima é
+## sempre festa ou magia: basta ser clara.
 static func _viva(c: Color, qtd: int = 0) -> bool:
-	return c.s > 0.3 and maxf(c.r, maxf(c.g, c.b)) > (0.7 if qtd >= 14 else 0.9)
+	var claro := maxf(c.r, maxf(c.g, c.b))
+	return (c.s > 0.15 and claro > 0.7) if qtd >= 14 else (c.s > 0.3 and claro > 0.9)
 
 
 ## Paleta de luz de uma cor qualquer, com a crista e o meio-tom dos portais.
@@ -382,15 +393,16 @@ static func _po(raiz: Node, pos: Vector3) -> Color:
 ## Um palmo acima do chão, deitado na ladeira que houver dentro de `raio`.
 static func _no_relevo(raiz: Node, pos: Vector3, raio: float) -> Transform3D:
 	var o := pos + Vector3(0, 0.16, 0)
+	var giro := Basis(Vector3.UP, randf() * TAU)
 	var t := Efeitos._terreno(raiz) if M._segue(raiz, pos) else null
 	if t == null:
-		return Transform3D(Basis.IDENTITY, o)
+		return Transform3D(giro, o)
 	var d := raio * 0.7
 	var x := Vector3(d * 2.0, float(t.altura(pos + Vector3(d, 0, 0))) - float(t.altura(pos - Vector3(d, 0, 0))), 0)
 	var z := Vector3(0, float(t.altura(pos + Vector3(0, 0, d))) - float(t.altura(pos - Vector3(0, 0, d))), d * 2.0)
 	x = x.normalized()
 	var y := z.normalized().cross(x).normalized()
-	return Transform3D(Basis(x, y, x.cross(y)), o)
+	return Transform3D(Basis(x, y, x.cross(y)) * giro, o)
 
 
 ## Altura do chão embaixo de `pos`: o relevo, ou o piso de onde o efeito costuma sair (1 m abaixo).
@@ -408,11 +420,12 @@ static func _solta_depois(no: Node, s: float) -> void:
 
 
 ## A fagulha dos portais, menos forte: aqui saem muitas juntas e, somadas, ficariam brancas.
-static func _mat_fagulha(forca: float = 1.3) -> ShaderMaterial:
-	var k := "mf|%.2f" % forca
+static func _mat_fagulha(brasa: bool = false) -> ShaderMaterial:
+	var k := "mf|%s" % brasa
 	if not _cache.has(k):
 		var m := PortalVfx.material_fagulha().duplicate() as ShaderMaterial
-		m.set_shader_parameter("forca", forca)
+		m.set_shader_parameter("forca", 1.1 if brasa else 1.35)
+		m.set_shader_parameter("miolo", 0.03 if brasa else 0.12)
 		_cache[k] = m
 	return _cache[k]
 

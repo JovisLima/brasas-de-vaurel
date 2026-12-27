@@ -5,6 +5,7 @@ render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shado
 
 uniform sampler2D desenho : repeat_disable, filter_linear_mipmap;
 uniform float forca = 1.6;
+uniform float miolo = 0.2;  // quanto o meio puxa para o branco (brasa: quase nada)
 
 void vertex() {
 	vec3 centro = MODEL_MATRIX[3].xyz;
@@ -20,6 +21,6 @@ void fragment() {
 	float a = texture(desenho, UV).a;
 	float luz = a * COLOR.a;
 	// miolo claro, pontas na cor; por baixo um pouco de sombra, para ler no chão claro
-	ALBEDO = mix(COLOR.rgb, vec3(1.0), a * a * 0.2) * luz * forca;
+	ALBEDO = mix(COLOR.rgb, vec3(1.0), a * a * miolo) * luz * forca;
 	ALPHA = clamp(luz * 0.75, 0.0, 1.0);
 }

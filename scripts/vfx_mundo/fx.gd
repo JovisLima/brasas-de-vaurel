@@ -5,7 +5,7 @@ const B = preload("res://scripts/vfx_basico.gd")
 const Combate = preload("res://scripts/combate.gd")
 const Util = preload("res://scripts/util.gd")
 
-const MOSTRA := ["burst_madeira", "burst_pedra", "burst_agua", "burst_brasa", "burst_premio", "burst_poeira", "burst_magia",
+const MOSTRA := ["burst_madeira", "burst_pedra", "burst_agua", "burst_brasa", "burst_premio", "burst_poeira", "burst_magia", "burst_pena", "burst_muro", "burst_some",
 	"smoke_rola", "smoke", "smoke_colosso", "faiscas", "faiscas_forte", "anel", "anel_grande", "cuspe_fogo", "cuspe_gelo", "cuspe_lodo",
 	"arma_rara", "rastro", "rastro_forte"]
 
@@ -27,6 +27,12 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 			Fx.burst(pos + Vector3(0, 0.5, 0), Color(0.6, 0.55, 0.48, 0.55), 12, 3.5, 0.9, 1.6, 0.6)
 		"burst_magia":
 			Fx.burst(peito, Color(0.6, 0.45, 1.0), 24, 6.0, 0.25, 1.0)
+		"burst_pena":
+			Fx.burst(pos + Vector3(0, 0.6, 0), Color(0.85, 0.72, 0.55), 6, 1.6, 0.05, 0.7, -2.0)
+		"burst_muro":
+			Fx.burst(pos + Vector3(0, 1.8, 0), Color(0.62, 0.57, 0.5), 18, 6.0, 0.22, 0.9)
+		"burst_some":
+			Fx.burst(peito, Color(0.75, 0.72, 0.8), 18, 2.5, 0.1, 0.8)
 		"smoke_rola":
 			Fx.smoke(pos + Vector3(0, 0.2, 0), 0.4)
 		"smoke":
