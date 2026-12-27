@@ -212,9 +212,8 @@ func _montar_terraco() -> void:
 		virar_centelhas(voam, 0.15)
 
 
-## Troca as bolinhas de Fx.embers por pontos de luz que acendem e somem: aqui a câmera chega perto delas. `brasa` =
-## cor de brasa que esfria; sem ela, fica a cor que a partícula já tem (as dos mascotes).
-func virar_centelhas(p: CPUParticles3D, lado: float, brasa := true) -> void:
+## Troca as bolinhas de Fx.embers por pontos de luz da cor da brasa que esfria: aqui a câmera chega perto delas.
+func virar_centelhas(p: CPUParticles3D, lado: float) -> void:
 	if p == null:
 		return
 	var q := QuadMesh.new()
@@ -234,9 +233,6 @@ func virar_centelhas(p: CPUParticles3D, lado: float, brasa := true) -> void:
 	r.offsets = PackedFloat32Array([0.0, 0.12, 0.45, 0.6, 0.75, 1.0])
 	r.colors = PackedColorArray([Color(1.0, 0.75, 0.35, 0.0), Color(1.6, 0.95, 0.4, 1.0), Color(1.5, 0.62, 0.2, 0.9),
 		Color(1.2, 0.42, 0.12, 0.45), Color(1.4, 0.5, 0.15, 0.8), Color(0.9, 0.22, 0.06, 0.0)])
-	if not brasa:
-		for i in r.colors.size():
-			r.set_color(i, Color(1.3, 1.3, 1.3, r.get_color(i).a))
 	p.color_ramp = r
 
 

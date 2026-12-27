@@ -163,10 +163,6 @@ func _process(delta: float) -> void:
 	Musica.querer(faixa_desejada())
 	for n in mascotes.nos.values():
 		n.visible = palco.mascotes_a_vista
-		if not n.has_meta("de_perto"):
-			n.set_meta("de_perto", true)
-			for p in n.find_children("*", "CPUParticles3D", true, false):
-				palco.virar_centelhas(p, 0.12, false)
 	_publicar_s -= delta
 	if _publicar_s <= 0.0:
 		_publicar_s = PUBLICAR_S

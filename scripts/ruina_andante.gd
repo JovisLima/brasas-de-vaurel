@@ -253,13 +253,14 @@ func _montar() -> void:
 
 ## Cada pé que chega ao chão faz um baque surdo e levanta poeira.
 func _pisada(andou: bool) -> void:
-	var meia := int(floor(_modelo._ciclo / PI))
+	# com esqueleto, as duas pisadas caem no começo e no meio do clipe
+	var meia := int(_modelo.fase_da_passada() * 2.0) if andou else _meia_volta
 	if meia == _meia_volta:
 		return
 	_meia_volta = meia
 	if not andou:
 		return
-	var lado := 1.0 if meia % 2 == 0 else -1.0
+	var lado := -1.0 if meia == 0 else 1.0
 	var pe := global_position + global_basis.x * lado * 0.9 - global_basis.z * 0.8
 	pe.y = main.altura(pe) + 0.2
 	if Util.flat_dist(pe, main.player.global_position) > 60.0:

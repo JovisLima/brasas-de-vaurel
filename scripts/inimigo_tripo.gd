@@ -112,10 +112,10 @@ const TIPOS := {
 		"braco_x0": 0.3, "braco_x1": 0.36, "braco_y": 0.35, "ombro": Vector2(0.28, 0.6),
 		"balanco_braco": 0.25, "cauda_y": 0.3, "ritmo": 3.5, "olhos": 0, "forca_olhos": 2.0},
 	# Ruína Andante (andarilha rara, ruina_andante.gd) e a miniatura dela: o mesmo arquivo nas duas
-	"ruina_andante": {"arquivo": "and_ruina", "altura": 7.0, "alt_arq": 0.95, "modo": 0,
+	"ruina_andante": {"arquivo": "and_ruina", "chamine": Vector3(0.15, 0.96, -0.05), "marcha": Vector2(0.242, 0.0), "altura": 7.0, "alt_arq": 0.95, "modo": 0,
 		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
 		"balanco_braco": 0.2, "quadril": 0.3, "passo": 0.35, "ritmo": 2.2, "olhos": 1, "forca_olhos": 2.5, "pesado": true},
-	"masc_ruina": {"arquivo": "and_ruina", "altura": 0.85, "alt_arq": 0.95, "modo": 0,
+	"masc_ruina": {"arquivo": "and_ruina", "chamine": Vector3(0.15, 0.96, -0.05), "marcha": Vector2(0.242, 0.548), "altura": 1.05, "alt_arq": 0.95, "modo": 0,
 		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
 		"balanco_braco": 0.3, "quadril": 0.3, "passo": 0.45, "ritmo": 6.0, "olhos": 1, "forca_olhos": 2.0},
 	# chefes da Fenda por terra (o Guardião segue na Terra do Sino)
@@ -266,9 +266,9 @@ const MISTURA := 0.18
 ## Bicho pequeno na caça mexe as patas mais depressa que os grandes (que param em 2,2), para não deslizar.
 const RITMO_MIUDO := 4.0
 ## Clipes de descanso (tools/blender/anim_fluida.py): tocam de vez em quando em quem está parado e em paz.
-const GESTOS := ["farejar", "uivar", "fucar", "pastar"]
+const GESTOS := ["farejar", "uivar", "fucar", "pastar", "gesto", "gesto_b"]
 ## Clipes que qualquer outra ação corta no meio.
-const LEVES := ["farejar", "uivar", "fucar", "pastar", "empinar"]
+const LEVES := ["farejar", "uivar", "fucar", "pastar", "gesto", "gesto_b", "empinar"]
 
 
 static func tem(k: String) -> bool:
@@ -337,6 +337,8 @@ func _montar() -> void:
 		_desfiar()
 	elif _d.get("fumaca", false):
 		_fumaca()
+	if _d.has("chamine"):
+		_chamine(_d["chamine"])
 	if _d.get("corrente", false) and malha != null and _ap != null:
 		CorrenteArauto.prender(_corpo, malha.get_node_or_null(malha.skeleton) as Skeleton3D)
 	if _d.has("brasa"):
@@ -472,6 +474,32 @@ func _desfiar() -> void:
 		leva.update_scale = false
 		ba.add_child(leva)
 		leva.remote_path = leva.get_path_to(p)
+
+
+## Ruína Andante e Ruininha: a lareira ainda está acesa, e um fio de fumaça sai da chaminé (`boca`, no arquivo) e fica no ar.
+func _chamine(boca: Vector3) -> void:
+	var p := Camadas.emissor(self, "fumaca_4x4", false, 0.19 * altura, Camadas.n(8), 2.1, true)
+	p.one_shot = false
+	p.explosiveness = 0.0
+	p.preprocess = p.lifetime
+	p.local_coords = false
+	p.direction = Vector3.UP
+	p.spread = 9.0
+	p.initial_velocity_min = 0.13 * altura
+	p.initial_velocity_max = 0.2 * altura
+	p.gravity = Vector3(0.03, 0.01, 0.02) * altura
+	p.scale_amount_curve = Camadas.curva(0.6, 1.5)
+	p.anim_speed_min = 1.0
+	p.anim_speed_max = 1.0
+	p.color_ramp = Camadas.rampa(0.55, true)
+	p.color_initial_ramp = Camadas.sorteio([Color(0.62, 0.6, 0.58), Color(0.46, 0.45, 0.45)], [0.6, 0.4])
+	p.emitting = true
+	var leva := RemoteTransform3D.new()
+	leva.update_rotation = false
+	leva.update_scale = false
+	leva.position = Vector3(-boca.x, boca.y, -boca.z) * (altura / float(_d["alt_arq"]))
+	_prender(leva)
+	leva.remote_path = leva.get_path_to(p)
 
 
 ## Fumaça que escorre do corpo e fica para trás quando ele anda (Vulto e Pavio).

@@ -5240,38 +5240,38 @@ msgstr "Broken"
 msgid "Carapacinho"
 msgstr "Little Carapaçu"
 
-msgid "Uma tartaruguinha de rocha com gelo nas costas."
-msgstr "A little rock turtle with ice on its back."
+msgid "Um caranguejo encouraçado de gelo, com uma torre em ruínas nas costas."
+msgstr "An armored ice crab with a ruined tower on its back."
 
 msgid "Tecelãozinho"
 msgstr "Little Weaver"
 
-msgid "Puxa fiapos de cinza por onde passa."
-msgstr "It trails wisps of ash wherever it goes."
+msgid "Uma aranha de osso que fia a cinza do caminho enquanto anda ao seu lado."
+msgstr "A bone spider that spins the ash of the road as it walks beside you."
 
 msgid "Lodinha"
 msgstr "Little Mudling"
 
-msgid "Uma gotinha de lama que pula atrás de você."
-msgstr "A little drop of mud that hops after you."
+msgid "Uma fera do charco, com galhada de raízes e musgo no lombo."
+msgstr "A beast of the mire, with antlers of root and moss along its back."
 
 msgid "Ecozinho"
 msgstr "Little Echo"
 
-msgid "Um gigantinho de pedra do cânion, com veios de brasa nas costas."
-msgstr "A tiny stone giant from the canyon, with ember veins on its back."
+msgid "Um golem de arenito do cânion, com brasa viva nas rachaduras."
+msgstr "A sandstone golem from the canyon, with live embers in its cracks."
 
 msgid "Badalinho"
 msgstr "Little Toll"
 
-msgid "Toca um sininho desafinado quando você corre."
-msgstr "Rings an out-of-tune little bell when you run."
+msgid "Um cavaleiro de bronze. Os sinos dele tocam baixinho quando você corre."
+msgstr "A bronze knight. Its bells ring softly when you run."
 
 msgid "Silencinho"
 msgstr "Little Silence"
 
-msgid "Um dragãozinho de sombra. Quase ninguém tem."
-msgstr "A tiny shadow dragon. Almost no one has one."
+msgid "Um dragão de sombra que voa ao seu lado. Quase ninguém tem."
+msgstr "A shadow dragon that flies at your side. Almost no one has one."
 
 msgid "Sorte rara! %s deixou um mascote: %s!\n%s Ele vai com você em todas as temporadas."
 msgstr "Rare luck! %s left a pet: %s!\n%s It goes with you in every season."
@@ -6897,8 +6897,8 @@ msgstr "Walking Ruin"
 msgid "Ruininha"
 msgstr "Little Ruin"
 
-msgid "Uma casinha caída que resolveu passear, com um sininho rachado no peito."
-msgstr "A fallen little house that decided to take a walk, with a tiny cracked bell in its chest."
+msgid "Uma casa em ruínas que resolveu andar. A lareira continua acesa e o sino rachado balança no peito."
+msgstr "A ruined house that decided to walk. Its hearth still burns and the cracked bell sways in its chest."
 
 msgid "???  ·  presente da %s, muito raramente"
 msgstr "???  ·  gift from the %s, very rarely"
