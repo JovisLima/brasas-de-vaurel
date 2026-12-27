@@ -428,6 +428,7 @@ static func cuspe(raiz: Node, de: Vector3, ate: Vector3, cor: Color, ao_cair := 
 	no.global_position = de
 	if vale(raiz, de.lerp(ate, 0.5), de.distance_to(ate) * 0.5 + 2.5):
 		B.cauda(no, cor, 0.25)
+		_tinge_cuspe(no.get_node_or_null("Cauda"), cor)
 		var pal := B.viva_de(cor)
 		var rumo := (ate - de) * Vector3(1, 0, 1)
 		_estrela(raiz, de, 0.7, pal, 0.14)
@@ -440,6 +441,22 @@ static func cuspe(raiz: Node, de: Vector3, ate: Vector3, cor: Color, ao_cair := 
 	if ao_cair.is_valid():
 		tw.tween_callback(ao_cair)
 	tw.tween_callback(no.queue_free)
+
+
+## O lodo é lama fosca, não luz verde; o pó do gelo corre em fios.
+static func _tinge_cuspe(cauda: Node, cor: Color) -> void:
+	if cauda == null:
+		return
+	var mat := cauda.dardo.material_override as ShaderMaterial
+	match B._elemento_da_cor(cor):
+		"gelo":
+			mat.set_shader_parameter("fios", 1.0)
+		"agua", "terra":
+			mat.set_shader_parameter("cor_miolo", cor.lightened(0.4))
+			mat.set_shader_parameter("cor_acento", cor.lightened(0.08))
+			mat.set_shader_parameter("cor_luz", cor.darkened(0.25))
+			mat.set_shader_parameter("cor_borda", cor.darkened(0.8))
+			mat.set_shader_parameter("brilho", 0.85)
 
 
 ## Onde o cuspe cai: labareda, cristal, coroa de lodo ou sombra, pela cor dele. Pega 1,2 m, como a conta do anfitrião.

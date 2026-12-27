@@ -15,6 +15,7 @@ uniform float brilho = 1.0;
 uniform float semente = 0.0;
 uniform float ritmo = 1.0;    // pressa das línguas (o orbe parado no cajado arde devagar)
 uniform float bola = 0.0;     // 0 dardo, 1 projétil grande
+uniform float fios = 0.0;     // 1: o pó frio do gelo corre em fios finos ao longo da cauda
 uniform vec3 cor_miolo : source_color = vec3(1.0);
 uniform vec3 cor_luz : source_color = vec3(1.0, 0.4, 0.08);
 uniform vec3 cor_borda : source_color = vec3(0.42, 0.08, 0.02);
@@ -56,7 +57,8 @@ void fragment() {
 		cor = gelo * dentro;
 		cobre = dentro * 0.96;
 		// pó frio que fica para trás, em fios
-		float n = texture(ruidos, vec2(q.x * 0.07 + h * 1.3, q.y * 0.16 + semente)).g;
+		float n = mix(texture(ruidos, vec2(q.x * 0.07 + h * 1.3, q.y * 0.16 + semente)).g,
+				texture(ruidos, vec2(q.x * 0.022 + h * 0.55, q.y * 0.34 + semente)).b, fios);
 		float larg = mix(0.75, 1.5, atras);
 		float po = smoothstep(0.42, 0.8, n + 0.25 * (1.0 - atras)) * (1.0 - smoothstep(larg * 0.4, larg, abs(q.y))) * (1.0 - atras) * step(q.x, 0.2) * (1.0 - dentro);
 		cor += mix(cor_luz, cor_miolo, 0.35) * po * 0.55;
