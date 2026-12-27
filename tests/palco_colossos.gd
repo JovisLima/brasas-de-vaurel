@@ -9,7 +9,7 @@
 ## --write-movie <arquivo.avi> a Godot grava imagem e som juntos, e a linha PALCO CENA diz em que quadro cada golpe começa.
 ## som=1 (com --headless e sem --fixed-fps: tempo real) grava o que se ouve de cada golpe em <colosso>_<golpe>.wav.
 ## sumindo=1 (com --headless --fixed-fps 30) tira o colosso do mundo no meio de cada golpe e de cada momento, sem fotos: o
-## efeito que ficou não pode dar SCRIPT ERROR.
+## efeito que ficou não pode dar SCRIPT ERROR nem ERROR. Cada golpe também é interrompido (atordoado) no meio do preparo.
 ## Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
 extends Node3D
 
@@ -405,6 +405,16 @@ func _sumir(kind: String, golpes: Array) -> void:
 			if is_instance_valid(c):
 				c.queue_free()
 			await _passar(2.4)
+	# atordoado no meio do preparo: o que já tinha nascido precisa cair ou apagar sem erro
+	for g in golpes:
+		for quando: float in [0.3, 0.8]:
+			await _novo(kind)
+			_quieto()
+			await _passar(0.2)
+			quem.global_position = c.global_position + Vector3(de_lado, 0, -longe)
+			await _passar(_disparar(g) * quando)
+			c.stun(4.0)
+			await _passar(1.6)
 	print("PALCO SUMIU %s (%d golpes)" % [kind, golpes.size()])
 
 
