@@ -13,6 +13,7 @@ const Tripo = preload("res://scripts/tripo.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 const PocoVila = preload("res://scripts/poco_vila.gd")
 const PlantaVila = preload("res://scripts/planta_vila.gd")
+const ChaoScript = preload("res://scripts/chao.gd")
 const Casas = preload("res://scripts/casas.gd")
 ## Triângulos de cada casa e banca do Tripo (os originais têm ~24 mil).
 const TRIS_CASA := 7000
@@ -61,6 +62,7 @@ var poco: PocoVila
 var _nevoa: Array = []  # [{"no", "base", "fase", "alfa"}]
 var _t := 0.0
 static var _mats_calcada := {}
+static var _textura_calcada: Texture2D
 ## Caixa de cada peça de ruína (.glb do usuário), para pôr com a base no chão e no tamanho em metros.
 static var _caixas := {}
 
@@ -124,7 +126,8 @@ func na_rua(pos: Vector3, folga: float) -> bool:
 
 ## Calçamento de pedra irregular (assets/texturas/chao/calcamento_pedra.jpg) no shader
 ## shaders/cobble_paving_painterly.gdshader: fosco, sem repetição, terra ocre nas juntas e musgo nas
-## bordas. `forma`: 0 sem borda, 1 faixa (bordas em ±meia em z local), 2 disco (borda no raio meia).
+## bordas. `forma`: 0 sem borda, 1 faixa (bordas em ±meia em z local), 2 disco (borda no raio meia), 3 piso da
+## vila (a borda vem na malha, de _calcamento).
 ## Cada forma/largura tem o seu material (as bordas mudam); os ajustes de cor e escala são os mesmos.
 static func material_calcada(forma: int = 0, meia: float = 0.0) -> ShaderMaterial:
 	var chave := "%d:%.2f" % [forma, meia]
@@ -132,9 +135,13 @@ static func material_calcada(forma: int = 0, meia: float = 0.0) -> ShaderMateria
 		return _mats_calcada[chave]
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/cobble_paving_painterly.gdshader")
-	m.set_shader_parameter("textura", preload("res://assets/texturas/chao/calcamento_pedra.jpg"))
+	if _textura_calcada == null:
+		_textura_calcada = ChaoScript.com_mipmaps("res://assets/texturas/chao/calcamento_pedra.jpg")
+	m.set_shader_parameter("textura", _textura_calcada)
 	m.set_shader_parameter("forma_borda", forma)
 	m.set_shader_parameter("meia_largura", meia)
+	if forma == 3:
+		m.set_shader_parameter("forca_contato", 0.0)  # não há mureta na beira: a faixa escura parecia riscada a régua
 	# a textura puxa para o rosa com a luz quente do fim de tarde: pedra mais cinza e terrosa
 	m.set_shader_parameter("tingir_pedra", 0.5)
 	_mats_calcada[chave] = m
@@ -198,58 +205,129 @@ static func largo_no_relevo(n: Node3D, raio: float, altura: Callable) -> MeshIns
 
 
 ## O calçamento é só desenho: pisa-se no relevo (altura 0). Fica rente a ele, senão os pés aparecem
-## enterrados na pedra (tests/pes_calcamento.tscn mede). Meio-fio, ruas e praça, um por cima do outro.
-const TOPO_MEIO_FIO := 0.012
-const TOPO_RUA := 0.016
-const TOPO_PRACA := 0.02
+## enterrados na pedra (tests/pes_calcamento.tscn mede).
+const TOPO_PISO := 0.02
 const TOPO_PONTE := 0.012
+## Meia largura das ruas dos portões e do caminho do poço, e o raio da quina onde elas se emendam (m).
+const RUA_MEIA := 1.7
+const CAMINHO_MEIA := 1.2
+const QUINA := 1.0
+## Malha do piso, em quadrados de PISO_CELULA m. A até PISO_BEIRA m da beira as pedras podem faltar e a terra delas
+## avança até PISO_FORA m na grama (calcada_beira.gdshader); dali para dentro o piso é inteiro e opaco.
+const PISO_CELULA := 0.5
+const PISO_BEIRA := 1.25
+const PISO_FORA := 1.4
+## Terreiro de terra batida debaixo da Serraria e da Pedreira.
+const TERREIRO_RAIO := 2.5
 
 
+## Praça, ruas dos portões, caminho e largo do poço numa peça só: a beira corre contínua de um para o outro. Leva
+## também a terra batida das produtoras, que se desfaz na grama do mesmo jeito.
 func _calcamento() -> void:
-	# praça: meio-fio de pedra mais escura e o calçamento por cima (a base do sino, do Tripo, fica no meio)
-	var meio_fio := Util.mesh(self, Util.cyl(PRACA_RAIO + 0.45, PRACA_RAIO + 0.55, 0.08, 48), Color(0.42, 0.39, 0.35), Vector3(0, TOPO_MEIO_FIO - 0.04, 0))
-	meio_fio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var praca := MeshInstance3D.new()
-	praca.mesh = Util.cyl(PRACA_RAIO, PRACA_RAIO, 0.1, 48)
-	praca.material_override = material_calcada(2, PRACA_RAIO)
-	praca.position = Vector3(0, TOPO_PRACA - 0.05, 0)
-	praca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(praca)
-	# ruas de pedra de cada portão até a praça
+	var trechos: Array = [[PocoVila.POS.normalized(), CAMINHO_MEIA, PocoVila.POS.length()]]  # [direção, meia largura, até onde]
 	for ar in main.AREAS:
 		var a := deg_to_rad(float(ar["angulo"]))
-		var dir := Vector3(cos(a), 0, sin(a))
-		_faixa(dir * (PRACA_RAIO - 0.5), dir * (main.MURO_RAIO + 0.6), 3.4)
+		trechos.append([Vector3(cos(a), 0, sin(a)), RUA_MEIA, main.MURO_RAIO + 1.0])
+	var meio := ceili((main.MURO_RAIO + 1.0 + PISO_FORA) / PISO_CELULA)
+	var lado := meio * 2 + 1
+	var dentro := PackedFloat32Array()
+	var terra := PackedFloat32Array()
+	dentro.resize(lado * lado)
+	terra.resize(lado * lado)
+	for j in lado:
+		for i in lado:
+			var p := Vector3(i - meio, 0, j - meio) * PISO_CELULA
+			dentro[j * lado + i] = _no_piso(p, trechos)
+			terra[j * lado + i] = TERREIRO_RAIO - minf(Util.flat_dist(p, PlantaVila.PRODUTORAS["serraria"]), Util.flat_dist(p, PlantaVila.PRODUTORAS["pedreira"]))
+	var malha := ArrayMesh.new()
+	for beira in [false, true]:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var feitos := {}
+		for j in range(1, lado - 2):
+			for i in range(1, lado - 2):
+				var k := j * lado + i
+				var menor := minf(minf(dentro[k], dentro[k + 1]), minf(dentro[k + lado], dentro[k + lado + 1]))
+				var maior := maxf(maxf(dentro[k], dentro[k + 1]), maxf(dentro[k + lado], dentro[k + lado + 1]))
+				var barro := maxf(maxf(terra[k], terra[k + 1]), maxf(terra[k + lado], terra[k + lado + 1]))
+				if maxf(maior, barro) < -PISO_FORA or (menor < PISO_BEIRA) != beira:
+					continue
+				for q in [k, k + 1, k + lado, k + 1, k + lado + 1, k + lado]:
+					if not feitos.has(q):
+						feitos[q] = feitos.size()
+						st.set_normal(Vector3.UP)
+						st.set_uv(Vector2(dentro[q], terra[q]))
+						st.set_uv2(Vector2(dentro[q + 1] - dentro[q - 1], dentro[q + lado] - dentro[q - lado]) / (2.0 * PISO_CELULA))
+						st.add_vertex(Vector3((q % lado - meio) * PISO_CELULA, TOPO_PISO, (q / lado - meio) * PISO_CELULA))
+					st.add_index(feitos[q])
+		st.set_material(_material_beira() if beira else material_calcada(3))
+		st.commit(malha)
+	var piso := MeshInstance3D.new()
+	piso.name = "Calcamento"
+	piso.mesh = malha
+	piso.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(piso)
+	_pedras_soltas(trechos)
 
 
-## Poço no largo ao sul, com o chão calçado em volta e um caminho até a praça.
+## Pedras que se soltaram do calçamento, meio enterradas na terra da beira, de uma a três juntas (as mesmas peças
+## das estradas). Sorteio próprio: o do mapa não pode mudar.
+func _pedras_soltas(trechos: Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2712
+	var postas := {"a": [], "b": []}
+	var lugares: Array = []
+	var raio: float = main.MURO_RAIO - 1.5
+	for k in 900:
+		var a := rng.randf() * TAU
+		var p := Vector3(cos(a), 0, sin(a)) * sqrt(rng.randf()) * raio
+		var giro := rng.randf() * TAU
+		var tam := rng.randf_range(1.0, 1.6)
+		var fora := -_no_piso(p, trechos)
+		if fora < 0.05 or fora > 0.9 or PlantaVila.ocupado(p, 0.3):
+			continue
+		for i in 1 + k % 3:
+			var q := p + Vector3(cos(giro + i * 2.4), 0, sin(giro + i * 2.4)) * 0.42 * i
+			if _no_piso(q, trechos) > 0.0 or lugares.any(func(o): return Util.flat_dist(o, q) < 0.4):
+				continue
+			lugares.append(q)
+			var e := tam * (1.0 - 0.2 * i)
+			var base := Basis(Vector3(cos(giro), 0, sin(giro)), 0.04) * Basis(Vector3.UP, giro + i).scaled_local(Vector3(e, 1.0, e))
+			postas["ab"[(k + i) % 2]].append(Transform3D(base, q + Vector3.DOWN * 0.01))
+	for m in postas:
+		# pedra tão baixa fica inteira no escuro que o acabamento fosco dá ao pé das coisas: a cor já desconta isso
+		Modelos.multi(self, "tripo/est_calcamento_" + m, postas[m], Color(0.82, 0.90, 0.84), 250)
+
+
+## Quantos metros o ponto está para dentro da beira do calçamento (negativo = fora).
+static func _no_piso(p: Vector3, trechos: Array) -> float:
+	var d := PRACA_RAIO - p.length()
+	for t in trechos:
+		var ao_longo := p.dot(t[0])
+		if ao_longo > 0.0:
+			d = _emendar(d, minf(float(t[1]) - absf(p.cross(t[0]).y), float(t[2]) - ao_longo))
+	return _emendar(d, LARGO_RAIO - Util.flat_dist(p, PocoVila.POS))
+
+
+static func _emendar(a: float, b: float) -> float:
+	var h := maxf(QUINA - absf(a - b), 0.0)
+	return maxf(a, b) + h * h / (4.0 * QUINA)
+
+
+## A mesma pedra da praça, com a beira que se desfaz na grama.
+static func _material_beira() -> ShaderMaterial:
+	var m: ShaderMaterial = material_calcada(3).duplicate()
+	m.shader = preload("res://shaders/calcada_beira.gdshader")
+	m.set_shader_parameter("pedras", ChaoScript.com_mipmaps("res://assets/texturas/chao/calcamento_pedras.png"))
+	m.render_priority = -19  # logo depois das estradas (-20), antes de sombras de contato, pegadas e avisos
+	return m
+
+
+## Poço no largo ao sul.
 func _poco() -> void:
-	var p := PocoVila.POS
-	# rente ao relevo (altura 0), em que se pisa: mais alto, os pés aparecem enterrados na pedra
-	_faixa(p.normalized() * (PRACA_RAIO - 0.5), p, 2.4, 0.014)
-	var largo := MeshInstance3D.new()
-	largo.mesh = Util.cyl(LARGO_RAIO, LARGO_RAIO, 0.1, 40)
-	largo.material_override = material_calcada(2, LARGO_RAIO)
-	largo.position = p + Vector3(0, 0.018 - 0.05, 0)
-	largo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(largo)
 	poco = PocoVila.new()
 	add_child(poco)
 	poco.montar()
-
-
-## Faixa calçada reta entre dois pontos.
-func _faixa(de: Vector3, ate: Vector3, largura: float, topo: float = TOPO_RUA) -> MeshInstance3D:
-	var d := ate - de
-	d.y = 0.0
-	var mi := MeshInstance3D.new()
-	mi.mesh = Util.box(Vector3(d.length(), topo * 2.0, largura))
-	mi.material_override = material_calcada(1, largura / 2.0)
-	mi.position = (de + ate) / 2.0
-	mi.rotation.y = atan2(-d.z, d.x)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	return mi
 
 
 ## Caminho de terra com lajes soltas entre dois pontos (mesma malha/shader das trilhas: UV.x = distância
@@ -394,8 +472,8 @@ func _bancas() -> void:
 		var forma := BoxShape3D.new()
 		forma.size = Vector3(2.2, 1.2, 1.4)
 		Util.collider(n, forma, Vector3(0, 0.6, 0))
-		# toldo, balcão e mercadoria; a frente do modelo é o -Z
-		Tripo.objeto(n, "vil_banca", Vector3(0, 2.6, 0), PI, TRIS_BANCA)
+		# toldo, balcão e mercadoria do lado da praça (a frente do modelo é o +Z)
+		Tripo.objeto(n, "vil_banca", Vector3(0, 2.6, 0), 0.0, TRIS_BANCA)
 		casas.append({"pos": pos, "giro": n.rotation.y, "tipo": "banca"})
 
 

@@ -271,14 +271,13 @@ func _montar_postos() -> void:
 		var d := -c.normalized()
 		_peca("pr_bancada", 0.86, c, Util.yaw_for(d), 0.55)
 		postos["bancada"] = [[c + d * 0.72, c]]
-	# panela da Rosa: caldeirão sobre brasas
+	# panela da Rosa: caldeirão no fogo, com o caldo logo abaixo da boca e o cabo da concha do lado esquerdo dela
 	c = lugar(rng, 1.4, 10.5, LONGE)
 	if c != Vector3.INF:
 		var d := -c.normalized()
-		var n := _peca("pr_fogareiro", 0.62, c, rng.randf() * TAU, 0.35)
-		Util.mesh(n, Util.cyl(0.3, 0.2, 0.3, 14), Color(0.2, 0.19, 0.2), Vector3(0, 0.62, 0))
-		Util.mesh(n, Util.cyl(0.27, 0.27, 0.02, 14), Color(0.62, 0.42, 0.2), Vector3(0, 0.74, 0))
-		Fx.embers(n, Vector3(0, 0.8, 0), 0.12, 4)
+		var n := _peca("acp_caldeirao", 0.9, c, Util.yaw_for(d) + rng.randf() * 0.6 - 0.3, 0.4)
+		Util.buraco(n, 0.225, Color(0.58, 0.44, 0.2), Vector3(0, 0.58, 0))
+		Fx.embers(n, Vector3(0, 0.15, 0), 0.4, 4)
 		postos["panela"] = [[c + d * 0.72, c]]
 	# canteiro das galinhas
 	c = lugar(rng, 2.0, 11.0, LONGE - 0.5)
@@ -549,6 +548,8 @@ func _montar_obstaculos() -> void:
 			obstaculos.append([Vector3(n.global_position.x, 0, n.global_position.z), 1.6])
 	for k in main.PlantaVila.PRODUTORAS:
 		obstaculos.append([main.PlantaVila.PRODUTORAS[k], main.PlantaVila.PRODUTORA_RAIO])
+	for b in main.multidao.bancas():
+		obstaculos.append([b[0].origin, b[1].length() * 0.5])
 
 
 func _fora_dos_obstaculos(p: Vector3, folga: float) -> bool:

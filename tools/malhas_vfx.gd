@@ -71,6 +71,7 @@ func _initialize() -> void:
 	for i in 3:
 		_gravar("caco_%d" % i, _caco(i))
 	_gravar("aro", _aro())
+	_gravar("ponte", _ponte())
 	quit()
 
 
@@ -519,3 +520,218 @@ func _aro() -> ArrayMesh:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	return m
+
+
+# ---------------------------------------------------------------- ponte do colosso
+
+## Um gomo da ponte (scripts/ponte_magica.gd): calçada de lajes enormes e tortas que corre para -z e emenda com outro gomo
+## igual. O tampo fica em y = 0; cada bloco desce PONTE_FUNDO m. Na beira, entulho mais baixo e tombado e dois marcos.
+##   COLOR.r distância até a beira do tampo (m / 2) · g sorteio da face · b 1 = lado que dá para uma fresta · a sorteio da laje
+##   UV.x 0 tampo, 0,5 quina lascada, 1 lado · UV.y 0 calçada, 0,5 entulho, 1 marco · CUSTOM0 pivô (x, y do tampo, z) e sorteio da laje
+const PONTE_GOMO := 24.0
+const PONTE_MEIA := 5.0
+const PONTE_FUNDO := 3.4
+
+func _ponte() -> ArrayMesh:
+	var mol := Molde.new()
+	# pontos em fileiras tortas; alguns faltam, e a laje vizinha toma o lugar (umas ficam bem maiores que outras)
+	var filas := 8
+	var passo := PONTE_GOMO / filas
+	var sitios: Array[Vector2] = []
+	var fora: Array[Vector2] = []
+	for r in filas:
+		var n: int = 3 if r % 2 == 0 else 4
+		var u := (r + 0.5) * passo
+		var fila: Array[Vector2] = []
+		for i in n:
+			if i > 0 and i < n - 1 and rng.randf() < 0.2:
+				continue
+			fila.append(Vector2((i - (n - 1) * 0.5) * 2.0 * PONTE_MEIA / n + rng.randf_range(-0.55, 0.55), u + rng.randf_range(-0.75, 0.75)))
+		sitios.append_array(fila)
+		# o espelho dos dois da ponta corta a beira, cada um num ângulo e numa largura
+		for k: int in [0, fila.size() - 1]:
+			var p := fila[k]
+			var beira := (PONTE_MEIA + rng.randf_range(-0.45, 0.6)) * signf(p.x)
+			fora.append(Vector2(2.0 * beira - p.x, p.y + rng.randf_range(-0.9, 0.9)))
+	for i in sitios.size():
+		var c := sitios[i]
+		var pol: Array = []
+		for q: Vector2 in [Vector2(-8, -8), Vector2(8, -8), Vector2(8, 8), Vector2(-8, 8)]:
+			pol.append([Vector2(q.x, c.y + q.y), false])
+		for volta: float in [-PONTE_GOMO, 0.0, PONTE_GOMO]:
+			for j in sitios.size():
+				if j != i or volta != 0.0:
+					pol = _aparar(pol, c, sitios[j] + Vector2(0, volta), true)
+			for q in fora:
+				pol = _aparar(pol, c, q + Vector2(0, volta), false)
+		var s := rng.randf()
+		_laje_da_ponte(mol, pol, Vector3(c.x, 0.0, -c.y), s, 0.0, 0.0, Vector2.ZERO)
+	# entulho da beira: blocos menores que ficaram mais baixos, tombados para fora
+	for i in 11:
+		var lado := 1.0 if i % 2 == 0 else -1.0
+		var u := (i + rng.randf_range(0.15, 0.85)) * PONTE_GOMO / 11.0
+		var raio := rng.randf_range(0.55, 1.15)
+		var c := Vector2(lado * (PONTE_MEIA + 0.75 + raio * 0.7), u)
+		_laje_da_ponte(mol, _pedra_solta(c, raio), Vector3(c.x, -rng.randf_range(0.45, 0.95), -c.y), rng.randf(), 1.0, 0.0,
+				Vector2(rng.randf_range(-0.2, 0.2), -lado * rng.randf_range(0.08, 0.3)))
+	# marcos: um de cada lado, quebrados no alto e pendendo para fora
+	for i in 2:
+		var lado := 1.0 if i == 0 else -1.0
+		var c := Vector2(lado * (PONTE_MEIA + 1.05), PONTE_GOMO * (0.27 + 0.5 * i))
+		_laje_da_ponte(mol, _pedra_solta(c, 0.72), Vector3(c.x, 0.0, -c.y), rng.randf(), 2.0, rng.randf_range(1.9, 2.5),
+				Vector2(rng.randf_range(-0.07, 0.07), -lado * rng.randf_range(0.07, 0.13)))
+	return mol.malha(true)
+
+
+## Corta o polígono `pol` ([[ponto, a aresta que sai dele dá para uma fresta?], ...]) pela metade do caminho entre `c` e `outro`.
+func _aparar(pol: Array, c: Vector2, outro: Vector2, fresta: bool) -> Array:
+	var n := (outro - c).normalized()
+	var p0 := (c + outro) * 0.5
+	var r := []
+	for i in pol.size():
+		var a: Array = pol[i]
+		var b: Array = pol[(i + 1) % pol.size()]
+		var da := ((a[0] as Vector2) - p0).dot(n)
+		var db := ((b[0] as Vector2) - p0).dot(n)
+		if da <= 0.0:
+			r.append(a)
+			if db > 0.0:
+				r.append([(a[0] as Vector2).lerp(b[0], da / (da - db)), fresta])
+		elif db <= 0.0:
+			r.append([(a[0] as Vector2).lerp(b[0], da / (da - db)), a[1]])
+	return r
+
+
+func _pedra_solta(c: Vector2, raio: float) -> Array:
+	var pol := []
+	var n := rng.randi_range(5, 6)
+	var g := rng.randf() * TAU
+	for i in n:
+		var a := g + TAU * (i + rng.randf_range(-0.22, 0.22)) / n
+		pol.append([c + Vector2(cos(a), sin(a)) * raio * rng.randf_range(0.82, 1.15), false])
+	return pol
+
+
+## Um bloco: tampo, quina lascada e lados quebrados até o fundo. `pol` em (x, u); `alto` põe o tampo acima da calçada (marco),
+## com o topo cortado torto; `tomba` (rad, em x e em z) inclina em volta do pivô.
+func _laje_da_ponte(mol: Molde, pol: Array, pivo: Vector3, sorte: float, tipo: float, alto: float, tomba: Vector2) -> void:
+	var calcada := tipo == 0.0
+	# afasta cada aresta para dentro (a fresta) e junta os cantos de novo
+	var linhas := []
+	for i in pol.size():
+		var a: Vector2 = pol[i][0]
+		var b: Vector2 = pol[(i + 1) % pol.size()][0]
+		if a.distance_to(b) < 0.05:
+			continue
+		var d := (b - a).normalized()
+		var dentro := Vector2(-d.y, d.x)
+		if dentro.dot(Vector2(pivo.x, -pivo.z) - a) < 0.0:
+			dentro = -dentro
+		linhas.append([a + dentro * (rng.randf_range(0.05, 0.12) if calcada else 0.0), d, pol[i][1]])
+	var cantos := []
+	for i in linhas.size():
+		var l0: Array = linhas[(i - 1 + linhas.size()) % linhas.size()]
+		var l1: Array = linhas[i]
+		var x = Geometry2D.line_intersects_line(l0[0], l0[1], l1[0], l1[1])
+		cantos.append([x if x != null else l1[0], l1[2]])
+	# cantos lascados e arestas que não são de régua
+	var centro := Vector2.ZERO
+	for k in cantos:
+		centro += k[0]
+	centro /= cantos.size()
+	var roda := []
+	for i in cantos.size():
+		var ant: Vector2 = cantos[(i - 1 + cantos.size()) % cantos.size()][0]
+		var p: Vector2 = cantos[i][0]
+		var prox: Vector2 = cantos[(i + 1) % cantos.size()][0]
+		var antes: bool = cantos[(i - 1 + cantos.size()) % cantos.size()][1]
+		var come := rng.randf_range(0.08, 0.26) if rng.randf() < 0.8 else rng.randf_range(0.3, 0.55)
+		var ca := minf(come * rng.randf_range(0.6, 1.3), p.distance_to(ant) * 0.36)
+		var cp := minf(come * rng.randf_range(0.6, 1.3), p.distance_to(prox) * 0.36)
+		roda.append([p + (ant - p).normalized() * ca, antes and cantos[i][1]])
+		var ini := p + (prox - p).normalized() * cp
+		roda.append([ini, cantos[i][1]])
+		var comp := p.distance_to(prox)
+		var n := int(comp / 1.15)
+		for k in range(1, n):
+			var q := p.lerp(prox, (k + rng.randf_range(-0.22, 0.22)) / n)
+			if q.distance_to(p) > cp + 0.2 and q.distance_to(prox) > comp * 0.36 + 0.1:
+				roda.append([q + (centro - q).normalized() * rng.randf_range(0.0, 0.13), cantos[i][1]])
+	# em sentido horário visto de cima (x para a direita, -z para cima): é o que a Godot mostra
+	var area := 0.0
+	for i in roda.size():
+		area += (roda[i][0] as Vector2).cross(roda[(i + 1) % roda.size()][0])
+	if area > 0.0:
+		roda.reverse()
+		var marcas := roda.map(func(k): return k[1])
+		for i in roda.size():
+			roda[i] = [roda[i][0], marcas[(i + 1) % roda.size()]]  # a aresta que sai agora é a que chegava
+	var gira := Basis(Vector3.RIGHT, tomba.x) * Basis(Vector3.BACK, tomba.y)
+	var corte := Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5)) if alto > 0.0 else Vector2(rng.randf_range(-0.008, 0.008), rng.randf_range(-0.008, 0.008))
+	var ponto := func(q: Vector2, y: float, no_topo: bool) -> Vector3:
+		var l := Vector3(q.x - pivo.x, y, -q.y - pivo.z)
+		if no_topo:
+			l.y += alto + l.x * corte.x + l.z * corte.y
+		return pivo + gira * l
+	var topo := []
+	var quina := []
+	var altura_q := []
+	for i in roda.size():
+		var p: Vector2 = roda[i][0]
+		var a: Vector2 = roda[(i - 1 + roda.size()) % roda.size()][0]
+		var b: Vector2 = roda[(i + 1) % roda.size()][0]
+		var bis := ((p - a).normalized() + (p - b).normalized())
+		var para := (centro - p).normalized()
+		if bis.length() > 0.2:
+			para = (-bis.normalized() if bis.dot(centro - p) < 0.0 else bis.normalized()).lerp(para, 0.4).normalized()
+		var larg := rng.randf_range(0.07, 0.17)
+		topo.append(p + para * larg)
+		quina.append(p)
+		altura_q.append(rng.randf_range(0.06, 0.2))
+	var niveis: Array = [1.1, PONTE_FUNDO] if alto <= 0.0 else [-alto * 0.45, 1.2, PONTE_FUNDO]
+	var baixo: Array = niveis.map(func(_n): return [])
+	for i in roda.size():
+		var p: Vector2 = roda[i][0]
+		var para := (centro - p).normalized()
+		for k in niveis.size():
+			baixo[k].append([p + para * rng.randf_range(0.0, 0.1 + 0.07 * k), -float(niveis[k]) + (rng.randf_range(-0.25, 0.25) if k < niveis.size() - 1 else 0.0)])
+	var piv := Color(pivo.x, pivo.y, pivo.z, sorte)
+	# tampo em leque: a distância até a beira sai certa no meio e zero na borda
+	var meio_d := INF
+	for i in topo.size():
+		meio_d = minf(meio_d, Geometry2D.get_closest_point_to_segment(centro, topo[i], topo[(i + 1) % topo.size()]).distance_to(centro))
+	var sf := rng.randf()
+	var m3: Vector3 = ponto.call(centro, 0.0, true)
+	for i in topo.size():
+		var a3: Vector3 = ponto.call(topo[i], 0.0, true)
+		var b3: Vector3 = ponto.call(topo[(i + 1) % topo.size()], 0.0, true)
+		_face(mol, [m3, a3, b3], [meio_d * 0.5, 0.0, 0.0], sf, 0.0, sorte, Vector2(0.0, tipo * 0.5), piv)
+	for i in roda.size():
+		var j := (i + 1) % roda.size()
+		var fr := 1.0 if roda[i][1] and calcada else 0.0
+		var t0: Vector3 = ponto.call(topo[i], 0.0, true)
+		var t1: Vector3 = ponto.call(topo[j], 0.0, true)
+		var q0: Vector3 = ponto.call(quina[i], -float(altura_q[i]), true)
+		var q1: Vector3 = ponto.call(quina[j], -float(altura_q[j]), true)
+		sf = rng.randf()
+		_face(mol, [t0, q0, t1], [0.0, 0.05, 0.0], sf, fr, sorte, Vector2(0.5, tipo * 0.5), piv)
+		_face(mol, [t1, q0, q1], [0.0, 0.05, 0.05], sf, fr, sorte, Vector2(0.5, tipo * 0.5), piv)
+		var a0 := q0
+		var a1 := q1
+		for k in niveis.size():
+			var b0: Vector3 = ponto.call(baixo[k][i][0], baixo[k][i][1], false)
+			var b1: Vector3 = ponto.call(baixo[k][j][0], baixo[k][j][1], false)
+			sf = rng.randf()
+			_face(mol, [a0, b0, a1], [0.0, 0.5, 0.0], sf, fr, sorte, Vector2(1.0, tipo * 0.5), piv)
+			_face(mol, [a1, b0, b1], [0.0, 0.5, 0.5], sf, fr, sorte, Vector2(1.0, tipo * 0.5), piv)
+			a0 = b0
+			a1 = b1
+
+
+## Um triângulo de face chata (vértices no sentido do relógio visto de fora).
+func _face(mol: Molde, p: Array, longe: Array, sorteio: float, fresta: float, laje: float, uv: Vector2, pivo: Color) -> void:
+	var n: Vector3 = ((p[2] as Vector3) - p[0]).cross((p[1] as Vector3) - p[0]).normalized()
+	var v := []
+	for k in 3:
+		v.append([p[k], n, Color(clampf(longe[k], 0.0, 1.0), sorteio, fresta, laje), uv])
+	mol.tri(v[0], v[1], v[2], pivo)
