@@ -54,7 +54,7 @@ static func respingo(raiz: Node, pos: Vector3, forca: float = 1.0, op: Dictionar
 	var inteiro := _cabe()
 	if bool(op.get("aneis", true)):
 		aneis(raiz, pos, 0.75 + 0.75 * f, 1 if f < 0.6 or not inteiro else 2 if f < 1.6 else 3)
-	M.estilhacos(raiz, pos, 0.1 + 0.14 * f, PINGOS, {"forma": "gota", "plano": true, "qtd": int(4 + 7 * f), "tam": 0.055 + 0.03 * f, "vel": 2.1 + 1.5 * sqrt(f),
+	M.estilhacos(raiz, pos, 0.1 + 0.14 * f, PINGOS, {"forma": "gota", "plano": true, "qtd": int(5 + 8 * f), "tam": 0.05 + 0.016 * f, "vel": 2.1 + 1.5 * sqrt(f),
 			"alto": 1.15, "dir": pende * 0.5, "g_sobe": 13.0, "g_cai": 11.0, "vida": 0.95, "sombra": false})
 	if not inteiro:
 		return
@@ -148,13 +148,12 @@ static func pinga(no: Node3D, dura: float = 0.7, qtd: int = 10) -> void:
 		e.radial_segments = 8
 		e.rings = 4
 		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.62, 0.78, 0.82)
-		m.roughness = 0.3
-		m.rim_enabled = true
-		m.rim = 0.5
+		m.albedo_color = Color(0.76, 0.89, 0.9)
+		m.roughness = 0.7
 		e.material = m
 		_cache["pingo"] = e
 	p.mesh = _cache["pingo"]
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.one_shot = false
 	p.explosiveness = 0.0
 	p.local_coords = false
@@ -287,7 +286,7 @@ static func vapor(raiz: Node, pos: Vector3, raio: float, alto: float, op: Dictio
 ## Vapor que não para, numa caixa de meio-tamanho `meio` (quem chama liga, desliga e muda de lugar).
 static func vapor_fixo(pai: Node, meio: Vector3, tam: float, qtd: int) -> CPUParticles3D:
 	var p := C.emissor(pai, "brilho", false, 1.0, qtd, 4.0)
-	_de_vapor(p, tam, 0.5, VAPOR)
+	_de_vapor(p, tam * 1.35, 0.27, VAPOR)
 	p.one_shot = false
 	p.explosiveness = 0.0
 	p.local_coords = false

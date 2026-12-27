@@ -126,7 +126,7 @@ static func montaria_chega(raiz: Node, pos: Vector3, especie: String, raio: floa
 	# as fitas de luz sobem em volta dele, fecham em cima da garupa e soltam
 	var h: Array = []
 	for i in 3:
-		h.append(K.helice(raio * 1.05, raio * 0.34, raio * 1.45, 1.15, TAU * i / 3.0, 0.08))
+		h.append(_helice(raio * 1.05, raio * 0.34, raio * 1.45, 1.15, TAU * i / 3.0, 0.08))
 	K.linhas(raiz, pos, h, pal, {"largo": 0.085, "risca": 0.46, "segura": 0.05, "some": 0.34, "rabo": 0.66, "gira": 0.35, "intervalo": 0.05})
 	M.clarao(raiz, pos, raio * 0.6, pal, {"luz": 0.0, "tinge": 0.7, "dura": 0.4, "atraso": 0.36})
 	M.poeira(raiz, pos, raio * 0.8, _da_terra(raiz, pos), {"qtd": 9, "sobe": 0.35, "dura": 0.7, "alfa": 0.5, "calor": 0.0, "atraso": 0.3})
@@ -146,7 +146,7 @@ static func montaria_vai(raiz: Node, pos: Vector3, especie: String, raio: float 
 	fagulhas(no, cor, raio * 0.62, 20, 2.1, 0.0)
 	var h: Array = []
 	for i in 2:
-		h.append(K.helice(raio * 0.85, raio * 0.18, raio * 1.7, 0.9, PI * i, 0.15))
+		h.append(_helice(raio * 0.85, raio * 0.18, raio * 1.7, 0.9, PI * i, 0.15))
 	K.linhas(raiz, pos, h, pal, {"largo": 0.055, "risca": 0.5, "segura": 0.0, "some": 0.3, "rabo": 0.55})
 	giro(raiz, pos, raio, pal, {"abre": 0.08, "segura": 0.12, "some": 0.46, "voltas": 1.1})
 	K.estrela(no, Vector3(0, raio * 0.8, 0), raio * 0.5, pal, {"dura": 0.2, "abre": 0.03})
@@ -206,7 +206,7 @@ static func nevoa_leva(raiz: Node, pos: Vector3, raio: float = 1.2) -> void:
 	Agua.vapor(raiz, pos + Vector3(0, 0.5, 0), raio * 0.7, raio * 1.6, {"qtd": 9, "vida": 1.5, "alfa": 0.72, "cor": cor, "sobe": 0.2})
 	var h: Array = []
 	for i in 3:
-		h.append(K.helice(raio * 1.1, raio * 0.2, raio * 1.6, 0.9, TAU * i / 3.0, 0.1))
+		h.append(_helice(raio * 1.1, raio * 0.2, raio * 1.6, 0.9, TAU * i / 3.0, 0.1))
 	K.linhas(raiz, pos, h, pal, {"largo": 0.08, "risca": 0.5, "segura": 0.05, "some": 0.4, "rabo": 0.7, "corpo": 0.7, "brilho": 0.4})
 
 
@@ -246,11 +246,22 @@ static func domou(raiz: Node, pos: Vector3, especie: String, raio: float = 1.3) 
 	fagulhas(no, cor, raio * 0.6, 20, 2.1, 0.44)
 
 
+## Como K.helice, com o dobro de pontos: estas fitas são largas e passam perto da câmera, e a dobra aparecia.
+static func _helice(r0: float, r1: float, altura: float, voltas: float, a0: float = 0.0, y0: float = 0.05) -> Array:
+	var r: Array = []
+	var n := int(ceilf(absf(voltas) * 34.0)) + 2
+	for i in n + 1:
+		var k := float(i) / n
+		var a := a0 + voltas * TAU * k
+		r.append(Vector3(sin(a) * lerpf(r0, r1, k), y0 + altura * k, cos(a) * lerpf(r0, r1, k)))
+	return r
+
+
 ## Um laço em roda (pontos para K.linhas), na altura `y`.
 static func _volta(raio: float, a0: float = 0.0, y: float = 0.0) -> Array:
 	var r: Array = []
-	for i in 29:
-		var a := a0 + TAU * i / 28.0
+	for i in 41:
+		var a := a0 + TAU * i / 40.0
 		r.append(Vector3(cos(a) * raio, y + 0.05 * raio * sin(a * 2.0), sin(a) * raio))
 	return r
 

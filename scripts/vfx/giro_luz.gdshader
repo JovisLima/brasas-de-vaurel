@@ -50,7 +50,7 @@ void fragment() {
 	float sombra = smoothstep(corte - 0.26, corte + 0.02, massa);
 	float quente = smoothstep(corte + 0.26, corte + 0.5, massa + junto * 0.12);
 	vec3 cor = mix(cor_borda, cor_luz, fio);
-	cor = mix(cor, cor_miolo, quente * 0.75);
+	cor = mix(cor, cor_miolo, quente * 0.58);
 	float a = dentro * max(sombra * 0.6, fio * 0.92) * (1.0 - fim * fim * 0.6);
 	ALBEDO = cor * a * (1.0 + brilho * 0.7 * quente);
 	ALPHA = a * (1.0 - 0.35 * quente);
