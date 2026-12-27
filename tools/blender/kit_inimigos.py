@@ -286,12 +286,16 @@ def anim_serpente(nome):
             return P
 
         def morrer(t):
+            """Estremece, recua e a frente erguida despenca para a frente: pescoço, capelo e cabeça terminam deitados no chão."""
             P = Pose()
-            k = curva(t, [(0, 0), (0.25, -0.2), (0.7, 1), (0.8, 0.94), (0.9, 1), (1, 1)])
-            for i, s_ in enumerate(segs):
-                P.gira(s_, Y, 1.5 * k / len(segs))
-                P.gira(s_, Z, 0.3 * (1 - max(0, k)) * onda(t, 3, -0.15 * i))
-            P.gira("cabeca", Y, 0.2 * k)
+            # giro de cada elo até deitar e a curva para o lado (graus), da base do pescoço à cabeça
+            for i, (s_, deita, lado, atraso) in enumerate(zip(segs + ["cabeca"], (101, 27, -36, -85, -1), (14, -16, -18, 10, 22), (0, 0.015, 0, -0.015, 0))):
+                u = t - atraso
+                k = curva(u, [(0, 0), (0.22, -0.12)]) if u < 0.22 else -0.12 + 1.12 * ((u - 0.22) / 0.38) ** 2 if u < 0.6 else curva(u, [(0.6, 1), (0.69, 0.93), (0.78, 1), (1, 1)])
+                P.gira(s_, Z, 0.12 * (1 - min(1, t / 0.3)) * onda(t, 3, -0.15 * i))
+                P.gira(s_, X, math.radians(deita) * k)
+                # com o pescoço deitado, o eixo da frente do descanso é que aponta para cima
+                P.gira(s_, Z if i == 0 else Y, math.radians(lado if i == 0 else -lado) * max(0, k))
             return P
 
         esq = Esqueleto(arm)
