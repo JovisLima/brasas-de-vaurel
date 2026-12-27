@@ -548,6 +548,8 @@ func _montar_obstaculos() -> void:
 			obstaculos.append([Vector3(n.global_position.x, 0, n.global_position.z), 1.6])
 	for k in main.PlantaVila.PRODUTORAS:
 		obstaculos.append([main.PlantaVila.PRODUTORAS[k], main.PlantaVila.PRODUTORA_RAIO])
+	for b in main.multidao.bancas():
+		obstaculos.append([b[0].origin, b[1].length() * 0.5])
 
 
 func _fora_dos_obstaculos(p: Vector3, folga: float) -> bool:

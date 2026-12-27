@@ -100,12 +100,8 @@ func medir() -> void:
 		_caixa(main.missoes.quadro.global_transform, Vector2(2.1, 0.7))
 	if main.quadro != null:
 		_caixa(main.quadro.global_transform, Vector2(2.1, 0.7))
-	for par in [[main.nena, "vil_curtume", Vector2(2.9, 2.4)], [main.resgates.nos.get("fia"), "vil_banca", Vector2(2.2, 1.7)]]:
-		if par[0] == null:
-			continue
-		for f in par[0].visual.get_children():
-			if String(f.name).begins_with(par[1]):
-				_caixa(_no_lugar(par[0]) * (f as Node3D).transform, par[2])
+	for b in bancas():
+		_caixa(b[0], b[1])
 	for b in get_tree().get_nodes_in_group("bases_torre"):
 		_caixa(b.global_transform, Vector2(2.4, 2.4))
 	# estandartes e postes que aparecem com o renome da conta: contam sempre, para o caminho ser igual em todos
@@ -120,6 +116,24 @@ func medir() -> void:
 		_riscar_redondo(_no_lugar(n).origin, 0.45)
 	_ocupa_fixa = _ocupa.duplicate()
 	_tapar_becos()
+
+
+## O que fica em volta de quem atende e não tem colisão: o curtume e o mostruário da Nena (npc.gd; conta desde o
+## nível 1, para o caminho não mudar quando a oficina sobe) e a banca da Dona Fia. [onde, tamanho no chão]
+func bancas() -> Array:
+	var r: Array = [[_no_lugar(main.nena).translated_local(Vector3(2.5, 0, 1.2)), Vector2(1.9, 1.9)]]
+	for par in [[main.nena, "vil_curtume", Vector2(2.9, 2.4)], [main.resgates.nos["fia"], "vil_banca", Vector2(2.2, 1.7)]]:
+		for f in par[0].visual.get_children():
+			if String(f.name).begins_with(par[1]):
+				r.append([_no_lugar(par[0]) * (f as Node3D).transform.orthonormalized(), par[2]])
+	return r
+
+
+## O ponto cai em cima de uma delas, com `folga` de sobra?
+func na_banca(p: Vector3, folga: float) -> bool:
+	return bancas().any(func(b):
+		var q: Vector3 = (b[0] as Transform3D).affine_inverse() * p
+		return absf(q.x) < b[1].x * 0.5 + folga and absf(q.z) < b[1].y * 0.5 + folga)
 
 
 func _gente_de_lugar_certo() -> Array:

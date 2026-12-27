@@ -2160,7 +2160,7 @@ func _decorate() -> void:
 		var moita: String = miudos_vila[rng.randi() % miudos_vila.size()]
 		var tam_moita := rng.randf_range(2.5, 4.0)
 		# depois dos sorteios, para o cenário que vem a seguir continuar o mesmo
-		if PlantaVila.ocupado(pos, 0.6):
+		if PlantaVila.ocupado(pos, 0.6) or multidao.na_banca(pos, 0.6):
 			continue
 		_juntar(por_modelo, [moita, Color.WHITE], pos, tam_moita)
 	# enfeites de cada bioma, pela terra toda

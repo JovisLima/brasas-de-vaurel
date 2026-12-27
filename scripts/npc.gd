@@ -210,7 +210,7 @@ func _ready() -> void:
 		"fia":
 			Tripo.personagem(visual, "npc_fia", 1.6)
 			# banca de troca do Tripo (vil_banca.glb) atrás dela, com toldo, sacos de sal e balança para a praça
-			Tripo.objeto(visual, "vil_banca", Vector3(0, 2.6, 0), PI).position += Vector3(0, 0, 1.75)
+			Tripo.objeto(visual, "vil_banca", Vector3(0, 2.6, 0), PI).position += Vector3(0, 0, 1.5)
 			placa = Util.sign_label(self, "Dona Fia  (F)", Vector3(0, 3.0, 0))
 		"quim":
 			Tripo.personagem(visual, "npc_quim", 1.85)
