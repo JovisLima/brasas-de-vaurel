@@ -1,13 +1,16 @@
 // Folhas e penas que se soltam: saem num sopro, freiam no ar e descem balançando de um lado para o outro até pousar. Uma
 // cópia por folha, todas num desenho só, e recebem a luz da cena. INSTANCE_CUSTOM: velocidade inicial (xyz, m/s) e sorteio.
-// Malha: grade de 1 m deitada (o y dela é a curva da folha). Só visual. Uso: vfx_mundo/bichos.gd (folhas, penas).
+// Malha: grade de 1 m deitada (o y dela é a curva da folha). Só visual. Uso: vfx_mundo/bichos.gd (folhas, penas) e
+// vfx_mundo/coleta.gd (copa das árvores: raminho de pinheiro e floco de cinza).
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled, diffuse_lambert_wrap, specular_disabled;
 #include "res://scripts/vfx/comum.gdshaderinc"
 
-uniform int forma = 0;          // 0 folha, 1 pena, 2 pétala
+uniform int forma = 0;          // 0 folha, 1 pena, 2 pétala, 3 raminho de pinheiro, 4 floco de cinza
+uniform float acesa = 0.0;      // 0–1: a beira do floco nasce em brasa e apaga
 uniform float cai = 0.9;        // m/s depois de solta
 uniform float chao = 1.2;       // m abaixo do nó onde ela pousa
+uniform float piso = -9999.0;   // y do chão no mundo; vale no lugar de `chao` para folhas que saem de alturas diferentes
 uniform float balanca = 0.34;   // m para cada lado
 uniform float freio = 4.0;
 uniform float vida = 2.4;       // s
@@ -22,7 +25,8 @@ void vertex() {
 	float ti = max(0.0, t - s2 * 0.1);
 	vec3 v0 = INSTANCE_CUSTOM.xyz;
 	float vt = cai * mix(0.75, 1.3, s);
-	float pousa = 0.45 + (chao + v0.y / freio) / vt;  // s até o chão
+	float desce = piso > -9000.0 ? MODEL_MATRIX[3].y - piso : chao;
+	float pousa = 0.45 + (desce + v0.y / freio) / vt;  // s até o chão
 	float tv = min(ti, pousa);
 	vec3 p = v0 * (1.0 - exp(-freio * tv)) / freio;
 	float solta = max(0.0, tv - 0.12);
@@ -36,7 +40,7 @@ void vertex() {
 	// pêndulo: vai para o lado e sobe um pouco nas pontas; tomba para onde vai
 	p += lado * sin(f) * amp;
 	p.y += amp * 0.4 * sin(f) * sin(f) * (1.0 - no_chao);
-	p.y = max(p.y, -chao + 0.03);
+	p.y = max(p.y, -desce + 0.03);
 	float tomba = cos(f) * 0.95 * (1.0 - no_chao) + exp(-ti * 3.5) * (s - 0.5) * 14.0;
 	float some = 1.0 - smoothstep(vida - 0.35, vida, ti);
 	float esc = length(MODEL_MATRIX[0].xyz);
@@ -61,6 +65,12 @@ void fragment() {
 		larga -= 0.12 * smoothstep(0.86, 1.0, dente) * step(0.4, y);
 	} else if (forma == 2) {
 		larga = 0.72 * pow(sin(3.14159 * clamp(y * 0.92 + 0.04, 0.0, 1.0)), 0.6);
+	} else if (forma == 3) {
+		// raminho: haste no meio e agulhas inclinadas para a ponta, mais curtas em cima
+		float agulha = abs(fract(y * 5.5 - x * 1.7 + v_i.y) - 0.5) * 2.0;
+		larga = x < 0.09 ? 1.0 - step(0.97, y) : 0.62 * smoothstep(0.0, 0.12, y) * (1.05 - 0.75 * y) * step(0.34, agulha);
+	} else if (forma == 4) {
+		larga = 0.78 * sqrt(max(0.0, 1.0 - (2.0 * y - 1.0) * (2.0 * y - 1.0))) * (0.62 + 0.38 * sin(y * 11.0 + UV.x * 7.0 + v_i.x * 20.0));
 	} else {
 		larga = 0.6 * pow(sin(3.14159 * clamp(y, 0.0, 1.0)), 0.85) * (1.15 - 0.55 * y);
 	}
@@ -75,6 +85,6 @@ void fragment() {
 	cor = mix(cor, cor_a * 0.7, smoothstep(0.75, 1.0, y) * (forma == 1 ? 0.8 : 0.25));
 	cor *= FRONT_FACING ? 1.0 : 0.86;
 	ALBEDO = cor;
-	EMISSION = cor * 0.07;
+	EMISSION = cor * 0.07 + vec3(1.0, 0.3, 0.05) * acesa * smoothstep(larga - 0.3, larga, x) * exp(-v_i.z * 1.3) * 2.2;
 	ROUGHNESS = 1.0;
 }
