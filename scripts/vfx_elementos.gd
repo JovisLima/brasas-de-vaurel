@@ -36,6 +36,7 @@ const NEVOA := 2
 const ARCO := 3
 const TINTA := 4
 const JATO := 7
+const RESPINGOS := 90  # gotas que pulam da crista da onda
 
 ## As classes de dentro não enxergam as funções daqui de fora: chamam por `load(EU)`.
 const EU := "res://scripts/vfx_elementos.gd"
@@ -702,7 +703,8 @@ static func _malha_raio(ramos: int) -> Mesh:
 	return _cache[k]
 
 
-static func _malha(v: PackedVector3Array, u: PackedVector2Array, c: PackedFloat32Array, ix: PackedInt32Array, n := PackedVector3Array(), cor := PackedColorArray()) -> ArrayMesh:
+static func _malha(v: PackedVector3Array, u: PackedVector2Array, c: PackedFloat32Array, ix: PackedInt32Array, n := PackedVector3Array(), cor := PackedColorArray(),
+		u2 := PackedVector2Array()) -> ArrayMesh:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
@@ -712,6 +714,8 @@ static func _malha(v: PackedVector3Array, u: PackedVector2Array, c: PackedFloat3
 		a[Mesh.ARRAY_NORMAL] = n
 	if not cor.is_empty():
 		a[Mesh.ARRAY_COLOR] = cor
+	if not u2.is_empty():
+		a[Mesh.ARRAY_TEX_UV2] = u2
 	var formato := 0
 	if not c.is_empty():
 		a[Mesh.ARRAY_CUSTOM0] = c
@@ -746,7 +750,7 @@ static func _malha_onda() -> Mesh:
 	if _cache.has("onda"):
 		return _cache["onda"]
 	var voltas := 144
-	var perfil := 12
+	var perfil := 20
 	var v := PackedVector3Array()
 	var u := PackedVector2Array()
 	var ix := PackedInt32Array()
@@ -758,7 +762,18 @@ static func _malha_onda() -> Mesh:
 		for i in voltas:
 			var k := j * (voltas + 1) + i
 			ix.append_array(PackedInt32Array([k, k + 1, k + voltas + 1, k + 1, k + voltas + 2, k + voltas + 1]))
-	_cache["onda"] = _malha(v, u, PackedFloat32Array(), ix)
+	# os respingos da crista: quadradinhos que o shader põe no lugar (UV.y 2 a 5 = canto; UV2 = sorteio)
+	var u2 := PackedVector2Array()
+	u2.resize(u.size())
+	for i in RESPINGOS:
+		var k := v.size()
+		var s := Vector2(randf(), randf())
+		for canto in 4:
+			v.append(Vector3.ZERO)
+			u.append(Vector2((i + 0.5) / RESPINGOS, 2.0 + canto))
+			u2.append(s)
+		ix.append_array(PackedInt32Array([k, k + 1, k + 2, k + 1, k + 3, k + 2]))
+	_cache["onda"] = _malha(v, u, PackedFloat32Array(), ix, PackedVector3Array(), PackedColorArray(), u2)
 	return _cache["onda"]
 
 

@@ -23,6 +23,19 @@ void fragment() {
 		a = (1.0 - smoothstep(0.3, 1.0, abs(x))) * smoothstep(0.35, 0.7, n * 0.6 + g * 0.4 + 0.12) * smoothstep(0.0, 0.05, y) * (1.0 - smoothstep(0.5, 1.0, y)) * 0.8;
 		cor = mix(cor_fumaca, cor_luz, 0.4 * n);
 		luz = 0.0;
+	} else if (m == 7) {
+		// jato de chafariz: sobe cheio e escuro e lá em cima se rasga em gomos de espuma
+		float g = texture(ruidos, vec2(p.x * 0.35 + s * 5.0, p.y * 0.1 - TIME * 0.75)).g;
+		float n = texture(ruidos, vec2(p.x * 0.42 + s * 8.0, p.y * 0.26 - TIME * 1.1)).b;
+		float f = texture(ruidos, vec2(p.x * 0.8 + s * 3.0, p.y * 0.5 - TIME * 1.5)).b;
+		float ax = abs(x);
+		float rasga = mix(0.25, 1.15, smoothstep(0.1, 1.0, y));
+		a = smoothstep(0.0, 0.35, 1.0 - ax - (n * 0.55 + f * 0.5 - 0.2) * rasga);
+		a *= smoothstep(0.0, 0.05, y) * (1.0 - smoothstep(0.72, 1.0, y + (n - 0.5) * 0.5));
+		float espuma = smoothstep(0.42, 0.85, f * 0.45 + n * 0.35 + y * 0.42 + ax * 0.12);
+		espuma = max(espuma, smoothstep(0.58, 0.78, g) * 0.6);
+		cor = mix(mix(cor_borda, cor_luz, 0.3 + 0.75 * g), vec3(0.84, 0.95, 1.0), espuma * 0.85);
+		luz = 0.08;
 	} else {
 		// água: lençol rasgado, escuro no corpo, fios claros e espuma na beira
 		float anda = m == 6 ? 0.2 : 0.42;
