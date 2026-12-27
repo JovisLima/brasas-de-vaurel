@@ -38,8 +38,10 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 ## Armas de tiro (`scripts/tiro.gd`)
 - Golpe com `"forma": "tiro"` em `combos.gd` não fere em arco: solta um projétil. Os números (velocidade, raio, quantos, quantos atravessa, estouro, empurrão) e o que falta (`PADRAO_TIRO`) estão no topo de `tiro.gd`; quem muda isso por classe ou árvore é `player.dados_do_tiro`. O corpo toca o golpe como qualquer outro e, na hora do acerto, `player._attack` chama `Tiro.soltar`.
 - Cada computador voa o seu, com os mesmos números: no anfitrião ele fere (`player._acertar`, o mesmo caminho do corpo a corpo, com passiva, crítico e Suprema), no convidado é só desenho e sai na hora do clique. Os outros recebem um `HabArma.visual` do tipo `"tiro"` por golpe.
-- O projétil acha o alvo pelo trecho andado no quadro, segue a altura do relevo e não bate em parede. Poder que voa mas não é golpe da arma passa `"ao_acertar"` e `"ao_estourar"` (a Bola de Fogo do Mago). De perto (2,4 m) a arma de tiro também colhe árvore e pedra.
+- O projétil acha o alvo pelo trecho andado no quadro, só no andar de onde saiu (`Tiro.feriveis`, `Util.no_andar`: a Fenda e as Arenas ficam embaixo do mapa), segue a altura do relevo e não bate em parede. Poder que voa mas não é golpe da arma passa `"ao_acertar"` e `"ao_estourar"` (a Bola de Fogo do Mago). De perto (2,4 m) a arma de tiro também colhe árvore e pedra.
 - Arma de tiro nova (arco, por exemplo): linha em `Combos.ARMAS` + golpes com `"forma": "tiro"` + movimentos + desenho em `vfx_tiro.gd` se não for o dardo do elemento.
+- Os projéteis de um golpe dividem `leva`: o segundo acerto não enche a Suprema outra vez (`op["segue"]`), e o que chega junto (90 ms) não repete tremor nem som (`op["quieto"]`).
+- Mira (`player._mirar`): com arma de tiro, o clique aponta sempre para o cursor, e a ajuda do controle prefere quem está na linha a quem está mais perto.
 
 ## Mago (cajado e três elementos)
 - Regras em `scripts/mago.gd` (um por jogador, em `player.mago`). E, Roda dos Elementos: um poder por vez, Bola de Fogo, Fileira de Gelo e Relâmpago em Cadeia; `proximo` diz de quem é a vez e viaja em `foto_efeitos` índice 15 e no tipo `mago_vez`. R, Conjunção (3º nó do Domínio): os três no mesmo círculo, em `R_TEMPOS`. O elemento dos dardos é o do próximo poder (`player.elemento_da_mao`).

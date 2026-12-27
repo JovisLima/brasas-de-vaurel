@@ -1368,7 +1368,7 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 			main.diario.anotar(from, "abates", 1)
 	health -= amount
 	if health <= 0.0 and de_jogador and bicho == "":
-		from.derrubou(self)
+		from.derrubou(self, el)
 	if from != null and is_instance_valid(from):
 		ultimo_golpe_de = from.global_position
 	Util.flash(body_mesh, base_color)

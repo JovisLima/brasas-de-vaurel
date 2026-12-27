@@ -269,6 +269,13 @@ func _tormenta() -> void:
 	await espera(0.8)
 	check(not is_instance_valid(a) or a.health <= 0.0, "o dardo derruba o fraco")
 	quase(perdeu(b), esperado(0.5, "fogo", b), "Última Centelha: o derrubado estoura no vizinho", 0.12)
+	com(["c9"])
+	p.mago.proximo = 1
+	a = alvo(5.0, 0.0, 1.0)
+	b = alvo(5.0, 2.3)
+	p._use_skill()
+	await espera(0.6)
+	check(b.estados != null and b.estados._enche.has("gelo") and not b.estados._enche.has("raio"), "no elemento do golpe que derrubou, e não no próximo da Roda")
 	com(["c10"])
 	a = alvo(6.0)
 	p._use_skill()

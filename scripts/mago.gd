@@ -314,10 +314,11 @@ func forca_elemental(el: String) -> float:
 	return FORCA if eh() and el in ORDEM else 1.0
 
 
-## Última Centelha: quem o Mago derruba estoura e fere os vizinhos; quem cai no estouro não estoura de novo.
-func derrubou(e) -> void:
+## Última Centelha: quem o Mago derruba estoura no elemento do golpe `el` e fere os vizinhos; quem cai no estouro não
+## estoura de novo.
+func derrubou(e, el: String) -> void:
 	if p.talento("estouro") > 0.0 and not _estourando:
-		_estourar_corpo.call_deferred(e.global_position, elemento())
+		_estourar_corpo.call_deferred(e.global_position, el if el in ORDEM else elemento())
 
 
 func _estourar_corpo(onde: Vector3, el: String) -> void:
