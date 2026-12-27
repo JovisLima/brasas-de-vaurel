@@ -7,29 +7,44 @@ from adornos_base import *  # noqa: F403
 ## pixel. Menos mechas, mais grossas e com menos lados, no mesmo contorno.
 LEVE = [False]
 
+def mecha(p, eixo, fora, apoio, larg, gross, tom, solta=False, lados=6, ponta=0.5, raiz=0.62, comeco=0.6, abre=0.3):
+    """Uma mecha esculpida, como as do cabelo: nasce escura e estreita debaixo da de cima, engorda e acaba em ponta, com
+    o sulco escuro dos lados. `ponta`: onde começa a afinar; `raiz`: a luz dela no começo; `comeco`: a largura no começo
+    (0 = nasce em ponta) e `abre`: onde chega à largura toda; `solta`: fechada por trás."""
+    k = len(eixo)
+    t = np.linspace(0, 1, k)
+    forma = (comeco + (1 - comeco) * suave(0, abre, t)) * np.clip((1 - t) / (1 - ponta), 0.03, 1) ** 0.65
+    v, f, uv, tt, aa = tubo(eixo, fora, larg * forma, gross * forma ** 0.8, lados, None if solta else (-0.35, np.pi + 0.35))
+    luz = 0.46 + 0.54 * np.clip(np.sin(aa), 0, 1) ** 0.7
+    luz = tom * luz * (raiz + (1 - raiz) * suave(0.0, abre + 0.25, tt))
+    p.por("pelo", v, f, uv, np.clip(np.repeat(luz[:, None], 3, 1), 0, 1), np.repeat(apoio, len(v) // k, 0))
+
+
 # ---------------------------------------------------------------- bigodes
 
-def bigode(r, caminho, larg, gross, n=26, camadas=3, corre=0.5, desce=0.5, solto=None, base=0.8, ponta=0.35, semente=1,
-           mecha=(0.0030, 0.0021), passos=8, livre=None, avanco=0.0, so_lado=None):
+def bigode(r, caminho, larg, gross, fileiras=5, colunas=4, corre=0.5, desce=0.5, mechas=(0.0040, 0.0022), solto=None,
+           base=0.8, semente=1, passos=9, livre=None, avanco=0.0, meio=0):
     """Bigode feito de mechas. `caminho`: linha do meio (X, Y do rosto) do nariz até a ponta, lado esquerdo; o direito é
     o espelho com outro sorteio. `larg`/`gross`: meia largura e grossura (m) ao longo do caminho (lista de amostras).
-    `corre`: quanto do caminho cada mecha percorre; `desce`: quanto ela atravessa a largura, de cima para baixo;
-    `solto`: afastamento da pele (m) ao longo do caminho (pontas no ar); `ponta`: onde a mecha começa a afinar;
+    `fileiras`/`colunas`: quantas mechas ao longo do caminho e na largura; `corre`: quanto do caminho cada uma percorre;
+    `desce`: quanto ela atravessa a largura, de cima para baixo; `mechas`: meia largura e grossura delas; `meio`: mechas
+    que descem retas debaixo do nariz; `solto`: afastamento da pele (m) ao longo do caminho (pontas no ar);
     `livre`: daqui em diante (0 a 1) o caminho não segue mais a pele, cai reto, `avanco` metros mais à frente no fim."""
     p = Peca()
     rng = np.random.default_rng(semente)
-    alturas = [0.5 + 0.5 * cam / max(camadas - 1, 1) for cam in range(camadas)]
-    aberta, fechada, miolo = 4, 6, (16, 8)
+    lados, miolo = 6, (16, 8)
     if LEVE[0]:
-        alturas, passos, n = [1.0], 5, int(n * 0.45)
-        mecha = (mecha[0] * 2.1, mecha[1] * 1.3)
-        aberta, fechada, miolo = 3, 4, (8, 6)
+        passos, lados, miolo = 5, 4, (8, 6)
+        fileiras, colunas = max(int(fileiras * 0.7 + 0.5), 2), max(int(colunas * 0.7 + 0.5), 1)
+        mechas = (mechas[0] * 1.45, mechas[1] * 1.3)
     K = 60
     c = curva(np.array(caminho, float), K)
     t = np.linspace(0, 1, K)
     amostra = lambda v: np.interp(t, np.linspace(0, 1, len(v)), v) if np.ndim(v) else np.full(K, float(v))
     larg, gross = amostra(larg), amostra(gross)
     solto = amostra(solto if solto is not None else 0.0)
+    fina = (larg / larg.max()) ** 0.55
+    metades = []
     for lado in (1, -1):
         x, y = r.xy(c[:, 0], c[:, 1])
         d2 = tangentes(np.stack([x, y], 1))
@@ -40,107 +55,108 @@ def bigode(r, caminho, larg, gross, n=26, camadas=3, corre=0.5, desce=0.5, solto
             zl = ql[0, 2]
 
         def lugar(s, v, alt):
-            """Ponto do bigode: s ao longo do caminho, v na largura (-1 em cima, 1 embaixo), alt = fração da grossura."""
+            """Ponto do bigode: s ao longo do caminho (negativo: passa do meio para o outro lado), v na largura (-1 em
+            cima, 1 embaixo), alt = fração da grossura."""
+            passa = np.minimum(s, 0) * 0.08
             s = np.clip(s, 0, 1)
             pos = lambda a: np.interp(s, t, a)
-            px = pos(x) + pos(perp[:, 0]) * pos(larg) * v
+            px = np.maximum(pos(x) + pos(perp[:, 0]) * pos(larg) * v, 0) + passa
             py = pos(y) + pos(perp[:, 1]) * pos(larg) * v
-            px = np.maximum(px, -0.003)
             q, nn = r.pele.frente(px * lado, py, 0.016)
             if livre is not None:
                 f = suave(livre - 0.12, livre + 0.05, s)[:, None]
                 zz = zl + avanco * np.clip((s - livre) / (1 - livre), 0, 1)
                 q = np.c_[q[:, :2], q[:, 2] * (1 - f[:, 0]) + zz * f[:, 0]]
                 nn = unit(nn * (1 - f) + nl * f)
-            h = pos(solto) + pos(gross) * np.sqrt(np.clip(1 - 0.85 * v * v, 0, 1)) * alt
+            h = pos(solto) + pos(gross) * np.sqrt(np.clip(1 - 0.85 * v * v, 0.1, 1)) * alt
             nn = unit(nn * np.array([1, 0.55, 1]))
             return q + nn * h[:, None], nn, q
 
-        # miolo: fecha os vãos entre as mechas
-        s = np.linspace(0, 0.97, miolo[0])
-        eixo, nn, q = lugar(s, np.zeros_like(s), 0.4)
-        fim = np.clip((1 - s) / 0.3, 0.05, 1) ** 0.6
-        v, f, uv, tt, aa = tubo(eixo, nn, np.interp(s, t, larg) * base * fim, np.interp(s, t, gross) * 0.42 * fim, miolo[1])
-        p.por("pelo", v, f, uv, np.full((len(v), 3), 0.5), np.repeat(q, miolo[1] + 1, 0))
-        for cam, alt in enumerate(alturas):
-            nk = n if cam < len(alturas) - 1 else int(n * 0.75)
-            centro = 5 if cam > 0 else 3
-            for i in range(nk + centro):
-                if i < nk:
-                    u = (i + rng.uniform(0.0, 1.0)) / nk
-                    s0 = u * (1 - corre * 0.7)
-                    lado_v = rng.uniform(-1, 1)
-                else:  # as do meio cobrem a emenda dos dois lados
-                    s0 = rng.uniform(0, 0.02)
-                    lado_v = -0.8 + 1.6 * (i - nk) / (centro - 1)
-                # perto do nariz os fios descem mais retos
-                abre = 0.45 + 0.55 * suave(0, 0.4, s0) if desce > 0.7 else 1.0
-                s1 = min(s0 + corre * abre * rng.uniform(0.8, 1.15), 1.0)
-                v0 = np.clip(lado_v - desce * 0.5, -0.95, 0.75)
-                v1 = np.clip(lado_v + desce * 0.5, -0.9, 0.97)
-                k = np.linspace(0, 1, passos)
-                eixo, nn, q = lugar(s0 + (s1 - s0) * k, v0 + (v1 - v0) * k ** 1.2, alt * (0.9 + 0.14 * np.sin(k * np.pi)))
-                forma = suave(0, 0.18, k) * 0.5 + 0.5
-                forma *= np.clip((1 - k) / (1 - ponta), 0.04, 1) ** 0.75
-                w = mecha[0] * rng.uniform(0.75, 1.25)
-                g = mecha[1] * rng.uniform(0.8, 1.2)
-                # só a casca de fora: por baixo a mecha encosta nas outras (as pontas no ar são fechadas)
-                no_ar = np.interp(s1, t, solto) > 0.002 or (livre is not None and s1 > livre)
-                v, f, uv, tt, aa = tubo(eixo, nn, w * forma, g * forma, fechada if no_ar else aberta, None if no_ar else (-0.35, np.pi + 0.35))
-                tom = rng.uniform(0.66, 0.98) * (0.64 + 0.36 * alt)
-                luz = 0.76 + 0.24 * np.clip(np.sin(aa), -0.6, 1)
-                raiz = 0.8 + 0.2 * suave(0, 0.35, tt)
-                cor = np.repeat((tom * luz * raiz)[:, None], 3, 1)
-                p.por("pelo", v, f, uv + rng.uniform(0, 1, 2), np.clip(cor, 0, 1), np.repeat(q, len(v) // passos, 0))
+        k = np.linspace(0, 0.97, miolo[0])
+        metades.append((lugar(k, np.zeros_like(k), 0.22), k))
+
+        def por(s0, v0, corre, desce, primeira):
+            """Uma mecha de (s0, v0), aparada onde o bigode acaba."""
+            fim = min(1.0, (1.0 - s0) / corre)
+            if fim < 0.3:
+                return
+            tk = np.linspace(0, 1, passos)
+            s, v = s0 + corre * fim * tk, v0 + desce * fim * tk
+            na_beira = v0 < -0.85  # nasce na pele, e não debaixo de outra mecha
+            sobe = np.full(passos, 0.62 if primeira else 0.40)
+            sobe += (1 - sobe[0]) * suave(0, 0.35 if primeira else 0.65, tk) + 0.04 * np.sin(tk * np.pi)
+            if na_beira:
+                sobe *= suave(-0.12, 0.10 if v0 < -1.05 else 0.22, tk)
+            eixo, nn, q = lugar(s, v, sobe)
+            w = mechas[0] * rng.uniform(0.85, 1.15) * np.interp(s, t, fina)
+            g = mechas[1] * rng.uniform(0.9, 1.1) * np.interp(s, t, fina)
+            no_ar = np.interp(s[-1], t, solto) > 0.002 or (livre is not None and s[-1] > livre)
+            mecha(p, eixo, nn, q, w, g, rng.uniform(0.84, 1.0), no_ar, lados, raiz=0.8 if primeira or na_beira else 0.64,
+                  comeco=0.4 if na_beira else 0.6, abre=0.2)
+
+        for i in range(fileiras):
+            for j in range(colunas):
+                s0 = (i + 0.5 * (j % 2) + rng.uniform(-0.18, 0.18)) / fileiras * (1 - corre * 0.72)
+                if i == 0:  # as duas metades se cruzam debaixo do nariz
+                    s0 = rng.uniform(-0.045, 0.0) + 0.5 * (j % 2) / fileiras * (1 - corre) * (desce > 1)
+                v0 = -0.96 + max(2.0 - desce, 0.0) * j / max(colunas - 1, 1) + rng.uniform(-0.06, 0.06)
+                por(s0, v0, corre * rng.uniform(0.85, 1.18), desce, i == 0)
+        for j in range(meio):  # por cima da emenda
+            por(-0.05 + 0.07 * j / max(meio - 1, 1) + rng.uniform(0, 0.012), -1.1 + rng.uniform(-0.04, 0.04), corre * 0.3, desce + 0.1, True)
+    # miolo, de uma ponta à outra: fecha os vãos entre as mechas
+    (e1, n1, q1), k = metades[0]
+    e2, n2, q2 = metades[1][0]
+    eixo, nn, q, s = np.vstack([e2[:0:-1], e1]), np.vstack([n2[:0:-1], n1]), np.vstack([q2[:0:-1], q1]), np.r_[k[:0:-1], k]
+    fim = np.clip((1 - s) / 0.3, 0.05, 1) ** 0.6
+    v, f, uv, tt, aa = tubo(eixo, nn, np.interp(s, t, larg) * base * fim, np.interp(s, t, gross) * 0.34 * fim, miolo[1])
+    p.por("pelo", v, f, uv, np.full((len(v), 3), 0.46), np.repeat(q, miolo[1] + 1, 0))
     return p
 
 
 @peca("bigode_01")
 def fino(r):
-    return bigode(r, [(0.06, 0.6), (0.45, 0.58), (0.85, 0.7), (1.12, 0.95)], [0.0022, 0.0030, 0.0027, 0.0008],
-                  [0.0024, 0.0032, 0.0028, 0.001], n=16, camadas=2, corre=0.35, desce=0.8, mecha=(0.0016, 0.0011), base=0.75, passos=6)
+    return bigode(r, [(0.05, 0.62), (0.45, 0.58), (0.85, 0.7), (1.14, 0.98)], [0.0016, 0.0031, 0.0029, 0.0008],
+                  [0.0022, 0.0033, 0.0030, 0.001], 7, 2, 0.36, 0.7, (0.0021, 0.0012), base=0.75, passos=7)
 
 
 @peca("bigode_02")
 def cheio(r):
-    return bigode(r, [(0.0, 0.5), (0.45, 0.55), (0.9, 0.85), (1.2, 1.25)], [0.0110, 0.0118, 0.0098, 0.003],
-                  [0.0095, 0.0098, 0.0078, 0.003], n=24, corre=0.3, desce=1.5, mecha=(0.0032, 0.0022), base=0.85, semente=2)
+    return bigode(r, [(0.0, 0.5), (0.45, 0.55), (0.9, 0.85), (1.2, 1.25)], [0.0112, 0.0118, 0.0098, 0.003],
+                  [0.0095, 0.0098, 0.0078, 0.003], 11, 2, 0.36, 1.5, (0.0044, 0.0024), base=0.72, semente=2, meio=2)
 
 
 @peca("bigode_03")
 def guidao(r):
     return bigode(r, [(0.0, 0.42), (0.45, 0.55), (0.95, 0.85), (1.3, 0.85), (1.52, 0.35), (1.46, -0.2), (1.28, -0.12)],
-                  [0.0080, 0.0088, 0.0068, 0.0042, 0.0030, 0.0021, 0.0009], [0.0085, 0.0098, 0.0082, 0.0052, 0.0034, 0.0024, 0.001],
-                  n=16, camadas=2, corre=0.5, desce=0.35, solto=[0, 0, 0.001, 0.004, 0.006, 0.006, 0.006], mecha=(0.0031, 0.0023), semente=3, passos=10)
+                  [0.0082, 0.0092, 0.0074, 0.0048, 0.0033, 0.0023, 0.0009], [0.0088, 0.0100, 0.0085, 0.0056, 0.0036, 0.0025, 0.001],
+                  6, 4, 0.46, 0.45, (0.0036, 0.0024), solto=[0, 0, 0.001, 0.004, 0.006, 0.006, 0.006], semente=3, passos=12)
 
 
 @peca("bigode_04")
 def morsa(r):
     return bigode(r, [(0.0, 0.78), (0.5, 0.95), (0.95, 1.25), (1.25, 1.75)], [0.0200, 0.021, 0.0185, 0.007],
-                  [0.0135, 0.0145, 0.012, 0.005], n=26, corre=0.26, desce=1.5, mecha=(0.0046, 0.0031), base=0.9, semente=4)
+                  [0.0135, 0.0145, 0.012, 0.005], 11, 2, 0.30, 1.55, (0.0060, 0.0032), base=0.76, semente=4, passos=11, meio=3)
 
 
 @peca("bigode_05")
 def ferradura(r):
     return bigode(r, [(0.0, 0.42), (0.5, 0.48), (0.93, 0.7), (1.1, 1.1), (1.0, 1.75), (0.82, 2.4)],
-                  [0.0078, 0.0088, 0.0090, 0.0088, 0.0082, 0.005], [0.008, 0.0088, 0.0085, 0.008, 0.007, 0.004],
-                  n=24, corre=0.24, desce=0.8, mecha=(0.0034, 0.0023), semente=5, passos=7)
+                  [0.0080, 0.0092, 0.0094, 0.0092, 0.0084, 0.004], [0.0082, 0.0090, 0.0088, 0.0084, 0.0074, 0.0035],
+                  12, 3, 0.27, 0.9, (0.0040, 0.0024), semente=5, passos=9, meio=1)
 
 
 @peca("bigode_06")
 def pontas_longas(r):
-    return bigode(r, [(0.06, 0.42), (0.5, 0.5), (0.95, 0.75), (1.12, 1.25), (1.06, 2.1), (0.98, 3.2), (0.92, 4.6)],
-                  [0.0048, 0.0062, 0.0062, 0.0055, 0.0046, 0.0036, 0.001], [0.0052, 0.0064, 0.0062, 0.0055, 0.0048, 0.0036, 0.0012],
-                  n=14, camadas=2, corre=0.5, desce=0.25, solto=[0, 0, 0, 0.001, 0.002, 0.003, 0.003], mecha=(0.0028, 0.0021), semente=6,
-                  passos=10, livre=0.36, avanco=0.004)
+    return bigode(r, [(0.0, 0.42), (0.5, 0.5), (0.95, 0.75), (1.12, 1.25), (1.06, 2.1), (0.98, 3.2), (0.92, 4.6)],
+                  [0.0050, 0.0068, 0.0068, 0.0060, 0.0050, 0.0038, 0.001], [0.0054, 0.0070, 0.0068, 0.0060, 0.0052, 0.0038, 0.0012],
+                  7, 3, 0.42, 0.35, (0.0034, 0.0022), solto=[0, 0, 0, 0.001, 0.002, 0.003, 0.003], semente=6, passos=12, livre=0.36, avanco=0.004)
 
 
 @peca("bigode_07")
 def imperial(r):
     return bigode(r, [(0.0, 0.5), (0.5, 0.62), (0.95, 0.75), (1.28, 0.48), (1.52, -0.1), (1.64, -0.75)],
-                  [0.0090, 0.0112, 0.0112, 0.0098, 0.0082, 0.0055], [0.0095, 0.0118, 0.0115, 0.0098, 0.0078, 0.005],
-                  n=22, camadas=2, corre=0.4, desce=0.3, solto=[0, 0, 0, 0.002, 0.004, 0.007], mecha=(0.0038, 0.0027), semente=7, passos=9,
-                  ponta=0.15)
+                  [0.0092, 0.0114, 0.0114, 0.0100, 0.0080, 0.0030], [0.0095, 0.0118, 0.0115, 0.0098, 0.0076, 0.003],
+                  7, 4, 0.42, 0.40, (0.0044, 0.0026), solto=[0, 0, 0, 0.002, 0.004, 0.007], semente=7, passos=10)
 
 
 def tranca(p, eixo, fora, raio, voltas, cor=(0.86, 0.86, 0.86), apoio=None, passos=8, fim=0.7, materia="pelo"):
@@ -176,8 +192,8 @@ def anel(p, c, eixo, raio, alto, materia="metal", cor=(1, 1, 1), apoio=None, lad
 
 @peca("bigode_08")
 def trancado(r):
-    p = bigode(r, [(0.0, 0.5), (0.5, 0.58), (0.95, 0.85), (1.14, 1.35)], [0.0092, 0.0105, 0.0095, 0.006],
-               [0.0092, 0.0105, 0.0095, 0.007], n=20, camadas=2, corre=0.45, desce=0.4, mecha=(0.0034, 0.0024), semente=8, passos=8)
+    p = bigode(r, [(0.0, 0.5), (0.5, 0.58), (0.95, 0.85), (1.14, 1.35)], [0.0092, 0.0106, 0.0096, 0.006],
+               [0.0092, 0.0105, 0.0095, 0.007], 5, 4, 0.48, 0.45, (0.0040, 0.0024), semente=8)
     for lado in (1, -1):
         x, y = r.xy(np.array([1.1, 1.17, 1.12, 1.05, 1.0]), np.array([1.05, 1.5, 2.3, 3.2, 4.1]))
         q, nn = r.pele.frente(x[:2] * lado, y[:2], 0.016)
@@ -185,7 +201,7 @@ def trancado(r):
         eixo = np.stack([x * lado, y, [z0, z1, z1 + 0.003, z1 + 0.003, z1 + 0.001]], 1)
         c = tranca(p, eixo, nn[1] * [0.6, 0, 1], 0.0082, 4.2, apoio=q[1])
         fim, d = c[-1], unit(c[-1] - c[-3])
-        anel(p, c[-4], d, 0.0062, 0.010, apoio=q[1])
+        anel(p, c[-4], d, 0.0076, 0.010, apoio=q[1])
         # tufo depois do anel
         rng = np.random.default_rng(80)
         fios, lados, cheio = (4, 3, 1.5) if LEVE[0] else (7, 5, 1.0)
@@ -234,26 +250,33 @@ class Queixo:
         return r[0], unit(r[1])
 
 
-def barba(r, alto, baixo, gross, cair=((0, 0.0), (90, 0.0)), fecha=0.0, n=230, camadas=3, comp=0.4, mecha=(0.0036, 0.0024),
-          semente=1, passos=7, de=0.0, frente=0.0, tufo=0.35, beira=0.35):
-    """Barba feita de mechas sobre o queixo. `alto`/`baixo`: contorno de cima e de baixo, pares (th, ph) de um lado;
-    `gross`: grossura (th, m); `cair`: quanto a barba pende depois do contorno de baixo (th, m), fechando `fecha` (0 a 1)
-    para o meio e indo `frente` metros à frente; `de`: ângulo em que começa (costeletas); `comp`: tamanho das mechas."""
-    p = Peca()
+def barba(r, alto, baixo, gross, cair=((0, 0.0), (90, 0.0)), fecha=0.0, comp=0.040, mechas=(0.0052, 0.0024), linhas=6,
+          semente=1, passos=9, de=0.0, frente=0.0, varre=34.0, aperto=0.80, beira=0.30, p=None):
+    """Barba feita de mechas sobre o queixo. `alto`/`baixo`: contorno de cima e de baixo, pares (th, ph) de um lado, com a
+    orelha em th = 86 (cada corpo estica até a dele); `gross`: grossura (th, m); `cair`: quanto a barba pende depois do
+    contorno de baixo (th, m), fechando `fecha` (0 a 1) para o meio e indo `frente` metros à frente; `de`: ângulo em que
+    começa (costeletas); `comp`: tamanho das mechas (m); `mechas`: meia largura e grossura; `linhas`: quantas fileiras,
+    da de cima para a de baixo; `varre`: quanto as mechas da bochecha correm para a frente (graus); `aperto`: distância
+    entre as vizinhas, em larguras; `p`: a peça que recebe as mechas, se já houver uma."""
+    p = p or Peca()
     rng = np.random.default_rng(semente)
-    por_camada = n // camadas
-    alturas = [0.55 + 0.45 * cam / max(camadas - 1, 1) for cam in range(camadas)]
-    aberta, fechada, folha = 4, 6, (22, 48, 12, 7)
+    lados, folha = 6, (22, 52, 12, 7)
     if LEVE[0]:
-        alturas, passos, por_camada = [1.0], 5, int(por_camada * 0.62)
-        mecha = (mecha[0] * 1.8, mecha[1] * 1.3)
-        aberta, fechada, folha = 3, 4, (10, 22, 6, 4)
+        passos, lados, folha = 5, 4, (10, 22, 6, 4)
+        mechas = (mechas[0] * 1.5, mechas[1] * 1.3)
+        linhas = max(int(linhas * 0.62 + 0.5), 2)
+        comp = comp * 1.15
     qx = Queixo(r)
+    # a orelha do corpo feminino fica mais atrás
+    lim = 45.0
     ate = max(a for a, _ in alto)
-    tab = lambda pares, th: np.interp(np.abs(th), [a for a, _ in pares], [b for _, b in pares])
+    k_or = (r.m["orelha_th"] - lim) / (86.0 - lim) if ate > 80 else 1.0
+    no = lambda th: np.where(np.abs(th) > lim, lim + (np.abs(th) - lim) / k_or, np.abs(th))  # ângulo do corpo -> do contorno
+    tab = lambda pares, th: np.interp(no(th), [a for a, _ in pares], [b for _, b in pares])
+    ate = lim + (ate - lim) * k_or if ate > lim else ate
 
     def lugar(th, w, alt):
-        """w: 0 = contorno de cima, 1 = contorno de baixo, até 2 = ponta do que pende. alt = fração da grossura."""
+        """w: 0 = contorno de cima, 1 = contorno de baixo, 2 = fim do que pende. alt = fração da grossura."""
         th, w, alt = np.broadcast_arrays(np.asarray(th, float), np.asarray(w, float), np.asarray(alt, float))
         u, b = tab(alto, th), tab(baixo, th)
         q, nn = qx.em(th, u + (b - u) * np.minimum(w, 1.0))
@@ -261,103 +284,134 @@ def barba(r, alto, baixo, gross, cair=((0, 0.0), (90, 0.0)), fecha=0.0, n=230, c
         g = tab(gross, th)
         solta = np.clip(L / 0.012, 0, 1)
         g = g * (beira + (1 - beira) * suave(0, 0.3, w)) * (1 - (1 - solta) * 0.55 * suave(0.7, 1.0, w))
-        lateral = suave(ate, ate - 14, np.abs(th)) * (suave(de - 1, de + 9, np.abs(th)) if de > 0 else 1.0)
-        g = g * (0.35 + 0.65 * lateral)
+        lateral = suave(ate, ate - 16, np.abs(th)) * (suave(de - 1, de + 9, np.abs(th)) if de > 0 else 1.0)
+        g = g * (0.22 + 0.78 * lateral)
         nn = unit(nn * np.array([1, 0.6, 1]))
         pos = q + nn * (g * alt)[..., None]
-        k = np.clip(w - 1.0, 0, 1)
+        k = np.clip(w - 1.0, 0, 1.6)
         pos = pos.copy()
-        pos[..., 0] *= 1 - fecha * k ** 1.15
+        pos[..., 0] *= 1 - fecha * np.where(k < 1, k ** 1.15, 1 + 0.4 * (k - 1))
         pos[..., 1] -= k * L * (0.72 + 0.28 * np.clip(alt, 0, 1))
-        pos[..., 2] += frente * np.sin(k * np.pi * 0.6) - k ** 2 * 0.012 * np.clip(L / 0.05, 0, 1)
+        pos[..., 2] += frente * np.sin(np.minimum(k, 1) * np.pi * 0.6) - k ** 2 * 0.012 * np.clip(L / 0.05, 0, 1)
         fora = unit(np.where((k > 0)[..., None], nn * np.array([1, 0.2, 1]), nn))
         return pos, fora, q
 
-    # miolo: uma folha por baixo das mechas, para a pele não aparecer entre elas
+    # miolo: uma folha escura por baixo das mechas, para a pele não aparecer entre elas
     for lado in ((1, -1) if de > 0 else (0,)):
         th = np.linspace(de + 3, ate - 2, folha[0]) * lado if lado else np.linspace(-ate + 2, ate - 2, folha[1])
-        w = np.r_[np.linspace(0.03, 1, folha[2]), np.linspace(1.12, 1.86, folha[3])]
+        w = np.r_[np.linspace(0.05, 1, folha[2]), np.linspace(1.12, 1.8, folha[3])]
         A, W = np.meshgrid(th, w, indexing="ij")
-        pos, fora, q = lugar(A, W, 0.55)
+        pos, fora, q = lugar(A, W, 0.45 * suave(-0.02, 0.2, W))
         f = grade(len(th), len(w))
         v = pos.reshape(-1, 3)
         nn = fora.reshape(-1, 3)
         fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
         if (fn * nn[f[:, 0]]).sum() < 0:
             f = f[:, ::-1]
-        p.por("pelo", v, f, np.stack([A.ravel() * 0.09, W.ravel() * 3], 1), np.full((len(v), 3), 0.6), q.reshape(-1, 3), nn)
-    larg = ate - de
-    for cam, alt in enumerate(alturas):
-        for i in range(por_camada):
-            # espalhadas por igual (sequência de baixa discrepância), com um pouco de sorteio
-            a = (i * 0.754877666 + rng.uniform(0, 0.06) + cam * 0.37) % 1.0
-            b = (i * 0.569840291 + rng.uniform(0, 0.06) + cam * 0.61) % 1.0
-            if de > 0:
-                lado = 1 if i % 2 else -1
-                th0 = lado * (de + larg * (0.04 + 0.92 * a))
-            else:
-                th0 = (a * 2 - 1) * ate * 0.97
-            L = tab(cair, th0)
-            u0, b0 = tab(alto, th0), tab(baixo, th0)
-            pele_m = np.radians(u0 - b0) * 0.10
-            total = 1.0 + (0.98 if L > 0.004 else 0.0)
-            # mais mechas onde há mais comprimento: em cima da pele e no que pende
-            w0 = b * (1.0 + (0.62 * min(L / 0.05, 1.0) if L > 0.004 else 0.0)) * (0.93 if L <= 0.004 else 1.0)
-            tam = comp * rng.uniform(0.8, 1.2)
-            w1 = min(w0 + tam * (0.045 / max(pele_m, 0.02) if w0 < 1 else 1.0), total)
-            k = np.linspace(0, 1, passos)
-            puxa = -th0 * 0.10 * tufo if L > 0.004 else th0 * 0.05
-            th_ = th0 + (puxa + rng.uniform(-3.0, 3.0)) * k + rng.uniform(-1.5, 1.5) * np.sin(k * np.pi)
-            eixo, nn, q = lugar(th_, w0 + (w1 - w0) * k, alt * (0.86 + 0.2 * np.sin(k * np.pi * 0.9)))
-            forma = (suave(0, 0.2, k) * 0.5 + 0.5) * np.clip((1 - k) / 0.68, 0.05, 1) ** 0.75
-            pende = w1 > 1.05
-            esc = rng.uniform(0.8, 1.25) * (1.25 if pende else 1.0)
-            v, f, uv, tt, aa = tubo(eixo, nn, mecha[0] * esc * forma, mecha[1] * esc * forma, fechada if pende else aberta, None if pende else (-0.35, np.pi + 0.35))
-            tom = rng.uniform(0.72, 1.0) * (0.84 + 0.16 * (alt - 0.55) / 0.45)
-            luz = 0.76 + 0.24 * np.clip(np.sin(aa), -0.6, 1)
-            raiz = 0.8 + 0.2 * suave(0, 0.35, tt)
-            p.por("pelo", v, f, uv + rng.uniform(0, 1, 2), np.clip(np.repeat((tom * luz * raiz)[:, None], 3, 1), 0, 1), np.repeat(q, len(v) // passos, 0))
+        p.por("pelo", v, f, np.stack([A.ravel() * 0.09, W.ravel() * 3], 1),
+              np.repeat((0.46 + 0.26 * suave(0.35, 0.0, W.ravel()))[:, None], 3, 1), q.reshape(-1, 3), nn)
+
+    raio = 0.108  # do meio da boca à pele, em média
+    grau = np.degrees(1.0 / raio)
+    passo_th = mechas[0] * 2 * aperto * grau
+    for linha in range(linhas):
+        # as fileiras de cima, junto da bochecha, são mais finas e curtas
+        fino = 0.72 + 0.28 * suave(0, 1.6, linha)
+        colunas = np.arange(-ate + 1.5, ate - 1.0, passo_th * (0.85 + 0.15 * fino)) + (linha % 2) * passo_th * 0.5
+        for th0 in colunas + rng.uniform(-0.22, 0.22, len(colunas)) * passo_th:
+            if abs(th0) > ate - 1.5 or (de > 0 and abs(th0) < de + 1.5):
+                continue
+            u0, b0, L0 = float(tab(alto, th0)), float(tab(baixo, th0)), float(tab(cair, th0))
+            pele_m = max(np.radians(u0 - b0) * raio, 0.010)
+            tudo = pele_m + (L0 if L0 > 0.004 else 0.0)
+            costeleta = float(suave(ate - 16, ate - 5, abs(th0)))
+            tam = comp * rng.uniform(0.85, 1.2) * (0.80 + 0.20 * fino) * (1 - 0.35 * costeleta)
+            # cada fileira nasce mais embaixo; a última acaba junto do contorno, umas mechas antes e outras depois
+            nasce = (linha + rng.uniform(-0.15, 0.25)) / max(linhas - 1, 1) * max(tudo - comp * 0.8, 0.0)
+            if linha == 0:  # a beira de cima não é uma linha certinha
+                nasce = rng.uniform(-0.006, 0.004)
+            tam = min(tam, tudo - nasce + comp * (rng.uniform(-0.05, 0.22) if L0 > 0.004 else 0.06))
+            if tam < 0.012:
+                continue
+            larg = mechas[0] * rng.uniform(0.82, 1.18) * fino * (1 - 0.40 * costeleta)
+            # caminho: desce e, na bochecha, corre para a frente
+            sent = np.radians(varre) * float(suave(14, 48, abs(th0))) * (1 - 0.55 * costeleta) + rng.uniform(-0.10, 0.10)
+            ds = tam / (passos - 1)
+            th, w = th0, nasce / pele_m if nasce < pele_m else 1.0 + (nasce - pele_m) / max(L0, 1e-4)
+            cam = [(th, w)]
+            for i in range(passos - 1):
+                L = float(tab(cair, th))
+                hp = max(np.radians(float(tab(alto, th) - tab(baixo, th))) * raio, 0.010)
+                if w < 1.0:
+                    w2 = w + ds * np.cos(sent) / hp
+                    w = 1.0 + (w2 - 1.0) * hp / max(L, 0.004) if w2 > 1.0 else w2
+                else:
+                    w += ds / max(L, 0.004)
+                    sent *= 0.8
+                th -= np.sign(th0) * ds * np.sin(sent) * grau
+                cam.append((th, w))
+            cam = np.array(cam)
+            t = np.linspace(0, 1, passos)
+            # nasce debaixo da mecha de cima e acaba por cima da de baixo
+            sobe = 0.42 + 0.58 * suave(0, 0.75, t) - 0.10 * suave(0.8, 1.0, t)
+            abre = float(np.clip(0.014 / tam, 0.15, 0.6))
+            if linha == 0:  # e as mechas dela saem da pele
+                sobe = -0.12 + 1.02 * suave(0, abre * 1.3, t)
+            eixo, nn, q = lugar(cam[:, 0] + np.sign(rng.uniform(-1, 1)) * rng.uniform(0, 1.4) * np.sin(t * np.pi), cam[:, 1], sobe)
+            mecha(p, eixo, nn, q, larg, mechas[1] * (larg / mechas[0]) ** 0.7, rng.uniform(0.84, 1.0), bool(cam[-1, 1] > 1.05), lados,
+                  raiz=0.78 if linha == 0 else 0.62, comeco=0.12 if linha == 0 else 0.6, abre=abre if linha == 0 else 0.3)
     return p
 
 
-CONTORNO = [(0, -13), (14, -12), (24, -6), (32, 1), (45, 5), (58, 13), (70, 23), (79, 31), (86, 34)]
-DEBAIXO = [(0, -60), (30, -58), (55, -48), (72, -34), (86, -12)]
+## Contornos com a orelha em 86 graus; os três últimos pontos de cima são a costeleta, que sobe até o cabelo.
+CONTORNO = [(0, -13), (14, -12), (24, -6), (32, 1), (45, 6), (58, 13), (68, 21), (75, 30), (79, 40), (82, 46), (86, 47)]
+DEBAIXO = [(0, -33), (16, -32), (32, -33), (48, -33), (60, -32), (72, -28), (80, -15), (86, 4)]
+
+
+def papada(p, r, gross, semente):
+    """A barba que cobre a pele por baixo do queixo, de um lado ao outro do maxilar."""
+    return barba(r, [(0, -29), (30, -29), (56, -27)], [(0, -54), (30, -53), (56, -46)], [(0, gross), (40, gross * 0.8), (56, gross * 0.5)],
+                 comp=0.026, mechas=(0.0060, 0.0024), linhas=3, semente=semente, passos=6, p=p)
 
 
 @peca("barba_01")
 def barba_curta(r):
-    return barba(r, CONTORNO, DEBAIXO, [(0, 0.0085), (30, 0.0075), (60, 0.0055), (88, 0.0035)], n=360, comp=0.34, mecha=(0.0033, 0.0021), semente=21)
+    p = barba(r, CONTORNO, DEBAIXO, [(0, 0.0110), (30, 0.0095), (60, 0.0065), (88, 0.0042)],
+              cair=[(0, 0.013), (30, 0.011), (55, 0.008), (72, 0.005), (80, 0.0), (88, 0.0)],
+              fecha=0.10, comp=0.040, mechas=(0.0060, 0.0025), linhas=5, semente=21, frente=0.001)
+    return papada(p, r, 0.009, 121)
 
 
 @peca("barba_02")
 def barba_longa(r):
-    return barba(r, CONTORNO, [(0, -36), (30, -36), (55, -32), (72, -24), (86, -8)],
-                 [(0, 0.017), (30, 0.016), (60, 0.0105), (88, 0.004)], cair=[(0, 0.088), (25, 0.080), (50, 0.050), (70, 0.022), (88, 0.004)],
-                 fecha=0.42, n=400, comp=0.46, mecha=(0.0046, 0.0030), semente=22, passos=8, frente=0.004)
+    return barba(r, CONTORNO, [(0, -26), (30, -27), (55, -29), (72, -26), (80, -12), (86, 6)],
+                 [(0, 0.017), (30, 0.016), (60, 0.0105), (88, 0.0045)], cair=[(0, 0.108), (25, 0.098), (50, 0.056), (70, 0.018), (80, 0.0), (88, 0.0)],
+                 fecha=0.42, comp=0.066, mechas=(0.0076, 0.0033), linhas=7, semente=22, passos=11, frente=0.003, varre=26.0)
 
 
 @peca("barba_03")
 def cavanhaque(r):
-    return barba(r, [(0, -13), (14, -12), (24, -8), (29, -14)], [(0, -36), (18, -36), (29, -33)],
-                 [(0, 0.0115), (18, 0.0095), (29, 0.004)], cair=[(0, 0.034), (12, 0.027), (22, 0.010), (29, 0.002)],
-                 fecha=0.6, n=140, comp=0.55, mecha=(0.0034, 0.0023), semente=23, passos=7, frente=0.004)
+    return barba(r, [(0, -13), (14, -12), (24, -8), (29, -14)], [(0, -27), (18, -27), (29, -27)],
+                 [(0, 0.0120), (18, 0.0100), (29, 0.0045)], cair=[(0, 0.056), (10, 0.050), (20, 0.030), (29, 0.008)],
+                 fecha=0.5, comp=0.044, mechas=(0.0056, 0.0025), linhas=5, semente=23, passos=9, frente=0.003, varre=20.0)
 
 
 @peca("barba_05")
 def barba_trancada(r):
-    p = barba(r, CONTORNO, [(0, -40), (30, -40), (55, -38), (72, -28), (86, -10)],
-              [(0, 0.0125), (30, 0.0115), (60, 0.0075), (88, 0.0035)], cair=[(0, 0.024), (25, 0.018), (45, 0.010), (70, 0.004), (88, 0.0)],
-              fecha=0.5, n=330, comp=0.42, mecha=(0.0040, 0.0026), semente=25, passos=7, frente=0.002)
+    p = barba(r, CONTORNO, DEBAIXO,
+              [(0, 0.0135), (30, 0.0120), (60, 0.0078), (88, 0.0042)], cair=[(0, 0.030), (25, 0.024), (45, 0.014), (70, 0.006), (80, 0.0), (88, 0.0)],
+              fecha=0.5, comp=0.044, mechas=(0.0062, 0.0027), linhas=5, semente=25, frente=0.001)
+    papada(p, r, 0.009, 125)
     qx = Queixo(r)
-    q, nn = qx.em([0.0], [-40.0])
+    q, nn = qx.em([0.0], [-36.0])
     o = q[0]
-    eixo = o + np.array([[0, 0.004, 0.004], [0, -0.016, 0.008], [0, -0.045, 0.010], [0, -0.075, 0.007], [0, -0.100, 0.002]])
+    eixo = o + np.array([[0, 0.004, 0.004], [0, -0.018, 0.006], [0, -0.047, 0.007], [0, -0.077, 0.004], [0, -0.102, 0.000]])
     c = tranca(p, eixo, [0, 0, 1.0], 0.0165, 4.0, apoio=o, fim=0.62)
     ponta(p, c, 0.0128, o, 0.034, 82)
     for lado in (1, -1):
-        q, nn = qx.em([30.0 * lado], [-38.0])
+        q, nn = qx.em([31.0 * lado], [-34.0])
         o = q[0] + nn[0] * 0.006
-        eixo = o + np.array([[0, 0.003, 0], [-0.002 * lado, -0.016, 0.003], [-0.006 * lado, -0.038, 0.003], [-0.009 * lado, -0.056, 0.0]])
+        eixo = o + np.array([[0, 0.003, 0], [-0.002 * lado, -0.018, 0.003], [-0.006 * lado, -0.040, 0.003], [-0.009 * lado, -0.058, 0.0]])
         c = tranca(p, eixo, unit(nn[0] * [1, 0, 1]), 0.0095, 3.4, apoio=q[0], fim=0.65)
         ponta(p, c, 0.0084, q[0], 0.020, 83)
     return p
@@ -381,6 +435,6 @@ def ponta(p, c, raio, apoio, comp, semente):
 
 @peca("barba_06")
 def costeletas(r):
-    return barba(r, [(32, -12), (40, 0), (52, 9), (66, 20), (78, 31), (86, 35)], [(32, -26), (44, -36), (58, -40), (72, -34), (86, -10)],
-                 [(32, 0.006), (45, 0.0115), (62, 0.0125), (76, 0.009), (88, 0.004)], cair=[(32, 0.0), (50, 0.008), (62, 0.012), (74, 0.006), (88, 0)],
-                 n=250, comp=0.42, mecha=(0.0040, 0.0027), semente=26, de=32.0, tufo=0.0)
+    return barba(r, [(32, -12), (40, 0), (52, 9), (64, 18), (74, 31), (79, 41), (82, 46), (86, 47)], [(32, -20), (42, -30), (54, -33), (64, -32), (72, -28), (80, -15), (86, 5)],
+                 [(32, 0.005), (45, 0.0110), (62, 0.0125), (76, 0.009), (88, 0.0045)], cair=[(32, 0.004), (44, 0.012), (58, 0.018), (70, 0.012), (80, 0.0), (88, 0)],
+                 comp=0.046, mechas=(0.0062, 0.0027), linhas=5, semente=26, de=32.0, varre=16.0)

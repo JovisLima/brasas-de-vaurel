@@ -89,7 +89,7 @@ const PESCOCO := {
 ## Cor da pintura do rosto e dos panos.
 const TINTAS := {
 	"carvao": {"nome": "Carvão", "cor": Color(0.13, 0.12, 0.13)},
-	"osso": {"nome": "Branco-osso", "cor": Color(0.93, 0.9, 0.82)},
+	"osso": {"nome": "Branco-osso", "cor": Color(1.2, 1.14, 1.0)},
 	"ocre": {"nome": "Vermelho-ocre", "cor": Color(0.66, 0.17, 0.11)},
 	"brasa": {"nome": "Brasa", "cor": Color(0.93, 0.45, 0.13)},
 	"musgo": {"nome": "Verde-musgo", "cor": Color(0.32, 0.45, 0.2)},
@@ -118,12 +118,16 @@ const PECAS := ["barba", "bigode", "cabeca", "olhos", "orelhas", "pescoco"]
 const SOBRE_O_CABELO := ["cabeca", "olhos"]
 ## Somem debaixo do elmo e o colar some debaixo de qualquer peitoral (Equipamento.armadura).
 const SOB_O_ELMO := ["cabeca", "orelhas"]
+## Armaduras em que o elmo é um chapéu e deixa as orelhas à mostra, com os brincos.
+const CHAPEUS := ["gibao_la", "gibao_casca"]
 const SOB_O_PEITORAL := ["pescoco"]
 ## As outras são pequenas demais para a sombra delas aparecer na partida.
 const COM_SOMBRA := ["barba", "cabeca"]
 ## Ossos que podem levar cada peça.
 const PELE_CABECA := ["Head", "HeadTop_End", "Neck"]
 const PELE_PESCOCO := ["Neck", "Spine2", "Spine1", "LeftShoulder", "RightShoulder", "LeftArm", "RightArm"]
+## A cor do cabelo multiplica a textura dele, que é areia e não branca: as barbas e bigodes levam o mesmo tom.
+const PELO := Color(0.86, 0.835, 0.785)
 ## Quanto a pintura e as cicatrizes ficam para fora da pele (m).
 const FORA_MARCA := 0.0010
 const FORA_PINTURA := 0.0016
@@ -193,7 +197,7 @@ static func vestir(n: Node3D, skel: Skeleton3D, corpo_mi: MeshInstance3D, para_c
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for s in malha.get_surface_count():
 			mi.set_surface_override_material(s, _material(malha.surface_get_name(s), cor_pelo, String(d["metal"]), String(d["tinta"])))
-	var tampa: Array = n.get_meta("tampa_adornos", [false, false])
+	var tampa: Array = n.get_meta("tampa_adornos", [false, ""])
 	com_armadura(n, tampa[0], tampa[1])
 
 
@@ -237,15 +241,18 @@ static func esconde_elmo(modelo: Node) -> bool:
 	return bool(modelo.get_meta("esconde_elmo", false))
 
 
-## Com armadura: o elmo esconde o que vai na cabeça e o peitoral, o colar. O elmo também esconde o cabelo: a peça dos
-## olhos volta a ser a justa na pele, senão a tira sairia para fora dele.
-static func com_armadura(modelo: Node, elmo: bool, peitoral: bool) -> void:
+## Com armadura: o elmo esconde o que vai na cabeça e o peitoral (o id da armadura que tem um), o colar. O elmo também
+## esconde o cabelo: a peça dos olhos volta a ser a justa na pele, senão a tira sairia para fora dele. As barbas que
+## passam do queixo dobram para a frente e caem por cima do peitoral, cada armadura com a medida dela (assar_adornos).
+static func com_armadura(modelo: Node, elmo: bool, peitoral: String) -> void:
 	modelo.set_meta("tampa_adornos", [elmo, peitoral])  # para os que forem trocados depois (vestir)
-	for mi in modelo.find_children("Adorno_*", "MeshInstance3D", true, false):
+	for mi: MeshInstance3D in modelo.find_children("Adorno_*", "MeshInstance3D", true, false):
 		var campo := String(mi.name).trim_prefix("Adorno_")
-		(mi as MeshInstance3D).visible = not (elmo and campo in SOB_O_ELMO) and not (peitoral and campo in SOB_O_PEITORAL)
+		mi.visible = not (elmo and campo in SOB_O_ELMO and not (campo == "orelhas" and peitoral in CHAPEUS)) and not (peitoral != "" and campo in SOB_O_PEITORAL)
 		if mi.has_meta("malhas"):
-			(mi as MeshInstance3D).mesh = mi.get_meta("malhas")[1 if elmo else 0]
+			mi.mesh = mi.get_meta("malhas")[1 if elmo else 0]
+		if mi.get_blend_shape_count() > 0:
+			mi.set_blend_shape_value(0, float((mi.mesh.get_meta("peito", {}) as Dictionary).get(peitoral, 0.0)))
 
 
 # ---------------------------------------------------------------- materiais
@@ -267,11 +274,12 @@ static func _material(materia: String, cor_pelo: Color, metal: String, tinta: St
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
 	m.albedo_color = Color(cor, 1.0)
-	m.rim_enabled = true
+	m.rim_enabled = materia != "pelo"  # o cabelo não tem
 	m.rim = 0.3
 	m.rim_tint = 0.75
 	match materia:
 		"pelo":
+			m.albedo_color = Color(cor.r * PELO.r, cor.g * PELO.g, cor.b * PELO.b)
 			m.albedo_texture = load(PASTA + "fios.res")
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		"metal":

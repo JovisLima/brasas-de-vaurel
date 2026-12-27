@@ -7,7 +7,7 @@ const LADO := 128
 ## Campo -> [giro do personagem, ponto olhado a partir do osso da cabeça (x = esquerda dele, y, z = frente), quadro (m)].
 const QUADROS := {
 	"bigode": [0.0, Vector3(0, 0.05, 0.08), 0.20],
-	"barba": [0.45, Vector3(0, 0.012, 0.07), 0.29],
+	"barba": [0.45, Vector3(0, -0.004, 0.07), 0.32],
 	"marca": [0.0, Vector3(0, 0.085, 0.05), 0.24],
 	"rosto": [0.0, Vector3(0, 0.09, 0.05), 0.26],
 	"cabeca": [-0.5, Vector3(0, 0.155, 0.02), 0.35],

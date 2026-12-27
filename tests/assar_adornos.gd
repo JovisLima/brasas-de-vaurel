@@ -1,10 +1,16 @@
 ## Assa os bigodes e adornos do personagem: lê as peças de tools/gerar_adornos.py e as pinturas de
-## tools/pintar_rosto.py (as duas na mesma pasta) e grava em assets/modelos/tripo/adornos/ as malhas com os ossos do
-## corpo, a segunda pele do rosto, o volume de cada cabelo e as texturas com mipmaps.
-## Cada peça sai em duas malhas, a cheia e a "_leve" da partida (o que não traz a versão leve pronta é simplificado aqui).
+## tools/pintar_rosto.py (as duas na mesma pasta) e grava em assets/modelos/tripo/adornos/:
+## - "pecas": <corpo>__<peça>.res, com os ossos do corpo, e <corpo>__<peça>_leve.res, a da partida (o que não traz a
+##   versão leve pronta é simplificado aqui). As que dão a volta na cabeça levam nos metadados a medida do encaixe no
+##   cabelo (_encaixe) e as barbas compridas, a forma "peito", dobrada para a frente, com quanto dela cada armadura pede;
+## - "rosto": <corpo>__rosto.res, a segunda pele do rosto, para as pinturas;
+## - "volume": <corpo>__cabeca.res, a cabeça sem cabelo, e <corpo>__volume_<corte>.res, o tamanho de cada cabelo em
+##   volta dela (adornos_cabelo.gd);
+## - "texturas": as pinturas e os grãos, com mipmaps.
 ## ADORNOS=<pasta> [PECAS=bigode,cabeca_03] [PARTES=pecas,rosto,volume,texturas] \
 ##   godot --headless --path . res://tests/assar_adornos.tscn
-## "volume": refazer quando mudar um corpo, um cabelo ou o encaixe dele (depois de tests/assar_cabelos.tscn).
+## Mudou um corpo: tudo. Mudou um cabelo ou o encaixe dele: "volume" (depois de tests/assar_cabelos.tscn). Entrou ou mudou
+## uma armadura com peitoral: PARTES=pecas PECAS=barba_02,barba_05 (depois de tests/assar_armaduras.tscn).
 extends Node
 
 const VJ = preload("res://scripts/visual_jogador.gd")
@@ -18,6 +24,13 @@ const H := AdornosCabelo.MAPA_H
 const ABRE := 1.0
 ## Partes da peça mais longe da pele que isto (a ponta do chifre, a pena) não apertam o cabelo (m).
 const APERTA_ATE := 0.030
+## Barbas que passam do queixo e podem cair no peitoral: a altura onde elas começam a dobrar para a frente (m, no corpo),
+## quanto a ponta anda na forma "peito", o máximo que uma armadura pode pedir e quanto a frente fica acima do peitoral.
+const PENDEM := ["barba_02", "barba_05"]
+const DOBRA_Y := 1.553
+const DOBRA := 0.06
+const DOBRA_MAX := 0.075
+const SOBRA_PEITO := 0.012
 ## Quanto a malha da partida pode mudar (m): menos de um pixel com a câmera a 11,8 m, o mais perto que ela chega.
 const ERRO_LEVE := 0.0065
 
@@ -70,9 +83,13 @@ func _gravar(r: Resource, nome: String) -> void:
 func _peca(corpo: String, id: String, arq: String, d: Dictionary, para_corpo: Transform3D, raio: PackedFloat32Array) -> void:
 	var cheia := _ler(arq, id, d, para_corpo)
 	var leve := arq.trim_suffix(".bin") + "_leve.bin"
-	var encaixe := _encaixe(cheia, para_corpo, raio) if Array(Adornos.SOBRE_O_CABELO).any(func(c): return id.begins_with(c)) else {}
-	var tris := _malha(cheia, "%s__%s" % [corpo, id], encaixe)
-	var poucos := _malha(_ler(leve, id, d, para_corpo) if FileAccess.file_exists(leve) else cheia.map(_aliviar), "%s__%s_leve" % [corpo, id], encaixe)
+	var dados := {}
+	if Array(Adornos.SOBRE_O_CABELO).any(func(c): return id.begins_with(c)):
+		dados = _encaixe(cheia, para_corpo, raio)
+	elif id in PENDEM:
+		dados = {"peito": _peitorais(corpo, cheia, para_corpo)}
+	var tris := _malha(cheia, "%s__%s" % [corpo, id], dados, para_corpo)
+	var poucos := _malha(_ler(leve, id, d, para_corpo) if FileAccess.file_exists(leve) else cheia.map(_aliviar), "%s__%s_leve" % [corpo, id], dados, para_corpo)
 	print("peça ", corpo, " ", id, " ", tris, " triângulos, ", poucos, " na partida")
 
 
@@ -148,17 +165,83 @@ func _marcar_rigidas(ap: PackedFloat32Array) -> void:
 		i = fim
 
 
-func _malha(partes: Array, nome: String, dados: Dictionary) -> int:
+func _malha(partes: Array, nome: String, dados: Dictionary, para_corpo: Transform3D) -> int:
 	var malha := ArrayMesh.new()
 	for k in dados:
 		malha.set_meta(k, dados[k])
+	if dados.has("peito"):
+		malha.add_blend_shape("peito")
+		malha.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	var tris := 0
 	for p in partes:
-		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p[1], [], _de_longe(p[1]), AdornosCabelo.FORMATO)
+		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p[1], [_para_a_frente(p[1], para_corpo)] if dados.has("peito") else [], _de_longe(p[1]), AdornosCabelo.FORMATO)
 		malha.surface_set_name(malha.get_surface_count() - 1, p[0])
 		tris += (p[1][Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	_gravar(malha, nome)
 	return tris
+
+
+## A barba dobrada para a frente a partir do queixo (a forma "peito" da malha), para cair por cima do peitoral.
+func _para_a_frente(arr: Array, para_corpo: Transform3D) -> Array:
+	var vs := (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+	var ns := (arr[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
+	var de_corpo := para_corpo.affine_inverse()
+	for i in vs.size():
+		var p := para_corpo * vs[i]
+		var incl := (_dobra(p.y - 0.001) - _dobra(p.y + 0.001)) / 0.002 * DOBRA
+		vs[i] = de_corpo * (p + Vector3(0, 0, _dobra(p.y) * DOBRA))
+		var n := para_corpo.basis * ns[i]
+		ns[i] = (de_corpo.basis * Vector3(n.x, n.y + incl * n.z, n.z)).normalized()
+	var r := []
+	r.resize(Mesh.ARRAY_MAX)
+	r[Mesh.ARRAY_VERTEX] = vs
+	r[Mesh.ARRAY_NORMAL] = ns
+	return r
+
+
+func _dobra(y: float) -> float:
+	return smoothstep(DOBRA_Y, DOBRA_Y - 0.09, y)
+
+
+## Quanto da forma "peito" a barba precisa em cada armadura, para a frente dela não entrar no peitoral.
+func _peitorais(corpo: String, partes: Array, para_corpo: Transform3D) -> Dictionary:
+	var frente := {}  # altura (de 8 em 8 mm) -> a frente da barba, no meio
+	for p in partes:
+		for v in p[1][Mesh.ARRAY_VERTEX]:
+			var q: Vector3 = para_corpo * v
+			if absf(q.x) < 0.02 and q.y < DOBRA_Y:
+				var y := roundi(q.y / 0.008)
+				frente[y] = maxf(float(frente.get(y, -1.0)), q.z)
+	var r := {}
+	for arq in DirAccess.get_files_at(ArmaduraPele.PASTA):
+		var id := arq.get_slice("__", 1).trim_suffix(".res")
+		if not arq.begins_with(corpo + "__") or not arq.ends_with(".res") or id.begins_with("cabelo") or id.begins_with("barba"):
+			continue
+		var malha := ArmaduraPele.malha_do_kit(corpo, id)
+		var falta := 0.0
+		for s in malha.get_surface_count():
+			if not malha.surface_get_name(s).begins_with("peitoral"):
+				continue
+			var tri := malha.surface_get_arrays(s)
+			var vs: PackedVector3Array = tri[Mesh.ARRAY_VERTEX]
+			var ix: PackedInt32Array = tri[Mesh.ARRAY_INDEX]
+			for t in range(0, ix.size(), 3):
+				var a := para_corpo * vs[ix[t]]
+				var b := para_corpo * vs[ix[t + 1]]
+				var c := para_corpo * vs[ix[t + 2]]
+				if minf(a.y, minf(b.y, c.y)) > DOBRA_Y or minf(a.x, minf(b.x, c.x)) > 0.02 or maxf(a.x, maxf(b.x, c.x)) < -0.02:
+					continue
+				for y in range(ceili(minf(a.y, minf(b.y, c.y)) / 0.008), floori(maxf(a.y, maxf(b.y, c.y)) / 0.008) + 1):
+					if not frente.has(y) or _dobra(y * 0.008) < 0.15:
+						continue
+					for x in [-0.012, 0.0, 0.012]:
+						var bate = Geometry3D.ray_intersects_triangle(Vector3(x, y * 0.008, 1.0), Vector3(0, 0, -1), a, b, c)
+						if bate != null:
+							falta = maxf(falta, ((bate as Vector3).z + SOBRA_PEITO - float(frente[y])) / _dobra(y * 0.008))
+		if falta > 0.0:
+			r[id] = snappedf(minf(falta, DOBRA_MAX) / DOBRA, 0.01)
+	print("peitorais ", corpo, " ", r)
+	return r
 
 
 ## A parte para a partida: o nível mais leve que muda menos de ERRO_LEVE, só com os vértices que ele usa.

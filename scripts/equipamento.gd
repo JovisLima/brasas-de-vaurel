@@ -436,7 +436,7 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 	Roupas.vestir(modelo, id)  # a roupa de baixo da armadura (ou a inicial)
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = true  # o elmo do kit na pele esconde de novo
-	Adornos.com_armadura(modelo, false, false)
+	Adornos.com_armadura(modelo, false, "")
 	var peito := _grupo(modelo, "Chest", feitas)
 	var costas := _grupo(modelo, "UpperChest", feitas)
 	var cabeca := _grupo(modelo, "Head", feitas)
@@ -721,7 +721,7 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	# cabelo some debaixo do elmo
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = not tem_elmo
-	Adornos.com_armadura(modelo, tem_elmo, tem_peitoral)
+	Adornos.com_armadura(modelo, tem_elmo, id if tem_peitoral else "")
 	return true
 
 
