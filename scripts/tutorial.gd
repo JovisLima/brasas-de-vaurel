@@ -191,6 +191,10 @@ func _process(delta: float) -> void:
 	if main == null:
 		return
 	if not ativo():
+		if main.state != "playing" and (_troca > 0.0 or _bardo > 0.0):
+			_troca = 0.0
+			_bardo = 0.0
+			main.hud.set_objetivo("")  # a temporada acabou no meio da dica: o cartão volta a ser o do fim
 		_dica_da_troca(delta)
 		_dica_do_bardo(delta)
 		return

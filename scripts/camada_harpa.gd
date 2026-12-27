@@ -8,6 +8,7 @@ extends SkeletonModifier3D
 
 const Tripo = preload("res://scripts/tripo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
+const Iluminacao = preload("res://scripts/iluminacao.gd")
 
 const MODELO := "arm_harpa_bardo"
 const ALTURA := 0.62
@@ -72,19 +73,21 @@ static func prender(quem, sk: Skeleton3D) -> Node:
 
 ## Veste (ou tira) a harpa deste corpo. Chamado sempre que as armas dele são refeitas.
 func vestir(sim: bool, com_pintura: String = "") -> void:
-	usa = sim
 	pintura = com_pintura
 	if _arma_costas != null:
 		_arma_costas.queue_free()
 		_arma_costas = null
 	if not sim:
-		_por(COSTAS_)
+		if usa:
+			_por(COSTAS_)  # trocou de classe com ela na mão: a arma volta antes de a harpa sumir
+		usa = false
 		for n in [_harpa_mao, _harpa_costas]:
 			if n != null:
 				n.queue_free()
 		_harpa_mao = null
 		_harpa_costas = null
 		return
+	usa = true
 	if _harpa_costas == null:
 		_harpa_costas = _harpa(Equipamento.anexo(corpo.modelo, "UpperChest"))
 		_harpa_costas.transform = Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS)
@@ -96,6 +99,7 @@ func _harpa(osso: Node3D) -> Node3D:
 	no.name = "Harpa"
 	osso.add_child(no)
 	Tripo.peca(no, MODELO, ALTURA, -PEGA * ALTURA, GIRO, 3000)
+	Iluminacao.marcar_personagem(no)
 	return no
 
 
@@ -147,9 +151,13 @@ func _arma(guardada: bool) -> void:
 			_arma_costas.queue_free()
 		_arma_de = corpo.arma_id
 		_arma_costas = Equipamento.nas_costas(corpo, _arma_de, pintura, true)
+		if _arma_costas != null:
+			Iluminacao.marcar_personagem(_arma_costas)
 	if _arma_costas != null:
 		_arma_costas.visible = guardada
-	(corpo.punho as Node3D).visible = not guardada and not corpo.morto
+	# pescando ou martelando, a mão está com a ferramenta (camada_acoes.gd): a arma só volta quando ela sair
+	var livre: bool = corpo.acoes == null or corpo.acao == "" or String(corpo.acoes.ACOES[corpo.acao].get("usa", "arma")) == "arma"
+	(corpo.punho as Node3D).visible = not guardada and livre and not corpo.morto
 	var mf = get_skeleton().get_node_or_null("MaoFechada") if get_skeleton() != null else null
 	if mf != null and (guardada or mf.gesto == "harpa"):
 		mf.gesto = "harpa" if guardada else ""
@@ -183,7 +191,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	if sk == null or corpo == null or not usa or estado == COSTAS_:
 		return
 	var dt: float = delta * (corpo.ap.speed_scale if corpo.ap != null else 1.0)
-	var tocando: bool = corpo.em_golpe() and corpo.golpe_na_harpa
+	var tocando: bool = corpo.em_golpe() and corpo.golpe_na_harpa and not corpo.morto and not corpo.montado
 	if not tocando and (corpo.em_golpe() or corpo.montado or corpo.morto or corpo.escalando or corpo.mira or corpo.carga > 0.0
 			or corpo.preparo >= 0.0 or corpo.acao != ""):
 		largar()

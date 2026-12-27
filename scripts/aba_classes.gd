@@ -209,7 +209,7 @@ func _habilidade(acao: String, desenho: Texture2D, nome: String, oque: String, q
 	var lado := Pecas.coluna(3)
 	lado.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var t := Pecas.tecla(Game.tecla_curta(acao))
-	t.custom_minimum_size.x = 34
+	t.custom_minimum_size.x = 44  # cabe "Meio", e as três habilidades do Bardo ficam alinhadas
 	lado.add_child(t)
 	lado.add_child(Pecas.imagem(desenho, Vector2(40, 40)))
 	h.add_child(lado)

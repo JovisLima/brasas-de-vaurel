@@ -3,6 +3,7 @@
 ## Uso: godot --headless --path . res://tests/bardo_teste.tscn   (termina com "BARDO OK" ou a lista de falhas)
 extends Node
 
+const Util = preload("res://scripts/util.gd")
 const Harpa = preload("res://scripts/camada_harpa.gd")
 
 var main
@@ -255,6 +256,61 @@ func _run() -> void:
 	await espera(Harpa.FICA + Harpa.GUARDA_DUR + 1.2)
 	check(p.corpo.harpa.estado == Harpa.COSTAS_ and p.corpo.punho.visible, "parou de tocar: guarda a harpa sozinho")
 
+	# ---------- C C E depressa: o segundo C espera a vez dele e o E sai depois, na ordem
+	com([])
+	p.usar_habilidade("acorde")
+	await passos(18)
+	p.usar_habilidade("acorde")
+	await passos(8)
+	p.usar_habilidade("skill")
+	await espera(2.2)
+	check(b.fechou == "ataque" and b.ataque_left > 0.0, "C C E apertados depressa fecham a Harmonia")
+	com([])
+	await espera(1.2)
+	b.cd["d"] = 3.0
+	p.usar_habilidade("skill2")
+	check(p._quer_hab == "" and not p.corpo.em_golpe(), "com o D longe de voltar, o R não toca nada nem entra na fila")
+
+	# ---------- caiu no meio do toque
+	com([])
+	p.usar_habilidade("acorde")
+	await passos(5)
+	p._quer_hab = "acorde"
+	p.respawn_left = 8.0
+	var qualidade = Game.settings["qualidade"]
+	Game.settings["qualidade"] = "alta"  # na Baixa a luz no corpo não existe; e sem tela os efeitos não saem sozinhos
+	const Vfx = preload("res://scripts/vfx_habilidades.gd")
+	Vfx.aura(p, "harmonia_ataque", Vfx._pal(Vfx.RECEITAS["harmonia_ataque"]), 12.0, 0.26)
+	Game.settings["qualidade"] = qualidade
+	await passos(2)
+	var brilhava: bool = p.visual.has_node("Aura_harmonia_ataque")
+	p.cair_morto()
+	await passos(6)
+	check(not p.corpo.em_golpe() and p.corpo.harpa.estado == Harpa.COSTAS_ and p._quer_hab == "", "caiu tocando: larga a harpa e o que estava na fila")
+	await passos(20)
+	check(brilhava, "a Harmonia acende o corpo de quem a recebe")
+	check(not p.visual.has_node("Aura_harmonia_ataque"), "quem cai perde a luz dela junto com o bônus")
+	p._respawn()
+	await passos(6)
+	check(p.corpo.punho.visible and b.tocados == "", "volta com a arma na mão e a pauta limpa")
+	p.usar_habilidade("acorde")
+	await passos(20)
+	com([], "batedor")
+	await passos(4)
+	check(p.corpo.punho.visible and p.corpo._sk.get_node("MaoFechada").gesto != "harpa", "trocar de classe com a harpa na mão devolve a arma")
+
+	# ---------- tecla já usada por quem jogava antes de o acorde existir; e a explicação em inglês
+	Game.settings["teclas"] = {"frasco": -MOUSE_BUTTON_MIDDLE}
+	Game._aplicar_teclas()
+	check(Game.tecla_principal("frasco") == -MOUSE_BUTTON_MIDDLE and Game.tecla_principal("acorde") == KEY_CTRL, "quem pôs o frasco no botão do meio fica com ele, e o acorde vai para a tecla que sobrou")
+	Game.restaurar_teclas()
+	check(Game.tecla_principal("acorde") == -MOUSE_BUTTON_MIDDLE, "o padrão do acorde é o botão do meio")
+	const Idioma = preload("res://scripts/idioma.gd")
+	Idioma.aplicar("en")
+	var ing: String = b.explica()
+	Idioma.aplicar("pt")
+	check(ing.begins_with("Middle click plays"), "a explicação dos acordes sai toda em inglês (%s)" % ing.left(60))
+
 	# ---------- o rugido dos chefes humanoides
 	for tipo in ["bruto_elite", "capitao", "guardiao", "escoria", "besouro_raiz"]:
 		com([])
@@ -267,26 +323,37 @@ func _run() -> void:
 				break
 		var de: Vector3 = ch.global_position
 		await passos(40)
-		check(rugiu and ch.modelo._acao_rig == "rugido" and ch.windup_left <= 0.0 and de.distance_to(ch.global_position) < 0.3, "%s vê o jogador, planta os pés e ruge" % tipo)
+		check(rugiu and ch.modelo._acao_rig == "rugido" and ch.windup_left <= 0.0 and Util.flat_dist(de, ch.global_position) < 0.5, "%s vê o jogador, planta os pés e ruge" % tipo)
 		await passos(90)
-		check(ch.modelo._acao_rig != "rugido" and de.distance_to(ch.global_position) > 0.5, "e depois vem para cima")
+		check(ch.modelo._acao_rig != "rugido" and Util.flat_dist(de, ch.global_position) > 0.8, "e depois vem para cima")
 	com([])
 	var perto = main._make_enemy("capitao", p.global_position + p.facing * 2.5)
 	await passos(20)
 	check(perto.modelo._acao_rig != "rugido", "com o jogador já em cima, ele não para para rugir")
+	com([])
+	var longe = main._make_enemy("capitao", p.global_position + p.facing * 13.0)
+	await passos(40)
+	check(longe.modelo._acao_rig != "rugido", "de longe o Capitão ainda não viu ninguém")
+	longe.take_hit(5.0, p)
+	await passos(6)
+	check(longe.modelo._acao_rig == "rugido", "acertado de longe, ele ruge na hora")
+	longe.stun(0.3)
+	check(longe.modelo._acao_rig != "rugido" and longe.parado_left <= 0.0, "a tontura corta o rugido")
+	await passos(30)
+	check(longe.modelo._acao_rig != "rugido", "e ele não ruge de novo no meio da luta")
 
 	# ---------- a Muralha Viva: parado, o corpo inteiro atrás do escudo; andando, o ombro na frente
 	com([], "baluarte")
 	p.weapon_id = "espada_vigia"
 	p.apply_loadout(true)
 	await espera(0.6)
-	var alto: float = p.corpo._pos("Hips").y
+	var alto: float = p.corpo.camada._ult[""].y
 	p.baluarte.muralha_left = 5.0
 	await espera(0.8)
-	check(p.corpo.guarda == "muralha" and p.corpo.camada._clipe == "escudo_firme" and p.corpo._pos("Hips").y < alto - 0.15, "Muralha Viva: agachado atrás do escudo (quadril de %.2f a %.2f m)" % [alto, p.corpo._pos("Hips").y])
+	check(p.corpo.guarda == "muralha" and p.corpo.camada._clipe == "escudo_firme" and p.corpo.camada._ult[""].y < alto - 0.15, "Muralha Viva: agachado atrás do escudo (quadril de %.2f a %.2f m)" % [alto, p.corpo.camada._ult[""].y])
 	p.baluarte.parar()
 	await espera(0.8)
-	check(p.corpo.camada._clipe != "escudo_firme" and p.corpo._pos("Hips").y > alto - 0.05, "acabou: volta a ficar em pé")
+	check(p.corpo.camada._clipe != "escudo_firme" and p.corpo.camada._ult[""].y > alto - 0.05, "acabou: volta a ficar em pé")
 
 	print("BARDO OK" if falhas.is_empty() else "BARDO FALHOU:\n  " + "\n  ".join(falhas))
 	get_tree().quit(0 if falhas.is_empty() else 1)

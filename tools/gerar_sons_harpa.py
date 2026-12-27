@@ -134,17 +134,17 @@ def main():
     sobe = ["E3", "B3", "E4", "G#4", "B4", "E5", "G#5", "B5"]
     y = monta(dedilha(sobe, 0.035, sorte, 0.0, 0.9, 0.85) + dedilha(["E3", "B3", "E4", "B4", "E5"], 0.006, sorte, 0.36, 1.25, 0.95), 2.2, sorte, 0.32, 1.1)
     y = soma(y, tambor(74, 0.9), 0.36, 0.95 * np.abs(y).max())
-    grava(pasta, "harpa_ataque_1", y, 0.88)
+    grava(pasta, "harpa_ataque", y, 0.88)
     # cura: glissando manso em ré com nona, e um sininho
     sobe = ["D4", "E4", "F#4", "A4", "B4", "D5", "E5", "F#5", "A5"]
     y = monta(dedilha(["D3", "A3"], 0.03, sorte, 0.0, 0.8, 0.3) + dedilha(sobe, 0.062, sorte, 0.04, 0.72, 0.4), 2.8, sorte, 0.45, 1.6)
     y = soma(y, sino(hz("D6"), 1.8), 0.62, 0.1 * np.abs(y).max())
-    grava(pasta, "harpa_cura_1", y, 0.8)
+    grava(pasta, "harpa_cura", y, 0.8)
     # defesa: dó, ré e mi em bloco, como um portão que se fecha, e o sino grave por baixo
     y = monta(dedilha(["C3", "G3", "C4", "E4"], 0.004, sorte, 0.0, 0.7, 0.5) + dedilha(["D3", "A3", "D4", "F#4"], 0.004, sorte, 0.15, 0.8, 0.55)
               + dedilha(["E3", "B3", "E4", "G#4", "B4"], 0.005, sorte, 0.3, 1.25, 0.6), 2.4, sorte, 0.34, 1.3)
     y = soma(y, sino(hz("E4"), 2.2), 0.3, 0.3 * np.abs(y).max())
-    grava(pasta, "harpa_defesa_1", y, 0.86)
+    grava(pasta, "harpa_defesa", y, 0.86)
 
 
 main()

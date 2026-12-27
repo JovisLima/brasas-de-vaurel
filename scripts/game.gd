@@ -479,8 +479,9 @@ const TECLAS_MUDADAS := ["attack", "ataque_pesado", "trocar_arma", "interact", "
 const JOY_BUTTONS := [
 	["attack", JOY_BUTTON_A], ["interact", JOY_BUTTON_X], ["skill", JOY_BUTTON_Y],
 	["build_wall", JOY_BUTTON_RIGHT_SHOULDER], ["build_tower", JOY_BUTTON_LEFT_SHOULDER],
-	["build_trap", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["skill2", JOY_BUTTON_BACK],
-	["ping", JOY_BUTTON_DPAD_UP], ["acorde", JOY_BUTTON_DPAD_UP], ["frasco", JOY_BUTTON_DPAD_DOWN],
+	# o B é a armadilha do Armadilheiro e o acorde do Bardo: cada um só vale para a própria classe
+	["build_trap", JOY_BUTTON_B], ["acorde", JOY_BUTTON_B], ["pause", JOY_BUTTON_START], ["skill2", JOY_BUTTON_BACK],
+	["ping", JOY_BUTTON_DPAD_UP], ["frasco", JOY_BUTTON_DPAD_DOWN],
 	["arma_especial", JOY_BUTTON_DPAD_RIGHT], ["arma_suprema", JOY_BUTTON_DPAD_LEFT],
 	["restart", JOY_BUTTON_START], ["efeitos", JOY_BUTTON_RIGHT_STICK],
 	# no controle o ataque pesado é segurar o A (player.gd), como o golpe carregado de antes
@@ -718,6 +719,20 @@ func _aplicar_teclas() -> void:
 	for action in t:
 		if ACTIONS.has(action):
 			_trocar_principal(action, int(t[action]))
+	# quem já usava o botão do meio para outra ação antes de o acorde existir: ele fica com a tecla que ela largou
+	if not t.has("acorde"):
+		var usadas := {}
+		for action in ACTIONS:
+			if action != "acorde":
+				usadas[tecla_principal(action)] = action
+		var padrao := int(ACTIONS["acorde"][0])
+		if usadas.has(padrao):
+			for nova in [int(ACTIONS[usadas[padrao]][0]), KEY_Z, KEY_O, KEY_5, KEY_6]:
+				if not usadas.has(nova):
+					t["acorde"] = nova
+					_trocar_principal("acorde", nova)
+					save_settings()
+					return
 
 
 ## Volta todas as teclas ao padrão.

@@ -77,7 +77,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		return
 	var nome := pose()
 	_peso = move_toward(_peso, 0.0 if nome == "" else 1.0, delta * (SAI if nome == "" else ENTRA))
-	var quer_tronco := 1.0 if not corpo.em_golpe() and (nome == "investida" or (nome == "muralha" and corpo.vel > 0.6)) else 0.0
+	var quer_tronco := 1.0 if not corpo.em_golpe() and (nome == "investida" or (nome == "muralha" and corpo.vel > 0.6 and not corpo.montado)) else 0.0
 	if quer_tronco > 0.0:
 		var ja := 1.0 - exp(-RITMO * delta) if _tronco > 0.0 else 1.0
 		_incl = lerpf(_incl, TRONCO[nome][0], ja)

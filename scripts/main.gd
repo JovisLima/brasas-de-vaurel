@@ -508,6 +508,8 @@ var pronto_na_rede := false
 var remotos := {}
 ## Só no convidado: cópias do que o anfitrião simula, pelo id que ele mandou.
 var inimigos_rede := {}
+## Rugidos que chegaram antes da primeira foto do chefe (impactos.gd): {id: quando, em ms}.
+var rugidos_rede := {}
 ## Quem morreu há pouco (id -> até quando, em ms). Vai na foto: a última vida que o convidado viu quase nunca é zero, e sem
 ## isso o inimigo só sumia da tela dele, sem cair.
 var _mortos := {}
@@ -4815,7 +4817,7 @@ func _update_hud() -> void:
 		"sino": bell.health, "sino_max": bell.max_health, "sino_nivel": bell.level,
 		"frag": Game.fragments, "chips": chips, "efeitos": _efeitos_do_jogador(),
 		"skill": ceil(player.skill_cd), "skill_pronto": player.skill_ready(),
-		"skill2": ceil(player.skill2_cd) if player.tem_q2() else -1.0,
+		"skill2": maxf(0.0, ceil(player.skill2_cd)) if player.tem_q2() else -1.0,
 		"bardo": player.bardo.para_a_tela() if player.bardo.eh() else {},
 		"frasco": Vector2i(player.frasco, player.frasco_max()),
 		"arma": _texto_arma_hud() if lendaria else String(w.get("nome", "")),
@@ -6748,7 +6750,8 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 		p.slow_left = float(d[13])
 		p.blessing_day = int(d[14])
 		if p == player:
-			p.skill_cd = float(d[15])
+			if p.skill_rede <= 0.0 or float(d[15]) > 0.0:
+				p.skill_cd = float(d[15])
 			if d.size() > 35:
 				p.skill2_cd -= maxf(0.0, float(d[35]) - p.r_adiantada)
 				p.r_adiantada = float(d[35])
@@ -6813,6 +6816,9 @@ func _aplicar_inimigos(ini: Array) -> void:
 			e.remove_from_group("hittable")
 			e.collision_layer = 0
 			inimigos_rede[id] = e
+			if Time.get_ticks_msec() - int(rugidos_rede.get(id, -9999)) < 1000:
+				e.mostrar_desafio()
+			rugidos_rede.erase(id)
 		e.set_meta("alvo", d[2])
 		e.set_meta("giro", float(d[3]))
 		if float(d[4]) < e.health - 0.5:

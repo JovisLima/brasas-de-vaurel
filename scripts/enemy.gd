@@ -554,6 +554,7 @@ func _physics_process(delta: float) -> void:
 
 	if parado_left > 0.0:
 		parado_left -= delta
+		_rugindo = _rugindo and parado_left > 0.0
 		move = Vector3.ZERO
 	# freia enquanto o golpe termina e enquanto sente o dano: sem isso o corpo deslizava no meio da animação
 	dano_left -= delta
@@ -1109,6 +1110,10 @@ func stun(seconds: float, origem: String = "") -> void:
 	var t := seconds * (0.5 if is_colossus else 1.0)
 	stun_left = maxf(stun_left, t)
 	windup_left = 0.0
+	if _rugindo:
+		_rugindo = false
+		parado_left = 0.0
+		modelo.largar_gesto("rugido")
 	visual.position = Vector3.ZERO
 	visual.scale = Vector3.ONE
 
@@ -1323,6 +1328,8 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 			knockback = away.normalized() * (4.0 if kind in Combate.PESADOS else 8.0)
 		if "health" in from and not (is_guard and from.is_in_group("village")):
 			target = from
+			if not _desafiou and health > 0.0 and from.is_in_group("players"):
+				_desafiar()  # puxado de longe antes de ver alguém: ruge agora, e não no meio da luta
 			retarget_cd = 1.5
 			if bicho == "revida" or bicho == "lobo":
 				bravo_left = 8.0
@@ -1400,16 +1407,22 @@ func rugir() -> void:
 
 
 ## Chefe humanoide que vê o primeiro jogador: planta os pés e ruge para ele antes de vir (clipe "rugido" no modelo:
-## tools/gesto_nos_brutos.py). Uma vez só, e nunca com alguém já em cima dele. Os colossos têm o deles (boss.gd).
+## tools/gesto_nos_brutos.py). Só para o primeiro (visto, ou que acertou de longe), e nunca com ele já em cima. Os colossos
+## têm o deles (boss.gd).
 const DESAFIO := 1.5
 const DESAFIO_PERTO := 3.5
 var _desafiou := false
+## Está parado por causa do rugido: a tontura corta (stun).
+var _rugindo := false
 
 
 func _desafiar() -> bool:
-	if _desafiou or is_colossus or windup_left > 0.0 or stun_left > 0.0 or not mostrar_desafio(Util.flat_dist(target.global_position, global_position)):
+	if _desafiou:
 		return false
 	_desafiou = true
+	if is_colossus or windup_left > 0.0 or stun_left > 0.0 or not mostrar_desafio(Util.flat_dist(target.global_position, global_position)):
+		return false
+	_rugindo = true
 	parado_left = maxf(parado_left, DESAFIO * 0.85)
 	attack_cd = maxf(attack_cd, DESAFIO)
 	if main != null and Rede.host():

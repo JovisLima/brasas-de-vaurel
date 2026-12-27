@@ -20,7 +20,8 @@ func _ready() -> void:
 	Save.account["tutorial"] = true
 	Save.account["guiada_feita"] = true
 	Save.account["oficio"] = "bardo" if convidado else "fundidor"
-	Save.account["partidas"] = {}
+	# a classe da partida fica na conta de cada um (progressao.gd)
+	Save.account["partidas"] = {} if Rede.partida == "" else {Rede.partida: {"oficio": Save.account["oficio"], "progresso": {}}}
 	get_tree().create_timer(300.0, true, false, true).timeout.connect(func():
 		print("BARDO FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -106,7 +107,7 @@ func _anfitriao() -> void:
 	check(await ate(func(): return p.health > vida + p.max_health * 0.11, 20.0), "C C D dele me cura (%.0f para %.0f)" % [vida, p.health])
 	check(await ate(func(): return p.bardo.ataque_left > 0.0, 30.0), "C C E dele me deixa mais forte")
 	check(await ate(func(): return p.bardo.defesa_left > 0.0 and c.bardo.defesa_left > 0.0, 30.0), "C D E dele protege os dois")
-	check(alvo.lento_left > 0.0 or alvo.health < 1e5 - 20.0, "a onda do E pega o alvo")
+	check(alvo.lento_left > 0.0, "a onda do E atrasa o alvo")
 	# um Capitão vê os dois
 	_limpar()
 	await wait(0.6)
@@ -138,8 +139,10 @@ func _sequencia(letras: String) -> void:
 	var p = main.player
 	for l in letras:
 		await ate(func(): return p.bardo.cd[l] <= 0.0 and not p._golpe_pendente and p.attack_cd <= 0.0, 12.0)
+		var antes := [p.bardo.tocados, p.bardo.fechou_n]
 		await _apertar(p.bardo.ACAO.find_key(l))
-		check(await ate(func(): return p.bardo.cd[l] > 0.0, 4.0), "toca o %s" % l.to_upper())
+		# o E e o D podem sair junto da Canção e do Refrão, que têm a recarga deles
+		check(await ate(func(): return [p.bardo.tocados, p.bardo.fechou_n] != antes, 4.0), "toca o %s" % l.to_upper())
 
 
 func _convidado() -> void:
@@ -153,8 +156,6 @@ func _convidado() -> void:
 	p.facing = Vector3(0, 0, 1)
 	p._mira_mouse = false
 	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.health > 9e4), 30.0), "o alvo aparece")
-	p.skill_cd = 500.0  # sem as habilidades grandes: aqui interessam os acordes
-	p.skill2_cd = 500.0
 	await _sequencia("ccd")
 	await _sequencia("cce")
 	check(await ate(func(): return p.bardo.ataque_left > 0.0, 10.0), "a Harmonia de Ataque volta para mim pela fotografia")

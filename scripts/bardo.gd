@@ -69,8 +69,12 @@ func eh() -> bool:
 
 ## Como os acordes funcionam, com as teclas de agora (ficha da classe e menu de controles).
 static func explica() -> String:
-	return TranslationServer.translate("%s toca o acorde C e atira uma nota no inimigo; %s toca o D e %s toca o E. Três na ordem certa dão uma Harmonia ao grupo: C C E ataque, C C D cura, C D E defesa.") % [
-		Game.tecla("acorde"), Game.tecla("skill2"), Game.tecla("skill")]
+	var r: String = TranslationServer.translate("%s toca o acorde C e atira uma nota no inimigo; %s toca o D e %s toca o E. Três na ordem certa dão uma Harmonia ao grupo: C C E ataque, C C D cura, C D E defesa.") % [
+		TranslationServer.translate(Game.tecla("acorde")), TranslationServer.translate(Game.tecla("skill2")), TranslationServer.translate(Game.tecla("skill"))]
+	for seq in HARMONIAS.values():
+		var letras := " ".join(String(seq).to_upper().split(""))
+		r = r.replace(letras, letras.replace(" ", "\u00a0"))  # a linha não quebra no meio da sequência
+	return r
 
 
 # ---------------------------------------------------------------- tocar
@@ -83,6 +87,11 @@ func golpe(acao: String, grande_pronta: bool) -> String:
 	return "acorde_" + letra if cd[letra] <= 0.0 else ""
 
 
+## Segundos até o acorde de `acao` poder soar de novo.
+func falta(acao: String) -> float:
+	return float(cd[ACAO[acao]])
+
+
 ## O acorde soa: o efeito dele e mais um na sequência.
 func tocar(letra: String) -> void:
 	if not cd.has(letra):
@@ -92,8 +101,10 @@ func tocar(letra: String) -> void:
 		Rede.acao.rpc_id(1, "acorde", [letra, p.facing])
 		somar(letra)
 		return
-	# meio segundo de folga: o relógio do convidado anda um pouco na frente
+	# meio segundo de folga: o relógio do convidado anda um pouco na frente. Se o anfitrião engasgou mais do que isso, o
+	# acorde sai sem efeito mas conta, para a sequência ser a mesma nos dois
 	if cd[letra] > 0.5:
+		somar(letra)
 		return
 	cd[letra] = RECARGA[letra]
 	match letra:
@@ -232,11 +243,18 @@ func parar() -> void:
 	tocados = ""
 	ataque_left = 0.0
 	defesa_left = 0.0
+	if not is_instance_valid(p.visual):
+		return
+	for nome in HARMONIAS:
+		var aura = p.visual.get_node_or_null("Aura_harmonia_" + nome)  # vfx_habilidades.aura
+		if aura != null:
+			aura.apagar()
 
 
-## O que o HUD mostra (hud.gd, Harmonias).
+## O que o HUD mostra (hud.gd, Harmonias). "soa": a tecla de cada acorde toca agora, sozinho ou com a habilidade grande.
 func para_a_tela() -> Dictionary:
-	return {"tocados": tocados, "cd": cd, "fechou": fechou, "fechou_n": fechou_n}
+	return {"tocados": tocados, "soa": {"c": cd["c"] <= 0.0, "d": golpe("skill2", p.tem_q2() and p.skill2_cd <= 0.0) != "",
+		"e": golpe("skill", p.skill_ready()) != ""}, "fechou": fechou, "fechou_n": fechou_n}
 
 
 # ---------------------------------------------------------------- coop

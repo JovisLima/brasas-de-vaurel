@@ -166,6 +166,8 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 			var cr = main.inimigos_rede.get(int(args[0]))
 			if cr != null and is_instance_valid(cr):
 				cr.mostrar_desafio()
+			else:  # ele acabou de nascer e a primeira foto dele ainda não chegou: ruge quando chegar (main._aplicar_inimigos)
+				main.rugidos_rede[int(args[0])] = Time.get_ticks_msec()
 		"colosso_luta":
 			# golpe do kit do colosso no convidado (luta_colosso.gd): [id, "prepara"/"acerta"/"para", números]
 			var cl = main.inimigos_rede.get(int(args[0]))

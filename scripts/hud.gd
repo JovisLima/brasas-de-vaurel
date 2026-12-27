@@ -840,14 +840,14 @@ func set_estado(d: Dictionary) -> void:
 	_atualizar_objetivo(String(padrao[0]) if padrao.size() > 0 else "")
 
 
-## Acordes do Bardo (bardo.gd): {"tocados", "cd", "fechou", "fechou_n"}; vazio nas outras classes.
+## Acordes do Bardo (bardo.gd): {"tocados", "soa", "fechou", "fechou_n"}; vazio nas outras classes.
 func _acordes(b: Dictionary) -> void:
 	var eh := not b.is_empty()
 	slot_acorde.visible = eh
 	harmonias.visible = eh
 	for par in [[slot_acorde, "c"], [slot_r, "d"], [slot_q, "e"]]:
 		par[0].nota = par[1] if eh else ""
-		par[0].nota_pronta = eh and float(b["cd"][par[1]]) <= 0.0
+		par[0].nota_pronta = eh and bool(b["soa"][par[1]])
 		par[0].queue_redraw()
 	if not eh:
 		return

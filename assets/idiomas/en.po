@@ -1122,6 +1122,9 @@ msgstr "%s: ready in %d s."
 msgid "Habilidade recarregando: %ds."
 msgstr "Skill recharging: %ds."
 
+msgid "O acorde %s volta em %ds."
+msgstr "Chord %s is back in %ds."
+
 msgid "Nenhum Enfumado na sua frente."
 msgstr "No Smokeborn in front of you."
 
