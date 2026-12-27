@@ -49,6 +49,14 @@ static func aplicar(codigo: String) -> void:
 		TranslationServer.set_locale("pt_BR")
 
 
+## Ao fechar o jogo: tira a tradução da Godot antes de ela desligar os scripts. Com o inglês ligado, a Godot ainda
+## guardava este objeto depois disso, e o jogo travava na saída.
+static func desligar() -> void:
+	if _ativa != null:
+		TranslationServer.remove_translation(_ativa)
+		_ativa = null
+
+
 static func atual() -> String:
 	return "en" if _ativa != null and TranslationServer.get_locale().begins_with("en") else "pt"
 
@@ -96,9 +104,9 @@ func _registra(modelos: Array, k: String, en: String, partes: bool) -> void:
 		_add_modelo(modelos, k + "%s", en + ("%s" if not en.contains("{") else "{%d}" % (_conta(k) + 1)))
 	elif (k.begins_with(" ") or k.begins_with("\n")) and k.strip_edges().length() >= 8:
 		_add_modelo(modelos, "%s" + k, _desloca(en))
-	# placas no mundo mostram o nome sem o "(E)"
-	if k.ends_with("  (E)") and en.ends_with("  (E)"):
-		_registra(modelos, k.trim_suffix("  (E)"), en.trim_suffix("  (E)"), false)
+	# placas no mundo mostram o nome sem o "(F)"
+	if k.ends_with("  (F)") and en.ends_with("  (F)"):
+		_registra(modelos, k.trim_suffix("  (F)"), en.trim_suffix("  (F)"), false)
 	if not partes or en.contains("{"):
 		return
 	# telas que mostram a frase em partes (fala e detalhes, "Passiva" e a descrição)

@@ -2,6 +2,8 @@
 ## Uso: godot --headless --path . res://tests/smoke_test.tscn
 extends Node
 
+const Combos = preload("res://scripts/combos.gd")
+const Movimentos = preload("res://scripts/movimentos.gd")
 const Util = preload("res://scripts/util.gd")
 const Dialogos_ref = preload("res://scripts/dialogos.gd")
 const PlayerScript_ref = preload("res://scripts/player.gd")
@@ -10,6 +12,7 @@ const PilotoDoma = preload("res://tests/piloto_doma.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 var main
 var failures: PackedStringArray = []
+var _dia_visto := 0
 
 
 func _ready() -> void:
@@ -19,7 +22,9 @@ func _ready() -> void:
 	Save.season_path = "user://teste_temporada.json"
 	Save.account_path = "user://teste_conta.json"
 	Save.delete_season()
-	Save.account["progresso"] = {}
+	for k in ["progresso", "partidas", "feitos", "classes", "xp_conta", "viu_abertura", "nome", "bagagem"]:
+		Save.account.erase(k)
+	Save.account["melhor_noite"] = 0
 	Save.account["oficio"] = "fundidor"
 	Save.account["mods_ativos"] = []
 	Save.account.erase("casa")
@@ -31,9 +36,24 @@ func _ready() -> void:
 	get_tree().create_timer(570.0, true, false, true).timeout.connect(func():
 		print("SMOKE FALHOU: tempo esgotado")
 		get_tree().quit(2))
+	_comecar.call_deferred()
+
+
+func _comecar() -> void:
+	await _lobby()
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
-	_run.call_deferred()
+	await _run()
+
+
+## A chuva sorteada ao amanhecer não entra neste teste: ela muda a vila inteira (todos em casa, torres sem fogo) e tem
+## o teste dela (multidao_teste.tscn, PARTE=chuva).
+func _process(_delta: float) -> void:
+	if main == null or main.tempo == null or main.day == _dia_visto:
+		return
+	_dia_visto = main.day
+	if main.tempo.atual == "chuva":
+		main.tempo.definir("")
 
 
 func check(cond: bool, what: String) -> void:
@@ -52,7 +72,7 @@ func _count_kind(kind: String) -> int:
 	return n
 
 
-## Toca o sino reforjado (E no Sino-Brasa) contra o Silêncio, tirando o que estiver no caminho.
+## Toca o sino reforjado (F no Sino-Brasa) contra o Silêncio, tirando o que estiver no caminho.
 func _tocar_sino(p, vezes: int) -> void:
 	p.global_position = Vector3(0, 1, 4.5)
 	for i in vezes:
@@ -108,6 +128,85 @@ func _lado_livre(bicho: CharacterBody3D):
 		if not bicho.test_move(de, -lado * 3.0) and not bicho.test_move(de, lado * 2.5):
 			return lado
 	return null
+
+
+## Combo próprio de cada arma, ataque pesado que cancela com a esquiva e segunda arma no cinto.
+func _combos_e_troca(p) -> void:
+	var arma_b0: String = p.arma_b
+	p.arma_b = ""
+	p.weapon_id = "martelo_pedra"
+	p.apply_loadout()
+	var saco = p.main._make_enemy("bruto", p.global_position + p.facing * 1.9)
+	await wait(0.05)
+	saco.max_health = 1e6
+	saco.health = 1e6
+	var feitos: Array = []
+	var bateu := 0
+	for i in 4:
+		saco.stun(5.0)
+		saco.global_position = p.global_position + p.facing * 1.9
+		var h: float = saco.health
+		p.attack_cd = 0.0
+		p.golpear()
+		feitos.append(p.corpo.golpe)
+		while p._golpe_pendente:
+			await wait(0.02)
+		bateu += 1 if saco.health < h else 0
+	check(feitos == ["marreta_dir", "marreta_esq", "marretada", "marreta_dir"] and bateu == 4, "o combo do martelo passa pelos três golpes e recomeça (%s, %d acertos)" % [feitos, bateu])
+	while p._golpe_pendente:
+		await wait(0.02)
+	saco.stun(5.0)
+	saco.global_position = p.global_position + p.facing * 1.9
+	var h1: float = saco.health
+	p.attack_cd = 0.0
+	p.golpear(true)
+	check(p.corpo.golpe == "estaca", "o ataque pesado do martelo é a estaca")
+	await get_tree().physics_frame
+	p._cancelar_golpe()
+	await wait(0.5)
+	check(is_equal_approx(saco.health, h1) and p.corpo.golpe == "", "rolar no meio do preparo cancela o golpe e o dano")
+	saco.queue_free()
+	p.furia = 3
+	p.equipar("lanca_sal")
+	check(p.weapon_id == "lanca_sal" and p.arma_b == "martelo_pedra" and is_instance_valid(p._nas_costas), "arma nova na mão, a antiga vai para o cinto e aparece nas costas")
+	p.furia = 5
+	p.trocar_arma()
+	while p._troca_t >= 0.0:
+		await wait(0.02)
+	check(p.weapon_id == "martelo_pedra" and p.arma_b == "lanca_sal" and p.furia == 3 and p.furia_b == 5, "Tab troca a arma da mão com a do cinto, cada uma com a sua fúria (%s/%d, %s/%d)" % [p.weapon_id, p.furia, p.arma_b, p.furia_b])
+	p.trocar_arma()
+	while p._troca_t >= 0.0:
+		await wait(0.02)
+	check(p.weapon_id == "lanca_sal" and p.furia == 5, "e destroca")
+	p.equipar("machado_madeira")
+	check(p.weapon_id == "machado_madeira" and p.arma_b == "martelo_pedra", "o cinto fica com a mais forte das duas")
+	var so_uma: bool = p.arma_b != p.weapon_id
+	p.equipar("martelo_pedra")
+	check(so_uma and p.weapon_id == "martelo_pedra" and p.arma_b == "machado_madeira", "escolher a arma do cinto só troca as duas")
+	# habilidade: cada uma com o seu movimento; o efeito sai quando a arma chega, e rolar antes não gasta a recarga
+	p.weapon_id = "malho_lodo"
+	p.apply_loadout()
+	p.arma_cd = 0.0
+	p.usar_habilidade("arma_especial")
+	check(p.corpo.golpe == "afundar" and p.arma_cd <= 0.0, "Afundar tem movimento próprio e o efeito espera a pancada")
+	await wait(0.05)
+	p._cancelar_golpe()
+	await wait(0.4)
+	check(p.arma_cd <= 0.0 and p.corpo.golpe == "", "rolar antes da pancada não gasta a habilidade")
+	p.attack_cd = 0.0
+	p.usar_habilidade("arma_especial")
+	while p._golpe_pendente:
+		await wait(0.02)
+	check(p.arma_cd > 0.0, "Afundar sai no fim do movimento")
+	for acao in ["skill", "skill2", "arma_especial", "arma_suprema"]:
+		for x in (Combos.OFICIOS if acao.begins_with("skill") else Combos.LENDARIAS):
+			var mov := Combos.habilidade(acao, x, x)
+			check(mov == "" or Movimentos.tem(mov), "movimento da habilidade %s de %s" % [acao, x])
+	p.arma_cd = 0.0
+	p.furia = 0
+	p.furia_b = 0
+	p.arma_b = arma_b0
+	p.apply_loadout()
 
 
 func wait(seconds: float) -> void:
@@ -192,13 +291,23 @@ func _testar_mira(p, alvo) -> void:
 		grupo[i].queue_free()
 
 
-func _run() -> void:
-	# o nome do jogo mudou, mas a conta e os saves continuam na pasta de sempre
-	check(OS.get_user_data_dir().ends_with("app_userdata/Brasas de Vaurel"), "a pasta dos saves continua a mesma com o nome novo")
-	await wait(0.2)
-	var p = main.player
-	check(Fx.sounds.size() >= 14, "sons sintetizados")
-	var tela_p = main.tela_principal
+## Todo o texto que está dentro de `n`, para conferir o que uma tela mostra.
+func textos_em(n: Node) -> String:
+	var t := ""
+	for c in n.find_children("*", "", true, false):
+		if c is Label or c is Button:
+			t += String(c.get_meta("rotulo", c.text)) + "\n"
+	return t
+
+
+## O jogo abre no lobby: a criação do personagem, as abas, a sala com gente, o convite e a partida escolhida. O botão
+## JOGAR de verdade, com a troca de cena, é conferido em lobby_teste.tscn e no teste do coop.
+func _lobby() -> void:
+	var cena = load("res://scenes/lobby.tscn").instantiate()
+	add_child(cena)
+	await wait(0.3)
+	var tela = cena.tela
+	check(cena.no_lobby() and Musica.faixa == "vila", "o jogo abre no lobby, com a música da vila")
 	var CS = Rede.CodigoSala
 	var cod_casa: String = CS.codificar("192.168.0.12")
 	check(cod_casa.length() == 9 and cod_casa[4] == "-" and CS.decodificar(cod_casa) == "192.168.0.12" and CS.decodificar(cod_casa.to_lower().replace("-", " ")) == "192.168.0.12", "código da sala ida e volta (%s)" % cod_casa)
@@ -214,20 +323,153 @@ func _run() -> void:
 	check(recusados >= variantes - 2, "letra errada no código é recusada (%d de %d)" % [recusados, variantes])
 	check(Rede.endereco_de(CS.codificar("187.12.34.56").to_lower()) == "187.12.34.56" and Rede.endereco_de("10.0.0.5") == "10.0.0.5" and Rede.endereco_de("oi") == "", "entrar aceita código ou IP")
 	check(CS.privado("100.70.1.2") and CS.privado("192.168.1.1") and not CS.privado("187.12.34.56"), "reconhece IP de casa e CGNAT")
-	# conta sem personagem: a criação vem antes da tela principal
-	var cri = tela_p.criacao
-	check(tela_p.ativo and cri.visible and not tela_p.visible and main.camera_criacao and not main.hud.visible, "sem personagem, a criação de personagem abre no início")
-	cri._mudar("sexo", "f")
-	cri._girar_cabelo(1)
-	cri._mudar("cor", "ruivo")
-	cri._mudar("pele", "pele4")
-	check(p.modelo.has_meta("personagem") and String(p.modelo.get_meta("personagem")).begins_with("f;") and p.modelo.find_child("Cabelo", true, false) != null, "prévia 3D muda com sexo e cabelo")
-	cri.nome_edit.text = "Testadora"
-	cri._confirmar()
+	# conta sem personagem: a criação vem antes das outras abas
+	var ap = tela.paginas.get("personagem")
+	check(tela.criando and tela.aba == "personagem" and Save.account.get("viu_abertura", false), "sem personagem, a criação abre no início, depois da história")
+	tela.ir_para("classes")
+	check(tela.aba == "personagem", "as outras abas esperam o personagem")
+	ap._mudar("sexo", "f")
+	ap._mudar("cabelo", "cabelo_08")
+	ap._mudar("cor", "ruivo")
+	ap._mudar("pele", "pele4")
+	var eu = cena.palco.bonecos[1]
+	check(String(eu.personagem).begins_with("f;cabelo_08;ruivo") and eu.find_child("Cabelo", true, false) != null, "o personagem do palco muda com sexo, cabelo e cor")
+	ap.ir("nome")
+	ap._nome.text = "Testadora"
+	ap._nome.text_changed.emit("Testadora")
+	ap._criar_personagem()
 	await wait(0.1)
 	var pers: Dictionary = Save.account.get("personagem", {})
-	check(String(pers.get("sexo", "")) == "f" and String(pers.get("cor", "")) == "ruivo" and String(pers.get("pele", "")) == "pele4" and main.lobby.nome_da_conta() == "Testadora", "criar personagem salva na conta")
-	check(not cri.visible and not main.camera_criacao and p.personagem == VisualJogador.codigo_da_conta(), "depois de criar, vai para a tela principal com o personagem")
+	check(String(pers.get("sexo", "")) == "f" and String(pers.get("cor", "")) == "ruivo" and String(pers.get("pele", "")) == "pele4" and cena.lobby.nome_da_conta() == "Testadora", "criar personagem salva na conta")
+	check(not tela.criando and tela.aba == "classes", "depois de criar, vai escolher a classe")
+	# classes: três livres, as outras com objetivo
+	var ac = tela.paginas["classes"]
+	var presas: Array = Save.Classes.ordem().filter(func(c): return not Save.is_unlocked(c))
+	check(presas.size() == Game.OFICIOS.size() - 3, "3 classes liberadas no início")
+	ac.focar(presas[0])
+	ac._confirmar()
+	check(cena.meu_cartao()["oficio"] != presas[0] and ac._escolher.disabled, "classe trancada aparece, mas não dá para escolher")
+	ac.focar("batedor")
+	ac._confirmar()
+	check(cena.meu_cartao()["oficio"] == "batedor" and eu.oficio == "batedor", "escolher a classe muda o personagem do palco")
+	# as abas, e o Esc
+	for id in tela.ABAS:
+		tela.ir_para(id)
+		await wait(0.05)
+		check(tela.aba == id and tela.paginas[id].visible and textos_em(tela.paginas[id]).length() > 20, "aba %s" % tela.ABAS[id][0])
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	tela._unhandled_input(esc)
+	check(tela.aba == "lobby" and not cena.menu.is_open, "Esc volta para a aba Lobby")
+	tela._unhandled_input(esc)
+	check(cena.menu.is_open and cena.menu.title_label.text == "Sair do jogo?", "Esc na aba Lobby pergunta antes de sair")
+	cena.menu.close()
+	# loja: experimentar e comprar uma capa
+	Save.account["lascas"] = 25
+	Save.account["compras"] = []
+	tela.ir_para("loja")
+	var al = tela.paginas["loja"]
+	al.provando = "capa_la"
+	al._mostrar_previa()
+	check(eu.capa == "capa_la" and String(Save.account.get("capa", "")) == "", "dá para ver a capa no personagem antes de comprar")
+	al._comprar()
+	check(cena.loja.tem("capa_la") and Save.account["capa"] == "capa_la" and cena.loja.lascas() == 5, "comprar na Loja já veste e desconta as Lascas")
+	# mascotes e título
+	Save.account["mascotes"] = ["tecelao"]
+	tela.ir_para("personagem")
+	ap.ir("mascote")
+	var txt_mc := textos_em(ap._corpo)
+	check(txt_mc.contains("Tecelãozinho") and txt_mc.contains("muito raramente"), "a aba Personagem mostra os mascotes ganhos e de onde vêm os que faltam")
+	Save.account["conquistas"] = ["intocavel"]
+	cena.conquistas.escolher_titulo("intocavel")
+	cena.publicar()
+	tela.ir_para("lobby")
+	check(textos_em(tela._placas[1]).contains("Testadora") and textos_em(tela._placas[1]).contains("Intocável"), "o nome e o título aparecem em cima do personagem")
+	tela.ir_para("carreira")
+	tela.paginas["carreira"]._abrir_desafio()
+	check(cena.menu.is_open and cena.menu.title_label.text == "Desafio da Semana" and cena.menu.info.text.contains("Regras"), "a Carreira mostra o Desafio da Semana")
+	cena.menu.close()
+	# a história de abertura, revista pela Carreira
+	cena.rever_abertura()
+	var cine = cena.cenas.cinematica
+	check(cena.cenas.ativo and not tela.visible and cena.cenas.em_historia() and get_viewport().disable_3d, "a Carreira passa a história de novo, sem a tela e sem desenhar o 3D")
+	var falta_arte: PackedStringArray = []
+	for n in cine.CENAS.size():
+		for arte_cine in cine._artes(n):
+			for parte in ["_fundo", "_frente"]:
+				if not ResourceLoader.exists(cine.PASTA + arte_cine + parte + ".webp"):
+					falta_arte.append(arte_cine + parte)
+	check(falta_arte.is_empty(), "pinturas da cinemática %s" % str(falta_arte))
+	check(absf(load(cine.TRILHA).get_length() - cine.duracao()) < 3.0, "trilha da cinemática no tempo das cenas (%.1f s de som, %.1f s de cenas)" % [load(cine.TRILHA).get_length(), cine.duracao()])
+	for n in cine.CENAS.size():
+		check(cine.ativo and cine._i == n, "cinemática na cena %d" % (n + 1))
+		var ev_prox := InputEventAction.new()
+		ev_prox.action = "ui_accept"
+		ev_prox.pressed = true
+		Input.parse_input_event(ev_prox)
+		var limite := Time.get_ticks_msec() + 20000
+		while cine.ativo and cine._i == n and Time.get_ticks_msec() < limite:
+			await get_tree().process_frame
+	check(not cine.ativo and not cena.cenas.ativo and tela.visible and tela.aba == "carreira" and not get_viewport().disable_3d, "no fim da história, volta para o lobby")
+	# a partida: tipo, dificuldade e bagagem
+	tela.ir_para("lobby")
+	check(cena.tipos() == ["nova", "desafio"], "sem temporada salva não há Continuar")
+	var dif_antes: String = cena.dificuldade
+	cena.escolher_dificuldade("brasa_fraca")
+	cena.escolher_dificuldade("noite_sem_fim")
+	cena.itens = []
+	for it in ["lenha", "machado", "pedras"]:
+		cena.trocar_item(it)
+	var esc_p: Dictionary = cena.escolha()
+	check(esc_p["tipo"] == "nova" and esc_p["dificuldade"] == "brasa_fraca" and Array(esc_p["itens"]).size() == cena.itens_permitidos(), "a partida escolhida leva a dificuldade e a bagagem, com o limite de itens")
+	check(eu.weapon_id == "machado_pedra", "o machado da bagagem já aparece na mão")
+	cena.escolher_dificuldade(dif_antes)
+	# o convite: a mensagem copiada leva aos dois endereços do anfitrião, nas duas línguas
+	Rede.codigo_internet = CS.codificar("187.12.34.56")
+	Rede.codigo_rede = CS.codificar("10.9.8.7")
+	var lingua := TranslationServer.get_locale()
+	for l in ["pt_BR", "en"]:
+		TranslationServer.set_locale(l)
+		check(cena.enderecos_de(cena.texto_do_convite()) == ["187.12.34.56", "10.9.8.7"], "a mensagem do convite leva ao anfitrião (%s)" % l)
+	TranslationServer.set_locale(lingua)
+	check(cena.enderecos_de("uma conversa qualquer copiada, sem convite") == [] and cena.enderecos_de("10.0.0.5", true) == ["10.0.0.5"], "texto qualquer não vira convite, e digitar o IP funciona")
+	Rede.codigo_internet = ""
+	Rede.codigo_rede = ""
+	# sala cheia: seis personagens no palco, cada um com o nome e o "pronto" dele
+	Rede.modo = "host"
+	for i in range(2, 7):
+		Rede.sala.membros[i] = Rede.sala.limpar({"nome": "Gente %d" % i, "oficio": Game.OFICIOS.keys()[i], "pronto": i > 2, "arma": "machado_pedra"})
+	Rede.sala.mudou.emit()
+	await wait(0.2)
+	check(cena.palco.bonecos.size() == 6 and tela._placas.size() == 6 and cena.palco.vagas().is_empty(), "seis na sala: seis personagens no palco")
+	check(textos_em(tela._placas[2]).contains("SE PREPARANDO") and textos_em(tela._placas[6]).contains("PRONTO") and Rede.sala.faltam() == [2], "o palco mostra quem está pronto")
+	Rede.sala.membros.erase(4)
+	Rede.sala.mudou.emit()
+	await wait(0.1)
+	check(cena.palco.bonecos.size() == 5 and cena.palco.vagas().size() == 1, "quem sai libera o lugar")
+	for i in range(2, 7):
+		Rede.sala.membros.erase(i)
+	Rede.modo = "solo"
+	Rede.sala.mudou.emit()
+	# a conta volta ao que o resto do teste espera
+	for k in ["compras", "capa", "mascotes", "mascote", "conquistas", "titulo", "bagagem"]:
+		Save.account.erase(k)
+	Save.account["lascas"] = 0
+	Save.account["oficio"] = "fundidor"
+	cena.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _run() -> void:
+	# o nome do jogo mudou, mas a conta e os saves continuam na pasta de sempre
+	check(OS.get_user_data_dir().ends_with("app_userdata/Brasas de Vaurel"), "a pasta dos saves continua a mesma com o nome novo")
+	await wait(0.2)
+	var p = main.player
+	check(Fx.sounds.size() >= 14, "sons sintetizados")
+	check(p.personagem == VisualJogador.codigo_da_conta() and String(p.personagem).begins_with("f;"), "a partida começa com o personagem criado no lobby")
+	check(main.carregando == null and not main.montando and main.hud.visible, "sem tela de carregamento quando a cena não é a principal")
 	# cabelo comprido: a mola roda depois dos outros modificadores
 	var dc := VisualJogador.dados_da_conta()
 	var antes_cabelo: String = p.personagem
@@ -246,31 +488,6 @@ func _run() -> void:
 	check(ponta >= 0 and depois.is_empty(), "cabelo comprido tem ossos com mola, por último no esqueleto")
 	p.personagem = antes_cabelo
 	await get_tree().process_frame
-	check(tela_p.ativo and tela_p.visible and main.camera_palco and not main.hud.visible, "tela principal abre no início, com a câmera no personagem")
-	check(Util_dist(p.global_position, tela_p.PALCO) < 1.0, "personagem posa no centro da tela principal")
-	var textos := func() -> Array: return tela_p._botoes.map(func(b): return b.text)
-	check(textos.call() == ["Jogar", "Personagem", "Coop", "Opções", "Sair do jogo"], "tela principal agrupada em Jogar, Personagem, Coop e Opções")
-	tela_p.abrir_pagina("personagem")
-	check(["Mascotes", "Loja", "Conquistas", "Bestiário", "Renome", "Diário", "Árvore de habilidades"].all(func(t): return t in textos.call()), "página Personagem leva às telas da conta")
-	tela_p.abrir_pagina("coop")
-	check(["Hospedar uma sala", "Entrar numa sala", "Seu nome"].all(func(t): return t in textos.call()), "página Coop")
-	var esc := InputEventAction.new()
-	esc.action = "ui_cancel"
-	esc.pressed = true
-	tela_p._unhandled_input(esc)
-	check(tela_p.pagina == "" and not main.menu.is_open, "Esc volta das páginas para os quatro caminhos")
-	tela_p.abrir_pagina("jogar")
-	check("Nova temporada" in textos.call(), "página Jogar")
-	check(main.carregando == null and not main.montando, "sem tela de carregamento quando a cena não é a principal")
-	var dif_tp: String = main.dificuldade
-	tela_p._ciclar_dificuldade()
-	check(tela_p.botao_dif.text.begins_with("Dificuldade:"), "dificuldade escolhida na tela principal")
-	main.dificuldade = dif_tp
-	tela_p._aba("loja")
-	check(main.menu.is_open and not tela_p.visible, "aba da loja abre por cima da tela principal")
-	main.menu.close()
-	await wait(0.1)
-	check(tela_p.visible and tela_p.pagina == "jogar", "fechar a loja volta para a tela principal, na mesma página")
 	var gan = main.hud.ganhos
 	gan.zerar({"escama": 2})
 	gan.observar({"arma:x": {"tipo": "Arma nova", "nome": "X", "icone": "machado"}}, 0.1)
@@ -280,13 +497,10 @@ func _run() -> void:
 	check(gan.coluna.get_child_count() == 1, "item novo mostra um cartão, uma vez só")
 	gan.zerar({})
 	var vol := int(Game.settings["volume"])
-	main._change_setting("volume", main._open_title)
+	main._change_setting("volume", main._open_pause)
 	check(int(Game.settings["volume"]) != vol, "opção de volume muda")
-	main._change_setting("volume", main._open_title)
-	main._change_setting("volume", main._open_title)
-	main._change_setting("volume", main._open_title)
-	main._change_setting("volume", main._open_title)
-	main._change_setting("volume", main._open_title)
+	for i in 5:
+		main._change_setting("volume", main._open_pause)
 	check(int(Game.settings["volume"]) == vol, "volume dá a volta")
 	main.menu.close()
 	main._open_pause()
@@ -296,31 +510,12 @@ func _run() -> void:
 	main._choose_oficio(p, "fundidor", true)
 	check(p.oficio == "fundidor" and p.max_health == 125.0, "Fundidor aplica +25% de vida")
 
-	# preparação (hub): tempo parado, Baú da Partida e Espelho d'Água
+	# o mundo pronto e o sino ainda calado: o tempo espera e a bagagem do lobby vai para o estoque e para a mão
+	main._enter_preparo()
 	var fase0: float = main.phase_left
 	await wait(0.3)
-	check(main.preparo and main.phase_left == fase0, "preparação segura o tempo")
+	check(main.preparo and main.phase_left == fase0, "antes de o sino tocar o tempo não corre")
 	check(Game.START_STOCK.values().all(func(x): return int(x) == 0) and p.weapon_id == "maos", "começa sem recursos e de mãos nuas")
-	check(Musica.faixa == "vila", "música da vila na preparação")
-	# tutorial da Pipa no hub
-	if not bool(Save.account.get("tutorial", false)):
-		check(main.menu.is_open and main.menu.title_label.text == "Pipa Faísca", "Pipa oferece o tutorial na primeira vez")
-	main.menu.close()
-	main.tutorial.comecar()
-	check(main.tutorial.passo == 0 and main.hud.objetivo.visible, "tutorial mostra o objetivo")
-	Game.add("madeira", 1)
-	await wait(0.1)
-	check(main.tutorial.passo == 1, "tutorial: coletar")
-	main._talk(main.ivo)
-	main.menu.close()
-	check(main.tutorial.passo == 2, "tutorial: falar com Ivo")
-	Game.add("madeira", 10)  # o jogo começa sem nada: material para o muro
-	main.try_build("muro", Vector3(-5, 0, 11), Vector3.FORWARD, p)
-	await wait(0.1)
-	check(main.tutorial.passo == 3, "tutorial: erguer um muro")
-	main._open_bau()
-	main.menu.close()
-	check(main.tutorial.passo == 4, "tutorial: Baú da Partida")
 	main._talk(main.pipa)
 	check(main.menu.title_label.text == "Pipa Faísca", "falar com a Pipa")
 	main.menu.close()
@@ -353,23 +548,68 @@ func _run() -> void:
 	main.escolher_item("lenha")
 	main.escolher_item("machado")
 	main.escolher_item("pedras")
-	main.menu.close()
-	check(Game.total("madeira") == mad0 + 12 and p.weapon_id == "machado_pedra", "Baú da Partida dá itens iniciais")
-	check(main.escolhidos.size() == main.itens_permitidos(), "Baú da Partida respeita o limite de itens")
-	main._set_visual("pele", "cyborg-feminine", "aparencia")
-	main.menu.close()
+	check(Game.total("madeira") == mad0 + 12 and p.weapon_id == "machado_pedra", "a bagagem dá os itens iniciais")
+	check(main.escolhidos.size() == main.itens_permitidos(), "a bagagem respeita o limite de itens")
+	Save.account["pele"] = "cyborg-feminine"
+	main._apply_cosmetic()
 	var mat := p.body_mesh.material_override as StandardMaterial3D
 	if p.modelo_tripo():
-		check(p.pele == "cyborg-feminine" and mat.albedo_texture != null, "Espelho d'Água guarda a aparência (o Tripo mantém a pintura do ofício)")
+		check(p.pele == "cyborg-feminine" and mat.albedo_texture != null, "a aparência da conta vai para o personagem (o Tripo mantém a pintura do ofício)")
 	else:
-		check(mat.albedo_texture.resource_path.contains("cyborg"), "Espelho d'Água troca a aparência")
-	main._set_visual("pele", "adventurer", "aparencia")
-	main._set_visual("cor", "", "cor")
-	main.menu.close()
+		check(mat.albedo_texture.resource_path.contains("cyborg"), "a aparência da conta vai para o personagem")
+	Save.account["pele"] = "adventurer"
+	main._apply_cosmetic()
 	main.begin_season()
 	await wait(0.2)
-	check(not main.preparo and main.phase_left < main.DAY_LENGTH, "tocar o sino começa a temporada")
-	check(not main.tutorial.ativo() and bool(Save.account.get("tutorial", false)) and not main.hud.objetivo.visible, "tutorial termina ao tocar o sino")
+	check(not main.preparo and main.phase_left < main.DAY_LENGTH, "a badalada começa a temporada")
+	# aula dos controles com a Pipa, já no Dia 1
+	Save.account["tutorial"] = false
+	main._oferecer_tutorial()
+	check(main.menu.is_open and main.menu.title_label.text == "Pipa Faísca", "Pipa oferece a aula na primeira vez")
+	main.menu.close()
+	var tut = main.tutorial
+	tut.comecar()
+	var fase_t: float = main.phase_left
+	check(tut.passo == 0 and main.hud.objetivo.visible and tut.alvo() != null, "aula mostra o objetivo e o alvo")
+	Game.coletar(p, "madeira", 1)
+	await wait(0.1)
+	check(tut.passo == 1 and tut.alvo() != null, "aula: pegar do chão")
+	Game.coletar(p, "pedra", 1)
+	await wait(0.1)
+	check(tut.passo == 2, "aula: golpear")
+	check(main.phase_left == fase_t, "o Dia 1 espera a aula")
+	Input.action_press("ataque_pesado")
+	await wait(p.CARGA_MIN + 0.4)
+	check(p.carga >= p.CARGA_MIN, "segurar o ataque pesado carrega o golpe")
+	Input.action_release("ataque_pesado")
+	check(tut.passo == 3, "aula: ataque pesado")
+	await wait(0.5)
+	p.rolar(Vector3.FORWARD)
+	await wait(0.1)
+	check(tut.passo == 4, "aula: rolar")
+	Input.action_press("skill")
+	await wait(0.1)
+	Input.action_release("skill")
+	check(not tut.ativo() and bool(Save.account.get("tutorial", false)) and not main.hud.objetivo.visible, "a aula termina e fica na conta")
+	# a troca de arma tem a sua vez: a primeira segunda arma no cinto
+	var arma_tr: String = p.weapon_id
+	var cinto_tr: String = p.arma_b
+	p.weapon_id = "machado_madeira"
+	p.arma_b = "lanca_sal"
+	Save.account["aula_troca"] = false
+	tut._troca = 0.0
+	tut._troca_vista = false
+	await wait(0.1)
+	check(main.hud.objetivo.visible and main.hud.objetivo.text.contains(Game.tecla("trocar_arma")), "duas armas pela primeira vez: a dica ensina a trocar (%s)" % main.hud.objetivo.text)
+	p.trocar_arma()
+	while p._troca_t >= 0.0:
+		await wait(0.02)
+	await wait(0.1)
+	check(p.weapon_id == "lanca_sal" and bool(Save.account.get("aula_troca", false)) and not main.hud.objetivo.visible, "trocou: a dica sai e fica na conta")
+	p.weapon_id = arma_tr
+	p.arma_b = cinto_tr
+	p.apply_loadout()
+	p.skill_cd = 0.0
 	await wait(0.1)
 	check(Musica.faixa == "dia", "música do dia")
 	# eventos aleatórios
@@ -556,8 +796,8 @@ func _run() -> void:
 	var g0 = portoes[0]
 	# casa do Ivo é a banca (pode estar fora dela, lutando com algo de um teste anterior)
 	var casa_ivo: Vector3 = main.defesa._estado[main.ivo]["casa"] if main.defesa._estado.has(main.ivo) else main.ivo.global_position
-	g0.take_damage(99999.0)
-	check(g0.caido(), "portão cai")
+	g0.take_damage(99999.0, fora)
+	check(g0.caido() and g0.desabado and not g0.portaria.visible, "sem vida, a portaria inteira desaba também com monstro comum")
 	var invasor = main._make_enemy("enfumado", casa_ivo + Vector3(4.0, 0.3, 0.0))
 	invasor.stun(60.0)
 	var saiu := false
@@ -739,6 +979,19 @@ func _run() -> void:
 	main._choose_oficio(p, "sineiro", false)
 	p._use_skill()
 	check(p.damage_mult() > 1.0, "Sineiro aumenta o dano")
+	# Baluarte: escudo no braço e Investida de Escudo (o resto da classe está em tests/classes_teste.tscn)
+	main._choose_oficio(p, "baluarte", false)
+	check(p.escudo_no != null and Game.OFICIOS["baluarte"]["arma"] == "espada_vigia", "Baluarte carrega o escudo")
+	p.skill_cd = 0.0
+	p.facing = Vector3(0, 0, 1)
+	var alvo_bal = main._make_enemy("bruto", p.global_position + Vector3(0, 0.3, 3))
+	alvo_bal.set_physics_process(false)
+	alvo_bal.max_health = 900.0
+	alvo_bal.health = 900.0
+	p._use_skill()
+	await wait(0.6)
+	check(alvo_bal.health < 900.0 and alvo_bal.stun_left > 0.0 and p.skill_cd > 0.0, "Investida de Escudo fere e atordoa")
+	alvo_bal.take_hit(9999.0, p)
 	# Bardo: canção para o grupo
 	main._choose_oficio(p, "bardo", false)
 	var dm_bardo: float = p.damage_mult()
@@ -876,6 +1129,51 @@ func _run() -> void:
 	Game.stock["pedra"] = 15
 	await wait(0.7)
 	check(gui.etapa >= 1, "etapa da coleta cumprida avança a guiada")
+	# ordem que dá para cumprir, texto de cada etapa e o que ainda não estreou
+	var ids: Array = gui.ETAPAS.map(func(e): return e[0])
+	check(ids.find("noite") < ids.find("sino"), "guiada só pede o Sino nível 2 depois da primeira noite (a cinza-viva vem da Fenda)")
+	for i_g in gui.ETAPAS.size():
+		gui.etapa = i_g
+		check(String(gui.objetivo()[1]) != "" and not String(gui.objetivo()[1]).contains("%"), "guiada, etapa %s: %s" % [ids[i_g], gui.objetivo()[1]])
+	var dia_g: int = main.day
+	main.day = 2
+	check(["fenda", "pedido", "clima", "caravana", "resgate", "evento"].all(func(n): return gui.adiar(n)), "dia 2 da guiada sem novidades diárias")
+	main.day = 3
+	check(not gui.adiar("fenda") and gui.adiar("caravana"), "dia 3 da guiada: estreia a Fenda, a Caravana ainda não")
+	main.day = 5
+	check(not gui.adiar("evento") and not gui.adiar("resgate"), "dia 5 da guiada: tudo estreou")
+	main.day = dia_g
+	gui.etapa = 3
+	var etapa_salva: int = gui.foto()
+	gui.ativa = false
+	check(gui.foto() == -1 and not gui.adiar("evento"), "fora da guiada nada é adiado")
+	Save.account["guiada_feita"] = false
+	gui.retomar(etapa_salva)
+	check(gui.ativa and gui.etapa == 3, "a guiada continua na temporada salva")
+	gui.retomar(-1)
+	check(not gui.ativa, "salvamento sem guiada continua sem ela")
+	# HUD aos poucos e fila de mensagens
+	var hud = main.hud
+	hud._ja_vistos.clear()
+	hud.mostrar_aos_poucos(true, {hud.slot_r: false, hud.slot_traje: false})
+	check(not hud.slot_r.visible and not hud.slot_traje.visible, "quem começa não vê espaços que ainda não servem")
+	hud.mostrar_aos_poucos(true, {hud.slot_r: true, hud.slot_traje: false})
+	hud.mostrar_aos_poucos(true, {hud.slot_r: false, hud.slot_traje: false})
+	check(hud.slot_r.visible and not hud.slot_traje.visible, "o espaço aparece quando passa a servir e fica")
+	hud.mostrar_aos_poucos(false, {hud.slot_r: false, hud.slot_traje: false})
+	check(hud.slot_r.visible and hud.slot_traje.visible, "fora da guiada a HUD aparece inteira")
+	hud.show_message("", 0.01)
+	hud.show_message("Fenda", 6.0)
+	hud.show_message("Caravana", 6.0)
+	hud.show_message("Dia", 4.0, true)
+	var vistas := [hud.message.text]
+	for i_m in 60:
+		await wait(0.1)
+		if hud.message.text != "" and hud.message.text != vistas[-1]:
+			vistas.append(hud.message.text)
+	check(vistas == ["Dia", "Fenda", "Caravana"], "avisos que chegam juntos aparecem um de cada vez: %s" % str(vistas))
+	hud.show_message("", 0.01)
+	check(hud.message.text == "" and hud._fila.is_empty(), "limpar a mensagem limpa a fila")
 	gui.ativa = false
 	Game.stock["madeira"] = est_m
 	Game.stock["pedra"] = est_p
@@ -1079,9 +1377,6 @@ func _run() -> void:
 	var DS = main.DesafioScript
 	check(DS.semana_de(int(Time.get_unix_time_from_datetime_string("2026-12-04T12:00:00"))) == "2026-S49" and DS.semana_de(int(Time.get_unix_time_from_datetime_string("2021-01-03T12:00:00"))) == "2020-S53" and DS.semana_de(int(Time.get_unix_time_from_datetime_string("2024-12-30T12:00:00"))) == "2025-S01", "semana ISO do desafio")
 	check(DS.regras_de("2026-S49") == DS.regras_de("2026-S49") and DS.regras_de("2026-S49").size() == 2 and DS.semente_de("2026-S49") == DS.semente_de("2026-S49") and DS.semente_de("2026-S49") != DS.semente_de("2026-S50"), "mesma semana, mesmas regras e mesmo mapa")
-	main._open_desafio(main._open_title)
-	check(main.menu.is_open and main.menu.title_label.text == "Desafio da Semana" and main.menu.info.text.contains("Regras"), "menu do Desafio da Semana")
-	main.menu.close()
 	var des = main.desafio
 	des.ativar("2026-S49")
 	des.regras = ["sem_muros", "enfumados_duros", "dias_curtos", "nevoa_apressada", "colheita_magra"]
@@ -1192,9 +1487,9 @@ func _run() -> void:
 	P._dados(of_tx)["xp"] = 0
 	P._dados(of_tx)["arvore"] = []
 	pg.carregar(p)
-	check(p.nivel == 1 and p.arvore.is_empty(), "personagem novo começa no nível 1")
+	check(p.nivel == 1 and p.arvore.is_empty(), "sem XP na partida, nível 1")
 	pg.dar_xp(p, P.xp_total(4))
-	check(P.nivel(of_tx) == 4 and p.nivel == 4, "XP sobe o nível do ofício (%d)" % P.nivel(of_tx))
+	check(P.nivel(of_tx) == 4 and p.nivel == 4, "XP sobe o nível da classe (%d)" % P.nivel(of_tx))
 	var dm_tx: float = p.damage_mult()
 	var vida_tal: float = p.max_health
 	pg.abrir_arvore()
@@ -1211,14 +1506,14 @@ func _run() -> void:
 	pg._aprender("o1", Callable())
 	pg._aprender("o2", Callable())
 	pg._aprender("o3", Callable())
-	check(p.tem_q2(), "3º nó do galho do Ofício libera a segunda habilidade")
+	check(p.tem_q2(), "3º nó do galho da Classe libera a segunda habilidade")
 	var lista_q2 := []
 	for e0 in get_tree().get_nodes_in_group("enemies"):
 		lista_q2.append(e0)
 	p.skill2_cd = 0.0
 	p._use_skill2()
 	check(p.skill2_cd > 0.0, "segunda habilidade (R) funciona e entra em recarga")
-	check(Save.renome() >= 7, "renome soma os níveis ganhos (%d)" % Save.renome())
+	check(Save.renome() >= 6 and P.barra_renome().y > P.barra_renome().x, "o renome da conta sobe com o mesmo XP (%d)" % Save.renome())
 	pg._refazer(Callable())
 	check(p.arvore.is_empty() and not p.tem_q2(), "refazer a árvore devolve os pontos")
 	main.menu.close()
@@ -1531,12 +1826,6 @@ func _run() -> void:
 	var no_mc = mc.nos.get(-1)
 	check(no_mc != null and is_instance_valid(no_mc) and no_mc.global_position.distance_to(p.global_position) < 4.0, "o mascote acompanha o jogador")
 	check(not mc.ganhar("tecelao"), "o mesmo mascote não cai duas vezes")
-	main._open_mascotes()
-	var txt_mc := ""
-	for b_mc in main.menu.list.get_children():
-		txt_mc += String(b_mc.get_meta("rotulo", b_mc.text)) + "\n"
-	main.menu.close()
-	check(txt_mc.contains("Tecelãozinho") and txt_mc.contains("???"), "menu de mascotes mostra os ganhos e os que faltam")
 	mc.escolher("")
 	await wait(0.2)
 	check(mc.nos.is_empty(), "dá para não levar mascote")
@@ -1606,10 +1895,10 @@ func _run() -> void:
 	tela_fim.fechar()
 	# tela do fim: XP, níveis, conquistas e liberados calculados pela foto da conta
 	var meu_fim := {"oficio": "fundidor", "xp_ini": 100, "xp_fim": main.ProgressaoScript.xp_total(3) + 50, "renome_ini": 3, "renome_fim": 5,
-		"titulo_ini": 1, "titulo_fim": 2, "lascas": 22, "conquistas": ["coleta"], "mascotes": []}
+		"titulo_ini": 1, "titulo_fim": 2, "lascas": 22, "conquistas": ["coleta"], "mascotes": [], "classes": ["bardo"]}
 	var lib_fim: Array = tela_fim.liberados(meu_fim)
 	var conq_fim: Array = tela_fim.conquistas_da_temporada({"colossos": 2, "jogadores": []}, meu_fim)
-	check(lib_fim.any(func(x): return String(x[1]).contains("Bardo")) and lib_fim.any(func(x): return String(x[1]).contains("ponto")) and lib_fim.any(func(x): return String(x[1]).begins_with("Próximo")), "o fim mostra o que liberou (Bardo, pontos da árvore) e o próximo desbloqueio")
+	check(lib_fim.any(func(x): return String(x[1]).contains("Classe nova: Bardo")) and lib_fim.any(func(x): return String(x[1]).begins_with("Próxima classe")) and lib_fim.any(func(x): return String(x[1]).begins_with("Próximo:")), "o fim mostra a classe que liberou e os próximos desbloqueios")
 	check(conq_fim.any(func(x): return String(x[1]).contains("Mão Calejada")) and conq_fim.any(func(x): return String(x[1]).contains("Carregador de Brasa")) and conq_fim.any(func(x): return String(x[1]).contains("22 Lascas")), "o fim mostra conquista nova, título de renome e Lascas")
 	var fontes_fim: Array = tela_fim.fontes_do_xp({"bonus_fim": 200, "venceu": false, "jogadores": []}, {"est": {"coleta": 100, "obras": 2, "salvos": 0}}, 600)
 	var soma_fim := 0
@@ -1786,10 +2075,10 @@ func _run() -> void:
 	var ev_k := InputEventKey.new()
 	ev_k.physical_keycode = KEY_K
 	check(Game.tecla("interact") == "K" and InputMap.action_has_event("interact", ev_k), "trocar a tecla de interagir para K")
-	main.hud.set_prompt("E: falar com Ivo")
+	main.hud.set_prompt("F: falar com Ivo")
 	check(main.hud.prompt_label.text.begins_with("K:"), "os avisos mostram a tecla nova")
 	Game.remapear("skill", KEY_K, false)
-	check(Game.tecla("skill") == "K" and Game.tecla("interact") == "Q", "tecla repetida: as duas ações trocam")
+	check(Game.tecla("skill") == "K" and Game.tecla("interact") == "E", "tecla repetida: as duas ações trocam")
 	var cb_ok := [false]
 	Game.capturar("dash", func(): cb_ok[0] = true)
 	var ev_c := InputEventKey.new()
@@ -1798,11 +2087,22 @@ func _run() -> void:
 	Input.parse_input_event(ev_c)
 	await wait(0.2)
 	check(Game.tecla("dash") == "C" and cb_ok[0], "o menu Controles pega a próxima tecla apertada")
+	Game.capturar("ataque_pesado", func(): cb_ok[0] = true)
+	var ev_m := InputEventMouseButton.new()
+	ev_m.button_index = MOUSE_BUTTON_XBUTTON1
+	ev_m.pressed = true
+	Input.parse_input_event(ev_m)
+	await wait(0.2)
+	check(Game.tecla("ataque_pesado") == "Botão lateral 1", "o menu Controles pega um botão do mouse")
+	ev_m = ev_m.duplicate()
+	ev_m.pressed = false
+	Input.parse_input_event(ev_m)
 	Game.restaurar_teclas()
-	check(Game.tecla("interact") == "E" and Game.tecla("skill") == "Q" and Game.tecla("dash") == "Shift" and Game.settings["teclas"].is_empty(), "voltar às teclas padrão")
+	check(Game.tecla("interact") == "F" and Game.tecla("skill") == "E" and Game.tecla("skill2") == "R" and Game.tecla("dash") == "Shift" and Game.settings["teclas"].is_empty(), "voltar às teclas padrão")
+	check(Game.tecla("attack") == "Botão direito" and Game.tecla("ataque_pesado") == "Botão esquerdo" and Game.tecla("trocar_arma") == "Tab", "combo no botão direito, pesado no esquerdo, Tab troca a arma")
 	Game.usando_controle = true
 	check(Game.tecla("interact") == "X" and Game.tecla("dash") == "RT" and Game.tecla("skill2") == "Select" and Game.tecla("frasco") == "↓", "no controle os avisos mostram os botões")
-	main.hud.set_prompt("E: falar com Ivo")
+	main.hud.set_prompt("F: falar com Ivo")
 	check(main.hud.prompt_label.text.begins_with("X:"), "aviso de interagir com o botão do controle")
 	Game.usando_controle = false
 	main.hud.set_prompt("")
@@ -1817,10 +2117,10 @@ func _run() -> void:
 	main.menu.close()
 	# loja de cosméticos
 	var lj = main.loja
-	var lj_antes := {"lascas": Save.account.get("lascas", 0), "compras": Save.account.get("compras", []).duplicate(), "capa": Save.account.get("capa", ""), "pintura": Save.account.get("pintura", ""), "progresso": Save.account["progresso"].duplicate(true)}
+	var lj_antes := {"lascas": Save.account.get("lascas", 0), "compras": Save.account.get("compras", []).duplicate(), "capa": Save.account.get("capa", ""), "pintura": Save.account.get("pintura", ""), "xp_conta": Save.account.get("xp_conta", 0)}
 	Save.account["lascas"] = 0
 	Save.account["compras"] = []
-	Save.account["progresso"] = {}
+	Save.account["xp_conta"] = 0
 	var ganho_lj: int = lj.ganhar_da_temporada({"venceu": false, "noites": 6, "colossos": 1})
 	check(ganho_lj == 16 and lj.lascas() == 16, "a temporada rende Lascas de Sino")
 	check(not lj.comprar("capa_musgo"), "sem Lascas suficientes não compra")
@@ -1833,12 +2133,6 @@ func _run() -> void:
 		if mi_lj.get_surface_override_material_count() > 0 and mi_lj.get_surface_override_material(0) != null or mi_lj.material_override != null:
 			pintada = true
 	check(pintada, "a arma ganha o material pintado")
-	lj.abrir(main._open_title)
-	check(main.menu.title_label.text == "Loja de Vaurel", "a Loja de Vaurel abre")
-	main.menu.close()
-	main._open_espelho("capa")
-	check(main.menu.title_label.text == "Espelho d'Água", "o Espelho tem a aba de capas")
-	main.menu.close()
 	for k_lj in lj_antes:
 		Save.account[k_lj] = lj_antes[k_lj]
 	main._apply_cosmetic()
@@ -1854,48 +2148,15 @@ func _run() -> void:
 	cq.escolher_titulo("intocavel")
 	await wait(0.1)
 	check(p.titulo == "Intocável", "o título escolhido vai para o personagem")
-	main.preparo = true
-	Rede.modo = "host"
-	check(main.lobby.texto().contains("«Intocável»"), "o título aparece no quadro do lobby")
-	Rede.modo = "solo"
-	main.preparo = false
 	cq.abrir(main._open_title)
 	check(main.menu.title_label.text == "Conquistas e Títulos" and main.menu.info.text.contains("Intocável"), "menu de conquistas mostra o título em uso")
 	main.menu.close()
 	Save.account["conquistas"] = cq_antes
 	Save.account["titulo"] = tit_antes
 	check(tx_di.contains("Mais dano causado: Ana") and tx_di.contains("Mais material coletado: Beto") and tx_di.contains("Mais aliados levantados: Beto"), "o diário do coop mostra os destaques")
-	# lobby da preparação: Sala dos Ofícios e boneco de treino
 	var lb = main.lobby
-	check(lb.manequins.size() == Game.OFICIOS.size(), "um manequim para cada ofício")
-	main.preparo = true
-	lb.mostrar(true)
-	await wait(0.1)
-	check(is_instance_valid(lb.boneco) and not lb.manequins[0].visible, "na preparação aparece o boneco; os ofícios ficam só na criação de personagem")
-	lb.vitrine(true, Vector3(0, 0, 8.5), p.oficio)
-	check(lb.manequins.all(func(m_v): return m_v.visible and absf(m_v.global_position.z - 5.1) < 1.5), "criação de personagem: ofícios lado a lado")
-	lb.vitrine(false, Vector3(0, 0, 8.5), p.oficio)
-	check(not lb.manequins[0].visible, "a vitrine some ao sair da criação")
-	var of_lb: String = p.oficio
-	var mq_lb = lb.manequins.filter(func(m_lb): return Save.is_unlocked(String(m_lb.get_meta("oficio"))) and String(m_lb.get_meta("oficio")) != of_lb)[0]
-	var id_lb: String = String(mq_lb.get_meta("oficio"))
-	lb.abrir(p, mq_lb)
-	check(main.menu.is_open and main.menu.title_label.text == "Sala dos Ofícios", "abrir o manequim mostra o ofício")
-	lb.escolher(p, id_lb)
-	check(p.oficio == id_lb, "escolher o ofício no manequim")
-	var vida_bn: float = lb.boneco.health
-	lb.boneco.take_hit(40.0, p)
-	check(lb.boneco.health < vida_bn and lb.boneco.health >= 1.0, "o boneco de treino apanha")
-	lb.boneco.take_hit(1e6, p)
-	check(is_instance_valid(lb.boneco) and lb.boneco.health >= 1.0, "o boneco nunca cai")
 	lb.definir_nome("Testador")
-	check(lb.nome_da_conta() == "Testador" and p.nome_lobby == "Testador", "nome no lobby fica na conta")
-	main._choose_oficio(p, of_lb, false)
-	main.menu.close()
-	lb.mostrar(false)
-	main.preparo = false
-	await wait(0.1)
-	check(not is_instance_valid(lb.boneco) and not lb.manequins[0].visible, "a Sala some quando a temporada começa")
+	check(lb.nome_da_conta() == "Testador" and p.nome_lobby == "Testador", "o nome fica na conta")
 	# pedidos dos moradores (Quadro de Pedidos)
 	var ms = main.missoes
 	var rng_ms := RandomNumberGenerator.new()
@@ -2067,7 +2328,7 @@ func _run() -> void:
 	main.melhorar(p)
 	Game.fragments = frag_ob
 	check(tor_n.nivel() == 3 and tor_n.max_health > vida_t1 * 2.0 and tor_n._nivel_visual == 3, "V sobe a torre até brasa-viva (mais vida e enfeites)")
-	# conserto da torre com material (E), só quando está ferida
+	# conserto da torre com material (F), só quando está ferida
 	check(main._nearest_station(p) != tor_n, "torre inteira não pede conserto")
 	tor_n.health = tor_n.max_health * 0.5
 	var custo_t: Dictionary = main.custo_conserto_torre(tor_n)
@@ -2150,6 +2411,7 @@ func _run() -> void:
 	await wait(0.2)
 	var andou := Vector2(p.global_position.x - pos_g.x, p.global_position.z - pos_g.z).length()
 	check(andou < 0.05, "golpear não faz o personagem avançar (%.2f m)" % andou)
+	await _combos_e_troca(p)
 	p.weapon_id = arma0
 	# combos entre ofícios
 	var of0: String = p.oficio
@@ -2180,13 +2442,10 @@ func _run() -> void:
 	check(is_equal_approx(en2.max_health, en1.max_health * 1.35) and en2.xp_brasa == en1.xp_brasa + 1, "Sino Rachado: Enfumados mais duros e mais brasa")
 	en1.queue_free()
 	en2.queue_free()
-	var mem_d: int = Save.renome()
-	main.dificuldade = "chama_firme"
-	main.ciclar_dificuldade()
-	check(main.menu.is_open and main.menu.title_label.text == "Começar a temporada?" and main.dificuldade == ("sino_rachado" if mem_d >= 6 else "brasa_fraca"), "trocar dificuldade no sino pula os modos bloqueados (%s)" % main.dificuldade)
-	main.menu.close()
 	main.dificuldade = "chama_firme"
 	Save.account["dificuldade"] = "chama_firme"
+	var renome_d := Save.renome()
+	check(Game.DIFICULDADES.keys().all(func(d): return main.dificuldade_liberada(d) == (renome_d >= int(Game.DIFICULDADES[d]["libera"]))), "as dificuldades mais altas abrem com o renome (%d)" % renome_d)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.stun(1.0)
 		e.take_hit(5.0, p)
@@ -2200,16 +2459,16 @@ func _run() -> void:
 	data["dia"] = 3
 	main._apply_save(data)
 	check(main.day == 3 and get_tree().get_nodes_in_group("structures").size() == n_struct * 2, "retomar temporada recria dia e construções")
-	check(not Save.is_unlocked("sineiro"), "Sineiro começa bloqueado")
+	check(not Save.is_unlocked("bardo"), "Bardo começa bloqueado (pede 8 pedidos do Quadro)")
 
 	# história: Mestra Ilda, Caravana do Sal, Voz do Poço e o Pavio
 	check(get_tree().get_nodes_in_group("npcs").filter(func(n): return not n.is_in_group("resgatados")).size() == 7, "sete personagens na vila (com a Pipa e o Quadro de Renome)")
-	check(Save.nivel_renome(0) == 1 and Save.nivel_renome(12) == 3 and Save.titulo_renome(999) == "Lenda da Névoa", "títulos de renome pela soma dos níveis")
+	check(Save.nivel_renome(0) == 1 and Save.nivel_renome(12) == 3 and Save.titulo_renome(999) == "Lenda da Névoa", "títulos de renome")
 	var nos0: int = main.get_child_count()
 	main._enfeitar_vila(5)
 	check(main.get_child_count() > nos0 + 20, "renome alto enfeita a vila")
 	main._talk(main.quadro)
-	check(main.menu.is_open and main.menu.title_label.text == "Renome e personagens", "Quadro de Renome abre o renome")
+	check(main.menu.is_open and main.menu.title_label.text == "Renome", "Quadro de Renome abre o renome")
 	main.menu.close()
 	main._talk_ilda()
 	check(main.menu.is_open and main.ilda_heard == Game.fragments, "Mestra Ilda conversa")
@@ -2240,12 +2499,18 @@ func _run() -> void:
 			torre = st
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.set_physics_process(false)  # sem vigias, para ver o Pavio chegar na torre
+	# nem mercadores: se o Ivo chega antes do golpe, o Pavio larga a torre e vai atrás dele
+	main.defesa.recolher()
+	main.defesa.set_physics_process(false)
 	var pav = main._make_enemy("pavio", torre.global_position * 0.85 + Vector3(0, 0.3, 0))
 	var g2 := 0
 	while torre.extinguished_left <= 0.0 and g2 < 40 and is_instance_valid(pav):
 		await wait(0.2)
 		g2 += 1
+	if torre.extinguished_left <= 0.0:
+		print("Pavio não chegou: torre em %s, Pavio %s, jogador em %s" % [torre.global_position, "em %s atrás de %s" % [pav.global_position, pav.target] if is_instance_valid(pav) else "morreu", p.global_position])
 	check(torre.extinguished_left > 0.0, "Pavio apaga a torre")
+	main.defesa.set_physics_process(true)
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.set_physics_process(true)
 	if is_instance_valid(pav):
@@ -2282,12 +2547,13 @@ func _run() -> void:
 	check(main.relevo.ilha_de(p.global_position) == null and main.altura(p.global_position) > main.RelevoScript.MAR_NIVEL - 0.6, "ninguém entra andando no mar (chão a %.1f)" % main.altura(p.global_position))
 	Game.unlocks.erase("balsa:gelo")
 	Game.unlocks.erase("portal:gelo")
+	trv.atravessar(p, "gelo", true)
+	await wait(0.1)
+	# sem espera entre encher o baú e pagar: a Serraria e a Pedreira da vila poderiam render no meio da conta
 	Game.mochila(p).clear()  # o teste confere o baú: a mochila fica vazia
 	Game.stock["madeira"] = 100
 	Game.stock["pedra"] = 100
 	Game.stock["brasa"] = 100
-	trv.atravessar(p, "gelo", true)
-	await wait(0.1)
 	trv.consertar("gelo")
 	check(trv.balsa_pronta("gelo") and Game.stock["madeira"] == 75 and Game.stock["pedra"] == 90, "consertar a balsa custa madeira e pedra")
 	p.set_montado(false)
@@ -2455,8 +2721,12 @@ func _run() -> void:
 	var ch_a = ex.chefes.get("gelo")
 	check(main.masmorra.dentro(p.global_position) and is_instance_valid(ch_a) and ch_a.kind == "carapacu", "a Arena da Geleira tem o Carapaçu")
 	check(main.altura(p.global_position) > p.global_position.y + 50.0, "a Arena fica debaixo do mapa, sem relevo")
+	main._update_hud()
+	check(main.colosso_da_vez() == ch_a and main.hud.boss_box.visible and main.hud.boss_nome.text.begins_with("Carapaçu") and main.faixa_desejada() == "colosso_carapacu", "o guardião da Arena tem barra de vida e música de colosso")
+	check(main.zoom_cam > 1.3, "a câmera recua para o guardião caber na tela (%.2f)" % main.zoom_cam)
+	check(main.hud.area_label.text == "Arena · Ilha da Geleira" and main._objetivo_da_vez()[0] == "Vença o guardião", "na Arena, o painel mostra o nome dela e o objetivo é o guardião")
 	ch_a.shell_hp = 0.0
-	ch_a.take_hit(ch_a.health + 10.0, p)
+	ch_a.take_hit(ch_a.health + 10.0, p, "neutro")
 	await wait(0.3)
 	check(ex.arena_vencida("gelo") and ex.chefe_vencido("carapacu"), "vencer na Arena marca o chefe como vencido")
 	ex.sair(p, "gelo")
@@ -2465,6 +2735,16 @@ func _run() -> void:
 			d_a.queue_free()
 	await wait(0.2)
 	check(not main.masmorra.dentro(p.global_position) and Util_dist(p.global_position, dg["portal"].global_position) < 6.0, "a saída da Arena volta ao portal")
+	main.teste_dev._arena("sino")
+	await wait(0.2)
+	check(is_instance_valid(ex.chefes.get("sino")) and main.colosso_da_vez() == ex.chefes["sino"] and ex.chefes["sino"].kind == "sentinela", "o menu de teste leva até a Sentinela")
+	main.teste_dev._enfurecer_colosso()
+	check(ex.chefes["sino"].fase == 2 and ex.chefes["sino"].health > 1.0, "o menu de teste enfurece a Sentinela na Arena")
+	ex.sair(p, "sino")
+	ex.chefes["sino"].queue_free()
+	ex.chefes.erase("sino")
+	for i_l in 3:
+		Game.unlocks.erase("encaixe:sino:%d" % i_l)
 	# animais: o carneiro foge, deixa lã
 	# (o mapa é sorteado: vale o primeiro com 3 m livres para correr; árvore ou pedra logo atrás segura a fuga)
 	var carneiro = null
@@ -2532,6 +2812,21 @@ func _run() -> void:
 	check(dfrente > 0.0 and is_equal_approx(dcostas, dfrente * cc.MULT_PONTO_FRACO), "ponto fraco nas costas do colosso")
 	cc.take_hit(cc.health - cc.max_health * 0.45, null)
 	check(cc.fase == 2 and cc.shell_hp > 0.0 and cc.boss_status().contains("enfurecido"), "colosso se enfurece na fase 2 e junta nova concha")
+	# elementos: toda arma tem um, a vantagem muda o dano e o tempo do dia troca o colosso (completo em elementos_teste)
+	check(Game.WEAPONS.keys().all(func(w): return w == "maos" or main.Elementos.existe(main.Elementos.da_arma(w))), "toda arma tem um elemento")
+	var lobo_el = main._make_enemy("lobo_gelo", Vector3(0, 0.3, -60))
+	lobo_el.health = 1000.0
+	lobo_el.take_hit(100.0, null, "fogo")
+	var de_fogo: float = 1000.0 - lobo_el.health
+	lobo_el.take_hit(100.0, null, "gelo")
+	check(is_equal_approx(de_fogo, 140.0) and is_equal_approx(1000.0 - lobo_el.health - de_fogo, 75.0), "fogo bate mais e gelo menos no Lobo de Gelo")
+	lobo_el.queue_free()
+	var tempo_el: String = main.tempo.codigo()
+	main.tempo.definir("chuva")
+	main._spawn_boss("carapacu", 0)
+	check(main.colossus.boss_name() == "Carapaçu de Água" and main.colossus.elemento == "agua", "na chuva sobe o Carapaçu de Água")
+	main.colossus.queue_free()
+	main.tempo.definir(tempo_el)
 	main.colossus = null
 	cc.queue_free()
 	p.global_position = Vector3(0, 1, 6)
@@ -2626,11 +2921,15 @@ func _run() -> void:
 			"mae_lodo":
 				# (a Poça do Lodo, acampamento do Charco, também tem lodinhos: conta só os novos)
 				var lod0 := _count_kind("lodinho")
-				b.take_hit(b.max_health * 0.3, p)
-				await wait(0.1)
+				b.take_hit(b.max_health * 0.3, p, "neutro")
+				# ela termina o golpe em curso, incha e solta as três bolhas: os Lodinhos nascem onde elas caem
+				for _i in 50:
+					await wait(0.2)
+					if _count_kind("lodinho") - lod0 >= 3:
+						break
 				check(_count_kind("lodinho") - lod0 == 3, "Mãe-Lodo se divide")
 				b.burn(5.0)
-				b.take_hit(b.max_health * 0.3, p)
+				b.take_hit(b.max_health * 0.3, p, "neutro")
 				await wait(0.1)
 				check(b.splits_done == 2 and _count_kind("lodinho") - lod0 <= 3, "fogo impede a divisão")
 			"tecelao":
@@ -2663,14 +2962,14 @@ func _run() -> void:
 			"eco":
 				var yaw_e: float = b.visual.rotation.y
 				var frente_e := Vector3(-sin(yaw_e), 0, -cos(yaw_e))
-				b.eco_carga_left = b.ECO_CARGA
+				b.luta.comecar("rugido", p, false)
+				check(b.eco_carga_left > 0.0 and b.luta.golpe == "rugido", "Eco-de-Pedra carrega o Rugido-Eco")
 				p.global_position = b.global_position - frente_e * 4.0 + Vector3(0, 1, 0)
-				var hp_e: float = b.health
 				b.take_hit(20.0, p)
-				check(b.eco_carga_left <= 0.0 and b.exposto_left > 0.0 and b.stun_left > 0.0, "golpe nas costas interrompe o Rugido-Eco")
+				check(b.eco_carga_left <= 0.0 and b.luta.golpe == "" and b.exposto_left > 0.0 and b.stun_left > 0.0, "golpe nas costas interrompe o Rugido-Eco")
 				var hp_e2: float = b.health
 				p.global_position = b.global_position + frente_e * 4.0 + Vector3(0, 1, 0)
-				b.take_hit(20.0, p)
+				b.take_hit(20.0, p, "neutro")  # sem fraqueza nem resistência de elemento no meio da conta
 				check(hp_e2 - b.health >= 39.0, "Eco-de-Pedra exposto leva dano em dobro (%d)" % int(hp_e2 - b.health))
 				p.global_position = Vector3(0, 1, 4.5)
 			"silencio":
@@ -2739,8 +3038,26 @@ func _run() -> void:
 	main.phase_left = 0.01
 	await wait(0.5)
 	check(main.is_night and main.colossus == null, "noite 22 sem colosso")
+	# ao amanhecer, quem ataca a vila continua até cair, e ninguém novo chega
+	for e_am in main.atacantes():
+		e_am._remove()
+	var sobra: Array = []
+	for i_am in 3:
+		sobra.append(main._make_enemy("enfumado", Vector3(40.0 + i_am * 2.0, 0.3, 40.0)))
 	main._start_day()
 	main.menu.close()
+	check(main.spawn_queue == 0 and main.levas.is_empty() and main.ataque_de_dia == 3 and main.atacantes().size() == 3 and sobra.all(func(e): return e in main.atacantes()), "de dia o ataque da noite continua, sem ninguém novo (%d)" % main.ataque_de_dia)
+	check(main.vila_sob_ataque() and main._objetivo_da_vez()[0] == "Defenda a vila" and main.faixa_desejada() == "noite", "objetivo e música do ataque de dia")
+	var salvo_am = Save.load_season()
+	check(salvo_am is Dictionary and salvo_am["inimigos"].size() == 3 and salvo_am["portoes_vida"].size() == 4, "o salvamento do amanhecer guarda quem ainda ataca e a vida dos portões")
+	for e_am in sobra:
+		e_am.take_hit(99999.0, null)
+	# a contagem é de meio em meio segundo do jogo, que sem tela anda mais devagar que o relógio
+	for _i in 30:
+		await wait(0.1)
+		if not main.vila_sob_ataque():
+			break
+	check(not main.vila_sob_ataque() and main.faixa_desejada() == "dia", "o ataque acaba quando o último cai")
 	main._start_night()
 	await wait(0.1)
 	check(main.day == 23 and main.is_night and is_instance_valid(main.colossus) and main.colossus.kind == "carapacu", "noite 23 traz um colosso do rodízio")
@@ -2752,9 +3069,7 @@ func _run() -> void:
 	main.phase_left = 42.0
 	var vida_meio: float = main.colossus.health * 0.6
 	main.colossus.health = vida_meio
-	var contar_meio := func() -> int:
-		return get_tree().get_nodes_in_group("enemies").filter(func(e): return is_instance_valid(e) and not e.is_queued_for_deletion() and e != main.colossus and not e.is_guard and e.kind != "boneco" and not main.masmorra.dentro(e.global_position)).size()
-	var n_meio: int = contar_meio.call()
+	var n_meio: int = main.atacantes().size()
 	check(main._salvar_meio_se_der(), "salva no meio da noite")
 	var meio = Save.load_season()
 	check(meio is Dictionary and bool(meio.get("meio", false)) and meio["inimigos"].size() == n_meio and not meio["colosso"].is_empty(), "salvamento do meio guarda inimigos e colosso")
@@ -2770,9 +3085,10 @@ func _run() -> void:
 	main.phase_left = 10.0
 	main.is_night = false
 	main._aplicar_meio(meio)
+	main._voltar_atacantes(meio["inimigos"])
 	check(main.is_night and absf(main.phase_left - 42.0) < 0.5 and Util_dist(p.global_position, Vector3(7, 0, 9)) < 0.5, "continuar volta à mesma hora da noite e ao mesmo lugar")
 	check(is_instance_valid(main.colossus) and main.colossus.kind == "carapacu" and absf(main.colossus.health - vida_meio) < 1.0, "colosso volta com a vida que tinha")
-	check(contar_meio.call() == n_meio, "Enfumados vivos voltam (%d → %d)" % [n_meio, contar_meio.call()])
+	check(main.atacantes().size() == n_meio, "Enfumados vivos voltam (%d → %d)" % [n_meio, main.atacantes().size()])
 	check(var_to_str(main.missoes.foto()) == String(meio["missao"]), "pedido do dia volta igual (com posições)")
 	# minimapa com névoa de guerra
 	var mm = main.hud.minimapa
@@ -2862,42 +3178,23 @@ func _run() -> void:
 	await main.modo_foto.tirar_foto()
 	check(DisplayServer.get_name() == "headless" or FileAccess.file_exists(main.modo_foto.ultima), "modo foto salva a imagem")
 	main.modo_foto.fechar()
-	# cenas de abertura e final
+	# cenas: a badalada que abre a partida e o final
 	check(not main.cenas.deve_tocar(), "cenas pulam sozinhas nas cenas de teste")
 	main.cenas.forcar = true
 	var fim_cena := [false]
-	var cam_antes: Vector3 = main.camera.global_position
-	main.cenas.tocar("abertura", func(): fim_cena[0] = true)
-	var cine = main.cenas.cinematica
-	check(main.cenas.ativo and main.camera_cena and not main.hud.visible and main.cenas.em_historia() and get_viewport().disable_3d, "abertura começa pela cinemática, sem HUD e sem desenhar o 3D")
-	var falta_arte: PackedStringArray = []
-	for n in cine.CENAS.size():
-		for arte_cine in cine._artes(n):
-			for parte in ["_fundo", "_frente"]:
-				if not ResourceLoader.exists(cine.PASTA + arte_cine + parte + ".webp"):
-					falta_arte.append(arte_cine + parte)
-	check(falta_arte.is_empty(), "pinturas da cinemática %s" % str(falta_arte))
-	check(absf(load(cine.TRILHA).get_length() - cine.duracao()) < 3.0, "trilha da cinemática no tempo das cenas (%.1f s de som, %.1f s de cenas)" % [load(cine.TRILHA).get_length(), cine.duracao()])
 	var dia_antes: float = main.phase_left
-	for n in cine.CENAS.size():
-		check(cine.ativo and cine._i == n, "cinemática na cena %d" % (n + 1))
-		var ev_prox := InputEventAction.new()
-		ev_prox.action = "ui_accept"
-		ev_prox.pressed = true
-		Input.parse_input_event(ev_prox)
-		var limite := Time.get_ticks_msec() + 20000
-		while cine.ativo and cine._i == n and Time.get_ticks_msec() < limite:
-			await get_tree().process_frame
-	check(main.phase_left >= dia_antes, "a cinemática não gasta o dia")
-	check(not cine.ativo and main.cenas.ativo and main.cenas._tomadas.size() == 2 and not get_viewport().disable_3d, "depois da cinemática vêm as tomadas da vila")
+	main.cenas.tocar("badalada", func(): fim_cena[0] = true)
+	check(main.cenas.ativo and main.camera_cena and not main.hud.visible and not get_viewport().disable_3d, "a badalada leva a câmera para o sino, sem HUD")
 	await wait(0.6)
-	check(main.camera.global_position.distance_to(cam_antes) > 5.0 and not fim_cena[0], "câmera da abertura passeia pela vila")
+	check(main.camera.global_position.distance_to(main.bell.global_position + Vector3(0, 3.7, 0)) < 12.0 and not fim_cena[0], "a câmera olha o sino de perto")
+	check(main.phase_left >= dia_antes, "a badalada não gasta o tempo de ninguém")
 	var ev_pular := InputEventAction.new()
 	ev_pular.action = "pause"
 	ev_pular.pressed = true
 	Input.parse_input_event(ev_pular)
 	await wait(0.2)
 	check(not main.cenas.ativo and not main.camera_cena and main.hud.visible and fim_cena[0] and not main.menu.is_open, "Esc pula a cena sem abrir a pausa")
+	check(main.cenas._sino_tocou, "o sino toca mesmo se a cena for pulada")
 	main.cenas.tocar("final")
 	check(main.cenas._tomadas.size() == 3 and main.cenas._legenda.text.contains("Silêncio"), "cena final")
 	await wait(1.0)
@@ -2932,6 +3229,8 @@ func _run() -> void:
 	check(not main.is_night and main.day == 9, "pular a noite leva ao dia seguinte")
 	td._chamar("carapacu")
 	check(main.is_night and is_instance_valid(main.colossus) and main.colossus.kind == "carapacu", "chamar colosso de dia já faz anoitecer")
+	td._enfurecer_colosso()
+	check(main.colossus.fase == 2, "enfurecer pelo menu leva o colosso à segunda fase")
 	td._limpar_noite()
 	check(not is_instance_valid(main.colossus) or main.colossus.is_queued_for_deletion(), "limpar a noite tira o colosso")
 	var mad_td := Game.total("madeira")
@@ -3021,17 +3320,18 @@ func _run() -> void:
 	var sf_e: int = main.sem_fim_chefes
 	var sem_fim_e: bool = main.sem_fim
 	main.sem_fim = false
-	main._spawn_boss("eco")
+	main._spawn_boss("eco", -1, "")  # o de sempre: no tempo ruim ele troca o pedregulho pelos ataques do elemento
 	await wait(0.1)
 	var b_e = main.colossus
-	b_e.pedra_cd = 0.0
-	p.global_position = b_e.global_position + Vector3(0, 1, 10)
-	# se ele já começou um golpe, termina antes de arremessar (_eco_process): espera o arremesso, não um tempo fixo
-	for k in 40:
+	p.global_position = b_e.global_position + Vector3(0, 1, 12)
+	# só o arremesso liberado: se ele já começou outro golpe, termina antes
+	for n_e in b_e.luta.kit:
+		b_e.luta.cds[n_e] = 0.0 if n_e == "pedregulho" else 99.0
+	for k in 60:
 		await wait(0.05)
-		if main.impactos._marcas_vivas() > 0:
+		if b_e.luta.golpe == "pedregulho":
 			break
-	check(main.impactos._marcas_vivas() > 0, "Eco-de-Pedra arremessa pedregulhos com círculo no chão (golpe %.1f, tonto %.1f, jogador caído %s)" % [b_e.windup_left, b_e.stun_left, p.dead])
+	check(b_e.luta.golpe == "pedregulho", "Eco-de-Pedra arranca o pedregulho para quem está longe (golpe %.1f, tonto %.1f, jogador caído %s)" % [b_e.windup_left, b_e.stun_left, p.dead])
 	b_e.health = 0.0
 	main._on_enemy_died(b_e)
 	check(Game.fragments == frag_e and Game.unlocks.get("pedra_eco", false), "Eco-de-Pedra não dá fragmento, dá a Pedra-Eco")
@@ -3202,7 +3502,7 @@ func _testes_vila_defesa(p) -> void:
 	await interagir(p, g)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	check(not g.aberto and not g.tranca_forma.disabled, "E de novo fecha o portão")
+	check(not g.aberto and not g.tranca_forma.disabled, "F de novo fecha o portão")
 	# colosso: 15% no portão, 20% no Sino; nos jogadores, dano normal
 	var col = main._make_enemy("enfumado", g.global_position + g.dir * 3.0)
 	col.is_colossus = true

@@ -2,15 +2,13 @@
 ## Mostra o personagem vestido com o item (e a arma sozinha ao lado) ou o busto de um NPC.
 extends SubViewportContainer
 
-const Modelos = preload("res://scripts/modelos.gd")
+const Boneco = preload("res://scripts/boneco.gd")
+const CorpoScript = preload("res://scripts/corpo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
-const Util = preload("res://scripts/util.gd")
 const NpcScript = preload("res://scripts/npc.gd")
 const Tripo = preload("res://scripts/tripo.gd")
-const CorpoScript = preload("res://scripts/corpo.gd")
 const EnfumadoVisual = preload("res://scripts/enfumado_visual.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
-const VisualJogador = preload("res://scripts/visual_jogador.gd")
 
 ## Velocidade do giro (rad/s). 0 = parado.
 var giro := 0.45
@@ -128,42 +126,10 @@ func mostrar_personagem(v: Dictionary, de_costas: bool = false) -> void:
 	_chave = chave
 	pivo = Node3D.new()
 	palco.add_child(pivo)
-	# o mesmo modelo do jogo: o personagem do Tripo do ofício (ofc_<ofício>), como ele está agora;
-	# sem o arquivo, o boneco da Kenney com a pele escolhida
-	var oficio := String(v.get("oficio", ""))
-	var arq := "ofc_" + oficio
-	var corpo: Node3D
-	# personagem criado (corpo, pele e cabelo da tela de criação), como no jogo
-	var criado: Dictionary = VisualJogador.de_codigo(String(v.get("personagem", ""))) if String(v.get("personagem", "")) != "" else {}
-	var de_tripo := VisualJogador.disponivel(criado) or (oficio != "" and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + arq + ".glb"))
-	if VisualJogador.disponivel(criado):
-		# sem lenço, como no jogo
-		corpo = VisualJogador.montar(pivo, criado, 1.85)
-	elif oficio != "" and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + arq + ".glb"):
-		corpo = Tripo.personagem(pivo, arq, 1.85)
-		var mt := Modelos.malha(corpo)
-		if mt != null and mt.material_override is StandardMaterial3D:
-			var tinta: Color = v.get("tinta", Color.WHITE)
-			(mt.material_override as StandardMaterial3D).albedo_color = Color.WHITE.lerp(tinta, 0.35) if tinta != Color.WHITE else Color.WHITE
-		# lenço no pescoço com a cor do ofício, como no jogo
-		if Game.OFICIOS.has(oficio) and String(v.get("armadura", "nenhuma")) in ["nenhuma", "couraca_pedra"]:
-			Util.mesh(Equipamento.anexo(corpo, "UpperChest"), Util.cyl(0.2, 0.25, 0.09, 10), Game.OFICIOS[oficio]["cor"], Vector3(0, 0.15, 0.02))
-	else:
-		corpo = Modelos.personagem(pivo, "character-medium", "adventurer", 1.85, v.get("tinta", Color.WHITE))
-		var mi := Modelos.malha(corpo)
-		if mi != null and mi.material_override is StandardMaterial3D:
-			(mi.material_override as StandardMaterial3D).albedo_texture = Modelos._pele(String(v.get("pele", "adventurer")))
 	var arma_id := String(v.get("arma", ""))
-	if Game.WEAPONS.has(arma_id):
-		var mao := Equipamento.punho(corpo)
-		Equipamento.arma(mao, arma_id)
-		Equipamento.pintar(mao, String(v.get("pintura", "")))
-	var armadura := String(v.get("armadura", "nenhuma"))
-	if Game.ARMORS.has(armadura):
-		Equipamento.armadura(corpo, armadura)
-	Equipamento.capa(corpo, String(v.get("capa", "")))
-	if de_tripo:
-		_de_pe(corpo, arma_id)
+	var de_tripo: bool = Boneco.montar(pivo, v)["tripo"]
+	# a lança em pé passa da cabeça: a câmera recua e sobe um pouco para ela caber no quadro
+	var alta := 1.0 if CorpoScript.TIPO_ARMA.get(arma_id, "") == "lanca" else 0.0
 	var com_arma := String(v.get("item", "")) == "arma" and Game.WEAPONS.has(arma_id)
 	if com_arma:
 		# personagem à esquerda, a arma grande girando à direita
@@ -179,24 +145,13 @@ func mostrar_personagem(v: Dictionary, de_costas: bool = false) -> void:
 		Equipamento.arma(arma, arma_id)
 		Equipamento.pintar(arma, String(v.get("pintura", "")))
 		_centrar(arma, 1.25)
-		camera.position = Vector3(0.05, 1.2, 4.4 + recuo)
-		camera.look_at(Vector3(0.05, 0.98, 0))
+		camera.position = Vector3(0.05, 1.2, 4.4 + maxf(recuo, 0.6 * alta))
+		camera.look_at(Vector3(0.05, 0.98 + 0.12 * alta, 0))
 	else:
-		camera.position = Vector3(0, 1.25, 3.7)
-		camera.look_at(Vector3(0, 1.0, 0))
+		camera.position = Vector3(0, 1.25, 3.7 + alta)
+		camera.look_at(Vector3(0, 1.0 + 0.14 * alta, 0))
 	# o personagem do Tripo vem de costas para a câmera do palco: meia volta para começar de frente
 	pivo.rotation.y = 0.5 + (PI if de_tripo else 0.0) + (PI if de_costas else 0.0)
-
-
-## A pose parada do jogo (corpo.gd): de pé, ereto e olhando para a frente. Só com o clipe "idle" da Kenney
-## ele ficava de joelhos dobrados e cabeça baixa.
-func _de_pe(corpo: Node3D, arma_id: String) -> void:
-	var antes: bool = CorpoScript.golpes_novos
-	CorpoScript.golpes_novos = false  # sem a camada de golpes nem o pé no chão, que precisam do mapa
-	var c = CorpoScript.montar(corpo, pivo, Equipamento.punho(corpo))
-	CorpoScript.golpes_novos = antes
-	if c != null and Game.WEAPONS.has(arma_id):
-		c.set_arma(arma_id)
 
 
 ## Criatura do bestiário no palco; `sombra`: só a silhueta (ainda não derrotada).

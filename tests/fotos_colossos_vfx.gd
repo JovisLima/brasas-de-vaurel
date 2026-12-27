@@ -66,15 +66,14 @@ func _camera(e, longe: float = 15.0, alt: float = 6.0) -> void:
 	main.camera.look_at(alvo)
 
 
-func _golpe(e, nome: String, com_aviso: bool) -> void:
-	e._telegraph()
-	await espera(e.windup_time * 0.75)
+func _golpe(e, nome: String, golpe: String, com_aviso: bool) -> void:
+	e.luta.comecar(golpe, main.player, false)
+	var ate: float = e.windup_left
+	await espera(ate * 0.75)
 	if com_aviso:
 		await foto("%s_preparo" % nome)
-	await espera(e.windup_time * 0.25)
-	e._strike()
-	await espera(0.12)
-	await foto("%s_golpe" % nome)
+	await espera(ate * 0.25 + 0.12)
+	await foto("%s_%s" % [nome, golpe])
 	await espera(2.5)
 
 
@@ -126,7 +125,7 @@ func _run() -> void:
 	var c = _colosso("carapacu")
 	_camera(c)
 	await espera(1.0)
-	await _golpe(c, "carapacu", true)
+	await _golpe(c, "carapacu", "martelo", true)
 	await _fase(c, "carapacu")
 	await _morte(c, "carapacu", true, true)
 
@@ -134,11 +133,8 @@ func _run() -> void:
 	var ec = _colosso("eco")
 	_camera(ec)
 	await espera(1.0)
-	await _golpe(ec, "eco", false)
-	ec._rugido_eco()
-	await espera(0.2)
-	await foto("eco_rugido")
-	await espera(2.5)
+	await _golpe(ec, "eco", "soco", false)
+	await _golpe(ec, "eco", "rugido", false)
 	await _fase(ec, "eco")
 	await _morte(ec, "eco", true, false)
 
@@ -146,10 +142,7 @@ func _run() -> void:
 	var ar = _colosso("arauto")
 	_camera(ar)
 	await espera(1.0)
-	ar._toll()
-	await espera(0.25)
-	await foto("arauto_sino")
-	await espera(2.0)
+	await _golpe(ar, "arauto", "toll", false)
 	await _fase(ar, "arauto")
 	await _morte(ar, "arauto", false, true)
 	print("FOTOS COLOSSOS VFX OK")

@@ -20,7 +20,11 @@ const Tripo = preload("res://scripts/tripo.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const BossScript = preload("res://scripts/boss.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
+const Elementos = preload("res://scripts/elementos.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
+const PortalVfx = preload("res://scripts/portal_vfx.gd")
+const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
+const VilaArteScript = preload("res://scripts/vila_arte.gd")
 
 const ARTEFATOS := {
 	"sino": {"nome": "Coroa do Sino Velho", "do": "da Coroa do Sino Velho", "peca": "Lasca da Coroa", "cor": Color(1.0, 0.8, 0.4)},
@@ -109,6 +113,8 @@ const ESQUECE := 15.0
 const PISTA_RAIO := 22.0
 ## Raio do disco de pedra do Portal do Guardião.
 const PORTAL_RAIO := 4.6
+## Quanto o portal pode virar para os lados (radianos): a câmera olha sempre do sul e o vórtice tem de aparecer.
+const PORTAL_GIRO := 0.55
 const RECOMPENSA_SINO := {"brasa": 20, "sal": 10}
 ## Ilhotas (relevo.ilhotas, de bote): o baú do náufrago, o ninho (guardas e um baú) e o santuário
 ## (uma Bênção do Sino de graça, uma vez por temporada: "segredo:<ilhota>" em Game.unlocks).
@@ -128,7 +134,8 @@ var chefes := {}
 var entradas: Array = []
 var _vazia := {}
 ## Último estado mostrado ("?" = nada ainda: a primeira passada tem de apagar o fogo dos pilares e os véus).
-var _estado := "?"
+const NUNCA := "?"
+var _estado := NUNCA
 var _t := 0.0
 
 
@@ -139,6 +146,7 @@ class Ponto extends Node3D:
 func montar() -> void:
 	var k := 0
 	for t in main.TERRAS:
+		main._andou(float(k) / main.TERRAS.size())
 		var id := String(t["id"])
 		var terra: Dictionary = {}
 		for rt in main.relevo.terras:
@@ -445,12 +453,17 @@ func pontos_ocupados() -> Array:
 
 ## Está numa das Arenas (debaixo do mapa)?
 func na_arena(pos: Vector3) -> bool:
+	return terra_da_arena(pos) != ""
+
+
+## A terra dona da Arena onde fica este ponto ("" fora delas).
+func terra_da_arena(pos: Vector3) -> String:
 	if pos.y > ARENA_Y + 50.0:
-		return false
+		return ""
 	for id in terras:
 		if terras[id].has("arena") and Util.flat_dist(pos, terras[id]["arena"]) < ARENA_RAIO + 12.0:
-			return true
-	return false
+			return id
+	return ""
 
 
 func estacoes() -> Array:
@@ -525,24 +538,24 @@ func pilares_acesos(id: String) -> int:
 func texto_prompt(n) -> String:
 	var id := String(n.get_meta("terra"))
 	if n.get_meta("explora") == "segredo":
-		return "Santuário Afogado (já respondeu)" if Game.unlocks.has("segredo:" + id) else "E: tocar o sininho do Santuário Afogado"
+		return "Santuário Afogado (já respondeu)" if Game.unlocks.has("segredo:" + id) else "F: tocar o sininho do Santuário Afogado"
 
 	var art: Dictionary = ARTEFATOS[id]
 	match String(n.get_meta("explora")):
 		"pilar":
-			return "Pilar de Brasa aceso" if pilar_aceso(id, int(n.get_meta("i"))) else "E: acender o Pilar de Brasa (%s)" % Game.cost_str(CUSTO_PILAR)
+			return "Pilar de Brasa aceso" if pilar_aceso(id, int(n.get_meta("i"))) else "F: acender o Pilar de Brasa (%s)" % Game.cost_str(CUSTO_PILAR)
 		"peca":
-			return "E: pegar %s" % art["peca"]
+			return "F: pegar %s" % art["peca"]
 		"portal":
 			if arena_vencida(id):
 				return "Portal do Guardião (o guardião já caiu)"
 			if portal_aberto(id):
-				return "E: entrar na Arena (%s)" % terras[id]["nome"]
+				return "F: entrar na Arena (%s)" % terras[id]["nome"]
 			if pecas_na_mao(id) > 0:
-				return "E: encaixar %d peça(s) %s" % [pecas_na_mao(id), art["do"]]
+				return "F: encaixar %d peça(s) %s" % [pecas_na_mao(id), art["do"]]
 			return "Portal do Guardião: faltam peças %s" % art["do"]
 		"saida":
-			return "E: sair da Arena"
+			return "F: sair da Arena"
 	return ""
 
 
@@ -676,7 +689,6 @@ func entrar(who, id: String) -> void:
 	if not portal_aberto(id) or arena_vencida(id):
 		return
 	var d: Dictionary = terras[id]
-	Fx.smoke(who.global_position + Vector3(0, 1.0, 0), 1.2)
 	_teleportar(who, d["arena"] + Vector3(0, 0.5, ARENA_RAIO - 4.0))
 	Fx.play("noite", -6.0, 0.0)
 	_acordar(id)
@@ -686,7 +698,6 @@ func sair(who, id: String) -> void:
 	var portal: Node3D = terras[id]["portal"]
 	var frente := portal.global_transform.basis.z
 	_teleportar(who, portal.global_position + frente * 3.0 + Vector3(0, 0.6, 0))
-	Fx.smoke(portal.global_position + Vector3(0, 1.0, 0), 1.2)
 
 
 func _teleportar(who, pos: Vector3) -> void:
@@ -709,6 +720,7 @@ func _acordar(id: String) -> void:
 	var e = BossScript.new()
 	e.main = main
 	e.kind = d["chefe"]
+	e.variante = Elementos.variante(e.kind, main.tempo)
 	e.set_meta("arena", id)
 	e.is_guard = true
 	e.home = d["arena"] + Vector3(0, 0, -6.0)
@@ -732,7 +744,7 @@ func _chefe_caiu(e, id: String) -> void:
 	var d: Dictionary = terras[id]
 	Fx.play("sino", 2.0, 0.0)
 	Fx.shake(0.8)
-	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["colosso"])
+	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["colosso"], "colossos")
 	var txt := "%s caiu na Arena (%s)!" % [e.boss_name(), d["nome"]]
 	if d["chefe"] == "sentinela":
 		for k in RECOMPENSA_SINO:
@@ -750,7 +762,7 @@ func _chefe_caiu(e, id: String) -> void:
 				a.arma = arma_id
 				main.add_child(a)
 				a.global_position = d["arena"] + Vector3(0, 0.2, 0)
-				txt += "\nDeixou cair uma arma lendária: %s! Pegue com E (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
+				txt += "\nDeixou cair uma arma lendária: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
 			else:
 				txt += "\nDeixou a relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
 		var mat: String = main._material_do_chefe(String(d["chefe"]))
@@ -793,6 +805,7 @@ func _atualizar() -> void:
 			e += s + ";"
 	if e == _estado:
 		return
+	var primeira := _estado == NUNCA  # o jogo acabou de montar: o que já estava aberto aparece aberto, sem festa
 	_estado = e
 	for id in terras:
 		var d: Dictionary = terras[id]
@@ -806,8 +819,7 @@ func _atualizar() -> void:
 			d["encaixes"][i].get_node("Peca").visible = encaixada(id, i)
 		if d.has("portal"):
 			var aberto := portal_aberto(id) and not arena_vencida(id)
-			d["portal"].get_node("Veu").visible = aberto
-			d["portal"].get_node("Luz").visible = aberto
+			d["portal"].get_node("Veu").abrir(aberto, not primeira)
 	for il in ilhotas:
 		if il["no"] != null:
 			il["no"].get_node("Luz").visible = not Game.unlocks.has("segredo:" + String(il["id"]))
@@ -872,7 +884,10 @@ func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 			e.is_guard = true
 			e.home = pos
 			main.guards.append({"area": chave_n, "tipo": GUARDAS_NINHO[j], "no": e})
+	var feitas := 0
 	for id in terras:
+		main._andou(float(feitas) / terras.size())
+		feitas += 1
 		var d: Dictionary = terras[id]
 		for fi in d["fauna"].size():
 			var f: Dictionary = d["fauna"][fi]
@@ -1299,7 +1314,7 @@ func _ossos(raiz: Node3D, rng: RandomNumberGenerator, n: int, de: float, ate: fl
 		raiz.add_child(no)
 		no.position = Vector3(cos(a), 0, sin(a)) * rng.randf_range(de, ate)
 		# monte de ossos e terra (kit do Meshy)
-		Tripo.peca(no, "acp_ossos", rng.randf_range(0.3, 0.5), Vector3.ZERO, rng.randf() * TAU)
+		Tripo.peca(no, "lev_acp_ossos", rng.randf_range(0.3, 0.5), Vector3.ZERO, rng.randf() * TAU)
 
 
 func _pilar(id: String, i: int, pos: Vector3) -> Ponto:
@@ -1331,18 +1346,14 @@ func _peca(id: String, i: int, pos: Vector3) -> Ponto:
 	var cor: Color = ARTEFATOS[id]["cor"]
 	Tripo.objeto(n, "rel_laje_a", Vector3(1.7, 0, 0), 0.0, 1500)
 	# a peça do artefato (Tripo) flutua sobre a pedra
-	var lasca := Tripo.peca(n, "art_peca_" + id, 0.45, Vector3(0, 0.75, 0), 0.6)
+	var lasca := Tripo.peca(n, "art_peca_" + id, 0.45, Vector3(0, 1.1, 0), 0.6)
 	lasca.rotation.x = 0.25
 	var t := lasca.create_tween().set_loops()
-	t.tween_property(lasca, "position:y", 0.95, 1.2).set_trans(Tween.TRANS_SINE)
-	t.tween_property(lasca, "position:y", 0.75, 1.2).set_trans(Tween.TRANS_SINE)
-	var luz := OmniLight3D.new()
-	luz.light_color = cor
-	luz.light_energy = 1.2
-	luz.omni_range = 4.0
-	luz.position = Vector3(0, 1.0, 0)
-	n.add_child(luz)
-	Util.sign_label(n, ARTEFATOS[id]["peca"], Vector3(0, 1.8, 0)).modulate = cor
+	t.tween_property(lasca, "position:y", 1.24, 1.2).set_trans(Tween.TRANS_SINE)
+	t.tween_property(lasca, "position:y", 1.1, 1.2).set_trans(Tween.TRANS_SINE)
+	# dentro da bolha das orbes, na cor da terra; a peça é o símbolo
+	OrbeVfx.criar(n, "", {"cor": cor, "pos": Vector3(0, 1.4, 0), "escala": 1.7, "miolo": false})
+	Util.sign_label(n, ARTEFATOS[id]["peca"], Vector3(0, 2.2, 0)).modulate = cor
 	return n
 
 
@@ -1350,20 +1361,13 @@ func _peca(id: String, i: int, pos: Vector3) -> Ponto:
 func _portal(id: String, pos: Vector3) -> Ponto:
 	var n := _no(id, "portal", pos)
 	n.hit_radius = 3.2
-	n.rotation.y = Util.yaw_for(Vector3(-pos.x, 0, -pos.z).normalized())
-	Util.mesh(n, Util.cyl(4.2, 4.6, 0.3, 24), Color(0.4, 0.36, 0.34), Vector3(0, 0.05, 0))
+	# de frente para a câmera (que olha sempre do sul), só um pouco virado para a vila: de lado o vórtice sumia
+	n.rotation.y = clampf(wrapf(Util.yaw_for(Vector3(-pos.x, 0, -pos.z).normalized()), -PI, PI), -PORTAL_GIRO, PORTAL_GIRO)
+	VilaArteScript.largo_no_relevo(n, 4.8, main.relevo.altura_malha)
 	# portal do Tripo: o arco olha para +Z (para os encaixes); o bloco é fundo, então vai um pouco para trás
 	Tripo.objeto(n, "are_portal", Vector3(0, 5.0, 0), 0.0, 8000).position += Vector3(0, 0, -1.7)
-	var cor: Color = ARTEFATOS[id]["cor"]
-	var veu := Util.veu_portal(n, Vector2(2.3, 3.3), cor, Vector3(0, 1.75, 1.25))
-	veu.name = "Veu"
-	var luz := OmniLight3D.new()
-	luz.name = "Luz"
-	luz.light_color = cor
-	luz.light_energy = 2.5
-	luz.omni_range = 9.0
-	luz.position = Vector3(0, 2.4, 1.5)
-	n.add_child(luz)
+	# o vórtice enche o vão do arco, na cor do artefato da terra (portal_vfx.gd); nasce fechado
+	PortalVfx.criar(n, {"forma": PortalVfx.ARCO, "meio": Vector2(0.97, 1.44), "cor": ARTEFATOS[id]["cor"], "pos": Vector3(0.03, 1.93, 0.52), "piso": -1.73, "alcance": 5.0})
 	for i in 3:
 		var e := Node3D.new()
 		n.add_child(e)
@@ -1387,18 +1391,20 @@ func _montar_arena(id: String, d: Dictionary) -> void:
 	forma.radius = ARENA_RAIO + 2.0
 	forma.height = 30.0
 	Util.collider(chao, forma, Vector3(0, -15, 0))
-	Util.mesh(chao, Util.cyl(ARENA_RAIO + 2.0, (ARENA_RAIO + 2.0) * 0.6, 30.0, 48), Color(0.22, 0.19, 0.2), Vector3(0, -15.05, 0))
-	Util.mesh(chao, Util.cyl(ARENA_RAIO + 2.0, ARENA_RAIO + 2.0, 0.1, 48), Color(0.36, 0.32, 0.3), Vector3(0, -0.05, 0))
+	Util.mesh(chao, Util.cyl(ARENA_RAIO + 2.0, (ARENA_RAIO + 2.0) * 0.6, 30.0, 48), Color(0.22, 0.19, 0.2), Vector3(0, -15.15, 0))
+	Util.mesh(chao, Util.cyl(ARENA_RAIO + 2.0, ARENA_RAIO + 2.0, 0.1, 48), Color(0.36, 0.32, 0.3), Vector3(0, -0.15, 0))
 	var cor: Color = ARTEFATOS[id]["cor"]
 	# runa no meio, no tom do artefato
 	# chão da Arena do Tripo (laje redonda com a runa no meio), tingido de leve pela cor do artefato
 	var piso := Tripo.objeto(chao, "are_piso", Vector3(ARENA_RAIO * 2.0 + 1.0, 0.12, ARENA_RAIO * 2.0 + 1.0))
-	piso.position.y += 0.01  # um pouco acima dos discos do chão, senão eles aparecem pelas frestas
+	# a face das lajes fica na altura em que se pisa (o modelo tem 0,09 m até ela): mais alta, escondia os pés e tudo o que
+	# os golpes desenham no chão; e um pouco acima dos discos, senão eles aparecem pelas frestas
+	piso.position.y -= 0.09
 	Modelos.tingir(piso, Color.WHITE.lerp(cor, 0.18))
 	# colunas em volta, tochas e uma parede invisível
 	for i in 16:
 		var a := TAU * i / 16.0
-		var pos := Vector3(cos(a), 0, sin(a)) * (ARENA_RAIO + 0.8)
+		var pos := Vector3(cos(a), 0, sin(a)) * (ARENA_RAIO + 0.8) - Vector3(0, 0.1, 0)
 		if i == 4:
 			continue  # a saída, ao sul
 		Tripo.peca(chao, "are_coluna" if i % 2 == 0 else "ru_pilar", 4.2 if i % 2 == 0 else 2.6, pos, -a + PI / 2.0)
@@ -1432,6 +1438,6 @@ func _montar_arena(id: String, d: Dictionary) -> void:
 	s.global_position = c + Vector3(0, 0, ARENA_RAIO - 1.5)
 	for lado in [-1.0, 1.0]:
 		Tripo.objeto(s, "ru_rocha_caverna", Vector3(0, 2.8, 0), lado * 0.6 + (PI if lado < 0.0 else 0.0), 4000).position += Vector3(1.8 * lado, 0, 0)
-	Util.veu_portal(s, Vector2(2.5, 3.6), cor, Vector3(0, 1.6, 0))
-	Util.sign_label(s, "Saída da Arena  (E)", Vector3(0, 3.4, 0)).modulate = cor
+	PortalVfx.criar(s, {"forma": PortalVfx.SOLTO, "meio": Vector2(1.25, 1.75), "cor": cor, "pos": Vector3(0, 1.85, 0.2), "piso": -1.85, "tras": 1.0}).abrir(true, false)
+	Util.sign_label(s, "Saída da Arena  (F)", Vector3(0, 3.4, 0)).modulate = cor
 	d["saida"] = s

@@ -28,16 +28,15 @@ const RUINAS := ["pen_ruina#2", "pen_ruina#3"]
 const VERDES := ["vila", "campina", "bosque", "charco"]
 ## Lado em que fica a face trabalhada do modelo (+1 = +Z do .glb, -1 = -Z).
 const FRENTE := 1.0
-## Distâncias (metros, do centro do bloco): pedra inteira até PERTO, média até MEIO, leve até LONGE.
-## A troca fica fora da tela: com o zoom todo aberto a câmera vê até ~64 m no canto, mais ~22 m do meio do
-## bloco até a quina. Com PERTO em 55 o paredão trocava de malha na frente do jogador.
-const PERTO := 86.0
-const MEIO := 125.0
+## A pedra é a versão leve do kit (Modelos.LEVES, de tools/pedras_leves.py): 1.200 triângulos, com o relevo dos 8 a
+## 10 mil da original na textura de normal e as bordas pintadas. O paredão empilha dezenas delas, e eram dois terços
+## de tudo o que a placa desenhava. Ela vale em toda a tela do jogo (a câmera vê no máximo uns 64 m); a de longe, com
+## metade dos triângulos, só aparece em cenas e no modo foto, e uma vira a outra aos poucos entre TROCA_DE e
+## TROCA_ATE metros (fosco_troca.gdshaderinc), cada pedra pela própria distância.
+const TROCA_DE := 112.0
+const TROCA_ATE := 124.0
 const LONGE := 190.0
-## (22/12) a pedra inteira tem até 9 mil triângulos e o paredão empilha dezenas: de perto basta a metade
-const TRIS_PERTO := 4500
-const TRIS_MEIO := 1800
-const TRIS_LONGE := 700
+const TRIS_LONGE := 600
 
 ## Espaço entre as amostras (metros) e quanto o chão precisa subir por metro para virar paredão.
 const PASSO := 2.4
@@ -70,8 +69,8 @@ var pontos: Array = []
 var _copias := {}
 static var _shader: Shader
 static var _mats := {}
-## Por peça: [malha, malha média, malha leve, transform que leva a malha para uma caixa de 1 m com a base
-## no chão, proporção natural (largura e fundo sobre a altura)]
+## Por peça: [malha, malha de longe, transform que leva a malha para uma caixa de 1 m com a base no chão, proporção
+## natural (largura e fundo sobre a altura)]
 static var _malhas := {}
 
 
@@ -140,15 +139,22 @@ func montar(pai: Node3D, semente: int) -> int:
 	return contagem
 
 
-## Três MultiMesh por bloco e por peça: inteira de perto, média e leve de longe.
+## Dois MultiMesh por bloco e por peça: a pedra e a versão de longe dela.
 func _multi(pai: Node3D, nome: String, peca: String, lista: Array) -> void:
 	var m: Array = _malha(peca)
 	var mms: Array = []
 	var copias: Array = []
+	var caixa := AABB()
 	for c in lista:
-		copias.append((c[0] as Transform3D) * (m[3] as Transform3D))
-	var faixas := [[0.0, PERTO], [PERTO, MEIO], [MEIO, LONGE]]
-	for k in 3:
+		var t: Transform3D = (c[0] as Transform3D) * (m[2] as Transform3D)
+		var cx: AABB = t * (m[0] as Mesh).get_aabb()
+		caixa = cx if copias.is_empty() else caixa.merge(cx)
+		copias.append(t)
+	# o motor mede do meio do bloco e o shader mede de cada pedra: a folga entre os dois é a pedra mais afastada do meio
+	var raio := 0.0
+	for t in copias:
+		raio = maxf(raio, (t as Transform3D).origin.distance_to(caixa.get_center()))
+	for k in 2:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
@@ -160,32 +166,32 @@ func _multi(pai: Node3D, nome: String, peca: String, lista: Array) -> void:
 			mm.set_instance_color(i, lista[i][1])
 			mm.set_instance_custom_data(i, lista[i][2])
 		var mmi := MultiMeshInstance3D.new()
-		mmi.name = nome + ["_perto", "_meio", "_longe"][k]
+		mmi.name = nome + ["_perto", "_longe"][k]
 		mmi.multimesh = mm
 		mms.append(mm)
-		mmi.material_override = material_de(peca)
-		if k > 0:
-			mmi.visibility_range_begin = faixas[k][0]
-			mmi.visibility_range_begin_margin = 6.0
-		mmi.visibility_range_end = faixas[k][1]
-		mmi.visibility_range_end_margin = 6.0 if k < 2 else 20.0
-		if k == 2:
+		mmi.material_override = material_de(peca, k + 1)
+		if k == 0:
+			mmi.visibility_range_end = TROCA_ATE + raio + 1.0
+		else:
+			mmi.visibility_range_begin = maxf(TROCA_DE - raio - 1.0, 1.0)
+			mmi.visibility_range_end = LONGE
+			mmi.visibility_range_end_margin = 20.0
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# sem transição por transparência: nela as duas malhas ficavam meio transparentes ao mesmo tempo e a
-		# rocha piscava andando. Assim a margem só evita que a troca vá e volte no limite
+		# a troca suave é do shader. A do motor passa pela transparência: as duas malhas ficavam meio transparentes ao
+		# mesmo tempo e a rocha piscava andando
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		pai.add_child(mmi)
-		if k == 2:
-			Modelos.marcar_pedra(mmi, "tripo/" + peca, m[2], copias, mms)
+		if k == 1:
+			Modelos.marcar_pedra(mmi, "tripo/" + peca, m[0], copias, mms)
 
 
-## A malha da peça, as versões média e leve e o transform que a põe numa caixa de 1 × 1 × 1 m,
-## centrada em x/z e com a base em y = 0 (a face trabalhada para -Z: para fora da encosta).
+## A malha da peça, a versão de longe e o transform que a põe numa caixa de 1 × 1 × 1 m, centrada em x/z e com a
+## base em y = 0 (a face trabalhada para -Z: para fora da encosta).
 static func _malha(peca: String) -> Array:
 	if _malhas.has(peca):
 		return _malhas[peca]
 	var partes := peca.split("#")
-	var tmp: Node3D = Modelos.cena("tripo/" + partes[0]).instantiate()
+	var tmp: Node3D = Modelos.cena(Modelos.leve_de("tripo/" + partes[0])).instantiate()
 	var lista: Array = []
 	Modelos._juntar_malhas(tmp, Transform3D.IDENTITY, lista)
 	tmp.free()
@@ -199,7 +205,7 @@ static func _malha(peca: String) -> Array:
 	var centro := Vector3(caixa.get_center().x, caixa.position.y, caixa.get_center().z)
 	var norm := Transform3D(Basis.from_scale(esc), -centro * esc) * t
 	var prop := Vector2(caixa.size.x, caixa.size.z) / maxf(caixa.size.y, 0.01)
-	_malhas[peca] = [Modelos.leve(malha, TRIS_PERTO), Modelos.leve(malha, TRIS_MEIO), Modelos.leve(malha, TRIS_LONGE), norm, prop]
+	_malhas[peca] = [malha, Modelos.leve(malha, TRIS_LONGE), norm, prop]
 	return _malhas[peca]
 
 
@@ -349,7 +355,7 @@ func _baixa(copias: Dictionary, base: Vector3, sobe: Vector3, c: float, lado: Co
 
 ## Proporção natural da peça: (largura, fundo) divididos pela altura (para não esticar a rocha).
 static func proporcao(peca: String) -> Vector2:
-	return _malha(peca)[4]
+	return _malha(peca)[3]
 
 
 ## Guarda uma cópia da peça com a base em `base`, com as costas viradas para `ez` (para dentro do
@@ -369,13 +375,16 @@ func _por(copias: Dictionary, peca: String, base: Vector3, ez: Vector3, tam: Vec
 
 
 ## Material de uma peça: a textura e o relevo (normal) dos modelos do usuário, fosco; nos biomas que
-## pedem, a rocha é tingida (lados na cor da instância, alto na cor guardada no custom).
-static func material_de(peca: String) -> ShaderMaterial:
-	if _mats.has(peca):
-		return _mats[peca]
+## pedem, a rocha é tingida (lados na cor da instância, alto na cor guardada no custom). `papel` = 1 para a pedra e 2
+## para a de longe, que trocam aos poucos; 0 = sem troca.
+static func material_de(peca: String, papel: int = 0) -> ShaderMaterial:
+	var chave := "%s:%d" % [peca, papel]
+	if _mats.has(chave):
+		return _mats[chave]
 	var m := ShaderMaterial.new()
-	_mats[peca] = m
+	_mats[chave] = m
 	m.shader = _shader_pedra()
+	m.set_shader_parameter("troca", Vector3(TROCA_DE, TROCA_ATE, papel))
 	var malha: Mesh = _malha(peca)[0]
 	var base := malha.surface_get_material(0) as BaseMaterial3D
 	m.set_shader_parameter("textura", base.albedo_texture if base != null else null)
@@ -393,6 +402,7 @@ static func _shader_pedra() -> Shader:
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 #include "res://scripts/fosco.gdshaderinc"
+#include "res://scripts/fosco_troca.gdshaderinc"
 uniform sampler2D textura : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D relevo : hint_normal, filter_linear_mipmap_anisotropic;
 uniform bool tem_relevo = true;
@@ -421,9 +431,14 @@ void vertex() {
 	tinge = COLOR.a;
 	// normal no mundo (com a escala desigual da peça): para saber o que está virado para cima
 	alto = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
+	v_troca = troca_parte(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	VERTEX *= troca_vale(v_troca);
 }
 void fragment() {
-	if (fosco_janela(VERTEX, INV_VIEW_MATRIX, PROJECTION_MATRIX) > fosco_bayer(FRAGCOORD.xy)) {
+	if (troca_apaga(v_troca, FRAGCOORD.xy)) {
+		discard;
+	}
+	if (!IN_SHADOW_PASS && fosco_janela(VERTEX, INV_VIEW_MATRIX, PROJECTION_MATRIX) > fosco_bayer(FRAGCOORD.xy)) {
 		discard;
 	}
 	vec3 t = texture(textura, UV).rgb;

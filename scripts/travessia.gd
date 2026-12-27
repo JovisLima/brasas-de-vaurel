@@ -11,6 +11,10 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
+const PortalVfx = preload("res://scripts/portal_vfx.gd")
+const VilaArteScript = preload("res://scripts/vila_arte.gd")
+## Quanto a Pedra-Portal pode virar para os lados (radianos): a câmera olha do sul e o portal tem de aparecer.
+const PORTAL_GIRO := 0.55
 
 const CUSTO_BALSA := {"madeira": 25, "pedra": 10}
 const CUSTO_PORTAL := {"brasa": 8}
@@ -174,17 +178,17 @@ func texto_prompt(n) -> String:
 	var nome: String = ilhas[id]["nome"]
 	if ilhas[id].get("bote", false):
 		if not balsa_pronta(id):
-			return "E: consertar o bote (%s)" % Game.cost_str(CUSTO_BOTE)
-		return "E: remar até %s" % nome if String(n.get_meta("travessia")) == "cais_c" else "E: remar de volta"
+			return "F: consertar o bote (%s)" % Game.cost_str(CUSTO_BOTE)
+		return "F: remar até %s" % nome if String(n.get_meta("travessia")) == "cais_c" else "F: remar de volta"
 	match String(n.get_meta("travessia")):
 		"cais_c":
-			return "E: atravessar de balsa para %s" % nome if balsa_pronta(id) else "E: consertar a balsa (%s)" % Game.cost_str(CUSTO_BALSA)
+			return "F: atravessar de balsa para %s" % nome if balsa_pronta(id) else "F: consertar a balsa (%s)" % Game.cost_str(CUSTO_BALSA)
 		"cais_i":
-			return "E: voltar de balsa" if balsa_pronta(id) else "E: consertar a balsa (%s)" % Game.cost_str(CUSTO_BALSA)
+			return "F: voltar de balsa" if balsa_pronta(id) else "F: consertar a balsa (%s)" % Game.cost_str(CUSTO_BALSA)
 		"portal_ilha":
-			return "E: voltar à vila pela Pedra-Portal" if portal_aceso(id) else "E: acender a Pedra-Portal (%s)" % Game.cost_str(CUSTO_PORTAL)
+			return "F: voltar à vila pela Pedra-Portal" if portal_aceso(id) else "F: acender a Pedra-Portal (%s)" % Game.cost_str(CUSTO_PORTAL)
 		"portal_vila":
-			return "E: ir para %s pelo portal" % nome if portal_aceso(id) else "Portal apagado: acenda a pedra gêmea em %s" % nome
+			return "F: ir para %s pelo portal" % nome if portal_aceso(id) else "Portal apagado: acenda a pedra gêmea em %s" % nome
 	return ""
 
 
@@ -261,13 +265,13 @@ func atravessar(who, id: String, ida: bool) -> void:
 func teleportar_portal(who, id: String, ida: bool) -> void:
 	var c: Dictionary = ilhas[id]
 	var destino: Node3D = c["portal_ilha"] if ida else c["portal_vila"]
-	Fx.smoke(who.global_position + Vector3(0, 1.0, 0), 1.2)
-	var frente: Vector3 = (Vector3.ZERO - destino.global_position)
-	frente.y = 0.0
-	frente = frente.normalized() if frente.length() > 0.1 else Vector3.FORWARD
-	_teleportar(who, destino.global_position + frente * 2.5 + Vector3(0, 0.6, 0))
-	Fx.smoke(destino.global_position + Vector3(0, 1.0, 0), 1.2)
-	Fx.play_em("sombra", destino.global_position, -4.0)
+	var aqui := destino.global_position
+	# sai pela frente da pedra, à vista da câmera; se ali for água ou barranco, para o lado da vila
+	var chega := aqui + destino.global_transform.basis.z * 2.3
+	if main.relevo.no_mar(chega, 1.0) or absf(main.altura(chega) - aqui.y) > 1.2:
+		var frente := Vector3(-aqui.x, 0, -aqui.z)
+		chega = aqui + (frente.normalized() if frente.length() > 0.1 else Vector3.FORWARD) * 2.5
+	_teleportar(who, chega + Vector3(0, 0.6, 0))
 
 
 func _teleportar(who, pos: Vector3) -> void:
@@ -297,6 +301,7 @@ func _atualizar() -> void:
 		e += "%s%s%s" % [id, balsa_pronta(id), portal_aceso(id)]
 	if e == _estado:
 		return
+	var primeira := _estado == ""
 	_estado = e
 	for id in ilhas:
 		var c: Dictionary = ilhas[id]
@@ -307,10 +312,7 @@ func _atualizar() -> void:
 		for k in ["portal_ilha", "portal_vila"]:
 			if not c.has(k):
 				continue
-			var p: Node3D = c[k]
-			var aceso := portal_aceso(id)
-			p.get_node("Veu").visible = aceso
-			p.get_node("Luz").visible = aceso
+			c[k].get_node("Veu").abrir(portal_aceso(id), not primeira)
 
 
 # ---------------------------------------------------------------- montagem
@@ -361,7 +363,7 @@ func _cais(id: String, tipo: String, pos: Vector3, para_agua: Vector3, c: Dictio
 	return n
 
 
-## Pedra-Portal: dois rochedos com um véu de brasa entre eles (aceso) e uma placa.
+## Pedra-Portal: o arco de pedra, o portal de brasa (quando acesa) e uma placa.
 func _portal(id: String, tipo: String, pos: Vector3, texto: String) -> Node3D:
 	var n := Ponto.new()
 	n.hit_radius = 1.4
@@ -371,21 +373,11 @@ func _portal(id: String, tipo: String, pos: Vector3, texto: String) -> Node3D:
 	main.add_child(n)
 	pos.y = main.altura(pos)
 	n.global_position = pos
-	n.rotation.y = Util.yaw_for(Vector3(-pos.x, 0, -pos.z).normalized())
-	# Pedra-Portal do Tripo: arco de pedra com runas; o véu de brasa acende no meio
-	Tripo.objeto(n, "trv_pedra_portal", Vector3(0, 3.6, 0))
-	# runa no chão
-	Util.mesh(n, Util.cyl(1.9, 1.9, 0.05, 24), Color(0.25, 0.18, 0.15), Vector3(0, 0.03, 0))
-	var veu := Util.mesh(n, Util.cyl(1.1, 1.1, 0.1, 24), Color(1.0, 0.5, 0.2), Vector3(0, 1.4, 0), 2.5)
-	veu.name = "Veu"
-	veu.rotation.x = PI / 2.0
-	veu.scale = Vector3(1.0, 1.0, 1.5)
-	var luz := OmniLight3D.new()
-	luz.name = "Luz"
-	luz.light_color = Color(1.0, 0.55, 0.25)
-	luz.light_energy = 2.0
-	luz.omni_range = 7.0
-	luz.position = Vector3(0, 1.6, 1.0)
-	n.add_child(luz)
+	n.rotation.y = clampf(wrapf(Util.yaw_for(Vector3(-pos.x, 0, -pos.z).normalized()), -PI, PI), -PORTAL_GIRO, PORTAL_GIRO)
+	# Pedra-Portal do Tripo: arco de pedra com runas, com a fresta virada para a frente
+	Tripo.objeto(n, "trv_pedra_portal", Vector3(0, 3.6, 0), -0.257)
+	VilaArteScript.largo_no_relevo(n, 2.5, main.relevo.altura_malha)
+	# acesa, o portal de brasa se abre na frente da fresta (portal_vfx.gd)
+	PortalVfx.criar(n, {"forma": PortalVfx.SOLTO, "meio": Vector2(0.86, 1.3), "cor": Color(1.0, 0.5, 0.2), "pos": Vector3(0, 1.62, 0.62), "piso": -1.62})
 	Util.sign_label(n, texto, Vector3(0, 3.4, 0)).modulate = Color(1.0, 0.8, 0.6)
 	return n

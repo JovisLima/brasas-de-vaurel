@@ -26,6 +26,9 @@ const LEVANTAR := 45.0
 var caido := false
 var levantar_left := 0.0
 var _rotulo := ""
+## Onde ficou a banca quando a pessoa saiu dela (prender_banca).
+var _banca_em := Transform3D.IDENTITY
+var _banca_presa := false
 
 
 func luta() -> bool:
@@ -52,6 +55,9 @@ func take_damage(amount: float, _from = null) -> void:
 		return
 	if not luta() or caido or Rede.cliente():
 		return
+	var casa = get_parent().get("abrigo")
+	if casa != null and casa.dentro(self):
+		return  # dentro de casa, na chuva
 	health -= amount
 	var m := Modelos.malha(_modelo())
 	if m != null:
@@ -71,6 +77,36 @@ func _modelo() -> Node3D:
 	if visual == null or visual.get_child_count() == 0:
 		return null
 	return visual.get_child(0)
+
+
+## A banca, o curtume e as peças da oficina ficam no lugar quando a pessoa sai dali para lutar ou se abrigar.
+## Tudo em `visual` menos o boneco (filho 0). Chamado enquanto ela está fora: peça nova da oficina também fica.
+func prender_banca() -> void:
+	if visual == null:
+		return
+	if not _banca_presa:
+		_banca_presa = true
+		_banca_em = visual.global_transform
+	for i in range(1, visual.get_child_count()):
+		var c := visual.get_child(i) as Node3D
+		if c != null and not c.top_level:
+			var local := c.transform
+			c.set_meta("na_banca", local)
+			c.top_level = true
+			c.global_transform = _banca_em * local
+
+
+## Voltou para o lugar: as peças andam de novo com a pessoa.
+func soltar_banca() -> void:
+	if not _banca_presa or visual == null:
+		return
+	_banca_presa = false
+	for i in range(1, visual.get_child_count()):
+		var c := visual.get_child(i) as Node3D
+		if c != null and c.has_meta("na_banca"):
+			c.top_level = false
+			c.transform = c.get_meta("na_banca")
+			c.remove_meta("na_banca")
 
 
 ## Cai no chão: não luta, não atende e levanta sozinho depois de LEVANTAR s.
@@ -139,52 +175,52 @@ func _ready() -> void:
 		"ilda":
 			var ilda := Tripo.personagem(visual, "npc_ilda", 1.65)  # baixinha e larga
 			_na_mao(ilda, "arm_martelo_ilda", 0.5, 0.07)  # martelo de afinar sinos
-			Util.sign_label(self, "Mestra Ilda  (E)", Vector3(0, 2.4, 0))
+			Util.sign_label(self, "Mestra Ilda  (F)", Vector3(0, 2.4, 0))
 		"tobias":
 			# pernas-de-pau gigantes da Caravana, com o corpo em cima (modelos do Tripo; chapéu e sacos já vêm no corpo)
 			var corpo := Tripo.personagem(visual, "npc_tobias", 1.9)
 			PernasDePau.montar(visual, corpo, 1.9)  # os pés vão nos estribos e as varas dão os passos
-			Util.sign_label(self, "Tobias Quatro-Pés  (E)", Vector3(0, 5.2, 0))
+			Util.sign_label(self, "Tobias Quatro-Pés  (F)", Vector3(0, 5.2, 0))
 			hit_radius = 1.0
 		"ivo":
 			var ivo := Tripo.personagem(visual, "npc_ivo", 2.15)  # modelo do Tripo (avental e braços já vêm no modelo)
 			_na_mao(ivo, "arm_malho_ivo", 0.75, 0.1)
-			placa = Util.sign_label(self, "Ivo Malho, ferreiro  (E)", Vector3(0, 2.5, 0))
+			placa = Util.sign_label(self, "Ivo Malho, ferreiro  (F)", Vector3(0, 2.5, 0))
 		"nena":
 			Tripo.personagem(visual, "npc_nena", 1.75)
 			# curtume do Tripo (vil_curtume.glb) atrás dela: varal de couros, tina e bancada
 			Tripo.objeto(visual, "vil_curtume", Vector3(0, 2.8, 0), PI).position += Vector3(0, 0, -2.2)
-			placa = Util.sign_label(self, "Nena Couraça, curtidora  (E)", Vector3(0, 3.2, 0))
+			placa = Util.sign_label(self, "Nena Couraça, curtidora  (F)", Vector3(0, 3.2, 0))
 		"quadro":
 			# quadro de madeira do Tripo (vil_quadro.glb) com os títulos de renome
 			Tripo.objeto(visual, "vil_quadro", Vector3(0, 2.4, 0))
-			Util.sign_label(self, "Quadro de Renome  (E)", Vector3(0, 2.9, 0))
+			Util.sign_label(self, "Quadro de Renome  (F)", Vector3(0, 2.9, 0))
 		"fia":
 			Tripo.personagem(visual, "npc_fia", 1.6)
 			# banca de troca do Tripo (vil_banca.glb) atrás dela, com toldo, sacos de sal e balança
 			Tripo.objeto(visual, "vil_banca", Vector3(0, 2.6, 0), PI).position += Vector3(0, 0, -1.6)
-			placa = Util.sign_label(self, "Dona Fia  (E)", Vector3(0, 3.0, 0))
+			placa = Util.sign_label(self, "Dona Fia  (F)", Vector3(0, 3.0, 0))
 		"quim":
 			Tripo.personagem(visual, "npc_quim", 1.85)
 			# roldana e cordas já vêm no modelo do Meshy
-			placa = Util.sign_label(self, "Quim  (E)", Vector3(0, 2.4, 0))
+			placa = Util.sign_label(self, "Quim  (F)", Vector3(0, 2.4, 0))
 		"tito":
 			Tripo.personagem(visual, "npc_tito", 1.6)
 			Util.mesh(visual, Util.box(Vector3(0.8, 0.5, 0.5)), Color(0.4, 0.28, 0.18), Vector3(0.95, 0.25, 0))  # banco
 			for i in 2:
 				Util.mesh(visual, Util.box(Vector3(0.14, 0.12, 0.3)), Color(0.3, 0.2, 0.12), Vector3(0.8 + 0.3 * i, 0.56, 0))  # botas
-			placa = Util.sign_label(self, "Tito  (E)", Vector3(0, 2.2, 0))
+			placa = Util.sign_label(self, "Tito  (F)", Vector3(0, 2.2, 0))
 		"bia":
 			Tripo.personagem(visual, "npc_bia", 1.7)
 			Tripo.peca(visual, "lg_arbusto", 0.9, Vector3(0.9, 0, 0.3))
 			Util.mesh(visual, Util.cyl(0.18, 0.14, 0.3, 10), Color(0.55, 0.4, 0.3), Vector3(-0.8, 0.15, 0.2))  # chaleira
 			Util.mesh(visual, Util.sphere(0.12), Color(0.5, 0.85, 0.5), Vector3(-0.8, 0.4, 0.2), 1.2)
-			placa = Util.sign_label(self, "Bia  (E)", Vector3(0, 2.3, 0))
+			placa = Util.sign_label(self, "Bia  (F)", Vector3(0, 2.3, 0))
 		"pipa":
 			Tripo.personagem(visual, "npc_pipa", 1.45)
 			# a vara com lanterna fica fincada do lado dela
 			Tripo.peca(visual, "arm_vara_pipa", 1.7, Vector3(0.55, 0, 0.1), 0.4)
-			Util.sign_label(self, "Pipa Faísca, aprendiz  (E)", Vector3(0, 2.1, 0))
+			Util.sign_label(self, "Pipa Faísca, aprendiz  (F)", Vector3(0, 2.1, 0))
 		"voz":
 			# o poço de pedra (2,2 m de largura) e a criança de névoa flutuando sobre a água (modelos do Tripo)
 			Tripo.personagem(visual, "npc_voz_poco", 1.45)
@@ -206,7 +242,7 @@ func _ready() -> void:
 			light.omni_range = 5.0
 			light.position = Vector3(0, 1.2, 0)
 			add_child(light)
-			Util.sign_label(self, "A Voz do Poço  (E)", Vector3(0, 2.0, 0))
+			Util.sign_label(self, "A Voz do Poço  (F)", Vector3(0, 2.0, 0))
 			hit_radius = 1.1
 
 
@@ -239,11 +275,11 @@ func set_oficina(n: int) -> void:
 	visual.add_child(extras)
 	ajustar_vida(n)
 	if kind == "ivo":
-		placa.text = "Ivo Malho, ferreiro  ·  forja nível %d  (E)" % n
+		placa.text = "Ivo Malho, ferreiro  ·  forja nível %d  (F)" % n
 		if n >= 3:
 			Util.mesh(extras, Util.box(Vector3(0.2, 0.2, 0.25)), Color(1.0, 0.5, 0.15), Vector3(0.42, 0.95, -0.45), 3.0)  # malho em brasa
 	else:
-		placa.text = "Nena Couraça, curtidora  ·  curtume nível %d  (E)" % n
+		placa.text = "Nena Couraça, curtidora  ·  curtume nível %d  (F)" % n
 		if n >= 2:
 			# varal com couros secando
 			Modelos.add(extras, "sobrevivencia/fence", 3.0, Vector3(1.8, 0, -0.6), 1.3)

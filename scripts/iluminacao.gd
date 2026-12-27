@@ -16,6 +16,8 @@ const Qualidade = preload("res://scripts/qualidade.gd")
 
 ## Camada de render dos personagens (jogadores, moradores, monstros). A camada 1 continua ligada neles.
 const PERSONAGEM := 1 << 9
+## Camada do que está parado em volta do Sino-Brasa, no lugar da camada 1 (ver `so_quem_se_mexe`).
+const PARADO := 1 << 10
 
 ## Tamanho aparente do sol e da lua no céu, em graus, por qualidade (0 = sem penumbra, só o desfoque).
 ## Perto do sol real (0,5°). Com 2,2° o chão fazia sombra nele mesmo: uma trama de pontinhos na tela inteira,
@@ -84,6 +86,38 @@ static func _sombra(l: DirectionalLight3D) -> void:
 	l.directional_shadow_fade_start = 0.85
 
 
+## Quanto a sombra passa do ponto mais fundo que aparece (a medida de alcance_camera.gd já vai um pouco além da tela): o
+## fim dela some aos poucos fora da vista.
+const FOLGA_FOCO := 1.05
+
+
+## Sombra só no que a câmera do jogo vê. `fundo` = profundidade (m) do chão mais longe na tela. É um mapa só, do
+## tamanho da vista, no lugar das faixas até 70 m: cada coisa é desenhada na sombra uma vez (antes até quatro) e o
+## mapa inteiro cai no que aparece, então a sombra perto do personagem e dos colossos sai mais nítida, não menos.
+static func focar_sombra(sol: DirectionalLight3D, lua: DirectionalLight3D, fundo: float) -> void:
+	# de 2 em 2 m: mudar o tamanho do mapa a cada passo faria a borda das sombras tremer em morro
+	var ate := minf(ceilf(fundo * FOLGA_FOCO * 0.5) * 2.0, float(Qualidade.DADOS[Qualidade.atual()]["sombra"]))
+	for l in [sol, lua]:
+		if l == null:
+			continue
+		if l.directional_shadow_mode != DirectionalLight3D.SHADOW_ORTHOGONAL:
+			l.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+			l.directional_shadow_fade_start = 0.92
+		if absf(l.directional_shadow_max_distance - ate) > 0.1:
+			l.directional_shadow_max_distance = ate
+
+
+## Sombra larga, em faixas (cenas, modo foto): a câmera baixa vê longe e de perto ao mesmo tempo.
+static func abrir_sombra(sol: DirectionalLight3D, lua: DirectionalLight3D) -> void:
+	var d: Dictionary = Qualidade.DADOS[Qualidade.atual()]
+	for l in [sol, lua]:
+		if l == null:
+			continue
+		l.directional_shadow_max_distance = float(d["sombra"])
+		l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if int(d["faixas"]) == 4 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		l.directional_shadow_fade_start = 0.85
+
+
 ## Reaplica a penumbra (troca de qualidade).
 static func aplicar(sol: DirectionalLight3D, lua: DirectionalLight3D) -> void:
 	if sol != null:
@@ -150,3 +184,30 @@ static func fogo(l: OmniLight3D, forte: bool = false) -> OmniLight3D:
 	r.distance_fade_length = 10.0
 	l.add_child(r)
 	return l
+
+
+## Tira da sombra de uma luz de fogo o que está parado em volta dela: relevo, lajes, casas, arbustos. A sombra de
+## uma luz pontual é refeita em volta inteira (seis vistas) a cada quadro em que alguém anda por perto, e na praça
+## sempre tem alguém: eram 595 mil triângulos por quadro, 40% só das lajes, sem mudar a imagem (27/12/2026).
+## Gente, bicho, monstro e o que estiver dentro de `menos` (o próprio Sino) continuam fazendo sombra. Chamar com o
+## cenário montado e antes de chegar quem anda; o que for construído depois faz sombra como antes, só custa mais.
+static func so_quem_se_mexe(luz: OmniLight3D, cenario: Node, alcance: float, menos: Node) -> void:
+	luz.shadow_caster_mask = 0xFFFFFFFF ^ PARADO
+	var o := luz.global_position
+	for no in cenario.find_children("*", "GeometryInstance3D", true, false):
+		var g := no as GeometryInstance3D
+		if g.layers & PERSONAGEM or menos.is_ancestor_of(g) or _tem_esqueleto(g):
+			continue
+		var caixa: AABB = g.global_transform * g.get_aabb()
+		if o.distance_to(o.clamp(caixa.position, caixa.end)) <= alcance:
+			g.layers = (g.layers & ~1) | PARADO
+
+
+## Ferramenta na mão, chapéu, pano: segue um personagem.
+static func _tem_esqueleto(no: Node) -> bool:
+	var p := no.get_parent()
+	while p != null:
+		if p is Skeleton3D:
+			return true
+		p = p.get_parent()
+	return false

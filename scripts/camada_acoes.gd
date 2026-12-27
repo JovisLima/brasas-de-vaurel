@@ -12,7 +12,7 @@ const VaraPesca = preload("res://scripts/vara_pesca.gd")
 
 ## "dur" = segundos (0: até alguém parar); "clipe" e "t" = [início, fim] nele (nos sem fim, vai e volta);
 ## "pernas" = false deixa as pernas no andar; "depois" = gesto que continua este; "usa" = o que vai na mão direita
-## no lugar da arma ("" = mão livre; sem a chave a arma fica).
+## no lugar da arma ("" = mão livre; sem a chave a arma fica e o braço dela também, ver porte_arma.gd).
 const ACOES := {
 	"beber": {"dur": 1.25, "clipe": "Consume", "t": [0.05, 1.3], "pernas": false},
 	"obra": {"dur": 1.35, "clipe": "Fixing_Kneeling", "t": [1.0, 2.35], "usa": "martelo"},
@@ -185,7 +185,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var tc := float(tt[0]) + (trecho * t / dur if dur > 0.0 else pingpong(t, trecho))
 	var pernas: bool = a.get("pernas", true)
 	_peso_pernas = move_toward(_peso_pernas, 0.0 if corpo.vel > 0.6 else 1.0, dt * 8.0)
-	_do_clipe(sk, corpo.camada._clipes[a["clipe"]], tc, _peso_pernas if pernas else 0.0)
+	_do_clipe(sk, corpo.camada._clipes[a["clipe"]], tc, _peso_pernas if pernas else 0.0, a.has("usa"))
 	if t >= float(a.get("arma_em", INF)):
 		(corpo.punho as Node3D).visible = true
 	match corpo.acao:
@@ -201,8 +201,9 @@ func _process_modification_with_delta(delta: float) -> void:
 			_pescar(t)
 
 
-## Escreve o clipe nos ossos: tronco e braços inteiros; quadril e pernas conforme `pernas` (0 = as do andar).
-func _do_clipe(sk: Skeleton3D, c: Dictionary, t: float, pernas: float) -> void:
+## Escreve o clipe nos ossos: tronco e braços inteiros; quadril e pernas conforme `pernas` (0 = as do andar); sem
+## `direita` o braço direito fica como estava.
+func _do_clipe(sk: Skeleton3D, c: Dictionary, t: float, pernas: float, direita: bool = true) -> void:
 	var an: Animation = c["anim"]
 	var rot: Dictionary = c["rot"]
 	var o: Dictionary = corpo._o
@@ -218,8 +219,8 @@ func _do_clipe(sk: Skeleton3D, c: Dictionary, t: float, pernas: float) -> void:
 				sk.set_bone_pose_rotation(o[nome], sk.get_bone_pose_rotation(o[nome]).slerp(an.rotation_track_interpolate(rot[o[nome]], t), pernas))
 	# o tronco segue a direção do clipe no mundo, mesmo com o quadril no ritmo da corrida
 	sk.set_bone_pose_rotation(esp, (sk.get_bone_pose_rotation(hip).inverse() * q_hip_clipe * an.rotation_track_interpolate(rot[esp], t)).normalized())
-	for nome in corpo.camada.TRONCO:
-		if rot.has(o[nome]):
+	for nome: String in corpo.camada.TRONCO:
+		if rot.has(o[nome]) and (direita or not nome.begins_with("Right")):
 			sk.set_bone_pose_rotation(o[nome], an.rotation_track_interpolate(rot[o[nome]], t))
 
 
@@ -263,21 +264,15 @@ func _quadril(frente: float, baixo: float) -> void:
 func _direita(p: Vector3, dir: Vector3, fio: Vector3) -> void:
 	var cot := Vector3(-0.55, -0.6, -0.55).normalized()
 	corpo._braco("Right", p, cot, null)
-	var mao: Basis = corpo._base_da_mao(dir, fio)
-	if corpo._pulso_gente:
-		# gira o cabo na mão até o pulso ficar o mais reto possível; conta exata, porque a do corpo.gd anda de 10 em
-		# 10 graus e aqui o movimento é lento o bastante para se ver o degrau
-		var neutro: Basis = corpo._base("RightForeArm") * corpo._b("RightForeArm").inverse() * corpo._b("RightHand")
-		var q := (mao * neutro.inverse()).get_rotation_quaternion()
-		var eixo := dir.normalized()
-		mao = Basis(eixo, -wrapf(2.0 * atan2(Vector3(q.x, q.y, q.z).dot(eixo), q.w), -PI, PI)) * mao
-	corpo._braco("Right", corpo._pulso(p, mao), cot, mao, corpo.PULSO_CONJURAR)
+	# gira o cabo na mão até o pulso ficar o mais reto possível
+	var mao: Basis = corpo._menos_torcido("Right", corpo._base_da_mao(dir, fio), 1.0)
+	corpo._braco("Right", corpo._pulso(p, mao), cot, mao, corpo.PULSO_SOLTO)
 
 
 ## A mão esquerda fecha no ponto `p`, com o polegar para `dir`.
 func _esquerda(p: Vector3, dir: Vector3, cot := Vector3(0.6, -0.65, -0.45)) -> void:
 	var mao: Basis = corpo._mao_esq_base(dir)
-	corpo._braco("Left", p - mao * corpo._palma_esq, cot.normalized(), mao, corpo.PULSO_CONJURAR)
+	corpo._braco("Left", p - mao * corpo._palma_esq, cot.normalized(), mao, corpo.PULSO_SOLTO)
 
 
 # ---------------------------------------------------------------- gestos

@@ -26,6 +26,20 @@ static func cena(caminho: String) -> PackedScene:
 	return _cenas[caminho]
 
 
+## Peças secundárias que o cenário repetido (multi, lajes.gd) mostra na versão leve: lev_<nome>.glb, ao lado do original,
+## que continua no projeto. É a forma grande em poucos triângulos, com a cor, o relevo e as bordas pintadas assados da
+## peça cheia. Quem faz é tools/pedras_leves.py, que tem a lista completa; as peças postas uma a uma (ruínas das pontes,
+## montes de ossos) chamam o arquivo leve pelo nome. Chefe, colosso, praça do sino e portão ficam sempre cheios.
+const LEVES := ["pen_musgo", "pen_laje", "pen_ruina", "cliff_wall_tall", "cliff_corner", "cliff_low_ridge", "nat_pinheirinho4"]
+## Árvores que só ficam leves de longe (ARVORE_DE): de perto a copa cheia faz diferença.
+const LEVES_DE_LONGE := ["nat_arvore4", "nat_arvore4b", "nat_arvore5", "nat_arvore7", "nat_arvore7b", "nat_arvore7c"]
+
+
+## O arquivo que o jogo usa para esta peça: a versão leve, se ela está em LEVES, ou ele mesmo.
+static func leve_de(caminho: String) -> String:
+	return "tripo/lev_" + caminho.get_file() if caminho.get_file() in LEVES else caminho
+
+
 ## Coloca um modelo dentro de `parent`. `caminho` é relativo a assets/modelos, sem ".glb".
 static func add(parent: Node3D, caminho: String, escala: Variant = 1.0, pos: Vector3 = Vector3.ZERO, giro: float = 0.0) -> Node3D:
 	var n: Node3D = cena(caminho).instantiate()
@@ -232,6 +246,10 @@ const LONGE_MIUDO := 88.0
 ## sumia inteiro com pedrinhas ainda na tela, piscando de quem andava pela divisa.
 const BLOCO_MIUDO := 32.0
 const LONGE_GRANDE := 170.0
+## Rochas e peças pesadas também em blocos menores: num bloco de 64 m entravam na tela e na sombra dezenas de cópias
+## que ninguém via (a câmera do jogo vê uns 60 × 40 m).
+const BLOCO_PESADO := 32.0
+const PESADA_TRIS := 1500
 const MIUDOS := ["grass", "flower", "plant_", "mushroom", "lily", "path_stone", "rock_small", "stump", "log", "crop", "cactus_short",
 	"nat_grama", "nat_flores", "nat_margaridas", "nat_campainhas", "nat_botoes_ouro", "nat_capim", "nat_samambaia", "nat_cogumelos", "nat_pedrinha", "nat_pedra_trilha", "nat_musgo", "nat_toco", "nat_tronco", "nat_arbusto", "lg_arbusto", "nat_pinheirinho4",
 	"nat_galhos", "nat_capim", "nat_agave", "nat_seixos", "nat_praia_",
@@ -242,10 +260,17 @@ const MIUDOS := ["grass", "flower", "plant_", "mushroom", "lily", "path_stone", 
 ## flores e lajes rentes ao chão ficam sem. Na qualidade Baixa a sombra delas é desligada (qualidade.gd).
 const MIUDO_COM_SOMBRA := ["nat_arbusto", "lg_arbusto", "nat_toco", "nat_tronco", "nat_pedrinha", "nat_pinheirinho4", "nat_galhos",
 	"nat_agave", "nat_samambaia", "nat_cogumelos", "nat_praia_tronco", "stump", "log", "rock_small"]
-## Árvores com malha detalhada no arquivo: de perto usam mais triângulos, de longe a versão leve.
+## Árvores com malha detalhada no arquivo: de perto usam mais triângulos, de longe a versão leve. Uma vira a outra aos
+## poucos entre ARVORE_DE e ARVORE_ATE metros (da câmera ao meio do bloco), sem pulo: fosco_troca.gdshaderinc.
 const ARVORE_TRIS_PERTO := 5000
-const ARVORE_PERTO := 58.0
+const ARVORE_DE := 52.0
+const ARVORE_ATE := 60.0
 const ARVORE_BLOCO := 30.0
+## Folhagem miúda que rareia com a distância: a partir de RALO_DE metros da câmera os pés vão encolhendo, cada um na sua
+## vez, e em RALO_ATE sobra metade. No zoom normal a tela inteira fica antes disso.
+const RALEIA := ["nat_grama", "nat_flores", "nat_margaridas", "nat_campainhas", "nat_botoes_ouro", "nat_capim", "nat_samambaia"]
+const RALO_DE := 42.0
+const RALO_ATE := 66.0
 
 
 static func miudo_com_sombra(caminho: String) -> bool:
@@ -344,14 +369,13 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 		refs.append([])
 	if transforms.is_empty():
 		return refs
-	var tmp: Node3D = cena(caminho).instantiate()
-	var malhas: Array = []
-	_juntar_malhas(tmp, Transform3D.IDENTITY, malhas)
-	tmp.free()
+	var malhas := _malhas_de(leve_de(caminho))
 	var tripo := caminho.begins_with("tripo/")
 	var miudo := eh_miudo(caminho)
 	var arvore := max_tris > 0 and caminho.get_file().begins_with("nat_arvore")
-	var bloco := ARVORE_BLOCO if arvore else (BLOCO_MIUDO if miudo else BLOCO)
+	var distantes := _malhas_de("tripo/lev_" + caminho.get_file()) if arvore and caminho.get_file() in LEVES_DE_LONGE else []
+	var pesada := malhas.any(func(par): return _tris(leve(par[0], max_tris) if max_tris > 0 else par[0]) >= PESADA_TRIS)
+	var bloco := ARVORE_BLOCO if arvore else (BLOCO_MIUDO if miudo else (BLOCO_PESADO if pesada else BLOCO))
 	# separa as cópias em blocos pela posição
 	var blocos := {}
 	for k in transforms.size():
@@ -361,47 +385,34 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 		if not blocos.has(chave):
 			blocos[chave] = []
 		blocos[chave].append(k)
-	for par in malhas:
+	for p in malhas.size():
+		var par: Array = malhas[p]
 		var malha_m: Mesh = par[0]
 		var perto: Mesh = null
 		if max_tris > 0:
 			malha_m = leve(malha_m, max_tris)
 			if arvore:
 				perto = leve(par[0], ARVORE_TRIS_PERTO)
+				if p < distantes.size():
+					malha_m = distantes[p][0]
 				if _tris(perto) <= _tris(malha_m) * 1.3:
 					perto = null  # o arquivo já é leve: um nível só
 		if tinta != Color.WHITE or tripo:
-			malha_m = malha_m.duplicate()
-			for s in malha_m.get_surface_count():
-				var base := malha_m.surface_get_material(s) as StandardMaterial3D
-				if base != null:
-					var m := base.duplicate() as StandardMaterial3D
-					m.albedo_color = base.albedo_color.lerp(Color(tinta.r, tinta.g, tinta.b), tinta.a)
-					if saturacao_de(caminho) < 1.0:
-						m.albedo_texture = textura_desbotada(m.albedo_texture, saturacao_de(caminho))
-					some_perto(m, caminho)
-					if tripo:
-						# fosco pictórico (arte_fosca.gd): mesma textura e cor, com rugosidade/especular
-						# do bioma, manchas de tom pelo mundo, cobertura por cima e escuro no pé
-						var mf := ArteFosca.material_enfeite(m, caminho)
-						ArteFosca.vegetacao(mf, caminho, malha_m.get_aabb())
-						malha_m.surface_set_material(s, mf)
-					else:
-						malha_m.surface_set_material(s, m)
+			malha_m = _acabada(malha_m, caminho, tinta, malha_m.get_aabb(), 2.0 if perto != null else 0.0)
 			if perto != null:
-				perto = perto.duplicate()
-				for s in perto.get_surface_count():
-					perto.surface_set_material(s, malha_m.surface_get_material(s))
+				perto = _acabada(perto, caminho, tinta, malha_m.get_aabb(), 1.0)
 		for chave in blocos:
 			var lista: Array = blocos[chave]
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_custom_data = perto != null
 			mm.mesh = malha_m
 			mm.instance_count = lista.size()
 			var mm_perto: MultiMesh = null
 			if perto != null:
 				mm_perto = MultiMesh.new()
 				mm_perto.transform_format = MultiMesh.TRANSFORM_3D
+				mm_perto.use_custom_data = true
 				mm_perto.mesh = perto
 				mm_perto.instance_count = lista.size()
 			var copias: Array = []
@@ -418,12 +429,14 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 			if eh_pedra(caminho):
 				marcar_pedra(mmi, caminho, malha_m, copias, [mm])
 			if mm_perto != null:
-				# troca seca, sem faixa de transição: acontece fora da tela ou no fundo dela
+				# as duas malhas só estão ligadas ao mesmo tempo na faixa da troca (mais 1 m de folga para cada lado)
 				var de_perto := MultiMeshInstance3D.new()
 				de_perto.multimesh = mm_perto
-				de_perto.visibility_range_end = ARVORE_PERTO
+				de_perto.visibility_range_end = ARVORE_ATE + 1.0
 				parent.add_child(de_perto)
-				mmi.visibility_range_begin = ARVORE_PERTO
+				mmi.visibility_range_begin = ARVORE_DE - 1.0
+				de_perto.set_meta("longe", mmi)
+				de_perto.add_to_group("trocas")
 			if miudo:
 				if miudo_com_sombra(caminho):
 					mmi.add_to_group("miudos_sombra")
@@ -439,6 +452,58 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED if eh_pedra(caminho) else GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			parent.add_child(mmi)
 	return refs
+
+
+static func _malhas_de(caminho: String) -> Array:
+	var tmp: Node3D = cena(caminho).instantiate()
+	var malhas: Array = []
+	_juntar_malhas(tmp, Transform3D.IDENTITY, malhas)
+	tmp.free()
+	return malhas
+
+
+## A malha com os materiais do jogo (tinta do bioma e, nas do Tripo, o acabamento fosco pictórico de arte_fosca.gd: a mesma
+## textura e cor, com rugosidade/especular do bioma, manchas de tom pelo mundo, cobertura por cima e escuro no pé).
+## `papel` = 1 para a malha de perto e 2 para a de longe de uma troca suave; 0 = sem troca.
+static func _acabada(malha: Mesh, caminho: String, tinta: Color, caixa: AABB, papel: float) -> Mesh:
+	var saida: Mesh = malha.duplicate()
+	for s in saida.get_surface_count():
+		var base := saida.surface_get_material(s) as StandardMaterial3D
+		if base == null:
+			continue
+		var m := base.duplicate() as StandardMaterial3D
+		m.albedo_color = base.albedo_color.lerp(Color(tinta.r, tinta.g, tinta.b), tinta.a)
+		if saturacao_de(caminho) < 1.0:
+			m.albedo_texture = textura_desbotada(m.albedo_texture, saturacao_de(caminho))
+		some_perto(m, caminho)
+		if not caminho.begins_with("tripo/"):
+			saida.surface_set_material(s, m)
+			continue
+		var mf := ArteFosca.material_enfeite(m, caminho)
+		ArteFosca.vegetacao(mf, caminho, caixa)
+		if mf is ShaderMaterial:
+			if papel > 0.0:
+				mf.set_shader_parameter("troca", Vector3(ARVORE_DE, ARVORE_ATE, papel))
+			if RALEIA.any(func(r): return caminho.contains(r)):
+				mf.set_shader_parameter("ralo", Vector2(RALO_DE, RALO_ATE))
+				mf.set_shader_parameter("pe_y", caixa.position.y)
+		saida.surface_set_material(s, mf)
+	return saida
+
+
+## Diz a cada árvore onde fica o meio do bloco dela, que é de onde o motor mede a distância: assim o bloco inteiro troca
+## de malha junto, e as duas só são desenhadas ao mesmo tempo na faixa da troca. Chamar com o mapa já assentado.
+static func acertar_trocas(arvore: SceneTree) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	for perto in arvore.get_nodes_in_group("trocas"):
+		var base: Transform3D = perto.global_transform
+		var meio: Vector3 = base * (perto as MultiMeshInstance3D).get_aabb().get_center()
+		for mmi in [perto, perto.get_meta("longe")]:
+			var mm: MultiMesh = mmi.multimesh
+			for i in mm.instance_count:
+				var d: Vector3 = meio - base * mm.get_instance_transform(i).origin
+				mm.set_instance_custom_data(i, Color(d.x, d.y, d.z, 0.0))
 
 
 ## Guarda no nó o que scripts/pedras.gd precisa: os transforms de cada cópia e os MultiMesh que as mostram.

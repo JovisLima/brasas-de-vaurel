@@ -15,6 +15,10 @@ const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const MagiaProfana = preload("res://scripts/magia_profana.gd")
 const VfxColossos = preload("res://scripts/vfx_colossos.gd")
 const VfxImpacto = preload("res://scripts/vfx_impacto.gd")
+const VfxCortes = preload("res://scripts/vfx_cortes.gd")
+const EstadosElementais = preload("res://scripts/estados_elementais.gd")
+const PassoRelevo = preload("res://scripts/passo_relevo.gd")
+const Elementos = preload("res://scripts/elementos.gd")
 
 const GRAVITY := 22.0
 const LEASH := 16.0
@@ -60,7 +64,7 @@ const KINDS := {
 	"bruto": {"vida": 170.0, "vel": Vector2(2.2, 2.6), "dano": 20.0, "alcance": 1.6, "raio": 0.9, "intervalo": 1.6, "preparo": 0.45, "aggro": 7.0, "escala": 1.5, "cor": Color(0.16, 0.15, 0.15), "brasa": 3},
 	# chefinho da última leva da noite: um Bruto com brasa por dentro
 	"bruto_elite": {"vida": 520.0, "vel": Vector2(2.4, 2.8), "dano": 30.0, "alcance": 1.9, "raio": 1.1, "intervalo": 1.5, "preparo": 0.5, "aggro": 9.0, "escala": 1.9, "cor": Color(0.3, 0.12, 0.08), "brasa": 10},
-	# boneco de treino da Sala dos Ofícios (só na preparação): não anda, não bate e não cai
+	# boneco de treino (cenas de teste): não anda, não bate e não cai
 	"boneco": {"vida": 1000.0, "vel": Vector2(0.0, 0.0), "dano": 0.0, "alcance": 0.0, "raio": 0.5, "intervalo": 99.0, "preparo": 0.0, "aggro": 0.0, "escala": 1.0, "cor": Color(0.8, 0.68, 0.38), "brasa": 0},
 	"pavio": {"vida": 50.0, "vel": Vector2(3.6, 4.0), "dano": 6.0, "alcance": 1.2, "raio": 0.5, "intervalo": 1.2, "preparo": 0.3, "aggro": 5.0, "escala": 0.95, "cor": Color(0.55, 0.5, 0.45), "brasa": 2},
 	# Vulto: some na névoa e reaparece atrás de quem ele caça (a partir da noite 5)
@@ -181,8 +185,14 @@ static func lista_do_bioma(lista: Array, terra: String) -> Array:
 
 var main
 var kind := "enfumado"
+## Elemento dele (scripts/elementos.gd): decide que armas batem mais forte ou mais fraco. "" = nenhum.
+var elemento := ""
+var _eficacia_em := 0
 var is_colossus := false
 var is_guard := false
+## Nasceu de dia (emboscada da Caravana, guardião das ruínas): até anoitecer fica por onde apareceu e não vai
+## atacar a vila. De dia só ataca quem já vinha da noite (pedido de 23/12).
+var emboscada := false
 ## Meia largura dos portões da vila (igual à do main; o raio da muralha é main.MURO_RAIO).
 const MURO_PORTAO_MEIO := 3.4
 var home := Vector3.ZERO
@@ -222,6 +232,8 @@ var knockback := Vector3.ZERO
 ## Passo atual (sem o empurrão): chega na velocidade pedida em 1/ARRANCADA s, em vez de sair e parar de uma vez.
 var _anda := Vector3.ZERO
 const ARRANCADA := 8.0
+## Rapidez com que o colosso volta a olhar para onde anda (1/s).
+const GIRO_COLOSSO := 2.6
 ## Depois do golpe o inimigo comum espera o corpo terminar; ao levar dano, freia (fração da velocidade que sobra).
 const GOLPE_FIM := 0.3
 const DANO_TEMPO := 0.45
@@ -235,7 +247,6 @@ var sidestep_left := 0.0
 var sidestep_sign := 1.0
 var stun_left := 0.0
 var mark_left := 0.0
-var mark_icon: MeshInstance3D
 ## Quem deixou o inimigo tonto ("fundidor", "sineiro", "armadilha"...), para os combos.
 var tonto_de := ""
 ## Tempo restante dentro de um círculo de sal da Curandeira.
@@ -243,6 +254,8 @@ var no_sal_left := 0.0
 ## Lentidão (Lança de Sal-Cristal, Afundar do Malho): anda na metade/70% da velocidade.
 var lento_left := 0.0
 var lento_fator := 1.0
+## O que os elementos fizeram nele: queimar, congelar... (estados_elementais.gd; nulo até o primeiro golpe com elemento).
+var estados = null
 var visual: Node3D
 var body_mesh: MeshInstance3D
 var base_color := Color(0.2, 0.18, 0.23)
@@ -270,9 +283,13 @@ var _bote_pegou := []
 func _ready() -> void:
 	var k: Dictionary = KINDS[kind]
 	is_colossus = bool(k.get("chefe", false))
+	if elemento == "":
+		elemento = Elementos.do_inimigo(kind)
 	voo = ASA_ALTURA if kind == "asa" else float(k.get("voa", 0.0))
 	bote = float(k.get("bote", 0.0))
 	bote_cd = randf_range(0.0, BOTE_DESCANSO)
+	_passo = PassoRelevo.new(self, 2 if is_colossus else 1)
+	_vez_longe = get_instance_id() % PASSO_LONGE
 	add_to_group("enemies")
 	add_to_group("hittable")
 	max_health = k["vida"]
@@ -293,6 +310,7 @@ func _ready() -> void:
 		# Enfumados ficam na camada 32: os colossos passam por eles e por cima do cenário
 		collision_layer = 32
 		collision_mask = 1 | 16 | 32 | 64 | 128  # 128: portões (só os Enfumados batem neles)
+		max_slides = 3  # chega para um canto; no aperto do portão, os 6 de fábrica só repetem a conta
 		if voo > 0.0:
 			collision_mask = 0  # voa: passa por cima de muros, portões, árvores e pedras
 			_asa_t = randf() * TAU
@@ -379,11 +397,23 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# longe de todos ninguém vê o passo: anda um em cada PASSO_LONGE, com o tempo somado
+	if not _perto_de_alguem:
+		_tempo_longe += delta
+		_vez_longe = (_vez_longe + 1) % PASSO_LONGE
+		if _vez_longe != 0:
+			return
+		delta = _tempo_longe
+	_tempo_longe = 0.0
 	if main != null and main.relevo != null and not main.masmorra.dentro(global_position) and Vector2(global_position.x, global_position.z).length() < main.MAPA_RAIO - 0.5:
 		var h_chao: float = main.altura(global_position)
 		if global_position.y < h_chao - 0.4:
 			global_position.y = h_chao + 0.1
 			velocity.y = 0.0
+	if estados != null:
+		estados.passo(delta)
+		if health <= 0.0:
+			return
 	if kind == "boneco":
 		# se recompõe sozinho depois de um tempo sem apanhar
 		retarget_cd -= delta
@@ -395,6 +425,8 @@ func _physics_process(delta: float) -> void:
 	if voo > 0.0:
 		_asa_t += delta
 		velocity.y = (_chao() + voo + sin(_asa_t * 3.0) * 0.3 - global_position.y) * 4.0
+	elif _passo.pisando:
+		velocity.y = 0.0
 	elif is_on_floor():
 		velocity.y = -0.5
 	else:
@@ -411,15 +443,13 @@ func _physics_process(delta: float) -> void:
 		velocity.x = knockback.x
 		velocity.z = knockback.z
 		knockback = knockback.move_toward(Vector3.ZERO, 25.0 * delta)
-		move_and_slide()
+		_mover(delta)
 		if stun_left <= 0.0:
 			visual.rotation.z = 0.0
 		return
 
 	if mark_left > 0.0:
 		mark_left -= delta
-		if mark_left <= 0.0 and is_instance_valid(mark_icon):
-			mark_icon.visible = false
 
 	retarget_cd -= delta
 	bravo_left -= delta
@@ -441,7 +471,7 @@ func _physics_process(delta: float) -> void:
 		# guarda longe nunca dormia
 		if em_casa.length() <= 1.5 and ronda != Vector3.INF and _perto_de_alguem and randf() < delta * 0.22:
 			_novo_ponto_da_ronda()
-		elif em_casa.length() <= 1.5 and (is_on_floor() or not _perto_de_alguem):
+		elif em_casa.length() <= 1.5 and (_passo.no_chao() or not _perto_de_alguem):
 			if not _dormindo:
 				_dormindo = true
 				Modelos.tocar_monstro(modelo, "parado")
@@ -457,11 +487,8 @@ func _physics_process(delta: float) -> void:
 		if windup_left <= 0.0:
 			_strike()
 		# o colosso não para para bater: segue andando (mais devagar) enquanto prepara o golpe
-		if is_colossus and _alive(target):
-			var rumo: Vector3 = target.global_position - global_position
-			rumo.y = 0.0
-			if rumo.length() > reach + float(target.hit_radius):
-				move = rumo.normalized() * speed * passo_preparo
+		if is_colossus:
+			move = _passo_no_preparo()
 	elif _alive(target):
 		var onde: Vector3 = target.global_position
 		var eh_portao: bool = "portao" in target and target.portao
@@ -489,7 +516,14 @@ func _physics_process(delta: float) -> void:
 			windup_left = windup_time
 			_telegraph()
 		if dist > 0.05:
-			visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(to.normalized()), 10.0 * delta)
+			var quer := Util.yaw_for(to.normalized())
+			if is_colossus:
+				# pesado: vira devagar e só anda para onde já está olhando, em vez de deslizar de lado
+				move *= smoothstep(-0.1, 0.75, cos(wrapf(quer - visual.rotation.y, -PI, PI)))
+				if parado_left <= 0.0:
+					visual.rotation.y = lerp_angle(visual.rotation.y, quer, 1.0 - exp(-GIRO_COLOSSO * delta))
+			else:
+				visual.rotation.y = lerp_angle(visual.rotation.y, quer, 10.0 * delta)
 	elif bicho != "" and _perigo() != Vector3.INF:
 		# foge de quem chega perto (ou, ferido, de quem o caça)
 		var fuga := global_position - _perigo()
@@ -512,6 +546,8 @@ func _physics_process(delta: float) -> void:
 		elif health < max_health:
 			health = minf(max_health, health + 10.0 * delta)
 
+	if not is_guard and bicho == "" and not is_colossus and voo <= 0.0:
+		_soltar_preso(delta, move != Vector3.ZERO)
 	if sidestep_left > 0.0:
 		sidestep_left -= delta
 		move = move.rotated(Vector3.UP, sidestep_sign * 1.2)
@@ -711,13 +747,15 @@ func _pick_target() -> Node3D:
 		return best
 	if best != null and not is_guard:
 		return _portao_no_caminho(best.global_position, best)
-	if best != null or is_guard:
+	if emboscada and main != null and main.is_night:
+		emboscada = false  # anoiteceu: vai com os outros
+	if best != null or is_guard or emboscada:
 		return best
 	# Ordem do Pavio Apagado: vai direto apagar as torres
 	if kind == "pavio":
 		best_d = INF
 		for s in get_tree().get_nodes_in_group("structures"):
-			if s.kind == "torre" and s.extinguished_left <= 0.0:
+			if s.kind == "torre" and s.extinguished_left <= 0.0 and not s.brasa_fria:
 				var d: float = Util.flat_dist(s.global_position, global_position)
 				if d < best_d:
 					best_d = d
@@ -785,6 +823,11 @@ func _chao() -> float:
 ## move_and_slide no chão de relevo custa caro, e bichos e guardas longe não precisam dele.
 const LONGE_SEM_FISICA := 70.0
 var _perto_de_alguem := true
+const PASSO_LONGE := 4
+var _vez_longe := 0
+var _tempo_longe := 0.0
+## Perto dos jogadores e da vila: física com o chão lido da grade (scripts/passo_relevo.gd).
+var _passo: PassoRelevo
 
 
 func _ha_jogador_perto() -> bool:
@@ -802,8 +845,11 @@ func _ha_jogador_perto() -> bool:
 
 
 func _mover(delta: float) -> void:
-	if _perto_de_alguem or main == null or main.relevo == null:
-		move_and_slide()
+	if (_perto_de_alguem and _solto_left <= 0.0) or main == null or main.relevo == null:
+		if voo > 0.0:
+			move_and_slide()
+		else:
+			_passo.andar(main)
 		return
 	var passo := Vector3(velocity.x, 0.0, velocity.z) * delta
 	var novo := global_position + passo
@@ -813,6 +859,45 @@ func _mover(delta: float) -> void:
 		return
 	novo.y = main.altura(novo) + 0.05 + voo
 	global_position = novo
+
+
+## Preso num barranco, na beira de um lago ou do lado de fora do muro da passarela: quem anda PRESO_TEMPO segundos
+## seguidos e quase não sai do lugar anda mais PRESO_SOLTO sem física, seguindo o relevo; e, se não há jogador por
+## perto para ver, volta ao pé da rampa. Sem isso um ou dois de cada noite nunca chegavam, e agora o ataque só
+## acaba quando o último cai.
+const PRESO_TEMPO := 5.0
+const PRESO_ANDOU := 2.5
+const PRESO_SOLTO := 1.6
+## Na frente do portão, até esta distância (m além da muralha) e entre os muros da passarela (meia largura dela),
+## quem está parado está na fila para bater.
+const FILA_LONGE := 18.0
+const FILA_LADO := 2.8
+var _solto_left := 0.0
+var _marca := Vector3.INF
+var _marca_t := 0.0
+
+
+func _soltar_preso(delta: float, andando: bool) -> void:
+	_solto_left -= delta
+	_marca_t += delta
+	if andando and _marca_t < PRESO_TEMPO:
+		return
+	var parou := andando and Util.flat_dist(global_position, _marca) < PRESO_ANDOU
+	_marca_t = 0.0
+	_marca = global_position
+	if not parou or target.is_in_group("players") or _na_fila() or main == null or main.relevo == null:
+		return
+	if _perto_de_alguem:
+		_solto_left = PRESO_SOLTO
+	else:
+		global_position = main.pe_de_rampa(global_position)
+
+
+func _na_fila() -> bool:
+	if not ("portao" in target and target.portao):
+		return false
+	var d: Vector3 = global_position - target.global_position
+	return d.dot(target.dir) < FILA_LONGE and absf(d.dot(target.dir.cross(Vector3.UP))) < FILA_LADO
 
 
 func _subida(dest: Vector3) -> Vector3:
@@ -830,9 +915,12 @@ func _subida(dest: Vector3) -> Vector3:
 		var b := Vector2(r["pe"].x, r["pe"].z)
 		var q := Vector2(global_position.x, global_position.z)
 		var ab := b - a
-		var u := clampf((q - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
-		if q.distance_to(a + ab * u) < 3.0:
-			return r["topo"] if not eu_alto else r["pe"]
+		var meio := a + ab * clampf((q - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		if q.distance_to(meio) < 3.0:
+			# a passarela tem 6 m de largura e barranco dos lados: segue pelo meio dela, porque quem ia rente
+			# à beira enroscava no degrau e não subia mais
+			var p := meio + ((b if eu_alto else a) - meio).limit_length(5.0) + (q - meio).limit_length(1.4)
+			return Vector3(p.x, dest.y, p.y)
 		d += Util.flat_dist(dest, r["topo"] if not eu_alto else r["pe"]) * 0.5
 		if d < melhor_d:
 			melhor_d = d
@@ -886,13 +974,32 @@ func _rota(dest: Vector3) -> Vector3:
 	var lateral := absf(global_position.dot(lado))
 	var radial := Vector2(global_position.x, global_position.z).length()
 	var sinal := -1.0 if eu_dentro else 1.0
-	# alinhado com o vão e perto da muralha: atravessa
-	if lateral < MURO_PORTAO_MEIO * 0.7 and absf(radial - main.MURO_RAIO) < 4.0 and global_position.dot(dir) > 0.0:
+	# alinhado com o vão (na portaria desabada ele é bem mais largo) e perto da muralha: atravessa
+	var meio: float = g.LIVRE - 1.2 if g.desabado else MURO_PORTAO_MEIO * 0.7
+	if lateral < meio and absf(radial - main.MURO_RAIO) < 4.0 and global_position.dot(dir) > 0.0:
 		return dir * (main.MURO_RAIO - 3.0 * sinal)
 	return dir * (main.MURO_RAIO + 3.0 * sinal)
 
 
+## A portaria desabou na minha frente: espero o entulho assentar antes de entrar. Cada um no seu tempo, para o
+## bando não sair todo junto.
+func esperar_queda(tempo: float) -> void:
+	parado_left = maxf(parado_left, tempo * randf_range(0.75, 1.2))
+	retarget_cd = 0.0
+	if randf() < 0.4:
+		rugir()
+
+
 ## Os colossos têm os golpes deles: ver _telegraph e _strike em boss.gd.
+## Quanto o colosso anda enquanto prepara o golpe.
+func _passo_no_preparo() -> Vector3:
+	if not _alive(target):
+		return Vector3.ZERO
+	var rumo: Vector3 = target.global_position - global_position
+	rumo.y = 0.0
+	return rumo.normalized() * speed * passo_preparo if rumo.length() > reach + float(target.hit_radius) else Vector3.ZERO
+
+
 func _telegraph() -> void:
 	Modelos.tocar_monstro(modelo, "atacar")
 	acao_left = windup_time + 0.4
@@ -947,14 +1054,9 @@ func _deixar_lento(n) -> void:
 		n.slow_left = maxf(float(n.slow_left), s)
 
 
-## Visual de golpe do colosso (VfxColossos.rede) aqui e nos convidados, pelo canal Rede.efeito ("colosso").
-func _vfx_colosso(acao: String, raio: float, onde: Vector3 = Vector3.INF) -> void:
-	if onde == Vector3.INF:
-		onde = global_position
-	if main != null and main.get("impactos") != null:
-		main.impactos.efeito("colosso", onde, [acao, raio, kind])
-	elif main != null:
-		VfxColossos.rede(main, onde, [acao, raio, kind])
+## O `kind` que vai para os efeitos (VfxColossos, impactos). A variante elemental do colosso vai junto (boss.gd).
+func kind_fx() -> String:
+	return kind
 
 
 ## Cospe uma bola de brasa em arco; fere quem estiver perto do ponto de queda.
@@ -990,8 +1092,8 @@ func _spit_land(ball: Node3D, land: Vector3, dmg: float, cor: Color = Color(1.0,
 
 ## Fogo (torres, pulso do sino, Martelo-Brasa). Só importa para alguns colossos.
 func lentidao(seconds: float, fator: float = 0.7) -> void:
-	lento_left = maxf(lento_left, seconds)
 	lento_fator = minf(fator, lento_fator) if lento_left > 0.0 else fator
+	lento_left = maxf(lento_left, seconds)
 
 
 func burn(_seconds: float) -> void:
@@ -1016,24 +1118,10 @@ func eh_chefe() -> bool:
 	return is_colossus or (kind != "boneco" and float(KINDS[kind]["vida"]) >= 400.0)
 
 
-## Batedor: marca o alvo; ele leva +50% de dano enquanto durar.
+## Marca o alvo (Batedor, Caçador e Tenaz): ele leva +50% de dano enquanto durar. O alvo riscado nos pés aparece em toda a sala.
 func mark(seconds: float) -> void:
 	mark_left = seconds
-	if not is_instance_valid(mark_icon):
-		var s: float = KINDS[kind]["escala"]
-		if Efeitos.tex("marca_pinca") != null:
-			# marca pintada (pinça) girando devagar sobre a cabeça
-			var q := QuadMesh.new()
-			q.size = Vector2(1.0, 1.0)
-			mark_icon = MeshInstance3D.new()
-			mark_icon.mesh = q
-			mark_icon.material_override = Efeitos.material("marca_pinca", Color(1.0, 0.85, 0.3), true)
-			mark_icon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mark_icon.position = Vector3(0, 2.3 * s + 0.2, 0)
-			add_child(mark_icon)
-		else:
-			mark_icon = Util.mesh(self, Util.sphere(0.18), Color(1.0, 0.9, 0.3), Vector3(0, 2.1 * s, 0), 3.0)
-	mark_icon.visible = true
+	main.PlayerScript.HabArma.visual(main, ["alvo", global_position, maxf(1.0, hit_radius * 1.4), Color(1.0, 0.85, 0.3), seconds], true)
 
 
 ## Combo entre ofícios que o golpe de `oficio` dispara agora ("" = nenhum).
@@ -1047,7 +1135,7 @@ func combo_para(oficio: String) -> String:
 			"tonto_armadilha":
 				ok = stun_left > 0.0 and tonto_de in ["armadilha", "laco"]
 			"tonto":
-				ok = stun_left > 0.0 and tonto_de in ["fundidor", "sineiro"]
+				ok = stun_left > 0.0 and tonto_de in ["fundidor", "sineiro", "baluarte"]
 			"marcado":
 				ok = mark_left > 0.0
 			"sal":
@@ -1086,40 +1174,56 @@ const BARRA_SHADER = preload("res://scripts/barra_vida.gdshader")
 ## Barrinha de vida (aparece ao levar dano e some depois de um tempo sem apanhar).
 var _barra: MeshInstance3D
 var _barra_t := 0.0
+var _selo: Sprite3D
 
 
-## Casco do clarão do acerto (os colossos têm casco mais grosso). Parado, espessura CONTORNO_REPOUSO
-## (zero: o estilo pictórico não usa contorno de desenho animado).
-const CONTORNO_REPOUSO := 0.0
+## Casco do clarão do acerto (os colossos têm casco mais grosso) e as malhas que o recebem. Parado não há contorno: o
+## estilo pictórico não usa linha de desenho animado.
 var _contorno: ShaderMaterial
-var _contorno_cor := Color.BLACK
+var _contornadas: Array = []
 var _clarao_tw: Tween
 
 
-## Clarão do acerto: o contorno acende quente e mais grosso por um instante.
-func _clarao(forte: bool) -> void:
+## Clarão do acerto: 0,15 s de luz em volta do corpo, um quadro quase branco e depois a cor do elemento, afinando.
+func _clarao(forte: bool, el: String = "") -> void:
 	if _contorno == null:
 		return
 	if _clarao_tw != null and _clarao_tw.is_valid():
 		_clarao_tw.kill()
-	var base_esp := 0.05 if is_colossus else 0.022
-	_contorno.set_shader_parameter("cor", Color(1.0, 0.93, 0.75))
-	_contorno.set_shader_parameter("espessura", base_esp * (2.6 if forte else 1.9))
+	var esp := (0.05 if is_colossus else 0.022) * (2.6 if forte else 1.9)
+	var quente := Color(1.0, 0.93, 0.75)
+	var viva := quente
+	_por_contorno(_contorno)
+	if el != "":
+		var pal := Elementos.paleta(el)
+		quente = pal["nucleo"]
+		viva = pal["energia"]
+		VfxCortes.contorno(visual, pal, 0.15, 1.0 if forte else 0.65)
+	_contorno.set_shader_parameter("cor", quente)
+	_contorno.set_shader_parameter("espessura", esp)
 	_clarao_tw = create_tween()
-	_clarao_tw.tween_interval(0.06 if forte else 0.04)
-	_clarao_tw.tween_callback(func():
-		if _contorno != null:
-			_contorno.set_shader_parameter("cor", _contorno_cor)
-			_contorno.set_shader_parameter("espessura", CONTORNO_REPOUSO))
+	_clarao_tw.tween_interval(0.05 if forte else 0.035)
+	_clarao_tw.tween_callback(func(): _contorno.set_shader_parameter("cor", viva))
+	_clarao_tw.tween_method(func(k: float): _contorno.set_shader_parameter("espessura", k), esp, 0.004, 0.11)
+	_clarao_tw.tween_callback(_por_contorno.bind(null))
+
+
+## O contorno só fica nas malhas enquanto o clarão aparece. Parado ele tinha espessura zero, não se via, e mesmo assim
+## fazia cada inimigo ser desenhado duas vezes, na tela e na sombra.
+func _por_contorno(material: ShaderMaterial) -> void:
+	for mi in _contornadas:
+		if is_instance_valid(mi) and (mi.material_overlay == null or mi.material_overlay == _contorno):
+			mi.material_overlay = material
 
 
 func _realcar() -> void:
-	if not is_inside_tree() or kind == "boneco":
+	if visual == null or not is_inside_tree() or kind == "boneco":
 		return
-	var cor := Color(0.06, 0.03, 0.05) if bicho == "" else Color(0.12, 0.1, 0.08)
-	# estilo pictórico: sem linha escura em volta parado; o casco só aparece no clarão do acerto
-	_contorno = Util.realcar(visual, cor, CONTORNO_REPOUSO)
-	_contorno_cor = cor
+	_contorno = Util.realcar(visual, Color(1.0, 0.93, 0.75), 0.0)
+	for mi in visual.find_children("*", "MeshInstance3D", true, false):
+		if mi.material_overlay == _contorno:
+			_contornadas.append(mi)
+	_por_contorno(null)
 
 
 func _mostrar_barra() -> void:
@@ -1138,6 +1242,16 @@ func _mostrar_barra() -> void:
 		var s: float = KINDS[kind]["escala"]
 		_barra.position = Vector3(0, 2.15 * s + 0.25, 0)
 		_barra.scale = Vector3.ONE * clampf(0.7 + 0.25 * s, 0.8, 1.4)
+		if elemento != "":
+			# o elemento dele, do lado da vida: diz que arma usar
+			_selo = Sprite3D.new()
+			_selo.texture = load("res://assets/interface/icones/%s.png" % Elementos.icone(elemento))
+			_selo.pixel_size = 0.3 / 64.0
+			_selo.offset = Vector2(-138, 0)
+			_selo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			_selo.no_depth_test = true
+			_selo.render_priority = 2
+			_barra.add_child(_selo)
 	_barra.visible = true
 	(_barra.material_override as ShaderMaterial).set_shader_parameter("cheio", clampf(health / maxf(max_health, 1.0), 0.0, 1.0))
 	(_barra.material_override as ShaderMaterial).set_shader_parameter("alfa", 1.0)
@@ -1151,19 +1265,26 @@ func _tempo_barra(delta: float) -> void:
 	(_barra.material_override as ShaderMaterial).set_shader_parameter("cheio", clampf(health / maxf(max_health, 1.0), 0.0, 1.0))
 	if _barra_t < 0.5:
 		(_barra.material_override as ShaderMaterial).set_shader_parameter("alfa", maxf(_barra_t / 0.5, 0.0))
+	if _selo != null:
+		_selo.modulate.a = clampf(_barra_t / 0.5, 0.0, 1.0)
 	if _barra_t <= 0.0 or health <= 0.0:
 		_barra.visible = false
 
 
-func take_hit(amount: float, from: Node3D) -> void:
+## `el`: elemento do golpe, quando não é o da arma na mão de quem bateu (torre = "fogo", habilidade com elemento próprio).
+func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 	if health <= 0.0:
 		return
+	el = Elementos.do_golpe(from, el)
+	amount *= Elementos.mult(el, elemento)
 	if from != null and is_instance_valid(from) and from.is_in_group("players") and "oficio" in from:
 		var combo := combo_para(from.oficio)
 		if combo != "":
 			amount *= _aplicar_combo(combo, from)
 	if mark_left > 0.0:
 		amount *= 1.5
+	if estados != null:
+		amount *= estados.leva()
 	# bestiário com a dica liberada: quem conhece o inimigo bate mais forte
 	if main != null and main.bestiario != null and from != null and is_instance_valid(from) and from.is_in_group("players"):
 		amount *= main.bestiario.bonus_dano(kind)
@@ -1173,9 +1294,10 @@ func take_hit(amount: float, from: Node3D) -> void:
 		amount *= from.bonus_no_alvo(self)
 	if kind == "boneco":
 		health = maxf(1.0, health - amount)
+		EstadosElementais.bateu(self, el, amount, from)
 		retarget_cd = 3.0
 		Util.flash(body_mesh, base_color)
-		Fx.float_text(global_position + Vector3(0, 2.4, 0), "%d" % int(round(amount)), Color(1.0, 0.85, 0.5))
+		Fx.float_text(global_position + Vector3(0, 2.4, 0), "%d" % int(round(amount)), Elementos.cor(el) if el != "" else Color(1.0, 0.85, 0.5))
 		return
 	if main != null and main.diario != null and from != null and is_instance_valid(from):
 		main.diario.anotar(from, "dano", minf(amount, health))
@@ -1191,8 +1313,8 @@ func take_hit(amount: float, from: Node3D) -> void:
 		modelo.acao("dano")
 	if not is_colossus and dano_left < DANO_TEMPO - DANO_FOLGA:
 		dano_left = DANO_TEMPO
-	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)
-	reagir(amount, from.global_position if from != null and is_instance_valid(from) else global_position, amount >= 60.0)
+	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Elementos.cor(el) if el != "" else Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)
+	reagir(amount, from.global_position if from != null and is_instance_valid(from) else global_position, amount >= 60.0, el)
 	_interromper_preparo(from, amount)
 	if from != null and is_instance_valid(from) and not is_colossus:
 		var away := global_position - from.global_position
@@ -1207,6 +1329,8 @@ func take_hit(amount: float, from: Node3D) -> void:
 				retarget_cd = 0.0
 	if health <= 0.0:
 		_die()
+	else:
+		EstadosElementais.bateu(self, el, amount, from)
 
 
 ## Jogador que está em "de" (quem bateu), para o impacto saber a arma. Nulo se foi torre, vigia ou magia.
@@ -1221,24 +1345,28 @@ func _jogador_em(de: Vector3):
 	return melhor
 
 
-## Reação ao golpe: tomba para trás, pausa a animação um instante, faíscas e o número do dano.
-## Roda no anfitrião (no take_hit) e no convidado (quando a vida cai na foto).
+## Reação ao golpe: tomba para trás, pausa a animação um instante, faíscas e o número do dano, na cor do elemento
+## `el` (maior quando ele é forte contra este inimigo, apagado quando este resiste).
+## Roda no anfitrião (no take_hit) e no convidado (quando a vida cai na foto; lá o elemento sai da arma de quem está perto).
 var _reacao_tw: Tween
-func reagir(dano: float, de: Vector3, forte: bool = false) -> void:
+func reagir(dano: float, de: Vector3, forte: bool = false, el: String = "?") -> void:
 	if not is_inside_tree() or visual == null:
 		return
 	var alto := 3.0 if is_colossus else 1.0
-	Fx.numero(global_position + Vector3(0, alto, 0), dano, forte)
 	# só golpe corpo a corpo (habilidades em área e a magia do cetro têm o efeito delas)
 	var quem = _jogador_em(de) if Util.flat_dist(global_position, de) < 4.5 + float(hit_radius) else null
-	if quem != null and String(quem.weapon_id) != "cetro_brasa_negra":
-		# impacto pela arma de quem bateu (vfx_impacto.gd): faíscas, lascas, poeira e marca no chão
+	if el == "?":
+		el = Elementos.do_golpe(quem)
+	var rel := Elementos.relacao(el, elemento)
+	Fx.numero(global_position + Vector3(0, alto, 0), dano, forte, rel, Elementos.cor(el), _nota_eficacia(rel))
+	if quem != null:
+		# impacto pela arma de quem bateu (vfx_impacto.gd): estrela, risco ou anel, faíscas, lascas e poeira
 		VfxImpacto.golpe(main if main != null else get_parent(), global_position + Vector3(0, 0.9 * alto, 0), de,
 				global_position, String(quem.weapon_id), forte, kind in Combate.PESADOS or is_colossus, 1.6 if is_colossus else 1.0)
 	else:
-		Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45), forte)
+		Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45) if el == "" else Elementos.paleta(el)["energia"], forte)
 	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
-	_clarao(forte)
+	_clarao(forte, el)
 	if is_colossus:
 		return
 	if _reacao_tw != null and _reacao_tw.is_valid():
@@ -1249,6 +1377,15 @@ func reagir(dano: float, de: Vector3, forte: bool = false) -> void:
 	_reacao_tw.tween_property(visual, "rotation:x", 0.0, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## "Eficaz!" ou "Resistiu" junto do número, no máximo a cada 2,5 s por inimigo ("" = só o número).
+func _nota_eficacia(rel: int) -> String:
+	var agora := Time.get_ticks_msec()
+	if rel == 0 or agora < _eficacia_em:
+		return ""
+	_eficacia_em = agora + 2500
+	return "Eficaz!" if rel > 0 else "Resistiu"
+
+
 ## Grunhido do monstro (com intervalo, para não virar barulho). Toca para todos pela posição.
 var _rugido_cd := 0.0
 func rugir() -> void:
@@ -1256,12 +1393,15 @@ func rugir() -> void:
 	if agora < _rugido_cd:
 		return
 	_rugido_cd = agora + randf_range(4.0, 7.0)
-	Fx.play_em(voz(), global_position + Vector3(0, 1, 0), 2.0 if is_colossus else -6.0, 0.12, 0.7 if is_colossus else 1.0)
+	if is_colossus:
+		Fx.play_colosso(voz(), global_position + Vector3(0, 9, 0), -2.0, 0.08, 0.85)
+	else:
+		Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -6.0, 0.12)
 
 
 func voz() -> String:
 	if is_colossus:
-		return "sombra" if kind == "silencio" else "colosso"
+		return kind + "_voz" if Fx.gravados.has(kind + "_voz") else "colosso"
 	match kind:
 		"bruto", "bruto_elite", "capitao", "escoria", "besouro_raiz", "escorinha", "armadura_oca", "bruto_pedra", \
 		"ente_gelo", "ente_brasa", "ente_musgo", "vulcao", "besouro_gelo", "besouro_brasa", "besouro_musgo", "casco_coral", \
@@ -1300,7 +1440,8 @@ func _interromper_preparo(from: Node3D, amount: float) -> void:
 
 
 func _die() -> void:
-	Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -2.0 if not is_colossus else 4.0, 0.1, 0.8)
+	if not is_colossus:  # o colosso tem a morte dele (vfx_golpes/<colosso>.gd, `morre`)
+		Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -2.0, 0.1, 0.8)
 	var no_chao: bool = main != null and main.drops != null and not Rede.cliente()
 	var drop: Dictionary = KINDS[kind].get("drop", {})
 	if not drop.is_empty():
@@ -1326,8 +1467,9 @@ func _die() -> void:
 	else:
 		Game.add("brasa", ember_drop)
 		Fx.float_text(global_position, "+%d brasa" % ember_drop, Color(1.0, 0.65, 0.3))
-	Fx.play("morte", 0.0 if not is_colossus else 4.0)
-	Fx.smoke(global_position + Vector3(0, 0.8, 0), 3.0 if is_colossus else 1.0)
+	if not is_colossus:  # o colosso tem o som e a poeira da morte dele (VfxColossos.morte)
+		Fx.play("morte")
+		Fx.smoke(global_position + Vector3(0, 0.8, 0), 1.0)
 	_remove()
 
 
@@ -1338,11 +1480,13 @@ func _remove() -> void:
 	remove_from_group("hittable")
 	died.emit(self)
 	if health <= 0.0 and kind != "boneco":
+		if Rede.host():
+			main.anotar_morte(get_instance_id())
 		if morte_profana > 0.0 and not is_colossus:
 			MagiaProfana.desintegrar(visual, morte_profana)
 		elif is_colossus:
-			# colosso: desintegra na cor dele + explosão final (o convidado faz o mesmo em main._aplicar_inimigos)
-			VfxColossos.morte(visual, kind, main)
+			# colosso: cada um cai e se desfaz do seu jeito (o convidado faz o mesmo em main._aplicar_inimigos)
+			VfxColossos.morte(visual, kind_fx(), main)
 		else:
 			Combate.cadaver(visual, ultimo_golpe_de, is_colossus, main.altura(global_position) if main != null and voo > 0.0 else INF)
 	queue_free()

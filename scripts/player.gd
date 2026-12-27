@@ -7,11 +7,18 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
 const Combate = preload("res://scripts/combate.gd")
+const Combos = preload("res://scripts/combos.gd")
+const VfxGolpes = preload("res://scripts/vfx_golpes.gd")
+const VfxHabilidades = preload("res://scripts/vfx_habilidades.gd")
+const SonsGolpes = preload("res://scripts/sons_golpes.gd")
 const MiraDisparo = preload("res://scripts/mira_disparo.gd")
 const Progressao = preload("res://scripts/progressao.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Corpo = preload("res://scripts/corpo.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
+const Escudo = preload("res://scripts/escudo.gd")
+const Baluarte = preload("res://scripts/baluarte.gd")
+const EstadosElementais = preload("res://scripts/estados_elementais.gd")
 const ALTURA := 1.85
 const PaisagemSonora = preload("res://scripts/paisagem_sonora.gd")
 
@@ -19,7 +26,7 @@ const SPEED := 5.0
 const GRAVITY := 22.0
 const RESPAWN_TIME := 8.0
 ## No coop quem cai espera mais para voltar no Sino, mas um aliado pode levantá-lo antes:
-## segurando E perto do caído por REVIVER_TEMPO segundos, ele levanta ali mesmo com metade da vida.
+## segurando F perto do caído por REVIVER_TEMPO segundos, ele levanta ali mesmo com metade da vida.
 const RESPAWN_COOP := 15.0
 const REVIVER_TEMPO := 2.0
 const REVIVER_RAIO := 2.4
@@ -30,7 +37,7 @@ const SHOCK_DAMAGE := 30.0
 const SHOCK_STUN := 2.0
 const SLING_RANGE := 15.0
 const SLING_DAMAGE := 25.0
-## Leques da funda (Q) e da Chuva de Pedras (R): cosseno do meio ângulo, e quantos a chuva acerta.
+## Leques da funda (E) e da Chuva de Pedras (R): cosseno do meio ângulo, e quantos a chuva acerta.
 const SLING_COS := 0.6
 const CHUVA_COS := 0.3
 const CHUVA_ALVOS := 5
@@ -121,8 +128,12 @@ const ROLL_CD := 0.9
 const ROLL_SPEED := 1.8
 ## Golpe carregado: segure o ataque; ao soltar depois de CARGA_MIN segundos sai um golpe largo e forte.
 const CARGA_MIN := 0.75
-const CARGA_DANO := 2.5
-const CARGA_ALCANCE := 0.8
+const CARGA_DANO := Combos.CARGA_DANO
+const CARGA_ALCANCE := Combos.CARGA_ALCANCE
+## Toque dado um pouco antes de o golpe poder sair fica guardado por este tempo (s).
+const COMBO_BUFFER := 0.28
+## No controle só há um botão de ataque: segurar por este tempo passa do combo para o ataque pesado.
+const A_VIRA_PESADO := 0.26
 ## Montado no Brasalisco, o jogador corre mais rápido (ver montarias.gd).
 const VEL_MONTADO := 1.5
 ## Retorno de emergência (tecla Y): fica parado RETORNO_CANAL s e aparece na vila. Recarga longa.
@@ -135,6 +146,7 @@ var oficio := "fundidor":
 		if v == oficio:
 			return
 		oficio = v
+		baluarte.parar()
 		# cada ofício tem o seu personagem do Tripo
 		if is_node_ready():
 			_montar_modelo()
@@ -148,6 +160,10 @@ var personagem := "":
 		if is_node_ready():
 			_montar_modelo()
 var weapon_id := "maos"
+## Arma do cinto ("" = nenhuma): o Tab troca com a da mão. Cada uma guarda a própria recarga e a própria fúria.
+var arma_b := ""
+var arma_b_cd := 0.0
+var furia_b := 0
 var armor_id := "nenhuma"
 var max_health := 100.0
 var health := 100.0
@@ -177,6 +193,9 @@ var visual: Node3D
 var body_mesh: MeshInstance3D
 var sash: MeshInstance3D
 var weapon: Node3D
+## Baluarte: o escudo no corpo (null nas outras classes) e as regras da classe (baluarte.gd).
+var escudo_no: Node3D
+var baluarte := Baluarte.new(self)
 var armor_parts: Array = []
 ## Golpes que acertaram (o Badalo do Arauto badala a cada 5).
 var hit_count := 0
@@ -199,16 +218,23 @@ var cancao_left := 0.0
 ## Bardo cantando: quanto falta da canção.
 var cantando_left := 0.0
 var _cancao_tick := 0.0
-var _notas: CPUParticles3D
 var mist_left := 0.0
-var mist_trail: CPUParticles3D
 var confused_left := 0.0
 var slow_left := 0.0
+## Empurrão de fora, em m/s (a maré e o redemoinho dos colossos elementais; cada máquina cuida do próprio jogador).
+var empurrao := Vector3.ZERO
+## Males dos ataques elementais dos colossos: elemento → segundos que faltam (estados_elementais.gd). O anfitrião conta.
+var males := {}
+var queima := 0.0    # vida por segundo do fogo
+var queima_t := 0.0
+var _empurrado := Vector2.ZERO  # o que entrou na velocidade do passo anterior
 ## Armadura de Eco: espera até poder deixar tonto de novo.
 var eco_cd := 0.0
 var dash_cd := 0.0
 var dash_left := 0.0
 var dash_dir := Vector3.FORWARD
+## Velocidade do avanço em m/s (0 = a do rolamento).
+var dash_vel := 0.0
 ## Tempo restante sem levar dano (rolamento).
 var esquiva_left := 0.0
 var _aviso_esquiva := 0.0
@@ -231,12 +257,31 @@ const FREIO := 70.0
 const GIRO_VEL := 16.0
 ## No golpe e no rolamento o corpo vira quase na hora (meia volta em 0,08 s), sem pular de um quadro para o outro.
 const GIRO_GOLPE := 40.0
-## Arco do golpe normal (cosseno do meio-ângulo: 0,38 ≈ 68° para cada lado) e dano nos alvos além do primeiro.
-const ARCO_DOT := 0.38
+## Dano do golpe comum nos alvos além do primeiro.
 const DANO_EXTRA := 0.65
-## Quanto tempo o ataque está sendo segurado (-1 = não está carregando).
+## Quanto tempo o ataque pesado está sendo segurado (-1 = não está preparando).
 var carga := -1.0
-var carga_fx: CPUParticles3D
+## Toques guardados (s que ainda valem), há quanto tempo o botão do combo está apertado e o "solte primeiro".
+var _quer_combo := 0.0
+var _quer_pesado := 0.0
+var _a_t := 0.0
+var _espera_soltar := false
+## Habilidade pedida no meio de um golpe: sai quando ele acertar, se for logo. O convidado manda a dele um pouco antes,
+## para o efeito do anfitrião chegar junto com o gesto.
+const HAB_BUFFER := 0.45
+const HAB_ADIANTA_REDE := 0.06
+var _quer_hab := ""
+var _quer_hab_t := 0.0
+## Número do golpe em andamento: rolar soma um e o dano que estava para sair não sai mais.
+var _golpe_id := 0
+## Troca de arma: o gesto dura TROCA_DUR e a arma muda no meio dele, com a mão nas costas.
+const TROCA_DUR := 0.42
+const TROCA_MEIO := 0.2
+var _troca_t := -1.0
+var _quer_troca := 0.0
+## Convidado: por este tempo a arma que ele acabou de trocar vale mais que a foto do anfitrião, que ainda é de antes.
+var troca_rede := 0.0
+var _nas_costas: Node3D = null
 ## Banquete da Fogueira da Vila (ver pesca.gd): receita e segundos restantes.
 var refeicao := ""
 var refeicao_left := 0.0
@@ -265,6 +310,10 @@ var escudo_left := 0.0
 var refrao_guerra_left := 0.0
 var hino_left := 0.0
 var cancao_cura := CANCAO_CURA
+## Áreas de cura em que está (Círculo de Sal, fonte, Companheiro): id -> [segundos, vida por segundo].
+var areas := {}
+## Vida por segundo que o Sino-Brasa devolve de dia a quem está perto.
+const SINO_CURA := 8.0
 ## Dia em que o Milagre da Maré já salvou a Curandeira.
 var milagre_dia := -1
 var _talentos := {}
@@ -280,7 +329,7 @@ var blessing_day := -1
 ## Ele não lê o teclado: a posição chega pela rede.
 var remoto := false
 var peer_id := 1
-## Nome no lobby e se o convidado marcou "pronto" na preparação.
+## Nome no coop.
 var nome_lobby := "Viajante"
 ## Título da conta (conquistas), mostrado no lobby e em cima do personagem.
 var titulo := ""
@@ -494,7 +543,7 @@ func _tempo_estamina(delta: float) -> void:
 	elif not escalando or pendurado:
 		_estamina_pausa -= delta
 		if _estamina_pausa <= 0.0:
-			estamina = minf(ESTAMINA_MAX, estamina + ESTAMINA_VOLTA * delta)
+			estamina = minf(ESTAMINA_MAX, estamina + ESTAMINA_VOLTA * (EstadosElementais.JOGADOR_ESTAMINA if males.has("agua") else 1.0) * delta)
 	if estamina <= 0.0:
 		_esgotado = true
 	elif _esgotado and estamina >= ESTAMINA_MAX * 0.25:
@@ -535,7 +584,7 @@ func _montar_modelo(refazer: bool = true) -> void:
 		modelo.queue_free()
 	armor_parts = []
 	capa_parts = []
-	var arq := "ofc_" + oficio
+	var arq := "ofc_" + String(Game.OFICIOS[oficio].get("modelo", oficio))
 	var criado := VisualJogador.de_codigo(personagem) if personagem != "" else {}
 	if VisualJogador.disponivel(criado):
 		modelo = VisualJogador.montar(visual, criado, ALTURA)
@@ -573,6 +622,11 @@ func _realcar_modelo() -> void:
 	# o rosto do personagem criado tem mais detalhe: contorno grosso aparece dentro dos olhos
 	# sem contorno escuro (estilo pictórico); só a silhueta quando algo tampa o personagem
 	Util.realcar(modelo, Color(0, 0, 0, 0), 0.0, cor_x)
+	# a arma fica fora da silhueta: no golpe ela passa por trás e por dentro do inimigo (ou do tronco) e piscava
+	# na cor do ofício por cima dele
+	if weapon != null:
+		for mi in weapon.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_overlay = null
 
 
 ## O personagem é do Tripo (textura própria, sem troca de pele).
@@ -606,13 +660,63 @@ func apply_loadout(full_heal: bool = false) -> void:
 	load("res://scripts/iluminacao.gd").marcar_personagem(visual)
 
 
-## Cada arma tem seu modelo, preso na mão direita.
+## Arma nova na mão. A que estava nela vai para o cinto, que fica com a mais forte das duas; a outra fica com o Ivo,
+## de graça. Quem decide é o anfitrião: o convidado recebe pela foto do mundo.
+func equipar(id: String) -> void:
+	if id == weapon_id or not Game.WEAPONS.has(id):
+		return
+	if id == arma_b:
+		_trocar_armas()
+		return
+	if weapon_id != "maos" and (arma_b == "" or _forca_da_arma(weapon_id) >= _forca_da_arma(arma_b)):
+		arma_b = weapon_id
+		arma_b_cd = arma_cd
+		furia_b = furia
+	weapon_id = id
+	arma_cd = 0.0
+	furia = 0
+	apply_loadout()
+
+
+static func _forca_da_arma(id: String) -> float:
+	var w: Dictionary = Game.WEAPONS[id]
+	return float(["comum", "raro", "lendario"].find(String(w.get("raridade", "comum")))) * 1000.0 + float(w["dano"])
+
+
+## A troca em si: mão e cinto trocam de lugar, com a recarga e a fúria de cada uma.
+func _trocar_armas() -> void:
+	if arma_b == "":
+		return
+	var a := [weapon_id, arma_cd, furia]
+	weapon_id = arma_b
+	arma_cd = arma_b_cd
+	furia = furia_b
+	arma_b = "" if a[0] == "maos" else String(a[0])
+	arma_b_cd = float(a[1])
+	furia_b = int(a[2])
+	vestir_arma()
+	if Rede.cliente() and not remoto:
+		troca_rede = 0.6
+
+
+## Só a arma mudou: refaz o que está na mão e nas costas, sem mexer na armadura nem na vida.
+func vestir_arma() -> void:
+	gather = int(Game.WEAPONS[weapon_id]["coleta"]) + int(talento("coleta"))
+	_build_weapon()
+	load("res://scripts/iluminacao.gd").marcar_personagem(visual)
+
+
+## Cada arma tem seu modelo, preso na mão direita. A do cinto aparece nas costas.
 func _build_weapon() -> void:
 	Equipamento.arma(weapon, weapon_id)
 	Equipamento.pintar(weapon, pintura)
+	if is_instance_valid(_nas_costas):
+		_nas_costas.queue_free()
+	_nas_costas = Equipamento.nas_costas(corpo, arma_b, pintura) if corpo != null and arma_b != "" else null
 	if corpo != null:
 		corpo.set_arma(weapon_id)
 		corpo.cor_rastro = Combate.cor_da_arma(Game.WEAPONS[weapon_id], false)
+	escudo_no = Escudo.vestir(modelo, corpo, oficio, weapon_id, pintura, arma_b)
 	_realcar_modelo.call_deferred()
 
 
@@ -675,7 +779,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var livre: bool = (main.menu == null or not main.menu.is_open) and not main.camera_palco and not main.camera_cena and not main.camera_foto \
+	var livre: bool = (main.menu == null or not main.menu.is_open) and not main.camera_cena and not main.camera_foto \
 		and (main.inventario == null or not main.inventario.aberto) and not main.doma.ativa()
 	retorno_cd -= delta
 	if retorno_left > 0.0:
@@ -715,6 +819,7 @@ func _physics_process(delta: float) -> void:
 		spd *= CORRIDA_VEL
 	if refeicao == "torta":
 		spd *= 1.15
+	spd *= _passo_no_golpe()
 	# acelera e freia em vez de parar na hora (o rolamento continua seco)
 	var quer := Vector2(dir.x, dir.z) * spd
 	if corpo != null and corpo.acao in ["obra", "reergue_puxa", "pesca_puxa", "pesca_enguia", "pesca_recolhe"] and quer.length() > 0.1:
@@ -722,18 +827,18 @@ func _physics_process(delta: float) -> void:
 	if reerguendo():
 		var falta: Vector3 = (lado_de(reviver_alvo) - global_position) * 7.0
 		quer = Vector2(falta.x, falta.z).limit_length(3.2) if reviver_t < 0.7 else Vector2.ZERO
-	var atual := Vector2(velocity.x, velocity.z)
+	var atual := Vector2(velocity.x, velocity.z) - (Vector2.ZERO if is_on_wall() else _empurrado)
 	atual = atual.move_toward(quer, (ACEL if quer.length() > 0.01 else FREIO) * delta)
 	velocity.x = atual.x
 	velocity.z = atual.y
-	if carga > 0.25 or mirando:
+	if mirando:
 		velocity.x *= 0.55
 		velocity.z *= 0.55
 	# esquiva com rolamento (Shift); o gancho do Tecelão deixa o rolamento mais longo e frequente
 	esquiva_left -= delta
 	if livre and Input.is_action_just_pressed("montar"):
 		_pedir_montaria("montar")
-	elif livre and montado and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("skill")
+	elif livre and montado and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("ataque_pesado") or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("skill")
 			or Input.is_action_just_pressed("build_wall") or Input.is_action_just_pressed("build_tower") or Input.is_action_just_pressed("build_trap")):
 		# lutar, rolar ou construir: desce da montaria primeiro
 		_pedir_montaria("desmontar")
@@ -741,9 +846,17 @@ func _physics_process(delta: float) -> void:
 		rolar(dir if dir.length() > 0.01 else facing)
 	if dash_left > 0.0:
 		dash_left -= delta
-		var rs := SPEED * ROLL_SPEED * (1.3 if Game.unlocks.has("gancho") else 1.0)
+		var rs: float = dash_vel if dash_vel > 0.0 else SPEED * ROLL_SPEED * (1.3 if Game.unlocks.has("gancho") else 1.0)
 		velocity.x = dash_dir.x * rs
 		velocity.z = dash_dir.z * rs
+	baluarte.passo()
+	_empurrado = Vector2.ZERO
+	if empurrao != Vector3.ZERO:
+		if esquiva_left <= 0.0 and not escalando:
+			_empurrado = Vector2(empurrao.x, empurrao.z)
+			velocity.x += empurrao.x
+			velocity.z += empurrao.z
+		empurrao = empurrao.move_toward(Vector3.ZERO, 26.0 * delta)
 	# balanço ao andar
 	acao_left -= delta
 	if acao_left <= 0.0 and corpo == null:
@@ -752,8 +865,9 @@ func _physics_process(delta: float) -> void:
 		corpo.montado = montado
 		if montado and main != null:
 			corpo.pernas_sela = main.montarias.pernas_na_sela(peer_id)
-		corpo.carga = clampf((carga - 0.2) / (CARGA_MIN - 0.2), 0.0, 1.0) if carga > 0.0 else 0.0
+		corpo.carga = clampf((carga - 0.2) / (CARGA_MIN - 0.2), 0.0, 1.0) if carga > 0.0 and not corpo.tem_combo() else 0.0
 		corpo.mira = mirando
+		corpo.guarda = baluarte.guarda()
 		corpo.passo_livre = mirando or _trava_t > 0.0
 	_cambalhota(delta)
 	var subia := escalando
@@ -761,8 +875,6 @@ func _physics_process(delta: float) -> void:
 		# Andarilho: corre sobre a névoa, sem cair
 		mist_left -= delta
 		velocity.y = (main.altura(global_position) + 0.05 - global_position.y) * 10.0
-		if mist_left <= 0.0 and is_instance_valid(mist_trail):
-			mist_trail.emitting = false
 	elif _salto_t > 0.0:
 		pass
 	elif _escalar(dir, delta):
@@ -791,33 +903,18 @@ func _physics_process(delta: float) -> void:
 	skill2_cd -= delta
 	frasco_cd -= delta
 
-	if livre:
-		# apertar começa a carregar; soltar logo dá o golpe normal, soltar depois de encher dá o carregado
-		if Input.is_action_just_pressed("attack"):
-			carga = 0.0
-		elif Input.is_action_pressed("attack") and carga >= 0.0:
-			var antes := carga
-			carga += delta
-			if antes < CARGA_MIN and carga >= CARGA_MIN:
-				_carga_pronta(true)
-		if Input.is_action_just_released("attack") and carga >= 0.0:
-			if carga >= CARGA_MIN:
-				golpear(true)
-			elif attack_cd <= 0.0:
-				golpear(false)
-			_carga_pronta(false)
-			carga = -1.0
-	elif carga >= 0.0:
-		_carga_pronta(false)
-		carga = -1.0
+	_passo_da_troca(delta)
+	_passo_da_habilidade(delta, livre and not mirando)
+	_passo_dos_golpes(delta, livre and not mirando)
 	_levantar_aliado(delta, livre)
 	if livre and not mirando:
-		if Input.is_action_just_pressed("skill") and dados_da_mira("skill").is_empty():
-			_use_skill()
-		if Input.is_action_just_pressed("skill2") and dados_da_mira("skill2").is_empty():
-			_use_skill2()
+		for acao in ["skill", "skill2", "arma_especial", "arma_suprema"]:
+			if Input.is_action_just_pressed(acao) and dados_da_mira(acao).is_empty():
+				usar_habilidade(acao)
 		if Input.is_action_just_pressed("frasco"):
 			usar_frasco()
+		if Input.is_action_just_pressed("trocar_arma"):
+			_quer_troca = 0.45
 		if Input.is_action_just_pressed("arvore") and main.progressao != null:
 			main.progressao.abrir_arvore()
 		if Input.is_action_just_pressed("interact") and reviver_alvo == null:
@@ -828,10 +925,6 @@ func _physics_process(delta: float) -> void:
 			main.abrir_inventario()
 		if Input.is_action_just_pressed("retorno"):
 			pedir_retorno()
-		if Input.is_action_just_pressed("arma_especial") and dados_da_mira("arma_especial").is_empty():
-			usar_arma(false)
-		if Input.is_action_just_pressed("arma_suprema") and dados_da_mira("arma_suprema").is_empty():
-			usar_arma(true)
 		var ahead := global_position + facing * 2.0
 		if Input.is_action_just_pressed("build_wall"):
 			_construir("muro", ahead)
@@ -859,10 +952,15 @@ func _tempo_de_status(delta: float) -> void:
 	cancao_left -= delta
 	_cantar(delta)
 	arma_cd -= delta
+	arma_b_cd -= delta
 	protecao_left -= delta
 	if protecao_left <= 0.0:
 		protecao = 0.0
 	_tempo_da_arvore(delta)
+	for id in areas.keys():
+		areas[id][0] -= delta
+		if areas[id][0] <= 0.0:
+			areas.erase(id)
 	# no frio/calor sem o traje certo ninguém se cura
 	var antes := health
 	if refeicao != "":
@@ -884,9 +982,50 @@ func _tempo_de_status(delta: float) -> void:
 	# o Sino-Brasa cura durante o dia
 	if not main.is_night and is_instance_valid(main.bell):
 		if Util.flat_dist(global_position, main.bell.global_position) < 9.5:
-			health = minf(max_health, health + 8.0 * delta)
-	if health > antes and main.sem_cura_clima(self):
-		health = antes
+			health = minf(max_health, health + SINO_CURA * delta)
+	if health > antes:
+		if main.sem_cura_clima(self):
+			health = antes
+		elif males.has("sombra"):
+			health = lerpf(antes, health, EstadosElementais.JOGADOR_CURA)
+	EstadosElementais.passo_jogador(self, delta)
+
+
+## Uma área de cura avisa, a cada passo, que este jogador está dentro dela (só para mostrar no HUD).
+func na_area(id: String, cura: float) -> void:
+	areas[id] = [0.3, cura]
+
+
+## Anfitrião: contadores que só existem aqui, para o HUD do convidado dono deste personagem ([] = nenhum ativo).
+func foto_efeitos() -> Array:
+	var intocavel := esquiva_left if esquiva_left > ROLL_TIME + 0.05 else 0.0
+	if areas.is_empty() and maxf(maxf(maxf(protecao_left, revide_left), maxf(abates_left, pele_left)),
+			maxf(maxf(pouso_left, escudo_left), maxf(maxf(refrao_guerra_left, hino_left), maxf(intocavel, cancao_left)))) <= 0.0 \
+			and not baluarte.ativo() and males.is_empty():
+		return []
+	return [protecao, protecao_left, revide_left, abates_left, abates_seguidos, pele_left, pouso_left, escudo_left,
+		refrao_guerra_left, hino_left, intocavel, cancao_cura, areas, baluarte.foto(), males]
+
+
+## Convidado: recebe foto_efeitos() do próprio personagem.
+func aplicar_efeitos(f: Array) -> void:
+	var tem := f.size() >= 13
+	protecao = float(f[0]) if tem else 0.0
+	protecao_left = float(f[1]) if tem else 0.0
+	revide_left = float(f[2]) if tem else 0.0
+	abates_left = float(f[3]) if tem else 0.0
+	abates_seguidos = int(f[4]) if tem else 0
+	pele_left = float(f[5]) if tem else 0.0
+	pouso_left = float(f[6]) if tem else 0.0
+	escudo_left = float(f[7]) if tem else 0.0
+	refrao_guerra_left = float(f[8]) if tem else 0.0
+	hino_left = float(f[9]) if tem else 0.0
+	if tem and float(f[10]) > 0.0:
+		esquiva_left = maxf(esquiva_left, float(f[10]))
+	cancao_cura = float(f[11]) if tem else CANCAO_CURA
+	areas = Dictionary(f[12]).duplicate(true) if tem else {}
+	baluarte.aplicar(f[13] if f.size() > 13 else [])
+	males = Dictionary(f[14]).duplicate() if f.size() > 14 else {}
 
 
 ## Personagem de outro jogador: segue a posição que chega pela rede.
@@ -900,6 +1039,7 @@ func _processo_remoto(delta: float) -> void:
 		slow_left -= delta
 		eco_cd -= delta
 		mist_left -= delta
+		_passo_da_troca(delta)
 		if dead:
 			respawn_left -= delta
 			if respawn_left <= 0.0:
@@ -908,12 +1048,9 @@ func _processo_remoto(delta: float) -> void:
 		_tempo_de_status(delta)
 	if dead:
 		return
-	var destino: Vector3 = get_meta("palco") if has_meta("palco") and main.camera_palco else alvo_pos
-	global_position = global_position.lerp(destino, clampf(delta * 12.0, 0.0, 1.0))
-	if global_position.distance_to(destino) > 6.0:
-		global_position = destino
-	if has_meta("palco") and main.camera_palco:
-		visual.rotation.y = Util.yaw_for(Vector3(0, 0, 1))
+	global_position = global_position.lerp(alvo_pos, clampf(delta * 12.0, 0.0, 1.0))
+	if global_position.distance_to(alvo_pos) > 6.0:
+		global_position = alvo_pos
 	_passos()
 	acao_left -= delta
 	_anim_da_rede()
@@ -947,9 +1084,13 @@ func _anim_da_rede() -> void:
 	if corpo == null:
 		return
 	var partes := anim_rede.split(":")
-	if partes[0] == "golpe" and partes.size() >= 3 and anim_rede != _rede_golpe:
+	if partes[0] == "carga" and partes.size() >= 3:
+		if anim_rede != _rede_golpe:
+			_rede_golpe = anim_rede
+			corpo.preparar(partes[1])
+	elif partes[0] == "golpe" and partes.size() >= 3 and anim_rede != _rede_golpe:
 		_rede_golpe = anim_rede
-		corpo.golpear(false, false, partes[1])
+		corpo.golpear(false, false, partes[1], maxf(corpo.preparo, 0.0))
 		if partes[1] == "giro":
 			_girar_modelo()
 	elif partes[0] == "rola" and anim_rede != _rede_rola:
@@ -960,7 +1101,10 @@ func _anim_da_rede() -> void:
 		_tocar_mov(partes[0])
 	corpo.escalando = anim_rede == "climbing_up_wall"
 	corpo.mira = anim_rede == "mira"
-	corpo.passo_livre = corpo.mira or (partes[0] == "golpe" and partes.size() > 1 and Corpo.CONJURAR.has(partes[1]))
+	corpo.guarda = partes[1] if partes[0] == "guarda" else ""
+	corpo.passo_livre = corpo.mira or partes[0] in ["golpe", "carga"]
+	if partes[0] != "carga":
+		corpo.preparo = -1.0  # largou o botão (o golpe já pegou o tempo dele) ou desistiu
 	if anim_rede != _rede_acao:
 		_rede_acao = anim_rede
 		if partes[0] != "acao":
@@ -987,10 +1131,14 @@ func anim_atual() -> String:
 			return "rola:%d" % _rola_n
 		if corpo.em_golpe():
 			return "golpe:%s:%d" % [corpo.golpe, corpo.golpe_n]
+		if corpo.preparo >= 0.0:
+			return "carga:%s:%d" % [corpo.preparo_nome, corpo.golpe_n]
 		if corpo.em_movimento() and _mov_nome != "":
 			return "%s:%d" % [_mov_nome, _mov_n]
 		if corpo.mira:
 			return "mira"
+		if corpo.guarda != "":
+			return "guarda:" + corpo.guarda
 		if corpo.acao != "":
 			return "acao:%s:%d" % [corpo.acao, corpo.acao_n]
 	var ap := modelo.get_node_or_null("Anim") as AnimationPlayer
@@ -1031,11 +1179,6 @@ func _interagir() -> void:
 	if main.casas.quer_interagir(self):
 		return
 	if Rede.cliente():
-		# o Espelho d'Água é da conta de cada um: abre aqui mesmo
-		if main.preparo and is_instance_valid(main.espelho) and Util.flat_dist(global_position, main.espelho.global_position) < 2.6 + 1.2:
-			if not main.menu.just_closed():
-				main._open_espelho()
-			return
 		if not main.menu.just_closed():
 			Rede.acao.rpc_id(1, "interagir", [global_position])
 		return
@@ -1074,9 +1217,7 @@ func pedir_retorno() -> void:
 	velocity = Vector3.ZERO
 	Fx.play("sino", -6.0, 0.0, 1.4)
 	main.hud.toast("Voltando para a vila... fique parado.")
-	if _retorno_fx == null or not is_instance_valid(_retorno_fx):
-		_retorno_fx = Fx.embers(self, Vector3(0, 0.4, 0), 0.9, 40)
-	Util.ring(main, global_position, Color(1.0, 0.6, 0.25), 1.6)
+	_retorno_fx = main.portais.partida(global_position, RETORNO_CANAL)
 
 
 ## Andar (tecla) ou levar dano cancela. Escorregar numa encosta ou ser empurrado para fora de uma rocha
@@ -1091,14 +1232,13 @@ func _canalizar_retorno(delta: float, input: Vector2) -> void:
 	retorno_left = 0.0
 	retorno_cd = RETORNO_RECARGA
 	_apagar_retorno_fx()
-	Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.3), 24, 5.0, 0.14, 0.6)
 	var destino: Vector3 = spawn_point
 	destino.y = main.altura(destino) + 0.5
 	global_position = destino
 	velocity = Vector3.ZERO
 	main.camera.global_position = global_position + main.CAMERA_OFFSET
+	main.portais.chegada(destino)
 	Fx.play("sino", -2.0, 0.0)
-	Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.3), 30, 5.0, 0.14, 0.7)
 	main.hud.toast("De volta à vila. Próximo retorno em %d min." % int(RETORNO_RECARGA / 60.0))
 
 
@@ -1109,9 +1249,7 @@ func _cancelar_retorno(aviso: String) -> void:
 
 
 func _apagar_retorno_fx() -> void:
-	if _retorno_fx != null and is_instance_valid(_retorno_fx):
-		_retorno_fx.emitting = false
-		_retorno_fx.get_tree().create_timer(2.5).timeout.connect(_retorno_fx.queue_free)
+	main.portais.encerrar(_retorno_fx)
 	_retorno_fx = null
 
 
@@ -1204,9 +1342,11 @@ func rolar(direcao: Vector3) -> void:
 		return
 	dash_cd = ROLL_CD * (0.6 if Game.unlocks.has("gancho") else 1.0)
 	dash_left = ROLL_TIME
+	dash_vel = 0.0
 	esquiva_left = ROLL_TIME + 0.05
 	dash_dir = direcao.normalized()
 	facing = dash_dir
+	_cancelar_golpe()
 	Fx.play("golpe", -4.0, 0.0)
 	Fx.smoke(global_position + Vector3(0, 0.2, 0), 0.4)
 	_comecar_cambalhota()
@@ -1249,12 +1389,12 @@ func _cambalhota(delta: float) -> void:
 
 
 ## Animação do golpe: o corpo novo escolhe o golpe pelo tipo de arma (alternando); o boneco da Kenney toca "attack".
-func _anim_golpe(forte: bool, especial: bool = false) -> void:
+func _anim_golpe(forte: bool, especial: bool = false, golpe_nome: String = "", segurado: float = 0.0) -> void:
 	if corpo == null:
 		Modelos.tocar(modelo, "attack", 0.05)
 		acao_left = 0.4
 		return
-	var nome: String = corpo.golpear(forte, especial)
+	var nome: String = corpo.golpear(forte, especial, golpe_nome, segurado)
 	if nome == "giro":
 		_girar_modelo()
 
@@ -1272,33 +1412,169 @@ func _girar_modelo() -> void:
 
 ## Brilho de brasa na arma quando o golpe carregado está pronto.
 func _carga_pronta(pronta: bool) -> void:
-	if pronta:
-		if not is_instance_valid(carga_fx):
-			carga_fx = Fx.embers(self, Vector3(0, 1.1, 0), 0.5, 18)
-		carga_fx.emitting = true
+	if pronta:  # a luz na arma é do VfxGolpes (Carga), que o convidado também vê
 		Fx.play("bau", -4.0, 0.0)
-	elif is_instance_valid(carga_fx):
-		carga_fx.emitting = false
 
 
-## Golpe do jogador pelo controle: mira, começa o movimento do braço e o dano sai quando a arma chega
-## (no meio do arco), não no clique. _attack() continua dando o golpe inteiro de uma vez (rede e testes).
-func golpear(forte: bool = false) -> void:
+## Aviso da coreografia (coreografia.gd) na hora certa do movimento, em toda máquina que desenha este jogador.
+func evento_do_golpe(nome: String, ev: Array) -> void:
+	SonsGolpes.evento(self, nome, ev)
+	if Combos.GOLPES.has(nome):
+		VfxGolpes.evento(self, nome, ev)
+	else:
+		VfxHabilidades.gesto(self, nome, ev)
+
+
+## Botões de ataque. O do combo (direito) bate em sequência, e segurar repete. O do ataque pesado (esquerdo) prepara
+## enquanto está apertado e bate ao soltar; depois de CARGA_MIN segundos ele sai carregado.
+func _passo_dos_golpes(delta: float, pode: bool) -> void:
+	_quer_combo -= delta
+	_quer_pesado -= delta
+	var combo := Input.is_action_pressed("attack")
+	var pesado := Input.is_action_pressed("ataque_pesado")
+	if _espera_soltar and not combo and not pesado:
+		_espera_soltar = false
+	if not pode or _espera_soltar or montado or escalando:
+		_largar_carga()
+		_quer_combo = 0.0
+		_quer_pesado = 0.0
+		return
+	if Input.is_action_just_pressed("attack"):
+		_quer_combo = COMBO_BUFFER
+		_a_t = 0.0
+	elif combo:
+		_a_t += delta
+		if not Game.usando_controle:
+			_quer_combo = maxf(_quer_combo, 0.02)
+		elif _a_t >= A_VIRA_PESADO and carga < 0.0:
+			_quer_pesado = maxf(_quer_pesado, 0.02)
+	if Input.is_action_just_pressed("ataque_pesado"):
+		_quer_pesado = COMBO_BUFFER
+	if carga >= 0.0:
+		_preparar_pesado(delta, pesado or (Game.usando_controle and combo))
+	elif attack_cd <= 0.0 and not _golpe_pendente and dash_left <= 0.0:
+		if _quer_pesado > 0.0:
+			_quer_pesado = 0.0
+			_quer_combo = 0.0
+			carga = 0.0
+			if corpo != null:
+				corpo.preparar(Combos.nome(weapon_id, 1))
+			_preparar_pesado(0.0, pesado or combo)
+		elif _quer_combo > 0.0:
+			_quer_combo = 0.0
+			golpear()
+
+
+## O ataque pesado está sendo preparado: segue a mira, avisa quando enche e bate quando o botão solta.
+func _preparar_pesado(delta: float, segura: bool) -> void:
+	_mirar(float(Game.WEAPONS[weapon_id]["alcance"]) + 1.0)
+	_trava_t = maxf(_trava_t, 0.12)
+	var antes := carga
+	carga += delta
+	if antes < CARGA_MIN and carga >= CARGA_MIN:
+		_carga_pronta(true)
+	if not segura:
+		var t := carga
+		_largar_carga()
+		golpear(true, t >= CARGA_MIN, t)
+
+
+func _largar_carga() -> void:
+	if carga < 0.0:
+		return
+	carga = -1.0
+	_carga_pronta(false)
+	if corpo != null:
+		corpo.preparo = -1.0
+
+
+## Rolar no meio do golpe: o movimento para e o dano que ainda não saiu não sai mais.
+func _cancelar_golpe() -> void:
+	_golpe_id += 1
+	_golpe_pendente = false
+	_quer_combo = 0.0
+	_quer_pesado = 0.0
+	_quer_hab = ""
+	_trava_t = 0.0
+	_largar_carga()
+	if corpo != null:
+		corpo.cancelar_golpe()
+
+
+## Tab: guarda a arma da mão nas costas e puxa a do cinto. O toque espera o golpe em andamento acertar.
+func _passo_da_troca(delta: float) -> void:
+	troca_rede -= delta
+	_quer_troca -= delta
+	if _troca_t >= 0.0:
+		var antes := _troca_t
+		_troca_t += delta
+		if antes < TROCA_MEIO and _troca_t >= TROCA_MEIO:
+			_trocar_armas()
+		if _troca_t >= TROCA_DUR:
+			_troca_t = -1.0
+	elif _quer_troca > 0.0 and not _golpe_pendente and carga < 0.0 and dash_left <= 0.0:
+		_quer_troca = 0.0
+		trocar_arma()
+
+
+func trocar_arma() -> void:
+	if dead or _troca_t >= 0.0:
+		return
+	if arma_b == "":
+		if not remoto:
+			main.hud.toast("Você só tem uma arma. O Ivo Malho forja outra, e a da mão vai para o cinto.")
+		return
+	if montado or escalando:
+		_trocar_armas()
+	else:
+		_troca_t = 0.0
+		if not remoto:
+			attack_cd = maxf(attack_cd, TROCA_DUR - 0.06)
+			_anim_golpe(false, false, "troca_arma")
+	if not remoto:
+		Fx.play("metal", -13.0, 0.08, 1.5)
+	if Rede.cliente():
+		Rede.acao.rpc_id(1, "trocar_arma", [])
+
+
+## Quanto dá para andar enquanto prepara ou golpeia (1 = normal).
+func _passo_no_golpe() -> float:
+	if carga >= 0.0:
+		return 0.5
+	if _troca_t >= 0.0:
+		return 1.0
+	if corpo != null and corpo.em_golpe() and corpo.golpe_na_coreo and attack_cd > 0.0:
+		return corpo.coreo.anda()
+	return 1.0
+
+
+## Golpe do jogador pelo controle: mira, começa o movimento e o dano sai quando a arma chega, não no clique.
+## `forte` = ataque pesado, `carregado` = ficou apertado até encher, `segurado` = segundos de preparo já feitos.
+## _attack() continua dando o golpe inteiro de uma vez (rede e testes).
+func golpear(forte: bool = false, carregado: bool = false, segurado: float = 0.0) -> void:
 	if dead or _golpe_pendente:
 		return
-	var w: Dictionary = Game.WEAPONS[weapon_id]
-	var reach_max := float(w["alcance"]) + (CARGA_ALCANCE if forte else 0.0)
-	_mirar(reach_max)
-	attack_cd = _recarga_golpe(forte)
-	_anim_golpe(forte)
-	Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
+	var nome := ""
+	if corpo != null and corpo.tem_combo():
+		nome = Combos.nome(weapon_id, 2 if carregado else 1) if forte else corpo.golpe_da_vez()
+	_mirar(float(Game.WEAPONS[weapon_id]["alcance"]) + float(Combos.golpe(nome, forte)["alcance"]))
+	_anim_golpe(forte, false, nome, segurado)
+	if nome == "":  # os golpes com nome assobiam na hora do corte (sons_golpes.gd)
+		Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
 	var espera := tempo_do_acerto(forte)
+	attack_cd = _recarga_golpe(forte, nome)
+	if forte and nome != "":
+		attack_cd += corpo.coreo.falta_preparo()
+	_trava_t = maxf(_trava_t, attack_cd)
 	_golpe_pendente = true
+	_golpe_id += 1
+	var id := _golpe_id
 	await get_tree().create_timer(espera, false).timeout
-	_golpe_pendente = false
-	if dead or not is_inside_tree():
+	if id != _golpe_id or not is_inside_tree():
 		return
-	_attack(forte, true)
+	_golpe_pendente = false
+	if not dead:
+		_attack(forte, true, nome)
 
 
 ## Quanto o braço leva até a arma chegar no alvo (o ponto rápido do arco do corpo.gd).
@@ -1308,9 +1584,8 @@ func tempo_do_acerto(forte: bool) -> float:
 	return 0.22 if forte else 0.13
 
 
-func _recarga_golpe(forte: bool) -> float:
-	var w: Dictionary = Game.WEAPONS[weapon_id]
-	return float(w["recarga"]) * (1.5 if forte else 1.0) * (0.9 if weapon_id == "machado_madeira" else 1.0)
+func _recarga_golpe(forte: bool, nome: String = "") -> float:
+	return Combos.recarga(weapon_id, nome, forte)
 
 
 ## Para onde vai o golpe: o cursor do mouse (se mexeu há pouco), o analógico direito do controle,
@@ -1382,7 +1657,7 @@ func _disparo_pronto(acao: String) -> bool:
 
 
 ## Segurar a tecla de uma habilidade de disparo mostra a mira; soltar dispara (um toque rápido já sai mirado).
-## Botão direito, Rolar, Atacar ou B no controle cancelam sem gastar a recarga. Devolve true enquanto mira.
+## Os botões de ataque, Rolar ou B no controle cancelam sem gastar a recarga. Devolve true enquanto mira.
 func _passo_da_mira(delta: float, livre: bool, andar: Vector3) -> bool:
 	if not livre or dead or escalando or _salto_t > 0.0:
 		_fim_da_mira(false)
@@ -1400,8 +1675,9 @@ func _passo_da_mira(delta: float, livre: bool, andar: Vector3) -> bool:
 		return false
 	var dados := dados_da_mira(mira_acao)
 	if dados.is_empty() or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("attack") \
-			or Input.is_action_just_pressed("build_trap") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+			or Input.is_action_just_pressed("ataque_pesado") or Input.is_action_just_pressed("build_trap"):
 		_fim_da_mira(false)
+		_espera_soltar = true  # este toque só cancela: o golpe vem no próximo
 		# B no controle também monta armadilha: neste quadro ele só cancela
 		return Input.is_action_just_pressed("build_trap")
 	facing = _direcao_da_mira(dados, andar, delta)
@@ -1416,7 +1692,7 @@ func _passo_da_mira(delta: float, livre: bool, andar: Vector3) -> bool:
 		return false
 	if not _mira_aviso and _mira_no.aberta():
 		_mira_aviso = true
-		main.hud.toast("Solte para disparar. Botão direito ou Rolar cancela.")
+		main.hud.toast("Solte para disparar. Atacar ou Rolar cancela.")
 	return true
 
 
@@ -1428,6 +1704,42 @@ func _fim_da_mira(disparou: bool) -> void:
 
 
 func _disparar(acao: String) -> void:
+	usar_habilidade(acao)
+
+
+## Habilidade pedida pelo controle: o corpo faz o movimento dela (movimentos_hab.gd) e o efeito sai quando a mão ou a
+## arma chega. No meio de um golpe ela espera o dano dele sair; Rolar antes do efeito cancela sem gastar a recarga.
+func usar_habilidade(acao: String) -> void:
+	if dead:
+		return
+	if _golpe_pendente or _troca_t >= 0.0 or carga >= 0.0:
+		_quer_hab = acao
+		_quer_hab_t = HAB_BUFFER
+		return
+	_quer_hab = ""
+	var nome := Combos.habilidade(acao, weapon_id, oficio)
+	if nome == "" or not _habilidade_pronta(acao) or montado or escalando or corpo == null or corpo.coreo == null:
+		_soltar_habilidade(acao)  # sem movimento próprio; ou ainda não pode, e quem solta diz por quê
+		return
+	_anim_golpe(false, true, nome)
+	var f: Dictionary = corpo.coreo.feito(nome)
+	attack_cd = maxf(attack_cd, float(f["prox"]))
+	_trava_t = maxf(_trava_t, float(f["acerto"]) + 0.1)
+	if acao.begins_with("arma_") and weapon_id == HabArma.CETRO:
+		_soltar_habilidade(acao)  # o orbe junta força pelo mesmo tempo do movimento (HabArma.PROFANO)
+		return
+	_golpe_pendente = true
+	_golpe_id += 1
+	var id := _golpe_id
+	await get_tree().create_timer(float(f["acerto"]) - (HAB_ADIANTA_REDE if Rede.cliente() else 0.0), false).timeout
+	if id != _golpe_id or not is_inside_tree():
+		return
+	_golpe_pendente = false
+	if not dead:
+		_soltar_habilidade(acao)
+
+
+func _soltar_habilidade(acao: String) -> void:
 	match acao:
 		"arma_especial", "arma_suprema":
 			usar_arma(acao == "arma_suprema")
@@ -1435,6 +1747,24 @@ func _disparar(acao: String) -> void:
 			_use_skill()
 		"skill2":
 			_use_skill2()
+
+
+func _habilidade_pronta(acao: String) -> bool:
+	match acao:
+		"arma_especial", "arma_suprema":
+			return Game.WEAPONS[weapon_id].has("especial") and _disparo_pronto(acao)
+		"skill":
+			return skill_cd <= 0.0 and (oficio != "batedor" or not _alvos_da_funda().is_empty())
+	return tem_q2() and skill2_cd <= 0.0
+
+
+## A habilidade pedida no meio de um golpe sai assim que ele acerta.
+func _passo_da_habilidade(delta: float, pode: bool) -> void:
+	_quer_hab_t -= delta
+	if _quer_hab_t <= 0.0 or not pode:
+		_quer_hab = ""
+	elif _quer_hab != "" and not _golpe_pendente and _troca_t < 0.0 and carga < 0.0:
+		usar_habilidade(_quer_hab)
 
 
 ## Para onde a mira aponta: analógico direito (parado, fica na última direção), cursor do mouse ou, no controle sem
@@ -1506,30 +1836,37 @@ func _virar_corpo(delta: float) -> void:
 	visual.rotation.y = rotate_toward(visual.rotation.y, alvo, vel_giro * delta)
 
 
-func _attack(forte: bool = false, so_dano: bool = false) -> void:
+## O golpe chega: dano, efeitos da arma e coleta em quem está dentro dele. `nome` = golpe do combo da arma
+## (combos.gd); vazio é o golpe de sempre, e `forte` sem nome é o carregado que varre em volta.
+func _attack(forte: bool = false, so_dano: bool = false, nome: String = "") -> void:
 	var w: Dictionary = Game.WEAPONS[weapon_id]
-	var reach_max := float(w["alcance"]) + (CARGA_ALCANCE if forte else 0.0)
+	var g: Dictionary = Combos.golpe(nome, forte)
+	var reach_max := float(w["alcance"]) + float(g["alcance"])
 	if not so_dano:
-		attack_cd = _recarga_golpe(forte)
+		# o golpe do convidado chega pela rede um pouco antes ou depois da hora: a diferença fica para o próximo
+		attack_cd = _recarga_golpe(forte, nome) + (maxf(attack_cd, 0.0) if remoto else 0.0)
 		# o convidado manda o golpe que fez pela rede (anim_atual); no anfitrião não precisa repetir
 		if not remoto or corpo == null:
 			_anim_golpe(forte)
-		Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
+		if nome == "":
+			Fx.play("golpe", -6.0 if not forte else -1.0, 0.15)
 	if corpo == null:
 		Combate.rastro(self, facing, reach_max, Combate.cor_da_arma(w, forte), forte)
-	if forte:
+	if forte and nome == "":
 		Util.ring(main, global_position, Color(1.0, 0.6, 0.25), reach_max)
 	if Rede.cliente():
 		# o golpe é calculado pelo anfitrião; aqui só a animação, o som e a sensação do acerto
-		Rede.acao.rpc_id(1, "atacar", [facing, forte])
-		var alvos_cli := _alvos_no_arco(reach_max, forte)
+		Rede.acao.rpc_id(1, "atacar", [facing, forte, nome])
+		var alvos_cli := _alvos_no_arco(reach_max, g)
 		if not alvos_cli.is_empty():
 			_sentir_golpe(forte)
 			PaisagemSonora.acerto(alvos_cli, forte, global_position, false)
 		return
 
 	var hit_enemy := false
-	var dmg := float(w["dano"]) * damage_mult() * (CARGA_DANO * (1.0 + talento("carregado")) if forte else 1.0)
+	var dmg := float(w["dano"]) * damage_mult() * float(g["dano"]) * baluarte.contragolpe()
+	if forte and (nome == "" or Combos.nivel(nome) == 2):
+		dmg *= 1.0 + talento("carregado")
 	var acertos: Array = []
 	var coleta0 := gather
 	var colheu := false
@@ -1538,15 +1875,11 @@ func _attack(forte: bool = false, so_dano: bool = false) -> void:
 	for t in get_tree().get_nodes_in_group("hittable"):
 		var to: Vector3 = t.global_position - global_position
 		to.y = 0.0
-		var reach: float = to.length() - float(t.hit_radius)
-		if reach > reach_max:
-			continue
-		# o golpe carregado varre quase tudo em volta
-		if to.length() > 0.3 and facing.dot(to.normalized()) < (-0.3 if forte else ARCO_DOT):
+		if not Combos.acerta(g, facing, to, float(t.hit_radius), reach_max):
 			continue
 		var golpe := dmg
 		# o golpe normal pega cheio no primeiro inimigo e mais fraco nos outros do arco
-		if not forte and t.is_in_group("enemies") and not acertos.is_empty():
+		if not forte and t.is_in_group("enemies") and not acertos.is_empty() and talento("arco_cheio") <= 0.0:
 			golpe *= DANO_EXTRA
 		if t.is_in_group("enemies"):
 			hit_enemy = true
@@ -1562,13 +1895,13 @@ func _attack(forte: bool = false, so_dano: bool = false) -> void:
 			elif weapon_id == "lanca_sal":
 				t.lentidao(1.5, 0.7)
 				HabArma.visual(main, ["sal", t.global_position, 1.0, Color(0.95, 0.8, 0.88), 0.0], true)
-			golpe = _habilidade_antes(t, golpe)
+			golpe = _habilidade_antes(t, golpe) * _critico(t)
 			acertos.append(t)
 		if t.is_in_group("recursos"):
 			colheu = true
 		t.take_hit(golpe, self)
-		if forte and is_instance_valid(t) and t.is_in_group("enemies"):
-			t.stun(0.6)
+		if float(g["tonto"]) > 0.0 and is_instance_valid(t) and t.is_in_group("enemies"):
+			t.stun(float(g["tonto"]))
 	# árvores, pedras e sal do cenário (enfeites do mapa) também dão o recurso
 	if not colheu and not hit_enemy and main != null and main.coleta != null:
 		main.coleta.golpe(self, reach_max, forte)
@@ -1577,26 +1910,24 @@ func _attack(forte: bool = false, so_dano: bool = false) -> void:
 		if remoto:
 			Fx.play_em("impacto", global_position, 0.0)
 		else:
-			Fx.play("impacto", 3.0 if forte else 0.0)
+			Fx.play("impacto", -3.0 if forte else -8.0)
 		PaisagemSonora.acerto(acertos, forte, global_position, remoto)
 		if not remoto:
 			_sentir_golpe(forte)
 		_habilidade_depois(acertos, dmg)
+		baluarte.acertou(acertos, dmg)
 		if Game.WEAPONS[weapon_id].has("suprema"):
 			furia = mini(Game.SUPREMA_GOLPES, furia + (2 if forte else 1))
 
 
 ## Inimigos no alcance e na frente do golpe (o convidado usa para sentir o acerto na hora).
-func _alvos_no_arco(reach_max: float, forte: bool) -> Array:
+func _alvos_no_arco(reach_max: float, g: Dictionary) -> Array:
 	var l: Array = []
 	for t in inimigos():
 		var to: Vector3 = t.global_position - global_position
 		to.y = 0.0
-		if to.length() - float(t.hit_radius) > reach_max:
-			continue
-		if to.length() > 0.3 and facing.dot(to.normalized()) < (-0.3 if forte else ARCO_DOT):
-			continue
-		l.append(t)
+		if Combos.acerta(g, facing, to, float(t.hit_radius), reach_max):
+			l.append(t)
 	return l
 
 
@@ -1605,7 +1936,7 @@ func _sentir_golpe(forte: bool) -> void:
 	Fx.shake(0.4 if forte else 0.15)
 	Fx.pausa_acerto([modelo], 0.11 if forte else 0.06)
 	if Rede.cliente():
-		Fx.play("impacto", 3.0 if forte else 0.0)
+		Fx.play("impacto", -3.0 if forte else -8.0)
 	if main != null and main.camera != null:
 		var cam: Camera3D = main.camera
 		var ativo = cam.get_meta("fov_tw") if cam.has_meta("fov_tw") else null
@@ -1638,6 +1969,17 @@ func _habilidade_antes(alvo: Node3D, dmg: float) -> float:
 	return dmg
 
 
+## Golpe crítico, com o dobro do dano: a chance da Espada de Vigia mais a da árvore. A Lâmina do Primeiro Sino
+## sorteia a dela em _habilidade_antes.
+func _critico(alvo: Node3D) -> float:
+	var chance := (0.1 if weapon_id == "espada_vigia" else 0.0) + talento("critico")
+	if chance <= 0.0 or randf() >= chance:
+		return 1.0
+	Fx.float_text(alvo.global_position, "Crítico!", Color(1.0, 0.7, 0.2))
+	HabArma.visual(main, ["critico", alvo.global_position, 1.0, Color(1.0, 0.75, 0.4), 0.0], true)
+	return 2.0
+
+
 ## Habilidades que agem depois do golpe (ondas, respingos, badaladas).
 func _habilidade_depois(acertos: Array, dmg: float) -> void:
 	match weapon_id:
@@ -1651,6 +1993,15 @@ func _habilidade_depois(acertos: Array, dmg: float) -> void:
 				HabArma.visual(main, ["respingo", centro, 2.8, Color(0.6, 0.4, 0.2), 0.0], true)
 				for e in get_tree().get_nodes_in_group("enemies"):
 					if e != alvo and Util.flat_dist(e.global_position, centro) - float(e.hit_radius) < 2.8:
+						e.take_hit(dmg * 0.5, self)
+		"espada_sal":
+			hit_count += 1
+			if hit_count % 4 == 0 and is_instance_valid(acertos[0]):
+				var onde: Vector3 = acertos[0].global_position
+				HabArma.visual(main, ["estilhacos", onde, 3.0, Color(0.8, 0.93, 1.0), 0.0], true)
+				for e in get_tree().get_nodes_in_group("enemies"):
+					if Util.flat_dist(e.global_position, onde) - float(e.hit_radius) < 3.0:
+						e.lentidao(2.0, 0.6)
 						e.take_hit(dmg * 0.5, self)
 		"maca_fonte":
 			golpes_fonte += 1
@@ -1684,6 +2035,11 @@ func _onda_de_sal(dmg: float, ja_feridos: Array) -> void:
 			e.take_hit(dmg, self)
 
 
+## O escudo do Baluarte está no braço (arma de uma mão)?
+func tem_escudo() -> bool:
+	return baluarte.tem_escudo()
+
+
 ## Multiplicador de dano (o sino do Sineiro aumenta).
 func damage_mult() -> float:
 	var m := BELL_BUFF if buff_left > 0.0 else 1.0
@@ -1706,6 +2062,7 @@ func damage_mult() -> float:
 		m *= 1.15
 	if hino_left > 0.0:
 		m *= 1.2
+	m *= baluarte.forca()
 	if talento("defensor") > 0.0 and dentro_da_vila():
 		m *= 1.0 + talento("defensor")
 	if perto_de_bardo():
@@ -1749,47 +2106,20 @@ func raio_cancao() -> float:
 	return CANCAO_RAIO + talento("cancao_raio")
 
 
-## Notas lilases subindo em volta do bardo enquanto ele canta.
+## Bardo: a pauta no chão e as notas enquanto ele canta. Cada máquina desenha a sua, pelo tempo que falta.
+var _pauta_ate := 0
+
+
 func mostrar_notas(ligar: bool) -> void:
-	if not ligar:
-		if is_instance_valid(_notas):
-			_notas.emitting = false
-			_notas.get_node("Roda").visible = false
-		return
-	if not is_instance_valid(_notas):
-		_notas = Fx.embers(self, Vector3(0, 1.4, 0), 1.4, 30)
-		var bolinha := SphereMesh.new()
-		bolinha.radius = 0.09
-		bolinha.height = 0.18
-		var mn := StandardMaterial3D.new()
-		mn.albedo_color = Color(0.85, 0.65, 1.0)
-		mn.emission_enabled = true
-		mn.emission = Color(0.75, 0.5, 1.0)
-		mn.emission_energy_multiplier = 3.0
-		mn.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mn.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mn.vertex_color_use_as_albedo = true
-		bolinha.material = mn
-		_notas.mesh = bolinha
-		# o alcance da canção no chão
-		var roda := MeshInstance3D.new()
-		var disco := CylinderMesh.new()
-		disco.top_radius = 1.0
-		disco.bottom_radius = 1.0
-		disco.height = 0.02
-		disco.radial_segments = 48
-		roda.mesh = disco
-		var mr := StandardMaterial3D.new()
-		mr.albedo_color = Color(0.75, 0.5, 1.0, 0.24)
-		mr.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mr.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		roda.material_override = mr
-		roda.position = Vector3(0, -1.35, 0)
-		roda.name = "Roda"
-		_notas.add_child(roda)
-	_notas.emitting = true
-	_notas.get_node("Roda").visible = true
-	_notas.get_node("Roda").scale = Vector3(raio_cancao(), 1.0, raio_cancao())
+	var agora := Time.get_ticks_msec()
+	if ligar:
+		var ate := agora + int(cantando_left * 1000.0)
+		if ate > _pauta_ate + 1000:
+			_pauta_ate = ate
+			HabArma.visual(main, ["cancao", global_position, raio_cancao(), Color.WHITE, cantando_left])
+	elif _pauta_ate > agora:
+		_pauta_ate = 0
+		VfxHabilidades.calar(self)
 
 
 ## Caçador: arma um laço na frente; com mais de LACOS_MAX, o mais velho se solta.
@@ -1811,7 +2141,7 @@ func _armar_laco() -> void:
 		var velho = meus.pop_front()
 		velho.remove_from_group("traps")
 		velho.queue_free()
-	Fx.play("pano", -2.0, 0.1)
+	_efeito("laco", global_position + facing * 1.8, 1.0)
 
 
 ## Soma de um efeito da árvore de habilidades do ofício atual.
@@ -1842,6 +2172,7 @@ func _tempo_da_arvore(delta: float) -> void:
 	escudo_left -= delta
 	refrao_guerra_left -= delta
 	hino_left -= delta
+	baluarte.contar(delta)
 	if pele_left > 0.0:
 		pele_left -= delta
 		if pele_left <= 0.0 and talento("pele_onda") > 0.0:
@@ -1857,6 +2188,8 @@ func bonus_no_alvo(e) -> float:
 		m *= 1.0 + talento("dano_marcado")
 	if e.stun_left > 0.0:
 		m *= 1.0 + talento("dano_tonto") + ((0.3 + talento("presa")) if oficio == "cacador" else 0.0)
+	if males.has("terra"):
+		m *= EstadosElementais.JOGADOR_CAUSA
 	return m
 
 
@@ -1893,7 +2226,8 @@ func recarga_habilidade() -> float:
 	return float(Game.OFICIOS[oficio]["recarga"]) * maxf(0.3, 1.0 + talento("recarga"))
 
 
-## Especial (forte = false) ou Suprema (forte = true) da arma lendária na mão.
+## Especial (forte = false) ou Suprema (forte = true) da arma lendária na mão, na hora. Pelo controle ela vem com o
+## movimento do corpo: usar_habilidade.
 func usar_arma(forte: bool) -> void:
 	var w: Dictionary = Game.WEAPONS.get(weapon_id, {})
 	if not w.has("especial"):
@@ -1905,37 +2239,20 @@ func usar_arma(forte: bool) -> void:
 	if not forte and arma_cd > 0.0:
 		main.hud.toast("%s: pronta em %d s." % [w["especial"]["nome"], int(ceil(arma_cd))])
 		return
-	if weapon_id == HabArma.CETRO:
-		var acumulo := float(HabArma.PROFANO[1 if forte else 0]["acumulo"])
-		_anim_conjurar(forte, acumulo)
-		_trava_t = acumulo + 0.1
-	else:
-		_anim_golpe(false, true)
-		_trava_t = 0.3
 	if Rede.cliente():
 		Rede.acao.rpc_id(1, "arma_hab", [forte, facing])
 		return
 	HabArma.usar(self, forte)
 
 
-## Cetro de Brasa Negra: gesto de conjurar do corpo ("conjurar"/"conjurar_forte", Corpo.CONJURAR) com o pico da
-## estocada no fim do acúmulo, quando o orbe sai (HabArma._orbe_profano). Sem corpo, o "attack" da Kenney no fim.
-## Roda em quem controla o jogador; a animação chega aos outros pela rede (anim_atual: "golpe:conjurar:<n>").
-func _anim_conjurar(forte: bool, acumulo: float) -> void:
-	var nome := "conjurar_forte" if forte else "conjurar"
-	var antes: float = corpo.tempo_pico(nome) if corpo != null else 0.13
-	if acumulo > antes:
-		await get_tree().create_timer(acumulo - antes, false).timeout
-	if dead or not is_inside_tree() or weapon_id != HabArma.CETRO:
-		return
-	if corpo == null:
-		_anim_golpe(false, true)
-	else:
-		corpo.golpear(false, true, nome)
-
-
 func skill_ready() -> bool:
 	return skill_cd <= 0.0
+
+
+## O efeito de uma habilidade deste jogador em todas as máquinas (vfx_habilidades.gd). Só anfitrião ou solo.
+func _efeito(tipo: String, onde: Vector3, raio: float, dur: float = 0.0, extra: Array = []) -> void:
+	onde.y = main.altura(onde) if absf(onde.y - main.altura(onde)) < 0.6 else onde.y
+	HabArma.visual(main, [tipo, onde, raio, Color.WHITE, dur] + extra, true)
 
 
 func _use_skill() -> void:
@@ -1946,14 +2263,12 @@ func _use_skill() -> void:
 		# o efeito é do anfitrião; correr sobre a névoa é movimento, então acontece aqui também
 		if oficio == "andarilho":
 			mist_left = MIST_TIME + talento("nevoa_tempo")
-			if not is_instance_valid(mist_trail):
-				mist_trail = Fx.embers(self, Vector3(0, 0.1, 0), 0.4, 20)
-			mist_trail.emitting = true
 		if oficio == "batedor":
 			if _alvos_da_funda().is_empty():
 				main.hud.toast("Nenhum Enfumado na sua frente.")
 				return
-			_arremesso()
+		if oficio == "baluarte":
+			baluarte.investir()
 		skill_cd = recarga_habilidade()
 		Rede.acao.rpc_id(1, "habilidade", [facing])
 		return
@@ -1964,20 +2279,19 @@ func _use_skill() -> void:
 		var frente := global_position + facing * 1.8
 		if talento("armadilha_dupla") > 0.0:
 			var lado := Vector3(-facing.z, 0, facing.x) * 0.85
-			var a: bool = main.try_build("armadilha", frente - lado, facing, self, true)
-			var b: bool = main.try_build("armadilha", frente + lado, facing, self, true)
-			if a or b:
-				skill_cd = recarga_habilidade()
+			for onde in [frente - lado, frente + lado]:
+				if main.try_build("armadilha", onde, facing, self, true):
+					skill_cd = recarga_habilidade()
+					_efeito("armar", onde, 1.0)
 		elif main.try_build("armadilha", frente, facing, self, true):
 			skill_cd = recarga_habilidade()
+			_efeito("armar", frente, 1.0)
 	elif oficio == "cacador":
 		_armar_laco()
 	elif oficio == "bardo":
 		skill_cd = recarga_habilidade()
 		cantando_left = CANCAO_TEMPO
 		_cancao_tick = 0.0
-		Fx.play("sino", -6.0, 0.25)
-		Util.ring(main, global_position, Color(0.8, 0.55, 1.0), raio_cancao())
 		mostrar_notas(true)
 	elif oficio == "batedor":
 		_sling()
@@ -1989,21 +2303,17 @@ func _use_skill() -> void:
 		circle.duration = SALT_TIME + talento("sal_tempo")
 		main.add_child(circle)
 		circle.global_position = Vector3(global_position.x, 0.02, global_position.z)
-		Fx.play("sal")
+		_efeito("circulo_sal", global_position, circle.radius, circle.duration)
 	elif oficio == "andarilho":
 		skill_cd = recarga_habilidade()
 		mist_left = MIST_TIME + talento("nevoa_tempo")
-		if not is_instance_valid(mist_trail):
-			mist_trail = Fx.embers(self, Vector3(0, 0.1, 0), 0.4, 20)
-		mist_trail.emitting = true
-		Fx.play("golpe", 0.0, 0.0)
+		_efeito("nevoa", global_position, 1.0, mist_left)
 	elif oficio == "sineiro":
 		skill_cd = recarga_habilidade()
-		Fx.play("sino", 0.0, 0.05)
 		var raio := BELL_RADIUS + talento("sino_raio")
 		var tempo := BELL_TIME + talento("sino_tempo")
 		var badalada := talento("badalada")
-		Util.ring(main, global_position, Color(1.0, 0.75, 0.3), raio)
+		_efeito("badalada_classe", global_position, raio, tempo, [raio if badalada > 0.0 else 5.0, 2.0 if badalada > 0.0 else 0.8])
 		for p in get_tree().get_nodes_in_group("players"):
 			if Util.flat_dist(p.global_position, global_position) < raio:
 				p.buff_left = tempo
@@ -2017,15 +2327,17 @@ func _use_skill() -> void:
 				e.stun(2.0 if badalada > 0.0 else 0.8, "sineiro")
 				if badalada > 0.0:
 					e.take_hit(badalada, self)
+	elif oficio == "baluarte":
+		skill_cd = recarga_habilidade()
+		if not remoto:
+			baluarte.investir()
+		baluarte.atropelar()
 
 
 ## Fundidor: a onda de choque (Q, e o fim da Pele de Bigorna com Colosso de Ferro).
 func _onda_de_choque() -> void:
 	var raio := SHOCK_RADIUS + talento("onda_raio")
-	Util.ring(main, global_position, Color(1.0, 0.6, 0.25), raio)
-	Fx.play("habilidade")
-	Fx.shake(0.4)
-	Fx.burst(global_position + Vector3(0, 0.3, 0), Color(1.0, 0.6, 0.25), 24, 7.0, 0.12, 0.5)
+	_efeito("onda_choque", global_position, raio, SHOCK_STUN + talento("onda_tonto"))
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
 		if d < raio:
@@ -2035,6 +2347,8 @@ func _onda_de_choque() -> void:
 
 ## Cura uma fração da vida máxima na hora (no frio/calor sem traje ninguém se cura).
 func curar(fracao: float) -> void:
+	if males.has("sombra"):
+		fracao *= EstadosElementais.JOGADOR_CURA
 	if not main.sem_cura_clima(self):
 		health = minf(max_health, health + max_health * fracao)
 
@@ -2043,15 +2357,9 @@ func _alvos_da_funda() -> Array:
 	return MiraDisparo.prever(inimigos(), global_position, facing, dados_da_mira("skill"))["alvos"]
 
 
-## Batedor: gesto de arremessar por cima do ombro, com o corpo virado para o alvo.
-func _arremesso() -> void:
-	_trava_t = 0.3
-	if remoto:
-		return  # o gesto do convidado chega pela animação dele
-	if corpo == null:
-		_anim_golpe(false, true)
-	else:
-		corpo.golpear(false, false, "cima")
+## Quanto a pedra da funda voa e quanto as da Chuva de Pedras demoram para cair (s).
+const FUNDA_VOO := 0.15
+const CHUVA_QUEDA := 0.19
 
 
 ## Batedor: funda no Enfumado mais alinhado com a mira, dentro de um leque à frente.
@@ -2062,19 +2370,12 @@ func _sling() -> void:
 			main.hud.toast("Nenhum Enfumado na sua frente.")
 		return
 	var best: Node3D = alvos[0]
-	_arremesso()
 	skill_cd = recarga_habilidade()
-	Fx.play("golpe", 0.0, 0.0)
-	var stone := Util.mesh(main, Util.sphere(0.15), Color(0.6, 0.6, 0.62), Vector3.ZERO)
-	stone.global_position = global_position + Vector3(0, 1.3, 0)
-	var tw := stone.create_tween()
-	tw.tween_property(stone, "global_position", best.global_position + Vector3(0, 1.0, 0), 0.15)
-	tw.tween_callback(_sling_hit.bind(stone, best))
+	_efeito("funda", global_position + Vector3(0, 1.3, 0), 1.0, FUNDA_VOO, [best.global_position + Vector3(0, 1.0, 0)])
+	get_tree().create_timer(FUNDA_VOO, false).timeout.connect(_sling_hit.bind(best))
 
 
-func _sling_hit(stone, target) -> void:
-	if is_instance_valid(stone):
-		stone.queue_free()
+func _sling_hit(target) -> void:
 	if is_instance_valid(target):
 		var centro: Vector3 = target.global_position
 		target.mark(MARK_TIME + talento("marca_tempo"))
@@ -2090,7 +2391,7 @@ func _sling_hit(stone, target) -> void:
 					outro = e
 			if outro != null:
 				outro.mark(MARK_TIME + talento("marca_tempo"))
-				Fx.burst(outro.global_position + Vector3(0, 1.0, 0), Color(0.75, 0.75, 0.8), 8, 2.0, 0.08, 0.3)
+				_efeito("funda", centro + Vector3(0, 1.0, 0), 1.0, 0.08, [outro.global_position + Vector3(0, 1.0, 0)])  # a pedra ricocheteia
 				outro.take_hit(SLING_DAMAGE * 0.5 * damage_mult(), self)
 
 
@@ -2120,7 +2421,6 @@ func usar_frasco() -> void:
 	if Rede.cliente():
 		frasco -= 1
 		Rede.acao.rpc_id(1, "frasco", [])
-		Fx.play("sal", -4.0, 0.1)
 		return
 	beber_frasco()
 
@@ -2139,14 +2439,13 @@ func beber_frasco() -> void:
 		await get_tree().create_timer(0.42, false).timeout
 		if dead or not is_inside_tree():
 			return
-	Fx.play("sal", -4.0, 0.1)
-	Fx.burst(global_position + Vector3(0, 1.2, 0), Color(1.0, 0.55, 0.2), 14, 2.0, 0.08, 0.5)
+	_efeito("brilho_cura", global_position, 1.0)
 
 
 ## R: segunda habilidade do ofício (liberada na árvore de habilidades).
 func _use_skill2() -> void:
 	if not tem_q2():
-		main.hud.toast("Segunda habilidade: aprenda %s na árvore (%s)." % [Progressao.NOME_Q2.get(oficio, "o 3º nó do galho do Ofício"), Game.tecla("arvore")])
+		main.hud.toast("Segunda habilidade: aprenda %s na árvore (%s)." % [Progressao.NOME_Q2.get(oficio, "o 3º nó do galho da Classe"), Game.tecla("arvore")])
 		return
 	if skill2_cd > 0.0:
 		main.hud.toast("%s recarregando: %ds." % [Progressao.NOME_Q2.get(oficio, "R"), int(ceil(skill2_cd))])
@@ -2155,8 +2454,6 @@ func _use_skill2() -> void:
 		# o salto é movimento: acontece aqui; o efeito em volta é do anfitrião
 		if oficio == "andarilho":
 			_saltar()
-		elif oficio == "batedor":
-			_arremesso()
 		skill2_cd = recarga_q2()
 		Rede.acao.rpc_id(1, "habilidade2", [facing])
 		return
@@ -2169,7 +2466,6 @@ func efeito_q2() -> void:
 		if not main.try_build("torre", global_position + facing * 2.6, facing, self, true):
 			return
 	skill2_cd = recarga_q2()
-	Fx.play("habilidade")
 	match oficio:
 		"fundidor":
 			protecao = maxf(protecao, 0.4)
@@ -2177,23 +2473,17 @@ func efeito_q2() -> void:
 			protecao_left = pele_left
 			buff_left = maxf(buff_left, pele_left)
 			if talento("escudo_grupo") > 0.0:
-				Util.ring(main, global_position, Color(1.0, 0.7, 0.4), 6.0)
 				for p in get_tree().get_nodes_in_group("players"):
 					if p != self and not p.dead and Util.flat_dist(p.global_position, global_position) < 6.0:
 						p.escudo_left = maxf(p.escudo_left, 6.0)
-			Util.ring(main, global_position, Color(1.0, 0.45, 0.2), 2.5)
-			Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.2), 20, 3.0, 0.12, 0.6)
+			_efeito("pele_bigorna", global_position, 6.0 if talento("escudo_grupo") > 0.0 else 1.8, pele_left)
 		"batedor":
-			_arremesso()
-			for e in MiraDisparo.prever(inimigos(), global_position, facing, _dados_da_chuva())["alvos"]:
-				e.mark(MARK_TIME + talento("marca_tempo"))
-				if talento("chuva_lenta") > 0.0:
-					e.lentidao(talento("chuva_lenta"), 0.7)
-				e.take_hit(SLING_DAMAGE * 0.8 * damage_mult(), self)
-				Fx.burst(e.global_position + Vector3(0, 1.0, 0), Color(0.75, 0.75, 0.8), 8, 2.0, 0.08, 0.3)
+			var alvos: Array = MiraDisparo.prever(inimigos(), global_position, facing, _dados_da_chuva())["alvos"]
+			_efeito("chuva_pedras", global_position, 1.0, CHUVA_QUEDA, [alvos.map(func(e): return e.global_position), facing])
+			get_tree().create_timer(CHUVA_QUEDA, false).timeout.connect(_cai_a_chuva.bind(alvos))
 		"curandeira":
 			var alcance := 9.0 + talento("socorro_raio")
-			Util.ring(main, global_position, Color(0.95, 0.95, 1.0), alcance)
+			_efeito("socorro", global_position, alcance)
 			for p in get_tree().get_nodes_in_group("players"):
 				if Util.flat_dist(p.global_position, global_position) >= alcance:
 					continue
@@ -2205,14 +2495,14 @@ func efeito_q2() -> void:
 					p.slow_left = 0.0
 					p.confused_left = 0.0
 		"andarilho":
+			_efeito("salto", global_position, 1.0)
 			var queda := global_position + facing * 7.0
 			if not remoto:
 				_saltar()
 			# o golpe é onde ele cai, na hora em que cai
 			get_tree().create_timer(SALTO_DUR, false).timeout.connect(_pousar.bind(queda))
 		"sineiro":
-			Fx.play("sino", 0.0, 0.1)
-			Util.ring(main, global_position, Color(1.0, 0.8, 0.4), 10.0)
+			var feitos: Array = []
 			for s in get_tree().get_nodes_in_group("village"):
 				if not "max_health" in s or not "health" in s:
 					continue
@@ -2221,11 +2511,12 @@ func efeito_q2() -> void:
 				s.health = minf(float(s.max_health), float(s.health) + float(s.max_health) * (0.3 + talento("reparo")))
 				if talento("reparo_escudo") > 0.0:
 					s.set_meta("dobre_ate", Time.get_ticks_msec() + int(talento("reparo_escudo") * 1000.0))
-				Fx.burst(s.global_position + Vector3(0, 1.5, 0), Color(1.0, 0.8, 0.4), 8, 2.0, 0.08, 0.4)
+				feitos.append(s.global_position)
+			_efeito("reparo", global_position, 10.0, 0.0, [feitos])
 		"armadilheiro":
-			Fx.play("construir")
+			_efeito("torre", global_position + facing * 2.6, 2.0)
 		"bardo":
-			Util.ring(main, global_position, Color(0.8, 0.55, 1.0), 9.0)
+			_efeito("refrao", global_position, 9.0, 6.0 + talento("refrao_tempo"))
 			for p in get_tree().get_nodes_in_group("players"):
 				if not p.dead and Util.flat_dist(p.global_position, global_position) < 9.0:
 					p.protecao = maxf(p.protecao, 0.3)
@@ -2236,13 +2527,26 @@ func efeito_q2() -> void:
 					p.confused_left = 0.0
 		"cacador":
 			var rede := 7.0 + talento("rede_raio")
-			Util.ring(main, global_position, Color(0.6, 0.45, 0.25), rede)
+			_efeito("rede", global_position, rede, 2.0)
 			for e in get_tree().get_nodes_in_group("enemies"):
 				if Util.flat_dist(e.global_position, global_position) < rede + float(e.hit_radius):
 					e.stun(2.0, "cacador")
 					e.mark(4.0)
 					if talento("rede_dano") > 0.0:
 						e.take_hit(talento("rede_dano"), self)
+		"baluarte":
+			baluarte.erguer()
+
+
+## Batedor: as pedras da chuva chegam ao chão.
+func _cai_a_chuva(alvos: Array) -> void:
+	for e in alvos:
+		if not is_instance_valid(e) or e.health <= 0.0:
+			continue
+		e.mark(MARK_TIME + talento("marca_tempo"))
+		if talento("chuva_lenta") > 0.0:
+			e.lentidao(talento("chuva_lenta"), 0.7)
+		e.take_hit(SLING_DAMAGE * 0.8 * damage_mult(), self)
 
 
 ## Andarilho: o pouso do Salto de Névoa fere e atordoa em volta.
@@ -2252,7 +2556,7 @@ func _pousar(onde: Vector3) -> void:
 	onde.y = main.altura(onde)
 	pouso_left = POUSO_TEMPO
 	var raio := 3.5 + talento("pouso_raio")
-	Util.ring(main, onde, Color(0.55, 0.75, 1.0), raio)
+	_efeito("pouso", onde, raio, 1.5)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if Util.flat_dist(e.global_position, onde) < raio + float(e.hit_radius):
 			e.stun(1.5, "andarilho")
@@ -2264,7 +2568,6 @@ func _pousar(onde: Vector3) -> void:
 func _saltar() -> void:
 	var destino := global_position + facing * 7.0
 	destino.y = main.altura(destino) + 0.3
-	Fx.burst(global_position + Vector3(0, 0.5, 0), Color(0.6, 0.75, 1.0), 14, 3.0, 0.1, 0.4)
 	_salto_de = global_position
 	_salto_para = destino
 	_salto_t = SALTO_DUR
@@ -2279,9 +2582,6 @@ func _no_salto(delta: float) -> void:
 	p.y += sin(f * PI) * SALTO_ALTURA
 	global_position = p
 	velocity = Vector3.ZERO
-	if _salto_t <= 0.0:
-		Fx.burst(global_position + Vector3(0, 0.5, 0), Color(0.6, 0.75, 1.0), 14, 3.0, 0.1, 0.4)
-		Fx.smoke(global_position + Vector3(0, 0.2, 0), 0.5)
 
 
 ## Movimento com clipe próprio: toca no corpo e vai para os outros jogadores pela animação.
@@ -2317,6 +2617,11 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 		return
 	if main != null and main.get("teste_dev") != null and main.teste_dev.imortal:
 		return
+	if males.has("raio"):
+		amount *= EstadosElementais.JOGADOR_LEVA
+	if from != null and is_instance_valid(from) and from.get("estados") != null:
+		amount *= from.estados.machuca()
+	amount = baluarte.aparar(amount, from)
 	var escudo := maxf(protecao if protecao_left > 0.0 else 0.0, ESCUDO_ALIADO if escudo_left > 0.0 else 0.0)
 	amount *= 1.0 - escudo
 	if mist_left > 0.0:
@@ -2330,8 +2635,8 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 	if health <= 0.0 and talento("milagre") > 0.0 and milagre_dia != main.day:
 		milagre_dia = main.day
 		health = max_health * talento("milagre")
-		Fx.float_text(global_position + Vector3(0, 2.2, 0), "Milagre da Maré!", Color(0.8, 0.9, 1.0))
-		Fx.burst(global_position + Vector3(0, 1.2, 0), Color(0.85, 0.92, 1.0), 24, 3.5, 0.1)
+		Fx.float_text(global_position + Vector3(0, 2.2, 0), "Último de Pé!" if oficio == "baluarte" else "Milagre da Maré!", Color(0.8, 0.9, 1.0))
+		_efeito("milagre", global_position, 1.0)
 	elif health > 0.0 and health < max_health * FOLEGO_LIMITE and folego_cd <= 0.0 and talento("folego") > 0.0 and not main.sem_cura_clima(self):
 		folego_cd = FOLEGO_RECARGA
 		curar(talento("folego"))
@@ -2456,6 +2761,7 @@ func levantar() -> void:
 	health = max_health * REVIVER_VIDA
 	visual.visible = true
 	weapon.visible = true
+	_mostrar_escudo(true)
 	if corpo != null and corpo.clipes:
 		corpo.levantar()
 	else:
@@ -2473,16 +2779,24 @@ func cair_morto() -> void:
 	dead = true
 	pele_left = 0.0
 	abates_left = 0.0
+	baluarte.parar()
 	Modelos.tocar(modelo, "death", 0.05)
 	if corpo != null:
 		corpo.morto = true
 	weapon.visible = false
+	_mostrar_escudo(false)
 	collision_layer = 0
 	if not remoto:
 		if Rede.solo():
 			main.hud.toast("Você caiu! Volta em %d segundos." % int(tempo_de_volta()))
 		else:
-			main.hud.toast("Você caiu! Volta no Sino em %d s, ou um aliado te levanta (segurando E perto)." % int(tempo_de_volta()))
+			main.hud.toast("Você caiu! Volta no Sino em %d s, ou um aliado te levanta (segurando F perto)." % int(tempo_de_volta()))
+
+
+## O escudo some com a arma enquanto o jogador está caído.
+func _mostrar_escudo(sim: bool) -> void:
+	if is_instance_valid(escudo_no):
+		escudo_no.visible = sim
 
 
 func _respawn() -> void:
@@ -2490,6 +2804,7 @@ func _respawn() -> void:
 	health = max_health
 	visual.visible = true
 	weapon.visible = true
+	_mostrar_escudo(true)
 	Modelos.tocar(modelo, "idle", 0.0)
 	if corpo != null:
 		corpo.morto = false
@@ -2497,6 +2812,8 @@ func _respawn() -> void:
 			corpo.suaviza.cortar()
 	collision_layer = 0 if remoto else 1
 	mist_left = 0.0
+	males.clear()
+	empurrao = Vector3.ZERO
 	global_position = spawn_point
 	alvo_pos = spawn_point
 	velocity = Vector3.ZERO

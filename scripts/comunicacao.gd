@@ -123,9 +123,14 @@ func aplicar(tipo: String, peer: int, args: Array) -> void:
 		"diario":
 			main.diario.receber(Dictionary(args[0]))
 		"xp":
-			main.progressao.receber_xp(int(args[0]))
+			main.progressao.receber_xp(int(args[0]), args.size() > 1)
+		"feitos":
+			for campo in Dictionary(args[0]):
+				main.progressao.receber_feito(String(campo), int(args[0][campo]))
 		"arvore":
 			main.progressao.abrir_arvore()
+		"flecha_fogo":
+			main.fogos.atirar_rede(int(args[0]), int(args[1]))
 
 
 func balao_de(p) -> Label3D:

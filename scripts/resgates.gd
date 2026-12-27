@@ -103,8 +103,8 @@ func eh_estacao(n) -> bool:
 
 func texto_prompt(n) -> String:
 	if String(n.kind) == perdido:
-		return "E: resgatar %s" % PESSOAS[perdido]["nome"]
-	return "E: falar com %s" % PESSOAS[String(n.kind)]["nome"]
+		return "F: resgatar %s" % PESSOAS[perdido]["nome"]
+	return "F: falar com %s" % PESSOAS[String(n.kind)]["nome"]
 
 
 func interagir(who, n) -> void:
@@ -155,7 +155,7 @@ func trocar(i: int) -> void:
 func sortear() -> void:
 	if perdido != "":
 		sumir()
-	if main.day >= 2 and not pendentes().is_empty() and main.rng.randf() < CHANCE:
+	if main.day >= 2 and not main.guiada.adiar("resgate") and not pendentes().is_empty() and main.rng.randf() < CHANCE:
 		var p: Array = pendentes()
 		aparecer(p[main.rng.randi() % p.size()])
 
@@ -190,7 +190,7 @@ func aparecer(id: String, area_i: int = -1, com_guardas: bool = true) -> void:
 			e.home = pos
 			guardas.append(e)
 	_aplicar_visual()
-	_avisar("Gritos de socorro vêm de %s!\n%s está no meio dos Enfumados. Limpe o lugar e aperte E para levar para a vila." % [regiao, PESSOAS[id]["nome"]])
+	_avisar("Gritos de socorro vêm de %s!\n%s está no meio dos Enfumados. Limpe o lugar e aperte F para levar para a vila." % [regiao, PESSOAS[id]["nome"]])
 
 
 ## A noite chegou (ou o dia virou) antes do resgate.
@@ -266,12 +266,12 @@ func _aplicar_visual() -> void:
 		if perdido_aqui:
 			n.global_position = perdido_pos + Vector3(0, main.altura(perdido_pos), 0)
 			n.rotation.y = 0.0
-			n.placa.text = "Socorro!  %s  (E)" % PESSOAS[id]["nome"]
+			n.placa.text = "Socorro!  %s  (F)" % PESSOAS[id]["nome"]
 			n.placa.modulate = Color(1.0, 0.75, 0.55)
 		elif em_casa:
 			n.global_position = PESSOAS[id]["pos"]
 			n.rotation.y = float(PESSOAS[id]["giro"])
-			n.placa.text = "%s, %s  (E)" % [PESSOAS[id]["nome"], PESSOAS[id]["papel"]]
+			n.placa.text = "%s, %s  (F)" % [PESSOAS[id]["nome"], PESSOAS[id]["papel"]]
 			n.placa.modulate = Color.WHITE
 
 

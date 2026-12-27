@@ -5,13 +5,17 @@
 ## - em cima, à direita: dia da temporada, tempo, o Sino-Brasa (vida, nível, fragmentos) e o
 ##   mostrador do ciclo dia/noite;
 ## - embaixo, no meio: você (retrato do ofício, nome, nível, XP e vida); à esquerda, a arma e as
-##   habilidades (Q, R e o Frasco); à direita, o que está vestindo/comendo e a árvore (K);
-## - acima do retrato: o que o E faz aqui e os avisos curtos. A lista de controles fica escondida (H).
+##   habilidades (E, R e o Frasco); à direita, o que está vestindo/comendo e a árvore (K);
+## - logo acima do cartão: os ícones do que ajuda ou atrapalha o personagem (scripts/faixa_efeitos.gd);
+## - acima deles: o que o E faz aqui e os avisos curtos. A lista de controles fica escondida (H).
 extends CanvasLayer
 
 const Tema = preload("res://scripts/tema.gd")
 const Movimento = preload("res://scripts/movimento.gd")
 const Ganhos = preload("res://scripts/ganhos.gd")
+const FaixaEfeitos = preload("res://scripts/faixa_efeitos.gd")
+const Elementos = preload("res://scripts/elementos.gd")
+const ArvoreTela = preload("res://scripts/arvore_tela.gd")
 
 ## [id, nome, cor, ícone]
 const RECURSOS := [
@@ -45,12 +49,6 @@ const COR_COLOSSO := {
 	"arauto": Color(0.72, 0.42, 0.25), "silencio": Color(0.7, 0.66, 0.9), "eco": Color(0.6, 0.6, 0.58),
 }
 
-## Ícone do retrato de cada ofício.
-const ICONE_OFICIO := {
-	"fundidor": "machado", "batedor": "espada", "curandeira": "pocao", "andarilho": "mapa",
-	"sineiro": "sino", "armadilheiro": "escudo", "bardo": "coracao", "cacador": "carne",
-}
-
 const COBRE := Color(0.78, 0.45, 0.22)
 const COBRE_ESCURO := Color(0.36, 0.19, 0.1)
 const PEDRA := Color(0.1, 0.09, 0.1, 0.86)
@@ -75,6 +73,8 @@ var aro_mapa: Anel
 var minimapa: Control
 ## Quanto o mapa cresce na tela ao mostrar o mundo inteiro (tecla M).
 const MAPA_AMPLIADO := 3.0
+## Mensagens grandes guardadas à espera da vez; passando disso, as mais velhas saem.
+const FILA_MAX := 4
 var _mapa_aro: Anel
 ## Estoque e objetivo, que dão lugar ao mapa ampliado.
 var _mapa_vizinhos: Array[Control] = []
@@ -94,6 +94,7 @@ var boss_nome: Label
 var boss_fase: Label
 var boss_barra: ProgressBar
 var boss_extra: Label
+var boss_fraco: HBoxContainer
 ## Texto antigo do colosso (ainda usado como reserva e pelos testes).
 var boss_label: Label
 # você
@@ -109,12 +110,11 @@ var slot_armadura: Slot
 var slot_traje: Slot
 var slot_comida: Slot
 var slot_arvore: Slot
+## Ícones de buffs e debuffs.
+var faixa_efeitos: FaixaEfeitos
 ## Ofício e arma em texto (dica ao passar o mouse e testes).
 var oficio_label: Label
 var skill_label: Label
-## Quadro do lobby (coop, na preparação).
-var lobby_box: PanelContainer
-var lobby_label: Label
 var help: Label
 var help_dica: Label
 var message: Label
@@ -127,6 +127,12 @@ var prompt_box: PanelContainer
 var desvio: Callable
 var message_left := 0.0
 var toast_left := 0.0
+## Mensagens grandes esperando a vez ([texto, duração]) e há quanto tempo a de agora está na tela.
+var _fila: Array = []
+var _message_ha := 0.0
+## Primeira temporada: espaços que ainda não servem para nada ficam escondidos (mostrar_aos_poucos).
+var aos_poucos := false
+var _ja_vistos := {}
 var _chips_txt := ""
 ## Cartões de item ganho (scripts/ganhos.gd).
 var ganhos
@@ -143,16 +149,6 @@ func _ready() -> void:
 	_montar_colosso()
 	_montar_voce()
 
-	lobby_box = PanelContainer.new()
-	lobby_box.add_theme_stylebox_override("panel", Tema.painel_hud())
-	lobby_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE)
-	lobby_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	lobby_box.grow_vertical = Control.GROW_DIRECTION_BOTH
-	lobby_box.offset_right = -16.0
-	lobby_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	raiz.add_child(lobby_box)
-	lobby_label = _label(15, lobby_box, 4)
-	lobby_box.visible = false
 
 	# mensagem grande: numa faixa escura no alto do centro, só quando há texto
 	message_box = PanelContainer.new()
@@ -170,13 +166,11 @@ func _ready() -> void:
 	message_box.visible = false
 
 	toast_box = _pilula(Color(0.1, 0.08, 0.06, 0.78), Tema.BRASA)
-	toast_box.offset_bottom = -186.0
 	toast_label = _label(18, toast_box)
 	toast_label.add_theme_color_override("font_color", Tema.BRASA_CLARA)
 	toast_box.visible = false
 
 	prompt_box = _pilula(Color(0.05, 0.08, 0.1, 0.8), Tema.NEVOA)
-	prompt_box.offset_bottom = -138.0
 	prompt_label = _label(19, prompt_box)
 	prompt_label.add_theme_color_override("font_color", Color(0.82, 0.95, 1.0))
 	prompt_box.visible = false
@@ -187,7 +181,6 @@ func _ready() -> void:
 	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	help.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help.offset_bottom = -236.0
 	help.visible = false
 
 	ganhos = Ganhos.new()
@@ -502,8 +495,20 @@ func _montar_colosso() -> void:
 	boss_barra.custom_minimum_size = Vector2(360, 22)
 	(boss_barra.get_node("Texto") as Label).add_theme_font_size_override("font_size", 15)
 	vb.add_child(boss_barra)
-	boss_extra = _label(15, vb, 3)
+	var pe := HBoxContainer.new()
+	pe.add_theme_constant_override("separation", 6)
+	pe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(pe)
+	boss_extra = _label(15, pe, 3)
 	boss_extra.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+	boss_extra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boss_extra.clip_text = true
+	# o que funciona contra ele: os dois elementos que batem mais forte
+	boss_fraco = HBoxContainer.new()
+	boss_fraco.add_theme_constant_override("separation", 3)
+	boss_fraco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pe.add_child(boss_fraco)
+	_label(15, boss_fraco, 3).text = "Fraco contra"
 	boss_retrato = Anel.new()
 	boss_retrato.raio = 44.0
 	boss_retrato.size = Vector2(88, 88)
@@ -573,6 +578,7 @@ func _montar_voce() -> void:
 	vb.add_child(estamina_barra)
 	retrato = Anel.new()
 	retrato.raio = 48.0
+	retrato.lado = 78.0  # o emblema da classe já é redondo: enche o miolo
 	retrato.size = Vector2(96, 96)
 	retrato.position = Vector2(396, 6)
 	bloco.add_child(retrato)
@@ -581,6 +587,9 @@ func _montar_voce() -> void:
 	esq.add_theme_constant_override("separation", 8)
 	esq.position = Vector2(108, 34)
 	esq.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# largura dos 4 espaços, encostados no cartão: com um escondido não fica buraco
+	esq.size = Vector2(4 * 64 + 3 * 8, 64)
+	esq.alignment = BoxContainer.ALIGNMENT_END
 	bloco.add_child(esq)
 	slot_arma = _slot(esq, "machado", "arma_especial")
 	slot_q = _slot(esq, "brasa", "skill")
@@ -599,6 +608,10 @@ func _montar_voce() -> void:
 	slot_traje = _slot(dir, "escama", "")
 	slot_comida = _slot(dir, "peixe", "")
 	slot_arvore = _slot(dir, "sino", "arvore")
+	faixa_efeitos = FaixaEfeitos.new()
+	faixa_efeitos.position = Vector2(396, -56)
+	faixa_efeitos.size = Vector2(FaixaEfeitos.POR_LINHA * (FaixaEfeitos.LADO + FaixaEfeitos.VAO), FaixaEfeitos.LADO)
+	bloco.add_child(faixa_efeitos)
 	# dica dos controles, no canto
 	help_dica = _label(16, raiz, 4)
 	help_dica.text = "%s: controles" % Game.tecla("ajuda")
@@ -614,6 +627,13 @@ func _slot(pai: Node, icone: String, acao: String) -> Slot:
 	s.acao = acao
 	pai.add_child(s)
 	return s
+
+
+## Põe no espaço o desenho da habilidade da classe. Ele não tem aro, então ocupa o espaço quase todo.
+func _habilidade(s: Slot, ic: Texture2D) -> void:
+	if ic != null:
+		s.icone = ic
+		s.margem = 4.0
 
 
 func _pilula(fundo: Color, borda: Color) -> PanelContainer:
@@ -640,10 +660,14 @@ func _label(size: int, pai: Node, contorno: int = 6) -> Label:
 # ---------------------------------------------------------------- atualização
 
 func _process(delta: float) -> void:
+	_message_ha += delta
 	if message_left > 0.0:
 		message_left -= delta
 		if message_left <= 0.0:
 			message.text = ""
+		if not _fila.is_empty() and (message_left <= 0.0 or _message_ha >= _tempo_de_leitura(message.text)):
+			var prox: Array = _fila.pop_front()
+			_por_mensagem(prox[0], prox[1])
 	message_box.visible = message.text != ""
 	message_box.offset_top = 128.0 if boss_box != null and boss_box.visible else 22.0
 	if toast_left > 0.0:
@@ -652,10 +676,17 @@ func _process(delta: float) -> void:
 			toast_label.text = ""
 	toast_box.visible = toast_label.text != ""
 	prompt_box.visible = prompt_label.text != ""
+	# os avisos ficam acima da faixa de efeitos
+	var acima := faixa_efeitos.altura()
+	prompt_box.offset_bottom = -124.0 - acima
+	toast_box.offset_bottom = -172.0 - acima
+	help.offset_bottom = -222.0 - acima
 	_atualizar_legenda()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("efeitos"):
+		faixa_efeitos.proximo()
 	if visible and event.is_action_pressed("ajuda"):
 		help.visible = not help.visible
 		atualizar_ajuda()
@@ -674,11 +705,14 @@ func _refresh_stock() -> void:
 			_pulsar(it[1])
 		it[1].text = str(n)
 		# peixe, enguia e os materiais dos colossos só aparecem quando há
-		it[0].visible = n > 0 or r[0] in ["madeira", "pedra", "sal", "brasa"]
+		var basico: bool = r[0] in ["madeira", "pedra", "sal", "brasa"]
+		if n > 0:
+			_ja_vistos[r[0]] = true
+		it[0].visible = n > 0 or basico and (not aos_poucos or r[0] in ["madeira", "pedra"] or _ja_vistos.has(r[0]))
 
 
 ## O número do estoque acende e cresce por um instante quando entra material.
-func _pulsar(n: Label) -> void:
+func _pulsar(n: Control) -> void:
 	if not visible or not Movimento.ligado():
 		return
 	n.pivot_offset = Vector2(8, n.size.y / 2.0)
@@ -692,7 +726,8 @@ func _pulsar(n: Label) -> void:
 ## Estado do HUD. d: fase ("Dia"/"Noite"), dia, total (0 = Modo Sem Fim), tempo,
 ## vida, vida_max, sino, sino_max, sino_nivel, frag, chips ([[texto, cor]]), skill, skill_pronto, oficio.
 ## Opcionais: ciclo (0–1: dia na metade de cima do mostrador, noite na de baixo), skill2, frasco,
-## arma, arma_icone, arma_cd, furia, nome, oficio_id, nivel, xp (Vector2i dentro do nível),
+## arma, arma_icone, arma_elemento, arma_cd, furia, nome, oficio_id, nivel, xp (Vector2i dentro do nível),
+## efeitos (de efeitos_ativos.gd),
 ## armadura, traje, refeicao ([nome, segundos]), pontos (da árvore) e objetivo (o da vez).
 func set_estado(d: Dictionary) -> void:
 	var noite: bool = d["fase"] == "Noite"
@@ -707,7 +742,7 @@ func set_estado(d: Dictionary) -> void:
 	if d.has("estamina") and estamina_barra != null:
 		estamina_barra.value = float(d["estamina"])
 		var quer := 0.0 if float(d["estamina"]) >= 99.9 else 1.0
-		estamina_barra.modulate.a = move_toward(estamina_barra.modulate.a, quer, 0.08)
+		estamina_barra.modulate.a = move_toward(estamina_barra.modulate.a, quer, 0.24)  # umas 20 vezes por segundo
 	_barra(sino_barra, float(d["sino"]), float(d["sino_max"]), "%d / %d" + "  ·  nível %d" % int(d["sino_nivel"]))
 	for i in 4:
 		var f: Panel = frag_box.get_child(i)
@@ -726,6 +761,7 @@ func set_estado(d: Dictionary) -> void:
 			l.text = String(ch[0])
 			l.add_theme_color_override("font_color", Color(ch[1]).lightened(0.35))
 			chips.add_child(p)
+	faixa_efeitos.atualizar(d.get("efeitos", []))
 	# você
 	var of_id := String(d.get("oficio_id", ""))
 	nome_label.text = String(d.get("nome", ""))
@@ -735,7 +771,7 @@ func set_estado(d: Dictionary) -> void:
 	var xp: Vector2i = d.get("xp", Vector2i.ZERO)
 	xp_barra.max_value = maxf(float(xp.y), 1.0)
 	xp_barra.value = float(xp.x) if xp.y > 0 else xp_barra.max_value
-	retrato.icone = Tema.icone(String(ICONE_OFICIO.get(of_id, "espada")))
+	retrato.icone = ArvoreTela.emblema(of_id)
 	retrato.cor = Tema.BRASA
 	retrato.texto = ""
 	retrato.queue_redraw()
@@ -743,8 +779,17 @@ func set_estado(d: Dictionary) -> void:
 	var arma_cd := float(d.get("arma_cd", -1.0))
 	slot_arma.icone = Tema.icone(String(d.get("arma_icone", "machado")))
 	slot_arma.dica = String(d.get("arma", ""))
+	var arma_el := String(d.get("arma_elemento", ""))
+	slot_arma.selo = Tema.icone(Elementos.icone(arma_el))
+	slot_arma.reserva = Tema.icone(String(d.get("arma_b_icone", ""))) if String(d.get("arma_b", "")) != "" else null
+	if arma_el != "":
+		slot_arma.dica += "\n%s · %s" % [Elementos.nome(arma_el), Elementos.texto_arma(arma_el)]
+	if String(d.get("arma_b", "")) != "":
+		slot_arma.dica += "\nNo cinto: %s (%s troca)" % [d["arma_b"], Game.tecla("trocar_arma")]
 	slot_arma.acao = "arma_especial" if arma_cd >= 0.0 else ""
 	slot_arma.atualizar(maxf(arma_cd, 0.0), "", float(d.get("furia", -1.0)))
+	_habilidade(slot_q, ArvoreTela.icone_habilidade(of_id, false))
+	_habilidade(slot_r, ArvoreTela.icone_habilidade(of_id, true))
 	slot_q.atualizar(0.0 if d["skill_pronto"] else float(d["skill"]))
 	var s2 := float(d.get("skill2", -1.0))
 	slot_r.travado = s2 < 0.0
@@ -771,10 +816,32 @@ func set_estado(d: Dictionary) -> void:
 	slot_arvore.dica = "Árvore de habilidades"
 	slot_arvore.destaque = pts > 0
 	slot_arvore.atualizar(0.0, "+%d" % pts if pts > 0 else "")
+	mostrar_aos_poucos(bool(d.get("aos_poucos", false)), {
+		slot_r: s2 >= 0.0, slot_armadura: slot_armadura.dica != "", slot_traje: traje != "", slot_comida: not ref.is_empty(),
+		slot_arvore: pts > 0 or int(d.get("nivel", 1)) > 1, frag_box: int(d["frag"]) > 0 or int(d["dia"]) >= 4,
+	})
 	# objetivo da vez (quando nenhum texto foi pedido)
 	var padrao: Array = d.get("objetivo", [])
 	objetivo_padrao.text = String(padrao[1]) if padrao.size() > 1 else ""
 	_atualizar_objetivo(String(padrao[0]) if padrao.size() > 0 else "")
+
+
+## Quem está aprendendo só vê cada espaço da HUD quando ele passa a servir para algo; o que já apareceu fica.
+## `serve`: {espaço: já serve?}. Com `sim` falso aparece tudo.
+func mostrar_aos_poucos(sim: bool, serve: Dictionary) -> void:
+	if sim != aos_poucos:
+		aos_poucos = sim
+		_refresh_stock()
+	for n in serve:
+		if serve[n]:
+			_ja_vistos[n] = true
+		var quer: bool = not sim or _ja_vistos.has(n)
+		if quer and not n.visible:
+			n.visible = true
+			if sim:
+				_pulsar(n)
+		elif not quer:
+			n.visible = false
 
 
 func _barra(b: ProgressBar, valor: float, maximo: float, fmt: String) -> void:
@@ -796,9 +863,9 @@ func _atualizar_objetivo(titulo_padrao: String = "") -> void:
 
 func set_prompt(text: String) -> void:
 	# as teclas podem ter sido trocadas (ou o jogador está no controle): mostra a de verdade
-	var e := Game.tecla("interact")
-	if e != "E" and text != "":
-		text = text.replace("E:", e + ":").replace("Segure E", "Segure " + e)
+	var f := Game.tecla("interact")
+	if f != "F" and text != "":
+		text = text.replace("F:", f + ":").replace("Segure F", "Segure " + f)
 	var v := Game.tecla("melhorar")
 	if v != "V" and text != "":
 		text = text.replace("V:", v + ":")
@@ -809,11 +876,13 @@ func set_prompt(text: String) -> void:
 func atualizar_ajuda() -> void:
 	var t := func(a: String) -> String: return Game.tecla(a)
 	var mover := "Analógico esquerdo" if Game.usando_controle else "%s%s%s%s" % [t.call("move_up"), t.call("move_left"), t.call("move_down"), t.call("move_right")]
-	help.text = "%s: mover  ·  %s: atacar (segure: golpe carregado)  ·  %s: rolar (segure: correr; contra uma rocha: escalar)  ·  %s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)" % [
-		mover, t.call("attack"), t.call("dash"), t.call("skill"), t.call("skill2"), t.call("frasco"), t.call("arvore"), t.call("interact"),
+	help.text = "%s: mover  ·  %s: combo da arma  ·  %s: ataque pesado (segure: golpe carregado)  ·  %s: trocar de arma  ·  %s: rolar (segure: correr; contra uma rocha: escalar)\n%s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)" % [
+		mover, t.call("attack"), t.call("ataque_pesado"), t.call("trocar_arma"), t.call("dash"), t.call("skill"), t.call("skill2"), t.call("frasco"), t.call("arvore"), t.call("interact"),
 		t.call("melhorar"), t.call("inventario"), t.call("retorno"),
 		t.call("montar"), t.call("emote_1"), t.call("emote_2"), t.call("emote_3"), t.call("emote_4"), t.call("ping"), t.call("bestiario"), t.call("modo_foto"), "Start" if Game.usando_controle else "Esc",
 		t.call("build_wall"), Game.cost_text("muro"), t.call("build_tower"), Game.cost_text("torre"), t.call("build_trap"), Game.cost_text("armadilha")]
+	if Game.usando_controle:
+		help.text += "\n%s: ver o que está ajudando ou atrapalhando você" % t.call("efeitos")
 
 
 ## Objetivo pedido (tutorial e afins). Texto vazio volta para o objetivo da vez.
@@ -825,12 +894,6 @@ func set_objetivo(text: String, titulo: String = "") -> void:
 
 func set_area(text: String) -> void:
 	area_label.text = text
-
-
-func set_lobby(text: String) -> void:
-	if lobby_label.text != text:
-		lobby_label.text = text
-	lobby_box.visible = text != ""
 
 
 ## Colosso no topo. info: nome, kind, vida, max, fase, extra (estado), onde (distância e rumo).
@@ -854,13 +917,37 @@ func set_colosso(info: Dictionary) -> void:
 		if t != "":
 			partes.append(t)
 	boss_extra.text = "  ·  ".join(partes)
-	boss_extra.visible = boss_extra.text != ""
 	var kind := String(info.get("kind", ""))
-	boss_retrato.cor = COR_COLOSSO.get(kind, Color(0.8, 0.4, 0.3))
-	boss_retrato.texto = boss_nome.text.trim_prefix("O ").substr(0, 1)
-	boss_retrato.icone = null
+	var el := String(info.get("elemento", ""))
+	_mostrar_fraquezas(el)
+	(boss_extra.get_parent() as Control).visible = boss_extra.text != "" or el != ""
+	boss_retrato.cor = COR_COLOSSO.get(kind, Color(0.8, 0.4, 0.3)) if String(info.get("variante", "")) == "" else Elementos.cor(el)
+	boss_retrato.icone = Tema.icone(Elementos.icone(el))
+	boss_retrato.texto = boss_nome.text.trim_prefix("O ").substr(0, 1) if boss_retrato.icone == null else ""
 	boss_retrato.queue_redraw()
 	boss_box.visible = true
+
+
+## Os dois elementos que batem mais forte em `el`, com ícone e nome, no pé da barra do colosso.
+var _fraco_de := "?"
+func _mostrar_fraquezas(el: String) -> void:
+	boss_fraco.visible = el != ""
+	if el == _fraco_de:
+		return
+	_fraco_de = el
+	for c in boss_fraco.get_children().slice(1):
+		c.queue_free()
+	for f in Elementos.fraquezas(el):
+		var ic := TextureRect.new()
+		ic.texture = Tema.icone(Elementos.icone(f))
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size = Vector2(22, 22)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		boss_fraco.add_child(ic)
+		var l := _label(15, boss_fraco, 3)
+		l.text = Elementos.nome(f)
+		l.add_theme_color_override("font_color", Elementos.cor(f).lightened(0.2))
 
 
 ## Reserva em texto (sem os dados do colosso): mostra só o nome e o estado.
@@ -874,28 +961,54 @@ func set_boss(text: String) -> void:
 		return
 	if not boss_box.visible:
 		boss_nome.text = text
-		boss_extra.visible = false
+		(boss_extra.get_parent() as Control).visible = false
 		boss_box.visible = true
 
 
-## Mensagem grande no centro. duration <= 0 deixa fixa.
-func show_message(text: String, duration: float = 4.0) -> void:
+## Mensagem grande no centro. duration <= 0 deixa fixa; texto vazio limpa tudo.
+## Mensagens que chegam juntas (o amanhecer anuncia o dia, a Fenda, a Caravana...) esperam a vez, para nenhuma
+## sumir sem ser lida. `na_frente`: aparece já, e a que estava na tela volta para o começo da fila.
+func show_message(text: String, duration: float = 4.0, na_frente: bool = false) -> void:
 	if desvio.is_valid():
 		desvio.call(text, true, duration)
 		return
+	if text == "" or duration <= 0.0:
+		_fila.clear()
+	elif message.text != "" and message_left > 0.0 and _message_ha < _tempo_de_leitura(message.text):
+		if text == message.text or _fila.any(func(m): return m[0] == text):
+			return
+		if not na_frente:
+			_fila.append([text, duration])
+			if _fila.size() > FILA_MAX:
+				_fila.pop_front()
+			return
+		_fila.push_front([message.text, message_left])
+	elif not _fila.is_empty() and not na_frente:
+		_fila.append([text, duration])
+		return
+	_por_mensagem(text, duration)
+
+
+## Quanto uma mensagem fica na tela, no mínimo, quando há outra esperando.
+static func _tempo_de_leitura(text: String) -> float:
+	return clampf(text.length() / 28.0, 2.0, 5.0)
+
+
+func _por_mensagem(text: String, duration: float) -> void:
 	message.text = text
 	message_left = duration
+	_message_ha = 0.0
 	if text != "" and not message_box.visible:
 		Movimento.entrar(message_box, 0.92)
 	message_box.visible = text != ""
 
 
-func toast(text: String) -> void:
+func toast(text: String, duration: float = 2.5) -> void:
 	if desvio.is_valid():
 		desvio.call(text, false, 0.0)
 		return
 	toast_label.text = text
-	toast_left = 2.5
+	toast_left = duration
 	if text != "" and not toast_box.visible:
 		Movimento.entrar(toast_box, 0.92)
 	toast_box.visible = text != ""
@@ -910,6 +1023,8 @@ class Anel extends Control:
 	var so_aro := false
 	var cor := Color(0, 0, 0, 0)
 	var icone: Texture2D
+	## Tamanho do ícone (0 = pelo raio).
+	var lado := 0.0
 	var texto := ""
 	## Ângulo (radianos, na tela) da seta do colosso no aro; NAN esconde.
 	var seta := NAN
@@ -930,8 +1045,8 @@ class Anel extends Control:
 				draw_circle(c, raio - 8.0, cor.darkened(0.55))
 				draw_circle(c + Vector2(0, -raio * 0.15), raio * 0.62, Color(cor.darkened(0.2), 0.75))
 			if icone != null:
-				var lado := raio * 1.15
-				draw_texture_rect(icone, Rect2(c - Vector2(lado, lado) / 2.0, Vector2(lado, lado)), false)
+				var l := lado if lado > 0.0 else raio * 1.15
+				draw_texture_rect(icone, Rect2(c - Vector2(l, l) / 2.0, Vector2(l, l)), false)
 			if texto != "":
 				var txt := tr(texto)
 				var fonte := get_theme_default_font()
@@ -1049,11 +1164,17 @@ class Slot extends Control:
 	var icone: Texture2D
 	var acao := ""
 	var dica := ""
+	## Folga entre a borda do espaço e o desenho.
+	var margem := 9.0
 	var travado := false
 	var destaque := false
 	var cd := 0.0
 	var cd_max := 1.0
 	var canto := ""
+	## Ícone pequeno no canto de cima (o elemento da arma).
+	var selo: Texture2D
+	## Arma do cinto, pequena no canto de baixo, com a tecla que troca as duas.
+	var reserva: Texture2D
 	## 0–1: barrinha embaixo (fúria da arma lendária); < 0 esconde.
 	var barra := -1.0
 
@@ -1083,7 +1204,7 @@ class Slot extends Control:
 		draw_rect(r.grow(-5.0), Color(COBRE_ESCURO, 0.35), false, 1.0)
 		if icone != null:
 			var cor := Color(0.45, 0.45, 0.45, 0.55) if travado else Color.WHITE
-			draw_texture_rect(icone, r.grow(-9.0), false, cor)
+			draw_texture_rect(icone, r.grow(-margem), false, cor)
 		if cd > 0.0:
 			var frac := clampf(cd / cd_max, 0.0, 1.0)
 			var alt := (size.y - 4.0) * frac
@@ -1092,6 +1213,18 @@ class Slot extends Control:
 		if barra >= 0.0:
 			draw_rect(Rect2(Vector2(5, size.y - 8.0), Vector2(size.x - 10.0, 4.0)), Color(0, 0, 0, 0.7))
 			draw_rect(Rect2(Vector2(5, size.y - 8.0), Vector2((size.x - 10.0) * clampf(barra, 0.0, 1.0), 4.0)), Color(1.0, 0.85, 0.3) if barra >= 1.0 else Color(1.0, 0.5, 0.2))
+		if reserva != null:
+			var rb := Rect2(Vector2(-7.0, size.y - 25.0), Vector2(30, 30))
+			var fb := StyleBoxFlat.new()
+			fb.bg_color = Color(0.13, 0.11, 0.11, 0.96)
+			fb.border_color = COBRE
+			fb.set_border_width_all(1)
+			fb.set_corner_radius_all(5)
+			draw_style_box(fb, rb)
+			draw_texture_rect(reserva, rb.grow(-3.0), false, Color(1, 1, 1, 0.92))
+			_texto(tr(Game.tecla("trocar_arma")).left(5), Vector2(8.0, size.y + 17.0), 11, Color(0.96, 0.91, 0.83))
+		if selo != null:
+			draw_texture_rect(selo, Rect2(Vector2(size.x - 23.0, 1.0), Vector2(22, 22)), false)
 		if canto != "":
 			_texto(canto, Vector2(size.x - 4.0, size.y - 6.0), 14, Tema.BRASA_CLARA if destaque else Color(0.96, 0.91, 0.83), true)
 		if acao != "":

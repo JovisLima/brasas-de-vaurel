@@ -1,5 +1,5 @@
 ## Galhos e pedrinhas soltos no chão, para o começo da partida (que começa sem nenhum recurso).
-## Ficam espalhados dentro da vila e logo fora da muralha. Com E: galho dá 1 madeira, pedrinha dá 1 pedra.
+## Ficam espalhados dentro da vila e logo fora da muralha. Com F: galho dá 1 madeira, pedrinha dá 1 pedra.
 ## O que foi pego volta a aparecer depois de VOLTA s, no mesmo lugar.
 ## Coop: as posições saem da semente do mundo (iguais para todos); quem decide o que foi pego é o anfitrião,
 ## que manda a lista dos pegos na foto lenta ("chao").
@@ -98,6 +98,20 @@ func estacoes() -> Array:
 	return r
 
 
+## O galho ou pedrinha mais perto (só do `tipo`, se vier um), ou null. Serve à seta do tutorial.
+func mais_perto(pos: Vector3, tipo: String = "") -> Node3D:
+	var melhor: Node3D = null
+	var perto := INF
+	for it in itens:
+		if float(it["volta"]) > 0.0 or (tipo != "" and it["tipo"] != tipo):
+			continue
+		var d := Util.flat_dist(it["no"].global_position, pos)
+		if d < perto:
+			perto = d
+			melhor = it["no"]
+	return melhor
+
+
 func eh_estacao(n) -> bool:
 	return n != null and n.has_meta("coleta_chao")
 
@@ -105,7 +119,7 @@ func eh_estacao(n) -> bool:
 func texto_prompt(n) -> String:
 	var it: Dictionary = itens[int(n.get_meta("coleta_chao"))]
 	var t: Dictionary = TIPOS[it["tipo"]]
-	return "E: pegar %s (+1 %s)" % [t["nome"], t["recurso"]]
+	return "F: pegar %s (+1 %s)" % [t["nome"], t["recurso"]]
 
 
 ## Anfitrião (ou solo): alguém pegou.

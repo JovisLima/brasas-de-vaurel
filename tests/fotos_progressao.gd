@@ -15,18 +15,17 @@ func _ready() -> void:
 	Save.account_path = "user://fotos_conta.json"
 	Save.account["tutorial"] = true
 	P = load("res://scripts/progressao.gd")
-	# uma conta de exemplo: Fundidor nível 9, Batedor 4, Curandeira 3
-	Save.account["progresso"] = {
-		"fundidor": {"xp": P.xp_total(9) + 260, "arvore": ["c1", "c2", "o1", "o2", "o3"]},
-		"batedor": {"xp": P.xp_total(4) + 80, "arvore": []},
-		"curandeira": {"xp": P.xp_total(3), "arvore": []},
-	}
+	# uma conta de exemplo: Fundidor liberado e no nível 9 desta partida, renome 13
+	Save.account["classes"] = ["fundidor"]
+	Save.account["xp_conta"] = 8200
 	Save.account["oficio"] = "fundidor"
 	for k in ["casa", "bau_pessoal", "bestiario", "recorde_sem_fim"]:
 		Save.account.erase(k)
 	Save.account["resgatados"] = ["fia"]
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
+	P.definir("fundidor", P.xp_total(9) + 260, ["c1", "c2", "o1", "o2", "o3"])
+	main.progressao.carregar(main.player)
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		pasta = args[0]
@@ -67,18 +66,11 @@ func menu_foto(nome: String) -> void:
 func _run() -> void:
 	var p = main.player
 	await espera(1.0)
-	# tela principal: personagem com nível e árvore, antes da temporada
-	main._open_title()
-	await espera(1.5)
-	await foto("01_tela_principal_personagem")
-	main.tela_principal.esconder()
-	main.progressao.abrir_escolha(Callable())
-	await menu_foto("02_escolha_do_personagem")
+	main._choose_oficio(p, "fundidor", true)
 	main.progressao.abrir_arvore(Callable())
 	await menu_foto("03_arvore_de_habilidades")
 	main._open_memories(Callable())
 	await menu_foto("04_renome_e_personagens")
-	main.tela_principal.sair()
 	main.hud.visible = true
 	main._new_season()
 	main.menu.close()

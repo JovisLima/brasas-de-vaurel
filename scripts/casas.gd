@@ -1,7 +1,7 @@
 ## Casas dos jogadores: cada um ergue a sua casa no Terreno das Casas (entre a muralha e a beira da vila),
 ## enfeita com móveis e guarda material no baú pessoal. A casa e o baú ficam na conta de cada jogador
 ## e voltam em toda temporada. Construção livre: escolha na Prancheta de Obras, posicione com o corpo
-## (a casa aparece à sua frente, virada para onde você olha) e confirme com E.
+## (a casa aparece à sua frente, virada para onde você olha) e confirme com F.
 ## Os menus e o posicionamento rodam no computador de cada um; quem valida, cobra e cria é o anfitrião.
 extends Node
 
@@ -65,7 +65,7 @@ func _ready() -> void:
 	prancheta.rotation.y = 0.3
 	Modelos.add(prancheta, "sobrevivencia/signpost", 3.0)
 	Modelos.add(prancheta, "sobrevivencia/resource-planks", 2.5, Vector3(0.9, 0, 0.3))
-	Util.sign_label(prancheta, "Prancheta de Obras  (E)", Vector3(0, 2.4, 0))
+	Util.sign_label(prancheta, "Prancheta de Obras  (F)", Vector3(0, 2.4, 0))
 	if not Rede.cliente():
 		var minha = _da_conta()
 		if minha != null:
@@ -189,7 +189,7 @@ func motivo_movel(pos: Vector3, peer: int) -> String:
 	return ""
 
 
-# ---------------------------------------------------------------- tecla E (local)
+# ---------------------------------------------------------------- tecla F (local)
 
 func perto_prancheta(who) -> bool:
 	return Util.flat_dist(who.global_position, prancheta.global_position) < 2.4
@@ -231,14 +231,14 @@ func texto_prompt(who) -> String:
 	if not ATIVO:
 		return ""
 	if posicionando != "":
-		return ("E: confirmar aqui  ·  Esc: cancelar" if _fantasma_ok else "Lugar ruim: ande um pouco  ·  Esc: cancelar")
+		return ("F: confirmar aqui  ·  Esc: cancelar" if _fantasma_ok else "Lugar ruim: ande um pouco  ·  Esc: cancelar")
 	if perto_prancheta(who):
-		return "E: Prancheta de Obras (casas e móveis)"
+		return "F: Prancheta de Obras (casas e móveis)"
 	match perto_da_minha(who):
 		"bau":
-			return "E: abrir o seu baú pessoal"
+			return "F: abrir o seu baú pessoal"
 		"casa":
-			return "E: cuidar da sua casa"
+			return "F: cuidar da sua casa"
 	return ""
 
 
@@ -271,7 +271,7 @@ func abrir_casa() -> void:
 	if not d["moveis"].is_empty():
 		ops.append(main._opt("Recolher o último móvel (devolve o material)", true, func(): pedir("recolher_movel", [])))
 	ops.append(main._opt("Fechar", true, Callable()))
-	main.menu.open("Sua casa", txt + "\nEscolha um móvel e posicione com o corpo; confirme com E.", ops)
+	main.menu.open("Sua casa", txt + "\nEscolha um móvel e posicione com o corpo; confirme com F.", ops)
 
 
 func abrir_bau() -> void:
@@ -321,7 +321,7 @@ func comecar(o_que: String) -> void:
 	else:
 		_montar_movel(fantasma, o_que.trim_prefix("movel:"))
 	_transparente(fantasma)
-	main.hud.toast("Posicione com o corpo e confirme com E (Esc cancela).")
+	main.hud.toast("Posicione com o corpo e confirme com F (Esc cancela).")
 
 
 func cancelar() -> void:
@@ -515,7 +515,7 @@ func _reconstruir(peer: int) -> void:
 	bau_no.rotation.y = d["giro"]
 	Modelos.add(bau_no, "sobrevivencia/chest", 3.0)
 	if peer == Rede.meu_id():
-		Util.sign_label(bau_no, "Baú pessoal  (E)", Vector3(0, 1.4, 0)).pixel_size = 0.008
+		Util.sign_label(bau_no, "Baú pessoal  (F)", Vector3(0, 1.4, 0)).pixel_size = 0.008
 	for m in d["moveis"]:
 		var mn := Node3D.new()
 		raiz.add_child(mn)

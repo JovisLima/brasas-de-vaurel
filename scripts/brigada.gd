@@ -162,21 +162,27 @@ func _lugar_no_fogo(foco: Dictionary, vez: int) -> Vector3:
 	for k in [1.0, 0.6, 0.25]:
 		p = foco["pos"] + para_centro.normalized().rotated(Vector3.UP, giro * k) * (float(foco["raio"]) + 1.7)
 		p.y = 0.0
-		if main.moradores._fora_dos_obstaculos(p, 0.0):
+		if main.multidao.livre(p, 0.4):
 			break
 	return p
 
 
-## Anda pela trilha. false = chegou.
+## Corre até o fim da trilha, em volta das construções e das pessoas (multidao.gd). false = chegou.
 func _andar(g: Dictionary, b: Dictionary, delta: float) -> bool:
-	if float(b["andou"]) >= float(b["comp"]) - 0.05:
-		return false
-	b["andou"] = float(b["andou"]) + float(b["vel"]) * delta
 	var no: Node3D = g["no"]
-	var pd: Array = main.moradores._no_caminho(b["trilha"], float(b["andou"]))
-	no.global_position = Vector3(pd[0].x, main.altura(pd[0]), pd[0].z)
-	if (pd[1] as Vector3).length() > 0.1:
-		no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(pd[1]), clampf(9.0 * delta, 0.0, 1.0))
+	var corpo = g["corpo"]
+	var fim: Vector3 = b["trilha"][-1]
+	b["andou"] = float(b["andou"]) + delta
+	var falta := Util.flat_dist(no.global_position, fim)
+	# lugar já ocupado por outro balde: enche ou joga dali mesmo. E ninguém fica preso no caminho para sempre
+	if falta < 0.12 or (falta < 1.0 and main.multidao.ocupado(corpo, fim)) or float(b["andou"]) > float(b["comp"]) / float(b["vel"]) * 2.5 + 6.0:
+		corpo.firme = true
+		return false
+	corpo.firme = false
+	main.multidao.andar(corpo, Vector3(fim.x, main.altura(fim), fim.z), float(b["vel"]), delta)
+	var v: Vector2 = corpo.vel
+	if v.length() > 0.3:
+		no.rotation.y = lerp_angle(no.rotation.y, Util.yaw_for(Vector3(v.x, 0, v.y).normalized()), clampf(9.0 * delta, 0.0, 1.0))
 	return true
 
 

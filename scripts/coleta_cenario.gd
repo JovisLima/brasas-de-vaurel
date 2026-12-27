@@ -125,6 +125,8 @@ func golpe(quem: Node3D, alcance: float, forte: bool) -> bool:
 			qtd += 1
 		if main.desafio.tem("colheita_magra"):
 			qtd = maxi(1, qtd / 2)
+		if tipo == "pedra":
+			qtd += main.tempo.pedra_extra()
 	it["golpes"] = int(it["golpes"]) - 1
 	var pos: Vector3 = it["pos"]
 	pos.y = main.altura(pos)
@@ -188,6 +190,16 @@ func _mostrar(it: Dictionary, de_pe: bool) -> void:
 	var col: CollisionShape3D = it["col"]
 	if col != null and is_instance_valid(col):
 		col.set_deferred("disabled", not de_pe)
+
+
+## Tira um enfeite do mapa de vez: some, não dá recurso nem volta (o id dele continua valendo).
+func tirar(it: Dictionary) -> void:
+	_mostrar(it, false)
+	it["golpes"] = 0
+	it["refs"] = []
+	if it["col"] != null and is_instance_valid(it["col"]):
+		it["col"].queue_free()
+	it["col"] = null
 
 
 ## Guarda o transform já assentado no relevo de cada cópia (chamado depois do _assentar).

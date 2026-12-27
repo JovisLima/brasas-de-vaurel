@@ -13,6 +13,7 @@ const Util = preload("res://scripts/util.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
 const PaisagemSonora = preload("res://scripts/paisagem_sonora.gd")
 const ChaoScript = preload("res://scripts/chao.gd")
+const VfxGolpes = preload("res://scripts/vfx_golpes/base.gd")
 const SHADER := preload("res://scripts/pegada.gdshader")
 const RELEVO := preload("res://assets/efeitos/fx_pegadas.png")
 
@@ -409,6 +410,8 @@ func tipo_em(pos: Vector3, colosso: bool = false) -> int:
 
 func _marcar(p: Pes, pos: Vector3, frente: Vector3, lado: int, desenho: int) -> void:
 	var colosso := p.colosso != ""
+	if colosso:
+		VfxGolpes.passo(main, p.colosso, pos)
 	var tipo := tipo_em(pos, colosso)
 	if tipo < 0:
 		return

@@ -39,7 +39,7 @@ func _ready() -> void:
 	quadro.rotation.y = -0.15
 	# quadro de pedidos do Tripo (vil_quadro.glb): tábua com papéis pregados e telhadinho
 	Tripo.objeto(quadro, "vil_quadro", Vector3(0, 2.4, 0))
-	Util.sign_label(quadro, "Quadro de Pedidos  (E)", Vector3(0, 2.9, 0))
+	Util.sign_label(quadro, "Quadro de Pedidos  (F)", Vector3(0, 2.9, 0))
 
 
 func ativo() -> bool:
@@ -167,7 +167,7 @@ func _concluir() -> void:
 	var rec := recompensa()
 	for k in rec:
 		Game.add(k, int(rec[k]))
-	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["pedido"])
+	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["pedido"], "pedidos")
 	Fx.play("forja")
 	Fx.burst(quadro.global_position + Vector3(0, 1.6, 0), Color(1.0, 0.8, 0.4), 20, 3.0, 0.1)
 	main.aviso_para_todos("Pedido de %s cumprido!\n+%s." % [atual["quem"], Game.cost_str(rec)], false)

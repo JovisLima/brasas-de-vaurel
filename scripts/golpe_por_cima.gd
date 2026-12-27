@@ -20,6 +20,12 @@ var _osso_giro := -1
 var _cache := {}
 ## Sem clipe próprio de varrida: o tronco vira de um lado ao outro durante o golpe.
 var _varre := false
+## Tronco virado por cima de um golpe de corpo inteiro (inimigo_tripo.golpe_inteiro): vai até `_torce_ate` em `_torce_em` s.
+var _torcao := 0.0
+var _torce_de := 0.0
+var _torce_ate := 0.0
+var _torce_em := 0.0
+var _torce_t := 0.0
 
 
 func tocando() -> bool:
@@ -43,7 +49,18 @@ func tocar(anim: Animation, vel: float, giro: float = 0.0, sem: String = "", var
 
 func parar() -> void:
 	_anim = null
-	active = false
+	active = _torcao != 0.0 or _torce_ate != 0.0
+
+
+## Vira o tronco até `ate` (rad, positivo = esquerda do colosso) em `em` segundos, por cima do clipe que estiver tocando.
+func torcer(ate: float, em: float) -> void:
+	_torce_de = _torcao
+	_torce_ate = clampf(ate, -GIRO_MAX, GIRO_MAX)
+	_torce_em = maxf(0.05, em)
+	_torce_t = 0.0
+	if _trilhas.is_empty() and _osso_giro < 0:
+		_achar_osso_do_giro()
+	active = _anim != null or _torcao != 0.0 or _torce_ate != 0.0
 
 
 func _de_cima(anim: Animation) -> Array:
@@ -59,15 +76,24 @@ func _de_cima(anim: Animation) -> Array:
 		if osso < 0 or DE_BAIXO.any(func(p): return nome.begins_with(p)):
 			continue
 		r.append([i, osso])
-	_osso_giro = -1
-	for nome in ["coluna", "torre_a"]:
-		if _osso_giro < 0:
-			_osso_giro = esq.find_bone(nome)
+	_achar_osso_do_giro()
 	_cache[anim] = r
 	return r
 
 
+func _achar_osso_do_giro() -> void:
+	_osso_giro = -1
+	for nome in ["coluna", "torre_a"]:
+		if _osso_giro < 0:
+			_osso_giro = get_skeleton().find_bone(nome)
+
+
 func _process(delta: float) -> void:
+	if _torcao != _torce_ate:
+		_torce_t += delta
+		_torcao = _torce_ate if _torce_t >= _torce_em else lerpf(_torce_de, _torce_ate, smoothstep(0.0, 1.0, _torce_t / _torce_em))
+		if _torcao == 0.0 and _anim == null:
+			active = false
 	if _anim == null:
 		return
 	_t += delta * _vel
@@ -77,7 +103,10 @@ func _process(delta: float) -> void:
 
 func _process_modification() -> void:
 	var esq := get_skeleton()
-	if _anim == null or esq == null:
+	if esq == null:
+		return
+	if _anim == null:
+		_virar(esq, _torcao)
 		return
 	var seg := _t / _vel
 	var resta := (_anim.length - _t) / _vel
@@ -88,9 +117,14 @@ func _process_modification() -> void:
 	var giro := _giro
 	if _varre:
 		giro = clampf(giro, -0.3, 0.3) + lerpf(0.9, -0.9, smoothstep(0.42, 0.68, _t / _anim.length))
-	if _osso_giro >= 0 and absf(giro) > 0.01:
-		# gira em volta da vertical do modelo, não do osso
-		var pai := esq.get_bone_parent(_osso_giro)
-		var base := esq.get_bone_global_pose(pai).basis.orthonormalized() if pai >= 0 else Basis.IDENTITY
-		var eixo := (base.inverse() * Vector3.UP).normalized()
-		esq.set_bone_pose_rotation(_osso_giro, Quaternion(eixo, giro * k) * esq.get_bone_pose_rotation(_osso_giro))
+	_virar(esq, giro * k + _torcao)
+
+
+## Gira o tronco em volta da vertical do modelo, não do osso.
+func _virar(esq: Skeleton3D, giro: float) -> void:
+	if _osso_giro < 0 or absf(giro) < 0.01:
+		return
+	var pai := esq.get_bone_parent(_osso_giro)
+	var base := esq.get_bone_global_pose(pai).basis.orthonormalized() if pai >= 0 else Basis.IDENTITY
+	var eixo := (base.inverse() * Vector3.UP).normalized()
+	esq.set_bone_pose_rotation(_osso_giro, Quaternion(eixo, giro) * esq.get_bone_pose_rotation(_osso_giro))

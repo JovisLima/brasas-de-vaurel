@@ -9,6 +9,10 @@ extends Node3D
 const SHADER := preload("res://scripts/inimigo_tripo.gdshader")
 const GolpePorCima := preload("res://scripts/golpe_por_cima.gd")
 const AsasAbertas := preload("res://scripts/asas_abertas.gd")
+const CorrenteArauto := preload("res://scripts/corrente_arauto.gd")
+const Vista := preload("res://scripts/vista.gd")
+const Modelos := preload("res://scripts/modelos.gd")
+const Camadas := preload("res://scripts/vfx_camadas.gd")
 const PASTA := "res://assets/modelos/tripo/"
 
 ## Por tipo de inimigo: arquivo, altura em metros (antes da escala do tipo), altura no arquivo
@@ -47,20 +51,20 @@ const TIPOS := {
 	"lodinho": {"arquivo": "ini_lodinho", "altura": 1.0, "alt_arq": 0.774, "modo": 5,
 		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 4.0, "olhos": 1, "forca_olhos": 2.0},
 	# Sentinela do Sino Velho (chefe da Arena da Terra do Sino): armadura de pedra, passo pesado
-	"sentinela": {"clarear": 0.8, "arquivo": "che_sentinela", "marcha": Vector2(0.358, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+	"sentinela": {"clarear": 0.45, "tinta": Color(0.74, 0.7, 0.6, 0.35), "arquivo": "che_sentinela", "marcha": Vector2(0.358, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.22, 0.7),
 		"balanco_braco": 0.25, "quadril": 0.36, "passo": 0.3, "ritmo": 3.2, "olhos": 1, "forca_olhos": 3.0,
 		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.15)},
 	# colossos bípedes: mesmo corpo do Bruto, mais lento, com a brasa (ponto fraco) nas costas
-	"eco": {"clarear": 0.8, "arquivo": "col_eco", "marcha": Vector2(0.257, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+	"eco": {"clarear": 0.6, "tinta": Color(0.84, 0.62, 0.38, 0.8), "arquivo": "col_eco", "marcha": Vector2(0.257, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.2, 0.66),
 		"balanco_braco": 0.25, "quadril": 0.3, "passo": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.12)},
 	"arauto": {"arquivo": "col_arauto", "marcha": Vector2(0.343, 0.0), "altura": 1.8, "alt_arq": 0.982, "modo": 0,
 		"braco_x0": 0.15, "braco_x1": 0.18, "braco_y": 0.1, "ombro": Vector2(0.17, 0.68),
 		"balanco_braco": 0.2, "quadril": 0.44, "passo": 0.3, "ritmo": 3.2, "olhos": 0, "forca_olhos": 2.5,
-		"pesado": true, "brasa": Vector3(0.0, 0.62, -0.14)},
-	"mae_lodo": {"clarear": 0.8, "arquivo": "col_mae_lodo", "marcha": Vector2(0.245, 0.0), "altura": 1.9, "alt_arq": 0.981, "modo": 0,
+		"pesado": true, "brasa": Vector3(0.0, 0.62, -0.14), "corrente": true},
+	"mae_lodo": {"clarear": 0.35, "tinta": Color(0.8, 0.68, 0.38, 0.9), "arquivo": "col_mae_lodo", "marcha": Vector2(0.245, 0.0), "altura": 1.9, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.19, "braco_x1": 0.23, "braco_y": 0.08, "ombro": Vector2(0.22, 0.6),
 		"balanco_braco": 0.3, "quadril": 0.18, "passo": 0.3, "ritmo": 2.8, "olhos": 1, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.5, -0.12)},
@@ -69,10 +73,10 @@ const TIPOS := {
 		"pata_y": 0.25, "casco": Vector2(0.1, 0.08), "passo": 0.7, "ritmo": 3.0,
 		"braco_x0": 0.14, "braco_x1": 0.18, "braco_y": 0.3, "ombro": Vector2(0.13, 0.62), "eixo_braco": 1,
 		"balanco_braco": 0.12, "olhos": 0, "forca_olhos": 3.0, "brasa": Vector3(0.0, 0.55, -0.03)},
-	# O Silêncio: manto que flutua um palmo acima do chão, desfiando fumaça (modo 3)
-	"silencio": {"arquivo": "col_silencio", "altura": 1.9, "alt_arq": 0.979, "modo": 3, "voa": 0.03,
+	# O Silêncio: manto que flutua, desfiando fumaça (modo 3); a altura do voo está nos clipes (golpes_silencio.py)
+	"silencio": {"arquivo": "col_silencio", "altura": 1.9, "alt_arq": 0.979, "modo": 3, "voa": 0.0,
 		"braco_x0": 0.13, "braco_x1": 0.17, "braco_y": 0.18, "ombro": Vector2(0.14, 0.7),
-		"balanco_braco": 0.2, "cauda_y": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 3.0, "fumaca": true,
+		"balanco_braco": 0.2, "cauda_y": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 3.0, "tinta": true,
 		"brasa": Vector3(0.0, 0.55, -0.08)},
 	# fauna (lote 11): quatro patas em diagonal (modo 7); o Urso Cinzento anda de pé
 	"carneiro": {"arquivo": "fau_carneiro", "marcha": Vector2(0.43, 1.353), "altura": 1.0, "alt_arq": 0.862, "modo": 7,
@@ -199,6 +203,17 @@ const CONTRALUZ := 0.28
 const CONTRALUZ_KIT := 0.08
 const CLAREAR_MIN := 0.35
 
+## Limite de triângulos dos bichos que vêm aos montes: na câmera do jogo ficam iguais à malha cheia (fotos lado a lado em
+## tests/malhas_leves.tscn) e pesam metade ou menos na tela e na sombra. Fora da lista, malha cheia: colossos, chefes, o
+## Capitão, a Ruína Andante e o javali (a versão leve dele abre buracos).
+const TRIS := {
+	"ini_rastejante": 6500, "ini_vulto": 6500, "ini_asa": 6500, "ini_bruto": 7100, "ini_bruto_negro": 6500,
+	"ini_pavio": 6500, "ini_guardiao": 6500, "ini_cuspidor": 4950, "ini_lodinho": 6500,
+	"fau_carneiro": 5400, "fau_potro": 8200, "fau_lobo": 7900, "fau_urso_cinza": 9900, "fau_lhama": 14200,
+	"fen_besouro_raiz": 17100, "fen_escoria": 9900, "fen_escorpiao_sal": 9900, "fen_sapo_badalo": 9900,
+	"bic_brasalisco": 24000, "bic_cogumelo": 9900,
+}
+
 static var _materiais := {}
 static var _fumaca_tex: Texture2D = null
 
@@ -235,6 +250,10 @@ var _ap: AnimationPlayer
 var _acao_rig := ""
 ## Golpes da cintura para cima, com as pernas andando (colossos). Criado no primeiro golpe.
 var _por_cima: SkeletonModifier3D
+## Golpe de corpo inteiro tocando (golpe_inteiro): quanto falta para ele poder sair andando e para destravar.
+var _inteiro := false
+var _solta_left := 0.0
+var _trava_left := 0.0
 ## Gestos de descanso que este bicho tem (farejar, uivar, fuçar, pastar) e quanto falta para o próximo.
 var _gestos: Array[String] = []
 var _gesto_t := 5.0
@@ -305,14 +324,21 @@ func _montar() -> void:
 		_ap.play("parado" if _ap.has_animation("parado") else "andar")
 		_ap.seek(randf() * _ap.current_animation_length, true)
 	if malha != null:
+		var teto := int(TRIS.get(String(_d["arquivo"]), 0))
+		if teto > 0 and not Vista.em_previa(self):
+			malha.mesh = Modelos.leve(malha.mesh, teto)
 		# cópia por inimigo: os valores de cada um (passos, golpe, brilho) vão em uniforms do material
 		malha.material_override = _material_para(malha, kind, _d, _ap != null).duplicate()
 		malha.material_override.set_shader_parameter("est", Vector3(_fase, 0.0, 0.0))
 		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		# o preparo do golpe (Combate.brilho_preparo) acende pelo parâmetro "preparo" do shader
 		malha.set_meta("shader_preparo", true)
-	if _d.get("fumaca", false):
+	if _d.get("tinta", false):
+		_desfiar()
+	elif _d.get("fumaca", false):
 		_fumaca()
+	if _d.get("corrente", false) and malha != null and _ap != null:
+		CorrenteArauto.prender(_corpo, malha.get_node_or_null(malha.skeleton) as Skeleton3D)
 	if _d.has("brasa"):
 		# a brasa fica embaixo da torre, entre as patas: a luz dela acende o chão e as patas
 		# e mostra de longe onde bater pelas costas
@@ -326,20 +352,28 @@ func _montar() -> void:
 		_luz.shadow_enabled = false
 		_prender(_luz)
 		if int(_d["modo"]) != 4:
-			# nos outros colossos a brasa não vem pintada: uma pedra acesa cravada nas costas
-			var bola := MeshInstance3D.new()
-			bola.position = onde
-			var esf := SphereMesh.new()
-			esf.radius = 0.035 * altura
-			esf.height = 0.05 * altura
-			bola.mesh = esf
-			var mb := StandardMaterial3D.new()
-			mb.albedo_color = Color(0.9, 0.3, 0.08)
-			mb.emission_enabled = true
-			mb.emission = Color(1.0, 0.38, 0.1)
-			mb.emission_energy_multiplier = 1.6
-			bola.material_override = mb
-			_prender(bola)
+			_brasa_cravada(onde)
+
+
+## O ponto fraco dos colossos que não trazem a brasa pintada: um caroço de magma cravado nas costas, com lascas acesas em
+## volta, no mesmo material das peças dos golpes (scripts/vfx_malhas.gd).
+func _brasa_cravada(onde: Vector3) -> void:
+	var caixa: Script = load("res://scripts/vfx_malhas.gd")
+	var pal := {"nucleo": Color(1.0, 0.86, 0.55), "energia": Color(1.0, 0.42, 0.1), "borda": Color(0.32, 0.09, 0.03),
+		"fumaca": Color(0.2, 0.15, 0.13), "acento": Color(1.0, 0.65, 0.2), "materia": "magma"}
+	var no := Node3D.new()
+	no.name = "Brasa"
+	no.position = onde
+	_prender(no)
+	var crosta := {"calor": 1.0, "cor_a": Color(0.27, 0.13, 0.08), "cor_b": Color(0.66, 0.33, 0.14)}
+	var miolo: MeshInstance3D = caixa.solta(no, "pedregulho", altura * 0.1, pal, crosta)
+	miolo.rotation = Vector3(0.4, 0.9, 0.2)
+	for i in 6:
+		var a := TAU * i / 6.0 + 0.35 * (i % 2)
+		var lasca: MeshInstance3D = caixa.solta(no, "espinho_%d" % (i % 4), altura * (0.078 if i % 2 == 0 else 0.056), pal, crosta)
+		var fora := Vector3(cos(a), sin(a), 0.75 if i % 2 == 0 else 1.1).normalized()  # as costas olham para +Z
+		lasca.transform = Transform3D(Basis(Quaternion(Vector3.UP, fora)).scaled_local(Vector3(0.55, 1.0, 0.55) * lasca.scale), Vector3(cos(a), sin(a), 0.0) * altura * 0.022)
+		lasca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Põe `no` (posição no espaço do corpo) preso ao peito, para a brasa ir junto quando o colosso se curva
@@ -408,10 +442,42 @@ static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary, rig: bo
 	return mat
 
 
+## O Silêncio: a barra do manto se desfaz em tinta, que escorre dela e fica para trás quando ele desliza.
+func _desfiar() -> void:
+	var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D if malha != null and _ap != null else null
+	if esq == null or esq.find_bone("manto_t_c") < 0:
+		return
+	for osso in ["manto_t_c", "manto_f_c"]:
+		var p := Camadas.emissor(self, "fumaca_4x4", false, 0.17 * altura, Camadas.n(12), 1.3, true)
+		p.one_shot = false
+		p.explosiveness = 0.0
+		p.preprocess = p.lifetime
+		p.local_coords = false
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		p.emission_sphere_radius = 0.07 * altura
+		p.direction = Vector3.DOWN
+		p.spread = 35.0
+		p.initial_velocity_min = 0.03 * altura
+		p.initial_velocity_max = 0.12 * altura
+		p.gravity = Vector3(0, -0.05 * altura, 0)
+		p.scale_amount_curve = Camadas.curva(1.0, 0.45)
+		p.color_ramp = Camadas.rampa(0.5, true)
+		p.color_initial_ramp = Camadas.sorteio([Color(0.03, 0.025, 0.05), Color(0.1, 0.08, 0.17)], [0.7, 0.3])
+		p.emitting = true
+		var ba := BoneAttachment3D.new()
+		esq.add_child(ba)
+		ba.bone_name = osso
+		var leva := RemoteTransform3D.new()
+		leva.update_rotation = false
+		leva.update_scale = false
+		ba.add_child(leva)
+		leva.remote_path = leva.get_path_to(p)
+
+
 ## Fumaça que escorre do corpo e fica para trás quando ele anda (Vulto e Pavio).
 func _fumaca() -> void:
 	var p := CPUParticles3D.new()
-	var vulto := kind == "vulto" or kind == "silencio"
+	var vulto := kind == "vulto"
 	p.amount = 10 if vulto else 5
 	p.lifetime = 1.6
 	# já nasce com o ciclo cheio: a Godot desenha em preto os flocos que ainda não saíram (bola preta no pé)
@@ -512,7 +578,35 @@ func _passos(delta: float, ritmo: float) -> void:
 	_passo_k = lerpf(_passo_k, clampf(fase_s / (ritmo_ef * pa.y), 1.0, 2.6), minf(1.0, delta * 4.0))
 
 
+## Fora da tela, o monstro comum não move os ossos (72 esqueletos que ninguém via custavam 3 ms por quadro). Os grandes
+## (chefes e colossos) e a montaria com alguém em cima (o cavaleiro segue o lombo dela) animam sempre. Ao voltar para a
+## tela, a animação pula o tempo que passou.
+const GRANDE := 4.0
+var _na_tela := true
+var _olhar_left := 0.0
+var _fora_ms := 0
+var _montado := false
+
+
+func _conferir_vista(delta: float) -> bool:
+	_olhar_left -= delta
+	if _olhar_left <= 0.0:
+		_olhar_left = 0.2
+		var ve := altura > GRANDE or _montado or Vista.ve(self)
+		if ve != _na_tela:
+			_na_tela = ve
+			if not ve:
+				_fora_ms = Time.get_ticks_msec()
+			if _ap != null:
+				_ap.active = ve
+				if ve:
+					_ap.advance(minf((Time.get_ticks_msec() - _fora_ms) / 1000.0, 5.0))
+	return _na_tela
+
+
 func _process(delta: float) -> void:
+	if not _conferir_vista(delta):
+		return
 	_t += delta
 	_andar = move_toward(_andar, _andar_alvo, delta * 3.0)
 	var ritmo: float = float(_d.get("ritmo", 5.0))
@@ -528,6 +622,8 @@ func _process(delta: float) -> void:
 			_luz.light_energy = 1.6 + _furia * (2.0 + 1.0 * sin(_t * 5.0)) + sin(_t * 2.3) * 0.25
 		if malha != null:
 			malha.material_override.set_shader_parameter("mov", Vector4(0.0, _golpe, 0.0, 1.0))
+		if _inteiro:
+			_cuidar_do_golpe(delta)
 		if _d.has("marcha"):
 			_acertar_passada(delta)
 		if not _gestos.is_empty():
@@ -668,13 +764,18 @@ func _acao_animada(nome: String) -> void:
 
 
 ## Especiais dos colossos (rugido, arremessar, badalar, invocar...). Devolve false se não tiver.
-func especial(nome: String, duracao: float = 0.0) -> bool:
+func especial(nome: String, duracao: float = 0.0, solta: float = 0.0) -> bool:
 	if _ap == null or not _ap.has_animation(nome):
 		return false
 	var vel := 1.0
 	if duracao > 0.0:
 		vel = clampf(_ap.get_animation(nome).length / duracao, 0.4, 3.0)
 	_tocar_uma(nome, vel)
+	if solta > 0.0:
+		# golpe do kit: depois de `solta` s ele pode sair andando antes de o clipe acabar (_cuidar_do_golpe)
+		_inteiro = true
+		_solta_left = solta
+		_trava_left = 0.0
 	return true
 
 
@@ -723,25 +824,108 @@ func golpe_andando(nome: String, ate: float, giro: float = 0.0, golpe: float = G
 			if _acao_rig == "pisar":
 				_fim_acao(&"pisar"))
 		return true
-	if _por_cima == null:
-		var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D
-		if esq == null:
-			return false
-		_por_cima = GolpePorCima.new()
-		esq.add_child(_por_cima)
+	if _torcedor() == null:
+		return false
 	_por_cima.tocar(a, clampf(a.length * golpe / maxf(0.15, ate), 0.4, 2.5), giro, sem, varre)
 	return true
 
 
-## Interrompido (atordoado): o braço volta para a passada.
+## Golpe de corpo inteiro do colosso (tools/blender/golpes_colossos.py), no tempo do clipe × `vel`. O pé crava no chão
+## enquanto o corpo passa por cima, então quem chama anda na velocidade em que o clipe foi feito. `giro`: quanto o
+## tronco vira a mais (rad), chegando lá junto com a pancada, em `ate` s. Depois de `solta` s ele já pode sair andando.
+## Modelo sem o clipe: usa o golpe por cima da passada.
+func golpe_inteiro(nome: String, vel: float, giro: float, ate: float, solta: float) -> bool:
+	if _ap == null or malha == null:
+		return false
+	if not _ap.has_animation(nome) and _ap.has_animation(nome.trim_suffix("_p")):
+		nome = nome.trim_suffix("_p")  # quem flutua faz o mesmo gesto parado ou andando
+	if not _ap.has_animation(nome):
+		return golpe_andando(nome.trim_suffix("_p"), ate, giro)
+	if _torcedor() != null:
+		_por_cima.parar()
+		_por_cima.torcer(giro, ate)
+	_acao_rig = nome
+	_inteiro = true
+	_solta_left = solta
+	_trava_left = 0.0
+	_ap.speed_scale = 1.0
+	_ap.play(nome, 0.22, vel)
+	_ap.seek(0.0, true)
+	return true
+
+
+func _torcedor() -> SkeletonModifier3D:
+	if _por_cima == null:
+		var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D
+		if esq != null:
+			_por_cima = GolpePorCima.new()
+			esq.add_child(_por_cima)
+	return _por_cima
+
+
+## Congela o corpo por um instante na pancada (o peso do golpe).
+func travar(tempo: float) -> void:
+	if _inteiro and _acao_rig != "":
+		_trava_left = tempo
+		_ap.speed_scale = 0.0
+
+
+## Fase da passada (0 a 1; 0 = o pé esquerdo dele, "d", acabou de pisar na frente). Parado: um lado ao acaso.
+func fase_da_passada() -> float:
+	if _ap != null and _ap.current_animation == "andar":
+		return _ap.current_animation_position / _ap.current_animation_length
+	return randf()
+
+
+## Golpes que terminam com o pé do mesmo lado na frente; nos outros é o pé contrário.
+const PE_DO_GOLPE := ["pisar"]
+
+
+func _cuidar_do_golpe(delta: float) -> void:
+	if _trava_left > 0.0:
+		_trava_left -= delta
+		if _trava_left <= 0.0:
+			_ap.speed_scale = 1.0
+		return
+	_solta_left -= delta
+	if _solta_left > 0.0 or _andar_alvo < 0.5:
+		return
+	# já pode andar e alguém mandou: emenda na passada com o pé certo na frente
+	var nome := _acao_rig
+	_largar_golpe(0.55)
+	if not _ap.has_animation("andar"):
+		return
+	var fase := 0.0 if PE_DO_GOLPE.any(func(p: String) -> bool: return nome.begins_with(p)) else 0.5
+	if "_e" in nome:
+		fase = fposmod(fase + 0.5, 1.0)
+	_ap.play("andar", 0.42)
+	_ap.seek(fase * _ap.current_animation_length, true)
+
+
+func _largar_golpe(volta: float) -> void:
+	_inteiro = false
+	_acao_rig = ""
+	_trava_left = 0.0
+	_ap.speed_scale = 1.0
+	if _por_cima != null:
+		_por_cima.torcer(0.0, volta)
+
+
+## Interrompido (atordoado): o braço volta para a passada; no golpe de corpo inteiro, ele leva o tranco.
 func parar_golpe() -> void:
 	if _por_cima != null:
 		_por_cima.parar()
+	if _inteiro:
+		_largar_golpe(0.3)
+		if _ap.has_animation("dano"):
+			_tocar_uma("dano", 1.0)
 	if _acao_rig == "pisar":
 		_fim_acao(&"pisar")
 
 
 func _tocar_uma(nome: String, vel: float) -> void:
+	if _inteiro:
+		_largar_golpe(0.3)
 	if _por_cima != null:
 		_por_cima.parar()  # a ação de corpo inteiro manda
 	_acao_rig = nome
@@ -749,11 +933,14 @@ func _tocar_uma(nome: String, vel: float) -> void:
 		_ap.speed_scale = 1.0  # tira o ritmo da passada
 	_ap.play(nome, MISTURA, vel)
 	_ap.seek(0.0, true)
+	_fora_ms = Time.get_ticks_msec()  # começou agora: se estiver fora da tela, não pula o tempo de antes
 
 
 func _fim_acao(nome: StringName) -> void:
 	if String(nome) != _acao_rig or _acao_rig == "morrer":
 		return
+	if _inteiro:
+		_largar_golpe(0.55)
 	_acao_rig = ""
 	var volta := "andar" if _andar_alvo > 0.5 else "parado"
 	if not _ap.has_animation(volta):
@@ -797,6 +984,9 @@ func assento(ponto: Vector3) -> Transform3D:
 
 ## Com cavaleiro na sela, as asas (se tiver) abrem para os lados e não atravessam as pernas dele.
 func com_cavaleiro(sim: bool) -> void:
+	if sim != _montado:
+		_montado = sim
+		_olhar_left = 0.0
 	if _asas == null:
 		var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D if sim and malha != null and _ap != null else null
 		if esq == null or esq.find_bone("asa_d_a") < 0:

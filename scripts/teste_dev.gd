@@ -5,6 +5,7 @@ extends Node
 ## No coop só o anfitrião usa (ele decide o mundo); os convidados recebem tudo pela rede normalmente.
 
 const BossScript = preload("res://scripts/boss.gd")
+const Elementos = preload("res://scripts/elementos.gd")
 const CHEFES := ["carapacu", "tecelao", "eco", "mae_lodo", "arauto", "silencio"]
 const VELOCIDADES := [1.0, 2.0, 4.0, 8.0]
 
@@ -16,6 +17,8 @@ var sino_imortal := false
 var sem_recarga := false
 ## Noite (ou dia) escolhida no menu para pular.
 var alvo := 2
+## Elemento do próximo colosso chamado ("?" = o do tempo de hoje, "" = o de sempre).
+var elemento := "?"
 var _vel := 0
 
 
@@ -71,7 +74,9 @@ func abrir() -> void:
 	o.append(_opt("Escolher noite: %d   (+)" % alvo, _mudar_alvo.bind(1)))
 	o.append(_opt("Ir para a noite %d%s" % [alvo, ("  ·  colosso: " + _nome_chefe(main.chefe_da_noite(alvo))) if main.chefe_da_noite(alvo) != "" else ""], _ir_para_noite))
 	o.append(_opt("Chamar um colosso agora  →", _menu_colossos))
-	o.append(_opt("Derrotar o colosso vivo" if is_instance_valid(main.colossus) else "Derrotar o colosso vivo (nenhum agora)", _derrotar_colosso, is_instance_valid(main.colossus)))
+	var vivo = main.colosso_da_vez()
+	o.append(_opt("Enfurecer o colosso vivo (metade da vida)", _enfurecer_colosso, vivo != null and vivo.fase < (3 if vivo.kind == "silencio" else 2)))
+	o.append(_opt("Derrotar o colosso vivo" if vivo != null else "Derrotar o colosso vivo (nenhum agora)", _derrotar_colosso, vivo != null))
 	o.append(_opt("Ir até a Ruína Andante (o andarilho raro)", _ruina_andante))
 	o.append(_opt("Ganhar um mascote  →", _menu_mascotes))
 	o.append(_opt("Limpar todos os monstros", _limpar_monstros))
@@ -86,7 +91,7 @@ func abrir() -> void:
 	o.append(_opt("Evento da vez  →", _menu_eventos))
 	o.append(_opt("Tempo do dia (neve, enxofre, chuva)  →", _menu_tempo))
 	o.append(_opt("Revelar o mapa inteiro", _revelar_mapa))
-	o.append(_opt("+1 nível no ofício atual", _talentos))
+	o.append(_opt("+1 nível na classe atual", _talentos))
 	o.append(_opt("+10 níveis de renome e +500 Lascas na conta", _conta))
 	o.append(_opt("Fechar", Callable()))
 	main.menu.open("Menu de teste (F1)", texto, o)
@@ -110,9 +115,10 @@ func _nome_chefe(kind: String) -> String:
 
 # ---------------------------------------------------------------- tempo
 
+## De noite para o dia: sai só o colosso. Os Enfumados ficam e continuam atacando, como no jogo.
 func _pular_fase() -> void:
 	if main.is_night:
-		_limpar_noite()
+		_tirar_colosso()
 		main._start_day()
 	else:
 		main._start_night()
@@ -134,14 +140,20 @@ func _ir_para_noite() -> void:
 	main.hud.toast("Pulou para a noite %d." % alvo)
 
 
+## Tira o colosso desta noite sem dar recompensa.
+func _tirar_colosso() -> void:
+	if not is_instance_valid(main.colossus):
+		return
+	if main.colossus.kind == "silencio":
+		main._silence(false)
+	main.colossus.queue_free()
+	main.colossus = null
+	main.hud.set_boss("")
+
+
 ## Tira os monstros e o colosso desta noite sem dar recompensa.
 func _limpar_noite() -> void:
-	if is_instance_valid(main.colossus):
-		if main.colossus.kind == "silencio":
-			main._silence(false)
-		main.colossus.queue_free()
-		main.colossus = null
-		main.hud.set_boss("")
+	_tirar_colosso()
 	main.levas.clear()
 	main.spawn_queue = 0
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -162,22 +174,47 @@ func _exit_tree() -> void:
 # ---------------------------------------------------------------- colossos e monstros
 
 func _menu_colossos() -> void:
-	var o: Array = []
+	var o: Array = [_opt("Elemento: %s  (mudar)" % _nome_elemento(), _mudar_elemento)]
 	for k in CHEFES:
-		o.append(_opt(_nome_chefe(k), _chamar.bind(k), not is_instance_valid(main.colossus)))
+		var v: String = _variante_de(k)
+		o.append(_opt(Elementos.nome_do_colosso(k, _nome_chefe(k), v), _chamar.bind(k), not is_instance_valid(main.colossus)))
 	if is_instance_valid(main.colossus):
 		o.append(_opt("Já há um colosso vivo: derrote-o primeiro.", Callable(), false))
+	o.append(_opt("%s, na Arena dela  (leva você até lá)" % _nome_chefe("sentinela"), _arena.bind("sino")))
 	o.append(_opt("Voltar", abrir))
 	main.menu.open("Chamar colosso", "Ele sai de um ninho e caminha até o Sino-Brasa, como numa noite de verdade.", o)
+
+
+func _nome_elemento() -> String:
+	return "o do tempo de hoje" if elemento == "?" else "o de sempre" if elemento == "" else Elementos.nome(elemento)
+
+
+func _mudar_elemento() -> void:
+	var ordem: Array = ["?", ""] + Elementos.ORDEM
+	elemento = ordem[(ordem.find(elemento) + 1) % ordem.size()]
+	_menu_colossos()
+
+
+func _variante_de(kind: String) -> String:
+	if elemento == "?":
+		return Elementos.variante(kind, main.tempo)
+	return elemento if Elementos.NOME_VARIANTE.has(kind) else ""
 
 
 func _chamar(kind: String) -> void:
 	if not main.is_night:
 		main._start_night()
-		if is_instance_valid(main.colossus):
-			_limpar_colosso_sem_recompensa()
-	main._spawn_boss(kind)
+		_tirar_colosso()
+	main._spawn_boss(kind, -1, _variante_de(kind))
 	main.hud.show_message("%s emergiu da névoa em %s." % [main.colossus.boss_name(), main.NINHOS[main.ninho_atual]["nome"]], 4.0)
+
+
+## A Sentinela não sai de ninho: espera na Arena da Terra do Sino. Abre o portal e entra, mesmo que ela já tenha caído.
+func _arena(id: String) -> void:
+	for k in 3:
+		Game.unlocks["encaixe:%s:%d" % [id, k]] = true
+	Game.unlocks.erase("arena:" + id)
+	main.exploracao.entrar(main.player, id)
 
 
 ## Chama a andarilha rara (se for noite, amanhece antes) e leva você para perto dela.
@@ -208,18 +245,28 @@ func _mascote(id: String) -> void:
 		main.mascotes.ganhar(id)
 
 
-func _limpar_colosso_sem_recompensa() -> void:
-	if main.colossus.kind == "silencio":
-		main._silence(false)
-	main.colossus.queue_free()
-	main.colossus = null
-
-
 ## Tira as defesas (carapaça, fios, escudo, divisões) e derruba: o colosso cai com todas as recompensas.
-func _derrotar_colosso() -> void:
-	var c = main.colossus
-	if not is_instance_valid(c):
+## Deixa a vida no ponto da virada: a fúria (ou o próximo ato do Silêncio) sem precisar bater até lá.
+func _enfurecer_colosso() -> void:
+	var c = main.colosso_da_vez()
+	if c == null:
 		return
+	_tirar_defesas(c)
+	var vira: float = (BossScript.SILENCIO_ATO2 if c.fase == 1 else BossScript.SILENCIO_ATO3) if c.kind == "silencio" else BossScript.FASE2_VIDA
+	c.health = minf(c.health, c.max_health * vira + 1.0)
+	c.take_hit(40.0, null)
+
+
+func _derrotar_colosso() -> void:
+	var c = main.colosso_da_vez()
+	if c == null:
+		return
+	_tirar_defesas(c)
+	c.splits_done = 3
+	c.take_hit(c.health * 4.0 + 99999.0, null)
+
+
+func _tirar_defesas(c) -> void:
 	if c.shell_hp > 0.0:
 		c.shell_hp = 0.0
 		c._crack_shell()
@@ -228,9 +275,7 @@ func _derrotar_colosso() -> void:
 			a.queue_free()
 	c.anchors.clear()
 	c.shield = 0
-	c.splits_done = 3
 	c.tuned_left = 1.0
-	c.take_hit(c.health * 4.0 + 99999.0, null)
 
 
 func _limpar_monstros() -> void:
@@ -279,8 +324,7 @@ func _menu_armas() -> void:
 
 func _pegar_arma(id: String) -> void:
 	Game.unlocks["arma:" + id] = true
-	main.player.weapon_id = id
-	main.player.apply_loadout()
+	main.player.equipar(id)
 	main.hud.toast("Na mão: %s." % Game.WEAPONS[id]["nome"])
 
 
@@ -347,6 +391,7 @@ func _menu_tempo() -> void:
 	var o: Array = [_opt("Tempo normal", _tempo_do_dia.bind(""))]
 	for id in main.TempoScript.TIPOS:
 		o.append(_opt(String(main.TempoScript.TIPOS[id]["nome"]), _tempo_do_dia.bind(id)))
+	o.append(_opt(String(main.TempoScript.TROVOADA["nome"]), _tempo_do_dia.bind("trovoada")))
 	o.append(_opt("Terminar a mudança do mapa agora", main.clima.pular))
 	o.append(_opt("Voltar", abrir))
 	main.menu.open("Tempo do dia", "O mapa muda aos poucos (uns 40 s). A última opção pula direto para o fim.", o)

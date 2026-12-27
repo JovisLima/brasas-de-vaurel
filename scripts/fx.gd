@@ -5,7 +5,7 @@ extends Node
 const RATE := 22050
 const VOICES := 12
 
-## Sons gravados (CC0, ver assets/sons/CREDITOS.md): nome -> quantas variações há (nome_1.ogg, nome_2.ogg...).
+## Sons gravados (quase todos CC0, ver assets/sons/CREDITOS.md): nome -> quantas variações há (nome_1.ogg, nome_2.ogg...).
 const ARQUIVOS := {"acerto": 4, "agua": 1, "bruto": 3, "clique": 2, "colosso": 3, "estrondo": 1, "forja": 1, "golpe": 3,
 	"lodo": 3, "madeira": 3, "metal": 1, "moedas": 1, "monstro": 5, "pano": 1, "passo_pedra": 6, "passo_terra": 6,
 	"pedra": 3, "portao_abre": 1, "portao_golpe": 1, "sino_gongo": 1, "sombra": 2,
@@ -13,26 +13,57 @@ const ARQUIVOS := {"acerto": 4, "agua": 1, "bruto": 3, "clique": 2, "colosso": 3
 	"passo_agua": 2, "impacto_carne": 5, "impacto_pesado": 4,
 	# bichos da vila e do caminho (bichos_vila.gd, enemy.gd) e o mato que mexe (natureza_viva.gd)
 	"galinha": 2, "galinha_susto": 1, "corvo": 2, "asas": 1, "gato": 1, "cao": 2, "carneiro": 1, "mato": 1,
+	# trovoada (tempo.gd)
+	"trovao": 2,
+	# ataques elementais dos colossos (vfx_elementos.gd)
+	"raio_cai": 2, "gelo_brota": 2, "fogo_brota": 2, "agua_onda": 2, "agua_jorro": 2, "terra_brota": 2, "sombra_brota": 2,
+	# chuva na vila: fogo que se apaga e que pega, o arco dos vigias (fogos_vila.gd, vigia.gd) e as portas (abrigo.gd)
+	"chiado": 3, "acende": 3, "arco_puxa": 2, "arco_solta": 2, "flecha_fogo": 2, "porta_abre": 2, "porta_fecha": 2,
+	"bate_porta": 2,
 	# magias das armas (mg_*): Especiais, Supremas e passivas; tocadas por HabArma.visual (ver HabArma.SONS)
 	"mg_corte_brasa": 1, "mg_explosao_brasa": 1, "mg_casco": 1, "mg_muralha": 1, "mg_afundar": 1, "mg_mare_lodo": 1,
 	"mg_fio_curador": 1, "mg_tear": 1, "mg_coragem": 1, "mg_dobre": 1, "mg_chuva": 1, "mg_fonte": 1,
 	"mg_profano_acumulo": 1, "mg_profano_orbe": 1, "mg_profano_explosao": 1, "mg_profano_morte": 1, "mg_chama_profana": 1,
-	"mg_chama": 1, "mg_gelo": 1, "mg_sal": 3, "mg_critico": 1, "mg_fio": 1, "mg_respingo": 3, "mg_badalada": 1, "mg_onda_sal": 1}
+	"mg_chama": 1, "mg_gelo": 1, "mg_sal": 3, "mg_critico": 1, "mg_fio": 1, "mg_respingo": 3, "mg_badalada": 1, "mg_onda_sal": 1,
+	# orbes pegas (drops.gd) e portais (portal_vfx.gd, portais.gd); o sininho da XP e os tinidos do cristal estão no mesmo dó
+	"orbe_xp": 1, "orbe_cristal": 3, "orbe_brasa": 3, "orbe_coisa": 3, "portal_abre": 2, "portal_fecha": 2, "portal_passa": 2, "portal_zumbido": 1,
+	# golpes do jogador (sons_golpes.gd): o elemento da arma no ataque pesado e a energia subindo enquanto ele é segurado
+	"el_terra": 1, "el_fogo": 1, "el_gelo": 1, "el_agua": 1, "el_raio": 1, "el_sombra": 1, "el_lodo": 1, "el_sino": 1, "carga": 1,
+	# habilidades das classes (HabArma.SONS)
+	"hab_onda_choque": 1, "hab_bigorna": 1, "hab_funda": 1, "hab_chuva_pedras": 1, "hab_circulo_sal": 1, "hab_socorro": 1, "hab_nevoa": 1,
+	"hab_reparo": 1, "hab_laco": 1, "hab_rede": 1, "hab_cancao": 1, "hab_refrao": 1, "hab_armar": 1, "hab_muralha_viva": 1,
+	# colossos (vfx_golpes/<colosso>.gd): voz do esforço, fúria, morte e o que é só de cada um; o passo e o braço no ar são de todos
+	"eco_voz": 3, "eco_furia": 1, "eco_morte": 1, "eco_puxa": 1, "eco_rocha": 2,
+	"sentinela_voz": 2, "sentinela_furia": 1, "sentinela_morte": 1, "sentinela_sino": 1, "sentinela_laje": 2,
+	"carapacu_voz": 3, "carapacu_furia": 1, "carapacu_morte": 1, "carapacu_gelo": 2, "carapacu_pinca": 1, "carapacu_desaba": 1,
+	"tecelao_voz": 3, "tecelao_furia": 1, "tecelao_morte": 1, "tecelao_fio": 2, "tecelao_queima": 1,
+	"arauto_voz": 4, "arauto_furia": 1, "arauto_morte": 1, "arauto_sino": 1, "arauto_martelo": 2,
+	"mae_lodo_voz": 3, "mae_lodo_furia": 1, "mae_lodo_morte": 1, "mae_lodo_jorro": 2, "mae_lodo_corpo": 1,
+	"silencio_voz": 3, "silencio_furia": 1, "silencio_morte": 1, "silencio_vazio": 1, "silencio_corte": 2, "silencio_baque": 1,
+	"colosso_passo": 3, "colosso_vento": 3}
 ## Camadas: tocar um som também toca este outro junto (nome, volume relativo, afinação).
 const CAMADAS := {"impacto": ["acerto", 0.0, 1.0], "sino": ["sino_gongo", -4.0, 0.5], "bau": ["moedas", -8.0, 1.0], "construir": ["madeira", -4.0, 0.8]}
 const VOZES_3D := 10
+## Colosso: vozes só dele (o combate em volta não corta o rugido no meio), que se ouvem de bem mais longe.
+const VOZES_COLOSSO := 12
 
 var sounds := {}
 ## nome -> Array de AudioStream (variações gravadas).
 var gravados := {}
+## nome -> a variação que tocou por último.
+var _ultima := {}
 var players: Array[AudioStreamPlayer] = []
 var players_3d: Array[AudioStreamPlayer3D] = []
 var next_3d := 0
+var players_colosso: Array[AudioStreamPlayer3D] = []
+var next_colosso := 0
 var next_voice := 0
 ## Quadro em que o som de clique tocou por último (scripts/movimento.gd não repete o clique da tela).
 var quadro_do_clique := -1
 var trauma := 0.0
 var shake_time := 0.0
+var _tranco := Vector2.ZERO
+var _lenta: Tween
 ## Nó 3D onde as partículas são criadas (a cena principal se registra aqui).
 var world: Node3D
 ## Vibração do controle e cursor (scripts/entrada.gd).
@@ -42,6 +73,10 @@ var entrada = preload("res://scripts/entrada.gd").new()
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(entrada)
+	# golpe, assobio, elemento e grito no mesmo instante passam do teto; sem isto o som sai rachado
+	var teto := AudioEffectHardLimiter.new()
+	teto.ceiling_db = -0.5
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), teto)
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Master"
@@ -66,8 +101,23 @@ func _carregar_gravados() -> void:
 func _stream(nome: String) -> AudioStream:
 	if gravados.has(nome):
 		var l: Array = gravados[nome]
-		return l[randi() % l.size()]
+		# a mesma gravação não sai duas vezes seguidas
+		var i := randi() % l.size()
+		if l.size() > 1 and i == int(_ultima.get(nome, -1)):
+			i = (i + 1) % l.size()
+		_ultima[nome] = i
+		return l[i]
 	return sounds.get(nome)
+
+
+## O som gravado `nome` para tocar em laço (cópia: o original segue tocando uma vez só); null se não existe.
+func em_laco(nome: String) -> AudioStream:
+	if not gravados.has(nome):
+		return null
+	var st: AudioStream = gravados[nome][0].duplicate()
+	if "loop" in st:
+		st.loop = true
+	return st
 
 
 # ---------------------------------------------------------------- síntese
@@ -132,6 +182,17 @@ func _bell(length: float, base: float, gain: float = 0.5) -> PackedFloat32Array:
 	return out
 
 
+## Nós dos dedos na madeira, uma batida em cada tempo (s).
+func _batidas(tempos: Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for t in tempos:
+		var toque := PackedFloat32Array()
+		toque.resize(int(float(t) * RATE))
+		toque.append_array(_mix(_tone(0.13, 260.0, 190.0, 0.03, 0.7), _noise(0.08, 2200.0, 0.001, 0.015, 0.4)))
+		out = _mix(out, toque)
+	return out
+
+
 func _mix(a: PackedFloat32Array, b: PackedFloat32Array) -> PackedFloat32Array:
 	var n := maxi(a.size(), b.size())
 	var out := PackedFloat32Array()
@@ -160,6 +221,15 @@ func _build_sounds() -> void:
 	sounds["ganhou"] = _to_stream(_mix(_bell(1.1, 660.0, 0.22), _tone(0.5, 990.0, 1320.0, 0.16, 0.2)))
 	sounds["cuspe"] = _to_stream(_noise(0.25, 1500.0, 0.01, 0.07, 0.5))
 	sounds["habilidade"] = _to_stream(_mix(_tone(0.6, 120.0, 40.0, 0.2, 0.9), _bell(0.6, 440.0, 0.15)))
+	# chuva na vila: fogo que se apaga e que pega, portas das casas e o arco dos vigias
+	sounds["chiado"] = _to_stream(_mix(_noise(1.5, 6500.0, 0.02, 0.38, 0.3), _noise(1.2, 1300.0, 0.05, 0.25, 0.35)))
+	sounds["acende"] = _to_stream(_mix(_noise(1.0, 650.0, 0.07, 0.26, 0.9), _noise(0.5, 5000.0, 0.01, 0.09, 0.18)))
+	sounds["flecha_fogo"] = _to_stream(_noise(0.8, 1500.0, 0.18, 0.2, 0.55))
+	sounds["arco_puxa"] = _to_stream(_mix(_tone(0.4, 95.0, 170.0, 0.2, 0.16, true), _noise(0.4, 900.0, 0.15, 0.15, 0.2)))
+	sounds["arco_solta"] = _to_stream(_mix(_tone(0.3, 190.0, 125.0, 0.06, 0.7), _noise(0.16, 3800.0, 0.002, 0.03, 0.45)))
+	sounds["porta_abre"] = _to_stream(_mix(_tone(0.5, 150.0, 260.0, 0.2, 0.12, true), _noise(0.5, 700.0, 0.1, 0.2, 0.3)))
+	sounds["porta_fecha"] = _to_stream(_mix(_tone(0.22, 130.0, 80.0, 0.05, 0.8), _noise(0.2, 1500.0, 0.001, 0.04, 0.5)))
+	sounds["bate_porta"] = _to_stream(_batidas([0.0, 0.17, 0.34]))
 
 
 # ---------------------------------------------------------------- som
@@ -184,21 +254,37 @@ func play(sound_name: String, volume_db: float = 0.0, pitch_var: float = 0.08, p
 
 ## Som no mundo: soa mais baixo longe da câmera e vem do lado certo (passos dos outros, portões, monstros).
 func play_em(sound_name: String, pos: Vector3, volume_db: float = 0.0, pitch_var: float = 0.08, pitch: float = 1.0) -> void:
+	next_3d = (next_3d + 1) % VOZES_3D
+	_tocar_em(players_3d, VOZES_3D, next_3d, 7.0, 55.0, sound_name, pos, volume_db, pitch_var, pitch)
+
+
+## Som de um colosso: o mesmo que play_em, com alcance de quem tem dez metros de altura (perto dele a câmera fica a uns 30 m).
+func play_colosso(sound_name: String, pos: Vector3, volume_db: float = 0.0, pitch_var: float = 0.05, pitch: float = 1.0) -> void:
+	next_colosso = (next_colosso + 1) % VOZES_COLOSSO
+	_tocar_em(players_colosso, VOZES_COLOSSO, next_colosso, 26.0, 170.0, sound_name, pos, volume_db, pitch_var, pitch)
+
+
+## Toca numa voz do grupo `vozes`, a partir da `qual`. `unidade`: distância (m) em que o som ainda está inteiro; `alcance`: onde ele some.
+func _tocar_em(vozes: Array[AudioStreamPlayer3D], quantas: int, qual: int, unidade: float, alcance: float, sound_name: String, pos: Vector3, volume_db: float, pitch_var: float, pitch: float) -> void:
 	var st := _stream(sound_name)
 	var root := _scene()
 	if st == null or root == null or not root is Node3D:
 		return
-	if players_3d.is_empty() or not is_instance_valid(players_3d[0]) or players_3d[0].get_parent() != root:
-		players_3d.clear()
-		for i in VOZES_3D:
+	if vozes.is_empty() or not is_instance_valid(vozes[0]) or vozes[0].get_parent() != root:
+		vozes.clear()
+		for i in quantas:
 			var a := AudioStreamPlayer3D.new()
-			a.unit_size = 7.0
-			a.max_distance = 55.0
+			a.unit_size = unidade
+			a.max_distance = alcance
 			a.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 			root.add_child(a)
-			players_3d.append(a)
-	var p := players_3d[next_3d]
-	next_3d = (next_3d + 1) % VOZES_3D
+			vozes.append(a)
+	# uma voz livre; só com todas ocupadas é que uma (a da vez) se cala para esta tocar
+	var p := vozes[qual]
+	for i in quantas:
+		if not vozes[(qual + i) % quantas].playing:
+			p = vozes[(qual + i) % quantas]
+			break
 	p.global_position = pos
 	p.stream = st
 	p.volume_db = volume_db
@@ -381,6 +467,7 @@ func embers(parent: Node3D, offset: Vector3, radius: float = 0.6, amount: int = 
 	var p := CPUParticles3D.new()
 	p.amount = amount
 	p.lifetime = 2.2
+	p.add_to_group("particulas_fixas")  # para quando está fora da tela (particulas_fixas.gd)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = radius
 	p.direction = Vector3.UP
@@ -388,9 +475,12 @@ func embers(parent: Node3D, offset: Vector3, radius: float = 0.6, amount: int = 
 	p.initial_velocity_min = 0.6
 	p.initial_velocity_max = 1.4
 	p.gravity = Vector3(0, 0.3, 0)
+	# uma brasa tem uns 4 pixels na tela: com a malha padrão eram 4 mil triângulos em cada uma
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.04
 	mesh.height = 0.08
+	mesh.radial_segments = 8
+	mesh.rings = 4
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(1.0, 0.55, 0.15)
 	m.emission_enabled = true
@@ -406,6 +496,7 @@ func embers(parent: Node3D, offset: Vector3, radius: float = 0.6, amount: int = 
 	ramp.set_color(1, Color(1, 1, 1, 0))
 	p.color_ramp = ramp
 	p.position = offset
+	p.add_to_group("brasas_no_ar")  # as da vila se apagam na chuva (fogos_vila.gd)
 	parent.add_child(p)
 	return p
 
@@ -491,6 +582,7 @@ func fogo(parent: Node3D, offset: Vector3, tam: float = 0.8, luz: bool = false, 
 	var raiz := Node3D.new()
 	raiz.name = "Fogo"
 	raiz.position = offset
+	raiz.add_to_group("chamas")
 	parent.add_child(raiz)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _malha_fogo
@@ -548,6 +640,7 @@ func float_text(pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.6)) -
 	var tw := l.create_tween()
 	tw.tween_property(l, "global_position", l.global_position + Vector3(0, 1.4, 0), 0.9)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.9).set_delay(0.3)
+	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.8).set_delay(0.3)  # senão a letra some e fica o contorno
 	tw.tween_callback(l.queue_free)
 
 
@@ -557,7 +650,7 @@ var _numeros_recentes: Array = []
 
 
 ## Número de dano que pula do alvo (só na tela de quem vê; não vai pela rede).
-func numero(pos: Vector3, valor: float, forte: bool = false) -> void:
+func numero(pos: Vector3, valor: float, forte: bool = false, eficacia: int = 0, cor: Color = Color.WHITE, nota: String = "") -> void:
 	if not bool(Game.settings.get("numeros", true)):
 		return
 	var root := _scene()
@@ -566,9 +659,15 @@ func numero(pos: Vector3, valor: float, forte: bool = false) -> void:
 	var l := Label3D.new()
 	l.text = str(int(round(valor)))
 	l.modulate = Color(1.0, 0.85, 0.35) if forte else Color(1.0, 0.97, 0.9)
+	l.font_size = 52 if forte else 36
+	if eficacia > 0:
+		l.modulate = cor.lightened(0.15)
+		l.font_size = 60 if forte else 46
+	elif eficacia < 0:
+		l.modulate = Color(0.66, 0.64, 0.62)
+		l.font_size = 40 if forte else 30
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
-	l.font_size = 52 if forte else 36
 	l.outline_size = 12
 	l.pixel_size = 0.01
 	l.font = load("res://scripts/tema.gd").fonte(true, 700)
@@ -589,10 +688,22 @@ func numero(pos: Vector3, valor: float, forte: bool = false) -> void:
 	var lado := (0.95 + 0.25 * (faixa / 2 % 2)) * (1.0 if faixa % 2 == 0 else -1.0)
 	l.global_position = pos + Vector3(lado, 1.3 + 0.62 * (faixa / 2), 0)
 	l.scale = Vector3.ONE * 1.6
+	if nota != "":
+		var n := l.duplicate() as Label3D
+		n.text = nota
+		n.font_size = 26
+		n.position = Vector3.ZERO
+		n.scale = Vector3.ONE
+		n.offset = Vector2(0, 40)
+		l.add_child(n)
+		var tn := n.create_tween().set_parallel()
+		tn.tween_property(n, "modulate:a", 0.0, 0.3).set_delay(0.4)
+		tn.tween_property(n, "outline_modulate:a", 0.0, 0.25).set_delay(0.4)
 	var tw := l.create_tween()
 	tw.tween_property(l, "scale", Vector3.ONE, 0.12)
 	tw.parallel().tween_property(l, "global_position", l.global_position + Vector3(lado * 0.35, 0.9, 0), 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.3).set_delay(0.4)
+	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.25).set_delay(0.4)
 	tw.tween_callback(l.queue_free)
 
 
@@ -661,6 +772,34 @@ func pausa_acerto(nos: Array, segundos: float) -> void:
 
 # ---------------------------------------------------------------- câmera
 
+var _abafador: AudioEffectLowPassFilter
+var _abafando: Tween
+
+
+## O mundo inteiro fica abafado, como debaixo d'água, para quem está a menos de `alcance` m de `pos`: fecha em `sobe` s,
+## segura `fica` s e abre em `some` s.
+func abafar(pos: Vector3, sobe: float, fica: float, some: float, alcance: float = 34.0) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam != null and cam.global_position.distance_to(pos) > alcance + 14.0:
+		return
+	var bus := AudioServer.get_bus_index("Master")
+	if _abafador == null:
+		_abafador = AudioEffectLowPassFilter.new()
+		_abafador.cutoff_hz = 18000.0
+		_abafador.resonance = 0.35
+		AudioServer.add_bus_effect(bus, _abafador, 0)
+	AudioServer.set_bus_effect_enabled(bus, 0, true)
+	if _abafando != null:
+		_abafando.kill()
+	_abafando = create_tween()
+	# em oitavas: assim o ouvido sente fechar por igual
+	var oitava := func(k: float) -> void: _abafador.cutoff_hz = pow(2.0, k)
+	_abafando.tween_method(oitava, log(_abafador.cutoff_hz) / log(2.0), 8.2, maxf(0.05, sobe)).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	_abafando.tween_interval(fica)
+	_abafando.tween_method(oitava, 8.2, 14.1, maxf(0.05, some)).set_ease(Tween.EASE_IN)
+	_abafando.tween_callback(func() -> void: AudioServer.set_bus_effect_enabled(bus, 0, false))
+
+
 ## Tremor de câmera (e vibração do controle): 0.2 leve, 0.5 forte, 1.0 máximo.
 func shake(amount: float) -> void:
 	entrada.vibrar(amount)
@@ -669,12 +808,32 @@ func shake(amount: float) -> void:
 	trauma = minf(1.0, trauma + amount)
 
 
+## Um tranco só da câmera, para o lado `para` do mundo (`forca` 0 a 1); volta sozinho em ~0,3 s.
+func tranco(para: Vector3, forca: float) -> void:
+	entrada.vibrar(forca * 0.6)
+	if bool(Game.settings["tremor"]):
+		_tranco = (_tranco + Vector2(para.x, -para.z) * 0.9 * forca).limit_length(1.2)
+
+
+## Câmera lenta curta: `dura` segundos de relógio parada em `escala` e outros tantos voltando. Só para quem joga
+## sozinho: em grupo o tempo é de todos.
+func camera_lenta(escala: float, dura: float) -> void:
+	if not Rede.solo() or (_lenta != null and _lenta.is_running()):
+		return
+	var normal := Engine.time_scale
+	Engine.time_scale = normal * escala
+	_lenta = create_tween().set_ignore_time_scale()
+	_lenta.tween_interval(dura)
+	_lenta.tween_method(func(k: float) -> void: Engine.time_scale = normal * k, escala, 1.0, dura)
+
+
 func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
 	trauma = maxf(0.0, trauma - delta * 1.8)
 	shake_time += delta * 40.0
+	_tranco *= exp(-9.0 * delta)
 	var power := trauma * trauma
-	cam.h_offset = sin(shake_time * 1.3) * 0.5 * power
-	cam.v_offset = cos(shake_time * 1.7) * 0.5 * power
+	cam.h_offset = sin(shake_time * 1.3) * 0.5 * power + _tranco.x
+	cam.v_offset = cos(shake_time * 1.7) * 0.5 * power + _tranco.y

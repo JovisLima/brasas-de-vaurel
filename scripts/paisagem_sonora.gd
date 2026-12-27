@@ -91,8 +91,8 @@ func badalar() -> void:
 
 ## 0 = colosso longe de tudo, 1 = colosso no Sino ou em cima de você.
 func intensidade_alvo() -> float:
-	var c = main.colossus
-	if c == null or not is_instance_valid(c) or main.state != "playing":
+	var c = main.colosso_da_vez()
+	if c == null or main.state != "playing":
 		return 0.0
 	var cp: Vector3 = c.global_position
 	var perto_sino := 1.0 - clampf((Util.flat_dist(cp, Vector3.ZERO) - COLOSSO_PERTO) / (COLOSSO_LONGE - COLOSSO_PERTO), 0.0, 1.0)
@@ -161,6 +161,6 @@ static func acerto(alvos: Array, forte: bool, pos: Vector3, remoto: bool) -> voi
 	if remoto:
 		Fx.play_em(som, pos, -2.0, 0.12)
 		return
-	Fx.play(som, -3.0 if not forte else 0.0, 0.12)
+	Fx.play(som, -8.0 if not forte else -4.0, 0.12)
 	if derrubou:
 		Fx.play("impacto_pesado", -4.0, 0.05, 0.7)

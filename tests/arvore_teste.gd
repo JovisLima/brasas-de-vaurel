@@ -1,4 +1,5 @@
 ## Teste dos nós 6 a 10 da árvore de habilidades (os 50 da expansão): cada um muda o que promete.
+## Os 20 do Baluarte (galhos Lâmina e Muralha) estão em tests/classes_teste.tscn; aqui só as regras gerais deles.
 ## Uso: godot --headless --path . res://tests/arvore_teste.tscn   (termina com "ARVORE OK" ou a lista de falhas)
 extends Node
 
@@ -74,8 +75,6 @@ func perdeu(e, obra: bool = false) -> float:
 func _run() -> void:
 	await espera(3.0)
 	main.menu.close()
-	if main.tela_principal:
-		main.tela_principal.esconder()
 	p = main.player
 	main._choose_oficio(p, "fundidor", true)
 	main.begin_season()
@@ -83,9 +82,9 @@ func _run() -> void:
 	main.cenas.pular()
 	main.menu.close()
 	main.phase_left = 99999.0
-	# regras: 8 ofícios, 10 nós por galho, 23 pontos, todo efeito é usado em algum lugar
+	# regras: 9 classes, 10 nós por galho, 23 pontos, todo efeito é usado em algum lugar
 	var codigo := ""
-	for a in ["player", "enemy", "structure", "main"]:
+	for a in ["player", "enemy", "structure", "main", "baluarte"]:
 		codigo += FileAccess.get_file_as_string("res://scripts/%s.gd" % a)
 	for of in P.OFICIO:
 		var gs: Dictionary = P.galhos(of)
@@ -220,6 +219,7 @@ func _run() -> void:
 	for i in 10:
 		bando.append(alvo(3.0 + i))
 	p._use_skill2()
+	await espera(0.3)  # as pedras levam um instante para cair
 	check(bando.filter(func(b): return perdeu(b) > 0.0).size() == 8, "Chuva Grossa acerta 8")
 	check(int(p.dados_da_mira("skill2")["max"]) == 8, "a mira mostra os 8 alvos da Chuva Grossa")
 	check(bando[0].lento_left > 2.5, "Pedras Pesadas")
@@ -235,7 +235,7 @@ func _run() -> void:
 	# ---------- Curandeira
 	com("curandeira", ["o6", "o8"])
 	p._use_skill()
-	var circ = main.get_children().filter(func(c): return c.get("ring_mesh") != null and c.get("duration") != null).back()
+	var circ = main.get_children().filter(func(c): return c.get("radius") != null and c.get("duration") != null).back()
 	check(is_equal_approx(circ.radius, 5.5) and is_equal_approx(circ.duration, 9.0), "Círculo Largo e Sal Demorado")
 	circ.free()
 	com("curandeira", ["o3", "o9", "o7"])

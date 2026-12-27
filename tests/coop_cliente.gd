@@ -1,12 +1,16 @@
 ## Teste do coop, lado do convidado. Conecta no anfitrião de tests/coop_host.tscn (ver tests/coop.sh).
-## O anfitrião manda a semente e o jogo recarrega esta cena: a segunda vez já é dentro do mundo.
+## Começa no lobby; quando o anfitrião aperta JOGAR, a semente chega e o jogo recarrega esta cena já dentro do mundo.
+## No fim, a partida volta para o lobby e a cena recarrega de novo.
 extends Node
 
 const PORTA := 24690
+## Emote que avisa o anfitrião que o convidado já conferiu tudo.
+const FIM_DA_PARTE := 3
 
 const PilotoDoma = preload("res://tests/piloto_doma.gd")
 var main
-var failures: PackedStringArray = []
+static var failures: PackedStringArray = []
+static var jogou := false
 
 
 func _ready() -> void:
@@ -23,29 +27,72 @@ func _ready() -> void:
 	Save.account["pintura"] = "pintura_cobre"
 	Save.account["lascas"] = 0
 	Save.account["titulo"] = "veterano"
-	# o personagem do convidado vem da conta dele: Batedor nível 5, escolhido na tela principal
+	# o personagem do convidado vem da conta dele: Batedor. O nível é o desta partida, em que ele já esteve
+	# (nível 5); a partida só é conhecida na segunda vez, quando o anfitrião já mandou o id
 	Save.account["oficio"] = "batedor"
-	Save.account["progresso"] = {"batedor": {"xp": load("res://scripts/progressao.gd").xp_total(5), "arvore": []}}
+	var P0 = load("res://scripts/progressao.gd")
+	Save.account["partidas"] = {} if Rede.partida == "" else {Rede.partida: {"oficio": "batedor", "progresso": {"batedor": {"xp": P0.xp_total(5), "arvore": []}}}}
 	get_tree().create_timer(560.0, true, false, true).timeout.connect(func():
 		print("COOP CLIENTE FALHOU: tempo esgotado")
 		get_tree().quit(2))
 	if Rede.semente == 0:
-		# primeira vez: conecta e espera o anfitrião mandar a semente (a cena recarrega)
-		await get_tree().create_timer(2.0, true, false, true).timeout
-		# entra pelo código da sala, como o jogador faria
-		var codigo: String = Rede.CodigoSala.codificar("127.0.0.1")
-		var err := Rede.entrar(Rede.endereco_de(codigo.to_lower()), PORTA)
-		print("CLIENTE conectando: ", err)
-		# o anfitrião pode estar montando o mapa ainda (fica sem responder): tenta de novo
-		while is_inside_tree() and Rede.semente == 0:
-			await get_tree().create_timer(3.0, true, false, true).timeout
-			if is_inside_tree() and Rede.semente == 0 and Rede.modo != "cliente":
-				print("CLIENTE tentando de novo")
-				Rede.entrar(Rede.endereco_de(codigo.to_lower()), PORTA)
+		if not jogou:
+			Save.account["capa"] = ""
+			Save.account["nome"] = "Convidado Teste"
+		var lobby = load("res://scenes/lobby.tscn").instantiate()
+		add_child(lobby)
+		if jogou:
+			_de_volta.call_deferred(lobby)
+		else:
+			_sala.call_deferred(lobby)
 		return
+	jogou = true
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	_run.call_deferred()
+
+
+## No lobby: aceita o convite, vê o anfitrião no palco, troca de capa, acena, fala e fica pronto. O anfitrião começa.
+func _sala(lobby) -> void:
+	lobby.porta = PORTA
+	await wait(1.0)
+	# o convite chega como mensagem; o código vira o endereço do anfitrião
+	var onde: Array = lobby.enderecos_de("Vem jogar Vaurel: The Last Bell comigo!\nSala: %s" % Rede.CodigoSala.codificar("127.0.0.1").to_lower())
+	check(onde == ["127.0.0.1"], "o código do convite vira o endereço do anfitrião")
+	for i in 8:
+		lobby.aceitar(onde)
+		if await ate(func(): return Rede.sala.membros.size() == 2, 15.0):
+			break
+	var eu := Rede.meu_id()
+	check(Rede.sala.membros.size() == 2 and eu != 1, "entrar na sala pelo convite")
+	if eu == 1:
+		_fim()
+		return
+	await wait(0.3)
+	var palco = lobby.palco
+	check(palco.bonecos.size() == 2 and palco.bonecos[1].personagem == "m;cabelo_04;preto;pele3" and palco.bonecos[1].oficio == "fundidor", "o convidado vê o anfitrião no palco")
+	check(palco.bonecos[eu].position.x == 0.0 and not lobby.menu.is_open, "cada um se vê no meio do próprio palco")
+	check(not lobby.mando() and String(lobby.escolha().get("tipo", "")) == "nova", "quem escolhe a partida é o anfitrião")
+	Save.account["capa"] = "capa_vinho"
+	lobby._apply_cosmetic()
+	Rede.sala.pedir_aceno(1)
+	Rede.sala.pedir_fala("vamos!")
+	check(await ate(func(): return Rede.sala.membros[eu]["capa"] == "capa_vinho", 10.0), "a sala inteira recebe a capa nova")
+	check(await ate(func(): return String(lobby.escolha().get("dificuldade", "")) == "chama_firme", 10.0), "a dificuldade escolhida aparece para o convidado")
+	lobby.jogar()
+	check(lobby.pronto and not lobby.comecando, "no convidado, o botão grande avisa que ele está pronto")
+
+
+## A partida acabou: a sala está de pé e o convidado vai embora dela.
+func _de_volta(lobby) -> void:
+	check(await ate(func(): return Rede.cliente() and Rede.sala.membros.size() == 2, 30.0) and not lobby.pronto, "o convidado volta ao lobby na mesma sala")
+	lobby.jogar()
+	# só vai embora depois de o anfitrião responder: se ele ainda está montando o lobby, o "pronto" e a saída chegavam juntos
+	await ate(func(): return bool(Rede.sala.membros.get(Rede.meu_id(), {}).get("pronto", false)), 30.0)
+	await wait(2.0)
+	lobby.sair_da_sala()
+	check(Rede.solo() and lobby.palco.bonecos.size() == 1, "sair da sala deixa o convidado sozinho no próprio lobby")
+	_fim()
 
 
 func check(cond: bool, what: String) -> void:
@@ -116,7 +163,9 @@ func _run() -> void:
 	p.global_position += Vector3(3, 0, 0)
 	p.facing = Vector3(1, 0, 0)
 	p.visual.rotation.y = -PI / 2.0
-	check(await ate(func(): return _perto() != 0, 20.0), "Enfumado do anfitrião aparece no convidado")
+	# o anfitrião prepara um bocado de coisas antes de pôr o Enfumado: numa máquina lenta passa de 20 s, e o convidado
+	# seguia adiantado até o fim (o Enfumado nascia na frente dele já na prova da funda e levava o tiro)
+	check(await ate(func(): return _perto() != 0, 90.0), "Enfumado do anfitrião aparece no convidado")
 	var alvo_id: int = _perto()
 	var tentativas := 0
 	while main.inimigos_rede.has(alvo_id) and tentativas < 40:
@@ -205,6 +254,9 @@ func _run() -> void:
 		check(await ate(func(): return main.menu.is_open and not main.menu.title_label.text.contains("(1/5)"), 20.0), "o convidado conversa com o viajante da estrada")
 		main.menu.close()
 	check(await ate(func(): return p.refeicao == "caldo", 15.0), "banquete do anfitrião chega ao convidado")
+	check(await ate(func():
+		var ids: Array = main.hud.faixa_efeitos.efeitos.map(func(e): return e["id"])
+		return ids.has("escudo") and ids.has("refeicao"), 15.0), "os efeitos que o anfitrião calcula aparecem no HUD do convidado")
 	# pets e montarias: doma um Brasalisco e monta
 	var bra = null
 	for id in main.montarias.rede:
@@ -273,7 +325,7 @@ func _run() -> void:
 	p._interagir()
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Árvore de habilidades", 10.0), "Altar abre a árvore do convidado")
 	check(apertar("aprender Braço Firme"), "aprender o primeiro nó")
-	check(await ate(func(): return p.arvore == ["c1"] and Array(Save.account["progresso"]["batedor"]["arvore"]) == ["c1"], 10.0), "a árvore fica na conta do convidado")
+	check(await ate(func(): return p.arvore == ["c1"] and Array(Save.account["partidas"][Rede.partida]["progresso"]["batedor"]["arvore"]) == ["c1"], 10.0), "a árvore fica na conta do convidado, na partida")
 	main.menu.close()
 	p.skill2_cd = 1000.0  # conferido no fim, depois que o anfitrião adiantar a R
 	# Serraria do anfitrião aparece aqui e rende para o estoque de todos
@@ -354,7 +406,17 @@ func _run() -> void:
 	check(await ate(func(): return main.bencaos.size() == 1, 15.0), "bênção escolhida chega ao convidado")
 	check(await ate(func(): return main.sem_fim and main.day == 21 and main.state == "playing", 15.0), "Modo Sem Fim chega ao convidado")
 	check(main.texto_dia().contains("Sem Fim"), "convidado vê o Modo Sem Fim no topo")
-	check(await ate(func(): return main.hud.boss_box.visible and main.hud.boss_nome.text == "Carapaçu" and main.hud.boss_barra.max_value > 1.0, 10.0), "barra do colosso (nome e vida) aparece no convidado")
+	check(await ate(func(): return main.vila_sob_ataque() and get_tree().get_nodes_in_group("portoes")[1].desabado, 10.0), "o ataque de dia e o portão desabado chegam ao convidado (%d)" % main.ataque_de_dia)
+	check(await ate(func(): return main.hud.boss_box.visible and main.hud.boss_nome.text == "Carapaçu de Fogo" and main.hud.boss_barra.max_value > 1.0, 10.0), "barra do colosso (nome e vida) aparece no convidado")
+	check(main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.is_colossus and e.variante == "fogo" and e.modelo.has_node("PeleElemental")), "o Carapaçu de Fogo chega ao convidado com a pele do elemento")
+	check(await ate(func(): return p.males.has("fogo") and p.has_node("Estado_fogo"), 12.0), "o ataque dele deixa o convidado em chamas também na tela dele")
+	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.is_colossus and e.fase == 2 and e.visual.has_node("AuraFase2")), 20.0), "a fúria do Carapaçu chega ao convidado")
+	check(await ate(func(): return main.has_node("ColossoCaido"), 15.0), "o convidado vê o Carapaçu morrer do jeito dele")
+	check(await ate(func(): return not main.vila_sob_ataque(), 15.0), "o fim do ataque chega ao convidado")
+	check(await ate(func(): return main.colosso_da_vez() != null and main.colosso_da_vez().kind == "sentinela" and main.hud.boss_box.visible and main.hud.boss_nome.text.begins_with("Sentinela"), 15.0), "na Arena, a barra de vida da Sentinela aparece no convidado")
+	check(await ate(func():
+		var s = main.colosso_da_vez()
+		return s != null and s.kind == "sentinela" and s.fase == 2 and s.visual.has_node("AuraFase2"), 15.0), "a fúria da Sentinela chega ao convidado")
 	check(await ate(func(): return main.hud.boss_nome.text == "O Silêncio" and main.hud.boss_fase.text == "ATO 2/3" and get_tree().get_nodes_in_group("anchors").filter(func(an): return an.tipo == "mudo").size() == 3, 20.0), "Silêncio no ato 2 e os três Sinos Mudos aparecem no convidado")
 	check(await ate(func(): return get_tree().get_nodes_in_group("players").any(func(j): return j != p and j.corpo != null and j.corpo.acao.begins_with("reergue")), 35.0), "o convidado vê o anfitrião ajoelhado reerguendo")
 	check(await ate(func(): return p.revivido_n == 1 and not p.dead, 35.0), "o anfitrião levanta o convidado e ele volta onde caiu")
@@ -373,6 +435,11 @@ func _run() -> void:
 	check(await ate(func(): return get_tree().get_nodes_in_group("fontes").size() > 0 or p.weapon_id == "maca_fonte", 15.0), "a fonte da Nascente (ou a Maça) aparece no convidado")
 	check(int(Save.account.get("lascas", 0)) >= main.loja.lascas_da_temporada(main.diario.ultimo), "o convidado ganha Lascas de Sino no fim da temporada")
 	check(main.conquistas.tem("vitoria") and main.conquistas.tem("colossos3") and not main.conquistas.tem("intocavel"), "o convidado ganha as conquistas da vitória (e não a de nunca cair)")
+	main.comunicacao._espera = 0.0
+	main.comunicacao.pedir_emote(FIM_DA_PARTE)
+
+
+func _fim() -> void:
 	print("")
 	Rede.sair()
 	if failures.is_empty():

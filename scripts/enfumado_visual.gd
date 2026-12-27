@@ -6,11 +6,14 @@ extends Node3D
 
 const ARQUIVO := "res://assets/modelos/tripo/ini_enfumado.glb"
 const SHADER := preload("res://scripts/enfumado.gdshader")
+const Vista := preload("res://scripts/vista.gd")
+const Modelos := preload("res://scripts/modelos.gd")
 ## Altura do modelo no arquivo, em metros.
 const ALTURA_ARQUIVO := 0.918
+## Vem às dezenas no ataque: um quarto dos triângulos do arquivo, igual na câmera do jogo (ver TRIS em inimigo_tripo.gd).
+const TRIS := 4950
 
 static var _material: ShaderMaterial = null
-static var _fumaca_tex: Texture2D = null
 
 var malha: MeshInstance3D
 var altura := 1.5
@@ -20,6 +23,8 @@ var _fase := 0.0
 var _andar := 0.0
 var _andar_alvo := 0.0
 var _golpe := 0.0
+var _na_tela := true  # fora da tela não balança (conferido 5 vezes por segundo)
+var _olhar_left := 0.0
 var _tw: Tween
 
 
@@ -43,6 +48,8 @@ func _montar(tinta: Color) -> void:
 	_corpo.add_child(m)
 	malha = _achar_malha(m)
 	if malha != null:
+		if not Vista.em_previa(self):
+			malha.mesh = Modelos.leve(malha.mesh, TRIS)
 		malha.material_override = _material_para(malha, tinta)
 		malha.material_override.set_shader_parameter("mov", Vector3(_andar, _golpe, _fase))
 		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -82,6 +89,7 @@ func _fumaca() -> void:
 	var p := CPUParticles3D.new()
 	p.amount = 10
 	p.lifetime = 1.6
+	p.preprocess = p.lifetime  # já nasce com o ciclo cheio
 	p.local_coords = false
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = 0.22 * altura
@@ -96,43 +104,24 @@ func _fumaca() -> void:
 	curva.add_point(Vector2(0, 0.5))
 	curva.add_point(Vector2(1, 1.6))
 	p.scale_amount_curve = curva
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE * 0.55 * altura
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	mat.vertex_color_use_as_albedo = true
-	mat.albedo_texture = _textura_fumaca()
-	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	q.material = mat
-	p.mesh = q
+	# baforada desenhada e escura: o degradê redondo e claro virava uma bola branca aos pés dele
+	p.mesh = Fx.malha_fumaca(0.6 * altura, Color.WHITE)
 	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.55, 0.58, 0.7, 0.0))
-	ramp.add_point(0.25, Color(0.5, 0.53, 0.66, 0.55))
-	ramp.set_color(ramp.get_point_count() - 1, Color(0.42, 0.44, 0.56, 0.0))
+	ramp.set_color(0, Color(0.3, 0.29, 0.4, 0.0))
+	ramp.add_point(0.25, Color(0.28, 0.27, 0.38, 0.5))
+	ramp.set_color(ramp.get_point_count() - 1, Color(0.24, 0.24, 0.34, 0.0))
 	p.color_ramp = ramp
 	p.position = Vector3(0, 0.12 * altura, 0)
 	add_child(p)
 
 
-static func _textura_fumaca() -> Texture2D:
-	if _fumaca_tex == null:
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 1))
-		g.set_color(1, Color(1, 1, 1, 0))
-		var t := GradientTexture2D.new()
-		t.gradient = g
-		t.fill = GradientTexture2D.FILL_RADIAL
-		t.fill_from = Vector2(0.5, 0.5)
-		t.fill_to = Vector2(0.5, 0.0)
-		t.width = 64
-		t.height = 64
-		_fumaca_tex = t
-	return _fumaca_tex
-
-
 func _process(delta: float) -> void:
+	_olhar_left -= delta
+	if _olhar_left <= 0.0:
+		_olhar_left = 0.2
+		_na_tela = Vista.ve(self)
+	if not _na_tela:
+		return
 	_t += delta
 	_andar = move_toward(_andar, _andar_alvo, delta * 3.0)
 	# flutua um palmo acima do chão, balançando

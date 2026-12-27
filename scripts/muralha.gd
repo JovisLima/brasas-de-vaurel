@@ -1,10 +1,10 @@
 ## Um trecho da muralha que cerca a vila. Os trechos sobem de nível juntos (paliçada → pedra → pedra-brasa)
 ## e podem ser consertados; trechos derrubados voltam no conserto.
 ## Os portões são à parte: cada um sobe de nível sozinho (tecla V perto dele) e fica fechado até alguém
-## abrir (E abre, E de novo fecha). Fechado, ninguém atravessa: nem jogador, nem monstro (que bate nele).
+## abrir (F abre, F de novo fecha). Fechado, ninguém atravessa: nem jogador, nem monstro (que bate nele).
 ## Aberto, passa quem quiser, Enfumados também. O colosso tira 15% da vida máxima do portão a cada golpe.
-## Enfumado quebra só as folhas. O colosso derruba a portaria inteira: os pedaços caem, o muro dos dois lados
-## tomba junto e fica uma ruína com o meio livre (LIVRE) até alguém consertar.
+## Quando a vida do portão acaba, seja quem for que bateu, a portaria inteira desaba: os pedaços caem, o muro
+## dos dois lados tomba junto e fica uma ruína com o meio livre (LIVRE) até alguém consertar.
 extends StaticBody3D
 
 const Util = preload("res://scripts/util.gd")
@@ -50,6 +50,7 @@ var nome := ""
 ## Direção do portão a partir do centro da vila (para fora).
 var dir := Vector3.FORWARD
 var folhas: Array = []
+var _folhas_giradas := false  # já estão no ângulo de `_abre`
 ## Portão: torres e arco do Tripo, com as laterais sólidas (ficam de pé quando as folhas caem).
 var portaria: Node3D
 ## Mantido por compatibilidade com a vila (vila_arte marcava trechos com braseiro); o muro do Tripo já traz os seus.
@@ -66,9 +67,15 @@ const DANO_COLOSSO := 0.15
 const QUEDA := "res://assets/modelos/tripo/vil_portao_queda.glb"
 ## Meia largura (m) que fica livre no meio da ruína: cabe o colosso mais largo.
 const LIVRE := 5.0
-## Quanto o colosso espera o entulho cair antes de passar.
+## Quanto os monstros esperam o entulho cair antes de passar.
 const ESPERA_QUEDA := 2.6
-## A portaria desabou (só o colosso faz isso). Vale também com as folhas já quebradas.
+## Quem está a menos disto (m) do portão quando ele desaba é jogado para trás (RECUO, m/s) e espera.
+const PERTO_QUEDA := 9.0
+const RECUO := 11.0
+## Monstro a menos disto não deixa reerguer a portaria em volta dele; o colosso, maior, conta de mais longe.
+const ESCOMBROS := 7.0
+const PERTO_COLOSSO := 14.0
+## A portaria desabou: a vida do portão acabou.
 var desabado := false
 ## Trecho de muro que tombou junto com a portaria do lado.
 var tombado := false
@@ -135,6 +142,7 @@ func set_level(n: int, curar: bool) -> void:
 ## de brasa e a pedra da portaria acesa por dentro.
 func _montar_portao() -> void:
 	folhas.clear()
+	_folhas_giradas = false
 	var madeira := Color(0.45, 0.3, 0.18) if level < 3 else Color(0.3, 0.28, 0.3)
 	var cinta := Color(0.35, 0.35, 0.38) if level < 3 else Color(0.85, 0.35, 0.1)
 	# a portaria (torres e arco) fica de pé mesmo quando o portão cai: só as folhas quebram
@@ -201,11 +209,14 @@ func _montar_portao() -> void:
 func _process(delta: float) -> void:
 	if not portao or folhas.is_empty():
 		return
-	# só abre quando alguém abre (E); o som toca no começo do movimento
+	# só abre quando alguém abre (F); o som toca no começo do movimento
 	var quer := 1.0 if aberto and health > 0.0 else 0.0
 	if quer > 0.0 and _abre <= 0.0 or quer <= 0.0 and _abre >= 1.0:
 		Fx.play_em("portao_abre", global_position + Vector3(0, 1.2, 0), -8.0, 0.1, 0.8 if quer > 0.0 else 0.7)
+	if _abre == quer and _folhas_giradas:
+		return  # parado: girar as folhas para o mesmo lugar ainda refazia as contas da malha todo quadro
 	_abre = move_toward(_abre, quer, delta * 1.6)
+	_folhas_giradas = true
 	for f in folhas:
 		# o -Z local aponta para fora da vila: as folhas abrem para dentro (+Z)
 		f[0].rotation.y = float(f[1]) * _abre * 1.5
@@ -216,7 +227,7 @@ func alternar(_quem = null) -> String:
 	if caido():
 		return "%s está no chão. Conserte a muralha para reerguer." % nome
 	definir_aberto(not aberto)
-	return "%s aberto. E de novo fecha." % nome if aberto else "%s fechado." % nome
+	return "%s aberto. F de novo fecha." % nome if aberto else "%s fechado." % nome
 
 
 ## Abre ou fecha (também usado pelo convidado com o que o anfitrião mandou).
@@ -261,14 +272,9 @@ func caido() -> bool:
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:
-	var do_colosso: bool = _from != null and is_instance_valid(_from) and _from.get("is_colossus") == true
 	if health <= 0.0:
-		if portao and do_colosso and not desabado:
-			_derrubar(_from)
-			if main != null:
-				main.aviso_para_todos("%s desabou!" % nome, false)
 		return
-	if portao and do_colosso:
+	if portao and _from != null and is_instance_valid(_from) and _from.get("is_colossus") == true:
 		# cada golpe do colosso tira 15% da vida máxima do portão, qualquer que seja o nível
 		health -= max_health * DANO_COLOSSO
 	else:
@@ -277,6 +283,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	Util.flash(body_mesh, base_color)
 	if portao:
 		Fx.play_em("portao_golpe", global_position + Vector3(0, 1.2, 0), -4.0, 0.15)
+		_adiantar_queda()
 	if health <= 0.0:
 		health = 0.0
 		visual.visible = false
@@ -286,8 +293,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		remove_from_group("village")
 		Fx.play("estrondo", -6.0)
 		Fx.burst(global_position + Vector3(0, 1.0, 0), Color(0.55, 0.42, 0.3), 16 if not portao else 30, 5.0, 0.15, 0.6)
-		if portao and do_colosso:
-			_derrubar(_from)
+		if portao:
+			_derrubar()
 		if main != null:
 			if portao:
 				main.portao_caiu(self)
@@ -295,25 +302,26 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 				main.hud.toast("Um trecho da muralha caiu!")
 
 
-## Coop (convidado): vida que o anfitrião mandou; mostra ou esconde o trecho caído.
-func aplicar_vida(h: float) -> void:
-	# -1 é o que o colosso pôs abaixo (vida_rede); qualquer outro valor é de pé ou só com as folhas quebradas
-	var ruiu := h < 0.0
+## Coop (convidado): vida que o anfitrião mandou; mostra ou esconde o trecho caído. `ja`: acabou de entrar na
+## partida, e o que está no chão caiu antes disso.
+func aplicar_vida(h: float, ja: bool = false) -> void:
+	var ruiu := h < 0.0  # -1: a portaria desabou, ou este trecho tombou com ela (vida_rede)
 	h = maxf(h, 0.0)
 	if portao and desabado and not ruiu:
 		_erguer_portaria()
 	elif portao and ruiu and not desabado:
-		desabar()
+		desabar(ja)
 	if not portao and ruiu != tombado:
 		if ruiu:
-			tombar()
+			tombar(ja)
 		else:
 			_destombar()
 	if h < health and h > 0.0:
 		Util.flash(body_mesh, base_color)
-	if portao and health > 0.0 and h <= 0.0:
+	if portao and health > 0.0 and h <= 0.0 and not ja:
 		Fx.play("estrondo", -6.0)  # o aviso vem do anfitrião
 	health = h
+	_adiantar_queda()
 	var de_pe := h > 0.0
 	if visual.visible != (de_pe or tombado):
 		visual.visible = de_pe or tombado
@@ -321,25 +329,54 @@ func aplicar_vida(h: float) -> void:
 		_atualizar_trancas()
 
 
-## Vida para a rede: -1 quando o colosso derrubou a portaria (ou tombou este trecho junto com ela).
+## Vida para a rede: -1 quando a portaria desabou (ou este trecho tombou junto com ela).
 func vida_rede() -> float:
 	return -1.0 if desabado or tombado else health
 
 
 # ---------------------------------------------------------------- a portaria desaba
 
-## Anfitrião: o colosso `quem` derrubou a portaria. Leva junto o muro dos dois lados e espera o entulho cair.
-func _derrubar(quem: Node3D) -> void:
-	desabar()
+## Anfitrião: a vida acabou e a portaria desaba. Leva junto o muro dos dois lados; os monstros que estavam
+## na frente dela são jogados para trás e esperam o entulho assentar. `ja`: já estava no chão (salvamento).
+func _derrubar(ja: bool = false) -> void:
+	desabar(ja)
 	for m in _vizinhos():
 		m.health = 0.0
 		m.remove_from_group("village")
-		m.tombar()
-	if quem.has_method("esperar_queda"):
-		quem.esperar_queda(ESPERA_QUEDA)
+		m.tombar(ja)
+	if ja:
+		return
+	for e in _monstros_perto(PERTO_QUEDA):
+		if not e.is_colossus and e.voo <= 0.0:
+			e.knockback = dir * (RECUO if (e.global_position - global_position).dot(dir) >= 0.0 else -RECUO)
+		e.esperar_queda(ESPERA_QUEDA)
 
 
-## Trechos de muro que ficam dentro do vão do colosso.
+## Salvamento: o portão volta com a vida que tinha (fração da máxima) ou, em -1, já desabado.
+func restaurar(fracao: float) -> void:
+	reerguer()
+	if fracao >= 0.0:
+		health = max_health * clampf(fracao, 0.01, 1.0)
+		return
+	health = 0.0
+	remove_from_group("village")
+	_derrubar(true)
+
+
+## Monstros vivos a menos de `raio` do portão (o colosso conta de mais longe). Os animais não entram.
+func _monstros_perto(raio: float) -> Array:
+	return get_tree().get_nodes_in_group("enemies").filter(func(e) -> bool:
+		return e.bicho == "" and e.health > 0.0 \
+			and Util.flat_dist(e.global_position, global_position) < (PERTO_COLOSSO if e.is_colossus else raio))
+
+
+## Monstro em cima do entulho, que não deixa reerguer a portaria em volta dele (null = ninguém).
+func em_cima() -> Node3D:
+	var l := _monstros_perto(ESCOMBROS) if desabado else []
+	return l[0] if not l.is_empty() else null
+
+
+## Trechos de muro que ficam dentro do vão da ruína.
 func _vizinhos() -> Array:
 	var r: Array = []
 	var lado := dir.cross(Vector3.UP).normalized()
@@ -352,9 +389,22 @@ func _vizinhos() -> Array:
 	return r
 
 
+## Portão pela metade: a ruína já vai carregando em segundo plano, para a tela não travar na hora da queda.
+func _adiantar_queda() -> void:
+	if portao and health > 0.0 and health < max_health * 0.5 \
+			and ResourceLoader.load_threaded_get_status(QUEDA) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_request(QUEDA)
+
+
+func _cena_da_queda() -> Node3D:
+	if ResourceLoader.load_threaded_get_status(QUEDA) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		return ResourceLoader.load_threaded_get(QUEDA).instantiate()
+	return load(QUEDA).instantiate()
+
+
 ## Troca a portaria pelos pedaços dela e toca a queda; no fim, uma malha só com tudo onde parou.
-## Roda em cada computador (o convidado, por aplicar_vida).
-func desabar() -> void:
+## Roda em cada computador (o convidado, por aplicar_vida). `ja`: sem queda, só a ruína.
+func desabar(ja: bool = false) -> void:
 	if desabado:
 		return
 	desabado = true
@@ -370,7 +420,7 @@ func desabar() -> void:
 	ruina = Node3D.new()
 	ruina.rotation.y = PI  # como a portaria: a frente do arquivo (+Z) olha para fora
 	add_child(ruina)
-	var cena: Node3D = load(QUEDA).instantiate()
+	var cena := _cena_da_queda()
 	ruina.add_child(cena)
 	var pecas := cena.get_node("cacos") as Node3D
 	var resto := cena.get_node("ruina") as MeshInstance3D
@@ -379,13 +429,17 @@ func desabar() -> void:
 	resto.material_override = mat
 	for m in pecas.find_children("*", "MeshInstance3D", true, false):
 		m.material_override = mat
-	resto.visible = false
+	resto.visible = ja
 	var ap := cena.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
-	ap.play("cair")
-	ap.animation_finished.connect(func(_n) -> void:
-		resto.visible = true
+	if ja:
 		pecas.queue_free()
-		ap.queue_free())
+		ap.queue_free()
+	else:
+		ap.play("cair")
+		ap.animation_finished.connect(func(_n) -> void:
+			resto.visible = true
+			pecas.queue_free()
+			ap.queue_free())
 	# os montes seguram quem anda; o colosso (que não enxerga a camada 64) passa pelo meio
 	var corpo := StaticBody3D.new()
 	corpo.collision_layer = 64
@@ -395,13 +449,14 @@ func desabar() -> void:
 		var c := BoxShape3D.new()
 		c.size = Vector3(2.8, 1.6, 5.0)
 		Util.collider(corpo, c, Vector3(l * (LIVRE + 1.9), 0.8, -0.6))
-	_poeira()
+	if not ja:
+		_poeira()
 
 
 func _poeira() -> void:
 	var lado := dir.cross(Vector3.UP).normalized()
 	Fx.play_em("estrondo", global_position, 4.0, 0.05, 0.75)
-	Fx.shake(0.7)
+	_tremer(0.7)
 	for k in [-4.0, -1.5, 1.5, 4.0]:
 		Fx.burst(global_position + lado * k + Vector3(0, 2.5, 0), Color(0.62, 0.57, 0.5), 18, 6.0, 0.22, 0.9)
 		Fx.burst(global_position + lado * k + Vector3(0, 0.8, 0), Color(0.6, 0.55, 0.48, 0.55), 12, 3.5, 0.9, 1.6, 0.6)
@@ -410,9 +465,19 @@ func _poeira() -> void:
 		if not is_instance_valid(self) or not desabado:
 			return
 		Fx.play_em("estrondo", global_position, 0.0, 0.1, 1.1)
-		Fx.shake(0.35)
+		_tremer(0.35)
 		for k in [-6.5, -4.0, 4.0, 6.5]:
 			Fx.burst(global_position + lado * k - dir * 1.5 + Vector3(0, 0.5, 0), Color(0.6, 0.55, 0.48, 0.5), 14, 4.0, 1.0, 1.8, 0.5))
+
+
+## Treme a tela, menos para quem está longe do portão.
+func _tremer(forca: float) -> void:
+	var longe := 0.0
+	if main != null and is_instance_valid(main.player):
+		longe = Util.flat_dist(main.player.global_position, global_position)
+	var f := clampf(1.0 - (longe - 20.0) / 60.0, 0.0, 1.0)
+	if f > 0.0:
+		Fx.shake(forca * f)
 
 
 func _erguer_portaria() -> void:
@@ -431,8 +496,8 @@ func _erguer_portaria() -> void:
 			m.reerguer()
 
 
-## Este trecho cai para fora do vão e fica deitado ao lado da ruína.
-func tombar() -> void:
+## Este trecho cai para fora do vão e fica deitado ao lado da ruína (`ja`: já estava caído).
+func tombar(ja: bool = false) -> void:
 	tombado = true
 	visual.visible = true
 	shape_node.set_deferred("disabled", true)
@@ -445,9 +510,14 @@ func tombar() -> void:
 	# encostado no lado de fora do monte, sem nada dentro do vão
 	var onde: Vector3 = g.global_position + lado * signf(d) * maxf(absf(d), LIVRE + LARGURA * 0.5 + 0.3) + g.dir * (1.2 + 0.5 * absf(sin(d * 7.0)))
 	var fim := to_local(Vector3(onde.x, main.altura(onde) if main != null else onde.y, onde.z)) + Vector3(0, 0.35, 0)
+	var deitado := Vector3(-1.4, 0.35 * sin(d * 5.0), 0.12 * cos(d * 3.0))
+	if ja:
+		visual.position = fim
+		visual.rotation = deitado
+		return
 	_tombo = visual.create_tween().set_parallel()
 	_tombo.tween_property(visual, "position", fim, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_tombo.tween_property(visual, "rotation", Vector3(-1.4, 0.35 * sin(d * 5.0), 0.12 * cos(d * 3.0)), 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tombo.tween_property(visual, "rotation", deitado, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
 func _destombar() -> void:

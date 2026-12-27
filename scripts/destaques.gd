@@ -25,7 +25,7 @@ const BORDA := 0.82
 const CONTORNO := 0.035
 
 var main
-## [{"alvo", "cor", "raio", "alto", "desvio", "sobe", "contorno", "quer": Callable, "nivel", "no", "pos", "ativo"}]
+## [{"alvo", "cor", "raio", "alto", "desvio", "sobe", "contorno", "quer": Callable, "aceso": Callable, "nivel", "no", "pos", "ativo"}]
 var itens: Array = []
 var _t := 0.0
 static var _mats := {}
@@ -43,7 +43,8 @@ func montar() -> void:
 			var i := int(n.get_meta("i"))
 			_item(n, cor, 1.6, func(): return 0.0 if ex.peca_achada(id, i) else 1.0)
 		if d.has("portal"):
-			_item(d["portal"], cor, 5.4, func(): return _nivel_portal(id), {"alto": 11.0})
+			# aberto, o próprio portal chama a atenção (portal_vfx.gd): fica só a coluna de luz, para quem está longe
+			_item(d["portal"], cor, 5.4, func(): return _nivel_portal(id), {"alto": 11.0, "aceso": func(): return ex.portal_aberto(id)})
 	for il in ex.ilhotas:
 		if il["no"] != null:
 			var chave := "segredo:" + String(il["id"])
@@ -66,7 +67,7 @@ func montar() -> void:
 			_item(il["portal_ilha"], BRASA, 2.3, func(): return 0.0 if tr.portal_aceso(id) else 1.0)
 	var ma = main.masmorra
 	var roxo := Color(0.72, 0.48, 1.0)
-	_item(ma.entrada, roxo, 3.0, func(): return 1.0 if ma.aberta() else 0.0, {"alto": 11.0})
+	_item(ma.entrada, roxo, 3.0, func(): return 1.0 if ma.aberta() else 0.0, {"alto": 11.0, "aceso": func(): return true})
 	_item(ma.bau, roxo, 1.4, func(): return 1.0 if ma.bau.visible else 0.0)
 
 
@@ -80,7 +81,7 @@ func _nivel_portal(id: String) -> float:
 
 func _item(alvo: Node3D, cor: Color, raio: float, quer: Callable, op: Dictionary = {}) -> void:
 	itens.append({"alvo": alvo, "cor": cor, "raio": raio, "quer": quer, "alto": op.get("alto", 8.0), "desvio": op.get("desvio", Vector3.ZERO),
-		"sobe": op.get("sobe", 0.0), "contorno": op.get("contorno", true), "nivel": 0.0, "no": null, "pos": Vector3.INF, "ativo": false})
+		"sobe": op.get("sobe", 0.0), "contorno": op.get("contorno", true), "aceso": op.get("aceso", func(): return false), "nivel": 0.0, "no": null, "pos": Vector3.INF, "ativo": false})
 
 
 ## Pontos do chão que têm de ficar à vista (o item e o anel em volta), para pedras.gd. A boca da Fenda muda de
@@ -128,6 +129,11 @@ func _process(delta: float) -> void:
 				_criar(it)
 			if it["no"] != null:
 				it["no"].visible = perto and (it["quero"] > 0.0 or it["nivel"] > 0.0)
+			var sozinho: bool = it["aceso"].call()
+			if it.get("sozinho", false) != sozinho:
+				it["sozinho"] = sozinho
+				if it["no"] != null:
+					_aplicar(it)
 		if it["no"] == null or is_equal_approx(it["nivel"], it["quero"]):
 			continue
 		it["nivel"] = move_toward(it["nivel"], it["quero"], delta * 1.6)
@@ -150,10 +156,13 @@ func _placa(it: Dictionary) -> void:
 
 func _aplicar(it: Dictionary) -> void:
 	var no: Node3D = it["no"]
-	for parte in ["Anel", "Facho"]:
-		(no.get_node(parte) as MeshInstance3D).set_instance_shader_parameter("nivel", it["nivel"])
-	(no.get_node("Fagulhas") as CPUParticles3D).emitting = it["quero"] >= 1.0
-	_contornar(it, it["contorno"] and it["quero"] >= 1.0)
+	# o que já brilha sozinho dispensa anel, fagulhas e contorno
+	var sozinho: bool = it.get("sozinho", false)
+	(no.get_node("Anel") as MeshInstance3D).set_instance_shader_parameter("nivel", 0.0 if sozinho else it["nivel"])
+	(no.get_node("Anel") as MeshInstance3D).visible = not sozinho
+	(no.get_node("Facho") as MeshInstance3D).set_instance_shader_parameter("nivel", it["nivel"])
+	(no.get_node("Fagulhas") as CPUParticles3D).emitting = it["quero"] >= 1.0 and not sozinho
+	_contornar(it, it["contorno"] and it["quero"] >= 1.0 and not sozinho)
 
 
 func _criar(it: Dictionary) -> void:

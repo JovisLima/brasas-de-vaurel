@@ -1,39 +1,36 @@
-## Autoload "Save": salvamento da temporada em andamento e a conta (níveis dos ofícios, renome, cosméticos) entre temporadas.
+## Autoload "Save": salvamento da temporada em andamento e a conta (renome, classes liberadas, cosméticos) entre temporadas.
 extends Node
 
 const Progressao = preload("res://scripts/progressao.gd")
+const Classes = preload("res://scripts/classes.gd")
 
 ## Caminhos dos arquivos (o teste automático troca por arquivos próprios).
 var season_path := "user://temporada.json"
 var account_path := "user://conta.json"
 
-## O que o renome destrava ("custo" = renome, a soma dos níveis ganhos em todos os ofícios; ver progressao.gd).
-## Ofícios novos, modificadores e cores.
+## O que o renome destrava ("custo" = renome; sobe com todo o XP ganho em qualquer partida, ver progressao.gd):
+## modificadores e cores. As classes novas se ganham por objetivos (classes.gd).
 const UNLOCKS := [
-	{"id": "curandeira", "tipo": "oficio", "custo": 2, "nome": "Ofício: Curandeira-de-Sal"},
 	{"id": "cor_cobre", "tipo": "cor", "custo": 3, "nome": "Cor: Cobre", "cor": Color(0.75, 0.42, 0.2)},
-	{"id": "bardo", "tipo": "oficio", "custo": 4, "nome": "Ofício: Bardo"},
-	{"id": "andarilho", "tipo": "oficio", "custo": 6, "nome": "Ofício: Andarilho"},
-	{"id": "cacador", "tipo": "oficio", "custo": 9, "nome": "Ofício: Caçador"},
 	{"id": "nevoa_densa", "tipo": "mod", "custo": 10, "nome": "Modificador: Névoa Densa (+50% Enfumados, +25% de XP)"},
-	{"id": "sineiro", "tipo": "oficio", "custo": 12, "nome": "Ofício: Sineiro"},
 	{"id": "cor_cinza", "tipo": "cor", "custo": 15, "nome": "Cor: Cinza de Sino", "cor": Color(0.45, 0.45, 0.5)},
 	{"id": "sino_fragil", "tipo": "mod", "custo": 18, "nome": "Modificador: Sino Frágil (sino com metade da vida, +25% de XP)"},
 	{"id": "cor_brasa", "tipo": "cor", "custo": 22, "nome": "Cor: Brasa Viva", "cor": Color(0.85, 0.3, 0.12)},
 	{"id": "cor_nevoa", "tipo": "cor", "custo": 30, "nome": "Cor: Névoa Funda", "cor": Color(0.35, 0.4, 0.58)},
 ]
 
-## Renome: títulos pela soma dos níveis ganhos em todos os ofícios (nunca se perde). Cada título enfeita a vila no hub.
+## Renome: títulos pelo XP somado de todas as partidas (nunca se perde). Os títulos enfeitam a vila; o último
+## ("enfeite" vazio) não põe nada nela, só libera as peças mais caras da loja (Game.CAPAS, Game.PINTURAS).
 const RENOME := [
 	{"renome": 0, "titulo": "Recém-chegado", "enfeite": "nenhum ainda"},
 	{"renome": 5, "titulo": "Carregador de Brasa", "enfeite": "bandeirolas em volta do sino"},
 	{"renome": 12, "titulo": "Guardião da Vila", "enfeite": "lanternas acesas no terreiro"},
 	{"renome": 22, "titulo": "Sineiro de Vaurel", "enfeite": "estandartes nos portões"},
-	{"renome": 35, "titulo": "Lenda da Névoa", "enfeite": "uma estátua de brasa na vila"},
+	{"renome": 35, "titulo": "Lenda da Névoa", "enfeite": ""},
 ]
 
 
-## Renome da conta: soma dos níveis ganhos em todos os ofícios.
+## Renome da conta: o nível do jogador, que atravessa as partidas (o da classe recomeça no 1 em cada uma).
 func renome() -> int:
 	return Progressao.renome()
 
@@ -51,12 +48,9 @@ func nivel_renome(r: int = -1) -> int:
 
 func titulo_renome(r: int = -1) -> String:
 	return String(RENOME[nivel_renome(r) - 1]["titulo"])
-## Ofícios liberados desde o começo.
-const STARTING_OFICIOS := ["fundidor", "batedor", "armadilheiro"]
 
 var account := {
-	"progresso": {},
-	"oficio": "fundidor",
+	"oficio": Classes.PADRAO,
 	"temporadas": 0,
 	"vitorias": 0,
 	"melhor_noite": 0,
@@ -114,8 +108,8 @@ func save_account() -> void:
 func is_unlocked(id: String) -> bool:
 	if bool(Game.settings.get("tudo_liberado", false)):
 		return true
-	if id in STARTING_OFICIOS:
-		return true
+	if Game.OFICIOS.has(id):
+		return Classes.liberada(id)
 	for u in UNLOCKS:
 		if u["id"] == id:
 			return renome() >= int(u["custo"])
@@ -137,23 +131,26 @@ func toggle_mod(id: String) -> void:
 
 ## Fim de temporada (vitória ou derrota): guarda as marcas da conta. O XP do personagem é dado
 ## pela progressão (main.progressao.fim_de_temporada), para cada jogador na própria conta.
-func end_season(won: bool, nights: int) -> void:
+## No Desafio da Semana, a temporada salva é outra e fica onde está: `apagar` é false.
+func end_season(won: bool, nights: int, apagar := true) -> void:
 	account["temporadas"] = int(account["temporadas"]) + 1
 	if won:
 		account["vitorias"] = int(account["vitorias"]) + 1
 	account["melhor_noite"] = maxi(int(account["melhor_noite"]), nights)
 	save_account()
-	delete_season()
+	if apagar:
+		delete_season()
 
 
 ## Fim do Modo Sem Fim: guarda o recorde. Devolve se bateu o recorde.
-func fim_sem_fim(noite: int) -> bool:
+func fim_sem_fim(noite: int, apagar := true) -> bool:
 	var recorde := noite > int(account.get("recorde_sem_fim", 0))
 	if recorde:
 		account["recorde_sem_fim"] = noite
 	account["melhor_noite"] = maxi(int(account.get("melhor_noite", 0)), noite)
 	save_account()
-	delete_season()
+	if apagar:
+		delete_season()
 	return recorde
 
 
@@ -195,7 +192,14 @@ func save_season(main, meio: bool = false) -> void:
 		"sino_nivel": main.bell.level,
 		"sino_vida": main.bell.health,
 		"oficio": p.oficio,
+		# nível e árvore são desta partida (progressao.gd)
+		"partida": Progressao.partida_id,
+		# o mapa é sorteado por ela: "Continuar" monta o mesmo mundo
+		"semente": main.semente,
+		"progresso": Progressao.xp_e_arvore(p.oficio),
+		"diario": p.diario,
 		"arma": p.weapon_id,
+		"arma_b": p.arma_b,
 		"armadura": p.armor_id,
 		"traje": p.traje,
 		"trajes": p.trajes,
@@ -209,14 +213,19 @@ func save_season(main, meio: bool = false) -> void:
 		# cada portão e cada vigia tem o seu nível (na ordem em que a vila monta)
 		"portoes_niveis": main.get_tree().get_nodes_in_group("portoes").map(func(g): return int(g.level)),
 		"vigias_niveis": main.get_tree().get_nodes_in_group("vigias").map(func(v): return int(v.nivel)),
+		# vida de cada portão (fração; -1 = a portaria desabou) e os monstros da noite que ainda atacam a vila
+		"portoes_vida": main.get_tree().get_nodes_in_group("portoes").map(func(g): return -1.0 if g.desabado else g.health / g.max_health),
+		"inimigos": main.foto_atacantes(),
 		"mochila": Game.mochila(p),
 		"evento": main.evento,
-		"tempo": main.tempo.atual,
+		"tempo": main.tempo.codigo(),
 		"bencaos": main.bencaos,
 		"bichos": main.montarias.para_salvar(),
 		"pira": main.pira.foto() if main.pira != null else [],
 		"dificuldade": main.dificuldade,
 		"sem_fim": main.sem_fim,
+		# etapa da primeira temporada guiada (-1 = não está valendo)
+		"guiada": main.guiada.foto(),
 		"sem_fim_chefes": main.sem_fim_chefes,
 		"explorado": main.hud.minimapa.salvar_nevoa(),
 	}

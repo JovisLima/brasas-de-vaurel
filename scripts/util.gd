@@ -55,19 +55,6 @@ static func mesh(parent: Node3D, m: Mesh, color: Color, pos: Vector3 = Vector3.Z
 	return mi
 
 
-## Véu de portal em redemoinho (scripts/portal.gdshader), de pé e virado para +Z. `tam` = largura e altura.
-static func veu_portal(parent: Node3D, tam: Vector2, cor: Color, pos: Vector3) -> MeshInstance3D:
-	var q := QuadMesh.new()
-	q.size = tam
-	var mi := mesh(parent, q, cor, pos)
-	var m := ShaderMaterial.new()
-	m.shader = load("res://scripts/portal.gdshader")
-	m.set_shader_parameter("cor", cor)
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
-
-
 ## Buraco/mancha escura no chão que se desfaz na borda (sem o disco liso de borda dura): um quadrado
 ## deitado com um degradê redondo, fosco. `raio` = até onde a mancha some.
 static var _mats_buraco := {}
@@ -125,6 +112,10 @@ static func sphere(r: float) -> SphereMesh:
 	var s := SphereMesh.new()
 	s.radius = r
 	s.height = r * 2.0
+	# o padrão da Godot (64 × 32) dá 4 mil triângulos até numa bolinha de 4 cm. Aqui a borda erra no máximo 4 mm,
+	# um quarto de pixel no zoom mais perto: a mesma bola, com uma fração do peso
+	s.radial_segments = clampi(ceili(PI / acos(1.0 - 0.004 / maxf(r, 0.008))), 8, 64)
+	s.rings = maxi(s.radial_segments / 2, 4)
 	return s
 
 
@@ -148,10 +139,11 @@ static func flash(mi: MeshInstance3D, base: Color) -> void:
 	if mi == null or not mi.is_inside_tree():
 		return
 	if mi.material_override is ShaderMaterial:
-		# modelos com shader próprio (inimigos do Tripo, cada um com a sua cópia) piscam pelo "brilho"
+		# modelos com shader próprio (inimigos do Tripo, cada um com a sua cópia) piscam pelo "brilho". Só clareia: o
+		# contorno na cor do elemento já diz que acertou, e com três no golpe o branco cheio apagava o efeito
 		var sm := mi.material_override as ShaderMaterial
 		var ts := mi.create_tween()
-		ts.tween_method(func(v: float): sm.set_shader_parameter("brilho", v), 0.8, 0.0, 0.15)
+		ts.tween_method(func(v: float): sm.set_shader_parameter("brilho", v), 0.45, 0.0, 0.15)
 		return
 	var m := mi.material_override as StandardMaterial3D
 	if m == null:
@@ -203,6 +195,9 @@ static func realcar(no: Node, contorno: Color, espessura: float, xray: Color = C
 			sobre.next_pass = c
 	for mi in no.find_children("*", "MeshInstance3D", true, false):
 		if mi.is_in_group("sem_realce") or (mi as MeshInstance3D).mesh == null:
+			continue
+		if mi.has_method("silhueta"):
+			mi.silhueta(xray)  # a capa de tecido tem a sua, que anda com o pano
 			continue
 		(mi as MeshInstance3D).material_overlay = sobre
 	return c

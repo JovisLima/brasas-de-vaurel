@@ -336,6 +336,8 @@ static func _lanterna(no: Node3D, nome: String) -> void:
 	var s := SphereMesh.new()
 	s.radius = 0.14
 	s.height = 0.3
+	s.radial_segments = 16
+	s.rings = 8
 	mi.mesh = s
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -354,6 +356,7 @@ static func _lanterna(no: Node3D, nome: String) -> void:
 static func _faiscas(peca: Node3D, ofs: Vector3) -> void:
 	var p := CPUParticles3D.new()
 	p.name = "Faiscas"
+	p.add_to_group("particulas_fixas")
 	p.amount = 22
 	p.lifetime = 1.8
 	p.position = ofs

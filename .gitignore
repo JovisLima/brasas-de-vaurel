@@ -7,6 +7,7 @@ coop_cliente.txt
 # texturas que a Godot extrai sozinha dos .glb do Tripo ao importar
 assets/modelos/tripo/*.jpg
 assets/modelos/tripo/*.png
+assets/modelos/capa/capa_gola_*.jpg
 
 # a cinemática vai com perda no executável (sem isto as pinturas ocupam umas dez vezes mais)
 !assets/cinematica/*.webp.import

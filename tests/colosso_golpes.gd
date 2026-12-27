@@ -1,8 +1,11 @@
 ## Mede a luta dos colossos: cada um anda na rota com um jogador grudado nele. Conta os golpes, confere que
-## nenhum se repete em seguida, que o corpo não pula e que ele avança, e soma o dano por segundo.
+## nenhum se repete em seguida, que o corpo não pula e que ele avança (com alguém grudado, ao menos 30% do que andaria
+## sozinho), e soma o dano por segundo.
 ## godot --headless --path . res://tests/colosso_golpes.tscn -- [segundos] [tipos...]
+## Um tipo pode levar o elemento da variante: carapacu+fogo.
 extends Node
 
+const Estados = preload("res://scripts/estados_elementais.gd")
 const TIPOS := ["eco", "carapacu", "mae_lodo", "tecelao", "arauto", "sentinela", "silencio"]
 var falhas := 0
 
@@ -41,7 +44,7 @@ func _medir(main, tipo: String, tempo: float) -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
 	await get_tree().physics_frame
-	main._spawn_boss(tipo, 0)
+	main._spawn_boss(tipo.get_slice("+", 0), 0, tipo.get_slice("+", 1) if "+" in tipo else "")
 	var c = main.colossus
 	main.colossus = null
 	var p = main.player
@@ -49,6 +52,7 @@ func _medir(main, tipo: String, tempo: float) -> void:
 	p.max_health = 1e7
 	p.health = 1e7
 	var ini: Vector3 = c.global_position
+	var sozinho: float = c.speed * tempo
 	var novo: bool = "golpe" in c
 	var conta := {}
 	var ordem: Array = []
@@ -65,6 +69,7 @@ func _medir(main, tipo: String, tempo: float) -> void:
 		p.global_position = Vector3(onde.x, main.altura(onde) + 0.1, onde.z)
 		p.velocity = Vector3.ZERO
 		p.dead = false
+		Estados.passo_jogador(p, get_physics_process_delta_time())  # o choque e a queimadura também passam
 		maior = maxf(maior, absf(c.visual.position.y))
 		if novo:
 			if c.golpe != "" and antes == "":
@@ -77,7 +82,7 @@ func _medir(main, tipo: String, tempo: float) -> void:
 			repete += 1
 	var dps: float = (1e7 - p.health) / t
 	print("%s: %s, repetidos %d, corpo fora do chão até %.2f m, avançou %.0f m, dano por segundo %.1f" % [tipo, conta, repete, maior, c.global_position.distance_to(ini), dps])
-	if novo and (repete > 0 or conta.size() < 3 or maior > 0.7 or c.global_position.distance_to(ini) < tempo * 0.5):
+	if novo and (repete > 0 or conta.size() < 3 or maior > 0.7 or c.global_position.distance_to(ini) < sozinho * 0.3):
 		falhas += 1
 		print("  FALHOU")
 	c.queue_free()

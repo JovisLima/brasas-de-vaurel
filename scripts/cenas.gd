@@ -1,6 +1,6 @@
-## Cenas curtas: a abertura quando o sino toca o Dia 1 e o final quando o Silêncio cai.
-## A abertura começa pela cinemática pintada (cinematica.gd) e termina nas tomadas da vila ("chegada").
-## A câmera passeia por tomadas fixas com faixas pretas e uma frase em cada tomada.
+## Cenas curtas: a história pintada (cinematica.gd: passa na primeira vez que o jogo é aberto e fica em Carreira, no
+## lobby), a badalada que começa toda partida e o final, quando o Silêncio cai.
+## Na badalada e no final a câmera passeia por tomadas fixas com faixas pretas e uma frase em cada tomada.
 ## Cada jogador vê a sua (no coop o mundo segue andando por trás). Espaço, Enter ou Esc pulam.
 extends CanvasLayer
 
@@ -9,6 +9,11 @@ const Tema = preload("res://scripts/tema.gd")
 const CinematicaScript = preload("res://scripts/cinematica.gd")
 
 const FAIXA := 0.11  # altura de cada faixa preta (fração da tela)
+## Quanto dura a tomada do sino e em que segundo dela o bronze começa a balançar.
+const BADALADA_S := 3.6
+const BADALADA_EM := 0.35
+## Quanto dura a tomada da morte do Silêncio (vfx_golpes/silencio.gd, `morre`).
+const QUEDA_S := 6.0
 
 var main
 var ativo := false
@@ -19,6 +24,7 @@ var _tomadas: Array = []
 var _i := 0
 var _t := 0.0
 var _ao_fim: Callable
+var _sino_tocou := false
 var cinematica: Control
 var _hud_antes := true
 var _cima: ColorRect
@@ -66,46 +72,57 @@ func deve_tocar() -> bool:
 		return true
 	if not bool(Game.settings.get("cenas", true)):
 		return false
+	return not em_teste()
+
+
+func em_teste() -> bool:
 	var cena := get_tree().current_scene
-	return not (cena != null and cena.scene_file_path.begins_with("res://tests/"))
+	return cena != null and cena.scene_file_path.begins_with("res://tests/")
 
 
-## Começa uma cena ("abertura" ou "final"). `ao_fim` roda quando acaba ou é pulada.
+## Começa uma cena ("abertura", "badalada" ou "final"). `ao_fim` roda quando acaba ou é pulada.
 func tocar(qual: String, ao_fim: Callable = Callable()) -> void:
 	if ativo:
 		pular()
-	if not deve_tocar() or main == null or main.player == null:
+	if not deve_tocar() or main == null or main.player == null or (qual == "abertura" and not CinematicaScript.pronta()):
+		if qual == "badalada":
+			main.bell.badalar()
 		if ao_fim.is_valid():
 			ao_fim.call()
 		return
 	tipo = qual
-	var historia := qual == "abertura" and CinematicaScript.pronta()
-	_tomadas = tomadas("chegada" if historia else qual)
+	var historia := qual == "abertura"
+	_tomadas = [] if historia else tomadas(qual)
 	_ao_fim = ao_fim
 	_i = 0
 	_t = 0.0
+	_sino_tocou = false
 	ativo = true
 	visible = true
 	_hud_antes = main.hud.visible
 	main.hud.visible = false
-	main.camera_cena = true
-	_mostrar_tomada()
 	for n in [_cima, _baixo, _legenda, _dica]:
 		n.visible = not historia
 	if historia:
 		cinematica.tocar()
+		return
+	main.camera_cena = true
+	_mostrar_tomada()
 
 
-## A história pintada está na tela? Enquanto estiver, o dia não corre para quem é dono do mundo.
+## A história pintada está na tela?
 func em_historia() -> bool:
 	return ativo and cinematica.ativo
 
 
+## A badalada não gasta o dia de quem é dono do mundo.
+func segura_o_dia() -> bool:
+	return ativo and tipo == "badalada"
+
+
 func _historia_acabou() -> void:
-	if not ativo:
-		return
-	for n in [_cima, _baixo, _legenda, _dica]:
-		n.visible = true
+	if ativo and tipo == "abertura":
+		_terminar()
 
 
 ## As tomadas: [câmera de, câmera até, olha de, olha até, segundos, frase].
@@ -115,22 +132,35 @@ func tomadas(qual: String) -> Array:
 	var ninho: Vector3 = main.regioes[main.AREAS.size()]["centro"] if main.regioes.size() > main.AREAS.size() else Vector3(150, 0, 0)
 	var para_ninho := Vector3(ninho.x, 0, ninho.z).normalized()
 	if qual == "final":
-		return [
+		var lista := [
 			[sino + Vector3(7.5, 2.2, 8.5), sino + Vector3(6.0, 6.0, 7.0), sino + Vector3(0, 2.2, 0), sino + Vector3(0, 2.8, 0), 4.0, "O Silêncio foi calado."],
 			[sino + Vector3(-20, 14, 26), sino + Vector3(-50, 40, 70), sino, sino + para_ninho * 60.0, 5.0, "A névoa recua das chapadas de Vaurel."],
 			[pp + Vector3(0, 9, 10), pp + Vector3(0, 5.5, 6.5), pp + Vector3(0, 1.0, 0), pp + Vector3(0, 1.2, 0), 4.5, "O Sino-Brasa toca, e a vila dorme em paz.\nAté a próxima temporada."],
 		]
-	if qual == "chegada":  # logo depois da cinemática, que já contou a história
-		return [
-			[para_ninho * 120.0 + Vector3(0, 34, 0), para_ninho * 60.0 + Vector3(0, 22, 0), Vector3.ZERO, Vector3(0, 0, 0), 5.0, "Vaurel. Chapadas sobre um mar de névoa."],
-			[pp + Vector3(0, 14, 16), pp + main.CAMERA_OFFSET, pp, pp, 3.0, "Colete, construa e defenda o sino.\nAté o Silêncio cair."],
-		]
+		var caiu := _onde_caiu()
+		if caiu != Vector3.INF:
+			# antes do sino, o fim dele: a câmera de quem joga desce até perto e fica olhando o manto se desfazer
+			var de_onde: Vector3 = main.camera.global_position - caiu if main.camera != null else Vector3(0, 14, 18)
+			de_onde.y = 0.0
+			de_onde = de_onde.normalized() if de_onde.length() > 1.0 else Vector3(0, 0, 1)
+			lista.push_front([caiu + de_onde * 29.0 + Vector3(0, 15.0, 0), caiu + de_onde.rotated(Vector3.UP, 0.3) * 19.0 + Vector3(0, 8.5, 0), caiu + Vector3(0, 8.0, 0), caiu + Vector3(0, 4.5, 0), QUEDA_S, lista[0][5]])
+			lista[1][5] = ""
+		return lista
+	# badalada: de perto, de baixo para cima, e um voo até a câmera de quem joga
+	var meio := sino + Vector3(0, 3.7, 0)
 	return [
-		[para_ninho * 120.0 + Vector3(0, 34, 0), para_ninho * 75.0 + Vector3(0, 26, 0), Vector3.ZERO, Vector3(0, 0, 0), 4.5, "Vaurel. Chapadas sobre um mar de névoa."],
-		[sino + Vector3(9, 3.5, 9), sino + Vector3(-9, 4.5, 9), sino + Vector3(0, 2.0, 0), sino + Vector3(0, 2.5, 0), 4.0, "No centro da vila, o Sino-Brasa guarda a última chama."],
-		[sino + para_ninho * 22.0 + Vector3(0, 9, 0), sino + para_ninho * 34.0 + Vector3(0, 12, 0), ninho, ninho, 4.0, "Toda noite a névoa sobe, e com ela os Enfumados e os colossos."],
-		[pp + Vector3(0, 14, 16), pp + main.CAMERA_OFFSET, pp, pp, 3.0, "Colete, construa e defenda o sino.\nAté o Silêncio cair."],
+		[sino + Vector3(4.6, 1.9, 9.6), sino + Vector3(3.4, 2.3, 8.8), meio, meio, BADALADA_S, tr("O Sino-Brasa toca. É o Dia %d.") % main.day],
+		[sino + Vector3(3.4, 2.3, 8.8), pp + main.CAMERA_OFFSET, meio, pp, 1.5, ""],
 	]
+
+
+## Onde o Silêncio acabou de cair (Vector3.INF se não foi agora).
+func _onde_caiu() -> Vector3:
+	var c = main.colossus
+	if is_instance_valid(c) and c.kind == "silencio" and c.health <= 0.0:
+		return c.global_position
+	var no: Node = main.get_node_or_null("ColossoCaido")
+	return no.global_position if no != null and no.kind == "silencio" else Vector3.INF
 
 
 func _mostrar_tomada() -> void:
@@ -139,10 +169,12 @@ func _mostrar_tomada() -> void:
 
 
 func _process(delta: float) -> void:
-	if not ativo:
+	if not ativo or cinematica.ativo:
 		return
-	if cinematica.ativo and not cinematica.vila_a_vista():
-		return
+	# a tela de carregamento ainda cobre o mundo: a tomada espera para começar do começo
+	if main.carregando != null and is_instance_valid(main.carregando) and not main.carregando.saindo():
+		delta = 0.0
+	delta = minf(delta, 0.1)
 	var tela := get_viewport().get_visible_rect().size
 	var h := tela.y * FAIXA
 	_cima.position = Vector2.ZERO
@@ -152,8 +184,9 @@ func _process(delta: float) -> void:
 	_legenda.position = Vector2(tela.x * 0.1, tela.y - h - 110)
 	_legenda.size = Vector2(tela.x * 0.8, 100)
 	_dica.position = Vector2(tela.x - 190, tela.y - h + 12)
-	if not cinematica.ativo:
-		_t += delta
+	_t += delta
+	if tipo == "badalada" and not _sino_tocou and _t >= BADALADA_EM:
+		_tocar_sino()
 	var tm: Array = _tomadas[_i]
 	var dur := float(tm[4])
 	var f := clampf(_t / dur, 0.0, 1.0)
@@ -171,6 +204,11 @@ func _process(delta: float) -> void:
 			_terminar()
 		else:
 			_mostrar_tomada()
+
+
+func _tocar_sino() -> void:
+	_sino_tocou = true
+	main.bell.badalar()
 
 
 func _input(event: InputEvent) -> void:
@@ -195,9 +233,11 @@ func _terminar() -> void:
 	ativo = false
 	cinematica.terminar()
 	visible = false
+	if tipo == "badalada" and not _sino_tocou:
+		_tocar_sino()  # pulou antes: o sino toca do mesmo jeito
 	main.camera_cena = false
 	main.hud.visible = _hud_antes or main.state == "playing"
-	if main.player != null:
+	if main.player != null and tipo != "abertura":
 		main.camera.global_position = main.player.global_position + main.CAMERA_OFFSET
 		main.camera.look_at(main.player.global_position)
 	var cb := _ao_fim

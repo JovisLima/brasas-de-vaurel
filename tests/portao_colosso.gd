@@ -1,12 +1,15 @@
 ## O colosso chega ao portão: para, bate até a portaria desabar, espera o entulho e passa pelo vão até o sino.
 ## Num campo de teste com um pedaço da muralha (sem o mapa): segundos por colosso. Confere que ele não atravessa
 ## a portaria de pé, que nada fica no meio do vão, que ele passa sem saltos e que o conserto põe tudo de volta.
+## Depois ("comuns") um bando de monstros comuns faz o mesmo: zera a vida do portão, a portaria desaba inteira,
+## eles saem de baixo do entulho e entram pelo vão.
 ## Teste:  godot --headless --path . --fixed-fps 60 res://tests/portao_colosso.tscn -- [tipos...]
 ## Fotos:  xvfb-run -a godot --path . --fixed-fps 30 --resolution 960x540 res://tests/portao_colosso.tscn -- fotos=<pasta> [tipos...]
 ## Vídeo:  o mesmo com --write-movie x.avi e "video" no lugar de fotos=
 extends Node3D
 
 const BossScript = preload("res://scripts/boss.gd")
+const EnemyScript = preload("res://scripts/enemy.gd")
 const MuralhaScript = preload("res://scripts/muralha.gd")
 const TIPOS := ["carapacu", "tecelao", "eco", "mae_lodo", "arauto", "silencio"]
 
@@ -16,6 +19,11 @@ class Palco extends Node3D:
 	var state := "playing"
 	var relevo = null
 	var tempo = null
+	var caravana = null
+	var tobias = null
+	var bestiario = null
+	var diario = null
+	var drops = null
 	var hud := Aviso.new()
 	var masmorra := Fora.new()
 	var bell: Node3D
@@ -176,10 +184,13 @@ func _rodar() -> void:
 		_luz()
 	_montar()
 	await get_tree().physics_frame
-	for t in (tipos if not tipos.is_empty() else TIPOS):
-		await _passar(t)
+	for t in (tipos if not tipos.is_empty() else TIPOS + ["comuns"]):
+		if t == "comuns":
+			await _comuns()
+		else:
+			await _passar(t)
 	if not video:
-		await _folhas_quebradas()
+		_convidado()
 	print("PORTAO ", "OK" if falhas == 0 else "FALHOU (%d)" % falhas)
 	get_tree().quit(1 if falhas > 0 else 0)
 
@@ -237,20 +248,65 @@ func _passar(tipo: String) -> void:
 	ver(portao.portaria.visible and not portao.desabado and get_tree().get_nodes_in_group("muralha").all(func(m): return not m.tombado and not m.caido()), "conserto põe portaria e muro de volta")
 
 
-## Enfumado quebra só as folhas; o colosso derruba o resto. E o convidado repete pelo que recebe.
-func _folhas_quebradas() -> void:
-	portao.take_damage(99999.0)
-	ver(portao.caido() and not portao.desabado and portao.portaria.visible, "sem colosso só as folhas quebram")
-	var c = _nascer("eco", Palco.MURO_RAIO + 8.0)
+## Um bando comum, sem colosso: a vida do portão acaba e a portaria inteira desaba.
+func _comuns() -> void:
+	portao.reerguer()
+	portao.health = portao.max_health * 0.4  # poupa tempo
+	palco.avisos.clear()
+	var bando: Array = []
+	for i in 12:
+		var e = EnemyScript.new()
+		e.main = palco
+		e.kind = ["enfumado", "bruto", "rastejante", "cuspidor"][i % 4]
+		palco.add_child(e)
+		e.global_position = Vector3(-4.4 + 0.8 * i, 0.1, Palco.MURO_RAIO + 5.0 + (i % 3) * 1.4)
+		bando.append(e)
 	var t := 0.0
-	while t < 20.0 and not portao.desabado:
+	var caiu_em := -1.0
+	var embaixo := 0
+	var entrou_em := {}
+	var ocupado := false
+	var fotos := {0.25: "caindo", 0.8: "recuo", 2.0: "no_chao", 4.0: "entrando", 5.5: "no_vao"}
+	while t < 60.0 and (caiu_em < 0.0 or t - caiu_em < 14.0):
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
-	ver(portao.desabado, "colosso derruba a portaria sem folhas (%.0f s)" % t)
-	c.queue_free()
+		if caiu_em < 0.0 and portao.desabado:
+			caiu_em = t
+		if caiu_em < 0.0:
+			continue
+		if t - caiu_em > 0.5 and t - caiu_em < 1.8:
+			# enquanto os pedaços caem ninguém fica debaixo deles
+			embaixo = maxi(embaixo, bando.filter(func(e): return absf(e.global_position.z - Palco.MURO_RAIO) < 2.6).size())
+			ocupado = ocupado or portao.em_cima() != null
+		for e in bando:
+			if e.global_position.z < Palco.MURO_RAIO - 6.0 and not entrou_em.has(e):
+				entrou_em[e] = t - caiu_em
+		for k in fotos.keys():
+			if t - caiu_em >= k:
+				await _foto("comuns_" + fotos[k])
+				fotos.erase(k)
+	ver(caiu_em > 0.0 and portao.caido() and not portao.portaria.visible, "comuns: a portaria inteira desaba quando a vida acaba (%.0f s)" % caiu_em)
+	ver(palco.avisos == [portao.nome], "comuns: um aviso só da queda (%s)" % [palco.avisos])
+	ver(embaixo == 0, "comuns: ninguém debaixo do entulho enquanto ele cai (%d)" % embaixo)
+	ver(ocupado, "comuns: com monstro nos escombros a portaria não pode ser reerguida")
+	var tempos: Array = entrou_em.values()
+	ver(entrou_em.size() == bando.size() and tempos.min() > 2.0, "comuns: esperam assentar e entram pelo vão (%d de %d, de %.1f a %.1f s)" % [entrou_em.size(), bando.size(), tempos.min() if not tempos.is_empty() else 0.0, tempos.max() if not tempos.is_empty() else 0.0])
+	ver(portao.em_cima() == null, "comuns: depois que passam, dá para reerguer")
+	for e in bando:
+		e.queue_free()
+	await get_tree().physics_frame
+	portao.reerguer()
+	ver(portao.portaria.visible and not portao.desabado and not portao.caido(), "comuns: o conserto põe a portaria de volta")
+
+
+## O convidado repete a queda e o conserto só pela vida que recebe.
+func _convidado() -> void:
 	portao.aplicar_vida(300.0)
-	ver(not portao.desabado and portao.portaria.visible, "convidado: portão de volta")
+	ver(not portao.desabado and portao.portaria.visible, "convidado: portão ferido, de pé")
 	portao.aplicar_vida(-1.0)
 	ver(portao.desabado and not portao.portaria.visible, "convidado: portaria desaba")
-	portao.aplicar_vida(0.0)
-	ver(not portao.desabado and portao.caido(), "convidado: só as folhas")
+	portao.aplicar_vida(300.0)
+	ver(not portao.desabado and portao.portaria.visible, "convidado: portão de volta")
+	portao.aplicar_vida(-1.0, true)
+	ver(portao.desabado and portao.ruina.get_child(0).get_node("ruina").visible, "convidado que entra depois já vê a ruína no chão")
+	portao.aplicar_vida(300.0)

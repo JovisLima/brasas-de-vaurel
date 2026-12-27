@@ -75,3 +75,67 @@ Clima que muda o mapa: `amb_chuva`, `amb_fogo` e `amb_fervura` foram sintetizado
 | gato | gato da vila | "cat purr & meow" (kerzoven), CC0 — https://opengameart.org/content/cat-purr-meow |
 | cao_1, cao_2 | Caramelo, o cachorro | "dog barking (mono)" (haeldb), OGA-BY 3.0 ou CC0 (usado como CC0) — https://opengameart.org/content/dog-barking-mono |
 | carneiro | carneiro com medo do lobo | "sheep baa" (antumdeluge), CC0 — https://opengameart.org/content/sheep-baa |
+
+## Orbes e portais (drops.gd, impactos.gd, portal_vfx.gd, portais.gd)
+
+| arquivo | uso | origem |
+|---|---|---|
+| orbe_xp | orbe de XP pega (o tom sobe pegando várias seguidas) | gerados para o jogo no ElevenLabs (conta do autor do jogo), cortados, afinados e nivelados por código |
+| orbe_cristal_1..3 | gelo, sal, cristais, escama (afinados no mesmo dó do orbe_xp) | idem |
+| orbe_brasa_1..3 | brasa, enxofre, âmbar; cristal da Chuva de Brasas | idem |
+| orbe_coisa_1..3 | madeira, pedra, couro, comida e o resto | idem |
+| portal_abre_1..2, portal_fecha_1..2 | portal abrindo (1,25 s) e fechando (0,7 s) | idem |
+| portal_passa_1..2 | alguém atravessando | idem |
+| portal_zumbido | laço do portal aberto mais perto | idem |
+
+**Antes de vender o jogo** (vale também para o trovão, abaixo): a conta do ElevenLabs está no plano "pay as you go". A ajuda deles, lida em 27/12/2026, garante uso comercial para o que foi feito com assinatura paga e não fala desse plano. Confirmar com o ElevenLabs, ou assinar um plano pago e gerar de novo.
+
+## Golpes e habilidades das classes (sons_golpes.gd, HabArma.SONS)
+
+| arquivo | uso | origem |
+|---|---|---|
+| el_terra, el_fogo, el_gelo, el_agua, el_raio, el_sombra, el_lodo, el_sino | o elemento da arma no ataque pesado, no carregado e no último golpe do combo; el_sino também na Badalada do Sineiro e el_terra na queda do Andarilho | gerados para o jogo no Mirelo (conta do autor do jogo), cortados e nivelados por código |
+| carga | a energia subindo enquanto o ataque pesado é segurado | idem, tocado de trás para a frente |
+| hab_onda_choque, hab_bigorna, hab_funda, hab_chuva_pedras, hab_circulo_sal, hab_socorro, hab_nevoa, hab_laco, hab_rede, hab_cancao, hab_refrao, hab_armar | uma habilidade de classe cada | idem |
+| hab_muralha_viva | Muralha Viva e o golpe que a encerra (Baluarte) | idem |
+| hab_reparo | Dobre Protetor | montado com el_sino e os sons madeira e pedra deste jogo |
+
+**Antes de vender o jogo**: confirmar nos termos do Mirelo o uso comercial do que foi gerado nesta conta.
+
+## Trovoada (tempo.gd)
+
+| arquivo | uso | origem |
+|---|---|---|
+| trovao_1, trovao_2 | trovão que chega depois do relâmpago | gerados para o jogo no ElevenLabs (conta do autor do jogo, uso comercial liberado pelo plano pago), cortados e nivelados com ffmpeg |
+| raio_cai_1/2, gelo_brota_1/2, fogo_brota_1/2, agua_onda_1/2, agua_jorro_1/2, terra_brota_1/2, sombra_brota_1/2 | ataques elementais dos colossos | gerados para o jogo no ElevenLabs (conta do autor do jogo, uso comercial liberado pelo plano pago), cortados e nivelados com ffmpeg |
+
+## Chuva na vila (fogos_vila.gd, vigia.gd, abrigo.gd)
+
+| arquivo | uso | origem |
+|---|---|---|
+| chiado_1 a 3 | chama que a chuva apaga | gerados para o jogo no Mirelo (mirelo.ai), cortados e nivelados |
+| acende_1 a 3 | braseiro que pega fogo com a flecha ou a tocha | Mirelo, idem |
+| arco_puxa_1 e 2, arco_solta_1 e 2, flecha_fogo_1 e 2 | arco dos vigias e a flecha acesa passando | Mirelo, idem |
+| porta_abre_1 e 2, porta_fecha_1 e 2, bate_porta_1 e 2 | portas das casas na chuva | Mirelo, idem |
+
+**Antes de vender o jogo:** pelos termos do Mirelo de 25/12/2026 (itens 2.1, 2.2 e 7.5), o plano grátis só permite uso não comercial e pede crédito visível ao Mirelo; uso comercial exige plano pago ou créditos comprados. Para tirar estes sons, basta apagar os nomes deles de `Fx.ARQUIVOS`: voltam os feitos por código em `Fx._build_sounds`.
+
+## Colossos (vfx_golpes/<colosso>.gd)
+
+Gerados para o jogo no ElevenLabs (efeitos sonoros v3, conta do autor do jogo, 27/12/2026), cortados, equalizados e nivelados aqui.
+
+| Arquivos | Uso |
+|---|---|
+| eco_voz_1 a 3, sentinela_voz_1 e 2, carapacu_voz_1 a 3, tecelao_voz_1 a 3, arauto_voz_1 a 4, mae_lodo_voz_1 a 3, silencio_voz_1 a 3 | o esforço de cada um antes do golpe, e quando muda de alvo |
+| <colosso>_furia, <colosso>_morte | a virada para a segunda fase e a morte de cada um |
+| eco_rocha_1 e 2, eco_puxa | pedra bruta batendo no chão; o rugido do Eco ao contrário, enquanto ele puxa o ar |
+| sentinela_laje_1 e 2, sentinela_sino | cantaria batendo; o sino dentro do peito |
+| carapacu_pinca, carapacu_gelo_1 e 2, carapacu_desaba | pinça fechando, gelo que brota, a torre desmoronando |
+| tecelao_fio_1 e 2, tecelao_queima | fio esticado que arrebenta; a teia inteira pegando fogo |
+| arauto_martelo_1 e 2, arauto_sino | ferro no chão; o sino rachado |
+| mae_lodo_jorro_1 e 2, mae_lodo_corpo | lodo que jorra; o corpo batendo na lama |
+| silencio_corte_1 e 2, silencio_vazio | a garra rasgando; o ar sugado antes da onda muda |
+| silencio_baque, colosso_vento_1 a 3 | feitos na conta (nota grave que desce; ruído filtrado), sem gravação |
+| colosso_passo_1 a 3 | passo de colosso: nota grave feita na conta + terra de eco_rocha |
+
+**Antes de vender o jogo:** os termos de efeitos sonoros do ElevenLabs (elevenlabs.io/sound-effects-terms) só liberam uso comercial nos planos que o permitem; confirmar o plano da conta.

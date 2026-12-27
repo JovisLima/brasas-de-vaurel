@@ -57,8 +57,6 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(pasta)
 	await espera(3.0)
 	main.menu.close()
-	if main.tela_principal:
-		main.tela_principal.esconder()
 	main._choose_oficio(main.player, "fundidor", true)
 	main.menu.close()
 	main.begin_season()

@@ -11,6 +11,8 @@ const DOBRA := {
 }
 ## Quanto tempo (s) leva para abrir ou fechar a mão.
 const TEMPO := 0.12
+## A mão livre no meio de um golpe fica meio fechada, não espalmada.
+const SOLTA_NO_GOLPE := 0.3
 
 var direita := false
 var esquerda := false
@@ -108,7 +110,10 @@ func _process_modification_with_delta(delta: float) -> void:
 	var passo := delta / TEMPO
 	var corpo := sk.get_node_or_null("Corpo")
 	var quer_esq: bool = esquerda or (direita and corpo != null and corpo.has_method("duas_maos") and corpo.duas_maos())
-	var punhos: bool = corpo != null and corpo.get("camada") != null and corpo.tipo == "soco" and corpo.camada.batendo()
+	var coreo: bool = corpo != null and corpo.has_method("em_coreografia") and corpo.em_coreografia()
+	var punhos: bool = corpo != null and corpo.get("camada") != null and corpo.tipo == "soco" and (coreo or corpo.camada.batendo())
+	if coreo:
+		quer_esq = corpo.coreo.mao_esq
 	var quer_dir := direita
 	match gesto:
 		"duas", "direita", "abertas":
@@ -118,6 +123,8 @@ func _process_modification_with_delta(delta: float) -> void:
 			quer_esq = true
 	for lado in _dedos:
 		var alvo := 1.0 if (punhos and gesto == "") or (quer_dir if lado == "Right" else quer_esq) else 0.0
+		if coreo and alvo == 0.0:
+			alvo = SOLTA_NO_GOLPE
 		_fecho[lado] = move_toward(float(_fecho[lado]), alvo, passo)
 		var f: float = _fecho[lado]
 		if f <= 0.0:

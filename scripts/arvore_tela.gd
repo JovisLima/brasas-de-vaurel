@@ -1,11 +1,12 @@
-## Árvore de habilidades desenhada no estilo dos MMORPGs: três galhos lado a lado (Combate, Ofício e Vila),
+## Árvore de habilidades desenhada no estilo dos MMORPGs: três galhos lado a lado (Combate, Classe e Vila),
 ## cada nó é um ícone redondo que se clica para aprender, as linhas mostram o que pede o quê e, ao passar
 ## o mouse (ou o cursor do controle), um quadro mostra o nome, o custo, o efeito e o que falta.
 ##
-## Ícones: assets/interface/icones/arvore/<chave>.png, com <chave> = combate_c1..c10, vila_v1..v10 ou
-## <ofício>_o1..o10 (ex. fundidor_o3). Enquanto a arte não chega, cada nó usa um ícone da interface que
-## lembra o efeito (espada = dano, coração = vida, escudo = defesa...). Emblema do galho (opcional):
-## arvore/galho_combate, arvore/galho_vila e arvore/galho_<ofício>.
+## Ícones: assets/interface/icones/arvore/<chave>.png, com <chave> = combate_c1..c10, vila_v1..v10,
+## <classe>_o1..o10 (ex. fundidor_o3) ou <classe>_c1..c10 nas classes com galho de luta próprio (baluarte). Quem ainda
+## não tem o seu usa um ícone da interface que lembra o efeito (espada = dano, coração = vida, escudo = defesa...).
+## Emblema do galho: arvore/galho_combate, arvore/galho_vila, arvore/galho_<classe> e, no galho de luta próprio,
+## arvore/galho_<classe>_combate. Os arquivos saem das folhas com tools/recortar_icones_arvore.py.
 extends RefCounted
 
 const Tema = preload("res://scripts/tema.gd")
@@ -20,6 +21,8 @@ const ALT_LINHA := 92.0
 const ALT_LINHA_GRANDE := 82.0
 const RAIO := 31.0
 const RAIO_GRANDE := 37.0
+## O nó cujo desenho mostra a primeira habilidade da classe (E); nas outras é o 1º. A segunda (R) é a do 3º, que a libera.
+const NO_DA_PRIMEIRA := {"baluarte": "o6", "curandeira": "o6", "sineiro": "o6", "armadilheiro": "o6"}
 ## Ícone provisório por efeito (o primeiro efeito do nó que tiver ícone).
 const ICONE_EFEITO := {"q2": "sino", "dano": "espada", "vida": "coracao", "defesa": "escudo", "vel": "mapa",
 	"coleta": "madeira", "obra": "pedra", "clima": "brasa", "refeicao": "carne", "recarga": "pocao", "recarga2": "pocao",
@@ -32,16 +35,34 @@ const ICONE_EFEITO := {"q2": "sino", "dano": "espada", "vida": "coracao", "defes
 	"sino_raio": "sino", "reparo": "pedra", "sino_tempo": "sino", "reparo_escudo": "escudo", "badalada": "sino",
 	"espinho_dano": "espada", "bolso_vida": "brasa", "armadilha_dupla": "madeira", "espinho_tonto": "fio", "engenhocas": "brasa",
 	"cancao_raio": "sino", "refrao_tempo": "escudo", "cancao_cura": "coracao", "refrao_dano": "espada", "hino": "sino",
-	"lacos": "fio", "rede_raio": "fio", "laco_tempo": "fio", "rede_dano": "espada", "presa": "espada"}
+	"lacos": "fio", "rede_raio": "fio", "laco_tempo": "fio", "rede_dano": "espada", "presa": "espada",
+	"critico": "espada", "arco_cheio": "espada", "contragolpe": "escudo", "roubo": "coracao", "danca": "espada",
+	"bloqueio": "escudo", "investida_longe": "escudo", "muralha_raio": "escudo", "investida_provoca": "sino",
+	"espinhos": "escudo", "muralha_tempo": "escudo"}
 
 
-## Chave do ícone de um nó (sem a pasta).
-static func chave_icone(oficio: String, galho: String, id: String) -> String:
-	return "%s_%s" % [oficio if galho == "oficio" else galho, id]
+## Ícone pintado de uma chave da árvore (null se ela ainda não tem).
+static func icone(chave: String) -> Texture2D:
+	return Tema.icone("arvore/" + chave)
 
 
-static func icone_no(oficio: String, galho: String, no: Dictionary) -> Array:
-	var t := Tema.icone("arvore/" + chave_icone(oficio, galho, String(no["id"])))
+## Ícone de uma das duas habilidades da classe, para a HUD e a ficha dela.
+static func icone_habilidade(oficio: String, segunda: bool) -> Texture2D:
+	return icone("%s_%s" % [oficio, "o3" if segunda else String(NO_DA_PRIMEIRA.get(oficio, "o1"))])
+
+
+## Emblema da classe (o do galho dela), para os cartões e telas de escolha.
+static func emblema(oficio: String) -> Texture2D:
+	return icone("galho_" + oficio)
+
+
+## Chave do ícone de um nó (sem a pasta). `proprio`: o galho de Combate é só desta classe.
+static func chave_icone(oficio: String, galho: String, id: String, proprio: bool = false) -> String:
+	return "%s_%s" % [oficio if galho == "oficio" or proprio else galho, id]
+
+
+static func icone_no(oficio: String, galho: String, no: Dictionary, proprio: bool = false) -> Array:
+	var t := icone(chave_icone(oficio, galho, String(no["id"]), proprio))
 	if t != null:
 		return [t, false]
 	if no.get("q2", false):
@@ -53,7 +74,8 @@ static func icone_no(oficio: String, galho: String, no: Dictionary) -> Array:
 
 
 ## Monta a tela. Devolve [o Control com tudo, o botão que deve ganhar o foco].
-## `aprender(id)` é chamado ao clicar num nó que dá para aprender; `refazer` e `voltar` nos botões de baixo.
+## `aprender(id)` é chamado ao clicar num nó que dá para aprender; `refazer` e `voltar` nos botões de baixo. Sem
+## `refazer` (Callable()), a árvore é só para ver, como na seleção de classes.
 static func criar(P, oficio: String, arv: Array, nv: int, xp: int, aprender: Callable, refazer: Callable,
 		pode_refazer: bool, voltar: Callable, fechar: Callable, foco: String = "") -> Array:
 	var raiz := VBoxContainer.new()
@@ -100,7 +122,7 @@ static func criar(P, oficio: String, arv: Array, nv: int, xp: int, aprender: Cal
 	var i := 0
 	for g in ["combate", "oficio", "vila"]:
 		var col := Coluna.new()
-		col.cor = P.COR_GALHO[g]
+		col.cor = P.cor_galho(oficio, g)
 		col.position = Vector2(i * (LARG_COLUNA + 12), 0)
 		col.size = Vector2(LARG_COLUNA, alt_coluna)
 		col.alt_linha = linha
@@ -114,7 +136,8 @@ static func criar(P, oficio: String, arv: Array, nv: int, xp: int, aprender: Cal
 				gastos_g += P.custo_no(nn["id"])
 		col.titulo = P.nome_galho(oficio, g)
 		col.contagem = "%d/%d" % [gastos_g, total_g]
-		col.emblema = Tema.icone("arvore/galho_" + (oficio if g == "oficio" else g))
+		var proprio: bool = g == "combate" and P.COMBATE_PROPRIO.has(oficio)
+		col.emblema = icone("galho_" + (oficio if g == "oficio" else (oficio + "_combate" if proprio else g)))
 		var botoes := {}
 		for nn in gs[g]:
 			var id: String = nn["id"]
@@ -125,7 +148,7 @@ static func criar(P, oficio: String, arv: Array, nv: int, xp: int, aprender: Cal
 			bt.raio = RAIO_GRANDE if (k == gs[g].size() or nn.get("q2", false)) else RAIO
 			bt.losango = nn.get("q2", false)
 			bt.custo = P.custo_no(id)
-			var ic: Array = icone_no(oficio, g, nn)
+			var ic: Array = icone_no(oficio, g, nn, proprio)
 			bt.icone = ic[0]
 			bt.provisorio = ic[1]
 			bt.estado = "aprendido" if arv.has(id) else ("livre" if P.pode_aprender(oficio, arv, nv, id) else ("falta_ponto" if P.reqs_ok(arv, id) else "trancado"))
@@ -162,6 +185,11 @@ static func criar(P, oficio: String, arv: Array, nv: int, xp: int, aprender: Cal
 				var acesa := 2 if (de.estado == "aprendido" and para.estado == "aprendido") else (1 if de.estado == "aprendido" else 0)
 				col.linhas.append([col.centro(GRADE[r]), col.centro(GRADE[k]), de.raio, para.raio, acesa])
 	area.add_child(dica)
+	if not refazer.is_valid():
+		# só para ver: sem XP, pontos nem botões. O foco vai para o primeiro nó, que já mostra o que faz
+		xpbar.hide()
+		chip.hide()
+		return [raiz, area.get_child(0).get_child(0)]
 	# legenda e botões de baixo
 	var baixo := HBoxContainer.new()
 	baixo.add_theme_constant_override("separation", 12)
@@ -174,7 +202,7 @@ static func criar(P, oficio: String, arv: Array, nv: int, xp: int, aprender: Cal
 	legenda.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
 	baixo.add_child(legenda)
 	var bref := Button.new()
-	bref.text = "Refazer (grátis)" if pode_refazer else "Refazer: só fora da temporada"
+	bref.text = "Refazer (uma vez por partida)" if pode_refazer else "Já refeita nesta partida"
 	bref.disabled = not pode_refazer or arv.is_empty()
 	bref.set_meta("rotulo", "Refazer a árvore")
 	bref.pressed.connect(refazer)

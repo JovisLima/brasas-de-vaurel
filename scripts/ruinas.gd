@@ -9,6 +9,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
+const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
 
 const RUINAS := {
 	"gelo": {"nome": "Santuário de Gelo", "lume": "Lume de Gelo-Azul", "ninho": 2, "cor": Color(0.55, 0.8, 1.0),
@@ -96,10 +97,11 @@ func _montar(id: String) -> void:
 		luz.position = Vector3(0, 1.4, 0)
 		luz.visible = false
 		l.add_child(luz)
-		var chama := Util.mesh(l, Util.sphere(0.35), def["cor"], Vector3(0, 1.3, 0), 4.0)
+		# acesa, a orbe paira em cima da bacia (que tem 1,7 m)
+		var chama := OrbeVfx.criar(l, "lume", {"cor": def["cor"], "pos": Vector3(0, 2.1, 0), "escala": 1.7})
 		chama.name = "Chama"
 		chama.visible = false
-		Util.sign_label(l, "%s  (E)" % def["lume"], Vector3(0, 2.4, 0)).modulate = def["cor"]
+		Util.sign_label(l, "%s  (F)" % def["lume"], Vector3(0, 3.0, 0)).modulate = def["cor"]
 		lumes.append(l)
 	var rel := Ponto.new()
 	rel.hit_radius = 1.4
@@ -114,7 +116,7 @@ func _montar(id: String) -> void:
 	brilho.omni_range = 6.0
 	brilho.position = Vector3(0, 1.5, 0)
 	rel.add_child(brilho)
-	Util.sign_label(rel, "Relicário  (E)", Vector3(0, 1.8, 0)).modulate = def["cor"]
+	Util.sign_label(rel, "Relicário  (F)", Vector3(0, 1.8, 0)).modulate = def["cor"]
 	rel.visible = false
 	Util.sign_label(raiz, def["nome"], Vector3(0, 4.5, 0)).modulate = def["cor"]
 	ruinas[id] = {"estado": "quieta", "acesos": [false, false, false], "resta": 0.0, "centro": c, "lumes": lumes, "relicario": rel, "guardas": []}
@@ -153,8 +155,8 @@ func eh_estacao(n) -> bool:
 func texto_prompt(n) -> String:
 	var id := String(n.get_meta("ruina"))
 	if int(n.get_meta("lume")) < 0:
-		return "E: abrir o relicário de %s" % RUINAS[id]["nome"]
-	return "E: acender o %s" % RUINAS[id]["lume"]
+		return "F: abrir o relicário de %s" % RUINAS[id]["nome"]
+	return "F: acender o %s" % RUINAS[id]["lume"]
 
 
 func interagir(_who, n) -> void:
@@ -192,6 +194,8 @@ func _acordar_guardas(id: String) -> void:
 		var pos: Vector3 = d["centro"] + Vector3(cos(a), 0, sin(a)) * 3.5
 		pos.y = 0.3
 		var e = main._make_enemy(guardas[k], pos)
+		e.is_guard = true  # guardam a ruína: não vão atrás da vila
+		e.home = pos
 		e.max_health *= 1.5
 		e.health = e.max_health
 		Fx.smoke(pos + Vector3(0, 0.8, 0), 1.0)
@@ -231,7 +235,7 @@ func abrir_relicario(id: String) -> void:
 		a.arma = arma
 		main.add_child(a)
 		a.global_position = d["relicario"].global_position + Vector3(0, 0, 2.2)
-		txt += "\nE uma arma: %s! Pegue com E (ou depois com o Ivo)." % Game.WEAPONS[arma]["nome"]
+		txt += "\nE uma arma: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma]["nome"]
 	else:
 		Game.add("brasa", 10)
 		txt += "\nE mais 10 de brasa."
@@ -264,7 +268,10 @@ func _aplicar_visual(id: String) -> void:
 	for i in 3:
 		var l: Node3D = d["lumes"][i]
 		l.get_node("Luz").visible = d["acesos"][i]
-		l.get_node("Chama").visible = d["acesos"][i]
+		var chama: Node3D = l.get_node("Chama")
+		if d["acesos"][i] and not chama.visible:
+			chama.nascer()
+		chama.visible = d["acesos"][i]
 	d["relicario"].visible = d["estado"] == "vencida"
 
 

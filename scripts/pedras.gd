@@ -42,6 +42,7 @@ var mexidas: Array = []
 
 static var _cascos := {}
 static var _pontos := {}
+static var _amostras := {}
 static var _faces := {}
 static var _malhas_tri := {}
 
@@ -116,6 +117,21 @@ static func pontos(malha: Mesh) -> PackedVector3Array:
 	return _pontos[malha]
 
 
+## Pontos da pedra para invade(): os vértices e, nas leves (Modelos.LEVES), também o meio de cada face. Elas têm poucos
+## vértices: só com eles, a ponta que entra na estrada passava despercebida.
+static func amostras(c: Dictionary) -> PackedVector3Array:
+	var malha: Mesh = c["malha"]
+	if not _amostras.has(malha):
+		var pts := pontos(malha)
+		var modelo := String(c["modelo"]).get_slice("#", 0)
+		if Modelos.leve_de(modelo) != modelo:
+			var f := malha.get_faces()
+			for i in range(0, f.size(), 3):
+				pts.append((f[i] + f[i + 1] + f[i + 2]) / 3.0)
+		_amostras[malha] = pts
+	return _amostras[malha]
+
+
 ## Retas por onde os colossos vêm: [[Vector2, Vector2], ...].
 static func rotas(main: Node) -> Array:
 	var r: Array = []
@@ -174,10 +190,15 @@ class Caminhos:
 					return true
 		return false
 
-	func tem(p: Vector3) -> bool:
-		var x := int((p.x + meio) / PASSO)
-		var z := int((p.z + meio) / PASSO)
-		return x >= 0 and z >= 0 and x < lado and z < lado and mapa[z * lado + x] == 1
+	## Os pontos da lista que caem num caminho.
+	func dentro(pts: PackedVector3Array) -> PackedVector3Array:
+		var r := PackedVector3Array()
+		for p in pts:
+			var x := int((p.x + meio) / PASSO)
+			var z := int((p.z + meio) / PASSO)
+			if x >= 0 and z >= 0 and x < lado and z < lado and mapa[z * lado + x] == 1:
+				r.append(p)
+		return r
 
 
 ## Quantos metros a pedra sai do chão dentro de um caminho (0 = não invade).
@@ -187,10 +208,7 @@ static func invade(main: Node, c: Dictionary, caminhos: Caminhos) -> float:
 	if not caminhos.perto(t * malha.get_aabb()):
 		return 0.0
 	var sai := 0.0
-	for v in pontos(malha):
-		var p := t * v
-		if not caminhos.tem(p):
-			continue
+	for p in caminhos.dentro(t * amostras(c)):
 		var chao: float = main.altura(p)
 		if chao > RelevoScript.MAR_NIVEL:
 			sai = maxf(sai, p.y - chao)
@@ -248,7 +266,12 @@ func montar(main: Node) -> void:
 			soltos.append((n as Node3D).global_position)
 	var livres := _grade(soltos + main.travessia.pontos_ocupados() + main.ruinas.pontos_ocupados() + main.exploracao.pontos_ocupados())
 	var corpos := {}
-	for c in copias(main):
+	var todas := copias(main)
+	var feitas := 0
+	for c in todas:
+		if feitas % 1000 == 0:
+			main._andou(float(feitas) / todas.size())
+		feitas += 1
 		var t: Transform3D = c["t"]
 		var id: int = de_coleta[c["mms"][0]].get(c["i"], -1) if de_coleta.has(c["mms"][0]) else -1
 		var col: CollisionShape3D = itens[id]["col"] if id >= 0 else null
@@ -336,13 +359,12 @@ static func _forma(c: Dictionary) -> Shape3D:
 	var b: Basis = (c["t"] as Transform3D).basis
 	var malha: Mesh = c["malha"]
 	var vazada := VAZADAS.any(func(n): return String(c["modelo"]).contains(n))
-	var pts := casco(malha).duplicate()
+	var pts := casco(malha)
 	if vazada:
 		if not _faces.has(malha):
 			_faces[malha] = malha.get_faces()
-		pts = (_faces[malha] as PackedVector3Array).duplicate()
-	for i in pts.size():
-		pts[i] = b * pts[i]
+		pts = _faces[malha]
+	pts = Transform3D(b, Vector3.ZERO) * pts
 	if vazada:
 		var f := ConcavePolygonShape3D.new()
 		f.backface_collision = true
