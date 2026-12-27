@@ -404,6 +404,13 @@ func abrir_sala() -> bool:
 	return true
 
 
+## O que muda nas Opções (o Modo de teste, por exemplo) aparece na hora na aba aberta.
+func _definir_opcao(valor, key: String) -> void:
+	super(valor, key)
+	if tela != null:
+		tela.atualizar()
+
+
 ## A mensagem que vai para os amigos: quem copia e abre o jogo já vê o convite no lobby.
 func texto_do_convite() -> String:
 	var t := tr("Vem jogar Vaurel: The Last Bell comigo! Copie esta mensagem inteira e abra o jogo: o convite aparece no lobby.")
