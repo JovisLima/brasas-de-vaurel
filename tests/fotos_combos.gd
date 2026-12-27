@@ -153,7 +153,7 @@ func _conferir(g: String, antes: String) -> int:
 		var gira := Basis(Vector3.UP, deg_to_rad(c.coreo._valor(cv[c.coreo.GIRO], t)))
 		var ta: float = t + float(c.coreo.ADIANTA["arma"])
 		var pede: Vector3 = gira * c.coreo.esfera(c.coreo._valor(cv[c.coreo.A_AZ], ta), c.coreo._valor(cv[c.coreo.A_EL], ta))
-		if t > passagem and t < float(f.get("volta", dur)) and c.tipo != "soco":
+		if t > passagem and t < float(f.get("volta", dur)) and not c.tipo in Corpo.PULSO_RETO:  # luva e arco não têm fio a alinhar
 			var longe := rad_to_deg(pede.angle_to(pose["dir"]))
 			if longe > torto[0]:
 				torto = [longe, t]

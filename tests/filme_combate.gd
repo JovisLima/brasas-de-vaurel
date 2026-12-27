@@ -2,9 +2,11 @@
 ## teste fotografa (ou filma) o corpo, o efeito, o impacto e o contorno de luz juntos. Precisa de tela ou xvfb.
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --rendering-method forward_plus --fixed-fps 30 \
 ##     --resolution 1280x720 res://tests/filme_combate.tscn -- <pasta> [dia|noite] [hora=0.4] [zoom=0.65] [lugar=x,z] [rumo=70] \
-##     [olhar=2] [qualidade=alta] [inimigos=4] [perto=2.5] [oficio=fundidor] [depois=0.05,0.16] <arma>:<acao>[,<acao>...] ...
+##     [olhar=2] [qualidade=alta] [inimigos=4] [perto=2.5] [soltos=1] [fica=2.1] [oficio=fundidor] [depois=0.05,0.16] \
+##     <arma>:<acao>[,<acao>...] ...
 ## `hora` vai de 0 (amanhecer) a 1 (entardecer); `rumo` é para onde ele bate, em graus (0 = de costas para a câmera, 90 =
-## para a direita). As opções valem para os golpes escritos depois delas, então uma corrida só faz dia e noite (o mapa leva
+## para a direita); `soltos` deixa os inimigos serem empurrados e puxados; `fica` são os segundos filmados depois de uma
+## habilidade. As opções valem para os golpes escritos depois delas, então uma corrida só faz dia e noite (o mapa leva
 ## um minuto para carregar). `acao`: combo, pesado, carregado, arma_especial, arma_suprema, skill, skill2; sem arma
 ## (":skill,skill2") ele usa a que tem na mão. Cada golpe vira uma foto por instante de `depois` (segundos a partir do
 ## acerto). Com `--write-movie <saida>.avi` antes da cena ele filma, com som e sem música: o registro diz de que quadro a
@@ -25,6 +27,8 @@ var lugar := Vector3(-75, 0, 90)  # campo aberto e plano, sem árvore por perto
 var rumo := 0.0
 var quantos := 4
 var perto := 2.5  # a quantos metros dele os inimigos ficam (punho: 1.5)
+var soltos := false
+var fica := 2.1
 var oficio := "fundidor"
 var _tem := ""  # o ofício que ele já tem
 var depois := [0.05, 0.16]
@@ -85,6 +89,10 @@ func _opcao(a: String) -> bool:
 			quantos = int(v)
 		"perto":
 			perto = float(v)
+		"soltos":
+			soltos = v == "1"
+		"fica":
+			fica = float(v)
 		"oficio":
 			oficio = v
 		"lugar":
@@ -118,6 +126,11 @@ func espera(s: float) -> void:
 	while _agora < ate - 0.001:
 		await get_tree().process_frame
 		_agora += get_process_delta_time()
+		for e in _alvos if soltos else []:
+			if is_instance_valid(e) and e.knockback != Vector3.ZERO:  # a física dele está desligada: não anda nem bate
+				e.global_position += e.knockback * get_process_delta_time()
+				e.global_position.y = main.altura(e.global_position)
+				e.knockback = e.knockback.move_toward(Vector3.ZERO, 25.0 * get_process_delta_time())
 		if p != null and p.corpo != null and _item != "" and p.corpo.golpe_n != _golpe_n:
 			_golpe_n = p.corpo.golpe_n
 			if p.corpo.golpe != "" and p.corpo.golpe_t <= 0.12:
@@ -230,7 +243,7 @@ func _rodar(pedidos: Array) -> void:
 					await _segura("ataque_pesado", 1.15)
 				_:
 					p.usar_habilidade(acao)
-			await espera(float({"combo": 0.8, "pesado": 1.5, "carregado": 1.5}.get(acao, 2.1)) if filme else 1.6)
+			await espera(float({"combo": 0.8, "pesado": 1.5, "carregado": 1.5}.get(acao, fica)) if filme else 1.6)
 			_item = ""
 			_fotos.clear()
 			get_viewport().disable_3d = true
