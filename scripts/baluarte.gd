@@ -139,7 +139,7 @@ func _varrer(delta: float) -> void:
 		fim = not investindo
 	var ate := _varre_de + _varre_dir * andou
 	var dano: float = float(Game.WEAPONS[p.weapon_id]["dano"]) * p.damage_mult() * INVESTIDA_DANO * (1.0 + p.talento("investida_dano"))
-	for e in p.get_tree().get_nodes_in_group("enemies"):
+	for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 		if e in _varridos or Util.dist_linha(e.global_position, _varre_de, ate) > INVESTIDA_RAIO + float(e.hit_radius):
 			continue
 		_varridos.append(e)
@@ -187,7 +187,7 @@ func _segurar_muralha(delta: float) -> void:
 		for q in HabArma.aliados(p, alcance()):
 			q.protecao = maxf(q.protecao, MURALHA_PROTECAO) if q.protecao_left > 0.0 else MURALHA_PROTECAO
 			q.protecao_left = maxf(q.protecao_left, 0.7)
-		for e in p.get_tree().get_nodes_in_group("enemies"):
+		for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 			if not e.is_colossus and String(e.get("bicho")) == "" and Util.flat_dist(e.global_position, p.global_position) < MURALHA_CHAMA:
 				_provocar(e, 1.0)
 	if muralha_left > 0.0:
@@ -197,7 +197,7 @@ func _segurar_muralha(delta: float) -> void:
 	if not p.remoto:
 		Fx.shake(0.45)
 	var dano: float = float(Game.WEAPONS[p.weapon_id]["dano"]) * p.damage_mult() * PANCADA_DANO
-	for e in p.get_tree().get_nodes_in_group("enemies"):
+	for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 		if Util.flat_dist(e.global_position, p.global_position) - float(e.hit_radius) > PANCADA_RAIO:
 			continue
 		e.take_hit(dano, p)

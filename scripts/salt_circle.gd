@@ -23,11 +23,11 @@ func _physics_process(delta: float) -> void:
 	if left <= 0.0:
 		queue_free()
 		return
-	for p in get_tree().get_nodes_in_group("players"):
+	for p in Util.no_andar(global_position, get_tree().get_nodes_in_group("players")):
 		if not p.dead and Util.flat_dist(p.global_position, global_position) < radius:
 			if p.receber_cura(HEAL_PER_SEC * delta):
 				p.na_area("sal", HEAL_PER_SEC)
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Util.no_andar(global_position, get_tree().get_nodes_in_group("enemies")):
 		var to: Vector3 = e.global_position - global_position
 		to.y = 0.0
 		if to.length() < radius + float(e.hit_radius):

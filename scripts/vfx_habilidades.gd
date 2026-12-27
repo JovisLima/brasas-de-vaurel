@@ -961,7 +961,7 @@ static func _aliados(e: Efeito, raio: float, vivos: bool = true) -> Array:
 
 static func _inimigos(e: Efeito, raio: float, maximo: int) -> Array:
 	var r: Array = []
-	for q in e.main.get_tree().get_nodes_in_group("enemies"):
+	for q in Util.inimigos_a_vista(e.main):
 		if Util.flat_dist(q.global_position, e.pos) - float(q.hit_radius) < raio and r.size() < maximo:
 			r.append(q)
 	return r
@@ -979,7 +979,7 @@ static func _jogador(e: Efeito):
 
 static func _mais_perto(e: Efeito, grupo: String, ate: float):
 	var melhor = null
-	for q in e.main.get_tree().get_nodes_in_group(grupo):
+	for q in Util.inimigos_a_vista(e.main) if grupo == "enemies" else e.main.get_tree().get_nodes_in_group(grupo):
 		var d := Util.flat_dist(q.global_position, e.pos)
 		if d < ate:
 			ate = d

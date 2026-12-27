@@ -198,6 +198,12 @@ func abrir() -> void:
 	for c in main.get_tree().get_nodes_in_group("enemies"):
 		if dentro(c.global_position):
 			c.queue_free()
+	var chefe := _povoar()
+	main.aviso_para_todos("Uma Fenda na Névoa se abriu em %s, a %s!\nLá dentro, %s guarda um baú raro. Ela fecha em %d s." % [regiao, main.rumo(Vector3.ZERO, entrada_pos), CHEFES[chefe], int(TEMPO)], true)
+
+
+## Os servos e o chefe da caverna. Devolve qual é o chefe.
+func _povoar() -> String:
 	inimigos = []
 	# servos do bioma da terra onde a Fenda abriu (EnemyScript.LOCAIS_DA_TERRA)
 	var terra := String(main.relevo.terra_de(entrada_pos).get("id", "")) if main.relevo != null else ""
@@ -206,9 +212,25 @@ func abrir() -> void:
 		var a := TAU * i / servos.size()
 		inimigos.append(_guarda(servos[i], CENTRO + Vector3(cos(a), 0, sin(a) * 0.6 - 0.3) * 7.0))
 	var chefe := chefe_da_terra(entrada_pos)
-	var g = _guarda(chefe, CENTRO + Vector3(0, 0, -RAIO + 6.0))
-	inimigos.append(g)
-	main.aviso_para_todos("Uma Fenda na Névoa se abriu em %s, a %s!\nLá dentro, %s guarda um baú raro. Ela fecha em %d s." % [regiao, main.rumo(Vector3.ZERO, entrada_pos), CHEFES[chefe], int(TEMPO)], true)
+	inimigos.append(_guarda(chefe, CENTRO + Vector3(0, 0, -RAIO + 6.0)))
+	return chefe
+
+
+## Para o salvamento: "Continuar" traz de volta a Fenda de hoje (com os guardas inteiros) ou o baú que faltava abrir.
+func para_salvar() -> Dictionary:
+	return {"foto": foto(), "abertas": vezes_aberta, "vencidas": vezes_vencida}
+
+
+func restaurar(d: Dictionary) -> void:
+	vezes_aberta = int(d.get("abertas", 0))
+	vezes_vencida = int(d.get("vencidas", 0))
+	var f: Array = d.get("foto", [])
+	if main.is_night or f.size() < 5 or String(f[0]) == "fechada":
+		return
+	aplicar_rede(f)
+	_avisou = false
+	if estado == "aberta":
+		_povoar()
 
 
 ## Chefe da Fenda pela terra onde ela abriu (o Guardião na Terra do Sino e onde não houver terra).

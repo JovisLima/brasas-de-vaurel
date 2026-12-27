@@ -125,6 +125,10 @@ func _physics_process(delta: float) -> void:
 			d["alvo"] = null
 			d["anim"] = "death"
 			continue
+		if d["anim"] == "death":
+			d["anim"] = ""  # já está de pé: o convidado não pode derrubá-lo de novo
+		if float(n.get("levantando_left")) > 0.0:
+			continue  # ainda se levantando do chão
 		if not d["fora"]:
 			# na banca: guarda onde ela está (o jogo pode ter mudado o lugar dele)
 			d["casa"] = n.global_position
@@ -267,7 +271,7 @@ func aplicar_rede(dados: Array) -> void:
 				continue
 		# batendo sem parar o nome da animação não muda: quem avisa cada golpe é a conta deles
 		var bateu: bool = r.size() > 6 and String(r[2]) == "attack" and int(r[6]) != int(d.get("golpes", 0))
-		if na_rua and String(r[2]) != "" and (String(r[2]) != d["anim"] or bateu):
+		if na_rua and String(r[2]) != "" and float(n.get("levantando_left")) <= 0.0 and (String(r[2]) != d["anim"] or bateu):
 			_tocar(n, d, String(r[2]))
 			if r.size() > 6:
 				d["golpes"] = int(r[6])

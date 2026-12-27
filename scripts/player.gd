@@ -1901,7 +1901,7 @@ func _attack(forte: bool = false, so_dano: bool = false, nome: String = "") -> v
 	var colheu := false
 	if forte:
 		gather *= 2
-	for t in get_tree().get_nodes_in_group("hittable"):
+	for t in Util.no_andar(global_position, get_tree().get_nodes_in_group("hittable")):
 		var to: Vector3 = t.global_position - global_position
 		to.y = 0.0
 		if not Combos.acerta(g, facing, to, float(t.hit_radius), reach_max):
@@ -2020,7 +2020,7 @@ func _habilidade_depois(acertos: Array, dmg: float) -> void:
 					continue
 				var centro: Vector3 = alvo.global_position
 				HabArma.visual(main, ["respingo", centro, 2.8, Color(0.6, 0.4, 0.2), 0.0], true)
-				for e in get_tree().get_nodes_in_group("enemies"):
+				for e in Util.no_andar(global_position, get_tree().get_nodes_in_group("enemies")):
 					if e != alvo and Util.flat_dist(e.global_position, centro) - float(e.hit_radius) < 2.8:
 						e.take_hit(dmg * 0.5, self)
 		"espada_sal":
@@ -2028,7 +2028,7 @@ func _habilidade_depois(acertos: Array, dmg: float) -> void:
 			if hit_count % 4 == 0 and is_instance_valid(acertos[0]):
 				var onde: Vector3 = acertos[0].global_position
 				HabArma.visual(main, ["estilhacos", onde, 3.0, Color(0.8, 0.93, 1.0), 0.0], true)
-				for e in get_tree().get_nodes_in_group("enemies"):
+				for e in Util.no_andar(global_position, get_tree().get_nodes_in_group("enemies")):
 					if Util.flat_dist(e.global_position, onde) - float(e.hit_radius) < 3.0:
 						e.lentidao(2.0, 0.6)
 						e.take_hit(dmg * 0.5, self)
@@ -2041,7 +2041,7 @@ func _habilidade_depois(acertos: Array, dmg: float) -> void:
 			hit_count += 1
 			if hit_count % 5 == 0:
 				HabArma.visual(main, ["badalada", global_position, 4.5, Color(1.0, 0.78, 0.3), 0.0], true)
-				for e in get_tree().get_nodes_in_group("enemies"):
+				for e in Util.no_andar(global_position, get_tree().get_nodes_in_group("enemies")):
 					if Util.flat_dist(e.global_position, global_position) - float(e.hit_radius) < 4.5:
 						e.take_hit(30.0 * damage_mult(), self)
 						if is_instance_valid(e):
@@ -2052,7 +2052,7 @@ func _habilidade_depois(acertos: Array, dmg: float) -> void:
 ## Lança Maré-de-Sal: uma onda corre 7 m para a frente e fere quem estiver na linha.
 func _onda_de_sal(dmg: float, ja_feridos: Array) -> void:
 	HabArma.visual(main, ["onda_sal", global_position, 7.0, Color(0.45, 0.8, 1.0), 0.0, facing], true)
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Util.no_andar(global_position, get_tree().get_nodes_in_group("enemies")):
 		if e in ja_feridos:
 			continue
 		var to: Vector3 = e.global_position - global_position
@@ -2126,7 +2126,7 @@ func _cantar(delta: float) -> void:
 			if hino:
 				p.hino_left = 0.7
 	if hino:
-		for e in get_tree().get_nodes_in_group("enemies"):
+		for e in Util.no_andar(global_position, get_tree().get_nodes_in_group("enemies")):
 			if Util.flat_dist(e.global_position, global_position) - float(e.hit_radius) < raio_cancao():
 				e.lentidao(0.7, 0.7)
 
@@ -2351,7 +2351,7 @@ func _use_skill() -> void:
 		for s in get_tree().get_nodes_in_group("structures"):
 			if Util.flat_dist(s.global_position, global_position) < raio and "buff_left" in s:
 				s.buff_left = tempo
-		for e in get_tree().get_nodes_in_group("enemies"):
+		for e in Util.no_andar(global_position, get_tree().get_nodes_in_group("enemies")):
 			if Util.flat_dist(e.global_position, global_position) < (raio if badalada > 0.0 else 5.0):
 				e.stun(2.0 if badalada > 0.0 else 0.8, "sineiro")
 				if badalada > 0.0:
@@ -2367,7 +2367,7 @@ func _use_skill() -> void:
 func _onda_de_choque() -> void:
 	var raio := SHOCK_RADIUS + talento("onda_raio")
 	_efeito("onda_choque", global_position, raio, SHOCK_STUN + talento("onda_tonto"))
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Util.no_andar(global_position, get_tree().get_nodes_in_group("enemies")):
 		var d: float = Util.flat_dist(e.global_position, global_position) - float(e.hit_radius)
 		if d < raio:
 			e.take_hit(SHOCK_DAMAGE * (1.0 + talento("onda_dano")), self)
@@ -2420,7 +2420,7 @@ func _sling_hit(target) -> void:
 		if talento("funda_dupla") > 0.0:
 			var outro: Node3D = null
 			var perto := 5.0
-			for e in get_tree().get_nodes_in_group("enemies"):
+			for e in Util.no_andar(global_position, get_tree().get_nodes_in_group("enemies")):
 				var d := Util.flat_dist(e.global_position, centro)
 				if e != target and d < perto:
 					perto = d
@@ -2566,7 +2566,7 @@ func efeito_q2() -> void:
 		"cacador":
 			var rede := 7.0 + talento("rede_raio")
 			_efeito("rede", global_position, rede, 2.0)
-			for e in get_tree().get_nodes_in_group("enemies"):
+			for e in Util.no_andar(global_position, get_tree().get_nodes_in_group("enemies")):
 				if Util.flat_dist(e.global_position, global_position) < rede + float(e.hit_radius):
 					e.stun(2.0, "cacador")
 					e.mark(4.0)
@@ -2595,7 +2595,7 @@ func _pousar(onde: Vector3) -> void:
 	pouso_left = POUSO_TEMPO
 	var raio := 3.5 + talento("pouso_raio")
 	_efeito("pouso", onde, raio, 1.5)
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Util.no_andar(global_position, get_tree().get_nodes_in_group("enemies")):
 		if Util.flat_dist(e.global_position, onde) < raio + float(e.hit_radius):
 			e.stun(1.5, "andarilho")
 			e.take_hit(SHOCK_DAMAGE * (1.0 + talento("pouso_fere")) * damage_mult(), self)

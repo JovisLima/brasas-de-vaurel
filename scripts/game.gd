@@ -192,7 +192,7 @@ const WEAPONS := {
 		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Maré: cada golpe que acerta solta uma onda de sal que fere tudo numa linha à frente."},
 	"espada_sal": {"nome": "Espada de Sal-Cristal", "dano": 46.0, "alcance": 2.6, "recarga": 0.38, "coleta": 3, "custo": {"madeira": 6, "pedra": 10, "sal": 10, "brasa": 8}, "cor": Color(0.72, 0.9, 1.0), "tamanho": 1.2, "elemento": "gelo",
 		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Corte de Sal: a cada 4 golpes que acertam, estilhaços de sal ferem e atrasam quem está em volta do alvo."},
-	# lendárias: só na forja nível 3 (depois do 3º colosso). Uma o Ivo faz; as outras vêm da relíquia que cada colosso deixa
+	# lendárias: só na forja nível 3 (depois do 3º fragmento do Sino). Uma o Ivo faz; as outras vêm da relíquia que cada colosso deixa
 	"lamina_sino": {"elemento": "fogo", "nome": "Lâmina do Primeiro Sino", "dano": 60.0, "alcance": 2.8, "recarga": 0.38, "coleta": 4, "custo": {"pedra": 16, "sal": 14, "brasa": 24}, "cor": Color(1.0, 0.55, 0.15), "tamanho": 1.4,
 		"raridade": "lendario", "oficina": 3, "habilidade": "Passiva · Brasa do Sino: 20% de chance de golpe crítico com o dobro do dano.", "tipo": "dano",
 		"especial": {"nome": "Corte do Sino", "desc": "um corte de brasa voa 8 m à frente e fere tudo na linha (dano ×1,6).", "recarga": 12.0},
@@ -252,12 +252,12 @@ const OFICINAS := {
 	"ivo": [
 		{"nome": "Bigorna de campanha", "custo": {}},
 		{"nome": "Forja de pedra", "custo": {"madeira": 14, "pedra": 16, "brasa": 8}, "colossos": 1, "desc": "Libera as armas raras."},
-		{"nome": "Forja de brasa viva", "custo": {"pedra": 24, "sal": 12, "brasa": 24}, "colossos": 3, "desc": "Libera as lendárias: a Lâmina do Primeiro Sino e as relíquias dos colossos."},
+		{"nome": "Forja de brasa viva", "custo": {"pedra": 24, "sal": 12, "brasa": 24}, "colossos": 3, "desc": "Libera as lendárias: a Lâmina do Primeiro Sino, a Maça da Fonte Morna, o Cetro de Brasa Negra e as relíquias dos colossos."},
 	],
 	"nena": [
 		{"nome": "Varal de couro", "custo": {}},
-		{"nome": "Curtume", "custo": {"madeira": 14, "pedra": 6, "sal": 3}, "colossos": 1, "desc": "Libera o Manto de Sal."},
-		{"nome": "Tear de sal e brasa", "custo": {"pedra": 12, "sal": 10, "brasa": 12}, "colossos": 2, "desc": "Libera a Couraça Brasa-Viva."},
+		{"nome": "Curtume", "custo": {"madeira": 14, "pedra": 6, "sal": 3}, "colossos": 1, "desc": "Libera o Manto de Sal, a Couraça de Ferro e a Capa do Charco."},
+		{"nome": "Tear de sal e brasa", "custo": {"pedra": 12, "sal": 10, "brasa": 12}, "colossos": 2, "desc": "Libera a Armadura de Eco e a Couraça Brasa-Viva (esta com a receita da Caravana)."},
 	],
 }
 

@@ -121,7 +121,7 @@ func cumprida(id: String) -> bool:
 		"sino":
 			return main.bell.level >= 2
 		"colosso":
-			return _marcas.has("colosso")
+			return _marcas.has("colosso") or Game.fragments > 0  # as marcas não vão no salvamento
 	return false
 
 

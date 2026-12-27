@@ -97,7 +97,7 @@ static func usar(p, forte: bool) -> bool:
 				visual(main, ["explosao", pos, 6.0, cor, 0.0], true)
 			else:
 				var fim: Vector3 = pos + p.facing * CORTE_ALCANCE
-				for e in p.get_tree().get_nodes_in_group("enemies"):
+				for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 					if Util.dist_linha(e.global_position, pos, fim) < CORTE_MEIA + float(e.hit_radius):
 						e.take_hit(dmg * 1.6, p)
 						e.burn(2.0, p)
@@ -107,7 +107,7 @@ static func usar(p, forte: bool) -> bool:
 			if forte:
 				for q in aliados(p, 8.0):
 					q.esquiva_left = 3.0
-				for e in p.get_tree().get_nodes_in_group("enemies"):
+				for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 					if not e.is_colossus and Util.flat_dist(e.global_position, pos) < 10.0:
 						e.target = p
 						e.retarget_cd = 3.0
@@ -141,7 +141,7 @@ static func usar(p, forte: bool) -> bool:
 				visual(main, ["fio_curador", pos, 8.0, cor, 0.0], true)
 		"badalo_arauto":
 			if forte:
-				for e in p.get_tree().get_nodes_in_group("enemies"):
+				for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 					if Util.flat_dist(e.global_position, pos) - float(e.hit_radius) < 10.0:
 						e.take_hit(dmg * 2.0, p)
 						if is_instance_valid(e):
@@ -199,11 +199,11 @@ static func _orbe_profano(p, forte: bool, dmg: float, cor: Color) -> void:
 			continue
 		t = minf(dur, t + main.get_process_delta_time())
 		aqui = de.lerp(ate, t / dur)
-		for e in tree.get_nodes_in_group("enemies"):
+		for e in Util.no_andar(aqui, tree.get_nodes_in_group("enemies")):
 			if Util.flat_dist(e.global_position, aqui) < float(e.hit_radius) + raio_orbe:
 				alvo = e
 				break
-	var centro: Vector3 = alvo.global_position if alvo != null else Vector3(aqui.x, main.altura(aqui) if main.has_method("altura") else aqui.y - 1.2, aqui.z)
+	var centro: Vector3 = alvo.global_position if alvo != null else Vector3(aqui.x, main.altura(aqui) if main.has_method("altura") and not main.masmorra.dentro(aqui) else aqui.y - 1.2, aqui.z)
 	visual(main, ["profano_explosao", centro, float(c["raio_fx"]), cor, 0.0, aqui, float(c["escala"]), float(c["tremor"])], true)
 	_area_profana(main, p if is_instance_valid(p) else null, centro, float(c["raio"]), dmg * float(c["dano"]), float(c["desintegra"]), cor)
 
@@ -211,7 +211,7 @@ static func _orbe_profano(p, forte: bool, dmg: float, cor: Color) -> void:
 ## Dano da explosão profana: marca o inimigo antes do golpe para, se morrer nele, se desintegrar (anfitrião/solo)
 ## e avisa os convidados ("profano_morte") para eles trocarem o tombo pela desintegração também.
 static func _area_profana(main, p, centro: Vector3, raio: float, dano: float, desintegra: float, cor: Color) -> void:
-	for e in main.get_tree().get_nodes_in_group("enemies"):
+	for e in Util.no_andar(centro, main.get_tree().get_nodes_in_group("enemies")):
 		if Util.flat_dist(e.global_position, centro) - float(e.hit_radius) > raio:
 			continue
 		var onde: Vector3 = e.global_position
@@ -246,14 +246,14 @@ static func ponta_cetro(p) -> Vector3:
 ## Você e os aliados vivos a até `raio`.
 static func aliados(p, raio: float) -> Array:
 	var r: Array = []
-	for q in p.get_tree().get_nodes_in_group("players"):
+	for q in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("players")):
 		if not q.dead and Util.flat_dist(q.global_position, p.global_position) < raio:
 			r.append(q)
 	return r
 
 
 static func _area_dano(p, centro: Vector3, raio: float, dano: float, atordoa: float, lento: float, queima: float) -> void:
-	for e in p.get_tree().get_nodes_in_group("enemies"):
+	for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 		if Util.flat_dist(e.global_position, centro) - float(e.hit_radius) > raio:
 			continue
 		e.take_hit(dano, p)

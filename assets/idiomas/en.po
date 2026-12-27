@@ -2535,8 +2535,8 @@ msgstr "Unlocks rare weapons."
 msgid "Forja de brasa viva"
 msgstr "Living ember forge"
 
-msgid "Libera as lendárias: a Lâmina do Primeiro Sino e as relíquias dos colossos."
-msgstr "Unlocks the legendaries: the Blade of the First Bell and the colossus relics."
+msgid "Libera as lendárias: a Lâmina do Primeiro Sino, a Maça da Fonte Morna, o Cetro de Brasa Negra e as relíquias dos colossos."
+msgstr "Unlocks the legendaries: the Blade of the First Bell, the Warm Spring Mace, the Blackember Scepter and the colossus relics."
 
 msgid "Varal de couro"
 msgstr "Leather rack"
@@ -2544,14 +2544,14 @@ msgstr "Leather rack"
 msgid "Curtume"
 msgstr "Tannery"
 
-msgid "Libera o Manto de Sal."
-msgstr "Unlocks the Salt Mantle."
+msgid "Libera o Manto de Sal, a Couraça de Ferro e a Capa do Charco."
+msgstr "Unlocks the Salt Mantle, the Iron Cuirass and the Marsh Cloak."
 
 msgid "Tear de sal e brasa"
 msgstr "Salt and ember loom"
 
-msgid "Libera a Couraça Brasa-Viva."
-msgstr "Unlocks the Living Ember Cuirass."
+msgid "Libera a Armadura de Eco e a Couraça Brasa-Viva (esta com a receita da Caravana)."
+msgstr "Unlocks the Echo Armor and the Living Ember Cuirass (the latter needs the Caravan's recipe)."
 
 msgid "Brasa Fraca"
 msgstr "Faint Ember"
@@ -3222,8 +3222,14 @@ msgstr "Bell's Blessing: %s\n%s"
 msgid "Ok"
 msgstr "OK"
 
-msgid "Relíquia guardada: %s. O Ivo forja quando a forja dele chegar ao nível 3 (depois do 3º colosso)."
-msgstr "Relic stored: %s. Ivo forges it when his forge reaches level 3 (after the 3rd colossus)."
+msgid "Relíquia guardada: %s. O Ivo forja quando a forja dele chegar ao nível 3 (depois do 3º fragmento do Sino)."
+msgstr "Relic stored: %s. Ivo forges it when his forge reaches level 3 (after the 3rd Bell fragment)."
+
+msgid "Arma guardada: %s. O Ivo entrega quando a forja dele chegar ao nível %d."
+msgstr "Weapon stored: %s. Ivo hands it over when his forge reaches level %d."
+
+msgid "Você já tem: %s."
+msgstr "You already have: %s."
 
 msgid "Você pegou: %s. %s"
 msgstr "You got: %s. %s"
@@ -3303,8 +3309,8 @@ msgstr "%s  ·  needs the recipe (comes with the Salt Caravan)"
 msgid "%s  ·  vida %d%s  ·  %s"
 msgstr "%s  ·  health %d%s  ·  %s"
 
-msgid "Melhorar a oficina: %s (nível %d)  ·  depois do %dº colosso\n      %s"
-msgstr "Upgrade the workshop: %s (level %d)  ·  after colossus #%d\n      %s"
+msgid "Melhorar a oficina: %s (nível %d)  ·  depois do %dº fragmento do Sino\n      %s"
+msgstr "Upgrade the workshop: %s (level %d)  ·  after Bell fragment #%d\n      %s"
 
 msgid "Melhorar a oficina: %s (nível %d)  ·  %s\n      %s"
 msgstr "Upgrade the workshop: %s (level %d)  ·  %s\n      %s"
@@ -3315,8 +3321,8 @@ msgstr "Upgrade: %s"
 msgid "nível %d"
 msgstr "level %d"
 
-msgid "após o %dº colosso"
-msgstr "after colossus #%d"
+msgid "após o %dº fragmento"
+msgstr "after fragment #%d"
 
 msgid "%s (nível %d de %d)"
 msgstr "%s (level %d of %d)"
@@ -3339,8 +3345,8 @@ msgstr "Unlocks"
 msgid "Libera "
 msgstr "Unlocks "
 
-msgid "Só depois do %dº colosso (falta%s %d)."
-msgstr "Only after colossus #{1} ({3} left)."
+msgid "Só depois do %dº fragmento do Sino (falta%s %d)."
+msgstr "Only after Bell fragment #{1} ({3} left)."
 
 msgid "Até mais, %s."
 msgstr "See you, %s."
@@ -3483,8 +3489,8 @@ msgstr "You took back: %s."
 msgid "Você comprou: %s."
 msgstr "You bought: %s."
 
-msgid "A oficina só sobe depois do %dº colosso."
-msgstr "The workshop only goes up after colossus #%d."
+msgid "A oficina só sobe depois do %dº fragmento do Sino."
+msgstr "The workshop only goes up after Bell fragment #%d."
 
 msgid "%s agora tem: %s."
 msgstr "%s now has: %s."
@@ -3534,8 +3540,8 @@ msgstr "%s: max level (%d)"
 msgid "V: melhorar %s → %s (nível %d)"
 msgstr "V: upgrade %s → %s (level %d)"
 
-msgid "  ·  depois do %dº colosso"
-msgstr "  ·  after colossus #%d"
+msgid "  ·  depois do %dº fragmento do Sino"
+msgstr "  ·  after Bell fragment #%d"
 
 msgid "Chegue perto de uma torre, portão, vigia, do Ivo, da Nena ou do Sino e aperte V para melhorar."
 msgstr "Get close to a tower, gate, guard, Ivo, Nena or the Bell and press V to upgrade."
@@ -3543,8 +3549,8 @@ msgstr "Get close to a tower, gate, guard, Ivo, Nena or the Bell and press V to 
 msgid "Já está no nível máximo."
 msgstr "Already at max level."
 
-msgid "Só depois do %dº colosso."
-msgstr "Only after colossus #%d."
+msgid "Só depois do %dº fragmento do Sino."
+msgstr "Only after Bell fragment #%d."
 
 msgid "Esta torre agora é %s."
 msgstr "This tower is now %s."
@@ -4242,8 +4248,8 @@ msgstr "Deal closed: %s."
 msgid "%s: %s (nível máximo)"
 msgstr "%s: %s (max level)"
 
-msgid "%s: %s (nível %d)  ·  depois do %dº colosso\n      %s"
-msgstr "%s: %s (level %d)  ·  after colossus #%d\n      %s"
+msgid "%s: %s (nível %d)  ·  depois do %dº fragmento do Sino\n      %s"
+msgstr "%s: %s (level %d)  ·  after Bell fragment #%d\n      %s"
 
 msgid "%s: %s (nível %d)  ·  %s\n      %s"
 msgstr "%s: %s (level %d)  ·  %s\n      %s"
@@ -5123,8 +5129,8 @@ msgstr "Now the mist sleeps. Thank you for listening to me."
 msgid "Sal Antigo (+200 de vida ao Sino-Brasa)"
 msgstr "Ancient Salt (+200 health to the Emberbell)"
 
-msgid "A Caravana do Sal vem de %s, a %s.\nEscolte o Tobias até a vila: os Enfumados querem o sal dele!\nA carroça é pesada: vá montado (%s) que o bicho puxa e ela anda o dobro."
-msgstr "The Salt Caravan is coming from %s, to the %s.\nEscort Tobias to the village: the Smokeborn want his salt!\nThe cart is heavy: go mounted (%s) so your animal pulls and it moves twice as fast."
+msgid "A Caravana do Sal vem de %s, a %s.\nEscolte o Tobias até a vila: os Enfumados querem o sal dele!\nA carroça é pesada: vá montado (%s) que o bicho puxa e ela anda mais depressa."
+msgstr "The Salt Caravan is coming from %s, to the %s.\nEscort Tobias to the village: the Smokeborn want his salt!\nThe cart is heavy: go mounted (%s) so your animal pulls and it moves faster."
 
 msgid "Tobias largou a carga e fugiu de volta para a névoa.\nSem Caravana do Sal hoje."
 msgstr "Tobias dropped his load and fled back into the mist.\nNo Salt Caravan today."

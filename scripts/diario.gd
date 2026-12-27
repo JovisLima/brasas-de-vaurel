@@ -63,7 +63,7 @@ func fechar(venceu: bool, noites: int, colossos: int) -> void:
 		jog.append({"nome": String(p.nome_lobby), "oficio": String(p.oficio), "peer": int(p.peer_id) if p != main.player else Rede.meu_id(), "est": d,
 			"xp": int(p.get_meta("xp_temporada", 0)), "nivel": int(p.nivel)})
 	var pacote := {"venceu": venceu, "noites": noites, "colossos": colossos, "dia": main.day, "jogadores": jog,
-		"dificuldade": String(main.dificuldade), "sem_fim": bool(main.sem_fim), "bonus_fim": int(main.progressao.bonus_fim) if main.progressao != null else 0}
+		"dificuldade": String(main.dificuldade), "sem_fim": bool(main.sem_fim), "chefes_sem_fim": int(main.sem_fim_chefes), "bonus_fim": int(main.progressao.bonus_fim) if main.progressao != null else 0}
 	if Rede.host():
 		Rede.a_todos(&"sinal", ["diario", 1, [pacote]])
 	receber(pacote)
@@ -72,6 +72,7 @@ func fechar(venceu: bool, noites: int, colossos: int) -> void:
 ## Guarda na conta e abre o diário (no anfitrião e em cada convidado).
 func receber(pacote: Dictionary) -> void:
 	ultimo = pacote.duplicate(true)
+	ultimo["meu_peer"] = Rede.meu_id()  # fora da sala o número muda: guarda qual linha é a deste jogador
 	Save.account["ultimo_diario"] = ultimo
 	Save.save_account()
 	if Rede.cliente():

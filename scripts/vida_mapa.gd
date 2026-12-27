@@ -4,7 +4,6 @@
 extends Node3D
 
 const Util = preload("res://scripts/util.gd")
-const ChaoScript = preload("res://scripts/chao.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 
 var main
@@ -25,7 +24,6 @@ func montar() -> void:
 	var relevo = main.relevo
 	if relevo.vulcao != Vector3.ZERO:
 		_vulcao(relevo.vulcao)
-	_cachoeira()
 	for r in main.regioes:
 		var c: Vector3 = r["centro"]
 		match String(r["bioma"]):
@@ -133,88 +131,6 @@ func _vulcao(centro: Vector3) -> void:
 	p.color_ramp = ramp
 	add_child(p)
 	p.global_position = topo + Vector3(0, 3, 0)
-
-
-# ---------------------------------------------------------------- cachoeira
-
-## Água que cai da beira da chapada (para o lado do lago da vila) e espuma embaixo.
-func _cachoeira() -> void:
-	if main.lagos.is_empty():
-		return
-	var lago: Vector3 = main.lagos[0][0]
-	var dir := Vector3(lago.x, 0, lago.z).normalized()
-	# acha a beira: o último ponto alto antes de cair
-	var r := 30.0
-	while r < 60.0 and main.altura(dir * (r + 1.0)) > -0.6:
-		r += 1.0
-	var topo := dir * r
-	var y0 := 0.15
-	var y1: float = main.altura(dir * (r + 2.2)) - 0.5
-	var lado := Vector3(-dir.z, 0, dir.x)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var passos := 8
-	var largura := 3.2
-	for k in passos + 1:
-		var f := float(k) / passos
-		# a água sai para fora e cai (curva de queda)
-		var c := dir * lerpf(r - 0.6, r + 1.8, pow(f, 0.5))
-		c.y = lerpf(y0, y1, f * f * 0.6 + f * 0.4)
-		for s in [-1.0, 1.0]:
-			var q: Vector3 = c + lado * s * largura * (0.5 + 0.12 * f)
-			st.set_uv(Vector2(0.5 + 0.5 * s, f * 3.0))
-			st.set_normal(dir)
-			st.add_vertex(q)
-	for k in passos:
-		var a := k * 2
-		for i in [a, a + 2, a + 1, a + 1, a + 2, a + 3]:
-			st.add_index(i)
-	var queda := MeshInstance3D.new()
-	queda.mesh = st.commit()
-	var sm := ShaderMaterial.new()
-	sm.shader = load("res://scripts/cachoeira.gdshader")
-	queda.material_override = sm
-	queda.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(queda)
-	# riacho no alto (de onde a água vem) e espuma embaixo
-	var rs := SurfaceTool.new()
-	rs.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in 2:
-		var c := dir * (r - 9.0 + k * 8.6)
-		for s in [-1.0, 1.0]:
-			rs.set_normal(Vector3.UP)
-			rs.add_vertex(c + lado * s * largura * 0.45 + Vector3(0, 0.07, 0))
-	for i in [0, 2, 1, 1, 2, 3]:
-		rs.add_index(i)
-	var riacho := MeshInstance3D.new()
-	riacho.mesh = rs.commit()
-	# o riacho corre rente ao chão: sem o sumiço da água rasa dos lagos
-	var mat_riacho := ChaoScript.material_agua().duplicate() as ShaderMaterial
-	mat_riacho.set_shader_parameter("beira_rasa", false)
-	riacho.material_override = mat_riacho
-	add_child(riacho)
-	var esp := CPUParticles3D.new()
-	esp.amount = 24
-	esp.lifetime = 2.5
-	esp.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	esp.emission_box_extents = Vector3(largura * 0.6, 0.3, 1.0)
-	esp.direction = Vector3.UP
-	esp.spread = 40.0
-	esp.initial_velocity_min = 0.8
-	esp.initial_velocity_max = 1.6
-	esp.gravity = Vector3(0, 0.1, 0)
-	var curva := Curve.new()
-	curva.add_point(Vector2(0, 0.6))
-	curva.add_point(Vector2(1, 1.8))
-	esp.scale_amount_curve = curva
-	esp.mesh = _bolha(0.9, Color(0.95, 0.97, 1.0, 0.5))
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1, 1, 1, 0.7))
-	ramp.set_color(1, Color(1, 1, 1, 0))
-	esp.color_ramp = ramp
-	add_child(esp)
-	esp.global_position = dir * (r + 2.2) + Vector3(0, main.altura(dir * (r + 2.2)) + 0.3, 0)
-	esp.rotation.y = Util.yaw_for(dir)
 
 
 # ---------------------------------------------------------------- nuvens no vão
