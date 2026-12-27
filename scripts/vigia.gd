@@ -11,6 +11,7 @@ const Tripo = preload("res://scripts/tripo.gd")
 const ArcoVigia = preload("res://scripts/arco_vigia.gd")
 const Flecha = preload("res://scripts/flecha_fogo.gd")
 const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
+const Obra = preload("res://scripts/vfx_mundo/obra.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
 const PassoRelevo = preload("res://scripts/passo_relevo.gd")
 
@@ -459,7 +460,7 @@ func levantar() -> void:
 			Modelos.tocar(modelo, "levantar", 0.2)
 		else:
 			Modelos.tocar(modelo, "idle", 0.2)
-		Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.8, 0.45), 12, 3.0, 0.1, 0.5)
+		Obra.levanta(main, self)
 
 
 ## Treino dos vigias (1 a 3): mais vida e dano, e equipamento novo à vista.

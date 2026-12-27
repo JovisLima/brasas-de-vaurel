@@ -194,7 +194,7 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 				arm.mostrar_disparo(float(args[1]))
 		"pulso_sino":
 			# pulso do Sino de nível 3 (bell._physics_process): [raio]
-			Util.ring(main, pos, Color(1.0, 0.55, 0.2), float(args[0]))
+			preload("res://scripts/vfx_mundo/obra.gd").pulso(main, pos, float(args[0]))
 		"piscar":
 			# o Vulto some numa nuvem e reaparece noutra (enemy._piscar): [onde reaparece]
 			main.EnemyScript.desenhar_piscar(pos, args[0])

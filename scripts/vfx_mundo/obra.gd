@@ -26,9 +26,9 @@ const CORPOS := {
 const PO_MADEIRA := Color(0.72, 0.58, 0.42)
 const PO_PEDRA := Color(0.72, 0.68, 0.61)
 
-const MOSTRA := ["ergue", "ergue_muro", "ergue_serraria", "arma", "melhora", "conserta", "apanha", "apanha_pedra", "cai", "cai_muro",
-	"portaria", "badalada", "badalada_fraca", "nivel", "reforja", "cura", "bencao", "pulso", "apanha_sino", "promove", "levanta",
-	"levanta_aliado", "armadilha", "apaga", "golpe_npc", "muralha_volta"]
+const MOSTRA := ["ergue", "ergue_muro", "ergue_serraria", "ergue_portaria", "arma", "melhora", "melhora_portaria", "conserta", "conserta_muro", "apanha",
+	"apanha_pedra", "cai", "cai_muro", "portaria", "muralha_volta", "badalada", "badalada_fraca", "nivel", "reforja", "cura", "bencao", "pulso",
+	"apanha_sino", "levanta"]
 
 ## Golpes na vila: um por alvo a cada `ESPERA` ms e no máximo `JUNTOS` em 120 ms, porque a horda bate em vários muros ao mesmo tempo.
 const ESPERA := 240
@@ -36,6 +36,13 @@ const JUNTOS := 4
 const LONGE := 75.0  # m da câmera: daí em diante a lasca não se vê
 static var _ultimo := {}
 static var _janela := Vector2i.ZERO  # início (ms) e quantos já saíram nela
+static var _volta_em := -100000  # quando a luz correu a muralha pela última vez (ms)
+
+
+## A partida está correndo e a tela de carregar já saiu? O salvamento e o convidado que chega montam a vila inteira de uma vez, e
+## nada daquilo é obra nova.
+static func em_jogo(main) -> bool:
+	return main != null and is_instance_valid(main) and main.is_inside_tree() and main.get("state") == "playing" and not is_instance_valid(main.get("carregando"))
 
 
 # ---------------------------------------------------------------- obra
@@ -63,21 +70,19 @@ static func ergue(raiz: Node, pos: Vector3, meio: Vector2, altura: float, giro: 
 	M.poeira(raiz, pos, raio * 1.5, pal, {"qtd": 14, "tam": 0.85 + raio * 0.35, "de": raio * 1.15, "anda": 0.8 + raio * 0.5, "sobe": 0.55, "dura": 0.95, "alfa": 0.85, "cor": po, "calor": 0.35})
 	# as peças vêm do chão em volta e encostam na obra; onde encostam, martela
 	var lista: Array = []
-	var qtd := C.n(clampi(int((meio.x + meio.y) * 1.8 + altura), 7, 13))
+	var qtd := C.n(clampi(int((meio.x + meio.y) * 1.8 + altura), 7, 16))
 	var g := randf() * TAU
 	for i in qtd:
-		var a := g + TAU * (i + randf_range(-0.2, 0.2)) / qtd
-		var d := Vector3(sin(a), 0, cos(a))
-		var parede := minf(meio.x / maxf(absf(d.x), 0.01), meio.y / maxf(absf(d.z), 0.01))
+		var onde := _parede(meio, giro, g + TAU * (i + randf_range(-0.2, 0.2)) / qtd)
+		var rumo: Vector3 = onde[1]
 		var alto := altura * lerpf(0.08, 0.78, fposmod(i * 0.618, 1.0))
-		var rumo := b * d
 		var quando := 0.05 + 0.44 * alto / maxf(altura, 0.1)
-		var p := _peca_de_obra(materia, i, raio * 1.25)
-		p.merge({"pos": pos + rumo * (parede + 0.12), "acima": alto, "giro": _de_frente(rumo) + float(p.get("giro", 0.0)), "vem": rumo * randf_range(1.7, 2.7) + Vector3(0, randf_range(0.4, 1.5) - alto * 0.55, 0),
-				"entra": 0.2, "fica": 0.18, "fim": "some", "cai": 0.12, "atraso": quando}, true)
+		var p := _peca_de_obra(materia, i, minf(raio, 2.4) * 1.25)
+		p.merge({"pos": pos + onde[0] + rumo * 0.12, "acima": alto, "giro": _de_frente(rumo) + float(p.get("giro", 0.0)),
+				"vem": rumo.rotated(Vector3.UP, randf_range(-0.5, 0.5)) * randf_range(1.7, 2.7) + Vector3(0, randf_range(0.4, 1.5) - alto * 0.55, 0), "entra": 0.2, "fica": 0.18, "fim": "some", "cai": 0.12, "atraso": quando}, true)
 		lista.append(p)
 		if i % maxi(1, qtd / 4) == 0:
-			_martela(raiz, pos + rumo * (parede + 0.3) + Vector3(0, alto + 0.15, 0), rumo, 1.2 + raio * 0.2, quando + 0.17)
+			_martela(raiz, pos + onde[0] + rumo * 0.3 + Vector3(0, alto + 0.15, 0), rumo, 1.2 + minf(raio, 3.0) * 0.2, quando + 0.17)
 	M.pecas(raiz, lista, pal, {"calor": 0.5, "esfria": 0.8})
 	# assenta: o baque empurra o pó rente ao chão e a cortina estala no alto
 	M.poeira(raiz, pos, raio * 1.6, pal, {"qtd": 14, "tam": 0.7 + raio * 0.4, "de": raio * 1.2, "anda": 1.0 + raio * 0.9, "sobe": 0.3, "dura": 0.9, "alfa": 0.9, "cor": po, "calor": 0.0, "atraso": 0.58})
@@ -102,51 +107,67 @@ static func arma(raiz: Node, pos: Vector3, raio: float, ferro: bool = true) -> v
 	M.estilhacos(raiz, pos, raio * 0.6, pal, {"qtd": 7, "tam": 0.2, "vel": 4.0, "forma": "lasca" if ferro else "espinho", "vida": 0.9, "atraso": 0.16})
 
 
-## Construção que sobe de nível: uma cinta de luz larga veste a obra do pé ao alto, duas fitas correm em volta e o topo abre em coroa.
-static func melhora(raiz: Node, pos: Vector3, raio: float, altura: float) -> void:
+## Construção que sobe de nível: uma cinta de luz larga veste a obra do pé ao alto e o topo abre em coroa. Torre: roda, com duas fitas que
+## correm em volta e o sol no chão. Obra comprida (portaria, oficina): a cinta segue a planta e as estrelas acendem nas duas pontas.
+static func melhora(raiz: Node, pos: Vector3, meio: Vector2, altura: float, giro: float = 0.0) -> void:
 	if not _pode(raiz):
 		return
+	var raio := maxf(meio.x, meio.y)
 	var g := randf() * TAU
 	var topo := pos + Vector3(0, altura, 0)
-	K.circulo(raiz, pos, raio * 1.75, "sol", SINO, {"partes": 12, "abre": 0.2, "segura": 0.5, "some": 0.45, "enche": 0.22})
-	_chao_aceso(raiz, pos, raio * 2.3, 0.8, 2.2, altura * 0.6)
-	K.linhas(raiz, pos, [_volta(raio * 1.22, 0.3)], SINO, {"largo": 0.3, "fita": 1.0, "risca": 0.1, "segura": 0.46, "some": 0.24, "afina": 0.0, "sobe": altura - 0.2, "gira": 0.3, "corpo": 0.8})
-	K.linhas(raiz, pos, [_volta(raio * 1.3, 0.05)], SINO, {"largo": 0.05, "risca": 0.1, "segura": 0.4, "some": 0.22, "afina": 0.0, "sobe": altura * 1.04, "atraso": 0.12})
-	K.linhas(raiz, pos, [K.helice(raio * 1.4, raio * 0.95, altura * 1.12, 1.15, g), K.helice(raio * 1.4, raio * 0.95, altura * 1.12, 1.15, g + PI)], SINO,
-			{"largo": 0.075, "risca": 0.62, "rabo": 0.38, "segura": 0.0, "some": 0.16, "atraso": 0.04})
-	M.poeira(raiz, pos, raio * 1.3, _corpo("pedra"), {"qtd": 12, "tam": raio * 0.75, "de": raio * 1.15, "anda": raio * 0.8, "sobe": 0.4, "dura": 0.9, "alfa": 0.75, "calor": 0.7})
-	# a coroa, quando a cinta chega em cima
-	K.aro(raiz, Transform3D(Basis.IDENTITY, topo + Vector3(0, 0.05, 0)), raio * 0.7, raio * 1.75, SINO, {"largura": raio * 0.55, "pontas": "agulha", "dentes": 3.0, "segura": 0.08, "some": 0.42, "abaula": 0.5, "atraso": 0.5})
-	_brilha(raiz, topo + Vector3(0, 0.35, 0), 0.9 + raio * 0.45, {"dura": 0.42, "atraso": 0.5, "comprida": 1.3})
-	_fagulhas(raiz, topo, 20, 4.6, 0.1, 1.1, 0.5)
+	var comprida := raio > minf(meio.x, meio.y) * 1.7
+	var fora := meio + Vector2.ONE * 0.34
+	var volta := _planta(fora, giro, 0.3) if comprida else _volta(raio * 1.22, 0.3)
+	var cinta := clampf(altura * 0.055, 0.2, 0.42)
+	_chao_aceso(raiz, pos, raio * (1.6 if comprida else 2.3), 0.8, 2.2, altura * 0.6)
+	M.poeira(raiz, pos, raio * 1.3, _corpo("pedra"), {"qtd": 12, "tam": minf(raio, 2.4) * 0.75, "de": raio * 1.15, "anda": minf(raio, 2.4) * 0.8, "sobe": 0.4, "dura": 0.9, "alfa": 0.75, "calor": 0.7})
+	K.linhas(raiz, pos, [volta], SINO, {"largo": cinta, "fita": 1.0, "risca": 0.1, "segura": 0.46, "some": 0.24, "afina": 0.0, "sobe": altura - 0.2, "gira": 0.0 if comprida else 0.3, "corpo": 0.8})
+	K.linhas(raiz, pos, [volta], SINO, {"largo": 0.055, "risca": 0.1, "segura": 0.4, "some": 0.22, "afina": 0.0, "sobe": altura, "atraso": 0.12})
+	if not comprida:
+		K.circulo(raiz, pos, raio * 1.75, "sol", SINO, {"partes": 12, "abre": 0.2, "segura": 0.5, "some": 0.45, "enche": 0.22})
+		K.linhas(raiz, pos, [K.helice(raio * 1.4, raio * 0.95, altura * 1.12, 1.15, g), K.helice(raio * 1.4, raio * 0.95, altura * 1.12, 1.15, g + PI)], SINO,
+				{"largo": 0.085, "risca": 0.62, "rabo": 0.38, "segura": 0.0, "some": 0.16, "atraso": 0.04})
+		# a coroa, quando a cinta chega em cima
+		K.aro(raiz, Transform3D(Basis.IDENTITY, topo + Vector3(0, 0.05, 0)), raio * 0.7, raio * 1.75, SINO, {"largura": raio * 0.55, "pontas": "agulha", "dentes": 3.0, "segura": 0.08, "some": 0.42, "abaula": 0.5, "atraso": 0.5})
+		_brilha(raiz, topo + Vector3(0, 0.35, 0), 0.9 + raio * 0.45, {"dura": 0.42, "atraso": 0.5, "comprida": 1.3})
+		_fagulhas(raiz, topo, 20, 4.6, 0.1, 1.1, 0.5)
+		return
+	K.linhas(raiz, pos, [_planta(fora * 1.04, giro)], SINO, {"largo": 0.1, "risca": 0.24, "segura": 0.6, "some": 0.45, "afina": 0.0, "segue": true, "ordem": -1.0})
+	var ao_lado := Basis(Vector3.UP, giro) * Vector3(meio.x * 0.6, 0, 0)
+	for l: float in [-1.0, 1.0]:
+		_brilha(raiz, topo + ao_lado * l, 1.2 + altura * 0.14, {"dura": 0.42, "atraso": 0.46 + 0.04 * l, "comprida": 1.3})
+		_fagulhas(raiz, topo + ao_lado * l, 13, 4.4, 0.1, 1.1, 0.48 + 0.04 * l)
 
 
 ## Conserto: três marteladas em lados trocados; em cada uma a racha acende do pé ao alto e se fecha, e as lascas voltam para o lugar.
-static func conserta(raiz: Node, pos: Vector3, raio: float, altura: float, materia: String = "madeira") -> void:
+static func conserta(raiz: Node, pos: Vector3, meio: Vector2, altura: float, giro: float = 0.0, materia: String = "madeira") -> void:
 	if not _pode(raiz):
 		return
 	var pal := _corpo(materia)
+	var pau := materia == "madeira"
+	var raio := minf(maxf(meio.x, meio.y), 2.0)
 	var g := randf() * TAU
 	var rachas: Array = []
 	var lista: Array = []
 	for i in 3:
 		# a primeira sempre do lado da câmera
-		var a := randf_range(-0.5, 0.5) if i == 0 else g + i * 2.2
-		var d := Vector3(sin(a), 0, cos(a))
+		var onde := _parede(meio, giro, (randf_range(-0.4, 0.4) - giro) if i == 0 else g + i * 2.2)
+		var d: Vector3 = onde[1]
+		var p0: Vector3 = onde[0] + d * 0.12
 		var lado := Vector3(d.z, 0, -d.x)
 		var quando := 0.06 + 0.2 * i
 		var alto: float = altura * [0.34, 0.66, 0.5][i]
+		var zigue := minf(0.3 * raio, 0.13 * altura)
 		var pontos: Array = []
 		for j in 8:
 			var y := lerpf(0.06, 0.92, j / 7.0)
-			pontos.append(d * raio * 1.08 + lado * raio * (0.3 * (1.0 if j % 2 == 0 else -1.0) * randf_range(0.5, 1.1) + 0.12 * sin(i * 2.0 + y * 4.0)) + Vector3(0, altura * y, 0))
+			pontos.append(p0 + lado * (zigue * (1.0 if j % 2 == 0 else -1.0) * randf_range(0.5, 1.1) + 0.12 * raio * sin(i * 2.0 + y * 4.0)) + Vector3(0, altura * y, 0))
 		rachas.append(pontos)
-		_martela(raiz, pos + d * raio * 1.2 + Vector3(0, alto, 0), d, 1.8, quando)
-		M.estilhacos(raiz, pos + d * raio * 1.1 + Vector3(0, alto, 0), 0.5, pal, {"qtd": 5, "tam": 0.3 if materia == "madeira" else 0.22, "vel": 4.0, "dir": d * 0.8, "alto": 0.7, "vida": 1.0, "chao": pos.y,
-				"forma": "espinho" if materia == "madeira" else "lasca", "atraso": quando})
+		_martela(raiz, pos + p0 + d * 0.15 + Vector3(0, alto, 0), d, 1.8, quando)
+		M.estilhacos(raiz, pos + p0 + Vector3(0, alto, 0), 0.5, pal, {"qtd": 5, "tam": 0.3 if pau else 0.22, "vel": 4.0, "dir": d * 0.8, "alto": 0.7, "vida": 1.0, "chao": pos.y, "forma": "espinho" if pau else "lasca", "atraso": quando})
 		for k in 2:
 			var p := _peca_de_obra(materia, i * 2 + k, raio)
-			p.merge({"pos": pos + d * raio * 1.08 + lado * raio * randf_range(-0.4, 0.4), "acima": alto * [0.5, 1.1][k], "giro": _de_frente(d) + float(p.get("giro", 0.0)),
+			p.merge({"pos": pos + p0 + lado * raio * randf_range(-0.4, 0.4), "acima": alto * [0.5, 1.1][k], "giro": _de_frente(d) + float(p.get("giro", 0.0)),
 					"vem": d * 1.7 + lado * randf_range(-0.8, 0.8) + Vector3(0, -alto * 0.4, 0), "entra": 0.17, "fica": 0.12, "fim": "some", "cai": 0.1, "atraso": maxf(0.0, quando - 0.14)}, true)
 			lista.append(p)
 	M.pecas(raiz, lista, pal, {"calor": 0.7, "esfria": 0.5})
@@ -157,12 +178,31 @@ static func conserta(raiz: Node, pos: Vector3, raio: float, altura: float, mater
 	_fagulhas(raiz, pos + Vector3(0, altura * 0.95, 0), 9, 3.4, 0.09, 0.8, 0.7)
 
 
+## Um trecho da muralha volta à vida cheia: a luz corre a volta toda uma vez (de onde ele está) e os primeiros trechos se refazem à
+## vista. São uns cinquenta de uma vez: o resto fica só com a luz. `caido`: estava no chão.
+static func trecho_refeito(raiz: Node, no: Node3D, meio: Vector2, altura: float, materia: String, caido: bool) -> void:
+	if not _pode(raiz):
+		return
+	var agora := Time.get_ticks_msec()
+	var pos := no.global_position
+	if agora - _volta_em > 2500:
+		volta_na_muralha(raiz, Vector3(0, pos.y, 0), Vector2(pos.x, pos.z).length(), altura, atan2(pos.z, pos.x), true)
+	if not _cabe(no, 2000):
+		return
+	if caido:
+		ergue(raiz, pos, meio, altura, no.global_rotation.y, materia)
+	else:
+		conserta(raiz, pos, meio, altura, no.global_rotation.y, materia)
+
+
 ## A construção leva um golpe: lascas do que ela é feita saltam de volta para quem bateu, com um tapa de pó. `raio`: do meio dela à parede.
-static func apanha(raiz: Node, no: Node3D, de: Vector3, materia: String, raio: float = 0.8, alto: float = 1.0) -> void:
+## `pos`: Vector3.INF = o próprio nó. `de`: Vector3.INF = o monstro mais perto (o convidado só sabe que a vida caiu).
+static func apanha(raiz: Node, no: Node3D, de: Vector3, materia: String, raio: float = 0.8, alto: float = 1.0, pos: Vector3 = Vector3.INF) -> void:
 	if no == null or not is_instance_valid(no) or not _pode(raiz) or not _cabe(no):
 		return
-	var pos := no.global_position
-	var d := _plano(de - pos)
+	if pos == Vector3.INF:
+		pos = no.global_position
+	var d := _plano((de if de != Vector3.INF else _quem_bate(no, pos)) - pos)
 	var p := pos + d * (raio + 0.15) + Vector3(0, alto * randf_range(0.8, 1.2), 0)
 	var pal := _corpo(materia)
 	var pau := materia == "madeira"
@@ -274,6 +314,7 @@ static func _brasas_da_portaria(raiz: Node, p: Vector3, d: Vector3) -> void:
 static func volta_na_muralha(raiz: Node, centro: Vector3, raio: float, altura: float, de: float = 0.0, conserto: bool = false) -> void:
 	if not _pode(raiz):
 		return
+	_volta_em = Time.get_ticks_msec()
 	var t := K.Efeitos._terreno(raiz)
 	var pontos := [[], []]
 	for s in 2:
@@ -431,7 +472,7 @@ static func apanha_sino(raiz: Node, no: Node3D, de: Vector3, forca: float = 1.0)
 	if no == null or not is_instance_valid(no) or not _pode(raiz) or not _cabe(no, 200):
 		return
 	var pos := no.global_position
-	var d := _plano(de - pos)
+	var d := _plano((de if de != Vector3.INF else _quem_bate(no, pos)) - pos)
 	var p := pos + d * 1.9 + Vector3(0, 2.6, 0)
 	var peso := clampf(forca, 0.6, 2.2)
 	M.aneis(raiz, [{"pos": p, "eixo": d + Vector3(0, 0.35, 0), "de": 0.4, "ate": 2.6 * peso, "vida": 0.5}, {"pos": p, "eixo": d + Vector3(0, 0.35, 0), "de": 0.3, "ate": 1.6 * peso, "vida": 0.5, "atraso": 0.09}],
@@ -443,20 +484,6 @@ static func apanha_sino(raiz: Node, no: Node3D, de: Vector3, forca: float = 1.0)
 
 # ---------------------------------------------------------------- gente da vila
 
-## Vigia treinado: um escudo de luz se ergue na frente dele, a cinta sobe pelo corpo e as fagulhas saem da ponta da arma.
-static func promove(raiz: Node, alvo: Node3D) -> void:
-	if alvo == null or not is_instance_valid(alvo) or not _pode(raiz):
-		return
-	var frente := _plano(-alvo.global_basis.z)
-	var pos := alvo.global_position
-	K.escudo(raiz, Transform3D(Basis(Vector3.UP, _de_frente(frente)), _local(raiz, pos + frente * 0.35)), 1.7, SINO, {"sobe": 0.18, "nasce": 0.12, "segura": 0.35, "some": 0.45, "corpo": 0.5})
-	K.linhas(raiz, pos, [_volta(0.72, 0.12)], SINO, {"largo": 0.13, "fita": 1.0, "risca": 0.08, "segura": 0.36, "some": 0.24, "afina": 0.0, "sobe": 1.9})
-	K.circulo(raiz, pos, 1.5, "casco", SINO, {"abre": 0.16, "segura": 0.35, "some": 0.35})
-	K.contorno(alvo, SINO, 0.45, 0.8)
-	_brilha(raiz, pos + Vector3(0, 2.25, 0), 0.8, {"dura": 0.32, "atraso": 0.36})
-	M.faiscas(raiz, pos + Vector3(0, 1.3, 0), 0.8, SINO, {"qtd": 12, "vel": 4.2, "alto": 1.0, "vida": 0.55, "largo": 0.035, "atraso": 0.3})
-
-
 ## O vigia que estava caído volta para o posto: poeira que sai de baixo dele e um arco de luz que o põe de pé.
 static func levanta(raiz: Node, alvo: Node3D) -> void:
 	if alvo == null or not is_instance_valid(alvo) or not _pode(raiz):
@@ -466,62 +493,6 @@ static func levanta(raiz: Node, alvo: Node3D) -> void:
 	_chao_aceso(raiz, pos, 1.7, 0.5, 1.4, 0.8)
 	K.linhas(raiz, pos, [K.helice(0.95, 0.5, 2.1, 0.75, randf() * TAU)], SINO, {"largo": 0.12, "fita": 1.0, "risca": 0.4, "rabo": 0.6, "segura": 0.05, "some": 0.2})
 	M.faiscas(raiz, pos + Vector3(0, 1.0, 0), 0.6, SINO, {"qtd": 9, "vel": 3.4, "alto": 1.0, "vida": 0.5, "largo": 0.032, "atraso": 0.14})
-
-
-## Aliado que se levanta com a sua ajuda: o amanhecer nasce por baixo dele. Raios de sol deitados no chão, a luz que o ergue e a brasa no peito.
-static func levanta_aliado(raiz: Node, alvo: Node3D) -> void:
-	if alvo == null or not is_instance_valid(alvo) or not _pode(raiz):
-		return
-	var pos := alvo.global_position
-	var g := randf() * TAU
-	K.circulo(raiz, pos, 2.1, "sol", SINO, {"partes": 10, "abre": 0.2, "segura": 0.6, "some": 0.45, "enche": 0.24})
-	M.petalas(raiz, pos, 1.9, 0.5, SINO, {"pontas": "agulha", "curva": 0.8, "abre": 0.16, "dura": 0.55, "corpo": 0.7, "dupla": false})
-	M.coluna(raiz, pos, 0.85, 3.4, SINO, {"dura": 0.75, "abre": 0.14, "corpo": 0.45, "afina": 0.65})
-	K.linhas(raiz, pos, [K.helice(1.1, 0.45, 2.4, 1.0, g), K.helice(1.1, 0.45, 2.4, 1.0, g + PI)], SINO, {"largo": 0.1, "fita": 1.0, "risca": 0.55, "rabo": 0.5, "segura": 0.0, "some": 0.25})
-	_chao_aceso(raiz, pos, 2.8, 0.8, 2.4, 1.0)
-	K.estrela(alvo, Vector3(0, 1.25, 0), 1.15, SINO, {"dura": 0.4, "atraso": 0.32, "comprida": 1.2})
-	K.contorno(alvo, SINO, 0.7, 0.9)
-	K.gotas(raiz, pos, 1.1, 2.6, SINO, {"qtd": 14, "dura": 0.7, "queda": 0.5, "comprida": 0.45, "largo": 0.022, "sobe": true, "atraso": 0.1})
-	M.faiscas(raiz, pos + Vector3(0, 1.2, 0), 0.9, SINO, {"qtd": 12, "vel": 4.4, "alto": 0.8, "vida": 0.6, "largo": 0.036, "atraso": 0.34})
-
-
-# ---------------------------------------------------------------- miudezas
-
-## Armadilha melhorada que dispara e pega mais longe: as pontas de ferro saltam em roda e a terra pula com elas.
-static func armadilha(raiz: Node, pos: Vector3, alcance: float) -> void:
-	if not _pode(raiz):
-		return
-	var pal := _corpo("ferro")
-	var lista: Array = []
-	var qtd := C.n(clampi(int(alcance * 5.0), 7, 14))
-	for i in qtd:
-		var a := TAU * (i + randf_range(-0.2, 0.2)) / qtd
-		var d := Vector3(sin(a), 0, cos(a))
-		lista.append({"pos": pos + d * alcance * randf_range(0.72, 0.95), "altura": randf_range(0.45, 0.8), "largura": 0.13, "pende": d * 0.45, "atraso": 0.02 * (i % 3)})
-	M.espinhos(raiz, lista, pal, {"vida": 0.4, "some": 0.25, "fim": "afunda", "sobe": 0.07, "brilho": 0.4})
-	M.jato(raiz, pos, alcance * 1.05, 0.55, pal, {"curva": 0.9, "boca": 0.6, "abre": 0.1, "dura": 0.45, "calor": 0.1, "duplo": false})
-	M.poeira(raiz, pos, alcance, pal, {"qtd": 8, "tam": 0.5, "de": alcance * 0.7, "anda": alcance * 0.5, "sobe": 0.3, "dura": 0.6, "alfa": 0.5})
-	M.faiscas(raiz, pos + Vector3(0, 0.3, 0), alcance * 0.7, SINO, {"qtd": 8, "vel": 4.5, "vida": 0.3, "largo": 0.03, "de": alcance * 0.7})
-
-
-## O braseiro se apaga (chuva, tentáculo, sopro): a chama encolhe num fio, cospe as últimas fagulhas e sobra fumaça escura.
-static func apaga(raiz: Node, pos: Vector3, tam: float = 1.0) -> void:
-	if not _pode(raiz):
-		return
-	M.petalas(raiz, pos - Vector3(0, 0.1, 0), 0.5 * tam, 0.7 * tam, SINO, {"pontas": "chama", "curva": 1.8, "dura": 0.26, "corpo": 0.8})
-	M.faiscas(raiz, pos, 0.4 * tam, SINO, {"qtd": 8, "vel": 2.6, "alto": 1.2, "vida": 0.7, "largo": 0.03, "gravidade": 5.0})
-	var no := C.temporario(raiz, pos, "FumacaDoBraseiro", 2.6)
-	C.depois(no, 0.08, func() -> void: C.fumaca(no, Vector3.ZERO, 0.28 * tam, 8, 1.7, [Color(0.13, 0.11, 0.11, 0.75), Color(0.3, 0.28, 0.27, 0.55)], [2.0, 1.0]))
-
-
-## Golpe de quem não é soldado (mercador, morador com a enxada): estalo pequeno e fagulha, na direção do golpe.
-static func golpe_npc(raiz: Node, pos: Vector3, de: Vector3) -> void:
-	if not _pode(raiz):
-		return
-	var d := _plano(pos - de)
-	_brilha(raiz, pos - d * 0.25, 0.5, {"dura": 0.12, "giro": randf() * PI})
-	M.faiscas(raiz, pos - d * 0.2, 0.4, SINO, {"qtd": 7, "vel": 4.4, "dir": d * 0.7, "vida": 0.28, "largo": 0.03})
-	M.poeira(raiz, pos - Vector3(0, 0.3, 0), 0.4, SINO, {"qtd": 3, "tam": 0.35, "de": 0.1, "anda": 0.5, "sobe": 0.2, "dura": 0.4, "alfa": 0.45, "rumo": d, "arco": 0.8, "calor": 0.2})
 
 
 # ---------------------------------------------------------------- por dentro
@@ -548,6 +519,18 @@ static func _cabe(no: Node3D, espera: int = ESPERA) -> bool:
 		_ultimo.clear()
 	_ultimo[id] = agora
 	return true
+
+
+## O monstro mais perto de `pos` (até 9 m), ou um ponto para o lado da câmera.
+static func _quem_bate(no: Node3D, pos: Vector3) -> Vector3:
+	var melhor := pos + Vector3(randf_range(-0.6, 0.6), 0, 1.0)
+	var perto := 81.0
+	for e in no.get_tree().get_nodes_in_group("enemies"):
+		var d: float = (e as Node3D).global_position.distance_squared_to(pos)
+		if d < perto:
+			perto = d
+			melhor = (e as Node3D).global_position
+	return melhor
 
 
 static func _corpo(materia: String) -> Dictionary:
@@ -613,6 +596,16 @@ static func _planta(meio: Vector2, giro: float, y: float = 0.05) -> Array:
 	return r
 
 
+## Onde a parede da obra passa no rumo `a` (rad, a partir da frente dela) e para onde ela olha ali: [ponto, normal].
+static func _parede(meio: Vector2, giro: float, a: float) -> Array:
+	var d := Vector2(sin(a), cos(a))
+	var kx := meio.x / maxf(absf(d.x), 0.001)
+	var kz := meio.y / maxf(absf(d.y), 0.001)
+	var p := d * minf(kx, kz)
+	var b := Basis(Vector3.UP, giro)
+	return [b * Vector3(p.x, 0, p.y), b * (Vector3(signf(d.x), 0, 0) if kx < kz else Vector3(0, 0, signf(d.y)))]
+
+
 static func _volta(raio: float, y: float = 0.05) -> Array:
 	var r: Array = []
 	var n := clampi(int(raio * 14.0), 24, 64)
@@ -646,39 +639,56 @@ static func _peca_de_obra(materia: String, i: int, raio: float) -> Dictionary:
 
 ## Mostra um momento em `pos`, com a construção de verdade no lugar, para as fotos.
 static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
+	_ultimo.clear()
 	var bate := pos + Vector3(1.2, 0, 2.0)
+	var torre := Vector2(1.15, 1.15)
+	var muro := Vector2(1.3, 0.5)
 	match nome:
 		"ergue":
 			_modelo(raiz, "vil_torre_n1", Vector3(2.3, 5.0, 2.3), pos, true)
-			ergue(raiz, pos, Vector2(1.15, 1.15), 5.0, 0.0)
+			ergue(raiz, pos, torre, 5.0)
 		"ergue_muro":
 			_modelo(raiz, "vil_muro_n2", Vector3(2.4, 2.5, 1.0), pos, true)
-			ergue(raiz, pos, Vector2(1.2, 0.5), 2.5, 0.0, "pedra")
+			ergue(raiz, pos, muro, 2.5, 0.0, "pedra")
 		"ergue_serraria":
 			_modelo(raiz, "vil_serraria", Vector3(4.4, 0, 0), pos, true)
-			ergue(raiz, pos, Vector2(2.2, 1.5), 2.6, 0.0)
+			ergue(raiz, pos, Vector2(2.2, 1.6), 3.0)
+		"ergue_portaria":
+			_modelo(raiz, "vil_portao", Vector3(11.0, 6.0, 2.6), pos)
+			ergue(raiz, pos, Vector2(5.5, 1.3), 6.0, 0.0, "pedra")
 		"arma":
 			arma(raiz, pos, 1.1)
 		"melhora":
 			_modelo(raiz, "vil_torre_n2", Vector3(2.7, 5.6, 2.7), pos)
-			melhora(raiz, pos, 1.45, 5.6)
+			melhora(raiz, pos, Vector2(1.45, 1.45), 5.6)
+		"melhora_portaria":
+			_modelo(raiz, "vil_portao", Vector3(11.0, 6.0, 2.6), pos)
+			melhora(raiz, pos, Vector2(5.5, 1.3), 6.0)
 		"conserta":
 			_modelo(raiz, "vil_torre_n1", Vector3(2.3, 5.0, 2.3), pos)
-			conserta(raiz, pos, 1.15, 4.4)
-		"apanha", "apanha_pedra":
-			var pedra := nome == "apanha_pedra"
-			apanha(raiz, _modelo(raiz, "vil_muro_n2" if pedra else "vil_muro_n1", Vector3(2.4, 2.5 if pedra else 2.1, 1.0), pos), bate, "pedra" if pedra else "madeira", 0.5, 1.1)
+			conserta(raiz, pos, torre, 4.6)
+		"conserta_muro":
+			_modelo(raiz, "vil_muro_n2", Vector3(2.4, 2.5, 1.0), pos)
+			conserta(raiz, pos, muro, 2.5, 0.0, "pedra")
+		"apanha":
+			apanha(raiz, _modelo(raiz, "vil_muro_n1", Vector3(2.4, 2.1, 0.9), pos), bate, "madeira", 0.5, 1.1)
+		"apanha_pedra":
+			apanha(raiz, _modelo(raiz, "vil_muro_n2", Vector3(2.4, 2.5, 1.0), pos), bate, "pedra", 0.5, 1.1)
 		"cai":
-			cai(raiz, pos, Vector2(1.15, 1.15), 5.0, 0.0, "madeira", true)
+			cai(raiz, pos, torre, 5.0, 0.0, "madeira", true, pos - Vector3(3, 0, 1))
 		"cai_muro":
-			cai(raiz, pos, Vector2(1.2, 0.5), 2.5, 0.0, "pedra")
+			cai(raiz, pos, muro, 2.5, 0.0, "pedra", false, pos - Vector3(0, 0, 3))
 		"portaria":
 			portaria(raiz, pos, Vector3.BACK)
 			C.depois(raiz, 0.9, portaria.bind(raiz, pos, Vector3.BACK, 6.5, 0.6))
-		"badalada", "badalada_fraca", "nivel", "reforja", "cura", "bencao", "pulso", "apanha_sino":
+		"muralha_volta":
+			volta_na_muralha(raiz, pos, 9.0, 2.5, -PI * 0.5)
+		"levanta":
+			levanta(raiz, _modelo(raiz, "npc_vigia_recruta", Vector3(0, 1.85, 0), pos))
+		_:
 			var n := 3 if nome in ["nivel", "reforja", "pulso"] else 1
 			_modelo(raiz, "vil_praca", Vector3(9.0, 0, 9.0), pos)
-			var sino := _modelo(raiz, "vil_sino_n%d" % n, Vector3(0, [5.0, 5.4, 5.8][n - 1], 0), pos + Vector3(0, 0.91, 0))
+			_modelo(raiz, "vil_sino_n%d" % n, Vector3(0, [5.0, 5.4, 5.8][n - 1], 0), pos + Vector3(0, 0.91, 0))
 			match nome:
 				"badalada":
 					badalada(raiz, pos, 1.95, 4.85)
@@ -695,30 +705,10 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 				"pulso":
 					pulso(raiz, pos, 8.5)
 				"apanha_sino":
-					sino.global_position.y = pos.y
-					apanha_sino(raiz, sino, bate)
-					sino.global_position.y = pos.y + 0.91
-		"promove", "levanta", "levanta_aliado":
-			var gente := _modelo(raiz, "jog_base_masculino", Vector3(0, 1.85, 0), pos)
-			call_deferred_mostra(raiz, nome, gente)
-		"armadilha":
-			armadilha(raiz, pos, 1.8)
-		"apaga":
-			apaga(raiz, pos + Vector3(0, 1.6, 0))
-		"golpe_npc":
-			golpe_npc(raiz, pos + Vector3(0, 1.0, 0), pos + Vector3(-1.5, 1.0, 0.5))
-		"muralha_volta":
-			volta_na_muralha(raiz, pos, 9.0, 2.5, -PI * 0.5)
-
-
-static func call_deferred_mostra(raiz: Node, nome: String, gente: Node3D) -> void:
-	match nome:
-		"promove":
-			promove(raiz, gente)
-		"levanta":
-			levanta(raiz, gente)
-		"levanta_aliado":
-			levanta_aliado(raiz, gente)
+					var alvo := Node3D.new()
+					raiz.add_child(alvo)
+					alvo.global_position = pos
+					apanha_sino(raiz, alvo, bate)
 
 
 ## Modelo do Tripo parado no lugar, só para o palco. `nasce`: cresce como a obra de verdade.
@@ -727,12 +717,10 @@ static func _modelo(raiz: Node, arquivo: String, tam: Vector3, pos: Vector3, nas
 	no.name = "Modelo"
 	raiz.add_child(no)
 	no.global_position = pos
-	var Tripo: Script = load("res://scripts/tripo.gd")
-	if arquivo.begins_with("jog_"):
-		var corpo: Node3D = load("res://assets/modelos/tripo/%s.glb" % arquivo).instantiate()
-		no.add_child(corpo)
+	if arquivo.begins_with("npc_"):
+		no.add_child(load("res://assets/modelos/tripo/%s.glb" % arquivo).instantiate())
 	else:
-		Tripo.call("objeto", no, arquivo, tam)
+		load("res://scripts/tripo.gd").objeto(no, arquivo, tam)
 	if nasce:
 		no.scale = Vector3.ONE * 0.2
 		no.create_tween().tween_property(no, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
