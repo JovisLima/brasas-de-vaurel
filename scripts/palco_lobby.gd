@@ -34,9 +34,11 @@ const PERTO := {
 	"costas": [0.0, 1.6, 5.2, 1.16],
 }
 ## O cenário de cada tipo de partida: pintura (assets/cinematica), névoa e luzes que combinam com ela.
+## O sol do entardecer é bem quente de propósito: as texturas de pele (peles/calmas) contam com a luz quente do jogo,
+## e com uma luz mais branca a pele clara vira porcelana.
 const CENARIOS := {
-	"entardecer": {"arte": "08_viajante_fundo", "nevoa": Color(0.83, 0.68, 0.66), "sol": Color(1.0, 0.88, 0.76), "forca": 0.86,
-		"contra": Color(1.0, 0.52, 0.28), "contra_forca": 1.2, "ambiente": Color(0.62, 0.6, 0.74), "ambiente_forca": 0.55},
+	"entardecer": {"arte": "08_viajante_fundo", "nevoa": Color(0.83, 0.68, 0.66), "sol": Color(1.0, 0.75, 0.57), "forca": 0.97,
+		"contra": Color(1.0, 0.52, 0.28), "contra_forca": 1.2, "ambiente": Color(0.68, 0.57, 0.61), "ambiente_forca": 0.55},
 	"noite": {"arte": "07_silencio_fundo", "nevoa": Color(0.42, 0.5, 0.66), "sol": Color(0.72, 0.82, 1.0), "forca": 0.8,
 		"contra": Color(0.55, 0.7, 1.0), "contra_forca": 1.2, "ambiente": Color(0.42, 0.48, 0.68), "ambiente_forca": 0.6},
 	"rachadura": {"arte": "02_rachadura_fundo", "nevoa": Color(0.62, 0.4, 0.38), "sol": Color(1.0, 0.72, 0.55), "forca": 0.9,
