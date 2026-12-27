@@ -186,7 +186,7 @@ func _trocar(clipe: String, ini: float, fim: float, mistura: float) -> void:
 
 
 func _ativa() -> bool:
-	return GOLPES.has(corpo.tipo) and not corpo.montado and not corpo.morto and not corpo.escalando \
+	return GOLPES.has(corpo.familia()) and not corpo.montado and not corpo.morto and not corpo.escalando \
 		and corpo.rolando <= 0.0 and not corpo.em_movimento() and not corpo.esquivando() \
 		and (corpo.em_coreografia() or (corpo.carga <= 0.0 and (not corpo.em_golpe() or corpo.golpe_na_camada)))
 
@@ -211,7 +211,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var golpeando: bool = corpo.em_golpe() and corpo.golpe_na_camada
 	# pernas do clipe só parado; o tronco também durante o golpe andando e no começo da volta
 	var parado := _clipe in [PARADO, PARADO_LIVRE]
-	var quer_t := 1.0 if ativa and (golpeando or (not andando and not (parado and corpo.tipo in BRACOS_DO_CORPO))) else 0.0
+	var quer_t := 1.0 if ativa and (golpeando or (not andando and not (parado and corpo.familia() in BRACOS_DO_CORPO))) else 0.0
 	var quer_p := 1.0 if ativa and not andando else 0.0
 	_peso_tronco = move_toward(_peso_tronco, quer_t, dt * (ENTRA if quer_t > _peso_tronco else (SAI if ativa else ENTRA)))
 	_peso_pernas = move_toward(_peso_pernas, quer_p, dt * (ENTRA if golpeando or not ativa else SAI))
@@ -228,7 +228,7 @@ func _process_modification_with_delta(delta: float) -> void:
 
 ## Avança o clipe; no fim do golpe vai para a volta à guarda e, no fim dela, para a guarda.
 func _andar_clipe(dt: float) -> void:
-	var guarda := PARADO_LIVRE if corpo.tipo == "soco" else PARADO
+	var guarda := PARADO_LIVRE if corpo.familia() == "soco" else PARADO
 	if _clipe == "":
 		_trocar(guarda, 0.0, 0.0, 0.0)
 		return
@@ -361,7 +361,7 @@ func _duas_maos() -> void:
 	var base: Basis = corpo._base("RightHand")
 	var cabo: Vector3 = (base * (corpo.punho as Node3D).transform.basis.y).normalized()
 	var pulso_d: Vector3 = corpo._pos("RightHand")
-	var parada: float = corpo.LANCA_MAO_ESQ_GENTE if corpo.tipo == "lanca" else float(corpo.MAO_ESQ[corpo.tipo])
+	var parada: float = corpo.LANCA_MAO_ESQ_GENTE if corpo.familia() == "lanca" else float(corpo.MAO_ESQ[corpo.tipo])
 	var mao_e: Basis = corpo._mao_esq_base(cabo)
 	var pulso_e: Vector3 = pulso_d + base * (corpo.punho as Node3D).position + cabo * parada - mao_e * corpo._palma_esq
 	var ombro: Vector3 = corpo._pos("LeftArm")

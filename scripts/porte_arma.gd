@@ -7,7 +7,7 @@
 extends SkeletonModifier3D
 
 ## Por tipo de arma, [parado, andando, correndo]: onde a mão segura o cabo, a partir do ombro direito, e para onde a
-## arma aponta (espaço do modelo: +X esquerda, +Y cima, +Z frente; metros). Duas mãos paradas: [] = quem segura é o
+## arma aponta (null = pulso reto, sem cabo) (espaço do modelo: +X esquerda, +Y cima, +Z frente; metros). Duas mãos paradas: [] = quem segura é o
 ## corpo.gd. A câmera do jogo desce 53 graus: a arma a mais de 37 graus do prumo já aparece deitada ou caída em algum
 ## dos lados para onde o jogador vira.
 const UMA_MAO := [[Vector3(-0.14, -0.41, 0.2), Vector3(-0.38, 0.9, 0.2)], [Vector3(-0.14, -0.4, 0.16), Vector3(-0.34, 0.93, 0.14)],
@@ -18,6 +18,20 @@ const PORTE := {
 	"martelo": [[], [Vector3(0.0, -0.27, 0.23), Vector3(-0.12, 0.87, -0.46)], [Vector3(0.0, -0.25, 0.23), Vector3(-0.12, 0.87, -0.46)]],
 	# de pé ao lado do corpo
 	"lanca": [[], [Vector3(-0.12, -0.36, 0.16), Vector3(-0.14, 0.96, 0.14)], [Vector3(-0.11, -0.32, 0.17), Vector3(-0.16, 0.97, 0.04)]],
+	"foice": [[], [Vector3(-0.12, -0.36, 0.16), Vector3(-0.14, 0.96, 0.14)], [Vector3(-0.11, -0.32, 0.17), Vector3(-0.16, 0.97, 0.04)]],
+	"montante": [[], [Vector3(0.0, -0.3, 0.23), Vector3(-0.14, 0.86, -0.48)], [Vector3(0.0, -0.28, 0.23), Vector3(-0.14, 0.86, -0.48)]],
+	"ancora": [[], [Vector3(0.0, -0.27, 0.23), Vector3(-0.12, 0.87, -0.46)], [Vector3(0.0, -0.25, 0.23), Vector3(-0.12, 0.87, -0.46)]],
+	"gemeas": UMA_MAO,
+	# punhos de pedra pesados: cotovelos abertos, longe das coxas
+	"manopla": [[Vector3(-0.2, -0.36, 0.17), null], [Vector3(-0.19, -0.33, 0.19), null], [Vector3(-0.17, -0.26, 0.24), null]],
+}
+## O mesmo para o que vai na mão esquerda, já do lado dela. O arco vai quase em pé, com a corda para trás.
+const PORTE_ESQ := {
+	"gemeas": [[Vector3(0.14, -0.41, 0.2), Vector3(0.38, 0.9, 0.2)], [Vector3(0.14, -0.4, 0.16), Vector3(0.34, 0.93, 0.14)],
+		[Vector3(0.13, -0.34, 0.17), Vector3(0.32, 0.94, 0.05)]],
+	"manopla": [[Vector3(0.2, -0.36, 0.17), null], [Vector3(0.19, -0.33, 0.19), null], [Vector3(0.17, -0.26, 0.24), null]],
+	"arco": [[Vector3(0.17, -0.42, 0.14), Vector3(0.3, 0.93, 0.22)], [Vector3(0.17, -0.4, 0.14), Vector3(0.3, 0.93, 0.22)],
+		[Vector3(0.16, -0.32, 0.18), Vector3(0.3, 0.92, 0.26)]],
 }
 const COTOVELO := Vector3(-0.55, -0.45, -0.7)
 ## Meio do balanço da mão nos clipes, a partir do ombro, e quanto dele sobra na mão que leva a arma. A cabeça da arma
@@ -61,9 +75,15 @@ func _process_modification_with_delta(delta: float) -> void:
 	_corre = move_toward(_corre, 1.0 if vel > corpo.CLIPE_CORRE else 0.0, dt * TROCA)
 	var quer := 1.0 if _livre() else 0.0
 	_peso = quer if corpo.suaviza != null else move_toward(_peso, quer, dt * (ASSENTA if quer > 0.0 else 10.0))
-	if not PORTE.has(corpo.tipo) or _peso <= 0.0:
+	if _peso <= 0.0:
 		return
-	var p: Array = PORTE[corpo.tipo]
+	if PORTE.has(corpo.tipo):
+		_lado("Right", PORTE[corpo.tipo])
+	if corpo.punho_esq != null and PORTE_ESQ.has(corpo.tipo) and corpo.acao != "beber":
+		_lado("Left", PORTE_ESQ[corpo.tipo])
+
+
+func _lado(lado: String, p: Array) -> void:
 	var peso := _peso
 	var parado: Array = p[0]
 	if parado.is_empty():
@@ -73,23 +93,36 @@ func _process_modification_with_delta(delta: float) -> void:
 	if peso <= 0.0:
 		return
 	var mao: Vector3 = (parado[0] as Vector3).lerp(p[1][0], _anda).lerp(p[2][0], _corre)
-	var dir: Vector3 = (parado[1] as Vector3).lerp(p[1][1], _anda).lerp(p[2][1], _corre)
-	_levar(mao, dir, peso)
+	var dir = null
+	if parado[1] != null:
+		dir = (parado[1] as Vector3).lerp(p[1][1], _anda).lerp(p[2][1], _corre)
+	_levar(lado, mao, dir, peso)
 
 
-func _levar(mao: Vector3, dir: Vector3, peso: float) -> void:
+func _levar(lado: String, mao: Vector3, dir, peso: float) -> void:
 	var sk := get_skeleton()
-	var ombro: Vector3 = corpo._pos("RightArm")
-	var solto := ((corpo._pos("RightHand") as Vector3) - ombro - MEIO).limit_length(0.4) * _anda
+	var s := Vector3(1.0 if lado == "Right" else -1.0, 1.0, 1.0)
+	var ombro: Vector3 = corpo._pos(lado + "Arm")
+	var solto := ((corpo._pos(lado + "Hand") as Vector3) - ombro - MEIO * s).limit_length(0.4) * _anda
 	var antes := {}
-	for nome in ["RightArm", "RightForeArm", "RightHand"]:
+	for nome in [lado + "Arm", lado + "ForeArm", lado + "Hand"]:
 		antes[corpo._o[nome]] = sk.get_bone_pose_rotation(corpo._o[nome])
 	var p := ombro + mao + solto * BALANCO
-	var y := (dir - Vector3(0, 0, solto.z * INERCIA)).normalized()
-	# primeiro o braço com o pulso reto; depois a mão gira em volta do cabo até ficar o mais perto disso
-	corpo._braco("Right", p, COTOVELO, null)
-	var base: Basis = corpo._menos_torcido("Right", corpo._base_da_mao(y, Vector3(0, 0, 1)), 1.0)
-	corpo._braco("Right", corpo._pulso(p, base), COTOVELO, base, corpo.PULSO_PARADO)
+	var polo := COTOVELO * s
+	corpo._braco(lado, p, polo, null)
+	if dir != null:
+		# primeiro o braço com o pulso reto; depois a mão gira em volta do cabo até ficar o mais perto disso
+		var y := ((dir as Vector3) - Vector3(0, 0, solto.z * INERCIA)).normalized()
+		var pega: Vector3 = corpo.punho.position
+		var base: Basis
+		if lado == "Right":
+			base = corpo._base_da_mao(y, Vector3(0, 0, 1))
+		else:
+			base = corpo._base_da_mao_esq(y, Vector3(0, 0, 1))
+			pega = corpo.punho_esq.position
+		if corpo.tipo != "arco":  # o arco tem frente: a corda fica para trás
+			base = corpo._menos_torcido(lado, base, 1.0)
+		corpo._braco(lado, p - base * pega, polo, base, corpo.PULSO_PARADO)
 	if peso < 1.0:
 		for i in antes:
 			sk.set_bone_pose_rotation(i, (antes[i] as Quaternion).slerp(sk.get_bone_pose_rotation(i), peso))

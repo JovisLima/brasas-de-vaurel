@@ -51,11 +51,11 @@ static var _formas := {}
 ## `base`: pé do jogador, com +Z para a frente do golpe. `alcance`: até onde o golpe acerta (m). Chame quando a arma
 ## começa a parte rápida (`Coreografia.janela(golpe)[0]`); `ritmo` em op é a velocidade em que o movimento está tocando.
 ## op a mais: "raio" (m, no lugar do alcance), "abre" (m entre as duas folhas), "folhas" (1 ou 2), "esquerda" (true: o
-## caminho é o da mão esquerda livre).
+## caminho é o da mão esquerda livre), "lado" ("esq": o da arma da mão esquerda).
 static func do_golpe(raiz: Node, base: Transform3D, golpe: String, comprimento: float, alcance: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz) or not Movimentos.tem(golpe):
 		return null
-	var cam: Array = _caminho(golpe, comprimento, bool(op.get("esquerda", false)))
+	var cam: Array = _caminho(golpe, comprimento, bool(op.get("esquerda", false)), String(op.get("lado", "")))
 	if cam.size() < 3:
 		return null
 	var ritmo := maxf(0.2, float(op.get("ritmo", 1.0)))
@@ -87,8 +87,8 @@ static func do_golpe(raiz: Node, base: Transform3D, golpe: String, comprimento: 
 
 
 ## Mão, ponta e hora (0–1 da janela) em FATIAS pontos igualmente espaçados pelo caminho da ponta.
-static func _caminho(golpe: String, comprimento: float, esquerda: bool) -> Array:
-	var chave := "%s|%.2f" % [golpe, comprimento]
+static func _caminho(golpe: String, comprimento: float, esquerda: bool, lado: String = "") -> Array:
+	var chave := "%s|%.2f|%s" % [golpe, comprimento, lado]
 	if _caminhos.has(chave):
 		return _caminhos[chave]
 	var j := Coreografia.janela(golpe)
@@ -97,7 +97,7 @@ static func _caminho(golpe: String, comprimento: float, esquerda: bool) -> Array
 	for i in 121:
 		var k := i / 120.0
 		var h := lerpf(j[0], j[1], k)
-		var a: Array = Coreografia.arma_em(golpe, h, comprimento)
+		var a: Array = Coreografia.arma_em(golpe, h, comprimento, lado)
 		if esquerda:
 			a = [a[0], Coreografia.livre_em(golpe, h)]
 		fino.append([a[0], a[1], k])

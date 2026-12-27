@@ -24,10 +24,18 @@ const TIPO_ARMA := {
 	"lamina_sino": "lamina", "espada_vigia": "lamina", "espada_sal": "lamina",
 	"maca_fonte": "maca", "badalo_arauto": "maca", "tenaz_carapacu": "maca",
 	"maos": "soco",
+	"montante_caldeira": "montante", "foice_nevoa": "foice", "ancora_mare": "ancora",
+	"punhos_rocha": "manopla", "presas_eco": "gemeas", "arco_sentinela": "arco",
 }
-const DUAS_MAOS := ["martelo", "lanca"]
+## Tipos que param, andam e recuam como outro: os golpes de cada um são da coreografia, daqui sai só a pose de baixo.
+const COMO := {"montante": "martelo", "ancora": "martelo", "foice": "lanca", "gemeas": "lamina", "manopla": "soco", "arco": "soco"}
+const DUAS_MAOS := ["martelo", "lanca", "montante", "foice", "ancora"]
+## Os que levam alguma coisa na mão esquerda (uma lâmina em cada mão, luvas, o arco): o escudo vai para as costas.
+const NAS_DUAS := ["gemeas", "manopla", "arco"]
+## Os que a mão direita não segura pelo cabo: o pulso fica reto no antebraço.
+const PULSO_RETO := ["soco", "manopla", "arco"]
 ## Onde a mão esquerda segura, medido ao longo do cabo a partir da mão direita (negativo = mais perto do pé do cabo).
-const MAO_ESQ := {"martelo": -0.17, "lanca": 0.42}
+const MAO_ESQ := {"martelo": -0.17, "lanca": 0.42, "montante": -0.19, "foice": 0.42, "ancora": -0.2}
 ## Lança parada no corpo do Meshy: direção do cabo e onde a mão esquerda segura (m à frente da direita).
 const LANCA_DIR_GENTE := Vector3(-0.17, 0.96, 0.12)
 const LANCA_MAO_ESQ_GENTE := 0.24
@@ -102,6 +110,9 @@ var punho_base := Basis.IDENTITY
 var _pulso_gente := false
 ## Onde o cabo passa na mão esquerda fechada, nos eixos do osso da mão (m). Sem dedos: 7 cm à frente do pulso.
 var _palma_esq := Vector3(0, 0.07, 0)
+## Empunhadura da mão esquerda e a pegada de fábrica dela (null: a arma não usa a mão esquerda).
+var punho_esq: Node3D
+var punho_esq_base := Basis.IDENTITY
 var ap: AnimationPlayer
 var arma_id := ""
 var tipo := "machado"
@@ -282,8 +293,20 @@ func set_arma(id: String) -> void:
 	tipo = String(TIPO_ARMA.get(id, "machado"))
 	_combo_i = 0
 	comprimento = 0.8
+	punho_esq = null
 	if punho == null:
 		return
+	if tipo in NAS_DUAS:
+		var achados := modelo.find_children("PunhoEsq", "Node3D", true, false)
+		if not achados.is_empty():
+			punho_esq = achados[0]
+			if not punho_esq.has_meta("base"):
+				punho_esq.set_meta("base", punho_esq.basis)
+			punho_esq_base = punho_esq.get_meta("base")
+			punho_esq.basis = punho_esq_base
+		if tipo != "gemeas":
+			comprimento = 0.16  # luva e flecha: a força sai da própria mão
+			return
 	var alto := 0.0
 	for mi in punho.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
@@ -314,6 +337,29 @@ func pegada() -> Basis:
 
 func duas_maos() -> bool:
 	return tipo in DUAS_MAOS
+
+
+## O tipo de arma cuja pose parada, andando e recuada este usa.
+func familia() -> String:
+	return String(COMO.get(tipo, tipo))
+
+
+## Bate com o pulso reto, sem cabo na mão direita (socos, luvas e a mão da corda do arco).
+func pulso_reto() -> bool:
+	return tipo in PULSO_RETO
+
+
+## A mão esquerda segura uma arma pelo cabo (a segunda lâmina ou o arco).
+func arma_na_esq() -> bool:
+	return punho_esq != null and tipo in ["gemeas", "arco"]
+
+
+## Mostra ou esconde o que está em cada mão (gestos, escalada).
+func mostrar_armas(direita: bool, esquerda: bool) -> void:
+	if punho != null:
+		punho.visible = direita
+	if punho_esq != null:
+		punho_esq.visible = esquerda
 
 
 ## Começa um golpe. `forte` = golpe carregado (giro); `especial` = pancada das habilidades.
@@ -350,7 +396,7 @@ func golpear(forte: bool = false, especial: bool = false, nome: String = "", ini
 		else:
 			if _desde_golpe > COMBO_PAUSA:
 				_combo_i = 0
-			var lista: Array = COMBOS[tipo]
+			var lista: Array = COMBOS[familia()]
 			nome = lista[_combo_i % lista.size()]
 			_combo_i += 1
 	parar_acao()
@@ -362,7 +408,7 @@ func golpear(forte: bool = false, especial: bool = false, nome: String = "", ini
 	_desde_golpe = 0.0
 	_golpe_clipe = false
 	golpe_na_coreo = coreo != null and coreo.tem(nome)
-	golpe_na_camada = not golpe_na_coreo and camada != null and camada.faz(tipo, nome)
+	golpe_na_camada = not golpe_na_coreo and camada != null and camada.faz(familia(), nome)
 	golpe_ini = 0.0
 	_golpe_acerto = 0.36
 	if golpe_na_coreo:
@@ -378,7 +424,7 @@ func golpear(forte: bool = false, especial: bool = false, nome: String = "", ini
 		_golpe_acerto = (ate / coreo.ritmo) / golpe_dur
 		coreo.comecar(nome, golpe_ini)
 	elif golpe_na_camada:
-		var r: Array = camada.golpear(tipo, golpe_n - 1 if tipo == "soco" else (COMBOS[tipo] as Array).find(nome))
+		var r: Array = camada.golpear(familia(), golpe_n - 1 if familia() == "soco" else (COMBOS[familia()] as Array).find(nome))
 		golpe_dur = r[0]
 		_golpe_acerto = r[1]
 	elif clipes and nome != "giro":
@@ -388,7 +434,7 @@ func golpear(forte: bool = false, especial: bool = false, nome: String = "", ini
 
 ## Toca o pedaço do combo do clipe que corresponde ao golpe `nome` (o mesmo no coop: vem do nome e do número).
 func _tocar_golpe(nome: String) -> void:
-	var grupo := "arma1" if nome == "pancada" else String(CLIPE_TIPO.get(tipo, "arma1"))
+	var grupo := "arma1" if nome == "pancada" else String(CLIPE_TIPO.get(familia(), "arma1"))
 	var c: Dictionary = CLIPE_GOLPES[grupo]
 	if not ap.has_animation(c["clipe"]):
 		return
@@ -396,10 +442,10 @@ func _tocar_golpe(nome: String) -> void:
 	var i := 0
 	if nome == "pancada":
 		i = partes.size() - 1  # a pancada das habilidades é o último golpe do combo (o mais forte)
-	elif tipo == "soco":
+	elif familia() == "soco":
 		i = (golpe_n - 1) % partes.size()
 	else:
-		i = maxi(0, (COMBOS[tipo] as Array).find(nome)) % partes.size()
+		i = maxi(0, (COMBOS[familia()] as Array).find(nome)) % partes.size()
 	var pt: Array = partes[i]
 	golpe_dur *= CLIPE_DURACAO
 	var trecho := float(pt[1]) - float(pt[0])
@@ -728,7 +774,7 @@ func _pose(dt: float) -> void:
 	var fio := Vector3(0, -0.85, 0.55)
 	var l_alvo := ombro_l + Vector3(0.15, -0.46 + 0.08 * corrida + 0.06 * maxf(balanco, 0.0), 0.06 + 0.1 * corrida + amp * balanco)
 	if duas_maos():
-		if tipo == "lanca":
+		if familia() == "lanca":
 			# lança na mão, ponta à frente e um pouco para cima
 			# lança inclinada para cima, ao lado do corpo: o pé do cabo fica fora do tronco
 			r_alvo = ombro_r + Vector3(-0.16, -0.4 + 0.06 * corrida, 0.12 - 0.06 * balanco)
@@ -749,8 +795,8 @@ func _pose(dt: float) -> void:
 	# a lança sobe menos, para a mão esquerda continuar no cabo
 	var ca := smoothstep(0.0, 1.0, carga) * (1.0 - peso_g)
 	if ca > 0.0:
-		var alto := Vector3(-0.16, 0.1, 0.05) if tipo != "lanca" else Vector3(-0.12, -0.25, 0.26)
-		var atras := Vector3(-0.2, 0.85, -0.5) if tipo != "lanca" else Vector3(-0.3, 0.9, -0.25)
+		var alto := Vector3(-0.16, 0.1, 0.05) if familia() != "lanca" else Vector3(-0.12, -0.25, 0.26)
+		var atras := Vector3(-0.2, 0.85, -0.5) if familia() != "lanca" else Vector3(-0.3, 0.9, -0.25)
 		r_alvo = r_alvo.lerp(ombro_r + alto, ca)
 		arma_dir = arma_dir.slerp(atras.normalized(), ca)
 		fio = fio.lerp(Vector3(0, 0, -1), ca)
@@ -772,9 +818,12 @@ func _pose(dt: float) -> void:
 	r_alvo = r_alvo.lerp(Vector3(-0.2, 0.45 + 0.42 + quadril_y, 0.35), _rolar_p)
 	l_alvo = l_alvo.lerp(Vector3(0.2, 0.45 + 0.42 + quadril_y, 0.35), _rolar_p)
 	var mao_r := _menos_torcido("Right", _base_da_mao(arma_dir, fio), 1.0 - peso_g * 0.7)
-	_braco("Right", _pulso(r_alvo, mao_r), Vector3(-0.4, -0.3, -1.0).normalized(), mao_r, lerpf(PULSO_PARADO, PULSO_GOLPE, peso_g))
+	if tipo in NAS_DUAS and tipo != "gemeas":
+		_braco("Right", r_alvo, Vector3(-0.4, -0.3, -1.0).normalized(), null)
+	else:
+		_braco("Right", _pulso(r_alvo, mao_r), Vector3(-0.4, -0.3, -1.0).normalized(), mao_r, lerpf(PULSO_PARADO, PULSO_GOLPE, peso_g))
 	if duas_maos() and not mira and _rolar_p < 0.5:
-		var parada := float(MAO_ESQ[tipo]) if not (_pulso_gente and tipo == "lanca") else LANCA_MAO_ESQ_GENTE
+		var parada := float(MAO_ESQ[tipo]) if not (_pulso_gente and familia() == "lanca") else LANCA_MAO_ESQ_GENTE
 		var segura := r_alvo + arma_dir.normalized() * lerpf(parada, float(g["cabo"]), peso_g)
 		var cot := Vector3(0.8, -0.6, -0.3).normalized()
 		var mao_l := _mao_esq_base(arma_dir)
@@ -799,6 +848,16 @@ func _base_da_mao(dir: Vector3, fio: Vector3) -> Basis:
 	var desejo := Basis(x, y, z)
 	var pl := punho_base.orthonormalized() if punho != null else Basis.IDENTITY
 	return desejo * pl.inverse()
+
+
+## O mesmo para a mão esquerda, com a arma dela.
+func _base_da_mao_esq(dir: Vector3, fio: Vector3) -> Basis:
+	var y := dir.normalized()
+	var f := fio - y * fio.dot(y)
+	if f.length() < 0.01:
+		f = Vector3(0, 0, 1) - y * y.z if absf(y.z) < 0.9 else Vector3(1, 0, 0) - y * y.x
+	var x := f.normalized()
+	return Basis(x, y, x.cross(y)) * punho_esq_base.orthonormalized().inverse()
 
 
 ## Base da mão esquerda segurando o cabo: dedos em volta do cabo, polegar na direção da ponta.
@@ -936,7 +995,7 @@ func _arco(r: Dictionary, piv: Vector3, eixo: Vector3, ini: Vector3, a0: float, 
 
 
 func _rastro_do_golpe(g: Dictionary) -> void:
-	var quer: bool = g["rapido"] and punho != null and tipo != "soco"
+	var quer: bool = g["rapido"] and punho != null and not pulso_reto()
 	if quer and not is_instance_valid(_rastro):
 		_rastro = RastroArma.new()
 		_rastro.fonte = punho
@@ -1070,10 +1129,11 @@ func _pulso_natural(lado: String, mao: Basis, limite: float) -> Basis:
 ## da mão reta no antebraço. Só nas mãos com dedos: com o punho na palma, o lado do fio pedido pelos golpes
 ## às vezes obrigava o pulso a virar mais de 90°. `quanto` (0..1) é quanto desse giro vale (menos no golpe).
 func _menos_torcido(lado: String, mao: Basis, quanto: float) -> Basis:
-	if not _pulso_gente or punho == null or quanto <= 0.0:
+	var na_mao := punho if lado == "Right" else punho_esq
+	if not _pulso_gente or na_mao == null or quanto <= 0.0:
 		return mao
 	var neutro := _base(lado + "ForeArm") * _b(lado + "ForeArm").inverse() * _b(lado + "Hand")
-	var c := (mao * punho.transform.basis.orthonormalized().y).normalized()
+	var c := (mao * na_mao.transform.basis.orthonormalized().y).normalized()
 	# conta exata: de 10 em 10 graus, a mão parada tremia de um degrau para o outro
 	var q := (mao * neutro.inverse()).get_rotation_quaternion()
 	var melhor := -wrapf(2.0 * atan2(Vector3(q.x, q.y, q.z).dot(c), q.w), -PI, PI)

@@ -29,9 +29,9 @@ static func usa(oficio: String) -> bool:
 	return oficio == CLASSE and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + MODELO + ".glb")
 
 
-## O escudo está no braço, pronto para aparar? Com arma de duas mãos ele fica nas costas.
+## O escudo está no braço, pronto para aparar? Com arma de duas mãos, ou com alguma coisa na mão esquerda, ele fica nas costas.
 static func no_braco(oficio: String, arma: String) -> bool:
-	return oficio == CLASSE and not String(Corpo.TIPO_ARMA.get(arma, "machado")) in Corpo.DUAS_MAOS
+	return oficio == CLASSE and not String(Corpo.TIPO_ARMA.get(arma, "machado")) in Corpo.DUAS_MAOS + Corpo.NAS_DUAS
 
 
 ## O escudo de quem leva estas armas (a da mão e a do cinto: trocar de uma para a outra não troca o escudo).

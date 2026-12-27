@@ -34,11 +34,14 @@ const EFEITOS := {
 	"dobre_protetor": ["reparo", 10.0, 0.0, "alvos"], "armar": ["armar", 1.0, 0.0], "erguer_torre": ["torre", 2.0, 0.0],
 	"cancao": ["cancao", 9.0, 10.0], "refrao": ["refrao", 9.0, 6.0], "laco": ["laco", 1.0, 0.0], "rede": ["rede", 7.0, 2.0],
 	"investida_escudo": ["investida", 5.5, 0.37, "frente"], "muralha_viva": ["muralha_viva", 6.0, 3.0],
+	"arrastao": ["arrastao", 10.0, 0.87, "frente", 0.42], "mare_funda": ["mare_funda", 8.0, 2.5],
+	"passo_do_eco": ["passo_eco", 7.0, 0.25, "frente"], "coro_de_trovoes": ["coro_trovoes", 7.0, 1.32, 6],
+	"flecha_da_sentinela": ["flecha_sentinela", 16.0, 0.62, "frente"], "chuva_de_vigilia": ["chuva_vigilia", 6.0, 3.0],
 }
 ## Estes saem na frente do jogador, a tantos metros.
 const ADIANTE := {"armar": 1.8, "torre": 2.6, "laco": 1.8}
 ## As passivas que caem em cima do inimigo.
-const NO_ALVO := ["alvo", "chama", "chama_profana", "tonto", "gelo", "sal", "critico", "impacto", "estilhacos", "respingo", "escudada"]
+const NO_ALVO := ["alvo", "chama", "chama_profana", "tonto", "gelo", "sal", "critico", "impacto", "estilhacos", "respingo", "escudada", "transborda", "ceifa", "vigilia", "eco"]
 
 ## Segundos a partir do acerto.
 var instantes := [-0.12, -0.02, 0.03, 0.09, 0.2, 0.45, 0.9]
@@ -302,6 +305,16 @@ func _soltar(ef: Array) -> void:
 	var onde := p.global_position + p.facing * float(ADIANTE.get(ef[0], 0.0)) + Vector3(0, 1.3 if ef[0] == "funda" else 0.0, 0)
 	if ef[0] in NO_ALVO:
 		onde = alvo.global_position
+	match ef[0]:  # passivas pedidas com "=": o que o jogo manda a mais
+		"eco":
+			extra = [p.global_position, inimigos.slice(1, 3)]
+		"colheita":
+			onde = alvo.global_position
+			extra = [p.global_position]
+		"passo_eco_volta":
+			extra = [p.facing]
+		"flecha_estoura":
+			onde = p.global_position + p.facing * 5.0
 	var cor: Color = Game.OFICIOS["baluarte"]["cor"] if p.weapon_id.begins_with("espada_") else Game.WEAPONS[p.weapon_id].get("cor", Color.WHITE)
 	HabArma.visual(palco, [ef[0], onde, float(ef[1]), cor, float(ef[2])] + extra)
 

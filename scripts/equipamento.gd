@@ -125,6 +125,29 @@ static func punho(modelo: Node3D) -> Node3D:
 				p.transform = Transform3D(rest.basis.orthonormalized().inverse() * desejo, Vector3(0, 0.08, 0.02))
 			MaoFechada.prender(sk)
 		mao.add_child(p)
+	p.set_meta("modelo", modelo)
+	return p
+
+
+## Empunhadura na mão esquerda, com os mesmos eixos da direita: só existe para as armas que usam as duas mãos separadas
+## (NA_ESQ). null nos corpos sem dedos.
+static func punho_esq(modelo: Node3D) -> Node3D:
+	var mao := anexo(modelo, "LeftHand")
+	if mao == null:
+		return null
+	var p := mao.get_node_or_null("PunhoEsq") as Node3D
+	if p == null:
+		var ba := mao.get_parent() as BoneAttachment3D
+		var sk := ba.get_parent() as Skeleton3D if ba != null else null
+		if sk == null or String(ba.bone_name) == "LeftHand":
+			return null
+		var feito := _punho_na_palma(modelo, sk, String(ba.bone_name))
+		if feito == Transform3D():
+			return null
+		p = Node3D.new()
+		p.name = "PunhoEsq"
+		p.transform = feito
+		mao.add_child(p)
 	return p
 
 
@@ -133,20 +156,21 @@ static func punho(modelo: Node3D) -> Node3D:
 ## polegar), um pouco inclinado para o pulso como numa pegada de verdade; o fio fica para o lado dos nós.
 ## Devolve Transform3D() se o esqueleto não tem os ossos dos dedos.
 static func _punho_na_palma(modelo: Node3D, sk: Skeleton3D, osso_mao: String) -> Transform3D:
-	var pre := osso_mao.trim_suffix("RightHand")
+	var lado := "Left" if osso_mao.ends_with("LeftHand") else "Right"
+	var pre := osso_mao.trim_suffix(lado + "Hand")
 	var ids := {}
-	for o in ["RightHand", "RightHandMiddle1", "RightHandIndex1", "RightHandPinky1", "Hips"]:
+	for o in [lado + "Hand", lado + "HandMiddle1", lado + "HandIndex1", lado + "HandPinky1", "Hips"]:
 		var i := sk.find_bone(pre + o)
 		if i < 0:
 			return Transform3D()
 		ids[o] = i
 	var em := func(o: String) -> Vector3: return sk.get_bone_global_rest(ids[o]).origin
-	var mao: Vector3 = em.call("RightHand")
-	var meio: Vector3 = em.call("RightHandMiddle1")
+	var mao: Vector3 = em.call(lado + "Hand")
+	var meio: Vector3 = em.call(lado + "HandMiddle1")
 	var dedos: Vector3 = (meio - mao).normalized()
-	var palma := MaoFechada.palma(sk, pre, "Right")
+	var palma := MaoFechada.palma(sk, pre, lado)
 	# cabo: do mindinho para o indicador, de través na mão, puxado um pouco para o pulso
-	var cabo: Vector3 = (em.call("RightHandIndex1") as Vector3) - (em.call("RightHandPinky1") as Vector3)
+	var cabo: Vector3 = (em.call(lado + "HandIndex1") as Vector3) - (em.call(lado + "HandPinky1") as Vector3)
 	cabo = (cabo - dedos * cabo.dot(dedos)).normalized()
 	cabo = (cabo - dedos * PEGADA_INCLINA).normalized()
 	var fio := (dedos - cabo * dedos.dot(cabo)).normalized()
@@ -160,7 +184,7 @@ static func _punho_na_palma(modelo: Node3D, sk: Skeleton3D, osso_mao: String) ->
 		if n is Node3D:
 			esc *= (n as Node3D).scale.x
 		n = n.get_parent()
-	var r := sk.get_bone_global_rest(ids["RightHand"]).basis.orthonormalized().inverse()
+	var r := sk.get_bone_global_rest(ids[lado + "Hand"]).basis.orthonormalized().inverse()
 	return Transform3D(r * desejo, r * (centro - mao) * esc)
 
 
@@ -258,6 +282,13 @@ const ARMA_TRIPO := {
 	"lanca_vigia": [1.80, 0.49, 0.0],
 	"lanca_vigia_brasa": [1.80, 0.49, 0.0],
 	"cetro_brasa_negra": [1.56, 0.37, 0.0],  # malha própria (tools/gerar_cetro.gd); couro em 0,27–0,475 m do arquivo
+	# elementais novas
+	"montante_caldeira": [1.62, 0.31, 0.0],
+	"foice_nevoa": [1.78, 0.52, 0.0],
+	"ancora_mare": [1.36, 0.33, 0.0],
+	"presas_eco": [0.86, 0.11, 0.0],
+	"punhos_rocha": [0.44, 0.3, 0.0],
+	"arco_sentinela": [1.42, 0.71, 0.0],
 }
 ## Cor do brilho das lendárias e raras do Tripo (faíscas e luz por cima do modelo, que já vem pintado).
 const BRILHO_TRIPO := {
@@ -265,17 +296,73 @@ const BRILHO_TRIPO := {
 	"lamina_sino": Color(1.0, 0.55, 0.15), "tenaz_carapacu": Color(1.0, 0.6, 0.25), "malho_lodo": Color(1.0, 0.55, 0.15),
 	"fuso_cinza": Color(0.75, 0.55, 1.0), "badalo_arauto": Color(1.0, 0.85, 0.4), "maca_fonte": Color(0.45, 1.0, 0.8),
 	"lanca_vigia_brasa": Color(1.0, 0.6, 0.2), "cetro_brasa_negra": Color(0.6, 0.3, 0.88),
+	"montante_caldeira": Color(1.0, 0.42, 0.12), "foice_nevoa": Color(0.62, 0.36, 0.95), "ancora_mare": Color(0.3, 0.85, 0.95),
+	"presas_eco": Color(0.55, 0.75, 1.0), "punhos_rocha": Color(1.0, 0.66, 0.25),
 }
 ## Armas sem modelo próprio ainda: usam o modelo do Tripo de outra, tingido. [id do modelo, tinta do albedo].
 const MODELO_EMPRESTADO := {}
 
 
-## Monta a arma `id` dentro de `p` (uma empunhadura de `punho()`).
+## Armas que ocupam a mão esquerda também: "par" = uma lâmina em cada mão; "luva" = veste as duas mãos; "arco" = só na
+## esquerda (a direita puxa a corda, ver arco_jogador.gd).
+const NA_ESQ := {"presas_eco": "par", "punhos_rocha": "luva", "arco_sentinela": "arco"}
+## Luva na mão, nos eixos da empunhadura: quanto o meio do punho de pedra fica à frente de onde a mão seguraria (m).
+const LUVA_FRENTE := 0.02
+
+
+## Monta a arma `id` dentro de `p` (uma empunhadura de `punho()`, ou um nó solto para mostrar a arma sozinha).
 static func arma(p: Node3D, id: String) -> void:
 	limpar(p)
 	MaoFechada.segurar(p, id != "maos" and id != "")
+	var modelo = p.get_meta("modelo") if p.has_meta("modelo") else null
+	var na_mao: bool = modelo != null and is_instance_valid(modelo)
+	var jeito := String(NA_ESQ.get(id, ""))
+	var esq: Node3D = null
+	if na_mao:
+		if jeito != "":
+			esq = punho_esq(modelo)
+		else:
+			for velho in (modelo as Node3D).find_children("PunhoEsq", "Node3D", true, false):
+				limpar(velho)
+		limpar(esq)
 	if id == "maos":
 		return
+	match jeito:
+		"par":
+			_uma_arma(p, id)
+			if esq != null:
+				_uma_arma(esq, id)
+			elif not na_mao:
+				_uma_arma(_solto(p, Transform3D(Basis(Vector3.BACK, 0.62), Vector3(-0.1, 0.05, 0.06))), id)
+		"luva":
+			_uma_arma(_solto(p, _luva_na_mao(1.0) if na_mao else Transform3D(Basis.IDENTITY, Vector3(0.17, 0, 0))), id)
+			if esq != null:
+				_uma_arma(_solto(esq, _luva_na_mao(-1.0)), id)
+			elif not na_mao:
+				_uma_arma(_solto(p, Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3(-0.17, 0, 0))), id)
+		"arco":
+			var a = load("res://scripts/arco_jogador.gd").new()
+			(esq if esq != null else p).add_child(a)
+			a.montar(id, p if esq != null else null)
+		_:
+			_uma_arma(p, id)
+
+
+static func _solto(p: Node3D, t: Transform3D) -> Node3D:
+	var n := Node3D.new()
+	n.transform = t
+	p.add_child(n)
+	return n
+
+
+## Da empunhadura para a luva: no arquivo os nós dos dedos olham para +Y, as costas da mão para +Z e o polegar para +X.
+## `s` = 1 na direita, -1 na esquerda (espelhada).
+static func _luva_na_mao(s: float) -> Transform3D:
+	return Transform3D(Basis(Vector3(0, 1, 0), Vector3(1, 0, 0), Vector3(0, 0, s)), Vector3(LUVA_FRENTE, 0, 0))
+
+
+## Uma peça só, com o brilho dela.
+static func _uma_arma(p: Node3D, id: String) -> void:
 	var raridade: String = Game.WEAPONS[id].get("raridade", "comum") if Game.WEAPONS.has(id) else "comum"
 	var cor_r: Color = COR_RARIDADE[raridade]
 	var emp: Array = MODELO_EMPRESTADO.get(id, [id, Color.WHITE])
@@ -389,6 +476,28 @@ static func arma(p: Node3D, id: String) -> void:
 			_brilho(p, Util.sphere(0.05), Color(0.7, 1.0, 0.9), Vector3(0, 0.9, 0), 3.0)
 			faiscas(p, Vector3(0, 0.7, 0), Color(0.45, 1.0, 0.8), 0.25, 12)
 			_luz(p, Color(0.4, 1.0, 0.8), Vector3(0, 0.7, 0))
+		"montante_caldeira":
+			_cabo(p, 0.44, Color(0.2, 0.13, 0.1), 0.026, -0.31)
+			Util.mesh(p, Util.box(Vector3(0.42, 0.06, 0.09)), Color(0.2, 0.18, 0.18), Vector3(0, 0.15, 0))
+			Util.mesh(p, Util.box(Vector3(0.2, 1.05, 0.045)), Color(0.16, 0.14, 0.15), Vector3(0, 0.7, 0))
+			_brilho(p, Util.box(Vector3(0.05, 0.95, 0.05)), Color(1.0, 0.42, 0.1), Vector3(0, 0.68, 0), 3.0)
+		"foice_nevoa":
+			_cabo(p, 1.75, Color(0.18, 0.14, 0.16), 0.026, -0.52)
+			for i in 6:
+				var f := Util.mesh(p, Util.box(Vector3(0.17, 0.13 - 0.018 * i, 0.03)), Color(0.24, 0.16, 0.32), Vector3(0.09 + 0.13 * i, 1.2 - 0.03 * i * i * 0.6, 0))
+				f.rotation.z = -0.12 * i
+		"ancora_mare":
+			_cabo(p, 1.3, Color(0.3, 0.42, 0.4), 0.04, -0.33)
+			for s: float in [-1.0, 1.0]:
+				var g := Util.mesh(p, Util.box(Vector3(0.36, 0.09, 0.09)), Color(0.25, 0.5, 0.48), Vector3(0.16 * s, 0.93, 0))
+				g.rotation.z = -0.5 * s
+		"presas_eco":
+			_cabo(p, 0.22, Color(0.2, 0.15, 0.13), 0.024, -0.11)
+			var fio := _brilho(p, Util.box(Vector3(0.07, 0.6, 0.025)), Color(0.5, 0.72, 1.0), Vector3(0.02, 0.42, 0), 0.8)
+			fio.rotation.z = -0.12
+		"punhos_rocha":
+			Util.mesh(p, Util.box(Vector3(0.2, 0.17, 0.19)), Color(0.42, 0.36, 0.3), Vector3(0, 0.05, 0))
+			Util.mesh(p, Util.cyl(0.085, 0.11, 0.26, 8), Color(0.36, 0.31, 0.27), Vector3(0, -0.16, 0))
 		"lanca_vigia":
 			_cabo(p, 1.9, Color(0.45, 0.32, 0.2), 0.03, -0.6)
 			Util.mesh(p, Util.cyl(0.0, 0.07, 0.3, 6), Color(0.75, 0.75, 0.8), Vector3(0, 1.45, 0))

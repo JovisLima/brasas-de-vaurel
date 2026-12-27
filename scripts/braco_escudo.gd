@@ -51,7 +51,7 @@ static func fora_do_braco(d: Vector3, ref: Vector3) -> Vector3:
 
 ## Pose que o braço procura agora ("" = o braço fica com a animação).
 func pose() -> String:
-	if corpo.morto or corpo.escalando or corpo.mira or corpo.duas_maos() or corpo.rolando > 0.0 or corpo.esquivando() \
+	if corpo.morto or corpo.escalando or corpo.mira or corpo.duas_maos() or corpo.punho_esq != null or corpo.rolando > 0.0 or corpo.esquivando() \
 			or corpo.em_movimento() or corpo.acao != "":
 		return ""
 	if corpo.em_golpe():

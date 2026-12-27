@@ -112,8 +112,12 @@ func _process_modification_with_delta(delta: float) -> void:
 	var quer_esq: bool = esquerda or (direita and corpo != null and corpo.has_method("duas_maos") and corpo.duas_maos())
 	var coreo: bool = corpo != null and corpo.has_method("em_coreografia") and corpo.em_coreografia()
 	var punhos: bool = corpo != null and corpo.get("camada") != null and corpo.tipo == "soco" and (coreo or corpo.camada.batendo())
+	# uma arma em cada mão, luvas ou arco: as duas ficam fechadas
+	var nas_duas: bool = corpo != null and corpo.get("punho_esq") != null
 	if coreo:
 		quer_esq = corpo.coreo.mao_esq
+	if nas_duas:
+		quer_esq = true
 	var quer_dir := direita
 	match gesto:
 		"duas", "direita", "abertas":

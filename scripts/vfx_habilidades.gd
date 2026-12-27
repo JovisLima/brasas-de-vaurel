@@ -19,6 +19,7 @@ const Elementos = preload("res://scripts/elementos.gd")
 const Combos = preload("res://scripts/combos.gd")
 const Coreografia = preload("res://scripts/coreografia.gd")
 const Util = preload("res://scripts/util.gd")
+const Fichas = preload("res://scripts/armas/fichas.gd")
 
 const CIMA := Vector3.UP
 ## Quantos aliados ou inimigos ganham efeito próprio numa habilidade de área.
@@ -45,10 +46,14 @@ const ESPUMA := Color(0.84, 0.94, 0.96)
 const DA_ARMA := {"corte": "lamina_sino", "explosao": "lamina_sino", "escudo": "tenaz_carapacu", "muralha": "tenaz_carapacu", "afundar": "malho_lodo",
 	"mare_lodo": "malho_lodo", "respingo": "malho_lodo", "fio_curador": "fuso_cinza", "tear": "fuso_cinza", "fio": "fuso_cinza", "coragem": "badalo_arauto",
 	"dobre": "badalo_arauto", "badalada": "badalo_arauto", "chuva": "maca_fonte", "onda_sal": "lanca_mare", "critico": "lamina_sino", "chama": "lamina_sino",
-	"gelo": "tenaz_carapacu", "sal": "lanca_sal", "estilhacos": "lanca_sal", "chama_profana": "cetro_brasa_negra"}
+	"gelo": "tenaz_carapacu", "sal": "lanca_sal", "estilhacos": "lanca_sal", "chama_profana": "cetro_brasa_negra",
+	"transborda": "montante_caldeira", "casca_pedra": "punhos_rocha", "ceifa": "foice_nevoa", "colheita": "foice_nevoa",
+	"peso_mare": "ancora_mare", "arrastao": "ancora_mare", "mare_funda": "ancora_mare", "mare_quebra": "ancora_mare",
+	"eco": "presas_eco", "passo_eco": "presas_eco", "passo_eco_volta": "presas_eco", "coro_trovoes": "presas_eco",
+	"vigilia": "arco_sentinela", "flecha_sentinela": "arco_sentinela", "flecha_estoura": "arco_sentinela", "chuva_vigilia": "arco_sentinela"}
 
 ## Habilidades em que a arma corta o ar: ganham a meia-lua dela.
-const CORTAM := ["corte_do_sino", "sino_rachado", "muralha_carapaca", "afundar", "mare_de_lodo", "dobre_do_arauto", "onda_de_choque"]
+const CORTAM := ["corte_do_sino", "sino_rachado", "muralha_carapaca", "afundar", "mare_de_lodo", "dobre_do_arauto", "onda_de_choque", "passo_do_eco"]
 ## Gestos de mão ou voz: a luz se junta no peito, não na arma.
 const DE_MAO := {"pele_de_bigorna": "fogo", "circulo_de_sal": "sal", "socorro_da_mare": "sal", "badalada": "ouro", "dobre_protetor": "ouro", "cancao": "verso", "refrao": "verso"}
 
@@ -69,7 +74,7 @@ static func gesto(p, nome: String, ev: Array) -> void:
 		"corte":
 			if nome in CORTAM and String(p.weapon_id) != "maos":
 				var g := G.Golpe.new(p, nome, G.paleta(String(p.weapon_id)) if da_arma else _pal("fogo"))
-				var op: Dictionary = (G.ARMAS.get(g.arma, {}).get("corte", {}) as Dictionary).duplicate()
+				var op: Dictionary = (G.visual(g.arma).get("corte", {}) as Dictionary).duplicate()
 				op.merge({"some": 0.42, "ritmo": g.ritmo()}, true)
 				K.do_golpe(g.raiz, g.base, nome, g.comprimento(), maxf(g.alcance, 2.6), g.pal, op)
 
@@ -109,7 +114,8 @@ static func tocar(main, a: Array) -> bool:
 		d.y = 0.0
 		e.rumo = d.normalized() if d.length() > 0.01 else Vector3.FORWARD
 		e.pal = G.com_chao(_pal(String(DA_ARMA.get(tipo, RECEITAS[tipo]))), main, e.pos)
-		(load("res://scripts/vfx_habilidades.gd") as GDScript).call("_" + tipo, e)
+		var ficha := Fichas.de(String(DA_ARMA.get(tipo, "")))
+		(ficha if ficha != null else load("res://scripts/vfx_habilidades.gd") as GDScript).call("_" + tipo, e)
 		_treme(e)
 	return true
 
@@ -130,11 +136,14 @@ const RECEITAS := {
 	"laco": "corda", "rede": "corda", "brilho_cura": "cura", "milagre": "sal",
 	"anel": "ouro", "impacto": "ouro", "critico": "", "chama": "", "tonto": "ouro", "gelo": "", "sal": "", "respingo": "", "fio": "", "onda_sal": "",
 	"badalada": "", "cura": "cura", "estilhacos": "", "chama_profana": "", "alvo": "ouro",
+	"transborda": "", "casca_pedra": "", "ceifa": "", "colheita": "", "peso_mare": "", "arrastao": "", "mare_funda": "", "mare_quebra": "",
+	"eco": "", "passo_eco": "", "passo_eco_volta": "", "coro_trovoes": "", "vigilia": "", "flecha_sentinela": "", "flecha_estoura": "", "chuva_vigilia": "",
 }
 
 
 const TREMOR := {"corte": 0.25, "explosao": 0.55, "muralha": 0.35, "afundar": 0.3, "mare_lodo": 0.5, "dobre": 0.5, "coragem": 0.15, "tear": 0.15,
-	"onda_choque": 0.4, "chuva_pedras": 0.25, "pouso": 0.35, "badalada_classe": 0.2, "torre": 0.2, "rede": 0.15}
+	"onda_choque": 0.4, "chuva_pedras": 0.25, "pouso": 0.35, "badalada_classe": 0.2, "torre": 0.2, "rede": 0.15,
+	"arrastao": 0.2, "mare_quebra": 0.55, "passo_eco": 0.25, "coro_trovoes": 0.35, "flecha_estoura": 0.35, "chuva_vigilia": 0.2}
 
 
 class Efeito extends RefCounted:

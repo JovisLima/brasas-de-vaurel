@@ -51,6 +51,7 @@ var investindo := false
 var _mascara := 0
 var _inv_de := Vector3.ZERO
 var _inv_dist := 0.0
+var _inv_vel := INVESTIDA_VEL
 var _inv_preso := 0.0
 var _varre_t := -1.0
 var _varre_de := Vector3.ZERO
@@ -104,14 +105,16 @@ func distancia() -> float:
 
 ## O avanço, no computador de quem joga: reto para onde olha, atravessando os Enfumados. Quem encerra é a distância
 ## (passo), porque ladeira atrasa o avanço; o tempo tem folga.
-func investir() -> void:
+## O Passo do Eco (armas_elementais.gd) anda do mesmo jeito, com a distância e a velocidade dele.
+func investir(dist: float = 0.0, vel: float = INVESTIDA_VEL) -> void:
 	_inv_de = p.global_position
-	_inv_dist = distancia()
+	_inv_dist = dist if dist > 0.0 else distancia()
+	_inv_vel = vel
 	_inv_preso = 0.0
-	var dur := _inv_dist / INVESTIDA_VEL
+	var dur := _inv_dist / vel
 	p.dash_dir = p.facing
 	p.dash_left = dur * 1.7
-	p.dash_vel = INVESTIDA_VEL
+	p.dash_vel = vel
 	p.dash_cd = maxf(p.dash_cd, dur)
 	if not investindo:
 		_mascara = p.collision_mask
@@ -237,7 +240,7 @@ func passo() -> void:
 		return
 	# parede na frente: não fica correndo no lugar
 	var vel: float = p.get_real_velocity().dot(p.dash_dir)
-	_inv_preso = _inv_preso + p.get_physics_process_delta_time() if vel < INVESTIDA_VEL * 0.2 else 0.0
+	_inv_preso = _inv_preso + p.get_physics_process_delta_time() if vel < _inv_vel * 0.2 else 0.0
 	if (p.global_position - _inv_de).dot(p.dash_dir) >= _inv_dist - 0.2 or _inv_preso > 0.1:
 		p.dash_left = 0.0
 	if p.dash_left <= 0.0:

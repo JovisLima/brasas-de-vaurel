@@ -69,8 +69,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		_guardar_arma(sobe)
 	if _peso <= 0.0 and not sobe:
 		return
-	if sobe and corpo.punho != null:
-		(corpo.punho as Node3D).visible = false
+	if sobe and corpo.punho != null and corpo.tipo != "manopla":
+		corpo.mostrar_armas(false, false)
 	var sk := get_skeleton()
 	# espaço do modelo (metros, chão em y = 0) para o mundo
 	var mundo := sk.global_transform * Transform3D(corpo._a_inv, Vector3.ZERO).scaled_local(Vector3.ONE / corpo._k)
@@ -162,7 +162,13 @@ func _guardar_arma(sim: bool) -> void:
 	if corpo.punho == null:
 		return
 	var na_mao: bool = corpo.acoes == null or corpo.acao == "" or String(corpo.acoes.ACOES[corpo.acao].get("usa", "arma")) == "arma"
-	(corpo.punho as Node3D).visible = not sim and na_mao and not corpo.morto
+	if corpo.tipo == "manopla" and sim:
+		return  # luvas: sobe com elas
+	var aparece: bool = not sim and na_mao and not corpo.morto
+	corpo.mostrar_armas(aparece, aparece and corpo.acao != "beber")
+	if sim and corpo.arma_na_esq():
+		_nas_costas = load("res://scripts/equipamento.gd").nas_costas(corpo, corpo.arma_id)
+		return
 	if not sim or corpo.punho.get_child_count() == 0:
 		return
 	var ba := BoneAttachment3D.new()

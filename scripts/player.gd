@@ -6,6 +6,7 @@ const SaltCircle = preload("res://scripts/salt_circle.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
+const ArmasElementais = preload("res://scripts/armas_elementais.gd")
 const Combate = preload("res://scripts/combate.gd")
 const Combos = preload("res://scripts/combos.gd")
 const VfxGolpes = preload("res://scripts/vfx_golpes.gd")
@@ -1966,6 +1967,8 @@ func _habilidade_antes(alvo: Node3D, dmg: float) -> float:
 		"fuso_cinza":
 			health = minf(max_health, health + dmg * 0.15)
 			HabArma.visual(main, ["fio", alvo.global_position, 1.0, Color(0.7, 0.45, 1.0), 0.0, global_position], true)
+		_:
+			return ArmasElementais.antes(self, alvo, dmg)
 	return dmg
 
 
@@ -2018,6 +2021,8 @@ func _habilidade_depois(acertos: Array, dmg: float) -> void:
 						if is_instance_valid(e):
 							e.stun(1.5)
 							HabArma.visual(main, ["tonto", e.global_position, 1.0, Color(1.0, 0.78, 0.3), 1.5], true)
+		_:
+			ArmasElementais.depois(self, acertos, dmg)
 
 
 ## Lança Maré-de-Sal: uma onda corre 7 m para a frente e fere quem estiver na linha.
@@ -2240,6 +2245,7 @@ func usar_arma(forte: bool) -> void:
 		main.hud.toast("%s: pronta em %d s." % [w["especial"]["nome"], int(ceil(arma_cd))])
 		return
 	if Rede.cliente():
+		ArmasElementais.levar(self, forte)
 		Rede.acao.rpc_id(1, "arma_hab", [forte, facing])
 		return
 	HabArma.usar(self, forte)

@@ -224,6 +224,28 @@ const WEAPONS := {
 		"habilidade": "Passiva · Brasa Negra: golpes que acertam deixam o alvo queimando em roxo por 2 s.",
 		"especial": {"nome": "Orbe Profano", "desc": "um orbe de brasa negra voa 16 m à frente e explode no primeiro inimigo: dano ×2,2 em 4 m.", "recarga": 10.0},
 		"suprema": {"nome": "Eclipse Profano", "desc": "um orbe enorme voa à frente e explode: dano ×4,5 em 7 m. Quem morre se desfaz em cinza."}},
+	# uma por elemento, cada uma de um tipo que as outras não têm (scripts/armas_elementais.gd: passivas e habilidades)
+	"montante_caldeira": {"elemento": "fogo", "nome": "Montante da Caldeira", "dano": 58.0, "alcance": 3.1, "recarga": 0.58, "coleta": 3, "custo": {"madeira": 8, "pedra": 18, "brasa": 14}, "cor": Color(1.0, 0.42, 0.12), "tamanho": 1.6,
+		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Caldeira: a cada 3 golpes que acertam, a lava transborda no alvo, fere em volta e deixa queimando."},
+	"punhos_rocha": {"elemento": "terra", "nome": "Punhos de Rocha-Viva", "dano": 40.0, "alcance": 2.0, "recarga": 0.34, "coleta": 4, "custo": {"pedra": 26, "sal": 4, "brasa": 8}, "cor": Color(0.85, 0.62, 0.32), "tamanho": 1.2,
+		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Casca de Pedra: a cada 4 socos que acertam, você leva 30% menos dano por 4 s."},
+	"foice_nevoa": {"elemento": "sombra", "nome": "Foice da Névoa", "dano": 47.0, "alcance": 3.4, "recarga": 0.44, "coleta": 3, "custo": {"madeira": 14, "pedra": 8, "sal": 8, "brasa": 8}, "cor": Color(0.62, 0.36, 0.95), "tamanho": 1.5,
+		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Ceifa: +50% de dano em quem está com menos de 35% da vida. Quem cai pela foice te devolve 6 de vida."},
+	"ancora_mare": {"elemento": "agua", "nome": "Âncora da Maré Funda", "dano": 62.0, "alcance": 2.9, "recarga": 0.6, "coleta": 4, "custo": {"madeira": 12, "pedra": 20, "sal": 16, "brasa": 22}, "cor": Color(0.25, 0.75, 0.88), "tamanho": 1.6,
+		"raridade": "lendario", "oficina": 3, "tipo": "dano",
+		"habilidade": "Passiva · Peso da Maré: a cada 4 golpes que acertam, a maré puxa para perto quem está a até 5 m e deixa mais lento por 2 s.",
+		"especial": {"nome": "Arrastão", "desc": "arremessa a âncora 10 m à frente e puxa de volta quem ela pegou: dano ×1,8 e atordoa por 1 s.", "recarga": 11.0},
+		"suprema": {"nome": "Maré Funda", "desc": "um redemoinho de 8 m prende e puxa por 2,5 s, e a onda quebra no fim: dano ×4,5 ao todo."}},
+	"presas_eco": {"elemento": "raio", "nome": "Presas do Eco", "dano": 46.0, "alcance": 2.5, "recarga": 0.3, "coleta": 3, "custo": {}, "cor": Color(0.55, 0.75, 1.0), "tamanho": 1.2,
+		"raridade": "lendario", "chefe": "eco", "tipo": "dano",
+		"habilidade": "Passiva · Eco: cada golpe que acerta ecoa em raio e fere até 2 inimigos por perto com 35% do dano; sozinho, o alvo leva mais 20%.",
+		"especial": {"nome": "Passo do Eco", "desc": "atravessa 7 m num relâmpago e corta tudo no caminho: dano ×2. O eco repete o corte logo depois, com metade.", "recarga": 9.0},
+		"suprema": {"nome": "Coro de Trovões", "desc": "seis ecos seus golpeiam em 7 m à volta: dano ×5 ao todo."}},
+	"arco_sentinela": {"elemento": "gelo", "nome": "Arco da Sentinela", "dano": 50.0, "alcance": 2.0, "recarga": 0.52, "coleta": 3, "custo": {}, "cor": Color(0.5, 0.85, 1.0), "tamanho": 1.4,
+		"raridade": "lendario", "chefe": "sentinela", "tipo": "dano",
+		"habilidade": "Passiva · Vigília: a flecha fere mais quanto mais longe o alvo (até +40% a 12 m) e deixa mais lento por 1 s.",
+		"especial": {"nome": "Flecha da Sentinela", "desc": "uma flecha enorme de gelo atravessa 16 m e estoura no fim: dano ×2,2, congela por 1,5 s.", "recarga": 11.0},
+		"suprema": {"nome": "Chuva de Vigília", "desc": "flechas de gelo caem por 3 s em 6 m, onde está o inimigo da mira: dano ×4,5 ao todo."}},
 }
 ## Golpes que enchem a Suprema das lendárias.
 const SUPREMA_GOLPES := 24

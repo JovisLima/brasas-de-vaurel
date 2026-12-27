@@ -23,6 +23,12 @@ const ARMAS := {
 	"cetro_brasa_negra": [1.1, 0.0, "el_sombra", 0.95],
 	"espada_vigia": [1.15, -1.0, "el_terra", 1.3],
 	"espada_sal": [1.2, -1.0, "el_gelo", 1.22],
+	"montante_caldeira": [0.8, 2.0, "el_fogo", 0.82],
+	"punhos_rocha": [1.3, -2.0, "el_terra", 0.9],
+	"foice_nevoa": [0.95, 1.0, "el_sombra", 0.88],
+	"ancora_mare": [0.7, 2.0, "el_agua", 0.78],
+	"presas_eco": [1.4, -2.0, "el_raio", 1.2],
+	"arco_sentinela": [1.45, -4.0, "el_gelo", 1.05],
 }
 ## Volume pela força do golpe: combo, pesado, carregado.
 const ASSOBIO := [-7.0, -4.0, -2.0]
@@ -30,7 +36,8 @@ const ELEMENTO := [-13.0, -8.0, -5.0]
 const GRAVE := [1.0, 0.92, 0.84]
 ## Habilidades em que a arma também corta o ar -> afinação do assobio.
 const HABILIDADES := {"corte_do_sino": 0.95, "sino_rachado": 0.8, "casco_partilhado": 0.9, "afundar": 0.7, "mare_de_lodo": 0.65, "dobre_do_arauto": 0.75,
-	"orbe_profano": 0.95, "eclipse_profano": 0.75, "onda_de_choque": 0.75, "pele_de_bigorna": 0.85, "investida_escudo": 0.8, "rede": 0.85}
+	"orbe_profano": 0.95, "eclipse_profano": 0.75, "onda_de_choque": 0.75, "pele_de_bigorna": 0.85, "investida_escudo": 0.8, "rede": 0.85,
+	"arrastao": 0.7, "mare_funda": 0.65, "passo_do_eco": 1.35, "coro_de_trovoes": 1.2}
 ## Quem está longe ouve pela distância (Fx.play_em); a câmera fica a uns 18 m, então o som sai mais forte de lá.
 const LONGE := 6.0
 
