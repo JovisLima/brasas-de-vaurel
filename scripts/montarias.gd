@@ -7,6 +7,7 @@ extends Node
 const Util = preload("res://scripts/util.gd")
 const BichoScript = preload("res://scripts/bicho.gd")
 const Corpo = preload("res://scripts/corpo.gd")
+const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
 
 ## Quantos de cada espécie em cada região de fora.
 const POR_CHAPADA := {"brasalisco": 1, "cogumelo": 1}
@@ -188,7 +189,7 @@ func ficar_com(who, b) -> void:
 	b.dono = who.peer_id
 	b.petiscos.clear()
 	Fx.play("bau")
-	Fx.burst(b.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.5), 16, 3.0, 0.1)
+	Bichos.domou(main, b.global_position, b.especie)
 	if b.e_montaria():
 		main.hud.toast("O %s agora é seu! Aperte %s para montar e desmontar." % [b.nome(), Game.tecla("montar")])
 	else:
@@ -230,11 +231,12 @@ func montar(who) -> void:
 	if Util.flat_dist(b.global_position, who.global_position) > ALCANCE_CHAMADO:
 		main.hud.toast("Seu %s está longe demais para ouvir o chamado." % b.nome())
 		return
-	Fx.smoke(b.global_position + Vector3(0, 0.8, 0), 0.8)
+	if Util.flat_dist(b.global_position, who.global_position) > 3.0:
+		Bichos.montaria_vai(main, b.global_position, b.especie)
 	b.montado = true
 	b.global_position = who.global_position
 	who.set_montado(true)
-	Fx.burst(who.global_position + Vector3(0, 0.6, 0), Color(1.0, 0.7, 0.35), 10, 2.5, 0.1)
+	Bichos.montaria_chega(main, who.global_position, b.especie)
 
 
 func desmontar(who) -> void:
@@ -255,7 +257,7 @@ func _process(delta: float) -> void:
 	# a névoa que sobe leva os bichos selvagens das regiões engolidas
 	for b in lista():
 		if b.selvagem() and b.domando == 0 and main.na_nevoa(b.casa):
-			Fx.smoke(b.global_position + Vector3(0, 0.8, 0), 1.0)
+			Bichos.nevoa_leva(main, b.global_position)
 			b.queue_free()
 
 
@@ -300,6 +302,8 @@ func aplicar_rede(l: Array) -> void:
 		b.set_meta("alvo", d[2])
 		b.set_meta("giro", float(d[3]))
 		b.dono = int(d[4])
+		if bool(d[5]) and not b.montado:
+			Bichos.montaria_chega(main, d[2], b.especie)
 		b.montado = bool(d[5])
 		b.domando = int(d[6])
 		if b.montado:
@@ -311,7 +315,10 @@ func aplicar_rede(l: Array) -> void:
 	for id in rede.keys():
 		if not vistos.has(id):
 			if is_instance_valid(rede[id]):
-				Fx.smoke(rede[id].global_position + Vector3(0, 0.8, 0), 1.0)
+				if main.na_nevoa(rede[id].global_position):
+					Bichos.nevoa_leva(main, rede[id].global_position)
+				else:
+					Bichos.montaria_vai(main, rede[id].global_position, rede[id].especie)
 				rede[id].queue_free()
 			rede.erase(id)
 	var meu: int = Rede.meu_id()

@@ -8,6 +8,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const ChaoScript = preload("res://scripts/chao.gd")
+const Agua = preload("res://scripts/vfx_mundo/agua.gd")
 
 const VER := 48.0
 const TAMANHO := 0.62
@@ -175,7 +176,7 @@ func _mover(c: Dictionary, delta: float) -> void:
 		if no_ar != bool(p["no_ar"]):
 			p["no_ar"] = no_ar
 			if Util.flat_dist(c["centro"], main.player.global_position) < 26.0:
-				Fx.burst(c["centro"] + pos + Vector3(0, float(c["nivel"]) + 0.05, 0), Color(0.8, 0.9, 0.95), 6, 2.2, 0.06, 0.4)
+				Agua.respingo(main, c["centro"] + pos + Vector3(0, float(c["nivel"]), 0), 0.4 if no_ar else 0.75)
 		if no_seco > 0.0:
 			# no seco: deitado de lado, pula, gira e cai de novo
 			var per := 0.9 + 1.1 * fase

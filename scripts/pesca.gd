@@ -9,6 +9,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const VaraPesca = preload("res://scripts/vara_pesca.gd")
+const Agua = preload("res://scripts/vfx_mundo/agua.gd")
 
 ## Segundos até o peixe morder e janela para puxar.
 const ESPERA := Vector2(1.5, 4.0)
@@ -212,7 +213,7 @@ func _process(delta: float) -> void:
 			if p.corpo != null and p.corpo.acao.begins_with("pesca"):
 				onde = p.corpo.acao_ponto
 			p.gesto("pesca_fisgou", onde)
-			Fx.burst(onde, Color(0.85, 0.95, 1.0), 10, 2.5, 0.07)
+			Agua.fisgou(main, onde)
 			Fx.play("bau", -4.0)
 	elif estado == "fisgou":
 		if _t <= 0.0:
@@ -253,5 +254,5 @@ func cozinhar(id: String) -> void:
 		p.comer(id, float(r["tempo"]))
 	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["banquete"])
 	Fx.play("forja")
-	Fx.burst(fogueira.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.35), 18, 3.0, 0.1)
+	Agua.banquete(main, fogueira.global_position + Vector3(0, 1.0, 0))
 	main.aviso_para_todos("Banquete na Fogueira: %s!\nTodo o grupo: %s por %d s." % [r["nome"], r["desc"], int(r["tempo"])], false)

@@ -8,6 +8,7 @@ extends Node
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
+const Agua = preload("res://scripts/vfx_mundo/agua.gd")
 
 ## Quanto cada balde dos moradores tira do foco (o jogador tira 1 por E, de 4).
 const AJUDA := 0.04
@@ -212,23 +213,8 @@ func _jato(no: Node3D, alvo: Vector3) -> void:
 	dir.y = 0.0
 	dir = dir.normalized()
 	var boca := no.global_position + Vector3(0, 1.15, 0) + dir * 0.7
-	# lâmina de água em arco (gotas esticadas no sentido do voo) e borrifo em volta
-	var par := [[C.n(46), 0.2, 5.2, 8.0], [C.n(22), 0.1, 3.8, 20.0]]
-	for q in par:
-		var p := C.emissor(main, "gota", false, float(q[1]), int(q[0]), 0.75)
-		p.global_position = boca
-		p.explosiveness = 0.8
-		p.direction = (dir + Vector3(0, 0.55, 0)).normalized()
-		p.spread = float(q[3])
-		p.initial_velocity_min = float(q[2]) * 0.75
-		p.initial_velocity_max = float(q[2]) * 1.15
-		p.gravity = Vector3(0, -9.8, 0)
-		p.color = Color(0.36, 0.55, 0.66, 0.75)
-		p.color_ramp = C.rampa(0.9)
-		p.emitting = true
-		get_tree().create_timer(1.6).timeout.connect(p.queue_free)
-	# onde a água bate: vapor curto
+	# a lâmina de água voa em arco; onde bate, espirra, chia e vira vapor
 	var bate := boca + dir * 2.0 + Vector3(0, -0.4, 0)
-	C.depois(no, 0.4, func():
+	C.depois(no, Agua.jogar(main, boca, bate), func():
 		Fx.play_em("agua", bate, -9.0, 0.15)
-		Fx.burst(bate, Color(0.8, 0.8, 0.78, 0.45), 5, 1.4, 0.4, 1.0, 1.5))
+		Agua.apaga(main, bate, 0.7))

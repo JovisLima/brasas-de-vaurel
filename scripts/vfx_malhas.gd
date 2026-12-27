@@ -466,7 +466,8 @@ static func poeira(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: D
 ## Pedaços da matéria do golpe: sobem rápido, freiam no ar, caem devagar, quicam e somem.
 ## op: "qtd" (14), "tam" (raio·0,13), "vel" (5,5·√raio m/s), "dir" (Vector3: puxa a chuva para um lado), "alto" (1: mais
 ##   para cima), "vida" (1,8), "g_sobe" (26), "g_cai" (13), "forma" ("lasca", "cristal", "espinho", "caco"; "gota" para lodo e água),
-##   "chao" (y do chão, para o que se solta no alto; sem isso cai até `pos`).
+##   "chao" (y do chão, para o que se solta no alto; sem isso cai até `pos`), "plano" (true: cai até a altura de `pos` e não
+##   até o relevo: superfície da água, telhado).
 static func estilhacos(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -478,7 +479,7 @@ static func estilhacos(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, o
 	var gs := float(op.get("g_sobe", 26.0))
 	var gc := float(op.get("g_cai", 13.0))
 	var vida := float(op.get("vida", 1.8))
-	var terreno := Efeitos._terreno(raiz) if _segue(raiz, pos) or op.has("chao") else null
+	var terreno := Efeitos._terreno(raiz) if not op.get("plano", false) and (_segue(raiz, pos) or op.has("chao")) else null
 	var piso := float(op.get("chao", pos.y))
 	var forma := String(op.get("forma", "lasca"))
 	var tres := forma in ["lasca", "cristal", "espinho", "caco"]  # as que têm três malhas

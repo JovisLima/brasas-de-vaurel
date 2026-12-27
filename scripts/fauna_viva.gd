@@ -13,6 +13,8 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
+const Agua = preload("res://scripts/vfx_mundo/agua.gd")
+const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
 const PASTA := "res://assets/modelos/tripo/viva_%s.glb"
 
 ## kit e peça; tam = maior medida em metros (os miúdos são maiores que os de verdade, para aparecerem da câmera do jogo); modo e números do shader (viva.gdshader, unidades do arquivo);
@@ -129,6 +131,7 @@ var _vagas_mat: ShaderMaterial
 var _vagas_pos := PackedVector3Array()
 var _vagas_forca := 0.0
 var _vaga_i := 0
+var _po_livre := 0  # ms: o próximo punhado de terra de quem foge
 var _fracao := 1.0
 var _quadro := 0
 var _raio := PhysicsRayQueryParameters3D.new()
@@ -406,6 +409,16 @@ func _grupo(tipo: String, pos: Vector3, quantos: int, rng: RandomNumberGenerator
 
 # ---------------------------------------------------------------- bichos do chão
 
+## Quem foge levanta terra: um punhado na arrancada e outros enquanto corre, poucos no mapa todo.
+func _po_da_fuga(b: Dictionary, d: Dictionary, quer: float, delta: float) -> void:
+	b["po"] = float(b.get("po", 0.0)) - delta
+	if quer < 2.4 or float(b["po"]) > 0.0 or Time.get_ticks_msec() < _po_livre:
+		return
+	b["po"] = 0.42
+	_po_livre = Time.get_ticks_msec() + 160
+	Bichos.terra(main, b["pos"], clampf(float(d["tam"]) * 0.55, 0.32, 0.85), -(b["dir"] as Vector3))
+
+
 func _mexer(g: Dictionary, b: Dictionary, delta: float) -> void:
 	var tipo: String = g["tipo"]
 	var d: Dictionary = ESPECIES[tipo]
@@ -452,12 +465,13 @@ func _mexer(g: Dictionary, b: Dictionary, delta: float) -> void:
 		"foge":
 			quer = float(d["foge"])
 			var dir: Vector3 = b["dir"]
+			_po_da_fuga(b, d, quer, delta)
 			if not _andar(b, dir, quer, delta, 10.0):
 				b["dir"] = dir.rotated(Vector3.UP, randf_range(0.7, 1.4) * (1.0 if float(b["giro"]) > 0.0 else -1.0))
 			if jeito == "toca" and float(b["t"]) <= 0.0:
 				b["estado"] = "toca"
 				b["t"] = randf_range(7.0, 12.0)
-				Fx.burst(b["pos"] + Vector3(0, 0.1, 0), Color(0.6, 0.52, 0.42), 5, 1.4, 0.06, 0.45, -5.0)
+				Bichos.terra(main, b["pos"], 0.85, -(b["dir"] as Vector3))
 			elif float(b["t"]) <= 0.0:
 				if float(perto[2]) > SUSTO + 2.0:
 					b["estado"] = "parado"
@@ -553,6 +567,7 @@ func _assustar(g: Dictionary, b: Dictionary, jeito: String, de: Vector3) -> void
 			o["de"] = o["pos"]
 		var grande := float(ESPECIES[g["tipo"]]["tam"]) > 0.6
 		Fx.play_em("asas", g["pos"] + Vector3(0, 0.8, 0), -4.0 if grande else -10.0, 0.1, 1.0 if grande else 1.5)
+		Bichos.penas(main, g["pos"] + Vector3(0, 0.7, 0), 5 if grande else 3, Color(0.62, 0.58, 0.52), 0.7)
 		return
 	b["dir"] = dir.rotated(Vector3.UP, float(b["giro"]))
 	b["estado"] = "foge"
@@ -735,8 +750,7 @@ func _mexer_mar(c: Dictionary, eu: Vector3, delta: float) -> void:
 				b["soprou"] = true
 				var topo := pos + dir.normalized() * 2.6
 				if float(c["some"]) < 0.3:
-					for k in 3:
-						Fx.burst(Vector3(topo.x, nivel + 0.9 + 0.5 * k, topo.z), Color(0.88, 0.94, 0.96), 9, 2.6, 0.13, 0.9, -3.0)
+					Agua.baleia(main, Vector3(topo.x, nivel, topo.z))
 					Fx.play_em("agua", topo, -9.0, 0.1, 0.6)
 			elif u < 0.1:
 				b["soprou"] = false
@@ -749,9 +763,7 @@ func _mexer_mar(c: Dictionary, eu: Vector3, delta: float) -> void:
 		if fora != bool(b.get("fora", false)):
 			b["fora"] = fora
 			if tipo == "golfinho" and float(c["some"]) < 0.3:
-				Fx.burst(Vector3(pos.x, nivel + 0.1, pos.z), Color(0.86, 0.93, 0.95), 10, 3.0, 0.09, 0.6)
-				if main.natureza != null:
-					main.natureza.anel(Vector3(pos.x, nivel, pos.z), 2.0, 0.9)
+				Agua.respingo(main, Vector3(pos.x, nivel, pos.z), 1.0 if fora else 1.5)
 		# o fundo do mar pode ser raso perto da praia
 		y = maxf(y, main.altura(pos) + float(ESPECIES[tipo]["tam"]) * 0.12 - nivel)
 		b["ciclo"] = fmod(float(b["ciclo"]) + delta * {"baleia": 1.3, "tartaruga_mar": 2.2, "arraia": 2.4, "tubarao": 3.6, "golfinho": 6.0}.get(tipo, 9.0), TAU * 8.0)

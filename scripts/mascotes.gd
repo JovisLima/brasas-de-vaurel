@@ -9,6 +9,7 @@ extends Node
 const Modelos = preload("res://scripts/modelos.gd")
 const Util = preload("res://scripts/util.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
+const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
 
 ## Chance de cada jogador ganhar o mascote quando o colosso cai (o Silêncio é ainda mais raro).
 const CHANCE := 0.03
@@ -66,7 +67,7 @@ func ganhar(id: String) -> bool:
 		main.player.mascote = id
 		main.hud.show_message("Sorte rara! %s deixou um mascote: %s!\n%s Ele vai com você em todas as temporadas." % [_nome_colosso(id), MASCOTES[id]["nome"], MASCOTES[id]["desc"]], 8.0)
 		Fx.play("sino", -2.0, 0.0)
-		Fx.burst(main.player.global_position + Vector3(0, 1.5, 0), MASCOTES[id]["brilho"], 30, 5.0, 0.12, 0.8)
+		Bichos.mascote(main, main.player.global_position + Vector3(0, 2.0, 0), MASCOTES[id]["brilho"])
 	return true
 
 
