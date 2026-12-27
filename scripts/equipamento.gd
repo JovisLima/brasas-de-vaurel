@@ -311,6 +311,7 @@ const MODELO_EMPRESTADO := {}
 const NA_ESQ := {"presas_eco": "par", "punhos_rocha": "luva", "arco_sentinela": "arco"}
 ## Luva na mão, nos eixos da empunhadura: quanto o meio do punho de pedra fica à frente de onde a mão seguraria (m).
 const LUVA_FRENTE := 0.02
+const LUVA_FORRO := 0.06
 
 
 ## Monta a arma `id` dentro de `p` (uma empunhadura de `punho()`, ou um nó solto para mostrar a arma sozinha).
@@ -339,8 +340,11 @@ static func arma(p: Node3D, id: String) -> void:
 				_uma_arma(_solto(p, Transform3D(Basis(Vector3.BACK, 0.62), Vector3(-0.1, 0.05, 0.06))), id)
 		"luva":
 			_uma_arma(_solto(p, _luva_na_mao(1.0) if na_mao else Transform3D(Basis.IDENTITY, Vector3(0.17, 0, 0))), id)
+			if na_mao:
+				_forro(p)
 			if esq != null:
 				_uma_arma(_solto(esq, _luva_na_mao(-1.0)), id)
+				_forro(esq)
 			elif not na_mao:
 				_uma_arma(_solto(p, Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3(-0.17, 0, 0))), id)
 		"arco":
@@ -362,6 +366,24 @@ static func _solto(p: Node3D, t: Transform3D) -> Node3D:
 ## `s` = 1 na direita, -1 na esquerda (espelhada).
 static func _luva_na_mao(s: float) -> Transform3D:
 	return Transform3D(Basis(Vector3(0, 1, 0), Vector3(1, 0, 0), Vector3(0, 0, s)), Vector3(LUVA_FRENTE, 0, 0))
+
+
+## O escuro de dentro da luva: sem ele, com a palma para a câmera, os dedos do personagem apareciam no fundo.
+static func _forro(p: Node3D) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Forro"
+	var bola := SphereMesh.new()
+	bola.radius = LUVA_FORRO
+	bola.height = LUVA_FORRO * 2.0
+	bola.radial_segments = 12
+	bola.rings = 6
+	mi.mesh = bola
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.05, 0.035, 0.028)
+	mat.roughness = 1.0
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.add_child(mi)
 
 
 ## Uma peça só, com o brilho dela.
@@ -1105,6 +1127,8 @@ static func pintar(p: Node3D, id: String) -> void:
 			malhas.append_array(esq.find_children("*", "MeshInstance3D", true, false))
 	for n in malhas:
 		var mi := n as MeshInstance3D
+		if mi.name == "Forro":
+			continue
 		if mi.material_override is StandardMaterial3D:
 			mi.material_override = _pintado(mi.material_override, c)
 		elif mi.mesh != null:
