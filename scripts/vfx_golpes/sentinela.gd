@@ -312,12 +312,14 @@ static func _pega_o_bloco(x: Cena) -> void:
 		Malhas.poeira(x.mundo, chao, 1.6, x.pal, {"qtd": 7, "cor": _po(x)})
 		x.som("pedra", chao, 0.0, 0.8))
 	if is_instance_valid(x.preparo):
-		x.preparo.tree_exiting.connect(func() -> void:
+		# golpe interrompido: o bloco cai da mão. Adiado, porque na hora em que o preparo sai o mundo não aceita peça nova
+		var cai := func() -> void:
 			var no := x.guardado("bloco") as Node3D
 			if no != null:
 				var p := no.global_position
 				no.queue_free()
-				Malhas.rolantes(x.mundo, [{"pos": p, "tam": BLOCO, "vel": Vector3(randf_range(-1, 1), 0, randf_range(-1, 1))}], x.pal, _pedra({"forma": "bloco"})))
+				Malhas.rolantes(x.mundo, [{"pos": p, "tam": BLOCO, "vel": Vector3(randf_range(-1, 1), 0, randf_range(-1, 1))}], x.pal, _pedra({"forma": "bloco"}))
+		x.preparo.tree_exiting.connect(cai, CONNECT_DEFERRED)
 
 
 static func _blocos(x: Cena) -> void:

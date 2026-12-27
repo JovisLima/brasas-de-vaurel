@@ -552,6 +552,10 @@ var recado_lobby := ""
 var desafio_semana := ""
 
 
+func _exit_tree() -> void:
+	IdiomaScript.desligar()
+
+
 func _ready() -> void:
 	for action in ACTIONS:
 		if not InputMap.has_action(action):

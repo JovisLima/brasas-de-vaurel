@@ -2722,6 +2722,17 @@ func regiao_em(pos: Vector3) -> Variant:
 	return plateau_at(pos)
 
 
+## Nome do lugar no painel do minimapa. As Arenas e a Fenda ficam debaixo do mapa: ali não vale a região de cima.
+func nome_do_lugar(pos: Vector3) -> String:
+	var arena: String = exploracao.terra_da_arena(pos) if exploracao != null else ""
+	if arena != "":
+		return "Arena · %s" % exploracao.terras[arena]["nome"]
+	if masmorra != null and masmorra.dentro(pos):
+		return "Fenda na Névoa"
+	var pl = regiao_em(pos)
+	return pl["nome"] if pl != null else "Beira da Névoa"
+
+
 func _regiao(pos: Vector3) -> Variant:
 	var dv := Util.flat_dist(pos, Vector3.ZERO)
 	if dv <= PLATEAU_RADIUS:
@@ -4767,8 +4778,7 @@ func _update_hud() -> void:
 		if melhora != "":
 			var atual: String = hud.prompt_label.text
 			hud.set_prompt(atual + ("\n" if atual != "" else "") + melhora)
-	var pl = regiao_em(player.global_position)
-	hud.set_area(pl["nome"] if pl != null else "Beira da Névoa")
+	hud.set_area(nome_do_lugar(player.global_position))
 	var phase := "Noite" if is_night else "Dia"
 	var tempo_txt := "colosso vivo" if (is_night and is_instance_valid(colossus)) else "%d:%02d" % [int(ceil(phase_left)) / 60, int(ceil(phase_left)) % 60]
 	var chips: Array = []
@@ -4858,6 +4868,9 @@ func _objetivo_da_vez() -> Array:
 		return ["Vitória!", "O Silêncio foi calado. Aperte %s para jogar de novo." % Game.tecla("restart")]
 	if is_instance_valid(colossus):
 		return ["Detenha o colosso", "%s vai direto ao Sino-Brasa. Vá ao encontro dele antes que chegue à vila." % colossus.boss_name()]
+	var arena: String = exploracao.terra_da_arena(player.global_position) if exploracao != null else ""
+	if arena != "" and not exploracao.arena_vencida(arena):
+		return ["Vença o guardião", "%s guarda esta Arena. Para desistir, use a saída na beira dela (F)." % exploracao._nome_chefe(arena)]
 	var guia: Array = guiada.objetivo() if guiada != null else []
 	if is_night:
 		# na guiada, a etapa "sobreviva à primeira noite" continua na tela
