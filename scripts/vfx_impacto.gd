@@ -1,8 +1,8 @@
 extends RefCounted
 ## Impacto do golpe do jogador em quem é acertado, na cor da arma (VfxGolpes.paleta) e na forma do golpe:
-##   corte (machado, lâmina)   risco de luz atravessado no corpo
-##   ponta (lança)             anel no caminho e a agulha saindo do outro lado
-##   pancada (maça, martelo, soco)  anel de frente e poeira no pé; a forte de arma pesada racha o chão
+##   corte (machado, lâmina, montante, foice, lâminas gêmeas)   risco de luz atravessado no corpo
+##   ponta (lança, flecha)     anel no caminho e a agulha saindo do outro lado
+##   pancada (maça, martelo, âncora, soco)  anel de frente e poeira no pé; a forte de arma pesada racha o chão
 ## Todos: estrela de quatro pontas e faíscas para onde a arma foi; couraça solta lascas de pedra. O contorno de luz no
 ## corpo é do enemy.gd (_clarao). Roda em toda máquina que desenha a reação (enemy.reagir), então é só visual.
 ## Numa multidão, só os primeiros LOTE de cada JANELA ganham tudo; os outros ficam com as faíscas.
@@ -23,7 +23,7 @@ static var _lote_em := 0
 static var _lote := 0
 
 
-## Tipo da arma: machado, lamina, maca, martelo, lanca ou soco.
+## Tipo da arma (Corpo.TIPO_ARMA).
 static func tipo(arma: String) -> String:
 	return String(Corpo.TIPO_ARMA.get(arma, "machado"))
 
@@ -44,11 +44,11 @@ static func golpe(raiz: Node, alvo_pos: Vector3, de: Vector3, chao_pos: Vector3,
 	K.estrela(raiz, Vector3.ZERO, tam, pal, {"dura": 0.17 if forte else 0.12, "giro": randf() * PI}).global_position = perto
 	var t := tipo(arma)
 	match t:
-		"machado", "lamina":
+		"machado", "lamina", "montante", "foice", "gemeas":
 			var a := randf_range(-0.8, 0.8)
 			var eixo := (Vector3.UP.cross(dir) * cos(a) + Vector3.UP * sin(a)) * tam * (1.0 if randf() < 0.5 else -1.0)
 			K.estocada(raiz, perto - eixo, perto + eixo, 0.09 * tam, pal, {"folhas": 2, "tempo": 0.02, "segura": 0.03, "some": 0.17})
-		"lanca":
+		"lanca", "arco":
 			K.aro(raiz, K.de_frente(perto, dir), 0.1, 0.6 * tam, pal, {"pontas": "agulha", "largura": 0.26 * tam, "some": 0.18})
 			K.estocada(raiz, perto, perto + dir * 1.4 * tam, 0.1 * tam, pal, {"folhas": 2, "tempo": 0.02, "segura": 0.03, "some": 0.18})
 		_:
@@ -56,7 +56,7 @@ static func golpe(raiz: Node, alvo_pos: Vector3, de: Vector3, chao_pos: Vector3,
 			M.poeira(raiz, chao_pos, 0.7 * escala, pal, {"qtd": 7 if forte else 4, "alfa": 0.45, "sobe": 0.4})
 	if duro:
 		M.estilhacos(raiz, perto, 0.3 * escala, pal, M._com(CASCO, {"qtd": 7 if forte else 4, "tam": 0.09 * escala, "vel": 3.4, "dir": dir * -0.5, "vida": 0.9}))
-	if forte and t in ["maca", "martelo"]:
+	if forte and t in ["maca", "martelo", "montante", "ancora"]:
 		var agora := Time.get_ticks_msec()
 		if agora - _ultima_marca >= MARCA_MS:
 			_ultima_marca = agora

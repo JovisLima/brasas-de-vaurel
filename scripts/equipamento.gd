@@ -509,32 +509,56 @@ static func _uma_arma(p: Node3D, id: String) -> void:
 			_cabo(p, 1.0)
 
 
-## Arma do cinto, presa às costas de chapa contra elas e sem luz nem faíscas. As curtas ficam com o cabo no ombro
-## direito e a cabeça no quadril esquerdo, onde a mão pega; as de haste, com a ponta para cima.
+## Feitio de cada tipo nas costas: [osso, sentido do cabo para a cabeça (x = esquerda do corpo), meio da arma a partir
+## do osso]. As curtas ficam com o cabo no ombro direito e a cabeça no quadril esquerdo, onde a mão pega; as de haste,
+## com a ponta para cima; as lâminas gêmeas, cruzadas; as luvas, penduradas no cinto; o arco, de corda para dentro.
+const COSTAS_CURTA := ["Spine2", Vector3(0.52, -0.85, 0.0), Vector3(0.0, -0.1, -0.2)]
+const COSTAS_HASTE := ["Spine2", Vector3(-0.42, 0.9, 0.0), Vector3(0.0, -0.04, -0.2)]
+const NAS_COSTAS := {
+	"montante": ["Spine2", Vector3(0.46, -0.89, 0.0), Vector3(0.0, 0.0, -0.2)],
+	"ancora": ["Spine2", Vector3(0.4, -0.92, 0.0), Vector3(0.0, -0.06, -0.22)],
+	"gemeas": ["Spine2", Vector3(0.46, -0.89, 0.0), Vector3(0.0, -0.16, -0.18)],
+	"manopla": ["Hips", Vector3(0.0, -1.0, 0.0), Vector3(0.13, -0.08, -0.2)],
+	"arco": ["Spine2", Vector3(0.5, 0.86, 0.0), Vector3(0.02, -0.06, -0.19)],
+}
+
+
+## Arma do cinto, presa às costas de chapa contra elas e sem luz nem faíscas. O par (lâminas, luvas) vai espelhado.
 static func nas_costas(corpo, id: String, pintura: String = "") -> Node3D:
 	var sk: Skeleton3D = corpo._sk
 	if sk == null or corpo.punho == null or not Game.WEAPONS.has(id) or id == "maos":
 		return null
+	var t: Array = ARMA_TRIPO.get(id, [1.0, 0.12, 0.0])
+	var tipo := String(load("res://scripts/corpo.gd").TIPO_ARMA.get(id, ""))
+	var jeito: Array = NAS_COSTAS.get(tipo, COSTAS_HASTE if float(t[0]) > 1.3 else COSTAS_CURTA)
+	var osso := String(jeito[0])
 	var ba := BoneAttachment3D.new()
 	ba.name = "ArmaDoCinto"
-	ba.bone_name = sk.get_bone_name(corpo._o["Spine2"])
+	ba.bone_name = sk.get_bone_name(corpo._o[osso])
 	sk.add_child(ba)
-	var p := Node3D.new()
-	ba.add_child(p)
-	arma(p, id)
-	pintar(p, pintura)
-	for n in p.find_children("*", "", true, false):
-		if n is CPUParticles3D or n is Light3D:
-			n.queue_free()
-	var t: Array = ARMA_TRIPO.get(id, [1.0, 0.12, 0.0])
-	var haste := float(t[0]) > 1.3
-	var y := Vector3(-0.42, 0.9, 0.0).normalized() if haste else Vector3(0.52, -0.85, 0.0).normalized()
-	var z := Vector3(0, 0, -1)
-	var meio := Vector3(0.0, -0.04 if haste else -0.1, -0.2)
-	var no_modelo := Transform3D(Basis(y.cross(z), y, z), (corpo._p("Spine2") as Vector3) + meio - y * (float(t[0]) * 0.5 - float(t[1])))
-	var tr := Transform3D(corpo._b("Spine2"), corpo._p("Spine2")).affine_inverse() * no_modelo
-	# o osso está na unidade do esqueleto; o punho, em metros vezes a escala do modelo
-	p.transform = Transform3D(tr.basis * Basis.from_scale((corpo.punho as Node3D).basis.get_scale()), tr.origin / corpo._k)
+	var no_osso := Transform3D(corpo._b(osso), corpo._p(osso)).affine_inverse()
+	var par: bool = tipo in ["gemeas", "manopla"]
+	for lado: float in ([1.0, -1.0] if par else [1.0]):
+		var p := Node3D.new()
+		ba.add_child(p)
+		if par:
+			_uma_arma(p, id)
+		else:
+			arma(p, id)
+		pintar(p, pintura)
+		for n in p.find_children("*", "", true, false):
+			if n is CPUParticles3D or n is Light3D:
+				n.queue_free()
+		var vira := Vector3(lado, 1, 1)
+		var y := (jeito[1] as Vector3).normalized() * vira
+		var z := Vector3(0, 0, -1)
+		var meio := (jeito[2] as Vector3) * vira - Vector3(0, 0, 0.025 if lado < 0.0 and tipo == "gemeas" else 0.0)
+		var b := Basis(y.cross(z), y, z)
+		if lado < 0.0:
+			b.x = -b.x  # espelhada: o fio (ou o polegar) das duas olha para o mesmo lado do corpo
+		var tr := no_osso * Transform3D(b, (corpo._p(osso) as Vector3) + meio - y * (float(t[0]) * 0.5 - float(t[1])))
+		# o osso está na unidade do esqueleto; o punho, em metros vezes a escala do modelo
+		p.transform = Transform3D(tr.basis * Basis.from_scale((corpo.punho as Node3D).basis.get_scale()), tr.origin / corpo._k)
 	return ba
 
 

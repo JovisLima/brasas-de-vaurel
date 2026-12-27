@@ -162,7 +162,7 @@ static func _arrastao(p, dmg: float) -> void:
 	var ate: Vector3 = p.global_position if is_instance_valid(p) and p.is_inside_tree() else de
 	for e in pegos:
 		if _vivo(e):
-			puxar(e, ate, 1.8)
+			puxar(e, ate, 1.8, 1.0, 0.85)
 
 
 ## O redemoinho prende e puxa; no fim a onda quebra em cima de todos.
@@ -269,12 +269,12 @@ static func _alvo_da_chuva(p) -> Vector3:
 # ---------------------------------------------------------------- peças
 
 ## Puxa o inimigo até `sobra` metros de `ate` (`quanto`: fração do caminho). O empurrão dele freia 25 m/s², então
-## v = raiz de 2 × 25 × distância. Colosso não sai do lugar e os pesados vêm só um pedaço.
-static func puxar(e, ate: Vector3, sobra: float, quanto: float = 1.0) -> void:
+## v = raiz de 2 × 25 × distância. Colosso não sai do lugar e os pesados vêm só um pedaço (`pesado`).
+static func puxar(e, ate: Vector3, sobra: float, quanto: float = 1.0, pesado: float = 0.5) -> void:
 	if e.is_colossus or String(e.kind) == "boneco":
 		return
 	var d: Vector3 = (ate - e.global_position) * Vector3(1, 0, 1)
-	var anda := maxf(0.0, d.length() - sobra - float(e.hit_radius)) * quanto * (0.5 if e.kind in Combate.PESADOS else 1.0)
+	var anda := maxf(0.0, d.length() - sobra - float(e.hit_radius)) * quanto * (pesado if e.kind in Combate.PESADOS else 1.0)
 	e.knockback = d.normalized() * sqrt(50.0 * anda) if anda > 0.05 else Vector3.ZERO
 
 

@@ -247,6 +247,9 @@ func passo() -> void:
 		investindo = false
 		p.collision_mask = _mascara
 		p.dash_vel = 0.0
+		if _inv_vel > INVESTIDA_VEL:
+			# o relâmpago do Passo do Eco para onde o corte acaba, sem escorregar mais 2 m
+			p.velocity = Vector3(p.dash_dir.x * 4.0, p.velocity.y, p.dash_dir.z * 4.0)
 
 
 ## O que o corpo mostra ("" = guarda comum); os outros jogadores recebem isto pela animação (player.anim_atual).
