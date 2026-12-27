@@ -8,6 +8,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 const BarraMundo = preload("res://scripts/barra_mundo.gd")
+const VfxCamadas = preload("res://scripts/vfx_camadas.gd")
 ## Um modelo do Tripo por nível (assets/modelos/tripo/vil_sino_n1..n3.glb), com a altura em metros.
 const ALTURA_NIVEL := [5.0, 5.4, 5.8]
 
@@ -27,6 +28,10 @@ var modelo: Node3D
 ## Peças que mostram o nível do sino (braseiros, estandartes, coroa de brasa).
 var enfeites: Node3D
 var _nivel_visual := 1
+## O bronze separado da armação, só enquanto balança (ver badalar).
+var _eixo: Node3D
+var _balanco: Tween
+var _malha_inteira: Mesh
 
 const PULSE_INTERVAL := 3.0
 const PULSE_RADIUS := 8.5
@@ -159,6 +164,7 @@ func mostrar_nivel() -> void:
 
 
 func _montar_modelo() -> void:
+	_parar_balanco()
 	if modelo != null:
 		modelo.queue_free()
 	var n := clampi(level, 1, ALTURA_NIVEL.size())
@@ -169,16 +175,128 @@ func _montar_modelo() -> void:
 	body_mesh = Modelos.malha(modelo)
 
 
-## Pisca claro ao levar dano e volta ao brilho de sempre (com ou sem o reforjado).
-func piscar() -> void:
+# ---------------------------------------------------------------- badalada
+
+## Por nível: quantos graus o bronze balança e a altura do eixo no modelo (no nível 2 ele fica apoiado nos pilares).
+const BALANCO := [[23.0, 4.0], [4.0, 2.15], [22.0, 4.1]]
+const VAIVEM_S := 2.2
+const BALANCO_S := 7.0
+## Quando o badalo bate: na ponta do primeiro balanço, e outra vez, mais fraco, na ponta seguinte.
+const BATIDA_S := VAIVEM_S * 0.25
+const COR_BADALADA := Color(1.0, 0.66, 0.3)
+## Nível -> [malha da armação, malha do bronze].
+static var _partes := {}
+
+
+## O Sino-Brasa toca: o bronze balança, o som corre a vila e uma onda de brasa sai dele. Só visual e som.
+func badalar() -> void:
+	_balancar()
+	VfxCamadas.depois(self, BATIDA_S, _soar.bind(1.0))
+	VfxCamadas.depois(self, BATIDA_S + VAIVEM_S * 0.5, _soar.bind(0.4))
+
+
+func _soar(forca: float) -> void:
+	Fx.play("sino", lerpf(-14.0, 5.0, forca), 0.0, 0.82)
+	Fx.shake(0.32 * forca)
+	piscar(COR_BADALADA, 0.3 * forca, 0.9)
+	var mundo := get_parent()
+	var alto := Vector3(0, BASE_ALTURA + ALTURA_NIVEL[clampi(level, 1, 3) - 1] * 0.5, 0)
+	VfxCamadas.aneis(mundo, global_position, 15.0 * forca + 2.0, [Color(COR_BADALADA, 0.75), Color(1.0, 0.86, 0.55, 0.6)], 3 if forca > 0.5 else 1, 0.17, "anel_choque", 1.0)
+	VfxCamadas.onda_ar(mundo, global_position + alto, 11.0 * forca + 2.0, Color(1.0, 0.78, 0.45, 0.5 * forca), 0.8)
+	VfxCamadas.luz(self, alto + Vector3(0, 0, 1.6), COR_BADALADA, 3.0 * forca, 18.0, 1.1)
+	if forca > 0.5:
+		var pontos := VfxCamadas.temporario(mundo, global_position + Vector3(0, BASE_ALTURA + 0.4, 0), "FaiscasDoSino", 2.5)
+		VfxCamadas.faiscas_rasantes(pontos, Vector3.ZERO, 3.2, 0.16, 46, 1.2, [COR_BADALADA, Color(1.0, 0.86, 0.5), Color(1.0, 0.45, 0.15)], [3.0, 2.0, 2.0])
+
+
+func _balancar() -> void:
+	if DisplayServer.get_name() == "headless" or modelo == null:
+		return
+	_parar_balanco()
+	var n := clampi(level, 1, ALTURA_NIVEL.size())
+	var no_suporte := suporte.global_transform.affine_inverse() * body_mesh.global_transform
+	if not _partes.has(n):
+		_partes[n] = _separar(body_mesh.mesh, no_suporte, n)
+	_malha_inteira = body_mesh.mesh
+	body_mesh.mesh = _partes[n][0]
+	_eixo = Node3D.new()
+	_eixo.position = Vector3(0, BALANCO[n - 1][1], 0)
+	suporte.add_child(_eixo)
+	var bronze := MeshInstance3D.new()
+	bronze.mesh = _partes[n][1]
+	bronze.material_override = body_mesh.material_override  # o mesmo: piscar e reforjar valem para os dois
+	bronze.layers = body_mesh.layers
+	_eixo.add_child(bronze)
+	bronze.transform = _eixo.transform.affine_inverse() * no_suporte
+	var graus: float = BALANCO[n - 1][0]
+	_balanco = create_tween()
+	_balanco.tween_method(func(t: float) -> void:
+		var forca := exp(-t / 2.6) * smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(BALANCO_S * 0.75, BALANCO_S, t))
+		_eixo.rotation.x = deg_to_rad(graus) * sin(TAU * t / VAIVEM_S) * forca, 0.0, BALANCO_S, BALANCO_S)
+	_balanco.tween_callback(_parar_balanco)
+
+
+func _parar_balanco() -> void:
+	if _balanco != null:
+		_balanco.kill()
+		_balanco = null
+	if _eixo != null:
+		_eixo.queue_free()
+		_eixo = null
+		body_mesh.mesh = _malha_inteira
+
+
+## O modelo é uma malha só (armação, panos e bronze): reparte os triângulos pelo lugar de cada um.
+static func _separar(malha: Mesh, no_suporte: Transform3D, n: int) -> Array:
+	var armacao := ArrayMesh.new()
+	var bronze := ArrayMesh.new()
+	for sup in malha.get_surface_count():
+		var dados := malha.surface_get_arrays(sup)
+		var pontos: PackedVector3Array = no_suporte * (dados[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var indices: PackedInt32Array = dados[Mesh.ARRAY_INDEX]
+		var de_bronze := PackedByteArray()
+		de_bronze.resize(pontos.size())
+		for i in pontos.size():
+			de_bronze[i] = int(_e_bronze(n, pontos[i]))
+		var fora := PackedInt32Array()
+		var dentro := PackedInt32Array()
+		for i in range(0, indices.size(), 3):
+			var a := indices[i]
+			var b := indices[i + 1]
+			var c := indices[i + 2]
+			var alvo := dentro if de_bronze[a] + de_bronze[b] + de_bronze[c] == 3 else fora
+			alvo.append(a)
+			alvo.append(b)
+			alvo.append(c)
+		for par in [[armacao, fora], [bronze, dentro]]:
+			if (par[1] as PackedInt32Array).is_empty():
+				continue
+			var d := dados.duplicate()
+			d[Mesh.ARRAY_INDEX] = par[1]
+			(par[0] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
+	return [armacao, bronze]
+
+
+## O ponto (em metros, a partir do pé do modelo) é do bronze? Medido em cada modelo do Tripo.
+static func _e_bronze(n: int, p: Vector3) -> bool:
+	if n == 2:
+		return p.y > 2.16
+	var raio := Vector2(p.x, p.z).length()
+	if n == 3:
+		return p.y > 0.98 and p.y < 4.05 and raio < 1.12
+	return p.y > 1.0 and p.y < 3.92 and raio < (1.09 if p.y < 1.9 else (0.8 if p.y < 2.2 else 0.63))
+
+
+## Pisca claro ao levar dano (ou ao tocar) e volta ao brilho de sempre (com ou sem o reforjado).
+func piscar(cor: Color = Color.WHITE, forca: float = 0.8, dur: float = 0.15) -> void:
 	var mat := body_mesh.material_override as StandardMaterial3D
 	if mat == null:
 		return
 	mat.emission_enabled = true
 	mat.emission_texture = mat.albedo_texture
-	mat.emission = Color.WHITE
+	mat.emission = cor
 	var tw := create_tween()
-	tw.tween_property(mat, "emission_energy_multiplier", 0.0, 0.15).from(0.8)
+	tw.tween_property(mat, "emission_energy_multiplier", 0.0, dur).from(forca)
 	tw.tween_callback(_brilho_reforjado)
 
 
