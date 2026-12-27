@@ -40,7 +40,10 @@ var bioma := ""
 ## Tamanho desta árvore/rocha (1 = normal). Vem de main.porte_de(), sorteado pela posição.
 var porte := 1.0
 var max_hits := 4
-var hits_left := 4
+var hits_left := 4:
+	set(v):
+		hits_left = v
+		set_process(v <= 0)  # só quem está para renascer conta o tempo (são ~300 no mapa)
 var hit_radius := 0.7
 var regrow_left := 0.0
 ## Socos de mãos nuas guardados (a cada Game.GOLPES_MAOS sai 1 material).
@@ -217,6 +220,7 @@ func engolir() -> void:
 
 func _process(delta: float) -> void:
 	if hits_left > 0 or engolido:
+		set_process(false)
 		return
 	regrow_left -= delta
 	if regrow_left <= 0.0:

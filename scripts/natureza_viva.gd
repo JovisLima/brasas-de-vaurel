@@ -80,6 +80,11 @@ func nivel_da_agua(p: Vector3) -> float:
 	return -INF
 
 
+## Monstros que podem mexer água e moitas perto do jogador (a lista é refeita 5 vezes por segundo).
+var _vizinhos: Array = []
+var _vizinhos_left := 0.0
+
+
 func _process(delta: float) -> void:
 	if main == null or main.player == null or not is_instance_valid(main.player) or delta <= 0.0:
 		return
@@ -88,8 +93,12 @@ func _process(delta: float) -> void:
 	if eu.y < -100.0:
 		return
 	var lista: Array = [main.player] + main.remotos.values()
-	var inimigos: Array = main.inimigos_rede.values() if Rede.cliente() else get_tree().get_nodes_in_group("enemies")
-	for e in inimigos:
+	_vizinhos_left -= delta
+	if _vizinhos_left <= 0.0:
+		_vizinhos_left = 0.2
+		var inimigos: Array = main.inimigos_rede.values() if Rede.cliente() else get_tree().get_nodes_in_group("enemies")
+		_vizinhos = inimigos.filter(func(e): return is_instance_valid(e) and Util.flat_dist(e.global_position, eu) < 32.0)
+	for e in _vizinhos:
 		if is_instance_valid(e) and Util.flat_dist(e.global_position, eu) < 28.0:
 			lista.append(e)
 	var perto: Array = []

@@ -104,24 +104,31 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 t = tem_textura ? texture(textura, UV) : vec4(1.0);
+	// no mapa de sombra só o recorte (folha, borda da copa) muda alguma coisa: o resto não gasta textura nem conta
+	bool na_sombra = IN_SHADOW_PASS;
+	vec4 t = vec4(1.0);
+	if (tem_textura && (!na_sombra || corte_alfa > 0.0)) {
+		t = texture(textura, UV);
+	}
 	if (corte_alfa > 0.0 && t.a * cor.a < corte_alfa) {
 		discard;
 	}
-	if (some_ate > 0.0) {
-		float f = clamp((length(VERTEX) - some_de) / max(some_ate - some_de, 0.001), 0.0, 1.0);
-		if (f < fosco_bayer(FRAGCOORD.xy)) {
+	if (!na_sombra) {
+		if (some_ate > 0.0) {
+			float f = clamp((length(VERTEX) - some_de) / max(some_ate - some_de, 0.001), 0.0, 1.0);
+			if (f < fosco_bayer(FRAGCOORD.xy)) {
+				discard;
+			}
+		}
+		if (fosco_janela(VERTEX, INV_VIEW_MATRIX, PROJECTION_MATRIX) > fosco_bayer(FRAGCOORD.xy)) {
 			discard;
 		}
-	}
-	if (fosco_janela(VERTEX, INV_VIEW_MATRIX, PROJECTION_MATRIX) > fosco_bayer(FRAGCOORD.xy)) {
-		discard;
 	}
 	vec3 alb = t.rgb * cor.rgb;
 	if (cor_vertice) {
 		alb *= COLOR.rgb;
 	}
-	if (arvore > 0.0) {
+	if (arvore > 0.0 && (!na_sombra || recorte > 0.0)) {
 		float alt = max(topo - pe_y, 0.01);
 		float na_copa = smoothstep(copa_de - 0.04 * alt, copa_de + 0.08 * alt, v_obj.y);
 		float hi = fosco_h3(floor(v_inst * 0.5));

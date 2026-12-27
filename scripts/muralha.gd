@@ -50,6 +50,7 @@ var nome := ""
 ## Direção do portão a partir do centro da vila (para fora).
 var dir := Vector3.FORWARD
 var folhas: Array = []
+var _folhas_giradas := false  # já estão no ângulo de `_abre`
 ## Portão: torres e arco do Tripo, com as laterais sólidas (ficam de pé quando as folhas caem).
 var portaria: Node3D
 ## Mantido por compatibilidade com a vila (vila_arte marcava trechos com braseiro); o muro do Tripo já traz os seus.
@@ -141,6 +142,7 @@ func set_level(n: int, curar: bool) -> void:
 ## de brasa e a pedra da portaria acesa por dentro.
 func _montar_portao() -> void:
 	folhas.clear()
+	_folhas_giradas = false
 	var madeira := Color(0.45, 0.3, 0.18) if level < 3 else Color(0.3, 0.28, 0.3)
 	var cinta := Color(0.35, 0.35, 0.38) if level < 3 else Color(0.85, 0.35, 0.1)
 	# a portaria (torres e arco) fica de pé mesmo quando o portão cai: só as folhas quebram
@@ -211,7 +213,10 @@ func _process(delta: float) -> void:
 	var quer := 1.0 if aberto and health > 0.0 else 0.0
 	if quer > 0.0 and _abre <= 0.0 or quer <= 0.0 and _abre >= 1.0:
 		Fx.play_em("portao_abre", global_position + Vector3(0, 1.2, 0), -8.0, 0.1, 0.8 if quer > 0.0 else 0.7)
+	if _abre == quer and _folhas_giradas:
+		return  # parado: girar as folhas para o mesmo lugar ainda refazia as contas da malha todo quadro
 	_abre = move_toward(_abre, quer, delta * 1.6)
+	_folhas_giradas = true
 	for f in folhas:
 		# o -Z local aponta para fora da vila: as folhas abrem para dentro (+Z)
 		f[0].rotation.y = float(f[1]) * _abre * 1.5

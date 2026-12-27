@@ -7,6 +7,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const VidaNpc = preload("res://scripts/vida_npc.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const PassoRelevo = preload("res://scripts/passo_relevo.gd")
 
 const VIDA := 140.0
 const DANO := 14.0
@@ -38,13 +39,16 @@ var alvo: Node3D
 var ataque_cd := 0.0
 var acao_left := 0.0
 var procura_cd := 0.0
+var _com_alvo := false
 ## Caído: segundos até levantar sozinho (e ao amanhecer levanta de qualquer jeito).
 const LEVANTAR := 40.0
 var levantar_left := 0.0
 var placa: Label3D
+var _passo: PassoRelevo  # anda com o chão lido da grade (scripts/passo_relevo.gd)
 
 
 func _ready() -> void:
+	_passo = PassoRelevo.new(self)
 	add_to_group("vigias")
 	add_to_group("village")
 	var shape := CapsuleShape3D.new()
@@ -63,14 +67,16 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_on_floor():
+	if _passo.pisando:
+		velocity.y = 0.0
+	elif not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	else:
 		velocity.y = -0.5
 	if dead:
 		velocity.x = 0.0
 		velocity.z = 0.0
-		move_and_slide()
+		_passo.andar(main)
 		if not Rede.cliente():
 			levantar_left -= delta
 			if levantar_left <= 0.0:
@@ -79,9 +85,10 @@ func _physics_process(delta: float) -> void:
 	ataque_cd -= delta
 	acao_left -= delta
 	procura_cd -= delta
-	if procura_cd <= 0.0 or not _vivo(alvo):
-		procura_cd = 0.4
+	if procura_cd <= 0.0 or (_com_alvo and not _vivo(alvo)):
 		alvo = _procurar()
+		_com_alvo = alvo != null
+		procura_cd = 0.4 if _com_alvo else 0.15  # sem ninguém por perto, não varre os monstros do mapa a cada passo
 	var move := Vector3.ZERO
 	if _vivo(alvo):
 		var to: Vector3 = alvo.global_position - global_position
@@ -104,7 +111,7 @@ func _physics_process(delta: float) -> void:
 			health = minf(max_health, health + (12.0 if nivel >= 3 else 6.0) * delta)
 	velocity.x = move.x
 	velocity.z = move.z
-	move_and_slide()
+	_passo.andar(main)
 	if acao_left <= 0.0:
 		var anim := "idle"
 		if move.length() > VELOCIDADE * (PASSO_POSTO + 0.1):

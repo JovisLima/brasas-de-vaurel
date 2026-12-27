@@ -9,6 +9,8 @@ extends Node3D
 const SHADER := preload("res://scripts/inimigo_tripo.gdshader")
 const GolpePorCima := preload("res://scripts/golpe_por_cima.gd")
 const AsasAbertas := preload("res://scripts/asas_abertas.gd")
+const Vista := preload("res://scripts/vista.gd")
+const Modelos := preload("res://scripts/modelos.gd")
 const PASTA := "res://assets/modelos/tripo/"
 
 ## Por tipo de inimigo: arquivo, altura em metros (antes da escala do tipo), altura no arquivo
@@ -199,6 +201,17 @@ const CONTRALUZ := 0.28
 const CONTRALUZ_KIT := 0.08
 const CLAREAR_MIN := 0.35
 
+## Limite de triângulos dos bichos que vêm aos montes: na câmera do jogo ficam iguais à malha cheia (fotos lado a lado em
+## tests/malhas_leves.tscn) e pesam metade ou menos na tela e na sombra. Fora da lista, malha cheia: colossos, chefes, o
+## Capitão, a Ruína Andante e o javali (a versão leve dele abre buracos).
+const TRIS := {
+	"ini_rastejante": 6500, "ini_vulto": 6500, "ini_asa": 6500, "ini_bruto": 7100, "ini_bruto_negro": 6500,
+	"ini_pavio": 6500, "ini_guardiao": 6500, "ini_cuspidor": 4950, "ini_lodinho": 6500,
+	"fau_carneiro": 5400, "fau_potro": 8200, "fau_lobo": 7900, "fau_urso_cinza": 9900, "fau_lhama": 14200,
+	"fen_besouro_raiz": 17100, "fen_escoria": 9900, "fen_escorpiao_sal": 9900, "fen_sapo_badalo": 9900,
+	"bic_brasalisco": 24000, "bic_cogumelo": 9900,
+}
+
 static var _materiais := {}
 static var _fumaca_tex: Texture2D = null
 
@@ -305,6 +318,9 @@ func _montar() -> void:
 		_ap.play("parado" if _ap.has_animation("parado") else "andar")
 		_ap.seek(randf() * _ap.current_animation_length, true)
 	if malha != null:
+		var teto := int(TRIS.get(String(_d["arquivo"]), 0))
+		if teto > 0 and not Vista.em_previa(self):
+			malha.mesh = Modelos.leve(malha.mesh, teto)
 		# cópia por inimigo: os valores de cada um (passos, golpe, brilho) vão em uniforms do material
 		malha.material_override = _material_para(malha, kind, _d, _ap != null).duplicate()
 		malha.material_override.set_shader_parameter("est", Vector3(_fase, 0.0, 0.0))
@@ -512,7 +528,35 @@ func _passos(delta: float, ritmo: float) -> void:
 	_passo_k = lerpf(_passo_k, clampf(fase_s / (ritmo_ef * pa.y), 1.0, 2.6), minf(1.0, delta * 4.0))
 
 
+## Fora da tela, o monstro comum não move os ossos (72 esqueletos que ninguém via custavam 3 ms por quadro). Os grandes
+## (chefes e colossos) e a montaria com alguém em cima (o cavaleiro segue o lombo dela) animam sempre. Ao voltar para a
+## tela, a animação pula o tempo que passou.
+const GRANDE := 4.0
+var _na_tela := true
+var _olhar_left := 0.0
+var _fora_ms := 0
+var _montado := false
+
+
+func _conferir_vista(delta: float) -> bool:
+	_olhar_left -= delta
+	if _olhar_left <= 0.0:
+		_olhar_left = 0.2
+		var ve := altura > GRANDE or _montado or Vista.ve(self)
+		if ve != _na_tela:
+			_na_tela = ve
+			if not ve:
+				_fora_ms = Time.get_ticks_msec()
+			if _ap != null:
+				_ap.active = ve
+				if ve:
+					_ap.advance(minf((Time.get_ticks_msec() - _fora_ms) / 1000.0, 5.0))
+	return _na_tela
+
+
 func _process(delta: float) -> void:
+	if not _conferir_vista(delta):
+		return
 	_t += delta
 	_andar = move_toward(_andar, _andar_alvo, delta * 3.0)
 	var ritmo: float = float(_d.get("ritmo", 5.0))
@@ -749,6 +793,7 @@ func _tocar_uma(nome: String, vel: float) -> void:
 		_ap.speed_scale = 1.0  # tira o ritmo da passada
 	_ap.play(nome, MISTURA, vel)
 	_ap.seek(0.0, true)
+	_fora_ms = Time.get_ticks_msec()  # começou agora: se estiver fora da tela, não pula o tempo de antes
 
 
 func _fim_acao(nome: StringName) -> void:
@@ -797,6 +842,9 @@ func assento(ponto: Vector3) -> Transform3D:
 
 ## Com cavaleiro na sela, as asas (se tiver) abrem para os lados e não atravessam as pernas dele.
 func com_cavaleiro(sim: bool) -> void:
+	if sim != _montado:
+		_montado = sim
+		_olhar_left = 0.0
 	if _asas == null:
 		var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D if sim and malha != null and _ap != null else null
 		if esq == null or esq.find_bone("asa_d_a") < 0:

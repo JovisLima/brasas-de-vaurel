@@ -94,11 +94,20 @@ func _tocar(n, d: Dictionary, anim: String) -> void:
 	Modelos.tocar(_modelo(n), anim, 0.05 if anim == "attack" else 0.15)
 
 
+## Tem Enfumado dentro da muralha? Conferido umas 7 vezes por segundo: passa por todos os monstros do mapa.
+var _invadida := false
+var _olhar_left := 0.0
+
+
 func _physics_process(delta: float) -> void:
 	if main == null or Rede.cliente():
 		return
 	# só lutam quando o Enfumado já passou do portão para dentro (pedido de 10/12); portão caído sozinho não basta
-	var caido: bool = inimigo_na_vila() and main.state == "playing" and not main.preparo
+	_olhar_left -= delta
+	if _olhar_left <= 0.0:
+		_olhar_left = 0.15
+		_invadida = inimigo_na_vila()
+	var caido: bool = _invadida and main.state == "playing" and not main.preparo
 	if caido:
 		_guarda_left = GUARDA_DEPOIS
 	else:

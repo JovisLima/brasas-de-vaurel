@@ -423,7 +423,7 @@ void vertex() {
 	alto = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
 }
 void fragment() {
-	if (fosco_janela(VERTEX, INV_VIEW_MATRIX, PROJECTION_MATRIX) > fosco_bayer(FRAGCOORD.xy)) {
+	if (!IN_SHADOW_PASS && fosco_janela(VERTEX, INV_VIEW_MATRIX, PROJECTION_MATRIX) > fosco_bayer(FRAGCOORD.xy)) {
 		discard;
 	}
 	vec3 t = texture(textura, UV).rgb;
