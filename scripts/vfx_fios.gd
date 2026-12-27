@@ -21,7 +21,8 @@ static func _cor_fio(pal: Dictionary) -> Color:
 
 
 ## `lista`: Array de Dictionary com "de" e "ate" (Vector3, ou Callable que devolve um: a ponta acompanha), "atraso" (s),
-##   "dura" (s inteiro depois de esticar; op "dura"), "barriga" (m que ele cede no meio, 0), "larg" (× a largura).
+##   "dura" (s inteiro depois de esticar; op "dura"), "larg" (× a largura), "barriga" (quanto ele se curva no meio: m para
+##   baixo, ou um Vector3 em metros, ou um Callable que devolve o Vector3).
 ## op: "larg" (0,16 m de meia largura), "tiro" (0,12 s), "frouxo" (1), "vibra" (0,3 m), "dura" (1), "queima" (0,4 s),
 ##   "da_ponta" (true: queima de "ate" para "de"), "aceso" (1; 0 = fio de cinza), "pulso" (7 m/s).
 ## Devolve o nó: `queimar()` antecipa o fim, `acende(a, em)` muda o calor.
@@ -206,7 +207,10 @@ class Fios extends Node3D:
 			if tudo or (vivo and _t < f["_fim"]):
 				var a: Vector3 = f["de"].call() if f["de"] is Callable else f["de"]
 				var b: Vector3 = f["ate"].call() if f["ate"] is Callable else f["ate"]
-				mm.set_instance_transform(i, Transform3D(b - a, Vector3(0, -float(f.get("barriga", 0.0)), 0), Vector3(0, 0, 1), a))
+				var c = f.get("barriga", 0.0)
+				if c is Callable:
+					c = c.call()
+				mm.set_instance_transform(i, Transform3D(b - a, c if c is Vector3 else Vector3(0, -float(c), 0), Vector3(0, 0, 1), a))
 			if tudo:
 				mm.set_instance_custom_data(i, Color(float(f.get("atraso", 0.0)), f["_fim"], float(f.get("larg", 1.0)), f["_sem"]))
 
@@ -309,6 +313,8 @@ class Corda extends MeshInstance3D:
 				else:
 					p[i] += e * 0.5
 					p[i + 1] -= e * 0.5
+		for i in range(1, NOS - 1):  # um pouco de rigidez: dobra em curva, não em quina
+			p[i] = p[i].lerp((p[i - 1] + p[i + 1]) * 0.5, 0.35)
 		for i in range(1, NOS):
 			var y := _chao(p[i]) + 0.14
 			if p[i].y < y:
@@ -317,11 +323,16 @@ class Corda extends MeshInstance3D:
 
 	## Ponto a `s` m da mão com o fio esticado: desce até o começo do golpe e segue rente ao chão.
 	func _deitado(h: Vector3, s: float, desce: float) -> Vector3:
-		if s < desce:
-			var k := s / desce
-			var q := h.lerp(_de, k)
-			q.y -= sin(k * PI) * desce * 0.09
+		var volta := minf(3.2, desce * 0.45)  # a quina vira um arco deste tamanho de cada lado
+		if s > desce - volta and s < desce + volta:
+			var k := (s - desce + volta) / (2.0 * volta)
+			var a := _de + (h - _de) * (volta / desce)
+			var b := _de + _rumo * volta
+			var q := a.lerp(_de, k).lerp(_de.lerp(b, k), k)
+			q.y = maxf(q.y, _chao(q) + 0.16)
 			return q
+		if s < desce:
+			return h.lerp(_de, s / desce)
 		var q := _de + _rumo * (s - desce)
 		q.y = _chao(q) + 0.16
 		return q

@@ -49,7 +49,6 @@ var dry_left := 0.0
 var splits_done := 0
 var mud_cd := 5.0
 var anchors: Array = []
-var threads: Array = []
 var summon_cd := 6.0
 ## Eco-de-Pedra: pedregulhos, Rugido-Eco (carga) e a janela em que fica exposto.
 const ECO_RAIO := 15.5
@@ -693,7 +692,6 @@ func _physics_process(delta: float) -> void:
 				main.add_child(mud)
 				mud.global_position = Vector3(global_position.x, global_position.y + 0.03, global_position.z)
 		"tecelao":
-			_update_threads()
 			summon_cd -= delta
 			if summon_cd <= 0.0 and _anchors_alive() > 0 and livre():
 				# três a cada 12 s: o mesmo tanto que dois a cada 8 s, com menos paradas
@@ -938,9 +936,6 @@ func _spawn_anchors(tipo: String = "") -> void:
 			ap.y = main.altura(ap)
 		anchor.global_position = ap
 		anchors.append(anchor)
-		var cor_fio := Color(0.6, 0.45, 0.95) if tipo == "mudo" else Color(0.85, 0.85, 0.9)
-		var line := Util.mesh(main, Util.cyl(0.06, 0.06, 1.0, 6), cor_fio, Vector3.ZERO, 1.5)
-		threads.append(line)
 
 
 func _anchors_alive() -> int:
@@ -949,27 +944,6 @@ func _anchors_alive() -> int:
 		if is_instance_valid(a):
 			n += 1
 	return n
-
-
-## Mantém os fios esticados entre o Tecelão e cada âncora.
-func _update_threads() -> void:
-	for i in anchors.size():
-		var line = threads[i]
-		if not is_instance_valid(line):
-			continue
-		if not is_instance_valid(anchors[i]):
-			line.queue_free()
-			continue
-		var from: Vector3 = anchors[i].global_position + Vector3(0, 1.5, 0)
-		var to: Vector3 = global_position + Vector3(0, 6.0, 0)
-		var mid := (from + to) / 2.0
-		var length := from.distance_to(to)
-		line.global_position = mid
-		var dir := (to - from).normalized()
-		if absf(dir.dot(Vector3.UP)) < 0.99:
-			line.look_at(to, Vector3.UP)
-			line.rotate_object_local(Vector3.RIGHT, PI / 2.0)
-		line.scale = Vector3(1, length, 1)
 
 
 ## Eco-de-Pedra: pedregulhos em quem está por perto e o Rugido-Eco.
@@ -1180,8 +1154,6 @@ func boss_info() -> Dictionary:
 func _silencio_process(delta: float) -> void:
 	if Rede.cliente():
 		return
-	if not anchors.is_empty():
-		_update_threads()
 	if _anchors_alive() > 0:
 		health = minf(max_health, health + max_health * SINO_MUDO_CURA * delta)
 	if stun_left > 0.0 or main.impactos == null:
@@ -1246,8 +1218,4 @@ func _soltar_sinos_mudos() -> void:
 	for a in anchors:
 		if is_instance_valid(a):
 			a.queue_free()
-	for t in threads:
-		if is_instance_valid(t):
-			t.queue_free()
 	anchors.clear()
-	threads.clear()

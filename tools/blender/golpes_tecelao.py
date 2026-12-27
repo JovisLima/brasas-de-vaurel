@@ -107,8 +107,8 @@ def pesos_tecelao(m, arm):
         if a.startswith("fuso1") and b.startswith("fuso2"):
             return True
         return a == "cabeca" and b == "manto" and p.z < 0.8 and p.y < -0.04  # a barra do véu não é costurada no peito
-    # por baixo do véu não há rosto: é um oco (as brasas dele são do jogo)
-    pesar_por_peca(m, sementes, ossos, soltar=soltar, alisa=1, escura=lambda c, q: abs(c.x) < 0.09 and 0.6 < c.z < 0.97 and c.y < 0.02)
+    # por baixo do véu não há rosto: é um oco (as brasas dele são do jogo). No peito, o pano do manto continua
+    pesar_por_peca(m, sementes, ossos, soltar=soltar, alisa=1, escura=lambda c, q: "manto" not in q and abs(c.x) < 0.09 and 0.6 < c.z < 0.97 and c.y < 0.02)
 
 
 # guarda: um pouco curvado, os cotovelos soltos

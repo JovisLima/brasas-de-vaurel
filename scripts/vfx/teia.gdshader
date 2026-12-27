@@ -99,12 +99,14 @@ void fragment() {
 		discard;
 	}
 	float arde = q > 0.0 ? smoothstep(comido - 0.2, comido, rr) : 0.0;
-	// calor: acende quando encosta no chão, do meio para fora, e corre pelos raios
+	// calor: no ar é fio de cinza com um veio de brasa; acende quando encosta no chão, do meio para fora
 	float acende = smoothstep(0.0, 1.0, (t - cai) * 5.0 - rr * 0.8);
 	float onda = 0.5 + 0.5 * sin(r * 1.8 + t * 11.0 + n.b * 3.0);
-	float calor = clamp(0.25 + 0.75 * acende * (0.65 + 0.5 * onda) + no_no * 0.4 + arde, 0.0, 1.5);
+	float calor = clamp(0.1 + 0.9 * acende * (0.65 + 0.5 * onda) + no_no * 0.55 + arde, 0.0, 1.5);
+	float veio = max(1.0 - smoothstep(w * 0.12, w * 0.34 + px * 0.6, rad), (1.0 - smoothstep(w * 0.1, w * 0.3 + px * 0.6, dv)) * (1.0 - falta) * step(qual, voltas));
 	vec3 quente = mix(cor_luz, cor_miolo, smoothstep(0.75, 1.4, calor * (0.6 + 0.5 * fio)));
-	vec3 cor = mix(cor_fio * (0.75 + 0.5 * n.r), quente * brilho, clamp(calor, 0.0, 1.0));
+	vec3 cinza = cor_fio * (0.4 + 0.55 * n.r);
+	vec3 cor = mix(cinza, quente * brilho, clamp(max(calor, veio * (0.45 + 0.55 * onda)), 0.0, 1.0));
 	float some = smoothstep(0.0, 0.1, t);
 	float escuro = halo * halo * 0.6;
 	float cobre = max(fio * 0.96, escuro) * some;

@@ -226,13 +226,15 @@ static func _estica_a_roda(x: Cena) -> void:
 		var lista: Array = []
 		for b: String in RODA_DE:
 			for cima in ([false, true] if not C.baixa() else [false]):
-				lista.append({"de": _ponta_viva(x, b, cima), "ate": _raio_vivo(x, b, cima), "atraso": 0.02 * lista.size(), "larg": 1.0 if not cima else 0.75})
+				var de := _ponta_viva(x, b, cima)
+				var ate := _raio_vivo(x, b, cima)
+				lista.append({"de": de, "ate": ate, "barriga": _arrasto(x, de, ate), "atraso": 0.02 * lista.size(), "larg": 1.0 if not cima else 0.75})
 		var no := Fios.fios(x.mundo, lista, x.pal, {"dura": antes + 0.32 / x.ritmo, "aceso": 0.5, "tiro": 0.14, "vibra": 0.12, "queima": 0.28, "larg": 0.17})
 		if no == null:
 			return
 		no.acende(1.0, antes)
 		x.preparo.tree_exiting.connect(func() -> void:
-			if is_instance_valid(no) and not x.chefe.has_meta("vfx_roda"):
+			if is_instance_valid(no) and not (is_instance_valid(x.chefe) and x.chefe.has_meta("vfx_roda")):
 				no.queimar()))
 	for b: String in RODA_DE:
 		_poeira_do_braco(x, b, x.tempo - 0.3, 0.45)
@@ -249,6 +251,23 @@ static func _raio_vivo(x: Cena, b: String, cima: bool) -> Callable:
 		# cada lado abre em leque: oito raios, e não quatro pares
 		d = d.rotated(Vector3.UP, LEQUE[b.get_slice("_", 0)][1 if cima else 0] * (1.0 if b.ends_with("d") else -1.0))
 		return x.no_chao(c + d * x.raio()) + Vector3(0, 0.55 if not cima else 0.95, 0)
+
+
+## O fio fica para trás do giro, em arco: mais curvo quanto mais depressa a mão passa.
+static func _arrasto(x: Cena, de: Callable, ate: Callable) -> Callable:
+	var est := {"ang": INF, "vel": 0.0}
+	return func() -> Vector3:
+		var a: Vector3 = de.call()
+		var b: Vector3 = ate.call()
+		var c := Golpes.centro(x.zonas[0])
+		var fora := Vector3(b.x - c.x, 0, b.z - c.z)
+		var ang := atan2(fora.x, fora.z)
+		var dt: float = x.mundo.get_process_delta_time()
+		if est["ang"] != INF and dt > 0.0:
+			est["vel"] = lerpf(est["vel"], angle_difference(est["ang"], ang) / dt, 0.4)
+		est["ang"] = ang
+		var tras := fora.normalized().cross(Vector3.UP) * signf(est["vel"]) * minf(3.4, absf(est["vel"]) * 0.75)
+		return tras + Vector3(0, -0.12 * a.distance_to(b), 0)
 
 
 static func _varrer(x: Cena) -> void:
@@ -316,7 +335,7 @@ static func _teia(x: Cena) -> void:
 	x.som("mg_fio", de, 2.0, 0.7)
 	C.depois(x.mundo, cai, func() -> void:
 		Malhas.clarao(x.mundo, p, r * 0.6, x.pal, {"luz": 3.0, "dura": 0.35, "brilho": 0.55})
-		Malhas.onda(x.mundo, p, x.rumo(), r * 0.75, r * 1.2, PI, x.pal, {"vel": 11.0, "altura": 1.1, "corpo": 0.7, "tomba": 0.8, "cor": _cinza(x)})
+		Malhas.poeira(x.mundo, p, r * 0.95, x.pal, {"qtd": 18, "de": r * 0.85, "anda": r * 0.28, "tam": 1.9, "cor": _cinza(x), "calor": 0.4, "alfa": 0.45})
 		Malhas.faiscas(x.mundo, p + Vector3(0, 0.3, 0), r * 0.4, x.pal, {"qtd": 22, "de": r * 0.8, "vel": 5.0, "alto": 0.8})
 		x.som("golpe", p, 2.0, 0.5)
 		x.som("mg_fio", p, 0.0, 1.3)
