@@ -25,7 +25,8 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 ### Colossos elementais: ataques, pele e efeitos do elemento
 - Ataques: `scripts/golpes_elementais.gd` (`boss.elementais`, só no anfitrião e só com `variante`). Três por elemento em `KIT`; o terceiro entra na fúria. Substituem o arremesso e a pancada grande (golpes com `troca` no kit, por `boss.luta.troca_elemental`; em quem ainda não tem kit, `_atirar_longe` e "area"); os outros golpes continuam. O corpo faz o gesto com um golpe do kit (`_do_kit`) e volta a andar no quadro `solta` dele: colosso que ganhar kit precisa de uma linha em `CORPO` (falta a Mãe-Lodo, que usa os clipes de antes). Cada ataque é uma função `_<nome>(alvo, furia)` que marca (`_ver`), agenda (`_depois`) e fere (`_na_hora`, `_frente`, `_zona`, `_ondas`, `_soltos`); devolve quanto dura, e nesse tempo ele não bate de perto. Dano de cada pedaço em `DANO` (fração do dano do colosso); dois golpes em menos de `RESPIRO` s valem pelo maior.
 - **A mesma medida desenha e fere**: o que vai em `_ver(pos, [nome, medidas...])` chega a todas as máquinas por `impactos.efeito("elemento", ...)` → `VfxElementos.mostrar`. Mudou um raio ou um tempo aqui, muda lá sozinho. Empurrão da maré e do redemoinho: `GolpesElementais.empurrar`, em cada máquina, no próprio jogador (`player.empurrao`).
-- Efeitos por acúmulo: `scripts/estados_elementais.gd`. No inimigo (`enemy.estados`, criado no primeiro golpe com elemento): queima, congela, encharca, eletrocuta, abala, enfraquece; comum enche rápido, colosso devagar e com efeito mais leve. No jogador (`player.males`, viaja em `foto_efeitos` índice 14): só vem dos golpes elementais (`ferir_jogador`), rolar apaga o fogo e os trajes de clima seguram frio e calor. `"neutro"` não acumula.
+- Efeitos por acúmulo: `scripts/estados_elementais.gd`. No inimigo (`enemy.estados`, criado no primeiro golpe com elemento): queima, congela, encharca, eletrocuta, abala, enfraquece; comum enche rápido, colosso devagar e com efeito mais leve. No jogador (`player.males`, viaja em `foto_efeitos` índice 14): só vem dos golpes elementais (`ferir_jogador`), rolar apaga o fogo e os trajes de clima seguram frio e calor. `"neutro"` não acumula. O fogo comum da arma, da torre e do Sino é outro: `enemy.burn(segundos, quem)`, 3 de vida por segundo.
+- Atordoar ou tirar o colosso do mundo no meio de um ataque elemental chama `elementais.interromper()`: o que ainda não caiu não cai mais.
 - Equilíbrio: `tests/colosso_golpes.tscn -- 150 carapacu carapacu+fogo` mede o dano por segundo em quem luta grudado (Carapaçu 22, variantes 20 a 21; Eco 15, 17 a 18; Tecelão 15 a 19, 15 a 18; Arauto 21 a 23, 21 a 25; Sentinela 17, 19). Com 50 s a conta balança uns 3 pontos. Regras: `tests/elementos_teste.tscn`. Luta solta no mapa, com fúria, quedas e morte no meio do ataque: `tests/luta_elemental.tscn`. Coop: um trecho em `coop_host.gd`/`coop_cliente.gd`.
 
 ## Baluarte (espada e escudo)
@@ -34,9 +35,24 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - Armas: `espada_vigia` (a inicial, dada por `main.arma_da_classe`) e `espada_sal`. Os dois escudos e onde cada um aparece: `scripts/escudo.gd`; para onde o braço leva o escudo em cada momento, inclusive nas duas habilidades: `scripts/braco_escudo.gd` (`POSES`, `NAS_HABILIDADES`). Visual: `scripts/vfx_baluarte.gd` (tipos `aparo`, `investida`, `escudada`, `muralha_viva` e `pancada_escudo` de `HabArma.visual`).
 - Teste: `tests/classes_teste.tscn`; fotos: `tests/fotos_baluarte.tscn -- <pasta> [m|f] [guarda|efeitos]`.
 
+## Armas de tiro (`scripts/tiro.gd`)
+- Golpe com `"forma": "tiro"` em `combos.gd` não fere em arco: solta um projétil. Os números (velocidade, raio, quantos, quantos atravessa, estouro, empurrão) e o que falta (`PADRAO_TIRO`) estão no topo de `tiro.gd`; quem muda isso por classe ou árvore é `player.dados_do_tiro`. O corpo toca o golpe como qualquer outro e, na hora do acerto, `player._attack` chama `Tiro.soltar`.
+- Cada computador voa o seu, com os mesmos números: no anfitrião ele fere (`player._acertar`, o mesmo caminho do corpo a corpo, com passiva, crítico e Suprema), no convidado é só desenho e sai na hora do clique. Os outros recebem um `HabArma.visual` do tipo `"tiro"` por golpe.
+- O projétil acha o alvo pelo trecho andado no quadro, só no andar de onde saiu (`Tiro.feriveis`, `Util.no_andar`: a Fenda e as Arenas ficam embaixo do mapa), segue a altura do relevo e não bate em parede. Poder que voa mas não é golpe da arma passa `"ao_acertar"` e `"ao_estourar"` (a Bola de Fogo do Mago). De perto (2,4 m) a arma de tiro também colhe árvore e pedra.
+- Arma de tiro nova (arco, por exemplo): linha em `Combos.ARMAS` + golpes com `"forma": "tiro"` + movimentos + desenho em `vfx_tiro.gd` se não for o dardo do elemento.
+- Os projéteis de um golpe dividem `leva`: o segundo acerto não enche a Suprema outra vez (`op["segue"]`), e o que chega junto (90 ms) não repete tremor nem som (`op["quieto"]`).
+- Mira (`player._mirar`): com arma de tiro, o clique aponta sempre para o cursor, e a ajuda do controle prefere quem está na linha a quem está mais perto.
+
+## Mago (cajado e três elementos)
+- Regras em `scripts/mago.gd` (um por jogador, em `player.mago`). E, Roda dos Elementos: um poder por vez, Bola de Fogo, Fileira de Gelo e Relâmpago em Cadeia; `proximo` diz de quem é a vez e viaja em `foto_efeitos` índice 15 e no tipo `mago_vez`. R, Conjunção (3º nó do Domínio): os três no mesmo círculo, em `R_TEMPOS`. O elemento dos dardos é o do próximo poder (`player.elemento_da_mao`).
+- Dano só no anfitrião; o convidado vira a própria Roda e solta o desenho da Bola na hora. `Estados.por` põe o efeito do elemento sem encher medida; a passiva da classe enche 1,5× (`player.forca_elemental`). Gelo e chão em chamas não empurram (`ferir(..., empurra)`); o raio do fim da Conjunção joga do meio para fora.
+- Sem cajado nem cetro os poderes saem com `SEM_CAJADO`. Com o Cetro de Brasa Negra o Mago atira com os golpes do Cajado da Tríade (`player.arma_dos_golpes`), e Q e C seguem os do cetro.
+- Armas: `cajado_aprendiz` (a inicial) e `cajado_triade` (rara). Mira de lugar: forma `"alvo"` de `mira_disparo.gd`; mira do raio: `"leque"` com `"saltos"` e `"pulo"`.
+- Testes: `tests/mago_teste.tscn` (regras), `tests/mago_coop.sh` (um Mago em cada lado da rede). Fotos: `tests/palco_mago.tscn` (sem mapa) e `tests/fotos_mago.tscn` (lobby e partida).
+
 ## Mira das habilidades de disparo (`scripts/mira_disparo.gd` + `mira_chao.gdshader`)
 - Segurar a tecla mira, soltar dispara (`player._passo_da_mira`); Rolar, Atacar, botão direito ou B cancelam sem gastar recarga. Só local: nada da mira vai para a rede, fora a pose ("mira" em `anim_atual`).
-- Habilidade nova que seja disparo: devolver as medidas em `HabArma.mira_de` (arma) ou `player.dados_da_mira` (ofício): "faixa" (alcance, meia, raio se explode no primeiro) ou "leque" (alcance, cos, max). O dano deve usar as mesmas medidas (`MiraDisparo.prever`).
+- Habilidade nova que seja disparo: devolver as medidas em `HabArma.mira_de` (arma) ou `player.dados_da_mira` (ofício): "faixa" (alcance, meia, raio se explode no primeiro), "leque" (alcance, cos, max; com "saltos" e "pulo" vira cadeia) ou "alvo" (um lugar no chão a "dist" metros, com raio). O dano deve usar as mesmas medidas (`MiraDisparo.prever`).
 - Depois de disparar, `_trava_t` segura o corpo virado para o disparo; `corpo.passo_livre` faz as pernas andarem de lado ou de costas. Fotos e vídeo: `tests/fotos_mira.tscn`.
 
 ## Animação
@@ -50,6 +66,7 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - Clipes do jogador: `.glb` do Meshy (13–14 animações) via `Tripo._clipes_proprios`; Kenney em `assets/modelos/personagens/animacoes/` (attack, death, idle, punch, run, walk).
 - Conjurar não é um gesto só: cada habilidade tem o seu movimento em `movimentos_hab.gd`, e o efeito sai no "acerto" dele.
 - Monstros: `Modelos.tocar_monstro()` → `acao(nome)` no visual (ex.: `enfumado_visual.gd`).
+- Golpe que dá a volta no corpo usa `Movimentos._volta_inteira`: os 360° se dividem pelos quadros do golpe. Numa passagem só, a curva faz a volta em 0,1 s e o corpo parece piscar.
 
 ## Pontos de integração com VFX
 | Momento | Onde ligar |

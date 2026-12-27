@@ -941,7 +941,7 @@ func _run() -> void:
 	for b_of in main.menu.list.get_children():
 		txt_of += String(b_of.get_meta("rotulo", b_of.text)) + "\n"
 	main.menu.close()
-	check(txt_of.contains("depois do 1º colosso"), "Ivo avisa que a forja espera o 1º colosso")
+	check(txt_of.contains("fragmento"), "Ivo avisa que a forja espera o 1º fragmento do Sino")
 	Game.fragments = 3
 	main._melhorar_oficina(p, "ivo")
 	main.menu.close()
@@ -1070,6 +1070,32 @@ func _run() -> void:
 	await wait(0.6)
 	check(alvo_bal.health < 900.0 and alvo_bal.stun_left > 0.0 and p.skill_cd > 0.0, "Investida de Escudo fere e atordoa")
 	alvo_bal.take_hit(9999.0, p)
+	# Mago: o dardo do cajado voa até o alvo e a Roda dos Elementos vira a cada poder (o resto está em tests/mago_teste.tscn)
+	main._choose_oficio(p, "mago", false)
+	var arma_do_teste: String = p.weapon_id
+	var lugar_do_teste: Vector3 = p.global_position
+	p.weapon_id = Game.OFICIOS["mago"]["arma"]
+	p.apply_loadout()
+	p.global_position = Vector3(-30, 1, 30)  # longe do Bruto da funda, que levaria o dardo
+	p.skill_cd = 0.0
+	p.attack_cd = 0.0
+	p.facing = Vector3(0, 0, 1)
+	var alvo_mago = main._make_enemy("bruto", p.global_position + Vector3(0, 0.3, 6))
+	alvo_mago.set_physics_process(false)
+	alvo_mago.max_health = 900.0
+	alvo_mago.health = 900.0
+	p._attack()
+	await wait(0.8)
+	var vida_dardo: float = alvo_mago.health
+	check(vida_dardo < 900.0, "o cajado do Mago fere de longe")
+	p.facing = Vector3(0, 0, 1)
+	p._use_skill()
+	await wait(0.9)
+	check(alvo_mago.health < vida_dardo and p.mago.elemento() == "gelo" and p.skill_cd > 0.0, "a Bola de Fogo fere e a Roda dos Elementos vira para o gelo")
+	alvo_mago.take_hit(9999.0, p)
+	p.weapon_id = arma_do_teste
+	p.apply_loadout()
+	p.global_position = lugar_do_teste
 	# Bardo: canção para o grupo
 	main._choose_oficio(p, "bardo", false)
 	var dm_bardo: float = p.damage_mult()
@@ -1705,7 +1731,7 @@ func _run() -> void:
 	check(ES.do_bioma("cuspidor", "gelo") == "cuspidor_geada" and ES.do_bioma("cuspidor", "") == "cuspidor", "terra troca os comuns pelos do bioma")
 	var cg = main._make_enemy("sapinho", main.player.global_position + Vector3(4, 0.3, 0))
 	main.player.slow_left = 0.0
-	cg._spit_land(Util.mesh(main, Util.sphere(0.2), Color.GREEN, main.player.global_position), main.player.global_position, 1.0, Color.GREEN, 1.5)
+	cg._spit_land(main.player.global_position, 1.0, 1.5)
 	check(main.player.slow_left > 1.0, "cuspe de lodo do Sapinho deixa lento")
 	main.player.slow_left = 0.0
 	cg._remove()

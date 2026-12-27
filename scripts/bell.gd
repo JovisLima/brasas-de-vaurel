@@ -128,9 +128,31 @@ func _refresh_label() -> void:
 	level_label.text = "Sino-Brasa  nível %d%s  (F)" % [level, forged]
 
 
+## A vida máxima: a do nível, com o Sino Frágil (ou o Sino Trincado do Desafio), o reforjo e a Sentinela da Arena.
+## Tudo o que muda a vida do sino passa por aqui, para um bônus não apagar o outro.
+func vida_maxima() -> float:
+	var v := float(Game.BELL_LEVELS[level - 1]["vida"])
+	var m = Game.main_ref
+	var desafio = m.get("desafio") if m != null and is_instance_valid(m) else null
+	if desafio != null and desafio.ativo:
+		if desafio.tem("sino_trincado"):
+			v *= 0.5
+	elif Save.mod_active("sino_fragil"):
+		v *= 0.5
+	if Game.fragments >= 4:
+		v += REFORJO
+	if Game.unlocks.has("arena:sino"):
+		v *= SENTINELA
+	return v
+
+
+const REFORJO := 400.0
+const SENTINELA := 1.25
+
+
 ## Com os 4 fragmentos o sino é reforjado: mais vida e uma luz mais forte.
 func reforge() -> void:
-	max_health += 400.0
+	max_health = vida_maxima()
 	health = max_health
 	glow.light_energy = 3.2
 	glow.omni_range = 18.0
@@ -147,9 +169,9 @@ func upgrade(custo: Dictionary = {}) -> bool:
 	if not Game.pay_cost(custo if not custo.is_empty() else next["custo"]):
 		return false
 	level += 1
-	max_health = float(next["vida"])
+	max_health = vida_maxima()
 	health = max_health
-	glow.light_energy = 2.2
+	glow.light_energy = 2.2 if Game.fragments < 4 else 3.2
 	_refresh_label()
 	mostrar_nivel()
 	var tw := create_tween()
@@ -333,6 +355,8 @@ func _physics_process(delta: float) -> void:
 		return
 	pulse_cd = PULSE_INTERVAL
 	Util.ring(get_parent(), global_position, Color(1.0, 0.55, 0.2), PULSE_RADIUS)
+	if Rede.host():
+		Rede.a_todos(&"efeito", ["pulso_sino", global_position, [PULSE_RADIUS]])
 	for e in targets:
 		e.burn(2.0)
 		e.take_hit(PULSE_DAMAGE, null, "fogo")

@@ -165,6 +165,18 @@ const OFICIOS := {
 		"recarga": 7.0,
 		"cor": Color(0.55, 0.4, 0.25),
 	},
+	"mago": {
+		"nome": "Mago",
+		"papel": "Magia à distância",
+		"desc": "Fogo, gelo e raio fazem efeito 50% mais rápido.",
+		"habilidade": ["Roda dos Elementos", "Solta um poder por vez: Bola de Fogo, Fileira de Gelo e Relâmpago em Cadeia. O cajado atira no elemento do próximo; com outra arma na mão, os poderes saem mais fracos."],
+		"vida": 0.85,
+		"vel": 1.0,
+		"recarga": 6.0,
+		"cor": Color(0.5, 0.44, 0.88),
+		"arma": "cajado_aprendiz",
+		"modelo": "curandeira",
+	},
 }
 
 ## Armas feitas na forja. "coleta" é quanto material cada golpe tira de árvores e rochas. "elemento": o que a arma
@@ -192,7 +204,12 @@ const WEAPONS := {
 		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Maré: cada golpe que acerta solta uma onda de sal que fere tudo numa linha à frente."},
 	"espada_sal": {"nome": "Espada de Sal-Cristal", "dano": 46.0, "alcance": 2.6, "recarga": 0.38, "coleta": 3, "custo": {"madeira": 6, "pedra": 10, "sal": 10, "brasa": 8}, "cor": Color(0.72, 0.9, 1.0), "tamanho": 1.2, "elemento": "gelo",
 		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Corte de Sal: a cada 4 golpes que acertam, estilhaços de sal ferem e atrasam quem está em volta do alvo."},
-	# lendárias: só na forja nível 3 (depois do 3º colosso). Uma o Ivo faz; as outras vêm da relíquia que cada colosso deixa
+	# cajados: o golpe é um dardo do elemento (tiro.gd). Na mão do Mago, o elemento é o da vez da Roda (mago.gd)
+	"cajado_aprendiz": {"elemento": "fogo", "nome": "Cajado de Aprendiz", "dano": 15.0, "alcance": 11.0, "recarga": 0.5, "coleta": 1, "custo": {"madeira": 8, "pedra": 2}, "cor": Color(1.0, 0.55, 0.2), "tamanho": 1.3,
+		"habilidade": "Passiva · Dardo de magia: os golpes acertam a até 11 m. Na mão do Mago, eles mudam de elemento junto com a Roda."},
+	"cajado_triade": {"elemento": "raio", "nome": "Cajado da Tríade", "dano": 34.0, "alcance": 11.5, "recarga": 0.5, "coleta": 3, "custo": {"madeira": 12, "pedra": 4, "sal": 10, "brasa": 8}, "cor": Color(0.7, 0.82, 1.0), "tamanho": 1.4,
+		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Tríade: a cada 3 golpes que acertam, uma centelha pula para outro inimigo a até 6 m, com 60% do dano."},
+	# lendárias: só na forja nível 3 (depois do 3º fragmento do Sino). Uma o Ivo faz; as outras vêm da relíquia que cada colosso deixa
 	"lamina_sino": {"elemento": "fogo", "nome": "Lâmina do Primeiro Sino", "dano": 60.0, "alcance": 2.8, "recarga": 0.38, "coleta": 4, "custo": {"pedra": 16, "sal": 14, "brasa": 24}, "cor": Color(1.0, 0.55, 0.15), "tamanho": 1.4,
 		"raridade": "lendario", "oficina": 3, "habilidade": "Passiva · Brasa do Sino: 20% de chance de golpe crítico com o dobro do dano.", "tipo": "dano",
 		"especial": {"nome": "Corte do Sino", "desc": "um corte de brasa voa 8 m à frente e fere tudo na linha (dano ×1,6).", "recarga": 12.0},
@@ -222,8 +239,8 @@ const WEAPONS := {
 	"cetro_brasa_negra": {"elemento": "sombra", "nome": "Cetro de Brasa Negra", "dano": 54.0, "alcance": 3.2, "recarga": 0.4, "coleta": 3, "custo": {"pedra": 14, "sal": 16, "brasa": 26}, "cor": Color(0.6, 0.3, 0.88), "tamanho": 1.4,
 		"raridade": "lendario", "oficina": 3, "tipo": "dano",
 		"habilidade": "Passiva · Brasa Negra: golpes que acertam deixam o alvo queimando em roxo por 2 s.",
-		"especial": {"nome": "Orbe Profano", "desc": "um orbe de brasa negra voa 16 m à frente e explode no primeiro inimigo: dano ×2,2 em 4 m.", "recarga": 10.0},
-		"suprema": {"nome": "Eclipse Profano", "desc": "um orbe enorme voa à frente e explode: dano ×4,5 em 7 m. Quem morre se desfaz em cinza."}},
+		"especial": {"nome": "Orbe Profano", "desc": "um orbe de brasa negra voa 16 m à frente e explode no primeiro inimigo: dano ×2,2 em 3 m.", "recarga": 10.0},
+		"suprema": {"nome": "Eclipse Profano", "desc": "um orbe enorme voa à frente e explode: dano ×4,5 em 4,5 m. Quem morre se desfaz em cinza."}},
 }
 ## Golpes que enchem a Suprema das lendárias.
 const SUPREMA_GOLPES := 24
@@ -252,12 +269,12 @@ const OFICINAS := {
 	"ivo": [
 		{"nome": "Bigorna de campanha", "custo": {}},
 		{"nome": "Forja de pedra", "custo": {"madeira": 14, "pedra": 16, "brasa": 8}, "colossos": 1, "desc": "Libera as armas raras."},
-		{"nome": "Forja de brasa viva", "custo": {"pedra": 24, "sal": 12, "brasa": 24}, "colossos": 3, "desc": "Libera as lendárias: a Lâmina do Primeiro Sino e as relíquias dos colossos."},
+		{"nome": "Forja de brasa viva", "custo": {"pedra": 24, "sal": 12, "brasa": 24}, "colossos": 3, "desc": "Libera as lendárias: a Lâmina do Primeiro Sino, a Maça da Fonte Morna, o Cetro de Brasa Negra e as relíquias dos colossos."},
 	],
 	"nena": [
 		{"nome": "Varal de couro", "custo": {}},
-		{"nome": "Curtume", "custo": {"madeira": 14, "pedra": 6, "sal": 3}, "colossos": 1, "desc": "Libera o Manto de Sal."},
-		{"nome": "Tear de sal e brasa", "custo": {"pedra": 12, "sal": 10, "brasa": 12}, "colossos": 2, "desc": "Libera a Couraça Brasa-Viva."},
+		{"nome": "Curtume", "custo": {"madeira": 14, "pedra": 6, "sal": 3}, "colossos": 1, "desc": "Libera o Manto de Sal, a Couraça de Ferro e a Capa do Charco."},
+		{"nome": "Tear de sal e brasa", "custo": {"pedra": 12, "sal": 10, "brasa": 12}, "colossos": 2, "desc": "Libera a Armadura de Eco e a Couraça Brasa-Viva (esta com a receita da Caravana)."},
 	],
 }
 
@@ -298,7 +315,7 @@ const COMBOS := {
 	"sal_na_ferida": {"nome": "Sal na Ferida", "estado": "tonto_armadilha", "quem": "curandeira", "mult": 1.5,
 		"desc": "Armadilheiro ou Caçador prende, Curandeira bate: dano x1,5 e ela recupera 12 de vida."},
 	"tiro_certeiro": {"nome": "Tiro Certeiro", "estado": "tonto", "quem": "batedor", "mult": 2.0,
-		"desc": "Baluarte, Fundidor ou Sineiro atordoa, Batedor acerta: dano x2."},
+		"desc": "Baluarte, Fundidor, Sineiro ou Mago atordoa, Batedor acerta: dano x2."},
 	"badalada": {"nome": "Badalada", "estado": "marcado", "quem": "sineiro", "mult": 1.5,
 		"desc": "Batedor marca, Sineiro bate: dano x1,5 e o eco fere quem está em volta."},
 	"emboscada": {"nome": "Emboscada", "estado": "marcado", "quem": "armadilheiro", "mult": 1.75,
@@ -306,11 +323,13 @@ const COMBOS := {
 	"rasteira": {"nome": "Rasteira de Névoa", "estado": "sal", "quem": "andarilho", "mult": 1.75,
 		"desc": "Curandeira prende no sal, Andarilho bate: dano x1,75 e derruba (atordoa)."},
 	"contraponto": {"nome": "Contraponto", "estado": "tonto", "quem": "bardo", "mult": 1.5,
-		"desc": "Baluarte, Fundidor ou Sineiro atordoa, Bardo bate: dano x1,5 e cura 6 de vida de quem está perto."},
+		"desc": "Baluarte, Fundidor, Sineiro ou Mago atordoa, Bardo bate: dano x1,5 e cura 6 de vida de quem está perto."},
 	"quebra_guarda": {"nome": "Quebra-Guarda", "estado": "marcado", "quem": "baluarte", "mult": 1.5,
 		"desc": "Batedor ou Caçador marca, Baluarte bate: dano x1,5."},
 	"abate_certo": {"nome": "Abate Certo", "estado": "sal", "quem": "cacador", "mult": 1.5,
 		"desc": "Curandeira prende no sal, Caçador bate: dano x1,5 (e ainda soma o bônus de presa)."},
+	"para_raios": {"nome": "Para-Raios", "estado": "tonto", "quem": "mago", "mult": 1.5,
+		"desc": "Baluarte, Fundidor ou Sineiro atordoa, Mago acerta: dano x1,5."},
 }
 ## Brasa extra para o estoque a cada combo.
 const COMBO_BRASA := 1
@@ -660,6 +679,7 @@ func remapear(action: String, nova: int, salvar: bool = true) -> void:
 			_trocar_principal(outra, antiga)
 			settings["teclas"][outra] = antiga
 	_trocar_principal(action, nova)
+	_acertar_extras()
 	settings["teclas"][action] = nova
 	if salvar:
 		save_settings()
@@ -675,10 +695,23 @@ func _trocar_principal(action: String, nova: int) -> void:
 	if nova != 0:
 		InputMap.action_add_event(action, _evento(nova))
 	for i in range(1, (ACTIONS[action] as Array).size()):
-		if int(ACTIONS[action][i]) != nova:
-			InputMap.action_add_event(action, _evento(int(ACTIONS[action][i])))
+		var extra := int(ACTIONS[action][i])
+		if extra != nova:
+			InputMap.action_add_event(action, _evento(extra))
 	for ev in controle:
 		InputMap.action_add_event(action, ev)
+
+
+## A tecla que virou principal de uma ação deixa de ser a extra de outra (Rolar no Espaço não pode atacar junto).
+func _acertar_extras() -> void:
+	var dona := {}
+	for action in ACTIONS:
+		_trocar_principal(action, tecla_principal(action))  # devolve as extras tiradas por uma troca antiga
+		dona[tecla_principal(action)] = action
+	for action in ACTIONS:
+		for ev in InputMap.action_get_events(action):
+			if _codigo(ev) != 0 and String(dona.get(_codigo(ev), action)) != action:
+				InputMap.action_erase_event(action, ev)
 
 
 ## Trocas salvas antes dos controles novos: as das ações que mudaram de lugar caem, e também as que agora
@@ -706,6 +739,7 @@ func _aplicar_teclas() -> void:
 	for action in t:
 		if ACTIONS.has(action):
 			_trocar_principal(action, int(t[action]))
+	_acertar_extras()
 
 
 ## Volta todas as teclas ao padrão.

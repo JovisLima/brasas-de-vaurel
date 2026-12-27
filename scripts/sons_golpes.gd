@@ -4,6 +4,7 @@
 extends RefCounted
 
 const Combos = preload("res://scripts/combos.gd")
+const Elementos = preload("res://scripts/elementos.gd")
 
 ## arma -> [afinação do assobio, volume dele (dB), som do elemento, afinação dele]. Quanto mais pesada, mais grave.
 const ARMAS := {
@@ -21,6 +22,8 @@ const ARMAS := {
 	"badalo_arauto": [0.82, 1.0, "el_sino", 0.8],
 	"maca_fonte": [0.88, 1.0, "el_agua", 1.2],
 	"cetro_brasa_negra": [1.1, 0.0, "el_sombra", 0.95],
+	"cajado_aprendiz": [1.4, -3.0, "el_fogo", 1.2],
+	"cajado_triade": [1.3, -3.0, "el_raio", 1.1],
 	"espada_vigia": [1.15, -1.0, "el_terra", 1.3],
 	"espada_sal": [1.2, -1.0, "el_gelo", 1.22],
 }
@@ -46,8 +49,10 @@ static func evento(p, nome: String, ev: Array) -> void:
 	var n := Combos.nivel(nome)
 	if aviso == "corte":
 		_tocar(p, "golpe", ASSOBIO[n] + float(a[1]), 0.1, float(a[0]) * GRAVE[n])
-	elif aviso == "acerto" and (n > 0 or _fecha_combo(String(p.weapon_id), nome)):
-		_tocar(p, String(a[2]), ELEMENTO[n], 0.05, float(a[3]) * GRAVE[n])
+	elif aviso == "acerto" and (n > 0 or _fecha_combo(p.arma_dos_golpes() if p.has_method("arma_dos_golpes") else String(p.weapon_id), nome)):
+		# o Mago solta o elemento da vez, que nem sempre é o da arma
+		var el: String = p.elemento_da_mao() if p.has_method("elemento_da_mao") else ""
+		_tocar(p, String(a[2]) if el in ["", Elementos.da_arma(String(p.weapon_id))] else "el_" + el, ELEMENTO[n], 0.05, float(a[3]) * GRAVE[n])
 
 
 ## A energia subindo na arma, dentro da `carga` (VfxGolpes.Carga): some junto com ela.

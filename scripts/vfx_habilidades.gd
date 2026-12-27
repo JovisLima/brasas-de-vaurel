@@ -52,11 +52,17 @@ const CORTAM := ["corte_do_sino", "sino_rachado", "muralha_carapaca", "afundar",
 ## Gestos de mão ou voz: a luz se junta no peito, não na arma.
 const DE_MAO := {"pele_de_bigorna": "fogo", "circulo_de_sal": "sal", "socorro_da_mare": "sal", "badalada": "ouro", "dobre_protetor": "ouro", "cancao": "verso", "refrao": "verso"}
 
+## Os dois gestos do Mago têm desenho próprio, na ponta do cajado (vfx_mago.gd).
+const DO_MAGO := ["roda_dos_elementos", "conjuncao"]
+
 
 # ---------------------------------------------------------------- o corpo fazendo o gesto
 
 static func gesto(p, nome: String, ev: Array) -> void:
 	if not C.ok(p.main) or p.corpo == null or not G.visivel():
+		return
+	if nome in DO_MAGO:
+		load("res://scripts/vfx_mago.gd").gesto(p, nome, ev)
 		return
 	var da_arma: bool = nome in Combos.LENDARIAS.get(p.weapon_id, [])
 	match String(ev[1]):
@@ -961,7 +967,7 @@ static func _aliados(e: Efeito, raio: float, vivos: bool = true) -> Array:
 
 static func _inimigos(e: Efeito, raio: float, maximo: int) -> Array:
 	var r: Array = []
-	for q in e.main.get_tree().get_nodes_in_group("enemies"):
+	for q in Util.inimigos_a_vista(e.main):
 		if Util.flat_dist(q.global_position, e.pos) - float(q.hit_radius) < raio and r.size() < maximo:
 			r.append(q)
 	return r
@@ -979,7 +985,7 @@ static func _jogador(e: Efeito):
 
 static func _mais_perto(e: Efeito, grupo: String, ate: float):
 	var melhor = null
-	for q in e.main.get_tree().get_nodes_in_group(grupo):
+	for q in Util.inimigos_a_vista(e.main) if grupo == "enemies" else e.main.get_tree().get_nodes_in_group(grupo):
 		var d := Util.flat_dist(q.global_position, e.pos)
 		if d < ate:
 			ate = d
