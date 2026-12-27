@@ -529,18 +529,20 @@ func _passos(delta: float, ritmo: float) -> void:
 
 
 ## Fora da tela, o monstro comum não move os ossos (72 esqueletos que ninguém via custavam 3 ms por quadro). Os grandes
-## (chefes e colossos) animam sempre. Ao voltar para a tela, a animação pula o tempo que passou.
+## (chefes e colossos) e a montaria com alguém em cima (o cavaleiro segue o lombo dela) animam sempre. Ao voltar para a
+## tela, a animação pula o tempo que passou.
 const GRANDE := 4.0
 var _na_tela := true
 var _olhar_left := 0.0
 var _fora_ms := 0
+var _montado := false
 
 
 func _conferir_vista(delta: float) -> bool:
 	_olhar_left -= delta
 	if _olhar_left <= 0.0:
 		_olhar_left = 0.2
-		var ve := altura > GRANDE or Vista.ve(self)
+		var ve := altura > GRANDE or _montado or Vista.ve(self)
 		if ve != _na_tela:
 			_na_tela = ve
 			if not ve:
@@ -791,6 +793,7 @@ func _tocar_uma(nome: String, vel: float) -> void:
 		_ap.speed_scale = 1.0  # tira o ritmo da passada
 	_ap.play(nome, MISTURA, vel)
 	_ap.seek(0.0, true)
+	_fora_ms = Time.get_ticks_msec()  # começou agora: se estiver fora da tela, não pula o tempo de antes
 
 
 func _fim_acao(nome: StringName) -> void:
@@ -839,6 +842,9 @@ func assento(ponto: Vector3) -> Transform3D:
 
 ## Com cavaleiro na sela, as asas (se tiver) abrem para os lados e não atravessam as pernas dele.
 func com_cavaleiro(sim: bool) -> void:
+	if sim != _montado:
+		_montado = sim
+		_olhar_left = 0.0
 	if _asas == null:
 		var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D if sim and malha != null and _ap != null else null
 		if esq == null or esq.find_bone("asa_d_a") < 0:
