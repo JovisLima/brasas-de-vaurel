@@ -78,6 +78,28 @@ const KITS := {
 				{"forma": RODA, "em": "vitima", "frente": 2.4, "lado": 3.3, "a": 2.3, "t": 0.84, "dano": 1.2},
 				{"forma": RODA, "em": "vitima", "frente": 2.4, "lado": -3.3, "a": 2.3, "t": 0.96, "dano": 1.2}]},
 	},
+	"carapacu": {
+		# a pinça fechada desce como martelo e uma touceira de cristal brota da pancada
+		"martelo": {"clipe": "martelo", "lados": true, "bate": 30, "quadros": 54, "solta": 44, "anda": 1.0, "de": 2.4, "ate": 7.8, "vila": true,
+			"segue": "varredura", "segue_fase": 2, "zonas": [{"forma": RODA, "frente": 5.1, "lado": -0.7, "a": 2.6, "dano": 1.35}]},
+		# as duas pinças abrem e se fecham na frente: o corte cruza e as lascas seguem em leque fino
+		"tesoura": {"clipe": "tesoura", "bate": 29, "quadros": 56, "solta": 44, "anda": 1.0, "de": 1.5, "ate": 9.5, "cd": 4.0, "vila": true,
+			"antecipa": 0.2, "zonas": [{"forma": CONE, "a": 10.5, "b": 0.32, "c": 3.0, "vel": 32.0, "dano": 1.25}]},
+		# a pinça rala o chão de um lado ao outro e deixa uma crista de gelo atrás dela
+		"varredura": {"clipe": "varrer", "lados": true, "bate": 32, "quadros": 60, "solta": 46, "anda": 1.0, "de": 0.0, "ate": 7.4, "cd": 2.5, "vila": true,
+			"zonas": [{"forma": CONE, "a": 7.6, "b": 0.98, "c": 1.4, "dano": 1.15}]},
+		# enterra a pinça e o frio corre por baixo da terra
+		"geada": {"clipe": "geada", "lados": true, "bate": 36, "quadros": 82, "solta": 64, "anda": 0.0, "de": 5.0, "ate": 18.0, "cd": 9.0, "peso": 1.5,
+			"antecipa": 0.5, "zonas": [{"forma": LINHA, "frente": 4.2, "lado": -0.4, "a": 17.0, "b": 1.3, "c": 1.9, "vel": 22.0, "dano": 1.4}]},
+		# sobe nas pontas das patas e solta a torre: o chão congelado se parte em três anéis de placas
+		"torre": {"clipe": "torre", "bate": 40, "quadros": 88, "solta": 68, "anda": 0.0, "de": 0.0, "ate": 8.0, "cd": 14.0, "peso": 1.5,
+			"zonas": [{"forma": RODA, "a": 9.0, "b": 2.5, "vel": 26.0, "dano": 1.5}]},
+		# a torre vira funda e joga três pedras das ameias
+		"blocos": {"clipe": "lancar", "bate": 36, "quadros": 66, "solta": 52, "anda": 1.0, "de": 7.0, "ate": 26.0, "cd": 6.5, "troca": true, "antecipa": 0.9, "um_so": true,
+			"zonas": [{"forma": RODA, "em": "vitima", "a": 2.2, "t": 0.78, "dano": 1.15},
+				{"forma": RODA, "em": "vitima", "frente": -1.6, "lado": 3.4, "a": 2.2, "t": 0.9, "dano": 1.15},
+				{"forma": RODA, "em": "vitima", "frente": 3.4, "lado": -1.8, "a": 2.2, "t": 1.02, "dano": 1.15}]},
+	},
 }
 
 

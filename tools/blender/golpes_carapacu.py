@@ -27,7 +27,11 @@ def rig_carapacu_novo(m, g):
     return criar_armadura(ossos)
 
 
+MIOLO_CARA = ((0, 0.0, 0.355), (0.193, 0.152, 0.14))
+
+
 def pesos_carapacu(m, arm):
+    tirar_vao(m, *MIOLO_CARA)
     sementes = {
         "garra_e_c": [(-.13, -.265, .30), (-.21, -.2, .28), (-.12, -.22, .375), (-.10, -.22, .19), (-.17, -.25, .22), (-.15, -.16, .25), (-.18, -.16, .33), (-.07, -.235, .33), (-.065, -.22, .35)],
         "garra_e_dedo": [(-.04, -.21, .27), (-.035, -.2, .21)],
@@ -61,6 +65,7 @@ def pesos_carapacu(m, arm):
             return p.z < (0.285 if a[6] == "e" else 0.2)
         return not (b.endswith("_dedo") and b[:-4] + "c" == a)
     pesar_por_peca(m, sementes, ossos, soltar=soltar)
+    encher_vao(m, *MIOLO_CARA, "corpo", cor_em=(0, -0.14, 0.225))
 
 
 # guarda: pinças à frente, como no andar

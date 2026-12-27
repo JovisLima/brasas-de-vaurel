@@ -323,7 +323,7 @@ func _passo_no_preparo() -> Vector3:
 
 ## Todas as máquinas: começou o golpe `nome`, que bate daqui a `tempo` s.
 func golpe_visual(nome: String, tempo: float) -> void:
-	Combate.brilho_preparo(body_mesh, tempo, 0.3 if nome == "rugido" else 0.12)
+	Combate.brilho_preparo(body_mesh, tempo, 0.3 if nome == "rugido" else 0.12, VfxColossos.paleta(kind_fx())["energia"])
 	if nome == "rugido" and not Rede.cliente():
 		eco_carga_left = tempo
 		_avisar_todos("O Eco-de-Pedra puxa o ar para o Rugido-Eco! Golpeie as costas dele para interromper, ou saia do círculo.")

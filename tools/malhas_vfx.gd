@@ -68,6 +68,8 @@ func _initialize() -> void:
 			Vector2(0.142, 0.56), Vector2(0.12, 0.59), Vector2(0.128, 0.63), Vector2(0.075, 0.7), Vector2(0.038, 0.8), Vector2(0.034, 0.93), Vector2(0.06, 0.96), Vector2(0.045, 1.0), Vector2(0.0, 1.01)], 12, [4, 6, 8, 10, 14]))
 	_gravar("gota", _gota())
 	_gravar("garra", _garra())
+	for i in 3:
+		_gravar("caco_%d" % i, _caco(i))
 	quit()
 
 
@@ -316,6 +318,27 @@ func _placa() -> ArrayMesh:
 				pl.append(Plane(nn, canto - rng.randf_range(0.015, 0.035)))
 	var q := Vector3(0.7, 1.0, 0.0).normalized()
 	pl.append(Plane(q, Vector3(0.625, 1.0, 0.0).dot(q) - 0.13))
+	_poliedro(mol, pl, 0.0, 1.0)
+	return mol.malha(false)
+
+
+## Caco em pé: 1 de largura (x), 1 de altura (pé em y = 0), fino em cima e com a ponta fora do meio. Feito para muros de gelo.
+func _caco(i: int) -> ArrayMesh:
+	var mol := Molde.new()
+	var pl: Array[Plane] = [Plane(Vector3.DOWN, 0.0)]
+	for sg: float in [1.0, -1.0]:
+		var lado := Vector3(sg, [0.1, 0.16, 0.06][i], 0.0).normalized()
+		pl.append(Plane(lado, lado.dot(Vector3(0.5 * sg, 0.12, 0.0))))
+		var cara := Vector3([0.1, -0.14, 0.05][i] * sg, 0.11, sg).normalized()
+		pl.append(Plane(cara, cara.dot(Vector3(0.0, 0.0, 0.14 * sg))))
+		# chanfro das quinas em pé: a face não sai lisa de ponta a ponta
+		for x: float in [-1.0, 1.0]:
+			var q := Vector3(0.62 * x, 0.1, sg).normalized()
+			pl.append(Plane(q, q.dot(Vector3(0.3 * x, 0.2, 0.125 * sg)) - rng.randf_range(0.0, 0.012)))
+	var ponta := Vector3([0.14, -0.2, 0.05][i], 1.0, 0.0)
+	for c: Vector3 in [Vector3(0.92, 0.6, 0.12), Vector3(-0.72, 0.8, -0.1), Vector3(0.3, 0.8, 0.55), Vector3(-0.2, 0.8, -0.6)]:
+		var nn := Vector3(c.x * (1.0 if i != 1 else -1.0), c.y, c.z).normalized()
+		pl.append(Plane(nn, nn.dot(ponta)))
 	_poliedro(mol, pl, 0.0, 1.0)
 	return mol.malha(false)
 

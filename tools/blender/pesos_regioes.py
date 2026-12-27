@@ -74,12 +74,27 @@ def separar_regioes(malha, sementes, vinco=14.0):
     return [n or dono[kd2.find(meio[i])[1]] for i, n in enumerate(dono)]
 
 
+def _retalho(face, uv):
+    """(s, t) de -1 a 1 -> UV dentro desta face. Com um ponto só de UV não há tangente, e o mapa de normais sai preto."""
+    a, b, c = (l[uv].uv.copy() for l in face.loops[:3])
+    g = (a + b + c) / 3
+    return lambda s, t: g + (a - g) * 0.4 * s + (b - g) * 0.4 * t
+
+
+def _area_uv(face, uv):
+    a, b, c = (l[uv].uv for l in face.loops[:3])
+    return abs((b - a).cross(c - a))
+
+
 def descolar(malha, dono, soltar, folga=3e-4):
-    """Descola as peças em que soltar(a, b, meio da aresta) diz que sim e tampa os buracos. Devolve a peça de cada face."""
+    """Descola as peças em que soltar(a, b, meio da aresta) diz que sim e tampa os buracos dos dois lados. Onde o corte
+    acaba no meio da malha (dali em diante as peças seguem presas), cada lábio é tampado até a mesma reta entre as pontas
+    do corte, e o vão não abre quando um deles se mexe. Devolve a peça de cada face."""
     de, pts = _soldados(malha)
+    faces = [[de[i] for i in p.vertices] for p in malha.data.polygons]
+    meio = [p.center.copy() for p in malha.data.polygons]
     por_aresta = {}
-    for k, p in enumerate(malha.data.polygons):
-        vs = [de[i] for i in p.vertices]
+    for k, vs in enumerate(faces):
         for a, b in zip(vs, vs[1:] + vs[:1]):
             if a != b:
                 por_aresta.setdefault((min(a, b), max(a, b)), []).append(k)
@@ -87,93 +102,116 @@ def descolar(malha, dono, soltar, folga=3e-4):
         dono[a] != dono[b] and (soltar(dono[a], dono[b], (pts[e[0]] + pts[e[1]]) / 2) or soltar(dono[b], dono[a], (pts[e[0]] + pts[e[1]]) / 2)) for a in fs for b in fs)}
     if not corte:
         return dono
+    # leque: as faces em volta de um ponto que seguem ligadas entre si sem atravessar o corte
+    em = {i: [] for e in corte for i in e}
+    for k, vs in enumerate(faces):
+        for i in set(vs):
+            if i in em:
+                em[i].append(k)
+    leque, onde = {}, {}
+    for i, fs in em.items():
+        chefe = {k: k for k in fs}
+
+        def raiz(k):
+            while chefe[k] != k:
+                k = chefe[k]
+            return k
+        for k in fs:
+            for j in set(faces[k]) - {i}:
+                e = (min(i, j), max(i, j))
+                if e not in corte:
+                    for o in por_aresta[e]:
+                        chefe[raiz(o)] = raiz(k)
+        grupos = {}
+        for k in fs:
+            leque[(i, k)] = raiz(k)
+            grupos.setdefault(raiz(k), []).append(k)
+        for g, ks in grupos.items():
+            onde[(i, g)] = pts[i].copy()
+            d = sum((meio[k] for k in ks), Vector()) / len(ks) - pts[i]
+            if len(grupos) > 1 and d.length > 1e-9:  # recua um fio: no mesmo lugar, os pesos seriam somados de novo
+                onde[(i, g)] += d.normalized() * folga
+    # contorno de cada lado do corte, no sentido contrário ao das faces dele
+    prox, chega = {}, set()
+    for a, b in corte:
+        for k in por_aresta[(a, b)]:
+            vs = faces[k]
+            for p, q in zip(vs, vs[1:] + vs[:1]):
+                if {p, q} == {a, b}:
+                    prox.setdefault((q, leque[(q, k)]), []).append(((p, leque[(p, k)]), k))
+                    chega.add((p, leque[(p, k)]))
+    bocas = []
+    while prox:
+        i = ini = next((n for n in prox if n not in chega), next(iter(prox)))
+        laco = []
+        while i in prox:
+            j, k = prox[i].pop()
+            if not prox[i]:
+                del prox[i]
+            laco.append((i, k))
+            i = j
+            if i == ini:
+                break
+        if i != ini:
+            laco.append((i, laco[-1][1]))
+        n = len(laco)
+        pontas = [t for t in range(n) if n > 3 and laco[t - 1][0][0] == laco[(t + 1) % n][0][0]]
+        if len(pontas) < 2:
+            bocas.append(laco)
+            continue
+        for a, b in zip(pontas, pontas[1:] + [pontas[0] + n]):
+            bocas.append([laco[t % n] for t in range(a, b + 1)])
+        bocas.append([laco[t] for t in pontas])
     bm = bmesh.new()
     bm.from_mesh(malha.data)
     camada = bm.faces.layers.int.new("_peca")
+    qual = bm.faces.layers.int.new("_face")
     sold = bm.verts.layers.int.new("_ponto")
     bm.faces.index_update()
     bm.verts.index_update()
     nomes = sorted(set(dono))
     for f in bm.faces:
-        f[camada] = nomes.index(dono[f.index])
+        f[camada], f[qual] = nomes.index(dono[f.index]), f.index
     for v in bm.verts:
         v[sold] = de[v.index]
-
-    def par(e):
-        a, b = e.verts[0][sold], e.verts[1][sold]
-        return (min(a, b), max(a, b))
-    bmesh.ops.split_edges(bm, edges=[e for e in bm.edges if par(e) in corte and len({f[camada] for f in e.link_faces}) > 1])
-    nas_bordas = {i for e in corte for i in e}
-    uv = bm.loops.layers.uv.active
-    # contorno do buraco de cada peça, no sentido contrário ao das faces dela
-    lados = {}
-    for e in bm.edges:
-        if par(e) in corte:
-            for l in e.link_loops:
-                lados.setdefault(l.face[camada], []).append((l.link_loop_next.vert[sold], l.vert[sold], l))
-    # cada lado do corte recua um fio para dentro da própria peça: no mesmo lugar, os pesos seriam somados de novo
-    novo = {}
+    bmesh.ops.split_edges(bm, edges=[e for e in bm.edges if tuple(sorted((e.verts[0][sold], e.verts[1][sold]))) in corte])
     for v in bm.verts:
-        if v[sold] in nas_bordas and v.link_faces:
-            pecas = {f[camada] for f in v.link_faces}
-            if len(pecas) == 1:
-                k = (v[sold], next(iter(pecas)))
-                novo.setdefault(k, []).append(v)
-    for (i, pc), vs in novo.items():
-        fs = {f for v in vs for f in v.link_faces}
-        alvo = sum((f.calc_center_median() for f in fs), Vector()) / len(fs)
-        d = alvo - pts[i]
-        if d.length > 1e-9:
-            for v in vs:
-                v.co = pts[i] + d.normalized() * folga
+        if v[sold] in em and v.link_faces:
+            v.co = onde[(v[sold], leque[(v[sold], v.link_faces[0][qual])])]
+    uv = bm.loops.layers.uv.active
+    velhas = list(bm.faces)
     tampas = 0
-    for pc, arcos in lados.items():
-        prox = {}
-        for a, b, l in arcos:
-            prox.setdefault(a, []).append((b, l))
-        while prox:
-            ini = next(iter(prox))
-            cam, laco, i = [ini], [], ini
-            while i in prox:
-                b, l = prox[i].pop()
-                if not prox[i]:
-                    del prox[i]
-                laco.append(l)
-                i = b
-                if i == ini:
-                    break
-                cam.append(i)
-            if len(cam) < 3:
-                continue
-            p = []
-            for i in cam:
-                vs = novo.get((i, pc))
-                p.append(vs[0].co.copy() if vs else pts[i].copy())
-            centro = sum(p, Vector()) / len(p)
-            onde = laco[len(laco) // 2][uv].uv.copy() if uv else None
-            vs = [bm.verts.new(c) for c in p]
-            c = bm.verts.new(centro)
-            for v, i in zip(vs, cam):
-                v[sold] = i
-            c[sold] = -1
-            for a, b in zip(vs, vs[1:] + vs[:1]):
-                f = bm.faces.new((a, b, c))
-                f[camada] = pc
-                f.material_index = laco[0].face.material_index
-                f.smooth = laco[0].face.smooth
-                if uv:
-                    for l in f.loops:
-                        l[uv].uv = onde
-                tampas += 1
+    for boca in bocas:
+        if len(boca) < 3:
+            continue
+        p = [onde[no] for no, _ in boca]
+        centro = sum(p, Vector()) / len(p)
+        largo = max((q - centro).length for q in p) or 1.0
+        ex = (p[0] - centro).normalized()
+        ey = sum(((q - centro).cross(o - centro) for q, o in zip(p, p[1:] + p[:1])), Vector()).normalized().cross(ex)
+        molde = next(f for f in velhas if f[qual] == boca[0][1])
+        if uv:  # a cor da tampa vem da maior face das peças dali: as do contorno são tiras sem área na textura
+            quais = {nomes.index(dono[k]) for _, k in boca}
+            perto = [f for f in velhas if f[camada] in quais and (f.calc_center_median() - centro).length < largo * 1.3]
+            pinta = _retalho(max(perto or [molde], key=lambda f: _area_uv(f, uv)), uv)
+        vs, c = [bm.verts.new(q) for q in p], bm.verts.new(centro)
+        for t, a in enumerate(vs):
+            f = bm.faces.new((a, vs[(t + 1) % len(vs)], c))
+            f[camada] = nomes.index(dono[boca[t][1]])
+            f.material_index, f.smooth = molde.material_index, molde.smooth
+            if uv:
+                for l in f.loops:
+                    d = (l.vert.co - centro) / largo
+                    l[uv].uv = pinta(d.dot(ex), d.dot(ey))
+            tampas += 1
     bm.normal_update()
-    bm.faces.index_update()
     r = [nomes[f[camada]] for f in bm.faces]
-    bm.faces.layers.int.remove(camada)
-    bm.verts.layers.int.remove(bm.verts.layers.int["_ponto"])
+    for camadas, nome in ((bm.faces.layers.int, "_peca"), (bm.faces.layers.int, "_face"), (bm.verts.layers.int, "_ponto")):
+        camadas.remove(camadas[nome])
     bm.to_mesh(malha.data)
     bm.free()
     malha.data.update()
-    print("DESCOLADO arestas %d, faces de tampa %d" % (len(corte), tampas))
+    print("DESCOLADO arestas %d, bocas %d, faces de tampa %d" % (len(corte), len(bocas), tampas))
     return r
 
 
@@ -235,3 +273,58 @@ def pesar_por_peca(malha, sementes, ossos, vinco=14.0, alisa=2, soltar=None):
                 grupos[o] = malha.vertex_groups.new(name=o)
             grupos[o].add([v.index], k / t, 'REPLACE')
     return peca
+
+
+def encher_vao(malha, centro, raios, osso, cor_em, voltas=(14, 8)):
+    """Miolo escuro por dentro do corpo: a malha gerada é oca, e quando a peça que tampava o vão sai do lugar dava para ver
+    através do bicho. cor_em: ponto da malha de onde sai a cor (uma só)."""
+    c, r = Vector(centro), Vector(raios)
+    bm = bmesh.new()
+    bm.from_mesh(malha.data)
+    uv = bm.loops.layers.uv.active
+    alvo = Vector(cor_em)
+    perto = min((f for f in bm.faces if _area_uv(f, uv) > 1e-6), key=lambda f: (f.calc_center_median() - alvo).length_squared)
+    pinta, mat = _retalho(perto, uv), perto.material_index
+    grupo = malha.vertex_groups.get(osso) or malha.vertex_groups.new(name=osso)
+    pesos = bm.verts.layers.deform.verify()
+    n, m = voltas
+
+    def ponto(i, j):
+        a, b = math.tau * i / n, math.pi * j / m
+        return c + Vector((r.x * math.sin(b) * math.cos(a), r.y * math.sin(b) * math.sin(a), r.z * math.cos(b)))
+
+    def vert(p):
+        v = bm.verts.new(p)
+        v[pesos][grupo.index] = 1.0
+        return v
+    aneis = [[vert(ponto(i, j)) for i in range(n)] for j in range(1, m)]
+    aneis = [[vert(ponto(0, 0))] * n] + aneis + [[vert(ponto(0, m))] * n]
+    for i in range(n):
+        k = (i + 1) % n
+        for j in range(m):
+            a, b = aneis[j], aneis[j + 1]
+            for cantos in (((a, i, j, i), (b, i, j + 1, i), (b, k, j + 1, i + 1)), ((a, i, j, i), (b, k, j + 1, i + 1), (a, k, j, i + 1))):
+                vs = [anel[q] for anel, q, _, _ in cantos]
+                if len(set(vs)) < 3:
+                    continue
+                f = bm.faces.new(vs)
+                f.smooth, f.material_index = True, mat
+                for l, (_, _, dj, di) in zip(f.loops, cantos):
+                    l[uv].uv = pinta(2.0 * di / n - 1.0, 2.0 * dj / m - 1.0)
+    bm.normal_update()
+    bm.to_mesh(malha.data)
+    bm.free()
+    malha.data.update()
+
+
+def tirar_vao(malha, centro, raios):
+    """Tira o miolo de uma montagem anterior, antes de separar as peças."""
+    c, r = Vector(centro), Vector(raios)
+    bm = bmesh.new()
+    bm.from_mesh(malha.data)
+    velhas = [f for f in bm.faces if all(abs(((v.co.x - c.x) / r.x) ** 2 + ((v.co.y - c.y) / r.y) ** 2 + ((v.co.z - c.z) / r.z) ** 2 - 1.0) < 2e-3 for v in f.verts)]
+    if velhas:
+        bmesh.ops.delete(bm, geom=velhas, context='FACES')
+        bm.to_mesh(malha.data)
+        malha.data.update()
+    bm.free()
