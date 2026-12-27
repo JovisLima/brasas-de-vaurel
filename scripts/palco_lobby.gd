@@ -11,35 +11,36 @@ const BonecoLobby = preload("res://scripts/boneco_lobby.gd")
 
 const MAX_JOGADORES := 6
 ## Pedestais, na ordem em que enchem (o meu é o primeiro), e quanto cada um vira para o meio (rad).
-const LUGARES := [Vector3(0, 0, 0), Vector3(1.52, 0, -1.05), Vector3(-1.52, 0, -1.05), Vector3(2.95, 0, -2.2), Vector3(-2.95, 0, -2.2), Vector3(4.35, 0, -3.4)]
+const LUGARES := [Vector3(0, 0, 0), Vector3(1.48, 0, -1.05), Vector3(-1.48, 0, -1.05), Vector3(2.8, 0, -2.2), Vector3(-2.8, 0, -2.2), Vector3(4.05, 0, -3.4)]
 const GIROS := [-0.12, -0.16, 0.12, -0.26, 0.22, -0.34]
 const PEDESTAL := 0.16
 ## Raio do terraço.
 const RAIO := 7.4
-## Câmera do lobby por número de jogadores: [centro x, altura, distância, altura para onde olha].
+## Câmera do lobby por número de jogadores: [centro x, altura, distância, altura para onde olha]. Com a sala enchendo,
+## o grupo escorrega para a esquerda: à direita ficam o cartão da partida e o JOGAR.
 const CAMERA := {
 	1: [0.0, 1.78, 6.2, 1.16],
 	2: [0.3, 1.82, 7.0, 1.2],
 	3: [0.0, 1.86, 7.8, 1.25],
-	4: [0.5, 1.92, 8.8, 1.32],
-	5: [0.6, 1.96, 9.5, 1.36],
-	6: [1.05, 2.0, 10.2, 1.4],
+	4: [0.85, 1.92, 8.8, 1.34],
+	5: [0.75, 1.96, 9.5, 1.4],
+	6: [1.35, 2.0, 10.2, 1.44],
 }
 const CAMPO := 28.0
 ## Quadros de perto (telas Classes e Personagem): [desvio x, altura, distância, altura para onde olha].
 const PERTO := {
-	"inteiro": [0.0, 1.45, 5.0, 1.0],
-	"rosto": [0.0, 1.72, 2.1, 1.66],
-	"costas": [0.0, 1.55, 4.6, 1.05],
+	"inteiro": [0.0, 1.5, 5.6, 1.12],
+	"rosto": [0.0, 1.76, 2.3, 1.72],
+	"costas": [0.0, 1.6, 5.2, 1.16],
 }
 ## O cenário de cada tipo de partida: pintura (assets/cinematica), névoa e luzes que combinam com ela.
 const CENARIOS := {
-	"entardecer": {"arte": "08_viajante_fundo", "nevoa": Color(0.83, 0.68, 0.66), "sol": Color(1.0, 0.88, 0.76), "forca": 1.12,
-		"contra": Color(1.0, 0.52, 0.28), "contra_forca": 1.5, "ambiente": Color(0.62, 0.6, 0.74), "ambiente_forca": 0.6},
-	"noite": {"arte": "07_silencio_fundo", "nevoa": Color(0.42, 0.5, 0.66), "sol": Color(0.72, 0.82, 1.0), "forca": 0.95,
-		"contra": Color(0.55, 0.7, 1.0), "contra_forca": 1.4, "ambiente": Color(0.42, 0.48, 0.68), "ambiente_forca": 0.6},
-	"rachadura": {"arte": "02_rachadura_fundo", "nevoa": Color(0.62, 0.4, 0.38), "sol": Color(1.0, 0.72, 0.55), "forca": 1.15,
-		"contra": Color(1.0, 0.38, 0.2), "contra_forca": 1.7, "ambiente": Color(0.58, 0.46, 0.54), "ambiente_forca": 0.6},
+	"entardecer": {"arte": "08_viajante_fundo", "nevoa": Color(0.83, 0.68, 0.66), "sol": Color(1.0, 0.88, 0.76), "forca": 0.86,
+		"contra": Color(1.0, 0.52, 0.28), "contra_forca": 1.2, "ambiente": Color(0.62, 0.6, 0.74), "ambiente_forca": 0.55},
+	"noite": {"arte": "07_silencio_fundo", "nevoa": Color(0.42, 0.5, 0.66), "sol": Color(0.72, 0.82, 1.0), "forca": 0.8,
+		"contra": Color(0.55, 0.7, 1.0), "contra_forca": 1.2, "ambiente": Color(0.42, 0.48, 0.68), "ambiente_forca": 0.6},
+	"rachadura": {"arte": "02_rachadura_fundo", "nevoa": Color(0.62, 0.4, 0.38), "sol": Color(1.0, 0.72, 0.55), "forca": 0.9,
+		"contra": Color(1.0, 0.38, 0.2), "contra_forca": 1.3, "ambiente": Color(0.58, 0.46, 0.54), "ambiente_forca": 0.58},
 }
 const TROCA_S := 1.4
 ## A pintura: distância da câmera (m), quanto ela passa da altura da tela, para onde escorrega (frações da tela,
@@ -63,6 +64,8 @@ var cenario := ""
 ## Quadro da câmera: "" (o lobby inteiro) ou um dos de PERTO, com o personagem deslocado para o lado livre da tela.
 var perto := ""
 var desvio := 0.0
+## De perto, o mascote tapa o que se quer ver; quem precisa dele à mostra (a escolha do mascote) liga de novo.
+var mascotes_a_vista := true
 var _pedestais: Array = []
 var _aneis: Array[StandardMaterial3D] = []
 var _lencois: Array[ShaderMaterial] = []
@@ -191,7 +194,8 @@ func _montar_terraco() -> void:
 		Fx.embers(b, Vector3(0, 1.8, 0), 0.25, 10)
 		Tripo.peca(self, "pr_estandarte", 3.3, Vector3(lado * 5.6 + 0.6, -0.1, -5.6), -lado * 0.25)
 		Tripo.peca(self, "nat_rocha_kit_monte", 2.6, Vector3(lado * 8.6 + 0.6, -0.6, -6.2), lado * 1.4)
-	var voam := Fx.embers(self, Vector3(0, 0.6, -3.0), 4.5, 26)
+	# longe da câmera: de perto, uma brasa vira uma bola desfocada na frente de tudo
+	var voam := Fx.embers(self, Vector3(0, 0.4, -6.5), 4.5, 30)
 	if voam != null:
 		voam.lifetime = 5.0
 		voam.preprocess = 5.0
@@ -267,13 +271,22 @@ func mostrar(membros: Dictionary, meu: int) -> void:
 		var cor: Color = Game.OFICIOS.get(String(membros[id]["oficio"]), {"cor": Color.WHITE})["cor"]
 		if bn.vestir(id, membros[id]):
 			_chegou(bn, cor, novo)
-		_aneis[i].albedo_color = (Color(0.45, 1.0, 0.5) if bn.pronto_lobby else cor.lerp(Color.WHITE, 0.15)) * 1.15
+		_aneis[i].albedo_color = _cor_do_anel(bn, cor, ordem.size())
 	for i in _pedestais.size():
 		_pedestais[i].visible = i < ordem.size() + vagas_a_vista(ordem.size())
 		if i >= ordem.size():
 			_aneis[i].albedo_color = Color(0.42, 0.38, 0.36)
 	_ver_so_o_meu()
 	_mirar()
+
+
+## Sozinho, a cor da classe. Com gente na sala, o anel diz quem já está pronto.
+func _cor_do_anel(b: Node3D, cor: Color, quantos: int) -> Color:
+	if quantos == 1:
+		return cor.lerp(Color.WHITE, 0.15) * 1.15
+	if b.pronto_lobby:
+		return Color(0.5, 1.15, 0.55)
+	return Color(1.15, 0.85, 0.45) if b.peer_id == 1 else Color(0.8, 0.7, 0.64)
 
 
 ## Eu primeiro, o anfitrião em seguida e os outros pela ordem em que chegaram.
@@ -322,6 +335,7 @@ func acenar(id: int, qual: int) -> void:
 func focar(qual: String, lado: float = 0.0) -> void:
 	perto = qual
 	desvio = lado
+	mascotes_a_vista = qual == ""
 	if bonecos.has(eu):
 		bonecos[eu].giro = PI - 0.35 if qual == "costas" else 0.0
 	_ver_so_o_meu()
@@ -360,6 +374,19 @@ func na_tela(ponto: Vector3) -> Vector2:
 	if camera == null or camera.is_position_behind(ponto):
 		return Vector2.INF
 	return camera.unproject_position(ponto)
+
+
+## Quem está embaixo do ponto da tela (id na sala), ou 0.
+func quem(pos: Vector2) -> int:
+	for id in bonecos:
+		var cabeca := na_tela(bonecos[id].topo())
+		var pes := na_tela(bonecos[id].global_position)
+		if not bonecos[id].visible or cabeca == Vector2.INF or pes == Vector2.INF:
+			continue
+		var alto := pes.y - cabeca.y
+		if Rect2(pes.x - alto * 0.22, cabeca.y, alto * 0.44, alto).has_point(pos):
+			return id
+	return 0
 
 
 func _process(delta: float) -> void:

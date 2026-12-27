@@ -190,6 +190,8 @@ func save_season(main, meio: bool = false) -> void:
 		"oficio": p.oficio,
 		# nível e árvore são desta partida (progressao.gd)
 		"partida": Progressao.partida_id,
+		# o mapa é sorteado por ela: "Continuar" monta o mesmo mundo
+		"semente": main.semente,
 		"progresso": Progressao.xp_e_arvore(p.oficio),
 		"diario": p.diario,
 		"arma": p.weapon_id,

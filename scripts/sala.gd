@@ -93,12 +93,9 @@ func despreparar() -> void:
 		membros[id]["pronto"] = false
 
 
-## Todos os convidados disseram que estão prontos? (sozinho, sim)
-func todos_prontos() -> bool:
-	for id in membros:
-		if id != 1 and not bool(membros[id].get("pronto", false)):
-			return false
-	return true
+## Convidados que ainda não disseram que estão prontos.
+func faltam() -> Array:
+	return membros.keys().filter(func(id): return id != 1 and not bool(membros[id].get("pronto", false)))
 
 
 ## O cartão deste jogador mudou (classe, roupa, pronto...) ou o anfitrião trocou a partida: atualiza a sala.

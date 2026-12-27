@@ -1641,8 +1641,8 @@ msgstr "Smelter"
 msgid "Linha de frente"
 msgstr "Front line"
 
-msgid "Mais 25% de vida. Q: onda de choque que fere e atordoa Enfumados por perto."
-msgstr "25% more health. Q: shockwave that hurts and stuns nearby Smokeborn."
+msgid "Tem 25% mais vida."
+msgstr "Has 25% more health."
 
 msgid "Batedor"
 msgstr "Scout"
@@ -1650,8 +1650,8 @@ msgstr "Scout"
 msgid "Ataque à distância"
 msgstr "Ranged attack"
 
-msgid "Anda 15% mais rápido. Q: funda que acerta o Enfumado mais perto na sua frente e o marca (leva +50% de dano)."
-msgstr "Moves 15% faster. Q: sling that hits the nearest Smokeborn in front of you and marks it (takes +50% damage)."
+msgid "Anda 15% mais rápido."
+msgstr "Moves 15% faster."
 
 msgid "Curandeira-de-Sal"
 msgstr "Salt Healer"
@@ -1659,8 +1659,8 @@ msgstr "Salt Healer"
 msgid "Suporte"
 msgstr "Support"
 
-msgid "Recupera vida devagar. Q: círculo de sal que cura quem está dentro e fere e empurra Enfumados."
-msgstr "Slowly recovers health. Q: salt circle that heals those inside and hurts and pushes Smokeborn."
+msgid "Recupera vida devagar."
+msgstr "Slowly recovers health."
 
 msgid "Andarilho"
 msgstr "Wayfarer"
@@ -1668,8 +1668,8 @@ msgstr "Wayfarer"
 msgid "Exploração"
 msgstr "Exploration"
 
-msgid "Anda 20% mais rápido. Q: corre sobre a névoa por 3 segundos, sem cair, mais rápido."
-msgstr "Moves 20% faster. Q: runs over the mist for 3 seconds, without falling, faster."
+msgid "Anda 20% mais rápido."
+msgstr "Moves 20% faster."
 
 msgid "Sineiro"
 msgstr "Bellringer"
@@ -1677,8 +1677,8 @@ msgstr "Bellringer"
 msgid "Suporte ofensivo"
 msgstr "Offensive support"
 
-msgid "Q: toca o sino de mão. Você e as torres por perto causam +40% de dano por 8 s, e Enfumados perto ficam tontos."
-msgstr "Q: rings the hand bell. You and nearby towers deal +40% damage for 8 s, and nearby Smokeborn get dizzy."
+msgid "Dá força a quem luta por perto, inclusive às torres."
+msgstr "Lends strength to those fighting nearby, towers included."
 
 msgid "Armadilheiro"
 msgstr "Trapper"
@@ -1686,8 +1686,8 @@ msgstr "Trapper"
 msgid "Defesa da vila"
 msgstr "Village defense"
 
-msgid "Torres pela metade do custo e armadilhas de espinhos (G). Q: armadilha grátis na sua frente."
-msgstr "Towers at half cost and spike traps (G). Q: free trap in front of you."
+msgid "Ergue torres pela metade do custo e monta armadilhas de espinhos."
+msgstr "Raises towers at half cost and sets spike traps."
 
 msgid "Bardo"
 msgstr "Bard"
@@ -1695,8 +1695,8 @@ msgstr "Bard"
 msgid "Suporte do grupo"
 msgstr "Group support"
 
-msgid "Quem anda perto de você bate 10% mais forte. Q: Canção de Vaurel por 10 s: o grupo em volta corre 15% mais, leva 15% menos dano e recupera vida."
-msgstr "Anyone walking near you hits 10% harder. Q: Song of Vaurel for 10 s: the group around runs 15% faster, takes 15% less damage and recovers health."
+msgid "Quem anda perto de você bate 10% mais forte."
+msgstr "Anyone walking near you hits 10% harder."
 
 msgid "Caçador"
 msgstr "Hunter"
@@ -1704,8 +1704,8 @@ msgstr "Hunter"
 msgid "Armadilhas de caça"
 msgstr "Hunting traps"
 
-msgid "+30% de dano em Enfumados presos ou tontos. Q: arma um laço na sua frente (até 3): quem pisa fica preso e marcado."
-msgstr "+30% damage to snared or dizzy Smokeborn. Q: sets a lasso in front of you (up to 3): whoever steps on it is snared and marked."
+msgid "Causa 30% mais dano em Enfumados presos ou tontos."
+msgstr "Deals 30% more damage to snared or dizzy Smokeborn."
 
 msgid "Mãos nuas"
 msgstr "Bare hands"
@@ -4036,8 +4036,57 @@ msgstr "Bulwark"
 msgid "Espada e escudo"
 msgstr "Sword and shield"
 
-msgid "Começa com espada e escudo e leva 20% menos dano pela frente. Habilidade: Investida de Escudo, que atropela e atordoa quem está no caminho. A árvore tem um caminho de dano e um de tanque."
-msgstr "Starts with a sword and shield and takes 20% less damage from the front. Skill: Shield Charge, which runs over and stuns whoever is in the way. The tree has a damage path and a tank path."
+# classes: passiva e habilidade (seleção de classes)
+msgid "Investida de Escudo"
+msgstr "Shield Charge"
+
+msgid "Avança com o escudo na frente, atropelando e atordoando quem estiver no caminho."
+msgstr "Charges behind the shield, running over and stunning whoever is in the way."
+
+msgid "Onda de Choque"
+msgstr "Shockwave"
+
+msgid "Golpeia o chão: fere e atordoa os Enfumados por perto."
+msgstr "Strikes the ground: hurts and stuns nearby Smokeborn."
+
+msgid "Pedra de Funda"
+msgstr "Sling Stone"
+
+msgid "Acerta o Enfumado mais perto à sua frente e o marca: ele leva 50% mais dano."
+msgstr "Hits the nearest Smokeborn in front of you and marks it: it takes 50% more damage."
+
+msgid "Cura quem está dentro dele e fere e empurra os Enfumados."
+msgstr "Heals those inside it and hurts and pushes Smokeborn."
+
+msgid "Corrida na Névoa"
+msgstr "Mist Run"
+
+msgid "Por 3 segundos corre ainda mais e passa por cima da névoa sem cair."
+msgstr "For 3 seconds, runs even faster and crosses over the mist without falling."
+
+msgid "Sino de Mão"
+msgstr "Hand Bell"
+
+msgid "Por 8 segundos você e as torres por perto causam 40% mais dano, e os Enfumados em volta ficam tontos."
+msgstr "For 8 seconds, you and nearby towers deal 40% more damage, and the Smokeborn around get dizzy."
+
+msgid "Armadilha Pronta"
+msgstr "Ready Trap"
+
+msgid "Põe uma armadilha de graça na sua frente."
+msgstr "Places a free trap in front of you."
+
+msgid "Por 10 segundos o grupo em volta corre 15% mais, leva 15% menos dano e recupera vida."
+msgstr "For 10 seconds, the group around you runs 15% faster, takes 15% less damage and recovers health."
+
+msgid "Laço"
+msgstr "Snare"
+
+msgid "Arma um laço na sua frente (até 3 ao mesmo tempo): quem pisa fica preso e marcado."
+msgstr "Sets a snare in front of you (up to 3 at once): whoever steps on it is held and marked."
+
+msgid "Leva 20% menos dano pela frente."
+msgstr "Takes 20% less damage from the front."
 
 msgid "Espada de Vigia"
 msgstr "Watch Sword"

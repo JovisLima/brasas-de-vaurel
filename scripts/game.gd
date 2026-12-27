@@ -68,14 +68,16 @@ const PRODUTORAS := {
 	"pedreira": {"nome": "Pedreira", "recurso": "pedra", "qtd": 3, "intervalo": 25.0, "sino": 3},
 }
 
-## Ofícios (classes). "vida" multiplica a vida máxima; "recarga" é o tempo da primeira habilidade.
+## Ofícios (classes). "desc" é a passiva e "habilidade" a primeira habilidade [nome, o que faz]; a segunda é o nó "q2"
+## da árvore (progressao.gd). "vida" multiplica a vida máxima; "recarga" é o tempo da primeira habilidade.
 ## "arma" (opcional): a arma com que a classe começa a partida (o resto começa de mãos nuas).
 ## "modelo" (opcional): corpo emprestado de outra classe quando não há personagem criado.
 const OFICIOS := {
 	"baluarte": {
 		"nome": "Baluarte",
 		"papel": "Espada e escudo",
-		"desc": "Começa com espada e escudo e leva 20% menos dano pela frente. Habilidade: Investida de Escudo, que atropela e atordoa quem está no caminho. A árvore tem um caminho de dano e um de tanque.",
+		"desc": "Leva 20% menos dano pela frente.",
+		"habilidade": ["Investida de Escudo", "Avança com o escudo na frente, atropelando e atordoando quem estiver no caminho."],
 		"vida": 1.15,
 		"vel": 1.0,
 		"recarga": 9.0,
@@ -86,7 +88,8 @@ const OFICIOS := {
 	"fundidor": {
 		"nome": "Fundidor",
 		"papel": "Linha de frente",
-		"desc": "Mais 25% de vida. Q: onda de choque que fere e atordoa Enfumados por perto.",
+		"desc": "Tem 25% mais vida.",
+		"habilidade": ["Onda de Choque", "Golpeia o chão: fere e atordoa os Enfumados por perto."],
 		"vida": 1.25,
 		"vel": 1.0,
 		"recarga": 8.0,
@@ -95,7 +98,8 @@ const OFICIOS := {
 	"batedor": {
 		"nome": "Batedor",
 		"papel": "Ataque à distância",
-		"desc": "Anda 15% mais rápido. Q: funda que acerta o Enfumado mais perto na sua frente e o marca (leva +50% de dano).",
+		"desc": "Anda 15% mais rápido.",
+		"habilidade": ["Pedra de Funda", "Acerta o Enfumado mais perto à sua frente e o marca: ele leva 50% mais dano."],
 		"vida": 0.9,
 		"vel": 1.15,
 		"recarga": 4.0,
@@ -104,7 +108,8 @@ const OFICIOS := {
 	"curandeira": {
 		"nome": "Curandeira-de-Sal",
 		"papel": "Suporte",
-		"desc": "Recupera vida devagar. Q: círculo de sal que cura quem está dentro e fere e empurra Enfumados.",
+		"desc": "Recupera vida devagar.",
+		"habilidade": ["Círculo de Sal", "Cura quem está dentro dele e fere e empurra os Enfumados."],
 		"vida": 1.0,
 		"vel": 1.0,
 		"recarga": 14.0,
@@ -113,7 +118,8 @@ const OFICIOS := {
 	"andarilho": {
 		"nome": "Andarilho",
 		"papel": "Exploração",
-		"desc": "Anda 20% mais rápido. Q: corre sobre a névoa por 3 segundos, sem cair, mais rápido.",
+		"desc": "Anda 20% mais rápido.",
+		"habilidade": ["Corrida na Névoa", "Por 3 segundos corre ainda mais e passa por cima da névoa sem cair."],
 		"vida": 0.9,
 		"vel": 1.2,
 		"recarga": 10.0,
@@ -122,7 +128,8 @@ const OFICIOS := {
 	"sineiro": {
 		"nome": "Sineiro",
 		"papel": "Suporte ofensivo",
-		"desc": "Q: toca o sino de mão. Você e as torres por perto causam +40% de dano por 8 s, e Enfumados perto ficam tontos.",
+		"desc": "Dá força a quem luta por perto, inclusive às torres.",
+		"habilidade": ["Sino de Mão", "Por 8 segundos você e as torres por perto causam 40% mais dano, e os Enfumados em volta ficam tontos."],
 		"vida": 1.0,
 		"vel": 1.0,
 		"recarga": 16.0,
@@ -131,7 +138,8 @@ const OFICIOS := {
 	"armadilheiro": {
 		"nome": "Armadilheiro",
 		"papel": "Defesa da vila",
-		"desc": "Torres pela metade do custo e armadilhas de espinhos (G). Q: armadilha grátis na sua frente.",
+		"desc": "Ergue torres pela metade do custo e monta armadilhas de espinhos.",
+		"habilidade": ["Armadilha Pronta", "Põe uma armadilha de graça na sua frente."],
 		"vida": 1.0,
 		"vel": 1.0,
 		"recarga": 12.0,
@@ -140,7 +148,8 @@ const OFICIOS := {
 	"bardo": {
 		"nome": "Bardo",
 		"papel": "Suporte do grupo",
-		"desc": "Quem anda perto de você bate 10% mais forte. Q: Canção de Vaurel por 10 s: o grupo em volta corre 15% mais, leva 15% menos dano e recupera vida.",
+		"desc": "Quem anda perto de você bate 10% mais forte.",
+		"habilidade": ["Canção de Vaurel", "Por 10 segundos o grupo em volta corre 15% mais, leva 15% menos dano e recupera vida."],
 		"vida": 1.0,
 		"vel": 1.0,
 		"recarga": 18.0,
@@ -149,7 +158,8 @@ const OFICIOS := {
 	"cacador": {
 		"nome": "Caçador",
 		"papel": "Armadilhas de caça",
-		"desc": "+30% de dano em Enfumados presos ou tontos. Q: arma um laço na sua frente (até 3): quem pisa fica preso e marcado.",
+		"desc": "Causa 30% mais dano em Enfumados presos ou tontos.",
+		"habilidade": ["Laço", "Arma um laço na sua frente (até 3 ao mesmo tempo): quem pisa fica preso e marcado."],
 		"vida": 0.95,
 		"vel": 1.05,
 		"recarga": 7.0,
