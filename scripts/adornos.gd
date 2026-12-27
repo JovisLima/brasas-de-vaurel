@@ -7,13 +7,16 @@
 ## volume naquele ponto (<corpo>__volume_<cabelo>.res), então a mesma tiara serve em todos os cortes.
 ## As marcas são pinturas (<marca>.res, de tools/pintar_rosto.py) numa segunda pele do rosto (<corpo>__rosto.res).
 ##
-## Peça nova: a função em tools/gerar_adornos.py, uma linha na tabela dela aqui, assar de novo, o nome no en.po.
+## Peça nova: a função em tools/adornos_pecas.py (ou adornos_pelos.py), uma linha na tabela dela aqui, assar de novo, a
+## miniatura (tests/miniaturas_adornos.tscn) e o nome no en.po.
 extends RefCounted
 
 const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 const ArteFosca = preload("res://scripts/arte_fosca.gd")
 
 const PASTA := "res://assets/modelos/tripo/adornos/"
+## Miniaturas da aba Personagem (tests/miniaturas_adornos.tscn): <sexo>_<peça>.res, e <sexo>_<campo>.res sem peça.
+const MINIATURAS := PASTA + "mini/"
 
 const BIGODES := {
 	"": {"nome": "Sem bigode"},
@@ -146,6 +149,11 @@ static func de_codigo(p: PackedStringArray, desde: int, d: Dictionary) -> void:
 		i += 1
 
 
+static func miniatura(sexo: String, campo: String, id: String) -> Texture2D:
+	var arq := MINIATURAS + "%s_%s.res" % [sexo, campo if id == "" else id]
+	return load(arq) if ResourceLoader.exists(arq) else null
+
+
 ## Põe os adornos no personagem já montado. `corpo_mi`: a malha do corpo; `cor_pelo` e `cor_pele`: cores de verdade.
 static func vestir(n: Node3D, skel: Skeleton3D, corpo_mi: MeshInstance3D, para_corpo: Transform3D, d: Dictionary, cor_pelo: Color, cor_pele: Color) -> void:
 	var corpo := String(n.get_meta("corpo", ""))
@@ -164,6 +172,7 @@ static func vestir(n: Node3D, skel: Skeleton3D, corpo_mi: MeshInstance3D, para_c
 		if campo in SOBRE_O_CABELO and String(d.get("cabelo", "")) != "":
 			malha = _sobre_o_cabelo(malha, corpo, id, String(d["cabelo"]), para_corpo)
 		var mi := _por(skel, corpo_mi, campo, malha)
+		mi.set_meta("malhas", [malha, load(arq)])
 		for s in malha.get_surface_count():
 			mi.set_surface_override_material(s, _material(malha.surface_get_name(s), cor_pelo, String(d["metal"]), String(d["tinta"])))
 
@@ -181,11 +190,14 @@ static func _por(skel: Skeleton3D, corpo_mi: MeshInstance3D, campo: String, malh
 	return mi
 
 
-## Com armadura: o elmo esconde o que vai na cabeça e o peitoral, o colar.
+## Com armadura: o elmo esconde o que vai na cabeça e o peitoral, o colar. O elmo também esconde o cabelo: a peça dos
+## olhos volta a ser a justa na pele, senão a tira sairia para fora dele.
 static func com_armadura(modelo: Node, elmo: bool, peitoral: bool) -> void:
 	for mi in modelo.find_children("Adorno_*", "MeshInstance3D", true, false):
 		var campo := String(mi.name).trim_prefix("Adorno_")
 		(mi as MeshInstance3D).visible = not (elmo and campo in SOB_O_ELMO) and not (peitoral and campo in SOB_O_PEITORAL)
+		if mi.has_meta("malhas"):
+			(mi as MeshInstance3D).mesh = mi.get_meta("malhas")[1 if elmo else 0]
 
 
 # ---------------------------------------------------------------- materiais

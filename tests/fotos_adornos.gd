@@ -2,7 +2,7 @@
 ## LISTA="cabelo=cabelo_03,bigode=bigode_01;cabeca=cabeca_01,cabelo=*" (um grupo por ponto e vírgula; "*" = todos os
 ## daquele campo) SEXO=m,f VISTAS=f,q,l,c FOCO=rosto|cabeca|pescoco|corpo COLUNAS=2 LINHAS=4 LADO=260
 ## De perto: ALVO=x,y,z (m, contado do osso da cabeça; x = esquerda do personagem, z = frente) QUADRO=0.12
-## [CLIPE=run@0.3] [ARMADURA=elmo_ferro+couraca_ferro]
+## Na LISTA também valem armadura=couraca_ferro, capa=capa_la (ou *) e clipe=run@0.3+attack@0.2.
 ## godot --path . --rendering-driver opengl3 --resolution 1600x1000 res://tests/fotos_adornos.tscn -- <pasta> <nome>
 extends Node
 
@@ -57,7 +57,7 @@ func _grupos() -> Array:
 		for par in g.split(",", false):
 			var c := par.get_slice("=", 0)
 			var v := par.get_slice("=", 1)
-			var tabela: Dictionary = {"cabelo": VJ.CABELOS, "barba": VJ.BARBAS, "pele": VJ.PELES, "cor": VJ.CORES_CABELO}.get(c, Adornos.CAMPOS.get(c, {}))
+			var tabela: Dictionary = {"cabelo": VJ.CABELOS, "barba": VJ.BARBAS, "pele": VJ.PELES, "cor": VJ.CORES_CABELO, "armadura": Game.ARMORS, "capa": Game.CAPAS}.get(c, Adornos.CAMPOS.get(c, {}))
 			var vals: Array = tabela.keys().filter(func(x): return x != "") if v == "*" else Array(v.split("+"))
 			var nova := []
 			for d in lista:
@@ -99,11 +99,12 @@ func _run() -> void:
 			var p := Node3D.new()
 			_janela.add_child(p)
 			var n := VJ.montar(p, VJ.normalizar(d), 1.85)
-			if _amb("ARMADURA", "") != "":
-				for peca in _amb("ARMADURA", "").split("+"):
-					Equipamento.armadura(n, peca)
+			if grupos[i].has("armadura"):
+				Equipamento.armadura(n, grupos[i]["armadura"])
+			if grupos[i].has("capa"):
+				Equipamento.capa(n, grupos[i]["capa"])
 			var ap = n.get_node_or_null("Anim")
-			var clipe := _amb("CLIPE", "idle@0")
+			var clipe := String(grupos[i].get("clipe", "idle@0"))
 			if ap != null:
 				ap.play(clipe.get_slice("@", 0))
 				ap.seek(float(clipe.get_slice("@", 1)), true)

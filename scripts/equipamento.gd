@@ -8,6 +8,7 @@ const Tripo = preload("res://scripts/tripo.gd")
 const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 const MaoFechada = preload("res://scripts/mao_fechada.gd")
 const Roupas = preload("res://scripts/roupas.gd")
+const Adornos = preload("res://scripts/adornos.gd")
 ## Pegada nas mãos com dedos (ver _punho_na_palma): onde o cabo passa, entre o pulso (0) e o nó do dedo médio (1);
 ## quanto entra para o lado da palma (fração do comprimento da palma); quanto o cabo se inclina para o pulso.
 const PEGADA_AO_LONGO := 0.92
@@ -435,6 +436,7 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 	Roupas.vestir(modelo, id)  # a roupa de baixo da armadura (ou a inicial)
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = true  # o elmo do kit na pele esconde de novo
+	Adornos.com_armadura(modelo, false, false)
 	var peito := _grupo(modelo, "Chest", feitas)
 	var costas := _grupo(modelo, "UpperChest", feitas)
 	var cabeca := _grupo(modelo, "Head", feitas)
@@ -701,9 +703,11 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	mi.skin = corpo_mi.skin
 	mi.skeleton = mi.get_path_to(sk)
 	var tem_elmo := false
+	var tem_peitoral := false
 	for s in malha.get_surface_count():
 		var peca := malha.surface_get_name(s).get_slice("|", 0)
 		tem_elmo = tem_elmo or peca == "elmo"
+		tem_peitoral = tem_peitoral or peca == "peitoral"
 		var fonte := Modelos.malha(kit.find_child(peca, true, false))
 		var base_mat := fonte.get_active_material(0) if fonte != null else null
 		if base_mat is StandardMaterial3D:
@@ -715,6 +719,7 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	# cabelo some debaixo do elmo
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = not tem_elmo
+	Adornos.com_armadura(modelo, tem_elmo, tem_peitoral)
 	return true
 
 

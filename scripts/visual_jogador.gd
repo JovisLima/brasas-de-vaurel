@@ -8,8 +8,8 @@
 ## (tools/rig_por_copia.py) e uma textura por tom de pele (tools/pele_jogador.py e
 ## tools/acalmar_peles.py, peles/calmas/jog_base_<x>_pele<N>.jpg).
 ## Cabelos: tripo/cabelo_01..12.glb (kits separados com tools/separar_kit_objetos.py), presos no osso da cabeça.
-## Barbas: tripo/barba_01..06.glb (kit do Meshy, separado por tools/separar_barbas.py), também na cabeça e na
-## cor do cabelo. Elmos escondem o cabelo, mas a barba continua.
+## Barbas, bigodes e adornos: feitos por código na pele de cada corpo (scripts/adornos.gd). Elmos escondem o cabelo, mas
+## a barba continua.
 extends RefCounted
 
 const Tripo = preload("res://scripts/tripo.gd")

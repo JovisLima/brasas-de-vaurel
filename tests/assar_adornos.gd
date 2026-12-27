@@ -67,6 +67,7 @@ func _peca(corpo: String, id: String, arq: String, d: Dictionary, para_corpo: Tr
 	var permitidos := _binds(d, pele)
 	var malha := ArrayMesh.new()
 	var tris := 0
+	var longe := 0
 	for c in cab:
 		var nv := int(c["v"])
 		var pos := f.get_buffer(nv * 12).to_float32_array()
@@ -109,11 +110,24 @@ func _peca(corpo: String, id: String, arq: String, d: Dictionary, para_corpo: Tr
 		arr[Mesh.ARRAY_BONES] = ossos
 		arr[Mesh.ARRAY_WEIGHTS] = pesos
 		arr[Mesh.ARRAY_INDEX] = ix
-		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Adornos.FORMATO)
+		var lods := _de_longe(arr)
+		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods, Adornos.FORMATO)
 		malha.surface_set_name(malha.get_surface_count() - 1, String(c["materia"]))
 		tris += ix.size() / 3
+		longe += (lods[lods.keys()[-1]].size() if not lods.is_empty() else ix.size()) / 3
 	_gravar(malha, "%s__%s" % [corpo, id])
-	print("peça ", corpo, " ", id, " ", tris, " triângulos")
+	print("peça ", corpo, " ", id, " ", tris, " triângulos, ", longe, " de longe")
+
+
+## As versões com menos triângulos que a Godot escolhe sozinha conforme a distância, como nos modelos importados.
+func _de_longe(arr: Array) -> Dictionary:
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, "", Adornos.FORMATO)
+	im.generate_lods(60.0, 25.0, [])
+	var r := {}
+	for i in im.get_surface_lod_count(0):
+		r[im.get_surface_lod_size(0, i)] = im.get_surface_lod_indices(0, i)
+	return r
 
 
 func _binds(d: Dictionary, pele: Array) -> Dictionary:

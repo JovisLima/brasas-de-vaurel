@@ -1725,6 +1725,210 @@ msgstr "Hair"
 msgid "Barba"
 msgstr "Beard"
 
+msgid "Rosto"
+msgstr "Face"
+
+msgid "Adornos"
+msgstr "Adornments"
+
+msgid "Cicatrizes"
+msgstr "Scars"
+
+msgid "Cabeça"
+msgstr "Head"
+
+msgid "Olhos"
+msgstr "Eyes"
+
+msgid "Orelhas"
+msgstr "Ears"
+
+msgid "Pescoço"
+msgstr "Neck"
+
+msgid "Este corte de cabelo cobre as orelhas."
+msgstr "This haircut covers the ears."
+
+msgid "A sua capa cobre o pescoço."
+msgstr "Your cape covers the neck."
+
+msgid "Cor do cabelo e da barba"
+msgstr "Hair and beard color"
+
+msgid "Cor da tinta e dos panos"
+msgstr "Paint and cloth color"
+
+msgid "Metal"
+msgstr "Metal"
+
+msgid "Sem bigode"
+msgstr "No mustache"
+
+msgid "Fino"
+msgstr "Pencil"
+
+msgid "Cheio"
+msgstr "Full"
+
+msgid "Guidão"
+msgstr "Handlebar"
+
+msgid "Morsa"
+msgstr "Walrus"
+
+msgid "Ferradura"
+msgstr "Horseshoe"
+
+msgid "Pontas longas"
+msgstr "Long tips"
+
+msgid "Imperial"
+msgstr "Imperial"
+
+msgid "Trançado"
+msgstr "Braided"
+
+msgid "Nenhuma"
+msgstr "None"
+
+msgid "Sardas"
+msgstr "Freckles"
+
+msgid "Corte no olho"
+msgstr "Eye scar"
+
+msgid "Corte no rosto"
+msgstr "Cheek scar"
+
+msgid "Garras"
+msgstr "Claw marks"
+
+msgid "Corte no nariz"
+msgstr "Nose scar"
+
+msgid "Queimadura"
+msgstr "Burn"
+
+msgid "Faixa nos olhos"
+msgstr "Eye band"
+
+msgid "Três riscos"
+msgstr "Three stripes"
+
+msgid "Marca do Sino"
+msgstr "Bell mark"
+
+msgid "Meia face"
+msgstr "Half face"
+
+msgid "Lágrimas"
+msgstr "Tears"
+
+msgid "Queixo riscado"
+msgstr "Striped chin"
+
+msgid "Mão no rosto"
+msgstr "Hand print"
+
+msgid "Espirais"
+msgstr "Spirals"
+
+msgid "Nada"
+msgstr "Nothing"
+
+msgid "Tiara do Sino"
+msgstr "Bell tiara"
+
+msgid "Diadema de âmbar"
+msgstr "Amber circlet"
+
+msgid "Faixa de pano"
+msgstr "Cloth headband"
+
+msgid "Coroa de galhos"
+msgstr "Twig crown"
+
+msgid "Faixa com penas"
+msgstr "Feathered band"
+
+msgid "Tiara de chifres"
+msgstr "Horned tiara"
+
+msgid "Óculos de forja"
+msgstr "Forge goggles"
+
+msgid "Tapa-olho esquerdo"
+msgstr "Left eyepatch"
+
+msgid "Tapa-olho direito"
+msgstr "Right eyepatch"
+
+msgid "Tapa-olho de metal"
+msgstr "Metal eyepatch"
+
+msgid "Óculos redondos"
+msgstr "Round glasses"
+
+msgid "Monóculo"
+msgstr "Monocle"
+
+msgid "Argolas"
+msgstr "Hoops"
+
+msgid "Sininhos"
+msgstr "Little bells"
+
+msgid "Gotas de âmbar"
+msgstr "Amber drops"
+
+msgid "Penas"
+msgstr "Feathers"
+
+msgid "Presas"
+msgstr "Fangs"
+
+msgid "Anéis na orelha"
+msgstr "Ear cuffs"
+
+msgid "Cordão do Sino"
+msgstr "Bell cord"
+
+msgid "Colar de contas"
+msgstr "Bead necklace"
+
+msgid "Colar de presas"
+msgstr "Fang necklace"
+
+msgid "Torque"
+msgstr "Torc"
+
+msgid "Carvão"
+msgstr "Charcoal"
+
+msgid "Branco-osso"
+msgstr "Bone white"
+
+msgid "Vermelho-ocre"
+msgstr "Ochre red"
+
+msgid "Verde-musgo"
+msgstr "Moss green"
+
+msgid "Ametista"
+msgstr "Amethyst"
+
+msgid "Ouro"
+msgstr "Gold"
+
+msgid "Prata"
+msgstr "Silver"
+
+msgid "Bronze"
+msgstr "Bronze"
+
+msgid "Ferro escuro"
+msgstr "Dark iron"
+
 msgid "Sol"
 msgstr "Sun"
 

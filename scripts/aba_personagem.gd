@@ -1,9 +1,11 @@
-## A aba Personagem: corpo, cabelo, roupa, enfeites, mascote, nome e título. O que se escolhe aparece no personagem na
+## A aba Personagem: corpo, cabelo, rosto (bigode, barba, cicatrizes, pintura), adornos, roupa, enfeites, mascote, nome
+## e título. O que se escolhe aparece no personagem na
 ## hora e já fica na conta. Na conta nova ela é a criação do personagem, que só vale depois de confirmar.
 ## A aba Loja (aba_loja.gd) é esta mesma, só com os enfeites.
 extends "res://scripts/aba.gd"
 
 const VJ = preload("res://scripts/visual_jogador.gd")
+const Adornos = preload("res://scripts/adornos.gd")
 const BotaoJogar = preload("res://scripts/botao_jogar.gd")
 
 const LARGURA := 540.0
@@ -12,6 +14,8 @@ const COLUNAS := 3
 const SECOES := {
 	"corpo": ["Corpo", "inteiro"],
 	"cabelo": ["Cabelo", "rosto"],
+	"rosto": ["Rosto", "rosto"],
+	"adornos": ["Adornos", "rosto"],
 	"roupa": ["Roupa", "inteiro"],
 	"capa": ["Capa", "costas"],
 	"pintura": ["Pintura", "inteiro"],
@@ -19,8 +23,18 @@ const SECOES := {
 	"nome": ["Nome", "inteiro"],
 }
 
-var secoes: Array = ["corpo", "cabelo", "roupa", "capa", "pintura", "mascote", "nome"]
+## As seções com miniaturas têm partes: campo do personagem -> [nome, quadro da câmera].
+const PARTES := {
+	"rosto": {"bigode": ["Bigode", "rosto"], "barba": ["Barba", "rosto"], "marca": ["Cicatrizes", "rosto"], "rosto": ["Pintura", "rosto"]},
+	"adornos": {"cabeca": ["Cabeça", "rosto"], "olhos": ["Olhos", "rosto"], "orelhas": ["Orelhas", "orelha"], "pescoco": ["Pescoço", "pescoco"]},
+}
+## Cortes que descem por cima das orelhas.
+const COBREM_AS_ORELHAS := ["cabelo_06", "cabelo_07"]
+
+var secoes: Array = SECOES.keys()
 var secao := ""
+## Parte aberta de cada seção com miniaturas.
+var parte := {"rosto": "bigode", "adornos": "cabeca"}
 ## O personagem da conta ou, na criação, o que ainda está sendo feito.
 var escolha := {}
 ## Enfeite da loja sendo experimentado, que ainda não é da conta.
@@ -65,13 +79,10 @@ func montar() -> void:
 
 func abrir() -> void:
 	provando = ""
-	escolha = VJ.dados_da_conta() if VJ.tem_personagem() else VJ.PADRAO.duplicate()
-	if tela.criando:
-		secoes = ["corpo", "cabelo", "nome"]
-		_titulo.text = "Crie o seu personagem"
-	elif secoes.size() == 3:
-		secoes = SECOES.keys()
-		_titulo.text = "Personagem"
+	escolha = VJ.dados_da_conta() if VJ.tem_personagem() else VJ.normalizar({})
+	if not vendendo:
+		secoes = ["corpo", "cabelo", "rosto", "adornos", "nome"] if tela.criando else SECOES.keys()
+		_titulo.text = "Crie o seu personagem" if tela.criando else "Personagem"
 	_criar.visible = tela.criando
 	ir(secoes[0])
 
@@ -83,7 +94,7 @@ func fechar() -> void:
 func ir(s: String) -> void:
 	secao = s
 	provando = ""
-	cena.palco.focar(SECOES[s][1], -0.17)
+	cena.palco.focar(PARTES[s][parte[s]][1] if PARTES.has(s) else SECOES[s][1], -0.17)
 	cena.palco.mascotes_a_vista = s == "mascote"
 	_mostrar_previa()
 	_refazer()
@@ -103,8 +114,10 @@ func _mostrar_previa() -> void:
 		p["personagem"] = VJ.codigo(escolha)
 	if provando != "":
 		p[secao] = provando
-	if tela.criando or secao in ["corpo", "cabelo"]:
-		p.merge({"arma": "maos", "armadura": "nenhuma", "escudo": false})  # chapéu e escudo tapariam o que se escolhe
+	if tela.criando or secao in ["corpo", "cabelo", "rosto", "adornos"]:
+		p.merge({"arma": "maos", "armadura": "nenhuma", "escudo": false})  # elmo e escudo tapariam o que se escolhe
+		if secao == "adornos" and parte[secao] == "pescoco":
+			p["capa"] = ""  # a gola da capa taparia o colar
 	elif secao == "pintura" and String(cena.meu_cartao()["arma"]) == "maos":
 		p["arma"] = "machado_pedra"  # de mãos vazias não dá para ver a pintura
 	cena.experimentar(p)
@@ -124,6 +137,8 @@ func _refazer() -> void:
 			_secao_corpo()
 		"cabelo":
 			_secao_cabelo()
+		"rosto", "adornos":
+			_secao_partes()
 		"roupa":
 			_secao_roupa()
 		"capa", "pintura":
@@ -143,9 +158,12 @@ func _caber() -> void:
 	_rolagem.custom_minimum_size.y = minf(_corpo.get_combined_minimum_size().y, sobra)
 
 
-# ---------------------------------------------------------------- corpo e cabelo
+# ---------------------------------------------------------------- corpo, cabelo, rosto e adornos
 
 func _mudar(campo: String, valor: String) -> void:
+	# a barba traz o bigode dela, a não ser que já haja outro escolhido
+	if campo == "barba" and escolha["bigode"] in ["", VJ.BARBAS[escolha["barba"]].get("bigode", "")]:
+		escolha["bigode"] = VJ.BARBAS[valor].get("bigode", "")
 	escolha[campo] = valor
 	escolha = VJ.normalizar(escolha)
 	if tela.criando:
@@ -204,8 +222,56 @@ func _secao_cabelo() -> void:
 	_opcoes(VJ.CABELOS, "cabelo")
 	_corpo.add_child(Pecas.secao("Cor"))
 	_cores(VJ.CORES_CABELO, "cor")
-	_corpo.add_child(Pecas.secao("Barba"))
-	_opcoes(VJ.BARBAS, "barba")
+
+
+func _abrir_parte(campo: String) -> void:
+	parte[secao] = campo
+	ir(secao)
+
+
+## Uma parte por vez (bigode, barba... ou cabeça, olhos...), em miniaturas, e as cores que valem para ela.
+func _secao_partes() -> void:
+	var campo: String = parte[secao]
+	var abas := _grade(4)
+	for c in PARTES[secao]:
+		var b := Pecas.botao_chato(Vector2(0, 38), _abrir_parte.bind(c), c == campo, Pecas.DOURADO)
+		b.text = PARTES[secao][c][0]
+		b.add_theme_font_size_override("font_size", 16)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		abas.add_child(b)
+	var tabela: Dictionary = VJ.BARBAS if campo == "barba" else Adornos.CAMPOS[campo]
+	var g := _grade(4)
+	for id in tabela:
+		g.add_child(_cartao_peca(campo, id, tabela[id]["nome"]))
+	if campo == "orelhas" and escolha["cabelo"] in COBREM_AS_ORELHAS:
+		_corpo.add_child(Pecas.paragrafo("Este corte de cabelo cobre as orelhas.", 15, Tema.BRASA_CLARA))
+	elif campo == "pescoco" and String(Save.account.get("capa", "")) != "":
+		_corpo.add_child(Pecas.paragrafo("A sua capa cobre o pescoço.", 15, Tema.BRASA_CLARA))
+	if campo in ["bigode", "barba"]:
+		_corpo.add_child(Pecas.secao("Cor do cabelo e da barba"))
+		_cores(VJ.CORES_CABELO, "cor")
+	elif campo in ["rosto", "cabeca"]:
+		_corpo.add_child(Pecas.secao("Cor da tinta e dos panos"))
+		_cores(Adornos.TINTAS, "tinta")
+	if secao == "adornos":
+		_corpo.add_child(Pecas.secao("Metal"))
+		_cores(Adornos.METAIS, "metal")
+
+
+func _cartao_peca(campo: String, id: String, nome: String) -> Button:
+	var b := Pecas.botao_chato(Vector2(0, 126), _mudar.bind(campo, id), escolha[campo] == id)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.clip_contents = true
+	var v := Pecas.coluna(2)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
+	b.add_child(v)
+	v.add_child(Pecas.imagem(Adornos.miniatura(escolha["sexo"], campo, id), Vector2(80, 80)))
+	var l := Pecas.paragrafo(nome, 14, Tema.TEXTO)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(l)
+	return b
 
 
 # ---------------------------------------------------------------- roupa e enfeites

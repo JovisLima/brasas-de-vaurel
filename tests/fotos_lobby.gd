@@ -71,9 +71,9 @@ func conta_pronta() -> Dictionary:
 func amigos(n: int) -> void:
 	var lista := [
 		["Aurora", "batedor", {"sexo": "f", "cabelo": "cabelo_08", "cor": "ruivo", "pele": "pele1"}, "machado_pedra", "gibao_casca", true, "Intocável"],
-		["Beto Ferreira", "armadilheiro", {"sexo": "m", "cabelo": "cabelo_05", "cor": "loiro", "pele": "pele3", "barba": "barba_04"}, "maos", "nenhuma", false, ""],
-		["Dandara", "curandeira", {"sexo": "f", "cabelo": "cabelo_11", "cor": "preto", "pele": "pele5"}, "lanca_sal", "manto_sal", true, ""],
-		["Caio", "fundidor", {"sexo": "m", "cabelo": "cabelo_04", "cor": "preto", "pele": "pele4", "barba": "barba_02"}, "martelo_pedra", "nenhuma", true, "Veterano de Vaurel"],
+		["Beto Ferreira", "armadilheiro", {"sexo": "m", "cabelo": "cabelo_05", "cor": "loiro", "pele": "pele3", "bigode": "bigode_03", "marca": "marca_02", "cabeca": "cabeca_03", "tinta": "ocre"}, "maos", "nenhuma", false, ""],
+		["Dandara", "curandeira", {"sexo": "f", "cabelo": "cabelo_11", "cor": "preto", "pele": "pele5", "orelhas": "orelhas_01", "rosto": "rosto_08", "tinta": "osso"}, "lanca_sal", "manto_sal", true, ""],
+		["Caio", "fundidor", {"sexo": "m", "cabelo": "cabelo_04", "cor": "preto", "pele": "pele4", "barba": "barba_02", "rosto": "rosto_02", "tinta": "osso"}, "martelo_pedra", "nenhuma", true, "Veterano de Vaurel"],
 		["Lia", "bardo", {"sexo": "f", "cabelo": "cabelo_06", "cor": "castanho", "pele": "pele2"}, "maos", "nenhuma", false, ""],
 	]
 	Rede.modo = "host" if n > 0 else "solo"
@@ -135,6 +135,15 @@ func _rodar() -> void:
 		cena.tela.paginas["personagem"].ir(s)
 		await espera(1.2)
 		await foto("12_personagem_" + s)
+	var ap = cena.tela.paginas["personagem"]
+	for s in ap.PARTES:
+		for campo in ap.PARTES[s]:
+			ap.parte[s] = campo
+			ap.ir(s)
+			var tabela: Dictionary = VJ.BARBAS if campo == "barba" else ap.Adornos.CAMPOS[campo]
+			ap._mudar(campo, tabela.keys()[mini(3, tabela.size() - 1)])
+			await espera(1.2)
+			await foto("12_personagem_%s_%s" % [s, campo])
 	cena.tela.ir_para("loja")
 	cena.tela.paginas["loja"].provando = "capa_musgo"
 	cena.tela.paginas["loja"]._mostrar_previa()
