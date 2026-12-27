@@ -1185,7 +1185,7 @@ static func _no_multi(pai: Node3D, mm: MultiMesh, m: Material, caixa: AABB) -> M
 
 
 ## Põe o relógio da peça para andar (depois do "atraso") e a apaga no fim.
-static func _relogio(no: Node3D, m: ShaderMaterial, dur: float, op: Dictionary) -> void:
+static func _relogio(no: Node3D, m: ShaderMaterial, dur: float, op: Dictionary) -> Tween:
 	var atraso := float(op.get("atraso", 0.0))
 	var tw := no.create_tween()
 	if atraso > 0.0:
@@ -1194,6 +1194,7 @@ static func _relogio(no: Node3D, m: ShaderMaterial, dur: float, op: Dictionary) 
 		tw.tween_callback(no.set.bind("visible", true))
 	tw.tween_property(m, "shader_parameter/t", dur, dur).from(0.0)
 	tw.tween_callback(no.queue_free)
+	return tw
 
 
 static func _malha(nome: String) -> Mesh:

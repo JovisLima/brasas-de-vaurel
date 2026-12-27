@@ -1128,7 +1128,7 @@ func eh_chefe() -> bool:
 	return is_colossus or (kind != "boneco" and float(KINDS[kind]["vida"]) >= 400.0)
 
 
-## Batedor e Caçador: marca o alvo; ele leva +50% de dano enquanto durar. O alvo riscado nos pés aparece em toda a sala.
+## Marca o alvo (Batedor, Caçador e Tenaz): ele leva +50% de dano enquanto durar. O alvo riscado nos pés aparece em toda a sala.
 func mark(seconds: float) -> void:
 	mark_left = seconds
 	main.PlayerScript.HabArma.visual(main, ["alvo", global_position, maxf(1.0, hit_radius * 1.4), Color(1.0, 0.85, 0.3), seconds], true)

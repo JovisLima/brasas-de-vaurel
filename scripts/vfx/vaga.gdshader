@@ -91,7 +91,9 @@ void fragment() {
 	// some em rasgos: das pontas para o meio e de trás para a frente
 	float beira = mix(smoothstep(0.0, 0.2, u) * smoothstep(1.0, 0.8, u), 1.0, v_segue);
 	float corte = (1.0 - beira) * 0.62 + v_cai * (1.25 - 0.3 * v);
-	float vivo = smoothstep(corte - 0.12, corte + 0.08, largo * 0.45 + nuvem * 0.6 + 0.08);
+	// na água, rasgos arredondados: os riscos deitados recortavam a onda em blocos retos
+	float rasgo = texture(ruidos, vec2(v_m * 0.15 + semente, v * 0.32 - t * 0.25)).b * 0.62 + texture(ruidos, vec2(v_m * 0.43, v * 0.9 - t * 0.5) + semente * 2.0).b * 0.38;
+	float vivo = smoothstep(corte - 0.12, corte + 0.08, mix(rasgo, largo * 0.45 + nuvem * 0.6, lodo) + 0.08);
 	float a = clamp(cobre, 0.0, 1.0) * vivo * corpo;
 	ALBEDO = cor * a * (1.0 + 0.12 * brilho * branco * espuma);
 	ALPHA = clamp(a, 0.0, 1.0);

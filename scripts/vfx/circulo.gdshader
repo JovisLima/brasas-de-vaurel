@@ -111,8 +111,11 @@ float desenha(vec2 p, vec2 q, float r, float a, float par, float passo) {
 
 void fragment() {
 	vec2 p = (UV * 2.0 - 1.0) * 1.1;
+	// círculo pequeno é o de 2,4 m encolhido: com o grão do tamanho do chão, o risco dele viraria um borrão
+	float miudo = max(1.0, 2.4 / raio);
+	vec2 onde = v_m.xz * miudo;
 	// à mão: nenhum risco sai reto nem de régua
-	p += (texture(ruidos, v_m.xz * 0.16 + semente).rb - 0.5) * 0.11 / raio * vec2(1.0, 1.4);
+	p += (texture(ruidos, onde * 0.16 + semente).rb - 0.5) * 0.11 / (raio * miudo) * vec2(1.0, 1.4);
 	float volta0 = atan(p.x, p.y);
 	float g = (t * voltas + semente) * VOLTA;
 	float a = volta0 + g;
@@ -125,13 +128,14 @@ void fragment() {
 	float passo = fwidth(r);
 	float d = desenha(p, q, r, mod(a, VOLTA), par, passo);
 	if (desenho != 7) {
-		d = min(d, min(abs(r - 0.985) - 0.004, abs(r - 0.93) + 0.004));
+		d = min(d, abs(r - 0.985) - 0.004);
+		d = desenho == 8 ? d : min(d, abs(r - 0.93) + 0.004);
 	}
 	d = max(d, 0.0) * raio;
 	float px = passo * raio;
 	float larg = max(traco, px * 0.75);
 	// giz: o risco falha onde o grão do chão é fundo
-	float grao = texture(ruidos, v_m.xz * 0.8).b;
+	float grao = texture(ruidos, onde * 0.8).b;
 	float fino = em_volta(vec2(a / VOLTA * 4.0, r * 1.5), r, passo, vec2(4.0, 1.5)).r;
 	float giz = smoothstep(0.16, 0.5, grao) * (0.75 + 0.35 * fino);
 	larg *= 0.55 + 0.95 * grao;
@@ -145,7 +149,7 @@ void fragment() {
 	float morre = clamp((t - abre - segura) / some, 0.0, 1.0);
 	float corte = morre * 1.35 - 0.2;
 	// some em manchas: só com o grão miúdo, a repetição da textura aparece em fileiras
-	float mancha = texture(ruidos, v_m.xz * 0.13 + semente).b;
+	float mancha = texture(ruidos, onde * 0.13 + semente).b;
 	float fica = smoothstep(corte - 0.12, corte + 0.1, grao * 0.4 + fino * 0.15 + mancha * 0.45);
 	float vivo = fica * tem;
 	// a tinta vem do meio para a beira, macia; só o risco corre em volta
