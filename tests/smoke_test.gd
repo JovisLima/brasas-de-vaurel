@@ -2354,12 +2354,13 @@ func _run() -> void:
 	check(main.relevo.ilha_de(p.global_position) == null and main.altura(p.global_position) > main.RelevoScript.MAR_NIVEL - 0.6, "ninguém entra andando no mar (chão a %.1f)" % main.altura(p.global_position))
 	Game.unlocks.erase("balsa:gelo")
 	Game.unlocks.erase("portal:gelo")
+	trv.atravessar(p, "gelo", true)
+	await wait(0.1)
+	# sem espera entre encher o baú e pagar: a Serraria e a Pedreira da vila poderiam render no meio da conta
 	Game.mochila(p).clear()  # o teste confere o baú: a mochila fica vazia
 	Game.stock["madeira"] = 100
 	Game.stock["pedra"] = 100
 	Game.stock["brasa"] = 100
-	trv.atravessar(p, "gelo", true)
-	await wait(0.1)
 	trv.consertar("gelo")
 	check(trv.balsa_pronta("gelo") and Game.stock["madeira"] == 75 and Game.stock["pedra"] == 90, "consertar a balsa custa madeira e pedra")
 	p.set_montado(false)
